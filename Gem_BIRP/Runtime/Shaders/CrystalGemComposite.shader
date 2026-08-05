@@ -2,6 +2,10 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Composite"
 {
     Properties
     {
+        [HideInInspector] _EnableInternalField ("编译内部场与发光", Float) = 0
+        [HideInInspector] _EnableMatCap ("编译 MatCap", Float) = 0
+        [HideInInspector] _EnableDynamicFibers ("编译动态絮状", Float) = 0
+
         _BaseColor ("基础颜色", Color) = (0.18,0.45,0.95,1)
         _MainTex ("主贴图", 2D) = "white" {}
         _Cutoff ("Alpha 裁剪", Range(0.0, 1.0)) = 0.5
@@ -216,6 +220,9 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Composite"
             #pragma vertex GemVert
             #pragma fragment GemFragForward
             #pragma multi_compile_fwdbase
+            #pragma shader_feature_local_fragment _GEM_INTERNAL_FIELD
+            #pragma shader_feature_local_fragment _GEM_MATCAP
+            #pragma shader_feature_local_fragment _GEM_DYNAMIC_FIBERS
             ENDCG
         }
 
@@ -266,4 +273,3 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Composite"
     Fallback Off
     CustomEditor "HoShader.GemBIRP.Editor.GemCompositeShaderGUI"
 }
-

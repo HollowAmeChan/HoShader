@@ -7,7 +7,7 @@
 ## 包信息
 
 - UPM 包名：`com.hoshader.gem-birp`
-- 当前版本：`0.3.2`
+- 当前版本：`0.4.0`
 - 最低 Unity：`2021.3.18f1`
 - 运行时目录：`Runtime/`
 
@@ -39,9 +39,11 @@ HoShader/Gem/BIRP/Crystal Gem Composite
 
 ## 材质面板
 
-Composite Shader 带有独立的中文材质面板，不依赖 lilPBR 编辑器代码。参数按表面、颜色与法线、内部场与辉光、MatCap、动态絮状、光照、阴影、高光与反射、高级设置进行折叠分组。
+Composite Shader 带有独立的中文材质面板，不依赖 lilPBR 编辑器代码。面板沿用原仓库的顶层与二级折叠结构，并参考 HoUnityTools 的中性 `helpBox` 面板格式；强调色只出现在面板标题。参数按表面、表面预处理、内部场与发光、MatCap、动态絮状、环境光、直接光与阴影、高光、反射和高级设置分组。
 
-自定义面板代码位于 `Editor/GemCompositeShaderGUI.cs`，仅在 Unity Editor 中编译，不会进入玩家构建。
+可选组分标题左侧的复选框是编译开关。当前支持内部场与发光、MatCap、动态絮状；关闭后对应代码不会进入该材质使用的 ForwardLit 片元变体。
+
+公共面板基础位于 `Editor/HoShaderGUI.cs`，提供嵌套折叠、纹理行、Vector3、多材质关键字同步和高级材质设置。具体面板位于 `Editor/GemCompositeShaderGUI.cs`，这些代码仅在 Unity Editor 中编译，不会进入玩家构建。
 
 ## 迁移说明
 

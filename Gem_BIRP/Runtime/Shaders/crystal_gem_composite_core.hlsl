@@ -199,6 +199,7 @@ float3 GemObjectScale()
         length(float3(unity_ObjectToWorld._m02, unity_ObjectToWorld._m12, unity_ObjectToWorld._m22)));
 }
 
+#if defined(_GEM_INTERNAL_FIELD)
 void GemResolveVolumeSpace(GemVaryings input, half3 normalWS, half3 viewDirWS, out float3 position, out float3 normal, out float3 viewDirection)
 {
     if (_VolumeSpace < 0.5)
@@ -221,6 +222,7 @@ void GemResolveVolumeSpace(GemVaryings input, half3 normalWS, half3 viewDirWS, o
 
     position += _VolumeOffset.xyz;
 }
+#endif
 
 half GemRefractionSurfaceNoise(GemVaryings input, half3 viewDirWS)
 {
@@ -237,6 +239,7 @@ half GemRefractionSurfaceNoise(GemVaryings input, half3 viewDirWS)
     return saturate(lerp(1.0h, noise, _SurfaceNoiseStrength));
 }
 
+#if defined(_GEM_INTERNAL_FIELD)
 half2 CrystalInternalField(GemVaryings input, GemSurface surface)
 {
     if (_FieldStrength <= 0.0h && _GlowStrength <= 0.0h)
@@ -309,6 +312,7 @@ FieldGlow CrystalResolveFieldGlow(GemSurface surface)
     result.glow = ramp * glowMask * GemClamp(_GlowStrength, 0.0h, 8.0h);
     return result;
 }
+#endif
 
 void GemApplyBaseColorProcess(GemMask masks, inout GemSurface surface)
 {
@@ -337,10 +341,12 @@ GemSurface GemResolveSurface(GemVaryings input, half4 mainTex, bool resolveField
     GemApplyBaseColorProcess(masks, surface);
 
     half2 field = half2(0.0h, 0.0h);
+    #if defined(_GEM_INTERNAL_FIELD)
     if (resolveField)
     {
         field = CrystalInternalField(input, surface);
     }
+    #endif
     surface.fieldMain = field.x;
     surface.fieldSecondary = field.y;
     surface.fieldMask = saturate(field.x + field.y * _VolumeSecondaryIntersect);
@@ -349,6 +355,7 @@ GemSurface GemResolveSurface(GemVaryings input, half4 mainTex, bool resolveField
     return surface;
 }
 
+#if defined(_GEM_MATCAP)
 half3 CrystalMatCap(GemSurface surface)
 {
     if (_MatCapStrength <= 0.0h)
@@ -391,7 +398,9 @@ half3 CrystalApplyMatCapBlend(half3 color, half3 matcap)
     half3 screen = 1.0h - (1.0h - base) * (1.0h - blendColor);
     return overflow + lerp(base, screen, weight);
 }
+#endif
 
+#if defined(_GEM_DYNAMIC_FIBERS)
 float2 FiberSphereIntersection(float3 rayOrigin, float3 rayDirection, float radius)
 {
     float b = dot(rayOrigin, rayDirection);
@@ -570,7 +579,7 @@ float FiberVeinDensity(float3 position)
 
 half FiberDensity(float3 normalizedSample, half mode)
 {
-    half density = FiberVeinDensity(normalizedSample);
+    half density = 0.0h;
     if (mode < 0.5h)
     {
         density = FiberFractalDensity(normalizedSample);
@@ -578,6 +587,10 @@ half FiberDensity(float3 normalizedSample, half mode)
     else if (mode < 1.5h)
     {
         density = FiberMarbleDensity(normalizedSample);
+    }
+    else
+    {
+        density = FiberVeinDensity(normalizedSample);
     }
 
     return density;
@@ -719,6 +732,7 @@ half3 CrystalDynamicFibers(GemVaryings input, GemSurface surface)
     half fresnelWeight = saturate(lerp(1.0h, surface.fresnel + volumeMask, saturate(_FiberFresnel)));
     return accumulated * GemClamp(_FiberBrightness, 0.0h, 4.0h) * fresnelWeight * impurityStrength;
 }
+#endif
 
 half GemApplyShadowStrength(half shadow, half strength)
 {
@@ -870,13 +884,19 @@ half3 CrystalReflection(GemVaryings input, GemSurface surface)
 
 GemComponents CrystalGemResolveComponents(GemVaryings input, GemSurface surface)
 {
-    GemComponents components;
-    FieldGlow fieldGlow = CrystalResolveFieldGlow(surface);
+    GemComponents components = (GemComponents)0;
 
     components.baseLayer = max(surface.baseColor, half3(0.0h, 0.0h, 0.0h));
+    #if defined(_GEM_INTERNAL_FIELD)
+    FieldGlow fieldGlow = CrystalResolveFieldGlow(surface);
     components.fieldGlow = max(fieldGlow.field + fieldGlow.glow, half3(0.0h, 0.0h, 0.0h));
+    #endif
+    #if defined(_GEM_MATCAP)
     components.matCap = max(CrystalMatCap(surface), half3(0.0h, 0.0h, 0.0h));
+    #endif
+    #if defined(_GEM_DYNAMIC_FIBERS)
     components.dynamicFibers = max(CrystalDynamicFibers(input, surface), half3(0.0h, 0.0h, 0.0h));
+    #endif
     return components;
 }
 
@@ -889,9 +909,15 @@ half3 CrystalGemComposite(GemVaryings input, GemSurface surface)
     color += components.baseLayer;
     color += CrystalEnvironment(surface, components.baseLayer, lighting);
     color += GemDirectLights(input, surface, components.baseLayer, lighting);
+    #if defined(_GEM_MATCAP)
     color = CrystalApplyMatCapBlend(color, components.matCap);
+    #endif
+    #if defined(_GEM_INTERNAL_FIELD)
     color += components.fieldGlow;
+    #endif
+    #if defined(_GEM_DYNAMIC_FIBERS)
     color += components.dynamicFibers;
+    #endif
     color += CrystalHighlight(input, surface, lighting);
     color += CrystalReflection(input, surface);
     return max(color, half3(0.0h, 0.0h, 0.0h));
