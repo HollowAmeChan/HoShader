@@ -6,7 +6,7 @@ HoShader 是 Shader 实验的中控仓库。仓库根目录不直接作为 Unity
 
 | 包目录 | UPM 包名 | 渲染管线 | 最低 Unity 版本 | 说明 |
 | --- | --- | --- | --- | --- |
-| [`Gem_BIRP`](./Gem_BIRP) | `com.hoshader.gem-birp` | Built-in Render Pipeline（内置渲染管线） | Unity 2021.3.18f1 | 宝石材质与相关 Shader 尝试 |
+| [`Gem_BIRP`](./Gem_BIRP) | `com.hoshader.gem-birp` | Built-in Render Pipeline（内置渲染管线） | Unity 2021.3.18f1 | Composite 宝石 Shader 已移植；Transparent 暂未迁移 |
 
 后续新增包时，请在根目录下创建新的独立文件夹，并为每个包提供自己的 `package.json`、README 和变更记录。包之间应尽量保持独立，避免把某个管线的依赖带入其他包。
 
@@ -62,4 +62,3 @@ HoShader/
 ## 兼容性
 
 当前包以 Unity 2021.3.18f1 为最低目标版本，使用 Unity 2021.3 LTS 或更高版本时应优先在目标项目中进行实际材质和平台验证。
-

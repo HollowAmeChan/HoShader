@@ -1,8 +1,5 @@
-#ifndef INCLUDED_LILPBR_CRYSTAL_GEM_COMPOSITE_CORE
-#define INCLUDED_LILPBR_CRYSTAL_GEM_COMPOSITE_CORE
-
-float3 _LightDirection;
-float3 _LightPosition;
+#ifndef INCLUDED_HOSHADER_GEM_BIRP_COMPOSITE_CORE
+#define INCLUDED_HOSHADER_GEM_BIRP_COMPOSITE_CORE
 
 struct GemAttributes
 {
@@ -55,7 +52,6 @@ struct GemLightingData
 {
     Light mainLight;
     float3 shadowPositionWS;
-    half screenSpaceAO;
 };
 
 struct FiberRay
@@ -114,10 +110,10 @@ GemVaryings GemVertShadowCaster(GemAttributes input)
 {
     GemVaryings output = GemVert(input);
     half3 normalWS = normalize(output.normalWS);
-    #if _CASTING_PUNCTUAL_LIGHT_SHADOW
-        half3 lightDirectionWS = SafeNormalize(_LightPosition - output.positionWS);
+    #if defined(SHADOWS_CUBE)
+        half3 lightDirectionWS = SafeNormalize(_WorldSpaceLightPos0.xyz - output.positionWS);
     #else
-        half3 lightDirectionWS = _LightDirection;
+        half3 lightDirectionWS = SafeNormalize(_WorldSpaceLightPos0.xyz);
     #endif
 
     output.positionWS -= lightDirectionWS * _ShadowCasterOffset;
@@ -574,17 +570,17 @@ float FiberVeinDensity(float3 position)
 
 half FiberDensity(float3 normalizedSample, half mode)
 {
+    half density = FiberVeinDensity(normalizedSample);
     if (mode < 0.5h)
     {
-        return FiberFractalDensity(normalizedSample);
+        density = FiberFractalDensity(normalizedSample);
     }
-
-    if (mode < 1.5h)
+    else if (mode < 1.5h)
     {
-        return FiberMarbleDensity(normalizedSample);
+        density = FiberMarbleDensity(normalizedSample);
     }
 
-    return FiberVeinDensity(normalizedSample);
+    return density;
 }
 
 half FiberInsideMask(float3 normalizedSample, half coverage)
@@ -729,21 +725,6 @@ half GemApplyShadowStrength(half shadow, half strength)
     return lerp(1.0h, saturate(shadow), saturate(strength));
 }
 
-half GemSampleScreenSpaceAO(GemVaryings input)
-{
-    half screenSpaceAO = 1.0h;
-    #if defined(_SCREEN_SPACE_OCCLUSION)
-        AmbientOcclusionFactor ssao = GetScreenSpaceAmbientOcclusion(GetNormalizedScreenSpaceUV(input.positionCS));
-        screenSpaceAO = ssao.indirectAmbientOcclusion;
-    #endif
-    return GemApplyShadowStrength(screenSpaceAO, _SSAOStrength);
-}
-
-half3 GemApplySSAOTint(half3 color, half screenSpaceAO)
-{
-    return lerp(color * _SSAOTint.rgb, color, saturate(screenSpaceAO));
-}
-
 half GemTooningScale(half value, half border, half blur)
 {
     half borderMin = border - blur * 0.5h;
@@ -805,14 +786,12 @@ GemLightingData GemResolveLighting(GemVaryings input, GemSurface surface)
     GemLightingData lighting;
     lighting.shadowPositionWS = input.positionWS + surface.normalWS * _ShadowReceiveOffset;
     lighting.mainLight = GetMainLight(TransformWorldToShadowCoord(lighting.shadowPositionWS));
-    lighting.screenSpaceAO = GemSampleScreenSpaceAO(input);
     return lighting;
 }
 
 half3 CrystalEnvironment(GemSurface surface, half3 layerColor, GemLightingData lighting)
 {
-    half3 ambientColor = GemApplySSAOTint(layerColor, lighting.screenSpaceAO);
-    return ambientColor * SampleSH(surface.normalWS) * GemClamp(_EnvironmentStrength, 0.0h, 4.0h);
+    return layerColor * SampleSH(surface.normalWS) * GemClamp(_EnvironmentStrength, 0.0h, 4.0h);
 }
 
 half3 GemDirectLights(GemVaryings input, GemSurface surface, half3 layerColor, GemLightingData lighting)
@@ -822,7 +801,7 @@ half3 GemDirectLights(GemVaryings input, GemSurface surface, half3 layerColor, G
     half shadowMix = GemResolveDiffuseShadowMix(lighting.mainLight.shadowAttenuation, lightFacing);
     color += CrystalShadow(layerColor, lighting.mainLight.color, lighting.mainLight.distanceAttenuation, shadowMix);
 
-    #if defined(_ADDITIONAL_LIGHTS)
+    #if defined(VERTEXLIGHT_ON)
     uint pixelLightCount = GetAdditionalLightsCount();
     for (uint lightIndex = 0u; lightIndex < pixelLightCount; ++lightIndex)
     {
@@ -853,7 +832,7 @@ half3 CrystalHighlight(GemVaryings input, GemSurface surface, GemLightingData li
     half nDotH = saturate(dot(surface.normalWS, halfDir));
     color += pow(nDotH, specPower) * sharpness * lighting.mainLight.distanceAttenuation * lighting.mainLight.color * highlightColor * strength;
 
-    #if defined(_ADDITIONAL_LIGHTS)
+    #if defined(VERTEXLIGHT_ON)
     uint pixelLightCount = GetAdditionalLightsCount();
     for (uint lightIndex = 0u; lightIndex < pixelLightCount; ++lightIndex)
     {

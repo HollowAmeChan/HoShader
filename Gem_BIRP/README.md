@@ -7,7 +7,7 @@
 ## 包信息
 
 - UPM 包名：`com.hoshader.gem-birp`
-- 当前版本：`0.1.0`
+- 当前版本：`0.3.2`
 - 最低 Unity：`2021.3.18f1`
 - 运行时目录：`Runtime/`
 
@@ -21,23 +21,37 @@
 https://你的Git地址/HoShader.git?path=/Gem_BIRP
 ```
 
-## 示例 Shader
+## Composite Shader
 
-当前包提供一个基础示例：
+当前包提供从原 URP 宝石核心移植到 Built-in Render Pipeline 的 Composite Shader：
 
 ```text
-HoShader/Gem/BIRP/Gemstone
+HoShader/Gem/BIRP/Crystal Gem Composite
 ```
 
-文件位于 `Runtime/Shaders/Gemstone.shader`。它使用 Built-in Render Pipeline 的 Surface Shader，包含基础颜色、金属度、光滑度、环境反射和菲涅耳边缘光等参数，可作为后续宝石 Shader 实验的起点。
+文件位于 `Runtime/Shaders/CrystalGemComposite.shader`，核心实现位于同目录的 `crystal_gem_composite_core.hlsl`。它保留了原核心中的表面遮罩、法线、内部场、辉光、MatCap、动态絮状、阴影处理、高光和反射等效果。
 
 使用方式：
 
 1. 在 Project 窗口中创建 Material。
-2. 将 Shader 设置为 **HoShader > Gem > BIRP > Gemstone**。
+2. 将 Shader 设置为 **HoShader > Gem > BIRP > Crystal Gem Composite**。
 3. 根据模型、光照和目标平台调整材质参数。
 
-示例 Shader 不代表最终的艺术或技术方案。后续实验可以在 `Runtime/Shaders/` 下按功能拆分文件，并在本 README 或 `CHANGELOG.md` 中记录重要变化。
+## 材质面板
+
+Composite Shader 带有独立的中文材质面板，不依赖 lilPBR 编辑器代码。参数按表面、颜色与法线、内部场与辉光、MatCap、动态絮状、光照、阴影、高光与反射、高级设置进行折叠分组。
+
+自定义面板代码位于 `Editor/GemCompositeShaderGUI.cs`，仅在 Unity Editor 中编译，不会进入玩家构建。
+
+## 迁移说明
+
+- 不包含 SSAO。相关 URP 接口已移除，环境光不会读取屏幕空间 AO。
+- 反射降级为 Built-in 的当前反射探针 `unity_SpecCube0`，不支持 URP 的反射探针 Atlas、混合和盒投影接口。
+- 光照使用 Built-in 主光源，并在 `VERTEXLIGHT_ON` 变体中读取顶点附加光。
+- ShadowCaster 和基础阴影采样已改为 Built-in 接口，阴影效果需要在目标项目中实际检查。
+- Transparent 版本暂未迁移，当前包不会提供透明折射和火彩 Shader。
+
+后续实验可以在 `Runtime/Shaders/` 下继续拆分文件，并在本 README 或 `CHANGELOG.md` 中记录重要变化。
 
 ## 开发约定
 
@@ -49,5 +63,4 @@ HoShader/Gem/BIRP/Gemstone
 ## 已知限制
 
 - 示例依赖场景中的反射探针或天空盒；没有环境反射时，反射效果会比较弱。
-- Surface Shader 会由 Unity 针对目标平台生成变体，复杂实验应在实际目标平台上检查编译和性能。
-
+- 当前为手写多 Pass Shader，Unity 会针对目标平台生成较多变体；复杂实验应在实际目标平台上检查编译和性能。
