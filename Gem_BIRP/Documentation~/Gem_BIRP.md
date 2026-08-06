@@ -23,3 +23,7 @@ Unity 2021.3.18f1。
 ## 组分编译开关
 
 Composite 材质面板可以独立编译内部场与发光、MatCap、动态絮状。关闭组分后，材质会同步对应的本地 Shader 关键字，从 ForwardLit 片元变体中移除相关实现。
+
+## 专项规划
+
+- [透明折射与组分规划](TransparentRefractionPlan.md)：透明版本的折射、视差、内部絮状、内部场和外部火彩拆分方案。

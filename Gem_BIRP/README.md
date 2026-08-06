@@ -74,3 +74,7 @@ Composite Shader 带有独立的中文材质面板，不依赖 lilPBR 编辑器�
 
 - 示例依赖场景中的反射探针或天空盒；没有环境反射时，反射效果会比较弱。
 - 当前为手写多 Pass Shader，Unity 会针对目标平台生成较多变体；复杂实验应在实际目标平台上检查编译和性能。
+
+## 开发规划
+
+透明版本的折射与组分拆分规划见 [`Documentation~/TransparentRefractionPlan.md`](Documentation~/TransparentRefractionPlan.md)。
