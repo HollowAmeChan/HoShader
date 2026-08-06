@@ -7,7 +7,7 @@
 ## 包信息
 
 - UPM 包名：`com.hoshader.gem-birp`
-- 当前版本：`0.7.1`
+- 当前版本：`0.7.2`
 - 最低 Unity：`2021.3.18f1`
 - 运行时目录：`Runtime/`
 
@@ -81,7 +81,7 @@ Composite 与 Transparent 使用同名的独立表面纹理：
 - 絮状杂质：`_GEM_INCLUSIONS`，独立体积采样重型组分。
 - 内部焦散：`_GEM_CAUSTICS`，对象空间的低成本风格化聚光，不依赖其他内部组分。
 - MatCap：`_GEM_MATCAP`。
-- 外部火彩：`_GEM_FIRE_EMISSION` 提供独立 HDR 自发光；`_GEM_FIRE_SPECTRAL` 才启用多光谱折返、灯光、探针和 GrabPass 激发。
+- 火彩：`_GEM_FIRE_EMISSION` 的基础层按真实几何面生成完整切面光斑，不再切对象空间方格；白色渐变也能通过稳定的逐面程序光谱色得到彩色结果。`_GEM_FIRE_SPECTRAL` 才启用多光谱折返、灯光、探针和 GrabPass 激发。
 
 ## 迁移说明
 

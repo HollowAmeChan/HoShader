@@ -190,6 +190,12 @@ half3 GemSaturateColor(half3 color, half saturation)
     return max(lerp(half3(luminance, luminance, luminance), color, max(saturation, 0.0h)), half3(0.0h, 0.0h, 0.0h));
 }
 
+half3 GemHueColor(half hue)
+{
+    half3 color = saturate(abs(frac(hue + half3(0.0h, 0.6666667h, 0.3333333h)) * 6.0h - 3.0h) - 1.0h);
+    return color * color * (3.0h - 2.0h * color);
+}
+
 GemVaryings GemVert(GemAttributes input)
 {
     GemVaryings output = (GemVaryings)0;
@@ -1134,6 +1140,26 @@ half CrystalFireEmissionWeight(GemVaryings input)
     return GemClamp(_FireEmissionStrength, 0.0h, 32.0h) * saturate(mask);
 }
 
+float3 CrystalFireGeometricNormalWS(GemVaryings input)
+{
+    float3 geometricNormalWS = GemSafeNormalize(cross(ddy(input.positionWS), ddx(input.positionWS)));
+    return dot(geometricNormalWS, input.normalWS) < 0.0
+        ? -geometricNormalWS
+        : geometricNormalWS;
+}
+
+half2 CrystalFireFacetRandom(GemVaryings input, float3 geometricNormalWS)
+{
+    float3 geometricNormalOS = GemSafeNormalize(mul(geometricNormalWS, (float3x3)unity_ObjectToWorld));
+    float planeOffset = dot(input.positionOS, geometricNormalOS);
+    float3 normalKey = floor(geometricNormalOS * 96.0 + 0.5);
+    float planeKey = floor(planeOffset * 48.0 + 0.5);
+    float4 facetKey = float4(normalKey, planeKey);
+    half gateSeed = frac(sin(dot(facetKey, float4(12.9898, 78.233, 37.719, 19.913))) * 43758.5453);
+    half colorSeed = frac(sin(dot(facetKey, float4(39.346, 11.135, 83.155, 47.853))) * 24634.6345);
+    return half2(gateSeed, colorSeed);
+}
+
 half3 CrystalFireEmission(GemVaryings input, GemSurface surface)
 {
     half weight = CrystalFireEmissionWeight(input);
@@ -1142,20 +1168,27 @@ half3 CrystalFireEmission(GemVaryings input, GemSurface surface)
         return half3(0.0h, 0.0h, 0.0h);
     }
 
-    half facetScale = max(_FireFacetScale, 1.0h);
-    float3 facetCell = floor((input.positionOS + surface.normalWS * 0.37h) * facetScale * 0.35h);
-    half facetSeed = frac(sin(dot(facetCell, float3(12.9898, 78.233, 37.719))) * 43758.5453);
+    float3 geometricNormalWS = CrystalFireGeometricNormalWS(input);
+    half2 facetRandom = CrystalFireFacetRandom(input, geometricNormalWS);
+    half facetSeed = facetRandom.x;
     half threshold = saturate(_FireThreshold * 0.25h);
-    half facetGate = saturate((facetSeed - threshold) / max(1.0h - threshold, 0.001h));
+    half gateWidth = lerp(0.24h, 0.06h, saturate(_FireSharpness));
+    half facetGate = saturate((facetSeed - threshold) / max(gateWidth, 0.001h));
+    facetGate = facetGate * facetGate * (3.0h - 2.0h * facetGate);
 
     half directionPhase = facetSeed * 6.2831853h;
-    float3 sparkleDirection = GemSafeNormalize(float3(
+    float3 sparkleDirectionOS = GemSafeNormalize(float3(
         cos(directionPhase),
         sin(directionPhase * 1.37h),
         cos(directionPhase * 1.91h)));
-    float3 reflectedView = reflect(-surface.viewDirWS, surface.normalWS);
-    half alignment = saturate(abs(dot(reflectedView, sparkleDirection)));
-    half facetSignal = pow(alignment, exp2(lerp(3.5h, 7.0h, saturate(_FireSharpness)))) * facetGate;
+    float3 sparkleDirectionWS = GemSafeNormalize(mul((float3x3)unity_ObjectToWorld, sparkleDirectionOS));
+    float3 facetNormalWS = GemSafeNormalize(lerp(surface.normalWS, geometricNormalWS, 0.82h));
+    float3 reflectedView = reflect(-surface.viewDirWS, facetNormalWS);
+    half alignment = saturate(abs(dot(reflectedView, sparkleDirectionWS)));
+    half sharpness = saturate(_FireSharpness);
+    half broadLobe = pow(alignment, exp2(lerp(2.0h, 5.0h, sharpness))) * lerp(0.55h, 0.18h, sharpness);
+    half needleLobe = pow(alignment, exp2(lerp(5.0h, 8.0h, sharpness)));
+    half facetSignal = max(broadLobe, needleLobe) * facetGate;
 
     half edgeSignal = lerp(1.0h, saturate(surface.fresnel + surface.edges), saturate(_FireFresnelWeight * 0.5h));
     half thicknessSignal = lerp(0.8h, 1.2h, saturate(surface.thickness));
@@ -1163,9 +1196,19 @@ half3 CrystalFireEmission(GemVaryings input, GemSurface surface)
     half scintillation = lerp(1.0h, animatedSignal, saturate(_FireScintillation));
     half signal = saturate(facetSignal * edgeSignal * thicknessSignal * scintillation);
 
-    half3 ramp = tex2D(_FireEmissionRamp, float2(signal, 0.5h)).rgb;
+    half hue = frac(facetRandom.y + saturate(_FireHueOffset));
+    half3 ramp = tex2D(_FireEmissionRamp, float2(hue, 0.5h)).rgb;
     half3 emissionColor = max(_FireEmissionColor.rgb, half3(0.0h, 0.0h, 0.0h));
-    return ramp * emissionColor * signal * weight;
+    half3 proceduralColor = GemSaturateColor(GemHueColor(hue), _FireSaturation);
+    proceduralColor /= max(max(proceduralColor.r, proceduralColor.g), max(proceduralColor.b, 0.001h));
+    proceduralColor = lerp(half3(0.12h, 0.12h, 0.12h), proceduralColor, 0.88h);
+    half proceduralLuminance = dot(proceduralColor, half3(0.2126h, 0.7152h, 0.0722h));
+    proceduralColor = min(proceduralColor / max(proceduralLuminance, 0.35h), half3(2.5h, 2.5h, 2.5h));
+    half3 facetColor = lerp(
+        half3(1.0h, 1.0h, 1.0h),
+        proceduralColor,
+        saturate(_FireFacetColorVariation));
+    return ramp * emissionColor * facetColor * signal * weight;
 }
 
 #if defined(_GEM_FIRE_SPECTRAL)

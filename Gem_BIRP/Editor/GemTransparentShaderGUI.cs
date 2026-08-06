@@ -84,11 +84,12 @@ namespace HoShader.GemBIRP.Editor
         private static readonly ComponentDefinition FireComponent = new ComponentDefinition(
             "fire",
             "外部火彩",
-            "以自发光方式叠加外部火彩。火彩颜色由自发光输出定义，不与基础表面颜色共用遮罩。",
+            "以自发光方式叠加表面切面火彩。基础层按真实几何面生成完整切面光斑和稳定的逐面光谱色，不再切对象空间方格；颜色渐变与 HDR 颜色仍可统一调色。",
             FireProperty,
             FireKeyword,
             new ComponentControl("_FireEmissionStrength", 0f, ComponentControlKind.Strength, 1f)).WithDefaults(
                 "_FireEmissionStrength", "_FireStrengthMask", "_FireEmissionRamp", "_FireEmissionColor",
+                "_FireFacetColorVariation", "_FireHueOffset",
                 "_FireDispersion", "_FireBounces", "_FireSharpness", "_FireThreshold",
                 "_FireSaturation", "_FireFresnelWeight", "_FireScintillation", "_FireFacetScale",
                 "_FireLightStrength", "_FireEnvironmentStrength");
@@ -283,7 +284,8 @@ namespace HoShader.GemBIRP.Editor
                         {
                             DrawProperties(
                                 "_FireEmissionStrength", "_FireEmissionColor", "_FireSharpness", "_FireThreshold",
-                                "_FireFresnelWeight", "_FireScintillation", "_FireFacetScale");
+                                "_FireFresnelWeight", "_FireScintillation", "_FireSaturation",
+                                "_FireFacetColorVariation", "_FireHueOffset");
                             DrawTexture("_FireStrengthMask");
                             DrawTexture("_FireEmissionRamp", null, false);
                             DrawKeywordSection(
@@ -294,7 +296,7 @@ namespace HoShader.GemBIRP.Editor
                                 delegate
                                 {
                                     DrawProperties(
-                                        "_FireDispersion", "_FireBounces", "_FireSaturation",
+                                        "_FireDispersion", "_FireBounces", "_FireFacetScale",
                                         "_FireLightStrength", "_FireEnvironmentStrength");
                                 });
                         });

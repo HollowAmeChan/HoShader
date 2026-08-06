@@ -52,8 +52,10 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         _BackfaceWeight ("背面贡献", Range(0.0, 1.0)) = 0.5
         _FireEmissionStrength ("火彩自发光强度", Range(0.0, 32.0)) = 0.0
         _FireStrengthMask ("火彩强度遮罩 (R)", 2D) = "white" {}
-        [NoScaleOffset] _FireEmissionRamp ("火彩自发光渐变", 2D) = "white" {}
-        [HDR] _FireEmissionColor ("火彩自发光颜色", Color) = (1,1,1,1)
+        [NoScaleOffset] _FireEmissionRamp ("火彩颜色渐变", 2D) = "white" {}
+        [HDR] _FireEmissionColor ("火彩 HDR 颜色", Color) = (1,1,1,1)
+        _FireFacetColorVariation ("逐面颜色混合", Range(0.0, 1.0)) = 1.0
+        _FireHueOffset ("火彩色相偏移", Range(0.0, 1.0)) = 0.0
         _FireDispersion ("火彩色散", Range(0.0, 0.25)) = 0.04
         _FireBounces ("内部折返次数", Range(1.0, 8.0)) = 5.0
         _FireSharpness ("火彩锐度", Range(0.0, 1.0)) = 0.9
@@ -61,7 +63,7 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         _FireSaturation ("火彩饱和度", Range(0.0, 4.0)) = 2.0
         _FireFresnelWeight ("边缘权重", Range(0.0, 2.0)) = 0.75
         _FireScintillation ("切面闪烁", Range(0.0, 1.0)) = 0.5
-        _FireFacetScale ("切面密度", Range(1.0, 64.0)) = 20.0
+        _FireFacetScale ("折返法线频率", Range(1.0, 64.0)) = 20.0
         _FireLightStrength ("直射火彩", Range(0.0, 8.0)) = 1.5
         _FireEnvironmentStrength ("环境火彩", Range(0.0, 8.0)) = 1.0
         _CrackStrength ("内部裂痕强度", Range(0.0, 4.0)) = 1.0
@@ -245,6 +247,8 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         float _FireEmissionStrength;
         float4 _FireStrengthMask_ST;
         float4 _FireEmissionColor;
+        float _FireFacetColorVariation;
+        float _FireHueOffset;
         float _FireDispersion;
         float _FireBounces;
         float _FireSharpness;

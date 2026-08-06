@@ -474,6 +474,7 @@ FireSignal {
 FireEmission = FireSignal.intensity
              * Sample(_FireColorRamp, FireSignal.spectrumT)
              * _FireEmissionColor
+             * lerp(1, ProceduralSpectrum(FacetSeed), _FireFacetColorVariation)
              * _FireEmissionStrength;
 ```
 
@@ -482,6 +483,7 @@ FireEmission = FireSignal.intensity
 - `_FireEmissionColor` 是 HDR 自发光主色。
 - `_FireEmissionStrength` 只控制最终自发光亮度。
 - `_FireColorRamp` 是 RGB 彩色 Ramp，属于完整颜色数据，不需要拆成单通道纹理。
+- 程序化光谱色是无需用户贴图的默认输入；它按真实几何面稳定生成，并与 Ramp/HDR 颜色混合。
 - 光谱折返只生成 `spectrumT` 和强度，不再直接返回硬编码 RGB 权重。
 - 主光方向可以决定切面是否被触发，但主光颜色不直接染色火彩。
 - 反射探针和 GrabPass 只取亮度作为可选激发信号，不把环境 RGB 写入火彩。
@@ -498,18 +500,18 @@ FireEmission = FireSignal.intensity
 | `_FireEnvironmentStrength` | `_FireEnvironmentResponse` | 环境亮度触发权重，不控制颜色 |
 | 硬编码 `FireSpectralWeight` | `_FireColorRamp` | 用户可定义的光谱颜色 |
 
-后续拆为三个层级：
+目标拆为三个火彩层级，微型闪烁另作可选组分：
 
-1. **切面火花**：用法线、视线和可选主光方向生成自发光遮罩，低成本。
-2. **环境触发火彩**：单次探针采样只生成亮度激发，不提供复杂环境颜色控制。
-3. **光谱折返火彩**：保留多通道折返和场景闪光，但统一交给自发光 Ramp 着色。
+1. **表面切面火彩**：用真实几何面法线、视线和稳定逐面颜色生成宽光斑/细闪，低成本。
+2. **内部折射火彩**：消费折射阶段输出的厚度、出射方向、色散和 TIR 上下文，不重复运行折射。
+3. **高光区域火彩**：在主光高光附近生成紧凑的彩色细闪，只读取光照上下文，不读取普通高光最终颜色。
+4. **微型闪烁（可选）**：独立使用抗锯齿 Voronoi 和可选形状纹理，不与火彩切面形状共用密度参数。
 
 编译开关建议：
 
-- `_GEM_FIRE_SPARKLE`：低成本切面火花，默认关闭。
-- `_GEM_FIRE_ENV`：单次环境亮度触发，默认关闭。
-- `_GEM_FIRE_TRACE`：光谱折返火彩，默认关闭。
-- `_GEM_FIRE_SCENE_FLASH`：额外 GrabPass 闪光，默认关闭，并要求 `_GEM_FIRE_TRACE`。
+- `_GEM_FIRE_EMISSION`：表面切面火彩与低成本高光火彩主开关，默认关闭。
+- `_GEM_FIRE_INTERNAL`：内部折射火彩，默认关闭，后续迁移现有 `_GEM_FIRE_SPECTRAL`。
+- `_GEM_FIRE_SPARKLE`：微型闪烁，默认关闭。
 
 这样可以让用户只开启便宜的外部火花，而不被迫启用内部折返和额外抓屏采样。
 
@@ -785,7 +787,7 @@ HoShader 采用：
 
 ### 阶段 7：外部火彩重排
 
-状态：基础自发光和高成本光谱折返已经拆开；后续仍可继续调整默认渐变与闪点形态。
+状态：基础自发光和高成本光谱折返已经拆开；表面切面火彩已移除方格并接入默认逐面光谱色。内部折射火彩、高光区域火彩和微型闪烁仍待继续拆分。
 
 - 先把火彩拆成 `FireSignal` 和 `FireEmission`，统一由 HDR 自发光颜色/Ramp 着色。
 - 先实现低成本切面火花。
@@ -799,7 +801,9 @@ HoShader 采用：
 
 当前实现：
 
-- `_GEM_FIRE_EMISSION` 只生成对象空间稳定的稀疏切面信号，输出由 `_FireEmissionRamp`、`_FireEmissionColor`、`_FireEmissionStrength` 和 `_FireStrengthMask.r` 定义。
+- `_GEM_FIRE_EMISSION` 使用 `ddx/ddy(positionWS)` 获取真实几何面法线，并以对象空间面法线和面平面距离生成稳定 Seed；不再对对象空间位置执行 `floor()` 分格。
+- 基础颜色由 `_FireEmissionRamp × _FireEmissionColor` 定义，再按 `_FireFacetColorVariation` 混入亮度补偿后的程序化逐面光谱色；默认白色 Ramp 也能输出彩色结果。
+- 基础切面形状由宽光斑和细闪两层视角响应组成，最终边界由模型三角面或共面切面裁切。
 - 基础火彩不读取主光、反射探针、GrabPass 或内部裂隙结果，单独启用也能产生自发光闪点。
 - `_GEM_FIRE_SPECTRAL` 是嵌套的高成本开关；只有它开启时才编译 6 个光谱通道、内部折返、环境探针、灯光和 GrabPass 激发。
 - 高成本路径把环境与灯光压缩成激发强度和渐变坐标，最终 RGB 仍由用户自发光颜色/渐变决定。
