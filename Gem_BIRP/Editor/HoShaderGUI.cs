@@ -251,27 +251,44 @@ namespace HoShader.Editor
                 ? null
                 : GetProperty(extraPropertyName);
             GUIContent label = new GUIContent(texture.displayName);
-            Rect textureRect = extra != null
-                ? materialEditor.TexturePropertySingleLine(label, texture, extra)
-                : materialEditor.TexturePropertySingleLine(label, texture);
-
             bool noScaleOffset = (texture.flags & MaterialProperty.PropFlags.NoScaleOffset) != 0;
-            if (!drawScaleOffset || noScaleOffset)
-            {
-                return;
-            }
-
+            bool canDrawScaleOffset = drawScaleOffset && !noScaleOffset;
             string key = BuildStateKey("texture." + textureName);
-            bool open = SessionState.GetBool(key, false);
-            Rect foldoutRect = EditorGUI.IndentedRect(textureRect);
-            foldoutRect.width = 16f;
-            bool nextOpen = EditorGUI.Foldout(foldoutRect, open, GUIContent.none, true);
-            if (nextOpen != open)
+            bool open = canDrawScaleOffset && SessionState.GetBool(key, false);
+
+            using (new EditorGUILayout.HorizontalScope())
             {
-                SessionState.SetBool(key, nextOpen);
+                if (extra != null)
+                {
+                    materialEditor.TexturePropertySingleLine(label, texture, extra);
+                }
+                else
+                {
+                    materialEditor.TexturePropertySingleLine(label, texture);
+                }
+
+                if (canDrawScaleOffset)
+                {
+                    GUIContent scaleOffsetContent = GetIconContent(
+                        "RectTool",
+                        null,
+                        "T",
+                        open ? "隐藏平铺与偏移" : "显示平铺与偏移");
+                    bool nextOpen = GUILayout.Toggle(
+                        open,
+                        scaleOffsetContent,
+                        EditorStyles.miniButton,
+                        GUILayout.Width(22f),
+                        GUILayout.Height(EditorGUIUtility.singleLineHeight));
+                    if (nextOpen != open)
+                    {
+                        open = nextOpen;
+                        SessionState.SetBool(key, open);
+                    }
+                }
             }
 
-            if (nextOpen)
+            if (open)
             {
                 EditorGUI.indentLevel += 2;
                 materialEditor.TextureScaleOffsetProperty(texture);
