@@ -33,7 +33,7 @@ namespace HoShader.GemBIRP.Editor
         private const string RefractionDebugProperty = "_EnableRefractionDebug";
         private const string RefractionDebugKeyword = "_GEM_REFRACTION_DEBUG";
         private const string ContractVersionProperty = "_GemContractVersion";
-        private const float CurrentContractVersion = 8f;
+        private const float CurrentContractVersion = 9f;
 
         private static readonly string[] RefractionDebugModeLabels =
         {
@@ -92,8 +92,7 @@ namespace HoShader.GemBIRP.Editor
             new ComponentControl("_FireEmissionStrength", 0f, ComponentControlKind.Strength, 1f)).WithDefaults(
                 "_FireEmissionStrength", "_FireStrengthMask", "_FireEmissionRamp", "_FireEmissionColor",
                 "_FireSaturation", "_FireHueOffset",
-                "_FireFacetStrength", "_FireFacetColorVariation", "_FireFacetMainLobe", "_FireFacetCrossLobe",
-                "_FireSharpness", "_FireThreshold", "_FireFresnelWeight",
+                "_FireFacetStrength", "_FireFacetColorVariation", "_FireSharpness", "_FireThreshold", "_FireFresnelWeight",
                 InternalFireProperty, "_FireInternalStrength", "_FireDispersion", "_FireBounces", "_FireFacetScale",
                 "_FireEnvironmentStrength", "_FireInternalSceneStrength", "_FireInternalThreshold", "_FireInternalSoftness",
                 "_FireHighlightStrength", "_FireLightStrength", "_FireHighlightSharpness",
@@ -298,9 +297,8 @@ namespace HoShader.GemBIRP.Editor
                             DrawSection("fire-facet", "表面切面火彩", delegate
                             {
                                 DrawProperties(
-                                    "_FireFacetStrength", "_FireFacetColorVariation",
-                                    "_FireFacetMainLobe", "_FireFacetCrossLobe", "_FireFresnelWeight",
-                                    "_FireSharpness", "_FireThreshold");
+                                    "_FireFacetStrength", "_FireFacetColorVariation", "_FireSharpness",
+                                    "_FireThreshold", "_FireFresnelWeight");
                             });
 
                             DrawKeywordSection(

@@ -58,12 +58,10 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         _FireHueOffset ("火彩色相偏移", Range(0.0, 1.0)) = 0.0
 
         _FireFacetStrength ("切面火彩强度", Range(0.0, 8.0)) = 1.0
-        _FireFacetColorVariation ("法线颜色混合", Range(0.0, 1.0)) = 1.0
-        _FireFacetMainLobe ("主瓣强度", Range(0.0, 2.0)) = 1.0
-        _FireFacetCrossLobe ("交叉瓣强度", Range(0.0, 2.0)) = 0.65
+        _FireFacetColorVariation ("逐面颜色混合", Range(0.0, 1.0)) = 1.0
         _FireSharpness ("切面火彩锐度", Range(0.0, 1.0)) = 0.72
         _FireThreshold ("切面显现阈值", Range(0.0, 4.0)) = 0.8
-        _FireFresnelWeight ("边缘瓣强度", Range(0.0, 2.0)) = 0.75
+        _FireFresnelWeight ("切面边缘权重", Range(0.0, 2.0)) = 0.75
 
         _FireInternalStrength ("内部折射火彩强度", Range(0.0, 8.0)) = 1.0
         _FireDispersion ("火彩色散", Range(0.0, 0.25)) = 0.04
@@ -272,8 +270,6 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
 
         float _FireFacetStrength;
         float _FireFacetColorVariation;
-        float _FireFacetMainLobe;
-        float _FireFacetCrossLobe;
         float _FireSharpness;
         float _FireThreshold;
         float _FireFresnelWeight;

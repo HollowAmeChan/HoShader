@@ -118,6 +118,8 @@ struct GemVaryings
     float4 tangentWS : TEXCOORD3;
     float2 uv : TEXCOORD4;
     float4 grabPosition : TEXCOORD5;
+    nointerpolation float3 facetAnchorOS : TEXCOORD6;
+    nointerpolation float3 facetNormalOS : TEXCOORD7;
     UNITY_VERTEX_INPUT_INSTANCE_ID
     UNITY_VERTEX_OUTPUT_STEREO
 };
@@ -212,6 +214,8 @@ GemVaryings GemVert(GemAttributes input)
     output.tangentWS = float4(normalInputs.tangentWS, input.tangentOS.w * GemOddNegativeScale());
     output.uv = input.uv;
     output.grabPosition = ComputeGrabScreenPos(positionInputs.positionCS);
+    output.facetAnchorOS = input.positionOS.xyz;
+    output.facetNormalOS = input.normalOS;
     return output;
 }
 
@@ -1168,19 +1172,14 @@ float3 CrystalFireGeometricNormalWS(GemVaryings input)
         : geometricNormalWS;
 }
 
-half CrystalFireNormalPhase(float3 geometricNormalWS)
+half2 CrystalFireFacetRandom(GemVaryings input)
 {
-    float3 normalVS = GemSafeNormalize(mul((float3x3)UNITY_MATRIX_V, geometricNormalWS));
-    return dot(normalVS, float3(2.71h, 4.13h, 1.73h));
-}
-
-half CrystalFireSurfaceHue(GemVaryings input, float3 geometricNormalWS)
-{
-    float3 normalVS = GemSafeNormalize(mul((float3x3)UNITY_MATRIX_V, geometricNormalWS));
-    float normalAngle = atan2(normalVS.y, normalVS.x) * 0.159154943 + 0.5;
-    float2 screenUV = GemClampScreenUV(GemGetScreenUV(input));
-    float screenShift = dot(screenUV - 0.5, float2(0.17, 0.11));
-    return frac(normalAngle + normalVS.z * 0.08 + screenShift + _FireHueOffset);
+    float3 normalKey = floor(GemSafeNormalize(input.facetNormalOS) * 127.0 + 0.5);
+    float3 anchorKey = floor(input.facetAnchorOS * 97.0 + 0.5);
+    float4 facetKey = float4(normalKey + anchorKey * 0.37, dot(anchorKey, float3(0.17, 0.31, 0.53)));
+    half gateSeed = frac(sin(dot(facetKey, float4(12.9898, 78.233, 37.719, 19.913))) * 43758.5453);
+    half colorSeed = frac(sin(dot(facetKey, float4(39.346, 11.135, 83.155, 47.853))) * 24634.6345);
+    return half2(gateSeed, colorSeed);
 }
 
 half3 CrystalFireFacetColor(half hue)
@@ -1225,36 +1224,35 @@ half3 CrystalFireFacetEmission(GemVaryings input, GemSurface surface)
     }
 
     float3 geometricNormalWS = CrystalFireGeometricNormalWS(input);
-    float3 tangentWS = GemSafeNormalize(
-        input.tangentWS.xyz - geometricNormalWS * dot(input.tangentWS.xyz, geometricNormalWS));
-    float3 bitangentWS = GemSafeNormalize(cross(geometricNormalWS, tangentWS) * input.tangentWS.w);
-    float3 reflectedViewWS = GemSafeNormalize(reflect(-surface.viewDirWS, geometricNormalWS));
+    half2 facetRandom = CrystalFireFacetRandom(input);
+    half facetSeed = facetRandom.x;
+    half threshold = saturate(_FireThreshold * 0.25h);
+    half gateWidth = lerp(0.24h, 0.06h, saturate(_FireSharpness));
+    half facetGate = saturate((facetSeed - threshold) / max(gateWidth, 0.001h));
+    facetGate = facetGate * facetGate * (3.0h - 2.0h * facetGate);
+
+    half directionPhase = facetSeed * 6.2831853h;
+    float3 sparkleDirectionOS = GemSafeNormalize(float3(
+        cos(directionPhase),
+        sin(directionPhase * 1.37h),
+        cos(directionPhase * 1.91h)));
+    float3 sparkleDirectionWS = GemSafeNormalize(mul((float3x3)unity_ObjectToWorld, sparkleDirectionOS));
+    float3 facetNormalWS = GemSafeNormalize(lerp(surface.normalWS, geometricNormalWS, 0.82h));
+    float3 reflectedView = reflect(-surface.viewDirWS, facetNormalWS);
+    half alignment = saturate(abs(dot(reflectedView, sparkleDirectionWS)));
     half sharpness = saturate(_FireSharpness);
-    half mainLobe = pow(
-        saturate(abs(dot(reflectedViewWS, tangentWS))),
-        exp2(lerp(1.5h, 5.0h, sharpness)));
-    half crossLobe = pow(
-        saturate(abs(dot(reflectedViewWS, bitangentWS))),
-        exp2(lerp(1.0h, 4.0h, sharpness)));
-    half edgeBase = saturate(surface.fresnel + surface.edges * 0.5h);
-    half edgeLobe = pow(edgeBase, lerp(0.75h, 2.5h, sharpness));
-    half combinedLobes = saturate(
-        mainLobe * GemClamp(_FireFacetMainLobe, 0.0h, 2.0h)
-        + crossLobe * GemClamp(_FireFacetCrossLobe, 0.0h, 2.0h)
-        + edgeLobe * GemClamp(_FireFresnelWeight, 0.0h, 2.0h) * 0.4h);
+    half broadLobe = pow(alignment, exp2(lerp(2.0h, 5.0h, sharpness))) * lerp(0.55h, 0.18h, sharpness);
+    half needleLobe = pow(alignment, exp2(lerp(5.0h, 8.0h, sharpness)));
+    half facetSignal = max(broadLobe, needleLobe) * facetGate;
 
-    half threshold = saturate(_FireThreshold * 0.2h);
-    half transitionWidth = max(
-        fwidth(combinedLobes) * lerp(1.5h, 3.0h, sharpness),
-        lerp(0.025h, 0.012h, sharpness));
-    half visibility = smoothstep(
-        threshold - transitionWidth,
-        threshold + transitionWidth,
-        combinedLobes);
+    half edgeSignal = lerp(
+        1.0h,
+        saturate(surface.fresnel + surface.edges),
+        saturate(_FireFresnelWeight * 0.5h));
     half thicknessSignal = lerp(0.8h, 1.2h, saturate(surface.thickness));
-    half signal = saturate(combinedLobes * visibility * thicknessSignal);
+    half signal = saturate(facetSignal * edgeSignal * thicknessSignal);
 
-    half hue = CrystalFireSurfaceHue(input, geometricNormalWS);
+    half hue = frac(facetRandom.y + saturate(_FireHueOffset));
     return CrystalFireFacetColor(hue) * signal * weight;
 }
 
@@ -1289,9 +1287,10 @@ half FireInternalFacetMask(GemSurface surface)
 float3 FireFacetNormal(GemVaryings input, GemSurface surface, half spectralOffset)
 {
     float3 geometricNormalWS = CrystalFireGeometricNormalWS(input);
+    half2 facetRandom = CrystalFireFacetRandom(input);
     float3 tangentWS = GemSafeNormalize(input.tangentWS.xyz - geometricNormalWS * dot(input.tangentWS.xyz, geometricNormalWS));
     float3 bitangentWS = GemSafeNormalize(cross(geometricNormalWS, tangentWS) * input.tangentWS.w);
-    half phase = CrystalFireNormalPhase(geometricNormalWS) + spectralOffset * 1.37h;
+    half phase = facetRandom.x * 6.2831853h + spectralOffset * 1.37h;
     half perturbStrength = lerp(0.035h, 0.16h, saturate((_FireFacetScale - 1.0h) * (1.0h / 63.0h)));
     return GemSafeNormalize(
         lerp(surface.normalWS, geometricNormalWS, 0.72h) +
@@ -1426,7 +1425,8 @@ half3 CrystalFireHighlightEmission(GemVaryings input, GemSurface surface)
     }
     #endif
 
-    half hue = CrystalFireSurfaceHue(input, geometricNormalWS);
+    half2 facetRandom = CrystalFireFacetRandom(input);
+    half hue = frac(facetRandom.y + _FireHueOffset);
     return lightFire * CrystalFireFacetColor(hue) * strength;
 }
 
@@ -1439,13 +1439,12 @@ half3 CrystalFireSparkleEmission(GemVaryings input, GemSurface surface)
     }
 
     float3 geometricNormalWS = CrystalFireGeometricNormalWS(input);
-    half normalPhase = CrystalFireNormalPhase(geometricNormalWS);
+    half2 facetRandom = CrystalFireFacetRandom(input);
     half density = saturate(_FireSparkleDensity);
     half densityWidth = 0.08h;
-    half facetSelector = 0.5h + 0.5h * sin(normalPhase * 1.73h);
-    half facetGate = smoothstep(1.0h - density - densityWidth, 1.0h - density + densityWidth, facetSelector);
+    half facetGate = smoothstep(1.0h - density - densityWidth, 1.0h - density + densityWidth, facetRandom.x);
 
-    half phase = normalPhase * 1.37h;
+    half phase = facetRandom.y * 6.2831853h;
     float3 sparkleDirectionOS = GemSafeNormalize(float3(cos(phase), sin(phase * 1.31h), cos(phase * 1.73h)));
     float3 sparkleDirectionWS = GemSafeNormalize(mul((float3x3)unity_ObjectToWorld, sparkleDirectionOS));
     float3 reflectedView = reflect(-surface.viewDirWS, geometricNormalWS);
@@ -1456,7 +1455,7 @@ half3 CrystalFireSparkleEmission(GemVaryings input, GemSurface surface)
     half shape = response * smoothstep(0.24h - responseWidth, 0.24h + responseWidth, response);
     half pulse = 0.65h + 0.35h * sin(_Time.y * max(_FireSparkleSpeed, 0.0h) + phase * 1.57h);
     half animated = lerp(1.0h, pulse, saturate(_FireScintillation));
-    half hue = frac(CrystalFireSurfaceHue(input, geometricNormalWS) + 0.08h);
+    half hue = frac(facetRandom.y + _FireHueOffset + 0.08h);
     return CrystalFireFacetColor(hue) * shape * facetGate * animated * strength;
 }
 
