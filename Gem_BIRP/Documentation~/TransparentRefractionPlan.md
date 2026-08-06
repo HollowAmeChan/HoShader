@@ -474,7 +474,7 @@ FireSignal {
 FireEmission = FireSignal.intensity
              * Sample(_FireColorRamp, FireSignal.spectrumT)
              * _FireEmissionColor
-             * lerp(1, ProceduralSpectrum(FacetSeed), _FireFacetColorVariation)
+             * lerp(1, ProceduralSpectrum(NormalVS, ScreenUV), _FireFacetColorVariation)
              * _FireEmissionStrength;
 ```
 
@@ -483,7 +483,7 @@ FireEmission = FireSignal.intensity
 - `_FireEmissionColor` 是 HDR 自发光主色。
 - `_FireEmissionStrength` 只控制最终自发光亮度。
 - `_FireColorRamp` 是 RGB 彩色 Ramp，属于完整颜色数据，不需要拆成单通道纹理。
-- 程序化光谱色是无需用户贴图的默认输入；它按真实几何面稳定生成，并与 Ramp/HDR 颜色混合。
+- 程序化光谱色是无需用户贴图的默认输入；它由视空间几何法线和屏幕位置连续生成，并与 Ramp/HDR 颜色混合，不使用随机 Seed。
 - 光谱折返只生成 `spectrumT` 和强度，不再直接返回硬编码 RGB 权重。
 - 主光方向可以决定切面是否被触发，但主光颜色不直接染色火彩。
 - 反射探针和 GrabPass 只取亮度作为可选激发信号，不把环境 RGB 写入火彩。
@@ -502,7 +502,7 @@ FireEmission = FireSignal.intensity
 
 目标拆为四个火彩层级：
 
-1. **表面切面火彩**：用真实几何面法线、视线和稳定逐面颜色生成宽光斑/细闪，低成本。
+1. **表面切面火彩**：用真实几何面法线、视线和连续法线颜色生成多瓣宽光斑，低成本，不使用随机 Seed。
 2. **内部折射火彩**：消费折射阶段输出的厚度、出射方向、色散和 TIR 上下文，不重复运行折射。
 3. **高光区域火彩**：在主光高光附近生成紧凑的彩色细闪，只读取光照上下文，不读取普通高光最终颜色。
 4. **微型闪烁**：使用抗锯齿的窄视角响应，不与表面切面形状共用密度参数；默认强度为 0。
@@ -799,9 +799,10 @@ HoShader 采用：
 
 当前实现：
 
-- `_GEM_FIRE_EMISSION` 使用 `ddx/ddy(positionWS)` 获取真实几何面法线，并以对象空间面法线和面平面距离生成低频连续相位；不再执行 `floor()` 量化或高增益哈希，避免面内浮点误差形成像素散点。
-- 基础颜色由 `_FireEmissionRamp × _FireEmissionColor` 定义，再按 `_FireFacetColorVariation` 混入亮度补偿后的程序化逐面光谱色；默认白色 Ramp 也能输出彩色结果。
-- 表面切面层只生成宽切面光斑，最终边界由模型三角面或共面切面裁切；针状亮点只由“微型闪烁”层生成，默认强度为 0。
+- `_GEM_FIRE_EMISSION` 使用 `ddx/ddy(positionWS)` 获取真实几何面法线，但表面层不再把法线送入任何 Seed、哈希或概率门控。
+- 表面亮度由反射视线在切线/副切线上的主瓣与交叉瓣，加上 Fresnel 边缘瓣连续叠加；显现阈值使用 `fwidth + smoothstep` 抗锯齿。
+- 基础颜色由 `_FireEmissionRamp × _FireEmissionColor` 定义，再按 `_FireFacetColorVariation` 混入由视空间法线角度和屏幕位置连续生成的光谱色；默认白色 Ramp 也能输出彩色结果。
+- 表面切面层只生成连续宽光斑，最终边界由模型三角面或共面切面裁切；针状亮点只由“微型闪烁”层生成，默认强度为 0。
 - 基础火彩不读取主光、反射探针、GrabPass 或内部裂隙结果，单独启用也能产生自发光闪点。
 - `_GEM_FIRE_INTERNAL` 是唯一嵌套的高成本开关；只有它开启时才编译三色折返、环境探针和五点平滑 GrabPass 激发。
 - 内部路径使用稳定逐面扰动和最多四次风格化折返；亮度门限使用导数宽度软化，不再把临界值截成离散像素点。
