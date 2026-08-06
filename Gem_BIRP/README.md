@@ -72,7 +72,7 @@ Composite 与 Transparent 使用同名的独立表面纹理：
 | `_ParallaxHeightTex.r` | 表面视差高度 |
 | `_NormalMap` | 切线空间法线 |
 
-灰度纹理固定读取 R 通道，不提供通道选择。组分内部专用遮罩归各组分所有，例如 `_CrackStrengthMask`、`_InclusionStrengthMask` 和 `_FireStrengthMask`。
+灰度纹理固定读取 R 通道，不提供通道选择。组分内部专用遮罩归各组分所有，例如 `_CrackStrengthMask`、`_InclusionStrengthMask`、`_CausticsStrengthMask`、`_FireStrengthMask`、`_MatCapStrengthMask`、`_ReflectionStrengthMask` 和 `_HighlightStrengthMask`。
 
 ## 透明组分
 

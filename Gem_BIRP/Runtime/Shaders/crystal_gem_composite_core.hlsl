@@ -483,9 +483,17 @@ GemSurface GemResolveSurface(GemVaryings input, half4 mainTex, bool resolveField
 }
 
 #if defined(_GEM_MATCAP)
-half3 CrystalMatCap(GemSurface surface)
+half3 CrystalMatCap(GemVaryings input, GemSurface surface)
 {
     if (_MatCapStrength <= 0.0h)
+    {
+        return half3(0.0h, 0.0h, 0.0h);
+    }
+
+    half mask = tex2D(
+        _MatCapStrengthMask,
+        input.uv * _MatCapStrengthMask_ST.xy + _MatCapStrengthMask_ST.zw).r;
+    if (mask <= 0.0h)
     {
         return half3(0.0h, 0.0h, 0.0h);
     }
@@ -494,7 +502,7 @@ half3 CrystalMatCap(GemSurface surface)
     matcapUV = matcapUV * _MatCapTex_ST.xy + _MatCapTex_ST.zw;
     half3 matcap = tex2D(_MatCapTex, matcapUV).rgb * _MatCapColor.rgb;
     half edgeWeight = lerp(1.0h, surface.fresnel, saturate(_MatCapFresnel));
-    return matcap * edgeWeight;
+    return matcap * edgeWeight * saturate(mask);
 }
 
 half3 CrystalApplyMatCapBlend(half3 color, half3 matcap)
@@ -971,6 +979,13 @@ half3 CrystalHighlight(GemVaryings input, GemSurface surface, GemLightingData li
     half3 color = half3(0.0h, 0.0h, 0.0h);
     half3 highlightColor = max(_HighlightColor.rgb, half3(0.0h, 0.0h, 0.0h));
     half strength = GemClamp(_HighlightStrength, 0.0h, 8.0h);
+    strength *= tex2D(
+        _HighlightStrengthMask,
+        input.uv * _HighlightStrengthMask_ST.xy + _HighlightStrengthMask_ST.zw).r;
+    if (strength <= 0.0h)
+    {
+        return half3(0.0h, 0.0h, 0.0h);
+    }
 
     half3 halfDir = GemSafeNormalize(lighting.mainLight.direction + surface.viewDirWS);
     half nDotH = saturate(dot(surface.normalWS, halfDir));
@@ -998,6 +1013,14 @@ half3 CrystalReflection(GemVaryings input, GemSurface surface)
         return half3(0.0h, 0.0h, 0.0h);
     }
 
+    strength *= tex2D(
+        _ReflectionStrengthMask,
+        input.uv * _ReflectionStrengthMask_ST.xy + _ReflectionStrengthMask_ST.zw).r;
+    if (strength <= 0.0h)
+    {
+        return half3(0.0h, 0.0h, 0.0h);
+    }
+
     half fresnelPower = GemClamp(_ReflectionFresnel, 0.05h, 4.0h);
     half fresnel = pow(saturate(surface.fresnel), fresnelPower);
     half3 reflectionDirection = reflect(-surface.viewDirWS, surface.normalWS);
@@ -1019,7 +1042,7 @@ GemComponents CrystalGemResolveComponents(GemVaryings input, GemSurface surface)
     components.fieldGlow = max(fieldGlow.field + fieldGlow.glow, half3(0.0h, 0.0h, 0.0h));
     #endif
     #if defined(_GEM_MATCAP)
-    components.matCap = max(CrystalMatCap(surface), half3(0.0h, 0.0h, 0.0h));
+    components.matCap = max(CrystalMatCap(input, surface), half3(0.0h, 0.0h, 0.0h));
     #endif
     #if defined(_GEM_INCLUSIONS)
     components.dynamicFibers = max(CrystalDynamicFibers(input, surface), half3(0.0h, 0.0h, 0.0h));

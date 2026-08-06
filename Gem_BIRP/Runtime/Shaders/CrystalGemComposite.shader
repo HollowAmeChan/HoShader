@@ -62,6 +62,7 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Composite"
         _MatCapTex ("MatCap", 2D) = "black" {}
         [HDR] _MatCapColor ("MatCap 颜色", Color) = (1,1,1,1)
         _MatCapStrength ("MatCap 强度", Range(0.0, 4.0)) = 1.0
+        _MatCapStrengthMask ("MatCap 强度遮罩 (R)", 2D) = "white" {}
         _MatCapFresnel ("MatCap 菲涅尔", Range(0.0, 1.0)) = 0.35
         [Enum(Add, 0, Multiply, 1, Screen, 2)] _MatCapBlendMode ("MatCap 叠加模式", Int) = 0
         _InclusionStrength ("絮状杂质强度", Range(0.0, 1.0)) = 1.0
@@ -98,8 +99,10 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Composite"
         _ShadowRampStrength ("阴影 LUT 强度", Range(0.0, 1.0)) = 0.0
         _HighlightSharpness ("高光锐度", Range(0.0, 1.0)) = 1.0
         _HighlightStrength ("高光强度", Range(0.0, 8.0)) = 1.0
+        _HighlightStrengthMask ("高光强度遮罩 (R)", 2D) = "white" {}
         [HDR] _HighlightColor ("高光颜色", Color) = (1,1,1,1)
         _ReflectionStrength ("反射强度", Range(0.0, 1.0)) = 0.18
+        _ReflectionStrengthMask ("反射强度遮罩 (R)", 2D) = "white" {}
         _ReflectionFresnel ("反射菲涅尔", Range(0.05, 4.0)) = 1.0
         _ReflectionRoughness ("反射粗糙度", Range(0.0, 1.0)) = 0.08
         [Enum(Off, 0, Front, 1, Back, 2)] _Cull ("剔除模式", Int) = 2
@@ -133,6 +136,9 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Composite"
     sampler2D _InclusionStrengthMask;
     sampler2D _ShadowRamp;
     sampler2D _MatCapTex;
+    sampler2D _MatCapStrengthMask;
+    sampler2D _ReflectionStrengthMask;
+    sampler2D _HighlightStrengthMask;
 
     CBUFFER_START(UnityPerMaterial)
         float4 _BaseColor;
@@ -185,6 +191,7 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Composite"
         float4 _MatCapTex_ST;
         float4 _MatCapColor;
         float _MatCapStrength;
+        float4 _MatCapStrengthMask_ST;
         float _MatCapFresnel;
         float _MatCapBlendMode;
 
@@ -216,8 +223,10 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Composite"
         float _ShadowRampStrength;
         float _HighlightSharpness;
         float _HighlightStrength;
+        float4 _HighlightStrengthMask_ST;
         float4 _HighlightColor;
         float _ReflectionStrength;
+        float4 _ReflectionStrengthMask_ST;
         float _ReflectionFresnel;
         float _ReflectionRoughness;
     CBUFFER_END

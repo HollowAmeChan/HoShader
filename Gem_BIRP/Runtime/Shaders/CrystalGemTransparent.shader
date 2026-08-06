@@ -93,6 +93,7 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         _MatCapTex ("MatCap", 2D) = "black" {}
         [HDR] _MatCapColor ("MatCap 颜色", Color) = (1,1,1,1)
         _MatCapStrength ("MatCap 强度", Range(0.0, 4.0)) = 1.0
+        _MatCapStrengthMask ("MatCap 强度遮罩 (R)", 2D) = "white" {}
         _MatCapFresnel ("MatCap 菲涅尔", Range(0.0, 1.0)) = 0.35
         [Enum(Add, 0, Multiply, 1, Screen, 2)] _MatCapBlendMode ("MatCap 叠加模式", Int) = 0
         _InclusionStrength ("絮状杂质强度", Range(0.0, 1.0)) = 0.75
@@ -118,11 +119,13 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
 
         _Smoothness ("平滑度", Range(0.0, 1.0)) = 0.9
         _ReflectionStrength ("反射强度", Range(0.0, 1.0)) = 0.35
+        _ReflectionStrengthMask ("反射强度遮罩 (R)", 2D) = "white" {}
         _ReflectionFresnel ("反射菲涅尔", Range(0.05, 4.0)) = 1.0
         _ReflectionRoughness ("反射粗糙度", Range(0.0, 1.0)) = 0.08
         [HDR] _ReflectionTint ("反射染色", Color) = (1,1,1,1)
         _HighlightSharpness ("高光锐度", Range(0.0, 1.0)) = 1.0
         _HighlightStrength ("高光强度", Range(0.0, 8.0)) = 1.0
+        _HighlightStrengthMask ("高光强度遮罩 (R)", 2D) = "white" {}
         [HDR] _HighlightColor ("高光颜色", Color) = (1,1,1,1)
         [Enum(Off, 0, Front, 1, Back, 2)] _Cull ("剔除模式", Int) = 2
 
@@ -173,6 +176,9 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
     sampler2D _SurfaceNoise;
     sampler2D _InclusionStrengthMask;
     sampler2D _MatCapTex;
+    sampler2D _MatCapStrengthMask;
+    sampler2D _ReflectionStrengthMask;
+    sampler2D _HighlightStrengthMask;
     sampler2D _GemBackgroundTexture;
     float4 _GemBackgroundTexture_TexelSize;
 
@@ -263,6 +269,7 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         float4 _MatCapTex_ST;
         float4 _MatCapColor;
         float _MatCapStrength;
+        float4 _MatCapStrengthMask_ST;
         float _MatCapFresnel;
         float _MatCapBlendMode;
 
@@ -285,11 +292,13 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
 
         float _Smoothness;
         float _ReflectionStrength;
+        float4 _ReflectionStrengthMask_ST;
         float _ReflectionFresnel;
         float _ReflectionRoughness;
         float4 _ReflectionTint;
         float _HighlightSharpness;
         float _HighlightStrength;
+        float4 _HighlightStrengthMask_ST;
         float4 _HighlightColor;
         float _UseDoubleSidedPass;
         float _BackfaceWeight;

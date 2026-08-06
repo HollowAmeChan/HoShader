@@ -52,7 +52,7 @@ namespace HoShader.GemBIRP.Editor
             MatCapProperty,
             MatCapKeyword,
             new ComponentControl("_MatCapStrength", 1f, ComponentControlKind.Strength, 1f)).WithDefaults(
-                "_MatCapTex", "_MatCapColor", "_MatCapStrength", "_MatCapFresnel", "_MatCapBlendMode");
+                "_MatCapTex", "_MatCapColor", "_MatCapStrength", "_MatCapStrengthMask", "_MatCapFresnel", "_MatCapBlendMode");
 
         private static readonly ComponentDefinition DynamicFibersComponent = new ComponentDefinition(
             "dynamic-fibers",
@@ -107,7 +107,7 @@ namespace HoShader.GemBIRP.Editor
             null,
             null,
             new ComponentControl("_ReflectionStrength", 0.35f, ComponentControlKind.Strength, 0.5f)).WithDefaults(
-                "_Smoothness", "_ReflectionStrength", "_ReflectionFresnel", "_ReflectionRoughness", "_ReflectionTint");
+                "_Smoothness", "_ReflectionStrength", "_ReflectionStrengthMask", "_ReflectionFresnel", "_ReflectionRoughness", "_ReflectionTint");
 
         private static readonly ComponentDefinition HighlightComponent = new ComponentDefinition(
             "highlight",
@@ -116,7 +116,7 @@ namespace HoShader.GemBIRP.Editor
             null,
             null,
             new ComponentControl("_HighlightStrength", 1f, ComponentControlKind.Strength, 1f)).WithDefaults(
-                "_HighlightSharpness", "_HighlightStrength", "_HighlightColor");
+                "_HighlightSharpness", "_HighlightStrength", "_HighlightStrengthMask", "_HighlightColor");
 
         private static readonly ComponentDefinition[] Components =
         {
@@ -190,6 +190,7 @@ namespace HoShader.GemBIRP.Editor
                         {
                             DrawTexture("_MatCapTex", "_MatCapColor");
                             DrawProperties("_MatCapStrength", "_MatCapFresnel", "_MatCapBlendMode");
+                            DrawTexture("_MatCapStrengthMask");
                         });
 
                     DrawComponentSection(DynamicFibersComponent, delegate
@@ -240,11 +241,13 @@ namespace HoShader.GemBIRP.Editor
                         DrawProperties(
                             "_Smoothness", "_ReflectionStrength", "_ReflectionFresnel", "_ReflectionRoughness",
                             "_ReflectionTint");
+                        DrawTexture("_ReflectionStrengthMask");
                     });
 
                     DrawComponentSection(HighlightComponent, delegate
                     {
                         DrawProperties("_HighlightSharpness", "_HighlightStrength", "_HighlightColor");
+                        DrawTexture("_HighlightStrengthMask");
                     });
 
                     DrawSection("double-sided", "双面透明", delegate
