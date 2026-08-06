@@ -2,15 +2,19 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Composite"
 {
     Properties
     {
-        [HideInInspector] _EnableInternalField ("编译内部场与发光", Float) = 0
+        [HideInInspector] _EnableInternalCracks ("编译内部裂痕", Float) = 0
         [HideInInspector] _EnableMatCap ("编译 MatCap", Float) = 0
-        [HideInInspector] _EnableDynamicFibers ("编译动态絮状", Float) = 0
+        [HideInInspector] _EnableInclusions ("编译絮状杂质", Float) = 0
 
         _BaseColor ("基础颜色", Color) = (0.18,0.45,0.95,1)
         _MainTex ("主贴图", 2D) = "white" {}
+        _OpacityMaskTex ("可见性遮罩 (R)", 2D) = "white" {}
         _Cutoff ("Alpha 裁剪", Range(0.0, 1.0)) = 0.5
-        _MaskTex ("表面遮罩 (R 边缘, G 厚度)", 2D) = "white" {}
         _NormalMap ("法线贴图", 2D) = "bump" {}
+        _EdgeMaskTex ("边缘遮罩 (R)", 2D) = "white" {}
+        _ThicknessMaskTex ("厚度遮罩 (R)", 2D) = "white" {}
+        _ParallaxHeightTex ("表面视差高度 (R)", 2D) = "gray" {}
+        _ParallaxStrength ("表面视差强度", Range(0.0, 4.0)) = 1.0
         _NormalStrength ("法线强度", Range(0.0, 4.0)) = 1.0
         _SphericalNormalBlend ("球形法线混合", Range(0.0, 1.0)) = 0.5
         _FresnelPower ("整体菲涅尔范围", Range(0.05, 8.0)) = 1.0
@@ -23,8 +27,9 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Composite"
         _EdgeTintStrength ("边缘染色强度", Range(0.0, 1.0)) = 0.25
         _FresnelTintStrength ("菲涅尔染色强度", Range(0.0, 1.0)) = 0.5
         _FresnelTintPower ("菲涅尔染色范围", Range(0.05, 8.0)) = 1.0
-        _FieldStrength ("内部场强度", Range(0.0, 4.0)) = 1.0
-        _GlowStrength ("辉光强度", Range(0.0, 8.0)) = 1.0
+        _CrackStrength ("内部裂痕强度", Range(0.0, 4.0)) = 1.0
+        _CrackStrengthMask ("内部裂痕强度遮罩 (R)", 2D) = "white" {}
+        _CrackEmissionStrength ("裂痕自发光", Range(0.0, 8.0)) = 1.0
 
         [Enum(World, 0, Local, 1, LocalOneToOne, 2)] _VolumeSpace ("体积空间", Int) = 1
         _VolumeOffset ("体积偏移 XYZ", Vector) = (0,0,0,0)
@@ -59,7 +64,8 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Composite"
         _MatCapStrength ("MatCap 强度", Range(0.0, 4.0)) = 1.0
         _MatCapFresnel ("MatCap 菲涅尔", Range(0.0, 1.0)) = 0.35
         [Enum(Add, 0, Multiply, 1, Screen, 2)] _MatCapBlendMode ("MatCap 叠加模式", Int) = 0
-        _FiberStrength ("动态絮状强度", Range(0.0, 1.0)) = 1.0
+        _InclusionStrength ("絮状杂质强度", Range(0.0, 1.0)) = 1.0
+        _InclusionStrengthMask ("絮状杂质强度遮罩 (R)", 2D) = "white" {}
         _FiberBrightness ("絮状亮度", Range(0.0, 4.0)) = 1.25
         _FiberFresnel ("絮状边缘混合", Range(0.0, 1.0)) = 0.25
 
@@ -97,6 +103,12 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Composite"
         _ReflectionFresnel ("反射菲涅尔", Range(0.05, 4.0)) = 1.0
         _ReflectionRoughness ("反射粗糙度", Range(0.0, 1.0)) = 0.08
         [Enum(Off, 0, Front, 1, Back, 2)] _Cull ("剔除模式", Int) = 2
+        [HideInInspector] _EnableInternalField ("旧内部场编译开关", Float) = 0
+        [HideInInspector] _EnableDynamicFibers ("旧动态絮状编译开关", Float) = 0
+        [HideInInspector] _FieldStrength ("旧内部场强度", Float) = 1.0
+        [HideInInspector] _GlowStrength ("旧辉光强度", Float) = 1.0
+        [HideInInspector] _FiberStrength ("旧动态絮状强度", Float) = 1.0
+        [HideInInspector] _GemContractVersion ("材质契约版本", Float) = 0
     }
 
     CGINCLUDE
@@ -110,19 +122,28 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Composite"
     
     sampler2D _VolumeNoise;
     sampler2D _MainTex;
+    sampler2D _OpacityMaskTex;
     sampler2D _GlowRamp;
-    sampler2D _MaskTex;
+    sampler2D _CrackStrengthMask;
     sampler2D _NormalMap;
+    sampler2D _EdgeMaskTex;
+    sampler2D _ThicknessMaskTex;
+    sampler2D _ParallaxHeightTex;
     sampler2D _SurfaceNoise;
+    sampler2D _InclusionStrengthMask;
     sampler2D _ShadowRamp;
     sampler2D _MatCapTex;
 
     CBUFFER_START(UnityPerMaterial)
         float4 _BaseColor;
         float4 _MainTex_ST;
+        float4 _OpacityMaskTex_ST;
         float _Cutoff;
-        float4 _MaskTex_ST;
         float4 _NormalMap_ST;
+        float4 _EdgeMaskTex_ST;
+        float4 _ThicknessMaskTex_ST;
+        float4 _ParallaxHeightTex_ST;
+        float _ParallaxStrength;
         float _NormalStrength;
         float _SphericalNormalBlend;
         float _ColorProcessStrength;
@@ -134,8 +155,9 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Composite"
         float _FresnelTintStrength;
         float _FresnelTintPower;
 
-        float _FieldStrength;
-        float _GlowStrength;
+        float _CrackStrength;
+        float4 _CrackStrengthMask_ST;
+        float _CrackEmissionStrength;
         float _StepLength;
         float _VolumeNoiseScale;
         float _VolumeMainPower;
@@ -166,7 +188,8 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Composite"
         float _MatCapFresnel;
         float _MatCapBlendMode;
 
-        float _FiberStrength;
+        float _InclusionStrength;
+        float4 _InclusionStrengthMask_ST;
         float _FiberMode;
         float _FiberFlowSpeed;
         float _FiberFlowStrength;
@@ -223,9 +246,9 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Composite"
             #pragma vertex GemVert
             #pragma fragment GemFragForward
             #pragma multi_compile_fwdbase
-            #pragma shader_feature_local_fragment _GEM_INTERNAL_FIELD
+            #pragma shader_feature_local_fragment _GEM_INTERNAL_CRACKS
             #pragma shader_feature_local_fragment _GEM_MATCAP
-            #pragma shader_feature_local_fragment _GEM_DYNAMIC_FIBERS
+            #pragma shader_feature_local_fragment _GEM_INCLUSIONS
             ENDCG
         }
 

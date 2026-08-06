@@ -247,6 +247,12 @@ half4 GemSampleMain(GemVaryings input)
     return tex2D(_MainTex, uv);
 }
 
+half GemSampleOpacityMask(GemVaryings input)
+{
+    float2 uv = input.uv * _OpacityMaskTex_ST.xy + _OpacityMaskTex_ST.zw;
+    return tex2D(_OpacityMaskTex, uv).r;
+}
+
 void GemClipAlpha(half alpha)
 {
     half cutoff = saturate(_Cutoff);
@@ -257,9 +263,9 @@ void GemClipAlpha(half alpha)
     }
 }
 
-half GemResolveAlpha(half4 mainTex)
+half GemResolveAlpha(GemVaryings input)
 {
-    return saturate(mainTex.a * _BaseColor.a);
+    return saturate(GemSampleOpacityMask(input) * _BaseColor.a);
 }
 
 half3x3 GemTangentToWorld(GemVaryings input)
@@ -285,24 +291,28 @@ half3 GemResolveNormalWS(GemVaryings input)
     return normalize(lerp(mapNormalWS, sphericalNormalWS, saturate(_SphericalNormalBlend)));
 }
 
-float2 GemParallaxMaskUV(GemVaryings input, half3 viewDirWS, half parallaxScale)
+float2 GemParallaxUVOffset(GemVaryings input, half3 viewDirWS, half parallaxScale)
 {
     half3x3 tangentToWorld = GemTangentToWorld(input);
     half3 viewDirTS = mul(transpose(tangentToWorld), viewDirWS);
-    float2 baseUV = input.uv * _MaskTex_ST.xy + _MaskTex_ST.zw;
-    float height = tex2D(_MaskTex, baseUV).g;
-    float2 parallax = viewDirTS.xy / max(abs(viewDirTS.z), 0.25h) * (height - 0.5h) * parallaxScale * 0.002;
-    return baseUV - parallax;
+    float2 heightUV = input.uv * _ParallaxHeightTex_ST.xy + _ParallaxHeightTex_ST.zw;
+    float height = tex2D(_ParallaxHeightTex, heightUV).r;
+    return viewDirTS.xy / max(abs(viewDirTS.z), 0.25h)
+        * (height - 0.5h)
+        * parallaxScale
+        * _ParallaxStrength
+        * 0.002;
 }
 
 GemMask GemResolveMask(GemVaryings input, half3 viewDirWS)
 {
-    float2 maskUV = GemParallaxMaskUV(input, viewDirWS, 4.0h);
-    half4 mask = tex2D(_MaskTex, maskUV);
+    float2 parallaxOffset = GemParallaxUVOffset(input, viewDirWS, 4.0h);
+    float2 edgeUV = (input.uv - parallaxOffset) * _EdgeMaskTex_ST.xy + _EdgeMaskTex_ST.zw;
+    float2 thicknessUV = (input.uv - parallaxOffset) * _ThicknessMaskTex_ST.xy + _ThicknessMaskTex_ST.zw;
 
     GemMask data;
-    data.edges = saturate(mask.r);
-    data.thickness = saturate(mask.g);
+    data.edges = saturate(tex2D(_EdgeMaskTex, edgeUV).r);
+    data.thickness = saturate(tex2D(_ThicknessMaskTex, thicknessUV).r);
     return data;
 }
 
@@ -314,7 +324,7 @@ float3 GemObjectScale()
         length(float3(unity_ObjectToWorld._m02, unity_ObjectToWorld._m12, unity_ObjectToWorld._m22)));
 }
 
-#if defined(_GEM_INTERNAL_FIELD)
+#if defined(_GEM_INTERNAL_CRACKS)
 void GemResolveVolumeSpace(GemVaryings input, half3 normalWS, half3 viewDirWS, out float3 position, out float3 normal, out float3 viewDirection)
 {
     if (_VolumeSpace < 0.5)
@@ -354,10 +364,10 @@ half GemRefractionSurfaceNoise(GemVaryings input, half3 viewDirWS)
     return saturate(lerp(1.0h, noise, _SurfaceNoiseStrength));
 }
 
-#if defined(_GEM_INTERNAL_FIELD)
+#if defined(_GEM_INTERNAL_CRACKS)
 half2 CrystalInternalField(GemVaryings input, GemSurface surface)
 {
-    if (_FieldStrength <= 0.0h && _GlowStrength <= 0.0h)
+    if (_CrackStrength <= 0.0h && _CrackEmissionStrength <= 0.0h)
     {
         return half2(0.0h, 0.0h);
     }
@@ -414,7 +424,7 @@ half CrystalGlowMask(GemSurface surface)
     return saturate((mask - 0.5h) * contrast + 0.5h);
 }
 
-FieldGlow CrystalResolveFieldGlow(GemSurface surface)
+FieldGlow CrystalResolveFieldGlow(GemVaryings input, GemSurface surface)
 {
     FieldGlow result;
     result = (FieldGlow)0;
@@ -423,8 +433,10 @@ FieldGlow CrystalResolveFieldGlow(GemSurface surface)
     half glowMask = CrystalGlowMask(surface);
     half3 ramp = tex2D(_GlowRamp, float2(glowMask, 0.5)).rgb * _GlowTint.rgb;
 
-    result.field = ramp * volumeMask * GemClamp(_FieldStrength, 0.0h, 4.0h);
-    result.glow = ramp * glowMask * GemClamp(_GlowStrength, 0.0h, 8.0h);
+    half crackMask = tex2D(_CrackStrengthMask, input.uv * _CrackStrengthMask_ST.xy + _CrackStrengthMask_ST.zw).r;
+    half crackWeight = GemClamp(_CrackStrength, 0.0h, 4.0h) * saturate(crackMask);
+    result.field = ramp * volumeMask * crackWeight;
+    result.glow = ramp * glowMask * GemClamp(_CrackEmissionStrength, 0.0h, 8.0h) * saturate(crackMask);
     return result;
 }
 #endif
@@ -450,13 +462,13 @@ GemSurface GemResolveSurface(GemVaryings input, half4 mainTex, bool resolveField
 
     half4 baseTex = mainTex * _BaseColor;
     surface.baseColor = baseTex.rgb;
-    surface.alpha = saturate(baseTex.a);
+    surface.alpha = GemResolveAlpha(input);
 
     GemMask masks = GemResolveMask(input, surface.viewDirWS);
     GemApplyBaseColorProcess(masks, surface);
 
     half2 field = half2(0.0h, 0.0h);
-    #if defined(_GEM_INTERNAL_FIELD)
+    #if defined(_GEM_INTERNAL_CRACKS)
     if (resolveField)
     {
         field = CrystalInternalField(input, surface);
@@ -515,7 +527,7 @@ half3 CrystalApplyMatCapBlend(half3 color, half3 matcap)
 }
 #endif
 
-#if defined(_GEM_DYNAMIC_FIBERS)
+#if defined(_GEM_INCLUSIONS)
 float2 FiberSphereIntersection(float3 rayOrigin, float3 rayDirection, float radius)
 {
     float b = dot(rayOrigin, rayDirection);
@@ -812,7 +824,10 @@ half FiberStepWeight(half density, half coverage, half mode)
 
 half3 CrystalDynamicFibers(GemVaryings input, GemSurface surface)
 {
-    half impurityStrength = saturate(_FiberStrength);
+    half impurityStrength = saturate(_InclusionStrength);
+    impurityStrength *= tex2D(
+        _InclusionStrengthMask,
+        input.uv * _InclusionStrengthMask_ST.xy + _InclusionStrengthMask_ST.zw).r;
     if (impurityStrength <= 0.0h)
     {
         return half3(0.0h, 0.0h, 0.0h);
@@ -999,14 +1014,14 @@ GemComponents CrystalGemResolveComponents(GemVaryings input, GemSurface surface)
     GemComponents components = (GemComponents)0;
 
     components.baseLayer = max(surface.baseColor, half3(0.0h, 0.0h, 0.0h));
-    #if defined(_GEM_INTERNAL_FIELD)
-    FieldGlow fieldGlow = CrystalResolveFieldGlow(surface);
+    #if defined(_GEM_INTERNAL_CRACKS)
+    FieldGlow fieldGlow = CrystalResolveFieldGlow(input, surface);
     components.fieldGlow = max(fieldGlow.field + fieldGlow.glow, half3(0.0h, 0.0h, 0.0h));
     #endif
     #if defined(_GEM_MATCAP)
     components.matCap = max(CrystalMatCap(surface), half3(0.0h, 0.0h, 0.0h));
     #endif
-    #if defined(_GEM_DYNAMIC_FIBERS)
+    #if defined(_GEM_INCLUSIONS)
     components.dynamicFibers = max(CrystalDynamicFibers(input, surface), half3(0.0h, 0.0h, 0.0h));
     #endif
     return components;
@@ -1024,10 +1039,10 @@ half3 CrystalGemComposite(GemVaryings input, GemSurface surface)
     #if defined(_GEM_MATCAP)
     color = CrystalApplyMatCapBlend(color, components.matCap);
     #endif
-    #if defined(_GEM_INTERNAL_FIELD)
+    #if defined(_GEM_INTERNAL_CRACKS)
     color += components.fieldGlow;
     #endif
-    #if defined(_GEM_DYNAMIC_FIBERS)
+    #if defined(_GEM_INCLUSIONS)
     color += components.dynamicFibers;
     #endif
     color += CrystalHighlight(input, surface, lighting);
@@ -1041,7 +1056,7 @@ half4 GemFragForward(GemVaryings input, bool isFront : SV_IsFrontFace) : SV_Targ
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
 
     half4 mainTex = GemSampleMain(input);
-    GemClipAlpha(GemResolveAlpha(mainTex));
+    GemClipAlpha(GemResolveAlpha(input));
     GemSurface surface = GemResolveSurface(input, mainTex, true);
     if (!isFront)
     {
@@ -1056,7 +1071,7 @@ half4 GemFragDepth(GemVaryings input) : SV_Target
 {
     UNITY_SETUP_INSTANCE_ID(input);
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
-    GemClipAlpha(GemResolveAlpha(GemSampleMain(input)));
+    GemClipAlpha(GemResolveAlpha(input));
     return 0;
 }
 
@@ -1066,7 +1081,7 @@ half4 GemFragDepthNormals(GemVaryings input, bool isFront : SV_IsFrontFace) : SV
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
 
     half4 mainTex = GemSampleMain(input);
-    GemClipAlpha(GemResolveAlpha(mainTex));
+    GemClipAlpha(GemResolveAlpha(input));
     GemSurface surface = GemResolveSurface(input, mainTex, false);
     half3 normalWS = isFront ? surface.normalWS : -surface.normalWS;
     return half4(normalize(normalWS) * 0.5h + 0.5h, 1.0h);

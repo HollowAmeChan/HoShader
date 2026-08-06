@@ -318,7 +318,7 @@ half GemRefractionSurfaceNoise(GemVaryings input, half3 viewDirWS)
 
 half2 CrystalInternalField(GemVaryings input, GemSurface surface)
 {
-    if (_FieldStrength <= 0.0h && _GlowStrength <= 0.0h)
+    if (_CrackStrength <= 0.0h && _CrackEmissionStrength <= 0.0h)
     {
         return half2(0.0h, 0.0h);
     }
@@ -375,7 +375,7 @@ half CrystalGlowMask(GemSurface surface)
     return saturate((mask - 0.5h) * contrast + 0.5h);
 }
 
-FieldGlow CrystalResolveFieldGlow(GemSurface surface)
+FieldGlow CrystalResolveFieldGlow(GemVaryings input, GemSurface surface)
 {
     FieldGlow result;
     result = (FieldGlow)0;
@@ -384,8 +384,10 @@ FieldGlow CrystalResolveFieldGlow(GemSurface surface)
     half glowMask = CrystalGlowMask(surface);
     half3 ramp = tex2D(_GlowRamp, float2(glowMask, 0.5)).rgb * _GlowTint.rgb;
 
-    result.field = ramp * volumeMask * GemClamp(_FieldStrength, 0.0h, 4.0h);
-    result.glow = ramp * glowMask * GemClamp(_GlowStrength, 0.0h, 8.0h);
+    half crackMask = tex2D(_CrackStrengthMask, input.uv * _CrackStrengthMask_ST.xy + _CrackStrengthMask_ST.zw).r;
+    half crackWeight = GemClamp(_CrackStrength, 0.0h, 4.0h) * saturate(crackMask);
+    result.field = ramp * volumeMask * crackWeight;
+    result.glow = ramp * glowMask * GemClamp(_CrackEmissionStrength, 0.0h, 8.0h) * saturate(crackMask);
     return result;
 }
 
@@ -402,7 +404,7 @@ GemSurface GemResolveSurface(GemVaryings input, half4 mainTex)
 
     GemMask masks = GemResolveMask(input, surface.viewDirWS);
     half2 field = half2(0.0h, 0.0h);
-    #if defined(_GEM_INTERNAL_FIELD)
+    #if defined(_GEM_INTERNAL_CRACKS)
         field = CrystalInternalField(input, surface);
     #endif
     surface.fieldMain = field.x;
@@ -748,7 +750,10 @@ half FiberStepWeight(half density, half coverage, half mode)
 
 half3 CrystalDynamicFibers(GemVaryings input, GemSurface surface)
 {
-    half impurityStrength = saturate(_FiberStrength);
+    half impurityStrength = saturate(_InclusionStrength);
+    impurityStrength *= tex2D(
+        _InclusionStrengthMask,
+        input.uv * _InclusionStrengthMask_ST.xy + _InclusionStrengthMask_ST.zw).r;
     if (impurityStrength <= 0.0h)
     {
         return half3(0.0h, 0.0h, 0.0h);
@@ -1091,14 +1096,14 @@ half3 CrystalHighlight(GemVaryings input, GemSurface surface)
 GemComponents CrystalGemResolveComponents(GemVaryings input, GemSurface surface)
 {
     GemComponents components = (GemComponents)0;
-    #if defined(_GEM_INTERNAL_FIELD)
-        FieldGlow fieldGlow = CrystalResolveFieldGlow(surface);
+    #if defined(_GEM_INTERNAL_CRACKS)
+        FieldGlow fieldGlow = CrystalResolveFieldGlow(input, surface);
         components.fieldGlow = max(fieldGlow.field + fieldGlow.glow, half3(0.0h, 0.0h, 0.0h));
     #endif
     #if defined(_GEM_MATCAP)
         components.matCap = max(CrystalMatCap(surface), half3(0.0h, 0.0h, 0.0h));
     #endif
-    #if defined(_GEM_DYNAMIC_FIBERS)
+    #if defined(_GEM_INCLUSIONS)
         components.dynamicFibers = max(CrystalDynamicFibers(input, surface), half3(0.0h, 0.0h, 0.0h));
     #endif
     #if defined(_GEM_FIRE)
@@ -1123,10 +1128,10 @@ half3 CrystalGemTransparent(GemVaryings input, GemSurface surface, GemComponents
     #if defined(_GEM_MATCAP)
         color = CrystalApplyMatCapBlend(color, components.matCap);
     #endif
-    #if defined(_GEM_INTERNAL_FIELD)
+    #if defined(_GEM_INTERNAL_CRACKS)
         color += components.fieldGlow;
     #endif
-    #if defined(_GEM_DYNAMIC_FIBERS)
+    #if defined(_GEM_INCLUSIONS)
         color += components.dynamicFibers;
     #endif
     color += CrystalReflection(input, surface);

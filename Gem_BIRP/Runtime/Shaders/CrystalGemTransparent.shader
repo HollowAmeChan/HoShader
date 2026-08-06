@@ -45,8 +45,9 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         _FireLightStrength ("直射火彩", Range(0.0, 8.0)) = 1.5
         _FireEnvironmentStrength ("环境火彩", Range(0.0, 8.0)) = 1.0
         [HDR] _FireTint ("火彩染色", Color) = (1,1,1,1)
-        _FieldStrength ("内部场强度", Range(0.0, 4.0)) = 1.0
-        _GlowStrength ("辉光强度", Range(0.0, 8.0)) = 1.0
+        _CrackStrength ("内部裂痕强度", Range(0.0, 4.0)) = 1.0
+        _CrackStrengthMask ("内部裂痕强度遮罩 (R)", 2D) = "white" {}
+        _CrackEmissionStrength ("裂痕自发光", Range(0.0, 8.0)) = 1.0
 
         [Enum(World, 0, Local, 1, LocalOneToOne, 2)] _VolumeSpace ("体积空间", Int) = 1
         _VolumeOffset ("体积偏移 XYZ", Vector) = (0,0,0,0)
@@ -80,7 +81,8 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         _MatCapStrength ("MatCap 强度", Range(0.0, 4.0)) = 1.0
         _MatCapFresnel ("MatCap 菲涅尔", Range(0.0, 1.0)) = 0.35
         [Enum(Add, 0, Multiply, 1, Screen, 2)] _MatCapBlendMode ("MatCap 叠加模式", Int) = 0
-        _FiberStrength ("动态絮状强度", Range(0.0, 1.0)) = 0.75
+        _InclusionStrength ("絮状杂质强度", Range(0.0, 1.0)) = 0.75
+        _InclusionStrengthMask ("絮状杂质强度遮罩 (R)", 2D) = "white" {}
         _FiberBrightness ("絮状亮度", Range(0.0, 4.0)) = 1.25
         _FiberFresnel ("絮状边缘混合", Range(0.0, 1.0)) = 0.25
 
@@ -110,13 +112,18 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         [HDR] _HighlightColor ("高光颜色", Color) = (1,1,1,1)
         [Enum(Off, 0, Front, 1, Back, 2)] _Cull ("剔除模式", Int) = 2
 
-        [HideInInspector] _EnableInternalField ("编译内部场与发光", Float) = 0
+        [HideInInspector] _EnableInternalCracks ("编译内部裂痕", Float) = 0
         [HideInInspector] _EnableMatCap ("编译 MatCap", Float) = 0
-        [HideInInspector] _EnableDynamicFibers ("编译动态絮状", Float) = 0
+        [HideInInspector] _EnableInclusions ("编译絮状杂质", Float) = 0
         [HideInInspector] _EnableFire ("编译火彩", Float) = 0
         [HideInInspector] _RefractionStrength ("旧折射强度", Float) = 0.04
         [HideInInspector] _ThicknessParallaxStrength ("旧厚度视差强度", Float) = 1.0
         [HideInInspector] _GemContractVersion ("材质契约版本", Float) = 0
+        [HideInInspector] _EnableInternalField ("旧内部场编译开关", Float) = 0
+        [HideInInspector] _EnableDynamicFibers ("旧动态絮状编译开关", Float) = 0
+        [HideInInspector] _FieldStrength ("旧内部场强度", Float) = 1.0
+        [HideInInspector] _GlowStrength ("旧辉光强度", Float) = 1.0
+        [HideInInspector] _FiberStrength ("旧动态絮状强度", Float) = 0.75
     }
 
     CGINCLUDE
@@ -133,11 +140,13 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
     sampler2D _MainTex;
     sampler2D _OpacityMaskTex;
     sampler2D _GlowRamp;
+    sampler2D _CrackStrengthMask;
     sampler2D _NormalMap;
     sampler2D _EdgeMaskTex;
     sampler2D _ThicknessMaskTex;
     sampler2D _ParallaxHeightTex;
     sampler2D _SurfaceNoise;
+    sampler2D _InclusionStrengthMask;
     sampler2D _MatCapTex;
     sampler2D _GemBackgroundTexture;
     float4 _GemBackgroundTexture_TexelSize;
@@ -187,8 +196,9 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         float _FireEnvironmentStrength;
         float4 _FireTint;
 
-        float _FieldStrength;
-        float _GlowStrength;
+        float _CrackStrength;
+        float4 _CrackStrengthMask_ST;
+        float _CrackEmissionStrength;
         float _StepLength;
         float _VolumeNoiseScale;
         float _VolumeMainPower;
@@ -218,7 +228,8 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         float _MatCapFresnel;
         float _MatCapBlendMode;
 
-        float _FiberStrength;
+        float _InclusionStrength;
+        float4 _InclusionStrengthMask_ST;
         float _FiberMode;
         float _FiberFlowSpeed;
         float _FiberFlowStrength;
@@ -274,9 +285,9 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
             #pragma vertex GemVert
             #pragma fragment GemFragForwardSingle
             #pragma multi_compile_fwdbase
-            #pragma shader_feature_local_fragment _GEM_INTERNAL_FIELD
+            #pragma shader_feature_local_fragment _GEM_INTERNAL_CRACKS
             #pragma shader_feature_local_fragment _GEM_MATCAP
-            #pragma shader_feature_local_fragment _GEM_DYNAMIC_FIBERS
+            #pragma shader_feature_local_fragment _GEM_INCLUSIONS
             #pragma shader_feature_local_fragment _GEM_FIRE
             ENDCG
         }

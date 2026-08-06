@@ -738,7 +738,7 @@ namespace HoShader.Editor
             }
         }
 
-        private static void SetKeyword(Material material, string keyword, bool enabled)
+        protected static void SetKeyword(Material material, string keyword, bool enabled)
         {
             if (material == null || material.IsKeywordEnabled(keyword) == enabled)
             {

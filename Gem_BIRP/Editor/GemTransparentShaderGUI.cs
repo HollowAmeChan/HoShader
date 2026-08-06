@@ -10,16 +10,16 @@ namespace HoShader.GemBIRP.Editor
         private static readonly Color OpticalPanelAccent = new Color(0.20f, 0.68f, 0.57f);
         private static readonly Color SettingsPanelAccent = new Color(0.55f, 0.58f, 0.62f);
 
-        private const string InternalFieldProperty = "_EnableInternalField";
-        private const string InternalFieldKeyword = "_GEM_INTERNAL_FIELD";
+        private const string InternalFieldProperty = "_EnableInternalCracks";
+        private const string InternalFieldKeyword = "_GEM_INTERNAL_CRACKS";
         private const string MatCapProperty = "_EnableMatCap";
         private const string MatCapKeyword = "_GEM_MATCAP";
-        private const string DynamicFibersProperty = "_EnableDynamicFibers";
-        private const string DynamicFibersKeyword = "_GEM_DYNAMIC_FIBERS";
+        private const string DynamicFibersProperty = "_EnableInclusions";
+        private const string DynamicFibersKeyword = "_GEM_INCLUSIONS";
         private const string FireProperty = "_EnableFire";
         private const string FireKeyword = "_GEM_FIRE";
         private const string ContractVersionProperty = "_GemContractVersion";
-        private const float CurrentContractVersion = 1f;
+        private const float CurrentContractVersion = 2f;
 
         private static readonly ComponentDefinition InternalFieldComponent = new ComponentDefinition(
             "internal-field",
@@ -27,9 +27,9 @@ namespace HoShader.GemBIRP.Editor
             "体积步进生成内部裂痕和边缘发光。它是高成本组分，关闭编译后才会移除步进代码；预设禁用只会把输出强度归零。",
             InternalFieldProperty,
             InternalFieldKeyword,
-            new ComponentControl("_FieldStrength", 1f, ComponentControlKind.Strength, 1f),
-            new ComponentControl("_GlowStrength", 1f, ComponentControlKind.Strength, 1f)).WithDefaults(
-                "_FieldStrength", "_GlowStrength", "_VolumeSpace", "_VolumeOffset", "_VolumeNoise",
+            new ComponentControl("_CrackStrength", 1f, ComponentControlKind.Strength, 1f),
+            new ComponentControl("_CrackEmissionStrength", 1f, ComponentControlKind.Strength, 1f)).WithDefaults(
+                "_CrackStrength", "_CrackStrengthMask", "_CrackEmissionStrength", "_VolumeSpace", "_VolumeOffset", "_VolumeNoise",
                 "_StepLength", "_FieldStepFade", "_VolumeNoiseScale", "_VolumeMainPower",
                 "_VolumeMainMultiply", "_VolumeSecondaryPower", "_VolumeSecondaryMultiply",
                 "_VolumeSecondaryIntersect", "_FieldMaskPower", "_InternalRayBend", "_UseSurfaceNoise",
@@ -52,8 +52,8 @@ namespace HoShader.GemBIRP.Editor
             "在宝石内部生成可流动的絮状杂质。编译开关关闭时移除体积采样，预设禁用仍保留已编译变体。",
             DynamicFibersProperty,
             DynamicFibersKeyword,
-            new ComponentControl("_FiberStrength", 0.75f, ComponentControlKind.Strength, 0.9f)).WithDefaults(
-                "_FiberStrength", "_FiberBrightness", "_FiberFresnel", "_FiberFlowSpeed",
+            new ComponentControl("_InclusionStrength", 0.75f, ComponentControlKind.Strength, 0.9f)).WithDefaults(
+                "_InclusionStrength", "_InclusionStrengthMask", "_FiberBrightness", "_FiberFresnel", "_FiberFlowSpeed",
                 "_FiberFlowStrength", "_FiberFlowPhase", "_FiberSpace", "_FiberOffset", "_FiberMode",
                 "_FiberScale", "_FiberDepth", "_FiberSharpness", "_FiberMainColor",
                 "_FiberSecondaryColor", "_FiberColorVariation");
@@ -153,13 +153,14 @@ namespace HoShader.GemBIRP.Editor
                     DrawComponentSection(InternalFieldComponent, delegate
                         {
                             DrawProperties(
-                                "_FieldStrength", "_GlowStrength", "_VolumeSpace", "_VolumeOffset", "_VolumeNoise",
+                                "_CrackStrength", "_CrackEmissionStrength", "_VolumeSpace", "_VolumeOffset", "_VolumeNoise",
                                 "_StepLength", "_FieldStepFade", "_VolumeNoiseScale", "_VolumeMainPower",
                                 "_VolumeMainMultiply", "_VolumeSecondaryPower", "_VolumeSecondaryMultiply",
                                 "_VolumeSecondaryIntersect", "_FieldMaskPower", "_InternalRayBend", "_UseSurfaceNoise",
                                 "_SurfaceNoise", "_SurfaceNoiseScale", "_SurfaceNoiseStrength", "_SurfaceNoiseParallax",
                                 "_GlowRamp", "_GlowTint", "_GlowContrast", "_GlowThicknessWeight",
                                 "_GlowEdgeWeight", "_GlowFresnelWeight");
+                            DrawTexture("_CrackStrengthMask");
                         });
 
                     DrawComponentSection(MatCapComponent, delegate
@@ -171,10 +172,11 @@ namespace HoShader.GemBIRP.Editor
                     DrawComponentSection(DynamicFibersComponent, delegate
                         {
                             DrawProperties(
-                                "_FiberStrength", "_FiberBrightness", "_FiberFresnel", "_FiberFlowSpeed",
+                                "_InclusionStrength", "_FiberBrightness", "_FiberFresnel", "_FiberFlowSpeed",
                                 "_FiberFlowStrength", "_FiberFlowPhase", "_FiberSpace", "_FiberOffset", "_FiberMode",
                                 "_FiberScale", "_FiberDepth", "_FiberSharpness", "_FiberMainColor",
                                 "_FiberSecondaryColor", "_FiberColorVariation");
+                            DrawTexture("_InclusionStrengthMask");
                         });
 
                     DrawComponentSection(FireComponent, delegate
@@ -258,6 +260,35 @@ namespace HoShader.GemBIRP.Editor
             if (material.HasProperty("_ThicknessParallaxStrength") && material.HasProperty("_ParallaxStrength"))
             {
                 material.SetFloat("_ParallaxStrength", material.GetFloat("_ThicknessParallaxStrength"));
+            }
+
+            if (material.HasProperty("_FieldStrength") && material.HasProperty("_CrackStrength"))
+            {
+                material.SetFloat("_CrackStrength", material.GetFloat("_FieldStrength"));
+            }
+
+            if (material.HasProperty("_GlowStrength") && material.HasProperty("_CrackEmissionStrength"))
+            {
+                material.SetFloat("_CrackEmissionStrength", material.GetFloat("_GlowStrength"));
+            }
+
+            if (material.HasProperty("_FiberStrength") && material.HasProperty("_InclusionStrength"))
+            {
+                material.SetFloat("_InclusionStrength", material.GetFloat("_FiberStrength"));
+            }
+
+            if (material.HasProperty("_EnableInternalField") && material.HasProperty(InternalFieldProperty))
+            {
+                bool enabled = material.GetFloat("_EnableInternalField") > 0.5f;
+                material.SetFloat(InternalFieldProperty, enabled ? 1f : 0f);
+                SetKeyword(material, InternalFieldKeyword, enabled);
+            }
+
+            if (material.HasProperty("_EnableDynamicFibers") && material.HasProperty(DynamicFibersProperty))
+            {
+                bool enabled = material.GetFloat("_EnableDynamicFibers") > 0.5f;
+                material.SetFloat(DynamicFibersProperty, enabled ? 1f : 0f);
+                SetKeyword(material, DynamicFibersKeyword, enabled);
             }
 
             material.SetFloat(ContractVersionProperty, CurrentContractVersion);

@@ -653,7 +653,7 @@ UI 不显示每个内部函数的技术细节，不把环境控制做成大型�
 
 ### 阶段 0：文档和接口
 
-状态：进行中。Transparent 的表面输入和折射主控已经落地；Composite 的表面输入统一、内部裂隙/絮状杂质关键词重命名和内部纹理拆分仍在后续阶段完成。
+状态：主体已完成。Transparent 与 Composite 已统一表面输入，内部裂隙/絮状杂质的新主控、强度遮罩和编译关键词已经落地；旧属性只作为隐藏迁移入口存在，不再被 HLSL 读取。`_VolumeNoise.rg` 属于裂隙组分内部生成数据，是否继续拆分放到阶段 5 随算法一起决定。
 
 - 固定 `GemSurfaceContext` 和 `GemComponentOutput` 的职责。
 - 为每个视觉输出组分声明强度或布尔主控制，仅在有意义时提供单通道强度遮罩。
@@ -664,6 +664,16 @@ UI 不显示每个内部函数的技术细节，不把环境控制做成大型�
 - 不改视觉效果，只为后续拆分确定命名。
 
 验收：材质面板中每种表面信息都有独立纹理行；代码中不存在 `_MaskTex.r/g` 或主纹理 Alpha 的隐藏复用；关闭细节裂隙时不采样细节纹理；代码和 UI 不再出现含义不清的“内部场”或“动态絮状”。
+
+已实现的迁移规则：
+
+- `_FieldStrength` / `_GlowStrength` 迁移到 `_CrackStrength` / `_CrackEmissionStrength`。
+- `_FiberStrength` 迁移到 `_InclusionStrength`。
+- `_EnableInternalField` / `_EnableDynamicFibers` 迁移到 `_EnableInternalCracks` / `_EnableInclusions`。
+- `_GEM_INTERNAL_FIELD` / `_GEM_DYNAMIC_FIBERS` 被 `_GEM_INTERNAL_CRACKS` / `_GEM_INCLUSIONS` 取代。
+- 两个组分分别新增 `_CrackStrengthMask.r` 和 `_InclusionStrengthMask.r`；遮罩采样位于各自编译分支内。
+
+本机用原始 `普通.mat` 副本验证迁移：内部裂隙与絮状杂质的启用状态、关键词和原强度值均被保留，并实际渲染了两个新关键词变体。
 
 ### 阶段 1：公共组分 UI
 
@@ -728,6 +738,8 @@ HoShader 采用：
 验收：色散不会引起边缘闪烁；模糊不会明显拖慢普通材质预览。
 
 ### 阶段 5：内部结构重排
+
+状态：接口与关键词已完成，内部算法职责仍待重排。
 
 - 内部裂隙、絮状杂质完全独立。
 - 两者可以读取相同的表面上下文，但不读取对方颜色。
