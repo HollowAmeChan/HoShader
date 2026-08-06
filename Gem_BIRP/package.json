@@ -1,6 +1,6 @@
 {
   "name": "com.hoshader.gem-birp",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "displayName": "HoShader Gem BIRP",
   "description": "HoShader 的宝石材质 Shader 实验包，面向 Unity Built-in Render Pipeline。",
   "unity": "2021.3",

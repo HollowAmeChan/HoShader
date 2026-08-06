@@ -169,7 +169,7 @@ struct GemComponents
 struct GemRefractionProxy
 {
     float3 directionWS;
-    half isTIR;
+    half tirSignal;
 };
 
 half GemClamp(half value, half minValue, half maxValue)
@@ -837,8 +837,10 @@ float GemScreenOffsetValidity(float2 baseUV, float2 offset)
     float2 safeMin = border;
     float2 safeMax = 1.0 - border;
     float2 room = lerp(baseUV - safeMin, safeMax - baseUV, step(0.0, offset));
-    float2 requested = max(abs(offset), border);
-    float validity = saturate(min(room.x / requested.x, room.y / requested.y));
+    float2 requested = abs(offset);
+    float2 axisValidity = saturate(room / max(requested, float2(1e-6, 1e-6)));
+    axisValidity = max(axisValidity, 1.0 - step(float2(1e-6, 1e-6), requested));
+    float validity = min(axisValidity.x, axisValidity.y);
     return validity * validity * (3.0 - 2.0 * validity);
 }
 
@@ -862,7 +864,7 @@ GemRefractionProxy GemResolveRefractionProxy(GemVaryings input, GemSurface surfa
 {
     GemRefractionProxy result = (GemRefractionProxy)0;
     result.directionWS = reflect(-surface.viewDirWS, surface.normalWS);
-    result.isTIR = 0.0h;
+    result.tirSignal = 0.0h;
 
     float3 cameraOS = mul(unity_WorldToObject, float4(_WorldSpaceCameraPos, 1.0)).xyz;
     float3 incidentOS = GemSafeNormalize(input.positionOS - cameraOS);
@@ -888,15 +890,23 @@ GemRefractionProxy GemResolveRefractionProxy(GemVaryings input, GemSurface surfa
 
     float3 exitPositionOS = entryOS + internalDirectionOS * firstHit.y;
     float3 exitNormalOS = GemSafeNormalize(exitPositionOS);
-    float3 exitDirectionOS = refract(internalDirectionOS, -exitNormalOS, ior);
-    if (dot(exitDirectionOS, exitDirectionOS) > 0.0001)
+    float3 exitRefractionNormalOS = -exitNormalOS;
+    float exitCosine = dot(exitRefractionNormalOS, internalDirectionOS);
+    float exitDiscriminant = 1.0 - ior * ior * (1.0 - exitCosine * exitCosine);
+    float criticalWidth = lerp(0.003, 0.15, saturate(_RefractionFallbackSoftness));
+    result.tirSignal = (half)(1.0 - smoothstep(-criticalWidth, criticalWidth, exitDiscriminant));
+
+    // Keep a continuous proxy direction on both sides of the critical angle.
+    float3 directExitDirectionOS = ior * internalDirectionOS
+        - (ior * exitCosine + sqrt(max(exitDiscriminant, 0.0))) * exitRefractionNormalOS;
+    directExitDirectionOS = GemSafeNormalize(directExitDirectionOS);
+    result.directionWS = GemSafeNormalize(mul((float3x3)unity_ObjectToWorld, directExitDirectionOS));
+    if (result.tirSignal <= 0.0001h)
     {
-        result.directionWS = GemSafeNormalize(mul((float3x3)unity_ObjectToWorld, exitDirectionOS));
         return result;
     }
 
-    result.isTIR = 1.0h;
-    float3 reflectedDirectionOS = GemSafeNormalize(reflect(internalDirectionOS, -exitNormalOS));
+    float3 reflectedDirectionOS = GemSafeNormalize(reflect(internalDirectionOS, exitRefractionNormalOS));
     float3 reflectedOriginOS = exitPositionOS + reflectedDirectionOS * epsilon;
     float2 secondHit = GemSphereIntersection(reflectedOriginOS, reflectedDirectionOS, radius);
     if (secondHit.y <= epsilon)
@@ -912,7 +922,11 @@ GemRefractionProxy GemResolveRefractionProxy(GemVaryings input, GemSurface surfa
         secondExitDirectionOS = reflect(reflectedDirectionOS, -secondExitNormalOS);
     }
 
-    result.directionWS = GemSafeNormalize(mul((float3x3)unity_ObjectToWorld, secondExitDirectionOS));
+    float3 proxyExitDirectionOS = GemSafeNormalize(lerp(
+        directExitDirectionOS,
+        GemSafeNormalize(secondExitDirectionOS),
+        result.tirSignal));
+    result.directionWS = GemSafeNormalize(mul((float3x3)unity_ObjectToWorld, proxyExitDirectionOS));
     return result;
 }
 
@@ -970,17 +984,31 @@ half3 CrystalRefractionEnabled(GemVaryings input, GemSurface surface, float2 scr
     #endif
     refracted *= max(_RefractionTint.rgb, half3(0.0h, 0.0h, 0.0h));
     refracted = GemApplyContrast(refracted, _RefractionContrast);
+    half3 screenRefraction = refracted;
 
     half3 fallbackTint = max(_RefractionFallbackTint.rgb, half3(0.0h, 0.0h, 0.0h));
     half fallbackStrength = saturate(_RefractionFallbackStrength);
+    half fallbackSoftness = saturate(_RefractionFallbackSoftness);
+    half failureSignal = 0.0h;
     half fallbackWeight = 0.0h;
     half3 fallbackColor = half3(0.0h, 0.0h, 0.0h);
-    if (fallbackStrength > 0.0001h)
+    GemRefractionProxy proxy = (GemRefractionProxy)0;
+    half resolveFallback = fallbackStrength > 0.0001h ? 1.0h : 0.0h;
+    #if defined(_GEM_REFRACTION_DEBUG)
+        resolveFallback = 1.0h;
+    #endif
+    if (resolveFallback > 0.5h)
     {
-        GemRefractionProxy proxy = GemResolveRefractionProxy(input, surface);
-        half unsafeWeight = max(1.0h - (half)screenValidity, proxy.isTIR);
-        fallbackWeight = saturate(max(fallbackStrength, unsafeWeight));
-        if (fallbackWeight > 0.0001h)
+        proxy = GemResolveRefractionProxy(input, surface);
+        failureSignal = max(1.0h - (half)screenValidity, proxy.tirSignal);
+        half responsePower = lerp(3.0h, 0.75h, fallbackSoftness);
+        half curvedFailure = pow(saturate(failureSignal), max(responsePower, 0.001h));
+        fallbackWeight = saturate(fallbackStrength * curvedFailure);
+        half sampleFallback = fallbackWeight > 0.0001h ? 1.0h : 0.0h;
+        #if defined(_GEM_REFRACTION_DEBUG)
+            sampleFallback = 1.0h;
+        #endif
+        if (sampleFallback > 0.5h)
         {
             fallbackColor = GemSampleEnvironmentReflection(
                 proxy.directionWS,
@@ -990,14 +1018,44 @@ half3 CrystalRefractionEnabled(GemVaryings input, GemSurface surface, float2 scr
     }
 
     refracted = lerp(refracted, fallbackColor, fallbackWeight);
-    return max(refracted, fallbackTint * saturate(_RefractionFallbackFloor));
+    half3 fallbackFloor = fallbackTint * saturate(_RefractionFallbackFloor);
+    refracted += max(fallbackFloor - refracted, half3(0.0h, 0.0h, 0.0h)) * fallbackWeight;
+
+    #if defined(_GEM_REFRACTION_DEBUG)
+        half debugMode = floor(_RefractionDebugMode + 0.5h);
+        if (debugMode < 1.5h)
+        {
+            return half3(1.0h - (half)screenValidity, (half)screenValidity, 0.0h);
+        }
+        if (debugMode < 2.5h)
+        {
+            return half3(proxy.tirSignal, 0.0h, proxy.tirSignal);
+        }
+        if (debugMode < 3.5h)
+        {
+            return half3(fallbackWeight, fallbackWeight, fallbackWeight);
+        }
+        if (debugMode < 4.5h)
+        {
+            return screenRefraction;
+        }
+        if (debugMode < 5.5h)
+        {
+            return fallbackColor;
+        }
+    #endif
+    return refracted;
 }
 
 half3 CrystalRefraction(GemVaryings input, GemSurface surface)
 {
     float2 screenUV = GemClampScreenUV(GemGetScreenUV(input));
     half3 color = GemSampleSceneColor(screenUV);
-    if (_EnableRefraction > 0.5h)
+    half resolveRefraction = _EnableRefraction;
+    #if defined(_GEM_REFRACTION_DEBUG)
+        resolveRefraction = max(resolveRefraction, step(0.5h, _RefractionDebugMode));
+    #endif
+    if (resolveRefraction > 0.5h)
     {
         color = CrystalRefractionEnabled(input, surface, screenUV);
     }
@@ -1367,6 +1425,12 @@ GemComponents CrystalGemResolveComponents(GemVaryings input, GemSurface surface)
 half3 CrystalGemTransmission(GemVaryings input, GemSurface surface)
 {
     half3 color = CrystalRefraction(input, surface);
+    #if defined(_GEM_REFRACTION_DEBUG)
+        if (_RefractionDebugMode > 0.5h)
+        {
+            return max(color, half3(0.0h, 0.0h, 0.0h));
+        }
+    #endif
     if (_EnableRefraction > 0.5h)
     {
         color = lerp(color, color * surface.baseColor, saturate(_BaseTintStrength));
@@ -1421,9 +1485,16 @@ half4 GemFragForwardCore(GemVaryings input, bool isFront)
         discard;
     }
 
+    half3 transmission = CrystalGemTransmission(input, surface);
+    #if defined(_GEM_REFRACTION_DEBUG)
+        if (_RefractionDebugMode > 0.5h)
+        {
+            return half4(transmission, 1.0h);
+        }
+    #endif
+
     half opticalBlend = saturate(_OpticalBlend);
     GemComponents components = CrystalGemResolveComponents(input, surface);
-    half3 transmission = CrystalGemTransmission(input, surface);
     half3 outputColor = CrystalGemTransparent(input, surface, components, transmission);
 
     half backfaceWeight = (isFront || _UseDoubleSidedPass <= 0.5h) ? 1.0h : saturate(_BackfaceWeight);

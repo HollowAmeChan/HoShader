@@ -28,8 +28,20 @@ namespace HoShader.GemBIRP.Editor
         private const string RefractionDispersionKeyword = "_GEM_REFRACTION_DISPERSION";
         private const string RefractionBlurProperty = "_EnableRefractionBlur";
         private const string RefractionBlurKeyword = "_GEM_REFRACTION_BLUR";
+        private const string RefractionDebugProperty = "_EnableRefractionDebug";
+        private const string RefractionDebugKeyword = "_GEM_REFRACTION_DEBUG";
         private const string ContractVersionProperty = "_GemContractVersion";
-        private const float CurrentContractVersion = 5f;
+        private const float CurrentContractVersion = 6f;
+
+        private static readonly string[] RefractionDebugModeLabels =
+        {
+            "屏幕采样可信度",
+            "全反射接近度",
+            "回退混合权重",
+            "回退前屏幕折射",
+            "环境代理颜色",
+            "防黑最终透射"
+        };
 
         private static readonly ComponentDefinition InternalFieldComponent = new ComponentDefinition(
             "internal-field",
@@ -95,14 +107,14 @@ namespace HoShader.GemBIRP.Editor
         private static readonly ComponentDefinition RefractionComponent = new ComponentDefinition(
             "refraction",
             "屏幕折射",
-            "从 GrabPass 背景采样并按法线偏移。环境支撑会为普通透射保留少量探针颜色，屏幕边缘或代理全反射时提高到完整回退；强度为 0 时跳过代理求交与探针采样。内部最低亮度只防止透射归零。",
+            "从 GrabPass 背景采样并按法线偏移。只有采样接近屏幕边界或内部光路接近全反射时才混入环境代理；普通透射不会被回退整体提亮。失败区域最低亮度也只随回退权重生效。",
             null,
             null,
             new ComponentControl("_EnableRefraction", 1f, ComponentControlKind.Toggle, 1f)).WithDefaults(
                 "_Opacity", "_OpticalBlend", "_BaseTintStrength", "_EnableRefraction", "_IOR", "_RefractionDistortion",
                 "_RefractionFresnelPower", "_RefractionTint", "_RefractionContrast",
-                "_RefractionFallbackStrength", "_RefractionFallbackRoughness", "_RefractionFallbackTint",
-                "_RefractionFallbackFloor",
+                "_RefractionFallbackStrength", "_RefractionFallbackSoftness", "_RefractionFallbackRoughness",
+                "_RefractionFallbackTint", "_RefractionFallbackFloor", RefractionDebugProperty, "_RefractionDebugMode",
                 "_ChromaticAberration", "_RefractionBlur", "_RefractionBlurRadius");
 
         private static readonly ComponentDefinition ReflectionComponent = new ComponentDefinition(
@@ -175,8 +187,8 @@ namespace HoShader.GemBIRP.Editor
                         DrawSection("refraction-fallback", "环境支撑与回退", delegate
                         {
                             DrawProperties(
-                                "_RefractionFallbackStrength", "_RefractionFallbackRoughness", "_RefractionFallbackTint",
-                                "_RefractionFallbackFloor");
+                                "_RefractionFallbackStrength", "_RefractionFallbackSoftness",
+                                "_RefractionFallbackRoughness", "_RefractionFallbackTint", "_RefractionFallbackFloor");
                         });
                         DrawRefractionFeatureSections();
                     });
@@ -336,6 +348,7 @@ namespace HoShader.GemBIRP.Editor
             SetKeywordFromProperty(material, CausticsProperty, CausticsKeyword);
             SetKeywordFromProperty(material, RefractionDispersionProperty, RefractionDispersionKeyword);
             SetKeywordFromProperty(material, RefractionBlurProperty, RefractionBlurKeyword);
+            SetKeywordFromProperty(material, RefractionDebugProperty, RefractionDebugKeyword);
         }
 
         public override void AssignNewShaderToMaterial(Material material, Shader oldShader, Shader newShader)
@@ -360,6 +373,7 @@ namespace HoShader.GemBIRP.Editor
             SynchronizeKeyword(CausticsProperty, CausticsKeyword);
             SynchronizeKeyword(RefractionDispersionProperty, RefractionDispersionKeyword);
             SynchronizeKeyword(RefractionBlurProperty, RefractionBlurKeyword);
+            SynchronizeKeyword(RefractionDebugProperty, RefractionDebugKeyword);
         }
 
         private static void NormalizeInternalDetailState(Material material)
@@ -405,6 +419,36 @@ namespace HoShader.GemBIRP.Editor
             {
                 DisableRefractionFeature(RefractionDispersionProperty, RefractionDispersionKeyword, "关闭折射色散");
             }
+
+            DrawKeywordSection(
+                "refraction-debug",
+                "折射诊断视图",
+                RefractionDebugProperty,
+                RefractionDebugKeyword,
+                DrawRefractionDebugMode);
+        }
+
+        private void DrawRefractionDebugMode()
+        {
+            MaterialProperty property = GetProperty("_RefractionDebugMode");
+            if (property == null)
+            {
+                return;
+            }
+
+            int currentIndex = Mathf.Clamp(
+                Mathf.RoundToInt(property.floatValue) - 1,
+                0,
+                RefractionDebugModeLabels.Length - 1);
+            EditorGUI.showMixedValue = property.hasMixedValue;
+            EditorGUI.BeginChangeCheck();
+            int nextIndex = EditorGUILayout.Popup(property.displayName, currentIndex, RefractionDebugModeLabels);
+            if (EditorGUI.EndChangeCheck())
+            {
+                MaterialEditor.RegisterPropertyChangeUndo("切换折射诊断视图");
+                property.floatValue = nextIndex + 1;
+            }
+            EditorGUI.showMixedValue = false;
         }
 
         private void DisableRefractionFeature(string propertyName, string keyword, string undoLabel)
@@ -438,81 +482,102 @@ namespace HoShader.GemBIRP.Editor
 
         private static void MigrateMaterialContract(Material material)
         {
-            if (material == null
-                || !material.HasProperty(ContractVersionProperty)
-                || material.GetFloat(ContractVersionProperty) >= CurrentContractVersion)
+            if (material == null || !material.HasProperty(ContractVersionProperty))
             {
                 return;
             }
 
-            if (material.HasProperty("_RefractionStrength") && material.HasProperty("_RefractionDistortion"))
+            float previousContractVersion = material.GetFloat(ContractVersionProperty);
+            if (previousContractVersion >= CurrentContractVersion)
             {
-                material.SetFloat("_RefractionDistortion", material.GetFloat("_RefractionStrength"));
+                return;
             }
 
-            if (material.HasProperty("_ThicknessParallaxStrength") && material.HasProperty("_ParallaxStrength"))
+            if (previousContractVersion < 5f)
             {
-                material.SetFloat("_ParallaxStrength", material.GetFloat("_ThicknessParallaxStrength"));
+                if (material.HasProperty("_RefractionStrength") && material.HasProperty("_RefractionDistortion"))
+                {
+                    material.SetFloat("_RefractionDistortion", material.GetFloat("_RefractionStrength"));
+                }
+
+                if (material.HasProperty("_ThicknessParallaxStrength") && material.HasProperty("_ParallaxStrength"))
+                {
+                    material.SetFloat("_ParallaxStrength", material.GetFloat("_ThicknessParallaxStrength"));
+                }
+
+                if (material.HasProperty("_FieldStrength") && material.HasProperty("_CrackStrength"))
+                {
+                    material.SetFloat("_CrackStrength", material.GetFloat("_FieldStrength"));
+                }
+
+                if (material.HasProperty("_GlowStrength") && material.HasProperty("_CrackEmissionStrength"))
+                {
+                    material.SetFloat("_CrackEmissionStrength", material.GetFloat("_GlowStrength"));
+                }
+
+                if (material.HasProperty("_FiberStrength") && material.HasProperty("_InclusionStrength"))
+                {
+                    material.SetFloat("_InclusionStrength", material.GetFloat("_FiberStrength"));
+                }
+
+                if (material.HasProperty("_VolumeNoise") && material.HasProperty("_CrackMainTex"))
+                {
+                    material.SetTexture("_CrackMainTex", material.GetTexture("_VolumeNoise"));
+                }
+
+                if (material.HasProperty(InternalDetailProperty))
+                {
+                    material.SetFloat(InternalDetailProperty, 0f);
+                    SetKeyword(material, InternalDetailKeyword, false);
+                }
+
+                if (material.HasProperty("_EnableInternalField") && material.HasProperty(InternalFieldProperty))
+                {
+                    bool enabled = material.GetFloat("_EnableInternalField") > 0.5f;
+                    material.SetFloat(InternalFieldProperty, enabled ? 1f : 0f);
+                    SetKeyword(material, InternalFieldKeyword, enabled);
+                }
+
+                if (material.HasProperty("_EnableDynamicFibers") && material.HasProperty(DynamicFibersProperty))
+                {
+                    bool enabled = material.GetFloat("_EnableDynamicFibers") > 0.5f;
+                    material.SetFloat(DynamicFibersProperty, enabled ? 1f : 0f);
+                    SetKeyword(material, DynamicFibersKeyword, enabled);
+                }
+
+                if (material.HasProperty("_FireStrength") && material.HasProperty("_FireEmissionStrength"))
+                {
+                    material.SetFloat("_FireEmissionStrength", material.GetFloat("_FireStrength"));
+                }
+
+                if (material.HasProperty("_FireTint") && material.HasProperty("_FireEmissionColor"))
+                {
+                    material.SetColor("_FireEmissionColor", material.GetColor("_FireTint"));
+                }
+
+                if (material.HasProperty("_EnableFire") && material.HasProperty(FireProperty))
+                {
+                    bool enabled = material.GetFloat("_EnableFire") > 0.5f;
+                    material.SetFloat(FireProperty, enabled ? 1f : 0f);
+                    material.SetFloat(SpectralFireProperty, enabled ? 1f : 0f);
+                    SetKeyword(material, FireKeyword, enabled);
+                    SetKeyword(material, SpectralFireKeyword, enabled);
+                    SetKeyword(material, "_GEM_FIRE", false);
+                }
             }
 
-            if (material.HasProperty("_FieldStrength") && material.HasProperty("_CrackStrength"))
+            if (previousContractVersion >= 5f
+                && previousContractVersion < 6f
+                && material.HasProperty("_RefractionFallbackStrength"))
             {
-                material.SetFloat("_CrackStrength", material.GetFloat("_FieldStrength"));
+                float oldStrength = material.GetFloat("_RefractionFallbackStrength");
+                material.SetFloat("_RefractionFallbackStrength", Mathf.Clamp01(oldStrength * 3.75f));
             }
 
-            if (material.HasProperty("_GlowStrength") && material.HasProperty("_CrackEmissionStrength"))
+            if (material.HasProperty(RefractionDebugProperty))
             {
-                material.SetFloat("_CrackEmissionStrength", material.GetFloat("_GlowStrength"));
-            }
-
-            if (material.HasProperty("_FiberStrength") && material.HasProperty("_InclusionStrength"))
-            {
-                material.SetFloat("_InclusionStrength", material.GetFloat("_FiberStrength"));
-            }
-
-            if (material.HasProperty("_VolumeNoise") && material.HasProperty("_CrackMainTex"))
-            {
-                material.SetTexture("_CrackMainTex", material.GetTexture("_VolumeNoise"));
-            }
-
-            if (material.HasProperty(InternalDetailProperty))
-            {
-                material.SetFloat(InternalDetailProperty, 0f);
-                SetKeyword(material, InternalDetailKeyword, false);
-            }
-
-            if (material.HasProperty("_EnableInternalField") && material.HasProperty(InternalFieldProperty))
-            {
-                bool enabled = material.GetFloat("_EnableInternalField") > 0.5f;
-                material.SetFloat(InternalFieldProperty, enabled ? 1f : 0f);
-                SetKeyword(material, InternalFieldKeyword, enabled);
-            }
-
-            if (material.HasProperty("_EnableDynamicFibers") && material.HasProperty(DynamicFibersProperty))
-            {
-                bool enabled = material.GetFloat("_EnableDynamicFibers") > 0.5f;
-                material.SetFloat(DynamicFibersProperty, enabled ? 1f : 0f);
-                SetKeyword(material, DynamicFibersKeyword, enabled);
-            }
-
-            if (material.HasProperty("_FireStrength") && material.HasProperty("_FireEmissionStrength"))
-            {
-                material.SetFloat("_FireEmissionStrength", material.GetFloat("_FireStrength"));
-            }
-
-            if (material.HasProperty("_FireTint") && material.HasProperty("_FireEmissionColor"))
-            {
-                material.SetColor("_FireEmissionColor", material.GetColor("_FireTint"));
-            }
-
-            if (material.HasProperty("_EnableFire") && material.HasProperty(FireProperty))
-            {
-                bool enabled = material.GetFloat("_EnableFire") > 0.5f;
-                material.SetFloat(FireProperty, enabled ? 1f : 0f);
-                material.SetFloat(SpectralFireProperty, enabled ? 1f : 0f);
-                SetKeyword(material, FireKeyword, enabled);
-                SetKeyword(material, SpectralFireKeyword, enabled);
-                SetKeyword(material, "_GEM_FIRE", false);
+                material.SetFloat(RefractionDebugProperty, 0f);
+                SetKeyword(material, RefractionDebugKeyword, false);
             }
 
             material.SetFloat(ContractVersionProperty, CurrentContractVersion);
