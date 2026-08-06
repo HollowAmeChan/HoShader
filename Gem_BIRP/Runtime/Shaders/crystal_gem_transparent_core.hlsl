@@ -115,6 +115,7 @@ struct GemVaryings
     float3 normalWS : TEXCOORD2;
     float4 tangentWS : TEXCOORD3;
     float2 uv : TEXCOORD4;
+    float4 grabPosition : TEXCOORD5;
     UNITY_VERTEX_INPUT_INSTANCE_ID
     UNITY_VERTEX_OUTPUT_STEREO
 };
@@ -195,6 +196,7 @@ GemVaryings GemVert(GemAttributes input)
     output.normalWS = normalInputs.normalWS;
     output.tangentWS = float4(normalInputs.tangentWS, input.tangentOS.w * GemOddNegativeScale());
     output.uv = input.uv;
+    output.grabPosition = ComputeGrabScreenPos(positionInputs.positionCS);
     return output;
 }
 
@@ -788,36 +790,61 @@ half3 GemApplyContrast(half3 color, half contrast)
     return max((color - 0.5h) * safeContrast + 0.5h, half3(0.0h, 0.0h, 0.0h));
 }
 
+float2 GemGetScreenUV(GemVaryings input)
+{
+    return input.grabPosition.xy / max(input.grabPosition.w, 1e-5);
+}
+
+float2 GemClampScreenUV(float2 uv)
+{
+    float2 border = max(_GemBackgroundTexture_TexelSize.xy * 1.5, float2(1e-5, 1e-5));
+    return clamp(uv, border, 1.0 - border);
+}
+
+float2 GemResolveSafeScreenUV(float2 baseUV, float2 offset)
+{
+    float2 border = max(_GemBackgroundTexture_TexelSize.xy * 1.5, float2(1e-5, 1e-5));
+    float2 safeMin = border;
+    float2 safeMax = 1.0 - border;
+    float2 room = lerp(baseUV - safeMin, safeMax - baseUV, step(0.0, offset));
+    float2 requested = max(abs(offset), border);
+    float fade = saturate(min(room.x / requested.x, room.y / requested.y));
+    fade = fade * fade * (3.0 - 2.0 * fade);
+    return clamp(baseUV + offset * fade, safeMin, safeMax);
+}
+
 half3 GemSampleSceneColor(float2 uv)
 {
-    return tex2D(_GemBackgroundTexture, saturate(uv)).rgb;
+    return tex2D(_GemBackgroundTexture, GemClampScreenUV(uv)).rgb;
 }
 
 half3 CrystalRefraction(GemVaryings input, GemSurface surface)
 {
-    float4 screenPosition = ComputeScreenPos(input.positionCS);
-    float2 screenUV = screenPosition.xy / max(screenPosition.w, 1e-5);
+    float2 screenUV = GemClampScreenUV(GemGetScreenUV(input));
     if (_EnableRefraction <= 0.5h)
     {
         return GemSampleSceneColor(screenUV);
     }
 
-    float eta = 1.0 / max(_IOR, 1.001);
-    float3 refractDirWS = refract(-surface.viewDirWS, surface.normalWS, eta);
-    if (dot(refractDirWS, refractDirWS) <= 0.0001)
-    {
-        refractDirWS = -surface.viewDirWS;
-    }
-
-    float2 refractOffset = mul((float3x3)UNITY_MATRIX_V, GemSafeNormalize(refractDirWS)).xy;
-    half refractionFresnel = pow(saturate(1.0h - dot(surface.normalWS, surface.viewDirWS)), max(_RefractionFresnelPower, 0.001h));
+    half3 facingNormalWS = dot(surface.normalWS, surface.viewDirWS) < 0.0h
+        ? -surface.normalWS
+        : surface.normalWS;
+    float2 normalVS = mul((float3x3)UNITY_MATRIX_V, facingNormalWS).xy;
+    half ndotv = saturate(dot(facingNormalWS, surface.viewDirWS));
+    half refractionFresnel = pow(saturate(1.0h - ndotv), max(_RefractionFresnelPower, 0.001h));
     half thicknessWeight = lerp(0.65h, 1.35h, saturate(surface.thickness));
-    float2 offset = refractOffset * (_RefractionDistortion * refractionFresnel * thicknessWeight);
-    half chromatic = _ChromaticAberration;
+    half iorWeight = lerp(0.55h, 1.0h, saturate((_IOR - 1.0h) / 1.5h));
+    float2 aspectCorrection = float2(
+        _GemBackgroundTexture_TexelSize.x / max(_GemBackgroundTexture_TexelSize.y, 1e-6),
+        1.0);
+    float2 offset = normalVS
+        * aspectCorrection
+        * (_RefractionDistortion * refractionFresnel * thicknessWeight * iorWeight);
+    half chromatic = GemClamp(_ChromaticAberration, -0.95h, 0.95h);
 
-    float2 uvR = screenUV + offset;
-    float2 uvG = screenUV + offset * (1.0 + chromatic * 0.5);
-    float2 uvB = screenUV + offset * (1.0 + chromatic);
+    float2 uvR = GemResolveSafeScreenUV(screenUV, offset * (1.0h - chromatic));
+    float2 uvG = GemResolveSafeScreenUV(screenUV, offset);
+    float2 uvB = GemResolveSafeScreenUV(screenUV, offset * (1.0h + chromatic));
 
     half3 refracted;
     refracted.r = GemSampleSceneColor(uvR).r;
@@ -978,8 +1005,7 @@ half3 CrystalFire(GemVaryings input, GemSurface surface)
     }
 
     half3 spectralColor = half3(0.0h, 0.0h, 0.0h);
-    float4 screenPosition = ComputeScreenPos(input.positionCS);
-    float2 screenUV = screenPosition.xy / max(screenPosition.w, 1e-5);
+    float2 screenUV = GemClampScreenUV(GemGetScreenUV(input));
     half threshold = max(_FireThreshold, 0.0h);
     half sharpness = saturate(_FireSharpness);
     half envStrength = GemClamp(_FireEnvironmentStrength, 0.0h, 8.0h);
@@ -998,7 +1024,10 @@ half3 CrystalFire(GemVaryings input, GemSurface surface)
         half3 env = GemSampleEnvironmentReflection(tracedDir, perceptualRoughness, 1.0h);
 
         float2 screenOffset = mul((float3x3)UNITY_MATRIX_V, tracedDir).xy;
-        half3 sceneFlash = GemSampleSceneColor(screenUV + screenOffset * (_FireDispersion * spectralOffset) * 0.65h);
+        float2 fireUV = GemResolveSafeScreenUV(
+            screenUV,
+            screenOffset * (_FireDispersion * spectralOffset) * 0.65h);
+        half3 sceneFlash = GemSampleSceneColor(fireUV);
         half3 lightFire = CrystalFireSampleLight(surface, mainLight, facetNormal, tracedDir, facetMask);
 
         #if defined(_ADDITIONAL_LIGHTS)
@@ -1081,7 +1110,10 @@ GemComponents CrystalGemResolveComponents(GemVaryings input, GemSurface surface)
 half3 CrystalGemTransmission(GemVaryings input, GemSurface surface)
 {
     half3 color = CrystalRefraction(input, surface);
-    color = lerp(color, color * surface.baseColor, saturate(_BaseTintStrength));
+    if (_EnableRefraction > 0.5h)
+    {
+        color = lerp(color, color * surface.baseColor, saturate(_BaseTintStrength));
+    }
     return max(color, half3(0.0h, 0.0h, 0.0h));
 }
 
@@ -1132,8 +1164,10 @@ half4 GemFragForwardCore(GemVaryings input, bool isFront)
 
     half backfaceWeight = (isFront || _UseDoubleSidedPass <= 0.5h) ? 1.0h : saturate(_BackfaceWeight);
     half3 additiveColor = max(outputColor - transmission, half3(0.0h, 0.0h, 0.0h));
-    half3 premultipliedColor = (transmission + additiveColor) * visibility * backfaceWeight;
-    return half4(premultipliedColor, opticalBlend * visibility * backfaceWeight);
+    half blendAlpha = opticalBlend * visibility * backfaceWeight;
+    half3 premultipliedColor = transmission * blendAlpha
+        + additiveColor * visibility * backfaceWeight;
+    return half4(premultipliedColor, blendAlpha);
 }
 
 half4 GemFragForwardSingle(GemVaryings input, bool isFront : SV_IsFrontFace) : SV_Target

@@ -30,7 +30,7 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         _RefractionFresnelPower ("折射菲涅尔", Range(0.05, 8.0)) = 1.0
         [HDR] _RefractionTint ("折射染色", Color) = (1,1,1,1)
         _RefractionContrast ("折射对比", Range(0.25, 4.0)) = 1.2
-        _ChromaticAberration ("色散", Range(-0.08, 0.25)) = 0.015
+        _ChromaticAberration ("色散", Range(-0.08, 0.25)) = 0.0
         [Toggle] _UseDoubleSidedPass ("双 Pass 正反面", Int) = 0
         _BackfaceWeight ("背面贡献", Range(0.0, 1.0)) = 0.5
         _FireStrength ("火彩强度", Range(0.0, 32.0)) = 0.0
@@ -140,6 +140,7 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
     sampler2D _SurfaceNoise;
     sampler2D _MatCapTex;
     sampler2D _GemBackgroundTexture;
+    float4 _GemBackgroundTexture_TexelSize;
 
     CBUFFER_START(UnityPerMaterial)
         float4 _BaseColor;

@@ -247,11 +247,11 @@ componentWeight = max(ComponentStrength, 0)
 
 | 当前输入 | 目标输入 | 数据 |
 |---|---|---|
-| `_MainTex.rgb` | `_BaseMap.rgb` | 表面颜色 |
-| `_MainTex.a` | `_OpacityMask.r` | 可见度 |
-| `_MaskTex.r` | `_EdgeMask.r` | 边缘遮罩 |
-| `_MaskTex.g` | `_ThicknessMask.r` | 厚度遮罩 |
-| `_MaskTex.g` 的复用 | `_ParallaxHeightMap.r` | 表面视差高度 |
+| `_MainTex.rgb` | `_MainTex.rgb` | 表面颜色 |
+| `_MainTex.a` | `_OpacityMaskTex.r` | 可见度 |
+| `_MaskTex.r` | `_EdgeMaskTex.r` | 边缘遮罩 |
+| `_MaskTex.g` | `_ThicknessMaskTex.r` | 厚度遮罩 |
+| `_MaskTex.g` 的复用 | `_ParallaxHeightTex.r` | 表面视差高度 |
 | `_NormalMap` | `_NormalMap` | 标准切线空间法线 |
 | `_SurfaceNoise.r` | `_SurfaceNoise.r` | 表面噪声，已经是单通道语义 |
 
@@ -653,6 +653,8 @@ UI 不显示每个内部函数的技术细节，不把环境控制做成大型�
 
 ### 阶段 0：文档和接口
 
+状态：进行中。Transparent 的表面输入和折射主控已经落地；Composite 的表面输入统一、内部裂隙/絮状杂质关键词重命名和内部纹理拆分仍在后续阶段完成。
+
 - 固定 `GemSurfaceContext` 和 `GemComponentOutput` 的职责。
 - 为每个视觉输出组分声明强度或布尔主控制，仅在有意义时提供单通道强度遮罩。
 - 将 `_MaskTex`、主纹理 Alpha 和旧 `_VolumeNoise.rg` 拆成独立纹理输入。
@@ -665,6 +667,8 @@ UI 不显示每个内部函数的技术细节，不把环境控制做成大型�
 
 ### 阶段 1：公共组分 UI
 
+状态：已完成第一版，并已接入 Composite 与 Transparent。
+
 - 扩展 `HoShaderGUI` 的组分元数据和统一标题栏。
 - 将标题栏右侧摘要替换为说明按钮和最右侧预设下拉框，不保留重置按钮。
 - 完成“默认”“禁用”“仅启用此组分”三项操作、Undo 和多材质编辑。
@@ -675,12 +679,36 @@ UI 不显示每个内部函数的技术细节，不把环境控制做成大型�
 
 ### 阶段 2：稳定折射
 
+状态：核心实现已完成，已通过 Unity 2021.3.45f2 导入和本机模型离屏渲染；仍需在 BreakWarudo 场景中做交互旋转复核。
+
 - 修正 GrabPass 坐标和 Clamp 采样。
 - 先使用正面 Pass，去掉折射对 `refract()` 全向量的依赖。
 - 修正背景替换合成，消除透明背景二次混合。
 - 默认关闭 RGB 色散，确认模型旋转时颜色稳定。
 
 验收：旋转模型时无整块颜色跳变；屏幕边缘不出现明显拖色；无色散时背景采样次数固定。
+
+#### 当前实现记录
+
+参考结论：
+
+- lilToon 证明 BIRP GrabPass 坐标必须在仍持有裁剪空间位置的阶段通过 `ComputeGrabScreenPos` 生成，不能在片元阶段把 `SV_POSITION` 再当裁剪坐标使用。
+- Poiyomi 的实现确认了投影翻转、屏幕宽高比、视角衰减和围绕中心通道分离 RGB 的必要性。
+- 两者都提供了更多模糊、混合和 VR 分支；本阶段没有引入这些框架，只保留稳定折射需要的最小数据链。
+
+HoShader 采用：
+
+- 顶点阶段生成 `grabPosition`，片元阶段只做透视除法。
+- 使用面向相机的视空间法线近似偏移，不再调用 `refract()`；`_IOR` 只提供温和的艺术权重。
+- 绿色通道使用中心偏移，红蓝通道按 `1 - dispersion` / `1 + dispersion` 对称采样。
+- 使用 Grab 纹理像素尺寸修正横向宽高比，并在接近屏幕边缘时连续衰减偏移，再做一个像素级安全 Clamp。
+- 按预乘透明的规则，用 `opticalBlend` 同时缩放抓屏透射颜色和输出 Alpha，避免抓取背景与真实背景重复叠加变亮。
+- `_EnableRefraction` 关闭时只保留未偏移的背景替换，不应用折射染色、对比度或基础色染色。
+- 外部火彩不再读取 `_RefractionDistortion`，只使用自己的色散参数。
+
+成本：基础折射当前最多使用 3 次 GrabPass 采样；色散默认值为 0。固定少量采样的色散编译开关和模糊仍归阶段 4，不在本阶段扩大。
+
+本机验证：临时工程使用 Unity 2021.3.45f2、`Diamonds.obj` 和 `半透.mat`，在 D3D11 下以 `-35/0/35` 度旋转并用放大的色散参数生成同屏压力测试图。Shader/C# 导入无错误，三个角度未观察到整块颜色翻转或屏幕边缘拖色。测试工程和图片位于 `C:\tmp`，不属于仓库内容。
 
 ### 阶段 3：透射、反射和高光分离
 
