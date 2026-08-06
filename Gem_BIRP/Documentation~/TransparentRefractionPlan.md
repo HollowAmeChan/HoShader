@@ -261,6 +261,7 @@ componentWeight = max(ComponentStrength, 0)
 
 - 灰度控制纹理统一只读取 `.r`，建议按非颜色数据导入。
 - 每张纹理有自己的纹理槽；需要独立缩放偏移时使用自己的 `_ST`。
+- 灰度控制纹理保留独立纹理和 `_ST`，但共享 `_OpacityMaskTex` 的采样器状态，以避免全部重型组分开启时超过 D3D11 像素阶段 16 个采样器的限制。
 - 缺少纹理时使用明确的默认值：Opacity、Edge、Thickness 默认白色，Parallax Height 默认中灰。
 - 不允许厚度遮罩自动兼任高度图，也不允许主纹理 Alpha 暗中控制其他组分。
 - Transparent 和 Composite 最终使用同一套表面纹理命名，避免同一资产在两个 Shader 之间重新解释通道。
@@ -734,6 +735,8 @@ HoShader 采用：
 当前 MatCap、反射和高光分别读取 `_MatCapStrengthMask.r`、`_ReflectionStrengthMask.r` 和 `_HighlightStrengthMask.r`。三个遮罩不进入基础表面上下文，也不互相复用；主强度为 0 时会先返回，避免继续执行后续纹理/探针/灯光采样。
 
 本机使用 Composite 材质将三个遮罩从白切换到黑进行 D3D11 对比，平均画面亮度从 `0.1795` 降至 `0.1649`，确认实际片元输出受独立遮罩控制。
+
+完整组合验证曾触发 `maximum ps_5_0 sampler register index (16) exceeded`。改为共享灰度遮罩采样器后，内部裂痕、MatCap、絮状杂质、内部焦散、基础火彩、高成本光谱和折射色散同时开启的 D3D11 变体已无错误执行；复跑白/黑遮罩对比的亮度结果保持不变。
 
 ### 阶段 4：色散和低成本模糊
 

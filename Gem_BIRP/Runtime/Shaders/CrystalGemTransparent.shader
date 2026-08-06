@@ -162,23 +162,23 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
 
     sampler2D _VolumeNoise;
     sampler2D _MainTex;
-    sampler2D _OpacityMaskTex;
+    UNITY_DECLARE_TEX2D(_OpacityMaskTex);
     sampler2D _GlowRamp;
-    sampler2D _FireStrengthMask;
+    UNITY_DECLARE_TEX2D_NOSAMPLER(_FireStrengthMask);
     sampler2D _FireEmissionRamp;
-    sampler2D _CausticsStrengthMask;
+    UNITY_DECLARE_TEX2D_NOSAMPLER(_CausticsStrengthMask);
     sampler2D _CausticsRamp;
-    sampler2D _CrackStrengthMask;
+    UNITY_DECLARE_TEX2D_NOSAMPLER(_CrackStrengthMask);
     sampler2D _NormalMap;
-    sampler2D _EdgeMaskTex;
-    sampler2D _ThicknessMaskTex;
-    sampler2D _ParallaxHeightTex;
+    UNITY_DECLARE_TEX2D_NOSAMPLER(_EdgeMaskTex);
+    UNITY_DECLARE_TEX2D_NOSAMPLER(_ThicknessMaskTex);
+    UNITY_DECLARE_TEX2D_NOSAMPLER(_ParallaxHeightTex);
     sampler2D _SurfaceNoise;
-    sampler2D _InclusionStrengthMask;
+    UNITY_DECLARE_TEX2D_NOSAMPLER(_InclusionStrengthMask);
     sampler2D _MatCapTex;
-    sampler2D _MatCapStrengthMask;
-    sampler2D _ReflectionStrengthMask;
-    sampler2D _HighlightStrengthMask;
+    UNITY_DECLARE_TEX2D_NOSAMPLER(_MatCapStrengthMask);
+    UNITY_DECLARE_TEX2D_NOSAMPLER(_ReflectionStrengthMask);
+    UNITY_DECLARE_TEX2D_NOSAMPLER(_HighlightStrengthMask);
     sampler2D _GemBackgroundTexture;
     float4 _GemBackgroundTexture_TexelSize;
 

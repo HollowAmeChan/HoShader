@@ -10,6 +10,10 @@
 - 添加互斥的 `_GEM_REFRACTION_DISPERSION` 与 `_GEM_REFRACTION_BLUR`，将基础、色散和固定四方向模糊拆为 1/3/5 次 GrabPass 采样变体。
 - 为 Composite 与 Transparent 的 MatCap、反射和高光添加各自独立的 R 通道强度遮罩。
 
+### 修复
+
+- 灰度控制纹理共享采样器状态，修复全部透明重型组分同时开启时超过 D3D11 像素阶段 16 个采样器上限的问题。
+
 ## [0.6.0] - 2026-08-06
 
 ### 新增

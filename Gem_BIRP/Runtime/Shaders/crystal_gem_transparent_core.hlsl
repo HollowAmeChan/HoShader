@@ -1,6 +1,8 @@
 #ifndef INCLUDED_HOSHADER_GEM_BIRP_TRANSPARENT_CORE
 #define INCLUDED_HOSHADER_GEM_BIRP_TRANSPARENT_CORE
 
+#define GEM_SAMPLE_MASK_TEXTURE(textureName, uv) UNITY_SAMPLE_TEX2D_SAMPLER(textureName, _OpacityMaskTex, uv)
+
 struct GemPositionInputs
 {
     float3 positionWS;
@@ -210,7 +212,7 @@ half4 GemSampleMain(GemVaryings input)
 half GemSampleOpacityMask(GemVaryings input)
 {
     float2 uv = input.uv * _OpacityMaskTex_ST.xy + _OpacityMaskTex_ST.zw;
-    return tex2D(_OpacityMaskTex, uv).r;
+    return UNITY_SAMPLE_TEX2D(_OpacityMaskTex, uv).r;
 }
 
 half3x3 GemTangentToWorld(GemVaryings input)
@@ -249,7 +251,7 @@ float2 GemParallaxUVOffset(GemVaryings input, half3 viewDirWS, half parallaxScal
     half3x3 tangentToWorld = GemTangentToWorld(input);
     half3 viewDirTS = mul(transpose(tangentToWorld), viewDirWS);
     float2 heightUV = input.uv * _ParallaxHeightTex_ST.xy + _ParallaxHeightTex_ST.zw;
-    float height = tex2D(_ParallaxHeightTex, heightUV).r;
+    float height = GEM_SAMPLE_MASK_TEXTURE(_ParallaxHeightTex, heightUV).r;
     return viewDirTS.xy / max(abs(viewDirTS.z), 0.25h)
         * (height - 0.5h)
         * parallaxScale
@@ -262,8 +264,8 @@ GemMask GemResolveMask(GemVaryings input, half3 viewDirWS)
     float2 parallaxOffset = GemParallaxUVOffset(input, viewDirWS, 4.0h);
     float2 edgeUV = (input.uv - parallaxOffset) * _EdgeMaskTex_ST.xy + _EdgeMaskTex_ST.zw;
     float2 thicknessUV = (input.uv - parallaxOffset) * _ThicknessMaskTex_ST.xy + _ThicknessMaskTex_ST.zw;
-    half edgeMask = tex2D(_EdgeMaskTex, edgeUV).r;
-    half thicknessMask = tex2D(_ThicknessMaskTex, thicknessUV).r;
+    half edgeMask = GEM_SAMPLE_MASK_TEXTURE(_EdgeMaskTex, edgeUV).r;
+    half thicknessMask = GEM_SAMPLE_MASK_TEXTURE(_ThicknessMaskTex, thicknessUV).r;
 
     GemMask data;
     data.edges = GemShapeMask(edgeMask, _EdgeMaskStrength, _EdgeMaskPower, _EdgeMaskContrast, _EdgeMaskOffset);
@@ -385,7 +387,9 @@ FieldGlow CrystalResolveFieldGlow(GemVaryings input, GemSurface surface)
     half glowMask = CrystalGlowMask(surface);
     half3 ramp = tex2D(_GlowRamp, float2(glowMask, 0.5)).rgb * _GlowTint.rgb;
 
-    half crackMask = tex2D(_CrackStrengthMask, input.uv * _CrackStrengthMask_ST.xy + _CrackStrengthMask_ST.zw).r;
+    half crackMask = GEM_SAMPLE_MASK_TEXTURE(
+        _CrackStrengthMask,
+        input.uv * _CrackStrengthMask_ST.xy + _CrackStrengthMask_ST.zw).r;
     half crackWeight = GemClamp(_CrackStrength, 0.0h, 4.0h) * saturate(crackMask);
     result.field = ramp * volumeMask * crackWeight;
     result.glow = ramp * glowMask * GemClamp(_CrackEmissionStrength, 0.0h, 8.0h) * saturate(crackMask);
@@ -423,7 +427,7 @@ half3 CrystalMatCap(GemVaryings input, GemSurface surface)
         return half3(0.0h, 0.0h, 0.0h);
     }
 
-    half mask = tex2D(
+    half mask = GEM_SAMPLE_MASK_TEXTURE(
         _MatCapStrengthMask,
         input.uv * _MatCapStrengthMask_ST.xy + _MatCapStrengthMask_ST.zw).r;
     if (mask <= 0.0h)
@@ -760,7 +764,7 @@ half FiberStepWeight(half density, half coverage, half mode)
 half3 CrystalDynamicFibers(GemVaryings input, GemSurface surface)
 {
     half impurityStrength = saturate(_InclusionStrength);
-    impurityStrength *= tex2D(
+    impurityStrength *= GEM_SAMPLE_MASK_TEXTURE(
         _InclusionStrengthMask,
         input.uv * _InclusionStrengthMask_ST.xy + _InclusionStrengthMask_ST.zw).r;
     if (impurityStrength <= 0.0h)
@@ -890,7 +894,7 @@ half3 CrystalRefraction(GemVaryings input, GemSurface surface)
 #if defined(_GEM_CAUSTICS)
 half3 CrystalInternalCaustics(GemVaryings input, GemSurface surface)
 {
-    half mask = tex2D(
+    half mask = GEM_SAMPLE_MASK_TEXTURE(
         _CausticsStrengthMask,
         input.uv * _CausticsStrengthMask_ST.xy + _CausticsStrengthMask_ST.zw).r;
     half weight = GemClamp(_CausticsStrength, 0.0h, 8.0h) * saturate(mask);
@@ -932,7 +936,7 @@ half3 CrystalReflection(GemVaryings input, GemSurface surface)
         return half3(0.0h, 0.0h, 0.0h);
     }
 
-    strength *= tex2D(
+    strength *= GEM_SAMPLE_MASK_TEXTURE(
         _ReflectionStrengthMask,
         input.uv * _ReflectionStrengthMask_ST.xy + _ReflectionStrengthMask_ST.zw).r;
     if (strength <= 0.0h)
@@ -953,7 +957,7 @@ half3 CrystalReflection(GemVaryings input, GemSurface surface)
 
 half CrystalFireEmissionWeight(GemVaryings input)
 {
-    half mask = tex2D(
+    half mask = GEM_SAMPLE_MASK_TEXTURE(
         _FireStrengthMask,
         input.uv * _FireStrengthMask_ST.xy + _FireStrengthMask_ST.zw).r;
     return GemClamp(_FireEmissionStrength, 0.0h, 32.0h) * saturate(mask);
@@ -1195,7 +1199,7 @@ half3 CrystalHighlight(GemVaryings input, GemSurface surface)
     half3 color = half3(0.0h, 0.0h, 0.0h);
     half3 highlightColor = max(_HighlightColor.rgb, half3(0.0h, 0.0h, 0.0h));
     half strength = GemClamp(_HighlightStrength, 0.0h, 8.0h);
-    strength *= tex2D(
+    strength *= GEM_SAMPLE_MASK_TEXTURE(
         _HighlightStrengthMask,
         input.uv * _HighlightStrengthMask_ST.xy + _HighlightStrengthMask_ST.zw).r;
     if (strength <= 0.0h)

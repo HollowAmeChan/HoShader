@@ -125,20 +125,20 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Composite"
     
     sampler2D _VolumeNoise;
     sampler2D _MainTex;
-    sampler2D _OpacityMaskTex;
+    UNITY_DECLARE_TEX2D(_OpacityMaskTex);
     sampler2D _GlowRamp;
-    sampler2D _CrackStrengthMask;
+    UNITY_DECLARE_TEX2D_NOSAMPLER(_CrackStrengthMask);
     sampler2D _NormalMap;
-    sampler2D _EdgeMaskTex;
-    sampler2D _ThicknessMaskTex;
-    sampler2D _ParallaxHeightTex;
+    UNITY_DECLARE_TEX2D_NOSAMPLER(_EdgeMaskTex);
+    UNITY_DECLARE_TEX2D_NOSAMPLER(_ThicknessMaskTex);
+    UNITY_DECLARE_TEX2D_NOSAMPLER(_ParallaxHeightTex);
     sampler2D _SurfaceNoise;
-    sampler2D _InclusionStrengthMask;
+    UNITY_DECLARE_TEX2D_NOSAMPLER(_InclusionStrengthMask);
     sampler2D _ShadowRamp;
     sampler2D _MatCapTex;
-    sampler2D _MatCapStrengthMask;
-    sampler2D _ReflectionStrengthMask;
-    sampler2D _HighlightStrengthMask;
+    UNITY_DECLARE_TEX2D_NOSAMPLER(_MatCapStrengthMask);
+    UNITY_DECLARE_TEX2D_NOSAMPLER(_ReflectionStrengthMask);
+    UNITY_DECLARE_TEX2D_NOSAMPLER(_HighlightStrengthMask);
 
     CBUFFER_START(UnityPerMaterial)
         float4 _BaseColor;
