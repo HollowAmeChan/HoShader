@@ -4,25 +4,29 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
     {
         _BaseColor ("基础颜色", Color) = (0.18,0.45,0.95,1)
         _MainTex ("主贴图", 2D) = "white" {}
-        _MaskTex ("表面遮罩 (R 边缘, G 厚度)", 2D) = "white" {}
+        _OpacityMaskTex ("可见性遮罩 (R)", 2D) = "white" {}
         _NormalMap ("法线贴图", 2D) = "bump" {}
+        _EdgeMaskTex ("边缘遮罩 (R)", 2D) = "white" {}
         _EdgeMaskStrength ("边缘遮罩强度", Range(0.0, 4.0)) = 1.0
         _EdgeMaskPower ("边缘遮罩指数", Range(0.05, 4.0)) = 1.0
         _EdgeMaskContrast ("边缘遮罩对比", Range(0.0, 4.0)) = 1.0
         _EdgeMaskOffset ("边缘遮罩偏移", Range(-1.0, 1.0)) = 0.0
+        _ThicknessMaskTex ("厚度遮罩 (R)", 2D) = "white" {}
         _ThicknessMaskStrength ("厚度遮罩强度", Range(0.0, 4.0)) = 1.0
         _ThicknessMaskPower ("厚度遮罩指数", Range(0.05, 4.0)) = 1.0
         _ThicknessMaskContrast ("厚度遮罩对比", Range(0.0, 4.0)) = 1.0
         _ThicknessMaskOffset ("厚度遮罩偏移", Range(-1.0, 1.0)) = 0.0
-        _ThicknessParallaxStrength ("厚度视差强度", Range(0.0, 4.0)) = 1.0
+        _ParallaxHeightTex ("表面视差高度 (R)", 2D) = "gray" {}
+        _ParallaxStrength ("表面视差强度", Range(0.0, 4.0)) = 1.0
         _NormalStrength ("法线强度", Range(0.0, 4.0)) = 1.0
         _SphericalNormalBlend ("球形法线混合", Range(0.0, 1.0)) = 0.5
         _FresnelPower ("整体菲涅尔范围", Range(0.05, 8.0)) = 1.0
         _Opacity ("显示强度", Range(0.0, 1.0)) = 1.0
         _OpticalBlend ("背景替换强度", Range(0.0, 1.0)) = 0.72
         _BaseTintStrength ("基础颜色染色", Range(0.0, 1.0)) = 0.25
+        [Toggle] _EnableRefraction ("启用屏幕折射", Float) = 1
         _IOR ("折射率", Range(1.001, 2.5)) = 1.45
-        _RefractionStrength ("折射强度", Range(-0.25, 0.25)) = 0.04
+        _RefractionDistortion ("折射偏移", Range(-0.25, 0.25)) = 0.04
         _RefractionFresnelPower ("折射菲涅尔", Range(0.05, 8.0)) = 1.0
         [HDR] _RefractionTint ("折射染色", Color) = (1,1,1,1)
         _RefractionContrast ("折射对比", Range(0.25, 4.0)) = 1.2
@@ -110,6 +114,9 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         [HideInInspector] _EnableMatCap ("编译 MatCap", Float) = 0
         [HideInInspector] _EnableDynamicFibers ("编译动态絮状", Float) = 0
         [HideInInspector] _EnableFire ("编译火彩", Float) = 0
+        [HideInInspector] _RefractionStrength ("旧折射强度", Float) = 0.04
+        [HideInInspector] _ThicknessParallaxStrength ("旧厚度视差强度", Float) = 1.0
+        [HideInInspector] _GemContractVersion ("材质契约版本", Float) = 0
     }
 
     CGINCLUDE
@@ -124,9 +131,12 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
 
     sampler2D _VolumeNoise;
     sampler2D _MainTex;
+    sampler2D _OpacityMaskTex;
     sampler2D _GlowRamp;
-    sampler2D _MaskTex;
     sampler2D _NormalMap;
+    sampler2D _EdgeMaskTex;
+    sampler2D _ThicknessMaskTex;
+    sampler2D _ParallaxHeightTex;
     sampler2D _SurfaceNoise;
     sampler2D _MatCapTex;
     sampler2D _GemBackgroundTexture;
@@ -134,8 +144,11 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
     CBUFFER_START(UnityPerMaterial)
         float4 _BaseColor;
         float4 _MainTex_ST;
-        float4 _MaskTex_ST;
+        float4 _OpacityMaskTex_ST;
         float4 _NormalMap_ST;
+        float4 _EdgeMaskTex_ST;
+        float4 _ThicknessMaskTex_ST;
+        float4 _ParallaxHeightTex_ST;
         float _EdgeMaskStrength;
         float _EdgeMaskPower;
         float _EdgeMaskContrast;
@@ -144,7 +157,7 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         float _ThicknessMaskPower;
         float _ThicknessMaskContrast;
         float _ThicknessMaskOffset;
-        float _ThicknessParallaxStrength;
+        float _ParallaxStrength;
         float _NormalStrength;
         float _SphericalNormalBlend;
         float _FresnelPower;
@@ -152,8 +165,9 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         float _Opacity;
         float _OpticalBlend;
         float _BaseTintStrength;
+        float _EnableRefraction;
         float _IOR;
-        float _RefractionStrength;
+        float _RefractionDistortion;
         float _RefractionFresnelPower;
         float4 _RefractionTint;
         float _RefractionContrast;

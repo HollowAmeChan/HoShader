@@ -204,6 +204,12 @@ half4 GemSampleMain(GemVaryings input)
     return tex2D(_MainTex, uv);
 }
 
+half GemSampleOpacityMask(GemVaryings input)
+{
+    float2 uv = input.uv * _OpacityMaskTex_ST.xy + _OpacityMaskTex_ST.zw;
+    return tex2D(_OpacityMaskTex, uv).r;
+}
+
 half3x3 GemTangentToWorld(GemVaryings input)
 {
     half3 normalWS = normalize(input.normalWS);
@@ -235,24 +241,30 @@ half3 GemResolveNormalWS(GemVaryings input)
     return normalize(lerp(mapNormalWS, sphericalNormalWS, saturate(_SphericalNormalBlend)));
 }
 
-float2 GemParallaxMaskUV(GemVaryings input, half3 viewDirWS, half parallaxScale)
+float2 GemParallaxUVOffset(GemVaryings input, half3 viewDirWS, half parallaxScale)
 {
     half3x3 tangentToWorld = GemTangentToWorld(input);
     half3 viewDirTS = mul(transpose(tangentToWorld), viewDirWS);
-    float2 baseUV = input.uv * _MaskTex_ST.xy + _MaskTex_ST.zw;
-    float height = tex2D(_MaskTex, baseUV).g;
-    float2 parallax = viewDirTS.xy / max(abs(viewDirTS.z), 0.25h) * (height - 0.5h) * parallaxScale * _ThicknessParallaxStrength * 0.002;
-    return baseUV - parallax;
+    float2 heightUV = input.uv * _ParallaxHeightTex_ST.xy + _ParallaxHeightTex_ST.zw;
+    float height = tex2D(_ParallaxHeightTex, heightUV).r;
+    return viewDirTS.xy / max(abs(viewDirTS.z), 0.25h)
+        * (height - 0.5h)
+        * parallaxScale
+        * _ParallaxStrength
+        * 0.002;
 }
 
 GemMask GemResolveMask(GemVaryings input, half3 viewDirWS)
 {
-    float2 maskUV = GemParallaxMaskUV(input, viewDirWS, 4.0h);
-    half4 mask = tex2D(_MaskTex, maskUV);
+    float2 parallaxOffset = GemParallaxUVOffset(input, viewDirWS, 4.0h);
+    float2 edgeUV = (input.uv - parallaxOffset) * _EdgeMaskTex_ST.xy + _EdgeMaskTex_ST.zw;
+    float2 thicknessUV = (input.uv - parallaxOffset) * _ThicknessMaskTex_ST.xy + _ThicknessMaskTex_ST.zw;
+    half edgeMask = tex2D(_EdgeMaskTex, edgeUV).r;
+    half thicknessMask = tex2D(_ThicknessMaskTex, thicknessUV).r;
 
     GemMask data;
-    data.edges = GemShapeMask(mask.r, _EdgeMaskStrength, _EdgeMaskPower, _EdgeMaskContrast, _EdgeMaskOffset);
-    data.thickness = GemShapeMask(mask.g, _ThicknessMaskStrength, _ThicknessMaskPower, _ThicknessMaskContrast, _ThicknessMaskOffset);
+    data.edges = GemShapeMask(edgeMask, _EdgeMaskStrength, _EdgeMaskPower, _EdgeMaskContrast, _EdgeMaskOffset);
+    data.thickness = GemShapeMask(thicknessMask, _ThicknessMaskStrength, _ThicknessMaskPower, _ThicknessMaskContrast, _ThicknessMaskOffset);
     return data;
 }
 
@@ -384,7 +396,7 @@ GemSurface GemResolveSurface(GemVaryings input, half4 mainTex)
 
     half4 baseTex = mainTex * _BaseColor;
     surface.baseColor = max(baseTex.rgb, half3(0.0h, 0.0h, 0.0h));
-    surface.alpha = saturate(baseTex.a);
+    surface.alpha = saturate(GemSampleOpacityMask(input));
 
     GemMask masks = GemResolveMask(input, surface.viewDirWS);
     half2 field = half2(0.0h, 0.0h);
@@ -785,6 +797,11 @@ half3 CrystalRefraction(GemVaryings input, GemSurface surface)
 {
     float4 screenPosition = ComputeScreenPos(input.positionCS);
     float2 screenUV = screenPosition.xy / max(screenPosition.w, 1e-5);
+    if (_EnableRefraction <= 0.5h)
+    {
+        return GemSampleSceneColor(screenUV);
+    }
+
     float eta = 1.0 / max(_IOR, 1.001);
     float3 refractDirWS = refract(-surface.viewDirWS, surface.normalWS, eta);
     if (dot(refractDirWS, refractDirWS) <= 0.0001)
@@ -795,7 +812,7 @@ half3 CrystalRefraction(GemVaryings input, GemSurface surface)
     float2 refractOffset = mul((float3x3)UNITY_MATRIX_V, GemSafeNormalize(refractDirWS)).xy;
     half refractionFresnel = pow(saturate(1.0h - dot(surface.normalWS, surface.viewDirWS)), max(_RefractionFresnelPower, 0.001h));
     half thicknessWeight = lerp(0.65h, 1.35h, saturate(surface.thickness));
-    float2 offset = refractOffset * (_RefractionStrength * refractionFresnel * thicknessWeight);
+    float2 offset = refractOffset * (_RefractionDistortion * refractionFresnel * thicknessWeight);
     half chromatic = _ChromaticAberration;
 
     float2 uvR = screenUV + offset;
@@ -981,7 +998,7 @@ half3 CrystalFire(GemVaryings input, GemSurface surface)
         half3 env = GemSampleEnvironmentReflection(tracedDir, perceptualRoughness, 1.0h);
 
         float2 screenOffset = mul((float3x3)UNITY_MATRIX_V, tracedDir).xy;
-        half3 sceneFlash = GemSampleSceneColor(screenUV + screenOffset * (_RefractionStrength + _FireDispersion * spectralOffset) * 0.65h);
+        half3 sceneFlash = GemSampleSceneColor(screenUV + screenOffset * (_FireDispersion * spectralOffset) * 0.65h);
         half3 lightFire = CrystalFireSampleLight(surface, mainLight, facetNormal, tracedDir, facetMask);
 
         #if defined(_ADDITIONAL_LIGHTS)

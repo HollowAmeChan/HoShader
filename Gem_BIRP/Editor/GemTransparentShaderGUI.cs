@@ -18,6 +18,8 @@ namespace HoShader.GemBIRP.Editor
         private const string DynamicFibersKeyword = "_GEM_DYNAMIC_FIBERS";
         private const string FireProperty = "_EnableFire";
         private const string FireKeyword = "_GEM_FIRE";
+        private const string ContractVersionProperty = "_GemContractVersion";
+        private const float CurrentContractVersion = 1f;
 
         private static readonly ComponentDefinition InternalFieldComponent = new ComponentDefinition(
             "internal-field",
@@ -73,8 +75,8 @@ namespace HoShader.GemBIRP.Editor
             "从 GrabPass 背景采样并按法线偏移，提供轻量的宝石透射观感。当前不使用强度遮罩。",
             null,
             null,
-            new ComponentControl("_RefractionStrength", 0.04f, ComponentControlKind.Strength, 0.06f)).WithDefaults(
-                "_Opacity", "_OpticalBlend", "_BaseTintStrength", "_IOR", "_RefractionStrength",
+            new ComponentControl("_EnableRefraction", 1f, ComponentControlKind.Toggle, 1f)).WithDefaults(
+                "_Opacity", "_OpticalBlend", "_BaseTintStrength", "_EnableRefraction", "_IOR", "_RefractionDistortion",
                 "_RefractionFresnelPower", "_RefractionTint", "_RefractionContrast", "_ChromaticAberration");
 
         private static readonly ComponentDefinition ReflectionComponent = new ComponentDefinition(
@@ -119,12 +121,17 @@ namespace HoShader.GemBIRP.Editor
                     DrawSection("surface", "表面", delegate
                     {
                         DrawTexture("_MainTex", "_BaseColor");
-                        DrawTexture("_MaskTex");
+                        DrawTexture("_OpacityMaskTex");
                         DrawTexture("_NormalMap");
+                        DrawTexture("_EdgeMaskTex");
                         DrawProperties(
-                            "_EdgeMaskStrength", "_EdgeMaskPower", "_EdgeMaskContrast", "_EdgeMaskOffset",
+                            "_EdgeMaskStrength", "_EdgeMaskPower", "_EdgeMaskContrast", "_EdgeMaskOffset");
+                        DrawTexture("_ThicknessMaskTex");
+                        DrawProperties(
                             "_ThicknessMaskStrength", "_ThicknessMaskPower", "_ThicknessMaskContrast",
-                            "_ThicknessMaskOffset", "_ThicknessParallaxStrength");
+                            "_ThicknessMaskOffset");
+                        DrawTexture("_ParallaxHeightTex");
+                        DrawProperty("_ParallaxStrength");
                     });
 
                     DrawSection("surface-normals", "表面法线", delegate
@@ -135,7 +142,7 @@ namespace HoShader.GemBIRP.Editor
                     DrawComponentSection(RefractionComponent, delegate
                     {
                         DrawProperties(
-                            "_Opacity", "_OpticalBlend", "_BaseTintStrength", "_IOR", "_RefractionStrength",
+                            "_EnableRefraction", "_Opacity", "_OpticalBlend", "_BaseTintStrength", "_IOR", "_RefractionDistortion",
                             "_RefractionFresnelPower", "_RefractionTint", "_RefractionContrast", "_ChromaticAberration");
                     });
                 });
@@ -212,6 +219,7 @@ namespace HoShader.GemBIRP.Editor
 
         public override void ValidateMaterial(Material material)
         {
+            MigrateMaterialContract(material);
             SetKeywordFromProperty(material, InternalFieldProperty, InternalFieldKeyword);
             SetKeywordFromProperty(material, MatCapProperty, MatCapKeyword);
             SetKeywordFromProperty(material, DynamicFibersProperty, DynamicFibersKeyword);
@@ -230,6 +238,29 @@ namespace HoShader.GemBIRP.Editor
             SynchronizeKeyword(MatCapProperty, MatCapKeyword);
             SynchronizeKeyword(DynamicFibersProperty, DynamicFibersKeyword);
             SynchronizeKeyword(FireProperty, FireKeyword);
+        }
+
+        private static void MigrateMaterialContract(Material material)
+        {
+            if (material == null
+                || !material.HasProperty(ContractVersionProperty)
+                || material.GetFloat(ContractVersionProperty) >= CurrentContractVersion)
+            {
+                return;
+            }
+
+            if (material.HasProperty("_RefractionStrength") && material.HasProperty("_RefractionDistortion"))
+            {
+                material.SetFloat("_RefractionDistortion", material.GetFloat("_RefractionStrength"));
+            }
+
+            if (material.HasProperty("_ThicknessParallaxStrength") && material.HasProperty("_ParallaxStrength"))
+            {
+                material.SetFloat("_ParallaxStrength", material.GetFloat("_ThicknessParallaxStrength"));
+            }
+
+            material.SetFloat(ContractVersionProperty, CurrentContractVersion);
+            EditorUtility.SetDirty(material);
         }
     }
 }
