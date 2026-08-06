@@ -16,10 +16,12 @@ namespace HoShader.GemBIRP.Editor
         private const string MatCapKeyword = "_GEM_MATCAP";
         private const string DynamicFibersProperty = "_EnableInclusions";
         private const string DynamicFibersKeyword = "_GEM_INCLUSIONS";
-        private const string FireProperty = "_EnableFire";
-        private const string FireKeyword = "_GEM_FIRE";
+        private const string FireProperty = "_EnableFireEmission";
+        private const string FireKeyword = "_GEM_FIRE_EMISSION";
+        private const string SpectralFireProperty = "_EnableSpectralFire";
+        private const string SpectralFireKeyword = "_GEM_FIRE_SPECTRAL";
         private const string ContractVersionProperty = "_GemContractVersion";
-        private const float CurrentContractVersion = 2f;
+        private const float CurrentContractVersion = 3f;
 
         private static readonly ComponentDefinition InternalFieldComponent = new ComponentDefinition(
             "internal-field",
@@ -64,10 +66,11 @@ namespace HoShader.GemBIRP.Editor
             "以自发光方式叠加外部火彩。火彩颜色由自发光输出定义，不与基础表面颜色共用遮罩。",
             FireProperty,
             FireKeyword,
-            new ComponentControl("_FireStrength", 0f, ComponentControlKind.Strength, 1f)).WithDefaults(
-                "_FireStrength", "_FireDispersion", "_FireBounces", "_FireSharpness", "_FireThreshold",
+            new ComponentControl("_FireEmissionStrength", 0f, ComponentControlKind.Strength, 1f)).WithDefaults(
+                "_FireEmissionStrength", "_FireStrengthMask", "_FireEmissionRamp", "_FireEmissionColor",
+                "_FireDispersion", "_FireBounces", "_FireSharpness", "_FireThreshold",
                 "_FireSaturation", "_FireFresnelWeight", "_FireScintillation", "_FireFacetScale",
-                "_FireLightStrength", "_FireEnvironmentStrength", "_FireTint");
+                "_FireLightStrength", "_FireEnvironmentStrength");
 
         private static readonly ComponentDefinition RefractionComponent = new ComponentDefinition(
             "refraction",
@@ -182,9 +185,21 @@ namespace HoShader.GemBIRP.Editor
                     DrawComponentSection(FireComponent, delegate
                         {
                             DrawProperties(
-                                "_FireStrength", "_FireDispersion", "_FireBounces", "_FireSharpness", "_FireThreshold",
-                                "_FireSaturation", "_FireFresnelWeight", "_FireScintillation", "_FireFacetScale",
-                                "_FireLightStrength", "_FireEnvironmentStrength", "_FireTint");
+                                "_FireEmissionStrength", "_FireEmissionColor", "_FireSharpness", "_FireThreshold",
+                                "_FireFresnelWeight", "_FireScintillation", "_FireFacetScale");
+                            DrawTexture("_FireStrengthMask");
+                            DrawTexture("_FireEmissionRamp", null, false);
+                            DrawKeywordSection(
+                                "spectral-fire",
+                                "高成本光谱折返",
+                                SpectralFireProperty,
+                                SpectralFireKeyword,
+                                delegate
+                                {
+                                    DrawProperties(
+                                        "_FireDispersion", "_FireBounces", "_FireSaturation",
+                                        "_FireLightStrength", "_FireEnvironmentStrength");
+                                });
                         });
                 });
 
@@ -227,6 +242,7 @@ namespace HoShader.GemBIRP.Editor
             SetKeywordFromProperty(material, MatCapProperty, MatCapKeyword);
             SetKeywordFromProperty(material, DynamicFibersProperty, DynamicFibersKeyword);
             SetKeywordFromProperty(material, FireProperty, FireKeyword);
+            SetKeywordFromProperty(material, SpectralFireProperty, SpectralFireKeyword);
         }
 
         public override void AssignNewShaderToMaterial(Material material, Shader oldShader, Shader newShader)
@@ -241,6 +257,7 @@ namespace HoShader.GemBIRP.Editor
             SynchronizeKeyword(MatCapProperty, MatCapKeyword);
             SynchronizeKeyword(DynamicFibersProperty, DynamicFibersKeyword);
             SynchronizeKeyword(FireProperty, FireKeyword);
+            SynchronizeKeyword(SpectralFireProperty, SpectralFireKeyword);
         }
 
         private static void MigrateMaterialContract(Material material)
@@ -289,6 +306,26 @@ namespace HoShader.GemBIRP.Editor
                 bool enabled = material.GetFloat("_EnableDynamicFibers") > 0.5f;
                 material.SetFloat(DynamicFibersProperty, enabled ? 1f : 0f);
                 SetKeyword(material, DynamicFibersKeyword, enabled);
+            }
+
+            if (material.HasProperty("_FireStrength") && material.HasProperty("_FireEmissionStrength"))
+            {
+                material.SetFloat("_FireEmissionStrength", material.GetFloat("_FireStrength"));
+            }
+
+            if (material.HasProperty("_FireTint") && material.HasProperty("_FireEmissionColor"))
+            {
+                material.SetColor("_FireEmissionColor", material.GetColor("_FireTint"));
+            }
+
+            if (material.HasProperty("_EnableFire") && material.HasProperty(FireProperty))
+            {
+                bool enabled = material.GetFloat("_EnableFire") > 0.5f;
+                material.SetFloat(FireProperty, enabled ? 1f : 0f);
+                material.SetFloat(SpectralFireProperty, enabled ? 1f : 0f);
+                SetKeyword(material, FireKeyword, enabled);
+                SetKeyword(material, SpectralFireKeyword, enabled);
+                SetKeyword(material, "_GEM_FIRE", false);
             }
 
             material.SetFloat(ContractVersionProperty, CurrentContractVersion);

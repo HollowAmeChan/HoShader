@@ -33,7 +33,10 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         _ChromaticAberration ("色散", Range(-0.08, 0.25)) = 0.0
         [Toggle] _UseDoubleSidedPass ("双 Pass 正反面", Int) = 0
         _BackfaceWeight ("背面贡献", Range(0.0, 1.0)) = 0.5
-        _FireStrength ("火彩强度", Range(0.0, 32.0)) = 0.0
+        _FireEmissionStrength ("火彩自发光强度", Range(0.0, 32.0)) = 0.0
+        _FireStrengthMask ("火彩强度遮罩 (R)", 2D) = "white" {}
+        [NoScaleOffset] _FireEmissionRamp ("火彩自发光渐变", 2D) = "white" {}
+        [HDR] _FireEmissionColor ("火彩自发光颜色", Color) = (1,1,1,1)
         _FireDispersion ("火彩色散", Range(0.0, 0.25)) = 0.04
         _FireBounces ("内部折返次数", Range(1.0, 8.0)) = 5.0
         _FireSharpness ("火彩锐度", Range(0.0, 1.0)) = 0.9
@@ -44,7 +47,6 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         _FireFacetScale ("切面密度", Range(1.0, 64.0)) = 20.0
         _FireLightStrength ("直射火彩", Range(0.0, 8.0)) = 1.5
         _FireEnvironmentStrength ("环境火彩", Range(0.0, 8.0)) = 1.0
-        [HDR] _FireTint ("火彩染色", Color) = (1,1,1,1)
         _CrackStrength ("内部裂痕强度", Range(0.0, 4.0)) = 1.0
         _CrackStrengthMask ("内部裂痕强度遮罩 (R)", 2D) = "white" {}
         _CrackEmissionStrength ("裂痕自发光", Range(0.0, 8.0)) = 1.0
@@ -115,7 +117,8 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         [HideInInspector] _EnableInternalCracks ("编译内部裂痕", Float) = 0
         [HideInInspector] _EnableMatCap ("编译 MatCap", Float) = 0
         [HideInInspector] _EnableInclusions ("编译絮状杂质", Float) = 0
-        [HideInInspector] _EnableFire ("编译火彩", Float) = 0
+        [HideInInspector] _EnableFireEmission ("编译外部火彩", Float) = 0
+        [HideInInspector] _EnableSpectralFire ("编译高成本光谱折返", Float) = 0
         [HideInInspector] _RefractionStrength ("旧折射强度", Float) = 0.04
         [HideInInspector] _ThicknessParallaxStrength ("旧厚度视差强度", Float) = 1.0
         [HideInInspector] _GemContractVersion ("材质契约版本", Float) = 0
@@ -124,6 +127,9 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         [HideInInspector] _FieldStrength ("旧内部场强度", Float) = 1.0
         [HideInInspector] _GlowStrength ("旧辉光强度", Float) = 1.0
         [HideInInspector] _FiberStrength ("旧动态絮状强度", Float) = 0.75
+        [HideInInspector] _EnableFire ("旧火彩编译开关", Float) = 0
+        [HideInInspector] _FireStrength ("旧火彩强度", Float) = 0.0
+        [HideInInspector] _FireTint ("旧火彩染色", Color) = (1,1,1,1)
     }
 
     CGINCLUDE
@@ -140,6 +146,8 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
     sampler2D _MainTex;
     sampler2D _OpacityMaskTex;
     sampler2D _GlowRamp;
+    sampler2D _FireStrengthMask;
+    sampler2D _FireEmissionRamp;
     sampler2D _CrackStrengthMask;
     sampler2D _NormalMap;
     sampler2D _EdgeMaskTex;
@@ -183,7 +191,9 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         float _RefractionContrast;
         float _ChromaticAberration;
 
-        float _FireStrength;
+        float _FireEmissionStrength;
+        float4 _FireStrengthMask_ST;
+        float4 _FireEmissionColor;
         float _FireDispersion;
         float _FireBounces;
         float _FireSharpness;
@@ -194,7 +204,6 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         float _FireFacetScale;
         float _FireLightStrength;
         float _FireEnvironmentStrength;
-        float4 _FireTint;
 
         float _CrackStrength;
         float4 _CrackStrengthMask_ST;
@@ -288,7 +297,8 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
             #pragma shader_feature_local_fragment _GEM_INTERNAL_CRACKS
             #pragma shader_feature_local_fragment _GEM_MATCAP
             #pragma shader_feature_local_fragment _GEM_INCLUSIONS
-            #pragma shader_feature_local_fragment _GEM_FIRE
+            #pragma shader_feature_local_fragment _GEM_FIRE_EMISSION
+            #pragma shader_feature_local_fragment _GEM_FIRE_SPECTRAL
             ENDCG
         }
     }

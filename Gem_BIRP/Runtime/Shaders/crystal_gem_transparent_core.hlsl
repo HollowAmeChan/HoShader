@@ -878,6 +878,49 @@ half3 CrystalReflection(GemVaryings input, GemSurface surface)
     return reflection * max(_ReflectionTint.rgb, half3(0.0h, 0.0h, 0.0h)) * fresnel * strength;
 }
 
+half CrystalFireEmissionWeight(GemVaryings input)
+{
+    half mask = tex2D(
+        _FireStrengthMask,
+        input.uv * _FireStrengthMask_ST.xy + _FireStrengthMask_ST.zw).r;
+    return GemClamp(_FireEmissionStrength, 0.0h, 32.0h) * saturate(mask);
+}
+
+half3 CrystalFireEmission(GemVaryings input, GemSurface surface)
+{
+    half weight = CrystalFireEmissionWeight(input);
+    if (weight <= 0.0h)
+    {
+        return half3(0.0h, 0.0h, 0.0h);
+    }
+
+    half facetScale = max(_FireFacetScale, 1.0h);
+    float3 facetCell = floor((input.positionOS + surface.normalWS * 0.37h) * facetScale * 0.35h);
+    half facetSeed = frac(sin(dot(facetCell, float3(12.9898, 78.233, 37.719))) * 43758.5453);
+    half threshold = saturate(_FireThreshold * 0.25h);
+    half facetGate = saturate((facetSeed - threshold) / max(1.0h - threshold, 0.001h));
+
+    half directionPhase = facetSeed * 6.2831853h;
+    float3 sparkleDirection = GemSafeNormalize(float3(
+        cos(directionPhase),
+        sin(directionPhase * 1.37h),
+        cos(directionPhase * 1.91h)));
+    float3 reflectedView = reflect(-surface.viewDirWS, surface.normalWS);
+    half alignment = saturate(abs(dot(reflectedView, sparkleDirection)));
+    half facetSignal = pow(alignment, exp2(lerp(3.5h, 7.0h, saturate(_FireSharpness)))) * facetGate;
+
+    half edgeSignal = lerp(1.0h, saturate(surface.fresnel + surface.edges), saturate(_FireFresnelWeight * 0.5h));
+    half thicknessSignal = lerp(0.8h, 1.2h, saturate(surface.thickness));
+    half animatedSignal = 0.65h + 0.35h * sin(_Time.y * 2.7h + directionPhase * 1.37h);
+    half scintillation = lerp(1.0h, animatedSignal, saturate(_FireScintillation));
+    half signal = saturate(facetSignal * edgeSignal * thicknessSignal * scintillation);
+
+    half3 ramp = tex2D(_FireEmissionRamp, float2(signal, 0.5h)).rgb;
+    half3 emissionColor = max(_FireEmissionColor.rgb, half3(0.0h, 0.0h, 0.0h));
+    return ramp * emissionColor * signal * weight;
+}
+
+#if defined(_GEM_FIRE_SPECTRAL)
 half3 FireSpectralWeight(int spectralIndex)
 {
     if (spectralIndex == 0)
@@ -927,9 +970,9 @@ half FireFacetMask(GemVaryings input, GemSurface surface, half spectralOffset)
 {
     half directionalMask = pow(saturate(surface.fresnel + dot(surface.normalWS, surface.viewDirWS) * 0.25h), 0.6h);
     half edgeMask = lerp(1.0h, saturate(surface.fresnel + surface.edges * 0.5h), saturate(_FireFresnelWeight * 0.5h));
-    half fieldMask = lerp(0.75h, 1.35h, saturate(surface.fieldMask + surface.thickness * 0.5h));
+    half thicknessMask = lerp(0.75h, 1.35h, saturate(surface.thickness));
     half scintillation = lerp(1.0h, saturate(directionalMask + surface.edges * 0.35h), saturate(_FireScintillation));
-    return saturate(edgeMask * fieldMask * scintillation);
+    return saturate(edgeMask * thicknessMask * scintillation);
 }
 
 float3 FireFacetNormal(GemVaryings input, GemSurface surface, half spectralOffset)
@@ -1001,9 +1044,9 @@ half3 CrystalFireSampleLight(GemSurface surface, GemLight light, float3 facetNor
     return response * fresnelBoost * light.distanceAttenuation * light.color * GemClamp(_FireLightStrength, 0.0h, 8.0h);
 }
 
-half3 CrystalFire(GemVaryings input, GemSurface surface)
+half3 CrystalSpectralFireEmission(GemVaryings input, GemSurface surface)
 {
-    half strength = GemClamp(_FireStrength, 0.0h, 32.0h);
+    half strength = CrystalFireEmissionWeight(input);
     if (strength <= 0.0h)
     {
         return half3(0.0h, 0.0h, 0.0h);
@@ -1057,9 +1100,15 @@ half3 CrystalFire(GemVaryings input, GemSurface surface)
 
     spectralColor *= 0.45h;
     spectralColor = GemSaturateColor(spectralColor, _FireSaturation);
-    half3 tint = max(_FireTint.rgb, half3(0.0h, 0.0h, 0.0h)) * max(_FireTint.a, 0.0h);
-    return spectralColor * tint * strength;
+    half activation = max(max(spectralColor.r, spectralColor.g), spectralColor.b);
+    half spectralSum = max(spectralColor.r + spectralColor.g + spectralColor.b, 0.001h);
+    half3 spectralRatio = spectralColor / spectralSum;
+    half rampCoordinate = saturate(dot(spectralRatio, half3(0.08h, 0.52h, 0.92h)));
+    half3 ramp = tex2D(_FireEmissionRamp, float2(rampCoordinate, 0.5h)).rgb;
+    half3 emissionColor = max(_FireEmissionColor.rgb, half3(0.0h, 0.0h, 0.0h));
+    return ramp * emissionColor * activation * strength;
 }
+#endif
 
 half3 CrystalHighlight(GemVaryings input, GemSurface surface)
 {
@@ -1106,8 +1155,11 @@ GemComponents CrystalGemResolveComponents(GemVaryings input, GemSurface surface)
     #if defined(_GEM_INCLUSIONS)
         components.dynamicFibers = max(CrystalDynamicFibers(input, surface), half3(0.0h, 0.0h, 0.0h));
     #endif
-    #if defined(_GEM_FIRE)
-        components.fire = max(CrystalFire(input, surface), half3(0.0h, 0.0h, 0.0h));
+    #if defined(_GEM_FIRE_EMISSION)
+        components.fire = max(CrystalFireEmission(input, surface), half3(0.0h, 0.0h, 0.0h));
+        #if defined(_GEM_FIRE_SPECTRAL)
+            components.fire += max(CrystalSpectralFireEmission(input, surface), half3(0.0h, 0.0h, 0.0h));
+        #endif
     #endif
     return components;
 }
@@ -1135,7 +1187,7 @@ half3 CrystalGemTransparent(GemVaryings input, GemSurface surface, GemComponents
         color += components.dynamicFibers;
     #endif
     color += CrystalReflection(input, surface);
-    #if defined(_GEM_FIRE)
+    #if defined(_GEM_FIRE_EMISSION)
         color += components.fire;
     #endif
     color += CrystalHighlight(input, surface);
