@@ -2,15 +2,17 @@
 
 `Gem BIRP` 面向 Unity Built-in Render Pipeline，集中收录宝石材质的 Shader 实验。
 
-当前已迁移 Composite 版本；Transparent 版本暂未加入。
+当前已迁移 Composite 和 Transparent 两个版本。
 
 ## 资源位置
 
 - Shader：`Runtime/Shaders/`
 - Composite 入口：`Runtime/Shaders/CrystalGemComposite.shader`
-- BIRP 兼容层：`Runtime/Shaders/Gem_BIRP_Compat.cginc`
+- Transparent 入口：`Runtime/Shaders/CrystalGemTransparent.shader`
+- BIRP 核心实现：`Runtime/Shaders/crystal_gem_composite_core.hlsl`
 - 公共材质 UI：`Editor/HoShaderGUI.cs`
 - Composite 材质 UI：`Editor/GemCompositeShaderGUI.cs`
+- Transparent 材质 UI：`Editor/GemTransparentShaderGUI.cs`
 - 包清单：`package.json`
 - 变更记录：`CHANGELOG.md`
 

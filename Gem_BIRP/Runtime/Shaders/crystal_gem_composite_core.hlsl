@@ -1,6 +1,120 @@
 #ifndef INCLUDED_HOSHADER_GEM_BIRP_COMPOSITE_CORE
 #define INCLUDED_HOSHADER_GEM_BIRP_COMPOSITE_CORE
 
+struct GemPositionInputs
+{
+    float3 positionWS;
+    float4 positionCS;
+};
+
+struct GemNormalInputs
+{
+    float3 normalWS;
+    float3 tangentWS;
+    float3 bitangentWS;
+};
+
+struct GemLight
+{
+    half3 direction;
+    half3 color;
+    half distanceAttenuation;
+    half shadowAttenuation;
+};
+
+half3 GemSafeNormalize(float3 value)
+{
+    return normalize(value + 1e-8);
+}
+
+float GemOddNegativeScale()
+{
+    return unity_WorldTransformParams.w;
+}
+
+GemPositionInputs GemGetVertexPositionInputs(float3 positionOS)
+{
+    GemPositionInputs result;
+    result.positionWS = mul(unity_ObjectToWorld, float4(positionOS, 1.0)).xyz;
+    result.positionCS = UnityObjectToClipPos(float4(positionOS, 1.0));
+    return result;
+}
+
+GemNormalInputs GemGetVertexNormalInputs(float3 normalOS, float4 tangentOS)
+{
+    GemNormalInputs result;
+    result.normalWS = GemSafeNormalize(UnityObjectToWorldNormal(normalOS));
+    result.tangentWS = GemSafeNormalize(mul((float3x3)unity_ObjectToWorld, tangentOS.xyz));
+    result.bitangentWS = GemSafeNormalize(
+        cross(result.normalWS, result.tangentWS) * tangentOS.w * GemOddNegativeScale());
+    return result;
+}
+
+half GemSampleMainShadow(float3 positionWS)
+{
+    #if defined(SHADOWS_SCREEN)
+        #if defined(UNITY_NO_SCREENSPACE_SHADOWS)
+            float4 shadowCoord = mul(unity_WorldToShadow[0], float4(positionWS, 1.0));
+        #else
+            float4 shadowCoord = ComputeScreenPos(UnityWorldToClipPos(positionWS));
+        #endif
+        return unitySampleShadow(shadowCoord);
+    #else
+        return 1.0h;
+    #endif
+}
+
+GemLight GemGetMainLight(float3 positionWS)
+{
+    GemLight result;
+    bool directional = abs(_WorldSpaceLightPos0.w) < 0.5;
+    float3 lightVector = directional
+        ? _WorldSpaceLightPos0.xyz
+        : (_WorldSpaceLightPos0.xyz - positionWS);
+    result.direction = GemSafeNormalize(lightVector);
+    result.color = _LightColor0.rgb;
+    result.distanceAttenuation = 1.0h;
+    result.shadowAttenuation = GemSampleMainShadow(positionWS);
+    return result;
+}
+
+uint GemGetAdditionalLightsCount()
+{
+    #if defined(VERTEXLIGHT_ON)
+        return 4u;
+    #else
+        return 0u;
+    #endif
+}
+
+GemLight GemGetAdditionalLight(uint lightIndex, float3 positionWS)
+{
+    GemLight result = (GemLight)0;
+    #if defined(VERTEXLIGHT_ON)
+        float3 lightPosition = float3(
+            unity_4LightPosX0[lightIndex],
+            unity_4LightPosY0[lightIndex],
+            unity_4LightPosZ0[lightIndex]);
+        float3 lightVector = lightPosition - positionWS;
+        float distanceSquared = max(dot(lightVector, lightVector), 0.0001);
+        result.direction = GemSafeNormalize(lightVector);
+        result.distanceAttenuation = rcp(1.0h + distanceSquared * unity_4LightAtten0[lightIndex]);
+        result.color = unity_LightColor[lightIndex].rgb;
+        result.shadowAttenuation = 1.0h;
+    #endif
+    return result;
+}
+
+half3 GemSampleEnvironmentReflection(
+    float3 reflectionDirection,
+    half perceptualRoughness,
+    half occlusion)
+{
+    half reflectionMip = saturate(perceptualRoughness) * 6.0h;
+    half4 encoded = UNITY_SAMPLE_TEXCUBE_LOD(unity_SpecCube0, reflectionDirection, reflectionMip);
+    return DecodeHDR(encoded, unity_SpecCube0_HDR) * occlusion;
+}
+
 struct GemAttributes
 {
     float4 positionOS : POSITION;
@@ -50,7 +164,7 @@ struct FieldGlow
 
 struct GemLightingData
 {
-    Light mainLight;
+    GemLight mainLight;
     float3 shadowPositionWS;
 };
 
@@ -90,13 +204,13 @@ GemVaryings GemVert(GemAttributes input)
     UNITY_TRANSFER_INSTANCE_ID(input, output);
     UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
 
-    VertexPositionInputs positionInputs = GetVertexPositionInputs(input.positionOS.xyz);
-    VertexNormalInputs normalInputs = GetVertexNormalInputs(input.normalOS, input.tangentOS);
+    GemPositionInputs positionInputs = GemGetVertexPositionInputs(input.positionOS.xyz);
+    GemNormalInputs normalInputs = GemGetVertexNormalInputs(input.normalOS, input.tangentOS);
     output.positionCS = positionInputs.positionCS;
     output.positionWS = positionInputs.positionWS;
     output.positionOS = input.positionOS.xyz;
     output.normalWS = normalInputs.normalWS;
-    output.tangentWS = float4(normalInputs.tangentWS, input.tangentOS.w * GetOddNegativeScale());
+    output.tangentWS = float4(normalInputs.tangentWS, input.tangentOS.w * GemOddNegativeScale());
     output.uv = input.uv;
     return output;
 }
@@ -111,13 +225,14 @@ GemVaryings GemVertShadowCaster(GemAttributes input)
     GemVaryings output = GemVert(input);
     half3 normalWS = normalize(output.normalWS);
     #if defined(SHADOWS_CUBE)
-        half3 lightDirectionWS = SafeNormalize(_WorldSpaceLightPos0.xyz - output.positionWS);
+        half3 lightDirectionWS = GemSafeNormalize(_WorldSpaceLightPos0.xyz - output.positionWS);
     #else
-        half3 lightDirectionWS = SafeNormalize(_WorldSpaceLightPos0.xyz);
+        half3 lightDirectionWS = GemSafeNormalize(_WorldSpaceLightPos0.xyz);
     #endif
 
     output.positionWS -= lightDirectionWS * _ShadowCasterOffset;
-    output.positionCS = TransformWorldToHClip(ApplyShadowBias(output.positionWS, normalWS, lightDirectionWS));
+    float3 biasedPositionWS = output.positionWS + normalWS * 0.005 - lightDirectionWS * 0.005;
+    output.positionCS = UnityWorldToClipPos(biasedPositionWS);
     #if UNITY_REVERSED_Z
         output.positionCS.z = min(output.positionCS.z, UNITY_NEAR_CLIP_VALUE);
     #else
@@ -129,7 +244,7 @@ GemVaryings GemVertShadowCaster(GemAttributes input)
 half4 GemSampleMain(GemVaryings input)
 {
     float2 uv = input.uv * _MainTex_ST.xy + _MainTex_ST.zw;
-    return SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv);
+    return tex2D(_MainTex, uv);
 }
 
 void GemClipAlpha(half alpha)
@@ -162,11 +277,11 @@ half GemFresnel(half3 normalWS, half3 viewDirWS, half power)
 
 half3 GemResolveNormalWS(GemVaryings input)
 {
-    half3 normalTS = UnpackNormalScale(
-        SAMPLE_TEXTURE2D(_NormalMap, sampler_NormalMap, input.uv * _NormalMap_ST.xy + _NormalMap_ST.zw),
+    half3 normalTS = UnpackScaleNormal(
+        tex2D(_NormalMap, input.uv * _NormalMap_ST.xy + _NormalMap_ST.zw),
         _NormalStrength);
     half3 mapNormalWS = normalize(mul(normalTS, GemTangentToWorld(input)));
-    half3 sphericalNormalWS = normalize(TransformObjectToWorldNormal(SafeNormalize(input.positionOS)));
+    half3 sphericalNormalWS = normalize(UnityObjectToWorldNormal(GemSafeNormalize(input.positionOS)));
     return normalize(lerp(mapNormalWS, sphericalNormalWS, saturate(_SphericalNormalBlend)));
 }
 
@@ -175,7 +290,7 @@ float2 GemParallaxMaskUV(GemVaryings input, half3 viewDirWS, half parallaxScale)
     half3x3 tangentToWorld = GemTangentToWorld(input);
     half3 viewDirTS = mul(transpose(tangentToWorld), viewDirWS);
     float2 baseUV = input.uv * _MaskTex_ST.xy + _MaskTex_ST.zw;
-    float height = SAMPLE_TEXTURE2D(_MaskTex, sampler_MaskTex, baseUV).g;
+    float height = tex2D(_MaskTex, baseUV).g;
     float2 parallax = viewDirTS.xy / max(abs(viewDirTS.z), 0.25h) * (height - 0.5h) * parallaxScale * 0.002;
     return baseUV - parallax;
 }
@@ -183,7 +298,7 @@ float2 GemParallaxMaskUV(GemVaryings input, half3 viewDirWS, half parallaxScale)
 GemMask GemResolveMask(GemVaryings input, half3 viewDirWS)
 {
     float2 maskUV = GemParallaxMaskUV(input, viewDirWS, 4.0h);
-    half4 mask = SAMPLE_TEXTURE2D(_MaskTex, sampler_MaskTex, maskUV);
+    half4 mask = tex2D(_MaskTex, maskUV);
 
     GemMask data;
     data.edges = saturate(mask.r);
@@ -216,8 +331,8 @@ void GemResolveVolumeSpace(GemVaryings input, half3 normalWS, half3 viewDirWS, o
             localPosition *= GemObjectScale();
         }
         position = localPosition;
-        normal = TransformWorldToObjectDir(normalWS, false);
-        viewDirection = TransformWorldToObjectDir(viewDirWS, false);
+        normal = mul((float3x3)unity_WorldToObject, normalWS);
+        viewDirection = mul((float3x3)unity_WorldToObject, viewDirWS);
     }
 
     position += _VolumeOffset.xyz;
@@ -235,7 +350,7 @@ half GemRefractionSurfaceNoise(GemVaryings input, half3 viewDirWS)
     half3 viewDirTS = mul(transpose(tangentToWorld), viewDirWS);
     float2 uv = input.uv * _SurfaceNoise_ST.xy + _SurfaceNoise_ST.zw;
     uv -= viewDirTS.xy / max(abs(viewDirTS.z), 0.25h) * _SurfaceNoiseParallax * 0.002;
-    half noise = SAMPLE_TEXTURE2D(_SurfaceNoise, sampler_SurfaceNoise, uv * _SurfaceNoiseScale).r;
+    half noise = tex2D(_SurfaceNoise, uv * _SurfaceNoiseScale).r;
     return saturate(lerp(1.0h, noise, _SurfaceNoiseStrength));
 }
 
@@ -253,12 +368,12 @@ half2 CrystalInternalField(GemVaryings input, GemSurface surface)
     GemResolveVolumeSpace(input, surface.normalWS, surface.viewDirWS, position, normal, viewDirection);
 
     float surfaceNoise = max(GemRefractionSurfaceNoise(input, surface.viewDirWS), 0.001);
-    float3 rayDir = SafeNormalize(-viewDirection);
+    float3 rayDir = GemSafeNormalize(-viewDirection);
     float eta = saturate(1.0 - (surfaceNoise / max(_InternalRayBend, 0.001)));
-    float3 bentDir = refract(rayDir, SafeNormalize(normal), eta);
+    float3 bentDir = refract(rayDir, GemSafeNormalize(normal), eta);
     if (dot(bentDir, bentDir) > 0.0001)
     {
-        rayDir = SafeNormalize(bentDir);
+        rayDir = GemSafeNormalize(bentDir);
     }
 
     half mainMask = 0.0h;
@@ -273,9 +388,9 @@ half2 CrystalInternalField(GemVaryings input, GemSurface surface)
         float2 uvX = samplePosition.yz * _VolumeNoiseScale;
         float2 uvY = samplePosition.zx * _VolumeNoiseScale;
         float2 uvZ = samplePosition.xy * _VolumeNoiseScale;
-        half4 noiseX = SAMPLE_TEXTURE2D(_VolumeNoise, sampler_VolumeNoise, uvX);
-        half4 noiseY = SAMPLE_TEXTURE2D(_VolumeNoise, sampler_VolumeNoise, uvY);
-        half4 noiseZ = SAMPLE_TEXTURE2D(_VolumeNoise, sampler_VolumeNoise, uvZ);
+        half4 noiseX = tex2D(_VolumeNoise, uvX);
+        half4 noiseY = tex2D(_VolumeNoise, uvY);
+        half4 noiseZ = tex2D(_VolumeNoise, uvZ);
         half2 noise = noiseX.rg * noiseY.rg * noiseZ.rg;
 
         half stepFade = saturate(1.0h - stepT * _FieldStepFade);
@@ -306,7 +421,7 @@ FieldGlow CrystalResolveFieldGlow(GemSurface surface)
 
     half volumeMask = saturate(surface.fieldMain + surface.fieldSecondary * _VolumeSecondaryIntersect);
     half glowMask = CrystalGlowMask(surface);
-    half3 ramp = SAMPLE_TEXTURE2D(_GlowRamp, sampler_GlowRamp, float2(glowMask, 0.5)).rgb * _GlowTint.rgb;
+    half3 ramp = tex2D(_GlowRamp, float2(glowMask, 0.5)).rgb * _GlowTint.rgb;
 
     result.field = ramp * volumeMask * GemClamp(_FieldStrength, 0.0h, 4.0h);
     result.glow = ramp * glowMask * GemClamp(_GlowStrength, 0.0h, 8.0h);
@@ -329,7 +444,7 @@ void GemApplyBaseColorProcess(GemMask masks, inout GemSurface surface)
 GemSurface GemResolveSurface(GemVaryings input, half4 mainTex, bool resolveField)
 {
     GemSurface surface = (GemSurface)0;
-    surface.viewDirWS = SafeNormalize(GetWorldSpaceViewDir(input.positionWS));
+    surface.viewDirWS = GemSafeNormalize(_WorldSpaceCameraPos - input.positionWS);
     surface.normalWS = GemResolveNormalWS(input);
     surface.fresnel = GemFresnel(surface.normalWS, surface.viewDirWS, _FresnelPower);
 
@@ -365,7 +480,7 @@ half3 CrystalMatCap(GemSurface surface)
 
     float2 matcapUV = mul((float3x3)UNITY_MATRIX_V, normalize(surface.normalWS)).xy * 0.5 + 0.5;
     matcapUV = matcapUV * _MatCapTex_ST.xy + _MatCapTex_ST.zw;
-    half3 matcap = SAMPLE_TEXTURE2D(_MatCapTex, sampler_MatCapTex, matcapUV).rgb * _MatCapColor.rgb;
+    half3 matcap = tex2D(_MatCapTex, matcapUV).rgb * _MatCapColor.rgb;
     half edgeWeight = lerp(1.0h, surface.fresnel, saturate(_MatCapFresnel));
     return matcap * edgeWeight;
 }
@@ -475,7 +590,7 @@ float3 FiberResolveSamplePosition(float3 sampleOS)
     float3 samplePosition = sampleOS;
     if (_FiberSpace < 0.5)
     {
-        samplePosition = TransformObjectToWorld(sampleOS);
+        samplePosition = mul(unity_ObjectToWorld, float4(sampleOS, 1.0)).xyz;
     }
     else if (_FiberSpace > 1.5)
     {
@@ -505,10 +620,10 @@ bool FiberBuildRay(GemVaryings input, GemSurface surface, out FiberRay ray)
         return false;
     }
 
-    float3 cameraOS = mul(unity_WorldToObject, float4(GetCameraPositionWS(), 1.0)).xyz;
+    float3 cameraOS = mul(unity_WorldToObject, float4(_WorldSpaceCameraPos, 1.0)).xyz;
     float3 surfaceOS = input.positionOS;
-    float3 rayDirectionOS = SafeNormalize(surfaceOS - cameraOS);
-    float3 normalOS = SafeNormalize(TransformWorldToObjectDir(surface.normalWS, false));
+    float3 rayDirectionOS = GemSafeNormalize(surfaceOS - cameraOS);
+    float3 normalOS = GemSafeNormalize(mul((float3x3)unity_WorldToObject, surface.normalWS));
     normalOS = dot(normalOS, rayDirectionOS) > 0.0 ? -normalOS : normalOS;
 
     float surfaceNoise = max(GemRefractionSurfaceNoise(input, surface.viewDirWS), 0.001);
@@ -516,7 +631,7 @@ bool FiberBuildRay(GemVaryings input, GemSurface surface, out FiberRay ray)
     float3 refractedDirectionOS = refract(rayDirectionOS, normalOS, eta);
     if (dot(refractedDirectionOS, refractedDirectionOS) > 0.0001)
     {
-        rayDirectionOS = SafeNormalize(refractedDirectionOS);
+        rayDirectionOS = GemSafeNormalize(refractedDirectionOS);
     }
 
     float radius = max(length(surfaceOS), 0.35);
@@ -778,7 +893,7 @@ half GemResolveDiffuseShadowMix(half urpShadow, half nDotL)
 
 half3 GemSampleShadowRamp(half shadowAmount)
 {
-    return SAMPLE_TEXTURE2D(_ShadowRamp, sampler_ShadowRamp, float2(saturate(shadowAmount), 0.5)).rgb;
+    return tex2D(_ShadowRamp, float2(saturate(shadowAmount), 0.5)).rgb;
 }
 
 half3 GemResolveShadowLayerColor(half3 layerColor, half shadowMix)
@@ -799,13 +914,13 @@ GemLightingData GemResolveLighting(GemVaryings input, GemSurface surface)
 {
     GemLightingData lighting;
     lighting.shadowPositionWS = input.positionWS + surface.normalWS * _ShadowReceiveOffset;
-    lighting.mainLight = GetMainLight(TransformWorldToShadowCoord(lighting.shadowPositionWS));
+    lighting.mainLight = GemGetMainLight(lighting.shadowPositionWS);
     return lighting;
 }
 
 half3 CrystalEnvironment(GemSurface surface, half3 layerColor, GemLightingData lighting)
 {
-    return layerColor * SampleSH(surface.normalWS) * GemClamp(_EnvironmentStrength, 0.0h, 4.0h);
+    return layerColor * ShadeSH9(half4(surface.normalWS, 1.0h)) * GemClamp(_EnvironmentStrength, 0.0h, 4.0h);
 }
 
 half3 GemDirectLights(GemVaryings input, GemSurface surface, half3 layerColor, GemLightingData lighting)
@@ -816,10 +931,10 @@ half3 GemDirectLights(GemVaryings input, GemSurface surface, half3 layerColor, G
     color += CrystalShadow(layerColor, lighting.mainLight.color, lighting.mainLight.distanceAttenuation, shadowMix);
 
     #if defined(VERTEXLIGHT_ON)
-    uint pixelLightCount = GetAdditionalLightsCount();
+    uint pixelLightCount = GemGetAdditionalLightsCount();
     for (uint lightIndex = 0u; lightIndex < pixelLightCount; ++lightIndex)
     {
-        Light light = GetAdditionalLight(lightIndex, input.positionWS);
+        GemLight light = GemGetAdditionalLight(lightIndex, input.positionWS);
         half lightFacingAdditional = dot(surface.normalWS, light.direction) * 0.5h + 0.5h;
         half lightShadowMix = GemResolveDiffuseShadowMix(1.0h, lightFacingAdditional);
         color += CrystalShadow(layerColor, light.color, light.distanceAttenuation, lightShadowMix);
@@ -842,16 +957,16 @@ half3 CrystalHighlight(GemVaryings input, GemSurface surface, GemLightingData li
     half3 highlightColor = max(_HighlightColor.rgb, half3(0.0h, 0.0h, 0.0h));
     half strength = GemClamp(_HighlightStrength, 0.0h, 8.0h);
 
-    half3 halfDir = SafeNormalize(lighting.mainLight.direction + surface.viewDirWS);
+    half3 halfDir = GemSafeNormalize(lighting.mainLight.direction + surface.viewDirWS);
     half nDotH = saturate(dot(surface.normalWS, halfDir));
     color += pow(nDotH, specPower) * sharpness * lighting.mainLight.distanceAttenuation * lighting.mainLight.color * highlightColor * strength;
 
     #if defined(VERTEXLIGHT_ON)
-    uint pixelLightCount = GetAdditionalLightsCount();
+    uint pixelLightCount = GemGetAdditionalLightsCount();
     for (uint lightIndex = 0u; lightIndex < pixelLightCount; ++lightIndex)
     {
-        Light light = GetAdditionalLight(lightIndex, input.positionWS);
-        half3 lightHalfDir = SafeNormalize(light.direction + surface.viewDirWS);
+        GemLight light = GemGetAdditionalLight(lightIndex, input.positionWS);
+        half3 lightHalfDir = GemSafeNormalize(light.direction + surface.viewDirWS);
         half lightNdotH = saturate(dot(surface.normalWS, lightHalfDir));
         color += pow(lightNdotH, specPower) * sharpness * light.distanceAttenuation * light.color * highlightColor * strength;
     }
@@ -872,13 +987,10 @@ half3 CrystalReflection(GemVaryings input, GemSurface surface)
     half fresnel = pow(saturate(surface.fresnel), fresnelPower);
     half3 reflectionDirection = reflect(-surface.viewDirWS, surface.normalWS);
     half perceptualRoughness = saturate(_ReflectionRoughness);
-    half3 reflection = GlossyEnvironmentReflection(
+    half3 reflection = GemSampleEnvironmentReflection(
         reflectionDirection,
-        input.positionWS,
         perceptualRoughness,
-        1.0h,
-        GetNormalizedScreenSpaceUV(input.positionCS)
-    );
+        1.0h);
     return reflection * fresnel * strength;
 }
 

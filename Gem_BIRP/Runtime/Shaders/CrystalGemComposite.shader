@@ -103,7 +103,10 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Composite"
     #pragma target 4.5
     #pragma multi_compile_instancing
     
-    #include "Gem_BIRP_Compat.cginc"
+    #include "UnityCG.cginc"
+    #include "Lighting.cginc"
+    #include "AutoLight.cginc"
+    #include "UnityStandardUtils.cginc"
     
     sampler2D _VolumeNoise;
     sampler2D _MainTex;

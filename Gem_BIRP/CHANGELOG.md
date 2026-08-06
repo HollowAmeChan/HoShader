@@ -2,6 +2,25 @@
 
 本文件记录 `Gem BIRP` 的重要变更。
 
+## [0.5.0] - 2026-08-06
+
+### 新增
+
+- 添加 `HoShader/Gem/BIRP/Crystal Gem Transparent` 透明宝石 Shader。
+- 使用 BIRP `GrabPass` 实现背景折射和 RGB 色散，保留反射、内部场、动态絮状、火彩和简单高光。
+- 添加透明版中文材质面板及内部场、MatCap、动态絮状、火彩四组本地编译开关，默认全部关闭。
+
+### 限制
+
+- 透明版不依赖 URP `_CameraOpaqueTexture`，`GrabPass` 会带来额外屏幕拷贝开销。
+
+## [0.4.1] - 2026-08-06
+
+### 重构
+
+- 移除独立的 `Gem_BIRP_Compat.cginc`，将 Built-in 光照、阴影、坐标转换和纹理采样实现直接收敛到 Composite 核心。
+- Shader 入口直接使用 `UnityCG.cginc`、`Lighting.cginc`、`AutoLight.cginc` 和 `UnityStandardUtils.cginc`。
+
 ## [0.4.0] - 2026-08-06
 
 ### 新增

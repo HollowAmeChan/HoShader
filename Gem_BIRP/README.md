@@ -7,7 +7,7 @@
 ## 包信息
 
 - UPM 包名：`com.hoshader.gem-birp`
-- 当前版本：`0.4.0`
+- 当前版本：`0.5.0`
 - 最低 Unity：`2021.3.18f1`
 - 运行时目录：`Runtime/`
 
@@ -37,6 +37,14 @@ HoShader/Gem/BIRP/Crystal Gem Composite
 2. 将 Shader 设置为 **HoShader > Gem > BIRP > Crystal Gem Composite**。
 3. 根据模型、光照和目标平台调整材质参数。
 
+透明版本入口：
+
+```text
+HoShader/Gem/BIRP/Crystal Gem Transparent
+```
+
+透明版本参考原仓库的屏幕空间折射、RGB 色散、反射、内部场、动态絮状和火彩。BIRP 版本通过 `GrabPass` 采样背景，不依赖 URP 的 `_CameraOpaqueTexture`；透明 Shader 使用单个双面 Pass，并通过 `SV_IsFrontFace` 处理背面贡献。
+
 ## 材质面板
 
 Composite Shader 带有独立的中文材质面板，不依赖 lilPBR 编辑器代码。面板沿用原仓库的顶层与二级折叠结构，并参考 HoUnityTools 的中性 `helpBox` 面板格式；强调色只出现在面板标题。参数按表面、表面预处理、内部场与发光、MatCap、动态絮状、环境光、直接光与阴影、高光、反射和高级设置分组。
@@ -51,7 +59,7 @@ Composite Shader 带有独立的中文材质面板，不依赖 lilPBR 编辑器�
 - 反射降级为 Built-in 的当前反射探针 `unity_SpecCube0`，不支持 URP 的反射探针 Atlas、混合和盒投影接口。
 - 光照使用 Built-in 主光源，并在 `VERTEXLIGHT_ON` 变体中读取顶点附加光。
 - ShadowCaster 和基础阴影采样已改为 Built-in 接口，阴影效果需要在目标项目中实际检查。
-- Transparent 版本暂未迁移，当前包不会提供透明折射和火彩 Shader。
+- 透明版本使用 BIRP `GrabPass`，背景采样会增加一次屏幕拷贝，复杂场景应实际检查性能。
 
 后续实验可以在 `Runtime/Shaders/` 下继续拆分文件，并在本 README 或 `CHANGELOG.md` 中记录重要变化。
 
