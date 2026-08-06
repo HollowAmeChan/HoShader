@@ -166,6 +166,12 @@ struct GemComponents
     half3 fire;
 };
 
+struct GemRefractionProxy
+{
+    float3 directionWS;
+    half isTIR;
+};
+
 half GemClamp(half value, half minValue, half maxValue)
 {
     return min(max(value, minValue), maxValue);
@@ -477,7 +483,7 @@ half3 CrystalApplyMatCapBlend(half3 color, half3 matcap)
     return overflow + lerp(base, screen, weight);
 }
 
-float2 FiberSphereIntersection(float3 rayOrigin, float3 rayDirection, float radius)
+float2 GemSphereIntersection(float3 rayOrigin, float3 rayDirection, float radius)
 {
     float b = dot(rayOrigin, rayDirection);
     float c = dot(rayOrigin, rayOrigin) - radius * radius;
@@ -597,7 +603,7 @@ bool FiberBuildRay(GemVaryings input, GemSurface surface, out FiberRay ray)
 
     float radius = max(length(surfaceOS), 0.35);
     float3 entryOS = surfaceOS + rayDirectionOS * max(radius * 0.002, 0.001);
-    float2 sphereHit = FiberSphereIntersection(entryOS, rayDirectionOS, radius);
+    float2 sphereHit = GemSphereIntersection(entryOS, rayDirectionOS, radius);
 
     ray.entryOS = entryOS;
     ray.directionOS = rayDirectionOS;
@@ -825,21 +831,89 @@ float2 GemClampScreenUV(float2 uv)
     return clamp(uv, border, 1.0 - border);
 }
 
-float2 GemResolveSafeScreenUV(float2 baseUV, float2 offset)
+float GemScreenOffsetValidity(float2 baseUV, float2 offset)
 {
     float2 border = max(_GemBackgroundTexture_TexelSize.xy * 1.5, float2(1e-5, 1e-5));
     float2 safeMin = border;
     float2 safeMax = 1.0 - border;
     float2 room = lerp(baseUV - safeMin, safeMax - baseUV, step(0.0, offset));
     float2 requested = max(abs(offset), border);
-    float fade = saturate(min(room.x / requested.x, room.y / requested.y));
-    fade = fade * fade * (3.0 - 2.0 * fade);
-    return clamp(baseUV + offset * fade, safeMin, safeMax);
+    float validity = saturate(min(room.x / requested.x, room.y / requested.y));
+    return validity * validity * (3.0 - 2.0 * validity);
+}
+
+float2 GemApplySafeScreenOffset(float2 baseUV, float2 offset, float validity)
+{
+    float2 border = max(_GemBackgroundTexture_TexelSize.xy * 1.5, float2(1e-5, 1e-5));
+    return clamp(baseUV + offset * validity, border, 1.0 - border);
+}
+
+float2 GemResolveSafeScreenUV(float2 baseUV, float2 offset)
+{
+    return GemApplySafeScreenOffset(baseUV, offset, GemScreenOffsetValidity(baseUV, offset));
 }
 
 half3 GemSampleSceneColor(float2 uv)
 {
     return tex2D(_GemBackgroundTexture, GemClampScreenUV(uv)).rgb;
+}
+
+GemRefractionProxy GemResolveRefractionProxy(GemVaryings input, GemSurface surface)
+{
+    GemRefractionProxy result = (GemRefractionProxy)0;
+    result.directionWS = reflect(-surface.viewDirWS, surface.normalWS);
+    result.isTIR = 0.0h;
+
+    float3 cameraOS = mul(unity_WorldToObject, float4(_WorldSpaceCameraPos, 1.0)).xyz;
+    float3 incidentOS = GemSafeNormalize(input.positionOS - cameraOS);
+    float3 normalOS = GemSafeNormalize(mul(surface.normalWS, (float3x3)unity_ObjectToWorld));
+    normalOS = dot(normalOS, incidentOS) > 0.0 ? -normalOS : normalOS;
+
+    float ior = max(_IOR, 1.001);
+    float3 internalDirectionOS = refract(incidentOS, normalOS, rcp(ior));
+    if (dot(internalDirectionOS, internalDirectionOS) <= 0.0001)
+    {
+        return result;
+    }
+
+    internalDirectionOS = GemSafeNormalize(internalDirectionOS);
+    float radius = max(length(input.positionOS), 0.05);
+    float epsilon = max(radius * 0.002, 0.0005);
+    float3 entryOS = input.positionOS + internalDirectionOS * epsilon;
+    float2 firstHit = GemSphereIntersection(entryOS, internalDirectionOS, radius);
+    if (firstHit.y <= epsilon)
+    {
+        return result;
+    }
+
+    float3 exitPositionOS = entryOS + internalDirectionOS * firstHit.y;
+    float3 exitNormalOS = GemSafeNormalize(exitPositionOS);
+    float3 exitDirectionOS = refract(internalDirectionOS, -exitNormalOS, ior);
+    if (dot(exitDirectionOS, exitDirectionOS) > 0.0001)
+    {
+        result.directionWS = GemSafeNormalize(mul((float3x3)unity_ObjectToWorld, exitDirectionOS));
+        return result;
+    }
+
+    result.isTIR = 1.0h;
+    float3 reflectedDirectionOS = GemSafeNormalize(reflect(internalDirectionOS, -exitNormalOS));
+    float3 reflectedOriginOS = exitPositionOS + reflectedDirectionOS * epsilon;
+    float2 secondHit = GemSphereIntersection(reflectedOriginOS, reflectedDirectionOS, radius);
+    if (secondHit.y <= epsilon)
+    {
+        return result;
+    }
+
+    float3 secondExitPositionOS = reflectedOriginOS + reflectedDirectionOS * secondHit.y;
+    float3 secondExitNormalOS = GemSafeNormalize(secondExitPositionOS);
+    float3 secondExitDirectionOS = refract(reflectedDirectionOS, -secondExitNormalOS, ior);
+    if (dot(secondExitDirectionOS, secondExitDirectionOS) <= 0.0001)
+    {
+        secondExitDirectionOS = reflect(reflectedDirectionOS, -secondExitNormalOS);
+    }
+
+    result.directionWS = GemSafeNormalize(mul((float3x3)unity_ObjectToWorld, secondExitDirectionOS));
+    return result;
 }
 
 #if defined(_GEM_REFRACTION_BLUR)
@@ -857,14 +931,8 @@ half3 GemSampleRefractionBlur(float2 centerUV)
 }
 #endif
 
-half3 CrystalRefraction(GemVaryings input, GemSurface surface)
+half3 CrystalRefractionEnabled(GemVaryings input, GemSurface surface, float2 screenUV)
 {
-    float2 screenUV = GemClampScreenUV(GemGetScreenUV(input));
-    if (_EnableRefraction <= 0.5h)
-    {
-        return GemSampleSceneColor(screenUV);
-    }
-
     half3 facingNormalWS = dot(surface.normalWS, surface.viewDirWS) < 0.0h
         ? -surface.normalWS
         : surface.normalWS;
@@ -879,22 +947,61 @@ half3 CrystalRefraction(GemVaryings input, GemSurface surface)
     float2 offset = normalVS
         * aspectCorrection
         * (_RefractionDistortion * refractionFresnel * thicknessWeight * iorWeight);
-    float2 centerUV = GemResolveSafeScreenUV(screenUV, offset);
-    half3 refracted;
+    float screenValidity = GemScreenOffsetValidity(screenUV, offset);
+    float2 centerUV = GemApplySafeScreenOffset(screenUV, offset, screenValidity);
+    half3 refracted = half3(0.0h, 0.0h, 0.0h);
     #if defined(_GEM_REFRACTION_BLUR)
         refracted = GemSampleRefractionBlur(centerUV);
     #elif defined(_GEM_REFRACTION_DISPERSION)
         half chromatic = GemClamp(_ChromaticAberration, -0.95h, 0.95h);
-        float2 uvR = GemResolveSafeScreenUV(screenUV, offset * (1.0h - chromatic));
-        float2 uvB = GemResolveSafeScreenUV(screenUV, offset * (1.0h + chromatic));
-        refracted.r = GemSampleSceneColor(uvR).r;
-        refracted.g = GemSampleSceneColor(centerUV).g;
-        refracted.b = GemSampleSceneColor(uvB).b;
+        float2 offsetR = offset * (1.0h - chromatic);
+        float2 offsetB = offset * (1.0h + chromatic);
+        float validityR = GemScreenOffsetValidity(screenUV, offsetR);
+        float validityB = GemScreenOffsetValidity(screenUV, offsetB);
+        float2 uvR = GemApplySafeScreenOffset(screenUV, offsetR, validityR);
+        float2 uvB = GemApplySafeScreenOffset(screenUV, offsetB, validityB);
+        screenValidity = min(screenValidity, min(validityR, validityB));
+        half3 sampleR = GemSampleSceneColor(uvR);
+        half3 sampleG = GemSampleSceneColor(centerUV);
+        half3 sampleB = GemSampleSceneColor(uvB);
+        refracted = half3(sampleR.r, sampleG.g, sampleB.b);
     #else
         refracted = GemSampleSceneColor(centerUV);
     #endif
     refracted *= max(_RefractionTint.rgb, half3(0.0h, 0.0h, 0.0h));
-    return GemApplyContrast(refracted, _RefractionContrast);
+    refracted = GemApplyContrast(refracted, _RefractionContrast);
+
+    half3 fallbackTint = max(_RefractionFallbackTint.rgb, half3(0.0h, 0.0h, 0.0h));
+    half fallbackStrength = saturate(_RefractionFallbackStrength);
+    half fallbackWeight = 0.0h;
+    half3 fallbackColor = half3(0.0h, 0.0h, 0.0h);
+    if (fallbackStrength > 0.0001h)
+    {
+        GemRefractionProxy proxy = GemResolveRefractionProxy(input, surface);
+        half unsafeWeight = max(1.0h - (half)screenValidity, proxy.isTIR);
+        fallbackWeight = saturate(max(fallbackStrength, unsafeWeight));
+        if (fallbackWeight > 0.0001h)
+        {
+            fallbackColor = GemSampleEnvironmentReflection(
+                proxy.directionWS,
+                saturate(_RefractionFallbackRoughness),
+                1.0h) * fallbackTint;
+        }
+    }
+
+    refracted = lerp(refracted, fallbackColor, fallbackWeight);
+    return max(refracted, fallbackTint * saturate(_RefractionFallbackFloor));
+}
+
+half3 CrystalRefraction(GemVaryings input, GemSurface surface)
+{
+    float2 screenUV = GemClampScreenUV(GemGetScreenUV(input));
+    half3 color = GemSampleSceneColor(screenUV);
+    if (_EnableRefraction > 0.5h)
+    {
+        color = CrystalRefractionEnabled(input, surface, screenUV);
+    }
+    return color;
 }
 
 #if defined(_GEM_CAUSTICS)
@@ -1267,9 +1374,13 @@ half3 CrystalGemTransmission(GemVaryings input, GemSurface surface)
     return max(color, half3(0.0h, 0.0h, 0.0h));
 }
 
-half3 CrystalGemTransparent(GemVaryings input, GemSurface surface, GemComponents components)
+half3 CrystalGemTransparent(
+    GemVaryings input,
+    GemSurface surface,
+    GemComponents components,
+    half3 transmission)
 {
-    half3 color = CrystalGemTransmission(input, surface);
+    half3 color = transmission;
     #if defined(_GEM_MATCAP)
         color = CrystalApplyMatCapBlend(color, components.matCap);
     #endif
@@ -1313,7 +1424,7 @@ half4 GemFragForwardCore(GemVaryings input, bool isFront)
     half opticalBlend = saturate(_OpticalBlend);
     GemComponents components = CrystalGemResolveComponents(input, surface);
     half3 transmission = CrystalGemTransmission(input, surface);
-    half3 outputColor = CrystalGemTransparent(input, surface, components);
+    half3 outputColor = CrystalGemTransparent(input, surface, components, transmission);
 
     half backfaceWeight = (isFront || _UseDoubleSidedPass <= 0.5h) ? 1.0h : saturate(_BackfaceWeight);
     half3 additiveColor = max(outputColor - transmission, half3(0.0h, 0.0h, 0.0h));

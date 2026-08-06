@@ -30,6 +30,10 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         _RefractionFresnelPower ("折射菲涅尔", Range(0.05, 8.0)) = 1.0
         [HDR] _RefractionTint ("折射染色", Color) = (1,1,1,1)
         _RefractionContrast ("折射对比", Range(0.25, 4.0)) = 1.2
+        _RefractionFallbackStrength ("环境支撑强度", Range(0.0, 1.0)) = 0.2
+        _RefractionFallbackRoughness ("环境回退粗糙度", Range(0.0, 1.0)) = 0.15
+        [HDR] _RefractionFallbackTint ("环境回退染色", Color) = (1,1,1,1)
+        _RefractionFallbackFloor ("内部最低亮度", Range(0.0, 0.25)) = 0.03
         _ChromaticAberration ("色散", Range(-0.08, 0.25)) = 0.0
         _RefractionBlur ("折射模糊强度", Range(0.0, 1.0)) = 0.35
         _RefractionBlurRadius ("折射模糊半径 (像素)", Range(0.0, 4.0)) = 1.25
@@ -215,6 +219,10 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         float _RefractionFresnelPower;
         float4 _RefractionTint;
         float _RefractionContrast;
+        float _RefractionFallbackStrength;
+        float _RefractionFallbackRoughness;
+        float4 _RefractionFallbackTint;
+        float _RefractionFallbackFloor;
         float _ChromaticAberration;
         float _RefractionBlur;
         float _RefractionBlurRadius;

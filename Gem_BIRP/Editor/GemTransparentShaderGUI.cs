@@ -29,7 +29,7 @@ namespace HoShader.GemBIRP.Editor
         private const string RefractionBlurProperty = "_EnableRefractionBlur";
         private const string RefractionBlurKeyword = "_GEM_REFRACTION_BLUR";
         private const string ContractVersionProperty = "_GemContractVersion";
-        private const float CurrentContractVersion = 4f;
+        private const float CurrentContractVersion = 5f;
 
         private static readonly ComponentDefinition InternalFieldComponent = new ComponentDefinition(
             "internal-field",
@@ -95,13 +95,15 @@ namespace HoShader.GemBIRP.Editor
         private static readonly ComponentDefinition RefractionComponent = new ComponentDefinition(
             "refraction",
             "屏幕折射",
-            "从 GrabPass 背景采样并按法线偏移，提供轻量的宝石透射观感。当前不使用强度遮罩。",
+            "从 GrabPass 背景采样并按法线偏移。环境支撑会为普通透射保留少量探针颜色，屏幕边缘或代理全反射时提高到完整回退；强度为 0 时跳过代理求交与探针采样。内部最低亮度只防止透射归零。",
             null,
             null,
             new ComponentControl("_EnableRefraction", 1f, ComponentControlKind.Toggle, 1f)).WithDefaults(
                 "_Opacity", "_OpticalBlend", "_BaseTintStrength", "_EnableRefraction", "_IOR", "_RefractionDistortion",
-                "_RefractionFresnelPower", "_RefractionTint", "_RefractionContrast", "_ChromaticAberration",
-                "_RefractionBlur", "_RefractionBlurRadius");
+                "_RefractionFresnelPower", "_RefractionTint", "_RefractionContrast",
+                "_RefractionFallbackStrength", "_RefractionFallbackRoughness", "_RefractionFallbackTint",
+                "_RefractionFallbackFloor",
+                "_ChromaticAberration", "_RefractionBlur", "_RefractionBlurRadius");
 
         private static readonly ComponentDefinition ReflectionComponent = new ComponentDefinition(
             "reflection",
@@ -170,6 +172,12 @@ namespace HoShader.GemBIRP.Editor
                         DrawProperties(
                             "_EnableRefraction", "_Opacity", "_OpticalBlend", "_BaseTintStrength", "_IOR", "_RefractionDistortion",
                             "_RefractionFresnelPower", "_RefractionTint", "_RefractionContrast");
+                        DrawSection("refraction-fallback", "环境支撑与回退", delegate
+                        {
+                            DrawProperties(
+                                "_RefractionFallbackStrength", "_RefractionFallbackRoughness", "_RefractionFallbackTint",
+                                "_RefractionFallbackFloor");
+                        });
                         DrawRefractionFeatureSections();
                     });
                 });
