@@ -1744,7 +1744,8 @@ half4 GemFragFrontfaceCore(GemVaryings input)
     }
     if (debugMode > 2.5h && debugMode < 3.5h)
     {
-        return half4(half3(0.05h, 0.65h, 1.0h) * blendAlpha, blendAlpha);
+        half diagnosticAlpha = visibility * 0.35h;
+        return half4(half3(0.05h, 0.65h, 1.0h) * diagnosticAlpha, diagnosticAlpha);
     }
 
     half3 premultipliedColor = transmission * blendAlpha
@@ -1781,18 +1782,24 @@ half4 GemFragBackface(GemVaryings input) : SV_Target
     surface.fresnel = GemFresnel(surface.normalWS, surface.viewDirWS, _FresnelPower);
 
     half visibility = saturate(surface.alpha * _Opacity);
+    if (visibility <= 0.0001h)
+    {
+        discard;
+    }
+
+    if (debugMode > 2.5h && debugMode < 3.5h)
+    {
+        half diagnosticAlpha = visibility * 0.85h;
+        return half4(half3(1.0h, 0.08h, 0.45h) * diagnosticAlpha, diagnosticAlpha);
+    }
+
     half strength = saturate(_BackfaceStrength);
-    if (visibility * strength <= 0.0001h)
+    if (strength <= 0.0001h)
     {
         discard;
     }
 
     half blendAlpha = saturate(_OpticalBlend) * visibility * strength;
-    if (debugMode > 2.5h && debugMode < 3.5h)
-    {
-        return half4(half3(1.0h, 0.08h, 0.45h) * blendAlpha, blendAlpha);
-    }
-
     half3 transmission = CrystalGemBackfaceTransmission(input, surface);
     half3 additiveColor = CrystalGemBackfaceAdditive(input, surface);
     half3 tint = max(_BackfaceColor.rgb, half3(0.0h, 0.0h, 0.0h));

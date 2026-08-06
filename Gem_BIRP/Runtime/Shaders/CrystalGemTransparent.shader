@@ -405,7 +405,7 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         Pass
         {
             Name "BackfaceTransparent"
-            Tags { "LightMode" = "Always" }
+            Tags { "LightMode" = "ForwardBase" }
             Blend One OneMinusSrcAlpha
             ZWrite Off
             ZTest LEqual
@@ -414,6 +414,7 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
             CGPROGRAM
             #pragma vertex GemVert
             #pragma fragment GemFragBackface
+            #pragma multi_compile_fwdbase
             #pragma shader_feature_local_fragment _GEM_INTERNAL_CRACKS
             #pragma shader_feature_local_fragment _GEM_INTERNAL_CRACKS_DETAIL
             #pragma shader_feature_local_fragment _GEM_INCLUSIONS
