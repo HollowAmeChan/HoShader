@@ -17,12 +17,99 @@ namespace HoShader.GemBIRP.Editor
         private const string DynamicFibersProperty = "_EnableDynamicFibers";
         private const string DynamicFibersKeyword = "_GEM_DYNAMIC_FIBERS";
 
+        private static readonly ComponentDefinition InternalFieldComponent = new ComponentDefinition(
+            "internal-field",
+            "内部裂痕与发光",
+            "体积步进生成内部裂痕和边缘发光。关闭编译后才会移除步进代码；预设禁用只把输出强度归零。",
+            InternalFieldProperty,
+            InternalFieldKeyword,
+            new ComponentControl("_FieldStrength", 1f, ComponentControlKind.Strength, 1f),
+            new ComponentControl("_GlowStrength", 1f, ComponentControlKind.Strength, 1f)).WithDefaults(
+                "_FieldStrength", "_GlowStrength", "_VolumeSpace", "_VolumeOffset", "_VolumeNoise",
+                "_StepLength", "_FieldStepFade", "_VolumeNoiseScale", "_VolumeMainPower",
+                "_VolumeMainMultiply", "_VolumeSecondaryPower", "_VolumeSecondaryMultiply",
+                "_VolumeSecondaryIntersect", "_FieldMaskPower", "_InternalRayBend", "_UseSurfaceNoise",
+                "_SurfaceNoise", "_SurfaceNoiseScale", "_SurfaceNoiseStrength", "_SurfaceNoiseParallax",
+                "_GlowRamp", "_GlowTint", "_GlowContrast", "_GlowThicknessWeight",
+                "_GlowEdgeWeight", "_GlowFresnelWeight");
+
+        private static readonly ComponentDefinition MatCapComponent = new ComponentDefinition(
+            "matcap",
+            "MatCap",
+            "使用 MatCap 纹理补充稳定的视角高光。只读取本组分纹理和强度。",
+            MatCapProperty,
+            MatCapKeyword,
+            new ComponentControl("_MatCapStrength", 1f, ComponentControlKind.Strength, 1f)).WithDefaults(
+                "_MatCapTex", "_MatCapColor", "_MatCapStrength", "_MatCapFresnel", "_MatCapBlendMode");
+
+        private static readonly ComponentDefinition DynamicFibersComponent = new ComponentDefinition(
+            "dynamic-fibers",
+            "絮状杂质",
+            "在宝石内部生成可流动的絮状杂质。编译关闭时移除采样，预设禁用仍保留已编译变体。",
+            DynamicFibersProperty,
+            DynamicFibersKeyword,
+            new ComponentControl("_FiberStrength", 1f, ComponentControlKind.Strength, 0.9f)).WithDefaults(
+                "_FiberStrength", "_FiberBrightness", "_FiberFresnel", "_FiberFlowSpeed",
+                "_FiberFlowStrength", "_FiberFlowPhase", "_FiberSpace", "_FiberOffset", "_FiberMode",
+                "_FiberScale", "_FiberDepth", "_FiberSharpness", "_FiberMainColor",
+                "_FiberSecondaryColor", "_FiberColorVariation");
+
+        private static readonly ComponentDefinition EnvironmentComponent = new ComponentDefinition(
+            "environment",
+            "环境光",
+            "读取 BIRP 球谐环境光，给宝石提供不依赖主光方向的基础亮度。",
+            null,
+            null,
+            new ComponentControl("_EnvironmentStrength", 1f, ComponentControlKind.Strength, 1f)).WithDefaults(
+                "_EnvironmentStrength");
+
+        private static readonly ComponentDefinition DirectLightComponent = new ComponentDefinition(
+            "direct-light",
+            "直接光与阴影",
+            "使用 BIRP 主光、衰减和阴影信息生成直接照明。阴影参数只影响本组分。",
+            null,
+            null,
+            new ComponentControl("_DirectLightStrength", 1f, ComponentControlKind.Strength, 1f)).WithDefaults(
+                "_DirectLightStrength", "_ShadowStrength", "_ShadowCastStrength", "_ShadowBorder",
+                "_ShadowBlur", "_ShadowReceiveOffset", "_ShadowCasterOffset", "_ShadowRamp",
+                "_ShadowRampStrength");
+
+        private static readonly ComponentDefinition HighlightComponent = new ComponentDefinition(
+            "highlight",
+            "高光",
+            "根据主光和表面法线生成高光，是低成本的独立亮度组分。",
+            null,
+            null,
+            new ComponentControl("_HighlightStrength", 1f, ComponentControlKind.Strength, 1f)).WithDefaults(
+                "_HighlightSharpness", "_HighlightStrength", "_HighlightColor");
+
+        private static readonly ComponentDefinition ReflectionComponent = new ComponentDefinition(
+            "reflection",
+            "反射",
+            "使用环境反射近似补充轮廓亮度。反射退化为简单环境采样，不依赖 SSAO。",
+            null,
+            null,
+            new ComponentControl("_ReflectionStrength", 0.18f, ComponentControlKind.Strength, 0.35f)).WithDefaults(
+                "_ReflectionStrength", "_ReflectionFresnel", "_ReflectionRoughness");
+
+        private static readonly ComponentDefinition[] Components =
+        {
+            InternalFieldComponent,
+            MatCapComponent,
+            DynamicFibersComponent,
+            EnvironmentComponent,
+            DirectLightComponent,
+            HighlightComponent,
+            ReflectionComponent
+        };
+
         public override void OnGUI(MaterialEditor materialEditor, MaterialProperty[] properties)
         {
             BeginInspector(materialEditor, properties);
             try
             {
                 SynchronizeKeywords();
+                BeginComponentPresetScope(Components);
                 DrawPanel("材质组分", "Crystal Gem Composite", MaterialPanelAccent, delegate
                 {
 
@@ -42,11 +129,8 @@ namespace HoShader.GemBIRP.Editor
                         "_EdgeTint", "_EdgeTintStrength", "_FresnelTintStrength", "_FresnelTintPower");
                 });
 
-                DrawKeywordSection(
-                    "internal-field",
-                    "内部场与发光",
-                    InternalFieldProperty,
-                    InternalFieldKeyword,
+                DrawComponentSection(
+                    InternalFieldComponent,
                     delegate
                     {
                         DrawSection("internal-output", "输出", delegate
@@ -93,22 +177,16 @@ namespace HoShader.GemBIRP.Editor
                         });
                     });
 
-                DrawKeywordSection(
-                    "matcap",
-                    "MatCap",
-                    MatCapProperty,
-                    MatCapKeyword,
+                DrawComponentSection(
+                    MatCapComponent,
                     delegate
                     {
                         DrawTexture("_MatCapTex", "_MatCapColor");
                         DrawProperties("_MatCapStrength", "_MatCapFresnel", "_MatCapBlendMode");
                     });
 
-                DrawKeywordSection(
-                    "dynamic-fibers",
-                    "动态絮状",
-                    DynamicFibersProperty,
-                    DynamicFibersKeyword,
+                DrawComponentSection(
+                    DynamicFibersComponent,
                     delegate
                     {
                         DrawSection("fiber-output", "絮状输出", delegate
@@ -142,12 +220,12 @@ namespace HoShader.GemBIRP.Editor
 
                 DrawPanel("光照与反射", "Built-in RP", LightingPanelAccent, delegate
                 {
-                DrawSection("environment", "环境光", delegate
+                DrawComponentSection(EnvironmentComponent, delegate
                 {
                     DrawProperty("_EnvironmentStrength");
                 });
 
-                DrawSection("direct-light-shadow", "直接光与阴影", delegate
+                DrawComponentSection(DirectLightComponent, delegate
                 {
                     DrawProperties(
                         "_DirectLightStrength", "_ShadowStrength", "_ShadowCastStrength",
@@ -155,12 +233,12 @@ namespace HoShader.GemBIRP.Editor
                     DrawTexture("_ShadowRamp", "_ShadowRampStrength", false);
                 });
 
-                DrawSection("highlight", "高光", delegate
+                DrawComponentSection(HighlightComponent, delegate
                 {
                     DrawProperties("_HighlightSharpness", "_HighlightStrength", "_HighlightColor");
                 });
 
-                DrawSection("reflection", "反射", delegate
+                DrawComponentSection(ReflectionComponent, delegate
                 {
                     DrawProperties("_ReflectionStrength", "_ReflectionFresnel", "_ReflectionRoughness");
                 });

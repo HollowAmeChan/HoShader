@@ -10,10 +10,80 @@ namespace HoShader.Editor
     /// </summary>
     public abstract class HoShaderGUI : ShaderGUI
     {
+        protected enum ComponentControlKind
+        {
+            Strength,
+            Toggle
+        }
+
+        protected struct ComponentControl
+        {
+            public readonly string PropertyName;
+            public readonly float DefaultValue;
+            public readonly float PreviewValue;
+            public readonly ComponentControlKind Kind;
+
+            public ComponentControl(
+                string propertyName,
+                float defaultValue,
+                ComponentControlKind kind,
+                float previewValue = float.NaN)
+            {
+                PropertyName = propertyName;
+                DefaultValue = defaultValue;
+                PreviewValue = float.IsNaN(previewValue) ? defaultValue : previewValue;
+                Kind = kind;
+            }
+
+            public float NeutralValue
+            {
+                get { return 0f; }
+            }
+        }
+
+        protected sealed class ComponentDefinition
+        {
+            public readonly string Key;
+            public readonly string Label;
+            public readonly string Description;
+            public readonly string CompilePropertyName;
+            public readonly string Keyword;
+            public readonly ComponentControl[] Controls;
+            public string[] DefaultPropertyNames { get; private set; }
+
+            public ComponentDefinition(
+                string key,
+                string label,
+                string description,
+                string compilePropertyName,
+                string keyword,
+                params ComponentControl[] controls)
+            {
+                Key = key;
+                Label = label;
+                Description = description;
+                CompilePropertyName = compilePropertyName;
+                Keyword = keyword;
+                Controls = controls ?? new ComponentControl[0];
+                DefaultPropertyNames = new string[Controls.Length];
+                for (int i = 0; i < Controls.Length; i++)
+                {
+                    DefaultPropertyNames[i] = Controls[i].PropertyName;
+                }
+            }
+
+            public ComponentDefinition WithDefaults(params string[] propertyNames)
+            {
+                DefaultPropertyNames = propertyNames ?? new string[0];
+                return this;
+            }
+        }
+
         private readonly Dictionary<string, MaterialProperty> propertyMap =
             new Dictionary<string, MaterialProperty>();
 
         private MaterialEditor materialEditor;
+        private ComponentDefinition[] componentDefinitions;
         private GUIStyle sectionTitleStyle;
         private GUIStyle sectionSummaryStyle;
         private bool previousWideMode;
@@ -67,6 +137,7 @@ namespace HoShader.Editor
         protected void BeginInspector(MaterialEditor editor, MaterialProperty[] properties)
         {
             materialEditor = editor;
+            componentDefinitions = null;
             propertyMap.Clear();
             foreach (MaterialProperty property in properties)
             {
@@ -84,7 +155,13 @@ namespace HoShader.Editor
             EditorGUIUtility.wideMode = previousWideMode;
             EditorGUI.indentLevel = previousIndentLevel;
             materialEditor = null;
+            componentDefinitions = null;
             propertyMap.Clear();
+        }
+
+        protected void BeginComponentPresetScope(params ComponentDefinition[] definitions)
+        {
+            componentDefinitions = definitions ?? new ComponentDefinition[0];
         }
 
         protected void DrawPanel(string title, string status, Color accent, Action drawContent)
@@ -214,7 +291,7 @@ namespace HoShader.Editor
         protected void DrawSection(string key, string label, Action drawContent, bool defaultOpen = false)
         {
             bool ignored;
-            DrawSectionInternal(key, label, drawContent, defaultOpen, null, null, out ignored);
+            DrawSectionInternal(key, label, drawContent, defaultOpen, null, null, null, out ignored);
         }
 
         protected bool DrawKeywordSection(
@@ -233,6 +310,25 @@ namespace HoShader.Editor
                 defaultOpen,
                 togglePropertyName,
                 keyword,
+                null,
+                out enabled);
+            return enabled;
+        }
+
+        protected bool DrawComponentSection(
+            ComponentDefinition component,
+            Action drawContent,
+            bool defaultOpen = false)
+        {
+            bool enabled;
+            DrawSectionInternal(
+                component.Key,
+                component.Label,
+                drawContent,
+                defaultOpen,
+                component.CompilePropertyName,
+                component.Keyword,
+                component,
                 out enabled);
             return enabled;
         }
@@ -271,6 +367,7 @@ namespace HoShader.Editor
             bool defaultOpen,
             string togglePropertyName,
             string keyword,
+            ComponentDefinition component,
             out bool enabled)
         {
             MaterialProperty toggleProperty = string.IsNullOrEmpty(togglePropertyName)
@@ -279,9 +376,6 @@ namespace HoShader.Editor
             bool hasToggle = toggleProperty != null && !string.IsNullOrEmpty(keyword);
             bool mixed = hasToggle && toggleProperty.hasMixedValue;
             enabled = !hasToggle || toggleProperty.floatValue > 0.5f;
-            string status = hasToggle
-                ? (mixed ? "多选" : (enabled ? "已编译" : "未编译"))
-                : string.Empty;
 
             string stateKey = BuildStateKey("section." + key);
             bool open = SessionState.GetBool(stateKey, defaultOpen);
@@ -322,17 +416,45 @@ namespace HoShader.Editor
                 x += 20f;
             }
 
-            bool showStatus = !string.IsNullOrEmpty(status) && headerRect.width >= 250f;
-            float summaryWidth = showStatus ? Mathf.Min(92f, headerRect.width * 0.32f) : 0f;
+            Rect toolbarRect = new Rect(0f, headerRect.y, 0f, headerRect.height);
+            if (component != null && topLevel)
+            {
+                const float infoWidth = 24f;
+                const float presetWidth = 54f;
+                const float gap = 3f;
+                float right = headerRect.xMax - 5f;
+                Rect presetRect = new Rect(right - presetWidth, headerRect.y + 2f, presetWidth, headerRect.height - 4f);
+                right = presetRect.x - gap;
+                Rect infoRect = new Rect(right - infoWidth, headerRect.y + 2f, infoWidth, headerRect.height - 4f);
+                toolbarRect = new Rect(infoRect.x, headerRect.y, presetRect.xMax - infoRect.x, headerRect.height);
+
+                if (GUI.Button(infoRect, new GUIContent("?", "显示本组分说明和状态"), EditorStyles.miniButton))
+                {
+                    string infoKey = BuildStateKey("component-info." + component.Key);
+                    SessionState.SetBool(infoKey, !SessionState.GetBool(infoKey, false));
+                }
+
+                if (EditorGUI.DropdownButton(presetRect, new GUIContent("预设"), FocusType.Passive, EditorStyles.miniButton))
+                {
+                    ShowComponentPresetMenu(component, presetRect);
+                }
+            }
+
+            string status = component == null
+                ? string.Empty
+                : GetComponentStateLabel(component, mixed, enabled);
+            bool showStatus = !string.IsNullOrEmpty(status) && topLevel && headerRect.width >= 330f;
+            float summaryWidth = showStatus ? Mathf.Min(112f, headerRect.width * 0.36f) : 0f;
+            float summaryRight = toolbarRect.width > 0f ? toolbarRect.x - 5f : headerRect.xMax;
             Rect summaryRect = new Rect(
-                headerRect.xMax - summaryWidth - 9f,
+                Mathf.Max(headerRect.x, summaryRight - summaryWidth),
                 headerRect.y,
                 summaryWidth,
                 headerRect.height);
             Rect titleRect = new Rect(
                 x,
                 headerRect.y,
-                Mathf.Max(0f, (showStatus ? summaryRect.x : headerRect.xMax) - x - 6f),
+                Mathf.Max(0f, (showStatus ? summaryRect.x : (toolbarRect.width > 0f ? toolbarRect.x : headerRect.xMax)) - x - 6f),
                 headerRect.height);
             GUI.Label(titleRect, label, topLevel ? SectionTitleStyle : EditorStyles.label);
             if (showStatus)
@@ -344,6 +466,7 @@ namespace HoShader.Editor
             if (currentEvent.type == EventType.MouseDown
                 && headerRect.Contains(currentEvent.mousePosition)
                 && !foldoutRect.Contains(currentEvent.mousePosition)
+                && !toolbarRect.Contains(currentEvent.mousePosition)
                 && (!hasToggle || !new Rect(x - 20f, headerRect.y, 18f, headerRect.height).Contains(currentEvent.mousePosition)))
             {
                 nextOpen = !open;
@@ -361,13 +484,241 @@ namespace HoShader.Editor
                 return;
             }
 
+            bool showInfo = component != null
+                && SessionState.GetBool(BuildStateKey("component-info." + component.Key), false);
             EditorGUI.indentLevel++;
+            if (showInfo)
+            {
+                DrawComponentInfo(component, mixed, enabled);
+            }
             using (new EditorGUI.DisabledScope(hasToggle && !mixed && !enabled))
             {
                 drawContent();
             }
             EditorGUI.indentLevel--;
             EditorGUILayout.Space(topLevel ? 1f : 0f);
+        }
+
+        private void DrawComponentInfo(ComponentDefinition component, bool mixed, bool compiled)
+        {
+            string state = mixed
+                ? "当前状态：多选材质的组分状态不同。"
+                : (compiled
+                    ? "当前状态：已编译；若主控制为 0，组分仍会保留在 Shader 变体中。"
+                    : "当前状态：未编译；对应代码和采样会从 Shader 变体中移除。 ");
+            EditorGUILayout.HelpBox(component.Description + "\n" + state, compiled ? MessageType.Info : MessageType.Warning);
+        }
+
+        private string GetComponentStateLabel(ComponentDefinition component, bool mixed, bool compiled)
+        {
+            if (mixed)
+            {
+                return "多选状态不同";
+            }
+
+            if (!compiled)
+            {
+                return "未编译";
+            }
+
+            return HasNeutralControls(component) ? "已编译·当前禁用" : "已编译";
+        }
+
+        private bool HasNeutralControls(ComponentDefinition component)
+        {
+            if (component == null || component.Controls.Length == 0)
+            {
+                return false;
+            }
+
+            bool hasProperty = false;
+            foreach (ComponentControl control in component.Controls)
+            {
+                MaterialProperty property = GetProperty(control.PropertyName);
+                if (property == null || property.hasMixedValue)
+                {
+                    continue;
+                }
+
+                hasProperty = true;
+                if (Mathf.Abs(property.floatValue - control.NeutralValue) > 0.0001f)
+                {
+                    return false;
+                }
+            }
+
+            return hasProperty;
+        }
+
+        private void ShowComponentPresetMenu(ComponentDefinition component, Rect buttonRect)
+        {
+            GenericMenu menu = new GenericMenu();
+            bool canUseComponent = HasAnyComponentProperty(component);
+            bool canOnlyEnable = canUseComponent && HasCompiledComponent(component);
+            MaterialEditor editorSnapshot = materialEditor;
+            Dictionary<string, MaterialProperty> propertySnapshot =
+                new Dictionary<string, MaterialProperty>(propertyMap);
+            ComponentDefinition[] definitionSnapshot = componentDefinitions ?? new ComponentDefinition[0];
+
+            if (canUseComponent)
+            {
+                menu.AddItem(new GUIContent("默认"), false, delegate
+                {
+                    ApplyComponentPreset(editorSnapshot, propertySnapshot, definitionSnapshot, component, 0);
+                });
+                menu.AddItem(new GUIContent("禁用"), false, delegate
+                {
+                    ApplyComponentPreset(editorSnapshot, propertySnapshot, definitionSnapshot, component, 1);
+                });
+            }
+            else
+            {
+                menu.AddDisabledItem(new GUIContent("默认"));
+                menu.AddDisabledItem(new GUIContent("禁用"));
+            }
+
+            if (canOnlyEnable)
+            {
+                menu.AddItem(new GUIContent("仅启用此组分"), false, delegate
+                {
+                    ApplyComponentPreset(editorSnapshot, propertySnapshot, definitionSnapshot, component, 2);
+                });
+            }
+            else
+            {
+                menu.AddDisabledItem(new GUIContent("仅启用此组分（先开启编译）"));
+            }
+
+            menu.DropDown(buttonRect);
+        }
+
+        private bool HasAnyComponentProperty(ComponentDefinition component)
+        {
+            if (component == null)
+            {
+                return false;
+            }
+
+            foreach (ComponentControl control in component.Controls)
+            {
+                if (GetProperty(control.PropertyName) != null)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private bool HasCompiledComponent(ComponentDefinition component)
+        {
+            MaterialProperty compileProperty = string.IsNullOrEmpty(component.CompilePropertyName)
+                ? null
+                : GetProperty(component.CompilePropertyName);
+            return compileProperty == null || compileProperty.hasMixedValue || compileProperty.floatValue > 0.5f;
+        }
+
+        private static void ApplyComponentPreset(
+            MaterialEditor editor,
+            Dictionary<string, MaterialProperty> properties,
+            ComponentDefinition[] definitions,
+            ComponentDefinition component,
+            int mode)
+        {
+            if (component == null || editor == null)
+            {
+                return;
+            }
+
+            editor.RegisterPropertyChangeUndo(component.Label + " 预设");
+            if (mode == 2)
+            {
+                foreach (ComponentDefinition other in definitions)
+                {
+                    if (other == null || other == component)
+                    {
+                        continue;
+                    }
+
+                    SetComponentControls(properties, other, 1);
+                }
+
+                SetComponentControls(properties, component, 2);
+            }
+            else if (mode == 0)
+            {
+                ResetComponentProperties(editor, properties, component);
+            }
+            else
+            {
+                SetComponentControls(properties, component, mode);
+            }
+        }
+
+        private static void ResetComponentProperties(
+            MaterialEditor editor,
+            Dictionary<string, MaterialProperty> properties,
+            ComponentDefinition component)
+        {
+            Material material = editor.target as Material;
+            Shader shader = material != null ? material.shader : null;
+            if (shader == null)
+            {
+                return;
+            }
+
+            foreach (string propertyName in component.DefaultPropertyNames)
+            {
+                MaterialProperty property;
+                if (!properties.TryGetValue(propertyName, out property) || property == null)
+                {
+                    continue;
+                }
+
+                int propertyIndex = shader.FindPropertyIndex(propertyName);
+                if (propertyIndex < 0)
+                {
+                    continue;
+                }
+
+                UnityEngine.Rendering.ShaderPropertyType propertyType = shader.GetPropertyType(propertyIndex);
+                switch (propertyType)
+                {
+                    case UnityEngine.Rendering.ShaderPropertyType.Color:
+                        property.colorValue = shader.GetPropertyDefaultVectorValue(propertyIndex);
+                        break;
+                    case UnityEngine.Rendering.ShaderPropertyType.Vector:
+                        property.vectorValue = shader.GetPropertyDefaultVectorValue(propertyIndex);
+                        break;
+                    case UnityEngine.Rendering.ShaderPropertyType.Float:
+                    case UnityEngine.Rendering.ShaderPropertyType.Range:
+                        property.floatValue = shader.GetPropertyDefaultFloatValue(propertyIndex);
+                        break;
+                    case UnityEngine.Rendering.ShaderPropertyType.Texture:
+                        property.textureValue = null;
+                        property.textureScaleAndOffset = new Vector4(1f, 1f, 0f, 0f);
+                        break;
+                }
+            }
+        }
+
+        private static void SetComponentControls(
+            Dictionary<string, MaterialProperty> properties,
+            ComponentDefinition component,
+            int mode)
+        {
+            foreach (ComponentControl control in component.Controls)
+            {
+                MaterialProperty property;
+                if (!properties.TryGetValue(control.PropertyName, out property) || property == null)
+                {
+                    continue;
+                }
+
+                property.floatValue = mode == 0
+                    ? control.DefaultValue
+                    : (mode == 2 ? control.PreviewValue : control.NeutralValue);
+            }
         }
 
         private string BuildStateKey(string suffix)

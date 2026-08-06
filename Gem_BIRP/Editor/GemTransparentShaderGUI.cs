@@ -19,12 +19,100 @@ namespace HoShader.GemBIRP.Editor
         private const string FireProperty = "_EnableFire";
         private const string FireKeyword = "_GEM_FIRE";
 
+        private static readonly ComponentDefinition InternalFieldComponent = new ComponentDefinition(
+            "internal-field",
+            "内部裂痕与发光",
+            "体积步进生成内部裂痕和边缘发光。它是高成本组分，关闭编译后才会移除步进代码；预设禁用只会把输出强度归零。",
+            InternalFieldProperty,
+            InternalFieldKeyword,
+            new ComponentControl("_FieldStrength", 1f, ComponentControlKind.Strength, 1f),
+            new ComponentControl("_GlowStrength", 1f, ComponentControlKind.Strength, 1f)).WithDefaults(
+                "_FieldStrength", "_GlowStrength", "_VolumeSpace", "_VolumeOffset", "_VolumeNoise",
+                "_StepLength", "_FieldStepFade", "_VolumeNoiseScale", "_VolumeMainPower",
+                "_VolumeMainMultiply", "_VolumeSecondaryPower", "_VolumeSecondaryMultiply",
+                "_VolumeSecondaryIntersect", "_FieldMaskPower", "_InternalRayBend", "_UseSurfaceNoise",
+                "_SurfaceNoise", "_SurfaceNoiseScale", "_SurfaceNoiseStrength", "_SurfaceNoiseParallax",
+                "_GlowRamp", "_GlowTint", "_GlowContrast", "_GlowThicknessWeight",
+                "_GlowEdgeWeight", "_GlowFresnelWeight");
+
+        private static readonly ComponentDefinition MatCapComponent = new ComponentDefinition(
+            "matcap",
+            "MatCap",
+            "使用 MatCap 纹理补充稳定的视角高光。只读取本组分纹理和强度，不参与折射或内部步进。",
+            MatCapProperty,
+            MatCapKeyword,
+            new ComponentControl("_MatCapStrength", 1f, ComponentControlKind.Strength, 1f)).WithDefaults(
+                "_MatCapTex", "_MatCapColor", "_MatCapStrength", "_MatCapFresnel", "_MatCapBlendMode");
+
+        private static readonly ComponentDefinition DynamicFibersComponent = new ComponentDefinition(
+            "dynamic-fibers",
+            "絮状杂质",
+            "在宝石内部生成可流动的絮状杂质。编译开关关闭时移除体积采样，预设禁用仍保留已编译变体。",
+            DynamicFibersProperty,
+            DynamicFibersKeyword,
+            new ComponentControl("_FiberStrength", 0.75f, ComponentControlKind.Strength, 0.9f)).WithDefaults(
+                "_FiberStrength", "_FiberBrightness", "_FiberFresnel", "_FiberFlowSpeed",
+                "_FiberFlowStrength", "_FiberFlowPhase", "_FiberSpace", "_FiberOffset", "_FiberMode",
+                "_FiberScale", "_FiberDepth", "_FiberSharpness", "_FiberMainColor",
+                "_FiberSecondaryColor", "_FiberColorVariation");
+
+        private static readonly ComponentDefinition FireComponent = new ComponentDefinition(
+            "fire",
+            "外部火彩",
+            "以自发光方式叠加外部火彩。火彩颜色由自发光输出定义，不与基础表面颜色共用遮罩。",
+            FireProperty,
+            FireKeyword,
+            new ComponentControl("_FireStrength", 0f, ComponentControlKind.Strength, 1f)).WithDefaults(
+                "_FireStrength", "_FireDispersion", "_FireBounces", "_FireSharpness", "_FireThreshold",
+                "_FireSaturation", "_FireFresnelWeight", "_FireScintillation", "_FireFacetScale",
+                "_FireLightStrength", "_FireEnvironmentStrength", "_FireTint");
+
+        private static readonly ComponentDefinition RefractionComponent = new ComponentDefinition(
+            "refraction",
+            "屏幕折射",
+            "从 GrabPass 背景采样并按法线偏移，提供轻量的宝石透射观感。当前不使用强度遮罩。",
+            null,
+            null,
+            new ComponentControl("_RefractionStrength", 0.04f, ComponentControlKind.Strength, 0.06f)).WithDefaults(
+                "_Opacity", "_OpticalBlend", "_BaseTintStrength", "_IOR", "_RefractionStrength",
+                "_RefractionFresnelPower", "_RefractionTint", "_RefractionContrast", "_ChromaticAberration");
+
+        private static readonly ComponentDefinition ReflectionComponent = new ComponentDefinition(
+            "reflection",
+            "反射",
+            "使用环境反射近似补充轮廓亮度。反射退化为简单环境采样，不依赖 SSAO。",
+            null,
+            null,
+            new ComponentControl("_ReflectionStrength", 0.35f, ComponentControlKind.Strength, 0.5f)).WithDefaults(
+                "_Smoothness", "_ReflectionStrength", "_ReflectionFresnel", "_ReflectionRoughness", "_ReflectionTint");
+
+        private static readonly ComponentDefinition HighlightComponent = new ComponentDefinition(
+            "highlight",
+            "高光",
+            "根据主光和菲涅尔生成表面高光，是低成本的基础亮度组分。",
+            null,
+            null,
+            new ComponentControl("_HighlightStrength", 1f, ComponentControlKind.Strength, 1f)).WithDefaults(
+                "_HighlightSharpness", "_HighlightStrength", "_HighlightColor");
+
+        private static readonly ComponentDefinition[] Components =
+        {
+            InternalFieldComponent,
+            MatCapComponent,
+            DynamicFibersComponent,
+            FireComponent,
+            RefractionComponent,
+            ReflectionComponent,
+            HighlightComponent
+        };
+
         public override void OnGUI(MaterialEditor materialEditor, MaterialProperty[] properties)
         {
             BeginInspector(materialEditor, properties);
             try
             {
                 SynchronizeKeywords();
+                BeginComponentPresetScope(Components);
 
                 DrawPanel("表面与透明", "Crystal Gem Transparent", MaterialPanelAccent, delegate
                 {
@@ -44,7 +132,7 @@ namespace HoShader.GemBIRP.Editor
                         DrawProperties("_NormalStrength", "_SphericalNormalBlend", "_FresnelPower");
                     });
 
-                    DrawSection("visibility-refraction", "可见性与折射", delegate
+                    DrawComponentSection(RefractionComponent, delegate
                     {
                         DrawProperties(
                             "_Opacity", "_OpticalBlend", "_BaseTintStrength", "_IOR", "_RefractionStrength",
@@ -54,8 +142,7 @@ namespace HoShader.GemBIRP.Editor
 
                 DrawPanel("内部组分", "按需编译", OpticalPanelAccent, delegate
                 {
-                    DrawKeywordSection(
-                        "internal-field", "内部场与发光", InternalFieldProperty, InternalFieldKeyword, delegate
+                    DrawComponentSection(InternalFieldComponent, delegate
                         {
                             DrawProperties(
                                 "_FieldStrength", "_GlowStrength", "_VolumeSpace", "_VolumeOffset", "_VolumeNoise",
@@ -67,15 +154,13 @@ namespace HoShader.GemBIRP.Editor
                                 "_GlowEdgeWeight", "_GlowFresnelWeight");
                         });
 
-                    DrawKeywordSection(
-                        "matcap", "MatCap", MatCapProperty, MatCapKeyword, delegate
+                    DrawComponentSection(MatCapComponent, delegate
                         {
                             DrawTexture("_MatCapTex", "_MatCapColor");
                             DrawProperties("_MatCapStrength", "_MatCapFresnel", "_MatCapBlendMode");
                         });
 
-                    DrawKeywordSection(
-                        "dynamic-fibers", "动态絮状", DynamicFibersProperty, DynamicFibersKeyword, delegate
+                    DrawComponentSection(DynamicFibersComponent, delegate
                         {
                             DrawProperties(
                                 "_FiberStrength", "_FiberBrightness", "_FiberFresnel", "_FiberFlowSpeed",
@@ -84,8 +169,7 @@ namespace HoShader.GemBIRP.Editor
                                 "_FiberSecondaryColor", "_FiberColorVariation");
                         });
 
-                    DrawKeywordSection(
-                        "fire", "火彩", FireProperty, FireKeyword, delegate
+                    DrawComponentSection(FireComponent, delegate
                         {
                             DrawProperties(
                                 "_FireStrength", "_FireDispersion", "_FireBounces", "_FireSharpness", "_FireThreshold",
@@ -96,11 +180,16 @@ namespace HoShader.GemBIRP.Editor
 
                 DrawPanel("反射与高光", "BIRP 探针", SettingsPanelAccent, delegate
                 {
-                    DrawSection("reflection-highlight", "反射与高光", delegate
+                    DrawComponentSection(ReflectionComponent, delegate
                     {
                         DrawProperties(
                             "_Smoothness", "_ReflectionStrength", "_ReflectionFresnel", "_ReflectionRoughness",
-                            "_ReflectionTint", "_HighlightSharpness", "_HighlightStrength", "_HighlightColor");
+                            "_ReflectionTint");
+                    });
+
+                    DrawComponentSection(HighlightComponent, delegate
+                    {
+                        DrawProperties("_HighlightSharpness", "_HighlightStrength", "_HighlightColor");
                     });
 
                     DrawSection("double-sided", "双面透明", delegate
