@@ -113,6 +113,7 @@ namespace HoShader.GemBIRP.Editor
             BeginInspector(materialEditor, properties);
             try
             {
+                MigrateSelectedMaterials(materialEditor);
                 SynchronizeKeywords();
                 BeginComponentPresetScope(Components);
 
@@ -261,6 +262,14 @@ namespace HoShader.GemBIRP.Editor
 
             material.SetFloat(ContractVersionProperty, CurrentContractVersion);
             EditorUtility.SetDirty(material);
+        }
+
+        private static void MigrateSelectedMaterials(MaterialEditor editor)
+        {
+            foreach (Object target in editor.targets)
+            {
+                MigrateMaterialContract(target as Material);
+            }
         }
     }
 }
