@@ -55,8 +55,13 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         _CausticsFlowSpeed ("内部焦散流速", Range(-2.0, 2.0)) = 0.0
         _CausticsThicknessWeight ("厚度影响", Range(0.0, 1.0)) = 0.7
         _CausticsLightInfluence ("主光方向影响", Range(0.0, 1.0)) = 0.0
-        [Toggle] _UseDoubleSidedPass ("双 Pass 正反面", Int) = 0
-        _BackfaceWeight ("背面贡献", Range(0.0, 1.0)) = 0.5
+        [HideInInspector] _DoubleSidedMode ("双面模式", Float) = 0
+        [HDR] _BackfaceColor ("背面颜色", Color) = (1,1,1,1)
+        _BackfaceStrength ("背面强度", Range(0.0, 1.0)) = 0.35
+        _BackfaceTransmission ("背面透射", Range(0.0, 1.0)) = 0.15
+        _BackfaceRoughness ("背面粗糙度", Range(0.0, 1.0)) = 0.65
+        _FrontBackSeparation ("正背面分离", Range(0.0, 1.0)) = 0.45
+        [HideInInspector] _DoubleSidedDebug ("正背面诊断", Float) = 0
         _FireEmissionStrength ("火彩总强度", Range(0.0, 32.0)) = 0.0
         _FireStrengthMask ("火彩总强度遮罩 (R)", 2D) = "white" {}
         [NoScaleOffset] _FireEmissionRamp ("火彩颜色渐变", 2D) = "white" {}
@@ -173,6 +178,8 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         [HideInInspector] _EnableRefractionDebug ("编译折射调试", Float) = 0
         [HideInInspector] _EnableFacetNormal ("编译逐面次级法线", Float) = 0
         [HideInInspector] _RefractionDebugMode ("折射调试视图", Float) = 3
+        [HideInInspector] _UseDoubleSidedPass ("旧双 Pass 正反面", Float) = 0
+        [HideInInspector] _BackfaceWeight ("旧背面贡献", Float) = 0.5
         [HideInInspector] _RefractionStrength ("旧折射强度", Float) = 0.04
         [HideInInspector] _ThicknessParallaxStrength ("旧厚度视差强度", Float) = 1.0
         [HideInInspector] _GemContractVersion ("材质契约版本", Float) = 0
@@ -371,8 +378,13 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         float _HighlightStrength;
         float4 _HighlightStrengthMask_ST;
         float4 _HighlightColor;
-        float _UseDoubleSidedPass;
-        float _BackfaceWeight;
+        float _DoubleSidedMode;
+        float4 _BackfaceColor;
+        float _BackfaceStrength;
+        float _BackfaceTransmission;
+        float _BackfaceRoughness;
+        float _FrontBackSeparation;
+        float _DoubleSidedDebug;
         float _Cull;
     CBUFFER_END
 
@@ -392,6 +404,31 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
 
         Pass
         {
+            Name "BackfaceTransparent"
+            Tags { "LightMode" = "Always" }
+            Blend One OneMinusSrcAlpha
+            ZWrite Off
+            ZTest LEqual
+            Cull Front
+
+            CGPROGRAM
+            #pragma vertex GemVert
+            #pragma fragment GemFragBackface
+            #pragma shader_feature_local_fragment _GEM_INTERNAL_CRACKS
+            #pragma shader_feature_local_fragment _GEM_INTERNAL_CRACKS_DETAIL
+            #pragma shader_feature_local_fragment _GEM_INCLUSIONS
+            #pragma shader_feature_local_fragment _GEM_FIRE_EMISSION
+            #pragma shader_feature_local_fragment _GEM_FIRE_INTERNAL
+            #pragma shader_feature_local_fragment _GEM_CAUSTICS
+            #pragma shader_feature_local_fragment _GEM_REFRACTION_DISPERSION
+            #pragma shader_feature_local_fragment _GEM_REFRACTION_BLUR
+            #pragma shader_feature_local_fragment _GEM_REFRACTION_DEBUG
+            #pragma shader_feature_local_fragment _GEM_FACET_NORMAL
+            ENDCG
+        }
+
+        Pass
+        {
             Name "ForwardTransparent"
             Tags { "LightMode" = "ForwardBase" }
             Blend One OneMinusSrcAlpha
@@ -401,7 +438,7 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
 
             CGPROGRAM
             #pragma vertex GemVert
-            #pragma fragment GemFragForwardSingle
+            #pragma fragment GemFragFrontface
             #pragma multi_compile_fwdbase
             #pragma shader_feature_local_fragment _GEM_INTERNAL_CRACKS
             #pragma shader_feature_local_fragment _GEM_INTERNAL_CRACKS_DETAIL

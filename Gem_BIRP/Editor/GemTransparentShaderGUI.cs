@@ -34,8 +34,23 @@ namespace HoShader.GemBIRP.Editor
         private const string RefractionDebugKeyword = "_GEM_REFRACTION_DEBUG";
         private const string FacetNormalProperty = "_EnableFacetNormal";
         private const string FacetNormalKeyword = "_GEM_FACET_NORMAL";
+        private const string BackfacePassName = "BackfaceTransparent";
         private const string ContractVersionProperty = "_GemContractVersion";
-        private const float CurrentContractVersion = 10f;
+        private const float CurrentContractVersion = 11f;
+
+        private static readonly string[] DoubleSidedModeLabels =
+        {
+            "正面优先",
+            "艺术双面"
+        };
+
+        private static readonly string[] DoubleSidedDebugLabels =
+        {
+            "正常",
+            "仅正面",
+            "仅背面",
+            "正背面分色"
+        };
 
         private static readonly string[] RefractionDebugModeLabels =
         {
@@ -135,6 +150,16 @@ namespace HoShader.GemBIRP.Editor
                 "_FacetNormalStrength", "_FacetNormalStrengthMask", "_FacetNormalScale", "_FacetNormalDepth",
                 "_FacetNormalEdgeSoftness", "_FacetNormalRandomness", "_FacetNormalSeed");
 
+        private static readonly ComponentDefinition DoubleSidedComponent = new ComponentDefinition(
+            "double-sided",
+            "正背面合成",
+            "先绘制艺术化背面，再绘制主折射正面。背面只承担柔化环境支撑、低比例透射和内部类组分；不读取额外遮罩，也不启用额外屏幕数据。艺术双面会增加一次几何绘制。",
+            null,
+            null,
+            new ComponentControl("_DoubleSidedMode", 0f, ComponentControlKind.Toggle, 1f)).WithDefaults(
+                "_DoubleSidedMode", "_BackfaceColor", "_BackfaceStrength", "_BackfaceTransmission",
+                "_BackfaceRoughness", "_FrontBackSeparation", "_DoubleSidedDebug");
+
         private static readonly ComponentDefinition ReflectionComponent = new ComponentDefinition(
             "reflection",
             "反射",
@@ -162,6 +187,7 @@ namespace HoShader.GemBIRP.Editor
             CausticsComponent,
             FireComponent,
             RefractionComponent,
+            DoubleSidedComponent,
             ReflectionComponent,
             HighlightComponent
         };
@@ -218,6 +244,27 @@ namespace HoShader.GemBIRP.Editor
                                 "_RefractionFallbackRoughness", "_RefractionFallbackTint", "_RefractionFallbackFloor");
                         });
                         DrawRefractionFeatureSections();
+                    });
+
+                    DrawComponentSection(DoubleSidedComponent, delegate
+                    {
+                        MaterialProperty mode = DrawIndexedPopup(
+                            "_DoubleSidedMode",
+                            DoubleSidedModeLabels,
+                            "切换双面模式");
+                        bool inactive = mode != null
+                            && !mode.hasMixedValue
+                            && mode.floatValue < 0.5f;
+                        using (new EditorGUI.DisabledScope(inactive))
+                        {
+                            DrawProperties(
+                                "_BackfaceColor", "_BackfaceStrength", "_BackfaceTransmission",
+                                "_BackfaceRoughness", "_FrontBackSeparation");
+                            DrawIndexedPopup(
+                                "_DoubleSidedDebug",
+                                DoubleSidedDebugLabels,
+                                "切换正背面诊断");
+                        }
                     });
                 });
 
@@ -367,10 +414,6 @@ namespace HoShader.GemBIRP.Editor
                         DrawTexture("_HighlightStrengthMask");
                     });
 
-                    DrawSection("double-sided", "双面透明", delegate
-                    {
-                        DrawProperties("_UseDoubleSidedPass", "_BackfaceWeight");
-                    });
                 });
 
                 DrawPanel("渲染设置", "材质状态", SettingsPanelAccent, delegate
@@ -378,6 +421,8 @@ namespace HoShader.GemBIRP.Editor
                     DrawProperty("_Cull");
                     DrawStandardMaterialSettings();
                 });
+
+                SynchronizeDoubleSidedPassState();
             }
             finally
             {
@@ -390,6 +435,7 @@ namespace HoShader.GemBIRP.Editor
             MigrateMaterialContract(material);
             NormalizeInternalDetailState(material);
             NormalizeRefractionFeatureState(material);
+            NormalizeDoubleSidedPassState(material);
             SetKeywordFromProperty(material, InternalFieldProperty, InternalFieldKeyword);
             SetKeywordFromProperty(material, InternalDetailProperty, InternalDetailKeyword);
             SetKeywordFromProperty(material, MatCapProperty, MatCapKeyword);
@@ -416,6 +462,7 @@ namespace HoShader.GemBIRP.Editor
             {
                 NormalizeInternalDetailState(target as Material);
                 NormalizeRefractionFeatureState(target as Material);
+                NormalizeDoubleSidedPassState(target as Material);
             }
             SynchronizeKeyword(InternalFieldProperty, InternalFieldKeyword);
             SynchronizeKeyword(InternalDetailProperty, InternalDetailKeyword);
@@ -428,6 +475,31 @@ namespace HoShader.GemBIRP.Editor
             SynchronizeKeyword(RefractionBlurProperty, RefractionBlurKeyword);
             SynchronizeKeyword(RefractionDebugProperty, RefractionDebugKeyword);
             SynchronizeKeyword(FacetNormalProperty, FacetNormalKeyword);
+        }
+
+        private void SynchronizeDoubleSidedPassState()
+        {
+            foreach (Object target in MaterialEditor.targets)
+            {
+                NormalizeDoubleSidedPassState(target as Material);
+            }
+        }
+
+        private static void NormalizeDoubleSidedPassState(Material material)
+        {
+            if (material == null || !material.HasProperty("_DoubleSidedMode"))
+            {
+                return;
+            }
+
+            bool enabled = material.GetFloat("_DoubleSidedMode") > 0.5f;
+            if (material.GetShaderPassEnabled(BackfacePassName) == enabled)
+            {
+                return;
+            }
+
+            material.SetShaderPassEnabled(BackfacePassName, enabled);
+            EditorUtility.SetDirty(material);
         }
 
         private static void NormalizeInternalDetailState(Material material)
@@ -503,6 +575,30 @@ namespace HoShader.GemBIRP.Editor
                 property.floatValue = nextIndex + 1;
             }
             EditorGUI.showMixedValue = false;
+        }
+
+        private MaterialProperty DrawIndexedPopup(
+            string propertyName,
+            string[] labels,
+            string undoLabel)
+        {
+            MaterialProperty property = GetProperty(propertyName);
+            if (property == null || labels == null || labels.Length == 0)
+            {
+                return property;
+            }
+
+            int currentIndex = Mathf.Clamp(Mathf.RoundToInt(property.floatValue), 0, labels.Length - 1);
+            EditorGUI.showMixedValue = property.hasMixedValue;
+            EditorGUI.BeginChangeCheck();
+            int nextIndex = EditorGUILayout.Popup(property.displayName, currentIndex, labels);
+            if (EditorGUI.EndChangeCheck())
+            {
+                MaterialEditor.RegisterPropertyChangeUndo(undoLabel);
+                property.floatValue = nextIndex;
+            }
+            EditorGUI.showMixedValue = false;
+            return property;
         }
 
         private void DisableRefractionFeature(string propertyName, string keyword, string undoLabel)
@@ -663,7 +759,28 @@ namespace HoShader.GemBIRP.Editor
                 SetKeyword(material, FacetNormalKeyword, false);
             }
 
-            if (material.HasProperty(RefractionDebugProperty))
+            if (previousContractVersion < 11f
+                && material.HasProperty("_DoubleSidedMode")
+                && material.HasProperty("_UseDoubleSidedPass"))
+            {
+                bool legacyDoubleSided = material.GetFloat("_UseDoubleSidedPass") > 0.5f;
+                material.SetFloat("_DoubleSidedMode", legacyDoubleSided ? 1f : 0f);
+                if (legacyDoubleSided
+                    && material.HasProperty("_BackfaceWeight")
+                    && material.HasProperty("_BackfaceStrength"))
+                {
+                    material.SetFloat(
+                        "_BackfaceStrength",
+                        Mathf.Clamp01(material.GetFloat("_BackfaceWeight")));
+                }
+
+                if (material.HasProperty("_DoubleSidedDebug"))
+                {
+                    material.SetFloat("_DoubleSidedDebug", 0f);
+                }
+            }
+
+            if (previousContractVersion < 10f && material.HasProperty(RefractionDebugProperty))
             {
                 material.SetFloat(RefractionDebugProperty, 0f);
                 SetKeyword(material, RefractionDebugKeyword, false);

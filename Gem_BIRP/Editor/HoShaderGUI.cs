@@ -572,11 +572,25 @@ namespace HoShader.Editor
 
         private void DrawComponentInfo(ComponentDefinition component, bool mixed, bool compiled)
         {
-            string state = mixed
-                ? "当前状态：多选材质的组分状态不同。"
-                : (compiled
+            bool hasCompileSwitch = !string.IsNullOrEmpty(component.CompilePropertyName)
+                && !string.IsNullOrEmpty(component.Keyword);
+            string state;
+            if (mixed)
+            {
+                state = "当前状态：多选材质的组分状态不同。";
+            }
+            else if (!hasCompileSwitch)
+            {
+                state = HasNeutralControls(component)
+                    ? "当前状态：已禁用；预设禁用只会把运行时控制归零。"
+                    : "当前状态：已启用；本组分没有额外的编译变体。";
+            }
+            else
+            {
+                state = compiled
                     ? "当前状态：已编译；若主控制为 0，组分仍会保留在 Shader 变体中。"
-                    : "当前状态：未编译；对应代码和采样会从 Shader 变体中移除。 ");
+                    : "当前状态：未编译；对应代码和采样会从 Shader 变体中移除。 ";
+            }
             EditorGUILayout.HelpBox(component.Description + "\n" + state, compiled ? MessageType.Info : MessageType.Warning);
         }
 
@@ -585,6 +599,13 @@ namespace HoShader.Editor
             if (mixed)
             {
                 return "多选状态不同";
+            }
+
+            bool hasCompileSwitch = !string.IsNullOrEmpty(component.CompilePropertyName)
+                && !string.IsNullOrEmpty(component.Keyword);
+            if (!hasCompileSwitch)
+            {
+                return HasNeutralControls(component) ? "当前禁用" : "已启用";
             }
 
             if (!compiled)

@@ -79,6 +79,7 @@ Composite 与 Transparent 使用同名的独立表面纹理：
 ## 透明组分
 
 - 屏幕折射：布尔主控，不使用强度遮罩；基础/色散/固定五采样模糊分别为 1/3/5 次 GrabPass 采样，色散与模糊关键词互斥且默认关闭。环境回退只响应屏幕边缘与连续的代理全反射风险，不再给普通透射设置最低混合比例；强度设为 0 时跳过代理与探针计算。默认未编译的“折射诊断视图”可单独查看可信度、全反射风险、回退权重和回退前后颜色。
+- 正背面合成：`正面优先` 会关闭背面 Pass 并保持单层输出；`艺术双面` 使用先背面、后正面的两个透明 Pass。背面拥有独立颜色、强度、透射、粗糙度和正面压背参数，只输出内部类组分，不重复主反射、主高光、表面切面火彩或微型闪烁。诊断可查看仅正面、仅背面和正背面分色。
 - 内部裂痕：`_GEM_INTERNAL_CRACKS` 负责主裂痕三向体积采样；默认关闭的 `_GEM_INTERNAL_CRACKS_DETAIL` 负责次级裂痕采样。
 - 絮状杂质：`_GEM_INCLUSIONS`，独立体积采样重型组分。
 - 内部焦散：`_GEM_CAUSTICS`，对象空间的低成本风格化聚光，不依赖其他内部组分。
@@ -93,7 +94,7 @@ Composite 与 Transparent 使用同名的独立表面纹理：
 - 光照使用 Built-in 主光源，并在 `VERTEXLIGHT_ON` 变体中读取顶点附加光。
 - ShadowCaster 和基础阴影采样已改为 Built-in 接口，阴影效果需要在目标项目中实际检查。
 - 透明版本使用 BIRP `GrabPass`，背景采样会增加一次屏幕拷贝，复杂场景应实际检查性能。
-- 旧 `_MaskTex`、`_RefractionStrength`、内部场、动态絮状和火彩参数由材质面板迁移到新契约；旧 `_GEM_FIRE_SPECTRAL` 会迁移为 `_GEM_FIRE_INTERNAL`，并保留原火彩阈值作为内部亮度阈值。旧隐藏属性只用于迁移，不参与 HLSL 计算。
+- 旧 `_MaskTex`、`_RefractionStrength`、内部场、动态絮状和火彩参数由材质面板迁移到新契约；旧 `_GEM_FIRE_SPECTRAL` 会迁移为 `_GEM_FIRE_INTERNAL`，并保留原火彩阈值作为内部亮度阈值。旧 `_UseDoubleSidedPass` / `_BackfaceWeight` 会迁移到新的双面模式与背面强度。旧隐藏属性只用于迁移，不参与 HLSL 计算。
 - 旧 `_VolumeNoise.r` 的纹理引用会迁移到 `_CrackMainTex.r`。原 G 通道无法自动生成独立资源，需导出为灰度图后赋给 `_CrackDetailTex.r`，再开启“次级裂痕”编译开关。
 
 后续实验可以在 `Runtime/Shaders/` 下继续拆分文件，并在本 README 或 `CHANGELOG.md` 中记录重要变化。
@@ -118,3 +119,5 @@ Composite 与 Transparent 使用同名的独立表面纹理：
 透明版本的折射与组分拆分规划见 [`Documentation~/TransparentRefractionPlan.md`](Documentation~/TransparentRefractionPlan.md)。
 
 透射发黑的原因、当前回退链和后续双界面方案见 [`Documentation~/TransmissionBlackFallback.md`](Documentation~/TransmissionBlackFallback.md)。
+
+透明正反面分离的 BIRP 低成本/高成本改造方案见 [`Documentation~/TransparentDoubleSidedPlan.md`](Documentation~/TransparentDoubleSidedPlan.md)。

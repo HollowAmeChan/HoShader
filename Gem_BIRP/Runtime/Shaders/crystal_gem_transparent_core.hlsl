@@ -1674,18 +1674,45 @@ half3 CrystalGemTransparent(
     return max(color, half3(0.0h, 0.0h, 0.0h));
 }
 
-half4 GemFragForwardCore(GemVaryings input, bool isFront)
+half3 CrystalGemBackfaceAdditive(GemVaryings input, GemSurface surface)
+{
+    half3 color = half3(0.0h, 0.0h, 0.0h);
+    #if defined(_GEM_INTERNAL_CRACKS)
+        FieldGlow fieldGlow = CrystalResolveFieldGlow(input, surface);
+        color += max(fieldGlow.field + fieldGlow.glow, half3(0.0h, 0.0h, 0.0h));
+    #endif
+    #if defined(_GEM_INCLUSIONS)
+        color += max(CrystalDynamicFibers(input, surface), half3(0.0h, 0.0h, 0.0h));
+    #endif
+    #if defined(_GEM_CAUSTICS)
+        color += max(CrystalInternalCaustics(input, surface), half3(0.0h, 0.0h, 0.0h));
+    #endif
+    #if defined(_GEM_FIRE_EMISSION) && defined(_GEM_FIRE_INTERNAL)
+        color += max(CrystalFireInternalEmission(input, surface), half3(0.0h, 0.0h, 0.0h));
+    #endif
+    return color;
+}
+
+half3 CrystalGemBackfaceTransmission(GemVaryings input, GemSurface surface)
+{
+    float2 screenUV = GemClampScreenUV(GemGetScreenUV(input));
+    half3 background = GemSampleSceneColor(screenUV);
+    half3 refracted = CrystalGemTransmission(input, surface);
+    float3 reflectionDirection = reflect(-surface.viewDirWS, surface.normalWS);
+    half roughness = saturate(_BackfaceRoughness);
+    half3 environment = GemSampleEnvironmentReflection(reflectionDirection, roughness, 1.0h);
+    half3 support = lerp(background, environment, roughness * 0.55h);
+    half3 transmission = lerp(support, refracted, saturate(_BackfaceTransmission));
+    return max(transmission * max(_BackfaceColor.rgb, half3(0.0h, 0.0h, 0.0h)), half3(0.0h, 0.0h, 0.0h));
+}
+
+half4 GemFragFrontfaceCore(GemVaryings input)
 {
     UNITY_SETUP_INSTANCE_ID(input);
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
 
     half4 mainTex = GemSampleMain(input);
     GemSurface surface = GemResolveSurface(input, mainTex);
-    if (!isFront)
-    {
-        surface.normalWS = -surface.normalWS;
-        surface.fresnel = GemFresnel(surface.normalWS, surface.viewDirWS, _FresnelPower);
-    }
 
     // _Opacity is a visibility mask for hiding mesh regions, not the glass blend amount.
     half visibility = saturate(surface.alpha * _Opacity);
@@ -1706,23 +1733,89 @@ half4 GemFragForwardCore(GemVaryings input, bool isFront)
     GemComponents components = CrystalGemResolveComponents(input, surface);
     half3 outputColor = CrystalGemTransparent(input, surface, components, transmission);
 
-    half backfaceWeight = (isFront || _UseDoubleSidedPass <= 0.5h) ? 1.0h : saturate(_BackfaceWeight);
     half3 additiveColor = max(outputColor - transmission, half3(0.0h, 0.0h, 0.0h));
-    half blendAlpha = opticalBlend * visibility * backfaceWeight;
+    half separation = _DoubleSidedMode > 0.5h ? saturate(_FrontBackSeparation) : 0.0h;
+    half blendAlpha = lerp(opticalBlend, 1.0h, separation) * visibility;
+
+    half debugMode = floor(_DoubleSidedDebug + 0.5h);
+    if (debugMode > 1.5h && debugMode < 2.5h)
+    {
+        discard;
+    }
+    if (debugMode > 2.5h && debugMode < 3.5h)
+    {
+        return half4(half3(0.05h, 0.65h, 1.0h) * blendAlpha, blendAlpha);
+    }
+
     half3 premultipliedColor = transmission * blendAlpha
-        + additiveColor * visibility * backfaceWeight;
+        + additiveColor * visibility;
     return half4(premultipliedColor, blendAlpha);
 }
 
-half4 GemFragForwardSingle(GemVaryings input, bool isFront : SV_IsFrontFace) : SV_Target
+half4 GemFragBackface(GemVaryings input) : SV_Target
 {
-    if (_UseDoubleSidedPass <= 0.5h
-        && ((_Cull > 1.5h && !isFront) || (_Cull > 0.5h && _Cull < 1.5h && isFront)))
+    if (_DoubleSidedMode <= 0.5h)
     {
         discard;
     }
 
-    return GemFragForwardCore(input, isFront);
+    #if defined(_GEM_REFRACTION_DEBUG)
+        if (_RefractionDebugMode > 0.5h)
+        {
+            discard;
+        }
+    #endif
+
+    half debugMode = floor(_DoubleSidedDebug + 0.5h);
+    if (debugMode > 0.5h && debugMode < 1.5h)
+    {
+        discard;
+    }
+
+    UNITY_SETUP_INSTANCE_ID(input);
+    UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+
+    half4 mainTex = GemSampleMain(input);
+    GemSurface surface = GemResolveSurface(input, mainTex);
+    surface.normalWS = -surface.normalWS;
+    surface.fresnel = GemFresnel(surface.normalWS, surface.viewDirWS, _FresnelPower);
+
+    half visibility = saturate(surface.alpha * _Opacity);
+    half strength = saturate(_BackfaceStrength);
+    if (visibility * strength <= 0.0001h)
+    {
+        discard;
+    }
+
+    half blendAlpha = saturate(_OpticalBlend) * visibility * strength;
+    if (debugMode > 2.5h && debugMode < 3.5h)
+    {
+        return half4(half3(1.0h, 0.08h, 0.45h) * blendAlpha, blendAlpha);
+    }
+
+    half3 transmission = CrystalGemBackfaceTransmission(input, surface);
+    half3 additiveColor = CrystalGemBackfaceAdditive(input, surface);
+    half3 tint = max(_BackfaceColor.rgb, half3(0.0h, 0.0h, 0.0h));
+    half3 premultipliedColor = transmission * blendAlpha
+        + additiveColor * tint * visibility * strength;
+    return half4(premultipliedColor, blendAlpha);
+}
+
+half4 GemFragFrontface(GemVaryings input, bool isFront : SV_IsFrontFace) : SV_Target
+{
+    if (_DoubleSidedMode > 0.5h)
+    {
+        if (!isFront)
+        {
+            discard;
+        }
+    }
+    else if ((_Cull > 1.5h && !isFront) || (_Cull > 0.5h && _Cull < 1.5h && isFront))
+    {
+        discard;
+    }
+
+    return GemFragFrontfaceCore(input);
 }
 
 #endif
