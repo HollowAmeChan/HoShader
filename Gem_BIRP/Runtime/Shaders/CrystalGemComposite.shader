@@ -3,6 +3,7 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Composite"
     Properties
     {
         [HideInInspector] _EnableInternalCracks ("编译内部裂痕", Float) = 0
+        [HideInInspector] _EnableInternalCracksDetail ("编译次级裂痕", Float) = 0
         [HideInInspector] _EnableMatCap ("编译 MatCap", Float) = 0
         [HideInInspector] _EnableInclusions ("编译絮状杂质", Float) = 0
 
@@ -33,16 +34,16 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Composite"
 
         [Enum(World, 0, Local, 1, LocalOneToOne, 2)] _VolumeSpace ("体积空间", Int) = 1
         _VolumeOffset ("体积偏移 XYZ", Vector) = (0,0,0,0)
-        [NoScaleOffset] _VolumeNoise ("体积噪声 (R 主, G 次级)", 2D) = "gray" {}
         _StepLength ("步进长度", Range(0.0, 4.0)) = 1.0
         _FieldStepFade ("步进衰减", Range(0.0, 2.0)) = 1.0
-
         _VolumeNoiseScale ("噪声缩放", Range(0.001, 4.0)) = 0.25
-        _VolumeMainPower ("主噪声指数", Range(0.05, 4.0)) = 0.8
-        _VolumeMainMultiply ("主噪声增益", Range(0.0, 16.0)) = 2.25
-        _VolumeSecondaryPower ("次级噪声指数", Range(0.05, 4.0)) = 0.5
-        _VolumeSecondaryMultiply ("次级噪声增益", Range(0.0, 8.0)) = 0.125
-        _VolumeSecondaryIntersect ("次级场混合", Range(0.0, 4.0)) = 1.0
+        [NoScaleOffset] _CrackMainTex ("主裂痕噪声 (R)", 2D) = "gray" {}
+        _VolumeMainPower ("主裂痕指数", Range(0.05, 4.0)) = 0.8
+        _VolumeMainMultiply ("主裂痕强度", Range(0.0, 16.0)) = 2.25
+        [NoScaleOffset] _CrackDetailTex ("次级裂痕噪声 (R)", 2D) = "gray" {}
+        _VolumeSecondaryPower ("次级裂痕指数", Range(0.05, 4.0)) = 0.5
+        _VolumeSecondaryMultiply ("次级裂痕强度", Range(0.0, 8.0)) = 0.125
+        _VolumeSecondaryIntersect ("次级裂痕混合", Range(0.0, 4.0)) = 1.0
         _FieldMaskPower ("场遮罩指数", Range(0.05, 4.0)) = 1.25
 
         _InternalRayBend ("内部光路弯曲", Range(0.05, 8.0)) = 1.0
@@ -111,6 +112,7 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Composite"
         [HideInInspector] _FieldStrength ("旧内部场强度", Float) = 1.0
         [HideInInspector] _GlowStrength ("旧辉光强度", Float) = 1.0
         [HideInInspector] _FiberStrength ("旧动态絮状强度", Float) = 1.0
+        [HideInInspector] _VolumeNoise ("旧体积噪声", 2D) = "gray" {}
         [HideInInspector] _GemContractVersion ("材质契约版本", Float) = 0
     }
 
@@ -123,7 +125,8 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Composite"
     #include "AutoLight.cginc"
     #include "UnityStandardUtils.cginc"
     
-    sampler2D _VolumeNoise;
+    UNITY_DECLARE_TEX2D(_CrackMainTex);
+    UNITY_DECLARE_TEX2D_NOSAMPLER(_CrackDetailTex);
     sampler2D _MainTex;
     UNITY_DECLARE_TEX2D(_OpacityMaskTex);
     sampler2D _GlowRamp;
@@ -256,6 +259,7 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Composite"
             #pragma fragment GemFragForward
             #pragma multi_compile_fwdbase
             #pragma shader_feature_local_fragment _GEM_INTERNAL_CRACKS
+            #pragma shader_feature_local_fragment _GEM_INTERNAL_CRACKS_DETAIL
             #pragma shader_feature_local_fragment _GEM_MATCAP
             #pragma shader_feature_local_fragment _GEM_INCLUSIONS
             ENDCG

@@ -286,8 +286,8 @@ componentWeight = max(ComponentStrength, 0)
 
 | 当前输入 | 目标输入 | 编译关系 |
 |---|---|---|
-| `_VolumeNoise.r` | `_CrackMainTex.r` | `_GEM_INTERNAL_CRACKS` |
-| `_VolumeNoise.g` | `_CrackDetailTex.r` | `_GEM_INTERNAL_CRACKS_DETAIL` |
+| `_VolumeNoise.r` | `_CrackMainTex.r` | `_GEM_INTERNAL_CRACKS`（已实现） |
+| `_VolumeNoise.g` | `_CrackDetailTex.r` | `_GEM_INTERNAL_CRACKS_DETAIL`（已实现） |
 
 内部裂隙使用三向体积采样，直接拆成两张纹理会增加显著采样成本。因此细节裂隙必须成为独立编译组分：关闭 `_GEM_INTERNAL_CRACKS_DETAIL` 时，不声明其计算路径，也不采样 `_CrackDetailTex`。
 
@@ -654,11 +654,11 @@ UI 不显示每个内部函数的技术细节，不把环境控制做成大型�
 
 ### 阶段 0：文档和接口
 
-状态：主体已完成。Transparent 与 Composite 已统一表面输入，内部裂隙/絮状杂质的新主控、强度遮罩和编译关键词已经落地；旧属性只作为隐藏迁移入口存在，不再被 HLSL 读取。`_VolumeNoise.rg` 属于裂隙组分内部生成数据，是否继续拆分放到阶段 5 随算法一起决定。
+状态：已完成。Transparent 与 Composite 已统一表面输入，内部裂隙/絮状杂质的新主控、强度遮罩和编译关键词已经落地；旧属性只作为隐藏迁移入口存在，不再被 HLSL 读取。`_VolumeNoise.rg` 已拆为 `_CrackMainTex.r` 与 `_CrackDetailTex.r`，次级裂痕由独立关键词控制。
 
 - 固定 `GemSurfaceContext` 和 `GemComponentOutput` 的职责。
 - 为每个视觉输出组分声明强度或布尔主控制，仅在有意义时提供单通道强度遮罩。
-- 将 `_MaskTex`、主纹理 Alpha 和旧 `_VolumeNoise.rg` 拆成独立纹理输入。
+- 将 `_MaskTex`、主纹理 Alpha 和旧 `_VolumeNoise.rg` 拆成独立纹理输入。（已完成）
 - 用 `_GEM_INTERNAL_CRACKS`、`_GEM_INCLUSIONS` 替换旧组分关键词和参数前缀。
 - Transparent 与 Composite 统一表面纹理命名和默认值。
 - 把屏幕坐标、视差坐标、遮罩和组分输出定义成公共层。

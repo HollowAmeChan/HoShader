@@ -352,16 +352,22 @@ half2 CrystalInternalField(GemVaryings input, GemSurface surface)
         float2 uvX = samplePosition.yz * _VolumeNoiseScale;
         float2 uvY = samplePosition.zx * _VolumeNoiseScale;
         float2 uvZ = samplePosition.xy * _VolumeNoiseScale;
-        half4 noiseX = tex2D(_VolumeNoise, uvX);
-        half4 noiseY = tex2D(_VolumeNoise, uvY);
-        half4 noiseZ = tex2D(_VolumeNoise, uvZ);
-        half2 noise = noiseX.rg * noiseY.rg * noiseZ.rg;
+        half mainNoise = UNITY_SAMPLE_TEX2D(_CrackMainTex, uvX).r
+            * UNITY_SAMPLE_TEX2D(_CrackMainTex, uvY).r
+            * UNITY_SAMPLE_TEX2D(_CrackMainTex, uvZ).r;
+        #if defined(_GEM_INTERNAL_CRACKS_DETAIL)
+            half secondaryNoise = UNITY_SAMPLE_TEX2D_SAMPLER(_CrackDetailTex, _CrackMainTex, uvX).r
+                * UNITY_SAMPLE_TEX2D_SAMPLER(_CrackDetailTex, _CrackMainTex, uvY).r
+                * UNITY_SAMPLE_TEX2D_SAMPLER(_CrackDetailTex, _CrackMainTex, uvZ).r;
+        #endif
 
         half stepFade = saturate(1.0h - stepT * _FieldStepFade);
-        half mainSample = pow(saturate(noise.r), max(_VolumeMainPower, 0.001h)) * _VolumeMainMultiply * 1.45h;
-        half secondarySample = pow(saturate(noise.g), max(_VolumeSecondaryPower, 0.001h)) * _VolumeSecondaryMultiply * 2.0h;
+        half mainSample = pow(saturate(mainNoise), max(_VolumeMainPower, 0.001h)) * _VolumeMainMultiply * 1.45h;
         mainMask += saturate(pow(saturate(mainSample), _FieldMaskPower)) * stepFade;
-        secondaryMask += saturate(secondarySample) * stepFade;
+        #if defined(_GEM_INTERNAL_CRACKS_DETAIL)
+            half secondarySample = pow(saturate(secondaryNoise), max(_VolumeSecondaryPower, 0.001h)) * _VolumeSecondaryMultiply * 2.0h;
+            secondaryMask += saturate(secondarySample) * stepFade;
+        #endif
     }
 
     return saturate(half2(mainMask, secondaryMask));

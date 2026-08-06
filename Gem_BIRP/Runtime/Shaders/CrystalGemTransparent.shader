@@ -65,16 +65,16 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
 
         [Enum(World, 0, Local, 1, LocalOneToOne, 2)] _VolumeSpace ("体积空间", Int) = 1
         _VolumeOffset ("体积偏移 XYZ", Vector) = (0,0,0,0)
-        [NoScaleOffset] _VolumeNoise ("体积噪声 (R 主, G 次级)", 2D) = "gray" {}
         _StepLength ("步进长度", Range(0.0, 4.0)) = 1.0
         _FieldStepFade ("步进衰减", Range(0.0, 2.0)) = 1.0
-
         _VolumeNoiseScale ("噪声缩放", Range(0.001, 4.0)) = 0.25
-        _VolumeMainPower ("主噪声指数", Range(0.05, 4.0)) = 0.8
-        _VolumeMainMultiply ("主噪声增益", Range(0.0, 16.0)) = 2.25
-        _VolumeSecondaryPower ("次级噪声指数", Range(0.05, 4.0)) = 0.5
-        _VolumeSecondaryMultiply ("次级噪声增益", Range(0.0, 8.0)) = 0.125
-        _VolumeSecondaryIntersect ("次级场混合", Range(0.0, 4.0)) = 1.0
+        [NoScaleOffset] _CrackMainTex ("主裂痕噪声 (R)", 2D) = "gray" {}
+        _VolumeMainPower ("主裂痕指数", Range(0.05, 4.0)) = 0.8
+        _VolumeMainMultiply ("主裂痕强度", Range(0.0, 16.0)) = 2.25
+        [NoScaleOffset] _CrackDetailTex ("次级裂痕噪声 (R)", 2D) = "gray" {}
+        _VolumeSecondaryPower ("次级裂痕指数", Range(0.05, 4.0)) = 0.5
+        _VolumeSecondaryMultiply ("次级裂痕强度", Range(0.0, 8.0)) = 0.125
+        _VolumeSecondaryIntersect ("次级裂痕混合", Range(0.0, 4.0)) = 1.0
         _FieldMaskPower ("场遮罩指数", Range(0.05, 4.0)) = 1.25
 
         _InternalRayBend ("内部光路弯曲", Range(0.05, 8.0)) = 1.0
@@ -130,6 +130,7 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         [Enum(Off, 0, Front, 1, Back, 2)] _Cull ("剔除模式", Int) = 2
 
         [HideInInspector] _EnableInternalCracks ("编译内部裂痕", Float) = 0
+        [HideInInspector] _EnableInternalCracksDetail ("编译次级裂痕", Float) = 0
         [HideInInspector] _EnableMatCap ("编译 MatCap", Float) = 0
         [HideInInspector] _EnableInclusions ("编译絮状杂质", Float) = 0
         [HideInInspector] _EnableFireEmission ("编译外部火彩", Float) = 0
@@ -148,6 +149,7 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         [HideInInspector] _EnableFire ("旧火彩编译开关", Float) = 0
         [HideInInspector] _FireStrength ("旧火彩强度", Float) = 0.0
         [HideInInspector] _FireTint ("旧火彩染色", Color) = (1,1,1,1)
+        [HideInInspector] _VolumeNoise ("旧体积噪声", 2D) = "gray" {}
     }
 
     CGINCLUDE
@@ -160,7 +162,8 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
     #include "AutoLight.cginc"
     #include "UnityStandardUtils.cginc"
 
-    sampler2D _VolumeNoise;
+    UNITY_DECLARE_TEX2D(_CrackMainTex);
+    UNITY_DECLARE_TEX2D_NOSAMPLER(_CrackDetailTex);
     sampler2D _MainTex;
     UNITY_DECLARE_TEX2D(_OpacityMaskTex);
     sampler2D _GlowRamp;
@@ -333,6 +336,7 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
             #pragma fragment GemFragForwardSingle
             #pragma multi_compile_fwdbase
             #pragma shader_feature_local_fragment _GEM_INTERNAL_CRACKS
+            #pragma shader_feature_local_fragment _GEM_INTERNAL_CRACKS_DETAIL
             #pragma shader_feature_local_fragment _GEM_MATCAP
             #pragma shader_feature_local_fragment _GEM_INCLUSIONS
             #pragma shader_feature_local_fragment _GEM_FIRE_EMISSION

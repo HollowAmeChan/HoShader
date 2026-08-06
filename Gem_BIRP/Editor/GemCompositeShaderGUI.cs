@@ -12,12 +12,14 @@ namespace HoShader.GemBIRP.Editor
 
         private const string InternalFieldProperty = "_EnableInternalCracks";
         private const string InternalFieldKeyword = "_GEM_INTERNAL_CRACKS";
+        private const string InternalDetailProperty = "_EnableInternalCracksDetail";
+        private const string InternalDetailKeyword = "_GEM_INTERNAL_CRACKS_DETAIL";
         private const string MatCapProperty = "_EnableMatCap";
         private const string MatCapKeyword = "_GEM_MATCAP";
         private const string DynamicFibersProperty = "_EnableInclusions";
         private const string DynamicFibersKeyword = "_GEM_INCLUSIONS";
         private const string ContractVersionProperty = "_GemContractVersion";
-        private const float CurrentContractVersion = 2f;
+        private const float CurrentContractVersion = 3f;
 
         private static readonly ComponentDefinition InternalFieldComponent = new ComponentDefinition(
             "internal-field",
@@ -27,10 +29,11 @@ namespace HoShader.GemBIRP.Editor
             InternalFieldKeyword,
             new ComponentControl("_CrackStrength", 1f, ComponentControlKind.Strength, 1f),
             new ComponentControl("_CrackEmissionStrength", 1f, ComponentControlKind.Strength, 1f)).WithDefaults(
-                "_CrackStrength", "_CrackStrengthMask", "_CrackEmissionStrength", "_VolumeSpace", "_VolumeOffset", "_VolumeNoise",
-                "_StepLength", "_FieldStepFade", "_VolumeNoiseScale", "_VolumeMainPower",
+                "_CrackStrength", "_CrackStrengthMask", "_CrackEmissionStrength", "_VolumeSpace", "_VolumeOffset",
+                "_StepLength", "_FieldStepFade", "_VolumeNoiseScale", "_CrackMainTex", "_VolumeMainPower",
                 "_VolumeMainMultiply", "_VolumeSecondaryPower", "_VolumeSecondaryMultiply",
-                "_VolumeSecondaryIntersect", "_FieldMaskPower", "_InternalRayBend", "_UseSurfaceNoise",
+                "_CrackDetailTex", "_EnableInternalCracksDetail", "_VolumeSecondaryIntersect",
+                "_FieldMaskPower", "_InternalRayBend", "_UseSurfaceNoise",
                 "_SurfaceNoise", "_SurfaceNoiseScale", "_SurfaceNoiseStrength", "_SurfaceNoiseParallax",
                 "_GlowRamp", "_GlowTint", "_GlowContrast", "_GlowThicknessWeight",
                 "_GlowEdgeWeight", "_GlowFresnelWeight");
@@ -142,7 +145,7 @@ namespace HoShader.GemBIRP.Editor
                     {
                         DrawSection("internal-output", "输出", delegate
                         {
-                            DrawProperties("_CrackStrength", "_CrackEmissionStrength");
+                            DrawProperties("_CrackStrength", "_CrackEmissionStrength", "_FieldMaskPower");
                             DrawTexture("_CrackStrengthMask");
                         });
 
@@ -150,17 +153,26 @@ namespace HoShader.GemBIRP.Editor
                         {
                             DrawProperty("_VolumeSpace");
                             DrawVector3("_VolumeOffset");
-                            DrawTexture("_VolumeNoise", null, false);
-                            DrawProperties("_StepLength", "_FieldStepFade");
+                            DrawProperties("_VolumeNoiseScale", "_StepLength", "_FieldStepFade");
                         });
 
-                        DrawSection("noise-shaping", "噪声塑形", delegate
+                        DrawSection("crack-main", "主裂痕", delegate
                         {
-                            DrawProperties(
-                                "_VolumeNoiseScale", "_VolumeMainPower", "_VolumeMainMultiply",
-                                "_VolumeSecondaryPower", "_VolumeSecondaryMultiply", "_VolumeSecondaryIntersect",
-                                "_FieldMaskPower");
+                            DrawTexture("_CrackMainTex", null, false);
+                            DrawProperties("_VolumeMainPower", "_VolumeMainMultiply");
                         });
+
+                        DrawKeywordSection(
+                            "crack-detail",
+                            "次级裂痕",
+                            InternalDetailProperty,
+                            InternalDetailKeyword,
+                            delegate
+                            {
+                                DrawTexture("_CrackDetailTex", null, false);
+                                DrawProperties(
+                                    "_VolumeSecondaryPower", "_VolumeSecondaryMultiply", "_VolumeSecondaryIntersect");
+                            });
 
                         DrawSection("surface-noise", "折射与表面噪声", delegate
                         {
@@ -272,7 +284,9 @@ namespace HoShader.GemBIRP.Editor
         public override void ValidateMaterial(Material material)
         {
             MigrateMaterialContract(material);
+            NormalizeInternalDetailState(material);
             SetKeywordFromProperty(material, InternalFieldProperty, InternalFieldKeyword);
+            SetKeywordFromProperty(material, InternalDetailProperty, InternalDetailKeyword);
             SetKeywordFromProperty(material, MatCapProperty, MatCapKeyword);
             SetKeywordFromProperty(material, DynamicFibersProperty, DynamicFibersKeyword);
         }
@@ -285,9 +299,30 @@ namespace HoShader.GemBIRP.Editor
 
         private void SynchronizeKeywords()
         {
+            foreach (Object target in MaterialEditor.targets)
+            {
+                NormalizeInternalDetailState(target as Material);
+            }
             SynchronizeKeyword(InternalFieldProperty, InternalFieldKeyword);
+            SynchronizeKeyword(InternalDetailProperty, InternalDetailKeyword);
             SynchronizeKeyword(MatCapProperty, MatCapKeyword);
             SynchronizeKeyword(DynamicFibersProperty, DynamicFibersKeyword);
+        }
+
+        private static void NormalizeInternalDetailState(Material material)
+        {
+            if (material == null
+                || !material.HasProperty(InternalFieldProperty)
+                || !material.HasProperty(InternalDetailProperty)
+                || material.GetFloat(InternalFieldProperty) > 0.5f
+                || material.GetFloat(InternalDetailProperty) <= 0.5f)
+            {
+                return;
+            }
+
+            material.SetFloat(InternalDetailProperty, 0f);
+            SetKeyword(material, InternalDetailKeyword, false);
+            EditorUtility.SetDirty(material);
         }
 
         private static void MigrateMaterialContract(Material material)
@@ -312,6 +347,17 @@ namespace HoShader.GemBIRP.Editor
             if (material.HasProperty("_FiberStrength") && material.HasProperty("_InclusionStrength"))
             {
                 material.SetFloat("_InclusionStrength", material.GetFloat("_FiberStrength"));
+            }
+
+            if (material.HasProperty("_VolumeNoise") && material.HasProperty("_CrackMainTex"))
+            {
+                material.SetTexture("_CrackMainTex", material.GetTexture("_VolumeNoise"));
+            }
+
+            if (material.HasProperty(InternalDetailProperty))
+            {
+                material.SetFloat(InternalDetailProperty, 0f);
+                SetKeyword(material, InternalDetailKeyword, false);
             }
 
             if (material.HasProperty("_EnableInternalField") && material.HasProperty(InternalFieldProperty))

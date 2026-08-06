@@ -7,7 +7,7 @@
 ## 包信息
 
 - UPM 包名：`com.hoshader.gem-birp`
-- 当前版本：`0.6.0`
+- 当前版本：`0.6.1`
 - 最低 Unity：`2021.3.18f1`
 - 运行时目录：`Runtime/`
 
@@ -52,8 +52,8 @@ HoShader/Gem/BIRP/Crystal Gem Transparent
 组分标题栏提供：
 
 - 左侧编译开关：关闭后移除对应 Shader 变体代码和采样。
-- `?`：显示本组分职责、输入和当前编译状态。
-- `预设`：仅提供“默认”“禁用”“仅启用此组分”。
+- 说明图标：显示本组分职责、输入和当前编译状态。
+- 预设图标：仅提供“默认”“禁用”“仅启用此组分”。
 
 “禁用”只把主强度或布尔主控归零，不等于未编译，材质面板会明确区分两种状态。“仅启用此组分”不会改动任何编译关键词，只用于快速隔离视觉输出。
 
@@ -77,7 +77,7 @@ Composite 与 Transparent 使用同名的独立表面纹理：
 ## 透明组分
 
 - 屏幕折射：布尔主控，不使用强度遮罩；基础/色散/固定五采样模糊分别为 1/3/5 次 GrabPass 采样，色散与模糊关键词互斥且默认关闭。
-- 内部裂痕：`_GEM_INTERNAL_CRACKS`，体积步进重型组分。
+- 内部裂痕：`_GEM_INTERNAL_CRACKS` 负责主裂痕三向体积采样；默认关闭的 `_GEM_INTERNAL_CRACKS_DETAIL` 负责次级裂痕采样。
 - 絮状杂质：`_GEM_INCLUSIONS`，独立体积采样重型组分。
 - 内部焦散：`_GEM_CAUSTICS`，对象空间的低成本风格化聚光，不依赖其他内部组分。
 - MatCap：`_GEM_MATCAP`。
@@ -91,6 +91,7 @@ Composite 与 Transparent 使用同名的独立表面纹理：
 - ShadowCaster 和基础阴影采样已改为 Built-in 接口，阴影效果需要在目标项目中实际检查。
 - 透明版本使用 BIRP `GrabPass`，背景采样会增加一次屏幕拷贝，复杂场景应实际检查性能。
 - 旧 `_MaskTex`、`_RefractionStrength`、内部场、动态絮状和火彩参数由材质面板迁移到新契约；旧隐藏属性只用于迁移，不参与 HLSL 计算。
+- 旧 `_VolumeNoise.r` 的纹理引用会迁移到 `_CrackMainTex.r`。原 G 通道无法自动生成独立资源，需导出为灰度图后赋给 `_CrackDetailTex.r`，再开启“次级裂痕”编译开关。
 
 后续实验可以在 `Runtime/Shaders/` 下继续拆分文件，并在本 README 或 `CHANGELOG.md` 中记录重要变化。
 

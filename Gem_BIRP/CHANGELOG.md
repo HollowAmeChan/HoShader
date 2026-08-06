@@ -9,10 +9,16 @@
 - 添加默认未编译的 `_GEM_CAUSTICS` 内部焦散组分，提供独立强度遮罩、HDR 颜色、渐变、对象空间密度和可选主光方向权重。
 - 添加互斥的 `_GEM_REFRACTION_DISPERSION` 与 `_GEM_REFRACTION_BLUR`，将基础、色散和固定四方向模糊拆为 1/3/5 次 GrabPass 采样变体。
 - 为 Composite 与 Transparent 的 MatCap、反射和高光添加各自独立的 R 通道强度遮罩。
+- 将 `_VolumeNoise.r/g` 拆为 `_CrackMainTex.r` 与 `_CrackDetailTex.r`，并为次级裂痕添加默认关闭的 `_GEM_INTERNAL_CRACKS_DETAIL` 编译开关。
 
 ### 修复
 
 - 灰度控制纹理共享采样器状态，修复全部透明重型组分同时开启时超过 D3D11 像素阶段 16 个采样器上限的问题。
+- 材质面板的说明与预设按钮改为紧凑图标工具条，修复二级编译开关覆盖标题及面板状态文字被裁切的问题。
+
+### 迁移
+
+- 旧 `_VolumeNoise.r` 纹理引用迁移到 `_CrackMainTex.r`；原 G 通道需另行导出为灰度图并赋给 `_CrackDetailTex.r`。
 
 ## [0.6.0] - 2026-08-06
 
