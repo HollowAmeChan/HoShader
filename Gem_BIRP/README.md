@@ -7,7 +7,7 @@
 ## 包信息
 
 - UPM 包名：`com.hoshader.gem-birp`
-- 当前版本：`0.5.0`
+- 当前版本：`0.6.0`
 - 最低 Unity：`2021.3.18f1`
 - 运行时目录：`Runtime/`
 
@@ -21,15 +21,21 @@
 https://你的Git地址/HoShader.git?path=/Gem_BIRP
 ```
 
-## Composite Shader
+## Shader 入口
 
-当前包提供从原 URP 宝石核心移植到 Built-in Render Pipeline 的 Composite Shader：
+Composite：
 
 ```text
 HoShader/Gem/BIRP/Crystal Gem Composite
 ```
 
-文件位于 `Runtime/Shaders/CrystalGemComposite.shader`，核心实现位于同目录的 `crystal_gem_composite_core.hlsl`。它保留了原核心中的表面遮罩、法线、内部场、辉光、MatCap、动态絮状、阴影处理、高光和反射等效果。
+Transparent：
+
+```text
+HoShader/Gem/BIRP/Crystal Gem Transparent
+```
+
+两者都位于 `Runtime/Shaders/`。Composite 使用 Built-in 光照、阴影和反射探针；Transparent 使用命名 GrabPass 提供屏幕折射，不依赖 URP `_CameraOpaqueTexture`。
 
 使用方式：
 
@@ -37,21 +43,44 @@ HoShader/Gem/BIRP/Crystal Gem Composite
 2. 将 Shader 设置为 **HoShader > Gem > BIRP > Crystal Gem Composite**。
 3. 根据模型、光照和目标平台调整材质参数。
 
-透明版本入口：
-
-```text
-HoShader/Gem/BIRP/Crystal Gem Transparent
-```
-
-透明版本参考原仓库的屏幕空间折射、RGB 色散、反射、内部场、动态絮状和火彩。BIRP 版本通过 `GrabPass` 采样背景，不依赖 URP 的 `_CameraOpaqueTexture`；透明 Shader 使用单个双面 Pass，并通过 `SV_IsFrontFace` 处理背面贡献。
+新材质的重型可选组分默认不编译。Transparent 默认使用正面路径；双面透明和 VR 双眼采样仍属于后续验证范围。
 
 ## 材质面板
 
-Composite Shader 带有独立的中文材质面板，不依赖 lilPBR 编辑器代码。面板沿用原仓库的顶层与二级折叠结构，并参考 HoUnityTools 的中性 `helpBox` 面板格式；强调色只出现在面板标题。参数按表面、表面预处理、内部场与发光、MatCap、动态絮状、环境光、直接光与阴影、高光、反射和高级设置分组。
+两个 Shader 都使用独立的中文材质面板，不依赖 lilPBR、Poiyomi 或 lilToon 的 Editor 代码。面板采用中性 `helpBox` 外框和普通折叠行，强调色只用于面板标题。
 
-可选组分标题左侧的复选框是编译开关。当前支持内部场与发光、MatCap、动态絮状；关闭后对应代码不会进入该材质使用的 ForwardLit 片元变体。
+组分标题栏提供：
 
-公共面板基础位于 `Editor/HoShaderGUI.cs`，提供嵌套折叠、纹理行、Vector3、多材质关键字同步和高级材质设置。具体面板位于 `Editor/GemCompositeShaderGUI.cs`，这些代码仅在 Unity Editor 中编译，不会进入玩家构建。
+- 左侧编译开关：关闭后移除对应 Shader 变体代码和采样。
+- `?`：显示本组分职责、输入和当前编译状态。
+- `预设`：仅提供“默认”“禁用”“仅启用此组分”。
+
+“禁用”只把主强度或布尔主控归零，不等于未编译，材质面板会明确区分两种状态。“仅启用此组分”不会改动任何编译关键词，只用于快速隔离视觉输出。
+
+公共面板基础位于 `Editor/HoShaderGUI.cs`，具体面板位于 `Editor/GemCompositeShaderGUI.cs` 和 `Editor/GemTransparentShaderGUI.cs`。这些代码只在 Unity Editor 中编译，不会进入玩家构建。
+
+## 表面输入
+
+Composite 与 Transparent 使用同名的独立表面纹理：
+
+| 属性 | 数据 |
+| --- | --- |
+| `_MainTex.rgb` | 表面颜色 |
+| `_OpacityMaskTex.r` | 可见性 / Alpha 裁剪 |
+| `_EdgeMaskTex.r` | 边缘遮罩 |
+| `_ThicknessMaskTex.r` | 厚度遮罩 |
+| `_ParallaxHeightTex.r` | 表面视差高度 |
+| `_NormalMap` | 切线空间法线 |
+
+灰度纹理固定读取 R 通道，不提供通道选择。组分内部专用遮罩归各组分所有，例如 `_CrackStrengthMask`、`_InclusionStrengthMask` 和 `_FireStrengthMask`。
+
+## 透明组分
+
+- 屏幕折射：布尔主控，不使用强度遮罩；色散围绕绿色通道对称，默认关闭。
+- 内部裂痕：`_GEM_INTERNAL_CRACKS`，体积步进重型组分。
+- 絮状杂质：`_GEM_INCLUSIONS`，独立体积采样重型组分。
+- MatCap：`_GEM_MATCAP`。
+- 外部火彩：`_GEM_FIRE_EMISSION` 提供独立 HDR 自发光；`_GEM_FIRE_SPECTRAL` 才启用多光谱折返、灯光、探针和 GrabPass 激发。
 
 ## 迁移说明
 
@@ -60,6 +89,7 @@ Composite Shader 带有独立的中文材质面板，不依赖 lilPBR 编辑器�
 - 光照使用 Built-in 主光源，并在 `VERTEXLIGHT_ON` 变体中读取顶点附加光。
 - ShadowCaster 和基础阴影采样已改为 Built-in 接口，阴影效果需要在目标项目中实际检查。
 - 透明版本使用 BIRP `GrabPass`，背景采样会增加一次屏幕拷贝，复杂场景应实际检查性能。
+- 旧 `_MaskTex`、`_RefractionStrength`、内部场、动态絮状和火彩参数由材质面板迁移到新契约；旧隐藏属性只用于迁移，不参与 HLSL 计算。
 
 后续实验可以在 `Runtime/Shaders/` 下继续拆分文件，并在本 README 或 `CHANGELOG.md` 中记录重要变化。
 
@@ -74,6 +104,8 @@ Composite Shader 带有独立的中文材质面板，不依赖 lilPBR 编辑器�
 
 - 示例依赖场景中的反射探针或天空盒；没有环境反射时，反射效果会比较弱。
 - 当前为手写多 Pass Shader，Unity 会针对目标平台生成较多变体；复杂实验应在实际目标平台上检查编译和性能。
+- GrabPass 是屏幕空间近似，不提供真实厚度求交、真实多次折射或投射到其他物体的焦散。
+- 当前以 VRC PC/BIRP 为主，VR 双眼 GrabPass 与单通道立体纹理尚未验证。
 
 ## 开发规划
 
