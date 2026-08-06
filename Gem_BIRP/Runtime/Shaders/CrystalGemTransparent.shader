@@ -31,6 +31,8 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         [HDR] _RefractionTint ("折射染色", Color) = (1,1,1,1)
         _RefractionContrast ("折射对比", Range(0.25, 4.0)) = 1.2
         _ChromaticAberration ("色散", Range(-0.08, 0.25)) = 0.0
+        _RefractionBlur ("折射模糊强度", Range(0.0, 1.0)) = 0.35
+        _RefractionBlurRadius ("折射模糊半径 (像素)", Range(0.0, 4.0)) = 1.25
         _CausticsStrength ("内部焦散强度", Range(0.0, 8.0)) = 1.0
         _CausticsStrengthMask ("内部焦散强度遮罩 (R)", 2D) = "white" {}
         [NoScaleOffset] _CausticsRamp ("内部焦散渐变", 2D) = "white" {}
@@ -130,6 +132,8 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         [HideInInspector] _EnableFireEmission ("编译外部火彩", Float) = 0
         [HideInInspector] _EnableSpectralFire ("编译高成本光谱折返", Float) = 0
         [HideInInspector] _EnableCaustics ("编译内部焦散", Float) = 0
+        [HideInInspector] _EnableRefractionDispersion ("编译折射色散", Float) = 0
+        [HideInInspector] _EnableRefractionBlur ("编译折射模糊", Float) = 0
         [HideInInspector] _RefractionStrength ("旧折射强度", Float) = 0.04
         [HideInInspector] _ThicknessParallaxStrength ("旧厚度视差强度", Float) = 1.0
         [HideInInspector] _GemContractVersion ("材质契约版本", Float) = 0
@@ -203,6 +207,8 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         float4 _RefractionTint;
         float _RefractionContrast;
         float _ChromaticAberration;
+        float _RefractionBlur;
+        float _RefractionBlurRadius;
 
         float _CausticsStrength;
         float4 _CausticsStrengthMask_ST;
@@ -323,6 +329,8 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
             #pragma shader_feature_local_fragment _GEM_FIRE_EMISSION
             #pragma shader_feature_local_fragment _GEM_FIRE_SPECTRAL
             #pragma shader_feature_local_fragment _GEM_CAUSTICS
+            #pragma shader_feature_local_fragment _GEM_REFRACTION_DISPERSION
+            #pragma shader_feature_local_fragment _GEM_REFRACTION_BLUR
             ENDCG
         }
     }

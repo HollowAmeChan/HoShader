@@ -824,6 +824,21 @@ half3 GemSampleSceneColor(float2 uv)
     return tex2D(_GemBackgroundTexture, GemClampScreenUV(uv)).rgb;
 }
 
+#if defined(_GEM_REFRACTION_BLUR)
+half3 GemSampleRefractionBlur(float2 centerUV)
+{
+    float2 pixelRadius = _GemBackgroundTexture_TexelSize.xy * max(_RefractionBlurRadius, 0.0h);
+    half3 center = GemSampleSceneColor(centerUV);
+    half3 blurred = center * 2.0h;
+    blurred += GemSampleSceneColor(GemResolveSafeScreenUV(centerUV, float2(pixelRadius.x, 0.0)));
+    blurred += GemSampleSceneColor(GemResolveSafeScreenUV(centerUV, float2(-pixelRadius.x, 0.0)));
+    blurred += GemSampleSceneColor(GemResolveSafeScreenUV(centerUV, float2(0.0, pixelRadius.y)));
+    blurred += GemSampleSceneColor(GemResolveSafeScreenUV(centerUV, float2(0.0, -pixelRadius.y)));
+    blurred *= (1.0h / 6.0h);
+    return lerp(center, blurred, saturate(_RefractionBlur));
+}
+#endif
+
 half3 CrystalRefraction(GemVaryings input, GemSurface surface)
 {
     float2 screenUV = GemClampScreenUV(GemGetScreenUV(input));
@@ -846,16 +861,20 @@ half3 CrystalRefraction(GemVaryings input, GemSurface surface)
     float2 offset = normalVS
         * aspectCorrection
         * (_RefractionDistortion * refractionFresnel * thicknessWeight * iorWeight);
-    half chromatic = GemClamp(_ChromaticAberration, -0.95h, 0.95h);
-
-    float2 uvR = GemResolveSafeScreenUV(screenUV, offset * (1.0h - chromatic));
-    float2 uvG = GemResolveSafeScreenUV(screenUV, offset);
-    float2 uvB = GemResolveSafeScreenUV(screenUV, offset * (1.0h + chromatic));
-
+    float2 centerUV = GemResolveSafeScreenUV(screenUV, offset);
     half3 refracted;
-    refracted.r = GemSampleSceneColor(uvR).r;
-    refracted.g = GemSampleSceneColor(uvG).g;
-    refracted.b = GemSampleSceneColor(uvB).b;
+    #if defined(_GEM_REFRACTION_BLUR)
+        refracted = GemSampleRefractionBlur(centerUV);
+    #elif defined(_GEM_REFRACTION_DISPERSION)
+        half chromatic = GemClamp(_ChromaticAberration, -0.95h, 0.95h);
+        float2 uvR = GemResolveSafeScreenUV(screenUV, offset * (1.0h - chromatic));
+        float2 uvB = GemResolveSafeScreenUV(screenUV, offset * (1.0h + chromatic));
+        refracted.r = GemSampleSceneColor(uvR).r;
+        refracted.g = GemSampleSceneColor(centerUV).g;
+        refracted.b = GemSampleSceneColor(uvB).b;
+    #else
+        refracted = GemSampleSceneColor(centerUV);
+    #endif
     refracted *= max(_RefractionTint.rgb, half3(0.0h, 0.0h, 0.0h));
     return GemApplyContrast(refracted, _RefractionContrast);
 }

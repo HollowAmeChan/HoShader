@@ -22,6 +22,10 @@ namespace HoShader.GemBIRP.Editor
         private const string SpectralFireKeyword = "_GEM_FIRE_SPECTRAL";
         private const string CausticsProperty = "_EnableCaustics";
         private const string CausticsKeyword = "_GEM_CAUSTICS";
+        private const string RefractionDispersionProperty = "_EnableRefractionDispersion";
+        private const string RefractionDispersionKeyword = "_GEM_REFRACTION_DISPERSION";
+        private const string RefractionBlurProperty = "_EnableRefractionBlur";
+        private const string RefractionBlurKeyword = "_GEM_REFRACTION_BLUR";
         private const string ContractVersionProperty = "_GemContractVersion";
         private const float CurrentContractVersion = 3f;
 
@@ -93,7 +97,8 @@ namespace HoShader.GemBIRP.Editor
             null,
             new ComponentControl("_EnableRefraction", 1f, ComponentControlKind.Toggle, 1f)).WithDefaults(
                 "_Opacity", "_OpticalBlend", "_BaseTintStrength", "_EnableRefraction", "_IOR", "_RefractionDistortion",
-                "_RefractionFresnelPower", "_RefractionTint", "_RefractionContrast", "_ChromaticAberration");
+                "_RefractionFresnelPower", "_RefractionTint", "_RefractionContrast", "_ChromaticAberration",
+                "_RefractionBlur", "_RefractionBlurRadius");
 
         private static readonly ComponentDefinition ReflectionComponent = new ComponentDefinition(
             "reflection",
@@ -161,7 +166,8 @@ namespace HoShader.GemBIRP.Editor
                     {
                         DrawProperties(
                             "_EnableRefraction", "_Opacity", "_OpticalBlend", "_BaseTintStrength", "_IOR", "_RefractionDistortion",
-                            "_RefractionFresnelPower", "_RefractionTint", "_RefractionContrast", "_ChromaticAberration");
+                            "_RefractionFresnelPower", "_RefractionTint", "_RefractionContrast");
+                        DrawRefractionFeatureSections();
                     });
                 });
 
@@ -262,12 +268,15 @@ namespace HoShader.GemBIRP.Editor
         public override void ValidateMaterial(Material material)
         {
             MigrateMaterialContract(material);
+            NormalizeRefractionFeatureState(material);
             SetKeywordFromProperty(material, InternalFieldProperty, InternalFieldKeyword);
             SetKeywordFromProperty(material, MatCapProperty, MatCapKeyword);
             SetKeywordFromProperty(material, DynamicFibersProperty, DynamicFibersKeyword);
             SetKeywordFromProperty(material, FireProperty, FireKeyword);
             SetKeywordFromProperty(material, SpectralFireProperty, SpectralFireKeyword);
             SetKeywordFromProperty(material, CausticsProperty, CausticsKeyword);
+            SetKeywordFromProperty(material, RefractionDispersionProperty, RefractionDispersionKeyword);
+            SetKeywordFromProperty(material, RefractionBlurProperty, RefractionBlurKeyword);
         }
 
         public override void AssignNewShaderToMaterial(Material material, Shader oldShader, Shader newShader)
@@ -278,12 +287,76 @@ namespace HoShader.GemBIRP.Editor
 
         private void SynchronizeKeywords()
         {
+            foreach (Object target in MaterialEditor.targets)
+            {
+                NormalizeRefractionFeatureState(target as Material);
+            }
             SynchronizeKeyword(InternalFieldProperty, InternalFieldKeyword);
             SynchronizeKeyword(MatCapProperty, MatCapKeyword);
             SynchronizeKeyword(DynamicFibersProperty, DynamicFibersKeyword);
             SynchronizeKeyword(FireProperty, FireKeyword);
             SynchronizeKeyword(SpectralFireProperty, SpectralFireKeyword);
             SynchronizeKeyword(CausticsProperty, CausticsKeyword);
+            SynchronizeKeyword(RefractionDispersionProperty, RefractionDispersionKeyword);
+            SynchronizeKeyword(RefractionBlurProperty, RefractionBlurKeyword);
+        }
+
+        private void DrawRefractionFeatureSections()
+        {
+            EditorGUI.BeginChangeCheck();
+            bool dispersionEnabled = DrawKeywordSection(
+                "refraction-dispersion",
+                "折射色散",
+                RefractionDispersionProperty,
+                RefractionDispersionKeyword,
+                delegate { DrawProperty("_ChromaticAberration"); });
+            bool dispersionChanged = EditorGUI.EndChangeCheck();
+            if (dispersionChanged && dispersionEnabled)
+            {
+                DisableRefractionFeature(RefractionBlurProperty, RefractionBlurKeyword, "关闭折射模糊");
+            }
+
+            EditorGUI.BeginChangeCheck();
+            bool blurEnabled = DrawKeywordSection(
+                "refraction-blur",
+                "低成本折射模糊",
+                RefractionBlurProperty,
+                RefractionBlurKeyword,
+                delegate { DrawProperties("_RefractionBlur", "_RefractionBlurRadius"); });
+            bool blurChanged = EditorGUI.EndChangeCheck();
+            if (blurChanged && blurEnabled)
+            {
+                DisableRefractionFeature(RefractionDispersionProperty, RefractionDispersionKeyword, "关闭折射色散");
+            }
+        }
+
+        private void DisableRefractionFeature(string propertyName, string keyword, string undoLabel)
+        {
+            MaterialProperty property = GetProperty(propertyName);
+            if (property == null || (!property.hasMixedValue && property.floatValue <= 0.5f))
+            {
+                return;
+            }
+
+            MaterialEditor.RegisterPropertyChangeUndo(undoLabel);
+            property.floatValue = 0f;
+            SynchronizeKeyword(propertyName, keyword);
+        }
+
+        private static void NormalizeRefractionFeatureState(Material material)
+        {
+            if (material == null
+                || !material.HasProperty(RefractionDispersionProperty)
+                || !material.HasProperty(RefractionBlurProperty)
+                || material.GetFloat(RefractionDispersionProperty) <= 0.5f
+                || material.GetFloat(RefractionBlurProperty) <= 0.5f)
+            {
+                return;
+            }
+
+            material.SetFloat(RefractionBlurProperty, 0f);
+            SetKeyword(material, RefractionBlurKeyword, false);
+            EditorUtility.SetDirty(material);
         }
 
         private static void MigrateMaterialContract(Material material)
