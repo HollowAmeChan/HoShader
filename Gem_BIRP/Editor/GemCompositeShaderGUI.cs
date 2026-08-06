@@ -64,7 +64,7 @@ namespace HoShader.GemBIRP.Editor
         private static readonly ComponentDefinition FacetNormalComponent = new ComponentDefinition(
             "facet-normal",
             "程序化逐面次级法线",
-            "在对象空间用确定性 3D Voronoi 晶胞生成表面细节法线。它只改变光照法线，不改变几何、视差或内部步进；关闭编译后不会保留晶胞搜索。",
+            "在对象空间用确定性 3D Voronoi 晶胞生成表面细节法线。它只改变公共法线输入，不改变几何、视差或透明度；光照、反射、折射和内部路径都会读取该法线。",
             FacetNormalProperty,
             FacetNormalKeyword,
             new ComponentControl("_FacetNormalStrength", 0f, ComponentControlKind.Strength, 1f)).WithDefaults(
