@@ -7,7 +7,7 @@
 ## 包信息
 
 - UPM 包名：`com.hoshader.gem-birp`
-- 当前版本：`0.6.1`
+- 当前版本：`0.7.0`
 - 最低 Unity：`2021.3.18f1`
 - 运行时目录：`Runtime/`
 
@@ -76,7 +76,7 @@ Composite 与 Transparent 使用同名的独立表面纹理：
 
 ## 透明组分
 
-- 屏幕折射：布尔主控，不使用强度遮罩；基础/色散/固定五采样模糊分别为 1/3/5 次 GrabPass 采样，色散与模糊关键词互斥且默认关闭。
+- 屏幕折射：布尔主控，不使用强度遮罩；基础/色散/固定五采样模糊分别为 1/3/5 次 GrabPass 采样，色散与模糊关键词互斥且默认关闭。环境支撑使用一次解析式代理出口和反射探针，普通透射保留少量环境颜色，屏幕边缘与代理全反射会提高回退权重；强度设为 0 时跳过这部分计算。
 - 内部裂痕：`_GEM_INTERNAL_CRACKS` 负责主裂痕三向体积采样；默认关闭的 `_GEM_INTERNAL_CRACKS_DETAIL` 负责次级裂痕采样。
 - 絮状杂质：`_GEM_INCLUSIONS`，独立体积采样重型组分。
 - 内部焦散：`_GEM_CAUSTICS`，对象空间的低成本风格化聚光，不依赖其他内部组分。
@@ -107,8 +107,11 @@ Composite 与 Transparent 使用同名的独立表面纹理：
 - 示例依赖场景中的反射探针或天空盒；没有环境反射时，反射效果会比较弱。
 - 当前为手写多 Pass Shader，Unity 会针对目标平台生成较多变体；复杂实验应在实际目标平台上检查编译和性能。
 - GrabPass 是屏幕空间近似，不提供真实厚度求交、真实多次折射或投射到其他物体的焦散。
+- 透明版的代理出口假定模型枢轴位于宝石附近，并以当前表面点到枢轴的距离构造切点球；枢轴严重偏移时应关闭环境支撑或修正模型枢轴。
 - 当前以 VRC PC/BIRP 为主，VR 双眼 GrabPass 与单通道立体纹理尚未验证。
 
 ## 开发规划
 
 透明版本的折射与组分拆分规划见 [`Documentation~/TransparentRefractionPlan.md`](Documentation~/TransparentRefractionPlan.md)。
+
+透射发黑的原因、当前回退链和后续双界面方案见 [`Documentation~/TransmissionBlackFallback.md`](Documentation~/TransmissionBlackFallback.md)。
