@@ -11,6 +11,149 @@
 - GrabPass 是屏幕空间近似，不提供真实光线追踪、真实厚度求交或真实场景接收焦散。
 - 重型组分必须有本地编译开关，并且默认关闭。
 
+## 本机参考实现
+
+后续实现不能只凭当前移植代码继续修补。每个阶段开始前都要重新对照以下两个本机仓库，确认它们已经解决的 BIRP/VRC 问题。
+
+### Poiyomi
+
+仓库：
+
+```text
+D:\Unity_Project\BreakWarudo\Assets\_PoiyomiShaders
+```
+
+主要入口：
+
+```text
+Shaders\9.0\Toon\Poiyomi Toon Grab Pass.shader
+ModularShader\Editor\Poi_RenderPresets\VRLM_GrabPassPresets.asset
+poiToonPresets.txt
+```
+
+重点学习：
+
+- 命名 GrabPass、正确屏幕 UV、投影翻转、宽高比和视距衰减。
+- IOR/Fresnel 折射偏移、RGB 色散、线性 Clamp 屏幕采样。
+- EarlyZ、透明混合预设和材质 Alpha/Blend Map 的处理方式。
+- 折射与模糊互斥、高成本功能的显式警告。
+- 属性驱动的折叠、HelpBox、启用状态和预设动作。
+
+明确不引入：
+
+- Thry/Poiyomi 的完整 Inspector、锁定优化器和生成式 Modular Shader 框架。
+- 全局 Mask 系统、任意混合模式、AudioLink 和与宝石无关的模块。
+- Poiyomi 的高方向数/高质量模糊采样。
+
+本机 Poiyomi 目录受其 EULA 限制。这里只研究公开可见的行为、参数组织和算法思路，重新独立实现所需功能，不复制或再分发它的 Shader、模板、预设或 Editor 代码。
+
+### lilToon
+
+仓库：
+
+```text
+D:\Unity_Fork\jp.lilxyzw.liltoon-2.3.4
+```
+
+主要入口：
+
+```text
+Shader\lts_gem.shader
+Shader\lts_ref.shader
+Shader\lts_ref_blur.shader
+Shader\Includes\lil_pass_forward_gem.hlsl
+Shader\Includes\lil_common_frag.hlsl
+Shader\Includes\lil_common_input.hlsl
+Shader\Includes\lil_common_macro.hlsl
+Editor\lilInspector\lilMainInspectorGUI.cs
+Editor\lilInspector\lilSettingAndPresetGUI.cs
+```
+
+重点学习：
+
+- BIRP 下的 `ComputeGrabScreenPos` 封装和线性 Clamp 背景采样。
+- Gem 的 GrabPass 色散、反射色散、环境对比和程序化内部闪光。
+- Refraction/Refraction Blur 的颜色染色、粗糙模糊和反射合成顺序。
+- Gem 预处理 Pass、正反面处理和透明队列设置。
+- VR Parallax 的接口形态先记录，按当前计划暂不实现。
+- Inspector 的属性分组、折叠、预设和材质迁移方式。
+
+lilToon 使用 MIT License。如果后续直接或实质复用其代码，必须在包内保留对应版权和许可文本；如果只参考算法，也要在实现记录中注明来源。
+
+### 阶段对照要求
+
+| 我们的阶段 | Poiyomi 必查 | lilToon 必查 |
+|---|---|---|
+| 公共组分 UI | 属性动作、HelpBox、GrabPass Preset | Inspector 分组、Preset GUI、材质迁移 |
+| 稳定折射 | Refraction、`applyGrabEffects`、EarlyZ | `lilTransformCStoSS`、Gem Refraction |
+| 色散/模糊 | RGB 抓屏和多方向 Blur | Gem 色散、Refraction Blur |
+| 透明合成 | Grab 混合、Alpha、Blend Map | Gem 预处理与反射合成 |
+| 火彩 | 只参考通用自发光/高光组织 | Gem Particle、背面反射色散 |
+| VR（暂缓） | 单通道立体屏幕纹理 | VR Parallax、立体 UV 处理 |
+
+每阶段需要记录四项结论：参考实现解决了什么、吃什么输入、成本是什么、我们采用或拒绝什么。不能因为参考仓库功能更多就扩大当前组分边界。
+
+## 本机测试工程与资源索引
+
+以下路径是本机开发环境中的验证入口，不属于 `HoShader` 包内容，也不会被复制或提交到本仓库。
+
+### BreakWarudo 测试工程
+
+```text
+工程：D:\Unity_Project\BreakWarudo
+版本：Unity 2021.3.45f2（满足本包要求的 Unity 2021.3.18 以上）
+编辑器：D:\Unity\Unity 2021.3.45f2\Editor\Unity.exe
+场景：Assets\Hollow\ho宝石shader测试\Scene.unity
+```
+
+`Packages/manifest.json` 通过本地路径引用当前包：
+
+```text
+file:D:/Unity_Fork/HoShader/Gem_BIRP
+```
+
+每次修改 shader、HLSL 或 Editor UI 后，优先用这个工程进行导入/编译回归；测试工程的 `Library`、导入缓存和材质实例不应提交到 `HoShader`。
+
+### 宝石测试资源
+
+```text
+Assets\Hollow\ho宝石shader测试\Scene.unity
+Assets\Hollow\ho宝石shader测试\普通.mat
+Assets\Hollow\ho宝石shader测试\半透.mat
+Assets\Hollow\ho宝石shader测试\lil.mat
+Assets\Hollow\ho宝石shader测试\模型资产\DiamondRing.fbx
+Assets\Hollow\ho宝石shader测试\模型资产\DiamondRing2.fbx
+Assets\Hollow\ho宝石shader测试\模型资产\DiamondRing3.obj
+Assets\Hollow\ho宝石shader测试\模型资产\Diamonds.obj
+Assets\Hollow\ho宝石shader测试\模型资产\Diamonds2.obj
+Assets\Hollow\ho宝石shader测试\模型资产\PearlDiamond.fbx
+```
+
+- `普通.mat`：当前场景中已经挂载的 Composite 回归材质，用于检查表面输入、组分开关和 UI 迁移。
+- `半透.mat`：Transparent 回归材质，当前各可选重组分默认关闭；后续用于正面 GrabPass 折射、旋转稳定性和透明排序测试。
+- `lil.mat`：lilToon Gem 视觉对照材质，只用于观察整体亮度、边缘高光和折射观感，不作为代码依赖。
+- `模型资产`：从平面戒指、尖晶体到多实例宝石的几何回归集合，用于覆盖不同法线、厚度和屏幕占比。
+
+### 本机参考资源（只读）
+
+```text
+Poiyomi：D:\Unity_Project\BreakWarudo\Assets\_PoiyomiShaders
+  Presets\SectionPresets\PBR\SP_Gem.mat
+  Presets\SectionPresets\PBR\Gems\SP_Diamond.mat
+  Textures\Shapes\Normals\T_crystal_N.jpg
+lilToon：D:\Unity_Fork\jp.lilxyzw.liltoon-2.3.4
+```
+
+Poiyomi 的 EULA 只允许在本机参考，不能把 shader、preset 或 Editor 代码复制进本包；lilToon 的 MIT 条款允许代码复用，但当前实现仍以独立的 HoShader 组分契约为准。上述资源只记录索引，不能被运行时路径或包内 GUID 依赖。
+
+### 回归顺序
+
+1. 打开 `Scene.unity`，确认三个 shader 均能被 Unity 导入，Console 中没有 ShaderLab、HLSL 或 C# 编译错误。
+2. 旋转使用 `普通.mat` 的模型，检查表面输入拆分、组分主强度、禁用预设和“仅启用此组分”是否只改变预期组分。
+3. 切换 `半透.mat`，从正面、斜视角和屏幕边缘观察 GrabPass 折射；连续旋转模型时不应出现由屏幕坐标翻转造成的颜色跳变。
+4. 使用 `DiamondRing*.fbx`、`Diamonds*.obj` 和 `PearlDiamond.fbx` 交叉检查法线方向、薄片几何和多实例场景。
+5. 以 `lil.mat` 做最终观感对照；只比较好看、稳定和成本，不追求逐像素一致。
+
 ## 当前问题
 
 当前透明版本把多个效果放在同一个双面透明 Pass 中，主要风险如下：
@@ -63,6 +206,39 @@ GemComponentOutput {
 
 组分可以读取共享上下文和自己的材质输入，但不能读取别的组分的中间颜色。
 
+### 组分主控制契约
+
+每个视觉输出组分在折叠内容最顶部提供一个主控制，但不强求所有组分使用同一种形式：
+
+1. 适合连续混合的组分使用“最终强度”，需要局部控制时再增加独立的单通道强度遮罩。
+2. 不适合连续混合或难以定义最终权重的组分使用布尔“启用”。
+
+使用强度遮罩时统一读取 R 通道，默认白色：
+
+```text
+componentWeight = max(ComponentStrength, 0)
+                * saturate(Sample(ComponentStrengthMask).r);
+```
+
+没有强度遮罩时只使用最终强度。布尔组分则在关闭时返回中性结果，不为统一接口额外采样一张遮罩。
+
+基础表面是输入层，不增加主控制；表面视差是坐标工具，使用自己的偏移强度。色散、模糊、细节裂隙等属于父组分的子功能，使用父组分主控制，不再各自增加总强度或强度遮罩。
+
+目标控制形式：
+
+| 组分 | 主控制 | 强度遮罩 |
+|---|---|---|
+| 屏幕折射 | `_EnableRefraction` 布尔 | 无 |
+| 反射 | `_ReflectionStrength` | `_ReflectionStrengthMask` |
+| 表面高光 | `_HighlightStrength` | `_HighlightStrengthMask` |
+| MatCap | `_MatCapStrength` | 可选 `_MatCapStrengthMask` |
+| 内部裂隙 | `_CrackStrength` | `_CrackStrengthMask` |
+| 絮状杂质 | `_InclusionStrength` | `_InclusionStrengthMask` |
+| 内部焦散 | `_CausticsStrength` | `_CausticsStrengthMask` |
+| 外部火彩 | `_FireEmissionStrength` | 可选 `_FireStrengthMask` |
+
+屏幕折射不提供强度遮罩。现有 `_RefractionStrength` 继续表示屏幕偏移含义，但为避免与组分强度混淆，目标名称改为 `_RefractionDistortion`；折射整体启停由 `_EnableRefraction` 控制。
+
 ## 纹理输入契约
 
 控制数据不再打包到 RGBA 的不同通道。每种语义使用独立的灰度纹理槽，Shader 固定读取 R 通道，UI 不提供通道选择器。
@@ -93,7 +269,6 @@ GemComponentOutput {
 
 基础表面只保存真正跨组分共享的表面信息。某个组分专用的遮罩必须归该组分所有：
 
-- 折射遮罩放在“屏幕折射”组，只控制折射混合。
 - MatCap 遮罩放在“MatCap”组，只控制 MatCap。
 - 裂隙遮罩放在“内部裂隙”组，只控制裂隙。
 - 杂质遮罩放在“絮状杂质”组，只控制杂质。
@@ -102,7 +277,9 @@ GemComponentOutput {
 
 不是每个组分都必须提供遮罩；只有确实需要局部控制时才添加。添加后统一使用独立灰度纹理并读取 R 通道，不进入全局 Mask 图集。
 
-组分关闭时，它的遮罩采样和 UV 计算必须一并从对应编译变体中消失。任何组分不得读取另一个组分的遮罩，即使两张纹理当前看起来相同。
+强度遮罩只在连续混合和空间局部控制都有明确意义时添加，不是所有组分的固定输入。一个组分仍然可以另有专用形态遮罩，但两者职责不能混用：强度遮罩控制最终影响范围，形态遮罩只参与组分内部生成。
+
+组分未编译时，它的遮罩采样和 UV 计算必须一并从对应变体中消失。视觉禁用只保证最终影响归零，不承诺移除遮罩采样。任何组分不得读取另一个组分的遮罩，即使两张纹理当前看起来相同。
 
 ### 内部裂隙纹理
 
@@ -152,7 +329,7 @@ GemComponentOutput {
 
 职责：从 GrabPass 背景得到主透射颜色。
 
-输入：GrabPass 纹理、表面法线、视线方向、Fresnel、厚度、`_IOR`、折射强度、折射染色、对比度，以及可选的折射专用遮罩。
+输入：GrabPass 纹理、表面法线、视线方向、Fresnel、厚度、`_EnableRefraction`、`_IOR`、`_RefractionDistortion`、折射染色和对比度。折射不读取强度遮罩。
 
 输出：透射颜色和透射权重。
 
@@ -377,13 +554,15 @@ FireEmission = FireSignal.intensity
 
 注意：关键词数量不能无限拆分。只有会移除大量循环、GrabPass 采样或大型函数的组分才使用编译开关；普通强度为零的轻量计算可以用运行时分支处理。
 
+强度为零只表示视觉上禁用，不表示零成本。只要编译关键词仍然开启，相关代码、纹理和循环就仍属于当前 Shader 变体；实现可以使用早退减少部分运行时工作，但 UI 和文档不能把它等同于“未编译”。
+
 ## UI 规划
 
 透明 Shader 的顶层面板调整为以下顺序，默认全部折叠；带编译开关的组分默认关闭：
 
 1. **基础表面**：颜色、可见度、边缘、厚度和法线各自使用独立纹理行。
 2. **表面视差**：显示独立高度图和强度，提示“只影响纹理采样”。
-3. **屏幕折射**：IOR、折射强度、Fresnel、折射染色、对比度。
+3. **屏幕折射**：启用开关、IOR、折射偏移、Fresnel、折射染色、对比度，不显示强度遮罩。
 4. **色散**：单独的编译开关，提示“增加背景采样”。
 5. **反射与高光**：平滑度、探针反射、主光高光。
 6. **MatCap**：编译开关，提示“稳定风格层，不依赖环境”。
@@ -395,7 +574,71 @@ FireEmission = FireSignal.intensity
 
 组分专用遮罩显示在对应折叠内部，紧跟该组分的主纹理或强度；基础表面不集中展示这些遮罩。关闭带关键词的组分时，其整个内容区（包括遮罩）置灰或隐藏。
 
-每个折叠标题只显示一条短提示，例如：
+每个视觉输出组分展开后的第一项固定为它的主控制：连续组分显示“组分强度”，离散组分显示“启用”。只有确实适合空间混合的组分才在下一行显示“强度遮罩”，再显示形态、颜色、自发光、动画等内部参数。
+
+### 组分标题栏工具区
+
+每个独立组分的标题栏右侧不再显示无操作价值的简短文字，改为统一的功能区。按钮从左到右为：
+
+```text
+[说明开关] [预设下拉框]
+```
+
+预设下拉框固定在最右侧，并直接承担原重置按钮的职责，不再保留独立重置按钮。
+
+公共 `HoShaderGUI` 提供以下能力，具体 ShaderGUI 只声明元数据：
+
+- 组分唯一 ID、显示名称、默认折叠状态。
+- 组分属性列表和默认值，用于应用“默认”。
+- 组分编译属性和关键词。
+- 固定的三项组分预设行为。
+- 说明文本。
+
+预设操作必须使用 Unity Undo，并支持多材质编辑。除明确的“仅启用此组分”外，预设不能改动其他组分。
+
+### 组分说明框
+
+说明开关只影响 Editor UI，不进入 Shader 关键字和运行时变体。打开后在组分内容顶部显示一个简短说明框，固定包含：
+
+- 这个组分负责什么视觉结果。
+- 它读取哪些纹理、几何数据、光源或屏幕数据。
+- 它会影响哪些最终输出。
+- 是否包含 GrabPass、探针采样、体积步进或额外采样。
+- 视觉禁用会隐藏什么、未编译才会移除什么计算。
+- 与其他组分明确不共享什么数据。
+
+说明框默认关闭，并记住每个组分自己的 Editor 展开状态。说明文字由 `HoShaderGUI` 的组分元数据提供，不在 Shader 属性名称中重复塞入长描述。
+
+### 调试友好的参数与预设
+
+不增加运行时调试模式、调试关键词、额外片元分支或专用调试输出。调试依靠组分预设和清晰的默认参数完成，对最终 Shader 没有额外成本。
+
+每个视觉输出组分只提供三项：
+
+- `默认`：恢复当前组分的默认参数，不改变当前编译开关，不影响其他组分。
+- `禁用`：把当前组分的主控制设为中性值，即强度设为 0 或布尔设为 false；保留所有内部参数和编译状态。
+- `仅启用此组分`：当前主控制处于中性值时恢复为声明的默认值，并把其他视觉输出组分的主控制设为中性值；不修改任何组分的编译开关。
+
+“仅启用此组分”是 Editor 中的一次性材质操作，不是 Shader 调试模式。它可以修改其他组分的强度或布尔主控制，因此必须支持完整 Undo，并且不能修改基础表面、编译关键词或其他内部参数。当前组分如果处于“未编译”状态，该菜单项应不可用，并提示用户先打开编译开关。
+
+UI 必须明确区分三个状态：
+
+- `启用`：组分已编译，且强度大于 0 或布尔主控制为 true。
+- `禁用（仍已编译）`：组分已编译，但强度为 0 或布尔主控制为 false；仍可能产生运行成本。
+- `未编译`：对带编译开关的组分，关键词关闭，相关代码不进入当前变体。始终编译的轻量核心组分没有这一状态。
+
+编译开关仍位于标题左侧。主控制处于中性值且关键词开启时，在组分内容顶部显示简短提示：“当前仅隐藏效果，组分仍已编译”；不能把这条状态塞回标题栏右侧工具区。
+
+参数设计本身也要利于调试：
+
+- 默认纹理和默认强度必须让组分启用后就能得到清楚、可辨认的效果。
+- 强度组分的默认强度必须是明确的非零值，布尔组分默认值必须能形成可辨认结果；存在强度遮罩时默认白色。
+- 形态、颜色、自发光和动画参数分开，能够逐层加回效果。
+- 随机、流动、环境触发和细节层默认可以单独归零。
+- 重型子组分有独立编译开关，可以从最小实现逐项开启。
+- 不再增加“清晰展示”“低成本”等额外预设；调试友好性由默认参数和参数分层本身保证。
+
+组分说明框关闭时，标题栏只保留折叠箭头、编译开关和功能区；说明框打开时再显示完整输入/影响描述。例如：
 
 - `屏幕折射  | 输入：背景 + 法线 + 厚度 | 成本：中`
 - `表面输入  | 独立灰度图：可见度/边缘/厚度/高度`
@@ -404,13 +647,14 @@ FireEmission = FireSignal.intensity
 - `内部焦散  | 输入：厚度 + 光向 | 成本：中`
 - `外部火彩  | 输出：HDR 自发光 | 输入：视角/可选激发`
 
-UI 不显示每个内部函数的技术细节，不把环境控制做成大型面板，也不把所有参数染成彩色。公共提示、折叠、编译状态和输入摘要应由 `HoShaderGUI` 提供，具体 ShaderGUI 只声明组分和参数顺序。
+UI 不显示每个内部函数的技术细节，不把环境控制做成大型面板，也不把所有参数染成彩色。公共折叠、标题栏功能区、三项预设、说明框和编译状态应由 `HoShaderGUI` 提供，具体 ShaderGUI 只声明组分和参数顺序。
 
 ## 实施顺序与验收
 
 ### 阶段 0：文档和接口
 
 - 固定 `GemSurfaceContext` 和 `GemComponentOutput` 的职责。
+- 为每个视觉输出组分声明强度或布尔主控制，仅在有意义时提供单通道强度遮罩。
 - 将 `_MaskTex`、主纹理 Alpha 和旧 `_VolumeNoise.rg` 拆成独立纹理输入。
 - 用 `_GEM_INTERNAL_CRACKS`、`_GEM_INCLUSIONS` 替换旧组分关键词和参数前缀。
 - Transparent 与 Composite 统一表面纹理命名和默认值。
@@ -419,7 +663,17 @@ UI 不显示每个内部函数的技术细节，不把环境控制做成大型�
 
 验收：材质面板中每种表面信息都有独立纹理行；代码中不存在 `_MaskTex.r/g` 或主纹理 Alpha 的隐藏复用；关闭细节裂隙时不采样细节纹理；代码和 UI 不再出现含义不清的“内部场”或“动态絮状”。
 
-### 阶段 1：稳定折射
+### 阶段 1：公共组分 UI
+
+- 扩展 `HoShaderGUI` 的组分元数据和统一标题栏。
+- 将标题栏右侧摘要替换为说明按钮和最右侧预设下拉框，不保留重置按钮。
+- 完成“默认”“禁用”“仅启用此组分”三项操作、Undo 和多材质编辑。
+- 在 UI 中明确显示“禁用（仍已编译）”与“未编译”的区别。
+- 先给现有组分接入同一框架，再开始重写 Shader 逻辑。
+
+验收：每个视觉输出组分都只有三项预设，能够恢复默认、视觉禁用和隔离展示；“默认”“禁用”不会误改其他组分；“仅启用此组分”只修改强度/布尔主控制并支持完整 Undo；用户能明确判断当前组分是视觉禁用还是未编译；折射没有无意义的强度遮罩；Shader 中不存在为调试新增的关键词、分支或采样。
+
+### 阶段 2：稳定折射
 
 - 修正 GrabPass 坐标和 Clamp 采样。
 - 先使用正面 Pass，去掉折射对 `refract()` 全向量的依赖。
@@ -428,7 +682,7 @@ UI 不显示每个内部函数的技术细节，不把环境控制做成大型�
 
 验收：旋转模型时无整块颜色跳变；屏幕边缘不出现明显拖色；无色散时背景采样次数固定。
 
-### 阶段 2：透射、反射和高光分离
+### 阶段 3：透射、反射和高光分离
 
 - 折射只输出透射颜色。
 - 反射只读取探针和表面上下文。
@@ -437,7 +691,7 @@ UI 不显示每个内部函数的技术细节，不把环境控制做成大型�
 
 验收：关闭内部组分后，单独的折射、反射、高光仍然好看。
 
-### 阶段 3：色散和低成本模糊
+### 阶段 4：色散和低成本模糊
 
 - 加入 `_GEM_REFRACTION_DISPERSION`。
 - 只提供固定少量采样的模糊版本。
@@ -445,7 +699,7 @@ UI 不显示每个内部函数的技术细节，不把环境控制做成大型�
 
 验收：色散不会引起边缘闪烁；模糊不会明显拖慢普通材质预览。
 
-### 阶段 4：内部结构重排
+### 阶段 5：内部结构重排
 
 - 内部裂隙、絮状杂质完全独立。
 - 两者可以读取相同的表面上下文，但不读取对方颜色。
@@ -454,7 +708,7 @@ UI 不显示每个内部函数的技术细节，不把环境控制做成大型�
 
 验收：关闭任何一个组分后，另一个组分的结果和编译成本不发生异常变化。
 
-### 阶段 5：内部焦散
+### 阶段 6：内部焦散
 
 - 先实现独立于内部裂隙和火彩的低成本聚光纹理。
 - 使用对象/世界坐标保持旋转稳定，主光只作为可选方向输入。
@@ -462,19 +716,19 @@ UI 不显示每个内部函数的技术细节，不把环境控制做成大型�
 
 验收：只开启折射和内部焦散时，材质已经具有完整的宝石观感；关闭主光影响后仍能作为纯风格效果使用。
 
-### 阶段 6：外部火彩重排
+### 阶段 7：外部火彩重排
 
 - 先把火彩拆成 `FireSignal` 和 `FireEmission`，统一由 HDR 自发光颜色/Ramp 着色。
 - 先实现低成本切面火花。
 - 再加入只读取亮度的环境触发火彩。
 - 最后把现有 `CrystalFire` 的光谱折返和场景闪光移入高成本关键词。
-- 删除火彩对 `_RefractionStrength` 的隐式依赖，改为消费独立的屏幕/切面上下文。
+- 删除火彩对旧折射偏移参数的隐式依赖，不读取 `_RefractionDistortion`，只消费自己的屏幕/切面上下文。
 - 删除火彩对旧内部场 `fieldMask` 的依赖；火彩只读取共享边缘/厚度/Fresnel 和自己的遮罩。
 - 删除光源、探针和 GrabPass RGB 对最终火彩颜色的直接影响。
 
 验收：用户可以只开启外部火花；更换灯光颜色或反射探针不会覆盖用户设置的火彩色；没有环境激发时仍有基础自发光火花；开启光谱折返时才增加明显编译和运行成本。
 
-### 阶段 7：可选双面和 VR
+### 阶段 8：可选双面和 VR
 
 - 双面 Pass 只在基础折射稳定后加入。
 - VR 双眼采样和视差补偿暂缓，单独建立验证场景后再接入。
