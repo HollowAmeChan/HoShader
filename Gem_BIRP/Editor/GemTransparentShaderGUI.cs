@@ -20,6 +20,8 @@ namespace HoShader.GemBIRP.Editor
         private const string DynamicFibersKeyword = "_GEM_INCLUSIONS";
         private const string FireProperty = "_EnableFireEmission";
         private const string FireKeyword = "_GEM_FIRE_EMISSION";
+        private const string InternalFireProperty = "_EnableFireInternal";
+        private const string InternalFireKeyword = "_GEM_FIRE_INTERNAL";
         private const string SpectralFireProperty = "_EnableSpectralFire";
         private const string SpectralFireKeyword = "_GEM_FIRE_SPECTRAL";
         private const string CausticsProperty = "_EnableCaustics";
@@ -31,7 +33,7 @@ namespace HoShader.GemBIRP.Editor
         private const string RefractionDebugProperty = "_EnableRefractionDebug";
         private const string RefractionDebugKeyword = "_GEM_REFRACTION_DEBUG";
         private const string ContractVersionProperty = "_GemContractVersion";
-        private const float CurrentContractVersion = 6f;
+        private const float CurrentContractVersion = 7f;
 
         private static readonly string[] RefractionDebugModeLabels =
         {
@@ -83,16 +85,19 @@ namespace HoShader.GemBIRP.Editor
 
         private static readonly ComponentDefinition FireComponent = new ComponentDefinition(
             "fire",
-            "外部火彩",
-            "以自发光方式叠加表面切面火彩。基础层按真实几何面生成完整切面光斑和稳定的逐面光谱色，不再切对象空间方格；颜色渐变与 HDR 颜色仍可统一调色。",
+            "火彩",
+            "公共颜色和总强度统一控制四层火彩。表面切面、高光区域和微型闪烁随火彩总开关编译；只有包含屏幕采样和折返的内部折射火彩使用额外编译开关。",
             FireProperty,
             FireKeyword,
             new ComponentControl("_FireEmissionStrength", 0f, ComponentControlKind.Strength, 1f)).WithDefaults(
                 "_FireEmissionStrength", "_FireStrengthMask", "_FireEmissionRamp", "_FireEmissionColor",
-                "_FireFacetColorVariation", "_FireHueOffset",
-                "_FireDispersion", "_FireBounces", "_FireSharpness", "_FireThreshold",
-                "_FireSaturation", "_FireFresnelWeight", "_FireScintillation", "_FireFacetScale",
-                "_FireLightStrength", "_FireEnvironmentStrength");
+                "_FireSaturation", "_FireHueOffset",
+                "_FireFacetStrength", "_FireFacetColorVariation", "_FireSharpness", "_FireThreshold", "_FireFresnelWeight",
+                InternalFireProperty, "_FireInternalStrength", "_FireDispersion", "_FireBounces", "_FireFacetScale",
+                "_FireEnvironmentStrength", "_FireInternalSceneStrength", "_FireInternalThreshold", "_FireInternalSoftness",
+                "_FireHighlightStrength", "_FireLightStrength", "_FireHighlightSharpness",
+                "_FireHighlightThreshold", "_FireHighlightFresnelWeight",
+                "_FireSparkleStrength", "_FireSparkleDensity", "_FireSparkleSize", "_FireScintillation", "_FireSparkleSpeed");
 
         private static readonly ComponentDefinition CausticsComponent = new ComponentDefinition(
             "caustics",
@@ -282,23 +287,46 @@ namespace HoShader.GemBIRP.Editor
 
                     DrawComponentSection(FireComponent, delegate
                         {
-                            DrawProperties(
-                                "_FireEmissionStrength", "_FireEmissionColor", "_FireSharpness", "_FireThreshold",
-                                "_FireFresnelWeight", "_FireScintillation", "_FireSaturation",
-                                "_FireFacetColorVariation", "_FireHueOffset");
-                            DrawTexture("_FireStrengthMask");
-                            DrawTexture("_FireEmissionRamp", null, false);
+                            DrawSection("fire-common", "公共参数", delegate
+                            {
+                                DrawProperties("_FireEmissionStrength", "_FireEmissionColor", "_FireSaturation", "_FireHueOffset");
+                                DrawTexture("_FireStrengthMask");
+                                DrawTexture("_FireEmissionRamp", null, false);
+                            }, true);
+
+                            DrawSection("fire-facet", "表面切面火彩", delegate
+                            {
+                                DrawProperties(
+                                    "_FireFacetStrength", "_FireFacetColorVariation", "_FireSharpness",
+                                    "_FireThreshold", "_FireFresnelWeight");
+                            });
+
                             DrawKeywordSection(
-                                "spectral-fire",
-                                "高成本光谱折返",
-                                SpectralFireProperty,
-                                SpectralFireKeyword,
+                                "fire-internal",
+                                "内部折射火彩（高成本）",
+                                InternalFireProperty,
+                                InternalFireKeyword,
                                 delegate
                                 {
                                     DrawProperties(
-                                        "_FireDispersion", "_FireBounces", "_FireFacetScale",
-                                        "_FireLightStrength", "_FireEnvironmentStrength");
+                                        "_FireInternalStrength", "_FireDispersion", "_FireBounces", "_FireFacetScale",
+                                        "_FireEnvironmentStrength", "_FireInternalSceneStrength",
+                                        "_FireInternalThreshold", "_FireInternalSoftness");
                                 });
+
+                            DrawSection("fire-highlight", "高光区域火彩", delegate
+                            {
+                                DrawProperties(
+                                    "_FireHighlightStrength", "_FireLightStrength", "_FireHighlightSharpness",
+                                    "_FireHighlightThreshold", "_FireHighlightFresnelWeight");
+                            });
+
+                            DrawSection("fire-sparkle", "微型闪烁", delegate
+                            {
+                                DrawProperties(
+                                    "_FireSparkleStrength", "_FireSparkleDensity", "_FireSparkleSize",
+                                    "_FireScintillation", "_FireSparkleSpeed");
+                            });
                         });
                 });
 
@@ -346,7 +374,8 @@ namespace HoShader.GemBIRP.Editor
             SetKeywordFromProperty(material, MatCapProperty, MatCapKeyword);
             SetKeywordFromProperty(material, DynamicFibersProperty, DynamicFibersKeyword);
             SetKeywordFromProperty(material, FireProperty, FireKeyword);
-            SetKeywordFromProperty(material, SpectralFireProperty, SpectralFireKeyword);
+            SetKeywordFromProperty(material, InternalFireProperty, InternalFireKeyword);
+            SetKeyword(material, SpectralFireKeyword, false);
             SetKeywordFromProperty(material, CausticsProperty, CausticsKeyword);
             SetKeywordFromProperty(material, RefractionDispersionProperty, RefractionDispersionKeyword);
             SetKeywordFromProperty(material, RefractionBlurProperty, RefractionBlurKeyword);
@@ -371,7 +400,7 @@ namespace HoShader.GemBIRP.Editor
             SynchronizeKeyword(MatCapProperty, MatCapKeyword);
             SynchronizeKeyword(DynamicFibersProperty, DynamicFibersKeyword);
             SynchronizeKeyword(FireProperty, FireKeyword);
-            SynchronizeKeyword(SpectralFireProperty, SpectralFireKeyword);
+            SynchronizeKeyword(InternalFireProperty, InternalFireKeyword);
             SynchronizeKeyword(CausticsProperty, CausticsKeyword);
             SynchronizeKeyword(RefractionDispersionProperty, RefractionDispersionKeyword);
             SynchronizeKeyword(RefractionBlurProperty, RefractionBlurKeyword);
@@ -574,6 +603,35 @@ namespace HoShader.GemBIRP.Editor
             {
                 float oldStrength = material.GetFloat("_RefractionFallbackStrength");
                 material.SetFloat("_RefractionFallbackStrength", Mathf.Clamp01(oldStrength * 3.75f));
+            }
+
+            if (previousContractVersion < 7f && material.HasProperty(InternalFireProperty))
+            {
+                bool legacySpectralEnabled = material.HasProperty(SpectralFireProperty)
+                    && material.GetFloat(SpectralFireProperty) > 0.5f;
+                legacySpectralEnabled |= material.IsKeywordEnabled(SpectralFireKeyword);
+                material.SetFloat(InternalFireProperty, legacySpectralEnabled ? 1f : 0f);
+                SetKeyword(material, InternalFireKeyword, legacySpectralEnabled);
+                if (material.HasProperty(SpectralFireProperty))
+                {
+                    material.SetFloat(SpectralFireProperty, 0f);
+                }
+
+                SetKeyword(material, SpectralFireKeyword, false);
+                if (material.HasProperty("_FireHighlightStrength"))
+                {
+                    material.SetFloat("_FireHighlightStrength", 0f);
+                }
+
+                if (material.HasProperty("_FireThreshold") && material.HasProperty("_FireInternalThreshold"))
+                {
+                    material.SetFloat("_FireInternalThreshold", material.GetFloat("_FireThreshold"));
+                }
+
+                if (material.HasProperty("_FireSparkleStrength"))
+                {
+                    material.SetFloat("_FireSparkleStrength", 0f);
+                }
             }
 
             if (material.HasProperty(RefractionDebugProperty))

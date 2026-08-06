@@ -7,7 +7,7 @@
 ## 包信息
 
 - UPM 包名：`com.hoshader.gem-birp`
-- 当前版本：`0.7.2`
+- 当前版本：`0.8.0`
 - 最低 Unity：`2021.3.18f1`
 - 运行时目录：`Runtime/`
 
@@ -81,7 +81,7 @@ Composite 与 Transparent 使用同名的独立表面纹理：
 - 絮状杂质：`_GEM_INCLUSIONS`，独立体积采样重型组分。
 - 内部焦散：`_GEM_CAUSTICS`，对象空间的低成本风格化聚光，不依赖其他内部组分。
 - MatCap：`_GEM_MATCAP`。
-- 火彩：`_GEM_FIRE_EMISSION` 的基础层按真实几何面生成完整切面光斑，不再切对象空间方格；白色渐变也能通过稳定的逐面程序光谱色得到彩色结果。`_GEM_FIRE_SPECTRAL` 才启用多光谱折返、灯光、探针和 GrabPass 激发。
+- 火彩：`_GEM_FIRE_EMISSION` 统一编译表面切面、高光区域和微型闪烁，三层分别用强度控制且共享一张 `_FireStrengthMask`；表面层使用连续逐面相位，不使用空间方格或高增益哈希。只有内部折射火彩使用额外 `_GEM_FIRE_INTERNAL` 高成本开关，它负责三色折返、反射探针和经过平滑的 GrabPass 激发。
 
 ## 迁移说明
 
@@ -90,7 +90,7 @@ Composite 与 Transparent 使用同名的独立表面纹理：
 - 光照使用 Built-in 主光源，并在 `VERTEXLIGHT_ON` 变体中读取顶点附加光。
 - ShadowCaster 和基础阴影采样已改为 Built-in 接口，阴影效果需要在目标项目中实际检查。
 - 透明版本使用 BIRP `GrabPass`，背景采样会增加一次屏幕拷贝，复杂场景应实际检查性能。
-- 旧 `_MaskTex`、`_RefractionStrength`、内部场、动态絮状和火彩参数由材质面板迁移到新契约；旧隐藏属性只用于迁移，不参与 HLSL 计算。
+- 旧 `_MaskTex`、`_RefractionStrength`、内部场、动态絮状和火彩参数由材质面板迁移到新契约；旧 `_GEM_FIRE_SPECTRAL` 会迁移为 `_GEM_FIRE_INTERNAL`，并保留原火彩阈值作为内部亮度阈值。旧隐藏属性只用于迁移，不参与 HLSL 计算。
 - 旧 `_VolumeNoise.r` 的纹理引用会迁移到 `_CrackMainTex.r`。原 G 通道无法自动生成独立资源，需导出为灰度图后赋给 `_CrackDetailTex.r`，再开启“次级裂痕”编译开关。
 
 后续实验可以在 `Runtime/Shaders/` 下继续拆分文件，并在本 README 或 `CHANGELOG.md` 中记录重要变化。
