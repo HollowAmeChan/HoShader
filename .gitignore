@@ -10,6 +10,7 @@
 # IDE 和系统文件
 .vs/
 .idea/
+.vscode/
 *.csproj
 *.sln
 *.user
@@ -21,4 +22,3 @@
 *.opendb
 Thumbs.db
 .DS_Store
-
