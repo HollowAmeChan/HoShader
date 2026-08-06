@@ -7,7 +7,7 @@
 ## 包信息
 
 - UPM 包名：`com.hoshader.gem-birp`
-- 当前版本：`0.8.2`
+- 当前版本：`0.9.0`
 - 最低 Unity：`2021.3.18f1`
 - 运行时目录：`Runtime/`
 
@@ -74,6 +74,8 @@ Composite 与 Transparent 使用同名的独立表面纹理：
 
 灰度纹理固定读取 R 通道，不提供通道选择。组分内部专用遮罩归各组分所有，例如 `_CrackStrengthMask`、`_InclusionStrengthMask`、`_CausticsStrengthMask`、`_FireStrengthMask`、`_MatCapStrengthMask`、`_ReflectionStrengthMask` 和 `_HighlightStrengthMask`。
 
+程序化逐面次级法线使用 `_FacetNormalStrengthMask.r` 作为本组分遮罩；它不需要输入细节法线贴图，细节来自对象空间确定性 Voronoi 晶胞。
+
 ## 透明组分
 
 - 屏幕折射：布尔主控，不使用强度遮罩；基础/色散/固定五采样模糊分别为 1/3/5 次 GrabPass 采样，色散与模糊关键词互斥且默认关闭。环境回退只响应屏幕边缘与连续的代理全反射风险，不再给普通透射设置最低混合比例；强度设为 0 时跳过代理与探针计算。默认未编译的“折射诊断视图”可单独查看可信度、全反射风险、回退权重和回退前后颜色。
@@ -82,6 +84,7 @@ Composite 与 Transparent 使用同名的独立表面纹理：
 - 内部焦散：`_GEM_CAUSTICS`，对象空间的低成本风格化聚光，不依赖其他内部组分。
 - MatCap：`_GEM_MATCAP`。
 - 火彩：`_GEM_FIRE_EMISSION` 统一编译表面切面、高光区域和微型闪烁，三层分别用强度控制且共享一张 `_FireStrengthMask`；表面层保留随机逐面显现、随机方向和独立逐面颜色，但 Seed 来自顶点阶段输出的 `nointerpolation` 面锚点/面法线，同一三角形内严格恒定。只有内部折射火彩使用额外 `_GEM_FIRE_INTERNAL` 高成本开关，它负责三色折返、反射探针和经过平滑的 GrabPass 激发。
+- 程序化逐面次级法线：`_GEM_FACET_NORMAL` 默认关闭。使用对象空间 3D Voronoi 的最近/次近晶胞差值生成平滑边界，再以每个晶胞的稳定随机切向方向扰动表面法线；只影响光照、反射和折射使用的法线，不改动几何位置和视差坐标。
 
 ## 迁移说明
 

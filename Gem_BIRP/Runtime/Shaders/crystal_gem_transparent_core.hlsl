@@ -252,6 +252,8 @@ half GemShapeMask(half value, half strength, half power, half contrast, half off
     return saturate(shaped * strength);
 }
 
+half3 GemApplyFacetNormal(GemVaryings input, half3 baseNormalWS);
+
 half3 GemResolveNormalWS(GemVaryings input)
 {
     half3 normalTS = UnpackScaleNormal(
@@ -259,7 +261,11 @@ half3 GemResolveNormalWS(GemVaryings input)
         _NormalStrength);
     half3 mapNormalWS = normalize(mul(normalTS, GemTangentToWorld(input)));
     half3 sphericalNormalWS = normalize(UnityObjectToWorldNormal(GemSafeNormalize(input.positionOS)));
-    return normalize(lerp(mapNormalWS, sphericalNormalWS, saturate(_SphericalNormalBlend)));
+    half3 normalWS = normalize(lerp(mapNormalWS, sphericalNormalWS, saturate(_SphericalNormalBlend)));
+    #if defined(_GEM_FACET_NORMAL)
+        normalWS = GemApplyFacetNormal(input, normalWS);
+    #endif
+    return normalWS;
 }
 
 float2 GemParallaxUVOffset(GemVaryings input, half3 viewDirWS, half parallaxScale)
@@ -274,6 +280,106 @@ float2 GemParallaxUVOffset(GemVaryings input, half3 viewDirWS, half parallaxScal
         * _ParallaxStrength
         * 0.002;
 }
+
+#if defined(_GEM_FACET_NORMAL)
+float3 GemFacetNormalHash3(float3 value)
+{
+    value = frac(value * float3(0.1031, 0.1030, 0.0973) + _FacetNormalSeed.xxx);
+    value += dot(value, value.yzx + 33.33);
+    return frac((value.xxy + value.yxx) * value.zyx);
+}
+
+float3 GemFacetNormalCellFeature(float3 cell)
+{
+    return lerp(0.12, 0.88, GemFacetNormalHash3(cell));
+}
+
+float3 GemFacetNormalCellDirection(float3 cell)
+{
+    float3 randomValue = GemFacetNormalHash3(cell + float3(17.1, 43.7, 91.3));
+    return GemSafeNormalize(randomValue * 2.0 - 1.0);
+}
+
+half3 GemApplyFacetNormal(GemVaryings input, half3 baseNormalWS)
+{
+    half strength = GemClamp(_FacetNormalStrength, 0.0h, 1.0h);
+    if (strength <= 0.0h)
+    {
+        return baseNormalWS;
+    }
+
+    float2 maskUV = input.uv * _FacetNormalStrengthMask_ST.xy + _FacetNormalStrengthMask_ST.zw;
+    strength *= saturate(UNITY_SAMPLE_TEX2D_SAMPLER(
+        _FacetNormalStrengthMask,
+        _OpacityMaskTex,
+        maskUV).r);
+    if (strength <= 0.0h)
+    {
+        return baseNormalWS;
+    }
+
+    float3 scaledPosition = input.positionOS * max(_FacetNormalScale, 0.001);
+    float3 baseCell = floor(scaledPosition);
+    float nearestDistance = 1e8;
+    float secondDistance = 1e8;
+    float3 nearestCell = baseCell;
+    float3 nearestFeature = scaledPosition;
+
+    [unroll]
+    for (int z = -1; z <= 1; z++)
+    {
+        [unroll]
+        for (int y = -1; y <= 1; y++)
+        {
+            [unroll]
+            for (int x = -1; x <= 1; x++)
+            {
+                float3 cell = baseCell + float3(x, y, z);
+                float3 feature = cell + GemFacetNormalCellFeature(cell);
+                float distanceSquared = dot(feature - scaledPosition, feature - scaledPosition);
+                if (distanceSquared < nearestDistance)
+                {
+                    secondDistance = nearestDistance;
+                    nearestDistance = distanceSquared;
+                    nearestCell = cell;
+                    nearestFeature = feature;
+                }
+                else if (distanceSquared < secondDistance)
+                {
+                    secondDistance = distanceSquared;
+                }
+            }
+        }
+    }
+
+    half edgeGap = (half)(sqrt(max(secondDistance, 0.0)) - sqrt(max(nearestDistance, 0.0)));
+    half edgeWidth = lerp(0.012h, 0.32h, saturate(_FacetNormalEdgeSoftness));
+    half interiorMask = smoothstep(0.0h, edgeWidth, max(edgeGap, 0.0h));
+
+    float3 baseNormalOS = GemSafeNormalize(mul((float3x3)unity_WorldToObject, baseNormalWS));
+    float3 radialDirection = GemSafeNormalize(nearestFeature - scaledPosition);
+    float3 randomDirection = GemFacetNormalCellDirection(nearestCell);
+    float3 detailDirection = GemSafeNormalize(lerp(
+        radialDirection,
+        randomDirection,
+        saturate(_FacetNormalRandomness)));
+    float3 tangentDirection = detailDirection - baseNormalOS * dot(detailDirection, baseNormalOS);
+    if (dot(tangentDirection, tangentDirection) <= 0.0001)
+    {
+        tangentDirection = GemSafeNormalize(cross(baseNormalOS, float3(0.0, 1.0, 0.0)));
+        if (dot(tangentDirection, tangentDirection) <= 0.0001)
+        {
+            tangentDirection = GemSafeNormalize(cross(baseNormalOS, float3(1.0, 0.0, 0.0)));
+        }
+    }
+
+    float3 detailNormalOS = GemSafeNormalize(
+        baseNormalOS + tangentDirection * saturate(_FacetNormalDepth) * 1.5);
+    float3 detailNormalWS = GemSafeNormalize(UnityObjectToWorldNormal(detailNormalOS));
+    half blend = strength * interiorMask;
+    return GemSafeNormalize(lerp(baseNormalWS, detailNormalWS, blend));
+}
+#endif
 
 GemMask GemResolveMask(GemVaryings input, half3 viewDirWS)
 {

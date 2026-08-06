@@ -18,6 +18,13 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Composite"
         _ParallaxStrength ("表面视差强度", Range(0.0, 4.0)) = 1.0
         _NormalStrength ("法线强度", Range(0.0, 4.0)) = 1.0
         _SphericalNormalBlend ("球形法线混合", Range(0.0, 1.0)) = 0.5
+        _FacetNormalStrength ("逐面次级法线强度", Range(0.0, 1.0)) = 0.0
+        _FacetNormalStrengthMask ("逐面次级法线遮罩 (R)", 2D) = "white" {}
+        _FacetNormalScale ("逐面次级法线密度", Range(1.0, 64.0)) = 12.0
+        _FacetNormalDepth ("逐面次级法线深度", Range(0.0, 1.0)) = 0.22
+        _FacetNormalEdgeSoftness ("逐面边界柔和度", Range(0.05, 1.0)) = 0.35
+        _FacetNormalRandomness ("逐面方向随机度", Range(0.0, 1.0)) = 0.75
+        _FacetNormalSeed ("逐面随机种子", Range(0.0, 100.0)) = 17.0
         _FresnelPower ("整体菲涅尔范围", Range(0.05, 8.0)) = 1.0
 
         [Space(8)] _ColorProcessStrength ("颜色处理强度", Range(0.0, 1.0)) = 0.75
@@ -109,6 +116,7 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Composite"
         [Enum(Off, 0, Front, 1, Back, 2)] _Cull ("剔除模式", Int) = 2
         [HideInInspector] _EnableInternalField ("旧内部场编译开关", Float) = 0
         [HideInInspector] _EnableDynamicFibers ("旧动态絮状编译开关", Float) = 0
+        [HideInInspector] _EnableFacetNormal ("编译逐面次级法线", Float) = 0
         [HideInInspector] _FieldStrength ("旧内部场强度", Float) = 1.0
         [HideInInspector] _GlowStrength ("旧辉光强度", Float) = 1.0
         [HideInInspector] _FiberStrength ("旧动态絮状强度", Float) = 1.0
@@ -135,6 +143,7 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Composite"
     UNITY_DECLARE_TEX2D_NOSAMPLER(_EdgeMaskTex);
     UNITY_DECLARE_TEX2D_NOSAMPLER(_ThicknessMaskTex);
     UNITY_DECLARE_TEX2D_NOSAMPLER(_ParallaxHeightTex);
+    UNITY_DECLARE_TEX2D_NOSAMPLER(_FacetNormalStrengthMask);
     sampler2D _SurfaceNoise;
     UNITY_DECLARE_TEX2D_NOSAMPLER(_InclusionStrengthMask);
     sampler2D _ShadowRamp;
@@ -155,6 +164,13 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Composite"
         float _ParallaxStrength;
         float _NormalStrength;
         float _SphericalNormalBlend;
+        float4 _FacetNormalStrengthMask_ST;
+        float _FacetNormalStrength;
+        float _FacetNormalScale;
+        float _FacetNormalDepth;
+        float _FacetNormalEdgeSoftness;
+        float _FacetNormalRandomness;
+        float _FacetNormalSeed;
         float _ColorProcessStrength;
         float4 _OuterTint;
         float4 _InnerTint;
@@ -262,6 +278,7 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Composite"
             #pragma shader_feature_local_fragment _GEM_INTERNAL_CRACKS_DETAIL
             #pragma shader_feature_local_fragment _GEM_MATCAP
             #pragma shader_feature_local_fragment _GEM_INCLUSIONS
+            #pragma shader_feature_local_fragment _GEM_FACET_NORMAL
             ENDCG
         }
 

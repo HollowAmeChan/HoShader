@@ -32,8 +32,10 @@ namespace HoShader.GemBIRP.Editor
         private const string RefractionBlurKeyword = "_GEM_REFRACTION_BLUR";
         private const string RefractionDebugProperty = "_EnableRefractionDebug";
         private const string RefractionDebugKeyword = "_GEM_REFRACTION_DEBUG";
+        private const string FacetNormalProperty = "_EnableFacetNormal";
+        private const string FacetNormalKeyword = "_GEM_FACET_NORMAL";
         private const string ContractVersionProperty = "_GemContractVersion";
-        private const float CurrentContractVersion = 9f;
+        private const float CurrentContractVersion = 10f;
 
         private static readonly string[] RefractionDebugModeLabels =
         {
@@ -123,6 +125,16 @@ namespace HoShader.GemBIRP.Editor
                 "_RefractionFallbackTint", "_RefractionFallbackFloor", RefractionDebugProperty, "_RefractionDebugMode",
                 "_ChromaticAberration", "_RefractionBlur", "_RefractionBlurRadius");
 
+        private static readonly ComponentDefinition FacetNormalComponent = new ComponentDefinition(
+            "facet-normal",
+            "程序化逐面次级法线",
+            "在对象空间用确定性 3D Voronoi 晶胞生成表面细节法线。它只改变光照法线，不改变几何、视差或折射光路；关闭编译后不会保留晶胞搜索。",
+            FacetNormalProperty,
+            FacetNormalKeyword,
+            new ComponentControl("_FacetNormalStrength", 0f, ComponentControlKind.Strength, 1f)).WithDefaults(
+                "_FacetNormalStrength", "_FacetNormalStrengthMask", "_FacetNormalScale", "_FacetNormalDepth",
+                "_FacetNormalEdgeSoftness", "_FacetNormalRandomness", "_FacetNormalSeed");
+
         private static readonly ComponentDefinition ReflectionComponent = new ComponentDefinition(
             "reflection",
             "反射",
@@ -143,6 +155,7 @@ namespace HoShader.GemBIRP.Editor
 
         private static readonly ComponentDefinition[] Components =
         {
+            FacetNormalComponent,
             InternalFieldComponent,
             MatCapComponent,
             DynamicFibersComponent,
@@ -183,6 +196,14 @@ namespace HoShader.GemBIRP.Editor
                     DrawSection("surface-normals", "表面法线", delegate
                     {
                         DrawProperties("_NormalStrength", "_SphericalNormalBlend", "_FresnelPower");
+                    });
+
+                    DrawComponentSection(FacetNormalComponent, delegate
+                    {
+                        DrawProperties(
+                            "_FacetNormalStrength", "_FacetNormalScale", "_FacetNormalDepth",
+                            "_FacetNormalEdgeSoftness", "_FacetNormalRandomness", "_FacetNormalSeed");
+                        DrawTexture("_FacetNormalStrengthMask");
                     });
 
                     DrawComponentSection(RefractionComponent, delegate
@@ -380,6 +401,7 @@ namespace HoShader.GemBIRP.Editor
             SetKeywordFromProperty(material, RefractionDispersionProperty, RefractionDispersionKeyword);
             SetKeywordFromProperty(material, RefractionBlurProperty, RefractionBlurKeyword);
             SetKeywordFromProperty(material, RefractionDebugProperty, RefractionDebugKeyword);
+            SetKeywordFromProperty(material, FacetNormalProperty, FacetNormalKeyword);
         }
 
         public override void AssignNewShaderToMaterial(Material material, Shader oldShader, Shader newShader)
@@ -405,6 +427,7 @@ namespace HoShader.GemBIRP.Editor
             SynchronizeKeyword(RefractionDispersionProperty, RefractionDispersionKeyword);
             SynchronizeKeyword(RefractionBlurProperty, RefractionBlurKeyword);
             SynchronizeKeyword(RefractionDebugProperty, RefractionDebugKeyword);
+            SynchronizeKeyword(FacetNormalProperty, FacetNormalKeyword);
         }
 
         private static void NormalizeInternalDetailState(Material material)
@@ -632,6 +655,12 @@ namespace HoShader.GemBIRP.Editor
                 {
                     material.SetFloat("_FireSparkleStrength", 0f);
                 }
+            }
+
+            if (previousContractVersion < 10f && material.HasProperty(FacetNormalProperty))
+            {
+                material.SetFloat(FacetNormalProperty, 0f);
+                SetKeyword(material, FacetNormalKeyword, false);
             }
 
             if (material.HasProperty(RefractionDebugProperty))

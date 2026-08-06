@@ -18,8 +18,10 @@ namespace HoShader.GemBIRP.Editor
         private const string MatCapKeyword = "_GEM_MATCAP";
         private const string DynamicFibersProperty = "_EnableInclusions";
         private const string DynamicFibersKeyword = "_GEM_INCLUSIONS";
+        private const string FacetNormalProperty = "_EnableFacetNormal";
+        private const string FacetNormalKeyword = "_GEM_FACET_NORMAL";
         private const string ContractVersionProperty = "_GemContractVersion";
-        private const float CurrentContractVersion = 3f;
+        private const float CurrentContractVersion = 4f;
 
         private static readonly ComponentDefinition InternalFieldComponent = new ComponentDefinition(
             "internal-field",
@@ -58,6 +60,16 @@ namespace HoShader.GemBIRP.Editor
                 "_FiberFlowStrength", "_FiberFlowPhase", "_FiberSpace", "_FiberOffset", "_FiberMode",
                 "_FiberScale", "_FiberDepth", "_FiberSharpness", "_FiberMainColor",
                 "_FiberSecondaryColor", "_FiberColorVariation");
+
+        private static readonly ComponentDefinition FacetNormalComponent = new ComponentDefinition(
+            "facet-normal",
+            "程序化逐面次级法线",
+            "在对象空间用确定性 3D Voronoi 晶胞生成表面细节法线。它只改变光照法线，不改变几何、视差或内部步进；关闭编译后不会保留晶胞搜索。",
+            FacetNormalProperty,
+            FacetNormalKeyword,
+            new ComponentControl("_FacetNormalStrength", 0f, ComponentControlKind.Strength, 1f)).WithDefaults(
+                "_FacetNormalStrength", "_FacetNormalStrengthMask", "_FacetNormalScale", "_FacetNormalDepth",
+                "_FacetNormalEdgeSoftness", "_FacetNormalRandomness", "_FacetNormalSeed");
 
         private static readonly ComponentDefinition EnvironmentComponent = new ComponentDefinition(
             "environment",
@@ -99,6 +111,7 @@ namespace HoShader.GemBIRP.Editor
 
         private static readonly ComponentDefinition[] Components =
         {
+            FacetNormalComponent,
             InternalFieldComponent,
             MatCapComponent,
             DynamicFibersComponent,
@@ -137,6 +150,14 @@ namespace HoShader.GemBIRP.Editor
                         "_NormalStrength", "_SphericalNormalBlend", "_FresnelPower",
                         "_ColorProcessStrength", "_OuterTint", "_InnerTint", "_ThicknessTintStrength",
                         "_EdgeTint", "_EdgeTintStrength", "_FresnelTintStrength", "_FresnelTintPower");
+                });
+
+                DrawComponentSection(FacetNormalComponent, delegate
+                {
+                    DrawProperties(
+                        "_FacetNormalStrength", "_FacetNormalScale", "_FacetNormalDepth",
+                        "_FacetNormalEdgeSoftness", "_FacetNormalRandomness", "_FacetNormalSeed");
+                    DrawTexture("_FacetNormalStrengthMask");
                 });
 
                 DrawComponentSection(
@@ -289,6 +310,7 @@ namespace HoShader.GemBIRP.Editor
             SetKeywordFromProperty(material, InternalDetailProperty, InternalDetailKeyword);
             SetKeywordFromProperty(material, MatCapProperty, MatCapKeyword);
             SetKeywordFromProperty(material, DynamicFibersProperty, DynamicFibersKeyword);
+            SetKeywordFromProperty(material, FacetNormalProperty, FacetNormalKeyword);
         }
 
         public override void AssignNewShaderToMaterial(Material material, Shader oldShader, Shader newShader)
@@ -307,6 +329,7 @@ namespace HoShader.GemBIRP.Editor
             SynchronizeKeyword(InternalDetailProperty, InternalDetailKeyword);
             SynchronizeKeyword(MatCapProperty, MatCapKeyword);
             SynchronizeKeyword(DynamicFibersProperty, DynamicFibersKeyword);
+            SynchronizeKeyword(FacetNormalProperty, FacetNormalKeyword);
         }
 
         private static void NormalizeInternalDetailState(Material material)
@@ -372,6 +395,12 @@ namespace HoShader.GemBIRP.Editor
                 bool enabled = material.GetFloat("_EnableDynamicFibers") > 0.5f;
                 material.SetFloat(DynamicFibersProperty, enabled ? 1f : 0f);
                 SetKeyword(material, DynamicFibersKeyword, enabled);
+            }
+
+            if (material.HasProperty(FacetNormalProperty))
+            {
+                material.SetFloat(FacetNormalProperty, 0f);
+                SetKeyword(material, FacetNormalKeyword, false);
             }
 
             material.SetFloat(ContractVersionProperty, CurrentContractVersion);

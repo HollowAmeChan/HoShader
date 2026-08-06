@@ -20,6 +20,13 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         _ParallaxStrength ("表面视差强度", Range(0.0, 4.0)) = 1.0
         _NormalStrength ("法线强度", Range(0.0, 4.0)) = 1.0
         _SphericalNormalBlend ("球形法线混合", Range(0.0, 1.0)) = 0.5
+        _FacetNormalStrength ("逐面次级法线强度", Range(0.0, 1.0)) = 0.0
+        _FacetNormalStrengthMask ("逐面次级法线遮罩 (R)", 2D) = "white" {}
+        _FacetNormalScale ("逐面次级法线密度", Range(1.0, 64.0)) = 12.0
+        _FacetNormalDepth ("逐面次级法线深度", Range(0.0, 1.0)) = 0.22
+        _FacetNormalEdgeSoftness ("逐面边界柔和度", Range(0.05, 1.0)) = 0.35
+        _FacetNormalRandomness ("逐面方向随机度", Range(0.0, 1.0)) = 0.75
+        _FacetNormalSeed ("逐面随机种子", Range(0.0, 100.0)) = 17.0
         _FresnelPower ("整体菲涅尔范围", Range(0.05, 8.0)) = 1.0
         _Opacity ("显示强度", Range(0.0, 1.0)) = 1.0
         _OpticalBlend ("背景替换强度", Range(0.0, 1.0)) = 0.72
@@ -164,6 +171,7 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         [HideInInspector] _EnableRefractionDispersion ("编译折射色散", Float) = 0
         [HideInInspector] _EnableRefractionBlur ("编译折射模糊", Float) = 0
         [HideInInspector] _EnableRefractionDebug ("编译折射调试", Float) = 0
+        [HideInInspector] _EnableFacetNormal ("编译逐面次级法线", Float) = 0
         [HideInInspector] _RefractionDebugMode ("折射调试视图", Float) = 3
         [HideInInspector] _RefractionStrength ("旧折射强度", Float) = 0.04
         [HideInInspector] _ThicknessParallaxStrength ("旧厚度视差强度", Float) = 1.0
@@ -203,6 +211,7 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
     UNITY_DECLARE_TEX2D_NOSAMPLER(_EdgeMaskTex);
     UNITY_DECLARE_TEX2D_NOSAMPLER(_ThicknessMaskTex);
     UNITY_DECLARE_TEX2D_NOSAMPLER(_ParallaxHeightTex);
+    UNITY_DECLARE_TEX2D_NOSAMPLER(_FacetNormalStrengthMask);
     sampler2D _SurfaceNoise;
     UNITY_DECLARE_TEX2D_NOSAMPLER(_InclusionStrengthMask);
     sampler2D _MatCapTex;
@@ -231,6 +240,13 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         float _ParallaxStrength;
         float _NormalStrength;
         float _SphericalNormalBlend;
+        float4 _FacetNormalStrengthMask_ST;
+        float _FacetNormalStrength;
+        float _FacetNormalScale;
+        float _FacetNormalDepth;
+        float _FacetNormalEdgeSoftness;
+        float _FacetNormalRandomness;
+        float _FacetNormalSeed;
         float _FresnelPower;
 
         float _Opacity;
@@ -397,6 +413,7 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
             #pragma shader_feature_local_fragment _GEM_REFRACTION_DISPERSION
             #pragma shader_feature_local_fragment _GEM_REFRACTION_BLUR
             #pragma shader_feature_local_fragment _GEM_REFRACTION_DEBUG
+            #pragma shader_feature_local_fragment _GEM_FACET_NORMAL
             ENDCG
         }
     }
