@@ -185,19 +185,33 @@ namespace HoShader.Editor
             EditorGUI.DrawRect(rect, background);
             EditorGUI.DrawRect(new Rect(rect.x, rect.y, 4f, rect.height), accent);
 
-            Rect titleRect = new Rect(rect.x + 12f, rect.y, rect.width - 24f, rect.height);
-            GUI.Label(titleRect, title, SectionTitleStyle);
-
-            if (!string.IsNullOrEmpty(status) && rect.width >= 220f)
+            float titleLeft = rect.x + 12f;
+            float titleRight = rect.xMax - 9f;
+            if (!string.IsNullOrEmpty(status))
             {
-                float statusWidth = Mathf.Min(120f, rect.width * 0.34f);
-                Rect statusRect = new Rect(
-                    rect.xMax - statusWidth - 9f,
-                    rect.y,
-                    statusWidth,
-                    rect.height);
-                GUI.Label(statusRect, status, SectionSummaryStyle);
+                GUIContent titleContent = new GUIContent(title);
+                GUIContent statusContent = new GUIContent(status);
+                float titleWidth = SectionTitleStyle.CalcSize(titleContent).x;
+                float statusWidth = SectionSummaryStyle.CalcSize(statusContent).x + 4f;
+                float requiredWidth = 12f + titleWidth + 12f + statusWidth + 9f;
+                if (rect.width >= requiredWidth)
+                {
+                    Rect statusRect = new Rect(
+                        rect.xMax - statusWidth - 9f,
+                        rect.y,
+                        statusWidth,
+                        rect.height);
+                    GUI.Label(statusRect, statusContent, SectionSummaryStyle);
+                    titleRight = statusRect.x - 8f;
+                }
             }
+
+            Rect titleRect = new Rect(
+                titleLeft,
+                rect.y,
+                Mathf.Max(0f, titleRight - titleLeft),
+                rect.height);
+            GUI.Label(titleRect, title, SectionTitleStyle);
         }
 
         protected MaterialProperty GetProperty(string name)
@@ -402,7 +416,10 @@ namespace HoShader.Editor
                 Rect toggleRect = new Rect(x, headerRect.y, 16f, headerRect.height);
                 EditorGUI.showMixedValue = mixed;
                 EditorGUI.BeginChangeCheck();
-                bool nextEnabled = EditorGUI.Toggle(toggleRect, new GUIContent(string.Empty, "编译此组分"), enabled);
+                bool nextEnabled = GUI.Toggle(
+                    toggleRect,
+                    enabled,
+                    new GUIContent(string.Empty, "编译此组分"));
                 if (EditorGUI.EndChangeCheck())
                 {
                     materialEditor.RegisterPropertyChangeUndo(label + " 编译开关");
@@ -419,22 +436,42 @@ namespace HoShader.Editor
             Rect toolbarRect = new Rect(0f, headerRect.y, 0f, headerRect.height);
             if (component != null && topLevel)
             {
-                const float infoWidth = 24f;
-                const float presetWidth = 54f;
-                const float gap = 3f;
-                float right = headerRect.xMax - 5f;
-                Rect presetRect = new Rect(right - presetWidth, headerRect.y + 2f, presetWidth, headerRect.height - 4f);
-                right = presetRect.x - gap;
-                Rect infoRect = new Rect(right - infoWidth, headerRect.y + 2f, infoWidth, headerRect.height - 4f);
-                toolbarRect = new Rect(infoRect.x, headerRect.y, presetRect.xMax - infoRect.x, headerRect.height);
+                const float infoWidth = 22f;
+                const float presetWidth = 30f;
+                const float toolbarHeight = 18f;
+                float right = headerRect.xMax - 6f;
+                toolbarRect = new Rect(
+                    right - infoWidth - presetWidth,
+                    headerRect.y + (headerRect.height - toolbarHeight) * 0.5f,
+                    infoWidth + presetWidth,
+                    toolbarHeight);
+                Rect infoRect = new Rect(toolbarRect.x, toolbarRect.y, infoWidth, toolbarRect.height);
+                Rect presetRect = new Rect(infoRect.xMax, toolbarRect.y, presetWidth, toolbarRect.height);
+                GUI.Box(toolbarRect, GUIContent.none, EditorStyles.toolbar);
 
-                if (GUI.Button(infoRect, new GUIContent("?", "显示本组分说明和状态"), EditorStyles.miniButton))
+                string infoKey = BuildStateKey("component-info." + component.Key);
+                bool infoOpen = SessionState.GetBool(infoKey, false);
+                GUIContent infoContent = GetIconContent(
+                    "_Help",
+                    null,
+                    "i",
+                    infoOpen ? "隐藏本组分说明" : "显示本组分说明和状态");
+                bool nextInfoOpen = GUI.Toggle(infoRect, infoOpen, infoContent, EditorStyles.toolbarButton);
+                if (nextInfoOpen != infoOpen)
                 {
-                    string infoKey = BuildStateKey("component-info." + component.Key);
-                    SessionState.SetBool(infoKey, !SessionState.GetBool(infoKey, false));
+                    SessionState.SetBool(infoKey, nextInfoOpen);
                 }
 
-                if (EditorGUI.DropdownButton(presetRect, new GUIContent("预设"), FocusType.Passive, EditorStyles.miniButton))
+                GUIContent presetContent = GetIconContent(
+                    "Preset.Context",
+                    "SettingsIcon",
+                    "...",
+                    "组分预设");
+                if (EditorGUI.DropdownButton(
+                    presetRect,
+                    presetContent,
+                    FocusType.Passive,
+                    EditorStyles.toolbarDropDown))
                 {
                     ShowComponentPresetMenu(component, presetRect);
                 }
@@ -497,6 +534,23 @@ namespace HoShader.Editor
             }
             EditorGUI.indentLevel--;
             EditorGUILayout.Space(topLevel ? 1f : 0f);
+        }
+
+        private static GUIContent GetIconContent(
+            string primaryIconName,
+            string fallbackIconName,
+            string fallbackText,
+            string tooltip)
+        {
+            GUIContent icon = EditorGUIUtility.IconContent(primaryIconName);
+            if ((icon == null || icon.image == null) && !string.IsNullOrEmpty(fallbackIconName))
+            {
+                icon = EditorGUIUtility.IconContent(fallbackIconName);
+            }
+
+            return icon != null && icon.image != null
+                ? new GUIContent(icon.image, tooltip)
+                : new GUIContent(fallbackText, tooltip);
         }
 
         private void DrawComponentInfo(ComponentDefinition component, bool mixed, bool compiled)
