@@ -20,6 +20,8 @@ namespace HoShader.GemBIRP.Editor
         private const string FireKeyword = "_GEM_FIRE_EMISSION";
         private const string SpectralFireProperty = "_EnableSpectralFire";
         private const string SpectralFireKeyword = "_GEM_FIRE_SPECTRAL";
+        private const string CausticsProperty = "_EnableCaustics";
+        private const string CausticsKeyword = "_GEM_CAUSTICS";
         private const string ContractVersionProperty = "_GemContractVersion";
         private const float CurrentContractVersion = 3f;
 
@@ -72,6 +74,17 @@ namespace HoShader.GemBIRP.Editor
                 "_FireSaturation", "_FireFresnelWeight", "_FireScintillation", "_FireFacetScale",
                 "_FireLightStrength", "_FireEnvironmentStrength");
 
+        private static readonly ComponentDefinition CausticsComponent = new ComponentDefinition(
+            "caustics",
+            "内部焦散",
+            "在对象空间生成低成本聚光纹理，并以自发光方式叠加。只读取厚度、视角和可选主光方向，不依赖裂痕、杂质或火彩。",
+            CausticsProperty,
+            CausticsKeyword,
+            new ComponentControl("_CausticsStrength", 1f, ComponentControlKind.Strength, 1f)).WithDefaults(
+                "_CausticsStrength", "_CausticsStrengthMask", "_CausticsRamp", "_CausticsColor",
+                "_CausticsScale", "_CausticsSharpness", "_CausticsThreshold", "_CausticsFlowSpeed",
+                "_CausticsThicknessWeight", "_CausticsLightInfluence");
+
         private static readonly ComponentDefinition RefractionComponent = new ComponentDefinition(
             "refraction",
             "屏幕折射",
@@ -105,6 +118,7 @@ namespace HoShader.GemBIRP.Editor
             InternalFieldComponent,
             MatCapComponent,
             DynamicFibersComponent,
+            CausticsComponent,
             FireComponent,
             RefractionComponent,
             ReflectionComponent,
@@ -182,6 +196,16 @@ namespace HoShader.GemBIRP.Editor
                             DrawTexture("_InclusionStrengthMask");
                         });
 
+                    DrawComponentSection(CausticsComponent, delegate
+                        {
+                            DrawProperties(
+                                "_CausticsStrength", "_CausticsColor", "_CausticsScale",
+                                "_CausticsSharpness", "_CausticsThreshold", "_CausticsFlowSpeed",
+                                "_CausticsThicknessWeight", "_CausticsLightInfluence");
+                            DrawTexture("_CausticsStrengthMask");
+                            DrawTexture("_CausticsRamp", null, false);
+                        });
+
                     DrawComponentSection(FireComponent, delegate
                         {
                             DrawProperties(
@@ -243,6 +267,7 @@ namespace HoShader.GemBIRP.Editor
             SetKeywordFromProperty(material, DynamicFibersProperty, DynamicFibersKeyword);
             SetKeywordFromProperty(material, FireProperty, FireKeyword);
             SetKeywordFromProperty(material, SpectralFireProperty, SpectralFireKeyword);
+            SetKeywordFromProperty(material, CausticsProperty, CausticsKeyword);
         }
 
         public override void AssignNewShaderToMaterial(Material material, Shader oldShader, Shader newShader)
@@ -258,6 +283,7 @@ namespace HoShader.GemBIRP.Editor
             SynchronizeKeyword(DynamicFibersProperty, DynamicFibersKeyword);
             SynchronizeKeyword(FireProperty, FireKeyword);
             SynchronizeKeyword(SpectralFireProperty, SpectralFireKeyword);
+            SynchronizeKeyword(CausticsProperty, CausticsKeyword);
         }
 
         private static void MigrateMaterialContract(Material material)

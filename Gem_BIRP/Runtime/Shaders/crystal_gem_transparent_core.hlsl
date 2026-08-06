@@ -160,6 +160,7 @@ struct GemComponents
     half3 fieldGlow;
     half3 matCap;
     half3 dynamicFibers;
+    half3 caustics;
     half3 fire;
 };
 
@@ -859,6 +860,43 @@ half3 CrystalRefraction(GemVaryings input, GemSurface surface)
     return GemApplyContrast(refracted, _RefractionContrast);
 }
 
+#if defined(_GEM_CAUSTICS)
+half3 CrystalInternalCaustics(GemVaryings input, GemSurface surface)
+{
+    half mask = tex2D(
+        _CausticsStrengthMask,
+        input.uv * _CausticsStrengthMask_ST.xy + _CausticsStrengthMask_ST.zw).r;
+    half weight = GemClamp(_CausticsStrength, 0.0h, 8.0h) * saturate(mask);
+    if (weight <= 0.0h)
+    {
+        return half3(0.0h, 0.0h, 0.0h);
+    }
+
+    float timeOffset = _Time.y * _CausticsFlowSpeed;
+    float3 samplePosition = input.positionOS * max(_CausticsScale, 0.001h);
+    half waveA = sin(dot(samplePosition, float3(1.0, 1.37, 0.73)) + timeOffset);
+    half waveB = sin(dot(samplePosition, float3(-0.83, 0.61, 1.29)) - timeOffset * 0.73h);
+    half waveC = cos(dot(samplePosition, float3(0.47, -1.11, 0.91)) + timeOffset * 0.41h);
+    half ridge = 1.0h - saturate(abs(waveA - waveB) * 0.5h);
+    half crossing = saturate(abs(waveA * waveB * waveC));
+    half pattern = saturate(ridge * 0.68h + crossing * 0.32h);
+    half threshold = saturate(_CausticsThreshold);
+    pattern = saturate((pattern - threshold) / max(1.0h - threshold, 0.001h));
+    pattern = pow(pattern, exp2(lerp(0.5h, 4.5h, saturate(_CausticsSharpness))));
+
+    half thickness = lerp(1.0h, saturate(surface.thickness), saturate(_CausticsThicknessWeight));
+    half centerWeight = lerp(1.0h, 1.0h - surface.fresnel, 0.35h);
+    GemLight mainLight = GemGetMainLight(input.positionWS);
+    half lightWeight = saturate(dot(surface.normalWS, mainLight.direction) * 0.5h + 0.5h);
+    lightWeight = lerp(1.0h, lightWeight, saturate(_CausticsLightInfluence));
+    half signal = saturate(pattern * thickness * centerWeight * lightWeight);
+
+    half3 ramp = tex2D(_CausticsRamp, float2(signal, 0.5h)).rgb;
+    half3 color = max(_CausticsColor.rgb, half3(0.0h, 0.0h, 0.0h));
+    return ramp * color * signal * weight;
+}
+#endif
+
 half3 CrystalReflection(GemVaryings input, GemSurface surface)
 {
     half strength = GemClamp(_ReflectionStrength, 0.0h, 1.0h);
@@ -1155,6 +1193,9 @@ GemComponents CrystalGemResolveComponents(GemVaryings input, GemSurface surface)
     #if defined(_GEM_INCLUSIONS)
         components.dynamicFibers = max(CrystalDynamicFibers(input, surface), half3(0.0h, 0.0h, 0.0h));
     #endif
+    #if defined(_GEM_CAUSTICS)
+        components.caustics = max(CrystalInternalCaustics(input, surface), half3(0.0h, 0.0h, 0.0h));
+    #endif
     #if defined(_GEM_FIRE_EMISSION)
         components.fire = max(CrystalFireEmission(input, surface), half3(0.0h, 0.0h, 0.0h));
         #if defined(_GEM_FIRE_SPECTRAL)
@@ -1185,6 +1226,9 @@ half3 CrystalGemTransparent(GemVaryings input, GemSurface surface, GemComponents
     #endif
     #if defined(_GEM_INCLUSIONS)
         color += components.dynamicFibers;
+    #endif
+    #if defined(_GEM_CAUSTICS)
+        color += components.caustics;
     #endif
     color += CrystalReflection(input, surface);
     #if defined(_GEM_FIRE_EMISSION)

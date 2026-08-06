@@ -79,6 +79,7 @@ Composite 与 Transparent 使用同名的独立表面纹理：
 - 屏幕折射：布尔主控，不使用强度遮罩；色散围绕绿色通道对称，默认关闭。
 - 内部裂痕：`_GEM_INTERNAL_CRACKS`，体积步进重型组分。
 - 絮状杂质：`_GEM_INCLUSIONS`，独立体积采样重型组分。
+- 内部焦散：`_GEM_CAUSTICS`，对象空间的低成本风格化聚光，不依赖其他内部组分。
 - MatCap：`_GEM_MATCAP`。
 - 外部火彩：`_GEM_FIRE_EMISSION` 提供独立 HDR 自发光；`_GEM_FIRE_SPECTRAL` 才启用多光谱折返、灯光、探针和 GrabPass 激发。
 

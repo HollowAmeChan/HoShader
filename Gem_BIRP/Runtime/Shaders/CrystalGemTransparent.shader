@@ -31,6 +31,16 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         [HDR] _RefractionTint ("折射染色", Color) = (1,1,1,1)
         _RefractionContrast ("折射对比", Range(0.25, 4.0)) = 1.2
         _ChromaticAberration ("色散", Range(-0.08, 0.25)) = 0.0
+        _CausticsStrength ("内部焦散强度", Range(0.0, 8.0)) = 1.0
+        _CausticsStrengthMask ("内部焦散强度遮罩 (R)", 2D) = "white" {}
+        [NoScaleOffset] _CausticsRamp ("内部焦散渐变", 2D) = "white" {}
+        [HDR] _CausticsColor ("内部焦散颜色", Color) = (0.55,0.85,1.0,1)
+        _CausticsScale ("内部焦散密度", Range(0.25, 32.0)) = 6.0
+        _CausticsSharpness ("内部焦散锐度", Range(0.0, 1.0)) = 0.65
+        _CausticsThreshold ("内部焦散阈值", Range(0.0, 0.98)) = 0.62
+        _CausticsFlowSpeed ("内部焦散流速", Range(-2.0, 2.0)) = 0.0
+        _CausticsThicknessWeight ("厚度影响", Range(0.0, 1.0)) = 0.7
+        _CausticsLightInfluence ("主光方向影响", Range(0.0, 1.0)) = 0.0
         [Toggle] _UseDoubleSidedPass ("双 Pass 正反面", Int) = 0
         _BackfaceWeight ("背面贡献", Range(0.0, 1.0)) = 0.5
         _FireEmissionStrength ("火彩自发光强度", Range(0.0, 32.0)) = 0.0
@@ -119,6 +129,7 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         [HideInInspector] _EnableInclusions ("编译絮状杂质", Float) = 0
         [HideInInspector] _EnableFireEmission ("编译外部火彩", Float) = 0
         [HideInInspector] _EnableSpectralFire ("编译高成本光谱折返", Float) = 0
+        [HideInInspector] _EnableCaustics ("编译内部焦散", Float) = 0
         [HideInInspector] _RefractionStrength ("旧折射强度", Float) = 0.04
         [HideInInspector] _ThicknessParallaxStrength ("旧厚度视差强度", Float) = 1.0
         [HideInInspector] _GemContractVersion ("材质契约版本", Float) = 0
@@ -148,6 +159,8 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
     sampler2D _GlowRamp;
     sampler2D _FireStrengthMask;
     sampler2D _FireEmissionRamp;
+    sampler2D _CausticsStrengthMask;
+    sampler2D _CausticsRamp;
     sampler2D _CrackStrengthMask;
     sampler2D _NormalMap;
     sampler2D _EdgeMaskTex;
@@ -190,6 +203,16 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         float4 _RefractionTint;
         float _RefractionContrast;
         float _ChromaticAberration;
+
+        float _CausticsStrength;
+        float4 _CausticsStrengthMask_ST;
+        float4 _CausticsColor;
+        float _CausticsScale;
+        float _CausticsSharpness;
+        float _CausticsThreshold;
+        float _CausticsFlowSpeed;
+        float _CausticsThicknessWeight;
+        float _CausticsLightInfluence;
 
         float _FireEmissionStrength;
         float4 _FireStrengthMask_ST;
@@ -299,6 +322,7 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
             #pragma shader_feature_local_fragment _GEM_INCLUSIONS
             #pragma shader_feature_local_fragment _GEM_FIRE_EMISSION
             #pragma shader_feature_local_fragment _GEM_FIRE_SPECTRAL
+            #pragma shader_feature_local_fragment _GEM_CAUSTICS
             ENDCG
         }
     }
