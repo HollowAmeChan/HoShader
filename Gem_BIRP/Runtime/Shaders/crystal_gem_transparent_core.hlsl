@@ -1701,9 +1701,14 @@ half3 CrystalGemBackfaceTransmission(GemVaryings input, GemSurface surface)
     float3 reflectionDirection = reflect(-surface.viewDirWS, surface.normalWS);
     half roughness = saturate(_BackfaceRoughness);
     half3 environment = GemSampleEnvironmentReflection(reflectionDirection, roughness, 1.0h);
-    half3 support = lerp(background, environment, roughness * 0.55h);
+    half3 tint = max(_BackfaceColor.rgb, half3(0.0h, 0.0h, 0.0h));
+    half facing = saturate(dot(surface.normalWS, surface.viewDirWS));
+    half facetResponse = lerp(0.45h, 1.15h, smoothstep(0.05h, 0.95h, facing));
+    half3 bodySupport = max(surface.baseColor, half3(0.0h, 0.0h, 0.0h)) * tint * facetResponse;
+    half3 support = lerp(background * tint, environment * tint, roughness * 0.45h);
+    support = lerp(support, bodySupport, lerp(0.12h, 0.35h, roughness));
     half3 transmission = lerp(support, refracted, saturate(_BackfaceTransmission));
-    return max(transmission * max(_BackfaceColor.rgb, half3(0.0h, 0.0h, 0.0h)), half3(0.0h, 0.0h, 0.0h));
+    return max(transmission, half3(0.0h, 0.0h, 0.0h));
 }
 
 half4 GemFragFrontfaceCore(GemVaryings input)
@@ -1734,8 +1739,13 @@ half4 GemFragFrontfaceCore(GemVaryings input)
     half3 outputColor = CrystalGemTransparent(input, surface, components, transmission);
 
     half3 additiveColor = max(outputColor - transmission, half3(0.0h, 0.0h, 0.0h));
-    half separation = _DoubleSidedMode > 0.5h ? saturate(_FrontBackSeparation) : 0.0h;
-    half blendAlpha = lerp(opticalBlend, 1.0h, separation) * visibility;
+    half blendAlpha = opticalBlend * visibility;
+    if (_DoubleSidedMode > 0.5h)
+    {
+        half separation = saturate(_FrontBackSeparation);
+        half backPreservingAlpha = blendAlpha * 0.35h;
+        blendAlpha = lerp(backPreservingAlpha, visibility, separation);
+    }
 
     half debugMode = floor(_DoubleSidedDebug + 0.5h);
     if (debugMode > 1.5h && debugMode < 2.5h)

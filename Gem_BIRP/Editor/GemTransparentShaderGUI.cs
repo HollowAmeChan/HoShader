@@ -252,14 +252,21 @@ namespace HoShader.GemBIRP.Editor
                             "_DoubleSidedMode",
                             DoubleSidedModeLabels,
                             "切换双面模式");
+                        MaterialProperty debug = GetProperty("_DoubleSidedDebug");
                         bool inactive = mode != null
                             && !mode.hasMixedValue
                             && mode.floatValue < 0.5f;
-                        using (new EditorGUI.DisabledScope(inactive))
+                        bool structureDebug = debug != null
+                            && !debug.hasMixedValue
+                            && Mathf.RoundToInt(debug.floatValue) == 3;
+                        using (new EditorGUI.DisabledScope(inactive || structureDebug))
                         {
                             DrawProperties(
                                 "_BackfaceColor", "_BackfaceStrength", "_BackfaceTransmission",
                                 "_BackfaceRoughness", "_FrontBackSeparation");
+                        }
+                        using (new EditorGUI.DisabledScope(inactive))
+                        {
                             DrawIndexedPopup(
                                 "_DoubleSidedDebug",
                                 DoubleSidedDebugLabels,
