@@ -53,6 +53,26 @@ Blend One Zero, Zero One
 
 双面关闭时，材质关闭 `BackfaceTransparent` Pass，不保留额外 Draw。双面开启时，背面会重新计算当前已编译的材质组分，因此 UI 更简单不等于 GPU 成本消失。
 
+## 主体光照与阴影
+
+正面和背面共用同一套主体光照。基础透射先接受主体明暗调制，再叠加 MatCap、反射、高光、火彩和两路艺术补光：
+
+```text
+body light = environment floor + main light color * saturate(N dot L) * shadow
+body result = lerp(1, saturate(body light), body lighting strength)
+base transmission *= body result
+```
+
+`主体明暗强度` 控制透明宝石接受漫反射明暗的程度，`环境底光` 保留背光面的最低主体可见度。背面使用翻转后的真实背面法线，因此背面预览会出现跟随切面的亮暗结构，而不是只有基础色与高光。
+
+光照栏中的独立“阴影”栏目包含：
+
+- `接收阴影强度`：控制实时主光阴影对主体、主光高光、高光火彩和焦散主光响应的影响。
+- `投射阴影`：直接启停材质的 `ShadowCaster` Pass。
+- `投影裁剪阈值`：按 `可见性遮罩 (R)` 决定哪些区域写入阴影图。
+
+ShadowCaster 使用 BIRP 标准 caster 宏，支持方向光、聚光灯和点光源阴影变体。透明彩色阴影不属于标准 BIRP ShadowMap 能力，当前投影为按遮罩裁剪的实体深度阴影。
+
 ## 稳定补光
 
 两路补光是共用的艺术亮度层，不创建场景灯光。它们以 BIRP 主光与球谐天光的反方向为基准，并绕摄像机 Z 轴旋转：
@@ -78,5 +98,7 @@ normal response -> threshold + sharpness -> fill color
 - 艺术双面增加一次几何 Pass，并重新计算当前启用的组分。
 - 背面 Soft Light 不增加 Shader 关键字，但正面后新增一次逐对象 GrabPass 屏幕拷贝。
 - ShaderLab 不能用材质属性条件化 GrabPass；当前单 Shader 架构下，即使双面模式关闭，这次额外拷贝仍会存在，只有背面几何 Pass 会被关闭。
+- 主体光照在前后面各计算一次主光明暗；启用实时阴影时会采样 BIRP 主光阴影。
+- 开启投射阴影会增加标准 ShadowCaster 绘制，由 Renderer 与光源的阴影设置共同决定是否实际调度。
 - 两个透明 Pass 都不写深度，复杂凹形、自交或多层模型仍可能出现三角形排序差异。
 - 该方案不提供真实厚度、出口交点或多次折射。

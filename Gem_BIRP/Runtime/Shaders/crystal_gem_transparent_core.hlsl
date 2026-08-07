@@ -52,6 +52,25 @@ GemNormalInputs GemGetVertexNormalInputs(float3 normalOS, float4 tangentOS)
     return result;
 }
 
+half GemSampleMainShadow(float3 positionWS)
+{
+    #if defined(SHADOWS_SCREEN)
+        #if defined(UNITY_NO_SCREENSPACE_SHADOWS)
+            float4 shadowCoord = mul(unity_WorldToShadow[0], float4(positionWS, 1.0));
+        #else
+            float4 shadowCoord = ComputeScreenPos(UnityWorldToClipPos(positionWS));
+        #endif
+        return unitySampleShadow(shadowCoord);
+    #else
+        return 1.0h;
+    #endif
+}
+
+half GemResolveShadowAttenuation(half rawShadow)
+{
+    return lerp(1.0h, saturate(rawShadow), saturate(_ShadowReceiveStrength));
+}
+
 GemLight GemGetMainLight(float3 positionWS)
 {
     GemLight result;
@@ -62,7 +81,7 @@ GemLight GemGetMainLight(float3 positionWS)
     result.direction = GemSafeNormalize(lightVector);
     result.color = _LightColor0.rgb;
     result.distanceAttenuation = 1.0h;
-    result.shadowAttenuation = 1.0h;
+    result.shadowAttenuation = GemSampleMainShadow(positionWS);
     return result;
 }
 
@@ -107,6 +126,21 @@ struct GemAttributes
     float4 tangentOS : TANGENT;
     float2 uv : TEXCOORD0;
     UNITY_VERTEX_INPUT_INSTANCE_ID
+};
+
+struct GemShadowAttributes
+{
+    float4 vertex : POSITION;
+    float3 normal : NORMAL;
+    float2 uv : TEXCOORD0;
+    UNITY_VERTEX_INPUT_INSTANCE_ID
+};
+
+struct GemShadowVaryings
+{
+    V2F_SHADOW_CASTER;
+    float2 uv : TEXCOORD1;
+    UNITY_VERTEX_OUTPUT_STEREO
 };
 
 struct GemVaryings
@@ -211,6 +245,25 @@ GemVaryings GemVert(GemAttributes input)
     output.facetAnchorOS = input.positionOS.xyz;
     output.facetNormalOS = input.normalOS;
     return output;
+}
+
+GemShadowVaryings GemVertShadowCaster(GemShadowAttributes v)
+{
+    GemShadowVaryings o;
+    UNITY_SETUP_INSTANCE_ID(v);
+    UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
+    TRANSFER_SHADOW_CASTER_NORMALOFFSET(o);
+    o.uv = v.uv * _OpacityMaskTex_ST.xy + _OpacityMaskTex_ST.zw;
+    return o;
+}
+
+half4 GemFragShadowCaster(GemShadowVaryings input) : SV_Target
+{
+    UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+    clip(_EnableShadowCaster - 0.5h);
+    half visibility = UNITY_SAMPLE_TEX2D(_OpacityMaskTex, input.uv).r;
+    clip(visibility - saturate(_ShadowCasterCutoff));
+    SHADOW_CASTER_FRAGMENT(input)
 }
 
 half4 GemSampleMain(GemVaryings input)
@@ -1081,6 +1134,7 @@ half3 CrystalInternalCaustics(GemVaryings input, GemSurface surface)
     half centerWeight = lerp(1.0h, 1.0h - surface.fresnel, 0.35h);
     GemLight mainLight = GemGetMainLight(input.positionWS);
     half lightWeight = saturate(dot(surface.normalWS, mainLight.direction) * 0.5h + 0.5h);
+    lightWeight *= GemResolveShadowAttenuation(mainLight.shadowAttenuation);
     lightWeight = lerp(1.0h, lightWeight, saturate(_CausticsLightInfluence));
     half signal = saturate(pattern * thickness * centerWeight * lightWeight);
 
@@ -1385,7 +1439,8 @@ half3 CrystalFireSampleHighlightLight(GemSurface surface, GemLight light, float3
         1.0h,
         saturate(surface.fresnel + surface.edges),
         saturate(_FireHighlightFresnelWeight * 0.5h));
-    return response * fresnelBoost * light.distanceAttenuation * light.color * GemClamp(_FireLightStrength, 0.0h, 8.0h);
+    half attenuation = light.distanceAttenuation * GemResolveShadowAttenuation(light.shadowAttenuation);
+    return response * fresnelBoost * attenuation * light.color * GemClamp(_FireLightStrength, 0.0h, 8.0h);
 }
 
 half3 CrystalFireHighlightEmission(GemVaryings input, GemSurface surface)
@@ -1569,7 +1624,9 @@ half3 CrystalHighlight(GemVaryings input, GemSurface surface)
 
     half3 halfDir = GemSafeNormalize(mainLight.direction + surface.viewDirWS);
     half nDotH = saturate(dot(surface.normalWS, halfDir));
-    color += pow(nDotH, specPower) * sharpness * mainLight.distanceAttenuation * mainLight.color * highlightColor * strength;
+    half mainAttenuation = mainLight.distanceAttenuation
+        * GemResolveShadowAttenuation(mainLight.shadowAttenuation);
+    color += pow(nDotH, specPower) * sharpness * mainAttenuation * mainLight.color * highlightColor * strength;
 
     #if defined(_ADDITIONAL_LIGHTS)
     uint pixelLightCount = GemGetAdditionalLightsCount();
@@ -1664,6 +1721,38 @@ half3 CrystalGemSecondaryFillLight(GemVaryings input, GemSurface surface)
         _FillLight2Sharpness);
 }
 
+half3 CrystalGemBodyLighting(GemVaryings input, GemSurface surface)
+{
+    half bodyStrength = saturate(_BodyLightingStrength);
+    if (bodyStrength <= 0.0001h)
+    {
+        return half3(1.0h, 1.0h, 1.0h);
+    }
+
+    GemLight mainLight = GemGetMainLight(input.positionWS);
+    half nDotL = saturate(dot(surface.normalWS, mainLight.direction));
+    half mainShadow = GemResolveShadowAttenuation(mainLight.shadowAttenuation);
+    half3 lighting = max(_BodyAmbientStrength, 0.0h).xxx;
+    lighting += max(mainLight.color, half3(0.0h, 0.0h, 0.0h))
+        * nDotL * mainLight.distanceAttenuation * mainShadow;
+
+    #if defined(VERTEXLIGHT_ON)
+    uint pixelLightCount = GemGetAdditionalLightsCount();
+    for (uint lightIndex = 0u; lightIndex < pixelLightCount; ++lightIndex)
+    {
+        GemLight light = GemGetAdditionalLight(lightIndex, input.positionWS);
+        half lightNdotL = saturate(dot(surface.normalWS, light.direction));
+        lighting += max(light.color, half3(0.0h, 0.0h, 0.0h))
+            * lightNdotL * light.distanceAttenuation;
+    }
+    #endif
+
+    return lerp(
+        half3(1.0h, 1.0h, 1.0h),
+        saturate(lighting),
+        bodyStrength);
+}
+
 GemComponents CrystalGemResolveComponents(GemVaryings input, GemSurface surface)
 {
     GemComponents components = (GemComponents)0;
@@ -1707,7 +1796,7 @@ half3 CrystalGemTransparent(
     GemComponents components,
     half3 transmission)
 {
-    half3 color = transmission;
+    half3 color = transmission * CrystalGemBodyLighting(input, surface);
     #if defined(_GEM_MATCAP)
         color = CrystalApplyMatCapBlend(color, components.matCap);
     #endif

@@ -53,6 +53,12 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         _BackfaceContrast ("背面对比", Range(0.25, 4.0)) = 1.5
         [Toggle] _BackfacePreview ("预览背面输入", Float) = 0
 
+        _BodyLightingStrength ("主体明暗强度", Range(0.0, 1.0)) = 0.65
+        _BodyAmbientStrength ("环境底光", Range(0.0, 1.0)) = 0.25
+        _ShadowReceiveStrength ("接收阴影强度", Range(0.0, 1.0)) = 1.0
+        [Toggle] _EnableShadowCaster ("投射阴影", Float) = 1
+        _ShadowCasterCutoff ("投影裁剪阈值", Range(0.0, 1.0)) = 0.5
+
         _FillLightStrength ("补光1强度", Range(0.0, 1.0)) = 0.12
         [HDR] _FillLightColor ("补光1颜色", Color) = (1,1,1,1)
         _FillLightViewRotation ("补光1视角旋转（圈）", Range(0.0, 1.0)) = 0.55
@@ -368,6 +374,11 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         float _BackfaceStrength;
         float _BackfaceContrast;
         float _BackfacePreview;
+        float _BodyLightingStrength;
+        float _BodyAmbientStrength;
+        float _ShadowReceiveStrength;
+        float _EnableShadowCaster;
+        float _ShadowCasterCutoff;
         float _FillLightStrength;
         float4 _FillLightColor;
         float _FillLightViewRotation;
@@ -446,6 +457,22 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
             #pragma shader_feature_local_fragment _GEM_REFRACTION_DISPERSION
             #pragma shader_feature_local_fragment _GEM_REFRACTION_BLUR
             #pragma shader_feature_local_fragment _GEM_FACET_NORMAL
+            ENDCG
+        }
+
+        Pass
+        {
+            Name "ShadowCaster"
+            Tags { "LightMode" = "ShadowCaster" }
+            ZWrite On
+            ZTest LEqual
+            ColorMask 0
+            Cull [_Cull]
+
+            CGPROGRAM
+            #pragma vertex GemVertShadowCaster
+            #pragma fragment GemFragShadowCaster
+            #pragma multi_compile_shadowcaster
             ENDCG
         }
     }

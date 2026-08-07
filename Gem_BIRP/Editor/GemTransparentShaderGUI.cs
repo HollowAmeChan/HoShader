@@ -34,6 +34,7 @@ namespace HoShader.GemBIRP.Editor
         private const string FacetNormalProperty = "_EnableFacetNormal";
         private const string FacetNormalKeyword = "_GEM_FACET_NORMAL";
         private const string BackfacePassName = "BackfaceTransparent";
+        private const string ShadowCasterPassName = "ShadowCaster";
 
         private static readonly string[] DoubleSidedModeLabels =
         {
@@ -111,7 +112,7 @@ namespace HoShader.GemBIRP.Editor
         private static readonly ComponentDefinition RefractionComponent = new ComponentDefinition(
             "refraction",
             "屏幕折射",
-            "从 GrabPass 背景采样并按法线偏移。可见性遮罩直接决定区域覆盖率；背面透射只控制背面采样来源，不是整体透明度。",
+            "从 GrabPass 背景采样并按法线偏移。可见性遮罩直接决定区域覆盖率；艺术双面的背面柔光不会重复混合屏幕透射。",
             null,
             null,
             new ComponentControl("_EnableRefraction", 1f, ComponentControlKind.Toggle, 1f)).WithDefaults(
@@ -137,6 +138,15 @@ namespace HoShader.GemBIRP.Editor
             null,
             new ComponentControl("_DoubleSidedMode", 0f, ComponentControlKind.Toggle, 1f)).WithDefaults(
                 "_DoubleSidedMode", "_BackfaceStrength", "_BackfaceContrast", "_BackfacePreview");
+
+        private static readonly ComponentDefinition BodyLightingComponent = new ComponentDefinition(
+            "body-lighting",
+            "主体光照",
+            "用 BIRP 主光和环境底光建立正背面共用的主体明暗，并调制基础透射。高光与阴影保持独立，避免主体颜色始终只有均匀主色。",
+            null,
+            null,
+            new ComponentControl("_BodyLightingStrength", 0.65f, ComponentControlKind.Strength, 1f)).WithDefaults(
+                "_BodyLightingStrength", "_BodyAmbientStrength");
 
         private static readonly ComponentDefinition FillLightComponent = new ComponentDefinition(
             "fill-light-1",
@@ -186,6 +196,7 @@ namespace HoShader.GemBIRP.Editor
             FireComponent,
             RefractionComponent,
             DoubleSidedComponent,
+            BodyLightingComponent,
             FillLightComponent,
             FillLight2Component,
             ReflectionComponent,
@@ -472,6 +483,17 @@ namespace HoShader.GemBIRP.Editor
 
                 DrawPanel("光照", "BIRP 光照层", LightingPanelAccent, delegate
                 {
+                    DrawComponentSection(BodyLightingComponent, delegate
+                    {
+                        DrawProperties("_BodyLightingStrength", "_BodyAmbientStrength");
+                    });
+
+                    DrawSection("shadows", "阴影", delegate
+                    {
+                        DrawProperties(
+                            "_ShadowReceiveStrength", "_EnableShadowCaster", "_ShadowCasterCutoff");
+                    }, true);
+
                     DrawComponentSection(FillLightComponent, delegate
                     {
                         DrawProperties("_FillLightStrength", "_FillLightColor");
@@ -508,7 +530,7 @@ namespace HoShader.GemBIRP.Editor
                     DrawStandardMaterialSettings();
                 });
 
-                SynchronizeDoubleSidedPassState();
+                SynchronizeMaterialPassStates();
             }
             finally
             {
@@ -521,6 +543,7 @@ namespace HoShader.GemBIRP.Editor
             NormalizeInternalDetailState(material);
             NormalizeRefractionFeatureState(material);
             NormalizeDoubleSidedPassState(material);
+            NormalizeShadowCasterPassState(material);
             SetKeywordFromProperty(material, InternalFieldProperty, InternalFieldKeyword);
             SetKeywordFromProperty(material, InternalDetailProperty, InternalDetailKeyword);
             SetKeywordFromProperty(material, MatCapProperty, MatCapKeyword);
@@ -547,6 +570,7 @@ namespace HoShader.GemBIRP.Editor
                 NormalizeInternalDetailState(target as Material);
                 NormalizeRefractionFeatureState(target as Material);
                 NormalizeDoubleSidedPassState(target as Material);
+                NormalizeShadowCasterPassState(target as Material);
             }
             SynchronizeKeyword(InternalFieldProperty, InternalFieldKeyword);
             SynchronizeKeyword(InternalDetailProperty, InternalDetailKeyword);
@@ -560,11 +584,13 @@ namespace HoShader.GemBIRP.Editor
             SynchronizeKeyword(FacetNormalProperty, FacetNormalKeyword);
         }
 
-        private void SynchronizeDoubleSidedPassState()
+        private void SynchronizeMaterialPassStates()
         {
             foreach (Object target in MaterialEditor.targets)
             {
-                NormalizeDoubleSidedPassState(target as Material);
+                Material material = target as Material;
+                NormalizeDoubleSidedPassState(material);
+                NormalizeShadowCasterPassState(material);
             }
         }
 
@@ -582,6 +608,23 @@ namespace HoShader.GemBIRP.Editor
             }
 
             material.SetShaderPassEnabled(BackfacePassName, enabled);
+            EditorUtility.SetDirty(material);
+        }
+
+        private static void NormalizeShadowCasterPassState(Material material)
+        {
+            if (material == null || !material.HasProperty("_EnableShadowCaster"))
+            {
+                return;
+            }
+
+            bool enabled = material.GetFloat("_EnableShadowCaster") > 0.5f;
+            if (material.GetShaderPassEnabled(ShadowCasterPassName) == enabled)
+            {
+                return;
+            }
+
+            material.SetShaderPassEnabled(ShadowCasterPassName, enabled);
             EditorUtility.SetDirty(material);
         }
 
