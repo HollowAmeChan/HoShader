@@ -506,7 +506,9 @@ namespace HoShader.Editor
 
             float x = Mathf.Max(headerRect.x + 4f, indentedRect.xMin);
             Rect foldoutRect = new Rect(x, headerRect.y, 16f, headerRect.height);
-            bool nextOpen = EditorGUI.Foldout(foldoutRect, open, GUIContent.none, true);
+            bool nextOpen = CanBeginControlInteraction()
+                ? EditorGUI.Foldout(foldoutRect, open, GUIContent.none, true)
+                : open;
             x += 18f;
 
             if (hasToggle)
@@ -514,10 +516,14 @@ namespace HoShader.Editor
                 Rect toggleRect = new Rect(x, headerRect.y, 16f, headerRect.height);
                 EditorGUI.showMixedValue = mixed;
                 EditorGUI.BeginChangeCheck();
-                bool nextEnabled = GUI.Toggle(
-                    toggleRect,
-                    enabled,
-                    new GUIContent(string.Empty, "编译此组分"));
+                bool nextEnabled = enabled;
+                if (CanBeginControlInteraction())
+                {
+                    nextEnabled = GUI.Toggle(
+                        toggleRect,
+                        enabled,
+                        new GUIContent(string.Empty, "编译此组分"));
+                }
                 if (EditorGUI.EndChangeCheck())
                 {
                     materialEditor.RegisterPropertyChangeUndo(label + " 编译开关");
@@ -621,6 +627,7 @@ namespace HoShader.Editor
 
             Event currentEvent = Event.current;
             if (currentEvent.type == EventType.MouseDown
+                && GUIUtility.hotControl == 0
                 && headerRect.Contains(currentEvent.mousePosition)
                 && !foldoutRect.Contains(currentEvent.mousePosition)
                 && !toolbarRect.Contains(currentEvent.mousePosition)
@@ -675,7 +682,7 @@ namespace HoShader.Editor
 
         private bool DrawSmallIconButton(Rect rect, GUIContent content)
         {
-            bool clicked = GUI.Button(
+            bool clicked = CanBeginControlInteraction() && GUI.Button(
                 rect,
                 new GUIContent(string.Empty, content.tooltip),
                 SmallIconButtonStyle);
@@ -685,13 +692,22 @@ namespace HoShader.Editor
 
         private bool DrawSmallIconToggle(Rect rect, bool value, GUIContent content)
         {
-            bool nextValue = GUI.Toggle(
-                rect,
-                value,
-                new GUIContent(string.Empty, content.tooltip),
-                SmallIconButtonStyle);
+            bool nextValue = value;
+            if (CanBeginControlInteraction())
+            {
+                nextValue = GUI.Toggle(
+                    rect,
+                    value,
+                    new GUIContent(string.Empty, content.tooltip),
+                    SmallIconButtonStyle);
+            }
             DrawSmallIconContent(rect, content);
             return nextValue;
+        }
+
+        private static bool CanBeginControlInteraction()
+        {
+            return Event.current.type != EventType.MouseDown || GUIUtility.hotControl == 0;
         }
 
         private void DrawSmallIconContent(Rect rect, GUIContent content)

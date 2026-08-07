@@ -1837,7 +1837,7 @@ half3 GemSoftLight(half3 baseColor, half3 blendColor)
     return saturate(lerp(dark, light, step(0.5h, blendColor)));
 }
 
-half4 GemFragFrontfaceCore(GemVaryings input)
+half4 GemFragFrontfaceCore(GemVaryings input) : SV_Target
 {
     UNITY_SETUP_INSTANCE_ID(input);
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
