@@ -577,21 +577,25 @@ namespace HoShader.Editor
             string state;
             if (mixed)
             {
-                state = "当前状态：多选材质的组分状态不同。";
+                state = "多选材质状态不同";
             }
             else if (!hasCompileSwitch)
             {
                 state = HasNeutralControls(component)
-                    ? "当前状态：已禁用；预设禁用只会把运行时控制归零。"
-                    : "当前状态：已启用；本组分没有额外的编译变体。";
+                    ? "已禁用 · 预设仅归零运行时参数"
+                    : "已启用 · 无额外编译变体";
             }
             else
             {
                 state = compiled
-                    ? "当前状态：已编译；若主控制为 0，组分仍会保留在 Shader 变体中。"
-                    : "当前状态：未编译；对应代码和采样会从 Shader 变体中移除。 ";
+                    ? "已编译 · 主控制为 0 时仍保留变体"
+                    : "未编译 · 代码和采样已移除";
             }
-            EditorGUILayout.HelpBox(component.Description + "\n" + state, compiled ? MessageType.Info : MessageType.Warning);
+            EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+            EditorGUILayout.LabelField(component.Description, EditorStyles.wordWrappedMiniLabel);
+            EditorGUILayout.Space(2f);
+            EditorGUILayout.LabelField(state, EditorStyles.miniLabel);
+            EditorGUILayout.EndVertical();
         }
 
         private string GetComponentStateLabel(ComponentDefinition component, bool mixed, bool compiled)

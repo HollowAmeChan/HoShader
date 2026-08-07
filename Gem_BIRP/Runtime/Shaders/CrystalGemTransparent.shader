@@ -20,13 +20,13 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         _ParallaxStrength ("表面视差强度", Range(0.0, 4.0)) = 1.0
         _NormalStrength ("法线强度", Range(0.0, 4.0)) = 1.0
         _SphericalNormalBlend ("球形法线混合", Range(0.0, 1.0)) = 0.5
-        _FacetNormalStrength ("逐面次级法线强度", Range(0.0, 1.0)) = 0.0
-        _FacetNormalStrengthMask ("逐面次级法线遮罩 (R)", 2D) = "white" {}
-        _FacetNormalScale ("逐面次级法线密度", Range(1.0, 64.0)) = 12.0
-        _FacetNormalDepth ("逐面次级法线深度", Range(0.0, 1.0)) = 0.22
-        _FacetNormalEdgeSoftness ("逐面边界柔和度", Range(0.05, 1.0)) = 0.35
-        _FacetNormalRandomness ("逐面方向随机度", Range(0.0, 1.0)) = 0.75
-        _FacetNormalSeed ("逐面随机种子", Range(0.0, 100.0)) = 17.0
+        _FacetNormalStrength ("强度", Range(0.0, 1.0)) = 0.0
+        _FacetNormalStrengthMask ("强度遮罩 (R)", 2D) = "white" {}
+        _FacetNormalScale ("晶胞密度", Range(1.0, 64.0)) = 12.0
+        _FacetNormalDepth ("细节深度", Range(0.0, 1.0)) = 0.22
+        _FacetNormalEdgeSoftness ("边界柔和度", Range(0.05, 1.0)) = 0.35
+        _FacetNormalRandomness ("方向随机度", Range(0.0, 1.0)) = 0.75
+        _FacetNormalSeed ("随机种子", Range(0.0, 100.0)) = 17.0
         _FresnelPower ("菲涅尔范围", Range(0.05, 8.0)) = 1.0
         _Opacity ("可见区域强度", Range(0.0, 1.0)) = 1.0
         _OpticalBlend ("半透明程度（前景不透明度）", Range(0.0, 1.0)) = 0.72
@@ -197,7 +197,7 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         [HideInInspector] _EnableRefractionDispersion ("编译折射色散", Float) = 0
         [HideInInspector] _EnableRefractionBlur ("编译折射模糊", Float) = 0
         [HideInInspector] _EnableRefractionDebug ("编译折射调试", Float) = 0
-        [HideInInspector] _EnableFacetNormal ("编译逐面次级法线", Float) = 0
+        [HideInInspector] _EnableFacetNormal ("编译次级法线", Float) = 0
         [HideInInspector] _RefractionDebugMode ("折射调试视图", Float) = 3
     }
 
