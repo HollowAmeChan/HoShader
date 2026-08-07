@@ -165,7 +165,7 @@ namespace HoShader.GemBIRP.Editor
         private static readonly ComponentDefinition FillLightComponent = new ComponentDefinition(
             "fill-light",
             "稳定补光",
-            "用固定方向的包裹亮度和柔和视角边缘维持切面可读性，不依赖主光，也不采样纹理或增加 Pass。它是艺术补光，不会修改场景灯光。",
+            "根据 BIRP 主光与球谐天光方向、视线方向计算背光包裹亮度，维持切面可读性。不采样纹理、不增加 Pass，也不会修改场景灯光。",
             null,
             null,
             new ComponentControl("_FillLightStrength", 0.12f, ComponentControlKind.Strength, 0.28f)).WithDefaults(
