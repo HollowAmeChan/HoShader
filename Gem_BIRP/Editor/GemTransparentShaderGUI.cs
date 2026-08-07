@@ -41,14 +41,6 @@ namespace HoShader.GemBIRP.Editor
             "艺术双面"
         };
 
-        private static readonly string[] DoubleSidedDebugLabels =
-        {
-            "正常",
-            "仅正面",
-            "仅背面",
-            "正背面分色"
-        };
-
         private static readonly ComponentDefinition InternalFieldComponent = new ComponentDefinition(
             "internal-field",
             "内部光隙",
@@ -147,8 +139,7 @@ namespace HoShader.GemBIRP.Editor
                 "_DoubleSidedMode", "_BackfaceColor", "_BackfaceStrength", "_BackfaceTransmission",
                 "_BackfaceRoughness", "_BackfaceReflectionStrength", "_BackfaceMatCapStrength",
                 "_BackfaceHighlightStrength", "_BackfaceFireStrength", "_BackfaceFillStrength",
-                "_BackfaceFill2Strength",
-                "_FrontBackSeparation", "_DoubleSidedDebug");
+                "_BackfaceFill2Strength");
 
         private static readonly ComponentDefinition FillLightComponent = new ComponentDefinition(
             "fill-light-1",
@@ -277,20 +268,16 @@ namespace HoShader.GemBIRP.Editor
                             "_DoubleSidedMode",
                             DoubleSidedModeLabels,
                             "切换双面模式");
-                        MaterialProperty debug = GetProperty("_DoubleSidedDebug");
                         bool inactive = mode != null
                             && !mode.hasMixedValue
                             && mode.floatValue < 0.5f;
-                        bool structureDebug = debug != null
-                            && !debug.hasMixedValue
-                            && Mathf.RoundToInt(debug.floatValue) == 3;
-                        using (new EditorGUI.DisabledScope(inactive || structureDebug))
+                        using (new EditorGUI.DisabledScope(inactive))
                         {
                             DrawSection("backface-base", "背面主体", delegate
                             {
                                 DrawProperties(
                                     "_BackfaceColor", "_BackfaceStrength", "_BackfaceTransmission",
-                                    "_BackfaceRoughness", "_FrontBackSeparation");
+                                    "_BackfaceRoughness");
                             }, true);
                             DrawSection("backface-components", "背面组分补偿", delegate
                             {
@@ -299,13 +286,6 @@ namespace HoShader.GemBIRP.Editor
                                     "_BackfaceHighlightStrength", "_BackfaceFireStrength",
                                     "_BackfaceFillStrength", "_BackfaceFill2Strength");
                             }, true);
-                        }
-                        using (new EditorGUI.DisabledScope(inactive))
-                        {
-                            DrawIndexedPopup(
-                                "_DoubleSidedDebug",
-                                DoubleSidedDebugLabels,
-                                "切换正背面诊断");
                         }
                     });
                 });

@@ -1801,24 +1801,6 @@ half4 GemFragFrontfaceCore(GemVaryings input)
 
     half3 additiveColor = max(outputColor - transmission, half3(0.0h, 0.0h, 0.0h));
     half blendAlpha = visibility;
-    if (_DoubleSidedMode > 0.5h)
-    {
-        half separation = saturate(_FrontBackSeparation);
-        // Separation changes how much the front layer covers the back layer.
-        half frontCoverage = lerp(0.35h, 1.0h, separation);
-        blendAlpha = saturate(blendAlpha * frontCoverage);
-    }
-
-    half debugMode = floor(_DoubleSidedDebug + 0.5h);
-    if (debugMode > 1.5h && debugMode < 2.5h)
-    {
-        discard;
-    }
-    if (debugMode > 2.5h && debugMode < 3.5h)
-    {
-        half diagnosticAlpha = visibility * 0.35h;
-        return half4(half3(0.05h, 0.65h, 1.0h) * diagnosticAlpha, diagnosticAlpha);
-    }
 
     half3 premultipliedColor = transmission * blendAlpha
         + additiveColor * visibility;
@@ -1828,12 +1810,6 @@ half4 GemFragFrontfaceCore(GemVaryings input)
 half4 GemFragBackface(GemVaryings input) : SV_Target
 {
     if (_DoubleSidedMode <= 0.5h)
-    {
-        discard;
-    }
-
-    half debugMode = floor(_DoubleSidedDebug + 0.5h);
-    if (debugMode > 0.5h && debugMode < 1.5h)
     {
         discard;
     }
@@ -1850,12 +1826,6 @@ half4 GemFragBackface(GemVaryings input) : SV_Target
     if (visibility <= 0.0001h)
     {
         discard;
-    }
-
-    if (debugMode > 2.5h && debugMode < 3.5h)
-    {
-        half diagnosticAlpha = visibility * 0.85h;
-        return half4(half3(1.0h, 0.08h, 0.45h) * diagnosticAlpha, diagnosticAlpha);
     }
 
     half strength = saturate(_BackfaceStrength);

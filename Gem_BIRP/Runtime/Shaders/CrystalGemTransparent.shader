@@ -59,8 +59,6 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         _BackfaceFireStrength ("背面火彩补偿", Range(0.0, 1.0)) = 0.24
         _BackfaceFillStrength ("背面补光1倍率", Range(0.0, 1.0)) = 0.55
         _BackfaceFill2Strength ("背面补光2倍率", Range(0.0, 1.0)) = 0.55
-        _FrontBackSeparation ("正背面分离", Range(0.0, 1.0)) = 0.45
-        [HideInInspector] _DoubleSidedDebug ("正背面诊断", Float) = 0
 
         _FillLightStrength ("补光1强度", Range(0.0, 1.0)) = 0.12
         [HDR] _FillLightColor ("补光1颜色", Color) = (1,1,1,1)
@@ -383,8 +381,6 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         float _BackfaceFireStrength;
         float _BackfaceFillStrength;
         float _BackfaceFill2Strength;
-        float _FrontBackSeparation;
-        float _DoubleSidedDebug;
         float _FillLightStrength;
         float4 _FillLightColor;
         float _FillLightViewRotation;
