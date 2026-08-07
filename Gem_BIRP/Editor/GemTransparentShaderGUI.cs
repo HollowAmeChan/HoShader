@@ -8,6 +8,7 @@ namespace HoShader.GemBIRP.Editor
     {
         private static readonly Color MaterialPanelAccent = new Color(0.24f, 0.54f, 0.88f);
         private static readonly Color OpticalPanelAccent = new Color(0.20f, 0.68f, 0.57f);
+        private static readonly Color LightingPanelAccent = new Color(0.86f, 0.54f, 0.20f);
         private static readonly Color SettingsPanelAccent = new Color(0.55f, 0.58f, 0.62f);
 
         private const string InternalFieldProperty = "_EnableInternalCracks";
@@ -62,8 +63,8 @@ namespace HoShader.GemBIRP.Editor
 
         private static readonly ComponentDefinition InternalFieldComponent = new ComponentDefinition(
             "internal-field",
-            "内部裂痕与发光",
-            "体积步进生成内部裂痕和边缘发光。它是高成本组分，关闭编译后才会移除步进代码；预设禁用只会把输出强度归零。",
+            "内部光隙",
+            "体积步进生成内部光隙和边缘发光。它是高成本组分，关闭编译后才会移除步进代码；预设禁用只会把输出强度归零。",
             InternalFieldProperty,
             InternalFieldKeyword,
             new ComponentControl("_CrackStrength", 1f, ComponentControlKind.Strength, 1f),
@@ -101,7 +102,7 @@ namespace HoShader.GemBIRP.Editor
         private static readonly ComponentDefinition FireComponent = new ComponentDefinition(
             "fire",
             "火彩",
-            "公共颜色和总强度统一控制四层火彩。微型闪烁保留逐面方向响应和颜色变化，只用对象空间 Voronoi 多边形裁切亮区；只有内部折射火彩使用额外编译开关。",
+            "公共颜色和总强度统一控制三层火彩。闪烁单独显示但仍复用火彩编译开关；只有折射火彩使用额外编译开关。",
             FireProperty,
             FireKeyword,
             new ComponentControl("_FireEmissionStrength", 0f, ComponentControlKind.Strength, 1f)).WithDefaults(
@@ -119,7 +120,7 @@ namespace HoShader.GemBIRP.Editor
         private static readonly ComponentDefinition CausticsComponent = new ComponentDefinition(
             "caustics",
             "内部焦散",
-            "在对象空间生成低成本聚光纹理，并以自发光方式叠加。只读取厚度、视角和可选主光方向，不依赖裂痕、杂质或火彩。",
+            "在对象空间生成低成本聚光纹理，并以自发光方式叠加。只读取厚度、视角和可选主光方向，不依赖光隙、杂质或火彩。",
             CausticsProperty,
             CausticsKeyword,
             new ComponentControl("_CausticsStrength", 1f, ComponentControlKind.Strength, 1f)).WithDefaults(
@@ -142,7 +143,7 @@ namespace HoShader.GemBIRP.Editor
 
         private static readonly ComponentDefinition FacetNormalComponent = new ComponentDefinition(
             "facet-normal",
-            "程序化逐面次级法线",
+            "次级法线",
             "在对象空间用确定性 3D Voronoi 晶胞生成表面细节法线。它只改变公共法线输入，不改变几何、视差或透明度；光照、反射、折射和内部路径都会读取该法线。",
             FacetNormalProperty,
             FacetNormalKeyword,
@@ -152,7 +153,7 @@ namespace HoShader.GemBIRP.Editor
 
         private static readonly ComponentDefinition DoubleSidedComponent = new ComponentDefinition(
             "double-sided",
-            "正背面合成",
+            "双面",
             "先绘制艺术化背面，再绘制主折射正面。背面可复用已编译的 MatCap、火彩、反射和高光，但只通过独立倍率承担结构补偿，不复制完整正面。艺术双面会增加一次几何绘制。",
             null,
             null,
@@ -160,17 +161,28 @@ namespace HoShader.GemBIRP.Editor
                 "_DoubleSidedMode", "_BackfaceColor", "_BackfaceStrength", "_BackfaceTransmission",
                 "_BackfaceRoughness", "_BackfaceReflectionStrength", "_BackfaceMatCapStrength",
                 "_BackfaceHighlightStrength", "_BackfaceFireStrength", "_BackfaceFillStrength",
+                "_BackfaceFill2Strength",
                 "_FrontBackSeparation", "_DoubleSidedDebug");
 
         private static readonly ComponentDefinition FillLightComponent = new ComponentDefinition(
-            "fill-light",
-            "稳定补光",
+            "fill-light-1",
+            "补光1",
             "在 BIRP 主光与球谐天光的反方向生成暗侧补光，再朝视线方向偏转。视角偏转只控制位置，显现阈值和边界锐度只控制形状。",
             null,
             null,
             new ComponentControl("_FillLightStrength", 0.12f, ComponentControlKind.Strength, 0.28f)).WithDefaults(
                 "_FillLightStrength", "_FillLightColor", "_FillLightViewRotation",
                 "_FillLightThreshold", "_FillLightSharpness");
+
+        private static readonly ComponentDefinition FillLight2Component = new ComponentDefinition(
+            "fill-light-2",
+            "补光2",
+            "使用与补光1相同的补光模型，但拥有独立的强度、颜色、视角偏转、阈值和锐度参数。默认视角偏转与补光1不同。",
+            null,
+            null,
+            new ComponentControl("_FillLight2Strength", 0.12f, ComponentControlKind.Strength, 0.28f)).WithDefaults(
+                "_FillLight2Strength", "_FillLight2Color", "_FillLight2ViewRotation",
+                "_FillLight2Threshold", "_FillLight2Sharpness");
 
         private static readonly ComponentDefinition ReflectionComponent = new ComponentDefinition(
             "reflection",
@@ -201,6 +213,7 @@ namespace HoShader.GemBIRP.Editor
             RefractionComponent,
             DoubleSidedComponent,
             FillLightComponent,
+            FillLight2Component,
             ReflectionComponent,
             HighlightComponent
         };
@@ -213,13 +226,12 @@ namespace HoShader.GemBIRP.Editor
                 SynchronizeKeywords();
                 BeginComponentPresetScope(Components);
 
-                DrawPanel("表面与透明", "Crystal Gem Transparent", MaterialPanelAccent, delegate
+                DrawPanel("表面", "Crystal Gem Transparent", MaterialPanelAccent, delegate
                 {
                     DrawSection("surface", "表面", delegate
                     {
                         DrawTexture("_MainTex", "_BaseColor");
                         DrawTexture("_OpacityMaskTex");
-                        DrawTexture("_NormalMap");
                         DrawTexture("_EdgeMaskTex");
                         DrawProperties(
                             "_EdgeMaskStrength", "_EdgeMaskPower", "_EdgeMaskContrast", "_EdgeMaskOffset");
@@ -231,8 +243,9 @@ namespace HoShader.GemBIRP.Editor
                         DrawProperty("_ParallaxStrength");
                     });
 
-                    DrawSection("surface-normals", "表面法线", delegate
+                    DrawSection("surface-normals", "法线", delegate
                     {
+                        DrawTexture("_NormalMap");
                         DrawProperties("_NormalStrength", "_SphericalNormalBlend", "_FresnelPower");
                     });
 
@@ -243,6 +256,11 @@ namespace HoShader.GemBIRP.Editor
                             "_FacetNormalEdgeSoftness", "_FacetNormalRandomness", "_FacetNormalSeed");
                         DrawTexture("_FacetNormalStrengthMask");
                     });
+
+                });
+
+                DrawPanel("透明", "屏幕空间与双面", OpticalPanelAccent, delegate
+                {
 
                     DrawComponentSection(RefractionComponent, delegate
                     {
@@ -284,7 +302,7 @@ namespace HoShader.GemBIRP.Editor
                                 DrawProperties(
                                     "_BackfaceReflectionStrength", "_BackfaceMatCapStrength",
                                     "_BackfaceHighlightStrength", "_BackfaceFireStrength",
-                                    "_BackfaceFillStrength");
+                                    "_BackfaceFillStrength", "_BackfaceFill2Strength");
                             }, true);
                         }
                         using (new EditorGUI.DisabledScope(inactive))
@@ -297,11 +315,11 @@ namespace HoShader.GemBIRP.Editor
                     });
                 });
 
-                DrawPanel("内部组分", "按需编译", OpticalPanelAccent, delegate
+                DrawPanel("宝石光学", "内部与特殊光学组分", OpticalPanelAccent, delegate
                 {
                     DrawComponentSection(InternalFieldComponent, delegate
                         {
-                            DrawSection("internal-output", "输出", delegate
+                            DrawSection("internal-output", "光隙输出", delegate
                             {
                                 DrawProperties("_CrackStrength", "_CrackEmissionStrength", "_FieldMaskPower");
                                 DrawTexture("_CrackStrengthMask");
@@ -314,7 +332,7 @@ namespace HoShader.GemBIRP.Editor
                                 DrawProperties("_VolumeNoiseScale", "_StepLength", "_FieldStepFade");
                             });
 
-                            DrawSection("crack-main", "主裂痕", delegate
+                            DrawSection("crack-main", "主光隙", delegate
                             {
                                 DrawTexture("_CrackMainTex", null, false);
                                 DrawProperties("_VolumeMainPower", "_VolumeMainMultiply");
@@ -322,7 +340,7 @@ namespace HoShader.GemBIRP.Editor
 
                             DrawKeywordSection(
                                 "crack-detail",
-                                "次级裂痕",
+                                "次级光隙",
                                 InternalDetailProperty,
                                 InternalDetailKeyword,
                                 delegate
@@ -384,23 +402,30 @@ namespace HoShader.GemBIRP.Editor
 
                     DrawComponentSection(FireComponent, delegate
                         {
-                            DrawSection("fire-common", "公共参数", delegate
+                            DrawSection("fire-common", "火彩总控", delegate
                             {
                                 DrawProperties("_FireEmissionStrength", "_FireEmissionColor", "_FireSaturation", "_FireHueOffset");
                                 DrawTexture("_FireStrengthMask");
                                 DrawTexture("_FireEmissionRamp", null, false);
                             }, true);
 
-                            DrawSection("fire-facet", "表面切面火彩", delegate
+                            DrawSection("fire-facet", "切面火彩", delegate
                             {
                                 DrawProperties(
                                     "_FireFacetStrength", "_FireFacetColorVariation", "_FireSharpness",
                                     "_FireThreshold", "_FireFresnelWeight");
                             });
 
+                            DrawSection("fire-highlight", "高光火彩", delegate
+                            {
+                                DrawProperties(
+                                    "_FireHighlightStrength", "_FireLightStrength", "_FireHighlightSharpness",
+                                        "_FireHighlightThreshold", "_FireHighlightFresnelWeight");
+                            });
+
                             DrawKeywordSection(
                                 "fire-internal",
-                                "内部折射火彩（高成本）",
+                                "折射火彩",
                                 InternalFireProperty,
                                 InternalFireKeyword,
                                 delegate
@@ -411,32 +436,32 @@ namespace HoShader.GemBIRP.Editor
                                         "_FireInternalThreshold", "_FireInternalSoftness");
                                 });
 
-                            DrawSection("fire-highlight", "高光区域火彩", delegate
-                            {
-                                DrawProperties(
-                                    "_FireHighlightStrength", "_FireLightStrength", "_FireHighlightSharpness",
-                                    "_FireHighlightThreshold", "_FireHighlightFresnelWeight");
-                            });
-
-                            DrawSection("fire-sparkle", "微型多边形闪烁", delegate
-                            {
-                                DrawProperties(
-                                    "_FireSparkleStrength", "_FireSparkleAngularSize",
-                                    "_FireSparkleScale", "_FireSparkleDensity",
-                                    "_FireSparklePolygonInset", "_FireSparklePolygonSoftness",
-                                    "_FireSparkleColorVariation",
-                                    "_FireScintillation", "_FireSparkleSpeed");
-                            });
-                        });
+                    DrawSection("fire-sparkle", "闪烁", delegate
+                    {
+                        DrawProperties(
+                            "_FireSparkleStrength", "_FireSparkleAngularSize",
+                            "_FireSparkleScale", "_FireSparkleDensity",
+                            "_FireSparklePolygonInset", "_FireSparklePolygonSoftness",
+                            "_FireSparkleColorVariation",
+                            "_FireScintillation", "_FireSparkleSpeed");
+                    });
+                });
                 });
 
-                DrawPanel("反射与高光", "BIRP 探针", SettingsPanelAccent, delegate
+                DrawPanel("光照", "BIRP 光照层", LightingPanelAccent, delegate
                 {
                     DrawComponentSection(FillLightComponent, delegate
                     {
                         DrawProperties("_FillLightStrength", "_FillLightColor");
                         DrawProperties(
                             "_FillLightViewRotation", "_FillLightThreshold", "_FillLightSharpness");
+                    });
+
+                    DrawComponentSection(FillLight2Component, delegate
+                    {
+                        DrawProperties("_FillLight2Strength", "_FillLight2Color");
+                        DrawProperties(
+                            "_FillLight2ViewRotation", "_FillLight2Threshold", "_FillLight2Sharpness");
                     });
 
                     DrawComponentSection(ReflectionComponent, delegate

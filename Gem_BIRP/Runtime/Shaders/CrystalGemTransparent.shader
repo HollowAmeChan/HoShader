@@ -64,15 +64,21 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         _BackfaceMatCapStrength ("背面 MatCap 补偿", Range(0.0, 1.0)) = 0.22
         _BackfaceHighlightStrength ("背面高光补偿", Range(0.0, 1.0)) = 0.28
         _BackfaceFireStrength ("背面火彩补偿", Range(0.0, 1.0)) = 0.24
-        _BackfaceFillStrength ("背面补光倍率", Range(0.0, 1.0)) = 0.55
+        _BackfaceFillStrength ("背面补光1倍率", Range(0.0, 1.0)) = 0.55
+        _BackfaceFill2Strength ("背面补光2倍率", Range(0.0, 1.0)) = 0.55
         _FrontBackSeparation ("正背面分离", Range(0.0, 1.0)) = 0.45
         [HideInInspector] _DoubleSidedDebug ("正背面诊断", Float) = 0
 
-        _FillLightStrength ("稳定补光强度", Range(0.0, 1.0)) = 0.12
-        [HDR] _FillLightColor ("稳定补光颜色", Color) = (1,1,1,1)
-        _FillLightViewRotation ("稳定补光视角偏转", Range(0.0, 1.0)) = 0.55
-        _FillLightThreshold ("稳定补光显现阈值", Range(0.0, 1.0)) = 0.5
-        _FillLightSharpness ("稳定补光边界锐度", Range(0.0, 1.0)) = 0.6
+        _FillLightStrength ("补光1强度", Range(0.0, 1.0)) = 0.12
+        [HDR] _FillLightColor ("补光1颜色", Color) = (1,1,1,1)
+        _FillLightViewRotation ("补光1视角偏转", Range(0.0, 1.0)) = 0.55
+        _FillLightThreshold ("补光1显现阈值", Range(0.0, 1.0)) = 0.5
+        _FillLightSharpness ("补光1边界锐度", Range(0.0, 1.0)) = 0.6
+        _FillLight2Strength ("补光2强度", Range(0.0, 1.0)) = 0.12
+        [HDR] _FillLight2Color ("补光2颜色", Color) = (1,1,1,1)
+        _FillLight2ViewRotation ("补光2视角偏转", Range(0.0, 1.0)) = 0.35
+        _FillLight2Threshold ("补光2显现阈值", Range(0.0, 1.0)) = 0.5
+        _FillLight2Sharpness ("补光2边界锐度", Range(0.0, 1.0)) = 0.6
         _FireEmissionStrength ("火彩总强度", Range(0.0, 32.0)) = 0.0
         _FireStrengthMask ("火彩总强度遮罩 (R)", 2D) = "white" {}
         [NoScaleOffset] _FireEmissionRamp ("火彩颜色渐变", 2D) = "white" {}
@@ -110,22 +116,22 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         _FireSparkleColorVariation ("闪烁颜色变化", Range(0.0, 1.0)) = 1.0
         _FireScintillation ("闪烁变化", Range(0.0, 1.0)) = 0.5
         _FireSparkleSpeed ("闪烁速度", Range(0.0, 4.0)) = 0.65
-        _CrackStrength ("内部裂痕强度", Range(0.0, 4.0)) = 1.0
-        _CrackStrengthMask ("内部裂痕强度遮罩 (R)", 2D) = "white" {}
-        _CrackEmissionStrength ("裂痕自发光", Range(0.0, 8.0)) = 1.0
+        _CrackStrength ("内部光隙强度", Range(0.0, 4.0)) = 1.0
+        _CrackStrengthMask ("内部光隙强度遮罩 (R)", 2D) = "white" {}
+        _CrackEmissionStrength ("光隙自发光", Range(0.0, 8.0)) = 1.0
 
         [Enum(World, 0, Local, 1, LocalOneToOne, 2)] _VolumeSpace ("体积空间", Int) = 1
         _VolumeOffset ("体积偏移 XYZ", Vector) = (0,0,0,0)
         _StepLength ("步进长度", Range(0.0, 4.0)) = 1.0
         _FieldStepFade ("步进衰减", Range(0.0, 2.0)) = 1.0
         _VolumeNoiseScale ("噪声缩放", Range(0.001, 4.0)) = 0.25
-        [NoScaleOffset] _CrackMainTex ("主裂痕噪声 (R)", 2D) = "gray" {}
-        _VolumeMainPower ("主裂痕指数", Range(0.05, 4.0)) = 0.8
-        _VolumeMainMultiply ("主裂痕强度", Range(0.0, 16.0)) = 2.25
-        [NoScaleOffset] _CrackDetailTex ("次级裂痕噪声 (R)", 2D) = "gray" {}
-        _VolumeSecondaryPower ("次级裂痕指数", Range(0.05, 4.0)) = 0.5
-        _VolumeSecondaryMultiply ("次级裂痕强度", Range(0.0, 8.0)) = 0.125
-        _VolumeSecondaryIntersect ("次级裂痕混合", Range(0.0, 4.0)) = 1.0
+        [NoScaleOffset] _CrackMainTex ("主光隙噪声 (R)", 2D) = "gray" {}
+        _VolumeMainPower ("主光隙指数", Range(0.05, 4.0)) = 0.8
+        _VolumeMainMultiply ("主光隙强度", Range(0.0, 16.0)) = 2.25
+        [NoScaleOffset] _CrackDetailTex ("次级光隙噪声 (R)", 2D) = "gray" {}
+        _VolumeSecondaryPower ("次级光隙指数", Range(0.05, 4.0)) = 0.5
+        _VolumeSecondaryMultiply ("次级光隙强度", Range(0.0, 8.0)) = 0.125
+        _VolumeSecondaryIntersect ("次级光隙混合", Range(0.0, 4.0)) = 1.0
         _FieldMaskPower ("场遮罩指数", Range(0.05, 4.0)) = 1.25
 
         _InternalRayBend ("内部光路弯曲", Range(0.05, 8.0)) = 1.0
@@ -180,8 +186,8 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         [HDR] _HighlightColor ("高光颜色", Color) = (1,1,1,1)
         [Enum(Off, 0, Front, 1, Back, 2)] _Cull ("剔除模式", Int) = 2
 
-        [HideInInspector] _EnableInternalCracks ("编译内部裂痕", Float) = 0
-        [HideInInspector] _EnableInternalCracksDetail ("编译次级裂痕", Float) = 0
+        [HideInInspector] _EnableInternalCracks ("编译内部光隙", Float) = 0
+        [HideInInspector] _EnableInternalCracksDetail ("编译次级光隙", Float) = 0
         [HideInInspector] _EnableMatCap ("编译 MatCap", Float) = 0
         [HideInInspector] _EnableInclusions ("编译絮状杂质", Float) = 0
         [HideInInspector] _EnableFireEmission ("编译外部火彩", Float) = 0
@@ -393,6 +399,7 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         float _BackfaceHighlightStrength;
         float _BackfaceFireStrength;
         float _BackfaceFillStrength;
+        float _BackfaceFill2Strength;
         float _FrontBackSeparation;
         float _DoubleSidedDebug;
         float _FillLightStrength;
@@ -400,6 +407,11 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         float _FillLightViewRotation;
         float _FillLightThreshold;
         float _FillLightSharpness;
+        float _FillLight2Strength;
+        float4 _FillLight2Color;
+        float _FillLight2ViewRotation;
+        float _FillLight2Threshold;
+        float _FillLight2Sharpness;
         float _Cull;
     CBUFFER_END
 

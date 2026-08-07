@@ -1727,14 +1727,8 @@ half3 GemGetSkyLightDirection(float3 positionWS)
 
 // Place the fill opposite the combined BIRP light direction, then rotate it
 // toward the visible side with a view-plane offset.
-half3 CrystalGemStableFillLight(GemVaryings input, GemSurface surface)
+half3 CrystalGemStableFillDirection(GemVaryings input, GemSurface surface, half viewRotation)
 {
-    half strength = saturate(_FillLightStrength);
-    if (strength <= 0.0001h)
-    {
-        return half3(0.0h, 0.0h, 0.0h);
-    }
-
     half3 skyDirection = GemGetSkyLightDirection(input.positionWS);
     half3 backDirection = -skyDirection;
     half3 viewOffset = surface.viewDirWS
@@ -1749,17 +1743,55 @@ half3 CrystalGemStableFillLight(GemVaryings input, GemSurface surface)
         viewOffset = half3(0.0h, 0.0h, 0.0h);
     }
 
-    half3 responseDirection = GemSafeNormalize(
-        backDirection + viewOffset * saturate(_FillLightViewRotation));
+    return GemSafeNormalize(
+        backDirection + viewOffset * saturate(viewRotation));
+}
+
+half3 CrystalGemFillLightContribution(
+    GemSurface surface,
+    half3 responseDirection,
+    half strength,
+    half3 color,
+    half threshold,
+    half sharpness)
+{
+    strength = saturate(strength);
+    if (strength <= 0.0001h)
+    {
+        return half3(0.0h, 0.0h, 0.0h);
+    }
+
     half normalResponse = saturate(dot(surface.normalWS, responseDirection) * 0.5h + 0.5h);
-    half threshold = saturate(_FillLightThreshold);
+    threshold = saturate(threshold);
     half transition = max(
         fwidth(normalResponse) * 2.0h,
-        lerp(0.22h, 0.015h, saturate(_FillLightSharpness)));
+        lerp(0.22h, 0.015h, saturate(sharpness)));
     half signal = smoothstep(threshold - transition, threshold + transition, normalResponse);
     half3 baseColor = max(surface.baseColor, half3(0.0h, 0.0h, 0.0h));
-    half3 fillColor = max(_FillLightColor.rgb, half3(0.0h, 0.0h, 0.0h));
+    half3 fillColor = max(color, half3(0.0h, 0.0h, 0.0h));
     return baseColor * fillColor * signal * strength;
+}
+
+half3 CrystalGemStableFillLight(GemVaryings input, GemSurface surface)
+{
+    return CrystalGemFillLightContribution(
+        surface,
+        CrystalGemStableFillDirection(input, surface, _FillLightViewRotation),
+        _FillLightStrength,
+        _FillLightColor.rgb,
+        _FillLightThreshold,
+        _FillLightSharpness);
+}
+
+half3 CrystalGemSecondaryFillLight(GemVaryings input, GemSurface surface)
+{
+    return CrystalGemFillLightContribution(
+        surface,
+        CrystalGemStableFillDirection(input, surface, _FillLight2ViewRotation),
+        _FillLight2Strength,
+        _FillLight2Color.rgb,
+        _FillLight2Threshold,
+        _FillLight2Sharpness);
 }
 
 GemComponents CrystalGemResolveComponents(GemVaryings input, GemSurface surface)
@@ -1825,6 +1857,7 @@ half3 CrystalGemTransparent(
         color += components.caustics;
     #endif
     color += CrystalGemStableFillLight(input, surface);
+    color += CrystalGemSecondaryFillLight(input, surface);
     color += CrystalReflection(input, surface);
     #if defined(_GEM_FIRE_EMISSION)
         color += components.fire;
@@ -1862,6 +1895,7 @@ half3 CrystalGemBackfaceAdditive(GemVaryings input, GemSurface surface)
         color += max(CrystalFireHighlightEmission(input, surface), half3(0.0h, 0.0h, 0.0h)) * saturate(_BackfaceFireStrength);
     #endif
     color += CrystalGemStableFillLight(input, surface) * saturate(_BackfaceFillStrength);
+    color += CrystalGemSecondaryFillLight(input, surface) * saturate(_BackfaceFill2Strength);
     return color;
 }
 
