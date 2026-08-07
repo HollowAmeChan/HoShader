@@ -71,12 +71,12 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
 
         _FillLightStrength ("补光1强度", Range(0.0, 1.0)) = 0.12
         [HDR] _FillLightColor ("补光1颜色", Color) = (1,1,1,1)
-        _FillLightViewRotation ("补光1视角偏转", Range(0.0, 1.0)) = 0.55
+        _FillLightViewRotation ("补光1视角旋转（圈）", Range(0.0, 1.0)) = 0.55
         _FillLightThreshold ("补光1显现阈值", Range(0.0, 1.0)) = 0.5
         _FillLightSharpness ("补光1边界锐度", Range(0.0, 1.0)) = 0.6
         _FillLight2Strength ("补光2强度", Range(0.0, 1.0)) = 0.12
         [HDR] _FillLight2Color ("补光2颜色", Color) = (1,1,1,1)
-        _FillLight2ViewRotation ("补光2视角偏转", Range(0.0, 1.0)) = 0.35
+        _FillLight2ViewRotation ("补光2视角旋转（圈）", Range(0.0, 1.0)) = 0.35
         _FillLight2Threshold ("补光2显现阈值", Range(0.0, 1.0)) = 0.5
         _FillLight2Sharpness ("补光2边界锐度", Range(0.0, 1.0)) = 0.6
         _FireEmissionStrength ("火彩总强度", Range(0.0, 32.0)) = 0.0

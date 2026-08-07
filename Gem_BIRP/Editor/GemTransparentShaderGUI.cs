@@ -167,7 +167,7 @@ namespace HoShader.GemBIRP.Editor
         private static readonly ComponentDefinition FillLightComponent = new ComponentDefinition(
             "fill-light-1",
             "补光1",
-            "在 BIRP 主光与球谐天光的反方向生成暗侧补光，再朝视线方向偏转。视角偏转只控制位置，显现阈值和边界锐度只控制形状。",
+            "以 BIRP 主光与球谐天光的反方向为基准，绕摄像机 Z 轴旋转生成暗侧补光。视角旋转覆盖完整一圈，显现阈值和边界锐度只控制形状。",
             null,
             null,
             new ComponentControl("_FillLightStrength", 0.12f, ComponentControlKind.Strength, 0.28f)).WithDefaults(
@@ -177,7 +177,7 @@ namespace HoShader.GemBIRP.Editor
         private static readonly ComponentDefinition FillLight2Component = new ComponentDefinition(
             "fill-light-2",
             "补光2",
-            "使用与补光1相同的补光模型，但拥有独立的强度、颜色、视角偏转、阈值和锐度参数。默认视角偏转与补光1不同。",
+            "使用与补光1相同的补光模型，但拥有独立的强度、颜色、视角旋转、阈值和锐度参数。默认视角旋转与补光1不同。",
             null,
             null,
             new ComponentControl("_FillLight2Strength", 0.12f, ComponentControlKind.Strength, 0.28f)).WithDefaults(

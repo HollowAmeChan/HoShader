@@ -1725,26 +1725,20 @@ half3 GemGetSkyLightDirection(float3 positionWS)
     return GemSafeNormalize(direction);
 }
 
-// Place the fill opposite the combined BIRP light direction, then rotate it
-// toward the visible side with a view-plane offset.
+// Rotate the fill around the view-facing axis. The normalized control spans
+// one complete turn, so the fill stays on a camera-facing orbit.
 half3 CrystalGemStableFillDirection(GemVaryings input, GemSurface surface, half viewRotation)
 {
     half3 skyDirection = GemGetSkyLightDirection(input.positionWS);
-    half3 backDirection = -skyDirection;
-    half3 viewOffset = surface.viewDirWS
-        - backDirection * dot(surface.viewDirWS, backDirection);
-    half viewOffsetLengthSquared = dot(viewOffset, viewOffset);
-    if (viewOffsetLengthSquared > 0.0001h)
-    {
-        viewOffset *= rsqrt(viewOffsetLengthSquared);
-    }
-    else
-    {
-        viewOffset = half3(0.0h, 0.0h, 0.0h);
-    }
-
-    return GemSafeNormalize(
-        backDirection + viewOffset * saturate(viewRotation));
+    half3 baseDirection = GemSafeNormalize(-skyDirection);
+    half3 rotationAxis = GemSafeNormalize(UNITY_MATRIX_I_V._m02_m12_m22);
+    half angle = saturate(viewRotation) * 6.28318530718h;
+    half sine = sin(angle);
+    half cosine = cos(angle);
+    half3 rotatedDirection = baseDirection * cosine
+        + cross(rotationAxis, baseDirection) * sine
+        + rotationAxis * dot(rotationAxis, baseDirection) * (1.0h - cosine);
+    return GemSafeNormalize(rotatedDirection);
 }
 
 half3 CrystalGemFillLightContribution(

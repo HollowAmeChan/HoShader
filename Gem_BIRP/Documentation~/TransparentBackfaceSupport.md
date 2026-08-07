@@ -49,7 +49,7 @@ normal response -> threshold + sharpness -> base color * fill color
 | --- | --- | --- |
 | `_FillLightStrength` | 前后面共享的补光总强度 | 先从 0.08 到 0.2 开始 |
 | `_FillLightColor` | 补光颜色，可使用 HDR | 用略偏冷或略偏暖的颜色 |
-| `_FillLightViewRotation` | 暗侧方向朝视线可见区域偏转的幅度 | 建议 0.35 到 0.7 |
+| `_FillLightViewRotation` | 绕摄像机 Z 轴的视角旋转，0 到 1 对应完整一圈 | 先从 0.5 开始 |
 | `_FillLightThreshold` | 补光从哪一段法线朝向开始显现 | 默认 0.5，只照主光反侧 |
 | `_FillLightSharpness` | 显现阈值附近的过渡宽度 | 越高边界越锐利 |
 
@@ -57,7 +57,7 @@ normal response -> threshold + sharpness -> base color * fill color
 
 1. 先把 `正背面诊断` 切到 `仅背面`，将 `背面透射` 设为 0.3 左右，确认背面主体和反射支撑存在。
 2. 逐项调整 `背面反射补偿`、`背面高光补偿`、`背面火彩补偿` 和 `背面 MatCap 补偿`，确认每一层的贡献边界。
-3. 切回 `正常`，把 `稳定补光强度` 从 0 开始增加；用 `视角偏转` 调位置，用 `显现阈值` 调范围，最后才调整 `边界锐度`。
+3. 切回 `正常`，把 `补光1强度` 从 0 开始增加；用 `视角旋转（圈）` 调位置，用 `显现阈值` 调范围，最后才调整 `边界锐度`。
 4. 最后调整 `正背面分离`。它只控制正面覆盖背面的艺术曲线，不参与组分编译。
 
 ## 成本边界
