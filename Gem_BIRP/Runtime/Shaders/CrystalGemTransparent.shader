@@ -101,9 +101,13 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         _FireHighlightThreshold ("高光显现阈值", Range(0.0, 1.0)) = 0.12
         _FireHighlightFresnelWeight ("高光边缘权重", Range(0.0, 2.0)) = 0.5
 
-        _FireSparkleStrength ("微型闪烁强度", Range(0.0, 8.0)) = 0.0
+        _FireSparkleStrength ("边缘微型闪烁强度", Range(0.0, 8.0)) = 0.0
         _FireSparkleDensity ("闪烁密度", Range(0.0, 1.0)) = 0.18
-        _FireSparkleSize ("闪烁尺寸", Range(0.0, 1.0)) = 0.45
+        _FireSparkleScale ("闪烁斑块尺度", Range(2.0, 128.0)) = 42.0
+        _FireSparkleSharpness ("闪烁斑块锐度", Range(0.0, 1.0)) = 0.65
+        _FireSparkleEdgeThreshold ("闪烁边缘起点", Range(0.0, 1.0)) = 0.55
+        _FireSparkleEdgeSoftness ("闪烁边缘柔和度", Range(0.01, 0.5)) = 0.12
+        _FireSparkleColorVariation ("闪烁颜色变化", Range(0.0, 1.0)) = 1.0
         _FireScintillation ("闪烁变化", Range(0.0, 1.0)) = 0.5
         _FireSparkleSpeed ("闪烁速度", Range(0.0, 4.0)) = 0.65
         _CrackStrength ("内部裂痕强度", Range(0.0, 4.0)) = 1.0
@@ -195,6 +199,7 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         [HideInInspector] _FillLightDirectivity ("旧补光集中度", Float) = 3.0
         [HideInInspector] _FillLightWrap ("旧补光包裹", Float) = 0.5
         [HideInInspector] _FillLightEdgeWeight ("旧补光边缘权重", Float) = 0.25
+        [HideInInspector] _FireSparkleSize ("旧闪烁尺寸", Float) = 0.45
         [HideInInspector] _RefractionStrength ("旧折射强度", Float) = 0.04
         [HideInInspector] _ThicknessParallaxStrength ("旧厚度视差强度", Float) = 1.0
         [HideInInspector] _GemContractVersion ("材质契约版本", Float) = 0
@@ -329,7 +334,11 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
 
         float _FireSparkleStrength;
         float _FireSparkleDensity;
-        float _FireSparkleSize;
+        float _FireSparkleScale;
+        float _FireSparkleSharpness;
+        float _FireSparkleEdgeThreshold;
+        float _FireSparkleEdgeSoftness;
+        float _FireSparkleColorVariation;
         float _FireScintillation;
         float _FireSparkleSpeed;
 

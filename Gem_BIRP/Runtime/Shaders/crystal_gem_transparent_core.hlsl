@@ -1288,7 +1288,7 @@ half2 CrystalFireFacetRandom(GemVaryings input)
     return half2(gateSeed, colorSeed);
 }
 
-half3 CrystalFireFacetColor(half hue)
+half3 CrystalFireProceduralColor(half hue, half colorVariation)
 {
     half3 ramp = tex2D(_FireEmissionRamp, float2(hue, 0.5h)).rgb;
     half3 emissionColor = max(_FireEmissionColor.rgb, half3(0.0h, 0.0h, 0.0h));
@@ -1300,8 +1300,13 @@ half3 CrystalFireFacetColor(half hue)
     half3 facetColor = lerp(
         half3(1.0h, 1.0h, 1.0h),
         proceduralColor,
-        saturate(_FireFacetColorVariation));
+        saturate(colorVariation));
     return ramp * emissionColor * facetColor;
+}
+
+half3 CrystalFireFacetColor(half hue)
+{
+    return CrystalFireProceduralColor(hue, _FireFacetColorVariation);
 }
 
 half3 CrystalFireSpectralColor(half3 source, half strength)
@@ -1536,6 +1541,58 @@ half3 CrystalFireHighlightEmission(GemVaryings input, GemSurface surface)
     return lightFire * CrystalFireFacetColor(hue) * strength;
 }
 
+// Continuous object-space noise keeps sparkle shapes independent of mesh triangles.
+float FireSparkleHash21(float2 value)
+{
+    float3 hashValue = frac(float3(value.xyx) * float3(0.1031, 0.1030, 0.0973));
+    hashValue += dot(hashValue, hashValue.yzx + 33.33);
+    return frac((hashValue.x + hashValue.y) * hashValue.z);
+}
+
+float FireSparkleValueNoise(float2 uv)
+{
+    float2 cell = floor(uv);
+    float2 local = frac(uv);
+    float2 blend = local * local * (3.0 - 2.0 * local);
+    float bottom = lerp(
+        FireSparkleHash21(cell),
+        FireSparkleHash21(cell + float2(1.0, 0.0)),
+        blend.x);
+    float top = lerp(
+        FireSparkleHash21(cell + float2(0.0, 1.0)),
+        FireSparkleHash21(cell + float2(1.0, 1.0)),
+        blend.x);
+    return lerp(bottom, top, blend.y);
+}
+
+float2 FireSparkleLayeredNoise(float2 uv, float2 offset)
+{
+    float baseNoise = FireSparkleValueNoise(uv + offset * 0.013);
+    float detailNoise = FireSparkleValueNoise(uv * 2.071 + offset);
+    return float2(baseNoise, detailNoise);
+}
+
+half2 CrystalFireSparklePattern(GemVaryings input)
+{
+    float3 position = input.positionOS * max(_FireSparkleScale, 2.0h);
+    float3 normalOS = GemSafeNormalize(mul((float3x3)unity_WorldToObject, input.normalWS));
+    float3 blendWeight = pow(abs(normalOS), 4.0);
+    blendWeight /= max(blendWeight.x + blendWeight.y + blendWeight.z, 0.001);
+
+    float2 noiseX = FireSparkleLayeredNoise(position.yz, float2(17.17, 53.31));
+    float2 noiseY = FireSparkleLayeredNoise(position.zx, float2(41.73, 11.89));
+    float2 noiseZ = FireSparkleLayeredNoise(position.xy, float2(73.11, 29.47));
+    float2 noisePair = noiseX * blendWeight.x
+        + noiseY * blendWeight.y
+        + noiseZ * blendWeight.z;
+    half patchNoise = saturate(noisePair.x * 0.68 + noisePair.y * 0.32);
+    half hueNoise = frac(
+        noisePair.x * 0.37
+        + noisePair.y * 0.73
+        + dot(input.positionOS, float3(0.13, 0.19, 0.23)));
+    return half2(patchNoise, hueNoise);
+}
+
 half3 CrystalFireSparkleEmission(GemVaryings input, GemSurface surface)
 {
     half strength = CrystalFireSparkleWeight(input);
@@ -1544,25 +1601,37 @@ half3 CrystalFireSparkleEmission(GemVaryings input, GemSurface surface)
         return half3(0.0h, 0.0h, 0.0h);
     }
 
-    float3 geometricNormalWS = CrystalFireGeometricNormalWS(input);
-    half2 facetRandom = CrystalFireFacetRandom(input);
     half density = saturate(_FireSparkleDensity);
-    half densityWidth = 0.08h;
-    half facetGate = smoothstep(1.0h - density - densityWidth, 1.0h - density + densityWidth, facetRandom.x);
+    if (density <= 0.0001h)
+    {
+        return half3(0.0h, 0.0h, 0.0h);
+    }
 
-    half phase = facetRandom.y * 6.2831853h;
-    float3 sparkleDirectionOS = GemSafeNormalize(float3(cos(phase), sin(phase * 1.31h), cos(phase * 1.73h)));
-    float3 sparkleDirectionWS = GemSafeNormalize(mul((float3x3)unity_ObjectToWorld, sparkleDirectionOS));
-    float3 reflectedView = reflect(-surface.viewDirWS, geometricNormalWS);
-    half alignment = saturate(abs(dot(reflectedView, sparkleDirectionWS)));
-    half size = saturate(_FireSparkleSize);
-    half response = pow(alignment, exp2(lerp(4.0h, 7.0h, size)));
-    half responseWidth = max(fwidth(response) * 2.5h, lerp(0.08h, 0.025h, size));
-    half shape = response * smoothstep(0.24h - responseWidth, 0.24h + responseWidth, response);
-    half pulse = 0.65h + 0.35h * sin(_Time.y * max(_FireSparkleSpeed, 0.0h) + phase * 1.57h);
+    half2 pattern = CrystalFireSparklePattern(input);
+    half sharpness = saturate(_FireSparkleSharpness);
+    half patchThreshold = lerp(0.98h, 0.32h, density);
+    half patchWidth = max(fwidth(pattern.x) * 2.0h, lerp(0.18h, 0.012h, sharpness));
+    half patchMask = smoothstep(
+        patchThreshold - patchWidth,
+        patchThreshold + patchWidth,
+        pattern.x);
+
+    half3 edgeNormalWS = GemSafeNormalize(input.normalWS);
+    half fresnel = saturate(1.0h - abs(dot(edgeNormalWS, surface.viewDirWS)));
+    half edgeThreshold = saturate(_FireSparkleEdgeThreshold);
+    half edgeWidth = max(fwidth(fresnel) * 2.0h, max(_FireSparkleEdgeSoftness, 0.001h));
+    half edgeMask = smoothstep(
+        edgeThreshold - edgeWidth,
+        edgeThreshold + edgeWidth,
+        fresnel);
+
+    half phase = pattern.y * 6.2831853h;
+    half pulse = 0.5h + 0.5h * sin(_Time.y * max(_FireSparkleSpeed, 0.0h) + phase);
+    pulse = smoothstep(0.15h, 0.85h, pulse);
     half animated = lerp(1.0h, pulse, saturate(_FireScintillation));
-    half hue = frac(facetRandom.y + _FireHueOffset + 0.08h);
-    return CrystalFireFacetColor(hue) * shape * facetGate * animated * strength;
+    half hue = frac(pattern.y + _FireHueOffset + 0.08h);
+    half3 color = CrystalFireProceduralColor(hue, _FireSparkleColorVariation);
+    return color * patchMask * edgeMask * animated * strength;
 }
 
 half3 CrystalHighlight(GemVaryings input, GemSurface surface)

@@ -36,7 +36,7 @@ namespace HoShader.GemBIRP.Editor
         private const string FacetNormalKeyword = "_GEM_FACET_NORMAL";
         private const string BackfacePassName = "BackfaceTransparent";
         private const string ContractVersionProperty = "_GemContractVersion";
-        private const float CurrentContractVersion = 13f;
+        private const float CurrentContractVersion = 14f;
 
         private static readonly string[] DoubleSidedModeLabels =
         {
@@ -103,7 +103,7 @@ namespace HoShader.GemBIRP.Editor
         private static readonly ComponentDefinition FireComponent = new ComponentDefinition(
             "fire",
             "火彩",
-            "公共颜色和总强度统一控制四层火彩。表面切面、高光区域和微型闪烁随火彩总开关编译；只有包含屏幕采样和折返的内部折射火彩使用额外编译开关。",
+            "公共颜色和总强度统一控制四层火彩。微型闪烁使用对象空间三面投射碎斑并受 Fresnel 边缘约束，不再继承三角面轮廓；只有内部折射火彩使用额外编译开关。",
             FireProperty,
             FireKeyword,
             new ComponentControl("_FireEmissionStrength", 0f, ComponentControlKind.Strength, 1f)).WithDefaults(
@@ -114,7 +114,9 @@ namespace HoShader.GemBIRP.Editor
                 "_FireEnvironmentStrength", "_FireInternalSceneStrength", "_FireInternalThreshold", "_FireInternalSoftness",
                 "_FireHighlightStrength", "_FireLightStrength", "_FireHighlightSharpness",
                 "_FireHighlightThreshold", "_FireHighlightFresnelWeight",
-                "_FireSparkleStrength", "_FireSparkleDensity", "_FireSparkleSize", "_FireScintillation", "_FireSparkleSpeed");
+                "_FireSparkleStrength", "_FireSparkleDensity", "_FireSparkleScale",
+                "_FireSparkleSharpness", "_FireSparkleEdgeThreshold", "_FireSparkleEdgeSoftness",
+                "_FireSparkleColorVariation", "_FireScintillation", "_FireSparkleSpeed");
 
         private static readonly ComponentDefinition CausticsComponent = new ComponentDefinition(
             "caustics",
@@ -419,10 +421,12 @@ namespace HoShader.GemBIRP.Editor
                                     "_FireHighlightThreshold", "_FireHighlightFresnelWeight");
                             });
 
-                            DrawSection("fire-sparkle", "微型闪烁", delegate
+                            DrawSection("fire-sparkle", "边缘微型闪烁", delegate
                             {
                                 DrawProperties(
-                                    "_FireSparkleStrength", "_FireSparkleDensity", "_FireSparkleSize",
+                                    "_FireSparkleStrength", "_FireSparkleScale", "_FireSparkleDensity",
+                                    "_FireSparkleSharpness", "_FireSparkleEdgeThreshold",
+                                    "_FireSparkleEdgeSoftness", "_FireSparkleColorVariation",
                                     "_FireScintillation", "_FireSparkleSpeed");
                             });
                         });
@@ -834,6 +838,23 @@ namespace HoShader.GemBIRP.Editor
                 material.SetFloat("_FillLightViewRotation", Mathf.Clamp01(oldViewStrength * 0.55f));
                 material.SetFloat("_FillLightThreshold", Mathf.Clamp01(oldWrap));
                 material.SetFloat("_FillLightSharpness", Mathf.Clamp01(oldDirectivity / 5f));
+            }
+
+            if (previousContractVersion < 14f
+                && material.HasProperty("_FireSparkleScale")
+                && material.HasProperty("_FireSparkleSharpness")
+                && material.HasProperty("_FireSparkleEdgeThreshold")
+                && material.HasProperty("_FireSparkleEdgeSoftness")
+                && material.HasProperty("_FireSparkleColorVariation"))
+            {
+                float oldSize = material.HasProperty("_FireSparkleSize")
+                    ? Mathf.Clamp01(material.GetFloat("_FireSparkleSize"))
+                    : 0.45f;
+                material.SetFloat("_FireSparkleScale", Mathf.Lerp(18f, 72f, oldSize));
+                material.SetFloat("_FireSparkleSharpness", Mathf.Lerp(0.45f, 0.85f, oldSize));
+                material.SetFloat("_FireSparkleEdgeThreshold", 0.55f);
+                material.SetFloat("_FireSparkleEdgeSoftness", 0.12f);
+                material.SetFloat("_FireSparkleColorVariation", 1f);
             }
 
             if (previousContractVersion < 10f && material.HasProperty(RefractionDebugProperty))
