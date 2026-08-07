@@ -233,11 +233,11 @@ namespace HoShader.GemBIRP.Editor
                         DrawTexture("_MainTex", "_BaseColor");
                         DrawTexture("_OpacityMaskTex");
                         DrawTexture("_EdgeMaskTex", "_EdgeMaskStrength");
-                        DrawProperties(
-                            "_EdgeMaskPower", "_EdgeMaskContrast", "_EdgeMaskOffset");
+                        DrawCurveSection(
+                            "edge-mask", "边缘曲线调节", "_EdgeMaskOffset", "_EdgeMaskPower", "_EdgeMaskContrast");
                         DrawTexture("_ThicknessMaskTex", "_ThicknessMaskStrength");
-                        DrawProperties(
-                            "_ThicknessMaskPower", "_ThicknessMaskContrast", "_ThicknessMaskOffset");
+                        DrawCurveSection(
+                            "thickness-mask", "厚度曲线调节", "_ThicknessMaskOffset", "_ThicknessMaskPower", "_ThicknessMaskContrast");
                         DrawTexture("_ParallaxHeightTex", "_ParallaxStrength");
                     });
 
@@ -262,9 +262,28 @@ namespace HoShader.GemBIRP.Editor
 
                     DrawComponentSection(RefractionComponent, delegate
                     {
-                        DrawProperties(
-                            "_EnableRefraction", "_OpticalBlend", "_Opacity", "_BaseTintStrength", "_IOR", "_RefractionDistortion",
-                            "_RefractionFresnelPower", "_RefractionTint", "_RefractionContrast");
+                        DrawResettableSection(
+                            "refraction-optical",
+                            "屏幕折射光学",
+                            new[]
+                            {
+                                "_EnableRefraction", "_OpticalBlend", "_Opacity", "_IOR",
+                                "_RefractionDistortion", "_RefractionFresnelPower"
+                            },
+                            delegate
+                            {
+                                DrawProperties(
+                                    "_EnableRefraction", "_OpticalBlend", "_Opacity", "_IOR",
+                                    "_RefractionDistortion", "_RefractionFresnelPower");
+                            });
+                        DrawResettableSection(
+                            "refraction-tint",
+                            "屏幕折射着色",
+                            new[] { "_BaseTintStrength", "_RefractionTint", "_RefractionContrast" },
+                            delegate
+                            {
+                                DrawProperties("_BaseTintStrength", "_RefractionTint", "_RefractionContrast");
+                            });
                         DrawSection("refraction-fallback", "环境支撑与回退", delegate
                         {
                             DrawProperties(
@@ -379,23 +398,85 @@ namespace HoShader.GemBIRP.Editor
                         });
 
                     DrawComponentSection(DynamicFibersComponent, delegate
-                        {
-                            DrawTexture("_InclusionStrengthMask", "_InclusionStrength");
-                            DrawProperties(
-                                "_FiberBrightness", "_FiberFresnel", "_FiberFlowSpeed",
-                                "_FiberFlowStrength", "_FiberFlowPhase", "_FiberSpace", "_FiberOffset", "_FiberMode",
-                                "_FiberScale", "_FiberDepth", "_FiberSharpness", "_FiberMainColor",
-                                "_FiberSecondaryColor", "_FiberColorVariation");
-                        });
+                    {
+                        DrawResettableSection(
+                            "fiber-output",
+                            "絮状输出",
+                            new[]
+                            {
+                                "_InclusionStrengthMask", "_InclusionStrength",
+                                "_FiberBrightness", "_FiberFresnel"
+                            },
+                            delegate
+                            {
+                                DrawTexture("_InclusionStrengthMask", "_InclusionStrength");
+                                DrawProperties("_FiberBrightness", "_FiberFresnel");
+                            });
+                        DrawResettableSection(
+                            "fiber-flow",
+                            "絮状流动",
+                            new[] { "_FiberFlowSpeed", "_FiberFlowStrength", "_FiberFlowPhase" },
+                            delegate
+                            {
+                                DrawProperties("_FiberFlowSpeed", "_FiberFlowStrength", "_FiberFlowPhase");
+                            });
+                        DrawResettableSection(
+                            "fiber-sampling",
+                            "絮状采样",
+                            new[] { "_FiberSpace", "_FiberOffset" },
+                            delegate
+                            {
+                                DrawProperty("_FiberSpace");
+                                DrawVector3("_FiberOffset");
+                            });
+                        DrawResettableSection(
+                            "fiber-shape",
+                            "絮状形态",
+                            new[] { "_FiberMode", "_FiberScale", "_FiberDepth", "_FiberSharpness" },
+                            delegate
+                            {
+                                DrawProperties("_FiberMode", "_FiberScale", "_FiberDepth", "_FiberSharpness");
+                            });
+                        DrawResettableSection(
+                            "fiber-color",
+                            "絮状颜色",
+                            new[] { "_FiberMainColor", "_FiberSecondaryColor", "_FiberColorVariation" },
+                            delegate
+                            {
+                                DrawProperties("_FiberMainColor", "_FiberSecondaryColor", "_FiberColorVariation");
+                            });
+                    });
 
                     DrawComponentSection(CausticsComponent, delegate
                         {
-                            DrawTexture("_CausticsStrengthMask", "_CausticsStrength");
-                            DrawProperties(
-                                "_CausticsColor", "_CausticsScale",
-                                "_CausticsSharpness", "_CausticsThreshold", "_CausticsFlowSpeed",
-                                "_CausticsThicknessWeight", "_CausticsLightInfluence");
-                            DrawTexture("_CausticsRamp", null, false);
+                            DrawResettableSection(
+                                "caustics-output",
+                                "内部焦散输出",
+                                new[]
+                                {
+                                    "_CausticsStrengthMask", "_CausticsStrength", "_CausticsColor",
+                                    "_CausticsLightInfluence", "_CausticsRamp"
+                                },
+                                delegate
+                                {
+                                    DrawTexture("_CausticsStrengthMask", "_CausticsStrength");
+                                    DrawProperties("_CausticsColor", "_CausticsLightInfluence");
+                                    DrawTexture("_CausticsRamp", null, false);
+                                });
+                            DrawResettableSection(
+                                "caustics-shape",
+                                "内部焦散形态与流动",
+                                new[]
+                                {
+                                    "_CausticsScale", "_CausticsSharpness", "_CausticsThreshold",
+                                    "_CausticsThicknessWeight", "_CausticsFlowSpeed"
+                                },
+                                delegate
+                                {
+                                    DrawProperties(
+                                        "_CausticsScale", "_CausticsSharpness", "_CausticsThreshold",
+                                        "_CausticsThicknessWeight", "_CausticsFlowSpeed");
+                                });
                         });
 
                     DrawComponentSection(FireComponent, delegate

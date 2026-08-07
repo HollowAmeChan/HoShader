@@ -244,12 +244,27 @@ half GemFresnel(half3 normalWS, half3 viewDirWS, half power)
     return pow(saturate(1.0h - dot(normalWS, viewDirWS)), max(power, 0.001h));
 }
 
+struct GemMaskCurve
+{
+    half power;
+    half contrast;
+    half offset;
+};
+
+half GemApplyMaskCurve(half value, GemMaskCurve curve)
+{
+    half shaped = saturate(value + curve.offset);
+    shaped = pow(shaped, max(curve.power, 0.001h));
+    return saturate((shaped - 0.5h) * curve.contrast + 0.5h);
+}
+
 half GemShapeMask(half value, half strength, half power, half contrast, half offset)
 {
-    half shaped = saturate(value + offset);
-    shaped = pow(shaped, max(power, 0.001h));
-    shaped = saturate((shaped - 0.5h) * contrast + 0.5h);
-    return saturate(shaped * strength);
+    GemMaskCurve curve;
+    curve.power = power;
+    curve.contrast = contrast;
+    curve.offset = offset;
+    return saturate(GemApplyMaskCurve(value, curve) * max(strength, 0.0h));
 }
 
 half3 GemApplyFacetNormal(GemVaryings input, half3 baseNormalWS);

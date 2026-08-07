@@ -239,6 +239,43 @@ namespace HoShader.Editor
             }
         }
 
+        protected void DrawCurveSection(
+            string key,
+            string label,
+            string offsetPropertyName,
+            string powerPropertyName,
+            string contrastPropertyName)
+        {
+            DrawResettableSection(
+                "curve." + key,
+                label,
+                new[] { offsetPropertyName, powerPropertyName, contrastPropertyName },
+                delegate
+                {
+                    DrawProperties(offsetPropertyName, powerPropertyName, contrastPropertyName);
+                });
+        }
+
+        protected void DrawResettableSection(
+            string key,
+            string label,
+            string[] resetPropertyNames,
+            Action drawContent,
+            bool defaultOpen = false)
+        {
+            bool ignored;
+            DrawSectionInternal(
+                key,
+                label,
+                drawContent,
+                defaultOpen,
+                null,
+                null,
+                null,
+                out ignored,
+                resetPropertyNames);
+        }
+
         protected void DrawTexture(string textureName, string extraPropertyName = null, bool drawScaleOffset = true)
         {
             MaterialProperty texture = GetProperty(textureName);
@@ -322,7 +359,7 @@ namespace HoShader.Editor
         protected void DrawSection(string key, string label, Action drawContent, bool defaultOpen = false)
         {
             bool ignored;
-            DrawSectionInternal(key, label, drawContent, defaultOpen, null, null, null, out ignored);
+            DrawSectionInternal(key, label, drawContent, defaultOpen, null, null, null, out ignored, null);
         }
 
         protected bool DrawKeywordSection(
@@ -342,7 +379,8 @@ namespace HoShader.Editor
                 togglePropertyName,
                 keyword,
                 null,
-                out enabled);
+                out enabled,
+                null);
             return enabled;
         }
 
@@ -360,7 +398,8 @@ namespace HoShader.Editor
                 component.CompilePropertyName,
                 component.Keyword,
                 component,
-                out enabled);
+                out enabled,
+                null);
             return enabled;
         }
 
@@ -399,7 +438,8 @@ namespace HoShader.Editor
             string togglePropertyName,
             string keyword,
             ComponentDefinition component,
-            out bool enabled)
+            out bool enabled,
+            string[] resetPropertyNames = null)
         {
             MaterialProperty toggleProperty = string.IsNullOrEmpty(togglePropertyName)
                 ? null
@@ -491,6 +531,29 @@ namespace HoShader.Editor
                     EditorStyles.toolbarDropDown))
                 {
                     ShowComponentPresetMenu(component, presetRect);
+                }
+            }
+
+            if (resetPropertyNames != null
+                && resetPropertyNames.Length > 0
+                && toolbarRect.width <= 0f)
+            {
+                const float resetWidth = 22f;
+                const float resetHeight = 18f;
+                float right = headerRect.xMax - 5f;
+                toolbarRect = new Rect(
+                    right - resetWidth,
+                    headerRect.y + (headerRect.height - resetHeight) * 0.5f,
+                    resetWidth,
+                    resetHeight);
+                GUIContent resetContent = GetIconContent(
+                    "Refresh",
+                    "TreeEditor.Refresh",
+                    "R",
+                    "重置本组参数");
+                if (GUI.Button(toolbarRect, resetContent, EditorStyles.toolbarButton))
+                {
+                    ResetPropertiesToShaderDefaults(label + " 重置", resetPropertyNames);
                 }
             }
 
@@ -767,6 +830,51 @@ namespace HoShader.Editor
             {
                 MaterialProperty property;
                 if (!properties.TryGetValue(propertyName, out property) || property == null)
+                {
+                    continue;
+                }
+
+                int propertyIndex = shader.FindPropertyIndex(propertyName);
+                if (propertyIndex < 0)
+                {
+                    continue;
+                }
+
+                UnityEngine.Rendering.ShaderPropertyType propertyType = shader.GetPropertyType(propertyIndex);
+                switch (propertyType)
+                {
+                    case UnityEngine.Rendering.ShaderPropertyType.Color:
+                        property.colorValue = shader.GetPropertyDefaultVectorValue(propertyIndex);
+                        break;
+                    case UnityEngine.Rendering.ShaderPropertyType.Vector:
+                        property.vectorValue = shader.GetPropertyDefaultVectorValue(propertyIndex);
+                        break;
+                    case UnityEngine.Rendering.ShaderPropertyType.Float:
+                    case UnityEngine.Rendering.ShaderPropertyType.Range:
+                        property.floatValue = shader.GetPropertyDefaultFloatValue(propertyIndex);
+                        break;
+                    case UnityEngine.Rendering.ShaderPropertyType.Texture:
+                        property.textureValue = null;
+                        property.textureScaleAndOffset = new Vector4(1f, 1f, 0f, 0f);
+                        break;
+                }
+            }
+        }
+
+        private void ResetPropertiesToShaderDefaults(string undoLabel, string[] propertyNames)
+        {
+            Material material = materialEditor != null ? materialEditor.target as Material : null;
+            Shader shader = material != null ? material.shader : null;
+            if (shader == null || propertyNames == null)
+            {
+                return;
+            }
+
+            materialEditor.RegisterPropertyChangeUndo(undoLabel);
+            foreach (string propertyName in propertyNames)
+            {
+                MaterialProperty property = GetProperty(propertyName);
+                if (property == null)
                 {
                     continue;
                 }
