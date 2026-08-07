@@ -70,10 +70,9 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
 
         _FillLightStrength ("稳定补光强度", Range(0.0, 1.0)) = 0.12
         [HDR] _FillLightColor ("稳定补光颜色", Color) = (1,1,1,1)
-        _FillLightViewStrength ("稳定补光视线影响", Range(0.0, 1.0)) = 1.0
-        _FillLightDirectivity ("稳定补光背光集中度", Range(0.5, 8.0)) = 3.0
-        _FillLightWrap ("稳定补光切面包裹", Range(0.0, 1.0)) = 0.5
-        _FillLightEdgeWeight ("稳定补光边缘权重", Range(0.0, 1.0)) = 0.25
+        _FillLightViewRotation ("稳定补光视角偏转", Range(0.0, 1.0)) = 0.55
+        _FillLightThreshold ("稳定补光显现阈值", Range(0.0, 1.0)) = 0.5
+        _FillLightSharpness ("稳定补光边界锐度", Range(0.0, 1.0)) = 0.6
         _FireEmissionStrength ("火彩总强度", Range(0.0, 32.0)) = 0.0
         _FireStrengthMask ("火彩总强度遮罩 (R)", 2D) = "white" {}
         [NoScaleOffset] _FireEmissionRamp ("火彩颜色渐变", 2D) = "white" {}
@@ -192,6 +191,10 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         [HideInInspector] _RefractionDebugMode ("折射调试视图", Float) = 3
         [HideInInspector] _UseDoubleSidedPass ("旧双 Pass 正反面", Float) = 0
         [HideInInspector] _BackfaceWeight ("旧背面贡献", Float) = 0.5
+        [HideInInspector] _FillLightViewStrength ("旧补光视线影响", Float) = 1.0
+        [HideInInspector] _FillLightDirectivity ("旧补光集中度", Float) = 3.0
+        [HideInInspector] _FillLightWrap ("旧补光包裹", Float) = 0.5
+        [HideInInspector] _FillLightEdgeWeight ("旧补光边缘权重", Float) = 0.25
         [HideInInspector] _RefractionStrength ("旧折射强度", Float) = 0.04
         [HideInInspector] _ThicknessParallaxStrength ("旧厚度视差强度", Float) = 1.0
         [HideInInspector] _GemContractVersion ("材质契约版本", Float) = 0
@@ -404,10 +407,9 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         float _DoubleSidedDebug;
         float _FillLightStrength;
         float4 _FillLightColor;
-        float _FillLightViewStrength;
-        float _FillLightDirectivity;
-        float _FillLightWrap;
-        float _FillLightEdgeWeight;
+        float _FillLightViewRotation;
+        float _FillLightThreshold;
+        float _FillLightSharpness;
         float _Cull;
     CBUFFER_END
 

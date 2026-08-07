@@ -36,7 +36,7 @@ namespace HoShader.GemBIRP.Editor
         private const string FacetNormalKeyword = "_GEM_FACET_NORMAL";
         private const string BackfacePassName = "BackfaceTransparent";
         private const string ContractVersionProperty = "_GemContractVersion";
-        private const float CurrentContractVersion = 12f;
+        private const float CurrentContractVersion = 13f;
 
         private static readonly string[] DoubleSidedModeLabels =
         {
@@ -165,12 +165,12 @@ namespace HoShader.GemBIRP.Editor
         private static readonly ComponentDefinition FillLightComponent = new ComponentDefinition(
             "fill-light",
             "稳定补光",
-            "根据 BIRP 主光与球谐天光方向、视线方向计算背光包裹亮度，维持切面可读性。不采样纹理、不增加 Pass，也不会修改场景灯光。",
+            "在 BIRP 主光与球谐天光的反方向生成暗侧补光，再朝视线方向偏转。视角偏转只控制位置，显现阈值和边界锐度只控制形状。",
             null,
             null,
             new ComponentControl("_FillLightStrength", 0.12f, ComponentControlKind.Strength, 0.28f)).WithDefaults(
-                "_FillLightStrength", "_FillLightColor", "_FillLightViewStrength", "_FillLightDirectivity",
-                "_FillLightWrap", "_FillLightEdgeWeight");
+                "_FillLightStrength", "_FillLightColor", "_FillLightViewRotation",
+                "_FillLightThreshold", "_FillLightSharpness");
 
         private static readonly ComponentDefinition ReflectionComponent = new ComponentDefinition(
             "reflection",
@@ -434,8 +434,7 @@ namespace HoShader.GemBIRP.Editor
                     {
                         DrawProperties("_FillLightStrength", "_FillLightColor");
                         DrawProperties(
-                            "_FillLightViewStrength", "_FillLightDirectivity", "_FillLightWrap",
-                            "_FillLightEdgeWeight");
+                            "_FillLightViewRotation", "_FillLightThreshold", "_FillLightSharpness");
                     });
 
                     DrawComponentSection(ReflectionComponent, delegate
@@ -816,6 +815,25 @@ namespace HoShader.GemBIRP.Editor
                 {
                     material.SetFloat("_DoubleSidedDebug", 0f);
                 }
+            }
+
+            if (previousContractVersion < 13f
+                && material.HasProperty("_FillLightViewRotation")
+                && material.HasProperty("_FillLightThreshold")
+                && material.HasProperty("_FillLightSharpness"))
+            {
+                float oldViewStrength = material.HasProperty("_FillLightViewStrength")
+                    ? material.GetFloat("_FillLightViewStrength")
+                    : 1f;
+                float oldDirectivity = material.HasProperty("_FillLightDirectivity")
+                    ? material.GetFloat("_FillLightDirectivity")
+                    : 3f;
+                float oldWrap = material.HasProperty("_FillLightWrap")
+                    ? material.GetFloat("_FillLightWrap")
+                    : 0.5f;
+                material.SetFloat("_FillLightViewRotation", Mathf.Clamp01(oldViewStrength * 0.55f));
+                material.SetFloat("_FillLightThreshold", Mathf.Clamp01(oldWrap));
+                material.SetFloat("_FillLightSharpness", Mathf.Clamp01(oldDirectivity / 5f));
             }
 
             if (previousContractVersion < 10f && material.HasProperty(RefractionDebugProperty))

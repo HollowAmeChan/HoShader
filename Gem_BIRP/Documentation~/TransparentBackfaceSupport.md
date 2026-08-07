@@ -34,10 +34,13 @@
 
 ## 稳定补光
 
-稳定补光是一个艺术亮度层，不会创建场景灯光。它参考 BIRP 主光方向与球谐天光方向的合成结果，再根据视线方向计算背光关系，不暴露一个固定角度让用户手动追光：
+稳定补光是一个艺术亮度层，不会创建场景灯光。它先合成 BIRP 主光与球谐天光方向，再取反得到主光暗侧方向。视线只负责把该方向朝相机可见区域偏转，不会把补光重新翻回主光同侧：
 
 ```text
-sky/main direction + view direction -> wrapped backlight + soft view edge -> base color * fill color
+back direction = -(sky/main direction)
+view offset = project(view direction, plane perpendicular to back direction)
+fill direction = normalize(back direction + view offset * view rotation)
+normal response -> threshold + sharpness -> base color * fill color
 ```
 
 这条路径不采样纹理、不进行光线步进、不增加 Pass，也不增加 Shader 关键字变体。强度为 0 时直接跳过计算。
@@ -46,16 +49,15 @@ sky/main direction + view direction -> wrapped backlight + soft view edge -> bas
 | --- | --- | --- |
 | `_FillLightStrength` | 前后面共享的补光总强度 | 先从 0.08 到 0.2 开始 |
 | `_FillLightColor` | 补光颜色，可使用 HDR | 用略偏冷或略偏暖的颜色 |
-| `_FillLightViewStrength` | 视线对补光方向的偏移影响 | 越高越偏向 lilToon 式背光 |
-| `_FillLightDirectivity` | 背光区域的集中程度 | 建议 2 到 4 |
-| `_FillLightWrap` | 将天光响应包裹到切面上的阈值 | 越高越平，建议 0.35 到 0.6 |
-| `_FillLightEdgeWeight` | 视角边缘亮度权重 | 建议保持在 0.15 到 0.35 |
+| `_FillLightViewRotation` | 暗侧方向朝视线可见区域偏转的幅度 | 建议 0.35 到 0.7 |
+| `_FillLightThreshold` | 补光从哪一段法线朝向开始显现 | 默认 0.5，只照主光反侧 |
+| `_FillLightSharpness` | 显现阈值附近的过渡宽度 | 越高边界越锐利 |
 
 ## 推荐调试顺序
 
 1. 先把 `正背面诊断` 切到 `仅背面`，将 `背面透射` 设为 0.3 左右，确认背面主体和反射支撑存在。
 2. 逐项调整 `背面反射补偿`、`背面高光补偿`、`背面火彩补偿` 和 `背面 MatCap 补偿`，确认每一层的贡献边界。
-3. 切回 `正常`，把 `稳定补光强度` 从 0 开始增加；如果整个宝石变成均匀亮色，应先降低补光强度，再降低 `稳定补光包裹`。
+3. 切回 `正常`，把 `稳定补光强度` 从 0 开始增加；用 `视角偏转` 调位置，用 `显现阈值` 调范围，最后才调整 `边界锐度`。
 4. 最后调整 `正背面分离`。它只控制正面覆盖背面的艺术曲线，不参与组分编译。
 
 ## 成本边界

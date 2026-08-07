@@ -1619,8 +1619,8 @@ half3 GemGetSkyLightDirection(float3 positionWS)
     return GemSafeNormalize(direction);
 }
 
-// A deliberately artistic light floor. The lobe follows the combined BIRP
-// main-light/SH direction and the view direction, rather than a fixed angle.
+// Place the fill opposite the combined BIRP light direction, then rotate it
+// toward the visible side with a view-plane offset.
 half3 CrystalGemStableFillLight(GemVaryings input, GemSurface surface)
 {
     half strength = saturate(_FillLightStrength);
@@ -1630,21 +1630,30 @@ half3 CrystalGemStableFillLight(GemVaryings input, GemSurface surface)
     }
 
     half3 skyDirection = GemGetSkyLightDirection(input.positionWS);
-    half viewStrength = saturate(_FillLightViewStrength);
-    half3 responseDirection = GemSafeNormalize(skyDirection - surface.viewDirWS * viewStrength);
-    half backlightFactor = pow(
-        saturate(-dot(surface.viewDirWS, skyDirection) * 0.5h + 0.5h),
-        max(_FillLightDirectivity, 0.5h));
+    half3 backDirection = -skyDirection;
+    half3 viewOffset = surface.viewDirWS
+        - backDirection * dot(surface.viewDirWS, backDirection);
+    half viewOffsetLengthSquared = dot(viewOffset, viewOffset);
+    if (viewOffsetLengthSquared > 0.0001h)
+    {
+        viewOffset *= rsqrt(viewOffsetLengthSquared);
+    }
+    else
+    {
+        viewOffset = half3(0.0h, 0.0h, 0.0h);
+    }
+
+    half3 responseDirection = GemSafeNormalize(
+        backDirection + viewOffset * saturate(_FillLightViewRotation));
     half normalResponse = saturate(dot(surface.normalWS, responseDirection) * 0.5h + 0.5h);
-    half wrap = saturate(_FillLightWrap);
-    half transition = max(fwidth(normalResponse) * 2.0h, lerp(0.16h, 0.04h, saturate(_FillLightDirectivity / 8.0h)));
-    normalResponse = smoothstep(wrap - transition, wrap + transition, normalResponse);
-    half edge = pow(saturate(surface.fresnel), 0.75h);
-    half signal = saturate(backlightFactor * normalResponse + edge * saturate(_FillLightEdgeWeight));
-    half facetShape = lerp(0.78h, 1.08h, saturate(surface.edges + surface.fieldMask * 0.12h));
+    half threshold = saturate(_FillLightThreshold);
+    half transition = max(
+        fwidth(normalResponse) * 2.0h,
+        lerp(0.22h, 0.015h, saturate(_FillLightSharpness)));
+    half signal = smoothstep(threshold - transition, threshold + transition, normalResponse);
     half3 baseColor = max(surface.baseColor, half3(0.0h, 0.0h, 0.0h));
     half3 fillColor = max(_FillLightColor.rgb, half3(0.0h, 0.0h, 0.0h));
-    return baseColor * fillColor * signal * facetShape * strength;
+    return baseColor * fillColor * signal * strength;
 }
 
 GemComponents CrystalGemResolveComponents(GemVaryings input, GemSurface surface)
