@@ -36,12 +36,6 @@ namespace HoShader.GemBIRP.Editor
         private const string BackfacePassName = "BackfaceTransparent";
         private const string ShadowCasterPassName = "ShadowCaster";
 
-        private static readonly string[] DoubleSidedModeLabels =
-        {
-            "正面优先",
-            "艺术双面"
-        };
-
         private static readonly ComponentDefinition InternalFieldComponent = new ComponentDefinition(
             "internal-field",
             "内部光隙",
@@ -112,7 +106,7 @@ namespace HoShader.GemBIRP.Editor
         private static readonly ComponentDefinition RefractionComponent = new ComponentDefinition(
             "refraction",
             "屏幕折射",
-            "从 GrabPass 背景采样并按法线偏移。可见性遮罩直接决定区域覆盖率；艺术双面的背面柔光不会重复混合屏幕透射。",
+            "从 GrabPass 背景采样并按法线偏移。可见性遮罩直接决定区域覆盖率；固定双面的背面柔光不会重复混合屏幕透射。",
             null,
             null,
             new ComponentControl("_EnableRefraction", 1f, ComponentControlKind.Toggle, 1f)).WithDefaults(
@@ -133,11 +127,11 @@ namespace HoShader.GemBIRP.Editor
         private static readonly ComponentDefinition DoubleSidedComponent = new ComponentDefinition(
             "double-sided",
             "双面",
-            "先绘制完整正面并抓取结果，再用真实背面切面的有色材质响应执行柔光。背面复用正面的颜色、法线和全部已编译组分，不做加法增益，也不改变正面透明度。艺术双面会增加一次几何绘制和一次屏幕拷贝。",
+            "始终先绘制完整正面并抓取结果，再用真实背面切面的有色材质响应执行柔光。背面复用正面的颜色、法线和全部已编译组分，不做加法增益，也不改变正面透明度。",
             null,
             null,
-            new ComponentControl("_DoubleSidedMode", 0f, ComponentControlKind.Toggle, 1f)).WithDefaults(
-                "_DoubleSidedMode", "_BackfaceStrength", "_BackfaceContrast", "_BackfacePreview");
+            new ComponentControl("_BackfaceStrength", 0.35f, ComponentControlKind.Strength, 1f)).WithDefaults(
+                "_BackfaceStrength", "_BackfaceContrast", "_BackfacePreview");
 
         private static readonly ComponentDefinition BodyLightingComponent = new ComponentDefinition(
             "body-lighting",
@@ -272,17 +266,7 @@ namespace HoShader.GemBIRP.Editor
 
                     DrawComponentSection(DoubleSidedComponent, delegate
                     {
-                        MaterialProperty mode = DrawIndexedPopup(
-                            "_DoubleSidedMode",
-                            DoubleSidedModeLabels,
-                            "切换双面模式");
-                        bool inactive = mode != null
-                            && !mode.hasMixedValue
-                            && mode.floatValue < 0.5f;
-                        using (new EditorGUI.DisabledScope(inactive))
-                        {
-                            DrawProperties("_BackfaceStrength", "_BackfaceContrast", "_BackfacePreview");
-                        }
+                        DrawProperties("_BackfaceStrength", "_BackfaceContrast", "_BackfacePreview");
                     });
                 });
 
@@ -526,7 +510,6 @@ namespace HoShader.GemBIRP.Editor
 
                 DrawPanel("渲染设置", "材质状态", SettingsPanelAccent, delegate
                 {
-                    DrawProperty("_Cull");
                     DrawStandardMaterialSettings();
                 });
 
@@ -542,7 +525,7 @@ namespace HoShader.GemBIRP.Editor
         {
             NormalizeInternalDetailState(material);
             NormalizeRefractionFeatureState(material);
-            NormalizeDoubleSidedPassState(material);
+            EnsureBackfacePassEnabled(material);
             NormalizeShadowCasterPassState(material);
             SetKeywordFromProperty(material, InternalFieldProperty, InternalFieldKeyword);
             SetKeywordFromProperty(material, InternalDetailProperty, InternalDetailKeyword);
@@ -569,7 +552,7 @@ namespace HoShader.GemBIRP.Editor
             {
                 NormalizeInternalDetailState(target as Material);
                 NormalizeRefractionFeatureState(target as Material);
-                NormalizeDoubleSidedPassState(target as Material);
+                EnsureBackfacePassEnabled(target as Material);
                 NormalizeShadowCasterPassState(target as Material);
             }
             SynchronizeKeyword(InternalFieldProperty, InternalFieldKeyword);
@@ -589,25 +572,19 @@ namespace HoShader.GemBIRP.Editor
             foreach (Object target in MaterialEditor.targets)
             {
                 Material material = target as Material;
-                NormalizeDoubleSidedPassState(material);
+                EnsureBackfacePassEnabled(material);
                 NormalizeShadowCasterPassState(material);
             }
         }
 
-        private static void NormalizeDoubleSidedPassState(Material material)
+        private static void EnsureBackfacePassEnabled(Material material)
         {
-            if (material == null || !material.HasProperty("_DoubleSidedMode"))
+            if (material == null || material.GetShaderPassEnabled(BackfacePassName))
             {
                 return;
             }
 
-            bool enabled = material.GetFloat("_DoubleSidedMode") > 0.5f;
-            if (material.GetShaderPassEnabled(BackfacePassName) == enabled)
-            {
-                return;
-            }
-
-            material.SetShaderPassEnabled(BackfacePassName, enabled);
+            material.SetShaderPassEnabled(BackfacePassName, true);
             EditorUtility.SetDirty(material);
         }
 

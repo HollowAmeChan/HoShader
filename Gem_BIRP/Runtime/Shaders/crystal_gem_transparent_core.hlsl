@@ -1865,11 +1865,6 @@ half4 GemFragFrontfaceCore(GemVaryings input)
 
 half4 GemFragBackface(GemVaryings input) : SV_Target
 {
-    if (_DoubleSidedMode <= 0.5h)
-    {
-        discard;
-    }
-
     UNITY_SETUP_INSTANCE_ID(input);
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
 
@@ -1905,23 +1900,6 @@ half4 GemFragBackface(GemVaryings input) : SV_Target
     half blendWeight = visibility * strength;
     half3 color = lerp(frontColor, softLightColor, blendWeight);
     return half4(color, 1.0h);
-}
-
-half4 GemFragFrontface(GemVaryings input, bool isFront : SV_IsFrontFace) : SV_Target
-{
-    if (_DoubleSidedMode > 0.5h)
-    {
-        if (!isFront)
-        {
-            discard;
-        }
-    }
-    else if ((_Cull > 1.5h && !isFront) || (_Cull > 0.5h && _Cull < 1.5h && isFront))
-    {
-        discard;
-    }
-
-    return GemFragFrontfaceCore(input);
 }
 
 #endif

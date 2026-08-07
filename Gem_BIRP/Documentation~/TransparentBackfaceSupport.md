@@ -1,10 +1,10 @@
-# 透明宝石：艺术双面与稳定补光
+# 透明宝石：双面与稳定补光
 
-本文记录 `Crystal Gem Transparent` 当前的艺术双面合成和两路稳定补光。双面目标是用真实背面切面提供独立的有色材质响应，不模拟物理双界面，也不维护第二套背面组分参数。
+本文记录 `Crystal Gem Transparent` 当前固定启用的双面合成和两路稳定补光。双面目标是用真实背面切面提供独立的有色材质响应，不模拟物理双界面，也不维护第二套背面组分参数。
 
-## 艺术双面
+## 双面流程
 
-艺术双面使用一次 GrabPass 和两个几何 Pass：
+Transparent 固定使用两次 GrabPass 和两个几何 Pass：
 
 ```text
 GrabPass：宝石绘制前的场景
@@ -51,7 +51,7 @@ Blend One Zero, Zero One
 
 正面和背面都读取 `可见性遮罩 (R)`。正面用它决定实际覆盖率；背面用它衰减与正面结果的插值权重，独立 Alpha 混合会保留已经绘制的正面 Alpha。
 
-双面关闭时，材质关闭 `BackfaceTransparent` Pass，不保留额外 Draw。双面开启时，背面会重新计算当前已编译的材质组分，因此 UI 更简单不等于 GPU 成本消失。
+`BackfaceTransparent` 始终启用并重新计算当前已编译的材质组分。`_BackfaceStrength = 0` 只让背面视觉不参与 Soft Light，不会跳过逐对象 GrabPass 或背面 Draw。
 
 ## 主体光照与阴影
 
@@ -95,9 +95,8 @@ normal response -> threshold + sharpness -> fill color
 
 ## 成本与限制
 
-- 艺术双面增加一次几何 Pass，并重新计算当前启用的组分。
-- 背面 Soft Light 不增加 Shader 关键字，但正面后新增一次逐对象 GrabPass 屏幕拷贝。
-- ShaderLab 不能用材质属性条件化 GrabPass；当前单 Shader 架构下，即使双面模式关闭，这次额外拷贝仍会存在，只有背面几何 Pass 会被关闭。
+- 双面固定增加一次背面几何 Pass，并重新计算当前启用的组分。
+- 背面 Soft Light 不增加 Shader 关键字，但正面后固定新增一次逐对象 GrabPass 屏幕拷贝。
 - 主体光照在前后面各计算一次主光明暗；启用实时阴影时会采样 BIRP 主光阴影。
 - 开启投射阴影会增加标准 ShadowCaster 绘制，由 Renderer 与光源的阴影设置共同决定是否实际调度。
 - 两个透明 Pass 都不写深度，复杂凹形、自交或多层模型仍可能出现三角形排序差异。

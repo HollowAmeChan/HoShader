@@ -48,7 +48,6 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         _CausticsFlowSpeed ("内部焦散流速", Range(-2.0, 2.0)) = 0.0
         _CausticsThicknessWeight ("厚度影响", Range(0.0, 1.0)) = 0.7
         _CausticsLightInfluence ("主光方向影响", Range(0.0, 1.0)) = 0.0
-        [HideInInspector] _DoubleSidedMode ("双面模式", Float) = 0
         _BackfaceStrength ("背面强度", Range(0.0, 1.0)) = 0.35
         _BackfaceContrast ("背面对比", Range(0.25, 4.0)) = 1.5
         [Toggle] _BackfacePreview ("预览背面输入", Float) = 0
@@ -174,8 +173,6 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         _HighlightStrength ("高光强度", Range(0.0, 8.0)) = 1.0
         _HighlightStrengthMask ("高光强度遮罩 (R)", 2D) = "white" {}
         [HDR] _HighlightColor ("高光颜色", Color) = (1,1,1,1)
-        [Enum(Off, 0, Front, 1, Back, 2)] _Cull ("剔除模式", Int) = 2
-
         [HideInInspector] _EnableInternalCracks ("编译内部光隙", Float) = 0
         [HideInInspector] _EnableInternalCracksDetail ("编译次级光隙", Float) = 0
         [HideInInspector] _EnableMatCap ("编译 MatCap", Float) = 0
@@ -370,7 +367,6 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         float _HighlightStrength;
         float4 _HighlightStrengthMask_ST;
         float4 _HighlightColor;
-        float _DoubleSidedMode;
         float _BackfaceStrength;
         float _BackfaceContrast;
         float _BackfacePreview;
@@ -389,7 +385,6 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         float _FillLight2ViewRotation;
         float _FillLight2Threshold;
         float _FillLight2Sharpness;
-        float _Cull;
     CBUFFER_END
 
     #include "crystal_gem_transparent_core.hlsl"
@@ -413,11 +408,11 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
             Blend One OneMinusSrcAlpha
             ZWrite Off
             ZTest LEqual
-            Cull Off
+            Cull Back
 
             CGPROGRAM
             #pragma vertex GemVert
-            #pragma fragment GemFragFrontface
+            #pragma fragment GemFragFrontfaceCore
             #pragma multi_compile_fwdbase
             #pragma shader_feature_local_fragment _GEM_INTERNAL_CRACKS
             #pragma shader_feature_local_fragment _GEM_INTERNAL_CRACKS_DETAIL
@@ -467,7 +462,7 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
             ZWrite On
             ZTest LEqual
             ColorMask 0
-            Cull [_Cull]
+            Cull Back
 
             CGPROGRAM
             #pragma vertex GemVertShadowCaster
