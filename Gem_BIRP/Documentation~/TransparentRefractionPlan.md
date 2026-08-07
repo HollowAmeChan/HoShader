@@ -424,8 +424,8 @@ componentWeight = max(ComponentStrength, 0)
 | `_EnableInternalField` | `_EnableInternalCracks` | 编译内部裂隙 |
 | `_FieldStrength` | `_CrackColorStrength` | 裂隙结构颜色强度 |
 | `_GlowStrength` | `_CrackEmissionStrength` | 裂隙自发光强度 |
-| `_GlowTint` | `_CrackEmissionColor` | HDR 裂隙自发光颜色 |
-| `_GlowRamp` | `_CrackColorRamp` | 裂隙结构颜色 Ramp |
+| `_GlowColor0/1/2` | `_CrackColor0/1/2` | 三段 HDR 裂隙结构颜色 |
+| `_GlowThreshold1/2` | `_CrackColorThreshold1/2` | 三段颜色过渡位置 |
 | `_VolumeSpace` / `_VolumeOffset` | `_CrackSpace` / `_CrackOffset` | 裂隙采样空间 |
 | `_StepLength` / `_FieldStepFade` | `_CrackDepth` / `_CrackDepthFade` | 裂隙内部采样范围 |
 | `_FieldShapePower` | `_CrackSharpness` | 光隙结构收窄与锐化 |

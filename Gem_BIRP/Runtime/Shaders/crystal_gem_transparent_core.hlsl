@@ -575,7 +575,12 @@ FieldGlow CrystalResolveFieldGlow(GemVaryings input, GemSurface surface)
 
     half volumeMask = saturate(surface.fieldMain + surface.fieldSecondary);
     half glowMask = CrystalGlowMask(surface);
-    half3 ramp = tex2D(_GlowRamp, float2(glowMask, 0.5)).rgb * _GlowTint.rgb;
+    half threshold1 = saturate(_GlowThreshold1);
+    half threshold2 = max(saturate(_GlowThreshold2), threshold1 + 0.001h);
+    half lowerSpan = max(threshold1, 0.001h);
+    half3 ramp = glowMask < threshold1
+        ? lerp(_GlowColor0.rgb, _GlowColor1.rgb, saturate(glowMask / lowerSpan))
+        : lerp(_GlowColor1.rgb, _GlowColor2.rgb, saturate((glowMask - threshold1) / max(threshold2 - threshold1, 0.001h)));
 
     half crackMask = GEM_SAMPLE_MASK_TEXTURE(
         _CrackStrengthMask,

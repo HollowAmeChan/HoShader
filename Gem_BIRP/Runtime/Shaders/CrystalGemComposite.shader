@@ -58,8 +58,11 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Composite"
         [HoSoftRange] _SurfaceNoiseStrength ("表面噪声强度", Range(0.0, 1.0)) = 1.0
         [HoSoftRange] _SurfaceNoiseParallax ("表面噪声视差", Range(0.0, 32.0)) = 5.0
 
-        [NoScaleOffset] _GlowRamp ("辉光渐变", 2D) = "white" {}
-        [HDR] _GlowTint ("辉光染色", Color) = (1,1,1,1)
+        [HDR] _GlowColor0 ("暗部颜色", Color) = (4.38,1.93,0,1)
+        [HDR] _GlowColor1 ("中间颜色", Color) = (3.73,3.86,3.86,1)
+        [HDR] _GlowColor2 ("亮部颜色", Color) = (4.74,4.11,2.17,1)
+        [HoSoftRange] _GlowThreshold1 ("中间起点", Range(0.0, 1.0)) = 0.5
+        [HoSoftRange] _GlowThreshold2 ("亮部起点", Range(0.0, 1.0)) = 1.0
         [HoSoftRange] _GlowVolumePower ("辉光结构", Range(0.05, 4.0)) = 1.0
         [HoSoftRange] _GlowContrast ("辉光对比", Range(0.25, 4.0)) = 1.0
         [HoSoftRange] _GlowThicknessWeight ("厚度权重", Range(0.0, 1.0)) = 1.0
@@ -128,7 +131,6 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Composite"
     UNITY_DECLARE_TEX2D_NOSAMPLER(_CrackDetailTex);
     sampler2D _MainTex;
     UNITY_DECLARE_TEX2D(_OpacityMaskTex);
-    sampler2D _GlowRamp;
     UNITY_DECLARE_TEX2D_NOSAMPLER(_CrackStrengthMask);
     sampler2D _NormalMap;
     UNITY_DECLARE_TEX2D_NOSAMPLER(_EdgeMaskTex);
@@ -187,7 +189,11 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Composite"
         float _SurfaceNoiseScale;
         float _SurfaceNoiseStrength;
         float _SurfaceNoiseParallax;
-        float4 _GlowTint;
+        float4 _GlowColor0;
+        float4 _GlowColor1;
+        float4 _GlowColor2;
+        float _GlowThreshold1;
+        float _GlowThreshold2;
         float _GlowVolumePower;
         float _GlowContrast;
         float _GlowThicknessWeight;

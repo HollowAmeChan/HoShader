@@ -33,9 +33,10 @@ namespace HoShader.GemBIRP.Editor
                 "_StepLength", "_FieldStepFade", "_VolumeNoiseScale", "_CrackMainTex", "_VolumeMainPower",
                 "_VolumeMainMultiply", "_VolumeSecondaryStrength",
                 "_CrackDetailTex", "_EnableInternalCracksDetail",
-                "_FieldShapePower", "_GlowVolumePower", "_InternalRayBend", "_UseSurfaceNoise",
+                "_FieldShapePower", "_InternalRayBend", "_UseSurfaceNoise",
                 "_SurfaceNoise", "_SurfaceNoiseScale", "_SurfaceNoiseStrength", "_SurfaceNoiseParallax",
-                "_GlowRamp", "_GlowTint", "_GlowContrast", "_GlowThicknessWeight",
+                "_GlowColor0", "_GlowColor1", "_GlowColor2", "_GlowThreshold1", "_GlowThreshold2",
+                "_GlowVolumePower", "_GlowContrast", "_GlowThicknessWeight",
                 "_GlowEdgeWeight", "_GlowFresnelWeight");
 
         private static readonly ComponentDefinition MatCapComponent = new ComponentDefinition(
@@ -162,7 +163,9 @@ namespace HoShader.GemBIRP.Editor
                         DrawSection("internal-appearance", "光隙外观", delegate
                         {
                             DrawProperties("_CrackStrength", "_CrackEmissionStrength");
-                            DrawTexture("_GlowRamp", "_GlowTint", false);
+                            DrawProperties(
+                                "_GlowColor0", "_GlowColor1", "_GlowColor2",
+                                "_GlowThreshold1", "_GlowThreshold2");
                         });
 
                         DrawSection("internal-structure", "光隙结构", delegate

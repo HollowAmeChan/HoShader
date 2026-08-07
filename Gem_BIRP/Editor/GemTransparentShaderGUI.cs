@@ -84,8 +84,11 @@ namespace HoShader.GemBIRP.Editor
                 { "_SurfaceNoiseScale", "缩放" },
                 { "_SurfaceNoiseStrength", "强度" },
                 { "_SurfaceNoiseParallax", "视差" },
-                { "_GlowRamp", "渐变" },
-                { "_GlowTint", "颜色" },
+                { "_GlowColor0", "暗部颜色" },
+                { "_GlowColor1", "中间颜色" },
+                { "_GlowColor2", "亮部颜色" },
+                { "_GlowThreshold1", "中间起点" },
+                { "_GlowThreshold2", "亮部起点" },
                 { "_GlowVolumePower", "辉光形状" },
                 { "_GlowContrast", "对比" },
 
@@ -187,7 +190,8 @@ namespace HoShader.GemBIRP.Editor
                 "_CrackDetailTex", "_EnableInternalCracksDetail",
                 "_FieldShapePower", "_InternalRayBend", "_UseSurfaceNoise",
                 "_SurfaceNoise", "_SurfaceNoiseScale", "_SurfaceNoiseStrength", "_SurfaceNoiseParallax",
-                "_GlowRamp", "_GlowTint", "_GlowVolumePower", "_GlowContrast", "_GlowThicknessWeight",
+                "_GlowColor0", "_GlowColor1", "_GlowColor2", "_GlowThreshold1", "_GlowThreshold2",
+                "_GlowVolumePower", "_GlowContrast", "_GlowThicknessWeight",
                 "_GlowEdgeWeight", "_GlowFresnelWeight");
 
         private static readonly ComponentDefinition MatCapComponent = new ComponentDefinition(
@@ -398,7 +402,9 @@ namespace HoShader.GemBIRP.Editor
                             DrawSection("internal-appearance", "光隙外观", delegate
                             {
                                 DrawProperties("_CrackStrength", "_CrackEmissionStrength");
-                                DrawTexture("_GlowRamp", "_GlowTint", false);
+                                DrawProperties(
+                                    "_GlowColor0", "_GlowColor1", "_GlowColor2",
+                                    "_GlowThreshold1", "_GlowThreshold2");
                             });
 
                             DrawSection("internal-structure", "光隙结构", delegate
