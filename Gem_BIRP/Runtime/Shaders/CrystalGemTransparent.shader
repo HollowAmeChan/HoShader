@@ -51,6 +51,7 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         [HideInInspector] _DoubleSidedMode ("双面模式", Float) = 0
         _BackfaceStrength ("背面强度", Range(0.0, 1.0)) = 0.35
         _BackfaceContrast ("背面对比", Range(0.25, 4.0)) = 1.5
+        [Toggle] _BackfacePreview ("预览背面输入", Float) = 0
 
         _FillLightStrength ("补光1强度", Range(0.0, 1.0)) = 0.12
         [HDR] _FillLightColor ("补光1颜色", Color) = (1,1,1,1)
@@ -366,6 +367,7 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         float _DoubleSidedMode;
         float _BackfaceStrength;
         float _BackfaceContrast;
+        float _BackfacePreview;
         float _FillLightStrength;
         float4 _FillLightColor;
         float _FillLightViewRotation;

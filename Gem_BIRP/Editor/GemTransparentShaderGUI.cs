@@ -136,7 +136,7 @@ namespace HoShader.GemBIRP.Editor
             null,
             null,
             new ComponentControl("_DoubleSidedMode", 0f, ComponentControlKind.Toggle, 1f)).WithDefaults(
-                "_DoubleSidedMode", "_BackfaceStrength", "_BackfaceContrast");
+                "_DoubleSidedMode", "_BackfaceStrength", "_BackfaceContrast", "_BackfacePreview");
 
         private static readonly ComponentDefinition FillLightComponent = new ComponentDefinition(
             "fill-light-1",
@@ -270,7 +270,7 @@ namespace HoShader.GemBIRP.Editor
                             && mode.floatValue < 0.5f;
                         using (new EditorGUI.DisabledScope(inactive))
                         {
-                            DrawProperties("_BackfaceStrength", "_BackfaceContrast");
+                            DrawProperties("_BackfaceStrength", "_BackfaceContrast", "_BackfacePreview");
                         }
                     });
                 });

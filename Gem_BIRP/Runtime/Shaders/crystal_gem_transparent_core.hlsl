@@ -1795,17 +1795,23 @@ half4 GemFragBackface(GemVaryings input) : SV_Target
         discard;
     }
 
+    half preview = step(0.5h, _BackfacePreview);
     half strength = saturate(_BackfaceStrength);
-    if (strength <= 0.0001h)
+    if (strength <= 0.0001h && preview < 0.5h)
     {
         discard;
+    }
+
+    half3 backfaceColor = CrystalGemBackfaceColor(input, surface);
+    if (preview > 0.5h)
+    {
+        return half4(backfaceColor, 1.0h);
     }
 
     float2 screenUV = GemClampScreenUV(GemGetScreenUV(input));
     half3 frontColor = max(tex2D(_GrabTexture, screenUV).rgb, half3(0.0h, 0.0h, 0.0h));
     half frontPeak = max(max(frontColor.r, frontColor.g), max(frontColor.b, 0.0001h));
     half3 normalizedFront = saturate(frontColor / frontPeak);
-    half3 backfaceColor = CrystalGemBackfaceColor(input, surface);
     half3 softLightColor = GemSoftLight(normalizedFront, backfaceColor) * frontPeak;
     half blendWeight = visibility * strength;
     half3 color = lerp(frontColor, softLightColor, blendWeight);
