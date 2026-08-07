@@ -35,33 +35,32 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Composite"
         [HoSoftRange] _EdgeTintStrength ("边缘染色强度", Range(0.0, 1.0)) = 0.25
         [HoSoftRange] _FresnelTintStrength ("菲涅尔染色强度", Range(0.0, 1.0)) = 0.5
         [HoSoftRange] _FresnelTintPower ("菲涅尔染色范围", Range(0.05, 8.0)) = 1.0
-        [HoSoftRange] _CrackStrength ("内部裂痕强度", Range(0.0, 4.0)) = 1.0
-        _CrackStrengthMask ("内部裂痕强度遮罩 (R)", 2D) = "white" {}
-        [HoSoftRange] _CrackEmissionStrength ("裂痕自发光", Range(0.0, 8.0)) = 1.0
+        [HoSoftRange] _CrackStrength ("光隙强度", Range(0.0, 4.0)) = 1.0
+        _CrackStrengthMask ("强度遮罩 (R)", 2D) = "white" {}
+        [HoSoftRange] _CrackEmissionStrength ("自发光强度", Range(0.0, 8.0)) = 1.0
 
-        [Enum(World, 0, Local, 1, LocalOneToOne, 2)] _VolumeSpace ("体积空间", Int) = 1
-        _VolumeOffset ("体积偏移 XYZ", Vector) = (0,0,0,0)
-        [HoSoftRange] _StepLength ("步进长度", Range(0.0, 4.0)) = 1.0
-        [HoSoftRange] _FieldStepFade ("步进衰减", Range(0.0, 2.0)) = 1.0
-        [HoSoftRange] _VolumeNoiseScale ("噪声缩放", Range(0.001, 4.0)) = 0.25
-        [NoScaleOffset] _CrackMainTex ("主裂痕噪声 (R)", 2D) = "gray" {}
-        [HoSoftRange] _VolumeMainPower ("主裂痕指数", Range(0.05, 4.0)) = 0.8
-        [HoSoftRange] _VolumeMainMultiply ("主裂痕强度", Range(0.0, 16.0)) = 2.25
-        [NoScaleOffset] _CrackDetailTex ("次级裂痕噪声 (R)", 2D) = "gray" {}
-        [HoSoftRange] _VolumeSecondaryPower ("次级裂痕指数", Range(0.05, 4.0)) = 0.5
-        [HoSoftRange] _VolumeSecondaryMultiply ("次级裂痕强度", Range(0.0, 8.0)) = 0.125
-        [HoSoftRange] _VolumeSecondaryIntersect ("次级裂痕混合", Range(0.0, 4.0)) = 1.0
-        [HoSoftRange] _FieldMaskPower ("场遮罩指数", Range(0.05, 4.0)) = 1.25
+        [Enum(World, 0, Local, 1, LocalOneToOne, 2)] _VolumeSpace ("采样空间", Int) = 1
+        _VolumeOffset ("空间偏移 XYZ", Vector) = (0,0,0,0)
+        [HoSoftRange] _StepLength ("结构深度", Range(0.0, 4.0)) = 1.0
+        [HoSoftRange] _FieldStepFade ("深度衰减", Range(0.0, 2.0)) = 1.0
+        [HoSoftRange] _VolumeNoiseScale ("结构密度", Range(0.001, 4.0)) = 0.25
+        [NoScaleOffset] _CrackMainTex ("主噪声 (R)", 2D) = "gray" {}
+        [HoSoftRange] _VolumeMainPower ("结构对比", Range(0.05, 4.0)) = 0.8
+        [HoSoftRange] _VolumeMainMultiply ("结构强度", Range(0.0, 16.0)) = 2.25
+        [NoScaleOffset] _CrackDetailTex ("细节噪声 (R)", 2D) = "gray" {}
+        [HoSoftRange] _VolumeSecondaryStrength ("细节强度", Range(0.0, 1.0)) = 0.35
+        [HoSoftRange] _FieldShapePower ("结构形状", Range(0.05, 4.0)) = 1.25
 
         [HoSoftRange] _InternalRayBend ("内部光路弯曲", Range(0.05, 8.0)) = 1.0
         [Toggle] _UseSurfaceNoise ("启用表面噪声", Int) = 1
-        _SurfaceNoise ("表面噪声", 2D) = "white" {}
+        _SurfaceNoise ("噪声", 2D) = "white" {}
         [HoSoftRange] _SurfaceNoiseScale ("表面噪声缩放", Range(0.001, 8.0)) = 1.0
         [HoSoftRange] _SurfaceNoiseStrength ("表面噪声强度", Range(0.0, 1.0)) = 1.0
         [HoSoftRange] _SurfaceNoiseParallax ("表面噪声视差", Range(0.0, 32.0)) = 5.0
 
         [NoScaleOffset] _GlowRamp ("辉光渐变", 2D) = "white" {}
         [HDR] _GlowTint ("辉光染色", Color) = (1,1,1,1)
+        [HoSoftRange] _GlowVolumePower ("辉光结构", Range(0.05, 4.0)) = 1.0
         [HoSoftRange] _GlowContrast ("辉光对比", Range(0.25, 4.0)) = 1.0
         [HoSoftRange] _GlowThicknessWeight ("厚度权重", Range(0.0, 1.0)) = 1.0
         [HoSoftRange] _GlowEdgeWeight ("边缘权重", Range(0.0, 2.0)) = 0.25
@@ -179,10 +178,8 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Composite"
         float _VolumeNoiseScale;
         float _VolumeMainPower;
         float _VolumeMainMultiply;
-        float _VolumeSecondaryPower;
-        float _VolumeSecondaryMultiply;
-        float _VolumeSecondaryIntersect;
-        float _FieldMaskPower;
+        float _VolumeSecondaryStrength;
+        float _FieldShapePower;
         float _FieldStepFade;
         float _InternalRayBend;
         uint _UseSurfaceNoise;
@@ -191,6 +188,7 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Composite"
         float _SurfaceNoiseStrength;
         float _SurfaceNoiseParallax;
         float4 _GlowTint;
+        float _GlowVolumePower;
         float _GlowContrast;
         float _GlowThicknessWeight;
         float _GlowEdgeWeight;

@@ -428,7 +428,7 @@ componentWeight = max(ComponentStrength, 0)
 | `_GlowRamp` | `_CrackColorRamp` | 裂隙结构颜色 Ramp |
 | `_VolumeSpace` / `_VolumeOffset` | `_CrackSpace` / `_CrackOffset` | 裂隙采样空间 |
 | `_StepLength` / `_FieldStepFade` | `_CrackDepth` / `_CrackDepthFade` | 裂隙内部采样范围 |
-| `_FieldMaskPower` | `_CrackSharpness` | 裂隙收窄与锐化 |
+| `_FieldShapePower` | `_CrackSharpness` | 光隙结构收窄与锐化 |
 | `_InternalRayBend` | `_CrackDistortion` | 裂隙方向扰动，不模拟真实折射 |
 
 ### 9. 絮状杂质

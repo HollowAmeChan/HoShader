@@ -547,9 +547,9 @@ half2 CrystalInternalField(GemVaryings input, GemSurface surface)
 
         half stepFade = saturate(1.0h - stepT * _FieldStepFade);
         half mainSample = pow(saturate(mainNoise), max(_VolumeMainPower, 0.001h)) * _VolumeMainMultiply * 1.45h;
-        mainMask += saturate(pow(saturate(mainSample), _FieldMaskPower)) * stepFade;
+        mainMask += saturate(pow(saturate(mainSample), _FieldShapePower)) * stepFade;
         #if defined(_GEM_INTERNAL_CRACKS_DETAIL)
-            half secondarySample = pow(saturate(secondaryNoise), max(_VolumeSecondaryPower, 0.001h)) * _VolumeSecondaryMultiply * 2.0h;
+            half secondarySample = saturate(secondaryNoise) * _VolumeSecondaryStrength * 2.0h;
             secondaryMask += saturate(secondarySample) * stepFade;
         #endif
     }
@@ -559,11 +559,11 @@ half2 CrystalInternalField(GemVaryings input, GemSurface surface)
 
 half CrystalGlowMask(GemSurface surface)
 {
-    half volumeMask = saturate(surface.fieldMain + surface.fieldSecondary * _VolumeSecondaryIntersect);
+    half volumeMask = saturate(surface.fieldMain + surface.fieldSecondary);
     half thicknessMask = lerp(1.0h, surface.thickness, saturate(_GlowThicknessWeight));
     half edgeMask = surface.edges * max(_GlowEdgeWeight, 0.0h);
     half fresnelMask = surface.fresnel * saturate(_GlowFresnelWeight);
-    half mask = saturate(pow(saturate(volumeMask), max(_FieldMaskPower, 0.001h)) * thicknessMask + edgeMask + fresnelMask);
+    half mask = saturate(pow(saturate(volumeMask), max(_GlowVolumePower, 0.001h)) * thicknessMask + edgeMask + fresnelMask);
     half contrast = max(_GlowContrast, 0.001h);
     return saturate((mask - 0.5h) * contrast + 0.5h);
 }
@@ -573,7 +573,7 @@ FieldGlow CrystalResolveFieldGlow(GemVaryings input, GemSurface surface)
     FieldGlow result;
     result = (FieldGlow)0;
 
-    half volumeMask = saturate(surface.fieldMain + surface.fieldSecondary * _VolumeSecondaryIntersect);
+    half volumeMask = saturate(surface.fieldMain + surface.fieldSecondary);
     half glowMask = CrystalGlowMask(surface);
     half3 ramp = tex2D(_GlowRamp, float2(glowMask, 0.5)).rgb * _GlowTint.rgb;
 
@@ -604,7 +604,7 @@ GemSurface GemResolveSurface(GemVaryings input, half4 mainTex)
     #endif
     surface.fieldMain = field.x;
     surface.fieldSecondary = field.y;
-    surface.fieldMask = saturate(field.x + field.y * _VolumeSecondaryIntersect);
+    surface.fieldMask = saturate(field.x + field.y);
     surface.edges = masks.edges;
     surface.thickness = masks.thickness;
     return surface;

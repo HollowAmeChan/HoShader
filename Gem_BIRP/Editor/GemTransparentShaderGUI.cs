@@ -66,16 +66,18 @@ namespace HoShader.GemBIRP.Editor
                 { "_BackfacePreview", "预览输入" },
 
                 { "_CrackStrengthMask", "强度遮罩 (R)" },
-                { "_CrackEmissionStrength", "自发光" },
-                { "_CrackMainTex", "噪声 (R)" },
-                { "_VolumeMainPower", "指数" },
-                { "_VolumeMainMultiply", "强度" },
-                { "_CrackDetailTex", "噪声 (R)" },
-                { "_VolumeSecondaryPower", "指数" },
-                { "_VolumeSecondaryMultiply", "强度" },
-                { "_VolumeSecondaryIntersect", "混合" },
-                { "_VolumeSpace", "空间" },
-                { "_VolumeOffset", "偏移 XYZ" },
+                { "_CrackEmissionStrength", "自发光强度" },
+                { "_CrackMainTex", "主噪声 (R)" },
+                { "_VolumeNoiseScale", "结构密度" },
+                { "_VolumeMainPower", "结构对比" },
+                { "_VolumeMainMultiply", "结构强度" },
+                { "_CrackDetailTex", "细节噪声 (R)" },
+                { "_VolumeSecondaryStrength", "细节强度" },
+                { "_VolumeSpace", "采样空间" },
+                { "_VolumeOffset", "空间偏移 XYZ" },
+                { "_StepLength", "结构深度" },
+                { "_FieldStepFade", "深度衰减" },
+                { "_FieldShapePower", "结构形状" },
                 { "_InternalRayBend", "光路弯曲" },
                 { "_UseSurfaceNoise", "启用噪声" },
                 { "_SurfaceNoise", "噪声" },
@@ -84,6 +86,7 @@ namespace HoShader.GemBIRP.Editor
                 { "_SurfaceNoiseParallax", "视差" },
                 { "_GlowRamp", "渐变" },
                 { "_GlowTint", "颜色" },
+                { "_GlowVolumePower", "辉光形状" },
                 { "_GlowContrast", "对比" },
 
                 { "_MatCapTex", "贴图" },
@@ -180,11 +183,11 @@ namespace HoShader.GemBIRP.Editor
             new ComponentControl("_CrackEmissionStrength", 1f, ComponentControlKind.Strength, 1f)).WithDefaults(
                 "_CrackStrength", "_CrackStrengthMask", "_CrackEmissionStrength", "_VolumeSpace", "_VolumeOffset",
                 "_StepLength", "_FieldStepFade", "_VolumeNoiseScale", "_CrackMainTex", "_VolumeMainPower",
-                "_VolumeMainMultiply", "_VolumeSecondaryPower", "_VolumeSecondaryMultiply",
-                "_CrackDetailTex", "_EnableInternalCracksDetail", "_VolumeSecondaryIntersect",
-                "_FieldMaskPower", "_InternalRayBend", "_UseSurfaceNoise",
+                "_VolumeMainMultiply", "_VolumeSecondaryStrength",
+                "_CrackDetailTex", "_EnableInternalCracksDetail",
+                "_FieldShapePower", "_InternalRayBend", "_UseSurfaceNoise",
                 "_SurfaceNoise", "_SurfaceNoiseScale", "_SurfaceNoiseStrength", "_SurfaceNoiseParallax",
-                "_GlowRamp", "_GlowTint", "_GlowContrast", "_GlowThicknessWeight",
+                "_GlowRamp", "_GlowTint", "_GlowVolumePower", "_GlowContrast", "_GlowThicknessWeight",
                 "_GlowEdgeWeight", "_GlowFresnelWeight");
 
         private static readonly ComponentDefinition MatCapComponent = new ComponentDefinition(
@@ -392,40 +395,48 @@ namespace HoShader.GemBIRP.Editor
                 {
                     DrawComponentSection(InternalFieldComponent, delegate
                         {
-                            DrawSection("internal-output", "输出", delegate
+                            DrawSection("internal-appearance", "光隙外观", delegate
                             {
-                                DrawTexture("_CrackStrengthMask", "_CrackStrength");
-                                DrawProperties("_CrackEmissionStrength", "_FieldMaskPower");
+                                DrawProperties("_CrackStrength", "_CrackEmissionStrength");
+                                DrawTexture("_GlowRamp", "_GlowTint", false);
                             });
 
-                            DrawSection("volume-sampling", "体积采样", delegate
-                            {
-                                DrawProperty("_VolumeSpace");
-                                DrawVector3("_VolumeOffset");
-                                DrawProperties("_VolumeNoiseScale", "_StepLength", "_FieldStepFade");
-                            });
-
-                            DrawSection("crack-main", "主光隙", delegate
+                            DrawSection("internal-structure", "光隙结构", delegate
                             {
                                 DrawTexture("_CrackMainTex", null, false);
-                                DrawProperties("_VolumeMainPower", "_VolumeMainMultiply");
+                                DrawProperties(
+                                    "_VolumeNoiseScale", "_VolumeMainPower", "_VolumeMainMultiply", "_StepLength");
                             });
 
                             DrawKeywordSection(
-                                "crack-detail",
-                                "次级光隙",
+                                "internal-detail",
+                                "光隙细节",
                                 InternalDetailProperty,
                                 InternalDetailKeyword,
                                 delegate
                                 {
                                     DrawTexture("_CrackDetailTex", null, false);
-                                    DrawProperties(
-                                        "_VolumeSecondaryPower", "_VolumeSecondaryMultiply", "_VolumeSecondaryIntersect");
+                                    DrawProperty("_VolumeSecondaryStrength");
                                 });
 
-                            DrawSection("surface-noise", "路径与表面噪声", delegate
+                            DrawSection("internal-path", "光路", delegate
                             {
+                                DrawProperty("_VolumeSpace");
+                                DrawVector3("_VolumeOffset");
                                 DrawProperty("_InternalRayBend");
+                            });
+
+                            DrawResettableSection("internal-advanced", "高级", new[]
+                            {
+                                "_CrackStrengthMask", "_FieldShapePower", "_FieldStepFade", "_GlowVolumePower",
+                                "_GlowContrast", "_GlowThicknessWeight", "_GlowEdgeWeight", "_GlowFresnelWeight",
+                                "_UseSurfaceNoise", "_SurfaceNoise", "_SurfaceNoiseScale",
+                                "_SurfaceNoiseStrength", "_SurfaceNoiseParallax"
+                            }, delegate
+                            {
+                                DrawTexture("_CrackStrengthMask", null, false);
+                                DrawProperties("_FieldShapePower", "_FieldStepFade", "_GlowVolumePower", "_GlowContrast");
+                                DrawProperties("_GlowThicknessWeight", "_GlowEdgeWeight", "_GlowFresnelWeight");
                                 MaterialProperty useSurfaceNoise = DrawProperty("_UseSurfaceNoise");
                                 bool disabled = useSurfaceNoise != null
                                     && !useSurfaceNoise.hasMixedValue
@@ -436,14 +447,7 @@ namespace HoShader.GemBIRP.Editor
                                     DrawProperties(
                                         "_SurfaceNoiseScale", "_SurfaceNoiseStrength", "_SurfaceNoiseParallax");
                                 }
-                            });
-
-                            DrawSection("glow-mask", "辉光遮罩", delegate
-                            {
-                                DrawTexture("_GlowRamp", "_GlowTint", false);
-                                DrawProperties(
-                                    "_GlowContrast", "_GlowThicknessWeight", "_GlowEdgeWeight", "_GlowFresnelWeight");
-                            });
+                            }, false);
                         });
 
                     DrawComponentSection(MatCapComponent, delegate
