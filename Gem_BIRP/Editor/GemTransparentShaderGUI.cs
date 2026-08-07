@@ -31,8 +31,6 @@ namespace HoShader.GemBIRP.Editor
         private const string RefractionDispersionKeyword = "_GEM_REFRACTION_DISPERSION";
         private const string RefractionBlurProperty = "_EnableRefractionBlur";
         private const string RefractionBlurKeyword = "_GEM_REFRACTION_BLUR";
-        private const string RefractionDebugProperty = "_EnableRefractionDebug";
-        private const string RefractionDebugKeyword = "_GEM_REFRACTION_DEBUG";
         private const string FacetNormalProperty = "_EnableFacetNormal";
         private const string FacetNormalKeyword = "_GEM_FACET_NORMAL";
         private const string BackfacePassName = "BackfaceTransparent";
@@ -49,16 +47,6 @@ namespace HoShader.GemBIRP.Editor
             "仅正面",
             "仅背面",
             "正背面分色"
-        };
-
-        private static readonly string[] RefractionDebugModeLabels =
-        {
-            "屏幕采样可信度",
-            "全反射接近度",
-            "回退混合权重",
-            "回退前屏幕折射",
-            "环境代理颜色",
-            "防黑最终透射"
         };
 
         private static readonly ComponentDefinition InternalFieldComponent = new ComponentDefinition(
@@ -137,8 +125,6 @@ namespace HoShader.GemBIRP.Editor
             new ComponentControl("_EnableRefraction", 1f, ComponentControlKind.Toggle, 1f)).WithDefaults(
                 "_BaseTintStrength", "_EnableRefraction", "_IOR", "_RefractionDistortion",
                 "_RefractionFresnelPower", "_RefractionTint", "_RefractionContrast",
-                "_RefractionFallbackStrength", "_RefractionFallbackSoftness", "_RefractionFallbackRoughness",
-                "_RefractionFallbackTint", "_RefractionFallbackFloor", RefractionDebugProperty, "_RefractionDebugMode",
                 "_ChromaticAberration", "_RefractionBlur", "_RefractionBlurRadius");
 
         private static readonly ComponentDefinition FacetNormalComponent = new ComponentDefinition(
@@ -282,12 +268,6 @@ namespace HoShader.GemBIRP.Editor
                             {
                                 DrawProperties("_BaseTintStrength", "_RefractionTint", "_RefractionContrast");
                             });
-                        DrawSection("refraction-fallback", "环境支撑与回退", delegate
-                        {
-                            DrawProperties(
-                                "_RefractionFallbackStrength", "_RefractionFallbackSoftness",
-                                "_RefractionFallbackRoughness", "_RefractionFallbackTint", "_RefractionFallbackFloor");
-                        });
                         DrawRefractionFeatureSections();
                     });
 
@@ -586,7 +566,6 @@ namespace HoShader.GemBIRP.Editor
             SetKeywordFromProperty(material, CausticsProperty, CausticsKeyword);
             SetKeywordFromProperty(material, RefractionDispersionProperty, RefractionDispersionKeyword);
             SetKeywordFromProperty(material, RefractionBlurProperty, RefractionBlurKeyword);
-            SetKeywordFromProperty(material, RefractionDebugProperty, RefractionDebugKeyword);
             SetKeywordFromProperty(material, FacetNormalProperty, FacetNormalKeyword);
         }
 
@@ -613,7 +592,6 @@ namespace HoShader.GemBIRP.Editor
             SynchronizeKeyword(CausticsProperty, CausticsKeyword);
             SynchronizeKeyword(RefractionDispersionProperty, RefractionDispersionKeyword);
             SynchronizeKeyword(RefractionBlurProperty, RefractionBlurKeyword);
-            SynchronizeKeyword(RefractionDebugProperty, RefractionDebugKeyword);
             SynchronizeKeyword(FacetNormalProperty, FacetNormalKeyword);
         }
 
@@ -686,35 +664,6 @@ namespace HoShader.GemBIRP.Editor
                 DisableRefractionFeature(RefractionDispersionProperty, RefractionDispersionKeyword, "关闭折射色散");
             }
 
-            DrawKeywordSection(
-                "refraction-debug",
-                "折射诊断视图",
-                RefractionDebugProperty,
-                RefractionDebugKeyword,
-                DrawRefractionDebugMode);
-        }
-
-        private void DrawRefractionDebugMode()
-        {
-            MaterialProperty property = GetProperty("_RefractionDebugMode");
-            if (property == null)
-            {
-                return;
-            }
-
-            int currentIndex = Mathf.Clamp(
-                Mathf.RoundToInt(property.floatValue) - 1,
-                0,
-                RefractionDebugModeLabels.Length - 1);
-            EditorGUI.showMixedValue = property.hasMixedValue;
-            EditorGUI.BeginChangeCheck();
-            int nextIndex = EditorGUILayout.Popup(property.displayName, currentIndex, RefractionDebugModeLabels);
-            if (EditorGUI.EndChangeCheck())
-            {
-                MaterialEditor.RegisterPropertyChangeUndo("切换折射诊断视图");
-                property.floatValue = nextIndex + 1;
-            }
-            EditorGUI.showMixedValue = false;
         }
 
         private MaterialProperty DrawIndexedPopup(

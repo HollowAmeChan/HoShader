@@ -35,11 +35,6 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         _RefractionFresnelPower ("折射菲涅尔", Range(0.05, 8.0)) = 1.0
         [HDR] _RefractionTint ("折射染色", Color) = (1,1,1,1)
         _RefractionContrast ("折射对比", Range(0.25, 4.0)) = 1.2
-        _RefractionFallbackStrength ("失败回退混合强度", Range(0.0, 1.0)) = 0.75
-        _RefractionFallbackSoftness ("失败回退过渡柔和度", Range(0.0, 1.0)) = 0.45
-        _RefractionFallbackRoughness ("环境回退粗糙度", Range(0.0, 1.0)) = 0.15
-        [HDR] _RefractionFallbackTint ("环境回退染色", Color) = (1,1,1,1)
-        _RefractionFallbackFloor ("失败区域最低亮度", Range(0.0, 0.25)) = 0.03
         _ChromaticAberration ("色散", Range(-0.08, 0.25)) = 0.0
         _RefractionBlur ("折射模糊强度", Range(0.0, 1.0)) = 0.35
         _RefractionBlurRadius ("折射模糊半径 (像素)", Range(0.0, 4.0)) = 1.25
@@ -194,9 +189,7 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         [HideInInspector] _EnableCaustics ("编译内部焦散", Float) = 0
         [HideInInspector] _EnableRefractionDispersion ("编译折射色散", Float) = 0
         [HideInInspector] _EnableRefractionBlur ("编译折射模糊", Float) = 0
-        [HideInInspector] _EnableRefractionDebug ("编译折射调试", Float) = 0
         [HideInInspector] _EnableFacetNormal ("编译次级法线", Float) = 0
-        [HideInInspector] _RefractionDebugMode ("折射调试视图", Float) = 3
     }
 
     CGINCLUDE
@@ -268,12 +261,6 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         float _RefractionFresnelPower;
         float4 _RefractionTint;
         float _RefractionContrast;
-        float _RefractionFallbackStrength;
-        float _RefractionFallbackSoftness;
-        float _RefractionFallbackRoughness;
-        float4 _RefractionFallbackTint;
-        float _RefractionFallbackFloor;
-        float _RefractionDebugMode;
         float _ChromaticAberration;
         float _RefractionBlur;
         float _RefractionBlurRadius;
@@ -447,7 +434,6 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
             #pragma shader_feature_local_fragment _GEM_CAUSTICS
             #pragma shader_feature_local_fragment _GEM_REFRACTION_DISPERSION
             #pragma shader_feature_local_fragment _GEM_REFRACTION_BLUR
-            #pragma shader_feature_local_fragment _GEM_REFRACTION_DEBUG
             #pragma shader_feature_local_fragment _GEM_FACET_NORMAL
             ENDCG
         }
@@ -474,7 +460,6 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
             #pragma shader_feature_local_fragment _GEM_CAUSTICS
             #pragma shader_feature_local_fragment _GEM_REFRACTION_DISPERSION
             #pragma shader_feature_local_fragment _GEM_REFRACTION_BLUR
-            #pragma shader_feature_local_fragment _GEM_REFRACTION_DEBUG
             #pragma shader_feature_local_fragment _GEM_FACET_NORMAL
             ENDCG
         }

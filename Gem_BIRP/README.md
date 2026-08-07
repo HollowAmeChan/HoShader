@@ -78,7 +78,7 @@ Composite 与 Transparent 使用同名的独立表面纹理：
 
 ## 透明组分
 
-- 屏幕折射：布尔主控，不使用强度遮罩；基础/色散/固定五采样模糊分别为 1/3/5 次 GrabPass 采样，色散与模糊关键词互斥且默认关闭。环境回退只响应屏幕边缘与连续的代理全反射风险，不再给普通透射设置最低混合比例；强度设为 0 时跳过代理与探针计算。默认未编译的“折射诊断视图”可单独查看可信度、全反射风险、回退权重和回退前后颜色。
+- 屏幕折射：布尔主控，不使用强度遮罩；基础/色散/固定五采样模糊分别为 1/3/5 次 GrabPass 采样，色散与模糊关键词互斥且默认关闭。屏幕边界只收缩越界偏移，黑色样本作为合法透射结果保留。
 - 正背面合成：`正面优先` 会关闭背面 Pass 并保持单层输出；`艺术双面` 使用先背面、后正面的两个透明 Pass。背面拥有独立颜色、强度、透射、粗糙度和正面压背参数，只输出内部类组分，不重复主反射、主高光、表面切面火彩或微型闪烁。诊断可查看仅正面、仅背面和正背面分色。
 - 内部裂痕：`_GEM_INTERNAL_CRACKS` 负责主裂痕三向体积采样；默认关闭的 `_GEM_INTERNAL_CRACKS_DETAIL` 负责次级裂痕采样。
 - 絮状杂质：`_GEM_INCLUSIONS`，独立体积采样重型组分。
@@ -112,13 +112,10 @@ Composite 与 Transparent 使用同名的独立表面纹理：
 - 示例依赖场景中的反射探针或天空盒；没有环境反射时，反射效果会比较弱。
 - 当前为手写多 Pass Shader，Unity 会针对目标平台生成较多变体；复杂实验应在实际目标平台上检查编译和性能。
 - GrabPass 是屏幕空间近似，不提供真实厚度求交、真实多次折射或投射到其他物体的焦散。
-- 透明版的代理出口假定模型枢轴位于宝石附近，并以当前表面点到枢轴的距离构造切点球；枢轴严重偏移时应关闭环境支撑或修正模型枢轴。
 - 当前以 VRC PC/BIRP 为主，VR 双眼 GrabPass 与单通道立体纹理尚未验证。
 
 ## 开发规划
 
 透明版本的折射与组分拆分规划见 [`Documentation~/TransparentRefractionPlan.md`](Documentation~/TransparentRefractionPlan.md)。
-
-透射发黑的原因、当前回退链和后续双界面方案见 [`Documentation~/TransmissionBlackFallback.md`](Documentation~/TransmissionBlackFallback.md)。
 
 透明正反面分离的 BIRP 低成本/高成本改造方案见 [`Documentation~/TransparentDoubleSidedPlan.md`](Documentation~/TransparentDoubleSidedPlan.md)。
