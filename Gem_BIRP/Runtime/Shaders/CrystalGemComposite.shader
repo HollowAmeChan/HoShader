@@ -20,7 +20,7 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Composite"
         _SphericalNormalBlend ("球形法线混合", Range(0.0, 1.0)) = 0.5
         _FacetNormalStrength ("强度", Range(0.0, 1.0)) = 0.0
         _FacetNormalStrengthMask ("强度遮罩 (R)", 2D) = "white" {}
-        _FacetNormalScale ("晶胞密度", Range(1.0, 64.0)) = 12.0
+        _FacetNormalScale ("晶胞密度", Range(0.1, 8.0)) = 1.0
         _FacetNormalDepth ("细节深度", Range(0.0, 1.0)) = 0.22
         _FacetNormalEdgeSoftness ("边界柔和度", Range(0.05, 1.0)) = 0.35
         _FacetNormalRandomness ("方向随机度", Range(0.0, 1.0)) = 0.75
