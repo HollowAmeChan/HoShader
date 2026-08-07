@@ -131,11 +131,11 @@ namespace HoShader.GemBIRP.Editor
         private static readonly ComponentDefinition RefractionComponent = new ComponentDefinition(
             "refraction",
             "屏幕折射",
-            "从 GrabPass 背景采样并按法线偏移。半透明程度（前景不透明度）控制前后 Pass 的 Alpha 混合；可见区域强度只控制区域是否参与。背面透射只控制背面采样来源，不是整体透明度。",
+            "从 GrabPass 背景采样并按法线偏移。可见性遮罩直接决定区域覆盖率；背面透射只控制背面采样来源，不是整体透明度。",
             null,
             null,
             new ComponentControl("_EnableRefraction", 1f, ComponentControlKind.Toggle, 1f)).WithDefaults(
-                "_Opacity", "_OpticalBlend", "_BaseTintStrength", "_EnableRefraction", "_IOR", "_RefractionDistortion",
+                "_BaseTintStrength", "_EnableRefraction", "_IOR", "_RefractionDistortion",
                 "_RefractionFresnelPower", "_RefractionTint", "_RefractionContrast",
                 "_RefractionFallbackStrength", "_RefractionFallbackSoftness", "_RefractionFallbackRoughness",
                 "_RefractionFallbackTint", "_RefractionFallbackFloor", RefractionDebugProperty, "_RefractionDebugMode",
@@ -267,14 +267,12 @@ namespace HoShader.GemBIRP.Editor
                             "屏幕折射光学",
                             new[]
                             {
-                                "_EnableRefraction", "_OpticalBlend", "_Opacity", "_IOR",
-                                "_RefractionDistortion", "_RefractionFresnelPower"
+                                "_EnableRefraction", "_IOR", "_RefractionDistortion", "_RefractionFresnelPower"
                             },
                             delegate
                             {
                                 DrawProperties(
-                                    "_EnableRefraction", "_OpticalBlend", "_Opacity", "_IOR",
-                                    "_RefractionDistortion", "_RefractionFresnelPower");
+                                    "_EnableRefraction", "_IOR", "_RefractionDistortion", "_RefractionFresnelPower");
                             });
                         DrawResettableSection(
                             "refraction-tint",

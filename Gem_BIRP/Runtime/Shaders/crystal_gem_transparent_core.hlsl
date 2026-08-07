@@ -1935,8 +1935,7 @@ half4 GemFragFrontfaceCore(GemVaryings input)
     half4 mainTex = GemSampleMain(input);
     GemSurface surface = GemResolveSurface(input, mainTex);
 
-    // _Opacity is a visibility mask for hiding mesh regions, not the glass blend amount.
-    half visibility = saturate(surface.alpha * _Opacity);
+    half visibility = surface.alpha;
     if (visibility <= 0.0001h)
     {
         discard;
@@ -1950,17 +1949,15 @@ half4 GemFragFrontfaceCore(GemVaryings input)
         }
     #endif
 
-    half opticalBlend = saturate(_OpticalBlend);
     GemComponents components = CrystalGemResolveComponents(input, surface);
     half3 outputColor = CrystalGemTransparent(input, surface, components, transmission);
 
     half3 additiveColor = max(outputColor - transmission, half3(0.0h, 0.0h, 0.0h));
-    half blendAlpha = opticalBlend * visibility;
+    half blendAlpha = visibility;
     if (_DoubleSidedMode > 0.5h)
     {
         half separation = saturate(_FrontBackSeparation);
-        // Separation changes how much the front layer covers the back layer,
-        // while opticalBlend remains the single control for overall opacity.
+        // Separation changes how much the front layer covers the back layer.
         half frontCoverage = lerp(0.35h, 1.0h, separation);
         blendAlpha = saturate(blendAlpha * frontCoverage);
     }
@@ -2009,7 +2006,7 @@ half4 GemFragBackface(GemVaryings input) : SV_Target
     surface.normalWS = -surface.normalWS;
     surface.fresnel = GemFresnel(surface.normalWS, surface.viewDirWS, _FresnelPower);
 
-    half visibility = saturate(surface.alpha * _Opacity);
+    half visibility = surface.alpha;
     if (visibility <= 0.0001h)
     {
         discard;
@@ -2027,7 +2024,7 @@ half4 GemFragBackface(GemVaryings input) : SV_Target
         discard;
     }
 
-    half blendAlpha = saturate(_OpticalBlend) * visibility * strength;
+    half blendAlpha = visibility * strength;
     half3 transmission = CrystalGemBackfaceTransmission(input, surface);
     half3 additiveColor = CrystalGemBackfaceAdditive(input, surface);
     half3 tint = max(_BackfaceColor.rgb, half3(0.0h, 0.0h, 0.0h));

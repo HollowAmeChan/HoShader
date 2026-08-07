@@ -16,6 +16,16 @@
 - 包清单：`package.json`
 - 变更记录：`CHANGELOG.md`
 
+## 本机参考源码
+
+- lilToon 2.3.4：`D:\Unity_Fork\jp.lilxyzw.liltoon-2.3.4`
+  - 折射核心：`Shader/Includes/lil_common_frag.hlsl`
+- Poiyomi Pro 9.3.37：`D:\Unity_Project\BreakWarudo\Assets\_PoiyomiShaders`
+  - 包版本：`package.json`
+  - 旧版 GrabPass 折射参考：`Shaders/7.3/Pro/Includes/CGI_PoiGrab.cginc`
+
+引用这些源码时应记录具体版本和文件，不把包内保留的旧版实现当作当前版本设计。
+
 ## 最低版本
 
 Unity 2021.3.18f1。
