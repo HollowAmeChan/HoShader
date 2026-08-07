@@ -10,6 +10,10 @@ namespace HoShader.Editor
     /// </summary>
     public abstract class HoShaderGUI : ShaderGUI
     {
+        private const float SmallButtonWidth = 22f;
+        private const float SmallButtonHeight = 18f;
+        private const float SmallButtonIconSize = 14f;
+
         protected enum ComponentControlKind
         {
             Strength,
@@ -86,6 +90,8 @@ namespace HoShader.Editor
         private ComponentDefinition[] componentDefinitions;
         private GUIStyle sectionTitleStyle;
         private GUIStyle sectionSummaryStyle;
+        private GUIStyle smallIconButtonStyle;
+        private GUIStyle smallIconTextStyle;
         private bool previousWideMode;
         private int previousIndentLevel;
 
@@ -131,6 +137,41 @@ namespace HoShader.Editor
                     ? new Color(0.86f, 0.88f, 0.90f)
                     : new Color(0.22f, 0.22f, 0.22f);
                 return sectionSummaryStyle;
+            }
+        }
+
+        private GUIStyle SmallIconButtonStyle
+        {
+            get
+            {
+                if (smallIconButtonStyle == null)
+                {
+                    smallIconButtonStyle = new GUIStyle(EditorStyles.iconButton)
+                    {
+                        alignment = TextAnchor.MiddleCenter,
+                        padding = new RectOffset(3, 3, 2, 2),
+                        margin = new RectOffset(0, 0, 0, 0)
+                    };
+                }
+
+                return smallIconButtonStyle;
+            }
+        }
+
+        private GUIStyle SmallIconTextStyle
+        {
+            get
+            {
+                if (smallIconTextStyle == null)
+                {
+                    smallIconTextStyle = new GUIStyle(EditorStyles.miniLabel)
+                    {
+                        alignment = TextAnchor.MiddleCenter,
+                        clipping = TextClipping.Clip
+                    };
+                }
+
+                return smallIconTextStyle;
             }
         }
 
@@ -311,12 +352,12 @@ namespace HoShader.Editor
                         null,
                         "T",
                         open ? "隐藏平铺与偏移" : "显示平铺与偏移");
-                    bool nextOpen = GUILayout.Toggle(
-                        open,
-                        scaleOffsetContent,
-                        EditorStyles.miniButton,
-                        GUILayout.Width(22f),
-                        GUILayout.Height(EditorGUIUtility.singleLineHeight));
+                    Rect buttonRect = GUILayoutUtility.GetRect(
+                        GUIContent.none,
+                        SmallIconButtonStyle,
+                        GUILayout.Width(SmallButtonWidth),
+                        GUILayout.Height(SmallButtonHeight));
+                    bool nextOpen = DrawSmallIconToggle(buttonRect, open, scaleOffsetContent);
                     if (nextOpen != open)
                     {
                         open = nextOpen;
@@ -493,18 +534,23 @@ namespace HoShader.Editor
             Rect toolbarRect = new Rect(0f, headerRect.y, 0f, headerRect.height);
             if (component != null && topLevel)
             {
-                const float infoWidth = 22f;
-                const float presetWidth = 30f;
-                const float toolbarHeight = 18f;
-                float right = headerRect.xMax - 6f;
+                float right = headerRect.xMax;
+                float toolbarWidth = SmallButtonWidth * 2f;
                 toolbarRect = new Rect(
-                    right - infoWidth - presetWidth,
-                    headerRect.y + (headerRect.height - toolbarHeight) * 0.5f,
-                    infoWidth + presetWidth,
-                    toolbarHeight);
-                Rect infoRect = new Rect(toolbarRect.x, toolbarRect.y, infoWidth, toolbarRect.height);
-                Rect presetRect = new Rect(infoRect.xMax, toolbarRect.y, presetWidth, toolbarRect.height);
-                GUI.Box(toolbarRect, GUIContent.none, EditorStyles.toolbar);
+                    right - toolbarWidth,
+                    headerRect.y + (headerRect.height - SmallButtonHeight) * 0.5f,
+                    toolbarWidth,
+                    SmallButtonHeight);
+                Rect infoRect = new Rect(
+                    toolbarRect.x,
+                    toolbarRect.y,
+                    SmallButtonWidth,
+                    SmallButtonHeight);
+                Rect presetRect = new Rect(
+                    infoRect.xMax,
+                    toolbarRect.y,
+                    SmallButtonWidth,
+                    SmallButtonHeight);
 
                 string infoKey = BuildStateKey("component-info." + component.Key);
                 bool infoOpen = SessionState.GetBool(infoKey, false);
@@ -513,7 +559,7 @@ namespace HoShader.Editor
                     null,
                     "i",
                     infoOpen ? "隐藏本组分说明" : "显示本组分说明和状态");
-                bool nextInfoOpen = GUI.Toggle(infoRect, infoOpen, infoContent, EditorStyles.toolbarButton);
+                bool nextInfoOpen = DrawSmallIconToggle(infoRect, infoOpen, infoContent);
                 if (nextInfoOpen != infoOpen)
                 {
                     SessionState.SetBool(infoKey, nextInfoOpen);
@@ -524,11 +570,7 @@ namespace HoShader.Editor
                     "SettingsIcon",
                     "...",
                     "组分预设");
-                if (EditorGUI.DropdownButton(
-                    presetRect,
-                    presetContent,
-                    FocusType.Passive,
-                    EditorStyles.toolbarDropDown))
+                if (DrawSmallIconButton(presetRect, presetContent))
                 {
                     ShowComponentPresetMenu(component, presetRect);
                 }
@@ -538,20 +580,18 @@ namespace HoShader.Editor
                 && resetPropertyNames.Length > 0
                 && toolbarRect.width <= 0f)
             {
-                const float resetWidth = 22f;
-                const float resetHeight = 18f;
-                float right = headerRect.xMax - 5f;
+                float right = headerRect.xMax;
                 toolbarRect = new Rect(
-                    right - resetWidth,
-                    headerRect.y + (headerRect.height - resetHeight) * 0.5f,
-                    resetWidth,
-                    resetHeight);
+                    right - SmallButtonWidth,
+                    headerRect.y + (headerRect.height - SmallButtonHeight) * 0.5f,
+                    SmallButtonWidth,
+                    SmallButtonHeight);
                 GUIContent resetContent = GetIconContent(
                     "Refresh",
                     "TreeEditor.Refresh",
                     "R",
                     "重置本组参数");
-                if (GUI.Button(toolbarRect, resetContent, EditorStyles.toolbarButton))
+                if (DrawSmallIconButton(toolbarRect, resetContent))
                 {
                     ResetPropertiesToShaderDefaults(label + " 重置", resetPropertyNames);
                 }
@@ -631,6 +671,49 @@ namespace HoShader.Editor
             return icon != null && icon.image != null
                 ? new GUIContent(icon.image, tooltip)
                 : new GUIContent(fallbackText, tooltip);
+        }
+
+        private bool DrawSmallIconButton(Rect rect, GUIContent content)
+        {
+            bool clicked = GUI.Button(
+                rect,
+                new GUIContent(string.Empty, content.tooltip),
+                SmallIconButtonStyle);
+            DrawSmallIconContent(rect, content);
+            return clicked;
+        }
+
+        private bool DrawSmallIconToggle(Rect rect, bool value, GUIContent content)
+        {
+            bool nextValue = GUI.Toggle(
+                rect,
+                value,
+                new GUIContent(string.Empty, content.tooltip),
+                SmallIconButtonStyle);
+            DrawSmallIconContent(rect, content);
+            return nextValue;
+        }
+
+        private void DrawSmallIconContent(Rect rect, GUIContent content)
+        {
+            if (content.image == null)
+            {
+                GUI.Label(rect, content.text, SmallIconTextStyle);
+                return;
+            }
+
+            Rect iconRect = new Rect(
+                rect.x + (rect.width - SmallButtonIconSize) * 0.5f,
+                rect.y + (rect.height - SmallButtonIconSize) * 0.5f,
+                SmallButtonIconSize,
+                SmallButtonIconSize);
+            Color previousColor = GUI.color;
+            if (!GUI.enabled)
+            {
+                GUI.color = new Color(previousColor.r, previousColor.g, previousColor.b, previousColor.a * 0.45f);
+            }
+            GUI.DrawTexture(iconRect, content.image, ScaleMode.ScaleToFit, true);
+            GUI.color = previousColor;
         }
 
         private void DrawComponentInfo(ComponentDefinition component, bool mixed, bool compiled)
