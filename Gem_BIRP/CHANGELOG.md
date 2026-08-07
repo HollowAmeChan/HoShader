@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### 背面与补光
+
+- Transparent 艺术双面新增背面反射、MatCap、高光、切面火彩和高光火彩补偿倍率；微型闪烁仍只在正面输出，避免背面放大高频像素变化。
+- 新增前后面共享的稳定补光组分。它根据 BIRP 主光与球谐天光方向、视线方向计算背光，不依赖固定角度输入，不增加 Pass、不进行纹理采样或光线步进。
+- Transparent 材质契约版本升级到 v12，并新增 [`TransparentBackfaceSupport.md`](Documentation~/TransparentBackfaceSupport.md) 记录输入语义、成本边界和调试顺序。
+
 ### 新增
 
 - Transparent 新增“艺术双面”模式：`BackfaceTransparent` 先绘制背面内部支撑，`ForwardTransparent` 再绘制正面主折射与表面组分。

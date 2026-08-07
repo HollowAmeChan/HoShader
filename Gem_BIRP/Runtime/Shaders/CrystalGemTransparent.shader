@@ -60,8 +60,20 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         _BackfaceStrength ("背面强度", Range(0.0, 1.0)) = 0.35
         _BackfaceTransmission ("背面透射", Range(0.0, 1.0)) = 0.15
         _BackfaceRoughness ("背面粗糙度", Range(0.0, 1.0)) = 0.65
+        _BackfaceReflectionStrength ("背面反射补偿", Range(0.0, 1.0)) = 0.28
+        _BackfaceMatCapStrength ("背面 MatCap 补偿", Range(0.0, 1.0)) = 0.22
+        _BackfaceHighlightStrength ("背面高光补偿", Range(0.0, 1.0)) = 0.28
+        _BackfaceFireStrength ("背面火彩补偿", Range(0.0, 1.0)) = 0.24
+        _BackfaceFillStrength ("背面补光倍率", Range(0.0, 1.0)) = 0.55
         _FrontBackSeparation ("正背面分离", Range(0.0, 1.0)) = 0.45
         [HideInInspector] _DoubleSidedDebug ("正背面诊断", Float) = 0
+
+        _FillLightStrength ("稳定补光强度", Range(0.0, 1.0)) = 0.12
+        [HDR] _FillLightColor ("稳定补光颜色", Color) = (1,1,1,1)
+        _FillLightViewStrength ("稳定补光视线影响", Range(0.0, 1.0)) = 1.0
+        _FillLightDirectivity ("稳定补光背光集中度", Range(0.5, 8.0)) = 3.0
+        _FillLightWrap ("稳定补光切面包裹", Range(0.0, 1.0)) = 0.5
+        _FillLightEdgeWeight ("稳定补光边缘权重", Range(0.0, 1.0)) = 0.25
         _FireEmissionStrength ("火彩总强度", Range(0.0, 32.0)) = 0.0
         _FireStrengthMask ("火彩总强度遮罩 (R)", 2D) = "white" {}
         [NoScaleOffset] _FireEmissionRamp ("火彩颜色渐变", 2D) = "white" {}
@@ -383,8 +395,19 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         float _BackfaceStrength;
         float _BackfaceTransmission;
         float _BackfaceRoughness;
+        float _BackfaceReflectionStrength;
+        float _BackfaceMatCapStrength;
+        float _BackfaceHighlightStrength;
+        float _BackfaceFireStrength;
+        float _BackfaceFillStrength;
         float _FrontBackSeparation;
         float _DoubleSidedDebug;
+        float _FillLightStrength;
+        float4 _FillLightColor;
+        float _FillLightViewStrength;
+        float _FillLightDirectivity;
+        float _FillLightWrap;
+        float _FillLightEdgeWeight;
         float _Cull;
     CBUFFER_END
 
@@ -417,6 +440,7 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
             #pragma multi_compile_fwdbase
             #pragma shader_feature_local_fragment _GEM_INTERNAL_CRACKS
             #pragma shader_feature_local_fragment _GEM_INTERNAL_CRACKS_DETAIL
+            #pragma shader_feature_local_fragment _GEM_MATCAP
             #pragma shader_feature_local_fragment _GEM_INCLUSIONS
             #pragma shader_feature_local_fragment _GEM_FIRE_EMISSION
             #pragma shader_feature_local_fragment _GEM_FIRE_INTERNAL

@@ -36,7 +36,7 @@ namespace HoShader.GemBIRP.Editor
         private const string FacetNormalKeyword = "_GEM_FACET_NORMAL";
         private const string BackfacePassName = "BackfaceTransparent";
         private const string ContractVersionProperty = "_GemContractVersion";
-        private const float CurrentContractVersion = 11f;
+        private const float CurrentContractVersion = 12f;
 
         private static readonly string[] DoubleSidedModeLabels =
         {
@@ -153,12 +153,24 @@ namespace HoShader.GemBIRP.Editor
         private static readonly ComponentDefinition DoubleSidedComponent = new ComponentDefinition(
             "double-sided",
             "正背面合成",
-            "先绘制艺术化背面，再绘制主折射正面。背面只承担柔化环境支撑、低比例透射和内部类组分；不读取额外遮罩，也不启用额外屏幕数据。艺术双面会增加一次几何绘制。",
+            "先绘制艺术化背面，再绘制主折射正面。背面可复用已编译的 MatCap、火彩、反射和高光，但只通过独立倍率承担结构补偿，不复制完整正面。艺术双面会增加一次几何绘制。",
             null,
             null,
             new ComponentControl("_DoubleSidedMode", 0f, ComponentControlKind.Toggle, 1f)).WithDefaults(
                 "_DoubleSidedMode", "_BackfaceColor", "_BackfaceStrength", "_BackfaceTransmission",
-                "_BackfaceRoughness", "_FrontBackSeparation", "_DoubleSidedDebug");
+                "_BackfaceRoughness", "_BackfaceReflectionStrength", "_BackfaceMatCapStrength",
+                "_BackfaceHighlightStrength", "_BackfaceFireStrength", "_BackfaceFillStrength",
+                "_FrontBackSeparation", "_DoubleSidedDebug");
+
+        private static readonly ComponentDefinition FillLightComponent = new ComponentDefinition(
+            "fill-light",
+            "稳定补光",
+            "用固定方向的包裹亮度和柔和视角边缘维持切面可读性，不依赖主光，也不采样纹理或增加 Pass。它是艺术补光，不会修改场景灯光。",
+            null,
+            null,
+            new ComponentControl("_FillLightStrength", 0.12f, ComponentControlKind.Strength, 0.28f)).WithDefaults(
+                "_FillLightStrength", "_FillLightColor", "_FillLightViewStrength", "_FillLightDirectivity",
+                "_FillLightWrap", "_FillLightEdgeWeight");
 
         private static readonly ComponentDefinition ReflectionComponent = new ComponentDefinition(
             "reflection",
@@ -188,6 +200,7 @@ namespace HoShader.GemBIRP.Editor
             FireComponent,
             RefractionComponent,
             DoubleSidedComponent,
+            FillLightComponent,
             ReflectionComponent,
             HighlightComponent
         };
@@ -261,9 +274,19 @@ namespace HoShader.GemBIRP.Editor
                             && Mathf.RoundToInt(debug.floatValue) == 3;
                         using (new EditorGUI.DisabledScope(inactive || structureDebug))
                         {
-                            DrawProperties(
-                                "_BackfaceColor", "_BackfaceStrength", "_BackfaceTransmission",
-                                "_BackfaceRoughness", "_FrontBackSeparation");
+                            DrawSection("backface-base", "背面主体", delegate
+                            {
+                                DrawProperties(
+                                    "_BackfaceColor", "_BackfaceStrength", "_BackfaceTransmission",
+                                    "_BackfaceRoughness", "_FrontBackSeparation");
+                            }, true);
+                            DrawSection("backface-components", "背面组分补偿", delegate
+                            {
+                                DrawProperties(
+                                    "_BackfaceReflectionStrength", "_BackfaceMatCapStrength",
+                                    "_BackfaceHighlightStrength", "_BackfaceFireStrength",
+                                    "_BackfaceFillStrength");
+                            }, true);
                         }
                         using (new EditorGUI.DisabledScope(inactive))
                         {
@@ -407,6 +430,14 @@ namespace HoShader.GemBIRP.Editor
 
                 DrawPanel("反射与高光", "BIRP 探针", SettingsPanelAccent, delegate
                 {
+                    DrawComponentSection(FillLightComponent, delegate
+                    {
+                        DrawProperties("_FillLightStrength", "_FillLightColor");
+                        DrawProperties(
+                            "_FillLightViewStrength", "_FillLightDirectivity", "_FillLightWrap",
+                            "_FillLightEdgeWeight");
+                    });
+
                     DrawComponentSection(ReflectionComponent, delegate
                     {
                         DrawProperties(

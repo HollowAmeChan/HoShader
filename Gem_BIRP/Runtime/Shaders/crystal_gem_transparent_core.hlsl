@@ -1604,6 +1604,49 @@ half3 CrystalHighlight(GemVaryings input, GemSurface surface)
     return color;
 }
 
+half3 GemGetSkyLightDirection(float3 positionWS)
+{
+    GemLight mainLight = GemGetMainLight(positionWS);
+    half3 mainDirection = mainLight.direction * dot(max(mainLight.color, half3(0.0h, 0.0h, 0.0h)), half3(0.333333h, 0.333333h, 0.333333h));
+    half3 shDirection = (unity_SHAr.xyz + unity_SHAg.xyz + unity_SHAb.xyz) * 0.333333h;
+    shDirection.y = abs(shDirection.y);
+
+    half3 direction = mainDirection + shDirection;
+    if (dot(direction, direction) <= 0.0001h)
+    {
+        direction = half3(0.0h, 1.0h, 0.0h);
+    }
+    return GemSafeNormalize(direction);
+}
+
+// A deliberately artistic light floor. The lobe follows the combined BIRP
+// main-light/SH direction and the view direction, rather than a fixed angle.
+half3 CrystalGemStableFillLight(GemVaryings input, GemSurface surface)
+{
+    half strength = saturate(_FillLightStrength);
+    if (strength <= 0.0001h)
+    {
+        return half3(0.0h, 0.0h, 0.0h);
+    }
+
+    half3 skyDirection = GemGetSkyLightDirection(input.positionWS);
+    half viewStrength = saturate(_FillLightViewStrength);
+    half3 responseDirection = GemSafeNormalize(skyDirection - surface.viewDirWS * viewStrength);
+    half backlightFactor = pow(
+        saturate(-dot(surface.viewDirWS, skyDirection) * 0.5h + 0.5h),
+        max(_FillLightDirectivity, 0.5h));
+    half normalResponse = saturate(dot(surface.normalWS, responseDirection) * 0.5h + 0.5h);
+    half wrap = saturate(_FillLightWrap);
+    half transition = max(fwidth(normalResponse) * 2.0h, lerp(0.16h, 0.04h, saturate(_FillLightDirectivity / 8.0h)));
+    normalResponse = smoothstep(wrap - transition, wrap + transition, normalResponse);
+    half edge = pow(saturate(surface.fresnel), 0.75h);
+    half signal = saturate(backlightFactor * normalResponse + edge * saturate(_FillLightEdgeWeight));
+    half facetShape = lerp(0.78h, 1.08h, saturate(surface.edges + surface.fieldMask * 0.12h));
+    half3 baseColor = max(surface.baseColor, half3(0.0h, 0.0h, 0.0h));
+    half3 fillColor = max(_FillLightColor.rgb, half3(0.0h, 0.0h, 0.0h));
+    return baseColor * fillColor * signal * facetShape * strength;
+}
+
 GemComponents CrystalGemResolveComponents(GemVaryings input, GemSurface surface)
 {
     GemComponents components = (GemComponents)0;
@@ -1666,6 +1709,7 @@ half3 CrystalGemTransparent(
     #if defined(_GEM_CAUSTICS)
         color += components.caustics;
     #endif
+    color += CrystalGemStableFillLight(input, surface);
     color += CrystalReflection(input, surface);
     #if defined(_GEM_FIRE_EMISSION)
         color += components.fire;
@@ -1681,6 +1725,10 @@ half3 CrystalGemBackfaceAdditive(GemVaryings input, GemSurface surface)
         FieldGlow fieldGlow = CrystalResolveFieldGlow(input, surface);
         color += max(fieldGlow.field + fieldGlow.glow, half3(0.0h, 0.0h, 0.0h));
     #endif
+    #if defined(_GEM_MATCAP)
+        half matCapWeight = saturate(_BackfaceMatCapStrength) * GemClamp(_MatCapStrength, 0.0h, 4.0h);
+        color += max(CrystalMatCap(input, surface), half3(0.0h, 0.0h, 0.0h)) * matCapWeight;
+    #endif
     #if defined(_GEM_INCLUSIONS)
         color += max(CrystalDynamicFibers(input, surface), half3(0.0h, 0.0h, 0.0h));
     #endif
@@ -1690,6 +1738,15 @@ half3 CrystalGemBackfaceAdditive(GemVaryings input, GemSurface surface)
     #if defined(_GEM_FIRE_EMISSION) && defined(_GEM_FIRE_INTERNAL)
         color += max(CrystalFireInternalEmission(input, surface), half3(0.0h, 0.0h, 0.0h));
     #endif
+    color += CrystalReflection(input, surface) * saturate(_BackfaceReflectionStrength);
+    color += CrystalHighlight(input, surface) * saturate(_BackfaceHighlightStrength);
+    #if defined(_GEM_FIRE_EMISSION)
+        // Keep the high-frequency sparkle on the front layer; the back layer
+        // receives the broad facet and highlight fire as structural support.
+        color += max(CrystalFireFacetEmission(input, surface), half3(0.0h, 0.0h, 0.0h)) * saturate(_BackfaceFireStrength);
+        color += max(CrystalFireHighlightEmission(input, surface), half3(0.0h, 0.0h, 0.0h)) * saturate(_BackfaceFireStrength);
+    #endif
+    color += CrystalGemStableFillLight(input, surface) * saturate(_BackfaceFillStrength);
     return color;
 }
 
