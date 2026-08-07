@@ -130,7 +130,7 @@ namespace HoShader.GemBIRP.Editor
         private static readonly ComponentDefinition RefractionComponent = new ComponentDefinition(
             "refraction",
             "屏幕折射",
-            "从 GrabPass 背景采样并按法线偏移。只有采样接近屏幕边界或内部光路接近全反射时才混入环境代理；普通透射不会被回退整体提亮。失败区域最低亮度也只随回退权重生效。",
+            "从 GrabPass 背景采样并按法线偏移。半透明程度（前景不透明度）控制前后 Pass 的 Alpha 混合；可见区域强度只控制区域是否参与。背面透射只控制背面采样来源，不是整体透明度。",
             null,
             null,
             new ComponentControl("_EnableRefraction", 1f, ComponentControlKind.Toggle, 1f)).WithDefaults(
@@ -248,7 +248,7 @@ namespace HoShader.GemBIRP.Editor
                     DrawComponentSection(RefractionComponent, delegate
                     {
                         DrawProperties(
-                            "_EnableRefraction", "_Opacity", "_OpticalBlend", "_BaseTintStrength", "_IOR", "_RefractionDistortion",
+                            "_EnableRefraction", "_OpticalBlend", "_Opacity", "_BaseTintStrength", "_IOR", "_RefractionDistortion",
                             "_RefractionFresnelPower", "_RefractionTint", "_RefractionContrast");
                         DrawSection("refraction-fallback", "环境支撑与回退", delegate
                         {

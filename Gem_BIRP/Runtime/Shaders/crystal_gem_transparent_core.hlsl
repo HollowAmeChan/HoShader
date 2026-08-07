@@ -1800,8 +1800,10 @@ half4 GemFragFrontfaceCore(GemVaryings input)
     if (_DoubleSidedMode > 0.5h)
     {
         half separation = saturate(_FrontBackSeparation);
-        half backPreservingAlpha = blendAlpha * 0.35h;
-        blendAlpha = lerp(backPreservingAlpha, visibility, separation);
+        // Separation changes how much the front layer covers the back layer,
+        // while opticalBlend remains the single control for overall opacity.
+        half frontCoverage = lerp(0.35h, 1.0h, separation);
+        blendAlpha = saturate(blendAlpha * frontCoverage);
     }
 
     half debugMode = floor(_DoubleSidedDebug + 0.5h);

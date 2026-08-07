@@ -28,8 +28,8 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         _FacetNormalRandomness ("逐面方向随机度", Range(0.0, 1.0)) = 0.75
         _FacetNormalSeed ("逐面随机种子", Range(0.0, 100.0)) = 17.0
         _FresnelPower ("整体菲涅尔范围", Range(0.05, 8.0)) = 1.0
-        _Opacity ("显示强度", Range(0.0, 1.0)) = 1.0
-        _OpticalBlend ("背景替换强度", Range(0.0, 1.0)) = 0.72
+        _Opacity ("可见区域强度", Range(0.0, 1.0)) = 1.0
+        _OpticalBlend ("半透明程度（前景不透明度）", Range(0.0, 1.0)) = 0.72
         _BaseTintStrength ("基础颜色染色", Range(0.0, 1.0)) = 0.25
         [Toggle] _EnableRefraction ("启用屏幕折射", Float) = 1
         _IOR ("折射率", Range(1.001, 2.5)) = 1.45
