@@ -132,14 +132,11 @@ namespace HoShader.GemBIRP.Editor
         private static readonly ComponentDefinition DoubleSidedComponent = new ComponentDefinition(
             "double-sided",
             "双面",
-            "先绘制艺术化背面，再绘制主折射正面。背面可复用已编译的 MatCap、火彩、反射和高光，但只通过独立倍率承担结构补偿，不复制完整正面。艺术双面会增加一次几何绘制。",
+            "先绘制完整正面并抓取结果，再用真实背面切面的有色材质响应执行柔光。背面复用正面的颜色、法线和全部已编译组分，不做加法增益，也不改变正面透明度。艺术双面会增加一次几何绘制和一次屏幕拷贝。",
             null,
             null,
             new ComponentControl("_DoubleSidedMode", 0f, ComponentControlKind.Toggle, 1f)).WithDefaults(
-                "_DoubleSidedMode", "_BackfaceColor", "_BackfaceStrength", "_BackfaceTransmission",
-                "_BackfaceRoughness", "_BackfaceReflectionStrength", "_BackfaceMatCapStrength",
-                "_BackfaceHighlightStrength", "_BackfaceFireStrength", "_BackfaceFillStrength",
-                "_BackfaceFill2Strength");
+                "_DoubleSidedMode", "_BackfaceStrength", "_BackfaceContrast");
 
         private static readonly ComponentDefinition FillLightComponent = new ComponentDefinition(
             "fill-light-1",
@@ -273,19 +270,7 @@ namespace HoShader.GemBIRP.Editor
                             && mode.floatValue < 0.5f;
                         using (new EditorGUI.DisabledScope(inactive))
                         {
-                            DrawSection("backface-base", "背面主体", delegate
-                            {
-                                DrawProperties(
-                                    "_BackfaceColor", "_BackfaceStrength", "_BackfaceTransmission",
-                                    "_BackfaceRoughness");
-                            }, true);
-                            DrawSection("backface-components", "背面组分补偿", delegate
-                            {
-                                DrawProperties(
-                                    "_BackfaceReflectionStrength", "_BackfaceMatCapStrength",
-                                    "_BackfaceHighlightStrength", "_BackfaceFireStrength",
-                                    "_BackfaceFillStrength", "_BackfaceFill2Strength");
-                            }, true);
+                            DrawProperties("_BackfaceStrength", "_BackfaceContrast");
                         }
                     });
                 });

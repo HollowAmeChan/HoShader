@@ -1730,55 +1730,22 @@ half3 CrystalGemTransparent(
     return max(color, half3(0.0h, 0.0h, 0.0h));
 }
 
-half3 CrystalGemBackfaceAdditive(GemVaryings input, GemSurface surface)
+half3 CrystalGemBackfaceColor(GemVaryings input, GemSurface surface)
 {
-    half3 color = half3(0.0h, 0.0h, 0.0h);
-    #if defined(_GEM_INTERNAL_CRACKS)
-        FieldGlow fieldGlow = CrystalResolveFieldGlow(input, surface);
-        color += max(fieldGlow.field + fieldGlow.glow, half3(0.0h, 0.0h, 0.0h));
-    #endif
-    #if defined(_GEM_MATCAP)
-        half matCapWeight = saturate(_BackfaceMatCapStrength) * GemClamp(_MatCapStrength, 0.0h, 4.0h);
-        color += max(CrystalMatCap(input, surface), half3(0.0h, 0.0h, 0.0h)) * matCapWeight;
-    #endif
-    #if defined(_GEM_INCLUSIONS)
-        color += max(CrystalDynamicFibers(input, surface), half3(0.0h, 0.0h, 0.0h));
-    #endif
-    #if defined(_GEM_CAUSTICS)
-        color += max(CrystalInternalCaustics(input, surface), half3(0.0h, 0.0h, 0.0h));
-    #endif
-    #if defined(_GEM_FIRE_EMISSION) && defined(_GEM_FIRE_INTERNAL)
-        color += max(CrystalFireInternalEmission(input, surface), half3(0.0h, 0.0h, 0.0h));
-    #endif
-    color += CrystalReflection(input, surface) * saturate(_BackfaceReflectionStrength);
-    color += CrystalHighlight(input, surface) * saturate(_BackfaceHighlightStrength);
-    #if defined(_GEM_FIRE_EMISSION)
-        // Keep the high-frequency sparkle on the front layer; the back layer
-        // receives the broad facet and highlight fire as structural support.
-        color += max(CrystalFireFacetEmission(input, surface), half3(0.0h, 0.0h, 0.0h)) * saturate(_BackfaceFireStrength);
-        color += max(CrystalFireHighlightEmission(input, surface), half3(0.0h, 0.0h, 0.0h)) * saturate(_BackfaceFireStrength);
-    #endif
-    color += CrystalGemStableFillLight(input, surface) * saturate(_BackfaceFillStrength);
-    color += CrystalGemSecondaryFillLight(input, surface) * saturate(_BackfaceFill2Strength);
-    return color;
+    GemComponents components = CrystalGemResolveComponents(input, surface);
+    half3 response = CrystalGemTransparent(input, surface, components, surface.baseColor);
+    return saturate(GemApplyContrast(saturate(response), _BackfaceContrast));
 }
 
-half3 CrystalGemBackfaceTransmission(GemVaryings input, GemSurface surface)
+half3 GemSoftLight(half3 baseColor, half3 blendColor)
 {
-    float2 screenUV = GemClampScreenUV(GemGetScreenUV(input));
-    half3 background = GemSampleSceneColor(screenUV);
-    half3 refracted = CrystalGemTransmission(input, surface);
-    float3 reflectionDirection = reflect(-surface.viewDirWS, surface.normalWS);
-    half roughness = saturate(_BackfaceRoughness);
-    half3 environment = GemSampleEnvironmentReflection(reflectionDirection, roughness, 1.0h);
-    half3 tint = max(_BackfaceColor.rgb, half3(0.0h, 0.0h, 0.0h));
-    half facing = saturate(dot(surface.normalWS, surface.viewDirWS));
-    half facetResponse = lerp(0.45h, 1.15h, smoothstep(0.05h, 0.95h, facing));
-    half3 bodySupport = max(surface.baseColor, half3(0.0h, 0.0h, 0.0h)) * tint * facetResponse;
-    half3 support = lerp(background * tint, environment * tint, roughness * 0.45h);
-    support = lerp(support, bodySupport, lerp(0.12h, 0.35h, roughness));
-    half3 transmission = lerp(support, refracted, saturate(_BackfaceTransmission));
-    return max(transmission, half3(0.0h, 0.0h, 0.0h));
+    baseColor = saturate(baseColor);
+    blendColor = saturate(blendColor);
+    half3 dark = baseColor
+        - (1.0h - 2.0h * blendColor) * baseColor * (1.0h - baseColor);
+    half3 light = baseColor
+        + (2.0h * blendColor - 1.0h) * (sqrt(baseColor) - baseColor);
+    return saturate(lerp(dark, light, step(0.5h, blendColor)));
 }
 
 half4 GemFragFrontfaceCore(GemVaryings input)
@@ -1834,13 +1801,15 @@ half4 GemFragBackface(GemVaryings input) : SV_Target
         discard;
     }
 
-    half blendAlpha = visibility * strength;
-    half3 transmission = CrystalGemBackfaceTransmission(input, surface);
-    half3 additiveColor = CrystalGemBackfaceAdditive(input, surface);
-    half3 tint = max(_BackfaceColor.rgb, half3(0.0h, 0.0h, 0.0h));
-    half3 premultipliedColor = transmission * blendAlpha
-        + additiveColor * tint * visibility * strength;
-    return half4(premultipliedColor, blendAlpha);
+    float2 screenUV = GemClampScreenUV(GemGetScreenUV(input));
+    half3 frontColor = max(tex2D(_GrabTexture, screenUV).rgb, half3(0.0h, 0.0h, 0.0h));
+    half frontPeak = max(max(frontColor.r, frontColor.g), max(frontColor.b, 0.0001h));
+    half3 normalizedFront = saturate(frontColor / frontPeak);
+    half3 backfaceColor = CrystalGemBackfaceColor(input, surface);
+    half3 softLightColor = GemSoftLight(normalizedFront, backfaceColor) * frontPeak;
+    half blendWeight = visibility * strength;
+    half3 color = lerp(frontColor, softLightColor, blendWeight);
+    return half4(color, 1.0h);
 }
 
 half4 GemFragFrontface(GemVaryings input, bool isFront : SV_IsFrontFace) : SV_Target

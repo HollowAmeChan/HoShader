@@ -1,64 +1,78 @@
-# 透明宝石：背面组分与稳定补光
+# 透明宝石：艺术双面与稳定补光
 
-本阶段针对两个独立的视觉问题：
+本文记录 `Crystal Gem Transparent` 当前的艺术双面合成和两路稳定补光。双面目标是用真实背面切面提供独立的有色材质响应，不模拟物理双界面，也不维护第二套背面组分参数。
 
-1. 艺术双面下，背面只有透射和少量内部组分，缺少能支撑轮廓的亮部。
-2. 正面和背面转到主光不明显的角度时，材质会变成平的色块，宝石切面关系消失。
+## 艺术双面
 
-## 背面组分补偿
+艺术双面使用一次 GrabPass 和两个几何 Pass：
 
-背面 Pass 不调用完整的正面合成，避免重复计算一整套材质。它在原有内部裂痕、絮状杂质、焦散和可选内部折射火彩的基础上，按独立倍率补充以下内容：
+```text
+GrabPass：宝石绘制前的场景
+  -> ForwardTransparent：完整正面折射与全部正面组分
+  -> 逐对象 GrabPass：捕获正面完成后的画面
+  -> BackfaceTransparent：以真实背面响应对正面执行 Soft Light
+```
 
-| 参数 | 作用 | 依赖 |
-| --- | --- | --- |
-| `_BackfaceReflectionStrength` | 背面环境反射支撑 | 反射参数，环境探针 |
-| `_BackfaceMatCapStrength` | 背面视角稳定亮部 | `_GEM_MATCAP`、MatCap |
-| `_BackfaceHighlightStrength` | 背面宽高光支撑 | 高光参数、主光 |
-| `_BackfaceFireStrength` | 背面切面火彩与高光火彩 | `_GEM_FIRE_EMISSION`、火彩参数 |
-| `_BackfaceFillStrength` | 背面共享稳定补光的倍率 | 稳定补光 |
+背面 Pass 使用 `Cull Front`，翻转实际背面法线，再复用正面的基础颜色、法线、反射、MatCap、高光、火彩、补光、内部焦散、杂质和光隙参数。它不再次混合屏幕透射，避免背景被重复采样后发灰。
 
-微型闪烁不会进入背面补偿，避免两个 Pass 同时放大高频像素变化。火彩总开关仍然是唯一的外部火彩编译开关；内部折射火彩继续使用原有的高成本开关。
+背面合成只有两个参数：
 
-`背面透射` 是透射结果与背面支撑之间的混合比例。它设为 1 时会优先显示纯透射，背面主体和环境支撑会被绕过，调试背面亮部时建议先使用 0.15 到 0.5 的范围。
+| 参数 | 作用 | 默认值 |
+| --- | --- | ---: |
+| `_BackfaceStrength` | 正面结果与背面结果之间的插值权重 | 0.35 |
+| `_BackfaceContrast` | 背面 RGB 围绕中点拉开的幅度 | 1.5 |
+
+## Soft Light 合成
+
+背面用与正面相同的组分函数得到完整结构响应，以基础颜色代替第二次屏幕透射，再对归一化 RGB 应用对比曲线。正面颜色来自正面后的逐对象 GrabPass：
+
+```text
+backColor = saturate((saturate(backface response) - 0.5) * contrast + 0.5)
+frontPeak = max(front RGB)
+normalizedFront = front RGB / frontPeak
+softLight = SoftLight(normalizedFront, backColor) * frontPeak
+final RGB = lerp(front RGB, softLight, visibility * strength)
+```
+
+Soft Light 以背面 `0.5` 为中性点：更暗的背面响应压暗正面，更亮的背面响应提亮正面，并保留背面逐通道颜色。正面先按当前像素峰值归一化，柔光后再恢复峰值，因此结果不会超过该正面像素原有的 HDR 峰值。
+
+`BackfaceTransparent` 输出已经完成合成的 RGB，并单独保留目标 Alpha：
+
+```shaderlab
+Blend One Zero, Zero One
+```
+
+因此背面黑位可以压暗正面，背面高光、火彩和颜色也能作为真实背面结果显现。它不是加法层、灰度乘数或逐像素最小值。
 
 ## 可见区域
 
-透明版本只使用 `可见性遮罩 (R)` 决定区域覆盖率：白色区域完整参与折射合成，黑色区域丢弃，灰度区域直接作为覆盖率。材质不再叠加额外的全局透明度参数。
+正面和背面都读取 `可见性遮罩 (R)`。正面用它决定实际覆盖率；背面用它衰减与正面结果的插值权重，独立 Alpha 混合会保留已经绘制的正面 Alpha。
 
-艺术双面不再修改正面覆盖率。正面始终使用可见性遮罩，背面只由背面强度及各背面组分倍率控制。
+双面关闭时，材质关闭 `BackfaceTransparent` Pass，不保留额外 Draw。双面开启时，背面会重新计算当前已编译的材质组分，因此 UI 更简单不等于 GPU 成本消失。
 
 ## 稳定补光
 
-稳定补光是一个艺术亮度层，不会创建场景灯光。它先合成 BIRP 主光与球谐天光方向，再取反得到主光暗侧方向。视线只负责把该方向朝相机可见区域偏转，不会把补光重新翻回主光同侧：
-
-补光颜色以加法亮层直接叠加，不再乘以宝石基础色，因此补光颜色不会被基础材质颜色压制。
+两路补光是共用的艺术亮度层，不创建场景灯光。它们以 BIRP 主光与球谐天光的反方向为基准，并绕摄像机 Z 轴旋转：
 
 ```text
 back direction = -(sky/main direction)
-view offset = project(view direction, plane perpendicular to back direction)
-fill direction = normalize(back direction + view offset * view rotation)
-normal response -> threshold + sharpness -> base color * fill color
+view rotation = rotate around camera Z axis
+normal response -> threshold + sharpness -> fill color
 ```
 
-这条路径不采样纹理、不进行光线步进、不增加 Pass，也不增加 Shader 关键字变体。强度为 0 时直接跳过计算。
+补光颜色以加法亮层进入正面组分；在背面 Pass 中使用同一补光参数生成背面颜色，随后统一进入有色插值，不提供背面专用倍率。
 
-| 参数 | 作用 | 调试建议 |
-| --- | --- | --- |
-| `_FillLightStrength` | 前后面共享的补光总强度 | 先从 0.08 到 0.2 开始 |
-| `_FillLightColor` | 补光颜色，可使用 HDR | 用略偏冷或略偏暖的颜色 |
-| `_FillLightViewRotation` | 绕摄像机 Z 轴的视角旋转，0 到 1 对应完整一圈 | 先从 0.5 开始 |
-| `_FillLightThreshold` | 补光从哪一段法线朝向开始显现 | 默认 0.5，只照主光反侧 |
-| `_FillLightSharpness` | 显现阈值附近的过渡宽度 | 越高边界越锐利 |
+## 调整顺序
 
-## 推荐调整顺序
+1. 先完成正面的基础颜色、反射、高光、火彩与补光。
+2. 开启艺术双面，将 `背面强度` 从 0 缓慢提高，观察实际背面切面和高光进入画面。
+3. 调整 `背面对比`，让暗切面下沉，同时保留背面高光颜色。
+4. 若背面过于碎裂，应先降低对应正面高频组分强度，而不是增加背面专用倍率。
 
-1. 将背面强度从 0 开始增加，再用背面颜色、透射和粗糙度确定主体层次。
-2. 逐项调整 `背面反射补偿`、`背面高光补偿`、`背面火彩补偿` 和 `背面 MatCap 补偿`，确认每一层的贡献边界。
-3. 把 `补光1强度` 从 0 开始增加；用 `视角旋转（圈）` 调位置，用 `显现阈值` 调范围，最后才调整 `边界锐度`。
+## 成本与限制
 
-## 成本边界
-
-- 背面艺术双面仍然增加一次几何 Pass。
-- 背面反射、MatCap、高光和火彩只在背面模式启用且对应编译组分已开启时产生实际计算。
-- 稳定补光是固定的解析计算，强度为 0 时不执行，不引入新的重型变体。
-- 本阶段不引入 OIT、深度剥离、额外 RenderTexture 或 VR 专用路径。
+- 艺术双面增加一次几何 Pass，并重新计算当前启用的组分。
+- 背面 Soft Light 不增加 Shader 关键字，但正面后新增一次逐对象 GrabPass 屏幕拷贝。
+- ShaderLab 不能用材质属性条件化 GrabPass；当前单 Shader 架构下，即使双面模式关闭，这次额外拷贝仍会存在，只有背面几何 Pass 会被关闭。
+- 两个透明 Pass 都不写深度，复杂凹形、自交或多层模型仍可能出现三角形排序差异。
+- 该方案不提供真实厚度、出口交点或多次折射。

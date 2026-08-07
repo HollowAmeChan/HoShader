@@ -49,16 +49,8 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         _CausticsThicknessWeight ("厚度影响", Range(0.0, 1.0)) = 0.7
         _CausticsLightInfluence ("主光方向影响", Range(0.0, 1.0)) = 0.0
         [HideInInspector] _DoubleSidedMode ("双面模式", Float) = 0
-        [HDR] _BackfaceColor ("背面颜色", Color) = (1,1,1,1)
         _BackfaceStrength ("背面强度", Range(0.0, 1.0)) = 0.35
-        _BackfaceTransmission ("背面透射", Range(0.0, 1.0)) = 0.15
-        _BackfaceRoughness ("背面粗糙度", Range(0.0, 1.0)) = 0.65
-        _BackfaceReflectionStrength ("背面反射补偿", Range(0.0, 1.0)) = 0.28
-        _BackfaceMatCapStrength ("背面 MatCap 补偿", Range(0.0, 1.0)) = 0.22
-        _BackfaceHighlightStrength ("背面高光补偿", Range(0.0, 1.0)) = 0.28
-        _BackfaceFireStrength ("背面火彩补偿", Range(0.0, 1.0)) = 0.24
-        _BackfaceFillStrength ("背面补光1倍率", Range(0.0, 1.0)) = 0.55
-        _BackfaceFill2Strength ("背面补光2倍率", Range(0.0, 1.0)) = 0.55
+        _BackfaceContrast ("背面对比", Range(0.25, 4.0)) = 1.5
 
         _FillLightStrength ("补光1强度", Range(0.0, 1.0)) = 0.12
         [HDR] _FillLightColor ("补光1颜色", Color) = (1,1,1,1)
@@ -223,6 +215,7 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
     UNITY_DECLARE_TEX2D_NOSAMPLER(_HighlightStrengthMask);
     sampler2D _GemBackgroundTexture;
     float4 _GemBackgroundTexture_TexelSize;
+    sampler2D _GrabTexture;
 
     CBUFFER_START(UnityPerMaterial)
         float4 _BaseColor;
@@ -371,16 +364,8 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         float4 _HighlightStrengthMask_ST;
         float4 _HighlightColor;
         float _DoubleSidedMode;
-        float4 _BackfaceColor;
         float _BackfaceStrength;
-        float _BackfaceTransmission;
-        float _BackfaceRoughness;
-        float _BackfaceReflectionStrength;
-        float _BackfaceMatCapStrength;
-        float _BackfaceHighlightStrength;
-        float _BackfaceFireStrength;
-        float _BackfaceFillStrength;
-        float _BackfaceFill2Strength;
+        float _BackfaceContrast;
         float _FillLightStrength;
         float4 _FillLightColor;
         float _FillLightViewRotation;
@@ -410,16 +395,16 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
 
         Pass
         {
-            Name "BackfaceTransparent"
+            Name "ForwardTransparent"
             Tags { "LightMode" = "ForwardBase" }
             Blend One OneMinusSrcAlpha
             ZWrite Off
             ZTest LEqual
-            Cull Front
+            Cull Off
 
             CGPROGRAM
             #pragma vertex GemVert
-            #pragma fragment GemFragBackface
+            #pragma fragment GemFragFrontface
             #pragma multi_compile_fwdbase
             #pragma shader_feature_local_fragment _GEM_INTERNAL_CRACKS
             #pragma shader_feature_local_fragment _GEM_INTERNAL_CRACKS_DETAIL
@@ -434,18 +419,20 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
             ENDCG
         }
 
+        GrabPass { }
+
         Pass
         {
-            Name "ForwardTransparent"
+            Name "BackfaceTransparent"
             Tags { "LightMode" = "ForwardBase" }
-            Blend One OneMinusSrcAlpha
+            Blend One Zero, Zero One
             ZWrite Off
             ZTest LEqual
-            Cull Off
+            Cull Front
 
             CGPROGRAM
             #pragma vertex GemVert
-            #pragma fragment GemFragFrontface
+            #pragma fragment GemFragBackface
             #pragma multi_compile_fwdbase
             #pragma shader_feature_local_fragment _GEM_INTERNAL_CRACKS
             #pragma shader_feature_local_fragment _GEM_INTERNAL_CRACKS_DETAIL
