@@ -36,6 +36,8 @@
 
 稳定补光是一个艺术亮度层，不会创建场景灯光。它先合成 BIRP 主光与球谐天光方向，再取反得到主光暗侧方向。视线只负责把该方向朝相机可见区域偏转，不会把补光重新翻回主光同侧：
 
+补光颜色以加法亮层直接叠加，不再乘以宝石基础色，因此补光颜色不会被基础材质颜色压制。
+
 ```text
 back direction = -(sky/main direction)
 view offset = project(view direction, plane perpendicular to back direction)

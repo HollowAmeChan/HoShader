@@ -1761,9 +1761,10 @@ half3 CrystalGemFillLightContribution(
         fwidth(normalResponse) * 2.0h,
         lerp(0.22h, 0.015h, saturate(sharpness)));
     half signal = smoothstep(threshold - transition, threshold + transition, normalResponse);
-    half3 baseColor = max(surface.baseColor, half3(0.0h, 0.0h, 0.0h));
     half3 fillColor = max(color, half3(0.0h, 0.0h, 0.0h));
-    return baseColor * fillColor * signal * strength;
+    // Fill lights are additive art-direction layers. Do not multiply by the
+    // gem base color, otherwise a tinted or dark gem suppresses the fill hue.
+    return fillColor * signal * strength;
 }
 
 half3 CrystalGemStableFillLight(GemVaryings input, GemSurface surface)
