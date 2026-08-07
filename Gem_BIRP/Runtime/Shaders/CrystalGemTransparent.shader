@@ -29,7 +29,7 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         [HoSoftRange] _FacetNormalSeed ("随机种子", Range(0.0, 100.0)) = 17.0
         [HoSoftRange] _FresnelPower ("菲涅尔范围", Range(0.05, 8.0)) = 1.0
         [HoSoftRange] _BaseTintStrength ("基础颜色染色", Range(0.0, 1.0)) = 0.25
-        [Toggle] _EnableRefraction ("启用屏幕折射", Float) = 1
+        [HideInInspector] _EnableRefraction ("编译屏幕折射", Float) = 1
         [HoSoftRange] _IOR ("折射率", Range(1.001, 2.5)) = 1.45
         [HoSoftRange] _RefractionDistortion ("折射偏移", Range(-0.25, 0.25)) = 0.04
         [HoSoftRange] _RefractionFresnelPower ("折射菲涅尔", Range(0.05, 8.0)) = 1.0
@@ -250,7 +250,6 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         float _FresnelPower;
 
         float _BaseTintStrength;
-        float _EnableRefraction;
         float _IOR;
         float _RefractionDistortion;
         float _RefractionFresnelPower;
@@ -421,6 +420,7 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
             #pragma shader_feature_local_fragment _GEM_FIRE_EMISSION
             #pragma shader_feature_local_fragment _GEM_FIRE_INTERNAL
             #pragma shader_feature_local_fragment _GEM_CAUSTICS
+            #pragma shader_feature_local_fragment _GEM_REFRACTION
             #pragma shader_feature_local_fragment _GEM_REFRACTION_DISPERSION
             #pragma shader_feature_local_fragment _GEM_REFRACTION_BLUR
             #pragma shader_feature_local_fragment _GEM_FACET_NORMAL
@@ -449,6 +449,7 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
             #pragma shader_feature_local_fragment _GEM_FIRE_EMISSION
             #pragma shader_feature_local_fragment _GEM_FIRE_INTERNAL
             #pragma shader_feature_local_fragment _GEM_CAUSTICS
+            #pragma shader_feature_local_fragment _GEM_REFRACTION
             #pragma shader_feature_local_fragment _GEM_REFRACTION_DISPERSION
             #pragma shader_feature_local_fragment _GEM_REFRACTION_BLUR
             #pragma shader_feature_local_fragment _GEM_FACET_NORMAL

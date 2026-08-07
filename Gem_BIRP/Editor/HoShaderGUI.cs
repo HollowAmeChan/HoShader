@@ -261,12 +261,17 @@ namespace HoShader.Editor
             return propertyMap.TryGetValue(name, out property) ? property : null;
         }
 
+        protected virtual string GetPropertyDisplayName(MaterialProperty property)
+        {
+            return property == null ? string.Empty : property.displayName;
+        }
+
         protected MaterialProperty DrawProperty(string name)
         {
             MaterialProperty property = GetProperty(name);
             if (property != null)
             {
-                materialEditor.ShaderProperty(property, property.displayName);
+                materialEditor.ShaderProperty(property, GetPropertyDisplayName(property));
             }
 
             return property;
@@ -328,7 +333,7 @@ namespace HoShader.Editor
             MaterialProperty extra = string.IsNullOrEmpty(extraPropertyName)
                 ? null
                 : GetProperty(extraPropertyName);
-            GUIContent label = new GUIContent(texture.displayName);
+            GUIContent label = new GUIContent(GetPropertyDisplayName(texture));
             bool noScaleOffset = (texture.flags & MaterialProperty.PropFlags.NoScaleOffset) != 0;
             bool canDrawScaleOffset = drawScaleOffset && !noScaleOffset;
             string key = BuildStateKey("texture." + textureName);
@@ -386,11 +391,11 @@ namespace HoShader.Editor
             Vector4 current = property.vectorValue;
             EditorGUI.BeginChangeCheck();
             Vector3 next = EditorGUILayout.Vector3Field(
-                property.displayName,
+                GetPropertyDisplayName(property),
                 new Vector3(current.x, current.y, current.z));
             if (EditorGUI.EndChangeCheck())
             {
-                materialEditor.RegisterPropertyChangeUndo(property.displayName);
+                materialEditor.RegisterPropertyChangeUndo(GetPropertyDisplayName(property));
                 property.vectorValue = new Vector4(next.x, next.y, next.z, current.w);
             }
 
@@ -422,6 +427,70 @@ namespace HoShader.Editor
                 null,
                 out enabled,
                 null);
+            return enabled;
+        }
+
+        protected bool DrawKeywordProperty(
+            string label,
+            string togglePropertyName,
+            string keyword,
+            string valuePropertyName,
+            out bool mixed)
+        {
+            MaterialProperty toggleProperty = GetProperty(togglePropertyName);
+            MaterialProperty valueProperty = GetProperty(valuePropertyName);
+            mixed = toggleProperty != null && toggleProperty.hasMixedValue;
+            bool enabled = toggleProperty == null || toggleProperty.floatValue > 0.5f;
+
+            Rect rowRect = EditorGUILayout.GetControlRect(false, EditorGUIUtility.singleLineHeight);
+            Rect indentedRect = EditorGUI.IndentedRect(rowRect);
+            Rect toggleRect = new Rect(
+                Mathf.Max(rowRect.x, indentedRect.x - 20f),
+                indentedRect.y,
+                18f,
+                indentedRect.height);
+            Rect valueRect = new Rect(
+                indentedRect.x + 20f,
+                indentedRect.y,
+                Mathf.Max(0f, indentedRect.xMax - indentedRect.x - 20f),
+                indentedRect.height);
+
+            bool previousMixedValue = EditorGUI.showMixedValue;
+            EditorGUI.showMixedValue = mixed;
+            EditorGUI.BeginChangeCheck();
+            bool nextEnabled = enabled;
+            if (toggleProperty != null && CanBeginControlInteraction())
+            {
+                nextEnabled = EditorGUI.Toggle(
+                    toggleRect,
+                    new GUIContent(string.Empty, "勾选后编译" + label),
+                    enabled);
+            }
+
+            if (EditorGUI.EndChangeCheck())
+            {
+                materialEditor.RegisterPropertyChangeUndo(label + " 编译开关");
+                toggleProperty.floatValue = nextEnabled ? 1f : 0f;
+                SetKeywordForTargets(keyword, nextEnabled);
+                enabled = nextEnabled;
+                mixed = false;
+            }
+            EditorGUI.showMixedValue = previousMixedValue;
+
+            if (valueProperty != null && valueRect.width > 0f)
+            {
+                using (new EditorGUI.DisabledScope(!mixed && !enabled))
+                {
+                    int previousIndentLevel = EditorGUI.indentLevel;
+                    EditorGUI.indentLevel = 0;
+                    materialEditor.ShaderProperty(
+                        valueRect,
+                        valueProperty,
+                        new GUIContent(GetPropertyDisplayName(valueProperty)));
+                    EditorGUI.indentLevel = previousIndentLevel;
+                }
+            }
+
             return enabled;
         }
 

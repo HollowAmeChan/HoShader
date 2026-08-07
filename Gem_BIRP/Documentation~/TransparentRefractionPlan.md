@@ -38,7 +38,7 @@ poiToonPresets.txt
 - 命名 GrabPass、正确屏幕 UV、投影翻转、宽高比和视距衰减。
 - IOR/Fresnel 折射偏移、RGB 色散、线性 Clamp 屏幕采样。
 - EarlyZ、透明混合预设和材质 Alpha/Blend Map 的处理方式。
-- 折射与模糊互斥、高成本功能的显式警告。
+- 色散与模糊使用独立编译开关，并允许在需要时组合启用。
 - 属性驱动的折叠、HelpBox、启用状态和预设动作。
 
 明确不引入：
@@ -230,7 +230,7 @@ componentWeight = max(ComponentStrength, 0)
 
 | 组分 | 主控制 | 强度遮罩 |
 |---|---|---|
-| 屏幕折射 | `_EnableRefraction` 布尔 | 无 |
+| 屏幕折射 | `_EnableRefraction` / `_GEM_REFRACTION` 编译开关 | 无 |
 | 反射 | `_ReflectionStrength` | `_ReflectionStrengthMask` |
 | 表面高光 | `_HighlightStrength` | `_HighlightStrengthMask` |
 | MatCap | `_MatCapStrength` | 可选 `_MatCapStrengthMask` |
@@ -239,7 +239,7 @@ componentWeight = max(ComponentStrength, 0)
 | 内部焦散 | `_CausticsStrength` | `_CausticsStrengthMask` |
 | 外部火彩 | `_FireEmissionStrength` | 可选 `_FireStrengthMask` |
 
-屏幕折射不提供强度遮罩。现有 `_RefractionStrength` 继续表示屏幕偏移含义，但为避免与组分强度混淆，目标名称改为 `_RefractionDistortion`；折射整体启停由 `_EnableRefraction` 控制。
+屏幕折射不提供强度遮罩。现有 `_RefractionStrength` 继续表示屏幕偏移含义，但为避免与组分强度混淆，目标名称改为 `_RefractionDistortion`；折射整体是否编译由 `_EnableRefraction` 与 `_GEM_REFRACTION` 控制。
 
 ## 纹理输入契约
 
@@ -344,7 +344,7 @@ componentWeight = max(ComponentStrength, 0)
 
 职责：从 GrabPass 背景得到主透射颜色。
 
-输入：GrabPass 纹理、表面法线、视线方向、Fresnel、厚度、`_EnableRefraction`、`_IOR`、`_RefractionDistortion`、折射染色和对比度。折射不读取强度遮罩。
+输入：GrabPass 纹理、表面法线、视线方向、Fresnel、厚度、`_IOR`、`_RefractionDistortion`、折射染色和对比度。折射不读取强度遮罩。
 
 输出：透射颜色和透射权重。
 
@@ -730,10 +730,10 @@ HoShader 采用：
 - 绿色通道使用中心偏移，红蓝通道按 `1 - dispersion` / `1 + dispersion` 对称采样。
 - 使用 Grab 纹理像素尺寸修正横向宽高比，并在接近屏幕边缘时连续衰减偏移，再做一个像素级安全 Clamp。
 - 按预乘透明的规则，用 `opticalBlend` 同时缩放抓屏透射颜色和输出 Alpha，避免抓取背景与真实背景重复叠加变亮。
-- `_EnableRefraction` 关闭时只保留未偏移的背景替换，不应用折射染色、对比度或基础色染色。
+- `_GEM_REFRACTION` 未编译时跳过折射背景采样和折射数学，透射退回基础宝石颜色。
 - 外部火彩不再读取 `_RefractionDistortion`，只使用自己的色散参数。
 
-成本：基础、色散和模糊分别使用 1/3/5 次 GrabPass 采样。透射结果在片元中只计算一次，并同时供背景替换和最终组分合成使用；折射路径不采样反射探针，也不生成专用诊断变体。
+成本：基础、色散和模糊分别使用 1/3/5 次 GrabPass 采样；色散与模糊组合时为 15 次采样。透射结果在片元中只计算一次，并同时供背景替换和最终组分合成使用；折射路径不采样反射探针，也不生成专用诊断变体。
 
 本机验证：临时工程使用 Unity 2021.3.45f2、`Diamonds.obj` 和 `半透.mat`，在 D3D11 下以 `-35/0/35` 度旋转并用放大的色散参数生成同屏压力测试图。Shader/C# 导入无错误，三个角度未观察到整块颜色翻转或屏幕边缘拖色。测试工程和图片位于 `C:\tmp`，不属于仓库内容。
 
@@ -754,13 +754,13 @@ HoShader 采用：
 
 完整组合验证曾触发 `maximum ps_5_0 sampler register index (16) exceeded`。改为共享灰度遮罩采样器后，内部裂痕、MatCap、絮状杂质、内部焦散、基础火彩、高成本光谱和折射色散同时开启的 D3D11 变体已无错误执行；复跑白/黑遮罩对比的亮度结果保持不变。
 
-### 阶段 4：色散和低成本模糊
+### 阶段 4：色散和固定采样模糊
 
 状态：第一版已完成。
 
 - 加入 `_GEM_REFRACTION_DISPERSION`。
 - 只提供固定少量采样的模糊版本。
-- 色散和模糊互斥，避免同时启用。
+- 色散和模糊使用独立编译开关，可单独或组合启用。
 
 验收：色散不会引起边缘闪烁；模糊不会明显拖慢普通材质预览。
 
@@ -769,10 +769,10 @@ HoShader 采用：
 - 基础折射不启用额外关键词，只进行 1 次 GrabPass 采样。
 - `_GEM_REFRACTION_DISPERSION` 使用围绕绿色通道对称的 3 次采样。
 - `_GEM_REFRACTION_BLUR` 使用中心加四方向的固定 5 次采样，半径按 Grab 纹理像素尺寸计算。
-- 色散与模糊在材质面板中互斥；材质验证也会修正脚本或旧数据造成的双开状态。
-- 两个关键词默认关闭，折射本身仍由 `_EnableRefraction` 布尔主控，不增加强度遮罩。
+- 两个关键词同时启用时，每个模糊采样点分别保留 RGB 色散，共使用 15 次背景采样；材质面板和验证逻辑不再自动关闭任一功能。
+- 色散与模糊两个关键词默认关闭；屏幕折射由 `_GEM_REFRACTION` 编译开关主控，不增加强度遮罩。
 
-本机已同屏渲染基础、色散、模糊三个 `Diamonds.obj` 变体，并单独验证双开状态会规范为“色散开、模糊关”。Unity 2021.3.45f2 D3D11 编译和执行通过。
+本机已同屏渲染基础、色散、模糊三个 `Diamonds.obj` 变体。色散与模糊组合重构后，使用临时 ShaderVariantCollection 明确预热双关键字 ForwardBase 变体，并确认材质验证不会关闭任一关键字；Unity 2021.3.45f2 D3D11 编译通过。
 
 ### 阶段 5：内部结构重排
 

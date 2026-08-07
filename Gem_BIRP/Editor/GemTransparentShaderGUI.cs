@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using HoShader.Editor;
 using UnityEditor;
 using UnityEngine;
@@ -27,6 +28,8 @@ namespace HoShader.GemBIRP.Editor
         private const string SpectralFireKeyword = "_GEM_FIRE_SPECTRAL";
         private const string CausticsProperty = "_EnableCaustics";
         private const string CausticsKeyword = "_GEM_CAUSTICS";
+        private const string RefractionProperty = "_EnableRefraction";
+        private const string RefractionKeyword = "_GEM_REFRACTION";
         private const string RefractionDispersionProperty = "_EnableRefractionDispersion";
         private const string RefractionDispersionKeyword = "_GEM_REFRACTION_DISPERSION";
         private const string RefractionBlurProperty = "_EnableRefractionBlur";
@@ -35,6 +38,137 @@ namespace HoShader.GemBIRP.Editor
         private const string FacetNormalKeyword = "_GEM_FACET_NORMAL";
         private const string BackfacePassName = "BackfaceTransparent";
         private const string ShadowCasterPassName = "ShadowCaster";
+
+        private static readonly Dictionary<string, string> ContextualPropertyLabels =
+            new Dictionary<string, string>
+            {
+                { "_EdgeMaskOffset", "偏移" },
+                { "_EdgeMaskPower", "指数" },
+                { "_EdgeMaskContrast", "对比" },
+                { "_ThicknessMaskOffset", "偏移" },
+                { "_ThicknessMaskPower", "指数" },
+                { "_ThicknessMaskContrast", "对比" },
+                { "_ParallaxHeightTex", "视差高度" },
+                { "_NormalMap", "贴图" },
+                { "_SphericalNormalBlend", "球形混合" },
+                { "_FacetNormalStrengthMask", "强度遮罩 (R)" },
+
+                { "_RefractionDistortion", "屏幕偏移" },
+                { "_RefractionFresnelPower", "菲涅尔范围" },
+                { "_BaseTintStrength", "基础染色" },
+                { "_RefractionTint", "折射染色" },
+                { "_RefractionContrast", "折射对比" },
+                { "_ChromaticAberration", "色散强度" },
+                { "_RefractionBlur", "模糊强度" },
+                { "_RefractionBlurRadius", "模糊半径 (像素)" },
+                { "_BackfaceStrength", "强度" },
+                { "_BackfaceContrast", "对比" },
+                { "_BackfacePreview", "预览输入" },
+
+                { "_CrackStrengthMask", "强度遮罩 (R)" },
+                { "_CrackEmissionStrength", "自发光" },
+                { "_CrackMainTex", "噪声 (R)" },
+                { "_VolumeMainPower", "指数" },
+                { "_VolumeMainMultiply", "强度" },
+                { "_CrackDetailTex", "噪声 (R)" },
+                { "_VolumeSecondaryPower", "指数" },
+                { "_VolumeSecondaryMultiply", "强度" },
+                { "_VolumeSecondaryIntersect", "混合" },
+                { "_VolumeSpace", "空间" },
+                { "_VolumeOffset", "偏移 XYZ" },
+                { "_InternalRayBend", "光路弯曲" },
+                { "_UseSurfaceNoise", "启用噪声" },
+                { "_SurfaceNoise", "噪声" },
+                { "_SurfaceNoiseScale", "缩放" },
+                { "_SurfaceNoiseStrength", "强度" },
+                { "_SurfaceNoiseParallax", "视差" },
+                { "_GlowRamp", "渐变" },
+                { "_GlowTint", "颜色" },
+                { "_GlowContrast", "对比" },
+
+                { "_MatCapTex", "贴图" },
+                { "_MatCapColor", "颜色" },
+                { "_MatCapStrengthMask", "强度遮罩 (R)" },
+                { "_MatCapFresnel", "菲涅尔" },
+                { "_MatCapBlendMode", "叠加模式" },
+
+                { "_InclusionStrengthMask", "强度遮罩 (R)" },
+                { "_FiberBrightness", "亮度" },
+                { "_FiberFresnel", "边缘混合" },
+                { "_FiberSpace", "空间" },
+                { "_FiberOffset", "偏移 XYZ" },
+                { "_FiberMode", "模式" },
+                { "_FiberScale", "密度" },
+                { "_FiberDepth", "深度" },
+                { "_FiberSharpness", "锐度" },
+                { "_FiberMainColor", "主色" },
+                { "_FiberSecondaryColor", "变化色" },
+                { "_FiberColorVariation", "颜色变化" },
+
+                { "_CausticsStrengthMask", "强度遮罩 (R)" },
+                { "_CausticsStrength", "强度" },
+                { "_CausticsRamp", "渐变" },
+                { "_CausticsColor", "颜色" },
+                { "_CausticsScale", "密度" },
+                { "_CausticsSharpness", "锐度" },
+                { "_CausticsThreshold", "阈值" },
+                { "_CausticsFlowSpeed", "流速" },
+
+                { "_FireStrengthMask", "总强度遮罩 (R)" },
+                { "_FireEmissionRamp", "颜色渐变" },
+                { "_FireEmissionColor", "HDR 颜色" },
+                { "_FireSaturation", "饱和度" },
+                { "_FireHueOffset", "色相偏移" },
+                { "_FireFacetStrength", "强度" },
+                { "_FireSharpness", "锐度" },
+                { "_FireThreshold", "显现阈值" },
+                { "_FireFresnelWeight", "边缘权重" },
+                { "_FireInternalStrength", "强度" },
+                { "_FireDispersion", "色散" },
+                { "_FireBounces", "折返次数" },
+                { "_FireFacetScale", "法线频率" },
+                { "_FireEnvironmentStrength", "环境强度" },
+                { "_FireInternalSceneStrength", "屏幕透射" },
+                { "_FireInternalThreshold", "亮度阈值" },
+                { "_FireInternalSoftness", "过渡柔和度" },
+                { "_FireHighlightStrength", "强度" },
+                { "_FireHighlightSharpness", "锐度" },
+                { "_FireHighlightThreshold", "显现阈值" },
+                { "_FireHighlightFresnelWeight", "边缘权重" },
+                { "_FireSparkleStrength", "强度" },
+                { "_FireSparkleAngularSize", "显现范围" },
+                { "_FireSparkleScale", "多边形尺度" },
+                { "_FireSparkleDensity", "多边形密度" },
+                { "_FireSparklePolygonInset", "多边形间隙" },
+                { "_FireSparklePolygonSoftness", "边缘柔和度" },
+                { "_FireSparkleColorVariation", "颜色变化" },
+                { "_FireScintillation", "变化" },
+                { "_FireSparkleSpeed", "速度" },
+
+                { "_BodyLightingStrength", "明暗强度" },
+                { "_ShadowReceiveStrength", "接收强度" },
+                { "_EnableShadowCaster", "投射" },
+                { "_ShadowCasterCutoff", "投射裁剪阈值" },
+                { "_FillLightStrength", "强度" },
+                { "_FillLightColor", "颜色" },
+                { "_FillLightViewRotation", "视角旋转 (圈)" },
+                { "_FillLightThreshold", "显现阈值" },
+                { "_FillLightSharpness", "边界锐度" },
+                { "_FillLight2Strength", "强度" },
+                { "_FillLight2Color", "颜色" },
+                { "_FillLight2ViewRotation", "视角旋转 (圈)" },
+                { "_FillLight2Threshold", "显现阈值" },
+                { "_FillLight2Sharpness", "边界锐度" },
+                { "_ReflectionStrengthMask", "强度遮罩 (R)" },
+                { "_ReflectionStrength", "强度" },
+                { "_ReflectionFresnel", "菲涅尔" },
+                { "_ReflectionRoughness", "粗糙度" },
+                { "_ReflectionTint", "颜色" },
+                { "_HighlightStrengthMask", "强度遮罩 (R)" },
+                { "_HighlightStrength", "强度" },
+                { "_HighlightSharpness", "锐度" },
+                { "_HighlightColor", "颜色" }
+            };
 
         private static readonly ComponentDefinition InternalFieldComponent = new ComponentDefinition(
             "internal-field",
@@ -106,13 +240,14 @@ namespace HoShader.GemBIRP.Editor
         private static readonly ComponentDefinition RefractionComponent = new ComponentDefinition(
             "refraction",
             "屏幕折射",
-            "从 GrabPass 背景采样并按法线偏移。可见性遮罩直接决定区域覆盖率；固定双面的背面柔光不会重复混合屏幕透射。",
-            null,
-            null,
+            "从 GrabPass 背景采样并按法线偏移。标题开关控制折射代码是否编译；色散与模糊使用各自独立的同行编译开关。",
+            RefractionProperty,
+            RefractionKeyword,
             new ComponentControl("_EnableRefraction", 1f, ComponentControlKind.Toggle, 1f)).WithDefaults(
-                "_BaseTintStrength", "_EnableRefraction", "_IOR", "_RefractionDistortion",
+                "_EnableRefraction", "_BaseTintStrength", "_IOR", "_RefractionDistortion",
                 "_RefractionFresnelPower", "_RefractionTint", "_RefractionContrast",
-                "_ChromaticAberration", "_RefractionBlur", "_RefractionBlurRadius");
+                RefractionDispersionProperty, "_ChromaticAberration",
+                RefractionBlurProperty, "_RefractionBlur", "_RefractionBlurRadius");
 
         private static readonly ComponentDefinition FacetNormalComponent = new ComponentDefinition(
             "facet-normal",
@@ -241,27 +376,10 @@ namespace HoShader.GemBIRP.Editor
 
                     DrawComponentSection(RefractionComponent, delegate
                     {
-                        DrawResettableSection(
-                            "refraction-optical",
-                            "屏幕折射光学",
-                            new[]
-                            {
-                                "_EnableRefraction", "_IOR", "_RefractionDistortion", "_RefractionFresnelPower"
-                            },
-                            delegate
-                            {
-                                DrawProperties(
-                                    "_EnableRefraction", "_IOR", "_RefractionDistortion", "_RefractionFresnelPower");
-                            });
-                        DrawResettableSection(
-                            "refraction-tint",
-                            "屏幕折射着色",
-                            new[] { "_BaseTintStrength", "_RefractionTint", "_RefractionContrast" },
-                            delegate
-                            {
-                                DrawProperties("_BaseTintStrength", "_RefractionTint", "_RefractionContrast");
-                            });
-                        DrawRefractionFeatureSections();
+                        DrawProperties(
+                            "_IOR", "_RefractionDistortion", "_RefractionFresnelPower",
+                            "_BaseTintStrength", "_RefractionTint", "_RefractionContrast");
+                        DrawRefractionFeatureControls();
                     });
 
                     DrawComponentSection(DoubleSidedComponent, delegate
@@ -274,7 +392,7 @@ namespace HoShader.GemBIRP.Editor
                 {
                     DrawComponentSection(InternalFieldComponent, delegate
                         {
-                            DrawSection("internal-output", "光隙输出", delegate
+                            DrawSection("internal-output", "输出", delegate
                             {
                                 DrawTexture("_CrackStrengthMask", "_CrackStrength");
                                 DrawProperties("_CrackEmissionStrength", "_FieldMaskPower");
@@ -305,7 +423,7 @@ namespace HoShader.GemBIRP.Editor
                                         "_VolumeSecondaryPower", "_VolumeSecondaryMultiply", "_VolumeSecondaryIntersect");
                                 });
 
-                            DrawSection("surface-noise", "折射与表面噪声", delegate
+                            DrawSection("surface-noise", "路径与表面噪声", delegate
                             {
                                 DrawProperty("_InternalRayBend");
                                 MaterialProperty useSurfaceNoise = DrawProperty("_UseSurfaceNoise");
@@ -339,7 +457,7 @@ namespace HoShader.GemBIRP.Editor
                     {
                         DrawResettableSection(
                             "fiber-output",
-                            "絮状输出",
+                            "输出",
                             new[]
                             {
                                 "_InclusionStrengthMask", "_InclusionStrength",
@@ -352,7 +470,7 @@ namespace HoShader.GemBIRP.Editor
                             });
                         DrawResettableSection(
                             "fiber-flow",
-                            "絮状流动",
+                            "流动",
                             new[] { "_FiberFlowSpeed", "_FiberFlowStrength", "_FiberFlowPhase" },
                             delegate
                             {
@@ -360,7 +478,7 @@ namespace HoShader.GemBIRP.Editor
                             });
                         DrawResettableSection(
                             "fiber-sampling",
-                            "絮状采样",
+                            "采样",
                             new[] { "_FiberSpace", "_FiberOffset" },
                             delegate
                             {
@@ -369,7 +487,7 @@ namespace HoShader.GemBIRP.Editor
                             });
                         DrawResettableSection(
                             "fiber-shape",
-                            "絮状形态",
+                            "形态",
                             new[] { "_FiberMode", "_FiberScale", "_FiberDepth", "_FiberSharpness" },
                             delegate
                             {
@@ -377,7 +495,7 @@ namespace HoShader.GemBIRP.Editor
                             });
                         DrawResettableSection(
                             "fiber-color",
-                            "絮状颜色",
+                            "颜色",
                             new[] { "_FiberMainColor", "_FiberSecondaryColor", "_FiberColorVariation" },
                             delegate
                             {
@@ -389,7 +507,7 @@ namespace HoShader.GemBIRP.Editor
                         {
                             DrawResettableSection(
                                 "caustics-output",
-                                "内部焦散输出",
+                                "输出",
                                 new[]
                                 {
                                     "_CausticsStrengthMask", "_CausticsStrength", "_CausticsColor",
@@ -403,7 +521,7 @@ namespace HoShader.GemBIRP.Editor
                                 });
                             DrawResettableSection(
                                 "caustics-shape",
-                                "内部焦散形态与流动",
+                                "形态与流动",
                                 new[]
                                 {
                                     "_CausticsScale", "_CausticsSharpness", "_CausticsThreshold",
@@ -419,21 +537,21 @@ namespace HoShader.GemBIRP.Editor
 
                     DrawComponentSection(FireComponent, delegate
                         {
-                            DrawSection("fire-common", "火彩总控", delegate
+                            DrawSection("fire-common", "总控", delegate
                             {
                                 DrawTexture("_FireStrengthMask", "_FireEmissionStrength");
                                 DrawProperties("_FireEmissionColor", "_FireSaturation", "_FireHueOffset");
                                 DrawTexture("_FireEmissionRamp", null, false);
                             }, true);
 
-                            DrawSection("fire-facet", "切面火彩", delegate
+                            DrawSection("fire-facet", "切面", delegate
                             {
                                 DrawProperties(
                                     "_FireFacetStrength", "_FireFacetColorVariation", "_FireSharpness",
                                     "_FireThreshold", "_FireFresnelWeight");
                             });
 
-                            DrawSection("fire-highlight", "高光火彩", delegate
+                            DrawSection("fire-highlight", "高光", delegate
                             {
                                 DrawProperties(
                                     "_FireHighlightStrength", "_FireLightStrength", "_FireHighlightSharpness",
@@ -442,7 +560,7 @@ namespace HoShader.GemBIRP.Editor
 
                             DrawKeywordSection(
                                 "fire-internal",
-                                "折射火彩",
+                                "折射",
                                 InternalFireProperty,
                                 InternalFireKeyword,
                                 delegate
@@ -524,7 +642,6 @@ namespace HoShader.GemBIRP.Editor
         public override void ValidateMaterial(Material material)
         {
             NormalizeInternalDetailState(material);
-            NormalizeRefractionFeatureState(material);
             EnsureBackfacePassEnabled(material);
             NormalizeShadowCasterPassState(material);
             SetKeywordFromProperty(material, InternalFieldProperty, InternalFieldKeyword);
@@ -535,6 +652,7 @@ namespace HoShader.GemBIRP.Editor
             SetKeywordFromProperty(material, InternalFireProperty, InternalFireKeyword);
             SetKeyword(material, SpectralFireKeyword, false);
             SetKeywordFromProperty(material, CausticsProperty, CausticsKeyword);
+            SetKeywordFromProperty(material, RefractionProperty, RefractionKeyword);
             SetKeywordFromProperty(material, RefractionDispersionProperty, RefractionDispersionKeyword);
             SetKeywordFromProperty(material, RefractionBlurProperty, RefractionBlurKeyword);
             SetKeywordFromProperty(material, FacetNormalProperty, FacetNormalKeyword);
@@ -551,7 +669,6 @@ namespace HoShader.GemBIRP.Editor
             foreach (Object target in MaterialEditor.targets)
             {
                 NormalizeInternalDetailState(target as Material);
-                NormalizeRefractionFeatureState(target as Material);
                 EnsureBackfacePassEnabled(target as Material);
                 NormalizeShadowCasterPassState(target as Material);
             }
@@ -562,6 +679,7 @@ namespace HoShader.GemBIRP.Editor
             SynchronizeKeyword(FireProperty, FireKeyword);
             SynchronizeKeyword(InternalFireProperty, InternalFireKeyword);
             SynchronizeKeyword(CausticsProperty, CausticsKeyword);
+            SynchronizeKeyword(RefractionProperty, RefractionKeyword);
             SynchronizeKeyword(RefractionDispersionProperty, RefractionDispersionKeyword);
             SynchronizeKeyword(RefractionBlurProperty, RefractionBlurKeyword);
             SynchronizeKeyword(FacetNormalProperty, FacetNormalKeyword);
@@ -621,34 +739,27 @@ namespace HoShader.GemBIRP.Editor
             EditorUtility.SetDirty(material);
         }
 
-        private void DrawRefractionFeatureSections()
+        private void DrawRefractionFeatureControls()
         {
-            EditorGUI.BeginChangeCheck();
-            bool dispersionEnabled = DrawKeywordSection(
-                "refraction-dispersion",
-                "折射色散",
+            bool ignoredMixed;
+            DrawKeywordProperty(
+                "色散",
                 RefractionDispersionProperty,
                 RefractionDispersionKeyword,
-                delegate { DrawProperty("_ChromaticAberration"); });
-            bool dispersionChanged = EditorGUI.EndChangeCheck();
-            if (dispersionChanged && dispersionEnabled)
-            {
-                DisableRefractionFeature(RefractionBlurProperty, RefractionBlurKeyword, "关闭折射模糊");
-            }
+                "_ChromaticAberration",
+                out ignoredMixed);
 
-            EditorGUI.BeginChangeCheck();
-            bool blurEnabled = DrawKeywordSection(
-                "refraction-blur",
-                "低成本折射模糊",
+            bool blurMixed;
+            bool blurEnabled = DrawKeywordProperty(
+                "模糊",
                 RefractionBlurProperty,
                 RefractionBlurKeyword,
-                delegate { DrawProperties("_RefractionBlur", "_RefractionBlurRadius"); });
-            bool blurChanged = EditorGUI.EndChangeCheck();
-            if (blurChanged && blurEnabled)
+                "_RefractionBlur",
+                out blurMixed);
+            using (new EditorGUI.DisabledScope(!blurMixed && !blurEnabled))
             {
-                DisableRefractionFeature(RefractionDispersionProperty, RefractionDispersionKeyword, "关闭折射色散");
+                DrawProperty("_RefractionBlurRadius");
             }
-
         }
 
         private MaterialProperty DrawIndexedPopup(
@@ -665,7 +776,7 @@ namespace HoShader.GemBIRP.Editor
             int currentIndex = Mathf.Clamp(Mathf.RoundToInt(property.floatValue), 0, labels.Length - 1);
             EditorGUI.showMixedValue = property.hasMixedValue;
             EditorGUI.BeginChangeCheck();
-            int nextIndex = EditorGUILayout.Popup(property.displayName, currentIndex, labels);
+            int nextIndex = EditorGUILayout.Popup(GetPropertyDisplayName(property), currentIndex, labels);
             if (EditorGUI.EndChangeCheck())
             {
                 MaterialEditor.RegisterPropertyChangeUndo(undoLabel);
@@ -675,33 +786,18 @@ namespace HoShader.GemBIRP.Editor
             return property;
         }
 
-        private void DisableRefractionFeature(string propertyName, string keyword, string undoLabel)
+        protected override string GetPropertyDisplayName(MaterialProperty property)
         {
-            MaterialProperty property = GetProperty(propertyName);
-            if (property == null || (!property.hasMixedValue && property.floatValue <= 0.5f))
+            if (property != null)
             {
-                return;
+                string label;
+                if (ContextualPropertyLabels.TryGetValue(property.name, out label))
+                {
+                    return label;
+                }
             }
 
-            MaterialEditor.RegisterPropertyChangeUndo(undoLabel);
-            property.floatValue = 0f;
-            SynchronizeKeyword(propertyName, keyword);
-        }
-
-        private static void NormalizeRefractionFeatureState(Material material)
-        {
-            if (material == null
-                || !material.HasProperty(RefractionDispersionProperty)
-                || !material.HasProperty(RefractionBlurProperty)
-                || material.GetFloat(RefractionDispersionProperty) <= 0.5f
-                || material.GetFloat(RefractionBlurProperty) <= 0.5f)
-            {
-                return;
-            }
-
-            material.SetFloat(RefractionBlurProperty, 0f);
-            SetKeyword(material, RefractionBlurKeyword, false);
-            EditorUtility.SetDirty(material);
+            return base.GetPropertyDisplayName(property);
         }
 
     }

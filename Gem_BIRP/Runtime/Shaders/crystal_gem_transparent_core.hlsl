@@ -1038,22 +1038,40 @@ half3 GemSampleSceneColor(float2 uv)
     return tex2D(_GemBackgroundTexture, GemClampScreenUV(uv)).rgb;
 }
 
+half3 GemSampleRefractionColor(float2 centerUV, float2 refractionOffset)
+{
+    #if defined(_GEM_REFRACTION_DISPERSION)
+        half chromatic = GemClamp(_ChromaticAberration, -0.95h, 0.95h);
+        float2 splitOffset = refractionOffset * chromatic;
+        half3 sampleR = GemSampleSceneColor(GemResolveSafeScreenUV(centerUV, -splitOffset));
+        half3 sampleG = GemSampleSceneColor(centerUV);
+        half3 sampleB = GemSampleSceneColor(GemResolveSafeScreenUV(centerUV, splitOffset));
+        return half3(sampleR.r, sampleG.g, sampleB.b);
+    #else
+        return GemSampleSceneColor(centerUV);
+    #endif
+}
+
 #if defined(_GEM_REFRACTION_BLUR)
-half3 GemSampleRefractionBlur(float2 centerUV)
+half3 GemSampleRefractionBlur(float2 centerUV, float2 refractionOffset)
 {
     float2 pixelRadius = _GemBackgroundTexture_TexelSize.xy * max(_RefractionBlurRadius, 0.0h);
-    half3 center = GemSampleSceneColor(centerUV);
+    half3 center = GemSampleRefractionColor(centerUV, refractionOffset);
     half3 blurred = center * 2.0h;
-    blurred += GemSampleSceneColor(GemResolveSafeScreenUV(centerUV, float2(pixelRadius.x, 0.0)));
-    blurred += GemSampleSceneColor(GemResolveSafeScreenUV(centerUV, float2(-pixelRadius.x, 0.0)));
-    blurred += GemSampleSceneColor(GemResolveSafeScreenUV(centerUV, float2(0.0, pixelRadius.y)));
-    blurred += GemSampleSceneColor(GemResolveSafeScreenUV(centerUV, float2(0.0, -pixelRadius.y)));
+    blurred += GemSampleRefractionColor(
+        GemResolveSafeScreenUV(centerUV, float2(pixelRadius.x, 0.0)), refractionOffset);
+    blurred += GemSampleRefractionColor(
+        GemResolveSafeScreenUV(centerUV, float2(-pixelRadius.x, 0.0)), refractionOffset);
+    blurred += GemSampleRefractionColor(
+        GemResolveSafeScreenUV(centerUV, float2(0.0, pixelRadius.y)), refractionOffset);
+    blurred += GemSampleRefractionColor(
+        GemResolveSafeScreenUV(centerUV, float2(0.0, -pixelRadius.y)), refractionOffset);
     blurred *= (1.0h / 6.0h);
     return lerp(center, blurred, saturate(_RefractionBlur));
 }
 #endif
 
-half3 CrystalRefractionEnabled(GemVaryings input, GemSurface surface, float2 screenUV)
+half3 CrystalRefraction(GemVaryings input, GemSurface surface, float2 screenUV)
 {
     half3 facingNormalWS = dot(surface.normalWS, surface.viewDirWS) < 0.0h
         ? -surface.normalWS
@@ -1069,41 +1087,16 @@ half3 CrystalRefractionEnabled(GemVaryings input, GemSurface surface, float2 scr
     float2 offset = normalVS
         * aspectCorrection
         * (_RefractionDistortion * refractionFresnel * thicknessWeight * iorWeight);
-    float screenValidity = GemScreenOffsetValidity(screenUV, offset);
-    float2 centerUV = GemApplySafeScreenOffset(screenUV, offset, screenValidity);
+    float2 centerUV = GemResolveSafeScreenUV(screenUV, offset);
     half3 refracted = half3(0.0h, 0.0h, 0.0h);
     #if defined(_GEM_REFRACTION_BLUR)
-        refracted = GemSampleRefractionBlur(centerUV);
-    #elif defined(_GEM_REFRACTION_DISPERSION)
-        half chromatic = GemClamp(_ChromaticAberration, -0.95h, 0.95h);
-        float2 offsetR = offset * (1.0h - chromatic);
-        float2 offsetB = offset * (1.0h + chromatic);
-        float validityR = GemScreenOffsetValidity(screenUV, offsetR);
-        float validityB = GemScreenOffsetValidity(screenUV, offsetB);
-        float2 uvR = GemApplySafeScreenOffset(screenUV, offsetR, validityR);
-        float2 uvB = GemApplySafeScreenOffset(screenUV, offsetB, validityB);
-        screenValidity = min(screenValidity, min(validityR, validityB));
-        half3 sampleR = GemSampleSceneColor(uvR);
-        half3 sampleG = GemSampleSceneColor(centerUV);
-        half3 sampleB = GemSampleSceneColor(uvB);
-        refracted = half3(sampleR.r, sampleG.g, sampleB.b);
+        refracted = GemSampleRefractionBlur(centerUV, offset);
     #else
-        refracted = GemSampleSceneColor(centerUV);
+        refracted = GemSampleRefractionColor(centerUV, offset);
     #endif
     refracted *= max(_RefractionTint.rgb, half3(0.0h, 0.0h, 0.0h));
     refracted = GemApplyContrast(refracted, _RefractionContrast);
     return refracted;
-}
-
-half3 CrystalRefraction(GemVaryings input, GemSurface surface)
-{
-    float2 screenUV = GemClampScreenUV(GemGetScreenUV(input));
-    half3 color = GemSampleSceneColor(screenUV);
-    if (_EnableRefraction > 0.5h)
-    {
-        color = CrystalRefractionEnabled(input, surface, screenUV);
-    }
-    return color;
 }
 
 #if defined(_GEM_CAUSTICS)
@@ -1782,12 +1775,14 @@ GemComponents CrystalGemResolveComponents(GemVaryings input, GemSurface surface)
 
 half3 CrystalGemTransmission(GemVaryings input, GemSurface surface)
 {
-    half3 color = CrystalRefraction(input, surface);
-    if (_EnableRefraction > 0.5h)
-    {
+    #if defined(_GEM_REFRACTION)
+        float2 screenUV = GemClampScreenUV(GemGetScreenUV(input));
+        half3 color = CrystalRefraction(input, surface, screenUV);
         color = lerp(color, color * surface.baseColor, saturate(_BaseTintStrength));
-    }
-    return max(color, half3(0.0h, 0.0h, 0.0h));
+        return max(color, half3(0.0h, 0.0h, 0.0h));
+    #else
+        return max(surface.baseColor, half3(0.0h, 0.0h, 0.0h));
+    #endif
 }
 
 half3 CrystalGemTransparent(

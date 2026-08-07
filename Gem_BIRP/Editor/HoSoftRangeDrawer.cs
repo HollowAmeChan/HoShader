@@ -19,7 +19,9 @@ public sealed class HoSoftRangeDrawer : MaterialPropertyDrawer
             return;
         }
 
-        Rect contentRect = EditorGUI.PrefixLabel(position, label);
+        Rect contentRect = string.IsNullOrEmpty(label.text)
+            ? position
+            : EditorGUI.PrefixLabel(position, label);
         float fieldWidth = Mathf.Min(FieldWidth, contentRect.width);
         float sliderWidth = contentRect.width - fieldWidth - Spacing;
         Rect fieldRect = new Rect(
