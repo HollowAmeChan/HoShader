@@ -20,8 +20,6 @@ namespace HoShader.GemBIRP.Editor
         private const string DynamicFibersKeyword = "_GEM_INCLUSIONS";
         private const string FacetNormalProperty = "_EnableFacetNormal";
         private const string FacetNormalKeyword = "_GEM_FACET_NORMAL";
-        private const string ContractVersionProperty = "_GemContractVersion";
-        private const float CurrentContractVersion = 4f;
 
         private static readonly ComponentDefinition InternalFieldComponent = new ComponentDefinition(
             "internal-field",
@@ -126,7 +124,6 @@ namespace HoShader.GemBIRP.Editor
             BeginInspector(materialEditor, properties);
             try
             {
-                MigrateSelectedMaterials(materialEditor);
                 SynchronizeKeywords();
                 BeginComponentPresetScope(Components);
                 DrawPanel("材质组分", "Crystal Gem Composite", MaterialPanelAccent, delegate
@@ -304,7 +301,6 @@ namespace HoShader.GemBIRP.Editor
 
         public override void ValidateMaterial(Material material)
         {
-            MigrateMaterialContract(material);
             NormalizeInternalDetailState(material);
             SetKeywordFromProperty(material, InternalFieldProperty, InternalFieldKeyword);
             SetKeywordFromProperty(material, InternalDetailProperty, InternalDetailKeyword);
@@ -348,71 +344,5 @@ namespace HoShader.GemBIRP.Editor
             EditorUtility.SetDirty(material);
         }
 
-        private static void MigrateMaterialContract(Material material)
-        {
-            if (material == null
-                || !material.HasProperty(ContractVersionProperty)
-                || material.GetFloat(ContractVersionProperty) >= CurrentContractVersion)
-            {
-                return;
-            }
-
-            if (material.HasProperty("_FieldStrength") && material.HasProperty("_CrackStrength"))
-            {
-                material.SetFloat("_CrackStrength", material.GetFloat("_FieldStrength"));
-            }
-
-            if (material.HasProperty("_GlowStrength") && material.HasProperty("_CrackEmissionStrength"))
-            {
-                material.SetFloat("_CrackEmissionStrength", material.GetFloat("_GlowStrength"));
-            }
-
-            if (material.HasProperty("_FiberStrength") && material.HasProperty("_InclusionStrength"))
-            {
-                material.SetFloat("_InclusionStrength", material.GetFloat("_FiberStrength"));
-            }
-
-            if (material.HasProperty("_VolumeNoise") && material.HasProperty("_CrackMainTex"))
-            {
-                material.SetTexture("_CrackMainTex", material.GetTexture("_VolumeNoise"));
-            }
-
-            if (material.HasProperty(InternalDetailProperty))
-            {
-                material.SetFloat(InternalDetailProperty, 0f);
-                SetKeyword(material, InternalDetailKeyword, false);
-            }
-
-            if (material.HasProperty("_EnableInternalField") && material.HasProperty(InternalFieldProperty))
-            {
-                bool enabled = material.GetFloat("_EnableInternalField") > 0.5f;
-                material.SetFloat(InternalFieldProperty, enabled ? 1f : 0f);
-                SetKeyword(material, InternalFieldKeyword, enabled);
-            }
-
-            if (material.HasProperty("_EnableDynamicFibers") && material.HasProperty(DynamicFibersProperty))
-            {
-                bool enabled = material.GetFloat("_EnableDynamicFibers") > 0.5f;
-                material.SetFloat(DynamicFibersProperty, enabled ? 1f : 0f);
-                SetKeyword(material, DynamicFibersKeyword, enabled);
-            }
-
-            if (material.HasProperty(FacetNormalProperty))
-            {
-                material.SetFloat(FacetNormalProperty, 0f);
-                SetKeyword(material, FacetNormalKeyword, false);
-            }
-
-            material.SetFloat(ContractVersionProperty, CurrentContractVersion);
-            EditorUtility.SetDirty(material);
-        }
-
-        private static void MigrateSelectedMaterials(MaterialEditor editor)
-        {
-            foreach (Object target in editor.targets)
-            {
-                MigrateMaterialContract(target as Material);
-            }
-        }
     }
 }

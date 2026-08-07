@@ -193,28 +193,6 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         [HideInInspector] _EnableRefractionDebug ("编译折射调试", Float) = 0
         [HideInInspector] _EnableFacetNormal ("编译逐面次级法线", Float) = 0
         [HideInInspector] _RefractionDebugMode ("折射调试视图", Float) = 3
-        [HideInInspector] _UseDoubleSidedPass ("旧双 Pass 正反面", Float) = 0
-        [HideInInspector] _BackfaceWeight ("旧背面贡献", Float) = 0.5
-        [HideInInspector] _FillLightViewStrength ("旧补光视线影响", Float) = 1.0
-        [HideInInspector] _FillLightDirectivity ("旧补光集中度", Float) = 3.0
-        [HideInInspector] _FillLightWrap ("旧补光包裹", Float) = 0.5
-        [HideInInspector] _FillLightEdgeWeight ("旧补光边缘权重", Float) = 0.25
-        [HideInInspector] _FireSparkleSize ("旧闪烁尺寸", Float) = 0.45
-        [HideInInspector] _FireSparkleSharpness ("旧闪烁斑块锐度", Float) = 0.65
-        [HideInInspector] _FireSparkleEdgeThreshold ("旧闪烁边缘起点", Float) = 0.55
-        [HideInInspector] _FireSparkleEdgeSoftness ("旧闪烁边缘柔和度", Float) = 0.12
-        [HideInInspector] _RefractionStrength ("旧折射强度", Float) = 0.04
-        [HideInInspector] _ThicknessParallaxStrength ("旧厚度视差强度", Float) = 1.0
-        [HideInInspector] _GemContractVersion ("材质契约版本", Float) = 0
-        [HideInInspector] _EnableInternalField ("旧内部场编译开关", Float) = 0
-        [HideInInspector] _EnableDynamicFibers ("旧动态絮状编译开关", Float) = 0
-        [HideInInspector] _FieldStrength ("旧内部场强度", Float) = 1.0
-        [HideInInspector] _GlowStrength ("旧辉光强度", Float) = 1.0
-        [HideInInspector] _FiberStrength ("旧动态絮状强度", Float) = 0.75
-        [HideInInspector] _EnableFire ("旧火彩编译开关", Float) = 0
-        [HideInInspector] _FireStrength ("旧火彩强度", Float) = 0.0
-        [HideInInspector] _FireTint ("旧火彩染色", Color) = (1,1,1,1)
-        [HideInInspector] _VolumeNoise ("旧体积噪声", 2D) = "gray" {}
     }
 
     CGINCLUDE

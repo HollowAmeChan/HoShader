@@ -35,8 +35,6 @@ namespace HoShader.GemBIRP.Editor
         private const string FacetNormalProperty = "_EnableFacetNormal";
         private const string FacetNormalKeyword = "_GEM_FACET_NORMAL";
         private const string BackfacePassName = "BackfaceTransparent";
-        private const string ContractVersionProperty = "_GemContractVersion";
-        private const float CurrentContractVersion = 15f;
 
         private static readonly string[] DoubleSidedModeLabels =
         {
@@ -212,7 +210,6 @@ namespace HoShader.GemBIRP.Editor
             BeginInspector(materialEditor, properties);
             try
             {
-                MigrateSelectedMaterials(materialEditor);
                 SynchronizeKeywords();
                 BeginComponentPresetScope(Components);
 
@@ -474,7 +471,6 @@ namespace HoShader.GemBIRP.Editor
 
         public override void ValidateMaterial(Material material)
         {
-            MigrateMaterialContract(material);
             NormalizeInternalDetailState(material);
             NormalizeRefractionFeatureState(material);
             NormalizeDoubleSidedPassState(material);
@@ -672,215 +668,5 @@ namespace HoShader.GemBIRP.Editor
             EditorUtility.SetDirty(material);
         }
 
-        private static void MigrateMaterialContract(Material material)
-        {
-            if (material == null || !material.HasProperty(ContractVersionProperty))
-            {
-                return;
-            }
-
-            float previousContractVersion = material.GetFloat(ContractVersionProperty);
-            if (previousContractVersion >= CurrentContractVersion)
-            {
-                return;
-            }
-
-            if (previousContractVersion < 5f)
-            {
-                if (material.HasProperty("_RefractionStrength") && material.HasProperty("_RefractionDistortion"))
-                {
-                    material.SetFloat("_RefractionDistortion", material.GetFloat("_RefractionStrength"));
-                }
-
-                if (material.HasProperty("_ThicknessParallaxStrength") && material.HasProperty("_ParallaxStrength"))
-                {
-                    material.SetFloat("_ParallaxStrength", material.GetFloat("_ThicknessParallaxStrength"));
-                }
-
-                if (material.HasProperty("_FieldStrength") && material.HasProperty("_CrackStrength"))
-                {
-                    material.SetFloat("_CrackStrength", material.GetFloat("_FieldStrength"));
-                }
-
-                if (material.HasProperty("_GlowStrength") && material.HasProperty("_CrackEmissionStrength"))
-                {
-                    material.SetFloat("_CrackEmissionStrength", material.GetFloat("_GlowStrength"));
-                }
-
-                if (material.HasProperty("_FiberStrength") && material.HasProperty("_InclusionStrength"))
-                {
-                    material.SetFloat("_InclusionStrength", material.GetFloat("_FiberStrength"));
-                }
-
-                if (material.HasProperty("_VolumeNoise") && material.HasProperty("_CrackMainTex"))
-                {
-                    material.SetTexture("_CrackMainTex", material.GetTexture("_VolumeNoise"));
-                }
-
-                if (material.HasProperty(InternalDetailProperty))
-                {
-                    material.SetFloat(InternalDetailProperty, 0f);
-                    SetKeyword(material, InternalDetailKeyword, false);
-                }
-
-                if (material.HasProperty("_EnableInternalField") && material.HasProperty(InternalFieldProperty))
-                {
-                    bool enabled = material.GetFloat("_EnableInternalField") > 0.5f;
-                    material.SetFloat(InternalFieldProperty, enabled ? 1f : 0f);
-                    SetKeyword(material, InternalFieldKeyword, enabled);
-                }
-
-                if (material.HasProperty("_EnableDynamicFibers") && material.HasProperty(DynamicFibersProperty))
-                {
-                    bool enabled = material.GetFloat("_EnableDynamicFibers") > 0.5f;
-                    material.SetFloat(DynamicFibersProperty, enabled ? 1f : 0f);
-                    SetKeyword(material, DynamicFibersKeyword, enabled);
-                }
-
-                if (material.HasProperty("_FireStrength") && material.HasProperty("_FireEmissionStrength"))
-                {
-                    material.SetFloat("_FireEmissionStrength", material.GetFloat("_FireStrength"));
-                }
-
-                if (material.HasProperty("_FireTint") && material.HasProperty("_FireEmissionColor"))
-                {
-                    material.SetColor("_FireEmissionColor", material.GetColor("_FireTint"));
-                }
-
-                if (material.HasProperty("_EnableFire") && material.HasProperty(FireProperty))
-                {
-                    bool enabled = material.GetFloat("_EnableFire") > 0.5f;
-                    material.SetFloat(FireProperty, enabled ? 1f : 0f);
-                    material.SetFloat(SpectralFireProperty, enabled ? 1f : 0f);
-                    SetKeyword(material, FireKeyword, enabled);
-                    SetKeyword(material, SpectralFireKeyword, enabled);
-                    SetKeyword(material, "_GEM_FIRE", false);
-                }
-            }
-
-            if (previousContractVersion >= 5f
-                && previousContractVersion < 6f
-                && material.HasProperty("_RefractionFallbackStrength"))
-            {
-                float oldStrength = material.GetFloat("_RefractionFallbackStrength");
-                material.SetFloat("_RefractionFallbackStrength", Mathf.Clamp01(oldStrength * 3.75f));
-            }
-
-            if (previousContractVersion < 7f && material.HasProperty(InternalFireProperty))
-            {
-                bool legacySpectralEnabled = material.HasProperty(SpectralFireProperty)
-                    && material.GetFloat(SpectralFireProperty) > 0.5f;
-                legacySpectralEnabled |= material.IsKeywordEnabled(SpectralFireKeyword);
-                material.SetFloat(InternalFireProperty, legacySpectralEnabled ? 1f : 0f);
-                SetKeyword(material, InternalFireKeyword, legacySpectralEnabled);
-                if (material.HasProperty(SpectralFireProperty))
-                {
-                    material.SetFloat(SpectralFireProperty, 0f);
-                }
-
-                SetKeyword(material, SpectralFireKeyword, false);
-                if (material.HasProperty("_FireHighlightStrength"))
-                {
-                    material.SetFloat("_FireHighlightStrength", 0f);
-                }
-
-                if (material.HasProperty("_FireThreshold") && material.HasProperty("_FireInternalThreshold"))
-                {
-                    material.SetFloat("_FireInternalThreshold", material.GetFloat("_FireThreshold"));
-                }
-
-                if (material.HasProperty("_FireSparkleStrength"))
-                {
-                    material.SetFloat("_FireSparkleStrength", 0f);
-                }
-            }
-
-            if (previousContractVersion < 10f && material.HasProperty(FacetNormalProperty))
-            {
-                material.SetFloat(FacetNormalProperty, 0f);
-                SetKeyword(material, FacetNormalKeyword, false);
-            }
-
-            if (previousContractVersion < 11f
-                && material.HasProperty("_DoubleSidedMode")
-                && material.HasProperty("_UseDoubleSidedPass"))
-            {
-                bool legacyDoubleSided = material.GetFloat("_UseDoubleSidedPass") > 0.5f;
-                material.SetFloat("_DoubleSidedMode", legacyDoubleSided ? 1f : 0f);
-                if (legacyDoubleSided
-                    && material.HasProperty("_BackfaceWeight")
-                    && material.HasProperty("_BackfaceStrength"))
-                {
-                    material.SetFloat(
-                        "_BackfaceStrength",
-                        Mathf.Clamp01(material.GetFloat("_BackfaceWeight")));
-                }
-
-                if (material.HasProperty("_DoubleSidedDebug"))
-                {
-                    material.SetFloat("_DoubleSidedDebug", 0f);
-                }
-            }
-
-            if (previousContractVersion < 13f
-                && material.HasProperty("_FillLightViewRotation")
-                && material.HasProperty("_FillLightThreshold")
-                && material.HasProperty("_FillLightSharpness"))
-            {
-                float oldViewStrength = material.HasProperty("_FillLightViewStrength")
-                    ? material.GetFloat("_FillLightViewStrength")
-                    : 1f;
-                float oldDirectivity = material.HasProperty("_FillLightDirectivity")
-                    ? material.GetFloat("_FillLightDirectivity")
-                    : 3f;
-                float oldWrap = material.HasProperty("_FillLightWrap")
-                    ? material.GetFloat("_FillLightWrap")
-                    : 0.5f;
-                material.SetFloat("_FillLightViewRotation", Mathf.Clamp01(oldViewStrength * 0.55f));
-                material.SetFloat("_FillLightThreshold", Mathf.Clamp01(oldWrap));
-                material.SetFloat("_FillLightSharpness", Mathf.Clamp01(oldDirectivity / 5f));
-            }
-
-            if (previousContractVersion < 14f
-                && material.HasProperty("_FireSparkleScale")
-                && material.HasProperty("_FireSparkleColorVariation"))
-            {
-                float oldSize = material.HasProperty("_FireSparkleSize")
-                    ? Mathf.Clamp01(material.GetFloat("_FireSparkleSize"))
-                    : 0.45f;
-                material.SetFloat("_FireSparkleScale", Mathf.Lerp(18f, 72f, oldSize));
-                material.SetFloat("_FireSparkleColorVariation", 1f);
-            }
-
-            if (previousContractVersion < 15f
-                && material.HasProperty("_FireSparkleAngularSize")
-                && material.HasProperty("_FireSparklePolygonInset")
-                && material.HasProperty("_FireSparklePolygonSoftness"))
-            {
-                float oldSize = material.HasProperty("_FireSparkleSize")
-                    ? Mathf.Clamp01(material.GetFloat("_FireSparkleSize"))
-                    : 0.45f;
-                material.SetFloat("_FireSparkleAngularSize", 1f - oldSize);
-                material.SetFloat("_FireSparklePolygonInset", 0.035f);
-                material.SetFloat("_FireSparklePolygonSoftness", 0.006f);
-            }
-
-            if (previousContractVersion < 10f && material.HasProperty(RefractionDebugProperty))
-            {
-                material.SetFloat(RefractionDebugProperty, 0f);
-                SetKeyword(material, RefractionDebugKeyword, false);
-            }
-
-            material.SetFloat(ContractVersionProperty, CurrentContractVersion);
-            EditorUtility.SetDirty(material);
-        }
-
-        private static void MigrateSelectedMaterials(MaterialEditor editor)
-        {
-            foreach (Object target in editor.targets)
-            {
-                MigrateMaterialContract(target as Material);
-            }
-        }
     }
 }

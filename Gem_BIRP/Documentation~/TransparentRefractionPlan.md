@@ -1,5 +1,7 @@
 # Transparent Gem 折射与组分规划
 
+> 本文包含早期参数映射和演进记录。当前 Gem BIRP 没有旧材质兼容要求，Shader 与 Inspector 中不再声明历史别名或执行自动迁移；实际输入请以当前 Shader 属性和 GUI 为准。
+
 状态：规划文档。本文描述后续实现顺序和模块边界，不代表所有功能已经完成。
 
 ## 目标与边界
@@ -297,7 +299,7 @@ componentWeight = max(ComponentStrength, 0)
 
 - 这是早期实验包，优先直接替换旧打包输入，不长期保留 Packed/Unpacked 两套 Shader 路径。
 - 如果已有材质需要迁移，只允许提供一次 Editor 迁移工具，把旧纹理引用复制到新属性；工具无法自动把 RG 通道拆成两个新资产时，应明确提示用户重新导出纹理。
-- 旧属性可以短期隐藏用于迁移，但不能继续进入运行时采样，避免为了兼容制造额外变体和分支。
+- 当前包不保留旧属性兼容层；历史映射仅作为设计记录，避免为了兼容制造额外变体和分支。
 
 ## 组分定义
 
@@ -668,7 +670,7 @@ UI 不显示每个内部函数的技术细节，不把环境控制做成大型�
 
 ### 阶段 0：文档和接口
 
-状态：已完成。Transparent 与 Composite 已统一表面输入，内部裂隙/絮状杂质的新主控、强度遮罩和编译关键词已经落地；旧属性只作为隐藏迁移入口存在，不再被 HLSL 读取。`_VolumeNoise.rg` 已拆为 `_CrackMainTex.r` 与 `_CrackDetailTex.r`，次级裂痕由独立关键词控制。
+状态：已完成。Transparent 与 Composite 已统一表面输入，内部裂隙/絮状杂质的新主控、强度遮罩和编译关键词已经落地；旧属性已从当前 Shader 删除。`_VolumeNoise.rg` 已拆为 `_CrackMainTex.r` 与 `_CrackDetailTex.r`，次级裂痕由独立关键词控制。
 
 - 固定 `GemSurfaceContext` 和 `GemComponentOutput` 的职责。
 - 为每个视觉输出组分声明强度或布尔主控制，仅在有意义时提供单通道强度遮罩。

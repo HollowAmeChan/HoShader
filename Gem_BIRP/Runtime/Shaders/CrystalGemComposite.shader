@@ -114,14 +114,6 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Composite"
         _ReflectionFresnel ("反射菲涅尔", Range(0.05, 4.0)) = 1.0
         _ReflectionRoughness ("反射粗糙度", Range(0.0, 1.0)) = 0.08
         [Enum(Off, 0, Front, 1, Back, 2)] _Cull ("剔除模式", Int) = 2
-        [HideInInspector] _EnableInternalField ("旧内部场编译开关", Float) = 0
-        [HideInInspector] _EnableDynamicFibers ("旧动态絮状编译开关", Float) = 0
-        [HideInInspector] _EnableFacetNormal ("编译逐面次级法线", Float) = 0
-        [HideInInspector] _FieldStrength ("旧内部场强度", Float) = 1.0
-        [HideInInspector] _GlowStrength ("旧辉光强度", Float) = 1.0
-        [HideInInspector] _FiberStrength ("旧动态絮状强度", Float) = 1.0
-        [HideInInspector] _VolumeNoise ("旧体积噪声", 2D) = "gray" {}
-        [HideInInspector] _GemContractVersion ("材质契约版本", Float) = 0
     }
 
     CGINCLUDE

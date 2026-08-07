@@ -55,7 +55,7 @@ Unity BIRP 的透明排序主要排序 Renderer，而不是同一个 Mesh 内的
 | `_FrontBackSeparation` | Range 0..1 | 正面出现时压低背面贡献的艺术强度 | 0.45 |
 | `_DoubleSidedDebug` | Enum | `正常` / `仅正面` / `仅背面` / `正背面分色` | 正常 |
 
-`_BackfaceWeight` 只作为旧材质迁移入口，不再作为新的公开语义。迁移时将它复制到 `_BackfaceStrength`，旧的 `_UseDoubleSidedPass` 映射到 `_DoubleSidedMode`。新的 HLSL 必须把背面透射、背面加法颜色和背面透明度拆开处理，不能再用一个权重包住完整输出。
+早期实验曾使用 `_BackfaceWeight` 和 `_UseDoubleSidedPass`，当前包不再声明这两个属性；现行输入直接使用 `_BackfaceStrength` 和 `_DoubleSidedMode`。新的 HLSL 必须把背面透射、背面加法颜色和背面透明度拆开处理，不能再用一个权重包住完整输出。
 
 这些参数不使用用户贴图遮罩。背面可见度由表面 Alpha、正面层的遮挡估计和 `_FrontBackSeparation` 自动决定；这样避免给难以稳定遮罩的折射出口再增加一张输入图。
 
@@ -156,7 +156,7 @@ GrabPass（抓取绘制宝石之前的背景）
 - `背面粗糙度`：让背面环境支撑更柔和，避免与正面高光混在一起。
 - `正背面诊断`：正常、仅正面、仅背面、正背面分色。
 
-现有 `_BackfaceWeight` 不直接删除，先作为迁移属性映射到 `背面强度`，但新的 HLSL 不再用它同时缩放完整透射和所有加法项。
+当前实现已经删除 `_BackfaceWeight`，背面强度只由 `_BackfaceStrength` 控制；新的 HLSL 不用一个权重同时缩放完整透射和所有加法项。
 
 ### 低成本方案的视觉处理
 
@@ -288,7 +288,7 @@ GrabPass _GemBackground
 ## 推荐实施顺序
 
 1. 先实现方案 A 的真实背面 Pass 和正面 Pass。
-2. 拆分背面颜色、背面强度和背面透射语义，保留旧属性迁移。
+2. 拆分背面颜色、背面强度和背面透射语义，当前契约不保留旧属性迁移。
 3. 加入四种最小诊断视图，验证旋转、正视、斜视和屏幕边缘。
 4. 在 `DiamondRing*.fbx`、`Diamonds*.obj`、`PearlDiamond.fbx` 上比较方案 A 与当前单 Pass。
 5. 如果只需要增强凸形宝石的厚度感，先验证方案 A+ 的屏幕编码数据路径。
