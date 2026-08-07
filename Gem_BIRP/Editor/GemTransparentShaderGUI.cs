@@ -232,29 +232,27 @@ namespace HoShader.GemBIRP.Editor
                     {
                         DrawTexture("_MainTex", "_BaseColor");
                         DrawTexture("_OpacityMaskTex");
-                        DrawTexture("_EdgeMaskTex");
+                        DrawTexture("_EdgeMaskTex", "_EdgeMaskStrength");
                         DrawProperties(
-                            "_EdgeMaskStrength", "_EdgeMaskPower", "_EdgeMaskContrast", "_EdgeMaskOffset");
-                        DrawTexture("_ThicknessMaskTex");
+                            "_EdgeMaskPower", "_EdgeMaskContrast", "_EdgeMaskOffset");
+                        DrawTexture("_ThicknessMaskTex", "_ThicknessMaskStrength");
                         DrawProperties(
-                            "_ThicknessMaskStrength", "_ThicknessMaskPower", "_ThicknessMaskContrast",
-                            "_ThicknessMaskOffset");
-                        DrawTexture("_ParallaxHeightTex");
-                        DrawProperty("_ParallaxStrength");
+                            "_ThicknessMaskPower", "_ThicknessMaskContrast", "_ThicknessMaskOffset");
+                        DrawTexture("_ParallaxHeightTex", "_ParallaxStrength");
                     });
 
                     DrawSection("surface-normals", "法线", delegate
                     {
-                        DrawTexture("_NormalMap");
-                        DrawProperties("_NormalStrength", "_SphericalNormalBlend", "_FresnelPower");
+                        DrawTexture("_NormalMap", "_NormalStrength");
+                        DrawProperties("_SphericalNormalBlend", "_FresnelPower");
                     });
 
                     DrawComponentSection(FacetNormalComponent, delegate
                     {
+                        DrawTexture("_FacetNormalStrengthMask", "_FacetNormalStrength");
                         DrawProperties(
-                            "_FacetNormalStrength", "_FacetNormalScale", "_FacetNormalDepth",
+                            "_FacetNormalScale", "_FacetNormalDepth",
                             "_FacetNormalEdgeSoftness", "_FacetNormalRandomness", "_FacetNormalSeed");
-                        DrawTexture("_FacetNormalStrengthMask");
                     });
 
                 });
@@ -321,8 +319,8 @@ namespace HoShader.GemBIRP.Editor
                         {
                             DrawSection("internal-output", "光隙输出", delegate
                             {
-                                DrawProperties("_CrackStrength", "_CrackEmissionStrength", "_FieldMaskPower");
-                                DrawTexture("_CrackStrengthMask");
+                                DrawTexture("_CrackStrengthMask", "_CrackStrength");
+                                DrawProperties("_CrackEmissionStrength", "_FieldMaskPower");
                             });
 
                             DrawSection("volume-sampling", "体积采样", delegate
@@ -376,27 +374,27 @@ namespace HoShader.GemBIRP.Editor
                     DrawComponentSection(MatCapComponent, delegate
                         {
                             DrawTexture("_MatCapTex", "_MatCapColor");
-                            DrawProperties("_MatCapStrength", "_MatCapFresnel", "_MatCapBlendMode");
-                            DrawTexture("_MatCapStrengthMask");
+                            DrawTexture("_MatCapStrengthMask", "_MatCapStrength");
+                            DrawProperties("_MatCapFresnel", "_MatCapBlendMode");
                         });
 
                     DrawComponentSection(DynamicFibersComponent, delegate
                         {
+                            DrawTexture("_InclusionStrengthMask", "_InclusionStrength");
                             DrawProperties(
-                                "_InclusionStrength", "_FiberBrightness", "_FiberFresnel", "_FiberFlowSpeed",
+                                "_FiberBrightness", "_FiberFresnel", "_FiberFlowSpeed",
                                 "_FiberFlowStrength", "_FiberFlowPhase", "_FiberSpace", "_FiberOffset", "_FiberMode",
                                 "_FiberScale", "_FiberDepth", "_FiberSharpness", "_FiberMainColor",
                                 "_FiberSecondaryColor", "_FiberColorVariation");
-                            DrawTexture("_InclusionStrengthMask");
                         });
 
                     DrawComponentSection(CausticsComponent, delegate
                         {
+                            DrawTexture("_CausticsStrengthMask", "_CausticsStrength");
                             DrawProperties(
-                                "_CausticsStrength", "_CausticsColor", "_CausticsScale",
+                                "_CausticsColor", "_CausticsScale",
                                 "_CausticsSharpness", "_CausticsThreshold", "_CausticsFlowSpeed",
                                 "_CausticsThicknessWeight", "_CausticsLightInfluence");
-                            DrawTexture("_CausticsStrengthMask");
                             DrawTexture("_CausticsRamp", null, false);
                         });
 
@@ -404,8 +402,8 @@ namespace HoShader.GemBIRP.Editor
                         {
                             DrawSection("fire-common", "火彩总控", delegate
                             {
-                                DrawProperties("_FireEmissionStrength", "_FireEmissionColor", "_FireSaturation", "_FireHueOffset");
-                                DrawTexture("_FireStrengthMask");
+                                DrawTexture("_FireStrengthMask", "_FireEmissionStrength");
+                                DrawProperties("_FireEmissionColor", "_FireSaturation", "_FireHueOffset");
                                 DrawTexture("_FireEmissionRamp", null, false);
                             }, true);
 
@@ -466,16 +464,16 @@ namespace HoShader.GemBIRP.Editor
 
                     DrawComponentSection(ReflectionComponent, delegate
                     {
+                        DrawTexture("_ReflectionStrengthMask", "_ReflectionStrength");
                         DrawProperties(
-                            "_Smoothness", "_ReflectionStrength", "_ReflectionFresnel", "_ReflectionRoughness",
+                            "_Smoothness", "_ReflectionFresnel", "_ReflectionRoughness",
                             "_ReflectionTint");
-                        DrawTexture("_ReflectionStrengthMask");
                     });
 
                     DrawComponentSection(HighlightComponent, delegate
                     {
-                        DrawProperties("_HighlightSharpness", "_HighlightStrength", "_HighlightColor");
-                        DrawTexture("_HighlightStrengthMask");
+                        DrawTexture("_HighlightStrengthMask", "_HighlightStrength");
+                        DrawProperties("_HighlightSharpness", "_HighlightColor");
                     });
 
                 });
