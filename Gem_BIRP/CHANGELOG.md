@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Shader 入口与描边
+
+- 移除不透明 `Crystal Gem Composite` 入口、核心实现和专用 ShaderGUI，统一使用 `Crystal Gem Transparent`。
+- Transparent 新增默认关闭的独立描边 Pass 和“描边”组分，提供编译开关、RGBA 颜色、宽度遮罩、视角厚度修正、顶点色 R 宽度或 lilToon 兼容的 RGBA 方向与宽度、主色/灯光颜色/明暗/阴影影响；关闭编译时同步移除描边 Pass。
+
 ### Inspector 文案与折射组合
 
 - Transparent Inspector 根据折叠栏目显示短参数名，移除“内部焦散”“补光1”“折射”等已经由父栏目表达的重复前缀；Shader 属性自身仍保留完整名称。

@@ -36,7 +36,10 @@ namespace HoShader.GemBIRP.Editor
         private const string RefractionBlurKeyword = "_GEM_REFRACTION_BLUR";
         private const string FacetNormalProperty = "_EnableFacetNormal";
         private const string FacetNormalKeyword = "_GEM_FACET_NORMAL";
+        private const string OutlineProperty = "_EnableOutline";
+        private const string OutlineKeyword = "_GEM_OUTLINE";
         private const string BackfacePassName = "BackfaceTransparent";
+        private const string OutlinePassName = "Outline";
         private const string ShadowCasterPassName = "ShadowCaster";
 
         private static readonly ComponentDefinition InternalFieldComponent = new ComponentDefinition(
@@ -138,6 +141,16 @@ namespace HoShader.GemBIRP.Editor
             new ComponentControl("_BackfaceStrength", 0.35f, ComponentControlKind.Strength, 1f)).WithDefaults(
                 "_BackfaceStrength", "_BackfaceContrast", "_BackfacePreview");
 
+        private static readonly ComponentDefinition OutlineComponent = new ComponentDefinition(
+            "outline",
+            "component.outline",
+            "description.outline",
+            OutlineProperty,
+            OutlineKeyword,
+            new ComponentControl("_OutlineWidth", 0.006f, ComponentControlKind.Strength, 0.012f)).WithDefaults(
+                OutlineProperty, "_OutlineMaskTex", "_OutlineWidth", "_OutlineColor", "_OutlineAngleCorrection", "_OutlineVertexColorMode",
+                "_OutlineMainColorMix", "_OutlineLightColorMix", "_OutlineLightStrength", "_OutlineShadowReceive");
+
         private static readonly ComponentDefinition BodyLightingComponent = new ComponentDefinition(
             "body-lighting",
             "component.bodyLighting",
@@ -195,6 +208,7 @@ namespace HoShader.GemBIRP.Editor
             FireComponent,
             RefractionComponent,
             DoubleSidedComponent,
+            OutlineComponent,
             BodyLightingComponent,
             FillLightComponent,
             FillLight2Component,
@@ -502,6 +516,13 @@ namespace HoShader.GemBIRP.Editor
 
                 DrawPanel("panel.rendering", "status.materialState", SettingsPanelAccent, delegate
                 {
+                    DrawComponentSection(OutlineComponent, delegate
+                    {
+                        DrawTexture("_OutlineMaskTex", "_OutlineWidth");
+                        DrawProperties(
+                            "_OutlineColor", "_OutlineAngleCorrection", "_OutlineMainColorMix",
+                            "_OutlineVertexColorMode", "_OutlineLightColorMix", "_OutlineLightStrength", "_OutlineShadowReceive");
+                    });
                     DrawStandardMaterialSettings();
                 });
 
@@ -530,6 +551,8 @@ namespace HoShader.GemBIRP.Editor
             SetKeywordFromProperty(material, RefractionDispersionProperty, RefractionDispersionKeyword);
             SetKeywordFromProperty(material, RefractionBlurProperty, RefractionBlurKeyword);
             SetKeywordFromProperty(material, FacetNormalProperty, FacetNormalKeyword);
+            SetKeywordFromProperty(material, OutlineProperty, OutlineKeyword);
+            NormalizeOutlinePassState(material);
         }
 
         public override void AssignNewShaderToMaterial(Material material, Shader oldShader, Shader newShader)
@@ -557,6 +580,7 @@ namespace HoShader.GemBIRP.Editor
             SynchronizeKeyword(RefractionDispersionProperty, RefractionDispersionKeyword);
             SynchronizeKeyword(RefractionBlurProperty, RefractionBlurKeyword);
             SynchronizeKeyword(FacetNormalProperty, FacetNormalKeyword);
+            SynchronizeKeyword(OutlineProperty, OutlineKeyword);
         }
 
         private void SynchronizeMaterialPassStates()
@@ -565,6 +589,7 @@ namespace HoShader.GemBIRP.Editor
             {
                 Material material = target as Material;
                 EnsureBackfacePassEnabled(material);
+                NormalizeOutlinePassState(material);
                 NormalizeShadowCasterPassState(material);
             }
         }
@@ -577,6 +602,23 @@ namespace HoShader.GemBIRP.Editor
             }
 
             material.SetShaderPassEnabled(BackfacePassName, true);
+            EditorUtility.SetDirty(material);
+        }
+
+        private static void NormalizeOutlinePassState(Material material)
+        {
+            if (material == null || !material.HasProperty(OutlineProperty))
+            {
+                return;
+            }
+
+            bool enabled = material.GetFloat(OutlineProperty) > 0.5f;
+            if (material.GetShaderPassEnabled(OutlinePassName) == enabled)
+            {
+                return;
+            }
+
+            material.SetShaderPassEnabled(OutlinePassName, enabled);
             EditorUtility.SetDirty(material);
         }
 

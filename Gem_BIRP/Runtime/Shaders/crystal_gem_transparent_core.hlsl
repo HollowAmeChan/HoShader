@@ -124,6 +124,7 @@ struct GemAttributes
     float4 positionOS : POSITION;
     float3 normalOS : NORMAL;
     float4 tangentOS : TANGENT;
+    float4 color : COLOR;
     float2 uv : TEXCOORD0;
     UNITY_VERTEX_INPUT_INSTANCE_ID
 };
@@ -155,6 +156,17 @@ struct GemVaryings
     nointerpolation float3 facetAnchorOS : TEXCOORD6;
     nointerpolation float3 facetNormalOS : TEXCOORD7;
     UNITY_VERTEX_INPUT_INSTANCE_ID
+    UNITY_VERTEX_OUTPUT_STEREO
+};
+
+struct GemOutlineVaryings
+{
+    float4 positionCS : SV_POSITION;
+    float2 uv : TEXCOORD0;
+    float2 maskUV : TEXCOORD1;
+    float3 positionWS : TEXCOORD2;
+    float3 normalWS : TEXCOORD3;
+    half widthMask : TEXCOORD4;
     UNITY_VERTEX_OUTPUT_STEREO
 };
 
@@ -245,6 +257,71 @@ GemVaryings GemVert(GemAttributes input)
     output.facetAnchorOS = input.positionOS.xyz;
     output.facetNormalOS = input.normalOS;
     return output;
+}
+
+GemOutlineVaryings GemVertOutline(GemAttributes input)
+{
+    GemOutlineVaryings output = (GemOutlineVaryings)0;
+    UNITY_SETUP_INSTANCE_ID(input);
+    UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
+
+    float3 positionWS = mul(unity_ObjectToWorld, float4(input.positionOS.xyz, 1.0)).xyz;
+    GemNormalInputs normalInputs = GemGetVertexNormalInputs(input.normalOS, input.tangentOS);
+    float3 surfaceNormalWS = normalInputs.normalWS;
+    float3 outlineDirectionWS = surfaceNormalWS;
+    float2 maskUV = input.uv * _OutlineMaskTex_ST.xy + _OutlineMaskTex_ST.zw;
+    half widthMask = saturate(UNITY_SAMPLE_TEX2D_LOD(_OutlineMaskTex, maskUV, 0).r);
+    if (_OutlineVertexColorMode > 0.5h && _OutlineVertexColorMode < 1.5h)
+    {
+        widthMask *= saturate(input.color.r);
+    }
+    else if (_OutlineVertexColorMode >= 1.5h)
+    {
+        float3 encodedDirection = input.color.rgb * 2.0 - 1.0;
+        outlineDirectionWS = GemSafeNormalize(
+            normalInputs.tangentWS * encodedDirection.x +
+            normalInputs.bitangentWS * encodedDirection.y +
+            normalInputs.normalWS * encodedDirection.z);
+        widthMask *= saturate(input.color.a);
+    }
+    half viewNormal = abs(dot(outlineDirectionWS, GemSafeNormalize(_WorldSpaceCameraPos - positionWS)));
+    half projectedNormal = sqrt(max(1.0h - viewNormal * viewNormal, 0.0h));
+    half angleCorrection = lerp(1.0h, rcp(max(projectedNormal, 0.35h)), saturate(_OutlineAngleCorrection));
+    positionWS += outlineDirectionWS * max(_OutlineWidth, 0.0h) * widthMask * angleCorrection;
+    output.positionCS = UnityWorldToClipPos(positionWS);
+    output.uv = input.uv;
+    output.maskUV = maskUV;
+    output.positionWS = positionWS;
+    output.normalWS = surfaceNormalWS;
+    output.widthMask = widthMask;
+    return output;
+}
+
+half4 GemFragOutline(GemOutlineVaryings input) : SV_Target
+{
+    UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+#if defined(_GEM_OUTLINE)
+    half4 mainTex = tex2D(_MainTex, input.uv * _MainTex_ST.xy + _MainTex_ST.zw);
+    half visibility = UNITY_SAMPLE_TEX2D(_OpacityMaskTex, input.uv * _OpacityMaskTex_ST.xy + _OpacityMaskTex_ST.zw).r;
+    half alpha = saturate(_OutlineColor.a) * visibility * input.widthMask;
+    clip(alpha - 0.001h);
+    half3 mainColor = saturate(mainTex.rgb * _BaseColor.rgb);
+    half3 color = lerp(_OutlineColor.rgb, _OutlineColor.rgb * mainColor, saturate(_OutlineMainColorMix));
+
+    bool directional = abs(_WorldSpaceLightPos0.w) < 0.5h;
+    float3 lightVector = directional
+        ? _WorldSpaceLightPos0.xyz
+        : (_WorldSpaceLightPos0.xyz - input.positionWS);
+    half3 lightDirection = GemSafeNormalize(lightVector);
+    half lightResponse = saturate(dot(input.normalWS, lightDirection));
+    half lightFactor = lerp(1.0h, lerp(0.35h, 1.0h, lightResponse), saturate(_OutlineLightStrength));
+    half3 lightColor = lerp(half3(1.0h, 1.0h, 1.0h), max(_LightColor0.rgb, half3(0.0h, 0.0h, 0.0h)), saturate(_OutlineLightColorMix));
+    half shadow = GemResolveShadowAttenuation(GemSampleMainShadow(input.positionWS));
+    color *= lightColor * lightFactor * lerp(1.0h, shadow, saturate(_OutlineShadowReceive));
+    return half4(color * alpha, alpha);
+#else
+    return half4(0.0h, 0.0h, 0.0h, 0.0h);
+#endif
 }
 
 GemShadowVaryings GemVertShadowCaster(GemShadowAttributes v)

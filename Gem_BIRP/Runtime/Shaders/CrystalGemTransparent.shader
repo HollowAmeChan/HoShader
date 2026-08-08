@@ -52,6 +52,17 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         [HoSoftRange] _BackfaceContrast ("背面对比", Range(0.25, 4.0)) = 1.5
         [Toggle] _BackfacePreview ("预览背面输入", Float) = 0
 
+        _OutlineMaskTex ("描边厚度遮罩 (R)", 2D) = "white" {}
+        [HoSoftRange] _OutlineWidth ("描边宽度", Range(0.0, 0.05)) = 0.006
+        [HDR] _OutlineColor ("描边颜色与透明度", Color) = (0.1,0.1,0.1,0.75)
+        [HoSoftRange] _OutlineAngleCorrection ("视角厚度修正", Range(0.0, 1.0)) = 0.5
+        [Enum(None, 0, VertexR, 1, VertexRGBA, 2)] _OutlineVertexColorMode ("顶点色用途", Int) = 0
+        [HoSoftRange] _OutlineMainColorMix ("主色影响", Range(0.0, 1.0)) = 0.25
+        [HoSoftRange] _OutlineLightColorMix ("灯光颜色影响", Range(0.0, 1.0)) = 0.5
+        [HoSoftRange] _OutlineLightStrength ("灯光明暗影响", Range(0.0, 1.0)) = 0.5
+        [HoSoftRange] _OutlineShadowReceive ("阴影影响", Range(0.0, 1.0)) = 0.5
+        [HideInInspector] _EnableOutline ("编译描边", Float) = 0
+
         [HoSoftRange] _BodyLightingStrength ("主体明暗强度", Range(0.0, 1.0)) = 0.65
         [HoSoftRange] _BodyAmbientStrength ("环境底光", Range(0.0, 1.0)) = 0.25
         [HoSoftRange] _ShadowReceiveStrength ("接收阴影强度", Range(0.0, 1.0)) = 1.0
@@ -202,6 +213,7 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
     UNITY_DECLARE_TEX2D_NOSAMPLER(_CrackDetailTex);
     sampler2D _MainTex;
     UNITY_DECLARE_TEX2D(_OpacityMaskTex);
+    UNITY_DECLARE_TEX2D(_OutlineMaskTex);
     UNITY_DECLARE_TEX2D_NOSAMPLER(_FireStrengthMask);
     sampler2D _FireEmissionRamp;
     UNITY_DECLARE_TEX2D_NOSAMPLER(_CausticsStrengthMask);
@@ -373,6 +385,15 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         float _BackfaceStrength;
         float _BackfaceContrast;
         float _BackfacePreview;
+        float4 _OutlineMaskTex_ST;
+        float _OutlineWidth;
+        float4 _OutlineColor;
+        float _OutlineAngleCorrection;
+        float _OutlineVertexColorMode;
+        float _OutlineMainColorMix;
+        float _OutlineLightColorMix;
+        float _OutlineLightStrength;
+        float _OutlineShadowReceive;
         float _BodyLightingStrength;
         float _BodyAmbientStrength;
         float _ShadowReceiveStrength;
@@ -412,6 +433,17 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
             ZWrite Off
             ZTest LEqual
             Cull Back
+
+            // Mark pixels covered by the front surface so the expanded outline
+            // pass can reject its interior while keeping transparent depth writes off.
+            Stencil
+            {
+                Ref 1
+                ReadMask 1
+                WriteMask 1
+                Comp Always
+                Pass Replace
+            }
 
             CGPROGRAM
             #pragma vertex GemVert
@@ -457,6 +489,32 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
             #pragma shader_feature_local_fragment _GEM_REFRACTION_DISPERSION
             #pragma shader_feature_local_fragment _GEM_REFRACTION_BLUR
             #pragma shader_feature_local_fragment _GEM_FACET_NORMAL
+            ENDCG
+        }
+
+        Pass
+        {
+            Name "Outline"
+            Tags { "LightMode" = "ForwardBase" }
+            Blend One OneMinusSrcAlpha
+            ZWrite Off
+            ZTest LEqual
+            Cull Front
+
+            Stencil
+            {
+                Ref 1
+                ReadMask 1
+                WriteMask 1
+                Comp NotEqual
+                Pass Keep
+            }
+
+            CGPROGRAM
+            #pragma vertex GemVertOutline
+            #pragma fragment GemFragOutline
+            #pragma multi_compile_instancing
+            #pragma shader_feature_local_fragment _GEM_OUTLINE
             ENDCG
         }
 

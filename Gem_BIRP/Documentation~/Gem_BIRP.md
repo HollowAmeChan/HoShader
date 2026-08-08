@@ -2,17 +2,15 @@
 
 `Gem BIRP` 面向 Unity Built-in Render Pipeline，集中收录宝石材质的 Shader 实验。
 
-当前已迁移 Composite 和 Transparent 两个版本。
+当前使用单一的 Transparent 版本，固定包含双面透明绘制与可选描边。
 
 ## 资源位置
 
 - Shader：`Runtime/Shaders/`
-- Composite 入口：`Runtime/Shaders/CrystalGemComposite.shader`
 - Transparent 入口：`Runtime/Shaders/CrystalGemTransparent.shader`
-- BIRP 核心实现：`Runtime/Shaders/crystal_gem_composite_core.hlsl`
+- BIRP 核心实现：`Runtime/Shaders/crystal_gem_transparent_core.hlsl`
 - 公共材质 UI：`Editor/HoShaderGUI.cs`
 - 语言目录：`Editor/HoShaderLanguage.cs`
-- Composite 材质 UI：`Editor/GemCompositeShaderGUI.cs`
 - Transparent 材质 UI：`Editor/GemTransparentShaderGUI.cs`
 - 包清单：`package.json`
 - 变更记录：`CHANGELOG.md`
@@ -33,11 +31,11 @@ Unity 2021.3.18f1。
 
 ## 组分编译开关
 
-Composite 材质面板可以独立编译内部场与发光、MatCap、动态絮状。关闭组分后，材质会同步对应的本地 Shader 关键字，从 ForwardLit 片元变体中移除相关实现。
+Transparent 材质面板可以独立编译高成本组分，并在透明面板中提供固定双面绘制和可选描边控制。
 
 ## UI 多语言
 
-UI 文本使用稳定 key 访问 `HoShaderLanguage` 的中英文词条。分组、组分说明和属性标签不允许再以另一种语言的显示文本作为字典 key；新增 UI 文本时先在语言目录登记 key，再在 ShaderGUI 中引用。Inspector 顶部的 `中` / `EN` 切换保存在 `EditorPrefs`，两个 ShaderGUI 共用同一语言设置。
+UI 文本使用稳定 key 访问 `HoShaderLanguage` 的中英文词条。分组、组分说明和属性标签不允许再以另一种语言的显示文本作为字典 key；新增 UI 文本时先在语言目录登记 key，再在 ShaderGUI 中引用。Inspector 顶部的 `中` / `EN` 切换保存在 `EditorPrefs`，Transparent ShaderGUI 使用同一语言设置。
 
 ## Transparent UI 结构
 
@@ -47,7 +45,7 @@ Transparent 材质 Inspector 按以下五个顶层面板组织：
 - 透明：屏幕折射、双面。
 - 光照：主体光照、阴影、补光1、补光2、反射、高光。
 - 宝石光学：MatCap、絮状杂质、内部焦散、内部光隙、火彩、闪烁。
-- 渲染设置：剔除和标准材质设置。
+- 渲染设置：默认关闭的可编译描边、剔除和标准材质设置。描边支持 RGBA 颜色、厚度遮罩、视角厚度修正、顶点色 R 宽度或 lilToon 兼容的 RGBA 方向与宽度，以及主色、灯光颜色、明暗和阴影影响。
 
 补光2使用与补光1相同的补光算法，但拥有独立参数；它不读取或插值补光1的运行时参数。两者只在 Shader 默认值上有所区别。
 

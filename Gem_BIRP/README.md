@@ -23,31 +23,25 @@ https://你的Git地址/HoShader.git?path=/Gem_BIRP
 
 ## Shader 入口
 
-Composite：
-
-```text
-HoShader/Gem/BIRP/Crystal Gem Composite
-```
-
 Transparent：
 
 ```text
 HoShader/Gem/BIRP/Crystal Gem Transparent
 ```
 
-两者都位于 `Runtime/Shaders/`。Composite 使用 Built-in 光照、阴影和反射探针；Transparent 使用命名 GrabPass 提供屏幕折射，不依赖 URP `_CameraOpaqueTexture`。
+Shader 位于 `Runtime/Shaders/`。Transparent 使用 Built-in 光照、阴影、反射探针和命名 GrabPass 提供屏幕折射，并额外提供可选描边 Pass，不依赖 URP `_CameraOpaqueTexture`。
 
 使用方式：
 
 1. 在 Project 窗口中创建 Material。
-2. 将 Shader 设置为 **HoShader > Gem > BIRP > Crystal Gem Composite**。
+2. 将 Shader 设置为 **HoShader > Gem > BIRP > Crystal Gem Transparent**。
 3. 根据模型、光照和目标平台调整材质参数。
 
-新材质的重型可选组分默认不编译。Transparent 默认使用正面路径；双面透明和 VR 双眼采样仍属于后续验证范围。
+新材质的重型可选组分默认不编译。Transparent 固定执行正面与背面透明 Pass，另有独立的轮廓描边 Pass；VR 双眼采样仍需在目标工程中验证。
 
 ## 材质面板
 
-两个 Shader 都使用独立的中文材质面板，不依赖 lilPBR、Poiyomi 或 lilToon 的 Editor 代码。面板采用中性 `helpBox` 外框和普通折叠行，强调色只用于面板标题。
+Transparent 使用独立的中英双语材质面板，不依赖 lilPBR、Poiyomi 或 lilToon 的 Editor 代码。面板采用中性 `helpBox` 外框和普通折叠行，强调色只用于面板标题。
 
 组分标题栏提供：
 
@@ -57,11 +51,11 @@ HoShader/Gem/BIRP/Crystal Gem Transparent
 
 “禁用”只把主强度或布尔主控归零，不等于未编译，材质面板会明确区分两种状态。“仅启用此组分”不会改动任何编译关键词，只用于快速隔离视觉输出。
 
-公共面板基础位于 `Editor/HoShaderGUI.cs`，具体面板位于 `Editor/GemCompositeShaderGUI.cs` 和 `Editor/GemTransparentShaderGUI.cs`。这些代码只在 Unity Editor 中编译，不会进入玩家构建。
+公共面板基础位于 `Editor/HoShaderGUI.cs`，具体面板位于 `Editor/GemTransparentShaderGUI.cs`。这些代码只在 Unity Editor 中编译，不会进入玩家构建。
 
 ## 表面输入
 
-Composite 与 Transparent 使用同名的独立表面纹理：
+Transparent 使用以下表面纹理：
 
 | 属性 | 数据 |
 | --- | --- |
