@@ -48,8 +48,8 @@ namespace HoShader.Editor
         protected sealed class ComponentDefinition
         {
             public readonly string Key;
-            public readonly string Label;
-            public readonly string Description;
+            public readonly string LabelKey;
+            public readonly string DescriptionKey;
             public readonly string CompilePropertyName;
             public readonly string Keyword;
             public readonly ComponentControl[] Controls;
@@ -64,8 +64,8 @@ namespace HoShader.Editor
                 params ComponentControl[] controls)
             {
                 Key = key;
-                Label = label;
-                Description = description;
+                LabelKey = label;
+                DescriptionKey = description;
                 CompilePropertyName = compilePropertyName;
                 Keyword = keyword;
                 Controls = controls ?? new ComponentControl[0];
@@ -92,13 +92,18 @@ namespace HoShader.Editor
         private GUIStyle sectionSummaryStyle;
         private GUIStyle smallIconButtonStyle;
         private GUIStyle smallIconTextStyle;
+        private GUIStyle inspectorHeaderTitleStyle;
         private bool previousWideMode;
         private int previousIndentLevel;
+
+        protected bool IsEnglish { get { return HoShaderLanguage.IsEnglish; } }
 
         protected MaterialEditor MaterialEditor
         {
             get { return materialEditor; }
         }
+
+        protected string T(string key) { return HoShaderLanguage.Get(key); }
 
         private GUIStyle SectionTitleStyle
         {
@@ -175,6 +180,27 @@ namespace HoShader.Editor
             }
         }
 
+        private GUIStyle InspectorHeaderTitleStyle
+        {
+            get
+            {
+                if (inspectorHeaderTitleStyle == null)
+                {
+                    inspectorHeaderTitleStyle = new GUIStyle(EditorStyles.boldLabel)
+                    {
+                        alignment = TextAnchor.MiddleLeft,
+                        clipping = TextClipping.Clip,
+                        fontSize = 13
+                    };
+                }
+
+                inspectorHeaderTitleStyle.normal.textColor = EditorGUIUtility.isProSkin
+                    ? Color.white
+                    : new Color(0.10f, 0.10f, 0.10f);
+                return inspectorHeaderTitleStyle;
+            }
+        }
+
         protected void BeginInspector(MaterialEditor editor, MaterialProperty[] properties)
         {
             materialEditor = editor;
@@ -205,12 +231,82 @@ namespace HoShader.Editor
             componentDefinitions = definitions ?? new ComponentDefinition[0];
         }
 
-        protected void DrawPanel(string title, string status, Color accent, Action drawContent)
+        protected void DrawInspectorHeader(string titleKey)
+        {
+            EditorGUILayout.Space(2f);
+            Rect headerRect = GUILayoutUtility.GetRect(0f, 32f, GUILayout.ExpandWidth(true));
+            Color background = EditorGUIUtility.isProSkin
+                ? new Color(0.12f, 0.14f, 0.17f)
+                : new Color(0.86f, 0.88f, 0.90f);
+            Color accent = new Color(0.24f, 0.54f, 0.88f);
+            EditorGUI.DrawRect(headerRect, background);
+            EditorGUI.DrawRect(new Rect(headerRect.x, headerRect.y, 4f, headerRect.height), accent);
+
+            float right = headerRect.xMax - 7f;
+            float presetWidth = 72f;
+            float languageWidth = 28f;
+            Rect presetRect = new Rect(
+                right - presetWidth,
+                headerRect.y + 4f,
+                presetWidth,
+                headerRect.height - 8f);
+            right = presetRect.x - 5f;
+            Rect englishRect = new Rect(
+                right - languageWidth,
+                presetRect.y,
+                languageWidth,
+                presetRect.height);
+            right = englishRect.x - 2f;
+            Rect chineseRect = new Rect(
+                right - languageWidth,
+                presetRect.y,
+                languageWidth,
+                presetRect.height);
+
+            GUI.Label(
+                new Rect(headerRect.x + 13f, headerRect.y, Mathf.Max(0f, chineseRect.x - headerRect.x - 18f), headerRect.height),
+                T(titleKey),
+                InspectorHeaderTitleStyle);
+
+            bool english = IsEnglish;
+            bool englishSelected = english;
+            bool languageChanged = false;
+            if (CanBeginControlInteraction())
+            {
+                EditorGUI.BeginChangeCheck();
+                GUI.Toggle(chineseRect, !english, "中", EditorStyles.toolbarButton);
+                englishSelected = GUI.Toggle(englishRect, english, "EN", EditorStyles.toolbarButton);
+                languageChanged = EditorGUI.EndChangeCheck();
+                if (languageChanged)
+                {
+                    bool nextEnglish = englishRect.Contains(Event.current.mousePosition)
+                        ? true
+                        : (chineseRect.Contains(Event.current.mousePosition) ? false : englishSelected);
+                    HoShaderLanguage.SetEnglish(nextEnglish);
+                    GUI.changed = true;
+                }
+            }
+            else
+            {
+                GUI.Label(chineseRect, "中", EditorStyles.toolbarButton);
+                GUI.Label(englishRect, "EN", EditorStyles.toolbarButton);
+            }
+
+            if (GUI.Button(
+                presetRect,
+                T("header.presets") + " ▼",
+                EditorStyles.toolbarDropDown))
+            {
+                ShowGlobalPresetMenu(presetRect);
+            }
+        }
+
+        protected void DrawPanel(string titleKey, string statusKey, Color accent, Action drawContent)
         {
             EditorGUILayout.Space(4f);
             using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
             {
-                DrawPanelHeader(title, status, accent);
+                DrawPanelHeader(T(titleKey), string.IsNullOrEmpty(statusKey) ? string.Empty : T(statusKey), accent);
                 GUILayout.Space(5f);
                 drawContent();
                 GUILayout.Space(2f);
@@ -263,7 +359,7 @@ namespace HoShader.Editor
 
         protected virtual string GetPropertyDisplayName(MaterialProperty property)
         {
-            return property == null ? string.Empty : property.displayName;
+            return property == null ? string.Empty : HoShaderLanguage.GetProperty(property.name, property.displayName);
         }
 
         protected MaterialProperty DrawProperty(string name)
@@ -356,7 +452,7 @@ namespace HoShader.Editor
                         "RectTool",
                         null,
                         "T",
-                        open ? "隐藏平铺与偏移" : "显示平铺与偏移");
+                        T(open ? "tooltip.hideTextureTransform" : "tooltip.showTextureTransform"));
                     Rect buttonRect = GUILayoutUtility.GetRect(
                         GUIContent.none,
                         SmallIconButtonStyle,
@@ -463,13 +559,13 @@ namespace HoShader.Editor
             {
                 nextEnabled = EditorGUI.Toggle(
                     toggleRect,
-                    new GUIContent(string.Empty, "勾选后编译" + label),
+                    new GUIContent(string.Empty, T("tooltip.compileProperty") + " " + T(label)),
                     enabled);
             }
 
             if (EditorGUI.EndChangeCheck())
             {
-                materialEditor.RegisterPropertyChangeUndo(label + " 编译开关");
+                materialEditor.RegisterPropertyChangeUndo(T(label) + " " + T("tooltip.compileComponent"));
                 toggleProperty.floatValue = nextEnabled ? 1f : 0f;
                 SetKeywordForTargets(keyword, nextEnabled);
                 enabled = nextEnabled;
@@ -502,7 +598,7 @@ namespace HoShader.Editor
             bool enabled;
             DrawSectionInternal(
                 component.Key,
-                component.Label,
+                component.LabelKey,
                 drawContent,
                 defaultOpen,
                 component.CompilePropertyName,
@@ -557,6 +653,7 @@ namespace HoShader.Editor
             bool hasToggle = toggleProperty != null && !string.IsNullOrEmpty(keyword);
             bool mixed = hasToggle && toggleProperty.hasMixedValue;
             enabled = !hasToggle || toggleProperty.floatValue > 0.5f;
+            string displayLabel = T(label);
 
             string stateKey = BuildStateKey("section." + key);
             bool open = SessionState.GetBool(stateKey, defaultOpen);
@@ -591,11 +688,11 @@ namespace HoShader.Editor
                     nextEnabled = GUI.Toggle(
                         toggleRect,
                         enabled,
-                        new GUIContent(string.Empty, "编译此组分"));
+                        new GUIContent(string.Empty, T("tooltip.compileComponent")));
                 }
                 if (EditorGUI.EndChangeCheck())
                 {
-                    materialEditor.RegisterPropertyChangeUndo(label + " 编译开关");
+                    materialEditor.RegisterPropertyChangeUndo(displayLabel + " " + T("tooltip.compileComponent"));
                     toggleProperty.floatValue = nextEnabled ? 1f : 0f;
                     SetKeywordForTargets(keyword, nextEnabled);
                     enabled = nextEnabled;
@@ -633,7 +730,7 @@ namespace HoShader.Editor
                     "_Help",
                     null,
                     "i",
-                    infoOpen ? "隐藏本组分说明" : "显示本组分说明和状态");
+                    T(infoOpen ? "tooltip.hideComponentInfo" : "tooltip.showComponentInfo"));
                 bool nextInfoOpen = DrawSmallIconToggle(infoRect, infoOpen, infoContent);
                 if (nextInfoOpen != infoOpen)
                 {
@@ -644,7 +741,7 @@ namespace HoShader.Editor
                     "Preset.Context",
                     "SettingsIcon",
                     "...",
-                    "组分预设");
+                    T("header.presets"));
                 if (DrawSmallIconButton(presetRect, presetContent))
                 {
                     ShowComponentPresetMenu(component, presetRect);
@@ -665,10 +762,10 @@ namespace HoShader.Editor
                     "Refresh",
                     "TreeEditor.Refresh",
                     "R",
-                    "重置本组参数");
+                    T("tooltip.resetSection"));
                 if (DrawSmallIconButton(toolbarRect, resetContent))
                 {
-                    ResetPropertiesToShaderDefaults(label + " 重置", resetPropertyNames);
+                    ResetPropertiesToShaderDefaults(displayLabel + " " + T("tooltip.resetSection"), resetPropertyNames);
                 }
             }
 
@@ -688,7 +785,7 @@ namespace HoShader.Editor
                 headerRect.y,
                 Mathf.Max(0f, (showStatus ? summaryRect.x : (toolbarRect.width > 0f ? toolbarRect.x : headerRect.xMax)) - x - 6f),
                 headerRect.height);
-            GUI.Label(titleRect, label, topLevel ? SectionTitleStyle : EditorStyles.label);
+            GUI.Label(titleRect, displayLabel, topLevel ? SectionTitleStyle : EditorStyles.label);
             if (showStatus)
             {
                 GUI.Label(summaryRect, status, SectionSummaryStyle);
@@ -808,24 +905,24 @@ namespace HoShader.Editor
             string state;
             if (mixed)
             {
-                state = "多选材质状态不同";
+                state = "state.mixed";
             }
             else if (!hasCompileSwitch)
             {
                 state = HasNeutralControls(component)
-                    ? "已禁用 · 预设仅归零运行时参数"
-                    : "已启用 · 无额外编译变体";
+                    ? "state.disabledRuntimeOnly"
+                    : "state.enabledNoVariant";
             }
             else
             {
                 state = compiled
-                    ? "已编译 · 主控制为 0 时仍保留变体"
-                    : "未编译 · 代码和采样已移除";
+                    ? "state.compiledKeepsVariant"
+                    : "state.notCompiledRemoved";
             }
             EditorGUILayout.BeginVertical(EditorStyles.helpBox);
-            EditorGUILayout.LabelField(component.Description, EditorStyles.wordWrappedMiniLabel);
+            EditorGUILayout.LabelField(T(component.DescriptionKey), EditorStyles.wordWrappedMiniLabel);
             EditorGUILayout.Space(2f);
-            EditorGUILayout.LabelField(state, EditorStyles.miniLabel);
+            EditorGUILayout.LabelField(T(state), EditorStyles.miniLabel);
             EditorGUILayout.EndVertical();
         }
 
@@ -833,22 +930,22 @@ namespace HoShader.Editor
         {
             if (mixed)
             {
-                return "多选状态不同";
+                return T("state.mixed");
             }
 
             bool hasCompileSwitch = !string.IsNullOrEmpty(component.CompilePropertyName)
                 && !string.IsNullOrEmpty(component.Keyword);
             if (!hasCompileSwitch)
             {
-                return HasNeutralControls(component) ? "当前禁用" : "已启用";
+                return T(HasNeutralControls(component) ? "state.disabled" : "state.enabled");
             }
 
             if (!compiled)
             {
-                return "未编译";
+                return T("state.notCompiled");
             }
 
-            return HasNeutralControls(component) ? "已编译·当前禁用" : "已编译";
+            return T(HasNeutralControls(component) ? "state.compiledDisabled" : "state.compiled");
         }
 
         private bool HasNeutralControls(ComponentDefinition component)
@@ -889,32 +986,71 @@ namespace HoShader.Editor
 
             if (canUseComponent)
             {
-                menu.AddItem(new GUIContent("默认"), false, delegate
+                menu.AddItem(new GUIContent(T("preset.default")), false, delegate
                 {
                     ApplyComponentPreset(editorSnapshot, propertySnapshot, definitionSnapshot, component, 0);
                 });
-                menu.AddItem(new GUIContent("禁用"), false, delegate
+                menu.AddItem(new GUIContent(T("preset.disable")), false, delegate
                 {
                     ApplyComponentPreset(editorSnapshot, propertySnapshot, definitionSnapshot, component, 1);
                 });
             }
             else
             {
-                menu.AddDisabledItem(new GUIContent("默认"));
-                menu.AddDisabledItem(new GUIContent("禁用"));
+                menu.AddDisabledItem(new GUIContent(T("preset.default")));
+                menu.AddDisabledItem(new GUIContent(T("preset.disable")));
             }
 
             if (canOnlyEnable)
             {
-                menu.AddItem(new GUIContent("仅启用此组分"), false, delegate
+                menu.AddItem(new GUIContent(T("preset.enableOnly")), false, delegate
                 {
                     ApplyComponentPreset(editorSnapshot, propertySnapshot, definitionSnapshot, component, 2);
                 });
             }
             else
             {
-                menu.AddDisabledItem(new GUIContent("仅启用此组分（先开启编译）"));
+                menu.AddDisabledItem(new GUIContent(T("preset.enableOnlyUnavailable")));
             }
+
+            menu.DropDown(buttonRect);
+        }
+
+        private void ShowGlobalPresetMenu(Rect buttonRect)
+        {
+            GenericMenu menu = new GenericMenu();
+            MaterialEditor editorSnapshot = materialEditor;
+            Dictionary<string, MaterialProperty> propertySnapshot =
+                new Dictionary<string, MaterialProperty>(propertyMap);
+            ComponentDefinition[] definitionSnapshot = componentDefinitions ?? new ComponentDefinition[0];
+
+            menu.AddItem(new GUIContent(T("preset.restoreAll")), false, delegate
+            {
+                if (editorSnapshot == null)
+                {
+                    return;
+                }
+
+                editorSnapshot.RegisterPropertyChangeUndo(T("preset.restoreAll"));
+                foreach (ComponentDefinition component in definitionSnapshot)
+                {
+                    ResetComponentProperties(editorSnapshot, propertySnapshot, component);
+                }
+            });
+
+            menu.AddItem(new GUIContent(T("preset.disableOptional")), false, delegate
+            {
+                if (editorSnapshot == null)
+                {
+                    return;
+                }
+
+                editorSnapshot.RegisterPropertyChangeUndo(T("preset.disableOptional"));
+                foreach (ComponentDefinition component in definitionSnapshot)
+                {
+                    SetComponentControls(propertySnapshot, component, 1);
+                }
+            });
 
             menu.DropDown(buttonRect);
         }
@@ -957,7 +1093,7 @@ namespace HoShader.Editor
                 return;
             }
 
-            editor.RegisterPropertyChangeUndo(component.Label + " 预设");
+            editor.RegisterPropertyChangeUndo(HoShaderLanguage.Get(component.LabelKey) + " " + HoShaderLanguage.Get("header.presets"));
             if (mode == 2)
             {
                 foreach (ComponentDefinition other in definitions)

@@ -23,8 +23,8 @@ namespace HoShader.GemBIRP.Editor
 
         private static readonly ComponentDefinition InternalFieldComponent = new ComponentDefinition(
             "internal-field",
-            "内部裂痕与发光",
-            "体积步进生成内部裂痕和边缘发光。关闭编译后才会移除步进代码；预设禁用只把输出强度归零。",
+            "component.internalCracks",
+            "description.internalCracks",
             InternalFieldProperty,
             InternalFieldKeyword,
             new ComponentControl("_CrackStrength", 1f, ComponentControlKind.Strength, 1f),
@@ -41,8 +41,8 @@ namespace HoShader.GemBIRP.Editor
 
         private static readonly ComponentDefinition MatCapComponent = new ComponentDefinition(
             "matcap",
-            "MatCap",
-            "使用 MatCap 纹理补充稳定的视角高光。只读取本组分纹理和强度。",
+            "component.matcap",
+            "description.matcap",
             MatCapProperty,
             MatCapKeyword,
             new ComponentControl("_MatCapStrength", 1f, ComponentControlKind.Strength, 1f)).WithDefaults(
@@ -50,8 +50,8 @@ namespace HoShader.GemBIRP.Editor
 
         private static readonly ComponentDefinition DynamicFibersComponent = new ComponentDefinition(
             "dynamic-fibers",
-            "絮状杂质",
-            "在宝石内部生成可流动的絮状杂质。编译关闭时移除采样，预设禁用仍保留已编译变体。",
+            "component.inclusions",
+            "description.inclusions",
             DynamicFibersProperty,
             DynamicFibersKeyword,
             new ComponentControl("_InclusionStrength", 1f, ComponentControlKind.Strength, 0.9f)).WithDefaults(
@@ -62,8 +62,8 @@ namespace HoShader.GemBIRP.Editor
 
         private static readonly ComponentDefinition FacetNormalComponent = new ComponentDefinition(
             "facet-normal",
-            "次级法线",
-            "在对象空间生成逐面程序化法线，增加切面细节；不改变几何、视差或透明度。",
+            "component.facetNormal",
+            "description.facetNormal",
             FacetNormalProperty,
             FacetNormalKeyword,
             new ComponentControl("_FacetNormalStrength", 0f, ComponentControlKind.Strength, 1f)).WithDefaults(
@@ -72,8 +72,8 @@ namespace HoShader.GemBIRP.Editor
 
         private static readonly ComponentDefinition EnvironmentComponent = new ComponentDefinition(
             "environment",
-            "环境光",
-            "读取 BIRP 球谐环境光，给宝石提供不依赖主光方向的基础亮度。",
+            "component.environment",
+            "description.environment",
             null,
             null,
             new ComponentControl("_EnvironmentStrength", 1f, ComponentControlKind.Strength, 1f)).WithDefaults(
@@ -81,8 +81,8 @@ namespace HoShader.GemBIRP.Editor
 
         private static readonly ComponentDefinition DirectLightComponent = new ComponentDefinition(
             "direct-light",
-            "直接光与阴影",
-            "使用 BIRP 主光、衰减和阴影信息生成直接照明。阴影参数只影响本组分。",
+            "component.directLight",
+            "description.directLight",
             null,
             null,
             new ComponentControl("_DirectLightStrength", 1f, ComponentControlKind.Strength, 1f)).WithDefaults(
@@ -92,8 +92,8 @@ namespace HoShader.GemBIRP.Editor
 
         private static readonly ComponentDefinition HighlightComponent = new ComponentDefinition(
             "highlight",
-            "高光",
-            "根据主光和表面法线生成高光，是低成本的独立亮度组分。",
+            "component.highlight",
+            "description.highlight",
             null,
             null,
             new ComponentControl("_HighlightStrength", 1f, ComponentControlKind.Strength, 1f)).WithDefaults(
@@ -101,8 +101,8 @@ namespace HoShader.GemBIRP.Editor
 
         private static readonly ComponentDefinition ReflectionComponent = new ComponentDefinition(
             "reflection",
-            "反射",
-            "使用环境反射近似补充轮廓亮度。反射退化为简单环境采样，不依赖 SSAO。",
+            "component.reflection",
+            "description.reflection",
             null,
             null,
             new ComponentControl("_ReflectionStrength", 0.18f, ComponentControlKind.Strength, 0.35f)).WithDefaults(
@@ -127,10 +127,11 @@ namespace HoShader.GemBIRP.Editor
             {
                 SynchronizeKeywords();
                 BeginComponentPresetScope(Components);
-                DrawPanel("材质组分", "Crystal Gem Composite", MaterialPanelAccent, delegate
+                DrawInspectorHeader("header.composite");
+                DrawPanel("panel.components", "status.composite", MaterialPanelAccent, delegate
                 {
 
-                DrawSection("surface", "表面", delegate
+                DrawSection("surface", "section.surface", delegate
                 {
                     DrawTexture("_MainTex", "_BaseColor");
                     DrawTexture("_OpacityMaskTex", "_Cutoff");
@@ -140,7 +141,7 @@ namespace HoShader.GemBIRP.Editor
                     DrawTexture("_ParallaxHeightTex", "_ParallaxStrength");
                 });
 
-                DrawSection("surface-preprocess", "表面预处理", delegate
+                DrawSection("surface-preprocess", "section.surfacePreprocess", delegate
                 {
                     DrawProperties(
                         "_SphericalNormalBlend", "_FresnelPower",
@@ -160,7 +161,7 @@ namespace HoShader.GemBIRP.Editor
                     InternalFieldComponent,
                     delegate
                     {
-                        DrawSection("internal-appearance", "光隙外观", delegate
+                        DrawSection("internal-appearance", "section.internalAppearance", delegate
                         {
                             DrawProperties("_CrackStrength", "_CrackEmissionStrength");
                             DrawProperties(
@@ -168,7 +169,7 @@ namespace HoShader.GemBIRP.Editor
                                 "_GlowThreshold1", "_GlowThreshold2");
                         });
 
-                        DrawSection("internal-structure", "光隙结构", delegate
+                        DrawSection("internal-structure", "section.internalStructure", delegate
                         {
                             DrawTexture("_CrackMainTex", null, false);
                             DrawProperties(
@@ -177,7 +178,7 @@ namespace HoShader.GemBIRP.Editor
 
                         DrawKeywordSection(
                             "internal-detail",
-                            "光隙细节",
+                            "section.internalDetail",
                             InternalDetailProperty,
                             InternalDetailKeyword,
                             delegate
@@ -186,14 +187,14 @@ namespace HoShader.GemBIRP.Editor
                                 DrawProperty("_VolumeSecondaryStrength");
                             });
 
-                        DrawSection("internal-path", "光路", delegate
+                        DrawSection("internal-path", "section.internalPath", delegate
                         {
                             DrawProperty("_VolumeSpace");
                             DrawVector3("_VolumeOffset");
                             DrawProperty("_InternalRayBend");
                         });
 
-                        DrawResettableSection("internal-advanced", "高级", new[]
+                        DrawResettableSection("internal-advanced", "section.advanced", new[]
                         {
                             "_CrackStrengthMask", "_FieldShapePower", "_FieldStepFade", "_GlowVolumePower",
                             "_GlowContrast", "_GlowThicknessWeight", "_GlowEdgeWeight", "_GlowFresnelWeight",
@@ -230,29 +231,29 @@ namespace HoShader.GemBIRP.Editor
                     DynamicFibersComponent,
                     delegate
                     {
-                        DrawSection("fiber-output", "絮状输出", delegate
+                        DrawSection("fiber-output", "section.fiberOutput", delegate
                         {
                             DrawTexture("_InclusionStrengthMask", "_InclusionStrength");
                             DrawProperties("_FiberBrightness", "_FiberFresnel");
                         });
 
-                        DrawSection("fiber-flow", "絮状流动", delegate
+                        DrawSection("fiber-flow", "section.fiberFlow", delegate
                         {
                             DrawProperties("_FiberFlowSpeed", "_FiberFlowStrength", "_FiberFlowPhase");
                         });
 
-                        DrawSection("fiber-sampling", "絮状采样", delegate
+                        DrawSection("fiber-sampling", "section.fiberSampling", delegate
                         {
                             DrawProperty("_FiberSpace");
                             DrawVector3("_FiberOffset");
                         });
 
-                        DrawSection("fiber-shape", "絮状形态", delegate
+                        DrawSection("fiber-shape", "section.fiberShape", delegate
                         {
                             DrawProperties("_FiberMode", "_FiberScale", "_FiberDepth", "_FiberSharpness");
                         });
 
-                        DrawSection("fiber-color", "絮状颜色", delegate
+                        DrawSection("fiber-color", "section.fiberColor", delegate
                         {
                             DrawProperties("_FiberMainColor", "_FiberSecondaryColor", "_FiberColorVariation");
                         });
@@ -260,7 +261,7 @@ namespace HoShader.GemBIRP.Editor
 
                 });
 
-                DrawPanel("光照与反射", "Built-in RP", LightingPanelAccent, delegate
+                DrawPanel("panel.lightingReflection", "status.birp", LightingPanelAccent, delegate
                 {
                 DrawComponentSection(EnvironmentComponent, delegate
                 {
@@ -289,7 +290,7 @@ namespace HoShader.GemBIRP.Editor
 
                 });
 
-                DrawPanel("渲染设置", "材质状态", SettingsPanelAccent, delegate
+                DrawPanel("panel.rendering", "status.materialState", SettingsPanelAccent, delegate
                 {
                     DrawProperty("_Cull");
                     DrawStandardMaterialSettings();

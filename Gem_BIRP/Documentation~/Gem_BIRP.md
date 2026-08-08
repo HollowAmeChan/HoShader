@@ -11,6 +11,7 @@
 - Transparent 入口：`Runtime/Shaders/CrystalGemTransparent.shader`
 - BIRP 核心实现：`Runtime/Shaders/crystal_gem_composite_core.hlsl`
 - 公共材质 UI：`Editor/HoShaderGUI.cs`
+- 语言目录：`Editor/HoShaderLanguage.cs`
 - Composite 材质 UI：`Editor/GemCompositeShaderGUI.cs`
 - Transparent 材质 UI：`Editor/GemTransparentShaderGUI.cs`
 - 包清单：`package.json`
@@ -33,6 +34,10 @@ Unity 2021.3.18f1。
 ## 组分编译开关
 
 Composite 材质面板可以独立编译内部场与发光、MatCap、动态絮状。关闭组分后，材质会同步对应的本地 Shader 关键字，从 ForwardLit 片元变体中移除相关实现。
+
+## UI 多语言
+
+UI 文本使用稳定 key 访问 `HoShaderLanguage` 的中英文词条。分组、组分说明和属性标签不允许再以另一种语言的显示文本作为字典 key；新增 UI 文本时先在语言目录登记 key，再在 ShaderGUI 中引用。Inspector 顶部的 `中` / `EN` 切换保存在 `EditorPrefs`，两个 ShaderGUI 共用同一语言设置。
 
 ## Transparent UI 结构
 
