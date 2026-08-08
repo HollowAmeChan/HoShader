@@ -13,6 +13,31 @@ namespace HoShader.Editor
         private const float SmallButtonWidth = 22f;
         private const float SmallButtonHeight = 18f;
         private const float SmallButtonIconSize = 14f;
+        private const string GlobalPresetFolderMarker = "/Presets/";
+        private const string GemRuntimeFolderMarker = "/Gem_BIRP/Runtime/Shaders/";
+        private const string RuntimeShadersFolderMarker = "/Runtime/Shaders/";
+
+        private static readonly Dictionary<string, string> GlobalPresetNameKeys =
+            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                { "Ice", "preset.global.ice" },
+                { "Opal_00", "preset.global.opal00" },
+                { "Opal_01", "preset.global.opal01" },
+                { "Pink_Diamond", "preset.global.pinkDiamond" },
+                { "Amethyst_00", "preset.global.amethyst00" },
+                { "Amethyst_01", "preset.global.amethyst01" },
+                { "Amethyst_02", "preset.global.amethyst02" },
+                { "Ruby_00", "preset.global.ruby00" },
+                { "Ruby_01", "preset.global.ruby01" },
+                { "Ruby_02", "preset.global.ruby02" },
+                { "Emerald_00", "preset.global.emerald00" },
+                { "Emerald_01", "preset.global.emerald01" },
+                { "Emerald_02", "preset.global.emerald02" },
+                { "Sapphire_00", "preset.global.sapphire00" },
+                { "Sapphire_01", "preset.global.sapphire01" },
+                { "Sapphire_02", "preset.global.sapphire02" },
+                { "Diamond", "preset.global.diamond" }
+            };
 
         protected enum ComponentControlKind
         {
@@ -271,9 +296,10 @@ namespace HoShader.Editor
                 GUI.Label(englishRect, "EN", EditorStyles.toolbarButton);
             }
 
-            if (GUI.Button(
+            if (EditorGUI.DropdownButton(
                 presetRect,
-                T("header.presets"),
+                new GUIContent(T("header.presets")),
+                FocusType.Passive,
                 EditorStyles.toolbarDropDown))
             {
                 ShowGlobalPresetMenu(presetRect);
@@ -929,7 +955,155 @@ namespace HoShader.Editor
                 }
             });
 
-            menu.DropDown(buttonRect);
+            Material currentMaterial = editorSnapshot != null ? editorSnapshot.target as Material : null;
+            List<string> globalPresetPaths = FindGlobalPresetPaths(currentMaterial != null ? currentMaterial.shader : null);
+            if (globalPresetPaths.Count == 0)
+            {
+                AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+                globalPresetPaths = FindGlobalPresetPaths(currentMaterial != null ? currentMaterial.shader : null);
+            }
+            if (globalPresetPaths.Count > 0)
+            {
+                menu.AddSeparator(string.Empty);
+                foreach (string assetPath in globalPresetPaths)
+                {
+                    string menuName = GetGlobalPresetDisplayName(assetPath);
+                    menu.AddItem(new GUIContent(menuName), false, delegate
+                    {
+                        ApplyGlobalPreset(editorSnapshot, assetPath);
+                    });
+                }
+            }
+            else
+            {
+                menu.AddSeparator(string.Empty);
+                menu.AddDisabledItem(new GUIContent(T("preset.globalUnavailable")));
+            }
+
+            // Use the context position so the menu remains reliable inside MaterialEditor inspectors.
+            menu.ShowAsContext();
+            GUIUtility.ExitGUI();
+        }
+
+        private string GetGlobalPresetDisplayName(string assetPath)
+        {
+            string normalizedPath = assetPath.Replace('\\', '/');
+            int slashIndex = normalizedPath.LastIndexOf('/');
+            string fileName = slashIndex >= 0 ? normalizedPath.Substring(slashIndex + 1) : normalizedPath;
+            if (fileName.EndsWith(".mat", StringComparison.OrdinalIgnoreCase))
+            {
+                fileName = fileName.Substring(0, fileName.Length - 4);
+            }
+
+            string key;
+            return GlobalPresetNameKeys.TryGetValue(fileName, out key) ? T(key) : fileName;
+        }
+
+        private static List<string> FindGlobalPresetPaths(Shader currentShader)
+        {
+            List<string> paths = new List<string>();
+            List<string> searchFolders = new List<string>();
+            string shaderPath = currentShader != null ? AssetDatabase.GetAssetPath(currentShader) : string.Empty;
+            string normalizedShaderPath = shaderPath.Replace('\\', '/');
+            int runtimeIndex = normalizedShaderPath.IndexOf(GemRuntimeFolderMarker, StringComparison.OrdinalIgnoreCase);
+            if (runtimeIndex >= 0)
+            {
+                searchFolders.Add(
+                    normalizedShaderPath.Substring(0, runtimeIndex) + "/Gem_BIRP/Presets");
+            }
+            else
+            {
+                runtimeIndex = normalizedShaderPath.IndexOf(RuntimeShadersFolderMarker, StringComparison.OrdinalIgnoreCase);
+                if (runtimeIndex >= 0)
+                {
+                    searchFolders.Add(
+                        normalizedShaderPath.Substring(0, runtimeIndex) + "/Presets");
+                }
+            }
+
+            string[] guids = searchFolders.Count > 0
+                ? AssetDatabase.FindAssets("t:Material", searchFolders.ToArray())
+                : AssetDatabase.FindAssets("t:Material");
+            if (guids.Length == 0 && searchFolders.Count > 0)
+            {
+                guids = AssetDatabase.FindAssets("t:Material");
+            }
+            foreach (string guid in guids)
+            {
+                string assetPath = AssetDatabase.GUIDToAssetPath(guid);
+                string normalizedPath = assetPath.Replace('\\', '/');
+                int markerIndex = normalizedPath.IndexOf(GlobalPresetFolderMarker, StringComparison.OrdinalIgnoreCase);
+                if (markerIndex < 0 || !normalizedPath.EndsWith(".mat", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                paths.Add(normalizedPath);
+            }
+
+            paths.Sort(StringComparer.OrdinalIgnoreCase);
+            return paths;
+        }
+
+        private static string GetGlobalPresetMenuPath(string assetPath)
+        {
+            string normalizedPath = assetPath.Replace('\\', '/');
+            int markerIndex = normalizedPath.IndexOf(GlobalPresetFolderMarker, StringComparison.OrdinalIgnoreCase);
+            string relativePath = markerIndex >= 0
+                ? normalizedPath.Substring(markerIndex + GlobalPresetFolderMarker.Length)
+                : normalizedPath;
+            if (relativePath.EndsWith(".mat", StringComparison.OrdinalIgnoreCase))
+            {
+                relativePath = relativePath.Substring(0, relativePath.Length - 4);
+            }
+
+            return relativePath;
+        }
+
+        private static void ApplyGlobalPreset(MaterialEditor editor, string assetPath)
+        {
+            if (editor == null)
+            {
+                return;
+            }
+
+            Material preset = AssetDatabase.LoadAssetAtPath<Material>(assetPath);
+            if (preset == null || preset.shader == null)
+            {
+                return;
+            }
+
+            List<Material> matchingTargets = new List<Material>();
+            foreach (UnityEngine.Object target in editor.targets)
+            {
+                Material material = target as Material;
+                if (material != null && material.shader == preset.shader)
+                {
+                    matchingTargets.Add(material);
+                }
+            }
+
+            if (matchingTargets.Count == 0)
+            {
+                return;
+            }
+
+            string undoLabel = HoShaderLanguage.Get("preset.global") + ": " + GetGlobalPresetMenuPath(assetPath);
+            Undo.RecordObjects(matchingTargets.ToArray(), undoLabel);
+            foreach (Material material in matchingTargets)
+            {
+                Shader targetShader = material.shader;
+                material.CopyPropertiesFromMaterial(preset);
+                material.shader = targetShader;
+                material.shaderKeywords = preset.shaderKeywords;
+                material.renderQueue = preset.renderQueue;
+                material.enableInstancing = preset.enableInstancing;
+                material.doubleSidedGI = preset.doubleSidedGI;
+                material.globalIlluminationFlags = preset.globalIlluminationFlags;
+                EditorUtility.SetDirty(material);
+            }
+
+            GUI.changed = true;
         }
 
         private bool HasAnyComponentProperty(ComponentDefinition component)
