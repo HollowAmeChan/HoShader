@@ -562,6 +562,10 @@ void GemResolveVolumeSpace(GemVaryings input, half3 normalWS, half3 viewDirWS, o
         viewDirection = mul((float3x3)unity_WorldToObject, viewDirWS);
     }
 
+    float3 stretch = max(abs(_VolumeStretch.xyz), float3(0.001, 0.001, 0.001));
+    position /= stretch;
+    normal = GemSafeNormalize(normal * stretch);
+    viewDirection = GemSafeNormalize(viewDirection / stretch);
     position += _VolumeOffset.xyz;
 }
 

@@ -50,7 +50,7 @@ namespace HoShader.GemBIRP.Editor
             InternalFieldKeyword,
             new ComponentControl("_CrackStrength", 1f, ComponentControlKind.Strength, 1f),
             new ComponentControl("_CrackEmissionStrength", 1f, ComponentControlKind.Strength, 1f)).WithDefaults(
-                "_CrackStrength", "_CrackStrengthMask", "_CrackEmissionStrength", "_VolumeSpace", "_VolumeOffset",
+                "_CrackStrength", "_CrackStrengthMask", "_CrackEmissionStrength", "_VolumeSpace", "_VolumeOffset", "_VolumeStretch",
                 "_StepLength", "_FieldStepFade", "_VolumeNoiseScale", "_CrackMainTex", "_VolumeMainPower",
                 "_VolumeMainMultiply", "_VolumeSecondaryStrength",
                 "_CrackDetailTex", "_EnableInternalCracksDetail",
@@ -225,7 +225,7 @@ namespace HoShader.GemBIRP.Editor
                 BeginComponentPresetScope(Components);
                 DrawInspectorHeader("header.transparent");
 
-                DrawPanel("panel.surface", "status.transparent", MaterialPanelAccent, delegate
+                DrawPanel("panel.surface", MaterialPanelAccent, delegate
                 {
                     DrawSection("surface", "section.surface", delegate
                     {
@@ -256,7 +256,7 @@ namespace HoShader.GemBIRP.Editor
 
                 });
 
-                DrawPanel("panel.transparency", "status.screenSpaceDoubleSided", OpticalPanelAccent, delegate
+                DrawPanel("panel.transparency", OpticalPanelAccent, delegate
                 {
 
                     DrawComponentSection(RefractionComponent, delegate
@@ -273,7 +273,7 @@ namespace HoShader.GemBIRP.Editor
                     });
                 });
 
-                DrawPanel("panel.optics", "status.internalSpecialOptics", OpticalPanelAccent, delegate
+                DrawPanel("panel.optics", OpticalPanelAccent, delegate
                 {
                     DrawComponentSection(InternalFieldComponent, delegate
                         {
@@ -307,6 +307,7 @@ namespace HoShader.GemBIRP.Editor
                             {
                                 DrawProperty("_VolumeSpace");
                                 DrawVector3("_VolumeOffset");
+                                DrawVector3("_VolumeStretch");
                                 DrawProperty("_InternalRayBend");
                             });
 
@@ -471,7 +472,7 @@ namespace HoShader.GemBIRP.Editor
                 });
                 });
 
-                DrawPanel("panel.lighting", "status.birpLighting", LightingPanelAccent, delegate
+                DrawPanel("panel.lighting", LightingPanelAccent, delegate
                 {
                     DrawComponentSection(BodyLightingComponent, delegate
                     {
@@ -514,7 +515,7 @@ namespace HoShader.GemBIRP.Editor
 
                 });
 
-                DrawPanel("panel.rendering", "status.materialState", SettingsPanelAccent, delegate
+                DrawPanel("panel.rendering", SettingsPanelAccent, delegate
                 {
                     DrawComponentSection(OutlineComponent, delegate
                     {

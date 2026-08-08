@@ -89,7 +89,6 @@ namespace HoShader.Editor
         private MaterialEditor materialEditor;
         private ComponentDefinition[] componentDefinitions;
         private GUIStyle sectionTitleStyle;
-        private GUIStyle sectionSummaryStyle;
         private GUIStyle smallIconButtonStyle;
         private GUIStyle smallIconTextStyle;
         private GUIStyle inspectorHeaderTitleStyle;
@@ -122,26 +121,6 @@ namespace HoShader.Editor
                     ? Color.white
                     : new Color(0.12f, 0.12f, 0.12f);
                 return sectionTitleStyle;
-            }
-        }
-
-        private GUIStyle SectionSummaryStyle
-        {
-            get
-            {
-                if (sectionSummaryStyle == null)
-                {
-                    sectionSummaryStyle = new GUIStyle(EditorStyles.miniLabel)
-                    {
-                        alignment = TextAnchor.MiddleRight,
-                        clipping = TextClipping.Clip
-                    };
-                }
-
-                sectionSummaryStyle.normal.textColor = EditorGUIUtility.isProSkin
-                    ? new Color(0.86f, 0.88f, 0.90f)
-                    : new Color(0.22f, 0.22f, 0.22f);
-                return sectionSummaryStyle;
             }
         }
 
@@ -294,26 +273,26 @@ namespace HoShader.Editor
 
             if (GUI.Button(
                 presetRect,
-                T("header.presets") + " ▼",
+                T("header.presets"),
                 EditorStyles.toolbarDropDown))
             {
                 ShowGlobalPresetMenu(presetRect);
             }
         }
 
-        protected void DrawPanel(string titleKey, string statusKey, Color accent, Action drawContent)
+        protected void DrawPanel(string titleKey, Color accent, Action drawContent)
         {
             EditorGUILayout.Space(4f);
             using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
             {
-                DrawPanelHeader(T(titleKey), string.IsNullOrEmpty(statusKey) ? string.Empty : T(statusKey), accent);
+                DrawPanelHeader(T(titleKey), accent);
                 GUILayout.Space(5f);
                 drawContent();
                 GUILayout.Space(2f);
             }
         }
 
-        private void DrawPanelHeader(string title, string status, Color accent)
+        private void DrawPanelHeader(string title, Color accent)
         {
             Rect rect = GUILayoutUtility.GetRect(0f, 28f, GUILayout.ExpandWidth(true));
             Color background = EditorGUIUtility.isProSkin
@@ -324,24 +303,6 @@ namespace HoShader.Editor
 
             float titleLeft = rect.x + 12f;
             float titleRight = rect.xMax - 9f;
-            if (!string.IsNullOrEmpty(status))
-            {
-                GUIContent titleContent = new GUIContent(title);
-                GUIContent statusContent = new GUIContent(status);
-                float titleWidth = SectionTitleStyle.CalcSize(titleContent).x;
-                float statusWidth = SectionSummaryStyle.CalcSize(statusContent).x + 4f;
-                float requiredWidth = 12f + titleWidth + 12f + statusWidth + 9f;
-                if (rect.width >= requiredWidth)
-                {
-                    Rect statusRect = new Rect(
-                        rect.xMax - statusWidth - 9f,
-                        rect.y,
-                        statusWidth,
-                        rect.height);
-                    GUI.Label(statusRect, statusContent, SectionSummaryStyle);
-                    titleRight = statusRect.x - 8f;
-                }
-            }
 
             Rect titleRect = new Rect(
                 titleLeft,
@@ -769,27 +730,12 @@ namespace HoShader.Editor
                 }
             }
 
-            string status = component == null
-                ? string.Empty
-                : GetComponentStateLabel(component, mixed, enabled);
-            bool showStatus = !string.IsNullOrEmpty(status) && topLevel && headerRect.width >= 330f;
-            float summaryWidth = showStatus ? Mathf.Min(112f, headerRect.width * 0.36f) : 0f;
-            float summaryRight = toolbarRect.width > 0f ? toolbarRect.x - 5f : headerRect.xMax;
-            Rect summaryRect = new Rect(
-                Mathf.Max(headerRect.x, summaryRight - summaryWidth),
-                headerRect.y,
-                summaryWidth,
-                headerRect.height);
             Rect titleRect = new Rect(
                 x,
                 headerRect.y,
-                Mathf.Max(0f, (showStatus ? summaryRect.x : (toolbarRect.width > 0f ? toolbarRect.x : headerRect.xMax)) - x - 6f),
+                Mathf.Max(0f, (toolbarRect.width > 0f ? toolbarRect.x : headerRect.xMax) - x - 6f),
                 headerRect.height);
             GUI.Label(titleRect, displayLabel, topLevel ? SectionTitleStyle : EditorStyles.label);
-            if (showStatus)
-            {
-                GUI.Label(summaryRect, status, SectionSummaryStyle);
-            }
 
             Event currentEvent = Event.current;
             if (currentEvent.type == EventType.MouseDown
@@ -819,7 +765,7 @@ namespace HoShader.Editor
             EditorGUI.indentLevel++;
             if (showInfo)
             {
-                DrawComponentInfo(component, mixed, enabled);
+                DrawComponentInfo(component);
             }
             using (new EditorGUI.DisabledScope(hasToggle && !mixed && !enabled))
             {
@@ -898,80 +844,11 @@ namespace HoShader.Editor
             GUI.color = previousColor;
         }
 
-        private void DrawComponentInfo(ComponentDefinition component, bool mixed, bool compiled)
+        private void DrawComponentInfo(ComponentDefinition component)
         {
-            bool hasCompileSwitch = !string.IsNullOrEmpty(component.CompilePropertyName)
-                && !string.IsNullOrEmpty(component.Keyword);
-            string state;
-            if (mixed)
-            {
-                state = "state.mixed";
-            }
-            else if (!hasCompileSwitch)
-            {
-                state = HasNeutralControls(component)
-                    ? "state.disabledRuntimeOnly"
-                    : "state.enabledNoVariant";
-            }
-            else
-            {
-                state = compiled
-                    ? "state.compiledKeepsVariant"
-                    : "state.notCompiledRemoved";
-            }
             EditorGUILayout.BeginVertical(EditorStyles.helpBox);
             EditorGUILayout.LabelField(T(component.DescriptionKey), EditorStyles.wordWrappedMiniLabel);
-            EditorGUILayout.Space(2f);
-            EditorGUILayout.LabelField(T(state), EditorStyles.miniLabel);
             EditorGUILayout.EndVertical();
-        }
-
-        private string GetComponentStateLabel(ComponentDefinition component, bool mixed, bool compiled)
-        {
-            if (mixed)
-            {
-                return T("state.mixed");
-            }
-
-            bool hasCompileSwitch = !string.IsNullOrEmpty(component.CompilePropertyName)
-                && !string.IsNullOrEmpty(component.Keyword);
-            if (!hasCompileSwitch)
-            {
-                return T(HasNeutralControls(component) ? "state.disabled" : "state.enabled");
-            }
-
-            if (!compiled)
-            {
-                return T("state.notCompiled");
-            }
-
-            return T(HasNeutralControls(component) ? "state.compiledDisabled" : "state.compiled");
-        }
-
-        private bool HasNeutralControls(ComponentDefinition component)
-        {
-            if (component == null || component.Controls.Length == 0)
-            {
-                return false;
-            }
-
-            bool hasProperty = false;
-            foreach (ComponentControl control in component.Controls)
-            {
-                MaterialProperty property = GetProperty(control.PropertyName);
-                if (property == null || property.hasMixedValue)
-                {
-                    continue;
-                }
-
-                hasProperty = true;
-                if (Mathf.Abs(property.floatValue - control.NeutralValue) > 0.0001f)
-                {
-                    return false;
-                }
-            }
-
-            return hasProperty;
         }
 
         private void ShowComponentPresetMenu(ComponentDefinition component, Rect buttonRect)

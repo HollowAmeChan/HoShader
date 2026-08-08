@@ -122,6 +122,7 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
 
         [Enum(World, 0, Local, 1, LocalOneToOne, 2)] _VolumeSpace ("采样空间", Int) = 1
         _VolumeOffset ("空间偏移 XYZ", Vector) = (0,0,0,0)
+        _VolumeStretch ("结构拉伸 XYZ", Vector) = (1,1,1,0)
         [HoSoftRange] _StepLength ("结构深度", Range(0.0, 4.0)) = 1.0
         [HoSoftRange] _FieldStepFade ("深度衰减", Range(0.0, 2.0)) = 1.0
         [HoSoftRange] _VolumeNoiseScale ("结构密度", Range(0.001, 4.0)) = 0.25
@@ -347,6 +348,7 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         float _GlowFresnelWeight;
         float _VolumeSpace;
         float4 _VolumeOffset;
+        float4 _VolumeStretch;
 
         float4 _MatCapTex_ST;
         float4 _MatCapColor;
