@@ -1105,6 +1105,53 @@ half3 CrystalRefraction(GemVaryings input, GemSurface surface, float2 screenUV)
 }
 
 #if defined(_GEM_CAUSTICS)
+float CrystalCausticsHash31(float3 value)
+{
+    value = frac(value * float3(0.1031, 0.1030, 0.0973));
+    value += dot(value, value.yzx + 33.33);
+    return frac((value.x + value.y) * value.z);
+}
+
+float CrystalCausticsValueNoise3D(float3 position)
+{
+    float3 cell = floor(position);
+    float3 local = frac(position);
+    local = local * local * (3.0 - 2.0 * local);
+
+    float n000 = CrystalCausticsHash31(cell + float3(0.0, 0.0, 0.0));
+    float n100 = CrystalCausticsHash31(cell + float3(1.0, 0.0, 0.0));
+    float n010 = CrystalCausticsHash31(cell + float3(0.0, 1.0, 0.0));
+    float n110 = CrystalCausticsHash31(cell + float3(1.0, 1.0, 0.0));
+    float n001 = CrystalCausticsHash31(cell + float3(0.0, 0.0, 1.0));
+    float n101 = CrystalCausticsHash31(cell + float3(1.0, 0.0, 1.0));
+    float n011 = CrystalCausticsHash31(cell + float3(0.0, 1.0, 1.0));
+    float n111 = CrystalCausticsHash31(cell + float3(1.0, 1.0, 1.0));
+    float nx00 = lerp(n000, n100, local.x);
+    float nx10 = lerp(n010, n110, local.x);
+    float nx01 = lerp(n001, n101, local.x);
+    float nx11 = lerp(n011, n111, local.x);
+    return lerp(lerp(nx00, nx10, local.y), lerp(nx01, nx11, local.y), local.z);
+}
+
+half CrystalCausticsRidge(float value, half sharpness)
+{
+    half ridge = 1.0h - abs(value * 2.0h - 1.0h);
+    return pow(saturate(ridge), lerp(0.75h, 3.0h, sharpness));
+}
+
+half CrystalCausticsVolumeField(float3 position, float phase, half sharpness)
+{
+    float3 warpedPosition = position;
+    warpedPosition += sin(position.yzx * float3(1.17, 1.43, 1.31) + phase) * 0.21;
+    float lowFrequency = CrystalCausticsValueNoise3D(warpedPosition * 1.15 + phase * 0.07);
+    float midFrequency = CrystalCausticsValueNoise3D(warpedPosition * 2.35 - phase * 0.11);
+    float highFrequency = CrystalCausticsValueNoise3D(warpedPosition * 4.70 + phase * 0.17);
+    half broadRidge = CrystalCausticsRidge(lowFrequency, sharpness);
+    half filamentRidge = CrystalCausticsRidge(midFrequency, sharpness);
+    half detailRidge = CrystalCausticsRidge(highFrequency, sharpness);
+    return saturate(broadRidge * 0.52h + filamentRidge * 0.33h + detailRidge * 0.15h);
+}
+
 half3 CrystalInternalCaustics(GemVaryings input, GemSurface surface)
 {
     half mask = GEM_SAMPLE_MASK_TEXTURE(
@@ -1117,16 +1164,34 @@ half3 CrystalInternalCaustics(GemVaryings input, GemSurface surface)
     }
 
     float timeOffset = _Time.y * _CausticsFlowSpeed;
-    float3 samplePosition = input.positionOS * max(_CausticsScale, 0.001h);
-    half waveA = sin(dot(samplePosition, float3(1.0, 1.37, 0.73)) + timeOffset);
-    half waveB = sin(dot(samplePosition, float3(-0.83, 0.61, 1.29)) - timeOffset * 0.73h);
-    half waveC = cos(dot(samplePosition, float3(0.47, -1.11, 0.91)) + timeOffset * 0.41h);
-    half ridge = 1.0h - saturate(abs(waveA - waveB) * 0.5h);
-    half crossing = saturate(abs(waveA * waveB * waveC));
-    half pattern = saturate(ridge * 0.68h + crossing * 0.32h);
+    float causticsScale = max(_CausticsScale, 0.001h);
+    float3 viewDirectionOS = GemSafeNormalize(mul((float3x3)unity_WorldToObject, surface.viewDirWS));
+    float3 rayDirectionOS = GemSafeNormalize(-viewDirectionOS);
+    float travelDistance = lerp(0.18, 0.82, saturate(surface.thickness));
+    float stepDistance = travelDistance / 12.0;
+    float3 rayOriginOS = input.positionOS + rayDirectionOS * 0.012;
+    half sharpness = saturate(_CausticsSharpness);
     half threshold = saturate(_CausticsThreshold);
+    half accumulated = 0.0h;
+
+    // March from the visible surface into the gem. Accumulating depth slices is
+    // what makes the effect read as internal light instead of a surface pattern.
+    [unroll]
+    for (int i = 0; i < 12; i++)
+    {
+        half depth = (i + 0.5h) / 12.0h;
+        float3 samplePosition = rayOriginOS + rayDirectionOS * (stepDistance * (i + 0.5));
+        samplePosition *= causticsScale;
+        samplePosition += float3(timeOffset * 0.17, -timeOffset * 0.13, timeOffset * 0.11);
+
+        half field = CrystalCausticsVolumeField(samplePosition, timeOffset + depth * 3.7h, sharpness);
+        half depthProfile = sin(depth * 3.14159265h);
+        half sliceVariation = 0.75h + 0.25h * sin(dot(samplePosition, float3(0.71, -0.53, 0.89)) + timeOffset * 0.31h);
+        accumulated += field * depthProfile * sliceVariation;
+    }
+
+    half pattern = saturate(accumulated / 4.8h);
     pattern = saturate((pattern - threshold) / max(1.0h - threshold, 0.001h));
-    pattern = pow(pattern, exp2(lerp(0.5h, 4.5h, saturate(_CausticsSharpness))));
 
     half thickness = lerp(1.0h, saturate(surface.thickness), saturate(_CausticsThicknessWeight));
     half centerWeight = lerp(1.0h, 1.0h - surface.fresnel, 0.35h);

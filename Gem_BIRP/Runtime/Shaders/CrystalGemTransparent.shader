@@ -42,12 +42,12 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         _CausticsStrengthMask ("内部焦散强度遮罩 (R)", 2D) = "white" {}
         [NoScaleOffset] _CausticsRamp ("内部焦散渐变", 2D) = "white" {}
         [HDR] _CausticsColor ("内部焦散颜色", Color) = (0.55,0.85,1.0,1)
-        [HoSoftRange] _CausticsScale ("内部焦散密度", Range(0.25, 32.0)) = 6.0
-        [HoSoftRange] _CausticsSharpness ("内部焦散锐度", Range(0.0, 1.0)) = 0.65
-        [HoSoftRange] _CausticsThreshold ("内部焦散阈值", Range(0.0, 0.98)) = 0.62
+        [HoSoftRange] _CausticsScale ("内部焦散密度", Range(0.35, 16.0)) = 3.5
+        [HoSoftRange] _CausticsSharpness ("内部焦散锐度", Range(0.0, 1.0)) = 0.35
+        [HoSoftRange] _CausticsThreshold ("内部焦散阈值", Range(0.0, 0.90)) = 0.38
         [HoSoftRange] _CausticsFlowSpeed ("内部焦散流速", Range(-2.0, 2.0)) = 0.0
-        [HoSoftRange] _CausticsThicknessWeight ("厚度影响", Range(0.0, 1.0)) = 0.7
-        [HoSoftRange] _CausticsLightInfluence ("主光方向影响", Range(0.0, 1.0)) = 0.0
+        [HoSoftRange] _CausticsThicknessWeight ("厚度影响", Range(0.0, 1.0)) = 0.8
+        [HoSoftRange] _CausticsLightInfluence ("主光方向影响", Range(0.0, 1.0)) = 0.25
         [HoSoftRange] _BackfaceStrength ("背面强度", Range(0.0, 1.0)) = 0.35
         [HoSoftRange] _BackfaceContrast ("背面对比", Range(0.25, 4.0)) = 1.5
         [Toggle] _BackfacePreview ("预览背面输入", Float) = 0

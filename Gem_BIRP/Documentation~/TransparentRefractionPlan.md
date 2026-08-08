@@ -795,7 +795,7 @@ HoShader 采用：
 
 验收：只开启折射和内部焦散时，材质已经具有完整的宝石观感；关闭主光影响后仍能作为纯风格效果使用。
 
-当前实现使用 `_GEM_CAUSTICS` 独立编译关键词。对象空间三组波纹生成聚光结构，最终由 `_CausticsStrength`、`_CausticsStrengthMask.r`、`_CausticsRamp` 和 `_CausticsColor` 输出；厚度、视角和主光方向只作为权重。`_CausticsLightInfluence` 默认 0，焦散不依赖裂痕、絮状杂质、外部火彩、反射探针或 GrabPass 激发。
+当前实现使用 `_GEM_CAUSTICS` 独立编译关键词。对象空间沿视线反向步进，累计时间扭曲的多频平滑噪声脊线，形成体积内的聚光结构；深度剖面让光量在宝石内部聚集，而不是只贴在表面。最终由 `_CausticsStrength`、`_CausticsStrengthMask.r`、`_CausticsRamp` 和 `_CausticsColor` 输出；厚度、视角和主光方向只作为权重。`_CausticsLightInfluence` 默认 0，焦散不依赖裂痕、絮状杂质、外部火彩、反射探针或 GrabPass 激发。该算法只在 `_GEM_CAUSTICS` 编译开启时进入，关闭时不会增加基础变体成本。
 
 本机已在只开启折射与焦散关键词的情况下渲染 `Diamonds.obj`，Unity 2021.3.45f2 D3D11 编译和执行通过。
 
