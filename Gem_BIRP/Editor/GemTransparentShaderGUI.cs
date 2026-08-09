@@ -18,6 +18,8 @@ namespace HoShader.GemBIRP.Editor
         private const string InternalDetailKeyword = "_GEM_INTERNAL_CRACKS_DETAIL";
         private const string MatCapProperty = "_EnableMatCap";
         private const string MatCapKeyword = "_GEM_MATCAP";
+        private const string FlakeProperty = "_EnableFlake";
+        private const string FlakeKeyword = "_GEM_FLAKE";
         private const string DynamicFibersProperty = "_EnableInclusions";
         private const string DynamicFibersKeyword = "_GEM_INCLUSIONS";
         private const string FireProperty = "_EnableFireEmission";
@@ -63,6 +65,15 @@ namespace HoShader.GemBIRP.Editor
             MatCapKeyword,
             new ComponentControl("_MatCapStrength", 1f, ComponentControlKind.Strength, 1f)).WithDefaults(
                 "_MatCapTex", "_MatCapColor", "_MatCapStrength", "_MatCapStrengthMask", "_MatCapBlendMode");
+
+        private static readonly ComponentDefinition FlakeComponent = new ComponentDefinition(
+            "flake",
+            "component.flake",
+            FlakeProperty,
+            FlakeKeyword,
+            new ComponentControl("_FlakeStrength", 0f, ComponentControlKind.Strength, 1f)).WithDefaults(
+                "_FlakeStrength", "_FlakeSizeFront", "_FlakeSizeBack", "_FlakeShear",
+                "_FlakeBrighten", "_FlakeDarken", "_FlakeTwinkle", "_FlakeNormalBlend");
 
         private static readonly ComponentDefinition DynamicFibersComponent = new ComponentDefinition(
             "dynamic-fibers",
@@ -186,6 +197,7 @@ namespace HoShader.GemBIRP.Editor
             FacetNormalComponent,
             InternalFieldComponent,
             MatCapComponent,
+            FlakeComponent,
             DynamicFibersComponent,
             CausticsComponent,
             FireComponent,
@@ -312,6 +324,13 @@ namespace HoShader.GemBIRP.Editor
                             DrawTexture("_MatCapStrengthMask", "_MatCapStrength");
                             DrawProperty("_MatCapBlendMode");
                         });
+
+                    DrawComponentSection(FlakeComponent, delegate
+                    {
+                        DrawProperties(
+                            "_FlakeStrength", "_FlakeSizeFront", "_FlakeSizeBack", "_FlakeShear",
+                            "_FlakeBrighten", "_FlakeDarken", "_FlakeTwinkle", "_FlakeNormalBlend");
+                    });
 
                     DrawComponentSection(DynamicFibersComponent, delegate
                     {
@@ -514,6 +533,7 @@ namespace HoShader.GemBIRP.Editor
             SetKeywordFromProperty(material, InternalFieldProperty, InternalFieldKeyword);
             SetKeywordFromProperty(material, InternalDetailProperty, InternalDetailKeyword);
             SetKeywordFromProperty(material, MatCapProperty, MatCapKeyword);
+            SetKeywordFromProperty(material, FlakeProperty, FlakeKeyword);
             SetKeywordFromProperty(material, DynamicFibersProperty, DynamicFibersKeyword);
             SetKeywordFromProperty(material, FireProperty, FireKeyword);
             SetKeywordFromProperty(material, InternalFireProperty, InternalFireKeyword);
@@ -543,6 +563,7 @@ namespace HoShader.GemBIRP.Editor
             SynchronizeKeyword(InternalFieldProperty, InternalFieldKeyword);
             SynchronizeKeyword(InternalDetailProperty, InternalDetailKeyword);
             SynchronizeKeyword(MatCapProperty, MatCapKeyword);
+            SynchronizeKeyword(FlakeProperty, FlakeKeyword);
             SynchronizeKeyword(DynamicFibersProperty, DynamicFibersKeyword);
             SynchronizeKeyword(FireProperty, FireKeyword);
             SynchronizeKeyword(InternalFireProperty, InternalFireKeyword);

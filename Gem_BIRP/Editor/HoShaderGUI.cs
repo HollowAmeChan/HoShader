@@ -20,7 +20,8 @@ namespace HoShader.Editor
         private static readonly Dictionary<string, string> GlobalPresetNameKeys =
             new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
             {
-                { "Ice", "preset.global.ice" },
+                { "Ice_00", "preset.global.ice00" },
+                { "Ice_01", "preset.global.ice01" },
                 { "Opal_00", "preset.global.opal00" },
                 { "Opal_01", "preset.global.opal01" },
                 { "Pink_Diamond", "preset.global.pinkDiamond" },
@@ -869,37 +870,6 @@ namespace HoShader.Editor
         {
             GenericMenu menu = new GenericMenu();
             MaterialEditor editorSnapshot = materialEditor;
-            Dictionary<string, MaterialProperty> propertySnapshot =
-                new Dictionary<string, MaterialProperty>(propertyMap);
-            ComponentDefinition[] definitionSnapshot = componentDefinitions ?? new ComponentDefinition[0];
-
-            menu.AddItem(new GUIContent(T("preset.restoreAll")), false, delegate
-            {
-                if (editorSnapshot == null)
-                {
-                    return;
-                }
-
-                editorSnapshot.RegisterPropertyChangeUndo(T("preset.restoreAll"));
-                foreach (ComponentDefinition component in definitionSnapshot)
-                {
-                    ResetComponentProperties(editorSnapshot, propertySnapshot, component);
-                }
-            });
-
-            menu.AddItem(new GUIContent(T("preset.disableOptional")), false, delegate
-            {
-                if (editorSnapshot == null)
-                {
-                    return;
-                }
-
-                editorSnapshot.RegisterPropertyChangeUndo(T("preset.disableOptional"));
-                foreach (ComponentDefinition component in definitionSnapshot)
-                {
-                    SetComponentControls(propertySnapshot, component, 1);
-                }
-            });
 
             Material currentMaterial = editorSnapshot != null ? editorSnapshot.target as Material : null;
             List<string> globalPresetPaths = FindGlobalPresetPaths(currentMaterial != null ? currentMaterial.shader : null);

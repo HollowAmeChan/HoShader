@@ -752,6 +752,77 @@ half3 CrystalApplyMatCapBlend(half3 color, half3 matcap)
     return overflow + lerp(base, screen, weight);
 }
 
+#if defined(_GEM_FLAKE)
+float2 CrystalFlakeMatcapVector(half3 viewDirectionWS, half3 normalWS)
+{
+    // Match the source Flake's camera and world-up correction so the grid does not roll with the view.
+    float3 viewNormal = mul(float4(normalWS, 1.0), UNITY_MATRIX_I_V).xyz;
+    float3 viewBase = mul((float3x3)UNITY_MATRIX_V, viewDirectionWS)
+        * float3(-1.0, -1.0, 1.0)
+        + float3(0.0, 0.0, 1.0);
+    float3 viewDetail = viewNormal * float3(-1.0, -1.0, 1.0);
+    float denominator = abs(viewBase.z) > GEM_SCREEN_EPSILON
+        ? viewBase.z
+        : (viewBase.z < 0.0 ? -GEM_SCREEN_EPSILON : GEM_SCREEN_EPSILON);
+    viewNormal = viewBase * dot(viewBase, viewDetail) / denominator - viewDetail;
+
+    float2 viewTop = mul((float3x3)UNITY_MATRIX_V, float3(0.0, 1.0, 0.0)).xy;
+    if (dot(viewTop, viewTop) > GEM_VECTOR_EPSILON)
+    {
+        viewTop = normalize(viewTop);
+        float angle = sign(viewTop.x) * acos(clamp(viewTop.y, -1.0, 1.0));
+        float sine = sin(angle);
+        float cosine = cos(angle);
+        viewNormal.xy = mul(viewNormal.xy, float2x2(cosine, sine, -sine, cosine));
+    }
+
+    return GemSafeNormalize(viewNormal).xy;
+}
+
+half3 CrystalApplyFacetFlake(
+    GemVaryings input,
+    GemSurface surface,
+    half3 color,
+    half isBackface)
+{
+    half strength = saturate(_FlakeStrength);
+    if (strength <= GEM_SIGNAL_EPSILON)
+    {
+        return color;
+    }
+
+    half normalBlend = saturate(_FlakeNormalBlend);
+    half3 geometryNormal = lerp(input.normalWS, -input.normalWS, saturate(isBackface));
+    half3 flakeNormal = GemSafeNormalize(lerp(geometryNormal, surface.normalWS, normalBlend));
+    float2 matcapVector = CrystalFlakeMatcapVector(surface.viewDirWS, flakeNormal);
+    float size = rcp(max(lerp(_FlakeSizeFront, _FlakeSizeBack, saturate(isBackface)), 0.02));
+    matcapVector *= size;
+
+    float3 basePositionWS = mul(unity_ObjectToWorld, float4(0.0, 0.0, 0.0, 1.0)).xyz;
+    float3 localViewDirection = GemSafeNormalize(mul(
+        (float3x3)unity_WorldToObject,
+        _WorldSpaceCameraPos - basePositionWS));
+    float shear = saturate(_FlakeShear);
+    float twinkle = max(_FlakeTwinkle, 0.0);
+    float phaseA = dot(localViewDirection.xyz, localViewDirection.yzx) * twinkle;
+    float phaseB = dot(localViewDirection.xyz, localViewDirection.zyx) * twinkle;
+
+    float2 checkerA = step(0.5, frac(
+        matcapVector.xy + matcapVector.yx * shear + phaseA));
+    float2 mirroredVector = matcapVector * float2(1.0, -1.0);
+    float2 checkerB = step(0.5, frac(
+        mirroredVector.xy + mirroredVector.yx * shear + phaseB));
+    half patternA = step(0.5, abs(checkerA.x - checkerA.y));
+    half patternB = step(0.5, abs(checkerB.x - checkerB.y));
+
+    half brighten = max(_FlakeBrighten, 0.0h);
+    half darken = max(_FlakeDarken, 0.0h);
+    half factor = lerp(darken, brighten, patternA)
+        * lerp(darken, brighten, patternB);
+    return color * lerp(1.0h, factor, strength);
+}
+#endif
+
 float2 GemSphereIntersection(float3 rayOrigin, float3 rayDirection, float radius)
 {
     float b = dot(rayOrigin, rayDirection);
@@ -1923,7 +1994,8 @@ half3 CrystalGemTransparent(
     GemVaryings input,
     GemSurface surface,
     GemComponents components,
-    half3 transmission)
+    half3 transmission,
+    half isBackface)
 {
     half3 color = transmission * CrystalGemBodyLighting(input, surface);
     #if defined(_GEM_MATCAP)
@@ -1941,6 +2013,9 @@ half3 CrystalGemTransparent(
     color += CrystalGemStableFillLight(input, surface);
     color += CrystalGemSecondaryFillLight(input, surface);
     color += CrystalReflection(input, surface);
+    #if defined(_GEM_FLAKE)
+        color = CrystalApplyFacetFlake(input, surface, color, isBackface);
+    #endif
     #if defined(_GEM_FIRE_EMISSION)
         color += components.fire;
     #endif
@@ -1951,7 +2026,7 @@ half3 CrystalGemTransparent(
 half3 CrystalGemBackfaceColor(GemVaryings input, GemSurface surface)
 {
     GemComponents components = CrystalGemResolveComponents(input, surface);
-    half3 response = CrystalGemTransparent(input, surface, components, surface.baseColor);
+    half3 response = CrystalGemTransparent(input, surface, components, surface.baseColor, 1.0h);
     return saturate(GemApplyContrast(saturate(response), _BackfaceContrast));
 }
 
@@ -1982,7 +2057,7 @@ half4 GemFragFrontfaceCore(GemVaryings input) : SV_Target
 
     half3 transmission = CrystalGemTransmission(input, surface);
     GemComponents components = CrystalGemResolveComponents(input, surface);
-    half3 outputColor = CrystalGemTransparent(input, surface, components, transmission);
+    half3 outputColor = CrystalGemTransparent(input, surface, components, transmission, 0.0h);
 
     half3 additiveColor = max(outputColor - transmission, half3(0.0h, 0.0h, 0.0h));
     half blendAlpha = visibility;
@@ -2023,11 +2098,16 @@ half4 GemFragBackface(GemVaryings input) : SV_Target
 
     float2 screenUV = GemClampScreenUV(GemGetScreenUV(input));
     half3 frontColor = max(tex2D(_GrabTexture, screenUV).rgb, half3(0.0h, 0.0h, 0.0h));
-    half frontPeak = max(max(frontColor.r, frontColor.g), max(frontColor.b, GEM_SIGNAL_EPSILON));
+    half rawFrontPeak = max(max(frontColor.r, frontColor.g), max(frontColor.b, 0.0h));
+    half frontPeak = max(rawFrontPeak, GEM_SIGNAL_EPSILON);
     half3 normalizedFront = saturate(frontColor / frontPeak);
     half3 softLightColor = GemSoftLight(normalizedFront, backfaceColor) * frontPeak;
     half blendWeight = visibility * strength;
-    half3 color = lerp(frontColor, softLightColor, blendWeight);
+    half3 blendedColor = lerp(frontColor, softLightColor, blendWeight);
+    // Keep a black or unavailable GrabPass from erasing the backface input.
+    half hasFrontColor = step(GEM_SIGNAL_EPSILON, rawFrontPeak);
+    half3 fallbackColor = lerp(frontColor, backfaceColor, blendWeight);
+    half3 color = lerp(fallbackColor, blendedColor, hasFrontColor);
     return half4(color, 1.0h);
 }
 

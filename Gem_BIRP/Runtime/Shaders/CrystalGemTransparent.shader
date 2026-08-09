@@ -139,6 +139,14 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         [HoSoftRange] _MatCapStrength ("MatCap 强度", Range(0.0, 4.0)) = 1.0
         _MatCapStrengthMask ("MatCap 强度遮罩 (R)", 2D) = "white" {}
         [Enum(Add, 0, Multiply, 1, Screen, 2)] _MatCapBlendMode ("MatCap 叠加模式", Int) = 0
+        [HoSoftRange] _FlakeStrength ("切面闪烁强度", Range(0.0, 1.0)) = 0.0
+        [HoSoftRange] _FlakeSizeFront ("正面切面尺度", Range(0.02, 1.0)) = 0.1
+        [HoSoftRange] _FlakeSizeBack ("背面切面尺度", Range(0.02, 1.0)) = 0.25
+        [HoSoftRange] _FlakeShear ("切面剪切", Range(0.0, 1.0)) = 0.5
+        [HoSoftRange] _FlakeBrighten ("切面提亮", Range(0.0, 4.0)) = 2.0
+        [HoSoftRange] _FlakeDarken ("切面压暗", Range(0.0, 1.0)) = 0.5
+        [HoSoftRange] _FlakeTwinkle ("闪烁扰动", Range(0.0, 4.0)) = 2.0
+        [HoSoftRange] _FlakeNormalBlend ("法线混合", Range(0.0, 1.0)) = 0.1
         [HoSoftRange] _InclusionStrength ("絮状杂质强度", Range(0.0, 1.0)) = 0.75
         _InclusionStrengthMask ("絮状杂质强度遮罩 (R)", 2D) = "white" {}
         [HoSoftRange] _FiberBrightness ("絮状亮度", Range(0.0, 4.0)) = 1.25
@@ -172,6 +180,7 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         [HideInInspector] _EnableInternalCracks ("编译内部光隙", Float) = 0
         [HideInInspector] _EnableInternalCracksDetail ("编译次级光隙", Float) = 0
         [HideInInspector] _EnableMatCap ("编译 MatCap", Float) = 0
+        [HideInInspector] _EnableFlake ("编译切面闪烁", Float) = 0
         [HideInInspector] _EnableInclusions ("编译絮状杂质", Float) = 0
         [HideInInspector] _EnableFireEmission ("编译外部火彩", Float) = 0
         [HideInInspector] _EnableFireInternal ("编译内部折射火彩", Float) = 0
@@ -318,6 +327,15 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         float4 _MatCapStrengthMask_ST;
         float _MatCapBlendMode;
 
+        float _FlakeStrength;
+        float _FlakeSizeFront;
+        float _FlakeSizeBack;
+        float _FlakeShear;
+        float _FlakeBrighten;
+        float _FlakeDarken;
+        float _FlakeTwinkle;
+        float _FlakeNormalBlend;
+
         float _InclusionStrength;
         float4 _InclusionStrengthMask_ST;
         float _FiberMode;
@@ -413,6 +431,7 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
             #pragma shader_feature_local_fragment _GEM_INTERNAL_CRACKS
             #pragma shader_feature_local_fragment _GEM_INTERNAL_CRACKS_DETAIL
             #pragma shader_feature_local_fragment _GEM_MATCAP
+            #pragma shader_feature_local_fragment _GEM_FLAKE
             #pragma shader_feature_local_fragment _GEM_INCLUSIONS
             #pragma shader_feature_local_fragment _GEM_FIRE_EMISSION
             #pragma shader_feature_local_fragment _GEM_FIRE_INTERNAL
@@ -442,6 +461,7 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
             #pragma shader_feature_local_fragment _GEM_INTERNAL_CRACKS
             #pragma shader_feature_local_fragment _GEM_INTERNAL_CRACKS_DETAIL
             #pragma shader_feature_local_fragment _GEM_MATCAP
+            #pragma shader_feature_local_fragment _GEM_FLAKE
             #pragma shader_feature_local_fragment _GEM_INCLUSIONS
             #pragma shader_feature_local_fragment _GEM_FIRE_EMISSION
             #pragma shader_feature_local_fragment _GEM_FIRE_INTERNAL
@@ -474,7 +494,6 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
             CGPROGRAM
             #pragma vertex GemVertOutline
             #pragma fragment GemFragOutline
-            #pragma multi_compile_instancing
             #pragma shader_feature_local_fragment _GEM_OUTLINE
             ENDCG
         }
