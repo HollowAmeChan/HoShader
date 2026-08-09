@@ -3,6 +3,7 @@
   "version": "0.10.0",
   "displayName": "HoShader Gem BIRP",
   "description": "HoShader gemstone Shader package for Unity Built-in Render Pipeline. / 面向 Unity Built-in Render Pipeline 的 HoShader 宝石 Shader 包。",
+  "license": "Refer to LICENSE.md",
   "unity": "2021.3",
   "unityRelease": "18f1",
   "author": {

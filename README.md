@@ -89,7 +89,7 @@ Assets\Hollow\ho宝石shader测试\Scene.unity
 - Poiyomi：只研究 BIRP GrabPass、折射和面板组织；其本机目录受 Poiyomi EULA 约束，未复制或分发 Shader、预设、纹理和 Editor 代码。
 - lilToon 2.3.4：只对照 BIRP 屏幕坐标、Gem 折射和材质组织。当前 HoShader 实现按自身组分契约独立编写。
 
-本仓库当前没有声明通用开源许可证，具体使用与再分发条件以各包的 `LICENSE.md` 为准。
+本仓库使用各包自己的定制许可证，不采用通用开源许可证；具体使用与再分发条件以各包的 `LICENSE.md` 为准。
 
 ## 兼容性
 
