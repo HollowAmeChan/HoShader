@@ -7,7 +7,7 @@ Material:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: "\u7C89\u94BB"
+  m_Name: Pink Diamond
   m_Shader: {fileID: 4800000, guid: 6f5f6f9a2b554198a9d07d0be8c0bb41, type: 3}
   m_ValidKeywords:
   - _GEM_CAUSTICS
@@ -102,7 +102,7 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _BackfaceContrast: 0.7200108
+    - _BackfaceContrast: 2.5032125
     - _BackfacePreview: 0
     - _BackfaceStrength: 1
     - _BaseTintStrength: 1
@@ -229,13 +229,13 @@ Material:
     - _VolumeSecondaryStrength: 0.35
     - _VolumeSpace: 1
     m_Colors:
-    - _BaseColor: {r: 0.91823894, g: 0.47150162, b: 0.44756925, a: 1}
+    - _BaseColor: {r: 1, g: 0.44135216, b: 0.41194963, a: 1}
     - _CausticsColor: {r: 0.3333333, g: 0.13941295, b: 0.16252932, a: 1}
     - _FiberMainColor: {r: 0.66666657, g: 0.25140038, b: 0.077568, a: 1}
     - _FiberOffset: {r: 0, g: 0, b: 0, a: 0}
     - _FiberSecondaryColor: {r: 2.9872196, g: 0.30999416, b: 0.34617302, a: 1}
     - _FillLight2Color: {r: 0.72327036, g: 0.1304723, b: 0, a: 1}
-    - _FillLightColor: {r: 1, g: 0, b: 0.29035807, a: 1}
+    - _FillLightColor: {r: 1, g: 0, b: 0.1359477, a: 1}
     - _FireEmissionColor: {r: 2.9960785, g: 2.9960785, b: 2.9960785, a: 1}
     - _GlowColor0: {r: 5.3695345, g: 1.469023, b: 1.632509, a: 1}
     - _GlowColor1: {r: 3.73, g: 3.86, b: 3.86, a: 1}

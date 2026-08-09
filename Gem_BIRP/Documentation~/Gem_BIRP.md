@@ -1,5 +1,7 @@
 # HoShader Gem BIRP 用户手册
 
+作者：`Hollow`
+
 `HoShader/Gem/BIRP/Crystal Gem Transparent` 是面向 Unity Built-in Render Pipeline 的透明宝石 Shader。它提供折射、固定双面绘制、程序化法线、内部结构、火彩、补光和可选描边。
 
 本文档只描述当前版本的用户界面和运行行为。它不要求用户了解 Shader 代码，也不包含历史参数或迁移接口。
@@ -20,7 +22,13 @@
 4. 使用右侧的“预设”菜单选择基础材质，再根据模型和场景微调。
 5. 只为需要的高成本组分打开编译开关，然后保存材质。
 
-包内预设位于 `Presets/`，包含冰、欧泊、粉钻、紫水晶、红宝石、绿宝石、蓝宝石和钻石等起始材质。预设只写入当前 Shader 支持的属性，不依赖额外脚本。
+包内预设位于 `Presets/`，包含冰、欧泊、粉钻、紫水晶、红宝石、绿宝石、蓝宝石和钻石等起始材质；钻石另提供柔和与切面两种 MatCap 变体。预设只写入当前 Shader 支持的属性，不依赖额外脚本。
+
+### 导入预设展示场景
+
+在 Package Manager 中选择 `HoShader Gem BIRP`，展开 Samples，然后导入 `Gem Preset Showcase`。Unity 会将展示资源复制到项目的 `Assets/Samples/HoShader Gem BIRP/<版本>/Gem Preset Showcase/`；打开 `Scenes/GemPresetShowcase.unity` 即可查看全部预设的实际效果。
+
+展示场景使用 BIRP Post Processing 3.4.0 的 Bloom，并随包自动安装该依赖。场景模型和辅助材质都包含在 Sample 中，不依赖 Warudo、lilToon、Poiyomi 或 HoUnityTools。
 
 ## 2. 编译开关与预设
 

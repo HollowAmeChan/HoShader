@@ -7,7 +7,7 @@ Material:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: "\u6B27\u6CCA0"
+  m_Name: Opal 00
   m_Shader: {fileID: 4800000, guid: 6f5f6f9a2b554198a9d07d0be8c0bb41, type: 3}
   m_ValidKeywords:
   - _GEM_FACET_NORMAL
@@ -191,7 +191,7 @@ Material:
     - _GlowVolumePower: 0.70628065
     - _HighlightSharpness: 0.321
     - _HighlightStrength: 3.8156018
-    - _IOR: 1.2176949
+    - _IOR: 1.22
     - _InclusionStrength: 0
     - _InternalRayBend: 2
     - _MatCapBlendMode: 2
@@ -208,9 +208,9 @@ Material:
     - _ReflectionStrength: 0
     - _RefractionBlur: 1
     - _RefractionBlurRadius: 4
-    - _RefractionContrast: 3.0051901
-    - _RefractionDistortion: 0.25
-    - _RefractionFresnelPower: 0.05
+    - _RefractionContrast: 1.583236
+    - _RefractionDistortion: -0.0001
+    - _RefractionFresnelPower: 0.39982575
     - _ShadowCasterCutoff: 1
     - _ShadowReceiveStrength: 1
     - _Smoothness: 1

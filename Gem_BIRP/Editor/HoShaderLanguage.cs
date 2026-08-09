@@ -93,6 +93,8 @@ namespace HoShader.Editor
                 { "preset.global.sapphire01", new TextEntry("蓝宝石 1", "Sapphire 1") },
                 { "preset.global.sapphire02", new TextEntry("蓝宝石 2", "Sapphire 2") },
                 { "preset.global.diamond", new TextEntry("钻石", "Diamond") },
+                { "preset.global.diamondMatCapSoft", new TextEntry("钻石 · 柔和 MatCap", "Diamond · Soft MatCap") },
+                { "preset.global.diamondMatCapFaceted", new TextEntry("钻石 · 切面 MatCap", "Diamond · Faceted MatCap") },
                 { "tooltip.showTextureTransform", new TextEntry("显示平铺与偏移", "Show tiling and offset") },
                 { "tooltip.hideTextureTransform", new TextEntry("隐藏平铺与偏移", "Hide tiling and offset") },
                 { "tooltip.compileComponent", new TextEntry("编译此组分", "Compile this component") },

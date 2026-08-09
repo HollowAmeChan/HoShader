@@ -7,7 +7,7 @@ Material:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: "\u51B0"
+  m_Name: Ice
   m_Shader: {fileID: 4800000, guid: 6f5f6f9a2b554198a9d07d0be8c0bb41, type: 3}
   m_ValidKeywords:
   - _GEM_FACET_NORMAL
@@ -208,8 +208,8 @@ Material:
     - _RefractionBlur: 1
     - _RefractionBlurRadius: 4
     - _RefractionContrast: 3.0051901
-    - _RefractionDistortion: 0.25
-    - _RefractionFresnelPower: 0.05
+    - _RefractionDistortion: 0.0017523565
+    - _RefractionFresnelPower: 6.03417
     - _ShadowCasterCutoff: 1
     - _ShadowReceiveStrength: 1
     - _Smoothness: 1

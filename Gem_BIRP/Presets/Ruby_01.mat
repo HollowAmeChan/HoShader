@@ -7,7 +7,7 @@ Material:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: "\u7EA2\u5B9D\u77F31"
+  m_Name: Ruby 01
   m_Shader: {fileID: 4800000, guid: 6f5f6f9a2b554198a9d07d0be8c0bb41, type: 3}
   m_ValidKeywords:
   - _GEM_CAUSTICS
@@ -153,7 +153,7 @@ Material:
     - _FillLight2Threshold: 0.89
     - _FillLight2ViewRotation: 0.696
     - _FillLightSharpness: 0.88
-    - _FillLightStrength: 0.136
+    - _FillLightStrength: 0.43341127
     - _FillLightThreshold: 0.895
     - _FillLightViewRotation: 0.188
     - _FireBounces: 1.76
@@ -234,7 +234,7 @@ Material:
     - _FiberOffset: {r: 0, g: 0, b: 0, a: 0}
     - _FiberSecondaryColor: {r: 2.9872196, g: 0.30999416, b: 0.34617302, a: 1}
     - _FillLight2Color: {r: 1, g: 0.17959675, b: 0, a: 1}
-    - _FillLightColor: {r: 1, g: 0, b: 0.5052314, a: 1}
+    - _FillLightColor: {r: 1, g: 0.24908026, b: 0, a: 1}
     - _FireEmissionColor: {r: 4, g: 4, b: 4, a: 1}
     - _GlowColor0: {r: 4.38, g: 1.93, b: 0, a: 1}
     - _GlowColor1: {r: 3.73, g: 3.86, b: 3.86, a: 1}

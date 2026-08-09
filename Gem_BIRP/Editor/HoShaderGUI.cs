@@ -36,6 +36,8 @@ namespace HoShader.Editor
                 { "Sapphire_00", "preset.global.sapphire00" },
                 { "Sapphire_01", "preset.global.sapphire01" },
                 { "Sapphire_02", "preset.global.sapphire02" },
+                { "Diamond_MatCap_Soft", "preset.global.diamondMatCapSoft" },
+                { "Diamond_MatCap_Faceted", "preset.global.diamondMatCapFaceted" },
                 { "Diamond", "preset.global.diamond" }
             };
 

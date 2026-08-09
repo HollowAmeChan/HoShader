@@ -7,7 +7,7 @@ Material:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: "\u94BB\u77F3"
+  m_Name: Diamond
   m_Shader: {fileID: 4800000, guid: 6f5f6f9a2b554198a9d07d0be8c0bb41, type: 3}
   m_ValidKeywords:
   - _GEM_FACET_NORMAL
@@ -15,6 +15,7 @@ Material:
   - _GEM_INTERNAL_CRACKS
   - _GEM_REFRACTION
   m_InvalidKeywords:
+  - _ENABLESHADOWCASTER_ON
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 0
@@ -99,7 +100,7 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _BackfaceContrast: 1.0083615
+    - _BackfaceContrast: 4
     - _BackfacePreview: 0
     - _BackfaceStrength: 1
     - _BaseTintStrength: 1
@@ -108,12 +109,12 @@ Material:
     - _CausticsFlowSpeed: 0
     - _CausticsLightInfluence: 1
     - _CausticsScale: 0.35
-    - _CausticsSharpness: 0.7916667
-    - _CausticsStrength: 3.2482247
-    - _CausticsThreshold: 0.06362386
+    - _CausticsSharpness: 1
+    - _CausticsStrength: 3.8614485
+    - _CausticsThreshold: 0.88072443
     - _ChromaticAberration: 0.09533251
-    - _CrackEmissionStrength: 0
-    - _CrackStrength: 4
+    - _CrackEmissionStrength: 4.9314647
+    - _CrackStrength: 2.1542058
     - _EnableCaustics: 0
     - _EnableFacetNormal: 1
     - _EnableFireEmission: 1
@@ -127,9 +128,9 @@ Material:
     - _EnableRefractionBlur: 0
     - _EnableRefractionDispersion: 0
     - _EnableShadowCaster: 1
-    - _FacetNormalDepth: 0.118
-    - _FacetNormalEdgeSoftness: 0.311
-    - _FacetNormalRandomness: 1
+    - _FacetNormalDepth: 0.08295327
+    - _FacetNormalEdgeSoftness: 0.7253301
+    - _FacetNormalRandomness: 0.6047509
     - _FacetNormalScale: 0.14859457
     - _FacetNormalSeed: 32.1
     - _FacetNormalStrength: 1
@@ -147,32 +148,32 @@ Material:
     - _FieldShapePower: 0.69
     - _FieldStepFade: 1.2768966
     - _FillLight2Sharpness: 0.812
-    - _FillLight2Strength: 0
+    - _FillLight2Strength: 0.6553739
     - _FillLight2Threshold: 0.89
     - _FillLight2ViewRotation: 0.696
     - _FillLightSharpness: 0.88
-    - _FillLightStrength: 0.61361
+    - _FillLightStrength: 0.61750424
     - _FillLightThreshold: 0.895
-    - _FillLightViewRotation: 0.188
+    - _FillLightViewRotation: 0.21923687
     - _FireBounces: 1.76
     - _FireDispersion: 0
-    - _FireEmissionStrength: 2.2127554
+    - _FireEmissionStrength: 7.5285683
     - _FireEnvironmentStrength: 3.48
-    - _FireFacetColorVariation: 0.22529776
+    - _FireFacetColorVariation: 0.18419015
     - _FireFacetScale: 64
-    - _FireFacetStrength: 0.4153007
-    - _FireHighlightSharpness: 0.459
-    - _FireHighlightStrength: 0.82
+    - _FireFacetStrength: 0.7258571
+    - _FireHighlightSharpness: 0.075155854
+    - _FireHighlightStrength: 1.1003739
     - _FireHighlightThreshold: 0.314
     - _FireHueOffset: 0
     - _FireInternalSceneStrength: 0
     - _FireInternalSoftness: 1
     - _FireInternalStrength: 8
     - _FireInternalThreshold: 3.59
-    - _FireLightStrength: 2.44
+    - _FireLightStrength: 0.29046756
     - _FireSaturation: 0.40907258
     - _FireScintillation: 1
-    - _FireSharpness: 0.5021145
+    - _FireSharpness: 0.8267135
     - _FireSparkleAngularSize: 0.5713185
     - _FireSparkleColorVariation: 0.90680784
     - _FireSparkleDensity: 0.10611284
@@ -180,22 +181,22 @@ Material:
     - _FireSparklePolygonSoftness: 0
     - _FireSparkleScale: 2
     - _FireSparkleSpeed: 0
-    - _FireSparkleStrength: 1.6793529
-    - _FireThreshold: 2.9619374
+    - _FireSparkleStrength: 3.1246104
+    - _FireThreshold: 0
     - _FresnelPower: 2.38
     - _GlowContrast: 4
     - _GlowEdgeWeight: 0.20453629
     - _GlowFresnelWeight: 0.17797165
-    - _GlowThreshold1: 1
+    - _GlowThreshold1: 0.31269482
     - _GlowThreshold2: 1
     - _GlowVolumePower: 0.70628065
     - _HighlightSharpness: 0.17147233
     - _HighlightStrength: 5.269502
     - _IOR: 1.2176949
-    - _InclusionStrength: 0
+    - _InclusionStrength: 0.4781826
     - _InternalRayBend: 1.1381183
     - _MatCapBlendMode: 2
-    - _MatCapStrength: 0.3794976
+    - _MatCapStrength: 3.748088
     - _NormalStrength: 2.75
     - _OutlineAngleCorrection: 0.8135331
     - _OutlineLightColorMix: 0.30988067
@@ -205,12 +206,12 @@ Material:
     - _OutlineVertexColorMode: 0
     - _OutlineWidth: 0.05
     - _ReflectionRoughness: 0
-    - _ReflectionStrength: 0.4725175
+    - _ReflectionStrength: 0.5130033
     - _RefractionBlur: 1
     - _RefractionBlurRadius: 4
-    - _RefractionContrast: 3.0051901
-    - _RefractionDistortion: 0.25
-    - _RefractionFresnelPower: 7.8318915
+    - _RefractionContrast: 2.079732
+    - _RefractionDistortion: -0.01577101
+    - _RefractionFresnelPower: 8
     - _ShadowCasterCutoff: 1
     - _ShadowReceiveStrength: 1
     - _Smoothness: 1
@@ -222,7 +223,7 @@ Material:
     - _UseSurfaceNoise: 0
     - _VolumeMainMultiply: 16
     - _VolumeMainPower: 1.0310454
-    - _VolumeNoiseScale: 0.794342
+    - _VolumeNoiseScale: 0.4417002
     - _VolumeSecondaryStrength: 0.6350127
     - _VolumeSpace: 2
     m_Colors:
@@ -231,8 +232,8 @@ Material:
     - _FiberMainColor: {r: 0.66666657, g: 0.25140038, b: 0.077568, a: 1}
     - _FiberOffset: {r: 0, g: 0, b: 0, a: 0}
     - _FiberSecondaryColor: {r: 2.9872196, g: 0.30999416, b: 0.34617302, a: 1}
-    - _FillLight2Color: {r: 1, g: 0.7757676, b: 0.72641504, a: 1}
-    - _FillLightColor: {r: 0.7704402, g: 0.7857442, b: 1, a: 1}
+    - _FillLight2Color: {r: 0.87735844, g: 1, b: 0.99543405, a: 1}
+    - _FillLightColor: {r: 1, g: 1, b: 1, a: 1}
     - _FireEmissionColor: {r: 5.3403134, g: 5.3403134, b: 5.3403134, a: 1}
     - _GlowColor0: {r: 21.424715, g: 21.424715, b: 21.424715, a: 1}
     - _GlowColor1: {r: 1, g: 1, b: 1, a: 1}
@@ -241,7 +242,7 @@ Material:
     - _MatCapColor: {r: 1, g: 1, b: 1, a: 1}
     - _OutlineColor: {r: 1, g: 1, b: 1, a: 1}
     - _ReflectionTint: {r: 1, g: 1, b: 1, a: 1}
-    - _RefractionTint: {r: 1, g: 1, b: 1, a: 1}
+    - _RefractionTint: {r: 0.69182384, g: 0.68529713, b: 0.68529713, a: 1}
     - _VolumeOffset: {r: 0, g: 0, b: 0, a: 1}
     - _VolumeStretch: {r: 8, g: 4, b: 4, a: 0}
   m_BuildTextureStacks: []

@@ -7,7 +7,7 @@ Material:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: "\u7D2B\u6C34\u66760"
+  m_Name: Amethyst 00
   m_Shader: {fileID: 4800000, guid: 6f5f6f9a2b554198a9d07d0be8c0bb41, type: 3}
   m_ValidKeywords:
   - _GEM_CAUSTICS
@@ -148,20 +148,20 @@ Material:
     - _FieldShapePower: 1.25
     - _FieldStepFade: 0.852
     - _FillLight2Sharpness: 0.812
-    - _FillLight2Strength: 0.3291064
+    - _FillLight2Strength: 0.5774922
     - _FillLight2Threshold: 0.89
     - _FillLight2ViewRotation: 0.77289355
     - _FillLightSharpness: 0.88
-    - _FillLightStrength: 0.136
+    - _FillLightStrength: 0.3944705
     - _FillLightThreshold: 0.895
     - _FillLightViewRotation: 0.15993829
     - _FireBounces: 3.7750864
     - _FireDispersion: 0.25
-    - _FireEmissionStrength: 1.3616946
+    - _FireEmissionStrength: 7.528568
     - _FireEnvironmentStrength: 3.8938856
     - _FireFacetColorVariation: 0.048442718
     - _FireFacetScale: 64
-    - _FireFacetStrength: 0.35678405
+    - _FireFacetStrength: 0.66355264
     - _FireHighlightSharpness: 0.001483544
     - _FireHighlightStrength: 0.54132843
     - _FireHighlightThreshold: 0.044598017
@@ -232,8 +232,8 @@ Material:
     - _FiberMainColor: {r: 0.66666657, g: 0.25140038, b: 0.077568, a: 1}
     - _FiberOffset: {r: 0, g: 0, b: 0, a: 0}
     - _FiberSecondaryColor: {r: 2.9872196, g: 0.30999416, b: 0.34617302, a: 1}
-    - _FillLight2Color: {r: 0.91823894, g: 0.23389095, b: 0.2882243, a: 1}
-    - _FillLightColor: {r: 0.9056604, g: 0.18680541, b: 0.059807636, a: 1}
+    - _FillLight2Color: {r: 1, g: 0.16166912, b: 0.066037595, a: 1}
+    - _FillLightColor: {r: 1, g: 0.44850618, b: 0.34905648, a: 1}
     - _FireEmissionColor: {r: 2.4869034, g: 1.5841043, b: 1.5406287, a: 1}
     - _GlowColor0: {r: 4.38, g: 1.93, b: 0, a: 1}
     - _GlowColor1: {r: 3.73, g: 3.86, b: 3.86, a: 1}

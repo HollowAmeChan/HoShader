@@ -7,7 +7,7 @@ Material:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: "\u7D2B\u6C34\u66761"
+  m_Name: Amethyst 01
   m_Shader: {fileID: 4800000, guid: 6f5f6f9a2b554198a9d07d0be8c0bb41, type: 3}
   m_ValidKeywords:
   - _GEM_CAUSTICS
@@ -161,7 +161,7 @@ Material:
     - _FireEnvironmentStrength: 3.8938856
     - _FireFacetColorVariation: 0
     - _FireFacetScale: 64
-    - _FireFacetStrength: 4.2014594
+    - _FireFacetStrength: 1.0550424
     - _FireHighlightSharpness: 0
     - _FireHighlightStrength: 4.539791
     - _FireHighlightThreshold: 0.31756997

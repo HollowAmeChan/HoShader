@@ -7,7 +7,7 @@ Material:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: "\u6B27\u6CCA1"
+  m_Name: Opal 01
   m_Shader: {fileID: 4800000, guid: 6f5f6f9a2b554198a9d07d0be8c0bb41, type: 3}
   m_ValidKeywords:
   - _GEM_FACET_NORMAL
@@ -99,7 +99,7 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _BackfaceContrast: 3.4881778
+    - _BackfaceContrast: 3.1961215
     - _BackfacePreview: 0
     - _BackfaceStrength: 1
     - _BaseTintStrength: 1
@@ -131,7 +131,7 @@ Material:
     - _FacetNormalEdgeSoftness: 0.311
     - _FacetNormalRandomness: 0.979
     - _FacetNormalScale: 0.14859457
-    - _FacetNormalSeed: 32.1
+    - _FacetNormalSeed: 0
     - _FacetNormalStrength: 1
     - _FiberBrightness: 2.31
     - _FiberColorVariation: 0.099
@@ -182,7 +182,7 @@ Material:
     - _FireSparkleSpeed: 0
     - _FireSparkleStrength: 1.771625
     - _FireThreshold: 2.9619374
-    - _FresnelPower: 2.38
+    - _FresnelPower: 1
     - _GlowContrast: 4
     - _GlowEdgeWeight: 0.20453629
     - _GlowFresnelWeight: 0.52399254
@@ -190,7 +190,7 @@ Material:
     - _GlowThreshold2: 1
     - _GlowVolumePower: 0.70628065
     - _HighlightSharpness: 0.5136484
-    - _HighlightStrength: 3.8156018
+    - _HighlightStrength: 2.5920315
     - _IOR: 1.2176949
     - _InclusionStrength: 0
     - _InternalRayBend: 2
@@ -209,8 +209,8 @@ Material:
     - _RefractionBlur: 1
     - _RefractionBlurRadius: 4
     - _RefractionContrast: 3.0051901
-    - _RefractionDistortion: 0.25
-    - _RefractionFresnelPower: 0.05
+    - _RefractionDistortion: -0.0001
+    - _RefractionFresnelPower: 0.9261105
     - _ShadowCasterCutoff: 1
     - _ShadowReceiveStrength: 1
     - _Smoothness: 1
