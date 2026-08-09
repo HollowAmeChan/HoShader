@@ -312,3 +312,269 @@
 ### 暂不支持
 
 - Transparent 宝石版本尚未迁移。
+
+---
+
+# Changelog (English)
+
+This section is the English counterpart of the Chinese change history above. It records the important changes to `Gem BIRP`.
+
+## [Unreleased]
+
+### Parameter Simplification
+
+- Removed edge, thickness, and their curve parameters that always evaluated to white, together with the surface parallax input used only by those masks.
+- Removed unused repeated edge, thickness, and Fresnel weights from Internal Field, Caustics, Fire, MatCap, and Reflection. Reflection Fresnel is fixed to the `0.31` value used by the current presets.
+- Kept the global Fresnel, refraction distribution, Internal Field, and inclusion edge values used by existing presets, but hid them from the Inspector to preserve appearance.
+- Removed component-header help buttons and embedded explanations; component documentation now lives in the user guide.
+
+### Shader Entry and Outline
+
+- Removed the opaque `Crystal Gem Composite` entry, core implementation, and dedicated ShaderGUI. `Crystal Gem Transparent` is now the single entry point.
+- Added an outline pass and Outline component, disabled by default, with a compile switch, RGBA color, width mask, view-thickness correction, vertex-color R width or lilToon-compatible RGBA direction and width, and main/light color, contrast, and shadow influence. Disabling compilation also disables the outline pass.
+
+### Inspector Text and Refraction Composition
+
+- Shortened parameter names inside folded sections so parent sections no longer repeat their own names.
+- Dispersion and blur retain independent compile switches; UI and material validation no longer force them to be mutually exclusive. The combined variant evaluates RGB dispersion at each of five blur positions, using up to fifteen background samples.
+- Screen Refraction itself is controlled by the component-header compile switch. When disabled, refraction sampling and math are removed and transmission falls back to the base gem color.
+
+### Soft Ranges
+
+- All Composite and Transparent `Range` properties use a shared soft-range control. Sliders keep recommended limits while the numeric field accepts values outside those limits without clamping existing materials.
+
+### Fixed Double-Sided Rendering
+
+- Removed the front/back separation property and its front-alpha scaling logic. Double-sided rendering no longer exposes the back face by reducing front coverage.
+- Removed front-only, back-only, and front/back color diagnostic inputs and their pass branches.
+- Removed backface color, transmission, roughness, reflection, MatCap, highlight, Fire, and fill-light multipliers. The back face now reuses the complete front-face component set.
+- The shader draws the complete front face, captures it per object, and applies Soft Light using the real colored backface response while preserving front alpha.
+- Double-sided UI now exposes only Backface Strength and Backface Contrast. It does not use additive gain, grayscale multiplication, or per-pixel minimum clamping; the Soft Light result is constrained by the front pixel's HDR peak.
+- Added Preview Backface Input, which shows the colored backface before Soft Light and bypasses backface strength.
+- Removed double-sided mode and variable culling settings. Transparent always uses `Cull Back` for the front pass, a per-object GrabPass, and `Cull Front` for the back pass. ShadowCaster always culls back faces.
+- The front GrabPass and back geometry pass are fixed costs; material validation keeps the back pass enabled.
+
+### Body Lighting and Shadows
+
+- Added a shared front/back body-lighting model using ambient fill, main-light Lambert response, and real-time shadows to provide genuine dark regions to the backface Soft Light input.
+- Main-light highlights, Highlight Fire, and Caustics main-light response now use the same shadow attenuation. Reflection and the two artistic fill lights remain independent bright layers.
+- Added Body Lighting and Shadows sections to the Lighting panel. Shadows expose receive strength, a material-level cast-shadow switch, and a visibility-mask cutoff.
+- Added a standard BIRP `ShadowCaster` pass to Transparent; its pass state follows the cast-shadow switch.
+
+### Screen Refraction Cleanup
+
+- Removed the five environment-support and failure-fallback parameters, proxy exit/TIR calculation, environment replacement, and minimum-luminance logic. A black GrabPass sample is now kept as a valid transmission result.
+- Removed the `_GEM_REFRACTION_DEBUG` keyword, hidden properties, pass variants, diagnostic output, and Inspector controls used only by fallback debugging.
+- Kept screen-coordinate validity and safe offset shrinkage for viewport edges; environment reflection remains the responsibility of the separate Reflection component.
+
+### Current Material Contract Cleanup
+
+- Gem BIRP has no old materials requiring compatibility, so Transparent and Composite aliases, contract-version fields, and editor migration code were removed.
+- Current compile switches, diagnostic inputs, keyword synchronization, and runtime state correction remain. Current Shader properties are the only input contract.
+- The UPM package version is `0.10.0`; future inputs modify the current contract instead of accumulating hidden historical properties.
+
+### Facet Sparkle
+
+- Restored per-facet random reflection direction, per-facet color, and animated visibility using object-space Voronoi polygon clipping instead of elongated triangle silhouettes.
+- Removed continuous noise spots and Fresnel edge gating from v14. Polygon scale, density, gap, and edge softness now control the irregular cells independently.
+- Transparent material contract upgraded to v15; old sparkle size migrates to the visibility range and v14 values migrate to the new polygon defaults.
+
+### Backface and Fill Lights
+
+- Added stable fill-light components shared by front and back faces. They use BIRP main-light and spherical-harmonic ambient directions plus the view direction, without fixed-angle input, additional passes, texture samples, or ray marching.
+- Corrected the fill light from landing on the main-light side: the direction now starts from the opposite main-light/ambient direction and rotates along the view tangent. The shape controls are View Rotation, Visibility Threshold, and Boundary Sharpness.
+- Transparent contract upgraded to v12; current input semantics, cost boundaries, and debugging order are documented in [`Gem_BIRP.md`](Documentation~/Gem_BIRP.md).
+- Transparent contract upgraded to v13; old fill-light view influence, concentration, and wrap parameters migrate to the new direction and shape controls.
+
+### Added
+
+- Added an independent backface geometry pass to Transparent.
+
+### Fixed
+
+- Backface now uses the `ForwardBase` LightMode dispatched by BIRP and includes the required forward-base variants. The previous `Always` pass was skipped by normal forward rendering, making backface strength appear ineffective.
+
+### UI
+
+- Renamed and moved the double-sided transparent component into the surface/transparency organization and reused the component presets.
+- Components without independent compile switches now show their actual enabled/disabled state instead of incorrectly reporting compilation status.
+
+### Documentation
+
+- Added the BIRP double-sided transparency input and UI contract, including a plan for optional screen-encoding correction and camera-level depth assistance.
+
+### Validation
+
+- Panel assemblies compiled successfully in BreakWarudo / Unity 2021.3.45f2; the final Transparent D3D11 probe reported four variants, zero messages, and zero errors.
+
+## [0.9.0] - 2026-08-07
+
+### Added
+
+- Added the procedural faceted Secondary Normal component, sharing one object-space 3D Voronoi cell algorithm between Composite and Transparent.
+- Each cell uses deterministic hashes for feature points and tangent directions. Nearest/second-nearest distance blending softens cell boundaries without UV detail textures or fragment Seed jumps.
+- Added the `_GEM_FACET_NORMAL` compile switch, disabled by default. Runtime strength and `_FacetNormalStrengthMask.r` control visible influence independently.
+- Added density, depth, boundary softness, direction randomness, and seed controls.
+
+### Migration
+
+- Transparent contract upgraded to v10 and Composite to v4. Existing materials keep procedural Secondary Normal disabled by default.
+
+## [0.8.2] - 2026-08-07
+
+### Fixed
+
+- Restored random per-facet visibility, direction, wide/narrow lobe response, and independent facet color from 0.7.2 while replacing the unstable Seed source.
+- Added a `nointerpolation` face anchor and face normal at the vertex stage. Fragment seeds now use triangle-constant inputs, preventing derivative errors from becoming pixel spots.
+- Restored Fresnel as multiplicative signal modulation instead of an additive edge lobe.
+- Removed continuous multi-lobe accumulation and restored sparse energy distribution to reduce large saturated regions.
+
+### UI
+
+- Restored the Facet Color Mix and Facet Edge Weight semantics and removed temporary Main Lobe Strength and Cross Lobe Strength controls.
+
+### Migration
+
+- Contract upgraded to v9. Existing fire strength, sharpness, threshold, and facet color values remain valid.
+
+## [0.8.1] - 2026-08-07
+
+### Fixed
+
+- Removed surface-fire per-facet Seed, probability gating, and random direction. Tiny within-face normal differences could no longer become binary pixel spots through the threshold.
+- Surface Facet Fire now combines continuous tangent main, cross, and Fresnel edge lobes. Derivative-expanded `smoothstep` thresholds prevent single-pixel edges.
+- Procedural fire color now comes from view-space geometric-normal angle, normal depth, and limited screen coordinates instead of random color Seeds.
+
+### UI and Migration
+
+- Renamed Facet Color Mix to Normal Color Mix and added Main Lobe Strength and Cross Lobe Strength. The contract was upgraded to v8; existing fire values remain and new controls use Shader defaults.
+
+## [0.8.0] - 2026-08-07
+
+### Fixed
+
+- Removed `floor` quantization and high-gain sine hashes from surface fire and used a low-frequency continuous per-facet phase.
+- Removed needle-like higher-power response from surface fire; intentional small bright points are now part of the default-zero Sparkle layer.
+- Replaced per-pixel nonlinear internal refraction bounces with stable facet perturbation and up to four stylized bounces, using five-sample screen filtering and derivative-softened thresholds.
+- Old-material migration copies the old Fire Threshold to the Internal Luminance Threshold and defaults Highlight Fire and Sparkle to zero.
+
+### Structure and Migration
+
+- Split Fire into Common, Facet Fire, Internal Refraction Fire, Highlight Fire, and Sparkle. All layers share total strength, mask, ramp, HDR color, saturation, and hue.
+- Only Internal Refraction Fire has the additional `_GEM_FIRE_INTERNAL` switch; the other three use the total `_GEM_FIRE_EMISSION` switch.
+- Contract upgraded to v7. Old spectral-fire properties and keywords migrate to the new internal-fire names and are then cleared.
+
+### Validation
+
+- Basic Fire and Internal Refraction Fire D3D11 variants warmed successfully in BreakWarudo / Unity 2021.3.45f2 with zero messages and errors.
+
+## [0.7.2] - 2026-08-06
+
+### Fixed and Added
+
+- Replaced object-space `floor()` cube hashing with stable per-facet Seeds from geometric face normals and face-plane positions.
+- Facet response now uses wide sparkle and fine-flash layers clipped by real triangle and coplanar facet shapes.
+- Fire color now combines ramp, HDR color, and procedural per-facet spectral color. Added Facet Color Mix and Fire Hue Offset with luminance compensation.
+
+### UI and Validation
+
+- Facet Density was renamed to Bounce Normal Frequency and moved to the expensive spectral-bounce foldout. Saturation moved to the common Fire section.
+- BreakWarudo / Unity 2021.3.45f2 validation replaced axis-aligned squares with model facet shapes.
+
+## [0.7.0] - 2026-08-06
+
+### Added and Optimized
+
+- Added environment support, environment roughness/tint, and controllable internal minimum luminance for transparent refraction.
+- Added analytic exit-direction estimation through a proxy sphere and an internal-reflection environment fallback for total internal reflection.
+- GrabPass confidence now decreases continuously near screen edges and transitions smoothly to the reflection probe.
+- Reused one computed transmission result per pixel instead of repeating GrabPass, proxy-exit, and environment work.
+
+### Fixed
+
+- Moved tiling/offset to an independent texture-row icon and fixed overlap with custom foldout arrows and thumbnails.
+
+### Validation
+
+- Warmed six D3D11 variant groups in Unity 2021.3.45f2 with zero Shader and editor-script errors or warnings.
+
+## [0.6.1] - 2026-08-06
+
+### Added
+
+- Added default-off `_GEM_CAUSTICS` Internal Caustics with strength mask, HDR color, ramp, object-space density, and optional main-light weighting.
+- Added mutually exclusive dispersion and blur variants with 1/3/5 GrabPass samples.
+- Added independent R-channel masks for MatCap, Reflection, and Highlight.
+- Split `_VolumeNoise.r/g` into `_CrackMainTex.r` and `_CrackDetailTex.r`, with a default-off internal-detail keyword.
+
+### Fixed and Migration
+
+- Shared grayscale masks now share sampler state, fixing the D3D11 16-sampler limit when all heavy Transparent components are enabled.
+- Moved texture tiling/offset to compact icon toolbars. Old `_VolumeNoise.r` references migrate to `_CrackMainTex.r`; the old G channel must be exported as a grayscale `_CrackDetailTex.r` texture.
+
+## [0.6.0] - 2026-08-06
+
+### Added
+
+- Added component-header explanations and default/disable/enable-only-this-component presets, distinguishing visual disable from uncompiled state.
+- Added independent visibility, edge, thickness, and parallax-height R-channel textures.
+- Added independent controls, strength masks, and compile keywords for Internal Field, Inclusions, and external Fire.
+- Split external Fire into basic HDR emission and a default-off high-cost spectral variant.
+
+### Fixed and Migration
+
+- GrabPass screen coordinates are generated with `ComputeGrabScreenPos` at the vertex stage. RGB dispersion is symmetric around green and includes aspect-ratio and edge attenuation fixes.
+- Fixed premultiplied transparency background composition. Old refraction, internal-field, inclusion, and Fire properties and keywords are migrated; enabled old Fire also enables the new high-cost spectral variant.
+
+## [0.5.0] - 2026-08-06
+
+### Added
+
+- Added `HoShader/Gem/BIRP/Crystal Gem Transparent`.
+- Added BIRP `GrabPass` background refraction and RGB dispersion while retaining reflection, Internal Field, Inclusions, Fire, and basic Highlight.
+- Added the Chinese Transparent material panel and four local compile switches, all disabled by default for new materials.
+
+### Limitation
+
+- Transparent does not use URP `_CameraOpaqueTexture`; `GrabPass` adds a screen-copy cost.
+
+## [0.4.1] - 2026-08-06
+
+### Refactor
+
+- Removed `Gem_BIRP_Compat.cginc` and consolidated Built-in lighting, shadows, coordinate transforms, and texture sampling in the Composite core.
+- Shader entry points now use `UnityCG.cginc`, `Lighting.cginc`, `AutoLight.cginc`, and `UnityStandardUtils.cginc` directly.
+
+## [0.4.0] - 2026-08-06
+
+### Added and Optimized
+
+- Added the reusable `HoShaderGUI` material-panel base.
+- Reorganized Composite into top-level and nested foldouts with neutral `helpBox` panels and three accent colors.
+- Added material-level compile switches for Internal Field/Glow, MatCap, and Inclusions; all three optional components default to off.
+- Disabled components now remove their ForwardLit fragment code through preprocessing. Fixed Inclusions from calculating Vein density unconditionally.
+
+## [0.3.2] - 2026-08-05
+
+### Fixed
+
+- Matched shared Shader blocks to BIRP passes with `CGINCLUDE/ENDCG`, fixed screen-space shadow and reflection-probe macros, added the BIRP normal-scale bridge, initialized inclusion density, and normalized LF line endings.
+
+## [0.3.1] - 2026-08-05
+
+### Fixed
+
+- Fixed the incorrect `HLSLINCLUDE`/`ENDCG` pairing and validated Composite in Unity 2021.3.45f2 with zero compile messages.
+
+## [0.3.0] - 2026-08-05
+
+### Added
+
+- Added the independent Chinese Composite ShaderGUI, module foldouts, texture-linked parameters, advanced material settings, and an Editor-only assembly definition without lilPBR editor dependencies.
+
+## [0.2.0] - 2026-08-05
+
+### Added and Unsupported
+
+- Ported the original URP Composite gemstone core to Built-in Render Pipeline, added the Composite entry and BIRP compatibility layer, and removed the SSAO dependency in favor of basic reflection-probe sampling.
+- The Transparent gemstone version had not yet been migrated in this release.

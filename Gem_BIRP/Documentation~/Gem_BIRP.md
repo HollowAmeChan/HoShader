@@ -178,3 +178,192 @@ MatCap 使用视角相关的 MatCap 贴图补充稳定亮层。强度遮罩读�
 
 提高背面强度，再调整背面明暗分离。对比值接近中性时，Soft Light 的调制会很弱；“预览背面输入”可以确认背面组分本身是否生成。
 
+---
+
+# HoShader Gem BIRP User Guide (English)
+
+Author: `Hollow`
+
+`HoShader/Gem/BIRP/Crystal Gem Transparent` is a transparent gemstone Shader for Unity's Built-in Render Pipeline. It provides refraction, fixed double-sided rendering, procedural normals, internal structure, fire, fill lights, and optional outline rendering. The material favors procedural algorithms over texture inputs, so start from a bundled preset whenever possible. The most useful texture input is a custom internal-field noise texture; enable `Facet Flake` when a stronger faceted sparkle is needed.
+
+## 1. Getting Started
+
+### Requirements
+
+- Unity 2021.3.18f1 or a later 2021.3 release.
+- Built-in Render Pipeline (BIRP). URP and HDRP are not supported.
+- A target platform with Shader Model 4.5 or newer.
+
+### Create a Material
+
+1. Create a Material.
+2. Set its Shader to `HoShader > Gem > BIRP > Crystal Gem Transparent`.
+3. Switch the Inspector language with `中 / EN`.
+4. Use the `Presets` menu at the top to apply a base material, then tune it for the model and scene.
+
+### Import the Showcase Scene
+
+In Package Manager, select `HoShader Gem BIRP`, expand **Samples**, and import `Gem Preset Showcase`. Unity copies the sample to `Assets/Samples/HoShader Gem BIRP/<version>/Gem Preset Showcase/`. Open `Scenes/GemPresetShowcase.unity` to view every preset. The scene includes the BIRP Post Processing 3.4.0 Bloom setup; enable Bloom for the intended presentation.
+
+## 2. Inspector Layout
+
+### Surface
+
+The Surface panel contains the base color, visibility, and normal inputs:
+
+| Parameter | Purpose |
+| --- | --- |
+| Main color / Main texture | Multiplies the texture RGB by the material color to produce the base color. |
+| Visibility mask (R) | Controls surface coverage and also participates in backface and outline coverage. |
+| Normal map / Normal strength | Changes refraction, reflection, highlights, and lighting through a tangent-space normal. |
+| Spherical normal blend | Interpolates between the texture normal and an object-space spherical normal. |
+
+Secondary Normal is an independent optional component. It generates procedural faceted normals in object space without changing geometry, transparency, or parallax. Its strength mask uses the R channel; cell density, detail depth, boundary softness, direction randomness, and seed determine the result.
+
+### Transparency
+
+#### Screen Refraction
+
+Refraction samples the BIRP screen background and offsets it using the normal and Fresnel range:
+
+| Parameter | Purpose |
+| --- | --- |
+| Index of refraction | Controls the refraction response to the material IOR. |
+| Screen offset | Controls the screen displacement caused by the normal. |
+| Base tint | Blends the refracted image toward the main color. |
+| Refraction tint | Multiplies the sampled background color. |
+| Refracted image contrast | Expands or compresses contrast around middle gray. `1` is neutral. |
+| Dispersion strength | Uses separate red, green, and blue offsets. Enable the `Dispersion` compile switch first. |
+| Blur strength / radius | Applies a fixed five-sample blur. Enable the `Blur` compile switch first. |
+
+The refraction Fresnel range is a hidden compatibility parameter retained for existing presets. It is not intended for normal user adjustment.
+
+#### Double-Sided
+
+The Shader draws the front face first, then draws the real back face with `Cull Front`. The back face reuses the complete front-face component set, skips a second screen-refraction sample, and is finally composited with the front face through Soft Light.
+
+| Parameter | Purpose |
+| --- | --- |
+| Backface strength | Controls the contribution of the backface Soft Light result. |
+| Backface tonal separation | Expands the dark and bright portions of the backface RGB before compositing. |
+| Preview backface input | Shows the processed backface before Soft Light compositing. |
+
+Zero backface strength only removes the backface's visual contribution. The pass and screen capture still exist. The result does not modify front-face alpha or clamp the color to the backface minimum.
+
+### Gem Optics
+
+#### Internal Field
+
+Internal Field is an object-space volume-stepping component. It combines a main noise texture and optional detail noise to generate internal structure, edge emission, and structure color.
+
+Recommended order:
+
+1. Set strength mask, emission, and structure contrast in **Output**.
+2. Choose the sampling space and adjust offset, stretch, and depth in **Ray Path**.
+3. Tune main-noise density, contrast, and strength in **Main Field**.
+4. Compile Secondary Field when detail is needed, then tune its noise and strength.
+5. Finish with surface noise and the glow controls.
+
+Sampling spaces are `World`, `Local`, and `LocalOneToOne`. Directional materials such as ice usually benefit from `LocalOneToOne` combined with XYZ stretch to create layers or strands.
+
+#### MatCap
+
+MatCap adds a stable view-dependent highlight layer. Its strength mask reads the R channel, and its blend modes are `Add`, `Multiply`, and `Screen`. It does not participate in internal stepping and does not change the refraction background.
+
+#### Facet Flake
+
+Facet Flake is an independent optional compile component inspired by the Flake approach in [Unlit WF Gem](https://signyamo.blog/unlitwf_gem/). It uses view-space dual checker modulation to add faceted sparkle without an extra texture. Clear hard edges and faceted normals produce clearer regions. Front and back scales are independent, so the back face can retain finer detail while remaining visible in the fixed double-sided pass.
+
+#### Inclusions
+
+Inclusions are sampled along an internal object-space ray. The current modes are:
+
+- `Marble`: soft layered cloud patterns.
+- `Veins`: banded vein structures with directional distortion.
+
+Density, depth, sharpness, and color variation control the shape. Flow speed, flow strength, and phase animate it. Sampling space controls whether the pattern follows world space, object space, or one-to-one object scale.
+
+#### Internal Caustics
+
+Internal Caustics step procedural object-space noise along the view ray and accumulate a caustic signal. The result is output through a ramp and HDR color and is independent of Internal Field, Inclusions, and Fire.
+
+Density, sharpness, threshold, and flow speed control the shape. Key Light Influence lets the signal respond to the main light and shadows. The ramp is sampled along U with V fixed at the center.
+
+#### Fire
+
+The Fire compile switch controls the fire component. It contains four additive layers:
+
+- Facet Fire: surface flashes from per-facet random directions.
+- Highlight Fire: highlight response from the main and additional lights.
+- Refraction Fire: high-cost internal spectral bounces and RGB sampling; it requires the Internal Refraction Fire switch.
+- Sparkle: an independent polygonal Voronoi sparkle layer that shares the total Fire compile switch.
+
+All four layers share the total strength mask, HDR color, saturation, and hue offset. Bounce count, bounce normal frequency, environment fire, screen-transmission fire, and the internal threshold only affect Refraction Fire. Polygon scale, density, gap, edge softness, color variation, and speed only affect Sparkle.
+
+### Lighting
+
+#### Body Lighting and Shadows
+
+Body lighting combines the BIRP main light, ambient fill, and real-time shadows and is shared by the front and back faces. Body Lighting Strength controls its influence on base transmission; Shadow Receive Strength controls shadow attenuation.
+
+The Cast Shadows switch controls the independent ShadowCaster pass. Caster Cutoff clips the shadow boundary using the visibility-mask R channel.
+
+#### Fill Light 1 / Fill Light 2
+
+The two fill lights use the same model but have completely independent material parameters. Their directions are based on the main light and spherical-harmonic ambient light, then rotate around the camera Z axis. View Rotation covers a full turn.
+
+#### Reflection and Highlight
+
+Reflection samples the BIRP environment probe; roughness selects the mip level. Reflection tint and the strength mask control its output. Highlight uses the main light, fill lights, and Fresnel to produce a low-cost bright layer with its own strength mask.
+
+### Rendering Settings
+
+#### Outline
+
+| Parameter | Purpose |
+| --- | --- |
+| Thickness mask (R) | Controls outline width per vertex or pixel. |
+| Width | Controls the outward offset. |
+| Color & opacity | Controls the HDR outline color and alpha. |
+| View thickness correction | Corrects apparent thickness near grazing angles. |
+| Vertex Color Usage | `None` ignores vertex colors; `Vertex R` controls width with R; `Vertex RGBA` uses RGB for the expansion direction and A for width. |
+| Main Color Influence | Mixes the main texture color into the outline. |
+| Light Color Influence | Mixes the main-light color into the outline. |
+| Light Contrast / Shadow Influence | Makes the outline respond to light contrast and real-time shadows. |
+
+The outline vertex-color correction follows the contract used by lilToon. The required baked vertex colors can be produced with the vertex-color baking tools in [HoTools](https://github.com/HollowAmeChan/HoTools).
+
+## 3. Texture Channel Contract
+
+| Input | Channel | Description |
+| --- | --- | --- |
+| Main texture | RGB | Surface color; alpha is not used for visibility. |
+| Visibility mask | R | Surface coverage, backface compositing, and outline coverage. |
+| Normal map | RGB | Unity tangent-space normal. |
+| Component strength masks | R | Independent masks for Internal Field, MatCap, Inclusions, Caustics, Fire, Reflection, and Highlight. |
+| Internal main/detail noise | R | Internal Field volume sampling. |
+| Surface noise | R | Internal refraction perturbation. |
+| Ramp | RGB | Fire and Caustics sample U and use the midpoint of V. |
+| MatCap | RGB | View-dependent highlight layer. |
+
+## 4. Performance and Limits
+
+| Feature | Main cost |
+| --- | --- |
+| Fixed double-sided rendering | Two transparent passes and two screen-capture operations. |
+| Screen refraction | One background sample for base refraction; three for dispersion; five for blur; up to fifteen when combined. |
+| Internal Field | Up to eight volume steps per pixel; detail noise adds a three-axis sample per step. |
+| Inclusions | Up to twenty-four internal steps per pixel. |
+| Internal Caustics | Twelve procedural volume steps per pixel. |
+| Refraction Fire | Multiple spectral branches, environment reflection, and screen sampling; the most expensive Fire layer. |
+| Outline | One additional outline pass; disabled at compile time by default. |
+
+## 5. Troubleshooting
+
+### Refraction Looks Black
+
+This is a valid screen-refraction result. The Shader no longer brightens black backgrounds with an environment color or minimum luminance. Check the scene background, GrabPass ordering, camera viewport, and screen offset.
+
+### Double-Sided Rendering Has Little Visible Effect
+
+Increase Backface Strength and then adjust Backface Tonal Separation. Soft Light is subtle near a neutral contrast value. Use Preview Backface Input to verify that the backface component itself is producing a signal.

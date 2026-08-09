@@ -19,7 +19,7 @@ HoShader 是 Shader 实验的中控仓库。仓库根目录不直接作为 Unity
 - 透明折射使用 BIRP GrabPass，已修正屏幕坐标、宽高比、边缘采样和预乘透明合成；VR 双眼采样暂未实现。
 - 内部裂痕、絮状杂质使用独立主控、强度遮罩和关键词；外部火彩拆为基础 HDR 自发光与默认关闭的高成本光谱折返。
 
-详细设计与后续顺序见 [`Gem_BIRP/Documentation~/TransparentRefractionPlan.md`](./Gem_BIRP/Documentation~/TransparentRefractionPlan.md)。
+详细设计与使用顺序见 [`Gem_BIRP/Documentation~/Gem_BIRP.md`](./Gem_BIRP/Documentation~/Gem_BIRP.md)。
 
 ## 安装 `Gem_BIRP`
 
