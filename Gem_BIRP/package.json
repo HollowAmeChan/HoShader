@@ -14,9 +14,6 @@
     "built-in-render-pipeline",
     "birp"
   ],
-  "dependencies": {
-    "com.unity.postprocessing": "3.4.0"
-  },
   "samples": [
     {
       "displayName": "Gem Preset Showcase",

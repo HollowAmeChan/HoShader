@@ -2,7 +2,7 @@
 
 作者：`Hollow`
 
-`HoShader/Gem/BIRP/Crystal Gem Transparent` 是面向 Unity Built-in Render Pipeline 的透明宝石 Shader。它提供折射、固定双面绘制、程序化法线、内部结构、火彩、补光和可选描边。
+`HoShader/Gem/BIRP/Crystal Gem Transparent` 是面向 Unity Built-in Render Pipeline 的透明宝石 Shader。它提供折射、固定双面绘制、程序化法线、内部结构、火彩、补光和可选描边。本材质倾向于使用程序化算法模拟宝石切面，尽可能少的使用贴图达到效果，因此参数可能比较难以调整，尽可能使用预设或者在预设的基础上修改。最有价值的贴图输入是使用不同的"光隙"噪声贴图
 
 本文档只描述当前版本的用户界面和运行行为。它不要求用户了解 Shader 代码，也不包含历史参数或迁移接口。
 
@@ -20,7 +20,6 @@
 2. 将 Shader 设置为 `HoShader > Gem > BIRP > Crystal Gem Transparent`。
 3. 在 Inspector 顶部切换 `中 / EN`。
 4. 使用右侧的“预设”菜单选择基础材质，再根据模型和场景微调。
-5. 只为需要的高成本组分打开编译开关，然后保存材质。
 
 包内预设位于 `Presets/`，包含冰、欧泊、粉钻、紫水晶、红宝石、绿宝石、蓝宝石和钻石等起始材质；钻石另提供柔和与切面两种 MatCap 变体。预设只写入当前 Shader 支持的属性，不依赖额外脚本。
 
@@ -28,7 +27,7 @@
 
 在 Package Manager 中选择 `HoShader Gem BIRP`，展开 Samples，然后导入 `Gem Preset Showcase`。Unity 会将展示资源复制到项目的 `Assets/Samples/HoShader Gem BIRP/<版本>/Gem Preset Showcase/`；打开 `Scenes/GemPresetShowcase.unity` 即可查看全部预设的实际效果。
 
-展示场景使用 BIRP Post Processing 3.4.0 的 Bloom，并随包自动安装该依赖。场景模型和辅助材质都包含在 Sample 中，不依赖 Warudo、lilToon、Poiyomi 或 HoUnityTools。
+展示场景包含 BIRP Post Processing 3.4.0 的 Bloom 配置，但包不声明任何外部依赖。未安装 Post Processing 的工程仍可导入和打开场景，只是相关 Volume 和 Post Process Layer 会显示为缺失组件。场景模型和辅助材质都包含在 Sample 中，不依赖 Warudo、lilToon、Poiyomi 或 HoUnityTools。
 
 ## 2. 编译开关与预设
 
@@ -170,6 +169,8 @@ MatCap 使用视角相关的 MatCap 贴图补充稳定亮层。强度遮罩读�
 
 其余标准材质设置（渲染队列、GPU 实例化、双面全局照明等）由 Unity Material Inspector 管理。透明材质通常应放在 Transparent 队列，并根据场景排序检查结果。
 
+描边使用的顶点色修正需求与liltoon的修正模式一致。可以使用另一个仓库中的顶点色烘焙功能制作：https://github.com/HollowAmeChan/HoTools
+
 ## 4. 纹理通道约定
 
 | 输入 | 使用通道 | 说明 |
@@ -185,16 +186,7 @@ MatCap 使用视角相关的 MatCap 贴图补充稳定亮层。强度遮罩读�
 
 没有专用贴图时使用白色遮罩；黑色遮罩会关闭对应组分。更换材质或复制旧材质后，应检查贴图是否仍然位于正确的 R 通道。
 
-## 5. 推荐调参顺序
-
-1. 先设置主贴图、主色、可见性遮罩和法线。
-2. 在光照中建立主体明暗，再调整反射和高光。
-3. 打开屏幕折射，先调折射率和屏幕偏移，再调染色和画面对比。
-4. 需要内部结构时只打开一个高成本组分，先完成光隙或絮状，再加入焦散和火彩。
-5. 最后加入补光和描边，用较低强度保持主光层次。
-6. 调整完成后关闭不使用的编译开关，并重新保存材质。
-
-## 6. 性能与限制
+## 5. 性能与限制
 
 | 功能 | 主要成本 |
 | --- | --- |
@@ -208,7 +200,7 @@ MatCap 使用视角相关的 MatCap 贴图补充稳定亮层。强度遮罩读�
 
 GrabPass 是屏幕空间近似，不提供真实厚度、多次光线折射或对其他物体的焦散投射。透明物体排序、摄像机视口边界、反射探针和 VR 双眼采样都应在目标工程中实际验证。
 
-## 7. 常见问题
+## 6. 常见问题
 
 ### 折射看起来是黑色
 
@@ -225,11 +217,3 @@ GrabPass 是屏幕空间近似，不提供真实厚度、多次光线折射或�
 ### 描边断裂或出现黑缝
 
 降低描边宽度和视角厚度修正，检查网格法线是否连续。需要艺术化方向时使用 `VertexRGBA`，将烘焙方向写入 RGB、宽度写入 A。
-
-### 预设菜单为空
-
-确认材质使用的是 `Crystal Gem Transparent`，并且包内 `Presets/` 文件夹没有被移动或重命名。预设菜单按当前 Shader 查找材质，不会读取其他 Shader 的材质。
-
-### 修改编译开关后材质显示旧效果
-
-等待 Unity 完成 Shader 重新编译，再重新选择材质或切换 Inspector。编译开关改变的是 Shader 变体，不是普通运行时浮点参数。
