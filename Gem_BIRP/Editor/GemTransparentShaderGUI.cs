@@ -704,7 +704,7 @@ namespace HoShader.GemBIRP.Editor
             int nextIndex = EditorGUILayout.Popup(GetPropertyDisplayName(property), currentIndex, labels);
             if (EditorGUI.EndChangeCheck())
             {
-                materialEditor.RegisterPropertyChangeUndo(undoLabel);
+                MaterialEditor.RegisterPropertyChangeUndo(undoLabel);
                 property.floatValue = nextIndex;
             }
             EditorGUI.showMixedValue = false;
