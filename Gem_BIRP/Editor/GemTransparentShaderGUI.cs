@@ -289,7 +289,10 @@ namespace HoShader.GemBIRP.Editor
 
                             DrawSection("internal-path", "section.internalPath", delegate
                             {
-                                DrawProperty("_VolumeSpace");
+                                DrawIndexedPopup(
+                                    "_VolumeSpace",
+                                    new[] { T("enum.world"), T("enum.local"), T("enum.localOneToOne") },
+                                    T("property.volumeSpace"));
                                 DrawVector3("_VolumeOffset");
                                 DrawVector3("_VolumeStretch");
                                 DrawProperty("_InternalRayBend");
@@ -322,7 +325,10 @@ namespace HoShader.GemBIRP.Editor
                         {
                             DrawTexture("_MatCapTex", "_MatCapColor");
                             DrawTexture("_MatCapStrengthMask", "_MatCapStrength");
-                            DrawProperty("_MatCapBlendMode");
+                            DrawIndexedPopup(
+                                "_MatCapBlendMode",
+                                new[] { T("enum.add"), T("enum.multiply"), T("enum.screen") },
+                                T("property.matcapBlendMode"));
                         });
 
                     DrawComponentSection(FlakeComponent, delegate
@@ -361,7 +367,10 @@ namespace HoShader.GemBIRP.Editor
                             new[] { "_FiberSpace", "_FiberOffset" },
                             delegate
                             {
-                                DrawProperty("_FiberSpace");
+                                DrawIndexedPopup(
+                                    "_FiberSpace",
+                                    new[] { T("enum.world"), T("enum.local"), T("enum.localOneToOne") },
+                                    T("property.fiberSpace"));
                                 DrawVector3("_FiberOffset");
                             });
                         DrawResettableSection(
@@ -370,7 +379,11 @@ namespace HoShader.GemBIRP.Editor
                             new[] { "_FiberMode", "_FiberScale", "_FiberDepth", "_FiberSharpness" },
                             delegate
                             {
-                                DrawProperties("_FiberMode", "_FiberScale", "_FiberDepth", "_FiberSharpness");
+                                DrawIndexedPopup(
+                                    "_FiberMode",
+                                    new[] { T("enum.marble"), T("enum.veins") },
+                                    T("property.fiberMode"));
+                                DrawProperties("_FiberScale", "_FiberDepth", "_FiberSharpness");
                             });
                         DrawResettableSection(
                             "fiber-color",
@@ -512,7 +525,11 @@ namespace HoShader.GemBIRP.Editor
                         DrawTexture("_OutlineMaskTex", "_OutlineWidth");
                         DrawProperties(
                             "_OutlineColor", "_OutlineAngleCorrection", "_OutlineMainColorMix",
-                            "_OutlineVertexColorMode", "_OutlineLightColorMix", "_OutlineLightStrength", "_OutlineShadowReceive");
+                            "_OutlineLightColorMix", "_OutlineLightStrength", "_OutlineShadowReceive");
+                        DrawIndexedPopup(
+                            "_OutlineVertexColorMode",
+                            new[] { T("enum.none"), T("enum.vertexR"), T("enum.vertexRGBA") },
+                            T("property.outlineVertexColorMode"));
                     });
                     DrawStandardMaterialSettings();
                 });
@@ -687,7 +704,7 @@ namespace HoShader.GemBIRP.Editor
             int nextIndex = EditorGUILayout.Popup(GetPropertyDisplayName(property), currentIndex, labels);
             if (EditorGUI.EndChangeCheck())
             {
-                MaterialEditor.RegisterPropertyChangeUndo(undoLabel);
+                materialEditor.RegisterPropertyChangeUndo(undoLabel);
                 property.floatValue = nextIndex;
             }
             EditorGUI.showMixedValue = false;
