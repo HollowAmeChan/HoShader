@@ -3,6 +3,63 @@
 
 #define GEM_SAMPLE_MASK_TEXTURE(textureName, uv) UNITY_SAMPLE_TEX2D_SAMPLER(textureName, _OpacityMaskTex, uv)
 
+static const float GEM_NORMALIZE_EPSILON = 1e-8;
+static const float GEM_VECTOR_EPSILON = 0.0001;
+static const half GEM_PARAMETER_EPSILON = 0.001h;
+static const half GEM_SIGNAL_EPSILON = 0.0001h;
+static const float GEM_SCREEN_EPSILON = 1e-5;
+static const float GEM_SCREEN_OFFSET_EPSILON = 1e-6;
+static const half GEM_PI = 3.14159265h;
+static const half GEM_TWO_PI = 6.2831853h;
+static const half3 GEM_LUMINANCE_WEIGHTS = half3(0.2126h, 0.7152h, 0.0722h);
+static const half GEM_ENVIRONMENT_MAX_MIP = 6.0h;
+
+static const half GEM_OUTLINE_ALPHA_CUTOFF = 0.001h;
+static const half GEM_OUTLINE_MIN_PROJECTED_NORMAL = 0.35h;
+static const half GEM_OUTLINE_LIGHT_FLOOR = 0.35h;
+static const float GEM_FACET_FEATURE_MIN = 0.12;
+static const float GEM_FACET_FEATURE_MAX = 0.88;
+static const half GEM_FACET_EDGE_MIN = 0.012h;
+static const half GEM_FACET_EDGE_MAX = 0.32h;
+static const half GEM_FACET_DEPTH_SCALE = 1.5h;
+
+static const int GEM_FIELD_STEP_COUNT = 8;
+static const float GEM_FIELD_STEP_SIZE = 0.125;
+static const half GEM_FIELD_MAIN_GAIN = 1.45h;
+static const half GEM_FIELD_DETAIL_GAIN = 2.0h;
+static const int GEM_FIBER_FOLD_ITERATIONS = 6;
+static const int GEM_FIBER_STEP_COUNT = 24;
+static const float GEM_FIBER_STEP_SIZE = 1.0 / 24.0;
+static const float GEM_FIBER_MIN_RADIUS = 0.35;
+static const float GEM_FIBER_ENTRY_SCALE = 0.002;
+static const float GEM_FIBER_MIN_ENTRY_OFFSET = 0.001;
+
+static const float GEM_SCREEN_BORDER_TEXELS = 1.5;
+static const half GEM_REFRACTION_OFFSET_SCALE = 1.35h;
+static const half GEM_REFLECTION_FRESNEL_POWER = 0.31h;
+static const int GEM_CAUSTICS_STEP_COUNT = 12;
+static const float GEM_CAUSTICS_TRAVEL_DISTANCE = 0.82;
+static const float GEM_CAUSTICS_ORIGIN_OFFSET = 0.012;
+static const half GEM_CAUSTICS_NORMALIZATION = 4.8h;
+static const half GEM_CAUSTICS_CENTER_WEIGHT = 0.35h;
+static const half GEM_CAUSTICS_SLICE_BASE = 0.75h;
+static const half GEM_CAUSTICS_SLICE_VARIATION = 0.25h;
+
+static const int GEM_FIRE_MAX_BOUNCES = 4;
+static const int GEM_FIRE_SPECTRAL_SAMPLE_COUNT = 3;
+static const half GEM_FIRE_FACET_SIGNAL_GAIN = 1.2h;
+static const half GEM_FIRE_FACET_NORMAL_BLEND = 0.82h;
+static const half GEM_FIRE_INTERNAL_EDGE_OFFSET = 0.5h;
+static const half GEM_FIRE_INTERNAL_EDGE_WEIGHT = 0.45h;
+static const half GEM_FIRE_INTERNAL_EDGE_GAIN = 1.35h;
+static const half GEM_FIRE_BOUNCE_STEP = 0.137h;
+static const half GEM_FIRE_BOUNCE_SPECTRAL_STEP = 0.31h;
+static const half GEM_FIRE_TRACE_NORMAL_BLEND = 0.55h;
+static const float GEM_SPARKLE_CELL_JITTER = 0.82;
+
+static const half GEM_FILL_TRANSITION_MAX = 0.22h;
+static const half GEM_FILL_TRANSITION_MIN = 0.015h;
+
 struct GemPositionInputs
 {
     float3 positionWS;
@@ -26,7 +83,7 @@ struct GemLight
 
 half3 GemSafeNormalize(float3 value)
 {
-    return normalize(value + 1e-8);
+    return normalize(value + GEM_NORMALIZE_EPSILON);
 }
 
 float GemOddNegativeScale()
@@ -103,7 +160,7 @@ GemLight GemGetAdditionalLight(uint lightIndex, float3 positionWS)
             unity_4LightPosY0[lightIndex],
             unity_4LightPosZ0[lightIndex]);
         float3 lightVector = lightPosition - positionWS;
-        float distanceSquared = max(dot(lightVector, lightVector), 0.0001);
+        float distanceSquared = max(dot(lightVector, lightVector), GEM_VECTOR_EPSILON);
         result.direction = GemSafeNormalize(lightVector);
         result.distanceAttenuation = rcp(1.0h + distanceSquared * unity_4LightAtten0[lightIndex]);
         result.color = unity_LightColor[lightIndex].rgb;
@@ -114,7 +171,7 @@ GemLight GemGetAdditionalLight(uint lightIndex, float3 positionWS)
 
 half3 GemSampleEnvironmentReflection(float3 reflectionDirection, half perceptualRoughness, half occlusion)
 {
-    half reflectionMip = saturate(perceptualRoughness) * 6.0h;
+    half reflectionMip = saturate(perceptualRoughness) * GEM_ENVIRONMENT_MAX_MIP;
     half4 encoded = UNITY_SAMPLE_TEXCUBE_LOD(unity_SpecCube0, reflectionDirection, reflectionMip);
     return DecodeHDR(encoded, unity_SpecCube0_HDR) * occlusion;
 }
@@ -220,7 +277,7 @@ float2 GemRotate2(float2 value, float angle)
 
 half3 GemSaturateColor(half3 color, half saturation)
 {
-    half luminance = dot(color, half3(0.2126h, 0.7152h, 0.0722h));
+    half luminance = dot(color, GEM_LUMINANCE_WEIGHTS);
     return max(lerp(half3(luminance, luminance, luminance), color, max(saturation, 0.0h)), half3(0.0h, 0.0h, 0.0h));
 }
 
@@ -278,7 +335,10 @@ GemOutlineVaryings GemVertOutline(GemAttributes input)
     }
     half viewNormal = abs(dot(outlineDirectionWS, GemSafeNormalize(_WorldSpaceCameraPos - positionWS)));
     half projectedNormal = sqrt(max(1.0h - viewNormal * viewNormal, 0.0h));
-    half angleCorrection = lerp(1.0h, rcp(max(projectedNormal, 0.35h)), saturate(_OutlineAngleCorrection));
+    half angleCorrection = lerp(
+        1.0h,
+        rcp(max(projectedNormal, GEM_OUTLINE_MIN_PROJECTED_NORMAL)),
+        saturate(_OutlineAngleCorrection));
     positionWS += outlineDirectionWS * max(_OutlineWidth, 0.0h) * widthMask * angleCorrection;
     output.positionCS = UnityWorldToClipPos(positionWS);
     output.uv = input.uv;
@@ -296,7 +356,7 @@ half4 GemFragOutline(GemOutlineVaryings input) : SV_Target
     half4 mainTex = tex2D(_MainTex, input.uv * _MainTex_ST.xy + _MainTex_ST.zw);
     half visibility = UNITY_SAMPLE_TEX2D(_OpacityMaskTex, input.uv * _OpacityMaskTex_ST.xy + _OpacityMaskTex_ST.zw).r;
     half alpha = saturate(_OutlineColor.a) * visibility * input.widthMask;
-    clip(alpha - 0.001h);
+    clip(alpha - GEM_OUTLINE_ALPHA_CUTOFF);
     half3 mainColor = saturate(mainTex.rgb * _BaseColor.rgb);
     half3 color = lerp(_OutlineColor.rgb, _OutlineColor.rgb * mainColor, saturate(_OutlineMainColorMix));
 
@@ -306,7 +366,10 @@ half4 GemFragOutline(GemOutlineVaryings input) : SV_Target
         : (_WorldSpaceLightPos0.xyz - input.positionWS);
     half3 lightDirection = GemSafeNormalize(lightVector);
     half lightResponse = saturate(dot(input.normalWS, lightDirection));
-    half lightFactor = lerp(1.0h, lerp(0.35h, 1.0h, lightResponse), saturate(_OutlineLightStrength));
+    half lightFactor = lerp(
+        1.0h,
+        lerp(GEM_OUTLINE_LIGHT_FLOOR, 1.0h, lightResponse),
+        saturate(_OutlineLightStrength));
     half3 lightColor = lerp(half3(1.0h, 1.0h, 1.0h), max(_LightColor0.rgb, half3(0.0h, 0.0h, 0.0h)), saturate(_OutlineLightColorMix));
     half shadow = GemResolveShadowAttenuation(GemSampleMainShadow(input.positionWS));
     color *= lightColor * lightFactor * lerp(1.0h, shadow, saturate(_OutlineShadowReceive));
@@ -357,7 +420,7 @@ half3x3 GemTangentToWorld(GemVaryings input)
 
 half GemFresnel(half3 normalWS, half3 viewDirWS, half power)
 {
-    return pow(saturate(1.0h - dot(normalWS, viewDirWS)), max(power, 0.001h));
+    return pow(saturate(1.0h - dot(normalWS, viewDirWS)), max(power, GEM_PARAMETER_EPSILON));
 }
 
 half3 GemApplyFacetNormal(GemVaryings input, half3 baseNormalWS);
@@ -386,7 +449,7 @@ float3 GemFacetNormalHash3(float3 value)
 
 float3 GemFacetNormalCellFeature(float3 cell)
 {
-    return lerp(0.12, 0.88, GemFacetNormalHash3(cell));
+    return lerp(GEM_FACET_FEATURE_MIN, GEM_FACET_FEATURE_MAX, GemFacetNormalHash3(cell));
 }
 
 float3 GemFacetNormalCellDirection(float3 cell)
@@ -448,7 +511,7 @@ half3 GemApplyFacetNormal(GemVaryings input, half3 baseNormalWS)
     }
 
     half edgeGap = (half)(sqrt(max(secondDistance, 0.0)) - sqrt(max(nearestDistance, 0.0)));
-    half edgeWidth = lerp(0.012h, 0.32h, saturate(_FacetNormalEdgeSoftness));
+    half edgeWidth = lerp(GEM_FACET_EDGE_MIN, GEM_FACET_EDGE_MAX, saturate(_FacetNormalEdgeSoftness));
     half interiorMask = smoothstep(0.0h, edgeWidth, max(edgeGap, 0.0h));
 
     float3 baseNormalOS = GemSafeNormalize(mul((float3x3)unity_WorldToObject, baseNormalWS));
@@ -459,17 +522,17 @@ half3 GemApplyFacetNormal(GemVaryings input, half3 baseNormalWS)
         randomDirection,
         saturate(_FacetNormalRandomness)));
     float3 tangentDirection = detailDirection - baseNormalOS * dot(detailDirection, baseNormalOS);
-    if (dot(tangentDirection, tangentDirection) <= 0.0001)
+    if (dot(tangentDirection, tangentDirection) <= GEM_VECTOR_EPSILON)
     {
         tangentDirection = GemSafeNormalize(cross(baseNormalOS, float3(0.0, 1.0, 0.0)));
-        if (dot(tangentDirection, tangentDirection) <= 0.0001)
+        if (dot(tangentDirection, tangentDirection) <= GEM_VECTOR_EPSILON)
         {
             tangentDirection = GemSafeNormalize(cross(baseNormalOS, float3(1.0, 0.0, 0.0)));
         }
     }
 
     float3 detailNormalOS = GemSafeNormalize(
-        baseNormalOS + tangentDirection * saturate(_FacetNormalDepth) * 1.5);
+        baseNormalOS + tangentDirection * saturate(_FacetNormalDepth) * GEM_FACET_DEPTH_SCALE);
     float3 detailNormalWS = GemSafeNormalize(UnityObjectToWorldNormal(detailNormalOS));
     half blend = strength * interiorMask;
     return GemSafeNormalize(lerp(baseNormalWS, detailNormalWS, blend));
@@ -542,19 +605,19 @@ half2 CrystalInternalField(GemVaryings input, GemSurface surface)
     float3 rayDir = GemSafeNormalize(-viewDirection);
     float eta = saturate(1.0 - (surfaceNoise / max(_InternalRayBend, 0.001)));
     float3 bentDir = refract(rayDir, GemSafeNormalize(normal), eta);
-    if (dot(bentDir, bentDir) > 0.0001)
+    if (dot(bentDir, bentDir) > GEM_VECTOR_EPSILON)
     {
         rayDir = GemSafeNormalize(bentDir);
     }
 
     half mainMask = 0.0h;
     half secondaryMask = 0.0h;
-    float stepDistance = _StepLength * 0.125;
+    float stepDistance = _StepLength * GEM_FIELD_STEP_SIZE;
 
     [unroll]
-    for (int i = 0; i < 8; i++)
+    for (int i = 0; i < GEM_FIELD_STEP_COUNT; i++)
     {
-        float stepT = (i + 0.5) * 0.125;
+        float stepT = (i + 0.5) * GEM_FIELD_STEP_SIZE;
         float3 samplePosition = position + rayDir * (stepDistance * (i + 1));
         float2 uvX = samplePosition.yz * _VolumeNoiseScale;
         float2 uvY = samplePosition.zx * _VolumeNoiseScale;
@@ -569,10 +632,12 @@ half2 CrystalInternalField(GemVaryings input, GemSurface surface)
         #endif
 
         half stepFade = saturate(1.0h - stepT * _FieldStepFade);
-        half mainSample = pow(saturate(mainNoise), max(_VolumeMainPower, 0.001h)) * _VolumeMainMultiply * 1.45h;
+        half mainSample = pow(
+            saturate(mainNoise),
+            max(_VolumeMainPower, GEM_PARAMETER_EPSILON)) * _VolumeMainMultiply * GEM_FIELD_MAIN_GAIN;
         mainMask += saturate(pow(saturate(mainSample), _FieldShapePower)) * stepFade;
         #if defined(_GEM_INTERNAL_CRACKS_DETAIL)
-            half secondarySample = saturate(secondaryNoise) * _VolumeSecondaryStrength * 2.0h;
+            half secondarySample = saturate(secondaryNoise) * _VolumeSecondaryStrength * GEM_FIELD_DETAIL_GAIN;
             secondaryMask += saturate(secondarySample) * stepFade;
         #endif
     }
@@ -585,8 +650,10 @@ half CrystalGlowMask(GemSurface surface)
     half volumeMask = saturate(surface.fieldMain + surface.fieldSecondary);
     half edgeMask = max(_GlowEdgeWeight, 0.0h);
     half fresnelMask = surface.fresnel * saturate(_GlowFresnelWeight);
-    half mask = saturate(pow(saturate(volumeMask), max(_GlowVolumePower, 0.001h)) + edgeMask + fresnelMask);
-    half contrast = max(_GlowContrast, 0.001h);
+    half mask = saturate(pow(
+        saturate(volumeMask),
+        max(_GlowVolumePower, GEM_PARAMETER_EPSILON)) + edgeMask + fresnelMask);
+    half contrast = max(_GlowContrast, GEM_PARAMETER_EPSILON);
     return saturate((mask - 0.5h) * contrast + 0.5h);
 }
 
@@ -598,11 +665,12 @@ FieldGlow CrystalResolveFieldGlow(GemVaryings input, GemSurface surface)
     half volumeMask = saturate(surface.fieldMain + surface.fieldSecondary);
     half glowMask = CrystalGlowMask(surface);
     half threshold1 = saturate(_GlowThreshold1);
-    half threshold2 = max(saturate(_GlowThreshold2), threshold1 + 0.001h);
-    half lowerSpan = max(threshold1, 0.001h);
+    half threshold2 = max(saturate(_GlowThreshold2), threshold1 + GEM_PARAMETER_EPSILON);
+    half lowerSpan = max(threshold1, GEM_PARAMETER_EPSILON);
     half3 ramp = glowMask < threshold1
         ? lerp(_GlowColor0.rgb, _GlowColor1.rgb, saturate(glowMask / lowerSpan))
-        : lerp(_GlowColor1.rgb, _GlowColor2.rgb, saturate((glowMask - threshold1) / max(threshold2 - threshold1, 0.001h)));
+        : lerp(_GlowColor1.rgb, _GlowColor2.rgb, saturate(
+            (glowMask - threshold1) / max(threshold2 - threshold1, GEM_PARAMETER_EPSILON)));
 
     half crackMask = GEM_SAMPLE_MASK_TEXTURE(
         _CrackStrengthMask,
@@ -711,7 +779,7 @@ half FiberDepth()
 
 half FiberMode()
 {
-    return floor(GemClamp(_FiberMode, 0.0h, 2.0h) + 0.5h);
+    return floor(GemClamp(_FiberMode, 0.0h, 1.0h) + 0.5h);
 }
 
 half FiberFlowSpeed()
@@ -797,13 +865,15 @@ bool FiberBuildRay(GemVaryings input, GemSurface surface, out FiberRay ray)
     float surfaceNoise = max(GemRefractionSurfaceNoise(input, surface.viewDirWS), 0.001);
     float eta = saturate(1.0 - (surfaceNoise / max(_InternalRayBend, 0.001)));
     float3 refractedDirectionOS = refract(rayDirectionOS, normalOS, eta);
-    if (dot(refractedDirectionOS, refractedDirectionOS) > 0.0001)
+    if (dot(refractedDirectionOS, refractedDirectionOS) > GEM_VECTOR_EPSILON)
     {
         rayDirectionOS = GemSafeNormalize(refractedDirectionOS);
     }
 
-    float radius = max(length(surfaceOS), 0.35);
-    float3 entryOS = surfaceOS + rayDirectionOS * max(radius * 0.002, 0.001);
+    float radius = max(length(surfaceOS), GEM_FIBER_MIN_RADIUS);
+    float3 entryOS = surfaceOS + rayDirectionOS * max(
+        radius * GEM_FIBER_ENTRY_SCALE,
+        GEM_FIBER_MIN_ENTRY_OFFSET);
     float2 sphereHit = GemSphereIntersection(entryOS, rayDirectionOS, radius);
 
     ray.entryOS = entryOS;
@@ -811,10 +881,10 @@ bool FiberBuildRay(GemVaryings input, GemSurface surface, out FiberRay ray)
     ray.radius = radius;
     ray.coverage = FiberCoverage();
     ray.travelDistance = max(sphereHit.y, 0.0) * ray.coverage;
-    return ray.travelDistance > 0.0001;
+    return ray.travelDistance > GEM_VECTOR_EPSILON;
 }
 
-float FiberFractalDensity(float3 position)
+float FiberVeinWarpDensity(float3 position)
 {
     float2 foldParams = FiberFoldParams(0.7, -0.7);
     float3 p = position * FiberScale();
@@ -822,7 +892,7 @@ float FiberFractalDensity(float3 position)
     float density = 0.0;
 
     [unroll]
-    for (int i = 0; i < 6; i++)
+    for (int i = 0; i < GEM_FIBER_FOLD_ITERATIONS; i++)
     {
         p = foldParams.x * abs(p) / max(dot(p, p), 0.001) + foldParams.y;
         p.yz = float2(p.y * p.y - p.z * p.z, 2.0 * p.y * p.z);
@@ -853,7 +923,7 @@ float FiberMarbleDensity(float3 position)
 float FiberVeinDensity(float3 position)
 {
     float3 p = position * FiberScale();
-    float folded = FiberFractalDensity(position * 0.75);
+    float folded = FiberVeinWarpDensity(position * 0.75);
     float veinA = sin(dot(p, float3(7.13, 11.71, 5.41)) + folded * 4.0);
     float veinB = sin(dot(p.zxy, float3(13.31, 4.17, 8.69)) - folded * 2.5);
     float bands = 1.0 - abs(veinA * 0.65 + veinB * 0.35);
@@ -863,11 +933,6 @@ float FiberVeinDensity(float3 position)
 half FiberDensity(float3 normalizedSample, half mode)
 {
     if (mode < 0.5h)
-    {
-        return FiberFractalDensity(normalizedSample);
-    }
-
-    if (mode < 1.5h)
     {
         return FiberMarbleDensity(normalizedSample);
     }
@@ -897,21 +962,6 @@ half FiberPhase(float3 normalizedSample, float stepT)
     return saturate(0.5h + 0.25h * (phaseA + phaseB));
 }
 
-half3 FiberPaletteBase(half density, half phase)
-{
-    half variation = saturate(_FiberColorVariation);
-    half paletteMask = saturate(phase * 0.55h + density * 0.45h);
-    return max(lerp(_FiberMainColor.rgb, _FiberSecondaryColor.rgb, paletteMask * variation), half3(0.0h, 0.0h, 0.0h));
-}
-
-half3 FiberPaletteColor(half density, half phase)
-{
-    half variation = saturate(_FiberColorVariation);
-    half3 paletteBase = FiberPaletteBase(density, phase);
-    half3 densityProfile = half3(density * density, density, density * density * density);
-    return paletteBase * lerp(half3(density, density, density), densityProfile, variation);
-}
-
 half3 FiberMarblePaletteColor(half density, half phase)
 {
     half variation = saturate(_FiberColorVariation);
@@ -933,11 +983,6 @@ half3 FiberSampleColor(half density, half phase, half mode)
 {
     if (mode < 0.5h)
     {
-        return FiberPaletteColor(density, phase);
-    }
-
-    if (mode < 1.5h)
-    {
         return FiberMarblePaletteColor(density, phase);
     }
 
@@ -948,11 +993,6 @@ half FiberPersistence(half mode)
 {
     if (mode < 0.5h)
     {
-        return 0.985h;
-    }
-
-    if (mode < 1.5h)
-    {
         return 0.99h;
     }
 
@@ -961,17 +1001,12 @@ half FiberPersistence(half mode)
 
 half FiberStepWeight(half density, half coverage, half mode)
 {
-    if (mode < 1.5h && mode >= 0.5h)
+    if (mode < 0.5h)
     {
         return lerp(0.035h, 0.06h, coverage);
     }
 
-    if (mode >= 1.5h)
-    {
-        return density * lerp(0.065h, 0.105h, coverage);
-    }
-
-    return density * lerp(0.045h, 0.075h, coverage);
+    return density * lerp(0.065h, 0.105h, coverage);
 }
 
 half3 CrystalDynamicFibers(GemVaryings input, GemSurface surface)
@@ -997,9 +1032,9 @@ half3 CrystalDynamicFibers(GemVaryings input, GemSurface surface)
     half persistence = FiberPersistence(mode);
 
     [unroll]
-    for (int i = 0; i < 24; i++)
+    for (int i = 0; i < GEM_FIBER_STEP_COUNT; i++)
     {
-        float stepT = (i + 0.5) * (1.0 / 24.0);
+        float stepT = (i + 0.5) * GEM_FIBER_STEP_SIZE;
         float3 sampleOS = ray.entryOS + ray.directionOS * (ray.travelDistance * stepT);
         float3 normalizedSample = sampleOS / ray.radius;
         float3 fiberSample = FiberResolveSamplePosition(sampleOS) / ray.radius;
@@ -1010,44 +1045,54 @@ half3 CrystalDynamicFibers(GemVaryings input, GemSurface surface)
         accumulated = accumulated * persistence + sampleColor * FiberStepWeight(density, ray.coverage, mode);
     }
 
-    half volumeMask = saturate(dot(accumulated, half3(0.2126h, 0.7152h, 0.0722h)));
+    half volumeMask = saturate(dot(accumulated, GEM_LUMINANCE_WEIGHTS));
     half fresnelWeight = saturate(lerp(1.0h, surface.fresnel + volumeMask, saturate(_FiberFresnel)));
     return accumulated * GemClamp(_FiberBrightness, 0.0h, 4.0h) * fresnelWeight * impurityStrength;
 }
 
 half3 GemApplyContrast(half3 color, half contrast)
 {
-    half safeContrast = max(contrast, 0.001h);
+    half safeContrast = max(contrast, GEM_PARAMETER_EPSILON);
     return max((color - 0.5h) * safeContrast + 0.5h, half3(0.0h, 0.0h, 0.0h));
 }
 
 float2 GemGetScreenUV(GemVaryings input)
 {
-    return input.grabPosition.xy / max(input.grabPosition.w, 1e-5);
+    return input.grabPosition.xy / max(input.grabPosition.w, GEM_SCREEN_EPSILON);
 }
 
 float2 GemClampScreenUV(float2 uv)
 {
-    float2 border = max(_GemBackgroundTexture_TexelSize.xy * 1.5, float2(1e-5, 1e-5));
+    float2 border = max(
+        _GemBackgroundTexture_TexelSize.xy * GEM_SCREEN_BORDER_TEXELS,
+        float2(GEM_SCREEN_EPSILON, GEM_SCREEN_EPSILON));
     return clamp(uv, border, 1.0 - border);
 }
 
 float GemScreenOffsetValidity(float2 baseUV, float2 offset)
 {
-    float2 border = max(_GemBackgroundTexture_TexelSize.xy * 1.5, float2(1e-5, 1e-5));
+    float2 border = max(
+        _GemBackgroundTexture_TexelSize.xy * GEM_SCREEN_BORDER_TEXELS,
+        float2(GEM_SCREEN_EPSILON, GEM_SCREEN_EPSILON));
     float2 safeMin = border;
     float2 safeMax = 1.0 - border;
     float2 room = lerp(baseUV - safeMin, safeMax - baseUV, step(0.0, offset));
     float2 requested = abs(offset);
-    float2 axisValidity = saturate(room / max(requested, float2(1e-6, 1e-6)));
-    axisValidity = max(axisValidity, 1.0 - step(float2(1e-6, 1e-6), requested));
+    float2 axisValidity = saturate(room / max(
+        requested,
+        float2(GEM_SCREEN_OFFSET_EPSILON, GEM_SCREEN_OFFSET_EPSILON)));
+    axisValidity = max(
+        axisValidity,
+        1.0 - step(float2(GEM_SCREEN_OFFSET_EPSILON, GEM_SCREEN_OFFSET_EPSILON), requested));
     float validity = min(axisValidity.x, axisValidity.y);
     return validity * validity * (3.0 - 2.0 * validity);
 }
 
 float2 GemApplySafeScreenOffset(float2 baseUV, float2 offset, float validity)
 {
-    float2 border = max(_GemBackgroundTexture_TexelSize.xy * 1.5, float2(1e-5, 1e-5));
+    float2 border = max(
+        _GemBackgroundTexture_TexelSize.xy * GEM_SCREEN_BORDER_TEXELS,
+        float2(GEM_SCREEN_EPSILON, GEM_SCREEN_EPSILON));
     return clamp(baseUV + offset * validity, border, 1.0 - border);
 }
 
@@ -1101,14 +1146,18 @@ half3 CrystalRefraction(GemVaryings input, GemSurface surface, float2 screenUV)
         : surface.normalWS;
     float2 normalVS = mul((float3x3)UNITY_MATRIX_V, facingNormalWS).xy;
     half ndotv = saturate(dot(facingNormalWS, surface.viewDirWS));
-    half refractionFresnel = pow(saturate(1.0h - ndotv), max(_RefractionFresnelPower, 0.001h));
+    half refractionFresnel = pow(
+        saturate(1.0h - ndotv),
+        max(_RefractionFresnelPower, GEM_PARAMETER_EPSILON));
     half iorWeight = lerp(0.55h, 1.0h, saturate((_IOR - 1.0h) / 1.5h));
     float2 aspectCorrection = float2(
-        _GemBackgroundTexture_TexelSize.x / max(_GemBackgroundTexture_TexelSize.y, 1e-6),
+        _GemBackgroundTexture_TexelSize.x / max(
+            _GemBackgroundTexture_TexelSize.y,
+            GEM_SCREEN_OFFSET_EPSILON),
         1.0);
     float2 offset = normalVS
         * aspectCorrection
-        * (_RefractionDistortion * refractionFresnel * 1.35h * iorWeight);
+        * (_RefractionDistortion * refractionFresnel * GEM_REFRACTION_OFFSET_SCALE * iorWeight);
     float2 centerUV = GemResolveSafeScreenUV(screenUV, offset);
     half3 refracted = half3(0.0h, 0.0h, 0.0h);
     #if defined(_GEM_REFRACTION_BLUR)
@@ -1181,36 +1230,36 @@ half3 CrystalInternalCaustics(GemVaryings input, GemSurface surface)
     }
 
     float timeOffset = _Time.y * _CausticsFlowSpeed;
-    float causticsScale = max(_CausticsScale, 0.001h);
+    float causticsScale = max(_CausticsScale, GEM_PARAMETER_EPSILON);
     float3 viewDirectionOS = GemSafeNormalize(mul((float3x3)unity_WorldToObject, surface.viewDirWS));
     float3 rayDirectionOS = GemSafeNormalize(-viewDirectionOS);
-    float travelDistance = 0.82;
-    float stepDistance = travelDistance / 12.0;
-    float3 rayOriginOS = input.positionOS + rayDirectionOS * 0.012;
+    float stepDistance = GEM_CAUSTICS_TRAVEL_DISTANCE / GEM_CAUSTICS_STEP_COUNT;
+    float3 rayOriginOS = input.positionOS + rayDirectionOS * GEM_CAUSTICS_ORIGIN_OFFSET;
     half sharpness = saturate(_CausticsSharpness);
     half threshold = saturate(_CausticsThreshold);
     half accumulated = 0.0h;
 
-    // March from the visible surface into the gem. Accumulating depth slices is
-    // what makes the effect read as internal light instead of a surface pattern.
+    // Depth accumulation keeps the caustics inside the volume instead of on the surface.
     [unroll]
-    for (int i = 0; i < 12; i++)
+    for (int i = 0; i < GEM_CAUSTICS_STEP_COUNT; i++)
     {
-        half depth = (i + 0.5h) / 12.0h;
+        half depth = (i + 0.5h) / GEM_CAUSTICS_STEP_COUNT;
         float3 samplePosition = rayOriginOS + rayDirectionOS * (stepDistance * (i + 0.5));
         samplePosition *= causticsScale;
         samplePosition += float3(timeOffset * 0.17, -timeOffset * 0.13, timeOffset * 0.11);
 
         half field = CrystalCausticsVolumeField(samplePosition, timeOffset + depth * 3.7h, sharpness);
-        half depthProfile = sin(depth * 3.14159265h);
-        half sliceVariation = 0.75h + 0.25h * sin(dot(samplePosition, float3(0.71, -0.53, 0.89)) + timeOffset * 0.31h);
+        half depthProfile = sin(depth * GEM_PI);
+        half sliceVariation = GEM_CAUSTICS_SLICE_BASE
+            + GEM_CAUSTICS_SLICE_VARIATION
+            * sin(dot(samplePosition, float3(0.71, -0.53, 0.89)) + timeOffset * 0.31h);
         accumulated += field * depthProfile * sliceVariation;
     }
 
-    half pattern = saturate(accumulated / 4.8h);
-    pattern = saturate((pattern - threshold) / max(1.0h - threshold, 0.001h));
+    half pattern = saturate(accumulated / GEM_CAUSTICS_NORMALIZATION);
+    pattern = saturate((pattern - threshold) / max(1.0h - threshold, GEM_PARAMETER_EPSILON));
 
-    half centerWeight = lerp(1.0h, 1.0h - surface.fresnel, 0.35h);
+    half centerWeight = lerp(1.0h, 1.0h - surface.fresnel, GEM_CAUSTICS_CENTER_WEIGHT);
     GemLight mainLight = GemGetMainLight(input.positionWS);
     half lightWeight = saturate(dot(surface.normalWS, mainLight.direction) * 0.5h + 0.5h);
     lightWeight *= GemResolveShadowAttenuation(mainLight.shadowAttenuation);
@@ -1239,7 +1288,7 @@ half3 CrystalReflection(GemVaryings input, GemSurface surface)
         return half3(0.0h, 0.0h, 0.0h);
     }
 
-    half fresnel = pow(saturate(surface.fresnel), 0.31h);
+    half fresnel = pow(saturate(surface.fresnel), GEM_REFLECTION_FRESNEL_POWER);
     half3 reflectionDirection = reflect(-surface.viewDirWS, surface.normalWS);
     half perceptualRoughness = saturate(max(_ReflectionRoughness, 1.0h - _Smoothness));
     half3 reflection = GemSampleEnvironmentReflection(
@@ -1300,9 +1349,11 @@ half3 CrystalFireProceduralColor(half hue, half colorVariation)
     half3 ramp = tex2D(_FireEmissionRamp, float2(hue, 0.5h)).rgb;
     half3 emissionColor = max(_FireEmissionColor.rgb, half3(0.0h, 0.0h, 0.0h));
     half3 proceduralColor = GemSaturateColor(GemHueColor(hue), _FireSaturation);
-    proceduralColor /= max(max(proceduralColor.r, proceduralColor.g), max(proceduralColor.b, 0.001h));
+    proceduralColor /= max(
+        max(proceduralColor.r, proceduralColor.g),
+        max(proceduralColor.b, GEM_PARAMETER_EPSILON));
     proceduralColor = lerp(half3(0.12h, 0.12h, 0.12h), proceduralColor, 0.88h);
-    half proceduralLuminance = dot(proceduralColor, half3(0.2126h, 0.7152h, 0.0722h));
+    half proceduralLuminance = dot(proceduralColor, GEM_LUMINANCE_WEIGHTS);
     proceduralColor = min(proceduralColor / max(proceduralLuminance, 0.35h), half3(2.5h, 2.5h, 2.5h));
     half3 facetColor = lerp(
         half3(1.0h, 1.0h, 1.0h),
@@ -1320,12 +1371,12 @@ half3 CrystalFireSpectralColor(half3 source, half strength)
 {
     source = GemSaturateColor(max(source, half3(0.0h, 0.0h, 0.0h)), _FireSaturation);
     half activation = max(max(source.r, source.g), source.b);
-    if (activation <= 0.0001h || strength <= 0.0h)
+    if (activation <= GEM_SIGNAL_EPSILON || strength <= 0.0h)
     {
         return half3(0.0h, 0.0h, 0.0h);
     }
 
-    half spectralSum = max(source.r + source.g + source.b, 0.001h);
+    half spectralSum = max(source.r + source.g + source.b, GEM_PARAMETER_EPSILON);
     half3 spectralRatio = source / spectralSum;
     half rampCoordinate = frac(dot(spectralRatio, half3(0.08h, 0.52h, 0.92h)) + _FireHueOffset);
     half3 ramp = tex2D(_FireEmissionRamp, float2(rampCoordinate, 0.5h)).rgb;
@@ -1346,16 +1397,19 @@ half3 CrystalFireFacetEmission(GemVaryings input, GemSurface surface)
     half facetSeed = facetRandom.x;
     half threshold = saturate(_FireThreshold * 0.25h);
     half gateWidth = lerp(0.24h, 0.06h, saturate(_FireSharpness));
-    half facetGate = saturate((facetSeed - threshold) / max(gateWidth, 0.001h));
+    half facetGate = saturate((facetSeed - threshold) / max(gateWidth, GEM_PARAMETER_EPSILON));
     facetGate = facetGate * facetGate * (3.0h - 2.0h * facetGate);
 
-    half directionPhase = facetSeed * 6.2831853h;
+    half directionPhase = facetSeed * GEM_TWO_PI;
     float3 sparkleDirectionOS = GemSafeNormalize(float3(
         cos(directionPhase),
         sin(directionPhase * 1.37h),
         cos(directionPhase * 1.91h)));
     float3 sparkleDirectionWS = GemSafeNormalize(mul((float3x3)unity_ObjectToWorld, sparkleDirectionOS));
-    float3 facetNormalWS = GemSafeNormalize(lerp(surface.normalWS, geometricNormalWS, 0.82h));
+    float3 facetNormalWS = GemSafeNormalize(lerp(
+        surface.normalWS,
+        geometricNormalWS,
+        GEM_FIRE_FACET_NORMAL_BLEND));
     float3 reflectedView = reflect(-surface.viewDirWS, facetNormalWS);
     half alignment = saturate(abs(dot(reflectedView, sparkleDirectionWS)));
     half sharpness = saturate(_FireSharpness);
@@ -1363,7 +1417,7 @@ half3 CrystalFireFacetEmission(GemVaryings input, GemSurface surface)
     half needleLobe = pow(alignment, exp2(lerp(5.0h, 8.0h, sharpness)));
     half facetSignal = max(broadLobe, needleLobe) * facetGate;
 
-    half signal = saturate(facetSignal * 1.2h);
+    half signal = saturate(facetSignal * GEM_FIRE_FACET_SIGNAL_GAIN);
 
     half hue = frac(facetRandom.y + saturate(_FireHueOffset));
     return CrystalFireFacetColor(hue) * signal * weight;
@@ -1392,8 +1446,11 @@ half FireSpectralOffset(int spectralIndex)
 
 half FireInternalFacetMask(GemSurface surface)
 {
-    half edgeMask = lerp(1.0h, saturate(surface.fresnel + 0.5h), 0.45h);
-    return saturate(edgeMask * 1.35h);
+    half edgeMask = lerp(
+        1.0h,
+        saturate(surface.fresnel + GEM_FIRE_INTERNAL_EDGE_OFFSET),
+        GEM_FIRE_INTERNAL_EDGE_WEIGHT);
+    return saturate(edgeMask * GEM_FIRE_INTERNAL_EDGE_GAIN);
 }
 
 float3 FireFacetNormal(GemVaryings input, GemSurface surface, half spectralOffset)
@@ -1402,7 +1459,7 @@ float3 FireFacetNormal(GemVaryings input, GemSurface surface, half spectralOffse
     half2 facetRandom = CrystalFireFacetRandom(input);
     float3 tangentWS = GemSafeNormalize(input.tangentWS.xyz - geometricNormalWS * dot(input.tangentWS.xyz, geometricNormalWS));
     float3 bitangentWS = GemSafeNormalize(cross(geometricNormalWS, tangentWS) * input.tangentWS.w);
-    half phase = facetRandom.x * 6.2831853h + spectralOffset * 1.37h;
+    half phase = facetRandom.x * GEM_TWO_PI + spectralOffset * 1.37h;
     half perturbStrength = lerp(0.035h, 0.16h, saturate((_FireFacetScale - 1.0h) * (1.0h / 63.0h)));
     return GemSafeNormalize(
         lerp(surface.normalWS, geometricNormalWS, 0.72h) +
@@ -1414,22 +1471,26 @@ float3 FireTraceDirection(GemVaryings input, GemSurface surface, half spectralOf
 {
     float3 rayDir = -surface.viewDirWS;
     float3 normalWS = FireFacetNormal(input, surface, spectralOffset);
-    half bounceCount = GemClamp(_FireBounces, 1.0h, 4.0h);
+    half bounceCount = GemClamp(_FireBounces, 1.0h, (half)GEM_FIRE_MAX_BOUNCES);
 
     [unroll]
-    for (int i = 0; i < 4; i++)
+    for (int i = 0; i < GEM_FIRE_MAX_BOUNCES; i++)
     {
-        half bounceT = (i + 1.0h) * 0.137h + spectralOffset * 0.31h;
+        half bounceT = (i + 1.0h) * GEM_FIRE_BOUNCE_STEP
+            + spectralOffset * GEM_FIRE_BOUNCE_SPECTRAL_STEP;
         half bounceWeight = saturate(bounceCount - (half)i);
         float3 facetNormal = FireFacetNormal(input, surface, spectralOffset + bounceT);
         float3 reflected = GemSafeNormalize(reflect(rayDir, facetNormal));
         half bend = lerp(0.16h, 0.42h, saturate(0.7h + surface.fresnel * 0.3h));
         rayDir = GemSafeNormalize(lerp(rayDir, reflected, bend * bounceWeight));
-        normalWS = GemSafeNormalize(lerp(normalWS, facetNormal, 0.55 * bounceWeight));
+        normalWS = GemSafeNormalize(lerp(
+            normalWS,
+            facetNormal,
+            GEM_FIRE_TRACE_NORMAL_BLEND * bounceWeight));
     }
 
     float3 exitDir = refract(rayDir, -normalWS, max(_IOR + spectralOffset * _FireDispersion, 1.001));
-    if (dot(exitDir, exitDir) <= 0.0001)
+    if (dot(exitDir, exitDir) <= GEM_VECTOR_EPSILON)
     {
         exitDir = reflect(rayDir, -normalWS);
     }
@@ -1471,7 +1532,7 @@ half3 CrystalFireInternalEmission(GemVaryings input, GemSurface surface)
     half facetMask = FireInternalFacetMask(surface);
 
     [unroll]
-    for (int spectralIndex = 0; spectralIndex < 3; spectralIndex++)
+    for (int spectralIndex = 0; spectralIndex < GEM_FIRE_SPECTRAL_SAMPLE_COUNT; spectralIndex++)
     {
         half spectralOffset = FireSpectralOffset(spectralIndex);
         half3 spectralWeight = FireSpectralWeight(spectralIndex);
@@ -1539,7 +1600,7 @@ half3 CrystalFireHighlightEmission(GemVaryings input, GemSurface surface)
     return lightFire * CrystalFireFacetColor(hue) * strength;
 }
 
-// Voronoi cells add crisp polygon silhouettes while preserving the old directional response.
+// Voronoi cells provide stable polygon silhouettes for the directional sparkle gate.
 float FireSparkleHash21(float2 value)
 {
     float3 hashValue = frac(float3(value.xyx) * float3(0.1031, 0.1030, 0.0973));
@@ -1573,7 +1634,7 @@ float2 FireSparkleVoronoiCell(float2 uv, float projectionSeed)
             float2 featurePoint = lerp(
                 float2(0.5, 0.5),
                 FireSparkleHash22(cell + projectionSeed),
-                0.82);
+                GEM_SPARKLE_CELL_JITTER);
             float2 offset = neighbor + featurePoint - localPosition;
             float distanceSquared = dot(offset, offset);
             if (distanceSquared < nearestDistance)
@@ -1630,7 +1691,7 @@ half3 CrystalFireSparkleEmission(GemVaryings input, GemSurface surface)
     }
 
     half density = saturate(_FireSparkleDensity);
-    if (density <= 0.0001h)
+    if (density <= GEM_SIGNAL_EPSILON)
     {
         return half3(0.0h, 0.0h, 0.0h);
     }
@@ -1646,7 +1707,7 @@ half3 CrystalFireSparkleEmission(GemVaryings input, GemSurface surface)
 
     float3 geometricNormalWS = CrystalFireGeometricNormalWS(input);
     half2 facetRandom = CrystalFireFacetRandom(input);
-    half phase = facetRandom.y * 6.2831853h;
+    half phase = facetRandom.y * GEM_TWO_PI;
     float3 sparkleDirectionOS = GemSafeNormalize(float3(
         cos(phase),
         sin(phase * 1.31h),
@@ -1718,21 +1779,20 @@ half3 GemGetSkyLightDirection(float3 positionWS)
     shDirection.y = abs(shDirection.y);
 
     half3 direction = mainDirection + shDirection;
-    if (dot(direction, direction) <= 0.0001h)
+    if (dot(direction, direction) <= GEM_SIGNAL_EPSILON)
     {
         direction = half3(0.0h, 1.0h, 0.0h);
     }
     return GemSafeNormalize(direction);
 }
 
-// Rotate the fill around the view-facing axis. The normalized control spans
-// one complete turn, so the fill stays on a camera-facing orbit.
+// Rotate the fill through one full turn around the camera-facing axis.
 half3 CrystalGemStableFillDirection(GemVaryings input, GemSurface surface, half viewRotation)
 {
     half3 skyDirection = GemGetSkyLightDirection(input.positionWS);
     half3 baseDirection = GemSafeNormalize(-skyDirection);
     half3 rotationAxis = GemSafeNormalize(UNITY_MATRIX_I_V._m02_m12_m22);
-    half angle = saturate(viewRotation) * 6.28318530718h;
+    half angle = saturate(viewRotation) * GEM_TWO_PI;
     half sine = sin(angle);
     half cosine = cos(angle);
     half3 rotatedDirection = baseDirection * cosine
@@ -1750,7 +1810,7 @@ half3 CrystalGemFillLightContribution(
     half sharpness)
 {
     strength = saturate(strength);
-    if (strength <= 0.0001h)
+    if (strength <= GEM_SIGNAL_EPSILON)
     {
         return half3(0.0h, 0.0h, 0.0h);
     }
@@ -1759,11 +1819,10 @@ half3 CrystalGemFillLightContribution(
     threshold = saturate(threshold);
     half transition = max(
         fwidth(normalResponse) * 2.0h,
-        lerp(0.22h, 0.015h, saturate(sharpness)));
+        lerp(GEM_FILL_TRANSITION_MAX, GEM_FILL_TRANSITION_MIN, saturate(sharpness)));
     half signal = smoothstep(threshold - transition, threshold + transition, normalResponse);
     half3 fillColor = max(color, half3(0.0h, 0.0h, 0.0h));
-    // Fill lights are additive art-direction layers. Do not multiply by the
-    // gem base color, otherwise a tinted or dark gem suppresses the fill hue.
+    // Keep the additive fill independent from the gem tint.
     return fillColor * signal * strength;
 }
 
@@ -1792,7 +1851,7 @@ half3 CrystalGemSecondaryFillLight(GemVaryings input, GemSurface surface)
 half3 CrystalGemBodyLighting(GemVaryings input, GemSurface surface)
 {
     half bodyStrength = saturate(_BodyLightingStrength);
-    if (bodyStrength <= 0.0001h)
+    if (bodyStrength <= GEM_SIGNAL_EPSILON)
     {
         return half3(1.0h, 1.0h, 1.0h);
     }
@@ -1916,7 +1975,7 @@ half4 GemFragFrontfaceCore(GemVaryings input) : SV_Target
     GemSurface surface = GemResolveSurface(input, mainTex);
 
     half visibility = surface.alpha;
-    if (visibility <= 0.0001h)
+    if (visibility <= GEM_SIGNAL_EPSILON)
     {
         discard;
     }
@@ -1944,14 +2003,14 @@ half4 GemFragBackface(GemVaryings input) : SV_Target
     surface.fresnel = GemFresnel(surface.normalWS, surface.viewDirWS, _FresnelPower);
 
     half visibility = surface.alpha;
-    if (visibility <= 0.0001h)
+    if (visibility <= GEM_SIGNAL_EPSILON)
     {
         discard;
     }
 
     half preview = step(0.5h, _BackfacePreview);
     half strength = saturate(_BackfaceStrength);
-    if (strength <= 0.0001h && preview < 0.5h)
+    if (strength <= GEM_SIGNAL_EPSILON && preview < 0.5h)
     {
         discard;
     }
@@ -1964,7 +2023,7 @@ half4 GemFragBackface(GemVaryings input) : SV_Target
 
     float2 screenUV = GemClampScreenUV(GemGetScreenUV(input));
     half3 frontColor = max(tex2D(_GrabTexture, screenUV).rgb, half3(0.0h, 0.0h, 0.0h));
-    half frontPeak = max(max(frontColor.r, frontColor.g), max(frontColor.b, 0.0001h));
+    half frontPeak = max(max(frontColor.r, frontColor.g), max(frontColor.b, GEM_SIGNAL_EPSILON));
     half3 normalizedFront = saturate(frontColor / frontPeak);
     half3 softLightColor = GemSoftLight(normalizedFront, backfaceColor) * frontPeak;
     half blendWeight = visibility * strength;

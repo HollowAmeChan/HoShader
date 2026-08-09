@@ -24,8 +24,6 @@ namespace HoShader.GemBIRP.Editor
         private const string FireKeyword = "_GEM_FIRE_EMISSION";
         private const string InternalFireProperty = "_EnableFireInternal";
         private const string InternalFireKeyword = "_GEM_FIRE_INTERNAL";
-        private const string SpectralFireProperty = "_EnableSpectralFire";
-        private const string SpectralFireKeyword = "_GEM_FIRE_SPECTRAL";
         private const string CausticsProperty = "_EnableCaustics";
         private const string CausticsKeyword = "_GEM_CAUSTICS";
         private const string RefractionProperty = "_EnableRefraction";
@@ -45,7 +43,6 @@ namespace HoShader.GemBIRP.Editor
         private static readonly ComponentDefinition InternalFieldComponent = new ComponentDefinition(
             "internal-field",
             "component.internalField",
-            "description.internalField",
             InternalFieldProperty,
             InternalFieldKeyword,
             new ComponentControl("_CrackStrength", 1f, ComponentControlKind.Strength, 1f),
@@ -62,7 +59,6 @@ namespace HoShader.GemBIRP.Editor
         private static readonly ComponentDefinition MatCapComponent = new ComponentDefinition(
             "matcap",
             "component.matcap",
-            "description.matcap",
             MatCapProperty,
             MatCapKeyword,
             new ComponentControl("_MatCapStrength", 1f, ComponentControlKind.Strength, 1f)).WithDefaults(
@@ -71,7 +67,6 @@ namespace HoShader.GemBIRP.Editor
         private static readonly ComponentDefinition DynamicFibersComponent = new ComponentDefinition(
             "dynamic-fibers",
             "component.inclusions",
-            "description.inclusions",
             DynamicFibersProperty,
             DynamicFibersKeyword,
             new ComponentControl("_InclusionStrength", 0.75f, ComponentControlKind.Strength, 0.9f)).WithDefaults(
@@ -83,7 +78,6 @@ namespace HoShader.GemBIRP.Editor
         private static readonly ComponentDefinition FireComponent = new ComponentDefinition(
             "fire",
             "component.fire",
-            "description.fire",
             FireProperty,
             FireKeyword,
             new ComponentControl("_FireEmissionStrength", 0f, ComponentControlKind.Strength, 1f)).WithDefaults(
@@ -101,7 +95,6 @@ namespace HoShader.GemBIRP.Editor
         private static readonly ComponentDefinition CausticsComponent = new ComponentDefinition(
             "caustics",
             "component.caustics",
-            "description.caustics",
             CausticsProperty,
             CausticsKeyword,
             new ComponentControl("_CausticsStrength", 1f, ComponentControlKind.Strength, 1f)).WithDefaults(
@@ -112,7 +105,6 @@ namespace HoShader.GemBIRP.Editor
         private static readonly ComponentDefinition RefractionComponent = new ComponentDefinition(
             "refraction",
             "component.refraction",
-            "description.refraction",
             RefractionProperty,
             RefractionKeyword,
             new ComponentControl("_EnableRefraction", 1f, ComponentControlKind.Toggle, 1f)).WithDefaults(
@@ -124,7 +116,6 @@ namespace HoShader.GemBIRP.Editor
         private static readonly ComponentDefinition FacetNormalComponent = new ComponentDefinition(
             "facet-normal",
             "component.facetNormal",
-            "description.facetNormal",
             FacetNormalProperty,
             FacetNormalKeyword,
             new ComponentControl("_FacetNormalStrength", 0f, ComponentControlKind.Strength, 1f)).WithDefaults(
@@ -134,7 +125,6 @@ namespace HoShader.GemBIRP.Editor
         private static readonly ComponentDefinition DoubleSidedComponent = new ComponentDefinition(
             "double-sided",
             "component.doubleSided",
-            "description.doubleSided",
             null,
             null,
             new ComponentControl("_BackfaceStrength", 0.35f, ComponentControlKind.Strength, 1f)).WithDefaults(
@@ -143,7 +133,6 @@ namespace HoShader.GemBIRP.Editor
         private static readonly ComponentDefinition OutlineComponent = new ComponentDefinition(
             "outline",
             "component.outline",
-            "description.outline",
             OutlineProperty,
             OutlineKeyword,
             new ComponentControl("_OutlineWidth", 0.006f, ComponentControlKind.Strength, 0.012f)).WithDefaults(
@@ -153,7 +142,6 @@ namespace HoShader.GemBIRP.Editor
         private static readonly ComponentDefinition BodyLightingComponent = new ComponentDefinition(
             "body-lighting",
             "component.bodyLighting",
-            "description.bodyLighting",
             null,
             null,
             new ComponentControl("_BodyLightingStrength", 0.65f, ComponentControlKind.Strength, 1f)).WithDefaults(
@@ -162,7 +150,6 @@ namespace HoShader.GemBIRP.Editor
         private static readonly ComponentDefinition FillLightComponent = new ComponentDefinition(
             "fill-light-1",
             "component.fillLight1",
-            "description.fillLight1",
             null,
             null,
             new ComponentControl("_FillLightStrength", 0.12f, ComponentControlKind.Strength, 0.28f)).WithDefaults(
@@ -172,7 +159,6 @@ namespace HoShader.GemBIRP.Editor
         private static readonly ComponentDefinition FillLight2Component = new ComponentDefinition(
             "fill-light-2",
             "component.fillLight2",
-            "description.fillLight2",
             null,
             null,
             new ComponentControl("_FillLight2Strength", 0.12f, ComponentControlKind.Strength, 0.28f)).WithDefaults(
@@ -182,7 +168,6 @@ namespace HoShader.GemBIRP.Editor
         private static readonly ComponentDefinition ReflectionComponent = new ComponentDefinition(
             "reflection",
             "component.reflection",
-            "description.reflection",
             null,
             null,
             new ComponentControl("_ReflectionStrength", 0.35f, ComponentControlKind.Strength, 0.5f)).WithDefaults(
@@ -191,7 +176,6 @@ namespace HoShader.GemBIRP.Editor
         private static readonly ComponentDefinition HighlightComponent = new ComponentDefinition(
             "highlight",
             "component.highlight",
-            "description.highlight",
             null,
             null,
             new ComponentControl("_HighlightStrength", 1f, ComponentControlKind.Strength, 1f)).WithDefaults(
@@ -533,7 +517,6 @@ namespace HoShader.GemBIRP.Editor
             SetKeywordFromProperty(material, DynamicFibersProperty, DynamicFibersKeyword);
             SetKeywordFromProperty(material, FireProperty, FireKeyword);
             SetKeywordFromProperty(material, InternalFireProperty, InternalFireKeyword);
-            SetKeyword(material, SpectralFireKeyword, false);
             SetKeywordFromProperty(material, CausticsProperty, CausticsKeyword);
             SetKeywordFromProperty(material, RefractionProperty, RefractionKeyword);
             SetKeywordFromProperty(material, RefractionDispersionProperty, RefractionDispersionKeyword);

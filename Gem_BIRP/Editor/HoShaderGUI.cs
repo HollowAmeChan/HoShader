@@ -74,7 +74,6 @@ namespace HoShader.Editor
         {
             public readonly string Key;
             public readonly string LabelKey;
-            public readonly string DescriptionKey;
             public readonly string CompilePropertyName;
             public readonly string Keyword;
             public readonly ComponentControl[] Controls;
@@ -83,14 +82,12 @@ namespace HoShader.Editor
             public ComponentDefinition(
                 string key,
                 string label,
-                string description,
                 string compilePropertyName,
                 string keyword,
                 params ComponentControl[] controls)
             {
                 Key = key;
                 LabelKey = label;
-                DescriptionKey = description;
                 CompilePropertyName = compilePropertyName;
                 Keyword = keyword;
                 Controls = controls ?? new ComponentControl[0];

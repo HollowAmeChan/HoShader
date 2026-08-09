@@ -16,13 +16,13 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         [HoSoftRange] _FacetNormalRandomness ("方向随机度", Range(0.0, 1.0)) = 0.75
         [HoSoftRange] _FacetNormalSeed ("随机种子", Range(0.0, 100.0)) = 17.0
         [HideInInspector] _FresnelPower ("菲涅尔范围", Range(0.05, 8.0)) = 1.0
-        [HoSoftRange] _BaseTintStrength ("基础颜色染色", Range(0.0, 1.0)) = 0.25
+        [HoSoftRange] _BaseTintStrength ("主色染色", Range(0.0, 1.0)) = 0.25
         [HideInInspector] _EnableRefraction ("编译屏幕折射", Float) = 1
         [HoSoftRange] _IOR ("折射率", Range(1.001, 2.5)) = 1.45
         [HoSoftRange] _RefractionDistortion ("折射偏移", Range(-0.25, 0.25)) = 0.04
         [HideInInspector] _RefractionFresnelPower ("折射菲涅尔", Range(0.05, 8.0)) = 1.0
         [HDR] _RefractionTint ("折射染色", Color) = (1,1,1,1)
-        [HoSoftRange] _RefractionContrast ("折射对比", Range(0.25, 4.0)) = 1.2
+        [HoSoftRange] _RefractionContrast ("折射画面对比", Range(0.25, 4.0)) = 1.2
         [HoSoftRange] _ChromaticAberration ("色散", Range(-0.08, 0.25)) = 0.0
         [HoSoftRange] _RefractionBlur ("折射模糊强度", Range(0.0, 1.0)) = 0.35
         [HoSoftRange] _RefractionBlurRadius ("折射模糊半径 (像素)", Range(0.0, 4.0)) = 1.25
@@ -36,7 +36,7 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         [HoSoftRange] _CausticsFlowSpeed ("内部焦散流速", Range(-2.0, 2.0)) = 0.0
         [HoSoftRange] _CausticsLightInfluence ("主光方向影响", Range(0.0, 1.0)) = 0.25
         [HoSoftRange] _BackfaceStrength ("背面强度", Range(0.0, 1.0)) = 0.35
-        [HoSoftRange] _BackfaceContrast ("背面对比", Range(0.25, 4.0)) = 1.5
+        [HoSoftRange] _BackfaceContrast ("背面明暗分离", Range(0.25, 4.0)) = 1.5
         [Toggle] _BackfacePreview ("预览背面输入", Float) = 0
 
         _OutlineMaskTex ("描边厚度遮罩 (R)", 2D) = "white" {}
@@ -151,7 +151,7 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         [Enum(World, 0, Local, 1, LocalOneToOne, 2)] _FiberSpace ("絮状采样空间", Int) = 1
         _FiberOffset ("絮状采样偏移 XYZ", Vector) = (0,0,0,0)
 
-        [Enum(Fractal, 0, Marble, 1, Veins, 2)] _FiberMode ("动态絮状模式", Int) = 0
+        [Enum(Marble, 0, Veins, 1)] _FiberMode ("动态絮状模式", Int) = 0
         [HoSoftRange] _FiberScale ("絮状密度", Range(0.5, 6.0)) = 2.25
         [HoSoftRange] _FiberDepth ("絮状深度", Range(0.0, 16.0)) = 12.0
         [HoSoftRange] _FiberSharpness ("絮状锐度", Range(0.25, 8.0)) = 1.15
@@ -175,7 +175,6 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         [HideInInspector] _EnableInclusions ("编译絮状杂质", Float) = 0
         [HideInInspector] _EnableFireEmission ("编译外部火彩", Float) = 0
         [HideInInspector] _EnableFireInternal ("编译内部折射火彩", Float) = 0
-        [HideInInspector] _EnableSpectralFire ("编译高成本光谱折返", Float) = 0
         [HideInInspector] _EnableCaustics ("编译内部焦散", Float) = 0
         [HideInInspector] _EnableRefractionDispersion ("编译折射色散", Float) = 0
         [HideInInspector] _EnableRefractionBlur ("编译折射模糊", Float) = 0
@@ -397,8 +396,7 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
             ZTest LEqual
             Cull Back
 
-            // Mark pixels covered by the front surface so the expanded outline
-            // pass can reject its interior while keeping transparent depth writes off.
+            // Mark the front surface so the expanded outline can reject its interior.
             Stencil
             {
                 Ref 1

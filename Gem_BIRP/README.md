@@ -1,113 +1,12 @@
-# Gem BIRP
+# HoShader Gem BIRP
 
-`Gem BIRP` 是 HoShader 下用于存放宝石类材质 Shader 尝试的 UPM 包，目标渲染管线为 Unity Built-in Render Pipeline（内置渲染管线）。
+HoShader Gem BIRP is a transparent gemstone Shader package for Unity Built-in Render Pipeline.
 
-最低支持 Unity 版本为 **2021.3.18f1**。本包不针对 URP 或 HDRP 提供兼容保证。
+- Package: `com.hoshader.gem-birp`
+- Version: `0.10.0`
+- Minimum Unity: `2021.3.18f1`
+- Shader: `HoShader/Gem/BIRP/Crystal Gem Transparent`
 
-## 包信息
+Install it from Unity Package Manager with **Add package from disk...**, then select this folder's `package.json`.
 
-- UPM 包名：`com.hoshader.gem-birp`
-- 当前版本：`0.10.0`
-- 最低 Unity：`2021.3.18f1`
-- 运行时目录：`Runtime/`
-
-## 安装
-
-在 Unity 的 **Window > Package Manager** 中选择 **+ > Add package from disk...**，然后选中本目录下的 `package.json`。
-
-本包位于 HoShader 中控仓库的子目录。仓库发布到 Git 后，可以使用带路径参数的 Git URL 安装：
-
-```text
-https://你的Git地址/HoShader.git?path=/Gem_BIRP
-```
-
-## Shader 入口
-
-Transparent：
-
-```text
-HoShader/Gem/BIRP/Crystal Gem Transparent
-```
-
-Shader 位于 `Runtime/Shaders/`。Transparent 使用 Built-in 光照、阴影、反射探针和命名 GrabPass 提供屏幕折射，并额外提供可选描边 Pass，不依赖 URP `_CameraOpaqueTexture`。
-
-使用方式：
-
-1. 在 Project 窗口中创建 Material。
-2. 将 Shader 设置为 **HoShader > Gem > BIRP > Crystal Gem Transparent**。
-3. 根据模型、光照和目标平台调整材质参数。
-
-新材质的重型可选组分默认不编译。Transparent 固定执行正面与背面透明 Pass，另有独立的轮廓描边 Pass；VR 双眼采样仍需在目标工程中验证。
-
-## 材质面板
-
-Transparent 使用独立的中英双语材质面板，不依赖 lilPBR、Poiyomi 或 lilToon 的 Editor 代码。面板采用中性 `helpBox` 外框和普通折叠行，强调色只用于面板标题。
-
-组分标题栏提供：
-
-- 左侧编译开关：关闭后移除对应 Shader 变体代码和采样。
-- 说明图标：显示本组分职责、输入和当前编译状态。
-- 预设图标：仅提供“默认”“禁用”“仅启用此组分”。
-
-“禁用”只把主强度或布尔主控归零，不等于未编译，材质面板会明确区分两种状态。“仅启用此组分”不会改动任何编译关键词，只用于快速隔离视觉输出。
-
-公共面板基础位于 `Editor/HoShaderGUI.cs`，具体面板位于 `Editor/GemTransparentShaderGUI.cs`。这些代码只在 Unity Editor 中编译，不会进入玩家构建。
-
-## 表面输入
-
-Transparent 使用以下表面纹理：
-
-| 属性 | 数据 |
-| --- | --- |
-| `_MainTex.rgb` | 表面颜色 |
-| `_OpacityMaskTex.r` | 可见性 / Alpha 裁剪 |
-| `_NormalMap` | 切线空间法线 |
-
-灰度纹理固定读取 R 通道，不提供通道选择。组分内部专用遮罩归各组分所有，例如 `_CrackStrengthMask`、`_InclusionStrengthMask`、`_CausticsStrengthMask`、`_FireStrengthMask`、`_MatCapStrengthMask`、`_ReflectionStrengthMask` 和 `_HighlightStrengthMask`。
-
-程序化逐面次级法线使用 `_FacetNormalStrengthMask.r` 作为本组分遮罩；它不需要输入细节法线贴图，细节来自对象空间确定性 Voronoi 晶胞。
-
-## 透明组分
-
-- 屏幕折射：使用标题编译开关，不使用强度遮罩；基础/色散/固定五采样模糊分别为 1/3/5 次 GrabPass 采样，色散与模糊使用独立编译开关且默认关闭，同时启用时为 15 次采样。屏幕边界只收缩越界偏移，黑色样本作为合法透射结果保留。
-- 双面：Transparent 始终在完整正面之后逐对象抓取当前画面，再以真实背面切面的完整材质响应执行 Soft Light。背面提供强度、对比和一个不生成变体的输入预览开关，保留自身颜色与高光，不修改正面 Alpha，结果受当前正面像素的 HDR 峰值约束。第二次 GrabPass 和背面几何 Pass 是固定成本。
-- 主体光照与阴影：正背面共用 BIRP 主光漫反射、环境底光和实时阴影。阴影栏目控制接收强度、ShadowCaster Pass 和基于可见性遮罩的投影裁剪阈值。
-- 内部裂痕：`_GEM_INTERNAL_CRACKS` 负责主裂痕三向体积采样；默认关闭的 `_GEM_INTERNAL_CRACKS_DETAIL` 负责次级裂痕采样。
-- 絮状杂质：`_GEM_INCLUSIONS`，独立体积采样重型组分。
-- 内部焦散：`_GEM_CAUSTICS`，对象空间的低成本风格化聚光，不依赖其他内部组分。
-- MatCap：`_GEM_MATCAP`。
-- 火彩：`_GEM_FIRE_EMISSION` 统一编译表面切面、高光区域和微型闪烁，三层分别用强度控制且共享一张 `_FireStrengthMask`；表面层保留随机逐面显现、随机方向和独立逐面颜色，但 Seed 来自顶点阶段输出的 `nointerpolation` 面锚点/面法线，同一三角形内严格恒定。只有内部折射火彩使用额外 `_GEM_FIRE_INTERNAL` 高成本开关，它负责三色折返、反射探针和经过平滑的 GrabPass 激发。
-- 程序化逐面次级法线：`_GEM_FACET_NORMAL` 默认关闭。使用对象空间 3D Voronoi 的最近/次近晶胞差值生成平滑边界，再以每个晶胞的稳定随机切向方向扰动表面法线；只影响光照、反射和折射使用的法线，不改动几何位置和视差坐标。
-
-## 当前契约说明
-
-- 不包含 SSAO。相关 URP 接口已移除，环境光不会读取屏幕空间 AO。
-- 反射降级为 Built-in 的当前反射探针 `unity_SpecCube0`，不支持 URP 的反射探针 Atlas、混合和盒投影接口。
-- 光照使用 Built-in 主光源，并在 `VERTEXLIGHT_ON` 变体中读取顶点附加光。
-- ShadowCaster 和基础阴影采样已改为 Built-in 接口，阴影效果需要在目标项目中实际检查。
-- 透明版本使用 BIRP `GrabPass`，背景采样会增加一次屏幕拷贝，复杂场景应实际检查性能。
-- 当前包没有旧材质兼容层，也不声明历史属性别名；Shader 属性与 Inspector 输入保持一一对应。
-- 表面输入和体积裂痕已经使用拆分后的单通道纹理：`_CrackMainTex.r`、`_CrackDetailTex.r`、`_FireStrengthMask.r` 等。需要新建材质后按当前面板输入资源。
-- `_Enable*` 隐藏属性只表示当前编译开关，不是历史迁移入口；它们由对应 Shader GUI 同步为本地关键字。
-
-后续实验可以在 `Runtime/Shaders/` 下继续拆分文件，并在本 README 或 `CHANGELOG.md` 中记录重要变化。
-
-## 开发约定
-
-- Shader 名称统一使用 `HoShader/<用途>/<管线>/...` 前缀。
-- 仅依赖 Built-in Render Pipeline 可用的 ShaderLab、Surface Shader 和内置宏。
-- 新增运行时资源放在 `Runtime/`；编辑器脚本放在 `Editor/`。
-- 修改包版本时，同时更新 `package.json` 和 `CHANGELOG.md`。
-
-## 已知限制
-
-- 示例依赖场景中的反射探针或天空盒；没有环境反射时，反射效果会比较弱。
-- 当前为手写多 Pass Shader，Unity 会针对目标平台生成较多变体；复杂实验应在实际目标平台上检查编译和性能。
-- GrabPass 是屏幕空间近似，不提供真实厚度求交、真实多次折射或投射到其他物体的焦散。
-- 当前以 VRC PC/BIRP 为主，VR 双眼 GrabPass 与单通道立体纹理尚未验证。
-
-## 开发规划
-
-透明版本的折射与组分拆分规划见 [`Documentation~/TransparentRefractionPlan.md`](Documentation~/TransparentRefractionPlan.md)。
-
-透明正反面分离的 BIRP 低成本/高成本改造方案见 [`Documentation~/TransparentDoubleSidedPlan.md`](Documentation~/TransparentDoubleSidedPlan.md)。
+The complete user guide is in [`Documentation~/Gem_BIRP.md`](Documentation~/Gem_BIRP.md). It covers installation, presets, the five Inspector panels, texture channels, compile switches, performance and troubleshooting.

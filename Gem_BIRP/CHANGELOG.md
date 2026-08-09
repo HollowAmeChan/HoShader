@@ -66,7 +66,7 @@
 
 - 新增前后面共享的稳定补光组分。它根据 BIRP 主光与球谐天光方向、视线方向计算背光，不依赖固定角度输入，不增加 Pass、不进行纹理采样或光线步进。
 - 修正稳定补光落在主光同侧的问题：补光方向改为主光/天光反方向，再沿视线切向偏转；形状参数精简为视角偏转、显现阈值和边界锐度。
-- Transparent 材质契约版本升级到 v12，并新增 [`TransparentBackfaceSupport.md`](Documentation~/TransparentBackfaceSupport.md) 记录输入语义、成本边界和调试顺序。
+- Transparent 材质契约版本升级到 v12；当前输入语义、成本边界和调试顺序统一收录在 [`Gem_BIRP.md`](Documentation~/Gem_BIRP.md)。
 - Transparent 材质契约版本升级到 v13，旧补光视线影响、集中度和包裹参数会迁移到新的方向与形状参数。
 
 ### 新增
