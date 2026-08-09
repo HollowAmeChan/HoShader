@@ -1,4 +1,4 @@
-# Unity 生成目录
+# Unity-generated project data
 [Ll]ibrary/
 [Tt]emp/
 [Oo]bj/
@@ -6,13 +6,20 @@
 [Bb]uilds/
 [Ll]ogs/
 [Uu]ser[Ss]ettings/
+[Mm]emory[Cc]aptures/
+[Rr]ecordings/
 
-# IDE 和系统文件
+# Local Unity test projects and generated package caches
+_Release/_UnityTest/
+**/PackageCache/
+
+# IDE and local editor files
 .vs/
 .idea/
 .vscode/
 *.csproj
 *.sln
+*.suo
 *.user
 *.userprefs
 *.pidb
@@ -20,5 +27,16 @@
 *.svd
 *.pdb
 *.opendb
+
+# Operating system files
 Thumbs.db
 .DS_Store
+Desktop.ini
+
+# Temporary and backup files
+*.tmp
+*.temp
+*.bak
+*.orig
+*.swp
+*~
