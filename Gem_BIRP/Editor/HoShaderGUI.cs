@@ -368,23 +368,6 @@ namespace HoShader.Editor
             }
         }
 
-        protected void DrawCurveSection(
-            string key,
-            string label,
-            string offsetPropertyName,
-            string powerPropertyName,
-            string contrastPropertyName)
-        {
-            DrawResettableSection(
-                "curve." + key,
-                label,
-                new[] { offsetPropertyName, powerPropertyName, contrastPropertyName },
-                delegate
-                {
-                    DrawProperties(offsetPropertyName, powerPropertyName, contrastPropertyName);
-                });
-        }
-
         protected void DrawResettableSection(
             string key,
             string label,
@@ -694,44 +677,21 @@ namespace HoShader.Editor
             if (component != null && topLevel)
             {
                 float right = headerRect.xMax;
-                float toolbarWidth = SmallButtonWidth * 2f;
+                float toolbarWidth = SmallButtonWidth;
                 toolbarRect = new Rect(
                     right - toolbarWidth,
                     headerRect.y + (headerRect.height - SmallButtonHeight) * 0.5f,
                     toolbarWidth,
                     SmallButtonHeight);
-                Rect infoRect = new Rect(
-                    toolbarRect.x,
-                    toolbarRect.y,
-                    SmallButtonWidth,
-                    SmallButtonHeight);
-                Rect presetRect = new Rect(
-                    infoRect.xMax,
-                    toolbarRect.y,
-                    SmallButtonWidth,
-                    SmallButtonHeight);
-
-                string infoKey = BuildStateKey("component-info." + component.Key);
-                bool infoOpen = SessionState.GetBool(infoKey, false);
-                GUIContent infoContent = GetIconContent(
-                    "_Help",
-                    null,
-                    "i",
-                    T(infoOpen ? "tooltip.hideComponentInfo" : "tooltip.showComponentInfo"));
-                bool nextInfoOpen = DrawSmallIconToggle(infoRect, infoOpen, infoContent);
-                if (nextInfoOpen != infoOpen)
-                {
-                    SessionState.SetBool(infoKey, nextInfoOpen);
-                }
 
                 GUIContent presetContent = GetIconContent(
                     "Preset.Context",
                     "SettingsIcon",
                     "...",
                     T("header.presets"));
-                if (DrawSmallIconButton(presetRect, presetContent))
+                if (DrawSmallIconButton(toolbarRect, presetContent))
                 {
-                    ShowComponentPresetMenu(component, presetRect);
+                    ShowComponentPresetMenu(component, toolbarRect);
                 }
             }
 
@@ -786,13 +746,7 @@ namespace HoShader.Editor
                 return;
             }
 
-            bool showInfo = component != null
-                && SessionState.GetBool(BuildStateKey("component-info." + component.Key), false);
             EditorGUI.indentLevel++;
-            if (showInfo)
-            {
-                DrawComponentInfo(component);
-            }
             using (new EditorGUI.DisabledScope(hasToggle && !mixed && !enabled))
             {
                 drawContent();
@@ -868,13 +822,6 @@ namespace HoShader.Editor
             }
             GUI.DrawTexture(iconRect, content.image, ScaleMode.ScaleToFit, true);
             GUI.color = previousColor;
-        }
-
-        private void DrawComponentInfo(ComponentDefinition component)
-        {
-            EditorGUILayout.BeginVertical(EditorStyles.helpBox);
-            EditorGUILayout.LabelField(T(component.DescriptionKey), EditorStyles.wordWrappedMiniLabel);
-            EditorGUILayout.EndVertical();
         }
 
         private void ShowComponentPresetMenu(ComponentDefinition component, Rect buttonRect)

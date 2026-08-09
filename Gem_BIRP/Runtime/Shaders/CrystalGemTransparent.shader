@@ -6,18 +6,6 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         _MainTex ("主贴图", 2D) = "white" {}
         _OpacityMaskTex ("可见性遮罩 (R)", 2D) = "white" {}
         _NormalMap ("法线贴图", 2D) = "bump" {}
-        _EdgeMaskTex ("边缘遮罩 (R)", 2D) = "white" {}
-        [HoSoftRange] _EdgeMaskStrength ("边缘遮罩强度", Range(0.0, 4.0)) = 1.0
-        [HoSoftRange] _EdgeMaskPower ("边缘遮罩指数", Range(0.05, 4.0)) = 1.0
-        [HoSoftRange] _EdgeMaskContrast ("边缘遮罩对比", Range(0.0, 4.0)) = 1.0
-        [HoSoftRange] _EdgeMaskOffset ("边缘遮罩偏移", Range(-1.0, 1.0)) = 0.0
-        _ThicknessMaskTex ("厚度遮罩 (R)", 2D) = "white" {}
-        [HoSoftRange] _ThicknessMaskStrength ("厚度遮罩强度", Range(0.0, 4.0)) = 1.0
-        [HoSoftRange] _ThicknessMaskPower ("厚度遮罩指数", Range(0.05, 4.0)) = 1.0
-        [HoSoftRange] _ThicknessMaskContrast ("厚度遮罩对比", Range(0.0, 4.0)) = 1.0
-        [HoSoftRange] _ThicknessMaskOffset ("厚度遮罩偏移", Range(-1.0, 1.0)) = 0.0
-        _ParallaxHeightTex ("表面视差高度 (R)", 2D) = "gray" {}
-        [HoSoftRange] _ParallaxStrength ("表面视差强度", Range(0.0, 4.0)) = 1.0
         [HoSoftRange] _NormalStrength ("法线强度", Range(0.0, 4.0)) = 1.0
         [HoSoftRange] _SphericalNormalBlend ("球形法线混合", Range(0.0, 1.0)) = 0.5
         [HoSoftRange] _FacetNormalStrength ("强度", Range(0.0, 1.0)) = 0.0
@@ -27,12 +15,12 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         [HoSoftRange] _FacetNormalEdgeSoftness ("边界柔和度", Range(0.05, 1.0)) = 0.35
         [HoSoftRange] _FacetNormalRandomness ("方向随机度", Range(0.0, 1.0)) = 0.75
         [HoSoftRange] _FacetNormalSeed ("随机种子", Range(0.0, 100.0)) = 17.0
-        [HoSoftRange] _FresnelPower ("菲涅尔范围", Range(0.05, 8.0)) = 1.0
+        [HideInInspector] _FresnelPower ("菲涅尔范围", Range(0.05, 8.0)) = 1.0
         [HoSoftRange] _BaseTintStrength ("基础颜色染色", Range(0.0, 1.0)) = 0.25
         [HideInInspector] _EnableRefraction ("编译屏幕折射", Float) = 1
         [HoSoftRange] _IOR ("折射率", Range(1.001, 2.5)) = 1.45
         [HoSoftRange] _RefractionDistortion ("折射偏移", Range(-0.25, 0.25)) = 0.04
-        [HoSoftRange] _RefractionFresnelPower ("折射菲涅尔", Range(0.05, 8.0)) = 1.0
+        [HideInInspector] _RefractionFresnelPower ("折射菲涅尔", Range(0.05, 8.0)) = 1.0
         [HDR] _RefractionTint ("折射染色", Color) = (1,1,1,1)
         [HoSoftRange] _RefractionContrast ("折射对比", Range(0.25, 4.0)) = 1.2
         [HoSoftRange] _ChromaticAberration ("色散", Range(-0.08, 0.25)) = 0.0
@@ -46,7 +34,6 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         [HoSoftRange] _CausticsSharpness ("内部焦散锐度", Range(0.0, 1.0)) = 0.35
         [HoSoftRange] _CausticsThreshold ("内部焦散阈值", Range(0.0, 0.90)) = 0.38
         [HoSoftRange] _CausticsFlowSpeed ("内部焦散流速", Range(-2.0, 2.0)) = 0.0
-        [HoSoftRange] _CausticsThicknessWeight ("厚度影响", Range(0.0, 1.0)) = 0.8
         [HoSoftRange] _CausticsLightInfluence ("主光方向影响", Range(0.0, 1.0)) = 0.25
         [HoSoftRange] _BackfaceStrength ("背面强度", Range(0.0, 1.0)) = 0.35
         [HoSoftRange] _BackfaceContrast ("背面对比", Range(0.25, 4.0)) = 1.5
@@ -90,7 +77,6 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         [HoSoftRange] _FireFacetColorVariation ("逐面颜色混合", Range(0.0, 1.0)) = 1.0
         [HoSoftRange] _FireSharpness ("切面火彩锐度", Range(0.0, 1.0)) = 0.72
         [HoSoftRange] _FireThreshold ("切面显现阈值", Range(0.0, 4.0)) = 0.8
-        [HoSoftRange] _FireFresnelWeight ("切面边缘权重", Range(0.0, 2.0)) = 0.75
 
         [HoSoftRange] _FireInternalStrength ("内部折射火彩强度", Range(0.0, 8.0)) = 1.0
         [HoSoftRange] _FireDispersion ("火彩色散", Range(0.0, 0.25)) = 0.04
@@ -105,7 +91,6 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         [HoSoftRange] _FireLightStrength ("灯光响应", Range(0.0, 8.0)) = 1.5
         [HoSoftRange] _FireHighlightSharpness ("高光火彩锐度", Range(0.0, 1.0)) = 0.78
         [HoSoftRange] _FireHighlightThreshold ("高光显现阈值", Range(0.0, 1.0)) = 0.12
-        [HoSoftRange] _FireHighlightFresnelWeight ("高光边缘权重", Range(0.0, 2.0)) = 0.5
 
         [HoSoftRange] _FireSparkleStrength ("微型闪烁强度", Range(0.0, 8.0)) = 0.0
         [HoSoftRange] _FireSparkleAngularSize ("闪烁显现范围", Range(0.0, 1.0)) = 0.55
@@ -146,20 +131,18 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         [HoSoftRange] _GlowThreshold2 ("亮部起点", Range(0.0, 1.0)) = 1.0
         [HoSoftRange] _GlowVolumePower ("辉光结构", Range(0.05, 4.0)) = 1.0
         [HoSoftRange] _GlowContrast ("辉光对比", Range(0.25, 4.0)) = 1.0
-        [HoSoftRange] _GlowThicknessWeight ("厚度权重", Range(0.0, 1.0)) = 1.0
-        [HoSoftRange] _GlowEdgeWeight ("边缘权重", Range(0.0, 2.0)) = 0.25
-        [HoSoftRange] _GlowFresnelWeight ("菲涅尔权重", Range(0.0, 1.0)) = 0.0
+        [HideInInspector] _GlowEdgeWeight ("边缘权重", Range(0.0, 2.0)) = 0.25
+        [HideInInspector] _GlowFresnelWeight ("菲涅尔权重", Range(0.0, 1.0)) = 0.0
 
         _MatCapTex ("MatCap", 2D) = "black" {}
         [HDR] _MatCapColor ("MatCap 颜色", Color) = (1,1,1,1)
         [HoSoftRange] _MatCapStrength ("MatCap 强度", Range(0.0, 4.0)) = 1.0
         _MatCapStrengthMask ("MatCap 强度遮罩 (R)", 2D) = "white" {}
-        [HoSoftRange] _MatCapFresnel ("MatCap 菲涅尔", Range(0.0, 1.0)) = 0.35
         [Enum(Add, 0, Multiply, 1, Screen, 2)] _MatCapBlendMode ("MatCap 叠加模式", Int) = 0
         [HoSoftRange] _InclusionStrength ("絮状杂质强度", Range(0.0, 1.0)) = 0.75
         _InclusionStrengthMask ("絮状杂质强度遮罩 (R)", 2D) = "white" {}
         [HoSoftRange] _FiberBrightness ("絮状亮度", Range(0.0, 4.0)) = 1.25
-        [HoSoftRange] _FiberFresnel ("絮状边缘混合", Range(0.0, 1.0)) = 0.25
+        [HideInInspector] _FiberFresnel ("絮状边缘混合", Range(0.0, 1.0)) = 0.25
 
         [HoSoftRange] _FiberFlowSpeed ("流动速度", Range(0.0, 4.0)) = 0.0
         [HoSoftRange] _FiberFlowStrength ("流动强度", Range(0.0, 1.0)) = 0.0
@@ -180,7 +163,6 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         [HoSoftRange] _Smoothness ("平滑度", Range(0.0, 1.0)) = 0.9
         [HoSoftRange] _ReflectionStrength ("反射强度", Range(0.0, 1.0)) = 0.35
         _ReflectionStrengthMask ("反射强度遮罩 (R)", 2D) = "white" {}
-        [HoSoftRange] _ReflectionFresnel ("反射菲涅尔", Range(0.05, 4.0)) = 1.0
         [HoSoftRange] _ReflectionRoughness ("反射粗糙度", Range(0.0, 1.0)) = 0.08
         [HDR] _ReflectionTint ("反射染色", Color) = (1,1,1,1)
         [HoSoftRange] _HighlightSharpness ("高光锐度", Range(0.0, 1.0)) = 1.0
@@ -221,9 +203,6 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
     sampler2D _CausticsRamp;
     UNITY_DECLARE_TEX2D_NOSAMPLER(_CrackStrengthMask);
     sampler2D _NormalMap;
-    UNITY_DECLARE_TEX2D_NOSAMPLER(_EdgeMaskTex);
-    UNITY_DECLARE_TEX2D_NOSAMPLER(_ThicknessMaskTex);
-    UNITY_DECLARE_TEX2D_NOSAMPLER(_ParallaxHeightTex);
     UNITY_DECLARE_TEX2D_NOSAMPLER(_FacetNormalStrengthMask);
     sampler2D _SurfaceNoise;
     UNITY_DECLARE_TEX2D_NOSAMPLER(_InclusionStrengthMask);
@@ -240,18 +219,6 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         float4 _MainTex_ST;
         float4 _OpacityMaskTex_ST;
         float4 _NormalMap_ST;
-        float4 _EdgeMaskTex_ST;
-        float4 _ThicknessMaskTex_ST;
-        float4 _ParallaxHeightTex_ST;
-        float _EdgeMaskStrength;
-        float _EdgeMaskPower;
-        float _EdgeMaskContrast;
-        float _EdgeMaskOffset;
-        float _ThicknessMaskStrength;
-        float _ThicknessMaskPower;
-        float _ThicknessMaskContrast;
-        float _ThicknessMaskOffset;
-        float _ParallaxStrength;
         float _NormalStrength;
         float _SphericalNormalBlend;
         float4 _FacetNormalStrengthMask_ST;
@@ -280,7 +247,6 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         float _CausticsSharpness;
         float _CausticsThreshold;
         float _CausticsFlowSpeed;
-        float _CausticsThicknessWeight;
         float _CausticsLightInfluence;
 
         float _FireEmissionStrength;
@@ -293,7 +259,6 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         float _FireFacetColorVariation;
         float _FireSharpness;
         float _FireThreshold;
-        float _FireFresnelWeight;
 
         float _FireInternalStrength;
         float _FireDispersion;
@@ -308,7 +273,6 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         float _FireLightStrength;
         float _FireHighlightSharpness;
         float _FireHighlightThreshold;
-        float _FireHighlightFresnelWeight;
 
         float _FireSparkleStrength;
         float _FireSparkleDensity;
@@ -343,7 +307,6 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         float _GlowThreshold2;
         float _GlowVolumePower;
         float _GlowContrast;
-        float _GlowThicknessWeight;
         float _GlowEdgeWeight;
         float _GlowFresnelWeight;
         float _VolumeSpace;
@@ -354,7 +317,6 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         float4 _MatCapColor;
         float _MatCapStrength;
         float4 _MatCapStrengthMask_ST;
-        float _MatCapFresnel;
         float _MatCapBlendMode;
 
         float _InclusionStrength;
@@ -377,7 +339,6 @@ Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
         float _Smoothness;
         float _ReflectionStrength;
         float4 _ReflectionStrengthMask_ST;
-        float _ReflectionFresnel;
         float _ReflectionRoughness;
         float4 _ReflectionTint;
         float _HighlightSharpness;

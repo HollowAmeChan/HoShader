@@ -251,9 +251,6 @@ componentWeight = max(ComponentStrength, 0)
 |---|---|---|
 | `_MainTex.rgb` | `_MainTex.rgb` | 表面颜色 |
 | `_MainTex.a` | `_OpacityMaskTex.r` | 可见度 |
-| `_MaskTex.r` | `_EdgeMaskTex.r` | 边缘遮罩 |
-| `_MaskTex.g` | `_ThicknessMaskTex.r` | 厚度遮罩 |
-| `_MaskTex.g` 的复用 | `_ParallaxHeightTex.r` | 表面视差高度 |
 | `_NormalMap` | `_NormalMap` | 标准切线空间法线 |
 | `_SurfaceNoise.r` | `_SurfaceNoise.r` | 表面噪声，已经是单通道语义 |
 
@@ -307,9 +304,9 @@ componentWeight = max(ComponentStrength, 0)
 
 职责：建立所有其他组分使用的几何和遮罩数据。
 
-输入：`_BaseMap`、`_BaseColor`、`_OpacityMask`、`_EdgeMask`、`_ThicknessMask`、`_NormalMap`、模型切线、世界位置、相机位置。
+输入：`_BaseMap`、`_BaseColor`、`_OpacityMask`、`_NormalMap`、模型切线、世界位置、相机位置。
 
-输出：基础颜色、法线、边缘遮罩、厚度遮罩、Fresnel、透明可见度。
+输出：基础颜色、法线、Fresnel、透明可见度。
 
 编译：始终存在，不能关闭。
 
@@ -415,7 +412,7 @@ componentWeight = max(ComponentStrength, 0)
 - 裂隙默认静态，不提供持续流动动画。
 - 裂隙形状偏细、硬、分叉；现有絮状模块中的 `Veins` 密度逻辑应迁移到这里。
 - 裂隙结构色与裂隙自发光分开控制；辉光是裂隙的输出方式，不再作为并列组分命名。
-- 裂隙可以读取共享厚度、边缘和 Fresnel，但不读取折射、絮状杂质、焦散或火彩颜色。
+- 裂隙可以读取共享 Fresnel，但不读取折射、絮状杂质、焦散或火彩颜色。
 
 参数迁移建议：
 
@@ -447,7 +444,7 @@ componentWeight = max(ComponentStrength, 0)
 
 - 流动只是可选行为，不进入组分名称；流动强度为零时就是静态杂质。
 - 模式保留 Cloud/Marble/Fibrous 一类软结构；现有 `Veins` 模式移交内部裂隙，不在两组重复实现。
-- 只读取共享的基础几何、厚度和 Fresnel。时间、空间和视差完全由杂质参数控制，不能依赖内部裂隙开关。
+- 只读取共享的基础几何和 Fresnel。时间、空间和视差完全由杂质参数控制，不能依赖内部裂隙开关。
 
 接口迁移建议：`_EnableDynamicFibers` 改为 `_EnableInclusions`，`_Fiber*` 参数统一改为 `_Inclusion*`，`CrystalDynamicFibers` 改为 `CrystalInclusions`。
 
@@ -808,7 +805,7 @@ HoShader 采用：
 - 再加入只读取亮度的环境触发火彩。
 - 最后把现有 `CrystalFire` 的光谱折返和场景闪光移入高成本关键词。
 - 删除火彩对旧折射偏移参数的隐式依赖，不读取 `_RefractionDistortion`，只消费自己的屏幕/切面上下文。
-- 删除火彩对旧内部场 `fieldMask` 的依赖；火彩只读取共享边缘/厚度/Fresnel 和自己的遮罩。
+- 删除火彩对旧内部场 `fieldMask` 的依赖；火彩只读取共享 Fresnel 和自己的遮罩。
 - 删除光源、探针和 GrabPass RGB 对最终火彩颜色的直接影响。
 
 验收：用户可以只开启外部火花；更换灯光颜色或反射探针不会覆盖用户设置的火彩色；没有环境激发时仍有基础自发光火花；开启光谱折返时才增加明显编译和运行成本。

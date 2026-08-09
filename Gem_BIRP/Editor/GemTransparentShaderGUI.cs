@@ -57,8 +57,7 @@ namespace HoShader.GemBIRP.Editor
                 "_FieldShapePower", "_InternalRayBend", "_UseSurfaceNoise",
                 "_SurfaceNoise", "_SurfaceNoiseScale", "_SurfaceNoiseStrength", "_SurfaceNoiseParallax",
                 "_GlowColor0", "_GlowColor1", "_GlowColor2", "_GlowThreshold1", "_GlowThreshold2",
-                "_GlowVolumePower", "_GlowContrast", "_GlowThicknessWeight",
-                "_GlowEdgeWeight", "_GlowFresnelWeight");
+                "_GlowVolumePower", "_GlowContrast", "_GlowEdgeWeight", "_GlowFresnelWeight");
 
         private static readonly ComponentDefinition MatCapComponent = new ComponentDefinition(
             "matcap",
@@ -67,7 +66,7 @@ namespace HoShader.GemBIRP.Editor
             MatCapProperty,
             MatCapKeyword,
             new ComponentControl("_MatCapStrength", 1f, ComponentControlKind.Strength, 1f)).WithDefaults(
-                "_MatCapTex", "_MatCapColor", "_MatCapStrength", "_MatCapStrengthMask", "_MatCapFresnel", "_MatCapBlendMode");
+                "_MatCapTex", "_MatCapColor", "_MatCapStrength", "_MatCapStrengthMask", "_MatCapBlendMode");
 
         private static readonly ComponentDefinition DynamicFibersComponent = new ComponentDefinition(
             "dynamic-fibers",
@@ -90,11 +89,11 @@ namespace HoShader.GemBIRP.Editor
             new ComponentControl("_FireEmissionStrength", 0f, ComponentControlKind.Strength, 1f)).WithDefaults(
                 "_FireEmissionStrength", "_FireStrengthMask", "_FireEmissionRamp", "_FireEmissionColor",
                 "_FireSaturation", "_FireHueOffset",
-                "_FireFacetStrength", "_FireFacetColorVariation", "_FireSharpness", "_FireThreshold", "_FireFresnelWeight",
+                "_FireFacetStrength", "_FireFacetColorVariation", "_FireSharpness", "_FireThreshold",
                 InternalFireProperty, "_FireInternalStrength", "_FireDispersion", "_FireBounces", "_FireFacetScale",
                 "_FireEnvironmentStrength", "_FireInternalSceneStrength", "_FireInternalThreshold", "_FireInternalSoftness",
                 "_FireHighlightStrength", "_FireLightStrength", "_FireHighlightSharpness",
-                "_FireHighlightThreshold", "_FireHighlightFresnelWeight",
+                "_FireHighlightThreshold",
                 "_FireSparkleStrength", "_FireSparkleAngularSize", "_FireSparkleScale",
                 "_FireSparkleDensity", "_FireSparklePolygonInset", "_FireSparklePolygonSoftness",
                 "_FireSparkleColorVariation", "_FireScintillation", "_FireSparkleSpeed");
@@ -108,7 +107,7 @@ namespace HoShader.GemBIRP.Editor
             new ComponentControl("_CausticsStrength", 1f, ComponentControlKind.Strength, 1f)).WithDefaults(
                 "_CausticsStrength", "_CausticsStrengthMask", "_CausticsRamp", "_CausticsColor",
                 "_CausticsScale", "_CausticsSharpness", "_CausticsThreshold", "_CausticsFlowSpeed",
-                "_CausticsThicknessWeight", "_CausticsLightInfluence");
+                "_CausticsLightInfluence");
 
         private static readonly ComponentDefinition RefractionComponent = new ComponentDefinition(
             "refraction",
@@ -187,7 +186,7 @@ namespace HoShader.GemBIRP.Editor
             null,
             null,
             new ComponentControl("_ReflectionStrength", 0.35f, ComponentControlKind.Strength, 0.5f)).WithDefaults(
-                "_Smoothness", "_ReflectionStrength", "_ReflectionStrengthMask", "_ReflectionFresnel", "_ReflectionRoughness", "_ReflectionTint");
+                "_Smoothness", "_ReflectionStrength", "_ReflectionStrengthMask", "_ReflectionRoughness", "_ReflectionTint");
 
         private static readonly ComponentDefinition HighlightComponent = new ComponentDefinition(
             "highlight",
@@ -231,19 +230,8 @@ namespace HoShader.GemBIRP.Editor
                     {
                         DrawTexture("_MainTex", "_BaseColor");
                         DrawTexture("_OpacityMaskTex");
-                        DrawTexture("_EdgeMaskTex", "_EdgeMaskStrength");
-                        DrawCurveSection(
-                            "edge-mask", "section.edgeCurve", "_EdgeMaskOffset", "_EdgeMaskPower", "_EdgeMaskContrast");
-                        DrawTexture("_ThicknessMaskTex", "_ThicknessMaskStrength");
-                        DrawCurveSection(
-                            "thickness-mask", "section.thicknessCurve", "_ThicknessMaskOffset", "_ThicknessMaskPower", "_ThicknessMaskContrast");
-                        DrawTexture("_ParallaxHeightTex", "_ParallaxStrength");
-                    });
-
-                    DrawSection("surface-normals", "section.normals", delegate
-                    {
                         DrawTexture("_NormalMap", "_NormalStrength");
-                        DrawProperties("_SphericalNormalBlend", "_FresnelPower");
+                        DrawProperty("_SphericalNormalBlend");
                     });
 
                     DrawComponentSection(FacetNormalComponent, delegate
@@ -262,7 +250,7 @@ namespace HoShader.GemBIRP.Editor
                     DrawComponentSection(RefractionComponent, delegate
                     {
                         DrawProperties(
-                            "_IOR", "_RefractionDistortion", "_RefractionFresnelPower",
+                            "_IOR", "_RefractionDistortion",
                             "_BaseTintStrength", "_RefractionTint", "_RefractionContrast");
                         DrawRefractionFeatureControls();
                     });
@@ -314,14 +302,13 @@ namespace HoShader.GemBIRP.Editor
                             DrawResettableSection("internal-advanced", "section.advanced", new[]
                             {
                                 "_CrackStrengthMask", "_FieldShapePower", "_FieldStepFade", "_GlowVolumePower",
-                                "_GlowContrast", "_GlowThicknessWeight", "_GlowEdgeWeight", "_GlowFresnelWeight",
+                                "_GlowContrast",
                                 "_UseSurfaceNoise", "_SurfaceNoise", "_SurfaceNoiseScale",
                                 "_SurfaceNoiseStrength", "_SurfaceNoiseParallax"
                             }, delegate
                             {
                                 DrawTexture("_CrackStrengthMask", null, false);
                                 DrawProperties("_FieldShapePower", "_FieldStepFade", "_GlowVolumePower", "_GlowContrast");
-                                DrawProperties("_GlowThicknessWeight", "_GlowEdgeWeight", "_GlowFresnelWeight");
                                 MaterialProperty useSurfaceNoise = DrawProperty("_UseSurfaceNoise");
                                 bool disabled = useSurfaceNoise != null
                                     && !useSurfaceNoise.hasMixedValue
@@ -339,7 +326,7 @@ namespace HoShader.GemBIRP.Editor
                         {
                             DrawTexture("_MatCapTex", "_MatCapColor");
                             DrawTexture("_MatCapStrengthMask", "_MatCapStrength");
-                            DrawProperties("_MatCapFresnel", "_MatCapBlendMode");
+                            DrawProperty("_MatCapBlendMode");
                         });
 
                     DrawComponentSection(DynamicFibersComponent, delegate
@@ -350,12 +337,12 @@ namespace HoShader.GemBIRP.Editor
                             new[]
                             {
                                 "_InclusionStrengthMask", "_InclusionStrength",
-                                "_FiberBrightness", "_FiberFresnel"
+                                "_FiberBrightness"
                             },
                             delegate
                             {
                                 DrawTexture("_InclusionStrengthMask", "_InclusionStrength");
-                                DrawProperties("_FiberBrightness", "_FiberFresnel");
+                                DrawProperty("_FiberBrightness");
                             });
                         DrawResettableSection(
                             "fiber-flow",
@@ -414,13 +401,13 @@ namespace HoShader.GemBIRP.Editor
                                 new[]
                                 {
                                     "_CausticsScale", "_CausticsSharpness", "_CausticsThreshold",
-                                    "_CausticsThicknessWeight", "_CausticsFlowSpeed"
+                                    "_CausticsFlowSpeed"
                                 },
                                 delegate
                                 {
                                     DrawProperties(
                                         "_CausticsScale", "_CausticsSharpness", "_CausticsThreshold",
-                                        "_CausticsThicknessWeight", "_CausticsFlowSpeed");
+                                        "_CausticsFlowSpeed");
                                 });
                         });
 
@@ -437,14 +424,14 @@ namespace HoShader.GemBIRP.Editor
                             {
                                 DrawProperties(
                                     "_FireFacetStrength", "_FireFacetColorVariation", "_FireSharpness",
-                                    "_FireThreshold", "_FireFresnelWeight");
+                                    "_FireThreshold");
                             });
 
                             DrawSection("fire-highlight", "section.fireHighlight", delegate
                             {
                                 DrawProperties(
                                     "_FireHighlightStrength", "_FireLightStrength", "_FireHighlightSharpness",
-                                        "_FireHighlightThreshold", "_FireHighlightFresnelWeight");
+                                        "_FireHighlightThreshold");
                             });
 
                             DrawKeywordSection(
@@ -503,7 +490,7 @@ namespace HoShader.GemBIRP.Editor
                     {
                         DrawTexture("_ReflectionStrengthMask", "_ReflectionStrength");
                         DrawProperties(
-                            "_Smoothness", "_ReflectionFresnel", "_ReflectionRoughness",
+                            "_Smoothness", "_ReflectionRoughness",
                             "_ReflectionTint");
                     });
 

@@ -38,9 +38,6 @@ namespace HoShader.Editor
 
                 { "section.surface", new TextEntry("表面", "Surface") },
                 { "section.surfacePreprocess", new TextEntry("表面预处理", "Surface Preprocess") },
-                { "section.normals", new TextEntry("法线", "Normals") },
-                { "section.edgeCurve", new TextEntry("边缘曲线调节", "Edge Curve") },
-                { "section.thicknessCurve", new TextEntry("厚度曲线调节", "Thickness Curve") },
                 { "section.internalAppearance", new TextEntry("光隙外观", "Field Appearance") },
                 { "section.internalStructure", new TextEntry("光隙结构", "Field Structure") },
                 { "section.internalDetail", new TextEntry("光隙细节", "Field Detail") },
@@ -124,21 +121,15 @@ namespace HoShader.Editor
                 { "tooltip.showTextureTransform", new TextEntry("显示平铺与偏移", "Show tiling and offset") },
                 { "tooltip.hideTextureTransform", new TextEntry("隐藏平铺与偏移", "Hide tiling and offset") },
                 { "tooltip.compileComponent", new TextEntry("编译此组分", "Compile this component") },
-                { "tooltip.showComponentInfo", new TextEntry("显示本组分说明", "Show component description") },
-                { "tooltip.hideComponentInfo", new TextEntry("隐藏本组分说明", "Hide component description") },
                 { "tooltip.resetSection", new TextEntry("重置本组参数", "Reset section parameters") },
                 { "tooltip.compileProperty", new TextEntry("勾选后编译", "Compile when enabled") },
 
                 { "label.texture", new TextEntry("贴图", "Texture") },
-                { "label.offset", new TextEntry("偏移", "Offset") },
-                { "label.power", new TextEntry("指数", "Power") },
-                { "label.contrast", new TextEntry("对比", "Contrast") },
                 { "label.strengthMaskR", new TextEntry("强度遮罩 (R)", "Strength Mask (R)") },
                 { "label.color", new TextEntry("颜色", "Color") },
                 { "label.strength", new TextEntry("强度", "Strength") },
                 { "label.scale", new TextEntry("缩放", "Scale") },
                 { "label.parallax", new TextEntry("视差", "Parallax") },
-                { "label.fresnel", new TextEntry("菲涅尔", "Fresnel") },
                 { "label.sharpness", new TextEntry("锐度", "Sharpness") },
                 { "label.colorVariation", new TextEntry("颜色变化", "Color Variation") },
                 { "property.enableShadowCaster", new TextEntry("投射", "Cast Shadows") },
@@ -150,7 +141,6 @@ namespace HoShader.Editor
                 { "property.directLightStrength", new TextEntry("直接光强度", "Direct Light Strength") },
                 { "property.ramp", new TextEntry("渐变", "Ramp") },
 
-                { "property.parallaxHeight", new TextEntry("视差高度", "Parallax Height") },
                 { "property.sphericalNormalBlend", new TextEntry("球形混合", "Spherical Blend") },
                 { "property.refractionDistortion", new TextEntry("屏幕偏移", "Screen Offset") },
                 { "property.refractionFresnelPower", new TextEntry("菲涅尔范围", "Fresnel Range") },
@@ -224,7 +214,6 @@ namespace HoShader.Editor
                 { "property.fireSaturation", new TextEntry("饱和度", "Saturation") },
                 { "property.fireHueOffset", new TextEntry("色相偏移", "Hue Offset") },
                 { "property.fireThreshold", new TextEntry("显现阈值", "Visibility Threshold") },
-                { "property.fireFresnelWeight", new TextEntry("边缘权重", "Edge Weight") },
                 { "property.fireDispersion", new TextEntry("色散", "Dispersion") },
                 { "property.fireBounces", new TextEntry("折返次数", "Bounce Count") },
                 { "property.fireFacetScale", new TextEntry("法线频率", "Normal Frequency") },
@@ -246,7 +235,6 @@ namespace HoShader.Editor
                 { "property.fillLightViewRotation", new TextEntry("视角旋转 (圈)", "View Rotation (Turns)") },
                 { "property.fillLightThreshold", new TextEntry("显现阈值", "Visibility Threshold") },
                 { "property.fillLightSharpness", new TextEntry("边界锐度", "Boundary Sharpness") },
-                { "property.reflectionFresnel", new TextEntry("菲涅尔", "Fresnel") },
                 { "property.reflectionRoughness", new TextEntry("粗糙度", "Roughness") },
                 { "property.highlightSharpness", new TextEntry("锐度", "Sharpness") }
             };
@@ -254,9 +242,7 @@ namespace HoShader.Editor
         private static readonly Dictionary<string, string> PropertyKeys =
             new Dictionary<string, string>
             {
-                { "_EdgeMaskOffset", "label.offset" }, { "_EdgeMaskPower", "label.power" }, { "_EdgeMaskContrast", "label.contrast" },
-                { "_ThicknessMaskOffset", "label.offset" }, { "_ThicknessMaskPower", "label.power" }, { "_ThicknessMaskContrast", "label.contrast" },
-                { "_ParallaxHeightTex", "property.parallaxHeight" }, { "_NormalMap", "label.texture" }, { "_SphericalNormalBlend", "property.sphericalNormalBlend" },
+                { "_NormalMap", "label.texture" }, { "_SphericalNormalBlend", "property.sphericalNormalBlend" },
                 { "_FacetNormalStrengthMask", "label.strengthMaskR" }, { "_RefractionDistortion", "property.refractionDistortion" },
                 { "_RefractionFresnelPower", "property.refractionFresnelPower" }, { "_BaseTintStrength", "property.baseTintStrength" },
                 { "_RefractionTint", "property.refractionTint" }, { "_RefractionContrast", "property.refractionContrast" },
@@ -280,7 +266,7 @@ namespace HoShader.Editor
                 { "_GlowThreshold1", "property.glowThreshold1" }, { "_GlowThreshold2", "property.glowThreshold2" },
                 { "_GlowVolumePower", "property.glowVolumePower" }, { "_GlowContrast", "property.glowContrast" },
                 { "_MatCapTex", "label.texture" }, { "_MatCapColor", "label.color" }, { "_MatCapStrengthMask", "label.strengthMaskR" },
-                { "_MatCapFresnel", "label.fresnel" }, { "_MatCapBlendMode", "property.matcapBlendMode" },
+                { "_MatCapBlendMode", "property.matcapBlendMode" },
                 { "_InclusionStrengthMask", "label.strengthMaskR" }, { "_FiberBrightness", "property.inclusionBrightness" },
                 { "_FiberFresnel", "property.fiberFresnel" }, { "_FiberSpace", "property.fiberSpace" }, { "_FiberOffset", "property.fiberOffset" },
                 { "_FiberMode", "property.fiberMode" }, { "_FiberScale", "property.fiberDensity" }, { "_FiberDepth", "property.fiberDepth" },
@@ -291,7 +277,7 @@ namespace HoShader.Editor
                 { "_CausticsThreshold", "property.causticsThreshold" }, { "_CausticsFlowSpeed", "property.causticsFlowSpeed" },
                 { "_FireStrengthMask", "property.fireStrengthMask" }, { "_FireEmissionRamp", "property.fireEmissionRamp" }, { "_FireEmissionColor", "property.fireEmissionColor" },
                 { "_FireSaturation", "property.fireSaturation" }, { "_FireHueOffset", "property.fireHueOffset" }, { "_FireThreshold", "property.fireThreshold" },
-                { "_FireFresnelWeight", "property.fireFresnelWeight" }, { "_FireDispersion", "property.fireDispersion" }, { "_FireBounces", "property.fireBounces" },
+                { "_FireDispersion", "property.fireDispersion" }, { "_FireBounces", "property.fireBounces" },
                 { "_FireFacetStrength", "label.strength" }, { "_FireSharpness", "label.sharpness" }, { "_FireFacetColorVariation", "label.colorVariation" },
                 { "_FireInternalStrength", "label.strength" }, { "_FireHighlightStrength", "label.strength" }, { "_FireHighlightSharpness", "label.sharpness" },
                 { "_FireLightStrength", "label.strength" }, { "_FireSparkleStrength", "label.strength" },
@@ -312,7 +298,7 @@ namespace HoShader.Editor
                 { "_FillLightSharpness", "property.fillLightSharpness" }, { "_FillLight2Strength", "label.strength" }, { "_FillLight2Color", "label.color" }, { "_FillLight2ViewRotation", "property.fillLightViewRotation" },
                 { "_FillLight2Threshold", "property.fillLightThreshold" }, { "_FillLight2Sharpness", "property.fillLightSharpness" },
                 { "_ReflectionStrengthMask", "label.strengthMaskR" }, { "_ReflectionStrength", "label.strength" },
-                { "_ReflectionFresnel", "property.reflectionFresnel" }, { "_ReflectionRoughness", "property.reflectionRoughness" }, { "_ReflectionTint", "label.color" },
+                { "_ReflectionRoughness", "property.reflectionRoughness" }, { "_ReflectionTint", "label.color" },
                 { "_HighlightStrengthMask", "label.strengthMaskR" }, { "_HighlightStrength", "label.strength" }, { "_HighlightSharpness", "property.highlightSharpness" }, { "_HighlightColor", "label.color" }
             };
 

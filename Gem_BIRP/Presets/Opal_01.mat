@@ -70,10 +70,6 @@ Material:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
-    - _EdgeMaskTex:
-        m_Texture: {fileID: 0}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
     - _EmissionMap:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
@@ -146,10 +142,6 @@ Material:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
-    - _ParallaxHeightTex:
-        m_Texture: {fileID: 0}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
     - _ParallaxMap:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
@@ -163,10 +155,6 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _SurfaceNoise:
-        m_Texture: {fileID: 0}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
-    - _ThicknessMaskTex:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
@@ -197,7 +185,6 @@ Material:
     - _CausticsScale: 5.4151263
     - _CausticsSharpness: 0.7916667
     - _CausticsStrength: 0
-    - _CausticsThicknessWeight: 1
     - _CausticsThreshold: 0.06362386
     - _ChromaticAberration: 0.09533251
     - _ColorProcessStrength: 0
@@ -210,10 +197,6 @@ Material:
     - _DoubleSidedDebug: 0
     - _DoubleSidedMode: 1
     - _DstBlend: 0
-    - _EdgeMaskContrast: 1
-    - _EdgeMaskOffset: 0
-    - _EdgeMaskPower: 1
-    - _EdgeMaskStrength: 1
     - _EdgeTintStrength: 0.635
     - _EnableCaustics: 0
     - _EnableDynamicFibers: 0
@@ -297,8 +280,6 @@ Material:
     - _FireFacetMainLobe: 1.641
     - _FireFacetScale: 64
     - _FireFacetStrength: 0.138484
-    - _FireFresnelWeight: 0
-    - _FireHighlightFresnelWeight: 1.126
     - _FireHighlightSharpness: 0.459
     - _FireHighlightStrength: 0.82
     - _FireHighlightThreshold: 0.314
@@ -338,7 +319,6 @@ Material:
     - _GlowEdgeWeight: 0.20453629
     - _GlowFresnelWeight: 0.52399254
     - _GlowStrength: 0
-    - _GlowThicknessWeight: 0.35562015
     - _GlowThreshold1: 1
     - _GlowThreshold2: 1
     - _GlowVolumePower: 0.70628065
@@ -348,7 +328,6 @@ Material:
     - _InclusionStrength: 0
     - _InternalRayBend: 2
     - _MatCapBlendMode: 2
-    - _MatCapFresnel: 0
     - _MatCapStrength: 0.3794976
     - _Metallic: 0
     - _Mode: 0
@@ -365,8 +344,6 @@ Material:
     - _OutlineVertexColorMode: 0
     - _OutlineWidth: 0.05
     - _Parallax: 0.02
-    - _ParallaxStrength: 1
-    - _ReflectionFresnel: 0.31
     - _ReflectionRoughness: 0
     - _ReflectionStrength: 0
     - _RefractionBlur: 1
@@ -398,10 +375,6 @@ Material:
     - _SurfaceNoiseParallax: 0
     - _SurfaceNoiseScale: 0.001
     - _SurfaceNoiseStrength: 0
-    - _ThicknessMaskContrast: 1
-    - _ThicknessMaskOffset: 0
-    - _ThicknessMaskPower: 1
-    - _ThicknessMaskStrength: 1
     - _ThicknessParallaxStrength: 1
     - _ThicknessTintStrength: 1
     - _UVSec: 0

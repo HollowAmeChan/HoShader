@@ -61,9 +61,6 @@ Transparent 使用以下表面纹理：
 | --- | --- |
 | `_MainTex.rgb` | 表面颜色 |
 | `_OpacityMaskTex.r` | 可见性 / Alpha 裁剪 |
-| `_EdgeMaskTex.r` | 边缘遮罩 |
-| `_ThicknessMaskTex.r` | 厚度遮罩 |
-| `_ParallaxHeightTex.r` | 表面视差高度 |
 | `_NormalMap` | 切线空间法线 |
 
 灰度纹理固定读取 R 通道，不提供通道选择。组分内部专用遮罩归各组分所有，例如 `_CrackStrengthMask`、`_InclusionStrengthMask`、`_CausticsStrengthMask`、`_FireStrengthMask`、`_MatCapStrengthMask`、`_ReflectionStrengthMask` 和 `_HighlightStrengthMask`。

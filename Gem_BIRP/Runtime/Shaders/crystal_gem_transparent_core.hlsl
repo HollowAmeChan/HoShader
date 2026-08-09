@@ -170,12 +170,6 @@ struct GemOutlineVaryings
     UNITY_VERTEX_OUTPUT_STEREO
 };
 
-struct GemMask
-{
-    half edges;
-    half thickness;
-};
-
 struct GemSurface
 {
     half3 baseColor;
@@ -186,8 +180,6 @@ struct GemSurface
     half fieldMain;
     half fieldSecondary;
     half fieldMask;
-    half edges;
-    half thickness;
 };
 
 struct FieldGlow
@@ -368,29 +360,6 @@ half GemFresnel(half3 normalWS, half3 viewDirWS, half power)
     return pow(saturate(1.0h - dot(normalWS, viewDirWS)), max(power, 0.001h));
 }
 
-struct GemMaskCurve
-{
-    half power;
-    half contrast;
-    half offset;
-};
-
-half GemApplyMaskCurve(half value, GemMaskCurve curve)
-{
-    half shaped = saturate(value + curve.offset);
-    shaped = pow(shaped, max(curve.power, 0.001h));
-    return saturate((shaped - 0.5h) * curve.contrast + 0.5h);
-}
-
-half GemShapeMask(half value, half strength, half power, half contrast, half offset)
-{
-    GemMaskCurve curve;
-    curve.power = power;
-    curve.contrast = contrast;
-    curve.offset = offset;
-    return saturate(GemApplyMaskCurve(value, curve) * max(strength, 0.0h));
-}
-
 half3 GemApplyFacetNormal(GemVaryings input, half3 baseNormalWS);
 
 half3 GemResolveNormalWS(GemVaryings input)
@@ -405,19 +374,6 @@ half3 GemResolveNormalWS(GemVaryings input)
         normalWS = GemApplyFacetNormal(input, normalWS);
     #endif
     return normalWS;
-}
-
-float2 GemParallaxUVOffset(GemVaryings input, half3 viewDirWS, half parallaxScale)
-{
-    half3x3 tangentToWorld = GemTangentToWorld(input);
-    half3 viewDirTS = mul(transpose(tangentToWorld), viewDirWS);
-    float2 heightUV = input.uv * _ParallaxHeightTex_ST.xy + _ParallaxHeightTex_ST.zw;
-    float height = GEM_SAMPLE_MASK_TEXTURE(_ParallaxHeightTex, heightUV).r;
-    return viewDirTS.xy / max(abs(viewDirTS.z), 0.25h)
-        * (height - 0.5h)
-        * parallaxScale
-        * _ParallaxStrength
-        * 0.002;
 }
 
 #if defined(_GEM_FACET_NORMAL)
@@ -519,20 +475,6 @@ half3 GemApplyFacetNormal(GemVaryings input, half3 baseNormalWS)
     return GemSafeNormalize(lerp(baseNormalWS, detailNormalWS, blend));
 }
 #endif
-
-GemMask GemResolveMask(GemVaryings input, half3 viewDirWS)
-{
-    float2 parallaxOffset = GemParallaxUVOffset(input, viewDirWS, 4.0h);
-    float2 edgeUV = (input.uv - parallaxOffset) * _EdgeMaskTex_ST.xy + _EdgeMaskTex_ST.zw;
-    float2 thicknessUV = (input.uv - parallaxOffset) * _ThicknessMaskTex_ST.xy + _ThicknessMaskTex_ST.zw;
-    half edgeMask = GEM_SAMPLE_MASK_TEXTURE(_EdgeMaskTex, edgeUV).r;
-    half thicknessMask = GEM_SAMPLE_MASK_TEXTURE(_ThicknessMaskTex, thicknessUV).r;
-
-    GemMask data;
-    data.edges = GemShapeMask(edgeMask, _EdgeMaskStrength, _EdgeMaskPower, _EdgeMaskContrast, _EdgeMaskOffset);
-    data.thickness = GemShapeMask(thicknessMask, _ThicknessMaskStrength, _ThicknessMaskPower, _ThicknessMaskContrast, _ThicknessMaskOffset);
-    return data;
-}
 
 float3 GemObjectScale()
 {
@@ -641,10 +583,9 @@ half2 CrystalInternalField(GemVaryings input, GemSurface surface)
 half CrystalGlowMask(GemSurface surface)
 {
     half volumeMask = saturate(surface.fieldMain + surface.fieldSecondary);
-    half thicknessMask = lerp(1.0h, surface.thickness, saturate(_GlowThicknessWeight));
-    half edgeMask = surface.edges * max(_GlowEdgeWeight, 0.0h);
+    half edgeMask = max(_GlowEdgeWeight, 0.0h);
     half fresnelMask = surface.fresnel * saturate(_GlowFresnelWeight);
-    half mask = saturate(pow(saturate(volumeMask), max(_GlowVolumePower, 0.001h)) * thicknessMask + edgeMask + fresnelMask);
+    half mask = saturate(pow(saturate(volumeMask), max(_GlowVolumePower, 0.001h)) + edgeMask + fresnelMask);
     half contrast = max(_GlowContrast, 0.001h);
     return saturate((mask - 0.5h) * contrast + 0.5h);
 }
@@ -683,7 +624,6 @@ GemSurface GemResolveSurface(GemVaryings input, half4 mainTex)
     surface.baseColor = max(baseTex.rgb, half3(0.0h, 0.0h, 0.0h));
     surface.alpha = saturate(GemSampleOpacityMask(input));
 
-    GemMask masks = GemResolveMask(input, surface.viewDirWS);
     half2 field = half2(0.0h, 0.0h);
     #if defined(_GEM_INTERNAL_CRACKS)
         field = CrystalInternalField(input, surface);
@@ -691,8 +631,6 @@ GemSurface GemResolveSurface(GemVaryings input, half4 mainTex)
     surface.fieldMain = field.x;
     surface.fieldSecondary = field.y;
     surface.fieldMask = saturate(field.x + field.y);
-    surface.edges = masks.edges;
-    surface.thickness = masks.thickness;
     return surface;
 }
 
@@ -714,8 +652,7 @@ half3 CrystalMatCap(GemVaryings input, GemSurface surface)
     float2 matcapUV = mul((float3x3)UNITY_MATRIX_V, normalize(surface.normalWS)).xy * 0.5 + 0.5;
     matcapUV = matcapUV * _MatCapTex_ST.xy + _MatCapTex_ST.zw;
     half3 matcap = tex2D(_MatCapTex, matcapUV).rgb * _MatCapColor.rgb;
-    half edgeWeight = lerp(1.0h, surface.fresnel, saturate(_MatCapFresnel));
-    return matcap * edgeWeight * saturate(mask);
+    return matcap * saturate(mask);
 }
 
 half3 CrystalApplyMatCapBlend(half3 color, half3 matcap)
@@ -1165,14 +1102,13 @@ half3 CrystalRefraction(GemVaryings input, GemSurface surface, float2 screenUV)
     float2 normalVS = mul((float3x3)UNITY_MATRIX_V, facingNormalWS).xy;
     half ndotv = saturate(dot(facingNormalWS, surface.viewDirWS));
     half refractionFresnel = pow(saturate(1.0h - ndotv), max(_RefractionFresnelPower, 0.001h));
-    half thicknessWeight = lerp(0.65h, 1.35h, saturate(surface.thickness));
     half iorWeight = lerp(0.55h, 1.0h, saturate((_IOR - 1.0h) / 1.5h));
     float2 aspectCorrection = float2(
         _GemBackgroundTexture_TexelSize.x / max(_GemBackgroundTexture_TexelSize.y, 1e-6),
         1.0);
     float2 offset = normalVS
         * aspectCorrection
-        * (_RefractionDistortion * refractionFresnel * thicknessWeight * iorWeight);
+        * (_RefractionDistortion * refractionFresnel * 1.35h * iorWeight);
     float2 centerUV = GemResolveSafeScreenUV(screenUV, offset);
     half3 refracted = half3(0.0h, 0.0h, 0.0h);
     #if defined(_GEM_REFRACTION_BLUR)
@@ -1248,7 +1184,7 @@ half3 CrystalInternalCaustics(GemVaryings input, GemSurface surface)
     float causticsScale = max(_CausticsScale, 0.001h);
     float3 viewDirectionOS = GemSafeNormalize(mul((float3x3)unity_WorldToObject, surface.viewDirWS));
     float3 rayDirectionOS = GemSafeNormalize(-viewDirectionOS);
-    float travelDistance = lerp(0.18, 0.82, saturate(surface.thickness));
+    float travelDistance = 0.82;
     float stepDistance = travelDistance / 12.0;
     float3 rayOriginOS = input.positionOS + rayDirectionOS * 0.012;
     half sharpness = saturate(_CausticsSharpness);
@@ -1274,13 +1210,12 @@ half3 CrystalInternalCaustics(GemVaryings input, GemSurface surface)
     half pattern = saturate(accumulated / 4.8h);
     pattern = saturate((pattern - threshold) / max(1.0h - threshold, 0.001h));
 
-    half thickness = lerp(1.0h, saturate(surface.thickness), saturate(_CausticsThicknessWeight));
     half centerWeight = lerp(1.0h, 1.0h - surface.fresnel, 0.35h);
     GemLight mainLight = GemGetMainLight(input.positionWS);
     half lightWeight = saturate(dot(surface.normalWS, mainLight.direction) * 0.5h + 0.5h);
     lightWeight *= GemResolveShadowAttenuation(mainLight.shadowAttenuation);
     lightWeight = lerp(1.0h, lightWeight, saturate(_CausticsLightInfluence));
-    half signal = saturate(pattern * thickness * centerWeight * lightWeight);
+    half signal = saturate(pattern * centerWeight * lightWeight);
 
     half3 ramp = tex2D(_CausticsRamp, float2(signal, 0.5h)).rgb;
     half3 color = max(_CausticsColor.rgb, half3(0.0h, 0.0h, 0.0h));
@@ -1304,8 +1239,7 @@ half3 CrystalReflection(GemVaryings input, GemSurface surface)
         return half3(0.0h, 0.0h, 0.0h);
     }
 
-    half fresnelPower = GemClamp(_ReflectionFresnel, 0.05h, 4.0h);
-    half fresnel = pow(saturate(surface.fresnel), fresnelPower);
+    half fresnel = pow(saturate(surface.fresnel), 0.31h);
     half3 reflectionDirection = reflect(-surface.viewDirWS, surface.normalWS);
     half perceptualRoughness = saturate(max(_ReflectionRoughness, 1.0h - _Smoothness));
     half3 reflection = GemSampleEnvironmentReflection(
@@ -1429,12 +1363,7 @@ half3 CrystalFireFacetEmission(GemVaryings input, GemSurface surface)
     half needleLobe = pow(alignment, exp2(lerp(5.0h, 8.0h, sharpness)));
     half facetSignal = max(broadLobe, needleLobe) * facetGate;
 
-    half edgeSignal = lerp(
-        1.0h,
-        saturate(surface.fresnel + surface.edges),
-        saturate(_FireFresnelWeight * 0.5h));
-    half thicknessSignal = lerp(0.8h, 1.2h, saturate(surface.thickness));
-    half signal = saturate(facetSignal * edgeSignal * thicknessSignal);
+    half signal = saturate(facetSignal * 1.2h);
 
     half hue = frac(facetRandom.y + saturate(_FireHueOffset));
     return CrystalFireFacetColor(hue) * signal * weight;
@@ -1463,9 +1392,8 @@ half FireSpectralOffset(int spectralIndex)
 
 half FireInternalFacetMask(GemSurface surface)
 {
-    half edgeMask = lerp(1.0h, saturate(surface.fresnel + surface.edges * 0.5h), 0.45h);
-    half thicknessMask = lerp(0.75h, 1.35h, saturate(surface.thickness));
-    return saturate(edgeMask * thicknessMask);
+    half edgeMask = lerp(1.0h, saturate(surface.fresnel + 0.5h), 0.45h);
+    return saturate(edgeMask * 1.35h);
 }
 
 float3 FireFacetNormal(GemVaryings input, GemSurface surface, half spectralOffset)
@@ -1495,7 +1423,7 @@ float3 FireTraceDirection(GemVaryings input, GemSurface surface, half spectralOf
         half bounceWeight = saturate(bounceCount - (half)i);
         float3 facetNormal = FireFacetNormal(input, surface, spectralOffset + bounceT);
         float3 reflected = GemSafeNormalize(reflect(rayDir, facetNormal));
-        half bend = lerp(0.16h, 0.42h, saturate(surface.thickness * 0.7h + surface.fresnel * 0.3h));
+        half bend = lerp(0.16h, 0.42h, saturate(0.7h + surface.fresnel * 0.3h));
         rayDir = GemSafeNormalize(lerp(rayDir, reflected, bend * bounceWeight));
         normalWS = GemSafeNormalize(lerp(normalWS, facetNormal, 0.55 * bounceWeight));
     }
@@ -1579,12 +1507,8 @@ half3 CrystalFireSampleHighlightLight(GemSurface surface, GemLight light, float3
 {
     half3 halfDir = GemSafeNormalize(light.direction + surface.viewDirWS);
     half response = FireHighlightResponse(saturate(dot(facetNormal, halfDir)));
-    half fresnelBoost = lerp(
-        1.0h,
-        saturate(surface.fresnel + surface.edges),
-        saturate(_FireHighlightFresnelWeight * 0.5h));
     half attenuation = light.distanceAttenuation * GemResolveShadowAttenuation(light.shadowAttenuation);
-    return response * fresnelBoost * attenuation * light.color * GemClamp(_FireLightStrength, 0.0h, 8.0h);
+    return response * attenuation * light.color * GemClamp(_FireLightStrength, 0.0h, 8.0h);
 }
 
 half3 CrystalFireHighlightEmission(GemVaryings input, GemSurface surface)
