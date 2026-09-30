@@ -16,16 +16,17 @@ Shader "HoShader/Skin/URP/Skin"
         [Toggle(_ALPHATEST_ON)] _AlphaClip("启用 Alpha 裁剪", Float) = 0.0
         _Cutoff("Alpha 裁剪阈值", Range(0.0, 1.0)) = 0.5
 
-        [NoScaleOffset] _ShadowCurveLUT("阴影曲线 LUT", 2D) = "white" {}
+        [HideInInspector][NoScaleOffset] _ShadowCurveLUT("阴影曲线 LUT", 2D) = "white" {}
         [NoScaleOffset] _SkinResponseLUT("皮肤响应 LUT", 2D) = "white" {}
         [HideInInspector] _ShadowCurveLutSize("Curve Lookup Size", Vector) = (0.0039215686, 1, 255, 1)
         [HideInInspector] _SkinResponseLutSize("Response Lookup Size", Vector) = (0.00390625, 0.015625, 256, 64)
         [HideInInspector] _HasShadowCurveLUT("Has Curve LUT", Float) = 0
+        [HideInInspector] _ShadowPaletteCustom("Custom Palette", Float) = 0
         [HideInInspector] _HasSkinResponseLUT("Has Skin LUT", Float) = 0
         _ReceiveShadows("接收阴影", Range(0, 1)) = 1
         _AOToShadowStrength("AO 推动阴影", Range(0, 1)) = 1
         _SSAOToShadowStrength("SSAO 推动阴影", Range(0, 1)) = 0
-        _SkinResponseWeight("皮肤响应程度", Range(0, 1)) = 0.5
+        _SkinResponseWeight("冷暖配色", Range(0, 1)) = 0.75
         _DiffuseNormalStrength("漫反射法线强度", Range(0, 1)) = 0.65
         [Enum(HoShader.SkinURP.SkinDebugView)]
         _SkinDebugMode("分项调试", Float) = 0

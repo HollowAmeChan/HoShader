@@ -13,3 +13,5 @@ These scripts deliberately alter only the disposable test project's rendering co
 The assets/Undo/persistence checks, three rendering paths, native shadows and AO grade checks are distinct from the comparison/player checks. Multiple freshly baked curve materials are checked together after actual SRP render-frame warmup; LUT dimensions are stored explicitly in UnityPerMaterial. Captures disable asynchronous placeholder compilation. Batchmode uses explicit render requests rather than relying on a Game View/screen render loop.
 
 `Tests~` is ignored by Unity and is not automatically compiled into the product. No external shaders or research assets are used. Primitive captures validate shading mechanics, not final character-skin quality or performance.
+
+The current first lookup is a Unity Gradient stored together with its texture inside each .mat. Checks include independent material copies, authored gradient endpoints and custom empty palette persistence. The fixed PNG lookup uses Y only for cool/warm color selection.

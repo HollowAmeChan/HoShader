@@ -49,5 +49,6 @@ Desktop.ini
 
 # Keep reproducible validation sources while Unity ignores this test folder
 !Skin_URP_Commercial/Tests~/
+!Skin_URP_Commercial/Tools~/
 !Skin_URP_Commercial/Documentation~/
 _Release/skin-lut-*.log

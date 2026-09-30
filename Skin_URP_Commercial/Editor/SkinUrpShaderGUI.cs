@@ -13,6 +13,9 @@ namespace HoShader.SkinURP.Editor
     {
         private static readonly Color SurfaceAccent = new Color(0.24f, 0.54f, 0.88f);
         private static readonly Color LightingAccent = new Color(0.93f, 0.69f, 0.24f);
+        private bool showShadowResources;
+        private bool showShadowAdvanced;
+
         private static readonly Color RenderingAccent = new Color(0.55f, 0.60f, 0.66f);
 
         public override void OnGUI(MaterialEditor materialEditor, MaterialProperty[] properties)
@@ -38,10 +41,7 @@ namespace HoShader.SkinURP.Editor
 
                 DrawSection("occlusion", "section.occlusion", delegate
                 {
-                    DrawTexture("_OcclusionMap");
                     DrawProperty("_OcclusionStrength");
-                    DrawProperty("_AOToShadowStrength");
-                    DrawProperty("_SSAOToShadowStrength");
                 });
 
                 DrawSection("smoothness", "section.smoothness", delegate
@@ -56,39 +56,77 @@ namespace HoShader.SkinURP.Editor
                 });
             });
 
-            DrawPanel("panel.lighting", LightingAccent, delegate
+            DrawPanel("panel.shadow", LightingAccent, delegate
             {
-                DrawSection("curve", "section.curve", delegate
+                SkinShadowCurveEditor.DrawInMaterial(materialEditor);
+                DrawPalettePreset();
+                DrawProperty("_SkinResponseWeight");
+                DrawTexture("_OcclusionMap", "_AOToShadowStrength");
+                DrawProperty("_ReceiveShadows");
+                using (new EditorGUILayout.HorizontalScope())
                 {
-                    DrawProperty("_ReceiveShadows");
+                    showShadowAdvanced = EditorGUILayout.Foldout(showShadowAdvanced, T("section.advanced"), true);
+                    if (GUILayout.Button(T("shadow.resources"), EditorStyles.miniButton, GUILayout.Width(52))) showShadowResources = !showShadowResources;
+                }
+                if (showShadowAdvanced)
+                {
                     DrawProperty("_DiffuseNormalStrength");
-                    DrawTexture("_ShadowCurveLUT");
-                    SkinShadowCurveEditor.DrawInMaterial(materialEditor, GetProperty("_ShadowCurveLUT"));
-                }, true);
-
-                DrawSection("response", "section.response", delegate
+                    DrawProperty("_SSAOToShadowStrength");
+                }
+                if (showShadowResources)
                 {
+                    var texture = GetProperty("_ShadowCurveLUT");
+                    using (new EditorGUI.DisabledScope(true))
+                        EditorGUILayout.ObjectField(T("property.shadowCurveLUT"), texture.textureValue, typeof(Texture), false);
                     DrawTexture("_SkinResponseLUT");
-                    DrawProperty("_SkinResponseWeight");
-                    EditorGUILayout.HelpBox(T("response.help"), MessageType.Info);
-                }, true);
+                }
+            });
 
+            DrawPanel("panel.rendering", RenderingAccent, delegate
+            {
+                DrawProperty("_SkinDebugMode");
                 DrawComponentSection("rim", "component.rim", "_EnableRim", "_SKIN_RIM", delegate
                 {
                     DrawProperty("_RimColor");
                     DrawProperty("_RimPower");
                     DrawProperty("_RimIntensity");
                 });
-            });
-
-            DrawPanel("panel.rendering", RenderingAccent, delegate
-            {
-                DrawProperty("_SkinDebugMode");
                 DrawStandardMaterialSettings();
             });
 
             foreach (Object target in materialEditor.targets) SkinMaterialUtility.ValidateMaterial(target as Material);
             EndInspector();
+        }
+
+        private void DrawPalettePreset()
+        {
+            MaterialProperty property = GetProperty("_SkinResponseLUT");
+            MaterialProperty custom = GetProperty("_ShadowPaletteCustom");
+            int selected = 3;
+            string current = AssetDatabase.GetAssetPath(property.textureValue);
+            for (int i = 0; i < SkinLutAssets.PaletteNames.Length; i++)
+                if (custom.floatValue < 0.5f && current == SkinLutAssets.PalettePath(i)) selected = i;
+            string[] labels = { T("shadow.natural"), T("shadow.soft"), T("shadow.stylized"), T("shadow.custom") };
+            EditorGUI.showMixedValue = property.hasMixedValue || custom.hasMixedValue;
+            EditorGUI.BeginChangeCheck();
+            int next = EditorGUILayout.Popup(T("shadow.palette"), selected, labels);
+            if (EditorGUI.EndChangeCheck())
+            {
+                if (next < 3)
+                {
+                    MaterialEditor.RegisterPropertyChangeUndo("Change Shadow Palette");
+                    custom.floatValue = 0;
+                    property.textureValue = AssetDatabase.LoadAssetAtPath<Texture2D>(SkinLutAssets.PalettePath(next));
+                }
+                else
+                {
+                    MaterialEditor.RegisterPropertyChangeUndo("Use Custom Shadow Palette");
+                    custom.floatValue = 1;
+                    property.textureValue = null;
+                    showShadowResources = true;
+                }
+            }
+            EditorGUI.showMixedValue = false;
         }
 
         public override void ValidateMaterial(Material material)

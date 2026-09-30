@@ -1,51 +1,71 @@
 using System;
-using System.IO;
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
 
 namespace HoShader.SkinURP.Editor
 {
-    /// <summary>Creates our own LUT assets; never reads or copies reference-package assets.</summary>
     [InitializeOnLoad]
     public static class SkinLutAssets
     {
         public const string PackagePath = "Packages/com.hoshader.skin-urp";
-        public const string DefaultCurvePath = PackagePath + "/Runtime/Luts/DefaultShadowCurve.asset";
-        public const string DefaultResponsePath = PackagePath + "/Runtime/Luts/SkinResponseLUT.asset";
+        public const string LegacyResponsePath = PackagePath + "/Runtime/Luts/SkinResponseLUT.asset";
+        public const string DefaultResponsePath = PackagePath + "/Runtime/Luts/SkinShadow_Natural.png";
+        public static readonly string[] PaletteNames = { "Natural", "Soft", "Stylized" };
         public const int ResponseWidth = 256;
         public const int ResponseHeight = 64;
 
-        static SkinLutAssets()
-        {
-            Undo.undoRedoPerformed += RebuildLoadedCurves;
-        }
+        static SkinLutAssets() { Undo.undoRedoPerformed += RebuildLoadedCurves; }
 
-        [MenuItem("Assets/Create/HoShader/Skin Shadow Curve", priority = 310)]
-        public static void CreateCurveAsset()
+        public static string PalettePath(int index)
         {
-            string selected = AssetDatabase.GetAssetPath(Selection.activeObject);
-            string folder = string.IsNullOrEmpty(selected) ? "Assets" : selected;
-            if (!AssetDatabase.IsValidFolder(folder)) folder = Path.GetDirectoryName(folder).Replace('\\', '/');
-            if (!folder.StartsWith("Assets", StringComparison.Ordinal)) folder = "Assets";
-            string path = AssetDatabase.GenerateUniqueAssetPath(folder + "/Skin Shadow Curve.asset");
-            Selection.activeObject = CreateCurve(path, AnimationCurve.Linear(0f, 0f, 1f, 1f));
-        }
-
-        public static SkinShadowCurve CreateCurve(string path, AnimationCurve curve)
-        {
-            var profile = ScriptableObject.CreateInstance<SkinShadowCurve>();
-            profile.Curve = new AnimationCurve(curve.keys) { preWrapMode = WrapMode.ClampForever, postWrapMode = WrapMode.ClampForever };
-            AssetDatabase.CreateAsset(profile, path);
-            BakeCurve(profile);
-            AssetDatabase.SaveAssets();
-            return profile;
+            return PackagePath + "/Runtime/Luts/SkinShadow_" + PaletteNames[index] + ".png";
         }
 
         public static SkinShadowCurve FindCurve(Texture texture)
         {
             if (texture == null) return null;
             string path = AssetDatabase.GetAssetPath(texture);
-            return string.IsNullOrEmpty(path) ? null : AssetDatabase.LoadAssetAtPath<SkinShadowCurve>(path);
+            if (string.IsNullOrEmpty(path)) return null;
+            return AssetDatabase.LoadAllAssetsAtPath(path).OfType<SkinShadowCurve>()
+                .FirstOrDefault(curve => curve.LookupTexture == texture);
+        }
+
+        public static SkinShadowCurve MaterialCurve(Material material)
+        {
+            if (material == null || material.shader == null || material.shader.name != "HoShader/Skin/URP/Skin") return null;
+            string path = AssetDatabase.GetAssetPath(material);
+            if (string.IsNullOrEmpty(path) || !path.EndsWith(".mat", StringComparison.OrdinalIgnoreCase)
+                || !AssetDatabase.IsMainAsset(material)) return null;
+            var embedded = AssetDatabase.LoadAllAssetsAtPath(path).OfType<SkinShadowCurve>().FirstOrDefault();
+            if (embedded == null)
+            {
+                if (!AssetDatabase.IsOpenForEdit(material)) return null;
+                var source = FindCurve(material.GetTexture("_ShadowCurveLUT"));
+                embedded = ScriptableObject.CreateInstance<SkinShadowCurve>();
+                embedded.name = "Skin Shadow Curve";
+                embedded.hideFlags = HideFlags.HideInHierarchy | HideFlags.HideInInspector;
+                if (source != null)
+                {
+                    var gradient = new Gradient { mode = source.Gradient.mode };
+                    gradient.SetKeys(source.Gradient.colorKeys, source.Gradient.alphaKeys);
+                    embedded.Gradient = gradient;
+                }
+                AssetDatabase.AddObjectToAsset(embedded, material);
+                AssetDatabase.SetMainObject(material, path);
+            }
+            if (embedded.LookupTexture == null || AssetDatabase.GetAssetPath(embedded.LookupTexture) != path)
+            {
+                // Copying a .mat must never retain another material's curve texture reference.
+                embedded.LookupTexture = null;
+                BakeCurve(embedded);
+            }
+            if (material.GetTexture("_ShadowCurveLUT") != embedded.LookupTexture)
+            {
+                material.SetTexture("_ShadowCurveLUT", embedded.LookupTexture);
+                EditorUtility.SetDirty(material);
+            }
+            return embedded;
         }
 
         public static void BakeCurve(SkinShadowCurve profile)
@@ -55,24 +75,22 @@ namespace HoShader.SkinURP.Editor
             if (texture == null)
             {
                 texture = new Texture2D(SkinShadowCurve.Resolution, 1, TextureFormat.RHalf, false, true);
+                texture.name = "Shadow Curve LUT";
+                texture.hideFlags = HideFlags.HideInHierarchy;
                 profile.LookupTexture = texture;
                 AssetDatabase.AddObjectToAsset(texture, profile);
             }
-            texture.name = "Shadow Curve LUT (255 x 1)";
             texture.wrapMode = TextureWrapMode.Clamp;
             texture.filterMode = FilterMode.Bilinear;
             texture.anisoLevel = 0;
             var pixels = new Color[SkinShadowCurve.Resolution];
-            AnimationCurve curve = profile.Curve ?? AnimationCurve.Linear(0f, 0f, 1f, 1f);
-            // Clamp samples monotonically and pin both endpoints, including overshooting tangents.
-            float previous = 0f;
+            Gradient gradient = profile.Gradient;
             for (int i = 0; i < pixels.Length; i++)
             {
-                float value = i == 0 ? 0f : (i == pixels.Length - 1 ? 1f : curve.Evaluate(i / (float)(pixels.Length - 1)));
-                if (float.IsNaN(value) || float.IsInfinity(value)) value = previous;
-                value = Mathf.Max(previous, Mathf.Clamp01(value));
-                pixels[i] = new Color(value, 0f, 0f, 1f);
-                previous = value;
+                Color color = gradient.Evaluate(i / (float)(pixels.Length - 1));
+                // First-stage input is a brightness remap; the PNG supplies final shadow color.
+                float value = Mathf.Clamp01(color.r * 0.2126f + color.g * 0.7152f + color.b * 0.0722f);
+                pixels[i] = new Color(value, 0, 0, 1);
             }
             texture.SetPixels(pixels);
             texture.Apply(false, false);
@@ -80,50 +98,32 @@ namespace HoShader.SkinURP.Editor
             EditorUtility.SetDirty(profile);
         }
 
-        public static Color EvaluateResponse(float grade, float responseWeight)
-        {
-            float x = Mathf.Clamp01(grade);
-            float y = Mathf.Clamp01(responseWeight);
-            float brightness = Mathf.Lerp(x, Mathf.SmoothStep(0f, 1f, x), y * 0.65f);
-            float warm = Mathf.Sin(x * Mathf.PI) * y;
-            // Relative response: black at the dark endpoint, neutral white at the bright endpoint.
-            return new Color(brightness * (1f + warm * 0.18f), brightness * (1f - warm * 0.10f), brightness * (1f - warm * 0.20f), 1f);
-        }
-
-        // Development-only entry point. Shipped packages already contain these resources.
-        [MenuItem("Tools/HoShader/Skin/Generate Package Default LUTs")]
+        // Development import setup only. PNG palette pixels are authored files, never generated at runtime.
+        [MenuItem("Tools/HoShader/Skin/Refresh Shadow Resource Imports")]
         public static void GeneratePackageDefaults()
         {
-            if (!AssetDatabase.IsValidFolder(PackagePath + "/Runtime/Luts"))
-                AssetDatabase.CreateFolder(PackagePath + "/Runtime", "Luts");
-            var curve = AssetDatabase.LoadAssetAtPath<SkinShadowCurve>(DefaultCurvePath);
-            if (curve == null) curve = CreateCurve(DefaultCurvePath, AnimationCurve.Linear(0f, 0f, 1f, 1f));
-            else BakeCurve(curve);
-
-            var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(DefaultResponsePath);
-            if (texture == null)
+            for (int i = 0; i < PaletteNames.Length; i++)
             {
-                texture = new Texture2D(ResponseWidth, ResponseHeight, TextureFormat.RGBAHalf, false, true);
-                AssetDatabase.CreateAsset(texture, DefaultResponsePath);
-            }
-            texture.name = "SkinResponseLUT";
-            texture.wrapMode = TextureWrapMode.Clamp;
-            texture.filterMode = FilterMode.Bilinear;
-            texture.anisoLevel = 0;
-            var pixels = new Color[ResponseWidth * ResponseHeight];
-            for (int y = 0; y < ResponseHeight; y++)
-                for (int x = 0; x < ResponseWidth; x++)
-                    pixels[y * ResponseWidth + x] = EvaluateResponse(x / (float)(ResponseWidth - 1), y / (float)(ResponseHeight - 1));
-            texture.SetPixels(pixels);
-            texture.Apply(false, false);
-            EditorUtility.SetDirty(texture);
-            AssetDatabase.SaveAssets();
-
-            var importer = AssetImporter.GetAtPath(PackagePath + "/Runtime/Shaders/SkinUrp.shader") as ShaderImporter;
-            if (importer != null)
-            {
-                importer.SetDefaultTextures(new[] { "_ShadowCurveLUT", "_SkinResponseLUT" }, new Texture[] { curve.LookupTexture, texture });
+                var importer = AssetImporter.GetAtPath(PalettePath(i)) as TextureImporter;
+                if (importer == null) throw new InvalidOperationException("Missing shadow palette: " + PalettePath(i));
+                importer.textureType = TextureImporterType.Default;
+                importer.sRGBTexture = true;
+                importer.mipmapEnabled = false;
+                importer.isReadable = false;
+                importer.wrapMode = TextureWrapMode.Clamp;
+                importer.filterMode = FilterMode.Bilinear;
+                importer.textureCompression = TextureImporterCompression.Uncompressed;
+                importer.npotScale = TextureImporterNPOTScale.None;
+                importer.alphaSource = TextureImporterAlphaSource.None;
+                importer.maxTextureSize = 256;
                 importer.SaveAndReimport();
+            }
+            var shaderImporter = AssetImporter.GetAtPath(PackagePath + "/Runtime/Shaders/SkinUrp.shader") as ShaderImporter;
+            if (shaderImporter != null)
+            {
+                shaderImporter.SetDefaultTextures(new[] { "_ShadowCurveLUT", "_SkinResponseLUT" },
+                    new Texture[] { null, AssetDatabase.LoadAssetAtPath<Texture2D>(DefaultResponsePath) });
+                shaderImporter.SaveAndReimport();
             }
         }
 

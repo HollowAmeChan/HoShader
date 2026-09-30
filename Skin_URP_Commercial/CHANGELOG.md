@@ -4,6 +4,15 @@
 
 ## [Unreleased]
 
+### 阴影模块修订
+
+- 第一层改用 Unity 原生 Gradient 渐变编辑器，保留用户端点；修正自定义模式无法切换，切换后清空第二层且不自动回填。
+
+- 两级 LUT 合并到同一阴影界面，移除展开的灰度纹理预览、独立曲线资源流程和长说明。
+- 曲线数据与 255×1 纹理改为 .mat 子资源，材质复制后独立；资源引用按需显示。
+- 第二层改为自然/柔和/风格化三张固定 PNG，Y 轴选择冷暖配色，暗端不死黑，亮端不纯白。
+- 移除扣除暗端色和阴影 diffuse 硬归零的旧处理；保持灯光驱动的彩色阴影。
+
 ### 新增
 
 - 实现两级皮肤明暗：持久化的 255×1 曲线 LUT 和自有预制 256×64 二维响应；接收阴影/AO 图参与第一级输入。
@@ -54,6 +63,15 @@
 This section is the English counterpart of the Chinese change history above. It records the important changes to `Skin URP`.
 
 ## [Unreleased]
+
+### Shadow module revision
+
+- Use Unity's native Gradient editor for the first lookup, preserving authored endpoints. Custom mode clears the second lookup and survives validation/reimport without preset rebinding.
+
+- Unified both lookups in a compact Shadows panel. Removed expanded generated-texture previews and standalone curve authoring.
+- Curve data and baked texture are .mat subassets with independent duplicated-material ownership; resource references are opt-in.
+- Three fixed PNG palettes replace the generated response asset. Y blends cool/warm colors, with colored shadow/highlight endpoints.
+- Removed dark-endpoint subtraction and hard-zero shadow diffuse; shadow colors remain driven by scene lighting.
 
 ### Added
 

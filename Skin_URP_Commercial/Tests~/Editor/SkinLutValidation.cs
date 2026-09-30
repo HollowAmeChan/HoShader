@@ -46,14 +46,19 @@ public static class SkinLutValidation
 
     private static void CheckAssetsAndUndo()
     {
-        string path = AssetDatabase.GenerateUniqueAssetPath(Folder + "/Curve.asset");
-        var profile = SkinLutAssets.CreateCurve(path, AnimationCurve.Linear(0f, 0f, 1f, 1f));
+        string path = AssetDatabase.GenerateUniqueAssetPath(Folder + "/Curve.mat");
+        var owner = new Material(Shader.Find("HoShader/Skin/URP/Skin"));
+        AssetDatabase.CreateAsset(owner, path);
+        SkinMaterialUtility.ValidateMaterial(owner);
+        var profile = SkinLutAssets.MaterialCurve(owner);
+        Require(AssetDatabase.GetAssetPath(profile) == path && AssetDatabase.GetAssetPath(profile.LookupTexture) == path, "curve/profile embedded in material");
+        Require(AssetDatabase.LoadMainAssetAtPath(path) == owner, "material remains main asset");
         Texture2D texture = profile.LookupTexture;
         Require(texture.width == 255 && texture.height == 1 && texture.mipmapCount == 1, "255x1 texture dimensions/mips");
         Require(texture.format == TextureFormat.RHalf && texture.wrapMode == TextureWrapMode.Clamp, "linear half curve format/wrap");
         Require(Mathf.Abs(texture.GetPixel(127, 0).r - 0.5f) < 0.002f, "identity curve midpoint");
         Undo.RecordObject(profile, "Validation curve edit");
-        profile.Curve = AnimationCurve.Linear(0f, 0f, 1f, 0.2f);
+        profile.Gradient = TestGradient(0, 0.2f);
         Undo.FlushUndoRecordObjects();
         SkinLutAssets.BakeCurve(profile);
         float modified = texture.GetPixel(127, 0).r;
@@ -67,11 +72,11 @@ public static class SkinLutValidation
         AssetDatabase.TryGetGUIDAndLocalFileIdentifier(texture, out guid, out beforeId);
         AssetDatabase.SaveAssets();
         AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
-        var restored = AssetDatabase.LoadAssetAtPath<SkinShadowCurve>(path);
+        var restored = SkinLutAssets.MaterialCurve(AssetDatabase.LoadAssetAtPath<Material>(path));
         long afterId;
         AssetDatabase.TryGetGUIDAndLocalFileIdentifier(restored.LookupTexture, out guid, out afterId);
         Require(beforeId == afterId && Mathf.Abs(restored.LookupTexture.GetPixel(127, 0).r - modified) < 0.002f, "persistent texture reference/pixels after reimport");
-        restored.Curve = new AnimationCurve(new Keyframe(0, 2), new Keyframe(0.3f, -3), new Keyframe(0.7f, 4), new Keyframe(1, -1));
+        restored.Gradient = TestGradient(0.25f, 0.8f);
         SkinLutAssets.BakeCurve(restored);
         float previous = -1;
         for (int i = 0; i < 255; i++)
@@ -80,11 +85,45 @@ public static class SkinLutValidation
             Require(value >= previous && value >= 0 && value <= 1, "monotonic bounded curve bake");
             previous = value;
         }
-        Require(restored.LookupTexture.GetPixel(0, 0).r == 0 && restored.LookupTexture.GetPixel(254, 0).r == 1, "pinned endpoints");
-        var response = AssetDatabase.LoadAssetAtPath<Texture2D>(SkinLutAssets.DefaultResponsePath);
-        Require(response.width == 256 && response.height == 64, "response texture dimensions");
-        Require(response.GetPixel(0, 32).r == 0 && response.GetPixel(255, 32).r == 1, "response endpoints");
-        Require(response.GetPixel(128, 63).r > response.GetPixel(128, 63).b, "response warm transition");
+        Require(Mathf.Abs(restored.LookupTexture.GetPixel(0, 0).r - 0.25f) < 0.002f && Mathf.Abs(restored.LookupTexture.GetPixel(254, 0).r - 0.8f) < 0.002f, "gradient preserves authored endpoints");
+        AssetDatabase.SaveAssets();
+        string copyPath = AssetDatabase.GenerateUniqueAssetPath(Folder + "/CopiedCurve.mat");
+        Require(AssetDatabase.CopyAsset(path, copyPath), "copy material asset");
+        var copy = AssetDatabase.LoadAssetAtPath<Material>(copyPath);
+        SkinMaterialUtility.ValidateMaterial(copy);
+        var copiedProfile = SkinLutAssets.MaterialCurve(copy);
+        Require(copiedProfile != restored && copiedProfile.LookupTexture != restored.LookupTexture, "copied material has independent curve resources");
+        Require(AssetDatabase.GetAssetPath(copiedProfile.LookupTexture) == copyPath, "copied curve owned by copied material");
+        float originalMid = restored.LookupTexture.GetPixel(127, 0).r;
+        copiedProfile.Gradient = TestGradient(0, 0.2f);
+        SkinLutAssets.BakeCurve(copiedProfile);
+        Require(restored.LookupTexture.GetPixel(127, 0).r == originalMid, "editing copy leaves original curve unchanged");
+        copy.SetFloat("_ShadowPaletteCustom", 1);
+        copy.SetTexture("_SkinResponseLUT", null);
+        SkinMaterialUtility.ValidateMaterial(copy);
+        Require(copy.GetTexture("_SkinResponseLUT") == null && copy.GetFloat("_HasSkinResponseLUT") == 0, "custom palette remains empty after validation");
+        AssetDatabase.SaveAssets();
+        AssetDatabase.ImportAsset(copyPath, ImportAssetOptions.ForceUpdate);
+        copy = AssetDatabase.LoadAssetAtPath<Material>(copyPath);
+        SkinMaterialUtility.ValidateMaterial(copy);
+        Require(copy.GetTexture("_SkinResponseLUT") == null, "custom empty palette survives reimport");
+        copy.SetFloat("_ShadowPaletteCustom", 0);
+        SkinMaterialUtility.ValidateMaterial(copy);
+        Require(copy.GetTexture("_SkinResponseLUT") != null, "preset mode restores default palette");
+        string packageRoot = UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages().First(p => p.name == "com.hoshader.skin-urp").resolvedPath;
+        for (int palette = 0; palette < 3; palette++)
+        {
+            var response = AssetDatabase.LoadAssetAtPath<Texture2D>(SkinLutAssets.PalettePath(palette));
+            var importer = AssetImporter.GetAtPath(SkinLutAssets.PalettePath(palette)) as TextureImporter;
+            Require(response.width == 256 && response.height == 64 && importer.sRGBTexture && !importer.mipmapEnabled, "fixed PNG palette/import settings");
+            var readable = new Texture2D(2, 2);
+            readable.LoadImage(File.ReadAllBytes(Path.Combine(packageRoot, "Runtime/Luts/SkinShadow_" + SkinLutAssets.PaletteNames[palette] + ".png")));
+            foreach (Color pixel in readable.GetPixels())
+                Require(pixel.r + pixel.g + pixel.b > 0.1f && !(pixel.r > 0.995f && pixel.g > 0.995f && pixel.b > 0.995f), "palette has no dead black/white zones");
+            Require(readable.GetPixel(0, 0).b > readable.GetPixel(0, 0).r, "cool shadow hue");
+            Require(readable.GetPixel(0, 63).r > readable.GetPixel(0, 63).b, "warm shadow hue");
+            Object.DestroyImmediate(readable);
+        }
         Debug.Log("SKINLUT assets/Undo/Redo/persistence PASS");
     }
 
@@ -113,6 +152,7 @@ public static class SkinLutValidation
         SkinMaterialUtility.ValidateMaterial(material);
         material.SetColor("_BaseColor", new Color(0.82f, 0.53f, 0.40f, 1));
         AssetDatabase.CreateAsset(material, AssetDatabase.GenerateUniqueAssetPath(Folder + "/Skin.mat"));
+        SkinMaterialUtility.ValidateMaterial(material);
         var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
         quad.name = "Diffuse Grade Test Surface";
         quad.transform.localScale = new Vector3(3, 3, 1);
@@ -208,15 +248,23 @@ public static class SkinLutValidation
         Require(Mathf.Abs(RenderCenter().r - baseline.r) < 0.01f, mode + " AO shadow independent of GI strength");
         material.SetFloat("_AOToShadowStrength", 1);
         material.SetTexture("_OcclusionMap", null);
-        var custom = SkinLutAssets.CreateCurve(AssetDatabase.GenerateUniqueAssetPath(Folder + "/RenderCurve.asset"), AnimationCurve.EaseInOut(0, 0, 1, 1));
-        material.SetTexture("_ShadowCurveLUT", custom.LookupTexture);
+        var custom = SkinLutAssets.MaterialCurve(material);
+        var remap = TestGradient(0, 1);
+        remap.SetKeys(new[] { new GradientColorKey(Color.black, 0), new GradientColorKey(new Color(0.75f, 0.75f, 0.75f), 0.5f), new GradientColorKey(Color.white, 1) }, remap.alphaKeys);
+        custom.Gradient = remap;
+        SkinLutAssets.BakeCurve(custom);
         SkinMaterialUtility.ValidateMaterial(material);
         material.SetFloat("_SkinDebugMode", 4);
         Color remapped = RenderCenter();
         Require(remapped.r > baseline.r + 0.05f, mode + " curve remapping: " + remapped.r);
         material.SetFloat("_SkinDebugMode", 5);
+        material.SetFloat("_SkinResponseWeight", 1);
         Color response = RenderCenter(mode + "-response");
         Require(response.r > response.b + 0.02f, mode + " two-dimensional warm response");
+        material.SetFloat("_SkinResponseWeight", 0);
+        Color cool = RenderCenter();
+        Require(cool.b > cool.r, mode + " Y selects cool palette");
+        material.SetFloat("_SkinResponseWeight", 1);
         material.SetFloat("_SkinDebugMode", 6);
         Color single = RenderCenter();
         extraLight.enabled = true;
@@ -244,6 +292,14 @@ public static class SkinLutValidation
         mainLight.enabled = true;
         material.SetFloat("_SkinDebugMode", 0);
         Debug.Log("SKINLUT " + mode + " render/curve/AO/shadow/multi-light PASS");
+    }
+
+    private static Gradient TestGradient(float start, float end)
+    {
+        var gradient = new Gradient();
+        gradient.SetKeys(new[] { new GradientColorKey(new Color(start, start, start), 0), new GradientColorKey(new Color(end, end, end), 1) },
+            new[] { new GradientAlphaKey(1, 0), new GradientAlphaKey(1, 1) });
+        return gradient;
     }
 
     private static void Require(bool condition, string message)

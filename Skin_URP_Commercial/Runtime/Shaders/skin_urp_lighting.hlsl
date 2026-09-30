@@ -1,7 +1,7 @@
 #ifndef HOSHADER_SKIN_LIGHTING_INCLUDED
 #define HOSHADER_SKIN_LIGHTING_INCLUDED
 
-// These LUTs are artistic diffuse responses, not a physical diffusion profile.
+// Shadow module: X selects shade, Y selects cool/warm palette. No diffusion or blur in Y.
 float2 SkinLutUV(float2 coordinate, float4 texelSize)
 {
     return (0.5 + saturate(coordinate) * max(texelSize.zw - 1.0, 0.0)) * texelSize.xy;
@@ -9,8 +9,6 @@ float2 SkinLutUV(float2 coordinate, float4 texelSize)
 
 half SkinCurve(half grade)
 {
-    if (grade <= 0.0h) return 0.0h;
-    if (grade >= 1.0h) return 1.0h;
     if (_HasShadowCurveLUT < 0.5h) return grade;
     return saturate(SAMPLE_TEXTURE2D_LOD(_ShadowCurveLUT, sampler_LinearClamp,
         SkinLutUV(float2(grade, 0.0), _ShadowCurveLutSize), 0).r);
@@ -21,9 +19,14 @@ half3 SkinResponse(half grade)
     half weight = saturate(_SkinResponseWeight);
     if (_HasSkinResponseLUT < 0.5h)
     {
-        half brightness = lerp(grade, smoothstep(0.0h, 1.0h, grade), weight * 0.65h);
-        half warm = sin(grade * PI) * weight;
-        return brightness * half3(1.0h + warm * 0.18h, 1.0h - warm * 0.10h, 1.0h - warm * 0.20h);
+        if (_ShadowPaletteCustom > 0.5h) return grade.xxx;
+        half3 cool = lerp(half3(0.37h, 0.33h, 0.46h), half3(0.91h, 0.94h, 0.98h), smoothstep(0.0h, 1.0h, grade));
+        half3 warm = lerp(half3(0.46h, 0.29h, 0.33h), half3(0.99h, 0.94h, 0.86h), smoothstep(0.0h, 1.0h, grade));
+        half3 color = lerp(cool, warm, weight);
+        #ifndef UNITY_COLORSPACE_GAMMA
+            color = SRGBToLinear(color);
+        #endif
+        return color;
     }
     return SAMPLE_TEXTURE2D_LOD(_SkinResponseLUT, sampler_LinearClamp,
         SkinLutUV(float2(grade, weight), _SkinResponseLutSize), 0).rgb;
@@ -40,7 +43,7 @@ struct SkinLightResult
 };
 
 SkinLightResult EvaluateSkinLight(BRDFData brdf, InputData inputData, half3 diffuseNormal,
-    Light light, half aoForGrade, half3 darkResponse)
+    Light light, half aoForGrade)
 {
     SkinLightResult result = (SkinLightResult)0;
     result.shadow = lerp(1.0h, saturate(light.shadowAttenuation), saturate(_ReceiveShadows));
@@ -48,11 +51,9 @@ SkinLightResult EvaluateSkinLight(BRDFData brdf, InputData inputData, half3 diff
     result.rawGrade = saturate(h * result.shadow * aoForGrade);
     result.curveGrade = SkinCurve(result.rawGrade);
     result.response = SkinResponse(result.curveGrade);
-    // The darkest palette entry is an ambient tint, never a per-light energy floor.
-    half3 directResponse = max(result.response - darkResponse, 0.0h);
-    result.diffuse = brdf.diffuse * directResponse * light.color * light.distanceAttenuation;
-    // A palette with a lifted black endpoint must still not light a fully occluded surface.
-    if (result.shadow <= 0.0h || aoForGrade <= 0.0h) result.diffuse = 0.0h;
+    // Artistic shadow palette: the dark entry is colored rather than subtracted away.
+    // Visibility selects a shade; actual light color/distance supplies its illumination.
+    result.diffuse = brdf.diffuse * result.response * light.color * light.distanceAttenuation;
     half nl = saturate(dot(inputData.normalWS, light.direction));
     result.specular = brdf.specular * DirectBRDFSpecular(brdf, inputData.normalWS,
         light.direction, inputData.viewDirectionWS) * light.color *
@@ -73,8 +74,7 @@ half4 SkinFragmentLighting(InputData inputData, SurfaceData surfaceData, half3 d
     // Match Mixed Lighting's baked/realtime subtraction before accumulating diffuse.
     MixRealtimeAndBakedGI(mainLight, inputData.normalWS, inputData.bakedGI);
     uint meshLayers = GetMeshRenderingLayer();
-    half3 darkResponse = SkinResponse(0.0h);
-    SkinLightResult mainResult = EvaluateSkinLight(brdf, inputData, diffuseNormal, mainLight, gradeAO, darkResponse);
+    SkinLightResult mainResult = EvaluateSkinLight(brdf, inputData, diffuseNormal, mainLight, gradeAO);
     half3 directDiffuse = 0.0h;
     half3 directSpecular = 0.0h;
 #ifdef _LIGHT_LAYERS
@@ -96,7 +96,7 @@ half4 SkinFragmentLighting(InputData inputData, SurfaceData surfaceData, half3 d
         if (IsMatchingLightLayer(light.layerMask, meshLayers))
         #endif
         {
-            SkinLightResult extra = EvaluateSkinLight(brdf, inputData, diffuseNormal, light, gradeAO, darkResponse);
+            SkinLightResult extra = EvaluateSkinLight(brdf, inputData, diffuseNormal, light, gradeAO);
             directDiffuse += extra.diffuse;
             directSpecular += extra.specular;
         }
@@ -108,7 +108,7 @@ half4 SkinFragmentLighting(InputData inputData, SurfaceData surfaceData, half3 d
         if (IsMatchingLightLayer(light.layerMask, meshLayers))
         #endif
         {
-            SkinLightResult extra = EvaluateSkinLight(brdf, inputData, diffuseNormal, light, gradeAO, darkResponse);
+            SkinLightResult extra = EvaluateSkinLight(brdf, inputData, diffuseNormal, light, gradeAO);
             directDiffuse += extra.diffuse;
             directSpecular += extra.specular;
         }

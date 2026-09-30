@@ -8,10 +8,11 @@ namespace HoShader.SkinURP.Editor
         public static void ValidateMaterial(Material material)
         {
             if (material == null || material.shader == null || material.shader.name != "HoShader/Skin/URP/Skin") return;
-            var curve = AssetDatabase.LoadAssetAtPath<SkinShadowCurve>(SkinLutAssets.DefaultCurvePath);
-            var response = AssetDatabase.LoadAssetAtPath<Texture2D>(SkinLutAssets.DefaultResponsePath);
-            if (material.GetTexture("_ShadowCurveLUT") == null && curve != null) material.SetTexture("_ShadowCurveLUT", curve.LookupTexture);
-            if (material.GetTexture("_SkinResponseLUT") == null && response != null) material.SetTexture("_SkinResponseLUT", response);
+            SkinLutAssets.MaterialCurve(material);
+            var response = material.GetTexture("_SkinResponseLUT");
+            bool custom = material.GetFloat("_ShadowPaletteCustom") > 0.5f;
+            if ((!custom && response == null) || AssetDatabase.GetAssetPath(response) == SkinLutAssets.LegacyResponsePath)
+                material.SetTexture("_SkinResponseLUT", AssetDatabase.LoadAssetAtPath<Texture2D>(SkinLutAssets.DefaultResponsePath));
             SetFlag(material, "_HasShadowCurveLUT", material.GetTexture("_ShadowCurveLUT") != null);
             SetFlag(material, "_HasSkinResponseLUT", material.GetTexture("_SkinResponseLUT") != null);
             SetLookupSize(material, "_ShadowCurveLUT", "_ShadowCurveLutSize");
