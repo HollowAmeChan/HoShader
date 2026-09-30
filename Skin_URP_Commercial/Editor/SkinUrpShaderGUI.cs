@@ -7,8 +7,7 @@ namespace HoShader.SkinURP.Editor
     /// `HoShader/Skin/URP/Skin` 的材质面板入口。
     ///
     /// 这里只声明分组与属性顺序，绘制细节全部由 <see cref="HoShaderSkinGUI"/> 提供。
-    /// 后续新增皮肤组分时，在对应面板里加一个 DrawComponentSection 即可：
-    /// 材质属性、`_SKIN_*` 关键字和标题栏编译开关三者一一对应。
+    /// 固定皮肤模型：表面 → 阴影曲线 → 二维响应；可选 Rim 仅为旧骨架兼容。
     /// </summary>
     public sealed class SkinUrpShaderGUI : HoShaderSkinGUI
     {
@@ -18,6 +17,7 @@ namespace HoShader.SkinURP.Editor
 
         public override void OnGUI(MaterialEditor materialEditor, MaterialProperty[] properties)
         {
+            foreach (Object target in materialEditor.targets) SkinMaterialUtility.ValidateMaterial(target as Material);
             BeginInspector(materialEditor, properties);
 
             DrawInspectorHeader("header.skin");
@@ -40,6 +40,8 @@ namespace HoShader.SkinURP.Editor
                 {
                     DrawTexture("_OcclusionMap");
                     DrawProperty("_OcclusionStrength");
+                    DrawProperty("_AOToShadowStrength");
+                    DrawProperty("_SSAOToShadowStrength");
                 });
 
                 DrawSection("smoothness", "section.smoothness", delegate
@@ -56,7 +58,21 @@ namespace HoShader.SkinURP.Editor
 
             DrawPanel("panel.lighting", LightingAccent, delegate
             {
-                // 编译开关示例：关闭后 _SKIN_RIM 变体连同片元代码一起被移除。
+                DrawSection("curve", "section.curve", delegate
+                {
+                    DrawProperty("_ReceiveShadows");
+                    DrawProperty("_DiffuseNormalStrength");
+                    DrawTexture("_ShadowCurveLUT");
+                    SkinShadowCurveEditor.DrawInMaterial(materialEditor, GetProperty("_ShadowCurveLUT"));
+                }, true);
+
+                DrawSection("response", "section.response", delegate
+                {
+                    DrawTexture("_SkinResponseLUT");
+                    DrawProperty("_SkinResponseWeight");
+                    EditorGUILayout.HelpBox(T("response.help"), MessageType.Info);
+                }, true);
+
                 DrawComponentSection("rim", "component.rim", "_EnableRim", "_SKIN_RIM", delegate
                 {
                     DrawProperty("_RimColor");
@@ -67,10 +83,23 @@ namespace HoShader.SkinURP.Editor
 
             DrawPanel("panel.rendering", RenderingAccent, delegate
             {
+                DrawProperty("_SkinDebugMode");
                 DrawStandardMaterialSettings();
             });
 
+            foreach (Object target in materialEditor.targets) SkinMaterialUtility.ValidateMaterial(target as Material);
             EndInspector();
+        }
+
+        public override void ValidateMaterial(Material material)
+        {
+            SkinMaterialUtility.ValidateMaterial(material);
+        }
+
+        public override void AssignNewShaderToMaterial(Material material, Shader oldShader, Shader newShader)
+        {
+            base.AssignNewShaderToMaterial(material, oldShader, newShader);
+            ValidateMaterial(material);
         }
     }
 }

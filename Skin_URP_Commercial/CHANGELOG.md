@@ -4,6 +4,21 @@
 
 ## [Unreleased]
 
+### 新增
+
+- 实现两级皮肤明暗：持久化的 255×1 曲线 LUT 和自有预制 256×64 二维响应；接收阴影/AO 图参与第一级输入。
+- 材质面板内置曲线编辑、独立副本、线性/柔和/三段近似预设、灰度预览及分项调试。支持共享资产、Undo/Redo 和纹理子资产持久化。
+- 接入标准 URP 单 Pass 多灯、Forward+ 附加方向光、分开的直接 diffuse/specular 与 GI/反射探针，以及原生 SSAO 输入。
+- 使用 UniversalForwardOnly / DepthNormalsOnly；DepthNormals 写入基础法线贴图；所有材质属性保持固定 CBUFFER 布局。
+- 添加只使用 Unity 基本几何体和自有材质的对照场景生成菜单，以及可复制到独立工程的资产/渲染/播放器验证源。
+
+### 验证
+
+- Unity 6000.3.15f1 / 标准 URP 17.3.0：Forward、Forward+、Deferred 的真实 GPU 渲染检查通过，包括曲线、AO 推影、接收阴影、附加灯和无源发光检查。
+- 曲线端点/单调性、Undo/Redo、重导入后的纹理引用与数据通过；Shader 编译与面板绑定通过，20 个非纹理材质属性全部位于 UnityPerMaterial。
+- Windows x64 开发播放器构建与 D3D11 实际离屏渲染通过，材质引用的 255×1 / 256×64 LUT 均随构建加载。
+- GPU/商品外观、移动/XR、APV 和完整皮肤组分仍需后续验证；测试基本几何体不代表人物皮肤质量验收。
+
 ### 计划
 
 - 实现正式的皮肤光照模型：次表面散射/透射、多层高光、菲涅尔边缘响应与细节法线。
@@ -39,6 +54,21 @@
 This section is the English counterpart of the Chinese change history above. It records the important changes to `Skin URP`.
 
 ## [Unreleased]
+
+### Added
+
+- Two-stage artistic skin diffuse: persistent 255×1 shadow curves and our own bundled 256×64 response LUT. Received shadows and AO influence the grade before lookup.
+- Inline curve editing, independent copies, presets, grayscale previews and debug views; shared assets, Undo/Redo and baked texture persistence.
+- Standard URP per-pixel light loops, clustered additional directional lights, separate diffuse/specular/GI/probe contributions, and native SSAO inputs.
+- UniversalForwardOnly and DepthNormalsOnly; normal-map-aware depth normals and fixed material CBUFFER layout.
+- Primitive-only comparison scene generator and reproducible asset/render/player validation sources.
+
+### Validation
+
+- Unity 6000.3.15f1 / stock URP 17.3.0: actual GPU render checks pass for Forward, Forward+ and Deferred, including curve mapping, AO, received shadows, additional lights and no-light behavior.
+- Curve bounds/monotonicity, Undo/Redo, reimported data/references, shader compilation and inspector binding pass. All 20 non-texture material properties are in UnityPerMaterial.
+- Windows x64 development build and actual D3D11 player rendering pass; both LUT assets survive the build.
+- Primitive tests do not constitute final character-skin quality or mobile/XR/APV validation.
 
 ### Planned
 

@@ -7,7 +7,7 @@ HoShader 是 Shader 实验的中控仓库。仓库根目录不直接作为 Unity
 | 包目录 | UPM 包名 | 渲染管线 | 最低 Unity 版本 | 说明 |
 | --- | --- | --- | --- | --- |
 | [`Gem_BIRP`](./Gem_BIRP) | `com.hoshader.gem-birp` | Built-in Render Pipeline（内置渲染管线） | Unity 2021.3.18f1 | Composite 与 GrabPass Transparent 宝石 Shader |
-| [`Skin_URP_Commercial`](./Skin_URP_Commercial) | `com.hoshader.skin-urp` | Universal Render Pipeline（URP 17.3.0） | Unity 6000.3 | 角色皮肤 Shader（已初始化骨架，正式光照模型待实现） |
+| [`Skin_URP_Commercial`](./Skin_URP_Commercial) | `com.hoshader.skin-urp` | Universal Render Pipeline（URP 17.3.0） | Unity 6000.3 | 角色皮肤 Shader（两级 LUT 开发原型） |
 
 后续新增包时，请在根目录下创建新的独立文件夹，并为每个包提供自己的 `package.json`、README 和变更记录。包之间应尽量保持独立，避免把某个管线的依赖带入其他包。
 
@@ -25,12 +25,13 @@ HoShader 是 Shader 实验的中控仓库。仓库根目录不直接作为 Unity
 ## Skin URP 当前状态
 
 - 只面向 Universal Render Pipeline，依赖 `com.unity.render-pipelines.universal` `17.3.0`，不承诺 Built-in RP 或 HDRP 兼容性。
-- 当前处于**已初始化骨架**阶段：包清单、目录契约、编辑器程序集、中英词条表和材质面板入口均已就位。
-- 唯一 Shader 入口为 `HoShader/Skin/URP/Skin`，是一个最小但可完整编译的 URP 光照占位实现，包含主贴图、法线、遮蔽、光滑度、Alpha 裁剪与一个边缘光组分。
-- Pass 覆盖 `UniversalForward`、`ShadowCaster`、`DepthOnly`、`DepthNormals` 和 `Meta`，已接入阴影、光照贴图、反射探针、雾、GPU/DOTS Instancing 与 SRP Batcher。
-- 正式的皮肤光照模型（次表面散射/透射、多层高光、菲涅尔边缘、细节法线）尚未实现，**不要当作成品皮肤方案发布**。
+- 已完成两级 LUT 原型：255×1 阴影曲线重映射 → 内置 256×64 皮肤响应，接收阴影与 AO 参与输入。
+- 材质面板提供内置曲线编辑、独立副本、预设和分项调试；曲线与纹理作为正式资产保存。
+- Pass 覆盖 `UniversalForwardOnly`、`ShadowCaster`、`DepthOnly`、`DepthNormalsOnly` 和 `Meta`；标准 URP 多灯与 GI/反射探针分项计算。
+- 目标 Unity 6000.3 / URP 17.3.0。Forward、Forward+、Deferred 的基础 GPU 渲染与资产持久化检查通过；不依赖 HoURP/lilToon。
+- 双瓣高光、厚度透射、毛孔、运动矢量和 APV 仍待后续阶段，当前不是成品皮肤商品。
 
-详细设计与组分模板见 [`Skin_URP_Commercial/Documentation~/Skin_URP.md`](./Skin_URP_Commercial/Documentation~/Skin_URP.md)。
+使用见 [`Skin_URP_Commercial/Documentation~/Skin_URP.md`](./Skin_URP_Commercial/Documentation~/Skin_URP.md)，研发计划见 [`docs`](./docs/README.md)。对照场景可从 Unity 的 Tools → HoShader → Skin → Create LUT Comparison Scene 生成。
 
 ## 安装 `Skin_URP_Commercial`
 

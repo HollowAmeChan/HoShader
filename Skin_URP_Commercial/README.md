@@ -1,37 +1,29 @@
 # HoShader Skin URP
 
-HoShader Skin URP is a character skin Shader package for Unity Universal Render Pipeline.
+Author: Hollow · Package: `com.hoshader.skin-urp` · Shader: `HoShader/Skin/URP/Skin`
 
-Author: `Hollow`
+Requires Unity 6000.3 and **standard URP 17.3.0**. Install this folder's `package.json` using Package Manager → Add package from disk.
 
-- Package: `com.hoshader.skin-urp`
-- Version: `0.1.0`
-- Minimum Unity: `6000.3`
-- Universal Render Pipeline: `17.3.0`
-- Shader: `HoShader/Skin/URP/Skin`
+**Development prototype:** the two-stage artistic skin diffuse model is implemented: a persistent 255×1 curve LUT followed by a bundled 256×64 skin response LUT. Received shadows and AO textures affect the grade before lookup. Standard URP specular, GI, reflection probes and fog remain separate. No HoURP or lilToon dependency.
 
-Install it from Unity Package Manager with **Add package from disk...**, then select this folder's `package.json`.
+The material inspector provides curve editing, an editable-copy action, curve presets and debug views. Package defaults are shared and read-only; create a project-local curve copy for independent edits.
 
-The package documentation is in [`Documentation~/Skin_URP.md`](Documentation~/Skin_URP.md).
+Multi-lobe specular, thickness transmission, pores, motion vectors and APV are still planned. This prototype is not a finished commercial skin solution or physical subsurface diffusion.
 
-> **Status: initialized skeleton.** The package skeleton, manifest, localization catalog and material panel entry are in place. `HoShader/Skin/URP/Skin` is currently a minimal but fully compiling URP lit placeholder that carries the base skin property set and one example compile-switch component (Rim). The real skin shading model is not implemented yet, so do not ship this package as a finished skin solution.
+See [usage and current implementation](Documentation~/Skin_URP.md), [changelog](CHANGELOG.md), and [license](LICENSE.md).
 
 ---
 
 # HoShader Skin URP（中文）
 
-HoShader Skin URP 是面向 Unity Universal Render Pipeline 的角色皮肤 Shader 包。
+作者：Hollow · 包名：`com.hoshader.skin-urp` · Shader：`HoShader/Skin/URP/Skin`
 
-作者：`Hollow`
+目标 Unity 6000.3 / **标准 URP 17.3.0**。在 Package Manager 中使用 Add package from disk 安装本目录 `package.json`。
 
-- 包名：`com.hoshader.skin-urp`
-- 版本：`0.1.0`
-- 最低 Unity：`6000.3`
-- Universal Render Pipeline：`17.3.0`
-- Shader：`HoShader/Skin/URP/Skin`
+**当前为开发原型：**已实现“255×1 阴影曲线 → 内置 256×64 皮肤响应”两级查表。接收阴影和 AO 图参与查表前的明暗等级；高光、GI、探针和雾分开计算，不依赖 HoURP、lilToon 或专用 Renderer Feature。
 
-在 Unity Package Manager 中选择 **Add package from disk...**，然后选择本目录的 `package.json` 即可安装。
+面板提供曲线编辑、独立副本、曲线预设和分项调试。包内默认曲线共享且只读，需要独立调节时创建项目内副本。
 
-包文档位于 [`Documentation~/Skin_URP.md`](Documentation~/Skin_URP.md)。
+双瓣高光、厚度透射、毛孔、运动矢量和 APV 仍待后续阶段；本原型不代表商用品质成品或物理次表面扩散。
 
-> **当前状态：已初始化的骨架。** 包骨架、清单、本地化词条和材质面板入口已经就位。`HoShader/Skin/URP/Skin` 目前是一个最小但可以完整编译的 URP 光照占位 Shader，包含基础皮肤属性集和一个用于演示编译开关约定的边缘光组分。正式的皮肤光照模型尚未实现，请不要把这个包当作成品皮肤方案发布。
+使用、输入契约和当前限制见 [包文档](Documentation~/Skin_URP.md)。

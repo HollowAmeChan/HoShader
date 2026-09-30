@@ -15,4 +15,4 @@
 
 研究资料位于仓库根 `research~/poipro/`，已被 Git 忽略。Unity 忽略带 `~` 后缀的文件夹；本目录不属于 `Skin_URP_Commercial` UPM 包的运行时内容。
 
-本轮只新增设计文档与 research 忽略规则，不修改另一边正在初始化的 Skin Shader / Editor 代码。
+最初研究阶段保留了初始化骨架；用户授权开始实现后，两级 LUT 原型的结果见 [实现与验证记录](skin-urp/05-两级LUT原型与验证.md)。

@@ -1,7 +1,9 @@
 {
   "name": "HoShader.SkinURP.Editor",
   "rootNamespace": "HoShader.SkinURP.Editor",
-  "references": [],
+  "references": [
+    "HoShader.SkinURP.Runtime"
+  ],
   "includePlatforms": [
     "Editor"
   ],

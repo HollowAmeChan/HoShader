@@ -13,6 +13,8 @@
 TEXTURE2D(_BaseMap);      SAMPLER(sampler_BaseMap);
 TEXTURE2D(_NormalMap);    SAMPLER(sampler_NormalMap);
 TEXTURE2D(_OcclusionMap); SAMPLER(sampler_OcclusionMap);
+TEXTURE2D(_ShadowCurveLUT);
+TEXTURE2D(_SkinResponseLUT);
 
 // SRP Batcher 要求所有材质属性都声明在 UnityPerMaterial 中，
 // 且声明顺序与内容在全部 Pass 中必须完全一致。
@@ -25,6 +27,16 @@ CBUFFER_START(UnityPerMaterial)
     half   _NormalScale;
     half   _OcclusionStrength;
     half   _Smoothness;
+    float4 _ShadowCurveLutSize;
+    float4 _SkinResponseLutSize;
+    half   _HasShadowCurveLUT;
+    half   _HasSkinResponseLUT;
+    half   _ReceiveShadows;
+    half   _AOToShadowStrength;
+    half   _SSAOToShadowStrength;
+    half   _SkinResponseWeight;
+    half   _DiffuseNormalStrength;
+    half   _SkinDebugMode;
     half   _EnableRim;
     half4  _RimColor;
     half   _RimPower;
