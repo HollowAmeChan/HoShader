@@ -63,3 +63,7 @@ Tests~ 保留复制到独立工程的检查源：材质子资源归属、复制�
 高级折叠中有高光强度和高光抗锯齿。抗锯齿复用 Unity Core 的几何法线方差过滤，随屏幕法线变化增加有效粗糙度；它不是未来毛孔贴图的完整 Toksvig/方差 mip 工作流。Debug 新增 DirectSpecular、IndirectSpecular、OilMask、Roughness（R 宽瓣/G 窄瓣）。
 
 Tools → HoShader → Skin → Create Specular Comparison Scene 生成单宽瓣、平衡、油脂较强三个材质球。人物参考只用于本地验证工程，不作为样例资产分发。
+
+## 厚度预留
+
+当前只留 `skin_urp_thickness.hlsl` 的类型与 provider 宏。输入区分艺术薄度、真实米值、有效性；默认无输入。照明入口接收此数据但尚无消费者，不新增面板/采样/透射。后续正式 Rim/RimShade 或独立适配可使用它；安装 Ho Feature 不会自动接通接口。

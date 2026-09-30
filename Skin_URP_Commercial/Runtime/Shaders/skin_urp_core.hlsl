@@ -5,6 +5,7 @@
 #include "skin_urp_input.hlsl"
 
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+#include "skin_urp_thickness.hlsl"
 #include "skin_urp_lighting.hlsl"
 #if defined(LOD_FADE_CROSSFADE)
     #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/LODCrossFade.hlsl"
@@ -151,7 +152,9 @@ half4 SkinPassFragment(Varyings input) : SV_Target
     surfaceData.clearCoatMask = 0.0h;
     surfaceData.clearCoatSmoothness = 0.0h;
 
-    half4 color = SkinFragmentLighting(inputData, surfaceData, diffuseNormal, rawAO, input.uv);
+    SkinThicknessInput thickness = HO_SKIN_THICKNESS_SAMPLE(
+        inputData.positionWS, inputData.normalWS, input.uv, inputData.normalizedScreenSpaceUV);
+    half4 color = SkinFragmentLighting(inputData, surfaceData, diffuseNormal, rawAO, input.uv, thickness);
     if (_SkinDebugMode < 0.5h)
     {
         color.rgb = ApplySkinRim(color.rgb, inputData.normalWS, inputData.viewDirectionWS);

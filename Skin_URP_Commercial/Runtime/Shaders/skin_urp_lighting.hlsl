@@ -60,8 +60,9 @@ SkinLightResult EvaluateSkinLight(SkinSpecularData specular, InputData inputData
     return result;
 }
 
-half4 SkinFragmentLighting(InputData inputData, SurfaceData surfaceData, half3 diffuseNormal, half rawAO, float2 uv)
+half4 SkinFragmentLighting(InputData inputData, SurfaceData surfaceData, half3 diffuseNormal, half rawAO, float2 uv, SkinThicknessInput thickness)
 {
+    // Reserved for the future Rim/RimShade consumer. No additional lighting in the base version.
     SkinSpecularData specular = InitializeSkinSpecular(surfaceData, inputData, uv);
     BRDFData brdf = specular.wide;
     half4 shadowMask = CalculateShadowMask(inputData);
