@@ -40,3 +40,9 @@ Desktop.ini
 *.orig
 *.swp
 *~
+
+# Local third-party shader research (Unity ignores folders ending in ~)
+/research~/
+/research~.meta
+/research/
+/research.meta
