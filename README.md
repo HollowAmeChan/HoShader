@@ -7,6 +7,7 @@ HoShader 是 Shader 实验的中控仓库。仓库根目录不直接作为 Unity
 | 包目录 | UPM 包名 | 渲染管线 | 最低 Unity 版本 | 说明 |
 | --- | --- | --- | --- | --- |
 | [`Gem_BIRP`](./Gem_BIRP) | `com.hoshader.gem-birp` | Built-in Render Pipeline（内置渲染管线） | Unity 2021.3.18f1 | Composite 与 GrabPass Transparent 宝石 Shader |
+| [`Skin_URP_Commercial`](./Skin_URP_Commercial) | `com.hoshader.skin-urp` | Universal Render Pipeline（URP 17.3.0） | Unity 6000.3 | 角色皮肤 Shader（已初始化骨架，正式光照模型待实现） |
 
 后续新增包时，请在根目录下创建新的独立文件夹，并为每个包提供自己的 `package.json`、README 和变更记录。包之间应尽量保持独立，避免把某个管线的依赖带入其他包。
 
@@ -20,6 +21,27 @@ HoShader 是 Shader 实验的中控仓库。仓库根目录不直接作为 Unity
 - 内部裂痕、絮状杂质使用独立主控、强度遮罩和关键词；外部火彩拆为基础 HDR 自发光与默认关闭的高成本光谱折返。
 
 详细设计与使用顺序见 [`Gem_BIRP/Documentation~/Gem_BIRP.md`](./Gem_BIRP/Documentation~/Gem_BIRP.md)。
+
+## Skin URP 当前状态
+
+- 只面向 Universal Render Pipeline，依赖 `com.unity.render-pipelines.universal` `17.3.0`，不承诺 Built-in RP 或 HDRP 兼容性。
+- 当前处于**已初始化骨架**阶段：包清单、目录契约、编辑器程序集、中英词条表和材质面板入口均已就位。
+- 唯一 Shader 入口为 `HoShader/Skin/URP/Skin`，是一个最小但可完整编译的 URP 光照占位实现，包含主贴图、法线、遮蔽、光滑度、Alpha 裁剪与一个边缘光组分。
+- Pass 覆盖 `UniversalForward`、`ShadowCaster`、`DepthOnly`、`DepthNormals` 和 `Meta`，已接入阴影、光照贴图、反射探针、雾、GPU/DOTS Instancing 与 SRP Batcher。
+- 正式的皮肤光照模型（次表面散射/透射、多层高光、菲涅尔边缘、细节法线）尚未实现，**不要当作成品皮肤方案发布**。
+
+详细设计与组分模板见 [`Skin_URP_Commercial/Documentation~/Skin_URP.md`](./Skin_URP_Commercial/Documentation~/Skin_URP.md)。
+
+## 安装 `Skin_URP_Commercial`
+
+1. 打开 Unity 6000.3 或更高版本、并已启用 URP 的项目。
+2. 打开 **Window > Package Manager**。
+3. 点击左上角的 **+**，选择 **Add package from disk...**。
+4. 选择本仓库中的 `Skin_URP_Commercial/package.json`。
+
+`com.unity.render-pipelines.universal` 会在安装时作为依赖自动解析；工程需自行配置 URP Asset 并把渲染管线切到 URP，否则 Shader 不会出现在可用列表中。
+
+从 Git 安装时使用 `https://你的Git地址/HoShader.git?path=/Skin_URP_Commercial`（写法参见下方 Gem BIRP 一节）。
 
 ## 安装 `Gem_BIRP`
 
@@ -53,14 +75,23 @@ https://你的Git地址/HoShader.git?path=/Gem_BIRP
 ```text
 HoShader/
 ├── README.md                 # 中控仓库说明
-└── Gem_BIRP/                 # 一个独立的 UPM 包
+├── Gem_BIRP/                 # 独立 UPM 包：Built-in RP 宝石
+│   ├── package.json          # UPM 包清单
+│   ├── README.md             # 包说明与使用约定
+│   ├── CHANGELOG.md          # 包版本变更记录
+│   ├── LICENSE.md            # 包许可证
+│   ├── Runtime/              # 运行时资源
+│   │   └── Shaders/          # ShaderLab Shader
+│   └── Documentation~/       # 包文档（可选）
+└── Skin_URP_Commercial/      # 独立 UPM 包：URP 皮肤
     ├── package.json          # UPM 包清单
-    ├── README.md             # 包说明与使用约定
-    ├── CHANGELOG.md          # 包版本变更记录
+    ├── README.md             # 包说明与当前状态
+    ├── CHANGELOG.md          # 包版本变更记录（中英双语）
     ├── LICENSE.md            # 包许可证
+    ├── Editor/               # 编辑器程序集与材质面板
     ├── Runtime/              # 运行时资源
-    │   └── Shaders/          # ShaderLab Shader
-    └── Documentation~/       # 包文档（可选）
+    │   └── Shaders/          # ShaderLab Shader 与 HLSL 核心
+    └── Documentation~/       # 包文档
 ```
 
 ## 开发约定
@@ -68,8 +99,10 @@ HoShader/
 - `Runtime/` 中只放运行时需要的资源；编辑器工具应放在 `Editor/`。
 - Shader 名称使用 `HoShader/<用途>/<管线>/...` 的层级，避免与其他包重名。
 - 每次发布版本时同步更新 `package.json` 的 `version` 和 `CHANGELOG.md`。
-- `Gem_BIRP` 只面向 Built-in Render Pipeline，不承诺 URP 或 HDRP 兼容性。
+- `Gem_BIRP` 只面向 Built-in Render Pipeline，`Skin_URP_Commercial` 只面向 URP，两者互不依赖，可以在同一工程内同时安装。
+- 两个包的编辑器类型必须保持命名空间隔离：`Gem_BIRP` 的公共面板基类是扁平的 `HoShader.Editor.HoShaderGUI` / `HoShaderLanguage`，`Skin_URP_Commercial` 因此使用 `HoShader.SkinURP.Editor` 下的 `HoShaderSkinGUI` / `HoShaderSkinLanguage`。**不要**在 Skin 包中定义 `HoShader.Editor` 下的同名类型，否则使用方会出现 CS0433 二义性错误。
 - Unity `.meta` 文件属于资源 GUID 契约，必须纳入 Git。仓库本机 `.vscode/settings.json` 会在文件树和搜索中隐藏 `.meta`，但 `.vscode/` 本身按当前 `.gitignore` 不提交。
+- 本地 Unity 回归工程统一放在 `_Release/_UnityTest/`，该目录已在 `.gitignore` 中忽略。
 
 ## 本机验证与参考边界
 
@@ -93,4 +126,9 @@ Assets\Hollow\ho宝石shader测试\Scene.unity
 
 ## 兼容性
 
-当前包以 Unity 2021.3.18f1 为最低目标版本，使用 Unity 2021.3 LTS 或更高版本时应优先在目标项目中进行实际材质和平台验证。
+| 包 | 最低 Unity | 渲染管线 | 本机验证版本 |
+| --- | --- | --- | --- |
+| `Gem_BIRP` | 2021.3.18f1 | Built-in Render Pipeline | Unity 2021.3.45f2 |
+| `Skin_URP_Commercial` | 6000.3 | URP 17.3.0 | Unity 6000.3.15f1 |
+
+各包相互独立，应优先在目标项目中进行实际材质和平台验证。

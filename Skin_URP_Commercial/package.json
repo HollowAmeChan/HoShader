@@ -1,0 +1,21 @@
+{
+  "name": "com.hoshader.skin-urp",
+  "version": "0.1.0",
+  "displayName": "HoShader Skin URP",
+  "description": "HoShader character skin Shader package for Unity Universal Render Pipeline. / 面向 Unity Universal Render Pipeline 的 HoShader 皮肤 Shader 包。",
+  "license": "Refer to LICENSE.md",
+  "unity": "6000.3",
+  "author": {
+    "name": "Hollow"
+  },
+  "keywords": [
+    "shader",
+    "skin",
+    "character",
+    "universal-render-pipeline",
+    "urp"
+  ],
+  "dependencies": {
+    "com.unity.render-pipelines.universal": "17.3.0"
+  }
+}

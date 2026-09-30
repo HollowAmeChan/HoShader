@@ -1,0 +1,372 @@
+Shader "HoShader/Skin/URP/Skin"
+{
+    Properties
+    {
+        [MainTexture] _BaseMap("基础贴图", 2D) = "white" {}
+        [MainColor] _BaseColor("基础颜色", Color) = (1, 1, 1, 1)
+
+        [NoScaleOffset] _NormalMap("法线贴图", 2D) = "bump" {}
+        _NormalScale("法线强度", Range(0.0, 2.0)) = 1.0
+
+        [NoScaleOffset] _OcclusionMap("遮蔽贴图", 2D) = "white" {}
+        _OcclusionStrength("遮蔽强度", Range(0.0, 1.0)) = 1.0
+
+        _Smoothness("光滑度", Range(0.0, 1.0)) = 0.5
+
+        [Toggle(_ALPHATEST_ON)] _AlphaClip("启用 Alpha 裁剪", Float) = 0.0
+        _Cutoff("Alpha 裁剪阈值", Range(0.0, 1.0)) = 0.5
+
+        // 边缘光组分。_SKIN_RIM 与该组分的面板编译开关一一对应。
+        [Toggle(_SKIN_RIM)] _EnableRim("启用边缘光", Float) = 0.0
+        [HDR] _RimColor("边缘光颜色", Color) = (1.0, 0.85, 0.8, 1.0)
+        _RimPower("边缘光范围", Range(0.5, 16.0)) = 4.0
+        _RimIntensity("边缘光强度", Range(0.0, 8.0)) = 1.0
+    }
+
+    SubShader
+    {
+        Tags
+        {
+            "RenderType" = "Opaque"
+            "RenderPipeline" = "UniversalPipeline"
+            "UniversalMaterialType" = "Lit"
+            "IgnoreProjector" = "True"
+            "Queue" = "Geometry"
+        }
+        LOD 300
+
+        // ------------------------------------------------------------------
+        // 前向光照
+        // ------------------------------------------------------------------
+        Pass
+        {
+            Name "ForwardLit"
+            Tags { "LightMode" = "UniversalForward" }
+
+            ZWrite On
+            ZTest LEqual
+            Cull Back
+
+            HLSLPROGRAM
+            #pragma target 3.5
+
+            #pragma vertex SkinPassVertex
+            #pragma fragment SkinPassFragment
+
+            // 材质关键字
+            #pragma shader_feature_local_fragment _ALPHATEST_ON
+            #pragma shader_feature_local_fragment _SKIN_RIM
+
+            // URP 关键字
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+            #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
+            #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
+            #pragma multi_compile_fragment _ _REFLECTION_PROBE_BLENDING
+            #pragma multi_compile_fragment _ _REFLECTION_PROBE_BOX_PROJECTION
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
+            #pragma multi_compile_fragment _ _LIGHT_COOKIES
+            #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
+
+            // Unity 关键字
+            #pragma multi_compile _ LIGHTMAP_SHADOW_MIXING
+            #pragma multi_compile _ SHADOWS_SHADOWMASK
+            #pragma multi_compile _ DIRLIGHTMAP_COMBINED
+            #pragma multi_compile _ LIGHTMAP_ON
+            #pragma multi_compile _ LOD_FADE_CROSSFADE
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
+
+            // GPU Instancing
+            #pragma multi_compile_instancing
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
+
+            #include "skin_urp_core.hlsl"
+            ENDHLSL
+        }
+
+        // ------------------------------------------------------------------
+        // 阴影投射
+        // ------------------------------------------------------------------
+        Pass
+        {
+            Name "ShadowCaster"
+            Tags { "LightMode" = "ShadowCaster" }
+
+            ZWrite On
+            ZTest LEqual
+            ColorMask 0
+            Cull Back
+
+            HLSLPROGRAM
+            #pragma target 2.0
+
+            #pragma vertex SkinShadowVertex
+            #pragma fragment SkinShadowFragment
+
+            #pragma shader_feature_local_fragment _ALPHATEST_ON
+            #pragma multi_compile _ LOD_FADE_CROSSFADE
+            #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
+            #pragma multi_compile_instancing
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
+
+            #include "skin_urp_input.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
+            #if defined(LOD_FADE_CROSSFADE)
+                #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/LODCrossFade.hlsl"
+            #endif
+
+            // 由 UnityEngine.Rendering.Universal.ShadowUtils 设置：
+            // 平行光用 _LightDirection 施加法线偏移，点/聚光需要逐顶点的实际光方向。
+            float3 _LightDirection;
+            float3 _LightPosition;
+
+            struct SkinShadowAttributes
+            {
+                float4 positionOS : POSITION;
+                float3 normalOS   : NORMAL;
+                float2 uv         : TEXCOORD0;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+
+            struct SkinShadowVaryings
+            {
+                float4 positionCS : SV_POSITION;
+                float2 uv         : TEXCOORD0;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+
+            SkinShadowVaryings SkinShadowVertex(SkinShadowAttributes input)
+            {
+                SkinShadowVaryings output = (SkinShadowVaryings)0;
+                UNITY_SETUP_INSTANCE_ID(input);
+                UNITY_TRANSFER_INSTANCE_ID(input, output);
+
+                float3 positionWS = TransformObjectToWorld(input.positionOS.xyz);
+                float3 normalWS = TransformObjectToWorldNormal(input.normalOS);
+
+            #if _CASTING_PUNCTUAL_LIGHT_SHADOW
+                float3 lightDirectionWS = normalize(_LightPosition - positionWS);
+            #else
+                float3 lightDirectionWS = _LightDirection;
+            #endif
+
+                float4 positionCS = TransformWorldToHClip(
+                    ApplyShadowBias(positionWS, normalWS, lightDirectionWS));
+                output.positionCS = ApplyShadowClamping(positionCS);
+                output.uv = TRANSFORM_TEX(input.uv, _BaseMap);
+                return output;
+            }
+
+            half4 SkinShadowFragment(SkinShadowVaryings input) : SV_Target
+            {
+                UNITY_SETUP_INSTANCE_ID(input);
+
+                ApplyAlphaClip(SampleAlbedoAlpha(input.uv).a);
+
+            #if defined(LOD_FADE_CROSSFADE)
+                LODFadeCrossFade(input.positionCS);
+            #endif
+
+                return 0;
+            }
+            ENDHLSL
+        }
+
+        // ------------------------------------------------------------------
+        // 深度
+        // ------------------------------------------------------------------
+        Pass
+        {
+            Name "DepthOnly"
+            Tags { "LightMode" = "DepthOnly" }
+
+            ZWrite On
+            ZTest LEqual
+            ColorMask R
+            Cull Back
+
+            HLSLPROGRAM
+            #pragma target 2.0
+
+            #pragma vertex SkinDepthVertex
+            #pragma fragment SkinDepthFragment
+
+            #pragma shader_feature_local_fragment _ALPHATEST_ON
+            #pragma multi_compile _ LOD_FADE_CROSSFADE
+            #pragma multi_compile_instancing
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
+
+            #include "skin_urp_input.hlsl"
+            #if defined(LOD_FADE_CROSSFADE)
+                #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/LODCrossFade.hlsl"
+            #endif
+
+            struct SkinDepthAttributes
+            {
+                float4 positionOS : POSITION;
+                float2 uv         : TEXCOORD0;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+
+            struct SkinDepthVaryings
+            {
+                float4 positionCS : SV_POSITION;
+                float2 uv         : TEXCOORD0;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+                UNITY_VERTEX_OUTPUT_STEREO
+            };
+
+            SkinDepthVaryings SkinDepthVertex(SkinDepthAttributes input)
+            {
+                SkinDepthVaryings output = (SkinDepthVaryings)0;
+                UNITY_SETUP_INSTANCE_ID(input);
+                UNITY_TRANSFER_INSTANCE_ID(input, output);
+                UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
+
+                output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
+                output.uv = TRANSFORM_TEX(input.uv, _BaseMap);
+                return output;
+            }
+
+            half4 SkinDepthFragment(SkinDepthVaryings input) : SV_Target
+            {
+                UNITY_SETUP_INSTANCE_ID(input);
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+
+                ApplyAlphaClip(SampleAlbedoAlpha(input.uv).a);
+
+            #if defined(LOD_FADE_CROSSFADE)
+                LODFadeCrossFade(input.positionCS);
+            #endif
+
+                return 0;
+            }
+            ENDHLSL
+        }
+
+        // ------------------------------------------------------------------
+        // 深度 + 法线（SSAO / 深度法线预渲染）
+        // ------------------------------------------------------------------
+        Pass
+        {
+            Name "DepthNormals"
+            Tags { "LightMode" = "DepthNormals" }
+
+            ZWrite On
+            ZTest LEqual
+            Cull Back
+
+            HLSLPROGRAM
+            #pragma target 2.0
+
+            #pragma vertex SkinDepthNormalsVertex
+            #pragma fragment SkinDepthNormalsFragment
+
+            #pragma shader_feature_local_fragment _ALPHATEST_ON
+            #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
+            #pragma multi_compile _ LOD_FADE_CROSSFADE
+            #pragma multi_compile_instancing
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
+
+            #include "skin_urp_input.hlsl"
+            #if defined(LOD_FADE_CROSSFADE)
+                #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/LODCrossFade.hlsl"
+            #endif
+
+            struct SkinDepthNormalsAttributes
+            {
+                float4 positionOS : POSITION;
+                float4 tangentOS  : TANGENT;
+                float3 normalOS   : NORMAL;
+                float2 uv         : TEXCOORD0;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+
+            struct SkinDepthNormalsVaryings
+            {
+                float4 positionCS : SV_POSITION;
+                float2 uv         : TEXCOORD0;
+                float3 normalWS   : TEXCOORD1;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+                UNITY_VERTEX_OUTPUT_STEREO
+            };
+
+            SkinDepthNormalsVaryings SkinDepthNormalsVertex(SkinDepthNormalsAttributes input)
+            {
+                SkinDepthNormalsVaryings output = (SkinDepthNormalsVaryings)0;
+                UNITY_SETUP_INSTANCE_ID(input);
+                UNITY_TRANSFER_INSTANCE_ID(input, output);
+                UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
+
+                output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
+                output.uv = TRANSFORM_TEX(input.uv, _BaseMap);
+
+                VertexNormalInputs normalInputs = GetVertexNormalInputs(input.normalOS, input.tangentOS);
+                output.normalWS = NormalizeNormalPerVertex(normalInputs.normalWS);
+                return output;
+            }
+
+            // 与 URP 自带的 DepthNormalsPass 一致：这里只写几何法线，
+            // 不额外采样法线贴图，保持预渲染深度的成本与语义稳定。
+            half4 SkinDepthNormalsFragment(SkinDepthNormalsVaryings input) : SV_Target
+            {
+                UNITY_SETUP_INSTANCE_ID(input);
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+
+                ApplyAlphaClip(SampleAlbedoAlpha(input.uv).a);
+
+            #if defined(LOD_FADE_CROSSFADE)
+                LODFadeCrossFade(input.positionCS);
+            #endif
+
+            #if defined(_GBUFFER_NORMALS_OCT)
+                float3 normalWS = normalize(input.normalWS);
+                float2 octNormalWS = PackNormalOctQuadEncode(normalWS);
+                float2 remappedOctNormalWS = saturate(octNormalWS * 0.5 + 0.5);
+                return half4(PackFloat2To888(remappedOctNormalWS), 0.0);
+            #else
+                return half4(NormalizeNormalPerPixel(input.normalWS), 0.0);
+            #endif
+            }
+            ENDHLSL
+        }
+
+        // ------------------------------------------------------------------
+        // 光照贴图烘焙
+        // ------------------------------------------------------------------
+        Pass
+        {
+            Name "Meta"
+            Tags { "LightMode" = "Meta" }
+
+            Cull Off
+
+            HLSLPROGRAM
+            #pragma target 2.0
+
+            #pragma vertex UniversalVertexMeta
+            #pragma fragment SkinMetaFragment
+
+            #pragma shader_feature_local_fragment _ALPHATEST_ON
+            #pragma shader_feature EDITOR_VISUALIZATION
+
+            #include "skin_urp_input.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/UniversalMetaPass.hlsl"
+
+            half4 SkinMetaFragment(Varyings input) : SV_Target
+            {
+                half4 albedoAlpha = SampleAlbedoAlpha(input.uv);
+                ApplyAlphaClip(albedoAlpha.a);
+
+                MetaInput metaInput = (MetaInput)0;
+                metaInput.Albedo = albedoAlpha.rgb;
+                metaInput.Emission = half3(0.0h, 0.0h, 0.0h);
+                return UniversalFragmentMeta(input, metaInput);
+            }
+            ENDHLSL
+        }
+    }
+
+    CustomEditor "HoShader.SkinURP.Editor.SkinUrpShaderGUI"
+
+    FallBack "Hidden/Universal Render Pipeline/FallbackError"
+}

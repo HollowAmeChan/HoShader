@@ -1,0 +1,46 @@
+#ifndef HOSHADER_SKIN_URP_INPUT_INCLUDED
+#define HOSHADER_SKIN_URP_INPUT_INCLUDED
+
+// HoShader Skin URP —— 材质输入契约。
+//
+// 这里只放纹理声明、UnityPerMaterial 常量缓冲和与阶段无关的采样工具，
+// 不定义任何 Attributes/Varyings。
+// 这样 Meta Pass 可以直接引用本文件，同时又引入 URP 自己的
+// UniversalMetaPass.hlsl（它同样定义了名为 Attributes/Varyings 的结构）。
+
+#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+
+TEXTURE2D(_BaseMap);      SAMPLER(sampler_BaseMap);
+TEXTURE2D(_NormalMap);    SAMPLER(sampler_NormalMap);
+TEXTURE2D(_OcclusionMap); SAMPLER(sampler_OcclusionMap);
+
+// SRP Batcher 要求所有材质属性都声明在 UnityPerMaterial 中，
+// 且声明顺序与内容在全部 Pass 中必须完全一致。
+// 非纹理属性一个都不能漏，否则 SRP Batcher 会判定该 Shader 不兼容。
+CBUFFER_START(UnityPerMaterial)
+    float4 _BaseMap_ST;
+    half4  _BaseColor;
+    half   _AlphaClip;
+    half   _Cutoff;
+    half   _NormalScale;
+    half   _OcclusionStrength;
+    half   _Smoothness;
+    half   _EnableRim;
+    half4  _RimColor;
+    half   _RimPower;
+    half   _RimIntensity;
+CBUFFER_END
+
+half4 SampleAlbedoAlpha(float2 uv)
+{
+    return SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uv) * _BaseColor;
+}
+
+void ApplyAlphaClip(half alpha)
+{
+#if defined(_ALPHATEST_ON)
+    clip(alpha - _Cutoff);
+#endif
+}
+
+#endif
