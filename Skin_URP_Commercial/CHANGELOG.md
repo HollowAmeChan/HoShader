@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+### 高光与油脂
+
+- 采用共享非金属反射率的 GGX 双瓣加权混合，直接主/附加光与反射探针保持同一套参数。
+- 增加光滑度图、油脂遮罩、油脂量/锐度、高光强度及几何高光抗锯齿，界面保持简洁。
+- 增加直接/间接高光、油脂与两瓣粗糙度调试，以及双瓣对照场景。
+- 三条 URP 路径的瓣权重、遮罩、阴影、多灯和反射 mip 检查通过；人物模型使用本地独立验证工程。
+
 ### 阴影模块修订
 
 - 第一层改用 Unity 原生 Gradient 渐变编辑器，保留用户端点；修正自定义模式无法切换，切换后清空第二层且不自动回填。
@@ -63,6 +70,13 @@
 This section is the English counterpart of the Chinese change history above. It records the important changes to `Skin URP`.
 
 ## [Unreleased]
+
+### Specular and oil
+
+- Weighted dielectric GGX lobes with consistent direct-light/probe parameters.
+- Smoothness/oil masks, lobe weight/sharpness, strength and geometric specular filtering; compact inspector.
+- Direct/indirect specular, oil and roughness debug views plus a comparison scene.
+- Three URP paths pass lobe-weight, mask, shadow, multi-light and reflection-mip checks. Character references remain in the local validation project.
 
 ### Shadow module revision
 

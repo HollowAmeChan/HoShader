@@ -151,7 +151,7 @@ half4 SkinPassFragment(Varyings input) : SV_Target
     surfaceData.clearCoatMask = 0.0h;
     surfaceData.clearCoatSmoothness = 0.0h;
 
-    half4 color = SkinFragmentLighting(inputData, surfaceData, diffuseNormal, rawAO);
+    half4 color = SkinFragmentLighting(inputData, surfaceData, diffuseNormal, rawAO, input.uv);
     if (_SkinDebugMode < 0.5h)
     {
         color.rgb = ApplySkinRim(color.rgb, inputData.normalWS, inputData.viewDirectionWS);

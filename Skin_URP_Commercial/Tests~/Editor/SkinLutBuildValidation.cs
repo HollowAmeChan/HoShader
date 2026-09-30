@@ -28,7 +28,7 @@ public static class SkinLutBuildValidation
             renderer.SetDirty();
             GraphicsSettings.defaultRenderPipeline = pipeline;
             QualitySettings.renderPipeline = pipeline;
-            comparisonScene = SkinLutDemoScene.CreateScene("Assets/SkinLutChecks", false);
+            comparisonScene = SkinLutDemoScene.CreateScene("Assets/SkinLutChecks", false, true);
             warmup = 0;
             EditorApplication.update += CaptureAndBuild;
             EditorApplication.QueuePlayerLoopUpdate();

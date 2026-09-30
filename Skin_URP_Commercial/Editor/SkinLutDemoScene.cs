@@ -15,9 +15,16 @@ namespace HoShader.SkinURP.Editor
             CreateScene("Assets", true);
         }
 
-        public static string CreateScene(string parentFolder, bool selectScene)
+        [MenuItem("Tools/HoShader/Skin/Create Specular Comparison Scene")]
+        public static void CreateSpecularScene()
         {
-            string folder = AssetDatabase.GenerateUniqueAssetPath(parentFolder + "/Skin LUT Comparison");
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            CreateScene("Assets", true, true);
+        }
+
+        public static string CreateScene(string parentFolder, bool selectScene, bool specularComparison = false)
+        {
+            string folder = AssetDatabase.GenerateUniqueAssetPath(parentFolder + (specularComparison ? "/Skin Specular Comparison" : "/Skin LUT Comparison"));
             AssetDatabase.CreateFolder(parentFolder, System.IO.Path.GetFileName(folder));
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             RenderSettings.ambientMode = AmbientMode.Flat;
@@ -26,14 +33,19 @@ namespace HoShader.SkinURP.Editor
             RenderSettings.customReflectionTexture = null;
             RenderSettings.fog = false;
 
-            string[] names = { "Natural Warm", "Natural Cool", "Soft Warm" };
+            string[] names = specularComparison ? new[] { "Wide Only", "Balanced", "Oily" } : new[] { "Natural Warm", "Natural Cool", "Soft Warm" };
             for (int i = 0; i < 3; i++)
             {
                 var material = new Material(Shader.Find("HoShader/Skin/URP/Skin")) { name = names[i] };
-                material.SetTexture("_SkinResponseLUT", AssetDatabase.LoadAssetAtPath<Texture2D>(SkinLutAssets.PalettePath(i == 2 ? 1 : 0)));
+                material.SetTexture("_SkinResponseLUT", AssetDatabase.LoadAssetAtPath<Texture2D>(SkinLutAssets.PalettePath(!specularComparison && i == 2 ? 1 : 0)));
                 material.SetColor("_BaseColor", new Color(0.76f, 0.48f, 0.34f, 1));
-                material.SetFloat("_Smoothness", 0.35f);
-                material.SetFloat("_SkinResponseWeight", i == 1 ? 0.0f : 1.0f);
+                material.SetFloat("_Smoothness", specularComparison ? 0.4f : 0.35f);
+                material.SetFloat("_SkinResponseWeight", !specularComparison && i == 1 ? 0.0f : 1.0f);
+                if (specularComparison)
+                {
+                    material.SetFloat("_OilWeight", i == 0 ? 0 : (i == 1 ? 0.35f : 0.8f));
+                    material.SetFloat("_OilSharpness", 0.55f);
+                }
                 SkinMaterialUtility.ValidateMaterial(material);
                 AssetDatabase.CreateAsset(material, folder + "/" + names[i] + ".mat");
                 SkinMaterialUtility.ValidateMaterial(material);
@@ -51,7 +63,7 @@ namespace HoShader.SkinURP.Editor
             light.color = Color.white;
             // Isolate the curve comparison; received shadows have a separate validation fixture.
             light.shadows = LightShadows.None;
-            light.transform.rotation = Quaternion.Euler(20, 55, 0);
+            light.transform.rotation = Quaternion.Euler(20, specularComparison ? 30 : 55, 0);
 
             var camera = new GameObject("Comparison Camera", typeof(Camera)).GetComponent<Camera>();
             camera.tag = "MainCamera";
@@ -65,7 +77,7 @@ namespace HoShader.SkinURP.Editor
             camera.farClipPlane = 30f;
             camera.allowHDR = true;
             AssetDatabase.SaveAssets();
-            string scene = folder + "/LUT Comparison.unity";
+            string scene = folder + (specularComparison ? "/Specular Comparison.unity" : "/LUT Comparison.unity");
             EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene(), scene);
             if (selectScene) Selection.activeObject = AssetDatabase.LoadAssetAtPath<SceneAsset>(scene);
             return scene;

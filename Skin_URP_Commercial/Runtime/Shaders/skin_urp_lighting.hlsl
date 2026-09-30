@@ -1,6 +1,8 @@
 #ifndef HOSHADER_SKIN_LIGHTING_INCLUDED
 #define HOSHADER_SKIN_LIGHTING_INCLUDED
 
+#include "skin_urp_specular.hlsl"
+
 // Shadow module: X selects shade, Y selects cool/warm palette. No diffusion or blur in Y.
 float2 SkinLutUV(float2 coordinate, float4 texelSize)
 {
@@ -42,7 +44,7 @@ struct SkinLightResult
     half3 response;
 };
 
-SkinLightResult EvaluateSkinLight(BRDFData brdf, InputData inputData, half3 diffuseNormal,
+SkinLightResult EvaluateSkinLight(SkinSpecularData specular, InputData inputData, half3 diffuseNormal,
     Light light, half aoForGrade)
 {
     SkinLightResult result = (SkinLightResult)0;
@@ -53,18 +55,15 @@ SkinLightResult EvaluateSkinLight(BRDFData brdf, InputData inputData, half3 diff
     result.response = SkinResponse(result.curveGrade);
     // Artistic shadow palette: the dark entry is colored rather than subtracted away.
     // Visibility selects a shade; actual light color/distance supplies its illumination.
-    result.diffuse = brdf.diffuse * result.response * light.color * light.distanceAttenuation;
-    half nl = saturate(dot(inputData.normalWS, light.direction));
-    result.specular = brdf.specular * DirectBRDFSpecular(brdf, inputData.normalWS,
-        light.direction, inputData.viewDirectionWS) * light.color *
-        (nl * light.distanceAttenuation * result.shadow);
+    result.diffuse = specular.wide.diffuse * result.response * light.color * light.distanceAttenuation;
+    result.specular = SkinDirectSpecular(specular, inputData, light, result.shadow);
     return result;
 }
 
-half4 SkinFragmentLighting(InputData inputData, SurfaceData surfaceData, half3 diffuseNormal, half rawAO)
+half4 SkinFragmentLighting(InputData inputData, SurfaceData surfaceData, half3 diffuseNormal, half rawAO, float2 uv)
 {
-    BRDFData brdf;
-    InitializeBRDFData(surfaceData, brdf);
+    SkinSpecularData specular = InitializeSkinSpecular(surfaceData, inputData, uv);
+    BRDFData brdf = specular.wide;
     half4 shadowMask = CalculateShadowMask(inputData);
     AmbientOcclusionFactor ao = CreateAmbientOcclusionFactor(inputData, surfaceData);
     half gradeAO = lerp(1.0h, rawAO, saturate(_AOToShadowStrength));
@@ -74,7 +73,7 @@ half4 SkinFragmentLighting(InputData inputData, SurfaceData surfaceData, half3 d
     // Match Mixed Lighting's baked/realtime subtraction before accumulating diffuse.
     MixRealtimeAndBakedGI(mainLight, inputData.normalWS, inputData.bakedGI);
     uint meshLayers = GetMeshRenderingLayer();
-    SkinLightResult mainResult = EvaluateSkinLight(brdf, inputData, diffuseNormal, mainLight, gradeAO);
+    SkinLightResult mainResult = EvaluateSkinLight(specular, inputData, diffuseNormal, mainLight, gradeAO);
     half3 directDiffuse = 0.0h;
     half3 directSpecular = 0.0h;
 #ifdef _LIGHT_LAYERS
@@ -96,7 +95,7 @@ half4 SkinFragmentLighting(InputData inputData, SurfaceData surfaceData, half3 d
         if (IsMatchingLightLayer(light.layerMask, meshLayers))
         #endif
         {
-            SkinLightResult extra = EvaluateSkinLight(brdf, inputData, diffuseNormal, light, gradeAO);
+            SkinLightResult extra = EvaluateSkinLight(specular, inputData, diffuseNormal, light, gradeAO);
             directDiffuse += extra.diffuse;
             directSpecular += extra.specular;
         }
@@ -108,7 +107,7 @@ half4 SkinFragmentLighting(InputData inputData, SurfaceData surfaceData, half3 d
         if (IsMatchingLightLayer(light.layerMask, meshLayers))
         #endif
         {
-            SkinLightResult extra = EvaluateSkinLight(brdf, inputData, diffuseNormal, light, gradeAO);
+            SkinLightResult extra = EvaluateSkinLight(specular, inputData, diffuseNormal, light, gradeAO);
             directDiffuse += extra.diffuse;
             directSpecular += extra.specular;
         }
@@ -119,10 +118,7 @@ half4 SkinFragmentLighting(InputData inputData, SurfaceData surfaceData, half3 d
 #endif
     half3 ambientTint = SkinResponse(SkinCurve(gradeAO));
     half3 indirectDiffuse = inputData.bakedGI * brdf.diffuse * ao.indirectAmbientOcclusion * ambientTint;
-    const BRDFData noCoat = (BRDFData)0;
-    half3 indirectSpecular = GlobalIllumination(brdf, noCoat, 0.0h, half3(0, 0, 0),
-        ao.indirectAmbientOcclusion, inputData.positionWS, inputData.normalWS,
-        inputData.viewDirectionWS, inputData.normalizedScreenSpaceUV);
+    half3 indirectSpecular = SkinIndirectSpecular(specular, inputData, ao.indirectAmbientOcclusion);
 
     half3 color = directDiffuse + directSpecular + indirectDiffuse + indirectSpecular;
     if (_SkinDebugMode > 0.5h)
@@ -136,6 +132,10 @@ half4 SkinFragmentLighting(InputData inputData, SurfaceData surfaceData, half3 d
         else if (mode == 6) color = directDiffuse;
         else if (mode == 7) color = indirectDiffuse;
         else if (mode == 8) color = directSpecular + indirectSpecular;
+        else if (mode == 9) color = directSpecular;
+        else if (mode == 10) color = indirectSpecular;
+        else if (mode == 11) color = specular.oilWeight.xxx;
+        else if (mode == 12) color = half3(specular.wide.perceptualRoughness, specular.narrow.perceptualRoughness, 0);
     }
     return half4(color, surfaceData.alpha);
 }

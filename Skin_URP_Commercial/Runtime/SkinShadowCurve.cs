@@ -4,7 +4,7 @@ namespace HoShader.SkinURP
 {
     public enum SkinDebugView
     {
-        Lit, AO, Shadow, Input, Curve, Response, DirectDiffuse, IndirectDiffuse, Specular
+        Lit, AO, Shadow, Input, Curve, Response, DirectDiffuse, IndirectDiffuse, Specular, DirectSpecular, IndirectSpecular, OilMask, Roughness
     }
 
     /// <summary>Material-embedded curve settings and a sibling LUT texture subasset. No runtime update.</summary>

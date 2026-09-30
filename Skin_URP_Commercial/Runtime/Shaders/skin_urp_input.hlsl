@@ -13,6 +13,8 @@
 TEXTURE2D(_BaseMap);      SAMPLER(sampler_BaseMap);
 TEXTURE2D(_NormalMap);    SAMPLER(sampler_NormalMap);
 TEXTURE2D(_OcclusionMap); SAMPLER(sampler_OcclusionMap);
+TEXTURE2D(_SmoothnessMap); SAMPLER(sampler_SmoothnessMap);
+TEXTURE2D(_OilMap); SAMPLER(sampler_OilMap);
 TEXTURE2D(_ShadowCurveLUT);
 TEXTURE2D(_SkinResponseLUT);
 
@@ -27,6 +29,10 @@ CBUFFER_START(UnityPerMaterial)
     half   _NormalScale;
     half   _OcclusionStrength;
     half   _Smoothness;
+    half   _OilWeight;
+    half   _OilSharpness;
+    half   _SpecularStrength;
+    half   _SpecularAA;
     float4 _ShadowCurveLutSize;
     float4 _SkinResponseLutSize;
     half   _HasShadowCurveLUT;

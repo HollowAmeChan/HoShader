@@ -29,7 +29,7 @@ HoShader 是 Shader 实验的中控仓库。仓库根目录不直接作为 Unity
 - 材质面板提供内置曲线编辑、独立副本、预设和分项调试；曲线与纹理作为正式资产保存。
 - Pass 覆盖 `UniversalForwardOnly`、`ShadowCaster`、`DepthOnly`、`DepthNormalsOnly` 和 `Meta`；标准 URP 多灯与 GI/反射探针分项计算。
 - 目标 Unity 6000.3 / URP 17.3.0。Forward、Forward+、Deferred 的基础 GPU 渲染与资产持久化检查通过；不依赖 HoURP/lilToon。
-- 双瓣高光、厚度透射、毛孔、运动矢量和 APV 仍待后续阶段，当前不是成品皮肤商品。
+- 双瓣高光/油脂与匹配的环境反射已接入；厚度透射、毛孔、运动矢量和 APV 仍待后续阶段，当前不是成品皮肤商品。
 
 使用见 [`Skin_URP_Commercial/Documentation~/Skin_URP.md`](./Skin_URP_Commercial/Documentation~/Skin_URP.md)，研发计划见 [`docs`](./docs/README.md)。对照场景可从 Unity 的 Tools → HoShader → Skin → Create LUT Comparison Scene 生成。
 

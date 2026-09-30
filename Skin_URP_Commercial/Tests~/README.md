@@ -15,3 +15,5 @@ The assets/Undo/persistence checks, three rendering paths, native shadows and AO
 `Tests~` is ignored by Unity and is not automatically compiled into the product. No external shaders or research assets are used. Primitive captures validate shading mechanics, not final character-skin quality or performance.
 
 The current first lookup is a Unity Gradient stored together with its texture inside each .mat. Checks include independent material copies, authored gradient endpoints and custom empty palette persistence. The fixed PNG lookup uses Y only for cool/warm color selection.
+
+Specular regression also checks convex dual-lobe weights, zero-oil/sharpness/strength, local oil masking, received shadows, additional lights, distinct probe mip sampling, and normal-variance specular filtering across Forward/Forward+/Deferred.

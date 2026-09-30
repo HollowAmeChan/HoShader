@@ -13,6 +13,7 @@ namespace HoShader.SkinURP.Editor
     {
         private static readonly Color SurfaceAccent = new Color(0.24f, 0.54f, 0.88f);
         private static readonly Color LightingAccent = new Color(0.93f, 0.69f, 0.24f);
+        private bool showSpecularAdvanced;
         private bool showShadowResources;
         private bool showShadowAdvanced;
 
@@ -44,16 +45,24 @@ namespace HoShader.SkinURP.Editor
                     DrawProperty("_OcclusionStrength");
                 });
 
-                DrawSection("smoothness", "section.smoothness", delegate
-                {
-                    DrawProperty("_Smoothness");
-                });
-
                 DrawSection("alpha", "section.alpha", delegate
                 {
                     DrawProperty("_AlphaClip");
                     DrawProperty("_Cutoff");
                 });
+            });
+
+            DrawPanel("panel.specular", SurfaceAccent, delegate
+            {
+                DrawTexture("_SmoothnessMap", "_Smoothness");
+                DrawTexture("_OilMap", "_OilWeight");
+                DrawProperty("_OilSharpness");
+                showSpecularAdvanced = EditorGUILayout.Foldout(showSpecularAdvanced, T("section.advanced"), true);
+                if (showSpecularAdvanced)
+                {
+                    DrawProperty("_SpecularStrength");
+                    DrawProperty("_SpecularAA");
+                }
             });
 
             DrawPanel("panel.shadow", LightingAccent, delegate

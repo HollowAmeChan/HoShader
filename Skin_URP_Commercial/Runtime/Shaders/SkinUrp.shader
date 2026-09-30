@@ -11,7 +11,13 @@ Shader "HoShader/Skin/URP/Skin"
         [NoScaleOffset] _OcclusionMap("遮蔽贴图", 2D) = "white" {}
         _OcclusionStrength("遮蔽强度", Range(0.0, 1.0)) = 1.0
 
-        _Smoothness("光滑度", Range(0.0, 1.0)) = 0.5
+        [NoScaleOffset] _SmoothnessMap("皮肤光滑度贴图", 2D) = "white" {}
+        _Smoothness("皮肤光滑度", Range(0.0, 1.0)) = 0.5
+        [NoScaleOffset] _OilMap("油脂遮罩", 2D) = "white" {}
+        _OilWeight("油脂量", Range(0, 1)) = 0.2
+        _OilSharpness("油脂锐度", Range(0, 1)) = 0.45
+        _SpecularStrength("高光强度", Range(0, 2)) = 1
+        _SpecularAA("高光抗锯齿", Range(0, 1)) = 0.5
 
         [Toggle(_ALPHATEST_ON)] _AlphaClip("启用 Alpha 裁剪", Float) = 0.0
         _Cutoff("Alpha 裁剪阈值", Range(0.0, 1.0)) = 0.5

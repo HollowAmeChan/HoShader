@@ -182,6 +182,20 @@ public static class SkinLutValidation
         blackAO = new Texture2D(2, 2, TextureFormat.RGBA32, false, true);
         blackAO.SetPixels(Enumerable.Repeat(Color.black, 4).ToArray());
         blackAO.Apply();
+        var cube = new Cubemap(64, TextureFormat.RGBAHalf, true);
+        for (int mip = 0; mip < cube.mipmapCount; mip++)
+        {
+            int size = Mathf.Max(1, 64 >> mip);
+            Color color = Color.white * Mathf.Lerp(1, 0.08f, mip / (float)(cube.mipmapCount - 1));
+            for (int face = 0; face < 6; face++) cube.SetPixels(Enumerable.Repeat(color, size * size).ToArray(), (CubemapFace)face, mip);
+        }
+        cube.Apply(false, false);
+        var probe = new GameObject("Specular Mip Test Probe", typeof(ReflectionProbe)).GetComponent<ReflectionProbe>();
+        probe.mode = ReflectionProbeMode.Custom;
+        probe.customBakedTexture = cube;
+        probe.size = Vector3.one * 30;
+        probe.intensity = 1;
+
     }
 
     private static void Tick()
@@ -291,7 +305,80 @@ public static class SkinLutValidation
         Require(RenderCenter().maxColorComponent < 0.01f, mode + " no direct light → no LUT glow");
         mainLight.enabled = true;
         material.SetFloat("_SkinDebugMode", 0);
+        CheckSpecular(mode);
         Debug.Log("SKINLUT " + mode + " render/curve/AO/shadow/multi-light PASS");
+    }
+
+    private static void CheckSpecular(string mode)
+    {
+        Quaternion lightRotation = mainLight.transform.rotation;
+        mainLight.transform.rotation = Quaternion.identity;
+        material.SetFloat("_Smoothness", 0.3f);
+        material.SetFloat("_OilSharpness", 0.6f);
+        material.SetFloat("_SpecularAA", 0);
+        material.SetFloat("_SpecularStrength", 1);
+        material.SetFloat("_OilWeight", 0);
+        material.SetTexture("_OilMap", null);
+        material.SetFloat("_SkinDebugMode", 9);
+        Color wide = RenderCenter();
+        material.SetFloat("_OilWeight", 1);
+        Color narrow = RenderCenter();
+        Require(narrow.r > wide.r * 2, mode + " narrow lobe has sharper peak");
+        material.SetFloat("_OilWeight", 0.35f);
+        Color combined = RenderCenter();
+        Color expected = Color.Lerp(wide, narrow, 0.35f);
+        Require(Mathf.Abs(combined.r - expected.r) < Mathf.Max(0.01f, expected.r * 0.02f), mode + " convex specular lobe weights");
+        material.SetTexture("_OilMap", blackAO);
+        Require(Mathf.Abs(RenderCenter().r - wide.r) < 0.01f, mode + " local oil mask suppresses narrow lobe");
+        material.SetTexture("_OilMap", null);
+        material.SetFloat("_OilSharpness", 0);
+        Require(Mathf.Abs(RenderCenter().r - wide.r) < 0.01f, mode + " zero sharpness collapses to single lobe");
+        material.SetFloat("_OilSharpness", 0.6f);
+        material.SetFloat("_SpecularStrength", 0);
+        Require(RenderCenter().r < 0.001f, mode + " specular strength zero");
+        material.SetFloat("_SpecularStrength", 1);
+        var blocker = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        blocker.transform.position = new Vector3(0, 0, -1);
+        blocker.transform.localScale = Vector3.one * 1.8f;
+        blocker.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.ShadowsOnly;
+        blocker.GetComponent<Renderer>().sharedMaterial = material;
+        Require(RenderCenter().r < 0.01f, mode + " both lobes respect received shadows");
+        Object.DestroyImmediate(blocker);
+        extraLight.enabled = true;
+        Color twoLights = RenderCenter();
+        Require(twoLights.r > combined.r + 0.05f, mode + " additional light contributes specular");
+        extraLight.enabled = false;
+
+        material.SetFloat("_SkinDebugMode", 10);
+        material.SetFloat("_OilWeight", 0);
+        RenderCenter(); RenderCenter();
+        Color wideIBL = RenderCenter();
+        material.SetFloat("_OilWeight", 1);
+        Color narrowIBL = RenderCenter();
+        Require(wideIBL.r > 0.001f && narrowIBL.r > wideIBL.r * 1.1f, mode + " distinct reflection mips for both lobes: " + wideIBL.r + " / " + narrowIBL.r);
+        material.SetFloat("_OilWeight", 0.35f);
+        Color mixedIBL = RenderCenter();
+        Require(Mathf.Abs(mixedIBL.r - Mathf.Lerp(wideIBL.r, narrowIBL.r, 0.35f)) < 0.01f, mode + " IBL lobe weights match direct lights");
+        var aaSphere = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        aaSphere.transform.position = new Vector3(0, 0, -1);
+        aaSphere.transform.localScale = Vector3.one * 0.4f;
+        aaSphere.GetComponent<Renderer>().sharedMaterial = material;
+        material.SetFloat("_Smoothness", 0.75f);
+        material.SetFloat("_OilSharpness", 1);
+        material.SetFloat("_SpecularAA", 0);
+        material.SetFloat("_SkinDebugMode", 12);
+        Color unfiltered = RenderCenter();
+        material.SetFloat("_SpecularAA", 1);
+        Color filtered = RenderCenter();
+        Require(filtered.g > unfiltered.g + 0.02f && filtered.r >= unfiltered.r, mode + " specular AA broadens high-frequency normals");
+        Object.DestroyImmediate(aaSphere);
+        mainLight.transform.rotation = lightRotation;
+        material.SetFloat("_OilWeight", 0.2f);
+        material.SetFloat("_OilSharpness", 0.45f);
+        material.SetFloat("_SpecularAA", 0.5f);
+        material.SetFloat("_Smoothness", 0.5f);
+        material.SetFloat("_SkinDebugMode", 0);
+        Debug.Log("SKINSPEC " + mode + " dual-lobe/weights/mask/shadow/IBL PASS");
     }
 
     private static Gradient TestGradient(float start, float end)

@@ -29,6 +29,13 @@ namespace HoShader.SkinURP.Editor
         private static readonly Dictionary<string, TextEntry> Texts =
             new Dictionary<string, TextEntry>
             {
+                { "panel.specular", new TextEntry("高光与油脂", "Specular & Oil") },
+                { "property.smoothnessMap", new TextEntry("皮肤光滑度", "Skin Smoothness") },
+                { "property.oilMap", new TextEntry("油脂量", "Oil Amount") },
+                { "property.oilWeight", new TextEntry("油脂量", "Oil Amount") },
+                { "property.oilSharpness", new TextEntry("油脂锐度", "Oil Sharpness") },
+                { "property.specularStrength", new TextEntry("高光强度", "Specular Strength") },
+                { "property.specularAA", new TextEntry("高光抗锯齿", "Specular AA") },
                 { "panel.shadow", new TextEntry("阴影", "Shadows") },
                 { "shadow.resources", new TextEntry("资源", "Assets") },
                 { "shadow.palette", new TextEntry("色表", "Palette") },
@@ -82,6 +89,12 @@ namespace HoShader.SkinURP.Editor
         private static readonly Dictionary<string, string> PropertyKeys =
             new Dictionary<string, string>
             {
+                { "_SmoothnessMap", "property.smoothnessMap" },
+                { "_OilMap", "property.oilMap" },
+                { "_OilWeight", "property.oilWeight" },
+                { "_OilSharpness", "property.oilSharpness" },
+                { "_SpecularStrength", "property.specularStrength" },
+                { "_SpecularAA", "property.specularAA" },
                 { "_ShadowCurveLUT", "property.shadowCurveLUT" },
                 { "_SkinResponseLUT", "property.skinResponseLUT" },
                 { "_ReceiveShadows", "property.receiveShadows" },

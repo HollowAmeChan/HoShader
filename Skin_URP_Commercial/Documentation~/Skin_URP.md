@@ -1,6 +1,6 @@
 # HoShader Skin URP：阴影模块
 
-目标 Unity 6000.3 / 标准 URP 17.3.0。Shader：`HoShader/Skin/URP/Skin`。当前仍是开发原型，高光/透射/毛孔等完整皮肤组分尚未完成。
+目标 Unity 6000.3 / 标准 URP 17.3.0。Shader：`HoShader/Skin/URP/Skin`。当前已实现阴影模块与双瓣高光/油脂，仍是开发原型；透射、毛孔等组分尚未完成。
 
 ## 使用
 
@@ -50,4 +50,16 @@ Tools → HoShader → Skin → Create LUT Comparison Scene 生成对照场景�
 
 Tests~ 保留复制到独立工程的检查源：材质子资源归属、复制独立性、Undo/Redo、重导入、PNG 颜色/导入设置、Forward/Forward+/Deferred、AO/阴影、多灯和独立播放器。具体记录见仓库 docs/skin-urp/06-阴影模块与预制色表.md。
 
-当前高光仍为单瓣；厚度透射、毛孔、Wetness、MotionVectors、APV 和专用扩展适配仍待后续。基本几何体不代表人物效果或性能验收。
+当前高光使用双瓣；厚度透射、毛孔、Wetness、MotionVectors、APV 和专用扩展适配仍待后续。基本几何体不代表人物效果或性能验收。
+
+## 高光与油脂
+
+“高光与油脂”面板提供皮肤光滑度、油脂量、油脂锐度。光滑度图和油脂图均读取 R 通道，作为标量的乘法遮罩，按线性数据导入（sRGB Off）；缺图为白色。额头/鼻尖等局部可增加油脂权重，脸颊可保持宽瓣为主。
+
+两瓣使用同一非金属 F0 和同一着色法线，按 `(1-w)*wide + w*narrow` 混合，权重总和为 1。它们不是额外 clear coat。宽瓣光滑度由现有 `_Smoothness` 保留；油脂锐度在宽瓣基础上提高窄瓣光滑度，最高限制 0.95，避免零粗糙度奇点。零油脂或零锐度可回到单瓣。
+
+直接光和反射探针使用相同权重、光滑度与高光强度；高光不经过皮肤阴影色表。基础 diffuse 的能量缩减只进行一次，不因第二瓣重复扣减。
+
+高级折叠中有高光强度和高光抗锯齿。抗锯齿复用 Unity Core 的几何法线方差过滤，随屏幕法线变化增加有效粗糙度；它不是未来毛孔贴图的完整 Toksvig/方差 mip 工作流。Debug 新增 DirectSpecular、IndirectSpecular、OilMask、Roughness（R 宽瓣/G 窄瓣）。
+
+Tools → HoShader → Skin → Create Specular Comparison Scene 生成单宽瓣、平衡、油脂较强三个材质球。人物参考只用于本地验证工程，不作为样例资产分发。
