@@ -2,6 +2,14 @@
 
 本目录保存研发计划与研究结论，不代表当前包已经实现的功能。包的安装、实现状态与发布说明仍以各包文档为准。
 
+## 独立 URP 绒毛与动物体毛
+
+研究日期：2026-10-04。`Fur_URP` 当前仅初始化 UPM 包，尚无 Shader 实现。
+
+- [Fur 技术规划](../Fur_URP/Documentation~/Fur_URP_Plan.md)：Shell/Fin/Strand 候选、毛流与光照输入、标准 URP 17.3 接入难点，以及分阶段验证计划。
+- [参考实现研究](../Fur_URP/Documentation~/Reference_Implementations.md)：UnityFurURP 的 Shell/Fin/毛束与惯性、本机 lilToon/Poiyomi 的几何，以及魔改版共享面板。
+- [两个 Shader 与共享 UI](../Fur_URP/Documentation~/Shader_and_UI_Architecture.md)：绒毛 / 通用毛发、几何组分开关、动态状态与简洁面板；排除视差毛发。
+
 ## 独立 URP 皮肤材质
 
 研究日期：2026-10-01。

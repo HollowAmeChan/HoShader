@@ -8,6 +8,7 @@ HoShader 是 Shader 实验的中控仓库。仓库根目录不直接作为 Unity
 | --- | --- | --- | --- | --- |
 | [`Gem_BIRP`](./Gem_BIRP) | `com.hoshader.gem-birp` | Built-in Render Pipeline（内置渲染管线） | Unity 2021.3.18f1 | Composite 与 GrabPass Transparent 宝石 Shader |
 | [`Skin_URP_Commercial`](./Skin_URP_Commercial) | `com.hoshader.skin-urp` | Universal Render Pipeline（URP 17.3.0） | Unity 6000.3 | 角色皮肤 Shader（两级 LUT 开发原型） |
+| [`Fur_URP`](./Fur_URP) | `com.hoshader.fur-urp` | Universal Render Pipeline（URP 17.3.0） | Unity 6000.3 | 绒毛与动物体毛（包初始化与技术研究阶段） |
 
 后续新增包时，请在根目录下创建新的独立文件夹，并为每个包提供自己的 `package.json`、README 和变更记录。包之间应尽量保持独立，避免把某个管线的依赖带入其他包。
 
@@ -32,6 +33,14 @@ HoShader 是 Shader 实验的中控仓库。仓库根目录不直接作为 Unity
 - 双瓣高光/油脂与匹配的环境反射已接入；厚度透射、毛孔、运动矢量和 APV 仍待后续阶段，当前不是成品皮肤商品。
 
 使用见 [`Skin_URP_Commercial/Documentation~/Skin_URP.md`](./Skin_URP_Commercial/Documentation~/Skin_URP.md)，研发计划见 [`docs`](./docs/README.md)。对照场景可从 Unity 的 Tools → HoShader → Skin → Create LUT Comparison Scene 生成。
+
+## Fur URP 当前状态
+
+- 已初始化 `com.hoshader.fur-urp`，版本基线为 Unity 6000.3 / 标准 URP 17.3.0。
+- 优先面向绒毛和动物体毛，当前重视质量与控制能力，尚无 Shader 或运行时代码。
+- 安装时在 Package Manager 中选择 `Fur_URP/package.json`。
+
+包说明见 [`Fur_URP/README.md`](./Fur_URP/README.md)，技术研究与后续计划见 [`Fur_URP/Documentation~/Fur_URP_Plan.md`](./Fur_URP/Documentation~/Fur_URP_Plan.md)。
 
 ## 安装 `Skin_URP_Commercial`
 
@@ -84,6 +93,11 @@ HoShader/
 │   ├── Runtime/              # 运行时资源
 │   │   └── Shaders/          # ShaderLab Shader
 │   └── Documentation~/       # 包文档（可选）
+├── Fur_URP/                 # 独立 UPM 包：URP 绒毛与动物体毛
+│   ├── package.json          # UPM 包清单
+│   ├── Runtime/Shaders/      # 预留运行时 Shader 目录
+│   ├── Editor/               # 预留编辑器目录
+│   └── Documentation~/       # 技术研究与实现计划
 └── Skin_URP_Commercial/      # 独立 UPM 包：URP 皮肤
     ├── package.json          # UPM 包清单
     ├── README.md             # 包说明与当前状态
@@ -101,9 +115,11 @@ HoShader/
 - Shader 名称使用 `HoShader/<用途>/<管线>/...` 的层级，避免与其他包重名。
 - 每次发布版本时同步更新 `package.json` 的 `version` 和 `CHANGELOG.md`。
 - `Gem_BIRP` 只面向 Built-in Render Pipeline，`Skin_URP_Commercial` 只面向 URP，两者互不依赖，可以在同一工程内同时安装。
+- `Fur_URP` 独立于其他 Shader 包，未来运行时与编辑器类型分别使用 `HoShader.FurURP` 和 `HoShader.FurURP.Editor`。
 - 两个包的编辑器类型必须保持命名空间隔离：`Gem_BIRP` 的公共面板基类是扁平的 `HoShader.Editor.HoShaderGUI` / `HoShaderLanguage`，`Skin_URP_Commercial` 因此使用 `HoShader.SkinURP.Editor` 下的 `HoShaderSkinGUI` / `HoShaderSkinLanguage`。**不要**在 Skin 包中定义 `HoShader.Editor` 下的同名类型，否则使用方会出现 CS0433 二义性错误。
 - Unity `.meta` 文件属于资源 GUID 契约，必须纳入 Git。仓库本机 `.vscode/settings.json` 会在文件树和搜索中隐藏 `.meta`，但 `.vscode/` 本身按当前 `.gitignore` 不提交。
 - 本地 Unity 回归工程统一放在 `_Release/_UnityTest/`，该目录已在 `.gitignore` 中忽略。
+- 参考仓库统一拉取到根目录 `research/`，该目录不进入 Git 或任何 UPM 包；既有 `research~/` 解包资料也继续忽略。
 
 ## 本机验证与参考边界
 
@@ -131,5 +147,6 @@ Assets\Hollow\ho宝石shader测试\Scene.unity
 | --- | --- | --- | --- |
 | `Gem_BIRP` | 2021.3.18f1 | Built-in Render Pipeline | Unity 2021.3.45f2 |
 | `Skin_URP_Commercial` | 6000.3 | URP 17.3.0 | Unity 6000.3.15f1 |
+| `Fur_URP` | 6000.3 | URP 17.3.0 | 尚未执行 Unity 导入/渲染验证 |
 
 各包相互独立，应优先在目标项目中进行实际材质和平台验证。

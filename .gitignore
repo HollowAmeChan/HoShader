@@ -41,7 +41,7 @@ Desktop.ini
 *.swp
 *~
 
-# Local third-party shader research (Unity ignores folders ending in ~)
+# Local reference repositories and shader research (never distributed with packages)
 /research~/
 /research~.meta
 /research/
@@ -51,4 +51,5 @@ Desktop.ini
 !Skin_URP_Commercial/Tests~/
 !Skin_URP_Commercial/Tools~/
 !Skin_URP_Commercial/Documentation~/
+!Fur_URP/Documentation~/
 _Release/skin-lut-*.log
