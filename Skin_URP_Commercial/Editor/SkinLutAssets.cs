@@ -11,6 +11,7 @@ namespace HoShader.SkinURP.Editor
         public const string PackagePath = "Packages/com.hoshader.skin-urp";
         public const string LegacyResponsePath = PackagePath + "/Runtime/Luts/SkinResponseLUT.asset";
         public const string DefaultResponsePath = PackagePath + "/Runtime/Luts/SkinShadow_Natural.png";
+        internal const string PaletteEncodingTag = "HoShader.SkinURP.sRGB16";
         public static readonly string[] PaletteNames =
         {
             "Natural", "Soft", "Stylized", "Rose", "Golden", "Pearl",
@@ -111,7 +112,10 @@ namespace HoShader.SkinURP.Editor
                 var importer = AssetImporter.GetAtPath(PalettePath(i)) as TextureImporter;
                 if (importer == null) throw new InvalidOperationException("Missing shadow palette: " + PalettePath(i));
                 importer.textureType = TextureImporterType.Default;
-                importer.sRGBTexture = true;
+                // RGB16 sRGB sampling is unavailable on the target GPU format. Preserve encoded
+                // PNG values and let the material's lookup path decode them in Linear projects.
+                importer.sRGBTexture = false;
+                importer.userData = PaletteEncodingTag;
                 importer.mipmapEnabled = false;
                 importer.isReadable = false;
                 importer.wrapMode = TextureWrapMode.Clamp;
@@ -120,6 +124,10 @@ namespace HoShader.SkinURP.Editor
                 importer.npotScale = TextureImporterNPOTScale.None;
                 importer.alphaSource = TextureImporterAlphaSource.None;
                 importer.maxTextureSize = 256;
+                var platform = importer.GetDefaultPlatformTextureSettings();
+                platform.format = TextureImporterFormat.RGBA64;
+                platform.textureCompression = TextureImporterCompression.Uncompressed;
+                importer.SetPlatformTextureSettings(platform);
                 importer.SaveAndReimport();
             }
             var shaderImporter = AssetImporter.GetAtPath(PackagePath + "/Runtime/Shaders/SkinUrp.shader") as ShaderImporter;

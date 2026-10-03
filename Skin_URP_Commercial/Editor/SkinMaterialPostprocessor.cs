@@ -28,11 +28,9 @@ namespace HoShader.SkinURP.Editor
             {
                 var material = AssetDatabase.LoadAssetAtPath<Material>(path);
                 if (material == null || material.shader == null || material.shader.name != "HoShader/Skin/URP/Skin") continue;
-                Texture curve = material.GetTexture("_ShadowCurveLUT");
-                Texture palette = material.GetTexture("_SkinResponseLUT");
-                if (curve == null || AssetDatabase.GetAssetPath(curve) != path || SkinLutAssets.FindCurve(curve) == null
-                    || (palette == null && material.GetFloat("_ShadowPaletteCustom") < 0.5f) || AssetDatabase.GetAssetPath(palette) == SkinLutAssets.LegacyResponsePath)
-                    SkinMaterialUtility.ValidateMaterial(material);
+                // Imported materials also need encoding/size/keyword migration when the shader
+                // adds hidden state, even when their existing curve resources are already valid.
+                SkinMaterialUtility.ValidateMaterial(material);
             }
             AssetDatabase.SaveAssets();
         }

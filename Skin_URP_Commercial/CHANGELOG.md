@@ -4,10 +4,17 @@
 
 ## [Unreleased]
 
+### LUT 色带修正
+
+- 去除每个色点间独立 smoothstep 造成的反复平段，改用保持单调和连续切线的三次插值，保留现有配色色点。
+- 九张 PNG 升级为每通道 16-bit，并固定 RGBA64 导入。保持 256×64 尺寸、GUID、冷暖 Y 轴与原生 Gradient 界面。
+- 显式管理高精度色表的 sRGB 解码与自定义普通 PNG 的硬件解码；材质导入同步隐藏编码状态。
+- Gamma/Linear 连续渐变读回的最长同色区间降到约 2 像素；三条 URP 路径及 Windows D3D11 播放器回归通过。
+
 ### 细微配色预设
 
 - 新增六张低饱和的固定 PNG：微红、柔金、冷灰、米棕、灰青、灰紫。保持阴影到亮部的自然变化，各自带冷暖 Y 轴。
-- 原三张图片与 GUID 不变；色表下拉菜单改为按目录数量生成，自定义仍位于末项并清空第二层 LUT。
+- 原三套色点与 GUID 保留；色表下拉菜单改为按目录数量生成，自定义仍位于末项并清空第二层 LUT。
 - 添加九套色表、18 个材质球的同灯光对照场景；尺寸、导入、冷暖方向、像素边界和实际 GPU 渲染检查通过。
 
 ### Rim 与 RimShade
@@ -91,10 +98,17 @@ This section is the English counterpart of the Chinese change history above. It 
 
 ## [Unreleased]
 
+### LUT banding
+
+- Replace per-segment smoothstep flats with shape-preserving cubic interpolation and continuous tangents, retaining the authored color stops.
+- Upgrade nine fixed PNGs to RGB16/RGBA64 without changing dimensions, GUIDs or the Gradient UI.
+- Manage high-precision palette sRGB decoding explicitly; retain hardware decoding for ordinary custom PNGs and migrate imported material state.
+- Gamma/Linear GPU ramps reduce the longest constant run to about two output pixels. Three URP paths and the Windows D3D11 player pass regression checks.
+
 ### Subtle skin palettes
 
 - Six fixed low-chroma PNGs: Rose, Golden, Pearl, Beige, Sage and Mauve, each with cool/warm Y endpoints.
-- Preserve the original three images/GUIDs. Generate the palette dropdown from the catalog and keep Custom as its last entry.
+- Preserve the original three palettes' color stops/GUIDs. Generate the palette dropdown from the catalog and keep Custom as its last entry.
 - Add an 18-sphere comparison under identical lighting. PNG/import contracts, Y orientation, bounded pixels and GPU rendering pass.
 
 ### Rim and RimShade

@@ -1,4 +1,5 @@
 from pathlib import Path
+from functools import lru_cache
 import struct,zlib
 ROOT=Path(__file__).resolve().parents[1]/'Runtime'/'Luts'
 W,H=256,64
@@ -32,11 +33,44 @@ PALETTES={
 'Mauve':(
  [(0,(.435,.410,.455)),(.22,(.550,.525,.580)),(.48,(.715,.685,.735)),(.76,(.865,.845,.890)),(1,(.955,.945,.970))],
  [(0,(.465,.415,.430)),(.22,(.590,.525,.550)),(.48,(.750,.685,.705)),(.76,(.905,.850,.865)),(1,(.975,.950,.955))])}
+def endpoint_slope(h0, h1, d0, d1):
+ slope = ((2*h0+h1)*d0-h0*d1)/(h0+h1)
+ if slope*d0 <= 0:
+  return 0.0
+ if d0*d1 <= 0 and abs(slope) > 3*abs(d0):
+  return 3*d0
+ return slope
+
+@lru_cache(maxsize=None)
+def color_slopes(stops):
+ """Shape-preserving cubic tangents. Internal color stops need not flatten out."""
+ h = [b[0]-a[0] for a,b in zip(stops,stops[1:])]
+ channels = []
+ for channel in range(3):
+  d = [(b[1][channel]-a[1][channel])/width for a,b,width in zip(stops,stops[1:],h)]
+  if len(d) == 1:
+   channels.append((d[0],d[0]))
+   continue
+  slopes = [endpoint_slope(h[0],h[1],d[0],d[1])]
+  for i in range(1,len(stops)-1):
+   if d[i-1]*d[i] <= 0:
+    slopes.append(0.0)
+   else:
+    w1,w2 = 2*h[i]+h[i-1],h[i]+2*h[i-1]
+    slopes.append((w1+w2)/(w1/d[i-1]+w2/d[i]))
+  slopes.append(endpoint_slope(h[-1],h[-2],d[-1],d[-2]))
+  channels.append(tuple(slopes))
+ return tuple(channels)
+
 def row_color(stops,x):
- for (a,ca),(b,cb) in zip(stops,stops[1:]):
-  if x<=b:
-   t=max(0,min(1,(x-a)/(b-a)));t=t*t*(3-2*t)
-   return tuple(u+(v-u)*t for u,v in zip(ca,cb))
+ stops = tuple(stops)
+ slopes = color_slopes(stops)
+ for i,((a,ca),(b,cb)) in enumerate(zip(stops,stops[1:])):
+  if x <= b:
+   t = max(0,min(1,(x-a)/(b-a)))
+   h00,h10 = 2*t**3-3*t*t+1,t**3-2*t*t+t
+   h01,h11 = -2*t**3+3*t*t,t**3-t*t
+   return tuple(h00*u+h10*(b-a)*slopes[c][i]+h01*v+h11*(b-a)*slopes[c][i+1] for c,(u,v) in enumerate(zip(ca,cb)))
  return stops[-1][1]
 def chunk(t,data):return struct.pack('>I',len(data))+t+data+struct.pack('>I',zlib.crc32(t+data)&0xffffffff)
 def write_palette(name, cool, warm):
@@ -46,8 +80,9 @@ def write_palette(name, cool, warm):
   y=1-py/(H-1);raw.append(0)
   for px in range(W):
    x=px/(W-1);a=row_color(cool,x);b=row_color(warm,x)
-   raw.extend(round((u+(v-u)*y)*255) for u,v in zip(a,b))
- png=b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',W,H,8,2,0,0,0))+chunk(b'sRGB',b'\x00')+chunk(b'IDAT',zlib.compress(raw,9))+chunk(b'IEND',b'')
+   # RGB16 preserves subtle gradients; increasing width alone cannot recover RGB8 precision.
+   raw.extend(struct.pack('>HHH',*(round((u+(v-u)*y)*65535) for u,v in zip(a,b))))
+ png=b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',W,H,16,2,0,0,0))+chunk(b'sRGB',b'\x00')+chunk(b'IDAT',zlib.compress(raw,9))+chunk(b'IEND',b'')
  path=ROOT/f'SkinShadow_{name}.png';path.write_bytes(png);print(path.name,len(png))
 
 if __name__ == '__main__':

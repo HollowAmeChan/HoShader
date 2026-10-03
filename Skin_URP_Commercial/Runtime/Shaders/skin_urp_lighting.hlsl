@@ -31,8 +31,12 @@ half3 SkinResponse(half grade)
         #endif
         return color;
     }
-    return SAMPLE_TEXTURE2D_LOD(_SkinResponseLUT, sampler_LinearClamp,
+    half3 response = SAMPLE_TEXTURE2D_LOD(_SkinResponseLUT, sampler_LinearClamp,
         SkinLutUV(float2(grade, weight), _SkinResponseLutSize), 0).rgb;
+    #ifndef UNITY_COLORSPACE_GAMMA
+        if (_SkinResponseManualSRGB > 0.5h) response = SRGBToLinear(response);
+    #endif
+    return response;
 }
 
 struct SkinLightResult

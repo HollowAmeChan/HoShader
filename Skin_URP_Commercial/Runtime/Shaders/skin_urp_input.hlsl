@@ -39,6 +39,7 @@ CBUFFER_START(UnityPerMaterial)
     float4 _SkinResponseLutSize;
     half   _HasShadowCurveLUT;
     half   _HasSkinResponseLUT;
+    half   _SkinResponseManualSRGB;
     half   _ShadowPaletteCustom;
     half   _ReceiveShadows;
     half   _AOToShadowStrength;

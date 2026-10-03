@@ -9,6 +9,7 @@
 - [Fur 技术规划](../Fur_URP/Documentation~/Fur_URP_Plan.md)：Shell/Fin/Strand 候选、毛流与光照输入、标准 URP 17.3 接入难点，以及分阶段验证计划。
 - [参考实现研究](../Fur_URP/Documentation~/Reference_Implementations.md)：UnityFurURP 的 Shell/Fin/毛束与惯性、本机 lilToon/Poiyomi 的几何，以及魔改版共享面板。
 - [两个 Shader 与共享 UI](../Fur_URP/Documentation~/Shader_and_UI_Architecture.md)：绒毛 / 通用毛发、几何组分开关、动态状态与简洁面板；排除视差毛发。
+- [DCC 与离线毛发研究](../Fur_URP/Documentation~/DCC_and_Offline_Fur.md)：Maya/XGen、Blender/Cycles、Yeti、Ornatrix；groom 插值与成束、纤维/毛群散射、深阴影、采样和高质量动态。
 
 ## 独立 URP 皮肤材质
 
@@ -34,3 +35,5 @@
 已实现的可选边缘效果见 [Rim 与 RimShade](skin-urp/09-Rim与RimShade.md)：独立编译开关、方向背光、乘法暗边和可选艺术薄度输入。
 
 新增自然肤色的小幅变化见 [低饱和配色预设](skin-urp/10-低饱和配色预设.md)：六张固定 PNG 与同灯光冷暖对照。
+
+阴影台阶的定位与修正见 [LUT 色带与精度](skin-urp/11-LUT色带与精度.md)：连续色表曲线、RGB16 图片与颜色空间处理。

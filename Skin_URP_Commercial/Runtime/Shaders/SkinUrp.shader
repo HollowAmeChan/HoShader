@@ -29,6 +29,7 @@ Shader "HoShader/Skin/URP/Skin"
         [HideInInspector] _HasShadowCurveLUT("Has Curve LUT", Float) = 0
         [HideInInspector] _ShadowPaletteCustom("Custom Palette", Float) = 0
         [HideInInspector] _HasSkinResponseLUT("Has Skin LUT", Float) = 0
+        [HideInInspector] _SkinResponseManualSRGB("Decode Palette sRGB", Float) = 1
         _ReceiveShadows("接收阴影", Range(0, 1)) = 1
         _AOToShadowStrength("AO 推动阴影", Range(0, 1)) = 1
         _SSAOToShadowStrength("SSAO 推动阴影", Range(0, 1)) = 0

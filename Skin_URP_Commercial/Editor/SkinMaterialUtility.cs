@@ -17,12 +17,14 @@ namespace HoShader.SkinURP.Editor
                 material.SetTexture("_SkinResponseLUT", AssetDatabase.LoadAssetAtPath<Texture2D>(SkinLutAssets.DefaultResponsePath));
             SetFlag(material, "_HasShadowCurveLUT", material.GetTexture("_ShadowCurveLUT") != null);
             SetFlag(material, "_HasSkinResponseLUT", material.GetTexture("_SkinResponseLUT") != null);
+            SetPaletteEncoding(material);
             SetLookupSize(material, "_ShadowCurveLUT", "_ShadowCurveLutSize");
             SetLookupSize(material, "_SkinResponseLUT", "_SkinResponseLutSize");
             SetKeyword(material, "_ALPHATEST_ON", material.GetFloat("_AlphaClip") > 0.5f);
             SetKeyword(material, "_SKIN_RIM", material.GetFloat("_EnableRim") > 0.5f);
             SetKeyword(material, "_SKIN_RIMSHADE", material.GetFloat("_EnableRimShade") > 0.5f);
-            material.SetOverrideTag("RenderType", material.GetFloat("_AlphaClip") > 0.5f ? "TransparentCutout" : "Opaque");
+            string renderType = material.GetFloat("_AlphaClip") > 0.5f ? "TransparentCutout" : "Opaque";
+            if (material.GetTag("RenderType", false) != renderType) material.SetOverrideTag("RenderType", renderType);
         }
 
         private static void SetKeyword(Material material, string keyword, bool enabled)
@@ -30,6 +32,20 @@ namespace HoShader.SkinURP.Editor
             if (material.IsKeywordEnabled(keyword) == enabled) return;
             if (enabled) material.EnableKeyword(keyword);
             else material.DisableKeyword(keyword);
+        }
+
+        private static void SetPaletteEncoding(Material material)
+        {
+            var texture = material.GetTexture("_SkinResponseLUT") as Texture2D;
+            string path = AssetDatabase.GetAssetPath(texture);
+            var importer = string.IsNullOrEmpty(path) ? null : AssetImporter.GetAtPath(path);
+            // The source-encoding tag follows copied PNG/meta files as well as UPM resources.
+            bool manualSRGB = importer != null && importer.userData == SkinLutAssets.PaletteEncodingTag;
+            // Ordinary custom sRGB textures retain hardware decoding. Also handle custom
+            // encoded RGB16/RGBA16 textures, whose GPU formats have no sRGB variant.
+            if (texture != null && texture.isDataSRGB &&
+                (texture.format == TextureFormat.RGB48 || texture.format == TextureFormat.RGBA64)) manualSRGB = true;
+            SetFlag(material, "_SkinResponseManualSRGB", manualSRGB);
         }
 
         private static void SetFlag(Material material, string property, bool enabled)
