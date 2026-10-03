@@ -4,12 +4,19 @@
 
 ### 研究与设计 / Research and design
 
+- 将曲线/groom/逐束造型对接单列为资产驱动毛发；通用毛发以简单贴图输入和 Shell / Fin / 混合三种模式为基础范围。
+- 混合明确为内部 Shell、边缘 Fin；规划自动侧立插片与一张默认 Fin 图片；形态在 Shader 中调参，尚未制作图片。
+
+- 增加 Maya/XGen、Blender/Cycles、Yeti 与 Ornatrix 的 groom/插值/成束/绑定研究，以及专用纤维模型、深阴影、毛间散射和高质量动态的技术边界。
+- 为资产驱动类型保留统一 groom、离线参照、高成本曲线/体积与约束求解候选；不作为通用毛发基础实现的前置条件，尚未执行 DCC 或渲染验证。
+
 - 研究 UnityFurURP 的 Shell、Fin、Fur Polygon 与按顶点的阻尼弹簧响应；记录 URP 17.3 迁移检查。
 - 对照本机 lilToon 的程序化插片、Poiyomi 的 Shell/lilFur 分支，以及魔改 lilToon 的共享 Inspector。
-- 确定绒毛 / 通用毛发两个公开表现入口与简洁共享 UI；保留不同几何组分的开关和组合，排除视差毛发。
+- 确定绒毛 / 通用毛发两个基础表现入口与简洁共享 UI；通用毛发按三种模式切换，重资产路线独立分类，排除视差毛发。
 - 本次仅修改文档，尚未添加 Shader、HLSL、C# 或第三方运行时依赖。
 
 - Studied reference geometry and spring-based motion; documented two public appearance shaders, one shared inspector and optional geometry components. Parallax fur is excluded. No rendering code has been added.
+- Added DCC/offline research for a separate asset-driven category. Texture-driven Fur uses Shell, Fin and Hybrid modes with a default Fin image and procedural shape controls; no groom prerequisites.
 
 ## [0.1.0] - 2026-10-04
 

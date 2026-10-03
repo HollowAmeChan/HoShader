@@ -8,7 +8,8 @@
 
 - [Fur 技术规划](../Fur_URP/Documentation~/Fur_URP_Plan.md)：Shell/Fin/Strand 候选、毛流与光照输入、标准 URP 17.3 接入难点，以及分阶段验证计划。
 - [参考实现研究](../Fur_URP/Documentation~/Reference_Implementations.md)：UnityFurURP 的 Shell/Fin/毛束与惯性、本机 lilToon/Poiyomi 的几何，以及魔改版共享面板。
-- [两个 Shader 与共享 UI](../Fur_URP/Documentation~/Shader_and_UI_Architecture.md)：绒毛 / 通用毛发、几何组分开关、动态状态与简洁面板；排除视差毛发。
+- [类型与共享 UI](../Fur_URP/Documentation~/Shader_and_UI_Architecture.md)：轻资产绒毛/通用毛发与独立资产驱动类型；通用毛发三模式及简单贴图输入。
+- [Shell/Fin 混合与默认插片图片](../Fur_URP/Documentation~/Shell_Fin_Hybrid_Assets.md)：自动生成侧立毛片，内部 Shell/边缘 Fin 过渡与默认 Fin 图片与 Shader 参数控制。
 - [DCC 与离线毛发研究](../Fur_URP/Documentation~/DCC_and_Offline_Fur.md)：Maya/XGen、Blender/Cycles、Yeti、Ornatrix；groom 插值与成束、纤维/毛群散射、深阴影、采样和高质量动态。
 
 ## 独立 URP 皮肤材质
