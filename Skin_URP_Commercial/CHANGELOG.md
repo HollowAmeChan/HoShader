@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### 细微配色预设
+
+- 新增六张低饱和的固定 PNG：微红、柔金、冷灰、米棕、灰青、灰紫。保持阴影到亮部的自然变化，各自带冷暖 Y 轴。
+- 原三张图片与 GUID 不变；色表下拉菜单改为按目录数量生成，自定义仍位于末项并清空第二层 LUT。
+- 添加九套色表、18 个材质球的同灯光对照场景；尺寸、导入、冷暖方向、像素边界和实际 GPU 渲染检查通过。
+
 ### Rim 与 RimShade
 
 - 参考 lilToon 的视角边缘、方向背光和乘法暗边，独立实现标准 URP Rim/RimShade；两个本地片元编译开关默认关闭。
@@ -84,6 +90,12 @@
 This section is the English counterpart of the Chinese change history above. It records the important changes to `Skin URP`.
 
 ## [Unreleased]
+
+### Subtle skin palettes
+
+- Six fixed low-chroma PNGs: Rose, Golden, Pearl, Beige, Sage and Mauve, each with cool/warm Y endpoints.
+- Preserve the original three images/GUIDs. Generate the palette dropdown from the catalog and keep Custom as its last entry.
+- Add an 18-sphere comparison under identical lighting. PNG/import contracts, Y orientation, bounded pixels and GPU rendering pass.
 
 ### Rim and RimShade
 

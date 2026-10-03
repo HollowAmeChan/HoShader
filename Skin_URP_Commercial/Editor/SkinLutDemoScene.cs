@@ -29,6 +29,82 @@ namespace HoShader.SkinURP.Editor
             CreateScene("Assets", true, false, true);
         }
 
+        [MenuItem("Tools/HoShader/Skin/Create Palette Comparison Scene")]
+        public static void CreatePaletteScene()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            CreatePaletteScene("Assets", true);
+        }
+
+        public static string CreatePaletteScene(string parentFolder, bool selectScene)
+        {
+            string folder = AssetDatabase.GenerateUniqueAssetPath(parentFolder + "/Skin Palette Comparison");
+            AssetDatabase.CreateFolder(parentFolder, System.IO.Path.GetFileName(folder));
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            RenderSettings.ambientMode = AmbientMode.Flat;
+            RenderSettings.ambientLight = new Color(0.1f, 0.1f, 0.1f);
+            RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
+            RenderSettings.customReflectionTexture = null;
+            RenderSettings.fog = false;
+            var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            for (int i = 0; i < SkinLutAssets.PaletteNames.Length; i++)
+            {
+                float x = (i % 3 - 1) * 4.5f;
+                float y = (1 - i / 3) * 3.3f;
+                AddPaletteLabel(SkinLutAssets.PaletteNames[i], new Vector3(x, y + 1.22f, -1.5f), font);
+                for (int warm = 0; warm < 2; warm++)
+                {
+                    string name = SkinLutAssets.PaletteNames[i] + (warm == 0 ? " Cool" : " Warm");
+                    var material = new Material(Shader.Find("HoShader/Skin/URP/Skin")) { name = name };
+                    material.SetTexture("_SkinResponseLUT", AssetDatabase.LoadAssetAtPath<Texture2D>(SkinLutAssets.PalettePath(i)));
+                    material.SetFloat("_SkinResponseWeight", warm);
+                    material.SetColor("_BaseColor", new Color(0.72f, 0.62f, 0.58f, 1));
+                    material.SetFloat("_Smoothness", 0.35f);
+                    AssetDatabase.CreateAsset(material, folder + "/" + name + ".mat");
+                    SkinMaterialUtility.ValidateMaterial(material);
+                    var sphere = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                    sphere.name = name;
+                    sphere.transform.position = new Vector3(x + (warm == 0 ? -0.9f : 0.9f), y, 0);
+                    sphere.transform.localScale = new Vector3(1.6f, 1.9f, 1.6f);
+                    sphere.GetComponent<Renderer>().sharedMaterial = material;
+                    AddPaletteLabel(warm == 0 ? "Cool" : "Warm", sphere.transform.position + new Vector3(0, -1.15f, -1.5f), font);
+                }
+            }
+            var light = new GameObject("Main Light", typeof(Light)).GetComponent<Light>();
+            light.type = LightType.Directional;
+            light.intensity = 1.3f;
+            light.shadows = LightShadows.None;
+            light.transform.rotation = Quaternion.Euler(20, 70, 0);
+            var camera = new GameObject("Palette Comparison Camera", typeof(Camera)).GetComponent<Camera>();
+            camera.tag = "MainCamera";
+            camera.transform.position = new Vector3(0, 0, -10);
+            camera.orthographic = true;
+            camera.orthographicSize = 5.1f;
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = new Color(0.025f, 0.032f, 0.042f);
+            camera.nearClipPlane = 0.1f;
+            camera.farClipPlane = 30;
+            AssetDatabase.SaveAssets();
+            string scene = folder + "/Palette Comparison.unity";
+            EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene(), scene);
+            if (selectScene) Selection.activeObject = AssetDatabase.LoadAssetAtPath<SceneAsset>(scene);
+            return scene;
+        }
+
+        private static void AddPaletteLabel(string text, Vector3 position, Font font)
+        {
+            var label = new GameObject(text, typeof(TextMesh)).GetComponent<TextMesh>();
+            label.transform.position = position;
+            label.text = text;
+            label.font = font;
+            label.fontSize = 48;
+            label.characterSize = 0.07f;
+            label.anchor = TextAnchor.MiddleCenter;
+            label.alignment = TextAlignment.Center;
+            label.color = new Color(0.8f, 0.85f, 0.9f);
+            label.GetComponent<Renderer>().sharedMaterial = font.material;
+        }
+
         public static string CreateScene(string parentFolder, bool selectScene, bool specularComparison = false, bool rimComparison = false)
         {
             string comparison = rimComparison ? "Rim Comparison" : (specularComparison ? "Specular Comparison" : "LUT Comparison");

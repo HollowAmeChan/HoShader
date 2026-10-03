@@ -133,17 +133,21 @@ namespace HoShader.SkinURP.Editor
         {
             MaterialProperty property = GetProperty("_SkinResponseLUT");
             MaterialProperty custom = GetProperty("_ShadowPaletteCustom");
-            int selected = 3;
+            int presetCount = SkinLutAssets.PaletteNames.Length;
+            int selected = presetCount;
             string current = AssetDatabase.GetAssetPath(property.textureValue);
             for (int i = 0; i < SkinLutAssets.PaletteNames.Length; i++)
                 if (custom.floatValue < 0.5f && current == SkinLutAssets.PalettePath(i)) selected = i;
-            string[] labels = { T("shadow.natural"), T("shadow.soft"), T("shadow.stylized"), T("shadow.custom") };
+            var labels = new string[presetCount + 1];
+            for (int i = 0; i < presetCount; i++)
+                labels[i] = T("shadow." + SkinLutAssets.PaletteNames[i].ToLowerInvariant());
+            labels[presetCount] = T("shadow.custom");
             EditorGUI.showMixedValue = property.hasMixedValue || custom.hasMixedValue;
             EditorGUI.BeginChangeCheck();
             int next = EditorGUILayout.Popup(T("shadow.palette"), selected, labels);
             if (EditorGUI.EndChangeCheck())
             {
-                if (next < 3)
+                if (next < presetCount)
                 {
                     MaterialEditor.RegisterPropertyChangeUndo("Change Shadow Palette");
                     custom.floatValue = 0;

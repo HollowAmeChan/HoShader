@@ -11,7 +11,11 @@ namespace HoShader.SkinURP.Editor
         public const string PackagePath = "Packages/com.hoshader.skin-urp";
         public const string LegacyResponsePath = PackagePath + "/Runtime/Luts/SkinResponseLUT.asset";
         public const string DefaultResponsePath = PackagePath + "/Runtime/Luts/SkinShadow_Natural.png";
-        public static readonly string[] PaletteNames = { "Natural", "Soft", "Stylized" };
+        public static readonly string[] PaletteNames =
+        {
+            "Natural", "Soft", "Stylized", "Rose", "Golden", "Pearl",
+            "Beige", "Sage", "Mauve"
+        };
         public const int ResponseWidth = 256;
         public const int ResponseHeight = 64;
 

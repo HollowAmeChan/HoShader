@@ -7,7 +7,7 @@
 材质面板的“阴影”是一块固定模块：
 
 - 阴影渐变：使用 Unity 原生 Gradient 颜色条编辑器改变明暗分布。
-- 色表：自然 / 柔和 / 风格化，也可使用自定义 PNG。
+- 色表：自然 / 柔和 / 风格化，以及六套低饱和的微红、柔金、冷灰、米棕、灰青、灰紫；也可使用自定义 PNG。
 - 冷暖配色：选择色表 Y 轴，0 冷、1 暖；不改变柔化程度。
 - AO 与接收阴影：进入曲线前的受光等级。
 
@@ -22,8 +22,16 @@
 - `Runtime/Luts/SkinShadow_Natural.png`
 - `Runtime/Luts/SkinShadow_Soft.png`
 - `Runtime/Luts/SkinShadow_Stylized.png`
+- `Runtime/Luts/SkinShadow_Rose.png`（微红）
+- `Runtime/Luts/SkinShadow_Golden.png`（柔金）
+- `Runtime/Luts/SkinShadow_Pearl.png`（冷灰）
+- `Runtime/Luts/SkinShadow_Beige.png`（米棕）
+- `Runtime/Luts/SkinShadow_Sage.png`（灰青）
+- `Runtime/Luts/SkinShadow_Mauve.png`（灰紫）
 
 每张 256×64；横轴从深影到亮部，纵轴从冷到暖。图片没有死黑或纯白区，暗端保留葡萄紫、玫瑰棕等颜色。亮端也保持配色。PNG 按颜色资源导入：sRGB On、Clamp、Bilinear、无 mip、无压缩。图片是固定文件，用户操作不会重新生成它们；维护脚本在 Tools~ 中。
+
+新增六套以自然肤色的细微变化为目标：阴影仅轻微偏红/金/灰/青/紫，中间调与亮部保持低饱和。原三张资源保持原样。Tools → HoShader → Skin → Create Palette Comparison Scene 可生成九套色表的同灯光冷暖对照，每组左冷右暖。
 
 第一层按渐变颜色的亮度生成 255×1 等级数据，第二层负责最终阴影配色；透明度不作为裁剪输入。渐变端点按用户编辑值保存，不强制黑白或强制单调。第一层纹理为线性数据，sRGB 不参与曲线等级。LUT 尺寸与采样参数显式存入固定 UnityPerMaterial。
 
