@@ -1,6 +1,6 @@
 # HoShader Skin URP：阴影模块
 
-目标 Unity 6000.3 / 标准 URP 17.3.0。Shader：`HoShader/Skin/URP/Skin`。当前已实现阴影模块与双瓣高光/油脂，仍是开发原型；透射、毛孔等组分尚未完成。
+目标 Unity 6000.3 / 标准 URP 17.3.0。Shader：`HoShader/Skin/URP/Skin`。当前已实现阴影模块、双瓣高光/油脂和可选 Rim/RimShade，仍是开发原型；透射、毛孔等组分尚未完成。
 
 ## 使用
 
@@ -48,7 +48,7 @@ Pass 为 UniversalForwardOnly、ShadowCaster、DepthOnly、DepthNormalsOnly、Me
 
 Tools → HoShader → Skin → Create LUT Comparison Scene 生成对照场景：自然暖色、自然冷色、柔和暖色使用相同阴影曲线。场景仅含 Unity 基本几何体和自有材质。
 
-Tests~ 保留复制到独立工程的检查源：材质子资源归属、复制独立性、Undo/Redo、重导入、PNG 颜色/导入设置、Forward/Forward+/Deferred、AO/阴影、多灯和独立播放器。具体记录见仓库 docs/skin-urp/06-阴影模块与预制色表.md。
+独立验证工程检查材质子资源归属、复制独立性、Undo/Redo、重导入、PNG 颜色/导入设置、Forward/Forward+/Deferred、AO/阴影、多灯和播放器。具体记录见仓库 docs/skin-urp。
 
 当前高光使用双瓣；厚度透射、毛孔、Wetness、MotionVectors、APV 和专用扩展适配仍待后续。基本几何体不代表人物效果或性能验收。
 
@@ -66,4 +66,16 @@ Tools → HoShader → Skin → Create Specular Comparison Scene 生成单宽瓣
 
 ## 厚度预留
 
-当前只留 `skin_urp_thickness.hlsl` 的类型与 provider 宏。输入区分艺术薄度、真实米值、有效性；默认无输入。照明入口接收此数据但尚无消费者，不新增面板/采样/透射。后续正式 Rim/RimShade 或独立适配可使用它；安装 Ho Feature 不会自动接通接口。
+`skin_urp_thickness.hlsl` 保留类型与 provider 宏。输入区分艺术薄度、真实米值、有效性；默认无输入。Rim/RimShade 可选择使用有效的艺术薄度，基础版本不新增厚度采样或透射。安装 Ho Feature 不会自动接通接口。
+
+## 边缘光与暗边
+
+“边缘效果”中 Rim、RimShade 各有独立编译开关，默认都关闭。关闭后对应片元运算和遮罩采样从变体中移除；材质常量布局保持固定。常用界面只展示遮罩/强度、颜色、范围和柔化，高级参数折叠。
+
+Rim 根据视线与法线的夹角形成边缘带，按每盏 URP 像素灯的颜色、距离衰减、方向和阴影累加。高级设置可控制法线影响、肤色混合、受光侧和背光侧；背光颜色/范围独立，背光强度默认为零。方向影响为零时只剩视角边缘，背光侧也关闭。受光影响为 1 时无灯不会发光；降低受光影响会加入一次不受灯光的边缘分量，附加灯不会重复添加它。顶点附加灯仍只贡献基础 diffuse，不计算方向 Rim。
+
+RimShade 使用同类视角边缘带，只乘到直接与间接 diffuse，随后再合成高光和 Rim。颜色 Alpha 控制暗边权重，Rim 颜色 Alpha 控制边缘光强度。两张遮罩都读取 R，线性导入（sRGB Off）、缺图白色，并沿用基础 UV。
+
+薄度影响默认零。将来 provider 返回有效输入时，薄度越高可增强 Rim 的保留权重、削弱暗边；未接入 provider 时，即使影响设为 1 也保持原效果。米值暂不参与扩散计算，背光是美术近似。
+
+Tools → HoShader → Skin → Create Rim Comparison Scene 生成 Off、Rim、RimShade、Both 四个材质球。分项调试增加 Rim（最终边缘光贡献）、RimShadeMask（暗边权重）。

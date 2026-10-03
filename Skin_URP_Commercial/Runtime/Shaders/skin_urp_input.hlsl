@@ -15,6 +15,8 @@ TEXTURE2D(_NormalMap);    SAMPLER(sampler_NormalMap);
 TEXTURE2D(_OcclusionMap); SAMPLER(sampler_OcclusionMap);
 TEXTURE2D(_SmoothnessMap); SAMPLER(sampler_SmoothnessMap);
 TEXTURE2D(_OilMap); SAMPLER(sampler_OilMap);
+TEXTURE2D(_RimMask); SAMPLER(sampler_RimMask);
+TEXTURE2D(_RimShadeMask); SAMPLER(sampler_RimShadeMask);
 TEXTURE2D(_ShadowCurveLUT);
 TEXTURE2D(_SkinResponseLUT);
 
@@ -48,6 +50,28 @@ CBUFFER_START(UnityPerMaterial)
     half4  _RimColor;
     half   _RimPower;
     half   _RimIntensity;
+    half   _RimBorder;
+    half   _RimBlur;
+    half   _RimNormalStrength;
+    half   _RimLighting;
+    half   _RimDirectionStrength;
+    half   _RimDirectionRange;
+    half   _RimShadowInfluence;
+    half   _RimAlbedoMix;
+    half4  _RimBackColor;
+    half   _RimBackIntensity;
+    half   _RimBackBorder;
+    half   _RimBackBlur;
+    half   _RimBackRange;
+    half   _RimThicknessInfluence;
+    half   _EnableRimShade;
+    half4  _RimShadeColor;
+    half   _RimShadeIntensity;
+    half   _RimShadePower;
+    half   _RimShadeBorder;
+    half   _RimShadeBlur;
+    half   _RimShadeNormalStrength;
+    half   _RimShadeThicknessInfluence;
 CBUFFER_END
 
 half4 SampleAlbedoAlpha(float2 uv)

@@ -4,6 +4,15 @@
 
 ## [Unreleased]
 
+### Rim 与 RimShade
+
+- 参考 lilToon 的视角边缘、方向背光和乘法暗边，独立实现标准 URP Rim/RimShade；两个本地片元编译开关默认关闭。
+- Rim 支持像素主/附加灯、阴影、方向/背光、肤色混合和遮罩；RimShade 只影响 diffuse，高光与 Rim 保持独立。
+- 接入可选艺术薄度权重，默认无厚度来源；添加简洁面板、分项调试和四种开关组合的对照场景。
+- 修复导入线程中的 ShaderGUI 校验尝试创建材质子资源的问题，资源归属留给主编辑器延迟处理。
+- 三条标准 URP 路径通过四种组合、遮罩、无厚度、方向/背光、阴影、多灯及极值检查。
+- Windows x64 / D3D11 播放器验证四种变体的分项输出与有限浮点颜色，构建未错误剥离边缘效果。
+
 ### 厚度预留
 
 - 保留内部厚度输入接口，区分有效性、艺术薄度和米值；默认不采样、不产生新光照。
@@ -75,6 +84,14 @@
 This section is the English counterpart of the Chinese change history above. It records the important changes to `Skin URP`.
 
 ## [Unreleased]
+
+### Rim and RimShade
+
+- Independent stock URP view/directional rim and multiplicative diffuse shade, informed by lilToon's controls. Two local fragment compile toggles, both off by default.
+- Per-pixel main/additional lights, shadow/directional/backlit controls, masks and optional artistic thinness; compact inspector, debug views and a four-state comparison scene.
+- Defer material subasset creation to the main editor rather than ShaderGUI validation in import workers.
+- Forward, Forward+ and Deferred pass four-state composition, mask, absent-thickness, direction/backlight, shadow, multi-light and boundary checks.
+- Windows x64 / D3D11 player checks confirm all four variants' component outputs and finite floating-point colors.
 
 ### Specular and oil
 

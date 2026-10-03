@@ -37,11 +37,37 @@ Shader "HoShader/Skin/URP/Skin"
         [Enum(HoShader.SkinURP.SkinDebugView)]
         _SkinDebugMode("分项调试", Float) = 0
 
-        // 边缘光组分。_SKIN_RIM 与该组分的面板编译开关一一对应。
+        // Independent optional rim components. Both default to compile-off.
         [Toggle(_SKIN_RIM)] _EnableRim("启用边缘光", Float) = 0.0
         [HDR] _RimColor("边缘光颜色", Color) = (1.0, 0.85, 0.8, 1.0)
-        _RimPower("边缘光范围", Range(0.5, 16.0)) = 4.0
+        _RimPower("边缘光聚集", Range(0.5, 16.0)) = 4.0
         _RimIntensity("边缘光强度", Range(0.0, 8.0)) = 1.0
+        [NoScaleOffset] _RimMask("边缘光遮罩", 2D) = "white" {}
+        _RimBorder("边缘光范围", Range(0, 1)) = 0.5
+        _RimBlur("边缘光柔化", Range(0, 1)) = 0.35
+        _RimNormalStrength("边缘光法线", Range(0, 1)) = 1
+        _RimLighting("边缘光受光", Range(0, 1)) = 1
+        _RimDirectionStrength("光向影响", Range(0, 1)) = 0.8
+        _RimDirectionRange("受光侧范围", Range(-0.99, 1)) = 0
+        _RimShadowInfluence("边缘光阴影", Range(0, 1)) = 1
+        _RimAlbedoMix("边缘光肤色混合", Range(0, 1)) = 0.2
+        [HDR] _RimBackColor("背光颜色", Color) = (1, 0.3, 0.15, 1)
+        _RimBackIntensity("背光强度", Range(0, 2)) = 0
+        _RimBackBorder("背光范围", Range(0, 1)) = 0.4
+        _RimBackBlur("背光柔化", Range(0, 1)) = 0.5
+        _RimBackRange("背光方向范围", Range(-0.99, 1)) = 0
+        _RimThicknessInfluence("薄度影响", Range(0, 1)) = 0
+
+        [Toggle(_SKIN_RIMSHADE)] _EnableRimShade("启用暗边", Float) = 0
+        _RimShadeColor("暗边颜色", Color) = (0.5, 0.4, 0.45, 1)
+        [NoScaleOffset] _RimShadeMask("暗边遮罩", 2D) = "white" {}
+        _RimShadeIntensity("暗边强度", Range(0, 1)) = 1
+        _RimShadePower("暗边聚集", Range(0.01, 16)) = 1
+        _RimShadeBorder("暗边范围", Range(0, 1)) = 0.5
+        _RimShadeBlur("暗边柔化", Range(0, 1)) = 0.65
+        _RimShadeNormalStrength("暗边法线", Range(0, 1)) = 1
+        _RimShadeThicknessInfluence("暗边薄度影响", Range(0, 1)) = 0
+
     }
 
     SubShader
@@ -77,6 +103,7 @@ Shader "HoShader/Skin/URP/Skin"
             // 材质关键字
             #pragma shader_feature_local_fragment _ALPHATEST_ON
             #pragma shader_feature_local_fragment _SKIN_RIM
+            #pragma shader_feature_local_fragment _SKIN_RIMSHADE
 
             // URP 关键字
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN

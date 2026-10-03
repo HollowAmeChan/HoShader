@@ -7,12 +7,14 @@ namespace HoShader.SkinURP.Editor
     /// `HoShader/Skin/URP/Skin` 的材质面板入口。
     ///
     /// 这里只声明分组与属性顺序，绘制细节全部由 <see cref="HoShaderSkinGUI"/> 提供。
-    /// 固定皮肤模型：表面 → 阴影曲线 → 二维响应；可选 Rim 仅为旧骨架兼容。
+    /// 固定皮肤模型：表面 → 阴影曲线 → 二维响应；可选 Rim/RimShade 独立编译。
     /// </summary>
     public sealed class SkinUrpShaderGUI : HoShaderSkinGUI
     {
         private static readonly Color SurfaceAccent = new Color(0.24f, 0.54f, 0.88f);
         private static readonly Color LightingAccent = new Color(0.93f, 0.69f, 0.24f);
+        private bool showRimAdvanced;
+        private bool showRimShadeAdvanced;
         private bool showSpecularAdvanced;
         private bool showShadowResources;
         private bool showShadowAdvanced;
@@ -91,15 +93,35 @@ namespace HoShader.SkinURP.Editor
                 }
             });
 
+            DrawPanel("panel.edge", LightingAccent, delegate
+            {
+                DrawComponentSection("rim", "component.rim", "_EnableRim", "_SKIN_RIM", delegate
+                {
+                    DrawTexture("_RimMask", "_RimIntensity");
+                    DrawProperty("_RimColor");
+                    DrawProperty("_RimBorder");
+                    DrawProperty("_RimBlur");
+                    showRimAdvanced = EditorGUILayout.Foldout(showRimAdvanced, T("section.advanced"), true);
+                    if (showRimAdvanced)
+                    {
+                        DrawProperties("_RimPower", "_RimNormalStrength", "_RimLighting", "_RimDirectionStrength", "_RimDirectionRange", "_RimShadowInfluence", "_RimAlbedoMix");
+                        DrawProperties("_RimBackColor", "_RimBackIntensity", "_RimBackBorder", "_RimBackBlur", "_RimBackRange", "_RimThicknessInfluence");
+                    }
+                });
+                DrawComponentSection("rimshade", "component.rimshade", "_EnableRimShade", "_SKIN_RIMSHADE", delegate
+                {
+                    DrawTexture("_RimShadeMask", "_RimShadeIntensity");
+                    DrawProperty("_RimShadeColor");
+                    DrawProperty("_RimShadeBorder");
+                    DrawProperty("_RimShadeBlur");
+                    showRimShadeAdvanced = EditorGUILayout.Foldout(showRimShadeAdvanced, T("section.advanced"), true);
+                    if (showRimShadeAdvanced) DrawProperties("_RimShadePower", "_RimShadeNormalStrength", "_RimShadeThicknessInfluence");
+                });
+            });
+
             DrawPanel("panel.rendering", RenderingAccent, delegate
             {
                 DrawProperty("_SkinDebugMode");
-                DrawComponentSection("rim", "component.rim", "_EnableRim", "_SKIN_RIM", delegate
-                {
-                    DrawProperty("_RimColor");
-                    DrawProperty("_RimPower");
-                    DrawProperty("_RimIntensity");
-                });
                 DrawStandardMaterialSettings();
             });
 

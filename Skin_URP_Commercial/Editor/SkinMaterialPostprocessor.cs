@@ -11,6 +11,7 @@ namespace HoShader.SkinURP.Editor
 
         private static void OnPostprocessAllAssets(string[] imported, string[] deleted, string[] moved, string[] oldPaths)
         {
+            if (AssetDatabase.IsAssetImportWorkerProcess()) return;
             foreach (string path in imported)
                 if (path.StartsWith("Assets/", StringComparison.Ordinal) && path.EndsWith(".mat", StringComparison.OrdinalIgnoreCase)) Pending.Add(path);
             if (Pending.Count == 0) return;

@@ -2,6 +2,7 @@
 #define HOSHADER_SKIN_LIGHTING_INCLUDED
 
 #include "skin_urp_specular.hlsl"
+#include "skin_urp_rim.hlsl"
 
 // Shadow module: X selects shade, Y selects cool/warm palette. No diffusion or blur in Y.
 float2 SkinLutUV(float2 coordinate, float4 texelSize)
@@ -60,9 +61,15 @@ SkinLightResult EvaluateSkinLight(SkinSpecularData specular, InputData inputData
     return result;
 }
 
-half4 SkinFragmentLighting(InputData inputData, SurfaceData surfaceData, half3 diffuseNormal, half rawAO, float2 uv, SkinThicknessInput thickness)
+half4 SkinFragmentLighting(InputData inputData, SurfaceData surfaceData, half3 diffuseNormal, half rawAO, float2 uv, SkinThicknessInput thickness, half3 geometricNormal)
 {
-    // Reserved for the future Rim/RimShade consumer. No additional lighting in the base version.
+#if defined(_SKIN_RIM)
+    SkinRimData rim = InitializeSkinRim(inputData, geometricNormal, surfaceData.albedo, uv, thickness);
+    half3 rimLight = SkinUnlitRim(rim);
+#endif
+#if defined(_SKIN_RIMSHADE)
+    half rimShade = SkinRimShadeFactor(inputData, geometricNormal, uv, thickness);
+#endif
     SkinSpecularData specular = InitializeSkinSpecular(surfaceData, inputData, uv);
     BRDFData brdf = specular.wide;
     half4 shadowMask = CalculateShadowMask(inputData);
@@ -83,6 +90,9 @@ half4 SkinFragmentLighting(InputData inputData, SurfaceData surfaceData, half3 d
     {
         directDiffuse += mainResult.diffuse;
         directSpecular += mainResult.specular;
+        #if defined(_SKIN_RIM)
+        rimLight += SkinRimLight(rim, mainLight);
+        #endif
     }
 
 #if defined(_ADDITIONAL_LIGHTS)
@@ -99,6 +109,9 @@ half4 SkinFragmentLighting(InputData inputData, SurfaceData surfaceData, half3 d
             SkinLightResult extra = EvaluateSkinLight(specular, inputData, diffuseNormal, light, gradeAO);
             directDiffuse += extra.diffuse;
             directSpecular += extra.specular;
+            #if defined(_SKIN_RIM)
+            rimLight += SkinRimLight(rim, light);
+            #endif
         }
     }
     #endif
@@ -111,6 +124,9 @@ half4 SkinFragmentLighting(InputData inputData, SurfaceData surfaceData, half3 d
             SkinLightResult extra = EvaluateSkinLight(specular, inputData, diffuseNormal, light, gradeAO);
             directDiffuse += extra.diffuse;
             directSpecular += extra.specular;
+            #if defined(_SKIN_RIM)
+            rimLight += SkinRimLight(rim, light);
+            #endif
         }
     LIGHT_LOOP_END
 #endif
@@ -121,7 +137,14 @@ half4 SkinFragmentLighting(InputData inputData, SurfaceData surfaceData, half3 d
     half3 indirectDiffuse = inputData.bakedGI * brdf.diffuse * ao.indirectAmbientOcclusion * ambientTint;
     half3 indirectSpecular = SkinIndirectSpecular(specular, inputData, ao.indirectAmbientOcclusion);
 
-    half3 color = directDiffuse + directSpecular + indirectDiffuse + indirectSpecular;
+    half3 diffuseColor = directDiffuse + indirectDiffuse;
+#if defined(_SKIN_RIMSHADE)
+    diffuseColor *= lerp(half3(1, 1, 1), saturate(_RimShadeColor.rgb), rimShade);
+#endif
+    half3 color = diffuseColor + directSpecular + indirectSpecular;
+#if defined(_SKIN_RIM)
+    color += rimLight;
+#endif
     if (_SkinDebugMode > 0.5h)
     {
         int mode = (int)_SkinDebugMode;
@@ -137,6 +160,20 @@ half4 SkinFragmentLighting(InputData inputData, SurfaceData surfaceData, half3 d
         else if (mode == 10) color = indirectSpecular;
         else if (mode == 11) color = specular.oilWeight.xxx;
         else if (mode == 12) color = half3(specular.wide.perceptualRoughness, specular.narrow.perceptualRoughness, 0);
+        else if (mode == 13)
+        {
+            color = 0;
+            #if defined(_SKIN_RIM)
+            color = rimLight;
+            #endif
+        }
+        else if (mode == 14)
+        {
+            color = 0;
+            #if defined(_SKIN_RIMSHADE)
+            color = rimShade.xxx;
+            #endif
+        }
     }
     return half4(color, surfaceData.alpha);
 }

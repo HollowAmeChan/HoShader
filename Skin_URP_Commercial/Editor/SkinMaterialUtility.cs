@@ -8,7 +8,9 @@ namespace HoShader.SkinURP.Editor
         public static void ValidateMaterial(Material material)
         {
             if (material == null || material.shader == null || material.shader.name != "HoShader/Skin/URP/Skin") return;
-            SkinLutAssets.MaterialCurve(material);
+            // ShaderGUI validation also runs in import workers, where adding subassets is forbidden.
+            // The main editor's delayed material postprocessor establishes resource ownership.
+            if (!AssetDatabase.IsAssetImportWorkerProcess()) SkinLutAssets.MaterialCurve(material);
             var response = material.GetTexture("_SkinResponseLUT");
             bool custom = material.GetFloat("_ShadowPaletteCustom") > 0.5f;
             if ((!custom && response == null) || AssetDatabase.GetAssetPath(response) == SkinLutAssets.LegacyResponsePath)
@@ -19,6 +21,7 @@ namespace HoShader.SkinURP.Editor
             SetLookupSize(material, "_SkinResponseLUT", "_SkinResponseLutSize");
             SetKeyword(material, "_ALPHATEST_ON", material.GetFloat("_AlphaClip") > 0.5f);
             SetKeyword(material, "_SKIN_RIM", material.GetFloat("_EnableRim") > 0.5f);
+            SetKeyword(material, "_SKIN_RIMSHADE", material.GetFloat("_EnableRimShade") > 0.5f);
             material.SetOverrideTag("RenderType", material.GetFloat("_AlphaClip") > 0.5f ? "TransparentCutout" : "Opaque");
         }
 

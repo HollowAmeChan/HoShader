@@ -72,22 +72,6 @@ InputData InitializeSkinInputData(Varyings input, half3 normalWS, half3 bakedGI)
 }
 
 // ---------------------------------------------------------------------------
-// 组分：边缘光（占位示例）
-//
-// Legacy skeleton compatibility. Disabled by default and outside the LUT diffuse model.
-// ---------------------------------------------------------------------------
-
-half3 ApplySkinRim(half3 color, half3 normalWS, half3 viewDirWS)
-{
-#if defined(_SKIN_RIM)
-    half fresnel = 1.0h - saturate(dot(normalWS, viewDirWS));
-    fresnel = pow(fresnel, max(_RimPower, 0.001h));
-    color += _RimColor.rgb * (fresnel * _RimIntensity);
-#endif
-    return color;
-}
-
-// ---------------------------------------------------------------------------
 // 顶点与片元
 // ---------------------------------------------------------------------------
 
@@ -154,10 +138,9 @@ half4 SkinPassFragment(Varyings input) : SV_Target
 
     SkinThicknessInput thickness = HO_SKIN_THICKNESS_SAMPLE(
         inputData.positionWS, inputData.normalWS, input.uv, inputData.normalizedScreenSpaceUV);
-    half4 color = SkinFragmentLighting(inputData, surfaceData, diffuseNormal, rawAO, input.uv, thickness);
+    half4 color = SkinFragmentLighting(inputData, surfaceData, diffuseNormal, rawAO, input.uv, thickness, NormalizeNormalPerPixel(input.normalWS));
     if (_SkinDebugMode < 0.5h)
     {
-        color.rgb = ApplySkinRim(color.rgb, inputData.normalWS, inputData.viewDirectionWS);
         color.rgb = MixFog(color.rgb, InitializeInputDataFog(float4(input.positionWS, 1.0), input.fogFactor));
     }
     color.a = albedoAlpha.a;

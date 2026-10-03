@@ -8,7 +8,7 @@ Requires Unity 6000.3 and **standard URP 17.3.0**. Install this folder's `packag
 
 The single Shadows panel edits a material-owned curve and selects a fixed PNG palette. Its Y axis blends cool/warm colors. Curve settings and the hidden 255×1 texture are subassets of the .mat file; duplicated materials edit independently.
 
-Dual-lobe specular and matched reflection probes are implemented. Thickness transmission, pores, motion vectors and APV are still planned. This prototype is not a finished commercial skin solution or physical subsurface diffusion.
+Dual-lobe specular and matched reflection probes are implemented. Rim and RimShade have independent compile toggles, both off by default. Thickness transmission, pores, motion vectors and APV are still planned. This prototype is not a finished commercial skin solution or physical subsurface diffusion.
 
 See [usage and current implementation](Documentation~/Skin_URP.md), [changelog](CHANGELOG.md), and [license](LICENSE.md).
 
@@ -24,6 +24,6 @@ See [usage and current implementation](Documentation~/Skin_URP.md), [changelog](
 
 两层在同一“阴影”模块中。曲线和隐式 255×1 纹理保存在材质子资源内；第二层提供三张固定 PNG 色表，Y 轴仅调冷暖。界面默认隐藏生成资源，复制材质后可独立编辑。
 
-双瓣高光与对应环境反射已实现；厚度透射、毛孔、运动矢量和 APV 仍待后续阶段；本原型不代表商用品质成品或物理次表面扩散。
+双瓣高光与对应环境反射已实现；Rim 与 RimShade 使用独立编译开关，默认均关闭。厚度透射、毛孔、运动矢量和 APV 仍待后续阶段；本原型不代表商用品质成品或物理次表面扩散。
 
 使用、输入契约和当前限制见 [包文档](Documentation~/Skin_URP.md)。
