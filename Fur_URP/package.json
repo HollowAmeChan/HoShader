@@ -2,7 +2,7 @@
   "name": "com.hoshader.fur-urp",
   "version": "0.1.0",
   "displayName": "HoShader Fur URP",
-  "description": "HoShader fuzz and animal body fur package for Unity Universal Render Pipeline. Package scaffold; rendering is not implemented yet. / 面向 Unity Universal Render Pipeline 的绒毛与动物体毛包，目前仅完成包初始化。",
+  "description": "HoShader procedural short-fuzz prototype for Unity Universal Render Pipeline, with a shared material inspector. / 面向 Unity Universal Render Pipeline 的程序化短绒毛开发原型，包含共享材质面板。",
   "license": "Refer to LICENSE.md",
   "unity": "6000.3",
   "author": {

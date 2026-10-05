@@ -4,7 +4,9 @@
 
 ## 独立 URP 绒毛与动物体毛
 
-研究日期：2026-10-04。`Fur_URP` 当前仅初始化 UPM 包，尚无 Shader 实现。
+研究日期：2026-10-04。`Fur_URP` 已实现绒毛基础原型；通用毛发三模式与资产驱动类别仍在规划中。
+
+- [绒毛基础原型](../Fur_URP/Documentation~/Fuzz_URP.md)：Shader、简单贴图、程序化形态、材质面板、对照场景与当前限制。
 
 - [Fur 技术规划](../Fur_URP/Documentation~/Fur_URP_Plan.md)：Shell/Fin/Strand 候选、毛流与光照输入、标准 URP 17.3 接入难点，以及分阶段验证计划。
 - [参考实现研究](../Fur_URP/Documentation~/Reference_Implementations.md)：UnityFurURP 的 Shell/Fin/毛束与惯性、本机 lilToon/Poiyomi 的几何，以及魔改版共享面板。

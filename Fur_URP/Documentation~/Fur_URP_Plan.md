@@ -2,6 +2,8 @@
 
 研究日期：2026-10-04。状态：包初始化完成，文献、UnityFurURP、本机 lilToon/Poiyomi、DCC 毛发系统与标准 URP 源码初步研究完成；下列设计均未实现，也未经过画面或性能验证。
 
+实现更新：绒毛基础 Shader 与 UI 已完成，三条渲染路径基础 GPU 检查通过，详见 [绒毛原型](Fuzz_URP.md)。下列三模式路线图仍针对尚未实现的通用毛发，不代表绒毛阶段没有代码。
+
 详细参考观察见 [参考实现研究](Reference_Implementations.md)，当前产品分类、三模式与简单贴图输入见 [Shader 与 UI 设计](Shader_and_UI_Architecture.md)，混合核心任务见 [默认 Fin 插片图片与程序化形态](Shell_Fin_Hybrid_Assets.md)。
 
 新增 [DCC 与离线渲染研究](DCC_and_Offline_Fur.md)：补充 groom、分区导向与成束、数据导入、专用纤维散射、深阴影、毛间光传输和高质量动态。曲线与逐束造型对接归入独立资产驱动类型；通用毛发先完成贴图驱动的基础实现。
@@ -123,4 +125,4 @@ Unity 官方 RenderGraph 文档说明了 `RecordRenderGraph`、RendererList 和�
 
 本轮增加 Maya/XGen、Blender/Cycles、Yeti、Ornatrix 与离线光传输研究。按最新产品边界，重资产对接独立归类；基础优先贴图驱动的三模式与默认 Fin 插片图片。原始 Blender 官方文档快照保留在 `research/OfflineFur/`，不提交。
 
-本次未创建 Shader/HLSL/C#、空程序集、材质、预设、Renderer Feature 或测试场景；未执行 Unity 导入、渲染或播放器验证。后续以实测决定几何与光照路线。
+上述研究阶段未创建渲染代码。随后已实现绒毛基础 Shader/HLSL、材质面板、bounds 组件和对照场景菜单，并执行独立 Unity/GPU 验证；未实现通用毛发 Fin/混合或播放器验证。具体实现边界以 [绒毛原型](Fuzz_URP.md) 为准。

@@ -8,7 +8,7 @@ HoShader 是 Shader 实验的中控仓库。仓库根目录不直接作为 Unity
 | --- | --- | --- | --- | --- |
 | [`Gem_BIRP`](./Gem_BIRP) | `com.hoshader.gem-birp` | Built-in Render Pipeline（内置渲染管线） | Unity 2021.3.18f1 | Composite 与 GrabPass Transparent 宝石 Shader |
 | [`Skin_URP_Commercial`](./Skin_URP_Commercial) | `com.hoshader.skin-urp` | Universal Render Pipeline（URP 17.3.0） | Unity 6000.3 | 角色皮肤 Shader（两级 LUT 开发原型） |
-| [`Fur_URP`](./Fur_URP) | `com.hoshader.fur-urp` | Universal Render Pipeline（URP 17.3.0） | Unity 6000.3 | 绒毛与动物体毛（包初始化与技术研究阶段） |
+| [`Fur_URP`](./Fur_URP) | `com.hoshader.fur-urp` | Universal Render Pipeline（URP 17.3.0） | Unity 6000.3 | 程序化短绒毛基础原型与材质面板 |
 
 后续新增包时，请在根目录下创建新的独立文件夹，并为每个包提供自己的 `package.json`、README 和变更记录。包之间应尽量保持独立，避免把某个管线的依赖带入其他包。
 
@@ -37,7 +37,8 @@ HoShader 是 Shader 实验的中控仓库。仓库根目录不直接作为 Unity
 ## Fur URP 当前状态
 
 - 已初始化 `com.hoshader.fur-urp`，版本基线为 Unity 6000.3 / 标准 URP 17.3.0。
-- 优先面向绒毛和动物体毛，当前重视质量与控制能力，尚无 Shader 或运行时代码。
+- 已实现程序化短绒毛 `HoShader/Fur/URP/Fuzz` 与中英材质面板；目标桌面 SM5 Geometry Shader。
+- 提供简单贴图/形态控制、统一几何与覆盖 Pass、可选 bounds 扩展及对照场景菜单。通用毛发 Fin/混合仍待后续实现。
 - 安装时在 Package Manager 中选择 `Fur_URP/package.json`。
 
 包说明见 [`Fur_URP/README.md`](./Fur_URP/README.md)，技术研究与后续计划见 [`Fur_URP/Documentation~/Fur_URP_Plan.md`](./Fur_URP/Documentation~/Fur_URP_Plan.md)。
@@ -95,8 +96,8 @@ HoShader/
 │   └── Documentation~/       # 包文档（可选）
 ├── Fur_URP/                 # 独立 UPM 包：URP 绒毛与动物体毛
 │   ├── package.json          # UPM 包清单
-│   ├── Runtime/Shaders/      # 预留运行时 Shader 目录
-│   ├── Editor/               # 预留编辑器目录
+│   ├── Runtime/Shaders/      # 绒毛 Shader/HLSL
+│   ├── Editor/               # 材质面板与对照场景
 │   └── Documentation~/       # 技术研究与实现计划
 └── Skin_URP_Commercial/      # 独立 UPM 包：URP 皮肤
     ├── package.json          # UPM 包清单
@@ -147,6 +148,6 @@ Assets\Hollow\ho宝石shader测试\Scene.unity
 | --- | --- | --- | --- |
 | `Gem_BIRP` | 2021.3.18f1 | Built-in Render Pipeline | Unity 2021.3.45f2 |
 | `Skin_URP_Commercial` | 6000.3 | URP 17.3.0 | Unity 6000.3.15f1 |
-| `Fur_URP` | 6000.3 | URP 17.3.0 | 尚未执行 Unity 导入/渲染验证 |
+| `Fur_URP` | 6000.3 | URP 17.3.0 | Unity 6000.3.15f1 / D3D11 基础 GPU 检查 |
 
 各包相互独立，应优先在目标项目中进行实际材质和平台验证。

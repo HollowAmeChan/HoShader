@@ -1,0 +1,7 @@
+{
+  "name": "HoShader.FurURP.Editor",
+  "rootNamespace": "HoShader.FurURP.Editor",
+  "references": ["HoShader.FurURP.Runtime", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"],
+  "includePlatforms": ["Editor"],
+  "autoReferenced": true
+}

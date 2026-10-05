@@ -1,0 +1,6 @@
+{
+  "name": "HoShader.FurURP.Runtime",
+  "rootNamespace": "HoShader.FurURP",
+  "references": [],
+  "autoReferenced": true
+}

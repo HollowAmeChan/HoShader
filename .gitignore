@@ -53,3 +53,5 @@ Desktop.ini
 !Skin_URP_Commercial/Documentation~/
 !Fur_URP/Documentation~/
 _Release/skin-lut-*.log
+_Release/fuzz-*.log
+_Release/fuzz-validation/

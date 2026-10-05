@@ -4,9 +4,9 @@
 
 目标 **Unity 6000.3 / 标准 URP 17.3.0**。优先开发绒毛与动物体毛，当前以画质和可控性为主，性能优化留待效果方案验证后进行。
 
-基础产品分为“绒毛 / 通用毛发”，共享简洁材质面板。通用毛发输入普通网格与颜色、疏密、长度、方向、粗糙度、透光度等简单贴图，提供 Shell / Fin / 混合三种模式；混合为内部 Shell、边缘 Fin，并提供默认 Fin 插片图片，形态由 Shader 参数程序化控制。曲线/groom/逐束造型对接单列为“资产驱动毛发”（暂名），独立规划。视差毛发排除，所有效果尚未实现。
+基础产品分为“绒毛 / 通用毛发”，共享简洁材质面板。通用毛发计划输入普通网格与简单贴图，提供 Shell / Fin / 混合三种模式；混合为内部 Shell、边缘 Fin，计划提供默认 Fin 图片。曲线/groom/逐束造型对接单列为资产驱动类型。视差毛发排除。
 
-当前仅完成 UPM 包初始化，尚无 Shader、运行时组件、材质面板、预设或演示场景。安装包不会产生毛发效果，也不代表已验证渲染兼容性。
+当前已实现 **绒毛基础原型** `HoShader/Fur/URP/Fuzz`：程序化短毛 Shell、基础贴图与形态/光照控制、共享材质面板，以及对照场景生成菜单。使用见 [绒毛原型](Documentation~/Fuzz_URP.md)。通用毛发 Fin/混合和资产驱动类型仍在规划中。
 
 ## 安装
 
@@ -29,13 +29,13 @@ Fur_URP/
 ├── CHANGELOG.md
 ├── LICENSE.md
 ├── Runtime/
-│   └── Shaders/       # 预留；尚无 Shader/HLSL
-├── Editor/            # 预留；尚无编辑器代码
+│   └── Shaders/       # 绒毛 Shader/HLSL
+├── Editor/            # 共享面板、材质校验与对照场景
 └── Documentation~/   # Unity 不导入的技术文档
 ```
 
 - 包独立于 Gem、Skin、HoURP 和 lilToon，仅声明标准 URP 依赖。
-- 未来运行时命名空间使用 `HoShader.FurURP`，编辑器使用 `HoShader.FurURP.Editor`；首次添加 C# 时再建立对应 Runtime/Editor asmdef，避免空程序集。
+- 运行时命名空间使用 `HoShader.FurURP`，编辑器使用 `HoShader.FurURP.Editor`，各自使用独立 asmdef。
 - 未来 Shader 名称使用 `HoShader/Fur/URP/...`；具体实现入口待技术验证后确定。
 - `.meta` 文件随资产提交；空目录由 `.gitkeep` 保留。
 - 有实际可用的示例后再添加 `Samples~/` 并登记 `samples`，有预设后再添加 `Presets/`。
@@ -46,6 +46,6 @@ Fur_URP/
 
 ---
 
-Targets Unity 6000.3 and stock URP 17.3.0. This package currently contains only the UPM scaffold. Fuzz and animal body fur rendering, runtime components, inspectors and samples are not implemented. Quality is the initial priority. Install this folder's `package.json` through Package Manager → Add package from disk.
+Targets Unity 6000.3 and stock URP 17.3.0. A procedural short-fuzz prototype and shared inspector are implemented. It currently requires desktop geometry shader support. Install this folder's `package.json` through Package Manager → Add package from disk. Fin/Hybrid Fur and groom workflows are still planned.
 
-Fuzz and texture-driven Fur share a simple inspector. Fur has Shell, Fin and Hybrid modes, with a default Fin image and procedural shape controls. Curve/groom workflows are a separate asset-driven category. Parallax fur is excluded.
+The planned texture-driven Fur has Shell, Fin and Hybrid modes with a default Fin image. Curve/groom workflows are a separate asset-driven category. Parallax fur is excluded.
