@@ -1,0 +1,18 @@
+{
+  "name": "com.hoshader.effect-birp",
+  "version": "0.1.0",
+  "displayName": "HoShader Effect BIRP",
+  "description": "Five-layer projection and NPR effect shader for Built-in Render Pipeline / 五层投射 NPR 特效 Shader",
+  "unity": "2022.3",
+  "license": "Refer to LICENSE.md",
+  "author": {
+    "name": "Hollow"
+  },
+  "keywords": [
+    "shader",
+    "toon",
+    "effects",
+    "birp",
+    "vrchat"
+  ]
+}

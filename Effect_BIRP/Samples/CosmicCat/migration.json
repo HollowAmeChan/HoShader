@@ -1,0 +1,38 @@
+{
+  "source": "E:\\BaiduSyncdisk\\在做工程\\渲染研究\\_VR\\宇宙猫\\宇宙猫.blend",
+  "material": "飞碟眼睛",
+  "object": "Cylinder.007",
+  "vertex_groups": [],
+  "textures": [
+    {
+      "node": "Image Texture",
+      "name": "2.png",
+      "space": "sRGB",
+      "path": "E:\\BaiduSyncdisk\\在做工程\\渲染研究\\_VR\\宇宙猫\\2.png"
+    },
+    {
+      "node": "Image Texture.002",
+      "name": "1.png",
+      "space": "sRGB",
+      "path": "E:\\BaiduSyncdisk\\在做工程\\渲染研究\\_VR\\宇宙猫\\1.png"
+    }
+  ],
+  "original_uv_range": [
+    [
+      0.0,
+      1.0
+    ],
+    [
+      0.9999997019767761,
+      1.0000001192092896
+    ]
+  ],
+  "missing_gradient_attribute": true,
+  "generated_export_uv": true,
+  "evaluated_vertices": 1282,
+  "evaluated_faces": 1216,
+  "spatial_mask_range": [
+    0.0,
+    1.0
+  ]
+}

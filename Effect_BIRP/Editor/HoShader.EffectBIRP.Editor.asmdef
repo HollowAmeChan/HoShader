@@ -1,0 +1,9 @@
+{
+  "name": "HoShader.EffectBIRP.Editor",
+  "rootNamespace": "HoShader.EffectBIRP.Editor",
+  "includePlatforms": [
+    "Editor"
+  ],
+  "references": [],
+  "autoReferenced": true
+}

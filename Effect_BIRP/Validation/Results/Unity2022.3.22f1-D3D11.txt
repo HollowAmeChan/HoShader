@@ -1,0 +1,173 @@
+PASS Shader imported
+PASS Base colour / unlit: RGBA(0.2300, 0.4100, 0.6200, 1.0000)
+PASS Layer 2 enabled and composited
+PASS Layer 3 enabled and composited
+PASS Layer 4 enabled and composited
+PASS Layer 5 enabled and composited
+Warmup: 16 layer combinations x 4 MatCap/Rim combinations in ForwardBase; ForwardAdd / ShadowCaster
+PASS Layer 1 mapping 0 renders finite textured colour
+PASS Layer 1 mapping 1 renders finite textured colour
+PASS Layer 1 selects UV1
+PASS Layer 1 mapping 2 renders finite textured colour
+PASS Layer 1 selects UV2
+PASS Layer 1 mapping 3 renders finite textured colour
+PASS Layer 1 selects UV3
+PASS Layer 1 mapping 4 renders finite textured colour
+PASS Layer 1 mapping 5 renders finite textured colour
+PASS Layer 1 mapping 6 renders finite textured colour
+PASS Layer 1 mapping 7 renders finite textured colour
+PASS Layer 2 mapping 0 renders finite textured colour
+PASS Layer 2 mapping 1 renders finite textured colour
+PASS Layer 2 selects UV1
+PASS Layer 2 mapping 2 renders finite textured colour
+PASS Layer 2 selects UV2
+PASS Layer 2 mapping 3 renders finite textured colour
+PASS Layer 2 selects UV3
+PASS Layer 2 mapping 4 renders finite textured colour
+PASS Layer 2 mapping 5 renders finite textured colour
+PASS Layer 2 mapping 6 renders finite textured colour
+PASS Layer 2 mapping 7 renders finite textured colour
+PASS Layer 3 mapping 0 renders finite textured colour
+PASS Layer 3 mapping 1 renders finite textured colour
+PASS Layer 3 selects UV1
+PASS Layer 3 mapping 2 renders finite textured colour
+PASS Layer 3 selects UV2
+PASS Layer 3 mapping 3 renders finite textured colour
+PASS Layer 3 selects UV3
+PASS Layer 3 mapping 4 renders finite textured colour
+PASS Layer 3 mapping 5 renders finite textured colour
+PASS Layer 3 mapping 6 renders finite textured colour
+PASS Layer 3 mapping 7 renders finite textured colour
+PASS Layer 4 mapping 0 renders finite textured colour
+PASS Layer 4 mapping 1 renders finite textured colour
+PASS Layer 4 selects UV1
+PASS Layer 4 mapping 2 renders finite textured colour
+PASS Layer 4 selects UV2
+PASS Layer 4 mapping 3 renders finite textured colour
+PASS Layer 4 selects UV3
+PASS Layer 4 mapping 4 renders finite textured colour
+PASS Layer 4 mapping 5 renders finite textured colour
+PASS Layer 4 mapping 6 renders finite textured colour
+PASS Layer 4 mapping 7 renders finite textured colour
+PASS Layer 5 mapping 0 renders finite textured colour
+PASS Layer 5 mapping 1 renders finite textured colour
+PASS Layer 5 selects UV1
+PASS Layer 5 mapping 2 renders finite textured colour
+PASS Layer 5 selects UV2
+PASS Layer 5 mapping 3 renders finite textured colour
+PASS Layer 5 selects UV3
+PASS Layer 5 mapping 4 renders finite textured colour
+PASS Layer 5 mapping 5 renders finite textured colour
+PASS Layer 5 mapping 6 renders finite textured colour
+PASS Layer 5 mapping 7 renders finite textured colour
+PASS Blend 0 finite
+PASS Normal numerical result
+PASS Blend 1 finite
+PASS Add numerical result
+PASS Blend 2 finite
+PASS Multiply numerical result
+PASS Blend 3 finite
+PASS Blend 4 finite
+PASS Blend 5 finite
+PASS Blend 6 finite
+PASS Blend 7 finite
+PASS Blend 8 finite
+PASS Blend 9 finite
+PASS Blend 10 finite
+PASS Blend 11 finite
+PASS Blend 12 finite
+PASS Blend 13 finite
+PASS Blend 14 finite
+PASS Blend 15 finite
+PASS Blend 16 finite
+PASS Difference numerical result
+PASS Blend 17 finite
+PASS Blend 18 finite
+PASS Blend 19 finite
+PASS Blend 20 finite
+PASS Blend 21 finite
+PASS Blend 22 finite
+PASS Blend 23 finite
+PASS Cutout discards zero alpha
+PASS Opaque ignores zero alpha
+PASS Straight / premultiplied parity
+PASS Render preset 0 queue
+PASS Render preset 1 queue
+PASS Render preset 2 queue
+PASS Render preset 3 queue
+PASS Render preset 4 queue
+PASS Toon bright band
+PASS Blender shadow Soft Light matches Mix Color
+PASS Standard shadow Soft Light stays unchanged
+PASS Lit colour slot tints the bright band
+PASS Lit texture slot affects the bright band
+PASS Toon first shadow band
+PASS First shadow alpha controls its strength
+PASS Toon second shadow band
+PASS Second shadow alpha controls its strength
+PASS Third shadow defaults to zero strength
+PASS Toon third shadow band
+PASS Third shadow samples its own colour texture
+PASS AO reaches the third shadow band
+PASS AO moves bright surface into dark band
+PASS Directional ShadowCaster darkens receiver through Toon bands
+PASS Third shadow receives realtime casts independently
+PASS Disabling cast removes actual directional shadow
+PASS Decal outside its box preserves underlying colour
+PASS Decal inside its box blends the layer
+PASS Black layer mask excludes the layer
+PASS Inverted black mask includes the layer
+PASS MatCap colour / normal blend
+PASS MatCap black mask removes the effect
+PASS MatCap RGB mask controls channels independently
+PASS MatCap blend strength
+PASS MatCap samples view-normal coordinates
+PASS MatCap blends axes to UV1
+PASS MatCap uses lilToon centred tiling
+PASS MatCap LOD blurs texture mipmaps
+PASS MatCap roll cancellation stays upright
+PASS MatCap follows camera roll when cancellation is disabled
+PASS Rim excludes a face-on surface
+PASS Rim illuminates a grazing surface
+PASS Rim Fresnel power narrows the edge
+PASS Rim colour alpha controls strength
+PASS Rim black mask removes the effect
+PASS Rim mask uses its selected UV channel
+PASS Rim colour texture uses selected UVs
+PASS Directional rim uses the lit colour
+PASS Directional rim uses the unlit colour
+PASS Rim direction limits remain finite
+PASS Rim backface mask suppresses backfaces
+PASS Rim can illuminate backfaces
+PASS MatCap backface mask suppresses backfaces
+PASS MatCap can shade backfaces
+PASS MatCap and rim compose together
+PASS MatCap follows transparency when enabled
+PASS Rim follows transparency when enabled
+PASS Rim shadow masking follows the first Toon band
+PASS MatCap shadow masking follows the first Toon band
+PASS MatCap can receive lighting
+PASS Rim can receive lighting
+PASS Stencil inner preset leaves the outline disabled
+PASS Two outline shells / stencil preserves body and both rings
+PASS Zero width deletion removes outline
+PASS Stencil defaults restore surface and preserve the main colour
+PASS Switching stencil outer to inner restores queue and surface
+PASS RGB direction matches an extruded reference mesh (pixel differences 0)
+PASS RGBA uses alpha directly for width (pixel differences 0)
+PASS RGBA ignores the legacy width channel (pixel differences 0)
+PASS RGBA respects mirrored tangent handedness (pixel differences 0)
+PASS RGB direction handles mirrored nonuniform transforms (pixel differences 0)
+PASS RGBA handles mirrored nonuniform transforms (pixel differences 0)
+PASS Degenerate tangent frame falls back to mesh normals (pixel differences 0)
+PASS RGB fallback for uniform vertex colour 0 (pixel differences 0)
+PASS RGBA fallback keeps alpha width for colour 0 (pixel differences 0)
+PASS RGB fallback for uniform vertex colour 0.5 (pixel differences 0)
+PASS RGBA fallback keeps alpha width for colour 0.5 (pixel differences 0)
+PASS RGB fallback for uniform vertex colour 1 (pixel differences 0)
+PASS RGBA fallback keeps alpha width for colour 1 (pixel differences 0)
+PASS RGB-only correction ignores zero alpha (pixel differences 0)
+PASS RGBA zero alpha deletes outline vertices
+PASS Legacy vertex width channel stays compatible (pixel differences 0)
+PASS Outline width accepts values above the slider limit (pixel differences 0)
+PASS D3D11 shader supported
