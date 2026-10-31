@@ -1,5 +1,65 @@
 PASS Shader imported
 PASS Base colour / unlit: RGBA(0.2300, 0.4100, 0.6200, 1.0000)
+PASS Layer 1 HSV: disabled preserves HDR
+PASS Layer 1 HSV: neutral preserves HDR
+PASS Layer 1 HSV: neutral preserves signed channels
+PASS Layer 1 HSV: hue retains HDR peak
+PASS Layer 1 HSV: negative hue wraps
+PASS Layer 1 HSV: grayscale retains HDR value
+PASS Layer 1 HSV: value does not clip HDR
+PASS Layer 1 HSV: value accepts gains above slider range
+PASS Layer 1 HSV: saturation retains HDR
+PASS Layer 1 HSV: retains values above half-float range
+PASS Layer 1 HSV: black stays finite
+PASS Layer 2 HSV: disabled preserves HDR
+PASS Layer 2 HSV: neutral preserves HDR
+PASS Layer 2 HSV: neutral preserves signed channels
+PASS Layer 2 HSV: hue retains HDR peak
+PASS Layer 2 HSV: negative hue wraps
+PASS Layer 2 HSV: grayscale retains HDR value
+PASS Layer 2 HSV: value does not clip HDR
+PASS Layer 2 HSV: value accepts gains above slider range
+PASS Layer 2 HSV: saturation retains HDR
+PASS Layer 2 HSV: retains values above half-float range
+PASS Layer 2 HSV: black stays finite
+PASS Layer 3 HSV: disabled preserves HDR
+PASS Layer 3 HSV: neutral preserves HDR
+PASS Layer 3 HSV: neutral preserves signed channels
+PASS Layer 3 HSV: hue retains HDR peak
+PASS Layer 3 HSV: negative hue wraps
+PASS Layer 3 HSV: grayscale retains HDR value
+PASS Layer 3 HSV: value does not clip HDR
+PASS Layer 3 HSV: value accepts gains above slider range
+PASS Layer 3 HSV: saturation retains HDR
+PASS Layer 3 HSV: retains values above half-float range
+PASS Layer 3 HSV: black stays finite
+PASS Layer 4 HSV: disabled preserves HDR
+PASS Layer 4 HSV: neutral preserves HDR
+PASS Layer 4 HSV: neutral preserves signed channels
+PASS Layer 4 HSV: hue retains HDR peak
+PASS Layer 4 HSV: negative hue wraps
+PASS Layer 4 HSV: grayscale retains HDR value
+PASS Layer 4 HSV: value does not clip HDR
+PASS Layer 4 HSV: value accepts gains above slider range
+PASS Layer 4 HSV: saturation retains HDR
+PASS Layer 4 HSV: retains values above half-float range
+PASS Layer 4 HSV: black stays finite
+PASS Layer 5 HSV: disabled preserves HDR
+PASS Layer 5 HSV: neutral preserves HDR
+PASS Layer 5 HSV: neutral preserves signed channels
+PASS Layer 5 HSV: hue retains HDR peak
+PASS Layer 5 HSV: negative hue wraps
+PASS Layer 5 HSV: grayscale retains HDR value
+PASS Layer 5 HSV: value does not clip HDR
+PASS Layer 5 HSV: value accepts gains above slider range
+PASS Layer 5 HSV: saturation retains HDR
+PASS Layer 5 HSV: retains values above half-float range
+PASS Layer 5 HSV: black stays finite
+PASS Layer HSV runs before colour composition
+PASS Layer 1 HSV does not alter layer 2
+PASS Layer 2 HSV does not alter layer 1
+PASS Layer HSV preserves cutout alpha
+PASS Layer HSV zero value preserves opaque coverage
 PASS Layer 2 enabled and composited
 PASS Layer 3 enabled and composited
 PASS Layer 4 enabled and composited
@@ -149,6 +209,7 @@ PASS MatCap shadow masking follows the first Toon band
 PASS MatCap can receive lighting
 PASS Rim can receive lighting
 PASS Stencil inner preset leaves the outline disabled
+PASS Stencil inner mask suppresses intersecting internal hulls
 PASS Two outline shells / stencil preserves body and both rings
 PASS Zero width deletion removes outline
 PASS Stencil defaults restore surface and preserve the main colour

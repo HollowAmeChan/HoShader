@@ -80,7 +80,7 @@ namespace HoShader.EffectBIRP.Editor
         public static void InnerOutline(Material m)
         {
             SetStencil(m, "_Stencil", 1, 1, 1, CompareFunction.Always, StencilOp.Replace);
-            SetStencil(m, "_OutlineStencil", 1, 1, 1, CompareFunction.Always, StencilOp.Replace);
+            SetStencil(m, "_OutlineStencil", 1, 1, 1, CompareFunction.NotEqual, StencilOp.Replace);
             m.SetFloat("_SurfaceEnabled", 1);
             m.SetFloat("_CastShadows", 1);
             m.SetFloat("_EnableOutline", 0);
@@ -348,6 +348,13 @@ namespace HoShader.EffectBIRP.Editor
                     DrawProperty(p+"ColorB");
                     DrawRamp(p+"Ramp");
                 }
+                DrawResettableSection(p+".hsv","section.layerHSV",new[]{
+                    p+"UseHSV",p+"Hue",p+"Saturation",p+"Value",p+"HueSpeed"},delegate
+                {
+                    DrawProperty(p+"UseHSV");
+                    using(new EditorGUI.DisabledScope(Value(p+"UseHSV")<.5f&&!GetProperty(p+"UseHSV").hasMixedValue))
+                        DrawProperties(p+"Hue",p+"Saturation",p+"Value",p+"HueSpeed");
+                });
                 DrawSection(p+".mapping","section.mapping",delegate
                 {
                     DrawSamplingMode(p+"Mapping");

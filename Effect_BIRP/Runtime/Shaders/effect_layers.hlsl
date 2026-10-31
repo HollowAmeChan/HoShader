@@ -1,6 +1,7 @@
 #ifndef HO_EFFECT_LAYERS_INCLUDED
 #define HO_EFFECT_LAYERS_INCLUDED
 #include "effect_input.hlsl"
+#include "effect_color_hsv.hlsl"
 #include "effect_blend.hlsl"
 
 float2 EffectRotate(float2 uv, float degrees)
@@ -109,6 +110,7 @@ void EffectLayer1(EffectSurface s, inout float4 result)
         layer = lerp(_Color,_MainColorB,factor);
         layer.a *= texel.a;
     }
+    layer.rgb = EffectAdjustLayerHSV(layer.rgb,_MainUseHSV,_MainHue,_MainSaturation,_MainValue,_MainHueSpeed);
     float4 maskTex;
     if(_MainMaskMapping > 3.5)
     {
@@ -146,6 +148,7 @@ void EffectLayer2(EffectSurface s, inout float4 result)
         layer = lerp(_Layer2Color,_Layer2ColorB,factor);
         layer.a *= texel.a;
     }
+    layer.rgb = EffectAdjustLayerHSV(layer.rgb,_Layer2UseHSV,_Layer2Hue,_Layer2Saturation,_Layer2Value,_Layer2HueSpeed);
     float4 maskTex;
     if(_Layer2MaskMapping > 3.5)
     {
@@ -180,6 +183,7 @@ void EffectLayer3(EffectSurface s, inout float4 result)
         layer = lerp(_Layer3Color,_Layer3ColorB,factor);
         layer.a *= texel.a;
     }
+    layer.rgb = EffectAdjustLayerHSV(layer.rgb,_Layer3UseHSV,_Layer3Hue,_Layer3Saturation,_Layer3Value,_Layer3HueSpeed);
     float4 maskTex;
     if(_Layer3MaskMapping > 3.5)
     {
@@ -214,6 +218,7 @@ void EffectLayer4(EffectSurface s, inout float4 result)
         layer = lerp(_Layer4Color,_Layer4ColorB,factor);
         layer.a *= texel.a;
     }
+    layer.rgb = EffectAdjustLayerHSV(layer.rgb,_Layer4UseHSV,_Layer4Hue,_Layer4Saturation,_Layer4Value,_Layer4HueSpeed);
     float4 maskTex;
     if(_Layer4MaskMapping > 3.5)
     {
@@ -248,6 +253,7 @@ void EffectLayer5(EffectSurface s, inout float4 result)
         layer = lerp(_Layer5Color,_Layer5ColorB,factor);
         layer.a *= texel.a;
     }
+    layer.rgb = EffectAdjustLayerHSV(layer.rgb,_Layer5UseHSV,_Layer5Hue,_Layer5Saturation,_Layer5Value,_Layer5HueSpeed);
     float4 maskTex;
     if(_Layer5MaskMapping > 3.5)
     {

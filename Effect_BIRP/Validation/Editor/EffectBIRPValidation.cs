@@ -62,6 +62,7 @@ public static class EffectBIRPValidation
             Color initial=Render();
             File.WriteAllBytes(Path.Combine(Output,"base-colour.png"),readback.EncodeToPNG());
             Require(Near(initial,new Color(.23f,.41f,.62f,1),.025f),"Base colour / unlit: "+initial.ToString("F4"));
+            ValidateLayerHSV();
             for(int layer=2;layer<=5;layer++)
             {
                 mat.SetFloat("_Layer"+layer+"Enabled",1);
@@ -255,6 +256,7 @@ public static class EffectBIRPValidation
             foreach(Color c in readback.GetPixels())if(c.r<.01f&&c.g<.01f&&c.b<.01f)defaultInnerBlack++;
             Require(defaultInnerBlack==0,"Stencil inner preset leaves the outline disabled");
             mat.SetFloat("_EnableOutline",1);
+            ValidateInteriorStencilMask(mat);
             var outer = new Material(mat);
             EffectMaterialUtility.OuterOutline(outer);
             outer.SetFloat("_OutlineWidth",.07f);
@@ -307,6 +309,73 @@ public static class EffectBIRPValidation
             EditorApplication.Exit(1);
         }
     }
+    private static void ValidateLayerHSV()
+    {
+        Material saved=mat;mat=null;
+        try
+        {
+            for(int index=1;index<=5;index++)
+            {
+                if(mat!=null)UnityEngine.Object.DestroyImmediate(mat);
+                mat=new Material(shader);subject.GetComponent<Renderer>().sharedMaterial=mat;
+                mat.SetFloat("_Lighting",0);mat.SetFloat("_UseShadow",0);
+                string p=index==1?"_Main":"_Layer"+index;
+                string color=index==1?"_Color":p+"Color";
+                mat.SetColor("_Color",Color.black);
+                mat.SetColor(color,new Color(4,2,1,1));
+                if(index>1)mat.SetFloat(p+"Enabled",1);
+                EffectMaterialUtility.Sync(mat);
+                string label="Layer "+index+" HSV: ";
+                mat.SetFloat(p+"Hue",1f/3);mat.SetFloat(p+"Saturation",0);mat.SetFloat(p+"Value",0);
+                Require(Near(Render(),new Color(4,2,1,1),.025f),label+"disabled preserves HDR");
+                mat.SetFloat(p+"UseHSV",1);mat.SetFloat(p+"Hue",0);mat.SetFloat(p+"Saturation",1);mat.SetFloat(p+"Value",1);
+                Require(Near(Render(),new Color(4,2,1,1),.025f),label+"neutral preserves HDR");
+                mat.SetColor(color,new Color(-2,4,1,1));
+                Require(Near(Render(),new Color(-2,4,1,1),.025f),label+"neutral preserves signed channels");
+                mat.SetColor(color,new Color(4,2,1,1));mat.SetFloat(p+"Hue",1f/3);
+                Require(Near(Render(),new Color(1,4,2,1),.025f),label+"hue retains HDR peak");
+                mat.SetFloat(p+"Hue",-1f/3);
+                Require(Near(Render(),new Color(2,1,4,1),.025f),label+"negative hue wraps");
+                mat.SetFloat(p+"Hue",1);mat.SetFloat(p+"Saturation",0);
+                Require(Near(Render(),new Color(4,4,4,1),.025f),label+"grayscale retains HDR value");
+                mat.SetFloat(p+"Saturation",1);mat.SetFloat(p+"Value",.5f);
+                Require(Near(Render(),new Color(2,1,.5f,1),.025f),label+"value does not clip HDR");
+                mat.SetFloat(p+"Value",4);
+                Require(Near(Render(),new Color(16,8,4,1),.025f),label+"value accepts gains above slider range");
+                mat.SetFloat(p+"Value",1);mat.SetFloat(p+"Saturation",2);mat.SetFloat(p+"Hue",0);
+                Require(Near(Render(),new Color(4,4f/3,0,1),.025f),label+"saturation retains HDR");
+                mat.SetFloat(p+"Saturation",1);mat.SetFloat(p+"Hue",1f/3);
+                mat.SetColor(color,new Color(65536,32768,16384,1));
+                Require(Near(Render(),new Color(16384,65536,32768,1),8),label+"retains values above half-float range");
+                mat.SetColor(color,Color.black);
+                Require(Near(Render(),Color.black,.001f),label+"black stays finite");
+            }
+            UnityEngine.Object.DestroyImmediate(mat);mat=new Material(shader);
+            subject.GetComponent<Renderer>().sharedMaterial=mat;
+            mat.SetFloat("_Lighting",0);mat.SetFloat("_UseShadow",0);
+            mat.SetColor("_Color",new Color(2,0,0,1));mat.SetFloat("_MainUseHSV",1);mat.SetFloat("_MainSaturation",0);
+            mat.SetFloat("_Layer2Enabled",1);mat.SetColor("_Layer2Color",new Color(0,0,1,1));
+            mat.SetFloat("_Layer2Blend",1);mat.SetFloat("_Layer2UseHSV",1);mat.SetFloat("_Layer2Saturation",0);
+            EffectMaterialUtility.Sync(mat);
+            Require(Near(Render(),new Color(3,3,3,1),.025f),"Layer HSV runs before colour composition");
+            mat.SetFloat("_Layer2UseHSV",0);
+            Require(Near(Render(),new Color(2,2,3,1),.025f),"Layer 1 HSV does not alter layer 2");
+            mat.SetFloat("_MainUseHSV",0);mat.SetFloat("_Layer2UseHSV",1);
+            Require(Near(Render(),new Color(3,1,1,1),.025f),"Layer 2 HSV does not alter layer 1");
+            mat.SetFloat("_Layer2Enabled",0);EffectMaterialUtility.Sync(mat);
+            mat.SetFloat("_MainUseHSV",1);mat.SetFloat("_MainSaturation",1);mat.SetFloat("_MainHue",1f/3);
+            mat.SetColor("_Color",new Color(1,0,0,.49f));EffectMaterialUtility.ApplyRenderMode(mat,1);
+            Require(Near(Render(),camera.backgroundColor,.025f),"Layer HSV preserves cutout alpha");
+            mat.SetColor("_Color",new Color(1,0,0,.51f));mat.SetFloat("_MainValue",0);
+            Require(Render().maxColorComponent<.01f,"Layer HSV zero value preserves opaque coverage");
+        }
+        finally
+        {
+            if(mat!=null)UnityEngine.Object.DestroyImmediate(mat);
+            mat=saved;subject.GetComponent<Renderer>().sharedMaterial=mat;
+        }
+    }
+
     private static void ValidateMatCapAndRim(Light light,Texture2D gradient)
     {
         Material saved=mat;
@@ -538,6 +607,29 @@ public static class EffectBIRPValidation
             Require(visible>200&&different<actual.Length*.005f,message+" (pixel differences "+different+")");
         }
         finally{filter.sharedMesh=mesh;UnityEngine.Object.DestroyImmediate(reference);}
+    }
+
+    private static void ValidateInteriorStencilMask(Material source)
+    {
+        var material=new Material(source);material.SetFloat("_OutlineWidth",.08f);
+        var old=subject.GetComponent<Renderer>().sharedMaterial;
+        subject.GetComponent<Renderer>().sharedMaterial=material;
+        var other=GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        other.transform.position=new Vector3(.25f,.2f,.12f);other.transform.localScale=Vector3.one*.65f;
+        other.GetComponent<Renderer>().sharedMaterial=material;
+        try
+        {
+            material.SetFloat("_EnableOutline",0);Render();Color[] baseline=readback.GetPixels();
+            material.SetFloat("_EnableOutline",1);Render();Color[] masked=readback.GetPixels();
+            int intrusions=0,pixels=0;
+            for(int i=0;i<baseline.Length;i++)
+            {
+                if(!Near(baseline[i],new Color(.2f,.55f,.7f,1),.03f))continue;
+                pixels++;if(!Near(masked[i],baseline[i],.03f))intrusions++;
+            }
+            Require(pixels>500&&intrusions==0,"Stencil inner mask suppresses intersecting internal hulls");
+        }
+        finally{subject.GetComponent<Renderer>().sharedMaterial=old;UnityEngine.Object.DestroyImmediate(other);UnityEngine.Object.DestroyImmediate(material);}
     }
 
     private static Color Render()

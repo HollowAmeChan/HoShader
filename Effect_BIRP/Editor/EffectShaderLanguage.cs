@@ -13,6 +13,7 @@ namespace HoShader.EffectBIRP.Editor
             { "header.presets", new[] { "预设", "Presets" } },
             { "panel.surface", new[] { "表面", "Surface" } },
             { "panel.colors", new[] { "主色", "Main Colours" } },
+            { "section.layerHSV", new[] { "HSV", "HSV" } },
             { "panel.lighting", new[] { "光影", "Lighting" } },
             { "panel.rendering", new[] { "渲染", "Rendering" } },
             { "section.surface", new[] { "基本设置", "Basic" } },
@@ -52,7 +53,7 @@ namespace HoShader.EffectBIRP.Editor
             { "tooltip.enableComponent", new[] { "启用组件", "Enable Component" } },
             { "tooltip.compileProperty", new[] { "编译功能", "Compile Feature" } },
             { "tooltip.resetSection", new[] { "恢复默认", "Reset to Defaults" } },
-            { "tooltip.stencil.inner", new[] { "显示本体并写入模板，关闭描边；队列 2000。", "Draw the surface and write stencil, with outline disabled; queue 2000." } },
+            { "tooltip.stencil.inner", new[] { "显示本体并写入模板，默认关闭描边；手动启用后排除本体区域，避免内部壳面露出。队列 2000。", "Draw the surface and write stencil; outline defaults off. When enabled, exclude the surface region to suppress internal hulls. Queue 2000." } },
             { "tooltip.stencil.outer", new[] { "仅绘制描边，排除内侧模板区域；队列 2001。", "Draw only the outline, excluding the inner stencil region; queue 2001." } },
             { "tooltip.stencil.reset", new[] { "恢复预设涉及的模板、渲染模式、队列和描边参数，保留其他材质配置。", "Reset stencil, render mode, queue and outline parameters changed by these presets; preserve other material settings." } }
         };
@@ -172,6 +173,11 @@ namespace HoShader.EffectBIRP.Editor
             { "Tex", new[] { "颜色", "Colour" } },
             { "Color", new[] { "颜色", "Colour" } },
             { "ColorB", new[] { "亮端颜色", "Light Colour" } },
+            { "UseHSV", new[] { "启用", "Enable" } },
+            { "Hue", new[] { "色相", "Hue" } },
+            { "Saturation", new[] { "饱和度", "Saturation" } },
+            { "Value", new[] { "明度", "Value" } },
+            { "HueSpeed", new[] { "流动速度", "Hue Speed" } },
             { "ColorMode", new[] { "着色", "Colour Source" } },
             { "Ramp", new[] { "渐变", "Ramp" } },
             { "Mapping", new[] { "方式", "Mode" } },
@@ -285,6 +291,11 @@ namespace HoShader.EffectBIRP.Editor
             if(name=="_MatCapApplyTransparency"||name=="_RimApplyTransparency")
                 return IsEnglish ? "Also scale effect strength by surface alpha in transparent modes." : "在透明模式下，额外按表面透明度衰减效果强度。";
             string suffix=LayerSuffix(name);
+            if(suffix=="UseHSV")return IsEnglish ? "Adjust this layer after sampling and tinting, before blending; preserve alpha." : "调整本层采样与着色后的颜色，再参与层间混合；透明度不变。";
+            if(suffix=="Hue")return IsEnglish ? "Hue offset from 0 to 1 for one full rotation; animatable." : "0～1 为一圈色相偏移，可独立打动画。";
+            if(suffix=="Saturation")return IsEnglish ? "Saturation multiplier; 1 is unchanged. Preserve this layer's HDR peak." : "饱和度倍率，1 为原值，0 为灰度；保留本层 HDR 峰值。";
+            if(suffix=="Value")return IsEnglish ? "HDR value multiplier. The number field accepts values above 2." : "明度倍率，保留 HDR 范围；数值框可输入大于 2 的值。";
+            if(suffix=="HueSpeed")return IsEnglish ? "Hue cycles per second; 0 is static, negative reverses. Independent for this layer." : "本层每秒色相循环圈数，0 静止，负值反向；与本层色相偏移叠加。";
             if(suffix=="Rotation" || suffix=="Euler")
                 return IsEnglish ? "Rotation in degrees." : "角度单位为度。";
             if(suffix=="Scroll")

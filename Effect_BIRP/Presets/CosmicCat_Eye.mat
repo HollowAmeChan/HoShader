@@ -254,7 +254,7 @@ Material:
     - _OutlineFixedWidth: 0
     - _OutlineLighting: 1
     - _OutlineShadow: 0
-    - _OutlineStencilComp: 8
+    - _OutlineStencilComp: 6
     - _OutlineStencilFail: 0
     - _OutlineStencilPass: 2
     - _OutlineStencilReadMask: 1
