@@ -1,0 +1,15 @@
+{
+  "name": "com.hoshader.zmd-urp",
+  "version": "0.1.0",
+  "displayName": "HoShader Endfield URP",
+  "description": "Endfield character material reconstruction and independent renderer integration contracts for HoShader URP. / 终末地角色材质复刻与独立渲染扩展接口。",
+  "license": "Refer to LICENSE.md",
+  "unity": "6000.3",
+  "author": {
+    "name": "Hollow"
+  },
+  "keywords": ["shader", "character", "npr", "endfield", "urp"],
+  "dependencies": {
+    "com.unity.render-pipelines.universal": "17.3.0"
+  }
+}

@@ -1,0 +1,328 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace HoShader.ZMD.Tests
+{
+    /// <summary>Opt-in standalone check. Normal preview launches have no validation object or overhead.</summary>
+    public sealed class EndfieldPlayerValidation : MonoBehaviour
+    {
+        [Serializable] sealed class Result
+        {
+            public string schema = "zmd-endfield-player-validation-v1";
+            public bool passed;
+            public string unity;
+            public string utc;
+            public string graphicsDevice;
+            public string graphicsApi;
+            public string scene;
+            public string clip;
+            public string phase;
+            public string failure;
+            public int runtimeFrames;
+            public int renderedCameraFrames;
+            public int skinnedRenderers;
+            public int visibleSkinnedRenderers;
+            public int sampledVertices;
+            public int sampledBones;
+            public int unsupportedMaterials;
+            public int nonFiniteVertices;
+            public float requestedSampleSeconds = .7f;
+            public float actualAnimatorSampleSeconds;
+            public float maximumBoneTravel;
+            public float characterRootTravel;
+            public float characterRootRotationDegrees;
+            public float maximumMeshVertexTravel;
+            public float meanMeshVertexTravel;
+            public float imageLuminanceRange;
+            public float imageDifferentFromCornerRatio;
+            public float imageMagentaRatio;
+            public string screenshot;
+            public List<string> runtimeErrors = new List<string>();
+        }
+
+        Result result;
+        Camera previewCamera;
+        RenderTexture target;
+        string reportPath;
+        int firstFrame;
+        bool completed;
+        double deadline;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void InitializeWhenRequested()
+        {
+            if (!Environment.GetCommandLineArgs().Contains("--endfield-check")) return;
+            var go = new GameObject("Endfield standalone validation");
+            DontDestroyOnLoad(go);
+            go.AddComponent<EndfieldPlayerValidation>();
+        }
+
+        IEnumerator Start()
+        {
+            string[] args = Environment.GetCommandLineArgs();
+            string defaultFolder = Path.GetDirectoryName(Application.dataPath);
+            reportPath = Path.Combine(defaultFolder ?? Application.persistentDataPath, "player-validation.json");
+            for (int i = 0; i < args.Length; ++i)
+            {
+                if (args[i].StartsWith("--endfield-report=", StringComparison.Ordinal))
+                    reportPath = args[i].Substring("--endfield-report=".Length);
+                else if (args[i] == "--endfield-report" && i + 1 < args.Length) reportPath = args[++i];
+            }
+            reportPath = Path.GetFullPath(reportPath);
+            result = new Result
+            {
+                unity = Application.unityVersion,
+                utc = DateTime.UtcNow.ToString("o"),
+                graphicsDevice = SystemInfo.graphicsDeviceName,
+                graphicsApi = SystemInfo.graphicsDeviceType.ToString(),
+                scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().path,
+                phase = "initializing"
+            };
+            Application.logMessageReceived += OnLog;
+            RenderPipelineManager.endCameraRendering += OnSrpCameraRendered;
+            Camera.onPostRender += OnBuiltinCameraRendered;
+            firstFrame = Time.frameCount;
+            deadline = Time.realtimeSinceStartupAsDouble + 90.0;
+            // Drive the iterator manually so failures occurring after a yield still write JSON and an exit code.
+            IEnumerator checks = RunChecks();
+            while (!completed)
+            {
+                bool next;
+                object instruction = null;
+                try
+                {
+                    next = checks.MoveNext();
+                    if (next) instruction = checks.Current;
+                }
+                catch (Exception exception)
+                {
+                    Finish(false, exception.ToString());
+                    next = false;
+                }
+                if (!next) break;
+                yield return instruction;
+            }
+        }
+
+        IEnumerator RunChecks()
+        {
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
+                throw new InvalidOperationException("A real graphics device is required; launch without -nographics.");
+            // Controls.Start must create/play the real Animator graph before any sampling.
+            yield return null;
+            yield return null;
+            Time.timeScale = 1f;
+            var controls = FindFirstObjectByType<EndfieldPreviewControls>();
+            var animator = controls != null ? controls.animator : FindFirstObjectByType<Animator>();
+            previewCamera = controls != null && controls.camera != null ? controls.camera : Camera.main;
+            if (animator == null || animator.runtimeAnimatorController == null)
+                throw new InvalidOperationException("The preview has no Animator with a runtime controller.");
+            if (previewCamera == null || !previewCamera.isActiveAndEnabled)
+                throw new InvalidOperationException("The preview has no active camera.");
+            var clips = controls != null && controls.clips != null && controls.clips.Length > 0
+                ? controls.clips : animator.runtimeAnimatorController.animationClips;
+            var clip = clips.FirstOrDefault(c => c != null && c.name.Contains("ui_overview_loop")) ?? clips.FirstOrDefault(c => c != null);
+            if (clip == null || clip.length < .75f) throw new InvalidOperationException("A complete original motion is required.");
+            if (controls != null)
+            {
+                controls.showControls = false;
+                controls.enabled = false;
+            }
+            animator.enabled = true;
+            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            animator.applyRootMotion = false;
+            animator.speed = 0f;
+            result.clip = clip.name;
+            result.phase = "waiting for Animator graph and rendered frames";
+            target = new RenderTexture(960, 640, 24, RenderTextureFormat.ARGB32) { name = "Endfield validation capture" };
+            if (!target.Create()) throw new InvalidOperationException("Could not allocate validation render target.");
+            previewCamera.targetTexture = target;
+            previewCamera.aspect = 960f / 640f;
+            animator.Play(clip.name, 0, 0f);
+            animator.Update(0f);
+            while (result.renderedCameraFrames < 3)
+            {
+                RequireTime();
+                yield return null;
+            }
+            var state = animator.GetCurrentAnimatorStateInfo(0);
+            if (state.shortNameHash != Animator.StringToHash(clip.name))
+                throw new InvalidOperationException("The requested real clip is not the active Animator state.");
+
+            var renderers = animator.GetComponentsInChildren<SkinnedMeshRenderer>(true)
+                .Where(r => r.enabled && r.gameObject.activeInHierarchy && r.sharedMesh != null).ToArray();
+            if (renderers.Length == 0) throw new InvalidOperationException("No active skinned character meshes found.");
+            result.skinnedRenderers = renderers.Length;
+            Plane[] planes = GeometryUtility.CalculateFrustumPlanes(previewCamera);
+            result.visibleSkinnedRenderers = renderers.Count(r => GeometryUtility.TestPlanesAABB(planes, r.bounds));
+            foreach (var material in renderers.SelectMany(r => r.sharedMaterials).Where(m => m != null).Distinct())
+                if (material.shader == null || !material.shader.isSupported) result.unsupportedMaterials++;
+            var bones = renderers.SelectMany(r => r.bones).Where(b => b != null).Distinct().ToArray();
+            result.sampledBones = bones.Length;
+            Vector3[] baselineBones = bones.Select(b => b.position).ToArray();
+            Vector3 baselineRootPosition = animator.transform.position;
+            Quaternion baselineRootRotation = animator.transform.rotation;
+            Vector3[][] baseline = Bake(renderers);
+            result.sampledVertices = baseline.Sum(v => v.Length);
+            float startNormalized = animator.GetCurrentAnimatorStateInfo(0).normalizedTime;
+            animator.speed = 1f;
+            result.phase = "sampling 0.7 seconds of real Animator playback";
+            while ((animator.GetCurrentAnimatorStateInfo(0).normalizedTime - startNormalized) * clip.length < result.requestedSampleSeconds)
+            {
+                RequireTime();
+                yield return null;
+            }
+            animator.speed = 0f;
+            result.actualAnimatorSampleSeconds = (animator.GetCurrentAnimatorStateInfo(0).normalizedTime - startNormalized) * clip.length;
+            // Let skinning and the final camera image catch up with the sampled pose.
+            int renderedAtSample = result.renderedCameraFrames;
+            while (result.renderedCameraFrames < renderedAtSample + 2)
+            {
+                RequireTime();
+                yield return null;
+            }
+            for (int i = 0; i < bones.Length; ++i)
+                result.maximumBoneTravel = Mathf.Max(result.maximumBoneTravel, Vector3.Distance(baselineBones[i], bones[i].position));
+            result.characterRootTravel = Vector3.Distance(baselineRootPosition, animator.transform.position);
+            result.characterRootRotationDegrees = Quaternion.Angle(baselineRootRotation, animator.transform.rotation);
+            Vector3[][] final = Bake(renderers);
+            double totalTravel = 0;
+            for (int mesh = 0; mesh < final.Length; ++mesh)
+                for (int vertex = 0; vertex < final[mesh].Length; ++vertex)
+                {
+                    Vector3 p = final[mesh][vertex];
+                    if (!Finite(p)) { result.nonFiniteVertices++; continue; }
+                    float travel = Vector3.Distance(p, baseline[mesh][vertex]);
+                    result.maximumMeshVertexTravel = Mathf.Max(result.maximumMeshVertexTravel, travel);
+                    totalTravel += travel;
+                }
+            result.meanMeshVertexTravel = (float)(totalTravel / Math.Max(1, result.sampledVertices));
+            result.phase = "checking the rendered camera image";
+            CaptureImage();
+            var failures = new List<string>();
+            if (result.maximumBoneTravel < .0001f) failures.Add("Skinned bones are static.");
+            if (result.maximumMeshVertexTravel < .0001f) failures.Add("The real skinned mesh is static.");
+            if (result.maximumMeshVertexTravel > 10f) failures.Add("The skinned mesh moved beyond plausible character scale.");
+            if (result.nonFiniteVertices != 0) failures.Add("Non-finite skinned vertices.");
+            if (result.visibleSkinnedRenderers == 0) failures.Add("The character is outside the camera frustum.");
+            if (result.unsupportedMaterials != 0) failures.Add("Unsupported or missing character shaders.");
+            if (result.imageLuminanceRange < .02f || result.imageDifferentFromCornerRatio < .01f)
+                failures.Add("Camera output is blank or nearly uniform.");
+            if (result.imageMagentaRatio > .1f) failures.Add("Camera output contains excessive shader-error magenta.");
+            if (result.runtimeErrors.Count != 0) failures.Add("Runtime errors were logged.");
+            Finish(failures.Count == 0, string.Join(" ", failures));
+        }
+
+        Vector3[][] Bake(SkinnedMeshRenderer[] renderers)
+        {
+            var resultVertices = new Vector3[renderers.Length][];
+            var mesh = new Mesh();
+            try
+            {
+                for (int i = 0; i < renderers.Length; ++i)
+                {
+                    mesh.Clear();
+                    renderers[i].BakeMesh(mesh);
+                    resultVertices[i] = mesh.vertices;
+                }
+            }
+            finally { Destroy(mesh); }
+            return resultVertices;
+        }
+
+        void CaptureImage()
+        {
+            var previous = RenderTexture.active;
+            var image = new Texture2D(target.width, target.height, TextureFormat.RGB24, false);
+            try
+            {
+                RenderTexture.active = target;
+                image.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0);
+                image.Apply(false);
+                Color32[] pixels = image.GetPixels32();
+                Color32 corner = pixels[0];
+                float minimum = 1f, maximum = 0f;
+                int different = 0, magenta = 0;
+                foreach (var p in pixels)
+                {
+                    float luminance = (.2126f * p.r + .7152f * p.g + .0722f * p.b) / 255f;
+                    minimum = Mathf.Min(minimum, luminance);
+                    maximum = Mathf.Max(maximum, luminance);
+                    if (Math.Abs(p.r - corner.r) + Math.Abs(p.g - corner.g) + Math.Abs(p.b - corner.b) > 18) different++;
+                    if (p.r > 230 && p.b > 230 && p.g < 25) magenta++;
+                }
+                result.imageLuminanceRange = maximum - minimum;
+                result.imageDifferentFromCornerRatio = (float)different / pixels.Length;
+                result.imageMagentaRatio = (float)magenta / pixels.Length;
+                string folder = Path.GetDirectoryName(reportPath);
+                Directory.CreateDirectory(folder);
+                result.screenshot = Path.Combine(folder, "player-validation.png");
+                File.WriteAllBytes(result.screenshot, image.EncodeToPNG());
+            }
+            finally
+            {
+                RenderTexture.active = previous;
+                Destroy(image);
+            }
+        }
+
+        static bool Finite(Vector3 p)
+        {
+            return !float.IsNaN(p.x) && !float.IsNaN(p.y) && !float.IsNaN(p.z) &&
+                   !float.IsInfinity(p.x) && !float.IsInfinity(p.y) && !float.IsInfinity(p.z);
+        }
+
+        void RequireTime()
+        {
+            if (Time.realtimeSinceStartupAsDouble > deadline)
+                throw new TimeoutException("Timed out waiting for real Animator/camera frames during " + result.phase);
+        }
+
+        void OnSrpCameraRendered(ScriptableRenderContext context, Camera camera)
+        {
+            if (camera == previewCamera) result.renderedCameraFrames++;
+        }
+
+        void OnBuiltinCameraRendered(Camera camera)
+        {
+            if (GraphicsSettings.currentRenderPipeline == null && camera == previewCamera) result.renderedCameraFrames++;
+        }
+
+        void OnLog(string message, string trace, LogType type)
+        {
+            if (result != null && result.runtimeErrors.Count < 20 &&
+                (type == LogType.Error || type == LogType.Exception || type == LogType.Assert))
+                result.runtimeErrors.Add(type + ": " + message);
+        }
+
+        void Finish(bool passed, string failure)
+        {
+            if (completed) return;
+            completed = true;
+            result.passed = passed;
+            result.failure = failure;
+            result.phase = passed ? "complete" : "failed during " + result.phase;
+            result.runtimeFrames = Time.frameCount - firstFrame;
+            Application.logMessageReceived -= OnLog;
+            RenderPipelineManager.endCameraRendering -= OnSrpCameraRendered;
+            Camera.onPostRender -= OnBuiltinCameraRendered;
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(reportPath));
+                File.WriteAllText(reportPath, JsonUtility.ToJson(result, true));
+            }
+            catch (Exception exception)
+            {
+                passed = false;
+                Debug.LogError("Could not write Endfield validation result: " + exception);
+            }
+            Debug.Log("ZMD_PLAYER_VALIDATION " + (passed ? "PASS " : "FAIL ") + reportPath + " " + failure);
+            Application.Quit(passed ? 0 : 1);
+        }
+    }
+}

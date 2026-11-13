@@ -55,3 +55,15 @@ Desktop.ini
 _Release/skin-lut-*.log
 _Release/fuzz-*.log
 _Release/fuzz-validation/
+
+# Endfield package documentation/tools; local game assets stay in ignored test projects.
+!ZMD_URP/Documentation~/
+!ZMD_URP/Tools~/
+!/Tests~/
+/Tests~/*
+!/Tests~/ZMD_URP/
+/Tests~/ZMD_URP/*
+!/Tests~/ZMD_URP/.gitignore
+!/Tests~/ZMD_URP/README.md
+!/Tests~/ZMD_URP/Editor/
+!/Tests~/ZMD_URP/Runtime/
