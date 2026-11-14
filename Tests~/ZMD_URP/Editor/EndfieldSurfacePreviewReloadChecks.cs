@@ -38,6 +38,10 @@ namespace HoShader.ZMD.Tests
                 string output=Path.GetFullPath(args[at+1]);if(Directory.Exists(output))throw new IOException("Preserve historical output: "+output);
                 Directory.CreateDirectory(output);report=new Report{output=output,startedUtc=DateTime.UtcNow.ToString("O")};
                 EditorSceneManager.OpenScene(Scene);Check(!UnityEngine.SceneManagement.SceneManager.GetActiveScene().isDirty,"saved scene initially clean");
+                EndfieldPreviewControlChecks.Verify(report.output);
+                Check(true,"runtime Start and visor toggles keep unsupported shadow overlays disabled");
+                EndfieldHairTMaterialChecks.Verify(report.output);
+                Check(true,"independent saved HairT material/state/texture checks passed without source edits");
                 inputHashes=Directory.GetFiles("Assets/EndfieldPreview","*",SearchOption.AllDirectories).ToDictionary(p=>p,HashFile);
                 report.sceneBefore=HashFile(Scene);Validate();
                 phase=0;ticks=0;EditorApplication.update+=Tick;EditorApplication.QueuePlayerLoopUpdate();

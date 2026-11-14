@@ -25,7 +25,7 @@ namespace HoShader.ZMDURP.Editor
             new[] { "_EyeNative", "_EyeParallax", "_EyeMatcap", "_EyeMatcapColor", "_EyeMatcapStrength", "_EyeMatcapNormalScale", "_EyeHighlightColor", "_EyeHighlightStrength", "_EyeScatteringColor", "_EyeScatteringStrength", "_EmissionMap", "_EmissionColor", "_EmissionStrength" },
             new[] { "_RimColor", "_RimPower", "_RimStrength", "_MatcapMap", "_MatcapColor", "_MatcapStrength", "_Iridescence", "_IridescencePower", "_SkinSSSColor", "_SkinSSSStrength", "_SkinSSSRange", "_OutlineMask", "_OutlineStrength", "_OutlineWidth", "_OutlineOffsetZ", "_OutlineAverageNormal", "_OutlineMaskEnable", "_OutlineColorBrightness", "_OutlineColorSaturation", "_OutlineColor" },
             new[] { "_ExternalSelfShadow", "_ExternalScreenRim", "_ExternalHairShadow", "_ExternalGI" },
-            new[] { "_DebugMode" }
+            new[] { "_DebugMode", "_RenderStateMode", "_SrcBlend", "_DstBlend", "_AlphaSrcBlend", "_AlphaDstBlend", "_ZWrite", "_ZTest" }
         };
 
         private static readonly Dictionary<string, string[]> Labels = new Dictionary<string, string[]>
@@ -34,6 +34,13 @@ namespace HoShader.ZMDURP.Editor
             { "_BaseMap", new[] { "基础色贴图", "Base Map" } }, { "_BaseColor", new[] { "基础色", "Base Color" } },
             { "_BumpMap", new[] { "法线贴图", "Normal Map" } }, { "_BumpScale", new[] { "法线强度", "Normal Strength" } },
             { "_NormalEncoding", new[] { "法线编码", "Normal Encoding" } },
+            { "_RenderStateMode", new[] { "渲染状态模式", "Render State Mode" } },
+            { "_SrcBlend", new[] { "RGB 源混合", "RGB Source Blend" } },
+            { "_DstBlend", new[] { "RGB 目标混合", "RGB Destination Blend" } },
+            { "_AlphaSrcBlend", new[] { "Alpha 源混合", "Alpha Source Blend" } },
+            { "_AlphaDstBlend", new[] { "Alpha 目标混合", "Alpha Destination Blend" } },
+            { "_ZWrite", new[] { "写入深度", "Depth Write" } },
+            { "_ZTest", new[] { "深度测试", "Depth Test" } },
             { "_PackedMap", new[] { "打包贴图", "Packed Map" } }, { "_UsePackedMap", new[] { "使用打包贴图", "Use Packed Map" } },
             { "_Metallic", new[] { "金属度", "Metallic" } }, { "_Roughness", new[] { "粗糙度", "Roughness" } },
             { "_Reflectivity", new[] { "反射率（未使用 P 贴图时）", "Reflectivity (Without P Map)" } },
@@ -215,7 +222,20 @@ namespace HoShader.ZMDURP.Editor
                 });
                 Section(8, "渲染与调试", "Rendering & Debug", false, () =>
                 {
-                    Property("_DebugMode"); editor.EnableInstancingField(); editor.RenderQueueField();
+                    Property("_DebugMode");
+                    EditorGUI.BeginChangeCheck();
+                    Property("_RenderStateMode");
+                    if (EditorGUI.EndChangeCheck() && properties.TryGetValue("_RenderStateMode", out MaterialProperty changedStateMode)
+                        && !changedStateMode.hasMixedValue && changedStateMode.floatValue < .5f) ValidateTargets(true);
+                    if (properties.TryGetValue("_RenderStateMode", out MaterialProperty stateMode)
+                        && (stateMode.hasMixedValue || stateMode.floatValue > .5f))
+                    {
+                        Property("_SrcBlend"); Property("_DstBlend");
+                        Property("_AlphaSrcBlend"); Property("_AlphaDstBlend");
+                        Property("_ZWrite"); Property("_ZTest");
+                        EditorGUILayout.HelpBox(T("显式模式保留混合、深度与 pass 开关。深度测试须匹配当前管线是否有预深度；此开关不会生成原游戏渲染阶段。", "Explicit mode preserves blend, depth and pass states. Depth tests must match the current pipeline's depth prepass; this mode does not generate the original render stages."), MessageType.None);
+                    }
+                    editor.EnableInstancingField(); editor.RenderQueueField();
                     if (GUILayout.Button(T("根据表面模式同步混合与队列", "Synchronize blend state and queue")))
                     {
                         editor.RegisterPropertyChangeUndo("Endfield rendering state"); ValidateTargets(true);
@@ -342,7 +362,7 @@ namespace HoShader.ZMDURP.Editor
                             default: material.SetFloat(name, defaults.GetFloat(name)); break;
                         }
                     }
-                    if (group == 0) EndfieldMaterialUtility.Validate(material, true);
+                    if (group == 0 || group == 8) EndfieldMaterialUtility.Validate(material, true);
                     if (group == 4)
                     {
                         if (material.GetFloat("_StrokeOn") > 0.5f) material.EnableKeyword("_STROKE_ON");

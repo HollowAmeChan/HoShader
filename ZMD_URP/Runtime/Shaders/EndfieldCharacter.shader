@@ -175,9 +175,13 @@ Shader "HoShader/Endfield/URP/Character"
         _Cutoff("Alpha Cutoff", Range(0,1)) = 0.5
         [Enum(UnityEngine.Rendering.CullMode)] _Cull("Cull", Float) = 2
         [Enum(Opaque,0,Transparent,1)] _Surface("Surface", Float) = 0
-        [HideInInspector] _SrcBlend("Src Blend", Float) = 1
-        [HideInInspector] _DstBlend("Dst Blend", Float) = 0
-        [HideInInspector] _ZWrite("Z Write", Float) = 1
+        [Enum(SurfacePreset,0,Explicit,1)] _RenderStateMode("Render State Mode", Float) = 0
+        [Enum(UnityEngine.Rendering.BlendMode)] _SrcBlend("RGB Source Blend", Float) = 1
+        [Enum(UnityEngine.Rendering.BlendMode)] _DstBlend("RGB Destination Blend", Float) = 0
+        [Enum(UnityEngine.Rendering.BlendMode)] _AlphaSrcBlend("Alpha Source Blend", Float) = 1
+        [Enum(UnityEngine.Rendering.BlendMode)] _AlphaDstBlend("Alpha Destination Blend", Float) = 0
+        [ToggleUI] _ZWrite("Depth Write", Float) = 1
+        [Enum(UnityEngine.Rendering.CompareFunction)] _ZTest("Depth Test", Float) = 4
         // Keep the debug selector as an integer range: Unity 6's built-in Enum
         // drawer rejects this many labeled values before the custom GUI runs.
         [IntRange] _DebugMode("Debug", Range(0,19)) = 0
@@ -199,8 +203,9 @@ Shader "HoShader/Endfield/URP/Character"
         {
             Name "ForwardLit"
             Tags { "LightMode"="UniversalForwardOnly" }
-            Blend [_SrcBlend] [_DstBlend]
+            Blend [_SrcBlend] [_DstBlend], [_AlphaSrcBlend] [_AlphaDstBlend]
             ZWrite [_ZWrite]
+            ZTest [_ZTest]
             HLSLPROGRAM
             #pragma vertex EndfieldVertex
             #pragma fragment EndfieldFragment

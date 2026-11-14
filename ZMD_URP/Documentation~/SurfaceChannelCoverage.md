@@ -1,20 +1,20 @@
 # 女管理员表面通道覆盖与验收边界
 
-更新：2026-11-15；原 build `20261016_66da2b09`。本表依据本机逐材质只读审计快照（本机 03:39），区分资源库存、保存绑定、HLSL 消费路径和实际画面验收。**有资源、有消费者或受控测试通过，都不等于角色渲染闭合。** 原资源、原着色器与大体积报告留在隔离目录，不复制进 UPM。
+更新：2026-11-15；原 build `20261016_66da2b09`。本表依据初始只读快照及补回 HairT 后的 04:37 完整重建、逐槽复查，区分资源库存、保存绑定、HLSL 消费路径和实际画面验收。**有资源、有消费者或受控测试通过，都不等于角色渲染闭合。** 原资源、原着色器与大体积报告留在隔离目录，不复制进 UPM。
 
 当前优先级是贴图、颜色与常规材质效果，再验证带动作的实际预览。复杂阴影暂缓为待办；暂缓不是已还原，也不阻塞先修正常规输入。表中的“已接”只指本轮核对的绑定、ST、参数和源码消费者，不作为完整效果 PASS。
 
-## 57 / 50 / 9 / 44 / 47 分别代表什么
+## 57 / 50 / 10 / 50 / 55 分别代表什么
 
 | 数量 | 统计口径 | 不能据此宣称的内容 |
 |---:|---|---|
 | 57 | 10 个原 actor 材质全部非空纹理槽，包含其他 pass 与关闭变体的库存 | 57 个槽都在当前 Forward 中生效 |
 | 50 | 各材质选定原 Forward PS 实际采样的槽；57−50 的 7 槽属于其他 pass 或关闭分支 | 全 pass 或所有变体已覆盖 |
-| 9 | 当前保存的独立 `.mat`；10 个源材质中 HairT 尚未实例化 | opaque Hair 可以代替 HairT 验收 |
-| 44 | 这 9 个实例对应的原 Forward 采样槽，全部绑定正确且有当前 HLSL 消费路径；50−HairT 的 6 槽=44 | 44 个效果都有非零贡献；其中 Emotion 原 Blend=0 |
-| 47 | 当前已映射非空槽的 GUID/ST 全部匹配，47/47；比 44 多 Outline×2 和关闭的 Stroke×1 | 47 个槽都被本次 Forward 消费，或资源绑定等于整帧一致 |
+| 10 | 当前保存的独立主体 `.mat`；已恢复同一个头发 renderer 的 Hair/HairT 两个材质槽 | HairT 已复现原目标、深度与透明合成阶段 |
+| 50 | 这 10 个实例对应的原 Forward 采样槽，全部有正确 GUID/ST 和当前 HLSL 消费路径；原来 44 个加 HairT 的 6 个 | 50 个效果都有非零或可见贡献；Emotion 原 Blend=0，当前 HairT 补槽对照 RGB 没有变化 |
+| 55 | 当前已映射非空槽的 GUID 全匹配；其中 50 个 Forward 槽的 ST 也全部匹配。比 50 多 Outline×3 和关闭的 Stroke×2 | 55 个槽都被本次 Forward 消费，或资源绑定等于整帧一致；剩下两个 HairBrowMask 属于另 pass |
 
-本轮没有重跑实际 GPU uniform、原始纹理 payload、模型顶点切线、其他 pass 或同帧整图验收。逐槽原资源、原采样位置、目标 GUID/ST、参数和输入 SHA 均在完整 JSON 中。
+初始 03:39 只读审计的历史口径为 9/44/47，报告保留不覆盖。更新后的 10/50/55 在 `SurfacePriorityPreview-20261115-043714/channel-audit/surface-channel-audit.json` 复查通过，SHA256 `E66CA02BCFED9EFCFA4148F2607091CD158EB0F59EDA3C5201A3ED47E14159CE`。04:37 的两视图 scene-linear RGBA 与 04:18 输出逐字节相同，既有四份原304颜色候选仍使用相同输入。该逐槽审计仍不是实际 GPU uniform、其他 pass 或原游戏同帧整图验收。真实预览、原切线恢复与保存重开检查另见 [OriginalTangentsAndHairT.md](OriginalTangentsAndHairT.md)。
 
 ## 各家族的原槽、通道与当前状态
 
@@ -26,9 +26,9 @@
 | Face | Base RGB、A 为 AO；`_SDFMask`/CMM RGBA；`_SDFLightmap` RGBA；RD RGBA、LUT RGB；`_HighlightMap` RGB；`_EmotionMap` RGBA；`_OutlineMask` 另 pass | SkinNative=1；源无 NORMALMAP 且空槽，当前 Bump=0；SDF/CMM/RD/LUT/Highlight/Emotion 本地路径已接；Highlight 映射 `_FaceLipMap` | CMM/SDF 部分贡献依赖 CP、screen/role/depth 等 producer；Emotion keyword 开但 Blend=0，动态表情需真实控制；Outline 不属于本次 Forward 验收 |
 | Brow | Base RGBA；RD RGBA；LUT RGB | Eye 家族但 EyeNative=0；RD/LUT=1；Bump/Matcap/Highlight/Scattering/Parallax=0，与源一致 | 不应为“补效果”开启源未用分支；整帧对照未完成 |
 | Iris | Base RGB、A×BaseColor.A 为 scattering；RD RGBA；`_MatcapTex` RGBA：`tex.rgb×Color.a + tex.a×Color.rgb`，再乘 insideIris | EyeNative=1；Matcap/Highlight/Scattering=1；Parallax=.03、MatcapNormalScale=.9；Matcap 映射 `_EyeMatcap` | Matcap A 是有效混合数据，不能按普通透明 alpha 丢弃；最终几何/视线/颜色仍待实际预览核对 |
-| Cloth01–04 | Base RGBA；Bump `(R×A,G)`；`_MetallicGlossMap` R metallic/G reflectivity/B AO/A smoothness；RD RGBA、RS RGB；Cloth04 `_EmissionMap` RGB | Packed/RD/RS/Bump=1；Packed R/A 不再二乘 scalar；Cloth02 透明、Cloth03 AlphaClip=1；Cloth04 EmissionStrength=3，其他=0 | 原切线与当前重算结果未比较；透明排序、目标镜头采样和全帧仍待验证 |
-| Hair | Base RGBA；Packed R 为 tangent-frame blend/G reflectivity/B AO/A 次各向异性强度，R **不是 metallic**；`_SplitNormalMap` RG diffuse、BA spec normal；RD RGBA、RS RGB；`_LineMap` R；另有 Outline/HairBrowMask/Stroke | HairNative=1；Packed/HN diffuse/HN spec/RD/RS/SpecularLine=1；Line ST scale=(6,1)、offset=(1,0)；Stroke=0 | 当前选定 Forward 的 6 槽已接；原切线/动态 TBN 未比较；HairBrowMask 无当前消费者，须另 pass；Outline 独立验收 |
-| HairT | 原 9 个非空槽：Base、RD、HairBrowMask、Line、Packed、Outline、RS、SplitNormal、Stroke；其中选定 Forward 消费 6 槽 | 原程序和资源库存已找到 | **尚无独立 HairT `.mat`，import 状态为 not-instantiated**；需先确认原子网格/材质槽和透明状态，再实例化验证，不能借 opaque Hair 代验 |
+| Cloth01–04 | Base RGBA；Bump `(R×A,G)`；`_MetallicGlossMap` R metallic/G reflectivity/B AO/A smoothness；RD RGBA、RS RGB；Cloth04 `_EmissionMap` RGB | Packed/RD/RS/Bump=1；Packed R/A 不再二乘 scalar；Cloth02 透明、Cloth03 AlphaClip=1；Cloth04 EmissionStrength=3，其他=0；Cloth02/03/04 原切线已恢复 | Cloth01 有导入角点属性冲突，暂不改；透明排序、目标镜头采样和全帧仍待验证 |
+| Hair | Base RGBA；Packed R 为 tangent-frame blend/G reflectivity/B AO/A 次各向异性强度，R **不是 metallic**；`_SplitNormalMap` RG diffuse、BA spec normal；RD RGBA、RS RGB；`_LineMap` R；另有 Outline/HairBrowMask/Stroke | HairNative=1；Packed/HN diffuse/HN spec/RD/RS/SpecularLine=1；Line ST scale=(6,1)、offset=(1,0)；Stroke=0；原 packed 切线已恢复 | 当前选定 Forward 的 6 槽已接；静态切线恢复不等于原游戏同帧动态 TBN；HairBrowMask 无当前消费者，须另 pass；Outline 独立验收 |
+| HairT | 原 9 个非空槽：Base、RD、HairBrowMask、Line、Packed、Outline、RS、SplitNormal、Stroke；其中选定 Forward 消费 6 槽 | **已独立实例化并恢复原 hair renderer 的 slot1**，共用网格/骨骼；6 槽 GUID/ST 全匹配；保留原 Surface/Blend/独立 alpha blend/queue/ZWrite/ZTest 数值 | 两次实帧 HairT 与 opaque 的目标身份不同，当前只接普通透明适配。两视图的本地开槽前后 RGB 完全相同，不能称可见效果完成，也不把 ZTest 改错来强出差异；under-brow、目标/深度与专用 producer 保留接口待办 |
 
 Face 的通道细节不能压成一张“明暗遮罩”：
 
@@ -42,10 +42,11 @@ Face 的通道细节不能压成一张“明暗遮罩”：
 ## 仍需完成的常规输入与呈现合同
 
 - **捕获 mip bias 已进入实际保存预览。** 两帧20个真实draw及两份原始CB窗口经严格身份/哈希/位模式核验后，隔离导入器配置profile为−1，Publisher通过独立 `_EndfieldNativeSurfaceSampling=(1,-1,0,0)` 发布到renderer和已有非空index MPB；默认关闭时继续使用camera API/URP回退，不覆盖URP全局。Base/Normal/Packed/Emission/Emotion/Highlight/CMM/Matcap使用原SampleBias，Hair LineMap仍无bias，RD/RS/SDF/LUT固定LOD0。新100 draw/400观测及22项profile/优先级检查（含6次GPU draw）通过；新预览24幅输出、三段真实动作和保存重开50检查也通过，详见下文运行记录。这些结果仍不等于原游戏最终画面一致。
-- **原切线尚未闭合。** 当前 FBX 审计有 12 个 geometry、0 个 tangent layer。Unity 导入/重算的切线尚未与原 VB tangent、符号解码和动画后 TBN 按顶点比较；不能因 normal/HN 纹理已接便宣称 Hair/Cloth 最终法线表现等价。
+- **四个可确定网格的原切线已恢复。** 原 FBX 有 12 个 geometry、0 个 tangent layer；原 VS 从 NORMAL.x 的 packed32 解码 basis，并非读取 stride0 TANGENT fallback。Hair01、Cloth02/03/04 通过完整有向三角形及逐角点 P/UV/normal 验证，克隆网格仅替换 T；保存和重开后的 P/N/UV/索引与旧基线逐位相同，T 与原数学解码侧车逐位相同。Cloth01 另有 22 个三角形角点属性冲突，仍用原导入网格。未宣称原 GPU float32 运算逐位或同帧动态 TBN 等价。
 - **HairBrowMask 属于另 pass。** 原 Hair 的 `_DRAW_UNDER_BROW` 需恢复 pass、stencil 和排序合同；选定 Forward PS 本身没有读取这张图，不应随意塞入 diffuse/specular。
 - **完整原 post 是 Uber352，不是304。** 原 `BLOOM,VIGNETTE` 路由为 pass/native/parameter=`0/352/64`，PS SHA256 `AB47BE6896022308B646557F6AC329DD1D6AB9750E3DDDE0A4497091EC6B7F49`。现有 NativePost 的受控实现是刻意关闭 Bloom 的304路由（`0/304/16`），不能冒称完整352；352 的 t1 是 Bloom、t2 是 LUT，304 的 t1 才是 LUT。
 - 当前预览使用持久化的标准 **Neutral 临时显示适配**，没有另加 EV/contrast/custom Bloom。它不是原 LUT/Bloom，不能用它验收最终材质颜色。原 LUT authored 目标为 N32、1024×32、RGBA16F、non-sRGB；原环境 phase winner、live global exposure、原 Bloom 链和输出编码仍有独立边界，详见 `OriginalPostInputAudit.md`。
+- 两视图 × 两份完整原 LUT 的 **原始304无Bloom离线候选** 已在新 scene-linear 输出上重放，位于 `TestResults/HairTSurfaceColorCandidates-20261115-042158/`。这些只是显示变换候选，没有作为默认场景的原后处理，也不认定任一 LUT 为实帧 winner。颜色差异应先隔离显示变换，不能靠乱改 BaseColor、加 EV 或硬开未用通道补偿。
 
 ## 保持源值，不为用齐资源而硬开分支
 
@@ -60,7 +61,7 @@ Face 的通道细节不能压成一张“明暗遮罩”：
 
 ## 本机完整证据与 SHA256
 
-以下为报告位置与摘要，不包含原资源内容。审计器只读，审计输入 SHA 前后不变；本覆盖说明的建立未启动 Unity/游戏，也未执行新 GPU 验收。
+以下为初始只读审计报告位置与摘要，不包含原资源内容。初始审计本身未启动 Unity/游戏；后续实际 Unity 构建、GPU 预览和重开验证另列于上文及 `OriginalTangentsAndHairT.md`，不能混为同一次运行。两阶段均未重新操作游戏或抓帧。
 
 | 完整路径 | SHA256 |
 |---|---|

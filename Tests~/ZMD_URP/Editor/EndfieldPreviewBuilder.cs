@@ -445,7 +445,31 @@ namespace HoShader.ZMD.Tests
                 // Source helper shadow overlays need capture/depth identity integration; keep the actual meshes disabled until adapted.
                 if(r.sharedMaterials.Any(m=>m.GetFloat("_MaterialType")==5))r.enabled=false;
             }
-            materials=dictionary.Values.ToArray();
+            var convertedMaterials=dictionary.Values.ToList();
+            if(UseOriginalModel)
+            {
+                const string hairName="S_actor_endminf_hair_01_lod0";
+                const string hairTName="M_actor_endminf_hairt_01";
+                var hair=renderers.Single(r=>r.name==hairName);
+                Check(hair.sharedMesh.subMeshCount==1&&hair.sharedMaterials.Length==1,
+                    "Source HairT adapter starts from the identified one-submesh imported hair renderer");
+                // The source renderer has two materials on one submesh. Unity
+                // repeats the last submesh for the extra material, preserving
+                // one skin, one mesh and the original material-slot structure.
+                // Import by exact identity, without opaque/legacy heuristics.
+                var hairT=new Material(Shader.Find("HoShader/Endfield/URP/Character")){name=hairTName+"_ZMD"};
+                Check(EndfieldOriginalMaterials.Apply(hairT,hairTName,results),"Original independent HairT material inputs imported");
+                EndfieldMaterialUtility.Validate(hairT,false);
+                EndfieldOriginalMaterials.ApplyRenderState(hairT,hairTName);
+                AssetDatabase.CreateAsset(hairT,Generated+"/Materials/"+hairT.name+".mat");
+                hair.sharedMaterials=new[]{hair.sharedMaterials[0],hairT};
+                convertedMaterials.Add(hairT);
+                File.WriteAllText(Path.Combine(results,"hairt-preview-boundary.txt"),
+                    "Restored source Hair/HairT slots on the same one-submesh skinned renderer; independent native texture/parameter import.\n"
+                    +"Source-authored transparent blend, alpha blend, queue, depth-write, depth-test and cull are a local adapter, not a captured live state descriptor.\n"
+                    +"Original target identity switch, depth/AutoRim/under-brow/outline stencil and full producer contracts remain open. Cast shadows remain disabled.\n");
+            }
+            materials=convertedMaterials.ToArray();
             Check(renderers.All(r=>r.shadowCastingMode==ShadowCastingMode.Off) && key.shadows==LightShadows.None,
                 "Realtime cast shadows suspended for texture/channel/color study; native caster interfaces retained");
             File.WriteAllText(Path.Combine(results,"surface-preview-policy.txt"),
@@ -473,6 +497,10 @@ namespace HoShader.ZMD.Tests
             else {basis.CalibrateFromRoot();basis.Apply();}
             if(UseOriginalModel)
             {
+                // The FBX carries normals but no authored tangent layer.
+                // Restore only the four topology-verified packed source bases;
+                // the ambiguous Cloth01 seam mapping remains untouched.
+                EndfieldOriginalTangents.Configure(character,Generated,results);
                 // Native producer + exact renderer PPtrs select each frame.
                 // Exported bone-local axes are corrected from actual rest
                 // matrices after a multi-bone coordinate-consistency check.

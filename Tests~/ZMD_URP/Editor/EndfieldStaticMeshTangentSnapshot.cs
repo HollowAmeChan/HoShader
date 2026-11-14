@@ -17,6 +17,8 @@ namespace HoShader.ZMD.Tests
         const string IdentityPath = "ProjectSettings/EndfieldSkinningFrames.json";
         static readonly string[] Targets = { "S_actor_endminf_hair_01_lod0", "S_actor_endminf_cloth_01_lod0",
             "S_actor_endminf_cloth_02_lod0", "S_actor_endminf_cloth_03_lod0", "S_actor_endminf_cloth_04_lod0" };
+        static readonly string[] NativeTangentTargets = { "S_actor_endminf_hair_01_lod0",
+            "S_actor_endminf_cloth_02_lod0", "S_actor_endminf_cloth_03_lod0", "S_actor_endminf_cloth_04_lod0" };
         [Serializable] sealed class SourceRenderer { public string name, cab, pathId, rootBoneCab, rootBonePathId; }
         [Serializable] sealed class Source { public string schema, source, sha256; public SourceRenderer[] renderers; }
         [Serializable] sealed class Payload { public string path, sha256, scalarType; public int count, components; }
@@ -25,6 +27,9 @@ namespace HoShader.ZMD.Tests
         {
             public SourceRenderer sourceRenderer;
             public string rendererName, actorRelativePath, meshName, meshAsset, meshGuid, meshLocalFileId, rootBone;
+            public string sourceMeshAsset, sourceMeshGuid, sourceMeshLocalFileId;
+            public bool nativeTangentClone;
+            public bool nonTangentStaticGeometryMatchesOriginal;
             public string[] materials;
             public int vertexCount;
             public float[] localToWorld;
@@ -47,16 +52,33 @@ namespace HoShader.ZMD.Tests
             var source = JsonUtility.FromJson<Source>(File.ReadAllText(IdentityPath));
             if (source?.schema != "endfield-isolated-skinning-frames-v1" || source.renderers?.Length != 12)
                 throw new InvalidDataException("Expected exact original renderer identity DTO.");
+            if (!File.Exists(source.source) || !string.Equals(Hash(File.ReadAllBytes(source.source)), source.sha256, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException("Original renderer identity source no longer matches its DTO.");
             var renderers = actor.GetComponentsInChildren<SkinnedMeshRenderer>(true);
             var selected = Targets.Select(name => renderers.Single(r => r.name == name)).ToArray();
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>(Model);
+            if (model == null) throw new InvalidDataException("Original imported model missing.");
+            var importedRenderers = model.GetComponentsInChildren<SkinnedMeshRenderer>(true);
             foreach (var renderer in selected)
             {
                 Mesh mesh = renderer.sharedMesh;
-                if (mesh == null || !mesh.isReadable || AssetDatabase.GetAssetPath(mesh) != Model)
-                    throw new InvalidDataException("Expected readable original imported sharedMesh: " + renderer.name);
+                Mesh sourceMesh = importedRenderers.Single(r => r.name == renderer.name).sharedMesh;
+                string expectedClone = "Assets/EndfieldPreview/Meshes/" + renderer.name + "_NativeTangents.asset";
+                bool allowedClone = NativeTangentTargets.Contains(renderer.name)
+                    && AssetDatabase.GetAssetPath(mesh) == expectedClone;
+                if (mesh == null || !mesh.isReadable || (AssetDatabase.GetAssetPath(mesh) != Model && !allowedClone))
+                    throw new InvalidDataException("Expected readable imported mesh or isolated native-tangent clone: " + renderer.name);
+                if (allowedClone && mesh.name != renderer.name + "_NativeTangents")
+                    throw new InvalidDataException("Unexpected native-tangent clone name: " + renderer.name);
                 if (mesh.vertices.Length != mesh.vertexCount || mesh.normals.Length != mesh.vertexCount
                     || mesh.tangents.Length != mesh.vertexCount || mesh.uv.Length != mesh.vertexCount)
                     throw new InvalidDataException("Incomplete imported static mesh channels: " + renderer.name);
+                if (mesh.vertexCount != sourceMesh.vertexCount || mesh.subMeshCount != sourceMesh.subMeshCount
+                    || !mesh.vertices.SequenceEqual(sourceMesh.vertices) || !mesh.normals.SequenceEqual(sourceMesh.normals)
+                    || !mesh.uv.SequenceEqual(sourceMesh.uv)
+                    || Enumerable.Range(0, mesh.subMeshCount).Any(s => mesh.GetTopology(s) != sourceMesh.GetTopology(s)
+                        || !mesh.GetIndices(s, true).SequenceEqual(sourceMesh.GetIndices(s, true))))
+                    throw new InvalidDataException("Current non-tangent static geometry differs from original imported mesh: " + renderer.name);
             }
             Directory.CreateDirectory(output);
             var report = new Manifest { unity = Application.unityVersion, sourceIdentity = source.source,
@@ -64,11 +86,18 @@ namespace HoShader.ZMD.Tests
             foreach (var renderer in selected)
             {
                 Mesh mesh = renderer.sharedMesh;
+                Mesh sourceMesh = importedRenderers.Single(r => r.name == renderer.name).sharedMesh;
                 if (!AssetDatabase.TryGetGUIDAndLocalFileIdentifier(mesh, out string guid, out long localId))
                     throw new InvalidDataException("Imported mesh asset identity missing: " + renderer.name);
+                if (!AssetDatabase.TryGetGUIDAndLocalFileIdentifier(sourceMesh, out string sourceGuid, out long sourceId)
+                    || AssetDatabase.GetAssetPath(sourceMesh) != Model)
+                    throw new InvalidDataException("Original mesh asset identity missing: " + renderer.name);
                 var row = new Snapshot { sourceRenderer = source.renderers.Single(x => x.name == renderer.name),
                     rendererName = renderer.name, actorRelativePath = AnimationUtility.CalculateTransformPath(renderer.transform, actor.transform),
                     meshName = mesh.name, meshAsset = AssetDatabase.GetAssetPath(mesh), meshGuid = guid, meshLocalFileId = localId.ToString(),
+                    sourceMeshAsset = Model, sourceMeshGuid = sourceGuid, sourceMeshLocalFileId = sourceId.ToString(),
+                    nativeTangentClone = AssetDatabase.GetAssetPath(mesh) != Model,
+                    nonTangentStaticGeometryMatchesOriginal = true,
                     rootBone = renderer.rootBone == null ? null : AnimationUtility.CalculateTransformPath(renderer.rootBone, actor.transform),
                     materials = renderer.sharedMaterials.Select(m => m == null ? null : m.name).ToArray(), vertexCount = mesh.vertexCount,
                     localToWorld = Enumerable.Range(0, 16).Select(i => renderer.localToWorldMatrix[i]).ToArray() };

@@ -4,6 +4,8 @@
 
 ## 当前边界
 
+**2026-11-15 优先级更新：按用户要求暂缓投射阴影。** 实际隔离预览已关闭所有 renderer 的投射、所有灯光的阴影及 URP 主/附加光阴影支持，保留包内原生 caster pass 和外部输入接口。角色 atlas G、选择性接收、overlay、punctual shadow 等留作后续 HoURP 适配/独立 producer 待办；不能把所有阴影都笼统归为必须新加 Feature。当前先校正实际使用的贴图/通道、颜色、法线、高光和自发光。主体材质已补回 HairT，10 个实例的 50 个所选 Forward 采样槽绑定/ST 全匹配；此数是数据/消费者覆盖，不是效果全部可见。见 [SurfaceChannelCoverage.md](SurfaceChannelCoverage.md) 及 [OriginalTangentsAndHairT.md](OriginalTangentsAndHairT.md)。
+
 2026-11-15 的实际展示页抓帧补充：面罩确实进入角色及附加光 atlas，但两种 ScreenSpaceShadowResolve 的实际输入 `DirectionalShadowParams2=(0,0,1,1)` 将 scene R 强制为1。包提供默认关闭的 profile 分支，由隔离导入器核验证据后启用；runtime 检查有限值与非空来源字符串。不能把它等同于禁用面罩 caster 或把角色 G 清成1。详见 [CapturedMenuShadowAudit.md](CapturedMenuShadowAudit.md)。
 
 | 面罩阴影相关项 | 已确认的行为 / 接口 | 是否需要额外渲染阶段 |
@@ -11,6 +13,8 @@
 | 展示页 fully forced scene visibility | 显式 profile 常量，仅替换缺原生 RG 时的 scene fallback；原生有效 RG 优先 | 不需要 Renderer Feature |
 | 角色 atlas G 与 CMM 选择性接收 | 原 Face 消费者保留独立 G 及 CMM mask；`BindNativeShadowMask` 仍要求真实 receiver/normal/atlas resolve | 需要 HoCharacterShadow 等适配或独立 producer，不能直接复用 URP 主阴影 R |
 | cloth05 overlay shadow card | 与 cloth03 几何面罩分开；有独立 depth/identity/composition 合同 | 需要先补语义和深度接口，再决定复用 Ho 效果或新加阶段 |
+
+暂停期间，保存场景和预览控制器的实际 `Start` / 面罩显隐入口均保持 type5 未接影卡关闭。几何面罩正常显隐，骨骼不禁用；`SurfacePriorityReload-20261115-044634` 的32项真实方法检查及保存重开验证通过。此防回归措施不构成原影卡算法实现。
 
 原生 CP 主光/环境组合、Face 精确 SDF、阴影相关高光方向、Cloth P.R/A 与专用原始 BC6H 反射、局部 Default/Ramp/Spec/Rim/Fog，以及 CP8/9 AutoRim 和 Face CP14/15/16.z 的材质消费者均已进入普通材质 pass，详见 `IlluminationIntegration.md`。这些数学消费者不需要单独 Renderer Feature，但相关阴影/深度资源仍需真实生产者。原 palette header 的 rootBone 选择与六组动画 frame 已恢复并接入；源静态/构造回退/模型坐标转换仍不等同原游戏同帧状态。最新 MaterialChecks 为603项断言 / 154次生产材质采样，另有3次独立 GPU 屏幕 Load oracle draw；不是603项独立公式。固定报告 `material-checks-whole-ps-snapshot-pass.json` 的 SHA256 为 `48FCBC2875D5D43830F7ACDDD48DFD71DE64D198679D1874C229F0FC75D1C95B`。同一生产快照另通过83组生产顶点入口、149组显式raw-varying适配器的完整原PS消费对照，见 `WholePsSnapshotAudit.md`；这些结果不替代原深度/阴影生产链和同帧整景。下文11:36的476/122为历史记录。
 
@@ -56,7 +60,7 @@
 | --- | --- | --- | --- | --- |
 | 主光、附加光与标准级联阴影 | U `ShaderLibrary/Lighting.hlsl`、`RealtimeLights.hlsl`、`Shadows.hlsl` | 标准 URP 灯光、阴影宏与 ShadowCaster/Depth pass | 保持基础路径，无需 ZMD 独立 Feature | 基础实现范围 |
 | 基础外扩轮廓 | ZMD `Runtime/Shaders/EndfieldOutline.hlsl`、`EndfieldCharacter.shader` 的 `CharacterOutline` | 当前蒙皮/UV/法线、可选平滑法线、原始 outline mask 与 alpha clip；source disabledPasses 决定是否绘制 | 保留材质内 inverted hull，无需另开屏幕 Feature | 已实现且受控 GPU 夹具通过；完整视觉待验收 |
-| 原始角色预深度与 Equal/Greater 测试 | 原始 Material `_ZTest` / `_ZWrite` 与 `disabledPasses`；原 Shader 的 character-depth / overlay-depth 阶段 | 相同蒙皮、裁切、双面与深度精度；阶段顺序必须先于 Equal forward / Greater Hairt；它不是普通相机深度纹理的同义词 | 先核对 U/E 中可复用的角色 depth/capture 调度；需要时新增小型可选 pre-depth adapter，不在缺生产者时硬开 Equal/Greater | 未适配；原始 `_ZTest` 显式 unmapped，Hairt 的原始 ZWrite=1 已恢复 |
+| 原始角色预深度与材质深度测试 | 原始 Material `_ZTest` / `_ZWrite` 与 `disabledPasses`；原 Shader 的 character-depth / overlay-depth 阶段 | 相同蒙皮、裁切、双面、目标身份与深度精度。主体源 `_ZTest=3`（Equal）、HairT 源数值为2；不能将后者误记为5或仅凭 reversed-Z 手动反转。普通相机深度纹理不等于这条阶段链 | 待恢复阴影/深度工作时再核对 U/E 中可复用的调度；当前 opaque 保留 LessEqual4 适配，不硬开 Equal | 原生产链未适配；HairT 源 ZWrite1 / ZTest2 和独立 alpha blend 已保存，但两视图新增 RGB 为0，不能计为完整深度/合成效果 |
 | 角色高分辨率自阴影、软阴影 | E `Runtime/CharacterShadow/HoCharacterShadowRendererFeature.cs`、`HoCharacterShadow.cs`、`Shaders/HoCharacterShadowSampling.hlsl` | `HoCharacterShadow` 登记角色；OB Renderer 身份；`_HoCSAtlas`、`_HoCSActive`、组/部件表；采样文件也依赖 RTShadow 采样契约 | 优先接现有 Ho-CharacterShadow；不要另建功能重叠的 ZMD shadow atlas | `_ExternalSelfShadow` 接口；适配未完成 |
 | 原生 screen-shadow RG resolve / character atlas | 原始 ScreenSpaceShadowResolve 两个分类pass及角色atlas producer已审计；E CharacterShadow、GB/OB/深度阶段是候选基础 | Ref4/ReadMask7，pass0 NotEqual输出G1，pass1 Equal按receiver身份/oct normal过滤atlas；R的producer/consumer两次strength均保留，G保持raw；当前像素/eye/slice与寿命一致 | 比较Ho atlas/owner数据后补最小原契约resolve adapter；不能把Ho raw atlas、ContactShadow或通用self-shadow直接绑定RG | native整数Load消费者及独立GPU负例已通过；原classified producer、身份writer/atlas/filter适配未完成 |
 | HairT 独立 scene / role resolve | ZMD `EndfieldExternalInputs.BindNativeHairTShadowInputs` / `EndfieldIlluminationBinding.hlsl`；原 HairT 直接查 CSM/ASM 和角色 atlas，不消费 opaque screen mask | 当前相机、full-resolution integer-pixel RG；R=`_3707`、G=`_3703`，二者已应用 directional strength。仅 R 在材质中应用 CP1.z；G 同供 material gates 和 AutoRim。旧 `BindNativeSecondarySpecularInputs` 只在无完整 HairT resolve 时供 partial adapter 使用 | 基于 Ho 的真实 scene/role 结果分别还原原 resolve stage 与 receiver/filter/strength 后绑定；不能复用 opaque raw G 或已 CP1.z 的主阴影 | 独立接口、优先级、opaque RG 隔离与 stage 数值16项/16 draws通过；原 scene/role atlas 生产者、像素身份、动态分辨率/XR及最终画面仍未闭合 |
@@ -135,7 +139,7 @@
 | 候选内容 | 为什么可能需要 | 建议落点 | 优先级 |
 | --- | --- | --- | --- |
 | ZMD ↔ Ho 通用材质 pass adapter | Ho 现有生产链主要已有 lilToon pass 消费者；ZMD shader 需要正确输出相同 GB/OB/SB/capture 数据 | 单独可选适配模块，依赖 E，基础包不强依赖 | 高，选择 Ho Feature 后实施 |
-| 原始 character / overlay 预深度调度 adapter | 主体 Equal 与 Hairt Greater 的真实深度生产者尚未复现；仅复制队列和禁用 pass 不足以组成这条链 | 复用现有 Ho 角色登记与 depth/capture 阶段；先确认原算法，再决定最小绘制 pass 和 ordering | 高，先于 hairt / overlay 最终视觉验收 |
+| 原始 character / overlay 预深度调度 adapter | 主体源 Equal3 与 HairT 源 ZTest2 的目标/深度生产链尚未复现；原两者 RT0 resource/view 身份不同，仅复制队列和禁用 pass 不足以组成这条链 | 复用现有 Ho 角色登记与 depth/capture 阶段；先确认原算法，再决定最小绘制 pass 和 ordering | 暂缓；仍是 hairt / overlay 最终视觉验收前置项 |
 | 具有线性中性值与逐相机 valid mask 的外部输入桥 | 防止上帧/其他相机资源残留及未运行的 Feature 产生假阴影 | 小型桥接 pass，发布颜色/可见度和有效标记，不重做 AO/GI 算法 | 高，实际接接口时实施 |
 | 若现有 Ho 屏幕亮边无法达到参考效果，再加专用 ZMD 屏幕 Rim | 需要原画面 / 抓帧证明其深度步进、半径和合成与现有 EdgeLight 不同 | 在既有 ScreenProcess/CharacterSpecialization 增加可配置算法；避免先另建一套 | 待 A/B 结论 |
 | 基于光空间头发深度的脸部阴影 | 仅当屏幕近似在侧面/遮挡/镜头旋转时明显不够，且高精角色自阴影仍无法满足美术目标 | 角色专化中可选光空间发束遮挡，复用角色登记与 atlas 生命周期 | 低，需参考与性能证据 |

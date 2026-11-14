@@ -15,7 +15,7 @@ namespace HoShader.ZMD.Tests
         public Transform cameraTarget;
         public float fullHeight = 1.7f;
         public Light keyLight;
-        [Tooltip("Optional source visor meshes, including the mask_jnt-bound shadow card. Renderer visibility only; never disables bones.")]
+        [Tooltip("Optional visor geometry. Unconnected _MaterialType=5 overlay helpers stay disabled; renderer visibility only, never disables bones.")]
         public Renderer[] optionalVisorRenderers = Array.Empty<Renderer>();
         public bool visorVisible = true;
 
@@ -126,7 +126,19 @@ namespace HoShader.ZMD.Tests
             visorVisible = visible;
             if (optionalVisorRenderers == null) return;
             foreach (Renderer renderer in optionalVisorRenderers)
-                if (renderer != null) renderer.enabled = visible;
+            {
+                if (renderer == null) continue;
+                bool unconnectedOverlay = false;
+                foreach (Material material in renderer.sharedMaterials)
+                {
+                    if (material != null && material.HasProperty("_MaterialType") && material.GetFloat("_MaterialType") == 5f)
+                    {
+                        unconnectedOverlay = true;
+                        break;
+                    }
+                }
+                renderer.enabled = visible && !unconnectedOverlay;
+            }
         }
 
         public void SetView(int index)

@@ -360,10 +360,20 @@ namespace HoShader.ZMD.Tests
             var input = Find(originalName);
             // Validate computes conventional URP defaults; source Hairt writes
             // depth despite being transparent, so restore the real values last.
-            foreach (string property in new[] { "_SrcBlend", "_DstBlend", "_ZWrite" })
+            foreach (string property in new[] { "_SrcBlend", "_DstBlend", "_AlphaSrcBlend", "_AlphaDstBlend", "_ZWrite" })
             {
                 var value = input?.floats?.FirstOrDefault(x => x.name == property);
                 if (value != null) Set(target, property, value.value);
+            }
+            if (target.shader.name == "HoShader/Endfield/URP/Character")
+            {
+                Set(target, "_RenderStateMode", 1);
+                // HairT's standalone transparent source pass consumes numeric
+                // ZTest 2. Opaque source passes rely on an earlier depth stage
+                // which this feature-free preview does not reproduce; retain
+                // their existing URP LessEqual adapter instead of copying Equal.
+                Set(target, "_ZTest", originalName == "M_actor_endminf_hairt_01"
+                    ? Float(input, "_ZTest", 2) : 4);
             }
             target.renderQueue = source.renderQueue;
             target.enableInstancing = source.enableInstancing;
@@ -385,6 +395,17 @@ namespace HoShader.ZMD.Tests
             var report = audit.materials.FirstOrDefault(x => x.name == originalName);
             if (report == null) return;
             report.fields.RemoveAll(x => x.kind == "render-state");
+            bool sourceAlpha = new[] { "_AlphaSrcBlend", "_AlphaDstBlend" }.All(name => input?.floats?.Any(x => x.name == name) == true);
+            Add(report, "render-state", "_AlphaSrcBlend/_AlphaDstBlend", "_AlphaSrcBlend/_AlphaDstBlend", sourceAlpha ? "mapped" : "not-provided",
+                sourceAlpha ? "Independent original alpha blending; RGB source-alpha must not square the output alpha."
+                : "This helper material supplies no source alpha-blend pair. Local defaults remain; no original-state mapping is claimed.");
+            var sourceDepth = input?.floats?.FirstOrDefault(x => x.name == "_ZTest");
+            bool sameDepth = sourceDepth != null && target.GetFloat("_ZTest") == sourceDepth.value;
+            Add(report, "render-state", "_ZTest", "_ZTest", sourceDepth == null ? "not-provided" : sameDepth ? "mapped" : "partial",
+                sourceDepth == null ? "No source depth-test property is supplied by this helper; the local LessEqual adapter is not an original-state observation."
+                : sameDepth ? "Source numeric depth test matches this local adapter; this does not establish live target/depth-state parity."
+                : "Source opaque pre-depth stage is absent. Preserve the existing local LessEqual(4) adapter; source Equal-style state is not blindly applied.");
+            Add(report, "render-state", "source-state-lifetime", "_RenderStateMode", "mapped", "Explicit mode preserves imported blend/depth/pass/queue state across ordinary inspector validation; deliberate surface synchronization opts back into presets.");
             Add(report, "render-state", "renderQueue", "renderQueue", "mapped", "Exact original queue restored after Validate.");
             Add(report, "render-state", "enableInstancing", "enableInstancing", "mapped", "Original instancing flag copied.");
             Add(report, "render-state", "doubleSidedGI", "doubleSidedGI", "mapped", "Original GI flag copied; it is not inferred from cull mode.");
@@ -449,7 +470,7 @@ namespace HoShader.ZMD.Tests
                 case "_SkinRimOffScale": case "_FaceRimOffScale": case "_EmotionIndex": case "_EmotionBlend":
                 case "_UseEmotionMap": return type == 0 || type == 2 ? name : null;
                 case "_BumpScale": case "_Metallic": case "_Cull": case "_AlphaClip":
-                case "_SrcBlend": case "_DstBlend": case "_ZWrite": case "_BackFaceNormalFlip":
+                case "_SrcBlend": case "_DstBlend": case "_AlphaSrcBlend": case "_AlphaDstBlend": case "_ZWrite": case "_BackFaceNormalFlip":
                 case "_ShadowColorBrightness": case "_ShadowColorSaturation": case "_ClearCoatSmoothness":
                 case "_OutlineWidth": case "_OutlineAverageNormal": case "_OutlineColorBrightness": case "_OutlineColorSaturation": case "_OutlineOffsetZ": return name;
                 case "_Anisotropy": case "_SpecBumpScale": case "_UseBumpMap": case "_UseSpecBumpMap":
