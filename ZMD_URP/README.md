@@ -46,6 +46,8 @@
 
 真实帧驱动的颜色传输核验发现并修正了两处隔离 importer 缺陷：原 Hair `_AnisotropyColor2` 和 Cloth `_EmissionColor` 写入目标 HDR Color 前，在 Linear 工程中需要显式线性化一次。眼睛三色保持原值，普通 Skin Color 仍交给 Unity 自动转换。fresh 实际导入后的六个关联字段在 D3D11 GPU 读回中均与捕获值误差为0；该检查独立于完整片元公式与整景验收，见 [ColorTransportAudit](Documentation~/ColorTransportAudit.md)。
 
+展示页面罩投影又确认了一处原生输入差异：面罩的原 ShadowCaster 实际执行，但两帧原 ScreenSpaceShadowResolve 均将 scene R 强制为1，角色 G 仍独立。新增默认关闭、带来源的 profile 分支，保留原生 RG 优先级和角色 mask；这项常量合同不需要独立 Feature。实际源窗口、生产片元回归及预览对照见 [CapturedMenuShadowAudit](Documentation~/CapturedMenuShadowAudit.md)，完整角色阴影 producer 仍未完成。
+
 当前已接入可选的原生 CP 光照链、女管 Overview 分层参数、原生主光转换及 Cloth 专用 BC6H 反射立方体。原 palette header 的 rootBone 选择、六组参考矩阵与动画绑定已恢复；12盏原局部灯的最终颜色、NPR类型、顺序和五个 follower 已进入普通材质消费者。`EndfieldIlluminationPublisher` / `EndfieldPunctualPublisher` 按渲染相机发布；真实角色数值只由隔离 importer 创建，不随 UPM 分发。源静态参数、构造回退、坐标适配及未恢复项见 [IlluminationIntegration](Documentation~/IlluminationIntegration.md)。面罩阴影条纹、原局部灯 culling/cluster/阴影、预深度和同帧游戏视觉仍未验收。
 
 当前本机纹理闭包已恢复全部 39 张原始 GPU payload、324 mips、56,188,400 bytes，并验证 native `.asset` 保存后由独立第二 Unity 进程重载的 raw SHA、格式、sRGB 和 mip 数不变。原来缺 PNG 的眼影已恢复 native BC7；38 张 PNG 仅作检查副本。材质实例化/别名/禁用状态仍按场景导入审计，不能用纹理库存代替。Face 的 Highlight keyword `partial` 是运行时适配边界，不表示近似唇部红通道公式尚未补完。

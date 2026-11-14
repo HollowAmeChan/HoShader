@@ -91,6 +91,9 @@ float4 _EndfieldSceneDirectionalDirection, _EndfieldSceneDirectionalColor;
 float4 _EndfieldSceneDirectionalCustomData1, _EndfieldSceneDirectionalCustomData2;
 float4 _EndfieldSceneEnvironment0, _EndfieldSceneExposure, _EndfieldSceneAutoIVMain, _EndfieldSceneAutoIVSkin;
 float _EndfieldSceneDirectionalShadowStrength;
+// Explicit source DirectionalShadowParams2.w>=.99 branch only: x valid, y raw Z.
+// No character-atlas data is fabricated; native resolved RG takes precedence.
+float4 _EndfieldForcedSceneShadow;
 float _EndfieldIlluminationScreenMaskValid;
 TEXTURE2D_X(_EndfieldIlluminationScreenShadowMask);
 // HairT Forward resolves scene/character atlases independently of opaque RG.

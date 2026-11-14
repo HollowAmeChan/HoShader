@@ -130,6 +130,13 @@ EndfieldIlluminationResult EndfieldEvaluateNativeMain(EndfieldSurface s,
     resolvedLight.direction = mainLight.direction;
     resolvedLight.color = mainLight.color*mainLight.intensity;
     float2 screenMask = float2(lerp(1.0,urpLight.shadowAttenuation,_ReceiveShadows)*externalShadow,1.0);
+    bool forcedScene = _EndfieldForcedSceneShadow.x > 0.5;
+    if (!hairT && forcedScene)
+        // Source opaque Resolve's forced branch: min(Params2.z,1), then the
+        // producer's strength. Forward deliberately applies strength again.
+        // This replaces only the provisional URP R adapter, never role G.
+        screenMask.r = mad(scene.directionalShadowStrength,
+            min(_EndfieldForcedSceneShadow.y,1.0)-1.0,1.0);
     if (!hairT && _EndfieldIlluminationScreenMaskValid > 0.5)
         // The native opaque consumers use Load at the current SV_Position,
         // not a normalized-UV filtered sample. Allocation may exceed viewport.
@@ -145,11 +152,22 @@ EndfieldIlluminationResult EndfieldEvaluateNativeMain(EndfieldSurface s,
             screenMask=LOAD_TEXTURE2D_X(_EndfieldHairTShadowInputs,uint2(input.positionCS.xy)).rg;
             castShadow=lerp(screenMask.r,1.0,cp.cp1.z);
         }
-        else if (_EndfieldSecondaryCharacterShadowValid > 0.5)
+        else
         {
-            // Explicit partial adapter: URP supplies the scene-shadow side;
-            // the caller's independent role result supplies source _3703.
-            screenMask.g=SAMPLE_TEXTURE2D_X(_EndfieldSecondaryCharacterShadow,sampler_LinearClamp,screenUV).r;
+            if (forcedScene)
+            {
+                // HairT resolves raw Params2.z internally (without opaque
+                // Resolve's min), strengthens once, then applies CP1.z only.
+                screenMask.r = mad(scene.directionalShadowStrength,
+                    _EndfieldForcedSceneShadow.y-1.0,1.0);
+                castShadow = lerp(screenMask.r,1.0,cp.cp1.z);
+            }
+            if (_EndfieldSecondaryCharacterShadowValid > 0.5)
+            {
+                // Independent source-strengthened role result, whether the
+                // scene side came from URP or the explicit forced branch.
+                screenMask.g=SAMPLE_TEXTURE2D_X(_EndfieldSecondaryCharacterShadow,sampler_LinearClamp,screenUV).r;
+            }
         }
         // Otherwise retain the declared URP scene/no-role-shadow adapter.
         // Missing original atlases are not evidence of native equivalence.

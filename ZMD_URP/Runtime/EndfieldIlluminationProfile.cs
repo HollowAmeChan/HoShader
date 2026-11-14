@@ -34,6 +34,10 @@ namespace HoShader.ZMDURP
         [Tooltip("X affects environment, Y is applied once to the final scene-linear material output.")]
         public Vector4 exposureWithMiscParams;
         public float directionalShadowStrength = 1;
+        [Tooltip("Opt in only for the original fully forced scene-shadow branch (DirectionalShadowParams2.w >= .99). Does not replace character-atlas visibility or a valid native RG producer.")]
+        public bool nativeForcedSceneShadow;
+        public float forcedSceneShadowVisibility = 1;
+        [TextArea] public string forcedSceneShadowEvidence;
         [TextArea] public string sceneInputEvidence;
         [Tooltip("AutoTint mode requires the original resolved IV input. A constant is only useful for a controlled fixture.")]
         public bool resolvedAutoIV;
@@ -70,6 +74,9 @@ namespace HoShader.ZMDURP
                 || !Finite(exposureWithMiscParams.y) || !Finite(directionalShadowStrength)
                 || string.IsNullOrWhiteSpace(sceneInputEvidence))
             { reason = "Scene globals need finite values and provenance."; return false; }
+            if (nativeForcedSceneShadow && (!Finite(forcedSceneShadowVisibility)
+                || string.IsNullOrWhiteSpace(forcedSceneShadowEvidence)))
+            { reason = "Forced scene-shadow input needs a finite source value and provenance."; return false; }
             if (cameraFollow && (!Finite(cameraFollowBias.x) || !Finite(cameraFollowBias.y)))
             { reason = "Camera-follow bias must be finite."; return false; }
             if (nativeDirectionalInputs && (!Finite(directionalCustomData1)

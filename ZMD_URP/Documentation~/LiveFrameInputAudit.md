@@ -25,6 +25,8 @@ shader pair 同时关联了真实 ForwardLit、PreGBuffer、DepthOnlyOutline、C
 
 ## 已定位的实际缺口
 
+2026-11-15 后续面罩调查已将一项缺口收窄：实际普通/Character Resolve 的 PS b3 row35 均为 `(0,0,1,1)`，它们将场景 R 强制为1，角色 G 仍独立计算。包新增显式、默认关闭的 forced-scene profile 合同，隔离 importer 将实际四个 Resolve draw 的来源/日志/池/窗口逐项关联验证；原生有效 RG 优先。见 [CapturedMenuShadowAudit](CapturedMenuShadowAudit.md)。这没有完成角色 G、atlas 或完整屏幕 producer。
+
 - 两帧主材质的原 `_GlobalMipBias=-1`。UPM当前仍使用URP自己的bias，后续需要独立native采样输入和多mip GPU对照，不能覆盖URP全局量来宣称等价。Hair/HairT LineMap原操作本身不加bias，必须保留该区别。
 - 原HairT ForwardLit和Outline在帧中执行；当前生成预览还没有独立实例化原HairT材质。完整数学fixture通过不能代替场景实例化、真实透明顺序和深度/阴影输入。
 - 当前捕获缺少纹理像素、原屏幕阴影/深度内容及post-VS输出。原始本地纹理闭包可以与descriptor对应，但还不能称为运行时纹理逐字节核验。

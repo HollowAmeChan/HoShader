@@ -21,6 +21,7 @@ namespace HoShader.ZMDURP
 
         static readonly int StateId = Shader.PropertyToID("_EndfieldIlluminationState");
         static readonly int OriginId = Shader.PropertyToID("_EndfieldIlluminationPaletteOrigin");
+        static readonly int ForcedSceneShadowId = Shader.PropertyToID("_EndfieldForcedSceneShadow");
         static readonly int[] CpIds = CreateCpIds();
         MaterialPropertyBlock block;
         readonly HashSet<Renderer> previous = new HashSet<Renderer>();
@@ -70,6 +71,8 @@ namespace HoShader.ZMDURP
                     profile.nativeDirectionalInputs ? (profile.nativeDirectionalDirection ? 2 : 1) : 0, originValid ? 1 : 0,
                     profile.allowURPAdditionalLights ? 1 : 0) : Vector4.zero);
                 destination.SetFloat("_EndfieldCharacterCubemapValid", 0);
+                destination.SetVector(ForcedSceneShadowId, valid && profile.nativeForcedSceneShadow
+                    ? new Vector4(1, profile.forcedSceneShadowVisibility, 0, 0) : Vector4.zero);
                 if (valid)
                 {
                     for (int i = 0; i < 17; i++)
@@ -106,6 +109,7 @@ namespace HoShader.ZMDURP
             EndfieldPropertyBlocks.Modify(target, block, destination => {
                 destination.SetVector(StateId, Vector4.zero);
                 destination.SetFloat("_EndfieldCharacterCubemapValid", 0);
+                destination.SetVector(ForcedSceneShadowId, Vector4.zero);
             });
         }
         void Clear()

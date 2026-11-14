@@ -4,6 +4,14 @@
 
 ## 当前边界
 
+2026-11-15 的实际展示页抓帧补充：面罩确实进入角色及附加光 atlas，但两种 ScreenSpaceShadowResolve 的实际输入 `DirectionalShadowParams2=(0,0,1,1)` 将 scene R 强制为1。包提供默认关闭的 profile 分支，由隔离导入器核验证据后启用；runtime 检查有限值与非空来源字符串。不能把它等同于禁用面罩 caster 或把角色 G 清成1。详见 [CapturedMenuShadowAudit.md](CapturedMenuShadowAudit.md)。
+
+| 面罩阴影相关项 | 已确认的行为 / 接口 | 是否需要额外渲染阶段 |
+| --- | --- | --- |
+| 展示页 fully forced scene visibility | 显式 profile 常量，仅替换缺原生 RG 时的 scene fallback；原生有效 RG 优先 | 不需要 Renderer Feature |
+| 角色 atlas G 与 CMM 选择性接收 | 原 Face 消费者保留独立 G 及 CMM mask；`BindNativeShadowMask` 仍要求真实 receiver/normal/atlas resolve | 需要 HoCharacterShadow 等适配或独立 producer，不能直接复用 URP 主阴影 R |
+| cloth05 overlay shadow card | 与 cloth03 几何面罩分开；有独立 depth/identity/composition 合同 | 需要先补语义和深度接口，再决定复用 Ho 效果或新加阶段 |
+
 原生 CP 主光/环境组合、Face 精确 SDF、阴影相关高光方向、Cloth P.R/A 与专用原始 BC6H 反射、局部 Default/Ramp/Spec/Rim/Fog，以及 CP8/9 AutoRim 和 Face CP14/15/16.z 的材质消费者均已进入普通材质 pass，详见 `IlluminationIntegration.md`。这些数学消费者不需要单独 Renderer Feature，但相关阴影/深度资源仍需真实生产者。原 palette header 的 rootBone 选择与六组动画 frame 已恢复并接入；源静态/构造回退/模型坐标转换仍不等同原游戏同帧状态。最新 MaterialChecks 为603项断言 / 154次生产材质采样，另有3次独立 GPU 屏幕 Load oracle draw；不是603项独立公式。固定报告 `material-checks-whole-ps-snapshot-pass.json` 的 SHA256 为 `48FCBC2875D5D43830F7ACDDD48DFD71DE64D198679D1874C229F0FC75D1C95B`。同一生产快照另通过83组生产顶点入口、149组显式raw-varying适配器的完整原PS消费对照，见 `WholePsSnapshotAudit.md`；这些结果不替代原深度/阴影生产链和同帧整景。下文11:36的476/122为历史记录。
 
 `BindNativeShadowMask` 的 RG 契约独立于旧 self-shadow 接口：R 是原 screen resolve 已施加 directional strength 的场景阴影，所选 opaque Forward 再施加一次同一 strength 后应用 CP1.z；两次都属于原链，不能化简掉。G 是 **character atlas 的 raw visibility**，不是 ContactShadow、最终 main castShadow 或 CP1.z 调整值。原 resolve 的 pass0 使用 Stencil Ref4 / ReadMask7 / NotEqual、输出 G=1；Character pass1 使用 Ref4 / ReadMask7 / Equal，按 GBuffer receiver identity 和 oct normal 查询角色 atlas。生产者必须保持当前相机、像素/eye/slice、身份和深度契约；消费者已恢复 mip0 整数 `Load`，不是归一化 UV 的双线性采样。详见 `SourceShadowProducerAudit.md`。

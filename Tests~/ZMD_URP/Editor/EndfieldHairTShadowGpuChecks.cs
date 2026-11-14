@@ -13,7 +13,7 @@ using Object=UnityEngine.Object;
 
 namespace HoShader.ZMD.Tests
 {
-    /// <summary>Production ForwardLit regression for distinct HairT shadow stages and back-face factors.</summary>
+    /// <summary>Production ForwardLit regression for distinct shadow stages, captured scene override and back-face factors.</summary>
     public static class EndfieldHairTShadowGpuChecks
     {
         [Serializable] sealed class Check
@@ -24,15 +24,16 @@ namespace HoShader.ZMD.Tests
         [Serializable] sealed class Draw
         {
             public string name;public int width,height,renderRequests,nonfiniteComponents;
-            public bool compiledBeforeFirstDraw,nativeHairTInputs,legacyRoleInput,backFace;
+            public bool compiledBeforeFirstDraw,nativeHairTInputs,legacyRoleInput,backFace,nativeOpaqueInputs;
             public float materialType,surface,debugMode,directionalStrength,cp1Z,backFaceNormalFlip;
+            public Vector4 forcedSceneShadow;
             public Color opaqueMask,hairTInputs,center;
         }
         [Serializable] sealed class Report
         {
-            public string schema="endfield-hairt-shadow-gpu-checks-v1",startedUtc,completedUtc,unity,device,api,colorSpace,error;
-            public string boundary="Controlled production ForwardLit fixtures for source HairT shadow-input stages, opaque-mask isolation and Hair/HairT front/back factor. Synthetic current-camera masks, no original atlas producer or game-frame parity is claimed.";
-            public bool passed;public int rendererFeatures;
+            public string schema="endfield-hairt-shadow-gpu-checks-v2",startedUtc,completedUtc,unity,device,api,colorSpace,error;
+            public string boundary="Controlled production ForwardLit fixtures for source HairT shadow-input stages, opaque-mask isolation, captured forced-scene fallback and Hair/HairT front/back factor. Synthetic current-camera masks and explicit MPB inputs; no original atlas producer or game-frame parity is claimed.";
+            public bool passed;public int rendererFeatures,forcedSceneDraws,publisherChecks;
             public List<Check> checks=new List<Check>();public List<Draw> draws=new List<Draw>();
         }
         const int Size=65;
@@ -86,6 +87,8 @@ namespace HoShader.ZMD.Tests
                 material.SetVector("_BaseColor",Vector4.one);material.SetTexture("_BaseMap",Solid(new Color(.2f,.35f,.6f,1)));
                 material.SetTexture("_PackedMap",Solid(new Color(0,.5f,.7f,.5f)));material.SetTexture("_BumpMap",Solid(new Color(.5f,.5f,.5f,.5f)));
                 material.SetTexture("_DiffRampMap",Solid(new Color(1,1,1,.6f)));
+                material.SetTexture("_SDFMask",Solid(new Color(0,1,0,0)));
+                material.SetTexture("_SDFLightmap",Solid(new Color(.5f,.5f,.5f,1)));
                 var light=new GameObject("Controlled URP directional adapter").AddComponent<Light>();light.type=LightType.Directional;light.shadows=LightShadows.None;
                 light.intensity=1;light.transform.rotation=Quaternion.identity;RenderSettings.sun=light;
                 tick=-3;EditorApplication.update+=Tick;EditorApplication.QueuePlayerLoopUpdate();
@@ -135,6 +138,8 @@ namespace HoShader.ZMD.Tests
             Compare("Opaque Hair retains its distinct raw-G and strengthened-R route",opaqueHair,Expected(opaqueCast,.1,0),Tolerance,
                 "Opaque screen R=.05 is strengthened by .4 then CP1.z=.25; raw G=.1. A bound HairT resolve must not affect opaque Hair.");
 
+            ForcedSceneChecks(resolvedA,opaqueHair);
+
             foreach(float type in new[]{0f,1f})
             {
                 string label=type==0?"opaque-hair":"hairt";
@@ -151,6 +156,124 @@ namespace HoShader.ZMD.Tests
             var command=new CommandBuffer();try{EndfieldExternalInputs.Clear(command);Graphics.ExecuteCommandBuffer(command);}finally{command.Release();}
             Compare("Per-camera Clear invalidates HairT source resolve",new Color(Shader.GetGlobalFloat(EndfieldExternalInputs.HairTShadowInputsValid),0,0,1),
                 new Color(0,0,0,1),0,"The new HairT source-valid flag is cleared along with other current-camera resources.");
+            PublisherLifecycleChecks();
+        }
+
+        static double Strengthen(double visibility,double strength)=>1+strength*(visibility-1);
+
+        static void ForcedSceneChecks(Color resolvedHairT,Color resolvedOpaqueHair)
+        {
+            int firstDraw=report.draws.Count;
+            const float strength=.4f,raw=.3f,cp=.25f;
+            double opaqueR=Strengthen(Math.Min(raw,1),strength);
+            double opaqueForward=Strengthen(opaqueR,strength);
+            double hairTScene=Strengthen(raw,strength);
+            var disabled=Capture("forced-scene-default-off",17,OpaqueA,null,null,strength,cp,
+                surfaceType:0,opaqueValid:false,forced:false,forcedVisibility:raw);
+            Compare("Default-off forced scene retains unshadowed URP fallback",disabled,Expected(1,1,cp),Tolerance,
+                "No native mask and no source override: the existing unshadowed directional fixture remains unchanged despite nonunit strength/CP and a stored visibility value.");
+            var opaque=Capture("forced-scene-opaque-two-strengths",17,OpaqueA,null,null,strength,cp,
+                surfaceType:0,opaqueValid:false,forced:true,forcedVisibility:raw);
+            Compare("Opaque forced scene preserves producer then Forward strength stages",opaque,Expected(opaqueForward,1,cp),Tolerance,
+                "Raw .3 -> producer .72 -> Forward .888 -> CP .916. Production debug17 green is .687; role G remains neutral, not newly valid.");
+            var opaqueClamp=Capture("forced-scene-opaque-clamps-source-visibility",17,OpaqueA,null,null,strength,cp,
+                surfaceType:0,opaqueValid:false,forced:true,forcedVisibility:1.6f);
+            Compare("Opaque producer min clamps only its source visibility",opaqueClamp,Expected(1,1,cp),Tolerance,
+                "Source opaque Resolve uses min(Params2.z,1); raw1.6 produces R1 before the unchanged Forward strength/CP stages.");
+            var nativeOpaque=Capture("forced-scene-native-opaque-mask-priority",17,OpaqueA,Resolved,null,strength,cp,
+                surfaceType:0,forced:true,forcedVisibility:raw);
+            Compare("Valid native opaque RG takes precedence over forced scene",nativeOpaque,resolvedOpaqueHair,Tolerance,
+                "The exact same opaque native RG must win over an enabled, numerically different forced fallback. A bound HairT RG does not affect opaque Hair.");
+            var hairNoRole=Capture("forced-scene-hairt-no-role-producer",17,OpaqueA,null,null,strength,cp,
+                opaqueValid:false,forced:true,forcedVisibility:raw);
+            Compare("HairT forced scene strengthens once and preserves neutral missing G",hairNoRole,Expected(hairTScene,1,cp),Tolerance,
+                "Raw .3 -> HairT scene .72 -> CP .79; no opaque producer's extra strength and no invented role producer.");
+            Compare("Forced scene does not publish missing native resources",new Color(
+                Shader.GetGlobalFloat("_EndfieldIlluminationScreenMaskValid"),
+                Shader.GetGlobalFloat("_EndfieldHairTShadowInputsValid"),
+                Shader.GetGlobalFloat("_EndfieldSecondaryCharacterShadowValid"),1),new Color(0,0,0,1),0,
+                "The fallback value is an MPB input; opaque RG, complete HairT RG and partial role validity stay zero when absent.");
+            var partialRole=Capture("forced-scene-hairt-retains-partial-role",17,OpaqueA,null,.35f,strength,cp,
+                opaqueValid:false,forced:true,forcedVisibility:raw);
+            Compare("HairT forced scene retains independent partial role G",partialRole,Expected(hairTScene,.35,cp),Tolerance,
+                "Partial role .35 still controls direct/fallback while only scene cast changes; no full HairT source resolve is claimed.");
+            var partialOther=Capture("forced-scene-hairt-distinct-role-gates",17,OpaqueA,null,.05f,strength,cp,
+                opaqueValid:false,forced:true,forcedVisibility:raw);
+            Compare("HairT role change leaves forced scene cast unchanged",partialOther,Expected(hairTScene,.05,cp),Tolerance,
+                "G=.05 changes direct/fallback to .05/.021, while cast stays .79; debug17 separates all three channels.");
+            var nativeHairT=Capture("forced-scene-native-hairt-resolve-priority",17,OpaqueA,Resolved,.05f,strength,cp,
+                forced:true,forcedVisibility:raw);
+            Compare("Complete HairT RG wins over forced scene and partial role",nativeHairT,resolvedHairT,Tolerance,
+                "Native HairT R=.2/G=.8 must override both raw visibility .3 and partial G=.05; no second directional strength is applied.");
+            var opaqueIsolation=Capture("forced-scene-hairt-opaque-rg-isolation",17,OpaqueB,null,.35f,strength,cp,
+                forced:true,forcedVisibility:raw);
+            Compare("HairT forced fallback ignores a valid opaque RG resource",opaqueIsolation,partialRole,Tolerance,
+                "OpaqueB is valid and numerically different, but HairT has its separate source route; the partial role endpoint remains active.");
+            var hairUnclamped=Capture("forced-scene-hairt-unclamped-raw-visibility",17,OpaqueA,null,null,strength,cp,
+                opaqueValid:false,forced:true,forcedVisibility:1.6f);
+            Compare("HairT forced source retains its unclamped raw visibility",hairUnclamped,Expected(Strengthen(1.6,strength),1,cp),Tolerance,
+                "Original HairT does not use opaque Resolve's min: raw1.6 -> scene1.24 -> CP1.18. This rejects an accidental shared clamp or double strength.");
+            var face=Capture("forced-scene-face-production-variant",17,OpaqueA,null,null,strength,cp,
+                surfaceType:0,opaqueValid:false,forced:true,forcedVisibility:raw,family:2);
+            Compare("Production Face debug17 consumes captured scene fallback",face,
+                new Color(.45f,(float)((opaqueForward*(1-cp)+cp)*.75),.75f,1),Tolerance,
+                "Actual MaterialType2/SkinNative variant; AO1/CMM.G1/rampAlpha.6 give direct.6/fallback1. Green observes the same opaque two-strength/CP cast .916.");
+            var faceNative=Capture("forced-scene-face-native-rg-priority",17,OpaqueA,null,null,strength,cp,
+                surfaceType:0,forced:true,forcedVisibility:raw,family:2);
+            double faceCast=Strengthen(.05,strength)*(1-cp)+cp;
+            Compare("Production Face retains native RG and raw character G",faceNative,
+                new Color(.075f,(float)(faceCast*.75),.075f,1),Tolerance,
+                "Actual Face variant with valid opaque R=.05/G=.1; forced fallback cannot replace R and CMM.G1 preserves role G in direct/fallback.");
+            report.forcedSceneDraws=report.draws.Count-firstDraw;
+        }
+
+        static void PublisherLifecycleChecks()
+        {
+            int firstCheck=report.checks.Count;
+            var profile=ScriptableObject.CreateInstance<EndfieldIlluminationProfile>();disposable.Add(profile);
+            profile.characterParams[1]=new Vector4(0,1,.25f,1);
+            profile.environmentGlobalParams0=Vector4.one;profile.exposureWithMiscParams=Vector4.one;
+            profile.sceneInputEvidence="Controlled synthetic publisher lifecycle fixture; not a captured game profile.";
+            var evidence=new List<EndfieldIlluminationProfile.ChannelEvidence>();
+            for(int slot=0;slot<17;slot++)foreach(char component in "xyzw")
+                evidence.Add(new EndfieldIlluminationProfile.ChannelEvidence{channel="CP"+slot+"."+component,
+                    status=EndfieldIlluminationProfile.EvidenceStatus.Adapter,source=profile.sceneInputEvidence});
+            profile.evidence=evidence.ToArray();
+            var publisherObject=new GameObject("Forced scene publisher lifecycle fixture");
+            var publisher=publisherObject.AddComponent<EndfieldIlluminationPublisher>();
+            publisher.profile=profile;publisher.targetRenderers=new Renderer[]{surface};publisher.permitGeometricProbeAdapter=true;
+            var block=new MaterialPropertyBlock();surface.GetPropertyBlock(block);
+            var sentinel=new Vector4(.11f,.22f,.33f,.44f);block.SetVector("_ForcedSceneTestSentinel",sentinel);surface.SetPropertyBlock(block);
+            Action<string,Vector4,bool> CheckPublication=(name,expected,valid)=>{
+                surface.GetPropertyBlock(block);
+                Compare(name,(Color)block.GetVector("_EndfieldForcedSceneShadow"),(Color)expected,0,
+                    "Actual EndfieldIlluminationPublisher MPB lifecycle; no new GPU draw or atlas-valid publication is involved.");
+                Compare(name+" illumination validity",new Color(block.GetVector("_EndfieldIlluminationState").x,0,0,1),
+                    new Color(valid?1:0,0,0,1),0,"Profile fail-closed state must agree with forced-scene publication.");
+            };
+            try
+            {
+                if(!profile.CanPublish(out string reason))throw new InvalidOperationException("Lifecycle fixture invalid: "+reason);
+                publisher.Apply(camera);CheckPublication("Publisher default flag is off",Vector4.zero,true);
+                profile.nativeForcedSceneShadow=true;profile.forcedSceneShadowVisibility=.3f;profile.forcedSceneShadowEvidence=null;
+                publisher.Apply(camera);CheckPublication("Missing forced evidence clears publication",Vector4.zero,false);
+                profile.forcedSceneShadowEvidence="Controlled raw visibility .3; synthetic fixture.";profile.forcedSceneShadowVisibility=float.NaN;
+                publisher.Apply(camera);CheckPublication("NaN forced visibility clears publication",Vector4.zero,false);
+                profile.forcedSceneShadowVisibility=float.PositiveInfinity;
+                publisher.Apply(camera);CheckPublication("Infinite forced visibility clears publication",Vector4.zero,false);
+                profile.forcedSceneShadowVisibility=.3f;publisher.Apply(camera);
+                CheckPublication("Valid forced input publishes exact raw value",new Vector4(1,.3f,0,0),true);
+                surface.GetPropertyBlock(block);Compare("Publisher preserves unrelated MPB fields",(Color)block.GetVector("_ForcedSceneTestSentinel"),(Color)sentinel,0,
+                    "Forced-scene publication uses the normal property-block merge and must preserve unrelated values.");
+                profile.nativeForcedSceneShadow=false;publisher.Apply(camera);
+                CheckPublication("Clearing profile opt-in removes stale forced value",Vector4.zero,true);
+                profile.nativeForcedSceneShadow=true;publisher.Apply(camera);publisher.targetRenderers=Array.Empty<Renderer>();publisher.Apply(camera);
+                CheckPublication("Removing target clears stale forced value",Vector4.zero,false);
+                publisher.targetRenderers=new Renderer[]{surface};publisher.Apply(camera);publisher.enabled=false;
+                CheckPublication("Disabling publisher clears stale forced value",Vector4.zero,false);
+            }
+            finally{Object.DestroyImmediate(publisherObject);surface.SetPropertyBlock(null);}
+            report.publisherChecks=report.checks.Count-firstCheck;
         }
 
         static Color Expected(double sceneStrengthened,double roleStrengthened,double cp1z)
@@ -162,8 +285,11 @@ namespace HoShader.ZMD.Tests
         }
 
         static Color Capture(string name,float debug,Color opaque,Color? hairT,float? legacyRole,float strength,float cp1z,
-            bool reverse=false,float surfaceType=1,float flip=0,bool splitSpecular=true)
+            bool reverse=false,float surfaceType=1,float flip=0,bool splitSpecular=true,
+            bool opaqueValid=true,bool forced=false,float forcedVisibility=1,float family=3)
         {
+            material.SetFloat("_MaterialType",family);material.SetFloat("_SkinNative",family==2?1:0);
+            material.SetFloat("_HairNative",family==3?1:0);material.SetFloat("_BumpScale",family==2?0:1);
             filter.sharedMesh=reverse?back:front;material.SetFloat("_Surface",surfaceType);material.SetFloat("_DebugMode",debug);
             material.SetFloat("_BackFaceNormalFlip",flip);material.SetFloat("_UseSpecBumpMap",splitSpecular?1:0);
             EndfieldMaterialUtility.Validate(material,true);
@@ -175,19 +301,21 @@ namespace HoShader.ZMD.Tests
             block.SetVector("_EndfieldSceneEnvironment0",new Vector4(1,1,1,0));block.SetVector("_EndfieldSceneExposure",new Vector4(1,1,0,0));
             block.SetVector("_EndfieldSceneDirectionalDirection",new Vector4(0,0,1,0));block.SetVector("_EndfieldSceneDirectionalCustomData1",Vector4.one);
             block.SetFloat("_EndfieldSceneDirectionalShadowStrength",strength);block.SetFloat("_EndfieldCharacterCubemapValid",0);
+            block.SetVector("_EndfieldForcedSceneShadow",new Vector4(forced?1:0,forcedVisibility,0,0));
             block.SetVector("_EndfieldPunctualState",Vector4.zero);surface.SetPropertyBlock(block);
             var command=new CommandBuffer();
             try
             {
-                EndfieldExternalInputs.Clear(command);EndfieldExternalInputs.BindNativeShadowMask(command,Solid(opaque,Size));
+                EndfieldExternalInputs.Clear(command);if(opaqueValid)EndfieldExternalInputs.BindNativeShadowMask(command,Solid(opaque,Size));
                 if(hairT.HasValue)EndfieldExternalInputs.BindNativeHairTShadowInputs(command,Solid(hairT.Value,Size));
                 if(legacyRole.HasValue)EndfieldExternalInputs.BindNativeSecondarySpecularInputs(command,Solid(new Color(legacyRole.Value,0,0,1)));
                 Graphics.ExecuteCommandBuffer(command);
             }
             finally{command.Release();}
             int pass=material.FindPass("ForwardLit");ShaderUtil.CompilePass(material,pass,true);
-            var observation=new Draw{name=name,width=Size,height=Size,materialType=3,surface=surfaceType,debugMode=debug,
+            var observation=new Draw{name=name,width=Size,height=Size,materialType=family,surface=surfaceType,debugMode=debug,
                 directionalStrength=strength,cp1Z=cp1z,backFaceNormalFlip=flip,opaqueMask=opaque,hairTInputs=hairT??Color.clear,
+                nativeOpaqueInputs=opaqueValid,forcedSceneShadow=new Vector4(forced?1:0,forcedVisibility,0,0),
                 nativeHairTInputs=hairT.HasValue,legacyRoleInput=legacyRole.HasValue,backFace=reverse,compiledBeforeFirstDraw=ShaderUtil.IsPassCompiled(material,pass)};
             report.draws.Add(observation);if(!observation.compiledBeforeFirstDraw)throw new InvalidOperationException("Synchronous ForwardLit preparation failed: "+name);
             var target=new RenderTexture(Size,Size,24,RenderTextureFormat.ARGBFloat,RenderTextureReadWrite.Linear);target.Create();
@@ -225,7 +353,7 @@ namespace HoShader.ZMD.Tests
         static void Finish(Exception error)
         {
             EditorApplication.update-=Tick;report.completedUtc=DateTime.UtcNow.ToString("O");if(error!=null)report.error=error.ToString();
-            report.passed=error==null&&report.rendererFeatures==0&&report.checks.Count>=16&&report.checks.All(x=>x.passed)
+            report.passed=error==null&&report.rendererFeatures==0&&report.checks.Count>=46&&report.forcedSceneDraws==12&&report.publisherChecks==17&&report.checks.All(x=>x.passed)
                 &&report.draws.All(x=>x.renderRequests==1&&x.compiledBeforeFirstDraw&&x.nonfiniteComponents==0);
             output=output??Path.GetFullPath("TestResults/HairTShadowGpuChecks/error");Directory.CreateDirectory(output);
             File.WriteAllText(Path.Combine(output,"hairt-shadow-gpu-checks.json"),JsonUtility.ToJson(report,true));
