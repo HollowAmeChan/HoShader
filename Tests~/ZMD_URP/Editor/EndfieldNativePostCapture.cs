@@ -42,7 +42,12 @@ namespace HoShader.ZMD.Tests
             try
             {
                 if(SystemInfo.graphicsDeviceType==GraphicsDeviceType.Null)throw new InvalidOperationException("A real GPU is required.");
-                output=Path.GetFullPath("TestResults/NativePostInput");Directory.CreateDirectory(output);
+                string[] args=Environment.GetCommandLineArgs();int at=Array.IndexOf(args,"-endfieldNativePostCaptureOutput");
+                output=Path.GetFullPath(at>=0&&at+1<args.Length?args[at+1]:
+                    "TestResults/NativePostInput/"+DateTime.UtcNow.ToString("yyyyMMddTHHmmssfffZ"));
+                if(Directory.Exists(output)&&Directory.EnumerateFileSystemEntries(output).Any())
+                    throw new IOException("Refusing to overwrite frozen linear post input: "+output);
+                Directory.CreateDirectory(output);
                 ShaderUtil.allowAsyncCompilation=false;
                 EditorSceneManager.OpenScene("Assets/EndfieldPreview/EndministratorPreview.unity");camera=Camera.main;
                 if(camera==null)throw new InvalidDataException("Saved preview camera missing.");

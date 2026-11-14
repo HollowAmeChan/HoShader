@@ -31,6 +31,8 @@
 & .\Tools~\Preview.ps1 -Action Open
 # 在真实 GPU 上运行材质通道/透明/阴影/脸部 SDF 回归
 & .\Tools~\Preview.ps1 -Action MaterialChecks
+# 对照已隔离的原Uber304完整输出，验证LUT/暗角/编码消费者
+& .\Tools~\Preview.ps1 -Action NativePostChecks -NativePostManifest '<local-consumer-fixtures.json>'
 # 使用相同原始材质参数、模型和镜头进行本地 HGRP Fix 对照
 & .\Tools~\Preview.ps1 -Action Reference
 # 构建与运行 Windows 图形自检
@@ -69,3 +71,5 @@
 同一生产代码快照还通过232组完整原始像素程序消费对照：83组使用当前生产顶点入口，149组仅由测试顶点适配器注入原始插值输入，再调用未改写的生产片元入口。对照涵盖所选 Body / Face / Hair / HairT / Iris / Brow / Cloth01 / Cloth04 程序，最大绝对RGBA误差分别为 `2.384185791015625e-7` 与 `4.76837158203125e-7`。这轮实际修正了 raw tangent、Eye frame、Cloth主漫反射与自发光的alpha premultiply、Emission Repeat采样等问题；原始期望值和容差保持不变。详见 [WholePsSnapshotAudit.md](Documentation~/WholePsSnapshotAudit.md) 及各族审计。它不验证全部原始材质/变体、原模型顶点生产者、非零Cloth IBL或同帧整景。
 
 更新后的实景检查存于独立目录 `TestResults/EndfieldWholePs-20261114T0945Z`；三段动作及 Forward / Forward+ / Deferred 均完成图形检查。Windows Player在 `2026-11-14T09:49:04Z` 构建成功，零错误/警告，随后D3D11运行自检通过，实际蒙皮顶点最大运动约 `.15934m`。这些是运行与资产链验证；实景面罩阴影条纹仍可见，不能据此验收还原效果。
+
+`Hidden/HoShader/Endfield/NativePost` 提供独立的原304无Bloom后处理消费接口：接收linear画面、完整原builder输出的log LUT和原始Vector参数，保留暗角、split-screen、log索引、双slice采样、单次sRGB编码与原dither。8组原始整图对照的24,687,104个RGBA分量逐位相同，详见 [NativePostConsumerAudit.md](Documentation~/NativePostConsumerAudit.md)。该pass输出已经编码，需non-sRGB目标并禁止二次编码；它不生成LUT/Bloom、不选择环境候选，也尚未接入默认场景，不能当作完整原后处理已经还原。

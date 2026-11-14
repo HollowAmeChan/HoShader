@@ -1,9 +1,10 @@
 param(
-    [ValidateSet('Build','Open','Player','CheckPlayer','MaterialChecks','NativeBodyChecks','NativeMaterialChecks','Reference')][string]$Action='Build',
+    [ValidateSet('Build','Open','Player','CheckPlayer','MaterialChecks','NativeBodyChecks','NativeMaterialChecks','NativePostChecks','Reference')][string]$Action='Build',
     [string]$Unity='C:\Program Files\Unity\Hub\Editor\6000.3.15f1\Editor\Unity.exe',
     [string]$Source='D:\BaiduNetdiskDownload\女管42和伊冯解包动画\ENDMINF',
     [string]$Project='',
     [Alias('NativeMaterialManifest')][string]$NativeBodyManifest='',
+    [string]$NativePostManifest='',
     [string]$CaptureOutput='',
     [string]$StageExport='',
     [string]$OriginalAssets='D:\ZMD_unpack\output\endfield\builds\20261016_66da2b09\models\endminf_uimodel_original',
@@ -49,22 +50,27 @@ if($Action -eq 'Reference'){
     Write-Output "Finished Reference. Captures: $(Join-Path $Project 'TestResults\ReferenceComparison')"
     exit
 }
-if($Action -in @('MaterialChecks','NativeBodyChecks','NativeMaterialChecks')){
+if($Action -in @('MaterialChecks','NativeBodyChecks','NativeMaterialChecks','NativePostChecks')){
     if(!(Test-Path -LiteralPath (Join-Path $Project 'Packages\manifest.json'))){throw 'Build the isolated Unity project first.'}
     $isNativeBody=$Action -in @('NativeBodyChecks','NativeMaterialChecks')
+    $isNativePost=$Action -eq 'NativePostChecks'
     if($isNativeBody -and ([string]::IsNullOrWhiteSpace($NativeBodyManifest) -or !(Test-Path -LiteralPath $NativeBodyManifest))){
         throw 'Native material checks require -NativeMaterialManifest pointing to the isolated original-DXBC replay manifest.'
     }
-    $log=Join-Path $Project $(if($isNativeBody){'native-body-replay-checks.log'}else{'material-checks.log'})
+    if($isNativePost -and ([string]::IsNullOrWhiteSpace($NativePostManifest) -or !(Test-Path -LiteralPath $NativePostManifest))){
+        throw 'NativePostChecks requires -NativePostManifest pointing to a hash-bound original Uber304 consumer manifest.'
+    }
+    $log=Join-Path $Project $(if($isNativeBody){'native-body-replay-checks.log'}elseif($isNativePost){'native-post-consumer-checks.log'}else{'material-checks.log'})
     Copy-Item "$tests\Editor\*.cs" "$Project\Assets\Editor" -Force
     # EndfieldMaterialChecks advances through GPU frames from EditorApplication.update;
     # -quit would terminate batchmode before the queued checks finish.
-    $method=if($isNativeBody){'HoShader.ZMD.Tests.EndfieldNativeBodyReplayChecks.Run'}else{'HoShader.ZMD.Tests.EndfieldMaterialChecks.Run'}
+    $method=if($isNativeBody){'HoShader.ZMD.Tests.EndfieldNativeBodyReplayChecks.Run'}elseif($isNativePost){'HoShader.ZMD.Tests.EndfieldNativePostConsumerChecks.Run'}else{'HoShader.ZMD.Tests.EndfieldMaterialChecks.Run'}
     $arguments=@('-batchmode','-projectPath',$Project,'-executeMethod',$method,'-disableBurstCompilation','-logFile',$log)
     if($isNativeBody){$arguments+=@('-force-d3d11','-endfieldNativeBodyManifest',[IO.Path]::GetFullPath($NativeBodyManifest))}
+    if($isNativePost){$arguments+=@('-force-d3d11','-endfieldNativePostManifest',[IO.Path]::GetFullPath($NativePostManifest))}
     $process=Start-Process -FilePath $Unity -ArgumentList $arguments -WindowStyle Hidden -PassThru -Wait
     if($process.ExitCode -ne 0){throw "Unity $Action failed ($($process.ExitCode)); inspect $log"}
-    $reportPath=if($isNativeBody){'TestResults'}else{'TestResults\MaterialChecks\material-checks.json'}
+    $reportPath=if($isNativeBody){'TestResults'}elseif($isNativePost){'TestResults\NativePostConsumerChecks'}else{'TestResults\MaterialChecks\material-checks.json'}
     Write-Output "Finished $Action. Report: $(Join-Path $Project $reportPath)"
     exit
 }
