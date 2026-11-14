@@ -14,7 +14,7 @@
 - 原生 HN 图使用 RG 漫反射法线、BA 高光法线；先重建 Z 再缩放 XY。旧社区法线混合模式仅作显式兼容分支。
 - RD / RS 是彩色响应图，但原始 Texture2D 设置为 **Linear + Clamp**；Skin LUT/MatCap 使用 sRGB。隔离预览优先读取原始 `unity_resource_settings.json`，不要套用旧社区 `.meta`。
 - `_SkinNative` 采用原始 body/face 的 shadow-dependent H/NDF、`.04` F0、`.96` 漫反射能量、独立 CMM rim 色；Face 保留真实 Emotion 2×2 图集和完整 XY/RGB Highlight，LUT 在 Emotion 后、rim 前索引，Highlight 仅进入主灯。
-- 原生 Face CMM 用 shader 自己的 LinearClamp 与隐式 mip，几何混合复用同一次 G；当前接 URP 全局 mip bias 一次。已有两份游戏帧中原 `_GlobalMipBias=-1`，这项真实输入尚未接入独立的 native 采样合同，不能把 URP 自己的值当作已对齐。原始 BC/mip 数据已原样保留并校验；实际目标镜头的 mip 选择仍需游戏画面对照。
+- 原生 Face CMM 用 shader 自己的 LinearClamp 与隐式 mip，几何混合复用同一次 G。两份游戏帧中原 `_GlobalMipBias=-1`；已增加独立 native bias API，且 sampler/bias 的100 draw/400观测通过，不会覆盖 URP 全局量。实际预览尚未发布捕获-1，目标镜头的 mip 选择仍需游戏画面对照。原始 BC/mip 数据已原样保留并校验，见 [NativeSurfaceMipBiasContract](Documentation~/NativeSurfaceMipBiasContract.md)。
 - Face SDF 需要 `EndfieldHeadBasis`，在绑定姿态指定头骨后执行 **Calibrate head axes from character root**。模型应朝根节点 +Z；不同模型请调整轴向。
 - Eye 支持材质内视差和 MatCap。Body/Cloth 支持自发光、实时阴影和材质边缘光。
 

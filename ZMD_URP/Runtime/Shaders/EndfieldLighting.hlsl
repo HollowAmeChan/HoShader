@@ -382,7 +382,7 @@ half4 EndfieldFragment(EndfieldVaryings input, FRONT_FACE_TYPE facing : FRONT_FA
         s.uv -= clamp(viewTS/max(abs(dot(s.view,n)),0.25h),-2.0h,2.0h) * _EyeParallax;
         }
     }
-    half4 baseSample = SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,s.uv);
+    half4 baseSample = ENDFIELD_SAMPLE_SURFACE_TEXTURE2D(_BaseMap,sampler_BaseMap,s.uv,EndfieldNativeSurfaceSamplingEnabled());
     half4 base = baseSample * _BaseColor;
     if (_AlphaClip > 0.5h) clip(base.a-_Cutoff);
     s.alpha = base.a;
@@ -395,7 +395,7 @@ half4 EndfieldFragment(EndfieldVaryings input, FRONT_FACE_TYPE facing : FRONT_FA
         s.normal = eyeLightingNormal;
         s.diffuseTint = EndfieldEyeBrightTint(base.a,eyeOutsideIris);
     }
-    half4 packed = SAMPLE_TEXTURE2D(_PackedMap,sampler_PackedMap,s.uv);
+    half4 packed = ENDFIELD_SAMPLE_SURFACE_TEXTURE2D(_PackedMap,sampler_PackedMap,s.uv,EndfieldNativeSurfaceSamplingEnabled());
     s.metallic = saturate(_Metallic * lerp(1.0h,packed.r,_UsePackedMap));
     half authoredRoughness = _Roughness * lerp(1.0h,1.0h-packed.a,_UsePackedMap);
     bool nativeIllumination = EndfieldUsesNativeIllumination();
@@ -548,7 +548,7 @@ half4 EndfieldFragment(EndfieldVaryings input, FRONT_FACE_TYPE facing : FRONT_FA
         && !(_MaterialType > 2.5h && _MaterialType < 3.5h && _HairNative > 0.5h) && !EndfieldIsNativeSkin())
         indirect += GlossyEnvironmentReflection(reflect(-s.view,s.normal),input.positionWS,s.roughness,s.ao,screenUV)
             * lerp(f0,1.0h.xxx,fresnel) * _SpecularStrength;
-    half3 emission = SAMPLE_TEXTURE2D(_EmissionMap,sampler_EmissionMap,s.uv).rgb * _EmissionColor.rgb * _EmissionStrength;
+    half3 emission = ENDFIELD_SAMPLE_SURFACE_TEXTURE2D(_EmissionMap,sampler_EmissionMap,s.uv,EndfieldNativeSurfaceSamplingEnabled()).rgb * _EmissionColor.rgb * _EmissionStrength;
     if(nativeIllumination&&_MaterialType>0.5h&&_MaterialType<1.5h)
         // Original dry Cloth emission follows S and shares diffuse's source
         // alpha-premultiply factor; main specular remains independent.

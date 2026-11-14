@@ -26,10 +26,9 @@ float4 EndfieldNativeSkinCmm(float2 uv)
     // Release face pixel line 381: SampleBias(s_linear_clamp_sampler, uv,
     // ShaderVariablesGlobal_raw[26].x). Preserve implicit derivatives/mips
     // and the shader sampler even when the resource's wrap mode is Repeat.
-    // URP Core SAMPLE_TEXTURE2D already injects its own _GlobalMipBias.x;
-    // that is an explicit URP adapter, not a recovered original CB value.
-    // Do not add that bias a second time or replace this with fixed LOD 0.
-    return SAMPLE_TEXTURE2D(_SDFMask, sampler_LinearClamp, uv);
+    // The independent native override falls back to URP when not published.
+    // Do not add URP bias again or replace this with fixed LOD 0.
+    return ENDFIELD_SAMPLE_NATIVE_TEXTURE2D(_SDFMask, sampler_LinearClamp, uv);
 }
 
 float2 EndfieldNativeSkinEmotionUV(float2 uv, float emotionIndex)
@@ -45,7 +44,7 @@ float2 EndfieldNativeSkinEmotionUV(float2 uv, float emotionIndex)
 float3 EndfieldNativeSkinEmotionAlbedo(float2 uv, float3 baseAlbedo)
 {
     #if defined(_EMOTION_MAP)
-        float4 emotion = SAMPLE_TEXTURE2D(_EmotionMap, sampler_BaseMap,
+        float4 emotion = ENDFIELD_SAMPLE_NATIVE_TEXTURE2D(_EmotionMap, sampler_LinearRepeat,
             EndfieldNativeSkinEmotionUV(uv, _EmotionIndex));
         // The atlas RGB replaces the already tinted base albedo. It is not
         // multiplied by BaseColor again, and it does not replace BaseMap.A.
@@ -142,7 +141,7 @@ float3 EndfieldNativeSkinHighlight(float2 uv, float3 viewDirection,
         // _HighlightMap. Preserve all RGB channels and both authored offsets.
         // The native pass applies its ambient/diffuse radiance factor outside
         // this sample; no invented light-facing or lip smoothstep is applied.
-        return SAMPLE_TEXTURE2D(_FaceLipMap, sampler_BaseMap, uv + offset).rgb;
+        return ENDFIELD_SAMPLE_NATIVE_TEXTURE2D(_FaceLipMap, sampler_LinearRepeat, uv + offset).rgb;
     #else
         return 0.0.xxx;
     #endif

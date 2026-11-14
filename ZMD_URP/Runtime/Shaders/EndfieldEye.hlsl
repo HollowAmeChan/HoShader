@@ -70,7 +70,7 @@ float3 EndfieldEyeNativePlanarLight(float3 direction,
 half3 EndfieldEyeNativeMatcap(half3 matcapNormal,half grade,half3 radiance)
 {
     half3 viewNormal = SafeNormalize(TransformWorldToViewDir(matcapNormal));
-    half4 source = SAMPLE_TEXTURE2D(_EyeMatcap,sampler_LinearClamp,viewNormal.xy*0.5h+0.5h);
+    half4 source = ENDFIELD_SAMPLE_NATIVE_TEXTURE2D(_EyeMatcap,sampler_LinearClamp,viewNormal.xy*0.5h+0.5h);
     half rampAlpha = _UseDiffRamp > 0.5h ? SAMPLE_TEXTURE2D_LOD(_DiffRampMap,sampler_LinearClamp,
         half2(saturate(grade),_RampRow),0).a : 1.0h;
     half intensity = lerp(_ShadowDiffuseScale,1.0h,rampAlpha)*(rampAlpha*0.5h+0.5h);

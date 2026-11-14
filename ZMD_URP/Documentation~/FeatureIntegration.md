@@ -94,7 +94,7 @@
 | Hair / Skin 蒙皮 palette 参考 frame | 原 palette header 已确定为有效 renderer rootBone localToWorld、否则renderer Transform；12 renderer对应6组，native-to-imported-rest修正随动画发布。独立实际.anim曲线审计通过144帧 | 后续核对GPU camera-event时刻、残留变形差异与同帧游戏姿态；不再把已闭合的rootBone生产者列为未知，也不将其泛化为所有角色/路径 | 常量/矩阵 property-block 发布不需要新 Feature |
 | Face emotion atlas / expression indices | `_EMOTION_MAP` 真 keyword、原生 2×2 UV/alpha blend、原始 index/blend 已实现并通过四格、keyword-off、blend-zero GPU 检查 | 恢复运行时 animation/controller 的表情索引、混合值和更新时序；材质公式完成不等于表情行为恢复 | 材质内 atlas 采样和动画参数不需要 |
 | Face 完整 Highlight / `_SDFRimColor` | 完整 XY view offset、RGB 采样、独立 CMM rim-albedo 已实现；三种灯模式证明 Highlight 不随附加灯重复；原 `_HighlightMap` 使用兼容 `_FaceLipMap` 槽位；source palette列及CP候选已发布 | 补live CP/IV、原阴影生产者并核对目标画面。旧审计里的 keyword partial 不能再解释为红通道唇图近似；source候选不是同帧radiance/shadow | 局部采样/数学不需要；真实发束遮蔽另外接 |
-| Skin normal / mip 精确性 | Body/Cloth/Face raw TBN与正反面生产调用已修正；独立compute2160 fixtures及80个真实透视raster case通过。CMM linear-clamp/implicit mip采一次复用G。39张原始BC/RGBA payload与324 mips已跨进程校验 | 原游戏 global bias 值仍未知；URP Core bias只加一次。已闭合的是法线运算/测试插值合同与字节级mip保留；实际模型的动态几何、目标镜头mip、原环境与同帧game parity仍需验证 | 数据、材质采样与全局参数发布本身不需要新 Feature |
+| Skin normal / mip 精确性 | Body/Cloth/Face raw TBN与正反面生产调用已修正；独立compute2160 fixtures及80个真实透视raster case通过。CMM linear-clamp/implicit mip采一次复用G。39张原始BC/RGBA payload与324 mips已跨进程校验；独立 native bias API 与 sampler 的100 draw/400观测通过 | 两帧原游戏 global bias 均为-1；独立输入不改URP全局，HairLine仍不加bias。真实预览尚未发布捕获-1；实际模型的动态几何、目标镜头mip、原环境与同帧game parity仍需验证，见 NativeSurfaceMipBiasContract | 数据、材质采样与全局参数发布本身不需要新 Feature |
 | 非零 clear coat / 其它静态材质分支 | 原程序与字段可审；本目标 cloth clear coat 为 0 | 另建源值明确的非零夹具验证 normal、金属、Fresnel、base/diffuse 能量与 IBL，不能从本目标零贡献推断通过 | 局部分层材质不需要；环境资源另行核对 |
 | 原始网格与动作重映射 | 原FBX已提升为默认，三段原动作的bind-reference映射、实际BakeMesh/GPU变形刷新已验证，素材和工程仍在隔离目录 | 保留15个未映射deform bone、领口权重与IK/LookAt/布料动力学边界；构建/变形通过不等于原游戏动画和材质同帧一致 | 不需要；它是角色数据与导入工作，不应转成渲染 Feature 问题 |
 
@@ -126,7 +126,7 @@
 | `_EndfieldGITexture` | RGB=线性间接光贡献，在 albedo 调制之前消费 | 无效时 flags.w=0；有效中性纹理是黑色 |
 | `_EndfieldIlluminationScreenShadowMask` / `_EndfieldIlluminationScreenMaskValid` | opaque 原生 RG：producer-strengthened scene R，raw character-atlas G；当前片元整数 mip0 Load | 每个相机 Clear valid；原 receiver/atlas 生产者缺失不能以绑定白图视为完成 |
 | `_EndfieldHairTShadowInputs` / `_EndfieldHairTShadowInputsValid` | HairT 独立 full-resolution 整数 mip0 RG：R=原 `_3707`，G=原 `_3703`；两者已 directional-strengthened | 每个相机 Clear valid；完整 resolve 优先于 legacy role。只对 R 应用 CP1.z，不读取 opaque RG |
-| `_EndfieldSecondaryCharacterShadow` / `_EndfieldSecondaryCharacterShadowValid` | legacy normalized-screen-UV role endpoint，值为 HairT 原 `_3703` | 无完整 HairT RG 时供 material gates / AutoRim；主场景一侧仍是 URP adapter。缺 role 则 AutoRim 不贡献；不是完整 native resolve |
+| `_EndfieldSecondaryCharacterShadow` / `_EndfieldSecondaryCharacterShadowValid` | legacy normalized-screen-UV role endpoint，值为 HairT 原 `_3703` | 无完整 HairT RG 时供 material gates / AutoRim；主场景一侧可使用 URP adapter 或证据明确的 forced fallback。缺 role 则 AutoRim 不贡献；不是完整 native resolve |
 
 上述四种 legacy external纹理使用当前相机归一化屏幕UV，XR通过 `TEXTURE2D_X` 对应数组切片；原生 opaque mask 与 HairT resolved RG 是两个彼此独立的合同，均采用当前片元整数像素 `Load`。Ho的raw RTShadow包含owner/depth验证等额外契约，不能直接绑定到简化visibility或原生RG输入；必须在适配阶段完成表面关联、原始强度/过滤及拒绝策略。屏幕空间Feature在透明物体后执行时，也不能将它尚未产生的结果倒接给同一帧的早期材质pass。
 

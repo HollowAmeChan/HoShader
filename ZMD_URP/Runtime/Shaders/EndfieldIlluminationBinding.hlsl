@@ -297,7 +297,7 @@ EndfieldIlluminationResult EndfieldEvaluateNativeMain(EndfieldSurface s,
         if (_EyeNative > 0.5)
         {
             float3 viewNormal = normalize(TransformWorldToViewDir(eyeMatcapNormal));
-            float4 matcap = SAMPLE_TEXTURE2D(_EyeMatcap,sampler_LinearClamp,viewNormal.xy*0.5+0.5);
+            float4 matcap = ENDFIELD_SAMPLE_NATIVE_TEXTURE2D(_EyeMatcap,sampler_LinearClamp,viewNormal.xy*0.5+0.5);
             authoredAdditive = (matcap.rgb*_EyeMatcapColor.a+matcap.a*_EyeMatcapColor.rgb)
                 *(1.0-eyeOutsideIris)*_EyeMatcapStrength*result.specularRadiance;
             // Original CP13.xyz is after the main-color transform. MatCap

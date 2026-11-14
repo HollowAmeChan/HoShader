@@ -2,6 +2,7 @@
 #define HOSHADER_ENDFIELD_INPUT_INCLUDED
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Packing.hlsl"
+#include "EndfieldNativeSampling.hlsl"
 TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
 TEXTURE2D(_BumpMap); SAMPLER(sampler_BumpMap);
 TEXTURE2D(_PackedMap); SAMPLER(sampler_PackedMap);
@@ -79,6 +80,12 @@ CBUFFER_START(UnityPerMaterial)
     half _SkinSSSStrength, _SkinSSSRange, _ExternalSelfShadow, _ExternalScreenRim, _ExternalHairShadow, _ExternalGI;
     half _AlphaClip, _Cutoff, _Cull, _Surface, _SrcBlend, _DstBlend, _ZWrite, _DebugMode;
 CBUFFER_END
+// Shared Base/Packed/Emission queries retain the URP bias for compatibility
+// materials even when another native material enables the camera override.
+float EndfieldNativeSurfaceSamplingEnabled()
+{
+    return max(max(_NativeIllumination, _SkinNative), max(_HairNative, _EyeNative));
+}
 // Per-actor/per-camera MPB data; defaults disable the path. These are not
 // material constants or unconditionally shared scene globals.
 float4 _EndfieldIlluminationState; // enabled, native scene light, palette origin valid, URP extra-light adapter
@@ -170,7 +177,7 @@ half3 EndfieldNormalWS(EndfieldVaryings input, float2 uv, float sourceFrontBackF
         return EndfieldNativeNormalCoreGeometric(input.normalWS, sourceFrontBackFactor);
     if (_NormalEncoding > 0.5 && (nativeSkin || nativeCloth))
     {
-        float4 packed = SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, uv);
+        float4 packed = ENDFIELD_SAMPLE_NATIVE_TEXTURE2D(_BumpMap, sampler_LinearRepeat, uv);
         return EndfieldNativeNormalCoreMapped(input.normalWS, input.tangentWS,
             packed, _BumpScale, sourceFrontBackFactor);
     }

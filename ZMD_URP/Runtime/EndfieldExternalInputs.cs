@@ -25,6 +25,7 @@ namespace HoShader.ZMDURP
         public static readonly int PunctualCameraDepth = Shader.PropertyToID("_EndfieldPunctualCameraDepth");
         public static readonly int SecondaryCharacterShadow = Shader.PropertyToID("_EndfieldSecondaryCharacterShadow");
         public static readonly int SecondaryCharacterShadowValid = Shader.PropertyToID("_EndfieldSecondaryCharacterShadowValid");
+        public static readonly int NativeMipBias = Shader.PropertyToID("_EndfieldNativeMipBias");
 
         /// <summary>Call at the beginning/end of every camera, including cameras with no producer.</summary>
         public static void Clear(CommandBuffer command)
@@ -34,7 +35,25 @@ namespace HoShader.ZMDURP
             command.SetGlobalFloat(HairTShadowInputsValid, 0);
             command.SetGlobalVector(PunctualResources, Vector4.zero);
             command.SetGlobalFloat(SecondaryCharacterShadowValid, 0);
+            ClearNativeSurfaceMipBias(command);
         }
+
+        /// <summary>
+        /// Explicit source-global bias for native surface SampleBias consumers.
+        /// Does not change URP _GlobalMipBias, texture mipMapBias or fixed-LOD
+        /// lookup/screen queries. Hair/HairT LineMap remains unbiased Sample.
+        /// Bind after Clear for each camera; Clear restores the URP fallback.
+        /// </summary>
+        public static void BindNativeSurfaceMipBias(CommandBuffer command, float mipBias)
+        {
+            if (!EndfieldPropertyBlocks.Finite(mipBias))
+                throw new System.ArgumentOutOfRangeException(nameof(mipBias), "Native mip bias must be finite.");
+            command.SetGlobalVector(NativeMipBias, new Vector4(1, mipBias, 0, 0));
+        }
+
+        /// <summary>Disable only the native bias override, preserving URP's own global.</summary>
+        public static void ClearNativeSurfaceMipBias(CommandBuffer command)
+            => command.SetGlobalVector(NativeMipBias, Vector4.zero);
 
         /// <summary>
         /// HairT AutoRim consumes the original character-atlas visibility after directional

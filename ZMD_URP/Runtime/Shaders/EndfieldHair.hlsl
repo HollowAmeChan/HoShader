@@ -9,7 +9,7 @@ void EndfieldNativeHairSetup(EndfieldVaryings input, half faceSign, half4 packed
     inout EndfieldSurface s)
 {
     float3 n = NormalizeNormalPerPixel(input.normalWS);
-    float4 hn = SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, s.uv);
+    float4 hn = ENDFIELD_SAMPLE_NATIVE_TEXTURE2D(_BumpMap, sampler_LinearRepeat, s.uv);
 
     // Native HN.RG is diffuse; HN.BA is specular. Reconstruct Z before
     // applying the independent XY scales. Preserve raw interpolated N/T until
@@ -39,7 +39,7 @@ void EndfieldNativeHairSetup(EndfieldVaryings input, half faceSign, half4 packed
             TRANSFORM_TEX(s.uv,_HairStrokeMap)).r;
     #endif
     #if defined(_SPECULAR_LINE)
-        s.hairLineSample=SAMPLE_TEXTURE2D(_HairLineMap,sampler_BaseMap,
+        s.hairLineSample=ENDFIELD_SAMPLE_NATIVE_UNBIASED_TEXTURE2D(_HairLineMap,sampler_LinearRepeat,
             TRANSFORM_TEX(s.uv,_HairLineMap)).r;
     #endif
 }
