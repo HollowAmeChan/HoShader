@@ -54,9 +54,12 @@ namespace HoShader.ZMDURP
         [TextArea] public string orderEvidence;
         [Tooltip("Enable only for the independently recovered priority-descending, camera-distance-ascending source sort algorithm.")]
         public bool verifiedPriorityDistanceSort;
+        [Tooltip("Explicit study override: retain source Rim lights with visibility=1 while cast-shadow producers are deferred. Default off. Does not supply Hair's required depth or claim original shadow parity.")]
+        public bool disableRimShadowOcclusionForPreview;
         public string LastPublicationStatus { get; private set; }
         public int LastPublishedCount { get; private set; }
         public int LastShadowDependentCount { get; private set; }
+        public int LastPreviewUnshadowedRimCount { get; private set; }
 
         static readonly int StateId = Shader.PropertyToID("_EndfieldPunctualState");
         static readonly int RecordsId = Shader.PropertyToID("_EndfieldPunctualRecords");
@@ -95,6 +98,7 @@ namespace HoShader.ZMDURP
             bool valid = isActiveAndEnabled && Resolve(camera, out reason);
             LastPublishedCount = valid ? sorted.Count : 0;
             LastShadowDependentCount = 0;
+            LastPreviewUnshadowedRimCount = 0;
             if (valid)
             {
                 Array.Clear(records, 0, records.Length); Array.Clear(metadata, 0, metadata.Length);
@@ -119,13 +123,17 @@ namespace HoShader.ZMDURP
                     // subnormal enum bit payloads in the actual fragment consumer.
                     // This decoded transport carries the enum numerically and the
                     // shader reconstructs the source bits before native geometry.
-                    metadata[i] = new Vector4(entry.requiresShadow ? 1 : 0, entry.shadowVisibilitySlice, (int)entry.nprKind, resolved.identityIndex);
+                    bool previewUnshadowedRim = disableRimShadowOcclusionForPreview && entry.requiresShadow && entry.nprKind == NprKind.Rim;
+                    metadata[i] = new Vector4(entry.requiresShadow && !previewUnshadowedRim ? 1 : 0, entry.shadowVisibilitySlice, (int)entry.nprKind, resolved.identityIndex);
+                    if (previewUnshadowedRim) LastPreviewUnshadowedRimCount++;
                     if (entry.requiresShadow) LastShadowDependentCount++;
                 }
             }
             LastPublicationStatus = valid
                 ? "Published decoded source lights; full enumeration replaces native cluster culling. Shadow-dependent contributions require an explicit current-camera producer."
                 : reason ?? "Publisher is disabled.";
+            if (valid && LastPreviewUnshadowedRimCount > 0)
+                LastPublicationStatus += " Explicit preview override: " + LastPreviewUnshadowedRimCount + " Rim lights use visibility=1; original shadow inputs are not reproduced. Hair depth remains required.";
             foreach (var renderer in current)
                 EndfieldPropertyBlocks.Modify(renderer, block, destination =>
                 {
@@ -236,7 +244,7 @@ namespace HoShader.ZMDURP
         {
             if (block == null) block = new MaterialPropertyBlock();
             foreach (var renderer in previous) ClearTarget(renderer);
-            previous.Clear(); LastPublishedCount = LastShadowDependentCount = 0;
+            previous.Clear(); LastPublishedCount = LastShadowDependentCount = LastPreviewUnshadowedRimCount = 0;
             LastPublicationStatus = "Publication cleared.";
         }
     }

@@ -1,10 +1,12 @@
 param(
-    [ValidateSet('Build','Open','NativeDisplay','NativeDisplayChecks','NativeDisplayScreenChecks','NativeDisplayPlayChecks','Player','CheckPlayer','MaterialChecks','NativeBodyChecks','NativeMaterialChecks','NativePostChecks','Reference')][string]$Action='Build',
+    [ValidateSet('Build','Open','CapturedPreviewChecks','NativeDisplay','NativeDisplayChecks','NativeDisplayScreenChecks','NativeDisplayPlayChecks','Player','CheckPlayer','MaterialChecks','NativeBodyChecks','NativeMaterialChecks','NativePostChecks','NativePost352Checks','NativeBloomChecks','Reference')][string]$Action='Build',
     [string]$Unity='C:\Program Files\Unity\Hub\Editor\6000.3.15f1\Editor\Unity.exe',
     [string]$Source='D:\BaiduNetdiskDownload\女管42和伊冯解包动画\ENDMINF',
     [string]$Project='',
     [Alias('NativeMaterialManifest')][string]$NativeBodyManifest='',
     [string]$NativePostManifest='',
+    [string]$NativeBloomManifest='',
+    [string]$CapturedPreviewManifest='',
     [string]$CaptureOutput='',
     [string]$StageExport='',
     [string]$OriginalAssets='D:\ZMD_unpack\output\endfield\builds\20261016_66da2b09\models\endminf_uimodel_original',
@@ -34,10 +36,58 @@ if($Action -eq 'Open'){
     Start-Process -FilePath $Unity -ArgumentList @('-projectPath',$Project,'-scene','Assets/EndfieldPreview/EndministratorPreview.unity')
     exit
 }
+if($Action -in @('CapturedPreviewChecks','NativePost352Checks','NativeBloomChecks')){
+    $Project=[IO.Path]::GetFullPath($Project)
+    $existingUnity=Get-CimInstance Win32_Process -Filter "Name='Unity.exe'" | Where-Object {
+        if($_.CommandLine -notmatch '(?i)-adb2\b' -and $_.CommandLine -match '(?i)-projectPath\s+(?:"([^"]+)"|(\S+))'){
+            $openedPath=if($Matches[1]){$Matches[1]}else{$Matches[2]}
+            [IO.Path]::GetFullPath($openedPath).TrimEnd('\') -ieq $Project.TrimEnd('\')
+        }
+    }
+    if($existingUnity){throw "The isolated project is running (Unity PID $($existingUnity.ProcessId -join ', '))."}
+    if(!(Test-Path -LiteralPath (Join-Path $Project 'Packages\manifest.json'))){throw 'Build the isolated preview first.'}
+    $stamp=Get-Date -Format 'yyyyMMdd-HHmmss-fff'
+    $output=if([string]::IsNullOrWhiteSpace($CaptureOutput)){Join-Path $Project ('TestResults\'+$Action+'-'+$stamp)}else{[IO.Path]::GetFullPath($CaptureOutput)}
+    if(Test-Path -LiteralPath $output){throw "Preserve historical results: $output"}
+    if($Action -eq 'CapturedPreviewChecks'){
+        $manifest=if([string]::IsNullOrWhiteSpace($CapturedPreviewManifest)){Join-Path $Project 'ProjectSettings\EndfieldCapturedPreviewInputs.json'}else{[IO.Path]::GetFullPath($CapturedPreviewManifest)}
+        $method='HoShader.ZMD.Tests.EndfieldCapturedPreviewChecks.Run'
+        $manifestArgument='-endfieldCapturedPreviewManifest';$outputArgument='-endfieldCapturedPreviewOutput'
+        $extraArguments=@('-endfieldCapturedPreviewNoSave')
+        $files=@('EndfieldCapturedPreviewChecks.cs')
+    }
+    elseif($Action -eq 'NativePost352Checks'){
+        if([string]::IsNullOrWhiteSpace($NativePostManifest)){throw 'NativePost352Checks requires -NativePostManifest.'}
+        $manifest=[IO.Path]::GetFullPath($NativePostManifest)
+        $method='HoShader.ZMD.Tests.EndfieldNativePost352Checks.Run'
+        $manifestArgument='-endfieldNativePost352Manifest';$outputArgument='-endfieldNativePost352Output'
+        $extraArguments=@();$files=@('EndfieldNativePost352Checks.cs')
+    }
+    else{
+        if([string]::IsNullOrWhiteSpace($NativeBloomManifest)){throw 'NativeBloomChecks requires -NativeBloomManifest.'}
+        $manifest=[IO.Path]::GetFullPath($NativeBloomManifest)
+        $method='HoShader.ZMD.Tests.EndfieldNativeBloomChecks.Run'
+        $manifestArgument='-endfieldNativeBloomManifest';$outputArgument='-endfieldNativeBloomOutput'
+        $extraArguments=@();$files=@('EndfieldNativeBloomChecks.cs')
+    }
+    if(!(Test-Path -LiteralPath $manifest)){throw "Missing pinned local fixture: $manifest"}
+    foreach($file in $files){Copy-Item -LiteralPath (Join-Path $tests ('Editor\'+$file)) -Destination (Join-Path $Project 'Assets\Editor') -Force}
+    if($Action -eq 'CapturedPreviewChecks'){
+        Copy-Item "$tests\Editor\*NativeDisplay*.cs" (Join-Path $Project 'Assets\Editor') -Force
+        Copy-Item -LiteralPath (Join-Path $tests 'Runtime\EndfieldSourceOverviewCamera.cs'),(Join-Path $tests 'Runtime\EndfieldPreviewControls.cs') -Destination (Join-Path $Project 'Assets') -Force
+    }
+    $log=Join-Path $Project ('Logs\'+$Action+'-'+$stamp+'.log')
+    New-Item -ItemType Directory -Force -Path (Split-Path $log -Parent)|Out-Null
+    $arguments=@('-batchmode','-force-d3d11','-projectPath',('"'+$Project+'"'),'-executeMethod',$method,$manifestArgument,('"'+$manifest+'"'),$outputArgument,('"'+$output+'"'),'-logFile',('"'+$log+'"'))+$extraArguments
+    $process=Start-Process -FilePath $Unity -ArgumentList $arguments -WindowStyle Hidden -PassThru -Wait
+    if($process.ExitCode -ne 0){throw "$Action failed ($($process.ExitCode)); inspect $log"}
+    Write-Output "$Action finished: $output"
+    exit
+}
 if($Action -in @('NativeDisplay','NativeDisplayChecks','NativeDisplayScreenChecks','NativeDisplayPlayChecks')){
     $Project=[IO.Path]::GetFullPath($Project)
     $existingUnity=Get-CimInstance Win32_Process -Filter "Name='Unity.exe'" | Where-Object {
-        if($_.CommandLine -match '(?i)-projectPath\s+(?:"([^"]+)"|(\S+))'){
+        if($_.CommandLine -notmatch '(?i)-adb2\b' -and $_.CommandLine -match '(?i)-projectPath\s+(?:"([^"]+)"|(\S+))'){
             $openedPath=if($Matches[1]){$Matches[1]}else{$Matches[2]}
             [IO.Path]::GetFullPath($openedPath).TrimEnd('\') -ieq $Project.TrimEnd('\')
         }

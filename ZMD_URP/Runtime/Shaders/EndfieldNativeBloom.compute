@@ -1,0 +1,395 @@
+// Captured HIGH_QUALITY Bloom compute producer for the native D3D11 route.
+// Recovered exact-symbol HLSL, not an approximation using URP Bloom.
+// Entry-point names and Unity's sampler binding name are transport changes only;
+// the original per-kernel CB arrays/registers, arithmetic and thread IDs remain.
+//
+// Binding contract (float4 slots, original physical layouts):
+// KPrefilterHighQuality: b0 CB0UBO[28], b1 CB1UBO[2].
+//   b0 c0 _ScreenSize; b0 c27 _ExposureWithMiscParams;
+//   b1 c0 _TexelSize; b1 c1 _BloomThreshold.
+// KDownsample: b0 CB0UBO[1], c0 _TexelSize.
+// KUpsampleHighQuality: b0 CB0UBO[3], c0 _Params,
+//   c1 _BloomBicubicParams, c2 _TexelSize.
+// _TexelSize is (output width, output height, reciprocal width, reciprocal height).
+// No values are substituted for captured CB lanes. Preserve original dispatch
+// counts: 8x8x1 groups with floor(output dimension / 8) + 1 in both X and Y,
+// including the extra edge group when a dimension is divisible by 8. In particular,
+// prefilter/upsample use inclusive bounds and downsample uses strict bounds;
+// all threads still execute the original output store. Do not add early exits.
+//
+// Sampler boundary: recovered serialized state ID 85 and the captured s0 handle
+// do NOT establish a captured D3D11 sampler creation descriptor. The original
+// sampler symbol below aliases a Unity texture-owned sampler, so the caller must
+// explicitly set filterMode/wrapMode/anisoLevel on _InputTexture (prefilter and
+// downsample) or _InputLowTexture (upsample). Do not call any selected descriptor
+// original-frame parity until independently established. Native-oracle replay
+// must use the same declared descriptor. _InputHighTexture uses Load, not s0.
+//
+// This file creates no pyramid, applies no exposure policy and performs no
+// format conversion. The caller owns bindings/dispatches and the captured
+// R11G11B10_FLOAT intermediate storage. Compilation is not numerical acceptance.
+#pragma kernel KPrefilterHighQuality ENDFIELD_NATIVE_BLOOM_PREFILTER
+#pragma kernel KDownsample ENDFIELD_NATIVE_BLOOM_DOWNSAMPLE
+#pragma kernel KUpsampleHighQuality ENDFIELD_NATIVE_BLOOM_UPSAMPLE
+#pragma target 5.0
+#pragma only_renderers d3d11
+
+#if defined(ENDFIELD_NATIVE_BLOOM_PREFILTER)
+
+// Exact original ComputeShader object BloomPrefilterCS, PathID -1314226636305391885.
+// Kernel KMain, variant 11, keywords 'HIGH_QUALITY'.
+// Original DXBC SHA-256 39388F8E94375515FE28888AE11B9263B485141BD7ACBD90540265D42C70B9A7.
+// Serialized resource and CB-layout-index names; arithmetic unchanged.
+// Sampler identifiers visibly encode raw state/register rather than inventing authored names.
+static const float _35[52] = { 0.0f, 0.0f, 4.0f, 0.0f, -2.0f, -2.0f, 1.0f, 0.0f, 2.0f, -2.0f, 1.0f, 0.0f, 2.0f, 2.0f, 1.0f, 0.0f, -2.0f, 2.0f, 1.0f, 0.0f, -2.0f, 0.0f, 2.0f, 0.0f, 2.0f, 0.0f, 2.0f, 0.0f, 0.0f, 2.0f, 2.0f, 0.0f, 0.0f, -2.0f, 2.0f, 0.0f, -1.0f, 1.0f, 4.0f, 0.0f, 1.0f, 1.0f, 4.0f, 0.0f, -1.0f, -1.0f, 4.0f, 0.0f, -1.0f, 1.0f, 4.0f, 0.0f };
+
+cbuffer CB0UBO : register(b0)
+{
+    float4 CB0_m0[28] : packoffset(c0);
+};
+
+cbuffer CB1UBO : register(b1)
+{
+    float4 CB1_m0[2] : packoffset(c0);
+};
+
+Texture2D<float4> _InputTexture : register(t0);
+RWTexture2D<float4> _OutputTexture : register(u0);
+SamplerState sampler_InputTexture : register(s0);
+#define EndfieldSamplerState85_Register0 sampler_InputTexture
+
+static uint3 gl_GlobalInvocationID;
+struct SPIRV_Cross_Input
+{
+    uint3 gl_GlobalInvocationID : SV_DispatchThreadID;
+};
+
+#define _ScreenSize CB0_m0[0u]
+#define _ExposureWithMiscParams CB0_m0[27u]
+#define _TexelSize CB1_m0[0u]
+#define _BloomThreshold CB1_m0[1u]
+
+void comp_main()
+{
+    float _53 = float(gl_GlobalInvocationID.x) + 0.5f;
+    float _55 = float(gl_GlobalInvocationID.y) + 0.5f;
+    float _62;
+    float _64;
+    float _66;
+    float _68;
+    _62 = asfloat(0u);
+    _64 = asfloat(0u);
+    _66 = asfloat(0u);
+    _68 = asfloat(0u);
+    float _65;
+    float _67;
+    float _69;
+    float4 _133;
+    float _136;
+    float _137;
+    float _138;
+    float _153;
+    float _155;
+    float _157;
+    float _159;
+    float _173;
+    float _179;
+    float _182;
+    float _190;
+    float _191;
+    float _192;
+    float _193;
+    float _201;
+    uint _202;
+    uint _207;
+    for (uint _60 = 0u; !(int(_60) >= int(13u)); _133 = _InputTexture.SampleLevel(EndfieldSamplerState85_Register0, float2(mad(_53, _TexelSize.z, _ScreenSize.z * _35[(_60 * 4u) + 0u]), mad(_55, _TexelSize.w, _ScreenSize.w * _35[(_60 * 4u) + 1u])), 0.0f), _136 = _133.x, _137 = _133.y, _138 = _133.z, _153 = asfloat(asuint(_136) & ((asuint(_136) < 2139095040u) ? 4294967295u : 0u)), _155 = asfloat(asuint(_137) & ((asuint(_137) < 2139095040u) ? 4294967295u : 0u)), _157 = asfloat(asuint(_138) & ((asuint(_138) < 2139095040u) ? 4294967295u : 0u)), _159 = max(_157, max(_155, _153)), _173 = min(max(_159 + ((-0.0f) - _BloomThreshold.y), 0.0f), _BloomThreshold.z), _179 = max(_159 + ((-0.0f) - _BloomThreshold.x), (_173 * _173) * _BloomThreshold.w), _182 = _179 / max(_159, 9.9999997473787516355514526367188e-05f), _190 = (_182 * _153) * _ExposureWithMiscParams.x, _191 = (_182 * _155) * _ExposureWithMiscParams.x, _192 = (_182 * _157) * _ExposureWithMiscParams.x, _193 = dot(float3(_190, _191, _192), float3(0.21267290413379669189453125f, 0.715152204036712646484375f, 0.072175003588199615478515625f)), _201 = 1.0f / (_193 + 1.0f), _202 = _60 * 4u, _207 = (_60 * 4u) + 2u, _69 = mad(_190 * _35[_207], _201, _68), _67 = mad(_191 * _35[_207], _201, _66), _65 = mad(_192 * _35[_207], _201, _64), _60++, _62 = mad(_35[_202 + 2u], _201, _62), _64 = _65, _66 = _67, _68 = _69)
+    {
+    }
+    float _96 = asfloat((((uint(_TexelSize.y) >= gl_GlobalInvocationID.y) ? 4294967295u : 0u) & ((uint(_TexelSize.x) >= gl_GlobalInvocationID.x) ? 4294967295u : 0u)) & 1065353216u);
+    _OutputTexture[uint2(gl_GlobalInvocationID.x, gl_GlobalInvocationID.y)] = float4(_96 * (_68 / _62), _96 * (_66 / _62), _96 * (_64 / _62), _96 * (_68 / _62));
+}
+
+[numthreads(8, 8, 1)]
+void KPrefilterHighQuality(SPIRV_Cross_Input stage_input)
+{
+    gl_GlobalInvocationID = stage_input.gl_GlobalInvocationID;
+    comp_main();
+}
+
+#elif defined(ENDFIELD_NATIVE_BLOOM_DOWNSAMPLE)
+
+// Exact original ComputeShader object BloomBlurCS, PathID 6701140178891157309.
+// Kernel KDownsample, variant 0, keywords ''.
+// Original DXBC SHA-256 13D9669C80934A2EA22EE30509CBEB06A3B04AF0EC947A10F6C0C343B02EBDAB.
+// Serialized resource and CB-layout-index names; arithmetic unchanged.
+// Sampler identifiers visibly encode raw state/register rather than inventing authored names.
+cbuffer CB0UBO : register(b0)
+{
+    float4 CB0_m0[1] : packoffset(c0);
+};
+
+Texture2D<float4> _InputTexture : register(t0);
+RWTexture2D<float4> _OutputTexture : register(u0);
+SamplerState sampler_InputTexture : register(s0);
+#define EndfieldSamplerState85_Register0 sampler_InputTexture
+
+static uint3 gl_WorkGroupID;
+static uint3 gl_LocalInvocationID;
+static uint3 gl_GlobalInvocationID;
+struct SPIRV_Cross_Input
+{
+    uint3 gl_WorkGroupID : SV_GroupID;
+    uint3 gl_LocalInvocationID : SV_GroupThreadID;
+    uint3 gl_GlobalInvocationID : SV_DispatchThreadID;
+};
+
+groupshared uint _25[128];
+groupshared uint _26[128];
+groupshared uint _27[128];
+
+uint spvPackHalf2x16(float2 value)
+{
+    uint2 Packed = f32tof16(value);
+    return Packed.x | (Packed.y << 16);
+}
+
+float2 spvUnpackHalf2x16(uint value)
+{
+    return f16tof32(uint2(value & 0xffff, value >> 16));
+}
+
+#define _TexelSize CB0_m0[0u]
+
+void comp_main()
+{
+    uint _52 = gl_LocalInvocationID.x << 1u;
+    uint _62 = (gl_LocalInvocationID.y * 16u) + _52;
+    float _70 = float(int(((gl_WorkGroupID.x << 3u) + _52) + 4294967292u));
+    float _71 = float(int(((gl_WorkGroupID.y << 3u) + (gl_LocalInvocationID.y << 1u)) + 4294967292u));
+    float4 _102 = _InputTexture.SampleLevel(EndfieldSamplerState85_Register0, float2((_70 + 0.5f) * _TexelSize.z, (_71 + 0.5f) * _TexelSize.w), 0.0f);
+    float4 _108 = _InputTexture.SampleLevel(EndfieldSamplerState85_Register0, float2((_70 + 1.5f) * _TexelSize.z, (_71 + 0.5f) * _TexelSize.w), 0.0f);
+    uint _141 = (gl_LocalInvocationID.y * 16u) + gl_LocalInvocationID.x;
+    uint _144 = (gl_LocalInvocationID.y * 8u) + gl_LocalInvocationID.x;
+    _25[_141] = asuint(asfloat((spvPackHalf2x16(float2(_108.x, 0.0f)) * 65536u) + spvPackHalf2x16(float2(_102.x, 0.0f))));
+    _26[_141] = asuint(asfloat((spvPackHalf2x16(float2(_108.y, 0.0f)) * 65536u) + spvPackHalf2x16(float2(_102.y, 0.0f))));
+    _27[_141] = asuint(asfloat((spvPackHalf2x16(float2(_108.z, 0.0f)) * 65536u) + spvPackHalf2x16(float2(_102.z, 0.0f))));
+    float4 _159 = _InputTexture.SampleLevel(EndfieldSamplerState85_Register0, float2((float(int(((gl_WorkGroupID.x << 3u) + (gl_LocalInvocationID.x << 1u)) + 4294967292u)) + 0.5f) * _TexelSize.z, (float(int(((gl_WorkGroupID.y << 3u) + (gl_LocalInvocationID.y << 1u)) + 4294967292u)) + 1.5f) * _TexelSize.w), 0.0f);
+    float4 _164 = _InputTexture.SampleLevel(EndfieldSamplerState85_Register0, float2((_70 + 1.5f) * _TexelSize.z, (_71 + 1.5f) * _TexelSize.w), 0.0f);
+    uint _189 = _141 + 8u;
+    _25[_189] = asuint(asfloat((spvPackHalf2x16(float2(_164.x, 0.0f)) * 65536u) + spvPackHalf2x16(float2(_159.x, 0.0f))));
+    _26[_189] = asuint(asfloat((spvPackHalf2x16(float2(_164.y, 0.0f)) * 65536u) + spvPackHalf2x16(float2(_159.y, 0.0f))));
+    _27[_189] = asuint(asfloat((spvPackHalf2x16(float2(_164.z, 0.0f)) * 65536u) + spvPackHalf2x16(float2(_159.z, 0.0f))));
+    GroupMemoryBarrierWithGroupSync();
+    uint _208 = (gl_LocalInvocationID.x & 4u) + _141;
+    uint _212 = _25[_208];
+    float _213 = asfloat(_212);
+    uint _217 = _26[_208];
+    float _218 = asfloat(_217);
+    uint _222 = _27[_208];
+    uint _224 = asuint(asfloat(_222));
+    uint _225 = _208 + 1u;
+    uint _226 = _208 + 2u;
+    uint _227 = _208 + 3u;
+    uint _228 = _208 + 4u;
+    uint _232 = _25[_225];
+    uint _234 = asuint(asfloat(_232));
+    uint _238 = _26[_225];
+    float _239 = asfloat(_238);
+    uint _243 = _27[_225];
+    float _244 = asfloat(_243);
+    uint _248 = _25[_226];
+    float _249 = asfloat(_248);
+    uint _253 = _26[_226];
+    uint _255 = asuint(asfloat(_253));
+    uint _259 = _27[_226];
+    float _260 = asfloat(_259);
+    uint _264 = _25[_227];
+    float _265 = asfloat(_264);
+    uint _269 = _25[_228];
+    float _270 = asfloat(_269);
+    uint _274 = _26[_227];
+    float _275 = asfloat(_274);
+    uint _279 = _26[_228];
+    float _280 = asfloat(_279);
+    uint _284 = _27[_227];
+    float _285 = asfloat(_284);
+    uint _289 = _27[_228];
+    float _290 = asfloat(_289);
+    float2 _296 = spvUnpackHalf2x16(asuint(_249) >> 16u);
+    float _297 = _296.x;
+    float2 _298 = spvUnpackHalf2x16(asuint(_249) & 65535u);
+    float _299 = _298.x;
+    float2 _302 = spvUnpackHalf2x16(_255 >> 16u);
+    float _303 = _302.x;
+    float2 _304 = spvUnpackHalf2x16(_255 & 65535u);
+    float _305 = _304.x;
+    float2 _310 = spvUnpackHalf2x16(asuint(_260) >> 16u);
+    float _311 = _310.x;
+    float2 _312 = spvUnpackHalf2x16(asuint(_260) & 65535u);
+    float _313 = _312.x;
+    float2 _316 = spvUnpackHalf2x16(_234 & 65535u);
+    float _317 = _316.x;
+    float2 _318 = spvUnpackHalf2x16(_234 >> 16u);
+    float _319 = _318.x;
+    float2 _324 = spvUnpackHalf2x16(asuint(_239) & 65535u);
+    float _325 = _324.x;
+    float2 _326 = spvUnpackHalf2x16(asuint(_239) >> 16u);
+    float _327 = _326.x;
+    float2 _332 = spvUnpackHalf2x16(asuint(_244) & 65535u);
+    float _333 = _332.x;
+    float2 _334 = spvUnpackHalf2x16(asuint(_244) >> 16u);
+    float _335 = _334.x;
+    float2 _351 = spvUnpackHalf2x16(asuint(_265) >> 16u);
+    float _352 = _351.x;
+    float2 _353 = spvUnpackHalf2x16(asuint(_265) & 65535u);
+    float _354 = _353.x;
+    float2 _359 = spvUnpackHalf2x16(asuint(_275) >> 16u);
+    float _360 = _359.x;
+    float2 _361 = spvUnpackHalf2x16(asuint(_275) & 65535u);
+    float _362 = _361.x;
+    float2 _367 = spvUnpackHalf2x16(asuint(_285) >> 16u);
+    float _368 = _367.x;
+    float2 _369 = spvUnpackHalf2x16(asuint(_285) & 65535u);
+    float _370 = _369.x;
+    float2 _393 = spvUnpackHalf2x16(asuint(_213) >> 16u);
+    float _394 = _393.x;
+    float2 _401 = spvUnpackHalf2x16(asuint(_218) >> 16u);
+    float _402 = _401.x;
+    float2 _407 = spvUnpackHalf2x16(_224 >> 16u);
+    float _408 = _407.x;
+    float2 _428 = spvUnpackHalf2x16(asuint(_270) & 65535u);
+    float _429 = _428.x;
+    float2 _436 = spvUnpackHalf2x16(asuint(_280) & 65535u);
+    float _437 = _436.x;
+    float2 _447 = spvUnpackHalf2x16(asuint(_290) & 65535u);
+    float _448 = _447.x;
+    _25[_62] = asuint(mad(spvUnpackHalf2x16(asuint(_213) & 65535u).x + _429, 0.00390625f, mad(_352 + _394, 0.03125f, mad(_317 + _354, 0.109375f, mad(_299, 0.2734375f, (_297 + _319) * 0.21875f)))));
+    _26[_62] = asuint(mad(spvUnpackHalf2x16(asuint(_218) & 65535u).x + _437, 0.00390625f, mad(_360 + _402, 0.03125f, mad(_325 + _362, 0.109375f, mad(_305, 0.2734375f, (_303 + _327) * 0.21875f)))));
+    _27[_62] = asuint(mad(spvUnpackHalf2x16(_224 & 65535u).x + _448, 0.00390625f, mad(_368 + _408, 0.03125f, mad(_333 + _370, 0.109375f, mad(_313, 0.2734375f, (_311 + _335) * 0.21875f)))));
+    uint _477 = _62 + 1u;
+    _25[_477] = asuint(mad(spvUnpackHalf2x16(asuint(_270) >> 16u).x + _394, 0.00390625f, mad(_317 + _429, 0.03125f, mad(_319 + _352, 0.109375f, mad(_297, 0.2734375f, (_299 + _354) * 0.21875f)))));
+    _26[_477] = asuint(mad(spvUnpackHalf2x16(asuint(_280) >> 16u).x + _402, 0.00390625f, mad(_325 + _437, 0.03125f, mad(_327 + _360, 0.109375f, mad(_303, 0.2734375f, (_305 + _362) * 0.21875f)))));
+    _27[_477] = asuint(mad(spvUnpackHalf2x16(asuint(_290) >> 16u).x + _408, 0.00390625f, mad(_333 + _448, 0.03125f, mad(_335 + _368, 0.109375f, mad(_311, 0.2734375f, (_313 + _370) * 0.21875f)))));
+    GroupMemoryBarrierWithGroupSync();
+    uint _490 = _144 + 8u;
+    uint _491 = _144 + 16u;
+    uint _492 = _144 + 24u;
+    uint _494 = _144 + 32u;
+    float _500 = asfloat(_25[_494]);
+    uint _511 = _144 + 40u;
+    uint _513 = _144 + 48u;
+    uint _515 = _144 + 56u;
+    float _521 = asfloat(_25[_511]);
+    float _536 = asfloat(_25[_492]);
+    float _563 = asfloat(_25[_491]);
+    float _578 = asfloat(_25[_513]);
+    float _601 = asfloat(_25[_490]);
+    float _616 = asfloat(_25[_515]);
+    float _639 = asfloat(_25[_144]);
+    uint _650 = _144 + 64u;
+    float _656 = asfloat(_25[_650]);
+    float _695 = asfloat((((gl_GlobalInvocationID.y < uint(_TexelSize.y)) ? 4294967295u : 0u) & ((gl_GlobalInvocationID.x < uint(_TexelSize.x)) ? 4294967295u : 0u)) & 1065353216u);
+    _OutputTexture[uint2(gl_GlobalInvocationID.x, gl_GlobalInvocationID.y)] = float4(mad(_639 + _656, 0.00390625f, mad(_616 + _601, 0.03125f, mad(_563 + _578, 0.109375f, mad(_500, 0.2734375f, (_521 + _536) * 0.21875f)))) * _695, mad(asfloat(_26[_144]) + asfloat(_26[_650]), 0.00390625f, mad(asfloat(_26[_515]) + asfloat(_26[_490]), 0.03125f, mad(asfloat(_26[_491]) + asfloat(_26[_513]), 0.109375f, mad(asfloat(_26[_494]), 0.2734375f, (asfloat(_26[_511]) + asfloat(_26[_492])) * 0.21875f)))) * _695, mad(asfloat(_27[_144]) + asfloat(_27[_650]), 0.00390625f, mad(asfloat(_27[_515]) + asfloat(_27[_490]), 0.03125f, mad(asfloat(_27[_491]) + asfloat(_27[_513]), 0.109375f, mad(asfloat(_27[_494]), 0.2734375f, (asfloat(_27[_511]) + asfloat(_27[_492])) * 0.21875f)))) * _695, mad(_639 + _656, 0.00390625f, mad(_616 + _601, 0.03125f, mad(_563 + _578, 0.109375f, mad(_500, 0.2734375f, (_521 + _536) * 0.21875f)))) * _695);
+}
+
+[numthreads(8, 8, 1)]
+void KDownsample(SPIRV_Cross_Input stage_input)
+{
+    gl_WorkGroupID = stage_input.gl_WorkGroupID;
+    gl_LocalInvocationID = stage_input.gl_LocalInvocationID;
+    gl_GlobalInvocationID = stage_input.gl_GlobalInvocationID;
+    comp_main();
+}
+
+#elif defined(ENDFIELD_NATIVE_BLOOM_UPSAMPLE)
+
+// Exact original ComputeShader object BloomUpsampleCS, PathID -4933129900061377506.
+// Kernel KMain, variant 1, keywords 'HIGH_QUALITY'.
+// Original DXBC SHA-256 9FCA13C52E51E35DA8A52533228E82B78D151C2C0EE3A5C3F689EA8D2933C3E4.
+// Serialized resource and CB-layout-index names; arithmetic unchanged.
+// Sampler identifiers visibly encode raw state/register rather than inventing authored names.
+cbuffer CB0UBO : register(b0)
+{
+    float4 CB0_m0[3] : packoffset(c0);
+};
+
+Texture2D<float4> _InputLowTexture : register(t0);
+Texture2D<float4> _InputHighTexture : register(t1);
+RWTexture2D<float4> _OutputTexture : register(u0);
+SamplerState sampler_InputLowTexture : register(s0);
+#define EndfieldSamplerState85_Register0 sampler_InputLowTexture
+
+static uint3 gl_GlobalInvocationID;
+struct SPIRV_Cross_Input
+{
+    uint3 gl_GlobalInvocationID : SV_DispatchThreadID;
+};
+
+#define _Params CB0_m0[0u]
+#define _BloomBicubicParams CB0_m0[1u]
+#define _TexelSize CB0_m0[2u]
+
+void comp_main()
+{
+    float _37 = float(gl_GlobalInvocationID.x);
+    float _38 = float(gl_GlobalInvocationID.y);
+    float _55 = mad((_37 + 0.5f) * _TexelSize.z, _BloomBicubicParams.x, 0.5f);
+    float _56 = mad((_38 + 0.5f) * _TexelSize.w, _BloomBicubicParams.y, 0.5f);
+    float _57 = frac(_55);
+    float _58 = frac(_56);
+    float _59 = floor(_55);
+    float _60 = floor(_56);
+    float _61 = (-0.0f) - _57;
+    float _63 = (-0.0f) - _58;
+    float _74 = mad(_57, mad(_57, mad(_61, 0.5f, 0.5f), 0.5f), 0.16666667163372039794921875f);
+    float _75 = mad(_58, mad(_58, mad(_63, 0.5f, 0.5f), 0.5f), 0.16666667163372039794921875f);
+    float _76 = mad(_57, mad(_57, mad(_61, 0.16666667163372039794921875f, 0.5f), -0.5f), 0.16666667163372039794921875f);
+    float _77 = mad(_58, mad(_58, mad(_63, 0.16666667163372039794921875f, 0.5f), -0.5f), 0.16666667163372039794921875f);
+    float _78 = mad(_57, 0.5f, -1.0f);
+    float _80 = mad(_58, 0.5f, -1.0f);
+    float _81 = _57 * _57;
+    float _82 = _58 * _58;
+    float _88 = mad(_81, _78, 0.666666686534881591796875f);
+    float _90 = mad(_82, _80, 0.666666686534881591796875f);
+    float _97 = ((-0.0f) - _76) + (((-0.0f) - _74) + mad((-0.0f) - _81, _78, 0.333333313465118408203125f));
+    float _98 = ((-0.0f) - _77) + (((-0.0f) - _75) + mad((-0.0f) - _82, _80, 0.333333313465118408203125f));
+    float _99 = _97 + _74;
+    float _100 = _98 + _75;
+    float _101 = _88 + _76;
+    float _102 = _90 + _77;
+    float _106 = mad(_97, 1.0f / _99, 1.0f);
+    float _107 = mad(_98, 1.0f / _100, 1.0f);
+    float _110 = mad(_88, 1.0f / _101, -1.0f);
+    float _111 = mad(_90, 1.0f / _102, -1.0f);
+    float _150 = 1.0f + ((-0.0f) - _TexelSize.z);
+    float _151 = 1.0f + ((-0.0f) - _TexelSize.w);
+    float4 _163 = _InputLowTexture.SampleLevel(EndfieldSamplerState85_Register0, float2(min(_150, ((_59 + _106) + (-0.5f)) * _BloomBicubicParams.z), min(_151, ((_60 + _107) + (-0.5f)) * _BloomBicubicParams.w)), 0.0f);
+    float _166 = _163.x;
+    float4 _169 = _InputLowTexture.SampleLevel(EndfieldSamplerState85_Register0, float2(min(_150, ((_59 + _110) + (-0.5f)) * _BloomBicubicParams.z), min(_151, ((_60 + _107) + (-0.5f)) * _BloomBicubicParams.w)), 0.0f);
+    float _171 = _169.x;
+    float4 _186 = _InputLowTexture.SampleLevel(EndfieldSamplerState85_Register0, float2(min(_150, ((_59 + _106) + (-0.5f)) * _BloomBicubicParams.z), min(_151, ((_60 + _111) + (-0.5f)) * _BloomBicubicParams.w)), 0.0f);
+    float _188 = _186.x;
+    float4 _191 = _InputLowTexture.SampleLevel(EndfieldSamplerState85_Register0, float2(min(_150, ((_59 + _110) + (-0.5f)) * _BloomBicubicParams.z), min(_151, ((_60 + _111) + (-0.5f)) * _BloomBicubicParams.w)), 0.0f);
+    float _193 = _191.x;
+    float _205 = mad(mad(_191.y, _101, _99 * _186.y), _102, _100 * mad(_169.y, _101, _99 * _163.y));
+    float _206 = mad(mad(_191.z, _101, _99 * _186.z), _102, _100 * mad(_169.z, _101, _99 * _163.z));
+    float _207 = mad(mad(_193, _101, _99 * _188), _102, _100 * mad(_171, _101, _99 * _166));
+    float4 _218 = _InputHighTexture.Load(int3(uint2(uint(int(min((-1.0f) + _TexelSize.x, _37))), uint(int(min((-1.0f) + _TexelSize.y, _38)))), 0u));
+    float _221 = _218.x;
+    float _222 = _218.y;
+    float _223 = _218.z;
+    float _224 = (-0.0f) - _221;
+    bool _249 = 0.5f < _Params.y;
+    float _284 = asfloat((((uint(_TexelSize.y) >= gl_GlobalInvocationID.y) ? 4294967295u : 0u) & ((uint(_TexelSize.x) >= gl_GlobalInvocationID.x) ? 4294967295u : 0u)) & 1065353216u);
+    _OutputTexture[uint2(gl_GlobalInvocationID.x, gl_GlobalInvocationID.y)] = float4(asfloat(_249 ? asuint(mad(_207, _Params.x, _221)) : asuint(mad(_Params.x, _224 + mad(mad(_193, _101, _99 * _188), _102, _100 * mad(_171, _101, _99 * _166)), _221))) * _284, asfloat(_249 ? asuint(mad(_205, _Params.x, _222)) : asuint(mad(_Params.x, ((-0.0f) - _222) + _205, _222))) * _284, asfloat(_249 ? asuint(mad(_206, _Params.x, _223)) : asuint(mad(_Params.x, ((-0.0f) - _223) + _206, _223))) * _284, asfloat(_249 ? asuint(mad(_207, _Params.x, _221)) : asuint(mad(_Params.x, _224 + _207, _221))) * _284);
+}
+
+[numthreads(8, 8, 1)]
+void KUpsampleHighQuality(SPIRV_Cross_Input stage_input)
+{
+    gl_GlobalInvocationID = stage_input.gl_GlobalInvocationID;
+    comp_main();
+}
+
+#endif
+

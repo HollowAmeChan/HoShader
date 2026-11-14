@@ -61,7 +61,9 @@ namespace HoShader.ZMD.Tests
             if (Input.GetKeyDown(KeyCode.Space)) paused = !paused;
             if (Input.GetKeyDown(KeyCode.Tab)) showControls = !showControls;
             if (Input.GetKeyDown(KeyCode.V)) SetVisorVisible(!visorVisible);
-            if (Input.GetKeyDown(KeyCode.Alpha0) && sourceOverview != null) useSourceOverview = true;
+            if (Input.GetKeyDown(KeyCode.Alpha0) && sourceOverview != null) { sourceOverview.useCapturedPose = false; useSourceOverview = true; }
+            if (Input.GetKeyDown(KeyCode.C) && sourceOverview != null && sourceOverview.capturedPoseAvailable)
+            { sourceOverview.useCapturedPose = true; useSourceOverview = true; }
             if (Input.GetKeyDown(KeyCode.Alpha1)) SetView(0);
             if (Input.GetKeyDown(KeyCode.Alpha2)) SetView(1);
             if (Input.GetKeyDown(KeyCode.Alpha3)) SetView(2);
@@ -173,7 +175,8 @@ namespace HoShader.ZMD.Tests
             GUI.matrix = Matrix4x4.Scale(Vector3.one * scale);
             float width = 350f;
             bool hasVisor = optionalVisorRenderers != null && optionalVisorRenderers.Length > 0;
-            float height = (keyLight != null ? 385f : 340f) + (hasVisor ? 26f : 0f) + (sourceOverview != null ? 28f : 0f);
+            float height = (keyLight != null ? 385f : 340f) + (hasVisor ? 26f : 0f) + (sourceOverview != null ? 28f : 0f)
+                + (sourceOverview != null && sourceOverview.capturedPoseAvailable ? 28f : 0f);
             Rect logicalPanel = new Rect(16f, 16f, width, height);
             panel = new Rect(logicalPanel.x * scale, logicalPanel.y * scale, width * scale, height * scale);
             GUI.Box(logicalPanel, GUIContent.none);
@@ -202,7 +205,10 @@ namespace HoShader.ZMD.Tests
             playbackSpeed = GUILayout.HorizontalSlider(playbackSpeed, .1f, 2f);
 
             GUILayout.Space(8f);
-            if (sourceOverview != null && GUILayout.Button("Source Overview rest / gyro override 0 [0]")) useSourceOverview = true;
+            if (sourceOverview != null && GUILayout.Button("Source Overview rest / gyro override 0 [0]"))
+            { sourceOverview.useCapturedPose = false; useSourceOverview = true; }
+            if (sourceOverview != null && sourceOverview.capturedPoseAvailable && GUILayout.Button("Captured camera pose / no TAA jitter [C]"))
+            { sourceOverview.useCapturedPose = true; useSourceOverview = true; }
             GUILayout.BeginHorizontal();
             for (int i = 0; i < ViewNames.Length; ++i)
                 if (GUILayout.Button(ViewNames[i])) SetView(i);

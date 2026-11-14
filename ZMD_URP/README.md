@@ -38,6 +38,8 @@
 # 分别验证当前GPU输入与真正Play模式动画；同一工程不可同时启动
 & .\Tools~\Preview.ps1 -Action NativeDisplayChecks
 & .\Tools~\Preview.ps1 -Action NativeDisplayPlayChecks
+# 061736实测机位与原Rim无遮挡对照，后台检查、不覆盖场景副本
+& .\Tools~\Preview.ps1 -Action CapturedPreviewChecks
 # 使用相同原始材质参数、模型和镜头进行本地 HGRP Fix 对照
 & .\Tools~\Preview.ps1 -Action Reference
 # 构建与运行 Windows 图形自检

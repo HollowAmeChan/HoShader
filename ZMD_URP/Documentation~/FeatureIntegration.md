@@ -54,6 +54,19 @@
 
 下表源码路径以对应代号的仓库根目录为起点。E 大部分代码位于 `lilToon.URP.Extensions.*` 命名空间。不要把 HoURP 基座和 Ho 扩展包混为一个依赖项。
 
+## 061736新帧收敛记录
+
+两盏原shadowed punctual Rim的缺生产者守卫仍是默认行为。新增默认false的 `disableRimShadowOcclusionForPreview`，仅在隔离副本显式启用：保留原灯及公式，令两条Rim的visibility=1，不替代Hair depth/原阴影。实测机位和6张后台对照见 [CapturedCameraAndRim.md](CapturedCameraAndRim.md)。
+
+| 本轮差异 | 当前状态 | 阶段判断 |
+|---|---|---|
+| 机位/画幅 | 061736未抖动pose及FOV规则已接入独立副本 | 不需Feature；TAA时序/抖动另记 |
+| 右侧Rim/侧光 | 两盏原Rim实际绑定，CP8 AutoRim=0；无遮挡对照恢复右侧外套边光 | 材质公式不需Feature；正确遮挡及Hair depth需要真实资源 |
+| 背景/地板摆位 | 继续核对原场景mesh/变换 | 不以调色掩盖几何差异 |
+| 地面投影/脚AO | 与角色自阴影分开待办，当前cast仍关 | 先识别原draw/compute，再选标准阴影、HoURP已有AO/Contact或独立适配 |
+| 调色/Bloom | 原352消费者六组GPU对照0误差；生成核独立验证中 | 需后期调度，不改变角色零Feature基础范围 |
+| 景深 | 本帧11步/11个原DoF计算程序与CB/资源绑定已识别，待移植；当前far CoC区间9–20，见 [CapturedDepthOfField.md](CapturedDepthOfField.md) | 需深度/历史/跨像素后期；优先所见低质量R11路径，sampler与像素/数值/视觉验收仍待完成 |
+
 ## 效果选择表
 
 | 目标效果 | 已有实现 / 真实源码入口 | 接入所需输入与约定 | 建议 | ZMD 状态 |

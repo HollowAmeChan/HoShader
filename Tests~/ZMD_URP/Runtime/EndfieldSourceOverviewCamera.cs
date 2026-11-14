@@ -10,6 +10,11 @@ namespace HoShader.ZMD.Tests
         public Vector3 sourcePosition, sourceLookAt;
         public float verticalFov, referenceAspect, maxVerticalFov, nearClip, farClip;
         public string sourceEvidence;
+        [Tooltip("Optional captured pose. FOV still follows the original aspect policy; this does not reproduce captured TAA jitter.")]
+        public bool useCapturedPose;
+        public bool capturedPoseAvailable;
+        public Vector3 capturedSourcePosition, capturedSourceForward, capturedSourceUp;
+        public string capturedPoseEvidence;
 
         public float EvaluateVerticalFov(float aspect)
         {
@@ -24,10 +29,14 @@ namespace HoShader.ZMD.Tests
         {
             if (targetCamera == null) throw new System.InvalidOperationException("Source camera not bound.");
             if (!(aspect > 0)) aspect = (float)targetCamera.pixelWidth / Mathf.Max(1, targetCamera.pixelHeight);
-            Vector3 position = sourceToPreview.MultiplyPoint3x4(sourcePosition);
+            if (useCapturedPose && (!capturedPoseAvailable || string.IsNullOrEmpty(capturedPoseEvidence)))
+                throw new System.InvalidOperationException("No verified captured camera pose is available.");
+            Vector3 position = sourceToPreview.MultiplyPoint3x4(useCapturedPose ? capturedSourcePosition : sourcePosition);
             Vector3 target = sourceToPreview.MultiplyPoint3x4(sourceLookAt);
             targetCamera.transform.SetPositionAndRotation(position,
-                Quaternion.LookRotation(target - position, sourceToPreview.MultiplyVector(Vector3.up).normalized));
+                useCapturedPose
+                    ? Quaternion.LookRotation(sourceToPreview.MultiplyVector(capturedSourceForward), sourceToPreview.MultiplyVector(capturedSourceUp))
+                    : Quaternion.LookRotation(target - position, sourceToPreview.MultiplyVector(Vector3.up).normalized));
             targetCamera.orthographic = false;
             targetCamera.usePhysicalProperties = false;
             targetCamera.lensShift = Vector2.zero;
