@@ -12,6 +12,8 @@ namespace HoShader.ZMDURP
         public Renderer[] targetRenderers;
         [Tooltip("Optional exact native palette origin. Leave null when its identity has not been recovered.")]
         public Transform verifiedPaletteOrigin;
+        [Tooltip("Verified native-origin coordinate in the assigned imported Transform; normally zero. Preserves explicit exporter coordinate corrections.")]
+        public Vector3 verifiedPaletteOriginLocalOffset;
         [TextArea] public string paletteOriginEvidence;
         [Tooltip("If no verified origin exists, explicitly permit a horizontal-geometric-normal probe adapter for research.")]
         public bool permitGeometricProbeAdapter;
@@ -45,8 +47,9 @@ namespace HoShader.ZMDURP
             foreach (Renderer target in previous)
                 if (target != null && !current.Contains(target)) ClearTarget(target);
             if (current.Count == 0) { previous.Clear(); LastPublicationStatus = "No target renderers."; return; }
+            Vector3 origin=verifiedPaletteOrigin!=null?verifiedPaletteOrigin.TransformPoint(verifiedPaletteOriginLocalOffset):Vector3.zero;
             bool originValid = verifiedPaletteOrigin != null && !string.IsNullOrWhiteSpace(paletteOriginEvidence)
-                && EndfieldPropertyBlocks.Finite(verifiedPaletteOrigin.position);
+                && EndfieldPropertyBlocks.Finite(verifiedPaletteOriginLocalOffset) && EndfieldPropertyBlocks.Finite(origin);
             string reason = "No profile assigned.";
             bool valid = profile != null && profile.CanPublish(out reason)
                 && (!profile.cameraFollow || camera != null)
@@ -87,7 +90,7 @@ namespace HoShader.ZMDURP
                     destination.SetVector("_EndfieldSceneAutoIVMain", profile.autoIVMain);
                     destination.SetVector("_EndfieldSceneAutoIVSkin", profile.autoIVSkin);
                     destination.SetFloat("_EndfieldSceneDirectionalShadowStrength", profile.directionalShadowStrength);
-                    destination.SetVector(OriginId, originValid ? (Vector4)verifiedPaletteOrigin.position : Vector4.zero);
+                    destination.SetVector(OriginId, originValid ? (Vector4)origin : Vector4.zero);
                     bool cubeValid=profile.characterCubemap!=null&&!string.IsNullOrWhiteSpace(profile.cubemapEvidence);
                     if(cubeValid)destination.SetTexture("_EndfieldCharacterCubemap",profile.characterCubemap);
                     destination.SetFloat("_EndfieldCharacterCubemapValid",cubeValid?1:0);

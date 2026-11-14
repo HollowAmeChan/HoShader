@@ -41,6 +41,7 @@ namespace HoShader.ZMDURP
                 destination.SetVector("_SkinNativeReferenceFrameX",matrix.GetColumn(0));
                 destination.SetVector("_SkinNativeReferenceFrameY",matrix.GetColumn(1));
                 destination.SetVector("_SkinNativeReferenceFrameZ",matrix.GetColumn(2));
+                destination.SetVector("_SkinNativeReferenceFrameOrigin",matrix.GetColumn(3));
             }
             });
         }

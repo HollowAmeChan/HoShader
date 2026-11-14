@@ -4,6 +4,7 @@ Shader "HoShader/Endfield/URP/Character"
     {
         [ToggleUI] _NativeIllumination("Native CP Illumination (Requires Publisher)", Float) = 0
         _NativeAlphaPremultiply("Native Alpha Premultiply", Range(0,1)) = 0
+        [HideInInspector] _BackFaceNormalFlip("Native Back Face Normal Flip", Float) = 0
         [Enum(Body,0,Cloth,1,Face,2,Hair,3,Eye,4,Overlay,5)] _MaterialType("Material Type", Float) = 1
         [MainTexture] _BaseMap("Base Map", 2D) = "white" {}
         [MainColor] _BaseColor("Base Color", Color) = (1,1,1,1)
@@ -37,6 +38,7 @@ Shader "HoShader/Endfield/URP/Character"
         [HideInInspector] _SkinNativeReferenceFrameX("Skin Reference X WS", Vector) = (1,0,0,0)
         [HideInInspector] _SkinNativeReferenceFrameY("Skin Reference Y WS", Vector) = (0,1,0,0)
         [HideInInspector] _SkinNativeReferenceFrameZ("Skin Reference Z WS", Vector) = (0,0,1,0)
+        [HideInInspector] _SkinNativeReferenceFrameOrigin("Skin Reference Origin WS", Vector) = (0,0,0,1)
         _SkinLutStrength("Skin Shadow LUT Weight", Range(0,1)) = 0
         [Enum(RGB,0,BRG,1)] _SkinLutLayout("Skin LUT Channel Layout", Float) = 1
         [ToggleUI] _SkinLutFlipY("Skin LUT Flip Y", Float) = 1

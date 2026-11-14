@@ -38,11 +38,11 @@ half4 EndfieldDepthFragment(EndfieldVaryings input) : SV_Target
     EndfieldClip(input.uv);
     return 0;
 }
-half4 EndfieldNormalsFragment(EndfieldVaryings input) : SV_Target
+half4 EndfieldNormalsFragment(EndfieldVaryings input, FRONT_FACE_TYPE facing : FRONT_FACE_SEMANTIC) : SV_Target
 {
     UNITY_SETUP_INSTANCE_ID(input);
     EndfieldClip(input.uv);
-    half3 n = EndfieldNormalWS(input, input.uv);
+    half3 n = EndfieldNormalWS(input, input.uv,IS_FRONT_VFACE(facing,1.0,2.0*_BackFaceNormalFlip-1.0));
     #if defined(_GBUFFER_NORMALS_OCT)
         float2 oct = PackNormalOctQuadEncode(n);
         return half4(PackFloat2To888(saturate(oct * 0.5 + 0.5)), 0);

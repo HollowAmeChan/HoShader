@@ -31,7 +31,8 @@ TEXTURE2D(_OutlineMask); SAMPLER(sampler_OutlineMask);
 #define sampler_HairSpecularLUT sampler_SpecRampMap
 #define sampler_HairLineMap sampler_SpecRampMap
 #define sampler_EyeMatcap sampler_SpecRampMap
-#define sampler_EmissionMap sampler_SpecRampMap
+// Original material emission shares the repeating surface sampler, not a LUT.
+#define sampler_EmissionMap sampler_BaseMap
 #define sampler_MatcapMap sampler_SpecRampMap
 CBUFFER_START(UnityPerMaterial)
     float4 _BaseMap_ST;
@@ -66,9 +67,10 @@ CBUFFER_START(UnityPerMaterial)
     half _ClothBroadStrength, _ClothBroadRoughness, _ClothAnisoStrength, _ClothAnisoRoughness, _ClothAnisoDirection, _ClothRsStrength;
     half _SkinLutStrength, _SkinLutLayout, _SkinLutFlipY;
     float _SkinNative, _SkinRimOffScale, _FaceRimOffScale, _EmotionIndex, _EmotionBlend;
-    float _UseEmotionMap, _UseNativeHighlight, _SkinNativeReferenceFrameEnabled;
+    float _UseEmotionMap, _UseNativeHighlight, _SkinNativeReferenceFrameEnabled, _BackFaceNormalFlip;
     float4 _SDFRimColor, _HighlightMapVector;
     float4 _SkinNativeReferenceFrameX, _SkinNativeReferenceFrameY, _SkinNativeReferenceFrameZ;
+    float4 _SkinNativeReferenceFrameOrigin;
     half _RimPower, _RimStrength, _MatcapStrength, _Iridescence, _IridescencePower;
     half4 _MatcapColor, _SkinSSSColor, _HairBackColor;
     half4 _OutlineColor, _OutlineTintColor;
@@ -91,8 +93,24 @@ float4 _EndfieldSceneEnvironment0, _EndfieldSceneExposure, _EndfieldSceneAutoIVM
 float _EndfieldSceneDirectionalShadowStrength;
 float _EndfieldIlluminationScreenMaskValid;
 TEXTURE2D_X(_EndfieldIlluminationScreenShadowMask);
+// HairT Forward resolves scene/character atlases independently of opaque RG.
+// R=scene after directional strength, pre-CP1.z; G=character after strength.
+float _EndfieldHairTShadowInputsValid;
+TEXTURE2D_X(_EndfieldHairTShadowInputs);
 TEXTURECUBE(_EndfieldCharacterCubemap);
 float _EndfieldCharacterCubemapValid;
+// Decoded punctual transport, deliberately not aliased to the HG native buffer.
+// 8 float4s per candidate; reserved zero fields are not shadow/cookie indices.
+#define ENDFIELD_MAX_PUNCTUAL_LIGHTS 32
+float4 _EndfieldPunctualState; // enabled, count, reserved, source shadow-dependent count
+float4 _EndfieldPunctualRecords[ENDFIELD_MAX_PUNCTUAL_LIGHTS * 8];
+float4 _EndfieldPunctualMetadata[ENDFIELD_MAX_PUNCTUAL_LIGHTS]; // requires shadow, stable visibility slice, numeric NPR enum, source identity index
+float4 _EndfieldPunctualResources; // current-camera final visibility array valid, native depth valid, visibility slices, reserved
+float4 _EndfieldPunctualDepthZBufferParams, _EndfieldPunctualScreenParams;
+TEXTURE2D_ARRAY(_EndfieldPunctualShadowVisibility);
+TEXTURE2D_X_FLOAT(_EndfieldPunctualCameraDepth);
+float _EndfieldSecondaryCharacterShadowValid;
+TEXTURE2D_X(_EndfieldSecondaryCharacterShadow);
 // Opt-in producer contract. Never alias Ho buffers without an adapter: their identity/layout differ.
 // x=self shadow, y=screen rim, z=hair shadow, w=GI. Set a bit ONLY with valid current-camera textures.
 float4 _EndfieldExternalFlags;
@@ -119,6 +137,7 @@ struct EndfieldVaryings
     UNITY_VERTEX_INPUT_INSTANCE_ID
     UNITY_VERTEX_OUTPUT_STEREO
 };
+#include "EndfieldNativeNormalCore.hlsl"
 float3 EndfieldNormalTS(float2 uv)
 {
     half4 raw = SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, uv);
@@ -133,8 +152,25 @@ float3 EndfieldNormalTS(float2 uv)
     half2 xy = (raw.rg * 2.0h - 1.0h) * _BumpScale;
     return half3(xy, sqrt(saturate(1.0h - dot(xy, xy))));
 }
-half3 EndfieldNormalWS(EndfieldVaryings input, float2 uv)
+half3 EndfieldNormalWS(EndfieldVaryings input, float2 uv, float sourceFrontBackFactor = 1.0)
 {
+    bool nativeSkin = _SkinNative > 0.5 && (_MaterialType < 0.5
+        || (_MaterialType > 1.5 && _MaterialType < 2.5));
+    bool nativeCloth = _NativeIllumination > 0.5 && _MaterialType > 0.5 && _MaterialType < 1.5;
+    bool nativeBrow = _NativeIllumination > 0.5 && _MaterialType > 3.5
+        && _MaterialType < 4.5 && _EyeNative < 0.5;
+    // Selected Brow 346-350 has no normal-map consumer. Keep the source
+    // facing multiplier after normalization, including fractional back flips.
+    if (nativeBrow)
+        return EndfieldNativeNormalCoreGeometric(input.normalWS, sourceFrontBackFactor);
+    if (nativeSkin && _MaterialType > 1.5 && _BumpScale == 0.0)
+        return EndfieldNativeNormalCoreGeometric(input.normalWS, sourceFrontBackFactor);
+    if (_NormalEncoding > 0.5 && (nativeSkin || nativeCloth))
+    {
+        float4 packed = SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, uv);
+        return EndfieldNativeNormalCoreMapped(input.normalWS, input.tangentWS,
+            packed, _BumpScale, sourceFrontBackFactor);
+    }
     half3 n = NormalizeNormalPerPixel(input.normalWS);
     half3 t = SafeNormalize(input.tangentWS.xyz);
     half3 b = cross(n, t) * input.tangentWS.w;

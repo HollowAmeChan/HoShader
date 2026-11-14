@@ -2,6 +2,9 @@
 #define HOSHADER_ENDFIELD_ILLUMINATION_BINDING_INCLUDED
 #include "EndfieldIllumination.hlsl"
 #include "EndfieldEnvironment.hlsl"
+#include "EndfieldPunctualBinding.hlsl"
+#include "EndfieldSecondarySpecular.hlsl"
+#include "EndfieldNativeMainComposition.hlsl"
 
 struct EndfieldIlluminationDiagnostics
 {
@@ -51,14 +54,73 @@ EndfieldIlluminationScene EndfieldBoundIlluminationScene(Light urpLight)
     return scene;
 }
 
+float3 EndfieldEvaluateBoundSecondarySpecular(EndfieldSurface s,EndfieldVaryings input,
+    EndfieldCharacterParams cp,float3 diffuseNormal,float3 nativeDiffuseColor,
+    float2 screenUV,float screenShadowG,float faceMainSdfRedGreenSum)
+{
+    bool face=_MaterialType>1.5&&_MaterialType<2.5;
+    bool hair=_MaterialType>2.5&&_MaterialType<3.5;
+    bool hairT=hair&&_Surface>0.5;
+    if(_MaterialType>3.5)return 0.0;
+    float3 color=0.0;
+    if(face&&any(cp.cp14.rgb!=0.0)&&cp.cp14.w!=0.0)
+    {
+        float gate=EndfieldSecondaryFaceRimGate(cp.cp15.z,faceMainSdfRedGreenSum,s.skinCmm.g);
+        color+=EndfieldSecondaryFaceRimColor(cp.cp14,gate,nativeDiffuseColor);
+    }
+    // Do not evaluate undefined zero-direction math for an authored disabled
+    // term. Missing per-renderer palette/depth/shadow is not a white fallback.
+    if(!any(cp.cp8.rgb!=0.0)||cp.cp8.w==0.0||_SkinNativeReferenceFrameEnabled<0.5)return color;
+    if(!hairT&&_EndfieldIlluminationScreenMaskValid<0.5)return color;
+    float eligibility=screenShadowG;
+    if(hairT)
+    {
+        // The full HairT resolve already supplies source _3703 as its G.
+        // Retain the legacy independent role-atlas endpoint when no full
+        // HairT producer exists. Neither route aliases opaque raw screen G.
+        if(_EndfieldHairTShadowInputsValid>0.5)eligibility=screenShadowG;
+        else
+        {
+            if(_EndfieldSecondaryCharacterShadowValid<0.5)return color;
+            eligibility=SAMPLE_TEXTURE2D_X(_EndfieldSecondaryCharacterShadow,sampler_LinearClamp,screenUV).r;
+        }
+    }
+    else if(hair&&_EndfieldPunctualResources.y<0.5)return color;
+    float3 rimDirection=EndfieldSecondaryAutoRimDirection(cp.cp9.xy,cp.cp15.w,
+        UNITY_MATRIX_V[0].xyz,UNITY_MATRIX_V[1].xyz,UNITY_MATRIX_V[2].xyz);
+    float gate;
+    if(face)gate=EndfieldSecondaryFaceAutoRimGate(s.view,diffuseNormal,UNITY_MATRIX_V[2].xyz,
+        rimDirection,s.skinCameraForwardXZ,s.skinCmm.a,cp.cp9.w);
+    else if(hair&&!hairT)
+    {
+        float2 uv=EndfieldSecondaryHairAutoRimDepthUV(screenUV,mul((float3x3)UNITY_MATRIX_V,diffuseNormal).xy,
+            _EndfieldPunctualScreenParams,cp.cp9.w);
+        float depth=SAMPLE_TEXTURE2D_X_LOD(_EndfieldPunctualCameraDepth,sampler_PointClamp,uv,0).r;
+        gate=EndfieldSecondaryHairAutoRimDepthGate(LinearEyeDepth(depth,_EndfieldPunctualDepthZBufferParams),rcp(input.positionCS.w));
+    }
+    else gate=EndfieldSecondaryAutoRimViewGate(s.view,diffuseNormal,cp.cp9.w);
+    float2 radialXZ=input.positionWS.xz-_SkinNativeReferenceFrameOrigin.xz;
+    float3 radial=float3(radialXZ.x,0.00006103515625,radialXZ.y);
+    radial*=rsqrt(dot(radial,radial));
+    if(face)color+=EndfieldSecondaryFaceAutoRimColor(cp.cp8,cp.cp9,cp.cp16.z,s.skinCmm.g,
+        diffuseNormal,rimDirection,radial,s.ao,eligibility,gate,nativeDiffuseColor);
+    else color+=EndfieldSecondaryAutoRimColor(cp.cp8,cp.cp9,diffuseNormal,rimDirection,
+        radial,s.ao,eligibility,gate,nativeDiffuseColor);
+    return color;
+}
+
 EndfieldIlluminationResult EndfieldEvaluateNativeMain(EndfieldSurface s,
     EndfieldVaryings input, Light urpLight, float2 screenUV, float externalShadow,
     float3 eyeMatcapNormal, float eyeOutsideIris, out Light resolvedLight,
-    out float3 authoredAdditive, out EndfieldIlluminationDiagnostics diagnostic)
+    out float3 authoredAdditive, out float3 postMainAdditive,
+    out EndfieldIlluminationDiagnostics diagnostic,
+    out EndfieldPunctualMaterialContext punctual)
 {
+    punctual = (EndfieldPunctualMaterialContext)0;
     bool isFace = _MaterialType > 1.5 && _MaterialType < 2.5;
     bool skinFamily = _MaterialType < 0.5 || isFace;
     bool hairFamily = _MaterialType > 2.5 && _MaterialType < 3.5;
+    bool hairT = hairFamily && _Surface > 0.5;
     bool eyeFamily = _MaterialType > 3.5;
     bool irisFamily = eyeFamily && _EyeNative > 0.5;
     EndfieldCharacterParams cp = EndfieldBoundCharacterParams();
@@ -68,20 +130,51 @@ EndfieldIlluminationResult EndfieldEvaluateNativeMain(EndfieldSurface s,
     resolvedLight.direction = mainLight.direction;
     resolvedLight.color = mainLight.color*mainLight.intensity;
     float2 screenMask = float2(lerp(1.0,urpLight.shadowAttenuation,_ReceiveShadows)*externalShadow,1.0);
-    if (_EndfieldIlluminationScreenMaskValid > 0.5)
-        screenMask = SAMPLE_TEXTURE2D_X(_EndfieldIlluminationScreenShadowMask,sampler_LinearClamp,screenUV).rg;
+    if (!hairT && _EndfieldIlluminationScreenMaskValid > 0.5)
+        // The native opaque consumers use Load at the current SV_Position,
+        // not a normalized-UV filtered sample. Allocation may exceed viewport.
+        screenMask = LOAD_TEXTURE2D_X(_EndfieldIlluminationScreenShadowMask,uint2(input.positionCS.xy)).rg;
     float castShadow = EndfieldResolveIlluminationCastShadow(cp,scene,screenMask.r);
+    if (hairT)
+    {
+        if (_EndfieldHairTShadowInputsValid > 0.5)
+        {
+            // Original HairT 1502-1504: unlike opaque RG, BOTH resolved
+            // channels have already received directional shadow strength.
+            // Only scene R is blended toward one by CP1.z, exactly once.
+            screenMask=LOAD_TEXTURE2D_X(_EndfieldHairTShadowInputs,uint2(input.positionCS.xy)).rg;
+            castShadow=lerp(screenMask.r,1.0,cp.cp1.z);
+        }
+        else if (_EndfieldSecondaryCharacterShadowValid > 0.5)
+        {
+            // Explicit partial adapter: URP supplies the scene-shadow side;
+            // the caller's independent role result supplies source _3703.
+            screenMask.g=SAMPLE_TEXTURE2D_X(_EndfieldSecondaryCharacterShadow,sampler_LinearClamp,screenUV).r;
+        }
+        // Otherwise retain the declared URP scene/no-role-shadow adapter.
+        // Missing original atlases are not evidence of native equivalence.
+    }
     float3 cameraBackward = UNITY_MATRIX_V[2].xyz;
     float3 diffuseNormal = s.diffuseNormal;
-    float3 rampLight = eyeFamily ? EndfieldEyePlanarLight(mainLight.direction) : mainLight.direction;
+    float3 rampLight = mainLight.direction;
+    if (eyeFamily)
+    {
+        float3 referenceX,referenceY,referenceZ;
+        EndfieldSkinReferenceAxes(referenceX,referenceY,referenceZ);
+        rampLight=EndfieldEyeNativePlanarLight(mainLight.direction,referenceX,referenceY,referenceZ);
+    }
     float grade = hairFamily || !skinFamily && !eyeFamily
         ? EndfieldIlluminationClothHairRampU(cp,diffuseNormal,rampLight,cameraBackward)
         : EndfieldIlluminationBodyRampU(cp,diffuseNormal,rampLight);
+    float faceMainDirectionSdfAlpha = 0.0;
+    float faceMainDirectionSdfRedGreenSum = 0.0;
     if (isFace)
     {
         float3 x,y,z; EndfieldSkinReferenceAxes(x,y,z);
         float2 sdfUV = EndfieldIlluminationFaceSdfUV(s.uv,mainLight.direction,x,z);
         float4 sdf = SAMPLE_TEXTURE2D_LOD(_SDFLightmap,sampler_LinearClamp,sdfUV,0);
+        faceMainDirectionSdfAlpha = sdf.a;
+        faceMainDirectionSdfRedGreenSum = sdf.r+sdf.g;
         EndfieldIlluminationFaceRamp faceRamp = EndfieldEvaluateIlluminationFaceRamp(cp,
             mainLight.direction,cameraBackward,x,y,z,s.normal,sdf,s.skinCmm);
         grade = faceRamp.rampU; diffuseNormal = faceRamp.diffuseNormal;
@@ -121,24 +214,62 @@ EndfieldIlluminationResult EndfieldEvaluateNativeMain(EndfieldSurface s,
     EndfieldIlluminationEnvironment environment = EndfieldResolveIlluminationEnvironment(cp,scene,autoIV,skinFamily);
     EndfieldIlluminationResult result = EndfieldEvaluateIllumination(cp,environment,mainLight,probe,
         castShadow,material,gates,irisFamily);
+    // Capture the original BEFORE-radiance material cut points. Hair's later
+    // line modulation must not overwrite sourceMainDiffuseColor.
+    punctual.lightNormal=diffuseNormal;
+    punctual.specularNormal=s.normal;
+    punctual.rimNormal=diffuseNormal;
+    punctual.geometricNormal=s.geometricNormal;
+    punctual.viewDirection=s.view;
+    punctual.cameraBackward=cameraBackward;
+    punctual.sourceMainDiffuseColor=result.diffuseColor;
+    punctual.nativeDiffuseColor=material.diffuseColor;
+    punctual.nativeShadowColor=material.shadowColor;
+    punctual.saturatedSpecularNormalView=saturate(dot(s.normal,s.view));
+    punctual.roughness=s.roughness;
+    punctual.metallic=s.metallic;
+    punctual.castShadow=castShadow;
+    punctual.alphaPremultiply=lerp(1.0,s.alpha,_NativeAlphaPremultiply);
+    punctual.faceCmmGreen=s.skinCmm.g;
+    punctual.faceCmmAlpha=s.skinCmm.a;
+    punctual.faceMainDirectionSdfAlpha=faceMainDirectionSdfAlpha;
+    punctual.faceCameraForwardXZ=s.skinCameraForwardXZ;
+    if(isFace)
+    {
+        float3 radial=EndfieldIlluminationHorizontalNormal(input.positionWS-_EndfieldIlluminationPaletteOrigin.xyz);
+        punctual.faceDefaultNormal=EndfieldPunctualFaceDefaultNormal(radial.xz,diffuseNormal,s.skinCmm.g);
+    }
+    punctual.screenUV=screenUV;
+    punctual.nativeScreenParams=_EndfieldPunctualResources.y>0.5?_EndfieldPunctualScreenParams:_ScreenParams;
+    punctual.fragmentLinearEyeDepth=rcp(input.positionCS.w);
     diagnostic.probe=probe; diagnostic.ramp=ramp;
     diagnostic.gates=float4(grade,gates.direct,castShadow,gates.fallback);
     authoredAdditive = 0.0.xxx;
+    postMainAdditive = 0.0.xxx;
     if (skinFamily)
     {
+        punctual.sourceMainSpecularColor=skin.specularF0;
         float3 spec = EndfieldNativeSkinSpecular(s,skin,mainLight.direction,cameraBackward,castShadow)*cp.cp13.w*_SpecularStrength;
         if (isFace)
         {
-            float3 x,y,z; EndfieldSkinReferenceAxes(x,y,z);
-            spec += EndfieldNativeSkinHighlight(s.uv,s.view,x,y)*_FaceLipStrength;
+            spec += s.skinHighlight*_FaceLipStrength;
         }
         authoredAdditive = spec*result.specularRadiance;
     }
     else if (hairFamily)
     {
+        EndfieldNativeHairPrimaryFrame(s,punctual.hairShiftedPrimaryTangent,punctual.hairNativeEdgeFade);
+        punctual.hairReflectivity=s.reflectivity;
+        // Selected dry source material state; rain/snow producers remain unbound.
+        punctual.hairWeatherSpecularScale=1.0;
+        punctual.hairAnisotropyIntensity=_AnisotropyIntensity;
+        punctual.hairRimDiffuseNormalViewXY=mul((float3x3)UNITY_MATRIX_V,diffuseNormal).xy;
         half3 hairSpec; half lineMod;
         EndfieldNativeHairLobes(s,mainLight.direction,castShadow,hairSpec,lineMod);
-        result.diffuse = EndfieldNativeHairLineDiffuse(result.diffuse,lineMod);
+        // Dry source Hair/HairT premultiplies line diffuse only. Native
+        // strand specular remains outside this material alpha factor.
+        result.diffuse = EndfieldNativeHairLineDiffuse(result.diffuse,lineMod)
+            *lerp(1.0,s.alpha,_NativeAlphaPremultiply);
         authoredAdditive = hairSpec*cp.cp13.w*result.specularRadiance*_SpecularStrength;
     }
     else if (eyeFamily)
@@ -151,12 +282,20 @@ EndfieldIlluminationResult EndfieldEvaluateNativeMain(EndfieldSurface s,
             float4 matcap = SAMPLE_TEXTURE2D(_EyeMatcap,sampler_LinearClamp,viewNormal.xy*0.5+0.5);
             authoredAdditive = (matcap.rgb*_EyeMatcapColor.a+matcap.a*_EyeMatcapColor.rgb)
                 *(1.0-eyeOutsideIris)*_EyeMatcapStrength*result.specularRadiance;
-            authoredAdditive += EndfieldIlluminationEyeAdditive(cp,s.albedo,
+            // Original CP13.xyz is after the main-color transform. MatCap
+            // remains in authoredAdditive, inside that transform.
+            postMainAdditive += EndfieldIlluminationEyeAdditive(cp,s.albedo,
                 eyeOutsideIris*_EyeHighlightColor.rgb*_EyeHighlightStrength,
                 s.alpha*_EyeScatteringColor.rgb*_EyeScatteringStrength,premultiply);
         }
     }
-    else authoredAdditive = EndfieldSpecular(s,resolvedLight,castShadow)*cp.cp13.w*result.specularRadiance;
+    else
+    {
+        // Selected dry Cloth applies source AlphaPremultiply to main
+        // diffuse before S; its main specular is independent of that factor.
+        result.diffuse *= lerp(1.0,s.alpha,_NativeAlphaPremultiply);
+        authoredAdditive = EndfieldSpecular(s,resolvedLight,castShadow,punctual.sourceMainSpecularColor)*cp.cp13.w*result.specularRadiance;
+    }
     if (!skinFamily && !hairFamily && !eyeFamily && _EndfieldCharacterCubemapValid > 0.5)
     {
         EndfieldEnvironmentSampleQuery query = EndfieldClothEnvironmentQuery(s.normal,s.view,s.roughness,cp.cp16.xy);
@@ -164,9 +303,92 @@ EndfieldIlluminationResult EndfieldEvaluateNativeMain(EndfieldSurface s,
         // Four selected dry Cloth variants have SpecRampIridescentMode=0 and
         // no ClearCoat consumer. Rain/snow upstream inputs remain unbound.
         float3 environmentF0 = lerp((0.03999999910593033*s.reflectivity).xxx,s.albedo,s.metallic);
-        authoredAdditive += EndfieldEvaluateClothEnvironment(cp,environment,gates,castShadow,
+        postMainAdditive += EndfieldEvaluateClothEnvironment(cp,environment,gates,castShadow,
             s.normal,s.view,s.roughness,environmentF0,cubeRGB);
     }
+    // These source additions occur AFTER the brightness-dependent main-color
+    // saturation. Keep them separate even when the current CP state is zero.
+    postMainAdditive += EndfieldEvaluateBoundSecondarySpecular(s,input,cp,diffuseNormal,
+        material.diffuseColor,screenUV,screenMask.g,faceMainDirectionSdfRedGreenSum);
+    if (!isFace && cp.cp1.y >= 0.5)
+    {
+        // Source default rim is after main-color composition. Eye uses its
+        // raw energy-scaled base, before iris highlight/scattering tint, and
+        // has no AO/G minimum. Hair uses the split diffuse normal and its
+        // own opaque/HairT role G. Auto IV still needs original probe data.
+        float3 rimDiffuse=eyeFamily?s.albedo*energy:material.diffuseColor;
+        float3 rimNormal=hairFamily?diffuseNormal:s.normal;
+        postMainAdditive += EndfieldNativeCustomTintDefaultRim(rimDiffuse,
+            rimNormal,s.view,mainLight.direction,mainLight.color*mainLight.intensity,
+            cameraBackward,castShadow,cp.cp12.x,eyeFamily?1.0:s.ao,eyeFamily?1.0:screenMask.g);
+    }
     return result;
+}
+
+uint EndfieldBoundPunctualFamily()
+{
+    if(_MaterialType<0.5)return ENDFIELD_PUNCTUAL_FAMILY_BODY;
+    if(_MaterialType<1.5)return ENDFIELD_PUNCTUAL_FAMILY_CLOTH;
+    if(_MaterialType<2.5)return ENDFIELD_PUNCTUAL_FAMILY_FACE;
+    if(_MaterialType<3.5)return _Surface>0.5?ENDFIELD_PUNCTUAL_FAMILY_HAIRT:ENDFIELD_PUNCTUAL_FAMILY_HAIR;
+    return _EyeNative>0.5?ENDFIELD_PUNCTUAL_FAMILY_IRIS:ENDFIELD_PUNCTUAL_FAMILY_BROW;
+}
+
+float3 EndfieldApplyBoundPunctual(EndfieldPunctualMaterialContext material,float3 positionWS,float3 color)
+{
+    if(_EndfieldPunctualState.x<0.5)return color;
+    uint family=EndfieldBoundPunctualFamily();
+    uint count=(uint)min(_EndfieldPunctualState.y,(float)ENDFIELD_MAX_PUNCTUAL_LIGHTS);
+    UNITY_LOOP for(uint index=0u;index<count;index++)
+    {
+        uint offset=index*8u;
+        EndfieldPunctualPackedLight packed;
+        packed.record0=_EndfieldPunctualRecords[offset];
+        packed.record1=_EndfieldPunctualRecords[offset+1u];
+        packed.record2=_EndfieldPunctualRecords[offset+2u];
+        packed.record3=_EndfieldPunctualRecords[offset+3u];
+        packed.record4=_EndfieldPunctualRecords[offset+4u];
+        packed.record5=_EndfieldPunctualRecords[offset+5u];
+        packed.record6=_EndfieldPunctualRecords[offset+6u];
+        packed.record7=_EndfieldPunctualRecords[offset+7u];
+        float4 metadata=_EndfieldPunctualMetadata[index];
+        // Numeric enum transport avoids constant-buffer subnormal FTZ. Only
+        // now reconstruct the original packed NPR bits for the source helpers.
+        uint type=(uint)metadata.z;
+        packed.record3.w=asfloat(type);
+        // This transport explicitly supports no-OBB, no-tube, no-cookie source
+        // emitters. Geometry sees the original no-cookie consumer value 1.
+        EndfieldPunctualGeometry geometry=EndfieldResolvePunctualGeometry(packed,
+            positionWS,_EndfieldCharacterParams12.z,1.0);
+        if(EndfieldPunctualActiveAttenuation(geometry.attenuation)==0.0)continue;
+        bool needsShadow=metadata.x>0.5&&(type==1u
+            ||type==3u&&!EndfieldPunctualIsEyeFamily(family));
+        float shadow=1.0;
+        if(needsShadow)
+        {
+            // Missing producers are visible limitations, never an implicit
+            // unshadowed Rim. The other ten source lamps remain available.
+            if(_EndfieldPunctualResources.x<0.5||metadata.y<0.0||metadata.y>=_EndfieldPunctualResources.z)continue;
+            shadow=SAMPLE_TEXTURE2D_ARRAY_LOD(_EndfieldPunctualShadowVisibility,
+                sampler_LinearClamp,material.screenUV,metadata.y,0).r;
+        }
+        EndfieldPunctualLight light=EndfieldBindResolvedPunctualLight(packed,geometry,shadow);
+        EndfieldPunctualMaterialQuery query;
+        if(!EndfieldQueryPunctualMaterial(light,type,family,material,query))continue;
+        EndfieldPunctualMaterialSamples samples=(EndfieldPunctualMaterialSamples)0;
+        if((query.requiredSamples&ENDFIELD_PUNCTUAL_SAMPLE_HAIR_RS)!=0u&&_UseSpecRamp>0.5)
+        {
+            samples.hairSpecRampRGB=SAMPLE_TEXTURE2D_LOD(_SpecRampMap,sampler_LinearClamp,query.hairPrimary.rampUV,0).rgb;
+            samples.validSamples|=ENDFIELD_PUNCTUAL_SAMPLE_HAIR_RS;
+        }
+        if((query.requiredSamples&ENDFIELD_PUNCTUAL_SAMPLE_HAIR_DEPTH)!=0u&&_EndfieldPunctualResources.y>0.5)
+        {
+            float rawDepth=SAMPLE_TEXTURE2D_X_LOD(_EndfieldPunctualCameraDepth,sampler_PointClamp,query.hairRimDepthUV,0).r;
+            samples.hairRimLinearEyeDepth=LinearEyeDepth(rawDepth,_EndfieldPunctualDepthZBufferParams);
+            samples.validSamples|=ENDFIELD_PUNCTUAL_SAMPLE_HAIR_DEPTH;
+        }
+        EndfieldTryApplyPunctualMaterial(light,type,family,material,samples,color);
+    }
+    return color;
 }
 #endif

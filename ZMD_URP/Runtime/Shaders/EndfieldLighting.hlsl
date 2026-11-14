@@ -3,6 +3,7 @@
 #include "EndfieldGeometry.hlsl"
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 #include "EndfieldEye.hlsl"
+#include "EndfieldNativeMainComposition.hlsl"
 half EndfieldPow5(half x) { half x2=x*x; return x2*x2*x; }
 // 32x32x32 LUT in a 1024x32 strip, with explicit authoring convention controls.
 half3 EndfieldSkinLookup(half3 linearColor)
@@ -22,10 +23,13 @@ struct EndfieldSurface
 {
     half3 albedo, normal, diffuseNormal, tangent, view, diffuseTint;
     half3 shadowLutAlbedo;
+    float3 geometricNormal;
     half metallic, roughness, reflectivity, ao, alpha;
     half hairAnisoMask, hairAnisoIntensity, hairTangentSign, hairTangentBlend;
     half4 skinCmm;
     float skinCameraForwardXZ;
+    float3 skinHighlight;
+    float hairStrokeSample, hairLineSample;
     float2 uv;
 };
 #include "EndfieldHair.hlsl"
@@ -153,8 +157,9 @@ half3 EndfieldHairKajiya(EndfieldSurface s, half3 halfVector, half3 f0)
         * pow(sqrt(saturate(1.0h - toHalf * toHalf)), _HairKajiyaPower);
     return rs * f0 * _HairRSGain * _HairRSStrength + back;
 }
-half3 EndfieldSpecular(EndfieldSurface s, Light light, float castShadow = 1.0)
+half3 EndfieldSpecular(EndfieldSurface s, Light light, float castShadow, out float3 sourceMainSpecularColor)
 {
+    sourceMainSpecularColor = 0.0;
     // The source Eye family also renders brows. Neither variant has the
     // generic cloth/body GGX lobe, even when iris geometry is disabled.
     if (_MaterialType > 3.5h && _MaterialType < 4.5h) return 0.0h.xxx;
@@ -204,6 +209,7 @@ half3 EndfieldSpecular(EndfieldSurface s, Light light, float castShadow = 1.0)
             clothRamp = lerp(1.0h.xxx, authoredRs, rsWeight);
         }
         clothSpecular = clothF0 * clothRamp * (half)clothLobe;
+        sourceMainSpecularColor = clothF0 * clothRamp;
 
         // Optional artistic lobes stay separate from the native cloth lobe.
         // Set both strengths to zero for a source-formula material comparison.
@@ -273,6 +279,11 @@ half3 EndfieldSpecular(EndfieldSurface s, Light light, float castShadow = 1.0)
     }
     return spec;
 }
+half3 EndfieldSpecular(EndfieldSurface s, Light light, float castShadow = 1.0)
+{
+    float3 unused;
+    return EndfieldSpecular(s,light,castShadow,unused);
+}
 void EndfieldEvaluateLight(EndfieldSurface s, Light light, half externalShadow, bool allowSkinHighlight,
     out half3 diffuse, out half3 specular)
 {
@@ -330,9 +341,8 @@ void EndfieldEvaluateLight(EndfieldSurface s, Light light, half externalShadow, 
         half attenuation = min(rampA,s.ao)*visibility;
         half ambientDiffuse = lerp(_ShadowDiffuseScale,1.0h,attenuation)*(attenuation*0.5h+0.5h);
         float3 nativeSpec = EndfieldNativeSkinSpecular(s,nativeSkin,light.direction,cameraBack,visibility);
-        float3 rx,ry,rz;EndfieldSkinReferenceAxes(rx,ry,rz);
         float3 highlight = allowSkinHighlight && _MaterialType > 1.5h
-            ? EndfieldNativeSkinHighlight(s.uv,s.view,rx,ry)*_FaceLipStrength : 0.0.xxx;
+            ? s.skinHighlight*_FaceLipStrength : 0.0.xxx;
         specular = (nativeSpec*_SpecularStrength+highlight)*radiance*ambientDiffuse;
     }
     else if (_MaterialType > 2.5h && _MaterialType < 3.5h && _HairNative > 0.5h)
@@ -356,6 +366,7 @@ half4 EndfieldFragment(EndfieldVaryings input, FRONT_FACE_TYPE facing : FRONT_FA
     s.view = GetWorldSpaceNormalizeViewDir(input.positionWS);
     s.tangent = SafeNormalize(input.tangentWS.xyz);
     s.uv = input.uv;
+    s.geometricNormal=NormalizeNormalPerPixel(input.normalWS)*IS_FRONT_VFACE(facing,1.0,2.0*_BackFaceNormalFlip-1.0);
     s.diffuseTint = 1.0h.xxx;
     half3 eyeLightingNormal = 0, eyeMatcapNormal = 0;
     half eyeOutsideIris = 0;
@@ -371,13 +382,14 @@ half4 EndfieldFragment(EndfieldVaryings input, FRONT_FACE_TYPE facing : FRONT_FA
         s.uv -= clamp(viewTS/max(abs(dot(s.view,n)),0.25h),-2.0h,2.0h) * _EyeParallax;
         }
     }
-    half4 base = SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,s.uv) * _BaseColor;
+    half4 baseSample = SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,s.uv);
+    half4 base = baseSample * _BaseColor;
     if (_AlphaClip > 0.5h) clip(base.a-_Cutoff);
     s.alpha = base.a;
     s.albedo = base.rgb;
     if (EndfieldIsNativeSkin()) s.albedo = EndfieldNativeSkinEmotionAlbedo(s.uv,s.albedo);
     s.shadowLutAlbedo = s.albedo;
-    s.normal = EndfieldNormalWS(input,s.uv);
+    s.normal = EndfieldNormalWS(input,s.uv,IS_FRONT_VFACE(facing,1.0,2.0*_BackFaceNormalFlip-1.0));
     if (_MaterialType > 3.5h && _MaterialType < 4.5h && _EyeNative > 0.5h)
     {
         s.normal = eyeLightingNormal;
@@ -399,15 +411,19 @@ half4 EndfieldFragment(EndfieldVaryings input, FRONT_FACE_TYPE facing : FRONT_FA
     float variance = dot(ddx(s.normal),ddx(s.normal))+dot(ddy(s.normal),ddy(s.normal));
     if (!EndfieldIsNativeSkin() && !nativeIllumination) s.roughness = sqrt(saturate(s.roughness*s.roughness + min(variance*0.2,0.25)));
     s.reflectivity = lerp(_Reflectivity,packed.g,_UsePackedMap);
-    if (nativeIllumination && _MaterialType > 0.5h && _MaterialType < 1.5h)
-        s.normal *= IS_FRONT_VFACE(facing,1.0h,-1.0h);
     s.ao = lerp(1.0h,lerp(1.0h,packed.b,_UsePackedMap),_OcclusionStrength);
     if (EndfieldIsNativeSkin())
     {
-        s.ao = lerp(1.0h,base.a,_OcclusionStrength);
+        // Selected native Body/Face read the original texture alpha for AO.
+        // BaseColor alpha is not a consumer in either original pixel program.
+        s.ao = lerp(1.0h,baseSample.a,_OcclusionStrength);
         s.skinCmm = EndfieldNativeSkinCmm(s.uv);
         float3 rx,ry,rz;EndfieldSkinReferenceAxes(rx,ry,rz);
         s.skinCameraForwardXZ = EndfieldNativeSkinCameraForwardXZ(UNITY_MATRIX_V[2].xyz,rx,rz);
+        // The original UV/view-dependent texture query is independent of the
+        // light loop. Evaluate its derivatives here, before varying light
+        // iteration, and reuse the result for the main light only.
+        if(_MaterialType>1.5h) s.skinHighlight=EndfieldNativeSkinHighlight(s.uv,s.view,rx,ry);
     }
     s.hairAnisoMask = saturate(packed.g);
     s.hairAnisoIntensity = saturate(packed.a);
@@ -415,7 +431,7 @@ half4 EndfieldFragment(EndfieldVaryings input, FRONT_FACE_TYPE facing : FRONT_FA
     if (_MaterialType > 2.5h && _MaterialType < 3.5h)
     {
         if (_HairNative > 0.5h)
-            EndfieldNativeHairSetup(input, IS_FRONT_VFACE(facing, 1.0h, -1.0h), packed, s);
+            EndfieldNativeHairSetup(input, IS_FRONT_VFACE(facing, 1.0h, 2.0h*_BackFaceNormalFlip-1.0h), packed, s);
         else
         {
         // HN stores the regular normal in RG and the soft normal in BA. Hair P.R is a blend mask.
@@ -459,15 +475,27 @@ half4 EndfieldFragment(EndfieldVaryings input, FRONT_FACE_TYPE facing : FRONT_FA
     Light mainLight = GetMainLight(inputData.shadowCoord,input.positionWS,half4(1,1,1,1));
     half3 diffuse = 0, specular = 0;
     EndfieldIlluminationDiagnostics nativeDiagnostic=(EndfieldIlluminationDiagnostics)0;
+    EndfieldPunctualMaterialContext nativePunctual=(EndfieldPunctualMaterialContext)0;
     float3 nativeRadiance=0,nativeDiffuseColor=0;
+    float3 nativePostMainAdditive=0,nativeMainCompositionDelta=0;
     uint meshLayers = GetMeshRenderingLayer();
     if (nativeIllumination)
     {
         Light resolvedLight; float3 authored;
         EndfieldIlluminationResult nativeResult = EndfieldEvaluateNativeMain(s,input,mainLight,
-            screenUV,externalShadow,eyeMatcapNormal,eyeOutsideIris,resolvedLight,authored,nativeDiagnostic);
+            screenUV,externalShadow,eyeMatcapNormal,eyeOutsideIris,resolvedLight,authored,
+            nativePostMainAdditive,nativeDiagnostic,nativePunctual);
         nativeRadiance=nativeResult.radiance; nativeDiffuseColor=nativeResult.diffuseColor;
         diffuse = nativeResult.diffuse; specular = authored; mainLight = resolvedLight;
+        if (_MaterialType < 4.5h)
+        {
+            // The source transforms main diffuse/specular, Face Highlight
+            // and Iris MatCap; independent rims/CP13 Eye additive follow it.
+            // Freeze this delta before optional URP additional-light adapters;
+            // keep diagnostic diffuse/specular cut points untransformed.
+            float3 mainColor=nativeResult.diffuse+authored;
+            nativeMainCompositionDelta=EndfieldNativeMainComposition(mainColor)-mainColor;
+        }
     }
     else
     {
@@ -521,8 +549,13 @@ half4 EndfieldFragment(EndfieldVaryings input, FRONT_FACE_TYPE facing : FRONT_FA
         indirect += GlossyEnvironmentReflection(reflect(-s.view,s.normal),input.positionWS,s.roughness,s.ao,screenUV)
             * lerp(f0,1.0h.xxx,fresnel) * _SpecularStrength;
     half3 emission = SAMPLE_TEXTURE2D(_EmissionMap,sampler_EmissionMap,s.uv).rgb * _EmissionColor.rgb * _EmissionStrength;
+    if(nativeIllumination&&_MaterialType>0.5h&&_MaterialType<1.5h)
+        // Original dry Cloth emission follows S and shares diffuse's source
+        // alpha-premultiply factor; main specular remains independent.
+        emission *= lerp(1.0h,s.alpha,_NativeAlphaPremultiply);
     half3 rim = _RimColor.rgb * pow(1.0h-saturate(dot(s.normal,s.view)),_RimPower) * _RimStrength;
-    half3 color = diffuse + specular + indirect + emission + rim + externalRim;
+    half3 color = diffuse + specular + nativeMainCompositionDelta + nativePostMainAdditive
+        + indirect + emission + rim + externalRim;
     if (_MaterialType > 1.5h && _MaterialType < 2.5h && _FaceHighlightStrength > 0.0h)
     {
         half mask = SAMPLE_TEXTURE2D_LOD(_FaceHighlightMap,sampler_FaceHighlightMap,s.uv,0).r;
@@ -596,11 +629,12 @@ half4 EndfieldFragment(EndfieldVaryings input, FRONT_FACE_TYPE facing : FRONT_FA
         }
     }
     if (_MaterialType > 4.5h) color = s.albedo;
+    if (nativeIllumination) color = EndfieldApplyBoundPunctual(nativePunctual,input.positionWS,color);
     if (_DebugMode > 0.5h && _DebugMode < 1.5h) return half4(s.albedo,1);
     if (_DebugMode > 1.5h && _DebugMode < 2.5h) return half4(s.normal*0.5h+0.5h,1);
     if (_DebugMode > 2.5h && _DebugMode < 3.5h) return half4(packed.rgb,1);
     if (_DebugMode > 3.5h && _DebugMode < 4.5h) return half4(diffuse+indirect,1);
-    if (_DebugMode > 4.5h && _DebugMode < 5.5h) return half4(specular,1);
+    if (_DebugMode > 4.5h && _DebugMode < 5.5h) return half4(specular+nativePostMainAdditive,1);
     if (_DebugMode > 5.5h && _DebugMode < 6.5h) return half4(EndfieldFaceSDF(s.uv,mainLight.direction).xxx,1);
     if (_DebugMode > 6.5h && _DebugMode < 7.5h) return half4(s.ao.xxx,1);
     if (_DebugMode > 7.5h && _DebugMode < 8.5h) return half4(externalShadow,externalRim.r,externalGI.r,1);

@@ -1,5 +1,6 @@
 #ifndef HOSHADER_ENDFIELD_HAIR_INCLUDED
 #define HOSHADER_ENDFIELD_HAIR_INCLUDED
+#include "EndfieldHairCore.hlsl"
 
 // Material-local reconstruction verified against the release Hair pixel shader.
 // CharacterParams illumination, height darkening and screen effects are separate
@@ -8,23 +9,21 @@ void EndfieldNativeHairSetup(EndfieldVaryings input, half faceSign, half4 packed
     inout EndfieldSurface s)
 {
     float3 n = NormalizeNormalPerPixel(input.normalWS);
-    float3 t = SafeNormalize(input.tangentWS.xyz);
-    float3 b = cross(n, t) * input.tangentWS.w;
     float4 hn = SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, s.uv);
 
     // Native HN.RG is diffuse; HN.BA is specular. Reconstruct Z before
-    // applying the independent XY scales, then normalize after the TBN.
-    float2 diffuseXY = hn.rg * 2.0 - 1.0;
-    float2 specularXY = hn.ba * 2.0 - 1.0;
-    float diffuseZ = max(sqrt(1.0 - saturate(dot(diffuseXY, diffuseXY))), 1e-16);
-    float specularZ = max(sqrt(1.0 - saturate(dot(specularXY, specularXY))), 1e-16);
-    float3 diffuseN = SafeNormalize(t * (diffuseXY.x * _BumpScale)
-        + b * (diffuseXY.y * _BumpScale) + n * diffuseZ);
-    float3 specularN = SafeNormalize(t * (specularXY.x * _SpecBumpScale)
-        + b * (specularXY.y * _SpecBumpScale) + n * specularZ);
+    // applying the independent XY scales. Preserve raw interpolated N/T until
+    // after the original TBN combination; vertex interpolation is not unit.
+    float3 diffuseN = EndfieldHairCoreDiffuseNormal(input.normalWS,input.tangentWS,
+        hn.rg,_BumpScale,1.0);
+    float3 specularN = EndfieldHairCoreSpecularNormal(input.normalWS,input.tangentWS,
+        hn.ba,_SpecBumpScale);
     s.diffuseNormal = faceSign * (_UseBumpMap > 0.5h ? diffuseN : n);
     s.normal = _UseBumpMap > 0.5h && _UseSpecBumpMap > 0.5h
         ? specularN : s.diffuseNormal;
+    // The original anisotropy blend consumes the interpolated tangent at
+    // its original length. Normalize only the resulting shifted strand.
+    s.tangent = input.tangentWS.xyz;
     s.hairTangentSign = input.tangentWS.w;
     s.hairTangentBlend = lerp(_Metallic, packed.r, _UsePackedMap);
     s.hairAnisoIntensity = lerp(1.0h - saturate(_Roughness), packed.a, _UsePackedMap);
@@ -33,6 +32,42 @@ void EndfieldNativeHairSetup(EndfieldVaryings input, half faceSign, half4 packed
     // P.R selects the anisotropy frame. It never enters the metallic workflow.
     s.metallic = 0.0h;
     s.roughness = clamp(_Roughness, 0.05h, 1.0h);
+    // Both queries depend only on material UV, not the light. Sampling before
+    // varying light iteration preserves their implicit mip derivatives.
+    #if defined(_STROKE_ON)
+        s.hairStrokeSample=SAMPLE_TEXTURE2D(_HairStrokeMap,sampler_BaseMap,
+            TRANSFORM_TEX(s.uv,_HairStrokeMap)).r;
+    #endif
+    #if defined(_SPECULAR_LINE)
+        s.hairLineSample=SAMPLE_TEXTURE2D(_HairLineMap,sampler_BaseMap,
+            TRANSFORM_TEX(s.uv,_HairLineMap)).r;
+    #endif
+}
+
+// Same source primary frame as the main lobe, before its light-dependent half
+// vector. Punctual lobes consume this tangent and edge fade, never main RGB.
+void EndfieldNativeHairPrimaryFrame(EndfieldSurface s, out float3 primaryTangent, out float edgeFade)
+{
+    float3 x = float3(unity_ObjectToWorld._m00, unity_ObjectToWorld._m10, unity_ObjectToWorld._m20);
+    float3 y = float3(unity_ObjectToWorld._m01, unity_ObjectToWorld._m11, unity_ObjectToWorld._m21);
+    float3 z = float3(unity_ObjectToWorld._m02, unity_ObjectToWorld._m12, unity_ObjectToWorld._m22);
+    if (_HairNativeReferenceFrameEnabled > 0.5)
+    {
+        x = _HairNativeReferenceFrameX.xyz; y = _HairNativeReferenceFrameY.xyz; z = _HairNativeReferenceFrameZ.xyz;
+    }
+    float3 direction = SafeNormalize(x * _AnisotropyDirX + y);
+    float3 bitangent = lerp(cross(s.normal, direction), s.tangent, s.hairTangentBlend);
+    float3 modified = lerp(1.0, s.hairTangentSign, s.hairTangentBlend) * cross(s.normal, bitangent);
+    float shift = _AnisotropyValue * 2.0 - 1.0;
+    #if defined(_STROKE_ON)
+        shift += (s.hairStrokeSample * 2.0 - 1.0) * _StrokeScale;
+    #endif
+    primaryTangent = SafeNormalize(s.normal * shift + modified);
+    float2 viewXZ = float2(dot(s.view,x), dot(s.view,z));
+    float2 normalXZ = float2(dot(s.normal,x), dot(s.normal,z));
+    viewXZ *= rsqrt(max(dot(viewXZ,viewXZ),1e-20));
+    normalXZ *= rsqrt(max(dot(normalXZ,normalXZ),1e-20));
+    edgeFade = pow(saturate(dot(normalXZ,viewXZ)),_AnisotropyEdgeFade);
 }
 
 void EndfieldNativeHairLobes(EndfieldSurface s, half3 lightDirection, float castShadow,
@@ -65,13 +100,12 @@ void EndfieldNativeHairLobes(EndfieldSurface s, half3 lightDirection, float cast
     float edgeFade = pow(edgeDot, _AnisotropyEdgeFade);
     float3 worldContribution = objectX * viewXZ.x + objectY * lerp(0.5,lightDirection.y,castShadow) + objectZ * viewXZ.y;
     float3 modifiedLight = lightDirection * castShadow + worldContribution * 2.0;
-    float3 h = SafeNormalize(SafeNormalize(modifiedLight) + s.view);
+    float3 h = EndfieldHairCoreMainHalf(modifiedLight,s.view);
 
     float shift1 = _AnisotropyValue * 2.0 - 1.0;
     float shift2 = _AnisotropyValue2 * 2.0 - 1.0;
     #if defined(_STROKE_ON)
-        float stroke = SAMPLE_TEXTURE2D(_HairStrokeMap, sampler_BaseMap,
-            TRANSFORM_TEX(s.uv, _HairStrokeMap)).r * 2.0 - 1.0;
+        float stroke = s.hairStrokeSample * 2.0 - 1.0;
         shift1 += stroke * _StrokeScale;
         shift2 += stroke * _StrokeScale;
     #endif
@@ -99,8 +133,7 @@ void EndfieldNativeHairLobes(EndfieldSurface s, half3 lightDirection, float cast
 
     lineMod = 1.0h;
     #if defined(_SPECULAR_LINE)
-        float lineMap = SAMPLE_TEXTURE2D(_HairLineMap, sampler_BaseMap,
-            TRANSFORM_TEX(s.uv, _HairLineMap)).r;
+        float lineMap = s.hairLineSample;
         float3 lineTangent = SafeNormalize(specN * (_LineValue * 2.0 - 1.0) + modBitan);
         float lineToHalf = dot(lineTangent, h);
         float lineSin = max(sqrt(saturate(1.0 - lineToHalf * lineToHalf)), 0.0001);
