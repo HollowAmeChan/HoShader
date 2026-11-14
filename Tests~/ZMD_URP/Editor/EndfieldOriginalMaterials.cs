@@ -233,8 +233,24 @@ namespace HoShader.ZMD.Tests
                 string destination = ColorDestination(value.name, type);
                 if (destination == null || !Has(target, destination, ShaderPropertyType.Color, ShaderPropertyType.Vector))
                 { Add(report, "color", value.name, destination, "unmapped", "No implemented source-backed consumer; raw RGBA retained."); continue; }
-                target.SetColor(destination, value.value);
-                Add(report, "color", value.name, destination, "mapped", "Original RGBA copied, including HDR values and alpha.");
+                Color converted = value.value;
+                string note = "Original RGBA copied, including HDR values and alpha.";
+                int propertyIndex = target.shader.FindPropertyIndex(destination);
+                if (QualitySettings.activeColorSpace == ColorSpace.Linear
+                    && CapturedLinearColorContract(source.shader, value.name)
+                    && target.shader.GetPropertyType(propertyIndex) == ShaderPropertyType.Color
+                    && (target.shader.GetPropertyFlags(propertyIndex) & ShaderPropertyFlags.HDR) != 0)
+                {
+                    // Source sidecars omit ShaderLab property flags. Limit this
+                    // conversion to source shader/field pairs verified by the
+                    // captured native CB and real-D3D11 saved-material probe.
+                    // Target HDR Color uploads raw RGB; ordinary source Color
+                    // was linearized by the original material transport.
+                    converted = converted.linear;
+                    note = "Captured source-color transport contract: source RGBA RGB converted to linear once for the target HDR Color; alpha preserved. Limited to this audited source shader/field pair; source property flags are not present in the sidecar. See ColorTransportAudit.md.";
+                }
+                target.SetColor(destination, converted);
+                Add(report, "color", value.name, destination, "mapped", note);
             }
             foreach (var value in source.textures ?? Array.Empty<TextureInput>())
             {
@@ -443,6 +459,12 @@ namespace HoShader.ZMD.Tests
                 case "_LineSaturation": case "_UseLineMap": return type == 3 ? name : null;
                 default: return null;
             }
+        }
+
+        static bool CapturedLinearColorContract(string sourceShader, string sourceField)
+        {
+            return sourceShader == "HGRP/CharacterNPR_Hair" && sourceField == "_AnisotropyColor2"
+                || sourceShader == "HGRP/CharacterNPR" && sourceField == "_EmissionColor";
         }
 
         static string ColorDestination(string name, int type)

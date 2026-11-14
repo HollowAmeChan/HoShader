@@ -14,7 +14,7 @@
 - 原生 HN 图使用 RG 漫反射法线、BA 高光法线；先重建 Z 再缩放 XY。旧社区法线混合模式仅作显式兼容分支。
 - RD / RS 是彩色响应图，但原始 Texture2D 设置为 **Linear + Clamp**；Skin LUT/MatCap 使用 sRGB。隔离预览优先读取原始 `unity_resource_settings.json`，不要套用旧社区 `.meta`。
 - `_SkinNative` 采用原始 body/face 的 shadow-dependent H/NDF、`.04` F0、`.96` 漫反射能量、独立 CMM rim 色；Face 保留真实 Emotion 2×2 图集和完整 XY/RGB Highlight，LUT 在 Emotion 后、rim 前索引，Highlight 仅进入主灯。
-- 原生 Face CMM 用 shader 自己的 LinearClamp 与隐式 mip，几何混合复用同一次 G；当前接 URP 全局 mip bias 一次，原游戏 global bias 值仍未恢复。原始 BC/mip 数据已原样保留并校验；实际目标镜头的 mip 选择仍需游戏画面对照。
+- 原生 Face CMM 用 shader 自己的 LinearClamp 与隐式 mip，几何混合复用同一次 G；当前接 URP 全局 mip bias 一次。已有两份游戏帧中原 `_GlobalMipBias=-1`，这项真实输入尚未接入独立的 native 采样合同，不能把 URP 自己的值当作已对齐。原始 BC/mip 数据已原样保留并校验；实际目标镜头的 mip 选择仍需游戏画面对照。
 - Face SDF 需要 `EndfieldHeadBasis`，在绑定姿态指定头骨后执行 **Calibrate head axes from character root**。模型应朝根节点 +Z；不同模型请调整轴向。
 - Eye 支持材质内视差和 MatCap。Body/Cloth 支持自发光、实时阴影和材质边缘光。
 
@@ -44,6 +44,8 @@
 
 原始导入按真实关键词启用材质功能，保留贴图 ST、颜色空间、采样设置和队列，并输出 `TestResults/Endfield/original-material-import.json` / `.md`；其中逐项区分 mapped、partial、unmapped 与 missing，数据成功导入不等于材质已经等价。`Reference` 仅在本机隔离工程内复制显式指定的参考 Shader；参考的默认 CharacterParams 尚非游戏运行时原值，截图不能用作原游戏逐像素评分。
 
+真实帧驱动的颜色传输核验发现并修正了两处隔离 importer 缺陷：原 Hair `_AnisotropyColor2` 和 Cloth `_EmissionColor` 写入目标 HDR Color 前，在 Linear 工程中需要显式线性化一次。眼睛三色保持原值，普通 Skin Color 仍交给 Unity 自动转换。fresh 实际导入后的六个关联字段在 D3D11 GPU 读回中均与捕获值误差为0；该检查独立于完整片元公式与整景验收，见 [ColorTransportAudit](Documentation~/ColorTransportAudit.md)。
+
 当前已接入可选的原生 CP 光照链、女管 Overview 分层参数、原生主光转换及 Cloth 专用 BC6H 反射立方体。原 palette header 的 rootBone 选择、六组参考矩阵与动画绑定已恢复；12盏原局部灯的最终颜色、NPR类型、顺序和五个 follower 已进入普通材质消费者。`EndfieldIlluminationPublisher` / `EndfieldPunctualPublisher` 按渲染相机发布；真实角色数值只由隔离 importer 创建，不随 UPM 分发。源静态参数、构造回退、坐标适配及未恢复项见 [IlluminationIntegration](Documentation~/IlluminationIntegration.md)。面罩阴影条纹、原局部灯 culling/cluster/阴影、预深度和同帧游戏视觉仍未验收。
 
 当前本机纹理闭包已恢复全部 39 张原始 GPU payload、324 mips、56,188,400 bytes，并验证 native `.asset` 保存后由独立第二 Unity 进程重载的 raw SHA、格式、sRGB 和 mip 数不变。原来缺 PNG 的眼影已恢复 native BC7；38 张 PNG 仅作检查副本。材质实例化/别名/禁用状态仍按场景导入审计，不能用纹理库存代替。Face 的 Highlight keyword `partial` 是运行时适配边界，不表示近似唇部红通道公式尚未补完。
@@ -64,7 +66,7 @@
 
 [Research.md](Documentation~/Research.md) 固定公开参考提交、许可证与贴图语义证据。用户提供的 `.mat` 属于前人复刻配置，存在其他角色残留引用，不能视为原始 HGRP 参数。
 
-已恢复当前女管理员实际材质变体的原始像素程序，部分材质内核已依其校正，但尚无同一帧原游戏捕获与逐像素匹配基准，不能称为彻底等价。实时角色预览已发布明确标注的source-static CP/IBL候选与URP适配；同帧live CharacterParams/IBL、原阴影/深度生产者、预深度排序、表情、Lightmap/APV、MotionVectors、Ho语义pass和完整游戏后处理仍须按 [MaterialParityLedger.md](Documentation~/MaterialParityLedger.md) 逐项验证。IK、LookAt与布料动力学也没有被虚构成已经恢复的原运行时效果。
+已恢复当前女管理员实际材质变体的原始像素程序，并从用户提供的两份真实 EFMI 帧确认了10个材质的 VS+PS pair、20个 draw 的完整输入几何及常量窗口。捕获未包含纹理像素和完整可重放帧，仍没有同帧逐像素匹配基准，不能称为彻底等价。实时角色预览继续区分source-static CP/IBL候选与URP适配；两帧的live CharacterParams已逐draw对照，Overview与Document的CP4源值指纹分别记录，不互相覆盖。IBL纹理像素、原阴影/深度生产者、预深度排序、表情、Lightmap/APV、MotionVectors、Ho语义pass和完整游戏后处理仍须按 [MaterialParityLedger.md](Documentation~/MaterialParityLedger.md) 逐项验证。IK、LookAt与布料动力学也没有被虚构成已经恢复的原运行时效果。该轮实测范围见 [LiveFrameInputAudit](Documentation~/LiveFrameInputAudit.md)。
 
 最新受控 GPU 回归在 Unity 6000.3.15f1 / D3D11 / RTX 4060 / Linear、零自定义 Feature 下通过：603项断言 / 154次生产材质采样，另有3次独立 GPU 屏幕 Load oracle draw。断言包含状态、finite及功能/数值/编译检查，并非603项独立材质公式。固定报告为 `Tests~/ZMD_URP/UnityProject/TestResults/MaterialChecks/material-checks-whole-ps-snapshot-pass.json`，SHA256 `48FCBC2875D5D43830F7ACDDD48DFD71DE64D198679D1874C229F0FC75D1C95B`。真实片元回归包含局部灯 Fog/Default 顺序与门控、CP8/9 AutoRim 和 Face CP14 调用、缺原始资源时禁用贡献、Body/Cloth/Face 正反面法线，以及 padded allocation 上的整数像素 Load。独立算术、真实透视 raster、发布、动画曲线和资产持久化各有单独报告，不得互相替代。CPU MPB rawbits通过但GPU类型曾失败、屏幕坐标首轮假设失败的历史均保留。原后处理的 authored N32/FP16 LUT 目标和源参数已恢复，production grading/LUT/Bloom 尚未接入；实际环境 winner、原阴影/屏幕生产者、live state 与同帧游戏视觉仍未闭合。详见 [NativeNormalAudit.md](Documentation~/NativeNormalAudit.md)、[SourceShadowProducerAudit.md](Documentation~/SourceShadowProducerAudit.md) 与 [IlluminationIntegration.md](Documentation~/IlluminationIntegration.md)。
 
