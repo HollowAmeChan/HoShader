@@ -1,13 +1,19 @@
 param(
-    [ValidateSet('Build','Open','Player','CheckPlayer','MaterialChecks','Reference')][string]$Action='Build',
+    [ValidateSet('Build','Open','Player','CheckPlayer','MaterialChecks','NativeBodyChecks','NativeMaterialChecks','Reference')][string]$Action='Build',
     [string]$Unity='C:\Program Files\Unity\Hub\Editor\6000.3.15f1\Editor\Unity.exe',
     [string]$Source='D:\BaiduNetdiskDownload\女管42和伊冯解包动画\ENDMINF',
     [string]$Project='',
+    [Alias('NativeMaterialManifest')][string]$NativeBodyManifest='',
+    [string]$CaptureOutput='',
     [string]$StageExport='',
     [string]$OriginalAssets='D:\ZMD_unpack\output\endfield\builds\20261016_66da2b09\models\endminf_uimodel_original',
     [string]$OriginalModel='',
     [string]$IlluminationSource='D:\ZMD_unpack\work\cp_palette_recovery\endmin_overview_source_profile.json',
     [string]$CharacterCubemapSource='D:\ZMD_unpack\work\cp_palette_recovery\charmax_cubemap',
+    [string]$SkinningFrameSource='D:\ZMD_unpack\work\cp_palette_recovery\endminf_native_palette_source_rest_frames.json',
+    [string]$PunctualSource='D:\ZMD_unpack\work\cp_palette_recovery\endmin_overview_lights_dto.json',
+    [string]$PunctualColors='D:\ZMD_unpack\work\punctual_attenuation_validation\source-light-native-colors.json',
+    [string]$CameraSource='D:\ZMD_unpack\work\punctual_attenuation_validation\source-overview-camera-contract.json',
     [string]$ReferenceDirectory='D:\Unity_Fork\解包\FractalMiner_tmp\Assets\Project\EndField\HGRP'
 )
 $ErrorActionPreference='Stop'
@@ -43,16 +49,23 @@ if($Action -eq 'Reference'){
     Write-Output "Finished Reference. Captures: $(Join-Path $Project 'TestResults\ReferenceComparison')"
     exit
 }
-if($Action -eq 'MaterialChecks'){
+if($Action -in @('MaterialChecks','NativeBodyChecks','NativeMaterialChecks')){
     if(!(Test-Path -LiteralPath (Join-Path $Project 'Packages\manifest.json'))){throw 'Build the isolated Unity project first.'}
-    $log=Join-Path $Project 'material-checks.log'
+    $isNativeBody=$Action -in @('NativeBodyChecks','NativeMaterialChecks')
+    if($isNativeBody -and ([string]::IsNullOrWhiteSpace($NativeBodyManifest) -or !(Test-Path -LiteralPath $NativeBodyManifest))){
+        throw 'Native material checks require -NativeMaterialManifest pointing to the isolated original-DXBC replay manifest.'
+    }
+    $log=Join-Path $Project $(if($isNativeBody){'native-body-replay-checks.log'}else{'material-checks.log'})
     Copy-Item "$tests\Editor\*.cs" "$Project\Assets\Editor" -Force
     # EndfieldMaterialChecks advances through GPU frames from EditorApplication.update;
     # -quit would terminate batchmode before the queued checks finish.
-    $arguments=@('-batchmode','-projectPath',$Project,'-executeMethod','HoShader.ZMD.Tests.EndfieldMaterialChecks.Run','-disableBurstCompilation','-logFile',$log)
+    $method=if($isNativeBody){'HoShader.ZMD.Tests.EndfieldNativeBodyReplayChecks.Run'}else{'HoShader.ZMD.Tests.EndfieldMaterialChecks.Run'}
+    $arguments=@('-batchmode','-projectPath',$Project,'-executeMethod',$method,'-disableBurstCompilation','-logFile',$log)
+    if($isNativeBody){$arguments+=@('-force-d3d11','-endfieldNativeBodyManifest',[IO.Path]::GetFullPath($NativeBodyManifest))}
     $process=Start-Process -FilePath $Unity -ArgumentList $arguments -WindowStyle Hidden -PassThru -Wait
-    if($process.ExitCode -ne 0){throw "Unity material checks failed ($($process.ExitCode)); inspect $log"}
-    Write-Output "Finished MaterialChecks. Report: $(Join-Path $Project 'TestResults\MaterialChecks\material-checks.json')"
+    if($process.ExitCode -ne 0){throw "Unity $Action failed ($($process.ExitCode)); inspect $log"}
+    $reportPath=if($isNativeBody){'TestResults'}else{'TestResults\MaterialChecks\material-checks.json'}
+    Write-Output "Finished $Action. Report: $(Join-Path $Project $reportPath)"
     exit
 }
 if(!(Test-Path -LiteralPath $Source)){throw "Local source model folder not found: $Source"}
@@ -127,6 +140,11 @@ if(-not [string]::IsNullOrWhiteSpace($IlluminationSource)){
 elseif(Test-Path -LiteralPath "$Project\ProjectSettings\EndfieldIlluminationInputs.json"){
     Remove-Item -LiteralPath "$Project\ProjectSettings\EndfieldIlluminationInputs.json" -Force
 }
+if(-not [string]::IsNullOrWhiteSpace($OriginalAssets)){
+    & (Join-Path $tests 'Tools\Prepare-SkinningFrameInputs.ps1') -Source $SkinningFrameSource -Destination (Join-Path $Project 'ProjectSettings\EndfieldSkinningFrames.json')
+    & (Join-Path $tests 'Tools\Prepare-PunctualInputs.ps1') -Source $PunctualSource -Colors $PunctualColors -Destination (Join-Path $Project 'ProjectSettings\EndfieldPunctualInputs.json')
+    & (Join-Path $tests 'Tools\Prepare-CameraInputs.ps1') -Source $CameraSource -Destination (Join-Path $Project 'ProjectSettings\EndfieldCameraInputs.json')
+}
 New-Item -ItemType Directory -Force -Path "$Project\Assets\Shaders" | Out-Null
 Copy-Item "$tests\Shaders\*.shader" "$Project\Assets\Shaders" -Force
 $dependencies=[ordered]@{
@@ -145,6 +163,10 @@ if(!(Test-Path "$Project\ProjectSettings\ProjectVersion.txt")){'m_EditorVersion:
 $method=if($Action -eq 'Player'){'HoShader.ZMD.Tests.EndfieldPlayerBuild.Build'}else{'HoShader.ZMD.Tests.EndfieldPreviewBuilder.Build'}
 $log=Join-Path $Project ('endfield-'+$Action.ToLower()+'.log')
 $arguments=@('-batchmode','-projectPath',$Project,'-executeMethod',$method,'-logFile',$log)
+if(-not [string]::IsNullOrWhiteSpace($CaptureOutput)){
+    if($Action -ne 'Build'){throw '-CaptureOutput applies only to Build.'}
+    $arguments+=@('-endfieldCaptureOutput',[IO.Path]::GetFullPath($CaptureOutput))
+}
 if($Action -eq 'Player'){$arguments+='-quit'}
 $process=Start-Process -FilePath $Unity -ArgumentList $arguments -WindowStyle Hidden -PassThru -Wait
 if($process.ExitCode -ne 0){throw "Unity failed ($($process.ExitCode)); inspect $log"}

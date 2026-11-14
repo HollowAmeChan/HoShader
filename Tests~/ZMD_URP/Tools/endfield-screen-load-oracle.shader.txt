@@ -1,0 +1,36 @@
+Shader "Hidden/HoShader/Tests/EndfieldScreenLoadOracle"
+{
+    SubShader
+    {
+        Pass
+        {
+            ZTest Always ZWrite Off Cull Off
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma vertex Vertex
+            #pragma fragment Fragment
+            Texture2D<float4> _OracleMask;
+            SamplerState sampler_linear_clamp;
+            float _OracleMode, _OracleViewportSize;
+            float4 Vertex(uint vertexID : SV_VertexID) : SV_POSITION
+            {
+                float2 p = float2((vertexID << 1) & 2, vertexID & 2);
+                return float4(p * 2.0 - 1.0, 0, 1);
+            }
+            float4 Fragment(float4 positionCS : SV_POSITION) : SV_Target
+            {
+                uint2 pixel = uint2(positionCS.xy);
+                if (_OracleMode > .5 && _OracleMode < 1.5)
+                    pixel.y = uint(_OracleViewportSize) - 1u - pixel.y;
+                // Literal original opaque consumer read, independent of the package.
+                float4 mask = _OracleMask.Load(int3(pixel, 0));
+                if (_OracleMode > 1.5)
+                    mask = _OracleMask.SampleLevel(sampler_linear_clamp,
+                        positionCS.xy / _OracleViewportSize, 0);
+                return float4(min(.6, min(.7, mask.g)) * .75,
+                    mask.r * .75, (.7 * mask.g) * .75, 1);
+            }
+            ENDHLSL
+        }
+    }
+}

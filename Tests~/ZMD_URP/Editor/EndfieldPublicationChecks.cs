@@ -20,7 +20,7 @@ namespace HoShader.ZMD.Tests
             public string schema="endfield-publication-contract-checks-v1",unity,error;
             public string boundary="Checks real Unity renderer/material-index MPBs, component lifecycle and source DTO pass replay. Camera routes use Apply(camera); this does not claim a rendered camera-event test or image parity. Cubemap negative controls contain generated numeric bytes only.";
             public bool passed;
-            public int expectedChecks=53;
+            public int expectedChecks=56;
             public List<Check> checks=new List<Check>();
         }
         static Report report;
@@ -116,6 +116,7 @@ namespace HoShader.ZMD.Tests
                 axes&=Near(scratch.GetVector("_SkinNativeReferenceFrameX"),new Vector4(2,0,0,0))
                     &&Near(scratch.GetVector("_SkinNativeReferenceFrameY"),new Vector4(0,3,0,0))
                     &&Near(scratch.GetVector("_SkinNativeReferenceFrameZ"),new Vector4(0,0,4,0))
+                    &&Near(scratch.GetVector("_SkinNativeReferenceFrameOrigin"),new Vector4(0,0,0,1))
                     &&Near(scratch.GetVector(EndfieldHairReferenceFrame.XId),new Vector4(5,0,0,0))
                     &&Near(scratch.GetVector(EndfieldHairReferenceFrame.YId),new Vector4(0,6,0,0))
                     &&Near(scratch.GetVector(EndfieldHairReferenceFrame.ZId),new Vector4(0,0,7,0));
@@ -127,6 +128,22 @@ namespace HoShader.ZMD.Tests
             publisher.Apply(cameraB);Vector3 expectedB=EndfieldIlluminationProfile.CameraFollowDirection(cameraB.transform.forward,profile.cameraFollowBias);
             VerifyDirection(target,expectedB,"Camera B");
             That("Two camera routes produce different CP11",Vector3.Distance(expectedA,expectedB)>.1f);
+            publisher.verifiedPaletteOrigin=cameraA.transform;publisher.verifiedPaletteOriginLocalOffset=new Vector3(.12f,-.23f,.34f);
+            publisher.paletteOriginEvidence="Generated explicit native-origin coordinate fixture";publisher.permitGeometricProbeAdapter=false;
+            publisher.Apply(cameraB);bool originPublished=true;
+            Vector3 expectedOrigin=cameraA.transform.TransformPoint(publisher.verifiedPaletteOriginLocalOffset);
+            for(int level=-1;level<=1;level++)
+            {
+                if(level<0)target.GetPropertyBlock(scratch);else target.GetPropertyBlock(scratch,level);
+                originPublished&=scratch.GetVector(State).x==1&&scratch.GetVector(State).z==1
+                    &&Vector3.Distance(scratch.GetVector("_EndfieldIlluminationPaletteOrigin"),expectedOrigin)<1e-6f;
+            }
+            That("Verified native-origin local coordinate reaches both MPB levels",originPublished);
+            publisher.verifiedPaletteOriginLocalOffset=new Vector3(float.NaN,0,0);publisher.Apply(cameraB);target.GetPropertyBlock(scratch);
+            That("Invalid native-origin offset disables source-only publication",scratch.GetVector(State).x==0);
+            publisher.verifiedPaletteOriginLocalOffset=Vector3.zero;publisher.paletteOriginEvidence="";publisher.Apply(cameraB);target.GetPropertyBlock(scratch);
+            That("Missing native-origin evidence disables source-only publication",scratch.GetVector(State).x==0);
+            publisher.verifiedPaletteOrigin=null;publisher.permitGeometricProbeAdapter=true;publisher.Apply(cameraB);
             publisher.enabled=false;VerifyLevels(target,"Publisher disable",0,1,1);
             publisher.Apply(cameraA);VerifyLevels(target,"Disabled explicit Apply",0,1,1);
             publisher.enabled=true;publisher.Apply(cameraA);

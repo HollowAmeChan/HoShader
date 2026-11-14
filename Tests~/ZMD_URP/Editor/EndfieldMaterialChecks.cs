@@ -69,7 +69,13 @@ namespace HoShader.ZMD.Tests
             public List<Check> checks = new List<Check>();
             public List<CaptureRecord> captures = new List<CaptureRecord>();
             public List<NormalReference> normalReferences = new List<NormalReference>();
+            public List<ScreenLoadReference> screenLoadReferences = new List<ScreenLoadReference>();
             public string error;
+        }
+        [Serializable] sealed class ScreenLoadReference
+        {
+            public string sourceSha256, mode;
+            public int width,height,drawCalls,nonfinitePixels;
         }
         sealed class Frame
         {
@@ -169,7 +175,7 @@ namespace HoShader.ZMD.Tests
             try
             {
                 if (++tick < 0) { EditorApplication.QueuePlayerLoopUpdate(); return; }
-                if (tick == 0) { CommonChecks(); RampChecks(); ClothSpecularChecks(); NativeHairChecks(); NativeEyeChecks(); NativeSkinChecks(); NativeSkinNormalChecks(); NativeIlluminationChecks(); PrepareAdditional(LightRenderingMode.PerVertex, RenderingMode.Forward); }
+                if (tick == 0) { CommonChecks(); RampChecks(); ClothSpecularChecks(); NativeHairChecks(); NativeEyeChecks(); NativeSkinChecks(); NativeSkinNormalChecks(); NativeSourceFrontBackChecks(); NativeIlluminationChecks(); PrepareAdditional(LightRenderingMode.PerVertex, RenderingMode.Forward); }
                 if (tick == 3) { AdditionalCheck("PerVertex"); PrepareAdditional(LightRenderingMode.PerPixel, RenderingMode.Forward); }
                 if (tick == 6) { AdditionalCheck("PerPixel"); PrepareAdditional(LightRenderingMode.PerPixel, RenderingMode.ForwardPlus); }
                 if (tick == 9) { AdditionalCheck("ForwardPlus"); rendererData.renderingMode = RenderingMode.Forward; rendererData.SetDirty(); }
@@ -1038,6 +1044,41 @@ namespace HoShader.ZMD.Tests
             var texture=new Texture2D(1,1,TextureFormat.RGBAFloat,false,true){filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp};
             texture.SetPixel(0,0,value);texture.Apply();disposable.Add(texture);return texture;
         }
+        static Texture2D ScreenSolid(Color value)
+        {
+            var texture=new Texture2D(Size,Size,TextureFormat.RGBAFloat,false,true){filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp};
+            texture.SetPixels(Enumerable.Repeat(value,Size*Size).ToArray());texture.Apply();disposable.Add(texture);return texture;
+        }
+        static void NativeSourceFrontBackChecks()
+        {
+            var filter=surface.GetComponent<MeshFilter>();var oldMesh=filter.sharedMesh;
+            var reverse=Object.Instantiate(mesh);reverse.name="Native normal opposite winding";disposable.Add(reverse);
+            var indices=reverse.triangles;
+            for(int i=0;i<indices.Length;i+=3){int swap=indices[i+1];indices[i+1]=indices[i+2];indices[i+2]=swap;}
+            reverse.triangles=indices;
+            try
+            {
+                for(int family=0;family<3;family++)
+                {
+                    Reset();material.SetFloat("_MaterialType",family);material.SetFloat("_SkinNative",1);
+                    material.SetFloat("_NativeIllumination",1);material.SetFloat("_DebugMode",2);
+                    material.SetFloat("_BackFaceNormalFlip",.25f);material.SetFloat("_NormalEncoding",1);
+                    material.SetTexture("_BumpMap",FloatSolid(new Color(.7f,.3f,.2f,.4f)));
+                    material.SetFloat("_BumpScale",family==2?0:.6f);
+                    double x=family==2?0:((double).7f*.4f*2-1)*.6f,y=family==2?0:((double).3f*2-1)*.6f;
+                    double z=family==2?1:Math.Sqrt(Math.Max(1-Math.Pow((double).7f*.4f*2-1,2)-Math.Pow((double).3f*2-1,2),0));
+                    double length=Math.Sqrt(x*x+y*y+z*z);x/=length;y/=length;z=-z/length;
+                    filter.sharedMesh=mesh;var front=Capture("116-native-family-"+family+"-normal-front");
+                    filter.sharedMesh=reverse;var back=Capture("117-native-family-"+family+"-normal-back");
+                    var expectedFront=new Color((float)(x*.5+.5),(float)(y*.5+.5),(float)(z*.5+.5),1);
+                    var expectedBack=new Color((float)(x*-.25+.5),(float)(y*-.25+.5),(float)(z*-.25+.5),1);
+                    float error=Mathf.Max(ColorError(Mean(front),expectedFront),ColorError(Mean(back),expectedBack));
+                    CheckThat("Native family "+family+" fragment passes source front/back factor after normalization",error<.001f,error,
+                        "actual production ForwardLit and opposite winding; BackFaceNormalFlip=.25 gives factor=-.5, not fixed -1 or renormalized sign; error<.001");
+                }
+            }
+            finally{filter.sharedMesh=oldMesh;Reset();}
+        }
         static float ColorError(Color actual,Color expected) => Mathf.Max(Mathf.Abs(actual.r-expected.r),Mathf.Max(Mathf.Abs(actual.g-expected.g),Mathf.Abs(actual.b-expected.b)));
 
         static Color Mean(Frame frame) => new Color(frame.pixels.Average(p => p.r), frame.pixels.Average(p => p.g), frame.pixels.Average(p => p.b), 1);
@@ -1109,8 +1150,9 @@ namespace HoShader.ZMD.Tests
         {
             Vector4 oldMaskFlag=Shader.GetGlobalVector("_EndfieldExternalFlags");
             float oldNativeMask=Shader.GetGlobalFloat("_EndfieldIlluminationScreenMaskValid");
+            Texture oldNativeMaskTexture=Shader.GetGlobalTexture("_EndfieldIlluminationScreenShadowMask");
             Color oldAmbient=RenderSettings.ambientLight;
-            var mask=FloatSolid(new Color(.25f,.8f,1,1));
+            var mask=ScreenSolid(new Color(.25f,.8f,1,1));
             var cp=new Vector4[17];
             cp[0]=new Vector4(1,1.05f,.45f,.9f);cp[1]=new Vector4(0,1,0,1);
             cp[2]=new Vector4(.8f,.9f,1.1f,1);cp[3]=new Vector4(1.2f,.7f,.7f,1);
@@ -1158,6 +1200,9 @@ namespace HoShader.ZMD.Tests
                     float error=ColorError(Mean(frame),expected);
                     CheckThat("Native CP family "+family+" production shader matches absolute source composition",
                         error<.004f,error,"double CPU cutpoint reference; includes RG shadow, family AO/fallback, energy, tint/radiance, CP0 and once-only exposure; RGB error < .004");
+                    if(family==0)BoundPunctualChecks(frame,cp,Publish);
+                    if(family==0||family==2||family==3)BoundSecondarySpecularChecks(frame,family,cp,Publish);
+                    if(family==0)NativeScreenMaskTexelChecks(mask);
                     if(family==1)
                     {
                         material.SetTexture("_PackedMap",FloatSolid(new Color(.65f,.5f,.7f,.5f)));
@@ -1191,7 +1236,245 @@ namespace HoShader.ZMD.Tests
             {
                 Shader.SetGlobalVector("_EndfieldExternalFlags",oldMaskFlag);
                 Shader.SetGlobalFloat("_EndfieldIlluminationScreenMaskValid",oldNativeMask);
+                Shader.SetGlobalTexture("_EndfieldIlluminationScreenShadowMask",oldNativeMaskTexture);
                 RenderSettings.ambientLight=oldAmbient;Reset();
+            }
+        }
+
+        // An active viewport can occupy a subrectangle of a larger allocation.
+        // Native Load uses SV_Position pixels without rescaling that rectangle
+        // to the whole texture. This exercises the actual production fragment.
+        static void NativeScreenMaskTexelChecks(Texture originalMask)
+        {
+            float oldDebug=material.GetFloat("_DebugMode");
+            const int Width=Size*2,Height=Size+32;
+            var pixels=new Color[Width*Height];
+            Color Texel(int x,int y)=>new Color(.125f+((3*x+5*y)%17)/32f,.0625f+((7*x+11*y)%19)/32f,0,1);
+            for(int y=0;y<Height;y++)for(int x=0;x<Width;x++)pixels[y*Width+x]=Texel(x,y);
+            var texture=new Texture2D(Width,Height,TextureFormat.RGBAFloat,false,true){filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp};
+            disposable.Add(texture);texture.SetPixels(pixels);texture.Apply();
+            try
+            {
+                Shader.SetGlobalTexture("_EndfieldIlluminationScreenShadowMask",texture);material.SetFloat("_DebugMode",17);
+                var frame=Capture("115-bound-screen-mask-integer-pixel-load");
+                string oraclePath=tempAssets+"/NativeScreenLoadOracle.shader";
+                var package=UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.hoshader.zmd-urp/Runtime/Shaders/EndfieldInput.hlsl");
+                if(package==null)throw new InvalidOperationException("Production package path missing for screen oracle.");
+                byte[] oracleBytes=File.ReadAllBytes(Path.GetFullPath(Path.Combine(package.resolvedPath,"..","Tests~","ZMD_URP","Tools","endfield-screen-load-oracle.shader.txt")));
+                File.WriteAllBytes(oraclePath,oracleBytes);AssetDatabase.ImportAsset(oraclePath,ImportAssetOptions.ForceSynchronousImport|ImportAssetOptions.ForceUpdate);
+                var oracleShader=AssetDatabase.LoadAssetAtPath<Shader>(oraclePath);
+                if(oracleShader==null)throw new InvalidDataException("Independent native screen Load shader did not import.");
+                var oracle=new Material(oracleShader);disposable.Add(oracle);oracle.SetTexture("_OracleMask",texture);oracle.SetFloat("_OracleViewportSize",Size);
+                ShaderUtil.CompilePass(oracle,0,true);
+                var errors=ShaderUtil.GetShaderMessages(oracleShader).Where(m=>m.severity.ToString()=="Error").ToArray();
+                if(errors.Length!=0)throw new InvalidDataException(string.Join("\n",errors.Select(m=>m.message)));
+                string hash;
+                using(var sha=System.Security.Cryptography.SHA256.Create())hash=BitConverter.ToString(sha.ComputeHash(oracleBytes)).Replace("-","");
+                var expectedPixels=DrawScreenLoadReference(oracle,0,hash);
+                var flippedPixels=DrawScreenLoadReference(oracle,1,hash);
+                var scaledPixels=DrawScreenLoadReference(oracle,2,hash);
+                float maximum=0,flippedError=0,scaledError=0;
+                for(int y=Size/4;y<Size*3/4;y++)for(int x=Size/4;x<Size*3/4;x++)
+                {
+                    int pixel=y*Size+x;Color actual=frame.fullPixels[pixel];
+                    maximum=Mathf.Max(maximum,ColorError(actual,expectedPixels[pixel]));
+                    flippedError=Mathf.Max(flippedError,ColorError(actual,flippedPixels[pixel]));
+                    scaledError=Mathf.Max(scaledError,ColorError(actual,scaledPixels[pixel]));
+                }
+                CheckThat("Native screen RG uses exact current integer pixels in a padded allocation",maximum<1e-4f,maximum,
+                    "6400 production fragment pixels versus independent GPU literal source Load; separate R cast and G AO gates; max RGB error<1e-4");
+                CheckThat("Native screen RG rejects a vertically flipped source-coordinate oracle",flippedError>.05f,flippedError,
+                    "same asymmetric mask; wrong vertical origin differs by >.05 from actual GPU gates");
+                CheckThat("Native screen RG rejects normalized bilinear rescaling of the allocation",scaledError>.05f,scaledError,
+                    "same asymmetric padded texture and active viewport; previous normalized Sample reference differs by >.05");
+            }
+            finally{Shader.SetGlobalTexture("_EndfieldIlluminationScreenShadowMask",originalMask);material.SetFloat("_DebugMode",oldDebug);}
+        }
+        static Color[] DrawScreenLoadReference(Material oracle,int mode,string sourceHash)
+        {
+            string name=mode==0?"literal-load":mode==1?"wrong-vertical-origin":"wrong-normalized-bilinear";
+            var row=new ScreenLoadReference{sourceSha256=sourceHash,mode=name,width=Size,height=Size};report.screenLoadReferences.Add(row);
+            var target=new RenderTexture(Size,Size,0,RenderTextureFormat.ARGBFloat,RenderTextureReadWrite.Linear);target.Create();
+            var readback=new Texture2D(Size,Size,TextureFormat.RGBAFloat,false,true);var previous=RenderTexture.active;
+            var command=new CommandBuffer{name="Independent original screen Load coordinate reference"};
+            try
+            {
+                oracle.SetFloat("_OracleMode",mode);command.SetRenderTarget(target);command.SetViewport(new Rect(0,0,Size,Size));
+                command.ClearRenderTarget(false,true,new Color(float.NaN,float.NaN,float.NaN,float.NaN));
+                command.DrawProcedural(Matrix4x4.identity,oracle,0,MeshTopology.Triangles,3,1);row.drawCalls++;
+                Graphics.ExecuteCommandBuffer(command);RenderTexture.active=target;
+                readback.ReadPixels(new Rect(0,0,Size,Size),0,0);readback.Apply();var pixels=readback.GetPixels();
+                row.nonfinitePixels=pixels.Count(p=>!Finite(p));
+                CheckThat("Independent screen reference "+name+" writes finite pixels",row.nonfinitePixels==0,row.nonfinitePixels,
+                    "one separate full-screen GPU draw; zero NaN guards remain; no CPU row-direction assumption");
+                File.WriteAllBytes(Path.Combine(output,"115-oracle-"+name+".exr"),readback.EncodeToEXR(Texture2D.EXRFlags.OutputAsFloat));
+                return pixels;
+            }
+            finally{command.Release();RenderTexture.active=previous;target.Release();Object.DestroyImmediate(target);Object.DestroyImmediate(readback);}
+        }
+
+        // Exercises the actual fragment light loop and MPB transport, not just
+        // the standalone arithmetic. Huge finite ranges make every tested
+        // center pixel's float32 normalized distance round to zero exactly.
+        static void BoundPunctualChecks(Frame baseline,Vector4[] cp,Action publish)
+        {
+            var originalBlock=new MaterialPropertyBlock();surface.GetPropertyBlock(originalBlock);
+            Vector4 oldResources=Shader.GetGlobalVector("_EndfieldPunctualResources");
+            float oldReceiver=cp[12].z;
+            var records=new Vector4[EndfieldPunctualPublisher.MaximumLights*8];
+            var metadata=new Vector4[EndfieldPunctualPublisher.MaximumLights];
+            void Lamp(int index,int type,Color rgb,float alpha)
+            {
+                int b=index*8;
+                records[b]=new Vector4(rgb.r,rgb.g,rgb.b,1);
+                records[b+1]=new Vector4(Origin.x,Origin.y,Origin.z-2,1e-20f);
+                records[b+2]=new Vector4(.5f,0,-1,0);
+                records[b+3]=new Vector4(0,0,1,BitConverter.Int32BitsToSingle(type));
+                records[b+4]=new Vector4(alpha,1,0,0);
+                records[b+6]=Vector4.zero;
+                records[b+7]=Vector4.zero; // Independent punctual spec multiplier zero.
+                metadata[index]=new Vector4(0,0,type,index);
+            }
+            void Bind(int count)
+            {
+                publish();var block=new MaterialPropertyBlock();surface.GetPropertyBlock(block);
+                block.SetVector("_EndfieldPunctualState",new Vector4(1,count,0,0));
+                block.SetVectorArray("_EndfieldPunctualRecords",records);
+                block.SetVectorArray("_EndfieldPunctualMetadata",metadata);surface.SetPropertyBlock(block);
+            }
+            Color Fog(Color rgb,Color light,float alpha)=>new Color(
+                rgb.r+(light.r*1.3f-rgb.r)*alpha,rgb.g+(light.g*1.3f-rgb.g)*alpha,
+                rgb.b+(light.b*1.3f-rgb.b)*alpha,1);
+            try
+            {
+                Shader.SetGlobalVector("_EndfieldPunctualResources",Vector4.zero);
+                cp[12].z=0;
+                Color a=new Color(.2f,.7f,.1f),b=new Color(.8f,.1f,.5f);
+                Lamp(0,4,a,.25f);Lamp(1,4,b,.5f);Bind(2);
+                var ab=Capture("100-bound-punctual-fog-ab");
+                float error=ColorError(Mean(ab),Fog(Fog(Mean(baseline),a,.25f),b,.5f));
+                CheckThat("Bound punctual Fog follows source order before once-only exposure",error<1e-4f,error,
+                    "actual MPB NPR bitcast4; two Fog lerps on current total RGB, before exposure1.3; absolute RGB error <1e-4");
+                Lamp(0,4,b,.5f);Lamp(1,4,a,.25f);Bind(2);
+                var ba=Capture("101-bound-punctual-fog-ba");
+                float reverseError=ColorError(Mean(ba),Fog(Fog(Mean(baseline),b,.5f),a,.25f));
+                CheckThat("Bound punctual Fog reverse order has the independently predicted different RGB",reverseError<1e-4f&&Difference(ab,ba)>.02f,
+                    reverseError,"reverse float4 record order reverses source lerps; not additive diffuse-only fog");
+                records[3].z=0;records[11].z=0;Bind(2);
+                var rejected=Capture("102-bound-punctual-noncharacter-rejected");
+                CheckThat("Bound punctual eligibility uses CP12.z plus record character-only",Difference(rejected,baseline)<1e-4f,
+                    Difference(rejected,baseline),"CP12.z0 + characterOnly0 rejects, while prior two captures prove CP12.z0 + characterOnly1 accepts");
+                Lamp(0,3,Color.white,.5f);metadata[0]=new Vector4(1,0,3,0);Bind(1);
+                var missingShadow=Capture("103-bound-punctual-missing-shadow");
+                CheckThat("Bound source Rim requires its explicit current-camera shadow producer",Difference(missingShadow,baseline)<1e-4f,
+                    Difference(missingShadow,baseline),"required shadow resource absent; no implicit unshadowed Rim contribution");
+                surface.SetPropertyBlock(originalBlock);material.SetFloat("_DebugMode",18);
+                var diffuseCutpoint=Capture("104-bound-punctual-main-diffuse-cutpoint");
+                material.SetFloat("_DebugMode",0);
+                Color lightColor=new Color(.3f,.6f,.9f);Lamp(0,0,lightColor,0);metadata[0]=Vector4.zero;
+                records[4]=Vector4.zero;Bind(1);
+                var added=Capture("105-bound-punctual-default-main-cutpoint");
+                Color expected=Mean(baseline)+Mean(diffuseCutpoint)*lightColor*1.3f;
+                float defaultError=ColorError(Mean(added),expected);
+                CheckThat("Bound Default reuses pre-radiance source main diffuse color",defaultError<1e-4f,defaultError,
+                    "independently established native main-diffuse diagnostic times new lightRGB once; no second main radiance/NoL/CP13 multiplier; error<1e-4");
+            }
+            finally
+            {
+                cp[12].z=oldReceiver;material.SetFloat("_DebugMode",0);
+                surface.SetPropertyBlock(originalBlock);Shader.SetGlobalVector("_EndfieldPunctualResources",oldResources);
+            }
+        }
+
+        static void BoundSecondarySpecularChecks(Frame baseline,int family,Vector4[] cp,Action publish)
+        {
+            var blockBefore=new MaterialPropertyBlock();surface.GetPropertyBlock(blockBefore);
+            var filter=surface.GetComponent<MeshFilter>();var meshBefore=filter.sharedMesh;
+            var old8=cp[8];var old9=cp[9];var old14=cp[14];var old15=cp[15];
+            float oldSurface=material.GetFloat("_Surface");
+            var oldMask=material.GetTexture("_SDFMask");
+            var oldResources=Shader.GetGlobalVector("_EndfieldPunctualResources");
+            float oldCharacterShadow=Shader.GetGlobalFloat("_EndfieldSecondaryCharacterShadowValid");
+            float oldNativeMask=Shader.GetGlobalFloat("_EndfieldIlluminationScreenMaskValid");
+            void Bind(float originX)
+            {
+                publish();var block=new MaterialPropertyBlock();surface.GetPropertyBlock(block);
+                block.SetFloat("_SkinNativeReferenceFrameEnabled",1);
+                block.SetVector("_SkinNativeReferenceFrameOrigin",new Vector4(originX,Origin.y,Origin.z,1));
+                surface.SetPropertyBlock(block);
+            }
+            try
+            {
+                cp[9]=new Vector4(0,1,.8f,1);cp[15]=Vector4.zero;
+                if(family==0)
+                {
+                    var tilted=Object.Instantiate(mesh);tilted.normals=Enumerable.Repeat(new Vector3(.8f,0,-.6f),4).ToArray();
+                    disposable.Add(tilted);filter.sharedMesh=tilted;
+                    Bind(Origin.x-100);var before=Capture("106-bound-secondary-body-zero");
+                    cp[8]=new Vector4(.3f,.5f,.7f,.6f);Bind(Origin.x-100);
+                    var on=Capture("107-bound-secondary-body-auto-rim");
+                    // Orthographic V=-Z, N=(.8,0,-.6), cross(-Z,+Y)=+X.
+                    // Source width1: smooth((.4-.2)/(.5-.2))=20/27.
+                    // min(screenG .8, AO .7, radial gate1)=.7; energy=.96.
+                    var baseRgb=new[]{.2,.35,.6};var tint=new[]{.3,.5,.7};
+                    var expected=Mean(before);
+                    for(int c=0;c<3;c++)expected[c]+=(float)(.7*(20.0/27)*.6*.8*tint[c]*(.25+.8*(baseRgb[c]*.9599999785423279-.25))*1.3);
+                    float error=ColorError(Mean(on),expected);
+                    CheckThat("Bound AutoRim uses source palette radial, native diffuse and camera direction",error<1e-4f,error,
+                        "absolute original cutpoint expression on fixed tilted plane; energy once, no main radiance/CP13 multiplier; error<1e-4");
+                    Bind(Origin.x+100);var opposite=Capture("108-bound-secondary-body-opposite-origin");
+                    float rejected=Difference(opposite,before);
+                    CheckThat("Bound AutoRim reads the per-renderer origin rather than the global Face origin",rejected<1e-4f,rejected,
+                        "moving only the supplied renderer origin to +X makes normalized radial dot rim=-1 and eligibility zero; source-positive control above");
+                    cp[8]=Vector4.zero;Shader.SetGlobalFloat("_EndfieldIlluminationScreenMaskValid",0);Bind(Origin.x-100);
+                    var missingBefore=Capture("113-bound-secondary-screen-mask-absent-zero");
+                    cp[8]=new Vector4(.3f,.5f,.7f,.6f);Bind(Origin.x-100);
+                    var missingOn=Capture("114-bound-secondary-screen-mask-absent-nonzero");
+                    float missingError=Difference(missingBefore,missingOn);
+                    CheckThat("Bound AutoRim requires an original screen G producer",missingError<1e-4f,missingError,
+                        "nonzero CP8 and valid renderer frame cannot consume the ordinary preview fallback G=1 as original visibility");
+                }
+                else if(family==2)
+                {
+                    material.SetTexture("_SDFMask",FloatSolid(Color.clear));cp[14]=Vector4.zero;Bind(Origin.x);
+                    var before=Capture("109-bound-secondary-face-rim-zero");
+                    cp[14]=new Vector4(.2f,.4f,.6f,.8f);Bind(Origin.x);
+                    var on=Capture("110-bound-secondary-face-rim-positive");
+                    // CP15.z0, main SDF.r+g=1 and CMM.G0 give source gate=.5.
+                    var baseRgb=new[]{.2,.35,.6};var tint=new[]{.2,.4,.6};var expected=Mean(before);
+                    for(int c=0;c<3;c++)expected[c]+=(float)(baseRgb[c]*.9599999785423279*.5*.8*tint[c]*1.3);
+                    float error=ColorError(Mean(on),expected);
+                    CheckThat("Bound Face CP14 reuses main-direction SDF RG before exposure",error<1e-4f,error,
+                        "independent fixed-SDF source gate=.5 times native energy/tint; no CP13/main radiance; absolute error<1e-4");
+                }
+                else
+                {
+                    cp[8]=new Vector4(.3f,.5f,.7f,.6f);
+                    Shader.SetGlobalVector("_EndfieldPunctualResources",Vector4.zero);
+                    Shader.SetGlobalFloat("_EndfieldSecondaryCharacterShadowValid",0);
+                    Bind(Origin.x-100);var opaque=Capture("111-bound-secondary-hair-missing-depth");
+                    float opaqueError=Difference(opaque,baseline);
+                    CheckThat("Opaque Hair AutoRim skips when its current-camera depth producer is absent",opaqueError<1e-4f,opaqueError,
+                        "nonzero CP8 and resolved source frame cannot synthesize a valid depth query");
+                    // HairT deliberately has a distinct main scene/role
+                    // shadow contract. Isolate CP8 against another HairT
+                    // draw; opaque main-shadow RGB is not its baseline.
+                    material.SetFloat("_Surface",1);cp[8]=Vector4.zero;Bind(Origin.x-100);
+                    var transparentBefore=Capture("111b-bound-secondary-hairt-zero-auto-rim");
+                    cp[8]=new Vector4(.3f,.5f,.7f,.6f);Bind(Origin.x-100);
+                    var transparent=Capture("112-bound-secondary-hairt-missing-character-shadow");
+                    float transparentError=Difference(transparent,transparentBefore);
+                    CheckThat("HairT AutoRim requires the separate original character-atlas visibility",transparentError<1e-4f,transparentError,
+                        "nonzero CP8 with missing character-shadow flag; main CSM R or raw screen G cannot substitute");
+                }
+            }
+            finally
+            {
+                cp[8]=old8;cp[9]=old9;cp[14]=old14;cp[15]=old15;filter.sharedMesh=meshBefore;
+                material.SetTexture("_SDFMask",oldMask);material.SetFloat("_Surface",oldSurface);
+                surface.SetPropertyBlock(blockBefore);Shader.SetGlobalVector("_EndfieldPunctualResources",oldResources);
+                Shader.SetGlobalFloat("_EndfieldSecondaryCharacterShadowValid",oldCharacterShadow);
+                Shader.SetGlobalFloat("_EndfieldIlluminationScreenMaskValid",oldNativeMask);
             }
         }
 

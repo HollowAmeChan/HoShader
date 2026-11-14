@@ -1,0 +1,52 @@
+#pragma kernel ValidateBinding
+#pragma target 5.0
+#include "Packages/com.hoshader.zmd-urp/Runtime/Shaders/EndfieldPunctualBinding.hlsl"
+StructuredBuffer<float4> _FixtureInputs;
+RWStructuredBuffer<float4> _FixtureOutputs;
+uint _FixtureCount;
+[numthreads(8,1,1)]
+void ValidateBinding(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= _FixtureCount) return;
+    uint i = id.x * 22u;
+    EndfieldPunctualPackedLight packed = (EndfieldPunctualPackedLight)0;
+    packed.record0 = _FixtureInputs[i + 1u];
+    packed.record4 = _FixtureInputs[i + 2u];
+    packed.record7.z = _FixtureInputs[i + 3u].x;
+    EndfieldPunctualGeometry geometry = (EndfieldPunctualGeometry)0;
+    geometry.direction = _FixtureInputs[i].xyz;
+    geometry.attenuation = _FixtureInputs[i].w;
+    EndfieldPunctualLight light = EndfieldBindResolvedPunctualLight(
+        packed, geometry, _FixtureInputs[i + 1u].w);
+    EndfieldPunctualMaterialContext m;
+    m.roughness = _FixtureInputs[i+3u].y; m.metallic = _FixtureInputs[i+3u].z; m.castShadow = _FixtureInputs[i+3u].w;
+    m.lightNormal = _FixtureInputs[i+4u].xyz; m.alphaPremultiply = _FixtureInputs[i+4u].w;
+    m.specularNormal = _FixtureInputs[i+5u].xyz; m.saturatedSpecularNormalView = _FixtureInputs[i+5u].w;
+    m.rimNormal = _FixtureInputs[i+6u].xyz; m.faceCameraForwardXZ = _FixtureInputs[i+6u].w;
+    m.geometricNormal = _FixtureInputs[i+7u].xyz; m.hairReflectivity = _FixtureInputs[i+7u].w;
+    m.viewDirection = _FixtureInputs[i+8u].xyz; m.hairNativeEdgeFade = _FixtureInputs[i+8u].w;
+    m.cameraBackward = _FixtureInputs[i+9u].xyz; m.hairWeatherSpecularScale = _FixtureInputs[i+9u].w;
+    m.sourceMainDiffuseColor = _FixtureInputs[i+10u].xyz; m.hairAnisotropyIntensity = _FixtureInputs[i+10u].w;
+    m.nativeDiffuseColor = _FixtureInputs[i+11u].xyz; m.faceCmmGreen = _FixtureInputs[i+11u].w;
+    m.nativeShadowColor = _FixtureInputs[i+12u].xyz; m.faceCmmAlpha = _FixtureInputs[i+12u].w;
+    m.sourceMainSpecularColor = _FixtureInputs[i+13u].xyz; m.faceMainDirectionSdfAlpha = _FixtureInputs[i+13u].w;
+    m.faceDefaultNormal = _FixtureInputs[i+14u].xyz; m.fragmentLinearEyeDepth = _FixtureInputs[i+14u].w;
+    m.hairShiftedPrimaryTangent = _FixtureInputs[i+15u].xyz;
+    m.screenUV = _FixtureInputs[i+16u].xy; m.hairRimDiffuseNormalViewXY = _FixtureInputs[i+16u].zw;
+    m.nativeScreenParams = _FixtureInputs[i+17u];
+    EndfieldPunctualMaterialSamples samples;
+    samples.hairSpecRampRGB = _FixtureInputs[i+18u].xyz;
+    samples.hairRimLinearEyeDepth = _FixtureInputs[i+18u].w;
+    samples.validSamples = uint(_FixtureInputs[i+20u].z);
+    uint type = uint(_FixtureInputs[i+20u].x), family = uint(_FixtureInputs[i+20u].y);
+    float3 color = _FixtureInputs[i+19u].xyz;
+    EndfieldPunctualMaterialQuery query;
+    bool queried = EndfieldQueryPunctualMaterial(light, type, family, m, query);
+    bool applied = EndfieldTryApplyPunctualMaterial(light, type, family, m, samples, color);
+    uint o = id.x * 5u;
+    _FixtureOutputs[o] = float4(color, applied ? 1.0 : 0.0);
+    _FixtureOutputs[o+1u] = float4(query.hairPrimary.rampUV, query.hairPrimary.strand, float(query.requiredSamples));
+    _FixtureOutputs[o+2u] = float4(query.hairRimDepthUV, queried ? 1.0 : 0.0, 0.0);
+    _FixtureOutputs[o+3u] = float4(EndfieldPunctualFaceDefaultNormal(_FixtureInputs[i+21u].xy, m.lightNormal, m.faceCmmGreen), 0.0);
+    _FixtureOutputs[o+4u] = float4(float(id.x), float(_FixtureCount-id.x), 137.25, -241.5);
+}

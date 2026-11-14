@@ -24,6 +24,7 @@ namespace HoShader.ZMD.Tests
         static string results;
         static GameObject character;
         static Camera camera;
+        static EndfieldSourceOverviewCamera sourceOverview;
         static Light key;
         static UniversalRendererData rendererData;
         static AnimationClip[] clips;
@@ -37,10 +38,17 @@ namespace HoShader.ZMD.Tests
         [MenuItem("HoShader/Endfield/Build local preview")]
         public static void Build()
         {
+            results = null;
             try
             {
                 ShaderUtil.allowAsyncCompilation = false;
-                results = Path.GetFullPath("TestResults/Endfield");
+                string[] arguments=Environment.GetCommandLineArgs();
+                int outputIndex=Array.IndexOf(arguments,"-endfieldCaptureOutput");
+                string captureOutput=outputIndex<0?"TestResults/Endfield":arguments[outputIndex+1];
+                string fullOutput=Path.GetFullPath(captureOutput);
+                if(outputIndex>=0&&Directory.Exists(fullOutput)&&Directory.EnumerateFileSystemEntries(fullOutput).Any())
+                    throw new IOException("Explicit capture directory must be new or empty; historical evidence is retained: "+fullOutput);
+                results = fullOutput;
                 Directory.CreateDirectory(results);
                 if(File.Exists(Path.Combine(results,"failure.txt")))File.Delete(Path.Combine(results,"failure.txt"));
                 if(AssetDatabase.IsValidFolder(Generated))AssetDatabase.DeleteAsset(Generated);
@@ -443,19 +451,10 @@ namespace HoShader.ZMD.Tests
             else {basis.CalibrateFromRoot();basis.Apply();}
             if(UseOriginalModel)
             {
-                // The exported rig's +Z is opposite its measured anatomical
-                // facing after presentation placement. Until the GPU palette
-                // header identity is recovered, explicitly name this adapter;
-                // do not silently call the renderer object matrix native.
-                var frame=character.AddComponent<EndfieldSkinReferenceFrame>();
-                frame.referenceFrame=character.transform;
-                frame.nativeToReference=Matrix4x4.Rotate(Quaternion.LookRotation(
-                    character.transform.InverseTransformDirection(anatomicalForward),
-                    character.transform.InverseTransformDirection(Vector3.up)));
-                frame.evidenceKind=EndfieldSkinReferenceFrame.FrameEvidence.Adapter;
-                frame.sourceEvidence="ANATOMICAL ADAPTER, not recovered palette: rest pelvis/head/clavicles define upright/forward; native FBX renderer object +Z is opposite displayed anatomical facing. See presentation-frame.txt and source export/retarget diagnostics. Actor-rest frame does not infer an animated head or bone[0].";
-                frame.targetRenderers=renderers;frame.Apply();
-                File.WriteAllText(Path.Combine(results,"skin-reference-frame.txt"),frame.sourceEvidence+"\nlocal="+frame.nativeToReference.ToString("F8")+"\nworld="+(frame.referenceFrame.localToWorldMatrix*frame.nativeToReference).ToString("F8"));
+                // Native producer + exact renderer PPtrs select each frame.
+                // Exported bone-local axes are corrected from actual rest
+                // matrices after a multi-bone coordinate-consistency check.
+                EndfieldOriginalSkinningFrames.Configure(character,renderers,results);
             }
             File.WriteAllText(Path.Combine(results,"head-basis.txt"),"head="+(basis.head!=null?basis.head.name:"ROOT FALLBACK")+" localForward="+basis.localForward+" localUp="+basis.localUp);
             captureTransforms=character.GetComponentsInChildren<Transform>(true);
@@ -468,6 +467,8 @@ namespace HoShader.ZMD.Tests
             File.WriteAllText(Path.Combine(results,"scene-assets.txt"),string.Join("\n",renderers.Select(r=>r.name+" bones="+r.bones.Length+" vertices="+r.sharedMesh.vertexCount+" bounds="+r.bounds)));
             SetCamera(false,0);
             EndfieldOriginalIllumination.Configure(character,camera,Generated,results);
+            EndfieldOriginalPunctual.Configure(character,camera,results);
+            sourceOverview=EndfieldOriginalCamera.Configure(character,camera,results);
             // Preview controls are a local test-project component, never a package dependency.
             var controlsType=AppDomain.CurrentDomain.GetAssemblies().Select(a=>a.GetType("HoShader.ZMD.Tests.EndfieldPreviewControls")).FirstOrDefault(t=>t!=null);
             if(controlsType!=null)
@@ -475,7 +476,8 @@ namespace HoShader.ZMD.Tests
                 var controls=character.AddComponent(controlsType);
                 var so=new SerializedObject(controls);
                 so.FindProperty("animator").objectReferenceValue=animator;
-                so.FindProperty("camera").objectReferenceValue=camera;
+                so.FindProperty("previewCamera").objectReferenceValue=camera;
+                so.FindProperty("sourceOverview").objectReferenceValue=sourceOverview;
                 so.FindProperty("keyLight").objectReferenceValue=key;
                 so.FindProperty("cameraTarget").objectReferenceValue=character.transform;
                 var visor=renderers.Where(r=>r.name.Contains("cloth_03_lod0")||r.name.Contains("cloth_05_lod0")).ToArray();
@@ -536,10 +538,12 @@ namespace HoShader.ZMD.Tests
             }
             clips[clipIndex].SampleAnimation(character,time);
             character.GetComponent<EndfieldHeadBasis>()?.Apply();
-            character.GetComponent<EndfieldSkinReferenceFrame>()?.Apply();
+            foreach(var frame in character.GetComponentsInChildren<EndfieldSkinReferenceFrame>(true))frame.Apply();
+            foreach(var frame in character.GetComponentsInChildren<EndfieldHairReferenceFrame>(true))frame.Apply();
         }
         static void SetCamera(bool portrait,float yaw)
         {
+            camera.ResetAspect();
             EndfieldMenuStage.ConfigureSourceCamera(camera,portrait?EndfieldMenuStage.CameraPreset.ActiveClosePortrait:EndfieldMenuStage.CameraPreset.FullPortrait);
             if(!portrait)
             {
@@ -557,7 +561,7 @@ namespace HoShader.ZMD.Tests
             try
             {
                 if(++stage<0){EditorApplication.QueuePlayerLoopUpdate();return;}
-                if(stage==0){Capture("01-forward-full",false,0);Capture("02-forward-portrait",true,0);Capture("03-forward-threequarter",true,28);}
+                if(stage==0){Capture("01-forward-full",false,0);Capture("02-forward-portrait",true,0);Capture("03-forward-threequarter",true,28);if(sourceOverview!=null)Capture("10-source-overview-rest",false,0,true);}
                 if(stage==0)
                 {
                     var visor=character.GetComponentsInChildren<Renderer>().Where(r=>r.name.Contains("cloth_03_lod0")||r.name.Contains("cloth_05_lod0")).ToArray();
@@ -604,6 +608,7 @@ namespace HoShader.ZMD.Tests
                     }
                     Check(rendererData.rendererFeatures.Count==0,"Material preview remained feature-free");
                     SetCamera(false,0);
+                    if(sourceOverview!=null)sourceOverview.Apply((float)PlayerSettings.defaultScreenWidth/PlayerSettings.defaultScreenHeight);
                     var animator=character.GetComponent<Animator>();animator.enabled=true;
                     AssetDatabase.SaveAssets();
                     EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene(),Generated+"/EndministratorPreview.unity");
@@ -616,9 +621,12 @@ namespace HoShader.ZMD.Tests
             }
             catch(Exception e){Fail(e);}
         }
-        static void Capture(string name,bool portrait,float yaw)
+        static void Capture(string name,bool portrait,float yaw,bool sourceCamera=false)
         {
             SetCamera(portrait,yaw);
+            int width=sourceCamera?1920:portrait?1000:1200,height=sourceCamera?1080:portrait?1000:1400;
+            camera.aspect=(float)width/height;
+            if(sourceCamera)sourceOverview.Apply(camera.aspect);
             int visibleVertices=0,totalVertices=0;
             foreach(var renderer in character.GetComponentsInChildren<SkinnedMeshRenderer>(true).Where(r=>r.enabled))
             {
@@ -632,10 +640,11 @@ namespace HoShader.ZMD.Tests
                 Object.DestroyImmediate(baked);
             }
             float coverage=totalVertices==0?0:(float)visibleVertices/totalVertices;
-            Check(coverage>(portrait?.05f:.96f),name+" actual skinned vertices in camera: "+coverage.ToString("P2"));
-            int width=portrait?1000:1200,height=portrait?1000:1400;
+            Check(coverage>(portrait||sourceCamera?.05f:.96f),name+" actual skinned vertices in camera: "+coverage.ToString("P2"));
             var rt=new RenderTexture(width,height,24,RenderTextureFormat.ARGBHalf){antiAliasing=4};rt.Create();
             character.GetComponent<EndfieldIlluminationPublisher>()?.Apply(camera);
+            if(sourceCamera)EndfieldOriginalPunctual.CaptureCameraSnapshot(character,camera,results,
+                "source-punctual-"+name+".json","explicit pre-render Apply for "+name);
             RenderPipeline.SubmitRenderRequest(camera,new UniversalRenderPipeline.SingleCameraRequest{destination=rt});
             var previous=RenderTexture.active;RenderTexture.active=rt;
             var read=new Texture2D(width,height,TextureFormat.RGBAFloat,false,true);

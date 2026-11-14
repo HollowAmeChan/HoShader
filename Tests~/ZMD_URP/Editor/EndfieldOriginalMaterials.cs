@@ -433,7 +433,7 @@ namespace HoShader.ZMD.Tests
                 case "_SkinRimOffScale": case "_FaceRimOffScale": case "_EmotionIndex": case "_EmotionBlend":
                 case "_UseEmotionMap": return type == 0 || type == 2 ? name : null;
                 case "_BumpScale": case "_Metallic": case "_Cull": case "_AlphaClip":
-                case "_SrcBlend": case "_DstBlend": case "_ZWrite":
+                case "_SrcBlend": case "_DstBlend": case "_ZWrite": case "_BackFaceNormalFlip":
                 case "_ShadowColorBrightness": case "_ShadowColorSaturation": case "_ClearCoatSmoothness":
                 case "_OutlineWidth": case "_OutlineAverageNormal": case "_OutlineColorBrightness": case "_OutlineColorSaturation": case "_OutlineOffsetZ": return name;
                 case "_Anisotropy": case "_SpecBumpScale": case "_UseBumpMap": case "_UseSpecBumpMap":

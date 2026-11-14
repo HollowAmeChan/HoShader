@@ -1,0 +1,25 @@
+#pragma kernel ValidateNativeNormal
+#include "Packages/com.hoshader.zmd-urp/Runtime/Shaders/EndfieldNativeNormalCore.hlsl"
+StructuredBuffer<float4> _FixtureInputs;
+RWStructuredBuffer<float4> _FixtureOutputs;
+int _FixtureCount;
+[numthreads(8,1,1)]
+void ValidateNativeNormal(uint3 thread:SV_DispatchThreadID)
+{
+    uint index=thread.x;
+    if(index>=(uint)_FixtureCount)return;
+    uint input=index*4u;
+    float4 n=_FixtureInputs[input];
+    float4 t=_FixtureInputs[input+1u];
+    float4 packed=_FixtureInputs[input+2u];
+    float4 settings=_FixtureInputs[input+3u];
+    float factor=n.w>0.5?1.0:mad(settings.y,2.0,-1.0);
+    float3 geometric=EndfieldNativeNormalCoreGeometric(n.xyz,factor);
+    bool face=settings.z>3.5;
+    float3 mapped=face?geometric:EndfieldNativeNormalCoreMapped(n.xyz,t,packed,settings.x,factor);
+    float3 tangent=face?0.0.xxx:EndfieldNativeNormalCoreTangent(packed,settings.x);
+    _FixtureOutputs[index*4u]=float4(mapped,0.0);
+    _FixtureOutputs[index*4u+1u]=float4(geometric,0.0);
+    _FixtureOutputs[index*4u+2u]=float4(tangent,0.0);
+    _FixtureOutputs[index*4u+3u]=float4(index,_FixtureCount-index,137.25,-241.5);
+}

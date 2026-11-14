@@ -43,7 +43,8 @@ namespace HoShader.ZMD.Tests
             AssetDatabase.CreateAsset(profile,generated+"/EndminOverviewIllumination.asset");
             var publisher=actor.AddComponent<EndfieldIlluminationPublisher>();
             publisher.profile=profile;publisher.targetRenderers=actor.GetComponentsInChildren<Renderer>(true);
-            publisher.permitGeometricProbeAdapter=true;
+            publisher.permitGeometricProbeAdapter=false;
+            EndfieldOriginalSkinningFrames.BindOrigin(publisher);
             foreach(var material in publisher.targetRenderers.SelectMany(r=>r.sharedMaterials).Where(m=>m!=null).Distinct())
                 if(material.HasProperty("_NativeIllumination"))material.SetFloat("_NativeIllumination",1);
             publisher.Apply(camera);

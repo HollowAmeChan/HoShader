@@ -1,0 +1,63 @@
+#pragma kernel ValidateSecondary
+#include "Packages/com.hoshader.zmd-urp/Runtime/Shaders/EndfieldSecondarySpecular.hlsl"
+
+struct Fixture { float4 v[17]; };
+struct Result { float4 v[5]; };
+StructuredBuffer<float4> _FixtureInputs;
+RWStructuredBuffer<float4> _FixtureOutputs;
+int _FixtureCount;
+
+[numthreads(8,1,1)]
+void ValidateSecondary(uint3 thread : SV_DispatchThreadID)
+{
+    uint index = thread.x;
+    if (index >= _FixtureCount) return;
+    Fixture f;
+    [unroll] for (uint v=0;v<17;v++) f.v[v]=_FixtureInputs[index*17u+v];
+    float3 direction = EndfieldSecondaryAutoRimDirection(f.v[7].xy, f.v[9].w,
+        f.v[0].xyz, f.v[1].xyz, f.v[2].xyz);
+    uint family = (uint)f.v[12].w;
+    float gate;
+    float2 depthUV = 0.0;
+    float faceRimGate = 0.0;
+    float3 color;
+    float3 faceColor = 0.0;
+    if (family == 2u)
+    {
+        float2 viewXY = float2(dot(f.v[0].xyz,f.v[3].xyz),
+            dot(f.v[1].xyz,f.v[3].xyz));
+        depthUV = EndfieldSecondaryHairAutoRimDepthUV(f.v[15].xy, viewXY,
+            f.v[14], f.v[7].w);
+        gate = EndfieldSecondaryHairAutoRimDepthGate(f.v[15].z, f.v[13].w);
+    }
+    else if (family == 1u)
+    {
+        gate = EndfieldSecondaryFaceAutoRimGate(f.v[4].xyz, f.v[3].xyz,
+            f.v[2].xyz, direction, f.v[11].w, f.v[13].y, f.v[7].w);
+    }
+    else
+    {
+        gate = EndfieldSecondaryAutoRimViewGate(f.v[4].xyz, f.v[3].xyz, f.v[7].w);
+    }
+    if (family == 1u)
+    {
+        color = EndfieldSecondaryFaceAutoRimColor(f.v[6], f.v[7], f.v[10].z,
+            f.v[13].x, f.v[3].xyz, direction, f.v[5].xyz, f.v[11].x,
+            f.v[11].y, gate, f.v[16].xyz);
+        faceRimGate = EndfieldSecondaryFaceRimGate(f.v[9].z, f.v[13].z, f.v[13].x);
+        faceColor = EndfieldSecondaryFaceRimColor(f.v[8],faceRimGate,f.v[16].xyz);
+    }
+    else
+    {
+        color = EndfieldSecondaryAutoRimColor(f.v[6], f.v[7], f.v[3].xyz,
+            direction, f.v[5].xyz, f.v[11].x, f.v[11].y, gate, f.v[16].xyz);
+    }
+    Result result;
+    result.v[0] = float4(color,0.0);
+    result.v[1] = float4(direction,gate);
+    result.v[2] = float4(depthUV,faceRimGate,0.0);
+    result.v[3] = float4(faceColor,0.0);
+    result.v[4] = float4(f.v[16].xyz,0.0);
+    [unroll] for (uint v=0;v<5;v++) _FixtureOutputs[index*6u+v]=result.v[v];
+    _FixtureOutputs[index*6u+5u]=float4(index,_FixtureCount-index,137.25,-241.5);
+}

@@ -8,7 +8,9 @@ namespace HoShader.ZMD.Tests
     {
         public Animator animator;
         public AnimationClip[] clips;
-        public Camera camera;
+        public Camera previewCamera;
+        public EndfieldSourceOverviewCamera sourceOverview;
+        public bool useSourceOverview = true;
         [Tooltip("Character root transform. Camera targets are measured upwards from this point.")]
         public Transform cameraTarget;
         public float fullHeight = 1.7f;
@@ -34,13 +36,13 @@ namespace HoShader.ZMD.Tests
 
         void Start()
         {
-            if (camera == null) camera = Camera.main;
+            if (previewCamera == null) previewCamera = Camera.main;
             if (animator == null) animator = GetComponentInChildren<Animator>();
             if (cameraTarget == null && animator != null) cameraTarget = animator.transform;
             if (keyLight != null) lightYaw = keyLight.transform.eulerAngles.y;
-            if (camera != null)
+            if (previewCamera != null)
             {
-                Vector3 offset = camera.transform.position - FocusPosition();
+                Vector3 offset = previewCamera.transform.position - FocusPosition();
                 if (offset.sqrMagnitude > .0001f)
                 {
                     distance = offset.magnitude;
@@ -59,6 +61,7 @@ namespace HoShader.ZMD.Tests
             if (Input.GetKeyDown(KeyCode.Space)) paused = !paused;
             if (Input.GetKeyDown(KeyCode.Tab)) showControls = !showControls;
             if (Input.GetKeyDown(KeyCode.V)) SetVisorVisible(!visorVisible);
+            if (Input.GetKeyDown(KeyCode.Alpha0) && sourceOverview != null) useSourceOverview = true;
             if (Input.GetKeyDown(KeyCode.Alpha1)) SetView(0);
             if (Input.GetKeyDown(KeyCode.Alpha2)) SetView(1);
             if (Input.GetKeyDown(KeyCode.Alpha3)) SetView(2);
@@ -66,29 +69,34 @@ namespace HoShader.ZMD.Tests
             if (Input.GetKeyDown(KeyCode.RightArrow)) PlayClip(selectedClip + 1);
 
             if (animator != null) animator.speed = paused ? 0f : playbackSpeed;
-            if (camera == null) return;
+            if (previewCamera == null) return;
             Vector2 mouse = Input.mousePosition;
             bool overPanel = showControls && panel.Contains(new Vector2(mouse.x, Screen.height - mouse.y));
             if (!overPanel)
             {
                 if (Input.GetMouseButton(1))
                 {
+                    if (useSourceOverview) SetView(0);
                     yaw += Input.GetAxisRaw("Mouse X") * 4f;
                     pitch = Mathf.Clamp(pitch - Input.GetAxisRaw("Mouse Y") * 3f, -25f, 75f);
                 }
                 float scroll = Input.mouseScrollDelta.y;
                 if (Mathf.Abs(scroll) > .001f)
+                {
+                    if (useSourceOverview) SetView(0);
                     distance = Mathf.Clamp(distance * Mathf.Exp(-scroll * .12f), .2f, 12f);
+                }
             }
         }
 
         void LateUpdate()
         {
-            if (!initialized || camera == null) return;
+            if (!initialized || previewCamera == null) return;
+            if (useSourceOverview && sourceOverview != null) { sourceOverview.Apply(); return; }
             Vector3 focus = FocusPosition();
             Vector3 direction = Quaternion.Euler(-pitch, yaw, 0f) * Vector3.forward;
-            camera.transform.position = focus + direction * distance;
-            camera.transform.LookAt(focus, Vector3.up);
+            previewCamera.transform.position = focus + direction * distance;
+            previewCamera.transform.LookAt(focus, Vector3.up);
         }
 
         Vector3 FocusPosition()
@@ -123,8 +131,10 @@ namespace HoShader.ZMD.Tests
 
         public void SetView(int index)
         {
+            useSourceOverview = false;
+            if (previewCamera != null) previewCamera.ResetAspect();
             selectedView = Mathf.Clamp(index, 0, ViewNames.Length - 1);
-            float halfAngle = (camera != null ? camera.fieldOfView : 30f) * Mathf.Deg2Rad * .5f;
+            float halfAngle = (previewCamera != null ? previewCamera.fieldOfView : 30f) * Mathf.Deg2Rad * .5f;
             float visibleHalfHeight;
             switch (selectedView)
             {
@@ -151,7 +161,7 @@ namespace HoShader.ZMD.Tests
             GUI.matrix = Matrix4x4.Scale(Vector3.one * scale);
             float width = 350f;
             bool hasVisor = optionalVisorRenderers != null && optionalVisorRenderers.Length > 0;
-            float height = (keyLight != null ? 385f : 340f) + (hasVisor ? 26f : 0f);
+            float height = (keyLight != null ? 385f : 340f) + (hasVisor ? 26f : 0f) + (sourceOverview != null ? 28f : 0f);
             Rect logicalPanel = new Rect(16f, 16f, width, height);
             panel = new Rect(logicalPanel.x * scale, logicalPanel.y * scale, width * scale, height * scale);
             GUI.Box(logicalPanel, GUIContent.none);
@@ -180,6 +190,7 @@ namespace HoShader.ZMD.Tests
             playbackSpeed = GUILayout.HorizontalSlider(playbackSpeed, .1f, 2f);
 
             GUILayout.Space(8f);
+            if (sourceOverview != null && GUILayout.Button("Source Overview rest / gyro override 0 [0]")) useSourceOverview = true;
             GUILayout.BeginHorizontal();
             for (int i = 0; i < ViewNames.Length; ++i)
                 if (GUILayout.Button(ViewNames[i])) SetView(i);

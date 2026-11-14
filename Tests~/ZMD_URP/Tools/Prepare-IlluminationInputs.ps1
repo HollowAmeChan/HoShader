@@ -43,6 +43,6 @@ $result=[ordered]@{
     directionalCustomData1=@{x=[float]$scene.directionalLightCustomData1.value[0];y=[float]$scene.directionalLightCustomData1.value[1];z=[float]$scene.directionalLightCustomData1.value[2];w=[float]$scene.directionalLightCustomData1.value[3]}
     sceneSource=[IO.Path]::GetFullPath($SceneSource)
     sceneSha256=(Get-FileHash -LiteralPath $SceneSource -Algorithm SHA256).Hash
-    sceneEvidence=($scene.scope+' Environment0: '+$scene.environmentGlobalParams0.status+'; Exposure: '+$scene.exposureWithMiscParams.status+'; CustomData1: '+$scene.directionalLightCustomData1.status+'. CP11 uses final preview camera. Unused native scene direction uses URP adapter. Screen R uses URP shadow; screen G neutral without original RG producer. Palette-origin probe is an explicit geometric adapter.')
+    sceneEvidence=($scene.scope+' Environment0: '+$scene.environmentGlobalParams0.status+'; Exposure: '+$scene.exposureWithMiscParams.status+'; CustomData1: '+$scene.directionalLightCustomData1.status+'. CP11 uses final preview camera. Unused native scene direction uses URP adapter. Screen R uses URP shadow; screen G neutral without original RG producer. Native palette identity and imported-coordinate binding are recorded separately in source-palette-bindings.json.')
 }
 $result|ConvertTo-Json -Depth 8|Set-Content -LiteralPath $Destination -Encoding utf8

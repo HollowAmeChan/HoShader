@@ -42,13 +42,15 @@
 
 原始导入按真实关键词启用材质功能，保留贴图 ST、颜色空间、采样设置和队列，并输出 `TestResults/Endfield/original-material-import.json` / `.md`；其中逐项区分 mapped、partial、unmapped 与 missing，数据成功导入不等于材质已经等价。`Reference` 仅在本机隔离工程内复制显式指定的参考 Shader；参考的默认 CharacterParams 尚非游戏运行时原值，截图不能用作原游戏逐像素评分。
 
-当前已接入可选的原生 CP 光照链、女管 Overview 分层参数、原生主光转换及 Cloth 专用 BC6H 反射立方体。`EndfieldIlluminationProfile` / `EndfieldIlluminationPublisher` 按渲染相机发布数据；真实角色数值只由隔离 importer 创建，不随 UPM 分发。源静态参数、构造回退、显式适配器及未恢复项见 [IlluminationIntegration](Documentation~/IlluminationIntegration.md)。Skin 使用明确标注的解剖朝向适配，不能当成原始 palette 已恢复；面罩阴影条纹、原生特殊灯、预深度和同帧游戏视觉仍未验收。
+当前已接入可选的原生 CP 光照链、女管 Overview 分层参数、原生主光转换及 Cloth 专用 BC6H 反射立方体。原 palette header 的 rootBone 选择、六组参考矩阵与动画绑定已恢复；12盏原局部灯的最终颜色、NPR类型、顺序和五个 follower 已进入普通材质消费者。`EndfieldIlluminationPublisher` / `EndfieldPunctualPublisher` 按渲染相机发布；真实角色数值只由隔离 importer 创建，不随 UPM 分发。源静态参数、构造回退、坐标适配及未恢复项见 [IlluminationIntegration](Documentation~/IlluminationIntegration.md)。面罩阴影条纹、原局部灯 culling/cluster/阴影、预深度和同帧游戏视觉仍未验收。
 
 当前本机纹理闭包已恢复全部 39 张原始 GPU payload、324 mips、56,188,400 bytes，并验证 native `.asset` 保存后由独立第二 Unity 进程重载的 raw SHA、格式、sRGB 和 mip 数不变。原来缺 PNG 的眼影已恢复 native BC7；38 张 PNG 仅作检查副本。材质实例化/别名/禁用状态仍按场景导入审计，不能用纹理库存代替。Face 的 Highlight keyword `partial` 是运行时适配边界，不表示近似唇部红通道公式尚未补完。
 
 菜单舞台导出位于测试目录的 `StageExport`，同样不进入 UPM。若在另一台机器重新建立隔离工程，先用 `Tests~/ZMD_URP/Tools/export_xiyang_stage_blend.py` 从用户提供的 Blender 工程生成它，或用 `-StageExport` 指向已有导出目录；脚本会在缺失时明确报错，不会静默退回 Unity 默认地面。
 
 三个预览动作取自提供的 FBX：overview loop、relax special、team idle。制备工具根据真实 FBX take 范围修复原 meta 的片段尾帧，匹配骨路径并验证实际蒙皮顶点运动。预览支持动画切换、暂停、进度拖动、速度、轨道相机及灯光旋转。
+
+原女管 Overview 相机的 settled dolly 终点、rest LookAt、20°/宽高比适配/26°上限和裁剪范围已从原配置与 native 路由恢复。隔离预览增加 `Source Overview rest / gyro override 0 [0]`，保留原有全身/近景作为检查镜头。此模式明确固定未运行的相机动画和 gyro，不是完整 Cinemachine 或原游戏同帧相机。证据见 [SourceOverviewCameraAudit](Documentation~/SourceOverviewCameraAudit.md)。
 
 ## 独立渲染效果
 
@@ -60,6 +62,10 @@
 
 [Research.md](Documentation~/Research.md) 固定公开参考提交、许可证与贴图语义证据。用户提供的 `.mat` 属于前人复刻配置，存在其他角色残留引用，不能视为原始 HGRP 参数。
 
-已恢复当前女管理员实际材质变体的原始像素程序，部分材质内核已依其校正，但尚无同一帧原游戏捕获与逐像素匹配基准，不能称为彻底等价。实时角色预览使用 URP 光照适配；运行时 CharacterParams/IBL、预深度排序、表情、Lightmap/APV、MotionVectors、Ho 语义 pass 和完整游戏后处理仍须按 [MaterialParityLedger.md](Documentation~/MaterialParityLedger.md) 逐项验证。IK、LookAt 与布料动力学也没有被虚构成已经恢复的原运行时效果。
+已恢复当前女管理员实际材质变体的原始像素程序，部分材质内核已依其校正，但尚无同一帧原游戏捕获与逐像素匹配基准，不能称为彻底等价。实时角色预览已发布明确标注的source-static CP/IBL候选与URP适配；同帧live CharacterParams/IBL、原阴影/深度生产者、预深度排序、表情、Lightmap/APV、MotionVectors、Ho语义pass和完整游戏后处理仍须按 [MaterialParityLedger.md](Documentation~/MaterialParityLedger.md) 逐项验证。IK、LookAt与布料动力学也没有被虚构成已经恢复的原运行时效果。
 
-本轮受控 GPU 回归在 Unity 6000.3.15f1 / D3D11 / RTX 4060 / Linear、零自定义 Feature 下通过：131 张采样各只有一次 draw request。514 项断言含 262 项关键字/属性状态、131 项 finite 和其余 121 项功能/数值/渲染状态/编译检查，不是514项独立材质公式。Skin 保持43张采样、41项功能/数值/导入检查；新增六族CP绝对数值与Packed.R/A等测试。独立环境 compute 另通过7组/98个标量比较（最大绝对误差4.014e-7），尚不代表cube采样/half集成。源静态CP光照已接入；真实palette、完整特殊灯/屏幕阶段、运行态与同帧原游戏视觉仍未闭合。详见 [SkinNativeAudit.md](Documentation~/SkinNativeAudit.md) 与 [IlluminationIntegration.md](Documentation~/IlluminationIntegration.md)。
+最新受控 GPU 回归在 Unity 6000.3.15f1 / D3D11 / RTX 4060 / Linear、零自定义 Feature 下通过：603项断言 / 154次生产材质采样，另有3次独立 GPU 屏幕 Load oracle draw。断言包含状态、finite及功能/数值/编译检查，并非603项独立材质公式。固定报告为 `Tests~/ZMD_URP/UnityProject/TestResults/MaterialChecks/material-checks-whole-ps-snapshot-pass.json`，SHA256 `48FCBC2875D5D43830F7ACDDD48DFD71DE64D198679D1874C229F0FC75D1C95B`。真实片元回归包含局部灯 Fog/Default 顺序与门控、CP8/9 AutoRim 和 Face CP14 调用、缺原始资源时禁用贡献、Body/Cloth/Face 正反面法线，以及 padded allocation 上的整数像素 Load。独立算术、真实透视 raster、发布、动画曲线和资产持久化各有单独报告，不得互相替代。CPU MPB rawbits通过但GPU类型曾失败、屏幕坐标首轮假设失败的历史均保留。原后处理的 authored N32/FP16 LUT 目标和源参数已恢复，production grading/LUT/Bloom 尚未接入；实际环境 winner、原阴影/屏幕生产者、live state 与同帧游戏视觉仍未闭合。详见 [NativeNormalAudit.md](Documentation~/NativeNormalAudit.md)、[SourceShadowProducerAudit.md](Documentation~/SourceShadowProducerAudit.md) 与 [IlluminationIntegration.md](Documentation~/IlluminationIntegration.md)。
+
+同一生产代码快照还通过232组完整原始像素程序消费对照：83组使用当前生产顶点入口，149组仅由测试顶点适配器注入原始插值输入，再调用未改写的生产片元入口。对照涵盖所选 Body / Face / Hair / HairT / Iris / Brow / Cloth01 / Cloth04 程序，最大绝对RGBA误差分别为 `2.384185791015625e-7` 与 `4.76837158203125e-7`。这轮实际修正了 raw tangent、Eye frame、Cloth主漫反射与自发光的alpha premultiply、Emission Repeat采样等问题；原始期望值和容差保持不变。详见 [WholePsSnapshotAudit.md](Documentation~/WholePsSnapshotAudit.md) 及各族审计。它不验证全部原始材质/变体、原模型顶点生产者、非零Cloth IBL或同帧整景。
+
+更新后的实景检查存于独立目录 `TestResults/EndfieldWholePs-20261114T0945Z`；三段动作及 Forward / Forward+ / Deferred 均完成图形检查。Windows Player在 `2026-11-14T09:49:04Z` 构建成功，零错误/警告，随后D3D11运行自检通过，实际蒙皮顶点最大运动约 `.15934m`。这些是运行与资产链验证；实景面罩阴影条纹仍可见，不能据此验收还原效果。

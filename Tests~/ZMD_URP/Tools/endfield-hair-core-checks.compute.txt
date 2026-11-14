@@ -1,0 +1,25 @@
+#pragma kernel ValidateHairCore
+#include "Packages/com.hoshader.zmd-urp/Runtime/Shaders/EndfieldHairCore.hlsl"
+StructuredBuffer<float4> _FixtureInputs;
+RWStructuredBuffer<float4> _FixtureOutputs;
+int _FixtureCount;
+[numthreads(8,1,1)]
+void ValidateHairCore(uint3 thread:SV_DispatchThreadID)
+{
+    uint index=thread.x;
+    if(index>=(uint)_FixtureCount)return;
+    uint input=index*6u;
+    float4 n=_FixtureInputs[input];
+    float4 t=_FixtureInputs[input+1u];
+    float4 hn=_FixtureInputs[input+2u];
+    float4 scales=_FixtureInputs[input+3u];
+    float3 modifiedLight=_FixtureInputs[input+4u].xyz;
+    float3 view=_FixtureInputs[input+5u].xyz;
+    float3 diffuse=EndfieldHairCoreDiffuseNormal(n.xyz,t,hn.rg,scales.x,n.w);
+    float3 specular=EndfieldHairCoreSpecularNormal(n.xyz,t,hn.ba,scales.y);
+    float3 mainHalf=EndfieldHairCoreMainHalf(modifiedLight,view);
+    _FixtureOutputs[index*4u]=float4(diffuse,0.0);
+    _FixtureOutputs[index*4u+1u]=float4(specular,0.0);
+    _FixtureOutputs[index*4u+2u]=float4(mainHalf,0.0);
+    _FixtureOutputs[index*4u+3u]=float4(index,_FixtureCount-index,137.25,-241.5);
+}

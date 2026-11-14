@@ -119,7 +119,7 @@ namespace HoShader.ZMD.Tests
             Time.timeScale = 1f;
             var controls = FindFirstObjectByType<EndfieldPreviewControls>();
             var animator = controls != null ? controls.animator : FindFirstObjectByType<Animator>();
-            previewCamera = controls != null && controls.camera != null ? controls.camera : Camera.main;
+            previewCamera = controls != null && controls.previewCamera != null ? controls.previewCamera : Camera.main;
             if (animator == null || animator.runtimeAnimatorController == null)
                 throw new InvalidOperationException("The preview has no Animator with a runtime controller.");
             if (previewCamera == null || !previewCamera.isActiveAndEnabled)
