@@ -130,3 +130,9 @@ python D:/ZMD_unpack/tools/EndfieldNativeShaderReplay/run_uber_replay.py
 ```
 
 The source closure SHA is intentionally frozen by the preparation tools. Do not regenerate it and silently substitute different source bytes to make an old recorded hash pass. New scene captures, phases, exposure/Bloom conditions or shader changes require separately named evidence and a new stated acceptance boundary.
+
+## Follow-up: captured native352 bindings, not a new replay — 2026-11-15
+
+The later [live post binding audit](LivePostBindings.md) identifies the actual native352 BLOOM+VIGNETTE route in the existing `FrameAnalysis-2026-11-15-014558` and `FrameAnalysis-2026-11-15-014649` captures, together with captured exposure 1, dimensions/VS flips/output format, exact post CB inputs and the 17-dispatch original Bloom graph. These observations apply only to those two frames. They do not relabel the native304 results above: their exposure remains a controlled input, Bloom remains disabled, and their original replay hashes and acceptance boundary are unchanged.
+
+The [ignored complete binding contract](../../Tests~/ZMD_URP/Research/LivePostBindingAudit_20261115/live-post-bindings.json), SHA256 `848961F5D4EB9D766C241AF2F8A0AEE00D4C7EC99384B0AF3889CE38D30803CD`, preserves actual physical CB bytes/offsets and each observed Bloom resource link for a separately named future 352/Bloom replay. The active LUT winner and HDR/Bloom/LUT/output pixels remain missing; no builder action with bound grading CB was observed. This is binding evidence, not successful 352 execution, production integration or original-frame visual parity. No new GPU run was performed by this follow-up.

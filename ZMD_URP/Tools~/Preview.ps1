@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('Build','Open','Player','CheckPlayer','MaterialChecks','NativeBodyChecks','NativeMaterialChecks','NativePostChecks','Reference')][string]$Action='Build',
+    [ValidateSet('Build','Open','NativeDisplay','NativeDisplayChecks','NativeDisplayScreenChecks','NativeDisplayPlayChecks','Player','CheckPlayer','MaterialChecks','NativeBodyChecks','NativeMaterialChecks','NativePostChecks','Reference')][string]$Action='Build',
     [string]$Unity='C:\Program Files\Unity\Hub\Editor\6000.3.15f1\Editor\Unity.exe',
     [string]$Source='D:\BaiduNetdiskDownload\女管42和伊冯解包动画\ENDMINF',
     [string]$Project='',
@@ -32,6 +32,44 @@ if($Action -eq 'CheckPlayer'){
 }
 if($Action -eq 'Open'){
     Start-Process -FilePath $Unity -ArgumentList @('-projectPath',$Project,'-scene','Assets/EndfieldPreview/EndministratorPreview.unity')
+    exit
+}
+if($Action -in @('NativeDisplay','NativeDisplayChecks','NativeDisplayScreenChecks','NativeDisplayPlayChecks')){
+    $Project=[IO.Path]::GetFullPath($Project)
+    $existingUnity=Get-CimInstance Win32_Process -Filter "Name='Unity.exe'" | Where-Object {
+        if($_.CommandLine -match '(?i)-projectPath\s+(?:"([^"]+)"|(\S+))'){
+            $openedPath=if($Matches[1]){$Matches[1]}else{$Matches[2]}
+            [IO.Path]::GetFullPath($openedPath).TrimEnd('\') -ieq $Project.TrimEnd('\')
+        }
+    }
+    if($existingUnity){throw "The isolated project is already open (Unity PID $($existingUnity.ProcessId -join ', ')); use its HoShader/Endfield menu or close it before starting another run."}
+    if(!(Test-Path -LiteralPath (Join-Path $Project 'Assets\EndfieldPreview\EndministratorPreview.unity'))){throw 'Build the isolated preview first.'}
+    if(!(Test-Path -LiteralPath (Join-Path $Project 'ProjectSettings\EndfieldNativeDisplayInputs.json'))){
+        throw 'Missing local hash-bound display inputs. See Documentation~/LiveNativeDisplay.md; original LUT resources are not distributed with this package.'
+    }
+    Copy-Item "$tests\Editor\*NativeDisplay*.cs" (Join-Path $Project 'Assets\Editor') -Force
+    $stamp=Get-Date -Format 'yyyyMMdd-HHmmss-fff'
+    $log=Join-Path $Project ('Logs\NativeDisplay-'+$stamp+'.log')
+    New-Item -ItemType Directory -Force -Path (Split-Path $log -Parent)|Out-Null
+    $arguments=@('-force-d3d11','-projectPath',('"'+$Project+'"'),'-logFile',('"'+$log+'"'))
+    if($Action -in @('NativeDisplay','NativeDisplayScreenChecks')){
+        $entry=if($Action -eq 'NativeDisplay'){'HoShader.ZMD.Tests.EndfieldNativeDisplayWindow.OpenPrepared'}else{'HoShader.ZMD.Tests.EndfieldNativeDisplayScreenChecks.Run'}
+        $arguments+=@('-scene','Assets/EndfieldPreview/EndministratorPreview.unity','-executeMethod',$entry)
+        if($Action -eq 'NativeDisplayScreenChecks' -and ![string]::IsNullOrWhiteSpace($CaptureOutput)){
+            $arguments+=@('-endfieldNativeDisplayScreenOutput',('"'+[IO.Path]::GetFullPath($CaptureOutput)+'"'))
+        }
+        Start-Process -FilePath $Unity -ArgumentList $arguments
+    }
+    else{
+        $output=if([string]::IsNullOrWhiteSpace($CaptureOutput)){Join-Path $Project ('TestResults\NativeDisplay-'+$stamp)}else{[IO.Path]::GetFullPath($CaptureOutput)}
+        if(Test-Path -LiteralPath $output){throw "Preserve historical display results: $output"}
+        $entry=if($Action -eq 'NativeDisplayPlayChecks'){'HoShader.ZMD.Tests.EndfieldNativeDisplayPlayChecks.Run'}else{'HoShader.ZMD.Tests.EndfieldNativeDisplayChecks.Run'}
+        $outputArgument=if($Action -eq 'NativeDisplayPlayChecks'){'-endfieldNativeDisplayPlayOutput'}else{'-endfieldNativeDisplayOutput'}
+        $arguments+=@('-batchmode','-executeMethod',$entry,$outputArgument,('"'+$output+'"'))
+        $process=Start-Process -FilePath $Unity -ArgumentList $arguments -WindowStyle Hidden -PassThru -Wait
+        if($process.ExitCode -ne 0){throw "Native display checks failed ($($process.ExitCode)); inspect $log"}
+        Write-Output "$Action finished: $output. Original DXBC and GUI screen checks remain separate."
+    }
     exit
 }
 if($Action -eq 'Reference'){

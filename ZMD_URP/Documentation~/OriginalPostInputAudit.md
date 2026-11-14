@@ -137,3 +137,9 @@ python D:/ZMD_unpack/scripts/audit_endfield_shader_program_links.py D:/ZMD_unpac
 ```
 
 Recorded closure checks pass: two candidates,18 slots each, eight curves with128 samples each, exact R16 half representation for all red samples, original native scalar/WB/pow probe without a gamma shim, and direct shader association. `gpuValidation`, `liveFrameValidation` and `visualAcceptance` intentionally remain false in this static input closure. Later raw-DXBC replay reports should be separate evidence rather than retroactively changing what this input audit proved.
+
+## Follow-up: two captured live post bindings — 2026-11-15
+
+[LivePostBindings.md](LivePostBindings.md) records a separate offline audit of the existing `FrameAnalysis-2026-11-15-014558` and `FrameAnalysis-2026-11-15-014649` captures. For these two frames only, actual bound bytes/descriptors now establish Uber352, global exposure 1, render dimensions 2560×1600, VS flips 0/0, the UNORM output format, exact Bloom threshold and the 17-dispatch native HIGH_QUALITY Bloom graph. The earlier source-only statements and frozen input closure above remain historical evidence; these frame-specific observations are not generalized into a runtime profile.
+
+The [ignored complete binding contract](../../Tests~/ZMD_URP/Research/LivePostBindingAudit_20261115/live-post-bindings.json) has SHA256 `848961F5D4EB9D766C241AF2F8A0AEE00D4C7EC99384B0AF3889CE38D30803CD`; physical CB file/offset/hash/full bytes are separate from source candidate settings. No recovered LutBuilder2D PS action or builder `_HueSatCon`/SMH binding was observed. Actual HDR/Bloom/LUT/output texture pixels are absent. The active grading winner and original-frame numerical/visual parity therefore remain open. This follow-up did not launch a game, Unity or a new GPU replay.

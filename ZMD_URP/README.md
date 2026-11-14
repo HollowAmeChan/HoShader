@@ -33,6 +33,11 @@
 & .\Tools~\Preview.ps1 -Action MaterialChecks
 # 对照已隔离的原Uber304完整输出，验证LUT/暗角/编码消费者
 & .\Tools~\Preview.ps1 -Action NativePostChecks -NativePostManifest '<local-consumer-fixtures.json>'
+# 在独立实时窗口中查看两份原304无Bloom显示候选
+& .\Tools~\Preview.ps1 -Action NativeDisplay
+# 分别验证当前GPU输入与真正Play模式动画；同一工程不可同时启动
+& .\Tools~\Preview.ps1 -Action NativeDisplayChecks
+& .\Tools~\Preview.ps1 -Action NativeDisplayPlayChecks
 # 使用相同原始材质参数、模型和镜头进行本地 HGRP Fix 对照
 & .\Tools~\Preview.ps1 -Action Reference
 # 构建与运行 Windows 图形自检
@@ -48,7 +53,7 @@
 
 展示页面罩投影又确认了一处原生输入差异：面罩的原 ShadowCaster 实际执行，但两帧原 ScreenSpaceShadowResolve 均将 scene R 强制为1，角色 G 仍独立。新增默认关闭、带来源的 profile 分支，保留原生 RG 优先级和角色 mask；这项常量合同不需要独立 Feature。实际源窗口、生产片元回归及预览对照见 [CapturedMenuShadowAudit](Documentation~/CapturedMenuShadowAudit.md)，完整角色阴影 producer 仍未完成。
 
-2026-11-15 按用户优先级，隔离预览统一暂停实时投射阴影，集中贴图/通道、颜色和常规效果。九个已实例化材质的47个已映射非空槽 GUID/ST 匹配、44个原 Forward 消费槽均已接；HairT 的另6个实际槽、HairBrowMask 另 pass、原切线与完整显示变换仍单独待办，见 [SurfaceChannelCoverage](Documentation~/SurfaceChannelCoverage.md)。预览还修复了 Volume 子资产未保存造成的构建/重开差异；持久 Neutral 仅作临时显示适配，无额外EV、contrast或自定Bloom，不能作为原作最终颜色验收。
+2026-11-15 按用户优先级，隔离预览统一暂停实时投射阴影，集中贴图/通道、颜色和常规效果。当前10个独立材质的50个原Forward消费槽均有匹配GUID/ST与消费者；HairT已恢复独立slot1，五个目标网格原切线已恢复，Cloth01使用隔离no-weld副本保留源角点。绑定不等于可见贡献或整景验收，HairBrowMask另pass、HairT目标/深度与完整显示变换仍有待办，见 [SurfaceChannelCoverage](Documentation~/SurfaceChannelCoverage.md)。预览还修复了Volume子资产未保存造成的构建/重开差异；普通Game View保留Neutral临时适配，无额外EV、contrast或自定Bloom。新增独立实时原304无Bloom候选窗口，见 [LiveNativeDisplay](Documentation~/LiveNativeDisplay.md)，不将其冒称完整原352显示。
 
 当前已接入可选的原生 CP 光照链、女管 Overview 分层参数、原生主光转换及 Cloth 专用 BC6H 反射立方体。原 palette header 的 rootBone 选择、六组参考矩阵与动画绑定已恢复；12盏原局部灯的最终颜色、NPR类型、顺序和五个 follower 已进入普通材质消费者。`EndfieldIlluminationPublisher` / `EndfieldPunctualPublisher` 按渲染相机发布；真实角色数值只由隔离 importer 创建，不随 UPM 分发。源静态参数、构造回退、坐标适配及未恢复项见 [IlluminationIntegration](Documentation~/IlluminationIntegration.md)。面罩阴影条纹、原局部灯 culling/cluster/阴影、预深度和同帧游戏视觉仍未验收。
 
@@ -78,4 +83,4 @@
 
 更新后的实景检查存于独立目录 `TestResults/EndfieldWholePs-20261114T0945Z`；三段动作及 Forward / Forward+ / Deferred 均完成图形检查。Windows Player在 `2026-11-14T09:49:04Z` 构建成功，零错误/警告，随后D3D11运行自检通过，实际蒙皮顶点最大运动约 `.15934m`。这些是运行与资产链验证；实景面罩阴影条纹仍可见，不能据此验收还原效果。
 
-`Hidden/HoShader/Endfield/NativePost` 提供独立的原304无Bloom后处理消费接口：接收linear画面、完整原builder输出的log LUT和原始Vector参数，保留暗角、split-screen、log索引、双slice采样、单次sRGB编码与原dither。8组原始整图对照的24,687,104个RGBA分量逐位相同，详见 [NativePostConsumerAudit.md](Documentation~/NativePostConsumerAudit.md)。该pass输出已经编码，需non-sRGB目标并禁止二次编码；它不生成LUT/Bloom、不选择环境候选，也尚未接入默认场景，不能当作完整原后处理已经还原。
+`Hidden/HoShader/Endfield/NativePost` 提供独立的原304无Bloom后处理消费接口：接收linear画面、完整原builder输出的log LUT和原始Vector参数，保留暗角、split-screen、log索引、双slice采样、单次sRGB编码与原dither。8组原始整图对照的24,687,104个RGBA分量逐位相同，详见 [NativePostConsumerAudit.md](Documentation~/NativePostConsumerAudit.md)。该pass输出已经编码，需non-sRGB目标并禁止二次编码；当前通过独立EditorWindow消费实际相机与动画，不替换普通Game View，也不生成LUT/Bloom或选择环境winner。两份现有捕获的实际exposure1、352路由和17步Bloom绑定已离线确认，见 [LivePostBindings.md](Documentation~/LivePostBindings.md)；完整原后处理仍未验收。
