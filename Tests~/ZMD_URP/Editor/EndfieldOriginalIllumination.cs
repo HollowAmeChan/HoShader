@@ -40,6 +40,7 @@ namespace HoShader.ZMD.Tests
             profile.cubemapEvidence=cubeEvidence;
             profile.allowURPAdditionalLights=false;
             EndfieldCapturedSceneShadow.Configure(profile,results);
+            EndfieldCapturedSampling.Configure(profile,results);
             if(!profile.CanPublish(out string error))throw new InvalidOperationException(error);
             AssetDatabase.CreateAsset(profile,generated+"/EndminOverviewIllumination.asset");
             var publisher=actor.AddComponent<EndfieldIlluminationPublisher>();

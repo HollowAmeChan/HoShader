@@ -34,6 +34,10 @@ namespace HoShader.ZMDURP
         [Tooltip("X affects environment, Y is applied once to the final scene-linear material output.")]
         public Vector4 exposureWithMiscParams;
         public float directionalShadowStrength = 1;
+        [Tooltip("Explicit captured surface SampleBias input. Published per renderer; does not alter URP globals or unbiased HairLine/LOD0 lookups.")]
+        public bool nativeSurfaceMipBiasEnabled;
+        public float nativeSurfaceMipBias;
+        [TextArea] public string nativeSurfaceMipBiasEvidence;
         [Tooltip("Opt in only for the original fully forced scene-shadow branch (DirectionalShadowParams2.w >= .99). Does not replace character-atlas visibility or a valid native RG producer.")]
         public bool nativeForcedSceneShadow;
         public float forcedSceneShadowVisibility = 1;
@@ -74,6 +78,9 @@ namespace HoShader.ZMDURP
                 || !Finite(exposureWithMiscParams.y) || !Finite(directionalShadowStrength)
                 || string.IsNullOrWhiteSpace(sceneInputEvidence))
             { reason = "Scene globals need finite values and provenance."; return false; }
+            if (nativeSurfaceMipBiasEnabled && (!Finite(nativeSurfaceMipBias)
+                || string.IsNullOrWhiteSpace(nativeSurfaceMipBiasEvidence)))
+            { reason = "Native surface mip bias needs a finite source value and provenance."; return false; }
             if (nativeForcedSceneShadow && (!Finite(forcedSceneShadowVisibility)
                 || string.IsNullOrWhiteSpace(forcedSceneShadowEvidence)))
             { reason = "Forced scene-shadow input needs a finite source value and provenance."; return false; }

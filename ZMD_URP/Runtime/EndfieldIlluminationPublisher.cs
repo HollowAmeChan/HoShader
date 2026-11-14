@@ -22,6 +22,7 @@ namespace HoShader.ZMDURP
         static readonly int StateId = Shader.PropertyToID("_EndfieldIlluminationState");
         static readonly int OriginId = Shader.PropertyToID("_EndfieldIlluminationPaletteOrigin");
         static readonly int ForcedSceneShadowId = Shader.PropertyToID("_EndfieldForcedSceneShadow");
+        static readonly int SurfaceSamplingId = Shader.PropertyToID("_EndfieldNativeSurfaceSampling");
         static readonly int[] CpIds = CreateCpIds();
         MaterialPropertyBlock block;
         readonly HashSet<Renderer> previous = new HashSet<Renderer>();
@@ -71,6 +72,8 @@ namespace HoShader.ZMDURP
                     profile.nativeDirectionalInputs ? (profile.nativeDirectionalDirection ? 2 : 1) : 0, originValid ? 1 : 0,
                     profile.allowURPAdditionalLights ? 1 : 0) : Vector4.zero);
                 destination.SetFloat("_EndfieldCharacterCubemapValid", 0);
+                destination.SetVector(SurfaceSamplingId, valid && profile.nativeSurfaceMipBiasEnabled
+                    ? new Vector4(1, profile.nativeSurfaceMipBias, 0, 0) : Vector4.zero);
                 destination.SetVector(ForcedSceneShadowId, valid && profile.nativeForcedSceneShadow
                     ? new Vector4(1, profile.forcedSceneShadowVisibility, 0, 0) : Vector4.zero);
                 if (valid)
@@ -110,6 +113,7 @@ namespace HoShader.ZMDURP
                 destination.SetVector(StateId, Vector4.zero);
                 destination.SetFloat("_EndfieldCharacterCubemapValid", 0);
                 destination.SetVector(ForcedSceneShadowId, Vector4.zero);
+                destination.SetVector(SurfaceSamplingId, Vector4.zero);
             });
         }
         void Clear()

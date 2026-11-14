@@ -14,7 +14,7 @@
 - 原生 HN 图使用 RG 漫反射法线、BA 高光法线；先重建 Z 再缩放 XY。旧社区法线混合模式仅作显式兼容分支。
 - RD / RS 是彩色响应图，但原始 Texture2D 设置为 **Linear + Clamp**；Skin LUT/MatCap 使用 sRGB。隔离预览优先读取原始 `unity_resource_settings.json`，不要套用旧社区 `.meta`。
 - `_SkinNative` 采用原始 body/face 的 shadow-dependent H/NDF、`.04` F0、`.96` 漫反射能量、独立 CMM rim 色；Face 保留真实 Emotion 2×2 图集和完整 XY/RGB Highlight，LUT 在 Emotion 后、rim 前索引，Highlight 仅进入主灯。
-- 原生 Face CMM 用 shader 自己的 LinearClamp 与隐式 mip，几何混合复用同一次 G。两份游戏帧中原 `_GlobalMipBias=-1`；已增加独立 native bias API，且 sampler/bias 的100 draw/400观测通过，不会覆盖 URP 全局量。实际预览尚未发布捕获-1，目标镜头的 mip 选择仍需游戏画面对照。原始 BC/mip 数据已原样保留并校验，见 [NativeSurfaceMipBiasContract](Documentation~/NativeSurfaceMipBiasContract.md)。
+- 原生 Face CMM 用 shader 自己的 LinearClamp 与隐式 mip，几何混合复用同一次 G。两份游戏帧中原 `_GlobalMipBias=-1`；独立 native bias API、profile 发布和 sampler/bias 回归已通过。实际预览已在核验20条真实 draw/两份原始窗口后发布捕获-1，不覆盖 URP 全局量；目标镜头的最终采样仍需游戏画面对照。原始 BC/mip 数据已原样保留并校验，见 [NativeSurfaceMipBiasContract](Documentation~/NativeSurfaceMipBiasContract.md)。
 - Face SDF 需要 `EndfieldHeadBasis`，在绑定姿态指定头骨后执行 **Calibrate head axes from character root**。模型应朝根节点 +Z；不同模型请调整轴向。
 - Eye 支持材质内视差和 MatCap。Body/Cloth 支持自发光、实时阴影和材质边缘光。
 
@@ -47,6 +47,8 @@
 真实帧驱动的颜色传输核验发现并修正了两处隔离 importer 缺陷：原 Hair `_AnisotropyColor2` 和 Cloth `_EmissionColor` 写入目标 HDR Color 前，在 Linear 工程中需要显式线性化一次。眼睛三色保持原值，普通 Skin Color 仍交给 Unity 自动转换。fresh 实际导入后的六个关联字段在 D3D11 GPU 读回中均与捕获值误差为0；该检查独立于完整片元公式与整景验收，见 [ColorTransportAudit](Documentation~/ColorTransportAudit.md)。
 
 展示页面罩投影又确认了一处原生输入差异：面罩的原 ShadowCaster 实际执行，但两帧原 ScreenSpaceShadowResolve 均将 scene R 强制为1，角色 G 仍独立。新增默认关闭、带来源的 profile 分支，保留原生 RG 优先级和角色 mask；这项常量合同不需要独立 Feature。实际源窗口、生产片元回归及预览对照见 [CapturedMenuShadowAudit](Documentation~/CapturedMenuShadowAudit.md)，完整角色阴影 producer 仍未完成。
+
+2026-11-15 按用户优先级，隔离预览统一暂停实时投射阴影，集中贴图/通道、颜色和常规效果。九个已实例化材质的47个已映射非空槽 GUID/ST 匹配、44个原 Forward 消费槽均已接；HairT 的另6个实际槽、HairBrowMask 另 pass、原切线与完整显示变换仍单独待办，见 [SurfaceChannelCoverage](Documentation~/SurfaceChannelCoverage.md)。预览还修复了 Volume 子资产未保存造成的构建/重开差异；持久 Neutral 仅作临时显示适配，无额外EV、contrast或自定Bloom，不能作为原作最终颜色验收。
 
 当前已接入可选的原生 CP 光照链、女管 Overview 分层参数、原生主光转换及 Cloth 专用 BC6H 反射立方体。原 palette header 的 rootBone 选择、六组参考矩阵与动画绑定已恢复；12盏原局部灯的最终颜色、NPR类型、顺序和五个 follower 已进入普通材质消费者。`EndfieldIlluminationPublisher` / `EndfieldPunctualPublisher` 按渲染相机发布；真实角色数值只由隔离 importer 创建，不随 UPM 分发。源静态参数、构造回退、坐标适配及未恢复项见 [IlluminationIntegration](Documentation~/IlluminationIntegration.md)。面罩阴影条纹、原局部灯 culling/cluster/阴影、预深度和同帧游戏视觉仍未验收。
 

@@ -26,6 +26,7 @@ namespace HoShader.ZMDURP
         public static readonly int SecondaryCharacterShadow = Shader.PropertyToID("_EndfieldSecondaryCharacterShadow");
         public static readonly int SecondaryCharacterShadowValid = Shader.PropertyToID("_EndfieldSecondaryCharacterShadowValid");
         public static readonly int NativeMipBias = Shader.PropertyToID("_EndfieldNativeMipBias");
+        public static readonly int NativeSurfaceSampling = Shader.PropertyToID("_EndfieldNativeSurfaceSampling");
 
         /// <summary>Call at the beginning/end of every camera, including cameras with no producer.</summary>
         public static void Clear(CommandBuffer command)
@@ -42,7 +43,8 @@ namespace HoShader.ZMDURP
         /// Explicit source-global bias for native surface SampleBias consumers.
         /// Does not change URP _GlobalMipBias, texture mipMapBias or fixed-LOD
         /// lookup/screen queries. Hair/HairT LineMap remains unbiased Sample.
-        /// Bind after Clear for each camera; Clear restores the URP fallback.
+        /// Bind after Clear for each camera. An explicit per-renderer captured
+        /// profile takes precedence; absent one, Clear restores the URP fallback.
         /// </summary>
         public static void BindNativeSurfaceMipBias(CommandBuffer command, float mipBias)
         {

@@ -34,6 +34,13 @@ namespace HoShader.ZMD.Tests
         static Quaternion[] captureRestRotations;
         static int stage;
         static readonly List<string> checks = new List<string>();
+        [Serializable] sealed class SurfaceCaptureRecord
+        {
+            public int width,height;
+            public string rawPath,rawSha256,exrPath,outputDomain="scene-linear";
+            public bool rowsTopDown=true,renderPostProcessing=false;
+            public string boundary="No display transform or original postprocess. Current native material/profile inputs and existing pose/camera. Native game-frame parity not established.";
+        }
 
         [MenuItem("HoShader/Endfield/Build local preview")]
         public static void Build()
@@ -135,9 +142,9 @@ namespace HoShader.ZMD.Tests
             pipeline.name = "Endfield Material Only URP";
             var so = new SerializedObject(pipeline);
             so.FindProperty("m_AdditionalLightsRenderingMode").intValue = (int)LightRenderingMode.PerPixel;
-            so.FindProperty("m_MainLightShadowsSupported").boolValue = true;
+            so.FindProperty("m_MainLightShadowsSupported").boolValue = false;
             so.FindProperty("m_MainLightShadowmapResolution").intValue = 2048;
-            so.FindProperty("m_AdditionalLightShadowsSupported").boolValue = true;
+            so.FindProperty("m_AdditionalLightShadowsSupported").boolValue = false;
             so.ApplyModifiedPropertiesWithoutUndo();
             pipeline.shadowDistance = 12;
             pipeline.msaaSampleCount = 4;
@@ -146,7 +153,7 @@ namespace HoShader.ZMD.Tests
             AssetDatabase.CreateAsset(pipeline,Generated + "/PreviewURP.asset");
             GraphicsSettings.defaultRenderPipeline = pipeline;
             QualitySettings.renderPipeline = pipeline;
-            QualitySettings.shadows = UnityEngine.ShadowQuality.All;
+            QualitySettings.shadows = UnityEngine.ShadowQuality.Disable;
             QualitySettings.shadowResolution = UnityEngine.ShadowResolution.High;
             QualitySettings.vSyncCount = 1;
             RenderSettings.ambientMode = AmbientMode.Trilight;
@@ -214,6 +221,8 @@ namespace HoShader.ZMD.Tests
         {
             key = new GameObject("Key - neutral softbox",typeof(Light)).GetComponent<Light>();
             EndfieldMenuStage.ConfigureSourceKey(key);
+            // Surface/color work takes priority; native caster passes remain in the package.
+            key.shadows = LightShadows.None;
             key.shadowBias = 0.035f;
             key.shadowNormalBias = 0.15f;
             var stageShader=Shader.Find("Hidden/HoShader/Endfield/MenuStage");
@@ -234,12 +243,18 @@ namespace HoShader.ZMD.Tests
             var data = camera.GetUniversalAdditionalCameraData();
             data.renderPostProcessing = true;
             var profile = ScriptableObject.CreateInstance<VolumeProfile>();
-            profile.Add<Tonemapping>().mode.Override(TonemappingMode.Neutral);
-            var grading=profile.Add<ColorAdjustments>();grading.postExposure.Override(0.1f);grading.contrast.Override(8);
-            var bloom = profile.Add<Bloom>(); bloom.intensity.Override(0.12f); bloom.threshold.Override(1.2f);
             AssetDatabase.CreateAsset(profile,Generated + "/StudioVolume.asset");
-            var volume = new GameObject("Neutral tone mapping",typeof(Volume)).GetComponent<Volume>();
+            // A stable temporary display adapter. Original LUT/Bloom are separate
+            // contracts; remove the unverified +0.1EV/+8 contrast/custom Bloom.
+            // Persist the component subasset: otherwise a reopened profile has nulls.
+            var tonemapping = profile.Add<Tonemapping>();
+            tonemapping.mode.Override(TonemappingMode.Neutral);
+            AssetDatabase.AddObjectToAsset(tonemapping,profile);
+            EditorUtility.SetDirty(profile);
+            var volume = new GameObject("Temporary neutral display - native post pending",typeof(Volume)).GetComponent<Volume>();
             volume.isGlobal = true; volume.sharedProfile = profile;
+            Check(profile.components.Count==1 && AssetDatabase.GetAssetPath(tonemapping)==Generated+"/StudioVolume.asset",
+                "Temporary Neutral display persisted; no custom EV, contrast or Bloom");
         }
 
         static Texture2D Tex(string name) => AssetDatabase.LoadAssetAtPath<Texture2D>(Source + "/Texture/" + name + ".png");
@@ -426,10 +441,17 @@ namespace HoShader.ZMD.Tests
                 r.sharedMaterials=r.sharedMaterials.Select(m=>{if(!dictionary.TryGetValue(m,out var value)){value=ConvertMaterial(m);dictionary[m]=value;}return value;}).ToArray();
                 r.updateWhenOffscreen=true;
                 r.forceMatrixRecalculationPerRender=true;
+                r.shadowCastingMode=ShadowCastingMode.Off;
                 // Source helper shadow overlays need capture/depth identity integration; keep the actual meshes disabled until adapted.
                 if(r.sharedMaterials.Any(m=>m.GetFloat("_MaterialType")==5))r.enabled=false;
             }
             materials=dictionary.Values.ToArray();
+            Check(renderers.All(r=>r.shadowCastingMode==ShadowCastingMode.Off) && key.shadows==LightShadows.None,
+                "Realtime cast shadows suspended for texture/channel/color study; native caster interfaces retained");
+            File.WriteAllText(Path.Combine(results,"surface-preview-policy.txt"),
+                "Realtime casting disabled on all character renderers; key shadows disabled; URP main/additional shadow support disabled.\n"
+                +"Original native ShadowCaster passes are retained. Character G/atlas/overlay/punctual shadow integration is deferred.\n"
+                +"Persistent Neutral tone mapping is a temporary display adapter, not the original game LUT/Bloom. No added exposure/contrast/custom Bloom.\n");
             var animator=character.GetComponent<Animator>()??character.AddComponent<Animator>();
             animator.applyRootMotion=false; animator.cullingMode=AnimatorCullingMode.AlwaysAnimate;
             var controller=AnimatorController.CreateAnimatorControllerAtPath(Generated+"/PreviewAnimation.controller");
@@ -564,6 +586,11 @@ namespace HoShader.ZMD.Tests
                 if(stage==0){Capture("01-forward-full",false,0);Capture("02-forward-portrait",true,0);Capture("03-forward-threequarter",true,28);if(sourceOverview!=null)Capture("10-source-overview-rest",false,0,true);}
                 if(stage==0)
                 {
+                    Capture("surface-linear-portrait",true,0,false,true);
+                    if(sourceOverview!=null)Capture("surface-linear-source-camera",false,0,true,true);
+                }
+                if(stage==0)
+                {
                     var visor=character.GetComponentsInChildren<Renderer>().Where(r=>r.name.Contains("cloth_03_lod0")||r.name.Contains("cloth_05_lod0")).ToArray();
                     var enabled=visor.Select(r=>r.enabled).ToArray();for(int i=0;i<visor.Length;i++)visor[i].enabled=false;
                     Capture("07-face-without-visor",true,0);
@@ -621,7 +648,7 @@ namespace HoShader.ZMD.Tests
             }
             catch(Exception e){Fail(e);}
         }
-        static void Capture(string name,bool portrait,float yaw,bool sourceCamera=false)
+        static void Capture(string name,bool portrait,float yaw,bool sourceCamera=false,bool sceneLinear=false)
         {
             SetCamera(portrait,yaw);
             int width=sourceCamera?1920:portrait?1000:1200,height=sourceCamera?1080:portrait?1000:1400;
@@ -641,15 +668,33 @@ namespace HoShader.ZMD.Tests
             }
             float coverage=totalVertices==0?0:(float)visibleVertices/totalVertices;
             Check(coverage>(portrait||sourceCamera?.05f:.96f),name+" actual skinned vertices in camera: "+coverage.ToString("P2"));
-            var rt=new RenderTexture(width,height,24,RenderTextureFormat.ARGBHalf){antiAliasing=4};rt.Create();
+            var rt=new RenderTexture(width,height,24,sceneLinear?RenderTextureFormat.ARGBFloat:RenderTextureFormat.ARGBHalf){antiAliasing=sceneLinear?1:4};rt.Create();
             character.GetComponent<EndfieldIlluminationPublisher>()?.Apply(camera);
             if(sourceCamera)EndfieldOriginalPunctual.CaptureCameraSnapshot(character,camera,results,
                 "source-punctual-"+name+".json","explicit pre-render Apply for "+name);
-            RenderPipeline.SubmitRenderRequest(camera,new UniversalRenderPipeline.SingleCameraRequest{destination=rt});
+            var cameraData=camera.GetUniversalAdditionalCameraData();bool previousPost=cameraData.renderPostProcessing;
+            try
+            {
+                if(sceneLinear)cameraData.renderPostProcessing=false;
+                RenderPipeline.SubmitRenderRequest(camera,new UniversalRenderPipeline.SingleCameraRequest{destination=rt});
+            }
+            finally{cameraData.renderPostProcessing=previousPost;}
             var previous=RenderTexture.active;RenderTexture.active=rt;
             var read=new Texture2D(width,height,TextureFormat.RGBAFloat,false,true);
             read.ReadPixels(new Rect(0,0,width,height),0,0);read.Apply();RenderTexture.active=previous;
             var pixels=read.GetPixels();int invalid=0,magenta=0;
+            if(sceneLinear)
+            {
+                string raw=Path.Combine(results,name+".top-left.rgba32f"),exr=Path.Combine(results,name+".exr");
+                using(var writer=new BinaryWriter(File.Create(raw)))
+                    for(int y=height-1;y>=0;y--)for(int x=0;x<width;x++)
+                    {Color c=pixels[y*width+x];writer.Write(c.r);writer.Write(c.g);writer.Write(c.b);writer.Write(c.a);}
+                File.WriteAllBytes(exr,read.EncodeToEXR(Texture2D.EXRFlags.OutputAsFloat));
+                string hash;using(var sha=System.Security.Cryptography.SHA256.Create())using(var stream=File.OpenRead(raw))
+                    hash=BitConverter.ToString(sha.ComputeHash(stream)).Replace("-","");
+                File.WriteAllText(Path.Combine(results,name+".json"),JsonUtility.ToJson(new SurfaceCaptureRecord
+                    {width=width,height=height,rawPath=raw,rawSha256=hash,exrPath=exr},true));
+            }
             for(int i=0;i<pixels.Length;i++){var c=pixels[i];if(float.IsNaN(c.r)||float.IsInfinity(c.r)||float.IsNaN(c.g)||float.IsInfinity(c.g)||float.IsNaN(c.b)||float.IsInfinity(c.b)||float.IsNaN(c.a)||float.IsInfinity(c.a))invalid++;if(c.r>0.9f&&c.b>0.9f&&c.g<0.05f)magenta++;pixels[i]=c.gamma;}
             Check(invalid==0&&magenta<100,name+" GPU finite/no error-pink pixels; magenta="+magenta);
             var png=new Texture2D(width,height,TextureFormat.RGB24,false);png.SetPixels(pixels);png.Apply();

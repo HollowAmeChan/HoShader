@@ -18,6 +18,8 @@ URP 自己的 `_GlobalMipBias` 属于缩放/TAA 的采样合同。它可以和�
 
 `EndfieldNativeSampling.hlsl` 新增 `_EndfieldNativeMipBias=(enabled,bias,0,0)`，位于材质 CBUFFER 外；未改现有材质布局或 Properties。默认零值禁用原生覆盖。
 
+后续实际预览接入增加独立的 `_EndfieldNativeSurfaceSampling=(enabled,bias,0,0)` renderer/index MPB：由 `EndfieldIlluminationProfile.nativeSurfaceMipBiasEnabled/nativeSurfaceMipBias/nativeSurfaceMipBiasEvidence` 管理，默认关闭。选择顺序为显式 actor profile → camera API → URP；兼容材质始终使用 URP。独立名称保证 profile 关闭时不会以一个零 MPB 把有效 camera API 遮住。Publisher 对无效来源/非有限值、opt-out、target移除和禁用均清零，并保留其它 MPB 属性。
+
 - 原生专属 `SampleBias` 查询使用 `PLATFORM_SAMPLE_TEXTURE2D_BIAS`，启用覆盖时直接传原生 bias；禁用时回退 URP `_GlobalMipBias.x`。没有用 URP `SAMPLE_TEXTURE2D_BIAS` 再叠加一次 URP bias。
 - 共用的 Base/Packed/Emission 查询额外检查 `_NativeIllumination`、`_SkinNative`、`_HairNative`、`_EyeNative`。原生 uniform 分支使用 Core 已声明的静态 `sampler_LinearRepeat`；普通兼容材质保留传入的资产 sampler 和 URP 值，即使同相机有其他原生材质启用覆盖。
 - 原生 Hair/HairT LineMap 改为 `PLATFORM_SAMPLE_TEXTURE2D`。它保留隐式像素导数，忽略原生与 URP 两种 bias；没有改成 LOD0。
@@ -102,4 +104,19 @@ D:/Unity_Fork/HoShader/Tests~/ZMD_URP/UnityProject/TestResults/NativeMipBias-202
 
 正确 mip 的精确 R tag 误差为 0；production Base/Packed/Highlight 的最大 RGBA 误差为 0.001453400，CMM 为 0.000876188，均低于预声明 0.004；错误三线性物理对照最大误差为 0.002962589，仍满足原容差并与正确 mip-point 分离。导数最大误差为 0.000006914。ForceEnable 下 152 条静态 sampler / 诊断观测与 Disable baseline 完全相等，48 条资产 sampler 负控发生预声明的 mip-tag 变化；兼容 Base/Packed 与 ForceEnable URP 控制相等，HairLine 与无 bias 静态 Repeat 控制相等。
 
-通过范围是独立 bias 运输、合成纹理的隐式导数/mip 选择，以及直接执行的共享 Base/Packed、原生 CMM/Highlight/HairLine 对上述采样器合同的遵循。原生 Bump/SplitNormal、Emotion、Emission、MatCap 在本探针中没有逐个执行其完整生产查询路径；独立完整 variant 编译不等于这些路径均已完成多 mip GPU 直接验证。本轮也**没有把捕获的 -1 发布到实际角色预览的 profile/publisher**：-1 目前是明确注入的探针 fixture 输入，独立 API 已就绪，实际预览还需主线程整合发布/清除并检查。不得将本次通过当作实际预览已使用 -1、所有材质全文已对齐，或原 PS 全函数、多 pass、完整画面验收。
+通过范围是独立 bias 运输、合成纹理的隐式导数/mip 选择，以及直接执行的共享 Base/Packed、原生 CMM/Highlight/HairLine 对上述采样器合同的遵循。原生 Bump/SplitNormal、Emotion、Emission、MatCap 在本探针中没有逐个执行其完整生产查询路径；独立完整 variant 编译不等于这些路径均已完成多 mip GPU 直接验证。032021 run 当时尚未接入实际预览；后续完成情况见下节，不能用本次通过外推原 PS 全函数、多 pass或完整画面验收。
+
+## 实际保存预览的捕获输入发布
+
+`EndfieldCapturedSampling` 仅在隔离工程读取 `ProjectSettings/EndfieldCapturedSamplingInputs.json`。它校验固定的原语义报告SHA/schema、原DXBC/FNV身份、完整几何身份、20条draw的真实PS b1绑定、两份原始pool/window及其保存二进制；`row26.x` 必须逐位为 `BF800000`。全部验证通过才配置profile，不能把一整套source-static CP标记成captured frame。
+
+| 实际运行 | 结果 / 报告 SHA256 |
+| --- | --- |
+| `SurfaceSamplingProfile-20261115-034559/surface-sampling-profile-gpu.json` | 22项检查，含6次生产bias选择函数GPU draw；actor/camera/URP优先级、兼容路径、renderer/index MPB清理和外部属性保留通过；`564FE244B4D812CDA1BBBE7D0DCF24B50A99154FFA2F367976A2CB698E79E4C1` |
+| `NativeMipBias-20261115-035044/native-mip-bias-gpu.json` | 新profile支持后的100 draw/400观测及独立raw/mip模型审计再次通过，原fixture/容差未改；`634C42C7AFF53A782D98BCFF440ABD01866206FA086A5B01105450E064DA6AB3` |
+| `SurfacePreview-20261115-035124/captured-surface-sampling-import.json` | 真实JsonUtility导入、20条draw/10材质/两窗口核验；保存profile启用−1；`0BCBF80BC3AA59DFD50BB048BE5C70269EA77A409CD214D7A93CBB44C8CC8E24` |
+| `SurfaceReload-20261115-035450/surface-preview-reload.json` | 50检查/2次实际相机绘制；全部目标MPB为(1,−1,0,0)，保存重开图像最大差0、无资产变化；`562BF2EE497D1E1F4F7A0116628A1B88EDA55B03076FE7E47E2CF5E40058B6CB` |
+
+以上目录均位于 `Tests~/ZMD_URP/UnityProject/TestResults/`。034317失败记录保留：测试曾把需要camera-follow证据的源profile改成非camera模式，额外触发CP11来源校验，尚未进行GPU draw。修正的是测试夹具，使其保留源camera-follow并提供真实测试Camera；没有降低profile来源校验或更改shader预期。
+
+当前角色实际使用−1已闭合为发布/保存合同；原纹理的目标镜头LOD、动画TBN、同帧环境与完整颜色/原PS图像对照仍按各自证据验收。
