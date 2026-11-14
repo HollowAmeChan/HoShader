@@ -1,6 +1,6 @@
 # 061736 原景深程序与输入
 
-2026-11-15。仅离线分析用户已提供的 `061736` 抓帧及本机原始资源；未操作游戏、桌面或新增捕获。已识别实际使用的原生计算程序和绑定，**尚未移植 DoF，也未完成景深画面对照**。
+2026-11-15。仅离线分析用户已提供的 `061736` 抓帧及本机原始资源；未操作游戏、桌面或新增捕获。已识别实际使用的原生计算程序和绑定，**尚未完成11核 DoF 验证或景深画面对照**。
 
 ## 实际计算链
 
@@ -45,9 +45,42 @@
 
 原DoF需要当前深度、HDR、运动向量、历史颜色/CoC、临时near/far/CoC纹理和跨像素调度；属于可选后期生产链，不改变基础材质零独立Feature的范围。已复用既有DXBC→可读计算源码→ExactSymbolCS流程，在隔离Research生成上述11个低质量R11候选源码：11次资源/CB别名反向全文还原检查通过，11个 `main/cs_5_0` CPU编译通过、无编译警告。这里只证明离线源码可读及符号替换/编译可行，未验证反编译器保留了原程序数值。
 
-后续先补原DXBC受控数值对照，再决定接入现有HoURP调度或最小适配模块。现有native compute runner已有多SRV/UAV及多sampler，但尚未支持实际CoC/alpha所需R16_FLOAT；严格格式链验证前须补该格式，必要时补R32_FLOAT深度、R10G10B10A2_UNORM运动输入。不得直接把整条链换成RGBAFloat后称为原始中间存储精度。
+后续先补原DXBC受控数值对照，再决定接入现有HoURP调度或最小适配模块。native compute runner已有多SRV/UAV及多sampler，现已补齐实际CoC/alpha所需的标量 `R16_Float`：每texel2 bytes，decoded诊断每texel1个float32，无虚构的RGB/alpha通道。R32深度和R10运动的原始格式尚未因此获得支持；受控实验可显式使用合法float-returning typed SRV的RGBA32F替代资源，但必须标记为受控替代格式，不能冒称live资源或把整条链换成RGBAFloat后称为原始中间存储精度。
 
-当前dump没有深度/HDR/运动/历史/CoC/near/far/最终纹理像素，只有descriptor与CB。日志的sampler handle也没有filter/address创建描述；shader声明只能确认slot。FNV0是64位运行时程序标识匹配，缺独立live bytecode payload，不能写成已逐字节比对运行时代码。程序识别、公式移植、历史资源、GPU数值验证、同帧视觉分别验收；本轮只关闭第一项及实际绑定审计。
+### R16工具校准
+
+隔离 `Research/DoFOracleR16/Binary-v2` 的RDEF/SHEX两条路径均通过真实D3D11上传/UAV/readback校准：CPU decoder对全部65,536个half位型独立核对；GPU上传、Load、PointClamp采样及原位half复制覆盖全部63,488个有限位型（含正负零、subnormal），另7个重复，总计63,495 texel。249×255不规则尺寸、R16上传rowPitch512（紧密498）、float32上传rowPitch4000（紧密3984）与有界额外线程一起核对，误差均为0。NaN分类、无穷和有符号零的decoder校准不等于声明已测试GPU的NaN payload保真。
+
+46个正负量化case覆盖half下溢、subnormal/normal边界、选定中点前/正中/后、奇偶tie及有限上溢中点前一float32值。在本机NVIDIA RTX4060路径，直接typed-UAV half写入和显式 `f32tof16` 都与独立整数RTZ参考逐位相等；对RNE参考均有16,564个texel差异。初版误用RNE作为预期的失败证据完整保留。新报告分别记录两种模型残差；这只是指定有限fixture和硬件路径的实测，不能推广成全部D3D设备的舍入规则。独立Python逐字节复核与原有三格式校准也通过，旧Bloom EXE/DLL未覆盖。
+
+`tool-build-identity-r16-v2.json` SHA256为 `EBB0C1AE143AE23F0B12AECE3B63FE897926F8D198298D2D5EE99F479B8F9129`。后续隔离 `Binary-v3` 仅增加原event108所需的有界内部 `dcl_indexableTemp x0[9], 4` 声明识别，未增加外部资源类别；18项合法/重复/越界/不规范/资源伪装及slot-closure检查、旧162项严格检查、4套GPU工具校准通过。其冻结身份 `tool-build-identity-indexabletemps-v3.json` SHA256为 `32DB2B44E4FA4B26BB89A9539EAFEE38A366BDA5879B7B09C4BE75680D750FFA`，v2和旧Bloom二进制仍逐字节不变。工具校准不等于DoF生产compute或游戏画面验收。
+
+### 前四核的Unity受控GPU对照
+
+2026-11-15在Unity `6000.3.15f1`、Direct3D11、Linear、NVIDIA RTX4060上完成events107–110四核的24个受控用例。实际包内 `EndfieldNativeDepthOfField.compute` 仅包含上述四核；只作可逆入口名与Unity texture-owned sampler别名适配，四段完整源码均可反向还原到冻结ExactSymbolCS，未更改算术、线程组、边界或中间存储格式。
+
+六条链为本帧焦点参数、显式near/far参数、局部near岛各配 `s0PointClamp` / `s0LinearClamp`，event108的s1固定LinearClamp。深度/运动使用明确标识的RGBA32F受控替代资源，历史颜色和CoC为已知合成输入；输出保留实际R16与R11存储。每条链依次把原DXBC的107→108 CoC、108→109 down-CoC、109→110 tile-CoC原始payload不变传递；Unity逐核消耗相同payload，不能把该实验描述成完整11核或真实历史链接入。
+
+Unity读回报告24/24通过：4种格式坐标/行序marker通过，54次SRV上传均先进行raw读回精确核对，12次packed-R11上传经独立transport后也逐字节核对。24次正式dispatch产生30个UAV输出；**全部R16和R11 raw均与原DXBC逐字节相同**，不是仅在容差内接近。固定绝对/相对容差仍为各 `2e-5`，没有放宽；本轮实际最大误差为0。
+
+独立Python仅读取保留文件，使用标准库half解码与独立R11整数位域解码重新核对350,208个raw bytes、199,680个decoded分量及199,680行逐分量CSV，30张XOR均全零；原始/Unity decoded字节、误差、固定allowance、坐标顺序、readback尺寸和逐case报告一致。另重新核对244项冻结文件身份、manifest/构建/生产compute/checker哈希与四核完整源码反向还原。局部near岛的109输出包含6个不同值、110包含28个不同值，均覆盖0–1，排除了tile/blur只有全0或全1的退化覆盖。
+
+| 前四核证据 | SHA256 |
+|---|---|
+| `Research/NativeDoFControlsFirst4_v4Spatial_20261115/dof-controls-manifest.json` | `DBBBEDF9C8942AA4CD4011B2AD607FAA2B3F56264F31D8E600A69DE2093B6136` |
+| `Runtime/Shaders/EndfieldNativeDepthOfField.compute` | `C43200DA7EB8D5EFB5FD2E65987224AB7066850002D843158A53B24D6D2849C8` |
+| `UnityProject/TestResults/NativeDoFFirst4-20261115-0730/native-dof-checks.json` | `6223489D740E8B2D1CFCD5A51BBC9599C28DBCD6A59AF538B402A64A8AE53EFC` |
+| `Research/NativeDoFControlsFirst4_v4Spatial_20261115/unity-0730-independent-audit-v1.json` | `B46C31A09AD98ED4AFF41EBB46C276FF17CADEA2E8D7CF350A7D784A3C4C5EFD` |
+
+表中Research与UnityProject路径相对 `Tests~/ZMD_URP/`；Runtime路径相对UPM包。该结果只关闭指定硬件、格式及受控输入下前四核的数值对照。未验收剩余七核、原始深度/运动格式、跨帧历史、场景后期调度、原sampler创建描述或同帧游戏视觉。
+
+### Event114的反编译与UAV历史边界
+
+原 `CircleDoFOneComponentDialteAlphaHorizontal` DXBC SHA256为 `2DF5333F31A4D080416CAF61824B6D11512CAD458ED5D39EAE32197D918E28CD`。其原反汇编明确执行typed-UAV load读取u0的RGB，再写回原RGB与新计算的alpha；u0是上一阶段已有内容的RGBA16F资源，不是可任意清空的全新输出。
+
+现有通用反编译器在该核错误推断 `RWTexture2D<float>`，并把 `float4(原RGB,新alpha)` 截成 `.x`。因此已有“全文反向符号还原/CPU编译通过”不能证明该核语义正确；后续必须按原asm恢复float4读写，并验证RGB保留与alpha更新。冻结runner v1合同只有UAV的NaN/Zero初始化，没有上一阶段原始payload注入。完整114链的严格数值验证需要另行设计、校准并冻结seeded-UAV合同；当前不扩该合同，也不使用假RGB、全零历史或清空UAV结果冒充完整链通过。
+
+当前dump没有深度/HDR/运动/历史/CoC/near/far/最终纹理像素，只有descriptor与CB。日志的sampler handle也没有filter/address创建描述；shader声明只能确认slot。FNV0是64位运行时程序标识匹配，缺独立live bytecode payload，不能写成已逐字节比对运行时代码。程序识别、公式移植、历史资源、GPU数值验证、同帧视觉分别验收；现已完成程序识别、实际绑定审计及前四核的受控GPU数值对照，其余边界仍按上述限制保留。
 
 | 证据（相对 `Tests~/ZMD_URP/Research/Live061736CameraLight_20261115/`） | SHA256 |
 |---|---|
