@@ -7,39 +7,92 @@ TEXTURE2D(_BumpMap); SAMPLER(sampler_BumpMap);
 TEXTURE2D(_PackedMap); SAMPLER(sampler_PackedMap);
 TEXTURE2D(_DiffRampMap); SAMPLER(sampler_DiffRampMap);
 TEXTURE2D(_SpecRampMap); SAMPLER(sampler_SpecRampMap);
+TEXTURE2D(_ClearCoatMap);
 TEXTURE2D(_SkinShadowLUT);
+TEXTURE2D(_EmotionMap);
 TEXTURE2D(_SDFLightmap); SAMPLER(sampler_SDFLightmap);
 TEXTURE2D(_SDFMask); SAMPLER(sampler_SDFMask);
+TEXTURE2D(_FaceColorMask);
 TEXTURE2D(_FaceHighlightMap); SAMPLER(sampler_FaceHighlightMap);
-TEXTURE2D(_HairHighlightMap); SAMPLER(sampler_HairHighlightMap);
-TEXTURE2D(_HairStrokeMap); SAMPLER(sampler_HairStrokeMap);
-TEXTURE2D(_HairSpecularLUT); SAMPLER(sampler_HairSpecularLUT);
-TEXTURE2D(_HairLineMap); SAMPLER(sampler_HairLineMap);
-TEXTURE2D(_EyeMatcap); SAMPLER(sampler_EyeMatcap);
-TEXTURE2D(_EmissionMap); SAMPLER(sampler_EmissionMap);
-TEXTURE2D(_MatcapMap); SAMPLER(sampler_MatcapMap);
+TEXTURE2D(_FaceLipMap);
+TEXTURE2D(_HairHighlightMap);
+TEXTURE2D(_HairStrokeMap);
+TEXTURE2D(_HairSpecularLUT);
+TEXTURE2D(_HairRSMap);
+TEXTURE2D(_HairLineMap);
+TEXTURE2D(_EyeMatcap);
+TEXTURE2D(_EmissionMap);
+TEXTURE2D(_MatcapMap);
+TEXTURE2D(_OutlineMask); SAMPLER(sampler_OutlineMask);
+// Reuse the authored clamp sampler for optional lookup maps so the complete
+// character variant stays within D3D11's 16 sampler-register limit.
+#define sampler_HairHighlightMap sampler_SpecRampMap
+#define sampler_HairStrokeMap sampler_SpecRampMap
+#define sampler_HairSpecularLUT sampler_SpecRampMap
+#define sampler_HairLineMap sampler_SpecRampMap
+#define sampler_EyeMatcap sampler_SpecRampMap
+#define sampler_EmissionMap sampler_SpecRampMap
+#define sampler_MatcapMap sampler_SpecRampMap
 CBUFFER_START(UnityPerMaterial)
     float4 _BaseMap_ST;
     float4 _HairLineMap_ST;
+    float4 _HairStrokeMap_ST;
     half4 _BaseColor, _ShadowColor, _SpecColor, _EmissionColor, _RimColor, _HairSecondColor;
-    float4 _HeadForward, _HeadRight, _HeadUp;
+    float4 _HeadForward, _HeadRight, _HeadUp, _HairSphereCenter;
     half _MaterialType, _BumpScale, _NormalEncoding, _UsePackedMap;
-    half _Metallic, _Roughness, _OcclusionStrength, _UseDiffRamp, _RampRow, _UseSpecRamp;
+    half _NativeIllumination, _NativeAlphaPremultiply;
+    half _Metallic, _Reflectivity, _Roughness, _OcclusionStrength, _UseDiffRamp, _RampRow, _UseSpecRamp;
     half _ShadowThreshold, _ShadowSoftness, _ReceiveShadows, _IndirectIntensity, _DirectIntensity;
-    half _FaceShadowSoftness, _FaceShadowOffset, _FaceGeometryBlend, _SpecularStrength, _Anisotropy, _AnisoShift;
+    half _ShadowColorBrightness, _ShadowColorSaturation, _ShadowDiffuseScale, _DiffuseWrap;
+    half _FaceShadowSoftness, _FaceShadowOffset, _FaceGeometryBlend, _SpecularStrength, _ClearCoatMask, _ClearCoatSmoothness, _Anisotropy, _AnisoShift;
     half _FaceHighlightRange, _FaceHighlightStrength;
+    half _FaceLipStrength, _FaceLipViewOffset, _FaceLipLightFade, _FaceRimStrength, _FaceRimWidth;
     half _FaceSDFChannelMode, _FaceSDFGooCenter, _FaceSDFGooSharpness, _FaceSDFForwardSign;
     half _HairHighlightStrength, _HairStrokeScale, _HairAnisoDirection, _HairAnisoIntensity;
     half _HairSpecularLUTStrength, _HairLineAmount, _HairLineValue, _HairLineRange, _HairLineIntensity;
+    half _HairRSStrength, _HairRSGain, _HairKajiyaFlatten, _HairKajiyaPower, _HairKajiyaViewPower, _HairBackStrength, _HairSphereNormalStrength;
+    // Native exponents use trunc; retain source float precision at boundaries.
+    float _HairNative, _SpecBumpScale, _UseBumpMap, _UseSpecBumpMap;
+    float _HairNativeReferenceFrameEnabled;
+    float4 _HairNativeReferenceFrameX, _HairNativeReferenceFrameY, _HairNativeReferenceFrameZ;
+    float _AnisotropyDirX, _AnisotropyValue, _AnisotropyValue2, _AnisotropyRange2, _AnisotropyEdgeFade, _AnisotropyIntensity;
+    float4 _AnisotropyColor2;
+    float _StrokeScale, _StrokeOn, _SpecularLine, _LineAmount, _LineValue, _LineRange, _LineIntensity, _LineSaturation, _UseLineMap;
     half _EyeParallax, _EyeMatcapStrength, _EyeMatcapNormalScale, _EyeHighlightStrength, _EyeScatteringStrength, _EmissionStrength;
     half4 _EyeHighlightColor, _EyeScatteringColor;
+    half4 _EyeMatcapColor;
+    half _EyeNative;
     half _HairSecondShift, _HairSecondRoughness, _HairSecondStrength, _SpecRampStrength;
+    half _ClothBroadStrength, _ClothBroadRoughness, _ClothAnisoStrength, _ClothAnisoRoughness, _ClothAnisoDirection, _ClothRsStrength;
     half _SkinLutStrength, _SkinLutLayout, _SkinLutFlipY;
+    float _SkinNative, _SkinRimOffScale, _FaceRimOffScale, _EmotionIndex, _EmotionBlend;
+    float _UseEmotionMap, _UseNativeHighlight, _SkinNativeReferenceFrameEnabled;
+    float4 _SDFRimColor, _HighlightMapVector;
+    float4 _SkinNativeReferenceFrameX, _SkinNativeReferenceFrameY, _SkinNativeReferenceFrameZ;
     half _RimPower, _RimStrength, _MatcapStrength, _Iridescence, _IridescencePower;
-    half4 _MatcapColor, _SkinSSSColor;
+    half4 _MatcapColor, _SkinSSSColor, _HairBackColor;
+    half4 _OutlineColor, _OutlineTintColor;
+    half _OutlineStrength, _OutlineWidth, _OutlineOffsetZ, _OutlineAverageNormal, _OutlineMaskEnable;
+    half _OutlineColorBrightness, _OutlineColorSaturation;
     half _SkinSSSStrength, _SkinSSSRange, _ExternalSelfShadow, _ExternalScreenRim, _ExternalHairShadow, _ExternalGI;
     half _AlphaClip, _Cutoff, _Cull, _Surface, _SrcBlend, _DstBlend, _ZWrite, _DebugMode;
 CBUFFER_END
+// Per-actor/per-camera MPB data; defaults disable the path. These are not
+// material constants or unconditionally shared scene globals.
+float4 _EndfieldIlluminationState; // enabled, native scene light, palette origin valid, URP extra-light adapter
+float4 _EndfieldCharacterParams0, _EndfieldCharacterParams1, _EndfieldCharacterParams2, _EndfieldCharacterParams3;
+float4 _EndfieldCharacterParams4, _EndfieldCharacterParams5, _EndfieldCharacterParams6, _EndfieldCharacterParams7;
+float4 _EndfieldCharacterParams8, _EndfieldCharacterParams9, _EndfieldCharacterParams10, _EndfieldCharacterParams11;
+float4 _EndfieldCharacterParams12, _EndfieldCharacterParams13, _EndfieldCharacterParams14, _EndfieldCharacterParams15, _EndfieldCharacterParams16;
+float4 _EndfieldIlluminationPaletteOrigin;
+float4 _EndfieldSceneDirectionalDirection, _EndfieldSceneDirectionalColor;
+float4 _EndfieldSceneDirectionalCustomData1, _EndfieldSceneDirectionalCustomData2;
+float4 _EndfieldSceneEnvironment0, _EndfieldSceneExposure, _EndfieldSceneAutoIVMain, _EndfieldSceneAutoIVSkin;
+float _EndfieldSceneDirectionalShadowStrength;
+float _EndfieldIlluminationScreenMaskValid;
+TEXTURE2D_X(_EndfieldIlluminationScreenShadowMask);
+TEXTURECUBE(_EndfieldCharacterCubemap);
+float _EndfieldCharacterCubemapValid;
 // Opt-in producer contract. Never alias Ho buffers without an adapter: their identity/layout differ.
 // x=self shadow, y=screen rim, z=hair shadow, w=GI. Set a bit ONLY with valid current-camera textures.
 float4 _EndfieldExternalFlags;
@@ -66,10 +119,17 @@ struct EndfieldVaryings
     UNITY_VERTEX_INPUT_INSTANCE_ID
     UNITY_VERTEX_OUTPUT_STEREO
 };
-half3 EndfieldNormalTS(float2 uv)
+float3 EndfieldNormalTS(float2 uv)
 {
     half4 raw = SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, uv);
     if (_NormalEncoding < 0.5h) return UnpackNormalScale(raw, _BumpScale);
+    if (_SkinNative > 0.5 && (_MaterialType < 0.5h || (_MaterialType > 1.5h && _MaterialType < 2.5h)))
+    {
+        if (_BumpScale == 0.0h) return float3(0,0,1);
+        float2 nativeXY = float2(raw.r*raw.a,raw.g) * 2.0 - 1.0;
+        float nativeZ = max(sqrt(saturate(1.0-dot(nativeXY,nativeXY))),1e-16);
+        return float3(nativeXY*_BumpScale,nativeZ);
+    }
     half2 xy = (raw.rg * 2.0h - 1.0h) * _BumpScale;
     return half3(xy, sqrt(saturate(1.0h - dot(xy, xy))));
 }

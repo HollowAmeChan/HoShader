@@ -19,6 +19,8 @@ namespace HoShader.ZMD.Tests
     {
         const string Source = "Assets/EndfieldLocal/ENDMINF";
         const string Generated = "Assets/EndfieldPreview";
+        const string OriginalModel = "Assets/EndfieldLocal/Original/endminf.fbx";
+        static bool UseOriginalModel => EndfieldOriginalMaterials.Enabled && File.Exists(OriginalModel);
         static string results;
         static GameObject character;
         static Camera camera;
@@ -26,6 +28,9 @@ namespace HoShader.ZMD.Tests
         static UniversalRendererData rendererData;
         static AnimationClip[] clips;
         static Material[] materials;
+        static Transform[] captureTransforms;
+        static Vector3[] captureRestPositions,captureRestScales;
+        static Quaternion[] captureRestRotations;
         static int stage;
         static readonly List<string> checks = new List<string>();
 
@@ -49,10 +54,11 @@ namespace HoShader.ZMD.Tests
                 PlayerSettings.runInBackground = true;
                 ImportTextures();
                 ImportStageTextures();
-                var prepared = AssetDatabase.FindAssets("t:AnimationClip", new[] { "Assets/EndfieldLocal/Prepared" })
-                    .Select(g => AssetDatabase.LoadAssetAtPath<AnimationClip>(AssetDatabase.GUIDToAssetPath(g))).Where(c => c != null).ToArray();
-                if (prepared.Length < 3)
-                    prepared = EndfieldAssetPreparation.Prepare(Source,"Assets/EndfieldLocal/Prepared", Path.Combine(results,"animation-preparation.json")).clips;
+                string preparedPath=UseOriginalModel?"Assets/EndfieldLocal/PreparedOriginal":"Assets/EndfieldLocal/Prepared";
+                // Rebuild bindings after model/import-setting changes; a count
+                // of cached clips cannot establish compatibility with this rig.
+                var prepared = EndfieldAssetPreparation.Prepare(Source,preparedPath,
+                    Path.Combine(results,"animation-preparation.json"),UseOriginalModel?OriginalModel:null).clips;
                 clips = prepared.OrderBy(c => c.name.Contains("overview_loop") ? 0 : 1).ToArray();
                 EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
                 CreatePipeline();
@@ -69,6 +75,7 @@ namespace HoShader.ZMD.Tests
 
         static void ImportTextures()
         {
+            EndfieldOriginalMaterials.BeginImport(results);
             foreach (string guid in AssetDatabase.FindAssets("t:Texture2D",new[] { Source + "/Texture" }))
             {
                 string path = AssetDatabase.GUIDToAssetPath(guid);
@@ -85,6 +92,7 @@ namespace HoShader.ZMD.Tests
                 importer.wrapMode = ramp || name.Contains("SDF") ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
                 importer.SaveAndReimport();
             }
+            EndfieldOriginalMaterials.ImportTextures();
         }
 
         static void ImportStageTextures()
@@ -271,8 +279,8 @@ namespace HoShader.ZMD.Tests
                 var offset=second.FindPropertyRelative("m_Offset");
                 if(scale!=null && offset!=null)
                 {
-                    target.SetTextureScale(destination,new Vector2(scale.vector4Value.x,scale.vector4Value.y));
-                    target.SetTextureOffset(destination,new Vector2(offset.vector4Value.x,offset.vector4Value.y));
+                    target.SetTextureScale(destination,scale.vector2Value);
+                    target.SetTextureOffset(destination,offset.vector2Value);
                 }
                 return;
             }
@@ -283,8 +291,15 @@ namespace HoShader.ZMD.Tests
             var m=new Material(Shader.Find("HoShader/Endfield/URP/Character")){name=name+"_ZMD"};
             foreach(var map in new[]{new[]{"_BaseMap","_BaseMap"},new[]{"_NormalMap","_BumpMap"},new[]{"_MetallicGlossMap","_PackedMap"},
                 new[]{"_DiffuseRampTex","_DiffRampMap"},new[]{"_SpecularRampTex","_SpecRampMap"},new[]{"_SpecRampTex","_SpecRampMap"},
-                new[]{"_SDFLightmap","_SDFLightmap"},new[]{"_SDFMask","_SDFMask"},new[]{"_HairLineTex","_HairLineMap"},
-                new[]{"_HighLightRangeTex","_FaceHighlightMap"}})
+                new[]{"_SDFLightmap","_SDFLightmap"},new[]{"_SDFMask","_SDFMask"},new[]{"_SDFMask","_FaceColorMask"},new[]{"_HairLineTex","_HairLineMap"},
+                new[]{"_HighLightRangeTex","_FaceHighlightMap"},new[]{"_HighLightTex","_FaceLipMap"},new[]{"_SpecRampTex","_HairRSMap"},
+                // Native HGRP names override legacy community aliases only when a
+                // real texture reference exists. Empty legacy slots are common.
+                new[]{"_BumpMap","_BumpMap"},new[]{"_SplitNormalMap","_BumpMap"},
+                new[]{"_DiffRampMap","_DiffRampMap"},new[]{"_SpecRampMap","_SpecRampMap"},new[]{"_SpecRampMap","_HairRSMap"},
+                new[]{"_StrokeMap","_HairStrokeMap"},new[]{"_LineMap","_HairLineMap"},new[]{"_MatcapTex","_EyeMatcap"},
+                new[]{"_HighlightMap","_FaceLipMap"},new[]{"_OutlineMask","_OutlineMask"},
+                new[]{"_ClearCoatMask","_ClearCoatMap"},new[]{"_ShadowLutTex","_SkinShadowLUT"}})
                 SetSourceTexture(source,m,map[0],map[1]);
             int type=name.Contains("face")?2:name.Contains("hair_01")?3:name.Contains("iris")?4:name.Contains("body")?0:1;
             m.SetFloat("_MaterialType",type);
@@ -297,27 +312,62 @@ namespace HoShader.ZMD.Tests
             m.SetFloat("_SpecularStrength",type==2?0.08f:type==0?0.3f:type==3?1.3f:0.7f);
             m.SetFloat("_IndirectIntensity",1);
             m.SetFloat("_RimStrength",0.035f);
+            m.SetFloat("_SkinLutLayout",0);m.SetFloat("_SkinLutFlipY",0);
             if(TrySourceColor(source,"_BaseColor",out var baseColor))m.SetColor("_BaseColor",baseColor);
             if(TrySourceColor(source,"_SpecColor",out var specColor))m.SetColor("_SpecColor",specColor);
             if(TrySourceColor(source,"_ShadowCol",out var shadowColor))m.SetColor("_ShadowColor",shadowColor);
             if(TrySourceFloat(source,"_MetallicScale",out var metallicScale))m.SetFloat("_Metallic",metallicScale);
             if(TrySourceFloat(source,"_Smoothness",out var smoothness) && m.GetTexture("_PackedMap")==null)
                 m.SetFloat("_Roughness",Mathf.Clamp01(1f-smoothness));
-            if(type==1)m.SetColor("_ShadowColor",new Color(0.55f,0.58f,0.62f));
+            if(TrySourceFloat(source,"_ClearCoatMask",out var clearCoat))m.SetFloat("_ClearCoatMask",clearCoat);
+            if(TrySourceFloat(source,"_ClearCoatSmoothness",out var clearCoatSmoothness))m.SetFloat("_ClearCoatSmoothness",clearCoatSmoothness);
+            if(TrySourceFloat(source,"_ClearCoat",out var clearCoatEnable))m.SetFloat("_ClearCoatMask",clearCoatEnable);
+            foreach(var pair in new[]{new[]{"_EnableOutline","_OutlineStrength"},new[]{"_OutlineWidth","_OutlineWidth"},
+                new[]{"_OutlineOffsetZ","_OutlineOffsetZ"},new[]{"_OutlineAverageNormal","_OutlineAverageNormal"},
+                new[]{"_OutlineColorBrightness","_OutlineColorBrightness"},new[]{"_OutlineColorSaturation","_OutlineColorSaturation"},
+                new[]{"_EnableOutlineMask","_OutlineMaskEnable"},new[]{"_ParallaxScale","_EyeParallax"},
+                new[]{"_MatcapNormalScale","_EyeMatcapNormalScale"},new[]{"_EyeHighLight","_EyeHighlightStrength"}})
+                if(TrySourceFloat(source,pair[0],out var value))m.SetFloat(pair[1],value);
+            if(m.GetTexture("_OutlineMask")!=null)m.SetFloat("_OutlineMaskEnable",1);
+            if(TrySourceColor(source,"_EyeHighLightColor",out var eyeHighlight))m.SetColor("_EyeHighlightColor",eyeHighlight);
+            if(TrySourceColor(source,"_EyeScatteringColor",out var eyeScatter))m.SetColor("_EyeScatteringColor",eyeScatter);
+            if(type==1)
+            {
+                m.SetColor("_ShadowColor",Color.white);
+                m.SetFloat("_ShadowColorBrightness",0.55f);
+                m.SetFloat("_ShadowColorSaturation",1.4f);
+            }
+            foreach(var property in new[]{"_ShadowColorBrightness","_ShadowColorSaturation"})
+                if(TrySourceFloat(source,property,out var shadowValue))m.SetFloat(property,shadowValue);
+            if(type==1)
+            {
+                // Cloth _SpecRampTex is the authored RS lookup; consume it in
+                // the separated broad/aniso path instead of multiplying the
+                // generic GGX lobe a second time.
+                m.SetFloat("_UseSpecRamp",0);
+                m.SetFloat("_ClothRsStrength",0.35f);
+            }
             if(type==0){SetTex(m,"_DiffRampMap","T_actor_common_body_01_RD");m.SetFloat("_UseDiffRamp",m.GetTexture("_DiffRampMap")!=null?1:0);SetTex(m,"_SkinShadowLUT","T_actor_common_femaleskincolor02_lut_D");m.SetFloat("_SkinLutStrength",m.GetTexture("_SkinShadowLUT")!=null?.35f:0);}
             if(type==2)
             {
                 SetTex(m,"_DiffRampMap","T_actor_common_face_01_RD");
                 if(m.GetTexture("_FaceHighlightMap")==null)SetTex(m,"_FaceHighlightMap","T_actor_common_face_01_hl_M");
-                m.SetFloat("_UseDiffRamp",0); // Skin LUT composition is not equivalent to multiplying the ramp's RGB.
-                m.SetColor("_ShadowColor",new Color(0.76f,0.62f,0.60f));
+                if(m.GetTexture("_FaceLipMap")==null)SetTex(m,"_FaceLipMap","T_actor_common_face_01_hl_M");
+                m.SetFloat("_UseDiffRamp",m.GetTexture("_DiffRampMap")!=null?1:0);
+                m.SetFloat("_FaceSDFChannelMode",3);m.SetFloat("_FaceGeometryBlend",1);
+                m.SetColor("_ShadowColor",Color.white);m.SetFloat("_ShadowColorBrightness",0.7f);
                 m.SetFloat("_ReceiveShadows",0.25f);
                 m.SetFloat("_FaceShadowSoftness",0.035f);
                 SetTex(m,"_SkinShadowLUT","T_actor_common_femaleskincolor02_lut_D");m.SetFloat("_SkinLutStrength",m.GetTexture("_SkinShadowLUT")!=null?.42f:0);
             }
             if(type==3)
             {
-                m.SetFloat("_Roughness",0.65f);m.SetFloat("_Anisotropy",0.9f);m.SetFloat("_UseSpecRamp",1);
+                m.SetFloat("_Roughness",0.65f);m.SetFloat("_Anisotropy",0.9f);m.SetFloat("_UseSpecRamp",0);
+                if(m.GetTexture("_BumpMap")==null)SetTex(m,"_BumpMap","T_actor_endminf_hair_01_HN");
+                if(m.GetTexture("_HairRSMap")==null)SetTex(m,"_HairRSMap","T_actor_common_hair_09_RS");
+                m.SetFloat("_HairRSStrength",m.GetTexture("_HairRSMap")!=null?1f:0f);
+                if(m.GetTexture("_HairHighlightMap")==null)SetTex(m,"_HairHighlightMap","T_actor_common_hairline_03_M");
+                if(m.GetTexture("_HairStrokeMap")==null)SetTex(m,"_HairStrokeMap","T_actor_endminf_hair_01_ST");
                 if(TrySourceFloat(source,"_HairLineStrength",out var lineStrength))m.SetFloat("_HairLineIntensity",lineStrength);
                 if(TrySourceFloat(source,"_FstSpecularShift",out var firstShift))m.SetFloat("_AnisoShift",firstShift);
                 if(TrySourceFloat(source,"_SecSpecularShift",out var secondShift))m.SetFloat("_HairSecondShift",secondShift);
@@ -327,6 +377,15 @@ namespace HoShader.ZMD.Tests
             }
             if(type==2 && TrySourceFloat(source,"_HighLightRange",out var highlightRange))
                 m.SetFloat("_FaceHighlightRange",highlightRange);
+            if(type==2 && TrySourceFloat(source,"_HighLightScale",out var highlightScale))
+                m.SetFloat("_FaceHighlightStrength",Mathf.Clamp(highlightScale,0f,3f));
+            if(type==2 && m.GetTexture("_FaceLipMap")!=null)
+            {
+                m.SetFloat("_FaceLipStrength",2f);
+                m.SetFloat("_FaceLipViewOffset",0.05f);
+                m.SetFloat("_FaceLipLightFade",0.2f);
+                m.SetFloat("_FaceRimStrength",0f);
+            }
             if(type==4){if(m.GetTexture("_BaseMap")==null)SetTex(m,"_BaseMap","T_actor_endminf_iris_01_D");m.SetFloat("_Roughness",0.17f);m.SetFloat("_UsePackedMap",0);m.SetFloat("_ReceiveShadows",0.25f);m.SetFloat("_SpecularStrength",0.05f);SetTex(m,"_EyeMatcap","T_actor_common_matcap_04_D");m.SetFloat("_EyeMatcapStrength",0.12f);}
             if(name.Contains("brow")){m.SetFloat("_AlphaClip",1);m.SetFloat("_Cutoff",0.25f);m.SetFloat("_Cull",0);m.SetFloat("_SpecularStrength",0);}
             if(name.Contains("shadow_common"))
@@ -336,18 +395,21 @@ namespace HoShader.ZMD.Tests
             }
             if(name.Contains("cloth_04"))
             {SetTex(m,"_EmissionMap","T_actor_endminf_cloth_04_E");m.SetColor("_EmissionColor",new Color(0.6f,0.8f,1));m.SetFloat("_EmissionStrength",1.2f);}
-            EndfieldMaterialUtility.Validate(m,true);
+            bool originalApplied=EndfieldOriginalMaterials.Apply(m,name,results);
+            EndfieldMaterialUtility.Validate(m,!originalApplied);
+            if(originalApplied)EndfieldOriginalMaterials.ApplyRenderState(m,name);
             AssetDatabase.CreateAsset(m,Generated+"/Materials/"+m.name+".mat");
             return m;
         }
 
         static void CreateCharacter()
         {
-            var model=AssetDatabase.LoadAssetAtPath<GameObject>(Source+"/endminf.fbx");
+            var model=AssetDatabase.LoadAssetAtPath<GameObject>(UseOriginalModel?OriginalModel:Source+"/endminf.fbx");
             Check(model!=null,"Real ENDMINF model imported");
             character=(GameObject)PrefabUtility.InstantiatePrefab(model);
             character.name="Endministrator - animated material study";
             character.transform.position=Vector3.zero;
+            Vector3 anatomicalForward=ConfigurePresentationOrientation(character);
             var dictionary=new Dictionary<Material,Material>();
             var renderers=character.GetComponentsInChildren<SkinnedMeshRenderer>(true);
             Check(renderers.Length>=10,"Real skinned meshes present: "+renderers.Length);
@@ -355,6 +417,7 @@ namespace HoShader.ZMD.Tests
             {
                 r.sharedMaterials=r.sharedMaterials.Select(m=>{if(!dictionary.TryGetValue(m,out var value)){value=ConvertMaterial(m);dictionary[m]=value;}return value;}).ToArray();
                 r.updateWhenOffscreen=true;
+                r.forceMatrixRecalculationPerRender=true;
                 // Source helper shadow overlays need capture/depth identity integration; keep the actual meshes disabled until adapted.
                 if(r.sharedMaterials.Any(m=>m.GetFloat("_MaterialType")==5))r.enabled=false;
             }
@@ -368,13 +431,43 @@ namespace HoShader.ZMD.Tests
             var basis=character.AddComponent<EndfieldHeadBasis>();
             basis.head=character.GetComponentsInChildren<Transform>(true).FirstOrDefault(t=>t.name=="Bip001 Head");
             if(basis.head==null)basis.head=character.GetComponentsInChildren<Transform>(true).FirstOrDefault(t=>t.name.ToLower().EndsWith("head"));
-            basis.CalibrateFromRoot();basis.Apply();
+            if(UseOriginalModel && basis.head!=null)
+            {
+                // The recovered native mesh and the older supplied animation
+                // FBX have opposite rest-space facing. Calibrate the actual
+                // anatomical frame, rather than assuming either root's +Z.
+                basis.localForward=basis.head.InverseTransformDirection(anatomicalForward).normalized;
+                basis.localUp=basis.head.InverseTransformDirection(Vector3.up).normalized;
+                basis.Apply();
+            }
+            else {basis.CalibrateFromRoot();basis.Apply();}
+            if(UseOriginalModel)
+            {
+                // The exported rig's +Z is opposite its measured anatomical
+                // facing after presentation placement. Until the GPU palette
+                // header identity is recovered, explicitly name this adapter;
+                // do not silently call the renderer object matrix native.
+                var frame=character.AddComponent<EndfieldSkinReferenceFrame>();
+                frame.referenceFrame=character.transform;
+                frame.nativeToReference=Matrix4x4.Rotate(Quaternion.LookRotation(
+                    character.transform.InverseTransformDirection(anatomicalForward),
+                    character.transform.InverseTransformDirection(Vector3.up)));
+                frame.evidenceKind=EndfieldSkinReferenceFrame.FrameEvidence.Adapter;
+                frame.sourceEvidence="ANATOMICAL ADAPTER, not recovered palette: rest pelvis/head/clavicles define upright/forward; native FBX renderer object +Z is opposite displayed anatomical facing. See presentation-frame.txt and source export/retarget diagnostics. Actor-rest frame does not infer an animated head or bone[0].";
+                frame.targetRenderers=renderers;frame.Apply();
+                File.WriteAllText(Path.Combine(results,"skin-reference-frame.txt"),frame.sourceEvidence+"\nlocal="+frame.nativeToReference.ToString("F8")+"\nworld="+(frame.referenceFrame.localToWorldMatrix*frame.nativeToReference).ToString("F8"));
+            }
             File.WriteAllText(Path.Combine(results,"head-basis.txt"),"head="+(basis.head!=null?basis.head.name:"ROOT FALLBACK")+" localForward="+basis.localForward+" localUp="+basis.localUp);
+            captureTransforms=character.GetComponentsInChildren<Transform>(true);
+            captureRestPositions=captureTransforms.Select(t=>t.localPosition).ToArray();
+            captureRestRotations=captureTransforms.Select(t=>t.localRotation).ToArray();
+            captureRestScales=captureTransforms.Select(t=>t.localScale).ToArray();
             Sample(0.5f);
             var bounds=Bounds();
             Check(bounds.size.y>1&&bounds.size.y<3,"Human scale bounds: "+bounds.size);
             File.WriteAllText(Path.Combine(results,"scene-assets.txt"),string.Join("\n",renderers.Select(r=>r.name+" bones="+r.bones.Length+" vertices="+r.sharedMesh.vertexCount+" bounds="+r.bounds)));
             SetCamera(false,0);
+            EndfieldOriginalIllumination.Configure(character,camera,Generated,results);
             // Preview controls are a local test-project component, never a package dependency.
             var controlsType=AppDomain.CurrentDomain.GetAssemblies().Select(a=>a.GetType("HoShader.ZMD.Tests.EndfieldPreviewControls")).FirstOrDefault(t=>t!=null);
             if(controlsType!=null)
@@ -394,9 +487,57 @@ namespace HoShader.ZMD.Tests
             }
         }
 
+        static Vector3 ConfigurePresentationOrientation(GameObject rig)
+        {
+            if(!UseOriginalModel)return rig.transform.forward;
+            var bones=rig.GetComponentsInChildren<Transform>(true);
+            Transform Required(string name)
+            {
+                var matches=bones.Where(t=>t.name==name).ToArray();
+                if(matches.Length!=1)throw new InvalidOperationException("Presentation needs one anatomical bone: "+name);
+                return matches[0];
+            }
+            Vector3 up=(Required("Bip001_Head").position-Required("Bip001_Pelvis").position).normalized;
+            Vector3 right=Required("Bip001_R_Clavicle").position-Required("Bip001_L_Clavicle").position;
+            right=Vector3.ProjectOnPlane(right,up).normalized;
+            Vector3 forward=Vector3.Cross(right,up).normalized;
+            Vector3 horizontal=Vector3.ProjectOnPlane(forward,Vector3.up).normalized;
+            if(horizontal.sqrMagnitude<.9f)throw new InvalidOperationException("Invalid native anatomical facing.");
+            // Presentation belongs outside the animated rig. Root curves must
+            // never overwrite a camera-stage placement or unit/axis repair.
+            var pivot=new GameObject("Endfield native presentation frame");
+            rig.transform.SetParent(pivot.transform,true);
+            // A 180-degree FromToRotation has an ambiguous rotation axis and
+            // can flip the actor upside down. Presentation is strictly yaw.
+            pivot.transform.rotation=Quaternion.AngleAxis(
+                Vector3.SignedAngle(horizontal,Vector3.forward,Vector3.up),Vector3.up);
+            Vector3 displayedForward=pivot.transform.TransformDirection(forward).normalized;
+            if(Vector3.Dot(pivot.transform.TransformDirection(up),Vector3.up)<.99f
+                ||Vector3.Dot(displayedForward,Vector3.forward)<.99f)
+                throw new InvalidOperationException("Presentation must preserve upright anatomical axes.");
+            File.WriteAllText(Path.Combine(results,"presentation-frame.txt"),
+                "nativeRestForward="+forward.ToString("F8")+" nativeRestUp="+up.ToString("F8")
+                +" presentationRotation="+pivot.transform.rotation.ToString("F8")
+                +" displayedRestForward="+displayedForward.ToString("F8"));
+            return displayedForward;
+        }
+
         static Bounds Bounds(){var all=character.GetComponentsInChildren<SkinnedMeshRenderer>().Where(r=>r.enabled).ToArray();var b=all[0].bounds;foreach(var r in all.Skip(1))b.Encapsulate(r.bounds);return b;}
-        static void Sample(float time)
-        {var animator=character.GetComponent<Animator>();animator.enabled=false;clips[0].SampleAnimation(character,time);character.GetComponent<EndfieldHeadBasis>()?.Apply();}
+        static void Sample(float time,int clipIndex=0)
+        {
+            var animator=character.GetComponent<Animator>();animator.enabled=false;
+            // A direct sample does not reset channels absent from another
+            // clip. Restore the real rest locals before cross-clip captures.
+            for(int i=0;i<captureTransforms.Length;i++)
+            {
+                captureTransforms[i].localPosition=captureRestPositions[i];
+                captureTransforms[i].localRotation=captureRestRotations[i];
+                captureTransforms[i].localScale=captureRestScales[i];
+            }
+            clips[clipIndex].SampleAnimation(character,time);
+            character.GetComponent<EndfieldHeadBasis>()?.Apply();
+            character.GetComponent<EndfieldSkinReferenceFrame>()?.Apply();
+        }
         static void SetCamera(bool portrait,float yaw)
         {
             EndfieldMenuStage.ConfigureSourceCamera(camera,portrait?EndfieldMenuStage.CameraPreset.ActiveClosePortrait:EndfieldMenuStage.CameraPreset.FullPortrait);
@@ -424,22 +565,37 @@ namespace HoShader.ZMD.Tests
                     Capture("07-face-without-visor",true,0);
                     for(int i=0;i<visor.Length;i++)visor[i].enabled=enabled[i];
                 }
-                if(stage==1){Sample(1.5f);Capture("04-motion-second-pose",false,0);rendererData.renderingMode=RenderingMode.ForwardPlus;rendererData.SetDirty();}
-                if(stage==4){Capture("05-forwardplus",false,0);rendererData.renderingMode=RenderingMode.Deferred;rendererData.SetDirty();}
-                if(stage==7){Capture("06-deferred",false,0);rendererData.renderingMode=RenderingMode.Forward;rendererData.SetDirty();}
-                if(stage==8)
+                // A direct clip sample updates CPU transforms immediately;
+                // GPU skinning is refreshed by the following player loops.
+                // Never render different animated poses in the same tick.
+                if(stage==1)Sample(1.5f);
+                if(stage==3){Capture("04-motion-second-pose",false,0);rendererData.renderingMode=RenderingMode.ForwardPlus;rendererData.SetDirty();}
+                if(stage==6){Capture("05-forwardplus",false,0);rendererData.renderingMode=RenderingMode.Deferred;rendererData.SetDirty();}
+                if(stage==9){Capture("06-deferred",false,0);rendererData.renderingMode=RenderingMode.Forward;rendererData.SetDirty();}
+                if(stage==10)
                 {
-                    foreach(int mode in new[]{1,2,4,5,9,10}){foreach(var m in materials)m.SetFloat("_DebugMode",mode);Capture("debug-"+mode,false,0);}
+                    foreach(int mode in new[]{1,2,4,5,9,10,15,16,17,18,19}){foreach(var m in materials)m.SetFloat("_DebugMode",mode);Capture("debug-"+mode,false,0);}
                     foreach(var m in materials)m.SetFloat("_DebugMode",0);
                 }
-                if(stage==9)
+                if(stage==11)
                 {
                     var weights=materials.Select(m=>m.GetFloat("_ReceiveShadows")).ToArray();
                     foreach(var m in materials)m.SetFloat("_ReceiveShadows",0);
                     Capture("diagnostic-no-scene-shadow",true,0);
                     for(int i=0;i<materials.Length;i++)materials[i].SetFloat("_ReceiveShadows",weights[i]);
                 }
-                if(stage==10)
+                if(stage==12&&clips.Length>1)Sample(clips[1].length*.5f,1);
+                if(stage==15)
+                {
+                    if(clips.Length>1)Capture("08-relax-animation-midpoint",false,0);
+                    if(clips.Length>2)Sample(clips[2].length*.5f,2);
+                }
+                if(stage==18)
+                {
+                    if(clips.Length>2)Capture("09-team-idle-midpoint",false,0);
+                    Sample(1.5f);
+                }
+                if(stage==21)
                 {
                     foreach(var m in materials)
                     {
@@ -463,14 +619,29 @@ namespace HoShader.ZMD.Tests
         static void Capture(string name,bool portrait,float yaw)
         {
             SetCamera(portrait,yaw);
+            int visibleVertices=0,totalVertices=0;
+            foreach(var renderer in character.GetComponentsInChildren<SkinnedMeshRenderer>(true).Where(r=>r.enabled))
+            {
+                var baked=new Mesh();renderer.BakeMesh(baked);
+                foreach(var vertex in baked.vertices)
+                {
+                    var view=camera.WorldToViewportPoint(renderer.transform.TransformPoint(vertex));
+                    totalVertices++;
+                    if(view.z>camera.nearClipPlane&&view.x>=0&&view.x<=1&&view.y>=0&&view.y<=1)visibleVertices++;
+                }
+                Object.DestroyImmediate(baked);
+            }
+            float coverage=totalVertices==0?0:(float)visibleVertices/totalVertices;
+            Check(coverage>(portrait?.05f:.96f),name+" actual skinned vertices in camera: "+coverage.ToString("P2"));
             int width=portrait?1000:1200,height=portrait?1000:1400;
             var rt=new RenderTexture(width,height,24,RenderTextureFormat.ARGBHalf){antiAliasing=4};rt.Create();
+            character.GetComponent<EndfieldIlluminationPublisher>()?.Apply(camera);
             RenderPipeline.SubmitRenderRequest(camera,new UniversalRenderPipeline.SingleCameraRequest{destination=rt});
             var previous=RenderTexture.active;RenderTexture.active=rt;
             var read=new Texture2D(width,height,TextureFormat.RGBAFloat,false,true);
             read.ReadPixels(new Rect(0,0,width,height),0,0);read.Apply();RenderTexture.active=previous;
             var pixels=read.GetPixels();int invalid=0,magenta=0;
-            for(int i=0;i<pixels.Length;i++){var c=pixels[i];if(float.IsNaN(c.r)||float.IsInfinity(c.r))invalid++;if(c.r>0.9f&&c.b>0.9f&&c.g<0.05f)magenta++;pixels[i]=c.gamma;}
+            for(int i=0;i<pixels.Length;i++){var c=pixels[i];if(float.IsNaN(c.r)||float.IsInfinity(c.r)||float.IsNaN(c.g)||float.IsInfinity(c.g)||float.IsNaN(c.b)||float.IsInfinity(c.b)||float.IsNaN(c.a)||float.IsInfinity(c.a))invalid++;if(c.r>0.9f&&c.b>0.9f&&c.g<0.05f)magenta++;pixels[i]=c.gamma;}
             Check(invalid==0&&magenta<100,name+" GPU finite/no error-pink pixels; magenta="+magenta);
             var png=new Texture2D(width,height,TextureFormat.RGB24,false);png.SetPixels(pixels);png.Apply();
             File.WriteAllBytes(Path.Combine(results,name+".png"),png.EncodeToPNG());

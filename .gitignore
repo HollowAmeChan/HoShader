@@ -65,7 +65,9 @@ _Release/fuzz-validation/
 /Tests~/ZMD_URP/*
 !/Tests~/ZMD_URP/.gitignore
 !/Tests~/ZMD_URP/README.md
+!/Tests~/ZMD_URP/Retargeting.md
 !/Tests~/ZMD_URP/Editor/
 !/Tests~/ZMD_URP/Runtime/
 !/Tests~/ZMD_URP/Shaders/
 !/Tests~/ZMD_URP/Tools/
+/Tests~/ZMD_URP/Tools/__pycache__/

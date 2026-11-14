@@ -1,0 +1,85 @@
+#ifndef HOSHADER_ENDFIELD_OUTLINE_INCLUDED
+#define HOSHADER_ENDFIELD_OUTLINE_INCLUDED
+#include "EndfieldInput.hlsl"
+
+struct EndfieldOutlineAttributes
+{
+    float4 positionOS : POSITION;
+    half3 normalOS : NORMAL;
+    half4 tangentOS : TANGENT;
+    float2 uv : TEXCOORD0;
+    float2 smoothNormalTS : TEXCOORD2;
+    UNITY_VERTEX_INPUT_INSTANCE_ID
+};
+
+struct EndfieldOutlineVaryings
+{
+    float4 positionCS : SV_POSITION;
+    float2 uv : TEXCOORD0;
+    UNITY_VERTEX_INPUT_INSTANCE_ID
+    UNITY_VERTEX_OUTPUT_STEREO
+};
+
+EndfieldOutlineVaryings EndfieldOutlineVertex(EndfieldOutlineAttributes input)
+{
+    EndfieldOutlineVaryings output = (EndfieldOutlineVaryings)0;
+    UNITY_SETUP_INSTANCE_ID(input);
+    UNITY_TRANSFER_INSTANCE_ID(input, output);
+    UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
+
+    VertexPositionInputs position = GetVertexPositionInputs(input.positionOS.xyz);
+    VertexNormalInputs normal = GetVertexNormalInputs(input.normalOS, input.tangentOS);
+    if (_OutlineStrength <= 0.0001h)
+    {
+        output.positionCS = float4(0, 0, 0, 0);
+        return output;
+    }
+
+    half3 normalWS = SafeNormalize(normal.normalWS);
+    if (_OutlineAverageNormal > 0.5h && dot(input.smoothNormalTS, input.smoothNormalTS) > 0.0001h)
+    {
+        half z = sqrt(saturate(1.0h - dot(input.smoothNormalTS, input.smoothNormalTS)));
+        half3 bitangentWS = cross(normal.normalWS, normal.tangentWS) * input.tangentOS.w;
+        normalWS = SafeNormalize(normal.tangentWS * input.smoothNormalTS.x +
+            bitangentWS * input.smoothNormalTS.y + normal.normalWS * z);
+    }
+
+    float4 clipPosition = position.positionCS;
+    float2 screenNormal = mul((float3x3)UNITY_MATRIX_VP, normalWS).xy;
+    float screenNormalInvLength = rsqrt(dot(screenNormal, screenNormal) + 1e-8);
+    float tanHalfFov = -1.0 / UNITY_MATRIX_P._m11;
+    float halfFov = atan(abs(tanHalfFov));
+    float width = (0.3926990 / max(halfFov, 0.001)) * _OutlineWidth;
+    float distanceAttenuation = saturate(clipPosition.w * halfFov * 4.5837);
+    float aspect = _ScreenParams.y / _ScreenParams.x;
+    float2 offset = float2(
+        distanceAttenuation * width * screenNormalInvLength * screenNormal.x * aspect * 0.005,
+        distanceAttenuation * width * screenNormalInvLength * screenNormal.y * 0.005);
+    float widthMask = 1.0;
+    float zOffset = _OutlineOffsetZ;
+    if (_OutlineMaskEnable > 0.5h)
+    {
+        half2 mask = SAMPLE_TEXTURE2D_LOD(_OutlineMask, sampler_OutlineMask,
+            TRANSFORM_TEX(input.uv, _BaseMap), 0).rg;
+        widthMask = mask.r;
+        zOffset *= mask.g;
+    }
+    clipPosition.xy += offset * widthMask;
+    clipPosition.z += (-0.1 * zOffset) / max(_ProjectionParams.z, 0.001);
+    output.positionCS = clipPosition;
+    output.uv = TRANSFORM_TEX(input.uv, _BaseMap);
+    return output;
+}
+
+half4 EndfieldOutlineFragment(EndfieldOutlineVaryings input) : SV_Target
+{
+    UNITY_SETUP_INSTANCE_ID(input);
+    half4 base = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv) * _BaseColor;
+    if (_AlphaClip > 0.5h) clip(base.a - _Cutoff);
+    half3 scaled = base.rgb * _OutlineColorBrightness;
+    half luminance = dot(scaled, half3(0.2126729h, 0.7152h, 0.072175h));
+    half3 outline = luminance.xxx + _OutlineColorSaturation * (scaled - luminance.xxx);
+    outline *= _OutlineColor.rgb;
+    return half4(max(outline, 0), saturate(_OutlineStrength));
+}
+#endif
