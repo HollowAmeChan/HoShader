@@ -499,8 +499,9 @@ namespace HoShader.ZMD.Tests
             {
                 // The FBX carries normals but no authored tangent layer.
                 // Restore only the four topology-verified packed source bases;
-                // the ambiguous Cloth01 seam mapping remains untouched.
+                // Cloth01 uses its separately verified no-weld source below.
                 EndfieldOriginalTangents.Configure(character,Generated,results);
+                EndfieldOriginalCloth01Tangents.Configure(character,Generated,results);
                 // Native producer + exact renderer PPtrs select each frame.
                 // Exported bone-local axes are corrected from actual rest
                 // matrices after a multi-bone coordinate-consistency check.

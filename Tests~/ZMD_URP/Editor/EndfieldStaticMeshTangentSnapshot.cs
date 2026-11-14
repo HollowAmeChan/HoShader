@@ -14,6 +14,8 @@ namespace HoShader.ZMD.Tests
     public static class EndfieldStaticMeshTangentSnapshot
     {
         const string Model = "Assets/EndfieldLocal/Original/endminf.fbx";
+        const string Cloth01 = "S_actor_endminf_cloth_01_lod0";
+        const string Cloth01VerifiedBase = "Assets/__EndfieldCloth01ImportProbe/endminf_no_weld.fbx";
         const string IdentityPath = "ProjectSettings/EndfieldSkinningFrames.json";
         static readonly string[] Targets = { "S_actor_endminf_hair_01_lod0", "S_actor_endminf_cloth_01_lod0",
             "S_actor_endminf_cloth_02_lod0", "S_actor_endminf_cloth_03_lod0", "S_actor_endminf_cloth_04_lod0" };
@@ -28,8 +30,10 @@ namespace HoShader.ZMD.Tests
             public SourceRenderer sourceRenderer;
             public string rendererName, actorRelativePath, meshName, meshAsset, meshGuid, meshLocalFileId, rootBone;
             public string sourceMeshAsset, sourceMeshGuid, sourceMeshLocalFileId;
+            public string verifiedBaseMeshAsset, verifiedBaseMeshGuid, verifiedBaseMeshLocalFileId;
             public bool nativeTangentClone;
             public bool nonTangentStaticGeometryMatchesOriginal;
+            public bool nonTangentStaticGeometryMatchesVerifiedBase;
             public string[] materials;
             public int vertexCount;
             public float[] localToWorld;
@@ -39,7 +43,7 @@ namespace HoShader.ZMD.Tests
         [Serializable] sealed class Manifest
         {
             public string schema = "endfield-readonly-unity-static-mesh-tangents-v1";
-            public string boundary = "Actual saved renderer.sharedMesh buffers in imported vertex order and mesh-local coordinates, before skinning. No BakeMesh/RecalculateTangents/import changes. Compare positions+indices to source/capture before comparing tangent signs or angles; native packed decode and coordinate-frame parity remain separate checks.";
+            public string boundary = "Actual saved renderer.sharedMesh buffers in imported vertex order and mesh-local coordinates, before skinning. No BakeMesh/RecalculateTangents/import changes. sourceMesh identifies the original imported FBX; verifiedBase separately identifies the strictly verified no-weld Cloth01 base when used. Non-tangent equality to that base must not be mislabeled as equality to the older welded import. Compare positions+indices to source/capture before comparing tangent signs or angles; native packed decode and coordinate-frame parity remain separate checks.";
             public string unity, sourceIdentity, sourceIdentitySha256, sourceFbxSha256;
             public List<Snapshot> renderers = new List<Snapshot>();
         }
@@ -59,6 +63,7 @@ namespace HoShader.ZMD.Tests
             var model = AssetDatabase.LoadAssetAtPath<GameObject>(Model);
             if (model == null) throw new InvalidDataException("Original imported model missing.");
             var importedRenderers = model.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+            var verifiedBases = new Dictionary<string, Mesh>();
             foreach (var renderer in selected)
             {
                 Mesh mesh = renderer.sharedMesh;
@@ -66,9 +71,16 @@ namespace HoShader.ZMD.Tests
                 string expectedClone = "Assets/EndfieldPreview/Meshes/" + renderer.name + "_NativeTangents.asset";
                 bool allowedClone = NativeTangentTargets.Contains(renderer.name)
                     && AssetDatabase.GetAssetPath(mesh) == expectedClone;
-                if (mesh == null || !mesh.isReadable || (AssetDatabase.GetAssetPath(mesh) != Model && !allowedClone))
+                bool cloth01Clone = renderer.name == Cloth01 && AssetDatabase.GetAssetPath(mesh) == expectedClone;
+                if (cloth01Clone)
+                {
+                    sourceMesh = EndfieldOriginalCloth01Tangents.VerifySaved(renderer);
+                    if (sourceMesh == null || AssetDatabase.GetAssetPath(sourceMesh) != Cloth01VerifiedBase)
+                        throw new InvalidDataException("Verified Cloth01 no-weld base is missing.");
+                }
+                if (mesh == null || !mesh.isReadable || (AssetDatabase.GetAssetPath(mesh) != Model && !allowedClone && !cloth01Clone))
                     throw new InvalidDataException("Expected readable imported mesh or isolated native-tangent clone: " + renderer.name);
-                if (allowedClone && mesh.name != renderer.name + "_NativeTangents")
+                if ((allowedClone || cloth01Clone) && mesh.name != renderer.name + "_NativeTangents")
                     throw new InvalidDataException("Unexpected native-tangent clone name: " + renderer.name);
                 if (mesh.vertices.Length != mesh.vertexCount || mesh.normals.Length != mesh.vertexCount
                     || mesh.tangents.Length != mesh.vertexCount || mesh.uv.Length != mesh.vertexCount)
@@ -78,7 +90,8 @@ namespace HoShader.ZMD.Tests
                     || !mesh.uv.SequenceEqual(sourceMesh.uv)
                     || Enumerable.Range(0, mesh.subMeshCount).Any(s => mesh.GetTopology(s) != sourceMesh.GetTopology(s)
                         || !mesh.GetIndices(s, true).SequenceEqual(sourceMesh.GetIndices(s, true))))
-                    throw new InvalidDataException("Current non-tangent static geometry differs from original imported mesh: " + renderer.name);
+                    throw new InvalidDataException("Current non-tangent static geometry differs from its verified imported base: " + renderer.name);
+                verifiedBases.Add(renderer.name, sourceMesh);
             }
             Directory.CreateDirectory(output);
             var report = new Manifest { unity = Application.unityVersion, sourceIdentity = source.source,
@@ -87,17 +100,23 @@ namespace HoShader.ZMD.Tests
             {
                 Mesh mesh = renderer.sharedMesh;
                 Mesh sourceMesh = importedRenderers.Single(r => r.name == renderer.name).sharedMesh;
+                Mesh verifiedBase = verifiedBases[renderer.name];
                 if (!AssetDatabase.TryGetGUIDAndLocalFileIdentifier(mesh, out string guid, out long localId))
                     throw new InvalidDataException("Imported mesh asset identity missing: " + renderer.name);
                 if (!AssetDatabase.TryGetGUIDAndLocalFileIdentifier(sourceMesh, out string sourceGuid, out long sourceId)
                     || AssetDatabase.GetAssetPath(sourceMesh) != Model)
                     throw new InvalidDataException("Original mesh asset identity missing: " + renderer.name);
+                if (!AssetDatabase.TryGetGUIDAndLocalFileIdentifier(verifiedBase, out string baseGuid, out long baseId))
+                    throw new InvalidDataException("Verified base mesh asset identity missing: " + renderer.name);
                 var row = new Snapshot { sourceRenderer = source.renderers.Single(x => x.name == renderer.name),
                     rendererName = renderer.name, actorRelativePath = AnimationUtility.CalculateTransformPath(renderer.transform, actor.transform),
                     meshName = mesh.name, meshAsset = AssetDatabase.GetAssetPath(mesh), meshGuid = guid, meshLocalFileId = localId.ToString(),
                     sourceMeshAsset = Model, sourceMeshGuid = sourceGuid, sourceMeshLocalFileId = sourceId.ToString(),
+                    verifiedBaseMeshAsset = AssetDatabase.GetAssetPath(verifiedBase), verifiedBaseMeshGuid = baseGuid,
+                    verifiedBaseMeshLocalFileId = baseId.ToString(),
                     nativeTangentClone = AssetDatabase.GetAssetPath(mesh) != Model,
-                    nonTangentStaticGeometryMatchesOriginal = true,
+                    nonTangentStaticGeometryMatchesOriginal = verifiedBase == sourceMesh,
+                    nonTangentStaticGeometryMatchesVerifiedBase = true,
                     rootBone = renderer.rootBone == null ? null : AnimationUtility.CalculateTransformPath(renderer.rootBone, actor.transform),
                     materials = renderer.sharedMaterials.Select(m => m == null ? null : m.name).ToArray(), vertexCount = mesh.vertexCount,
                     localToWorld = Enumerable.Range(0, 16).Select(i => renderer.localToWorldMatrix[i]).ToArray() };

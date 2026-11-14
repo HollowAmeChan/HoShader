@@ -7,6 +7,7 @@
 隔离工程为 `D:/Unity_Fork/HoShader/Tests~/ZMD_URP/UnityProject`，场景为 `Assets/EndfieldPreview/EndministratorPreview.unity`。角色仍使用真实模型、骨架和三段动作，原资源与报告只保留在忽略目录。
 
 - Hair01、Cloth02/03/04 使用仅替换原始切线的独立 Mesh 资产。FBX、导入设置及其余 Mesh 通道不改。
+- 后续 Cloth01 也已接入：使用同FBX的独立关闭焊接副本恢复被合并的N/UV角点，再clone替换原切线，原FBX/importer仍不改。实际构建、重开及独立落盘复核通过；详见 [Cloth01SurfaceGeometry.md](Cloth01SurfaceGeometry.md)。
 - 同一个头发 SkinnedMeshRenderer 恢复 Hair/HairT 两材质槽，共用原网格、骨骼与 rootBone，不复制第二个角色/renderer。
 - 原生 HairT 单独按真实原名导入，6 个所选 Forward 槽全部绑定原始 GPU Texture2D 和 ST。Native SpecRamp 消费 `_SpecRampMap`，不是 legacy `_HairRSMap`。
 - 保存场景中 renderer cast、灯光阴影和 URP 主/附加阴影支持保持关闭，renderer 中仍为零自定义 Feature。包内原生 caster 和外部输入接口保留。
@@ -25,9 +26,9 @@
 | Cloth02，470顶点 | 8.537° | 3 | 0 | 仅替换 T |
 | Cloth03，1548顶点 | 10.137° | 21 | 0 | 仅替换 T |
 | Cloth04，7811顶点 | 157.705° | 126 | 1 | 仅替换 T |
-| Cloth01，27301顶点 | 不作无歧义重排结论 | — | — | 保留原导入网格 |
+| Cloth01，旧焊接导入27301顶点 | 旧网格不作无歧义重排结论 | — | — | 后续以独立验证的27317顶点no-weld基底恢复N/UV/T，见后续记录 |
 
-Hair原源网格7900顶点，当前导入7908是拆顶点结果，索引仍27615；不能混用两种计数。Cloth01 的 FBX 保留原序属性，但实际导入在22个非零面积三角形出现23个角点的属性重分配，涉及10个当前顶点：8个三角形有法线异常，14个有UV异常。未做隔离实验前不归因到某个 Unity 私有处理步骤，也不把它套进四网格切线修复。
+Hair原源网格7900顶点，当前导入7908是拆顶点结果，索引仍27615；不能混用两种计数。Cloth01 的 FBX 保留原序属性，但旧焊接导入在22个非零面积三角形出现23个角点的属性重分配，涉及10个旧导入顶点：8个三角形有法线异常，14个有UV异常。这是四网格修复时的历史边界；后续仅更换副本GUID与weldVertices的隔离实验已确认关闭焊接后101994个角点均恢复正确，不把Cloth01套入仅替换T的四网格路径。
 
 `EndfieldOriginalTangents.Configure(actor, generated, results)` 只在隔离 DTO 存在时启用。先完整核验来源、实际导入通道、逐角点映射与四个内存 clone，再创建 `generated/Meshes/<renderer>_NativeTangents.asset` 和绑定。拒绝覆盖已有未知资产；失败回滚，不修改原 FBX。保存前后 immutable fingerprint 覆盖非T顶点属性/布局、索引、submesh、骨骼权重、bindposes和blendshapes；四份均相同。侧车与数学解码比较逐 float32 位一致，导入后新T误差及W差为0。
 
@@ -73,6 +74,8 @@ Forward 新增独立 alpha blend 与 `_ZTest`，普通材质无需另加 Feature
 | `SurfacePriorityPreview-20261115-043714` | 最终完整重建完成24幅预览、三动作、三种renderer模式；10主体材质/50实际Forward槽再次核对，GUID/ST全匹配。两视图scene-linear完整RGBA与041849逐字节相同，最后审计元数据和控制脚本变更没有改变静态材质输出 |
 | `SurfacePriorityReload-20261115-043903` | 首次控制器夹具在临时additive场景激活断言失败，未运行Start/toggle或camera draw；临时scene/material清理和原活动scene/dirty状态恢复成功。保留失败报告，不能把静态编译当实际通过 |
 | `SurfacePriorityReload-20261115-044634` | 修正夹具后实际Unity运行：控制器32检查、4条真实方法显隐记录及全部隔离/清理检查通过；HairT95检查通过；保存重开52检查/2次camera request通过，raw误差0，所有受监控文件哈希不变，原scene仍clean。实际打开重开图复查；这不是原游戏同帧视觉验收 |
+| `Cloth01SurfacePreview-20261115-051128` | 独立验证的Cloth01 no-weld基底与原T clone进入保存场景；24幅、三动作及三renderer模式通过。材质/照明输入未调，画面仅局部高光变化；详细几何与显示差异边界见Cloth01SurfaceGeometry |
+| `Cloth01SurfaceReload-20261115-051435` | 控制器32、HairT95、重开52检查/2次camera request通过，raw误差0，全部监控文件未改；独立离线核对Cloth01全部非T语义字节/索引/bindposes/shapes、T侧车、实际重开流及scene引用通过，其余四份完整clone资产未变 |
 
 关键摘要：
 
@@ -90,4 +93,4 @@ Forward 新增独立 alpha blend 与 `_ZTest`，普通材质无需另加 Feature
 
 完整切线源/映射/CPU解码/落盘独立审查位于 `Tests~/ZMD_URP/Research/SurfaceChannelAudit_20261115/`；HairT边界说明位于 `Tests~/ZMD_URP/Research/HairTMaterialReview_20261115/HairTIntegrationReview.md`。这些本机原始证据不复制进UPM。
 
-下一优先级仍是原实际使用的颜色与常规效果：隔离真实显示变换、检查Cloth01导入接缝、核对目标镜头和带动作时的细节。投射/角色阴影、HairT目标和深度生产阶段保持待办；不用硬开Emotion/Stroke/VFX零贡献分支凑“全图使用”。
+Cloth01导入接缝与切线恢复已完成受控接入，未据此认定原游戏视觉一致。下一优先级仍是原实际使用的颜色与常规效果：隔离真实显示变换、核对目标镜头和带动作时的细节。投射/角色阴影、HairT目标和深度生产阶段保持待办；不用硬开Emotion/Stroke/VFX零贡献分支凑“全图使用”。
