@@ -62,8 +62,8 @@
 |---|---|---|
 | 机位/画幅 | 061736未抖动pose及FOV规则已接入独立副本 | 不需Feature；TAA时序/抖动另记 |
 | 右侧Rim/侧光 | 两盏原Rim实际绑定，CP8 AutoRim=0；无遮挡对照恢复右侧外套边光 | 材质公式不需Feature；正确遮挡及Hair depth需要真实资源 |
-| 背景/地板摆位 | 继续核对原场景mesh/变换 | 不以调色掩盖几何差异 |
-| 地面投影/脚AO | 与角色自阴影分开待办，当前cast仍关 | 先识别原draw/compute，再选标准阴影、HoURP已有AO/Contact或独立适配 |
+| 背景/地板摆位 | 原CharInfo四mesh/五draw的全POSITION与索引顺序精确对应；原TRS、三张BC7、9份原VS/PS及真实材质CB已导出，尚未移植；见 [CapturedMenuStage.md](CapturedMenuStage.md) | 原材质消费者不需Feature；地面scattering等外部纹理另留接口，不用调色掩盖几何差异 |
+| 地面投影/脚AO | 原event105 ShadowReceiver确认CharacterShadow atlas与屏幕VisibilitySHRT→AB LUT→CapsuleAoColor消费链；原CB线性颜色及地面BlendTint.a运行时差异已记录；当前cast仍关 | 保留独立shadow/visibility-SH输入，producer/编码/过滤及Ho适配未闭合；不能直接把普通SSAO改名代用 |
 | 调色/Bloom | 原352消费者六组GPU对照0误差；生成核独立验证中 | 需后期调度，不改变角色零Feature基础范围 |
 | 景深 | 本帧11步/11个原DoF计算程序与CB/资源绑定已识别，待移植；当前far CoC区间9–20，见 [CapturedDepthOfField.md](CapturedDepthOfField.md) | 需深度/历史/跨像素后期；优先所见低质量R11路径，sampler与像素/数值/视觉验收仍待完成 |
 
