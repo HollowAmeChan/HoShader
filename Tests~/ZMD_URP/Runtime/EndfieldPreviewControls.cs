@@ -8,7 +8,7 @@ namespace HoShader.ZMD.Tests
     {
         public Animator animator;
         public AnimationClip[] clips;
-        public new Camera camera;
+        public Camera camera;
         [Tooltip("Character root transform. Camera targets are measured upwards from this point.")]
         public Transform cameraTarget;
         public float fullHeight = 1.7f;

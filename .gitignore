@@ -67,3 +67,5 @@ _Release/fuzz-validation/
 !/Tests~/ZMD_URP/README.md
 !/Tests~/ZMD_URP/Editor/
 !/Tests~/ZMD_URP/Runtime/
+!/Tests~/ZMD_URP/Shaders/
+!/Tests~/ZMD_URP/Tools/

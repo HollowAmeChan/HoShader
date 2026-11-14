@@ -26,6 +26,8 @@
 & .\Tools~\Preview.ps1 -Action Build
 # 打开生成工程
 & .\Tools~\Preview.ps1 -Action Open
+# 在真实 GPU 上运行材质通道/透明/阴影/脸部 SDF 回归
+& .\Tools~\Preview.ps1 -Action MaterialChecks
 # 构建与运行 Windows 图形自检
 & .\Tools~\Preview.ps1 -Action Player
 & .\Tools~\Preview.ps1 -Action CheckPlayer

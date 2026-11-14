@@ -10,4 +10,6 @@ The isolated project is `UnityProject/`, the scene is `Assets/EndfieldPreview/En
 
 `EndfieldPreviewBuilder` creates a material-only pipeline with zero custom renderer features, assigns reconstructed materials, saves a real scene/AnimatorController and captures Forward / Forward+ / Deferred. `EndfieldPreviewControls` provides orbit, camera presets, clip switching, playback speed and scrubbing. `EndfieldPlayerBuild` and `EndfieldPlayerValidation` test the built artifact on a real graphics device, rather than treating an editor screenshot as a player test.
 
+`EndfieldMaterialChecks` is a separate GPU regression harness. It renders controlled probes for packed P channels, raw normals, alpha clip/transparent blending, emission, additional lights, Forward+, animated head-frame SDF and shader compiler errors. Run it through `Preview.ps1 -Action MaterialChecks`; the command disables Burst only to avoid an unrelated Unity 6 editor compiler crash and writes `UnityProject/TestResults/MaterialChecks/material-checks.json`.
+
 The user's supplied source material files are reference data, not authoritative original game shader output. The importer uses the correct `_BaseMap`, not stale `_MainTex` references to a different character. No original asset folder is modified.

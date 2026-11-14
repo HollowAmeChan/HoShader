@@ -20,10 +20,10 @@ namespace HoShader.ZMDURP.Editor
             new[] { "_MaterialType", "_BaseMap", "_BaseColor", "_Surface", "_AlphaClip", "_Cutoff", "_Cull" },
             new[] { "_BumpMap", "_BumpScale", "_NormalEncoding", "_PackedMap", "_UsePackedMap", "_Metallic", "_Roughness", "_OcclusionStrength" },
             new[] { "_DiffRampMap", "_UseDiffRamp", "_RampRow", "_ShadowColor", "_ShadowThreshold", "_ShadowSoftness", "_ReceiveShadows", "_DirectIntensity", "_IndirectIntensity", "_SkinShadowLUT", "_SkinLutStrength", "_SkinLutLayout", "_SkinLutFlipY" },
-            new[] { "_SDFLightmap", "_SDFMask", "_FaceShadowSoftness", "_FaceShadowOffset", "_FaceGeometryBlend" },
-            new[] { "_SpecRampMap", "_UseSpecRamp", "_SpecRampStrength", "_SpecColor", "_SpecularStrength", "_Anisotropy", "_AnisoShift", "_HairHighlightMap", "_HairHighlightStrength", "_HairSecondShift", "_HairSecondRoughness", "_HairSecondStrength", "_HairSecondColor" },
-            new[] { "_EyeParallax", "_EyeMatcap", "_EyeMatcapStrength", "_EmissionMap", "_EmissionColor", "_EmissionStrength" },
-            new[] { "_RimColor", "_RimPower", "_RimStrength" },
+            new[] { "_SDFLightmap", "_SDFMask", "_FaceShadowSoftness", "_FaceShadowOffset", "_FaceGeometryBlend", "_FaceSDFChannelMode", "_FaceSDFGooCenter", "_FaceSDFGooSharpness", "_FaceSDFForwardSign" },
+            new[] { "_SpecRampMap", "_UseSpecRamp", "_SpecRampStrength", "_SpecColor", "_SpecularStrength", "_Anisotropy", "_AnisoShift", "_HairHighlightMap", "_HairHighlightStrength", "_HairStrokeMap", "_HairStrokeScale", "_HairAnisoDirection", "_HairAnisoIntensity", "_HairSpecularLUT", "_HairSpecularLUTStrength", "_HairLineMap", "_HairLineAmount", "_HairLineValue", "_HairLineRange", "_HairLineIntensity", "_HairSecondShift", "_HairSecondRoughness", "_HairSecondStrength", "_HairSecondColor" },
+            new[] { "_EyeParallax", "_EyeMatcap", "_EyeMatcapStrength", "_EyeMatcapNormalScale", "_EyeHighlightColor", "_EyeHighlightStrength", "_EyeScatteringColor", "_EyeScatteringStrength", "_EmissionMap", "_EmissionColor", "_EmissionStrength" },
+            new[] { "_RimColor", "_RimPower", "_RimStrength", "_MatcapMap", "_MatcapColor", "_MatcapStrength", "_Iridescence", "_IridescencePower", "_SkinSSSColor", "_SkinSSSStrength", "_SkinSSSRange" },
             new[] { "_ExternalSelfShadow", "_ExternalScreenRim", "_ExternalHairShadow", "_ExternalGI" },
             new[] { "_DebugMode" }
         };
@@ -45,15 +45,27 @@ namespace HoShader.ZMDURP.Editor
             { "_SDFLightmap", new[] { "面部 SDF", "Face SDF" } }, { "_SDFMask", new[] { "面部 SDF 遮罩", "Face SDF Mask" } },
             { "_FaceShadowSoftness", new[] { "面部阴影过渡", "Face Shadow Softness" } }, { "_FaceShadowOffset", new[] { "面部阴影偏移", "Face Shadow Offset" } },
             { "_FaceGeometryBlend", new[] { "面部几何明暗混合", "Face Geometry Blend" } },
+            { "_FaceSDFChannelMode", new[] { "面部 SDF 通道模式", "Face SDF Channel Mode" } }, { "_FaceSDFGooCenter", new[] { "面部 SDF Goo 中心", "Face SDF Goo Center" } },
+            { "_FaceSDFGooSharpness", new[] { "面部 SDF Goo 锐度", "Face SDF Goo Sharpness" } }, { "_FaceSDFForwardSign", new[] { "面部 SDF 前向符号", "Face SDF Forward Sign" } },
             { "_SpecRampMap", new[] { "高光色带", "Specular Ramp" } }, { "_UseSpecRamp", new[] { "使用高光色带", "Use Specular Ramp" } },
             { "_SpecColor", new[] { "高光颜色", "Specular Color" } }, { "_SpecularStrength", new[] { "高光强度", "Specular Strength" } },
             { "_Anisotropy", new[] { "各向异性", "Anisotropy" } }, { "_AnisoShift", new[] { "各向异性偏移", "Anisotropy Shift" } },
             { "_HairHighlightMap", new[] { "头发高光贴图", "Hair Highlight Map" } }, { "_HairHighlightStrength", new[] { "头发高光强度", "Hair Highlight Strength" } },
+            { "_HairStrokeMap", new[] { "头发 Stroke 贴图", "Hair Stroke Map" } }, { "_HairStrokeScale", new[] { "头发 Stroke 强度", "Hair Stroke Scale" } },
+            { "_HairAnisoDirection", new[] { "头发各向异性方向", "Hair Anisotropy Direction" } }, { "_HairAnisoIntensity", new[] { "头发各向异性强度", "Hair Anisotropy Intensity" } },
+            { "_HairSpecularLUT", new[] { "头发高光 LUT", "Hair Specular LUT" } }, { "_HairSpecularLUTStrength", new[] { "头发 LUT 强度", "Hair LUT Strength" } },
+            { "_HairLineMap", new[] { "头发高光线条", "Hair Specular Line" } }, { "_HairLineAmount", new[] { "头发线条数量", "Hair Line Amount" } },
+            { "_HairLineValue", new[] { "头发线条位置", "Hair Line Value" } }, { "_HairLineRange", new[] { "头发线条范围", "Hair Line Range" } }, { "_HairLineIntensity", new[] { "头发线条强度", "Hair Line Intensity" } },
             { "_EyeParallax", new[] { "眼睛视差", "Eye Parallax" } }, { "_EyeMatcap", new[] { "眼睛 MatCap", "Eye MatCap" } },
             { "_EyeMatcapStrength", new[] { "眼睛 MatCap 强度", "Eye MatCap Strength" } },
+            { "_EyeMatcapNormalScale", new[] { "眼睛 MatCap 法线比例", "Eye MatCap Normal Scale" } }, { "_EyeHighlightColor", new[] { "眼睛高光颜色", "Eye Highlight Color" } },
+            { "_EyeHighlightStrength", new[] { "眼睛高光强度", "Eye Highlight Strength" } }, { "_EyeScatteringColor", new[] { "眼睛散射颜色", "Eye Scattering Color" } }, { "_EyeScatteringStrength", new[] { "眼睛散射强度", "Eye Scattering Strength" } },
             { "_EmissionMap", new[] { "自发光贴图", "Emission Map" } }, { "_EmissionColor", new[] { "自发光颜色", "Emission Color" } },
             { "_EmissionStrength", new[] { "自发光强度", "Emission Strength" } },
             { "_RimColor", new[] { "边缘光颜色", "Rim Color" } }, { "_RimPower", new[] { "边缘光收缩", "Rim Power" } }, { "_RimStrength", new[] { "边缘光强度", "Rim Strength" } },
+            { "_MatcapMap", new[] { "材质 MatCap", "Material MatCap" } }, { "_MatcapColor", new[] { "材质 MatCap 颜色", "Material MatCap Color" } }, { "_MatcapStrength", new[] { "材质 MatCap 强度", "Material MatCap Strength" } },
+            { "_Iridescence", new[] { "虹彩强度", "Iridescence" } }, { "_IridescencePower", new[] { "虹彩锐度", "Iridescence Power" } },
+            { "_SkinSSSColor", new[] { "皮肤次表面颜色", "Skin SSS Color" } }, { "_SkinSSSStrength", new[] { "皮肤次表面强度", "Skin SSS Strength" } }, { "_SkinSSSRange", new[] { "皮肤次表面范围", "Skin SSS Range" } },
             { "_ExternalSelfShadow", new[] { "外部自阴影", "External Self Shadow" } }, { "_ExternalScreenRim", new[] { "外部屏幕边缘光", "External Screen Rim" } },
             { "_ExternalHairShadow", new[] { "外部头发投影", "External Hair Shadow" } }, { "_ExternalGI", new[] { "外部间接光", "External GI" } },
             { "_Surface", new[] { "表面模式", "Surface" } }, { "_AlphaClip", new[] { "透明裁剪", "Alpha Clip" } }, { "_Cutoff", new[] { "裁剪阈值", "Cutoff" } },
@@ -99,23 +111,34 @@ namespace HoShader.ZMDURP.Editor
                 });
                 Section(3, "面部 SDF", "Face SDF", IsType(2), () =>
                 {
-                    Texture("_SDFLightmap"); Texture("_SDFMask"); Property("_FaceShadowSoftness"); Property("_FaceShadowOffset"); Property("_FaceGeometryBlend");
+                    Texture("_SDFLightmap"); Texture("_SDFMask"); Texture("_FaceHighlightMap");
+                    Property("_FaceHighlightRange"); Property("_FaceHighlightStrength");
+                    Property("_FaceShadowSoftness"); Property("_FaceShadowOffset"); Property("_FaceGeometryBlend");
+                    Property("_FaceSDFChannelMode"); Property("_FaceSDFGooCenter"); Property("_FaceSDFGooSharpness"); Property("_FaceSDFForwardSign");
                     EditorGUILayout.HelpBox(T("头部方向由角色绑定组件更新；SDF 不代替头发的独立投影。", "Head axes are updated by the character binding component. SDF does not replace a separate hair-shadow pass."), MessageType.Info);
                 });
                 Section(4, "高光与头发", "Specular & Hair", true, () =>
                 {
                     Texture("_SpecRampMap"); Property("_UseSpecRamp"); Property("_SpecRampStrength"); Property("_SpecColor"); Property("_SpecularStrength");
                     Property("_Anisotropy"); Property("_AnisoShift"); Texture("_HairHighlightMap", "_HairHighlightStrength");
+                    Texture("_HairStrokeMap", "_HairStrokeScale"); Property("_HairAnisoDirection"); Property("_HairAnisoIntensity");
+                    Texture("_HairSpecularLUT", "_HairSpecularLUTStrength");
+                    Texture("_HairLineMap"); Property("_HairLineAmount"); Property("_HairLineValue"); Property("_HairLineRange"); Property("_HairLineIntensity");
                     Property("_HairSecondShift"); Property("_HairSecondRoughness"); Property("_HairSecondStrength"); Property("_HairSecondColor");
                 });
                 Section(5, "眼睛与自发光", "Eye & Emission", IsType(4), () =>
                 {
                     Property("_EyeParallax"); Texture("_EyeMatcap", "_EyeMatcapStrength");
+                    Property("_EyeMatcapNormalScale"); Property("_EyeHighlightColor"); Property("_EyeHighlightStrength");
+                    Property("_EyeScatteringColor"); Property("_EyeScatteringStrength");
                     Texture("_EmissionMap", "_EmissionColor"); Property("_EmissionStrength");
                 });
                 Section(6, "材质边缘光", "Material Rim", false, () =>
                 {
                     Property("_RimColor"); Property("_RimPower"); Property("_RimStrength");
+                    Texture("_MatcapMap", "_MatcapColor"); Property("_MatcapStrength");
+                    Property("_Iridescence"); Property("_IridescencePower");
+                    Property("_SkinSSSColor"); Property("_SkinSSSStrength"); Property("_SkinSSSRange");
                 });
                 Section(7, "独立渲染扩展接口", "Renderer Extension Inputs", false, () =>
                 {

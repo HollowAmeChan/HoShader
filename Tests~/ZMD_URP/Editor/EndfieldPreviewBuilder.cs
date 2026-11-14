@@ -37,6 +37,7 @@ namespace HoShader.ZMD.Tests
                 ShaderUtil.allowAsyncCompilation = false;
                 results = Path.GetFullPath("TestResults/Endfield");
                 Directory.CreateDirectory(results);
+                if(File.Exists(Path.Combine(results,"failure.txt")))File.Delete(Path.Combine(results,"failure.txt"));
                 if(AssetDatabase.IsValidFolder(Generated))AssetDatabase.DeleteAsset(Generated);
                 Directory.CreateDirectory(Generated + "/Materials");
                 AssetDatabase.Refresh();
@@ -47,6 +48,7 @@ namespace HoShader.ZMD.Tests
                 PlayerSettings.defaultScreenHeight = 900;
                 PlayerSettings.runInBackground = true;
                 ImportTextures();
+                ImportStageTextures();
                 var prepared = AssetDatabase.FindAssets("t:AnimationClip", new[] { "Assets/EndfieldLocal/Prepared" })
                     .Select(g => AssetDatabase.LoadAssetAtPath<AnimationClip>(AssetDatabase.GUIDToAssetPath(g))).Where(c => c != null).ToArray();
                 if (prepared.Length < 3)
@@ -85,6 +87,28 @@ namespace HoShader.ZMD.Tests
             }
         }
 
+        static void ImportStageTextures()
+        {
+            const string root = "Assets/EndfieldLocal/MenuStage/Textures";
+            if (!AssetDatabase.IsValidFolder(root)) return;
+            foreach (string guid in AssetDatabase.FindAssets("t:Texture2D", new[] { root }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+                if (importer == null) continue;
+                string name = Path.GetFileNameWithoutExtension(path);
+                importer.textureType = TextureImporterType.Default;
+                importer.sRGBTexture = !name.Equals("GroundPattern", StringComparison.OrdinalIgnoreCase);
+                importer.isReadable = name.Equals("EndfieldEnvironment003", StringComparison.OrdinalIgnoreCase);
+                importer.alphaSource = TextureImporterAlphaSource.FromInput;
+                importer.textureCompression = TextureImporterCompression.Uncompressed;
+                importer.mipmapEnabled = false;
+                importer.wrapMode = name.Equals("GroundPattern", StringComparison.OrdinalIgnoreCase)
+                    ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
+                importer.SaveAndReimport();
+            }
+        }
+
         static void CreatePipeline()
         {
             rendererData = ScriptableObject.CreateInstance<UniversalRendererData>();
@@ -110,9 +134,9 @@ namespace HoShader.ZMD.Tests
             QualitySettings.shadowResolution = UnityEngine.ShadowResolution.High;
             QualitySettings.vSyncCount = 1;
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.34f,0.38f,0.45f);
-            RenderSettings.ambientEquatorColor = new Color(0.18f,0.20f,0.24f);
-            RenderSettings.ambientGroundColor = new Color(0.10f,0.095f,0.09f);
+            RenderSettings.ambientSkyColor = new Color(0.24f,0.26f,0.28f);
+            RenderSettings.ambientEquatorColor = new Color(0.16f,0.17f,0.18f);
+            RenderSettings.ambientGroundColor = new Color(0.08f,0.08f,0.08f);
             RenderSettings.ambientIntensity = 1;
             RenderSettings.fog = false;
             CreateStudioReflection();
@@ -123,6 +147,8 @@ namespace HoShader.ZMD.Tests
         {
             const int size=64;
             var cube=new Cubemap(size,TextureFormat.RGBAHalf,true){name="Neutral softbox reflection"};
+            var environment=AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/EndfieldLocal/MenuStage/Textures/EndfieldEnvironment003.png");
+            bool usedSourceEnvironment=environment!=null && environment.isReadable;
             for(int face=0;face<6;face++)
             {
                 var colors=new Color[size*size];
@@ -131,14 +157,36 @@ namespace HoShader.ZMD.Tests
                     float u=(x+0.5f)/size*2-1,v=(y+0.5f)/size*2-1;
                     Vector3 d=face==0?new Vector3(1,-v,-u):face==1?new Vector3(-1,-v,u):face==2?new Vector3(u,1,v):face==3?new Vector3(u,-1,-v):face==4?new Vector3(u,-v,1):new Vector3(-u,-v,-1);
                     d.Normalize();
-                    Color c=Color.Lerp(new Color(.06f,.065f,.075f),new Color(.45f,.48f,.52f),d.y*.5f+.5f);
-                    float keyBox=Mathf.Pow(Mathf.Max(0,Vector3.Dot(d,new Vector3(-.5f,.7f,.5f).normalized)),28);
-                    float fillBox=Mathf.Pow(Mathf.Max(0,Vector3.Dot(d,new Vector3(.8f,.2f,-.3f).normalized)),38);
-                    colors[y*size+x]=c+Color.white*(keyBox*2.5f+fillBox);
+                    if (usedSourceEnvironment)
+                    {
+                        // The supplied stage uses a dry equirectangular environment for non-camera rays.
+                        float longitude=Mathf.Atan2(d.z,d.x)+EndfieldMenuStage.SourceEnvironmentRotationDegrees*Mathf.Deg2Rad;
+                        float latitude=Mathf.Asin(Mathf.Clamp(d.y,-1,1));
+                        float eu=longitude/(2*Mathf.PI)+0.5f;
+                        float ev=0.5f-latitude/Mathf.PI;
+                        eu=Mathf.Repeat(eu,1); ev=Mathf.Clamp01(ev);
+                        Color source=environment.GetPixelBilinear(eu,ev);
+                        // The packed source is an sRGB LDR panorama; convert it to
+                        // linear cubemap values before the HDRP/URP reflection sample.
+                        source.r=Mathf.GammaToLinearSpace(source.r);
+                        source.g=Mathf.GammaToLinearSpace(source.g);
+                        source.b=Mathf.GammaToLinearSpace(source.b);
+                        float lum=source.r*0.2126f+source.g*0.7152f+source.b*0.0722f;
+                        source=Color.Lerp(new Color(lum,lum,lum),source,0.9f)*1.2f*1.1f;
+                        colors[y*size+x]=source;
+                    }
+                    else
+                    {
+                        Color c=Color.Lerp(new Color(.06f,.065f,.075f),new Color(.45f,.48f,.52f),d.y*.5f+.5f);
+                        float keyBox=Mathf.Pow(Mathf.Max(0,Vector3.Dot(d,new Vector3(-.5f,.7f,.5f).normalized)),28);
+                        float fillBox=Mathf.Pow(Mathf.Max(0,Vector3.Dot(d,new Vector3(.8f,.2f,-.3f).normalized)),38);
+                        colors[y*size+x]=c+Color.white*(keyBox*2.5f+fillBox);
+                    }
                 }
                 cube.SetPixels(colors,(CubemapFace)face);
             }
             cube.Apply(true,false);
+            cube.name=usedSourceEnvironment?"Endfield dry environment reflection":"Neutral softbox reflection";
             AssetDatabase.CreateAsset(cube,Generated+"/StudioReflection.cubemap");
             RenderSettings.defaultReflectionMode=DefaultReflectionMode.Custom;
             RenderSettings.customReflectionTexture=cube;
@@ -149,26 +197,20 @@ namespace HoShader.ZMD.Tests
         static void CreateStage()
         {
             key = new GameObject("Key - neutral softbox",typeof(Light)).GetComponent<Light>();
-            key.type = LightType.Directional;
-            key.color = new Color(1.0f,0.94f,0.88f);
-            key.intensity = 1.4f;
-            key.shadows = LightShadows.Soft;
+            EndfieldMenuStage.ConfigureSourceKey(key);
             key.shadowBias = 0.035f;
             key.shadowNormalBias = 0.15f;
-            key.transform.rotation = Quaternion.Euler(35,-35,0);
-            var fill = new GameObject("Fill - cool",typeof(Light)).GetComponent<Light>();
-            fill.type = LightType.Directional; fill.color = new Color(0.65f,0.77f,1); fill.intensity = 0.35f;
-            fill.transform.rotation = Quaternion.Euler(15,130,0);
-            var floor = GameObject.CreatePrimitive(PrimitiveType.Plane);
-            floor.name = "Neutral studio ground";
-            floor.transform.localScale = Vector3.one * 3;
-            var floorMat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
-            floorMat.SetColor("_BaseColor",new Color(0.19f,0.22f,0.26f)); floorMat.SetFloat("_Smoothness",0.25f);
-            AssetDatabase.CreateAsset(floorMat,Generated + "/StudioFloor.mat");
-            floor.GetComponent<Renderer>().sharedMaterial = floorMat;
+            var stageShader=Shader.Find("Hidden/HoShader/Endfield/MenuStage");
+            Check(stageShader!=null,"Local Endfield menu stage shader imported");
+            var groundMat=new Material(stageShader){name="XIYAG menu ground"};
+            groundMat.SetTexture("_PatternMap",AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/EndfieldLocal/MenuStage/Textures/GroundPattern.png"));
+            AssetDatabase.CreateAsset(groundMat,Generated+"/MenuGround.mat");
+            var backdropMat=new Material(stageShader){name="XIYAG menu gray gradient"};backdropMat.SetFloat("_StageMode",1);
+            AssetDatabase.CreateAsset(backdropMat,Generated+"/MenuBackdrop.mat");
+            EndfieldMenuStage.CreateStage(groundMat,backdropMat,"Assets/EndfieldLocal/MenuStage/EndfieldUIStage.fbx");
             camera = new GameObject("Preview Camera",typeof(Camera),typeof(UniversalAdditionalCameraData)).GetComponent<Camera>();
             camera.tag = "MainCamera";
-            camera.nearClipPlane = 0.05f; camera.farClipPlane = 40;
+            EndfieldMenuStage.ConfigureSourceCamera(camera);
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = new Color(0.12f,0.15f,0.19f);
             camera.fieldOfView = 28;
@@ -177,6 +219,7 @@ namespace HoShader.ZMD.Tests
             data.renderPostProcessing = true;
             var profile = ScriptableObject.CreateInstance<VolumeProfile>();
             profile.Add<Tonemapping>().mode.Override(TonemappingMode.Neutral);
+            var grading=profile.Add<ColorAdjustments>();grading.postExposure.Override(0.1f);grading.contrast.Override(8);
             var bloom = profile.Add<Bloom>(); bloom.intensity.Override(0.12f); bloom.threshold.Override(1.2f);
             AssetDatabase.CreateAsset(profile,Generated + "/StudioVolume.asset");
             var volume = new GameObject("Neutral tone mapping",typeof(Volume)).GetComponent<Volume>();
@@ -185,6 +228,34 @@ namespace HoShader.ZMD.Tests
 
         static Texture2D Tex(string name) => AssetDatabase.LoadAssetAtPath<Texture2D>(Source + "/Texture/" + name + ".png");
         static void SetTex(Material m,string slot,string name) { var t=Tex(name); if(t!=null)m.SetTexture(slot,t); }
+        static bool TrySourceFloat(Material source,string property,out float value)
+        {
+            value=0;
+            if(source==null)return false;
+            var floats=new SerializedObject(source).FindProperty("m_SavedProperties.m_Floats");
+            for(int i=0;i<floats.arraySize;i++)
+            {
+                var entry=floats.GetArrayElementAtIndex(i);
+                if(entry.FindPropertyRelative("first").stringValue!=property)continue;
+                value=entry.FindPropertyRelative("second").floatValue;
+                return true;
+            }
+            return false;
+        }
+        static bool TrySourceColor(Material source,string property,out Color value)
+        {
+            value=Color.white;
+            if(source==null)return false;
+            var colors=new SerializedObject(source).FindProperty("m_SavedProperties.m_Colors");
+            for(int i=0;i<colors.arraySize;i++)
+            {
+                var entry=colors.GetArrayElementAtIndex(i);
+                if(entry.FindPropertyRelative("first").stringValue!=property)continue;
+                value=entry.FindPropertyRelative("second").colorValue;
+                return true;
+            }
+            return false;
+        }
         static void SetSourceTexture(Material source,Material target,string original,string destination)
         {
             if(source==null)return;
@@ -193,8 +264,16 @@ namespace HoShader.ZMD.Tests
             {
                 var entry=entries.GetArrayElementAtIndex(i);
                 if(entry.FindPropertyRelative("first").stringValue!=original)continue;
-                var texture=entry.FindPropertyRelative("second.m_Texture").objectReferenceValue as Texture;
+                var second=entry.FindPropertyRelative("second");
+                var texture=second.FindPropertyRelative("m_Texture").objectReferenceValue as Texture;
                 if(texture!=null)target.SetTexture(destination,texture);
+                var scale=second.FindPropertyRelative("m_Scale");
+                var offset=second.FindPropertyRelative("m_Offset");
+                if(scale!=null && offset!=null)
+                {
+                    target.SetTextureScale(destination,new Vector2(scale.vector4Value.x,scale.vector4Value.y));
+                    target.SetTextureOffset(destination,new Vector2(offset.vector4Value.x,offset.vector4Value.y));
+                }
                 return;
             }
         }
@@ -204,7 +283,8 @@ namespace HoShader.ZMD.Tests
             var m=new Material(Shader.Find("HoShader/Endfield/URP/Character")){name=name+"_ZMD"};
             foreach(var map in new[]{new[]{"_BaseMap","_BaseMap"},new[]{"_NormalMap","_BumpMap"},new[]{"_MetallicGlossMap","_PackedMap"},
                 new[]{"_DiffuseRampTex","_DiffRampMap"},new[]{"_SpecularRampTex","_SpecRampMap"},new[]{"_SpecRampTex","_SpecRampMap"},
-                new[]{"_SDFLightmap","_SDFLightmap"},new[]{"_SDFMask","_SDFMask"}})
+                new[]{"_SDFLightmap","_SDFLightmap"},new[]{"_SDFMask","_SDFMask"},new[]{"_HairLineTex","_HairLineMap"},
+                new[]{"_HighLightRangeTex","_FaceHighlightMap"}})
                 SetSourceTexture(source,m,map[0],map[1]);
             int type=name.Contains("face")?2:name.Contains("hair_01")?3:name.Contains("iris")?4:name.Contains("body")?0:1;
             m.SetFloat("_MaterialType",type);
@@ -217,18 +297,37 @@ namespace HoShader.ZMD.Tests
             m.SetFloat("_SpecularStrength",type==2?0.08f:type==0?0.3f:type==3?1.3f:0.7f);
             m.SetFloat("_IndirectIntensity",1);
             m.SetFloat("_RimStrength",0.035f);
+            if(TrySourceColor(source,"_BaseColor",out var baseColor))m.SetColor("_BaseColor",baseColor);
+            if(TrySourceColor(source,"_SpecColor",out var specColor))m.SetColor("_SpecColor",specColor);
+            if(TrySourceColor(source,"_ShadowCol",out var shadowColor))m.SetColor("_ShadowColor",shadowColor);
+            if(TrySourceFloat(source,"_MetallicScale",out var metallicScale))m.SetFloat("_Metallic",metallicScale);
+            if(TrySourceFloat(source,"_Smoothness",out var smoothness) && m.GetTexture("_PackedMap")==null)
+                m.SetFloat("_Roughness",Mathf.Clamp01(1f-smoothness));
             if(type==1)m.SetColor("_ShadowColor",new Color(0.55f,0.58f,0.62f));
-            if(type==0){SetTex(m,"_DiffRampMap","T_actor_common_body_01_RD");m.SetFloat("_UseDiffRamp",m.GetTexture("_DiffRampMap")!=null?1:0);}
+            if(type==0){SetTex(m,"_DiffRampMap","T_actor_common_body_01_RD");m.SetFloat("_UseDiffRamp",m.GetTexture("_DiffRampMap")!=null?1:0);SetTex(m,"_SkinShadowLUT","T_actor_common_femaleskincolor02_lut_D");m.SetFloat("_SkinLutStrength",m.GetTexture("_SkinShadowLUT")!=null?.35f:0);}
             if(type==2)
             {
                 SetTex(m,"_DiffRampMap","T_actor_common_face_01_RD");
+                if(m.GetTexture("_FaceHighlightMap")==null)SetTex(m,"_FaceHighlightMap","T_actor_common_face_01_hl_M");
                 m.SetFloat("_UseDiffRamp",0); // Skin LUT composition is not equivalent to multiplying the ramp's RGB.
                 m.SetColor("_ShadowColor",new Color(0.76f,0.62f,0.60f));
                 m.SetFloat("_ReceiveShadows",0.25f);
                 m.SetFloat("_FaceShadowSoftness",0.035f);
+                SetTex(m,"_SkinShadowLUT","T_actor_common_femaleskincolor02_lut_D");m.SetFloat("_SkinLutStrength",m.GetTexture("_SkinShadowLUT")!=null?.42f:0);
             }
-            if(type==3){m.SetFloat("_Roughness",0.65f);m.SetFloat("_Anisotropy",0.9f);m.SetFloat("_UseSpecRamp",1);}
-            if(type==4){SetTex(m,"_BaseMap","T_actor_endminf_iris_01_D");m.SetFloat("_Roughness",0.17f);m.SetFloat("_UsePackedMap",0);m.SetFloat("_ReceiveShadows",0.25f);m.SetFloat("_SpecularStrength",0.05f);SetTex(m,"_EyeMatcap","T_actor_common_matcap_04_D");m.SetFloat("_EyeMatcapStrength",0.12f);}
+            if(type==3)
+            {
+                m.SetFloat("_Roughness",0.65f);m.SetFloat("_Anisotropy",0.9f);m.SetFloat("_UseSpecRamp",1);
+                if(TrySourceFloat(source,"_HairLineStrength",out var lineStrength))m.SetFloat("_HairLineIntensity",lineStrength);
+                if(TrySourceFloat(source,"_FstSpecularShift",out var firstShift))m.SetFloat("_AnisoShift",firstShift);
+                if(TrySourceFloat(source,"_SecSpecularShift",out var secondShift))m.SetFloat("_HairSecondShift",secondShift);
+                if(TrySourceFloat(source,"_SecSpecularStrength",out var secondStrength))m.SetFloat("_HairSecondStrength",secondStrength);
+                if(TrySourceFloat(source,"_ProceduralHairlineCount",out var lineCount))m.SetFloat("_HairLineAmount",lineCount);
+                if(TrySourceFloat(source,"_HairlineAnisoStrength",out var lineAniso))m.SetFloat("_HairAnisoIntensity",lineAniso);
+            }
+            if(type==2 && TrySourceFloat(source,"_HighLightRange",out var highlightRange))
+                m.SetFloat("_FaceHighlightRange",highlightRange);
+            if(type==4){if(m.GetTexture("_BaseMap")==null)SetTex(m,"_BaseMap","T_actor_endminf_iris_01_D");m.SetFloat("_Roughness",0.17f);m.SetFloat("_UsePackedMap",0);m.SetFloat("_ReceiveShadows",0.25f);m.SetFloat("_SpecularStrength",0.05f);SetTex(m,"_EyeMatcap","T_actor_common_matcap_04_D");m.SetFloat("_EyeMatcapStrength",0.12f);}
             if(name.Contains("brow")){m.SetFloat("_AlphaClip",1);m.SetFloat("_Cutoff",0.25f);m.SetFloat("_Cull",0);m.SetFloat("_SpecularStrength",0);}
             if(name.Contains("shadow_common"))
             {
@@ -300,10 +399,17 @@ namespace HoShader.ZMD.Tests
         {var animator=character.GetComponent<Animator>();animator.enabled=false;clips[0].SampleAnimation(character,time);character.GetComponent<EndfieldHeadBasis>()?.Apply();}
         static void SetCamera(bool portrait,float yaw)
         {
-            var b=Bounds();var target=new Vector3(b.center.x,portrait?b.max.y-0.22f:b.center.y,b.center.z);
-            float distance=portrait?1.2f:4.1f;
-            camera.transform.position=target+Quaternion.Euler(portrait?0:1,yaw,0)*new Vector3(0,0,distance);
-            camera.transform.LookAt(target);
+            EndfieldMenuStage.ConfigureSourceCamera(camera,portrait?EndfieldMenuStage.CameraPreset.ActiveClosePortrait:EndfieldMenuStage.CameraPreset.FullPortrait);
+            if(!portrait)
+            {
+                var b=Bounds(); var target=new Vector3(b.center.x,Mathf.Lerp(b.min.y,b.max.y,.52f),b.center.z);
+                Vector3 direction=camera.transform.forward;
+                // Keep the full 1.70 m body inside the source 36.24 deg vertical
+                // portrait framing while leaving a small margin for animation sway.
+                camera.transform.position=target-direction*3.0f;
+                camera.transform.LookAt(target);
+            }
+            if(Mathf.Abs(yaw)>0.01f){var b=Bounds();var target=new Vector3(b.center.x,portrait?b.max.y-0.22f:b.center.y,b.center.z);camera.transform.RotateAround(target,Vector3.up,yaw);camera.transform.LookAt(target);}
         }
         static void Tick()
         {
@@ -321,6 +427,18 @@ namespace HoShader.ZMD.Tests
                 if(stage==1){Sample(1.5f);Capture("04-motion-second-pose",false,0);rendererData.renderingMode=RenderingMode.ForwardPlus;rendererData.SetDirty();}
                 if(stage==4){Capture("05-forwardplus",false,0);rendererData.renderingMode=RenderingMode.Deferred;rendererData.SetDirty();}
                 if(stage==7){Capture("06-deferred",false,0);rendererData.renderingMode=RenderingMode.Forward;rendererData.SetDirty();}
+                if(stage==8)
+                {
+                    foreach(int mode in new[]{1,2,4,5,9,10}){foreach(var m in materials)m.SetFloat("_DebugMode",mode);Capture("debug-"+mode,false,0);}
+                    foreach(var m in materials)m.SetFloat("_DebugMode",0);
+                }
+                if(stage==9)
+                {
+                    var weights=materials.Select(m=>m.GetFloat("_ReceiveShadows")).ToArray();
+                    foreach(var m in materials)m.SetFloat("_ReceiveShadows",0);
+                    Capture("diagnostic-no-scene-shadow",true,0);
+                    for(int i=0;i<materials.Length;i++)materials[i].SetFloat("_ReceiveShadows",weights[i]);
+                }
                 if(stage==10)
                 {
                     foreach(var m in materials)
@@ -346,7 +464,7 @@ namespace HoShader.ZMD.Tests
         {
             SetCamera(portrait,yaw);
             int width=portrait?1000:1200,height=portrait?1000:1400;
-            var rt=new RenderTexture(width,height,24,RenderTextureFormat.ARGBHalf);rt.Create();
+            var rt=new RenderTexture(width,height,24,RenderTextureFormat.ARGBHalf){antiAliasing=4};rt.Create();
             RenderPipeline.SubmitRenderRequest(camera,new UniversalRenderPipeline.SingleCameraRequest{destination=rt});
             var previous=RenderTexture.active;RenderTexture.active=rt;
             var read=new Texture2D(width,height,TextureFormat.RGBAFloat,false,true);

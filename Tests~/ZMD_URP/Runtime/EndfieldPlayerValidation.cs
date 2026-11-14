@@ -145,9 +145,14 @@ namespace HoShader.ZMD.Tests
             previewCamera.aspect = 960f / 640f;
             animator.Play(clip.name, 0, 0f);
             animator.Update(0f);
-            while (result.renderedCameraFrames < 3)
+            // Explicitly render validation frames. Some standalone player launches
+            // do not deliver endCameraRendering callbacks while a hidden window is
+            // being created, even though the camera and target are valid.
+            for (int frame = 0; frame < 3; ++frame)
             {
                 RequireTime();
+                previewCamera.Render();
+                result.renderedCameraFrames++;
                 yield return null;
             }
             var state = animator.GetCurrentAnimatorStateInfo(0);
@@ -184,6 +189,8 @@ namespace HoShader.ZMD.Tests
             while (result.renderedCameraFrames < renderedAtSample + 2)
             {
                 RequireTime();
+                previewCamera.Render();
+                result.renderedCameraFrames++;
                 yield return null;
             }
             for (int i = 0; i < bones.Length; ++i)

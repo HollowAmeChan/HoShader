@@ -33,22 +33,39 @@ half EndfieldFaceSDF(float2 uv, half3 lightDirection)
     half3 planarLight = dot(projectedLight,projectedLight) > 0.0001h ? normalize(projectedLight) : f;
     half side = dot(planarLight, r);
     float2 sampleUV = float2(side < 0 ? 1.0 - uv.x : uv.x, uv.y);
-    half2 fields = SAMPLE_TEXTURE2D(_SDFLightmap, sampler_SDFLightmap, sampleUV).rg;
-    half sdf = (fields.r + fields.g) * 0.5h;
-    half threshold = acos(clamp(dot(planarLight,f),-1.0h,1.0h)) / PI + _FaceShadowOffset;
-    half shade = smoothstep(threshold - _FaceShadowSoftness, threshold + _FaceShadowSoftness, sdf);
-    return shade;
+    half2 fields = SAMPLE_TEXTURE2D_LOD(_SDFLightmap, sampler_SDFLightmap, sampleUV, 0).rg;
+    half frontDot = dot(planarLight, f) * (_FaceSDFForwardSign > 0.5h ? -1.0h : 1.0h);
+    half frontMask = 1.0h - smoothstep(frontDot - _FaceShadowSoftness,
+        frontDot + _FaceShadowSoftness, 1.0h - fields.g);
+    half backCoord = saturate(frontDot * 0.5h + 0.5h);
+    half backMask = 1.0h - smoothstep(backCoord - _FaceShadowSoftness,
+        min(backCoord + _FaceShadowSoftness, 1.0h), 1.0h - fields.r);
+    half averageMask = smoothstep(
+        acos(clamp(frontDot, -1.0h, 1.0h)) / PI + _FaceShadowOffset - _FaceShadowSoftness,
+        acos(clamp(frontDot, -1.0h, 1.0h)) / PI + _FaceShadowOffset + _FaceShadowSoftness,
+        (fields.r + fields.g) * 0.5h);
+    half angle01 = abs(atan2(dot(planarLight, r), frontDot)) / PI;
+    half gooCenter = angle01 + _FaceSDFGooCenter;
+    half gooDenominator = 1.0h + pow(100000.0h,
+        -3.0h * max(_FaceSDFGooSharpness, 0.05h) * ((fields.r + fields.g) * 0.5h - gooCenter));
+    half gooMask = saturate(rcp(max(gooDenominator, 0.0001h)));
+    half frontOrBack = step(0.0h, frontDot);
+    half channelMask = lerp(backMask, frontMask, frontOrBack);
+    if (_FaceSDFChannelMode > 1.5h) return gooMask;
+    if (_FaceSDFChannelMode > 0.5h) return averageMask;
+    return channelMask;
 }
 half3 EndfieldRamp(half grade)
 {
+    half3 result = lerp(_ShadowColor.rgb, 1.0h.xxx,
+        smoothstep(_ShadowThreshold - _ShadowSoftness, _ShadowThreshold + _ShadowSoftness, grade));
     if (_UseDiffRamp > 0.5h)
     {
-        half4 response = SAMPLE_TEXTURE2D(_DiffRampMap, sampler_LinearClamp, float2(saturate(grade), _RampRow));
+        half4 response = SAMPLE_TEXTURE2D_LOD(_DiffRampMap, sampler_LinearClamp, float2(saturate(grade), _RampRow), 0);
         // RGB is chromatic shade; alpha restores the unshaded material rather than becoming opacity.
-        return lerp(response.rgb,1.0h.xxx,response.a);
+        result = lerp(response.rgb,1.0h.xxx,response.a);
     }
-    half t = smoothstep(_ShadowThreshold - _ShadowSoftness, _ShadowThreshold + _ShadowSoftness, grade);
-    return lerp(_ShadowColor.rgb, 1.0h.xxx, t);
+    return result;
 }
 half3 EndfieldSpecular(EndfieldSurface s, Light light)
 {
@@ -69,21 +86,38 @@ half3 EndfieldSpecular(EndfieldSurface s, Light light)
     half3 secondary = 0;
     if (_MaterialType > 2.5h && _MaterialType < 3.5h)
     {
-        half3 strand = SafeNormalize(s.tangent + s.normal * _AnisoShift);
+        half4 stroke = SAMPLE_TEXTURE2D_LOD(_HairStrokeMap, sampler_HairStrokeMap, s.uv, 0);
+        half strokeAniso = saturate(stroke.r * _HairStrokeScale);
+        half strokeShift = (stroke.g * 2.0h - 1.0h) * _HairStrokeScale * 0.1h;
+        half3 strand = SafeNormalize(s.tangent + s.normal * (_AnisoShift + _HairAnisoDirection * 0.1h));
         half th = dot(strand,h);
         half sinTH = sqrt(saturate(1.0h-th*th));
-        half anisotropic = pow(sinTH, lerp(128.0h, 8.0h, rough)) * smoothstep(-0.25h,0.5h,nl);
-        half strandMask = SAMPLE_TEXTURE2D(_HairHighlightMap, sampler_HairHighlightMap, s.uv).r;
-        lobe = lerp(lobe, anisotropic * (1.0h + _HairHighlightStrength * strandMask), _Anisotropy);
-        half3 secondStrand = SafeNormalize(s.tangent + s.normal * _HairSecondShift);
+        half anisotropic = pow(sinTH, lerp(128.0h, 8.0h, rough))
+            * smoothstep(-0.25h,0.5h,nl);
+        half strandMask = SAMPLE_TEXTURE2D_LOD(_HairHighlightMap, sampler_HairHighlightMap, s.uv, 0).r;
+        lobe += anisotropic * (1.0h + _HairHighlightStrength * strandMask)
+            * saturate(_Anisotropy + strokeAniso * _HairAnisoIntensity);
+        half3 secondStrand = SafeNormalize(s.tangent + s.normal * (_HairSecondShift + strokeShift));
         half secondTH = dot(secondStrand,h);
         half secondLobe = pow(sqrt(saturate(1.0h-secondTH*secondTH)),lerp(128.0h,8.0h,_HairSecondRoughness));
         secondary = secondLobe * _HairSecondStrength * _HairSecondColor.rgb * fresnel * smoothstep(-0.25h,0.5h,nl);
+        if (_HairSpecularLUTStrength > 0.0h)
+        {
+            half2 lutUV = half2(saturate(sinTH), saturate(dot(s.normal, s.view)));
+            half3 lut = SAMPLE_TEXTURE2D_LOD(_HairSpecularLUT, sampler_HairSpecularLUT, lutUV, 0).rgb;
+            secondary += lut * _HairSpecularLUTStrength * fresnel * smoothstep(0.0h, 0.35h, nl);
+        }
+        if (_HairLineIntensity > 0.0h)
+        {
+            half lineMask = SAMPLE_TEXTURE2D_LOD(_HairLineMap, sampler_HairLineMap, TRANSFORM_TEX(s.uv,_HairLineMap), 0).r;
+            half lineValue = pow(saturate(abs(dot(strand,h)) + _HairLineRange), max(_HairLineAmount, 1.0h));
+            secondary += lineValue * lineMask * _HairLineIntensity * _SpecColor.rgb;
+        }
     }
     half3 spec = (fresnel * lobe + secondary) * _SpecularStrength;
     if (_UseSpecRamp > 0.5h)
     {
-        half3 ramp = SAMPLE_TEXTURE2D(_SpecRampMap, sampler_LinearClamp, float2(nh,rough)).rgb;
+        half3 ramp = SAMPLE_TEXTURE2D_LOD(_SpecRampMap, sampler_LinearClamp, float2(nh,rough), 0).rgb;
         spec *= lerp(1.0h.xxx,ramp,_SpecRampStrength);
     }
     return spec;
@@ -95,7 +129,7 @@ void EndfieldEvaluateLight(EndfieldSurface s, Light light, half externalShadow,
     half grade = saturate(dot(s.diffuseNormal,light.direction)*0.5h+0.5h);
     if (_MaterialType > 1.5h && _MaterialType < 2.5h)
     {
-        half geometryWeight = SAMPLE_TEXTURE2D(_SDFMask,sampler_SDFMask,s.uv).g * _FaceGeometryBlend;
+        half geometryWeight = SAMPLE_TEXTURE2D_LOD(_SDFMask,sampler_SDFMask,s.uv,0).g * _FaceGeometryBlend;
         grade = min(EndfieldFaceSDF(s.uv,light.direction),lerp(1.0h,grade,geometryWeight));
     }
     half3 radiance = light.color * light.distanceAttenuation * _DirectIntensity;
@@ -107,6 +141,14 @@ void EndfieldEvaluateLight(EndfieldSurface s, Light light, half externalShadow,
         diffuseColor = lerp(diffuseColor,lerp(skinShade,s.albedo,shade),_SkinLutStrength);
     }
     diffuse = diffuseColor * (1.0h-s.metallic) * radiance;
+    if ((_MaterialType < 0.5h || (_MaterialType > 1.5h && _MaterialType < 2.5h)) && _SkinSSSStrength > 0.0h)
+    {
+        half backLight = saturate(-dot(s.normal, light.direction));
+        half viewFade = pow(1.0h - saturate(dot(s.normal, s.view)), 0.35h);
+        half sss = pow(backLight, lerp(4.0h, 1.0h, saturate(_SkinSSSRange)))
+            * _SkinSSSStrength * viewFade;
+        diffuse += s.albedo * _SkinSSSColor.rgb * sss * radiance * 0.5h;
+    }
     specular = EndfieldSpecular(s, light) * radiance * visibility;
 }
 half4 EndfieldFragment(EndfieldVaryings input) : SV_Target
@@ -209,10 +251,38 @@ half4 EndfieldFragment(EndfieldVaryings input) : SV_Target
     half3 emission = SAMPLE_TEXTURE2D(_EmissionMap,sampler_EmissionMap,s.uv).rgb * _EmissionColor.rgb * _EmissionStrength;
     half3 rim = _RimColor.rgb * pow(1.0h-saturate(dot(s.normal,s.view)),_RimPower) * _RimStrength;
     half3 color = diffuse + specular + indirect + emission + rim + externalRim;
+    if (_MaterialType > 1.5h && _MaterialType < 2.5h && _FaceHighlightStrength > 0.0h)
+    {
+        half mask = SAMPLE_TEXTURE2D_LOD(_FaceHighlightMap,sampler_FaceHighlightMap,s.uv,0).r;
+        half3 halfVector = SafeNormalize(mainLight.direction + s.view);
+        half highlight = pow(saturate(dot(s.normal,halfVector)),1.0h/max(_FaceHighlightRange,0.001h));
+        color += mask * highlight * _FaceHighlightStrength * _SpecColor.rgb;
+    }
     if (_MaterialType > 3.5h && _MaterialType < 4.5h)
     {
         half3 vn = TransformWorldToViewDir(s.normal);
-        color += SAMPLE_TEXTURE2D(_EyeMatcap,sampler_LinearClamp,vn.xy*0.5h+0.5h).rgb*_EyeMatcapStrength;
+        half2 matcapUV = vn.xy * (0.5h * _EyeMatcapNormalScale) + 0.5h;
+        color += SAMPLE_TEXTURE2D(_EyeMatcap,sampler_LinearClamp,matcapUV).rgb*_EyeMatcapStrength;
+        half3 eyeHalf = SafeNormalize(mainLight.direction + s.view);
+        half eyeHighlight = pow(saturate(dot(s.normal, eyeHalf)), 48.0h)
+            * _EyeHighlightStrength;
+        half eyeScatter = pow(1.0h - saturate(dot(s.normal, s.view)), 2.0h)
+            * saturate(-dot(s.normal, mainLight.direction)) * _EyeScatteringStrength;
+        color += _EyeHighlightColor.rgb * eyeHighlight + _EyeScatteringColor.rgb * eyeScatter;
+    }
+    if (_MaterialType < 1.5h && _MatcapStrength > 0.0h)
+    {
+        half3 reflection = reflect(-s.view, s.normal);
+        half3 viewReflection = TransformWorldToViewDir(reflection);
+        half2 matcapUV = saturate(viewReflection.xy * 0.5h + 0.5h);
+        half3 matcap = SAMPLE_TEXTURE2D(_MatcapMap, sampler_MatcapMap, matcapUV).rgb * _MatcapColor.rgb;
+        color += matcap * _MatcapStrength * (0.25h + 0.75h * saturate(dot(s.normal, s.view)));
+        if (_Iridescence > 0.0h)
+        {
+            half phase = pow(1.0h - saturate(dot(s.normal, s.view)), max(_IridescencePower, 0.1h));
+            half3 spectral = half3(phase, saturate(1.0h - abs(phase - 0.5h) * 2.0h), 1.0h - phase);
+            color += spectral * _Iridescence * _MatcapStrength;
+        }
     }
     if (_MaterialType > 4.5h) color = s.albedo;
     if (_DebugMode > 0.5h && _DebugMode < 1.5h) return half4(s.albedo,1);
@@ -222,7 +292,10 @@ half4 EndfieldFragment(EndfieldVaryings input) : SV_Target
     if (_DebugMode > 4.5h && _DebugMode < 5.5h) return half4(specular,1);
     if (_DebugMode > 5.5h && _DebugMode < 6.5h) return half4(EndfieldFaceSDF(s.uv,mainLight.direction).xxx,1);
     if (_DebugMode > 6.5h && _DebugMode < 7.5h) return half4(s.ao.xxx,1);
-    if (_DebugMode > 7.5h) return half4(externalShadow,externalRim.r,externalGI.r,1);
+    if (_DebugMode > 7.5h && _DebugMode < 8.5h) return half4(externalShadow,externalRim.r,externalGI.r,1);
+    if (_DebugMode > 8.5h && _DebugMode < 9.5h) return half4(mainLight.shadowAttenuation.xxx,1);
+    if (_DebugMode > 9.5h && _DebugMode < 10.5h) return half4(s.roughness.xxx,1);
+    if (_DebugMode > 10.5h) return half4(EndfieldSkinLookup(s.albedo),1);
     return half4(MixFog(color,input.fog),_Surface > 0.5h ? s.alpha : 1.0h);
 }
 #endif

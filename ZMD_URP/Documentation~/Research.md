@@ -144,3 +144,54 @@ MIT 项目 `congyuxiaoyoudao/Endfield_Character_Rendering` 的固定快照 `2634
 - [固定版 banner](https://github.com/congyuxiaoyoudao/Endfield_Character_Rendering/blob/2634c570011f0dd2c9199dc0e719136c69ca933e/banner.png)、[背景 shader 目录](https://github.com/congyuxiaoyoudao/Endfield_Character_Rendering/tree/2634c570011f0dd2c9199dc0e719136c69ca933e/Assets/Shaders)、[MIT 许可](https://github.com/congyuxiaoyoudao/Endfield_Character_Rendering/blob/2634c570011f0dd2c9199dc0e719136c69ca933e/LICENSE.txt)。MIT 适用于该项目软件，不从中推导游戏角色模型/商标的再分发权利。
 - 本轮下载和只读研究文件保存于隔离目录 `Tests~/ZMD_URP/Research/MenuSceneReference/`，包括 banner、固定场景、四种背景 shader、材质参数和 Volume profile。仅作为研究证据，不导入或提交 UPM。
 
+## 原始 HGRP Shader GPU 证据与女管目标的可迁移闭包
+
+本节把“原始参数/关键词/贴图”与社区复刻 `.mat` 分开。当前本机恢复的是 Yvonne sibling 的 Unity Material 对象和跨 Bundle PPtr；它用于锁定 HGRP 家族契约，不冒充 `endminf` 的同一实例。所有输出仍只在隔离测试目录保存。
+
+### 1.6.3 Shader 归档的实际能力边界
+
+隔离归档 `Tests~/ZMD_URP/Research/AllShader_1.6.3.7z` 的 SHA-256 为 `ec0e8a90b4f1bed5100827a285783976a35cc6cf6be6ca84f6bc00a32bd14db8`，大小 18,722,474 字节，7z LZMA2 solid。`characternpr` 树有 5,641 条记录、340,995,737 字节解压数据（4,860 `.hlsl`、756 `.glsl`、8 `.shader`、8 `.meta`，另有 9 个无扩展名记录）。四个族的直接生成变体为：ordinary 3,084 文件/184,481,199 字节；skin 902/57,824,316；hair 1,286/78,041,734；eye 188/10,160,574。
+
+归档中的 GPU 代码不是空 metadata：主 ShaderLab 包装器和生成变体确实带完整的 cbuffer、寄存器、Texture/ByteAddressBuffer、采样、分支、常量和输出数学。固定主文件 hash 为：ordinary `cf599dc0c91916a38814eeae4ee84d83698d8419effd6961445eab801a17e715`（2,811,184 B），skin `f59aa04ab6908a60a5c1354ad3e39839ecf33e1b5f56662f20674e334f1a7d38`（463,924 B），hair `b357c99127c7095f2e144ef0d5edaaf33c0c9a28ba0710ddc03e40db533f564b`（736,191 B），eye `a9f8406e7e59fecab7b4c8d4a23161b3172a99eb0ff0ef20b349a24c2ab85c68`（83,836 B）。
+
+但它**没有**原始 DXBC、DXIL、SPIR-V、Metal 或其他 GPU 二进制 blob；HLSL/GLSL 是可读的生成/反编译文本。GLSL 中的 `spv...`/`spirv_instruction` 是生成源码辅助函数，不是可直接交给二进制反汇编器的 SPIR-V。因而当前证据能锁定 source-level GPU 数学和 keyword variants，不能声称已经取得原始平台机器码；要在 Unity URP 中重编译，还需要 HGRenderPipeline 的 include、全局光照资源和平台宏契约。完整说明及每个样本字节/hash见隔离 `Tests~/ZMD_URP/Research/Fractal163_samples/archive_163_gpu_evidence.json` 与同目录 `README.md`。
+
+可直接审计的生成 HLSL 位置（均为隔离样本，不复制进 UPM）：
+
+| 族/文件 | 可复核的 GPU 数学证据 |
+|---|---|
+| `characternpr_skin/Sub0_Pass0_Fragment_b122.hlsl` | cbuffer `_Smoothness`/`_Specular` 约 275–276 行，`_SDFRimColor` 约 309 行；`1-_Smoothness` 约 424 行；SDF rim 与 `_SDFRimColor` 混合约 611 行；高光响应约 959 行。 |
+| `characternpr_hair/Sub0_Pass0_Fragment_b154.hlsl` | `_Specular` 约 277 行；`_AnisotropyValue`/`_AnisotropyIntensity`/`_AnisotropyEdgeFade`/`_AnisotropyDirX` 约 310–315 行；切线方向和各向异性 `pow(dot(...), _AnisotropyEdgeFade)` 约 448–450 行；各向异性 lobe 约 1,018–1,022 行。 |
+| `characternpr_eye/Sub0_Pass0_Fragment_b26.hlsl` | `_BaseMap` 绑定约 343 行、`SampleBias` 约 416 行；其它眼睛变体 `Sub0_Pass2_Fragment_b100.glsl` 绑定 `_DiffRampMap`/`_EmissionMap` 并有 `_EYE_HIGHLIGHT`/`_MATCAP_ON` 关键词。 |
+
+这些文件仍依赖 HGRP 的全局阴影、光照、irradiance 和 punctual 数据；只把它们改写成一个 URP 主光函数会丢失资源约定，必须把缺失部分标成实现边界。
+
+### 原始 sibling Material/Shader/Texture 结果
+
+已对 Yvonne 精确 172 Bundle model closure 运行现有 `D:/ZMD_unpack/tools/EndfieldShaderProbe`（172 assets files、7 Shader 对象）。`HGRP/CharacterNPR`、`HGRP/CharacterNPR_Skin`、`HGRP/CharacterNPR_Hair`、`HGRP/CharacterNPR_Eye` 均能从真实 Shader PPtr 恢复名称和属性（各 254、131、115、78 属性），replay 成功；当前解析器在对象尾部停止，全部标记 `metadata_only`，原因是 GPU 平台尾段出现 `Unable to read beyond the end of the stream`。这项结果证明 Shader PPtr 和属性契约是真实对象，不能伪称为已完整反序列化机器码。可复核报告：`Tests~/ZMD_URP/Research/yvonne_model_closure_shader_probe.json`，SHA-256 `91AC4EB7C7E566E1F4EA67F5CBA4F0CA0348189FB541FB38734F004CDA9ED1C8`。
+
+模型导出器产生的原始 Material JSON `D:/ZMD_unpack/output/endfield/builds/20260711_22ed0593/character_workspaces/yvonne_v1/assets/model/material_properties.json` SHA-256 为 `556602B9069DE9692F07BE1D0150F9AEEAA93EF4DFE6111F1DA94C760AEB989C`；其 14 个 Material 保留原始 path ID、来源 CAB、Shader PPtr/名称、全部 `m_TexEnvs`（scale/offset/PPtr）、float/color/int。隔离复制的可审计 manifest `Tests~/ZMD_URP/Research/yvonne_original_material_manifest.json` SHA-256 为 `43CDC1C6CF24EACE8763F8DFE7DB91819F0BF8051739A318814CF0C0BFD45050`。这两个 JSON 是 Yvonne sibling 的真值源；用户包下的 `.mat` 仅作为早期复刻/对照，不能覆盖它们，也不能直接套给 `endminf`。
+
+为补上导出器旧报告没有写出的关键词，我直接对同一 172 Bundle 闭包按真实 serialized Material 字节读取了 Shader PPtr 后的关键词数组。隔离报告 `Tests~/ZMD_URP/Research/yvonne_original_material_keywords.json` SHA-256 `B5485C9F47D98D2C361A0990A00ED581DF46D3B92D2345008F5B1E287DBBE95B`，10 个 `M_actor_yvonne_*` 材质均带来源 CAB/path ID。实测关键词如下：
+
+| Material | 真实 serialized keywords |
+|---|---|
+| body_01 | `_DIFF_RAMP_ON`, `_NORMALMAP`, `_SHADOW_LUT_TEX` |
+| face_01 | `_DIFF_RAMP_ON`, `_EMOTION_MAP`, `_HIGHLIGHT_MAP`, `_OUTLINE_MASK`, `_SDFLIGHTMAP`, `_SHADOW_LUT_TEX` |
+| brow_01 | `_DIFF_RAMP_ON`, `_SHADOW_LUT_TEX` |
+| hair_01 | `_DIFF_RAMP_ON`, `_DRAW_UNDER_BROW`, `_METALLICSPECGLOSSMAP`, `_NORMALMAP`, `_OUTLINE_MASK`, `_SHADOW_LUT_TEX`, `_SPECULAR_LINE`, `_SPECULAR_NORMALMAP`, `_SPEC_RAMP_ON` |
+| hairt_01 | `_ALPHABLEND_ON`, `_DIFF_RAMP_ON`, `_METALLICSPECGLOSSMAP`, `_NORMALMAP`, `_OUTLINE_MASK`, `_SHADOW_LUT_TEX`, `_SPECULAR_LINE`, `_SPECULAR_NORMALMAP`, `_SPEC_RAMP_ON` |
+| iris_01 | `_DIFF_RAMP_ON`, `_EYE_HIGHLIGHT`, `_MATCAP_ON` |
+| cloth_01 | `_DIFF_RAMP_ON`, `_METALLICSPECGLOSSMAP`, `_NORMALMAP`, `_SHADOW_LUT_TEX`, `_SPEC_RAMP_ON` |
+| cloth_02 | `_DIFF_RAMP_ON`, `_METALLICSPECGLOSSMAP`, `_NORMALMAP`, `_OUTLINE_MASK`, `_SHADOW_LUT_TEX`, `_SPEC_RAMP_ON` |
+| cloth_03 | `_ALPHABLEND_ON`, `_CLEARCOAT`, `_DIFF_RAMP_ON`, `_METALLICSPECGLOSSMAP`, `_NORMALMAP`, `_SHADOW_LUT_TEX`, `_SPEC_RAMP_ON` |
+| cloth_04 | `_METALLICSPECGLOSSMAP`, `_NORMALMAP`, `_SPEC_RAMP_ON` |
+
+“Keyword”在这个 Endfield 2021.3 serialized layout 中是 Material 内紧随 Shader PPtr 的字符串数组；后续 Unity 兼容字段含自定义布局，不能把普通 Unity 2021.3 valid/invalid keyword 数组位置硬套到 Endfield。材质 float 开关与关键词需同时读取：例如 body/face 的 `_UseDiffRampMap=1`、`_UseShadowLutTex=1`，hair 的 `_UseSpecRampMap`/`_UseBumpMap` 等，完整原值仍以 `material_properties.json` 为准。
+
+最重要的女管原始数值示例（来自 `material_properties.json`，不是社区 mat）：body 的 `_Smoothness=0.258`、`_Specular=0.454`、`_ShadowColorBrightness=0.55`、`_ShadowColorSaturation=1.4`、`_UseDiffRampMap=1`、`_UseShadowLutTex=1`；face 保留 97 float/18 color；cloth 每件 188 float/45 color；hair 每件 93 float/10 color；iris 59 float/11 color。不要用这些值推导原始 GPU 分支顺序，分支仍应由归档 variant 的关键词、资源寄存器和数学验证。
+
+### 结论与实施约束
+
+当前可达到“原始证据优先”的闭包是：Yvonne sibling 的真实 Material 参数、Shader 名称/PPtr、纹理 PPtr/scale/offset、serialized keywords、HGRP 1.6.3 source-level GPU 数学和固定 SHA-256；不能达到原始 GPU 二进制反汇编，也没有 `endminf` 同版本 Material JSON 或同帧游戏捕获。深实现应先按上述真实关键词和 `material_properties.json` 建立可迁移材质分支，再用女管实际贴图/模型逐项 A/B；跨屏幕阴影、完整全局光照资源、平台尾段和额外绘制仍作为独立接口或明确差距，不以猜测值填平。
+
