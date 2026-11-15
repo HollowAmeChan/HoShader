@@ -24,7 +24,7 @@
 | 项目 | 当前结果 |
 | --- | --- |
 | Forward 真 Unity 顶点输入/输出 | 8 draw、50,588 vertices、1,512,348 个原 VS 输出字，逐 bit 等于原生 SO；真实 vertex-ID marker 和两种 sentinel 均通过。 |
-| Forward HDR | 修正原生参考的 draw85 sampler ABI 和 reversed-Z comparison 后，仍有 6 个 packed HDR 字不同；motion/depth/stencil 全同。两处超过单 code，不能解释为普通 R11 舍入或放宽严格门禁。 |
+| Forward HDR | 自有 Unity 实际状态读出比较函数为 `Greater`。把原生参考中误设的 `GreaterEqual` 改正后，8 次累计 HDR 及最终 HDR/motion/depth/stencil 均逐字相同；历史 6 字失败记录保留。详见 [NativeForwardRasterParity](NativeForwardRasterParity.md)。 |
 | Floor87 真 Unity 顶点输出 | 4 vertices ×19 个输出字，双 sentinel 全同原生 SO。 |
 | Floor87 当前实际资源 | 6 个完整 GPU CB、VB0 和显式传入的两张 GPU BC7 全部 13 mips，逐字等于原输入。插件回调时 PS SRV 已被 Unity 清空；注册纹理不是“观察到的 draw 时 SRV 绑定”。 |
 | Floor87 片元 | 仍有 34058 个 packed HDR 像素不同；R32 诊断也不同，不能归结为最终格式量化。插值、采样视图及片元中间量继续定位。 |
@@ -34,7 +34,9 @@
 
 ## 连续全身预览与后期
 
-新的连续 NoPost 预览使用原 014649 相机 basis 创建真实 Unity camera，再由桥接器生成当前 packet；原墙体几何和 authored render state 单独接回。第一次实际运行在导出输入与内存 canonical 的严格 roundtrip 检查处失败，未通过连续三帧门禁。失败场景、输入和日志保留；不删除或放宽该检查。
+新的连续 NoPost 预览使用原 014649 相机 basis 创建真实 Unity camera，再由桥接器生成当前 packet；原墙体几何和 authored render state 单独接回。第一次导出 roundtrip 失败后，V1c 采用独立精确 JSON codec，保留旧 JSON 和原 `Require`。第一份真实 GPU 帧已通过严格往返，角色头脚完整，墙体背景、地面投影和脚边 SH 均有实际输出，数值有限且 stencil 不变；仍在检查从 floor54 到最终画面的 42015 个深度字变化，未通过连续三帧门禁。V1b 的墙 shader 名称绑定失败和全部旧失败证据也保留。
+
+另已确认新相机 far=10000、旧 PreGB 模板 far=50 的深度参数不一致；当前 camera rows 没有更新深度线性化字段。新候选须从同一次真实相机配置生成真正的 PreGB Global 并统一所有下游，之后才接景深。这一上游缺陷没有用后期输入替换掩盖。
 
 DoF 已有受控原格式算法及 Feature 验证。新 same-packet adapter 须进一步验证三份真实相邻 current、reset `1/0/0`、真实上一已完成 108 历史和同格式 R11 拷贝。014649 的原 DoF profile 与 061736 前两个 float 不同，不能混用机位配置。
 
@@ -49,6 +51,7 @@ DoF 已有受控原格式算法及 Feature 验证。新 same-packet adapter 须�
 | `UnityProject/TestResults/ResearchAnimatedGpuStages-20261115-TwoNatural-v2/actual-two-natural-gpu-stage-report-v2.json` | `213E8AB4444EB516DFCF580D0073593338A908BA63D731243779C45A0C8F2467` |
 | `Research/NativeAnimatedGpuStageChainV2_20261115/independent-actual-gpu-chain-audit-v2b.json` | `7EE9A1941D805938C3B7CE865B65FCA6A7E952CC139B2DD016BF5A2773F33736` |
 | `Research/UnityForwardPhysicalVaryingGateV1_20261115/independent-actual-physical-varying-audit-v1.json` | `498F6555E7C6D7211C2C3E763158A766779BA6C2333510D8F3E8A049936F85AE` |
+| `Research/NativeForwardSamplerGreaterControlV15_20261115/independent-actual-forward-greater-audit-v15.json` | `838925EB4FD3F8E5723EC298AEF4CB9B019443CB54406AA949B0564AB99AE6E3` |
 | `Research/UnityFloor87PhysicalVaryingGateV1_20261115/independent-actual-floor87-physical-varying-audit-v1.json` | `E7177CC724EFFCF223EDF2732AA3912E7FF14E87469E1BB761517CCB45BD587F` |
 | `Research/D3D11StateProbeV1_20261115/independent-registered-own-floor87-texture-audit-v3.json` | `7AD692A9E19169DF64DDAFB9F112FEC32283BE8A552EF1003DC85B55FF8CC472` |
 | `UnityProject/TestResults/NativeSizeNoUpscale-20261115-v1/actual-native-size-no-upscale-transfer-v1.json` | `9A8EF2FE238F9A6877411B7346C1E6298DF86A650AF7429074E211256B6D9EB1` |
