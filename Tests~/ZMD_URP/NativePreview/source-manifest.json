@@ -1,0 +1,1260 @@
+{
+  "schema": "endfield-native-preview-source-manifest-v1",
+  "baseline": "audited-r4-camera-and-configured-dof-v2c",
+  "editorPreviewOnly": true,
+  "playerSupported": false,
+  "files": [
+    {
+      "path": "Runtime/EndfieldNativeAnimatedDoFPreviewV2.cs",
+      "bytes": 3996,
+      "sha256": "E8D9271E3EE4D6161090ADF02B9C2B0DC030F875432AB650D64D5E91375FB5F5",
+      "origin": "Tests~/ZMD_URP/UnityProject/Assets/ResearchNativeAnimatedContinuousDoFPreviewV2b_20261115/Runtime/EndfieldNativeAnimatedDoFPreviewV2.cs",
+      "originBytes": 3994,
+      "originSha256": "30BB8DD070F38EF21AA4136F61DA0051584785D0520B14855DC2F7995BA26F08",
+      "sourceIdentity": "explicit-wiring-adaptation"
+    },
+    {
+      "path": "Runtime/EndfieldNativeAnimatedDoFPreviewV2.cs.meta",
+      "bytes": 59,
+      "sha256": "216984A8803C175EF7E8138DC84D489135D76C03B8A9190818B0D78D68660F3E"
+    },
+    {
+      "path": "Runtime/EndfieldNativeAnimatedFrameBridgeV1.cs",
+      "bytes": 18321,
+      "sha256": "9683114C582ABA225CAD2982552B2D0AFC9D4BEAE1F046C0478F0AA4DF083FAE",
+      "origin": "Tests~/ZMD_URP/UnityProject/Assets/ResearchNativeAnimatedBridgeV1_20261115/Runtime/EndfieldNativeAnimatedFrameBridgeV1.cs",
+      "originBytes": 18321,
+      "originSha256": "9683114C582ABA225CAD2982552B2D0AFC9D4BEAE1F046C0478F0AA4DF083FAE",
+      "sourceIdentity": "byte-identical"
+    },
+    {
+      "path": "Runtime/EndfieldNativeAnimatedFrameBridgeV1.cs.meta",
+      "bytes": 59,
+      "sha256": "A90FC71E0125A17B7E1FED15D016D63D7D74A470F640C187A90EC6A656CF51B0"
+    },
+    {
+      "path": "Runtime/EndfieldNativeAnimatedFrameCoreV1.cs",
+      "bytes": 13827,
+      "sha256": "C080851957A0A4E480D06603661634BECA42D36B291A0806D553B8493840D2FF",
+      "origin": "Tests~/ZMD_URP/UnityProject/Assets/ResearchNativeAnimatedBridgeV1_20261115/Runtime/EndfieldNativeAnimatedFrameCoreV1.cs",
+      "originBytes": 13827,
+      "originSha256": "C080851957A0A4E480D06603661634BECA42D36B291A0806D553B8493840D2FF",
+      "sourceIdentity": "byte-identical"
+    },
+    {
+      "path": "Runtime/EndfieldNativeAnimatedFrameCoreV1.cs.meta",
+      "bytes": 59,
+      "sha256": "B62A80BEBCF0BA0A034EF43894CC10A7BF86B9AF0656D852DE7BB850D8DBC253"
+    },
+    {
+      "path": "Runtime/EndfieldNativeConfiguredFrameBridgeV2.cs",
+      "bytes": 13355,
+      "sha256": "88648FA2744F7D7705B9ED365C9E31506E1E428B9DCED2CAF0A5E015C211AA28",
+      "origin": "Tests~/ZMD_URP/UnityProject/Assets/ResearchNativeAnimatedContinuousDoFPreviewV2b_20261115/Runtime/EndfieldNativeConfiguredFrameBridgeV2.cs",
+      "originBytes": 13355,
+      "originSha256": "88648FA2744F7D7705B9ED365C9E31506E1E428B9DCED2CAF0A5E015C211AA28",
+      "sourceIdentity": "byte-identical"
+    },
+    {
+      "path": "Runtime/EndfieldNativeConfiguredFrameBridgeV2.cs.meta",
+      "bytes": 59,
+      "sha256": "11417A13A533080475A07286CBCDEC89CBD995448C0EB5707D879AAAE8E343AB"
+    },
+    {
+      "path": "Runtime/HoShader.ZMDURP.NativePreview.Runtime.asmdef",
+      "bytes": 138,
+      "sha256": "205E4A0BB4E722AF613514B9F2A8F117B54E47162531C92FB79EF1991252AEBF"
+    },
+    {
+      "path": "Runtime/HoShader.ZMDURP.NativePreview.Runtime.asmdef.meta",
+      "bytes": 173,
+      "sha256": "6B02488EA24E968B71208FBB3F22336B0483086D15795F1C741A6D3B41C8B0ED"
+    },
+    {
+      "path": "Runtime/NativeCapturedCameraConfigurationV2.cs",
+      "bytes": 11352,
+      "sha256": "0B9DAFA41D91AC24D476E742CEFBCA286A99446143E369765ED081F501B80630",
+      "origin": "Tests~/ZMD_URP/UnityProject/Assets/ResearchNativeAnimatedContinuousDoFPreviewV2b_20261115/Runtime/NativeCapturedCameraConfigurationV2.cs",
+      "originBytes": 11352,
+      "originSha256": "0B9DAFA41D91AC24D476E742CEFBCA286A99446143E369765ED081F501B80630",
+      "sourceIdentity": "byte-identical"
+    },
+    {
+      "path": "Runtime/NativeCapturedCameraConfigurationV2.cs.meta",
+      "bytes": 59,
+      "sha256": "65D8CFC44896D2AC446205F527DFB4445B144D4AAFB90AA23A9E6AF7CDD4481B"
+    },
+    {
+      "path": "Editor/EndfieldNativePreviewEntry.cs",
+      "bytes": 2759,
+      "sha256": "64AF4402F55D8DE77C5E4733B56A1967670AAC2450489A52648E0B579F480416"
+    },
+    {
+      "path": "Editor/EndfieldNativePreviewEntry.cs.meta",
+      "bytes": 254,
+      "sha256": "A19A19694AAB4BA8BBE6FE49471AD99F52F4B8F2841A8D546D50DEB6E6F7EF17"
+    },
+    {
+      "path": "Editor/HoShader.ZMDURP.NativePreview.Editor.asmdef",
+      "bytes": 363,
+      "sha256": "A7163AED650EBF9BD628C8736708DD44B11FDEB3F7C1231293EC9C146D835327"
+    },
+    {
+      "path": "Editor/HoShader.ZMDURP.NativePreview.Editor.asmdef.meta",
+      "bytes": 173,
+      "sha256": "D19D40492F45FEEBF74A11C07432D240E993F997168B4B23AD293F7F8B5EF9AC"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeAnimatedContinuousDoFPreviewBatchV2c.cs",
+      "bytes": 20381,
+      "sha256": "FA69A087D9B4B064B9BF7D048C19AD41FF7CFFEE1CBFDD76DFD5B7A498DAD60E",
+      "origin": "Tests~/ZMD_URP/UnityProject/Assets/ResearchNativeAnimatedContinuousDoFPreviewV2c_20261115/Editor/EndfieldNativeAnimatedContinuousDoFPreviewBatchV2c.cs",
+      "originBytes": 17294,
+      "originSha256": "13CF41C5C0CB80DD25F1A43C2BAEF8E8746FEE15A97184CB2AD210EFEFD35E93",
+      "sourceIdentity": "explicit-wiring-adaptation"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeAnimatedContinuousDoFPreviewBatchV2c.cs.meta",
+      "bytes": 59,
+      "sha256": "8E523D43151E1E5A0246152BAC73846A7EA5633729317D6B932F432A4EF5DE7A"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeAnimatedContinuousDoFSessionFactoryV2c.cs",
+      "bytes": 64013,
+      "sha256": "B8FF054A70CA8AF307C965DA5798F240423B9351B718FDDA217060F7B7519407",
+      "origin": "Tests~/ZMD_URP/UnityProject/Assets/ResearchNativeAnimatedContinuousDoFPreviewV2c_20261115/Editor/EndfieldNativeAnimatedContinuousDoFSessionFactoryV2c.cs",
+      "originBytes": 52650,
+      "originSha256": "F3761A5FBC8F8CD9801304F5736E2759A16CCBE19818E87A1D4C0A891437B382",
+      "sourceIdentity": "explicit-wiring-adaptation"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeAnimatedContinuousDoFSessionFactoryV2c.cs.meta",
+      "bytes": 59,
+      "sha256": "44FD9ABFFD17C8891BE2020DD5095E00C427732514A735D7C0CEEC35E432EA40"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeAnimatedGpuStagesOutlineDoFPreviewV3.cs",
+      "bytes": 29212,
+      "sha256": "71E72E3643316C455FFCCE67DEC83A72A21B0BC116EACB0ECF14D0F9D3ED9D27",
+      "origin": "Tests~/ZMD_URP/Research/MissingPreBufferScopeV1_20261115/ContinuousOutlineCandidate-v1/Source/EndfieldNativeAnimatedGpuStagesOutlineDoFPreviewV3.cs",
+      "originBytes": 27003,
+      "originSha256": "46CAF188A8F012E2FAC6C90723EA450BF48B6DA6554E82FAAD4AE9AE10584985",
+      "sourceIdentity": "explicit-wiring-adaptation"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeAnimatedGpuStagesOutlineDoFPreviewV3.cs.meta",
+      "bytes": 254,
+      "sha256": "839FC935203F3654FDCB4B1A4FCDBCF9D8325DDCBC03BADB592188685EBFD175"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeAnimatedPreGbV2.cs",
+      "bytes": 5715,
+      "sha256": "1ABC2711A835F0964462F9A8F95DE2D096962AA2773489DCF652D9524CC00E6C",
+      "origin": "Tests~/ZMD_URP/UnityProject/Assets/ResearchNativeAnimatedPreGbV2_20261115/Runtime/EndfieldNativeAnimatedPreGbV2.cs",
+      "originBytes": 5715,
+      "originSha256": "1ABC2711A835F0964462F9A8F95DE2D096962AA2773489DCF652D9524CC00E6C",
+      "sourceIdentity": "byte-identical"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeAnimatedPreGbV2.cs.meta",
+      "bytes": 59,
+      "sha256": "2D00C2CF6E3A2EF7901A3FBE8DA1E4AC5BC3B19A95816B28FA3F5D1767C0A5F1"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeBloomCapturedProfileV1.cs",
+      "bytes": 8643,
+      "sha256": "E26B70885ADCE653A5C41F308D76EA9E8C3E94A0738EDB7179F300818E76AB10",
+      "origin": "Tests~/ZMD_URP/UnityProject/Assets/ResearchNativeAnimatedContinuousDoFPreviewV2b_20261115/Editor/Dependencies/EndfieldNativeBloomCapturedProfileV1.cs",
+      "originBytes": 8643,
+      "originSha256": "E26B70885ADCE653A5C41F308D76EA9E8C3E94A0738EDB7179F300818E76AB10",
+      "sourceIdentity": "byte-identical"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeBloomCapturedProfileV1.cs.meta",
+      "bytes": 59,
+      "sha256": "A21AF9C878262C5AC2BD9B40985A1233EBFE60678819D3365C9A581100767744"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeConfiguredDepthBridgeV2.cs",
+      "bytes": 6511,
+      "sha256": "E27BB730DFC314E30D5C49B9EEB439195432C187B4FD688E0CC324D0887E6EC4",
+      "origin": "Tests~/ZMD_URP/UnityProject/Assets/ResearchNativeAnimatedContinuousDoFPreviewV2b_20261115/Editor/Source/EndfieldNativeConfiguredDepthBridgeV2.cs",
+      "originBytes": 6511,
+      "originSha256": "E27BB730DFC314E30D5C49B9EEB439195432C187B4FD688E0CC324D0887E6EC4",
+      "sourceIdentity": "byte-identical"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeConfiguredDepthBridgeV2.cs.meta",
+      "bytes": 59,
+      "sha256": "0CE7CC529E56644B245FB560353FD4B69DEDF32EBD0BFFE0309BF20954A46213"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeConfiguredFloorRasterV2.cs",
+      "bytes": 9024,
+      "sha256": "2A0B20B9CA5D85214DBF4505DC172B3717FCD0C93C0601BA06FE2A1D8A6F4687",
+      "origin": "Tests~/ZMD_URP/UnityProject/Assets/ResearchNativeAnimatedContinuousDoFPreviewV2b_20261115/Editor/Source/EndfieldNativeConfiguredFloorRasterV2.cs",
+      "originBytes": 9024,
+      "originSha256": "2A0B20B9CA5D85214DBF4505DC172B3717FCD0C93C0601BA06FE2A1D8A6F4687",
+      "sourceIdentity": "byte-identical"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeConfiguredFloorRasterV2.cs.meta",
+      "bytes": 59,
+      "sha256": "0B51018A297FBCBA9460119A709ACF4FBEF98251DC0FA4E3EB1E024F59875D4D"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeConfiguredOutlineChainV3.cs",
+      "bytes": 6197,
+      "sha256": "5815FB2A0B70EC494E3C1C7A873DB397E14205748E0435D11DF92C0F423F5F83",
+      "origin": "Tests~/ZMD_URP/Research/MissingPreBufferScopeV1_20261115/ContinuousOutlineCandidate-v1/Source/EndfieldNativeConfiguredOutlineChainV3.cs",
+      "originBytes": 6197,
+      "originSha256": "5815FB2A0B70EC494E3C1C7A873DB397E14205748E0435D11DF92C0F423F5F83",
+      "sourceIdentity": "byte-identical"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeConfiguredOutlineChainV3.cs.meta",
+      "bytes": 254,
+      "sha256": "ECA8B09809C2807F87C9E0C32C1C9668027EB8A56739BE1170D82E28587D0320"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeConfiguredPostV2.cs",
+      "bytes": 7686,
+      "sha256": "C5AFCB9BD9ACA160D77907413A095234224F84F9B0F78D09DB2F4BA540B2461F",
+      "origin": "Tests~/ZMD_URP/UnityProject/Assets/ResearchNativeAnimatedContinuousDoFPreviewV2b_20261115/Editor/Source/EndfieldNativeConfiguredPostV2.cs",
+      "originBytes": 7686,
+      "originSha256": "C5AFCB9BD9ACA160D77907413A095234224F84F9B0F78D09DB2F4BA540B2461F",
+      "sourceIdentity": "byte-identical"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeConfiguredPostV2.cs.meta",
+      "bytes": 59,
+      "sha256": "AB1837270221F31EB8A02A0F36BE607961D4CE2BC2F89A9C457FC417C2F58DCC"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeConfiguredPreGbV2.cs",
+      "bytes": 10777,
+      "sha256": "321BDAC00E16C21F5A58085D2C13B7DF28F4A38C29D68FB2E035D438496CC54E",
+      "origin": "Tests~/ZMD_URP/UnityProject/Assets/ResearchNativeAnimatedContinuousDoFPreviewV2b_20261115/Editor/Source/EndfieldNativeConfiguredPreGbV2.cs",
+      "originBytes": 10777,
+      "originSha256": "321BDAC00E16C21F5A58085D2C13B7DF28F4A38C29D68FB2E035D438496CC54E",
+      "sourceIdentity": "byte-identical"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeConfiguredPreGbV2.cs.meta",
+      "bytes": 59,
+      "sha256": "7423CB88B68EC74323EA1EC96A8B8EB09257B899946E301878A186CF80B265F9"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeConfiguredSamePacketWall86V2.cs",
+      "bytes": 6812,
+      "sha256": "E54A5E8E593630D9B2AD4D2FEBC2E613A4EA1F3213C5DB56BD303FB6AF5B8758",
+      "origin": "Tests~/ZMD_URP/UnityProject/Assets/ResearchNativeAnimatedContinuousDoFPreviewV2b_20261115/Editor/Source/EndfieldNativeConfiguredSamePacketWall86V2.cs",
+      "originBytes": 6812,
+      "originSha256": "E54A5E8E593630D9B2AD4D2FEBC2E613A4EA1F3213C5DB56BD303FB6AF5B8758",
+      "sourceIdentity": "byte-identical"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeConfiguredSamePacketWall86V2.cs.meta",
+      "bytes": 59,
+      "sha256": "B3C7D4BE5524F34FFE43EC0F2C61D048D2D620EF9AFA693A4102D9DB47FB0400"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeConfiguredStageCameraRowsV2.cs",
+      "bytes": 8280,
+      "sha256": "85D5B5D00D1435435BC8DFE2922A38DDEFF59A259B67E0806F8E487BEB4DA215",
+      "origin": "Tests~/ZMD_URP/UnityProject/Assets/ResearchNativeAnimatedContinuousDoFPreviewV2b_20261115/Editor/Source/EndfieldNativeConfiguredStageCameraRowsV2.cs",
+      "originBytes": 8280,
+      "originSha256": "85D5B5D00D1435435BC8DFE2922A38DDEFF59A259B67E0806F8E487BEB4DA215",
+      "sourceIdentity": "byte-identical"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeConfiguredStageCameraRowsV2.cs.meta",
+      "bytes": 59,
+      "sha256": "644AF87F0D9A1D00EDB7DAA19A045066FCCDA6AD8221AE27867032BF1CE57EDF"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeDoFCapturedProfileV1.cs",
+      "bytes": 9493,
+      "sha256": "0CFF483B3B6A71B9A968F558CA4E36EE927D716CD838C1B099AD7CC8A8C07593",
+      "origin": "Tests~/ZMD_URP/UnityProject/Assets/ResearchNativeAnimatedContinuousDoFPreviewV2b_20261115/Editor/Dependencies/EndfieldNativeDoFCapturedProfileV1.cs",
+      "originBytes": 9493,
+      "originSha256": "0CFF483B3B6A71B9A968F558CA4E36EE927D716CD838C1B099AD7CC8A8C07593",
+      "sourceIdentity": "byte-identical"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeDoFCapturedProfileV1.cs.meta",
+      "bytes": 59,
+      "sha256": "5DF1E2947D041FB23502F880B32ECD0BFF6BD92D7109E7BA6B8FD91952C689DD"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeDoFSamePacketRuntimeAdapterV1.cs",
+      "bytes": 21346,
+      "sha256": "0BF020A629B9D54A0A3BB62212275E7289254BE2044ECB544A8322F3001800A4",
+      "origin": "Tests~/ZMD_URP/UnityProject/Assets/ResearchNativeAnimatedContinuousDoFPreviewV2b_20261115/Editor/Dependencies/EndfieldNativeDoFSamePacketRuntimeAdapterV1.cs",
+      "originBytes": 21346,
+      "originSha256": "0BF020A629B9D54A0A3BB62212275E7289254BE2044ECB544A8322F3001800A4",
+      "sourceIdentity": "byte-identical"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeDoFSamePacketRuntimeAdapterV1.cs.meta",
+      "bytes": 59,
+      "sha256": "C6D5C398343F7D0654589434DF42B2481D20FDDABBFDD274B492FED20026571C"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeDynamicCapsuleWriterV1.cs",
+      "bytes": 10412,
+      "sha256": "ECC81E1DCFEAD18F995875D218736171562846E55FB4DE995702677A2114D28B",
+      "origin": "Tests~/ZMD_URP/UnityProject/Assets/ResearchNativeAnimatedGpuStagesV1_20261115/Editor/Source/EndfieldNativeDynamicCapsuleWriterV1.cs",
+      "originBytes": 10412,
+      "originSha256": "ECC81E1DCFEAD18F995875D218736171562846E55FB4DE995702677A2114D28B",
+      "sourceIdentity": "byte-identical"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeDynamicCapsuleWriterV1.cs.meta",
+      "bytes": 59,
+      "sha256": "CA21CE51671026EA722E50CC0098DFE0C9CDD7FCE397A20640DA29A425FE7712"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeDynamicVisibilityRasterV2.cs",
+      "bytes": 6823,
+      "sha256": "4A501C16EC8698BCF9CA47869B1EDCBA864BD2F51B0D61F3374979CFDB479F8B",
+      "origin": "Tests~/ZMD_URP/UnityProject/Assets/ResearchNativeAnimatedGpuStagesV2_20261115/Editor/Source/EndfieldNativeDynamicVisibilityRasterV2.cs",
+      "originBytes": 6823,
+      "originSha256": "4A501C16EC8698BCF9CA47869B1EDCBA864BD2F51B0D61F3374979CFDB479F8B",
+      "sourceIdentity": "byte-identical"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeDynamicVisibilityRasterV2.cs.meta",
+      "bytes": 59,
+      "sha256": "DF0DA431AD4B982EF4E57DD5945E34A1CE9967D30F9CD56515D4A415A7EECA48"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeExactFrameJsonV2.cs",
+      "bytes": 19102,
+      "sha256": "01525C9087838716571F3CF1A6FB00183B4DA20DA4BAA9BA28B670747B6AD602",
+      "origin": "Tests~/ZMD_URP/UnityProject/Assets/ResearchNativeAnimatedContinuousDoFPreviewV2b_20261115/Editor/EndfieldNativeExactFrameJsonV2.cs",
+      "originBytes": 19102,
+      "originSha256": "01525C9087838716571F3CF1A6FB00183B4DA20DA4BAA9BA28B670747B6AD602",
+      "sourceIdentity": "byte-identical"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeExactFrameJsonV2.cs.meta",
+      "bytes": 59,
+      "sha256": "03A74BCE5D572FD81AFD413C22799252D1278E05AED2C28322EE840693668734"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeForwardCharacterV3.cs",
+      "bytes": 21265,
+      "sha256": "8D53B466814314C546780973E665064B89D2A456E42C1BF9B68FCC6AC54E6871",
+      "origin": "Tests~/ZMD_URP/UnityProject/Assets/ResearchUnityNativeForwardV3_20261115/Runtime/EndfieldNativeForwardCharacterV3.cs",
+      "originBytes": 21265,
+      "originSha256": "8D53B466814314C546780973E665064B89D2A456E42C1BF9B68FCC6AC54E6871",
+      "sourceIdentity": "byte-identical"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeForwardCharacterV3.cs.meta",
+      "bytes": 59,
+      "sha256": "F29C5585E447E5FDE8940C70C8FB87418B197A2A4ED133DABEDB2D79217CE162"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeForwardPacketEmitterV1.cs",
+      "bytes": 8961,
+      "sha256": "39C1D5D2066CA80BAE4B53A65CC874DAAB06392007B6A80F32DDFD18226C31CA",
+      "origin": "Tests~/ZMD_URP/UnityProject/Assets/ResearchNativeAnimatedGpuStagesV1_20261115/Editor/Source/EndfieldNativeForwardPacketEmitterV1.cs",
+      "originBytes": 8961,
+      "originSha256": "39C1D5D2066CA80BAE4B53A65CC874DAAB06392007B6A80F32DDFD18226C31CA",
+      "sourceIdentity": "byte-identical"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeForwardPacketEmitterV1.cs.meta",
+      "bytes": 59,
+      "sha256": "43B548997D7E9D609F5CC82EC2E745A2C9CDBBAC5059D26C4DBA8764E526D458"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeGpuFrameStampV1.cs",
+      "bytes": 6728,
+      "sha256": "4D82A6AF7BFC2650503C56A79A2AB3ED85DD463D02974D9A29A20AA39662FCAF",
+      "origin": "Tests~/ZMD_URP/UnityProject/Assets/ResearchNativeAnimatedGpuStagesV1_20261115/Editor/Source/EndfieldNativeGpuFrameStampV1.cs",
+      "originBytes": 6728,
+      "originSha256": "4D82A6AF7BFC2650503C56A79A2AB3ED85DD463D02974D9A29A20AA39662FCAF",
+      "sourceIdentity": "byte-identical"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeGpuFrameStampV1.cs.meta",
+      "bytes": 59,
+      "sha256": "C4B60269AB35DD8007551CBE1BD29A0B39057B1C818744BA0111CD6EE5288B26"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeImmutableFrameV1.cs",
+      "bytes": 2537,
+      "sha256": "4E1A154A9AED9A28DD74EC47D5E85045247D7EF53BD7606C3F3BBA80D4E885E1",
+      "origin": "Tests~/ZMD_URP/UnityProject/Assets/ResearchNativeAnimatedGpuStagesV1_20261115/Editor/Source/EndfieldNativeImmutableFrameV1.cs",
+      "originBytes": 2537,
+      "originSha256": "4E1A154A9AED9A28DD74EC47D5E85045247D7EF53BD7606C3F3BBA80D4E885E1",
+      "sourceIdentity": "byte-identical"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeImmutableFrameV1.cs.meta",
+      "bytes": 59,
+      "sha256": "450C6CC02625AA01A0C250B4CAA3EA30DC2805E6F31CA3564B3E24FEBF9DAB1B"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeMissingPrebufferCandidateV1.cs",
+      "bytes": 14646,
+      "sha256": "49EA3E1B3428BFE793B052F6AB566A44EA176942D0C158F36A250982C5D4E0E1",
+      "origin": "Tests~/ZMD_URP/UnityProject/Assets/ResearchMissingPrebufferContributionV1_20261115/Source/EndfieldNativeMissingPrebufferCandidateV1.cs",
+      "originBytes": 14646,
+      "originSha256": "49EA3E1B3428BFE793B052F6AB566A44EA176942D0C158F36A250982C5D4E0E1",
+      "sourceIdentity": "byte-identical"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeMissingPrebufferCandidateV1.cs.meta",
+      "bytes": 254,
+      "sha256": "8A632AD5ED393ECDFCA25D9D910BE06820D2968642357765B4F3D7D502C7529C"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeOutlineBoundaryDiagnosticsV3.cs",
+      "bytes": 13422,
+      "sha256": "8131637B0E6916F9AB3BFDB3F78A3A500609B37E921CBBB89FBE4FEC803B1A9F",
+      "origin": "Tests~/ZMD_URP/Research/MissingPreBufferScopeV1_20261115/ContinuousOutlineCandidate-v1/Diagnostics/EndfieldNativeOutlineBoundaryDiagnosticsV3.cs",
+      "originSha256": "8131637B0E6916F9AB3BFDB3F78A3A500609B37E921CBBB89FBE4FEC803B1A9F",
+      "originBytes": 13422,
+      "sourceIdentity": "byte-identical"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeOutlineBoundaryDiagnosticsV3.cs.meta",
+      "bytes": 254,
+      "sha256": "F7BA2892C21CAB0BF6A6D45B6A0F54533CB161330059F7A696CF1AB67B8DB503"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativePunctualCasterAtlasV1.cs",
+      "bytes": 9179,
+      "sha256": "A8842F06EAB9C1AC50B8BB158C3A699646BFE28B922796B060C738774D6A01AC",
+      "origin": "Tests~/ZMD_URP/UnityProject/Assets/ResearchNativeAnimatedGpuStagesV1_20261115/Editor/Source/EndfieldNativePunctualCasterAtlasV1.cs",
+      "originBytes": 9179,
+      "originSha256": "A8842F06EAB9C1AC50B8BB158C3A699646BFE28B922796B060C738774D6A01AC",
+      "sourceIdentity": "byte-identical"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativePunctualCasterAtlasV1.cs.meta",
+      "bytes": 59,
+      "sha256": "CC97FF20F4B25B9BB58E7F3ABE959BF058A633768960D1904A16D8E162320FF2"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativePunctualCasterPacketEmitterV1.cs",
+      "bytes": 9189,
+      "sha256": "BDC7CA4EBE5A1E7575882F724430FFF78ADB36742809DE1578E3BF4524EEDEA7",
+      "origin": "Tests~/ZMD_URP/UnityProject/Assets/ResearchNativeAnimatedGpuStagesV1_20261115/Editor/Source/EndfieldNativePunctualCasterPacketEmitterV1.cs",
+      "originBytes": 9189,
+      "originSha256": "BDC7CA4EBE5A1E7575882F724430FFF78ADB36742809DE1578E3BF4524EEDEA7",
+      "sourceIdentity": "byte-identical"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativePunctualCasterPacketEmitterV1.cs.meta",
+      "bytes": 59,
+      "sha256": "2D7FD669B8D81893D24879DEF9FAFC453949B2291401E1FF470770E7F912D192"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativePunctualStageFactoryV2.cs",
+      "bytes": 5102,
+      "sha256": "2072BE08C92510DC5516F4CCCF0E6EDCF2D38F2FA96271CBF9227B6E64B2A715",
+      "origin": "Tests~/ZMD_URP/UnityProject/Assets/ResearchNativeAnimatedGpuStagesV2_20261115/Editor/Source/EndfieldNativePunctualStageFactoryV2.cs",
+      "originBytes": 5102,
+      "originSha256": "2072BE08C92510DC5516F4CCCF0E6EDCF2D38F2FA96271CBF9227B6E64B2A715",
+      "sourceIdentity": "byte-identical"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativePunctualStageFactoryV2.cs.meta",
+      "bytes": 59,
+      "sha256": "94A5E098BCED11A919CA1CA0C85D918F38C6FDC18AB6D89276B34B86D5880EBC"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativePunctualStagePortV2.cs",
+      "bytes": 2802,
+      "sha256": "434BCC77E80A4FD0EA68165BC40FB943147A0809CD5456E83A1A68E7B8108276",
+      "origin": "Tests~/ZMD_URP/UnityProject/Assets/ResearchNativeAnimatedGpuStagesV2_20261115/Editor/Source/EndfieldNativePunctualStagePortV2.cs",
+      "originBytes": 2802,
+      "originSha256": "434BCC77E80A4FD0EA68165BC40FB943147A0809CD5456E83A1A68E7B8108276",
+      "sourceIdentity": "byte-identical"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativePunctualStagePortV2.cs.meta",
+      "bytes": 59,
+      "sha256": "F13AF98CFC308397B74090EF65F5A4691DCA88B635BB2C7E336F3E706ED4F11C"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeReceiver105SamePacketConstantsV1.cs",
+      "bytes": 8309,
+      "sha256": "1821CD4939E89D3F68807F516C88706ED9C9178C6718D9E064AA9D684FCBBB7D",
+      "origin": "Tests~/ZMD_URP/UnityProject/Assets/ResearchNativeAnimatedGpuStagesV1_20261115/Editor/Source/EndfieldNativeReceiver105SamePacketConstantsV1.cs",
+      "originBytes": 8309,
+      "originSha256": "1821CD4939E89D3F68807F516C88706ED9C9178C6718D9E064AA9D684FCBBB7D",
+      "sourceIdentity": "byte-identical"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeReceiver105SamePacketConstantsV1.cs.meta",
+      "bytes": 59,
+      "sha256": "6C4D691180E8CC69409C090B902FAC93FF4444F3ADA64731996A09240E9BD6B4"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeReceiver105SamePacketSetupV1.cs",
+      "bytes": 4927,
+      "sha256": "6350F4DF23E19AA23CC947B31EFE59B43B4A738E98520D28AB4C6C1648F1E005",
+      "origin": "Tests~/ZMD_URP/UnityProject/Assets/ResearchNativeAnimatedGpuStagesV1_20261115/Editor/Source/EndfieldNativeReceiver105SamePacketSetupV1.cs",
+      "originBytes": 4927,
+      "originSha256": "6350F4DF23E19AA23CC947B31EFE59B43B4A738E98520D28AB4C6C1648F1E005",
+      "sourceIdentity": "byte-identical"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeReceiver105SamePacketSetupV1.cs.meta",
+      "bytes": 59,
+      "sha256": "9089FBACF78FF78FE1823AE514988F9748836B17FDF194BE1D92C51A9A5300B2"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeRoleCasterChainCandidateV3.cs",
+      "bytes": 8232,
+      "sha256": "C9C01AC04BB402644E691E78A206D272B8B036F596EEA0769C98C8417DCCCF0C",
+      "origin": "Tests~/ZMD_URP/UnityProject/Assets/ResearchUnityRoleCasterChainV3_20261115/Editor/EndfieldNativeRoleCasterChainCandidateV3.cs",
+      "originBytes": 8232,
+      "originSha256": "C9C01AC04BB402644E691E78A206D272B8B036F596EEA0769C98C8417DCCCF0C",
+      "sourceIdentity": "byte-identical"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeRoleCasterChainCandidateV3.cs.meta",
+      "bytes": 59,
+      "sha256": "634CAC20D9EAFBAF88756ACD269F717C65092360EFF8E856B2C812F0C1E30A5E"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeRoleCasterDrawCandidateV3.cs",
+      "bytes": 13612,
+      "sha256": "BF874B28B9AAF1009711A9080B3CB46417A1E099285221F1930C0058AD611B9D",
+      "origin": "Tests~/ZMD_URP/UnityProject/Assets/ResearchUnityRoleCasterChainV3_20261115/Editor/EndfieldNativeRoleCasterDrawCandidateV3.cs",
+      "originBytes": 13612,
+      "originSha256": "BF874B28B9AAF1009711A9080B3CB46417A1E099285221F1930C0058AD611B9D",
+      "sourceIdentity": "byte-identical"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeRoleCasterDrawCandidateV3.cs.meta",
+      "bytes": 59,
+      "sha256": "1B818EDBE12C9E62146F1D063FBB61E504B5C38448721FEBFB058AA0B76D45C0"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeRoleCasterPacketEmitterV1.cs",
+      "bytes": 7032,
+      "sha256": "F7DB498D5D505FE37A8B7E19591423BC06A3EDFFB765247A0FA18171CDFFC04A",
+      "origin": "Tests~/ZMD_URP/UnityProject/Assets/ResearchNativeAnimatedGpuStagesV1_20261115/Editor/Source/EndfieldNativeRoleCasterPacketEmitterV1.cs",
+      "originBytes": 7032,
+      "originSha256": "F7DB498D5D505FE37A8B7E19591423BC06A3EDFFB765247A0FA18171CDFFC04A",
+      "sourceIdentity": "byte-identical"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeRoleCasterPacketEmitterV1.cs.meta",
+      "bytes": 59,
+      "sha256": "2946430168E38FB2358B14A48F6DFD654D798A24A1F77FD44CC98C4D576871E4"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeSameCameraCoordinatorV1.cs",
+      "bytes": 12454,
+      "sha256": "7FFB64E2B9CB17B04EB1551FE4F25E1AF01E3AEE048920AD04ADE1546AD84354",
+      "origin": "Tests~/ZMD_URP/UnityProject/Assets/ResearchNativeAnimatedGpuStagesV1_20261115/Editor/Source/EndfieldNativeSameCameraCoordinatorV1.cs",
+      "originBytes": 12454,
+      "originSha256": "7FFB64E2B9CB17B04EB1551FE4F25E1AF01E3AEE048920AD04ADE1546AD84354",
+      "sourceIdentity": "byte-identical"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeSameCameraCoordinatorV1.cs.meta",
+      "bytes": 59,
+      "sha256": "0D070BFAB92B63C62F57D456B4E2F9F431C50DF50681712ED17AC9371F50803A"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeSameCameraPacketV2.cs",
+      "bytes": 13244,
+      "sha256": "D9180B329AA116351E92375BD8A646A5FE83CD49FF0AAF3284095E661B544739",
+      "origin": "Tests~/ZMD_URP/UnityProject/Assets/ResearchNativeAnimatedPreGbV2_20261115/Runtime/EndfieldNativeSameCameraPacketV2.cs",
+      "originBytes": 13244,
+      "originSha256": "D9180B329AA116351E92375BD8A646A5FE83CD49FF0AAF3284095E661B544739",
+      "sourceIdentity": "byte-identical"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeSameCameraPacketV2.cs.meta",
+      "bytes": 59,
+      "sha256": "8E0B220658BB80B30908E7516AB8E5CEAB6E5FAA3E338652F6A5A4B2161F835D"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeSamePacketBloomDisplayAdapterV1.cs",
+      "bytes": 17011,
+      "sha256": "F5D4335ECB5EC619CCB098EFCBD167A2CDF3DD939C92CCFDA2898362FD18A3BB",
+      "origin": "Tests~/ZMD_URP/UnityProject/Assets/ResearchNativeAnimatedContinuousDoFPreviewV2b_20261115/Editor/Dependencies/EndfieldNativeSamePacketBloomDisplayAdapterV1.cs",
+      "originBytes": 17011,
+      "originSha256": "F5D4335ECB5EC619CCB098EFCBD167A2CDF3DD939C92CCFDA2898362FD18A3BB",
+      "sourceIdentity": "byte-identical"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeSamePacketBloomDisplayAdapterV1.cs.meta",
+      "bytes": 59,
+      "sha256": "FD96C7FE3E489AFFCAED06EF2B66D3E52D64AC0F0F891A1E8B3C4528B149E833"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeSamePacketCapsulesV1.cs",
+      "bytes": 2179,
+      "sha256": "9F303393F4AD2DF13890F8E7672804ADAA669391F69FD943033D0478496C8157",
+      "origin": "Tests~/ZMD_URP/UnityProject/Assets/ResearchNativeAnimatedGpuStagesV1_20261115/Editor/Source/EndfieldNativeSamePacketCapsulesV1.cs",
+      "originBytes": 2179,
+      "originSha256": "9F303393F4AD2DF13890F8E7672804ADAA669391F69FD943033D0478496C8157",
+      "sourceIdentity": "byte-identical"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeSamePacketCapsulesV1.cs.meta",
+      "bytes": 59,
+      "sha256": "E58DD9824459D64A07E4F0718E97595AD93C99654896670C5A4478F7C3D02762"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeSceneDepthBridgeCandidateV3.cs",
+      "bytes": 6202,
+      "sha256": "A6AED99986753FEDBBE274E2ACDF4334030D457DD46CAF762A32C1744AC1941B",
+      "origin": "Tests~/ZMD_URP/UnityProject/Assets/ResearchNativeSceneInputV3_20261115/Source/EndfieldNativeSceneDepthBridgeCandidateV3.cs",
+      "originBytes": 6202,
+      "originSha256": "A6AED99986753FEDBBE274E2ACDF4334030D457DD46CAF762A32C1744AC1941B",
+      "sourceIdentity": "byte-identical"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeSceneDepthBridgeCandidateV3.cs.meta",
+      "bytes": 59,
+      "sha256": "15DE4F9505A85EFC60356ABA2DBEBF56D2707B413BE5FF44518AFED716E59B32"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeSceneInputCandidateV3.cs",
+      "bytes": 16780,
+      "sha256": "7A06F3A6AB492285E93C872A44613286FA1E3F4B1B9C46AC6B176B6EDDEE05F2",
+      "origin": "Tests~/ZMD_URP/UnityProject/Assets/ResearchNativeSceneInputV3_20261115/Source/EndfieldNativeSceneInputCandidateV3.cs",
+      "originBytes": 16780,
+      "originSha256": "7A06F3A6AB492285E93C872A44613286FA1E3F4B1B9C46AC6B176B6EDDEE05F2",
+      "sourceIdentity": "byte-identical"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeSceneInputCandidateV3.cs.meta",
+      "bytes": 59,
+      "sha256": "5150881B25368BDB0AA1048975FE54446C365461668B99A0C386F68860CB0A80"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeSizeNoUpscaleBridgeV1.cs",
+      "bytes": 5052,
+      "sha256": "913BACA584643BB40251FF133E219DF786444D7C9F45D783342B8EF7F61D19A7",
+      "origin": "Tests~/ZMD_URP/UnityProject/Assets/ResearchNativeSizeNoUpscaleV1_20261115/Editor/EndfieldNativeSizeNoUpscaleBridgeV1.cs",
+      "originBytes": 5052,
+      "originSha256": "913BACA584643BB40251FF133E219DF786444D7C9F45D783342B8EF7F61D19A7",
+      "sourceIdentity": "byte-identical"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeSizeNoUpscaleBridgeV1.cs.meta",
+      "bytes": 59,
+      "sha256": "011BF75CE6647252896F4F67DC44DA8E765F22764C22875AF0C96D2CC0288D61"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeStageBoundaryDiagnosticsV1.cs",
+      "bytes": 12365,
+      "sha256": "3F6A13D2590368E0CD8D0271AA40C5DD8CA5BD9F748365AC5B46DDB1D8982E83",
+      "origin": "Tests~/ZMD_URP/UnityProject/Assets/ResearchNativeAnimatedContinuousPreviewV1d_20261115/Editor/Source/EndfieldNativeStageBoundaryDiagnosticsV1.cs",
+      "originBytes": 12365,
+      "originSha256": "3F6A13D2590368E0CD8D0271AA40C5DD8CA5BD9F748365AC5B46DDB1D8982E83",
+      "sourceIdentity": "byte-identical"
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeStageBoundaryDiagnosticsV1.cs.meta",
+      "bytes": 59,
+      "sha256": "C065F6FA1CA44BEE65F7374A0A1F0AE8BCE5795B08670A63A75F0CFF0AFD8F93"
+    },
+    {
+      "path": "Editor/Source/NativeBloomCapturedPinsV1.cs",
+      "bytes": 562,
+      "sha256": "41DED75195880DC6439DC8A808E25BB5D70615F5A5E13046C43515AF2373DD19",
+      "origin": "Tests~/ZMD_URP/UnityProject/Assets/ResearchNativeAnimatedContinuousDoFPreviewV2b_20261115/Editor/Dependencies/NativeBloomCapturedPinsV1.cs",
+      "originBytes": 562,
+      "originSha256": "41DED75195880DC6439DC8A808E25BB5D70615F5A5E13046C43515AF2373DD19",
+      "sourceIdentity": "byte-identical"
+    },
+    {
+      "path": "Editor/Source/NativeBloomCapturedPinsV1.cs.meta",
+      "bytes": 59,
+      "sha256": "4E7E3710C3F55CA584B9A64302CD8A7C33552995605CB26DF25F1D4AA3A13EC3"
+    },
+    {
+      "path": "Editor/Source/NativeConfiguredImmutableFrameV2.cs",
+      "bytes": 3234,
+      "sha256": "85D209227AA8C80EA3D1D10ED3B70443314ED16F6B8700DA2657D3576B172553",
+      "origin": "Tests~/ZMD_URP/UnityProject/Assets/ResearchNativeAnimatedContinuousDoFPreviewV2b_20261115/Editor/Source/NativeConfiguredImmutableFrameV2.cs",
+      "originBytes": 3234,
+      "originSha256": "85D209227AA8C80EA3D1D10ED3B70443314ED16F6B8700DA2657D3576B172553",
+      "sourceIdentity": "byte-identical"
+    },
+    {
+      "path": "Editor/Source/NativeConfiguredImmutableFrameV2.cs.meta",
+      "bytes": 59,
+      "sha256": "4EB237650C8E5BD33EF9EF2E7BE5BC6ECB32AC4244479F123A90D6208EF6A18A"
+    },
+    {
+      "path": "Editor/Source/NativeConfiguredOutlineFrozenV3.cs",
+      "bytes": 7137,
+      "sha256": "4E739500E68A5E7185634A6723A1AF1CD69754BBEFE72103A1E41F0E250F7309",
+      "origin": "Tests~/ZMD_URP/Research/MissingPreBufferScopeV1_20261115/ContinuousOutlineCandidate-v1/Source/NativeConfiguredOutlineFrozenV3.cs",
+      "originBytes": 7137,
+      "originSha256": "4E739500E68A5E7185634A6723A1AF1CD69754BBEFE72103A1E41F0E250F7309",
+      "sourceIdentity": "byte-identical"
+    },
+    {
+      "path": "Editor/Source/NativeConfiguredOutlineFrozenV3.cs.meta",
+      "bytes": 254,
+      "sha256": "9EE36D44ED8D9D0D51B7A13C81F3808392C97584E1E75842085076DAFE6CF774"
+    },
+    {
+      "path": "Editor/Source/NativeOutlineSessionEvidenceV3.cs",
+      "bytes": 2204,
+      "sha256": "96EFCD8259CD704386BE9B4374D11B67BD24C4D30EE77C57B17A33848DBDC839"
+    },
+    {
+      "path": "Editor/Source/NativeOutlineSessionEvidenceV3.cs.meta",
+      "bytes": 254,
+      "sha256": "6EDFD390C8512E695FB077CA2A99F29887B5859E8C5993D9D1BF639F92CF910B"
+    },
+    {
+      "path": "Editor/Source/NativePreviewPunctualContracts.cs",
+      "bytes": 2437,
+      "sha256": "A238326949F1F150C893BA614E8A6E23178860897C8E2C1B75D7C647CB556562"
+    },
+    {
+      "path": "Editor/Source/NativePreviewPunctualContracts.cs.meta",
+      "bytes": 254,
+      "sha256": "F5C0548BA75C69EB30A3A8D6B67BF6BBC1CAD84406769923F811BCAC75A04361"
+    },
+    {
+      "path": "Editor/Source/NativePreviewStageConfigurationDtos.cs",
+      "bytes": 3055,
+      "sha256": "0AA65A9CF055B9A9E3670C42CA122B9B3E7A46A0391377C73D723C02DB17BEB8"
+    },
+    {
+      "path": "Editor/Source/NativePreviewStageConfigurationDtos.cs.meta",
+      "bytes": 254,
+      "sha256": "A6A1EBB5100B1D7358D11B297A766B20B9EE3140146C1A2D36DC0372C938A450"
+    },
+    {
+      "path": "Editor/Source/NativeSceneBoundaryIntegrationContractV2c.cs",
+      "bytes": 4125,
+      "sha256": "384F35C8AB3D9379E6992D01777D31141C813C9B4B0CF575E377686073AD4AA3",
+      "origin": "Tests~/ZMD_URP/UnityProject/Assets/ResearchNativeAnimatedContinuousDoFPreviewV2c_20261115/Editor/Source/NativeSceneBoundaryIntegrationContractV2c.cs",
+      "originBytes": 4125,
+      "originSha256": "384F35C8AB3D9379E6992D01777D31141C813C9B4B0CF575E377686073AD4AA3",
+      "sourceIdentity": "byte-identical"
+    },
+    {
+      "path": "Editor/Source/NativeSceneBoundaryIntegrationContractV2c.cs.meta",
+      "bytes": 59,
+      "sha256": "2DEA730F16B46D47F867AC4F431426E132C9B76BCC9B1B5509323EDAECBB8C28"
+    },
+    {
+      "path": "Editor/Source/NativeShaderPassQualificationV1.cs",
+      "bytes": 21411,
+      "sha256": "3CA4FB76E232750A245E056560249AB058EDB240748E0D0C8540AAC7943C4F37"
+    },
+    {
+      "path": "Editor/Source/NativeShaderPassQualificationV1.cs.meta",
+      "bytes": 243,
+      "sha256": "A9FBD5511AEDC1631163F9059558E413ADED2D042368D7B46126610EC7CB7A79"
+    },
+    {
+      "path": "Tools/check_preflight.py",
+      "bytes": 7231,
+      "sha256": "A399CEB7FD82667B0444920168E46CD110D16AE7FE0BABAE93596BA2AB1B45A4"
+    },
+    {
+      "path": "Tools/native_preview.py",
+      "bytes": 35517,
+      "sha256": "FEE3196268E2F06077AFD578BE161FA2D064E6CE61708A816A1E557965785D50"
+    },
+    {
+      "path": "Tools/Preview.ps1",
+      "bytes": 3360,
+      "sha256": "D01751884B5E4E29FE373BFAB2EDEBFEBF0669078D449B4A73AC7A863D9F79A9"
+    },
+    {
+      "path": "Tools/refresh_source_manifest.py",
+      "bytes": 2529,
+      "sha256": "9539495B7400E2509A7B56CDF8611BC3E93C7E95E2F6241A2A884738A3A0F4A8"
+    },
+    {
+      "path": "Tools/run_hidden_preview.py",
+      "bytes": 12981,
+      "sha256": "3866480DDF867795E279A05FE218FA7BF7398DD00FF2B8D33E0C3A729C08F218"
+    },
+    {
+      "path": "Compile/Directory.Build.props",
+      "bytes": 146,
+      "sha256": "A46528D667513436FF17C9AD2A9416C967F324DE01C625FB5AA4595C54E1959A"
+    },
+    {
+      "path": "Compile/NativePreview.Editor.csproj",
+      "bytes": 547,
+      "sha256": "A18536FA9EEA8DD0C04D68D3A68369386513BD8817FDA6734DCA2CF0F7A1C8DE"
+    },
+    {
+      "path": "Compile/NativePreview.PackageSource.csproj",
+      "bytes": 581,
+      "sha256": "9825F67621162593B9BC8E4E4F71C645F0EEF5022336C5AD3F79AD94DEF76E38"
+    },
+    {
+      "path": "Compile/NativePreview.Runtime.csproj",
+      "bytes": 256,
+      "sha256": "4275F8D6534019E258B2A2CC1503A5B896FE73448FB2FFC867CC683840CA956D"
+    },
+    {
+      "path": "Compile/UnityReferences.props",
+      "bytes": 2633,
+      "sha256": "E0437052BB9A60079E03FE60E237C4329ADB88B4DBD43218F14871438608BC65"
+    },
+    {
+      "path": ".gitattributes",
+      "bytes": 81,
+      "sha256": "4050225A850B21D090CEA1B0A0EF4AC8A7B4AEDE3B2D394858A5AD32140D3E35"
+    }
+  ],
+  "extractions": [
+    {
+      "path": "Editor/Source/NativePreviewStageConfigurationDtos.cs",
+      "origin": "Tests~/ZMD_URP/UnityProject/Assets/ResearchNativeAnimatedGpuStagesV2_20261115/Editor/Source/EndfieldNativeAnimatedGpuStageActualCheckV2.cs",
+      "originSha256": "11D6EAB826B38AA82F009D72401577CCD421C694ED4CDB67A600B3A693DB0658",
+      "exactSliceSha256": "09D2EBDA526EAD8E92A6FBC557CC84EE2E542A5020029E60BD0E93441BF1C933",
+      "firstToken": "[Serializable] public sealed class TextureBinding",
+      "stopBefore": "[Serializable] public sealed class Saved",
+      "audit": "all 14 DTO declaration source characters preserved, including all public field declarations; no checker methods copied"
+    },
+    {
+      "path": "Editor/Source/NativePreviewPunctualContracts.cs",
+      "origin": "Tests~/ZMD_URP/UnityProject/Assets/ResearchNativeAnimatedGpuStagesV2_20261115/Editor/Source/EndfieldNativeAnimatedGpuStagesV2.cs",
+      "originSha256": "F7F6962B2FAC38D999076B644913FE97B35A7065C7D95F5848FA4C3CF7D54FD5",
+      "exactSliceSha256": "6954F69483E661406FD1C3F3BE2E13A3F46333630D1B1B4420750172E6A87C51",
+      "firstToken": "public sealed class NativePunctualCpuPacketV2",
+      "stopBefore": "public sealed class NativeAnimatedPreGbLiveV2",
+      "audit": "exact CPU packet and INativePunctualStagePortV2 source; old unconfigured stage omitted"
+    }
+  ],
+  "adaptations": [
+    {
+      "path": "Runtime/EndfieldNativeAnimatedDoFPreviewV2.cs",
+      "scope": "Default reflection factory string targets the closed V2c Editor implementation. Original frame/camera math is unchanged.",
+      "mathChanged": false
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeAnimatedContinuousDoFPreviewBatchV2c.cs",
+      "scope": "Legacy control cleanup uses type names; removes only missing script components from the new scene copy; reads clip count from AnimatorController; rebinds sourceBinding to the current strict stage pin; adds explicit manual Editor entry. Camera/provider construction code is unchanged.",
+      "mathChanged": false
+    },
+    {
+      "path": "Editor/Source/EndfieldNativeAnimatedContinuousDoFSessionFactoryV2c.cs",
+      "scope": "Adds strict current source/dataset/prepared-asset pins; wires exact outline overlay; exports CB/palette/four full boundaries and48 Global windows; adds final-reader wait for diagnostic snapshots before old guards; preserves old history promotion/barrier. No material/post/camera arithmetic rewrite.",
+      "mathChanged": false
+    }
+  ],
+  "outlineOverlay": {
+    "origin": "Tests~/ZMD_URP/Research/MissingPreBufferScopeV1_20261115/ContinuousOutlineCandidate-v1/continuous-outline-source-overlay-cpu-delivery-v1.json",
+    "sha256": "5A7D0B9BCCC6DCCFD58CC24BF990238116CC979EDCD135F40E9EFB3A205FE750",
+    "stageMathSourceIdentity": "exact reviewed mechanically reversible overlay; unchanged copy",
+    "dynamicGpuAcceptance": false
+  },
+  "packageFiles": [
+    {
+      "path": "ZMD_URP/Editor/EndfieldMaterialUtility.cs",
+      "bytes": 3431,
+      "sha256": "EDC92C60584992A461746B0637E965E542020690CA49C3FABD5024E6190529B8"
+    },
+    {
+      "path": "ZMD_URP/Editor/EndfieldShaderGUI.cs",
+      "bytes": 36144,
+      "sha256": "7688506AC72369B8F5CE2AAEE2D8761F3817882621C6A48BCBCD0F528D2479A2"
+    },
+    {
+      "path": "ZMD_URP/Editor/HoShader.ZMDURP.Editor.asmdef",
+      "bytes": 164,
+      "sha256": "565B9E078B4EBD8966B5EDAFA5A5EA1A05C3E7F2E6A3D551F29981DA463EDA8D"
+    },
+    {
+      "path": "ZMD_URP/package.json",
+      "bytes": 529,
+      "sha256": "59242DF2D4A06A851BF88FBA59457709601C48C89A7C9DDC8122AC6E500D3CAD"
+    },
+    {
+      "path": "ZMD_URP/Runtime/EndfieldExternalInputs.cs",
+      "bytes": 9539,
+      "sha256": "D7E2061E0D518CB38DE0C0D2E1F94004A567901EFEC8AAB922DC711869BD4CD8"
+    },
+    {
+      "path": "ZMD_URP/Runtime/EndfieldHairReferenceFrame.cs",
+      "bytes": 5463,
+      "sha256": "42EC6FC8D80984D5713927A5846E855942136409315ECE3CAB70EBF73271BDAB"
+    },
+    {
+      "path": "ZMD_URP/Runtime/EndfieldHeadBasis.cs",
+      "bytes": 2342,
+      "sha256": "7B8F235A7603E4E44DD582881C82EA0CB97E0A9453B333B24F7FD9AC346FE88A"
+    },
+    {
+      "path": "ZMD_URP/Runtime/EndfieldIlluminationProfile.cs",
+      "bytes": 7465,
+      "sha256": "A548B64ED541DE71CEF557712805FD15A5D33BA7F937A82003557721E3E52AD8"
+    },
+    {
+      "path": "ZMD_URP/Runtime/EndfieldIlluminationPublisher.cs",
+      "bytes": 7975,
+      "sha256": "2488D74D1CAA59DB118CFA481B9FEDF443C2117A19EFE80CF1A37B290855882D"
+    },
+    {
+      "path": "ZMD_URP/Runtime/EndfieldNativeBloomGraph.cs",
+      "bytes": 10021,
+      "sha256": "E0287AAF8E275347DC2A772C7A002058F2B8701B80B459A0CDB4FFCF3CAF6B38"
+    },
+    {
+      "path": "ZMD_URP/Runtime/EndfieldNativeDepthOfFieldGraph.cs",
+      "bytes": 26039,
+      "sha256": "34549BD0AC28B17D875D3CC8ACF80ACA8DAC91B9C7D28807E156DB1F611E7ABC"
+    },
+    {
+      "path": "ZMD_URP/Runtime/EndfieldNativeMenuFloorCaptured.cs",
+      "bytes": 5475,
+      "sha256": "1F70F1FC7F5DFD1E98A4B350EDF9B59B2C82D9F6BCDB21E86B6375E7E72E1F55"
+    },
+    {
+      "path": "ZMD_URP/Runtime/EndfieldNativeMenuFloorConsumer.cs",
+      "bytes": 4767,
+      "sha256": "75C144302686AAB4B7B545DBE8B3782D027C938AB3060F21B08A51CD9C98CB7F"
+    },
+    {
+      "path": "ZMD_URP/Runtime/EndfieldNativeMenuWallCaptured.cs",
+      "bytes": 5092,
+      "sha256": "0C712B034836233F7A2E7340B331C4C3AD673671B21645A1CA03CEBA86C37900"
+    },
+    {
+      "path": "ZMD_URP/Runtime/EndfieldNativeMenuWallConsumer.cs",
+      "bytes": 4596,
+      "sha256": "0F660F7E3ABE865A5CE79C5971A32CC4F4CB51C1DA982E7496459C2EBDD9F3B0"
+    },
+    {
+      "path": "ZMD_URP/Runtime/EndfieldNativeReceiver105Raster.cs",
+      "bytes": 16938,
+      "sha256": "752C72797644753668B00E0D8BED5BF4499173B506C93F40A261187BDB66480A"
+    },
+    {
+      "path": "ZMD_URP/Runtime/EndfieldNativeRoleShadowResolve.cs",
+      "bytes": 12516,
+      "sha256": "DE6C2CE235ECF5FF1BFD3286ACAA83AD54A23C16871B42667231A0280098843A"
+    },
+    {
+      "path": "ZMD_URP/Runtime/EndfieldNativeVisibilitySHRaster.cs",
+      "bytes": 7259,
+      "sha256": "5C372A94419537403E0B4C974F04482AA7801735AD9B2F64A0E3C79D5794A8C3"
+    },
+    {
+      "path": "ZMD_URP/Runtime/EndfieldPropertyBlocks.cs",
+      "bytes": 1433,
+      "sha256": "CCCB2C99B4B3510FDF18FC17D1E85F247C0A957E1D2C2BC32B6F3C681245E87C"
+    },
+    {
+      "path": "ZMD_URP/Runtime/EndfieldPunctualPublisher.cs",
+      "bytes": 15800,
+      "sha256": "FB38B72A22DBC66FC20A966943B07E0B70517BC138A50AA2D3D11A72CD1D04BF"
+    },
+    {
+      "path": "ZMD_URP/Runtime/EndfieldSkinReferenceFrame.cs",
+      "bytes": 2764,
+      "sha256": "CFB94FBA91F693A9705913F9BF9C61780F648B14CFBB9B2F593F9EB5D4332F5A"
+    },
+    {
+      "path": "ZMD_URP/Runtime/HoShader.ZMDURP.Runtime.asmdef",
+      "bytes": 132,
+      "sha256": "02F68A5BF5765C2FF2F192B14790D1A166A661C011315DFA801EDF3A48841777"
+    },
+    {
+      "path": "ZMD_URP/Runtime/Shaders/EndfieldCharacter.shader",
+      "bytes": 17034,
+      "sha256": "958CA97DE6038757FE111496C017A786555AFE7476B29E263A5F9D1BF79E3CE8"
+    },
+    {
+      "path": "ZMD_URP/Runtime/Shaders/EndfieldEnvironment.hlsl",
+      "bytes": 5512,
+      "sha256": "05937100E4A1B3F9A4E3F373F0AC5764E757A2F056A19694E7D74A90FD26C51B"
+    },
+    {
+      "path": "ZMD_URP/Runtime/Shaders/EndfieldEye.hlsl",
+      "bytes": 4191,
+      "sha256": "AF1127F879A10197737D92E47A8BFD0101B1A556C29D8C244237D9A00BEFA4F8"
+    },
+    {
+      "path": "ZMD_URP/Runtime/Shaders/EndfieldGeometry.hlsl",
+      "bytes": 2131,
+      "sha256": "3BF6829FFC67A2D61E98705F197C601437A40D1B60A6CBD1CB91F41E726AFF2A"
+    },
+    {
+      "path": "ZMD_URP/Runtime/Shaders/EndfieldHair.hlsl",
+      "bytes": 8462,
+      "sha256": "BFCEEFC7D8480012A530C7639E0F6859CBE5ADD3B4F357705DFBF2F3186AE99E"
+    },
+    {
+      "path": "ZMD_URP/Runtime/Shaders/EndfieldHairCore.hlsl",
+      "bytes": 2303,
+      "sha256": "2C1879F603B508807498D8D9B5C4C570D0760CAA8315C8CAB06C911DB0CCD02D"
+    },
+    {
+      "path": "ZMD_URP/Runtime/Shaders/EndfieldIllumination.hlsl",
+      "bytes": 15678,
+      "sha256": "35182480B07C915774BB460E800A578EA2808089174E838335C7062A528B1CAA"
+    },
+    {
+      "path": "ZMD_URP/Runtime/Shaders/EndfieldIlluminationBinding.hlsl",
+      "bytes": 22833,
+      "sha256": "EDAB5E8F632EC4C3B58DE38BFA3BAEEDA2200A66F770CF6EB6FBC5923470B14E"
+    },
+    {
+      "path": "ZMD_URP/Runtime/Shaders/EndfieldInput.hlsl",
+      "bytes": 11133,
+      "sha256": "89258262E8FED2DDD5DDE92F17B11E7731BA1A9FCFC2028F6562C293E2551984"
+    },
+    {
+      "path": "ZMD_URP/Runtime/Shaders/EndfieldLighting.hlsl",
+      "bytes": 38949,
+      "sha256": "6B6F342F9107659B2247E134AB97C742E84CBDBBA97E2B11C1571E224F726537"
+    },
+    {
+      "path": "ZMD_URP/Runtime/Shaders/EndfieldNativeBloom.compute",
+      "bytes": 21020,
+      "sha256": "796A4FEFD473E65F432F885AC28856A9654E5FD1BB2FEC57755008D175E33898"
+    },
+    {
+      "path": "ZMD_URP/Runtime/Shaders/EndfieldNativeDepthOfField.compute",
+      "bytes": 21592,
+      "sha256": "C43200DA7EB8D5EFB5FD2E65987224AB7066850002D843158A53B24D6D2849C8"
+    },
+    {
+      "path": "ZMD_URP/Runtime/Shaders/EndfieldNativeDepthOfFieldFarComposition.compute",
+      "bytes": 16961,
+      "sha256": "55C17FAE36090E9932998606B12E7A599450698B898CE3C1A6A56B9DAFE4B5CD"
+    },
+    {
+      "path": "ZMD_URP/Runtime/Shaders/EndfieldNativeDepthOfFieldNearFilters.compute",
+      "bytes": 7826,
+      "sha256": "69A1835B36BA56E12603D41DC852F2B60473B4EDF5362B1615D06E6E131EB26E"
+    },
+    {
+      "path": "ZMD_URP/Runtime/Shaders/EndfieldNativeDepthOfFieldSeeded.compute",
+      "bytes": 2143,
+      "sha256": "C26153BE8BD329552470C03F77E4865BBC642D7AD40335F5FFF068C4EAE82E56"
+    },
+    {
+      "path": "ZMD_URP/Runtime/Shaders/EndfieldNativeDepthOfFieldVertical.compute",
+      "bytes": 5386,
+      "sha256": "4ABB6A4F23C15204E27BBE31E734C45F3BA57F215DCA9371D7FC5B5866DC8460"
+    },
+    {
+      "path": "ZMD_URP/Runtime/Shaders/EndfieldNativeMainComposition.hlsl",
+      "bytes": 2711,
+      "sha256": "3289A4FFC17EE842B1BF29F44F5F7EB826539A13C29EB861AF49CB2F2D261983"
+    },
+    {
+      "path": "ZMD_URP/Runtime/Shaders/EndfieldNativeMenuFloor54Core.hlsl",
+      "bytes": 7819,
+      "sha256": "E2CC1F59F9FAB01975E9FFD9773BD27C454BA0ED0025AD5AE319605914AA6C82"
+    },
+    {
+      "path": "ZMD_URP/Runtime/Shaders/EndfieldNativeMenuFloor87Core.hlsl",
+      "bytes": 16825,
+      "sha256": "3BB422E8C96990B945B58418897686AC73D8381E1040E90390151FE5BBFCBA8E"
+    },
+    {
+      "path": "ZMD_URP/Runtime/Shaders/EndfieldNativeMenuFloorCaptured.shader",
+      "bytes": 2124,
+      "sha256": "18541A99B448CB4DED1E4ACBCE4B51C3A7112D400E9E65F34C028C3626481AED"
+    },
+    {
+      "path": "ZMD_URP/Runtime/Shaders/EndfieldNativeMenuFloorCapturedProgram.hlsl",
+      "bytes": 3228,
+      "sha256": "94DAC37F029FA3EA2870BF1B4FE2F2D4ACAD77D520A52DB4DC0FEE81B16F57EF"
+    },
+    {
+      "path": "ZMD_URP/Runtime/Shaders/EndfieldNativeMenuFloorConsumer.shader",
+      "bytes": 6839,
+      "sha256": "86A878ABDFA00E789EF48021A1F635D9175D80076E9C07BC574146538C741B23"
+    },
+    {
+      "path": "ZMD_URP/Runtime/Shaders/EndfieldNativeMenuFloorVertex.hlsl",
+      "bytes": 6658,
+      "sha256": "55C5A5439113678A45AF5734DB226BF6D3FC00FC49B81BD9A3097BF597068A79"
+    },
+    {
+      "path": "ZMD_URP/Runtime/Shaders/EndfieldNativeMenuWallCaptured.shader",
+      "bytes": 1223,
+      "sha256": "FFB40A2E34F6EE25D0B7763A1482D05ED1FFC065AE42B58FD89D44EF97B29FDE"
+    },
+    {
+      "path": "ZMD_URP/Runtime/Shaders/EndfieldNativeMenuWallCapturedProgram.hlsl",
+      "bytes": 1810,
+      "sha256": "ECFCD3309C9194764ABCAA0326BFCD6C6F268D2E6DA1776F5C5C346CEB503061"
+    },
+    {
+      "path": "ZMD_URP/Runtime/Shaders/EndfieldNativeMenuWallConsumer.shader",
+      "bytes": 3811,
+      "sha256": "CB5264961347FCEBEDEB97DE71A8354E4AEDF0D8BBCA351590A5AA47935E1333"
+    },
+    {
+      "path": "ZMD_URP/Runtime/Shaders/EndfieldNativeMenuWallCore.hlsl",
+      "bytes": 13181,
+      "sha256": "C3312AEE71D36E47A3DB631B0687549E6FECA96818BA8DB9038049ABB7B99BC5"
+    },
+    {
+      "path": "ZMD_URP/Runtime/Shaders/EndfieldNativeMenuWallMeshVertex.hlsl",
+      "bytes": 918,
+      "sha256": "9A89CD31EC8F8B01CD77B0A60ADF29D384C990185D12A2E23E5D28A0F39E04BD"
+    },
+    {
+      "path": "ZMD_URP/Runtime/Shaders/EndfieldNativeMenuWallVertex.hlsl",
+      "bytes": 30247,
+      "sha256": "3703776C897424B517EBCD55CE554B98BA4DE5ED2D0D880E1B51A14F18126EBA"
+    },
+    {
+      "path": "ZMD_URP/Runtime/Shaders/EndfieldNativeNormalCore.hlsl",
+      "bytes": 1702,
+      "sha256": "495F631AF4F75C0A4EE1B6BA99ADE5F846DDD99F89E8766F26B4D91819834BFA"
+    },
+    {
+      "path": "ZMD_URP/Runtime/Shaders/EndfieldNativePost.shader",
+      "bytes": 6557,
+      "sha256": "71FFC57B8D0BF6AF8C5454F1D7F2C925E4C64D70E2BDA87E28E3E943E51E2F10"
+    },
+    {
+      "path": "ZMD_URP/Runtime/Shaders/EndfieldNativePostCore.hlsl",
+      "bytes": 9768,
+      "sha256": "4D78E6A00EAC5CB400E199533632DFFAFA739F5FAA7624B0B7C394B0C1403A7F"
+    },
+    {
+      "path": "ZMD_URP/Runtime/Shaders/EndfieldNativeReceiver105.shader",
+      "bytes": 2330,
+      "sha256": "1A7B6CBECD848485D75E877E1FD7DC146A812B0FB98FCF53C05D6E4E4DBDB2E5"
+    },
+    {
+      "path": "ZMD_URP/Runtime/Shaders/EndfieldNativeRoleShadowResolve.hlsl",
+      "bytes": 6638,
+      "sha256": "83026DFA98547CB6841BE7656179671B02374C89DBD0D1884C46C26EFD9FC2FB"
+    },
+    {
+      "path": "ZMD_URP/Runtime/Shaders/EndfieldNativeRoleShadowResolve.shader",
+      "bytes": 1158,
+      "sha256": "4791252220FB43E3DA3B50E1625F5081451693BF9B5FFDCCF5CE7EE44108049E"
+    },
+    {
+      "path": "ZMD_URP/Runtime/Shaders/EndfieldNativeSampling.hlsl",
+      "bytes": 2317,
+      "sha256": "2818312970DA26818147C07FA6829C42FB524522737C7A5CB4D19996C85A5C2A"
+    },
+    {
+      "path": "ZMD_URP/Runtime/Shaders/EndfieldNativeVisibilitySH.shader",
+      "bytes": 1504,
+      "sha256": "DD1D319ED6142F56D8B8F50FE63ED4C97E96CFA7B8F496DE807D37CDB0850369"
+    },
+    {
+      "path": "ZMD_URP/Runtime/Shaders/EndfieldOutline.hlsl",
+      "bytes": 3382,
+      "sha256": "2426A9F8A1B4AD5CDB71B2ED2788FD1FF0E4D6F01E3FC4DBB23DFA2FA67EF8F6"
+    },
+    {
+      "path": "ZMD_URP/Runtime/Shaders/EndfieldPunctual.hlsl",
+      "bytes": 9457,
+      "sha256": "C1647036448BB416AD6CE01221DFD86AB07706F346BD345132FC21A2E4F002D3"
+    },
+    {
+      "path": "ZMD_URP/Runtime/Shaders/EndfieldPunctualAttenuation.hlsl",
+      "bytes": 8580,
+      "sha256": "DEB0AE30651938B376560530315C88C47448201142C09B8023416F7F2960502F"
+    },
+    {
+      "path": "ZMD_URP/Runtime/Shaders/EndfieldPunctualBinding.hlsl",
+      "bytes": 10089,
+      "sha256": "EDC0F060C72548227EBFFC91B76F77C4674476E313687B69E7443F49A6B1FA8D"
+    },
+    {
+      "path": "ZMD_URP/Runtime/Shaders/EndfieldPunctualDiffuse.hlsl",
+      "bytes": 4728,
+      "sha256": "31D013E4529E7C217DD804D0145F4B3CDD20CBF651F6B9BB1F3B691E609CFF65"
+    },
+    {
+      "path": "ZMD_URP/Runtime/Shaders/EndfieldSecondarySpecular.hlsl",
+      "bytes": 5351,
+      "sha256": "A1EA2D9B95AD4C70C2B97DAB44ECCFA613AF4FCC6D6DB8AAE7D346A54BA7A111"
+    },
+    {
+      "path": "ZMD_URP/Runtime/Shaders/EndfieldSkin.hlsl",
+      "bytes": 6771,
+      "sha256": "994C33C5FCA7E5C10522989A3EF564F08C4F2A2145D11B28D7CCC1CB2FE10002"
+    },
+    {
+      "path": "ZMD_URP/Runtime/Shaders/Receiver105/EndfieldNativeReceiver105PS.hlsl",
+      "bytes": 30597,
+      "sha256": "1B4C31FFC349DA12CC07E6C9E8B227CC154707E6B4CA4023DEE2C7D3959D3C44"
+    },
+    {
+      "path": "ZMD_URP/Runtime/Shaders/Receiver105/EndfieldNativeReceiver105VS.hlsl",
+      "bytes": 5503,
+      "sha256": "09BEE41C10714AF63025881B981AFE5760BB7C0E63291D2295754339E4C8C877"
+    },
+    {
+      "path": "ZMD_URP/Runtime/Shaders/VisibilitySH/EndfieldVisibilityDepthPS.hlsl",
+      "bytes": 1283,
+      "sha256": "3BB75115140A739B08A4579C82CD6DFF2EA518956624621B6BC04EEE0D89F847"
+    },
+    {
+      "path": "ZMD_URP/Runtime/Shaders/VisibilitySH/EndfieldVisibilityDepthVS.hlsl",
+      "bytes": 2560,
+      "sha256": "13CB57EF0767DF1AEFE720484286D83079040D1C7F6C22EB48DE3FF49ACA0985"
+    },
+    {
+      "path": "ZMD_URP/Runtime/Shaders/VisibilitySH/EndfieldVisibilitySpherePS.hlsl",
+      "bytes": 9750,
+      "sha256": "3F91EC920768901E095B75A010F881CDB2D5F29973DFFF007978AB57A8C3F241"
+    },
+    {
+      "path": "ZMD_URP/Runtime/Shaders/VisibilitySH/EndfieldVisibilitySphereVS.hlsl",
+      "bytes": 3525,
+      "sha256": "5B0AD14B6DF2293519EC5E397B029258BA025C8EB839E44BD49D5A5A9FC7AA0A"
+    },
+    {
+      "path": "ZMD_URP/Runtime/Universal/EndfieldNativeDepthOfFieldRendererFeature.cs",
+      "bytes": 16997,
+      "sha256": "04E81C6DD876991E38450232474F37E40B6EDAFD935BB9CD5F8DF9C84B6932A3"
+    },
+    {
+      "path": "ZMD_URP/Runtime/Universal/EndfieldNativeRoleShadowRendererFeature.cs",
+      "bytes": 14036,
+      "sha256": "F4A640E65A0EC4DEA787CC5FE8C735B47A5CDCDA60053F298068BEE249FE9C70"
+    },
+    {
+      "path": "ZMD_URP/Runtime/Universal/EndfieldNativeVisibilitySHRendererFeature.cs",
+      "bytes": 16337,
+      "sha256": "4237EE4A0AD057A7106295D85C420F86FD2870FDFDAAB3765E67D7F42D214E26"
+    },
+    {
+      "path": "ZMD_URP/Runtime/Universal/HoShader.ZMDURP.Universal.asmdef",
+      "bytes": 280,
+      "sha256": "717AFFD4A0FDB7D6A721E77EEA58CCBD4CD3880A4EE94BF97F9A39F732FA330D"
+    }
+  ],
+  "qualification": "Source closure identity and CPU compilation only. NativePreview is an Editor preview, not a Player renderer or original full-scene acceptance.",
+  "dataPolicy": {
+    "externalDatasetRequired": true,
+    "historical197FrozenInputsRequired": false,
+    "historicalFramesRequired": false,
+    "defaultUnityAssemblyRequired": false,
+    "proprietaryAssetsCommitted": false
+  },
+  "bootstrapV2": {
+    "requiredColorSpace": "Linear",
+    "datasetSchema": "endfield-native-preview-external-dataset-v2",
+    "qualitySettingsProjection": "EmptyMapKeepCurrentQualityAndLevels",
+    "failureReceiptIndependentOfChangedInputs": true,
+    "bytePreservingGitAttributes": true,
+    "v1ActualPreserved": true
+  }
+}

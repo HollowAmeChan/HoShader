@@ -1,0 +1,13 @@
+{
+  "name": "HoShader.ZMDURP.NativePreview.Editor",
+  "rootNamespace": "HoShader.ZMDURP",
+  "references": [
+    "HoShader.ZMDURP.NativePreview.Runtime",
+    "HoShader.ZMDURP.Runtime",
+    "Unity.Collections",
+    "Unity.RenderPipelines.Core.Runtime",
+    "Unity.RenderPipelines.Universal.Runtime"
+  ],
+  "includePlatforms": ["Editor"],
+  "autoReferenced": true
+}

@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="UnityReferences.props" />
+  <PropertyGroup><AssemblyName>HoShader.ZMDURP.NativePreview.Editor</AssemblyName></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Editor/**/*.cs" />
+    <ProjectReference Include="NativePreview.Runtime.csproj" />
+    <ProjectReference Include="NativePreview.PackageSource.csproj" />
+    <Reference Include="UnityEditor.CoreModule"><HintPath>$(UnityManagedDir)/UnityEditor.CoreModule.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+</Project>

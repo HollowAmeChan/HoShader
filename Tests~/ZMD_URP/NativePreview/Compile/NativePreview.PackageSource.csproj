@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="UnityReferences.props" />
+  <PropertyGroup><AssemblyName>HoShader.ZMDURP.NativePreview.PackageSourceCompile</AssemblyName></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../../../ZMD_URP/Runtime/EndfieldNativeBloomGraph.cs" />
+    <Compile Include="../../../../ZMD_URP/Runtime/EndfieldNativeDepthOfFieldGraph.cs" />
+    <Compile Include="../../../../ZMD_URP/Runtime/EndfieldNativeReceiver105Raster.cs" />
+    <Compile Include="../../../../ZMD_URP/Runtime/EndfieldNativeRoleShadowResolve.cs" />
+  </ItemGroup>
+</Project>

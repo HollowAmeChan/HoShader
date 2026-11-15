@@ -1,6 +1,18 @@
 # 原程序动态整链进度与验收边界
 
-2026-11-15。本页记录隔离工程的实际 GPU 里程碑。它不宣布整景、原游戏同帧或最终材质验收完成；下述新协调器、完整前向适配和连续预览仍在 `Tests~/ZMD_URP/Research`，不是基础 UPM 材质已经自动接入这些渲染阶段的声明。
+2026-11-15。本页记录隔离工程的实际 GPU 里程碑。它不宣布整景、原游戏同帧或最终材质验收完成。可复现的 Editor 预览源码已整理到 `Tests~/ZMD_URP/NativePreview`，原资产和实际证据仍在外部 Dataset / ignored Research；这不是基础 UPM 材质已经自动接入全部渲染阶段的声明。
+
+## 当前阻止整景验收的问题
+
+实际完整输出的离线复核发现，当前角色仍明显偏暗：白衣偏灰、黄肩偏棕，头发和面罩大面积近黑；原展示场景可见的地面圆环、直线及墙面网格也没有完整呈现。比较使用用户提供的带调试覆盖游戏截图，姿态和机位未配准，因此只支持这些定性观察，不计算匹配率，也不凭观感补曝光。原始行序与明确标注的 flip-Y 诊断图分别保存，后者不作为 GUI 方向通过的证据。
+
+普通 UPM `Character` 与本次原生预览是两条路径。原生 Forward 使用独立 prepared shaders、隐藏 Material 和完整 raw CB，不经过普通 ShaderGUI；其局部零差不能替代可编辑 UPM 材质的可见验收。Editor renderer/session 也不是 Player renderer。下一步优先定位亮度、舞台图案及真实输入差异，再将已验证贡献接到普通材质和明确的可选 Feature 工作流。
+
+新隔离工程首次运行仍有独立可靠性缺陷。v2 首次所有几何覆盖为零，未改输入的 warm-control 才完成三帧。v3 加入明确的 56 材质 / 66 pass 同步编译检查后，首次仍被原有限/非空/地板门禁拒绝，实际退出 2；47 个 pass 从未编译转为已编译，全部 66 个检查与执行/恢复报告通过，但首帧 HDR、SH、D32、S8 和 117 均为零，motion 保持 clear 值。48 个实际 Global、palette 与消费常量核对通过。这排除了“执行前同步编译通过就足以修好”的结论，不能把第二次成功或 CPU 编译成功称为 fresh 验收。
+
+v4 又实际验证了更早的临时 Material 编译：39 份 prebind/prerecord 报告全部合格，但原始实际 Material 在完整记录后的 56/66 检查前仍有 47 个未编译 pass，首帧角色、地板、背景和 SH 仍为零，实际退出 2。这一实验同样没有修复首次运行；临时材质的编译不能视为实际材质在绑定前已经就绪，更没有证明首次编译重置了 CB。停止扩大编译措施，改查第一笔绘制的真实 GPU 绑定与状态。持续播放测试尚未运行，不能据此填写通过。
+
+持续播放、实际显示链、原游戏同帧画面、Sphere53 默认纹理、capsule 数值/调度及环境 LUT 身份仍未全部闭合；MC1 继续位于渲染验收之后。以下数值里程碑保留各自输入和范围，不覆盖这些当前问题。
 
 ## 已实际通过的双姿态功能链
 
@@ -49,11 +61,17 @@
 
 独审另核对原生 17 级的程序、CB、SRV、dispatch、物理 R11 输出及独立格式解码；三对环境的同帧输入、实际 Global3328/current448、profile、程序、常量和 dispatch 相同，实际原生 Bloom 17 级输出也逐字节相同。这些属于原生链自检及两套原生回放之间的比较；**与 Unity 中间 17 图的比较次数为 0**，没有导出并逐图对照 Unity 的 17 张 Bloom 中间图。上述严格零差仅对应最终 encoded raw 目标。
 
-本轮证据固定在这批 R4 输入，**未包含之后接回的最终动态 outline 链**；该链须针对自己的新 raw 再作 fresh 回归。采样器仍为明确控制的 `LinearClamp`，没有恢复原游戏 draw 时的实际 sampler state；两套 LUT 的实际配置分别固定但未选环境 winner。这一数值门禁不构成原 DLSS、完整 GUI 呈现、原游戏同帧或整景验收。
+上段旧六案证据固定在那批 R4 输入，**未包含之后接回的动态 outline 链**；不能把旧六案结论直接移用到新输入。采样器仍为明确控制的 `LinearClamp`，没有恢复原游戏 draw 时的实际 sampler state；两套 LUT 的实际配置分别固定但未选环境 winner。这一数值门禁不构成原 DLSS、完整 GUI 呈现、原游戏同帧或整景验收。
+
+之后新的 `CharInfo_Env` warm-control run 已把动态 outline 50–52 接回实际 Unity 连续链，真实 Animator current 仍为 `2/3/4`。针对这批实际不可变输入，独立原 VS SO 与每 draw 原生光栅审计通过：独立核对 144 份 SO raw，并完成 9 次单 draw 原生光栅，共比较 258,048,000 个原格式输出字，差异为 0；初始种子、预期与实际文件也独立核对。这里的原生对照是每个 draw 各自带同帧输入和种子的比较，**没有执行一次连续的原生 50→51→52 回放**，没有提升原游戏 live state/texture identity 或 source53 的资格。
+
+这三帧**含动态轮廓的新 raw** 随后另行完成原始 DXBC 后期回归及未修改原 auditor 的独审：实际执行 **51 次原 Bloom compute dispatch、3 次原 352 draw**，每案 16,384,000 字，合计 **49,152,000 个最终 encoded `uint32` 字，差异 0**；各通道最大绝对误差和 ULP 均为 0。补充独审核对实际 session/configuration 身份、动态 session export 的真实文件 pin，以及三帧 camera、source/current/previous/configured packet、palette 和输入 raw 的身份；执行器与既有 v1b 逐字节相同。适配 preparer 只改变六行输入选择/资格连接，其余程序、常量、profile 切片、graph 和 consumer 计算保持相同。
+
+这项新增零差资格限定于该次 **warm、带动态轮廓的 `CharInfo_Env` 三帧**及原 `014649` 的 1,488-byte profile。原生 17 级的绑定与格式自检均通过，但与 **Unity 17 张 Bloom 中间图的比较仍为 0**；仍使用明确控制的 `LinearClamp`，不选择环境 winner。warm 源闭包已在后续编译资格集成前单独冻结；该证据不自动适用于新的 fresh bootstrap、后续源版本、完整 GUI 屏幕、原游戏同帧或整景验收。
 
 GUI 解码另与 CPU 高精度 sRGB 方程作本地一致性诊断，最大绝对误差 ≤3.7714e-7，再编码为 8bit 后最多相差一级；它不是原 352 的逐位数值对照。17×13 独立 transfer marker 也已实际通过，但未据此宣布完整 GUI 屏幕方向。离线图同时保存原始行序和明确标记的 flip-Y 诊断，原 VP 的负 Y、raw 存储行序和 GUI 呈现是三个不同合同。
 
-这些连续预览仍缺 outline50–52、source53，并保留固定世界光、capsule 数值/cull 等资格边界。轮廓 50/51 的真实深度贡献已证实；独立原程序与 Unity 的受控七输出对照已通过，尚未接回动态整链。不能用三帧通过或图像有限代替整景验收。
+旧 R4 连续预览当时缺少 outline 50–52；上述新 warm-control 链已经接回这三个动态 draw，并完成其自身的新 raw 后期回归。source53、固定世界光、capsule 数值/cull、原生连续轮廓回放和 fresh 启动等资格边界仍开放。轮廓 50/51 的真实深度贡献及独立原程序与 Unity 的受控七输出对照均已证实，但不能用这些局部门禁、三帧通过或图像有限代替整景验收。
 
 ## 本机证据
 
@@ -72,6 +90,12 @@ GUI 解码另与 CPU 高精度 sRGB 方程作本地一致性诊断，最大绝�
 | `Research/NativeAnimatedContinuousDoFPreviewV2c_20261115/Mode3ActualAudit-v2/actual-two-mode3-independent-cpu-audit-v2.json` | `40D430E7663E01884D245900143220FBE4078C2BC073111E0670D689BBCD4B20` |
 | `Research/NativeMode3OriginalDxbcSameInput_20261115/six-case-cpu-freeze-and-sharing-proof-v1.json` | `4A2CFFA17B936EE15BE9E89522144D1CBB57FAA1BE7E100B94B356CFEDC0F7CF` |
 | `Research/NativeMode3OriginalDxbcSameInput_20261115/six-case-original17plus352-independent-summary-v1.json` | `E46E5BECC7E3148D79DF666E9F7E7F783BC108890FF76966B48C9200F983711A` |
+| `Research/MissingPreBufferScopeV1_20261115/DynamicOutlineOracle-v1/ActualWarmControl-v1/independent-actual-dynamic-outline-audit-v1.json` | `01DCC93538EA7279F7332B7F87BAFD08C8ED6BB35EB98CC32AA28E07589355CF` |
+| `Research/MissingPreBufferScopeV1_20261115/DynamicOutlineOracle-v1/ActualWarmControl-v1/frozen-closure27746-cpu-receipt-v1.json` | `B44B0B2240F1B4EF1CAC3EB16360F76C7BB0E73EA22914DEBD92AF81928E4E0B` |
+| `Research/NativePreviewWarmPostOriginalDxbcV1_20261115/independent-warm-outline-three-case-summary-v1.json` | `98BF5FBB8DC2AA1FCC436A6EAAF618C131511A6A839A5305F08EAC51911220B3` |
+| `Research/NativePreviewFreshRasterCompileCpuV1_20261115/FreshV3ActualAudit-v1/independent-fresh-v3-failure-audit-v1.json` | `A8D09B50530B2D20530A6C37E86407C544CFA3A2E9BC88CC4CCA0D90221CD52E` |
+| `Research/NativePreviewBootstrap-v4/root-actual-prebind-timing-failure-review-v1.json` | `3073AC9672D9C6DD317C9B6DF06CB327FC8B80007BEE52B41E452919B356D400` |
+| `Research/WholeSceneAcceptanceReviewV1_20261115/review-delivery-index-v1.json` | `CF3335D96729F605F2288B134AB064107628541A9A6B481D7CF93967900DBCF4` |
 | `Research/NativeGuiTransferActualV1_20261115/independent-gui-marker-raw-audit-v1b.json` | `B5AACEDA4EC603A696A9B9A5B5FF0FD6FC0D71AAEFD3FFDDB29E23088DB118C0` |
 | `Research/MissingPreBufferScopeV1_20261115/NativeRaster-v3-MipFilterControl/independent-native-raster-final-controls-audit-v3.json` | `3E531CF7794A2AC5B1448DFA496FA6CFD0DBB632C0604BC7578F9B198E02D435` |
 

@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="UnityReferences.props" />
+  <PropertyGroup><AssemblyName>HoShader.ZMDURP.NativePreview.Runtime</AssemblyName></PropertyGroup>
+  <ItemGroup><Compile Include="../Runtime/**/*.cs" /></ItemGroup>
+</Project>
