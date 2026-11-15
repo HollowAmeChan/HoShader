@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('Build','Open','CapturedPreviewChecks','NativeDisplay','NativeDisplayChecks','NativeDisplayScreenChecks','NativeDisplayPlayChecks','Player','CheckPlayer','MaterialChecks','NativeBodyChecks','NativeMaterialChecks','NativePostChecks','NativePost352Checks','NativeBloomChecks','NativeBloomChainChecks','NativeBloomDisplayChecks','NativeBloomDisplayPlayChecks','NativeWallBloomPlayChecks','NativeDoFChecks','NativeDoF111Checks','NativeDoFNearChecks','NativeMenuWallChecks','NativeMenuFloorChecks','NativeCapturedFloorChecks','NativeVisibilitySHChecks','NativeCapturedWallChecks','NativeWallSceneStudy','NativeWallBloomStudy','NativeStageImport','NativeStageChecks','Reference')][string]$Action='Build',
+    [ValidateSet('Build','Open','CapturedPreviewChecks','NativeDisplay','NativeDisplayChecks','NativeDisplayScreenChecks','NativeDisplayPlayChecks','Player','CheckPlayer','MaterialChecks','NativeBodyChecks','NativeMaterialChecks','NativePostChecks','NativePost352Checks','NativeBloomChecks','NativeBloomChainChecks','NativeBloomDisplayChecks','NativeBloomDisplayPlayChecks','NativeWallBloomPlayChecks','NativeDoFChecks','NativeDoF111Checks','NativeDoFNearChecks','NativeDoF114Checks','NativeDoFFarChecks','NativeDoFFullChainChecks','NativeMenuWallChecks','NativeMenuFloorChecks','NativeCapturedFloorChecks','NativeFloorCameraTransport','NativeFloorCameraBasis','NativeWallCameraBasis','NativeVisibilitySHChecks','NativeCapturedWallChecks','NativeWallSceneStudy','NativeWallBloomStudy','NativeStageImport','NativeStageChecks','Reference')][string]$Action='Build',
     [string]$Unity='C:\Program Files\Unity\Hub\Editor\6000.3.15f1\Editor\Unity.exe',
     [string]$Source='D:\BaiduNetdiskDownload\女管42和伊冯解包动画\ENDMINF',
     [string]$Project='',
@@ -11,9 +11,15 @@ param(
     [string]$NativeDoFManifest='',
     [string]$NativeDoF111Manifest='',
     [string]$NativeDoFNearManifest='',
+    [string]$NativeDoF114Manifest='',
+    [string]$NativeDoFFarManifest='',
+    [string]$NativeDoFFullChainManifest='',
     [string]$NativeMenuWallManifest='',
     [string]$NativeMenuFloorManifest='',
     [string]$NativeCapturedFloorInput='',
+    [string]$NativeFloorCameraTransportInput='',
+    [string]$NativeFloorCameraBasisInput='',
+    [string]$NativeWallCameraBasisInput='',
     [string]$NativeVisibilityManifest='',
     [string]$NativeVisibilityManifestSha='',
     [string]$NativeCapturedWallInput='',
@@ -52,7 +58,7 @@ if($Action -eq 'Open'){
     Start-Process -FilePath $Unity -ArgumentList @('-projectPath',$Project,'-scene','Assets/EndfieldPreview/EndministratorPreview.unity')
     exit
 }
-if($Action -in @('CapturedPreviewChecks','NativePost352Checks','NativeBloomChecks','NativeBloomChainChecks','NativeBloomDisplayChecks','NativeBloomDisplayPlayChecks','NativeWallBloomPlayChecks','NativeDoFChecks','NativeDoF111Checks','NativeDoFNearChecks','NativeMenuWallChecks','NativeMenuFloorChecks','NativeCapturedFloorChecks','NativeVisibilitySHChecks','NativeCapturedWallChecks','NativeWallSceneStudy','NativeWallBloomStudy','NativeStageImport','NativeStageChecks')){
+if($Action -in @('CapturedPreviewChecks','NativePost352Checks','NativeBloomChecks','NativeBloomChainChecks','NativeBloomDisplayChecks','NativeBloomDisplayPlayChecks','NativeWallBloomPlayChecks','NativeDoFChecks','NativeDoF111Checks','NativeDoFNearChecks','NativeDoF114Checks','NativeDoFFarChecks','NativeDoFFullChainChecks','NativeMenuWallChecks','NativeMenuFloorChecks','NativeCapturedFloorChecks','NativeFloorCameraTransport','NativeFloorCameraBasis','NativeWallCameraBasis','NativeVisibilitySHChecks','NativeCapturedWallChecks','NativeWallSceneStudy','NativeWallBloomStudy','NativeStageImport','NativeStageChecks')){
     $Project=[IO.Path]::GetFullPath($Project)
     $existingUnity=Get-CimInstance Win32_Process -Filter "Name='Unity.exe'" | Where-Object {
         if($_.CommandLine -notmatch '(?i)-adb2\b' -and $_.CommandLine -match '(?i)-projectPath\s+(?:"([^"]+)"|(\S+))'){
@@ -148,6 +154,27 @@ if($Action -in @('CapturedPreviewChecks','NativePost352Checks','NativeBloomCheck
         $manifestArgument='-endfieldNativeDoFNearManifest';$outputArgument='-endfieldNativeDoFNearOutput'
         $extraArguments=@();$files=@('EndfieldNativeDepthOfFieldNearFiltersChecks.cs')
     }
+    elseif($Action -eq 'NativeDoF114Checks'){
+        if([string]::IsNullOrWhiteSpace($NativeDoF114Manifest)){throw 'NativeDoF114Checks requires -NativeDoF114Manifest.'}
+        $manifest=[IO.Path]::GetFullPath($NativeDoF114Manifest)
+        $method='HoShader.ZMD.Tests.EndfieldNativeDepthOfFieldSeededChecks.Run'
+        $manifestArgument='-endfieldNativeDoF114Manifest';$outputArgument='-endfieldNativeDoF114Output'
+        $extraArguments=@();$files=@('EndfieldNativeDepthOfFieldSeededChecks.cs')
+    }
+    elseif($Action -eq 'NativeDoFFarChecks'){
+        if([string]::IsNullOrWhiteSpace($NativeDoFFarManifest)){throw 'NativeDoFFarChecks requires -NativeDoFFarManifest.'}
+        $manifest=[IO.Path]::GetFullPath($NativeDoFFarManifest)
+        $method='HoShader.ZMD.Tests.EndfieldNativeDepthOfFieldFarCompositionChecks.Run'
+        $manifestArgument='-endfieldNativeDoFFarManifest';$outputArgument='-endfieldNativeDoFFarOutput'
+        $extraArguments=@();$files=@('EndfieldNativeDepthOfFieldFarCompositionChecks.cs')
+    }
+    elseif($Action -eq 'NativeDoFFullChainChecks'){
+        if([string]::IsNullOrWhiteSpace($NativeDoFFullChainManifest)){throw 'NativeDoFFullChainChecks requires -NativeDoFFullChainManifest.'}
+        $manifest=[IO.Path]::GetFullPath($NativeDoFFullChainManifest)
+        $method='HoShader.ZMD.Tests.EndfieldNativeDepthOfFieldFullChainChecks.Run'
+        $manifestArgument='-endfieldNativeDoFFullChainManifest';$outputArgument='-endfieldNativeDoFFullChainOutput'
+        $extraArguments=@();$files=@('EndfieldNativeDepthOfFieldFullChainChecks.cs')
+    }
     elseif($Action -eq 'NativeMenuWallChecks'){
         if([string]::IsNullOrWhiteSpace($NativeMenuWallManifest)){throw 'NativeMenuWallChecks requires -NativeMenuWallManifest.'}
         $manifest=[IO.Path]::GetFullPath($NativeMenuWallManifest)
@@ -168,6 +195,27 @@ if($Action -in @('CapturedPreviewChecks','NativePost352Checks','NativeBloomCheck
         $method='HoShader.ZMD.Tests.EndfieldNativeMenuFloorCapturedChecks.Run'
         $manifestArgument='-endfieldCapturedFloorInput';$outputArgument='-endfieldCapturedFloorOutput'
         $extraArguments=@();$files=@('EndfieldNativeMenuFloorCapturedChecks.cs')
+    }
+    elseif($Action -eq 'NativeFloorCameraTransport'){
+        if([string]::IsNullOrWhiteSpace($NativeFloorCameraTransportInput)){throw 'NativeFloorCameraTransport requires -NativeFloorCameraTransportInput.'}
+        $manifest=[IO.Path]::GetFullPath($NativeFloorCameraTransportInput)
+        $method='HoShader.ZMD.Tests.EndfieldNativeFloorCameraTransportChecks.Run'
+        $manifestArgument='-endfieldFloorCameraTransportInput';$outputArgument='-endfieldFloorCameraTransportOutput'
+        $extraArguments=@();$files=@('EndfieldNativeFloorCameraTransportChecks.cs')
+    }
+    elseif($Action -eq 'NativeFloorCameraBasis'){
+        if([string]::IsNullOrWhiteSpace($NativeFloorCameraBasisInput)){throw 'NativeFloorCameraBasis requires -NativeFloorCameraBasisInput.'}
+        $manifest=[IO.Path]::GetFullPath($NativeFloorCameraBasisInput)
+        $method='HoShader.ZMD.Tests.EndfieldNativeFloorCameraBasisChecks.Run'
+        $manifestArgument='-endfieldFloorCameraBasisInput';$outputArgument='-endfieldFloorCameraBasisOutput'
+        $extraArguments=@();$files=@('EndfieldNativeFloorCameraBasisChecks.cs')
+    }
+    elseif($Action -eq 'NativeWallCameraBasis'){
+        if([string]::IsNullOrWhiteSpace($NativeWallCameraBasisInput)){throw 'NativeWallCameraBasis requires -NativeWallCameraBasisInput.'}
+        $manifest=[IO.Path]::GetFullPath($NativeWallCameraBasisInput)
+        $method='HoShader.ZMD.Tests.EndfieldNativeWallCameraBasisV2Checks.Run'
+        $manifestArgument='-endfieldWallCameraBasisInput';$outputArgument='-endfieldWallCameraBasisOutput'
+        $extraArguments=@();$files=@('EndfieldNativeWallCameraBasisV2Checks.cs')
     }
     elseif($Action -eq 'NativeVisibilitySHChecks'){
         if([string]::IsNullOrWhiteSpace($NativeVisibilityManifest) -or $NativeVisibilityManifestSha -notmatch '^[0-9a-fA-F]{64}$'){throw 'NativeVisibilitySHChecks requires -NativeVisibilityManifest and its explicit SHA256 -NativeVisibilityManifestSha.'}
@@ -211,7 +259,7 @@ if($Action -in @('CapturedPreviewChecks','NativePost352Checks','NativeBloomCheck
     if($Action -in @('NativeBloomDisplayPlayChecks','NativeWallBloomStudy','NativeWallBloomPlayChecks')){
         Copy-Item -LiteralPath (Join-Path $tests 'Runtime\EndfieldSourceOverviewCamera.cs') -Destination (Join-Path $Project 'Assets\EndfieldSourceOverviewCamera.cs') -Force
     }
-    if($Action -in @('NativeWallSceneStudy','NativeWallBloomStudy')){
+    if($Action -in @('NativeWallSceneStudy','NativeWallBloomStudy','NativeWallCameraBasis')){
         $runtimeScripts=Join-Path $Project 'Assets\Scripts';New-Item -ItemType Directory -Path $runtimeScripts -Force|Out-Null
         Copy-Item -LiteralPath (Join-Path $tests 'Runtime\EndfieldNativeWallSceneStudy.cs') -Destination (Join-Path $runtimeScripts 'EndfieldNativeWallSceneStudy.cs') -Force
     }

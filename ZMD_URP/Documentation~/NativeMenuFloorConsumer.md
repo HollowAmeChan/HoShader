@@ -193,3 +193,5 @@ Tests~/ZMD_URP/Research/NativeMenuFloor_20261115/native-raster-unity-comparison-
 ```
 
 该结论是原 VS / PS 在明确同状态 native / Unity 环境下的完整材质与原 source BC7 消费验证。原游戏 live texture pixels、live sampler / raster / depth / blend、自由相机、与墙体 / 角色组成后的真实 scene、游戏整帧仍各自未闭合。地板投射影、脚部接触 AO、材质以外的灯光、rim、Bloom、DoF、调色仍按各自来源与渲染阶段独立推进。
+
+后续普通 URP 相机检查确认：原矩阵已经包含负Y，先前再乘投影符号的实验造成20,770分量超限。新的IdentityRows路径不再反射clip/PS/导数/raw行，camera/direct逐bit相同，九MRT对原native在原固定容差内全部通过；旧失败现场完整保留。原authored opaque状态、独立全raw审计、MIP_POINT下CalculateLOD未定义的限制及组合场景边界见 [NativeFloorCameraTransport](NativeFloorCameraTransport.md)。该结果仅限固定捕获basis，不替代自由相机或游戏整帧验收。

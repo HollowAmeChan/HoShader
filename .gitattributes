@@ -7,3 +7,10 @@
 *.json text eol=lf
 *.md text eol=lf
 *.meta text eol=lf
+
+# Preserve physical bytes of these already validated, hash-bound snapshots.
+ZMD_URP/Runtime/Shaders/EndfieldNativeDepthOfFieldSeeded.compute -text -eol
+ZMD_URP/Runtime/Shaders/EndfieldNativeDepthOfFieldSeeded.compute.meta -text -eol
+Tests~/ZMD_URP/Editor/EndfieldNativeDepthOfFieldSeededChecks.cs -text -eol
+Tests~/ZMD_URP/Editor/EndfieldNativeDepthOfFieldFarCompositionChecks.cs -text -eol
+Tests~/ZMD_URP/Editor/EndfieldNativeDepthOfFieldFullChainChecks.cs -text -eol

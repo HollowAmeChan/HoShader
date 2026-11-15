@@ -1,6 +1,6 @@
 # 061736 原景深程序与输入
 
-2026-11-15。仅离线分析用户已提供的 `061736` 抓帧及本机原始资源；未操作游戏、桌面或新增捕获。已识别实际使用的原生计算程序和绑定，**尚未完成11核 DoF 验证或景深画面对照**。
+2026-11-15。仅离线分析用户已提供的 `061736` 抓帧及本机原始资源；未操作游戏、桌面或新增捕获。已识别实际使用的原生计算程序和绑定，**events107–117共11个独立核及六组连续GPU纹理链的指定受控Unity对照全部通过；真实输入、跨帧历史、场景调度及景深画面对照尚未验收**。
 
 ## 实际计算链
 
@@ -125,9 +125,77 @@ Runtime路径相对UPM包，其余路径相对 `Tests~/ZMD_URP/`。实际Unity�
 
 原 `CircleDoFOneComponentDialteAlphaHorizontal` DXBC SHA256为 `2DF5333F31A4D080416CAF61824B6D11512CAD458ED5D39EAE32197D918E28CD`。其原反汇编明确执行typed-UAV load读取u0的RGB，再写回原RGB与新计算的alpha；u0是上一阶段已有内容的RGBA16F资源，不是可任意清空的全新输出。
 
-现有通用反编译器在该核错误推断 `RWTexture2D<float>`，并把 `float4(原RGB,新alpha)` 截成 `.x`。因此已有“全文反向符号还原/CPU编译通过”不能证明该核语义正确；后续必须按原asm恢复float4读写，并验证RGB保留与alpha更新。冻结runner v1合同只有UAV的NaN/Zero初始化，没有上一阶段原始payload注入。完整114链的严格数值验证需要另行设计、校准并冻结seeded-UAV合同；当前不扩该合同，也不使用假RGB、全零历史或清空UAV结果冒充完整链通过。
+通用反编译器在该核错误推断 `RWTexture2D<float>`、把原RGB读成 `.xxx`，并把 `float4(原RGB,新alpha)` 截成 `.x`。现已在隔离Research按原asm只修复上述三处；其余完整正文可反向还原到冻结通用反编译源码。原始源码与DXBC不覆盖。这里的seed来自**同帧112已经写入的UAV内容**，不等于恢复了跨帧历史。
 
-当前dump没有深度/HDR/运动/历史/CoC/near/far/最终纹理像素，只有descriptor与CB。日志的sampler handle也没有filter/address创建描述；shader声明只能确认slot。FNV0是64位运行时程序标识匹配，缺独立live bytecode payload，不能写成已逐字节比对运行时代码。程序识别、公式移植、历史资源、GPU数值验证、同帧视觉分别验收；现已完成程序识别、实际绑定审计及events107–113七个独立核的受控GPU数值对照，其余边界仍按上述限制保留。
+冻结旧runner v1合同仍不变；另建隔离seeded-v4工具，使用独立 `endfield-native-compute-input-seeded-v2` 合同，当前仅允许显式RGBA16F RawPayload。文件路径、完整SHA256、rowPitch与精确长度均强制核对；从缓存原字节初始化实际GPU纹理，不清空seeded目标。唯一dispatch前先把该GPU纹理raw读回、保存并逐字节核对；Zero/NaN连 `rawPayload:null` 也拒绝。旧v1 schema逐字节不变，既有工具及202项旧证据身份均复核不变。
+
+新工具六套GPU校准通过，包含四套旧校准及RDEF/SHEX两套seed校准；后者覆盖全部63,488种有限half位型、2112-byte带padding上传行距、RGB保留、alpha更新、766个未写边缘texel与3069个受保护额外线程。独立Python重新生成并核对全部seed与输出raw。旧162项严格检查、新seeded75项×两种反射路径、18项indexable检查均通过，严格检查不创建GPU。
+
+六组114原DXBC受控dispatch分别消耗同coverage原112 RGBA16F seed、原113 R16 SRV及不变80-byte b0，s0显式LinearClamp，原sampler描述仍未知。六张输出共196,608 raw bytes / 98,304 half分量；全部RGB逐位保留，共4804个alpha texel发生变化。独立九点y向采样、每步float32与整数half-RTZ模型对全部原raw精确匹配；另一份自编译修复候选也6/6 raw完全相同，候选明确标识为非原游戏字节码。12份原/候选GPU seed预读回全部精确，未把清空UAV或假RGB当成seed。
+
+114最小Unity checkpoint先在 `Research/DoFOracleSeeded114/UnityCheckpoint-v1/PreparedSource` 准备，再将相同字节复制至实际包与隔离Editor检查目录。检查器保留四格式marker，另先测试全部有限half位型的Texture2D→实际UAV raw拷贝；六个正式用例分别保存seed源上传与dispatch前UAV读回，再单独检查RGB保留、alpha和完整raw。完整三处修复及入口/sampler适配反向核对通过；Roslyn零警告/零错误，适配后HLSL的SHEX与已审计候选相同。
+
+2026-11-15北京时间09:22:24–09:22:25，在Unity6000.3.15f1 / D3D11 / Linear / RTX4060实际执行：6/6正式用例通过，四格式marker、63,488种有限half seed传输校准通过，编译消息为空。独立Python重新读取全部196,608输出raw bytes、98,304个half分量及98,304行CSV，六张XOR全零、最大误差0；六份原113 scalar上传共49,152 bytes、六份seed源上传及六份实际UAV预读回各196,608 bytes均与canonical原payload相同。另核对全部seed校准66,820个分量、4804个alpha变化texel、202项旧证据身份与实际/准备源码原字节一致。
+
+本节完成时，**events107–114共八个独立核的指定受控Unity GPU对照通过**。114仍消耗原112/113 canonical payload，尚未证明整条Unity链的逐级传播；后续115–117的独立结果见下一节。
+
+| Event114隔离证据（相对 `Tests~/ZMD_URP/Research/DoFOracleSeeded114/`） | SHA256 |
+|---|---|
+| `tool-build-identity-seeded-v4.json` | `C0A5675B184A7FADD2312E7D91E4EBFF3E469B9C36AC71929BDA67D7928ABB60` |
+| `Fixtures-v1/dof-seeded114-controls-manifest.json` | `D2D9BF61DA16A3126C82BE6C0EDBDB93AC014ACB8DA12F77BED6E03A32873F88` |
+| `IndependentAudit-v1/independent-checkpoint.json` | `1483403A3C9995799D2CB4CC59E2CD76165A63100A9DED12361CFC261A98049A` |
+| `UnityCheckpoint-v1/dof-seeded114-unity-manifest.json` | `E997FA556017123947651C3526D30F189923ABCE613B13EFD3EEDD0CD5D48BB0` |
+| `UnityCheckpoint-v1/IndependentPreparedAudit-v1/preparation-checkpoint.json` | `EC22A2B6AAC82B4B627BCF2064C893EE5C545698715613CDE272B5CBF56B8523` |
+| 实际Unity `NativeDoF114-20261115-092218-337-v1/native-dof-seeded114-checks.json`（位于隔离 `UnityProject/TestResults/`） | `C8D380EAD627069BA2A6B4A998B13E586BC7D564400F16068742FDE40D97386F` |
+| `unity-092218-independent-audit-v1.json` | `A69F7FB682F266EE0F63805E8E9313A43EF7717A54345C82FC2417320FECC7BF` |
+
+### 最后三核115–117的独立Unity GPU对照
+
+新增独立 `Runtime/Shaders/EndfieldNativeDepthOfFieldFarComposition.compute`，保留115 `CircleDoFOneComponentVerticalFilterFar`、116 `CircleDoFOneComponentHorizontalFilterFar` 与117 `CircleDoFComposition`。完整正文仅适配入口名与Unity texture-owned sampler别名，三段均反向还原到冻结ExactSymbolCS；CPU编译的SHEX与已审计self-compiled候选相同，没有修改原算术。前八核的compute、checker和冻结原期望保持不变。
+
+115直接消耗同coverage原108的R16 CoC与R11颜色，输出两张RGBA16F；116消耗原108 CoC与原115两张RGBA16F，输出R11；117消耗原108**输入**的同一份场景R11原payload、原107 CoC、原114 near和原116 far，输出全分辨率R11。117的b0保留原108相同16字节，b1保留完整160字节：前80与原108控制字节相同、尾80保持捕获原字节；只允许原108已声明的控制修改。显式s0 PointClamp/LinearClamp与s1 LinearClamp继续单独标识；没有捏造未知实时历史。
+
+2026-11-15北京时间09:31:33–09:31:35，在Unity6000.3.15f1 / D3D11 / Linear / RTX4060实际执行18次正式dispatch，18/18用例、24/24输出通过。所有RGBA16F与packed-R11 **raw逐字节等于未修改原DXBC**，最大误差0，固定绝对/相对容差仍各2e-5；四格式marker通过、编译消息为空。54次SRV上传均保存GPU raw读回，其中18次packed-R11使用独立transport后逐字节核对。
+
+独立Python仅读取实际保留文件，重新核对884,736输出raw bytes、565,248个独立half/R11解码分量与565,248行CSV，24张XOR均全零；54份上传raw共1,474,560 bytes、48条canonical producer边、6份原108场景源、202项旧冻结身份、实际/准备compute及checker与meta身份均复核通过。此前原DXBC与self-compiled候选18/18 exact证据另行保留，未用候选结果替代Unity实际结果。
+
+本节关闭**events107–117共11个独立核的指定受控Unity GPU数值对照**。本节检查器仍逐核上传canonical原程序中间payload；后续同RenderTexture连续GPU传播的实际验收见下一节。
+
+| Events115–117证据 | SHA256 |
+|---|---|
+| `Runtime/Shaders/EndfieldNativeDepthOfFieldFarComposition.compute` | `55C17FAE36090E9932998606B12E7A599450698B898CE3C1A6A56B9DAFE4B5CD` |
+| `Editor/EndfieldNativeDepthOfFieldFarCompositionChecks.cs` | `359F70731E790EFB3F0C36B0E6C9D1891A6C11604D14D6CAFF4CC10EBCE76003` |
+| `Research/NativeDoFFarComposition115117_20261115/Fixtures-v1/dof-farcomposition-controls-manifest.json` | `378D449190472EE74153BE6797D56FFF886C84EFCB0FE3FB172DF11B7501C901` |
+| `Research/NativeDoFFarComposition115117_20261115/IndependentAudit-v1/independent-checkpoint.json` | `AF3F5B82E65B6B0BCF7D24F66C9397F7F33DA04D0EC68FAEEFE2D15ED35D657F` |
+| `Research/NativeDoFFarComposition115117_20261115/UnityCheckpoint-v1/dof-farcomposition-unity-manifest.json` | `9028BA03CB78CE05E1581FD189F3A706E638C09E8E99E9273CD51BF25D7FAF10` |
+| `UnityProject/TestResults/NativeDoF115117-20261115-093121-360-v1/native-dof-farcomposition-checks.json` | `A6D743B48D6ED84C3B535242B672821133F27B9D38677240DF00BE03B139A0ED` |
+| `Research/NativeDoFFarComposition115117_20261115/unity-093121-independent-audit-v1.json` | `3EB44BB47541D0B6040AC634FCF015A5419979296F33886808010639243A7D21` |
+
+Runtime路径相对UPM包，其余路径相对 `Tests~/ZMD_URP/`。检查器入口为 `HoShader.ZMD.Tests.EndfieldNativeDepthOfFieldFarCompositionChecks.Run`，参数 `-endfieldNativeDoFFarManifest`、`-endfieldNativeDoFFarOutput`；使用新输出目录并在同一隔离工程串行执行。局部near/HDR输出按原signed half系数及真实HDR值检查有限性与非均匀覆盖，不施加不成立的0–1限制。
+
+### 完整107–117连续Unity GPU纹理链
+
+2026-11-15北京时间09:41:45–09:41:50，在Unity6000.3.15f1 / Direct3D11 / Linear / RTX4060完成六组连续11核链：共66次正式dispatch、90张输出；**全部2,119,680 raw bytes逐字节等于对应未修改原DXBC**，最大误差0，四格式marker通过，编译消息为空。实际执行复用上述五个冻结包compute，没有新增或改写任何核。
+
+新checker `Editor/EndfieldNativeDepthOfFieldFullChainChecks.cs` 每条链仅上传六个外部输入：depth、water-depth、scene-R11、motion、synthetic previous-down-scene与synthetic previous-down-CoC。depth与water-depth即使控制raw相同，也按两个独立角色分别上传。六条链共36次上传、其中12次packed-R11 transport；上传GPU raw共5,259,264 bytes逐字节核对。其余120个producer SRV绑定均直接使用本次Unity上游实际RenderTexture对象；读回只用于比较和保留证据，没有把中间CPU结果重新上传。
+
+114直接以112已写入的**同一个RGBA16F RenderTexture**作为UAV；113先读取112，114前保存实际UAV raw并验证原112内容，随后原位保留RGB并修改alpha。112快照在mutation前立即保留，链结束时不再把已更新的同一对象误当112旧内容比较。六条链的112/114实例ID完全相同，RGB全部逐位保留，共4804个alpha texel发生变化。117的scene绑定复用108的同一个外部场景对象，也没有二次上传或拷贝。
+
+独立Python重新读取90张实际输出、1,207,296个标准库half/独立R11整数位域解码分量及1,207,296行CSV；90张XOR全零、固定各2e-5 allowance与坐标/行序/readback尺寸一致。另逐文件核对162份绑定前实际GPU raw，逐边核对120个producer instance ID与此前实际输出target ID、六个同UAV别名及六个同scene复用；每条链确有20个唯一纹理对象（14个独立输出对象与6个外部对象，112/114共享一个输出对象）。825项冻结证据身份、实际/准备checker与五个compute/meta均复核通过。
+
+该结果关闭**指定六组外部控制输入、显式PointClamp/LinearClamp与原中间存储格式下的11核连续GPU传播**，不再只依赖独立核上传canonical中间raw。深度与运动仍是已声明RGBA32F替代资源，previous-scene/CoC仍是合成历史，原sampler创建描述和游戏纹理像素仍未知；尚未把该图接入真实相机深度、运动、水深与跨帧资源，也未验收原游戏景深或角色画面。图调度可作为后续runtime资源图的已验证依据，真实输入与场景集成仍单独验证。
+
+| 连续11核证据 | SHA256 |
+|---|---|
+| `Editor/EndfieldNativeDepthOfFieldFullChainChecks.cs` | `07602CA682CD06059657009C67C4186DED39EF6533C7F16D83845AD887442A05` |
+| `Research/NativeDoFFullChain107117_20261115/dof-fullchain-unity-manifest.json` | `79F54BB7E5C7301E9069E5F4F4A1EF63120CA03E815F02C72FDEFCBE1E2B0480` |
+| `Research/NativeDoFFullChain107117_20261115/IndependentPreparedAudit-v1/preparation-checkpoint.json` | `B34B1A8CB44295AF6748132B62B5833483A9D61EA63904D307FAE5C0E2ED06C9` |
+| `UnityProject/TestResults/NativeDoFFullChain-20261115-094136-256/native-dof-fullchain-checks.json` | `0ECFA535642D70E33F8CF886A76C7F66D13CC74BFC1FA775E75C3D2606C9AB77` |
+| `Research/NativeDoFFullChain107117_20261115/NativeDoFFullChain-20261115-094136-256-independent-audit-v1.json` | `423024CE47242112CEAEBCC4CFC4037DB3783E7EBE02BD2FBF0AE3DBAC6574F9` |
+
+路径均相对 `Tests~/ZMD_URP/`。入口 `HoShader.ZMD.Tests.EndfieldNativeDepthOfFieldFullChainChecks.Run`，参数 `-endfieldNativeDoFFullChainManifest`、`-endfieldNativeDoFFullChainOutput`；保持新输出目录、相同工程串行运行和旧证据不覆盖。
+
+当前dump没有深度/HDR/运动/历史/CoC/near/far/最终纹理像素，只有descriptor与CB。日志的sampler handle也没有filter/address创建描述；shader声明只能确认slot。FNV0是64位运行时程序标识匹配，缺独立live bytecode payload，不能写成已逐字节比对运行时代码。程序识别、公式移植、历史资源、GPU数值验证、同帧视觉分别验收；现已完成程序识别、实际绑定审计、events107–117全部11个独立核及六组连续GPU纹理链的受控Unity数值对照；真实输入/跨帧历史/场景调度和同帧画面仍按上述限制保留。
 
 | 证据（相对 `Tests~/ZMD_URP/Research/Live061736CameraLight_20261115/`） | SHA256 |
 |---|---|

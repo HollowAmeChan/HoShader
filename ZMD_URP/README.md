@@ -42,16 +42,23 @@
 & .\Tools~\Preview.ps1 -Action CapturedPreviewChecks
 # 固定2560×1600的当前角色原352/Bloom离屏验证；输入均为隔离本机证据
 & .\Tools~\Preview.ps1 -Action NativeBloomDisplayChecks -NativeBloomDisplaySpec '<captured-2560x1600-spec.json>'
-# 17级原Bloom链，以及原景深107–113七个独立核的数值回归
+# 17级原Bloom链，以及原景深107–117十一个独立核的数值回归
 & .\Tools~\Preview.ps1 -Action NativeBloomChainChecks -NativeBloomChainManifest '<native-bloom-chain-fixtures-precise-output-v3.json>'
 & .\Tools~\Preview.ps1 -Action NativeDoFChecks -NativeDoFManifest '<dof-controls-manifest.json>'
 & .\Tools~\Preview.ps1 -Action NativeDoF111Checks -NativeDoF111Manifest '<dof-vertical-controls-manifest.json>'
 & .\Tools~\Preview.ps1 -Action NativeDoFNearChecks -NativeDoFNearManifest '<production-bound-dof-nearfilters-controls-manifest.json>'
+& .\Tools~\Preview.ps1 -Action NativeDoF114Checks -NativeDoF114Manifest '<dof-seeded114-unity-manifest.json>'
+& .\Tools~\Preview.ps1 -Action NativeDoFFarChecks -NativeDoFFarManifest '<dof-farcomposition-unity-manifest.json>'
+# 六组完整连续GPU链，保持112/114同UAV及108/117同scene对象
+& .\Tools~\Preview.ps1 -Action NativeDoFFullChainChecks -NativeDoFFullChainManifest '<dof-fullchain-unity-manifest.json>'
 # 原网格墙面场景与原Bloom/352的组合控制，保留已有预览
 & .\Tools~\Preview.ps1 -Action NativeWallBloomStudy -NativeBloomDisplaySpec '<captured-2560x1600-spec.json>' -NativeWallSceneEvidence '<native-wall-scene-study.json>'
 # 原地板两条完整材质消费者与原网格/BC7入口
 & .\Tools~\Preview.ps1 -Action NativeMenuFloorChecks -NativeMenuFloorManifest '<floor-controlled-audit.json>'
 & .\Tools~\Preview.ps1 -Action NativeCapturedFloorChecks -NativeCapturedFloorInput '<captured-floor-unity-input.json>'
+# 固定捕获basis：原VP已含Y翻转，不再额外反射clip/PS/raw行
+& .\Tools~\Preview.ps1 -Action NativeFloorCameraBasis -NativeFloorCameraBasisInput '<camera-basis-input-v1.json>'
+& .\Tools~\Preview.ps1 -Action NativeWallCameraBasis -NativeWallCameraBasisInput '<wall-camera-basis-input-v2.json>'
 # 使用相同原始材质参数、模型和镜头进行本地 HGRP Fix 对照
 & .\Tools~\Preview.ps1 -Action Reference
 # 构建与运行 Windows 图形自检
@@ -73,9 +80,9 @@
 
 当前本机纹理闭包已恢复全部 39 张原始 GPU payload、324 mips、56,188,400 bytes，并验证 native `.asset` 保存后由独立第二 Unity 进程重载的 raw SHA、格式、sRGB 和 mip 数不变。原来缺 PNG 的眼影已恢复 native BC7；38 张 PNG 仅作检查副本。材质实例化/别名/禁用状态仍按场景导入审计，不能用纹理库存代替。Face 的 Highlight keyword `partial` 是运行时适配边界，不表示近似唇部红通道公式尚未补完。
 
-当前角色相机还已接入独立的原352/Bloom离屏路径：显式FP16输入、17级原R11中间结果、两份完整LUT候选合成，在刚生成的同一HDR上重新执行原DXBC后逐字节相等。该路径没有替换原默认场景，也不代表游戏同帧验收，见 [NativeBloomDisplay](Documentation~/NativeBloomDisplay.md)。原DoF的107–113共七个独立核已完成42组实际GPU对照、60张原格式输出逐raw相同；每核仍消费原程序canonical输入，剩余四核、整链传播、历史及场景景深仍待完成，见 [CapturedDepthOfField](Documentation~/CapturedDepthOfField.md)。地面投影/脚AO与角色投射阴影保持独立边界。
+当前角色相机还已接入独立的原352/Bloom离屏路径：显式FP16输入、17级原R11中间结果、两份完整LUT候选合成，在刚生成的同一HDR上重新执行原DXBC后逐字节相等。该路径没有替换原默认场景，也不代表游戏同帧验收，见 [NativeBloomDisplay](Documentation~/NativeBloomDisplay.md)。原DoF的107–117十一个独立核之后，六组连续GPU链也已完成66次dispatch、90张原格式输出逐raw相同；120条上游SRV直接绑定实际GPU输出，114原位保留112同UAV的RGB，117复用108同一个scene输入。真实深度/运动/跨帧历史、运行时后期调度及场景景深仍待接入，见 [CapturedDepthOfField](Documentation~/CapturedDepthOfField.md)。
 
-原墙面的网格/BC7/rawCB也已在独立保存scene中与真实角色和该后期链合成；五组GPU控制与同一新输入的原程序逐raw对照见 [NativeWallBloomStudy](Documentation~/NativeWallBloomStudy.md)。原地板、外球、脚AO及完整景深仍独立推进，墙面的跨路径raster误差和固定机位边界没有被后期验收覆盖。
+原墙面的网格/BC7/rawCB也已在独立保存scene中与真实角色和该后期链合成；旧scene的五组GPU控制与同一新输入的后期原程序对照见 [NativeWallBloomStudy](Documentation~/NativeWallBloomStudy.md)。之后确认原墙/地板VP已含负Y，去掉额外wrapper反射后，两者camera/direct都逐bit相同；地板九MRT另对原native固定容差通过。墙面尚无未改DXBC的独立native raster oracle，不能混称；正确basis与历史失败见 [NativeFloorCameraTransport](Documentation~/NativeFloorCameraTransport.md)。新组合场景、外球、脚AO及完整景深仍独立推进。
 
 原脚AO的68/69 VisibilitySH raster生产者也已完成独立实际GPU核验：三个固定row的12,288,000个SH FP16分量、packed输入和半分辨率深度全部逐raw相同，见 [NativeVisibilitySHRaster](Documentation~/NativeVisibilitySHRaster.md)。调用方显式维护front/invert状态；producer不拥有相机输入或动画胶囊上传。真实场景depth/normal、stencil、骨骼CPU repack和105 receiver集成仍须单独接入，不能把该数值checkpoint当成脚边效果已完成。
 
@@ -86,6 +93,8 @@
 原女管 Overview 相机的 settled dolly 终点、rest LookAt、20°/宽高比适配/26°上限和裁剪范围已从原配置与 native 路由恢复。隔离预览增加 `Source Overview rest / gyro override 0 [0]`，保留原有全身/近景作为检查镜头。此模式明确固定未运行的相机动画和 gyro，不是完整 Cinemachine 或原游戏同帧相机。证据见 [SourceOverviewCameraAudit](Documentation~/SourceOverviewCameraAudit.md)。
 
 ## 独立渲染效果
+
+2026-11-15最新推进方向：景深、AO及投射阴影可使用可选专用Renderer Feature，优先复用HoURP的调度与资源接口。基础材质继续独立使用；Feature需要分别恢复原生输入、生命周期和消费者，不能仅以安装一个通用URP效果视为原作等价。当前预览cast保持关闭，选择性投射/接收通过后在独立研究场景验收。
 
 基础包为外部自阴影、屏幕 Rim、发影和线性间接光预留显式关闭的采样接口及 `EndfieldExternalInputs` 生产者 API。它不把其他 Shader 的 Ho 数据纹理直接当成兼容输入。
 

@@ -1,0 +1,47 @@
+#pragma kernel CircleDoFOneComponentDialteAlphaHorizontal
+#pragma only_renderers d3d11
+
+// Exact source symbol mapping of original CircleDepthOfFieldCS, PathID 6150276962954174991.
+// Observed event 114, kernel CircleDoFOneComponentDialteAlphaHorizontal, variant 11.
+// Selected keyword candidate: DOF_LOW_QUALITY DOF_USE_R11G11B10F.
+// Original DXBC SHA256 2DF5333F31A4D080416CAF61824B6D11512CAD458ED5D39EAE32197D918E28CD.
+// Reversible renaming only; not yet numerically verified against original DXBC.
+// Sampler raw state/register names are not captured sampler descriptors.
+cbuffer CB0UBO : register(b0)
+{
+    float4 CB0_m0[5] : packoffset(c0);
+};
+
+Texture2D<float4> _DepthOfFieldOneComponentAlphaTexture : register(t0);
+RWTexture2D<float4> _DepthOfFieldOneComponentHorizontalRWTexture : register(u0);
+SamplerState sampler_DepthOfFieldOneComponentAlphaTexture : register(s0);
+#define EndfieldSamplerState85_Register0 sampler_DepthOfFieldOneComponentAlphaTexture
+
+static uint3 gl_GlobalInvocationID;
+struct SPIRV_Cross_Input
+{
+    uint3 gl_GlobalInvocationID : SV_DispatchThreadID;
+};
+
+#define _DepthOfFieldDownScreenSize CB0_m0[4u]
+
+void comp_main()
+{
+    float _35 = float(gl_GlobalInvocationID.x);
+    float _37 = float(gl_GlobalInvocationID.y) + 0.5f;
+    float _39 = asfloat(1056964608u);
+    float _45;
+    _45 = asfloat(0u);
+    float _68;
+    for (uint _42 = 4294967292u; !(int(4u) < int(_42)); _68 = float(int(_42)), _42++, _45 += _DepthOfFieldOneComponentAlphaTexture.SampleLevel(EndfieldSamplerState85_Register0, float2((_35 + _39) * _DepthOfFieldDownScreenSize.z, (_37 + _68) * _DepthOfFieldDownScreenSize.w), 0.0f).x)
+    {
+    }
+    _DepthOfFieldOneComponentHorizontalRWTexture[uint2(gl_GlobalInvocationID.x, gl_GlobalInvocationID.y)] = float4(_DepthOfFieldOneComponentHorizontalRWTexture[uint2(gl_GlobalInvocationID.x, gl_GlobalInvocationID.y)].xyz, _45 * 0.111111111938953399658203125f);
+}
+
+[numthreads(8, 8, 1)]
+void CircleDoFOneComponentDialteAlphaHorizontal(SPIRV_Cross_Input stage_input)
+{
+    gl_GlobalInvocationID = stage_input.gl_GlobalInvocationID;
+    comp_main();
+}
