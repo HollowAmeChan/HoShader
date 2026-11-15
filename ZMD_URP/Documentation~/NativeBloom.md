@@ -1,4 +1,6 @@
-# Native Bloom compute: controlled GPU validation
+# Native Bloom compute: historical isolated controls
+
+> Historical baseline record, preserved with its original measurements and source hashes. The current production precision fix, accepted 17-stage chains, fresh display comparison, and six-case regression are documented in [Native Bloom chain checkpoint](NativeBloomChain.md). The scheduler recommendation below predates the implemented `EndfieldNativeBloomGraph` and is retained as design history.
 
 Audit date: 2026-11-15. The production `EndfieldNativeBloom.compute` has passed **six isolated controlled-input comparisons** against unchanged recovered original compute DXBC on Unity 6000.3.15f1, D3D11, Linear color space, NVIDIA GeForce RTX 4060. An independent offline audit recomputed the saved raw results and expected values. This closes those six controls, not the captured 17-dispatch chain or original game-frame rendering.
 

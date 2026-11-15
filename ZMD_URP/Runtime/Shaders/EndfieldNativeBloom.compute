@@ -381,7 +381,8 @@ void comp_main()
     float _224 = (-0.0f) - _221;
     bool _249 = 0.5f < _Params.y;
     float _284 = asfloat((((uint(_TexelSize.y) >= gl_GlobalInvocationID.y) ? 4294967295u : 0u) & ((uint(_TexelSize.x) >= gl_GlobalInvocationID.x) ? 4294967295u : 0u)) & 1065353216u);
-    _OutputTexture[uint2(gl_GlobalInvocationID.x, gl_GlobalInvocationID.y)] = float4(asfloat(_249 ? asuint(mad(_207, _Params.x, _221)) : asuint(mad(_Params.x, _224 + mad(mad(_193, _101, _99 * _188), _102, _100 * mad(_171, _101, _99 * _166)), _221))) * _284, asfloat(_249 ? asuint(mad(_205, _Params.x, _222)) : asuint(mad(_Params.x, ((-0.0f) - _222) + _205, _222))) * _284, asfloat(_249 ? asuint(mad(_206, _Params.x, _223)) : asuint(mad(_Params.x, ((-0.0f) - _223) + _206, _223))) * _284, asfloat(_249 ? asuint(mad(_207, _Params.x, _221)) : asuint(mad(_Params.x, _224 + _207, _221))) * _284);
+    precise float4 _EndfieldStage15PreciseOutput = float4(asfloat(_249 ? asuint(mad(_207, _Params.x, _221)) : asuint(mad(_Params.x, _224 + mad(mad(_193, _101, _99 * _188), _102, _100 * mad(_171, _101, _99 * _166)), _221))) * _284, asfloat(_249 ? asuint(mad(_205, _Params.x, _222)) : asuint(mad(_Params.x, ((-0.0f) - _222) + _205, _222))) * _284, asfloat(_249 ? asuint(mad(_206, _Params.x, _223)) : asuint(mad(_Params.x, ((-0.0f) - _223) + _206, _223))) * _284, asfloat(_249 ? asuint(mad(_207, _Params.x, _221)) : asuint(mad(_Params.x, _224 + _207, _221))) * _284);
+    _OutputTexture[uint2(gl_GlobalInvocationID.x, gl_GlobalInvocationID.y)] = _EndfieldStage15PreciseOutput;
 }
 
 [numthreads(8, 8, 1)]

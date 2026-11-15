@@ -15,6 +15,8 @@ namespace HoShader.ZMD.Tests
         public bool capturedPoseAvailable;
         public Vector3 capturedSourcePosition, capturedSourceForward, capturedSourceUp;
         public string capturedPoseEvidence;
+        [Tooltip("Explicit fixed-capture preview aspect when Apply receives no positive aspect. Zero preserves the viewport-derived default. This changes camera projection only and does not resize Game View.")]
+        public float fixedCapturePreviewAspectOverride;
 
         public float EvaluateVerticalFov(float aspect)
         {
@@ -28,6 +30,7 @@ namespace HoShader.ZMD.Tests
         public void Apply(float aspect = 0)
         {
             if (targetCamera == null) throw new System.InvalidOperationException("Source camera not bound.");
+            if (aspect <= 0 && fixedCapturePreviewAspectOverride > 0) aspect = fixedCapturePreviewAspectOverride;
             if (!(aspect > 0)) aspect = (float)targetCamera.pixelWidth / Mathf.Max(1, targetCamera.pixelHeight);
             if (useCapturedPose && (!capturedPoseAvailable || string.IsNullOrEmpty(capturedPoseEvidence)))
                 throw new System.InvalidOperationException("No verified captured camera pose is available.");
