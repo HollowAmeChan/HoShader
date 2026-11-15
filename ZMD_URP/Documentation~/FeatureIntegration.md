@@ -12,6 +12,8 @@
 
 原生 opaque 角色 raw-G resolve 现有实际生产 raster：14组浮点、14组原生RG8、5组stencil及14项命令前拒绝检查通过。真实固定姿态九个caster→D16 atlas→独立R16_UNorm资源→生产resolve两组也已对照原DXBC逐字节/逐bit通过；仅增加`precise`修复编译器运算收缩/重排，原controls浮点最大误差随之为0，原容差未放宽。`EndfieldNativeRoleShadowResolve`保留原atlas/owner/oct-normal合同和Ref4/ReadMask7/Equal；它不生成atlas、不发布全局或开启cast。当前tile、rasterizer和sampler仍是明确受控状态，尚非原live atlas、动画、面罩处理或最终整景验收。专用Feature/HoURP资源桥须接真实当前角色、相机及选择性接收，见 [NativeRoleShadowResolve.md](NativeRoleShadowResolve.md)。
 
+可选 `EndfieldNativeRoleShadowRendererFeature` 现已提升到生产Universal程序集并实际回归：all/visor-excluded两组真实固定姿态caster/receiver，每组3次相机请求、6imports、1生产pass和1声明依赖下游，RG8全字节等于原PS；五个输入及receiver D32S8保持不变。首次import前开始持有图资源，异常须待owner确认图退出/GPU引用退休后才可释放；六项协议检查明确为模拟，不冒充实际失败图恢复。Feature不生成atlas或自动开启cast，详见 [NativeRoleShadowFeature.md](NativeRoleShadowFeature.md)。
+
 可选 `EndfieldNativeVisibilitySHRendererFeature` 已用真实固定姿态角色preGBuffer输入完成实际RenderGraph核验：原depth/normal GPU对象直接绑定，Feature和声明读取的下游各8,192,000 RGBA16F bytes精确等于重新运行的原69 DXBC；其它相机、未Arm相机和重复Arm隔离通过。它只包装原生SH生产者，不生成stencil/动态capsule、不直接合成标量AO。当前half-stencil73为显式控制，地板/动态/receiver仍未验收，见 [NativeVisibilitySHFeature.md](NativeVisibilitySHFeature.md)。
 
 这组固定姿态角色draws42–49的原IA来源、原VS native StreamOutput及Unity实际Mesh/CB/palette全部输出现已分别逐位验收，见 [NativeSceneInputContract.md](NativeSceneInputContract.md)。它明确了当前Feature输入的成功范围；真实三角形PS、Animator到原current/previous palette的转换、地板及最终屏幕消费者仍须各自验收，不能由相同输入的SH精确结果反推上游全部等价。

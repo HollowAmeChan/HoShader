@@ -102,7 +102,7 @@
 
 ## 独立渲染效果
 
-2026-11-15最新推进方向：景深、AO及投射阴影可使用可选专用Renderer Feature，优先复用HoURP的调度与资源接口。基础材质继续独立使用；Feature需要分别恢复原生输入、生命周期和消费者，不能仅以安装一个通用URP效果视为原作等价。当前预览cast保持关闭，选择性投射/接收通过后在独立研究场景验收。原生 opaque raw-G resolve 的生产 raster 已实际通过14组浮点、14组原生RG8和5组stencil检查；14组RG8与原PS硬件输出逐字节相同。角色atlas、动态caster与真实receiver接入仍待完成，见 [NativeRoleShadowResolve](Documentation~/NativeRoleShadowResolve.md)。
+2026-11-15最新推进方向：景深、AO及投射阴影可使用可选专用Renderer Feature，优先复用HoURP的调度与资源接口。基础材质继续独立使用；Feature需要分别恢复原生输入、生命周期和消费者，不能仅以安装一个通用URP效果视为原作等价。当前预览cast关闭基线保留，选择性投射/接收通过后在独立研究场景验收。原生 opaque raw-G resolve 已通过14组浮点、14组原生RG8和5组stencil，真实固定姿态九caster→atlas→resolve也已逐bit通过，见 [NativeRoleShadowResolve](Documentation~/NativeRoleShadowResolve.md)。可选 `EndfieldNativeRoleShadowRendererFeature` 已在生产包程序集运行两组真实caster/receiver输入，每组3次相机请求、6imports、1pass及声明读取下游，与原PS的RG8字节全等，见 [NativeRoleShadowFeature](Documentation~/NativeRoleShadowFeature.md)。这不替代动画、原live rasterizer/atlas、面罩选择性接收及最终整景验收。
 
 基础包为外部自阴影、屏幕 Rim、发影和线性间接光预留显式关闭的采样接口及 `EndfieldExternalInputs` 生产者 API。它不把其他 Shader 的 Ho 数据纹理直接当成兼容输入。
 
