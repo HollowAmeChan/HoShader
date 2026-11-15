@@ -25,7 +25,8 @@ namespace HoShader.ZMDURP.Editor
             new[] { "_EyeNative", "_EyeParallax", "_EyeMatcap", "_EyeMatcapColor", "_EyeMatcapStrength", "_EyeMatcapNormalScale", "_EyeHighlightColor", "_EyeHighlightStrength", "_EyeScatteringColor", "_EyeScatteringStrength", "_EmissionMap", "_EmissionColor", "_EmissionStrength" },
             new[] { "_RimColor", "_RimPower", "_RimStrength", "_MatcapMap", "_MatcapColor", "_MatcapStrength", "_Iridescence", "_IridescencePower", "_SkinSSSColor", "_SkinSSSStrength", "_SkinSSSRange", "_OutlineMask", "_OutlineStrength", "_OutlineWidth", "_OutlineOffsetZ", "_OutlineAverageNormal", "_OutlineMaskEnable", "_OutlineColorBrightness", "_OutlineColorSaturation", "_OutlineColor" },
             new[] { "_ExternalSelfShadow", "_ExternalScreenRim", "_ExternalHairShadow", "_ExternalGI" },
-            new[] { "_DebugMode", "_RenderStateMode", "_SrcBlend", "_DstBlend", "_AlphaSrcBlend", "_AlphaDstBlend", "_ZWrite", "_ZTest" }
+            new[] { "_DebugMode", "_RenderStateMode", "_SrcBlend", "_DstBlend", "_AlphaSrcBlend", "_AlphaDstBlend", "_ZWrite", "_ZTest" },
+            new[] { "_OverlayNative", "_UseGrayAsAlpha", "_OverlayDisableDrawUnderHair", "_OverlayStencilRef", "_EnablePreDepthPass", "_ShadowAngleRange", "_EnableSceneDepthClip", "_SceneDepthClipThreshold", "_EnableVFXColorAdjustment", "_ColorAdjustmentColorBlend" }
         };
 
         private static readonly Dictionary<string, string[]> Labels = new Dictionary<string, string[]>
@@ -205,6 +206,15 @@ namespace HoShader.ZMDURP.Editor
                     Property("_EyeMatcapNormalScale"); Property("_EyeHighlightColor"); Property("_EyeHighlightStrength");
                     Property("_EyeScatteringColor"); Property("_EyeScatteringStrength");
                     Texture("_EmissionMap", "_EmissionColor"); Property("_EmissionStrength");
+                });
+                if (IsType(5)) Section(9, "原生眼影与影卡合成", "Native Eye and Hair Overlay", true, () =>
+                {
+                    Property("_OverlayNative"); Property("_UseGrayAsAlpha");
+                    Property("_OverlayDisableDrawUnderHair"); Property("_OverlayStencilRef");
+                    Property("_EnablePreDepthPass"); Property("_ShadowAngleRange");
+                    Property("_EnableSceneDepthClip"); Property("_SceneDepthClipThreshold");
+                    Property("_EnableVFXColorAdjustment"); Property("_ColorAdjustmentColorBlend");
+                    EditorGUILayout.HelpBox(T("此材质使用原生乘法合成，需要相机上的 Character Receiver、Character Overlay 组件及对应 Renderer Feature。眼白与虹膜使用原始 Stencil 4/20；头发影卡读取同一相机的头发元数据。普通 Forward、Depth 和 Shadow pass 应保持关闭。", "Native multiplicative composition requires camera Character Receiver / Character Overlay components and their renderer features. Eye white and iris use source stencil 4/20; the hair card reads same-camera hair metadata. Keep ordinary Forward, Depth and Shadow passes disabled."), MessageType.Info);
                 });
                 Section(6, "材质边缘光", "Material Rim", false, () =>
                 {

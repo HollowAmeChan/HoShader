@@ -64,6 +64,9 @@ CBUFFER_START(UnityPerMaterial)
     half4 _EyeHighlightColor, _EyeScatteringColor;
     half4 _EyeMatcapColor;
     half _EyeNative;
+    float _OverlayNative, _UseGrayAsAlpha, _OverlayDisableDrawUnderHair;
+    float _EnableSceneDepthClip, _SceneDepthClipThreshold, _EnableVFXColorAdjustment, _ShadowAngleRange;
+    float4 _ColorAdjustmentColorBlend;
     half _HairSecondShift, _HairSecondRoughness, _HairSecondStrength, _SpecRampStrength;
     half _ClothBroadStrength, _ClothBroadRoughness, _ClothAnisoStrength, _ClothAnisoRoughness, _ClothAnisoDirection, _ClothRsStrength;
     half _SkinLutStrength, _SkinLutLayout, _SkinLutFlipY;

@@ -136,6 +136,16 @@ Shader "HoShader/Endfield/URP/Character"
         _HairLineIntensity("Hair Line Intensity", Range(0,3)) = 0
         _EyeParallax("Eye Parallax", Range(0,0.1)) = 0.015
         [ToggleUI] _EyeNative("Native Iris Geometry", Float) = 0
+        [ToggleUI] _OverlayNative("Native Overlay (Requires Renderer Feature)", Float) = 0
+        _UseGrayAsAlpha("Overlay Gray As Alpha", Float) = 0
+        [ToggleUI] _OverlayDisableDrawUnderHair("Overlay Eye Variant (No Hair Metadata Test)", Float) = 0
+        [ToggleUI] _EnablePreDepthPass("Overlay PreDepth Pass", Float) = 0
+        [ToggleUI] _EnableSceneDepthClip("Overlay Scene Depth Clip", Float) = 0
+        _SceneDepthClipThreshold("Overlay Scene Depth Clip Threshold", Float) = 0.12
+        [ToggleUI] _EnableVFXColorAdjustment("Overlay VFX Color Adjustment", Float) = 0
+        [HDR] _ColorAdjustmentColorBlend("Overlay Color Adjustment Blend", Color) = (1,1,1,0)
+        _ShadowAngleRange("Overlay View-X Light Offset", Float) = 0
+        [Enum(Character,4,Iris,20)] _OverlayStencilRef("Overlay Stencil Reference", Float) = 4
         [HDR] _EyeMatcapColor("Eye Matcap RGBA Blend", Color) = (0,0,0,1)
         [NoScaleOffset] _EyeMatcap("Eye Matcap", 2D) = "black" {}
         _EyeMatcapStrength("Eye Matcap Strength", Range(0,3)) = 0
@@ -252,6 +262,101 @@ Shader "HoShader/Endfield/URP/Character"
             #pragma fragment EndfieldDepthFragment
             #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
             #include "EndfieldGeometry.hlsl"
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "EndfieldCharacterAtlasCaster"
+            Tags { "LightMode"="EndfieldCharacterAtlasCaster" }
+            Cull Off ZWrite On ZTest LEqual ColorMask 0
+            HLSLPROGRAM
+            #pragma vertex EndfieldCharacterAtlasVertex
+            #pragma fragment EndfieldDepthFragment
+            #include "EndfieldCharacterAtlasCaster.hlsl"
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "EndfieldCharacterReceiver"
+            Tags { "LightMode"="EndfieldCharacterReceiver" }
+            ZWrite On ZTest LEqual Blend Off
+            Stencil { Ref 4 ReadMask 255 WriteMask 255 Comp Always Pass Replace }
+            HLSLPROGRAM
+            #pragma vertex EndfieldVertex
+            #pragma fragment EndfieldCharacterReceiverFragment
+            #include "EndfieldCharacterReceiver.hlsl"
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "EndfieldCharacterReceiverIris"
+            Tags { "LightMode"="EndfieldCharacterReceiverIris" }
+            ZWrite On ZTest LEqual Blend Off
+            Stencil { Ref 20 ReadMask 255 WriteMask 255 Comp Always Pass Replace }
+            HLSLPROGRAM
+            #pragma vertex EndfieldVertex
+            #pragma fragment EndfieldCharacterReceiverFragment
+            #include "EndfieldCharacterReceiver.hlsl"
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "EndfieldCharacterHairTShadowResolve"
+            Tags { "LightMode"="EndfieldCharacterHairTShadowResolve" }
+            Cull [_Cull] ZWrite Off ZTest LEqual Blend Off ColorMask RG
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma vertex EndfieldVertex
+            #pragma fragment EndfieldCharacterHairTShadowFragment
+            #include "EndfieldCharacterHairTShadow.hlsl"
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "EndfieldOverlayReceiverDepth"
+            Tags { "LightMode"="EndfieldOverlayReceiverDepth" }
+            ZWrite On ZTest LEqual Blend Off ColorMask 0
+            Stencil { Ref 4 ReadMask 255 WriteMask 255 Comp Always Pass Replace }
+            HLSLPROGRAM
+            #pragma vertex EndfieldVertex
+            #pragma fragment EndfieldDepthFragment
+            #include "EndfieldGeometry.hlsl"
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "EndfieldOverlayReceiverIrisDepth"
+            Tags { "LightMode"="EndfieldOverlayReceiverIrisDepth" }
+            ZWrite On ZTest LEqual Blend Off ColorMask 0
+            Stencil { Ref 20 ReadMask 255 WriteMask 255 Comp Always Pass Replace }
+            HLSLPROGRAM
+            #pragma vertex EndfieldVertex
+            #pragma fragment EndfieldDepthFragment
+            #include "EndfieldGeometry.hlsl"
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "EndfieldOverlayPreDepth"
+            Tags { "LightMode"="EndfieldOverlayPreDepth" }
+            Cull Back ZWrite On ZTest LEqual Blend Zero One, Zero One ColorMask 0
+            Stencil { Ref [_OverlayStencilRef] ReadMask 20 WriteMask 0 Comp Equal Pass Keep Fail Keep ZFail Keep }
+            HLSLPROGRAM
+            #pragma vertex EndfieldOverlayVertex
+            #pragma fragment EndfieldOverlayPreDepthFragment
+            #include "EndfieldOverlay.hlsl"
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "EndfieldOverlay"
+            Tags { "LightMode"="EndfieldOverlay" }
+            Cull Back ZWrite Off ZTest LEqual Blend Zero SrcColor, One One
+            Stencil { Ref [_OverlayStencilRef] ReadMask 20 WriteMask 0 Comp Equal Pass Keep Fail Keep ZFail Keep }
+            HLSLPROGRAM
+            #pragma vertex EndfieldOverlayVertex
+            #pragma fragment EndfieldOverlayFragment
+            #include "EndfieldOverlay.hlsl"
             ENDHLSL
         }
         Pass

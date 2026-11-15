@@ -79,6 +79,37 @@ namespace HoShader.ZMDURP
             public float squaredCameraDistance;
             public int identityIndex;
         }
+        /// <summary>The same resolved source geometry and stable slice used by
+        /// Apply. Shadow producers must not infer positions from Unity Lights.</summary>
+        public struct ShadowLight
+        {
+            public string sourceId;
+            public Kind kind;
+            public NprKind nprKind;
+            public Vector3 position, forward;
+            public float range, cosineOuter;
+            public int slice;
+        }
+
+        public bool TryGetShadowLights(Camera camera, out ShadowLight[] result, out string reason)
+        {
+            result = Array.Empty<ShadowLight>();
+            if (!isActiveAndEnabled) { reason = "Punctual publisher is disabled."; return false; }
+            if (!Resolve(camera, out reason)) return false;
+            var lightsToShadow = new List<ShadowLight>();
+            var slices = new HashSet<int>();
+            foreach (var resolved in sorted)
+            {
+                var entry = resolved.entry;
+                if (!entry.requiresShadow) continue;
+                if (!slices.Add(entry.shadowVisibilitySlice))
+                { reason = "Two shadow-dependent source lights share a visibility slice."; return false; }
+                lightsToShadow.Add(new ShadowLight { sourceId = entry.sourceId, kind = entry.kind,
+                    nprKind = entry.nprKind, position = resolved.position, forward = resolved.forward.normalized,
+                    range = entry.range, cosineOuter = entry.cosineOuter, slice = entry.shadowVisibilitySlice });
+            }
+            result = lightsToShadow.ToArray(); reason = null; return true;
+        }
         void OnEnable()
         {
             RenderPipelineManager.beginCameraRendering -= BeginCamera;
