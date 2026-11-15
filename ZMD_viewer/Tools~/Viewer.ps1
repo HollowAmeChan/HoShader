@@ -1,0 +1,75 @@
+[CmdletBinding()]
+param(
+    [ValidateSet('Open','Configure','Motions','BuildPlayer','Validate','CheckPlayer','InspectorAudit','Capabilities')]
+    [string]$Action='Open',
+    [string]$Unity='C:\Program Files\Unity\Hub\Editor\6000.3.15f1\Editor\Unity.exe',
+    [string]$Output=''
+)
+$ErrorActionPreference='Stop'
+$package=[IO.Path]::GetFullPath((Split-Path $PSScriptRoot -Parent))
+$repo=Split-Path $package -Parent
+$project=Join-Path $repo 'Tests~\ZMD_viewer\UnityProject'
+$shaderTools=Join-Path $repo 'ZMD_URP\Tools~\Preview.ps1'
+if(!(Test-Path -LiteralPath $Unity)){throw "Unity6000.3.15f1 is required: $Unity"}
+if(!(Test-Path -LiteralPath (Join-Path $project 'Packages\manifest.json'))){throw "The sole original project is missing: $project. This command never creates a copy."}
+$running=Get-CimInstance Win32_Process -Filter "Name='Unity.exe' OR Name='EndfieldPreview.exe'" | Where-Object {
+    $_.Name -eq 'EndfieldPreview.exe' -or ($_.CommandLine -notmatch '(?i)-adb2\b' -and $_.CommandLine -match [regex]::Escape($project))
+}
+if($running){throw "Save and close the sole viewer/Player before running $Action. PIDs: $($running.ProcessId -join ', ')"}
+$stamp=Get-Date -Format 'yyyyMMdd-HHmmss-fff'
+if(!$Output){$Output=Join-Path $project ('TestResults\Viewer-'+$Action+'-'+$stamp)}
+$Output=[IO.Path]::GetFullPath($Output)
+
+function Invoke-Editor([string]$Method,[string]$Log){
+    $arguments=@('-batchmode','-projectPath',('"'+$project+'"'),'-executeMethod',$Method,'-logFile',('"'+$Log+'"'))
+    $p=Start-Process -FilePath $Unity -ArgumentList $arguments -WorkingDirectory $project -WindowStyle Hidden -PassThru -Wait
+    if($p.ExitCode -ne 0){throw "Unity method failed ($($p.ExitCode)); inspect $Log"}
+}
+function Sync-ValidationSources {
+    foreach($folder in 'Runtime','Editor'){
+        $source=Join-Path $package ('Tests~\'+$folder)
+        $dest=if($folder -eq 'Editor'){Join-Path $project 'Assets\Editor'}else{Join-Path $project 'Assets'}
+        if(Test-Path -LiteralPath $source){Get-ChildItem -LiteralPath $source -Filter *.cs -File | Copy-Item -Destination $dest -Force}
+    }
+}
+if($Action -eq 'Open'){
+    & $shaderTools -Action Open -Unity $Unity
+    exit
+}
+if($Action -eq 'Configure'){
+    Sync-ValidationSources
+    Invoke-Editor 'HoShader.ZMD.Viewer.Editor.EndfieldViewerSetup.ConfigureBatch' ($Output+'.log')
+    Write-Output (Join-Path $project 'TestResults\ViewerSetup\viewer-setup.json')
+    exit
+}
+if($Action -eq 'Motions'){
+    Invoke-Editor 'HoShader.ZMD.Viewer.Editor.EndfieldMotionImporter.ImportAll' ($Output+'.log')
+    Write-Output (Join-Path $project 'TestResults\ViewerAnimations\motion-catalog.json')
+    exit
+}
+if($Action -eq 'InspectorAudit'){
+    Sync-ValidationSources
+    Invoke-Editor 'HoShader.ZMD.Viewer.Tests.Editor.EndfieldViewerInspectorAudit.Run' ($Output+'.log')
+    exit
+}
+if($Action -eq 'Capabilities'){
+    & $shaderTools -Action Capabilities -Unity $Unity -CaptureOutput $Output
+    exit
+}
+if($Action -in 'BuildPlayer','Validate'){
+    Sync-ValidationSources
+    & $shaderTools -Action Player -Unity $Unity
+    if($Action -eq 'BuildPlayer'){exit}
+}
+if($Action -in 'Validate','CheckPlayer'){
+    $exe=Join-Path $project 'TestResults\Player\EndfieldPreview.exe'
+    if(!(Test-Path -LiteralPath $exe)){throw 'BuildPlayer first.'}
+    if(Test-Path -LiteralPath $Output){throw 'Use a new verification output; preserve earlier evidence.'}
+    New-Item -ItemType Directory -Path $Output | Out-Null
+    $arguments=@('--zmd-viewer-check','--zmd-viewer-output',('"'+$Output+'"'),'-batchmode','-screen-fullscreen','0','-screen-width','1600','-screen-height','900','-logFile',('"'+(Join-Path $Output 'viewer-player.log')+'"'))
+    $p=Start-Process -FilePath $exe -ArgumentList $arguments -WorkingDirectory $project -WindowStyle Hidden -PassThru -Wait
+    if($p.ExitCode -ne 0){throw "Viewer validation failed ($($p.ExitCode)): $(Join-Path $Output 'viewer-validation.json')"}
+    $report=Get-Content -LiteralPath (Join-Path $Output 'viewer-validation.json') -Raw|ConvertFrom-Json
+    if(!$report.passed -or $report.graphicsApiOverride -or !$report.allCapabilitiesCurrent){throw 'Viewer report invariants failed.'}
+    Write-Output "Viewer Player passed: $Output"
+}

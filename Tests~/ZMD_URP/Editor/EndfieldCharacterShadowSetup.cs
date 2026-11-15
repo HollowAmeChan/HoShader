@@ -21,7 +21,7 @@ namespace HoShader.ZMD.Tests
             var overview = UnityEngine.Object.FindFirstObjectByType<EndfieldSourceOverviewCamera>();
             if (overview == null) throw new InvalidOperationException("The recovered source-to-preview basis is missing.");
             string source = Path.GetFullPath(Path.Combine(Application.dataPath,
-                "../../Research/RawGResolveFixture_20261115/Prepared-v4/CapturedWindows/061736/ps-b3.bin"));
+                "../../../ZMD_URP/Research/RawGResolveFixture_20261115/Prepared-v4/CapturedWindows/061736/ps-b3.bin"));
             if (!File.Exists(source)) throw new FileNotFoundException("Original captured role shadow contract missing.", source);
             var receiver = camera.GetComponent<EndfieldCharacterReceiver>();
             if (receiver == null) receiver = camera.gameObject.AddComponent<EndfieldCharacterReceiver>();
@@ -40,7 +40,7 @@ namespace HoShader.ZMD.Tests
             component.SetCapturedRoleContract(File.ReadAllBytes(source), capturedWorldToPreview,
                 source + "; captured world anchor (-300,300,-300) to exported actor-local frame");
             string punctualSource = Path.GetFullPath(Path.Combine(Application.dataPath,
-                "../../Research/NativeDoFRealScenePreparation_20261115/forward-cookie-and-punctual-audit-v1.json"));
+                "../../../ZMD_URP/Research/NativeDoFRealScenePreparation_20261115/forward-cookie-and-punctual-audit-v1.json"));
             var audit = JsonUtility.FromJson<PunctualAudit>(File.ReadAllText(punctualSource)).punctualAtlas;
             if (audit == null || audit.recordStride != 96 || audit.extent == null || !audit.extent.SequenceEqual(new[] { 6144, 4096 }))
                 throw new InvalidDataException("Original punctual atlas contract changed.");

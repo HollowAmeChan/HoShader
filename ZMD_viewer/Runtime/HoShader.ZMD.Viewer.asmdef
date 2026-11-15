@@ -1,0 +1,6 @@
+{
+  "name": "HoShader.ZMD.Viewer",
+  "rootNamespace": "HoShader.ZMD.Viewer",
+  "references": ["HoShader.ZMDURP.Runtime", "HoShader.ZMDURP.Universal", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"],
+  "autoReferenced": true
+}

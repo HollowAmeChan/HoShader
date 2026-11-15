@@ -72,3 +72,15 @@ _Release/fuzz-validation/
 !/Tests~/ZMD_URP/Tools/
 !/Tests~/ZMD_URP/NativePreview/
 /Tests~/ZMD_URP/Tools/__pycache__/
+# Independent Endfield viewer; source tools/docs are tracked, user assets never are.
+!ZMD_viewer/Documentation~/
+!ZMD_viewer/Tools~/
+!ZMD_viewer/Tests~/
+/ZMD_viewer/Tests~/*
+!/ZMD_viewer/Tests~/README.md
+!/ZMD_viewer/Tests~/Editor/
+!/ZMD_viewer/Tests~/Runtime/
+/ZMD_viewer/Tests~/UnityProject/
+
+# Python tool bytecode is generated locally, never a package source artifact.
+__pycache__/

@@ -93,7 +93,9 @@ namespace HoShader.ZMD.Tests
         public static void Configure()
         {
             string project = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
-            string original = Path.GetFullPath(Path.Combine(Application.dataPath, "../../UnityProject"));
+            var viewer = UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.hoshader.zmd-viewer/package.json");
+            if (viewer == null) return;
+            string original = Path.GetFullPath(Path.Combine(viewer.resolvedPath, "../Tests~/ZMD_viewer/UnityProject"));
             if (!string.Equals(project, original, StringComparison.OrdinalIgnoreCase)
                 || !File.Exists(Path.Combine(project, "Assets/EndfieldPreview/EndministratorPreview.unity"))) return;
             if (EditorApplication.isPlayingOrWillChangePlaymode) return;

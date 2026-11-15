@@ -23,6 +23,9 @@ namespace HoShader.ZMD.Tests
         public bool showControls = true;
         public bool paused;
         public int selectedClip;
+        [Tooltip("The independent viewer owns playback shortcuts and UI; preserve this component as the scene/camera adapter.")]
+        public bool externalInterface;
+        [NonSerialized] public bool pointerOverExternalUi;
 
         float yaw;
         float pitch = 5f;
@@ -58,23 +61,23 @@ namespace HoShader.ZMD.Tests
         void Update()
         {
             if (!initialized) return;
-            if (Input.GetKeyDown(KeyCode.Space)) paused = !paused;
-            if (Input.GetKeyDown(KeyCode.Tab)) showControls = !showControls;
-            if (Input.GetKeyDown(KeyCode.V)) SetVisorVisible(!visorVisible);
-            if (Input.GetKeyDown(KeyCode.Alpha0) && sourceOverview != null) { sourceOverview.useCapturedPose = false; useSourceOverview = true; }
-            if (Input.GetKeyDown(KeyCode.C) && sourceOverview != null && sourceOverview.capturedPoseAvailable)
+            if (!externalInterface && Input.GetKeyDown(KeyCode.Space)) paused = !paused;
+            if (!externalInterface && Input.GetKeyDown(KeyCode.Tab)) showControls = !showControls;
+            if (!externalInterface && Input.GetKeyDown(KeyCode.V)) SetVisorVisible(!visorVisible);
+            if (!externalInterface && Input.GetKeyDown(KeyCode.Alpha0) && sourceOverview != null) { sourceOverview.useCapturedPose = false; useSourceOverview = true; }
+            if (!externalInterface && Input.GetKeyDown(KeyCode.C) && sourceOverview != null && sourceOverview.capturedPoseAvailable)
             { sourceOverview.useCapturedPose = true; useSourceOverview = true; }
-            if (Input.GetKeyDown(KeyCode.Alpha1)) SetView(0);
-            if (Input.GetKeyDown(KeyCode.Alpha2)) SetView(1);
-            if (Input.GetKeyDown(KeyCode.Alpha3)) SetView(2);
-            if (Input.GetKeyDown(KeyCode.LeftArrow)) PlayClip(selectedClip - 1);
-            if (Input.GetKeyDown(KeyCode.RightArrow)) PlayClip(selectedClip + 1);
+            if (!externalInterface && Input.GetKeyDown(KeyCode.Alpha1)) SetView(0);
+            if (!externalInterface && Input.GetKeyDown(KeyCode.Alpha2)) SetView(1);
+            if (!externalInterface && Input.GetKeyDown(KeyCode.Alpha3)) SetView(2);
+            if (!externalInterface && Input.GetKeyDown(KeyCode.LeftArrow)) PlayClip(selectedClip - 1);
+            if (!externalInterface && Input.GetKeyDown(KeyCode.RightArrow)) PlayClip(selectedClip + 1);
 
             if (animator != null) animator.speed = paused ? 0f : playbackSpeed;
             if (previewCamera == null) return;
             Vector2 mouse = Input.mousePosition;
             bool overPanel = showControls && panel.Contains(new Vector2(mouse.x, Screen.height - mouse.y));
-            if (!overPanel)
+            if (!overPanel && !pointerOverExternalUi)
             {
                 if (Input.GetMouseButton(1))
                 {
@@ -161,7 +164,7 @@ namespace HoShader.ZMD.Tests
             pitch = selectedView == 0 ? 5f : 1.5f;
         }
 
-        void Scrub(float normalizedTime)
+        public void Scrub(float normalizedTime)
         {
             if (animator == null || clips == null || clips.Length == 0 || clips[selectedClip] == null) return;
             animator.Play(clips[selectedClip].name, 0, Mathf.Clamp(normalizedTime, 0f, .9999f));
@@ -170,7 +173,7 @@ namespace HoShader.ZMD.Tests
 
         void OnGUI()
         {
-            if (!showControls) return;
+            if (!showControls || externalInterface) return;
             float scale = Mathf.Clamp(Screen.height / 900f, .8f, 1.4f);
             Matrix4x4 previous = GUI.matrix;
             GUI.matrix = Matrix4x4.Scale(Vector3.one * scale);

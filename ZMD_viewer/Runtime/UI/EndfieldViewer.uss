@@ -1,0 +1,43 @@
+:root { color: rgb(231,233,236); font-size: 13px; -unity-font-style: normal; }
+#viewer-shell { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
+.row { flex-direction: row; align-items: center; }
+Button { background-color: rgb(43,48,54); color: rgb(229,232,236); border-width: 1px; border-color: rgb(69,74,81); border-radius: 3px; padding: 7px 11px; margin: 3px; min-height: 29px; }
+Button:hover { background-color: rgb(63,68,73); border-color: rgb(194,195,165); }
+Button:focus { border-color: rgb(222,222,158); }
+Label { white-space: normal; }
+#viewer-header { position: absolute; left: 24px; right: 24px; top: 23px; flex-direction: row; justify-content: space-between; align-items: flex-start; }
+#brand { color: rgb(209,211,154); font-size: 11px; letter-spacing: 2px; }
+#character-name { margin-top: 8px; font-size: 24px; -unity-font-style: bold; }
+#character-id { color: rgb(170,177,184); font-size: 10px; margin-top: 4px; }
+#motion-panel, #settings-panel { position: absolute; background-color: rgba(22,27,33,0.94); border-width: 1px; border-color: rgba(127,138,149,0.35); border-radius: 5px; padding: 14px; }
+#motion-panel { top: 126px; left: 24px; bottom: 174px; width: 274px; min-height: 180px; }
+#section-heading, #settings-heading { font-size: 11px; letter-spacing: 1px; color: rgb(207,211,164); margin-bottom: 11px; }
+#motion-search { margin-bottom: 8px; min-height: 29px; }
+TextField > .unity-text-field__input { background-color: rgb(13,18,24); color: rgb(235,237,240); padding: 7px; border-radius: 3px; }
+.unity-base-popup-field__input { background-color: rgb(43,48,54); color: rgb(235,237,240); min-height: 27px; padding-left: 7px; }
+.unity-base-field__label { min-width: 67px; color: rgb(181,189,197); }
+#motion-count { font-size: 10px; color: rgb(143,154,164); margin-top: 9px; margin-bottom: 8px; }
+#motion-scroll { flex-grow: 1; }
+.motion-item { align-items: flex-start; margin: 2px 0; padding: 9px 10px; min-height: 48px; flex-shrink: 0; border-left-width: 3px; border-left-color: rgb(65,73,82); }
+.motion-meta { font-size: 9px; color: rgb(150,161,172); margin-top: 5px; }
+.motion-item.selected { border-left-color: rgb(226,228,167); background-color: rgb(70,75,59); }
+.motion-item.selected .motion-meta { color: rgb(206,211,173); }
+#settings-panel { right: 24px; top: 79px; width: 267px; }
+#settings-panel Toggle { margin-top: 5px; margin-bottom: 5px; }
+#render-heading { color: rgb(175,186,197); font-size: 10px; margin-top: 14px; margin-bottom: 7px; }
+#settings-note { font-size: 10px; color: rgb(148,160,172); margin-top: 13px; }
+#transport { position: absolute; bottom: 36px; left: 24px; right: 24px; background-color: rgba(22,27,33,0.96); border-radius: 5px; border-width: 1px; border-color: rgba(127,138,149,0.4); padding: 12px 17px; }
+#now-playing { justify-content: space-between; }
+#current-motion { -unity-font-style: bold; font-size: 14px; }
+#time-label { color: rgb(192,202,211); font-size: 12px; }
+#timeline { height: 21px; margin-top: 6px; margin-bottom: 4px; }
+.unity-base-slider__tracker { background-color: rgb(85,94,104); height: 3px; }
+.unity-base-slider__dragger { background-color: rgb(227,230,174); border-radius: 4px; width: 10px; height: 10px; }
+#playback-controls { justify-content: center; }
+#play-toggle { background-color: rgb(195,200,146); color: rgb(24,31,32); min-width: 78px; -unity-font-style: bold; }
+#speed { width: 80px; margin-left: 16px; }
+#playback-controls Toggle { margin-left: 18px; }
+.unity-toggle__input { background-color: rgb(45,53,61); width: 16px; height: 16px; border-width: 1px; border-color: rgb(115,125,135); margin-right: 8px; }
+.unity-toggle__input:checked { background-color: rgb(191,201,138); }
+#hint { position: absolute; bottom: 11px; left: 24px; color: rgb(177,187,196); font-size: 10px; }
+#diagnostics { position: absolute; right: 24px; bottom: 178px; background-color: rgba(18,24,31,0.9); padding: 12px; font-size: 11px; color: rgb(200,216,170); }

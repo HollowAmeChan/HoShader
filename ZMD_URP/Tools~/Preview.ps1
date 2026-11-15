@@ -49,12 +49,16 @@ $ErrorActionPreference='Stop'
 $package=Split-Path $PSScriptRoot -Parent
 $repository=Split-Path $package -Parent
 $tests=Join-Path $repository 'Tests~\ZMD_URP'
-if([string]::IsNullOrWhiteSpace($Project)){$Project=Join-Path $tests 'UnityProject'}
+$viewerTests=Join-Path $repository 'Tests~\ZMD_viewer'
+if([string]::IsNullOrWhiteSpace($Project)){$Project=Join-Path $viewerTests 'UnityProject'}
+$Project=[IO.Path]::GetFullPath($Project).TrimEnd('\')
+$originalProject=[IO.Path]::GetFullPath((Join-Path $viewerTests 'UnityProject')).TrimEnd('\')
+if($Project -ine $originalProject){throw 'Use the sole original Tests~/ZMD_viewer/UnityProject. Creating or operating project copies is not supported.'}
 if(!(Test-Path -LiteralPath $Unity)){throw "Unity executable not found: $Unity"}
 if($Action -eq 'Capabilities'){
     $Project=[IO.Path]::GetFullPath($Project).TrimEnd('\')
-    $formalProject=[IO.Path]::GetFullPath((Join-Path $tests 'UnityProject')).TrimEnd('\')
-    if($Project -ine $formalProject){throw 'Capabilities uses only the original Tests~/ZMD_URP/UnityProject; project copies are not supported.'}
+    $formalProject=[IO.Path]::GetFullPath((Join-Path $viewerTests 'UnityProject')).TrimEnd('\')
+    if($Project -ine $formalProject){throw 'Capabilities uses only the original Tests~/ZMD_viewer/UnityProject; project copies are not supported.'}
     if(!(Test-Path -LiteralPath (Join-Path $Project 'Assets\EndfieldPreview\EndministratorPreview.unity'))){throw 'The saved formal scene is required.'}
     $running=Get-CimInstance Win32_Process -Filter "Name='Unity.exe'" | Where-Object {
         $_.CommandLine -notmatch '(?i)-adb2\b' -and $_.CommandLine -match [regex]::Escape($Project)
@@ -66,7 +70,6 @@ if($Action -eq 'Capabilities'){
     foreach($file in @('EndfieldCapabilityPreviewChecks.cs','EndfieldCharacterShadowSetup.cs','EndfieldOverlaySetup.cs','EndfieldPreviewGraphicsSetup.cs')){
         Copy-Item -LiteralPath (Join-Path $tests ('Editor\'+$file)) -Destination (Join-Path $Project ('Assets\Editor\'+$file)) -Force
     }
-    Copy-Item -LiteralPath (Join-Path $tests 'Runtime\EndfieldPreviewControls.cs') -Destination (Join-Path $Project 'Assets') -Force
     $setup='HoShader.ZMDURP.Universal.Editor.EndfieldCameraCapabilitiesSetup.Configure;HoShader.ZMD.Tests.EndfieldOverlaySetup.Configure;HoShader.ZMD.Tests.EndfieldCharacterShadowSetup.Configure'
     $arguments=@('-batchmode','-projectPath',('"'+$Project+'"'),'-executeMethod','HoShader.ZMD.Tests.EndfieldCapabilityPreviewChecks.Run','-endfieldCapabilityOutput',('"'+$output+'"'),'-endfieldCapabilityScope','all','-endfieldCapabilitySetup',('"'+$setup+'"'),'-logFile',('"'+$log+'"'))
     $process=Start-Process -FilePath $Unity -ArgumentList $arguments -WindowStyle Hidden -PassThru
@@ -355,16 +358,12 @@ if($Action -in @('CapturedPreviewChecks','NativePost352Checks','NativeBloomCheck
     }
     if(!(Test-Path -LiteralPath $manifest)){throw "Missing pinned local fixture: $manifest"}
     foreach($file in $files){Copy-Item -LiteralPath (Join-Path $tests ('Editor\'+$file)) -Destination (Join-Path $Project 'Assets\Editor') -Force}
-    if($Action -in @('NativeBloomDisplayPlayChecks','NativeWallBloomStudy','NativeWallBloomPlayChecks')){
-        Copy-Item -LiteralPath (Join-Path $tests 'Runtime\EndfieldSourceOverviewCamera.cs') -Destination (Join-Path $Project 'Assets\EndfieldSourceOverviewCamera.cs') -Force
-    }
     if($Action -in @('NativeWallSceneStudy','NativeWallBloomStudy','NativeWallCameraBasis')){
         $runtimeScripts=Join-Path $Project 'Assets\Scripts';New-Item -ItemType Directory -Path $runtimeScripts -Force|Out-Null
         Copy-Item -LiteralPath (Join-Path $tests 'Runtime\EndfieldNativeWallSceneStudy.cs') -Destination (Join-Path $runtimeScripts 'EndfieldNativeWallSceneStudy.cs') -Force
     }
     if($Action -eq 'CapturedPreviewChecks'){
         Copy-Item "$tests\Editor\*NativeDisplay*.cs" (Join-Path $Project 'Assets\Editor') -Force
-        Copy-Item -LiteralPath (Join-Path $tests 'Runtime\EndfieldSourceOverviewCamera.cs'),(Join-Path $tests 'Runtime\EndfieldPreviewControls.cs') -Destination (Join-Path $Project 'Assets') -Force
     }
     $log=Join-Path $Project ('Logs\'+$Action+'-'+$stamp+'.log')
     New-Item -ItemType Directory -Force -Path (Split-Path $log -Parent)|Out-Null
@@ -511,7 +510,7 @@ if(Test-Path -LiteralPath $stageFile){
     Copy-Item -LiteralPath $StageExport -Destination $stageDestination -Recurse
 }
 Copy-Item "$tests\Editor\*.cs" "$Project\Assets\Editor" -Force
-Copy-Item "$tests\Runtime\*.cs" "$Project\Assets" -Force
+Get-ChildItem -LiteralPath (Join-Path $tests "Runtime") -Filter *.cs | Copy-Item -Destination "$Project\Assets" -Force
 if(-not [string]::IsNullOrWhiteSpace($IlluminationSource)){
     & "$tests\Tools\Prepare-IlluminationInputs.ps1" -Source $IlluminationSource -Destination "$Project\ProjectSettings\EndfieldIlluminationInputs.json"
     if(-not [string]::IsNullOrWhiteSpace($CharacterCubemapSource)){
@@ -532,6 +531,7 @@ if(-not [string]::IsNullOrWhiteSpace($OriginalAssets)){
 New-Item -ItemType Directory -Force -Path "$Project\Assets\Shaders" | Out-Null
 Copy-Item "$tests\Shaders\*.shader" "$Project\Assets\Shaders" -Force
 $dependencies=[ordered]@{
+    'com.hoshader.zmd-viewer'=('file:'+((Join-Path $repository 'ZMD_viewer') -replace '\\','/'))
     'com.hoshader.zmd-urp'=('file:'+($package -replace '\\','/'))
     'com.unity.render-pipelines.universal'='17.3.0'
     'com.unity.modules.animation'='1.0.0'
