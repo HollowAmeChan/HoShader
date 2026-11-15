@@ -1,0 +1,1477 @@
+{
+  "schemaVersion": 1,
+  "revision": "2026-11-16",
+  "shader": "HoShader/Endfield/URP/Character",
+  "sourceBuild": "20261016_66da2b09",
+  "families": [
+    "Body",
+    "Cloth",
+    "Face",
+    "Hair",
+    "Eye",
+    "Overlay"
+  ],
+  "slots": [
+    {
+      "id": "T01",
+      "property": "_BaseMap",
+      "labelZh": "基础色 / Overlay 数据",
+      "labelEn": "Base / Overlay data",
+      "families": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "originalProperties": [
+        "_BaseMap"
+      ],
+      "colorSpace": "Source",
+      "channelsZh": "RGB 为基础色×BaseColor；Body/Face A 为 AO；Iris A 为散射；服装/头发 A 为源透明信息；Overlay RGBA 用于源乘法/灰度透明度。",
+      "channelsEn": "RGB: albedo × BaseColor; Body/Face A: AO; Iris A: scattering; Cloth/Hair A: source opacity; Overlay: source multiplicative/gray-alpha data.",
+      "samplingZh": "原生表面/Overlay：线性 Repeat + 捕获 SampleBias；裁剪/描边有独立消费者。",
+      "samplingEn": "Native surface: linear repeat + captured SampleBias; Overlay: repeat + bias; alpha/outline paths have separate consumers.",
+      "status": "source-verified",
+      "evidence": [
+        "SurfaceChannelCoverage.md",
+        "NativeSurfaceMipBiasContract.md",
+        "NativeOverlayIntegration.md"
+      ],
+      "consumers": [
+        "EndfieldLighting.hlsl",
+        "EndfieldOverlay.hlsl",
+        "EndfieldOutline.hlsl",
+        "EndfieldTransparentDepth.hlsl"
+      ],
+      "notesZh": "角色色图为 sRGB；当前眼影遮罩为 Linear。颜色空间以精确 sidecar 为准，不按属性名字猜。",
+      "notesEn": "Actor color is sRGB; selected eye-shadow masks are linear. Use the exact source sidecar, not the property name, to select color space.",
+      "scaleOffset": true,
+      "shader": "HoShader/Endfield/URP/Character"
+    },
+    {
+      "id": "T02",
+      "property": "_BumpMap",
+      "labelZh": "原生法线 / 头发双法线",
+      "labelEn": "Native / split hair normal",
+      "families": [
+        0,
+        1,
+        3
+      ],
+      "originalProperties": [
+        "_BumpMap",
+        "_SplitNormalMap"
+      ],
+      "colorSpace": "Linear",
+      "channelsZh": "身体/服装 XY=(R×A,G)×2−1，先重建 Z 再缩放 XY。头发 RG 为漫反射 XY，BA 为高光 XY；四通道全部保留。",
+      "channelsEn": "Body/Cloth XY=(R×A,G)×2−1; reconstruct Z before scaling XY. Hair RG: diffuse XY; BA: specular XY; retain all four channels.",
+      "samplingZh": "原生：线性 Repeat + 捕获 SampleBias。所选面部变体不采样法线图。",
+      "samplingEn": "Native: linear repeat + captured SampleBias. Source face variant has no normal fetch.",
+      "status": "source-verified",
+      "evidence": [
+        "SurfaceChannelCoverage.md",
+        "NativeNormalAudit.md",
+        "HairCoreNativeAudit.md",
+        "NativeSurfaceMipBiasContract.md"
+      ],
+      "consumers": [
+        "EndfieldInput.hlsl",
+        "EndfieldHair.hlsl",
+        "EndfieldLighting.hlsl"
+      ],
+      "notesZh": "原生 RG/BA 用 Default 线性导入。Unity NormalMap 或转为双通道会破坏 HN.BA；源 BC5 的隐式 A=1。",
+      "notesEn": "Raw RG/BA requires Default linear data. Unity NormalMap import / two-channel re-encoding destroys HN.BA. BC5 source has implicit A=1.",
+      "scaleOffset": false,
+      "shader": "HoShader/Endfield/URP/Character"
+    },
+    {
+      "id": "T03",
+      "property": "_PackedMap",
+      "labelZh": "P 材质打包数据",
+      "labelEn": "Packed material data",
+      "families": [
+        1,
+        3
+      ],
+      "originalProperties": [
+        "_MetallicGlossMap"
+      ],
+      "colorSpace": "Linear",
+      "channelsZh": "服装 R 金属度/G 反射率/B AO/A 光滑度。头发 R 切线框架混合/G 反射率/B 阴影/A 次各向异性；头发 R 不是金属度。",
+      "channelsEn": "Cloth R: metallic, G: reflectivity, B: AO, A: smoothness. Hair R: tangent-frame blend, G: reflectivity, B: shadow, A: secondary anisotropy. Hair R is NOT metal.",
+      "samplingZh": "原生：线性 Repeat + 捕获 SampleBias；由真实源关键词决定启用。",
+      "samplingEn": "Native: linear repeat + captured SampleBias. Source keyword controls enable.",
+      "status": "source-verified",
+      "evidence": [
+        "SurfaceChannelCoverage.md",
+        "NativeSurfaceMipBiasContract.md"
+      ],
+      "consumers": [
+        "EndfieldLighting.hlsl"
+      ],
+      "notesZh": "",
+      "notesEn": "",
+      "scaleOffset": false,
+      "shader": "HoShader/Endfield/URP/Character"
+    },
+    {
+      "id": "T04",
+      "property": "_DiffRampMap",
+      "labelZh": "RD 漫反射色带",
+      "labelEn": "RD diffuse ramp",
+      "families": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "originalProperties": [
+        "_DiffRampMap"
+      ],
+      "colorSpace": "Linear",
+      "channelsZh": "RGB 为原始漫反射色带；A 为单独的视角/辐射权重，不可丢弃。",
+      "channelsEn": "RGB: authored diffuse ramp; A: independently sampled view/radiance weighting. Do not discard alpha.",
+      "samplingZh": "线性 Clamp、固定 LOD0；受光 grade 与视角 grade 是独立采样坐标。",
+      "samplingEn": "Linear clamp, explicit LOD0; grade and view-grade query coordinates are distinct.",
+      "status": "source-verified",
+      "evidence": [
+        "SurfaceChannelCoverage.md",
+        "NativeSurfaceMipBiasContract.md",
+        "IlluminationNativeAudit.md"
+      ],
+      "consumers": [
+        "EndfieldLighting.hlsl",
+        "EndfieldEye.hlsl",
+        "EndfieldIlluminationBinding.hlsl"
+      ],
+      "notesZh": "",
+      "notesEn": "",
+      "scaleOffset": false,
+      "shader": "HoShader/Endfield/URP/Character"
+    },
+    {
+      "id": "T05",
+      "property": "_SpecRampMap",
+      "labelZh": "RS 高光查找图",
+      "labelEn": "RS specular lookup",
+      "families": [
+        1,
+        3
+      ],
+      "originalProperties": [
+        "_SpecRampMap"
+      ],
+      "colorSpace": "Linear",
+      "channelsZh": "RGB 为原始高光响应；头发/服装的查询坐标不同；当前源 PS 不消费 A。",
+      "channelsEn": "RGB: authored specular response. Hair and Cloth use different query coordinates; selected source PS does not consume A.",
+      "samplingZh": "线性 Clamp、固定 LOD0。",
+      "samplingEn": "Linear clamp, explicit LOD0.",
+      "status": "source-verified",
+      "evidence": [
+        "SurfaceChannelCoverage.md",
+        "NativeSurfaceMipBiasContract.md",
+        "SecondarySpecularNativeAudit.md"
+      ],
+      "consumers": [
+        "EndfieldHair.hlsl",
+        "EndfieldLighting.hlsl",
+        "EndfieldIlluminationBinding.hlsl"
+      ],
+      "notesZh": "",
+      "notesEn": "",
+      "scaleOffset": false,
+      "shader": "HoShader/Endfield/URP/Character"
+    },
+    {
+      "id": "T06",
+      "property": "_SkinShadowLUT",
+      "labelZh": "皮肤颜色 LUT",
+      "labelEn": "Skin color LUT",
+      "families": [
+        0,
+        2,
+        4
+      ],
+      "originalProperties": [
+        "_ShadowLutTex"
+      ],
+      "colorSpace": "sRGB",
+      "channelsZh": "RGB 为皮肤阴影颜色响应，当前源 PS 不读取 A；32 slices 打包成 1024×32，通道布局/翻转为显式输入。",
+      "channelsEn": "RGB: native skin-shadow color response; A unused by selected PS. 32 slices packed as 1024×32; channel layout/flip are explicit.",
+      "samplingZh": "线性 Clamp、固定 LOD0，相邻 slices 插值。",
+      "samplingEn": "Linear clamp, explicit LOD0, interpolate adjacent slices.",
+      "status": "source-verified",
+      "evidence": [
+        "SurfaceChannelCoverage.md",
+        "SkinNativeAudit.md"
+      ],
+      "consumers": [
+        "EndfieldLighting.hlsl"
+      ],
+      "notesZh": "所选皮肤 LUT 是 BC7 sRGB；后处理 log LUT 则是 RGBA16F Linear，不能套用“LUT 一律线性”。",
+      "notesEn": "The selected skin LUT is source BC7 sRGB. This is different from the post-process RGBA16F linear log LUT; never apply a universal “LUT is linear” rule.",
+      "scaleOffset": false,
+      "shader": "HoShader/Endfield/URP/Character"
+    },
+    {
+      "id": "T07",
+      "property": "_SDFMask",
+      "labelZh": "面部 CMM（原生主槽）",
+      "labelEn": "Face CMM (native slot)",
+      "families": [
+        2
+      ],
+      "originalProperties": [
+        "_SDFMask"
+      ],
+      "colorSpace": "Linear",
+      "channelsZh": "R 为 albedo-rim 遮罩；G 为 SDF/几何/探针混合与高光缩放；B 为脸/身体 rim-scale 门控；A 为 CP8/9 AutoRim 门控。",
+      "channelsEn": "R: albedo-rim mask. G: SDF/geometry/probe blend and specular scale. B: face/body rim-scale gate. A: CP8/9 AutoRim gate.",
+      "samplingZh": "原生：线性 Clamp + 捕获 SampleBias，按隐式导数选择 mip，不是 LOD0。",
+      "samplingEn": "Native: linear clamp + captured SampleBias; implicit derivative mip choice, not LOD0.",
+      "status": "source-verified",
+      "evidence": [
+        "SurfaceChannelCoverage.md",
+        "SkinNativeAudit.md",
+        "NativeSurfaceMipBiasContract.md"
+      ],
+      "consumers": [
+        "EndfieldSkin.hlsl",
+        "EndfieldLighting.hlsl"
+      ],
+      "notesZh": "原生主槽是 _SDFMask，不能用历史 _FaceColorMask 副本替代。当前源为 BC7 Linear、256×256、9 级 authored mip。",
+      "notesEn": "Do not replace with the historical _FaceColorMask duplicate. BC7 linear 256×256/9 authored mips in the selected build.",
+      "scaleOffset": false,
+      "shader": "HoShader/Endfield/URP/Character"
+    },
+    {
+      "id": "T08",
+      "property": "_SDFLightmap",
+      "labelZh": "面部多通道 SDF",
+      "labelEn": "Face multichannel SDF",
+      "families": [
+        2
+      ],
+      "originalProperties": [
+        "_SDFLightmap"
+      ],
+      "colorSpace": "Linear",
+      "channelsZh": "RG 进入 wrapped-grade/次级 Rim 门控；B 构造原漫反射法线；A 用于 punctual face 主方向 SDF。",
+      "channelsEn": "RG: wrapped-grade/secondary-rim gates. B: source diffuse-normal construction. A: directional SDF used by punctual face context.",
+      "samplingZh": "原生：线性 Clamp、固定 LOD0；历史适配有独立的通道解法。",
+      "samplingEn": "Native: linear clamp, explicit LOD0. Historical adapter has its own channel solver.",
+      "status": "source-verified",
+      "evidence": [
+        "SurfaceChannelCoverage.md",
+        "PunctualNativeAudit.md",
+        "NativeSurfaceMipBiasContract.md"
+      ],
+      "consumers": [
+        "EndfieldIlluminationBinding.hlsl",
+        "EndfieldLighting.hlsl"
+      ],
+      "notesZh": "RGBA 都是数据，不可只保留一个 SDF 通道。",
+      "notesEn": "All RGBA are data; do not store only one SDF channel.",
+      "scaleOffset": false,
+      "shader": "HoShader/Endfield/URP/Character"
+    },
+    {
+      "id": "T09",
+      "property": "_FaceLipMap",
+      "labelZh": "原生 Highlight RGB（历史槽名）",
+      "labelEn": "Native Highlight RGB (stable ABI)",
+      "families": [
+        2
+      ],
+      "originalProperties": [
+        "_HighlightMap"
+      ],
+      "colorSpace": "Linear",
+      "channelsZh": "完整 RGB 为带视角位移的高光，当前原生 PS 不消费 A。",
+      "channelsEn": "Full RGB: view-shifted highlight. A not consumed by selected native PS.",
+      "samplingZh": "原生：线性 Repeat + 捕获 SampleBias；偏移使用原参考坐标中的 HighlightMapVector.xy。",
+      "samplingEn": "Native: linear repeat + captured SampleBias; offset uses full HighlightMapVector.xy in source reference frame.",
+      "status": "source-verified",
+      "evidence": [
+        "SkinNativeAudit.md",
+        "SurfaceChannelCoverage.md",
+        "NativeSurfaceMipBiasContract.md"
+      ],
+      "consumers": [
+        "EndfieldSkin.hlsl",
+        "EndfieldLighting.hlsl"
+      ],
+      "notesZh": "底层槽名为历史 ABI；原生不是只取 R 的唇部遮罩，不要转灰度。",
+      "notesEn": "The stable property name is historical; native use is not a red-only lip mask. Do not convert to grayscale.",
+      "scaleOffset": false,
+      "shader": "HoShader/Endfield/URP/Character"
+    },
+    {
+      "id": "T10",
+      "property": "_EmotionMap",
+      "labelZh": "表情图集 2×2",
+      "labelEn": "Emotion atlas 2×2",
+      "families": [
+        2
+      ],
+      "originalProperties": [
+        "_EmotionMap"
+      ],
+      "colorSpace": "sRGB",
+      "channelsZh": "RGB 替换已 tint 的 Base RGB，权重=A×EmotionBlend；保留原 Base A。",
+      "channelsEn": "RGB replaces tinted base RGB; weight=A×EmotionBlend. Original Base A is preserved.",
+      "samplingZh": "原生：线性 Repeat + 捕获 SampleBias，保留源 signed-fraction 的图集索引。",
+      "samplingEn": "Native: linear repeat + captured SampleBias, source signed-fraction atlas indexing.",
+      "status": "source-verified",
+      "evidence": [
+        "SkinNativeAudit.md",
+        "SurfaceChannelCoverage.md",
+        "NativeSurfaceMipBiasContract.md"
+      ],
+      "consumers": [
+        "EndfieldSkin.hlsl"
+      ],
+      "notesZh": "所选女管 keyword 启用但 Blend=0，不能因有图就硬设为 1。",
+      "notesEn": "Selected Endminf has keyword enabled but Blend=0. Do not force Blend=1 simply because a texture exists.",
+      "scaleOffset": false,
+      "shader": "HoShader/Endfield/URP/Character"
+    },
+    {
+      "id": "T11",
+      "property": "_HairStrokeMap",
+      "labelZh": "头发 Stroke 位移",
+      "labelEn": "Hair stroke shift",
+      "families": [
+        3
+      ],
+      "originalProperties": [
+        "_StrokeMap"
+      ],
+      "colorSpace": "Linear",
+      "channelsZh": "原生 R 为各向异性位移；历史适配还读其他通道。它与高光 Line 是两条独立分支。",
+      "channelsEn": "Native R: anisotropic shift; historical adapter also reads other channels. Separate from specular Line.",
+      "samplingZh": "保留源 ST；当前女管原生变体 StrokeOn=0，关闭分支不等于绑定缺失。",
+      "samplingEn": "Source ST retained; selected Endminf native variant has StrokeOn=0. Inactive branch is not a missing binding.",
+      "status": "source-optional",
+      "evidence": [
+        "SurfaceChannelCoverage.md",
+        "HairCoreNativeAudit.md"
+      ],
+      "consumers": [
+        "EndfieldHair.hlsl",
+        "EndfieldLighting.hlsl"
+      ],
+      "notesZh": "可选原槽不表示所有关闭的 Stroke 变体已独立验证。",
+      "notesEn": "Optional-source status does not claim all disabled Stroke variants are independently verified.",
+      "scaleOffset": true,
+      "shader": "HoShader/Endfield/URP/Character"
+    },
+    {
+      "id": "T12",
+      "property": "_HairLineMap",
+      "labelZh": "头发 Line 调制",
+      "labelEn": "Hair line modulation",
+      "families": [
+        3
+      ],
+      "originalProperties": [
+        "_LineMap"
+      ],
+      "colorSpace": "Linear",
+      "channelsZh": "R 为原生线条调制；所选源 Line 作用于漫反射，不额外发光。",
+      "channelsEn": "R: native line modulation; selected source Line changes diffuse, not added emission.",
+      "samplingZh": "线性 Repeat、隐式导数、无 bias 的 Sample；保留源 ST，绕过捕获及 URP 两种 mip bias。",
+      "samplingEn": "Linear repeat, implicit derivatives, unbiased Sample. Preserve source ST; this bypasses both captured and URP mip bias.",
+      "status": "source-verified",
+      "evidence": [
+        "SurfaceChannelCoverage.md",
+        "NativeSurfaceMipBiasContract.md",
+        "HairCoreNativeAudit.md"
+      ],
+      "consumers": [
+        "EndfieldHair.hlsl",
+        "EndfieldLighting.hlsl"
+      ],
+      "notesZh": "当前女管 scale=(6,1)、offset=(1,0)，不能推广为所有角色的通用 ST。",
+      "notesEn": "Selected Endminf scale=(6,1), offset=(1,0); do not generalize that ST to every character.",
+      "scaleOffset": true,
+      "shader": "HoShader/Endfield/URP/Character"
+    },
+    {
+      "id": "T13",
+      "property": "_EyeMatcap",
+      "labelZh": "虹膜 MatCap RGBA",
+      "labelEn": "Iris MatCap RGBA",
+      "families": [
+        4
+      ],
+      "originalProperties": [
+        "_MatcapTex"
+      ],
+      "colorSpace": "sRGB",
+      "channelsZh": "RGB×MatcapColor.A + A×MatcapColor.RGB，再乘原 inside-iris 门控；A 是有效混合数据。",
+      "channelsEn": "RGB×MatcapColor.A + A×MatcapColor.RGB, then source inside-iris gate. Alpha is blend data, not disposable transparency.",
+      "samplingZh": "原生：线性 Clamp + 捕获 SampleBias，由原虹膜 view-normal 构造查询。",
+      "samplingEn": "Native: linear clamp + captured SampleBias, queried from source iris view-normal construction.",
+      "status": "source-verified",
+      "evidence": [
+        "SurfaceChannelCoverage.md",
+        "NativeSurfaceMipBiasContract.md",
+        "WholeIrisDxbcParityAudit.md"
+      ],
+      "consumers": [
+        "EndfieldEye.hlsl",
+        "EndfieldIlluminationBinding.hlsl",
+        "EndfieldLighting.hlsl"
+      ],
+      "notesZh": "",
+      "notesEn": "",
+      "scaleOffset": false,
+      "shader": "HoShader/Endfield/URP/Character"
+    },
+    {
+      "id": "T14",
+      "property": "_EmissionMap",
+      "labelZh": "自发光 RGB",
+      "labelEn": "Emission RGB",
+      "families": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "originalProperties": [
+        "_EmissionMap"
+      ],
+      "colorSpace": "sRGB",
+      "channelsZh": "RGB×EmissionColor×EmissionStrength；原服装透明预乘独立应用；当前发光采样不消费 A。",
+      "channelsEn": "RGB×EmissionColor×EmissionStrength; source Cloth alpha-premultiply is applied independently. A is not used by selected emission sample.",
+      "samplingZh": "原生表面：线性 Repeat + 捕获 SampleBias。",
+      "samplingEn": "Native surface: linear repeat + captured SampleBias.",
+      "status": "source-verified",
+      "evidence": [
+        "SurfaceChannelCoverage.md",
+        "NativeSurfaceMipBiasContract.md",
+        "ColorTransportAudit.md"
+      ],
+      "consumers": [
+        "EndfieldLighting.hlsl"
+      ],
+      "notesZh": "所选 Cloth04 启用发光；Iris 虽保存非零颜色，源 UseEmission=0，不能因有图/颜色就开启。",
+      "notesEn": "Selected Cloth04 enables emission. Iris source UseEmission=0 despite nonzero stored color; never enable by texture/color presence alone.",
+      "scaleOffset": false,
+      "shader": "HoShader/Endfield/URP/Character"
+    },
+    {
+      "id": "T15",
+      "property": "_OutlineMask",
+      "labelZh": "轮廓 Pass 遮罩",
+      "labelEn": "Outline-pass mask",
+      "families": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "originalProperties": [
+        "_OutlineMask"
+      ],
+      "colorSpace": "Linear",
+      "channelsZh": "当前 Outline 实现 R 为宽度遮罩，G 为深度偏移乘数；该实现不消费 BA。",
+      "channelsEn": "R: width mask; G: depth offset multiplier in current Outline implementation; BA not consumed there.",
+      "samplingZh": "当前 Outline 顶点 Pass 固定 LOD0，与选中 Forward 验收分开。",
+      "samplingEn": "Current Outline vertex pass: explicit LOD0; separate from selected Forward parity.",
+      "status": "source-optional",
+      "evidence": [
+        "SurfaceChannelCoverage.md",
+        "FeatureIntegration.md"
+      ],
+      "consumers": [
+        "EndfieldOutline.hlsl"
+      ],
+      "notesZh": "完整源 Outline Pass 仍是独立审核边界，Forward 纹理槽覆盖不是 Outline 验证。",
+      "notesEn": "The full source Outline pass remains a separate audit boundary; a Forward slot-coverage count is not Outline validation.",
+      "scaleOffset": false,
+      "shader": "HoShader/Endfield/URP/Character"
+    },
+    {
+      "id": "T16",
+      "property": "_ClearCoatMap",
+      "labelZh": "清漆兼容遮罩",
+      "labelEn": "Clear-coat compatibility mask",
+      "families": [
+        1
+      ],
+      "originalProperties": [
+        "_ClearCoatMask"
+      ],
+      "colorSpace": "Linear",
+      "channelsZh": "当前通用适配读取 R×ClearCoatMask；所选女管 Forward 不构成完整原生清漆验证。",
+      "channelsEn": "Current generic adapter R×ClearCoatMask; selected Endminf Forward does not establish complete source clear-coat parity.",
+      "samplingZh": "当前适配：固定 LOD0、使用高光色带 sampler。",
+      "samplingEn": "Current adapter: explicit LOD0, specular-ramp sampler.",
+      "status": "compatibility",
+      "evidence": [
+        "SurfaceChannelCoverage.md"
+      ],
+      "consumers": [
+        "EndfieldLighting.hlsl"
+      ],
+      "notesZh": "",
+      "notesEn": "",
+      "scaleOffset": false,
+      "shader": "HoShader/Endfield/URP/Character"
+    },
+    {
+      "id": "T17",
+      "property": "_FaceColorMask",
+      "labelZh": "历史 CMM 副本 / 调试",
+      "labelEn": "Historical CMM copy / debug",
+      "families": [
+        2
+      ],
+      "originalProperties": [],
+      "colorSpace": "Linear",
+      "channelsZh": "当前兼容分支读取 A 做加性面部 Rim；调试视图读取 RGB；原材质导入器可能把 CMM 镜像到此槽。",
+      "channelsEn": "Current compatibility branch reads A for an additive face rim; debug mode reads RGB. Original-material importer may mirror CMM here.",
+      "samplingZh": "历史分支固定 LOD0；原生 CMM 主路径使用 _SDFMask。",
+      "samplingEn": "Historical branch: explicit LOD0. Native primary CMM uses _SDFMask instead.",
+      "status": "compatibility",
+      "evidence": [
+        "SurfaceChannelCoverage.md",
+        "SkinNativeAudit.md"
+      ],
+      "consumers": [
+        "EndfieldLighting.hlsl"
+      ],
+      "notesZh": "相同资源副本不证明这条历史公式就是原生。",
+      "notesEn": "Mirrored resource identity is not evidence that this historical formula is native.",
+      "scaleOffset": false,
+      "shader": "HoShader/Endfield/URP/Character"
+    },
+    {
+      "id": "T18",
+      "property": "_FaceHighlightMap",
+      "labelZh": "历史艺术化面部高光",
+      "labelEn": "Historical artistic face highlight",
+      "families": [
+        2
+      ],
+      "originalProperties": [],
+      "colorSpace": "Linear",
+      "channelsZh": "R 为通用半角向量高光遮罩，不是原生 Highlight RGB 路径。",
+      "channelsEn": "R: generic half-vector highlight mask. This is not the original Highlight RGB path.",
+      "samplingZh": "历史分支固定 LOD0。",
+      "samplingEn": "Historical branch: explicit LOD0.",
+      "status": "compatibility",
+      "evidence": [
+        "SkinNativeAudit.md"
+      ],
+      "consumers": [
+        "EndfieldLighting.hlsl"
+      ],
+      "notesZh": "",
+      "notesEn": "",
+      "scaleOffset": false,
+      "shader": "HoShader/Endfield/URP/Character"
+    },
+    {
+      "id": "T19",
+      "property": "_HairHighlightMap",
+      "labelZh": "历史发束遮罩",
+      "labelEn": "Historical strand mask",
+      "families": [
+        3
+      ],
+      "originalProperties": [],
+      "colorSpace": "Linear",
+      "channelsZh": "R 为兼容发束/高光遮罩；原生 Hair 使用原各向异性、Line 和 RS 输入。",
+      "channelsEn": "R: compatibility strand/specular mask; native Hair uses original anisotropy/Line/RS inputs instead.",
+      "samplingZh": "历史分支固定 LOD0。",
+      "samplingEn": "Historical branch: explicit LOD0.",
+      "status": "compatibility",
+      "evidence": [
+        "HairCoreNativeAudit.md",
+        "SurfaceChannelCoverage.md"
+      ],
+      "consumers": [
+        "EndfieldLighting.hlsl"
+      ],
+      "notesZh": "",
+      "notesEn": "",
+      "scaleOffset": false,
+      "shader": "HoShader/Endfield/URP/Character"
+    },
+    {
+      "id": "T20",
+      "property": "_HairSpecularLUT",
+      "labelZh": "历史头发高光 LUT",
+      "labelEn": "Historical hair specular LUT",
+      "families": [
+        3
+      ],
+      "originalProperties": [],
+      "colorSpace": "Linear",
+      "channelsZh": "RGB 为兼容高光查找；原生 RS 是 _SpecRampMap，不按名字假定相同。",
+      "channelsEn": "RGB: compatibility highlight lookup. Native RS is _SpecRampMap; do not bind the same name by assumption.",
+      "samplingZh": "历史分支固定 LOD0。",
+      "samplingEn": "Historical branch: explicit LOD0.",
+      "status": "compatibility",
+      "evidence": [
+        "HairCoreNativeAudit.md",
+        "SurfaceChannelCoverage.md"
+      ],
+      "consumers": [
+        "EndfieldLighting.hlsl"
+      ],
+      "notesZh": "",
+      "notesEn": "",
+      "scaleOffset": false,
+      "shader": "HoShader/Endfield/URP/Character"
+    },
+    {
+      "id": "T21",
+      "property": "_HairRSMap",
+      "labelZh": "历史 Kajiya LUT",
+      "labelEn": "Historical Kajiya LUT",
+      "families": [
+        3
+      ],
+      "originalProperties": [],
+      "colorSpace": "Linear",
+      "channelsZh": "RGB 为兼容 Kajiya 响应/调试；原生 RS 使用 _SpecRampMap，查询坐标合同不同。",
+      "channelsEn": "RGB: compatibility Kajiya response/debug. Native RS is _SpecRampMap and has a different coordinate contract.",
+      "samplingZh": "历史分支固定 LOD0。",
+      "samplingEn": "Historical branch: explicit LOD0.",
+      "status": "compatibility",
+      "evidence": [
+        "HairCoreNativeAudit.md",
+        "SurfaceChannelCoverage.md"
+      ],
+      "consumers": [
+        "EndfieldLighting.hlsl"
+      ],
+      "notesZh": "",
+      "notesEn": "",
+      "scaleOffset": false,
+      "shader": "HoShader/Endfield/URP/Character"
+    },
+    {
+      "id": "T22",
+      "property": "_MatcapMap",
+      "labelZh": "通用 MatCap 适配",
+      "labelEn": "Generic MatCap adapter",
+      "families": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "originalProperties": [],
+      "colorSpace": "Source",
+      "channelsZh": "RGB×MatcapColor×MatcapStrength 的通用加性分支，不等于原生 Iris MatCap RGBA。",
+      "channelsEn": "RGB×MatcapColor×MatcapStrength, generic additive branch. Unrelated to native Iris MatCap RGBA.",
+      "samplingZh": "通用隐式采样，使用 URP bias；未建立原程序身份。",
+      "samplingEn": "Generic implicit sample with URP bias; source identity not established.",
+      "status": "compatibility",
+      "evidence": [
+        "SurfaceChannelCoverage.md"
+      ],
+      "consumers": [
+        "EndfieldLighting.hlsl"
+      ],
+      "notesZh": "",
+      "notesEn": "",
+      "scaleOffset": false,
+      "shader": "HoShader/Endfield/URP/Character"
+    }
+  ],
+  "runtimeInputs": [
+    {
+      "id": "R01",
+      "property": "_EndfieldCharacterCubemap",
+      "producer": "EndfieldIlluminationPublisher / actor profile",
+      "channels": "RGB native character environment, complete source cubemap mip chain",
+      "evidence": "IlluminationIntegration.md"
+    },
+    {
+      "id": "R02",
+      "property": "_EndfieldIlluminationScreenShadowMask",
+      "producer": "Native character-shadow renderer integration",
+      "channels": "RG role/punctual visibility consumed with source CP; camera-scoped",
+      "evidence": "NativeCharacterShadowIntegration.md"
+    },
+    {
+      "id": "R03",
+      "property": "_EndfieldHairTShadowInputs",
+      "producer": "Character receiver / HairT input feature",
+      "channels": "RG dedicated HairT visibility input; not a static material mask",
+      "evidence": "HairTShadowInputsAudit.md"
+    },
+    {
+      "id": "R04",
+      "property": "_EndfieldPunctualShadowVisibility",
+      "producer": "Native character-shadow renderer integration",
+      "channels": "Array source light slices 3/11; camera/current-frame visibility",
+      "evidence": "NativeCharacterShadowIntegration.md"
+    },
+    {
+      "id": "R05",
+      "property": "_EndfieldPunctualCameraDepth",
+      "producer": "Native depth request / receiver",
+      "channels": "Raw current-camera depth; needed for native punctual/Rim queries",
+      "evidence": "NativeCharacterShadowIntegration.md"
+    },
+    {
+      "id": "R06",
+      "property": "_EndfieldSecondaryCharacterShadow",
+      "producer": "Native role-shadow resolve",
+      "channels": "Secondary/rim eligibility; not a second material chain",
+      "evidence": "NativeRoleShadowFeature.md"
+    },
+    {
+      "id": "R07",
+      "property": "_EndfieldOverlayNormalMetadata",
+      "producer": "Character receiver feature",
+      "channels": "Source actor-normal metadata including hair identity",
+      "evidence": "NativeOverlayIntegration.md"
+    },
+    {
+      "id": "R08",
+      "property": "_EndfieldOverlaySceneDepth",
+      "producer": "Overlay feature",
+      "channels": "Current scene raw depth for occlusion",
+      "evidence": "NativeOverlayIntegration.md"
+    },
+    {
+      "id": "R09",
+      "property": "_EndfieldOverlayActorDepth",
+      "producer": "Character receiver feature",
+      "channels": "Actor raw depth, stencil ownership handled with native receiver",
+      "evidence": "NativeOverlayIntegration.md"
+    },
+    {
+      "id": "R10",
+      "property": "_EndfieldOverlayScattering",
+      "producer": "Overlay fog publisher",
+      "channels": "3D source fog scattering; profile/validity-gated",
+      "evidence": "NativeOverlayIntegration.md"
+    },
+    {
+      "id": "R11",
+      "property": "_EndfieldStageShadowTexture",
+      "producer": "Stage shadow feature",
+      "channels": "Depth comparison map consumed by current floor receiver",
+      "evidence": "StageFloorCastShadow.md"
+    },
+    {
+      "id": "R12",
+      "property": "_EndfieldSelfShadowTexture",
+      "producer": "External input API (optional adapter)",
+      "channels": "R generic self-shadow weight input; not native atlas master switch",
+      "evidence": "FeatureIntegration.md"
+    },
+    {
+      "id": "R13",
+      "property": "_EndfieldScreenRimTexture",
+      "producer": "External input API (optional adapter)",
+      "channels": "RGB generic extra screen rim; not source-native Rim occlusion master switch",
+      "evidence": "FeatureIntegration.md"
+    },
+    {
+      "id": "R14",
+      "property": "_EndfieldHairShadowTexture",
+      "producer": "External input API (optional adapter)",
+      "channels": "R generic face hair-shadow adapter",
+      "evidence": "FeatureIntegration.md"
+    },
+    {
+      "id": "R15",
+      "property": "_EndfieldGITexture",
+      "producer": "External input API (optional adapter)",
+      "channels": "RGB generic external GI adapter",
+      "evidence": "FeatureIntegration.md"
+    }
+  ],
+  "shaders": [
+    {
+      "name": "HoShader/Endfield/URP/Character",
+      "path": "Runtime/Shaders/EndfieldCharacter.shader"
+    }
+  ],
+  "sourceResources": [
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_actor_common_body_01_RD",
+      "format": "RGBA32",
+      "width": 256,
+      "height": 1,
+      "mipCount": 1,
+      "sRGB": false,
+      "payloadSha256": "4B06CC25FD7266C6C8BF83D6946F4EE7C94458E8D08F5BC9D41E1D3202C28F6B",
+      "originalSlots": [
+        "_DiffRampMap"
+      ],
+      "originalMaterials": [
+        "M_actor_endminf_brow_01"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_actor_common_cloth_04_RD",
+      "format": "RGBA32",
+      "width": 256,
+      "height": 1,
+      "mipCount": 1,
+      "sRGB": false,
+      "payloadSha256": "B067B42B9818B576EC9E9DBA39493731F17346FC1C0DAE22D2ACE53A52C2B538",
+      "originalSlots": [
+        "_DiffRampMap"
+      ],
+      "originalMaterials": [
+        "M_actor_endminf_cloth_01",
+        "M_actor_endminf_cloth_02",
+        "M_actor_endminf_cloth_03",
+        "M_actor_endminf_cloth_04"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_actor_common_cloth_04_RS",
+      "format": "RGBA32",
+      "width": 256,
+      "height": 256,
+      "mipCount": 1,
+      "sRGB": false,
+      "payloadSha256": "538181418DE6D5F0F9529923B74966D080FFEB8F85E08A0C07EBCE2CDD9CD607",
+      "originalSlots": [
+        "_SpecRampMap"
+      ],
+      "originalMaterials": [
+        "M_actor_endminf_cloth_01",
+        "M_actor_endminf_cloth_02",
+        "M_actor_endminf_cloth_03",
+        "M_actor_endminf_cloth_04"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_actor_common_eyeshadow_01_M",
+      "format": "BC7",
+      "width": 32,
+      "height": 32,
+      "mipCount": 6,
+      "sRGB": false,
+      "payloadSha256": "8DCAD11484FB24F20F77A1A3BF4A62D2DFC7E45ED3BC34A09ED7AC63461D86F7",
+      "originalSlots": [
+        "_BaseMap"
+      ],
+      "originalMaterials": [
+        "M_eyewhiteshadow_common_01"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_actor_common_eyeshadow_02_M",
+      "format": "BC7",
+      "width": 32,
+      "height": 32,
+      "mipCount": 6,
+      "sRGB": false,
+      "payloadSha256": "90F826DF7FFBDC640DBB7FD625E2AD49047275B7438B8CE2909193F457A58B99",
+      "originalSlots": [
+        "_BaseMap"
+      ],
+      "originalMaterials": [
+        "M_eyeshadow_common_03"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_actor_common_face_01_RD",
+      "format": "RGBA32",
+      "width": 256,
+      "height": 1,
+      "mipCount": 1,
+      "sRGB": false,
+      "payloadSha256": "4B06CC25FD7266C6C8BF83D6946F4EE7C94458E8D08F5BC9D41E1D3202C28F6B",
+      "originalSlots": [
+        "_DiffRampMap"
+      ],
+      "originalMaterials": [
+        "M_actor_endminf_body_01",
+        "M_actor_endminf_face_01",
+        "M_actor_endminf_iris_01"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_actor_common_face_01_hl_M",
+      "format": "BC7",
+      "width": 512,
+      "height": 512,
+      "mipCount": 10,
+      "sRGB": false,
+      "payloadSha256": "8CF0E8D95FDBF17A7F393353A32585A32473465B5F067130BF122BC67FB49114",
+      "originalSlots": [
+        "_HighlightMap"
+      ],
+      "originalMaterials": [
+        "M_actor_endminf_face_01"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_actor_common_female_emotion_atlas_01_D",
+      "format": "BC7",
+      "width": 1024,
+      "height": 1024,
+      "mipCount": 11,
+      "sRGB": true,
+      "payloadSha256": "601E9C612D9A36024D86673F857A25BCE73EB137AD90DF2EBD2C0E012B46B6A3",
+      "originalSlots": [
+        "_EmotionMap"
+      ],
+      "originalMaterials": [
+        "M_actor_endminf_face_01"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_actor_common_female_face_01_SDF",
+      "format": "RGBA32",
+      "width": 1024,
+      "height": 1024,
+      "mipCount": 1,
+      "sRGB": false,
+      "payloadSha256": "F56315FBB3563EC8CC85B2FD3B006304A2508A4794D8056BA85F764F06F0511A",
+      "originalSlots": [
+        "_SDFLightmap"
+      ],
+      "originalMaterials": [
+        "M_actor_endminf_face_01"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_actor_common_female_face_01_ST",
+      "format": "BC7",
+      "width": 128,
+      "height": 128,
+      "mipCount": 8,
+      "sRGB": false,
+      "payloadSha256": "0D1A742C2430682B06B022AADA6D933CA6EC56AEB7CA92F15CC309BA8672D768",
+      "originalSlots": [
+        "_OutlineMask"
+      ],
+      "originalMaterials": [
+        "M_actor_endminf_face_01"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_actor_common_female_face_01_cm_M",
+      "format": "BC7",
+      "width": 256,
+      "height": 256,
+      "mipCount": 9,
+      "sRGB": false,
+      "payloadSha256": "EAE399BDFF25027AC316214FCFDAE305E84578F625C6FFFA98511DEE01D1056D",
+      "originalSlots": [
+        "_SDFMask"
+      ],
+      "originalMaterials": [
+        "M_actor_endminf_face_01"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_actor_common_femaleskincolor02_lut_D",
+      "format": "BC7",
+      "width": 1024,
+      "height": 32,
+      "mipCount": 1,
+      "sRGB": true,
+      "payloadSha256": "94F88A6FB85C328FF92266AB38A937A3BA253C15AC69403E3F0ABE94FC7A8FAA",
+      "originalSlots": [
+        "_ShadowLutTex"
+      ],
+      "originalMaterials": [
+        "M_actor_endminf_body_01",
+        "M_actor_endminf_brow_01",
+        "M_actor_endminf_face_01"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_actor_common_hair_01_RD",
+      "format": "RGBA32",
+      "width": 256,
+      "height": 1,
+      "mipCount": 1,
+      "sRGB": false,
+      "payloadSha256": "6894C4ACE481D9F4B2446004DCD7EA349D9F875BBE51A7F5BB5FD76755A50315",
+      "originalSlots": [
+        "_DiffRampMap"
+      ],
+      "originalMaterials": [
+        "M_actor_endminf_hair_01",
+        "M_actor_endminf_hairt_01"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_actor_common_hair_09_RS",
+      "format": "RGBA32",
+      "width": 256,
+      "height": 256,
+      "mipCount": 1,
+      "sRGB": false,
+      "payloadSha256": "6D6DC9DFD5BF580CD3870C609814FF14E4846DD8B1185CB0353F44BD24D29DE8",
+      "originalSlots": [
+        "_SpecRampMap"
+      ],
+      "originalMaterials": [
+        "M_actor_endminf_hair_01",
+        "M_actor_endminf_hairt_01"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_actor_common_hairline_03_M",
+      "format": "BC7",
+      "width": 512,
+      "height": 512,
+      "mipCount": 10,
+      "sRGB": false,
+      "payloadSha256": "663173F141732F5C18C85622CAC6FF73909176DDFF2DCA57512BE0A0BB05CE54",
+      "originalSlots": [
+        "_LineMap"
+      ],
+      "originalMaterials": [
+        "M_actor_endminf_hair_01",
+        "M_actor_endminf_hairt_01"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_actor_common_hairst_01_ST",
+      "format": "BC7",
+      "width": 512,
+      "height": 256,
+      "mipCount": 10,
+      "sRGB": false,
+      "payloadSha256": "79A0412DA28E315A08B8D0FDAB5E2696A199430CBFDE73EAF6FAB5590C366298",
+      "originalSlots": [
+        "_StrokeMap"
+      ],
+      "originalMaterials": [
+        "M_actor_endminf_hair_01",
+        "M_actor_endminf_hairt_01"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_actor_common_matcap_10_D",
+      "format": "BC7",
+      "width": 256,
+      "height": 256,
+      "mipCount": 9,
+      "sRGB": true,
+      "payloadSha256": "86F859AB028672558AA1F9B226AAC83CE32664F6C3FB332E1703890769105E99",
+      "originalSlots": [
+        "_MatcapTex"
+      ],
+      "originalMaterials": [
+        "M_actor_endminf_iris_01"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_actor_endminf_body_01_D",
+      "format": "BC7",
+      "width": 1024,
+      "height": 1024,
+      "mipCount": 11,
+      "sRGB": true,
+      "payloadSha256": "41FA00986CD7815EB12B5F46097701E1600C6BC44EC7EFEF50D9147B96373D64",
+      "originalSlots": [
+        "_BaseMap"
+      ],
+      "originalMaterials": [
+        "M_actor_endminf_body_01"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_actor_endminf_body_01_N",
+      "format": "BC5",
+      "width": 1024,
+      "height": 1024,
+      "mipCount": 11,
+      "sRGB": false,
+      "payloadSha256": "7AFE61D2C9C9AEC1B67CC65D5FA58F7DF64B5017276FF47BF61FB9BC3262319C",
+      "originalSlots": [
+        "_BumpMap"
+      ],
+      "originalMaterials": [
+        "M_actor_endminf_body_01"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_actor_endminf_cloth_01_D",
+      "format": "BC7",
+      "width": 2048,
+      "height": 2048,
+      "mipCount": 12,
+      "sRGB": true,
+      "payloadSha256": "FF2D4A4F69F00BE4B7D119AD810795DE2C900AEE6EC520D8B9E25307026765DF",
+      "originalSlots": [
+        "_BaseMap"
+      ],
+      "originalMaterials": [
+        "M_actor_endminf_cloth_01",
+        "M_actor_endminf_cloth_02"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_actor_endminf_cloth_01_N",
+      "format": "BC5",
+      "width": 2048,
+      "height": 2048,
+      "mipCount": 12,
+      "sRGB": false,
+      "payloadSha256": "CD585739347D8BF734CB7828290CA0CDB2FD44E4BFF31339ACC570DE3C67017D",
+      "originalSlots": [
+        "_BumpMap"
+      ],
+      "originalMaterials": [
+        "M_actor_endminf_cloth_01",
+        "M_actor_endminf_cloth_02"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_actor_endminf_cloth_01_P",
+      "format": "BC7",
+      "width": 2048,
+      "height": 2048,
+      "mipCount": 12,
+      "sRGB": false,
+      "payloadSha256": "775911789A8BD2A3FC7FC2FC3ADF730B8C4910D340E897815408D67EB8825ED7",
+      "originalSlots": [
+        "_MetallicGlossMap"
+      ],
+      "originalMaterials": [
+        "M_actor_endminf_cloth_01",
+        "M_actor_endminf_cloth_02"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_actor_endminf_cloth_03_D",
+      "format": "BC7",
+      "width": 1024,
+      "height": 1024,
+      "mipCount": 11,
+      "sRGB": true,
+      "payloadSha256": "2E06940214FB56AA6497948D54373E38AF822D923E822C24534B5FE8F6D0D868",
+      "originalSlots": [
+        "_BaseMap"
+      ],
+      "originalMaterials": [
+        "M_actor_endminf_cloth_03"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_actor_endminf_cloth_03_N",
+      "format": "BC5",
+      "width": 1024,
+      "height": 1024,
+      "mipCount": 11,
+      "sRGB": false,
+      "payloadSha256": "02D0AE93D4F52EAA180D8FF815900D1E52F9E57270A14E20D60D63FD8D346624",
+      "originalSlots": [
+        "_BumpMap"
+      ],
+      "originalMaterials": [
+        "M_actor_endminf_cloth_03"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_actor_endminf_cloth_03_P",
+      "format": "BC7",
+      "width": 1024,
+      "height": 1024,
+      "mipCount": 11,
+      "sRGB": false,
+      "payloadSha256": "BD4F3CEF5A1CE1DBF9BDFA236F1FEB0751613B364ECE89345F61B9B90326905D",
+      "originalSlots": [
+        "_MetallicGlossMap"
+      ],
+      "originalMaterials": [
+        "M_actor_endminf_cloth_03"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_actor_endminf_cloth_04_D",
+      "format": "BC7",
+      "width": 1024,
+      "height": 1024,
+      "mipCount": 11,
+      "sRGB": true,
+      "payloadSha256": "263FF996939FE188D01331D7E939FBF558CB60F38A602EAED5113BBDB16477F7",
+      "originalSlots": [
+        "_BaseMap"
+      ],
+      "originalMaterials": [
+        "M_actor_endminf_cloth_04"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_actor_endminf_cloth_04_E",
+      "format": "BC7",
+      "width": 1024,
+      "height": 1024,
+      "mipCount": 11,
+      "sRGB": true,
+      "payloadSha256": "5DB711D718DCE42B0623976942FC9EF48B2A324B73393082245FDC01B811E9B3",
+      "originalSlots": [
+        "_EmissionMap"
+      ],
+      "originalMaterials": [
+        "M_actor_endminf_cloth_04"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_actor_endminf_cloth_04_N",
+      "format": "BC5",
+      "width": 1024,
+      "height": 1024,
+      "mipCount": 11,
+      "sRGB": false,
+      "payloadSha256": "1EFCDC8F39A9B97379284CB6F5F4EDC3B7BCB512FE29085F795C056B42A6698B",
+      "originalSlots": [
+        "_BumpMap"
+      ],
+      "originalMaterials": [
+        "M_actor_endminf_cloth_04"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_actor_endminf_cloth_04_P",
+      "format": "BC7",
+      "width": 1024,
+      "height": 1024,
+      "mipCount": 11,
+      "sRGB": false,
+      "payloadSha256": "615548DE736D6C7C4789D9D0093330A4E50901D08C7A750101B5826A4FDC2F58",
+      "originalSlots": [
+        "_MetallicGlossMap"
+      ],
+      "originalMaterials": [
+        "M_actor_endminf_cloth_04"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_actor_endminf_face_01_D",
+      "format": "BC7",
+      "width": 1024,
+      "height": 1024,
+      "mipCount": 11,
+      "sRGB": true,
+      "payloadSha256": "92F888469BB73158D92A5237C9CEB3CB5E1BCABFECF828FD0E0F45B6B7E22F2B",
+      "originalSlots": [
+        "_BaseMap"
+      ],
+      "originalMaterials": [
+        "M_actor_endminf_brow_01",
+        "M_actor_endminf_face_01"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_actor_endminf_hair_01_D",
+      "format": "BC7",
+      "width": 2048,
+      "height": 2048,
+      "mipCount": 12,
+      "sRGB": true,
+      "payloadSha256": "FADB01033D4C15CA7BECDDD0DD899EB7027A3A12A92F217DA85F249A42E34359",
+      "originalSlots": [
+        "_BaseMap"
+      ],
+      "originalMaterials": [
+        "M_actor_endminf_hair_01",
+        "M_actor_endminf_hairt_01"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_actor_endminf_hair_01_HN",
+      "format": "BC7",
+      "width": 2048,
+      "height": 2048,
+      "mipCount": 12,
+      "sRGB": false,
+      "payloadSha256": "B4228E53980848C9EFE847393AB482416FE6094A38AB71C35E9786F1073CEEEF",
+      "originalSlots": [
+        "_SplitNormalMap"
+      ],
+      "originalMaterials": [
+        "M_actor_endminf_hair_01",
+        "M_actor_endminf_hairt_01"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_actor_endminf_hair_01_P",
+      "format": "BC7",
+      "width": 2048,
+      "height": 2048,
+      "mipCount": 12,
+      "sRGB": false,
+      "payloadSha256": "B840EBA89A738C7D0276AE9DB98C7E355D039DBE3566B1039DCAA3F96125E8F2",
+      "originalSlots": [
+        "_MetallicGlossMap"
+      ],
+      "originalMaterials": [
+        "M_actor_endminf_hair_01",
+        "M_actor_endminf_hairt_01"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_actor_endminf_hair_01_ST",
+      "format": "BC7",
+      "width": 512,
+      "height": 512,
+      "mipCount": 10,
+      "sRGB": false,
+      "payloadSha256": "B610C8228D3459F2548A5F7D70AA1B33286A0F1F9153FDA09F65679E13ED6AF6",
+      "originalSlots": [
+        "_OutlineMask"
+      ],
+      "originalMaterials": [
+        "M_actor_endminf_hair_01",
+        "M_actor_endminf_hairt_01"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_actor_endminf_hair_01_sw_M",
+      "format": "BC7",
+      "width": 512,
+      "height": 512,
+      "mipCount": 10,
+      "sRGB": false,
+      "payloadSha256": "60FC68E627B9CCAC77CB736D1A071B3474111F03DEEBBD77837BC7C0E3D6A7DA",
+      "originalSlots": [
+        "_HairBrowMask"
+      ],
+      "originalMaterials": [
+        "M_actor_endminf_hair_01",
+        "M_actor_endminf_hairt_01"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_actor_endminf_iris_01_D",
+      "format": "BC7",
+      "width": 512,
+      "height": 512,
+      "mipCount": 10,
+      "sRGB": true,
+      "payloadSha256": "CC2C2395F9BAF76C9BDBCF63C564A27AFEACC8708B592B9ABC75ECF864639601",
+      "originalSlots": [
+        "_BaseMap"
+      ],
+      "originalMaterials": [
+        "M_actor_endminf_iris_01"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_fx_endminf_cloth_01_M",
+      "format": "BC7",
+      "width": 512,
+      "height": 512,
+      "mipCount": 10,
+      "sRGB": true,
+      "payloadSha256": "4D65CF2FEBDD9D6D9854C63F015E82667A4427B1B16C19C7B82459A93499C89D",
+      "originalSlots": [
+        "_MaskTex"
+      ],
+      "originalMaterials": [
+        "M_fx_endminf_toppotential_01"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_fx_flow_101_M",
+      "format": "BC7",
+      "width": 128,
+      "height": 128,
+      "mipCount": 8,
+      "sRGB": true,
+      "payloadSha256": "AFEF91F25CF05DE38ACB35623A6F2D370AF8551753D3B272A4A334014B5BE2CA",
+      "originalSlots": [
+        "_BlendTex"
+      ],
+      "originalMaterials": [
+        "M_fx_endminf_toppotential_01"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_fx_mask_309_C_M",
+      "format": "BC7",
+      "width": 64,
+      "height": 64,
+      "mipCount": 7,
+      "sRGB": true,
+      "payloadSha256": "6963D66E40B4E62804E0D834B3A580FF00091A45346584485127C8993E1EFE7A",
+      "originalSlots": [
+        "_MainTex"
+      ],
+      "originalMaterials": [
+        "M_fx_endminf_toppotential_01"
+      ]
+    }
+  ],
+  "sourceInventoryManifests": [
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "source": "Local Endfield export; metadata only, no game payload distributed",
+      "files": [
+        {
+          "name": "unity_material_inputs.json",
+          "sha256": "59fb34ae7517ed1239e86705293158961d85a51d19d8a6e3bc06a3d1347aeede"
+        },
+        {
+          "name": "unity_resource_settings.json",
+          "sha256": "38cbdf37162600b516040f93e42b8c45ee997090b275f392331b10190b588317"
+        },
+        {
+          "name": "unity_texture_payloads.json",
+          "sha256": "6974251ca34f6e05a08d7752e5c8d8b1229e4eec1def087db7a7102359187e57"
+        }
+      ]
+    }
+  ]
+}

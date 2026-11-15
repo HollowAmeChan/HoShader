@@ -15,20 +15,6 @@ namespace HoShader.ZMDURP.Editor
         private bool English => EditorPrefs.GetBool(LanguageKey, false);
         private string T(string zh, string en) => English ? en : zh;
 
-        private static readonly string[][] Groups =
-        {
-            new[] { "_MaterialType", "_BaseMap", "_BaseColor", "_Surface", "_AlphaClip", "_Cutoff", "_Cull" },
-            new[] { "_BumpMap", "_BumpScale", "_NormalEncoding", "_PackedMap", "_UsePackedMap", "_Metallic", "_Roughness", "_Reflectivity", "_OcclusionStrength" },
-            new[] { "_DiffRampMap", "_UseDiffRamp", "_RampRow", "_ShadowColor", "_ShadowColorBrightness", "_ShadowColorSaturation", "_ShadowDiffuseScale", "_DiffuseWrap", "_ShadowThreshold", "_ShadowSoftness", "_ReceiveShadows", "_DirectIntensity", "_IndirectIntensity", "_SkinShadowLUT", "_SkinLutStrength", "_SkinLutLayout", "_SkinLutFlipY" },
-            new[] { "_SkinNative", "_SDFRimColor", "_SkinRimOffScale", "_FaceRimOffScale", "_UseEmotionMap", "_EmotionMap", "_EmotionIndex", "_EmotionBlend", "_UseNativeHighlight", "_HighlightMapVector", "_SDFLightmap", "_SDFMask", "_FaceColorMask", "_FaceHighlightMap", "_FaceLipMap", "_FaceShadowSoftness", "_FaceShadowOffset", "_FaceGeometryBlend", "_FaceSDFChannelMode", "_FaceSDFGooCenter", "_FaceSDFGooSharpness", "_FaceSDFForwardSign", "_FaceLipStrength", "_FaceLipViewOffset", "_FaceLipLightFade", "_FaceRimStrength", "_FaceRimWidth" },
-            new[] { "_SpecRampMap", "_UseSpecRamp", "_SpecRampStrength", "_SpecColor", "_SpecularStrength", "_ClearCoatMap", "_ClearCoatMask", "_ClearCoatSmoothness", "_ClothBroadStrength", "_ClothBroadRoughness", "_ClothAnisoStrength", "_ClothAnisoRoughness", "_ClothAnisoDirection", "_ClothRsStrength", "_Anisotropy", "_AnisoShift", "_HairHighlightMap", "_HairHighlightStrength", "_HairStrokeMap", "_HairStrokeScale", "_HairAnisoDirection", "_HairAnisoIntensity", "_HairSpecularLUT", "_HairSpecularLUTStrength", "_HairRSMap", "_HairRSStrength", "_HairRSGain", "_HairKajiyaFlatten", "_HairKajiyaPower", "_HairKajiyaViewPower", "_HairBackColor", "_HairBackStrength", "_HairSphereNormalStrength", "_HairLineMap", "_HairLineAmount", "_HairLineValue", "_HairLineRange", "_HairLineIntensity", "_HairSecondShift", "_HairSecondRoughness", "_HairSecondStrength", "_HairSecondColor", "_HairNative", "_SpecBumpScale", "_UseBumpMap", "_UseSpecBumpMap", "_AnisotropyDirX", "_AnisotropyValue", "_AnisotropyValue2", "_AnisotropyRange2", "_AnisotropyEdgeFade", "_AnisotropyIntensity", "_AnisotropyColor2", "_StrokeOn", "_StrokeScale", "_SpecularLine", "_UseLineMap", "_LineAmount", "_LineValue", "_LineRange", "_LineIntensity", "_LineSaturation" },
-            new[] { "_EyeNative", "_EyeParallax", "_EyeMatcap", "_EyeMatcapColor", "_EyeMatcapStrength", "_EyeMatcapNormalScale", "_EyeHighlightColor", "_EyeHighlightStrength", "_EyeScatteringColor", "_EyeScatteringStrength", "_EmissionMap", "_EmissionColor", "_EmissionStrength" },
-            new[] { "_RimColor", "_RimPower", "_RimStrength", "_MatcapMap", "_MatcapColor", "_MatcapStrength", "_Iridescence", "_IridescencePower", "_SkinSSSColor", "_SkinSSSStrength", "_SkinSSSRange", "_OutlineMask", "_OutlineStrength", "_OutlineWidth", "_OutlineOffsetZ", "_OutlineAverageNormal", "_OutlineMaskEnable", "_OutlineColorBrightness", "_OutlineColorSaturation", "_OutlineColor" },
-            new[] { "_ExternalSelfShadow", "_ExternalScreenRim", "_ExternalHairShadow", "_ExternalGI" },
-            new[] { "_DebugMode", "_RenderStateMode", "_SrcBlend", "_DstBlend", "_AlphaSrcBlend", "_AlphaDstBlend", "_ZWrite", "_ZTest" },
-            new[] { "_OverlayNative", "_UseGrayAsAlpha", "_OverlayDisableDrawUnderHair", "_OverlayStencilRef", "_EnablePreDepthPass", "_ShadowAngleRange", "_EnableSceneDepthClip", "_SceneDepthClipThreshold", "_EnableVFXColorAdjustment", "_ColorAdjustmentColorBlend" }
-        };
-
         private static readonly Dictionary<string, string[]> Labels = new Dictionary<string, string[]>
         {
             { "_MaterialType", new[] { "材质类型", "Material Type" } },
@@ -72,8 +58,8 @@ namespace HoShader.ZMDURP.Editor
             { "_FaceLipMap", new[] { "面部唇部高光", "Face Lip Highlight" } },
             { "_FaceShadowSoftness", new[] { "面部阴影过渡", "Face Shadow Softness" } }, { "_FaceShadowOffset", new[] { "面部阴影偏移", "Face Shadow Offset" } },
             { "_FaceGeometryBlend", new[] { "面部几何明暗混合", "Face Geometry Blend" } },
-            { "_FaceSDFChannelMode", new[] { "面部 SDF 通道模式", "Face SDF Channel Mode" } }, { "_FaceSDFGooCenter", new[] { "面部 SDF Goo 中心", "Face SDF Goo Center" } },
-            { "_FaceSDFGooSharpness", new[] { "面部 SDF Goo 锐度", "Face SDF Goo Sharpness" } }, { "_FaceSDFForwardSign", new[] { "面部 SDF 前向符号", "Face SDF Forward Sign" } },
+            { "_FaceSDFChannelMode", new[] { "面部 SDF 通道模式", "Face SDF Channel Mode" } }, { "_FaceSDFGooCenter", new[] { "历史角度适配中心（Goo 来源）", "Historical Angle Center (Goo source)" } },
+            { "_FaceSDFGooSharpness", new[] { "历史角度适配锐度（Goo 来源）", "Historical Angle Sharpness (Goo source)" } }, { "_FaceSDFForwardSign", new[] { "面部 SDF 前向符号", "Face SDF Forward Sign" } },
             { "_FaceLipStrength", new[] { "面部唇部高光强度", "Face Lip Highlight Strength" } }, { "_FaceLipViewOffset", new[] { "面部唇部视角偏移", "Face Lip View Offset" } }, { "_FaceLipLightFade", new[] { "面部唇部受光衰减", "Face Lip Light Fade" } },
             { "_FaceRimStrength", new[] { "面部 CMM 边缘光强度", "Face CMM Rim Strength" } }, { "_FaceRimWidth", new[] { "面部 CMM 边缘光宽度", "Face CMM Rim Width" } },
             { "_SpecRampMap", new[] { "高光色带", "Specular Ramp" } }, { "_UseSpecRamp", new[] { "使用高光色带", "Use Specular Ramp" } },
@@ -121,6 +107,10 @@ namespace HoShader.ZMDURP.Editor
             { "_Cull", new[] { "剔除模式", "Culling" } }, { "_DebugMode", new[] { "调试视图", "Debug View" } }
         };
 
+        private readonly EndfieldTextureControl textureControl = new EndfieldTextureControl();
+        private int page;
+        private bool Compatibility => EditorPrefs.GetBool("HoShader.ZMDGUI.Compatibility", false);
+
         public override void OnGUI(MaterialEditor materialEditor, MaterialProperty[] materialProperties)
         {
             editor = materialEditor;
@@ -132,125 +122,15 @@ namespace HoShader.ZMDURP.Editor
             try
             {
                 Header();
+                page = GUILayout.Toolbar(page, English
+                    ? new[] { "Material", "Texture Control", "Pipeline & Debug" }
+                    : new[] { "材质属性", "贴图中控", "管线与调试" });
+                EditorGUILayout.Space(4);
+                if (page == 1) { textureControl.Draw(editor, properties, English); return; }
+                bool compatibility = EditorGUILayout.ToggleLeft(T("显示兼容与历史适配参数", "Show compatibility and historical adapters"), Compatibility);
+                if (compatibility != Compatibility) EditorPrefs.SetBool("HoShader.ZMDGUI.Compatibility", compatibility);
                 EditorGUI.BeginChangeCheck();
-                Section(0, "基础色与表面", "Base & Surface", true, () =>
-                {
-                    Property("_MaterialType"); Texture("_BaseMap", "_BaseColor");
-                    if (properties.TryGetValue("_BaseMap", out MaterialProperty map)) editor.TextureScaleOffsetProperty(map);
-                    EditorGUI.BeginChangeCheck();
-                    Property("_Surface"); Property("_AlphaClip");
-                    if (EditorGUI.EndChangeCheck()) ValidateTargets(true);
-                    Property("_Cutoff"); Property("_Cull");
-                });
-                Section(1, "法线与打包通道", "Normal & Packed Data", true, () =>
-                {
-                    Texture("_BumpMap", "_BumpScale"); Property("_NormalEncoding");
-                    EditorGUILayout.HelpBox(T("RawRG 用于原始 RG/BA 法线数据，贴图应按线性 Default 导入；UnityNormal 用于 Unity Normal Map。", "Use RawRG for raw RG/BA data imported as linear Default textures; use UnityNormal for Unity Normal Map imports."), MessageType.None);
-                    Texture("_PackedMap"); Property("_UsePackedMap");
-                    EditorGUILayout.LabelField(T("P：R 金属度 · G 反射率 · B AO · A 光滑度", "P: R metallic · G reflectivity · B AO · A smoothness"), EditorStyles.wordWrappedMiniLabel);
-                    EditorGUILayout.LabelField(T("原生头发：HN.RG 漫反射、BA 高光；P.R 混合各向异性方向，G 高光缩放，B 阴影，A 次高光。", "Native hair: HN.RG diffuse, BA specular; P.R blends the anisotropy frame, G scales specular, B shadows, A controls the secondary lobe."), EditorStyles.wordWrappedMiniLabel);
-                    Property("_Metallic"); Property("_Reflectivity"); Property("_Roughness"); Property("_OcclusionStrength");
-                });
-                Section(2, "漫反射与阴影", "Diffuse & Shadow", true, () =>
-                {
-                    Texture("_DiffRampMap"); Property("_UseDiffRamp"); Property("_RampRow");
-                    Property("_ShadowColor"); Property("_ShadowThreshold"); Property("_ShadowSoftness");
-                    Property("_ShadowColorBrightness"); Property("_ShadowColorSaturation"); Property("_ShadowDiffuseScale"); Property("_DiffuseWrap");
-                    Property("_NativeIllumination");
-                    Property("_ReceiveShadows"); Property("_DirectIntensity"); Property("_IndirectIntensity");
-                    Texture("_SkinShadowLUT", "_SkinLutStrength"); Property("_SkinLutLayout"); Property("_SkinLutFlipY");
-                });
-                Section(3, "皮肤与面部 SDF", "Skin & Face SDF", IsType(0)||IsType(2), () =>
-                {
-                    Property("_SkinNative"); Property("_SDFRimColor"); Property("_SkinRimOffScale"); Property("_FaceRimOffScale");
-                    Property("_UseEmotionMap"); Texture("_EmotionMap"); Property("_EmotionIndex"); Property("_EmotionBlend");
-                    Property("_UseNativeHighlight"); Property("_HighlightMapVector");
-                    Texture("_SDFLightmap"); Texture("_SDFMask"); Texture("_FaceColorMask"); Texture("_FaceHighlightMap"); Texture("_FaceLipMap");
-                    Property("_FaceHighlightRange"); Property("_FaceHighlightStrength");
-                    Property("_FaceShadowSoftness"); Property("_FaceShadowOffset"); Property("_FaceGeometryBlend");
-                    Property("_FaceSDFChannelMode"); Property("_FaceSDFGooCenter"); Property("_FaceSDFGooSharpness"); Property("_FaceSDFForwardSign");
-                    Property("_FaceLipStrength"); Property("_FaceLipViewOffset"); Property("_FaceLipLightFade"); Property("_FaceRimStrength"); Property("_FaceRimWidth");
-                    EditorGUILayout.HelpBox(T("头部方向由角色绑定组件更新；SDF 不代替头发的独立投影。", "Head axes are updated by the character binding component. SDF does not replace a separate hair-shadow pass."), MessageType.Info);
-                });
-                Section(4, "高光与头发", "Specular & Hair", true, () =>
-                {
-                    Texture("_SpecRampMap"); Property("_UseSpecRamp"); Property("_SpecRampStrength"); Property("_SpecColor"); Property("_SpecularStrength");
-                    Texture("_ClearCoatMap", "_ClearCoatMask"); Property("_ClearCoatSmoothness");
-                    Property("_ClothBroadStrength"); Property("_ClothBroadRoughness"); Property("_ClothAnisoStrength"); Property("_ClothAnisoRoughness"); Property("_ClothAnisoDirection"); Property("_ClothRsStrength");
-                    Property("_HairNative");
-                    if (properties.TryGetValue("_HairNative", out MaterialProperty hairNative) && hairNative.floatValue > 0.5f)
-                    {
-                        Property("_UseBumpMap"); Property("_UseSpecBumpMap"); Property("_SpecBumpScale");
-                        Property("_AnisotropyDirX"); Property("_AnisotropyValue"); Property("_AnisotropyValue2");
-                        Property("_AnisotropyRange2"); Property("_AnisotropyEdgeFade"); Property("_AnisotropyIntensity"); Property("_AnisotropyColor2");
-                        Property("_StrokeOn"); Texture("_HairStrokeMap", "_StrokeScale");
-                        if (properties.TryGetValue("_HairStrokeMap", out MaterialProperty strokeMap)) editor.TextureScaleOffsetProperty(strokeMap);
-                        Property("_SpecularLine"); Texture("_HairLineMap");
-                        if (properties.TryGetValue("_HairLineMap", out MaterialProperty lineMap)) editor.TextureScaleOffsetProperty(lineMap);
-                        Property("_UseLineMap"); Property("_LineAmount"); Property("_LineValue"); Property("_LineRange"); Property("_LineIntensity"); Property("_LineSaturation");
-                        EditorGUILayout.HelpBox(T("此模式使用已核对的原始 Hair 材质公式；CharacterParams 全局光照与屏幕效果仍需单独对接。Line 调制漫反射，不额外发光。", "This mode uses verified native Hair material formulas. CharacterParams lighting and screen effects still need separate integration. Line modulates diffuse rather than adding emission."), MessageType.Info);
-                    }
-                    else
-                    {
-                    Property("_Anisotropy"); Property("_AnisoShift"); Texture("_HairHighlightMap", "_HairHighlightStrength");
-                    Texture("_HairStrokeMap", "_HairStrokeScale"); Property("_HairAnisoDirection"); Property("_HairAnisoIntensity");
-                    Texture("_HairSpecularLUT", "_HairSpecularLUTStrength");
-                    Texture("_HairRSMap", "_HairRSStrength"); Property("_HairRSGain"); Property("_HairKajiyaFlatten"); Property("_HairKajiyaPower"); Property("_HairKajiyaViewPower"); Property("_HairBackColor"); Property("_HairBackStrength"); Property("_HairSphereNormalStrength");
-                    Texture("_HairLineMap"); Property("_HairLineAmount"); Property("_HairLineValue"); Property("_HairLineRange"); Property("_HairLineIntensity");
-                    Property("_HairSecondShift"); Property("_HairSecondRoughness"); Property("_HairSecondStrength"); Property("_HairSecondColor");
-                    }
-                });
-                Section(5, "眼睛与自发光", "Eye & Emission", IsType(4), () =>
-                {
-                    Property("_EyeNative"); Property("_EyeParallax"); Texture("_EyeMatcap", "_EyeMatcapStrength"); Property("_EyeMatcapColor");
-                    Property("_EyeMatcapNormalScale"); Property("_EyeHighlightColor"); Property("_EyeHighlightStrength");
-                    Property("_EyeScatteringColor"); Property("_EyeScatteringStrength");
-                    Texture("_EmissionMap", "_EmissionColor"); Property("_EmissionStrength");
-                });
-                if (IsType(5)) Section(9, "原生眼影与影卡合成", "Native Eye and Hair Overlay", true, () =>
-                {
-                    Property("_OverlayNative"); Property("_UseGrayAsAlpha");
-                    Property("_OverlayDisableDrawUnderHair"); Property("_OverlayStencilRef");
-                    Property("_EnablePreDepthPass"); Property("_ShadowAngleRange");
-                    Property("_EnableSceneDepthClip"); Property("_SceneDepthClipThreshold");
-                    Property("_EnableVFXColorAdjustment"); Property("_ColorAdjustmentColorBlend");
-                    EditorGUILayout.HelpBox(T("此材质使用原生乘法合成，需要相机上的 Character Receiver、Character Overlay 组件及对应 Renderer Feature。眼白与虹膜使用原始 Stencil 4/20；头发影卡读取同一相机的头发元数据。普通 Forward、Depth 和 Shadow pass 应保持关闭。", "Native multiplicative composition requires camera Character Receiver / Character Overlay components and their renderer features. Eye white and iris use source stencil 4/20; the hair card reads same-camera hair metadata. Keep ordinary Forward, Depth and Shadow passes disabled."), MessageType.Info);
-                });
-                Section(6, "材质边缘光", "Material Rim", false, () =>
-                {
-                    Property("_RimColor"); Property("_RimPower"); Property("_RimStrength");
-                    Texture("_MatcapMap", "_MatcapColor"); Property("_MatcapStrength");
-                    Property("_Iridescence"); Property("_IridescencePower");
-                    Property("_SkinSSSColor"); Property("_SkinSSSStrength"); Property("_SkinSSSRange");
-                    Texture("_OutlineMask"); Property("_OutlineStrength"); Property("_OutlineWidth"); Property("_OutlineOffsetZ");
-                    Property("_OutlineAverageNormal"); Property("_OutlineMaskEnable"); Property("_OutlineColorBrightness"); Property("_OutlineColorSaturation"); Property("_OutlineColor");
-                });
-                Section(7, "独立渲染扩展接口", "Renderer Extension Inputs", false, () =>
-                {
-                    EditorGUILayout.HelpBox(T("这些输入默认关闭，需要外部发布器。仅开启数值不会生成自阴影、屏幕边缘光或头发投影；请查看 Documentation~/FeatureIntegration.md。", "These inputs default to off and require an external publisher. A weight alone does not generate self shadows, screen rims, or hair shadows. See Documentation~/FeatureIntegration.md."), MessageType.Info);
-                    foreach (string name in Groups[7]) Property(name);
-                });
-                Section(8, "渲染与调试", "Rendering & Debug", false, () =>
-                {
-                    Property("_DebugMode");
-                    EditorGUI.BeginChangeCheck();
-                    Property("_RenderStateMode");
-                    if (EditorGUI.EndChangeCheck() && properties.TryGetValue("_RenderStateMode", out MaterialProperty changedStateMode)
-                        && !changedStateMode.hasMixedValue && changedStateMode.floatValue < .5f) ValidateTargets(true);
-                    if (properties.TryGetValue("_RenderStateMode", out MaterialProperty stateMode)
-                        && (stateMode.hasMixedValue || stateMode.floatValue > .5f))
-                    {
-                        Property("_SrcBlend"); Property("_DstBlend");
-                        Property("_AlphaSrcBlend"); Property("_AlphaDstBlend");
-                        Property("_ZWrite"); Property("_ZTest");
-                        EditorGUILayout.HelpBox(T("显式模式保留混合、深度与 pass 开关。深度测试须匹配当前管线是否有预深度；此开关不会生成原游戏渲染阶段。", "Explicit mode preserves blend, depth and pass states. Depth tests must match the current pipeline's depth prepass; this mode does not generate the original render stages."), MessageType.None);
-                    }
-                    editor.EnableInstancingField(); editor.RenderQueueField();
-                    if (GUILayout.Button(T("根据表面模式同步混合与队列", "Synchronize blend state and queue")))
-                    {
-                        editor.RegisterPropertyChangeUndo("Endfield rendering state"); ValidateTargets(true);
-                    }
-                });
+                if (page == 0) DrawMaterialPage(); else DrawPipelinePage();
                 if (EditorGUI.EndChangeCheck()) ValidateTargets(false);
             }
             finally
@@ -259,6 +139,159 @@ namespace HoShader.ZMDURP.Editor
                 EditorGUI.indentLevel = oldIndent;
                 EditorGUI.showMixedValue = false;
             }
+        }
+
+        private void DrawMaterialPage()
+        {
+            Section(0, "材质家族与表面", "Family & Surface", true, () =>
+            {
+                Property("_MaterialType"); Texture("_BaseMap", "_BaseColor");
+                if (properties.TryGetValue("_BaseMap", out MaterialProperty map)) editor.TextureScaleOffsetProperty(map);
+                EditorGUI.BeginChangeCheck();
+                Property("_Surface"); Property("_AlphaClip");
+                if (EditorGUI.EndChangeCheck()) ValidateTargets(true);
+                Property("_Cutoff"); Property("_Cull"); Property("_NativeAlphaPremultiply");
+            });
+            if (!IsOnlyType(5)) Section(1, "法线与材质数据", "Normal & Material Data", true, () =>
+            {
+                Texture("_BumpMap", "_BumpScale"); Property("_NormalEncoding");
+                EditorGUILayout.LabelField(T("原生 RG/BA 法线保留 Default 线性数据；不要使用 Unity NormalMap 重排通道。", "Preserve native RG/BA as linear Default data; Unity NormalMap import changes the channels."), EditorStyles.wordWrappedMiniLabel);
+                if (IsType(1) || IsType(3))
+                {
+                    Texture("_PackedMap"); Property("_UsePackedMap");
+                    EditorGUILayout.LabelField(T("服装 P：R 金属度 / G 反射率 / B AO / A 光滑度。头发 P：R 切线框架混合 / G 反射率 / B 阴影 / A 次高光。", "Cloth P: R metal / G reflectivity / B AO / A smoothness. Hair P: R tangent blend / G reflectivity / B shadow / A secondary lobe."), EditorStyles.wordWrappedMiniLabel);
+                }
+                Property("_Metallic"); Property("_Reflectivity"); Property("_Roughness"); Property("_OcclusionStrength");
+            });
+            if (!IsOnlyType(5)) Section(2, "原生光照与色带", "Native Illumination & Ramps", true, () =>
+            {
+                Property("_NativeIllumination");
+                Texture("_DiffRampMap"); Property("_UseDiffRamp"); Property("_RampRow");
+                if (IsType(0) || IsType(2) || IsType(4))
+                { Texture("_SkinShadowLUT", "_SkinLutStrength"); Property("_SkinLutLayout"); Property("_SkinLutFlipY"); }
+                if (IsType(1) || IsType(3))
+                { Texture("_SpecRampMap"); Property("_UseSpecRamp"); Property("_SpecRampStrength"); }
+                EditorGUILayout.HelpBox(T("原生光照需要角色 CP、参考坐标、相机和当前帧 Feature 输入。贴图绑定和材质数值不能代替这些发布组件；请在真实 Game 相机预览。", "Native illumination requires actor CP, reference axes, camera and current-frame Feature inputs. Material values and textures do not replace their publishers. Preview through the actual Game camera."), MessageType.None);
+            });
+            if (IsType(0) || IsType(2)) Section(3, "皮肤与面部", "Skin & Face", true, () =>
+            {
+                Property("_SkinNative"); Property("_SDFRimColor"); Property("_SkinRimOffScale");
+                if (IsType(2))
+                {
+                    Property("_FaceRimOffScale"); Texture("_SDFMask"); Texture("_SDFLightmap");
+                    Property("_UseEmotionMap"); Texture("_EmotionMap"); Property("_EmotionIndex"); Property("_EmotionBlend");
+                    Property("_UseNativeHighlight"); Texture("_FaceLipMap"); Property("_HighlightMapVector");
+                    EditorGUILayout.LabelField(T("原生 CMM 使用 _SDFMask；原生 Highlight 使用历史兼容槽 _FaceLipMap 的完整 RGB。保留底层名称以维护材质序列化。", "Native CMM uses _SDFMask; native Highlight reads full RGB from the historical _FaceLipMap slot. Serialized property names remain stable."), EditorStyles.wordWrappedMiniLabel);
+                }
+            });
+            if (IsType(1)) Section(10, "服装高光", "Cloth Specular", true, () =>
+            {
+                Property("_SpecularStrength"); Property("_ClothRsStrength");
+            });
+            if (IsType(3)) Section(4, "原生头发与高光线条", "Native Hair & Specular Lines", true, () =>
+            {
+                Property("_HairNative"); Property("_SpecularStrength");
+                Property("_UseBumpMap"); Property("_UseSpecBumpMap"); Property("_SpecBumpScale");
+                Property("_AnisotropyDirX"); Property("_AnisotropyValue"); Property("_AnisotropyValue2");
+                Property("_AnisotropyRange2"); Property("_AnisotropyEdgeFade"); Property("_AnisotropyIntensity"); Property("_AnisotropyColor2");
+                Property("_StrokeOn"); Texture("_HairStrokeMap", "_StrokeScale");
+                if (properties.TryGetValue("_HairStrokeMap", out MaterialProperty stroke)) editor.TextureScaleOffsetProperty(stroke);
+                Property("_SpecularLine"); Texture("_HairLineMap");
+                if (properties.TryGetValue("_HairLineMap", out MaterialProperty line)) editor.TextureScaleOffsetProperty(line);
+                Property("_UseLineMap"); Property("_LineAmount"); Property("_LineValue"); Property("_LineRange"); Property("_LineIntensity"); Property("_LineSaturation");
+                EditorGUILayout.LabelField(T("有贴图不代表原变体启用该分支。Stroke 与 Line 是两条独立路径；Line 调制漫反射。", "A stored texture does not enable its source variant. Stroke and Line are independent paths; Line modulates diffuse."), EditorStyles.wordWrappedMiniLabel);
+            });
+            if (IsType(4)) Section(5, "虹膜与眼睛", "Iris & Eye", true, () =>
+            {
+                Property("_EyeNative"); Property("_EyeParallax"); Texture("_EyeMatcap", "_EyeMatcapStrength"); Property("_EyeMatcapColor");
+                Property("_EyeMatcapNormalScale"); Property("_EyeHighlightColor"); Property("_EyeHighlightStrength");
+                Property("_EyeScatteringColor"); Property("_EyeScatteringStrength");
+            });
+            if (IsType(5)) Section(9, "眼影与影卡合成", "Eye & Hair Overlay", true, () =>
+            {
+                Property("_OverlayNative"); Property("_UseGrayAsAlpha"); Property("_OverlayDisableDrawUnderHair"); Property("_OverlayStencilRef");
+                Property("_EnablePreDepthPass"); Property("_ShadowAngleRange"); Property("_EnableSceneDepthClip"); Property("_SceneDepthClipThreshold");
+                Property("_EnableVFXColorAdjustment"); Property("_ColorAdjustmentColorBlend");
+                EditorGUILayout.HelpBox(T("原生乘法合成需要 Character Receiver、Overlay 组件及对应 Feature；眼白/虹膜使用 Stencil 4/20。此类材质的普通 Forward/Depth/Shadow pass 应按源合同禁用。", "Native multiply composition requires Character Receiver / Overlay components and Features; eye white / iris use stencil 4/20. Ordinary Forward / Depth / Shadow passes must follow the source disabled-pass contract."), MessageType.Info);
+            });
+            if (!IsOnlyType(5)) Section(11, "自发光", "Emission", false, () =>
+            { Texture("_EmissionMap", "_EmissionColor"); Property("_EmissionStrength"); });
+            if (Compatibility) DrawCompatibility();
+        }
+
+        private void DrawCompatibility()
+        {
+            Section(12, "兼容与历史适配（不作为原生依据）", "Compatibility & Historical Adapters", false, () =>
+            {
+                EditorGUILayout.HelpBox(T("以下为早期或通用适配路径，保留以兼容既有材质。显示它们不启用效果，也不代表原始程序使用这些公式。来源详见技术档案；不要用它们补偿缺失的原生输入。", "These historical or generic adapters remain for material compatibility. Visibility does not enable them or establish source equivalence. Consult the technical archive before using them to compensate for missing native inputs."), MessageType.Warning);
+                Property("_ShadowColor"); Property("_ShadowThreshold"); Property("_ShadowSoftness"); Property("_ShadowColorBrightness"); Property("_ShadowColorSaturation");
+                Property("_ShadowDiffuseScale"); Property("_DiffuseWrap"); Property("_ReceiveShadows"); Property("_DirectIntensity"); Property("_IndirectIntensity");
+                Property("_SpecColor");
+                if (IsType(1))
+                {
+                    Property("_ClothBroadStrength"); Property("_ClothBroadRoughness"); Property("_ClothAnisoStrength");
+                    Property("_ClothAnisoRoughness"); Property("_ClothAnisoDirection");
+                    Texture("_ClearCoatMap", "_ClearCoatMask"); Property("_ClearCoatSmoothness");
+                }
+                if (IsType(2))
+                {
+                    Texture("_FaceColorMask"); Texture("_FaceHighlightMap"); Property("_FaceHighlightRange"); Property("_FaceHighlightStrength");
+                    Property("_FaceShadowSoftness"); Property("_FaceShadowOffset"); Property("_FaceGeometryBlend");
+                    DrawFaceChannelMode(); Property("_FaceSDFGooCenter"); Property("_FaceSDFGooSharpness"); Property("_FaceSDFForwardSign");
+                    Property("_FaceLipStrength"); Property("_FaceLipViewOffset"); Property("_FaceLipLightFade"); Property("_FaceRimStrength"); Property("_FaceRimWidth");
+                }
+                if (IsType(3))
+                {
+                    Property("_Anisotropy"); Property("_AnisoShift"); Texture("_HairHighlightMap", "_HairHighlightStrength"); Property("_HairStrokeScale");
+                    Property("_HairAnisoDirection"); Property("_HairAnisoIntensity"); Texture("_HairSpecularLUT", "_HairSpecularLUTStrength");
+                    Texture("_HairRSMap", "_HairRSStrength"); Property("_HairRSGain"); Property("_HairKajiyaFlatten"); Property("_HairKajiyaPower"); Property("_HairKajiyaViewPower");
+                    Property("_HairBackColor"); Property("_HairBackStrength"); Property("_HairSphereNormalStrength");
+                    Property("_HairLineAmount"); Property("_HairLineValue"); Property("_HairLineRange"); Property("_HairLineIntensity");
+                    Property("_HairSecondShift"); Property("_HairSecondRoughness"); Property("_HairSecondStrength"); Property("_HairSecondColor");
+                }
+                Property("_RimColor"); Property("_RimPower"); Property("_RimStrength"); Texture("_MatcapMap", "_MatcapColor"); Property("_MatcapStrength");
+                Property("_Iridescence"); Property("_IridescencePower"); Property("_SkinSSSColor"); Property("_SkinSSSStrength"); Property("_SkinSSSRange");
+            });
+        }
+
+        private void DrawPipelinePage()
+        {
+            Section(13, "轮廓 Pass", "Outline Pass", false, () =>
+            {
+                Texture("_OutlineMask"); Property("_OutlineStrength"); Property("_OutlineWidth"); Property("_OutlineOffsetZ");
+                Property("_OutlineAverageNormal"); Property("_OutlineMaskEnable"); Property("_OutlineColorBrightness"); Property("_OutlineColorSaturation"); Property("_OutlineColor");
+            });
+            Section(7, "相机与渲染扩展", "Camera & Renderer Extensions", true, () =>
+            {
+                EditorGUILayout.HelpBox(T("脚边 AO、景深、原生角色阴影、Rim 遮挡与 Overlay 由同帧组件和 Feature 生成。下面四个权重仅用于通用外部适配，并非已集成原生 Feature 的总开关。", "Contact AO, DoF, native character shadows, Rim occlusion and Overlay are generated by current-frame components and Features. The four generic external weights below are not master switches for those native integrations."), MessageType.Info);
+                if (Compatibility) { Property("_ExternalSelfShadow"); Property("_ExternalScreenRim"); Property("_ExternalHairShadow"); Property("_ExternalGI"); }
+                if (GUILayout.Button(T("打开 Feature 合同", "Open Feature contracts"))) EndfieldTextureRegistry.OpenDocument("FeatureIntegration.md");
+            });
+            Section(8, "渲染状态与调试", "Render State & Debug", true, () =>
+            {
+                Property("_DebugMode");
+                EditorGUI.BeginChangeCheck(); Property("_RenderStateMode");
+                if (EditorGUI.EndChangeCheck() && properties.TryGetValue("_RenderStateMode", out MaterialProperty changed) && !changed.hasMixedValue && changed.floatValue < .5f) ValidateTargets(true);
+                if (properties.TryGetValue("_RenderStateMode", out MaterialProperty mode) && (mode.hasMixedValue || mode.floatValue > .5f))
+                { Property("_SrcBlend"); Property("_DstBlend"); Property("_AlphaSrcBlend"); Property("_AlphaDstBlend"); Property("_ZWrite"); Property("_ZTest"); }
+                editor.EnableInstancingField(); editor.RenderQueueField();
+                EditorGUILayout.HelpBox(T("普通属性编辑不重置导入的混合、深度、队列或禁用 Pass。此按钮会主动采用表面预设，仅在确实需要重建通用状态时使用。", "Ordinary property edits preserve imported blend, depth, queue and disabled passes. The button deliberately applies the surface preset; use only when that conventional state is intended."), MessageType.None);
+                if (GUILayout.Button(T("主动应用表面混合与队列预设", "Apply surface blend & queue preset")))
+                { editor.RegisterPropertyChangeUndo("Endfield rendering state"); ValidateTargets(true); }
+            });
+        }
+
+        private bool IsOnlyType(int value) => properties.TryGetValue("_MaterialType", out MaterialProperty type) && !type.hasMixedValue && Mathf.RoundToInt(type.floatValue) == value;
+        private void DrawFaceChannelMode()
+        {
+            if (!properties.TryGetValue("_FaceSDFChannelMode", out var property)) return;
+            bool mixed = EditorGUI.showMixedValue; EditorGUI.showMixedValue = property.hasMixedValue;
+            EditorGUI.BeginChangeCheck();
+            int value = EditorGUILayout.Popup(T("兼容 SDF 解法", "Compatibility SDF solver"), Mathf.RoundToInt(property.floatValue), English
+                ? new[] { "Front / back adapter", "Average adapter", "Historical Goo angle adapter", "Native wrapped" }
+                : new[] { "前后适配", "平均适配", "历史 Goo 角度适配", "原生 Wrapped" });
+            if (EditorGUI.EndChangeCheck()) property.floatValue = value;
+            EditorGUI.showMixedValue = mixed;
         }
 
         public override void AssignNewShaderToMaterial(Material material, Shader oldShader, Shader newShader)
@@ -314,12 +347,6 @@ namespace HoShader.ZMDURP.Editor
             EditorGUI.DrawRect(rect, EditorGUIUtility.isProSkin ? new Color(.235f, .235f, .235f) : new Color(.86f, .86f, .86f));
             Rect fold = new Rect(rect.x + 5, rect.y + 3, rect.width - 34, 18);
             open = EditorGUI.Foldout(fold, open, T(zh, en), true, EditorStyles.foldoutHeader);
-            if (GUI.Button(new Rect(rect.xMax - 25, rect.y + 3, 22, 18), "⋮", EditorStyles.miniButton))
-            {
-                var menu = new GenericMenu();
-                menu.AddItem(new GUIContent(T("重置本组", "Reset section")), false, () => ResetGroup(group));
-                menu.ShowAsContext();
-            }
             SessionState.SetBool(key, open);
             if (open) using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox)) draw();
         }
@@ -348,44 +375,5 @@ namespace HoShader.ZMDURP.Editor
             else editor.TexturePropertySingleLine(Label(map), map, extra);
         }
 
-        private void ResetGroup(int group)
-        {
-            editor.RegisterPropertyChangeUndo("Reset Endfield material section");
-            foreach (UnityEngine.Object target in editor.targets)
-            {
-                if (!(target is Material material)) continue;
-                var defaults = new Material(material.shader) { hideFlags = HideFlags.HideAndDontSave };
-                try
-                {
-                    foreach (string name in Groups[group])
-                    {
-                        if (!material.HasProperty(name) || !properties.TryGetValue(name, out MaterialProperty property)) continue;
-                        switch (property.propertyType)
-                        {
-                            case ShaderPropertyType.Color: material.SetColor(name, defaults.GetColor(name)); break;
-                            case ShaderPropertyType.Vector: material.SetVector(name, defaults.GetVector(name)); break;
-                            case ShaderPropertyType.Texture:
-                                material.SetTexture(name, defaults.GetTexture(name));
-                                material.SetTextureScale(name, defaults.GetTextureScale(name));
-                                material.SetTextureOffset(name, defaults.GetTextureOffset(name));
-                                break;
-                            default: material.SetFloat(name, defaults.GetFloat(name)); break;
-                        }
-                    }
-                    if (group == 0 || group == 8) EndfieldMaterialUtility.Validate(material, true);
-                    if (group == 4)
-                    {
-                        if (material.GetFloat("_StrokeOn") > 0.5f) material.EnableKeyword("_STROKE_ON");
-                        else material.DisableKeyword("_STROKE_ON");
-                        if (material.GetFloat("_SpecularLine") > 0.5f) material.EnableKeyword("_SPECULAR_LINE");
-                        else material.DisableKeyword("_SPECULAR_LINE");
-                    }
-                    SynchronizeNativeKeywords(material);
-                    EditorUtility.SetDirty(material);
-                }
-                finally { UnityEngine.Object.DestroyImmediate(defaults); }
-            }
-            editor.Repaint();
-        }
     }
 }

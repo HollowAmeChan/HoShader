@@ -1,0 +1,120 @@
+# ZMD 材质纹理注册表
+
+更新：2026-11-16。由 `Editor/EndfieldTextureRegistry.json` 生成；请修改 JSON 后运行 `Tools~/texture_registry.py --write`。Inspector 贴图中控直接读取同一份 JSON。
+
+稳定槽 ID 与 Shader property 是长期维护键；文件名仅为来源信息，禁止按后缀猜测绑定。原始资源不随 UPM 分发。当前数据取自 build `20261016_66da2b09`，跨角色扩展必须重新核对原材质、选中变体与纹理 sidecar。
+
+`source-verified`：当前选中原程序的槽/通道消费已核对，不表示最终画面完全一致。`source-optional`：原始可选槽或独立 Pass，当前分支关闭或验证边界独立。`compatibility`：当前通用/历史适配路径，不能作为原生公式依据。
+
+## 固定材质槽
+
+| ID / 当前槽 | 原槽 / 家族 | 颜色空间 / 证据 | RGBA 与作用 | 采样与边界 |
+|---|---|---|---|---|
+| T01 `_BaseMap`<br>基础色 / Overlay 数据 | `_BaseMap`<br>Body/Cloth/Face/Hair/Eye/Overlay | Source<br>source-verified<br>[SurfaceChannelCoverage](SurfaceChannelCoverage.md) · [NativeSurfaceMipBiasContract](NativeSurfaceMipBiasContract.md) · [NativeOverlayIntegration](NativeOverlayIntegration.md) | RGB 为基础色×BaseColor；Body/Face A 为 AO；Iris A 为散射；服装/头发 A 为源透明信息；Overlay RGBA 用于源乘法/灰度透明度。 | 原生表面/Overlay：线性 Repeat + 捕获 SampleBias；裁剪/描边有独立消费者。<br>角色色图为 sRGB；当前眼影遮罩为 Linear。颜色空间以精确 sidecar 为准，不按属性名字猜。 |
+| T02 `_BumpMap`<br>原生法线 / 头发双法线 | `_BumpMap`, `_SplitNormalMap`<br>Body/Cloth/Hair | Linear<br>source-verified<br>[SurfaceChannelCoverage](SurfaceChannelCoverage.md) · [NativeNormalAudit](NativeNormalAudit.md) · [HairCoreNativeAudit](HairCoreNativeAudit.md) · [NativeSurfaceMipBiasContract](NativeSurfaceMipBiasContract.md) | 身体/服装 XY=(R×A,G)×2−1，先重建 Z 再缩放 XY。头发 RG 为漫反射 XY，BA 为高光 XY；四通道全部保留。 | 原生：线性 Repeat + 捕获 SampleBias。所选面部变体不采样法线图。<br>原生 RG/BA 用 Default 线性导入。Unity NormalMap 或转为双通道会破坏 HN.BA；源 BC5 的隐式 A=1。 |
+| T03 `_PackedMap`<br>P 材质打包数据 | `_MetallicGlossMap`<br>Cloth/Hair | Linear<br>source-verified<br>[SurfaceChannelCoverage](SurfaceChannelCoverage.md) · [NativeSurfaceMipBiasContract](NativeSurfaceMipBiasContract.md) | 服装 R 金属度/G 反射率/B AO/A 光滑度。头发 R 切线框架混合/G 反射率/B 阴影/A 次各向异性；头发 R 不是金属度。 | 原生：线性 Repeat + 捕获 SampleBias；由真实源关键词决定启用。 |
+| T04 `_DiffRampMap`<br>RD 漫反射色带 | `_DiffRampMap`<br>Body/Cloth/Face/Hair/Eye | Linear<br>source-verified<br>[SurfaceChannelCoverage](SurfaceChannelCoverage.md) · [NativeSurfaceMipBiasContract](NativeSurfaceMipBiasContract.md) · [IlluminationNativeAudit](IlluminationNativeAudit.md) | RGB 为原始漫反射色带；A 为单独的视角/辐射权重，不可丢弃。 | 线性 Clamp、固定 LOD0；受光 grade 与视角 grade 是独立采样坐标。 |
+| T05 `_SpecRampMap`<br>RS 高光查找图 | `_SpecRampMap`<br>Cloth/Hair | Linear<br>source-verified<br>[SurfaceChannelCoverage](SurfaceChannelCoverage.md) · [NativeSurfaceMipBiasContract](NativeSurfaceMipBiasContract.md) · [SecondarySpecularNativeAudit](SecondarySpecularNativeAudit.md) | RGB 为原始高光响应；头发/服装的查询坐标不同；当前源 PS 不消费 A。 | 线性 Clamp、固定 LOD0。 |
+| T06 `_SkinShadowLUT`<br>皮肤颜色 LUT | `_ShadowLutTex`<br>Body/Face/Eye | sRGB<br>source-verified<br>[SurfaceChannelCoverage](SurfaceChannelCoverage.md) · [SkinNativeAudit](SkinNativeAudit.md) | RGB 为皮肤阴影颜色响应，当前源 PS 不读取 A；32 slices 打包成 1024×32，通道布局/翻转为显式输入。 | 线性 Clamp、固定 LOD0，相邻 slices 插值。<br>所选皮肤 LUT 是 BC7 sRGB；后处理 log LUT 则是 RGBA16F Linear，不能套用“LUT 一律线性”。 |
+| T07 `_SDFMask`<br>面部 CMM（原生主槽） | `_SDFMask`<br>Face | Linear<br>source-verified<br>[SurfaceChannelCoverage](SurfaceChannelCoverage.md) · [SkinNativeAudit](SkinNativeAudit.md) · [NativeSurfaceMipBiasContract](NativeSurfaceMipBiasContract.md) | R 为 albedo-rim 遮罩；G 为 SDF/几何/探针混合与高光缩放；B 为脸/身体 rim-scale 门控；A 为 CP8/9 AutoRim 门控。 | 原生：线性 Clamp + 捕获 SampleBias，按隐式导数选择 mip，不是 LOD0。<br>原生主槽是 _SDFMask，不能用历史 _FaceColorMask 副本替代。当前源为 BC7 Linear、256×256、9 级 authored mip。 |
+| T08 `_SDFLightmap`<br>面部多通道 SDF | `_SDFLightmap`<br>Face | Linear<br>source-verified<br>[SurfaceChannelCoverage](SurfaceChannelCoverage.md) · [PunctualNativeAudit](PunctualNativeAudit.md) · [NativeSurfaceMipBiasContract](NativeSurfaceMipBiasContract.md) | RG 进入 wrapped-grade/次级 Rim 门控；B 构造原漫反射法线；A 用于 punctual face 主方向 SDF。 | 原生：线性 Clamp、固定 LOD0；历史适配有独立的通道解法。<br>RGBA 都是数据，不可只保留一个 SDF 通道。 |
+| T09 `_FaceLipMap`<br>原生 Highlight RGB（历史槽名） | `_HighlightMap`<br>Face | Linear<br>source-verified<br>[SkinNativeAudit](SkinNativeAudit.md) · [SurfaceChannelCoverage](SurfaceChannelCoverage.md) · [NativeSurfaceMipBiasContract](NativeSurfaceMipBiasContract.md) | 完整 RGB 为带视角位移的高光，当前原生 PS 不消费 A。 | 原生：线性 Repeat + 捕获 SampleBias；偏移使用原参考坐标中的 HighlightMapVector.xy。<br>底层槽名为历史 ABI；原生不是只取 R 的唇部遮罩，不要转灰度。 |
+| T10 `_EmotionMap`<br>表情图集 2×2 | `_EmotionMap`<br>Face | sRGB<br>source-verified<br>[SkinNativeAudit](SkinNativeAudit.md) · [SurfaceChannelCoverage](SurfaceChannelCoverage.md) · [NativeSurfaceMipBiasContract](NativeSurfaceMipBiasContract.md) | RGB 替换已 tint 的 Base RGB，权重=A×EmotionBlend；保留原 Base A。 | 原生：线性 Repeat + 捕获 SampleBias，保留源 signed-fraction 的图集索引。<br>所选女管 keyword 启用但 Blend=0，不能因有图就硬设为 1。 |
+| T11 `_HairStrokeMap`<br>头发 Stroke 位移 | `_StrokeMap`<br>Hair | Linear<br>source-optional<br>[SurfaceChannelCoverage](SurfaceChannelCoverage.md) · [HairCoreNativeAudit](HairCoreNativeAudit.md) | 原生 R 为各向异性位移；历史适配还读其他通道。它与高光 Line 是两条独立分支。 | 保留源 ST；当前女管原生变体 StrokeOn=0，关闭分支不等于绑定缺失。<br>可选原槽不表示所有关闭的 Stroke 变体已独立验证。 |
+| T12 `_HairLineMap`<br>头发 Line 调制 | `_LineMap`<br>Hair | Linear<br>source-verified<br>[SurfaceChannelCoverage](SurfaceChannelCoverage.md) · [NativeSurfaceMipBiasContract](NativeSurfaceMipBiasContract.md) · [HairCoreNativeAudit](HairCoreNativeAudit.md) | R 为原生线条调制；所选源 Line 作用于漫反射，不额外发光。 | 线性 Repeat、隐式导数、无 bias 的 Sample；保留源 ST，绕过捕获及 URP 两种 mip bias。<br>当前女管 scale=(6,1)、offset=(1,0)，不能推广为所有角色的通用 ST。 |
+| T13 `_EyeMatcap`<br>虹膜 MatCap RGBA | `_MatcapTex`<br>Eye | sRGB<br>source-verified<br>[SurfaceChannelCoverage](SurfaceChannelCoverage.md) · [NativeSurfaceMipBiasContract](NativeSurfaceMipBiasContract.md) · [WholeIrisDxbcParityAudit](WholeIrisDxbcParityAudit.md) | RGB×MatcapColor.A + A×MatcapColor.RGB，再乘原 inside-iris 门控；A 是有效混合数据。 | 原生：线性 Clamp + 捕获 SampleBias，由原虹膜 view-normal 构造查询。 |
+| T14 `_EmissionMap`<br>自发光 RGB | `_EmissionMap`<br>Body/Cloth/Face/Hair/Eye | sRGB<br>source-verified<br>[SurfaceChannelCoverage](SurfaceChannelCoverage.md) · [NativeSurfaceMipBiasContract](NativeSurfaceMipBiasContract.md) · [ColorTransportAudit](ColorTransportAudit.md) | RGB×EmissionColor×EmissionStrength；原服装透明预乘独立应用；当前发光采样不消费 A。 | 原生表面：线性 Repeat + 捕获 SampleBias。<br>所选 Cloth04 启用发光；Iris 虽保存非零颜色，源 UseEmission=0，不能因有图/颜色就开启。 |
+| T15 `_OutlineMask`<br>轮廓 Pass 遮罩 | `_OutlineMask`<br>Body/Cloth/Face/Hair/Eye | Linear<br>source-optional<br>[SurfaceChannelCoverage](SurfaceChannelCoverage.md) · [FeatureIntegration](FeatureIntegration.md) | 当前 Outline 实现 R 为宽度遮罩，G 为深度偏移乘数；该实现不消费 BA。 | 当前 Outline 顶点 Pass 固定 LOD0，与选中 Forward 验收分开。<br>完整源 Outline Pass 仍是独立审核边界，Forward 纹理槽覆盖不是 Outline 验证。 |
+| T16 `_ClearCoatMap`<br>清漆兼容遮罩 | `_ClearCoatMask`<br>Cloth | Linear<br>compatibility<br>[SurfaceChannelCoverage](SurfaceChannelCoverage.md) | 当前通用适配读取 R×ClearCoatMask；所选女管 Forward 不构成完整原生清漆验证。 | 当前适配：固定 LOD0、使用高光色带 sampler。 |
+| T17 `_FaceColorMask`<br>历史 CMM 副本 / 调试 | 无原生一对一映射<br>Face | Linear<br>compatibility<br>[SurfaceChannelCoverage](SurfaceChannelCoverage.md) · [SkinNativeAudit](SkinNativeAudit.md) | 当前兼容分支读取 A 做加性面部 Rim；调试视图读取 RGB；原材质导入器可能把 CMM 镜像到此槽。 | 历史分支固定 LOD0；原生 CMM 主路径使用 _SDFMask。<br>相同资源副本不证明这条历史公式就是原生。 |
+| T18 `_FaceHighlightMap`<br>历史艺术化面部高光 | 无原生一对一映射<br>Face | Linear<br>compatibility<br>[SkinNativeAudit](SkinNativeAudit.md) | R 为通用半角向量高光遮罩，不是原生 Highlight RGB 路径。 | 历史分支固定 LOD0。 |
+| T19 `_HairHighlightMap`<br>历史发束遮罩 | 无原生一对一映射<br>Hair | Linear<br>compatibility<br>[HairCoreNativeAudit](HairCoreNativeAudit.md) · [SurfaceChannelCoverage](SurfaceChannelCoverage.md) | R 为兼容发束/高光遮罩；原生 Hair 使用原各向异性、Line 和 RS 输入。 | 历史分支固定 LOD0。 |
+| T20 `_HairSpecularLUT`<br>历史头发高光 LUT | 无原生一对一映射<br>Hair | Linear<br>compatibility<br>[HairCoreNativeAudit](HairCoreNativeAudit.md) · [SurfaceChannelCoverage](SurfaceChannelCoverage.md) | RGB 为兼容高光查找；原生 RS 是 _SpecRampMap，不按名字假定相同。 | 历史分支固定 LOD0。 |
+| T21 `_HairRSMap`<br>历史 Kajiya LUT | 无原生一对一映射<br>Hair | Linear<br>compatibility<br>[HairCoreNativeAudit](HairCoreNativeAudit.md) · [SurfaceChannelCoverage](SurfaceChannelCoverage.md) | RGB 为兼容 Kajiya 响应/调试；原生 RS 使用 _SpecRampMap，查询坐标合同不同。 | 历史分支固定 LOD0。 |
+| T22 `_MatcapMap`<br>通用 MatCap 适配 | 无原生一对一映射<br>Body/Cloth/Face/Hair/Eye | Source<br>compatibility<br>[SurfaceChannelCoverage](SurfaceChannelCoverage.md) | RGB×MatcapColor×MatcapStrength 的通用加性分支，不等于原生 Iris MatCap RGBA。 | 通用隐式采样，使用 URP bias；未建立原程序身份。 |
+
+## 同帧渲染输入（不是可拖入的材质槽）
+
+以下是材质直接消费的外部纹理合同。AO / DoF 的完整中间图不枚举为材质槽，详见 [相机能力合同](CameraCapabilitiesIntegration.md)。
+
+| ID / 输入 | 发布方 | 通道与合同 | 证据 |
+|---|---|---|---|
+| R01 `_EndfieldCharacterCubemap` | EndfieldIlluminationPublisher / actor profile | RGB native character environment, complete source cubemap mip chain | [IlluminationIntegration](IlluminationIntegration.md) |
+| R02 `_EndfieldIlluminationScreenShadowMask` | Native character-shadow renderer integration | RG role/punctual visibility consumed with source CP; camera-scoped | [NativeCharacterShadowIntegration](NativeCharacterShadowIntegration.md) |
+| R03 `_EndfieldHairTShadowInputs` | Character receiver / HairT input feature | RG dedicated HairT visibility input; not a static material mask | [HairTShadowInputsAudit](HairTShadowInputsAudit.md) |
+| R04 `_EndfieldPunctualShadowVisibility` | Native character-shadow renderer integration | Array source light slices 3/11; camera/current-frame visibility | [NativeCharacterShadowIntegration](NativeCharacterShadowIntegration.md) |
+| R05 `_EndfieldPunctualCameraDepth` | Native depth request / receiver | Raw current-camera depth; needed for native punctual/Rim queries | [NativeCharacterShadowIntegration](NativeCharacterShadowIntegration.md) |
+| R06 `_EndfieldSecondaryCharacterShadow` | Native role-shadow resolve | Secondary/rim eligibility; not a second material chain | [NativeRoleShadowFeature](NativeRoleShadowFeature.md) |
+| R07 `_EndfieldOverlayNormalMetadata` | Character receiver feature | Source actor-normal metadata including hair identity | [NativeOverlayIntegration](NativeOverlayIntegration.md) |
+| R08 `_EndfieldOverlaySceneDepth` | Overlay feature | Current scene raw depth for occlusion | [NativeOverlayIntegration](NativeOverlayIntegration.md) |
+| R09 `_EndfieldOverlayActorDepth` | Character receiver feature | Actor raw depth, stencil ownership handled with native receiver | [NativeOverlayIntegration](NativeOverlayIntegration.md) |
+| R10 `_EndfieldOverlayScattering` | Overlay fog publisher | 3D source fog scattering; profile/validity-gated | [NativeOverlayIntegration](NativeOverlayIntegration.md) |
+| R11 `_EndfieldStageShadowTexture` | Stage shadow feature | Depth comparison map consumed by current floor receiver | [StageFloorCastShadow](StageFloorCastShadow.md) |
+| R12 `_EndfieldSelfShadowTexture` | External input API (optional adapter) | R generic self-shadow weight input; not native atlas master switch | [FeatureIntegration](FeatureIntegration.md) |
+| R13 `_EndfieldScreenRimTexture` | External input API (optional adapter) | RGB generic extra screen rim; not source-native Rim occlusion master switch | [FeatureIntegration](FeatureIntegration.md) |
+| R14 `_EndfieldHairShadowTexture` | External input API (optional adapter) | R generic face hair-shadow adapter | [FeatureIntegration](FeatureIntegration.md) |
+| R15 `_EndfieldGITexture` | External input API (optional adapter) | RGB generic external GI adapter | [FeatureIntegration](FeatureIntegration.md) |
+
+## 当前已登记的原始 Texture 库存
+
+这是当前角色闭包的原对象目录，包括未映射的 VFX 和其他 Pass 资源，不等于这些资源都应启用。sourceResources 在 JSON 记录 build、payload SHA256 与原材质引用；不保存资源字节。跨 build 同名对象分别登记。
+
+| 资源名称 | 原格式 / 色空间 / 尺寸 / mips | 原槽（含关闭/未实现分支） |
+|---|---|---|
+| `T_actor_common_body_01_RD` | RGBA32 / Linear / 256×1 / 1 | `_DiffRampMap` |
+| `T_actor_common_cloth_04_RD` | RGBA32 / Linear / 256×1 / 1 | `_DiffRampMap` |
+| `T_actor_common_cloth_04_RS` | RGBA32 / Linear / 256×256 / 1 | `_SpecRampMap` |
+| `T_actor_common_eyeshadow_01_M` | BC7 / Linear / 32×32 / 6 | `_BaseMap` |
+| `T_actor_common_eyeshadow_02_M` | BC7 / Linear / 32×32 / 6 | `_BaseMap` |
+| `T_actor_common_face_01_RD` | RGBA32 / Linear / 256×1 / 1 | `_DiffRampMap` |
+| `T_actor_common_face_01_hl_M` | BC7 / Linear / 512×512 / 10 | `_HighlightMap` |
+| `T_actor_common_female_emotion_atlas_01_D` | BC7 / sRGB / 1024×1024 / 11 | `_EmotionMap` |
+| `T_actor_common_female_face_01_SDF` | RGBA32 / Linear / 1024×1024 / 1 | `_SDFLightmap` |
+| `T_actor_common_female_face_01_ST` | BC7 / Linear / 128×128 / 8 | `_OutlineMask` |
+| `T_actor_common_female_face_01_cm_M` | BC7 / Linear / 256×256 / 9 | `_SDFMask` |
+| `T_actor_common_femaleskincolor02_lut_D` | BC7 / sRGB / 1024×32 / 1 | `_ShadowLutTex` |
+| `T_actor_common_hair_01_RD` | RGBA32 / Linear / 256×1 / 1 | `_DiffRampMap` |
+| `T_actor_common_hair_09_RS` | RGBA32 / Linear / 256×256 / 1 | `_SpecRampMap` |
+| `T_actor_common_hairline_03_M` | BC7 / Linear / 512×512 / 10 | `_LineMap` |
+| `T_actor_common_hairst_01_ST` | BC7 / Linear / 512×256 / 10 | `_StrokeMap` |
+| `T_actor_common_matcap_10_D` | BC7 / sRGB / 256×256 / 9 | `_MatcapTex` |
+| `T_actor_endminf_body_01_D` | BC7 / sRGB / 1024×1024 / 11 | `_BaseMap` |
+| `T_actor_endminf_body_01_N` | BC5 / Linear / 1024×1024 / 11 | `_BumpMap` |
+| `T_actor_endminf_cloth_01_D` | BC7 / sRGB / 2048×2048 / 12 | `_BaseMap` |
+| `T_actor_endminf_cloth_01_N` | BC5 / Linear / 2048×2048 / 12 | `_BumpMap` |
+| `T_actor_endminf_cloth_01_P` | BC7 / Linear / 2048×2048 / 12 | `_MetallicGlossMap` |
+| `T_actor_endminf_cloth_03_D` | BC7 / sRGB / 1024×1024 / 11 | `_BaseMap` |
+| `T_actor_endminf_cloth_03_N` | BC5 / Linear / 1024×1024 / 11 | `_BumpMap` |
+| `T_actor_endminf_cloth_03_P` | BC7 / Linear / 1024×1024 / 11 | `_MetallicGlossMap` |
+| `T_actor_endminf_cloth_04_D` | BC7 / sRGB / 1024×1024 / 11 | `_BaseMap` |
+| `T_actor_endminf_cloth_04_E` | BC7 / sRGB / 1024×1024 / 11 | `_EmissionMap` |
+| `T_actor_endminf_cloth_04_N` | BC5 / Linear / 1024×1024 / 11 | `_BumpMap` |
+| `T_actor_endminf_cloth_04_P` | BC7 / Linear / 1024×1024 / 11 | `_MetallicGlossMap` |
+| `T_actor_endminf_face_01_D` | BC7 / sRGB / 1024×1024 / 11 | `_BaseMap` |
+| `T_actor_endminf_hair_01_D` | BC7 / sRGB / 2048×2048 / 12 | `_BaseMap` |
+| `T_actor_endminf_hair_01_HN` | BC7 / Linear / 2048×2048 / 12 | `_SplitNormalMap` |
+| `T_actor_endminf_hair_01_P` | BC7 / Linear / 2048×2048 / 12 | `_MetallicGlossMap` |
+| `T_actor_endminf_hair_01_ST` | BC7 / Linear / 512×512 / 10 | `_OutlineMask` |
+| `T_actor_endminf_hair_01_sw_M` | BC7 / Linear / 512×512 / 10 | `_HairBrowMask` |
+| `T_actor_endminf_iris_01_D` | BC7 / sRGB / 512×512 / 10 | `_BaseMap` |
+| `T_fx_endminf_cloth_01_M` | BC7 / sRGB / 512×512 / 10 | `_MaskTex` |
+| `T_fx_flow_101_M` | BC7 / sRGB / 128×128 / 8 | `_BlendTex` |
+| `T_fx_mask_309_C_M` | BC7 / sRGB / 64×64 / 7 | `_MainTex` |
+
+## 未映射原资源的处理
+
+- 原 Hair/HairT 的 `_HairBrowMask` 是独立 Pass / stencil 合同，不能为凑齐贴图数量塞入 Forward 高光/漫反射。保留在原始库存与审核报告中，未来实现对应 Pass 时追加真实槽与消费者。
+- 一个纹理对象可能被多个材质/Pass 引用，‘资源数’‘非空槽数’‘当前 Forward 采样槽数’‘可见贡献数’分别统计。已知 39 个 Texture 对象和 50 个主体 Forward 采样绑定属于不同口径。
+- 默认纹理、零权重、关闭关键词、未启用 Pass 都必须记录；不根据资源存在强开分支。
+
+## 维护约定
+
+1. 先保留原材质 DTO、shader variant/program identity、纹理 header/payload/mips 与来源 build，再登记映射。
+2. 新材质 shader（未来场景等）在 JSON `shaders` 追加真实源码路径，槽位追加唯一 ID / shader / property；复用 property 名时用 shader 区分。不要改变现有 ID 或已有材质的 property ABI。
+3. 在 `families` / `originalProperties` / `channels` / `sampling` / `evidence` 中填写实际证据，未验证项使用 compatibility 或 source-optional，不使用 source-verified。新增材质家族需同时扩展 Inspector 的家族判定。
+4. 运行 `python ZMD_URP/Tools~/texture_registry.py --write` 生成表，然后 `--check` 校验材质槽覆盖、重复项、源码消费者、证据链接与生成表一致性。该静态检查不证明 GPU 分支执行或图像一致。
+5. 查看器只引用原材质；不得另建第二套‘最终/预览’材质来掩盖材质合同差异。
+
+## 压缩、解压、导入与使用
+
+完整操作、命令与验收要求维护在 [TextureWorkflow.md](TextureWorkflow.md)，与本表共同维护。原始 BC payload 导入优先；PNG 是检查/明确降级路径，不能继承原 mip 链保真结果。
