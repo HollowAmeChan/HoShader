@@ -110,6 +110,8 @@
 
 ## 证据与边界
 
+固定捕获姿态的角色 PreGBuffer draws42–49 已单独通过原VS native StreamOutput和Unity实际Mesh/CB/palette的全部输出逐位比较，见 [NativeSceneInputContract](Documentation~/NativeSceneInputContract.md)。该输入合同纠正了原IA来源并恢复VS的`precise`输出限定；它不代替真实三角形PS、动态Animator palette或最终场景验收。下列历史材质/片元检查也不会自动继承为完整生产链通过。
+
 [Research.md](Documentation~/Research.md) 固定公开参考提交、许可证与贴图语义证据。用户提供的 `.mat` 属于前人复刻配置，存在其他角色残留引用，不能视为原始 HGRP 参数。
 
 已恢复当前女管理员实际材质变体的原始像素程序，并从用户提供的两份真实 EFMI 帧确认了10个材质的 VS+PS pair、20个 draw 的完整输入几何及常量窗口。捕获未包含纹理像素和完整可重放帧，仍没有同帧逐像素匹配基准，不能称为彻底等价。实时角色预览继续区分source-static CP/IBL候选与URP适配；两帧的live CharacterParams已逐draw对照，Overview与Document的CP4源值指纹分别记录，不互相覆盖。IBL纹理像素、原阴影/深度生产者、预深度排序、表情、Lightmap/APV、MotionVectors、Ho语义pass和完整游戏后处理仍须按 [MaterialParityLedger.md](Documentation~/MaterialParityLedger.md) 逐项验证。IK、LookAt与布料动力学也没有被虚构成已经恢复的原运行时效果。该轮实测范围见 [LiveFrameInputAudit](Documentation~/LiveFrameInputAudit.md)。
