@@ -43,8 +43,11 @@ V2实际Unity运行通过：camera/direct、direct/旧Unity direct、camera/旧U
 | `Research/NativeFloorCameraTransport_20261115/wall-spatial-contract-independent-v1.json` | `27030752767A256FF74EC5C92D575198E3DA8FF53C4F8A94BE900DF2C45B7A72` |
 | `Research/NativeFloorCameraTransport_20261115/wall-camera-basis-input-v2.json` | `B36467708BFDAABB62FB4FB08EA6311397C3A574DDE23414A39694AF4C3889F1` |
 | `UnityProject/TestResults/NativeWallCameraBasisV2-20261115-093843-157/native-wall-camera-basis.json` | `155D275B50AEBD460D62C923A687A34947FEB2128D14FF6FB11DA884C0F75D8F` |
+| `Research/NativeFloorCameraTransport_20261115/wall-camera-basis-independent-review-v2.json` | `3FE1094207369DFF37CA0AFD395BC1BAF729D92DE3D46F8EF913BD2E78103883` |
 
 重跑使用 `Tools~/Preview.ps1 -Action NativeWallCameraBasis -NativeWallCameraBasisInput <wall-camera-basis-input-v2.json> -CaptureOutput <fresh-directory>`，当前入口为新V2 checker；不会覆盖旧V1测试或原墙面scene。
+
+正确墙/地板与真实角色的新组合、完整显示行序校准、自然Play及新HDR上的原Bloom/352重执行现已另行通过，见 [NativeWallFloorBasisStudy](NativeWallFloorBasisStudy.md)。该组合没有AO、DoF或cast，不替代这些后续Feature验收。
 
 ## 历史反射合同与失败结果
 

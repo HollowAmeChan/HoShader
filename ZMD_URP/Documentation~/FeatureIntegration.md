@@ -64,7 +64,7 @@
 |---|---|---|
 | 机位/画幅 | 061736未抖动pose及FOV规则已接入独立副本 | 不需Feature；TAA时序/抖动另记 |
 | 右侧Rim/侧光 | 两盏原Rim实际绑定，CP8 AutoRim=0；无遮挡对照恢复右侧外套边光 | 材质公式不需Feature；正确遮挡及Hair depth需要真实资源 |
-| 背景/地板摆位 | 原CharInfo四mesh/五draw已对应，原几何/TRS/Bounds保存重载通过；原墙面旧组合接入原Bloom/352后，另确认原VP已含负Y。正确basis的墙camera/direct与旧Unity direct逐bit相同，见 [NativeFloorCameraTransport.md](NativeFloorCameraTransport.md)、[原资源审计](CapturedMenuStage.md) | 墙面材质不需Feature；墙尚无未改DXBC的独立native raster oracle，当前固定basis不等于通用自由相机。正确墙/地板/角色新组合、外球与游戏画面分别验收 |
+| 背景/地板摆位 | 原CharInfo四mesh/五draw已对应，原几何/TRS/Bounds保存重载通过；修正重复Y反射的新墙/地板/角色组合已保存重载并自然Play，312骨骼中296根localPose变化；新HDR上17原Bloom+两原352逐raw相同，显示行序已独立GPU校准，见 [NativeWallFloorBasisStudy.md](NativeWallFloorBasisStudy.md) | 墙面材质不需Feature；墙尚无未改DXBC的独立native raster oracle，当前固定basis不等于通用自由相机。外球、AO/DoF/cast及游戏画面分别验收 |
 | 地板基础材质/SDF | 原54/87完整PS、原VS、4v6i/两张BC7全部mip已在Unity实际运行；确认原VP已含负Y。正确IdentityRows下camera/direct逐bit相同，九MRT对原native固定容差全部通过；早期重复反射造成的20,770超限现场保留，见 [NativeFloorCameraTransport.md](NativeFloorCameraTransport.md) | 材质消费者不需Feature；当前只通过固定捕获basis。authored opaque/ZWrite/LEqual/CullBack已解析，live状态/自由相机及组合scene分别验收。缺失scattering 3D输入保持接口，开启而缺资源时拒绝 |
 | 地面投影/脚AO | 原68/69 producer→105 receiver已对应；生产raster在三个受控row的12,288,000个SH分量、全部packed输入与half-depth逐raw相同，见 [NativeVisibilitySHRaster.md](NativeVisibilitySHRaster.md)；当前cast仍关 | 仍需真实depth/normal、场景stencil、动态骨骼到capsule CPU repack与Ho调度。固定raw输入的producer通过不等于真实脚AO已接入，不能用普通SSAO代替 |
 | 调色/Bloom | 当前角色HDR已真正接入17级R11→原352；新source上两套LUT的全部中间与encoded输出逐字节相等于重新执行的原DXBC，见 [NativeBloomDisplay.md](NativeBloomDisplay.md) | 已有固定尺寸可选GPU调度；原sampler、LUT winner和同帧游戏视觉未验收，基础材质仍零Feature |

@@ -82,7 +82,7 @@
 
 当前角色相机还已接入独立的原352/Bloom离屏路径：显式FP16输入、17级原R11中间结果、两份完整LUT候选合成，在刚生成的同一HDR上重新执行原DXBC后逐字节相等。该路径没有替换原默认场景，也不代表游戏同帧验收，见 [NativeBloomDisplay](Documentation~/NativeBloomDisplay.md)。原DoF的107–117十一个独立核之后，六组连续GPU链也已完成66次dispatch、90张原格式输出逐raw相同；120条上游SRV直接绑定实际GPU输出，114原位保留112同UAV的RGB，117复用108同一个scene输入。真实深度/运动/跨帧历史、运行时后期调度及场景景深仍待接入，见 [CapturedDepthOfField](Documentation~/CapturedDepthOfField.md)。
 
-原墙面的网格/BC7/rawCB也已在独立保存scene中与真实角色和该后期链合成；旧scene的五组GPU控制与同一新输入的后期原程序对照见 [NativeWallBloomStudy](Documentation~/NativeWallBloomStudy.md)。之后确认原墙/地板VP已含负Y，去掉额外wrapper反射后，两者camera/direct都逐bit相同；地板九MRT另对原native固定容差通过。墙面尚无未改DXBC的独立native raster oracle，不能混称；正确basis与历史失败见 [NativeFloorCameraTransport](Documentation~/NativeFloorCameraTransport.md)。新组合场景、外球、脚AO及完整景深仍独立推进。
+原墙面的网格/BC7/rawCB也已在独立保存scene中与真实角色和该后期链合成；旧scene记录见 [NativeWallBloomStudy](Documentation~/NativeWallBloomStudy.md)。之后确认原墙/地板VP已含负Y，去掉额外wrapper反射后，两者camera/direct都逐bit相同；地板九MRT另对原native固定容差通过，墙面尚无独立原DXBC raster oracle。新的正确basis墙/地板/角色组合已保存重载、实际自然Play，并在新HDR上重执行17原Bloom+两个原352逐raw相同；独立物理marker还校准了完整显示行序，见 [NativeWallFloorBasisStudy](Documentation~/NativeWallFloorBasisStudy.md)。外球、脚AO及完整景深/投射阴影继续独立推进。
 
 原脚AO的68/69 VisibilitySH raster生产者也已完成独立实际GPU核验：三个固定row的12,288,000个SH FP16分量、packed输入和半分辨率深度全部逐raw相同，见 [NativeVisibilitySHRaster](Documentation~/NativeVisibilitySHRaster.md)。调用方显式维护front/invert状态；producer不拥有相机输入或动画胶囊上传。真实场景depth/normal、stencil、骨骼CPU repack和105 receiver集成仍须单独接入，不能把该数值checkpoint当成脚边效果已完成。
 
