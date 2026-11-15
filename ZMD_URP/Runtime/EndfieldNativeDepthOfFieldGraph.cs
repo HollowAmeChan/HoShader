@@ -10,13 +10,15 @@ namespace HoShader.ZMDURP
     /// <summary>
     /// Explicit D3D11 native107-117 DoF command graph. Its caller supplies all six
     /// current-camera/history inputs and exact raw constant-buffer prefixes.
-    /// Depth/water/motion currently use an explicit normalized RGBA32F entry
-    /// contract; this class performs no native-depth/motion/history conversion.
+    /// The default normalized RGBA32F entry contract remains unchanged. An explicit
+    /// NativeDepthMotion mode binds the observed shared D32S8 depth-aspect resource
+    /// and packed R10 motion directly; no input conversion or history is synthesized.
     /// Original sampler creation descriptors and game-frame parity remain separate.
     /// </summary>
     public sealed class EndfieldNativeDepthOfFieldGraph : IDisposable
     {
         public enum SamplerPolicy { PointClamp, LinearClamp }
+        public enum InputViewMode { NormalizedRgba32 = 0, NativeDepthMotion = 1 }
         public enum ExternalRole { None = -1, Depth = 0, WaterDepth = 1, Scene = 2, Motion = 3, PreviousDownScene = 4, PreviousDownCoC = 5 }
 
         public sealed class Stage
@@ -36,8 +38,9 @@ namespace HoShader.ZMDURP
             public readonly int ObservedEvent, Slot, ProducerEvent, ProducerSlot;
             public readonly ExternalRole Role;
             public readonly Texture Texture;
-            internal Binding(int observedEvent, int slot, int producerEvent, int producerSlot, ExternalRole role, Texture texture)
-            { ObservedEvent = observedEvent; Slot = slot; ProducerEvent = producerEvent; ProducerSlot = producerSlot; Role = role; Texture = texture; }
+            public readonly RenderTextureSubElement Aspect;
+            internal Binding(int observedEvent, int slot, int producerEvent, int producerSlot, ExternalRole role, Texture texture, RenderTextureSubElement aspect)
+            { ObservedEvent = observedEvent; Slot = slot; ProducerEvent = producerEvent; ProducerSlot = producerSlot; Role = role; Texture = texture; Aspect = aspect; }
         }
 
         sealed class Prepared
@@ -99,6 +102,7 @@ namespace HoShader.ZMDURP
         readonly IReadOnlyList<Binding> bindingView;
         readonly int fullWidth, fullHeight, halfWidth, halfHeight;
         readonly SamplerPolicy policy;
+        readonly InputViewMode inputViewMode;
         bool disposed;
 
         public IReadOnlyList<Binding> LastBindings => bindingView;
@@ -107,6 +111,7 @@ namespace HoShader.ZMDURP
         public int RecordCount { get; private set; }
         public int OwnedTextureCount => disposed ? 0 : owned.Count;
         public bool IsDisposed => disposed;
+        public InputViewMode InputMode => inputViewMode;
         public RenderTexture Output => disposed ? null : outputs[10][0];
 
         /// <summary>
@@ -115,17 +120,19 @@ namespace HoShader.ZMDURP
         /// All five compute assets are cloned; source assets and caller inputs are owned
         /// by the caller. Raw CBs are copied into constant buffers without float packing.
         /// </summary>
-        public EndfieldNativeDepthOfFieldGraph(ComputeShader[] computes, Stage[] stages, SamplerPolicy samplerPolicy)
+        public EndfieldNativeDepthOfFieldGraph(ComputeShader[] computes, Stage[] stages, SamplerPolicy samplerPolicy,
+            InputViewMode inputMode = InputViewMode.NormalizedRgba32)
         {
             if (computes == null || computes.Length != 5) throw new ArgumentException("Supply all five frozen native DoF compute assets.", nameof(computes));
             for (int i = 0; i < computes.Length; i++) if (computes[i] == null) throw new ArgumentException("Missing native DoF module " + i, nameof(computes));
             if (stages == null || stages.Length != 11) throw new ArgumentException("Supply exactly native107-117 stages.", nameof(stages));
             if (samplerPolicy != SamplerPolicy.PointClamp && samplerPolicy != SamplerPolicy.LinearClamp) throw new ArgumentOutOfRangeException(nameof(samplerPolicy));
+            if (inputMode != InputViewMode.NormalizedRgba32 && inputMode != InputViewMode.NativeDepthMotion) throw new ArgumentOutOfRangeException(nameof(inputMode));
             if (SystemInfo.graphicsDeviceType != GraphicsDeviceType.Direct3D11 || !SystemInfo.supportsComputeShaders)
                 throw new NotSupportedException("The native DoF graph is validated on D3D11 compute only.");
             ValidateStages(stages);
             fullWidth = stages[0].width; fullHeight = stages[0].height; halfWidth = stages[1].width; halfHeight = stages[1].height;
-            policy = samplerPolicy; bindingView = Array.AsReadOnly(bindings);
+            policy = samplerPolicy; inputViewMode = inputMode; bindingView = Array.AsReadOnly(bindings);
             try
             {
                 for (int n = 0; n < programs.Length; n++) { programs[n] = Object.Instantiate(computes[n]); programs[n].hideFlags = HideFlags.HideAndDontSave; }
@@ -224,8 +231,11 @@ namespace HoShader.ZMDURP
                 {
                     Edge e = edges[slot]; Texture source = e.Role == ExternalRole.None ? outputs[e.ProducerEvent - 107][e.ProducerSlot] : External(inputs, e.Role);
                     for (int o = 0; o < outputs[n].Length; o++) if (ReferenceEquals(source, outputs[n][o])) throw new InvalidOperationException("Unexpected simultaneous SRV/UAV alias.");
-                    bindings[LastBindingCount++] = new Binding(n + 107, slot, e.ProducerEvent, e.ProducerSlot, e.Role, source);
-                    commands.SetComputeTextureParam(program, p.kernel, Shader.PropertyToID(e.Name), source);
+                    bool nativeDepth = inputViewMode == InputViewMode.NativeDepthMotion && (e.Role == ExternalRole.Depth || e.Role == ExternalRole.WaterDepth);
+                    var aspect = nativeDepth ? RenderTextureSubElement.Depth : RenderTextureSubElement.Default;
+                    bindings[LastBindingCount++] = new Binding(n + 107, slot, e.ProducerEvent, e.ProducerSlot, e.Role, source, aspect);
+                    if (nativeDepth) commands.SetComputeTextureParam(program, p.kernel, Shader.PropertyToID(e.Name), source, 0, RenderTextureSubElement.Depth);
+                    else commands.SetComputeTextureParam(program, p.kernel, Shader.PropertyToID(e.Name), source);
                 }
                 for (int slot = 0; slot < outputs[n].Length; slot++)
                 {
@@ -241,12 +251,38 @@ namespace HoShader.ZMDURP
         void ValidateInputs(Inputs inputs)
         {
             if (inputs == null) throw new ArgumentNullException(nameof(inputs));
-            ValidateExternal(inputs.depth, Full, fullWidth, fullHeight, PolicyFilter, nameof(inputs.depth));
-            ValidateExternal(inputs.waterDepth, Full, fullWidth, fullHeight, PolicyFilter, nameof(inputs.waterDepth));
+            if (inputViewMode == InputViewMode.NativeDepthMotion)
+            {
+                ValidateNativeDepth(inputs.depth, nameof(inputs.depth));
+                ValidateNativeDepth(inputs.waterDepth, nameof(inputs.waterDepth));
+                // This mode covers the observed061736 same-resource depth/water view.
+                // An independent water producer requires a separately validated mode.
+                if (!ReferenceEquals(inputs.depth, inputs.waterDepth)) throw new ArgumentException("NativeDepthMotion requires the observed shared depth/water resource.");
+            }
+            else
+            {
+                ValidateExternal(inputs.depth, Full, fullWidth, fullHeight, PolicyFilter, nameof(inputs.depth));
+                ValidateExternal(inputs.waterDepth, Full, fullWidth, fullHeight, PolicyFilter, nameof(inputs.waterDepth));
+            }
             ValidateExternal(inputs.scene, Packed, fullWidth, fullHeight, FilterMode.Trilinear, nameof(inputs.scene));
-            ValidateExternal(inputs.motion, Full, fullWidth, fullHeight, PolicyFilter, nameof(inputs.motion));
+            ValidateExternal(inputs.motion, inputViewMode == InputViewMode.NativeDepthMotion ? GraphicsFormat.A2B10G10R10_UNormPack32 : Full, fullWidth, fullHeight, PolicyFilter, nameof(inputs.motion));
+            if (inputViewMode == InputViewMode.NativeDepthMotion && (!(inputs.motion is RenderTexture motion) || motion.depthStencilFormat != GraphicsFormat.None
+                || motion.volumeDepth != 1 || motion.bindTextureMS || motion.memorylessMode != RenderTextureMemoryless.None || motion.useDynamicScale))
+                throw new ArgumentException("NativeDepthMotion requires the validated single-slice color-only packed R10 RenderTexture.");
             ValidateExternal(inputs.previousDownScene, Packed, halfWidth, halfHeight, PolicyFilter, nameof(inputs.previousDownScene));
             ValidateExternal(inputs.previousDownCoC, Scalar, halfWidth, halfHeight, PolicyFilter, nameof(inputs.previousDownCoC));
+        }
+
+        void ValidateNativeDepth(Texture texture, string name)
+        {
+            if (!(texture is RenderTexture depth) || !depth.IsCreated() || depth.width != fullWidth || depth.height != fullHeight
+                || depth.dimension != TextureDimension.Tex2D || depth.volumeDepth != 1 || depth.mipmapCount != 1 || depth.graphicsFormat != GraphicsFormat.None
+                || depth.depthStencilFormat != GraphicsFormat.D32_SFloat_S8_UInt || depth.antiAliasing != 1 || depth.sRGB || depth.enableRandomWrite || depth.bindTextureMS
+                || depth.memorylessMode != RenderTextureMemoryless.None || depth.useDynamicScale || depth.descriptor.shadowSamplingMode != ShadowSamplingMode.None
+                || depth.filterMode != PolicyFilter || depth.wrapModeU != TextureWrapMode.Clamp || depth.wrapModeV != TextureWrapMode.Clamp || depth.wrapModeW != TextureWrapMode.Clamp
+                || depth.anisoLevel != 0 || depth.mipMapBias != 0)
+                throw new ArgumentException("Missing or incompatible explicit D32S8 depth-aspect input: " + name);
+            foreach (var target in owned) if (ReferenceEquals(texture, target)) throw new ArgumentException("External depth cannot alias this graph's current outputs: " + name);
         }
 
         void ValidateExternal(Texture texture, GraphicsFormat format, int width, int height, FilterMode filter, string name)

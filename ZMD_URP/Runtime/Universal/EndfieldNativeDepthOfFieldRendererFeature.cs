@@ -29,7 +29,8 @@ namespace HoShader.ZMDURP.Universal
 
     /// <summary>
     /// An explicit camera submission. The caller owns the graph and all textures,
-    /// supplies six already-normalized current/history inputs, and retains them
+    /// supplies inputs matching the graph's explicit normalized or native-view
+    /// contract, and retains all current/history resources
     /// until GPU completion. This wrapper owns only non-owning RTHandle wrappers.
     /// Arm once before each desired camera render; a second render cannot reuse a
     /// consumed submission. No camera textures, history or zero motion are inferred.

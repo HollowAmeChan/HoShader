@@ -1,6 +1,6 @@
 # 061736 原景深程序与输入
 
-2026-11-15。仅离线分析用户已提供的 `061736` 抓帧及本机原始资源；未操作游戏、桌面或新增捕获。已识别实际使用的原生计算程序和绑定，**events107–117共11个独立核及六组连续GPU纹理链的指定受控Unity对照全部通过；真实输入、跨帧历史、场景调度及景深画面对照尚未验收**。
+2026-11-15。仅离线分析用户已提供的 `061736` 抓帧及本机原始资源；未操作游戏、桌面或新增捕获。已识别实际使用的原生计算程序和绑定，**events107–117共11个独立核、连续GPU链，以及默认归一化/显式原生D32S8与R10两路Graph和可选Feature的指定受控Unity对照全部通过；真实场景输入、跨帧历史及景深画面对照尚未验收**。
 
 ## 实际计算链
 
@@ -45,7 +45,7 @@
 
 原DoF需要当前深度、HDR、运动向量、历史颜色/CoC、临时near/far/CoC纹理和跨像素调度；属于可选后期生产链，不改变基础材质零独立Feature的范围。已复用既有DXBC→可读计算源码→ExactSymbolCS流程，在隔离Research生成上述11个低质量R11候选源码：11次资源/CB别名反向全文还原检查通过，11个 `main/cs_5_0` CPU编译通过、无编译警告。这里只证明离线源码可读及符号替换/编译可行，未验证反编译器保留了原程序数值。
 
-后续先补原DXBC受控数值对照，再决定接入现有HoURP调度或最小适配模块。native compute runner已有多SRV/UAV及多sampler，现已补齐实际CoC/alpha所需的标量 `R16_Float`：每texel2 bytes，decoded诊断每texel1个float32，无虚构的RGB/alpha通道。R32深度和R10运动的原始格式尚未因此获得支持；受控实验可显式使用合法float-returning typed SRV的RGBA32F替代资源，但必须标记为受控替代格式，不能冒称live资源或把整条链换成RGBAFloat后称为原始中间存储精度。
+后续先补原DXBC受控数值对照，再决定接入现有HoURP调度或最小适配模块。native compute runner已有多SRV/UAV及多sampler，现已补齐实际CoC/alpha所需的标量 `R16_Float`：每texel2 bytes，decoded诊断每texel1个float32，无虚构的RGB/alpha通道。当时的通用runner尚未因此支持D32S8深度和R10运动；该阶段受控实验显式使用合法float-returning typed SRV的RGBA32F替代资源，并标记为受控替代格式。后续独立原生格式oracle及显式NativeDepthMotion接入见文末；各阶段都不能冒称live像素，也不把整条链换成RGBAFloat后称为原始中间存储精度。
 
 ### R16工具校准
 
@@ -217,9 +217,9 @@ On 2026-11-15, Unity 6000.3.15f1 / D3D11 / Linear / RTX 4060 executed six actual
 
 The checker additionally verified 24 invalid source/history/size/alias Records emitted no GPU commands, 36 final external readbacks preserved caller pixels, and 84 graph-owned targets across six disposed graphs. Its 168 diagnostic GPU snapshot copies belong to the checker, not the graph, and use an independently calibrated same-format GPU-copy path covering all 63,488 finite-half bit patterns in 66,820 components. In-place output 112 was snapshotted before 114 changed it.
 
-This closes the production command scheduler under the six controlled input/profile cases. Depth and motion still use explicit normalized RGBA32F stand-ins, previous-scene/CoC are synthetic controls, and the original live sampler creation descriptors remain unknown. Native depth/R10 input transport, per-camera temporal history, optional RendererFeature scheduling, dynamic constants and real-scene visual parity require separate evidence; this checkpoint does not accept those boundaries.
+This Graph v2 checkpoint closes the production command scheduler under the six controlled normalized RGBA32F input/profile cases. Previous-scene/CoC are synthetic controls and original live sampler creation descriptors remain unknown. Later controlled native depth/R10 and optional RendererFeature acceptance is recorded below; per-camera temporal history, dynamic constants, real-scene producers and visual parity still require separate evidence.
 
-| Production Graph evidence (paths below `Tests~/ZMD_URP/` except Runtime) | SHA256 |
+| Historical production Graph v2 evidence (paths below `Tests~/ZMD_URP/` except Runtime; source hash records that revision) | SHA256 |
 |---|---|
 | `Runtime/EndfieldNativeDepthOfFieldGraph.cs` | `504CC32230B9C4077085B70671C887817CA47AD5DEE282283F41CB71BF505A1F` |
 | `Editor/EndfieldNativeDepthOfFieldGraphChecks.cs` | `7E85D1CB656C0EF3BF52A0F5C9092029CD8CDCA24A6B14B1B7CC390D8F37577F` |
@@ -231,8 +231,18 @@ This closes the production command scheduler under the six controlled input/prof
 | `UnityProject/TestResults/NativeDoFGraph-20261115-101639-953-v2/native-dof-graph-checks.json` | `86E4BB490749DE38EA5598930E5F6C53AC4242CFBD66B953DA88BB8BCC94B1A2` |
 | `Research/NativeDoFGraphCheckpointV2_20261115/NativeDoFGraph-20261115-101639-953-v2-independent-audit-v2.json` | `216832D090537D228FD213191FEF6781BF142C2A51E2806D8EB59238A0B5CA14` |
 
-Entry point: `HoShader.ZMD.Tests.EndfieldNativeDepthOfFieldGraphChecks.Run`; arguments: `-endfieldNativeDoFGraphManifest` and `-endfieldNativeDoFGraphOutput`. Use the v2 manifest, a fresh output directory and the isolated test project, run serially. The v1 failed report and its original manifest remain retained.
+Historical entry point: `HoShader.ZMD.Tests.EndfieldNativeDepthOfFieldGraphChecks.Run`; arguments: `-endfieldNativeDoFGraphManifest` and `-endfieldNativeDoFGraphOutput`. Its archived v2 manifest pins that revision's runtime source. Current-runtime rerun manifests and commands are listed in [NativeDepthOfFieldFeature.md](NativeDepthOfFieldFeature.md); always use a fresh output directory and the isolated project serially. The v1 failed report and its original manifest remain retained.
 
 ### Optional URP17 Feature checkpoint
 
-The later v3 Graph adds a read-only `Validate(Inputs)` that reuses the existing Record input/output checks; numerical commands and all five compute assets are unchanged. The optional Universal assembly now schedules the graph through an actual RendererFeature, declares resource access, and publishes a current-graph product only after preflight and pass configuration. Its six controlled chains and downstream117 reads passed actual GPU and independent raw/CSV verification, together with18 pre-registration API negatives and registered-dispose/rearm controls. Real depth/motion/history and scene visual acceptance remain pending. The registration-exception boundary, caller lifetime contract, exact source/report identities and rerun command are documented in [NativeDepthOfFieldFeature.md](NativeDepthOfFieldFeature.md).
+The later v3 Graph adds a read-only `Validate(Inputs)` that reuses the existing Record input/output checks; numerical commands and all five compute assets are unchanged. The optional Universal assembly now schedules the graph through an actual RendererFeature, declares resource access, and publishes a current-graph product only after preflight and pass configuration. Its six controlled chains and downstream117 reads passed actual GPU and independent raw/CSV verification, together with18 pre-registration API negatives and registered-dispose/rearm controls. This v3 checkpoint used the normalized input contract; real scene depth/motion/history and visual acceptance remain pending. The registration-exception boundary and caller lifetime contract remain open as documented in [NativeDepthOfFieldFeature.md](NativeDepthOfFieldFeature.md).
+
+### Explicit NativeDepthMotion and unchanged-default regression
+
+The current Graph additionally accepts an explicit fourth constructor argument `InputViewMode.NativeDepthMotion`; the three-argument default remains `NormalizedRgba32`. Native depth/water are one shared true D32S8 RenderTexture bound through the Depth aspect; motion remains a color-only packed R10 RenderTexture. This follows the observed shared depth/water resource, not a newly inferred independent water producer. Original Point/Linear controlled sampler policies are retained; normalized float expansion was not substituted for native R10 Linear sampling.
+
+Independent unchanged original107/108 DXBC executions first verified native D32S8 physical upload bits, explicit depth SRV aliasing and original R10 words. Original109–117 then ran with the resulting producer storage bytes, including original112 RawPayload seeding and predispatch readback at114. The full oracle manifest is `Research/NativeDoFGraphNativeDepthMotion_20261115/native-fullchain-oracle-manifest-v1.json`, SHA256 `127577DB16407EAF369DC94A3AC58974C74562E62E11AD8F07AF5BAC15CF7D45`; its independent original-program audit is `IndependentOriginalAudit-v1/checkpoint.json`, SHA256 `9D111E7A0512A48AEE0C858D12C9E97B815444461D16A7262B0148C8C09DF3E6`. These are controlled original-program outputs, not captured game texture pixels.
+
+Actual Unity6000.3.15f1 / D3D11 / Linear / RTX4060 NativeDepthMotion Graph/Feature and a separate unchanged-default regression each passed six chains,66 dispatches,90 original-format outputs and2,119,680 exact raw bytes. Each independent audit reread1,207,296 decoded components/CSV rows,162 binding files,120 direct producer object edges,six112/114 aliases andsix108/117 scene reuses;4804 alpha texels changed with RGB bits retained. Native mode additionally passed12 explicit Depth-aspect bindings,six shared depth/water resources,55 zero-command mode/format negatives and25 pre-registration Feature rejects; the old default kept its18 rejects and all old checker/fixture/expected/tolerance bytes. Native/default imports are282/288. Five compute assets and825 earlier frozen identities remained unchanged.
+
+The two current manifests, actual reports, independent audit SHA256 values and CLI entries are centralized in [NativeDepthOfFieldFeature.md](NativeDepthOfFieldFeature.md). This closes controlled native-format scheduling and default-regression boundaries only. Actual character/stage depth and original-encoded motion producers, independent water depth, temporal history, dynamic CBs, original live sampler descriptors and game-frame visual parity remain unaccepted. The registered-configuration-exception/no-callback wrapper-retention boundary is unchanged.
