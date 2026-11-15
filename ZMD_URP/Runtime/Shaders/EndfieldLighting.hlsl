@@ -650,6 +650,31 @@ half4 EndfieldFragment(EndfieldVaryings input, FRONT_FACE_TYPE facing : FRONT_FA
     // from the renderer's exact magenta error shader in automated captures.
     if (_DebugMode > 16.5h && _DebugMode < 17.5h) return half4(nativeDiagnostic.gates.yzw*.75,1);
     if (_DebugMode > 17.5h && _DebugMode < 18.5h) return half4(nativeDiffuseColor,1);
+    if (_DebugMode > 19.5h && _DebugMode < 22.5h)
+    {
+        if (_EndfieldPunctualResources.y < .5 || _MaterialType < 2.5h || _MaterialType > 3.5h || _Surface > .5h)
+            return half4(.25h,.25h,.25h,1);
+        float fragmentDepth = -TransformWorldToView(input.positionWS).z;
+        float raw = SAMPLE_TEXTURE2D_X_LOD(_EndfieldPunctualCameraDepth,sampler_PointClamp,screenUV,0).r;
+        float flippedRaw = SAMPLE_TEXTURE2D_X_LOD(_EndfieldPunctualCameraDepth,sampler_PointClamp,float2(screenUV.x,1-screenUV.y),0).r;
+        if (_DebugMode > 21.5h) return half4(raw,fragmentDepth,LinearEyeDepth(raw,_EndfieldPunctualDepthZBufferParams),1);
+        if (_DebugMode < 20.5h)
+            return half4(saturate(abs(LinearEyeDepth(raw,_EndfieldPunctualDepthZBufferParams)-fragmentDepth)*10),
+                saturate(abs(LinearEyeDepth(flippedRaw,_EndfieldPunctualDepthZBufferParams)-fragmentDepth)*10),0,1);
+        float2 gates = 0;
+        UNITY_LOOP for(uint debugLight=0u; debugLight<(uint)_EndfieldPunctualState.y; debugLight++)
+        {
+            if ((uint)_EndfieldPunctualMetadata[debugLight].z != 3u) continue;
+            float2 depthUV=EndfieldPunctualHairRimSampleUV(screenUV,
+                mul((float3x3)UNITY_MATRIX_V,s.diffuseNormal).xy,_EndfieldPunctualScreenParams,
+                _EndfieldPunctualRecords[debugLight*8u+4u].x);
+            float a=SAMPLE_TEXTURE2D_X_LOD(_EndfieldPunctualCameraDepth,sampler_PointClamp,depthUV,0).r;
+            float b=SAMPLE_TEXTURE2D_X_LOD(_EndfieldPunctualCameraDepth,sampler_PointClamp,float2(depthUV.x,1-depthUV.y),0).r;
+            gates=max(gates,float2(EndfieldPunctualHairRimDepthGate(LinearEyeDepth(a,_EndfieldPunctualDepthZBufferParams),fragmentDepth),
+                EndfieldPunctualHairRimDepthGate(LinearEyeDepth(b,_EndfieldPunctualDepthZBufferParams),fragmentDepth)));
+        }
+        return half4(gates,0,1);
+    }
     if (_DebugMode > 18.5h) return half4(nativeDiagnostic.probe*.5+.5,1);
     if (nativeIllumination) color *= _EndfieldSceneExposure.y;
     return half4(MixFog(color,input.fog),_Surface > 0.5h ? s.alpha : 1.0h);

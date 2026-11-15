@@ -1,0 +1,11 @@
+{
+  "name": "HoShader.ZMDURP.Universal.Editor",
+  "rootNamespace": "HoShader.ZMDURP.Universal.Editor",
+  "references": [
+    "HoShader.ZMDURP.Universal",
+    "Unity.RenderPipelines.Core.Runtime",
+    "Unity.RenderPipelines.Universal.Runtime"
+  ],
+  "includePlatforms": ["Editor"],
+  "autoReferenced": true
+}

@@ -278,6 +278,41 @@ Shader "HoShader/Endfield/URP/Character"
             #include "EndfieldGeometry.hlsl"
             ENDHLSL
         }
+        // Explicit late post-process coverage only. These custom LightModes
+        // never participate in the normal opaque/transparent color sequence.
+        Pass
+        {
+            Name "EndfieldTransparentPostDepth"
+            Tags { "LightMode"="EndfieldTransparentPostDepth" }
+            ZWrite On ZTest LEqual Blend Off ColorMask 0
+            HLSLPROGRAM
+            #pragma vertex EndfieldVertex
+            #pragma fragment EndfieldTransparentPostDepthFragment
+            #include "EndfieldTransparentDepth.hlsl"
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "EndfieldTransparentPostDepthMin"
+            Tags { "LightMode"="EndfieldTransparentPostDepthMin" }
+            ZWrite Off ZTest Always Blend One One BlendOp Min ColorMask R
+            HLSLPROGRAM
+            #pragma vertex EndfieldVertex
+            #pragma fragment EndfieldTransparentPostDepthColorFragment
+            #include "EndfieldTransparentDepth.hlsl"
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "EndfieldTransparentPostDepthMax"
+            Tags { "LightMode"="EndfieldTransparentPostDepthMax" }
+            ZWrite Off ZTest Always Blend One One BlendOp Max ColorMask R
+            HLSLPROGRAM
+            #pragma vertex EndfieldVertex
+            #pragma fragment EndfieldTransparentPostDepthColorFragment
+            #include "EndfieldTransparentDepth.hlsl"
+            ENDHLSL
+        }
     }
     FallBack Off
     CustomEditor "HoShader.ZMDURP.Editor.EndfieldShaderGUI"

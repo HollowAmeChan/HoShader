@@ -259,7 +259,11 @@ EndfieldIlluminationResult EndfieldEvaluateNativeMain(EndfieldSurface s,
     }
     punctual.screenUV=screenUV;
     punctual.nativeScreenParams=_EndfieldPunctualResources.y>0.5?_EndfieldPunctualScreenParams:_ScreenParams;
-    punctual.fragmentLinearEyeDepth=rcp(input.positionCS.w);
+    // The material consumer wants linear eye depth. Unity's translated
+    // SV_POSITION.w is not the raw DXBC reciprocal-w cut point (GPU readback
+    // observed 4.82 here, while rcp produced .207). Derive the same quantity
+    // from the interpolated world position rather than taking a second reciprocal.
+    punctual.fragmentLinearEyeDepth=-TransformWorldToView(input.positionWS).z;
     diagnostic.probe=probe; diagnostic.ramp=ramp;
     diagnostic.gates=float4(grade,gates.direct,castShadow,gates.fallback);
     authoredAdditive = 0.0.xxx;
