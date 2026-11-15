@@ -14,7 +14,7 @@
 
 可选 `EndfieldNativeRoleShadowRendererFeature` 现已提升到生产Universal程序集并实际回归：all/visor-excluded两组真实固定姿态caster/receiver，每组3次相机请求、6imports、1生产pass和1声明依赖下游，RG8全字节等于原PS；五个输入及receiver D32S8保持不变。首次import前开始持有图资源，异常须待owner确认图退出/GPU引用退休后才可释放；六项协议检查明确为模拟，不冒充实际失败图恢复。Feature不生成atlas或自动开启cast，详见 [NativeRoleShadowFeature.md](NativeRoleShadowFeature.md)。
 
-可选 `EndfieldNativeVisibilitySHRendererFeature` 已用真实固定姿态角色preGBuffer输入完成实际RenderGraph核验：原depth/normal GPU对象直接绑定，Feature和声明读取的下游各8,192,000 RGBA16F bytes精确等于重新运行的原69 DXBC；其它相机、未Arm相机和重复Arm隔离通过。它只包装原生SH生产者，不生成stencil/动态capsule、不直接合成标量AO。当前half-stencil73为显式控制，地板/动态/receiver仍未验收，见 [NativeVisibilitySHFeature.md](NativeVisibilitySHFeature.md)。
+可选 `EndfieldNativeVisibilitySHRendererFeature` 已用真实固定姿态角色加地板54输入完成生产程序集实际RenderGraph回归：原depth/normal GPU对象直接绑定，Feature和声明读取的下游各8,192,000 RGBA16F bytes精确等于同物理输入的原69 DXBC；其它相机、未Arm相机和重复Arm隔离通过，首次import前资源所有权缺口也已修复。它只包装原生SH生产者，不生成stencil/动态capsule、不直接合成标量AO。原105 receiver的两组完整draw、颜色/D32/S8共131,072,000字节也已原DXBC对照通过，但当前裁脚机位只有2个地板贡献像素，尚非脚边AO或舞台HDR合成验收。当前half-stencil73仍为显式控制，见 [NativeVisibilitySHFeature.md](NativeVisibilitySHFeature.md) 与 [NativeGroundReceiver.md](NativeGroundReceiver.md)。
 
 这组固定姿态角色draws42–49的原IA来源、原VS native StreamOutput及Unity实际Mesh/CB/palette全部输出现已分别逐位验收，见 [NativeSceneInputContract.md](NativeSceneInputContract.md)。它明确了当前Feature输入的成功范围；真实三角形PS、Animator到原current/previous palette的转换、地板及最终屏幕消费者仍须各自验收，不能由相同输入的SH精确结果反推上游全部等价。
 

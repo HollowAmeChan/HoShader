@@ -156,12 +156,15 @@ namespace HoShader.ZMDURP.Universal
                     || data.cameraTargetDescriptor.width != 2560 || data.cameraTargetDescriptor.height != 1600
                     || data.cameraTargetDescriptor.msaaSamples != 1 || camera.rect != new Rect(0, 0, 1, 1))
                     throw new InvalidOperationException("Require the matching native-size non-XR, non-MSAA base camera and full viewport.");
+                // ImportTexture may retain a wrapper before it throws. Keep ownership
+                // from the first attempted import until callback or owner acknowledgement.
+                graphPending = true;
                 var handles = new TextureHandle[5];
                 for (int i = 0; i < handles.Length; i++) handles[i] = renderGraph.ImportTexture(wrappers[i]);
                 LastUniqueImports = handles.Length;
                 using (var builder = renderGraph.AddUnsafePass<PassData>("Endfield native VisibilitySH69", out var pass))
                 {
-                    graphPending = true; RegisteredPassCount++; State = SubmissionState.Declared; pass.frame = this;
+                    RegisteredPassCount++; State = SubmissionState.Declared; pass.frame = this;
                     for (int i = 0; i < 4; i++) builder.UseTexture(handles[i], AccessFlags.Read);
                     builder.UseTexture(handles[4], AccessFlags.Write);
                     builder.AllowPassCulling(false); builder.AllowGlobalStateModification(true);

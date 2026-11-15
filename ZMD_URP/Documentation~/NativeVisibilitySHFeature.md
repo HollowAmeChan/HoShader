@@ -13,7 +13,7 @@ full-depth copy、packed oct normal 和已填充的 half D32S8 直接交给
 生产 `EndfieldNativeVisibilitySHRaster` 与本 Feature。没有把 SH 结果
 经 CPU 上传回去冒充生产者。
 
-最终审查版本 V2 在隐藏 Unity 6000.3.15f1 / D3D11 / Linear / RTX4060
+历史角色-only审查版本 V2 在隐藏 Unity 6000.3.15f1 / D3D11 / Linear / RTX4060
 实际运行，编译消息为空：
 
 | 检查 | 实际结果 |
@@ -32,6 +32,24 @@ full-depth copy、packed oct normal 和已填充的 half D32S8 直接交给
 V2与V1的真实depth、normal、half-depth/stencil和所有原程序常量逐字节
 相同后，才复用已经实际运行的原始69 oracle；没有把旧解析球/墙夹具
 作为新真实输入的预期值。
+
+最新生产 V6 已扩展到同次绘制的真实角色42–49与原地板54：角色649,662个
+depth覆盖像素，地板新增489,742个Ref5像素，且没有替换角色。地板使用独立
+验证的invert-culling=false，角色保持true。source58/68保持位型与stencil，
+direct raster、Feature及声明读取的下游各8,192,000字节全部等于在这些真实
+输入上执行的原69 DXBC，SH非零像素161,475。旧floorV4、新Research V5和
+生产V6的所有物理输入及输出逐字节相同后，才复用该floor原始oracle。
+
+生产V6还验证了首次import所有权修复：`graphPending=true`移到第一次
+`ImportTexture`尝试之前，不改变数学、图访问、原sphere、CB、raster或sampler。
+每次仍为3个真实camera requests、5个imports、1次生产记录和1次下游复制。
+异常协议覆盖6项，具体GPU故障恢复仍未实测。
+
+地板54独立整draw对照中，MRT0/2/3/4与D32/S8均精确；MRT1 motion仍有
+1,231个像素相差一个10-bit XY LSB，因此不宣称floor54所有MRT均已通过。
+这不改变已通过的source58/68/69输入和输出。原105 receiver另通过两组
+完整物理draw对照；当前机位仅有2个地板变暗像素，不能据此验收脚边AO，
+见 [NativeGroundReceiver.md](NativeGroundReceiver.md)。
 
 ## 输入与所有权
 
@@ -71,23 +89,25 @@ Feature在finally恢复显式prior invert-culling状态。
 ## 异常恢复
 
 未被相机取走的Armed submission可 `CancelPending()`；正常执行完且
-GPU引用结束后可 `Dispose()`。登记后的图仍可能引用imports，期间
-Dispose会拒绝。
+GPU引用结束后可 `Dispose()`。从第一次import尝试开始，图就可能持有
+wrapper，即使import抛异常且尚未成功登记pass，也必须保持所有权，期间
+Dispose会拒绝。`CommandsRecorded`不是GPU fence；释放仍由调用方等待。
 
 若拥有该图的renderer在记录回调之前失败，调用方必须先确认renderer
 已经丢弃/展开该图、所有可能引用imports的GPU任务均已结束，才能调用
 `AcknowledgeDiscardedGraph()`，随后Dispose。此方法是显式所有权确认，
 不会替调用方取消RenderGraph或等待GPU，也不允许把失败submission重新Arm。
-正常三次render是真实执行；四项失败所有权协议检查使用明确标注的
+正常三次render是真实执行；六项失败所有权协议检查使用明确标注的
 状态模拟，**不代表已实测引擎内部的异常RenderGraph恢复**。
 
 ## 仍未验收
 
-本次输入仍是固定捕获姿态、角色only和显式受控的half stencil73。
+本次输入仍是固定捕获姿态、角色与地板54和显式受控的half stencil73。
 原日志没有给出该half-stencil的清理/分类来源；不能把73称为已恢复的
-场景语义。该实验没有地板54、外球53、outline50–52，也没有动态骨骼到
-capsule的CPU repack。原105/floor receiver、脚与地板接触AO、真实带动作
-整景和原游戏最终像素仍待接入；输出非零和逐raw精确均不能替代这些项。
+场景语义。该实验没有外球53、outline50–52，也没有动态骨骼到capsule的
+CPU repack。原105受控接收已验证，但与舞台HDR合成、全身相机下的脚与
+地板接触AO、真实带动作整景和原游戏最终像素仍待接入；输出非零和逐raw
+精确均不能替代这些项。
 
 ## 本机可追溯证据
 
@@ -100,12 +120,21 @@ capsule的CPU repack。原105/floor receiver、脚与地板接触AO、真实带�
 | `Research/NativeVisibilityFeatureV1_20261115/actual-feature-config-ready-v2.json` | `EE77C1F552D40019C8BA0A5CAE6BC254CD7EAC1B133943744A08557096B6E3DE` |
 | `Research/NativeVisibilityFeatureV1_20261115/independent-feature-actual-audit-v2.json` | `8257FC7154AD0C27B9BB7DA28431286D9CDCB54C65E251F1FF5A2E4D85782BD0` |
 | `Research/NativeVisibilityFeatureV1_20261115/IndependentActualAudit-v1/independent-real-input-visibility-audit-v1.json` | `E2D14B0B4D170FB667D2C3B1E2C8941236F1D97D172ECB83DF031C9D4A2051D5` |
-| `Runtime/Universal/EndfieldNativeVisibilitySHRendererFeature.cs`（相对UPM根） | `536D20E79124327B39931066EB8A04A96571B15830E8DF2CF04FB5F08F008965` |
+| `Runtime/Universal/EndfieldNativeVisibilitySHRendererFeature.cs`（相对UPM根，当前生产） | `4237EE4A0AD057A7106295D85C420F86FD2870FDFDAAB3765E67D7F42D214E26` |
+| `UnityProject/TestResults/NativeVisibilityProduction-20261115-133657-235-v6/actual-scene-floor-visibility-production-report-v6.json` | `2BE0F7066728C9FAD22B40850472856621323C11C0E3A8FDECF483F124AF9C57` |
+| `Research/NativeVisibilityOwnershipV3_20261115/IndependentActualAudit-Production-v6-root-v1/independent-visibility-ownership-floor-audit-v3.json` | `A01D641F21C163A21E5A1D9D059ED546B54D181A1EF358B35551B9E561C2BACF` |
+| `Research/NativeReceiver105PhysicalOracleV1_20261115/IndependentWholeDrawAudit-v3/independent-original105-whole-physical-audit-v3.json` | `77A84017CA03C82596099F8A66E17FCED2E91FA6F58F2791B7A7C5DFA74E0A62` |
 
-实际报告位于
+历史角色-only V2实际报告位于
 `UnityProject/TestResults/NativeVisibilityFeature-20261115-123549-809-v2/actual-scene-visibility-feature-report-v2.json`。
 入口为隔离导入的
 `HoShader.ZMD.Research.EndfieldNativeSceneVisibilityFeatureActualCheckV2.Run`，
 显式参数 `-endfieldSceneConfig <上述V2配置>` 与
 `-endfieldSceneOutput <不存在的新目录>`，使用 `-batchmode -force-d3d11`。
 旧失败和V1输出完整保留。
+
+当前生产入口为
+`HoShader.ZMD.Research.EndfieldNativeSceneFloorVisibilityProductionActualCheckV6.Run`，
+配置位于 `Research/NativeVisibilityOwnershipV3_20261115/ProductionRegression-v6/actual-floor-visibility-production-config-ready-v6.json`。
+参数和隐藏批处理约束不变。旧生产源精确保留在同一研究根的`BaselineSource`，
+原meta/GUID保持不变；Research副本采用独立namespace，不与生产类重复编译。
