@@ -12,6 +12,8 @@
 
 原生 opaque 角色 raw-G resolve 现有实际生产 raster：14组浮点、14组原生RG8、5组stencil及14项命令前拒绝检查通过，RG8直接对照原始PS写入真实目标的字节。`EndfieldNativeRoleShadowResolve` 保留原atlas/owner/oct-normal合同和Ref4/ReadMask7/Equal；它不生成atlas、不发布全局或开启cast。后续专用Feature/HoURP资源桥须接真实当前角色、相机及选择性接收，见 [NativeRoleShadowResolve.md](NativeRoleShadowResolve.md)。
 
+可选 `EndfieldNativeVisibilitySHRendererFeature` 已用真实固定姿态角色preGBuffer输入完成实际RenderGraph核验：原depth/normal GPU对象直接绑定，Feature和声明读取的下游各8,192,000 RGBA16F bytes精确等于重新运行的原69 DXBC；其它相机、未Arm相机和重复Arm隔离通过。它只包装原生SH生产者，不生成stencil/动态capsule、不直接合成标量AO。当前half-stencil73为显式控制，地板/动态/receiver仍未验收，见 [NativeVisibilitySHFeature.md](NativeVisibilitySHFeature.md)。
+
 **2026-11-15 前阶段基线记录：当时暂缓投射阴影；当前已恢复专用Feature攻坚。** 保留的隔离预览关闭所有 renderer 的投射、所有灯光的阴影及 URP 主/附加光阴影支持，包内原生 caster pass 和外部输入接口仍保留。角色 atlas G、选择性接收、overlay、punctual shadow 等继续作为 HoURP 适配/独立 producer 待办；不能把所有阴影都笼统归为必须新加 Feature。前阶段先校正实际使用的贴图/通道、颜色、法线、高光和自发光。主体材质已补回 HairT，10 个实例的 50 个所选 Forward 采样槽绑定/ST 全匹配；此数是数据/消费者覆盖，不是效果全部可见。见 [SurfaceChannelCoverage.md](SurfaceChannelCoverage.md) 及 [OriginalTangentsAndHairT.md](OriginalTangentsAndHairT.md)。
 
 2026-11-15 的实际展示页抓帧补充：面罩确实进入角色及附加光 atlas，但两种 ScreenSpaceShadowResolve 的实际输入 `DirectionalShadowParams2=(0,0,1,1)` 将 scene R 强制为1。包提供默认关闭的 profile 分支，由隔离导入器核验证据后启用；runtime 检查有限值与非空来源字符串。不能把它等同于禁用面罩 caster 或把角色 G 清成1。详见 [CapturedMenuShadowAudit.md](CapturedMenuShadowAudit.md)。

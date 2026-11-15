@@ -92,7 +92,7 @@
 
 原墙面的网格/BC7/rawCB也已在独立保存scene中与真实角色和该后期链合成；旧scene记录见 [NativeWallBloomStudy](Documentation~/NativeWallBloomStudy.md)。之后确认原墙/地板VP已含负Y，去掉额外wrapper反射后，两者camera/direct都逐bit相同；地板九MRT另对原native固定容差通过，墙面尚无独立原DXBC raster oracle。新的正确basis墙/地板/角色组合已保存重载、实际自然Play，并在新HDR上重执行17原Bloom+两个原352逐raw相同；独立物理marker还校准了完整显示行序，见 [NativeWallFloorBasisStudy](Documentation~/NativeWallFloorBasisStudy.md)。外球、脚AO及完整景深/投射阴影继续独立推进。
 
-原脚AO的68/69 VisibilitySH raster生产者也已完成独立实际GPU核验：三个固定row的12,288,000个SH FP16分量、packed输入和半分辨率深度全部逐raw相同，见 [NativeVisibilitySHRaster](Documentation~/NativeVisibilitySHRaster.md)。调用方显式维护front/invert状态；producer不拥有相机输入或动画胶囊上传。真实场景depth/normal、stencil、骨骼CPU repack和105 receiver集成仍须单独接入，不能把该数值checkpoint当成脚边效果已完成。
+原脚AO的68/69 VisibilitySH raster生产者已完成三个受控row的逐raw核验，见 [NativeVisibilitySHRaster](Documentation~/NativeVisibilitySHRaster.md)。现另有可选 `EndfieldNativeVisibilitySHRendererFeature`：真实固定姿态角色preGBuffer的depth/normal直接进入生产raster、Feature及声明读取的下游，RGBA16F全图逐字节等于原69 DXBC，并验证其它/未Arm相机隔离，见 [NativeVisibilitySHFeature](Documentation~/NativeVisibilitySHFeature.md)。half stencil73仍是显式受控分支；地板、动态capsule CPU repack与105 receiver仍须接入，不能把角色only的精确输出称为脚边AO完成。
 
 菜单舞台导出位于测试目录的 `StageExport`，同样不进入 UPM。若在另一台机器重新建立隔离工程，先用 `Tests~/ZMD_URP/Tools/export_xiyang_stage_blend.py` 从用户提供的 Blender 工程生成它，或用 `-StageExport` 指向已有导出目录；脚本会在缺失时明确报错，不会静默退回 Unity 默认地面。
 
