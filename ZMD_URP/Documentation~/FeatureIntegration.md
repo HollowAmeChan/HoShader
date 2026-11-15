@@ -10,7 +10,7 @@
 
 可选 `HoShader.ZMDURP.Universal` 程序集现提供 `EndfieldNativeDepthOfFieldRendererFeature`：显式一次性相机submission、输入/十四个target的RenderGraph访问声明、当前图内product和下游读取。Native与默认模式各六链/90份原格式输出及六份下游117均逐raw相同；Native25项构造/Arm/Declare错误在登记前拒绝，未改的默认checker保留18项。受控D32S8/R10格式与调度已通过，真实角色/舞台depth、原编码motion、独立水深和跨帧history仍由调用方提供并另行验收；登记后配置异常且没有执行回调时的保守资源保留仍是开放边界。准确manifest/report/audit及入口见 [NativeDepthOfFieldFeature.md](NativeDepthOfFieldFeature.md)。
 
-原生 opaque 角色 raw-G resolve 现有实际生产 raster：14组浮点、14组原生RG8、5组stencil及14项命令前拒绝检查通过，RG8直接对照原始PS写入真实目标的字节。`EndfieldNativeRoleShadowResolve` 保留原atlas/owner/oct-normal合同和Ref4/ReadMask7/Equal；它不生成atlas、不发布全局或开启cast。后续专用Feature/HoURP资源桥须接真实当前角色、相机及选择性接收，见 [NativeRoleShadowResolve.md](NativeRoleShadowResolve.md)。
+原生 opaque 角色 raw-G resolve 现有实际生产 raster：14组浮点、14组原生RG8、5组stencil及14项命令前拒绝检查通过。真实固定姿态九个caster→D16 atlas→独立R16_UNorm资源→生产resolve两组也已对照原DXBC逐字节/逐bit通过；仅增加`precise`修复编译器运算收缩/重排，原controls浮点最大误差随之为0，原容差未放宽。`EndfieldNativeRoleShadowResolve`保留原atlas/owner/oct-normal合同和Ref4/ReadMask7/Equal；它不生成atlas、不发布全局或开启cast。当前tile、rasterizer和sampler仍是明确受控状态，尚非原live atlas、动画、面罩处理或最终整景验收。专用Feature/HoURP资源桥须接真实当前角色、相机及选择性接收，见 [NativeRoleShadowResolve.md](NativeRoleShadowResolve.md)。
 
 可选 `EndfieldNativeVisibilitySHRendererFeature` 已用真实固定姿态角色preGBuffer输入完成实际RenderGraph核验：原depth/normal GPU对象直接绑定，Feature和声明读取的下游各8,192,000 RGBA16F bytes精确等于重新运行的原69 DXBC；其它相机、未Arm相机和重复Arm隔离通过。它只包装原生SH生产者，不生成stencil/动态capsule、不直接合成标量AO。当前half-stencil73为显式控制，地板/动态/receiver仍未验收，见 [NativeVisibilitySHFeature.md](NativeVisibilitySHFeature.md)。
 

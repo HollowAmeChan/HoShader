@@ -32,83 +32,83 @@ static const float EFRR_Poisson[64] = {
  0.3061277866363525390625, 0.951990425586700439453125, 0.14383161067962646484375, -0.141007900238037109375
 };
 
-float3 EFRR_DecodeNormal(float2 encoded)
+precise float3 EFRR_DecodeNormal(float2 encoded)
 {
-    float2 xz = mad(encoded, 2.0, -1.0);
-    float y = 1.0 - dot(abs(xz), 1.0.xx);
+    precise float2 xz = mad(encoded, 2.0, -1.0);
+    precise float y = 1.0 - dot(abs(xz), 1.0.xx);
     if (y < 0.0)
         xz = float2(xz.x >= 0.0 ? 1.0 : -1.0, xz.y >= 0.0 ? 1.0 : -1.0) * (1.0 - abs(xz.yx));
     return float3(xz.x, y, xz.y) * rsqrt(dot(float3(xz.x,y,xz.y),float3(xz.x,y,xz.y)));
 }
 
-float3 EFRR_WorldPosition(uint2 pixel)
+precise float3 EFRR_WorldPosition(uint2 pixel)
 {
-    float2 invSize = EFRR_Global[0].zw;
-    float rawDepth = _EFRR_Depth.SampleLevel(sampler_EFRR_Depth, (float2(pixel)+0.5)*invSize, 0).x;
-    float x = mad(float(pixel.x)*invSize.x, 2.0, -1.0);
-    float y = -mad(float(pixel.y)*invSize.y, 2.0, -1.0);
-    float4 world = mad(EFRR_Transform[26],rawDepth,
+    precise float2 invSize = EFRR_Global[0].zw;
+    precise float rawDepth = _EFRR_Depth.SampleLevel(sampler_EFRR_Depth, (float2(pixel)+0.5)*invSize, 0).x;
+    precise float x = mad(float(pixel.x)*invSize.x, 2.0, -1.0);
+    precise float y = -mad(float(pixel.y)*invSize.y, 2.0, -1.0);
+    precise float4 world = mad(EFRR_Transform[26],rawDepth,
         mad(EFRR_Transform[24],x,EFRR_Transform[25]*y)) + EFRR_Transform[27];
     return world.xyz/world.w;
 }
 
-float EFRR_RawRole(uint2 pixel)
+precise float EFRR_RawRole(uint2 pixel)
 {
-    float4 owner = _EFRR_Owner.Load(int3(pixel,0));
+    precise float4 owner = _EFRR_Owner.Load(int3(pixel,0));
     uint packed = uint(mad(owner.x,1023.0,0.5))
         | (uint(mad(owner.y,1023.0,0.5)) << 10)
         | (uint(mad(owner.z,1023.0,0.5)) << 20)
         | (uint(mad(owner.w,3.0,0.5)) << 30);
-    float role = log2(float(packed))-8.0;
+    precise float role = log2(float(packed))-8.0;
     if (!(role >= 0.0 && role < EFRR_Shadow[234].z)) return 1.0;
     uint index = uint(int(role));
-    float3 normal = EFRR_DecodeNormal(_EFRR_Normal.Load(int3(pixel,0)).xy);
-    float3 light = EFRR_Shadow[index+203].xyz;
-    float grazing = 1.0 - min(max(dot(normal,light),0.0),0.89999997615814208984375);
-    float2 bias = grazing*EFRR_Shadow[index+188].xy;
-    float3 world = mad(normal,bias.y,mad(-light,bias.x,EFRR_WorldPosition(pixel)));
+    precise float3 normal = EFRR_DecodeNormal(_EFRR_Normal.Load(int3(pixel,0)).xy);
+    precise float3 light = EFRR_Shadow[index+203].xyz;
+    precise float grazing = 1.0 - min(max(dot(normal,light),0.0),0.89999997615814208984375);
+    precise float2 bias = grazing*EFRR_Shadow[index+188].xy;
+    precise float3 world = mad(normal,bias.y,mad(-light,bias.x,EFRR_WorldPosition(pixel)));
     uint matrixBase = index*4+128;
-    float3 shadow = mad(EFRR_Shadow[matrixBase+2].xyz,world.z,
+    precise float3 shadow = mad(EFRR_Shadow[matrixBase+2].xyz,world.z,
         mad(EFRR_Shadow[matrixBase].xyz,world.x,EFRR_Shadow[matrixBase+1].xyz*world.y)) + EFRR_Shadow[matrixBase+3].xyz;
     shadow.z = max(shadow.z,0.00999999977648258209228515625);
     if (shadow.z >= 1.0 || any(shadow.xy <= 0.0) || any(shadow.xy >= 1.0)) return 1.0;
-    float4 tile = EFRR_Shadow[index+218];
-    float2 atlasUV = mad(shadow.xy,tile.zw,tile.xy);
+    precise float4 tile = EFRR_Shadow[index+218];
+    precise float2 atlasUV = mad(shadow.xy,tile.zw,tile.xy);
     uint phase = ((pixel.x&3u)<<2u) | (pixel.y&3u);
-    float2 rotation = float2(EFRR_Poisson[phase*4],EFRR_Poisson[phase*4+1]);
-    float2 radius = (4.0*EFRR_Shadow[233].x).xx;
-    float gapSum=0.0, count=0.0;
+    precise float2 rotation = float2(EFRR_Poisson[phase*4],EFRR_Poisson[phase*4+1]);
+    precise float2 radius = (4.0*EFRR_Shadow[233].x).xx;
+    precise float gapSum=0.0, count=0.0;
     [loop] for (uint tap=0;tap<16;tap++)
     {
-        float a=EFRR_Poisson[tap*4+2], b=EFRR_Poisson[tap*4+3];
-        float2 offset=float2(dot(float2(a,b),float2(rotation.x,-rotation.y)),dot(float2(b,a),rotation));
-        float4 delta=_EFRR_Atlas.GatherRed(sampler_EFRR_Atlas,mad(offset,radius,atlasUV))-shadow.z;
-        float4 blockers=step(0.0,delta);
+        precise float a=EFRR_Poisson[tap*4+2], b=EFRR_Poisson[tap*4+3];
+        precise float2 offset=float2(dot(float2(a,b),float2(rotation.x,-rotation.y)),dot(float2(b,a),rotation));
+        precise float4 delta=_EFRR_Atlas.GatherRed(sampler_EFRR_Atlas,mad(offset,radius,atlasUV))-shadow.z;
+        precise float4 blockers=step(0.0,delta);
         gapSum+=dot(delta,blockers);
         count+=dot(blockers,1.0.xxxx);
     }
-    float centered=mad(count,0.03125,-1.0);
-    float side=sign(centered);
-    float t=mad(-side,centered,1.0), t2=t*t;
+    precise float centered=mad(count,0.03125,-1.0);
+    precise float side=sign(centered);
+    precise float t=mad(-side,centered,1.0), t2=t*t;
     // The source's zero-count reciprocal reaches saturate(NaN)=0; the guarded
     // endpoint below has the same final result without an undefined intermediate.
-    float normalizedGap=count>0.0?saturate((gapSum/count)/shadow.z):0.0;
-    float shape=mad(normalizedGap,mad(-t2,t,t),t*t2);
-    float visibility=min(mad(-side*(1.0-shape),0.5,0.5),1.0);
+    precise float normalizedGap=count>0.0?saturate((gapSum/count)/shadow.z):0.0;
+    precise float shape=mad(normalizedGap,mad(-t2,t,t),t*t2);
+    precise float visibility=min(mad(-side*(1.0-shape),0.5,0.5),1.0);
     return visibility;
 }
 
-float4 EndfieldRoleResolveVS(uint id : SV_VertexID) : SV_Position
+precise float4 EndfieldRoleResolveVS(uint id : SV_VertexID) : SV_Position
 {
-    float2 uv = float2((id << 1u) & 2u, id & 2u);
+    precise float2 uv = float2((id << 1u) & 2u, id & 2u);
     return float4(uv * float2(2, -2) + float2(-1, 1), 0, 1);
 }
 
-float2 EndfieldRoleResolvePS(float4 position : SV_Position) : SV_Target0
+precise float2 EndfieldRoleResolvePS(float4 position : SV_Position) : SV_Target0
 {
     uint2 pixel = uint2(position.xy);
     // The producer validates original forced-scene row35=(...,1,w>=.99).
-    float scene = mad(EFRR_Shadow[34].x, min(EFRR_Shadow[35].z, 1.0) - 1.0, 1.0);
+    precise float scene = mad(EFRR_Shadow[34].x, min(EFRR_Shadow[35].z, 1.0) - 1.0, 1.0);
     return float2(scene, EFRR_RawRole(pixel));
 }
 #endif
