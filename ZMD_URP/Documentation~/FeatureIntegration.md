@@ -4,6 +4,8 @@
 
 ## 当前边界
 
+**2026-11-15 用户新优先级：** 现在优先补齐脚边AO/景深、眼影/影卡Overlay完整合成、角色阴影/Rim遮挡三项正式能力；此前角色自阴影暂缓安排已被覆盖。LUT/Bloom及物理精调后置。下表描述的是本轮实施前的已验收基线，不能把下一步方案当成已接入；新结果须附同一正式角色的实际图像和运行证据。
+
 **只交付一套终末地专用 Character 材质与正式渲染链，需要的 Renderer Feature 直接依赖。** 当前正式场景已将原舞台、Rim visibility / 当前相机深度、原 LUT 显示和 URP AO / 景深接回同一材质；地板专用角色投影已接入同一升级入口。原 DXBC 回放仅作测试基准。普通角色和灯光 cast 继续关闭，专用投影只被 MenuFloor 接收；角色自阴影、面罩选择性接收和原 punctual atlas 遮挡暂缓。Warfarin Studio 的设计对照见 [WarfarinStudioReference](WarfarinStudioReference.md)。
 
 ### 当前正式链
