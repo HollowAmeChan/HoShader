@@ -69,17 +69,17 @@ namespace HoShader.ZMDURP.Editor
                     EditorGUI.showMixedValue = property.hasMixedValue;
                     using (new EditorGUI.DisabledScope(true)) EditorGUILayout.ObjectField(T(english, "当前", "Current"), property.textureValue, typeof(Texture2D), false);
                     EditorGUI.showMixedValue = oldMixed;
-                    bool staged = pending.TryGetValue(slot.property, out Texture candidate);
+                    bool staged = pending.TryGetValue(slot.id, out Texture candidate);
                     EditorGUI.BeginChangeCheck();
                     var selected = EditorGUILayout.ObjectField(T(english, "候选", "Candidate"), candidate, typeof(Texture2D), false) as Texture;
-                    if (EditorGUI.EndChangeCheck()) pending[slot.property] = selected;
+                    if (EditorGUI.EndChangeCheck()) pending[slot.id] = selected;
                     using (new EditorGUILayout.HorizontalScope())
                     {
-                        if (GUILayout.Button(T(english, "候选设为空", "Stage empty"), EditorStyles.miniButton)) pending[slot.property] = null;
+                        if (GUILayout.Button(T(english, "候选设为空", "Stage empty"), EditorStyles.miniButton)) pending[slot.id] = null;
                         using (new EditorGUI.DisabledScope(!staged))
                         {
-                            if (GUILayout.Button(T(english, "撤回候选", "Discard"), EditorStyles.miniButton)) pending.Remove(slot.property);
-                            if (GUILayout.Button(T(english, "应用此槽", "Apply slot"), EditorStyles.miniButton)) Apply(editor, slot.property);
+                            if (GUILayout.Button(T(english, "撤回候选", "Discard"), EditorStyles.miniButton)) pending.Remove(slot.id);
+                            if (GUILayout.Button(T(english, "应用此槽", "Apply slot"), EditorStyles.miniButton)) Apply(editor, slot.id);
                         }
                     }
                     if (staged && candidate == null) EditorGUILayout.LabelField(T(english, "已暂存：清除此槽", "Staged: clear this slot"), EditorStyles.miniLabel);
@@ -109,10 +109,11 @@ namespace HoShader.ZMDURP.Editor
             return english ? "Compatibility adapter" : "兼容适配";
         }
 
-        private void Apply(MaterialEditor editor, string onlyProperty)
+        private void Apply(MaterialEditor editor, string onlySlot)
         {
-            var changes = pending.Where(p => onlyProperty == null || p.Key == onlyProperty).ToArray();
+            var changes = pending.Where(p => onlySlot == null || p.Key == onlySlot).ToArray();
             if (changes.Length == 0) return;
+            var slots = EndfieldTextureRegistry.Read().slots.ToDictionary(s => s.id);
             Undo.RecordObjects(editor.targets, "Assign Endfield fixed texture slots");
             foreach (var target in editor.targets)
             {
@@ -120,8 +121,9 @@ namespace HoShader.ZMDURP.Editor
                 bool changed = false;
                 foreach (var pair in changes)
                 {
-                    if (!material.HasProperty(pair.Key) || material.GetTexture(pair.Key) == pair.Value) continue;
-                    material.SetTexture(pair.Key, pair.Value);
+                    if (!slots.TryGetValue(pair.Key, out var slot) || material.shader == null || material.shader.name != slot.shader
+                        || !material.HasProperty(slot.property) || material.GetTexture(slot.property) == pair.Value) continue;
+                    material.SetTexture(slot.property, pair.Value);
                     changed = true;
                 }
                 if (changed) EditorUtility.SetDirty(material);

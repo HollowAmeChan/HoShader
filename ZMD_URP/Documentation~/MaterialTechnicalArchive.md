@@ -18,7 +18,7 @@
 | [机器可读技术索引](TechnicalAudit/techniques.json) | 稳定技术 ID、所属层、现状、证据与开放项；不存专有 payload |
 | [查看器来源与舞台审计](../../ZMD_viewer/Documentation~/ProvenanceAndStageAudit.md) | 当前工程的实际资源引用、Warfarin 今日交互调查与独立实现边界 |
 
-贴图的固定 slot、通道、压缩、导入与消费流程由同目录的 Texture 系列注册表单独维护。技术档案引用贴图语义，不另建一套会漂移的资源映射表。
+贴图的固定 slot、通道和原资源库存由[贴图注册表](TextureRegistry.md)统一维护；压缩、解压、导入与消费流程见[贴图处理流程](TextureWorkflow.md)。技术档案引用该注册表的贴图语义，不另建一套会漂移的资源映射表。
 
 ## 当前技术全景
 
