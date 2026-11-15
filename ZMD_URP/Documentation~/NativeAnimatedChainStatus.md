@@ -45,6 +45,12 @@
 
 之后两套明确的 `CharInfo_Env` / `Env_Migrated_CharInfo_Volume` 配置均实际完成三个连续帧：当前 117 → 显式同尺寸 FP16 桥 → 17 级 Bloom → 352 encoded non-sRGB FP32 → 一次解码的 linear GUI 目标。两份独立基础审计各核对 459 个文件；每帧 16,384,000 个 FP16 存储字及所有 alpha 逐位通过。配对帧的 67 个上游 raw 文件逐字节相同，LUT 后输出有实际差异，未选择环境 winner。
 
+在这六份实际 V2cR4 输出上，另已完成原始 DXBC 同输入回归：两套环境各取自然 Animator current `2/3/4`，实际执行 **102 次原 Bloom compute dispatch、6 次原 352 draw**。每案均使用该实际帧导出的同尺寸 FP16 输入及其实际 `PreGBGlobal448`，配合原 `014649` 的 1,488-byte profile；未使用旧 `014558` 常量。原 352 的 encoded non-sRGB FP32 输出与对应 Unity 实际导出逐 `uint32` 比较，每案 16,384,000 字、六案合计 **98,304,000 字，差异 0**；严格容差为 0，各通道最大绝对误差和 ULP 均为 0。
+
+独审另核对原生 17 级的程序、CB、SRV、dispatch、物理 R11 输出及独立格式解码；三对环境的同帧输入、实际 Global3328/current448、profile、程序、常量和 dispatch 相同，实际原生 Bloom 17 级输出也逐字节相同。这些属于原生链自检及两套原生回放之间的比较；**与 Unity 中间 17 图的比较次数为 0**，没有导出并逐图对照 Unity 的 17 张 Bloom 中间图。上述严格零差仅对应最终 encoded raw 目标。
+
+本轮证据固定在这批 R4 输入，**未包含之后接回的最终动态 outline 链**；该链须针对自己的新 raw 再作 fresh 回归。采样器仍为明确控制的 `LinearClamp`，没有恢复原游戏 draw 时的实际 sampler state；两套 LUT 的实际配置分别固定但未选环境 winner。这一数值门禁不构成原 DLSS、完整 GUI 呈现、原游戏同帧或整景验收。
+
 GUI 解码另与 CPU 高精度 sRGB 方程作本地一致性诊断，最大绝对误差 ≤3.7714e-7，再编码为 8bit 后最多相差一级；它不是原 352 的逐位数值对照。17×13 独立 transfer marker 也已实际通过，但未据此宣布完整 GUI 屏幕方向。离线图同时保存原始行序和明确标记的 flip-Y 诊断，原 VP 的负 Y、raw 存储行序和 GUI 呈现是三个不同合同。
 
 这些连续预览仍缺 outline50–52、source53，并保留固定世界光、capsule 数值/cull 等资格边界。轮廓 50/51 的真实深度贡献已证实；独立原程序与 Unity 的受控七输出对照已通过，尚未接回动态整链。不能用三帧通过或图像有限代替整景验收。
@@ -64,6 +70,8 @@ GUI 解码另与 CPU 高精度 sRGB 方程作本地一致性诊断，最大绝�
 | `UnityProject/TestResults/NativeSizeNoUpscale-20261115-v1/actual-native-size-no-upscale-transfer-v1.json` | `9A8EF2FE238F9A6877411B7346C1E6298DF86A650AF7429074E211256B6D9EB1` |
 | `Research/NativeAnimatedContinuousDoFPreviewV2c_20261115/actual-r4-independent-cpu-audit-v4.json` | `F587F3067D439E82F262D9694AC9168B7CC20FC72CE9DD0063414296D4211E7A` |
 | `Research/NativeAnimatedContinuousDoFPreviewV2c_20261115/Mode3ActualAudit-v2/actual-two-mode3-independent-cpu-audit-v2.json` | `40D430E7663E01884D245900143220FBE4078C2BC073111E0670D689BBCD4B20` |
+| `Research/NativeMode3OriginalDxbcSameInput_20261115/six-case-cpu-freeze-and-sharing-proof-v1.json` | `4A2CFFA17B936EE15BE9E89522144D1CBB57FAA1BE7E100B94B356CFEDC0F7CF` |
+| `Research/NativeMode3OriginalDxbcSameInput_20261115/six-case-original17plus352-independent-summary-v1.json` | `E46E5BECC7E3148D79DF666E9F7E7F783BC108890FF76966B48C9200F983711A` |
 | `Research/NativeGuiTransferActualV1_20261115/independent-gui-marker-raw-audit-v1b.json` | `B5AACEDA4EC603A696A9B9A5B5FF0FD6FC0D71AAEFD3FFDDB29E23088DB118C0` |
 | `Research/MissingPreBufferScopeV1_20261115/NativeRaster-v3-MipFilterControl/independent-native-raster-final-controls-audit-v3.json` | `3E531CF7794A2AC5B1448DFA496FA6CFD0DBB632C0604BC7578F9B198E02D435` |
 
