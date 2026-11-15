@@ -27,7 +27,7 @@ namespace HoShader.ZMD.Viewer.Tests
             public string schema = "zmd-viewer-player-validation-v1", unity, api, failure, scene, interfaceScreenshot, cleanScreenshot;
             public bool passed, graphicsApiOverride, pausedTimeStable, scrubbed, speedApplied, stepped, looped, oneShotStopped, oneShotReplayed;
             public bool uiButtonsConnected, uiTimelineConnected;
-            public bool nonLoopClipLooped, documentLifecyclePreserved, controllerLifecyclePreserved, rebuiltButtonsConnected;
+            public bool nonLoopClipLooped, documentDisabledPlaybackLooped, documentLifecyclePreserved, controllerLifecyclePreserved, rebuiltButtonsConnected;
             public string manuallyLoopedClip;
             public float lifecycleTimeBefore, documentLifecycleTimeAfter, controllerLifecycleTimeAfter;
             public bool searchFiltered, categoryFiltered, interfaceHidden, cameraReset, visorRestored, allCapabilitiesCurrent;
@@ -176,6 +176,23 @@ namespace HoShader.ZMD.Viewer.Tests
             }
             report.nonLoopClipLooped = sawActualStateWrap && !viewer.Controls.paused
                 && viewer.loop && !viewer.Motion.clip.isLooping;
+            // Disabling only the UI must not suspend the controller's manual loop.
+            // Observe the real Animator state before the document is re-enabled,
+            // so rebuilding the UI cannot hide a stalled non-looping clip.
+            viewer.Seek(.99f);
+            viewer.document.enabled = false;
+            bool sawWrapWithoutDocument = false;
+            float documentDisabledUntil = Time.unscaledTime + Mathf.Max(.35f, viewer.Motion.clip.length * .025f);
+            while (Time.unscaledTime < documentDisabledUntil)
+            {
+                Render(); yield return null;
+                float rawTime = viewer.Character.animator.GetCurrentAnimatorStateInfo(0).normalizedTime;
+                sawWrapWithoutDocument |= !viewer.document.isActiveAndEnabled && rawTime >= 0f && rawTime < .5f;
+            }
+            report.documentDisabledPlaybackLooped = sawWrapWithoutDocument && !viewer.Controls.paused
+                && viewer.loop && !viewer.Motion.clip.isLooping;
+            viewer.document.enabled = true;
+            for (int i = 0; i < 4; i++) { Render(); yield return null; }
             var root = viewer.document.rootVisualElement;
             viewer.SetPaused(true);
             Submit(root.Q<Button>("play-toggle"));
@@ -265,6 +282,7 @@ namespace HoShader.ZMD.Viewer.Tests
                 && overlay.LastPreDepthDrawCount == 1 && overlay.LastIrisStencilDrawCount == 1
                 && report.roleCasters == 9 && report.rimCasters == 16 && shadows.LastHairTReceiverDrawCount == 1;
             Need(report.pausedTimeStable && report.scrubbed && report.stepped && report.speedApplied && report.looped && report.oneShotStopped && report.oneShotReplayed && report.nonLoopClipLooped, "Playback interaction failed.");
+            Need(report.documentDisabledPlaybackLooped, "Disabling UIDocument suspended playback of a manually looped non-looping clip.");
             Need(report.uiButtonsConnected && report.uiTimelineConnected, "Actual UI button/slider callbacks failed.");
             Need(report.documentLifecyclePreserved && report.controllerLifecyclePreserved && report.rebuiltButtonsConnected,
                 "UI/Controller recreation lost playback state, control state, or actual button callbacks.");

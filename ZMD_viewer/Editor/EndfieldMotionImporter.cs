@@ -38,14 +38,20 @@ namespace HoShader.ZMD.Viewer.Editor
         [Serializable] public sealed class ImportReport
         {
             public string schema = "zmd-viewer-motion-catalog-v1";
-            public string unity, source, target, sourceSha256, sourceBuild;
+            public string unity, source, target, sourceSha256, sourceBuild, publicationStatus;
             public string targetSha256, sourceImporterSha256, targetImporterSha256, retargetAdapterSha256, importerSha256;
             public string evidenceBoundary = "Real original-source FBX takes, with measured rest-delta retargeting. Original IK/LookAt/Timeline scheduling is not restored by a clip. Current-only corrective bones retain audited rest-local fallback. Native VFS exports remain separate until source-rest conversion is verified.";
             public string profilePath = ProfilePath;
-            public int sourceClipCount, playableClipCount, newClipCount, reusedDerivedClipCount;
+            public int sourceClipCount, playableClipCount, candidateClipCount, newClipCount, reusedDerivedClipCount;
             public List<MotionRecord> motions = new List<MotionRecord>();
             public List<Exclusion> excluded = new List<Exclusion>();
             public List<Exclusion> failed = new List<Exclusion>();
+        }
+        sealed class PendingClip
+        {
+            public string path;
+            public AnimationClip clip;
+            public EndfieldMotionEntry entry;
         }
 
         [MenuItem("HoShader/Endfield Viewer/Import original Endministrator motions")]
@@ -88,6 +94,7 @@ namespace HoShader.ZMD.Viewer.Editor
             sourceRig.hideFlags = targetRig.hideFlags = HideFlags.HideAndDontSave;
             foreach (var a in sourceRig.GetComponentsInChildren<Animator>(true).Concat(targetRig.GetComponentsInChildren<Animator>(true))) a.enabled = false;
             var entries = new List<EndfieldMotionEntry>();
+            var pending = new List<PendingClip>();
             try
             {
                 foreach (var source in sourceClips)
@@ -129,12 +136,11 @@ namespace HoShader.ZMD.Viewer.Editor
                             settings.loopTime = IsLoop(source.name);
                             AnimationUtility.SetAnimationClipSettings(generated, settings);
                             generated.EnsureQuaternionContinuity();
-                            // Validate before replacing an existing asset. A failed import keeps
-                            // the old known-good animation and its GUID intact.
+                            // Keep all generated clips transient until the complete batch passes.
+                            // One rejected take must not dirty a previously verified clip through
+                            // an existing profile/controller reference, even before SaveAssets.
                             Validate(generated, targetRig);
-                            clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(path);
-                            if (clip != null) { EditorUtility.CopySerialized(generated, clip); Object.DestroyImmediate(generated); generated = null; EditorUtility.SetDirty(clip); }
-                            else { clip = generated; AssetDatabase.CreateAsset(clip, path); generated = null; }
+                            clip = generated;
                             report.newClipCount++;
                         }
                         var record = Validate(clip, targetRig);
@@ -150,11 +156,17 @@ namespace HoShader.ZMD.Viewer.Editor
                         record.densityRetryCount = retries;
                         record.retargetAuditJson = adapterAudit;
                         report.motions.Add(record);
-                        entries.Add(new EndfieldMotionEntry {
+                        var entry = new EndfieldMotionEntry {
                             id = source.name, displayName = record.name, category = record.category,
                             source = SourcePath, provenance = report.sourceBuild + "; SHA256=" + report.sourceSha256,
                             bindingStatus = record.bindingStatus, clip = clip, loop = record.loop
-                        });
+                        };
+                        entries.Add(entry);
+                        if (generated != null)
+                        {
+                            pending.Add(new PendingClip { path = path, clip = generated, entry = entry });
+                            generated = null;
+                        }
                     }
                     catch (Exception error)
                     {
@@ -164,8 +176,44 @@ namespace HoShader.ZMD.Viewer.Editor
                     }
                     finally { if (generated != null) Object.DestroyImmediate(generated); }
                 }
+                report.candidateClipCount = entries.Count;
+                if (entries.Count < 12)
+                    report.failed.Add(new Exclusion { name = "[batch]", reason = "Fewer than the existing minimum of 12 validated standalone motions; published assets were preserved." });
+                if (report.failed.Count > 0)
+                {
+                    report.publicationStatus = "rejected-batch-existing-profile-controller-clips-and-successful-catalog-preserved";
+                    // A rejected attempt is evidence, not the next successful cache manifest.
+                    string rejected = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(ReportPath), "Rejected"));
+                    Directory.CreateDirectory(rejected);
+                    string path = Path.Combine(rejected, "motion-catalog-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fffffff") + ".json");
+                    File.WriteAllText(path, JsonUtility.ToJson(report, true));
+                    Debug.LogWarning("ZMD_VIEWER_MOTION_BATCH_REJECTED candidates=" + entries.Count + " failed=" + report.failed.Count + "; verified assets unchanged; report=" + path);
+                    return report;
+                }
+                // Preserve the existing successful publication path and GUIDs, but only
+                // after every candidate has passed the original validation contract.
+                foreach (var item in pending)
+                {
+                    var retained = AssetDatabase.LoadAssetAtPath<AnimationClip>(item.path);
+                    if (retained != null)
+                    {
+                        EditorUtility.CopySerialized(item.clip, retained);
+                        EditorUtility.SetDirty(retained);
+                    }
+                    else
+                    {
+                        retained = item.clip;
+                        AssetDatabase.CreateAsset(retained, item.path);
+                        item.clip = null; // Persistent asset ownership passed to AssetDatabase.
+                    }
+                    item.entry.clip = retained;
+                }
             }
-            finally { Object.DestroyImmediate(sourceRig); Object.DestroyImmediate(targetRig); }
+            finally
+            {
+                foreach (var item in pending) if (item.clip != null) Object.DestroyImmediate(item.clip);
+                Object.DestroyImmediate(sourceRig); Object.DestroyImmediate(targetRig);
+            }
             var profile = AssetDatabase.LoadAssetAtPath<EndfieldCharacterDefinition>(ProfilePath);
             if (profile == null) { profile = ScriptableObject.CreateInstance<EndfieldCharacterDefinition>(); AssetDatabase.CreateAsset(profile, ProfilePath); }
             profile.characterId = "chr_0003_endminf";
@@ -175,6 +223,7 @@ namespace HoShader.ZMD.Viewer.Editor
             EditorUtility.SetDirty(profile);
             ExtendController(profile.motions);
             AssetDatabase.SaveAssets();
+            report.publicationStatus = "published-complete-validated-batch";
             foreach (var record in report.motions) record.outputSha256 = Sha256(record.outputClipPath);
             report.playableClipCount = entries.Count;
             string output = Path.GetFullPath(ReportPath);

@@ -200,6 +200,14 @@ namespace HoShader.ZMD.Viewer
         void Update()
         {
             if (Controls == null || !Controls.enabled) return;
+            // Playback belongs to the viewer, even while its UI document is disabled.
+            if (Motion?.clip != null && !Controls.paused)
+            {
+                float normalized = Controls.animator.GetCurrentAnimatorStateInfo(0).normalizedTime;
+                if (!loop && normalized >= .9999f) { Seek(.9999f); SetPaused(true); }
+                else if (loop && !Motion.clip.isLooping && normalized >= 1f)
+                    Seek(Mathf.Repeat(normalized, 1f));
+            }
             if (document == null || !document.isActiveAndEnabled) { Controls.pointerOverExternalUi = false; return; }
             if (started && document.rootVisualElement != root)
             {
@@ -225,13 +233,6 @@ namespace HoShader.ZMD.Viewer
                 if (Input.GetKeyDown(KeyCode.Alpha3)) Controls.SetView(2);
             }
             Controls.pointerOverExternalUi = cameraLocked || (interfaceVisible && PointerOverUi());
-            if (Motion?.clip != null && !Controls.paused)
-            {
-                float normalized = Controls.animator.GetCurrentAnimatorStateInfo(0).normalizedTime;
-                if (!loop && normalized >= .9999f) { Seek(.9999f); SetPaused(true); }
-                else if (loop && !Motion.clip.isLooping && normalized >= 1f)
-                    Seek(Mathf.Repeat(normalized, 1f));
-            }
             if (Time.unscaledTime >= nextRefresh) { nextRefresh = Time.unscaledTime + .06f; Refresh(); }
         }
 
@@ -354,7 +355,8 @@ namespace HoShader.ZMD.Viewer
 
         void Refresh()
         {
-            if (root == null || Controls == null) return;
+            if (root == null || Controls == null || document == null || !document.isActiveAndEnabled
+                || document.rootVisualElement != root) return;
             updating = true;
             if (Motion?.clip != null)
             {
