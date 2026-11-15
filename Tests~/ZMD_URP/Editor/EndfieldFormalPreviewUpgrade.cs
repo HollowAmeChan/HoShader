@@ -36,13 +36,13 @@ namespace HoShader.ZMD.Tests
             public string[] depthPrepassAdaptedMaterials;
             public int floorShadowDraws;
             public string floorShadowStatus;
-            public bool punctualDepthProduced;
+            public bool punctualDepthProduced, punctualDepthRequested;
             public string punctualStatus;
             public int punctualSlices, displayPasses;
             public float sharpEnd, blurEnd;
             public string[] features, clips;
             public List<Frame> frames = new List<Frame>();
-            public string boundary = "One formal Character material chain. Original material surface parameters preserved; opaque URP DepthOnly is explicitly enabled. Dedicated live-character floor shadow, URP AO and Gaussian DoF are adapters, not native parity. Character self-shadow deferred. Punctual visibility is explicitly unoccluded; Hair uses current camera depth. Original CharInfo_Env LUT is selected for this preview, active game environment identity remains unproven.";
+            public string boundary = "One formal Character material chain. Original material surface parameters preserved; opaque URP DepthOnly is explicitly enabled. Current skeletal capsule SH floor AO and original107–117 DoF replace the old SSAO/Gaussian adapters. Their planar-floor/fullscreen-domain, temporal-reset, resolution and subject-focus adapters remain explicit. Current CharacterShadow role/Rim cast inputs take priority over legacy white visibility. Original CharInfo_Env LUT is selected for this preview, active game environment identity remains unproven. Original-game frame equivalence is not established.";
         }
         static Result result;
         static Camera camera;
@@ -128,10 +128,15 @@ namespace HoShader.ZMD.Tests
             foreach (var light in Object.FindObjectsByType<Light>(FindObjectsSortMode.None)) light.shadows = LightShadows.None;
             publisher.disableRimShadowOcclusionForPreview = false;
 
-            var rim = EnsureFeature<EndfieldPunctualVisibilityRendererFeature>("Endfield punctual visibility and Hair depth");
-            rim.Create();
+            // An upgraded scene already has the real cast producer. Never
+            // resurrect the legacy all-white visibility policy during upgrade.
+            foreach (var rim in rendererData.rendererFeatures.OfType<EndfieldPunctualVisibilityRendererFeature>())
+            {
+                rim.settings.occlusion = EndfieldPunctualVisibilityRendererFeature.OcclusionMode.Disabled;
+                rim.settings.publishCameraDepth = true;
+                rim.Create(); EditorUtility.SetDirty(rim);
+            }
             result.depthPrepassAdaptedMaterials = EndfieldStageEffectsSetup.EnsureOpaqueCharacterDepth(controls.animator.transform);
-            EndfieldStageEffectsSetup.Configure(rendererData, camera, volumeProfile, controls.animator.transform);
             if (volumeProfile.TryGet<Tonemapping>(out var tonemapping)) tonemapping.mode.Override(TonemappingMode.None);
             var sourceDisplay = EndfieldNativeDisplayImport.Prepare(result.output);
             var display = EnsureFeature<EndfieldDisplayRendererFeature>("Endfield original LUT display");
@@ -174,6 +179,9 @@ namespace HoShader.ZMD.Tests
             Require(shadow.floor != null, "Original stage floor missing");
             EnsureFeature<EndfieldStageShadowRendererFeature>("Endfield live character floor shadow").Create();
             EnsureFeature<EndfieldTransparentDepthRendererFeature>("Endfield transparent cloth post depth").Create();
+            EndfieldCameraCapabilitiesSetup.Configure(camera, controls.animator.transform, rendererData, volumeProfile);
+            EndfieldOverlaySetup.Configure(camera, controls.animator.transform, rendererData);
+            EndfieldCharacterShadowSetup.Configure(camera, controls.animator.transform, rendererData);
             if (controls.animator.GetComponentsInChildren<Behaviour>(true)
                 .Count(b => b != null && b.GetType().FullName == "MagicaCloth.MagicaBoneCloth") == 5)
             {
@@ -242,23 +250,54 @@ namespace HoShader.ZMD.Tests
                 if (phase == 3) Capture("03-animation-pose", 1280, 900);
                 if (phase == 4)
                 {
-                    rendererData.rendererFeatures.OfType<EndfieldPunctualVisibilityRendererFeature>().Single().settings.publishCameraDepth = false;
-                    Capture("04-no-hair-depth", 1280, 900);
-                    rendererData.rendererFeatures.OfType<EndfieldPunctualVisibilityRendererFeature>().Single().settings.publishCameraDepth = true;
+                    var nativeCast = camera.GetComponent<EndfieldCharacterShadow>();
+                    if (nativeCast != null)
+                    {
+                        bool previous = nativeCast.enablePunctualShadows;
+                        try { nativeCast.enablePunctualShadows = false; Capture("04-no-punctual-cast-input", 1280, 900); }
+                        finally { nativeCast.enablePunctualShadows = previous; }
+                    }
+                    else
+                    {
+                        var legacy = rendererData.rendererFeatures.OfType<EndfieldPunctualVisibilityRendererFeature>().FirstOrDefault();
+                        bool previous = legacy != null && legacy.settings.publishCameraDepth;
+                        try { if (legacy != null) legacy.settings.publishCameraDepth = false; Capture("04-no-hair-depth", 1280, 900); }
+                        finally { if (legacy != null) legacy.settings.publishCameraDepth = previous; }
+                    }
                 }
                 if (phase == 5)
                 {
-                    var ao = rendererData.rendererFeatures.OfType<ScreenSpaceAmbientOcclusion>().Single();
-                    ao.SetActive(false);
-                    Capture("05-no-ao", 1280, 900);
-                    ao.SetActive(true);
+                    var nativeAo = camera.GetComponent<EndfieldGroundContactOcclusion>();
+                    if (nativeAo != null)
+                    {
+                        bool previous = nativeAo.visualEnabled;
+                        try { nativeAo.visualEnabled = false; Capture("05-no-ao", 1280, 900); }
+                        finally { nativeAo.visualEnabled = previous; }
+                    }
+                    else
+                    {
+                        var legacy = rendererData.rendererFeatures.OfType<ScreenSpaceAmbientOcclusion>().FirstOrDefault();
+                        bool previous = legacy != null && legacy.isActive;
+                        try { if (legacy != null) legacy.SetActive(false); Capture("05-no-ao", 1280, 900); }
+                        finally { if (legacy != null) legacy.SetActive(previous); }
+                    }
                 }
                 if (phase == 6)
                 {
-                    volumeProfile.TryGet<DepthOfField>(out var dof);
-                    dof.active = false;
-                    Capture("06-no-dof", 1280, 900);
-                    dof.active = true;
+                    var nativeDoF = camera.GetComponent<EndfieldCameraNativeDepthOfField>();
+                    if (nativeDoF != null)
+                    {
+                        bool previous = nativeDoF.visualEnabled;
+                        try { nativeDoF.visualEnabled = false; Capture("06-no-dof", 1280, 900); }
+                        finally { nativeDoF.visualEnabled = previous; }
+                    }
+                    else
+                    {
+                        volumeProfile.TryGet<DepthOfField>(out var legacy);
+                        bool previous = legacy != null && legacy.active;
+                        try { if (legacy != null) legacy.active = false; Capture("06-no-dof", 1280, 900); }
+                        finally { if (legacy != null) legacy.active = previous; }
+                    }
                 }
                 if (phase == 7)
                 {
@@ -267,10 +306,13 @@ namespace HoShader.ZMD.Tests
                             && m.GetFloat("_MaterialType") < 3.5f && m.GetFloat("_Surface") < .5f).Distinct().ToArray();
                     var data = camera.GetUniversalAdditionalCameraData();
                     bool oldPost = data.renderPostProcessing;
+                    var nativeDoF = camera.GetComponent<EndfieldCameraNativeDepthOfField>();
+                    bool oldNativeDoF = nativeDoF != null && nativeDoF.visualEnabled;
                     var modes = hair.Select(m => m.GetFloat("_DebugMode")).ToArray();
                     try
                     {
                         data.renderPostProcessing = false;
+                        if (nativeDoF != null) nativeDoF.visualEnabled = false;
                         foreach (var m in hair) m.SetFloat("_DebugMode", 20);
                         Capture("07-hair-depth-coordinate-errors", 1280, 900);
                         foreach (var m in hair) m.SetFloat("_DebugMode", 21);
@@ -282,6 +324,7 @@ namespace HoShader.ZMD.Tests
                     {
                         for (int i = 0; i < hair.Length; i++) hair[i].SetFloat("_DebugMode", modes[i]);
                         data.renderPostProcessing = oldPost;
+                        if (nativeDoF != null) nativeDoF.visualEnabled = oldNativeDoF;
                     }
                 }
                 if (phase == 8)
@@ -309,14 +352,35 @@ namespace HoShader.ZMD.Tests
                     result.displayPasses = rendererData.rendererFeatures.OfType<EndfieldDisplayRendererFeature>().Single().RecordedFrames;
                     Require(result.displayPasses > 0,
                         "Formal display pass did not record");
-                    var rim = rendererData.rendererFeatures.OfType<EndfieldPunctualVisibilityRendererFeature>().Single();
-                    result.punctualDepthProduced = rim.LastExecutedDepthValid;
-                    result.punctualSlices = rim.LastExecutedSliceCount;
-                    result.punctualStatus = rim.LastPublicationStatus;
-                    result.sharpEnd = camera.GetComponent<EndfieldStageDepthOfField>().LastSharpEnd;
-                    result.blurEnd = camera.GetComponent<EndfieldStageDepthOfField>().LastBlurEnd;
-                    Require(rim.LastExecutedCameraInstanceId == camera.GetInstanceID() && result.punctualDepthProduced && result.punctualSlices == 32,
-                        "Actual current-camera punctual/depth producer failed");
+                    var nativeCast = camera.GetComponent<EndfieldCharacterShadow>();
+                    if (nativeCast != null)
+                    {
+                        // The native producer currently exposes visibility validity,
+                        // not an independent executed-depth diagnostic. Keep the
+                        // requested contract distinct from measured production.
+                        result.punctualDepthRequested = camera.GetUniversalAdditionalCameraData().requiresDepthTexture;
+                        result.punctualDepthProduced = false;
+                        result.punctualSlices = nativeCast.LastPunctualVisibilityValid ? EndfieldPunctualPublisher.MaximumLights : 0;
+                        result.punctualStatus = nativeCast.LastStatus + "; current camera depth requested; independent executed-depth counter is not exposed by this native producer.";
+                        Require(nativeCast.LastExecutedCameraInstanceId == camera.GetInstanceID() && nativeCast.LastPunctualVisibilityValid
+                            && nativeCast.LastResolvedLights > 0, "Actual current-camera punctual cast producer failed: " + nativeCast.LastStatus);
+                    }
+                    else
+                    {
+                        var rim = rendererData.rendererFeatures.OfType<EndfieldPunctualVisibilityRendererFeature>().FirstOrDefault();
+                        Require(rim != null, "No current-camera cast producer is installed.");
+                        result.punctualDepthProduced = rim.LastExecutedDepthValid;
+                        result.punctualSlices = rim.LastExecutedSliceCount; result.punctualStatus = rim.LastPublicationStatus;
+                        Require(rim.LastExecutedCameraInstanceId == camera.GetInstanceID() && result.punctualDepthProduced && result.punctualSlices == 32,
+                            "Actual current-camera punctual/depth producer failed");
+                    }
+                    var nativeDoF = camera.GetComponent<EndfieldCameraNativeDepthOfField>();
+                    if (nativeDoF != null) { result.sharpEnd = nativeDoF.LastFarStart; result.blurEnd = nativeDoF.LastFarEnd; }
+                    else
+                    {
+                        var legacy = camera.GetComponent<EndfieldStageDepthOfField>();
+                        if (legacy != null) { result.sharpEnd = legacy.LastSharpEnd; result.blurEnd = legacy.LastBlurEnd; }
+                    }
                     Finish(null);
                     return;
                 }
@@ -349,7 +413,9 @@ namespace HoShader.ZMD.Tests
             try
             {
                 rt.Create(); camera.aspect = (float)width / height;
-                camera.GetComponent<EndfieldStageDepthOfField>()?.Apply();
+                var nativeDoF = camera.GetComponent<EndfieldCameraNativeDepthOfField>();
+                var legacyFocus = camera.GetComponent<EndfieldStageDepthOfField>();
+                if (nativeDoF == null && legacyFocus != null && legacyFocus.isActiveAndEnabled) legacyFocus.Apply();
                 publisher.Apply(camera);
                 // StandardRequest follows the actual camera pipeline, including
                 // VolumeManager updates. SingleCameraRequest bypasses those and
@@ -376,11 +442,17 @@ namespace HoShader.ZMD.Tests
                 string path = Path.Combine(result.output, name + ".png");
                 File.WriteAllBytes(path, png.EncodeToPNG());
                 volumeProfile.TryGet<DepthOfField>(out var dof);
+                var nativeAo = camera.GetComponent<EndfieldGroundContactOcclusion>();
+                var nativeCast = camera.GetComponent<EndfieldCharacterShadow>();
+                var legacyRim = rendererData.rendererFeatures.OfType<EndfieldPunctualVisibilityRendererFeature>().FirstOrDefault();
                 result.frames.Add(new Frame { name = name, png = path, width = width, height = height,
                     finitePixels = finite, materialCount = materialHashes.Count,
-                    rimProducer = rendererData.rendererFeatures.OfType<EndfieldPunctualVisibilityRendererFeature>().Single().LastExecutedSliceCount == 32,
-                    ao = rendererData.rendererFeatures.OfType<ScreenSpaceAmbientOcclusion>().Single().isActive,
-                    depthOfField = dof != null && dof.active,
+                    rimProducer = nativeCast != null ? nativeCast.isActiveAndEnabled && nativeCast.enablePunctualShadows
+                        && nativeCast.LastPunctualVisibilityValid && nativeCast.LastExecutedCameraInstanceId == camera.GetInstanceID()
+                        : legacyRim != null && legacyRim.LastExecutedSliceCount == 32,
+                    ao = nativeAo != null ? nativeAo.isActiveAndEnabled && nativeAo.visualEnabled
+                        : rendererData.rendererFeatures.OfType<ScreenSpaceAmbientOcclusion>().Any(f => f.isActive),
+                    depthOfField = nativeDoF != null ? nativeDoF.isActiveAndEnabled && nativeDoF.visualEnabled : dof != null && dof.active,
                     floorShadow = camera.GetComponent<EndfieldStageShadow>().enabled,
                     meanDisplayLuminance = (float)(sum / pixels.Length) });
             }

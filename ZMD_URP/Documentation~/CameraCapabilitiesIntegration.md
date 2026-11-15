@@ -83,5 +83,8 @@ v8 reload report retained one AO and one DoF state, zero failed retirements;
 the former 34-allocation persistent leak warning no longer appeared at exit.
 
 Use `Tools~/Preview.ps1 -Action Capabilities` for the single original project.
-Player/natural-animation validation remains a separate requirement. These
-integration results do not establish original-game pixel or temporal parity.
+The new `PlayerValidation-20261116-v11-capabilities` run also passed: the original
+motion played naturally for 4.212225 seconds; the AO and DoF toggles changed
+40,031 and 569,113 actual Player pixels. Current-camera/current-frame execution
+was required. All five existing MC1 groups initialized. These integration
+results do not establish original-game pixel or temporal parity.

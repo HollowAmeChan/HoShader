@@ -1,29 +1,33 @@
 # 独立渲染扩展接入表
 
-调研始于 2026-11-14，正式链状态更新于 2026-11-15。下方分别记录当前接入和历史研究；“本机有实现”仅表示读到源码，**不表示 ZMD 材质已接入或通过视觉验证**。材质原生公式、资源导入、运行时参数发布和额外渲染阶段分别验收，不能以其中一项替代另一项。
+调研始于 2026-11-14，正式链状态更新于 2026-11-16。下方分别记录当前接入和历史研究；“本机有实现”仅表示读到源码，**不表示 ZMD 材质已接入或通过视觉验证**。材质原生公式、资源导入、运行时参数发布和额外渲染阶段分别验收，不能以其中一项替代另一项。
 
 ## 当前边界
 
-**2026-11-15 用户新优先级：** 现在优先补齐脚边AO/景深、眼影/影卡Overlay完整合成、角色阴影/Rim遮挡三项正式能力；此前角色自阴影暂缓安排已被覆盖。LUT/Bloom及物理精调后置。下表描述的是本轮实施前的已验收基线，不能把下一步方案当成已接入；新结果须附同一正式角色的实际图像和运行证据。
+**2026-11-15 用户新优先级：** 现在优先补齐脚边AO/景深、眼影/影卡Overlay完整合成、角色阴影/Rim遮挡三项正式能力；此前角色自阴影暂缓安排已被覆盖。LUT/Bloom及物理精调后置。下表已更新到本轮 v8 实际 D3D11 / 保存重开 / 开关 A/B 证据；历史研究记录不自动构成原游戏整帧等价。
 
-**只交付一套终末地专用 Character 材质与正式渲染链，需要的 Renderer Feature 直接依赖。** 当前正式场景已将原舞台、Rim visibility / 当前相机深度、原 LUT 显示和 URP AO / 景深接回同一材质；地板专用角色投影已接入同一升级入口。原 DXBC 回放仅作测试基准。普通角色和灯光 cast 继续关闭，专用投影只被 MenuFloor 接收；角色自阴影、面罩选择性接收和原 punctual atlas 遮挡暂缓。Warfarin Studio 的设计对照见 [WarfarinStudioReference](WarfarinStudioReference.md)。
+**只交付一套终末地专用 Character 材质与正式渲染链，需要的 Renderer Feature 直接依赖。** 原工程中已接入原胶囊 SH 脚边 AO、原 107–117 景深、眼白/虹膜/影卡 Overlay、当前蒙皮角色 role atlas 与两个原 spot/Rim atlas 遮挡。URP SSAO/Gaussian 和旧无遮挡发布策略已停用。普通 Unity 灯光 cast 仍关闭，专用 Feature 使用当前几何生成所需资源。原 DXBC 回放仅作测试基准；Warfarin Studio 对照见 [WarfarinStudioReference](WarfarinStudioReference.md)。
+
+`FormalCapabilities-20261116-v8` 已完成脚部/背景/双眼/阴影/Rim A/B、真实前景控制及保存重开；`PlayerValidation-20261116-v11-capabilities` 新Player自然播放4.212225秒、五项效果均有可见差异、MC1五组仍正常、runtimeErrors为空。完整数据和显式适配边界分别见下列专题文档。
 
 ### 当前正式链
 
 | 内容 | 生产入口 / 消费者 | 状态与边界 |
 | --- | --- | --- |
 | 原材质颜色、纹理和原动作 | `EndfieldCharacter`、原 importer / CP / punctual publisher、现有 Animator | 保留一套正式材质，不以研究 raw-CB 预览替换；完整同帧游戏视觉仍需验收 |
-| 32-slice visibility 与 Hair 深度 | `EndfieldPunctualVisibilityRendererFeature` → 现有材质消费者 | 明确的无遮挡策略，实际当前相机深度；不修改原灯值或 shadow metadata，不声称恢复原 atlas 遮挡。片元 eye depth 已改为世界位置到 view space 的真实深度 |
+| 32-slice visibility 与 Hair 深度 | `EndfieldCharacterShadowRendererFeature` → 现有材质消费者 | 原 shadow records 944/945 对应稳定 slice3/11，当前动态 caster 写原尺寸 D16 atlas，经原9次比较采样/5×5 tent PCF解到32slice；其他slice白。当前相机深度与source bias/strength保留；关闭遮挡仍发布有效白资源作A/B。 |
 | 不透明角色深度 | `EndfieldStageEffectsSetup.EnsureOpaqueCharacterDepth` | 为可见 opaque Character 启用 URP DepthOnly；不改颜色/贴图参数，不强制透明 HairT 写入此 prepass；不是原 PreGB / overlay 链等价实现 |
 | 透明衣摆后处理深度 | `EndfieldTransparentDepthRendererFeature` → 当前 `cameraDepthTexture`；Character 的3个 post-depth pass | 正常颜色混合后补透明 cloth02 深度，支持 depth attachment 与 R32 min/max 两种 URP depth 格式；不改 RGB / opacity，排除 HairT、overlay 和原本写深度的材质。V9 衣摆误糊已修复；这是 DoF 覆盖适配，非原生深度链等价 |
 | 原舞台 | `EndfieldGridFar` / `EndfieldMenuFloor` / `EndfieldMenuWall`，隔离 stage integration | 使用本机恢复的原网格、TRS、BC7 全 mip 和恢复材质分支，资产不随包分发 |
-| AO | 官方 URP SSAO，由 `EndfieldStageEffectsSetup.Configure` 配置 | AfterOpaque、Depth source；URP 接触遮蔽适配，原 VisibilitySH / receiver 仍属独立研究 |
-| 景深 | `EndfieldStageDepthOfField` + 官方 URP Gaussian DoF | 完整角色 bounds 位于清晰区，远景轻度模糊；适配方案，不等价原 107–117 / motion / history |
-| 地面动态投影 | `EndfieldStageShadow` + `EndfieldStageShadowRendererFeature` → `MenuFloor` | 当前 SkinnedMeshRenderer 的正式 ShadowCaster 进独立 atlas，仅地板消费；角色不接收，原 role atlas / 面罩自阴影暂缓 |
+| AO | `EndfieldGroundContactOcclusion` / `EndfieldGroundContactOcclusionRendererFeature` | 十个原胶囊随当前骨骼，原SH积分/AB地板接收；只限MenuFloor平面，全屏积分域是显式适配。SSAO停用。见 [CameraCapabilitiesIntegration](CameraCapabilitiesIntegration.md)。 |
+| 景深 | `EndfieldCameraNativeDepthOfFieldRendererFeature` → 原107–117 compute graph | 11阶段使用当前HDR/opaque+透明衣摆depth；每帧temporal reset，64对齐与subject far-focus适配明确暴露。Gaussian停用；不声称历史/运动与原游戏等价。 |
+| 地面动态投影 | `EndfieldStageShadow` / `EndfieldStageShadowRendererFeature` → `MenuFloor` | 保留已有9 draw地板投影，与角色role和spot atlas分开消费；材质色与原舞台未重做。 |
+| 角色自阴影与HairT | `EndfieldCharacterReceiver` / `EndfieldCharacterShadowRendererFeature` | 当前opaque receiver身份/法线/深度；4096×2048角色atlas，9 caster；原role Gather16及CMM消费者；HairT独立1draw加强RG。捕获绝对世界anchor显式映射，角色/灯移动的通用投影更新及XR/MSAA不作等价承诺。见 [NativeCharacterShadowIntegration](NativeCharacterShadowIntegration.md)。 |
+| 眼影/影卡Overlay | `EndfieldCharacterOverlayRendererFeature` → 同一Character的3个helper材质 | 原灰度alpha/乘法/Stencil4或20/影卡PreDepth/完整fog；补原第二眼影槽；无面罩AB只影响双眼，真实前景遮挡AB零差。见 [NativeOverlayIntegration](NativeOverlayIntegration.md)。 |
 | 显示转换 | `EndfieldDisplayRendererFeature` / `EndfieldDisplay.shader` | 原304消费者与本机 `CharInfo_Env` LUT，exposure1；逆 sRGB 到 display-linear 后由 URP 最终编码。环境身份未证明，原 Bloom / 352 整链未合入正式场景 |
 | MC1 | `Tests~` 内原数据导入、导出骨架坐标适配、严格本地SDK兼容和激活检查 | 5组真实 solver / 骨回写及新Player自然初始化通过；修正原baked坐标与FBX相差Y180造成的头发翻折。Coat保留70槽/空槽38，严格核验其不参与44个实际粒子后启用。原资产/参数/hash保留；本地SDK已明确定制，不宣称原HG运行时等价。见 [Mc1PhysicsFix.md](Mc1PhysicsFix.md) |
 
-运行 `ZMD_URP/Tools~/Preview.ps1 -Action Formal -CaptureOutput '<新的绝对输出目录>'` 原地升级现有正式场景，保存重开并输出实际 D3D11 画面和 AO / DoF / Hair depth / floor shadow 开关对照。本轮运行报告、视觉检查和 Player 结果分别决定是否通过；源码接入不自动构成验收。以下原生算法的数值记录仍保留其各自受控范围。
+运行 `ZMD_URP/Tools~/Preview.ps1 -Action Capabilities -CaptureOutput '<新的绝对输出目录>'` 原地升级现有正式场景，保存重开并输出实际 D3D11 画面和 AO / DoF / Hair depth / floor shadow 开关对照。本轮运行报告、视觉检查和 Player 结果分别决定是否通过；源码接入不自动构成验收。以下原生算法的数值记录仍保留其各自受控范围。
 
 本轮 `Tests~/ZMD_URP/UnityProject/TestResults/FormalIntegrated-20261115-v9/formal-preview.json` 已实际返回 `passed=true` / `reopened=true`：13份材质在 V9 运行前后文件 SHA 全同，floor shadow 9 draws、32 punctual slices 与当前相机 depth 有效，11张 GPU 输出通过 finite / 错误色门禁。前一轮仅为5份 opaque 材质补开 DepthOnly。全身与透明衣摆已看图确认清晰、背景保留景深；原游戏同帧视觉等价仍需独立对照。MC1 分组证据位于同级 `MC1Activation-20261115-v1/mc1-activation-checks.json`，`availableGroupsSimulationPassed=true`、完整五组 `passed=false`，原数据与 hash 保持不变。
 
@@ -107,7 +111,7 @@
 | 地板基础材质/SDF | 原54/87完整PS、原VS、4v6i/两张BC7全部mip已在Unity实际运行；确认原VP已含负Y。正确IdentityRows下camera/direct逐bit相同，九MRT对原native固定容差全部通过；早期重复反射造成的20,770超限现场保留，见 [NativeFloorCameraTransport.md](NativeFloorCameraTransport.md) | 材质消费者不需Feature；当前只通过固定捕获basis。authored opaque/ZWrite/LEqual/CullBack已解析，live状态/自由相机及组合scene分别验收。缺失scattering 3D输入保持接口，开启而缺资源时拒绝 |
 | 地面投影/脚AO | 原68/69 producer→105 receiver已对应；生产raster在三个受控row的12,288,000个SH分量、全部packed输入与half-depth逐raw相同，见 [NativeVisibilitySHRaster.md](NativeVisibilitySHRaster.md)；当前cast仍关 | 仍需真实depth/normal、场景stencil、动态骨骼到capsule CPU repack与Ho调度。固定raw输入的producer通过不等于真实脚AO已接入，不能用普通SSAO代替 |
 | 调色/Bloom | 隔离研究 HDR 接入17级R11→原352；新source上两套LUT的全部中间与encoded输出逐字节相等于重新执行的原DXBC，见 [NativeBloomDisplay.md](NativeBloomDisplay.md) | 研究结果不自动合入正式场景；当前正式链使用 Display Feature，原sampler、LUT环境身份和同帧游戏视觉未验收 |
-| 景深 | 原107–117十一核及可选URP17 Feature的默认归一化/显式NativeDepthMotion两路，各六组66dispatch/90输出逐raw相同；Native使用共享D32S8 Depth aspect和R10，并通过55项合同拒绝、25项Feature拒绝；旧默认回归保留18项，见 [NativeDepthOfFieldFeature.md](NativeDepthOfFieldFeature.md) | 继续接真实场景depth、原编码motion、独立water/history、动态CB和当前HDR消费者；原far CoC区间9–20。受控原生格式通过不等于真实scene/history通过，登记后无回调的异常恢复及游戏整帧仍未验收 |
+| 景深 | `EndfieldCameraNativeDepthOfFieldRendererFeature` → 原107–117 compute graph | 11阶段使用当前HDR/opaque+透明衣摆depth；每帧temporal reset，64对齐与subject far-focus适配明确暴露。Gaussian停用；不声称历史/运动与原游戏等价。 |
 
 ## 效果选择表
 

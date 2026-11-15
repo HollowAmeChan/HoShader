@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.Rendering;
+using HoShader.ZMDURP.Universal;
 
 namespace HoShader.ZMD.Tests
 {
@@ -55,7 +56,13 @@ namespace HoShader.ZMD.Tests
             public int requestedTargetFrameRate = 60, observedAnimationFrames;
             public float minAnimationDeltaTime = float.MaxValue, maxAnimationDeltaTime, meanAnimationDeltaTime;
             public List<string> runtimeErrors = new List<string>();
+            public bool nativeCapabilitiesExpected, currentCameraContactAo, currentCameraNativeDoF, currentCameraOverlay, currentCameraCharacterShadow;
+            public int contactCapsules, contactReceiverDraws, nativeDoFDispatches, overlayDraws, overlayPreDepthDraws, overlayIrisDraws;
+            public int roleCasterDraws, punctualCasterDraws, shadowedPunctualLights;
+            public string contactAoStatus, nativeDoFStatus, overlayStatus, characterShadowStatus;
+            public List<CapabilityImage> capabilityImages = new List<CapabilityImage>();
         }
+        [Serializable] sealed class CapabilityImage { public string capability, disabledScreenshot; public int changedPixels; }
 
         Result result;
         Camera previewCamera;
@@ -268,6 +275,7 @@ namespace HoShader.ZMD.Tests
             var producer = Resources.FindObjectsOfTypeAll<HoShader.ZMDURP.Universal.EndfieldPunctualVisibilityRendererFeature>()
                 .FirstOrDefault(f => f.LastExecutedCameraInstanceId == previewCamera.GetInstanceID());
             result.currentCameraRimDepth = producer != null && producer.LastExecutedDepthValid;
+            CheckNativeCapabilities();
             var mc1 = animator.GetComponent<EndfieldMc1Preview>();
             result.mc1Requested = mc1 != null && mc1.explicitEnable;
             if (result.mc1Requested)
@@ -300,7 +308,77 @@ namespace HoShader.ZMD.Tests
             if (result.mc1Requested && !result.mc1AvailableGroupsInitialized) failures.Add("Available original MC1 groups did not initialize in Player.");
             if (result.mc1Requested && !result.mc1AllFiveGroupsInitialized) failures.Add("The five original MC1 groups did not all initialize in Player.");
             if (result.mc1Requested && !result.mc1CoordinateAdapterValidated) failures.Add("Missing exported-FBX MC1 coordinate adaptation evidence.");
+            if (result.nativeCapabilitiesExpected)
+            {
+                if (!result.currentCameraContactAo) failures.Add("Current-camera ten-capsule floor AO did not execute.");
+                if (!result.currentCameraNativeDoF) failures.Add("Current-camera eleven-stage native DoF did not execute.");
+                if (!result.currentCameraOverlay) failures.Add("Current-camera three-draw Overlay composition did not execute.");
+                if (!result.currentCameraCharacterShadow) failures.Add("Current-camera role and punctual shadow generation did not execute.");
+                if (result.capabilityImages.Count != 5) failures.Add("Five explicit native capability A/B images are required.");
+                foreach (var image in result.capabilityImages)
+                    if (image.changedPixels == 0) failures.Add("No visible Player A/B contribution: " + image.capability);
+            }
             Finish(failures.Count == 0, string.Join(" ", failures));
+        }
+
+        void CheckNativeCapabilities()
+        {
+            var ao = previewCamera.GetComponent<EndfieldGroundContactOcclusion>();
+            var dof = previewCamera.GetComponent<EndfieldCameraNativeDepthOfField>();
+            var overlay = previewCamera.GetComponent<EndfieldCharacterOverlay>();
+            var shadow = previewCamera.GetComponent<EndfieldCharacterShadow>();
+            result.nativeCapabilitiesExpected = Environment.GetCommandLineArgs().Contains("--endfield-require-capabilities")
+                || ao != null || dof != null || overlay != null || shadow != null;
+            if (!result.nativeCapabilitiesExpected) return;
+            int cameraId = previewCamera.GetInstanceID();
+            result.contactCapsules = ao != null ? ao.LastCapsuleCount : 0;
+            result.contactReceiverDraws = ao != null ? ao.LastReceiverDraws : 0;
+            result.contactAoStatus = ao != null ? ao.LastStatus : "Missing component";
+            result.currentCameraContactAo = ao != null && ao.isActiveAndEnabled && ao.LastCameraInstanceId == cameraId && ao.LastFrame == Time.frameCount
+                && result.contactCapsules == 10 && result.contactReceiverDraws > 0;
+            result.nativeDoFDispatches = dof != null ? dof.LastDispatches : 0;
+            result.nativeDoFStatus = dof != null ? dof.LastStatus : "Missing component";
+            result.currentCameraNativeDoF = dof != null && dof.isActiveAndEnabled && dof.LastCameraInstanceId == cameraId
+                && dof.LastFrame == Time.frameCount && result.nativeDoFDispatches == 11;
+            result.overlayDraws = overlay != null ? overlay.LastExecutedDrawCount : 0;
+            result.overlayPreDepthDraws = overlay != null ? overlay.LastPreDepthDrawCount : 0;
+            result.overlayIrisDraws = overlay != null ? overlay.LastIrisStencilDrawCount : 0;
+            result.overlayStatus = overlay != null ? overlay.LastStatus : "Missing component";
+            result.currentCameraOverlay = overlay != null && overlay.isActiveAndEnabled && overlay.LastExecutedCameraInstanceId == cameraId
+                && overlay.LastExecutedFrame == Time.frameCount
+                && result.overlayDraws == 3 && result.overlayPreDepthDraws == 1 && result.overlayIrisDraws == 1;
+            result.roleCasterDraws = shadow != null ? shadow.LastRoleCasterDrawCount : 0;
+            result.punctualCasterDraws = shadow != null ? shadow.LastPunctualCasterDrawCount : 0;
+            result.shadowedPunctualLights = shadow != null ? shadow.LastResolvedLights : 0;
+            result.characterShadowStatus = shadow != null ? shadow.LastStatus : "Missing component";
+            result.currentCameraCharacterShadow = shadow != null && shadow.isActiveAndEnabled && shadow.LastExecutedCameraInstanceId == cameraId
+                && shadow.LastExecutedFrame == Time.frameCount
+                && shadow.LastRoleMaskValid && shadow.LastPunctualVisibilityValid && result.roleCasterDraws > 0 && result.punctualCasterDraws > 0
+                && result.shadowedPunctualLights == 2;
+            Color32[] enabled = CaptureImage("player-capabilities-enabled.png");
+            if (ao != null) CapabilityToggle("contact-ao", () => ao.visualEnabled, v => ao.visualEnabled = v, enabled);
+            if (dof != null) CapabilityToggle("native-dof", () => dof.visualEnabled, v => dof.visualEnabled = v, enabled);
+            if (overlay != null) CapabilityToggle("overlay", () => overlay.visualEnabled, v => overlay.visualEnabled = v, enabled);
+            if (shadow != null)
+            {
+                CapabilityToggle("role-shadow", () => shadow.enableRoleShadows, v => shadow.enableRoleShadows = v, enabled);
+                CapabilityToggle("rim-occlusion", () => shadow.enablePunctualShadows, v => shadow.enablePunctualShadows = v, enabled);
+            }
+            RenderPreview(); CaptureImage();
+        }
+
+        void CapabilityToggle(string name, Func<bool> get, Action<bool> set, Color32[] enabled)
+        {
+            bool old = get();
+            try
+            {
+                set(false); RenderPreview(); Color32[] disabled = CaptureImage("player-no-" + name + ".png");
+                int changed = 0;
+                for (int i = 0; i < enabled.Length; i++)
+                    if (enabled[i].r != disabled[i].r || enabled[i].g != disabled[i].g || enabled[i].b != disabled[i].b) changed++;
+                result.capabilityImages.Add(new CapabilityImage { capability = name, disabledScreenshot = result.screenshot, changedPixels = changed });
+            }
+            finally { set(old); RenderPreview(); }
         }
 
         Vector3[][] Bake(SkinnedMeshRenderer[] renderers)
@@ -326,7 +404,7 @@ namespace HoShader.ZMD.Tests
                 new RenderPipeline.StandardRequest { destination = target });
         }
 
-        void CaptureImage(string fileName = "player-validation.png")
+        Color32[] CaptureImage(string fileName = "player-validation.png")
         {
             var previous = RenderTexture.active;
             var image = new Texture2D(target.width, target.height, TextureFormat.RGB24, false);
@@ -354,6 +432,7 @@ namespace HoShader.ZMD.Tests
                 Directory.CreateDirectory(folder);
                 result.screenshot = Path.Combine(folder, fileName);
                 File.WriteAllBytes(result.screenshot, image.EncodeToPNG());
+                return pixels;
             }
             finally
             {

@@ -133,7 +133,8 @@ namespace HoShader.ZMD.Tests
                 bool unconnectedOverlay = false;
                 foreach (Material material in renderer.sharedMaterials)
                 {
-                    if (material != null && material.HasProperty("_MaterialType") && material.GetFloat("_MaterialType") == 5f)
+                    if (material != null && material.HasProperty("_MaterialType") && material.GetFloat("_MaterialType") == 5f
+                        && !(material.HasProperty("_OverlayNative") && material.GetFloat("_OverlayNative") > .5f))
                     {
                         unconnectedOverlay = true;
                         break;

@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('Build','Formal','Open','CapturedPreviewChecks','NativeDisplay','NativeDisplayChecks','NativeDisplayScreenChecks','NativeDisplayPlayChecks','Player','CheckPlayer','MaterialChecks','NativeBodyChecks','NativeMaterialChecks','NativePostChecks','NativePost352Checks','NativeBloomChecks','NativeBloomChainChecks','NativeBloomDisplayChecks','NativeBloomDisplayPlayChecks','NativeWallBloomPlayChecks','NativeDoFChecks','NativeDoF111Checks','NativeDoFNearChecks','NativeDoF114Checks','NativeDoFFarChecks','NativeDoFFullChainChecks','NativeDoFGraphChecks','NativeDoFFeatureChecks','NativeDoFNativeViewsChecks','NativeRoleShadowChecks','NativeMenuWallChecks','NativeMenuFloorChecks','NativeCapturedFloorChecks','NativeFloorCameraTransport','NativeFloorCameraBasis','NativeWallCameraBasis','NativeVisibilitySHChecks','NativeCapturedWallChecks','NativeWallSceneStudy','NativeWallBloomStudy','NativeStageImport','NativeStageChecks','Reference')][string]$Action='Build',
+    [ValidateSet('Build','Formal','Capabilities','Open','CapturedPreviewChecks','NativeDisplay','NativeDisplayChecks','NativeDisplayScreenChecks','NativeDisplayPlayChecks','Player','CheckPlayer','MaterialChecks','NativeBodyChecks','NativeMaterialChecks','NativePostChecks','NativePost352Checks','NativeBloomChecks','NativeBloomChainChecks','NativeBloomDisplayChecks','NativeBloomDisplayPlayChecks','NativeWallBloomPlayChecks','NativeDoFChecks','NativeDoF111Checks','NativeDoFNearChecks','NativeDoF114Checks','NativeDoFFarChecks','NativeDoFFullChainChecks','NativeDoFGraphChecks','NativeDoFFeatureChecks','NativeDoFNativeViewsChecks','NativeRoleShadowChecks','NativeMenuWallChecks','NativeMenuFloorChecks','NativeCapturedFloorChecks','NativeFloorCameraTransport','NativeFloorCameraBasis','NativeWallCameraBasis','NativeVisibilitySHChecks','NativeCapturedWallChecks','NativeWallSceneStudy','NativeWallBloomStudy','NativeStageImport','NativeStageChecks','Reference')][string]$Action='Build',
     [string]$Unity='C:\Program Files\Unity\Hub\Editor\6000.3.15f1\Editor\Unity.exe',
     [string]$Source='D:\BaiduNetdiskDownload\女管42和伊冯解包动画\ENDMINF',
     [string]$Project='',
@@ -51,6 +51,34 @@ $repository=Split-Path $package -Parent
 $tests=Join-Path $repository 'Tests~\ZMD_URP'
 if([string]::IsNullOrWhiteSpace($Project)){$Project=Join-Path $tests 'UnityProject'}
 if(!(Test-Path -LiteralPath $Unity)){throw "Unity executable not found: $Unity"}
+if($Action -eq 'Capabilities'){
+    $Project=[IO.Path]::GetFullPath($Project).TrimEnd('\')
+    $formalProject=[IO.Path]::GetFullPath((Join-Path $tests 'UnityProject')).TrimEnd('\')
+    if($Project -ine $formalProject){throw 'Capabilities uses only the original Tests~/ZMD_URP/UnityProject; project copies are not supported.'}
+    if(!(Test-Path -LiteralPath (Join-Path $Project 'Assets\EndfieldPreview\EndministratorPreview.unity'))){throw 'The saved formal scene is required.'}
+    $running=Get-CimInstance Win32_Process -Filter "Name='Unity.exe'" | Where-Object {
+        $_.CommandLine -notmatch '(?i)-adb2\b' -and $_.CommandLine -match [regex]::Escape($Project)
+    }
+    if($running){throw "The original project is open (Unity PID $($running.ProcessId -join ', '))."}
+    $output=if([string]::IsNullOrWhiteSpace($CaptureOutput)){Join-Path $Project ('TestResults\FormalCapabilities-'+(Get-Date -Format 'yyyyMMdd-HHmmss-fff'))}else{[IO.Path]::GetFullPath($CaptureOutput)}
+    $log=$output+'.log'
+    if((Test-Path -LiteralPath $output) -or (Test-Path -LiteralPath $log)){throw 'Preserve previous capability output and logs; choose a fresh output path.'}
+    foreach($file in @('EndfieldCapabilityPreviewChecks.cs','EndfieldCharacterShadowSetup.cs','EndfieldOverlaySetup.cs')){
+        Copy-Item -LiteralPath (Join-Path $tests ('Editor\'+$file)) -Destination (Join-Path $Project ('Assets\Editor\'+$file)) -Force
+    }
+    Copy-Item -LiteralPath (Join-Path $tests 'Runtime\EndfieldPreviewControls.cs') -Destination (Join-Path $Project 'Assets') -Force
+    $setup='HoShader.ZMDURP.Universal.Editor.EndfieldCameraCapabilitiesSetup.Configure;HoShader.ZMD.Tests.EndfieldOverlaySetup.Configure;HoShader.ZMD.Tests.EndfieldCharacterShadowSetup.Configure'
+    $arguments=@('-batchmode','-force-d3d11','-projectPath',('"'+$Project+'"'),'-executeMethod','HoShader.ZMD.Tests.EndfieldCapabilityPreviewChecks.Run','-endfieldCapabilityOutput',('"'+$output+'"'),'-endfieldCapabilityScope','all','-endfieldCapabilitySetup',('"'+$setup+'"'),'-logFile',('"'+$log+'"'))
+    $process=Start-Process -FilePath $Unity -ArgumentList $arguments -WindowStyle Hidden -PassThru
+    $process.WaitForExit()
+    if($process.ExitCode -ne 0){throw "Capability integration failed ($($process.ExitCode)); inspect $log"}
+    $report=Get-Content -LiteralPath (Join-Path $output 'capability-preview.json') -Raw | ConvertFrom-Json
+    if(!$report.completed -or !$report.reopened -or !$report.mainMaterialFilesUnchanged){throw 'Capability integration report did not pass.'}
+    & python (Join-Path $tests 'Tools\compare_capability_preview.py') $output
+    if($LASTEXITCODE -ne 0){throw 'Capability image comparisons failed.'}
+    Write-Output "Original project configured, saved, reopened and captured. Review: $output"
+    exit
+}
 if($Action -eq 'Formal'){
     $Project=[IO.Path]::GetFullPath($Project)
     if(!(Test-Path -LiteralPath (Join-Path $Project 'Assets\EndfieldPreview\EndministratorPreview.unity'))){throw 'Build the local preview scene first.'}
@@ -60,7 +88,7 @@ if($Action -eq 'Formal'){
     if($existingUnity){throw "The isolated project is already running (Unity PID $($existingUnity.ProcessId -join ', '))."}
     $output=if([string]::IsNullOrWhiteSpace($CaptureOutput)){Join-Path $Project ('TestResults\FormalPreview-'+(Get-Date -Format 'yyyyMMdd-HHmmss-fff'))}else{[IO.Path]::GetFullPath($CaptureOutput)}
     if(Test-Path -LiteralPath $output){throw "Preserve historical results: $output"}
-    Copy-Item -LiteralPath (Join-Path $tests 'Editor\EndfieldFormalPreviewUpgrade.cs'),(Join-Path $tests 'Editor\EndfieldGridFarStageIntegration.cs'),(Join-Path $tests 'Editor\EndfieldOriginalStageIntegration.cs') -Destination (Join-Path $Project 'Assets\Editor') -Force
+    Copy-Item -LiteralPath (Join-Path $tests 'Editor\EndfieldFormalPreviewUpgrade.cs'),(Join-Path $tests 'Editor\EndfieldGridFarStageIntegration.cs'),(Join-Path $tests 'Editor\EndfieldOriginalStageIntegration.cs'),(Join-Path $tests 'Editor\EndfieldOverlaySetup.cs'),(Join-Path $tests 'Editor\EndfieldCharacterShadowSetup.cs') -Destination (Join-Path $Project 'Assets\Editor') -Force
     Copy-Item -LiteralPath (Join-Path $tests 'Shaders\EndfieldMenuStage.shader') -Destination (Join-Path $Project 'Assets\Shaders') -Force
     Copy-Item -LiteralPath (Join-Path $tests 'Runtime\EndfieldMc1Preview.cs') -Destination (Join-Path $Project 'Assets') -Force
     $log=Join-Path $Project 'formal-preview.log'
@@ -89,7 +117,7 @@ if($Action -eq 'CheckPlayer'){
     $output=if([string]::IsNullOrWhiteSpace($CaptureOutput)){Join-Path $Project ('TestResults\PlayerValidation-'+(Get-Date -Format 'yyyyMMdd-HHmmss-fff'))}else{[IO.Path]::GetFullPath($CaptureOutput)}
     if(Test-Path -LiteralPath $output){throw "Preserve historical results: $output"}
     New-Item -ItemType Directory -Path $output | Out-Null
-    $process=Start-Process -FilePath $exe -ArgumentList @('--endfield-check','--endfield-report',('"'+(Join-Path $output 'player-validation.json')+'"'),'-batchmode','-force-d3d11','-screen-fullscreen','0','-screen-width','1280','-screen-height','720','-logFile',('"'+(Join-Path $output 'player-check.log')+'"')) -WorkingDirectory $Project -WindowStyle Hidden -PassThru -Wait
+    $process=Start-Process -FilePath $exe -ArgumentList @('--endfield-check','--endfield-require-capabilities','--endfield-report',('"'+(Join-Path $output 'player-validation.json')+'"'),'-batchmode','-force-d3d11','-screen-fullscreen','0','-screen-width','1280','-screen-height','720','-logFile',('"'+(Join-Path $output 'player-check.log')+'"')) -WorkingDirectory $Project -WindowStyle Hidden -PassThru -Wait
     if($process.ExitCode -ne 0){throw "Player validation failed: $($process.ExitCode)"}
     Write-Output "Player validation results: $output"
     exit

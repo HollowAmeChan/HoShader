@@ -1,6 +1,6 @@
 # 当前实施目标
 
-更新于 2026-11-15，按用户最新指令继续实施。
+更新于 2026-11-16，按用户最新指令继续实施。
 
 只交付一套正式 UPM 材质及其依赖的 URP Feature。原始程序回放仅作为测试参考，不扩张第二套预览。测试工程、游戏资源和结果保留在 `Tests~`，全程使用 CLI/API。
 
@@ -10,9 +10,9 @@
 4. **后置：LUT/Bloom、物理精调、动态表情。** 按用户最新指令保留当前可用状态，不占用本轮主线。保持白衣/黄肩/头发原材质与已修复MC1，不以额外曝光或改材质色掩盖新增Feature问题。
 5. 三路能力均在**原工程 `Tests~/ZMD_URP/UnityProject`** 的同一正式场景验收，不创建额外工程副本。用户已关闭手动编辑器，根代理串行执行Unity6000.3.15f1；每次启动前核对原工程占用。要求真实角色开关A/B、足部/头部/背景局部、连续动画、保存重开及Player；源码/受控数值通过不代替可见贡献，测试、资产及中间输出仍放`Tests~`。
 
-当前基线：`Tests~/ZMD_URP/UnityProject/TestResults/FormalBaseline-20261115-2205/`，实际 D3D11 渲染已通过，正式场景文件保持不变。后续交付以此场景迭代，不采用更暗的原程序研究预览作为当前成品。
+当前基线：`Tests~/ZMD_URP/UnityProject/TestResults/FormalBaseline-20261115-2205/`，实际 D3D11 渲染已通过；本轮只在该原工程的同一场景增补能力并保存。后续交付以此场景迭代，不采用更暗的原程序研究预览作为当前成品。
 
-## 本轮已完成与下一步
+## 历史基线与已保留修复
 
 - 正式工程固定 `Tests~/ZMD_URP/UnityProject`，Unity **6000.3.15f1**。不要把其上一级测试源码目录作为 Unity 工程打开。
 - `FormalIntegrated-20261115-v9/formal-preview.json`：同一场景保存重开、11张实际 D3D11 输出通过；13份角色材质文件 SHA 未变。补齐不透明 DepthOnly，修正 Hair Rim 片元线性深度，并在透明混合后补透明衣摆的景深深度。
@@ -22,3 +22,14 @@
 - Player 构建成功，0 errors / 5 warnings：资源对象名与文件名不一致2条、MC1旧API1条、HLSL潜在未初始化2条。运行期无错误不表示这些构建警告已消除。
 
 用户最新优先级已覆盖此前“角色自阴影暂缓”安排：现在推进AO/景深、Overlay、角色阴影/Rim三项缺失能力，LUT/Bloom与物理精调后置。当前已有SSAO/Gaussian/floor-only shadow为明确URP适配；后续原生链与动态桥须各自记录实际来源和验收范围，不以本轮出图或数值测试宣称原游戏完整等价。
+
+## 2026-11-16 能力补齐进展
+
+- `FormalCapabilities-20261116-v8`：原工程、Unity6000.3.15f1、D3D11 RenderGraph，三路新能力实际出图，保存重开逐像素相同，十份主角色材质SHA未变，runtimeErrors为空。
+- 十胶囊脚边AO、原107–117十一阶段DoF；旧SSAO/Gaussian已禁用。已亲看脚边软接触、背景模糊及清晰角色/透明衣摆对照。
+- Overlay恢复第二眼影槽，3draw/PreDepth1/iris1；隐藏面罩后眼部A/B1397像素，真实不透明前景挡住时A/B零差。
+- 当前role atlas9caster、原两spot atlas共16caster、HairT独立1draw；修正Clear反向和capture absolute anchor。角色阴影头像AB28701像素，Rim遮挡AB1575像素，方向正确；硬件比较sampler的空区probe精确[0,1]。
+- 资源退休按真实GPU完成回调；重开后AO/DoF各1state、0失败退休；退出不再出现旧34项Persistent allocation警告。异常重建先构造成功再替换，避免退休后缓存复用。
+- `PlayerValidation-20261116-v11-capabilities/player-validation.json`：新Player实际PASS；6000.3.15f1/D3D11，原动作自然播放4.212225秒、221个观测动画帧、12张全部不同PNG；0运行错误。十胶囊/十一DoF阶段/Overlay3draw/role9与spot16draw均为当前camera和当前frame。五项关闭图分别改变40031/569113/126/16133/768像素，MC1五组自然初始化与坐标适配回归通过；已亲看Player主图及动作图序列。
+- 本轮新Player构建Succeeded、0 errors/4 warnings；其中2条既有URP对象名/文件名不一致、2条既有HLSL潜在未初始化。运行另有既有temporary render texture的SetGlobalTexture警告，未视作已消除。
+- 本轮三项能力的单链集成与本地实际验收完成。原游戏整帧/历史运动等价仍另列，不把当前显式适配写成彻底像素还原；LUT/Bloom、物理精调及动态灯投影通用化不在本轮完成声明内。
