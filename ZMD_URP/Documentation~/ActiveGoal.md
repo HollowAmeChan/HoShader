@@ -33,3 +33,14 @@
 - `PlayerValidation-20261116-v11-capabilities/player-validation.json`：新Player实际PASS；6000.3.15f1/D3D11，原动作自然播放4.212225秒、221个观测动画帧、12张全部不同PNG；0运行错误。十胶囊/十一DoF阶段/Overlay3draw/role9与spot16draw均为当前camera和当前frame。五项关闭图分别改变40031/569113/126/16133/768像素，MC1五组自然初始化与坐标适配回归通过；已亲看Player主图及动作图序列。
 - 本轮新Player构建Succeeded、0 errors/4 warnings；其中2条既有URP对象名/文件名不一致、2条既有HLSL潜在未初始化。运行另有既有temporary render texture的SetGlobalTexture警告，未视作已消除。
 - 本轮三项能力的单链集成与本地实际验收完成。原游戏整帧/历史运动等价仍另列，不把当前显式适配写成彻底像素还原；LUT/Bloom、物理精调及动态灯投影通用化不在本轮完成声明内。
+
+## 2026-11-16 普通启动遗漏修复
+
+此前命令行验收强制D3D11，但未将图形API持久化，用户通过Hub普通启动实际进入D3D12，新增链被guard拒绝。这是交付配置遗漏，先前Editor/Player专项通过不能覆盖普通启动。
+
+- 原工程ProjectSettings现明确WindowsStandaloneSupport仅D3D11、Automatic=0；`EndfieldPreviewGraphicsSetup`负责原工程启动/构建的一致配置和诊断。当前已重开原工程的真实Game窗口，未传任何API覆盖参数。
+- `EditorStartup/ordinary-game-camera.json`：普通交互Editor在3840×2160实际Game相机执行，AO/DoF/Overlay/Shadow四类当前帧检查全部true，10胶囊/11阶段/3Overlay/9role/16spot。
+- `OrdinaryStartup-20261116-v9`：不传force参数，读取用户已保存场景，不重跑场景安装或保存；保存文件hash未变。全部能力A/B/重开通过；原1280×896画面与v8逐像素一致。
+- 修复奇数Game View尺寸的AO：1279×899使用640×450真实SH viewport，full depth/receiver坐标不变；AO关闭图实际改变89252像素。稳定拒绝原因不再每帧刷warning。
+- `PlayerValidation-20261116-v12-ordinary-api`：新构建与Player验证均不传force参数；默认D3D11、自然原动作4.200924秒、全链/五组MC1通过、runtimeErrors为空。
+- 这组Feature使用正式Game相机的角色专用合同；Scene View与Inspector的小相机预览不等同于Game最终效果。已提供`HoShader/Endfield/Open saved Game preview`入口。

@@ -238,7 +238,12 @@ namespace HoShader.ZMDURP.Universal
                     }
                     else resources.cameraColor = output;
                 }
-                catch (Exception error) { owner.LastStatus = source.LastStatus = error.Message; Debug.LogWarning("Endfield camera native DoF rejected: " + error.Message, source); }
+                catch (Exception error)
+                {
+                    bool changed = source.LastStatus != error.Message;
+                    owner.LastStatus = source.LastStatus = error.Message;
+                    if (changed) Debug.LogWarning("Endfield camera native DoF rejected: " + error.Message, source);
+                }
             }
         }
 

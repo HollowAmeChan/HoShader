@@ -55,7 +55,7 @@ namespace HoShader.ZMDURP.Universal
 
         sealed class CameraState : IDisposable
         {
-            public readonly int width, height;
+            public readonly int width, height, shWidth, shHeight;
             public readonly Camera camera;
             public readonly Texture2D shLut, abLut;
             public readonly RenderTexture rawDepth, normal, sh;
@@ -67,14 +67,19 @@ namespace HoShader.ZMDURP.Universal
             bool disposed;
             public CameraState(Camera camera, Settings settings, EndfieldGroundContactOcclusion source, int w, int h)
             {
-                this.camera = camera; width = w; height = h; shLut = source.originalLogShLut; abLut = source.originalAbLut;
+                this.camera = camera; width = w; height = h;
+                // The original PS reconstructs normalized UV from the actual
+                // coefficient viewport. Ceil-half covers odd Game View sizes
+                // without padding/rescaling the full-resolution camera depth.
+                shWidth = (w + 1) / 2; shHeight = (h + 1) / 2;
+                shLut = source.originalLogShLut; abLut = source.originalAbLut;
                 try
                 {
                     copy = CoreUtils.CreateEngineMaterial(settings.copyShader);
                     RequireLut(shLut); RequireLut(abLut);
                     rawDepth = Target(w, h, GraphicsFormat.R32_SFloat, FilterMode.Point, "Contact AO actual camera raw depth");
                     normal = Target(w, h, GraphicsFormat.A2B10G10R10_UNormPack32, FilterMode.Bilinear, "Contact AO planar floor normal domain");
-                    sh = Target(w / 2, h / 2, GraphicsFormat.R16G16B16A16_SFloat, FilterMode.Bilinear, "Contact AO original capsule SH");
+                    sh = Target(shWidth, shHeight, GraphicsFormat.R16G16B16A16_SFloat, FilterMode.Bilinear, "Contact AO original capsule SH");
                     rawDepthHandle = RTHandles.Alloc(rawDepth, false); normalHandle = RTHandles.Alloc(normal, false); shHandle = RTHandles.Alloc(sh, false);
                     shLutHandle = RTHandles.Alloc(shLut); abLutHandle = RTHandles.Alloc(abLut);
                     transform = new ComputeBuffer(1536 / 4, 4, ComputeBufferType.Constant);
@@ -151,7 +156,7 @@ namespace HoShader.ZMDURP.Universal
                         || !resources.activeColorTexture.IsValid() || !resources.activeDepthTexture.IsValid() || !resources.cameraDepthTexture.IsValid())
                         throw new NotSupportedException("Contact AO requires the D3D11 reversed-Z non-MSAA non-XR full-viewport base camera with opaque color and depth.");
                     int w = cameraData.cameraTargetDescriptor.width, h = cameraData.cameraTargetDescriptor.height;
-                    if (w < 2 || h < 2 || w % 2 != 0 || h % 2 != 0) throw new ArgumentException("Contact SH requires even full camera dimensions.");
+                    if (w < 1 || h < 1) throw new ArgumentException("Contact SH requires positive full camera dimensions.");
                     source.GetFloor(out var mesh, out var normal);
                     if (source.floor.sharedMaterial == null || source.floor.sharedMaterial.shader == null
                         || source.floor.sharedMaterial.shader.name != "HoShader/Endfield/URP/MenuFloor")
@@ -178,8 +183,8 @@ namespace HoShader.ZMDURP.Universal
                     var constants = new byte[256];
                     Put4(constants, 16, new Vector4(17.420700073242188f, 9.554789543151855f, -17.420700073242188f, -9.554789543151855f));
                     Put4(constants, 32, new Vector4(1, .31518998742103577f, 1, 1));
-                    Put4(constants, 48, new Vector4(.21420201659202576f, 0, w / 2, h / 2));
-                    Put4(constants, 64, new Vector4(.800000011920929f, 5, 2f / w, 2f / h));
+                    Put4(constants, 48, new Vector4(.21420201659202576f, 0, state.shWidth, state.shHeight));
+                    Put4(constants, 64, new Vector4(.800000011920929f, 5, 1f / state.shWidth, 1f / state.shHeight));
                     var imports = new[] { graph.ImportTexture(state.rawDepthHandle), graph.ImportTexture(state.normalHandle), graph.ImportTexture(state.shHandle) };
                     var lutSh = graph.ImportTexture(state.shLutHandle); var lutAb = graph.ImportTexture(state.abLutHandle);
                     state.hasGraphReferences = true;
@@ -202,24 +207,31 @@ namespace HoShader.ZMDURP.Universal
                             Blitter.BlitCameraTexture(cmd, d.cameraDepth, s.rawDepthHandle, s.copy, 1);
                             cmd.SetRenderTarget(s.normal); cmd.ClearRenderTarget(false, true, d.packedNormal);
                             cmd.SetBufferData(s.transform, d.transform); cmd.SetBufferData(s.shConstants, d.shConstants); cmd.SetBufferData(s.capsules, d.capsules);
-                            cmd.SetRenderTarget(s.sh); cmd.SetViewport(new Rect(0, 0, s.width / 2, s.height / 2)); cmd.ClearRenderTarget(false, true, Color.clear);
+                            cmd.SetRenderTarget(s.sh); cmd.SetViewport(new Rect(0, 0, s.shWidth, s.shHeight)); cmd.ClearRenderTarget(false, true, Color.clear);
                             cmd.DrawProcedural(Matrix4x4.identity, s.material, 0, MeshTopology.Triangles, 3, 10);
                             RTHandle color = d.color, depth = d.depthAttachment;
                             cmd.SetRenderTarget(color.nameID, depth.nameID); cmd.SetViewport(new Rect(0, 0, s.width, s.height));
                             var properties = new MaterialPropertyBlock();
                             properties.SetVector("_GroundContactABParams", new Vector4(1, .31518998742103577f, 1, 1));
-                            properties.SetVector("_GroundContactFHatParams", new Vector4(.21420201659202576f, 0, s.width / 2, s.height / 2));
+                            properties.SetVector("_GroundContactFHatParams", new Vector4(.21420201659202576f, 0, s.shWidth, s.shHeight));
                             properties.SetVector("_GroundContactColor", d.capsuleColor);
                             properties.SetVector("_GroundContactScreenSize", new Vector4(s.width, s.height, 1f / s.width, 1f / s.height));
                             for (int submesh = 0; submesh < d.mesh.subMeshCount; submesh++) cmd.DrawMesh(d.mesh, d.floorMatrix, s.material, submesh, 1, properties);
                             d.owner.LastExecutedCameraInstanceId = d.source.LastCameraInstanceId = d.camera;
                             d.owner.LastExecutedFrame = d.source.LastFrame = d.frame;
                             d.source.LastCapsuleCount = 10; d.source.LastReceiverDraws = d.mesh.subMeshCount;
-                            d.owner.LastStatus = d.source.LastStatus = "Ten current skeletal capsules; unchanged original SH PS and AB receiver arithmetic; exact MenuFloor Equal-depth multiply. Planar-normal/fullscreen-domain adapter, capsule-only; source hull/stencil and whole-scene parity not claimed.";
+                            d.owner.LastStatus = d.source.LastStatus = "Ten current skeletal capsules; unchanged original SH PS and AB receiver arithmetic; exact MenuFloor Equal-depth multiply. Planar-normal/fullscreen-domain adapter, capsule-only; source hull/stencil and whole-scene parity not claimed. Full "
+                                + s.width + "x" + s.height + "; SH " + s.shWidth + "x" + s.shHeight
+                                + ((s.width % 2 != 0 || s.height % 2 != 0) ? "; explicit ceil-half viewport for odd camera dimensions; full camera depth/receiver coordinates unchanged." : "; exact half-resolution viewport.");
                         });
                     }
                 }
-                catch (Exception error) { owner.LastStatus = source.LastStatus = error.Message; Debug.LogWarning("Endfield contact AO rejected: " + error.Message, source); }
+                catch (Exception error)
+                {
+                    bool changed = source.LastStatus != error.Message;
+                    owner.LastStatus = source.LastStatus = error.Message;
+                    if (changed) Debug.LogWarning("Endfield contact AO rejected: " + error.Message, source);
+                }
             }
             static float Read(byte[] bytes, int at) { float f = BitConverter.ToSingle(bytes, at); if (!float.IsFinite(f)) throw new ArgumentException("Nonfinite original AO material."); return f; }
             static uint[] Words(byte[] bytes) { var result = new uint[bytes.Length / 4]; Buffer.BlockCopy(bytes, 0, result, 0, bytes.Length); return result; }

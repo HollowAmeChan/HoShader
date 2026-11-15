@@ -63,12 +63,12 @@ if($Action -eq 'Capabilities'){
     $output=if([string]::IsNullOrWhiteSpace($CaptureOutput)){Join-Path $Project ('TestResults\FormalCapabilities-'+(Get-Date -Format 'yyyyMMdd-HHmmss-fff'))}else{[IO.Path]::GetFullPath($CaptureOutput)}
     $log=$output+'.log'
     if((Test-Path -LiteralPath $output) -or (Test-Path -LiteralPath $log)){throw 'Preserve previous capability output and logs; choose a fresh output path.'}
-    foreach($file in @('EndfieldCapabilityPreviewChecks.cs','EndfieldCharacterShadowSetup.cs','EndfieldOverlaySetup.cs')){
+    foreach($file in @('EndfieldCapabilityPreviewChecks.cs','EndfieldCharacterShadowSetup.cs','EndfieldOverlaySetup.cs','EndfieldPreviewGraphicsSetup.cs')){
         Copy-Item -LiteralPath (Join-Path $tests ('Editor\'+$file)) -Destination (Join-Path $Project ('Assets\Editor\'+$file)) -Force
     }
     Copy-Item -LiteralPath (Join-Path $tests 'Runtime\EndfieldPreviewControls.cs') -Destination (Join-Path $Project 'Assets') -Force
     $setup='HoShader.ZMDURP.Universal.Editor.EndfieldCameraCapabilitiesSetup.Configure;HoShader.ZMD.Tests.EndfieldOverlaySetup.Configure;HoShader.ZMD.Tests.EndfieldCharacterShadowSetup.Configure'
-    $arguments=@('-batchmode','-force-d3d11','-projectPath',('"'+$Project+'"'),'-executeMethod','HoShader.ZMD.Tests.EndfieldCapabilityPreviewChecks.Run','-endfieldCapabilityOutput',('"'+$output+'"'),'-endfieldCapabilityScope','all','-endfieldCapabilitySetup',('"'+$setup+'"'),'-logFile',('"'+$log+'"'))
+    $arguments=@('-batchmode','-projectPath',('"'+$Project+'"'),'-executeMethod','HoShader.ZMD.Tests.EndfieldCapabilityPreviewChecks.Run','-endfieldCapabilityOutput',('"'+$output+'"'),'-endfieldCapabilityScope','all','-endfieldCapabilitySetup',('"'+$setup+'"'),'-logFile',('"'+$log+'"'))
     $process=Start-Process -FilePath $Unity -ArgumentList $arguments -WindowStyle Hidden -PassThru
     $process.WaitForExit()
     if($process.ExitCode -ne 0){throw "Capability integration failed ($($process.ExitCode)); inspect $log"}
@@ -102,10 +102,10 @@ if($Action -eq 'Player'){
     if(!(Test-Path -LiteralPath (Join-Path $Project 'Assets\EndfieldPreview\EndministratorPreview.unity'))){throw 'Build the local preview scene first.'}
     $running=Get-CimInstance Win32_Process -Filter "Name='Unity.exe'" | Where-Object {$_.CommandLine -match [regex]::Escape($Project)}
     if($running){throw 'The isolated preview project is already running.'}
-    Copy-Item -LiteralPath (Join-Path $tests 'Editor\EndfieldPlayerBuild.cs') -Destination (Join-Path $Project 'Assets\Editor') -Force
+    Copy-Item -LiteralPath (Join-Path $tests 'Editor\EndfieldPlayerBuild.cs'),(Join-Path $tests 'Editor\EndfieldPreviewGraphicsSetup.cs') -Destination (Join-Path $Project 'Assets\Editor') -Force
     Copy-Item -LiteralPath (Join-Path $tests 'Runtime\EndfieldPlayerValidation.cs'),(Join-Path $tests 'Runtime\EndfieldMc1Preview.cs') -Destination (Join-Path $Project 'Assets') -Force
     $log=Join-Path $Project 'endfield-player.log'
-    $arguments=@('-batchmode','-quit','-force-d3d11','-projectPath',('"'+$Project+'"'),'-executeMethod','HoShader.ZMD.Tests.EndfieldPlayerBuild.Build','-logFile',('"'+$log+'"'))
+    $arguments=@('-batchmode','-quit','-projectPath',('"'+$Project+'"'),'-executeMethod','HoShader.ZMD.Tests.EndfieldPlayerBuild.Build','-logFile',('"'+$log+'"'))
     $process=Start-Process -FilePath $Unity -ArgumentList $arguments -WindowStyle Hidden -PassThru -Wait
     if($process.ExitCode -ne 0){throw "Player build failed ($($process.ExitCode)); inspect $log"}
     Write-Output "Built the saved formal scene. Report: $(Join-Path $Project 'TestResults\Player\player-build.json')"
@@ -117,13 +117,16 @@ if($Action -eq 'CheckPlayer'){
     $output=if([string]::IsNullOrWhiteSpace($CaptureOutput)){Join-Path $Project ('TestResults\PlayerValidation-'+(Get-Date -Format 'yyyyMMdd-HHmmss-fff'))}else{[IO.Path]::GetFullPath($CaptureOutput)}
     if(Test-Path -LiteralPath $output){throw "Preserve historical results: $output"}
     New-Item -ItemType Directory -Path $output | Out-Null
-    $process=Start-Process -FilePath $exe -ArgumentList @('--endfield-check','--endfield-require-capabilities','--endfield-report',('"'+(Join-Path $output 'player-validation.json')+'"'),'-batchmode','-force-d3d11','-screen-fullscreen','0','-screen-width','1280','-screen-height','720','-logFile',('"'+(Join-Path $output 'player-check.log')+'"')) -WorkingDirectory $Project -WindowStyle Hidden -PassThru -Wait
+    $process=Start-Process -FilePath $exe -ArgumentList @('--endfield-check','--endfield-require-capabilities','--endfield-report',('"'+(Join-Path $output 'player-validation.json')+'"'),'-batchmode','-screen-fullscreen','0','-screen-width','1280','-screen-height','720','-logFile',('"'+(Join-Path $output 'player-check.log')+'"')) -WorkingDirectory $Project -WindowStyle Hidden -PassThru -Wait
     if($process.ExitCode -ne 0){throw "Player validation failed: $($process.ExitCode)"}
     Write-Output "Player validation results: $output"
     exit
 }
 if($Action -eq 'Open'){
-    Start-Process -FilePath $Unity -ArgumentList @('-projectPath',$Project,'-scene','Assets/EndfieldPreview/EndministratorPreview.unity')
+    $running=Get-CimInstance Win32_Process -Filter "Name='Unity.exe'" | Where-Object {$_.CommandLine -match [regex]::Escape([IO.Path]::GetFullPath($Project))}
+    if($running){throw 'The original project is already open. Save and close it before relaunching with the configured graphics API.'}
+    Copy-Item -LiteralPath (Join-Path $tests 'Editor\EndfieldPreviewGraphicsSetup.cs') -Destination (Join-Path $Project 'Assets\Editor') -Force
+    Start-Process -FilePath $Unity -ArgumentList @('-projectPath',('"'+$Project+'"'),'-force-d3d11','-executeMethod','HoShader.ZMD.Tests.EndfieldPreviewGraphicsSetup.OpenSavedGamePreview')
     exit
 }
 if($Action -in @('CapturedPreviewChecks','NativePost352Checks','NativeBloomChecks','NativeBloomChainChecks','NativeBloomDisplayChecks','NativeBloomDisplayPlayChecks','NativeWallBloomPlayChecks','NativeDoFChecks','NativeDoF111Checks','NativeDoFNearChecks','NativeDoF114Checks','NativeDoFFarChecks','NativeDoFFullChainChecks','NativeDoFGraphChecks','NativeDoFFeatureChecks','NativeDoFNativeViewsChecks','NativeRoleShadowChecks','NativeMenuWallChecks','NativeMenuFloorChecks','NativeCapturedFloorChecks','NativeFloorCameraTransport','NativeFloorCameraBasis','NativeWallCameraBasis','NativeVisibilitySHChecks','NativeCapturedWallChecks','NativeWallSceneStudy','NativeWallBloomStudy','NativeStageImport','NativeStageChecks')){

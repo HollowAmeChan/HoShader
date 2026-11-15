@@ -21,6 +21,7 @@ PAIRS = [
     ("role-shadow-no-visor", "11-head-no-visor-enabled", "13-head-no-visor-no-role-shadow", (0.24, 0.18, 0.72, 0.78)),
     ("rim-no-visor", "11-head-no-visor-enabled", "14-head-no-visor-no-rim-occlusion", (0.24, 0.18, 0.72, 0.78)),
     ("overlay-foreground", "15-foreground-overlay-enabled", "16-foreground-no-overlay", (0.31, 0.49, 0.57, 0.64)),
+    ("contact-ao-odd", "17-odd-all-enabled", "18-odd-no-contact-ao", (0.32, 0.68, 0.70, 0.99)),
 ]
 
 

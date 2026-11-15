@@ -38,9 +38,9 @@ namespace HoShader.ZMD.Tests
         }
         [Serializable] public sealed class Report
         {
-            public string schema = "endfield-capability-preview-v1", startedUtc, completedUtc, output, unity, error, scope, resourceRetirement;
+            public string schema = "endfield-capability-preview-v1", startedUtc, completedUtc, output, unity, error, scope, resourceRetirement, graphicsApi;
             public string boundary = "Actual formal Character scene with current-camera feature A/B. Fixed real animation pose for the image pairs; natural Play/Player must be checked separately. No original-game visual-equivalence claim.";
-            public bool completed, reopened, mainMaterialFilesUnchanged;
+            public bool completed, reopened, mainMaterialFilesUnchanged, readOnly, graphicsApiOverride;
             public string[] setupMethods, features;
             public List<Frame> frames = new List<Frame>();
             public List<FileProof> mainMaterials = new List<FileProof>();
@@ -59,7 +59,7 @@ namespace HoShader.ZMD.Tests
         static Quaternion savedRotation;
         static float savedFov;
         static int phase, waitTicks;
-        static bool finished;
+        static bool finished, checkOddResolution;
 
         public static void Run()
         {
@@ -72,8 +72,11 @@ namespace HoShader.ZMD.Tests
                 Need(!Directory.Exists(output), "Use a new output directory.");
                 Directory.CreateDirectory(output);
                 report = new Report { output = output, startedUtc = DateTime.UtcNow.ToString("o"), unity = Application.unityVersion, scope = Arg(args, "-endfieldCapabilityScope", "all"),
-                    setupMethods = Arg(args, "-endfieldCapabilitySetup", "").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries) };
-                Need(report.setupMethods.Length > 0, "Supply explicit scoped setup methods.");
+                    setupMethods = Arg(args, "-endfieldCapabilitySetup", "").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries),
+                    readOnly = args.Contains("-endfieldCapabilityReadOnly"), graphicsApi = SystemInfo.graphicsDeviceType.ToString(),
+                    graphicsApiOverride = args.Contains("-force-d3d11") || args.Contains("-force-d3d12") || args.Contains("-force-vulkan") };
+                checkOddResolution = args.Contains("-endfieldCapabilityOddResolution");
+                Need(report.setupMethods.Length > 0 || report.readOnly, "Supply explicit scoped setup methods, or inspect the already saved scene read-only.");
                 EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
                 Bind();
                 foreach (string path in Directory.GetFiles(Root + "/Materials", "*.mat")
@@ -126,7 +129,7 @@ namespace HoShader.ZMD.Tests
                     case 0:
                         Capture("00-baseline", 1280, 896);
                         foreach (string setup in report.setupMethods) InvokeSetup(setup);
-                        UpdateFeatureMap();
+                        if (!report.readOnly) UpdateFeatureMap();
                         if (report.scope == "all")
                             rendererData.rendererFeatures.OfType<EndfieldCharacterShadowRendererFeature>().Single()
                                 .RequestDebugReadbacks(camera.GetInstanceID(), SaveDebugReadback);
@@ -156,12 +159,20 @@ namespace HoShader.ZMD.Tests
                             finally { controls.SetVisorVisible(visor); }
                         }
                         RestoreCamera();
+                        if (checkOddResolution)
+                        {
+                            Capture("17-odd-all-enabled", 1279, 899);
+                            WithDisabled("EndfieldGroundContactOcclusion", "18-odd-no-contact-ao", 1279, 899);
+                        }
                         break;
                     case 8:
                         controls.enabled = true; controls.showControls = true; controls.animator.enabled = true;
-                        EditorSceneManager.MarkSceneDirty(camera.gameObject.scene);
-                        EditorSceneManager.SaveScene(camera.gameObject.scene, ScenePath);
-                        EditorUtility.SetDirty(rendererData); rendererData.SetDirty(); AssetDatabase.SaveAssets();
+                        if (!report.readOnly)
+                        {
+                            EditorSceneManager.MarkSceneDirty(camera.gameObject.scene);
+                            EditorSceneManager.SaveScene(camera.gameObject.scene, ScenePath);
+                            EditorUtility.SetDirty(rendererData); rendererData.SetDirty(); AssetDatabase.SaveAssets();
+                        }
                         EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
                         Bind(); controls.enabled = false; controls.showControls = false; Sample();
                         report.reopened = true;

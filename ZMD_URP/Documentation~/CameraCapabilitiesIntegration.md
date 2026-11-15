@@ -88,3 +88,21 @@ motion played naturally for 4.212225 seconds; the AO and DoF toggles changed
 40,031 and 569,113 actual Player pixels. Current-camera/current-frame execution
 was required. All five existing MC1 groups initialized. These integration
 results do not establish original-game pixel or temporal parity.
+
+## Ordinary editor startup correction
+
+The original project now persists D3D11 in PlayerSettings instead of relying on
+an acceptance-only command-line override. A previously ordinary Hub launch used
+D3D12 and correctly rejected the D3D11-only chain, which exposed a delivery gap.
+The local `EndfieldPreviewGraphicsSetup` configures the original project's API,
+reports a required restart without closing unsaved work, and records actual
+ordinary Game-camera execution. Scene View is not this actor-specific camera.
+
+`OrdinaryStartup-20261116-v9` passed with graphicsApi=Direct3D11 and
+`graphicsApiOverride=false`, reading the user's saved scene without changing it.
+The 1280x896 image is pixel-identical to v8. Odd Game View sizes now use a
+ceil-half SH viewport with its matching actual texel size; full depth, inverse
+projection and floor receiver coordinates remain unchanged. The 1279x899 test
+uses SH640x450 and shows an actual AO toggle contribution. The ordinary 4K
+interactive Game camera subsequently reported every new capability current.
+The rebuilt v12 Player also passed without an API override.

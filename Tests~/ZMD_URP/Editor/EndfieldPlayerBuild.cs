@@ -31,6 +31,7 @@ namespace HoShader.ZMD.Tests
         [MenuItem("HoShader/Endfield/Build Windows preview player")]
         public static void Build()
         {
+            EndfieldPreviewGraphicsSetup.Configure();
             if (!File.Exists(Scene)) throw new FileNotFoundException("Build the local preview scene first.", Scene);
             string project = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
             string folder = Path.Combine(project, "TestResults", "Player");
