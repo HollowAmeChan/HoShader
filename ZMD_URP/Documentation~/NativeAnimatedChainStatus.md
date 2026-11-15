@@ -34,13 +34,19 @@
 
 ## 连续全身预览与后期
 
-新的连续 NoPost 预览使用原 014649 相机 basis 创建真实 Unity camera，再由桥接器生成当前 packet；原墙体几何和 authored render state 单独接回。第一次导出 roundtrip 失败后，V1c 采用独立精确 JSON codec，保留旧 JSON 和原 `Require`。第一份真实 GPU 帧已通过严格往返，角色头脚完整，墙体背景、地面投影和脚边 SH 均有实际输出，数值有限且 stencil 不变；仍在检查从 floor54 到最终画面的 42015 个深度字变化，未通过连续三帧门禁。V1b 的墙 shader 名称绑定失败和全部旧失败证据也保留。
+配置相机版 V2cR4 已在隐藏 Unity 中实际完成三个相邻的自然 Animator current `2/3/4`。独立审计重算 450 个文件、1,198,219,506 bytes，核对精确 JSON、原始与扩展 canonical、真实前后帧关联和每帧 43 个 Global 相机窗口。相机 near≈0.1、far=10000 已由真实配置统一生成，不再沿用旧 PreGB far=50 的深度线性化参数。旧 roundtrip、shader 名称、浮点中间精度及 jitter 验证器失败均保留。
 
-另已确认新相机 far=10000、旧 PreGB 模板 far=50 的深度参数不一致；当前 camera rows 没有更新深度线性化字段。新候选须从同一次真实相机配置生成真正的 PreGB Global 并统一所有下游，之后才接景深。这一上游缺陷没有用后期输入替换掩盖。
+同一真实 packet 的当前 HDR、R10 motion 和共享 D32S8 接入原 DoF 十一个核；每帧实际 `11 dispatch / 27 bindings`，历史 reset 为 `1/0/0`。上一已完成的 108 对象关联由运行时身份守卫检查；独审核对其固定实现及实际报告，不声称 CPU 能重建对象地址。每帧两份 R11 拷贝共 20,480,000 bytes 逐字相同，117 有限，连续 HDR、motion、骨骼及 palette 均真实变化。014649 与 061736 的 DoF profile 仍保持独立。
 
-DoF 已有受控原格式算法及 Feature 验证。新 same-packet adapter 须进一步验证三份真实相邻 current、reset `1/0/0`、真实上一已完成 108 历史和同格式 R11 拷贝。014649 的原 DoF profile 与 061736 前两个 float 不同，不能混用机位配置。
+五边界功能合同通过：墙不改变角色深度或 stencil，但可以合法遮住更远地板。三帧合法地板遮挡变化分别为 40,581、41,141、40,816 点；它们是观测结果，不是硬编码验收条件。旧 `actorFloorDepthPreserved=false` 是先前错误前提的遗留诊断，不应取代新的 `sceneBoundaryIntegrationPassed`。该功能合同不证明墙体原程序数值、缺失 pass 或最终游戏画面等价。
 
 原捕获在 DoF 后存在外部 DLSS 路由。已恢复的 118 blit 和 119 velocity combine，不构成“117 直接输入 Bloom120”的证据。另有明确命名的 `NativeSizeNoUpscale` 预览控制：同尺寸 R11 Load → FP16 RGB，alpha=1，不执行升采样或时域处理。两个真实 HDR 夹具已实际验证全部输入回读和 32,768,000 个 half 存储字零差；它不是原 DLSS 的实现或原后期整链验收。
+
+之后两套明确的 `CharInfo_Env` / `Env_Migrated_CharInfo_Volume` 配置均实际完成三个连续帧：当前 117 → 显式同尺寸 FP16 桥 → 17 级 Bloom → 352 encoded non-sRGB FP32 → 一次解码的 linear GUI 目标。两份独立基础审计各核对 459 个文件；每帧 16,384,000 个 FP16 存储字及所有 alpha 逐位通过。配对帧的 67 个上游 raw 文件逐字节相同，LUT 后输出有实际差异，未选择环境 winner。
+
+GUI 解码另与 CPU 高精度 sRGB 方程作本地一致性诊断，最大绝对误差 ≤3.7714e-7，再编码为 8bit 后最多相差一级；它不是原 352 的逐位数值对照。17×13 独立 transfer marker 也已实际通过，但未据此宣布完整 GUI 屏幕方向。离线图同时保存原始行序和明确标记的 flip-Y 诊断，原 VP 的负 Y、raw 存储行序和 GUI 呈现是三个不同合同。
+
+这些连续预览仍缺 outline50–52、source53，并保留固定世界光、capsule 数值/cull 等资格边界。轮廓 50/51 的真实深度贡献已证实；独立原程序与 Unity 的受控七输出对照已通过，尚未接回动态整链。不能用三帧通过或图像有限代替整景验收。
 
 ## 本机证据
 
@@ -55,6 +61,10 @@ DoF 已有受控原格式算法及 Feature 验证。新 same-packet adapter 须�
 | `Research/UnityFloor87PhysicalVaryingGateV1_20261115/independent-actual-floor87-physical-varying-audit-v1.json` | `E7177CC724EFFCF223EDF2732AA3912E7FF14E87469E1BB761517CCB45BD587F` |
 | `Research/D3D11StateProbeV1_20261115/independent-registered-own-floor87-texture-audit-v3.json` | `7AD692A9E19169DF64DDAFB9F112FEC32283BE8A552EF1003DC85B55FF8CC472` |
 | `UnityProject/TestResults/NativeSizeNoUpscale-20261115-v1/actual-native-size-no-upscale-transfer-v1.json` | `9A8EF2FE238F9A6877411B7346C1E6298DF86A650AF7429074E211256B6D9EB1` |
+| `Research/NativeAnimatedContinuousDoFPreviewV2c_20261115/actual-r4-independent-cpu-audit-v4.json` | `F587F3067D439E82F262D9694AC9168B7CC20FC72CE9DD0063414296D4211E7A` |
+| `Research/NativeAnimatedContinuousDoFPreviewV2c_20261115/Mode3ActualAudit-v2/actual-two-mode3-independent-cpu-audit-v2.json` | `40D430E7663E01884D245900143220FBE4078C2BC073111E0670D689BBCD4B20` |
+| `Research/NativeGuiTransferActualV1_20261115/independent-gui-marker-raw-audit-v1b.json` | `B5AACEDA4EC603A696A9B9A5B5FF0FD6FC0D71AAEFD3FFDDB29E23088DB118C0` |
+| `Research/MissingPreBufferScopeV1_20261115/NativeRaster-v3-MipFilterControl/independent-native-raster-final-controls-audit-v3.json` | `3E531CF7794A2AC5B1448DFA496FA6CFD0DBB632C0604BC7578F9B198E02D435` |
 
 双姿态审计另明确列出旧 Visibility 配置中一个未执行的历史 Feature pin；实际执行的是独立 dynamic wrapper，不能把功能通过描述成所有递归历史引用都未漂移。
 
