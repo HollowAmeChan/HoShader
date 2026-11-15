@@ -2,6 +2,8 @@
 
 终末地角色材质复刻 UPM 包，目标为 Unity 6000.3 / URP 17.3.0。以女管理员的真实模型、贴图和原动作进行本机验证；包内不包含游戏资产。
 
+**2026-11-15交付方向已统一为一套正式材质与渲染链，需要的Renderer Feature直接依赖。** 当前普通材质和隔离研究回放尚未合并，局部回放通过不代表正式场景验收；不再以零Feature平行实现作为交付目标。用户提供的Warfarin Studio实际实现对照与具体接入点见 [WarfarinStudioReference](Documentation~/WarfarinStudioReference.md)。
+
 ## 安装与材质
 
 在 Package Manager 中选择 **Add package from disk**，选本目录的 `package.json`。Shader 为 `HoShader/Endfield/URP/Character`。材质面板沿用 HoShader 的中英切换、分组折叠、分组重置和渲染队列约定。

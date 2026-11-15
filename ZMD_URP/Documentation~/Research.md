@@ -2,6 +2,8 @@
 
 调查日期：2026-11-14。目标是女管理员（`endminf`）的材质与动画预览；本文区分原始属性证据、公开复刻算法和本包工作假设，不将近似实现称为游戏源码移植。
 
+2026-11-15 新增用户提供的 Warfarin Studio 查看器实际部署代码对照，见 [WarfarinStudioReference](WarfarinStudioReference.md)。已对应脸部接收遮罩、Rim 资源门控及原展示舞台；查看器本体开源身份尚未确认。本轮交付方向统一为一套正式材质与渲染链，需要的 Feature 直接依赖，不继续维护零 Feature 与研究回放两套交付方案。
+
 ## 当前原始数据优先级（修正早期结论）
 
 2026-11-14 已继续推进 `D:/ZMD_unpack`，真实恢复了**当前安装版本女管理员**的模型闭包、14 个原始材质、38 张导出纹理，以及与十个实际材质关键词相匹配的原始 D3D11 像素程序和可读反编译 HLSL。原始资源位于 `output/endfield/builds/20261016_66da2b09/models/endminf_uimodel_original/`，程序位于同 build 的 `work/shader_inline_recovery_v1/SelectedHLSL/`。这不再只是 Yvonne sibling 迁移证据。

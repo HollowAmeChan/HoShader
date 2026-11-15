@@ -4,7 +4,7 @@
 
 ## 当前边界
 
-**2026-11-15本轮更新：景深、AO和cast可用专用Renderer Feature推进。** 优先复用HoURP的RenderGraph、深度/法线及renderer-list调度接口，按原资源语义做必要适配；基础材质保持零Feature依赖。前阶段关闭cast的保存场景继续作为基线；新增Feature只在独立研究场景逐项启用。面罩、头发和角色的选择性投射/接收需明确验证，不直接恢复全局cast来替代原逻辑。
+**2026-11-15用户更正后的交付目标：一套终末地专用材质和正式渲染链，需要的Renderer Feature直接作为依赖。** 不再将零Feature适配和原程序研究回放维护为两套交付方案；原DXBC回放仅作测试基准。优先复用HoURP的RenderGraph、深度/法线及renderer-list调度接口，按原资源语义做必要适配。先前关闭cast且效果较好的场景保留为视觉基线，验证后的生产者须接回同一正式材质与预览。面罩、头发和角色的选择性投射/接收需明确验证，不直接恢复全局cast来替代原逻辑。Warfarin Studio的具体设计对照见 [WarfarinStudioReference](WarfarinStudioReference.md)；该方向说明不代表目前已完成运行时合并。
 
 景深的生产 `EndfieldNativeDepthOfFieldGraph.Record` 已分别完成默认 `NormalizedRgba32` 和显式 `NativeDepthMotion` 的实际受控数值验收：各6次记录、66次dispatch、90份原格式raw逐字节等于原DXBC，112/114保留同UAV，108/117复用同scene。三参数默认合同未改；原24项记录前拒绝保留，Native另通过55项mode/format零命令拒绝。Native直接使用共享D32S8的Depth aspect与纯颜色R10，未以RGBA32F展开替代原格式Linear采样。它是纯runtime调度器，尚不代替相机深度/运动/历史生产者，也不自动启用Renderer Feature。packed R11的D3D11 `Sample` 查询假阴性经过独立存储探针与实际采样定位，仅对该平台/格式保留窄例外；不降低raw比较要求。实际报告和独审见 [CapturedDepthOfField.md](CapturedDepthOfField.md)。
 
