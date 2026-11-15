@@ -27,7 +27,7 @@
 | Forward HDR | 自有 Unity 实际状态读出比较函数为 `Greater`。把原生参考中误设的 `GreaterEqual` 改正后，8 次累计 HDR 及最终 HDR/motion/depth/stencil 均逐字相同；历史 6 字失败记录保留。详见 [NativeForwardRasterParity](NativeForwardRasterParity.md)。 |
 | Floor87 真 Unity 顶点输出 | 4 vertices ×19 个输出字，双 sentinel 全同原生 SO。 |
 | Floor87 当前实际资源 | 6 个完整 GPU CB、VB0 和显式传入的两张 GPU BC7 全部 13 mips，逐字等于原输入。插件回调时 PS SRV 已被 Unity 清空；注册纹理不是“观察到的 draw 时 SRV 绑定”。 |
-| Floor87 片元 | 仍有 34058 个 packed HDR 像素不同；R32 诊断也不同，不能归结为最终格式量化。插值、采样视图及片元中间量继续定位。 |
+| Floor87 片元 | 原生参考漏绑原始 PS 实际使用的 Base s2。补全 ABI 后，完整原程序对实际 Unity 的 R32 RGBA、R11 HDR、motion、D32、S8 全部逐字相同；新 Unity V17 回归与当前动画帧 afterWall→after87 的 R11/DS 额外控制也通过。详见 [NativeFloor87PhysicalParity](NativeFloor87PhysicalParity.md)。 |
 | Capsules | 当前真实骨骼驱动链已执行；原静态方向 22 个数值字、原 cull/filter/order 的资格仍未闭合。 |
 
 这些独立顶点门禁只排除各自固定输入下的 IA、骨骼、VS 算术和 flat transport；它们不证明片元插值、纹理采样、所有动态姿态或完整画面。
