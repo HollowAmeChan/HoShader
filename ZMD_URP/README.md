@@ -96,6 +96,8 @@
 
 隔离 Research 随后已实际跑通两份真实 Animator packet 的 PreGB→角色/16-caster punctual atlas→动态 VisibilitySH→Forward/地面/105 功能链，并独立核验存储输出与相机/骨骼身份。两份 current 非相邻。Forward 最后六字差异已根据自有 Unity 实际 `Greater` 比较函数校正原生参考，八次累计 HDR 与最终四产品逐字一致，见 [NativeForwardRasterParity](Documentation~/NativeForwardRasterParity.md)。Floor87 的原生参考漏绑 Base s2；补全后 R32/R11、motion、D32/S8 及新 Unity 回归逐字一致，见 [NativeFloor87PhysicalParity](Documentation~/NativeFloor87PhysicalParity.md)。新的配置相机预览已实际完成自然 current2/3/4、统一相机 Global、reset1/0/0 的 DoF；两套明确 LUT 的完整 Bloom/352 连续输出也通过独立 raw/身份审计。该预览使用明确的 NativeSizeNoUpscale 桥，未实现原 DLSS，也未选择环境 winner；新完整协调器仍在 Research，缺失 pass 的接回、源码整理和整景验收继续推进。全部失败证据保留。完整边界、证据和验收后的 MC1 追加项见 [NativeAnimatedChainStatus](Documentation~/NativeAnimatedChainStatus.md)。
 
+原墙体 86 的 99 个精度声明也已提升生产源码，并用真实 Packages include 在隐藏 Unity 中重新完成同输入原程序对照；初始种子和最终 HDR/D32/S8 共 32,768,000 字全部零差。夹具与审计器已保留为可提交源码，见 [NativeWallPhysicalParity](Documentation~/NativeWallPhysicalParity.md)。这不把旧场景或旧三帧配置自动升级为整景验收。
+
 菜单舞台导出位于测试目录的 `StageExport`，同样不进入 UPM。若在另一台机器重新建立隔离工程，先用 `Tests~/ZMD_URP/Tools/export_xiyang_stage_blend.py` 从用户提供的 Blender 工程生成它，或用 `-StageExport` 指向已有导出目录；脚本会在缺失时明确报错，不会静默退回 Unity 默认地面。
 
 三个预览动作取自提供的 FBX：overview loop、relax special、team idle。制备工具根据真实 FBX take 范围修复原 meta 的片段尾帧，匹配骨路径并验证实际蒙皮顶点运动。预览支持动画切换、暂停、进度拖动、速度、轨道相机及灯光旋转。

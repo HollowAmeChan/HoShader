@@ -1,0 +1,41 @@
+{
+  "schema": "endfield-native-wall-validation-sources-v1",
+  "files": [
+    {
+      "path": "Editor/EndfieldWallProductionIncludeActualV1c.cs",
+      "bytes": 14744,
+      "sha256": "C4FC0AAF57B810BD6049A79722663E2037770CF5C202F97E5C4BB3E9C65436C8",
+      "purpose": "Strict same-input Unity fixture, source hashes, physical seed verification and actual HDR/D32/S8 word comparisons."
+    },
+    {
+      "path": "Shaders/WallProductionIncludeV1c.shader",
+      "bytes": 1247,
+      "sha256": "029237323695ECEA201F91545FD3CEA2364298C14899C8B7C8303D90BA79CA20",
+      "purpose": "Real production CapturedProgram include and frozen source-authored raster states."
+    },
+    {
+      "path": "Shaders/WallSeedProductionIncludeV1c.shader",
+      "bytes": 1045,
+      "sha256": "EEF91C64BBFF48A6A028BEEE36A5867581F73B461B13F6861E7CF63E4ECBB6FF",
+      "purpose": "Actually verified R32_UInt plus D32S8 seed with unchanged source words."
+    },
+    {
+      "path": "Shaders/WallPackedUploadProductionIncludeV1c.shader",
+      "bytes": 878,
+      "sha256": "BAEF0DDD184F0894A491C828E331DC8129ABBAA07A31530A9CFA040FAD36CFC4",
+      "purpose": "Actually verified packed R11/R10 source word import."
+    },
+    {
+      "path": "Shaders/WallReadbackProductionIncludeV1c.compute",
+      "bytes": 723,
+      "sha256": "C07140A9658DF66AA9EA962C1F331FE846965B941D9AB39452E46DCC6F20A459",
+      "purpose": "Scalar depth and uint stencil aspect to physical uint32 readback."
+    },
+    {
+      "path": "check_wall_production_include_same_input.py",
+      "bytes": 7301,
+      "sha256": "C37F4D138A4AFFDA6F382A58500DB0E03089FEA6BFA3722D9FEF805AD99067A8",
+      "purpose": "Independent config/file/source-closure and zero-tolerance raw-word checker."
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+#pragma kernel DumpNative
+#pragma kernel DumpDepthOnly
+#pragma only_renderers d3d11
+Texture2D<float> _NativeDepth;
+Texture2D<uint2> _NativeStencil;
+RWStructuredBuffer<uint> _NativeWords;
+int2 _Size;
+[numthreads(8,8,1)]
+void DumpNative(uint3 id : SV_DispatchThreadID)
+{
+    if(id.x >= (uint)_Size.x || id.y >= (uint)_Size.y) return;
+    uint i=id.y*(uint)_Size.x+id.x;
+    _NativeWords[2*i]=asuint(_NativeDepth.Load(int3(id.xy,0)));
+    _NativeWords[2*i+1]=_NativeStencil.Load(int3(id.xy,0)).y&255u;
+}
+[numthreads(8,8,1)]
+void DumpDepthOnly(uint3 id : SV_DispatchThreadID)
+{
+    if(id.x >= (uint)_Size.x || id.y >= (uint)_Size.y) return;
+    _NativeWords[id.y*(uint)_Size.x+id.x]=asuint(_NativeDepth.Load(int3(id.xy,0)));
+}

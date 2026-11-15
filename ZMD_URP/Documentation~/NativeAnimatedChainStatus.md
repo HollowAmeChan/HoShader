@@ -28,6 +28,7 @@
 | Floor87 真 Unity 顶点输出 | 4 vertices ×19 个输出字，双 sentinel 全同原生 SO。 |
 | Floor87 当前实际资源 | 6 个完整 GPU CB、VB0 和显式传入的两张 GPU BC7 全部 13 mips，逐字等于原输入。插件回调时 PS SRV 已被 Unity 清空；注册纹理不是“观察到的 draw 时 SRV 绑定”。 |
 | Floor87 片元 | 原生参考漏绑原始 PS 实际使用的 Base s2。补全 ABI 后，完整原程序对实际 Unity 的 R32 RGBA、R11 HDR、motion、D32、S8 全部逐字相同；新 Unity V17 回归与当前动画帧 afterWall→after87 的 R11/DS 额外控制也通过。详见 [NativeFloor87PhysicalParity](NativeFloor87PhysicalParity.md)。 |
+| Wall86 | 99 个局部/静态浮点精度声明修正后，原 VS SO、原生光栅、Unity 光栅和真实生产 include 回归均严格通过。生产 include 的初始种子及最终 HDR/D32/S8 共 32,768,000 字零差；现有历史三帧配置未原地修改，新动态配置须重新运行。详见 [NativeWallPhysicalParity](NativeWallPhysicalParity.md)。 |
 | Capsules | 当前真实骨骼驱动链已执行；原静态方向 22 个数值字、原 cull/filter/order 的资格仍未闭合。 |
 
 这些独立顶点门禁只排除各自固定输入下的 IA、骨骼、VS 算术和 flat transport；它们不证明片元插值、纹理采样、所有动态姿态或完整画面。
