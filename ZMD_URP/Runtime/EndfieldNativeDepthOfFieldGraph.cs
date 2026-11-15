@@ -191,6 +191,17 @@ namespace HoShader.ZMDURP
         }
 
         /// <summary>
+        /// Read-only preflight of the existing graph and six explicit inputs.
+        /// This performs the same checks as Record without changing counters,
+        /// bindings, resources or command buffers. Repeat before graph publication.
+        /// </summary>
+        public void Validate(Inputs inputs)
+        {
+            if (disposed) throw new ObjectDisposedException(nameof(EndfieldNativeDepthOfFieldGraph));
+            ValidateInputs(inputs); ValidateOutputs();
+        }
+
+        /// <summary>
         /// Record after all six inputs exist for this camera. Retain this graph, inputs
         /// and any diagnostic observer resources until GPU execution completes.
         /// The optional observer records after each dispatch; the graph itself performs
@@ -201,7 +212,7 @@ namespace HoShader.ZMDURP
         {
             if (disposed) throw new ObjectDisposedException(nameof(EndfieldNativeDepthOfFieldGraph));
             if (commands == null) throw new ArgumentNullException(nameof(commands));
-            ValidateInputs(inputs); ValidateOutputs();
+            Validate(inputs);
             LastBindingCount = 0; LastDispatchCount = 0; Array.Clear(bindings, 0, bindings.Length);
             for (int n = 0; n < prepared.Length; n++)
             {

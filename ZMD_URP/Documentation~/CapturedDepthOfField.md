@@ -232,3 +232,7 @@ This closes the production command scheduler under the six controlled input/prof
 | `Research/NativeDoFGraphCheckpointV2_20261115/NativeDoFGraph-20261115-101639-953-v2-independent-audit-v2.json` | `216832D090537D228FD213191FEF6781BF142C2A51E2806D8EB59238A0B5CA14` |
 
 Entry point: `HoShader.ZMD.Tests.EndfieldNativeDepthOfFieldGraphChecks.Run`; arguments: `-endfieldNativeDoFGraphManifest` and `-endfieldNativeDoFGraphOutput`. Use the v2 manifest, a fresh output directory and the isolated test project, run serially. The v1 failed report and its original manifest remain retained.
+
+### Optional URP17 Feature checkpoint
+
+The later v3 Graph adds a read-only `Validate(Inputs)` that reuses the existing Record input/output checks; numerical commands and all five compute assets are unchanged. The optional Universal assembly now schedules the graph through an actual RendererFeature, declares resource access, and publishes a current-graph product only after preflight and pass configuration. Its six controlled chains and downstream117 reads passed actual GPU and independent raw/CSV verification, together with18 pre-registration API negatives and registered-dispose/rearm controls. Real depth/motion/history and scene visual acceptance remain pending. The registration-exception boundary, caller lifetime contract, exact source/report identities and rerun command are documented in [NativeDepthOfFieldFeature.md](NativeDepthOfFieldFeature.md).

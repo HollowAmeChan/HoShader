@@ -8,6 +8,8 @@
 
 景深的原107–117十一核及连续GPU链之后，生产 `EndfieldNativeDepthOfFieldGraph.Record` 也已完成实际数值验收：6次记录、66次dispatch、90份原格式raw逐字节相同，112/114保留同UAV，108/117复用同scene，24项非法输入在记录命令前拒绝。它是纯runtime调度器，尚不代替相机深度/运动/历史生产者，也不自动启用Renderer Feature。packed R11的D3D11 `Sample` 查询假阴性经过独立存储探针与实际采样定位，仅对该平台/格式保留窄例外；不降低raw比较要求。实际报告和独审见 [CapturedDepthOfField.md](CapturedDepthOfField.md)。
 
+可选 `HoShader.ZMDURP.Universal` 程序集现提供 `EndfieldNativeDepthOfFieldRendererFeature`：显式一次性相机submission、输入/十四个target的RenderGraph访问声明、当前图内product和下游读取。实际六链/90份原格式输出及六份下游117均逐raw相同，18项构造/Arm/Declare错误在登记前拒绝；登记后配置异常且没有执行回调时的保守资源保留仍是开放边界。真实深度/运动/历史仍由调用方提供，见 [NativeDepthOfFieldFeature.md](NativeDepthOfFieldFeature.md)。
+
 **2026-11-15 优先级更新：按用户要求暂缓投射阴影。** 实际隔离预览已关闭所有 renderer 的投射、所有灯光的阴影及 URP 主/附加光阴影支持，保留包内原生 caster pass 和外部输入接口。角色 atlas G、选择性接收、overlay、punctual shadow 等留作后续 HoURP 适配/独立 producer 待办；不能把所有阴影都笼统归为必须新加 Feature。当前先校正实际使用的贴图/通道、颜色、法线、高光和自发光。主体材质已补回 HairT，10 个实例的 50 个所选 Forward 采样槽绑定/ST 全匹配；此数是数据/消费者覆盖，不是效果全部可见。见 [SurfaceChannelCoverage.md](SurfaceChannelCoverage.md) 及 [OriginalTangentsAndHairT.md](OriginalTangentsAndHairT.md)。
 
 2026-11-15 的实际展示页抓帧补充：面罩确实进入角色及附加光 atlas，但两种 ScreenSpaceShadowResolve 的实际输入 `DirectionalShadowParams2=(0,0,1,1)` 将 scene R 强制为1。包提供默认关闭的 profile 分支，由隔离导入器核验证据后启用；runtime 检查有限值与非空来源字符串。不能把它等同于禁用面罩 caster 或把角色 G 清成1。详见 [CapturedMenuShadowAudit.md](CapturedMenuShadowAudit.md)。
@@ -70,7 +72,7 @@
 | 地板基础材质/SDF | 原54/87完整PS、原VS、4v6i/两张BC7全部mip已在Unity实际运行；确认原VP已含负Y。正确IdentityRows下camera/direct逐bit相同，九MRT对原native固定容差全部通过；早期重复反射造成的20,770超限现场保留，见 [NativeFloorCameraTransport.md](NativeFloorCameraTransport.md) | 材质消费者不需Feature；当前只通过固定捕获basis。authored opaque/ZWrite/LEqual/CullBack已解析，live状态/自由相机及组合scene分别验收。缺失scattering 3D输入保持接口，开启而缺资源时拒绝 |
 | 地面投影/脚AO | 原68/69 producer→105 receiver已对应；生产raster在三个受控row的12,288,000个SH分量、全部packed输入与half-depth逐raw相同，见 [NativeVisibilitySHRaster.md](NativeVisibilitySHRaster.md)；当前cast仍关 | 仍需真实depth/normal、场景stencil、动态骨骼到capsule CPU repack与Ho调度。固定raw输入的producer通过不等于真实脚AO已接入，不能用普通SSAO代替 |
 | 调色/Bloom | 当前角色HDR已真正接入17级R11→原352；新source上两套LUT的全部中间与encoded输出逐字节相等于重新执行的原DXBC，见 [NativeBloomDisplay.md](NativeBloomDisplay.md) | 已有固定尺寸可选GPU调度；原sampler、LUT winner和同帧游戏视觉未验收，基础材质仍零Feature |
-| 景深 | 原107–117十一核单核检查之后，六条连续GPU链66dispatch/90输出也逐raw相同；120条producer SRV直接绑定实际GPU结果、114与112同UAV、117与108复用同scene对象。far CoC区间9–20，见 [CapturedDepthOfField.md](CapturedDepthOfField.md) | 适合可选专用Feature。下一步先提取运行时Record并重验90输出，再接真实深度/运动/历史与后期调度；受控替代格式不代表原资源，不能称场景景深或游戏整帧通过 |
+| 景深 | 原107–117十一核、连续GPU链、runtime Graph.Record及可选URP17 Feature都已用六组受控输入完成66dispatch/90输出逐raw对照；Feature另验证下游117、18项登记前拒绝与相机隔离，见 [NativeDepthOfFieldFeature.md](NativeDepthOfFieldFeature.md) | 继续接真实depth/water/motion/history、动态CB和当前HDR消费者；原far CoC区间9–20。受控替代格式不代表原资源，场景景深、所有异常生命周期与游戏整帧仍未验收 |
 
 ## 效果选择表
 
