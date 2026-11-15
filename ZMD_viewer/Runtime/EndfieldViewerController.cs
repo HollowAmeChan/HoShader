@@ -168,11 +168,7 @@ namespace HoShader.ZMD.Viewer
 
         public void ResetCamera()
         {
-            if (Controls == null) return;
-            Controls.useSourceOverview = Controls.sourceOverview != null;
-            if (Controls.sourceOverview != null)
-            { Controls.sourceOverview.useCapturedPose = false; Controls.sourceOverview.Apply(); }
-            else Controls.SetView(0);
+            Controls?.RestoreInitialCamera();
         }
 
         public void SetInterfaceVisible(bool visible)
@@ -270,7 +266,7 @@ namespace HoShader.ZMD.Viewer
             title = new Label("CHARACTER VIEWER") { name = "character-name" }; brand.Add(title);
             subtitle = new Label("") { name = "character-id" }; brand.Add(subtitle);
             var actions = Row(header);
-            ButtonIn(actions, "Reset camera  F", ResetCamera);
+            ButtonIn(actions, "Reset camera  F", ResetCamera).name = "camera-reset";
             ButtonIn(actions, "Settings", () => settings.style.display = settings.resolvedStyle.display == DisplayStyle.None ? DisplayStyle.Flex : DisplayStyle.None);
             ButtonIn(actions, "Hide UI  H", () => SetInterfaceVisible(false));
 
@@ -282,8 +278,7 @@ namespace HoShader.ZMD.Viewer
                 var picker = new DropdownField("Character", choices, Mathf.Clamp(selectedCharacter, 0, choices.Count - 1));
                 picker.RegisterValueChangedCallback(e => SelectCharacter(choices.IndexOf(e.newValue))); sidebar.Add(picker);
             }
-            search = new TextField { name = "motion-search", tooltip = "Search display names or original clip names" };
-            search.textEdition.placeholder = "Search motions...";
+            search = new TextField("Search") { name = "motion-search", tooltip = "Search display names or original clip names" };
             search.RegisterValueChangedCallback(e => { filter = e.newValue; RebuildMotionList(); }); sidebar.Add(search);
             category = new DropdownField("Category", new System.Collections.Generic.List<string> { "All" }, 0);
             category.RegisterValueChangedCallback(e => { group = e.newValue; RebuildMotionList(); }); sidebar.Add(category);

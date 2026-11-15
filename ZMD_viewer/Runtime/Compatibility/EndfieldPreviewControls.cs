@@ -37,25 +37,88 @@ namespace HoShader.ZMD.Tests
         Rect panel;
         static readonly string[] ViewNames = { "Full body [1]", "Portrait [2]", "Face [3]" };
 
+        sealed class CameraBaseline
+        {
+            public Camera camera;
+            public EndfieldSourceOverviewCamera source;
+            public bool overview, capturedPose, orthographic, physical;
+            public Vector3 position;
+            public Quaternion rotation;
+            public Vector2 lensShift, sensorSize;
+            public float yaw, pitch, distance, targetHeight, fieldOfView, aspect, nearClip, farClip, orthographicSize, focalLength;
+            public int selectedView;
+            public Camera.GateFitMode gateFit;
+        }
+
+        CameraBaseline initialCamera;
+
         void Start()
         {
             if (previewCamera == null) previewCamera = Camera.main;
             if (animator == null) animator = GetComponentInChildren<Animator>();
             if (cameraTarget == null && animator != null) cameraTarget = animator.transform;
             if (keyLight != null) lightYaw = keyLight.transform.eulerAngles.y;
-            if (previewCamera != null)
-            {
-                Vector3 offset = previewCamera.transform.position - FocusPosition();
-                if (offset.sqrMagnitude > .0001f)
-                {
-                    distance = offset.magnitude;
-                    yaw = Mathf.Atan2(offset.x, offset.z) * Mathf.Rad2Deg;
-                    pitch = Mathf.Asin(offset.y / distance) * Mathf.Rad2Deg;
-                }
-            }
+            CaptureInitialCamera();
             SetVisorVisible(visorVisible);
             initialized = true;
             PlayClip(selectedClip);
+        }
+
+        void CaptureInitialCamera()
+        {
+            if (previewCamera == null) previewCamera = Camera.main;
+            if (previewCamera == null || (initialCamera != null && initialCamera.camera == previewCamera)) return;
+            if (cameraTarget == null && animator != null) cameraTarget = animator.transform;
+            Vector3 offset = previewCamera.transform.position - FocusPosition();
+            if (offset.sqrMagnitude > .0001f)
+            {
+                distance = offset.magnitude;
+                yaw = Mathf.Atan2(offset.x, offset.z) * Mathf.Rad2Deg;
+                pitch = Mathf.Asin(Mathf.Clamp(offset.y / distance, -1f, 1f)) * Mathf.Rad2Deg;
+            }
+            // Cache the effective startup pose, including the same orbit/source update
+            // that will run each frame, so restoring it is stable on the next LateUpdate.
+            ApplyCameraPose();
+            initialCamera = new CameraBaseline
+            {
+                camera = previewCamera, source = sourceOverview,
+                overview = useSourceOverview, capturedPose = sourceOverview != null && sourceOverview.useCapturedPose,
+                yaw = yaw, pitch = pitch, distance = distance, targetHeight = targetHeight, selectedView = selectedView,
+                position = previewCamera.transform.position, rotation = previewCamera.transform.rotation,
+                fieldOfView = previewCamera.fieldOfView, aspect = previewCamera.aspect,
+                nearClip = previewCamera.nearClipPlane, farClip = previewCamera.farClipPlane,
+                orthographic = previewCamera.orthographic, orthographicSize = previewCamera.orthographicSize,
+                physical = previewCamera.usePhysicalProperties, lensShift = previewCamera.lensShift,
+                sensorSize = previewCamera.sensorSize, focalLength = previewCamera.focalLength, gateFit = previewCamera.gateFit
+            };
+        }
+
+        public void RestoreInitialCamera()
+        {
+            // A reset before Start safely initializes from the available scene camera;
+            // a missing camera is a no-op and may be captured when Start later binds it.
+            CaptureInitialCamera();
+            if (initialCamera == null || previewCamera == null) return;
+            var saved = initialCamera;
+            yaw = saved.yaw; pitch = saved.pitch; distance = saved.distance;
+            targetHeight = saved.targetHeight; selectedView = saved.selectedView;
+            useSourceOverview = saved.overview;
+            if (saved.source != null) saved.source.useCapturedPose = saved.capturedPose;
+            previewCamera.sensorSize = saved.sensorSize;
+            previewCamera.focalLength = saved.focalLength;
+            previewCamera.gateFit = saved.gateFit;
+            previewCamera.usePhysicalProperties = saved.physical;
+            previewCamera.lensShift = saved.lensShift;
+            previewCamera.orthographic = saved.orthographic;
+            previewCamera.orthographicSize = saved.orthographicSize;
+            previewCamera.nearClipPlane = saved.nearClip;
+            previewCamera.farClipPlane = saved.farClip;
+            previewCamera.fieldOfView = saved.fieldOfView;
+            if (saved.overview && saved.source != null && saved.source.fixedCapturePreviewAspectOverride > 0f)
+                previewCamera.aspect = saved.aspect;
+            else
+                previewCamera.ResetAspect();
+            previewCamera.transform.SetPositionAndRotation(saved.position, saved.rotation);
         }
 
         void Update()
@@ -97,6 +160,11 @@ namespace HoShader.ZMD.Tests
         void LateUpdate()
         {
             if (!initialized || previewCamera == null) return;
+            ApplyCameraPose();
+        }
+
+        void ApplyCameraPose()
+        {
             if (useSourceOverview && sourceOverview != null) { sourceOverview.Apply(); return; }
             Vector3 focus = FocusPosition();
             Vector3 direction = Quaternion.Euler(-pitch, yaw, 0f) * Vector3.forward;
@@ -149,6 +217,7 @@ namespace HoShader.ZMD.Tests
 
         public void SetView(int index)
         {
+            CaptureInitialCamera();
             useSourceOverview = false;
             if (previewCamera != null) previewCamera.ResetAspect();
             selectedView = Mathf.Clamp(index, 0, ViewNames.Length - 1);

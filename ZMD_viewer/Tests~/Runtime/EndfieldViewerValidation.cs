@@ -20,19 +20,27 @@ namespace HoShader.ZMD.Viewer.Tests
             public string id, screenshot;
             public bool played, finiteGeometry, correctState;
             public float boneTravel, observedSeconds, largestBounds;
-            public int sampledPoses;
+            public int sampledPoses, screenshotSettledFrames;
+        }
+        [Serializable] sealed class ButtonProof
+        {
+            public string action, button;
+            public bool attached, enabled, focused, navigationReceived, targetMatched, expectedState, passed;
+            public int callbackCount, firstFrame, finalFrame;
+            public float waitedSeconds;
         }
         [Serializable] sealed class Report
         {
-            public string schema = "zmd-viewer-player-validation-v1", unity, api, failure, scene, interfaceScreenshot, cleanScreenshot;
+            public string schema = "zmd-viewer-player-validation-v1", unity, api, failure, scene, interfaceScreenshot, cleanScreenshot, searchScreenshot, uiTargetDepthStencil;
             public bool passed, graphicsApiOverride, pausedTimeStable, scrubbed, speedApplied, stepped, looped, oneShotStopped, oneShotReplayed;
             public bool uiButtonsConnected, uiTimelineConnected;
             public bool nonLoopClipLooped, documentDisabledPlaybackLooped, documentLifecyclePreserved, controllerLifecyclePreserved, rebuiltButtonsConnected;
             public string manuallyLoopedClip;
             public float lifecycleTimeBefore, documentLifecycleTimeAfter, controllerLifecycleTimeAfter;
-            public bool searchFiltered, categoryFiltered, interfaceHidden, cameraReset, visorRestored, allCapabilitiesCurrent;
+            public bool searchFiltered, categoryFiltered, interfaceHidden, cameraReset, cameraAspectFollowsViewport, visorRestored, allCapabilitiesCurrent;
             public int frames, verifiedMotionCount, roleCasters, rimCasters, overlayDraws, aoCapsules, dofDispatches;
             public List<MotionProof> motions = new List<MotionProof>();
+            public List<ButtonProof> buttons = new List<ButtonProof>();
             public List<string> errors = new List<string>();
         }
         Report report;
@@ -92,14 +100,26 @@ namespace HoShader.ZMD.Viewer.Tests
             report.verifiedMotionCount = viewer.Character.definition.motions.Count(m => m.IsPlayable);
             Need(report.verifiedMotionCount >= 24, "Expected all 24 standalone source takes.");
             sceneTarget = new RenderTexture(1600, 900, 24, RenderTextureFormat.ARGB32) { name = "Viewer scene verification" };
-            uiTarget = new RenderTexture(1600, 900, 0, RenderTextureFormat.ARGB32) { name = "Viewer UI verification" };
+            // UI Toolkit's rounded/overflow clipping writes stencil masks. A
+            // color-only target can expose those masks as solid white rectangles.
+            uiTarget = new RenderTexture(1600, 900, 24, RenderTextureFormat.ARGB32) { name = "Viewer UI verification" };
             sceneTarget.Create(); uiTarget.Create();
+            report.uiTargetDepthStencil = uiTarget.depthStencilFormat.ToString();
+            Need(report.uiTargetDepthStencil.Contains("S8"), "UI verification requires a real stencil attachment.");
             camera.targetTexture = sceneTarget;
             camera.aspect = 1600f / 900;
             viewer.document.panelSettings.targetTexture = uiTarget;
             viewer.document.panelSettings.clearColor = true;
             viewer.document.panelSettings.colorClearValue = Color.clear;
             viewer.document.panelSettings.clearDepthStencil = true;
+            for (int i = 0; i < 2; i++) { Render(); yield return null; }
+            Vector3 defaultCameraPosition = camera.transform.position;
+            Quaternion defaultCameraRotation = camera.transform.rotation;
+            float defaultCameraFov = camera.fieldOfView, defaultCameraAspect = camera.aspect;
+            float defaultCameraNear = camera.nearClipPlane, defaultCameraFar = camera.farClipPlane;
+            Vector2 defaultCameraLensShift = camera.lensShift;
+            bool defaultSourceOverview = viewer.Controls.useSourceOverview;
+            bool defaultCapturedPose = viewer.Controls.sourceOverview != null && viewer.Controls.sourceOverview.useCapturedPose;
             var bones = viewer.Character.animator.GetComponentsInChildren<Transform>(true);
             var skins = viewer.Character.animator.GetComponentsInChildren<SkinnedMeshRenderer>(true).Where(s => s.sharedMesh != null).ToArray();
             var mesh = new Mesh();
@@ -137,6 +157,11 @@ namespace HoShader.ZMD.Viewer.Tests
                     }
                     Need(proof.correctState && proof.observedSeconds > .05f && proof.boneTravel > .00001f && proof.finiteGeometry && proof.largestBounds < 10f,
                         "Runtime motion or geometry failed: " + proof.id);
+                    // A seek submitted in Update can precede the ordinary animation /
+                    // skin update. Read a fresh draw after stable paused frames rather
+                    // than treating the target from the seek's own frame as final.
+                    for (int f = 0; f < 2; f++) { Render(); yield return null; proof.screenshotSettledFrames++; }
+                    Render();
                     proof.screenshot = "motion-" + m.ToString("00") + ".png";
                     SaveScene(Path.Combine(output, proof.screenshot));
                     report.motions.Add(proof);
@@ -195,17 +220,20 @@ namespace HoShader.ZMD.Viewer.Tests
             for (int i = 0; i < 4; i++) { Render(); yield return null; }
             var root = viewer.document.rootVisualElement;
             viewer.SetPaused(true);
-            Submit(root.Q<Button>("play-toggle"));
-            bool playConnected = !viewer.Controls.paused;
-            Submit(root.Q<Button>("play-toggle"));
-            bool pauseConnected = viewer.Controls.paused;
-            Submit(root.Q<Button>("motion-1"));
-            report.uiButtonsConnected = playConnected && pauseConnected && viewer.SelectedMotion == 1;
+            foreach (var instruction in SubmitAndWait(root.Q<Button>("play-toggle"), "initial-play", () => !viewer.Controls.paused)) yield return instruction;
+            bool playConnected = report.buttons.Last().passed;
+            foreach (var instruction in SubmitAndWait(root.Q<Button>("play-toggle"), "initial-pause", () => viewer.Controls.paused)) yield return instruction;
+            bool pauseConnected = report.buttons.Last().passed;
+            foreach (var instruction in SubmitAndWait(root.Q<Button>("motion-1"), "select-motion-1", () => viewer.SelectedMotion == 1)) yield return instruction;
+            report.uiButtonsConnected = playConnected && pauseConnected && report.buttons.Last().passed;
             viewer.SetPaused(true);
             root.Q<Slider>("timeline").value = .42f;
             report.uiTimelineConnected = Mathf.Abs(viewer.NormalizedTime - .42f) < .002f;
             var search = root.Q<TextField>("motion-search"); search.value = "uiteam";
             report.searchFiltered = root.Query<Button>(className: "motion-item").ToList().Count == 4;
+            for (int f = 0; f < 4; f++) { Render(); yield return null; }
+            report.searchScreenshot = "viewer-search.png";
+            SaveComposite(Path.Combine(output, report.searchScreenshot));
             search.value = "does-not-exist";
             report.searchFiltered &= root.Query<Button>(className: "motion-item").ToList().Count == 0;
             search.value = "";
@@ -232,12 +260,12 @@ namespace HoShader.ZMD.Viewer.Tests
             report.documentLifecycleTimeAfter = viewer.NormalizedTime;
             report.documentLifecyclePreserved = PreservedState(root, lifecycleMotion, lifecycleLoop,
                 report.lifecycleTimeBefore, lifecycleSpeed);
-            Submit(root.Q<Button>("play-toggle"));
-            bool documentPlayConnected = !viewer.Controls.paused;
+            foreach (var instruction in SubmitAndWait(root.Q<Button>("play-toggle"), "document-rebuilt-play", () => !viewer.Controls.paused)) yield return instruction;
+            bool documentPlayConnected = report.buttons.Last().passed;
             for (int i = 0; i < 3; i++) { Render(); yield return null; }
             bool documentTimeAdvanced = viewer.NormalizedTime > report.lifecycleTimeBefore;
-            Submit(root.Q<Button>("play-toggle"));
-            report.rebuiltButtonsConnected = documentPlayConnected && documentTimeAdvanced && viewer.Controls.paused;
+            foreach (var instruction in SubmitAndWait(root.Q<Button>("play-toggle"), "document-rebuilt-pause", () => viewer.Controls.paused)) yield return instruction;
+            report.rebuiltButtonsConnected = documentPlayConnected && documentTimeAdvanced && report.buttons.Last().passed;
             viewer.Seek(report.lifecycleTimeBefore);
             viewer.enabled = false;
             for (int i = 0; i < 3; i++) { Render(); yield return null; }
@@ -248,13 +276,49 @@ namespace HoShader.ZMD.Viewer.Tests
             report.controllerLifecycleTimeAfter = viewer.NormalizedTime;
             report.controllerLifecyclePreserved = disabledButtonsRemoved && PreservedState(root,
                 lifecycleMotion, lifecycleLoop, report.lifecycleTimeBefore, lifecycleSpeed);
-            Submit(root.Q<Button>("play-toggle"));
-            bool controllerPlayConnected = !viewer.Controls.paused;
+            foreach (var instruction in SubmitAndWait(root.Q<Button>("play-toggle"), "controller-rebuilt-play", () => !viewer.Controls.paused)) yield return instruction;
+            bool controllerPlayConnected = report.buttons.Last().passed;
             for (int i = 0; i < 3; i++) { Render(); yield return null; }
             bool controllerTimeAdvanced = viewer.NormalizedTime > report.lifecycleTimeBefore;
-            Submit(root.Q<Button>("play-toggle"));
-            report.rebuiltButtonsConnected &= controllerPlayConnected && controllerTimeAdvanced && viewer.Controls.paused;
-            viewer.Controls.SetView(2); viewer.ResetCamera(); report.cameraReset = viewer.Controls.useSourceOverview;
+            foreach (var instruction in SubmitAndWait(root.Q<Button>("play-toggle"), "controller-rebuilt-pause", () => viewer.Controls.paused)) yield return instruction;
+            report.rebuiltButtonsConnected &= controllerPlayConnected && controllerTimeAdvanced && report.buttons.Last().passed;
+            viewer.Controls.SetView(2);
+            camera.fieldOfView = defaultCameraFov * .7f;
+            camera.lensShift = new Vector2(.12f, -.08f);
+            for (int i = 0; i < 2; i++) { Render(); yield return null; }
+            foreach (var instruction in SubmitAndWait(root.Q<Button>("camera-reset"), "camera-reset", () =>
+                viewer.Controls.useSourceOverview == defaultSourceOverview
+                && Vector3.Distance(camera.transform.position, defaultCameraPosition) < .00001f
+                && Quaternion.Angle(camera.transform.rotation, defaultCameraRotation) < .001f
+                && Mathf.Abs(camera.fieldOfView - defaultCameraFov) < .0001f
+                && Vector2.Distance(camera.lensShift, defaultCameraLensShift) < .0001f)) yield return instruction;
+            for (int i = 0; i < 2; i++) { Render(); yield return null; }
+            report.cameraReset = report.buttons.Last().passed && viewer.Controls.useSourceOverview == defaultSourceOverview
+                && Vector3.Distance(camera.transform.position, defaultCameraPosition) < .00001f
+                && Quaternion.Angle(camera.transform.rotation, defaultCameraRotation) < .001f
+                && Mathf.Abs(camera.fieldOfView - defaultCameraFov) < .0001f
+                && Mathf.Abs(camera.aspect - defaultCameraAspect) < .0001f
+                && Mathf.Abs(camera.nearClipPlane - defaultCameraNear) < .0001f
+                && Mathf.Abs(camera.farClipPlane - defaultCameraFar) < .0001f
+                && Vector2.Distance(camera.lensShift, defaultCameraLensShift) < .0001f
+                && viewer.Controls.sourceOverview.useCapturedPose == defaultCapturedPose;
+            var squareTarget = new RenderTexture(800, 800, 24, RenderTextureFormat.ARGB32);
+            var wideTarget = new RenderTexture(1200, 800, 24, RenderTextureFormat.ARGB32);
+            squareTarget.Create(); wideTarget.Create();
+            camera.targetTexture = squareTarget;
+            viewer.Controls.SetView(2);
+            foreach (var instruction in SubmitAndWait(root.Q<Button>("camera-reset"), "camera-reset-resized-viewport", () =>
+                Mathf.Abs(camera.aspect - 1f) < .0001f
+                && Vector3.Distance(camera.transform.position, defaultCameraPosition) < .00001f
+                && Mathf.Abs(camera.fieldOfView - defaultCameraFov) < .0001f)) yield return instruction;
+            report.cameraAspectFollowsViewport = report.buttons.Last().passed;
+            camera.targetTexture = wideTarget;
+            yield return null;
+            report.cameraAspectFollowsViewport &= Mathf.Abs(camera.aspect - 1.5f) < .0001f;
+            camera.targetTexture = sceneTarget;
+            yield return null;
+            report.cameraAspectFollowsViewport &= Mathf.Abs(camera.aspect - 1600f / 900f) < .0001f;
+            squareTarget.Release(); wideTarget.Release(); Destroy(squareTarget); Destroy(wideTarget);
             viewer.Controls.SetVisorVisible(false); viewer.Controls.SetVisorVisible(true);
             report.visorRestored = viewer.Controls.visorVisible && viewer.Controls.optionalVisorRenderers.Where(r => r != null).All(r => r.enabled || r.sharedMaterials.Any(m => m != null && m.HasProperty("_MaterialType") && m.GetFloat("_MaterialType") == 5f && !(m.HasProperty("_OverlayNative") && m.GetFloat("_OverlayNative") > .5f)));
             viewer.SetInterfaceVisible(false);
@@ -286,7 +350,8 @@ namespace HoShader.ZMD.Viewer.Tests
             Need(report.uiButtonsConnected && report.uiTimelineConnected, "Actual UI button/slider callbacks failed.");
             Need(report.documentLifecyclePreserved && report.controllerLifecyclePreserved && report.rebuiltButtonsConnected,
                 "UI/Controller recreation lost playback state, control state, or actual button callbacks.");
-            Need(report.searchFiltered && report.categoryFiltered && report.interfaceHidden && report.cameraReset && report.visorRestored, "Viewer interface behavior failed.");
+            Need(report.searchFiltered && report.categoryFiltered && report.interfaceHidden && report.cameraReset
+                && report.cameraAspectFollowsViewport && report.visorRestored, "Viewer interface behavior failed.");
             Need(report.allCapabilitiesCurrent, "Migrated scene lost current-frame rendering capabilities.");
         }
 
@@ -337,10 +402,51 @@ namespace HoShader.ZMD.Viewer.Tests
                 && loopControl != null && loopControl.value == expectedLoop && speedControl != null && speedControl.value == expectedSpeed
                 && root.Q<Button>("play-toggle") != null;
         }
-        static void Submit(Button button)
+        IEnumerable<object> SubmitAndWait(Button button, string action, Func<bool> expectedState)
         {
-            Need(button != null, "Expected actual runtime Button.");
-            using (var submit = NavigationSubmitEvent.GetPooled()) button.SendEvent(submit);
+            var proof = new ButtonProof { action = action, button = button?.name, firstFrame = Time.frameCount };
+            report.buttons.Add(proof);
+            Need(button != null, "Expected actual runtime Button for " + action);
+            proof.attached = button.panel != null;
+            proof.enabled = button.enabledInHierarchy;
+            Need(proof.attached && proof.enabled, "Runtime Button is detached or disabled for " + action);
+            button.Focus();
+            EventCallback<NavigationSubmitEvent> observeNavigation = evt =>
+            {
+                proof.navigationReceived = true;
+                proof.targetMatched = evt.target == button;
+            };
+            Action observeClick = () => proof.callbackCount++;
+            button.RegisterCallback(observeNavigation, TrickleDown.TrickleDown);
+            button.clicked += observeClick;
+            double started = Time.realtimeSinceStartupAsDouble;
+            try
+            {
+                // In Unity 6000.3, VisualElement.SendEvent forwards to its panel;
+                // it does not set the event target to the receiving element.
+                // An untargeted navigation event goes to the focused element/root.
+                using (var submit = NavigationSubmitEvent.GetPooled())
+                {
+                    submit.target = button;
+                    button.SendEvent(submit);
+                }
+                do
+                {
+                    Render(); yield return null;
+                    proof.expectedState = expectedState();
+                }
+                while (!(proof.navigationReceived && proof.targetMatched && proof.callbackCount == 1 && proof.expectedState)
+                    && Time.realtimeSinceStartupAsDouble - started < 1d);
+                proof.focused = button.focusController?.focusedElement == button;
+                proof.passed = proof.navigationReceived && proof.targetMatched && proof.callbackCount == 1 && proof.expectedState;
+            }
+            finally
+            {
+                button.UnregisterCallback(observeNavigation, TrickleDown.TrickleDown);
+                button.clicked -= observeClick;
+                proof.finalFrame = Time.frameCount;
+                proof.waitedSeconds = (float)(Time.realtimeSinceStartupAsDouble - started);
+            }
         }
         static void Need(bool condition, string error) { if (!condition) throw new InvalidOperationException(error); }
         void OnLog(string message, string trace, LogType type)

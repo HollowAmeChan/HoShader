@@ -13,7 +13,7 @@ Label { white-space: normal; }
 #motion-panel { top: 126px; left: 24px; bottom: 174px; width: 274px; min-height: 180px; }
 #section-heading, #settings-heading { font-size: 11px; letter-spacing: 1px; color: rgb(207,211,164); margin-bottom: 11px; }
 #motion-search { margin-bottom: 8px; min-height: 29px; }
-TextField > .unity-text-field__input { background-color: rgb(13,18,24); color: rgb(235,237,240); padding: 7px; border-radius: 3px; }
+#motion-search .unity-text-field__input { background-image: none; background-color: rgb(13,18,24); color: rgb(235,237,240); padding: 7px; border-radius: 3px; }
 .unity-base-popup-field__input { background-color: rgb(43,48,54); color: rgb(235,237,240); min-height: 27px; padding-left: 7px; }
 .unity-base-field__label { min-width: 67px; color: rgb(181,189,197); }
 #motion-count { font-size: 10px; color: rgb(143,154,164); margin-top: 9px; margin-bottom: 8px; }
