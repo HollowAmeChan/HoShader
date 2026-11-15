@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('Build','Open','CapturedPreviewChecks','NativeDisplay','NativeDisplayChecks','NativeDisplayScreenChecks','NativeDisplayPlayChecks','Player','CheckPlayer','MaterialChecks','NativeBodyChecks','NativeMaterialChecks','NativePostChecks','NativePost352Checks','NativeBloomChecks','NativeBloomChainChecks','NativeBloomDisplayChecks','NativeBloomDisplayPlayChecks','NativeWallBloomPlayChecks','NativeDoFChecks','NativeDoF111Checks','NativeDoFNearChecks','NativeDoF114Checks','NativeDoFFarChecks','NativeDoFFullChainChecks','NativeDoFGraphChecks','NativeDoFFeatureChecks','NativeDoFNativeViewsChecks','NativeRoleShadowChecks','NativeMenuWallChecks','NativeMenuFloorChecks','NativeCapturedFloorChecks','NativeFloorCameraTransport','NativeFloorCameraBasis','NativeWallCameraBasis','NativeVisibilitySHChecks','NativeCapturedWallChecks','NativeWallSceneStudy','NativeWallBloomStudy','NativeStageImport','NativeStageChecks','Reference')][string]$Action='Build',
+    [ValidateSet('Build','Formal','Open','CapturedPreviewChecks','NativeDisplay','NativeDisplayChecks','NativeDisplayScreenChecks','NativeDisplayPlayChecks','Player','CheckPlayer','MaterialChecks','NativeBodyChecks','NativeMaterialChecks','NativePostChecks','NativePost352Checks','NativeBloomChecks','NativeBloomChainChecks','NativeBloomDisplayChecks','NativeBloomDisplayPlayChecks','NativeWallBloomPlayChecks','NativeDoFChecks','NativeDoF111Checks','NativeDoFNearChecks','NativeDoF114Checks','NativeDoFFarChecks','NativeDoFFullChainChecks','NativeDoFGraphChecks','NativeDoFFeatureChecks','NativeDoFNativeViewsChecks','NativeRoleShadowChecks','NativeMenuWallChecks','NativeMenuFloorChecks','NativeCapturedFloorChecks','NativeFloorCameraTransport','NativeFloorCameraBasis','NativeWallCameraBasis','NativeVisibilitySHChecks','NativeCapturedWallChecks','NativeWallSceneStudy','NativeWallBloomStudy','NativeStageImport','NativeStageChecks','Reference')][string]$Action='Build',
     [string]$Unity='C:\Program Files\Unity\Hub\Editor\6000.3.15f1\Editor\Unity.exe',
     [string]$Source='D:\BaiduNetdiskDownload\女管42和伊冯解包动画\ENDMINF',
     [string]$Project='',
@@ -51,11 +51,47 @@ $repository=Split-Path $package -Parent
 $tests=Join-Path $repository 'Tests~\ZMD_URP'
 if([string]::IsNullOrWhiteSpace($Project)){$Project=Join-Path $tests 'UnityProject'}
 if(!(Test-Path -LiteralPath $Unity)){throw "Unity executable not found: $Unity"}
+if($Action -eq 'Formal'){
+    $Project=[IO.Path]::GetFullPath($Project)
+    if(!(Test-Path -LiteralPath (Join-Path $Project 'Assets\EndfieldPreview\EndministratorPreview.unity'))){throw 'Build the local preview scene first.'}
+    $existingUnity=Get-CimInstance Win32_Process -Filter "Name='Unity.exe'" | Where-Object {
+        $_.CommandLine -notmatch '(?i)-adb2\b' -and $_.CommandLine -match [regex]::Escape($Project)
+    }
+    if($existingUnity){throw "The isolated project is already running (Unity PID $($existingUnity.ProcessId -join ', '))."}
+    $output=if([string]::IsNullOrWhiteSpace($CaptureOutput)){Join-Path $Project ('TestResults\FormalPreview-'+(Get-Date -Format 'yyyyMMdd-HHmmss-fff'))}else{[IO.Path]::GetFullPath($CaptureOutput)}
+    if(Test-Path -LiteralPath $output){throw "Preserve historical results: $output"}
+    Copy-Item -LiteralPath (Join-Path $tests 'Editor\EndfieldFormalPreviewUpgrade.cs'),(Join-Path $tests 'Editor\EndfieldGridFarStageIntegration.cs'),(Join-Path $tests 'Editor\EndfieldOriginalStageIntegration.cs') -Destination (Join-Path $Project 'Assets\Editor') -Force
+    Copy-Item -LiteralPath (Join-Path $tests 'Shaders\EndfieldMenuStage.shader') -Destination (Join-Path $Project 'Assets\Shaders') -Force
+    Copy-Item -LiteralPath (Join-Path $tests 'Runtime\EndfieldMc1Preview.cs') -Destination (Join-Path $Project 'Assets') -Force
+    $log=Join-Path $Project 'formal-preview.log'
+    $arguments=@('-batchmode','-force-d3d11','-projectPath',('"'+$Project+'"'),'-executeMethod','HoShader.ZMD.Tests.EndfieldFormalPreviewUpgrade.Run','-endfieldFormalOutput',('"'+$output+'"'),'-logFile',('"'+$log+'"'))
+    $process=Start-Process -FilePath $Unity -ArgumentList $arguments -WindowStyle Hidden -PassThru -Wait
+    if($process.ExitCode -ne 0){throw "Formal preview failed ($($process.ExitCode)); inspect $log"}
+    Write-Output "Formal scene saved and rendered. Results: $output"
+    exit
+}
+if($Action -eq 'Player'){
+    if(!(Test-Path -LiteralPath (Join-Path $Project 'Assets\EndfieldPreview\EndministratorPreview.unity'))){throw 'Build the local preview scene first.'}
+    $running=Get-CimInstance Win32_Process -Filter "Name='Unity.exe'" | Where-Object {$_.CommandLine -match [regex]::Escape($Project)}
+    if($running){throw 'The isolated preview project is already running.'}
+    Copy-Item -LiteralPath (Join-Path $tests 'Editor\EndfieldPlayerBuild.cs') -Destination (Join-Path $Project 'Assets\Editor') -Force
+    Copy-Item -LiteralPath (Join-Path $tests 'Runtime\EndfieldPlayerValidation.cs'),(Join-Path $tests 'Runtime\EndfieldMc1Preview.cs') -Destination (Join-Path $Project 'Assets') -Force
+    $log=Join-Path $Project 'endfield-player.log'
+    $arguments=@('-batchmode','-quit','-force-d3d11','-projectPath',('"'+$Project+'"'),'-executeMethod','HoShader.ZMD.Tests.EndfieldPlayerBuild.Build','-logFile',('"'+$log+'"'))
+    $process=Start-Process -FilePath $Unity -ArgumentList $arguments -WindowStyle Hidden -PassThru -Wait
+    if($process.ExitCode -ne 0){throw "Player build failed ($($process.ExitCode)); inspect $log"}
+    Write-Output "Built the saved formal scene. Report: $(Join-Path $Project 'TestResults\Player\player-build.json')"
+    exit
+}
 if($Action -eq 'CheckPlayer'){
     $exe=Join-Path $Project 'TestResults\Player\EndfieldPreview.exe'
     if(!(Test-Path -LiteralPath $exe)){throw 'Build the Player action first.'}
-    $process=Start-Process -FilePath $exe -ArgumentList @('--endfield-check','-force-d3d11','-screen-fullscreen','0','-screen-width','1280','-screen-height','720','-logFile',(Join-Path $Project 'player-check.log')) -WorkingDirectory $Project -WindowStyle Hidden -PassThru -Wait
+    $output=if([string]::IsNullOrWhiteSpace($CaptureOutput)){Join-Path $Project ('TestResults\PlayerValidation-'+(Get-Date -Format 'yyyyMMdd-HHmmss-fff'))}else{[IO.Path]::GetFullPath($CaptureOutput)}
+    if(Test-Path -LiteralPath $output){throw "Preserve historical results: $output"}
+    New-Item -ItemType Directory -Path $output | Out-Null
+    $process=Start-Process -FilePath $exe -ArgumentList @('--endfield-check','--endfield-report',('"'+(Join-Path $output 'player-validation.json')+'"'),'-batchmode','-force-d3d11','-screen-fullscreen','0','-screen-width','1280','-screen-height','720','-logFile',('"'+(Join-Path $output 'player-check.log')+'"')) -WorkingDirectory $Project -WindowStyle Hidden -PassThru -Wait
     if($process.ExitCode -ne 0){throw "Player validation failed: $($process.ExitCode)"}
+    Write-Output "Player validation results: $output"
     exit
 }
 if($Action -eq 'Open'){
@@ -488,3 +524,8 @@ if($Action -eq 'Player'){$arguments+='-quit'}
 $process=Start-Process -FilePath $Unity -ArgumentList $arguments -WindowStyle Hidden -PassThru -Wait
 if($process.ExitCode -ne 0){throw "Unity failed ($($process.ExitCode)); inspect $log"}
 Write-Output "Finished $Action. Project: $Project. Log: $log"
+if($Action -eq 'Build'){
+    # The material preparation is followed by the one supported scene chain.
+    # Native raw-program runners remain explicit tests, never a second product.
+    & $PSCommandPath -Action Formal -Unity $Unity -Project $Project
+}

@@ -1,10 +1,31 @@
 # 独立渲染扩展接入表
 
-调研日期：2026-11-14。本文用于选择后续接入方案；“本机有实现”仅表示读到相应生产者、消费者或契约源码，**不表示 ZMD 材质已接入或通过视觉验证**。材质原生公式、资源导入、运行时参数发布和额外渲染阶段分别验收，不能以其中一项替代另一项。
+调研始于 2026-11-14，正式链状态更新于 2026-11-15。下方分别记录当前接入和历史研究；“本机有实现”仅表示读到源码，**不表示 ZMD 材质已接入或通过视觉验证**。材质原生公式、资源导入、运行时参数发布和额外渲染阶段分别验收，不能以其中一项替代另一项。
 
 ## 当前边界
 
-**2026-11-15用户更正后的交付目标：一套终末地专用材质和正式渲染链，需要的Renderer Feature直接作为依赖。** 不再将零Feature适配和原程序研究回放维护为两套交付方案；原DXBC回放仅作测试基准。优先复用HoURP的RenderGraph、深度/法线及renderer-list调度接口，按原资源语义做必要适配。先前关闭cast且效果较好的场景保留为视觉基线，验证后的生产者须接回同一正式材质与预览。面罩、头发和角色的选择性投射/接收需明确验证，不直接恢复全局cast来替代原逻辑。Warfarin Studio的具体设计对照见 [WarfarinStudioReference](WarfarinStudioReference.md)；该方向说明不代表目前已完成运行时合并。
+**只交付一套终末地专用 Character 材质与正式渲染链，需要的 Renderer Feature 直接依赖。** 当前正式场景已将原舞台、Rim visibility / 当前相机深度、原 LUT 显示和 URP AO / 景深接回同一材质；地板专用角色投影已接入同一升级入口。原 DXBC 回放仅作测试基准。普通角色和灯光 cast 继续关闭，专用投影只被 MenuFloor 接收；角色自阴影、面罩选择性接收和原 punctual atlas 遮挡暂缓。Warfarin Studio 的设计对照见 [WarfarinStudioReference](WarfarinStudioReference.md)。
+
+### 当前正式链
+
+| 内容 | 生产入口 / 消费者 | 状态与边界 |
+| --- | --- | --- |
+| 原材质颜色、纹理和原动作 | `EndfieldCharacter`、原 importer / CP / punctual publisher、现有 Animator | 保留一套正式材质，不以研究 raw-CB 预览替换；完整同帧游戏视觉仍需验收 |
+| 32-slice visibility 与 Hair 深度 | `EndfieldPunctualVisibilityRendererFeature` → 现有材质消费者 | 明确的无遮挡策略，实际当前相机深度；不修改原灯值或 shadow metadata，不声称恢复原 atlas 遮挡。片元 eye depth 已改为世界位置到 view space 的真实深度 |
+| 不透明角色深度 | `EndfieldStageEffectsSetup.EnsureOpaqueCharacterDepth` | 为可见 opaque Character 启用 URP DepthOnly；不改颜色/贴图参数，不强制透明 HairT 写入此 prepass；不是原 PreGB / overlay 链等价实现 |
+| 透明衣摆后处理深度 | `EndfieldTransparentDepthRendererFeature` → 当前 `cameraDepthTexture`；Character 的3个 post-depth pass | 正常颜色混合后补透明 cloth02 深度，支持 depth attachment 与 R32 min/max 两种 URP depth 格式；不改 RGB / opacity，排除 HairT、overlay 和原本写深度的材质。V9 衣摆误糊已修复；这是 DoF 覆盖适配，非原生深度链等价 |
+| 原舞台 | `EndfieldGridFar` / `EndfieldMenuFloor` / `EndfieldMenuWall`，隔离 stage integration | 使用本机恢复的原网格、TRS、BC7 全 mip 和恢复材质分支，资产不随包分发 |
+| AO | 官方 URP SSAO，由 `EndfieldStageEffectsSetup.Configure` 配置 | AfterOpaque、Depth source；URP 接触遮蔽适配，原 VisibilitySH / receiver 仍属独立研究 |
+| 景深 | `EndfieldStageDepthOfField` + 官方 URP Gaussian DoF | 完整角色 bounds 位于清晰区，远景轻度模糊；适配方案，不等价原 107–117 / motion / history |
+| 地面动态投影 | `EndfieldStageShadow` + `EndfieldStageShadowRendererFeature` → `MenuFloor` | 当前 SkinnedMeshRenderer 的正式 ShadowCaster 进独立 atlas，仅地板消费；角色不接收，原 role atlas / 面罩自阴影暂缓 |
+| 显示转换 | `EndfieldDisplayRendererFeature` / `EndfieldDisplay.shader` | 原304消费者与本机 `CharInfo_Env` LUT，exposure1；逆 sRGB 到 display-linear 后由 URP 最终编码。环境身份未证明，原 Bloom / 352 整链未合入正式场景 |
+| MC1 | `Tests~` 内安装、原数据导入与激活检查工具 | 4组原 VerifyData 及约2.20016秒自然动画 / 真实 solver / 骨回写验证通过；Coat 原 `useTransformList[38]=null` 触发 `UseTransformNull (600)`，保留 disabled。可用组模拟通过，五组总验收仍 false，不重建 hash / 修剪数组绕过 |
+
+运行 `ZMD_URP/Tools~/Preview.ps1 -Action Formal -CaptureOutput '<新的绝对输出目录>'` 原地升级现有正式场景，保存重开并输出实际 D3D11 画面和 AO / DoF / Hair depth / floor shadow 开关对照。本轮运行报告、视觉检查和 Player 结果分别决定是否通过；源码接入不自动构成验收。以下原生算法的数值记录仍保留其各自受控范围。
+
+本轮 `Tests~/ZMD_URP/UnityProject/TestResults/FormalIntegrated-20261115-v9/formal-preview.json` 已实际返回 `passed=true` / `reopened=true`：13份材质在 V9 运行前后文件 SHA 全同，floor shadow 9 draws、32 punctual slices 与当前相机 depth 有效，11张 GPU 输出通过 finite / 错误色门禁。前一轮仅为5份 opaque 材质补开 DepthOnly。全身与透明衣摆已看图确认清晰、背景保留景深；原游戏同帧视觉等价仍需独立对照。MC1 分组证据位于同级 `MC1Activation-20261115-v1/mc1-activation-checks.json`，`availableGroupsSimulationPassed=true`、完整五组 `passed=false`，原数据与 hash 保持不变。
+
+同级 `PlayerValidation-20261115-v9/player-validation.json` 已实际通过：Unity 6000.3.15f1 / D3D11 / RTX 4060，原 overview loop 自然播放4.200246秒，312骨骼 / 51,069顶点 / 9可见 renderer，0不支持材质、0非有限顶点、0 runtimeErrors；MC1 四组 Player 初始化通过。地板投影9 draws，实际开关 A/B 差异9,940像素；12张动画序列全部不同，`preview-animation.gif` 保存在该目录。Player 构建 `Succeeded`，0 errors / 5 warnings，未宣称零警告或原游戏像素等价。手动打开工程应选择 `D:/Unity_Fork/HoShader/Tests~/ZMD_URP/UnityProject`，不要选择上一级工具目录。
 
 景深的生产 `EndfieldNativeDepthOfFieldGraph.Record` 已分别完成默认 `NormalizedRgba32` 和显式 `NativeDepthMotion` 的实际受控数值验收：各6次记录、66次dispatch、90份原格式raw逐字节等于原DXBC，112/114保留同UAV，108/117复用同scene。三参数默认合同未改；原24项记录前拒绝保留，Native另通过55项mode/format零命令拒绝。Native直接使用共享D32S8的Depth aspect与纯颜色R10，未以RGBA32F展开替代原格式Linear采样。它是纯runtime调度器，尚不代替相机深度/运动/历史生产者，也不自动启用Renderer Feature。packed R11的D3D11 `Sample` 查询假阴性经过独立存储探针与实际采样定位，仅对该平台/格式保留窄例外；不降低raw比较要求。实际报告和独审见 [CapturedDepthOfField.md](CapturedDepthOfField.md)。
 
@@ -20,7 +41,7 @@
 
 地板54现已恢复原`float2`运动向量运算分组，修复标量重编译引入的1,231个10-bit编码像素差异。实际Unity五MRT+D32/S8的114,688,000 bytes与未改原54 DXBC全部相同，生产引用回归及角色/深度桥/VisibilitySH资源保持检查通过；这为同视图景深保留正确的地板motion，不替代真实Forward HDR、动画双帧或最终脚边AO验收。详见 [NativeMenuFloorConsumer.md](NativeMenuFloorConsumer.md)。
 
-**2026-11-15 前阶段基线记录：当时暂缓投射阴影；当前已恢复专用Feature攻坚。** 保留的隔离预览关闭所有 renderer 的投射、所有灯光的阴影及 URP 主/附加光阴影支持，包内原生 caster pass 和外部输入接口仍保留。角色 atlas G、选择性接收、overlay、punctual shadow 等继续作为 HoURP 适配/独立 producer 待办；不能把所有阴影都笼统归为必须新加 Feature。前阶段先校正实际使用的贴图/通道、颜色、法线、高光和自发光。主体材质已补回 HairT，10 个实例的 50 个所选 Forward 采样槽绑定/ST 全匹配；此数是数据/消费者覆盖，不是效果全部可见。见 [SurfaceChannelCoverage.md](SurfaceChannelCoverage.md) 及 [OriginalTangentsAndHairT.md](OriginalTangentsAndHairT.md)。
+**2026-11-15 前阶段基线记录：当时暂缓投射阴影；当前已恢复专用Feature攻坚。** 当时的隔离预览关闭所有 renderer 的投射、所有灯光的阴影及 URP 主/附加光阴影支持，包内原生 caster pass 和外部输入接口仍保留。角色 atlas G、选择性接收、overlay、punctual shadow 等继续作为 HoURP 适配/独立 producer 待办；不能把所有阴影都笼统归为必须新加 Feature。前阶段先校正实际使用的贴图/通道、颜色、法线、高光和自发光。主体材质已补回 HairT，10 个实例的 50 个所选 Forward 采样槽绑定/ST 全匹配；此数是数据/消费者覆盖，不是效果全部可见。见 [SurfaceChannelCoverage.md](SurfaceChannelCoverage.md) 及 [OriginalTangentsAndHairT.md](OriginalTangentsAndHairT.md)。
 
 2026-11-15 的实际展示页抓帧补充：面罩确实进入角色及附加光 atlas，但两种 ScreenSpaceShadowResolve 的实际输入 `DirectionalShadowParams2=(0,0,1,1)` 将 scene R 强制为1。包提供默认关闭的 profile 分支，由隔离导入器核验证据后启用；runtime 检查有限值与非空来源字符串。不能把它等同于禁用面罩 caster 或把角色 G 清成1。详见 [CapturedMenuShadowAudit.md](CapturedMenuShadowAudit.md)。
 
@@ -36,11 +57,11 @@
 
 `BindNativeShadowMask` 的 RG 契约独立于旧 self-shadow 接口：R 是原 screen resolve 已施加 directional strength 的场景阴影，所选 opaque Forward 再施加一次同一 strength 后应用 CP1.z；两次都属于原链，不能化简掉。G 是 **character atlas 的 raw visibility**，不是 ContactShadow、最终 main castShadow 或 CP1.z 调整值。原 resolve 的 pass0 使用 Stencil Ref4 / ReadMask7 / NotEqual、输出 G=1；Character pass1 使用 Ref4 / ReadMask7 / Equal，按 GBuffer receiver identity 和 oct normal 查询角色 atlas。生产者必须保持当前相机、像素/eye/slice、身份和深度契约；消费者已恢复 mip0 整数 `Load`，不是归一化 UV 的双线性采样。详见 `SourceShadowProducerAudit.md`。
 
-原女管 Overview 的12个原生灯、最终线性颜色、priority/相机距离排序及五个动画 follower 已接入 decoded publisher；不能粗暴换成12个普通URP灯。当前使用完整枚举，未恢复原候选/culling/容量/cluster列表。不透明 Hair 的 AutoRim 另需偏移场景深度。HairT 的 `BindNativeHairTShadowInputs` 独立接收已经 directional-strengthened 的 scene R=`_3707` / role G=`_3703`，仅 R 再应用 CP1.z；它不读取 opaque RG。旧独立 role 接口保留为 URP scene + 原 role 的 partial adapter。实际生产 ForwardLit 的16断言/16 draws通过，最大误差 `5.960464477539063e-8`；不等于原 atlas 生产者完成，详见 `HairTShadowInputsAudit.md`。两盏原始 shadowed punctual Rim 缺有效生产者时跳过贡献，CP AutoRim 缺原 screen/depth/role资源时也保持禁用。
+原女管 Overview 的12个原生灯、最终线性颜色、priority/相机距离排序及五个动画 follower 已接入 decoded publisher；不能粗暴换成12个普通URP灯。当前使用完整枚举，未恢复原候选/culling/容量/cluster列表。不透明 Hair 的 AutoRim 另需偏移场景深度。HairT 的 `BindNativeHairTShadowInputs` 独立接收已经 directional-strengthened 的 scene R=`_3707` / role G=`_3703`，仅 R 再应用 CP1.z；它不读取 opaque RG。旧独立 role 接口保留为 URP scene + 原 role 的 partial adapter。实际生产 ForwardLit 的16断言/16 draws通过，最大误差 `5.960464477539063e-8`；不等于原 atlas 生产者完成，详见 `HairTShadowInputsAudit.md`。缺有效生产者时，两盏原始 shadowed punctual Rim 仍按守卫跳过贡献；当前正式链已发布明确无遮挡 visibility 与真实深度。CP AutoRim 所需的其它 screen/role 原资源仍按各自门控处理。
 
-基础材质应独立运行于 URP 17.3，不要求安装 Ho 的 Renderer Feature。基础色、法线、打包材质参数、漫反射色带、材质高光、面部 SDF、头发各向异性、眼部 MatCap/视差、自发光、材质空间 Rim、inverted-hull 外轮廓，以及标准 URP 主光/附加光阴影均可在材质 pass 内完成。这里的 SDF 是美术控制的明暗分区，不能视为来自真实发束遮挡的阴影。
+基础色、法线、打包材质参数、漫反射色带、材质高光、面部 SDF、头发各向异性、眼部 MatCap/视差、自发光、材质空间 Rim 和 inverted-hull 外轮廓仍由同一材质 pass 完成。正式链同时依赖上表的资源生产者，不再以零 Feature 状态定义成品。这里的 SDF 是美术控制的明暗分区，不能视为真实发束遮挡。
 
-场景深度、对象语义、多对象遮挡、跨像素滤波、独立阴影图、屏幕空间间接光或透明排序，需要额外渲染阶段。基础包只为这些效果留下接口，不自行生成对应纹理，也不默认安装 Feature。
+场景深度、对象语义、多对象遮挡、跨像素滤波、独立阴影图、屏幕空间间接光和透明排序需要额外渲染阶段。正式升级入口负责安装当前使用的 Feature；其余 Ho 对接项在下表明确区分已接入、仅有接口和未实施。
 
 本轮已恢复 build `20261016_66da2b09` 女管理员自身的 14 个 Material、真实 texture ST/keywords、Texture2D 导入设置、队列/禁用 pass 和原始 DXBC。匹配 forward 像素程序与可读 HLSL 保存在 `D:/ZMD_unpack/output/endfield/builds/20261016_66da2b09/work/shader_inline_recovery_v1/`。此前因旧解析器结构错配得出的 `metadata_only` / 外部 blob 缺失结论已撤回；RS 坐标不再是仅凭属性名猜测的未知项。原始资源、程序恢复与 URP 最终视觉等价仍是三项不同的事实。
 
@@ -70,9 +91,9 @@
 
 下表源码路径以对应代号的仓库根目录为起点。E 大部分代码位于 `lilToon.URP.Extensions.*` 命名空间。不要把 HoURP 基座和 Ho 扩展包混为一个依赖项。
 
-## 061736新帧收敛记录
+## 061736历史独立回放记录
 
-两盏原shadowed punctual Rim的缺生产者守卫仍是默认行为。新增默认false的 `disableRimShadowOcclusionForPreview`，仅在隔离副本显式启用：保留原灯及公式，令两条Rim的visibility=1，不替代Hair depth/原阴影。实测机位和6张后台对照见 [CapturedCameraAndRim.md](CapturedCameraAndRim.md)。
+以下记录保留当时隔离对照的成功范围，不代表当前正式 Feature 的开关状态。当时使用默认 false 的 `disableRimShadowOcclusionForPreview` 进行局部无遮挡比较；当前正式链保持该 bypass 关闭，由上表的当前相机 producer 发布明确的无遮挡 visibility 与 Hair 深度。旧实测机位和6张后台对照见 [CapturedCameraAndRim.md](CapturedCameraAndRim.md)。
 
 | 本轮差异 | 当前状态 | 阶段判断 |
 |---|---|---|
@@ -81,7 +102,7 @@
 | 背景/地板摆位 | 原CharInfo四mesh/五draw已对应，原几何/TRS/Bounds保存重载通过；修正重复Y反射的新墙/地板/角色组合已保存重载并自然Play，312骨骼中296根localPose变化；新HDR上17原Bloom+两原352逐raw相同，显示行序已独立GPU校准，见 [NativeWallFloorBasisStudy.md](NativeWallFloorBasisStudy.md) | 墙面材质不需Feature；墙尚无未改DXBC的独立native raster oracle，当前固定basis不等于通用自由相机。外球、AO/DoF/cast及游戏画面分别验收 |
 | 地板基础材质/SDF | 原54/87完整PS、原VS、4v6i/两张BC7全部mip已在Unity实际运行；确认原VP已含负Y。正确IdentityRows下camera/direct逐bit相同，九MRT对原native固定容差全部通过；早期重复反射造成的20,770超限现场保留，见 [NativeFloorCameraTransport.md](NativeFloorCameraTransport.md) | 材质消费者不需Feature；当前只通过固定捕获basis。authored opaque/ZWrite/LEqual/CullBack已解析，live状态/自由相机及组合scene分别验收。缺失scattering 3D输入保持接口，开启而缺资源时拒绝 |
 | 地面投影/脚AO | 原68/69 producer→105 receiver已对应；生产raster在三个受控row的12,288,000个SH分量、全部packed输入与half-depth逐raw相同，见 [NativeVisibilitySHRaster.md](NativeVisibilitySHRaster.md)；当前cast仍关 | 仍需真实depth/normal、场景stencil、动态骨骼到capsule CPU repack与Ho调度。固定raw输入的producer通过不等于真实脚AO已接入，不能用普通SSAO代替 |
-| 调色/Bloom | 当前角色HDR已真正接入17级R11→原352；新source上两套LUT的全部中间与encoded输出逐字节相等于重新执行的原DXBC，见 [NativeBloomDisplay.md](NativeBloomDisplay.md) | 已有固定尺寸可选GPU调度；原sampler、LUT winner和同帧游戏视觉未验收，基础材质仍零Feature |
+| 调色/Bloom | 隔离研究 HDR 接入17级R11→原352；新source上两套LUT的全部中间与encoded输出逐字节相等于重新执行的原DXBC，见 [NativeBloomDisplay.md](NativeBloomDisplay.md) | 研究结果不自动合入正式场景；当前正式链使用 Display Feature，原sampler、LUT环境身份和同帧游戏视觉未验收 |
 | 景深 | 原107–117十一核及可选URP17 Feature的默认归一化/显式NativeDepthMotion两路，各六组66dispatch/90输出逐raw相同；Native使用共享D32S8 Depth aspect和R10，并通过55项合同拒绝、25项Feature拒绝；旧默认回归保留18项，见 [NativeDepthOfFieldFeature.md](NativeDepthOfFieldFeature.md) | 继续接真实场景depth、原编码motion、独立water/history、动态CB和当前HDR消费者；原far CoC区间9–20。受控原生格式通过不等于真实scene/history通过，登记后无回调的异常恢复及游戏整帧仍未验收 |
 
 ## 效果选择表
@@ -95,7 +116,7 @@
 | 原生 screen-shadow RG resolve / character atlas | 原始 ScreenSpaceShadowResolve 两个分类pass及角色atlas producer已审计；E CharacterShadow、GB/OB/深度阶段是候选基础 | Ref4/ReadMask7，pass0 NotEqual输出G1，pass1 Equal按receiver身份/oct normal过滤atlas；R的producer/consumer两次strength均保留，G保持raw；当前像素/eye/slice与寿命一致 | 比较Ho atlas/owner数据后补最小原契约resolve adapter；不能把Ho raw atlas、ContactShadow或通用self-shadow直接绑定RG | native整数Load消费者及独立GPU负例已通过；原classified producer、身份writer/atlas/filter适配未完成 |
 | HairT 独立 scene / role resolve | ZMD `EndfieldExternalInputs.BindNativeHairTShadowInputs` / `EndfieldIlluminationBinding.hlsl`；原 HairT 直接查 CSM/ASM 和角色 atlas，不消费 opaque screen mask | 当前相机、full-resolution integer-pixel RG；R=`_3707`、G=`_3703`，二者已应用 directional strength。仅 R 在材质中应用 CP1.z；G 同供 material gates 和 AutoRim。旧 `BindNativeSecondarySpecularInputs` 只在无完整 HairT resolve 时供 partial adapter 使用 | 基于 Ho 的真实 scene/role 结果分别还原原 resolve stage 与 receiver/filter/strength 后绑定；不能复用 opaque raw G 或已 CP1.z 的主阴影 | 独立接口、优先级、opaque RG 隔离与 stage 数值16项/16 draws通过；原 scene/role atlas 生产者、像素身份、动态分辨率/XR及最终画面仍未闭合 |
 | 独立附加灯、第二方向光阴影 | E `Runtime/ShadowCast/HoShadowCastRendererFeature.cs`、`Shaders/HoShadowCastSampling.hlsl`、`HoShadowCastShaderContract.cs` | `_HoShadowCastAtlas`；`HoShadowCastMainAttenuation` / `HoShadowCastTryGetAdditionalLightAttenuation`；容量 keywords `HO_SHADOW_CAST_CAPACITY_MEDIUM/HIGH` 与 CPU 档位一致 | 角色确有多灯投影需求再接，避免同一灯重复乘两份 shadow attenuation | 仅调研 |
-| 原生 Overview NPR 灯阴影与 Hair Rim 深度 | ZMD `EndfieldPunctualPublisher` / `EndfieldPunctualBinding.hlsl`；E 的 ShadowCast/角色深度可作为候选生产者 | `BindNativePunctualInputs`：按稳定 source-light slice 的最终 visibility array；opaque Hair 另需当前相机原深度、point-clamp LOD0 与匹配 ZBuffer/ScreenParams。Ho atlas 必须先解析原 shadow strength/filter/projection、receiver 和 slice 身份 | 只加最小桥接，不把 Ho atlas 原始数值直接当最终可见度；基础包保留消费者并明确缺项 | 已留 API；两盏 shadowed Rim 的生产者未接，缺项不贡献 |
+| 原生 Overview NPR 灯阴影与 Hair Rim 深度 | ZMD `EndfieldPunctualVisibilityRendererFeature`、`EndfieldPunctualPublisher` / `EndfieldPunctualBinding.hlsl` | 按稳定 source-light slice 发布最终 visibility array；opaque Hair 消费真实当前相机深度与匹配 ZBuffer/ScreenParams。原遮挡若恢复仍须保留 filter/projection、receiver 和 slice 身份 | 当前采用明确无遮挡策略，不把 Ho raw atlas 直接当最终可见度 | 正式链已接 32 个无遮挡 slice 和实际 depth；原 punctual 遮挡未恢复 |
 | 发束对脸的屏幕空间投影 | E `Runtime/CharacterSpecialization/HoCharacterSpecializationRendererFeature.cs`、`HoCharacterSpecializationSettings.cs`、`HoCharacterSpecializationShaderConstants.cs` | OB 的 Face/Hair 标签与角色组；`_HoCharacterHairShadowParams*`、颜色；Feature 的语义、捕获和合成链 | 优先复用现有 hair shadow，针对 ZMD 的脸/发子网格补语义适配；这是屏幕空间近似，不能标为游戏原算法 | `_ExternalHairShadow` 接口；适配未完成 |
 | 被头发遮挡的眼睛可读性 | E 同上；`Shaders/HoCharacterCaptureCommon.hlsl` | `LightMode=HoCharacterCapture`；`LilHoCharacterBuildCaptureOutput` 双 MRT；OB Eye/Face 标签，角色 ID；`_lilHoCharacterEyeColorTexture` / `EyeDataTexture` | 使用既有 eye reveal；需要真实材质 capture pass，不以透明混合代替 | 基础包不启用；capture pass 待接 |
 | 屏幕空间亮边 / 深度边缘光 | E `Runtime/ScreenProcess/ScreenProcessShaderConstants.cs` 的 `EdgeLightShaderName`；`Runtime/CharacterSpecialization/HoCharacterSpecializationSettings.cs` 的主体 / 增强轮廓 | GB 法线深度、AC/OB 角色覆盖与选择；Feature 后处理参数；与材质 Fresnel Rim 的算法和输入不同 | 先比较 ScreenProcess EdgeLight 与 CharacterSpecialization 主体轮廓，选一条适合参考画面的链；都不是只加一张 Ramp 就可完成 | `_ExternalScreenRim` 接口；适配未完成 |
@@ -106,7 +127,7 @@
 | 屏幕 SSS / 透射扩散 | E `Runtime/SubsurfaceScattering/HoSubsurfaceScatteringRendererFeature.cs`、`HoSubsurfaceScatteringShaderConstants.cs` | AC 覆盖率与 SB 表面参数；profile ID、厚度、透射；`_lilHoSSSDiffusedTexture` 等是屏幕合成资源 | 女管皮肤先用材质色带建立基准；确需空间扩散时再接 Ho-SSS，不重复开发 blur feature | 无默认依赖；材质厚度语义 pass 待补 |
 | 透明层次 / OIT | E `Runtime/OIT/WeightedOITRendererFeature.cs`、`WeightedOITShaderConstants.cs` | 自定义 `LightMode=lilToonOIT`，accumulation/revealage MRT；不是标准 Forward pass 的直接替代 | 先保留原始 cloth02 透明、hairt 2985 / ZWrite=1、cloth03 alpha-test 等不同合同，不为避排序而统一裁切；只有比较证明需要时再考虑 Ho OIT，并记录与原算法差异 | 标准透明基础路径；原始深度次序/OIT 均未闭合 |
 | 地面反射 / 平面反射 | E `Runtime/PlanarReflection/HoPlanarReflectionSurface.cs`、`HoPlanarReflectionRendererFeature.cs` | 镜面平面组件、SB 反射参数、GB/OB/AC；`_HoPlanarReflectionProcessedTexture` | 属于预览环境可选效果，不是女管角色材质复刻的阻塞项 | 仅调研 |
-| 原角色界面调色、Bloom 与 Vignette | 原始LUT builder、304/352完整消费者和三Bloom核已移植；N32/1024×32/RGBA16F原LUT及原grading/八曲线恢复；`EndfieldNativeBloomGraph`提供明确17级R11 GPU图 | linear HDR、完整原LUT、raw CB、精确尺寸/dispatch/图边；`EncodedOutput`已含sRGB编码与原dither，必须使用non-sRGB目标并禁止二次编码。保留两个environment候选，winner和原sampler未知 | 可选post阶段复用现有shader/graph；已在隔离当前角色相机运行，不改变基础包零Feature默认。通用分辨率/DoF/TAA/history另接 | 新相机FP16输入上17级与两份原352完整输出逐raw相等于新执行原DXBC；六组核回归保留FP32 downsample微差，固定容差不变。尚非游戏像素/完整post验收，见 `NativeBloomDisplay.md`、`NativeBloomChain.md` |
+| 原角色界面调色、Bloom 与 Vignette | 正式 `EndfieldDisplayRendererFeature` 复用原304消费者；原 builder、352和17级R11 Bloom图另保留研究回归 | 正式输入是 HDR camera color 与本机原LUT，输出 display-linear，由 URP 最终编码一次；研究 `EncodedOutput` 则须 non-sRGB 目标。两者不可混用编码合同 | 正式链选用 `CharInfo_Env`、exposure1、原暗角；不再使用旧 Neutral 适配。完整原 Bloom / 352 未合入 | 正式环境身份与游戏画面尚未验收；研究 raw 回归范围见 `NativeBloomDisplay.md`、`NativeBloomChain.md` |
 
 ## 跨 Shader 适配的基础数据
 
@@ -132,13 +153,13 @@
 | 非零 clear coat / 其它静态材质分支 | 原程序与字段可审；本目标 cloth clear coat 为 0 | 另建源值明确的非零夹具验证 normal、金属、Fresnel、base/diffuse 能量与 IBL，不能从本目标零贡献推断通过 | 局部分层材质不需要；环境资源另行核对 |
 | 原始网格与动作重映射 | 原FBX已提升为默认，三段原动作的bind-reference映射、实际BakeMesh/GPU变形刷新已验证，素材和工程仍在隔离目录 | 保留15个未映射deform bone、领口权重与IK/LookAt/布料动力学边界；构建/变形通过不等于原游戏动画和材质同帧一致 | 不需要；它是角色数据与导入工作，不应转成渲染 Feature 问题 |
 
-### 建议的接入次序
+### 后续接入次序
 
 1. 固定已修复的原始FBX、三段原动作、source-rest修正与当前材质/灯光基准；保留残留骨骼/领口权重和runtime动力学边界。社区旧网格基线与默认原始网格分开标注。
-2. 为基础材质增加可选 Ho 适配 include / companion shader；只在安装 E 时编译，避免基础 UPM 包产生硬依赖。
-3. 先做 OB/GB/SB/AC 的数据输出与调试视图，验证轮廓、蒙皮、裁剪、owner、法线的一致性。
-4. 接 CharacterShadow 与 CharacterSpecialization 的头发投影/眼睛可读性，每次只开一个效果作 A/B 对比。
-5. 再选择屏幕 Rim、AO、GI 或 SSS。对于已作为屏幕合成的效果，基础材质接口应保持中性，不能又在主 pass 加一次相同贡献。
+2. 先完成当前正式 Feature 的保存重开、开关画面、真实动画与 Player 验证，不再建立第二套零 Feature 材质。
+3. 只有选用依赖 OB/GB/SB/AC 的 Ho 效果时，才补相应材质 pass，验证轮廓、蒙皮、裁剪、owner 与法线的一致性。
+4. 角色自阴影、头发投影和眼睛可读性分别验证选择性投射/接收，不能通过恢复全局 cast 绕过面罩问题。
+5. 当前 AO / DoF / 地板投影保留适配边界。日后以原生算法或 Ho 效果替换时逐项 A/B，避免同一贡献被材质与屏幕合成重复添加。
 
 ## 基础包已保留的材质入口
 

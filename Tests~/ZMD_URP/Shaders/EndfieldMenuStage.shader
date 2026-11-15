@@ -64,5 +64,37 @@ Shader "Hidden/HoShader/Endfield/MenuStage"
             }
             ENDHLSL
         }
+        // Keep the existing stage visible to depth-texture prepasses (AO/DoF).
+        // Its color remains entirely in the original forward pass above.
+        Pass
+        {
+            Name "DepthOnly"
+            Tags {"LightMode"="DepthOnly"}
+            ZWrite On
+            ZTest LEqual
+            ColorMask 0
+            Cull Off
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex DepthVert
+            #pragma fragment DepthFrag
+            #pragma multi_compile_instancing
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            CBUFFER_START(UnityPerMaterial)
+            half _StageMode;
+            CBUFFER_END
+            struct DepthAttributes {float3 positionOS:POSITION;UNITY_VERTEX_INPUT_INSTANCE_ID};
+            struct DepthVaryings {float4 positionCS:SV_POSITION;UNITY_VERTEX_OUTPUT_STEREO};
+            DepthVaryings DepthVert(DepthAttributes input)
+            {
+                DepthVaryings output=(DepthVaryings)0;
+                UNITY_SETUP_INSTANCE_ID(input);
+                UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
+                output.positionCS=TransformObjectToHClip(input.positionOS);
+                return output;
+            }
+            half4 DepthFrag(DepthVaryings input):SV_Target {return 0;}
+            ENDHLSL
+        }
     }
 }

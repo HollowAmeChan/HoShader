@@ -31,7 +31,7 @@ namespace HoShader.ZMD.Tests
             public int sampledBones;
             public int unsupportedMaterials;
             public int nonFiniteVertices;
-            public float requestedSampleSeconds = .7f;
+            public float requestedSampleSeconds = 4.2f;
             public float actualAnimatorSampleSeconds;
             public float maximumBoneTravel;
             public float characterRootTravel;
@@ -42,6 +42,13 @@ namespace HoShader.ZMD.Tests
             public float imageDifferentFromCornerRatio;
             public float imageMagentaRatio;
             public string screenshot;
+            public List<string> animationFrames = new List<string>();
+            public int floorShadowDraws;
+            public bool currentCameraRimDepth;
+            public string floorShadowStatus;
+            public string floorShadowDisabledScreenshot;
+            public bool mc1Requested, mc1AvailableGroupsInitialized;
+            public string[] mc1Enabled, mc1Skipped;
             public List<string> runtimeErrors = new List<string>();
         }
 
@@ -151,7 +158,7 @@ namespace HoShader.ZMD.Tests
             for (int frame = 0; frame < 3; ++frame)
             {
                 RequireTime();
-                previewCamera.Render();
+                RenderPreview();
                 result.renderedCameraFrames++;
                 yield return null;
             }
@@ -176,10 +183,27 @@ namespace HoShader.ZMD.Tests
             result.sampledVertices = baseline.Sum(v => v.Length);
             float startNormalized = animator.GetCurrentAnimatorStateInfo(0).normalizedTime;
             animator.speed = 1f;
-            result.phase = "sampling 0.7 seconds of real Animator playback";
+            result.phase = "sampling 4.2 seconds of real Animator playback";
+            float nextImage = 0f;
             while ((animator.GetCurrentAnimatorStateInfo(0).normalizedTime - startNormalized) * clip.length < result.requestedSampleSeconds)
             {
                 RequireTime();
+                for (int i = 0; i < bones.Length; ++i)
+                    result.maximumBoneTravel = Mathf.Max(result.maximumBoneTravel, Vector3.Distance(baselineBones[i], bones[i].position));
+                float elapsed = (animator.GetCurrentAnimatorStateInfo(0).normalizedTime - startNormalized) * clip.length;
+                if (elapsed >= nextImage)
+                {
+                    RenderPreview();
+                    string frame = "animation-" + result.animationFrames.Count.ToString("D2") + ".png";
+                    CaptureImage(frame);
+                    result.animationFrames.Add(result.screenshot);
+                    Vector3[][] sample = Bake(renderers);
+                    for (int mesh = 0; mesh < sample.Length; ++mesh)
+                        for (int vertex = 0; vertex < sample[mesh].Length; ++vertex)
+                            if (Finite(sample[mesh][vertex])) result.maximumMeshVertexTravel = Mathf.Max(result.maximumMeshVertexTravel,
+                                Vector3.Distance(sample[mesh][vertex], baseline[mesh][vertex]));
+                    nextImage += .35f;
+                }
                 yield return null;
             }
             animator.speed = 0f;
@@ -189,7 +213,7 @@ namespace HoShader.ZMD.Tests
             while (result.renderedCameraFrames < renderedAtSample + 2)
             {
                 RequireTime();
-                previewCamera.Render();
+                RenderPreview();
                 result.renderedCameraFrames++;
                 yield return null;
             }
@@ -210,7 +234,34 @@ namespace HoShader.ZMD.Tests
                 }
             result.meanMeshVertexTravel = (float)(totalTravel / Math.Max(1, result.sampledVertices));
             result.phase = "checking the rendered camera image";
+            var floorShadow = previewCamera.GetComponent<HoShader.ZMDURP.Universal.EndfieldStageShadow>();
+            if (floorShadow != null)
+            {
+                result.floorShadowDraws = floorShadow.LastExecutedDrawCount;
+                result.floorShadowStatus = floorShadow.LastStatus;
+                if (floorShadow.enabled)
+                {
+                    floorShadow.enabled = false;
+                    RenderPreview();
+                    CaptureImage("player-no-floor-shadow.png");
+                    result.floorShadowDisabledScreenshot = result.screenshot;
+                    floorShadow.enabled = true;
+                    RenderPreview();
+                }
+            }
             CaptureImage();
+            var producer = Resources.FindObjectsOfTypeAll<HoShader.ZMDURP.Universal.EndfieldPunctualVisibilityRendererFeature>()
+                .FirstOrDefault(f => f.LastExecutedCameraInstanceId == previewCamera.GetInstanceID());
+            result.currentCameraRimDepth = producer != null && producer.LastExecutedDepthValid;
+            var mc1 = animator.GetComponent<EndfieldMc1Preview>();
+            result.mc1Requested = mc1 != null && mc1.explicitEnable;
+            if (result.mc1Requested)
+            {
+                result.mc1Enabled = mc1.enabledNames.ToArray();
+                result.mc1Skipped = mc1.skipped.Select(g => g.name + ": " + g.reason).ToArray();
+                result.mc1AvailableGroupsInitialized = mc1.availableGroupsEnabled
+                    && mc1.groups.Where(g => g.enabled).All(g => g.initSuccess && !g.initError && g.teamId >= 0 && g.particleCount > 0);
+            }
             var failures = new List<string>();
             if (result.maximumBoneTravel < .0001f) failures.Add("Skinned bones are static.");
             if (result.maximumMeshVertexTravel < .0001f) failures.Add("The real skinned mesh is static.");
@@ -222,6 +273,8 @@ namespace HoShader.ZMD.Tests
                 failures.Add("Camera output is blank or nearly uniform.");
             if (result.imageMagentaRatio > .1f) failures.Add("Camera output contains excessive shader-error magenta.");
             if (result.runtimeErrors.Count != 0) failures.Add("Runtime errors were logged.");
+            if (floorShadow != null && floorShadow.enabled && result.floorShadowDraws == 0) failures.Add("Floor shadow adapter did not draw in Player.");
+            if (result.mc1Requested && !result.mc1AvailableGroupsInitialized) failures.Add("Available original MC1 groups did not initialize in Player.");
             Finish(failures.Count == 0, string.Join(" ", failures));
         }
 
@@ -242,7 +295,13 @@ namespace HoShader.ZMD.Tests
             return resultVertices;
         }
 
-        void CaptureImage()
+        void RenderPreview()
+        {
+            RenderPipeline.SubmitRenderRequest(previewCamera,
+                new RenderPipeline.StandardRequest { destination = target });
+        }
+
+        void CaptureImage(string fileName = "player-validation.png")
         {
             var previous = RenderTexture.active;
             var image = new Texture2D(target.width, target.height, TextureFormat.RGB24, false);
@@ -268,7 +327,7 @@ namespace HoShader.ZMD.Tests
                 result.imageMagentaRatio = (float)magenta / pixels.Length;
                 string folder = Path.GetDirectoryName(reportPath);
                 Directory.CreateDirectory(folder);
-                result.screenshot = Path.Combine(folder, "player-validation.png");
+                result.screenshot = Path.Combine(folder, fileName);
                 File.WriteAllBytes(result.screenshot, image.EncodeToPNG());
             }
             finally
