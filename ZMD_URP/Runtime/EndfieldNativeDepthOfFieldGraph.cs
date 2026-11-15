@@ -208,6 +208,32 @@ namespace HoShader.ZMDURP
             ValidateInputs(inputs); ValidateOutputs();
         }
 
+        /// <summary>Queue explicit current-camera constants in the same command
+        /// stream as Record. This does not mutate a buffer ahead of earlier GPU
+        /// submissions. Dimensions and all existing stage contracts stay fixed.</summary>
+        public void RecordFrameConstants(CommandBuffer commands, Stage[] stages)
+        {
+            if (disposed) throw new ObjectDisposedException(nameof(EndfieldNativeDepthOfFieldGraph));
+            if (commands == null) throw new ArgumentNullException(nameof(commands));
+            if (stages == null || stages.Length != prepared.Length) throw new ArgumentException("All eleven current-camera constant windows are required.");
+            ValidateStages(stages);
+            for (int n = 0; n < prepared.Length; n++)
+                if (stages[n].width != prepared[n].width || stages[n].height != prepared[n].height)
+                    throw new ArgumentException("Recreate the native graph when its dimensions change.");
+            for (int n = 0; n < prepared.Length; n++)
+            {
+                var words0 = new uint[stages[n].constant0.Length / 4];
+                System.Buffer.BlockCopy(stages[n].constant0, 0, words0, 0, stages[n].constant0.Length);
+                commands.SetBufferData(prepared[n].cb0, words0);
+                if (prepared[n].cb1 != null)
+                {
+                    var words1 = new uint[stages[n].constant1.Length / 4];
+                    System.Buffer.BlockCopy(stages[n].constant1, 0, words1, 0, stages[n].constant1.Length);
+                    commands.SetBufferData(prepared[n].cb1, words1);
+                }
+            }
+        }
+
         /// <summary>
         /// Record after all six inputs exist for this camera. Retain this graph, inputs
         /// and any diagnostic observer resources until GPU execution completes.
