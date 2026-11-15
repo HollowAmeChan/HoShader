@@ -94,6 +94,8 @@
 
 原脚AO的68/69 VisibilitySH raster生产者已完成受控row与真实固定姿态角色/地板的逐raw核验，见 [NativeVisibilitySHRaster](Documentation~/NativeVisibilitySHRaster.md) 与 [NativeVisibilitySHFeature](Documentation~/NativeVisibilitySHFeature.md)。原105 receiver已经提升生产程序集，并在新的实际Unity全身同输入R11G11B10/D32/S8回归中再次以98,304,000 bytes逐字节相同通过原DXBC；411,900个Ref5地板像素受live SH变暗，角色bit32区不变，见 [NativeGroundReceiver](Documentation~/NativeGroundReceiver.md)。已知不精确的floor87 V4颜色仅作任意共同输入，CSM/ASM/cloud为中性控制，role atlas来自前次固定姿态submission。统一动态capsule、同submission舞台HDR与最终动画观感仍需分别验收。
 
+隔离 Research 随后已实际跑通两份真实 Animator packet 的 PreGB→角色/16-caster punctual atlas→动态 VisibilitySH→Forward/地面/105 功能链，并独立核验存储输出与相机/骨骼身份。两份 current 非相邻；Forward 六字与 floor87 残差、连续全身展示和时域后期仍未验收。新完整前向协调器尚在 Research；真实连续预览的首次导出 roundtrip 失败保留。完整边界、证据和验收后的 MC1 追加项见 [NativeAnimatedChainStatus](Documentation~/NativeAnimatedChainStatus.md)。
+
 菜单舞台导出位于测试目录的 `StageExport`，同样不进入 UPM。若在另一台机器重新建立隔离工程，先用 `Tests~/ZMD_URP/Tools/export_xiyang_stage_blend.py` 从用户提供的 Blender 工程生成它，或用 `-StageExport` 指向已有导出目录；脚本会在缺失时明确报错，不会静默退回 Unity 默认地面。
 
 三个预览动作取自提供的 FBX：overview loop、relax special、team idle。制备工具根据真实 FBX take 范围修复原 meta 的片段尾帧，匹配骨路径并验证实际蒙皮顶点运动。预览支持动画切换、暂停、进度拖动、速度、轨道相机及灯光旋转。
