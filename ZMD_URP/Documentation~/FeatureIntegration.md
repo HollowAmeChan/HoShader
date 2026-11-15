@@ -19,13 +19,15 @@
 | 景深 | `EndfieldStageDepthOfField` + 官方 URP Gaussian DoF | 完整角色 bounds 位于清晰区，远景轻度模糊；适配方案，不等价原 107–117 / motion / history |
 | 地面动态投影 | `EndfieldStageShadow` + `EndfieldStageShadowRendererFeature` → `MenuFloor` | 当前 SkinnedMeshRenderer 的正式 ShadowCaster 进独立 atlas，仅地板消费；角色不接收，原 role atlas / 面罩自阴影暂缓 |
 | 显示转换 | `EndfieldDisplayRendererFeature` / `EndfieldDisplay.shader` | 原304消费者与本机 `CharInfo_Env` LUT，exposure1；逆 sRGB 到 display-linear 后由 URP 最终编码。环境身份未证明，原 Bloom / 352 整链未合入正式场景 |
-| MC1 | `Tests~` 内安装、原数据导入与激活检查工具 | 4组原 VerifyData 及约2.20016秒自然动画 / 真实 solver / 骨回写验证通过；Coat 原 `useTransformList[38]=null` 触发 `UseTransformNull (600)`，保留 disabled。可用组模拟通过，五组总验收仍 false，不重建 hash / 修剪数组绕过 |
+| MC1 | `Tests~` 内原数据导入、导出骨架坐标适配、严格本地SDK兼容和激活检查 | 5组真实 solver / 骨回写及新Player自然初始化通过；修正原baked坐标与FBX相差Y180造成的头发翻折。Coat保留70槽/空槽38，严格核验其不参与44个实际粒子后启用。原资产/参数/hash保留；本地SDK已明确定制，不宣称原HG运行时等价。见 [Mc1PhysicsFix.md](Mc1PhysicsFix.md) |
 
 运行 `ZMD_URP/Tools~/Preview.ps1 -Action Formal -CaptureOutput '<新的绝对输出目录>'` 原地升级现有正式场景，保存重开并输出实际 D3D11 画面和 AO / DoF / Hair depth / floor shadow 开关对照。本轮运行报告、视觉检查和 Player 结果分别决定是否通过；源码接入不自动构成验收。以下原生算法的数值记录仍保留其各自受控范围。
 
 本轮 `Tests~/ZMD_URP/UnityProject/TestResults/FormalIntegrated-20261115-v9/formal-preview.json` 已实际返回 `passed=true` / `reopened=true`：13份材质在 V9 运行前后文件 SHA 全同，floor shadow 9 draws、32 punctual slices 与当前相机 depth 有效，11张 GPU 输出通过 finite / 错误色门禁。前一轮仅为5份 opaque 材质补开 DepthOnly。全身与透明衣摆已看图确认清晰、背景保留景深；原游戏同帧视觉等价仍需独立对照。MC1 分组证据位于同级 `MC1Activation-20261115-v1/mc1-activation-checks.json`，`availableGroupsSimulationPassed=true`、完整五组 `passed=false`，原数据与 hash 保持不变。
 
 同级 `PlayerValidation-20261115-v9/player-validation.json` 已实际通过：Unity 6000.3.15f1 / D3D11 / RTX 4060，原 overview loop 自然播放4.200246秒，312骨骼 / 51,069顶点 / 9可见 renderer，0不支持材质、0非有限顶点、0 runtimeErrors；MC1 四组 Player 初始化通过。地板投影9 draws，实际开关 A/B 差异9,940像素；12张动画序列全部不同，`preview-animation.gif` 保存在该目录。Player 构建 `Succeeded`，0 errors / 5 warnings，未宣称零警告或原游戏像素等价。手动打开工程应选择 `D:/Unity_Fork/HoShader/Tests~/ZMD_URP/UnityProject`，不要选择上一级工具目录。
+
+以上 V9 MC1 结论为历史初始化检查，**未证明骨姿态正确**。用户指出头发问题后，新增空间审计与真实图像检查并完成修复：`MC1Activation-20261115-v2-five-groups` 五组均实际求解/回写；`PlayerValidation-20261115-v10-mc1-fixed` 在同一6000.3.15f1正式场景通过五组初始化与坐标证据断言，Coat/Hat/Ribbon/Ribbon2/SideHair粒子数44/4/10/6/35。约4.215秒自然播放取得12张不同PNG和新GIF，运行错误/不支持材质/非有限顶点均0。验证专用目标60fps，实际228个动画采样帧，平均delta约18.49ms、最大62.71ms，不冒称严格固定步长。材质与渲染链未为物理修复改写；原始空间适配V2报告仍保留补丁前4组状态，后续5组证据独立保存。
 
 景深的生产 `EndfieldNativeDepthOfFieldGraph.Record` 已分别完成默认 `NormalizedRgba32` 和显式 `NativeDepthMotion` 的实际受控数值验收：各6次记录、66次dispatch、90份原格式raw逐字节等于原DXBC，112/114保留同UAV，108/117复用同scene。三参数默认合同未改；原24项记录前拒绝保留，Native另通过55项mode/format零命令拒绝。Native直接使用共享D32S8的Depth aspect与纯颜色R10，未以RGBA32F展开替代原格式Linear采样。它是纯runtime调度器，尚不代替相机深度/运动/历史生产者，也不自动启用Renderer Feature。packed R11的D3D11 `Sample` 查询假阴性经过独立存储探针与实际采样定位，仅对该平台/格式保留窄例外；不降低raw比较要求。实际报告和独审见 [CapturedDepthOfField.md](CapturedDepthOfField.md)。
 

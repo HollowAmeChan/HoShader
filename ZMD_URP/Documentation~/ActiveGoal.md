@@ -17,7 +17,7 @@
 - `FormalIntegrated-20261115-v9/formal-preview.json`：同一场景保存重开、11张实际 D3D11 输出通过；13份角色材质文件 SHA 未变。补齐不透明 DepthOnly，修正 Hair Rim 片元线性深度，并在透明混合后补透明衣摆的景深深度。
 - 同一正式链已接原 Floor / Wall / GridFar、32 slice 无遮挡 punctual producer、当前相机 depth、地板专用9 draw角色投影、URP AO / Gaussian DoF 与原 LUT 显示消费者。后处理输入已做开关图对照；透明深度 Feature 在无 DoF 时不改变 RGB，V8/V9 PNG 字节相同。
 - `PlayerValidation-20261115-v9/player-validation.json`：6000.3.15f1 / D3D11 / RTX4060，原 overview 动作自然播放4.200246秒、9可见蒙皮 renderer、312骨、51069顶点；运行期0错误、0错误色、0不支持材质、0非有限顶点。12张自然播放图全部不同；地板投影 A/B 实际改变9940像素。
-- MC1 原23个对象和15份数据资产导入完成；帽子、侧发、两条飘带4组通过原 VerifyData、真实求解器与骨回写，并在 Player 初始化。外套组原 `useTransformList[38]=null` 被本机 MC1 报 `UseTransformNull (600)`，保留禁用，不修改原 hash/version 或修剪数组。完整五组总验收仍为 false。
+- MC1 头发翻折已定位为原 baked rest/constraint 坐标与导出 FBX 相差 Y180，现已对独立派生资产做完整空间适配；原15份数据、输入清单、拓扑、选择与物理参数保持不变。外套原空槽38经严格本地 SDK 兼容后启用，保留70槽与44个实际粒子。`MC1Activation-20261115-v2-five-groups` 五组真实求解/骨回写通过；`PlayerValidation-20261115-v10-mc1-fixed` 五组自然初始化、约4.215秒播放、12张不同动画图通过。此前V9仅证明初始化，未排除头发错误姿态，现已由图像及同帧Pre/Post诊断补足。详见 [Mc1PhysicsFix.md](Mc1PhysicsFix.md)。
 - Player 构建成功，0 errors / 5 warnings：资源对象名与文件名不一致2条、MC1旧API1条、HLSL潜在未初始化2条。运行期无错误不表示这些构建警告已消除。
 
-剩余工作集中在：外套 MC1 原空骨槽兼容、角色选择性自阴影（用户已允许暂缓）、准确原环境 LUT / Bloom / 最终同机位画面对照。AO、景深、floor-only shadow 与透明衣摆深度均为明确的 URP 适配，不以本轮出图或数值测试宣称原游戏完整逐像素等价。
+剩余工作集中在：MC1 与原游戏同动作的摆幅/碰撞对照、角色选择性自阴影（用户已允许暂缓）、准确原环境 LUT / Bloom / 最终同机位画面对照。AO、景深、floor-only shadow 与透明衣摆深度均为明确的 URP 适配；MC1 为保留原参数的本机运行时加坐标/SDK兼容，不以本轮出图或数值测试宣称原游戏完整等价。

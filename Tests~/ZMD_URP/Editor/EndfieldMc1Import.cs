@@ -122,6 +122,16 @@ namespace HoShader.ZMD.Tests
             EnsureFolder(assetDirectory);
             try
             {
+                // Reimporting raw data invalidates any earlier exported-rig
+                // coordinate evidence. Never enable raw axes on the FBX rig.
+                var preview = characterRoot.GetComponent<EndfieldMc1Preview>();
+                if (preview != null)
+                {
+                    preview.explicitEnable = false;
+                    preview.coordinateAdapterId = "";
+                    preview.coordinateAdapterEvidence = null;
+                    EditorUtility.SetDirty(preview);
+                }
                 // Create all identities first so original PPtrs can be remapped
                 // without null substitutions or dependency-order assumptions.
                 foreach (var record in manifest.records.Where(r => !r.isComponent))

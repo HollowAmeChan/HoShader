@@ -48,7 +48,12 @@ namespace HoShader.ZMD.Tests
             public string floorShadowStatus;
             public string floorShadowDisabledScreenshot;
             public bool mc1Requested, mc1AvailableGroupsInitialized;
+            public bool mc1AllFiveGroupsInitialized, mc1CoordinateAdapterValidated, mc1UnusedInvalidSlotSdkCompatibility;
+            public string mc1CoordinateAdapterId;
+            public List<EndfieldMc1Preview.ComponentState> mc1Groups;
             public string[] mc1Enabled, mc1Skipped;
+            public int requestedTargetFrameRate = 60, observedAnimationFrames;
+            public float minAnimationDeltaTime = float.MaxValue, maxAnimationDeltaTime, meanAnimationDeltaTime;
             public List<string> runtimeErrors = new List<string>();
         }
 
@@ -71,6 +76,10 @@ namespace HoShader.ZMD.Tests
 
         IEnumerator Start()
         {
+            // Validation-only pacing: observe the natural MC1 PlayerLoop at the
+            // intended preview rate instead of thousands of uncapped frames.
+            QualitySettings.vSyncCount = 0;
+            Application.targetFrameRate = 60;
             string[] args = Environment.GetCommandLineArgs();
             string defaultFolder = Path.GetDirectoryName(Application.dataPath);
             reportPath = Path.Combine(defaultFolder ?? Application.persistentDataPath, "player-validation.json");
@@ -185,9 +194,14 @@ namespace HoShader.ZMD.Tests
             animator.speed = 1f;
             result.phase = "sampling 4.2 seconds of real Animator playback";
             float nextImage = 0f;
+            double animationDeltaTimeSum = 0;
             while ((animator.GetCurrentAnimatorStateInfo(0).normalizedTime - startNormalized) * clip.length < result.requestedSampleSeconds)
             {
                 RequireTime();
+                result.observedAnimationFrames++;
+                result.minAnimationDeltaTime = Mathf.Min(result.minAnimationDeltaTime, Time.deltaTime);
+                result.maxAnimationDeltaTime = Mathf.Max(result.maxAnimationDeltaTime, Time.deltaTime);
+                animationDeltaTimeSum += Time.deltaTime;
                 for (int i = 0; i < bones.Length; ++i)
                     result.maximumBoneTravel = Mathf.Max(result.maximumBoneTravel, Vector3.Distance(baselineBones[i], bones[i].position));
                 float elapsed = (animator.GetCurrentAnimatorStateInfo(0).normalizedTime - startNormalized) * clip.length;
@@ -207,6 +221,7 @@ namespace HoShader.ZMD.Tests
                 yield return null;
             }
             animator.speed = 0f;
+            result.meanAnimationDeltaTime = (float)(animationDeltaTimeSum / Math.Max(1, result.observedAnimationFrames));
             result.actualAnimatorSampleSeconds = (animator.GetCurrentAnimatorStateInfo(0).normalizedTime - startNormalized) * clip.length;
             // Let skinning and the final camera image catch up with the sampled pose.
             int renderedAtSample = result.renderedCameraFrames;
@@ -257,10 +272,18 @@ namespace HoShader.ZMD.Tests
             result.mc1Requested = mc1 != null && mc1.explicitEnable;
             if (result.mc1Requested)
             {
+                mc1.RefreshStatus();
                 result.mc1Enabled = mc1.enabledNames.ToArray();
                 result.mc1Skipped = mc1.skipped.Select(g => g.name + ": " + g.reason).ToArray();
+                result.mc1CoordinateAdapterId = mc1.coordinateAdapterId;
+                result.mc1CoordinateAdapterValidated = mc1.coordinateAdapterId == EndfieldMc1Preview.RequiredCoordinateAdapter
+                    && mc1.coordinateAdapterEvidence != null;
+                result.mc1UnusedInvalidSlotSdkCompatibility = mc1.unusedInvalidSlotSdkCompatibility;
+                result.mc1Groups = mc1.groups;
                 result.mc1AvailableGroupsInitialized = mc1.availableGroupsEnabled
                     && mc1.groups.Where(g => g.enabled).All(g => g.initSuccess && !g.initError && g.teamId >= 0 && g.particleCount > 0);
+                result.mc1AllFiveGroupsInitialized = result.mc1AvailableGroupsInitialized && mc1.allFiveGroupsEnabled
+                    && mc1.groups.Count == 5 && mc1.groups.All(g => g.enabled && g.initSuccess && !g.initError && g.particleCount > 0);
             }
             var failures = new List<string>();
             if (result.maximumBoneTravel < .0001f) failures.Add("Skinned bones are static.");
@@ -275,6 +298,8 @@ namespace HoShader.ZMD.Tests
             if (result.runtimeErrors.Count != 0) failures.Add("Runtime errors were logged.");
             if (floorShadow != null && floorShadow.enabled && result.floorShadowDraws == 0) failures.Add("Floor shadow adapter did not draw in Player.");
             if (result.mc1Requested && !result.mc1AvailableGroupsInitialized) failures.Add("Available original MC1 groups did not initialize in Player.");
+            if (result.mc1Requested && !result.mc1AllFiveGroupsInitialized) failures.Add("The five original MC1 groups did not all initialize in Player.");
+            if (result.mc1Requested && !result.mc1CoordinateAdapterValidated) failures.Add("Missing exported-FBX MC1 coordinate adaptation evidence.");
             Finish(failures.Count == 0, string.Join(" ", failures));
         }
 

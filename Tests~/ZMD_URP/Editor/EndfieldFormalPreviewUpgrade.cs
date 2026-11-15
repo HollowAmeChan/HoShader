@@ -180,7 +180,8 @@ namespace HoShader.ZMD.Tests
                 var mc1 = controls.animator.GetComponent<EndfieldMc1Preview>();
                 if (mc1 == null) mc1 = controls.animator.gameObject.AddComponent<EndfieldMc1Preview>();
                 mc1.subject = controls.animator.transform;
-                mc1.explicitEnable = true;
+                mc1.explicitEnable = mc1.coordinateAdapterId == EndfieldMc1Preview.RequiredCoordinateAdapter
+                    && mc1.coordinateAdapterEvidence != null;
             }
             var data = camera.GetUniversalAdditionalCameraData();
             data.renderPostProcessing = true;

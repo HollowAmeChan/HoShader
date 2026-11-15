@@ -23,6 +23,10 @@ namespace HoShader.ZMD.Tests
         public Transform subject;
         [Tooltip("Explicit opt-in. Leave false for import/independent Activation checks. Enable only in the accepted preview scene.")]
         public bool explicitEnable;
+        public const string RequiredCoordinateAdapter = "endfield-mc1-source-to-fbx-y180-v1";
+        [Tooltip("Set by the audited source-to-exported-FBX coordinate adapter, not by raw MC1 import.")]
+        public string coordinateAdapterId;
+        public TextAsset coordinateAdapterEvidence;
 
         [Serializable] public sealed class Verification
         {
@@ -42,8 +46,9 @@ namespace HoShader.ZMD.Tests
         [Serializable] public sealed class SkippedGroup { public string name, reason; }
 
         public bool activationAttempted, allCollidersVerified, availableGroupsEnabled, allFiveGroupsEnabled;
+        public bool unusedInvalidSlotSdkCompatibility;
         public string activationError;
-        public string runtimeBoundary = "Local MC1 preview. Original HG userPhysicsBlendWeight=1, syncBlendWeightToPoseBlendWeight=true and userCloseThreshold=0.001 remain in the import manifest. Local UserBlendWeight must already be 1; no poseBlend override is applied. HG runtime equivalence is not asserted.";
+        public string runtimeBoundary = "Local MC1 with explicit exported-FBX coordinate adaptation. Original parameters and raw data are preserved separately. HG userPhysicsBlendWeight=1, syncBlendWeightToPoseBlendWeight=true and userCloseThreshold=0.001 remain documented; local UserBlendWeight must already be 1. Correct initialization does not establish game motion parity.";
         public List<ComponentState> groups = new List<ComponentState>();
         public List<Verification> colliders = new List<Verification>();
         public List<string> verifiedNames = new List<string>(), enabledNames = new List<string>();
@@ -69,6 +74,8 @@ namespace HoShader.ZMD.Tests
             try
             {
                 Require(subject != null, "Assign the imported character subject before enabling MC1 preview.");
+                Require(coordinateAdapterId == RequiredCoordinateAdapter && coordinateAdapterEvidence != null,
+                    "Raw game MC1 rest/constraint axes do not match the exported FBX. Run EndfieldMc1ExportSpaceAdapter before enabling physics.");
                 var cloths = Components(ClothType); var capsules = Components(ColliderType);
                 Require(cloths.Length == 5 && ExpectedNames.All(n => cloths.Count(c => c.name == n) == 1), "Require the five original Endminf MC1 groups.");
                 Require(capsules.Length == 3, "Require all three original MC1 capsule colliders.");
@@ -80,6 +87,11 @@ namespace HoShader.ZMD.Tests
                 {
                     var state = new ComponentState { name = cloth.name, path = Path(cloth.transform), verification = Verify(cloth) };
                     states.Add(cloth, state); groups.Add(state);
+                    if (cloth.name == "MC_Endminf_Coat" && state.verification.passed)
+                    {
+                        var guard = cloth.GetType().GetMethod("EndfieldSourceCoatUnusedSlot38IsSafe", BindingFlags.Instance | BindingFlags.NonPublic);
+                        unusedInvalidSlotSdkCompatibility = guard != null && guard.Invoke(cloth, null) is bool safe && safe;
+                    }
                     foreach (string property in new[] { "ClothData", "ClothSelection", "MeshData" })
                     {
                         Object data = Get(cloth, property) as Object;

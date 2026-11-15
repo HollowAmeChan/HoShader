@@ -184,6 +184,10 @@ namespace HoShader.ZMD.Tests
                 EditorSceneManager.OpenScene(scene);
                 animator = FindAnimator(Arg(args, "-endfieldMc1Subject", ""));
                 Need(!animator.gameObject.scene.isDirty, "Start from the clean saved disabled-import scene.");
+                // The product preview owns automatic activation in normal Play.
+                // This independent observer must explicitly take ownership first.
+                foreach (var preview in animator.GetComponentsInChildren<EndfieldMc1Preview>(true))
+                { preview.explicitEnable = false; preview.enabled = false; }
                 pending = Verify(animator.gameObject);
                 Directory.CreateDirectory(output);
                 pending.output = output; pending.phase = "await-play";
