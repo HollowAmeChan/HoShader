@@ -305,6 +305,7 @@ class Audit:
     def run(self):
         files = {ROOT / "README.md", ROOT / "docs/README.md", ROOT / "Tests~/ZMD_URP/README.md",
                  ROOT / "Tests~/ZMD_URP/Retargeting.md", ROOT / "Tests~/ZMD_URP/NativePreview/README.md"}
+        files.update((ROOT / "Tests~/ZMD_URP/Tools").rglob("*.md"))
         for package in PACKAGES:
             files.update((package / "README.md", package / "LICENSE.md"))
             files.update((package / "Documentation~").rglob("*.md"))

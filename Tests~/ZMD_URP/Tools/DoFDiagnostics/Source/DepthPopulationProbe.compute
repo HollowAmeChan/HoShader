@@ -1,0 +1,20 @@
+// Diagnostic reads only. No native DoF arithmetic or format conversion policy.
+#pragma kernel ReadScalar
+#pragma kernel ReadVector
+#pragma only_renderers d3d11
+int2 _Size;
+Texture2D<float> _DepthScalar;
+Texture2D<float4> _DepthVector;
+RWTexture2D<float4> _Result;
+[numthreads(8,8,1)]
+void ReadScalar(uint3 id : SV_DispatchThreadID)
+{
+    if (any(id.xy >= uint2(_Size))) return;
+    _Result[id.xy] = float4(_DepthScalar.Load(int3(id.xy, 0)), 0.0f, 0.0f, 1.0f);
+}
+[numthreads(8,8,1)]
+void ReadVector(uint3 id : SV_DispatchThreadID)
+{
+    if (any(id.xy >= uint2(_Size))) return;
+    _Result[id.xy] = float4(_DepthVector.Load(int3(id.xy, 0)).x, 0.0f, 0.0f, 1.0f);
+}

@@ -1,0 +1,261 @@
+{
+  "schema": "hoshader.zmd.dof-diagnostics-evidence.v1",
+  "reviewedOn": "2026-11-16",
+  "pathRoot": "repository",
+  "scope": "Historical diagnostic evidence and source identity only; no new Unity execution or formal DoF/scene acceptance.",
+  "pathPolicy": "FileId paths locate the existing files after the unique project migration. Absolute paths inside frozen manifests, reports and audits remain unchanged and retain their original hashes.",
+  "historicalRuns": [
+    {
+      "id": "depth-population-v4",
+      "timestamp": "2026-11-15T02:58:44.1968437Z",
+      "completedUtc": "2026-11-15T02:58:44.8616527Z",
+      "entryPoint": "HoShader.ZMD.Tests.EndfieldNativeDoFDepthPopulationProbeV3.Run",
+      "historicalChecker": {
+        "path": "Tests~/ZMD_URP/Research/NativeDoFDepthPopulationProbeV4_20261115/PreparedSource/EndfieldNativeDoFDepthPopulationProbeV3.cs",
+        "sha256": "74DE5F789BCD6B7EA26A3F7F2E615A60AC75C35998460F24A09810C84C682AAC",
+        "bytes": 16763
+      },
+      "files": {
+        "manifest": {
+          "path": "Tests~/ZMD_URP/Research/NativeDoFDepthPopulationProbeV4_20261115/depth-population-probe-manifest-v4.json",
+          "sha256": "FCD9D1FF9FD5BCFBA90511FFDE82C792C32663313465B8C8AFE6FA7308CAE0F8",
+          "bytes": 4273
+        },
+        "report": {
+          "path": "Tests~/ZMD_viewer/UnityProject/TestResults/NativeDoFDepthPopulation-20261115-105838-203-v4/depth-population-probe.json",
+          "sha256": "49EB9A4BEC1BDD41158BE7F6B99C428A977090681CD729A88B2E93253375BDE7",
+          "bytes": 71309
+        },
+        "audit": {
+          "path": "Tests~/ZMD_URP/Research/NativeDoFDepthPopulationProbeV4_20261115/IndependentActualAudit-v4/NativeDoFDepthPopulation-20261115-105838-203-v4-audit.json",
+          "sha256": "4514B78F7FB4287822FDD09AA2101B50D855CE4AE7E9E5E9CB735F318AC6FA2B",
+          "bytes": 93459
+        },
+        "preparedAudit": {
+          "path": "Tests~/ZMD_URP/Research/NativeDoFDepthPopulationProbeV4_20261115/preparation-checkpoint-v4.json",
+          "sha256": "E8721F391991CBFEB0E16F1FB5EC5F5E3FFF4D49905BFD9F11BCD17879D0AF7F",
+          "bytes": 2620
+        }
+      },
+      "summary": {
+        "unity": "6000.3.15f1",
+        "api": "Direct3D11",
+        "device": "NVIDIA GeForce RTX 4060",
+        "completed": true,
+        "diagnosticCompletedAndAudited": true,
+        "sourceUploadExact": true,
+        "allSourcePopulationCasesExact": false,
+        "allConstantDepthCasesExact": false,
+        "allSourceEchoCasesExact": true,
+        "nativeDoFAccepted": false,
+        "sceneAccepted": false,
+        "error": "",
+        "counts": {
+          "cases": 15,
+          "depthDraws": 12,
+          "echoDraws": 3,
+          "depthReadDispatches": 48,
+          "compilerMessages": 0,
+          "matrixRawComparisons": 52,
+          "rawComparisonBytes": 91728,
+          "exactSourcePopulationCases": 6,
+          "exactConstantDepthCases": 2,
+          "exactSourceEchoCases": 3
+        },
+        "knownResults": [
+          "Single and ColorAndDepth raster population have exact source/constant draw results; NoneAndDepth fails these population comparisons.",
+          "All three Global/Material/PropertyBlock source echoes are exact.",
+          "Clear observations are not all exact; completed means the diagnostic matrix finished, not that every result matched.",
+          "The preceding v3 attempt stopped on shader compiler messages. V4 only renamed two reserved shader identifier tokens; checker and compute identity stayed unchanged."
+        ],
+        "boundary": "Diagnostic target/source-binding matrix only. Clear results expose observed Unity clear behavior; source and constant draws compare exact bits. No fallback is silently selected, no native DoF formal dispatch is executed, and no material/scene parity is accepted."
+      }
+    },
+    {
+      "id": "input-transport-v3",
+      "timestamp": "2026-11-15T03:02:34.2535942Z",
+      "completedUtc": "2026-11-15T03:02:35.6997248Z",
+      "entryPoint": "HoShader.ZMD.Tests.EndfieldNativeDoFInputTransportChecks.Run",
+      "historicalChecker": {
+        "path": "Tests~/ZMD_URP/Research/NativeDoFInputTransportV3_20261115/PreparedSource/EndfieldNativeDoFInputTransportChecks.cs",
+        "sha256": "B1E28AF60ACFC1E2E8E88FDE915B0F6D77573836DD6B1E132B3448585809946B",
+        "bytes": 35553
+      },
+      "files": {
+        "manifest": {
+          "path": "Tests~/ZMD_URP/Research/NativeDoFInputTransportV3_20261115/dof-inputtransport-unity-manifest.json",
+          "sha256": "A700FC5188F1FD7A0BEBF3FD99A8075BA9F432C0AB3FB0188C3546515FA26951",
+          "bytes": 367174
+        },
+        "report": {
+          "path": "Tests~/ZMD_viewer/UnityProject/TestResults/NativeDoFInputTransport-20261115-110225-469-v3/native-dof-inputtransport-checks.json",
+          "sha256": "3373B9E1BF48E9581070DD85557434DF8A6987D2C7B1641EB414799F121A270D",
+          "bytes": 151322
+        },
+        "audit": {
+          "path": "Tests~/ZMD_URP/Research/NativeDoFInputTransportV3_20261115/IndependentActualAudit-v3/NativeDoFInputTransport-20261115-110225-469-v3-audit.json",
+          "sha256": "A94A64E363AEDFBB7A38C2FCD5ABE071EA3191B75265B761E304F713C8AC61B3",
+          "bytes": 58676
+        },
+        "preparedAudit": {
+          "path": "Tests~/ZMD_URP/Research/NativeDoFInputTransportV3_20261115/IndependentPreparedAudit-v3/preparation-checkpoint.json",
+          "sha256": "B92112879567CB3DE518C3A0B894B82DF083F072DEAF9353A92AE9214955A8AE",
+          "bytes": 8613
+        },
+        "samplingMetrics": {
+          "path": "Tests~/ZMD_URP/Research/NativeDoFInputTransportV3_20261115/IndependentActualAudit-v3/sampling-format-difference-metrics.json",
+          "sha256": "22B47AC291D4D40C94463A9F1B4133901F59372832E4F37800B2B45A12E4EE83",
+          "bytes": 94531
+        },
+        "latticeDiagnostic": {
+          "path": "Tests~/ZMD_URP/Research/NativeDoFInputTransportV3_20261115/IndependentActualAudit-v3/unorm16-lattice-diagnostic.json",
+          "sha256": "67052C935D37229553344205281D116DD4E11C498FB710A3DB0D4EEBAB1EDDA6",
+          "bytes": 10875
+        }
+      },
+      "summary": {
+        "unity": "6000.3.15f1",
+        "api": "Direct3D11",
+        "device": "NVIDIA GeForce RTX 4060",
+        "colorSpace": "Linear",
+        "allDeclaredProfilesExecuted": true,
+        "passed": false,
+        "calibrationPassed": true,
+        "fiveComputesUnchanged": true,
+        "priorGraphAccepted": true,
+        "error": "",
+        "counts": {
+          "completedProfiles": 6,
+          "passedProfiles": 3,
+          "failedProfiles": 3,
+          "calibrations": 4,
+          "depthPopulationDraws": 7,
+          "inputUploadDispatches": 19,
+          "normalizationDispatches": 20,
+          "samplingDispatches": 12,
+          "samplingTexels": 786432,
+          "formalDispatches": 24,
+          "compilerMessages": 0,
+          "rawComparisons": 94,
+          "rawComparisonBytes": 18188692,
+          "mismatchedComparisons": 6,
+          "rawAllowance": 0
+        },
+        "failedComparisons": [
+          {
+            "name": "captured-focal-params-s0LinearClamp-motion-independent-sampling",
+            "mismatchedBytes": 163460
+          },
+          {
+            "name": "captured-focal-params-s0LinearClamp-108-native-normalized-u1",
+            "mismatchedBytes": 1
+          },
+          {
+            "name": "controlled-near-far-s0LinearClamp-motion-independent-sampling",
+            "mismatchedBytes": 151277
+          },
+          {
+            "name": "controlled-near-far-s0LinearClamp-108-native-normalized-u1",
+            "mismatchedBytes": 3
+          },
+          {
+            "name": "localized-near-island-s0LinearClamp-motion-independent-sampling",
+            "mismatchedBytes": 748183
+          },
+          {
+            "name": "localized-near-island-s0LinearClamp-108-native-normalized-u1",
+            "mismatchedBytes": 10
+          }
+        ],
+        "knownResults": [
+          "All three PointClamp profiles pass. Every LinearClamp profile fails motion-independent sampling and 108 u1 native/normalized equality.",
+          "Depth sampling pairs and 107 output comparisons match. Linear motion normalization equivalence is rejected.",
+          "The UNORM16-lattice characterization is an unaccepted device-specific diagnostic, not an authorized replacement for native R10 filtering or an original-program oracle.",
+          "The 2026-11-16 read-only review recomputed all 94 raw hashes, XOR payloads and mismatch counts without changing historical evidence."
+        ],
+        "boundary": "Controlled true D32S8 depth-aspect and original-layout R10G10B10A2 textures, GPU normalization to RGBA32F, independent Point/Linear sampling and same frozen native107/108 paired dispatches. Native107 additionally retains its original-DXBC expected raw. Motion inputs are new integer-code controls, so108 pair parity does not claim a new original-DXBC oracle. Original live samplers, real producer motion, temporal history, camera adaptation and scene parity remain separate."
+      }
+    }
+  ],
+  "currentSourceReview": {
+    "reviewedOn": "2026-11-16",
+    "unityEditorStarted": false,
+    "unityProjectWritten": false,
+    "newGpuRunExecuted": false,
+    "productionFeatureChanged": false,
+    "sourceFiles": [
+      {
+        "path": "Tests~/ZMD_URP/Editor/EndfieldNativeDoFDepthPopulationProbeV3.cs",
+        "sha256": "8D9275351AB3F37365B313AAD23580CDA01F4042AF7727365B8A9037314E7780",
+        "bytes": 16848
+      },
+      {
+        "path": "Tests~/ZMD_URP/Editor/EndfieldNativeDoFInputTransportChecks.cs",
+        "sha256": "B1E28AF60ACFC1E2E8E88FDE915B0F6D77573836DD6B1E132B3448585809946B",
+        "bytes": 35553
+      }
+    ],
+    "helperFiles": [
+      {
+        "path": "Tests~/ZMD_URP/Tools/DoFDiagnostics/Source/DepthPopulationProbe.compute",
+        "sha256": "7B640CA3C750434605476DC40E733ABB91C50703BFB43C16155BC84904BB8043",
+        "bytes": 663
+      },
+      {
+        "path": "Tests~/ZMD_URP/Tools/DoFDiagnostics/Source/DepthPopulationProbe.shader",
+        "sha256": "FF672915B579A1093DB1336BA2BD14431A43D0097C2D8FFBBD0E82DC7CEA3004",
+        "bytes": 1482
+      },
+      {
+        "path": "Tests~/ZMD_URP/Tools/DoFDiagnostics/Source/EndfieldNativeDoFInputDepthUpload.shader",
+        "sha256": "B149317C48E17D98993DD1EAEEFEE913E80329502FD089D454CECBE339FEF294",
+        "bytes": 973
+      },
+      {
+        "path": "Tests~/ZMD_URP/Tools/DoFDiagnostics/Source/EndfieldNativeDoFInputTransport.compute",
+        "sha256": "C3581835F8B2B0F6BF591B1CE0D73B56A84870042653EAAA588E267161F1A9CB",
+        "bytes": 3347
+      }
+    ],
+    "csharpCompile": {
+      "passed": true,
+      "unity": "6000.3.15f1",
+      "engineReferenceCount": 263,
+      "errors": 0,
+      "warnings": 0,
+      "report": {
+        "path": "Tests~/DoFCommitReview-20261116/compile-check.json",
+        "sha256": "E976166A864EFF6B051BA4B5EFBBE95C116A48E9E12B0B2EA6CF9BD4A98FA485",
+        "bytes": 568
+      }
+    },
+    "helperCompile": {
+      "passed": true,
+      "entryCount": 14,
+      "compiler": "Windows d3dcompiler_47.dll D3DCompile",
+      "warningsAreErrors": true,
+      "report": {
+        "path": "Tests~/DoFCommitReview-20261116/HelperCompile/compilation.json",
+        "sha256": "E7A4CE5F70EE754318C4B12F0F380BA772D6D07941B490E3AD638DC69A24D14F",
+        "bytes": 10133
+      }
+    },
+    "preparation": {
+      "passed": true,
+      "existingOutputUnchanged": true,
+      "outsideOutputRejectedBeforeWrite": true,
+      "projectOutputRejectedBeforeWrite": true,
+      "installedCheckerPinned": true,
+      "verifiedUniqueInputs": {
+        "depth": 15,
+        "transport": 871
+      },
+      "report": {
+        "path": "Tests~/DoFCommitReview-20261116/preparation-check.json",
+        "sha256": "467B9D3791EF53CDF18A7F1A2993EFCA8A146F7723865B53FC11B63E5F49B018",
+        "bytes": 766
+      }
+    },
+    "boundary": "Offline compile and manifest preparation only. DepthProbe now owns its output before writing a report; this revised checker has not been GPU re-run. InputTransport retains its historical failing LinearClamp comparisons."
+  }
+}
