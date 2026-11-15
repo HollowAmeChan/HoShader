@@ -62,10 +62,11 @@
 |---|---|---|
 | 机位/画幅 | 061736未抖动pose及FOV规则已接入独立副本 | 不需Feature；TAA时序/抖动另记 |
 | 右侧Rim/侧光 | 两盏原Rim实际绑定，CP8 AutoRim=0；无遮挡对照恢复右侧外套边光 | 材质公式不需Feature；正确遮挡及Hair depth需要真实资源 |
-| 背景/地板摆位 | 原CharInfo四mesh/五draw已对应；原几何、TRS、Bounds在独立Unity prefab导入及第二进程重载通过，Renderer仍禁用，原材质消费者另验；见 [NativeMenuStageGeometry.md](NativeMenuStageGeometry.md)、[原资源审计](CapturedMenuStage.md) | 原材质消费者不需Feature；地面scattering等外部纹理另留接口，不用调色掩盖几何差异 |
-| 地面投影/脚AO | 原event105 ShadowReceiver确认CharacterShadow atlas与屏幕VisibilitySHRT→AB LUT→CapsuleAoColor消费链；原CB线性颜色及地面BlendTint.a运行时差异已记录；当前cast仍关 | 保留独立shadow/visibility-SH输入，producer/编码/过滤及Ho适配未闭合；不能直接把普通SSAO改名代用 |
-| 调色/Bloom | 原352消费者六组GPU对照0误差；生成核独立验证中 | 需后期调度，不改变角色零Feature基础范围 |
-| 景深 | 本帧11步/11个原DoF计算程序与CB/资源绑定已识别，待移植；当前far CoC区间9–20，见 [CapturedDepthOfField.md](CapturedDepthOfField.md) | 需深度/历史/跨像素后期；优先所见低质量R11路径，sampler与像素/数值/视觉验收仍待完成 |
+| 背景/地板摆位 | 原CharInfo四mesh/五draw已对应，原几何/TRS/Bounds保存重载通过；原墙面已在独立角色scene实际绘制并接原Bloom/352，见 [NativeWallBloomStudy.md](NativeWallBloomStudy.md)、[原资源审计](CapturedMenuStage.md) | 墙面材质不需Feature；仍有固定raster/通用屏幕坐标适配gap；原地板与外球分别验证，不用调色掩盖几何差异 |
+| 地板基础材质/SDF | 原54/87完整PS、原VS、4v6i/两张BC7全部mip已在Unity实际运行；与明确mip-point控制状态下的原VS+PS完整raster对照零超容差，见 [NativeMenuFloorConsumer.md](NativeMenuFloorConsumer.md) | 材质消费者不需Feature；真实相机FragCoord/导数适配、live blend/depth/sampler和角色合成未验收；缺失scattering 3D输入保持接口，开启而缺资源时拒绝 |
+| 地面投影/脚AO | 原68/69 producer→105 receiver已对应；原sphere、10胶囊、raw CB与SH/LUT消费链已恢复，见 [NativeVisibilitySH.md](NativeVisibilitySH.md)；当前cast仍关 | 保留独立shadow/visibility-SH与真实depth/normal输入；animated CPU repack、原状态与Ho调度尚未闭合，不能直接把普通SSAO改名代用 |
+| 调色/Bloom | 当前角色HDR已真正接入17级R11→原352；新source上两套LUT的全部中间与encoded输出逐字节相等于重新执行的原DXBC，见 [NativeBloomDisplay.md](NativeBloomDisplay.md) | 已有固定尺寸可选GPU调度；原sampler、LUT winner和同帧游戏视觉未验收，基础材质仍零Feature |
+| 景深 | 本帧11核已识别；原107–110前四核24用例/30UAV在Unity逐raw相等；剩七核、历史与场景调度未接。far CoC区间9–20，见 [CapturedDepthOfField.md](CapturedDepthOfField.md) | 需深度/历史/跨像素后期；受控深度/运动替代格式不代表原资源，不能称完整景深已恢复 |
 
 ## 效果选择表
 
@@ -89,7 +90,7 @@
 | 屏幕 SSS / 透射扩散 | E `Runtime/SubsurfaceScattering/HoSubsurfaceScatteringRendererFeature.cs`、`HoSubsurfaceScatteringShaderConstants.cs` | AC 覆盖率与 SB 表面参数；profile ID、厚度、透射；`_lilHoSSSDiffusedTexture` 等是屏幕合成资源 | 女管皮肤先用材质色带建立基准；确需空间扩散时再接 Ho-SSS，不重复开发 blur feature | 无默认依赖；材质厚度语义 pass 待补 |
 | 透明层次 / OIT | E `Runtime/OIT/WeightedOITRendererFeature.cs`、`WeightedOITShaderConstants.cs` | 自定义 `LightMode=lilToonOIT`，accumulation/revealage MRT；不是标准 Forward pass 的直接替代 | 先保留原始 cloth02 透明、hairt 2985 / ZWrite=1、cloth03 alpha-test 等不同合同，不为避排序而统一裁切；只有比较证明需要时再考虑 Ho OIT，并记录与原算法差异 | 标准透明基础路径；原始深度次序/OIT 均未闭合 |
 | 地面反射 / 平面反射 | E `Runtime/PlanarReflection/HoPlanarReflectionSurface.cs`、`HoPlanarReflectionRendererFeature.cs` | 镜面平面组件、SB 反射参数、GB/OB/AC；`_HoPlanarReflectionProcessedTexture` | 属于预览环境可选效果，不是女管角色材质复刻的阻塞项 | 仅调研 |
-| 原角色界面调色、Bloom 与 Vignette | 原始 LutBuilder2D / UberPost / Bloom 程序及 native producer 已提取；source-authored LUT 为 N32 / 1024×32 / RGBA16F / non-sRGB，原 grading 参数与八张曲线已恢复。新增 `Hidden/HoShader/Endfield/NativePost` / `EndfieldNativePostCore.hlsl` 为原304无Bloom路线的完整LUT消费者 | 原始linear输入、完整原builder输出LUT、raw Vector曝光/vignette/split参数；`EncodedOutput`已经输出sRGB编码与原dither，必须使用non-sRGB目标并禁止后续二次编码。保留两个environment候选；winner、live曝光和Bloom链未定，不能只套ACES tail | HoURP独立可选post阶段可直接消费此shader接口；必须先接原LUT生产、明确输出域/target/最后一次编码，再接Bloom及live状态。默认角色场景仍保持零Feature | 8组完整原Uber304图像对照、6,171,776像素/24,687,104分量逐位一致；独立GPU二次编码负例拒绝。仅selected source候选、受控exposure1与Bloomoff；尚未接默认场景，不是完整post或同帧验收，见 `NativePostConsumerAudit.md`、`OriginalPostInputAudit.md` |
+| 原角色界面调色、Bloom 与 Vignette | 原始LUT builder、304/352完整消费者和三Bloom核已移植；N32/1024×32/RGBA16F原LUT及原grading/八曲线恢复；`EndfieldNativeBloomGraph`提供明确17级R11 GPU图 | linear HDR、完整原LUT、raw CB、精确尺寸/dispatch/图边；`EncodedOutput`已含sRGB编码与原dither，必须使用non-sRGB目标并禁止二次编码。保留两个environment候选，winner和原sampler未知 | 可选post阶段复用现有shader/graph；已在隔离当前角色相机运行，不改变基础包零Feature默认。通用分辨率/DoF/TAA/history另接 | 新相机FP16输入上17级与两份原352完整输出逐raw相等于新执行原DXBC；六组核回归保留FP32 downsample微差，固定容差不变。尚非游戏像素/完整post验收，见 `NativeBloomDisplay.md`、`NativeBloomChain.md` |
 
 ## 跨 Shader 适配的基础数据
 

@@ -1,11 +1,23 @@
 param(
-    [ValidateSet('Build','Open','CapturedPreviewChecks','NativeDisplay','NativeDisplayChecks','NativeDisplayScreenChecks','NativeDisplayPlayChecks','Player','CheckPlayer','MaterialChecks','NativeBodyChecks','NativeMaterialChecks','NativePostChecks','NativePost352Checks','NativeBloomChecks','Reference')][string]$Action='Build',
+    [ValidateSet('Build','Open','CapturedPreviewChecks','NativeDisplay','NativeDisplayChecks','NativeDisplayScreenChecks','NativeDisplayPlayChecks','Player','CheckPlayer','MaterialChecks','NativeBodyChecks','NativeMaterialChecks','NativePostChecks','NativePost352Checks','NativeBloomChecks','NativeBloomChainChecks','NativeBloomDisplayChecks','NativeBloomDisplayPlayChecks','NativeWallBloomPlayChecks','NativeDoFChecks','NativeMenuWallChecks','NativeMenuFloorChecks','NativeCapturedFloorChecks','NativeCapturedWallChecks','NativeWallSceneStudy','NativeWallBloomStudy','NativeStageImport','NativeStageChecks','Reference')][string]$Action='Build',
     [string]$Unity='C:\Program Files\Unity\Hub\Editor\6000.3.15f1\Editor\Unity.exe',
     [string]$Source='D:\BaiduNetdiskDownload\女管42和伊冯解包动画\ENDMINF',
     [string]$Project='',
     [Alias('NativeMaterialManifest')][string]$NativeBodyManifest='',
     [string]$NativePostManifest='',
     [string]$NativeBloomManifest='',
+    [string]$NativeBloomChainManifest='',
+    [string]$NativeBloomDisplaySpec='',
+    [string]$NativeDoFManifest='',
+    [string]$NativeMenuWallManifest='',
+    [string]$NativeMenuFloorManifest='',
+    [string]$NativeCapturedFloorInput='',
+    [string]$NativeCapturedWallInput='',
+    [string]$NativeWallSceneEvidence='',
+    [string]$NativeWallIntegrationEvidence='',
+    [string]$NativeStageDto='',
+    [string]$NativeStageManifest='',
+    [string]$NativeStageMetadata='',
     [string]$CapturedPreviewManifest='',
     [string]$CaptureOutput='',
     [string]$StageExport='',
@@ -36,7 +48,7 @@ if($Action -eq 'Open'){
     Start-Process -FilePath $Unity -ArgumentList @('-projectPath',$Project,'-scene','Assets/EndfieldPreview/EndministratorPreview.unity')
     exit
 }
-if($Action -in @('CapturedPreviewChecks','NativePost352Checks','NativeBloomChecks')){
+if($Action -in @('CapturedPreviewChecks','NativePost352Checks','NativeBloomChecks','NativeBloomChainChecks','NativeBloomDisplayChecks','NativeBloomDisplayPlayChecks','NativeWallBloomPlayChecks','NativeDoFChecks','NativeMenuWallChecks','NativeMenuFloorChecks','NativeCapturedFloorChecks','NativeCapturedWallChecks','NativeWallSceneStudy','NativeWallBloomStudy','NativeStageImport','NativeStageChecks')){
     $Project=[IO.Path]::GetFullPath($Project)
     $existingUnity=Get-CimInstance Win32_Process -Filter "Name='Unity.exe'" | Where-Object {
         if($_.CommandLine -notmatch '(?i)-adb2\b' -and $_.CommandLine -match '(?i)-projectPath\s+(?:"([^"]+)"|(\S+))'){
@@ -63,15 +75,120 @@ if($Action -in @('CapturedPreviewChecks','NativePost352Checks','NativeBloomCheck
         $manifestArgument='-endfieldNativePost352Manifest';$outputArgument='-endfieldNativePost352Output'
         $extraArguments=@();$files=@('EndfieldNativePost352Checks.cs')
     }
-    else{
+    elseif($Action -eq 'NativeBloomChecks'){
         if([string]::IsNullOrWhiteSpace($NativeBloomManifest)){throw 'NativeBloomChecks requires -NativeBloomManifest.'}
         $manifest=[IO.Path]::GetFullPath($NativeBloomManifest)
         $method='HoShader.ZMD.Tests.EndfieldNativeBloomChecks.Run'
         $manifestArgument='-endfieldNativeBloomManifest';$outputArgument='-endfieldNativeBloomOutput'
         $extraArguments=@();$files=@('EndfieldNativeBloomChecks.cs')
     }
+    elseif($Action -eq 'NativeBloomChainChecks'){
+        if([string]::IsNullOrWhiteSpace($NativeBloomChainManifest)){throw 'NativeBloomChainChecks requires -NativeBloomChainManifest.'}
+        $manifest=[IO.Path]::GetFullPath($NativeBloomChainManifest)
+        $method='HoShader.ZMD.Tests.EndfieldNativeBloomChainChecks.Run'
+        $manifestArgument='-endfieldNativeBloomChainManifest';$outputArgument='-endfieldNativeBloomChainOutput'
+        $extraArguments=@();$files=@('EndfieldNativeBloomChainChecks.cs')
+    }
+    elseif($Action -eq 'NativeBloomDisplayChecks'){
+        if([string]::IsNullOrWhiteSpace($NativeBloomDisplaySpec)){throw 'NativeBloomDisplayChecks requires -NativeBloomDisplaySpec.'}
+        $manifest=[IO.Path]::GetFullPath($NativeBloomDisplaySpec)
+        $method='HoShader.ZMD.Tests.EndfieldNativeBloomDisplayChecks.Run'
+        $manifestArgument='-endfieldNativeBloomDisplaySpec';$outputArgument='-endfieldNativeBloomDisplayOutput'
+        $extraArguments=@();$files=@('EndfieldNativeBloomDisplaySession.cs','EndfieldNativeBloomDisplayChecks.cs')
+    }
+    elseif($Action -eq 'NativeBloomDisplayPlayChecks'){
+        if([string]::IsNullOrWhiteSpace($NativeBloomDisplaySpec)){throw 'NativeBloomDisplayPlayChecks requires -NativeBloomDisplaySpec.'}
+        $manifest=[IO.Path]::GetFullPath($NativeBloomDisplaySpec)
+        $method='HoShader.ZMD.Tests.EndfieldNativeBloomDisplayPlayChecks.Run'
+        $manifestArgument='-endfieldNativeBloomDisplayPlaySpec';$outputArgument='-endfieldNativeBloomDisplayPlayOutput'
+        $extraArguments=@();$files=@('EndfieldNativeBloomDisplaySession.cs','EndfieldNativeBloomDisplayPlayChecks.cs','EndfieldNativeBloomDisplayWindow.cs')
+    }
+    elseif($Action -eq 'NativeWallBloomPlayChecks'){
+        if([string]::IsNullOrWhiteSpace($NativeBloomDisplaySpec) -or [string]::IsNullOrWhiteSpace($NativeWallSceneEvidence) -or [string]::IsNullOrWhiteSpace($NativeWallIntegrationEvidence)){throw 'NativeWallBloomPlayChecks requires -NativeBloomDisplaySpec, -NativeWallSceneEvidence and -NativeWallIntegrationEvidence.'}
+        $manifest=[IO.Path]::GetFullPath($NativeBloomDisplaySpec)
+        $sceneEvidence=[IO.Path]::GetFullPath($NativeWallSceneEvidence);$integrationEvidence=[IO.Path]::GetFullPath($NativeWallIntegrationEvidence)
+        if(!(Test-Path -LiteralPath $sceneEvidence) -or !(Test-Path -LiteralPath $integrationEvidence)){throw 'Missing saved wall scene or v2 composition evidence.'}
+        $method='HoShader.ZMD.Tests.EndfieldNativeWallBloomDisplayPlayChecks.Run'
+        $manifestArgument='-endfieldWallBloomPlaySpec';$outputArgument='-endfieldWallBloomPlayOutput'
+        $extraArguments=@('-endfieldWallBloomPlaySceneEvidence',('"'+$sceneEvidence+'"'),'-endfieldWallBloomPlayIntegrationEvidence',('"'+$integrationEvidence+'"'))
+        $files=@('EndfieldNativeWallBloomDisplayPlayChecks.cs','EndfieldNativeWallBloomDisplayWindow.cs')
+    }
+    elseif($Action -eq 'NativeWallBloomStudy'){
+        if([string]::IsNullOrWhiteSpace($NativeBloomDisplaySpec) -or [string]::IsNullOrWhiteSpace($NativeWallSceneEvidence)){throw 'NativeWallBloomStudy requires -NativeBloomDisplaySpec and -NativeWallSceneEvidence.'}
+        $manifest=[IO.Path]::GetFullPath($NativeBloomDisplaySpec)
+        $sceneEvidence=[IO.Path]::GetFullPath($NativeWallSceneEvidence)
+        if(!(Test-Path -LiteralPath $sceneEvidence)){throw 'Missing saved native-wall scene evidence.'}
+        $method='HoShader.ZMD.Tests.EndfieldNativeWallBloomStudyChecks.Run'
+        $manifestArgument='-endfieldWallBloomSpec';$outputArgument='-endfieldWallBloomOutput'
+        $extraArguments=@('-endfieldWallBloomSceneEvidence',('"'+$sceneEvidence+'"'))
+        $files=@('EndfieldNativeBloomDisplaySession.cs','EndfieldNativeWallBloomStudyChecks.cs')
+    }
+    elseif($Action -eq 'NativeDoFChecks'){
+        if([string]::IsNullOrWhiteSpace($NativeDoFManifest)){throw 'NativeDoFChecks requires -NativeDoFManifest.'}
+        $manifest=[IO.Path]::GetFullPath($NativeDoFManifest)
+        $method='HoShader.ZMD.Tests.EndfieldNativeDepthOfFieldChecks.Run'
+        $manifestArgument='-endfieldNativeDoFManifest';$outputArgument='-endfieldNativeDoFOutput'
+        $extraArguments=@();$files=@('EndfieldNativeDepthOfFieldChecks.cs')
+    }
+    elseif($Action -eq 'NativeMenuWallChecks'){
+        if([string]::IsNullOrWhiteSpace($NativeMenuWallManifest)){throw 'NativeMenuWallChecks requires -NativeMenuWallManifest.'}
+        $manifest=[IO.Path]::GetFullPath($NativeMenuWallManifest)
+        $method='HoShader.ZMD.Tests.EndfieldNativeMenuWallChecks.Run'
+        $manifestArgument='-endfieldNativeMenuWallManifest';$outputArgument='-endfieldNativeMenuWallOutput'
+        $extraArguments=@();$files=@('EndfieldNativeMenuWallChecks.cs')
+    }
+    elseif($Action -eq 'NativeMenuFloorChecks'){
+        if([string]::IsNullOrWhiteSpace($NativeMenuFloorManifest)){throw 'NativeMenuFloorChecks requires -NativeMenuFloorManifest.'}
+        $manifest=[IO.Path]::GetFullPath($NativeMenuFloorManifest)
+        $method='HoShader.ZMD.Tests.EndfieldNativeMenuFloorChecks.Run'
+        $manifestArgument='-endfieldNativeMenuFloorManifest';$outputArgument='-endfieldNativeMenuFloorOutput'
+        $extraArguments=@();$files=@('EndfieldNativeMenuFloorChecks.cs')
+    }
+    elseif($Action -eq 'NativeCapturedFloorChecks'){
+        if([string]::IsNullOrWhiteSpace($NativeCapturedFloorInput)){throw 'NativeCapturedFloorChecks requires -NativeCapturedFloorInput.'}
+        $manifest=[IO.Path]::GetFullPath($NativeCapturedFloorInput)
+        $method='HoShader.ZMD.Tests.EndfieldNativeMenuFloorCapturedChecks.Run'
+        $manifestArgument='-endfieldCapturedFloorInput';$outputArgument='-endfieldCapturedFloorOutput'
+        $extraArguments=@();$files=@('EndfieldNativeMenuFloorCapturedChecks.cs')
+    }
+    elseif($Action -eq 'NativeCapturedWallChecks'){
+        if([string]::IsNullOrWhiteSpace($NativeCapturedWallInput)){throw 'NativeCapturedWallChecks requires -NativeCapturedWallInput.'}
+        $manifest=[IO.Path]::GetFullPath($NativeCapturedWallInput)
+        $method='HoShader.ZMD.Tests.EndfieldNativeMenuWallCapturedChecks.Run'
+        $manifestArgument='-endfieldCapturedWallInput';$outputArgument='-endfieldCapturedWallOutput'
+        $extraArguments=@();$files=@('EndfieldNativeMenuWallCapturedChecks.cs')
+    }
+    elseif($Action -eq 'NativeWallSceneStudy'){
+        if([string]::IsNullOrWhiteSpace($NativeCapturedWallInput)){throw 'NativeWallSceneStudy requires -NativeCapturedWallInput.'}
+        $manifest=[IO.Path]::GetFullPath($NativeCapturedWallInput)
+        $method='HoShader.ZMD.Tests.EndfieldNativeWallSceneStudyChecks.Run'
+        $manifestArgument='-endfieldWallSceneStudyInput';$outputArgument='-endfieldWallSceneStudyOutput'
+        $studyShader=Join-Path $tests 'Shaders\EndfieldNativeMenuWallSceneStudy.shader'
+        if(!(Test-Path -LiteralPath $studyShader)){throw 'Missing isolated native-wall scene study shader.'}
+        $extraArguments=@('-endfieldWallSceneStudyShader',('"'+$studyShader+'"'),'-endfieldWallSceneStudyAssetRoot',('Assets/EndfieldStudies/NativeWall061736-'+$stamp))
+        $files=@('EndfieldNativeWallSceneStudyChecks.cs')
+    }
+    else{
+        if([string]::IsNullOrWhiteSpace($NativeStageDto) -or [string]::IsNullOrWhiteSpace($NativeStageManifest) -or [string]::IsNullOrWhiteSpace($NativeStageMetadata)){
+            throw "$Action requires -NativeStageDto, -NativeStageManifest and -NativeStageMetadata."
+        }
+        $manifest=[IO.Path]::GetFullPath($NativeStageDto)
+        $stageManifestPath=[IO.Path]::GetFullPath($NativeStageManifest);$stageMetadataPath=[IO.Path]::GetFullPath($NativeStageMetadata)
+        if(!(Test-Path -LiteralPath $stageManifestPath) -or !(Test-Path -LiteralPath $stageMetadataPath)){throw 'Missing pinned stage manifest or native mesh metadata.'}
+        $method=if($Action -eq 'NativeStageImport'){'HoShader.ZMD.Tests.EndfieldNativeStageImport.Run'}else{'HoShader.ZMD.Tests.EndfieldNativeStageImport.CheckSaved'}
+        $manifestArgument='-endfieldNativeStageDto';$outputArgument='-endfieldNativeStageResults'
+        $extraArguments=@('-endfieldNativeStageManifest',('"'+$stageManifestPath+'"'),'-endfieldNativeStageMetadata',('"'+$stageMetadataPath+'"'))
+        $files=@('EndfieldNativeStageImport.cs')
+    }
     if(!(Test-Path -LiteralPath $manifest)){throw "Missing pinned local fixture: $manifest"}
     foreach($file in $files){Copy-Item -LiteralPath (Join-Path $tests ('Editor\'+$file)) -Destination (Join-Path $Project 'Assets\Editor') -Force}
+    if($Action -in @('NativeBloomDisplayPlayChecks','NativeWallBloomStudy','NativeWallBloomPlayChecks')){
+        Copy-Item -LiteralPath (Join-Path $tests 'Runtime\EndfieldSourceOverviewCamera.cs') -Destination (Join-Path $Project 'Assets\EndfieldSourceOverviewCamera.cs') -Force
+    }
+    if($Action -in @('NativeWallSceneStudy','NativeWallBloomStudy')){
+        $runtimeScripts=Join-Path $Project 'Assets\Scripts';New-Item -ItemType Directory -Path $runtimeScripts -Force|Out-Null
+        Copy-Item -LiteralPath (Join-Path $tests 'Runtime\EndfieldNativeWallSceneStudy.cs') -Destination (Join-Path $runtimeScripts 'EndfieldNativeWallSceneStudy.cs') -Force
+    }
     if($Action -eq 'CapturedPreviewChecks'){
         Copy-Item "$tests\Editor\*NativeDisplay*.cs" (Join-Path $Project 'Assets\Editor') -Force
         Copy-Item -LiteralPath (Join-Path $tests 'Runtime\EndfieldSourceOverviewCamera.cs'),(Join-Path $tests 'Runtime\EndfieldPreviewControls.cs') -Destination (Join-Path $Project 'Assets') -Force

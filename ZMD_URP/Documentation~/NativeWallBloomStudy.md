@@ -48,6 +48,41 @@ SHA256 DBD21738299B2B8C58FF3A9DE8B0A00B65997D9A3BED7884A8E3B037AB47D798
 | `Research/NativeBloomChain_20261115/wall0811-original-chain-audit-v1.json` | `26EF0EEC561A93A4242762ED5F97ACB7DF0B977E9FFDE6BA659BDEDC9AB15182` |
 | `Research/NativeWallBloom_20261115/OracleComparison0811-v1/direct-original-dxbc-comparison.json` | `FCD8DA66C9EF3F554F2D003F586D9035C3120E3C29E594FFD3FF3AA368FE66D4` |
 
+## 新组合的自然Play验证
+
+2026-11-15北京时间08:31:28–08:31:46，`EndfieldNativeWallBloomDisplayPlayChecks` 实际进入并退出Play，在Unity 6000.3.15f1 / D3D11 / Linear / RTX 4060上通过。这里继续使用上面的同一保存scene与SHA256，以及已review的0811-v2非零墙面证据。Animator保持enabled、speed=1，由原预览控件的Start/Update/LateUpdate和普通动画系统推进；checker不设置Animator状态，不手工调用Apply、Play、Update或SampleAnimation。
+
+| 自然推进观测 | sample 0 | sample 1 |
+|---|---:|---:|
+| 实际frame | 1017 | 1132 |
+| 自然Play时间（秒） | 0.40041959325396825 | 0.800535933956916 |
+| normalizedTime | 0.19067604839801788 | 0.3812076449394226 |
+| pose SHA256 | `235C0FCE2D7FDC4701E8E6329C32AADEB675B593C65AA416D00F66F038A3BD20` | `953FABF279875B9A188AE47ECD5FF1E40599D7A5EDE1F7CE23BBA7BC9C242C3D` |
+
+两次观测间隔0.40011634070294777秒，均为`A_actor_endminf_ui_overview_loop`、同一Animator state。每个时间点分别渲染两个LUT候选，保存新FP16 source、全部17级R11中间结果、FP32 encoded和sRGB presentation。独立审计实际读取80份唯一raw文件、502,442,480 bytes、229,375,860分量；格式、尺寸、row pitch、SHA256和有限性均通过。`frame.bloom`引用stage16同一文件，不另计一份。
+
+同一时间点两个候选的source与全部17级R11 raw完全相同，encoded候选不同；跨两个自然时间，两个候选的source、最终Bloom、encoded和presentation raw均变化。独立对照图见下面证据表，已检查两时间×两LUT的输出。**这两份新动画输入尚未重新执行原DXBC oracle**，不能把上一节静态wall0811的36/36 exact结果直接套用到它们。墙面非零贡献来自固定的静态v2控制来源，不冒称每个动画时间点另做了wall-toggle控制。
+
+实际source viewport两次都是640×480；原后期目标独立固定为2560×1600。测试在进入Play前显式设置`Overview.fixedCapturePreviewAspectOverride=1.6`，记录的camera aspect为1.600000023841858、FOV为22.169836044311523°，并核对`EvaluateVerticalFov(1.6)`。这个override控制投影，**不会调整Game View大小**。结束恢复原override=0与原aspect=1.3333333730697632。每次渲染均检查同一原墙binder Ready/enabled、原输入与shader、captured Overview与相机、12盏原灯和2盏显式无遮挡Rim。
+
+报告与独立审计核对89个源资源及完整文件集合、15份实现身份和实际工程副本。19个被触及源对象保留完整稳定引用JSON，独立重新计算before/after相等及hash；scene dirty前后为false，wall bounds一致。仅清除此checker自己新增且序列化内容逐字相同的墙MeshRenderer临时dirty标记。姿势推进与每次render恢复属于冻结checker的运行时断言；221个half输运标记记录通过，但未逐个保留marker raw，不把它们描述为可独立重算的原始证据。
+
+| 本次Play证据（相对 `Tests~/ZMD_URP/`） | SHA256 |
+|---|---|
+| `UnityProject/TestResults/NativeWallBloomPlay-20261115-0831/native-wall-bloom-display-play-checks.json` | `041D85ECA5AFEEE8ADA2E03013D835A013F51D8C872CA05A3AE29D771DFED3E4` |
+| `Research/NativeWallBloomPlay_20261115/IndependentAudit0831-v1/independent-audit.json` | `4C66ADC9114505FE60312A393D51EF7F07CD6AC797B5164CF2854F6FB3930314` |
+| `Research/NativeWallBloomPlay_20261115/IndependentAudit0831-v1/native-wall-play-two-times-two-luts-contact.png` | `D6A2E4FB455C2DA5CA798687E0214DEF425001566A8F6802EC76201DF5D4DC68` |
+| `Editor/EndfieldNativeWallBloomDisplayPlayChecks.cs` | `8207A254B4FACCA35AB3B5B5F391BB02E543B9DBD01C3E68C4116152DD3F7D7E` |
+| `Editor/EndfieldNativeWallBloomDisplayWindow.cs`（仅实现身份，窗口未打开验收） | `96CBF0FEDFEEF95F24FB03D8CD53824C857975D303121D9E684AC66B8E5E73A0` |
+
+## 手动预览入口与固定机位合同
+
+菜单为`HoShader/Endfield/Live original wall native352 Bloom candidates`。窗口不自动打开scene：由用户先打开上面已保存并通过hash验证的原墙研究scene，再选择原LUT profile、captured 2560×1600 spec、SceneStudy报告和0811-v2非零墙面报告；spec与两份报告的路径字段均有Browse。它会拒绝错误scene/hash、不同binder/原输入/shader/相机、额外stage或地面几何，以及不符合captured相机位置/朝向、Overview、aspect=1.6和FOV=22.169836°的配置。这里只提供native-wall固定机位研究入口。
+
+用户可使用16:10 Game View；若实际viewport不是16:10，应在进入Play前主动将`Overview.fixedCapturePreviewAspectOverride`设为1.6。默认0保留普通viewport推导策略。窗口本身不应用姿态、不设置aspect/override/FOV、不禁用Animator、不采样clip；进入Play前检查scene与绑定，随后由普通控件建立Start/LateUpdate投影。可切换两个LUT、FPS上限、Live GPU、Render now、Fit/1:1以及显式Enter/Stop Play和Pause/Resume。Fit会重采样dither，1:1可能因窗口范围裁剪。
+
+**这份Window实现尚未实际打开，未通过GUI/屏幕输运校准或显示验收。** 自然Play离屏raw通过不等于此窗口已显示正确，也不等于原游戏同帧画面；floor、脚AO、DoF、TAA/history和原raster差异仍按各自证据边界处理。
+
 ## CLI复现
 
 在包目录运行。需先通过原墙面SceneStudy并保留它的报告与保存scene；输出目录必须不存在，同一隔离工程不并行运行Unity。
@@ -59,4 +94,14 @@ SHA256 DBD21738299B2B8C58FF3A9DE8B0A00B65997D9A3BED7884A8E3B037AB47D798
   -CaptureOutput '<fresh-output-directory>'
 ```
 
-这是隐藏batch API渲染，不打开GUI、不操作桌面或游戏。固定2560×1600和捕获CB不能直接推广为自由机位、动态分辨率或通用场景方案。完整背景仍需外球与地面；地面投影和胶囊SH AO独立恢复，见 [NativeVisibilitySH.md](NativeVisibilitySH.md)。DoF当前仅前四核受控对照通过，不能通过任意blur掩盖材质/机位差异。
+自然Play验证另用以下action，额外要求已review的静态v2集成证据；仍需全新输出目录，同一隔离工程不可并行启动Unity：
+
+```powershell
+& .\Tools~\Preview.ps1 -Action NativeWallBloomPlayChecks `
+  -NativeBloomDisplaySpec '<captured-2560x1600-spec.json>' `
+  -NativeWallSceneEvidence '<native-wall-scene-study.json>' `
+  -NativeWallIntegrationEvidence '<native-wall-bloom-study-v2.json>' `
+  -CaptureOutput '<fresh-output-directory>'
+```
+
+入口为`HoShader.ZMD.Tests.EndfieldNativeWallBloomDisplayPlayChecks.Run`。两项CLI均为隐藏D3D11 batch运行，不打开GUI、不操作桌面或游戏；后者确实进入/退出Play。固定2560×1600和捕获CB不能直接推广为自由机位、动态分辨率或通用场景方案。完整背景仍需外球与地面；地面投影和胶囊SH AO独立恢复，见 [NativeVisibilitySH.md](NativeVisibilitySH.md)。DoF当前仅前四核受控对照通过，不能通过任意blur掩盖材质/机位差异。

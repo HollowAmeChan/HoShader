@@ -40,6 +40,16 @@
 & .\Tools~\Preview.ps1 -Action NativeDisplayPlayChecks
 # 061736实测机位与原Rim无遮挡对照，后台检查、不覆盖场景副本
 & .\Tools~\Preview.ps1 -Action CapturedPreviewChecks
+# 固定2560×1600的当前角色原352/Bloom离屏验证；输入均为隔离本机证据
+& .\Tools~\Preview.ps1 -Action NativeBloomDisplayChecks -NativeBloomDisplaySpec '<captured-2560x1600-spec.json>'
+# 17级原Bloom链，以及原景深前四核的独立数值回归
+& .\Tools~\Preview.ps1 -Action NativeBloomChainChecks -NativeBloomChainManifest '<native-bloom-chain-fixtures-precise-output-v3.json>'
+& .\Tools~\Preview.ps1 -Action NativeDoFChecks -NativeDoFManifest '<dof-controls-manifest.json>'
+# 原网格墙面场景与原Bloom/352的组合控制，保留已有预览
+& .\Tools~\Preview.ps1 -Action NativeWallBloomStudy -NativeBloomDisplaySpec '<captured-2560x1600-spec.json>' -NativeWallSceneEvidence '<native-wall-scene-study.json>'
+# 原地板两条完整材质消费者与原网格/BC7入口
+& .\Tools~\Preview.ps1 -Action NativeMenuFloorChecks -NativeMenuFloorManifest '<floor-controlled-audit.json>'
+& .\Tools~\Preview.ps1 -Action NativeCapturedFloorChecks -NativeCapturedFloorInput '<captured-floor-unity-input.json>'
 # 使用相同原始材质参数、模型和镜头进行本地 HGRP Fix 对照
 & .\Tools~\Preview.ps1 -Action Reference
 # 构建与运行 Windows 图形自检
@@ -60,6 +70,10 @@
 当前已接入可选的原生 CP 光照链、女管 Overview 分层参数、原生主光转换及 Cloth 专用 BC6H 反射立方体。原 palette header 的 rootBone 选择、六组参考矩阵与动画绑定已恢复；12盏原局部灯的最终颜色、NPR类型、顺序和五个 follower 已进入普通材质消费者。`EndfieldIlluminationPublisher` / `EndfieldPunctualPublisher` 按渲染相机发布；真实角色数值只由隔离 importer 创建，不随 UPM 分发。源静态参数、构造回退、坐标适配及未恢复项见 [IlluminationIntegration](Documentation~/IlluminationIntegration.md)。面罩阴影条纹、原局部灯 culling/cluster/阴影、预深度和同帧游戏视觉仍未验收。
 
 当前本机纹理闭包已恢复全部 39 张原始 GPU payload、324 mips、56,188,400 bytes，并验证 native `.asset` 保存后由独立第二 Unity 进程重载的 raw SHA、格式、sRGB 和 mip 数不变。原来缺 PNG 的眼影已恢复 native BC7；38 张 PNG 仅作检查副本。材质实例化/别名/禁用状态仍按场景导入审计，不能用纹理库存代替。Face 的 Highlight keyword `partial` 是运行时适配边界，不表示近似唇部红通道公式尚未补完。
+
+当前角色相机还已接入独立的原352/Bloom离屏路径：显式FP16输入、17级原R11中间结果、两份完整LUT候选合成，在刚生成的同一HDR上重新执行原DXBC后逐字节相等。该路径没有替换原默认场景，也不代表游戏同帧验收，见 [NativeBloomDisplay](Documentation~/NativeBloomDisplay.md)。原DoF前四核已完成24组实际GPU对照，剩余七核、历史及场景景深仍待完成；地面投影/脚AO与角色投射阴影保持独立边界。
+
+原墙面的网格/BC7/rawCB也已在独立保存scene中与真实角色和该后期链合成；五组GPU控制与同一新输入的原程序逐raw对照见 [NativeWallBloomStudy](Documentation~/NativeWallBloomStudy.md)。原地板、外球、脚AO及完整景深仍独立推进，墙面的跨路径raster误差和固定机位边界没有被后期验收覆盖。
 
 菜单舞台导出位于测试目录的 `StageExport`，同样不进入 UPM。若在另一台机器重新建立隔离工程，先用 `Tests~/ZMD_URP/Tools/export_xiyang_stage_blend.py` 从用户提供的 Blender 工程生成它，或用 `-StageExport` 指向已有导出目录；脚本会在缺失时明确报错，不会静默退回 Unity 默认地面。
 
