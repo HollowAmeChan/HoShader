@@ -42,9 +42,11 @@
 & .\Tools~\Preview.ps1 -Action CapturedPreviewChecks
 # 固定2560×1600的当前角色原352/Bloom离屏验证；输入均为隔离本机证据
 & .\Tools~\Preview.ps1 -Action NativeBloomDisplayChecks -NativeBloomDisplaySpec '<captured-2560x1600-spec.json>'
-# 17级原Bloom链，以及原景深前四核的独立数值回归
+# 17级原Bloom链，以及原景深107–113七个独立核的数值回归
 & .\Tools~\Preview.ps1 -Action NativeBloomChainChecks -NativeBloomChainManifest '<native-bloom-chain-fixtures-precise-output-v3.json>'
 & .\Tools~\Preview.ps1 -Action NativeDoFChecks -NativeDoFManifest '<dof-controls-manifest.json>'
+& .\Tools~\Preview.ps1 -Action NativeDoF111Checks -NativeDoF111Manifest '<dof-vertical-controls-manifest.json>'
+& .\Tools~\Preview.ps1 -Action NativeDoFNearChecks -NativeDoFNearManifest '<production-bound-dof-nearfilters-controls-manifest.json>'
 # 原网格墙面场景与原Bloom/352的组合控制，保留已有预览
 & .\Tools~\Preview.ps1 -Action NativeWallBloomStudy -NativeBloomDisplaySpec '<captured-2560x1600-spec.json>' -NativeWallSceneEvidence '<native-wall-scene-study.json>'
 # 原地板两条完整材质消费者与原网格/BC7入口
@@ -71,7 +73,7 @@
 
 当前本机纹理闭包已恢复全部 39 张原始 GPU payload、324 mips、56,188,400 bytes，并验证 native `.asset` 保存后由独立第二 Unity 进程重载的 raw SHA、格式、sRGB 和 mip 数不变。原来缺 PNG 的眼影已恢复 native BC7；38 张 PNG 仅作检查副本。材质实例化/别名/禁用状态仍按场景导入审计，不能用纹理库存代替。Face 的 Highlight keyword `partial` 是运行时适配边界，不表示近似唇部红通道公式尚未补完。
 
-当前角色相机还已接入独立的原352/Bloom离屏路径：显式FP16输入、17级原R11中间结果、两份完整LUT候选合成，在刚生成的同一HDR上重新执行原DXBC后逐字节相等。该路径没有替换原默认场景，也不代表游戏同帧验收，见 [NativeBloomDisplay](Documentation~/NativeBloomDisplay.md)。原DoF前四核已完成24组实际GPU对照，剩余七核、历史及场景景深仍待完成；地面投影/脚AO与角色投射阴影保持独立边界。
+当前角色相机还已接入独立的原352/Bloom离屏路径：显式FP16输入、17级原R11中间结果、两份完整LUT候选合成，在刚生成的同一HDR上重新执行原DXBC后逐字节相等。该路径没有替换原默认场景，也不代表游戏同帧验收，见 [NativeBloomDisplay](Documentation~/NativeBloomDisplay.md)。原DoF的107–113共七个独立核已完成42组实际GPU对照、60张原格式输出逐raw相同；每核仍消费原程序canonical输入，剩余四核、整链传播、历史及场景景深仍待完成，见 [CapturedDepthOfField](Documentation~/CapturedDepthOfField.md)。地面投影/脚AO与角色投射阴影保持独立边界。
 
 原墙面的网格/BC7/rawCB也已在独立保存scene中与真实角色和该后期链合成；五组GPU控制与同一新输入的原程序逐raw对照见 [NativeWallBloomStudy](Documentation~/NativeWallBloomStudy.md)。原地板、外球、脚AO及完整景深仍独立推进，墙面的跨路径raster误差和固定机位边界没有被后期验收覆盖。
 

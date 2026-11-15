@@ -66,7 +66,7 @@
 | 地板基础材质/SDF | 原54/87完整PS、原VS、4v6i/两张BC7全部mip已在Unity实际运行；与明确mip-point控制状态下的原VS+PS完整raster对照零超容差，见 [NativeMenuFloorConsumer.md](NativeMenuFloorConsumer.md) | 材质消费者不需Feature；真实相机FragCoord/导数适配、live blend/depth/sampler和角色合成未验收；缺失scattering 3D输入保持接口，开启而缺资源时拒绝 |
 | 地面投影/脚AO | 原68/69 producer→105 receiver已对应；原sphere、10胶囊、raw CB与SH/LUT消费链已恢复，见 [NativeVisibilitySH.md](NativeVisibilitySH.md)；当前cast仍关 | 保留独立shadow/visibility-SH与真实depth/normal输入；animated CPU repack、原状态与Ho调度尚未闭合，不能直接把普通SSAO改名代用 |
 | 调色/Bloom | 当前角色HDR已真正接入17级R11→原352；新source上两套LUT的全部中间与encoded输出逐字节相等于重新执行的原DXBC，见 [NativeBloomDisplay.md](NativeBloomDisplay.md) | 已有固定尺寸可选GPU调度；原sampler、LUT winner和同帧游戏视觉未验收，基础材质仍零Feature |
-| 景深 | 本帧11核已识别；原107–110前四核24用例/30UAV在Unity逐raw相等；剩七核、历史与场景调度未接。far CoC区间9–20，见 [CapturedDepthOfField.md](CapturedDepthOfField.md) | 需深度/历史/跨像素后期；受控深度/运动替代格式不代表原资源，不能称完整景深已恢复 |
+| 景深 | 本帧11核已识别；原107–113共七个独立核42用例/60UAV在Unity逐raw相等；剩四核、整链传播、历史与场景调度未接。far CoC区间9–20，见 [CapturedDepthOfField.md](CapturedDepthOfField.md) | 需深度/历史/跨像素后期；每核使用原程序canonical输入，受控深度/运动替代格式不代表原资源，不能称完整景深已恢复 |
 
 ## 效果选择表
 

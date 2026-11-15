@@ -1,0 +1,147 @@
+// Original user061736 events112/113 only; independent Research checkpoint.
+// Validated first4 and separately prepared111 compute files remain frozen.
+// Recovered arithmetic, constants, registers, bounds and threads remain verbatim.
+// Only reversible entry names and texture-owned sampler aliases adapt to Unity.
+// Kernel names/orientations follow the original; never transpose by their labels.
+// Explicit sampler and exact R16/RGBA16F storage are caller contracts.
+// No event114 seeded history, scene integration or full-chain/game-frame acceptance.
+#pragma target 5.0
+#pragma only_renderers d3d11
+#pragma kernel CircleDoFOneComponentHorizontalFilter ENDFIELD_NATIVE_DOF_112
+#pragma kernel CircleDoFOneComponentDialteAlphaVertical ENDFIELD_NATIVE_DOF_113
+
+#if defined(ENDFIELD_NATIVE_DOF_112)
+
+// Exact source symbol mapping of original CircleDepthOfFieldCS, PathID 6150276962954174991.
+// Observed event 112, kernel CircleDoFOneComponentHorizontalFilter, variant 11.
+// Selected keyword candidate: DOF_LOW_QUALITY DOF_USE_R11G11B10F.
+// Original DXBC SHA256 539725143D2EDA6EB3E26F71F6F4A6C603D4F168A81C8C42BFAB58A7E0D3539E.
+// Reversible renaming only; not yet numerically verified against original DXBC.
+// Sampler raw state/register names are not captured sampler descriptors.
+static const float _38[36] = { -0.00284199998714029788970947265625f, 0.0525359995663166046142578125f, 0.0f, 0.0f, 0.0468490011990070343017578125f, 0.0607610009610652923583984375f, 0.0f, 0.0f, 0.09228099882602691650390625f, 0.0396930016577243804931640625f, 0.0f, 0.0f, 0.11747600138187408447265625f, 0.011970999650657176971435546875f, 0.0f, 0.0f, 0.124623000621795654296875f, 0.0f, 0.0f, 0.0f, 0.11747600138187408447265625f, 0.011970999650657176971435546875f, 0.0f, 0.0f, 0.09228099882602691650390625f, 0.0396930016577243804931640625f, 0.0f, 0.0f, 0.0468490011990070343017578125f, 0.0607610009610652923583984375f, 0.0f, 0.0f, -0.00284199998714029788970947265625f, 0.0525359995663166046142578125f, 0.0f, 0.0f };
+
+cbuffer CB0UBO : register(b0)
+{
+    float4 CB0_m0[5] : packoffset(c0);
+};
+
+Texture2D<float4> _DepthOfFieldBlurTileCoCTexture : register(t0);
+Texture2D<float4> _DepthOfFieldOneComponentVerticalTexture0 : register(t1);
+Texture2D<float4> _DepthOfFieldOneComponentVerticalTexture1 : register(t2);
+Texture2D<float4> _DepthOfFieldOneComponentAlphaTexture : register(t3);
+RWTexture2D<float4> _DepthOfFieldOneComponentHorizontalRWTexture : register(u0);
+SamplerState sampler_DepthOfFieldBlurTileCoCTexture : register(s0);
+#define EndfieldSamplerState84_Register0 sampler_DepthOfFieldBlurTileCoCTexture
+SamplerState sampler_DepthOfFieldOneComponentVerticalTexture0 : register(s1);
+#define EndfieldSamplerState85_Register1 sampler_DepthOfFieldOneComponentVerticalTexture0
+
+static uint3 gl_GlobalInvocationID;
+struct SPIRV_Cross_Input
+{
+    uint3 gl_GlobalInvocationID : SV_DispatchThreadID;
+};
+
+#define _DepthOfFieldParam1 CB0_m0[1u]
+#define _DepthOfFieldDownScreenSize CB0_m0[4u]
+
+void comp_main()
+{
+    float _69 = (float(gl_GlobalInvocationID.x) + 0.5f) * _DepthOfFieldDownScreenSize.z;
+    float _70 = (float(gl_GlobalInvocationID.y) + 0.5f) * _DepthOfFieldDownScreenSize.w;
+    float _81 = (_DepthOfFieldBlurTileCoCTexture.SampleLevel(EndfieldSamplerState84_Register0, float2(_69, _70), 0.0f).x * _DepthOfFieldParam1.z) * 0.25f;
+    float _87 = _81 * _DepthOfFieldDownScreenSize.z;
+    float _88 = _81 * _DepthOfFieldDownScreenSize.w;
+    float _89 = asfloat(0u);
+    uint _99;
+    float _101;
+    float _103;
+    float _105;
+    float _107;
+    float _109;
+    float _111;
+    _99 = 0u;
+    _101 = asfloat(0u);
+    _103 = asfloat(0u);
+    _105 = asfloat(0u);
+    _107 = asfloat(0u);
+    _109 = asfloat(0u);
+    _111 = asfloat(0u);
+    uint _139;
+    float _140;
+    float _146;
+    float _148;
+    float4 _150;
+    float _152;
+    float _153;
+    float _154;
+    float4 _156;
+    float _158;
+    float _159;
+    float _160;
+    uint _168;
+    uint _173;
+    uint _181;
+    uint _190;
+    for (uint _96 = 4294967292u; !(int(4u) < int(_96)); _139 = _96 + 4u, _140 = float(int(_96)), _146 = min(max(mad(_87, _89, _69), 9.9999997473787516355514526367188e-05f), 0.99989998340606689453125f), _148 = min(max(mad(_88, _140, _70), 9.9999997473787516355514526367188e-05f), 0.99989998340606689453125f), _150 = _DepthOfFieldOneComponentVerticalTexture0.SampleLevel(EndfieldSamplerState85_Register1, float2(_146, _148), 0.0f), _152 = _150.x, _153 = _150.y, _154 = _150.z, _156 = _DepthOfFieldOneComponentVerticalTexture1.SampleLevel(EndfieldSamplerState85_Register1, float2(_146, _148), 0.0f), _158 = _156.x, _159 = _156.y, _160 = _156.z, _168 = (_139 * 4u) + 1u, _173 = (_139 * 4u) + 0u, _181 = (_139 * 4u) + 0u, _190 = (_139 * 4u) + 1u, _96++, _99 = asuint(_DepthOfFieldOneComponentAlphaTexture.SampleLevel(EndfieldSamplerState85_Register1, float2(_146, _148), 0.0f).x + asfloat(_99)), _101 += mad(_152, _38[(_139 * 4u) + 1u], _158 * _38[(_139 * 4u) + 0u]), _103 += mad(_152, _38[(_139 * 4u) + 0u], (-0.0f) - (_158 * _38[(_139 * 4u) + 1u])), _105 += mad(_153, _38[_190], _159 * _38[_173]), _107 += mad(_153, _38[_181], (-0.0f) - (_159 * _38[_168])), _109 += mad(_154, _38[_190], _160 * _38[_173]), _111 += mad(_154, _38[_181], (-0.0f) - (_160 * _38[_168])))
+    {
+    }
+    _DepthOfFieldOneComponentHorizontalRWTexture[uint2(gl_GlobalInvocationID.x, gl_GlobalInvocationID.y)] = float4(dot(float2(_103, _101), float2(0.76758301258087158203125f, 1.86232101917266845703125f)), dot(float2(_107, _105), float2(0.76758301258087158203125f, 1.86232101917266845703125f)), dot(float2(_111, _109), float2(0.76758301258087158203125f, 1.86232101917266845703125f)), clamp(asfloat(_99) * 0.1481481492519378662109375f, 0.0f, 1.0f));
+}
+
+[numthreads(8, 8, 1)]
+void CircleDoFOneComponentHorizontalFilter(SPIRV_Cross_Input stage_input)
+{
+    gl_GlobalInvocationID = stage_input.gl_GlobalInvocationID;
+    comp_main();
+}
+
+#endif // ENDFIELD_NATIVE_DOF_112
+
+#if defined(ENDFIELD_NATIVE_DOF_113)
+
+// Exact source symbol mapping of original CircleDepthOfFieldCS, PathID 6150276962954174991.
+// Observed event 113, kernel CircleDoFOneComponentDialteAlphaVertical, variant 11.
+// Selected keyword candidate: DOF_LOW_QUALITY DOF_USE_R11G11B10F.
+// Original DXBC SHA256 B682A89D60496BECBD0CD3DC711E71B2185B15F8A7E65192510115378C2A0441.
+// Reversible renaming only; not yet numerically verified against original DXBC.
+// Sampler raw state/register names are not captured sampler descriptors.
+cbuffer CB0UBO : register(b0)
+{
+    float4 CB0_m0[5] : packoffset(c0);
+};
+
+Texture2D<float4> _DepthOfFieldNearTexture : register(t0);
+RWTexture2D<float4> _DepthOfFieldOneComponentAlphaRWTexture : register(u0);
+SamplerState sampler_DepthOfFieldNearTexture : register(s0);
+#define EndfieldSamplerState85_Register0 sampler_DepthOfFieldNearTexture
+
+static uint3 gl_GlobalInvocationID;
+struct SPIRV_Cross_Input
+{
+    uint3 gl_GlobalInvocationID : SV_DispatchThreadID;
+};
+
+#define _DepthOfFieldDownScreenSize CB0_m0[4u]
+
+void comp_main()
+{
+    float _36 = float(gl_GlobalInvocationID.y);
+    float _37 = float(gl_GlobalInvocationID.x) + 0.5f;
+    float _39 = asfloat(1056964608u);
+    float _45;
+    _45 = asfloat(0u);
+    float _59;
+    for (uint _42 = 4294967292u; !(int(4u) < int(_42)); _59 = float(int(_42)), _42++, _45 += _DepthOfFieldNearTexture.SampleLevel(EndfieldSamplerState85_Register0, float2((_37 + _59) * _DepthOfFieldDownScreenSize.z, (_36 + _39) * _DepthOfFieldDownScreenSize.w), 0.0f).w)
+    {
+    }
+    _DepthOfFieldOneComponentAlphaRWTexture[uint2(gl_GlobalInvocationID.x, gl_GlobalInvocationID.y)] = (_45 * 0.111111111938953399658203125f).xxxx;
+}
+
+[numthreads(8, 8, 1)]
+void CircleDoFOneComponentDialteAlphaVertical(SPIRV_Cross_Input stage_input)
+{
+    gl_GlobalInvocationID = stage_input.gl_GlobalInvocationID;
+    comp_main();
+}
+
+#endif // ENDFIELD_NATIVE_DOF_113
