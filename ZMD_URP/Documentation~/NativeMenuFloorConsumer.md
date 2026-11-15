@@ -12,7 +12,24 @@
 | 54 PS / HGBuffer / 五 MRT | `20B7CAF186A6CFA565F2B6BFDD7505E25CA8960D0C4EA7370AD0BF1C2CAD9154` |
 | 87 PS / ForwardOnly / 双 MRT | `088CECC8554D97202E56F504277A643A790F0089C315ADA560C6DFB3C118D4C0` |
 
-生产核心为 `EndfieldNativeMenuFloorVertex.hlsl`、`EndfieldNativeMenuFloor54Core.hlsl`、`EndfieldNativeMenuFloor87Core.hlsl`。`prepare_floor.py` 对命名、接口和显式 base-instance 参数的变换逐项反向恢复，并要求恢复后与对应 `ExactSymbolHLSL` 全文相等。核心运算没有简化，也没有将 ForwardOnly 的 atmosphere、exponential、volumetric fog 改成常量颜色。
+生产核心为 `EndfieldNativeMenuFloorVertex.hlsl`、`EndfieldNativeMenuFloor54Core.hlsl`、`EndfieldNativeMenuFloor87Core.hlsl`。初始恢复的 `prepare_floor.py` 对命名、接口和显式 base-instance 参数逐项反向校验。后续物理格式对照证明54的标量反编译文本还需恢复原`float2`运动向量运算分组，当前生产修复见下节；不能再把当前54源码称为与旧反编译文本全文可逆。核心公式没有简化，也没有将 ForwardOnly 的 atmosphere、exponential、volumetric fog 改成常量颜色。
+
+## 54 原生运动向量精度修复
+
+2026-11-15：真实八个角色draw加原地板54的Unity实际物理对照已通过。旧标量写法在RT1的1,231个像素产生±1个10-bit编码值差异；仅添加`precise`仍有882个像素不一致。恢复原`float2`除法、差分、符号、连续平方根及`mad`分组后，五张MRT和D32/S8合计114,688,000 bytes与未修改原54 DXBC逐字节相同，没有放宽阈值。
+
+生产仅修改`EndfieldNativeMenuFloor54Core.hlsl`的运动向量分组与对应说明。RT1.w的responsive运算、全部其它材质输出、资源绑定与状态不变。生产shader重新编译的VS/PS字节均与已经原生物理对照通过的候选相同；随后实际Unity生产引用回归的全部36份保存资源与候选一致，包括角色、地板、深度桥、VisibilitySH、Feature及下游读取。地板仍覆盖489,742像素，没有替换角色。
+
+原54输出只在确认七项初始物理资源、六个CB、语义IA/索引、原BC7各mip与view、显式校准状态完全相同时复用。旧失败、两种`precise`失败候选和V5检查器旧shader名称guard错误均保留；V6修正准确的名称guard后执行，生产V7独审中PNG诊断长度的统计错误也保留并在V8按字节修正。这些修正没有改变像素门槛。
+
+| 本次证据（相对`Tests~/ZMD_URP/`） | SHA256 |
+| --- | --- |
+| `UnityProject/TestResults/NativeFloorMotionVector-20261115-140404-321-v6/actual-floor-motion-vector-report-v6.json` | `14EED46A57B3EEA336E4DE21C07A7656A927D048975520C523696F779E80F614` |
+| `Research/NativeFloor54MotionVectorV6_20261115/IndependentActualAudit-v6-root-v1/independent-actual-floor54-vector-v6-audit.json` | `BBDA5689ED76AB2A194C0B2BD56202203B6824FC3BFD1BE44D5B576C04CEEBAA` |
+| `UnityProject/TestResults/NativeFloorMotionProduction-20261115-141051-089-v7/actual-floor-motion-vector-report-v6.json` | `CDB1B6217C73897AF922A38E15BF25C7A515303A61D5C9668A4F98B0E4BBE115` |
+| `Research/NativeFloor54MotionVectorV6_20261115/ProductionRegression-v7/IndependentActualAudit-v8/independent-production-floor54-vector-v8-audit.json` | `793CD4B4C5041ED9106788D47BE10A684AF6DEF468A2EA86851C515EE5014C6C` |
+
+当前生产core54 SHA256为`E2CC1F59F9FAB01975E9FFD9773BD27C454BA0ED0025AD5AE319605914AA6C82`。这是固定姿态、明确受控采样/光栅状态下的完整地板draw验收，不是原live状态描述、自由相机、脚边AO、动画、最终HDR或整景验收。下文14组浮点控制属于修复前的历史生产快照，证据和原固定容差继续保留。
 
 原反编译输出有两个必须机械修复的接口问题：
 

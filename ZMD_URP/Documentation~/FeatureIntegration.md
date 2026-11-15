@@ -18,6 +18,8 @@
 
 这组固定姿态角色draws42–49的原IA来源、原VS native StreamOutput及Unity实际Mesh/CB/palette全部输出现已分别逐位验收，见 [NativeSceneInputContract.md](NativeSceneInputContract.md)。它明确了当前Feature输入的成功范围；真实三角形PS、Animator到原current/previous palette的转换、地板及最终屏幕消费者仍须各自验收，不能由相同输入的SH精确结果反推上游全部等价。
 
+地板54现已恢复原`float2`运动向量运算分组，修复标量重编译引入的1,231个10-bit编码像素差异。实际Unity五MRT+D32/S8的114,688,000 bytes与未改原54 DXBC全部相同，生产引用回归及角色/深度桥/VisibilitySH资源保持检查通过；这为同视图景深保留正确的地板motion，不替代真实Forward HDR、动画双帧或最终脚边AO验收。详见 [NativeMenuFloorConsumer.md](NativeMenuFloorConsumer.md)。
+
 **2026-11-15 前阶段基线记录：当时暂缓投射阴影；当前已恢复专用Feature攻坚。** 保留的隔离预览关闭所有 renderer 的投射、所有灯光的阴影及 URP 主/附加光阴影支持，包内原生 caster pass 和外部输入接口仍保留。角色 atlas G、选择性接收、overlay、punctual shadow 等继续作为 HoURP 适配/独立 producer 待办；不能把所有阴影都笼统归为必须新加 Feature。前阶段先校正实际使用的贴图/通道、颜色、法线、高光和自发光。主体材质已补回 HairT，10 个实例的 50 个所选 Forward 采样槽绑定/ST 全匹配；此数是数据/消费者覆盖，不是效果全部可见。见 [SurfaceChannelCoverage.md](SurfaceChannelCoverage.md) 及 [OriginalTangentsAndHairT.md](OriginalTangentsAndHairT.md)。
 
 2026-11-15 的实际展示页抓帧补充：面罩确实进入角色及附加光 atlas，但两种 ScreenSpaceShadowResolve 的实际输入 `DirectionalShadowParams2=(0,0,1,1)` 将 scene R 强制为1。包提供默认关闭的 profile 分支，由隔离导入器核验证据后启用；runtime 检查有限值与非空来源字符串。不能把它等同于禁用面罩 caster 或把角色 G 清成1。详见 [CapturedMenuShadowAudit.md](CapturedMenuShadowAudit.md)。

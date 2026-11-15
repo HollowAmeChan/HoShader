@@ -5,7 +5,8 @@
 // Original 061736 draw 54, ps; HGRP/Effect/VFXDistanceField, HGBuffer.
 // Original DXBC SHA-256 20B7CAF186A6CFA565F2B6BFDD7505E25CA8960D0C4EA7370AD0BF1C2CAD9154.
 // Direct serialized candidates retained; emitted names agree across every candidate.
-// Arithmetic text reverses byte-for-byte to the original decompiler output.
+// Motion uses the original float2 operation grouping; scalar decompiler output
+// changes packed 10-bit motion values after recompilation. Other math is unchanged.
 cbuffer EFF54_RawCB0 : register(b0)
 {
     float4 EFF54_CB0[28] : packoffset(c0);
@@ -98,14 +99,17 @@ void EFF54_Body()
     float _269 = _247 * EFF54__TintColorAlpha;
     float _277 = mad(EFF54__IgnorePostExposure, (-1.0f) + EFF54__ExposureWithMiscParams.y, 1.0f);
     EFF54_SV_Target_1.w = asfloat(((0.5f < clamp(max(_269, _269 * dot(float3(mad((_203 * EFF54__BlendTint.x) * _256, _188, ((_232.x * EFF54__TintColor.x) * EFF54__TintColorIntensity) * _277), mad((_203 * EFF54__BlendTint.y) * _256, _188, ((_232.y * EFF54__TintColor.y) * EFF54__TintColorIntensity) * _277), mad((_203 * EFF54__BlendTint.z) * _256, _188, ((_232.z * EFF54__TintColor.z) * EFF54__TintColorIntensity) * _277)), float3(0.21267290413379669189453125f, 0.715152204036712646484375f, 0.072175003588199615478515625f))) * 10.0f, 0.0f, 1.0f)) ? 4294967295u : 0u) & 1065353216u) * (EFF54__SurfaceType * EFF54__Responsive);
-    float _313 = max(EFF54_TEXCOORD_3.z, 9.9999999392252902907785028219223e-09f);
-    float _323 = max(EFF54_TEXCOORD_4.z, 9.9999999392252902907785028219223e-09f);
-    float _332 = ((-0.0f) - (EFF54_TEXCOORD_4.x / _323)) + (EFF54_TEXCOORD_3.x / _313);
-    float _333 = ((-0.0f) - (EFF54_TEXCOORD_4.y / _323)) + (EFF54_TEXCOORD_3.y / _313);
-    float _334 = (-0.0f) - _333;
-    float _371 = clamp((1.0f + EFF54__EnableTransparentMV) + ((-0.0f) - EFF54__SurfaceType), 0.0f, 1.0f);
-    EFF54_SV_Target_1.x = _371 * mad(float(int((0u - ((0.0f < _332) ? 4294967295u : 0u)) + ((_332 < 0.0f) ? 4294967295u : 0u))) * sqrt(sqrt(abs(_332 * 0.5f))), 0.5f, 0.5f);
-    EFF54_SV_Target_1.y = _371 * mad(float(int((0u - ((0.0f < _334) ? 4294967295u : 0u)) + ((_334 < 0.0f) ? 4294967295u : 0u))) * sqrt(sqrt(abs(_333 * (-0.5f)))), 0.5f, 0.5f);
+    float2 originalCurrentNdc = EFF54_TEXCOORD_3.xy / max(EFF54_TEXCOORD_3.z, 9.9999999392252902907785028219223e-09f);
+    float2 originalPreviousNdc = EFF54_TEXCOORD_4.xy / max(EFF54_TEXCOORD_4.z, 9.9999999392252902907785028219223e-09f);
+    float2 originalDelta = originalCurrentNdc - originalPreviousNdc;
+    float2 originalSignedDelta = float2(originalDelta.x, -originalDelta.y);
+    uint2 originalPositiveMask = originalSignedDelta > 0.0f ? 4294967295u : 0u;
+    uint2 originalNegativeMask = originalSignedDelta < 0.0f ? 4294967295u : 0u;
+    float2 originalSign = float2(asint((0u - originalPositiveMask) + originalNegativeMask));
+    float2 originalMagnitude = sqrt(sqrt(abs(originalDelta * float2(0.5f,-0.5f))));
+    float2 originalEncoded = mad(originalSign * originalMagnitude,0.5f,0.5f);
+    float originalEnabled = saturate((1.0f + EFF54__EnableTransparentMV) - EFF54__SurfaceType);
+    EFF54_SV_Target_1.xy = originalEnabled * originalEncoded;
     EFF54_SV_Target_1.z = 1.0f;
     EFF54_SV_Target_2.x = 0.0f;
     EFF54_SV_Target_2.y = 1.0f;
