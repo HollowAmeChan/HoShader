@@ -15,7 +15,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
         [Serializable] sealed class Report
         {
             public string schema = "zmd-viewer-editor-delivery-v1", utc, unity, project, api, error;
-            public bool passed, inspectorPassed, renderContractValid, sceneReopened, noMissingScripts, noLegacyStageDependency, playerBuildSucceeded;
+            public bool passed, shaderSourceRepairPassed, environmentCleanupPassed, inspectorPassed, renderContractValid, sceneReopened, noMissingScripts, noLegacyStageDependency, playerBuildSucceeded;
             public int motions, missingScripts;
             public List<string> sceneTemplates = new List<string>();
         }
@@ -27,6 +27,9 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
             Directory.CreateDirectory(output);
             try
             {
+                report.shaderSourceRepairPassed = EndfieldMovedShaderSourceRepair.VerifyCompleted();
+                if (!report.shaderSourceRepairPassed)
+                    throw new InvalidOperationException("Run EndfieldMovedShaderSourceRepair.Run in a separate Editor process first. Inspect TestResults/MovedPackageRepair.");
                 // Explicitly exercise previously broken moved-project type/cache paths.
                 foreach (string guid in AssetDatabase.FindAssets("t:SceneTemplateAsset"))
                 {
@@ -36,6 +39,9 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                     if (method != null) method.Invoke(asset, null);
                     report.sceneTemplates.Add(path);
                 }
+                report.environmentCleanupPassed = EndfieldViewerEnvironmentCleanup.Audit();
+                if (!report.environmentCleanupPassed)
+                    throw new InvalidOperationException("Environment cleanup failed. Inspect TestResults/ViewerEnvironment.");
                 var scene = EditorSceneManager.OpenScene("Assets/EndfieldPreview/EndministratorPreview.unity");
                 report.sceneReopened = scene.isLoaded;
                 foreach (var go in scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Transform>(true)).Select(t => t.gameObject))

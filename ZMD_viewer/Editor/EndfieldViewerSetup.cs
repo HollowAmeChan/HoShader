@@ -17,12 +17,13 @@ namespace HoShader.ZMD.Viewer.Editor
         const string ScenePath = "Assets/EndfieldPreview/EndministratorPreview.unity";
         const string Root = "Assets/EndfieldPreview/Viewer";
         const string Package = "Packages/com.hoshader.zmd-viewer";
+        const string OriginalEnvironment = "Assets/EndfieldLocal/CharInfoCubemap/T_hdri_reflection_char_01.asset";
 
         [Serializable] sealed class Report
         {
             public string schema = "zmd-viewer-setup-v1", unity, project, scene = ScenePath;
-            public int playableMotions, characterCount, unpackedLegacyStages;
-            public bool materialsUnchanged, baselineClipsUnchanged, preservedControlsGuid, preservedCameraGuid, legacyStageAssetDependencyRemoved;
+            public int playableMotions, characterCount, unpackedLegacyStages, environmentFallbacksReplaced;
+            public bool materialsUnchanged, baselineClipsUnchanged, preservedControlsGuid, preservedCameraGuid, legacyStageAssetDependencyRemoved, legacyEnvironmentDependencyRemoved;
             public string[] sceneDependencies, features;
         }
 
@@ -55,6 +56,7 @@ namespace HoShader.ZMD.Viewer.Editor
                 candidate.transform.root.name = "Endfield original character menu stage";
                 unpacked++;
             }
+            int environments = BindOriginalEnvironmentFallback();
             var viewer = Object.FindFirstObjectByType<EndfieldViewerController>();
             if (viewer == null) viewer = new GameObject("Endfield character viewer").AddComponent<EndfieldViewerController>();
             var doc = viewer.GetComponent<UIDocument>(); if (doc == null) doc = viewer.gameObject.AddComponent<UIDocument>();
@@ -88,19 +90,39 @@ namespace HoShader.ZMD.Viewer.Editor
             var report = new Report {
                 unity = Application.unityVersion, project = Path.GetFullPath("."), playableMotions = profile.motions.Count(m => m.IsPlayable), characterCount = 1,
                 unpackedLegacyStages = unpacked,
+                environmentFallbacksReplaced = environments,
                 materialsUnchanged = materialHashes.All(p => Hash(p.Key) == p.Value),
                 baselineClipsUnchanged = baselineHashes.All(p => Hash(p.Key) == p.Value),
                 preservedControlsGuid = AssetDatabase.AssetPathToGUID(Package + "/Runtime/Compatibility/EndfieldPreviewControls.cs") == "c899a4410206a354495251f3b5dd6a51",
                 preservedCameraGuid = AssetDatabase.AssetPathToGUID(Package + "/Runtime/Compatibility/EndfieldSourceOverviewCamera.cs") == "58d0affc13d430a499d5c5582739f6cf",
                 legacyStageAssetDependencyRemoved = !dependencies.Any(p => p.IndexOf("/MenuStage/", StringComparison.OrdinalIgnoreCase) >= 0),
+                legacyEnvironmentDependencyRemoved = !dependencies.Any(p => p.EndsWith("/StudioReflection.cubemap", StringComparison.OrdinalIgnoreCase)),
                 sceneDependencies = dependencies,
                 features = Object.FindFirstObjectByType<EndfieldPreviewControls>().previewCamera.GetComponents<MonoBehaviour>().Where(c => c != null).Select(c => c.GetType().FullName).ToArray()
             };
             Directory.CreateDirectory("TestResults/ViewerSetup");
             File.WriteAllText("TestResults/ViewerSetup/viewer-setup.json", JsonUtility.ToJson(report, true));
-            if (!report.materialsUnchanged || !report.baselineClipsUnchanged || !report.preservedControlsGuid || !report.preservedCameraGuid || !report.legacyStageAssetDependencyRemoved)
+            if (!report.materialsUnchanged || !report.baselineClipsUnchanged || !report.preservedControlsGuid || !report.preservedCameraGuid || !report.legacyStageAssetDependencyRemoved || !report.legacyEnvironmentDependencyRemoved)
                 throw new InvalidOperationException("Viewer migration invariants failed. Inspect TestResults/ViewerSetup/viewer-setup.json.");
             Debug.Log("ZMD_VIEWER_SETUP_OK motions=" + report.playableMotions + " legacyPrefabRemoved=" + report.legacyStageAssetDependencyRemoved);
+        }
+
+        static int BindOriginalEnvironmentFallback()
+        {
+            var legacy = AssetDatabase.LoadAssetAtPath<Cubemap>("Assets/EndfieldPreview/StudioReflection.cubemap");
+            if (legacy == null) return 0;
+            var original = AssetDatabase.LoadAssetAtPath<Cubemap>(OriginalEnvironment);
+            if (original == null) throw new InvalidOperationException("Original CharInfo environment cube is required: " + OriginalEnvironment);
+            int replaced = 0;
+            if (RenderSettings.customReflection == legacy) { RenderSettings.customReflection = original; replaced++; }
+            foreach (var probe in Object.FindObjectsByType<ReflectionProbe>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (probe.gameObject.scene.path != ScenePath || probe.customBakedTexture != legacy) continue;
+                probe.customBakedTexture = original;
+                EditorUtility.SetDirty(probe);
+                replaced++;
+            }
+            return replaced;
         }
 
         public static void ConfigureBatch()

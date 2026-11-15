@@ -43,7 +43,8 @@ param(
     [string]$PunctualSource='D:\ZMD_unpack\work\cp_palette_recovery\endmin_overview_lights_dto.json',
     [string]$PunctualColors='D:\ZMD_unpack\work\punctual_attenuation_validation\source-light-native-colors.json',
     [string]$CameraSource='D:\ZMD_unpack\work\punctual_attenuation_validation\source-overview-camera-contract.json',
-    [string]$ReferenceDirectory='D:\Unity_Fork\解包\FractalMiner_tmp\Assets\Project\EndField\HGRP'
+    [string]$ReferenceDirectory='D:\Unity_Fork\解包\FractalMiner_tmp\Assets\Project\EndField\HGRP',
+    [switch]$AllowLegacyResearchBootstrap
 )
 $ErrorActionPreference='Stop'
 $package=Split-Path $PSScriptRoot -Parent
@@ -54,6 +55,7 @@ if([string]::IsNullOrWhiteSpace($Project)){$Project=Join-Path $viewerTests 'Unit
 $Project=[IO.Path]::GetFullPath($Project).TrimEnd('\')
 $originalProject=[IO.Path]::GetFullPath((Join-Path $viewerTests 'UnityProject')).TrimEnd('\')
 if($Project -ine $originalProject){throw 'Use the sole original Tests~/ZMD_viewer/UnityProject. Creating or operating project copies is not supported.'}
+if($Action -eq 'Build' -and !$AllowLegacyResearchBootstrap){throw 'Build is the historical Goo-stage research bootstrap. Use ZMD_viewer/Tools~/Viewer.ps1 -Action Configure for the saved original scene; legacy research initialization requires -AllowLegacyResearchBootstrap explicitly.'}
 if(!(Test-Path -LiteralPath $Unity)){throw "Unity executable not found: $Unity"}
 if($Action -eq 'Capabilities'){
     $Project=[IO.Path]::GetFullPath($Project).TrimEnd('\')

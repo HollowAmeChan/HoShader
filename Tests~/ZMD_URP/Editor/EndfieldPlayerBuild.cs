@@ -46,7 +46,7 @@ namespace HoShader.ZMD.Tests
                 scenes = new[] { Scene },
                 locationPathName = executable,
                 target = BuildTarget.StandaloneWindows64,
-                options = BuildOptions.StrictMode
+                options = BuildOptions.StrictMode | BuildOptions.CleanBuildCache
             });
             var summary = build.summary;
             var result = new Result
