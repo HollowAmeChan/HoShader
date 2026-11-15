@@ -8,7 +8,7 @@ The three R11 output cases match the original packed bytes exactly. FP32 prefilt
 
 ## Production surface and original identities
 
-[Production compute](../Runtime/Shaders/EndfieldNativeBloom.compute) exposes three separate kernels. No URP Bloom implementation is substituted. The recovered exact-symbol HLSL preserves the original per-kernel CB layouts/registers, sample coordinates, coefficients, `mad` chains, 8×8×1 thread groups, shared-memory/half packing, and boundary conditions. Entry-point names and the Unity texture-owned sampler binding name are transport adaptations.
+[Production compute](../../../Runtime/Shaders/EndfieldNativeBloom.compute) exposes three separate kernels. No URP Bloom implementation is substituted. The recovered exact-symbol HLSL preserves the original per-kernel CB layouts/registers, sample coordinates, coefficients, `mad` chains, 8×8×1 thread groups, shared-memory/half packing, and boundary conditions. Entry-point names and the Unity texture-owned sampler binding name are transport adaptations.
 
 | Package entry | Original program / kernel / variant | Original DXBC SHA256 |
 | --- | --- | --- |
@@ -40,7 +40,7 @@ Four such uploads passed: one calibration input, one downsample input, and the t
 
 ## Comparison contract and results
 
-[EndfieldNativeBloomChecks.cs](../../Tests~/ZMD_URP/Editor/EndfieldNativeBloomChecks.cs) first runs an independent `SV_DispatchThreadID` marker on 13×9 targets in FP32, FP16, and R11. It checks predetermined asymmetric coordinates and known raw uploads at fixed `[y*width+x]` positions. All **1,287 calibration components** independently audited with zero error. There is no image fit, vertical flip, transpose, or result-dependent orientation choice.
+[EndfieldNativeBloomChecks.cs](../../../../Tests~/ZMD_URP/Editor/EndfieldNativeBloomChecks.cs) first runs an independent `SV_DispatchThreadID` marker on 13×9 targets in FP32, FP16, and R11. It checks predetermined asymmetric coordinates and known raw uploads at fixed `[y*width+x]` positions. All **1,287 calibration components** independently audited with zero error. There is no image fit, vertical flip, transpose, or result-dependent orientation choice.
 
 Formal tests bind original raw CB bytes through Constant ComputeBuffers, explicit controlled LinearClamp sampling, exact SRV/UAV formats, and declared dispatch counts. Readback uses AsyncGPUReadback without a destination-format conversion. R11 retains its packed uint32 evidence and is decoded to exactly three diagnostic components, with no invented alpha.
 
@@ -119,15 +119,15 @@ These links reference ignored local artifacts. A clean package checkout does not
 
 | Evidence | SHA256 |
 | --- | --- |
-| [Production compute](../Runtime/Shaders/EndfieldNativeBloom.compute) | `65670B94E6C75EBA98659FDFFBD8E5159F04F784BC47C59609E955A6644B5F42` |
-| [Checker source audited with matching current isolated-project copy](../../Tests~/ZMD_URP/Editor/EndfieldNativeBloomChecks.cs) | `73906215FB76F9448D578462319DAC601B733CD90C2EE0B6676E704FACF8041B` |
-| [Six-case fixture manifest](../../Tests~/ZMD_URP/Research/NativeBloom_20261115/fixtures-v2/native-bloom-fixtures.json) | `559ADBFF258B2F0C576B2B9F58C59C709FBD4A125DB28ADDE1A9D8200035CAA2` |
-| [Successful Unity report](../../Tests~/ZMD_URP/UnityProject/TestResults/NativeBloomR11-20261115-0640/native-bloom-checks.json) | `CDFA8C817C1B578FA75A2E112BF9C9A89F291FA1683CA1C24BF411744E6C7D99` |
-| [Independent offline raw/expected audit](../../Tests~/ZMD_URP/Research/NativeBloom_20261115/UnityPassAudit-0640-v1/native-bloom-unity-pass-audit.json) | `087C88239B6460D642A2AAB2939ADD93D9C4E135E44DE51599208D8C2C6C0B06` |
-| [Read-only audit script](../../Tests~/ZMD_URP/Research/NativeBloom_20261115/audit_native_bloom_unity_pass.py) | `84A8B261338B7FE0867D6B3D2AC2423691322750D125B20BD7E19D57503B6993` |
-| [Fixture preparation script](../../Tests~/ZMD_URP/Research/NativeBloom_20261115/prepare_native_bloom.py) | `94F938DFDDB69ED3645E2DDF241E5F61371F95C0380A81FDDF1393054EEC37C8` |
-| [First no-RDEF oracle refusal](../../Tests~/ZMD_URP/Research/NativeBloom_20261115/fixtures-v1/prefilter-even-f32/validate.stdout.txt) | `34D966449820ED1E95AA6920EAC31C5991877B56BA6E766BB4BA0A3EF443D159` |
-| [First Unity R11 Sample-gate failure](../../Tests~/ZMD_URP/UnityProject/TestResults/NativeBloom-20261115-063559/native-bloom-checks.json) | `2353077DDEEC7C504C6E362F1035ECDA7498A1D9106EF0A94018B7941C865069` |
+| [Production compute](../../../Runtime/Shaders/EndfieldNativeBloom.compute) | `65670B94E6C75EBA98659FDFFBD8E5159F04F784BC47C59609E955A6644B5F42` |
+| [Checker source audited with matching current isolated-project copy](../../../../Tests~/ZMD_URP/Editor/EndfieldNativeBloomChecks.cs) | `73906215FB76F9448D578462319DAC601B733CD90C2EE0B6676E704FACF8041B` |
+| [Six-case fixture manifest](../../../../Tests~/ZMD_URP/Research/NativeBloom_20261115/fixtures-v2/native-bloom-fixtures.json) | `559ADBFF258B2F0C576B2B9F58C59C709FBD4A125DB28ADDE1A9D8200035CAA2` |
+| [Successful Unity report](../../../../Tests~/ZMD_URP/UnityProject/TestResults/NativeBloomR11-20261115-0640/native-bloom-checks.json) | `CDFA8C817C1B578FA75A2E112BF9C9A89F291FA1683CA1C24BF411744E6C7D99` |
+| [Independent offline raw/expected audit](../../../../Tests~/ZMD_URP/Research/NativeBloom_20261115/UnityPassAudit-0640-v1/native-bloom-unity-pass-audit.json) | `087C88239B6460D642A2AAB2939ADD93D9C4E135E44DE51599208D8C2C6C0B06` |
+| [Read-only audit script](../../../../Tests~/ZMD_URP/Research/NativeBloom_20261115/audit_native_bloom_unity_pass.py) | `84A8B261338B7FE0867D6B3D2AC2423691322750D125B20BD7E19D57503B6993` |
+| [Fixture preparation script](../../../../Tests~/ZMD_URP/Research/NativeBloom_20261115/prepare_native_bloom.py) | `94F938DFDDB69ED3645E2DDF241E5F61371F95C0380A81FDDF1393054EEC37C8` |
+| [First no-RDEF oracle refusal](../../../../Tests~/ZMD_URP/Research/NativeBloom_20261115/fixtures-v1/prefilter-even-f32/validate.stdout.txt) | `34D966449820ED1E95AA6920EAC31C5991877B56BA6E766BB4BA0A3EF443D159` |
+| [First Unity R11 Sample-gate failure](../../../../Tests~/ZMD_URP/UnityProject/TestResults/NativeBloom-20261115-063559/native-bloom-checks.json) | `2353077DDEEC7C504C6E362F1035ECDA7498A1D9106EF0A94018B7941C865069` |
 | Oracle managed DLL, `bin/Release/net10.0-windows/EndfieldNativeComputeReplay.dll` | `F9153B2FF697B049B38BF9BDB0EED41644566513113AA7A3AE9653D25EA7FF14` |
 | Oracle apphost EXE, same directory | `BA71EC2A7A73793DB8BE94C58CC8853980818DC11B0BE04026421E5D3E03AF9E` |
 | Oracle `evidence/tool-build-identity-shex-v1.json` | `F333B690F2C13F5BC8E97EC264873C535AF03DE20EE27580B93D22DA911CE437` |

@@ -15,7 +15,7 @@
       "id": "SURF-001", "category": "resources", "name": "Original texture payload and material state",
       "status": "integrated-qualified",
       "production": ["Tests~/ZMD_URP/Editor/EndfieldOriginalMaterials.cs", "Tests~/ZMD_URP/Editor/EndfieldOriginalTexturePayloads.cs"],
-      "evidenceDocs": ["ZMD_URP/Documentation~/SurfaceChannelCoverage.md"],
+      "evidenceDocs": ["ZMD_URP/Documentation~/Archive/2026-11/SurfaceChannelCoverage.md"],
       "boundaries": ["39 textures/324 authored mips belong to one local closure, not every character.", "Payload identity does not establish material instantiation, sampler, keyword or image parity."],
       "nextValidation": "Extend the shared texture registry for each source shader variant and audit the actual saved renderer instances."
     },
@@ -23,7 +23,7 @@
       "id": "SURF-002", "category": "sampling", "name": "Native normal and SampleBias/sampler contract",
       "status": "integrated-qualified",
       "production": ["ZMD_URP/Runtime/Shaders/EndfieldInput.hlsl", "ZMD_URP/Runtime/Shaders/EndfieldNativeNormalCore.hlsl", "ZMD_URP/Runtime/Shaders/EndfieldNativeSampling.hlsl"],
-      "evidenceDocs": ["ZMD_URP/Documentation~/NativeNormalAudit.md", "ZMD_URP/Documentation~/NativeSurfaceMipBiasContract.md"],
+      "evidenceDocs": ["ZMD_URP/Documentation~/Archive/2026-11/NativeNormalAudit.md", "ZMD_URP/Documentation~/Archive/2026-11/NativeSurfaceMipBiasContract.md"],
       "boundaries": ["Target-scale same-frame minification and all variants remain separate.", "Native bias -1 is independent of URP global bias; HairLine is intentionally unbiased."],
       "nextValidation": "Preserve independent mip and anisotropy controls when adding texture consumers."
     },
@@ -31,7 +31,7 @@
       "id": "SURF-010", "category": "body", "name": "Native Skin/Body material math",
       "status": "integrated-qualified",
       "production": ["ZMD_URP/Runtime/Shaders/EndfieldSkin.hlsl", "ZMD_URP/Runtime/Shaders/EndfieldLighting.hlsl"],
-      "evidenceDocs": ["ZMD_URP/Documentation~/SkinNativeAudit.md", "ZMD_URP/Documentation~/WholeBodyDxbcParityAudit.md"],
+      "evidenceDocs": ["ZMD_URP/Documentation~/Archive/2026-11/SkinNativeAudit.md", "ZMD_URP/Documentation~/Archive/2026-11/WholeBodyDxbcParityAudit.md"],
       "boundaries": ["Selected dry target only; weather/other skin variants and live IV are not closed."],
       "nextValidation": "New character source variant, same-pose production input and same-camera game comparison."
     },
@@ -39,7 +39,7 @@
       "id": "SURF-020", "category": "cloth", "name": "Native Cloth/Packed/RS/emission",
       "status": "integrated-qualified",
       "production": ["ZMD_URP/Runtime/Shaders/EndfieldLighting.hlsl", "ZMD_URP/Runtime/Shaders/EndfieldEnvironment.hlsl"],
-      "evidenceDocs": ["ZMD_URP/Documentation~/WholeClothDxbcParityAudit.md", "ZMD_URP/Documentation~/WholeClothCubemapDxbcParityAudit.md"],
+      "evidenceDocs": ["ZMD_URP/Documentation~/Archive/2026-11/WholeClothDxbcParityAudit.md", "ZMD_URP/Documentation~/Archive/2026-11/WholeClothCubemapDxbcParityAudit.md"],
       "boundaries": ["Target clear coat is zero; nonzero layering is not established.", "Historical black-cube fixtures do not establish nonzero cubemap integration."],
       "nextValidation": "Audit nonzero layers/keywords only when an original enabled variant is available."
     },
@@ -47,7 +47,7 @@
       "id": "SURF-030", "category": "face", "name": "NativeWrapped SDF and CMM",
       "status": "integrated-qualified",
       "production": ["ZMD_URP/Runtime/Shaders/EndfieldLighting.hlsl", "ZMD_URP/Runtime/Shaders/EndfieldSkin.hlsl"],
-      "evidenceDocs": ["ZMD_URP/Documentation~/SkinNativeAudit.md", "ZMD_URP/Documentation~/WholeFaceDxbcParityAudit.md"],
+      "evidenceDocs": ["ZMD_URP/Documentation~/Archive/2026-11/SkinNativeAudit.md", "ZMD_URP/Documentation~/Archive/2026-11/WholeFaceDxbcParityAudit.md"],
       "boundaries": ["Current formal Face selects ChannelMode3; legacy GooAngle is not used.", "SDF does not replace actual hair/visor occlusion."],
       "nextValidation": "Original animated head-frame mapping and same-camera light sweeps for each new face."
     },
@@ -55,7 +55,7 @@
       "id": "SURF-031", "category": "face", "name": "Emotion atlas and native Highlight",
       "status": "partial",
       "production": ["ZMD_URP/Runtime/Shaders/EndfieldSkin.hlsl"],
-      "evidenceDocs": ["ZMD_URP/Documentation~/SkinNativeAudit.md", "ZMD_URP/Documentation~/MaterialParityLedger.md"],
+      "evidenceDocs": ["ZMD_URP/Documentation~/Archive/2026-11/SkinNativeAudit.md", "ZMD_URP/Documentation~/Archive/2026-11/MaterialParityLedger.md"],
       "boundaries": ["Material-local keyword/2x2 blend/full XY-RGB Highlight exist; original runtime expression controller and timing are not restored."],
       "nextValidation": "Recover per-clip expression tracks and bind them without mutating source material assets."
     },
@@ -63,7 +63,7 @@
       "id": "SURF-040", "category": "hair", "name": "Hair split normals and native anisotropic lobes/Line/Stroke",
       "status": "integrated-qualified",
       "production": ["ZMD_URP/Runtime/Shaders/EndfieldHair.hlsl", "ZMD_URP/Runtime/Shaders/EndfieldHairCore.hlsl"],
-      "evidenceDocs": ["ZMD_URP/Documentation~/HairCoreNativeAudit.md", "ZMD_URP/Documentation~/WholeHairDxbcParityAudit.md"],
+      "evidenceDocs": ["ZMD_URP/Documentation~/Archive/2026-11/HairCoreNativeAudit.md", "ZMD_URP/Documentation~/Archive/2026-11/WholeHairDxbcParityAudit.md"],
       "boundaries": ["Selected dry branch; no evidence for an independent height-darkening layer.", "Bound Stroke texture does not imply enabled Stroke keyword."],
       "nextValidation": "Preserve branch gates and source reference frames across expanded original motions."
     },
@@ -71,7 +71,7 @@
       "id": "SURF-041", "category": "hair", "name": "HairT separate strengthened scene/role inputs",
       "status": "integrated-qualified",
       "production": ["ZMD_URP/Runtime/Shaders/EndfieldCharacterHairTShadow.hlsl", "ZMD_URP/Runtime/EndfieldExternalInputs.cs"],
-      "evidenceDocs": ["ZMD_URP/Documentation~/HairTShadowInputsAudit.md", "ZMD_URP/Documentation~/NativeCharacterShadowIntegration.md"],
+      "evidenceDocs": ["ZMD_URP/Documentation~/Archive/2026-11/HairTShadowInputsAudit.md", "ZMD_URP/Documentation~/Archive/2026-11/NativeCharacterShadowIntegration.md"],
       "boundaries": ["HairT RG is not opaque raw RG; full original pre-depth/draw-under-brow scheduling remains separate."],
       "nextValidation": "Expanded-motion HairT receiver contribution and supported camera rejection cases."
     },
@@ -79,7 +79,7 @@
       "id": "SURF-050", "category": "eye", "name": "Iris/Brow family",
       "status": "integrated-qualified",
       "production": ["ZMD_URP/Runtime/Shaders/EndfieldEye.hlsl"],
-      "evidenceDocs": ["ZMD_URP/Documentation~/WholeIrisDxbcParityAudit.md", "ZMD_URP/Documentation~/WholeBrowDxbcParityAudit.md"],
+      "evidenceDocs": ["ZMD_URP/Documentation~/Archive/2026-11/WholeIrisDxbcParityAudit.md", "ZMD_URP/Documentation~/Archive/2026-11/WholeBrowDxbcParityAudit.md"],
       "boundaries": ["Iris-local parallax/MatCap/scattering do not implement eyes-through-hair.", "Brow is Eye family without iris keywords, not Overlay."],
       "nextValidation": "Original per-character iris geometry/UV/material branch and depth ordering."
     },
@@ -87,7 +87,7 @@
       "id": "SURF-060", "category": "overlay", "name": "Overlay multiply/gray alpha/fog material core",
       "status": "integrated-qualified",
       "production": ["ZMD_URP/Runtime/Shaders/EndfieldOverlay.hlsl", "ZMD_URP/Runtime/Shaders/EndfieldOverlayCore.hlsl", "ZMD_URP/Runtime/Shaders/EndfieldOverlayFog.hlsl"],
-      "evidenceDocs": ["ZMD_URP/Documentation~/NativeOverlayIntegration.md"],
+      "evidenceDocs": ["ZMD_URP/Documentation~/Archive/2026-11/NativeOverlayIntegration.md"],
       "boundaries": ["Frozen original oracle and live scene A/B are separate; complete production-core oracle recheck is not implied.", "Active volume fog requires its actual integrated scattering resource."],
       "nextValidation": "Retain original oracle outputs and compare the current production caller under all enabled source branches."
     },
@@ -95,7 +95,7 @@
       "id": "SURF-070", "category": "vfx", "name": "Top-potential and broader VFX variants",
       "status": "partial",
       "production": ["ZMD_URP/Runtime/Shaders/EndfieldCharacter.shader"],
-      "evidenceDocs": ["ZMD_URP/Documentation~/SurfaceChannelCoverage.md", "ZMD_URP/Documentation~/MaterialParityLedger.md"],
+      "evidenceDocs": ["ZMD_URP/Documentation~/Archive/2026-11/SurfaceChannelCoverage.md", "ZMD_URP/Documentation~/Archive/2026-11/MaterialParityLedger.md"],
       "boundaries": ["Inputs/diagnostic fallback do not constitute complete original VFX composition or events."],
       "nextValidation": "Recover the enabled VFX shader/state/event producer rather than enabling unsupported helper renderers."
     },
@@ -103,7 +103,7 @@
       "id": "SURF-080", "category": "outline", "name": "Character inverted-hull outline",
       "status": "integrated-qualified",
       "production": ["ZMD_URP/Runtime/Shaders/EndfieldOutline.hlsl", "ZMD_URP/Runtime/Shaders/EndfieldCharacter.shader"],
-      "evidenceDocs": ["ZMD_URP/Documentation~/MaterialParityLedger.md"],
+      "evidenceDocs": ["ZMD_URP/Documentation~/Archive/2026-11/MaterialParityLedger.md"],
       "boundaries": ["Ordinary material pass; not all original internal/screen depth edges."],
       "nextValidation": "Per-character outline masks and projection-width behavior at viewer camera ranges."
     },
@@ -111,7 +111,7 @@
       "id": "LIGHT-001", "category": "lighting-inputs", "name": "Source-static CharacterParams publication",
       "status": "integrated-qualified",
       "production": ["ZMD_URP/Runtime/EndfieldIlluminationProfile.cs", "ZMD_URP/Runtime/EndfieldIlluminationPublisher.cs"],
-      "evidenceDocs": ["ZMD_URP/Documentation~/IlluminationIntegration.md", "ZMD_URP/Documentation~/IlluminationNativeAudit.md"],
+      "evidenceDocs": ["ZMD_URP/Documentation~/Archive/2026-11/IlluminationIntegration.md", "ZMD_URP/Documentation~/Archive/2026-11/IlluminationNativeAudit.md"],
       "boundaries": ["Explicit source-static stack and constructor fallbacks, not all live IV/weather/exposure state."],
       "nextValidation": "Recover per-character actor overrides and active IV producers."
     },
@@ -119,7 +119,7 @@
       "id": "LIGHT-002", "category": "skinning-reference", "name": "Native palette reference frame to exported rest adapter",
       "status": "integrated-qualified",
       "production": ["ZMD_URP/Runtime/EndfieldSkinReferenceFrame.cs", "ZMD_URP/Runtime/EndfieldHairReferenceFrame.cs"],
-      "evidenceDocs": ["ZMD_URP/Documentation~/SavedSkinningBindingNativeAudit.md"],
+      "evidenceDocs": ["ZMD_URP/Documentation~/Archive/2026-11/SavedSkinningBindingNativeAudit.md"],
       "boundaries": ["12 local renderers/6 reference groups/144 audited curve frames, not all native GPU palette event timing."],
       "nextValidation": "Check each expanded animation and each new renderer rootBone/rest mapping."
     },
@@ -127,7 +127,7 @@
       "id": "LIGHT-010", "category": "illumination", "name": "Native family direct/ambient/tint/radiance consumers",
       "status": "integrated-qualified",
       "production": ["ZMD_URP/Runtime/Shaders/EndfieldIllumination.hlsl", "ZMD_URP/Runtime/Shaders/EndfieldNativeMainComposition.hlsl"],
-      "evidenceDocs": ["ZMD_URP/Documentation~/NativeMainCompositionAudit.md", "ZMD_URP/Documentation~/WholePsSnapshotAudit.md"],
+      "evidenceDocs": ["ZMD_URP/Documentation~/Archive/2026-11/NativeMainCompositionAudit.md", "ZMD_URP/Documentation~/Archive/2026-11/WholePsSnapshotAudit.md"],
       "boundaries": ["Controlled full PS proves selected arithmetic, not live source state or same-frame game image."],
       "nextValidation": "Hold camera/pose/exposure constant and compare current input publication against a matching reference."
     },
@@ -135,7 +135,7 @@
       "id": "LIGHT-011", "category": "environment", "name": "Original BC6H Cloth cubemap and environment arithmetic",
       "status": "integrated-qualified",
       "production": ["ZMD_URP/Runtime/Shaders/EndfieldEnvironment.hlsl"],
-      "evidenceDocs": ["ZMD_URP/Documentation~/EnvironmentNativeAudit.md", "ZMD_URP/Documentation~/WholeClothCubemapDxbcParityAudit.md"],
+      "evidenceDocs": ["ZMD_URP/Documentation~/Archive/2026-11/EnvironmentNativeAudit.md", "ZMD_URP/Documentation~/Archive/2026-11/WholeClothCubemapDxbcParityAudit.md"],
       "boundaries": ["48 stored slices preserved; not Goo equirect reflection and not every environment phase."],
       "nextValidation": "Nonzero environment integration for new material/phase variants."
     },
@@ -143,7 +143,7 @@
       "id": "LIGHT-020", "category": "punctual", "name": "Overview NPR light transport/order/attenuation/color",
       "status": "integrated-qualified",
       "production": ["ZMD_URP/Runtime/EndfieldPunctualPublisher.cs", "ZMD_URP/Runtime/Shaders/EndfieldPunctualBinding.hlsl", "ZMD_URP/Runtime/Shaders/EndfieldPunctualAttenuation.hlsl"],
-      "evidenceDocs": ["ZMD_URP/Documentation~/PunctualOrderingNativeAudit.md", "ZMD_URP/Documentation~/PunctualBindingNativeAudit.md", "ZMD_URP/Documentation~/PunctualColorNativeAudit.md"],
+      "evidenceDocs": ["ZMD_URP/Documentation~/Archive/2026-11/PunctualOrderingNativeAudit.md", "ZMD_URP/Documentation~/Archive/2026-11/PunctualBindingNativeAudit.md", "ZMD_URP/Documentation~/Archive/2026-11/PunctualColorNativeAudit.md"],
       "boundaries": ["12 decoded source lights, five followers, 32 stable slices; native candidate/culling/cap/cluster producers remain open."],
       "nextValidation": "New actor light identities and moving-follower projection behavior."
     },
@@ -151,7 +151,7 @@
       "id": "LIGHT-030", "category": "rim", "name": "CP AutoRim/Face Rim and separate punctual Rim",
       "status": "integrated-qualified",
       "production": ["ZMD_URP/Runtime/Shaders/EndfieldSecondarySpecular.hlsl", "ZMD_URP/Runtime/Shaders/EndfieldPunctual.hlsl"],
-      "evidenceDocs": ["ZMD_URP/Documentation~/SecondarySpecularNativeAudit.md", "ZMD_URP/Documentation~/NativeCharacterShadowIntegration.md"],
+      "evidenceDocs": ["ZMD_URP/Documentation~/Archive/2026-11/SecondarySpecularNativeAudit.md", "ZMD_URP/Documentation~/Archive/2026-11/NativeCharacterShadowIntegration.md"],
       "boundaries": ["CP8 static zero and CP14 constructor zero do not prove all live states are disabled.", "Required depth/visibility must be actual current products."],
       "nextValidation": "Same-state nonzero original Rim inputs and supported occlusion A/B."
     },
@@ -159,7 +159,7 @@
       "id": "PIPE-001", "category": "receiver", "name": "Current actor identity/normal/depth/stencil writer",
       "status": "integrated-qualified",
       "production": ["ZMD_URP/Runtime/Universal/EndfieldCharacterReceiverRendererFeature.cs"],
-      "evidenceDocs": ["ZMD_URP/Documentation~/NativeOverlayIntegration.md", "ZMD_URP/Documentation~/NativeCharacterShadowIntegration.md"],
+      "evidenceDocs": ["ZMD_URP/Documentation~/Archive/2026-11/NativeOverlayIntegration.md", "ZMD_URP/Documentation~/Archive/2026-11/NativeCharacterShadowIntegration.md"],
       "boundaries": ["Single actor uint256 and Unity skinning adapter; not the original multi-actor GBuffer producer."],
       "nextValidation": "Multi-actor owner registry and added camera support require new explicit contracts."
     },
@@ -167,7 +167,7 @@
       "id": "PIPE-010", "category": "overlay-scheduling", "name": "Private DS Overlay/PreDepth and foreground rejection",
       "status": "integrated-qualified",
       "production": ["ZMD_URP/Runtime/Universal/EndfieldCharacterOverlayRendererFeature.cs"],
-      "evidenceDocs": ["ZMD_URP/Documentation~/NativeOverlayIntegration.md"],
+      "evidenceDocs": ["ZMD_URP/Documentation~/Archive/2026-11/NativeOverlayIntegration.md"],
       "boundaries": ["3 Overlay/1 PreDepth/1 iris draw; original full-frame scheduling and all dither variants remain unverified."],
       "nextValidation": "Expanded motion, visor toggle, foreground/transparent ordering and saved references."
     },
@@ -175,7 +175,7 @@
       "id": "PIPE-020", "category": "role-shadow", "name": "Live role casters and original Gather16 resolve",
       "status": "integrated-qualified",
       "production": ["ZMD_URP/Runtime/Universal/EndfieldCharacterShadowRendererFeature.cs", "ZMD_URP/Runtime/EndfieldNativeRoleShadowResolve.cs"],
-      "evidenceDocs": ["ZMD_URP/Documentation~/NativeCharacterShadowIntegration.md", "ZMD_URP/Documentation~/NativeRoleShadowResolve.md"],
+      "evidenceDocs": ["ZMD_URP/Documentation~/Archive/2026-11/NativeCharacterShadowIntegration.md", "ZMD_URP/Documentation~/Archive/2026-11/NativeRoleShadowResolve.md"],
       "boundaries": ["Current geometry, captured static projection/anchor, original filtering; not generic dynamic native projection updates."],
       "nextValidation": "Expanded-animation coverage and new actor source atlas/filter/caster contracts."
     },
@@ -183,7 +183,7 @@
       "id": "PIPE-021", "category": "punctual-shadow", "name": "Live two-tile punctual shadow/Rim occlusion",
       "status": "integrated-qualified",
       "production": ["ZMD_URP/Runtime/Universal/EndfieldCharacterShadowRendererFeature.cs", "ZMD_URP/Runtime/Shaders/EndfieldCharacterShadowFilter.hlsl"],
-      "evidenceDocs": ["ZMD_URP/Documentation~/NativeCharacterShadowIntegration.md"],
+      "evidenceDocs": ["ZMD_URP/Documentation~/Archive/2026-11/NativeCharacterShadowIntegration.md"],
       "boundaries": ["Static source records944/945, slices3/11; no full CSM/ASM/cloud/light-update equivalence."],
       "nextValidation": "Large followed-lamp motion needs original matrix update rules, not a hidden generic spot replacement."
     },
@@ -191,7 +191,7 @@
       "id": "PIPE-022", "category": "floor-shadow", "name": "Independent directional floor cast adapter",
       "status": "integrated-qualified",
       "production": ["ZMD_URP/Runtime/Universal/EndfieldStageShadowRendererFeature.cs", "ZMD_URP/Runtime/Shaders/EndfieldStageShadow.hlsl"],
-      "evidenceDocs": ["ZMD_URP/Documentation~/StageFloorCastShadow.md"],
+      "evidenceDocs": ["ZMD_URP/Documentation~/Archive/2026-11/StageFloorCastShadow.md"],
       "boundaries": ["Live bounds-framed caster/PCF onto actual MenuFloor; not original role/Receiver105 filtering."],
       "nextValidation": "Retain separate A/B from capsule AO and role self-shadow."
     },
@@ -199,7 +199,7 @@
       "id": "PIPE-030", "category": "contact-ao", "name": "Live capsule Log-SH/AB floor receiver",
       "status": "integrated-qualified",
       "production": ["ZMD_URP/Runtime/Universal/EndfieldGroundContactOcclusionRendererFeature.cs", "ZMD_URP/Runtime/Shaders/EndfieldGroundContactSH.shader"],
-      "evidenceDocs": ["ZMD_URP/Documentation~/CameraCapabilitiesIntegration.md", "ZMD_URP/Documentation~/NativeVisibilitySHRaster.md"],
+      "evidenceDocs": ["ZMD_URP/Documentation~/Archive/2026-11/CameraCapabilitiesIntegration.md", "ZMD_URP/Documentation~/Archive/2026-11/NativeVisibilitySHRaster.md"],
       "boundaries": ["10 live capsules and MenuFloor-only plane; fullscreen integration replaces original sphere hull/stencil domain."],
       "nextValidation": "New actor capsule definitions and floor visibility at expanded poses/resolutions."
     },
@@ -207,7 +207,7 @@
       "id": "PIPE-040", "category": "transparent-depth", "name": "Cloth02 post-color depth completion",
       "status": "integrated-qualified",
       "production": ["ZMD_URP/Runtime/Universal/EndfieldTransparentDepthRendererFeature.cs", "ZMD_URP/Runtime/Shaders/EndfieldTransparentDepth.hlsl"],
-      "evidenceDocs": ["ZMD_URP/Documentation~/FeatureIntegration.md", "ZMD_URP/Documentation~/CameraCapabilitiesIntegration.md"],
+      "evidenceDocs": ["ZMD_URP/Documentation~/FeatureIntegration.md", "ZMD_URP/Documentation~/Archive/2026-11/CameraCapabilitiesIntegration.md"],
       "boundaries": ["DoF coverage adapter, no RGB/opacity modification; not original complete transparent depth chain."],
       "nextValidation": "New transparent variants must be explicitly eligible; no HairT/Overlay accidental inclusion."
     },
@@ -215,7 +215,7 @@
       "id": "PIPE-041", "category": "depth-of-field", "name": "Current-camera original 107-117 graph",
       "status": "integrated-qualified",
       "production": ["ZMD_URP/Runtime/EndfieldNativeDepthOfFieldGraph.cs", "ZMD_URP/Runtime/Universal/EndfieldCameraNativeDepthOfFieldRendererFeature.cs"],
-      "evidenceDocs": ["ZMD_URP/Documentation~/CapturedDepthOfField.md", "ZMD_URP/Documentation~/CameraCapabilitiesIntegration.md"],
+      "evidenceDocs": ["ZMD_URP/Documentation~/Archive/2026-11/CapturedDepthOfField.md", "ZMD_URP/Documentation~/Archive/2026-11/CameraCapabilitiesIntegration.md"],
       "boundaries": ["11 stages, every-frame reset, optional 64 alignment/far-focus adapter; original motion/history not restored."],
       "nextValidation": "Supported resize/focus controls and current geometry depth after motion switches."
     },
@@ -223,7 +223,7 @@
       "id": "PIPE-090", "category": "resource-lifetime", "name": "Per-camera validity and whole-state GPU retirement",
       "status": "integrated-qualified",
       "production": ["ZMD_URP/Runtime/Universal/EndfieldCameraCapabilityResourceRetirement.cs"],
-      "evidenceDocs": ["ZMD_URP/Documentation~/CameraCapabilitiesIntegration.md"],
+      "evidenceDocs": ["ZMD_URP/Documentation~/Archive/2026-11/CameraCapabilitiesIntegration.md"],
       "boundaries": ["Completion readback is a lifetime marker only; failed completion retains resources and reports."],
       "nextValidation": "Camera/actor switch, resize and Play/stop stress without stale resource reuse."
     },
@@ -231,7 +231,7 @@
       "id": "POST-001", "category": "display", "name": "Formal original Display consumer",
       "status": "integrated-qualified",
       "production": ["ZMD_URP/Runtime/Universal/EndfieldDisplayRendererFeature.cs", "ZMD_URP/Runtime/Shaders/EndfieldDisplay.shader"],
-      "evidenceDocs": ["ZMD_URP/Documentation~/LiveNativeDisplay.md", "ZMD_URP/Documentation~/OriginalPostInputAudit.md"],
+      "evidenceDocs": ["ZMD_URP/Documentation~/Archive/2026-11/LiveNativeDisplay.md", "ZMD_URP/Documentation~/Archive/2026-11/OriginalPostInputAudit.md"],
       "boundaries": ["Display-linear output encoded once by URP; equal-priority LUT environment winner/live exposure unresolved."],
       "nextValidation": "Defer cosmetic matching until source environment identity and same-frame input are available."
     },
@@ -239,7 +239,7 @@
       "id": "POST-002", "category": "bloom-post", "name": "Original Bloom17 and352 study graph",
       "status": "controlled-only",
       "production": ["ZMD_URP/Runtime/EndfieldNativeBloomGraph.cs", "ZMD_URP/Runtime/Shaders/EndfieldNativePost.shader"],
-      "evidenceDocs": ["ZMD_URP/Documentation~/NativeBloomChain.md", "ZMD_URP/Documentation~/NativeBloomDisplay.md", "ZMD_URP/Documentation~/NativePost352.md"],
+      "evidenceDocs": ["ZMD_URP/Documentation~/Archive/2026-11/NativeBloomChain.md", "ZMD_URP/Documentation~/Archive/2026-11/NativeBloomDisplay.md", "ZMD_URP/Documentation~/Archive/2026-11/NativePost352.md"],
       "boundaries": ["Controlled raw oracle success does not mean integrated formal camera post or every natural frame."],
       "nextValidation": "User-deferred integration after required rendering and viewer facilities."
     },
@@ -247,7 +247,7 @@
       "id": "GEOM-001", "category": "geometry", "name": "Original mesh/tangents and exported skinning adapters",
       "status": "integrated-qualified",
       "production": ["ZMD_URP/Runtime/Shaders/EndfieldGeometry.hlsl"],
-      "evidenceDocs": ["ZMD_URP/Documentation~/OriginalTangentsAndHairT.md", "ZMD_URP/Documentation~/NativeSceneInputContract.md"],
+      "evidenceDocs": ["ZMD_URP/Documentation~/Archive/2026-11/OriginalTangentsAndHairT.md", "ZMD_URP/Documentation~/Archive/2026-11/NativeSceneInputContract.md"],
       "boundaries": ["Frozen native stream/palette tests and Unity live animation are different evidence scopes."],
       "nextValidation": "New clips/characters preserve bindpose, tangent, submesh and material-slot identities."
     },
@@ -255,47 +255,47 @@
       "id": "STAGE-001", "category": "stage-floor", "name": "Original CharInfo floor",
       "status": "integrated-qualified",
       "production": ["ZMD_URP/Runtime/Shaders/EndfieldMenuFloor.shader", "ZMD_URP/Runtime/Shaders/EndfieldNativeMenuFloor87Core.hlsl"],
-      "evidenceDocs": ["ZMD_URP/Documentation~/NativeFloorCameraTransport.md", "ZMD_URP/Documentation~/NativeMenuFloorConsumer.md"],
+      "evidenceDocs": ["ZMD_URP/Documentation~/Archive/2026-11/NativeFloorCameraTransport.md", "ZMD_URP/Documentation~/Archive/2026-11/NativeMenuFloorConsumer.md"],
       "boundaries": ["Formal URP color path and fixed-capture native MRT studies have separate claims; full arbitrary-camera native pipeline not established."],
-      "nextValidation": "Remove old stage prefab hierarchy dependency while preserving original floor references and output."
+      "nextValidation": "Preserve the verified unpacked stage and original floor references; validate new camera and source variants separately."
     },
     {
       "id": "STAGE-002", "category": "stage-wall", "name": "Original CharInfo wall",
       "status": "integrated-qualified",
       "production": ["ZMD_URP/Runtime/Shaders/EndfieldMenuWall.shader", "ZMD_URP/Runtime/Shaders/EndfieldNativeMenuWallCore.hlsl"],
-      "evidenceDocs": ["ZMD_URP/Documentation~/NativeMenuWallConsumer.md", "ZMD_URP/Documentation~/NativeWallFloorBasisStudy.md"],
+      "evidenceDocs": ["ZMD_URP/Documentation~/Archive/2026-11/NativeMenuWallConsumer.md", "ZMD_URP/Documentation~/Archive/2026-11/NativeWallFloorBasisStudy.md"],
       "boundaries": ["Selected inactive fog/extras and recovered color branch; wall lacks independent unchanged-DXBC native raster oracle."],
-      "nextValidation": "Keep source basis and original geometry/BC7 state through viewer migration."
+      "nextValidation": "Preserve the verified source basis and geometry/BC7 state; obtain an independent original raster oracle for new wall claims."
     },
     {
       "id": "STAGE-003", "category": "stage-grid", "name": "Original GridFar color-path reconstruction",
       "status": "integrated-qualified",
       "production": ["ZMD_URP/Runtime/Shaders/EndfieldGridFar.shader"],
-      "evidenceDocs": ["ZMD_URP/Documentation~/WarfarinStudioReference.md"],
+      "evidenceDocs": ["ZMD_URP/Documentation~/Archive/2026-11/WarfarinStudioReference.md"],
       "boundaries": ["Original mesh/texture descriptors; live texel and stride-zero COLOR equality not captured, missing COLOR explicitly white."],
-      "nextValidation": "Retain original source identity and verify current-stage output during migration."
+      "nextValidation": "Retain original source identity; capture live texel and stride-zero COLOR evidence before broadening GridFar parity claims."
     },
     {
       "id": "MOTION-001", "category": "camera", "name": "Original Overview rest camera",
       "status": "integrated-qualified",
       "production": ["ZMD_viewer/Runtime/Compatibility/EndfieldSourceOverviewCamera.cs"],
-      "evidenceDocs": ["ZMD_URP/Documentation~/SourceOverviewCameraAudit.md"],
+      "evidenceDocs": ["ZMD_URP/Documentation~/Archive/2026-11/SourceOverviewCameraAudit.md"],
       "boundaries": ["Settled dolly/rest Composer/aspect-FOV and explicit zero gyro; not original animated brain/input transitions."],
       "nextValidation": "Viewer orbit/reset preserves the saved reference camera and does not rewrite it."
     },
     {
       "id": "MOTION-002", "category": "animation", "name": "Original clip export/binding and viewer catalog",
       "status": "partial",
-      "production": [],
+      "production": ["ZMD_viewer/Runtime/EndfieldCharacterDefinition.cs", "ZMD_viewer/Runtime/EndfieldViewerController.cs"],
       "evidenceDocs": ["ZMD_URP/Documentation~/TechnicalAudit/04-StageGeometryAndMotion.md"],
-      "boundaries": ["Existing Overview natural-play evidence does not establish new clip bindings, props, expression/events, IK or full state machine."],
-      "nextValidation": "Record actual export catalog and real natural playback/switch/seek/loop/speed results in ZMD_viewer."
+      "boundaries": ["24 verified clips are 3 baseline plus 21 user-FBX-derived clips; 28 complete VFS exports and 562 interrupted files currently provide zero playable clips.", "v13 playback, controls and sampled images do not establish all continuous frames, props, expression/events, IK, original state machine or all-motion physics."],
+      "nextValidation": "Recover valid native clip bindings and retain source identity; expand continuous-motion and behavior validation without counting metadata-only exports."
     },
     {
       "id": "PHYS-001", "category": "mc1", "name": "MC1 coordinate and unused-slot local SDK adapters",
       "status": "integrated-qualified",
       "production": [],
-      "evidenceDocs": ["ZMD_URP/Documentation~/Mc1PhysicsFix.md"],
+      "evidenceDocs": ["ZMD_URP/Documentation~/Archive/2026-11/Mc1PhysicsFix.md"],
       "boundaries": ["Five local groups verified; paid SDK/raw game data excluded; all-motion original physics amplitude/threshold not established."],
       "nextValidation": "Motion-switch solver reset and new angles, retaining original raw assets and strict adapter evidence."
     }

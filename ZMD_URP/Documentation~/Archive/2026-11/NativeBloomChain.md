@@ -8,7 +8,7 @@ The earlier kernel measurements, original no-RDEF refusal, R11 sample-gate failu
 
 ## Fixed contracts and production graph
 
-[EndfieldNativeBloomGraph](../Runtime/EndfieldNativeBloomGraph.cs) owns a private compute instance, immutable per-stage raw CB buffers, and distinct exact-format R11 RenderTextures. A caller supplies the explicit stage dimensions, dispatches, CB bytes, and prior-producer edges. `Record` queues the bindings and dispatches in stage order. Produced R11 resources remain resident and become subsequent SRVs directly. No file-upload helper participates in the runtime graph.
+[EndfieldNativeBloomGraph](../../../Runtime/EndfieldNativeBloomGraph.cs) owns a private compute instance, immutable per-stage raw CB buffers, and distinct exact-format R11 RenderTextures. A caller supplies the explicit stage dimensions, dispatches, CB bytes, and prior-producer edges. `Record` queues the bindings and dispatches in stage order. Produced R11 resources remain resident and become subsequent SRVs directly. No file-upload helper participates in the runtime graph.
 
 The accepted spec is the observed 2560×1600 reference: D0…D8, U7…U0, all output surfaces `R11G11B10_FLOAT`, total R11 storage 10,922,620 bytes. Its size sequence and captured `floor(outputDimension/8)+1` dispatches are explicit. The observed heights `25 → 13 → 6` do not define a general resize policy. Raw CB prefixes remain prefilter b0/b1 448/32 bytes, downsample b0 16 bytes, and upsample b0 48 bytes, preserving float/integer bit patterns.
 
@@ -73,27 +73,27 @@ These links point to ignored local artifacts; a clean package checkout does not 
 
 | Evidence | SHA256 |
 | --- | --- |
-| [Current production compute](../Runtime/Shaders/EndfieldNativeBloom.compute) | `796A4FEFD473E65F432F885AC28856A9654E5FD1BB2FEC57755008D175E33898` |
-| [Production graph](../Runtime/EndfieldNativeBloomGraph.cs) | `E0287AAF8E275347DC2A772C7A002058F2B8701B80B459A0CDB4FFCF3CAF6B38` |
-| [Captured fixed spec](../../Tests~/ZMD_URP/Research/NativeBloomChain_20261115/captured-2560x1600-spec.json) | `E647E71BF8F3E89874285F0A273FDD29FE935033B5BDDA7FDF962B6FB0F35EB1` |
-| [Initial-source precise v3 fixture](../../Tests~/ZMD_URP/Research/NativeBloomChain_20261115/fixtures-camera065825-v1/native-bloom-chain-fixtures-precise-output-v3.json) | `678D63A8E907634934537B9877F687B203E271C24E9AFD483E26E83DE91175D2` |
-| [Initial-source successful Unity chain](../../Tests~/ZMD_URP/UnityProject/TestResults/NativeBloomChainPrecise-20261115-0740/native-bloom-chain-checks.json) | `FB434391472657FB6AACC3614CC0CE2EECE0B88622E156168C5A3EF8C12215D3` |
-| [Initial-source independent raw audit](../../Tests~/ZMD_URP/Research/NativeBloomChain_20261115/unity-chain-offline-audit-0740-v1.json) | `87047C9519D347A00368924E6C43B68C97C99A9264AA45657EE3865F63E696DD` |
-| [Chain checker snapshot used for that run](../../Tests~/ZMD_URP/Research/NativeBloomChain_20261115/StaticCompileV4/EndfieldNativeBloomChainChecks.source.cs) | `60C559DBABAA8EB40060E6AFE1AD7E7963FC93D912EABE0C0E3C5B79DA863DA3` |
-| [Preserved numerical failure](../../Tests~/ZMD_URP/UnityProject/TestResults/NativeBloomChainNullSchema-20261115-0718/native-bloom-chain-checks.json) | `EC4085100F6CEBDA0F189EA746E0BC5AF9E1610FC51C6138136A98097E0F593A` |
-| [Stage15 original-DXBC isolation](../../Tests~/ZMD_URP/Research/NativeBloomChain_20261115/Stage15Isolation-v1/stage15-isolation.json) | `61CC1208BA565799DD4F2A05D79443606393E5C9AB90B9CA36D7F134A4212CAE` |
-| [Actual Unity minimal-precision probe](../../Tests~/ZMD_URP/UnityProject/TestResults/NativeBloomPrecision-20261115-0728/native-bloom-precision-probe.json) | `38B644D3BAE31A4D9D306E582DB8C9ADCCB40F93E21B58F87136D4ABF2639E06` |
-| [Independent precision-probe audit](../../Tests~/ZMD_URP/Research/NativeBloomChain_20261115/unity-precision-probe-independent-audit-0728-v1.json) | `011887BD7178EB656C180B39710F7188E6B6D14D3867DB861901DA462EA196F1` |
-| [Frozen output-only precision proof](../../Tests~/ZMD_URP/Research/NativeBloomChain_20261115/production-output-only-precision-proof-v1.json) | `079A733F0D3F894097406D18984044C1B69269F19393D0FCF746ECFCA9DBDF1A` |
-| [Six-case precise v3 fixture](../../Tests~/ZMD_URP/Research/NativeBloomChain_20261115/native-bloom-six-controls-precise-output-v3.json) | `6B9EE74F98C9344F96553AAAC99355F51918EDB6E98E12D8F1AE6878EF7ADD62` |
-| [Precise six-case Unity report](../../Tests~/ZMD_URP/UnityProject/TestResults/NativeBloomSixPrecise-20261115-0744/native-bloom-checks.json) | `FAF6687AD711DF3D1F398C0276C555E954E1E4712F99021F7B7D960DFDF6F4CA` |
-| [Independent precise six-case audit](../../Tests~/ZMD_URP/Research/NativeBloomChain_20261115/six-precise-independent-audit-0744-v1.json) | `C2ABD373EF05D2E07B6CE08BADD3D5CC5C4EEDE0EE13E8221A6BF5B6DA4F3B58` |
-| [Fresh display Unity report](../../Tests~/ZMD_URP/UnityProject/TestResults/NativeBloomDisplay-20261115-0748/native-bloom-display-checks.json) | `86609669A2E8E2A1292593F4CD6A3ABCBC4A453CDD4F16143C680F68C4007A9C` |
-| [Fresh-source new original fixture](../../Tests~/ZMD_URP/Research/NativeBloomChain_20261115/fixtures-display0748-v1/native-bloom-chain-fixtures.json) | `7AC7999665DF90DF27BF810EC5FB5375F06F5AF72222AAA5621C1718BBBC1E72` |
-| [Fresh-source original-chain offline audit](../../Tests~/ZMD_URP/Research/NativeBloomChain_20261115/original-display0748-offline-audit-v1.json) | `63A59F896773AFB864BD2C908C16068B581D0C472D9BD9A9191FCFEE002FF358` |
-| [Fresh-display independent original-DXBC comparison](../../Tests~/ZMD_URP/Research/NativeBloomChain_20261115/display-original-dxbc-independent-audit-0748-v1.json) | `3D8FFF64E9A210DEC37F20DF15AF3D679E3A0EFAC2C88A45CE036A0F559C365A` |
-| [Independent six/display audit script](../../Tests~/ZMD_URP/Research/NativeBloomChain_20261115/audit_precise_checkpoint.py) | `D8A3A969F699A85527DC0A00102C4A0BEE79CF343FCCB6C119846979FA64B1D8` |
-| [Historical original-oracle build-file mapping](../../Tests~/ZMD_URP/Research/NativeBloomChain_20261115/HistoricalComputeOracleSnapshot/historical-build-map.json) | `C4F2651C443452C53A22C603096B2D2D7AFCE56A5546421FB57A4488F09F8CAC` |
+| [Current production compute](../../../Runtime/Shaders/EndfieldNativeBloom.compute) | `796A4FEFD473E65F432F885AC28856A9654E5FD1BB2FEC57755008D175E33898` |
+| [Production graph](../../../Runtime/EndfieldNativeBloomGraph.cs) | `E0287AAF8E275347DC2A772C7A002058F2B8701B80B459A0CDB4FFCF3CAF6B38` |
+| [Captured fixed spec](../../../../Tests~/ZMD_URP/Research/NativeBloomChain_20261115/captured-2560x1600-spec.json) | `E647E71BF8F3E89874285F0A273FDD29FE935033B5BDDA7FDF962B6FB0F35EB1` |
+| [Initial-source precise v3 fixture](../../../../Tests~/ZMD_URP/Research/NativeBloomChain_20261115/fixtures-camera065825-v1/native-bloom-chain-fixtures-precise-output-v3.json) | `678D63A8E907634934537B9877F687B203E271C24E9AFD483E26E83DE91175D2` |
+| [Initial-source successful Unity chain](../../../../Tests~/ZMD_URP/UnityProject/TestResults/NativeBloomChainPrecise-20261115-0740/native-bloom-chain-checks.json) | `FB434391472657FB6AACC3614CC0CE2EECE0B88622E156168C5A3EF8C12215D3` |
+| [Initial-source independent raw audit](../../../../Tests~/ZMD_URP/Research/NativeBloomChain_20261115/unity-chain-offline-audit-0740-v1.json) | `87047C9519D347A00368924E6C43B68C97C99A9264AA45657EE3865F63E696DD` |
+| [Chain checker snapshot used for that run](../../../../Tests~/ZMD_URP/Research/NativeBloomChain_20261115/StaticCompileV4/EndfieldNativeBloomChainChecks.source.cs) | `60C559DBABAA8EB40060E6AFE1AD7E7963FC93D912EABE0C0E3C5B79DA863DA3` |
+| [Preserved numerical failure](../../../../Tests~/ZMD_URP/UnityProject/TestResults/NativeBloomChainNullSchema-20261115-0718/native-bloom-chain-checks.json) | `EC4085100F6CEBDA0F189EA746E0BC5AF9E1610FC51C6138136A98097E0F593A` |
+| [Stage15 original-DXBC isolation](../../../../Tests~/ZMD_URP/Research/NativeBloomChain_20261115/Stage15Isolation-v1/stage15-isolation.json) | `61CC1208BA565799DD4F2A05D79443606393E5C9AB90B9CA36D7F134A4212CAE` |
+| [Actual Unity minimal-precision probe](../../../../Tests~/ZMD_URP/UnityProject/TestResults/NativeBloomPrecision-20261115-0728/native-bloom-precision-probe.json) | `38B644D3BAE31A4D9D306E582DB8C9ADCCB40F93E21B58F87136D4ABF2639E06` |
+| [Independent precision-probe audit](../../../../Tests~/ZMD_URP/Research/NativeBloomChain_20261115/unity-precision-probe-independent-audit-0728-v1.json) | `011887BD7178EB656C180B39710F7188E6B6D14D3867DB861901DA462EA196F1` |
+| [Frozen output-only precision proof](../../../../Tests~/ZMD_URP/Research/NativeBloomChain_20261115/production-output-only-precision-proof-v1.json) | `079A733F0D3F894097406D18984044C1B69269F19393D0FCF746ECFCA9DBDF1A` |
+| [Six-case precise v3 fixture](../../../../Tests~/ZMD_URP/Research/NativeBloomChain_20261115/native-bloom-six-controls-precise-output-v3.json) | `6B9EE74F98C9344F96553AAAC99355F51918EDB6E98E12D8F1AE6878EF7ADD62` |
+| [Precise six-case Unity report](../../../../Tests~/ZMD_URP/UnityProject/TestResults/NativeBloomSixPrecise-20261115-0744/native-bloom-checks.json) | `FAF6687AD711DF3D1F398C0276C555E954E1E4712F99021F7B7D960DFDF6F4CA` |
+| [Independent precise six-case audit](../../../../Tests~/ZMD_URP/Research/NativeBloomChain_20261115/six-precise-independent-audit-0744-v1.json) | `C2ABD373EF05D2E07B6CE08BADD3D5CC5C4EEDE0EE13E8221A6BF5B6DA4F3B58` |
+| [Fresh display Unity report](../../../../Tests~/ZMD_URP/UnityProject/TestResults/NativeBloomDisplay-20261115-0748/native-bloom-display-checks.json) | `86609669A2E8E2A1292593F4CD6A3ABCBC4A453CDD4F16143C680F68C4007A9C` |
+| [Fresh-source new original fixture](../../../../Tests~/ZMD_URP/Research/NativeBloomChain_20261115/fixtures-display0748-v1/native-bloom-chain-fixtures.json) | `7AC7999665DF90DF27BF810EC5FB5375F06F5AF72222AAA5621C1718BBBC1E72` |
+| [Fresh-source original-chain offline audit](../../../../Tests~/ZMD_URP/Research/NativeBloomChain_20261115/original-display0748-offline-audit-v1.json) | `63A59F896773AFB864BD2C908C16068B581D0C472D9BD9A9191FCFEE002FF358` |
+| [Fresh-display independent original-DXBC comparison](../../../../Tests~/ZMD_URP/Research/NativeBloomChain_20261115/display-original-dxbc-independent-audit-0748-v1.json) | `3D8FFF64E9A210DEC37F20DF15AF3D679E3A0EFAC2C88A45CE036A0F559C365A` |
+| [Independent six/display audit script](../../../../Tests~/ZMD_URP/Research/NativeBloomChain_20261115/audit_precise_checkpoint.py) | `D8A3A969F699A85527DC0A00102C4A0BEE79CF343FCCB6C119846979FA64B1D8` |
+| [Historical original-oracle build-file mapping](../../../../Tests~/ZMD_URP/Research/NativeBloomChain_20261115/HistoricalComputeOracleSnapshot/historical-build-map.json) | `C4F2651C443452C53A22C603096B2D2D7AFCE56A5546421FB57A4488F09F8CAC` |
 
 ## Reproduction boundaries
 

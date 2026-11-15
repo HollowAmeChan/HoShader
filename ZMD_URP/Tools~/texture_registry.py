@@ -130,13 +130,13 @@ def render(document: dict) -> str:
     for slot in document["slots"]:
         families = "/".join(document["families"][i] for i in slot["families"])
         source = ", ".join(f"`{v}`" for v in slot["originalProperties"]) or "无原生一对一映射"
-        evidence = " · ".join(f"[{name.removesuffix('.md')}]({name})" for name in slot["evidence"])
+        evidence = " · ".join(f"[{Path(name).stem}]({name})" for name in slot["evidence"])
         lines.append("| " + " | ".join(map(cell, [f"{slot['id']} `{slot['property']}`<br>{slot['labelZh']}", source + "<br>" + families,
                      slot["colorSpace"] + "<br>" + slot["status"] + "<br>" + evidence,
                      slot["channelsZh"], slot["samplingZh"] + ("<br>" + slot["notesZh"] if slot.get("notesZh") else "")])) + " |")
-    lines += ["", "## 同帧渲染输入（不是可拖入的材质槽）", "", "以下是材质直接消费的外部纹理合同。AO / DoF 的完整中间图不枚举为材质槽，详见 [相机能力合同](CameraCapabilitiesIntegration.md)。", "", "| ID / 输入 | 发布方 | 通道与合同 | 证据 |", "|---|---|---|---|"]
+    lines += ["", "## 同帧渲染输入（不是可拖入的材质槽）", "", "以下是材质直接消费的外部纹理合同。AO / DoF 的完整中间图不枚举为材质槽，详见 [集成指南](FeatureIntegration.md)。", "", "| ID / 输入 | 发布方 | 通道与合同 | 证据 |", "|---|---|---|---|"]
     for entry in document["runtimeInputs"]:
-        lines.append("| " + " | ".join(map(cell, [entry["id"] + " `" + entry["property"] + "`", entry["producer"], entry["channels"], f"[{entry['evidence'].removesuffix('.md')}]({entry['evidence']})"])) + " |")
+        lines.append("| " + " | ".join(map(cell, [entry["id"] + " `" + entry["property"] + "`", entry["producer"], entry["channels"], f"[{Path(entry['evidence']).stem}]({entry['evidence']})"])) + " |")
     lines += ["", "## 当前已登记的原始 Texture 库存", "", "这是当前角色闭包的原对象目录，包括未映射的 VFX 和其他 Pass 资源，不等于这些资源都应启用。sourceResources 在 JSON 记录 build、payload SHA256 与原材质引用；不保存资源字节。跨 build 同名对象分别登记。", "", "| 资源名称 | 原格式 / 色空间 / 尺寸 / mips | 原槽（含关闭/未实现分支） |", "|---|---|---|"]
     for resource in document.get("sourceResources", []):
         description = f"{resource['format']} / {'sRGB' if resource['sRGB'] else 'Linear'} / {resource['width']}×{resource['height']} / {resource['mipCount']}"

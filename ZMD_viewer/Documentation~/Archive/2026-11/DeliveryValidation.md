@@ -31,24 +31,24 @@
 
 | 检查 | 当前实际结果 | 报告入口与范围 |
 | --- | --- | --- |
-| v8 Editor 集成 | `passed=true`；3 个官方 SceneTemplate、场景重开、missing scripts 0、render contract、24 动作、环境及 Inspector 均通过 | [归档 Editor 报告](../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerDelivery/editor-delivery-v8-succeeded.json) / [v8 日志](../../Tests~/ZMD_viewer/UnityProject/viewer-delivery-v8-final.log) |
-| v8 Windows Player 构建 | `Succeeded`、0 error / 5 warning，628,517,175 bytes，约 225.87 秒 | [归档 Build 报告](../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerDelivery/player-build-v8-succeeded.json)；5 条 warning 保留，不写为零 warning |
-| v8 既有渲染/MC1 回归 | `passed=true`、`runtimeErrors=[]`；当前相机 AO / DoF / Overlay / 原生 role 与 punctual 可见性有效，5 / 5 MC1 组初始化 | [独立回归报告](../../Tests~/ZMD_viewer/UnityProject/TestResults/PlayerRegression-final-v8/player-validation.json)；只覆盖此构建与采样场景，不代替新查看器所有 UI |
-| v8 查看器动作与能力 | 24 / 24 动作 `played` / `finiteGeometry` / `correctState`，每条 3 个采样 pose；`allCapabilitiesCurrent=true` | [v8 查看器报告](../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerPlayer-final-v8/viewer-validation.json)整体 `passed=false`，按钮测试失败保留 |
-| v9 真实按钮回调 | 7 个 button proof 均 `passed=true`、`callbackCount=1`；`uiButtonsConnected=true`、`rebuiltButtonsConnected=true` | [v9 查看器报告](../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerPlayer-final-v9/viewer-validation.json)整体仍 `passed=false`，因为 `cameraReset=false` |
-| v10 Windows Player 构建 | `Succeeded`、0 error / 5 warning，628,526,391 bytes，约 151.37 秒 | [v10 归档 Build](../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerDelivery/player-build-v10-succeeded.json)；不冒记为重新执行了整个 v8 Editor 审计 |
-| v10 查看器控制 | 报告 `passed=true`、`graphicsApiOverride=false`、`cameraReset=true`；8 / 8 button proof 各 `callbackCount=1`，24 动作的数值/有限性检查通过 | [v10 Viewer](../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerPlayer-final-v10/viewer-validation.json)；覆盖控制门禁，不是动作视觉通过 |
-| v10 既有渲染 / MC1 回归 | `passed=true`、`runtimeErrors=[]`；当前 native 能力与 5 / 5 MC1 组通过 | [v10 回归](../../Tests~/ZMD_viewer/UnityProject/TestResults/PlayerRegression-final-v10/player-validation.json)；采样与物理边界仍保留 |
-| v11 Windows Player 构建 | `Succeeded`、0 error / 5 warning，628,534,483 bytes，约 146.71 秒 | [v11 归档 Build](../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerDelivery/player-build-v11-succeeded.json) |
-| v11 查看器控制 | `passed=true`；9 / 9 button proof 各单次回调，含 resize 后 reset；`cameraAspectFollowsViewport=true` | [v11 Viewer](../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerPlayer-final-v11/viewer-validation.json)；保留 v10 已通过的控制与数值检查边界 |
-| 动作图像采样诊断 | v8 / v10 旧图确有离体前臂；v11 同帧、同 CPU 骨的 fresh render 正常，定位并修正旧 target 采样时序 | [同帧对照报告](../../Tests~/ZMD_viewer/UnityProject/TestResults/MotionVisual-v3-player-sequence/readback-comparison.json) / [v11 motion-16](../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerPlayer-final-v11/motion-16.png)；历史异常图保留，不改写成当时没有问题 |
-| v12 Windows Player 构建 | `Succeeded`、0 error / 5 warning，628,534,483 bytes，约 159.40 秒 | [v12 归档 Build](../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerDelivery/player-build-v12-succeeded.json) |
-| v12 Viewer 与既有回归 | 两份报告均 `passed=true`；9 个按钮单次回调、24 动作数值/有限几何通过、当前 native 能力与 5 / 5 MC1 组通过，errors 为空 | [v12 Viewer](../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerPlayer-final-v12/viewer-validation.json) / [v12 回归](../../Tests~/ZMD_viewer/UnityProject/TestResults/PlayerRegression-final-v12/player-validation.json)；UI 图像门禁单列 |
-| 搜索 UI 图像历史失败 | v12 虽显示 Search label，输入区域仍为纯白块，文字不可读 | [v12 搜索图](../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerPlayer-final-v12/viewer-search.png)保留；最终修正与图像在下一行及下节 |
-| v13 Windows Player 构建 | `Succeeded`、0 error / 5 warning，628,534,995 bytes，约 145.57 秒 | [v13 归档 Build](../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerDelivery/player-build-v13-succeeded.json)；warning 边界与前轮一致 |
-| v13 最终 Viewer | `passed=true`、D3D11、`graphicsApiOverride=false`；9 个按钮各单次回调，24 动作采样通过、`cameraAspectFollowsViewport=true`、`allCapabilitiesCurrent=true`、`errors=[]` | [v13 Viewer](../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerPlayer-final-v13/viewer-validation.json) |
-| v13 最终渲染 / MC1 回归 | `passed=true`、`runtimeErrors=[]`；当前 native 能力与 5 / 5 MC1 组、坐标适配通过 | [v13 回归](../../Tests~/ZMD_viewer/UnityProject/TestResults/PlayerRegression-final-v13/player-validation.json) |
-| v13 实际 UI 图像 | UI target 实际为 `D32_SFloat_S8_UInt`；输入框白块消失，`uiteam` 可读并显示 4 条结果 | [完整界面](../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerPlayer-final-v13/viewer-interface.png) / [搜索图](../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerPlayer-final-v13/viewer-search.png)已实际看图复核 |
+| v8 Editor 集成 | `passed=true`；3 个官方 SceneTemplate、场景重开、missing scripts 0、render contract、24 动作、环境及 Inspector 均通过 | [归档 Editor 报告](../../../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerDelivery/editor-delivery-v8-succeeded.json) / [v8 日志](../../../../Tests~/ZMD_viewer/UnityProject/viewer-delivery-v8-final.log) |
+| v8 Windows Player 构建 | `Succeeded`、0 error / 5 warning，628,517,175 bytes，约 225.87 秒 | [归档 Build 报告](../../../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerDelivery/player-build-v8-succeeded.json)；5 条 warning 保留，不写为零 warning |
+| v8 既有渲染/MC1 回归 | `passed=true`、`runtimeErrors=[]`；当前相机 AO / DoF / Overlay / 原生 role 与 punctual 可见性有效，5 / 5 MC1 组初始化 | [独立回归报告](../../../../Tests~/ZMD_viewer/UnityProject/TestResults/PlayerRegression-final-v8/player-validation.json)；只覆盖此构建与采样场景，不代替新查看器所有 UI |
+| v8 查看器动作与能力 | 24 / 24 动作 `played` / `finiteGeometry` / `correctState`，每条 3 个采样 pose；`allCapabilitiesCurrent=true` | [v8 查看器报告](../../../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerPlayer-final-v8/viewer-validation.json)整体 `passed=false`，按钮测试失败保留 |
+| v9 真实按钮回调 | 7 个 button proof 均 `passed=true`、`callbackCount=1`；`uiButtonsConnected=true`、`rebuiltButtonsConnected=true` | [v9 查看器报告](../../../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerPlayer-final-v9/viewer-validation.json)整体仍 `passed=false`，因为 `cameraReset=false` |
+| v10 Windows Player 构建 | `Succeeded`、0 error / 5 warning，628,526,391 bytes，约 151.37 秒 | [v10 归档 Build](../../../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerDelivery/player-build-v10-succeeded.json)；不冒记为重新执行了整个 v8 Editor 审计 |
+| v10 查看器控制 | 报告 `passed=true`、`graphicsApiOverride=false`、`cameraReset=true`；8 / 8 button proof 各 `callbackCount=1`，24 动作的数值/有限性检查通过 | [v10 Viewer](../../../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerPlayer-final-v10/viewer-validation.json)；覆盖控制门禁，不是动作视觉通过 |
+| v10 既有渲染 / MC1 回归 | `passed=true`、`runtimeErrors=[]`；当前 native 能力与 5 / 5 MC1 组通过 | [v10 回归](../../../../Tests~/ZMD_viewer/UnityProject/TestResults/PlayerRegression-final-v10/player-validation.json)；采样与物理边界仍保留 |
+| v11 Windows Player 构建 | `Succeeded`、0 error / 5 warning，628,534,483 bytes，约 146.71 秒 | [v11 归档 Build](../../../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerDelivery/player-build-v11-succeeded.json) |
+| v11 查看器控制 | `passed=true`；9 / 9 button proof 各单次回调，含 resize 后 reset；`cameraAspectFollowsViewport=true` | [v11 Viewer](../../../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerPlayer-final-v11/viewer-validation.json)；保留 v10 已通过的控制与数值检查边界 |
+| 动作图像采样诊断 | v8 / v10 旧图确有离体前臂；v11 同帧、同 CPU 骨的 fresh render 正常，定位并修正旧 target 采样时序 | [同帧对照报告](../../../../Tests~/ZMD_viewer/UnityProject/TestResults/MotionVisual-v3-player-sequence/readback-comparison.json) / [v11 motion-16](../../../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerPlayer-final-v11/motion-16.png)；历史异常图保留，不改写成当时没有问题 |
+| v12 Windows Player 构建 | `Succeeded`、0 error / 5 warning，628,534,483 bytes，约 159.40 秒 | [v12 归档 Build](../../../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerDelivery/player-build-v12-succeeded.json) |
+| v12 Viewer 与既有回归 | 两份报告均 `passed=true`；9 个按钮单次回调、24 动作数值/有限几何通过、当前 native 能力与 5 / 5 MC1 组通过，errors 为空 | [v12 Viewer](../../../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerPlayer-final-v12/viewer-validation.json) / [v12 回归](../../../../Tests~/ZMD_viewer/UnityProject/TestResults/PlayerRegression-final-v12/player-validation.json)；UI 图像门禁单列 |
+| 搜索 UI 图像历史失败 | v12 虽显示 Search label，输入区域仍为纯白块，文字不可读 | [v12 搜索图](../../../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerPlayer-final-v12/viewer-search.png)保留；最终修正与图像在下一行及下节 |
+| v13 Windows Player 构建 | `Succeeded`、0 error / 5 warning，628,534,995 bytes，约 145.57 秒 | [v13 归档 Build](../../../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerDelivery/player-build-v13-succeeded.json)；warning 边界与前轮一致 |
+| v13 最终 Viewer | `passed=true`、D3D11、`graphicsApiOverride=false`；9 个按钮各单次回调，24 动作采样通过、`cameraAspectFollowsViewport=true`、`allCapabilitiesCurrent=true`、`errors=[]` | [v13 Viewer](../../../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerPlayer-final-v13/viewer-validation.json) |
+| v13 最终渲染 / MC1 回归 | `passed=true`、`runtimeErrors=[]`；当前 native 能力与 5 / 5 MC1 组、坐标适配通过 | [v13 回归](../../../../Tests~/ZMD_viewer/UnityProject/TestResults/PlayerRegression-final-v13/player-validation.json) |
+| v13 实际 UI 图像 | UI target 实际为 `D32_SFloat_S8_UInt`；输入框白块消失，`uiteam` 可读并显示 4 条结果 | [完整界面](../../../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerPlayer-final-v13/viewer-interface.png) / [搜索图](../../../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerPlayer-final-v13/viewer-search.png)已实际看图复核 |
 
 这些归档报告的 SHA256：
 
@@ -109,12 +109,12 @@ v11 增加 resize 后的实际 reset 按钮检查，9 个 proof 全部通过，
 阻塞是必要的，不能事后把旧图写成没有离体前臂。数值通过仍不等于全部动作视觉通过。
 
 随后在同一 Player 执行
-[MotionVisual v3 诊断](../../Tests~/ZMD_viewer/UnityProject/TestResults/MotionVisual-v3-player-sequence/motion-visual.json)：
+[MotionVisual v3 诊断](../../../../Tests~/ZMD_viewer/UnityProject/TestResults/MotionVisual-v3-player-sequence/motion-visual.json)：
 两次采样均为 frame `460`、normalized time `0.8500000238418579`，430 条 CPU 骨记录
 （含 position、rotation、local TRS）完全相同。旧 target 的
-[刷新前图像](../../Tests~/ZMD_viewer/UnityProject/TestResults/MotionVisual-v3-player-sequence/mc1-on-last-render-before-refresh.png)
+[刷新前图像](../../../../Tests~/ZMD_viewer/UnityProject/TestResults/MotionVisual-v3-player-sequence/mc1-on-last-render-before-refresh.png)
 有离体前臂；紧接着 fresh `SubmitRenderRequest` 的
-[新渲染图像](../../Tests~/ZMD_viewer/UnityProject/TestResults/MotionVisual-v3-player-sequence/mc1-on-seek-one-frame.png)
+[新渲染图像](../../../../Tests~/ZMD_viewer/UnityProject/TestResults/MotionVisual-v3-player-sequence/mc1-on-seek-one-frame.png)
 正常。两图变化 212,302 pixels，CPU 骨 canonical SHA256 为
 `2a902b598aca74b0342bc5302fc4c397933bb927c246e206b4e29857d5e9c9e2`。
 原诊断报告 SHA256 为 `7D8709E0A4FC96E113A4D42274FF83A631E0AADDF615E8B0880B49DF5CBD6532`。
@@ -122,7 +122,7 @@ v11 增加 resize 后的实际 reset 按钮检查，9 个 proof 全部通过，
 旧检查采用 Seek 后立即 Render，再 yield 后读取此前 target，不能保证读到动画/skin
 刷新后的绘制结果。v11 验证改为暂停、等待 2 帧稳定渲染，再请求一次 fresh render
 并读回，记录 `screenshotSettledFrames=2`。
-[v11 同动作图](../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerPlayer-final-v11/motion-16.png)
+[v11 同动作图](../../../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerPlayer-final-v11/motion-16.png)
 已恢复正常，SHA256 为 `0D2358A7CBB06F1278B5276BA374E164F2AD2B09DFF1E18E4E70BA73B0925D67`。
 
 因此该历史阻塞归类为已定位并修正的测试图像采样时序问题；本轮不是动作重烘或 MC1
@@ -135,7 +135,7 @@ v11 增加 resize 后的实际 reset 按钮检查，9 个 proof 全部通过，
 
 v12 新增明确的 Search label 与实际搜索文字截图，Viewer 数据状态检查仍通过，
 `searchFiltered=true`、`categoryFiltered=true`；但实际查看
-[`viewer-search.png`](../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerPlayer-final-v12/viewer-search.png)，
+[`viewer-search.png`](../../../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerPlayer-final-v12/viewer-search.png)，
 输入区域仍呈纯白块，搜索文字不可读，添加外部 label 没有解决它。该图 SHA256：
 `16C25F08EBED8C48F44F2BA45C704132AF2BE07026471F24BC3EB0BF7726BB27`。
 因此报告的控制/数据门禁通过不能作为 UI 文字显示正常的证据。
@@ -239,7 +239,7 @@ $unity = 'C:\Program Files\Unity\Hub\Editor\6000.3.15f1\Editor\Unity.exe'
   Inspector 的视觉排版已由该报告验收。
 - 本轮环境证据证明精确绑定清理前后及保存重开一致；原游戏整帧像素等价、完整后期、
   任意相机或全部角色的材质还原不因此成立。技术与来源边界继续以
-  [技术审核总档案](../../ZMD_URP/Documentation~/MaterialTechnicalArchive.md)各条目为准。
+  [技术审核总档案](../../../../ZMD_URP/Documentation~/MaterialTechnicalArchive.md)各条目为准。
 - v13 已完成本轮 Build、查看器控制、采样画面与既有渲染/MC1 回归；历史异常图和失败报告
   保留，两个测试捕获问题均有独立诊断。Importer 新拒绝门禁只有静态审查，尚未故障注入
   实跑，仍作为明确未执行项保留；不把这次整合完成写成整个 shader 逆向 100% 完成。

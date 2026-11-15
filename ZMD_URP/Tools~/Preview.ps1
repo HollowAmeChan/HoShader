@@ -386,7 +386,7 @@ if($Action -in @('NativeDisplay','NativeDisplayChecks','NativeDisplayScreenCheck
     if($existingUnity){throw "The isolated project is already open (Unity PID $($existingUnity.ProcessId -join ', ')); use its HoShader/Endfield menu or close it before starting another run."}
     if(!(Test-Path -LiteralPath (Join-Path $Project 'Assets\EndfieldPreview\EndministratorPreview.unity'))){throw 'Build the isolated preview first.'}
     if(!(Test-Path -LiteralPath (Join-Path $Project 'ProjectSettings\EndfieldNativeDisplayInputs.json'))){
-        throw 'Missing local hash-bound display inputs. See Documentation~/LiveNativeDisplay.md; original LUT resources are not distributed with this package.'
+        throw 'Missing local hash-bound display inputs. See Documentation~/Archive/2026-11/LiveNativeDisplay.md; original LUT resources are not distributed with this package.'
     }
     Copy-Item "$tests\Editor\*NativeDisplay*.cs" (Join-Path $Project 'Assets\Editor') -Force
     $stamp=Get-Date -Format 'yyyyMMdd-HHmmss-fff'

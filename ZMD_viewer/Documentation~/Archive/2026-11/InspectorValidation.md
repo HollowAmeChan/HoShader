@@ -37,12 +37,12 @@ payload 校验。
 默认报告：`TestResults/ViewerInspector/inspector-audit.json`（相对唯一 Unity 工程）。
 
 工程此前曾嵌套在本地 viewer UPM 包的 `ZMD_viewer/Tests~/UnityProject` 内。
-[移动前身份探针](../../Tests~/ZMD_URP/Research/ViewerMigration_20261116/nested-path-identity-before.json)
+[移动前身份探针](../../../../Tests~/ZMD_URP/Research/ViewerMigration_20261116/nested-path-identity-before.json)
 证明：对应编译 Type 存在时，三个抽查官方包 MonoScript 的 `GetClass` 仍为空，且
 `FileUtil.GetLogicalPath` 将 PackageCache 脚本映射到了外层 viewer 包的 Tests~ 路径。
 完整重建 Library 后仍观测到相同异常。当前采用移动同一原工程到包根之外的目录布局，
 未创建测试工程副本；移动后的
-[身份探针对照](../../Tests~/ZMD_URP/Research/ViewerMigration_20261116/nested-path-identity-after.json)
+[身份探针对照](../../../../Tests~/ZMD_URP/Research/ViewerMigration_20261116/nested-path-identity-after.json)
 已确认 6 / 6 脚本 `GetClass` 非空，三个抽查官方包脚本的物理路径也恢复为正确官方包逻辑路径。
 170 项移动前后文件哈希核对无差异。详情见
 [工程路径与脚本身份记录](ProvenanceAndStageAudit.md#唯一测试工程的路径与脚本身份问题)。
@@ -65,7 +65,7 @@ payload 校验。
 ### 新位置的实际审计结果
 
 2026-11-16（本地时间），已在上述唯一工程、Unity `6000.3.15f1`、Direct3D11 的 v8 中实际
-运行审计。[inspector-audit.json](../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerInspector/inspector-audit.json)
+运行审计。[inspector-audit.json](../../../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerInspector/inspector-audit.json)
 的 `passed=true`，`errors=0`、`warnings=0`。本次报告 SHA256：
 
 `0DD19BEFAF57C339045E86756E817E55694C2F0656A74178FC943D6F6EA1CBDB`。
@@ -79,10 +79,10 @@ payload 校验。
 | 固定槽应用 | 匹配 Character Shader 的临时材质得到候选；混合选择中的外部 Shader 同名属性保持原值 |
 | 状态 / Undo / 清理 | 双方 ST 与关键词保持，Undo 恢复，临时 Editor / 材质 / 贴图全部销毁 |
 
-[Editor Delivery v8 归档记录](../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerDelivery/editor-delivery-v8-succeeded.json)
+[Editor Delivery v8 归档记录](../../../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerDelivery/editor-delivery-v8-succeeded.json)
 中 `inspectorPassed=true`，整体 `passed=true`、`playerBuildSucceeded=true`。Delivery 报告
 SHA256 为 `BAC9ADFF9AA00384F514F12188FF1DD216920B9FFB3922106F4E2A74D8E37364`。
-本轮 [Player v8 归档构建报告](../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerDelivery/player-build-v8-succeeded.json)
+本轮 [Player v8 归档构建报告](../../../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerDelivery/player-build-v8-succeeded.json)
 独立记录 `Succeeded`、0 错误 / 5 warning；不能将它或 Inspector 通过解释为 OnGUI 面板、
 运行时 UI 或画面验收通过。v10 运行回归、v11 控制已有实际通过结果；历史离体前臂图
 随后由同帧 fresh render 诊断定位为测试采样时序问题。v13 Build / Viewer / 既有回归及实际
@@ -99,8 +99,8 @@ Undo 函数，但没有模拟鼠标或绘制 Inspector，面板布局尚未经�
 实际 Player 渲染与查看器 UI 由 Delivery 报告和图像分别验证，不能仅凭 ShaderGUI
 类型可创建就称所有 Inspector 交互已验收。
 
-固定槽及通道见 [TextureRegistry](../../ZMD_URP/Documentation~/TextureRegistry.md)，
+固定槽及通道见 [TextureRegistry](../../../../ZMD_URP/Documentation~/TextureRegistry.md)，
 压缩、解压、保真导入和消费见
-[TextureWorkflow](../../ZMD_URP/Documentation~/TextureWorkflow.md)。
+[TextureWorkflow](../../../../ZMD_URP/Documentation~/TextureWorkflow.md)。
 `BC7 sRGB` skin LUT 与 `RGBA16F Linear` 后处理 log LUT 是不同合同，不能使用
 “所有 LUT 都线性”的统一规则。

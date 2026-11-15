@@ -80,7 +80,7 @@ dotnet run --project tools/EndfieldTexturePayloadExporter -c Release -- `
 
 `.asset` 原块 Texture2D 没有 PNG `TextureImporter`，这属于正常情况。Inspector 中控仍显示实际 graphicsFormat 和 mip 数；它提供导入提示，不替代完整 payload/hash 检查。
 
-工程只保留一份，已迁移到 `ZMD_viewer/Tests~/UnityProject`；不要为了重跑导入建立第二个预览工程。原资源和生成资产继续 Git 忽略，UPM 中只发布代码、注册表和文档。根代理负责统一同步/验证的实际入口，不在打开着同一工程时启动第二个 Unity。
+唯一预览工程位于仓库根 `Tests~/ZMD_viewer/UnityProject`；不要为了重跑导入建立第二个预览工程。原资源和生成资产继续 Git 忽略，UPM 中只发布代码、注册表和文档。操作入口见 [Viewer 指南](../../ZMD_viewer/Documentation~/Guide.md)，不要在同一工程已打开时启动第二个 Unity。
 
 ## 5. PNG 降级导入（明确记录）
 
@@ -104,7 +104,7 @@ dotnet run --project tools/EndfieldTexturePayloadExporter -c Release -- `
 | `_LineMap` / `_StrokeMap` | `_HairLineMap` / `_HairStrokeMap` | 相互独立；Line 有独立 ST 和无 mip bias 采样 |
 | `_MatcapTex` | `_EyeMatcap` | 保留 RGBA，非通用 `_MatcapMap` |
 
-已选原程序的 surface SampleBias 为 **-1**，由 actor profile / camera API 发布的独立 `_EndfieldNativeSurfaceSampling` / `_EndfieldNativeMipBias` 合同消费。不要把 -1 写回 URP 全局或所有 Texture 的 resource mipBias。Base/Normal/Packed/Emission/Emotion/Highlight/CMM/MatCap 用原 bias；Line 为无 bias Sample；SDF/RD/RS/SkinLUT 固定 LOD0。具体边界见 [NativeSurfaceMipBiasContract.md](NativeSurfaceMipBiasContract.md)。
+已选原程序的 surface SampleBias 为 **-1**，由 actor profile / camera API 发布的独立 `_EndfieldNativeSurfaceSampling` / `_EndfieldNativeMipBias` 合同消费。不要把 -1 写回 URP 全局或所有 Texture 的 resource mipBias。Base/Normal/Packed/Emission/Emotion/Highlight/CMM/MatCap 用原 bias；Line 为无 bias Sample；SDF/RD/RS/SkinLUT 固定 LOD0。具体边界见 [NativeSurfaceMipBiasContract.md](Archive/2026-11/NativeSurfaceMipBiasContract.md)。
 
 原 Emotion Blend=0、StrokeOff、无 EMISSION keyword 等是有效的原始状态，不为“把所有贴图都用上”强制开启。实时 AO、深度、角色阴影、Rim 遮挡、Overlay receiver/metadata/stencil 由当前帧 Feature 发布，不能用固定静态贴图代替。
 

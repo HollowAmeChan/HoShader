@@ -1,0 +1,818 @@
+{
+  "schema": "hoshader.zmd.documentation-archive.v1",
+  "archivedOn": "2026-11-16",
+  "sourceCommit": "ba6ed41c158b6980f5186edcd29f90fd8f9e570c",
+  "policy": "Historical evidence retains its original conclusions, dates, hashes and reported outcomes. Only relative navigation links are relocated; sourceSha256 identifies the pre-archive bytes and archivedSha256 identifies the distributed archived bytes.",
+  "entries": [
+    {
+      "originalPath": "ZMD_URP/Documentation~/ActiveGoal.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/ActiveGoal.md",
+      "sourceSha256": "d02c1e1b73298319cb8f6880e9411bbf6e394bc6395cf6359d4aa04382cdece3",
+      "archivedSha256": "451207a31a796ecd698d17adbd31acfedba0c83cc75da917088a540e3a5ce0e4",
+      "originalTracked": true,
+      "retired": true,
+      "category": "delivery",
+      "title": "本轮实施记录：独立查看器与长期材质资产体系"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/CameraCapabilitiesIntegration.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/CameraCapabilitiesIntegration.md",
+      "sourceSha256": "4bcc0196e9e4620d999b3760e6c6b6437f03dc7cd58fd0b2f7949b44af349a87",
+      "archivedSha256": "4bcc0196e9e4620d999b3760e6c6b6437f03dc7cd58fd0b2f7949b44af349a87",
+      "originalTracked": true,
+      "retired": true,
+      "category": "render-features",
+      "title": "Current-camera foot AO and depth of field"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/CapturedCameraAndRim.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/CapturedCameraAndRim.md",
+      "sourceSha256": "1f7f8eeb730089e71e3b725227bd142d8fb28fcc02986a3d2793d7fcc07b0ed0",
+      "archivedSha256": "1f7f8eeb730089e71e3b725227bd142d8fb28fcc02986a3d2793d7fcc07b0ed0",
+      "originalTracked": true,
+      "retired": true,
+      "category": "stage-motion",
+      "title": "061736机位与原Rim灯对照"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/CapturedDepthOfField.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/CapturedDepthOfField.md",
+      "sourceSha256": "efa276f1be0dc17350e7774be2c37bc9a0a1eaa0b10dfc84f7c5d7cc5937e134",
+      "archivedSha256": "efa276f1be0dc17350e7774be2c37bc9a0a1eaa0b10dfc84f7c5d7cc5937e134",
+      "originalTracked": true,
+      "retired": true,
+      "category": "render-features",
+      "title": "061736 原景深程序与输入"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/CapturedMenuShadowAudit.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/CapturedMenuShadowAudit.md",
+      "sourceSha256": "2fcd7b36e502bf93a63360a94e3491ee1f3433d5bb2035dc5fcad24b4c8af39b",
+      "archivedSha256": "2fcd7b36e502bf93a63360a94e3491ee1f3433d5bb2035dc5fcad24b4c8af39b",
+      "originalTracked": true,
+      "retired": true,
+      "category": "render-features",
+      "title": "展示界面面罩投影：已捕获的场景阴影分支"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/CapturedMenuStage.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/CapturedMenuStage.md",
+      "sourceSha256": "9048a81775ebf415bd52eb420f4c19dd281cbe7656a0b21def764a55ad59ba3d",
+      "archivedSha256": "9048a81775ebf415bd52eb420f4c19dd281cbe7656a0b21def764a55ad59ba3d",
+      "originalTracked": true,
+      "retired": true,
+      "category": "stage-motion",
+      "title": "061736 展示界面原始舞台与材质消费者"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/Cloth01SurfaceGeometry.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/Cloth01SurfaceGeometry.md",
+      "sourceSha256": "13c133a7427fd8b019a3f6a7eb683e8af2ec7e8acf1f1bc325c71973302a0727",
+      "archivedSha256": "13c133a7427fd8b019a3f6a7eb683e8af2ec7e8acf1f1bc325c71973302a0727",
+      "originalTracked": true,
+      "retired": true,
+      "category": "materials",
+      "title": "Cloth01 接缝与原始切线恢复"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/ColorTransportAudit.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/ColorTransportAudit.md",
+      "sourceSha256": "7b1c9b9d893cb98aef0d0b0f639d5df922b7d7b8421c4e8ad7625d24d8635922",
+      "archivedSha256": "7b1c9b9d893cb98aef0d0b0f639d5df922b7d7b8421c4e8ad7625d24d8635922",
+      "originalTracked": true,
+      "retired": true,
+      "category": "materials",
+      "title": "Captured material color transport audit"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/EnvironmentNativeAudit.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/EnvironmentNativeAudit.md",
+      "sourceSha256": "0339af45008437bd1e4f5fbc0a6e132bec9b491d8acf48acd7627749d6e52d42",
+      "archivedSha256": "0339af45008437bd1e4f5fbc0a6e132bec9b491d8acf48acd7627749d6e52d42",
+      "originalTracked": true,
+      "retired": true,
+      "category": "lighting",
+      "title": "Native Cloth environment reflection cut points"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/Goals/Capabilities-20261116.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/Capabilities-20261116.md",
+      "sourceSha256": "b68b35482787effb5b88191facb3bb4322bc7e8e034745d125e133c0b3b1da25",
+      "archivedSha256": "f4025c8a06bc27689aa19fd277cc651036914d42cdf7367f9b4c94a61faddeea",
+      "originalTracked": true,
+      "retired": true,
+      "category": "delivery",
+      "title": "历史能力集成目标与基线（2026-11-16）"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/HairCoreNativeAudit.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/HairCoreNativeAudit.md",
+      "sourceSha256": "120ec710e42c1929c7f67e07090cf534b0f4796cba11682736bef848011cba57",
+      "archivedSha256": "120ec710e42c1929c7f67e07090cf534b0f4796cba11682736bef848011cba57",
+      "originalTracked": true,
+      "retired": true,
+      "category": "materials",
+      "title": "Native Hair normal and main-half cutpoints"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/HairTShadowInputsAudit.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/HairTShadowInputsAudit.md",
+      "sourceSha256": "a78a1b36307e0a120e741cc6cc6737aedd96fb70006ca7555dcca5349b67df9f",
+      "archivedSha256": "a78a1b36307e0a120e741cc6cc6737aedd96fb70006ca7555dcca5349b67df9f",
+      "originalTracked": true,
+      "retired": true,
+      "category": "render-features",
+      "title": "HairT shadow cutpoints and Hair front/back factor"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/IlluminationIntegration.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/IlluminationIntegration.md",
+      "sourceSha256": "149d0326d3fd05ba382118668fb567433ec13fb86c164a50d3887d21557d0236",
+      "archivedSha256": "149d0326d3fd05ba382118668fb567433ec13fb86c164a50d3887d21557d0236",
+      "originalTracked": true,
+      "retired": true,
+      "category": "lighting",
+      "title": "Character illumination integration — 2026-11-14"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/IlluminationNativeAudit.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/IlluminationNativeAudit.md",
+      "sourceSha256": "3ecb2bb1aebed034907dc2db5691347433c5ab402d5b6b783884bf803e6ae099",
+      "archivedSha256": "3ecb2bb1aebed034907dc2db5691347433c5ab402d5b6b783884bf803e6ae099",
+      "originalTracked": true,
+      "retired": true,
+      "category": "lighting",
+      "title": "Native character illumination cut points"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/LiveFrameInputAudit.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/LiveFrameInputAudit.md",
+      "sourceSha256": "00a0d0f2b3c42275eaab2eaa7d898883571d1741becf378e034869e09b3cab22",
+      "archivedSha256": "00a0d0f2b3c42275eaab2eaa7d898883571d1741becf378e034869e09b3cab22",
+      "originalTracked": true,
+      "retired": true,
+      "category": "materials",
+      "title": "已有真实帧的输入核验"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/LiveNativeDisplay.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/LiveNativeDisplay.md",
+      "sourceSha256": "70141ca33d5a74d66ab2f81d4907506c12a7dda3bc9f679a3f71fe0b87dd7500",
+      "archivedSha256": "70141ca33d5a74d66ab2f81d4907506c12a7dda3bc9f679a3f71fe0b87dd7500",
+      "originalTracked": true,
+      "retired": true,
+      "category": "post",
+      "title": "隔离预览的原304显示候选"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/LivePostBindings.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/LivePostBindings.md",
+      "sourceSha256": "2b61e3a383495183882574ee8adeba9196cffcda5754c76678305c23741dadc9",
+      "archivedSha256": "05d3958f58ae72a9cd5abccc81d3fe8d32d967a6346f50ae634302fa69584f5d",
+      "originalTracked": true,
+      "retired": true,
+      "category": "post",
+      "title": "Live post bindings observed in two EFMI captures"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/MaterialParityLedger.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/MaterialParityLedger.md",
+      "sourceSha256": "be061fce47f44dca665fc8ed8bf49714fd3edf71d1d79a380c60c3c381f04b04",
+      "archivedSha256": "be061fce47f44dca665fc8ed8bf49714fd3edf71d1d79a380c60c3c381f04b04",
+      "originalTracked": true,
+      "retired": true,
+      "category": "materials",
+      "title": "Endfield Material Parity Ledger"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/Mc1PhysicsFix.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/Mc1PhysicsFix.md",
+      "sourceSha256": "1ee780fc1ba11b1a12b58e4edb8e7a456c668a2cdfe51ca26d6b92deba756bc8",
+      "archivedSha256": "1ee780fc1ba11b1a12b58e4edb8e7a456c668a2cdfe51ca26d6b92deba756bc8",
+      "originalTracked": true,
+      "retired": true,
+      "category": "stage-motion",
+      "title": "女管理员 MC1 头发与外套修复"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/Native2DSamplerAudit.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/Native2DSamplerAudit.md",
+      "sourceSha256": "2fbff4861e1d6efd31daee3b3576bb069057c9d0c50d54e980c63466f4b0c8bc",
+      "archivedSha256": "2fbff4861e1d6efd31daee3b3576bb069057c9d0c50d54e980c63466f4b0c8bc",
+      "originalTracked": false,
+      "retired": true,
+      "category": "drafts",
+      "title": "原 2D 采样器与当前材质资产审计"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/NativeAnimatedChainStatus.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/NativeAnimatedChainStatus.md",
+      "sourceSha256": "5a5a5515b559f2fa240d543dd587a1f7b680f89f649e8b480232817107150b87",
+      "archivedSha256": "5a5a5515b559f2fa240d543dd587a1f7b680f89f649e8b480232817107150b87",
+      "originalTracked": true,
+      "retired": true,
+      "category": "delivery",
+      "title": "原程序动态整链进度与验收边界"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/NativeBloom.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/NativeBloom.md",
+      "sourceSha256": "ff795e26023c8a6f096328d27439e817d3b35995777e19978cdc651654163fb6",
+      "archivedSha256": "790ae32d86d8150f764628568d6bb773494aae37c005c761cf76da97a0d3a3ca",
+      "originalTracked": true,
+      "retired": true,
+      "category": "post",
+      "title": "Native Bloom compute: historical isolated controls"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/NativeBloomChain.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/NativeBloomChain.md",
+      "sourceSha256": "1b4e7184d6eecf8b08c762e73c5119aa46fa0c22156781220837506e5e201046",
+      "archivedSha256": "1c82ac17e133462242a5dba35a4933785a005ca65844f1d415e0bfa534ff59ce",
+      "originalTracked": true,
+      "retired": true,
+      "category": "post",
+      "title": "Native Bloom: precise chain and display checkpoint"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/NativeBloomDisplay.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/NativeBloomDisplay.md",
+      "sourceSha256": "6561ca1d6f5edc1cf734af0ec845191d8701e0478f12fc326924f007f762a525",
+      "archivedSha256": "6561ca1d6f5edc1cf734af0ec845191d8701e0478f12fc326924f007f762a525",
+      "originalTracked": true,
+      "retired": true,
+      "category": "post",
+      "title": "当前角色画面的原352与Bloom预览"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/NativeCharacterShadowIntegration.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/NativeCharacterShadowIntegration.md",
+      "sourceSha256": "e666cec71ce836f4c745e5eb6c6feebef529e3b831fc505e09ad7c52128465e4",
+      "archivedSha256": "e666cec71ce836f4c745e5eb6c6feebef529e3b831fc505e09ad7c52128465e4",
+      "originalTracked": true,
+      "retired": true,
+      "category": "render-features",
+      "title": "Current-camera role shadows and punctual Rim occlusion"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/NativeDepthOfFieldFeature.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/NativeDepthOfFieldFeature.md",
+      "sourceSha256": "a38b46e5b580b490f8e90d90f1060fea52e0ed5493048a961801952bb65f48f0",
+      "archivedSha256": "a38b46e5b580b490f8e90d90f1060fea52e0ed5493048a961801952bb65f48f0",
+      "originalTracked": true,
+      "retired": true,
+      "category": "render-features",
+      "title": "原景深可选 Renderer Feature"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/NativeDxbcPostReplayAudit.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/NativeDxbcPostReplayAudit.md",
+      "sourceSha256": "81a718ad9565fb3b35f87cd68951386004cb8e2d3ddd565d0174167fc8ce9d0c",
+      "archivedSha256": "6aefc30f9095caa349b4863345e5ed8551798373efd99d76935efb44fce21659",
+      "originalTracked": true,
+      "retired": true,
+      "category": "post",
+      "title": "Original DXBC post replay audit — 2026-11-14"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/NativeFloor87PhysicalParity.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/NativeFloor87PhysicalParity.md",
+      "sourceSha256": "eea1380f9f3120a1c2c6cad3db96b54a4e1ee7913f3734efd08de2ab9c29c6e6",
+      "archivedSha256": "eea1380f9f3120a1c2c6cad3db96b54a4e1ee7913f3734efd08de2ab9c29c6e6",
+      "originalTracked": true,
+      "retired": true,
+      "category": "stage-motion",
+      "title": "Floor87 原始采样器 ABI 与物理格式对照"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/NativeFloorCameraTransport.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/NativeFloorCameraTransport.md",
+      "sourceSha256": "cf5f428b35c838b79f63a1885931d81a936c69e27928ba30571daf103c2d4273",
+      "archivedSha256": "cf5f428b35c838b79f63a1885931d81a936c69e27928ba30571daf103c2d4273",
+      "originalTracked": true,
+      "retired": true,
+      "category": "stage-motion",
+      "title": "原地板的相机传输边界"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/NativeForwardRasterParity.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/NativeForwardRasterParity.md",
+      "sourceSha256": "9cd4170060399d2281d886ea3713a4f4b2f9f04e4ff598d22435bb2a6b6db97e",
+      "archivedSha256": "9cd4170060399d2281d886ea3713a4f4b2f9f04e4ff598d22435bb2a6b6db97e",
+      "originalTracked": true,
+      "retired": true,
+      "category": "materials",
+      "title": "原前向八 draw 的实际 Unity 对照"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/NativeGroundReceiver.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/NativeGroundReceiver.md",
+      "sourceSha256": "b7b2b10e0d1a2032362c526e39c0ebfdb3cfe07badc3d64f01bcabe48c6ec7bf",
+      "archivedSha256": "b7b2b10e0d1a2032362c526e39c0ebfdb3cfe07badc3d64f01bcabe48c6ec7bf",
+      "originalTracked": true,
+      "retired": true,
+      "category": "render-features",
+      "title": "原地板 ShadowReceiver 与 SH 遮蔽"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/NativeMainCompositionAudit.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/NativeMainCompositionAudit.md",
+      "sourceSha256": "5550a6d2d1423d9ad448fe30e591ef82bbddbea3559fc71ae81e7d9e7544df1b",
+      "archivedSha256": "5550a6d2d1423d9ad448fe30e591ef82bbddbea3559fc71ae81e7d9e7544df1b",
+      "originalTracked": true,
+      "retired": true,
+      "category": "materials",
+      "title": "Native main-color composition audit"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/NativeMenuFloorConsumer.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/NativeMenuFloorConsumer.md",
+      "sourceSha256": "3595857e0634809abd7cf38853471ace9a84e1cecbadc5611eae820304955cb3",
+      "archivedSha256": "3595857e0634809abd7cf38853471ace9a84e1cecbadc5611eae820304955cb3",
+      "originalTracked": true,
+      "retired": true,
+      "category": "stage-motion",
+      "title": "原始角色展示地板 54 / 87 的独立入口"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/NativeMenuStageGeometry.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/NativeMenuStageGeometry.md",
+      "sourceSha256": "2c5119f5132211409cafbb198ad91247d6a37f9b2ac259de9f4c8b5476624ea1",
+      "archivedSha256": "2c5119f5132211409cafbb198ad91247d6a37f9b2ac259de9f4c8b5476624ea1",
+      "originalTracked": true,
+      "retired": true,
+      "category": "stage-motion",
+      "title": "原 CharInfo 舞台几何导入"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/NativeMenuWallConsumer.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/NativeMenuWallConsumer.md",
+      "sourceSha256": "0687f92bb71c72ca325f8d1542002276e41aa29a5e973c1a280b0652d1ef506b",
+      "archivedSha256": "0687f92bb71c72ca325f8d1542002276e41aa29a5e973c1a280b0652d1ef506b",
+      "originalTracked": true,
+      "retired": true,
+      "category": "stage-motion",
+      "title": "原始角色展示墙体的独立 GPU 入口"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/NativeNormalAudit.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/NativeNormalAudit.md",
+      "sourceSha256": "7e84f0f704d5dfc4990e752cc87db6e5668492564954ea273e22df1f579080fe",
+      "archivedSha256": "7e84f0f704d5dfc4990e752cc87db6e5668492564954ea273e22df1f579080fe",
+      "originalTracked": true,
+      "retired": true,
+      "category": "materials",
+      "title": "Native Body / Cloth / Face normal construction"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/NativeOverlayIntegration.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/NativeOverlayIntegration.md",
+      "sourceSha256": "244b6442d167a5cde8ee46bc1f90cee27fc25506aabc9aebccc733b2c2c62cde",
+      "archivedSha256": "244b6442d167a5cde8ee46bc1f90cee27fc25506aabc9aebccc733b2c2c62cde",
+      "originalTracked": true,
+      "retired": true,
+      "category": "render-features",
+      "title": "Character Overlay integration"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/NativePost352.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/NativePost352.md",
+      "sourceSha256": "04968a17613e59508f3026fc7d1c3a5992d87fc47fa2db97aa7aebf4a86f1213",
+      "archivedSha256": "04968a17613e59508f3026fc7d1c3a5992d87fc47fa2db97aa7aebf4a86f1213",
+      "originalTracked": true,
+      "retired": true,
+      "category": "post",
+      "title": "原352 Bloom/暗角消费者的GPU对照"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/NativePostConsumerAudit.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/NativePostConsumerAudit.md",
+      "sourceSha256": "bbc07ad00bb84045048a7a35ea107b034f38708b2fabad03eaa3e573b869338d",
+      "archivedSha256": "bbc07ad00bb84045048a7a35ea107b034f38708b2fabad03eaa3e573b869338d",
+      "originalTracked": true,
+      "retired": true,
+      "category": "post",
+      "title": "原 Uber304 后处理消费者独立审计"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/NativeProgramReflectionAudit.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/NativeProgramReflectionAudit.md",
+      "sourceSha256": "2dcb7d026c23a689a3bd33abb288af95bc003c578e962a2457b59c1e4862e763",
+      "archivedSha256": "2dcb7d026c23a689a3bd33abb288af95bc003c578e962a2457b59c1e4862e763",
+      "originalTracked": true,
+      "retired": true,
+      "category": "sources",
+      "title": "Exact native program and reflection linkage"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/NativeRoleShadowFeature.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/NativeRoleShadowFeature.md",
+      "sourceSha256": "b2e33cbe2783393cdadf5c5f4267202894152125fba4e4f51f8d6f0bcf95a337",
+      "archivedSha256": "b2e33cbe2783393cdadf5c5f4267202894152125fba4e4f51f8d6f0bcf95a337",
+      "originalTracked": true,
+      "retired": true,
+      "category": "render-features",
+      "title": "可选原生角色阴影 Renderer Feature"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/NativeRoleShadowResolve.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/NativeRoleShadowResolve.md",
+      "sourceSha256": "f6270fcf05038b8a991f9811108520d82bb384f16b14d6f2f50776a38f0d8ddf",
+      "archivedSha256": "f6270fcf05038b8a991f9811108520d82bb384f16b14d6f2f50776a38f0d8ddf",
+      "originalTracked": true,
+      "retired": true,
+      "category": "render-features",
+      "title": "原生角色阴影 raw-G resolve"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/NativeSceneInputContract.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/NativeSceneInputContract.md",
+      "sourceSha256": "d0e7b66a71810f52986f66287409312a3caf893eaca7ae3e78d7da03a1e5624a",
+      "archivedSha256": "d0e7b66a71810f52986f66287409312a3caf893eaca7ae3e78d7da03a1e5624a",
+      "originalTracked": true,
+      "retired": true,
+      "category": "stage-motion",
+      "title": "原生角色场景输入合同：固定捕获姿态的逐位证据"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/NativeSurfaceMipBiasContract.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/NativeSurfaceMipBiasContract.md",
+      "sourceSha256": "7eea80315a4a6c6cf1a8e940b86827f4d09c47c9e23b2ab2c5c0f02bc52f40cb",
+      "archivedSha256": "7eea80315a4a6c6cf1a8e940b86827f4d09c47c9e23b2ab2c5c0f02bc52f40cb",
+      "originalTracked": true,
+      "retired": true,
+      "category": "materials",
+      "title": "原生表面 mip-bias 输入与多 mip 验证"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/NativeVisibilitySH.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/NativeVisibilitySH.md",
+      "sourceSha256": "2a4ec5bf6cc25736fe27ffde3fbbf58862e56dd638887b840c318316e7badb61",
+      "archivedSha256": "1d69910902f8c4a0aa669c9b6350d4331dc9b0f28b173f50982e7bfe9bc23c81",
+      "originalTracked": true,
+      "retired": true,
+      "category": "render-features",
+      "title": "Native VisibilitySH: recovered producer and feature boundary"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/NativeVisibilitySHFeature.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/NativeVisibilitySHFeature.md",
+      "sourceSha256": "1e19d7188055629ea4680485ff5ed9fc5afa0b30652970c8887e83675377997a",
+      "archivedSha256": "1e19d7188055629ea4680485ff5ed9fc5afa0b30652970c8887e83675377997a",
+      "originalTracked": true,
+      "retired": true,
+      "category": "render-features",
+      "title": "原生 VisibilitySH 专用 Renderer Feature"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/NativeVisibilitySHRaster.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/NativeVisibilitySHRaster.md",
+      "sourceSha256": "a9278dadc4fff464dddeb7932855abe1b5231844dd174627968850aa6f442df9",
+      "archivedSha256": "a9278dadc4fff464dddeb7932855abe1b5231844dd174627968850aa6f442df9",
+      "originalTracked": true,
+      "retired": true,
+      "category": "render-features",
+      "title": "Native VisibilitySH raster: calibrated state and exact Unity production gate"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/NativeVisorShadowCasterAudit.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/NativeVisorShadowCasterAudit.md",
+      "sourceSha256": "1fff3193fc9f57611d10cf442e27a9cfa0a20a3903ae095050301521917a402d",
+      "archivedSha256": "1fff3193fc9f57611d10cf442e27a9cfa0a20a3903ae095050301521917a402d",
+      "originalTracked": false,
+      "retired": true,
+      "category": "drafts",
+      "title": "面罩原始 ShadowCaster 静态证据审计"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/NativeWallBloomStudy.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/NativeWallBloomStudy.md",
+      "sourceSha256": "85fa1dfe7f45d55a8a17e9eba50524361bb2ba71f4567bd7b8ddbffdb2e342d4",
+      "archivedSha256": "85fa1dfe7f45d55a8a17e9eba50524361bb2ba71f4567bd7b8ddbffdb2e342d4",
+      "originalTracked": true,
+      "retired": true,
+      "category": "stage-motion",
+      "title": "原墙面与角色的原352/Bloom组合预览"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/NativeWallFloorBasisStudy.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/NativeWallFloorBasisStudy.md",
+      "sourceSha256": "35225c4dbbf5154ea017648893fdec139312c6d401a76d841a099fddfd6b6f2d",
+      "archivedSha256": "35225c4dbbf5154ea017648893fdec139312c6d401a76d841a099fddfd6b6f2d",
+      "originalTracked": true,
+      "retired": true,
+      "category": "stage-motion",
+      "title": "正确捕获 basis 的角色界面组合"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/NativeWallPhysicalParity.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/NativeWallPhysicalParity.md",
+      "sourceSha256": "3cd64a003c4d2acbabb4c2450868916661f09ef60a4e0eb8d49160e5ba10c5e3",
+      "archivedSha256": "3cd64a003c4d2acbabb4c2450868916661f09ef60a4e0eb8d49160e5ba10c5e3",
+      "originalTracked": true,
+      "retired": true,
+      "category": "stage-motion",
+      "title": "原墙体顶点精度与生产 include 回归"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/NativeWallSceneStudy.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/NativeWallSceneStudy.md",
+      "sourceSha256": "e6556ef20deb3c4895c30faa119960e81fdcc63ec46e58c526755b4ae5ae36ad",
+      "archivedSha256": "e6556ef20deb3c4895c30faa119960e81fdcc63ec46e58c526755b4ae5ae36ad",
+      "originalTracked": true,
+      "retired": true,
+      "category": "stage-motion",
+      "title": "原角色 + 原墙体的独立场景研究入口"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/OriginalPostInputAudit.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/OriginalPostInputAudit.md",
+      "sourceSha256": "83e9f3c8a32894874b0ceeb0dae719e33df81826ab47d36331295d7fff937f2f",
+      "archivedSha256": "8a25897dcbd8f4c8d43784bb192c7bde299b49dfb3201b12b9f489902c39d1b0",
+      "originalTracked": true,
+      "retired": true,
+      "category": "post",
+      "title": "Original CharInfo post-processing input audit"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/OriginalTangentsAndHairT.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/OriginalTangentsAndHairT.md",
+      "sourceSha256": "aaeaae0801033c65ac153b88fc385641150206dc071313a30ae9b4adb004e339",
+      "archivedSha256": "aaeaae0801033c65ac153b88fc385641150206dc071313a30ae9b4adb004e339",
+      "originalTracked": true,
+      "retired": true,
+      "category": "stage-motion",
+      "title": "原切线恢复、HairT 接槽与实际预览边界"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/PunctualAttenuationNativeAudit.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/PunctualAttenuationNativeAudit.md",
+      "sourceSha256": "843e6bf3f45f30e562244265002545c13e4b2a94ff18a2aa7d821965b3124ee0",
+      "archivedSha256": "843e6bf3f45f30e562244265002545c13e4b2a94ff18a2aa7d821965b3124ee0",
+      "originalTracked": true,
+      "retired": true,
+      "category": "lighting",
+      "title": "Native punctual packing and attenuation"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/PunctualBindingNativeAudit.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/PunctualBindingNativeAudit.md",
+      "sourceSha256": "d0cbf4af6e38d210af19293d8a2987cb554d037b795b07bacb46aff6324cc422",
+      "archivedSha256": "d0cbf4af6e38d210af19293d8a2987cb554d037b795b07bacb46aff6324cc422",
+      "originalTracked": true,
+      "retired": true,
+      "category": "lighting",
+      "title": "Native punctual material binding contract"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/PunctualColorNativeAudit.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/PunctualColorNativeAudit.md",
+      "sourceSha256": "779db8132e017979756e67ab84af0dfe596312b9dcd6d52fb5cb49c7263b7d48",
+      "archivedSha256": "779db8132e017979756e67ab84af0dfe596312b9dcd6d52fb5cb49c7263b7d48",
+      "originalTracked": true,
+      "retired": true,
+      "category": "lighting",
+      "title": "Native punctual source color and publication contract"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/PunctualNativeAudit.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/PunctualNativeAudit.md",
+      "sourceSha256": "ce9a334a6ff86b77077ee32c9c70429cfe09a685786211b2707f77d48bd54623",
+      "archivedSha256": "ce9a334a6ff86b77077ee32c9c70429cfe09a685786211b2707f77d48bd54623",
+      "originalTracked": true,
+      "retired": true,
+      "category": "lighting",
+      "title": "Native additional-light material consumers"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/PunctualOrderingNativeAudit.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/PunctualOrderingNativeAudit.md",
+      "sourceSha256": "19e70b5b854c47ab29a40a3bd2fb81fa59bc61fa3736a128939f170dfd12f1f8",
+      "archivedSha256": "19e70b5b854c47ab29a40a3bd2fb81fa59bc61fa3736a128939f170dfd12f1f8",
+      "originalTracked": true,
+      "retired": true,
+      "category": "lighting",
+      "title": "Native punctual ordering and CharInfo camera visibility"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/PunctualVisibilityFeature.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/PunctualVisibilityFeature.md",
+      "sourceSha256": "c36ed7414202a372d9cfb38666f7082d78a547ba425e19c73409f57cd4232e32",
+      "archivedSha256": "c36ed7414202a372d9cfb38666f7082d78a547ba425e19c73409f57cd4232e32",
+      "originalTracked": true,
+      "retired": true,
+      "category": "render-features",
+      "title": "正式逐灯 visibility 与 Hair Rim 深度"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/Research.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/Research.md",
+      "sourceSha256": "e5932806367c76a14964cab4e8196d7987f05b275e890a95544558c644c413a3",
+      "archivedSha256": "e5932806367c76a14964cab4e8196d7987f05b275e890a95544558c644c413a3",
+      "originalTracked": true,
+      "retired": true,
+      "category": "sources",
+      "title": "终末地角色材质研究记录"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/SavedSkinningBindingNativeAudit.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/SavedSkinningBindingNativeAudit.md",
+      "sourceSha256": "b9d67747be3a25d061bab7b804c84f549caae4b29f0899f6ef373651e3a4afd8",
+      "archivedSha256": "b9d67747be3a25d061bab7b804c84f549caae4b29f0899f6ef373651e3a4afd8",
+      "originalTracked": true,
+      "retired": true,
+      "category": "stage-motion",
+      "title": "Saved native skinning binding audit"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/SecondarySpecularNativeAudit.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/SecondarySpecularNativeAudit.md",
+      "sourceSha256": "cac097b593906c66c0832d0c56995fdd245a1999e3e2388e17142940cfbfc632",
+      "archivedSha256": "cac097b593906c66c0832d0c56995fdd245a1999e3e2388e17142940cfbfc632",
+      "originalTracked": true,
+      "retired": true,
+      "category": "lighting",
+      "title": "Native secondary AutoRim and Face rim consumers"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/ShadowStripeAdapterAudit.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/ShadowStripeAdapterAudit.md",
+      "sourceSha256": "0232258e9ed7dbaeefc1f3a0994ad2392e6581450705ddb857924629e71c2865",
+      "archivedSha256": "0232258e9ed7dbaeefc1f3a0994ad2392e6581450705ddb857924629e71c2865",
+      "originalTracked": false,
+      "retired": true,
+      "category": "drafts",
+      "title": "面罩投影条纹与 URP shadow adapter 审计"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/SkinNativeAudit.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/SkinNativeAudit.md",
+      "sourceSha256": "a8479dafb7bde1c43b96d87c8a50ab7dea765ec6db2d51d8bbe2d37f2ef02074",
+      "archivedSha256": "a8479dafb7bde1c43b96d87c8a50ab7dea765ec6db2d51d8bbe2d37f2ef02074",
+      "originalTracked": true,
+      "retired": true,
+      "category": "materials",
+      "title": "Native Skin material equation audit"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/SourceOverviewCameraAudit.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/SourceOverviewCameraAudit.md",
+      "sourceSha256": "34c0d39fa78bbcaafcf36b8f21b3cf2a93ab89a9a28daa87c03c42a1950aefa5",
+      "archivedSha256": "34c0d39fa78bbcaafcf36b8f21b3cf2a93ab89a9a28daa87c03c42a1950aefa5",
+      "originalTracked": true,
+      "retired": true,
+      "category": "stage-motion",
+      "title": "Original Endminf CharInfo overview camera"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/SourceShadowProducerAudit.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/SourceShadowProducerAudit.md",
+      "sourceSha256": "8d4ef0fead690c254c51c143d6d48fded4f5636dd653ff5105d0a63a7245e900",
+      "archivedSha256": "8d4ef0fead690c254c51c143d6d48fded4f5636dd653ff5105d0a63a7245e900",
+      "originalTracked": true,
+      "retired": true,
+      "category": "render-features",
+      "title": "Original screen-shadow and character-atlas producer contract"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/StageFloorCastShadow.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/StageFloorCastShadow.md",
+      "sourceSha256": "fe6afb903838e20bce841a413ae21594e7a7a1106b0ae0382b347ade29a3b8b1",
+      "archivedSha256": "fe6afb903838e20bce841a413ae21594e7a7a1106b0ae0382b347ade29a3b8b1",
+      "originalTracked": true,
+      "retired": true,
+      "category": "render-features",
+      "title": "Floor-only directional cast shadow"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/SurfaceChannelCoverage.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/SurfaceChannelCoverage.md",
+      "sourceSha256": "534d9baf26878c00a50c890f8b1c16fb370017cd326194c306decde4fd334b11",
+      "archivedSha256": "534d9baf26878c00a50c890f8b1c16fb370017cd326194c306decde4fd334b11",
+      "originalTracked": true,
+      "retired": true,
+      "category": "materials",
+      "title": "女管理员表面通道覆盖与验收边界"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/WarfarinStudioReference.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/WarfarinStudioReference.md",
+      "sourceSha256": "ad0522d15fcb22e2cf5e3dd2cfb66e7921182e65ebb8c67de28af075aab37924",
+      "archivedSha256": "ad0522d15fcb22e2cf5e3dd2cfb66e7921182e65ebb8c67de28af075aab37924",
+      "originalTracked": true,
+      "retired": true,
+      "category": "sources",
+      "title": "Warfarin Studio 实现对照"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/WholeBodyDxbcParityAudit.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/WholeBodyDxbcParityAudit.md",
+      "sourceSha256": "25303b3d908cb2c7bc054025e6f35566764c92fc8d0bcb72bcbca36fe47e6b0b",
+      "archivedSha256": "25303b3d908cb2c7bc054025e6f35566764c92fc8d0bcb72bcbca36fe47e6b0b",
+      "originalTracked": true,
+      "retired": true,
+      "category": "materials",
+      "title": "Whole original Body pixel-program parity audit"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/WholeBrowDxbcParityAudit.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/WholeBrowDxbcParityAudit.md",
+      "sourceSha256": "b5d964d5990b9111c83443286c32923eaac199e6d7761aaba92274d7a25eb185",
+      "archivedSha256": "b5d964d5990b9111c83443286c32923eaac199e6d7761aaba92274d7a25eb185",
+      "originalTracked": true,
+      "retired": true,
+      "category": "materials",
+      "title": "Whole original Brow pixel-program parity audit"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/WholeClothCubemapDxbcParityAudit.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/WholeClothCubemapDxbcParityAudit.md",
+      "sourceSha256": "55fe413cb0a5495a7fc1e09bdc900a87acfb99d1320bbf3a6878c5955b9d4074",
+      "archivedSha256": "55fe413cb0a5495a7fc1e09bdc900a87acfb99d1320bbf3a6878c5955b9d4074",
+      "originalTracked": false,
+      "retired": true,
+      "category": "drafts",
+      "title": "Cloth 原始 Cubemap 消费端完整 PS 对照"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/WholeClothDxbcParityAudit.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/WholeClothDxbcParityAudit.md",
+      "sourceSha256": "83d0ee408a4dc829054d420168a7358eede5f5abd8bd62669aa42b45b575bb29",
+      "archivedSha256": "83d0ee408a4dc829054d420168a7358eede5f5abd8bd62669aa42b45b575bb29",
+      "originalTracked": true,
+      "retired": true,
+      "category": "materials",
+      "title": "Whole original Cloth pixel-program parity audit"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/WholeFaceDxbcParityAudit.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/WholeFaceDxbcParityAudit.md",
+      "sourceSha256": "3d73ffc39b346383906d907f09158e497f4c5bdcc4b6ef4d8cf2835d98e64b76",
+      "archivedSha256": "3d73ffc39b346383906d907f09158e497f4c5bdcc4b6ef4d8cf2835d98e64b76",
+      "originalTracked": true,
+      "retired": true,
+      "category": "materials",
+      "title": "Whole original Face pixel-program parity audit"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/WholeHairDxbcParityAudit.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/WholeHairDxbcParityAudit.md",
+      "sourceSha256": "4a0c0114f8bce31fa3bfe54822f2396b442bcbc2a0eed277ab4107905741f24a",
+      "archivedSha256": "4a0c0114f8bce31fa3bfe54822f2396b442bcbc2a0eed277ab4107905741f24a",
+      "originalTracked": true,
+      "retired": true,
+      "category": "materials",
+      "title": "Whole original Hair pixel-program parity audit"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/WholeHairTDxbcParityAudit.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/WholeHairTDxbcParityAudit.md",
+      "sourceSha256": "b5e147e4550f23a5583b8dead7f51d74cf3d424c4b0d83b00d6879deeb13fbe6",
+      "archivedSha256": "b5e147e4550f23a5583b8dead7f51d74cf3d424c4b0d83b00d6879deeb13fbe6",
+      "originalTracked": true,
+      "retired": true,
+      "category": "materials",
+      "title": "Whole original HairT pixel-program parity audit"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/WholeIrisDxbcParityAudit.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/WholeIrisDxbcParityAudit.md",
+      "sourceSha256": "fb2e8a24066c4aa4f0a57a8978279ffb3b314f8eda1a21ac5faaf03c5fc5c505",
+      "archivedSha256": "fb2e8a24066c4aa4f0a57a8978279ffb3b314f8eda1a21ac5faaf03c5fc5c505",
+      "originalTracked": true,
+      "retired": true,
+      "category": "materials",
+      "title": "Whole original Iris pixel-program parity audit"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/WholePsSnapshotAudit.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/WholePsSnapshotAudit.md",
+      "sourceSha256": "e5e6fc1d7e90f8fb7cd4ed7446d14b5eb9303fce0344c448df7b94e458b40ea0",
+      "archivedSha256": "e5e6fc1d7e90f8fb7cd4ed7446d14b5eb9303fce0344c448df7b94e458b40ea0",
+      "originalTracked": true,
+      "retired": true,
+      "category": "sources",
+      "title": "同生产快照的完整 PS 受控回归审计（232 条）"
+    },
+    {
+      "originalPath": "ZMD_URP/Documentation~/FeatureIntegration.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/FeatureIntegration.md",
+      "sourceSha256": "5a99c6e667093e7bf5b32745c92799388e1b6e31b738e73a9d7af2d1077405f3",
+      "archivedSha256": "5a99c6e667093e7bf5b32745c92799388e1b6e31b738e73a9d7af2d1077405f3",
+      "originalTracked": true,
+      "retired": false,
+      "category": "delivery",
+      "title": "独立渲染扩展接入表"
+    },
+    {
+      "originalPath": "ZMD_URP/README.md",
+      "archivedPath": "ZMD_URP/Documentation~/Archive/2026-11/PackageREADME.md",
+      "sourceSha256": "3d3831594b52d97c2d6514752bd74bf9ac294b9ff4f0487993648219786b323e",
+      "archivedSha256": "b665fcfffbdc05d82c4331a6932c04bc50b102280ff3cee37d988d434e4cead5",
+      "originalTracked": true,
+      "retired": false,
+      "category": "delivery",
+      "title": "HoShader Endfield URP"
+    }
+  ]
+}

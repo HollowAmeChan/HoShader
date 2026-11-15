@@ -25,7 +25,7 @@
 
 原floor材质shader GUID `a43b2c9e262940f0b10ede2f1a1f739a`，wall为`16f28d8d9d7a4b0fb496c3b304daef7e`，GridFar为`51665972133d4a038ffe22c588cf9aab`，对应`ZMD_URP/Runtime/Shaders/EndfieldMenuFloor.shader`、`EndfieldMenuWall.shader`、`EndfieldGridFar.shader`。
 
-`EndfieldOriginalStageIntegration`核验原source DTO与BC7 payload hash，给现有ground/backdrop覆写原mesh/材质/TRS；`EndfieldGridFarStageIntegration`添加原draw102。两者不证明原完整MRT/MV/TAA、所有fog/dissolve/外球或任意自由相机等价。详见shader包[几何与舞台档案](../../ZMD_URP/Documentation~/TechnicalAudit/04-StageGeometryAndMotion.md)。
+`EndfieldOriginalStageIntegration`核验原source DTO与BC7 payload hash，给现有ground/backdrop覆写原mesh/材质/TRS；`EndfieldGridFarStageIntegration`添加原draw102。两者不证明原完整MRT/MV/TAA、所有fog/dissolve/外球或任意自由相机等价。详见shader包[几何与舞台档案](../../../../ZMD_URP/Documentation~/TechnicalAudit/04-StageGeometryAndMotion.md)。
 
 ## 场景清理要求与本轮已证实结果
 
@@ -38,9 +38,9 @@
 ### Setup v3 的保存重开与依赖检查
 
 本轮第 3 次 Setup 执行完成了正式场景配置。本机忽略目录中的报告为
-[viewer-setup.json](../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerSetup/viewer-setup.json)，
+[viewer-setup.json](../../../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerSetup/viewer-setup.json)，
 schema 为 `zmd-viewer-setup-v1`，对应执行日志为
-[viewer-setup-v3.log](../../Tests~/ZMD_viewer/UnityProject/viewer-setup-v3.log)。2026-11-16 复核时报告 SHA256：
+[viewer-setup-v3.log](../../../../Tests~/ZMD_viewer/UnityProject/viewer-setup-v3.log)。2026-11-16 复核时报告 SHA256：
 
 `2303ECCD73813213889091F9AB204EA87FF0997BE9EEC45454EF96E25BF555CD`。
 
@@ -59,7 +59,7 @@ schema 为 `zmd-viewer-setup-v1`，对应执行日志为
 当前闭包仍明确包含原舞台 `NativeStage061736/Meshes/CharFloorEffect.asset`、
 `GeoSphere001.asset`、`OriginalStage` 的 floor/wall 材质与纹理，以及 `GridFar` 资源。
 去掉旧 prefab 继承不改变这些网格、材质、贴图的来源；上表“迁移前实际引用”与
-shader 包的[来源与遗留档案](../../ZMD_URP/Documentation~/TechnicalAudit/05-ProvenanceAndLegacy.md)
+shader 包的[来源与遗留档案](../../../../ZMD_URP/Documentation~/TechnicalAudit/05-ProvenanceAndLegacy.md)
 继续保留。原游戏资产、初期 Goo Blender 研究来源和任何仍有权利归属的第三方内容，
 都不能因 unpack、改名或移动目录而变成查看器自有资产。
 
@@ -74,7 +74,7 @@ Inspector 集成另有真实审计通过结果，Player 集成结果见下文；
 ### 旧 StudioReflection 环境绑定清理与同相机 A/B
 
 2026-11-16 本机在唯一外层工程以 Unity `6000.3.15f1` / `Direct3D11` 实际执行了
-`EndfieldViewerEnvironmentCleanup`。[独立清理报告](../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerEnvironment/20261115-194314-380/environment-cleanup.json)
+`EndfieldViewerEnvironmentCleanup`。[独立清理报告](../../../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerEnvironment/20261115-194314-380/environment-cleanup.json)
 schema 为 `zmd-viewer-environment-cleanup-v1`，`passed=true`，SHA256：
 
 `E802646EC8DD65DD4E93BEB8CA5E6DD386FE1717F17EC304D7D8687999F66F53`。
@@ -87,17 +87,17 @@ schema 为 `zmd-viewer-environment-cleanup-v1`，`passed=true`，SHA256：
 | 检查 | 实际结果 | 证据边界 |
 | --- | --- | --- |
 | 保存与重开 | `saved=true`、`reopened=true`、`legacyDependencyRemoved=true`；重开依赖中旧 cubemap 命中 0 项 | 当前正式场景不再依赖该旧环境资源；不表示删除历史来源文件 |
-| 替换前 / 替换后 / 保存重开后 | 同一保存 pose、默认相机、1280×720；每次 4 次 warmup 后读取 RGBAFloat | [before.png](../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerEnvironment/20261115-194314-380/before.png)、[after.png](../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerEnvironment/20261115-194314-380/after.png)、[reopened.png](../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerEnvironment/20261115-194314-380/reopened.png) 为该次图像 |
+| 替换前 / 替换后 / 保存重开后 | 同一保存 pose、默认相机、1280×720；每次 4 次 warmup 后读取 RGBAFloat | [before.png](../../../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerEnvironment/20261115-194314-380/before.png)、[after.png](../../../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerEnvironment/20261115-194314-380/after.png)、[reopened.png](../../../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerEnvironment/20261115-194314-380/reopened.png) 为该次图像 |
 | 两次浮点差异比较 | `replacementDifference` / `persistedDifference` 均 `exactMatch=true`，`differingPixels=0`、`differingChannels=0`、`maximumAbsoluteDifference=0` | 证明这次环境绑定替换及保存重开没有改变该固定状态输出；不是原游戏像素等价 |
 | 图像有效性 | 三次均非有限像素 0、magenta 像素 0；平均亮度约 0.490821，非黑帧 | 通过本次捕获有效性门禁，不代替动态动作或自由相机验收 |
 | pose / 舞台引用 / 受保护文件 | `poseUnchanged=true`、`stageBindingsUnchanged=true`、`protectedFilesUnchanged=true`；20 项文件 hash 不变 | 覆盖正式角色材质、原舞台材质、原 CharInfo cubemap、旧 cubemap 与 `StudioVolume.asset` 等登记对象 |
-| 错误与 warning | `runtimeErrors=[]`；执行日志在同步 Editor `SingleCameraRequest` 捕获处有 2 次 temporary render texture warning | 本轮为零记录错误，不是零 warning；warning 及其调用栈保留在 [v5 执行日志](../../Tests~/ZMD_viewer/UnityProject/viewer-delivery-v5-final.log) |
+| 错误与 warning | `runtimeErrors=[]`；执行日志在同步 Editor `SingleCameraRequest` 捕获处有 2 次 temporary render texture warning | 本轮为零记录错误，不是零 warning；warning 及其调用栈保留在 [v5 执行日志](../../../../Tests~/ZMD_viewer/UnityProject/viewer-delivery-v5-final.log) |
 
 旧 `StudioReflection.cubemap` 源文件与 `StudioVolume.asset` 均保留，hash 未变。
 这次精确绑定清理不删除历史研究资料，不重命名第三方来源为自有，也不宣称所有后期、
 光照或任意相机结果都与游戏一致。Player 构建与运行时交互仍按独立交付门禁登记。
 
-后续 v8 的[环境复核报告](../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerEnvironment/20261115-200334-169/environment-cleanup.json)
+后续 v8 的[环境复核报告](../../../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerEnvironment/20261115-200334-169/environment-cleanup.json)
 为 `alreadyClean=true`、`passed=true`，本轮替换数量为 0；两次浮点比较仍为零差异，
 pose / 舞台引用 / 保护文件不变，`runtimeErrors=[]`。其 SHA256 为
 `CF28BFA31D387D811E14CAD8748722B38A6B519F6B54D95C1525419393DB63B0`。
@@ -114,7 +114,7 @@ pose / 舞台引用 / 保护文件不变，`runtimeErrors=[]`。其 SHA256 为
 其外层 `ZMD_viewer` 包。完整重建 Library 后仍发生官方 ShaderGraph metadata
 导入失败与 SceneTemplate `CreatePipeline` 的空类型异常，因此再次清缓存不能解释或
 解决这一现象。2026-11-16 的
-[移动前脚本身份快照](../../Tests~/ZMD_URP/Research/ViewerMigration_20261116/nested-path-identity-before.json)
+[移动前脚本身份快照](../../../../Tests~/ZMD_URP/Research/ViewerMigration_20261116/nested-path-identity-before.json)
 记录了具体的路径遮蔽：
 
 | 探针观测 | 移动前结果 |
@@ -137,11 +137,11 @@ ProjectSettings 及本地证据；既有 Setup v3 报告和移动前快照的 `p
 
 ### 移动后的对照证据
 
-[移动后哈希记录](../../Tests~/ZMD_URP/Research/ViewerMigration_20261116/nested-path-move-after.json)
+[移动后哈希记录](../../../../Tests~/ZMD_URP/Research/ViewerMigration_20261116/nested-path-move-after.json)
 记录 `verifiedFiles=170`、`hashMismatches=0`、`oldNestedProjectExists=false`。
-[移动前清单](../../Tests~/ZMD_URP/Research/ViewerMigration_20261116/nested-path-move-before.json)
+[移动前清单](../../../../Tests~/ZMD_URP/Research/ViewerMigration_20261116/nested-path-move-before.json)
 保留了对应 170 项文件身份。
-[移动后脚本身份快照](../../Tests~/ZMD_URP/Research/ViewerMigration_20261116/nested-path-identity-after.json)
+[移动后脚本身份快照](../../../../Tests~/ZMD_URP/Research/ViewerMigration_20261116/nested-path-identity-after.json)
 记录 `loadedScripts=6`、`unresolvedScriptClasses=0`，三个抽查官方包脚本的
 `FileUtil.GetLogicalPath` 均恢复为其官方包逻辑路径。移动后身份快照 SHA256：
 
@@ -155,9 +155,9 @@ MonoScript 的真实类身份，再按 AssetDatabase 依赖与源 GUID 依赖的
 
 | 执行证据 | 报告结果 |
 | --- | --- |
-| [v1 失败报告](../../Tests~/ZMD_viewer/UnityProject/TestResults/MovedPackageRepair/shadergraph-repair-v1-failed.json) / [日志](../../Tests~/ZMD_viewer/UnityProject/viewer-shadergraph-repair-v1.log) | 只重导 33 个 Graph 时，8 个依赖坏 SubGraph 的 Graph 失败，24 条错误日志 |
-| [v2 首轮报告](../../Tests~/ZMD_viewer/UnityProject/TestResults/MovedPackageRepair/shadergraph-repair-v2-first-pass.json) / [日志](../../Tests~/ZMD_viewer/UnityProject/viewer-shadergraph-repair-v2-subgraphs.log) | 42 个 SubGraph 首次重导时仍记录 10 项失败、39 条错误；33 个 Graph 已无失败，整体仍按严格门禁判失败 |
-| [v3 确认报告](../../Tests~/ZMD_viewer/UnityProject/TestResults/MovedPackageRepair/shadergraph-repair.json) / [日志](../../Tests~/ZMD_viewer/UnityProject/viewer-shadergraph-repair-v3-confirm.log) | 42 / 42 SubGraph 与 33 / 33 Graph 导入完成，`failedSubGraphs=0`、`failedGraphs=0`、`loggedErrors=0`、`passed=true` |
+| [v1 失败报告](../../../../Tests~/ZMD_viewer/UnityProject/TestResults/MovedPackageRepair/shadergraph-repair-v1-failed.json) / [日志](../../../../Tests~/ZMD_viewer/UnityProject/viewer-shadergraph-repair-v1.log) | 只重导 33 个 Graph 时，8 个依赖坏 SubGraph 的 Graph 失败，24 条错误日志 |
+| [v2 首轮报告](../../../../Tests~/ZMD_viewer/UnityProject/TestResults/MovedPackageRepair/shadergraph-repair-v2-first-pass.json) / [日志](../../../../Tests~/ZMD_viewer/UnityProject/viewer-shadergraph-repair-v2-subgraphs.log) | 42 个 SubGraph 首次重导时仍记录 10 项失败、39 条错误；33 个 Graph 已无失败，整体仍按严格门禁判失败 |
+| [v3 确认报告](../../../../Tests~/ZMD_viewer/UnityProject/TestResults/MovedPackageRepair/shadergraph-repair.json) / [日志](../../../../Tests~/ZMD_viewer/UnityProject/viewer-shadergraph-repair-v3-confirm.log) | 42 / 42 SubGraph 与 33 / 33 Graph 导入完成，`failedSubGraphs=0`、`failedGraphs=0`、`loggedErrors=0`、`passed=true` |
 
 v3 确认报告 schema 为 `zmd-official-shadergraph-repair-v2`，SHA256：
 `51aeddaacd44dbe44d3b50f4c1813db185a7ed0d17a1aadb4f8472a1ba9ed9e8`。
@@ -165,30 +165,30 @@ v3 确认报告 schema 为 `zmd-official-shadergraph-repair-v2`，SHA256：
 
 ### 官方 SMAA 源 shader 旧导入产物的定向修复
 
-Graph / SubGraph 重导通过后，[Delivery v5 构建日志](../../Tests~/ZMD_viewer/UnityProject/viewer-delivery-v5-final.log)
+Graph / SubGraph 重导通过后，[Delivery v5 构建日志](../../../../Tests~/ZMD_viewer/UnityProject/viewer-delivery-v5-final.log)
 仍在官方 `Hidden/Universal Render Pipeline/SubpixelMorphologicalAntialiasing` shader
 构建处失败：3 个错误均为无法打开 `SubpixelMorphologicalAntialiasingBridge.hlsl`，
 错误位置仍带旧的 `Packages/com.hoshader.zmd-viewer/Tests~/UnityProject/Library/PackageCache/...`
-前缀。失败的 [v5 Player 报告](../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerDelivery/player-build-v5-failed.json)
-与 [v5 Delivery 报告](../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerDelivery/editor-delivery-v5-failed.json)
+前缀。失败的 [v5 Player 报告](../../../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerDelivery/player-build-v5-failed.json)
+与 [v5 Delivery 报告](../../../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerDelivery/editor-delivery-v5-failed.json)
 分别保留；这是同一路径迁移留下的源 shader import artifact，不能用前面的 Graph
 通过结果覆盖，也没有通过删除 SMAA 或改写官方 shader 源文件绕过。
 
 首次定向重导只检查源 hash、逻辑路径与 `GetShaderMessages`，其
-[v6 前置初检报告](../../Tests~/ZMD_viewer/UnityProject/TestResults/MovedPackageRepair/shader-source-repair-v6-incomplete.json)
+[v6 前置初检报告](../../../../Tests~/ZMD_viewer/UnityProject/TestResults/MovedPackageRepair/shader-source-repair-v6-incomplete.json)
 虽为 `passed=true`，后续 v6 仍因同一旧路径 shader variant 缓存构建失败。
-[v6 Delivery](../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerDelivery/editor-delivery-v6-failed.json)
-与 [v6 Player](../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerDelivery/player-build-v6-failed.json)
+[v6 Delivery](../../../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerDelivery/editor-delivery-v6-failed.json)
+与 [v6 Player](../../../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerDelivery/player-build-v6-failed.json)
 失败报告已保留。该初检只证明当时的路径与源检查，不能作为修复成功或所有 pass 已编译的证据。
 
 随后将唯一工程的 `Library/ShaderCache` 移到外层隔离目录
 `Tests~/ZMD_viewer/ShaderCacheBeforeSmaaRepair-v6~`，保留旧缓存；未据此重建其余 Library
-或重烘动画。[显式修复工具](../Tests~/Editor/EndfieldMovedShaderSourceRepair.cs)的 `Audit`
+或重烘动画。[显式修复工具](../../../Tests~/Editor/EndfieldMovedShaderSourceRepair.cs)的 `Audit`
 改为先校验官方路径及 bridge 存在，再只对官方 SMAA bridge 和 shader 强制同步重导、
 清理该 shader 的缓存，并对 Low / Medium / High 三个 preset 的 3 个 pass 分别实际同步
 `CompilePass`，合计 9 次，逐项确认 `IsPassCompiled`。
 
-强化后的[实际编译修复报告](../../Tests~/ZMD_viewer/UnityProject/TestResults/MovedPackageRepair/shader-source-repair.json)
+强化后的[实际编译修复报告](../../../../Tests~/ZMD_viewer/UnityProject/TestResults/MovedPackageRepair/shader-source-repair.json)
 记录 Unity `6000.3.15f1`、当前唯一外层工程、正确官方 `logicalPath`、
 `compiledPasses=9`、`sourceUnchanged=true`、`shaderMessages=[]`、`error=""`、`passed=true`。
 报告 SHA256 为 `8DDCF27721C3D815210D5D75CF926BE1D8D05DD8680ACBBEA29DA0B67C090DA1`；
@@ -198,8 +198,8 @@ Graph / SubGraph 重导通过后，[Delivery v5 构建日志](../../Tests~/ZMD_v
 | 轮次 | 实际结果 | 留存与边界 |
 | --- | --- | --- |
 | v6 | 源重导初检通过，完整 Player 构建仍失败 | 上述初检与失败报告分开保留；前检查不足，不能以 `shaderMessages=[]` 替代 variant 编译 |
-| v7 | 强化 Audit 后同一 Editor 进程的 BuildPlayer 在 `ShaderCompilation::TransientData::StripPasses` 原生崩溃 | [崩溃日志](../../Tests~/ZMD_viewer/UnityProject/TestResults/MovedPackageRepair/v7-native-crash/viewer-delivery-v7-final.log)与[crash.dmp](../../Tests~/ZMD_viewer/UnityProject/TestResults/MovedPackageRepair/v7-native-crash/crash.dmp)保留；该先后关系不能证明 `ClearCachedData` 单独导致崩溃 |
-| v8 | 新 Editor 进程只执行 `VerifyCompleted`，不重复清理 shader 缓存；BuildPlayer 使用 `CleanBuildCache`，整体构建成功 | [v8 日志](../../Tests~/ZMD_viewer/UnityProject/viewer-delivery-v8-final.log)实际记录官方 SMAA 的 18 个内部 GPU program 成功序列化；分离进程与 CleanBuildCache 共同成功，不拆成单因素因果结论 |
+| v7 | 强化 Audit 后同一 Editor 进程的 BuildPlayer 在 `ShaderCompilation::TransientData::StripPasses` 原生崩溃 | [崩溃日志](../../../../Tests~/ZMD_viewer/UnityProject/TestResults/MovedPackageRepair/v7-native-crash/viewer-delivery-v7-final.log)与[crash.dmp](../../../../Tests~/ZMD_viewer/UnityProject/TestResults/MovedPackageRepair/v7-native-crash/crash.dmp)保留；该先后关系不能证明 `ClearCachedData` 单独导致崩溃 |
+| v8 | 新 Editor 进程只执行 `VerifyCompleted`，不重复清理 shader 缓存；BuildPlayer 使用 `CleanBuildCache`，整体构建成功 | [v8 日志](../../../../Tests~/ZMD_viewer/UnityProject/viewer-delivery-v8-final.log)实际记录官方 SMAA 的 18 个内部 GPU program 成功序列化；分离进程与 CleanBuildCache 共同成功，不拆成单因素因果结论 |
 
 `VerifyCompleted` 校验前次 9-pass 报告、Unity / 工程 / 官方 logicalPath 与当前物理源
 hash，避免在构建进程再次清理 shader 数据；它不是重新执行 Audit。本轮没有删除 SMAA、
@@ -207,8 +207,8 @@ hash，避免在构建进程再次清理 shader 数据；它不是重新执行 A
 
 ### Editor 子项与 Player 验收状态
 
-[Editor Delivery v8 归档报告](../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerDelivery/editor-delivery-v8-succeeded.json)
-及[对应日志](../../Tests~/ZMD_viewer/UnityProject/viewer-delivery-v8-final.log)记录了新位置的实际 Editor 与构建子项：
+[Editor Delivery v8 归档报告](../../../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerDelivery/editor-delivery-v8-succeeded.json)
+及[对应日志](../../../../Tests~/ZMD_viewer/UnityProject/viewer-delivery-v8-final.log)记录了新位置的实际 Editor 与构建子项：
 
 - URP Basic / Indoors / Standard 三个 SceneTemplate pipeline 可创建。
 - 正式场景重新打开成功，`missingScripts=0`；角色 render contract 有效。
@@ -221,13 +221,13 @@ hash，避免在构建进程再次清理 shader 数据；它不是重新执行 A
 
 Delivery v8 报告 SHA256 为
 `BAC9ADFF9AA00384F514F12188FF1DD216920B9FFB3922106F4E2A74D8E37364`。
-[Player v8 归档构建报告](../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerDelivery/player-build-v8-succeeded.json)
+[Player v8 归档构建报告](../../../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerDelivery/player-build-v8-succeeded.json)
 为 `result=Succeeded`、`errors=0`、`warnings=5`，输出 628,517,175 bytes，耗时约 225.87 秒；
 SHA256 为 `862BDD17ED275C64EB43E6FE6F2B2C24A1E474DB8FA05DD60764234DE70EA3E6`。
 5 条 warning 分别为两次 pipeline 主对象名与文件名不一致、一次 MC1 旧 API，以及
 MenuFloor / Character 两处潜在未初始化变量 shader warning；零错误不写为零 warning。
 
-此前 [v4 日志](../../Tests~/ZMD_viewer/UnityProject/viewer-delivery-v4-outside-upm.log)、
+此前 [v4 日志](../../../../Tests~/ZMD_viewer/UnityProject/viewer-delivery-v4-outside-upm.log)、
 v5 / v6 失败报告与 v7 crash 继续保留。v8 构建通过不覆盖这些历史结果；后续 v10 构建、
 查看器控制及既有 Player 回归已通过，v9 相机重置失败保留为历史结果。
 v10 `overview_to_weapon` 的异常图保留；v11 同帧同 CPU 骨的旧 target / fresh render
@@ -241,7 +241,7 @@ v12 白块图保留为测试捕获配置故障证据，不归因为生产搜索�
 
 当前正式Face保存`_FaceSDFChannelMode=3`（NativeWrapped）、`_SkinNative=1`。shader仍保留GooAngle、`_FaceSDFGooCenter`与`_FaceSDFGooSharpness`，但该face路径不执行GooAngle；序列化中有值不代表画面在使用它。
 
-这些属性应放Inspector“历史比较/兼容”区域，准确标注非当前原生默认，而非简单换掉名称后继续呈现成正式参数。删除属性需要先确认历史fixtures和导入兼容；不为清理UI修改已验证算法或材质值。Cloth额外艺术波瓣、旧Kajiya与LUT BRG/Y-flip同理。技术细节见[来源与遗留档案](../../ZMD_URP/Documentation~/TechnicalAudit/05-ProvenanceAndLegacy.md)。
+这些属性应放Inspector“历史比较/兼容”区域，准确标注非当前原生默认，而非简单换掉名称后继续呈现成正式参数。删除属性需要先确认历史fixtures和导入兼容；不为清理UI修改已验证算法或材质值。Cloth额外艺术波瓣、旧Kajiya与LUT BRG/Y-flip同理。技术细节见[来源与遗留档案](../../../../ZMD_URP/Documentation~/TechnicalAudit/05-ProvenanceAndLegacy.md)。
 
 ## Warfarin Studio 今日交互调查
 
@@ -281,4 +281,4 @@ manifest记录逐URL/hash/byte length。部署键不是已确认的Git commit；
 
 2026-11-16读取GitHub公开repository search，查询`"studio.warfarin.wiki"`、`"warfarin studio"`、`warfarin-viewer`均为0个结果。该有限搜索不能证明源码一定不存在；准确结论是**当前尚未确认公开源码仓库及查看器本体许可证**，不能声称已确认开源。
 
-因此只借鉴交互概念和行为要求，独立编写C#/UI Toolkit结构与样式；不复制其bundle中的自编代码、shader、图标、字体或游戏资源，也不从第三方MIT/ISC声明反推整个站点许可。未向站点作者发送任何消息。前次材质/舞台只读调查仍保留在shader包[WarfarinStudioReference](../../ZMD_URP/Documentation~/WarfarinStudioReference.md)，当时的模块身份明确属于历史快照。
+因此只借鉴交互概念和行为要求，独立编写C#/UI Toolkit结构与样式；不复制其bundle中的自编代码、shader、图标、字体或游戏资源，也不从第三方MIT/ISC声明反推整个站点许可。未向站点作者发送任何消息。前次材质/舞台只读调查仍保留在shader包[WarfarinStudioReference](../../../../ZMD_URP/Documentation~/Archive/2026-11/WarfarinStudioReference.md)，当时的模块身份明确属于历史快照。

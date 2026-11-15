@@ -84,7 +84,7 @@ The capture records blend handle `0x000000199FF23F88`, raster handle `0x00000003
 
 ## Material versus renderer feature boundary
 
-The independent machine-readable boundary table is [visibility-feature-boundary-v1.json](../../Tests~/ZMD_URP/Research/NativeVisibilitySH_20261115/visibility-feature-boundary-v1.json). It records the observed source, proposed interface, present evidence and acceptance gaps separately. The following ownership split preserves the material-only package goal without hiding renderer dependencies.
+The independent machine-readable boundary table is [visibility-feature-boundary-v1.json](../../../../Tests~/ZMD_URP/Research/NativeVisibilitySH_20261115/visibility-feature-boundary-v1.json). It records the observed source, proposed interface, present evidence and acceptance gaps separately. The following ownership split preserves the material-only package goal without hiding renderer dependencies.
 
 | Capability | Material-side reusable contract | Renderer / HoURP decision needed | Current evidence and remaining acceptance |
 | --- | --- | --- | --- |
@@ -111,10 +111,10 @@ The research links below are ignored local artifacts. They are not shipped origi
 
 | Evidence | SHA256 |
 | --- | --- |
-| [Captured program recovery](../../Tests~/ZMD_URP/Research/NativeVisibilitySH_20261115/captured-programs-v2/captured-visibility-programs.json) | `863D0B2F67626E4CA2F3771A576FF96E624685F9BBA3AE630EC46DD7EF419D4D` |
-| [Original resource recovery](../../Tests~/ZMD_URP/Research/NativeVisibilitySH_20261115/original-resources-v1/original-visibility-resources.json) | `0D6FD36729A0DE8AFCD3FEF3A421552100CFA41359F78686A8C56F03687D725C` |
-| [Independent raw data audit](../../Tests~/ZMD_URP/Research/NativeVisibilitySH_20261115/visibility-data-audit-v2.json) | `55FC1293E0A96137E619133F7A4A8FEC6895D2070C6FE42AD72496BB34118249` |
+| [Captured program recovery](../../../../Tests~/ZMD_URP/Research/NativeVisibilitySH_20261115/captured-programs-v2/captured-visibility-programs.json) | `863D0B2F67626E4CA2F3771A576FF96E624685F9BBA3AE630EC46DD7EF419D4D` |
+| [Original resource recovery](../../../../Tests~/ZMD_URP/Research/NativeVisibilitySH_20261115/original-resources-v1/original-visibility-resources.json) | `0D6FD36729A0DE8AFCD3FEF3A421552100CFA41359F78686A8C56F03687D725C` |
+| [Independent raw data audit](../../../../Tests~/ZMD_URP/Research/NativeVisibilitySH_20261115/visibility-data-audit-v2.json) | `55FC1293E0A96137E619133F7A4A8FEC6895D2070C6FE42AD72496BB34118249` |
 | Original source frame `log.txt` | `C87488A79223DE01DC635311DF40344174714399FF22A251A8855733312E7873` |
-| [Link-aware frame audit](../../Tests~/ZMD_URP/Research/Live061736CameraLight_20261115/FrameAnalysis-2026-11-15-061736-linkaware.json) | `B187408C082C397103E692AAE237BDCB57557CE5FCD1EB049A85ABBE11171693` |
+| [Link-aware frame audit](../../../../Tests~/ZMD_URP/Research/Live061736CameraLight_20261115/FrameAnalysis-2026-11-15-061736-linkaware.json) | `B187408C082C397103E692AAE237BDCB57557CE5FCD1EB049A85ABBE11171693` |
 
 The first program-recovery attempt and first data-audit attempt failed before their acceptance checks completed. Their scripts and failure reports remain in `captured-programs-v1`, `recover_visibility_programs.failed-v1.py`, `audit_visibility_data.failed-v1.py` and `visibility-data-audit-failure-v1.json`. The successful v2 outputs are separate files; no failed baseline or expectation was overwritten.

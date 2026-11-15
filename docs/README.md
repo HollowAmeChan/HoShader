@@ -2,6 +2,12 @@
 
 本目录保存研发计划与研究结论，不代表当前包已经实现的功能。包的安装、实现状态与发布说明仍以各包文档为准。
 
+## ZMD 材质与查看器
+
+- [Shader 文档导航](../ZMD_URP/Documentation~/README.md)：当前集成指南、固定贴图表、纹理流程与材质技术档案。
+- [Viewer 使用入口](../ZMD_viewer/README.md)：预览工程、交互、角色和动作接入、验证记录。
+- [Shader 历史归档](../ZMD_URP/Documentation~/Archive/README.md) / [Viewer 历史归档](../ZMD_viewer/Documentation~/Archive/README.md)：旧目标、单次审计与失败过程；不作为当前状态入口。
+
 ## 独立 URP 绒毛与动物体毛
 
 研究日期：2026-10-04。`Fur_URP` 已实现绒毛基础原型；通用毛发三模式与资产驱动类别仍在规划中。

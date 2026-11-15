@@ -35,7 +35,7 @@ fog保留原71–87行的atmosphere/双层exponential/volumetric alpha；当前�
 
 v8前景opaque quad负控中Overlay开关像素相同；quad不保存入场景。仅验证当前前景遮挡合同，不等于原full-frame所有透明遮挡。原38 raw DXBC、24 fixed-state和9 negative-state oracle仍冻结；该生产core尚未由新现场A/B追认为全oracle逐项通过。
 
-详见 [NativeOverlayIntegration](../NativeOverlayIntegration.md)。
+详见 [NativeOverlayIntegration](../Archive/2026-11/NativeOverlayIntegration.md)。
 
 ## Role、HairT 与逐灯阴影
 
@@ -49,7 +49,7 @@ role使用原Gather16/nonlinear filtering；opaque R在当前forced-scene合同�
 
 大幅运动的follower灯、任意actor移动需原投影更新规则。当前caster是活动蒙皮，但投影仍捕获静态矩阵，不把这一事实隐藏为generic spot重建。原native GPU vertex deformation、CSM/ASM/cloud、全部过滤/actor registry与XR/MSAA仍开放。
 
-详见 [NativeCharacterShadowIntegration](../NativeCharacterShadowIntegration.md)、[NativeRoleShadowResolve](../NativeRoleShadowResolve.md)、[NativeRoleShadowFeature](../NativeRoleShadowFeature.md)。
+详见 [NativeCharacterShadowIntegration](../Archive/2026-11/NativeCharacterShadowIntegration.md)、[NativeRoleShadowResolve](../Archive/2026-11/NativeRoleShadowResolve.md)、[NativeRoleShadowFeature](../Archive/2026-11/NativeRoleShadowFeature.md)。
 
 ## 地板AO与DoF
 
@@ -59,7 +59,7 @@ DoF在透明cloth02补深度后、普通URP post前执行原107–117。dry menu
 
 temporal每帧reset，motion中性/history零值是合法reset分支输入，不是恢复了原motion/历史。旧Gaussian停用，不能叠两次DoF。AO ceil-half viewport支持odd Game-view尺寸，但没有放宽原DoF图尺寸约束，而由显式size adapter处理。
 
-详见 [CameraCapabilitiesIntegration](../CameraCapabilitiesIntegration.md)、[CapturedDepthOfField](../CapturedDepthOfField.md)、[NativeDepthOfFieldFeature](../NativeDepthOfFieldFeature.md)、[NativeVisibilitySHFeature](../NativeVisibilitySHFeature.md)。
+详见 [CameraCapabilitiesIntegration](../Archive/2026-11/CameraCapabilitiesIntegration.md)、[CapturedDepthOfField](../Archive/2026-11/CapturedDepthOfField.md)、[NativeDepthOfFieldFeature](../Archive/2026-11/NativeDepthOfFieldFeature.md)、[NativeVisibilitySHFeature](../Archive/2026-11/NativeVisibilitySHFeature.md)。
 
 ## 生命周期、相机隔离与验收
 

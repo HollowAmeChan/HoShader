@@ -1,268 +1,138 @@
-# Original motion extraction and viewer playback
+# 动画获取、验证与发布
 
-The viewer keeps motion acquisition separate from validated playback. A nonempty
-`.anim` or a successful ACL decode does not prove that a clip can drive the
-currently exported FBX skeleton. Only motions with a `verified` binding status
-are included in `EndfieldCharacterDefinition.motions`.
+动画获取与可播发布分开：非空 `.anim`、ACL 解码成功或结构审计通过，都不足以证明
+它能驱动当前 FBX 骨架。只有绑定状态以 `verified` 开头且对应 Animator state 存在的动作才允许播放。
+本页保留可复现流程；2026-11 导出库存、完整路径和逐次审计见
+[动画历史快照](Archive/2026-11/AnimationWorkflow.md)。
 
-## Current Endministrator sources
+## 当前来源与状态
 
-| Source | Role | Provenance and boundary |
-|---|---|---|
-| User-supplied `ENDMINF/Anim/chr_0003_endminf_uimodel.fbx` | 26 original takes, including 2 additive layers | Exact original game build is unknown. Preserve the FBX and its measured `useFileScale=false` import contract. |
-| Existing `PreparedOriginal` clips | Three previously validated baseline motions | Overview loop, relax special 02, team idle 01. Importing the viewer preserves their assets and GUIDs without rebaking. |
-| Current VFS build `20261016_66da2b09` | Original current-build raw animation expansion | Discovered using the unpack workspace's current-build hit report and hierarchy closure. These are retained as source evidence until their original-rest-to-FBX bind conversion is verified. |
+| 来源 | 用途与边界 |
+| --- | --- |
+| 用户 `ENDMINF/Anim/chr_0003_endminf_uimodel.fbx` | 26 个原始 take；游戏 build 未知，保留实测 `useFileScale=false` 导入合同 |
+| `PreparedOriginal` | 保留 overview loop、relax special 02、team idle 01 三个基准动作及其 GUID，不重烘 |
+| VFS build `20261016_66da2b09` | 当前 build 原始动画证据；尚未通过当前骨架绑定，不能用于发布 |
 
-The historical FBX contains UI overview, equipment, weapon, skill, upgrade,
-relax, and four team idle takes. `happy_loop_additive` and
-`idle_loop_additive` are layers, not complete standalone poses, and are excluded
-from standalone playback. Transition clips remain selectable single-shot
-motions; their original UI state-machine sequencing is not fabricated.
+当前 **24 个可播动作 = 3 个保留基准 + 21 个历史 FBX 派生动作**。
+`happy_loop_additive` 和 `idle_loop_additive` 是分层动作，不作为独立姿态。
+过渡动作按 single-shot 提供，不虚构原 UI 状态机排序。
+当前 build 原生 VFS 动作的 **可播数仍为 0**；历史导出库存不并入这 24 个。
+已有 Player 采样的证据与边界见 [Validation](Validation.md)。
 
-The current verified derived catalog contains **24 playable motions**: the three
-preserved baseline clips plus 21 newly derived historical-FBX clips. The two
-additive layers are excluded. This is separate from current-build native
-extraction, whose **playable count remains zero**; neither the 28 completed raw
-exports nor the 562 interrupted-batch files have passed the required current-rig
-binding checks. The integration round subsequently passed the v13 Player/UI
-sampling and control checks, indexed in [DeliveryValidation](DeliveryValidation.md).
-That result remains separate from native VFS playability, exhaustive per-frame
-visual parity and continuous physics fidelity. Source integration is on `main`.
+## 在唯一工程导入
 
-## One-project Unity import
+使用 `D:/Unity_Fork/HoShader/Tests~/ZMD_viewer/UnityProject`，
+Unity `6000.3.15f1`。先保存并关闭该工程和 Player，再从 HoShader 仓库执行：
 
-Run in the sole local viewer project at
-`D:\Unity_Fork\HoShader\Tests~\ZMD_viewer\UnityProject`
-(repository-relative `Tests~/ZMD_viewer/UnityProject`), Unity `6000.3.15f1`:
-
-```text
--executeMethod HoShader.ZMD.Viewer.Editor.EndfieldMotionImporter.ImportAll
+```powershell
+& ./ZMD_viewer/Tools~/Viewer.ps1 -Action Motions
 ```
 
-The importer is also available from
-`HoShader > Endfield Viewer > Import original Endministrator motions`.
-The project references both UPM roots from outside those packages. Do not nest
-the project inside its own `ZMD_viewer` package: Unity's package virtual-path
-mapping can shadow that nested project's physical assets. The former
-`ZMD_viewer/Tests~/UnityProject` location has been removed. Reusable validation
-source remains in package `ZMD_viewer/Tests~/Editor` and `Runtime`; this does not
-create another Unity project. Package-local raw motion research still uses
-the separate ignored `Tests~\RawMotions~` output safelist described below.
-The importer writes:
+Editor 菜单入口为 `HoShader > Endfield Viewer > Import original Endministrator motions`；
+底层方法为 `HoShader.ZMD.Viewer.Editor.EndfieldMotionImporter.ImportAll`。
 
-- `Assets/EndfieldPreview/Viewer/Endministrator.asset`: data-driven character and
-  motion definitions consumed by the viewer.
-- `Assets/EndfieldPreview/Viewer/Motions/*.anim`: additional verified derived
-  motions. These are local game-derived assets and remain Git-ignored.
-- `TestResults/ViewerAnimations/motion-catalog.json`: source SHA256, all accepted,
-  rejected and excluded takes, per-clip retarget audit, curve counts, evaluated
-  motion and bounds measurements.
+| 输出 | 内容 |
+| --- | --- |
+| `Assets/EndfieldPreview/Viewer/Endministrator.asset` | 角色与可播动作定义 |
+| `Assets/EndfieldPreview/Viewer/Motions/*.anim` | 验证通过的额外派生动作，本地忽略 |
+| `TestResults/ViewerAnimations/motion-catalog.json` | 来源 hash、接受 / 排除 / 拒绝项、逐 clip 绑定与变形测量 |
 
-The package locates the existing verified local `EndfieldRestDeltaRetargeter`
-adapter through reflection. The production UPM has no dependency on the local
-test assembly or proprietary source assets. Missing adapters fail clearly;
-copying incompatible local bone curves is never an implicit fallback.
+Importer 通过显式反射定位本地已验证的 `EndfieldRestDeltaRetargeter`。
+生产 UPM 不依赖本地测试 assembly 或私有源资产；适配器缺失时明确失败，
+不回退为直接复制不兼容的局部 TRS。工程位置与包边界见 [Guide](Guide.md)。
 
-The existing adapter transfers the measured physical-world bind delta:
+## rest-delta 转换与验证
+
+物理世界 bind delta 按以下合同转换：
 
 ```text
 T(t) = C * S(t) * inverse(S(reference)) * inverse(C) * T(rest)
 ```
 
-`C` comes from anatomical rest frames, not an assumed yaw. The source reference
-uses cross-mesh-verified skin bindposes, not the source prefab's unrelated
-default pose. The adapter validates primary rest correspondence, local TRS
-reconstruction, world positions, and 13 off-grid evaluations of the baked clip.
-It restores both rigs in `finally`, so one take cannot leave a pose that becomes
-the next take's rest reference.
+`C` 来自解剖 rest frame，不是假定 yaw；源 reference 来自跨 mesh 核对的 skin
+bindpose，不使用源 prefab 中无关的默认姿态。
+适配器检查主 rest 对应、局部 TRS 重建、世界位置及 13 个 off-grid 求值点；
+通过 `finally` 恢复两个 rig，防止一个 take 的末姿态污染下一个 take 的 rest。
 
-The 60 Hz source takes can require a denser bake after nonlinear rest-frame
-conversion. Only an off-grid interpolation precision failure triggers a retry
-at 120 Hz and, if required, 240 Hz. A temporary source clip changes sampling
-metadata only; original keys and source assets remain intact. Every retry keeps
-the same 5 mm validation threshold. Unit, hierarchy, shear, and other failures
-are rejected rather than retried with relaxed tolerances. Actual bake rate and
-retry count are recorded per accepted motion.
+60 Hz 源 take 经非线性转换后可能需要更密的 bake。
+仅 off-grid 插值精度失败才依次尝试 120 / 240 Hz；每次仍使用 **5 mm** 门槛。
+临时源 clip 只改采样元数据，不改原 key 或源文件。
+单位、层级、shear 等失败直接拒绝，不能通过放宽精度重试；实际 bake Hz 与次数写入报告。
 
-The importer additionally checks every output binding path and target component,
-finite key values, seven evaluated skinned poses, nonzero vertex movement, and
-metre-space body bounds. Generated clips remain transient while the entire
-candidate batch is validated. No generated clip is copied into an existing asset
-or published as a new asset, and neither the character profile nor the animation
-controller is updated, until the batch has no rejected candidate and meets the
-existing minimum of 12 validated standalone motions. Accepted batches then
-extend the existing controller; baseline states and default motion remain intact.
+Importer 另查全部 binding path / component、有限 key 值、七个蒙皮姿态、
+非零顶点运动和米制人体 bounds。新旧 rig 的次级 / corrective bones 不完全相同：
+只使用已有独立证据的 alias，未匹配 deform bone 保持在匹配祖先下的局部 rest。
+MC1 是单独的实时次级物理层；此转换不恢复缺失的 IK、LookAt、Timeline、挂件或表情。
 
-If validation rejects any candidate, the importer returns before those publication
-writes and preserves the existing clip assets, character profile, controller and
-successful `TestResults/ViewerAnimations/motion-catalog.json`. The rejected
-attempt is written separately to
-`TestResults/ViewerAnimations/Rejected/motion-catalog-<UTC timestamp>.json`, with
-`candidateClipCount`, individual failure reasons and
-`publicationStatus=rejected-batch-existing-profile-controller-clips-and-successful-catalog-preserved`.
-It does not replace the successful cache catalog or promote partial candidates
-to the playable profile. Successful publication continues to archive the prior
-successful catalog under `TestResults/ViewerAnimations/History`.
+## 整批发布与缓存
 
-This pre-publication rejection guard was reviewed statically on 2026-11-16.
-An injected-failure execution has **not** yet been run, and this review did not
-rebake or rerun the motion importer. The existing 24-motion evidence therefore
-remains the earlier actual binding/deformation validation, rather than a claimed
-new failure-path or post-guard import pass. The guard is not a claim of rollback
-for an interruption after asset publication has started.
+候选生成期间 clip 保持 transient；整批无拒绝项且至少有 12 个已验证 standalone
+motion 后，才写入 clip、扩展既有 controller 并更新 profile。
+保留既有 baseline state 和 default motion，不逐个提前发布候选。
 
-After the first import, derived clips can reuse verified output only when
-source and target FBX SHA256, both importer `.meta` hashes, both local adapter
-source hashes, viewer importer source hash, Unity version, and output `.anim`
-SHA256 all match the previous report. Cache hits still run exact binding and
-seven-pose skinned validation. An adapter change invalidates the cache. Earlier
-reports are retained under `TestResults/ViewerAnimations/History`.
+拒绝发生在发布前时，既有 clip、profile、controller 和成功 catalog 保持；
+拒绝报告单独写入：
 
-The old and new rigs differ in some secondary/corrective bones. Existing
-independently proved aliases remain in the retarget adapter. Unmatched current
-deform bones retain their local rest under a matched ancestor. This explicit
-fidelity boundary applies to motion transfer; MC1 remains a separate live
-secondary-physics layer. The importer does not claim to restore original
-LookAt, IK, Timeline scheduling, attachments, or facial animation absent from
-the selected take.
+```text
+TestResults/ViewerAnimations/Rejected/motion-catalog-<UTC timestamp>.json
+```
 
-## Reusing the unpack workspace
+报告保留 `candidateClipCount`、逐项原因及 `publicationStatus`。
+成功发布前的 catalog 另存 `TestResults/ViewerAnimations/History`。
+该拒绝门禁在 **2026-11-16 仅完成静态审查**，尚未故障注入实跑；
+也不承诺发布写入已经开始后发生中断时的事务回滚。整理文档没有重新导入或重烘动作。
 
-`Tools~/Extract-Motions.ps1` wraps the existing version-aware tools in
-`D:\ZMD_unpack`; it does not introduce a second VFS parser or ACL decoder.
-Pass a build-matched hit report, the current VFS root, and the corresponding
-original hierarchy closure:
+缓存必须同时匹配源 / 目标 FBX SHA256、双方 importer `.meta`、
+两份本地 adapter 源码、viewer importer 源码、Unity 版本和输出 `.anim` SHA256。
+任一变化使缓存失效；命中缓存仍执行精确 binding 与七姿态蒙皮检查。
+不得仅凭同名 clip 或文件存在跳过验证。
+
+## 复用解包工作区
+
+`Tools~/Extract-Motions.ps1` 包装 `D:/ZMD_unpack` 已验证的版本感知工具，
+不在 Viewer 里另写 VFS 或 ACL 解码器。以下为女管理员 UI / relax / team 的选择示例；
+运行前确认 build、VFS 和 hierarchy closure 相互匹配：
 
 ```powershell
-& .\ZMD_viewer\Tools~\Extract-Motions.ps1 `
-  -UnpackRoot 'D:\ZMD_unpack' `
-  -BuildRoot 'D:\ZMD_unpack\output\endfield\builds\20261016_66da2b09' `
-  -HitReport 'D:\ZMD_unpack\output\endfield\builds\20261016_66da2b09\work\endminf_all_string_hits.json' `
+& ./ZMD_viewer/Tools~/Extract-Motions.ps1 `
+  -UnpackRoot 'D:/ZMD_unpack' `
+  -BuildRoot 'D:/ZMD_unpack/output/endfield/builds/20261016_66da2b09' `
+  -HitReport 'D:/ZMD_unpack/output/endfield/builds/20261016_66da2b09/work/endminf_all_string_hits.json' `
   -CharacterToken 'endminf' `
-  -VfsRoot 'E:\Arknights Endfield bilibili\games\Endfield Game\Endfield_Data\StreamingAssets\VFS' `
-  -HierarchyClosure 'D:\ZMD_unpack\output\endfield\builds\20261016_66da2b09\endminf_uimodel_closure'
+  -VfsRoot 'E:/Arknights Endfield bilibili/games/Endfield Game/Endfield_Data/StreamingAssets/VFS' `
+  -HierarchyClosure 'D:/ZMD_unpack/output/endfield/builds/20261016_66da2b09/endminf_uimodel_closure' `
+  -ClipExcludeRegex '^(?!A_actor_endminf_(?:ui_|uiteam_|relax_))'
 ```
 
-The workflow is:
+1. `map_character_animation_bundles.py` 把 build 专属 string hit 映射为 logical Bundle；
+   仅引用动作名不能证明 Bundle 拥有该 clip。
+2. `extract_vfs_files.py --all-groups --require-all` 只读请求记录，按版本解码并逐个核对
+   decrypted MD5；缺失请求 Bundle 即失败。
+3. `export_endfield_character.ps1` 联合候选 Bundle 与原 hierarchy closure；
+   复用原 ACL / semantic path 解析，排除 `A_fx_*`、`P_*` EffectAnimation。
+4. `catalog_extracted_motions.py` 流式审计实际 YAML，保存来源 CAB / Bundle / PathID、
+   SHA256、曲线、时长、未解析 hash、有限值和完整 event block。
+5. 角色专用 bind-space 转换与 Unity 蒙皮检查通过后，才可提升为 playable。
 
-1. `map_character_animation_bundles.py` maps build-specific VFS string hits to
-   logical Bundle records. Referencing an animation name does not itself prove
-   that the Bundle owns the clip.
-2. `extract_vfs_files.py --all-groups --require-all` reads only the requested
-   logical records, applies the actual version-specific VFS decoder, and checks
-   every decrypted MD5. Missing requested Bundles fail the operation.
-3. `export_endfield_character.ps1` loads the animation candidates and the
-   hierarchy closure into the existing cross-Bundle exporter. ACL and semantic
-   path resolution use that workspace's verified parser. `A_fx_*` and `P_*`
-   EffectAnimation records are excluded from character motions.
-4. `catalog_extracted_motions.py` streams every actual exported YAML, records
-   SHA256, curves, key/value counts, duration, source CAB/Bundle/PathID, unresolved
-   path hashes and nonfinite values. It records `playable=false` for all raw
-   outputs, including structurally valid ones.
-5. A character-specific, verified bind-space adapter and Unity skinned playback
-   validation must promote a source clip before it can enter the viewer's
-   playable profile. Do not retarget a new character using Endministrator's
-   bone aliases or assume Generic clips are ordinary Humanoid muscle clips.
+每次使用新输出目录，保留旧证据。允许输出位置仅为以下根下的**新命名子目录**：
+`D:/ZMD_unpack/work`、`D:/ZMD_unpack/output` 或包内忽略的 `Tests~/RawMotions~`。
+工具在建目录前规范化绝对路径，拒绝生产源码 / 文档路径、越界及 symlink / junction
+祖先；不能把允许根本身当运行目录。此 safelist 不受可配置 build / tool 根影响。
+宽泛 `endminf` token 还会匹配 NPC、unmasked、dialogue、constraint，不能视为同一 rig。
 
-Each invocation uses a fresh output directory and preserves historical evidence.
-The wrapper normalizes the absolute output path and permits only a new child
-directory under `D:\ZMD_unpack\work`, `D:\ZMD_unpack\output`, or this package's
-ignored `Tests~\RawMotions~` research directory. This safelist is independent of
-the configurable tool/build roots. It rejects production UPM/source/documentation
-paths, dot-segment escapes and existing symlink/junction ancestors before any
-output directory is created. The exact safelist roots themselves are not run
-directories; choose a new named child for each export.
-Large raw clips are streamed during catalog auditing rather than read as a
-single in-memory character library.
+## 原始 catalog 与新角色合同
 
-`-ClipExcludeRegex` is passed to the existing exporter. For the current female
-Endministrator's menu, relaxation and team motions, the verified selection is
-`^(?!A_actor_endminf_(?:ui_|uiteam_|relax_))`. This is a selection boundary;
-it is not a claim that every name containing `endminf` belongs to this one rig.
-The broad token also matches NPC, unmasked, dialogue and constraint assets.
+原始与派生 catalog 均标记 `zmd-viewer-motion-catalog-v1`，但证据含义不同：
 
-## Current-build extraction evidence, 2026-11-16
+- 派生 catalog 的 `motions` 使用 verified binding，`playableClipCount` 记录已发布结果。
+- 原始 catalog 始终 `playableClipCount=0`，结构通过也不自动晋升。
+- CAB + PathID 标识原始对象；PathID 使用十进制字符串，避免 64 位 JSON 精度损失。
+  clip 名称保留为来源与显示信息，不能用同名去重身份。
+- 中断输出以 `--source-graph ... --extracted-directory ...` 单独审计，
+  标记 `interrupted-export-inventory-only`；`terminalExportAccountingAvailable=false`、
+  `failedClipCount=null`，不伪造完成报告。
 
-The first broad native export was interrupted by a deliberate goal pause.
-Its 562 files (23,039,610,933 bytes) are preserved without overwriting them;
-no terminal exporter report existed. Their mere presence is not recorded as a
-successful completed export.
-
-The existing `EndfieldAnimationGraph` was rebuilt from the current unpack
-workspace and run with both the 776 discovered candidate Bundles and the
-original 79-Bundle UI model closure. De-duplication leaves **839 Bundles**,
-32,403 original AnimationClip objects, and **1,469 selected source identities**
-after three effect records are excluded. Its graph still has 11 unresolved
-references; this is retained rather than described as a fully resolved game
-state machine. Source identities use CAB plus PathID, not clip name alone.
-
-A fresh exact UI/relax/team export then completed through the existing
-`EndfieldAnimationExporter`: **28 selected, 28 exported, zero failed**, totaling
-2,134,114,214 bytes. It preserves the interrupted broad output separately.
-The terminal report is local at:
-
-```text
-D:/ZMD_unpack/output/endfield/builds/20261016_66da2b09/animations/viewer_endminf_ui_complete_20261116/export_report.json
-```
-
-The source graph and interrupted-output audit live at:
-
-```text
-D:/ZMD_unpack/work/viewer_endminf_20261116/animation_graph_full_closure.json
-D:/ZMD_unpack/work/viewer_endminf_20261116/interrupted-source-catalog-v2.json
-```
-
-The full preserved batch has now been audited: all **562** files map to exact
-source identities, with **zero unmapped outputs**. Of the 1,469 source records,
-**907 have not been extracted**, **513 present clips retain unresolved path or
-property hashes**, and **49 present clips pass structural extraction checks
-but still require original-rest and Unity binding validation**. None are
-playable. Eighty present clips have unresolved path hashes and 500 have
-unresolved property hashes; these groups overlap.
-
-The v2 audit retains the predecessor full-stream hashes and curve/key/path
-measurements. It verifies unchanged payload lengths and rereads the terminal
-event blocks, accepting the **185 clips with complete nonempty original event
-records**. It preserves the v1 report and its SHA256, records the normalization
-provenance, and does not rewrite raw clips or imply that the interrupted
-export finished.
-
-The catalog tool supports a completed terminal exporter report, or a distinct
-`--source-graph ... --extracted-directory ...` mode for interrupted output.
-That second mode records **`interrupted-export-inventory-only`**, all selected
-source identities, present versus missing raw files, per-file structural/hash
-audit, and `playableClipCount=0`. It never manufactures an exporter terminal
-report: `terminalExportAccountingAvailable=false` and `failedClipCount=null`
-make the unknown exporter failure count explicit. Both modes check source
-YAML names, finite values, curve/key/value
-counts, original property/path resolution and the pinned converter's final
-event block (either `m_Events: []` or complete seven-field event records);
-an incomplete file is rejected. Source graph/report
-SHA256 values are kept with the catalog.
-
-The 28 raw current-build clips also remain **unplayable** here until their
-unresolved paths and original-rest conversion have independently passed the
-same Unity deformation checks. Their completed audit is retained beside the
-terminal report as `motion-catalog-v2.json`: **20** have unresolved path hashes,
-**27** have unresolved property hashes, and the union rejects all **28**.
-Seventeen preserve complete nonempty original event records. The viewer's
-playable historical-FBX takes
-and current-build native extraction are different evidence sets.
-
-## Schemas and long-term extension
-
-Both source and derived catalogs identify `zmd-viewer-motion-catalog-v1`.
-Derived reports use `playableClipCount` and a `motions` list with verified
-binding status; source catalogs deliberately have `playableClipCount=0`.
-Original path IDs are stored as decimal strings to retain full signed 64-bit
-precision across JSON/JavaScript consumers. Raw source catalog IDs combine
-CAB asset file plus PathID; `sourceName` and `displayName` retain the original
-clip name without incorrectly treating duplicate names as one asset.
-Categories are metadata for
-navigation, not a substitute for original Animator/Timeline state graphs.
-
-For each new character maintain a version-pinned source profile, original
-model/hierarchy closure, source and target rest evidence, clip catalog,
-attachment classification, and independent playback measurements. The shared
-viewer consumes character definitions, while `ZMD_URP` remains the single
-material/shader implementation.
+每个新角色需独立的 build 来源、模型 / hierarchy closure、源与目标 rest、
+attachment 分类、clip catalog 和播放测量。
+不能套用女管理员 alias，也不能将 Generic clip 当作 Humanoid muscle clip。
+查看器只消费通过的 definition；材质和渲染技术仍由唯一 `ZMD_URP` 实现。

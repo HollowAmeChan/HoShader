@@ -1,12 +1,14 @@
 # Endfield local preview and validation
 
+Current production setup and results: [ZMD Viewer](../../ZMD_viewer/README.md). This directory retains research tools and their historical baselines; it is not the current scene setup guide. The only production project is repository-root `Tests~/ZMD_viewer/UnityProject`.
+
 This directory is deliberately ignored by Unity's asset scanner. Only authored test/tool source is tracked; all imported game assets, upstream references, exports, generated projects, builds and captures stay local.
 
-The source-static native illumination milestone and its explicit adapters are documented in `ZMD_URP/Documentation~/IlluminationIntegration.md`. Current MaterialChecks passes 603 assertions / 154 production material captures, plus three separate GPU screen-Load oracle draws. Counts include state, finite, functional, numerical, render-state and compiler checks; they are not 603 independent equations. A separate unchanged-original-PS comparison passes83 production-vertex fixtures and149 raw-varying-adapter fixtures on the same production snapshot; see `WholePsSnapshotAudit.md`. The preview imports an original BC6H character cube separately from the Blender stage's reflection. `Reference` also records per-slot native texture hashes and a third source-CP experiment; historical Fix defaults are never a game-parity score.
+The source-static native illumination milestone and its explicit adapters are documented in [IlluminationIntegration](../../ZMD_URP/Documentation~/Archive/2026-11/IlluminationIntegration.md). Current MaterialChecks passes 603 assertions / 154 production material captures, plus three separate GPU screen-Load oracle draws. Counts include state, finite, functional, numerical, render-state and compiler checks; they are not 603 independent equations. A separate unchanged-original-PS comparison passes83 production-vertex fixtures and149 raw-varying-adapter fixtures on the same production snapshot; see [WholePsSnapshotAudit](../../ZMD_URP/Documentation~/Archive/2026-11/WholePsSnapshotAudit.md). The preview imports an original BC6H character cube separately from the Blender stage's reflection. `Reference` also records per-slot native texture hashes and a third source-CP experiment; historical Fix defaults are never a game-parity score.
 
 Entry point: `../../ZMD_URP/Tools~/Preview.ps1`.
 
-The isolated project is `UnityProject/`, the scene is `Assets/EndfieldPreview/EndministratorPreview.unity`, and GPU results are written under `UnityProject/TestResults/Endfield/`. `AssetsProbeProject/` is a separate scratch project used for actual FBX/curve/skin verification.
+The historical isolated project was `UnityProject/`, the scene is `Assets/EndfieldPreview/EndministratorPreview.unity`, and GPU results are written under `UnityProject/TestResults/Endfield/`. `AssetsProbeProject/` is a separate scratch project used for actual FBX/curve/skin verification.
 
 `EndfieldAssetPreparation` corrects source FBX take ranges, remaps only unique valid transform paths, writes three original clips and rejects empty/static results by sampling real bones and baked skinned vertices. It does not retarget unrelated characters or synthesize motion.
 

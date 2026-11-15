@@ -1,5 +1,7 @@
 # Native animated Editor preview
 
+Current production preview: [ZMD Viewer](../../../ZMD_viewer/README.md). The evidence below belongs to this separate historical research closure.
+
 This is the reproducible **Editor-only** source closure for the native material
 preview. It is kept under `Tests~` so a Unity package consumer does not import
 research components. The runtime assembly contains the Animator/frame provider,
@@ -15,7 +17,7 @@ prebind/prerecord compilation checks also passed without repairing that failure.
 The timing code below is retained as a measured experiment, not an accepted
 cold-start fix. No continuous soak or complete GUI acceptance is claimed. Actual
 images also retain visible brightness/stage-pattern differences. See the package's
-`Documentation~/NativeAnimatedChainStatus.md` for the exact evidence boundaries.
+[NativeAnimatedChainStatus](../../../ZMD_URP/Documentation~/Archive/2026-11/NativeAnimatedChainStatus.md) for the exact evidence boundaries.
 
 The checked camera, material, floor, shadow, wall, visibility, DoF and bloom math
 is copied from the audited sources. The current closure adds the separately

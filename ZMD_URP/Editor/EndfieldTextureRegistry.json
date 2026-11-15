@@ -35,9 +35,9 @@
       "samplingEn": "Native surface: linear repeat + captured SampleBias; Overlay: repeat + bias; alpha/outline paths have separate consumers.",
       "status": "source-verified",
       "evidence": [
-        "SurfaceChannelCoverage.md",
-        "NativeSurfaceMipBiasContract.md",
-        "NativeOverlayIntegration.md"
+        "Archive/2026-11/SurfaceChannelCoverage.md",
+        "Archive/2026-11/NativeSurfaceMipBiasContract.md",
+        "Archive/2026-11/NativeOverlayIntegration.md"
       ],
       "consumers": [
         "EndfieldLighting.hlsl",
@@ -71,10 +71,10 @@
       "samplingEn": "Native: linear repeat + captured SampleBias. Source face variant has no normal fetch.",
       "status": "source-verified",
       "evidence": [
-        "SurfaceChannelCoverage.md",
-        "NativeNormalAudit.md",
-        "HairCoreNativeAudit.md",
-        "NativeSurfaceMipBiasContract.md"
+        "Archive/2026-11/SurfaceChannelCoverage.md",
+        "Archive/2026-11/NativeNormalAudit.md",
+        "Archive/2026-11/HairCoreNativeAudit.md",
+        "Archive/2026-11/NativeSurfaceMipBiasContract.md"
       ],
       "consumers": [
         "EndfieldInput.hlsl",
@@ -105,8 +105,8 @@
       "samplingEn": "Native: linear repeat + captured SampleBias. Source keyword controls enable.",
       "status": "source-verified",
       "evidence": [
-        "SurfaceChannelCoverage.md",
-        "NativeSurfaceMipBiasContract.md"
+        "Archive/2026-11/SurfaceChannelCoverage.md",
+        "Archive/2026-11/NativeSurfaceMipBiasContract.md"
       ],
       "consumers": [
         "EndfieldLighting.hlsl"
@@ -138,9 +138,9 @@
       "samplingEn": "Linear clamp, explicit LOD0; grade and view-grade query coordinates are distinct.",
       "status": "source-verified",
       "evidence": [
-        "SurfaceChannelCoverage.md",
-        "NativeSurfaceMipBiasContract.md",
-        "IlluminationNativeAudit.md"
+        "Archive/2026-11/SurfaceChannelCoverage.md",
+        "Archive/2026-11/NativeSurfaceMipBiasContract.md",
+        "Archive/2026-11/IlluminationNativeAudit.md"
       ],
       "consumers": [
         "EndfieldLighting.hlsl",
@@ -171,9 +171,9 @@
       "samplingEn": "Linear clamp, explicit LOD0.",
       "status": "source-verified",
       "evidence": [
-        "SurfaceChannelCoverage.md",
-        "NativeSurfaceMipBiasContract.md",
-        "SecondarySpecularNativeAudit.md"
+        "Archive/2026-11/SurfaceChannelCoverage.md",
+        "Archive/2026-11/NativeSurfaceMipBiasContract.md",
+        "Archive/2026-11/SecondarySpecularNativeAudit.md"
       ],
       "consumers": [
         "EndfieldHair.hlsl",
@@ -205,8 +205,8 @@
       "samplingEn": "Linear clamp, explicit LOD0, interpolate adjacent slices.",
       "status": "source-verified",
       "evidence": [
-        "SurfaceChannelCoverage.md",
-        "SkinNativeAudit.md"
+        "Archive/2026-11/SurfaceChannelCoverage.md",
+        "Archive/2026-11/SkinNativeAudit.md"
       ],
       "consumers": [
         "EndfieldLighting.hlsl"
@@ -234,9 +234,9 @@
       "samplingEn": "Native: linear clamp + captured SampleBias; implicit derivative mip choice, not LOD0.",
       "status": "source-verified",
       "evidence": [
-        "SurfaceChannelCoverage.md",
-        "SkinNativeAudit.md",
-        "NativeSurfaceMipBiasContract.md"
+        "Archive/2026-11/SurfaceChannelCoverage.md",
+        "Archive/2026-11/SkinNativeAudit.md",
+        "Archive/2026-11/NativeSurfaceMipBiasContract.md"
       ],
       "consumers": [
         "EndfieldSkin.hlsl",
@@ -265,9 +265,9 @@
       "samplingEn": "Native: linear clamp, explicit LOD0. Historical adapter has its own channel solver.",
       "status": "source-verified",
       "evidence": [
-        "SurfaceChannelCoverage.md",
-        "PunctualNativeAudit.md",
-        "NativeSurfaceMipBiasContract.md"
+        "Archive/2026-11/SurfaceChannelCoverage.md",
+        "Archive/2026-11/PunctualNativeAudit.md",
+        "Archive/2026-11/NativeSurfaceMipBiasContract.md"
       ],
       "consumers": [
         "EndfieldIlluminationBinding.hlsl",
@@ -296,9 +296,9 @@
       "samplingEn": "Native: linear repeat + captured SampleBias; offset uses full HighlightMapVector.xy in source reference frame.",
       "status": "source-verified",
       "evidence": [
-        "SkinNativeAudit.md",
-        "SurfaceChannelCoverage.md",
-        "NativeSurfaceMipBiasContract.md"
+        "Archive/2026-11/SkinNativeAudit.md",
+        "Archive/2026-11/SurfaceChannelCoverage.md",
+        "Archive/2026-11/NativeSurfaceMipBiasContract.md"
       ],
       "consumers": [
         "EndfieldSkin.hlsl",
@@ -327,9 +327,9 @@
       "samplingEn": "Native: linear repeat + captured SampleBias, source signed-fraction atlas indexing.",
       "status": "source-verified",
       "evidence": [
-        "SkinNativeAudit.md",
-        "SurfaceChannelCoverage.md",
-        "NativeSurfaceMipBiasContract.md"
+        "Archive/2026-11/SkinNativeAudit.md",
+        "Archive/2026-11/SurfaceChannelCoverage.md",
+        "Archive/2026-11/NativeSurfaceMipBiasContract.md"
       ],
       "consumers": [
         "EndfieldSkin.hlsl"
@@ -357,8 +357,8 @@
       "samplingEn": "Source ST retained; selected Endminf native variant has StrokeOn=0. Inactive branch is not a missing binding.",
       "status": "source-optional",
       "evidence": [
-        "SurfaceChannelCoverage.md",
-        "HairCoreNativeAudit.md"
+        "Archive/2026-11/SurfaceChannelCoverage.md",
+        "Archive/2026-11/HairCoreNativeAudit.md"
       ],
       "consumers": [
         "EndfieldHair.hlsl",
@@ -387,9 +387,9 @@
       "samplingEn": "Linear repeat, implicit derivatives, unbiased Sample. Preserve source ST; this bypasses both captured and URP mip bias.",
       "status": "source-verified",
       "evidence": [
-        "SurfaceChannelCoverage.md",
-        "NativeSurfaceMipBiasContract.md",
-        "HairCoreNativeAudit.md"
+        "Archive/2026-11/SurfaceChannelCoverage.md",
+        "Archive/2026-11/NativeSurfaceMipBiasContract.md",
+        "Archive/2026-11/HairCoreNativeAudit.md"
       ],
       "consumers": [
         "EndfieldHair.hlsl",
@@ -418,9 +418,9 @@
       "samplingEn": "Native: linear clamp + captured SampleBias, queried from source iris view-normal construction.",
       "status": "source-verified",
       "evidence": [
-        "SurfaceChannelCoverage.md",
-        "NativeSurfaceMipBiasContract.md",
-        "WholeIrisDxbcParityAudit.md"
+        "Archive/2026-11/SurfaceChannelCoverage.md",
+        "Archive/2026-11/NativeSurfaceMipBiasContract.md",
+        "Archive/2026-11/WholeIrisDxbcParityAudit.md"
       ],
       "consumers": [
         "EndfieldEye.hlsl",
@@ -454,9 +454,9 @@
       "samplingEn": "Native surface: linear repeat + captured SampleBias.",
       "status": "source-verified",
       "evidence": [
-        "SurfaceChannelCoverage.md",
-        "NativeSurfaceMipBiasContract.md",
-        "ColorTransportAudit.md"
+        "Archive/2026-11/SurfaceChannelCoverage.md",
+        "Archive/2026-11/NativeSurfaceMipBiasContract.md",
+        "Archive/2026-11/ColorTransportAudit.md"
       ],
       "consumers": [
         "EndfieldLighting.hlsl"
@@ -488,7 +488,7 @@
       "samplingEn": "Current Outline vertex pass: explicit LOD0; separate from selected Forward parity.",
       "status": "source-optional",
       "evidence": [
-        "SurfaceChannelCoverage.md",
+        "Archive/2026-11/SurfaceChannelCoverage.md",
         "FeatureIntegration.md"
       ],
       "consumers": [
@@ -517,7 +517,7 @@
       "samplingEn": "Current adapter: explicit LOD0, specular-ramp sampler.",
       "status": "compatibility",
       "evidence": [
-        "SurfaceChannelCoverage.md"
+        "Archive/2026-11/SurfaceChannelCoverage.md"
       ],
       "consumers": [
         "EndfieldLighting.hlsl"
@@ -543,8 +543,8 @@
       "samplingEn": "Historical branch: explicit LOD0. Native primary CMM uses _SDFMask instead.",
       "status": "compatibility",
       "evidence": [
-        "SurfaceChannelCoverage.md",
-        "SkinNativeAudit.md"
+        "Archive/2026-11/SurfaceChannelCoverage.md",
+        "Archive/2026-11/SkinNativeAudit.md"
       ],
       "consumers": [
         "EndfieldLighting.hlsl"
@@ -570,7 +570,7 @@
       "samplingEn": "Historical branch: explicit LOD0.",
       "status": "compatibility",
       "evidence": [
-        "SkinNativeAudit.md"
+        "Archive/2026-11/SkinNativeAudit.md"
       ],
       "consumers": [
         "EndfieldLighting.hlsl"
@@ -596,8 +596,8 @@
       "samplingEn": "Historical branch: explicit LOD0.",
       "status": "compatibility",
       "evidence": [
-        "HairCoreNativeAudit.md",
-        "SurfaceChannelCoverage.md"
+        "Archive/2026-11/HairCoreNativeAudit.md",
+        "Archive/2026-11/SurfaceChannelCoverage.md"
       ],
       "consumers": [
         "EndfieldLighting.hlsl"
@@ -623,8 +623,8 @@
       "samplingEn": "Historical branch: explicit LOD0.",
       "status": "compatibility",
       "evidence": [
-        "HairCoreNativeAudit.md",
-        "SurfaceChannelCoverage.md"
+        "Archive/2026-11/HairCoreNativeAudit.md",
+        "Archive/2026-11/SurfaceChannelCoverage.md"
       ],
       "consumers": [
         "EndfieldLighting.hlsl"
@@ -650,8 +650,8 @@
       "samplingEn": "Historical branch: explicit LOD0.",
       "status": "compatibility",
       "evidence": [
-        "HairCoreNativeAudit.md",
-        "SurfaceChannelCoverage.md"
+        "Archive/2026-11/HairCoreNativeAudit.md",
+        "Archive/2026-11/SurfaceChannelCoverage.md"
       ],
       "consumers": [
         "EndfieldLighting.hlsl"
@@ -681,7 +681,7 @@
       "samplingEn": "Generic implicit sample with URP bias; source identity not established.",
       "status": "compatibility",
       "evidence": [
-        "SurfaceChannelCoverage.md"
+        "Archive/2026-11/SurfaceChannelCoverage.md"
       ],
       "consumers": [
         "EndfieldLighting.hlsl"
@@ -698,77 +698,77 @@
       "property": "_EndfieldCharacterCubemap",
       "producer": "EndfieldIlluminationPublisher / actor profile",
       "channels": "RGB native character environment, complete source cubemap mip chain",
-      "evidence": "IlluminationIntegration.md"
+      "evidence": "Archive/2026-11/IlluminationIntegration.md"
     },
     {
       "id": "R02",
       "property": "_EndfieldIlluminationScreenShadowMask",
       "producer": "Native character-shadow renderer integration",
       "channels": "RG role/punctual visibility consumed with source CP; camera-scoped",
-      "evidence": "NativeCharacterShadowIntegration.md"
+      "evidence": "Archive/2026-11/NativeCharacterShadowIntegration.md"
     },
     {
       "id": "R03",
       "property": "_EndfieldHairTShadowInputs",
       "producer": "Character receiver / HairT input feature",
       "channels": "RG dedicated HairT visibility input; not a static material mask",
-      "evidence": "HairTShadowInputsAudit.md"
+      "evidence": "Archive/2026-11/HairTShadowInputsAudit.md"
     },
     {
       "id": "R04",
       "property": "_EndfieldPunctualShadowVisibility",
       "producer": "Native character-shadow renderer integration",
       "channels": "Array source light slices 3/11; camera/current-frame visibility",
-      "evidence": "NativeCharacterShadowIntegration.md"
+      "evidence": "Archive/2026-11/NativeCharacterShadowIntegration.md"
     },
     {
       "id": "R05",
       "property": "_EndfieldPunctualCameraDepth",
       "producer": "Native depth request / receiver",
       "channels": "Raw current-camera depth; needed for native punctual/Rim queries",
-      "evidence": "NativeCharacterShadowIntegration.md"
+      "evidence": "Archive/2026-11/NativeCharacterShadowIntegration.md"
     },
     {
       "id": "R06",
       "property": "_EndfieldSecondaryCharacterShadow",
       "producer": "Native role-shadow resolve",
       "channels": "Secondary/rim eligibility; not a second material chain",
-      "evidence": "NativeRoleShadowFeature.md"
+      "evidence": "Archive/2026-11/NativeRoleShadowFeature.md"
     },
     {
       "id": "R07",
       "property": "_EndfieldOverlayNormalMetadata",
       "producer": "Character receiver feature",
       "channels": "Source actor-normal metadata including hair identity",
-      "evidence": "NativeOverlayIntegration.md"
+      "evidence": "Archive/2026-11/NativeOverlayIntegration.md"
     },
     {
       "id": "R08",
       "property": "_EndfieldOverlaySceneDepth",
       "producer": "Overlay feature",
       "channels": "Current scene raw depth for occlusion",
-      "evidence": "NativeOverlayIntegration.md"
+      "evidence": "Archive/2026-11/NativeOverlayIntegration.md"
     },
     {
       "id": "R09",
       "property": "_EndfieldOverlayActorDepth",
       "producer": "Character receiver feature",
       "channels": "Actor raw depth, stencil ownership handled with native receiver",
-      "evidence": "NativeOverlayIntegration.md"
+      "evidence": "Archive/2026-11/NativeOverlayIntegration.md"
     },
     {
       "id": "R10",
       "property": "_EndfieldOverlayScattering",
       "producer": "Overlay fog publisher",
       "channels": "3D source fog scattering; profile/validity-gated",
-      "evidence": "NativeOverlayIntegration.md"
+      "evidence": "Archive/2026-11/NativeOverlayIntegration.md"
     },
     {
       "id": "R11",
       "property": "_EndfieldStageShadowTexture",
       "producer": "Stage shadow feature",
       "channels": "Depth comparison map consumed by current floor receiver",
-      "evidence": "StageFloorCastShadow.md"
+      "evidence": "Archive/2026-11/StageFloorCastShadow.md"
     },
     {
       "id": "R12",

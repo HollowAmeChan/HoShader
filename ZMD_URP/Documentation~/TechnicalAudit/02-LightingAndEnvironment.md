@@ -8,7 +8,7 @@
 
 原 palette header 使用有效 renderer.rootBone.localToWorld，否则 renderer Transform。当前12 renderer有6组 frame，导出 rest→native rest 的修正随动画发布；不是统一 head transform。144 帧独立 `.anim` 曲线审计证明该映射对已采样曲线成立，不能推出原游戏 camera event 时刻的 GPU palette 完全相同。
 
-来源：[IlluminationIntegration](../IlluminationIntegration.md)、[IlluminationNativeAudit](../IlluminationNativeAudit.md)、[SavedSkinningBindingNativeAudit](../SavedSkinningBindingNativeAudit.md)。Auto IV、天气、live exposure/Sun、全部 actor state 继续开放。
+来源：[IlluminationIntegration](../Archive/2026-11/IlluminationIntegration.md)、[IlluminationNativeAudit](../Archive/2026-11/IlluminationNativeAudit.md)、[SavedSkinningBindingNativeAudit](../Archive/2026-11/SavedSkinningBindingNativeAudit.md)。Auto IV、天气、live exposure/Sun、全部 actor state 继续开放。
 
 ## 直接光、环境与 LUT（LIGHT-010、011）
 
@@ -18,7 +18,7 @@ Cloth 的 `T_hdri_reflection_char_01` 是原 BC6H 128²、6 faces×8 mips、131,
 
 skin LUT 是表面暗部/底色运算，与最终屏幕调色 LUT 分开。前者使用原 skin Texture2D settings 与 family consumer；后者有自己的 N32/RGBA16F/source target、display域、exposure 和环境候选身份。
 
-来源：[EnvironmentNativeAudit](../EnvironmentNativeAudit.md)、[OriginalPostInputAudit](../OriginalPostInputAudit.md)、[ColorTransportAudit](../ColorTransportAudit.md)。非零 Cube 与完整材质的 PS oracle 覆盖不能由空 cube fixture 推断。
+来源：[EnvironmentNativeAudit](../Archive/2026-11/EnvironmentNativeAudit.md)、[OriginalPostInputAudit](../Archive/2026-11/OriginalPostInputAudit.md)、[ColorTransportAudit](../Archive/2026-11/ColorTransportAudit.md)。非零 Cube 与完整材质的 PS oracle 覆盖不能由空 cube fixture 推断。
 
 ## Overview 局部灯（LIGHT-020）
 
@@ -28,7 +28,7 @@ skin LUT 是表面暗部/底色运算，与最终屏幕调色 LUT 分开。前�
 
 原 shadowed Rim 位于 slice3（source797695907945884619，record944）及 slice11（source-2483292658131555381，record945）。真实逐灯遮挡由 CharacterShadow feature 发布；关闭投射时仍以有效 white visibility 保持灯光，不删除灯或把 requiresShadow 改假。
 
-来源：[PunctualNativeAudit](../PunctualNativeAudit.md)、[PunctualOrderingNativeAudit](../PunctualOrderingNativeAudit.md)、[PunctualColorNativeAudit](../PunctualColorNativeAudit.md)、[PunctualAttenuationNativeAudit](../PunctualAttenuationNativeAudit.md)、[PunctualBindingNativeAudit](../PunctualBindingNativeAudit.md)。数字断言验证各自算术/传输，不替代原同帧灯列表和图像。
+来源：[PunctualNativeAudit](../Archive/2026-11/PunctualNativeAudit.md)、[PunctualOrderingNativeAudit](../Archive/2026-11/PunctualOrderingNativeAudit.md)、[PunctualColorNativeAudit](../Archive/2026-11/PunctualColorNativeAudit.md)、[PunctualAttenuationNativeAudit](../Archive/2026-11/PunctualAttenuationNativeAudit.md)、[PunctualBindingNativeAudit](../Archive/2026-11/PunctualBindingNativeAudit.md)。数字断言验证各自算术/传输，不替代原同帧灯列表和图像。
 
 ## Rim 与遮挡（LIGHT-030）
 
@@ -38,7 +38,7 @@ opaque screen R 是 producer 已施加一次 directional strength 的场景 visi
 
 opaque Hair 的偏移深度操作需真实当前 camera depth，不能白图替代。缺必要资源只抑制对应贡献；API 的 valid 位、camera/frame、像素/eye/slice与生命周期是输入合同的一部分。
 
-来源：[SecondarySpecularNativeAudit](../SecondarySpecularNativeAudit.md)、[SourceShadowProducerAudit](../SourceShadowProducerAudit.md)、[NativeCharacterShadowIntegration](../NativeCharacterShadowIntegration.md)。旧文档“缺 producer”的历史结论不推翻新 live feature，同样新 feature 不追认旧 fixture 是实时验证。
+来源：[SecondarySpecularNativeAudit](../Archive/2026-11/SecondarySpecularNativeAudit.md)、[SourceShadowProducerAudit](../Archive/2026-11/SourceShadowProducerAudit.md)、[NativeCharacterShadowIntegration](../Archive/2026-11/NativeCharacterShadowIntegration.md)。旧文档“缺 producer”的历史结论不推翻新 live feature，同样新 feature 不追认旧 fixture 是实时验证。
 
 ## 后期（POST-001、002）
 
@@ -46,4 +46,4 @@ opaque Hair 的偏移深度操作需真实当前 camera depth，不能白图替�
 
 原17级 R11 Bloom 与352研究图对各自冻结输入有 raw oracle；它们尚非正式连续场景的完整 post。当前正式选择 `CharInfo_Env`、exposure1及原暗角，equal-priority 环境候选 winner、live exposure 和同帧游戏 grading 仍开放。用户已将 LUT/Bloom 完整对齐放到靠后项，不通过抬曝光/饱和来遮掩表面或阴影缺陷。
 
-来源：[LiveNativeDisplay](../LiveNativeDisplay.md)、[NativeBloomDisplay](../NativeBloomDisplay.md)、[NativeBloomChain](../NativeBloomChain.md)、[NativePost352](../NativePost352.md)。研究逐字节相同是该输入/格式/调度的结论，不自动说明其已进入正式 renderer。
+来源：[LiveNativeDisplay](../Archive/2026-11/LiveNativeDisplay.md)、[NativeBloomDisplay](../Archive/2026-11/NativeBloomDisplay.md)、[NativeBloomChain](../Archive/2026-11/NativeBloomChain.md)、[NativePost352](../Archive/2026-11/NativePost352.md)。研究逐字节相同是该输入/格式/调度的结论，不自动说明其已进入正式 renderer。

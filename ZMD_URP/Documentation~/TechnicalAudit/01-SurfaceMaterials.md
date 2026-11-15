@@ -12,7 +12,7 @@
 - 原生 actor profile → 相机 API → URP 的 mip bias 有独立优先级。当前捕获 -1 不写入 URP `_GlobalMipBias`，不用纹理 `mipMapBias` 冒充 runtime 原始输入。
 - 显式静态 Repeat/Clamp sampler 保留原 MinMagLinearMipPoint；ForceEnable 各向异性对资产 sampler 的影响已有独立负例和修复，不能只看 `.meta` 的 FilterMode 下结论。
 
-证据：[SurfaceChannelCoverage](../SurfaceChannelCoverage.md)、[NativeNormalAudit](../NativeNormalAudit.md)、[NativeSurfaceMipBiasContract](../NativeSurfaceMipBiasContract.md)、[WholePsSnapshotAudit](../WholePsSnapshotAudit.md)。正常 decode 和原 block 保留不等于屏幕目标尺度下的全部 minification 已同帧对齐。
+证据：[SurfaceChannelCoverage](../Archive/2026-11/SurfaceChannelCoverage.md)、[NativeNormalAudit](../Archive/2026-11/NativeNormalAudit.md)、[NativeSurfaceMipBiasContract](../Archive/2026-11/NativeSurfaceMipBiasContract.md)、[WholePsSnapshotAudit](../Archive/2026-11/WholePsSnapshotAudit.md)。正常 decode 和原 block 保留不等于屏幕目标尺度下的全部 minification 已同帧对齐。
 
 ## Body / Skin（SURF-010）
 
@@ -28,7 +28,7 @@
 
 当前四件女管 cloth 的 clear coat 都为 0，不能由其通过认定非零分层完成。Cloth03 alpha test 依真正 keyword，不以 `_AlphaClip` scalar 的历史值替代；Cloth04 发光使用原黄色 `(1,.8947368,0,1)`、brightness3。原生模式关闭额外 broad/aniso 艺术波瓣。原 BC6H 反射、CP16 yaw/LOD/rational BRDF 独立于舞台反射。
 
-证据：[WholeClothDxbcParityAudit](../WholeClothDxbcParityAudit.md)、[WholeClothCubemapDxbcParityAudit](../WholeClothCubemapDxbcParityAudit.md)、[Cloth01SurfaceGeometry](../Cloth01SurfaceGeometry.md)、[EnvironmentNativeAudit](../EnvironmentNativeAudit.md)。部分历史 PS fixture 只用 black cube；真实 cubemap 的保真/采样与完整反射图像须分别读证。
+证据：[WholeClothDxbcParityAudit](../Archive/2026-11/WholeClothDxbcParityAudit.md)、[WholeClothCubemapDxbcParityAudit](../Archive/2026-11/WholeClothCubemapDxbcParityAudit.md)、[Cloth01SurfaceGeometry](../Archive/2026-11/Cloth01SurfaceGeometry.md)、[EnvironmentNativeAudit](../Archive/2026-11/EnvironmentNativeAudit.md)。部分历史 PS fixture 只用 black cube；真实 cubemap 的保真/采样与完整反射图像须分别读证。
 
 ## Face（SURF-030、031）
 
@@ -36,7 +36,7 @@ Face 正式材质选 `NativeWrapped`（`_FaceSDFChannelMode=3`）、`_SkinNative
 
 CMM 是一份原 linear-clamp implicit-mip 样本，R/G/B 分别参与原 rim/geometry/specular 门控；不另造全局脸部阴影开关。Highlight 保留 XY 偏移和 RGB，只进主光；Emotion 是 `_EMOTION_MAP` 真 keyword 下的 2×2 atlas 替换/alpha blend，不能以绑定贴图自动启用。Face 额外 CP14/15/16.z Rim 与 CP8/9 AutoRim 不合并。
 
-证据：[SkinNativeAudit](../SkinNativeAudit.md)、[WholeFaceDxbcParityAudit](../WholeFaceDxbcParityAudit.md)、[SecondarySpecularNativeAudit](../SecondarySpecularNativeAudit.md)。运行时 expression 索引/混合、原游戏相同 pose 与机位仍未闭合；constructor fallback CP14=0 不代表所有时刻无 Face Rim。
+证据：[SkinNativeAudit](../Archive/2026-11/SkinNativeAudit.md)、[WholeFaceDxbcParityAudit](../Archive/2026-11/WholeFaceDxbcParityAudit.md)、[SecondarySpecularNativeAudit](../Archive/2026-11/SecondarySpecularNativeAudit.md)。运行时 expression 索引/混合、原游戏相同 pose 与机位仍未闭合；constructor fallback CP14=0 不代表所有时刻无 Face Rim。
 
 ## Hair / HairT（SURF-040、041）
 
@@ -44,13 +44,13 @@ CMM 是一份原 linear-clamp implicit-mip 样本，R/G/B 分别参与原 rim/ge
 
 HairT 使用自己的已经 directional-strengthened scene R/role G，不能读 opaque raw RG 或重复应用 role strength。其独立 receiver pass 和原 alpha/深度状态不能由普通 Transparent 模式推断。split BA specular normal 不随 diffuse normal 做 backface flip。
 
-证据：[HairCoreNativeAudit](../HairCoreNativeAudit.md)、[WholeHairDxbcParityAudit](../WholeHairDxbcParityAudit.md)、[WholeHairTDxbcParityAudit](../WholeHairTDxbcParityAudit.md)、[HairTShadowInputsAudit](../HairTShadowInputsAudit.md)。已知 dry 程序没有独立 height-darkening 证据，不能补自创高度渐变并称原生。原完整 pre-depth/眉眼穿发、所有材质 variant 和原 GPU palette 仍未整体复现。
+证据：[HairCoreNativeAudit](../Archive/2026-11/HairCoreNativeAudit.md)、[WholeHairDxbcParityAudit](../Archive/2026-11/WholeHairDxbcParityAudit.md)、[WholeHairTDxbcParityAudit](../Archive/2026-11/WholeHairTDxbcParityAudit.md)、[HairTShadowInputsAudit](../Archive/2026-11/HairTShadowInputsAudit.md)。已知 dry 程序没有独立 height-darkening 证据，不能补自创高度渐变并称原生。原完整 pre-depth/眉眼穿发、所有材质 variant 和原 GPU palette 仍未整体复现。
 
 ## Iris / Brow（SURF-050）
 
 实现：`EndfieldEye.hlsl`。Iris 保留 UV 圆盘、视差 Y×.25、两套伪球 normal、RGBA MatCap 交叉混合、原 highlight 与 alpha scattering。Eye 家族不叠通用 GGX；Brow 是 Eye 家族但没有 iris/MatCap/highlight keyword，不是 Overlay，也不强制 alpha clip。
 
-证据：[WholeIrisDxbcParityAudit](../WholeIrisDxbcParityAudit.md)、[WholeBrowDxbcParityAudit](../WholeBrowDxbcParityAudit.md)。虹膜局部公式不能自动产生“眼睛在头发前显示”，此项取决于深度/身份/调度。
+证据：[WholeIrisDxbcParityAudit](../Archive/2026-11/WholeIrisDxbcParityAudit.md)、[WholeBrowDxbcParityAudit](../Archive/2026-11/WholeBrowDxbcParityAudit.md)。虹膜局部公式不能自动产生“眼睛在头发前显示”，此项取决于深度/身份/调度。
 
 ## Overlay / VFX / Outline（SURF-060、070、080）
 

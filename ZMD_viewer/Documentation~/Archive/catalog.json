@@ -1,0 +1,68 @@
+{
+  "schema": "hoshader.zmd.documentation-archive.v1",
+  "archivedOn": "2026-11-16",
+  "sourceCommit": "ba6ed41c158b6980f5186edcd29f90fd8f9e570c",
+  "policy": "Historical evidence retains its original conclusions, dates, hashes and reported outcomes. Only relative navigation links are relocated; sourceSha256 identifies the pre-archive bytes and archivedSha256 identifies the distributed archived bytes.",
+  "entries": [
+    {
+      "originalPath": "ZMD_viewer/Documentation~/Architecture.md",
+      "archivedPath": "ZMD_viewer/Documentation~/Archive/2026-11/Architecture.md",
+      "sourceSha256": "facfe82b1f441d73452c563065e6134137ca1efd382cb6412cb7daf0d4bce1ae",
+      "archivedSha256": "facfe82b1f441d73452c563065e6134137ca1efd382cb6412cb7daf0d4bce1ae",
+      "originalTracked": true,
+      "retired": true,
+      "category": "delivery",
+      "title": "Viewer / Shader responsibility boundary"
+    },
+    {
+      "originalPath": "ZMD_viewer/Documentation~/InspectorValidation.md",
+      "archivedPath": "ZMD_viewer/Documentation~/Archive/2026-11/InspectorValidation.md",
+      "sourceSha256": "1876ae010f09934f4f13919ed59454cd65205195e9314806e49436567b0da137",
+      "archivedSha256": "2581df9197b8507228e1fad3285984ae36ef20f6e8e3bd914e166ecc72146a1d",
+      "originalTracked": true,
+      "retired": true,
+      "category": "delivery",
+      "title": "材质 Inspector 与贴图注册表验收"
+    },
+    {
+      "originalPath": "ZMD_viewer/Documentation~/ProvenanceAndStageAudit.md",
+      "archivedPath": "ZMD_viewer/Documentation~/Archive/2026-11/ProvenanceAndStageAudit.md",
+      "sourceSha256": "64f595f1b5b1afbbd9ee74d9017cf2b2cfbc54a6d3244094ca573e610d0da058",
+      "archivedSha256": "8bb8f74a32bfe13af4cf7517dcfd9ee0d700b9fda8c55fb0d442f73bbea71b9c",
+      "originalTracked": true,
+      "retired": true,
+      "category": "sources",
+      "title": "查看器来源、舞台依赖与交互参考审计"
+    },
+    {
+      "originalPath": "ZMD_viewer/Documentation~/DeliveryValidation.md",
+      "archivedPath": "ZMD_viewer/Documentation~/Archive/2026-11/DeliveryValidation.md",
+      "sourceSha256": "5f4c89e9f266ecdb447316be696f9a842ed9bb4479983b4111aa8e8a7bf84a3d",
+      "archivedSha256": "b40b9b8c6365dd6d3e201c6a3678776d2ddd97756374eb1c7f2a48641f636013",
+      "originalTracked": true,
+      "retired": true,
+      "category": "delivery",
+      "title": "本轮查看器交付与验证入口"
+    },
+    {
+      "originalPath": "ZMD_viewer/Documentation~/AnimationWorkflow.md",
+      "archivedPath": "ZMD_viewer/Documentation~/Archive/2026-11/AnimationWorkflow.md",
+      "sourceSha256": "08b99bc53a898ea5444d9338ab512a465046947cd23dd9bf631d7ffa65ccfb11",
+      "archivedSha256": "08b99bc53a898ea5444d9338ab512a465046947cd23dd9bf631d7ffa65ccfb11",
+      "originalTracked": true,
+      "retired": false,
+      "category": "stage-motion",
+      "title": "Original motion extraction and viewer playback"
+    },
+    {
+      "originalPath": "ZMD_viewer/README.md",
+      "archivedPath": "ZMD_viewer/Documentation~/Archive/2026-11/PackageREADME.md",
+      "sourceSha256": "607e4ad7a367bf449475716e8e0204b5bb71acaf3fa4edd98037f8965642d60c",
+      "archivedSha256": "5f2d7d139f1be489bb1c1162fb0fd155e05b0c4d4e2f4724698d762f1984854d",
+      "originalTracked": true,
+      "retired": false,
+      "category": "delivery",
+      "title": "HoShader Endfield Viewer"
+    }
+  ]
+}

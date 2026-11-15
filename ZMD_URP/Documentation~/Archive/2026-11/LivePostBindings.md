@@ -43,8 +43,8 @@ These links target ignored local research files; a clean package checkout does n
 
 | Evidence | SHA256 |
 | --- | --- |
-| [Complete JSON contract](../../Tests~/ZMD_URP/Research/LivePostBindingAudit_20261115/live-post-bindings.json) | `848961F5D4EB9D766C241AF2F8A0AEE00D4C7EC99384B0AF3889CE38D30803CD` |
-| [Readable research summary](../../Tests~/ZMD_URP/Research/LivePostBindingAudit_20261115/live-post-bindings.md) | `548A4752DFCB2F0BE92F4C7F4EA82C9561EEA92BBFDB9EF0CD2C0013EA172C5D` |
-| [Read-only reproduction script](../../Tests~/ZMD_URP/Research/LivePostBindingAudit_20261115/freeze_live_post_bindings.py) | `832215E4D0670F49DD75519DE7F0059AFEAB80E62492B7B25CD42CCDF6C371D8` |
+| [Complete JSON contract](../../../../Tests~/ZMD_URP/Research/LivePostBindingAudit_20261115/live-post-bindings.json) | `848961F5D4EB9D766C241AF2F8A0AEE00D4C7EC99384B0AF3889CE38D30803CD` |
+| [Readable research summary](../../../../Tests~/ZMD_URP/Research/LivePostBindingAudit_20261115/live-post-bindings.md) | `548A4752DFCB2F0BE92F4C7F4EA82C9561EEA92BBFDB9EF0CD2C0013EA172C5D` |
+| [Read-only reproduction script](../../../../Tests~/ZMD_URP/Research/LivePostBindingAudit_20261115/freeze_live_post_bindings.py) | `832215E4D0670F49DD75519DE7F0059AFEAB80E62492B7B25CD42CCDF6C371D8` |
 
 The script refuses to overwrite the frozen reports. Reproduction requires the existing local capture and unpack files and a separately preserved output directory; a fresh timestamp changes the JSON hash.

@@ -1,6 +1,6 @@
 # 证据标准与当前集成基线
 
-更新：2026-11-16。这里登记的是已经存在的证据，不表示本次文档审计重新运行了 Unity。当前档案整理只读检查了源代码、保存场景、材质和历史报告；本轮新的运行结果由主线追加。
+更新：2026-11-16。本页整理既有源代码、场景、材质及运行报告，本次归档没有重新运行 Unity。当前有效验收汇总为[查看器 Validation](../../../ZMD_viewer/Documentation~/Validation.md)，详细旧报告保留各自执行时身份与结果。
 
 ## 六个独立证据轴
 
@@ -17,16 +17,17 @@
 
 ## 可复核基线
 
-下表的 `TestResults/` 相对于唯一预览工程。迁移后工程为 `ZMD_viewer/Tests~/UnityProject`；报告内历史绝对路径保留原样，必要时按下方映射寻找同一文件，不能修改冻结 hash 来使旧路径看似从未存在。
+下表的 `TestResults/` 相对于仓库根的唯一预览工程 `Tests~/ZMD_viewer/UnityProject`。报告内历史绝对路径保留原样，必要时按下方映射寻找同一文件，不能修改冻结 hash 来使旧路径看似从未存在。
 
 | 证据 | 已记录结果 | 范围 |
 | --- | --- | --- |
 | `MaterialChecks/material-checks-whole-ps-snapshot-pass.json` | 603 断言/154 生产材质采样，另有 3 次独立 screen Load GPU oracle | 状态/编译/有限值/功能/数值混合断言，不是 603 个独立公式 |
-| [WholePsSnapshotAudit](../WholePsSnapshotAudit.md) | 同源码快照 83 生产 VS + 149 raw-varying fixture；maxAbs 2.3841858e-7 / 4.7683716e-7 | 所选 8 个 PS 的受控输入；149 条中适配 VS 明确标记；不验证原模型整帧 |
-| [NativeSurfaceMipBiasContract](../NativeSurfaceMipBiasContract.md) | 100 draw/400 观测，Disable/ForceEnable 各自通过；独立原生 bias=-1 | 实际多 mip 与 sampler 合同；不把捕获 -1 写到 URP 全局 |
+| [WholePsSnapshotAudit](../Archive/2026-11/WholePsSnapshotAudit.md) | 同源码快照 83 生产 VS + 149 raw-varying fixture；maxAbs 2.3841858e-7 / 4.7683716e-7 | 所选 8 个 PS 的受控输入；149 条中适配 VS 明确标记；不验证原模型整帧 |
+| [NativeSurfaceMipBiasContract](../Archive/2026-11/NativeSurfaceMipBiasContract.md) | 100 draw/400 观测，Disable/ForceEnable 各自通过；独立原生 bias=-1 | 实际多 mip 与 sampler 合同；不把捕获 -1 写到 URP 全局 |
 | `FormalCapabilities-20261116-v8/capability-preview.json` | 保存重开；AO10、DoF11、Overlay3、role9、punctual16，HairT 独立1 draw；材料文件不变 | 女管原场景、两个验证分辨率；A/B 有贡献，不声称游戏整帧像素等价 |
 | `OrdinaryStartup-20261116-v9/` | 无 API override 的 D3D11；原保存 scene hash 不变；1279×899 的 AO 差异 89,252 像素 | 修复 Hub 普通启动 D3D12 导致 feature 被拒绝及 odd Game-view 尺寸问题 |
-| `PlayerValidation-20261116-v12-ordinary-api/` | 普通 D3D11；自然原动作 4.200924 秒；当前相机/帧能力有效；MC1 五组；runtimeErrors 空 | 原工程迁移前的 Player 基线；扩充后的查看器仍须新跑 |
+| `PlayerValidation-20261116-v12-ordinary-api/` | 普通 D3D11；自然原动作 4.200924 秒；当前相机/帧能力有效；MC1 五组；runtimeErrors 空 | 原工程迁移前的 Player 基线；不代替后续 Viewer 整合验收 |
+| [v13 当前交付](../../../ZMD_viewer/Documentation~/Validation.md) | Build、Viewer 控制及采样画面、当前 native 能力与五组 MC1 回归通过 | 唯一外层工程、保存的 D3D11；24 动作为 3 基准 + 21 用户 FBX 派生，原生 VFS 可播仍为 0 |
 | `EditorStartup/ordinary-game-camera.json` | 普通交互 Editor Game 相机 3840×2160，allCapabilitiesCurrent=true | 是 Game 输出，不是 Scene View 或 Inspector 材质小窗 |
 
 材质报告 SHA256：`48FCBC2875D5D43830F7ACDDD48DFD71DE64D198679D1874C229F0FC75D1C95B`。所有细项 fixture 数量保留在其原审计中；不得将不同快照/不同层次的数字相加成为覆盖率。
@@ -35,9 +36,9 @@
 
 | 历史路径/结论 | 当前解释 |
 | --- | --- |
-| `Tests~/ZMD_URP/UnityProject` | 唯一原工程整体迁入 `ZMD_viewer/Tests~/UnityProject`；不是新建副本 |
+| `Tests~/ZMD_URP/UnityProject`、中间路径 `ZMD_viewer/Tests~/UnityProject` | 唯一原工程现位于仓库根 `Tests~/ZMD_viewer/UnityProject`，处于两个 UPM 根以外；不是新建副本 |
 | `Tests~/ZMD_URP/Research` | 原 shader 算法研究仍留在原位置；不因工程迁移而重新提取/复制一份 |
-| 较早“Overlay 未实现 / role producer 缺失 / punctual 白图” | 对当时快照成立；当前正式能力看 `NativeOverlayIntegration`、`NativeCharacterShadowIntegration`、v8/v12，不反改旧原证据 |
+| 较早“Overlay 未实现 / role producer 缺失 / punctual 白图” | 对当时快照成立；当前正式能力看 FeatureIntegration、TechnicalAudit/03 和 v13 验收，不反改旧原证据 |
 | 较早“当前 post 为 Neutral / 尚无 AO/DoF” | 属于历史 preview；当前正式 Display、AO、DoF 接入及其适配见各项集成文档 |
 | `PunctualVisibilityFeature` 的 NoCastOcclusion | 仍是明确可用的退化策略；当前真正遮挡由 CharacterShadow feature 提供，旧 publisher 不得覆盖它 |
 

@@ -14,3 +14,7 @@ ZMD_URP/Runtime/Shaders/EndfieldNativeDepthOfFieldSeeded.compute.meta -text -eol
 Tests~/ZMD_URP/Editor/EndfieldNativeDepthOfFieldSeededChecks.cs -text -eol
 Tests~/ZMD_URP/Editor/EndfieldNativeDepthOfFieldFarCompositionChecks.cs -text -eol
 Tests~/ZMD_URP/Editor/EndfieldNativeDepthOfFieldFullChainChecks.cs -text -eol
+
+# Dated documentation archives carry physical-byte SHA256 in Archive/catalog.json.
+ZMD_URP/Documentation~/Archive/20??-??/*.md -text -eol whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+ZMD_viewer/Documentation~/Archive/20??-??/*.md -text -eol whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol

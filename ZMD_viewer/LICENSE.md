@@ -54,9 +54,9 @@ For authorization or redistribution questions, contact:
 
 ## 资源与参考边界 / Asset and reference boundary
 
-本源码许可不授予《明日方舟：终末地》的模型、骨架、动画、贴图、原始着色器或其它游戏资源的权利，也不授予第三方模型、付费 Magica Cloth SDK 或外部查看器实现的权利。本地 `Tests~` 工程及研究目录中的这些资源不属于可再分发的查看器源码；其来源和必须保留的声明见[来源与舞台审计](Documentation~/ProvenanceAndStageAudit.md)。
+本源码许可不授予《明日方舟：终末地》的模型、骨架、动画、贴图、原始着色器或其它游戏资源的权利，也不授予第三方模型、付费 Magica Cloth SDK 或外部查看器实现的权利。本地 `Tests~` 工程及研究目录中的这些资源不属于可再分发的查看器源码；其来源和必须保留的声明见[来源与舞台审计](Documentation~/Guide.md#来源与许可)。
 
-This source license grants no rights to Endfield game assets, third-party models, animations, proprietary SDKs, or external viewer implementations. Those resources in the local `Tests~` project and research directories are outside the distributable viewer source. Their provenance and required attribution remain documented in [Provenance and stage audit](Documentation~/ProvenanceAndStageAudit.md).
+This source license grants no rights to Endfield game assets, third-party models, animations, proprietary SDKs, or external viewer implementations. Those resources in the local `Tests~` project and research directories are outside the distributable viewer source. Their provenance and required attribution remain documented in [Provenance and stage audit](Documentation~/Guide.md#来源与许可).
 
 Warfarin Studio 仅作为设计和行为参考；其自编实现未被复制，也不因其第三方依赖的 MIT/ISC 声明而被视为 MIT/ISC 授权。本许可证不覆盖第三方享有权利的实现，适用的第三方许可与声明必须独立保留。
 

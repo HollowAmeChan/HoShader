@@ -16,21 +16,21 @@
 
 ## 仍在代码或资源里的历史项目
 
-| 项目 | 2026-11-16只读结果 | 处理原则 |
+| 项目 | 截至 2026-11-16 的记录 | 处理原则 |
 | --- | --- | --- |
 | `_FaceSDFChannelMode`的GooAngle、`_FaceSDFGooCenter/Sharpness` | 仍在Character Properties/Input/Lighting；正式Face保存值3 NativeWrapped，不执行GooAngle分支 | UI放历史比较；保留序列化兼容。不改名继续当原式，不强行删属性破坏fixture |
 | 旧Kajiya/broad/aniso/LUT BRG/Y-flip | 历史兼容/可调路径；原导入选择原公式与LUT layout、关闭额外艺术波瓣 | 不作为正式默认调参。删前按受控负例与历史研究依赖决定 |
 | `EndfieldPreviewBuilder`的XIYAG stage material names | 旧研究builder仍存在；`Preview.ps1 -Action Build`现须显式`-AllowLegacyResearchBootstrap`，普通正式入口为viewer Configure | 正式setup走已保存原场景；历史初始化不能悄悄作为当前入口 |
 | scene的旧stage root名 | Setup v3已按真实语义改名，历史来源继续留在审计 | 改名不改变网格/材质来源，也不单独证明依赖清理 |
 | `EndfieldUIStage.fbx` prefab | Setup v3完全unpack一个旧实例，保存重开后155项依赖闭包中无`/MenuStage/`；原mesh/material仍保留来源身份 | 旧prefab依赖移除已有证据；同帧视觉A/B与其余环境来源单独验收，不删除历史忽略资产 |
-| Goo环境equirect/reflection | 旧研究资源存在，不能证明是女管原反射 | 正式Cloth继续原BC6H cube；环境身份另验，不使用Goo强度掩盖差异 |
+| Goo环境equirect/reflection | 旧研究资源仍保留；正式场景的旧 StudioReflection 精确绑定已清理，保存重开后依赖命中为 0 | 正式绑定原 CharInfo cube，Cloth 继续原 BC6H；当前清理不替代原环境 winner / live exposure 或全场景视觉验收 |
 | 旧独立native replay场景/shader | 受控oracle或研究，不是第二套交付预览 | 保留忽略研究；正式viewer只引用一个生产链 |
 
-主线的实际修改与回查结果见 [ProvenanceAndStageAudit](../../../ZMD_viewer/Documentation~/ProvenanceAndStageAudit.md)。文档审计没有自动删除资源、重命名旧research或更改shader算法。
+当前来源说明见[查看器指南](../../../ZMD_viewer/Documentation~/Guide.md#来源与许可)，实际修改、hash 和各轮回查边界留在[历史来源审计](../../../ZMD_viewer/Documentation~/Archive/2026-11/ProvenanceAndStageAudit.md)。本次文档归档没有删除资源、重命名旧 research 或更改 shader 算法。
 
 ## 现有引用与许可
 
-`Research.md` 中保留固定快照来源：
+[历史研究记录](../Archive/2026-11/Research.md)保留固定快照来源，当前许可规则统一见[查看器指南](../../../ZMD_viewer/Documentation~/Guide.md#来源与许可)：
 
 - `congyuxiaoyoudao/Endfield_Character_Rendering`，commit `2634c570011f0dd2c9199dc0e719136c69ca933e`，MIT；[项目许可](https://github.com/congyuxiaoyoudao/Endfield_Character_Rendering/blob/2634c570011f0dd2c9199dc0e719136c69ca933e/LICENSE.txt)。
 - `chris0214/Arknights-Endfield-MME-Shader`，commit `f9e90932a25678101e3e28a8d91663fa0706a4ed`，MIT及游戏资产边界；[项目许可](https://github.com/chris0214/Arknights-Endfield-MME-Shader/blob/f9e90932a25678101e3e28a8d91663fa0706a4ed/LICENSE)。
