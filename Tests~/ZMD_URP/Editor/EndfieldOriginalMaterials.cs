@@ -268,12 +268,6 @@ namespace HoShader.ZMD.Tests
                 bool missing = !string.IsNullOrEmpty(value.textureName) && texture == null;
                 string state = missing ? "missing" : "mapped";
                 Add(report, "texture", value.name, destination, state, missing ? "Original texture missing; slot cleared, without a community fallback." : string.IsNullOrEmpty(value.textureName) ? "Empty original slot explicitly cleared." : "Original texture and ST copied; native payload asset is preferred when its manifest is present.");
-                if (value.name == "_SDFMask" && target.HasProperty("_FaceColorMask"))
-                {
-                    target.SetTexture("_FaceColorMask", texture);
-                    target.SetTextureScale("_FaceColorMask", value.scale); target.SetTextureOffset("_FaceColorMask", value.offset);
-                    report.notes.Add("_SDFMask also supplies the CMM consumer _FaceColorMask.");
-                }
             }
 
             bool packed = Keyword(source, "_METALLICSPECGLOSSMAP") && target.GetTexture("_PackedMap") != null;
@@ -286,35 +280,27 @@ namespace HoShader.ZMD.Tests
             Set(target, "_Reflectivity", Float(source, "_Specular", .5f));
             Set(target, "_SpecularStrength", 1);
             Set(target, "_NativeAlphaPremultiply", Float(source, "_AlphaPremultiply", 0));
-            // HGRP derives its shadow input from albedo/LUT, without the extra
-            // artistic gray multiplier offered by this package's inspector.
-            target.SetColor("_ShadowColor", Color.white);
             Set(target, "_UseDiffRamp", Keyword(source, "_DIFF_RAMP_ON") && target.GetTexture("_DiffRampMap") != null ? 1 : 0);
             Set(target, "_UseSpecRamp", Keyword(source, "_SPEC_RAMP_ON") && target.GetTexture("_SpecRampMap") != null ? 1 : 0);
             Set(target, "_SpecRampStrength", 1);
             Set(target, "_AlphaClip", Keyword(source, "_ALPHATEST_ON") ? 1 : 0);
             Set(target, "_Surface", Keyword(source, "_ALPHABLEND_ON") || Float(source, "_SurfaceType", 0) > .5f ? 1 : 0);
             if (!Keyword(source, "_NORMALMAP") || target.GetTexture("_BumpMap") == null) Set(target, "_BumpScale", 0);
-            Set(target, "_SkinLutLayout", 0); Set(target, "_SkinLutFlipY", 0);
             Set(target, "_SkinLutStrength", Keyword(source, "_SHADOW_LUT_TEX") && target.GetTexture("_SkinShadowLUT") != null ? 1 : 0);
             Set(target, "_EmissionStrength", Keyword(source, "_EMISSION") ? Float(source, "_EmissionBrightness", 1) : 0);
             Set(target, "_OutlineMaskEnable", Keyword(source, "_OUTLINE_MASK") && target.GetTexture("_OutlineMask") != null ? 1 : 0);
-            // Disable unsourced artist lobes. Their inspector controls remain available for experiments.
-            foreach (string property in new[] { "_RimStrength", "_MatcapStrength", "_Iridescence", "_SkinSSSStrength", "_HairBackStrength", "_FaceHighlightStrength", "_FaceRimStrength" }) Set(target, property, 0);
             if (cloth)
             {
-                Set(target, "_ClothBroadStrength", 0); Set(target, "_ClothAnisoStrength", 0); Set(target, "_ClothRsStrength", 1);
-                report.notes.Add("Cloth uses the source-backed native specular/RS path; optional artistic broad and anisotropic lobes are zero.");
+                Set(target, "_ClothRsStrength", 1);
+                report.notes.Add("Cloth uses the source-backed native specular/RS path.");
             }
             if (type == 2)
             {
-                Set(target, "_FaceSDFChannelMode", 3); Set(target, "_FaceGeometryBlend", 1);
                 Set(target, "_FaceLipStrength", Keyword(source, "_HIGHLIGHT_MAP") ? Float(source, "_FaceHighlightMap", 0) : 0);
-                report.notes.Add("NativeWrapped SDF and CMM green blend selected; native skin rim-albedo, RGB highlight and emotion-atlas inputs are active. Runtime palette frame and CharacterParams lighting remain unresolved.");
+                report.notes.Add("Native wrapped SDF/CMM, skin rim-albedo, RGB highlight and emotion inputs mapped. Runtime palette frames and CharacterParams are published separately.");
             }
             if (type == 0 || type == 2)
             {
-                Set(target, "_SkinNative", 1);
                 Set(target, "_UseEmotionMap", Keyword(source, "_EMOTION_MAP") ? 1 : 0);
                 Set(target, "_UseNativeHighlight", Keyword(source, "_HIGHLIGHT_MAP") ? 1 : 0);
                 SetKeyword(target, "_EMOTION_MAP", Keyword(source, "_EMOTION_MAP"));
@@ -323,7 +309,6 @@ namespace HoShader.ZMD.Tests
             }
             if (hair)
             {
-                Set(target, "_HairNative", 1);
                 Set(target, "_UseBumpMap", Keyword(source, "_NORMALMAP") ? Float(source, "_UseBumpMap", 1) : 0);
                 Set(target, "_UseSpecBumpMap", Keyword(source, "_SPECULAR_NORMALMAP") ? Float(source, "_UseSpecBumpMap", 1) : 0);
                 Set(target, "_StrokeOn", Keyword(source, "_STROKE_ON") ? Float(source, "_StrokeOn", 1) : 0);
@@ -458,7 +443,6 @@ namespace HoShader.ZMD.Tests
                 case "_SurfaceType": return "_Surface";
                 case "_AlphaClipThreshold": return "_Cutoff";
                 case "_EnableAlphaTest": return "_AlphaClip";
-                case "_ClearCoat": return "_ClearCoatMask";
                 case "_EnableOutline": return "_OutlineStrength";
                 case "_EnableOutlineMask": return "_OutlineMaskEnable";
                 case "_EmissionBrightness": case "_UseEmission": return "_EmissionStrength";
@@ -471,9 +455,9 @@ namespace HoShader.ZMD.Tests
                 case "_UseEmotionMap": return type == 0 || type == 2 ? name : null;
                 case "_BumpScale": case "_Metallic": case "_Cull": case "_AlphaClip":
                 case "_SrcBlend": case "_DstBlend": case "_AlphaSrcBlend": case "_AlphaDstBlend": case "_ZWrite": case "_BackFaceNormalFlip":
-                case "_ShadowColorBrightness": case "_ShadowColorSaturation": case "_ClearCoatSmoothness":
+                case "_ShadowColorBrightness": case "_ShadowColorSaturation":
                 case "_OutlineWidth": case "_OutlineAverageNormal": case "_OutlineColorBrightness": case "_OutlineColorSaturation": case "_OutlineOffsetZ": return name;
-                case "_Anisotropy": case "_SpecBumpScale": case "_UseBumpMap": case "_UseSpecBumpMap":
+                case "_SpecBumpScale": case "_UseBumpMap": case "_UseSpecBumpMap":
                 case "_AnisotropyDirX": case "_AnisotropyValue": case "_AnisotropyValue2": case "_AnisotropyRange2":
                 case "_AnisotropyEdgeFade": case "_AnisotropyIntensity": case "_StrokeScale": case "_StrokeOn":
                 case "_SpecularLine": case "_LineAmount": case "_LineValue": case "_LineRange": case "_LineIntensity":
@@ -511,7 +495,6 @@ namespace HoShader.ZMD.Tests
                 case "_EmissionMap": case "_OutlineMask": case "_SDFLightmap": case "_SDFMask": return name;
                 case "_MetallicGlossMap": return "_PackedMap";
                 case "_ShadowLutTex": return "_SkinShadowLUT";
-                case "_ClearCoatMask": return type == 1 ? "_ClearCoatMap" : null;
                 case "_SplitNormalMap": return type == 3 ? "_BumpMap" : null;
                 case "_StrokeMap": return type == 3 ? "_HairStrokeMap" : null;
                 case "_LineMap": return type == 3 ? "_HairLineMap" : null;
@@ -535,7 +518,7 @@ namespace HoShader.ZMD.Tests
                 case "_ALPHATEST_ON": return "_AlphaClip";
                 case "_EMISSION": return "_EmissionStrength";
                 case "_OUTLINE_MASK": return "_OutlineMaskEnable";
-                case "_SDFLIGHTMAP": return type == 2 ? "_FaceSDFChannelMode=3" : null;
+                case "_SDFLIGHTMAP": return type == 2 ? "_SDFLightmap" : null;
                 case "_HIGHLIGHT_MAP": return type == 2 ? "_UseNativeHighlight" : null;
                 case "_EMOTION_MAP": return type == 2 ? "_UseEmotionMap" : null;
                 case "_SPECULAR_NORMALMAP": return type == 3 ? "_UseSpecBumpMap" : null;

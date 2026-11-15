@@ -73,7 +73,7 @@ half3 EndfieldEyeNativeMatcap(half3 matcapNormal,half grade,half3 radiance)
     half4 source = ENDFIELD_SAMPLE_NATIVE_TEXTURE2D(_EyeMatcap,sampler_LinearClamp,viewNormal.xy*0.5h+0.5h);
     half rampAlpha = _UseDiffRamp > 0.5h ? SAMPLE_TEXTURE2D_LOD(_DiffRampMap,sampler_LinearClamp,
         half2(saturate(grade),_RampRow),0).a : 1.0h;
-    half intensity = lerp(_ShadowDiffuseScale,1.0h,rampAlpha)*(rampAlpha*0.5h+0.5h);
+    half intensity = lerp(0.7h,1.0h,rampAlpha)*(rampAlpha*0.5h+0.5h);
     return (source.rgb*_EyeMatcapColor.a+source.a*_EyeMatcapColor.rgb)
         * intensity * _EyeMatcapStrength * radiance;
 }

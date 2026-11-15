@@ -16,7 +16,9 @@ v13 已通过 Build、Viewer 控制与采样画面、既有渲染和五组 MC1 �
 预览设施另装 `ZMD_viewer/package.json`；它依赖本包，不提供第二套角色材质。
 
 本包负责 Body / Cloth / Face / Hair / Eye / Overlay、原始输入合同和 Renderer Feature。
-材质面板包含中英切换、分组折叠/重置及固定 slot 贴图中控。
+材质面板包含中英切换、交替底色折叠栏、紧凑属性行及 15 个固定 slot 的贴图中控。
+贴图用途/通道说明默认置于悬浮提示，详情与 ST 按需展开；批量替换是次级工具。
+无用历史适配参数与近似消费者已删除，不再提供旧资产兼容栏。
 槽位、通道、采样设置和原始别名以[贴图注册表](Documentation~/TextureRegistry.md)为准；
 只绑定贴图不会自动启用原材质 keyword。
 

@@ -35,14 +35,16 @@ CLI/API 验证串行运行，不操作桌面、不建立工程副本。
 ## Inspector 与贴图中控
 
 静态入口为 `python ZMD_URP/Tools~/texture_registry.py --check`。
-2026-11-16 结果：22 个 Character 固定槽、15 个 runtime 输入、39 个原资源，
+2026-11-16 材质清理后结果：15 个 Character 固定槽、15 个 runtime 输入、39 个原资源，
 `passed=true`、0 errors。它检查注册表 / Shader property / 直接消费者与生成表同步，
 不运行 HLSL，也不代替完整 mip payload 校验。
 
+本次还删除了 71 个历史适配参数及其 Properties/CBUFFER/近似消费者，保留有真实原生消费者的暗部底色、面部高光、虹膜与 Feature 输入。C# 已对 Unity 6000.3.15f1 安装目录的 263 个托管引用离线编译；展开后的生产 HLSL 在显式 D3D11/min16float 域下完成 40 组顶点/片元编译。该 CLI 检查不是 Unity Shader 导入/变体验收、GPU 回归或 Inspector 实际绘制验收；当前编辑器开启时未另启同工程副本。审核脚本已更新为 15 槽的 v2 合同，清理前冻结报告保留原样。
+
 真实 Editor 审计源码为 `Tests~/Editor/EndfieldViewerInspectorAudit.cs`，
 入口 `HoShader.ZMD.Viewer.Tests.Editor.EndfieldViewerInspectorAudit.Run`。
-[Inspector 报告](../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerInspector/inspector-audit.json)
-记录 `passed=true`、0 errors / 0 warnings，范围如下：
+[清理前 Inspector 报告](../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerInspector/inspector-audit.json)
+记录 `passed=true`、0 errors / 0 warnings；下表保留该次 22 槽快照的实际结果，不能作为当前 15 槽面板的新绘制验收：
 
 | 范围 | 结果 |
 | --- | --- |

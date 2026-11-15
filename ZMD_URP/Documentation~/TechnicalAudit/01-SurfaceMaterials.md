@@ -1,6 +1,6 @@
 # 表面材质分类审核
 
-技术 ID 对应 [techniques.json](techniques.json)。共同入口是唯一 `HoShader/Endfield/URP/Character`，`_MaterialType` 选择家族；Body/Cloth/Face/Hair/Eye/Overlay 是同一链的不同消费者，不是另一套“原生/普通”交付材质。历史兼容分支只供比较与回归，正式导入选中原始输入。
+技术 ID 对应 [techniques.json](techniques.json)。共同入口是唯一 `HoShader/Endfield/URP/Character`，`_MaterialType` 选择家族；Body/Cloth/Face/Hair/Eye/Overlay 是同一链的不同消费者。2026-11-16 清理已移除无原生依据的历史调参和近似效果；正式导入选中原始输入。
 
 ## 基础数据与采样（SURF-001、002）
 
@@ -26,13 +26,13 @@
 
 实现：`EndfieldLighting.hlsl`、`EndfieldEnvironment.hlsl`。P.R/G/B/A 分别为 metallic/reflectivity/shadow/smoothness，启用 P 时不额外乘 inactive no-map scalar。RS 是二维线性图：U=`D_raw*(alpha²+.0001)`，V=`(1-metallic)*(1-smoothness)`；保留原半向量、NDF/visibility 与 CP 控制。
 
-当前四件女管 cloth 的 clear coat 都为 0，不能由其通过认定非零分层完成。Cloth03 alpha test 依真正 keyword，不以 `_AlphaClip` scalar 的历史值替代；Cloth04 发光使用原黄色 `(1,.8947368,0,1)`、brightness3。原生模式关闭额外 broad/aniso 艺术波瓣。原 BC6H 反射、CP16 yaw/LOD/rational BRDF 独立于舞台反射。
+当前四件女管 cloth 的 clear coat 都为 0，不能由其通过认定非零分层完成；无依据的通用清漆和额外 broad/aniso 波瓣已删除。Cloth03 alpha test 依真正 keyword，不以 `_AlphaClip` scalar 的历史值替代；Cloth04 发光使用原黄色 `(1,.8947368,0,1)`、brightness3。原 BC6H 反射、CP16 yaw/LOD/rational BRDF 独立于舞台反射。
 
 证据：[WholeClothDxbcParityAudit](../Archive/2026-11/WholeClothDxbcParityAudit.md)、[WholeClothCubemapDxbcParityAudit](../Archive/2026-11/WholeClothCubemapDxbcParityAudit.md)、[Cloth01SurfaceGeometry](../Archive/2026-11/Cloth01SurfaceGeometry.md)、[EnvironmentNativeAudit](../Archive/2026-11/EnvironmentNativeAudit.md)。部分历史 PS fixture 只用 black cube；真实 cubemap 的保真/采样与完整反射图像须分别读证。
 
 ## Face（SURF-030、031）
 
-Face 正式材质选 `NativeWrapped`（`_FaceSDFChannelMode=3`）、`_SkinNative=1`，不使用 GooAngle。SDF 从动画头部 frame 计算投影/左右镜像，保留 camera/light wrap、平均 RG 阈值和 CMM.G 与几何 NoL 的混合。不能用 SDF 来消除真实头发/面罩遮挡。
+Face 固定使用恢复的皮肤公式与原生 wrapped SDF；GooAngle 等历史解法及其选择参数已删除。SDF 从动画头部 frame 计算投影/左右镜像，保留 camera/light wrap、平均 RG 阈值和 CMM.G 与几何 NoL 的混合。不能用 SDF 来消除真实头发/面罩遮挡。
 
 CMM 是一份原 linear-clamp implicit-mip 样本，R/G/B 分别参与原 rim/geometry/specular 门控；不另造全局脸部阴影开关。Highlight 保留 XY 偏移和 RGB，只进主光；Emotion 是 `_EMOTION_MAP` 真 keyword 下的 2×2 atlas 替换/alpha blend，不能以绑定贴图自动启用。Face 额外 CP14/15/16.z Rim 与 CP8/9 AutoRim 不合并。
 
@@ -58,4 +58,4 @@ HairT 使用自己的已经 directional-strengthened scene R/role G，不能读 
 
 CharacterOutline 是反向 hull、FOV/投影宽度、可选 smooth normal/宽度-Z mask、alpha clip 的普通材质 pass，无须新 Feature；它不等于原内部深度边线或所有屏幕描边。
 
-兼容 `_FaceSDFGoo*`、Kajiya 调节、旧 LUT BRG/Y-flip 等属性可保留序列化以重现旧研究，UI 应标“历史比较”，默认不占正式参数区。不能改名后继续把其贡献称为原程序。
+材质无旧资产兼容负担：Body/Face/Hair 由材质家族固定选择原生局部公式，移除历史公式切换；历史角度 SDF、旧 Kajiya/第二发束高光、通用 MatCap/虹彩、艺术 SSS、额外几何 Rim、清漆近似及 LUT BRG/Y-flip 已从 Properties/CBUFFER/消费者删除，研究证据保留在归档。暗部底色亮度/饱和度、面部高光强度、虹膜与 Feature 输入仍有实际消费者，按所属正式分组维护。当前保留 15 个贴图槽，稳定 ID 不因删除而重排。

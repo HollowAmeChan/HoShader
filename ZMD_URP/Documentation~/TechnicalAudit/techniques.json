@@ -48,7 +48,7 @@
       "status": "integrated-qualified",
       "production": ["ZMD_URP/Runtime/Shaders/EndfieldLighting.hlsl", "ZMD_URP/Runtime/Shaders/EndfieldSkin.hlsl"],
       "evidenceDocs": ["ZMD_URP/Documentation~/Archive/2026-11/SkinNativeAudit.md", "ZMD_URP/Documentation~/Archive/2026-11/WholeFaceDxbcParityAudit.md"],
-      "boundaries": ["Current formal Face selects ChannelMode3; legacy GooAngle is not used.", "SDF does not replace actual hair/visor occlusion."],
+      "boundaries": ["Face uses native wrapped SDF; historical solver properties and branches have been removed.", "SDF does not replace actual hair/visor occlusion."],
       "nextValidation": "Original animated head-frame mapping and same-camera light sweeps for each new face."
     },
     {

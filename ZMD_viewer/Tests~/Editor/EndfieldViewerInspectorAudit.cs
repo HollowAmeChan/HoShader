@@ -44,7 +44,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
         }
         [Serializable] public sealed class Report
         {
-            public string schema = "endfield-viewer-inspector-editor-audit-v1";
+            public string schema = "endfield-viewer-inspector-editor-audit-v2";
             public string utc, unityVersion, projectPath, graphicsApi, registryPath, registrySha256;
             public bool passed, editorActualAssetLoad, productionRegistryReadInvoked, productionImportHintsInvoked;
             public bool textAssetMatchesPhysicalJson;
@@ -54,7 +54,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
             public string baselineSourceBuild = BaselineSourceBuild;
             public int shaderTextureCount, registryTextureCount, sourceResourceCount, baselineSourceResourceCount, runtimeInputCount;
             public int mainMaterialCount, totalMaterialCount, assignedAssetTextureBindings, sourceHeaderComparisons, sourceHeaderMismatches;
-            public string faceHighlightLabel, historicalCmmLabel;
+            public string faceHighlightLabel, cmmLabel;
             public string scope = "Actual Unity Editor AssetDatabase / ShaderUtil / production registry integration and temporary unsaved-material assignment/Undo. No OnGUI rendering, texture import, saved-material writes, GPU shader execution or final visual parity claim. Static CLI checks are separate.";
             public string[] shaderTextures, registryTextures;
             public List<FileIdentity> mainMaterialHashes = new List<FileIdentity>();
@@ -156,7 +156,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                 report.registryTextures = productionSlots.Select(slot => TextField(slot, "property"))
                     .OrderBy(name => name, StringComparer.Ordinal).ToArray();
                 report.registryTextureCount = report.registryTextures.Length;
-                Require(report.registryTextureCount == 22, report, "Expected the current 22 fixed character slots.");
+                Require(report.registryTextureCount == 15, report, "Expected fifteen native character slots; retired adapter slots must not return.");
                 Require(report.registryTextures.Distinct().Count() == report.registryTextures.Length, report, "Duplicate registry texture properties.");
 
                 Shader shader = Shader.Find(ShaderName);
@@ -169,6 +169,10 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                 report.shaderTextureCount = report.shaderTextures.Length;
                 Require(report.shaderTextures.SequenceEqual(report.registryTextures), report,
                     "ShaderUtil texture properties and production registry do not match exactly.");
+                Require(shader.FindPropertyIndex("_FaceSDFGooCenter") < 0 && shader.FindPropertyIndex("_HairRSMap") < 0
+                    && shader.FindPropertyIndex("_ClothBroadStrength") < 0 && shader.FindPropertyIndex("_FaceColorMask") < 0
+                    && shader.FindPropertyIndex("_SkinNative") < 0 && shader.FindPropertyIndex("_HairNative") < 0,
+                    report, "Historical adapter properties remain in the production shader.");
 
                 Type guiType = FindType("HoShader.ZMDURP.Editor.EndfieldShaderGUI");
                 report.shaderGuiTypeLoaded = typeof(ShaderGUI).IsAssignableFrom(guiType);
@@ -176,7 +180,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                 Require(report.shaderGuiTypeLoaded && report.shaderGuiInstanceCreated, report, "Production ShaderGUI could not be instantiated.");
                 var labels = guiType.GetField("Labels", BindingFlags.Static | BindingFlags.NonPublic)?.GetValue(null) as IDictionary;
                 if (labels?["_FaceLipMap"] is string[] highlightLabels) report.faceHighlightLabel = string.Join(" / ", highlightLabels);
-                if (labels?["_FaceColorMask"] is string[] cmmLabels) report.historicalCmmLabel = string.Join(" / ", cmmLabels);
+                if (labels?["_SDFMask"] is string[] cmmLabels) report.cmmLabel = string.Join(" / ", cmmLabels);
                 CheckTemporaryAssignment(shader, productionSlots, report);
 
                 string[] familyNames = { "Body", "Cloth", "Face", "Hair", "Eye", "Overlay" };

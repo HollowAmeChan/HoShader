@@ -6,14 +6,15 @@ using UnityEngine;
 
 namespace HoShader.ZMDURP.Editor
 {
-    /// <summary>Fixed slots; explicit staged assignment never guesses a resource from its filename.</summary>
+    /// <summary>Compact fixed slots; details and staged replacement are optional.</summary>
     internal sealed class EndfieldTextureControl
     {
         private readonly Dictionary<string, Texture> pending = new Dictionary<string, Texture>();
+        private readonly HashSet<string> expanded = new HashSet<string>();
         private string selectionKey = string.Empty, search = string.Empty;
         private int filter;
-        private bool details = true;
-        private string T(bool english, string zh, string en) => english ? en : zh;
+        private bool stageMode;
+        private static string T(bool english, string zh, string en) => english ? en : zh;
 
         internal void Draw(MaterialEditor editor, Dictionary<string, MaterialProperty> properties, bool english)
         {
@@ -24,89 +25,113 @@ namespace HoShader.ZMDURP.Editor
             catch (Exception error) { EditorGUILayout.HelpBox(error.Message, MessageType.Error); return; }
             int family = properties.TryGetValue("_MaterialType", out var type) && !type.hasMixedValue
                 ? Mathf.RoundToInt(type.floatValue) : -1;
-            EditorGUILayout.HelpBox(T(english,
-                "固定槽位由同一份纹理注册表维护。当前绑定只读；把资源放入候选后显式应用，可多选材质并撤销。此操作不修改纹理导入、ST、开关、关键词或渲染状态。缺槽不等于缺效果，关闭分支也可能保留原始资源。",
-                "Fixed slots share the maintained registry. Stage a candidate and apply explicitly, with multi-material Undo. Assignment preserves import settings, ST, toggles, keywords and render state. Empty or inactive slots do not by themselves indicate a missing effect."), MessageType.Info);
             using (new EditorGUILayout.HorizontalScope())
             {
-                search = EditorGUILayout.TextField(new GUIContent(T(english, "筛选槽位", "Find slot")), search);
-                if (GUILayout.Button("×", EditorStyles.miniButton, GUILayout.Width(24))) search = string.Empty;
+                search = EditorGUILayout.TextField(GUIContent.none, search, EditorStyles.toolbarSearchField);
+                if (!string.IsNullOrEmpty(search) && GUILayout.Button(new GUIContent("×", T(english, "清空筛选", "Clear filter")),
+                    EditorStyles.miniButton, GUILayout.Width(20))) search = string.Empty;
+                if (GUILayout.Button(T(english, "纹理表", "Registry"), EditorStyles.miniButton, GUILayout.Width(58)))
+                    EndfieldTextureRegistry.OpenDocument("TextureRegistry.md");
+                if (GUILayout.Button(T(english, "流程", "Workflow"), EditorStyles.miniButton, GUILayout.Width(english ? 65 : 42)))
+                    EndfieldTextureRegistry.OpenDocument("TextureWorkflow.md");
             }
             using (new EditorGUILayout.HorizontalScope())
             {
-                filter = GUILayout.Toolbar(filter, english ? new[] { "This family", "All slots", "Assigned" } : new[] { "当前家族", "全部固定槽", "已绑定" });
-                details = GUILayout.Toggle(details, T(english, "通道说明", "Details"), EditorStyles.miniButton, GUILayout.Width(72));
+                filter = GUILayout.Toolbar(filter, english ? new[] { "Family", "All", "Assigned" } : new[] { "当前家族", "全部槽位", "已绑定" }, EditorStyles.miniButton);
+                bool nextStage = GUILayout.Toggle(stageMode, new GUIContent(T(english, "批量替换", "Batch"),
+                    T(english, "先暂存替换，再统一应用；平时直接编辑当前绑定。", "Stage replacements and apply together; otherwise edit current bindings directly.")),
+                    EditorStyles.miniButton, GUILayout.Width(english ? 52 : 65));
+                // Preserve staged changes when hiding the batch controls.
+                if (nextStage != stageMode) stageMode = nextStage;
             }
-            using (new EditorGUILayout.HorizontalScope())
+            if (stageMode || pending.Count > 0)
             {
-                using (new EditorGUI.DisabledScope(pending.Count == 0))
+                using (new EditorGUILayout.HorizontalScope())
                 {
-                    if (GUILayout.Button(T(english, "应用全部候选", "Apply all candidates"))) Apply(editor, null);
-                    if (GUILayout.Button(T(english, "清空候选", "Clear candidates"))) pending.Clear();
+                    GUILayout.Label(T(english, "已暂存 ", "Staged ") + pending.Count, EditorStyles.miniLabel);
+                    GUILayout.FlexibleSpace();
+                    using (new EditorGUI.DisabledScope(pending.Count == 0))
+                    {
+                        if (GUILayout.Button(T(english, "应用", "Apply"), EditorStyles.miniButton, GUILayout.Width(54))) Apply(editor, null);
+                        if (GUILayout.Button(T(english, "撤回", "Discard"), EditorStyles.miniButton, GUILayout.Width(58))) pending.Clear();
+                    }
                 }
-                if (GUILayout.Button(T(english, "纹理表", "Registry"))) EndfieldTextureRegistry.OpenDocument("TextureRegistry.md");
-                if (GUILayout.Button(T(english, "资源流程", "Workflow"))) EndfieldTextureRegistry.OpenDocument("TextureWorkflow.md");
             }
-            int visible = 0;
+            EditorGUILayout.Space(3);
+            int visible = 0, applicable = 0;
             foreach (var slot in registry.slots)
             {
                 if (!editor.targets.OfType<Material>().Any(m => m.shader != null && m.shader.name == slot.shader)) continue;
                 if (!properties.TryGetValue(slot.property, out var property)) continue;
+                if (slot.AppliesTo(family)) applicable++;
                 if (filter == 0 && !slot.AppliesTo(family)) continue;
                 if (filter == 2 && !property.hasMixedValue && property.textureValue == null) continue;
-                string terms = slot.property + " " + slot.labelZh + " " + slot.labelEn + " " + string.Join(" ", slot.originalProperties ?? Array.Empty<string>());
+                string terms = slot.property + " " + slot.labelZh + " " + slot.labelEn + " " + slot.id + " "
+                    + slot.Channels(english) + " " + string.Join(" ", slot.originalProperties ?? Array.Empty<string>());
                 if (!string.IsNullOrWhiteSpace(search) && terms.IndexOf(search.Trim(), StringComparison.OrdinalIgnoreCase) < 0) continue;
-                visible++;
-                using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
-                {
-                    using (new EditorGUILayout.HorizontalScope())
-                    {
-                        EditorGUILayout.LabelField(new GUIContent(slot.id + "  " + slot.Label(english), slot.property), EditorStyles.boldLabel);
-                        GUILayout.Label(slot.colorSpace + " · " + Status(slot.status, english), EditorStyles.miniLabel, GUILayout.MaxWidth(185));
-                    }
-                    EditorGUILayout.SelectableLabel(slot.property + " ← " + string.Join(" / ", slot.originalProperties ?? Array.Empty<string>()), EditorStyles.miniLabel, GUILayout.Height(EditorGUIUtility.singleLineHeight));
-                    bool oldMixed = EditorGUI.showMixedValue;
-                    EditorGUI.showMixedValue = property.hasMixedValue;
-                    using (new EditorGUI.DisabledScope(true)) EditorGUILayout.ObjectField(T(english, "当前", "Current"), property.textureValue, typeof(Texture2D), false);
-                    EditorGUI.showMixedValue = oldMixed;
-                    bool staged = pending.TryGetValue(slot.id, out Texture candidate);
-                    EditorGUI.BeginChangeCheck();
-                    var selected = EditorGUILayout.ObjectField(T(english, "候选", "Candidate"), candidate, typeof(Texture2D), false) as Texture;
-                    if (EditorGUI.EndChangeCheck()) pending[slot.id] = selected;
-                    using (new EditorGUILayout.HorizontalScope())
-                    {
-                        if (GUILayout.Button(T(english, "候选设为空", "Stage empty"), EditorStyles.miniButton)) pending[slot.id] = null;
-                        using (new EditorGUI.DisabledScope(!staged))
-                        {
-                            if (GUILayout.Button(T(english, "撤回候选", "Discard"), EditorStyles.miniButton)) pending.Remove(slot.id);
-                            if (GUILayout.Button(T(english, "应用此槽", "Apply slot"), EditorStyles.miniButton)) Apply(editor, slot.id);
-                        }
-                    }
-                    if (staged && candidate == null) EditorGUILayout.LabelField(T(english, "已暂存：清除此槽", "Staged: clear this slot"), EditorStyles.miniLabel);
-                    if (details)
-                    {
-                        EditorGUILayout.LabelField(slot.Channels(english), EditorStyles.wordWrappedMiniLabel);
-                        EditorGUILayout.LabelField(slot.Sampling(english), EditorStyles.wordWrappedMiniLabel);
-                        if (!string.IsNullOrEmpty(slot.Notes(english))) EditorGUILayout.LabelField(slot.Notes(english), EditorStyles.wordWrappedMiniLabel);
-                        string warning = EndfieldTextureRegistry.InspectImport(staged ? candidate : property.textureValue, slot, english);
-                        if (!string.IsNullOrEmpty(warning)) EditorGUILayout.HelpBox(warning, MessageType.Warning);
-                        Texture shown = staged ? candidate : property.textureValue;
-                        if (shown != null) EditorGUILayout.LabelField(shown.width + " × " + shown.height + " · " + shown.graphicsFormat
-                            + (shown is Texture2D texture2D ? " · mips " + texture2D.mipmapCount : string.Empty), EditorStyles.miniLabel);
-                    }
-                }
+                DrawSlot(editor, property, slot, english, ref visible);
             }
-            EditorGUILayout.LabelField(T(english, "显示 ", "Showing ") + visible + " / " + registry.slots.Length, EditorStyles.miniLabel);
-            EditorGUILayout.HelpBox(T(english,
-                "相机深度、AO、角色阴影、Rim 遮挡和 Overlay 接收器属于同帧 Feature 输入，由组件发布，不可拖入这些材质槽。注册表另列 runtimeInputs。中控的颜色空间检查不是 payload / 全 mip 哈希验收。",
-                "Camera depth, AO, character shadows, Rim occlusion and Overlay receivers are current-frame Feature inputs published by components, not assignable material slots. They are listed separately as runtimeInputs. Import hints are not payload or full-mip hash validation."), MessageType.None);
+            if (visible == 0) EditorGUILayout.LabelField(T(english, "没有匹配的贴图槽位", "No matching texture slots"), EditorStyles.centeredGreyMiniLabel);
+            EditorGUILayout.Space(4);
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                GUILayout.Label(T(english, "显示 ", "Showing ") + visible + " / " + registry.slots.Length
+                    + T(english, "  ·  当前家族 ", "  ·  Family ") + applicable, EditorStyles.miniLabel);
+                GUILayout.FlexibleSpace();
+                GUILayout.Label(EndfieldInspectorUI.Info(T(english,
+                    "展开箭头查看通道与采样，悬浮槽名查看完整说明。空槽或关闭分支不等于缺效果。相机深度、AO、角色阴影与 Rim 由 Feature 发布，不是可拖入的材质槽。",
+                    "Expand a row for channels and sampling, or hover its label. Empty/inactive slots need not mean missing effects. Camera depth, AO, shadows and Rim are Feature inputs, not material slots.")),
+                    GUILayout.Width(18), GUILayout.Height(18));
+            }
         }
 
-        private static string Status(string status, bool english)
+        private void DrawSlot(MaterialEditor editor, MaterialProperty property, EndfieldTextureRegistry.Slot slot, bool english, ref int visible)
         {
-            if (status == "source-verified") return english ? "Source verified" : "原生已核对";
-            if (status == "source-optional") return english ? "Optional source branch" : "原生可选分支";
-            return english ? "Compatibility adapter" : "兼容适配";
+            bool open = expanded.Contains(slot.id), staged = pending.TryGetValue(slot.id, out Texture candidate);
+            Texture shown = staged ? candidate : property.textureValue;
+            string warning = EndfieldTextureRegistry.InspectImport(shown, slot, english);
+            string tooltip = slot.property + " ← " + string.Join(" / ", slot.originalProperties ?? Array.Empty<string>())
+                + "\n" + slot.Channels(english) + "\n" + slot.Sampling(english) + "\n" + slot.Notes(english);
+            if (!string.IsNullOrEmpty(warning)) tooltip += "\n\n" + warning;
+            // A rect-based ObjectField keeps the texture thumbnail to one line.
+            Rect row = EndfieldInspectorUI.Row(ref visible, 22);
+            Rect arrow = new Rect(row.x, row.y + 2, 15, 18);
+            bool nextOpen = EditorGUI.Foldout(arrow, open, GUIContent.none);
+            if (nextOpen != open) { if (nextOpen) expanded.Add(slot.id); else expanded.Remove(slot.id); open = nextOpen; }
+            Rect idRect = new Rect(row.x + 16, row.y + 2, 26, 18);
+            GUI.Label(idRect, new GUIContent(staged ? "●" : slot.id, staged ? T(english, "已暂存替换", "Staged replacement") : slot.property), EditorStyles.centeredGreyMiniLabel);
+            float labelWidth = Mathf.Clamp(row.width * .37f, 75, 168);
+            Rect label = new Rect(idRect.xMax + 3, row.y + 2, labelWidth, 18);
+            GUI.Label(label, new GUIContent(slot.Label(english), tooltip), EditorStyles.label);
+            Rect field = new Rect(label.xMax + 3, row.y + 2, Mathf.Max(25, row.xMax - label.xMax - 24), 18);
+            Rect info = new Rect(row.xMax - 18, row.y + 2, 18, 18);
+            if (!string.IsNullOrEmpty(warning))
+            {
+                GUIContent icon = EditorGUIUtility.IconContent("console.warnicon.sml");
+                GUI.Label(info, new GUIContent(icon.image, warning));
+            }
+            else GUI.Label(info, EndfieldInspectorUI.Info(tooltip));
+            bool mixed = EditorGUI.showMixedValue;
+            EditorGUI.showMixedValue = !staged && property.hasMixedValue;
+            EditorGUI.BeginChangeCheck();
+            Texture selected = EditorGUI.ObjectField(field, GUIContent.none, shown, typeof(Texture2D), false) as Texture;
+            if (EditorGUI.EndChangeCheck())
+            {
+                pending[slot.id] = selected;
+                if (!stageMode) Apply(editor, slot.id);
+            }
+            EditorGUI.showMixedValue = mixed;
+            if (!open) return;
+            using (new EditorGUILayout.VerticalScope(EndfieldInspectorUI.SectionBody))
+            {
+                EditorGUILayout.SelectableLabel(slot.property + "  ·  " + slot.colorSpace, EditorStyles.miniLabel, GUILayout.Height(18));
+                EditorGUILayout.LabelField(slot.Channels(english), EditorStyles.wordWrappedMiniLabel);
+                EditorGUILayout.LabelField(slot.Sampling(english), EditorStyles.wordWrappedMiniLabel);
+                if (!string.IsNullOrEmpty(slot.Notes(english))) EditorGUILayout.LabelField(slot.Notes(english), EditorStyles.wordWrappedMiniLabel);
+                if (!string.IsNullOrEmpty(warning)) EditorGUILayout.HelpBox(warning, MessageType.Warning);
+                if (shown != null) EditorGUILayout.LabelField(shown.width + " × " + shown.height + " · " + shown.graphicsFormat
+                    + (shown is Texture2D texture2D ? " · mips " + texture2D.mipmapCount : string.Empty), EditorStyles.miniLabel);
+            }
         }
 
         private void Apply(MaterialEditor editor, string onlySlot)

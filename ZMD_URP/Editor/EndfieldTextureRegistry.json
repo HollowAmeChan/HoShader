@@ -15,8 +15,8 @@
     {
       "id": "T01",
       "property": "_BaseMap",
-      "labelZh": "基础色 / Overlay 数据",
-      "labelEn": "Base / Overlay data",
+      "labelZh": "基础色 / 遮罩",
+      "labelEn": "Base / mask",
       "families": [
         0,
         1,
@@ -53,8 +53,8 @@
     {
       "id": "T02",
       "property": "_BumpMap",
-      "labelZh": "原生法线 / 头发双法线",
-      "labelEn": "Native / split hair normal",
+      "labelZh": "法线 / 双法线",
+      "labelEn": "Normal / split",
       "families": [
         0,
         1,
@@ -78,8 +78,7 @@
       ],
       "consumers": [
         "EndfieldInput.hlsl",
-        "EndfieldHair.hlsl",
-        "EndfieldLighting.hlsl"
+        "EndfieldHair.hlsl"
       ],
       "notesZh": "原生 RG/BA 用 Default 线性导入。Unity NormalMap 或转为双通道会破坏 HN.BA；源 BC5 的隐式 A=1。",
       "notesEn": "Raw RG/BA requires Default linear data. Unity NormalMap import / two-channel re-encoding destroys HN.BA. BC5 source has implicit A=1.",
@@ -89,8 +88,8 @@
     {
       "id": "T03",
       "property": "_PackedMap",
-      "labelZh": "P 材质打包数据",
-      "labelEn": "Packed material data",
+      "labelZh": "P 材质数据",
+      "labelEn": "Packed P",
       "families": [
         1,
         3
@@ -119,8 +118,8 @@
     {
       "id": "T04",
       "property": "_DiffRampMap",
-      "labelZh": "RD 漫反射色带",
-      "labelEn": "RD diffuse ramp",
+      "labelZh": "RD 漫反射",
+      "labelEn": "Diffuse RD",
       "families": [
         0,
         1,
@@ -155,8 +154,8 @@
     {
       "id": "T05",
       "property": "_SpecRampMap",
-      "labelZh": "RS 高光查找图",
-      "labelEn": "RS specular lookup",
+      "labelZh": "RS 高光",
+      "labelEn": "Specular RS",
       "families": [
         1,
         3
@@ -188,8 +187,8 @@
     {
       "id": "T06",
       "property": "_SkinShadowLUT",
-      "labelZh": "皮肤颜色 LUT",
-      "labelEn": "Skin color LUT",
+      "labelZh": "皮肤 LUT",
+      "labelEn": "Skin LUT",
       "families": [
         0,
         2,
@@ -219,8 +218,8 @@
     {
       "id": "T07",
       "property": "_SDFMask",
-      "labelZh": "面部 CMM（原生主槽）",
-      "labelEn": "Face CMM (native slot)",
+      "labelZh": "面部 CMM",
+      "labelEn": "Face CMM",
       "families": [
         2
       ],
@@ -242,16 +241,16 @@
         "EndfieldSkin.hlsl",
         "EndfieldLighting.hlsl"
       ],
-      "notesZh": "原生主槽是 _SDFMask，不能用历史 _FaceColorMask 副本替代。当前源为 BC7 Linear、256×256、9 级 authored mip。",
-      "notesEn": "Do not replace with the historical _FaceColorMask duplicate. BC7 linear 256×256/9 authored mips in the selected build.",
+      "notesZh": "原生 CMM 唯一主槽。当前源为 BC7 Linear、256×256、9 级 authored mip。",
+      "notesEn": "The native CMM slot. Current source: BC7 Linear, 256×256, 9 authored mips.",
       "scaleOffset": false,
       "shader": "HoShader/Endfield/URP/Character"
     },
     {
       "id": "T08",
       "property": "_SDFLightmap",
-      "labelZh": "面部多通道 SDF",
-      "labelEn": "Face multichannel SDF",
+      "labelZh": "面部 SDF",
+      "labelEn": "Face SDF",
       "families": [
         2
       ],
@@ -261,8 +260,8 @@
       "colorSpace": "Linear",
       "channelsZh": "RG 进入 wrapped-grade/次级 Rim 门控；B 构造原漫反射法线；A 用于 punctual face 主方向 SDF。",
       "channelsEn": "RG: wrapped-grade/secondary-rim gates. B: source diffuse-normal construction. A: directional SDF used by punctual face context.",
-      "samplingZh": "原生：线性 Clamp、固定 LOD0；历史适配有独立的通道解法。",
-      "samplingEn": "Native: linear clamp, explicit LOD0. Historical adapter has its own channel solver.",
+      "samplingZh": "原生：线性 Clamp、固定 LOD0。",
+      "samplingEn": "Native: linear clamp, fixed LOD0.",
       "status": "source-verified",
       "evidence": [
         "Archive/2026-11/SurfaceChannelCoverage.md",
@@ -281,8 +280,8 @@
     {
       "id": "T09",
       "property": "_FaceLipMap",
-      "labelZh": "原生 Highlight RGB（历史槽名）",
-      "labelEn": "Native Highlight RGB (stable ABI)",
+      "labelZh": "面部高光",
+      "labelEn": "Face highlight",
       "families": [
         2
       ],
@@ -301,19 +300,18 @@
         "Archive/2026-11/NativeSurfaceMipBiasContract.md"
       ],
       "consumers": [
-        "EndfieldSkin.hlsl",
-        "EndfieldLighting.hlsl"
+        "EndfieldSkin.hlsl"
       ],
-      "notesZh": "底层槽名为历史 ABI；原生不是只取 R 的唇部遮罩，不要转灰度。",
-      "notesEn": "The stable property name is historical; native use is not a red-only lip mask. Do not convert to grayscale.",
+      "notesZh": "完整 RGB 数据，不是单通道唇部遮罩；不要转灰度。",
+      "notesEn": "Full RGB data, not a single-channel lip mask; do not convert to grayscale.",
       "scaleOffset": false,
       "shader": "HoShader/Endfield/URP/Character"
     },
     {
       "id": "T10",
       "property": "_EmotionMap",
-      "labelZh": "表情图集 2×2",
-      "labelEn": "Emotion atlas 2×2",
+      "labelZh": "表情图集",
+      "labelEn": "Emotion atlas",
       "families": [
         2
       ],
@@ -342,8 +340,8 @@
     {
       "id": "T11",
       "property": "_HairStrokeMap",
-      "labelZh": "头发 Stroke 位移",
-      "labelEn": "Hair stroke shift",
+      "labelZh": "Stroke 位移",
+      "labelEn": "Stroke shift",
       "families": [
         3
       ],
@@ -351,8 +349,8 @@
         "_StrokeMap"
       ],
       "colorSpace": "Linear",
-      "channelsZh": "原生 R 为各向异性位移；历史适配还读其他通道。它与高光 Line 是两条独立分支。",
-      "channelsEn": "Native R: anisotropic shift; historical adapter also reads other channels. Separate from specular Line.",
+      "channelsZh": "R 为各向异性位移；与高光 Line 是两条独立分支。",
+      "channelsEn": "R shifts anisotropy; Stroke and specular Line are independent branches.",
       "samplingZh": "保留源 ST；当前女管原生变体 StrokeOn=0，关闭分支不等于绑定缺失。",
       "samplingEn": "Source ST retained; selected Endminf native variant has StrokeOn=0. Inactive branch is not a missing binding.",
       "status": "source-optional",
@@ -361,8 +359,7 @@
         "Archive/2026-11/HairCoreNativeAudit.md"
       ],
       "consumers": [
-        "EndfieldHair.hlsl",
-        "EndfieldLighting.hlsl"
+        "EndfieldHair.hlsl"
       ],
       "notesZh": "可选原槽不表示所有关闭的 Stroke 变体已独立验证。",
       "notesEn": "Optional-source status does not claim all disabled Stroke variants are independently verified.",
@@ -372,8 +369,8 @@
     {
       "id": "T12",
       "property": "_HairLineMap",
-      "labelZh": "头发 Line 调制",
-      "labelEn": "Hair line modulation",
+      "labelZh": "Line 线条",
+      "labelEn": "Specular line",
       "families": [
         3
       ],
@@ -392,8 +389,7 @@
         "Archive/2026-11/HairCoreNativeAudit.md"
       ],
       "consumers": [
-        "EndfieldHair.hlsl",
-        "EndfieldLighting.hlsl"
+        "EndfieldHair.hlsl"
       ],
       "notesZh": "当前女管 scale=(6,1)、offset=(1,0)，不能推广为所有角色的通用 ST。",
       "notesEn": "Selected Endminf scale=(6,1), offset=(1,0); do not generalize that ST to every character.",
@@ -403,8 +399,8 @@
     {
       "id": "T13",
       "property": "_EyeMatcap",
-      "labelZh": "虹膜 MatCap RGBA",
-      "labelEn": "Iris MatCap RGBA",
+      "labelZh": "虹膜 MatCap",
+      "labelEn": "Iris MatCap",
       "families": [
         4
       ],
@@ -435,8 +431,8 @@
     {
       "id": "T14",
       "property": "_EmissionMap",
-      "labelZh": "自发光 RGB",
-      "labelEn": "Emission RGB",
+      "labelZh": "自发光",
+      "labelEn": "Emission",
       "families": [
         0,
         1,
@@ -469,8 +465,8 @@
     {
       "id": "T15",
       "property": "_OutlineMask",
-      "labelZh": "轮廓 Pass 遮罩",
-      "labelEn": "Outline-pass mask",
+      "labelZh": "轮廓遮罩",
+      "labelEn": "Outline mask",
       "families": [
         0,
         1,
@@ -496,198 +492,6 @@
       ],
       "notesZh": "完整源 Outline Pass 仍是独立审核边界，Forward 纹理槽覆盖不是 Outline 验证。",
       "notesEn": "The full source Outline pass remains a separate audit boundary; a Forward slot-coverage count is not Outline validation.",
-      "scaleOffset": false,
-      "shader": "HoShader/Endfield/URP/Character"
-    },
-    {
-      "id": "T16",
-      "property": "_ClearCoatMap",
-      "labelZh": "清漆兼容遮罩",
-      "labelEn": "Clear-coat compatibility mask",
-      "families": [
-        1
-      ],
-      "originalProperties": [
-        "_ClearCoatMask"
-      ],
-      "colorSpace": "Linear",
-      "channelsZh": "当前通用适配读取 R×ClearCoatMask；所选女管 Forward 不构成完整原生清漆验证。",
-      "channelsEn": "Current generic adapter R×ClearCoatMask; selected Endminf Forward does not establish complete source clear-coat parity.",
-      "samplingZh": "当前适配：固定 LOD0、使用高光色带 sampler。",
-      "samplingEn": "Current adapter: explicit LOD0, specular-ramp sampler.",
-      "status": "compatibility",
-      "evidence": [
-        "Archive/2026-11/SurfaceChannelCoverage.md"
-      ],
-      "consumers": [
-        "EndfieldLighting.hlsl"
-      ],
-      "notesZh": "",
-      "notesEn": "",
-      "scaleOffset": false,
-      "shader": "HoShader/Endfield/URP/Character"
-    },
-    {
-      "id": "T17",
-      "property": "_FaceColorMask",
-      "labelZh": "历史 CMM 副本 / 调试",
-      "labelEn": "Historical CMM copy / debug",
-      "families": [
-        2
-      ],
-      "originalProperties": [],
-      "colorSpace": "Linear",
-      "channelsZh": "当前兼容分支读取 A 做加性面部 Rim；调试视图读取 RGB；原材质导入器可能把 CMM 镜像到此槽。",
-      "channelsEn": "Current compatibility branch reads A for an additive face rim; debug mode reads RGB. Original-material importer may mirror CMM here.",
-      "samplingZh": "历史分支固定 LOD0；原生 CMM 主路径使用 _SDFMask。",
-      "samplingEn": "Historical branch: explicit LOD0. Native primary CMM uses _SDFMask instead.",
-      "status": "compatibility",
-      "evidence": [
-        "Archive/2026-11/SurfaceChannelCoverage.md",
-        "Archive/2026-11/SkinNativeAudit.md"
-      ],
-      "consumers": [
-        "EndfieldLighting.hlsl"
-      ],
-      "notesZh": "相同资源副本不证明这条历史公式就是原生。",
-      "notesEn": "Mirrored resource identity is not evidence that this historical formula is native.",
-      "scaleOffset": false,
-      "shader": "HoShader/Endfield/URP/Character"
-    },
-    {
-      "id": "T18",
-      "property": "_FaceHighlightMap",
-      "labelZh": "历史艺术化面部高光",
-      "labelEn": "Historical artistic face highlight",
-      "families": [
-        2
-      ],
-      "originalProperties": [],
-      "colorSpace": "Linear",
-      "channelsZh": "R 为通用半角向量高光遮罩，不是原生 Highlight RGB 路径。",
-      "channelsEn": "R: generic half-vector highlight mask. This is not the original Highlight RGB path.",
-      "samplingZh": "历史分支固定 LOD0。",
-      "samplingEn": "Historical branch: explicit LOD0.",
-      "status": "compatibility",
-      "evidence": [
-        "Archive/2026-11/SkinNativeAudit.md"
-      ],
-      "consumers": [
-        "EndfieldLighting.hlsl"
-      ],
-      "notesZh": "",
-      "notesEn": "",
-      "scaleOffset": false,
-      "shader": "HoShader/Endfield/URP/Character"
-    },
-    {
-      "id": "T19",
-      "property": "_HairHighlightMap",
-      "labelZh": "历史发束遮罩",
-      "labelEn": "Historical strand mask",
-      "families": [
-        3
-      ],
-      "originalProperties": [],
-      "colorSpace": "Linear",
-      "channelsZh": "R 为兼容发束/高光遮罩；原生 Hair 使用原各向异性、Line 和 RS 输入。",
-      "channelsEn": "R: compatibility strand/specular mask; native Hair uses original anisotropy/Line/RS inputs instead.",
-      "samplingZh": "历史分支固定 LOD0。",
-      "samplingEn": "Historical branch: explicit LOD0.",
-      "status": "compatibility",
-      "evidence": [
-        "Archive/2026-11/HairCoreNativeAudit.md",
-        "Archive/2026-11/SurfaceChannelCoverage.md"
-      ],
-      "consumers": [
-        "EndfieldLighting.hlsl"
-      ],
-      "notesZh": "",
-      "notesEn": "",
-      "scaleOffset": false,
-      "shader": "HoShader/Endfield/URP/Character"
-    },
-    {
-      "id": "T20",
-      "property": "_HairSpecularLUT",
-      "labelZh": "历史头发高光 LUT",
-      "labelEn": "Historical hair specular LUT",
-      "families": [
-        3
-      ],
-      "originalProperties": [],
-      "colorSpace": "Linear",
-      "channelsZh": "RGB 为兼容高光查找；原生 RS 是 _SpecRampMap，不按名字假定相同。",
-      "channelsEn": "RGB: compatibility highlight lookup. Native RS is _SpecRampMap; do not bind the same name by assumption.",
-      "samplingZh": "历史分支固定 LOD0。",
-      "samplingEn": "Historical branch: explicit LOD0.",
-      "status": "compatibility",
-      "evidence": [
-        "Archive/2026-11/HairCoreNativeAudit.md",
-        "Archive/2026-11/SurfaceChannelCoverage.md"
-      ],
-      "consumers": [
-        "EndfieldLighting.hlsl"
-      ],
-      "notesZh": "",
-      "notesEn": "",
-      "scaleOffset": false,
-      "shader": "HoShader/Endfield/URP/Character"
-    },
-    {
-      "id": "T21",
-      "property": "_HairRSMap",
-      "labelZh": "历史 Kajiya LUT",
-      "labelEn": "Historical Kajiya LUT",
-      "families": [
-        3
-      ],
-      "originalProperties": [],
-      "colorSpace": "Linear",
-      "channelsZh": "RGB 为兼容 Kajiya 响应/调试；原生 RS 使用 _SpecRampMap，查询坐标合同不同。",
-      "channelsEn": "RGB: compatibility Kajiya response/debug. Native RS is _SpecRampMap and has a different coordinate contract.",
-      "samplingZh": "历史分支固定 LOD0。",
-      "samplingEn": "Historical branch: explicit LOD0.",
-      "status": "compatibility",
-      "evidence": [
-        "Archive/2026-11/HairCoreNativeAudit.md",
-        "Archive/2026-11/SurfaceChannelCoverage.md"
-      ],
-      "consumers": [
-        "EndfieldLighting.hlsl"
-      ],
-      "notesZh": "",
-      "notesEn": "",
-      "scaleOffset": false,
-      "shader": "HoShader/Endfield/URP/Character"
-    },
-    {
-      "id": "T22",
-      "property": "_MatcapMap",
-      "labelZh": "通用 MatCap 适配",
-      "labelEn": "Generic MatCap adapter",
-      "families": [
-        0,
-        1,
-        2,
-        3,
-        4
-      ],
-      "originalProperties": [],
-      "colorSpace": "Source",
-      "channelsZh": "RGB×MatcapColor×MatcapStrength 的通用加性分支，不等于原生 Iris MatCap RGBA。",
-      "channelsEn": "RGB×MatcapColor×MatcapStrength, generic additive branch. Unrelated to native Iris MatCap RGBA.",
-      "samplingZh": "通用隐式采样，使用 URP bias；未建立原程序身份。",
-      "samplingEn": "Generic implicit sample with URP bias; source identity not established.",
-      "status": "compatibility",
-      "evidence": [
-        "Archive/2026-11/SurfaceChannelCoverage.md"
-      ],
-      "consumers": [
-        "EndfieldLighting.hlsl"
-      ],
-      "notesZh": "",
-      "notesEn": "",
       "scaleOffset": false,
       "shader": "HoShader/Endfield/URP/Character"
     }
@@ -1473,5 +1277,14 @@
         }
       ]
     }
+  ],
+  "retiredSlotIds": [
+    "T16",
+    "T17",
+    "T18",
+    "T19",
+    "T20",
+    "T21",
+    "T22"
   ]
 }

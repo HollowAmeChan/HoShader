@@ -90,7 +90,7 @@ dotnet run --project tools/EndfieldTexturePayloadExporter -c Release -- `
 
 ## 6. 固定槽、ST、keyword 与实际消费
 
-在 Shader Inspector 的“贴图中控”页，按固定 ID / property 放入候选，再逐槽或批量显式应用。支持多选与 Undo；不按后缀自动搜索，不因某一角色的文件名相似而跨角色猜绑定。中控仅修改指定 texture 引用，保留 ST、导入、开关、keyword、queue、深度与 Pass 状态。
+在 Shader Inspector 的“贴图中控”页，每个固定槽默认只占一行：ID、用途名称、当前绑定。悬浮槽名查看通道/用法，展开左侧箭头查看采样与导入详情。直接拖入贴图即可修改绑定；需要统一确认时开启“批量替换”，暂存后应用或撤回。筛选保留当前家族、全部槽位、已绑定和文本检索。支持多选与 Undo，不猜测资源名称或跨角色绑定。中控只改 texture 引用，保留 ST、导入、开关、keyword、queue、深度与 Pass 状态。
 
 真正的原材质导入仍由 DTO 精确映射，包括：
 
@@ -99,8 +99,8 @@ dotnet run --project tools/EndfieldTexturePayloadExporter -c Release -- `
 | `_MetallicGlossMap` | `_PackedMap` | Hair 与 Cloth 的 R/A 语义不同 |
 | `_SplitNormalMap` | `_BumpMap` | 头发四通道 HN，不与 generic Bump 混绑 |
 | `_ShadowLutTex` | `_SkinShadowLUT` | **该 skin LUT 是 BC7 sRGB**；与 post linear log LUT 不同 |
-| `_SDFMask` | `_SDFMask` | 原生 CMM 主槽；`_FaceColorMask` 是历史副本/调试槽 |
-| `_HighlightMap` | `_FaceLipMap` | 历史 ABI 名；原生消费完整 RGB 与 XY view offset |
+| `_SDFMask` | `_SDFMask` | 唯一原生 CMM 槽；历史副本槽已删除 |
+| `_HighlightMap` | `_FaceLipMap` | 面板显示“面部高光 RGB”；消费完整 RGB 与 XY view offset |
 | `_LineMap` / `_StrokeMap` | `_HairLineMap` / `_HairStrokeMap` | 相互独立；Line 有独立 ST 和无 mip bias 采样 |
 | `_MatcapTex` | `_EyeMatcap` | 保留 RGBA，非通用 `_MatcapMap` |
 
@@ -131,4 +131,4 @@ python ZMD_URP/Tools~/texture_registry.py --refresh-source `
 
 它检查固定槽覆盖、重复键、源码消费者、证据链接和表格同步，**不声称** GPU 分支执行、全 mip 导入或最终图像一致。真实预览仍需 Unity 6000.3.15f1 在唯一工程的普通默认启动与 Player 中确认，保护现有 AO/DoF/Overlay/阴影/Rim/MC1。
 
-参考的 HoLilToon 中控实现是本地 `lilTextureSearchGUI.cs` / `lilNextInspectorGUI.cs` 的“槽位、当前、候选、应用、导入检查”交互结构。本包独立实现固定槽，没有复制其自动文件名匹配算法；不隐藏原始材质 ABI 或历史适配来源。
+参考本地 HoLilToon 的贴图总览，以及相邻 HoShader 包的紧凑属性行与 T/ST 按钮。本包独立实现固定槽列表，没有复制自动文件名匹配算法。15 个有效槽的来源、通道和用途统一由注册表维护；T16–T22 的历史近似槽已退役，不重复分配。

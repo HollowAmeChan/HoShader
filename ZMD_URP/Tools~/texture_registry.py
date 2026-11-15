@@ -52,6 +52,9 @@ def validate(document: dict) -> list[str]:
     if document.get("schemaVersion") != 1:
         return ["Unsupported registry schemaVersion"]
     slots = document.get("slots", [])
+    retired = document.get("retiredSlotIds", [])
+    if len(set(retired)) != len(retired):
+        errors.append("Duplicate retired slot IDs")
     ids, bindings = set(), set()
     targets = {shader["name"]: shader["path"] for shader in document.get("shaders", [])}
     registered: dict[str, set[str]] = {name: set() for name in targets}
@@ -60,6 +63,8 @@ def validate(document: dict) -> list[str]:
         if slot.get("id") in ids or identity in bindings:
             errors.append(f"Duplicate slot: {slot.get('id')} {identity}")
         ids.add(slot.get("id"))
+        if slot.get("id") in retired:
+            errors.append(f"Retired slot ID cannot be reused: {slot.get('id')}")
         bindings.add(identity)
         for field in ("id", "shader", "property", "labelZh", "labelEn", "channelsZh", "channelsEn", "samplingZh", "samplingEn", "colorSpace", "status"):
             if not slot.get(field):
@@ -125,7 +130,7 @@ def cell(value: str) -> str:
 def render(document: dict) -> str:
     lines = ["# ZMD 材质纹理注册表", "", f"更新：{document['revision']}。由 `Editor/EndfieldTextureRegistry.json` 生成；请修改 JSON 后运行 `Tools~/texture_registry.py --write`。Inspector 贴图中控直接读取同一份 JSON。", "",
              "稳定槽 ID 与 Shader property 是长期维护键；文件名仅为来源信息，禁止按后缀猜测绑定。原始资源不随 UPM 分发。当前数据取自 build `" + document['sourceBuild'] + "`，跨角色扩展必须重新核对原材质、选中变体与纹理 sidecar。", "",
-             "`source-verified`：当前选中原程序的槽/通道消费已核对，不表示最终画面完全一致。`source-optional`：原始可选槽或独立 Pass，当前分支关闭或验证边界独立。`compatibility`：当前通用/历史适配路径，不能作为原生公式依据。", "",
+             "`source-verified`：当前选中原程序的槽/通道消费已核对，不表示最终画面完全一致。`source-optional`：原始可选槽或独立 Pass，当前分支关闭或验证边界独立。当前仅保留 15 个有源数据消费者的槽；T16–T22 历史近似槽已退役，ID 不再复用。", "",
              "## 固定材质槽", "", "| ID / 当前槽 | 原槽 / 家族 | 颜色空间 / 证据 | RGBA 与作用 | 采样与边界 |", "|---|---|---|---|---|"]
     for slot in document["slots"]:
         families = "/".join(document["families"][i] for i in slot["families"])
