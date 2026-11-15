@@ -206,3 +206,29 @@ Runtime路径相对UPM包，其余路径相对 `Tests~/ZMD_URP/`。检查器入�
 | 共同160-byte DoF source payload | `44F33563AEA9B36BD44199BF38A6F952D9AC5238AC15DCF735F07A3DA0885891` |
 
 原始bundle、完整程序及反汇编仅保留在隔离Research，不随UPM包分发。
+
+### Production Graph.Record 107-117: actual controlled GPU acceptance
+
+`Runtime/EndfieldNativeDepthOfFieldGraph.cs` now owns 14 unique exact-format targets, five compute clones and the explicit constant buffers. Each `Record` appends the original 11 kernels to one caller-owned CommandBuffer. It directly binds prior producer objects, retains the same 112/114 UAV, and reuses the same external scene at 108/117. Runtime code performs no texture upload, copy, readback, file access, hashing or command-buffer execution. All six external inputs remain caller-owned.
+
+The first actual Graph v1 attempt stopped during construction: Unity reported `Sample=false` for `B10G11R11_UFloatPack32`, so the composite capability gate rejected it before any formal Record or dispatch. A separate storage probe recorded all capability queries and created 16 exact textures over four formats, two sizes and Point/Trilinear sampler properties. Only packed R11 had the query discrepancy; LoadStore and every actual descriptor remained exact. The prior continuous-chain GPU checks had already exercised packed-R11 sampling with exact original-DXBC output parity. Graph v2 therefore permits this one Sample-query exception only for packed R11 on D3D11; it still requires LoadStore, exact format creation, the D3D11 constructor guard and all descriptor/sampler checks. Other formats still require Sample support. The sole Runtime source delta is retained in the v2 manifest. All 125 v1 source/compiler/preparation/failed-output files were byte-frozen before preparing v2.
+
+On 2026-11-15, Unity 6000.3.15f1 / D3D11 / Linear / RTX 4060 executed six actual production Graph.Record chains: six Record calls, six CommandBuffer executions, 66 formal dispatches and 90 outputs. Independent Python inspection verified all 2,119,680 raw bytes against the unchanged original-DXBC expected payloads, all 1,207,296 decoded components and CSV rows, and 90 all-zero XOR files. It also checked 162 saved GPU binding payloads, 120 direct producer object identities, six same-UAV 112/114 aliases, six same-scene 108/117 reuses, and 4,804 changed alpha texels with all seeded RGB bits retained. The 825 frozen earlier identities and all five compute/meta pairs remained unchanged; Unity reported no compiler messages.
+
+The checker additionally verified 24 invalid source/history/size/alias Records emitted no GPU commands, 36 final external readbacks preserved caller pixels, and 84 graph-owned targets across six disposed graphs. Its 168 diagnostic GPU snapshot copies belong to the checker, not the graph, and use an independently calibrated same-format GPU-copy path covering all 63,488 finite-half bit patterns in 66,820 components. In-place output 112 was snapshotted before 114 changed it.
+
+This closes the production command scheduler under the six controlled input/profile cases. Depth and motion still use explicit normalized RGBA32F stand-ins, previous-scene/CoC are synthetic controls, and the original live sampler creation descriptors remain unknown. Native depth/R10 input transport, per-camera temporal history, optional RendererFeature scheduling, dynamic constants and real-scene visual parity require separate evidence; this checkpoint does not accept those boundaries.
+
+| Production Graph evidence (paths below `Tests~/ZMD_URP/` except Runtime) | SHA256 |
+|---|---|
+| `Runtime/EndfieldNativeDepthOfFieldGraph.cs` | `504CC32230B9C4077085B70671C887817CA47AD5DEE282283F41CB71BF505A1F` |
+| `Editor/EndfieldNativeDepthOfFieldGraphChecks.cs` | `7E85D1CB656C0EF3BF52A0F5C9092029CD8CDCA24A6B14B1B7CC390D8F37577F` |
+| `Research/NativeDoFGraphCheckpoint_20261115/Frozen-v1-100130/freeze-index.json` | `CF7AD0854760C8282A67D92D1D442B5645C575E7C2D5D5111FE0328E274B4F04` |
+| `UnityProject/TestResults/NativeDoFStorageProbe-20261115-101058-810-v1/native-dof-storage-probe.json` | `A12E17E71E5CFF211A4D048BC78A40203C59B9A723ED93AD9A5D5732AE0F6A16` |
+| `Research/NativeDoFGraphCheckpoint_20261115/StorageProbe-v1/unity-101058-independent-audit-v1.json` | `4C9CBA854823273CF438A201AB2AFE5F851BA7BEF39A952AFAAF1E61B8BFBF5C` |
+| `Research/NativeDoFGraphCheckpointV2_20261115/dof-graph-unity-manifest.json` | `E4CC0531EAE0D59A082137FEBD2040DA1E16AABA1567A2106B125A8296D0B60A` |
+| `Research/NativeDoFGraphCheckpointV2_20261115/IndependentPreparedAudit-v2/preparation-checkpoint.json` | `543C9DD75F50A21089E2AFC8A2F1B2E924FFC1E4A73ECEABBE6656CDF28763C2` |
+| `UnityProject/TestResults/NativeDoFGraph-20261115-101639-953-v2/native-dof-graph-checks.json` | `86E4BB490749DE38EA5598930E5F6C53AC4242CFBD66B953DA88BB8BCC94B1A2` |
+| `Research/NativeDoFGraphCheckpointV2_20261115/NativeDoFGraph-20261115-101639-953-v2-independent-audit-v2.json` | `216832D090537D228FD213191FEF6781BF142C2A51E2806D8EB59238A0B5CA14` |
+
+Entry point: `HoShader.ZMD.Tests.EndfieldNativeDepthOfFieldGraphChecks.Run`; arguments: `-endfieldNativeDoFGraphManifest` and `-endfieldNativeDoFGraphOutput`. Use the v2 manifest, a fresh output directory and the isolated test project, run serially. The v1 failed report and its original manifest remain retained.

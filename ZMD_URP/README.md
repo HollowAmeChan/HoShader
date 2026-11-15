@@ -51,6 +51,8 @@
 & .\Tools~\Preview.ps1 -Action NativeDoFFarChecks -NativeDoFFarManifest '<dof-farcomposition-unity-manifest.json>'
 # 六组完整连续GPU链，保持112/114同UAV及108/117同scene对象
 & .\Tools~\Preview.ps1 -Action NativeDoFFullChainChecks -NativeDoFFullChainManifest '<dof-fullchain-unity-manifest.json>'
+# 实际runtime Graph.Record：14张自有目标、11核一次连续记录、24项拒绝输入检查
+& .\Tools~\Preview.ps1 -Action NativeDoFGraphChecks -NativeDoFGraphManifest '<dof-graph-unity-manifest.json>'
 # 原网格墙面场景与原Bloom/352的组合控制，保留已有预览
 & .\Tools~\Preview.ps1 -Action NativeWallBloomStudy -NativeBloomDisplaySpec '<captured-2560x1600-spec.json>' -NativeWallSceneEvidence '<native-wall-scene-study.json>'
 # 原地板两条完整材质消费者与原网格/BC7入口

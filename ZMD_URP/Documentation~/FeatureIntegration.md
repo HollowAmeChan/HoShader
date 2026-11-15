@@ -6,6 +6,8 @@
 
 **2026-11-15本轮更新：景深、AO和cast可用专用Renderer Feature推进。** 优先复用HoURP的RenderGraph、深度/法线及renderer-list调度接口，按原资源语义做必要适配；基础材质保持零Feature依赖。前阶段关闭cast的保存场景继续作为基线；新增Feature只在独立研究场景逐项启用。面罩、头发和角色的选择性投射/接收需明确验证，不直接恢复全局cast来替代原逻辑。
 
+景深的原107–117十一核及连续GPU链之后，生产 `EndfieldNativeDepthOfFieldGraph.Record` 也已完成实际数值验收：6次记录、66次dispatch、90份原格式raw逐字节相同，112/114保留同UAV，108/117复用同scene，24项非法输入在记录命令前拒绝。它是纯runtime调度器，尚不代替相机深度/运动/历史生产者，也不自动启用Renderer Feature。packed R11的D3D11 `Sample` 查询假阴性经过独立存储探针与实际采样定位，仅对该平台/格式保留窄例外；不降低raw比较要求。实际报告和独审见 [CapturedDepthOfField.md](CapturedDepthOfField.md)。
+
 **2026-11-15 优先级更新：按用户要求暂缓投射阴影。** 实际隔离预览已关闭所有 renderer 的投射、所有灯光的阴影及 URP 主/附加光阴影支持，保留包内原生 caster pass 和外部输入接口。角色 atlas G、选择性接收、overlay、punctual shadow 等留作后续 HoURP 适配/独立 producer 待办；不能把所有阴影都笼统归为必须新加 Feature。当前先校正实际使用的贴图/通道、颜色、法线、高光和自发光。主体材质已补回 HairT，10 个实例的 50 个所选 Forward 采样槽绑定/ST 全匹配；此数是数据/消费者覆盖，不是效果全部可见。见 [SurfaceChannelCoverage.md](SurfaceChannelCoverage.md) 及 [OriginalTangentsAndHairT.md](OriginalTangentsAndHairT.md)。
 
 2026-11-15 的实际展示页抓帧补充：面罩确实进入角色及附加光 atlas，但两种 ScreenSpaceShadowResolve 的实际输入 `DirectionalShadowParams2=(0,0,1,1)` 将 scene R 强制为1。包提供默认关闭的 profile 分支，由隔离导入器核验证据后启用；runtime 检查有限值与非空来源字符串。不能把它等同于禁用面罩 caster 或把角色 G 清成1。详见 [CapturedMenuShadowAudit.md](CapturedMenuShadowAudit.md)。
