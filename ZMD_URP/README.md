@@ -77,6 +77,8 @@
 
 原墙面的网格/BC7/rawCB也已在独立保存scene中与真实角色和该后期链合成；五组GPU控制与同一新输入的原程序逐raw对照见 [NativeWallBloomStudy](Documentation~/NativeWallBloomStudy.md)。原地板、外球、脚AO及完整景深仍独立推进，墙面的跨路径raster误差和固定机位边界没有被后期验收覆盖。
 
+原脚AO的68/69 VisibilitySH raster生产者也已完成独立实际GPU核验：三个固定row的12,288,000个SH FP16分量、packed输入和半分辨率深度全部逐raw相同，见 [NativeVisibilitySHRaster](Documentation~/NativeVisibilitySHRaster.md)。调用方显式维护front/invert状态；producer不拥有相机输入或动画胶囊上传。真实场景depth/normal、stencil、骨骼CPU repack和105 receiver集成仍须单独接入，不能把该数值checkpoint当成脚边效果已完成。
+
 菜单舞台导出位于测试目录的 `StageExport`，同样不进入 UPM。若在另一台机器重新建立隔离工程，先用 `Tests~/ZMD_URP/Tools/export_xiyang_stage_blend.py` 从用户提供的 Blender 工程生成它，或用 `-StageExport` 指向已有导出目录；脚本会在缺失时明确报错，不会静默退回 Unity 默认地面。
 
 三个预览动作取自提供的 FBX：overview loop、relax special、team idle。制备工具根据真实 FBX take 范围修复原 meta 的片段尾帧，匹配骨路径并验证实际蒙皮顶点运动。预览支持动画切换、暂停、进度拖动、速度、轨道相机及灯光旋转。

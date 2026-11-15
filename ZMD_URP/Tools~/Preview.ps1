@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('Build','Open','CapturedPreviewChecks','NativeDisplay','NativeDisplayChecks','NativeDisplayScreenChecks','NativeDisplayPlayChecks','Player','CheckPlayer','MaterialChecks','NativeBodyChecks','NativeMaterialChecks','NativePostChecks','NativePost352Checks','NativeBloomChecks','NativeBloomChainChecks','NativeBloomDisplayChecks','NativeBloomDisplayPlayChecks','NativeWallBloomPlayChecks','NativeDoFChecks','NativeDoF111Checks','NativeDoFNearChecks','NativeMenuWallChecks','NativeMenuFloorChecks','NativeCapturedFloorChecks','NativeCapturedWallChecks','NativeWallSceneStudy','NativeWallBloomStudy','NativeStageImport','NativeStageChecks','Reference')][string]$Action='Build',
+    [ValidateSet('Build','Open','CapturedPreviewChecks','NativeDisplay','NativeDisplayChecks','NativeDisplayScreenChecks','NativeDisplayPlayChecks','Player','CheckPlayer','MaterialChecks','NativeBodyChecks','NativeMaterialChecks','NativePostChecks','NativePost352Checks','NativeBloomChecks','NativeBloomChainChecks','NativeBloomDisplayChecks','NativeBloomDisplayPlayChecks','NativeWallBloomPlayChecks','NativeDoFChecks','NativeDoF111Checks','NativeDoFNearChecks','NativeMenuWallChecks','NativeMenuFloorChecks','NativeCapturedFloorChecks','NativeVisibilitySHChecks','NativeCapturedWallChecks','NativeWallSceneStudy','NativeWallBloomStudy','NativeStageImport','NativeStageChecks','Reference')][string]$Action='Build',
     [string]$Unity='C:\Program Files\Unity\Hub\Editor\6000.3.15f1\Editor\Unity.exe',
     [string]$Source='D:\BaiduNetdiskDownload\女管42和伊冯解包动画\ENDMINF',
     [string]$Project='',
@@ -14,6 +14,8 @@ param(
     [string]$NativeMenuWallManifest='',
     [string]$NativeMenuFloorManifest='',
     [string]$NativeCapturedFloorInput='',
+    [string]$NativeVisibilityManifest='',
+    [string]$NativeVisibilityManifestSha='',
     [string]$NativeCapturedWallInput='',
     [string]$NativeWallSceneEvidence='',
     [string]$NativeWallIntegrationEvidence='',
@@ -50,7 +52,7 @@ if($Action -eq 'Open'){
     Start-Process -FilePath $Unity -ArgumentList @('-projectPath',$Project,'-scene','Assets/EndfieldPreview/EndministratorPreview.unity')
     exit
 }
-if($Action -in @('CapturedPreviewChecks','NativePost352Checks','NativeBloomChecks','NativeBloomChainChecks','NativeBloomDisplayChecks','NativeBloomDisplayPlayChecks','NativeWallBloomPlayChecks','NativeDoFChecks','NativeDoF111Checks','NativeDoFNearChecks','NativeMenuWallChecks','NativeMenuFloorChecks','NativeCapturedFloorChecks','NativeCapturedWallChecks','NativeWallSceneStudy','NativeWallBloomStudy','NativeStageImport','NativeStageChecks')){
+if($Action -in @('CapturedPreviewChecks','NativePost352Checks','NativeBloomChecks','NativeBloomChainChecks','NativeBloomDisplayChecks','NativeBloomDisplayPlayChecks','NativeWallBloomPlayChecks','NativeDoFChecks','NativeDoF111Checks','NativeDoFNearChecks','NativeMenuWallChecks','NativeMenuFloorChecks','NativeCapturedFloorChecks','NativeVisibilitySHChecks','NativeCapturedWallChecks','NativeWallSceneStudy','NativeWallBloomStudy','NativeStageImport','NativeStageChecks')){
     $Project=[IO.Path]::GetFullPath($Project)
     $existingUnity=Get-CimInstance Win32_Process -Filter "Name='Unity.exe'" | Where-Object {
         if($_.CommandLine -notmatch '(?i)-adb2\b' -and $_.CommandLine -match '(?i)-projectPath\s+(?:"([^"]+)"|(\S+))'){
@@ -166,6 +168,14 @@ if($Action -in @('CapturedPreviewChecks','NativePost352Checks','NativeBloomCheck
         $method='HoShader.ZMD.Tests.EndfieldNativeMenuFloorCapturedChecks.Run'
         $manifestArgument='-endfieldCapturedFloorInput';$outputArgument='-endfieldCapturedFloorOutput'
         $extraArguments=@();$files=@('EndfieldNativeMenuFloorCapturedChecks.cs')
+    }
+    elseif($Action -eq 'NativeVisibilitySHChecks'){
+        if([string]::IsNullOrWhiteSpace($NativeVisibilityManifest) -or $NativeVisibilityManifestSha -notmatch '^[0-9a-fA-F]{64}$'){throw 'NativeVisibilitySHChecks requires -NativeVisibilityManifest and its explicit SHA256 -NativeVisibilityManifestSha.'}
+        $manifest=[IO.Path]::GetFullPath($NativeVisibilityManifest)
+        $method='HoShader.ZMD.Tests.EndfieldNativeVisibilityFormalChecks.Run'
+        $manifestArgument='-endfieldVisibilityManifest';$outputArgument='-endfieldVisibilityOutput'
+        $extraArguments=@('-endfieldVisibilityManifestSha',$NativeVisibilityManifestSha)
+        $files=@('EndfieldNativeVisibilityFormalChecks.cs')
     }
     elseif($Action -eq 'NativeCapturedWallChecks'){
         if([string]::IsNullOrWhiteSpace($NativeCapturedWallInput)){throw 'NativeCapturedWallChecks requires -NativeCapturedWallInput.'}
