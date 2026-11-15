@@ -19,6 +19,16 @@ relax, and four team idle takes. `happy_loop_additive` and
 from standalone playback. Transition clips remain selectable single-shot
 motions; their original UI state-machine sequencing is not fabricated.
 
+The current verified derived catalog contains **24 playable motions**: the three
+preserved baseline clips plus 21 newly derived historical-FBX clips. The two
+additive layers are excluded. This is separate from current-build native
+extraction, whose **playable count remains zero**; neither the 28 completed raw
+exports nor the 562 interrupted-batch files have passed the required current-rig
+binding checks. The integration round subsequently passed the v13 Player/UI
+sampling and control checks, indexed in [DeliveryValidation](DeliveryValidation.md).
+That result remains separate from native VFS playability, exhaustive per-frame
+visual parity and continuous physics fidelity. Source integration is on `main`.
+
 ## One-project Unity import
 
 Run in the sole local viewer project at
@@ -76,10 +86,30 @@ retry count are recorded per accepted motion.
 
 The importer additionally checks every output binding path and target component,
 finite key values, seven evaluated skinned poses, nonzero vertex movement, and
-metre-space body bounds. It validates a new clip before replacing an older
-derived asset. Any rejected motion is excluded from the playable profile and
-retains its error in the report. Accepted motions extend the existing animation
-controller; baseline states and default motion remain intact.
+metre-space body bounds. Generated clips remain transient while the entire
+candidate batch is validated. No generated clip is copied into an existing asset
+or published as a new asset, and neither the character profile nor the animation
+controller is updated, until the batch has no rejected candidate and meets the
+existing minimum of 12 validated standalone motions. Accepted batches then
+extend the existing controller; baseline states and default motion remain intact.
+
+If validation rejects any candidate, the importer returns before those publication
+writes and preserves the existing clip assets, character profile, controller and
+successful `TestResults/ViewerAnimations/motion-catalog.json`. The rejected
+attempt is written separately to
+`TestResults/ViewerAnimations/Rejected/motion-catalog-<UTC timestamp>.json`, with
+`candidateClipCount`, individual failure reasons and
+`publicationStatus=rejected-batch-existing-profile-controller-clips-and-successful-catalog-preserved`.
+It does not replace the successful cache catalog or promote partial candidates
+to the playable profile. Successful publication continues to archive the prior
+successful catalog under `TestResults/ViewerAnimations/History`.
+
+This pre-publication rejection guard was reviewed statically on 2026-11-16.
+An injected-failure execution has **not** yet been run, and this review did not
+rebake or rerun the motion importer. The existing 24-motion evidence therefore
+remains the earlier actual binding/deformation validation, rather than a claimed
+new failure-path or post-guard import pass. The guard is not a claim of rollback
+for an interruption after asset publication has started.
 
 After the first import, derived clips can reuse verified output only when
 source and target FBX SHA256, both importer `.meta` hashes, both local adapter

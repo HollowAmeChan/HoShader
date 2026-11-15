@@ -2,6 +2,7 @@
 
 独立 UPM：`com.hoshader.zmd-viewer`。材质与专用 Renderer Feature 统一依赖
 `com.hoshader.zmd-urp`，不维护第二套材质。Unity **6000.3.15f1**。
+本轮直接在 HoShader 仓库的 `main` 分支推进。
 
 ## 唯一预览工程
 
@@ -18,6 +19,16 @@
 编辑状态保留真实 Game 相机材质预览，**进入 Play 模式**使用新查看器交互。
 Windows 使用工程中持久化的 D3D11，不能把强制 API 的专项测试当普通启动证明。
 
+当前目录有 **24 个通过 Editor 重定向、绑定与蒙皮检查的可播动作**：保留原 3 个基准动作，
+新增 21 个用户 FBX 派生动作。当前 build 的 28 个原生导出和中断批次的 562 个文件属于
+另一组源证据，尚无通过当前 Unity 骨架绑定的结果，**原生导出可播数仍为 0**。
+详见[动画流程](Documentation~/AnimationWorkflow.md)。**本轮独立查看器、固定槽与档案整合
+已通过实际 v13 验收**：普通 D3D11 无 API override，9 个按钮、24 动作约定采样、
+相机 reset/viewport、当前渲染能力与 5 组 MC1 回归通过；搜索文字与实际 UI 图像已检查。
+唯一工程迁移、环境来源绑定清理及构建证据见[本轮交付验收入口](Documentation~/DeliveryValidation.md)。
+这不表示全部角色、原生 VFS 动作、全时物理或原游戏逐像素还原完成；Inspector OnGUI
+与 Importer 故障注入尚未执行，继续作为明确边界保留。
+
 ## 操作
 
 | 操作 | 输入 |
@@ -27,7 +38,7 @@ Windows 使用工程中持久化的 D3D11，不能把强制 API 的专项测试�
 | 逐帧 | 底部 Frame 按钮、左右箭头；按动作实际 frame rate |
 | 定位 / 速率 / 循环 | 时间轴、0.25–2 倍速、Loop |
 | 检查相机 | 鼠标右键旋转、滚轮缩放；设置中的 Full / Portrait / Face |
-| 恢复原菜单相机 | F、Reset camera |
+| 恢复启动相机 | F、Reset camera；保留当前 viewport 比例 |
 | 锁定相机 / 隐藏界面 | C / H；Tab 保留为界面焦点导航 |
 | 面罩与功能对照 | Settings；功能对照只影响运行期，不改材质文件 |
 

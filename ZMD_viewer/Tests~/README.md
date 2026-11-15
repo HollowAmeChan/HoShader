@@ -28,5 +28,25 @@ hashes were checked before any deliberate viewer edits; no mismatch occurred. Th
 old top directory had an external open directory handle, so its children were moved
 individually. No Assets/Packages/ProjectSettings remain at the old location.
 
+The subsequent move out of the self-referenced package root checked 170 files
+with zero hash mismatches. Its `nested-path-move-before/after.json` and
+`nested-path-identity-before/after.json` retain that separate operation's evidence;
+the new location resolves all six probed MonoScript classes. Current work remains
+on `main`. The verified playback catalog is 24 historical-FBX-derived motions;
+the separate current-build raw native export catalog still has zero playable clips.
+The round's viewer/fixed-slot/archive integration is now validated: v8 Editor
+integration and v13 Build, Viewer and independent rendering/MC1 regression passed.
+V13 used saved Direct3D11 without an API override; nine button proofs, the 24-motion
+sampling contract, current-camera capabilities and all five MC1 groups passed.
+Actual interface/search images were reviewed. Environment-source binding cleanup
+has separate before/after/reopen evidence; none of these results is inferred from
+the migration hashes. Reports, immutable build archives, CLI entry points and
+historical failures are indexed in [DeliveryValidation](../Documentation~/DeliveryValidation.md).
+
+This completion covers the integration round, not original-game pixel parity,
+all characters or continuous physics fidelity. Native VFS exports still have
+zero playable clips on this rig. Inspector OnGUI and importer failure injection
+were not executed. Source snapshots are `0844fd8` and `beab12b` on `main`.
+
 Root alone runs Unity/GPU validation. Launches use the saved Windows graphics API;
 no desktop/mouse automation, no project copy, no game injection or capture is needed.

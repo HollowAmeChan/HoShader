@@ -1,6 +1,10 @@
-# 当前实施目标
+# 历史能力集成目标与基线（2026-11-16）
 
-更新于 2026-11-16，按用户最新指令继续实施。
+本页保留查看器拆包前的 AO / DoF / Overlay / 角色阴影能力阶段记录。
+现行目标见 [ActiveGoal](../ActiveGoal.md)，工作分支为 `main`。同一个原工程随后已完整
+移动到 `D:/Unity_Fork/HoShader/Tests~/ZMD_viewer/UnityProject`；以下
+`Tests~/ZMD_URP/UnityProject` 路径为当时执行身份，不应据此创建或打开第二个工程。
+历史 Player 结果也不替代当前查看器本轮的最终验收。
 
 只交付一套正式 UPM 材质及其依赖的 URP Feature。原始程序回放仅作为测试参考，不扩张第二套预览。测试工程、游戏资源和结果保留在 `Tests~`，全程使用 CLI/API。
 
@@ -8,13 +12,13 @@
 2. **当前第一优先：眼影/影卡Overlay完整合成。** 补原灰度alpha、PreDepth、身份/深度拒绝及绘制顺序；使用原角色helper几何和纹理，并验证转头/动画。保持同一套Character体系，不以基础色fallback或任意multiply替代。
 3. **当前第一优先：角色阴影与Rim遮挡。** 接真实动态caster、选择性receiver和逐灯/头发遮挡，替代当前无遮挡visibility；复用已有原生消费者。面罩阴影按原CMM/身份/捕获证据处理，不凭观感禁用全部投射。
 4. **后置：LUT/Bloom、物理精调、动态表情。** 按用户最新指令保留当前可用状态，不占用本轮主线。保持白衣/黄肩/头发原材质与已修复MC1，不以额外曝光或改材质色掩盖新增Feature问题。
-5. 三路能力均在**原工程 `Tests~/ZMD_URP/UnityProject`** 的同一正式场景验收，不创建额外工程副本。用户已关闭手动编辑器，根代理串行执行Unity6000.3.15f1；每次启动前核对原工程占用。要求真实角色开关A/B、足部/头部/背景局部、连续动画、保存重开及Player；源码/受控数值通过不代替可见贡献，测试、资产及中间输出仍放`Tests~`。
+5. 三路能力均在**当时原工程 `Tests~/ZMD_URP/UnityProject`** 的同一正式场景验收，不创建额外工程副本。用户已关闭手动编辑器，根代理串行执行Unity6000.3.15f1；每次启动前核对原工程占用。要求真实角色开关A/B、足部/头部/背景局部、连续动画、保存重开及Player；源码/受控数值通过不代替可见贡献，测试、资产及中间输出仍放`Tests~`。
 
-当前基线：`Tests~/ZMD_URP/UnityProject/TestResults/FormalBaseline-20261115-2205/`，实际 D3D11 渲染已通过；本轮只在该原工程的同一场景增补能力并保存。后续交付以此场景迭代，不采用更暗的原程序研究预览作为当前成品。
+该阶段基线（当时路径）：`Tests~/ZMD_URP/UnityProject/TestResults/FormalBaseline-20261115-2205/`，实际 D3D11 渲染已通过；该阶段只在原工程的同一场景增补能力并保存。后续交付以此场景迭代，不采用更暗的原程序研究预览作为当前成品。
 
 ## 历史基线与已保留修复
 
-- 正式工程固定 `Tests~/ZMD_URP/UnityProject`，Unity **6000.3.15f1**。不要把其上一级测试源码目录作为 Unity 工程打开。
+- 该阶段工程位于 `Tests~/ZMD_URP/UnityProject`，同一原工程现已移到 `Tests~/ZMD_viewer/UnityProject`，Unity **6000.3.15f1**。不要打开旧目录或其上一级测试源码目录。
 - `FormalIntegrated-20261115-v9/formal-preview.json`：同一场景保存重开、11张实际 D3D11 输出通过；13份角色材质文件 SHA 未变。补齐不透明 DepthOnly，修正 Hair Rim 片元线性深度，并在透明混合后补透明衣摆的景深深度。
 - 同一正式链已接原 Floor / Wall / GridFar、32 slice 无遮挡 punctual producer、当前相机 depth、地板专用9 draw角色投影、URP AO / Gaussian DoF 与原 LUT 显示消费者。后处理输入已做开关图对照；透明深度 Feature 在无 DoF 时不改变 RGB，V8/V9 PNG 字节相同。
 - `PlayerValidation-20261115-v9/player-validation.json`：6000.3.15f1 / D3D11 / RTX4060，原 overview 动作自然播放4.200246秒、9可见蒙皮 renderer、312骨、51069顶点；运行期0错误、0错误色、0不支持材质、0非有限顶点。12张自然播放图全部不同；地板投影 A/B 实际改变9940像素。

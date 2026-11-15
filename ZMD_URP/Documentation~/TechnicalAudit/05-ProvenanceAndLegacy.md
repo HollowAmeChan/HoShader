@@ -20,9 +20,9 @@
 | --- | --- | --- |
 | `_FaceSDFChannelMode`的GooAngle、`_FaceSDFGooCenter/Sharpness` | 仍在Character Properties/Input/Lighting；正式Face保存值3 NativeWrapped，不执行GooAngle分支 | UI放历史比较；保留序列化兼容。不改名继续当原式，不强行删属性破坏fixture |
 | 旧Kajiya/broad/aniso/LUT BRG/Y-flip | 历史兼容/可调路径；原导入选择原公式与LUT layout、关闭额外艺术波瓣 | 不作为正式默认调参。删前按受控负例与历史研究依赖决定 |
-| `EndfieldPreviewBuilder`的XIYAG stage material names | 旧fallback builder路径仍存在，可能重建旧舞台；当前原场景stage已override原mesh/material | 独立viewer setup须显式走原资源；旧build不能悄悄作为当前入口 |
-| scene的旧stage root名 | 与当前floor/wall实际原资产来源不符 | 改真实语义名同时保留本档案记录；改名本身不算来源清理 |
-| `EndfieldUIStage.fbx` prefab | 当前stage层级仍直接引用旧Goo导出，即使mesh已override | 原地完全unpack后核验对象/引用/视觉，再去当前直接依赖；不删除历史忽略资产 |
+| `EndfieldPreviewBuilder`的XIYAG stage material names | 旧研究builder仍存在；`Preview.ps1 -Action Build`现须显式`-AllowLegacyResearchBootstrap`，普通正式入口为viewer Configure | 正式setup走已保存原场景；历史初始化不能悄悄作为当前入口 |
+| scene的旧stage root名 | Setup v3已按真实语义改名，历史来源继续留在审计 | 改名不改变网格/材质来源，也不单独证明依赖清理 |
+| `EndfieldUIStage.fbx` prefab | Setup v3完全unpack一个旧实例，保存重开后155项依赖闭包中无`/MenuStage/`；原mesh/material仍保留来源身份 | 旧prefab依赖移除已有证据；同帧视觉A/B与其余环境来源单独验收，不删除历史忽略资产 |
 | Goo环境equirect/reflection | 旧研究资源存在，不能证明是女管原反射 | 正式Cloth继续原BC6H cube；环境身份另验，不使用Goo强度掩盖差异 |
 | 旧独立native replay场景/shader | 受控oracle或研究，不是第二套交付预览 | 保留忽略研究；正式viewer只引用一个生产链 |
 

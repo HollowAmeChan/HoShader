@@ -2,7 +2,17 @@
 
 终末地角色材质复刻 UPM 包，目标为 Unity 6000.3 / URP 17.3.0。以女管理员的真实模型、贴图和原动作进行本机验证；包内不包含游戏资产。
 
-**2026-11-15：只维护一套正式 Character 材质和场景，所需 Renderer Feature 直接依赖。** 正式场景已接入当前相机深度与 Rim visibility、原始 Floor / Wall / GridFar 舞台、原 LUT 显示转换、URP AO / Gaussian 景深、地板专用动态投影与透明衣摆后处理深度。V9 已通过实际 D3D11、保存重开、11张输出和 Windows Player 自然动画验证。原 DXBC 回放仅作测试基准，其数值结果不替代正式场景验收。用户提供的 Warfarin Studio 实现对照见 [WarfarinStudioReference](Documentation~/WarfarinStudioReference.md)。
+**当前集成（2026-11-16）**在 `main` 分支推进，查看器设施由独立的
+[`ZMD_viewer`](../ZMD_viewer/README.md) 提供；唯一原工程现位于
+`Tests~/ZMD_viewer/UnityProject`。已通过 Editor 检查的 24 个动作来自保留的 3 个基准动作和
+21 个新增用户 FBX 派生动作；另行完成的 28 个原生导出与中断批次 562 个文件仍无通过
+当前 Unity 绑定的可播结果，原生导出可播数为 0。**本轮viewer、固定槽与档案整合已完成
+实际验收**：v13 Build、Viewer核心交互与独立渲染/5组MC1回归通过，实际搜索UI已看图；
+唯一工程迁移、环境绑定清理与历史故障证据见[交付验收入口](../ZMD_viewer/Documentation~/DeliveryValidation.md)。
+这不是全部角色或整个shader逐像素逆向完成；Inspector OnGUI、Importer故障注入与全时物理
+仍保留未执行/保真边界。[本轮记录](Documentation~/ActiveGoal.md)汇总完成范围。
+
+**2026-11-15 历史阶段记录：只维护一套正式 Character 材质和场景，所需 Renderer Feature 直接依赖。** 当轮场景已接入当前相机深度与 Rim visibility、原始 Floor / Wall / GridFar 舞台、原 LUT 显示转换、URP AO / Gaussian 景深、地板专用动态投影与透明衣摆后处理深度。V9 已通过实际 D3D11、保存重开、11张输出和 Windows Player 自然动画验证。原 DXBC 回放仅作测试基准，其数值结果不替代正式场景验收。用户提供的 Warfarin Studio 实现对照见 [WarfarinStudioReference](Documentation~/WarfarinStudioReference.md)。
 
 ## 安装与材质
 
@@ -10,7 +20,10 @@
 
 材质类型包括 Body / Cloth / Face / Hair / Eye / Overlay，均使用 `HoShader/Endfield/URP/Character`。正式预览使用原 CP / punctual 参数发布与下述 Feature；不再将缺少这些资源的零 Feature 路径作为另一套成品。
 
-| 正式链内容 | 接入方式 | 明确边界 |
+下表保留 2026-11-15 V9 的历史接入快照；当前 native AO/DoF/Overlay/角色阴影与Rim链以
+上述本轮交付报告为准，不把旧URP适配表当作最终默认链。
+
+| V9 历史链内容 | 接入方式 | 明确边界 |
 | --- | --- | --- |
 | 原材质、贴图、光照参数与动画 | 单一 Character shader、现有 importer / publisher / Animator | 保留已校正的颜色参数；原游戏同帧环境与完整视觉仍需对照 |
 | 右侧 Hair Rim / 相机深度 | `EndfieldPunctualVisibilityRendererFeature` | 发布 32 个无遮挡 visibility slice 和真实当前相机深度；原 punctual atlas 遮挡暂缓 |
@@ -40,16 +53,22 @@
 
 ## 真实角色预览
 
-预览源代码与所有生成工程均在仓库根的 `Tests~/ZMD_URP`，`~` 目录不会被 Unity 自动扫描。模型、贴图、动画、第三方研究归档、Library、Player 和截图均不提交。
+唯一原工程位于仓库根的 `Tests~/ZMD_viewer/UnityProject`；Shader 历史工具和研究源码仍在
+`Tests~/ZMD_URP`，查看器可复用测试源码在 `ZMD_viewer/Tests~`，这些目录均不代表额外工程。
+模型、贴图、动画、第三方研究归档、Library、Player 和截图均不提交。历史报告中的
+`Tests~/ZMD_URP/UnityProject/...` 保留执行时身份；实际随唯一工程移动的文件现位于
+`Tests~/ZMD_viewer/UnityProject/...`，不要按旧路径重新创建工程。
 
-在 Unity Hub 手动添加工程时，选择 `D:/Unity_Fork/HoShader/Tests~/ZMD_URP/UnityProject`；`Tests~/ZMD_URP` 是工具与研究源码的上级目录，不是 Unity 工程根目录。
+在 Unity Hub 手动添加工程时，选择 `D:/Unity_Fork/HoShader/Tests~/ZMD_viewer/UnityProject`。
+以下命令从 `ZMD_URP` 目录运行；`Build` 是显式受限的旧 Goo 舞台研究初始化路径，
+当前正式入口配置和打开同一个已保存原场景。
 
 ```powershell
-# 第一次复制本机资产并创建/验证场景
-& .\Tools~\Preview.ps1 -Action Build
+# 配置已保存原场景的独立查看器（不新建工程、不重建旧研究舞台）
+& ..\ZMD_viewer\Tools~\Viewer.ps1 -Action Configure
 # 原地升级现有正式场景、保存重开并输出实际 D3D11 图像与开关对照
 & .\Tools~\Preview.ps1 -Action Formal -CaptureOutput '<新的绝对输出目录>'
-# 打开生成工程
+# 打开唯一原工程
 & .\Tools~\Preview.ps1 -Action Open
 # 在真实 GPU 上运行材质通道/透明/阴影/脸部 SDF 回归
 & .\Tools~\Preview.ps1 -Action MaterialChecks
@@ -96,7 +115,7 @@
 & .\Tools~\Preview.ps1 -Action CheckPlayer
 ```
 
-默认使用 `D:\ZMD_unpack` 恢复的当前版本女管理员模型、材质 DTO、纹理与资源设置，`-OriginalAssets` 可指定该导出目录；动作来自用户提供的 `ENDMINF` 目录，可通过 `-Source` 覆盖。只有显式传 `-OriginalAssets ''` 才使用旧社区研究输入，工程内已有原始副本不会覆盖这个选择。`-Unity` / `-Project` 可指定编辑器和隔离工程路径。不要把本机游戏资产复制到本 UPM 包。
+默认使用 `D:\ZMD_unpack` 恢复的当前版本女管理员模型、材质 DTO、纹理与资源设置，`-OriginalAssets` 可指定该导出目录；动作来自用户提供的 `ENDMINF` 目录，可通过 `-Source` 覆盖。只有显式传 `-OriginalAssets ''` 才使用旧社区研究输入，工程内已有原始副本不会覆盖这个选择。`-Unity` 可指定所需版本的编辑器安装位置；`-Project` 必须指向上述唯一原工程，工具拒绝副本路径。不要把本机游戏资产复制到本 UPM 包。
 
 原始导入按真实关键词启用材质功能，保留贴图 ST、颜色空间、采样设置和队列，并输出 `TestResults/Endfield/original-material-import.json` / `.md`；其中逐项区分 mapped、partial、unmapped 与 missing，数据成功导入不等于材质已经等价。`Reference` 仅在本机隔离工程内复制显式指定的参考 Shader；参考的默认 CharacterParams 尚非游戏运行时原值，截图不能用作原游戏逐像素评分。
 
@@ -146,7 +165,7 @@ MC1 安装、原数据导入及激活检查均隔离在 `Tests~`。`MC1Activatio
 
 已恢复当前女管理员实际材质变体的原始像素程序，并从用户提供的两份真实 EFMI 帧确认了10个材质的 VS+PS pair、20个 draw 的完整输入几何及常量窗口。捕获未包含纹理像素和完整可重放帧，仍没有同帧逐像素匹配基准，不能称为彻底等价。实时角色预览继续区分source-static CP/IBL候选与URP适配；两帧的live CharacterParams已逐draw对照，Overview与Document的CP4源值指纹分别记录，不互相覆盖。IBL纹理像素、原阴影/深度生产者、预深度排序、表情、Lightmap/APV、MotionVectors、Ho语义pass和完整游戏后处理仍须按 [MaterialParityLedger.md](Documentation~/MaterialParityLedger.md) 逐项验证。IK、LookAt与布料动力学也没有被虚构成已经恢复的原运行时效果。该轮实测范围见 [LiveFrameInputAudit](Documentation~/LiveFrameInputAudit.md)。
 
-最新受控 GPU 回归在 Unity 6000.3.15f1 / D3D11 / RTX 4060 / Linear、零自定义 Feature 下通过：603项断言 / 154次生产材质采样，另有3次独立 GPU 屏幕 Load oracle draw。断言包含状态、finite及功能/数值/编译检查，并非603项独立材质公式。固定报告为 `Tests~/ZMD_URP/UnityProject/TestResults/MaterialChecks/material-checks-whole-ps-snapshot-pass.json`，SHA256 `48FCBC2875D5D43830F7ACDDD48DFD71DE64D198679D1874C229F0FC75D1C95B`。真实片元回归包含局部灯 Fog/Default 顺序与门控、CP8/9 AutoRim 和 Face CP14 调用、缺原始资源时禁用贡献、Body/Cloth/Face 正反面法线，以及 padded allocation 上的整数像素 Load。独立算术、真实透视 raster、发布、动画曲线和资产持久化各有单独报告，不得互相替代。CPU MPB rawbits通过但GPU类型曾失败、屏幕坐标首轮假设失败的历史均保留。该次材质回归时原后处理的 authored N32/FP16 LUT 目标和源参数已恢复，尚未接入正式显示；当前 LUT 显示 Feature 的接入见本文开头，完整原 Bloom 仍未合入正式场景；实际环境 winner、原阴影/屏幕生产者、live state 与同帧游戏视觉仍未闭合。详见 [NativeNormalAudit.md](Documentation~/NativeNormalAudit.md)、[SourceShadowProducerAudit.md](Documentation~/SourceShadowProducerAudit.md) 与 [IlluminationIntegration.md](Documentation~/IlluminationIntegration.md)。
+最新受控 GPU 回归在 Unity 6000.3.15f1 / D3D11 / RTX 4060 / Linear、零自定义 Feature 下通过：603项断言 / 154次生产材质采样，另有3次独立 GPU 屏幕 Load oracle draw。断言包含状态、finite及功能/数值/编译检查，并非603项独立材质公式。固定报告为 `Tests~/ZMD_viewer/UnityProject/TestResults/MaterialChecks/material-checks-whole-ps-snapshot-pass.json`，SHA256 `48FCBC2875D5D43830F7ACDDD48DFD71DE64D198679D1874C229F0FC75D1C95B`。真实片元回归包含局部灯 Fog/Default 顺序与门控、CP8/9 AutoRim 和 Face CP14 调用、缺原始资源时禁用贡献、Body/Cloth/Face 正反面法线，以及 padded allocation 上的整数像素 Load。独立算术、真实透视 raster、发布、动画曲线和资产持久化各有单独报告，不得互相替代。CPU MPB rawbits通过但GPU类型曾失败、屏幕坐标首轮假设失败的历史均保留。该次材质回归时原后处理的 authored N32/FP16 LUT 目标和源参数已恢复，尚未接入正式显示；当前 LUT 显示 Feature 的接入见本文开头，完整原 Bloom 仍未合入正式场景；实际环境 winner、原阴影/屏幕生产者、live state 与同帧游戏视觉仍未闭合。详见 [NativeNormalAudit.md](Documentation~/NativeNormalAudit.md)、[SourceShadowProducerAudit.md](Documentation~/SourceShadowProducerAudit.md) 与 [IlluminationIntegration.md](Documentation~/IlluminationIntegration.md)。
 
 同一生产代码快照还通过232组完整原始像素程序消费对照：83组使用当前生产顶点入口，149组仅由测试顶点适配器注入原始插值输入，再调用未改写的生产片元入口。对照涵盖所选 Body / Face / Hair / HairT / Iris / Brow / Cloth01 / Cloth04 程序，最大绝对RGBA误差分别为 `2.384185791015625e-7` 与 `4.76837158203125e-7`。这轮实际修正了 raw tangent、Eye frame、Cloth主漫反射与自发光的alpha premultiply、Emission Repeat采样等问题；原始期望值和容差保持不变。详见 [WholePsSnapshotAudit.md](Documentation~/WholePsSnapshotAudit.md) 及各族审计。它不验证全部原始材质/变体、原模型顶点生产者、非零Cloth IBL或同帧整景。
 

@@ -41,7 +41,10 @@ payload 校验。
 证明：对应编译 Type 存在时，三个抽查官方包 MonoScript 的 `GetClass` 仍为空，且
 `FileUtil.GetLogicalPath` 将 PackageCache 脚本映射到了外层 viewer 包的 Tests~ 路径。
 完整重建 Library 后仍观测到相同异常。当前采用移动同一原工程到包根之外的目录布局，
-未创建测试工程副本；新位置对照与本审计结果仍待实际执行后补入。详情见
+未创建测试工程副本；移动后的
+[身份探针对照](../../Tests~/ZMD_URP/Research/ViewerMigration_20261116/nested-path-identity-after.json)
+已确认 6 / 6 脚本 `GetClass` 非空，三个抽查官方包脚本的物理路径也恢复为正确官方包逻辑路径。
+170 项移动前后文件哈希核对无差异。详情见
 [工程路径与脚本身份记录](ProvenanceAndStageAudit.md#唯一测试工程的路径与脚本身份问题)。
 
 审计分别记录：
@@ -59,15 +62,42 @@ payload 校验。
 - 39 个 baseline build 对象与至少 15 个既有 runtime 输入身份；允许注册表以后追加
   其它 build。原资源的 payload SHA 仅作为来源记录，不冒称此审计重新读取了 raw bytes。
 
-当前新增审计源码已完成，实际 Unity 运行结果由根代理串行验证后补入；本页尚不宣称
-这一步已通过。迁移前的旧报告不能替代迁移后这一步。
+### 新位置的实际审计结果
+
+2026-11-16（本地时间），已在上述唯一工程、Unity `6000.3.15f1`、Direct3D11 的 v8 中实际
+运行审计。[inspector-audit.json](../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerInspector/inspector-audit.json)
+的 `passed=true`，`errors=0`、`warnings=0`。本次报告 SHA256：
+
+`0DD19BEFAF57C339045E86756E817E55694C2F0656A74178FC943D6F6EA1CBDB`。
+
+| 审计范围 | 实际结果 |
+| --- | --- |
+| Registry / ShaderUtil | TextAsset 与磁盘 JSON 一致；22 / 22 固定槽精确匹配，39 个 baseline 原资源与 15 个 runtime 输入在册 |
+| 真实生产入口 | Registry `Read`、导入提示均调用；ShaderGUI 类型加载和实例化成功 |
+| 材质不变性 | 枚举 14 份材质，其中 10 份主体材质；全部文件前后哈希保持 |
+| 源 header 对照 | 58 个真实绑定比较，`sourceHeaderMismatches=0` |
+| 固定槽应用 | 匹配 Character Shader 的临时材质得到候选；混合选择中的外部 Shader 同名属性保持原值 |
+| 状态 / Undo / 清理 | 双方 ST 与关键词保持，Undo 恢复，临时 Editor / 材质 / 贴图全部销毁 |
+
+[Editor Delivery v8 归档记录](../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerDelivery/editor-delivery-v8-succeeded.json)
+中 `inspectorPassed=true`，整体 `passed=true`、`playerBuildSucceeded=true`。Delivery 报告
+SHA256 为 `BAC9ADFF9AA00384F514F12188FF1DD216920B9FFB3922106F4E2A74D8E37364`。
+本轮 [Player v8 归档构建报告](../../Tests~/ZMD_viewer/UnityProject/TestResults/ViewerDelivery/player-build-v8-succeeded.json)
+独立记录 `Succeeded`、0 错误 / 5 warning；不能将它或 Inspector 通过解释为 OnGUI 面板、
+运行时 UI 或画面验收通过。v10 运行回归、v11 控制已有实际通过结果；历史离体前臂图
+随后由同帧 fresh render 诊断定位为测试采样时序问题。v13 Build / Viewer / 既有回归及实际
+UI 图像均通过；搜索白块由验证 UI target 缺 stencil 造成，实际 S8 target 下文字正常。
+详见[本轮交付验收入口](DeliveryValidation.md)。v5 / v6 构建失败与 v7 原生
+crash 的保留证据见[路径迁移记录](ProvenanceAndStageAudit.md#官方-smaa-源-shader-旧导入产物的定向修复)。
+报告再次运行覆盖时需保留对应 hash / 日志轮次。
 
 ## GUI 与画面边界
 
 审计不会在非 `OnGUI` 上下文强行执行 ShaderGUI。其报告明确保持
 `onGuiExecuted=false`、`gpuOrVisualParityClaim=false`。临时对象测试覆盖实际候选应用与
-Undo 函数，但没有模拟鼠标或绘制 Inspector；面板布局与真实 Game / Player 渲染仍须
-分别检查，不能仅凭 ShaderGUI 类型可创建就称所有交互已验收。
+Undo 函数，但没有模拟鼠标或绘制 Inspector，面板布局尚未经过 OnGUI 验收。
+实际 Player 渲染与查看器 UI 由 Delivery 报告和图像分别验证，不能仅凭 ShaderGUI
+类型可创建就称所有 Inspector 交互已验收。
 
 固定槽及通道见 [TextureRegistry](../../ZMD_URP/Documentation~/TextureRegistry.md)，
 压缩、解压、保真导入和消费见
