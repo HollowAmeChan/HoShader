@@ -55,6 +55,8 @@
 & .\Tools~\Preview.ps1 -Action NativeDoFGraphChecks -NativeDoFGraphManifest '<dof-graph-unity-manifest.json>'
 # 可选URP17 Feature：真实RenderGraph/下游读取与18项登记前拒绝检查
 & .\Tools~\Preview.ps1 -Action NativeDoFFeatureChecks -NativeDoFFeatureManifest '<dof-feature-unity-manifest-v3.json>'
+# 原角色阴影resolve：14浮点/14原生RG8/5 stencil，以及14项API拒绝
+& .\Tools~\Preview.ps1 -Action NativeRoleShadowChecks -NativeRoleShadowManifest '<role-shadow-unity-manifest-v3.json>'
 # 原网格墙面场景与原Bloom/352的组合控制，保留已有预览
 & .\Tools~\Preview.ps1 -Action NativeWallBloomStudy -NativeBloomDisplaySpec '<captured-2560x1600-spec.json>' -NativeWallSceneEvidence '<native-wall-scene-study.json>'
 # 原地板两条完整材质消费者与原网格/BC7入口
@@ -78,7 +80,7 @@
 
 展示页面罩投影又确认了一处原生输入差异：面罩的原 ShadowCaster 实际执行，但两帧原 ScreenSpaceShadowResolve 均将 scene R 强制为1，角色 G 仍独立。新增默认关闭、带来源的 profile 分支，保留原生 RG 优先级和角色 mask；这项常量合同不需要独立 Feature。实际源窗口、生产片元回归及预览对照见 [CapturedMenuShadowAudit](Documentation~/CapturedMenuShadowAudit.md)，完整角色阴影 producer 仍未完成。
 
-2026-11-15 按用户优先级，隔离预览统一暂停实时投射阴影，集中贴图/通道、颜色和常规效果。当前10个独立材质的50个原Forward消费槽均有匹配GUID/ST与消费者；HairT已恢复独立slot1，五个目标网格原切线已恢复，Cloth01使用隔离no-weld副本保留源角点。绑定不等于可见贡献或整景验收，HairBrowMask另pass、HairT目标/深度与完整显示变换仍有待办，见 [SurfaceChannelCoverage](Documentation~/SurfaceChannelCoverage.md)。预览还修复了Volume子资产未保存造成的构建/重开差异；普通Game View保留Neutral临时适配，无额外EV、contrast或自定Bloom。新增独立实时原304无Bloom候选窗口，见 [LiveNativeDisplay](Documentation~/LiveNativeDisplay.md)，不将其冒称完整原352显示。
+2026-11-15 前阶段按用户优先级，隔离预览统一暂停实时投射阴影，集中贴图/通道、颜色和常规效果；该场景继续保留为基线。当前10个独立材质的50个原Forward消费槽均有匹配GUID/ST与消费者；HairT已恢复独立slot1，五个目标网格原切线已恢复，Cloth01使用隔离no-weld副本保留源角点。绑定不等于可见贡献或整景验收，HairBrowMask另pass、HairT目标/深度与完整显示变换仍有待办，见 [SurfaceChannelCoverage](Documentation~/SurfaceChannelCoverage.md)。预览还修复了Volume子资产未保存造成的构建/重开差异；普通Game View保留Neutral临时适配，无额外EV、contrast或自定Bloom。新增独立实时原304无Bloom候选窗口，见 [LiveNativeDisplay](Documentation~/LiveNativeDisplay.md)，不将其冒称完整原352显示。
 
 当前已接入可选的原生 CP 光照链、女管 Overview 分层参数、原生主光转换及 Cloth 专用 BC6H 反射立方体。原 palette header 的 rootBone 选择、六组参考矩阵与动画绑定已恢复；12盏原局部灯的最终颜色、NPR类型、顺序和五个 follower 已进入普通材质消费者。`EndfieldIlluminationPublisher` / `EndfieldPunctualPublisher` 按渲染相机发布；真实角色数值只由隔离 importer 创建，不随 UPM 分发。源静态参数、构造回退、坐标适配及未恢复项见 [IlluminationIntegration](Documentation~/IlluminationIntegration.md)。面罩阴影条纹、原局部灯 culling/cluster/阴影、预深度和同帧游戏视觉仍未验收。
 
@@ -98,7 +100,7 @@
 
 ## 独立渲染效果
 
-2026-11-15最新推进方向：景深、AO及投射阴影可使用可选专用Renderer Feature，优先复用HoURP的调度与资源接口。基础材质继续独立使用；Feature需要分别恢复原生输入、生命周期和消费者，不能仅以安装一个通用URP效果视为原作等价。当前预览cast保持关闭，选择性投射/接收通过后在独立研究场景验收。
+2026-11-15最新推进方向：景深、AO及投射阴影可使用可选专用Renderer Feature，优先复用HoURP的调度与资源接口。基础材质继续独立使用；Feature需要分别恢复原生输入、生命周期和消费者，不能仅以安装一个通用URP效果视为原作等价。当前预览cast保持关闭，选择性投射/接收通过后在独立研究场景验收。原生 opaque raw-G resolve 的生产 raster 已实际通过14组浮点、14组原生RG8和5组stencil检查；14组RG8与原PS硬件输出逐字节相同。角色atlas、动态caster与真实receiver接入仍待完成，见 [NativeRoleShadowResolve](Documentation~/NativeRoleShadowResolve.md)。
 
 基础包为外部自阴影、屏幕 Rim、发影和线性间接光预留显式关闭的采样接口及 `EndfieldExternalInputs` 生产者 API。它不把其他 Shader 的 Ho 数据纹理直接当成兼容输入。
 
