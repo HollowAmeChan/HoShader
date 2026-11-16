@@ -127,7 +127,7 @@ namespace HoShader.ZMD.Viewer.Editor
                 if (report.rendererCount == 0 || report.slotCount == 0) throw new InvalidDataException("Laevatain model contains no renderable material slots.");
                 if (report.unmatchedMaterialSlots.Length != 0) throw new InvalidDataException("Laevatain body material slots are unmatched: " + string.Join(", ", report.unmatchedMaterialSlots));
 
-                var animator = actor.GetComponent<Animator>() ?? actor.AddComponent<Animator>();
+                var animator = actor.GetComponentInChildren<Animator>(true) ?? actor.AddComponent<Animator>();
                 animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
                 var motionEntries = ReadMotions(actor, report);
                 report.totalMotionCount = motionEntries.Count;

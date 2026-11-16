@@ -137,7 +137,7 @@ namespace HoShader.ZMD.Viewer.Editor
                 if (report.unmatchedMaterialSlots.Length != 0)
                     throw new InvalidDataException("Yvonne material slots are unmatched: " + string.Join(", ", report.unmatchedMaterialSlots));
 
-                var animator = actor.GetComponent<Animator>() ?? actor.AddComponent<Animator>();
+                var animator = actor.GetComponentInChildren<Animator>(true) ?? actor.AddComponent<Animator>();
                 animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
                 var entries = ReadMotions(actor, report);
                 report.totalMotionCount = entries.Count;
