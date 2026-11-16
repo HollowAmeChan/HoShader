@@ -48,6 +48,7 @@ namespace HoShader.ZMD.Viewer
         TextField search;
         Toggle loopToggle;
         Toggle lockToggle, visorToggle;
+        Toggle fxToggle;
         readonly System.Collections.Generic.Dictionary<string, Toggle> featureToggles = new System.Collections.Generic.Dictionary<string, Toggle>();
         sealed class PlaybackState
         {
@@ -340,6 +341,11 @@ namespace HoShader.ZMD.Viewer
             lockToggle = ToggleIn(settings, "Lock camera  C", false, v => cameraLocked = v);
             visorToggle = ToggleIn(settings, "Visor", true, v => Controls?.SetVisorVisible(v));
             settings.Add(new Label("RENDER COMPARISON") { name = "render-heading" });
+            fxToggle = ToggleIn(settings, "Character FX", true, v =>
+            {
+                var timeline = Character?.root?.GetComponent<EndfieldEffectTimeline>();
+                if (timeline != null) timeline.visualEnabled = v;
+            });
             foreach (string feature in new[] { "AO", "DoF", "Overlay", "Role shadow", "Rim shadow" })
                 featureToggles[feature] = ToggleIn(settings, feature, true, v => SetFeature(feature, v));
             ToggleIn(settings, "Live render diagnostics", false, v => { showDiagnostics = v; if (diagnostics != null) diagnostics.style.display = v ? DisplayStyle.Flex : DisplayStyle.None; });
@@ -430,6 +436,9 @@ namespace HoShader.ZMD.Viewer
             visorToggle?.SetValueWithoutNotify(Controls.visorVisible);
             var c = Controls.previewCamera;
             if (c == null) return;
+            var timeline = Character?.root?.GetComponent<EndfieldEffectTimeline>();
+            fxToggle?.SetEnabled(timeline != null);
+            fxToggle?.SetValueWithoutNotify(timeline != null && timeline.visualEnabled);
             foreach (var item in featureToggles)
             {
                 bool available = false, value = false;
