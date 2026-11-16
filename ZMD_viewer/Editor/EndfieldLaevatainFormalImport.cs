@@ -1,0 +1,307 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+using HoShader.ZMD.Viewer;
+using UnityEditor;
+using UnityEditor.Animations;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace HoShader.ZMD.Viewer.Editor
+{
+    /// <summary>
+    /// Imports the complete local Laevatain source set into an auditable formal
+    /// actor candidate. The source Endfield/Lit materials are converted by
+    /// serialized property names; no reference-project shader is copied into
+    /// the package. Scene registration is deliberately a later step after the
+    /// model and motion binding report passes.
+    /// </summary>
+    public static class EndfieldLaevatainFormalImport
+    {
+        const string Root = "Assets/EndfieldLocal/Laevatain";
+        const string SourceModel = Root + "/laevat.fbx";
+        const string HairShadowModel = Root + "/laevat_hairshadow.fbx";
+        const string SourceMaterials = Root + "/SourceMaterials";
+        const string TargetMaterials = Root + "/Materials";
+        const string SourceTextures = Root + "/SourceTextures";
+        const string MotionRoot = Root + "/RawMotions";
+        const string ProfilePath = "Assets/EndfieldPreview/Viewer/Laevatain.asset";
+        const string ControllerPath = Root + "/Laevatain.controller";
+        const string ReportPath = "TestResults/LaevatainIntegration/formal-import.json";
+        const string ShaderName = "HoShader/Endfield/URP/Character";
+
+        [Serializable] sealed class Report
+        {
+            public string schema = "zmd-laevatain-formal-import-v1";
+            public string utc, unity, project, error, boundary;
+            public bool passed, sourceModelImported, hairShadowImported, shaderAvailable;
+            public bool materialsPublished, prefabPublished, profilePublished, controllerPublished;
+            public int sourceMaterialCount, targetMaterialCount, rendererCount, slotCount;
+            public int boundMotionCount, totalMotionCount, missingMotionBindings;
+            public string[] missingFiles = Array.Empty<string>();
+            public string[] sourceMaterialNames = Array.Empty<string>();
+            public string[] targetMaterialPaths = Array.Empty<string>();
+            public string[] motionBindingFailures = Array.Empty<string>();
+            public string[] rendererMaterialBindings = Array.Empty<string>();
+        }
+
+        sealed class SourceMaterialData
+        {
+            public string path, name, renderType;
+            public readonly Dictionary<string, string> textureGuids = new Dictionary<string, string>();
+            public readonly Dictionary<string, float> floats = new Dictionary<string, float>();
+            public readonly Dictionary<string, Color> colors = new Dictionary<string, Color>();
+            public readonly HashSet<string> keywords = new HashSet<string>(StringComparer.Ordinal);
+        }
+
+        [MenuItem("HoShader/Endfield Viewer/Import Laevatain formal actor candidate")]
+        public static void ImportMenu() => ImportBatch();
+
+        public static void ImportBatch()
+        {
+            var report = new Report {
+                utc = DateTime.UtcNow.ToString("o"), unity = Application.unityVersion,
+                project = Path.GetFullPath("."),
+                boundary = "Complete local Laevatain FBX, hair-shadow FBX, source material YAML, source texture payload and staged motions. Camera, captured light sequence, MC1, IK/LookAt, effect timing and original pixel parity remain separate contracts."
+            };
+            try
+            {
+                AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+                var missing = RequiredFiles().Where(path => !File.Exists(path)).ToArray();
+                report.missingFiles = missing;
+                if (missing.Length != 0) throw new InvalidDataException("Laevatain formal source set is incomplete: " + string.Join(", ", missing));
+                var shader = Shader.Find(ShaderName);
+                report.shaderAvailable = shader != null;
+                if (shader == null) throw new InvalidDataException("Target character shader is unavailable: " + ShaderName);
+                var model = AssetDatabase.LoadAssetAtPath<GameObject>(SourceModel);
+                var hairShadow = AssetDatabase.LoadAssetAtPath<GameObject>(HairShadowModel);
+                report.sourceModelImported = model != null;
+                report.hairShadowImported = hairShadow != null;
+                if (model == null || hairShadow == null) throw new InvalidDataException("Laevatain FBX import did not produce both model roots.");
+
+                var source = Directory.GetFiles(SourceMaterials, "*.mat", SearchOption.TopDirectoryOnly)
+                    .OrderBy(path => path, StringComparer.OrdinalIgnoreCase)
+                    .Select(ParseSourceMaterial).ToArray();
+                report.sourceMaterialCount = source.Length;
+                report.sourceMaterialNames = source.Select(m => m.name).ToArray();
+                if (source.Length < 8) throw new InvalidDataException("Expected the complete Laevatain source material set (at least 8 named materials).");
+                Directory.CreateDirectory(TargetMaterials);
+                var targetPaths = new List<string>();
+                foreach (var item in source)
+                {
+                    string targetPath = TargetMaterials + "/" + item.name + ".mat";
+                    var material = AssetDatabase.LoadAssetAtPath<Material>(targetPath);
+                    if (material == null) { material = new Material(shader) { name = item.name }; AssetDatabase.CreateAsset(material, targetPath); }
+                    else material.shader = shader;
+                    ApplyMaterial(item, material);
+                    EditorUtility.SetDirty(material);
+                    targetPaths.Add(targetPath);
+                }
+                AssetDatabase.SaveAssets();
+                report.targetMaterialCount = targetPaths.Count;
+                report.targetMaterialPaths = targetPaths.ToArray();
+                report.materialsPublished = targetPaths.Count == source.Length;
+
+                var actor = Object.Instantiate(model);
+                actor.name = "chr_0016_laevat_formal_candidate";
+                actor.hideFlags = HideFlags.None;
+                var materialMap = targetPaths.Select(path => AssetDatabase.LoadAssetAtPath<Material>(path))
+                    .Where(material => material != null).ToDictionary(material => material.name, StringComparer.OrdinalIgnoreCase);
+                var rendererBindings = new List<string>();
+                BindMaterials(actor, materialMap, rendererBindings, report);
+                report.rendererCount = actor.GetComponentsInChildren<Renderer>(true).Length;
+                report.rendererMaterialBindings = rendererBindings.ToArray();
+                if (report.rendererCount == 0 || report.slotCount == 0) throw new InvalidDataException("Laevatain model contains no renderable material slots.");
+
+                var animator = actor.GetComponent<Animator>() ?? actor.AddComponent<Animator>();
+                animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                var motionEntries = ReadMotions(actor, report);
+                report.totalMotionCount = motionEntries.Count;
+                report.boundMotionCount = motionEntries.Count(entry => entry.IsPlayable);
+                if (report.boundMotionCount < 12) throw new InvalidDataException("Fewer than 12 Laevatain motions bind to the complete body hierarchy; no formal profile was published.");
+
+                var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
+                if (controller == null) controller = AnimatorController.CreateAnimatorControllerAtPath(ControllerPath);
+                var machine = controller.layers[0].stateMachine;
+                foreach (var entry in motionEntries.Where(entry => entry.clip != null && entry.IsPlayable))
+                {
+                    var state = machine.states.FirstOrDefault(s => s.state.name == entry.clip.name).state;
+                    if (state == null) state = machine.AddState(entry.clip.name);
+                    state.motion = entry.clip; state.writeDefaultValues = true;
+                    if (entry.id == "A_actor_laevat_ui_overview_loop") machine.defaultState = state;
+                }
+                EditorUtility.SetDirty(controller); report.controllerPublished = true;
+
+                animator.runtimeAnimatorController = controller;
+                animator.applyRootMotion = false;
+                var hairShadowInstance = Object.Instantiate(hairShadow);
+                hairShadowInstance.name = "Laevatain hair shadow feature input";
+                BindMaterials(hairShadowInstance, materialMap, rendererBindings, report);
+                hairShadowInstance.SetActive(false);
+                var hairShadowPath = Root + "/LaevatainHairShadow.prefab";
+                PrefabUtility.SaveAsPrefabAsset(hairShadowInstance, hairShadowPath);
+                Object.DestroyImmediate(hairShadowInstance);
+                var prefabPath = Root + "/Laevatain.prefab";
+                PrefabUtility.SaveAsPrefabAsset(actor, prefabPath);
+                report.prefabPublished = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath) != null;
+                Object.DestroyImmediate(actor);
+
+                var profile = AssetDatabase.LoadAssetAtPath<EndfieldCharacterDefinition>(ProfilePath);
+                if (profile == null) { profile = ScriptableObject.CreateInstance<EndfieldCharacterDefinition>(); AssetDatabase.CreateAsset(profile, ProfilePath); }
+                profile.characterId = "chr_0016_laevat";
+                profile.displayName = "莱万汀 / Laevatain";
+                profile.height = 1.7f;
+                profile.sourceEvidence = "Complete local laevat.fbx + laevat_hairshadow.fbx; 12 source materials; 44 source textures; staged original motions. " + report.boundary;
+                profile.motions = motionEntries.Where(entry => entry.IsPlayable).OrderBy(entry => entry.id == "A_actor_laevat_ui_overview_loop" ? 0 : 1).ThenBy(entry => entry.id).ToArray();
+                EditorUtility.SetDirty(profile); report.profilePublished = true;
+                AssetDatabase.SaveAssets();
+                report.passed = report.sourceModelImported && report.hairShadowImported && report.shaderAvailable
+                    && report.materialsPublished && report.prefabPublished && report.profilePublished && report.controllerPublished
+                    && report.boundMotionCount >= 12;
+            }
+            catch (Exception error) { report.error = error.ToString(); Debug.LogException(error); }
+            Directory.CreateDirectory(Path.GetDirectoryName(ReportPath));
+            File.WriteAllText(ReportPath, JsonUtility.ToJson(report, true));
+            Debug.Log((report.passed ? "ZMD_LAEVAT_FORMAL_IMPORT_OK" : "ZMD_LAEVAT_FORMAL_IMPORT_REJECTED")
+                + " materials=" + report.targetMaterialCount + " motions=" + report.boundMotionCount + "/" + report.totalMotionCount + " report=" + ReportPath);
+            if (Application.isBatchMode) EditorApplication.Exit(report.passed ? 0 : 1);
+        }
+
+        static string[] RequiredFiles()
+        {
+            var files = new List<string> { SourceModel, HairShadowModel };
+            files.AddRange(Directory.Exists(SourceMaterials) ? Directory.GetFiles(SourceMaterials, "*.mat") : Array.Empty<string>());
+            files.AddRange(Directory.Exists(SourceTextures) ? Directory.GetFiles(SourceTextures, "*.png") : Array.Empty<string>());
+            files.AddRange(Directory.Exists(MotionRoot) ? Directory.GetFiles(MotionRoot, "*.anim") : Array.Empty<string>());
+            return files.ToArray();
+        }
+
+        static SourceMaterialData ParseSourceMaterial(string path)
+        {
+            string text = File.ReadAllText(path);
+            var result = new SourceMaterialData { path = path, name = Path.GetFileNameWithoutExtension(path) };
+            var shaderType = Regex.Match(text, @"m_Shader:.*?guid: ([0-9a-f]{32})", RegexOptions.IgnoreCase);
+            result.renderType = Regex.Match(text, @"_RenderType:\s*([-+0-9.eE]+)").Groups[1].Value;
+            foreach (Match match in Regex.Matches(text, @"- (_[A-Za-z0-9]+):\s*\n\s+m_Texture: \{fileID: 2800000, guid: ([0-9a-f]{32})", RegexOptions.Multiline)) result.textureGuids[match.Groups[1].Value] = match.Groups[2].Value;
+            foreach (Match match in Regex.Matches(text, @"- (_[A-Za-z0-9]+):\s*([-+0-9.eE]+)", RegexOptions.Multiline))
+                if (float.TryParse(match.Groups[2].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out float value)) result.floats[match.Groups[1].Value] = value;
+            foreach (Match match in Regex.Matches(text, @"- (_[A-Za-z0-9]+): \{r: ([^,]+), g: ([^,]+), b: ([^,]+), a: ([^}]+)\}"))
+            {
+                if (float.TryParse(match.Groups[2].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out float r)
+                    && float.TryParse(match.Groups[3].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out float g)
+                    && float.TryParse(match.Groups[4].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out float b)
+                    && float.TryParse(match.Groups[5].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out float a)) result.colors[match.Groups[1].Value] = new Color(r, g, b, a);
+            }
+            foreach (Match match in Regex.Matches(text, @"m_ValidKeywords:\s*((?:\n\s+- [^\n]+)+)", RegexOptions.Multiline))
+                foreach (Match keyword in Regex.Matches(match.Groups[1].Value, @"- ([^\s]+)")) result.keywords.Add(keyword.Groups[1].Value);
+            return result;
+        }
+
+        static void ApplyMaterial(SourceMaterialData source, Material target)
+        {
+            target.SetFloat("_MaterialType", MaterialType(source.name, source.renderType));
+            CopyTexture(source, target, "_BaseMap", "_BaseMap", "_MainTex");
+            CopyTexture(source, target, "_BumpMap", "_BumpMap", "_NormalMap", "_MixedNormalMap");
+            CopyTexture(source, target, "_PackedMap", "_PBRMaskMap", "_PMaskMap", "_MaskMap");
+            CopyTexture(source, target, "_DiffRampMap", "_DiffuseRampMap", "_RampMap");
+            CopyTexture(source, target, "_SpecRampMap", "_SpecularRampMap");
+            CopyTexture(source, target, "_EmissionMap", "_EmissionMap");
+            CopyTexture(source, target, "_SDFLightmap", "_SDFMap");
+            CopyTexture(source, target, "_EyeMatcap", "_EyeMatcap", "_MatcapMap");
+            CopyTexture(source, target, "_HairStrokeMap", "_ST", "_AnisotropicHLMask");
+            CopyTexture(source, target, "_HairLineMap", "_SpecularRampMap", "_AnisotropicHLMask");
+            if (target.HasProperty("_UsePackedMap")) target.SetFloat("_UsePackedMap", HasAny(source, "_PBRMaskMap", "_PMaskMap", "_MaskMap") ? 1 : 0);
+            if (target.HasProperty("_UseDiffRamp")) target.SetFloat("_UseDiffRamp", HasAny(source, "_DiffuseRampMap", "_RampMap") ? 1 : 0);
+            if (target.HasProperty("_UseSpecRamp")) target.SetFloat("_UseSpecRamp", HasAny(source, "_SpecularRampMap") ? 1 : 0);
+            if (target.HasProperty("_IsFace")) target.SetFloat("_IsFace", source.name.IndexOf("Face", StringComparison.OrdinalIgnoreCase) >= 0 ? 1 : 0);
+            if (target.HasProperty("_IsSkin")) target.SetFloat("_IsSkin", source.name.IndexOf("Body", StringComparison.OrdinalIgnoreCase) >= 0 ? 1 : 0);
+            CopyFloat(source, target, "_Roughness", "_Glossiness", "_Smoothness");
+            CopyFloat(source, target, "_OcclusionStrength", "_OcclusionStrength");
+            CopyFloat(source, target, "_OutlineWidth", "_OutlineWidth");
+            CopyFloat(source, target, "_RimIntensity", "_RimIntensity");
+            CopyFloat(source, target, "_RimPower", "_RimPower");
+            CopyFloat(source, target, "_BumpScale", "_BumpScale");
+            CopyFloat(source, target, "_DirectIntensity", "_DirectLightingIntensity", "_DirectIntensity");
+            CopyFloat(source, target, "_IndirectIntensity", "_GIIntensity", "_IndirectIntensity");
+            CopyFloat(source, target, "_SpecularStrength", "_SpecularStrength");
+            CopyFloat(source, target, "_SSS_Value", "_SSS_Value");
+            CopyFloat(source, target, "_SSS_Radius", "_SSS_Radius");
+            CopyFloat(source, target, "_AnisotropyValue", "_AnisotropicHLIntensity", "_AnisotropyValue");
+            CopyFloat(source, target, "_OutlineStrength", "_Outline");
+            CopyFloat(source, target, "_Cutoff", "_Cutoff");
+            CopyColor(source, target, "_EmissionColor", "_EmissionColor");
+            CopyColor(source, target, "_AnisotropyColor2", "_AnisotropyColor2");
+            CopyColor(source, target, "_BaseColor", "_BaseColor", "_Color");
+            CopyColor(source, target, "_OutlineColor", "_OutlineColor");
+            if (source.keywords.Contains("_NORMALMAP") && target.HasProperty("_NormalEncoding")) target.SetFloat("_NormalEncoding", 1);
+            if (source.name.IndexOf("Hair", StringComparison.OrdinalIgnoreCase) >= 0 && target.HasProperty("_UseSpecBumpMap")) target.SetFloat("_UseSpecBumpMap", 1);
+            if (source.name.IndexOf("HairShadow", StringComparison.OrdinalIgnoreCase) >= 0 && target.HasProperty("_OverlayNative")) target.SetFloat("_OverlayNative", 0);
+            if (target.HasProperty("_ReceiveShadows")) target.SetFloat("_ReceiveShadows", 1);
+        }
+
+        static void BindMaterials(GameObject root, Dictionary<string, Material> materialMap,
+            List<string> rendererBindings, Report report)
+        {
+            foreach (var renderer in root.GetComponentsInChildren<Renderer>(true))
+            {
+                var slots = renderer.sharedMaterials ?? Array.Empty<Material>();
+                var replacement = new Material[slots.Length];
+                for (int i = 0; i < slots.Length; i++)
+                {
+                    string sourceName = slots[i] != null ? slots[i].name : string.Empty;
+                    string key = materialMap.Keys.FirstOrDefault(name => sourceName.IndexOf(name, StringComparison.OrdinalIgnoreCase) >= 0
+                        || name.IndexOf(sourceName, StringComparison.OrdinalIgnoreCase) >= 0);
+                    replacement[i] = key != null ? materialMap[key] : slots[i];
+                    rendererBindings.Add(root.name + "/" + renderer.name + "[" + i + "]="
+                        + (replacement[i] != null ? replacement[i].name : "<null>"));
+                }
+                renderer.sharedMaterials = replacement;
+                report.slotCount += replacement.Length;
+            }
+        }
+
+        static List<EndfieldMotionEntry> ReadMotions(GameObject actor, Report report)
+        {
+            var paths = new HashSet<string>(actor.GetComponentsInChildren<Transform>(true).Select(t => AnimationUtility.CalculateTransformPath(t, actor.transform)), StringComparer.Ordinal);
+            var entries = new List<EndfieldMotionEntry>(); var failures = new List<string>();
+            foreach (string path in Directory.GetFiles(MotionRoot, "*.anim").OrderBy(p => p, StringComparer.OrdinalIgnoreCase))
+            {
+                string assetPath = path.Replace('\\', '/');
+                var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(assetPath);
+                if (clip == null) { failures.Add(Path.GetFileName(path) + ": import failed"); continue; }
+                var missing = AnimationUtility.GetCurveBindings(clip).Where(b => b.type == typeof(Transform) && !paths.Contains(b.path)).Select(b => b.path).Distinct().Take(4).ToArray();
+                bool finite = clip.length > 0 && !float.IsNaN(clip.length) && !float.IsInfinity(clip.length);
+                string status = missing.Length == 0 && finite ? "verified: full-body hierarchy path audit passed; original feature consumers remain separate" : "rejected: full-body hierarchy path audit failed";
+                if (missing.Length != 0 || !finite) { report.missingMotionBindings += missing.Length == 0 ? 1 : missing.Length; failures.Add(Path.GetFileName(path) + ": " + string.Join(",", missing)); }
+                string id = Path.GetFileNameWithoutExtension(path).Split(new[] { '_' }, StringSplitOptions.RemoveEmptyEntries).Length > 0
+                    ? Path.GetFileNameWithoutExtension(path).Substring(0, Path.GetFileNameWithoutExtension(path).LastIndexOf('_')) : clip.name;
+                entries.Add(new EndfieldMotionEntry { id = id, displayName = DisplayName(id), category = Category(id), source = assetPath, provenance = "Local staged original animation; full-body formal import audit", bindingStatus = status, clip = clip, loop = IsLoop(id) });
+            }
+            report.motionBindingFailures = failures.ToArray();
+            return entries;
+        }
+
+        static void CopyTexture(SourceMaterialData source, Material target, string destination, params string[] candidates)
+        {
+            if (!target.HasProperty(destination)) return;
+            foreach (string candidate in candidates)
+            {
+                if (!source.textureGuids.TryGetValue(candidate, out string guid)) continue;
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                var texture = AssetDatabase.LoadAssetAtPath<Texture>(path);
+                if (texture != null) { target.SetTexture(destination, texture); return; }
+            }
+        }
+
+        static bool HasAny(SourceMaterialData source, params string[] names) => names.Any(source.textureGuids.ContainsKey);
+        static void CopyFloat(SourceMaterialData source, Material target, string destination, params string[] candidates) { if (!target.HasProperty(destination)) return; foreach (string candidate in candidates) if (source.floats.TryGetValue(candidate, out float value)) { target.SetFloat(destination, value); return; } }
+        static void CopyColor(SourceMaterialData source, Material target, string destination, params string[] candidates) { if (!target.HasProperty(destination)) return; foreach (string candidate in candidates) if (source.colors.TryGetValue(candidate, out Color value)) { target.SetColor(destination, value); return; } }
+        static float MaterialType(string name, string renderType) { if (name.IndexOf("Face", StringComparison.OrdinalIgnoreCase) >= 0) return 2; if (name.IndexOf("Hair", StringComparison.OrdinalIgnoreCase) >= 0) return 3; if (name.IndexOf("Eye", StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("Iris", StringComparison.OrdinalIgnoreCase) >= 0) return 4; if (name.IndexOf("Brow", StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("Shadow", StringComparison.OrdinalIgnoreCase) >= 0) return 5; if (name.IndexOf("Cloth", StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("Weapon", StringComparison.OrdinalIgnoreCase) >= 0) return 1; return 0; }
+        static bool IsLoop(string name) => name.IndexOf("loop", StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("idle", StringComparison.OrdinalIgnoreCase) >= 0;
+        static string DisplayName(string name) => name.Replace("A_actor_laevat_", "").Replace('_', ' ');
+        static string Category(string name) { if (name.IndexOf("interact", StringComparison.OrdinalIgnoreCase) >= 0) return "Interaction"; if (name.IndexOf("uiteam", StringComparison.OrdinalIgnoreCase) >= 0) return "Team"; if (name.IndexOf("relax", StringComparison.OrdinalIgnoreCase) >= 0) return "Relax"; if (name.IndexOf("weapon", StringComparison.OrdinalIgnoreCase) >= 0) return "Weapon"; if (name.IndexOf("skill", StringComparison.OrdinalIgnoreCase) >= 0) return "Skill"; if (name.IndexOf("equip", StringComparison.OrdinalIgnoreCase) >= 0) return "Equipment"; if (name.IndexOf("upgrade", StringComparison.OrdinalIgnoreCase) >= 0) return "Upgrade"; if (name.IndexOf("_to_", StringComparison.OrdinalIgnoreCase) >= 0 || name.EndsWith("_start", StringComparison.Ordinal)) return "Transition"; return "Overview"; }
+    }
+}

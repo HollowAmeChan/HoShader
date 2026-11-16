@@ -45,6 +45,29 @@ input set. The Viewer must use the single `ZMD_URP` material contract and keep
 unresolved slots explicit. Do not infer body, hair, face, eye, overlay, VFX,
 MC1, IK, Timeline, root-motion, or effect-animation support from this stage.
 
+## Formal source import candidate
+
+The local unpack workspace also contains a separate complete source set for
+`chr_0016_laevat`: `laevat.fbx`, `laevat_hairshadow.fbx`, twelve source
+materials, forty-four texture payloads and the same curated twenty-three
+original motion clips. These are staged under the ignored viewer project at
+`Assets/EndfieldLocal/Laevatain/` and are imported by
+`HoShader.ZMD.Viewer.Editor.EndfieldLaevatainFormalImport`.
+
+The importer converts serialized source texture and scalar properties into the
+single `HoShader/Endfield/URP/Character` shader, publishes a local prefab and
+character definition only after the model/material/motion gates pass, and
+keeps the hair-shadow model as a separate `LaevatainHairShadow.prefab` feature
+input. The source `Endfield/Lit` shader and reference scene are not copied into
+the package. The generated report is
+`TestResults/LaevatainIntegration/formal-import.json`.
+
+This is a formal actor candidate until its independent camera, illumination,
+punctual-light, AO, DoF, overlay, receiver, role-shadow and floor-shadow
+contracts are measured and saved in the one preview scene. A successful import
+does not claim original-game pixel parity, native hair-shadow timing, MC1,
+IK/LookAt, effect timing or post-processing parity.
+
 The `189` source motions are an inventory, not an assertion that all clips bind
 to the staged root. Any published action must have a verified path audit,
 Animator state, and a role-specific rest-pose check. Excluded effect objects
