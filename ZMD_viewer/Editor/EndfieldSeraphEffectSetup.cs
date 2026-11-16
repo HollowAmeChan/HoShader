@@ -3,6 +3,9 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using HoShader.ZMD.Viewer;
+using HoShader.ZMDURP.Universal;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -30,7 +33,7 @@ namespace HoShader.ZMD.Viewer.Editor
             public string schema = "zmd-seraph-effect-scene-setup-v1";
             public string scene = ScenePath;
             public string characterId = "chr_0011_seraph";
-            public bool passed, saved, reopened, idempotent;
+            public bool passed, saved, reopened, idempotent, stagePersisted, featurePersisted;
             public int cueCount, particleSystems, renderers;
             public string status, error;
             public string[] cues;
@@ -140,10 +143,12 @@ namespace HoShader.ZMD.Viewer.Editor
                 binding.timeline = timeline;
                 if (!timeline.Prepare()) throw new InvalidDataException("Installed Seraph effect cues rejected: " + timeline.LastStatus);
                 if (!binding.IsValid) throw new InvalidDataException("Installed Seraph effect binding is invalid.");
+                EnsureEffectRenderStage(actor.controls.previewCamera);
 
                 EditorUtility.SetDirty(actor.root);
                 EditorUtility.SetDirty(timeline);
                 EditorUtility.SetDirty(binding);
+                AssetDatabase.SaveAssets();
                 EditorSceneManager.MarkSceneDirty(scene);
                 EditorSceneManager.SaveScene(scene, ScenePath);
                 report.saved = true;
@@ -152,13 +157,17 @@ namespace HoShader.ZMD.Viewer.Editor
                 var savedActor = check.characters.Single(x => x?.definition != null && x.definition.characterId == "chr_0011_seraph");
                 var savedBinding = savedActor.root.GetComponent<EndfieldEffectBinding>();
                 var savedTimeline = savedActor.root.GetComponent<EndfieldEffectTimeline>();
+                var savedStage = savedActor.controls.previewCamera.GetComponent<EndfieldEffectStage>();
+                var savedRendererData = RendererData(savedActor.controls.previewCamera);
                 report.reopened = savedBinding != null && savedBinding.IsValid && savedTimeline != null && savedTimeline.cues.Length == Specs.Length;
                 report.idempotent = report.reopened && savedTimeline.effectContainer.Find(Specs[0].prefab.Replace("_partial_source_space.prefab", "")) != null;
+                report.stagePersisted = savedStage != null && savedStage.visualEnabled && !string.IsNullOrWhiteSpace(savedStage.stageEvidence);
+                report.featurePersisted = savedRendererData.rendererFeatures.OfType<EndfieldEffectRendererFeature>().Count() == 1;
                 report.cueCount = savedTimeline != null && savedTimeline.cues != null ? savedTimeline.cues.Length : 0;
                 report.particleSystems = savedTimeline?.cues?.Sum(c => c.root != null ? c.root.GetComponentsInChildren<ParticleSystem>(true).Length : 0) ?? 0;
                 report.renderers = savedTimeline?.cues?.Sum(c => c.root != null ? c.root.GetComponentsInChildren<Renderer>(true).Length : 0) ?? 0;
                 report.cues = savedTimeline?.cues?.Select(c => c.sourceMotionId + " -> " + c.previewState).ToArray() ?? Array.Empty<string>();
-                report.passed = report.saved && report.reopened && report.idempotent;
+                report.passed = report.saved && report.reopened && report.idempotent && report.stagePersisted && report.featurePersisted;
                 report.status = savedTimeline != null ? savedTimeline.LastStatus : "reopened binding missing";
                 WriteReport(report);
                 if (!report.passed) throw new InvalidDataException("Seraph effect scene installation did not survive save/reopen.");
@@ -171,6 +180,60 @@ namespace HoShader.ZMD.Viewer.Editor
             }
         }
 
+        static void EnsureEffectRenderStage(Camera camera)
+        {
+            if (camera == null) throw new InvalidDataException("Seraph preview camera is missing.");
+            var stage = camera.GetComponent<EndfieldEffectStage>();
+            if (stage == null) stage = camera.gameObject.AddComponent<EndfieldEffectStage>();
+            stage.visualEnabled = true;
+            stage.layerMask = -1;
+            stage.stageEvidence = "Seraph exact-fx sequence; local overview roots; EndfieldEffectAfterDOF pass. Weapon effects remain interface-only.";
+            var rendererData = RendererData(camera);
+            var feature = rendererData.rendererFeatures.OfType<EndfieldEffectRendererFeature>().SingleOrDefault();
+            if (feature == null)
+            {
+                feature = ScriptableObject.CreateInstance<EndfieldEffectRendererFeature>();
+                feature.name = "Endfield original effect after DoF";
+                if (AssetDatabase.Contains(rendererData)) AssetDatabase.AddObjectToAsset(feature, rendererData);
+                rendererData.rendererFeatures.Add(feature);
+            }
+            feature.SetActive(true);
+            feature.Create();
+            UpdateFeatureMap(rendererData);
+            EditorUtility.SetDirty(stage);
+            EditorUtility.SetDirty(feature);
+            EditorUtility.SetDirty(rendererData);
+        }
+
+        static UniversalRendererData RendererData(Camera camera)
+        {
+            var pipeline = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+            if (pipeline == null) throw new InvalidDataException("Require the saved URP asset.");
+            var pipelineSerialized = new SerializedObject(pipeline);
+            var additional = new SerializedObject(camera.GetUniversalAdditionalCameraData());
+            int selected = additional.FindProperty("m_RendererIndex").intValue;
+            if (selected < 0) selected = pipelineSerialized.FindProperty("m_DefaultRendererIndex").intValue;
+            var list = pipelineSerialized.FindProperty("m_RendererDataList");
+            if (list == null || selected < 0 || selected >= list.arraySize) throw new InvalidDataException("Camera renderer index is invalid.");
+            return list.GetArrayElementAtIndex(selected).objectReferenceValue as UniversalRendererData
+                ?? throw new InvalidDataException("Camera renderer data is missing.");
+        }
+
+        static void UpdateFeatureMap(UniversalRendererData renderer)
+        {
+            var serialized = new SerializedObject(renderer);
+            var map = serialized.FindProperty("m_RendererFeatureMap");
+            if (map == null) throw new InvalidDataException("URP renderer feature map is missing.");
+            map.arraySize = renderer.rendererFeatures.Count;
+            for (int i = 0; i < renderer.rendererFeatures.Count; i++)
+            {
+                long localId = 0;
+                var feature = renderer.rendererFeatures[i];
+                if (feature != null) AssetDatabase.TryGetGUIDAndLocalFileIdentifier(feature, out string _, out localId);
+                map.GetArrayElementAtIndex(i).longValue = localId;
+            }
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
         static AnimationClip FindMotion(EndfieldCharacterDefinition definition, string id)
         {
             var entry = definition.motions?.SingleOrDefault(x => x != null && x.id == id);
