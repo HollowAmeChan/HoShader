@@ -88,20 +88,20 @@ Delivery2 改为两角色只读环境绑定门禁，不把它记作重新执行�
 ## Inspector 与贴图中控
 
 静态入口为 `python ZMD_URP/Tools~/texture_registry.py --check`。
-本次扩展后的静态结果：17 个 Character 固定槽、6 个 Effect 固定槽，共 23 槽；15 个 runtime 输入、128 个去重原资源，
+本次扩展后的静态结果：17 个 Character 固定槽、6 个 Effect 固定槽，共 23 槽；15 个 runtime 输入、170 个去重原资源，
 `passed=true`、0 errors。它检查注册表 / Shader property / 直接消费者与生成表同步，
 不运行 HLSL，也不代替完整 mip payload 校验。
-新增 E05 `_SampleTex3` 与 E06 `_OffsetTex`；该原资源计数尚未包含女管理员新特效纹理库存。
+新增 E05 `_SampleTex3` 与 E06 `_OffsetTex`。女管理员新特效的 45 个精确 Texture2D 对象中，3 个与旧库存完全相同，净增 42 条；102 个消费槽中 100 个绑定原纹理、2 个使用 Shader 白色默认值，后者不伪造原资源。`merge_exact_texture_inventory.py` 可重复合并，第二次运行不改变注册表字节。
 
 真实 Editor 审计源码为 `Tests~/Editor/EndfieldViewerInspectorAudit.cs`，
 入口 `HoShader.ZMD.Viewer.Tests.Editor.EndfieldViewerInspectorAudit.Run`。
-当前 v5 实际报告为 `TestResults/SeraphIntegration/Inspector3/inspector-audit.json`，
+此前 v5 实际报告为 `TestResults/SeraphIntegration/Inspector3/inspector-audit.json`，
 `passed=true`、0 errors / 0 warnings。原有 71 个历史适配参数的清理和早期 22 / 15 槽快照
 保留在交付归档，不作为当前面板的绘制验收。
 
 | 范围 | 结果 |
 | --- | --- |
-| Registry / ShaderUtil | TextAsset 与磁盘一致；Character 17 / 17 texture property 匹配；128 个原资源及 15 个 runtime 输入在册 |
+| Registry / ShaderUtil | Inspector3 当时的 TextAsset 与磁盘一致，Character 17 / 17 texture property 匹配；当时库存 128 个，后续静态库存已扩展至 170 个 |
 | 双角色真实资源 | 两个注册 actor 均覆盖，117 个实际绑定逐项比较来源、尺寸、格式、sRGB、mip；未知来源与 header mismatch 均为 0 |
 | 材质输入 | 27 份 Character 材质：24 份源贴图已验证，2 份 HairShadow 原作者没有非空贴图，1 份女管 toppotential 显式 withheld |
 | withheld 门禁 | 保留 toppotential 的原始 3 个贴图输入；仅所有引用 Renderer 自身关闭且满足精确来源证据时接受，不计为已还原；仅 actor inactive 不足以通过 |

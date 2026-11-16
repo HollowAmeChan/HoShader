@@ -126,7 +126,7 @@
 | `T_fx_daima_901_UI` | BC7 / sRGB / 256×256 / 9 | `_BlendTex`, `_SampleTex0` |
 | `T_fx_daima_902_Sub` | BC7 / sRGB / 128×128 / 8 | `_MainTex` |
 | `T_fx_endminf_cloth_01_M` | BC7 / sRGB / 512×512 / 10 | `_MaskTex` |
-| `T_fx_flow_01_M` | BC7 / sRGB / 64×64 / 1 | `_DissolveTex`, `_SampleTex0` |
+| `T_fx_flow_01_M` | BC7 / sRGB / 64×64 / 1 | `_DissolveTex`, `_DisturbTex1`, `_DisturbTex2`, `_MaskTex`, `_SampleTex0`, `_SampleTex1` |
 | `T_fx_flow_101_M` | BC7 / sRGB / 128×128 / 8 | `_BlendTex` |
 | `T_fx_flow_102_M` | BC7 / sRGB / 64×64 / 7 | `_DisturbTex1`, `_SampleTex0` |
 | `T_fx_flow_28_M` | BC7 / sRGB / 256×256 / 9 | `_DisturbTex1`, `_SampleTex0` |
@@ -159,7 +159,7 @@
 | `T_fx_mask_18_M` | BC7 / sRGB / 64×64 / 7 | `_MaskTex`, `_SampleTex0` |
 | `T_fx_mask_227_C_M` | BC7 / sRGB / 64×64 / 7 | `_MaskTex`, `_SampleTex1` |
 | `T_fx_mask_227_M` | BC7 / sRGB / 64×64 / 7 | `_MainTex` |
-| `T_fx_mask_25_C_M` | BC7 / sRGB / 256×256 / 1 | `_MaskTex`, `_SampleTex0` |
+| `T_fx_mask_25_C_M` | BC7 / sRGB / 256×256 / 1 | `_MainTex`, `_MaskTex`, `_SampleTex0` |
 | `T_fx_mask_28_02_M` | BC7 / sRGB / 128×128 / 8 | `_MainTex` |
 | `T_fx_mask_29_M` | BC7 / sRGB / 256×256 / 9 | `_BlendTex`, `_MainTex`, `_SampleTex0` |
 | `T_fx_mask_309_C_M` | BC7 / sRGB / 64×64 / 7 | `_MainTex`, `_BlendTex`, `_SampleTex1` |
@@ -190,6 +190,48 @@
 | `T_fx_words_901_UI` | BC7 / sRGB / 512×256 / 10 | `_MainTex` |
 | `T_fx_words_902_UI` | BC7 / sRGB / 128×64 / 8 | `_MainTex` |
 | `T_fx_words_903_UI` | BC7 / sRGB / 512×256 / 10 | `_MainTex` |
+| `T_fx_color_201_C_D` | BC7 / sRGB / 128×4 / 8 | `_BlendTex`, `_SampleTex2` |
+| `T_fx_color_207_C_D` | BC7 / sRGB / 32×16 / 6 | `_BlendTex`, `_SampleTex1` |
+| `T_fx_flow_104_M` | BC7 / sRGB / 64×64 / 7 | `_MaskTex`, `_SampleTex0` |
+| `T_fx_flow_119_M` | BC7 / sRGB / 128×128 / 1 | `_MaskTex`, `_SampleTex0` |
+| `T_fx_flow_121_M` | BC7 / sRGB / 64×64 / 7 | `_DissolveTex`, `_RefractTex`, `_SampleTex1` |
+| `T_fx_flow_138_M` | BC7 / sRGB / 256×256 / 9 | `_BlendTex`, `_SampleTex0` |
+| `T_fx_flow_146_M` | BC7 / sRGB / 512×512 / 10 | `_DisturbTex1`, `_SampleTex0` |
+| `T_fx_flow_17_M` | BC7 / sRGB / 64×64 / 7 | `_MainTex` |
+| `T_fx_flow_18_M` | BC7 / sRGB / 256×256 / 9 | `_MainTex` |
+| `T_fx_flow_26_M` | BC7 / sRGB / 64×64 / 7 | `_DissolveTex`, `_SampleTex1`, `_SampleTex3` |
+| `T_fx_flow_810_D` | BC7 / sRGB / 128×128 / 8 | `_BlendTex`, `_SampleTex1` |
+| `T_fx_flow_902_M` | BC7 / sRGB / 64×64 / 1 | `_OffsetTex` |
+| `T_fx_glow_105_D` | BC7 / sRGB / 128×64 / 8 | `_MainTex` |
+| `T_fx_glow_115_D` | BC7 / sRGB / 256×256 / 9 | `_MainTex` |
+| `T_fx_hit_123_M` | BC7 / sRGB / 512×512 / 10 | `_MainTex` |
+| `T_fx_lizi_107_D` | BC7 / sRGB / 512×512 / 10 | `_MainTex` |
+| `T_fx_mask_117_c_M` | BC7 / sRGB / 128×128 / 1 | `_MainTex` |
+| `T_fx_mask_119_M` | BC7 / sRGB / 256×256 / 9 | `_MainTex` |
+| `T_fx_mask_151_M` | BC7 / sRGB / 128×128 / 8 | `_MainTex` |
+| `T_fx_mask_21_C_M` | BC7 / sRGB / 256×256 / 9 | `_MainTex`, `_MaskTex`, `_SampleTex0` |
+| `T_fx_mask_304_M` | BC7 / sRGB / 256×256 / 9 | `_MainTex` |
+| `T_fx_mask_401_M` | BC7 / sRGB / 256×128 / 9 | `_MaskTex`, `_SampleTex0` |
+| `T_fx_mask_504_M` | BC7 / sRGB / 64×64 / 1 | `_MaskTex`, `_SampleTex1` |
+| `T_fx_mask_gfx_01` | BC7 / sRGB / 128×128 / 8 | `_MainTex` |
+| `T_fx_mask_gfx_02` | BC7 / sRGB / 256×256 / 9 | `_BlendTex`, `_SampleTex2` |
+| `T_fx_noise_gfx_001_M` | BC7 / sRGB / 256×256 / 1 | `_DisturbTex1`, `_SampleTex0` |
+| `T_fx_ray_308_M` | BC7 / sRGB / 256×256 / 9 | `_MainTex` |
+| `T_fx_ray_902_M` | BC7 / sRGB / 256×256 / 1 | `_MainTex` |
+| `T_fx_smoke_100_M` | BC7 / sRGB / 128×128 / 1 | `_MainTex` |
+| `T_fx_star_01_b_D` | BC7 / sRGB / 64×64 / 7 | `_MainTex`, `_MaskTex`, `_SampleTex0`, `_SampleTex2` |
+| `T_fx_star_07_D` | BC7 / sRGB / 512×512 / 10 | `_BlendTex`, `_MainTex`, `_MaskTex`, `_SampleTex0` |
+| `T_fx_star_08_2_D` | BC7 / sRGB / 512×512 / 10 | `_MainTex` |
+| `T_fx_star_102_D_M` | BC7 / sRGB / 128×128 / 1 | `_MainTex` |
+| `T_fx_star_119_D` | BC7 / sRGB / 256×256 / 9 | `_MainTex` |
+| `T_fx_star_2405_D` | BC7 / sRGB / 1024×1024 / 11 | `_MainTex` |
+| `T_fx_star_909_D` | BC7 / sRGB / 256×256 / 9 | `_MainTex` |
+| `T_fx_star_gfx_01` | BC7 / sRGB / 256×256 / 9 | `_MainTex` |
+| `T_fx_trail_103_D` | BC7 / sRGB / 256×128 / 9 | `_MainTex` |
+| `T_fx_trail_gfx_01` | BC7 / sRGB / 128×128 / 8 | `_MainTex` |
+| `T_fx_trail_gfx_02` | BC7 / sRGB / 128×128 / 8 | `_MaskTex`, `_SampleTex1` |
+| `T_fx_trail_gfx_03` | BC7 / sRGB / 256×256 / 9 | `_MaskTex`, `_SampleTex1` |
+| `T_fx_trail_gfx_04` | BC7 / sRGB / 256×256 / 9 | `_MainTex` |
 
 ## 原资源与分支边界
 

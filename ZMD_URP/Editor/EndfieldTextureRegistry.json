@@ -2648,9 +2648,22 @@
       "payloadSha256": "B6AB048BE8E84B6F36D2A3C87357B19AA9D2E116F7F65EAC0E05131B49FA950E",
       "originalSlots": [
         "_DissolveTex",
-        "_SampleTex0"
+        "_DisturbTex1",
+        "_DisturbTex2",
+        "_MaskTex",
+        "_SampleTex0",
+        "_SampleTex1"
       ],
       "originalMaterials": [
+        "M_fx_endminm_gfx_13",
+        "M_fx_endminm_gfx_18",
+        "M_fx_endminm_gfx_20",
+        "M_fx_endminm_gfx_29",
+        "M_fx_endminm_gfx_35",
+        "M_fx_endminm_gfx_46",
+        "M_fx_endminm_gfx_49",
+        "M_fx_endminm_gfx_56",
+        "M_fx_endminm_gfx_58",
         "M_ui_timeback_901"
       ],
       "sourceIdentities": [
@@ -2699,11 +2712,56 @@
             "exact_object_consumption": false
           },
           "headerSourceSha256": "2304C2A08A091DB31E54526C15C55FB978DEB9C7A7700EF62FB8425CD3475746",
-          "payloadSourceSha256": "EF09DEBE9EA09A79769723A812623F3BE41231A4B7D9B0E40926EBEA56A80B19"
+          "payloadSourceSha256": "EF09DEBE9EA09A79769723A812623F3BE41231A4B7D9B0E40926EBEA56A80B19",
+          "additionalSources": [
+            {
+              "bundle": "D:\\ZMD_unpack\\output\\endfield\\builds\\20261016_66da2b09\\endminf_exact_fx_closure_v3\\e762578b08d7fde141e33a0c.ab",
+              "bundleSha256": "41AAA1047680AF4B9C530867B89602FEDC51F3F4D03416834C064E773AEB13EB",
+              "header": {
+                "cab": "CAB-fda9fc48df50f423dc09368955547d77",
+                "pathId": "-1647025128171678556",
+                "width": 64,
+                "height": 64,
+                "completeImageSize": 4096,
+                "mipsStripped": 0,
+                "formatId": 25,
+                "mipCount": 1,
+                "readable": true,
+                "preprocessed": false,
+                "ignoreLimit": false,
+                "streaming": false,
+                "priority": 0,
+                "imageCount": 1,
+                "dimension": 2,
+                "filter": 1,
+                "aniso": 1,
+                "mipBias": 0,
+                "wrapU": 0,
+                "wrapV": 0,
+                "wrapW": 0,
+                "group": 0,
+                "lightmap": 0,
+                "colorSpace": 1,
+                "platformBytes": 0,
+                "inlineBytes": 4096,
+                "emptyInlineStreamSuffix": true,
+                "resourcePath": "",
+                "resourceOffset": 0,
+                "resourceBytes": 0,
+                "consumed": 4208,
+                "objectBytes": 4224,
+                "exactObjectConsumption": true
+              },
+              "headerSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+              "payloadSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+              "requestSourceSha256": "0C40CA650E490DC35A430B6624BC8A660F683DE2D5D034B7132ED1D591646938"
+            }
+          ]
         }
       ],
       "consumerSlots": [
-        "E02"
+        "E02",
+        "E03"
       ],
       "observedConsumers": [
         {
@@ -2712,6 +2770,76 @@
           "property": "_SampleTex0",
           "nativeEntry": 2152,
           "parameterEntry": 701
+        },
+        {
+          "material": "M_fx_endminm_gfx_49",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:1755548859135270241",
+          "property": "_SampleTex0",
+          "nativeEntry": 2302,
+          "parameterEntry": 838
+        },
+        {
+          "material": "M_fx_endminm_gfx_56",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:6108565686383197841",
+          "property": "_SampleTex0",
+          "nativeEntry": 2162,
+          "parameterEntry": 711
+        },
+        {
+          "material": "M_fx_endminm_gfx_58",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:6115815038395106531",
+          "property": "_SampleTex0",
+          "nativeEntry": 2302,
+          "parameterEntry": 838
+        },
+        {
+          "material": "M_fx_endminm_gfx_46",
+          "materialIdentity": "CAB-7b448c424ed5d6e42212fe6ecf508f87:6738817725110009220",
+          "property": "_SampleTex0",
+          "nativeEntry": 2155,
+          "parameterEntry": 704
+        },
+        {
+          "material": "M_fx_endminm_gfx_13",
+          "materialIdentity": "CAB-a9472230fd792826cf92f1adc1d8737f:6314714165000208687",
+          "property": "_SampleTex1",
+          "nativeEntry": 2186,
+          "parameterEntry": 735
+        },
+        {
+          "material": "M_fx_endminm_gfx_18",
+          "materialIdentity": "CAB-f5ecbaca367229e95b9a13eaf0e6cf3f:8075097199211487815",
+          "property": "_SampleTex0",
+          "nativeEntry": 2162,
+          "parameterEntry": 711
+        },
+        {
+          "material": "M_fx_endminm_gfx_20",
+          "materialIdentity": "CAB-f5ecbaca367229e95b9a13eaf0e6cf3f:-1252522372069256274",
+          "property": "_SampleTex0",
+          "nativeEntry": 2302,
+          "parameterEntry": 838
+        },
+        {
+          "material": "M_fx_endminm_gfx_29",
+          "materialIdentity": "CAB-045cdb32f875b0ff578a607617192374:8920581180944285864",
+          "property": "_SampleTex0",
+          "nativeEntry": 2155,
+          "parameterEntry": 704
+        },
+        {
+          "material": "M_fx_endminm_gfx_29",
+          "materialIdentity": "CAB-045cdb32f875b0ff578a607617192374:8920581180944285864",
+          "property": "_SampleTex1",
+          "nativeEntry": 2155,
+          "parameterEntry": 704
+        },
+        {
+          "material": "M_fx_endminm_gfx_35",
+          "materialIdentity": "CAB-045cdb32f875b0ff578a607617192374:8468253846401260008",
+          "property": "_SampleTex0",
+          "nativeEntry": 2202,
+          "parameterEntry": 751
         }
       ],
       "sourceReferences": [
@@ -2723,6 +2851,106 @@
         {
           "material": "M_ui_timeback_901",
           "materialIdentity": "CAB-af0093da57b8d673705c0259d6dab7b5:5382251276986211866",
+          "property": "_SampleTex0"
+        },
+        {
+          "material": "M_fx_endminm_gfx_49",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:1755548859135270241",
+          "property": "_DisturbTex1"
+        },
+        {
+          "material": "M_fx_endminm_gfx_49",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:1755548859135270241",
+          "property": "_SampleTex0"
+        },
+        {
+          "material": "M_fx_endminm_gfx_56",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:6108565686383197841",
+          "property": "_DisturbTex1"
+        },
+        {
+          "material": "M_fx_endminm_gfx_56",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:6108565686383197841",
+          "property": "_SampleTex0"
+        },
+        {
+          "material": "M_fx_endminm_gfx_58",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:6115815038395106531",
+          "property": "_DisturbTex1"
+        },
+        {
+          "material": "M_fx_endminm_gfx_58",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:6115815038395106531",
+          "property": "_SampleTex0"
+        },
+        {
+          "material": "M_fx_endminm_gfx_46",
+          "materialIdentity": "CAB-7b448c424ed5d6e42212fe6ecf508f87:6738817725110009220",
+          "property": "_DisturbTex1"
+        },
+        {
+          "material": "M_fx_endminm_gfx_46",
+          "materialIdentity": "CAB-7b448c424ed5d6e42212fe6ecf508f87:6738817725110009220",
+          "property": "_SampleTex0"
+        },
+        {
+          "material": "M_fx_endminm_gfx_13",
+          "materialIdentity": "CAB-a9472230fd792826cf92f1adc1d8737f:6314714165000208687",
+          "property": "_DisturbTex2"
+        },
+        {
+          "material": "M_fx_endminm_gfx_13",
+          "materialIdentity": "CAB-a9472230fd792826cf92f1adc1d8737f:6314714165000208687",
+          "property": "_SampleTex1"
+        },
+        {
+          "material": "M_fx_endminm_gfx_18",
+          "materialIdentity": "CAB-f5ecbaca367229e95b9a13eaf0e6cf3f:8075097199211487815",
+          "property": "_DisturbTex1"
+        },
+        {
+          "material": "M_fx_endminm_gfx_18",
+          "materialIdentity": "CAB-f5ecbaca367229e95b9a13eaf0e6cf3f:8075097199211487815",
+          "property": "_SampleTex0"
+        },
+        {
+          "material": "M_fx_endminm_gfx_20",
+          "materialIdentity": "CAB-f5ecbaca367229e95b9a13eaf0e6cf3f:-1252522372069256274",
+          "property": "_DisturbTex1"
+        },
+        {
+          "material": "M_fx_endminm_gfx_20",
+          "materialIdentity": "CAB-f5ecbaca367229e95b9a13eaf0e6cf3f:-1252522372069256274",
+          "property": "_SampleTex0"
+        },
+        {
+          "material": "M_fx_endminm_gfx_29",
+          "materialIdentity": "CAB-045cdb32f875b0ff578a607617192374:8920581180944285864",
+          "property": "_DisturbTex1"
+        },
+        {
+          "material": "M_fx_endminm_gfx_29",
+          "materialIdentity": "CAB-045cdb32f875b0ff578a607617192374:8920581180944285864",
+          "property": "_MaskTex"
+        },
+        {
+          "material": "M_fx_endminm_gfx_29",
+          "materialIdentity": "CAB-045cdb32f875b0ff578a607617192374:8920581180944285864",
+          "property": "_SampleTex0"
+        },
+        {
+          "material": "M_fx_endminm_gfx_29",
+          "materialIdentity": "CAB-045cdb32f875b0ff578a607617192374:8920581180944285864",
+          "property": "_SampleTex1"
+        },
+        {
+          "material": "M_fx_endminm_gfx_35",
+          "materialIdentity": "CAB-045cdb32f875b0ff578a607617192374:8468253846401260008",
+          "property": "_DisturbTex1"
+        },
+        {
+          "material": "M_fx_endminm_gfx_35",
+          "materialIdentity": "CAB-045cdb32f875b0ff578a607617192374:8468253846401260008",
           "property": "_SampleTex0"
         }
       ]
@@ -4738,6 +4966,8 @@
         "_SampleTex0"
       ],
       "originalMaterials": [
+        "M_fx_endminm_gfx_12",
+        "M_fx_endminm_gfx_53",
         "M_ui_head_900"
       ],
       "sourceIdentities": [
@@ -4786,7 +5016,51 @@
             "exact_object_consumption": true
           },
           "headerSourceSha256": "2304C2A08A091DB31E54526C15C55FB978DEB9C7A7700EF62FB8425CD3475746",
-          "payloadSourceSha256": "EF09DEBE9EA09A79769723A812623F3BE41231A4B7D9B0E40926EBEA56A80B19"
+          "payloadSourceSha256": "EF09DEBE9EA09A79769723A812623F3BE41231A4B7D9B0E40926EBEA56A80B19",
+          "additionalSources": [
+            {
+              "bundle": "D:\\ZMD_unpack\\output\\endfield\\builds\\20261016_66da2b09\\endminf_exact_fx_closure_v3\\c0ebeb57ffa1290079b7be32.ab",
+              "bundleSha256": "D54791E4E0B62381451FFB987186E140B8154C76C803666F80E3CE69C8E56205",
+              "header": {
+                "cab": "CAB-981e4a77a97c4ab9338ac6ee2f684dd2",
+                "pathId": "-7046954404783675798",
+                "width": 64,
+                "height": 64,
+                "completeImageSize": 5488,
+                "mipsStripped": 0,
+                "formatId": 25,
+                "mipCount": 7,
+                "readable": false,
+                "preprocessed": false,
+                "ignoreLimit": false,
+                "streaming": false,
+                "priority": 0,
+                "imageCount": 1,
+                "dimension": 2,
+                "filter": 1,
+                "aniso": 1,
+                "mipBias": 0,
+                "wrapU": 0,
+                "wrapV": 0,
+                "wrapW": 0,
+                "group": 13,
+                "lightmap": 0,
+                "colorSpace": 1,
+                "platformBytes": 0,
+                "inlineBytes": 0,
+                "emptyInlineStreamSuffix": false,
+                "resourcePath": "archive:/CAB-981e4a77a97c4ab9338ac6ee2f684dd2/CAB-981e4a77a97c4ab9338ac6ee2f684dd2.resS",
+                "resourceOffset": 0,
+                "resourceBytes": 5488,
+                "consumed": 216,
+                "objectBytes": 216,
+                "exactObjectConsumption": true
+              },
+              "headerSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+              "payloadSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+              "requestSourceSha256": "0C40CA650E490DC35A430B6624BC8A660F683DE2D5D034B7132ED1D591646938"
+            }
+          ]
         }
       ],
       "consumerSlots": [
@@ -4796,6 +5070,20 @@
         {
           "material": "M_ui_head_900",
           "materialIdentity": "CAB-1785de54e275687b52dc2f042d222bed:-8551716168469281085",
+          "property": "_SampleTex0",
+          "nativeEntry": 2152,
+          "parameterEntry": 701
+        },
+        {
+          "material": "M_fx_endminm_gfx_53",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:7807794312396992017",
+          "property": "_SampleTex0",
+          "nativeEntry": 2152,
+          "parameterEntry": 701
+        },
+        {
+          "material": "M_fx_endminm_gfx_12",
+          "materialIdentity": "CAB-a9472230fd792826cf92f1adc1d8737f:1424186989826866128",
           "property": "_SampleTex0",
           "nativeEntry": 2152,
           "parameterEntry": 701
@@ -4810,6 +5098,26 @@
         {
           "material": "M_ui_head_900",
           "materialIdentity": "CAB-1785de54e275687b52dc2f042d222bed:-8551716168469281085",
+          "property": "_SampleTex0"
+        },
+        {
+          "material": "M_fx_endminm_gfx_53",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:7807794312396992017",
+          "property": "_MaskTex"
+        },
+        {
+          "material": "M_fx_endminm_gfx_53",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:7807794312396992017",
+          "property": "_SampleTex0"
+        },
+        {
+          "material": "M_fx_endminm_gfx_12",
+          "materialIdentity": "CAB-a9472230fd792826cf92f1adc1d8737f:1424186989826866128",
+          "property": "_MaskTex"
+        },
+        {
+          "material": "M_fx_endminm_gfx_12",
+          "materialIdentity": "CAB-a9472230fd792826cf92f1adc1d8737f:1424186989826866128",
           "property": "_SampleTex0"
         }
       ]
@@ -5638,11 +5946,15 @@
       "sRGB": true,
       "payloadSha256": "103A0AEFFABE4EE95DEEC667A5E86D4BCBB9A2FC46DF4D317BFBBFCF26265186",
       "originalSlots": [
+        "_MainTex",
         "_MaskTex",
         "_SampleTex0"
       ],
       "originalMaterials": [
-        "M_fx_seraph_ui_overview_start_02"
+        "M_fx_endminm_gfx_22",
+        "M_fx_endminm_gfx_60",
+        "M_fx_seraph_ui_overview_start_02",
+        "M_ui_lizi_901"
       ],
       "sourceIdentities": [
         {
@@ -5690,10 +6002,55 @@
             "exact_object_consumption": true
           },
           "headerSourceSha256": "2304C2A08A091DB31E54526C15C55FB978DEB9C7A7700EF62FB8425CD3475746",
-          "payloadSourceSha256": "EF09DEBE9EA09A79769723A812623F3BE41231A4B7D9B0E40926EBEA56A80B19"
+          "payloadSourceSha256": "EF09DEBE9EA09A79769723A812623F3BE41231A4B7D9B0E40926EBEA56A80B19",
+          "additionalSources": [
+            {
+              "bundle": "D:\\ZMD_unpack\\output\\endfield\\builds\\20261016_66da2b09\\endminf_exact_fx_closure_v3\\fb0f0fdad9d71f1f3fa3d9bc.ab",
+              "bundleSha256": "752D9482A0DA6922D09B5C5276F9B146EF15736DA3D65A286A4BFBD5084463CB",
+              "header": {
+                "cab": "CAB-2a5062154f2a6f19b8cc3dfa7913c118",
+                "pathId": "-5913105481290497652",
+                "width": 256,
+                "height": 256,
+                "completeImageSize": 65536,
+                "mipsStripped": 0,
+                "formatId": 25,
+                "mipCount": 1,
+                "readable": false,
+                "preprocessed": false,
+                "ignoreLimit": false,
+                "streaming": false,
+                "priority": 0,
+                "imageCount": 1,
+                "dimension": 2,
+                "filter": 1,
+                "aniso": 1,
+                "mipBias": 0,
+                "wrapU": 1,
+                "wrapV": 1,
+                "wrapW": 1,
+                "group": 13,
+                "lightmap": 0,
+                "colorSpace": 1,
+                "platformBytes": 0,
+                "inlineBytes": 0,
+                "emptyInlineStreamSuffix": false,
+                "resourcePath": "archive:/CAB-2a5062154f2a6f19b8cc3dfa7913c118/CAB-2a5062154f2a6f19b8cc3dfa7913c118.resS",
+                "resourceOffset": 0,
+                "resourceBytes": 65536,
+                "consumed": 216,
+                "objectBytes": 216,
+                "exactObjectConsumption": true
+              },
+              "headerSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+              "payloadSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+              "requestSourceSha256": "0C40CA650E490DC35A430B6624BC8A660F683DE2D5D034B7132ED1D591646938"
+            }
+          ]
         }
       ],
       "consumerSlots": [
+        "E01",
         "E02"
       ],
       "observedConsumers": [
@@ -5703,6 +6060,27 @@
           "property": "_SampleTex0",
           "nativeEntry": 2182,
           "parameterEntry": 731
+        },
+        {
+          "material": "M_fx_endminm_gfx_60",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:-6913535385187996376",
+          "property": "_MainTex",
+          "nativeEntry": 2296,
+          "parameterEntry": 832
+        },
+        {
+          "material": "M_fx_endminm_gfx_22",
+          "materialIdentity": "CAB-f5ecbaca367229e95b9a13eaf0e6cf3f:-1398453992192202057",
+          "property": "_MainTex",
+          "nativeEntry": 2296,
+          "parameterEntry": 832
+        },
+        {
+          "material": "M_ui_lizi_901",
+          "materialIdentity": "CAB-d1fcd6793c251f66b01512285c748491:4248668410490603751",
+          "property": "_MainTex",
+          "nativeEntry": 2296,
+          "parameterEntry": 832
         }
       ],
       "sourceReferences": [
@@ -5715,6 +6093,21 @@
           "material": "M_fx_seraph_ui_overview_start_02",
           "materialIdentity": "CAB-af0093da57b8d673705c0259d6dab7b5:-8457473617867917492",
           "property": "_SampleTex0"
+        },
+        {
+          "material": "M_fx_endminm_gfx_60",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:-6913535385187996376",
+          "property": "_MainTex"
+        },
+        {
+          "material": "M_fx_endminm_gfx_22",
+          "materialIdentity": "CAB-f5ecbaca367229e95b9a13eaf0e6cf3f:-1398453992192202057",
+          "property": "_MainTex"
+        },
+        {
+          "material": "M_ui_lizi_901",
+          "materialIdentity": "CAB-d1fcd6793c251f66b01512285c748491:4248668410490603751",
+          "property": "_MainTex"
         }
       ]
     },
@@ -8469,6 +8862,4211 @@
           "property": "_MainTex"
         }
       ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_fx_color_201_C_D",
+      "format": "BC7",
+      "width": 128,
+      "height": 4,
+      "mipCount": 8,
+      "sRGB": true,
+      "payloadSha256": "B093AF0FBACD357FF7FADD9161B5E1E32D2EC275ED73706A7590FD6BDF6FE12C",
+      "originalSlots": [
+        "_BlendTex",
+        "_SampleTex2"
+      ],
+      "originalMaterials": [
+        "M_fx_endminm_gfx_18",
+        "M_fx_endminm_gfx_56"
+      ],
+      "sourceIdentities": [
+        {
+          "identity": "CAB-0ba5e8e2cd7537a13ff984cdeda8ede1:-8389716858802078310",
+          "cab": "CAB-0ba5e8e2cd7537a13ff984cdeda8ede1",
+          "pathId": "-8389716858802078310",
+          "bundle": "D:\\ZMD_unpack\\output\\endfield\\builds\\20261016_66da2b09\\endminf_exact_fx_closure_v3\\3e82ba913e2d63ca13f6f2d3.ab",
+          "bundleSha256": "120D69AE8FFD903ADBC233964CF451412DC50AA39B8A1EA3035928A1949471DA",
+          "header": {
+            "cab": "CAB-0ba5e8e2cd7537a13ff984cdeda8ede1",
+            "pathId": "-8389716858802078310",
+            "width": 128,
+            "height": 4,
+            "completeImageSize": 1040,
+            "mipsStripped": 0,
+            "formatId": 25,
+            "mipCount": 8,
+            "readable": false,
+            "preprocessed": false,
+            "ignoreLimit": false,
+            "streaming": false,
+            "priority": 0,
+            "imageCount": 1,
+            "dimension": 2,
+            "filter": 1,
+            "aniso": 1,
+            "mipBias": 0,
+            "wrapU": 1,
+            "wrapV": 1,
+            "wrapW": 1,
+            "group": 13,
+            "lightmap": 0,
+            "colorSpace": 1,
+            "platformBytes": 0,
+            "inlineBytes": 0,
+            "emptyInlineStreamSuffix": false,
+            "resourcePath": "archive:/CAB-0ba5e8e2cd7537a13ff984cdeda8ede1/CAB-0ba5e8e2cd7537a13ff984cdeda8ede1.resS",
+            "resourceOffset": 0,
+            "resourceBytes": 1040,
+            "consumed": 220,
+            "objectBytes": 220,
+            "exactObjectConsumption": true
+          },
+          "headerSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "payloadSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "requestSourceSha256": "0C40CA650E490DC35A430B6624BC8A660F683DE2D5D034B7132ED1D591646938"
+        }
+      ],
+      "observedConsumers": [
+        {
+          "material": "M_fx_endminm_gfx_56",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:6108565686383197841",
+          "property": "_SampleTex2",
+          "nativeEntry": 2162,
+          "parameterEntry": 711
+        },
+        {
+          "material": "M_fx_endminm_gfx_18",
+          "materialIdentity": "CAB-f5ecbaca367229e95b9a13eaf0e6cf3f:8075097199211487815",
+          "property": "_SampleTex2",
+          "nativeEntry": 2162,
+          "parameterEntry": 711
+        }
+      ],
+      "sourceReferences": [
+        {
+          "material": "M_fx_endminm_gfx_56",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:6108565686383197841",
+          "property": "_BlendTex"
+        },
+        {
+          "material": "M_fx_endminm_gfx_56",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:6108565686383197841",
+          "property": "_SampleTex2"
+        },
+        {
+          "material": "M_fx_endminm_gfx_18",
+          "materialIdentity": "CAB-f5ecbaca367229e95b9a13eaf0e6cf3f:8075097199211487815",
+          "property": "_BlendTex"
+        },
+        {
+          "material": "M_fx_endminm_gfx_18",
+          "materialIdentity": "CAB-f5ecbaca367229e95b9a13eaf0e6cf3f:8075097199211487815",
+          "property": "_SampleTex2"
+        }
+      ],
+      "consumerSlots": [
+        "E04"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_fx_color_207_C_D",
+      "format": "BC7",
+      "width": 32,
+      "height": 16,
+      "mipCount": 6,
+      "sRGB": true,
+      "payloadSha256": "3A08352650984CFEFB40EEFF9BB52658C3E18D9156DDFBA5C860F11652368CF6",
+      "originalSlots": [
+        "_BlendTex",
+        "_SampleTex1"
+      ],
+      "originalMaterials": [
+        "M_fx_endminm_gfx_46"
+      ],
+      "sourceIdentities": [
+        {
+          "identity": "CAB-255808913a672a9a1fa251db0f8c534a:-7896745964532314291",
+          "cab": "CAB-255808913a672a9a1fa251db0f8c534a",
+          "pathId": "-7896745964532314291",
+          "bundle": "D:\\ZMD_unpack\\output\\endfield\\builds\\20261016_66da2b09\\endminf_exact_fx_closure_v3\\8406cb66d79ac35d8d7a3b07.ab",
+          "bundleSha256": "AB3DC77ADB7CA3DA8F9CC83DE35624B580FBCA9A2A0ECE01D0AD8D1372DB856B",
+          "header": {
+            "cab": "CAB-255808913a672a9a1fa251db0f8c534a",
+            "pathId": "-7896745964532314291",
+            "width": 32,
+            "height": 16,
+            "completeImageSize": 720,
+            "mipsStripped": 0,
+            "formatId": 25,
+            "mipCount": 6,
+            "readable": false,
+            "preprocessed": false,
+            "ignoreLimit": false,
+            "streaming": false,
+            "priority": 0,
+            "imageCount": 1,
+            "dimension": 2,
+            "filter": 1,
+            "aniso": 1,
+            "mipBias": 0,
+            "wrapU": 1,
+            "wrapV": 1,
+            "wrapW": 1,
+            "group": 13,
+            "lightmap": 0,
+            "colorSpace": 1,
+            "platformBytes": 0,
+            "inlineBytes": 0,
+            "emptyInlineStreamSuffix": false,
+            "resourcePath": "archive:/CAB-255808913a672a9a1fa251db0f8c534a/CAB-255808913a672a9a1fa251db0f8c534a.resS",
+            "resourceOffset": 0,
+            "resourceBytes": 720,
+            "consumed": 220,
+            "objectBytes": 220,
+            "exactObjectConsumption": true
+          },
+          "headerSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "payloadSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "requestSourceSha256": "0C40CA650E490DC35A430B6624BC8A660F683DE2D5D034B7132ED1D591646938"
+        }
+      ],
+      "observedConsumers": [
+        {
+          "material": "M_fx_endminm_gfx_46",
+          "materialIdentity": "CAB-7b448c424ed5d6e42212fe6ecf508f87:6738817725110009220",
+          "property": "_SampleTex1",
+          "nativeEntry": 2155,
+          "parameterEntry": 704
+        }
+      ],
+      "sourceReferences": [
+        {
+          "material": "M_fx_endminm_gfx_46",
+          "materialIdentity": "CAB-7b448c424ed5d6e42212fe6ecf508f87:6738817725110009220",
+          "property": "_BlendTex"
+        },
+        {
+          "material": "M_fx_endminm_gfx_46",
+          "materialIdentity": "CAB-7b448c424ed5d6e42212fe6ecf508f87:6738817725110009220",
+          "property": "_SampleTex1"
+        }
+      ],
+      "consumerSlots": [
+        "E03"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_fx_flow_104_M",
+      "format": "BC7",
+      "width": 64,
+      "height": 64,
+      "mipCount": 7,
+      "sRGB": true,
+      "payloadSha256": "31A10C265417A6D4E1D520F708EEBCDAFBE7742AAEA6B9F2723F07105BEAF839",
+      "originalSlots": [
+        "_MaskTex",
+        "_SampleTex0"
+      ],
+      "originalMaterials": [
+        "M_fx_endminm_gfx_42"
+      ],
+      "sourceIdentities": [
+        {
+          "identity": "CAB-6aef361255866f896a73c0c01128e941:1303879328479949420",
+          "cab": "CAB-6aef361255866f896a73c0c01128e941",
+          "pathId": "1303879328479949420",
+          "bundle": "D:\\ZMD_unpack\\output\\endfield\\builds\\20261016_66da2b09\\endminf_overview_fx_closure_v2\\b7b8c298f517049501a55d82.ab",
+          "bundleSha256": "25CCC2F69D33B02352AAEBF53086341A5597941DB6880F07A56A94A2A616302E",
+          "header": {
+            "cab": "CAB-6aef361255866f896a73c0c01128e941",
+            "pathId": "1303879328479949420",
+            "width": 64,
+            "height": 64,
+            "completeImageSize": 5488,
+            "mipsStripped": 0,
+            "formatId": 25,
+            "mipCount": 7,
+            "readable": false,
+            "preprocessed": false,
+            "ignoreLimit": false,
+            "streaming": false,
+            "priority": 0,
+            "imageCount": 1,
+            "dimension": 2,
+            "filter": 1,
+            "aniso": 1,
+            "mipBias": 0,
+            "wrapU": 0,
+            "wrapV": 0,
+            "wrapW": 0,
+            "group": 13,
+            "lightmap": 0,
+            "colorSpace": 1,
+            "platformBytes": 0,
+            "inlineBytes": 0,
+            "emptyInlineStreamSuffix": false,
+            "resourcePath": "archive:/CAB-6aef361255866f896a73c0c01128e941/CAB-6aef361255866f896a73c0c01128e941.resS",
+            "resourceOffset": 0,
+            "resourceBytes": 5488,
+            "consumed": 216,
+            "objectBytes": 216,
+            "exactObjectConsumption": true
+          },
+          "headerSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "payloadSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "requestSourceSha256": "0C40CA650E490DC35A430B6624BC8A660F683DE2D5D034B7132ED1D591646938"
+        }
+      ],
+      "observedConsumers": [
+        {
+          "material": "M_fx_endminm_gfx_42",
+          "materialIdentity": "CAB-045cdb32f875b0ff578a607617192374:5322644915469315947",
+          "property": "_SampleTex0",
+          "nativeEntry": 2179,
+          "parameterEntry": 728
+        }
+      ],
+      "sourceReferences": [
+        {
+          "material": "M_fx_endminm_gfx_42",
+          "materialIdentity": "CAB-045cdb32f875b0ff578a607617192374:5322644915469315947",
+          "property": "_MaskTex"
+        },
+        {
+          "material": "M_fx_endminm_gfx_42",
+          "materialIdentity": "CAB-045cdb32f875b0ff578a607617192374:5322644915469315947",
+          "property": "_SampleTex0"
+        }
+      ],
+      "consumerSlots": [
+        "E02"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_fx_flow_119_M",
+      "format": "BC7",
+      "width": 128,
+      "height": 128,
+      "mipCount": 1,
+      "sRGB": true,
+      "payloadSha256": "4982A548EF57F4D9047BB7A4381ED5346E01354192CB214113E190C1F297C8A9",
+      "originalSlots": [
+        "_MaskTex",
+        "_SampleTex0"
+      ],
+      "originalMaterials": [
+        "M_fx_endminm_gfx_32",
+        "M_fx_endminm_gfx_66"
+      ],
+      "sourceIdentities": [
+        {
+          "identity": "CAB-20c37b7488c757b49040c31c1bd1d25a:-6317074837101742633",
+          "cab": "CAB-20c37b7488c757b49040c31c1bd1d25a",
+          "pathId": "-6317074837101742633",
+          "bundle": "D:\\ZMD_unpack\\output\\endfield\\builds\\20261016_66da2b09\\endminf_exact_fx_closure_v3\\e3dc599532217e41ccd3860c.ab",
+          "bundleSha256": "DB806A5FBB253B3F9F14428D28E42FAF22AA8330CD8CECEC54C8AB1DEBFCFB47",
+          "header": {
+            "cab": "CAB-20c37b7488c757b49040c31c1bd1d25a",
+            "pathId": "-6317074837101742633",
+            "width": 128,
+            "height": 128,
+            "completeImageSize": 16384,
+            "mipsStripped": 0,
+            "formatId": 25,
+            "mipCount": 1,
+            "readable": true,
+            "preprocessed": false,
+            "ignoreLimit": false,
+            "streaming": false,
+            "priority": 0,
+            "imageCount": 1,
+            "dimension": 2,
+            "filter": 1,
+            "aniso": 1,
+            "mipBias": 0,
+            "wrapU": 0,
+            "wrapV": 0,
+            "wrapW": 0,
+            "group": 0,
+            "lightmap": 0,
+            "colorSpace": 1,
+            "platformBytes": 0,
+            "inlineBytes": 16384,
+            "emptyInlineStreamSuffix": true,
+            "resourcePath": "",
+            "resourceOffset": 0,
+            "resourceBytes": 0,
+            "consumed": 16496,
+            "objectBytes": 16512,
+            "exactObjectConsumption": true
+          },
+          "headerSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "payloadSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "requestSourceSha256": "0C40CA650E490DC35A430B6624BC8A660F683DE2D5D034B7132ED1D591646938"
+        }
+      ],
+      "observedConsumers": [
+        {
+          "material": "M_fx_endminm_gfx_66",
+          "materialIdentity": "CAB-a31dfc89a37863d49e9f001bfa9db109:-4362361903243537187",
+          "property": "_SampleTex0",
+          "nativeEntry": 2323,
+          "parameterEntry": 859
+        },
+        {
+          "material": "M_fx_endminm_gfx_32",
+          "materialIdentity": "CAB-045cdb32f875b0ff578a607617192374:8476626102527204303",
+          "property": "_SampleTex0",
+          "nativeEntry": 2179,
+          "parameterEntry": 728
+        }
+      ],
+      "sourceReferences": [
+        {
+          "material": "M_fx_endminm_gfx_66",
+          "materialIdentity": "CAB-a31dfc89a37863d49e9f001bfa9db109:-4362361903243537187",
+          "property": "_MaskTex"
+        },
+        {
+          "material": "M_fx_endminm_gfx_66",
+          "materialIdentity": "CAB-a31dfc89a37863d49e9f001bfa9db109:-4362361903243537187",
+          "property": "_SampleTex0"
+        },
+        {
+          "material": "M_fx_endminm_gfx_32",
+          "materialIdentity": "CAB-045cdb32f875b0ff578a607617192374:8476626102527204303",
+          "property": "_MaskTex"
+        },
+        {
+          "material": "M_fx_endminm_gfx_32",
+          "materialIdentity": "CAB-045cdb32f875b0ff578a607617192374:8476626102527204303",
+          "property": "_SampleTex0"
+        }
+      ],
+      "consumerSlots": [
+        "E02"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_fx_flow_121_M",
+      "format": "BC7",
+      "width": 64,
+      "height": 64,
+      "mipCount": 7,
+      "sRGB": true,
+      "payloadSha256": "FB9B3B74D271538666D63B0B0E84666CB84790577BD966F0F878D8F17211CA98",
+      "originalSlots": [
+        "_DissolveTex",
+        "_RefractTex",
+        "_SampleTex1"
+      ],
+      "originalMaterials": [
+        "M_fx_endminm_gfx_20",
+        "M_fx_endminm_gfx_28",
+        "M_fx_endminm_gfx_58",
+        "M_fx_endminm_gfx_62"
+      ],
+      "sourceIdentities": [
+        {
+          "identity": "CAB-677d23cb83fcb2c2acf659290a3b25ec:6970530313307194154",
+          "cab": "CAB-677d23cb83fcb2c2acf659290a3b25ec",
+          "pathId": "6970530313307194154",
+          "bundle": "D:\\ZMD_unpack\\output\\endfield\\builds\\20261016_66da2b09\\endminf_exact_fx_closure_v3\\fdee875b321aa4ea7f982aea.ab",
+          "bundleSha256": "3DEB24DBF60D8804C7103EA0B096F0CA4607F47E65B5A5D68F98A0562C4441B1",
+          "header": {
+            "cab": "CAB-677d23cb83fcb2c2acf659290a3b25ec",
+            "pathId": "6970530313307194154",
+            "width": 64,
+            "height": 64,
+            "completeImageSize": 5488,
+            "mipsStripped": 0,
+            "formatId": 25,
+            "mipCount": 7,
+            "readable": true,
+            "preprocessed": false,
+            "ignoreLimit": false,
+            "streaming": false,
+            "priority": 0,
+            "imageCount": 1,
+            "dimension": 2,
+            "filter": 1,
+            "aniso": 1,
+            "mipBias": 0,
+            "wrapU": 0,
+            "wrapV": 0,
+            "wrapW": 0,
+            "group": 0,
+            "lightmap": 0,
+            "colorSpace": 1,
+            "platformBytes": 0,
+            "inlineBytes": 5488,
+            "emptyInlineStreamSuffix": true,
+            "resourcePath": "",
+            "resourceOffset": 0,
+            "resourceBytes": 0,
+            "consumed": 5600,
+            "objectBytes": 5616,
+            "exactObjectConsumption": true
+          },
+          "headerSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "payloadSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "requestSourceSha256": "0C40CA650E490DC35A430B6624BC8A660F683DE2D5D034B7132ED1D591646938"
+        }
+      ],
+      "observedConsumers": [
+        {
+          "material": "M_fx_endminm_gfx_58",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:6115815038395106531",
+          "property": "_SampleTex1",
+          "nativeEntry": 2302,
+          "parameterEntry": 838
+        },
+        {
+          "material": "M_fx_endminm_gfx_20",
+          "materialIdentity": "CAB-f5ecbaca367229e95b9a13eaf0e6cf3f:-1252522372069256274",
+          "property": "_SampleTex1",
+          "nativeEntry": 2302,
+          "parameterEntry": 838
+        }
+      ],
+      "sourceReferences": [
+        {
+          "material": "M_fx_endminm_gfx_58",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:6115815038395106531",
+          "property": "_DissolveTex"
+        },
+        {
+          "material": "M_fx_endminm_gfx_58",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:6115815038395106531",
+          "property": "_SampleTex1"
+        },
+        {
+          "material": "M_fx_endminm_gfx_62",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:2768825487095017546",
+          "property": "_RefractTex"
+        },
+        {
+          "material": "M_fx_endminm_gfx_20",
+          "materialIdentity": "CAB-f5ecbaca367229e95b9a13eaf0e6cf3f:-1252522372069256274",
+          "property": "_DissolveTex"
+        },
+        {
+          "material": "M_fx_endminm_gfx_20",
+          "materialIdentity": "CAB-f5ecbaca367229e95b9a13eaf0e6cf3f:-1252522372069256274",
+          "property": "_SampleTex1"
+        },
+        {
+          "material": "M_fx_endminm_gfx_28",
+          "materialIdentity": "CAB-3a930505f5aee238a3d248cf9c671c0f:-4647734024635463429",
+          "property": "_RefractTex"
+        }
+      ],
+      "consumerSlots": [
+        "E03"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_fx_flow_138_M",
+      "format": "BC7",
+      "width": 256,
+      "height": 256,
+      "mipCount": 9,
+      "sRGB": true,
+      "payloadSha256": "918C9EBC30A3D2E7A3F449DA54A072D74D72BDA9DC95312473D0EC3A6CDDF90D",
+      "originalSlots": [
+        "_BlendTex",
+        "_SampleTex0"
+      ],
+      "originalMaterials": [
+        "P_endminf_ui_overview_01_rock_01"
+      ],
+      "sourceIdentities": [
+        {
+          "identity": "CAB-edacb1b6a69141119a1cae99e2ed4698:-2157892048228253749",
+          "cab": "CAB-edacb1b6a69141119a1cae99e2ed4698",
+          "pathId": "-2157892048228253749",
+          "bundle": "D:\\ZMD_unpack\\output\\endfield\\builds\\20261016_66da2b09\\endminf_exact_fx_closure_v3\\b22283df8ab48abe9e6a717d.ab",
+          "bundleSha256": "BD46F0FDFB44C774F0638A07C368621868ACB30FD2BAC01B680FF6447B46CBB2",
+          "header": {
+            "cab": "CAB-edacb1b6a69141119a1cae99e2ed4698",
+            "pathId": "-2157892048228253749",
+            "width": 256,
+            "height": 256,
+            "completeImageSize": 87408,
+            "mipsStripped": 0,
+            "formatId": 25,
+            "mipCount": 9,
+            "readable": false,
+            "preprocessed": false,
+            "ignoreLimit": false,
+            "streaming": false,
+            "priority": 0,
+            "imageCount": 1,
+            "dimension": 2,
+            "filter": 1,
+            "aniso": 1,
+            "mipBias": 0,
+            "wrapU": 0,
+            "wrapV": 0,
+            "wrapW": 0,
+            "group": 13,
+            "lightmap": 0,
+            "colorSpace": 1,
+            "platformBytes": 0,
+            "inlineBytes": 0,
+            "emptyInlineStreamSuffix": false,
+            "resourcePath": "archive:/CAB-edacb1b6a69141119a1cae99e2ed4698/CAB-edacb1b6a69141119a1cae99e2ed4698.resS",
+            "resourceOffset": 0,
+            "resourceBytes": 87408,
+            "consumed": 216,
+            "objectBytes": 216,
+            "exactObjectConsumption": true
+          },
+          "headerSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "payloadSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "requestSourceSha256": "0C40CA650E490DC35A430B6624BC8A660F683DE2D5D034B7132ED1D591646938"
+        }
+      ],
+      "observedConsumers": [
+        {
+          "material": "P_endminf_ui_overview_01_rock_01",
+          "materialIdentity": "CAB-e7fdbff067fef56e9db587fdde4ec85f:7161367419665298515",
+          "property": "_SampleTex0",
+          "nativeEntry": 2152,
+          "parameterEntry": 701
+        }
+      ],
+      "sourceReferences": [
+        {
+          "material": "P_endminf_ui_overview_01_rock_01",
+          "materialIdentity": "CAB-e7fdbff067fef56e9db587fdde4ec85f:7161367419665298515",
+          "property": "_BlendTex"
+        },
+        {
+          "material": "P_endminf_ui_overview_01_rock_01",
+          "materialIdentity": "CAB-e7fdbff067fef56e9db587fdde4ec85f:7161367419665298515",
+          "property": "_SampleTex0"
+        }
+      ],
+      "consumerSlots": [
+        "E02"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_fx_flow_146_M",
+      "format": "BC7",
+      "width": 512,
+      "height": 512,
+      "mipCount": 10,
+      "sRGB": true,
+      "payloadSha256": "E255266CDA4F993251638C2A2132CB34264C10CBD4A4A03596D56028B76BDAEC",
+      "originalSlots": [
+        "_DisturbTex1",
+        "_SampleTex0"
+      ],
+      "originalMaterials": [
+        "M_fx_endminm_gfx_13"
+      ],
+      "sourceIdentities": [
+        {
+          "identity": "CAB-464c53654aa8054460706a0fd4d912bc:-443320335637036500",
+          "cab": "CAB-464c53654aa8054460706a0fd4d912bc",
+          "pathId": "-443320335637036500",
+          "bundle": "D:\\ZMD_unpack\\output\\endfield\\builds\\20261016_66da2b09\\endminf_overview_fx_closure_v2\\a375935714f3e7ac8285a463.ab",
+          "bundleSha256": "ED9235793B7D13791BD6A160CE8AC2C06E186CC5B10311379B5528A5F5EE8F0A",
+          "header": {
+            "cab": "CAB-464c53654aa8054460706a0fd4d912bc",
+            "pathId": "-443320335637036500",
+            "width": 512,
+            "height": 512,
+            "completeImageSize": 349552,
+            "mipsStripped": 0,
+            "formatId": 25,
+            "mipCount": 10,
+            "readable": false,
+            "preprocessed": false,
+            "ignoreLimit": false,
+            "streaming": false,
+            "priority": 0,
+            "imageCount": 1,
+            "dimension": 2,
+            "filter": 1,
+            "aniso": 1,
+            "mipBias": 0,
+            "wrapU": 0,
+            "wrapV": 0,
+            "wrapW": 0,
+            "group": 13,
+            "lightmap": 0,
+            "colorSpace": 1,
+            "platformBytes": 0,
+            "inlineBytes": 0,
+            "emptyInlineStreamSuffix": false,
+            "resourcePath": "archive:/CAB-464c53654aa8054460706a0fd4d912bc/CAB-464c53654aa8054460706a0fd4d912bc.resS",
+            "resourceOffset": 0,
+            "resourceBytes": 349552,
+            "consumed": 216,
+            "objectBytes": 216,
+            "exactObjectConsumption": true
+          },
+          "headerSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "payloadSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "requestSourceSha256": "0C40CA650E490DC35A430B6624BC8A660F683DE2D5D034B7132ED1D591646938"
+        }
+      ],
+      "observedConsumers": [
+        {
+          "material": "M_fx_endminm_gfx_13",
+          "materialIdentity": "CAB-a9472230fd792826cf92f1adc1d8737f:6314714165000208687",
+          "property": "_SampleTex0",
+          "nativeEntry": 2186,
+          "parameterEntry": 735
+        }
+      ],
+      "sourceReferences": [
+        {
+          "material": "M_fx_endminm_gfx_13",
+          "materialIdentity": "CAB-a9472230fd792826cf92f1adc1d8737f:6314714165000208687",
+          "property": "_DisturbTex1"
+        },
+        {
+          "material": "M_fx_endminm_gfx_13",
+          "materialIdentity": "CAB-a9472230fd792826cf92f1adc1d8737f:6314714165000208687",
+          "property": "_SampleTex0"
+        }
+      ],
+      "consumerSlots": [
+        "E02"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_fx_flow_17_M",
+      "format": "BC7",
+      "width": 64,
+      "height": 64,
+      "mipCount": 7,
+      "sRGB": true,
+      "payloadSha256": "5E3014C4E99F8E520501891792FBC4301A0E47942CBBB0456EED36CB06B1B833",
+      "originalSlots": [
+        "_MainTex"
+      ],
+      "originalMaterials": [
+        "M_fx_endminm_gfx_29"
+      ],
+      "sourceIdentities": [
+        {
+          "identity": "CAB-9bc1f151411e46639bd247238fa8e196:-1604035253191485386",
+          "cab": "CAB-9bc1f151411e46639bd247238fa8e196",
+          "pathId": "-1604035253191485386",
+          "bundle": "D:\\ZMD_unpack\\output\\endfield\\builds\\20261016_66da2b09\\endminf_overview_fx_closure_v2\\01b3ba003836d7666d8ba3d7.ab",
+          "bundleSha256": "F3B8C4D60E85109BCA61408C174F6A1F064E4300424D2DF55B44DC5CFD68BFB4",
+          "header": {
+            "cab": "CAB-9bc1f151411e46639bd247238fa8e196",
+            "pathId": "-1604035253191485386",
+            "width": 64,
+            "height": 64,
+            "completeImageSize": 5488,
+            "mipsStripped": 0,
+            "formatId": 25,
+            "mipCount": 7,
+            "readable": false,
+            "preprocessed": false,
+            "ignoreLimit": false,
+            "streaming": false,
+            "priority": 0,
+            "imageCount": 1,
+            "dimension": 2,
+            "filter": 1,
+            "aniso": 1,
+            "mipBias": 0,
+            "wrapU": 0,
+            "wrapV": 0,
+            "wrapW": 0,
+            "group": 13,
+            "lightmap": 0,
+            "colorSpace": 1,
+            "platformBytes": 0,
+            "inlineBytes": 0,
+            "emptyInlineStreamSuffix": false,
+            "resourcePath": "archive:/CAB-9bc1f151411e46639bd247238fa8e196/CAB-9bc1f151411e46639bd247238fa8e196.resS",
+            "resourceOffset": 0,
+            "resourceBytes": 5488,
+            "consumed": 216,
+            "objectBytes": 216,
+            "exactObjectConsumption": true
+          },
+          "headerSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "payloadSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "requestSourceSha256": "0C40CA650E490DC35A430B6624BC8A660F683DE2D5D034B7132ED1D591646938"
+        }
+      ],
+      "observedConsumers": [
+        {
+          "material": "M_fx_endminm_gfx_29",
+          "materialIdentity": "CAB-045cdb32f875b0ff578a607617192374:8920581180944285864",
+          "property": "_MainTex",
+          "nativeEntry": 2155,
+          "parameterEntry": 704
+        }
+      ],
+      "sourceReferences": [
+        {
+          "material": "M_fx_endminm_gfx_29",
+          "materialIdentity": "CAB-045cdb32f875b0ff578a607617192374:8920581180944285864",
+          "property": "_MainTex"
+        }
+      ],
+      "consumerSlots": [
+        "E01"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_fx_flow_18_M",
+      "format": "BC7",
+      "width": 256,
+      "height": 256,
+      "mipCount": 9,
+      "sRGB": true,
+      "payloadSha256": "707D48D8FB6F1737A0A1559BECCC20A103A7BC2207833FECAA74648E8448DF64",
+      "originalSlots": [
+        "_MainTex"
+      ],
+      "originalMaterials": [
+        "M_fx_endminm_gfx_18",
+        "M_fx_endminm_gfx_56"
+      ],
+      "sourceIdentities": [
+        {
+          "identity": "CAB-f8218123a5ecdf0f7e5005b6174b46a4:-9067448324554367542",
+          "cab": "CAB-f8218123a5ecdf0f7e5005b6174b46a4",
+          "pathId": "-9067448324554367542",
+          "bundle": "D:\\ZMD_unpack\\output\\endfield\\builds\\20261016_66da2b09\\endminf_exact_fx_closure_v3\\faeab422a7239bd2427eacc4.ab",
+          "bundleSha256": "57F52DD35FF661F1EC38FFFF2C548FDED74AEB6FC54A5A88A1157A10C60FBA94",
+          "header": {
+            "cab": "CAB-f8218123a5ecdf0f7e5005b6174b46a4",
+            "pathId": "-9067448324554367542",
+            "width": 256,
+            "height": 256,
+            "completeImageSize": 87408,
+            "mipsStripped": 0,
+            "formatId": 25,
+            "mipCount": 9,
+            "readable": false,
+            "preprocessed": false,
+            "ignoreLimit": false,
+            "streaming": false,
+            "priority": 0,
+            "imageCount": 1,
+            "dimension": 2,
+            "filter": 1,
+            "aniso": 1,
+            "mipBias": 0,
+            "wrapU": 0,
+            "wrapV": 0,
+            "wrapW": 0,
+            "group": 13,
+            "lightmap": 0,
+            "colorSpace": 1,
+            "platformBytes": 0,
+            "inlineBytes": 0,
+            "emptyInlineStreamSuffix": false,
+            "resourcePath": "archive:/CAB-f8218123a5ecdf0f7e5005b6174b46a4/CAB-f8218123a5ecdf0f7e5005b6174b46a4.resS",
+            "resourceOffset": 0,
+            "resourceBytes": 87408,
+            "consumed": 216,
+            "objectBytes": 216,
+            "exactObjectConsumption": true
+          },
+          "headerSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "payloadSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "requestSourceSha256": "0C40CA650E490DC35A430B6624BC8A660F683DE2D5D034B7132ED1D591646938"
+        }
+      ],
+      "observedConsumers": [
+        {
+          "material": "M_fx_endminm_gfx_56",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:6108565686383197841",
+          "property": "_MainTex",
+          "nativeEntry": 2162,
+          "parameterEntry": 711
+        },
+        {
+          "material": "M_fx_endminm_gfx_18",
+          "materialIdentity": "CAB-f5ecbaca367229e95b9a13eaf0e6cf3f:8075097199211487815",
+          "property": "_MainTex",
+          "nativeEntry": 2162,
+          "parameterEntry": 711
+        }
+      ],
+      "sourceReferences": [
+        {
+          "material": "M_fx_endminm_gfx_56",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:6108565686383197841",
+          "property": "_MainTex"
+        },
+        {
+          "material": "M_fx_endminm_gfx_18",
+          "materialIdentity": "CAB-f5ecbaca367229e95b9a13eaf0e6cf3f:8075097199211487815",
+          "property": "_MainTex"
+        }
+      ],
+      "consumerSlots": [
+        "E01"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_fx_flow_26_M",
+      "format": "BC7",
+      "width": 64,
+      "height": 64,
+      "mipCount": 7,
+      "sRGB": true,
+      "payloadSha256": "18399845F28DC082CFF89DA22BC214BE04FEDF86100A4B1F181D063EADBC7F53",
+      "originalSlots": [
+        "_DissolveTex",
+        "_SampleTex1",
+        "_SampleTex3"
+      ],
+      "originalMaterials": [
+        "M_fx_endminm_gfx_13",
+        "M_fx_endminm_gfx_18",
+        "M_fx_endminm_gfx_56",
+        "M_ui_wind_901"
+      ],
+      "sourceIdentities": [
+        {
+          "identity": "CAB-ca0bc73dcbb3715b238e3660f5c0bd32:-2906088910910405840",
+          "cab": "CAB-ca0bc73dcbb3715b238e3660f5c0bd32",
+          "pathId": "-2906088910910405840",
+          "bundle": "D:\\ZMD_unpack\\output\\endfield\\builds\\20261016_66da2b09\\endminf_exact_fx_closure_v3\\c4e08e44a8b8263306e77640.ab",
+          "bundleSha256": "3486AA4777E1DC2B9C7B700385BCA0D233FFA41AB8D99B2AF5F41701A79BB5F6",
+          "header": {
+            "cab": "CAB-ca0bc73dcbb3715b238e3660f5c0bd32",
+            "pathId": "-2906088910910405840",
+            "width": 64,
+            "height": 64,
+            "completeImageSize": 5488,
+            "mipsStripped": 0,
+            "formatId": 25,
+            "mipCount": 7,
+            "readable": true,
+            "preprocessed": false,
+            "ignoreLimit": false,
+            "streaming": false,
+            "priority": 0,
+            "imageCount": 1,
+            "dimension": 2,
+            "filter": 1,
+            "aniso": 1,
+            "mipBias": 0,
+            "wrapU": 0,
+            "wrapV": 0,
+            "wrapW": 0,
+            "group": 0,
+            "lightmap": 0,
+            "colorSpace": 1,
+            "platformBytes": 0,
+            "inlineBytes": 5488,
+            "emptyInlineStreamSuffix": true,
+            "resourcePath": "",
+            "resourceOffset": 0,
+            "resourceBytes": 0,
+            "consumed": 5600,
+            "objectBytes": 5616,
+            "exactObjectConsumption": true
+          },
+          "headerSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "payloadSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "requestSourceSha256": "0C40CA650E490DC35A430B6624BC8A660F683DE2D5D034B7132ED1D591646938"
+        }
+      ],
+      "observedConsumers": [
+        {
+          "material": "M_fx_endminm_gfx_56",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:6108565686383197841",
+          "property": "_SampleTex3",
+          "nativeEntry": 2162,
+          "parameterEntry": 711
+        },
+        {
+          "material": "M_fx_endminm_gfx_13",
+          "materialIdentity": "CAB-a9472230fd792826cf92f1adc1d8737f:6314714165000208687",
+          "property": "_SampleTex3",
+          "nativeEntry": 2186,
+          "parameterEntry": 735
+        },
+        {
+          "material": "M_fx_endminm_gfx_18",
+          "materialIdentity": "CAB-f5ecbaca367229e95b9a13eaf0e6cf3f:8075097199211487815",
+          "property": "_SampleTex3",
+          "nativeEntry": 2162,
+          "parameterEntry": 711
+        },
+        {
+          "material": "M_ui_wind_901",
+          "materialIdentity": "CAB-a702d70724d614ba7d36fad96cf8aefa:-6531360284254063618",
+          "property": "_SampleTex1",
+          "nativeEntry": 2182,
+          "parameterEntry": 731
+        }
+      ],
+      "sourceReferences": [
+        {
+          "material": "M_fx_endminm_gfx_56",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:6108565686383197841",
+          "property": "_DissolveTex"
+        },
+        {
+          "material": "M_fx_endminm_gfx_56",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:6108565686383197841",
+          "property": "_SampleTex3"
+        },
+        {
+          "material": "M_fx_endminm_gfx_13",
+          "materialIdentity": "CAB-a9472230fd792826cf92f1adc1d8737f:6314714165000208687",
+          "property": "_DissolveTex"
+        },
+        {
+          "material": "M_fx_endminm_gfx_13",
+          "materialIdentity": "CAB-a9472230fd792826cf92f1adc1d8737f:6314714165000208687",
+          "property": "_SampleTex3"
+        },
+        {
+          "material": "M_fx_endminm_gfx_18",
+          "materialIdentity": "CAB-f5ecbaca367229e95b9a13eaf0e6cf3f:8075097199211487815",
+          "property": "_DissolveTex"
+        },
+        {
+          "material": "M_fx_endminm_gfx_18",
+          "materialIdentity": "CAB-f5ecbaca367229e95b9a13eaf0e6cf3f:8075097199211487815",
+          "property": "_SampleTex3"
+        },
+        {
+          "material": "M_ui_wind_901",
+          "materialIdentity": "CAB-a702d70724d614ba7d36fad96cf8aefa:-6531360284254063618",
+          "property": "_DissolveTex"
+        },
+        {
+          "material": "M_ui_wind_901",
+          "materialIdentity": "CAB-a702d70724d614ba7d36fad96cf8aefa:-6531360284254063618",
+          "property": "_SampleTex1"
+        }
+      ],
+      "consumerSlots": [
+        "E03",
+        "E05"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_fx_flow_810_D",
+      "format": "BC7",
+      "width": 128,
+      "height": 128,
+      "mipCount": 8,
+      "sRGB": true,
+      "payloadSha256": "ADB6FED9C7AE56902B1B37EC77D9230B2E750435A587ABB61EAFC407AE31ECB5",
+      "originalSlots": [
+        "_BlendTex",
+        "_SampleTex1"
+      ],
+      "originalMaterials": [
+        "M_fx_endminm_gfx_49"
+      ],
+      "sourceIdentities": [
+        {
+          "identity": "CAB-8c851a45e6b0b82e3d60fcfa3bcef06b:-7975306957534994338",
+          "cab": "CAB-8c851a45e6b0b82e3d60fcfa3bcef06b",
+          "pathId": "-7975306957534994338",
+          "bundle": "D:\\ZMD_unpack\\output\\endfield\\builds\\20261016_66da2b09\\endminf_exact_fx_closure_v3\\81cf1c0acff59ee84dc08d60.ab",
+          "bundleSha256": "1588CA1A02B10C47F89B8CC6A23B7BCECB21210E9D7107B6B74F261D410D124C",
+          "header": {
+            "cab": "CAB-8c851a45e6b0b82e3d60fcfa3bcef06b",
+            "pathId": "-7975306957534994338",
+            "width": 128,
+            "height": 128,
+            "completeImageSize": 21872,
+            "mipsStripped": 0,
+            "formatId": 25,
+            "mipCount": 8,
+            "readable": false,
+            "preprocessed": false,
+            "ignoreLimit": false,
+            "streaming": false,
+            "priority": 0,
+            "imageCount": 1,
+            "dimension": 2,
+            "filter": 1,
+            "aniso": 1,
+            "mipBias": 0,
+            "wrapU": 0,
+            "wrapV": 0,
+            "wrapW": 0,
+            "group": 13,
+            "lightmap": 0,
+            "colorSpace": 1,
+            "platformBytes": 0,
+            "inlineBytes": 0,
+            "emptyInlineStreamSuffix": false,
+            "resourcePath": "archive:/CAB-8c851a45e6b0b82e3d60fcfa3bcef06b/CAB-8c851a45e6b0b82e3d60fcfa3bcef06b.resS",
+            "resourceOffset": 0,
+            "resourceBytes": 21872,
+            "consumed": 216,
+            "objectBytes": 216,
+            "exactObjectConsumption": true
+          },
+          "headerSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "payloadSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "requestSourceSha256": "0C40CA650E490DC35A430B6624BC8A660F683DE2D5D034B7132ED1D591646938"
+        }
+      ],
+      "observedConsumers": [
+        {
+          "material": "M_fx_endminm_gfx_49",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:1755548859135270241",
+          "property": "_SampleTex1",
+          "nativeEntry": 2302,
+          "parameterEntry": 838
+        }
+      ],
+      "sourceReferences": [
+        {
+          "material": "M_fx_endminm_gfx_49",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:1755548859135270241",
+          "property": "_BlendTex"
+        },
+        {
+          "material": "M_fx_endminm_gfx_49",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:1755548859135270241",
+          "property": "_SampleTex1"
+        }
+      ],
+      "consumerSlots": [
+        "E03"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_fx_flow_902_M",
+      "format": "BC7",
+      "width": 64,
+      "height": 64,
+      "mipCount": 1,
+      "sRGB": true,
+      "payloadSha256": "21B4F779E7B97A6A41A8537457E8C172C3F6C2A304DB6ECE8FA934F96790A305",
+      "originalSlots": [
+        "_OffsetTex"
+      ],
+      "originalMaterials": [
+        "M_fx_endminm_gfx_35"
+      ],
+      "sourceIdentities": [
+        {
+          "identity": "CAB-27b251022ae49c7dc4b568466e1c8605:-8313390964225652571",
+          "cab": "CAB-27b251022ae49c7dc4b568466e1c8605",
+          "pathId": "-8313390964225652571",
+          "bundle": "D:\\ZMD_unpack\\output\\endfield\\builds\\20261016_66da2b09\\endminf_overview_fx_closure_v2\\4e12c66c2720b3dde797deb7.ab",
+          "bundleSha256": "09AE5B880E809AAEA64E3948EE723A34CF18B6C0F7111FA37ADA3C0158723489",
+          "header": {
+            "cab": "CAB-27b251022ae49c7dc4b568466e1c8605",
+            "pathId": "-8313390964225652571",
+            "width": 64,
+            "height": 64,
+            "completeImageSize": 4096,
+            "mipsStripped": 0,
+            "formatId": 25,
+            "mipCount": 1,
+            "readable": false,
+            "preprocessed": false,
+            "ignoreLimit": false,
+            "streaming": false,
+            "priority": 0,
+            "imageCount": 1,
+            "dimension": 2,
+            "filter": 1,
+            "aniso": 1,
+            "mipBias": 0,
+            "wrapU": 0,
+            "wrapV": 0,
+            "wrapW": 0,
+            "group": 13,
+            "lightmap": 0,
+            "colorSpace": 1,
+            "platformBytes": 0,
+            "inlineBytes": 0,
+            "emptyInlineStreamSuffix": false,
+            "resourcePath": "archive:/CAB-27b251022ae49c7dc4b568466e1c8605/CAB-27b251022ae49c7dc4b568466e1c8605.resS",
+            "resourceOffset": 0,
+            "resourceBytes": 4096,
+            "consumed": 216,
+            "objectBytes": 216,
+            "exactObjectConsumption": true
+          },
+          "headerSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "payloadSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "requestSourceSha256": "0C40CA650E490DC35A430B6624BC8A660F683DE2D5D034B7132ED1D591646938"
+        }
+      ],
+      "observedConsumers": [
+        {
+          "material": "M_fx_endminm_gfx_35",
+          "materialIdentity": "CAB-045cdb32f875b0ff578a607617192374:8468253846401260008",
+          "property": "_OffsetTex",
+          "nativeEntry": 2202,
+          "parameterEntry": 751
+        }
+      ],
+      "sourceReferences": [
+        {
+          "material": "M_fx_endminm_gfx_35",
+          "materialIdentity": "CAB-045cdb32f875b0ff578a607617192374:8468253846401260008",
+          "property": "_OffsetTex"
+        }
+      ],
+      "consumerSlots": [
+        "E06"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_fx_glow_105_D",
+      "format": "BC7",
+      "width": 128,
+      "height": 64,
+      "mipCount": 8,
+      "sRGB": true,
+      "payloadSha256": "F4986658A81C7110F69E9957EEA461A6097254CAC630B2A2CFBE80C211609D33",
+      "originalSlots": [
+        "_MainTex"
+      ],
+      "originalMaterials": [
+        "M_fx_endminm_gfx_14",
+        "M_fx_endminm_gfx_24",
+        "M_fx_endminm_gfx_26",
+        "M_fx_endminm_gfx_34",
+        "M_fx_endminm_gfx_36",
+        "M_fx_endminm_gfx_54",
+        "M_fx_endminm_gfx_61"
+      ],
+      "sourceIdentities": [
+        {
+          "identity": "CAB-c0944558649283ebb964e4f3fb2a17a8:-3516386400929143739",
+          "cab": "CAB-c0944558649283ebb964e4f3fb2a17a8",
+          "pathId": "-3516386400929143739",
+          "bundle": "D:\\ZMD_unpack\\output\\endfield\\builds\\20261016_66da2b09\\endminf_exact_fx_closure_v3\\d3fb0dc850d58b6da12a65b6.ab",
+          "bundleSha256": "F186B9A180E06A8B5A8CD9FBDC07D737744EE9F6022E978DAF53F2DEBC81AFD1",
+          "header": {
+            "cab": "CAB-c0944558649283ebb964e4f3fb2a17a8",
+            "pathId": "-3516386400929143739",
+            "width": 128,
+            "height": 64,
+            "completeImageSize": 10960,
+            "mipsStripped": 0,
+            "formatId": 25,
+            "mipCount": 8,
+            "readable": false,
+            "preprocessed": false,
+            "ignoreLimit": false,
+            "streaming": false,
+            "priority": 0,
+            "imageCount": 1,
+            "dimension": 2,
+            "filter": 1,
+            "aniso": 1,
+            "mipBias": 0,
+            "wrapU": 0,
+            "wrapV": 0,
+            "wrapW": 0,
+            "group": 13,
+            "lightmap": 0,
+            "colorSpace": 1,
+            "platformBytes": 0,
+            "inlineBytes": 0,
+            "emptyInlineStreamSuffix": false,
+            "resourcePath": "archive:/CAB-c0944558649283ebb964e4f3fb2a17a8/CAB-c0944558649283ebb964e4f3fb2a17a8.resS",
+            "resourceOffset": 0,
+            "resourceBytes": 10960,
+            "consumed": 216,
+            "objectBytes": 216,
+            "exactObjectConsumption": true
+          },
+          "headerSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "payloadSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "requestSourceSha256": "0C40CA650E490DC35A430B6624BC8A660F683DE2D5D034B7132ED1D591646938"
+        }
+      ],
+      "observedConsumers": [
+        {
+          "material": "M_fx_endminm_gfx_54",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:-3751893342368761137",
+          "property": "_MainTex",
+          "nativeEntry": 2296,
+          "parameterEntry": 832
+        },
+        {
+          "material": "M_fx_endminm_gfx_61",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:-6303062051374910536",
+          "property": "_MainTex",
+          "nativeEntry": 2296,
+          "parameterEntry": 832
+        },
+        {
+          "material": "M_fx_endminm_gfx_36",
+          "materialIdentity": "CAB-7b448c424ed5d6e42212fe6ecf508f87:7303926328889010162",
+          "property": "_MainTex",
+          "nativeEntry": 2296,
+          "parameterEntry": 832
+        },
+        {
+          "material": "M_fx_endminm_gfx_14",
+          "materialIdentity": "CAB-a9472230fd792826cf92f1adc1d8737f:-658469035254341271",
+          "property": "_MainTex",
+          "nativeEntry": 2296,
+          "parameterEntry": 832
+        },
+        {
+          "material": "M_fx_endminm_gfx_26",
+          "materialIdentity": "CAB-f5ecbaca367229e95b9a13eaf0e6cf3f:3910135702578831150",
+          "property": "_MainTex",
+          "nativeEntry": 2296,
+          "parameterEntry": 832
+        },
+        {
+          "material": "M_fx_endminm_gfx_24",
+          "materialIdentity": "CAB-1c0df758c2457ad45610552146c6d9f9:7332086282915558149",
+          "property": "_MainTex",
+          "nativeEntry": 2296,
+          "parameterEntry": 832
+        },
+        {
+          "material": "M_fx_endminm_gfx_34",
+          "materialIdentity": "CAB-045cdb32f875b0ff578a607617192374:-5876866492172623862",
+          "property": "_MainTex",
+          "nativeEntry": 2296,
+          "parameterEntry": 832
+        }
+      ],
+      "sourceReferences": [
+        {
+          "material": "M_fx_endminm_gfx_54",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:-3751893342368761137",
+          "property": "_MainTex"
+        },
+        {
+          "material": "M_fx_endminm_gfx_61",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:-6303062051374910536",
+          "property": "_MainTex"
+        },
+        {
+          "material": "M_fx_endminm_gfx_36",
+          "materialIdentity": "CAB-7b448c424ed5d6e42212fe6ecf508f87:7303926328889010162",
+          "property": "_MainTex"
+        },
+        {
+          "material": "M_fx_endminm_gfx_14",
+          "materialIdentity": "CAB-a9472230fd792826cf92f1adc1d8737f:-658469035254341271",
+          "property": "_MainTex"
+        },
+        {
+          "material": "M_fx_endminm_gfx_26",
+          "materialIdentity": "CAB-f5ecbaca367229e95b9a13eaf0e6cf3f:3910135702578831150",
+          "property": "_MainTex"
+        },
+        {
+          "material": "M_fx_endminm_gfx_24",
+          "materialIdentity": "CAB-1c0df758c2457ad45610552146c6d9f9:7332086282915558149",
+          "property": "_MainTex"
+        },
+        {
+          "material": "M_fx_endminm_gfx_34",
+          "materialIdentity": "CAB-045cdb32f875b0ff578a607617192374:-5876866492172623862",
+          "property": "_MainTex"
+        }
+      ],
+      "consumerSlots": [
+        "E01"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_fx_glow_115_D",
+      "format": "BC7",
+      "width": 256,
+      "height": 256,
+      "mipCount": 9,
+      "sRGB": true,
+      "payloadSha256": "4C9C52828A12D5C64DEA9C964EBBD4E2BE21ADAFD1C933F05E7D9E3E236D8F9F",
+      "originalSlots": [
+        "_MainTex"
+      ],
+      "originalMaterials": [
+        "M_fx_endminm_gfx_39",
+        "M_fx_endminm_gfx_48",
+        "M_fx_endminm_gfx_64"
+      ],
+      "sourceIdentities": [
+        {
+          "identity": "CAB-4b5f563d5ba27b650156a6fe0f54a1d6:1887601145518348195",
+          "cab": "CAB-4b5f563d5ba27b650156a6fe0f54a1d6",
+          "pathId": "1887601145518348195",
+          "bundle": "D:\\ZMD_unpack\\output\\endfield\\builds\\20261016_66da2b09\\endminf_exact_fx_closure_v3\\80b66ab74223e17b407b80b1.ab",
+          "bundleSha256": "F6B7DD1415A60734B4C142387D5FE7B19473DC61D0205199D2A114BFEB918029",
+          "header": {
+            "cab": "CAB-4b5f563d5ba27b650156a6fe0f54a1d6",
+            "pathId": "1887601145518348195",
+            "width": 256,
+            "height": 256,
+            "completeImageSize": 87408,
+            "mipsStripped": 0,
+            "formatId": 25,
+            "mipCount": 9,
+            "readable": false,
+            "preprocessed": false,
+            "ignoreLimit": false,
+            "streaming": false,
+            "priority": 0,
+            "imageCount": 1,
+            "dimension": 2,
+            "filter": 1,
+            "aniso": 1,
+            "mipBias": 0,
+            "wrapU": 0,
+            "wrapV": 0,
+            "wrapW": 0,
+            "group": 13,
+            "lightmap": 0,
+            "colorSpace": 1,
+            "platformBytes": 0,
+            "inlineBytes": 0,
+            "emptyInlineStreamSuffix": false,
+            "resourcePath": "archive:/CAB-4b5f563d5ba27b650156a6fe0f54a1d6/CAB-4b5f563d5ba27b650156a6fe0f54a1d6.resS",
+            "resourceOffset": 0,
+            "resourceBytes": 87408,
+            "consumed": 216,
+            "objectBytes": 216,
+            "exactObjectConsumption": true
+          },
+          "headerSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "payloadSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "requestSourceSha256": "0C40CA650E490DC35A430B6624BC8A660F683DE2D5D034B7132ED1D591646938"
+        }
+      ],
+      "observedConsumers": [
+        {
+          "material": "M_fx_endminm_gfx_48",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:7485709991348708251",
+          "property": "_MainTex",
+          "nativeEntry": 2296,
+          "parameterEntry": 832
+        },
+        {
+          "material": "M_fx_endminm_gfx_64",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:2730696870075342273",
+          "property": "_MainTex",
+          "nativeEntry": 2296,
+          "parameterEntry": 832
+        },
+        {
+          "material": "M_fx_endminm_gfx_39",
+          "materialIdentity": "CAB-57ab92b5f5a4375278f490cf569c0b23:-4654137323112364387",
+          "property": "_MainTex",
+          "nativeEntry": 2296,
+          "parameterEntry": 832
+        }
+      ],
+      "sourceReferences": [
+        {
+          "material": "M_fx_endminm_gfx_48",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:7485709991348708251",
+          "property": "_MainTex"
+        },
+        {
+          "material": "M_fx_endminm_gfx_64",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:2730696870075342273",
+          "property": "_MainTex"
+        },
+        {
+          "material": "M_fx_endminm_gfx_39",
+          "materialIdentity": "CAB-57ab92b5f5a4375278f490cf569c0b23:-4654137323112364387",
+          "property": "_MainTex"
+        }
+      ],
+      "consumerSlots": [
+        "E01"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_fx_hit_123_M",
+      "format": "BC7",
+      "width": 512,
+      "height": 512,
+      "mipCount": 10,
+      "sRGB": true,
+      "payloadSha256": "24B75C7170BC00E193BCB6167FF6583AD5253356499A76E6C6529DF079D59BB2",
+      "originalSlots": [
+        "_MainTex"
+      ],
+      "originalMaterials": [
+        "M_fx_endminm_gfx_66"
+      ],
+      "sourceIdentities": [
+        {
+          "identity": "CAB-b1c30ec4ac76dfbe80a99118a835dc94:-107785698602666591",
+          "cab": "CAB-b1c30ec4ac76dfbe80a99118a835dc94",
+          "pathId": "-107785698602666591",
+          "bundle": "D:\\ZMD_unpack\\output\\endfield\\builds\\20261016_66da2b09\\endminf_exact_fx_closure_v3\\cf10d9682444f8e028f4c866.ab",
+          "bundleSha256": "C20A7001232F1A9488FDA25B90D8434012871880D98CA2F5A111D3121895DC72",
+          "header": {
+            "cab": "CAB-b1c30ec4ac76dfbe80a99118a835dc94",
+            "pathId": "-107785698602666591",
+            "width": 512,
+            "height": 512,
+            "completeImageSize": 349552,
+            "mipsStripped": 0,
+            "formatId": 25,
+            "mipCount": 10,
+            "readable": false,
+            "preprocessed": false,
+            "ignoreLimit": false,
+            "streaming": false,
+            "priority": 0,
+            "imageCount": 1,
+            "dimension": 2,
+            "filter": 1,
+            "aniso": 1,
+            "mipBias": 0,
+            "wrapU": 0,
+            "wrapV": 0,
+            "wrapW": 0,
+            "group": 13,
+            "lightmap": 0,
+            "colorSpace": 1,
+            "platformBytes": 0,
+            "inlineBytes": 0,
+            "emptyInlineStreamSuffix": false,
+            "resourcePath": "archive:/CAB-b1c30ec4ac76dfbe80a99118a835dc94/CAB-b1c30ec4ac76dfbe80a99118a835dc94.resS",
+            "resourceOffset": 0,
+            "resourceBytes": 349552,
+            "consumed": 216,
+            "objectBytes": 216,
+            "exactObjectConsumption": true
+          },
+          "headerSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "payloadSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "requestSourceSha256": "0C40CA650E490DC35A430B6624BC8A660F683DE2D5D034B7132ED1D591646938"
+        }
+      ],
+      "observedConsumers": [
+        {
+          "material": "M_fx_endminm_gfx_66",
+          "materialIdentity": "CAB-a31dfc89a37863d49e9f001bfa9db109:-4362361903243537187",
+          "property": "_MainTex",
+          "nativeEntry": 2323,
+          "parameterEntry": 859
+        }
+      ],
+      "sourceReferences": [
+        {
+          "material": "M_fx_endminm_gfx_66",
+          "materialIdentity": "CAB-a31dfc89a37863d49e9f001bfa9db109:-4362361903243537187",
+          "property": "_MainTex"
+        }
+      ],
+      "consumerSlots": [
+        "E01"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_fx_lizi_107_D",
+      "format": "BC7",
+      "width": 512,
+      "height": 512,
+      "mipCount": 10,
+      "sRGB": true,
+      "payloadSha256": "9F02C0F4A4E648DA4590F80638F11022E86FADBE566D906316617FF5A17D7723",
+      "originalSlots": [
+        "_MainTex"
+      ],
+      "originalMaterials": [
+        "M_fx_endminf_2417"
+      ],
+      "sourceIdentities": [
+        {
+          "identity": "CAB-480f432ea8e983101623544ad1263c3e:3263612036501469882",
+          "cab": "CAB-480f432ea8e983101623544ad1263c3e",
+          "pathId": "3263612036501469882",
+          "bundle": "D:\\ZMD_unpack\\output\\endfield\\builds\\20261016_66da2b09\\endminf_exact_fx_closure_v3\\c37fa2afe2fdba1a902afcea.ab",
+          "bundleSha256": "C26B26C4FB271647EC978BCA37AC99A1749D734F15CFDEDBFCA722445594A23D",
+          "header": {
+            "cab": "CAB-480f432ea8e983101623544ad1263c3e",
+            "pathId": "3263612036501469882",
+            "width": 512,
+            "height": 512,
+            "completeImageSize": 349552,
+            "mipsStripped": 0,
+            "formatId": 25,
+            "mipCount": 10,
+            "readable": false,
+            "preprocessed": false,
+            "ignoreLimit": false,
+            "streaming": false,
+            "priority": 0,
+            "imageCount": 1,
+            "dimension": 2,
+            "filter": 1,
+            "aniso": 1,
+            "mipBias": 0,
+            "wrapU": 0,
+            "wrapV": 0,
+            "wrapW": 0,
+            "group": 13,
+            "lightmap": 0,
+            "colorSpace": 1,
+            "platformBytes": 0,
+            "inlineBytes": 0,
+            "emptyInlineStreamSuffix": false,
+            "resourcePath": "archive:/CAB-480f432ea8e983101623544ad1263c3e/CAB-480f432ea8e983101623544ad1263c3e.resS",
+            "resourceOffset": 0,
+            "resourceBytes": 349552,
+            "consumed": 216,
+            "objectBytes": 216,
+            "exactObjectConsumption": true
+          },
+          "headerSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "payloadSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "requestSourceSha256": "0C40CA650E490DC35A430B6624BC8A660F683DE2D5D034B7132ED1D591646938"
+        }
+      ],
+      "observedConsumers": [
+        {
+          "material": "M_fx_endminf_2417",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:8571653338491363491",
+          "property": "_MainTex",
+          "nativeEntry": 2149,
+          "parameterEntry": 698
+        }
+      ],
+      "sourceReferences": [
+        {
+          "material": "M_fx_endminf_2417",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:8571653338491363491",
+          "property": "_MainTex"
+        }
+      ],
+      "consumerSlots": [
+        "E01"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_fx_mask_117_c_M",
+      "format": "BC7",
+      "width": 128,
+      "height": 128,
+      "mipCount": 1,
+      "sRGB": true,
+      "payloadSha256": "EBBC784A33F55CA22025709337F8ED54412A1DE7E78BD6B4BDA762FD365E8477",
+      "originalSlots": [
+        "_MainTex"
+      ],
+      "originalMaterials": [
+        "M_fx_endminm_gfx_13"
+      ],
+      "sourceIdentities": [
+        {
+          "identity": "CAB-24a67ecf33802ed0684ba906e5224495:692059209541576631",
+          "cab": "CAB-24a67ecf33802ed0684ba906e5224495",
+          "pathId": "692059209541576631",
+          "bundle": "D:\\ZMD_unpack\\output\\endfield\\builds\\20261016_66da2b09\\endminf_overview_fx_closure_v2\\cb7ac664cd7e82673ac7492a.ab",
+          "bundleSha256": "ECB6EDA0218EE153E936627810B9D397F852B94B220557B04F59D1388E3B9C05",
+          "header": {
+            "cab": "CAB-24a67ecf33802ed0684ba906e5224495",
+            "pathId": "692059209541576631",
+            "width": 128,
+            "height": 128,
+            "completeImageSize": 16384,
+            "mipsStripped": 0,
+            "formatId": 25,
+            "mipCount": 1,
+            "readable": false,
+            "preprocessed": false,
+            "ignoreLimit": false,
+            "streaming": false,
+            "priority": 0,
+            "imageCount": 1,
+            "dimension": 2,
+            "filter": 1,
+            "aniso": 1,
+            "mipBias": 0,
+            "wrapU": 1,
+            "wrapV": 1,
+            "wrapW": 1,
+            "group": 13,
+            "lightmap": 0,
+            "colorSpace": 1,
+            "platformBytes": 0,
+            "inlineBytes": 0,
+            "emptyInlineStreamSuffix": false,
+            "resourcePath": "archive:/CAB-24a67ecf33802ed0684ba906e5224495/CAB-24a67ecf33802ed0684ba906e5224495.resS",
+            "resourceOffset": 0,
+            "resourceBytes": 16384,
+            "consumed": 220,
+            "objectBytes": 220,
+            "exactObjectConsumption": true
+          },
+          "headerSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "payloadSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "requestSourceSha256": "0C40CA650E490DC35A430B6624BC8A660F683DE2D5D034B7132ED1D591646938"
+        }
+      ],
+      "observedConsumers": [
+        {
+          "material": "M_fx_endminm_gfx_13",
+          "materialIdentity": "CAB-a9472230fd792826cf92f1adc1d8737f:6314714165000208687",
+          "property": "_MainTex",
+          "nativeEntry": 2186,
+          "parameterEntry": 735
+        }
+      ],
+      "sourceReferences": [
+        {
+          "material": "M_fx_endminm_gfx_13",
+          "materialIdentity": "CAB-a9472230fd792826cf92f1adc1d8737f:6314714165000208687",
+          "property": "_MainTex"
+        }
+      ],
+      "consumerSlots": [
+        "E01"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_fx_mask_119_M",
+      "format": "BC7",
+      "width": 256,
+      "height": 256,
+      "mipCount": 9,
+      "sRGB": true,
+      "payloadSha256": "5751B5965C68B641DB1F4633BC291068938E1773551988969A643ED1F7E2A13F",
+      "originalSlots": [
+        "_MainTex"
+      ],
+      "originalMaterials": [
+        "M_fx_endminm_gfx_15"
+      ],
+      "sourceIdentities": [
+        {
+          "identity": "CAB-65b9a10e3a8d319b39a94938c2398a48:-1974230528700344570",
+          "cab": "CAB-65b9a10e3a8d319b39a94938c2398a48",
+          "pathId": "-1974230528700344570",
+          "bundle": "D:\\ZMD_unpack\\output\\endfield\\builds\\20261016_66da2b09\\endminf_overview_fx_closure_v2\\077086596067839bed07bbf0.ab",
+          "bundleSha256": "B9565CB205C0DE6D6E920DD39191D4D510F9542F52D89C855EDFC0640667EC96",
+          "header": {
+            "cab": "CAB-65b9a10e3a8d319b39a94938c2398a48",
+            "pathId": "-1974230528700344570",
+            "width": 256,
+            "height": 256,
+            "completeImageSize": 87408,
+            "mipsStripped": 0,
+            "formatId": 25,
+            "mipCount": 9,
+            "readable": false,
+            "preprocessed": false,
+            "ignoreLimit": false,
+            "streaming": false,
+            "priority": 0,
+            "imageCount": 1,
+            "dimension": 2,
+            "filter": 1,
+            "aniso": 1,
+            "mipBias": 0,
+            "wrapU": 0,
+            "wrapV": 0,
+            "wrapW": 0,
+            "group": 13,
+            "lightmap": 0,
+            "colorSpace": 1,
+            "platformBytes": 0,
+            "inlineBytes": 0,
+            "emptyInlineStreamSuffix": false,
+            "resourcePath": "archive:/CAB-65b9a10e3a8d319b39a94938c2398a48/CAB-65b9a10e3a8d319b39a94938c2398a48.resS",
+            "resourceOffset": 0,
+            "resourceBytes": 87408,
+            "consumed": 216,
+            "objectBytes": 216,
+            "exactObjectConsumption": true
+          },
+          "headerSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "payloadSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "requestSourceSha256": "0C40CA650E490DC35A430B6624BC8A660F683DE2D5D034B7132ED1D591646938"
+        }
+      ],
+      "observedConsumers": [
+        {
+          "material": "M_fx_endminm_gfx_15",
+          "materialIdentity": "CAB-a9472230fd792826cf92f1adc1d8737f:4724247350206817303",
+          "property": "_MainTex",
+          "nativeEntry": 2179,
+          "parameterEntry": 728
+        }
+      ],
+      "sourceReferences": [
+        {
+          "material": "M_fx_endminm_gfx_15",
+          "materialIdentity": "CAB-a9472230fd792826cf92f1adc1d8737f:4724247350206817303",
+          "property": "_MainTex"
+        }
+      ],
+      "consumerSlots": [
+        "E01"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_fx_mask_151_M",
+      "format": "BC7",
+      "width": 128,
+      "height": 128,
+      "mipCount": 8,
+      "sRGB": true,
+      "payloadSha256": "C43EF93FEDFB930D2EB49EC18A16D054A3B4B1AC67B18C69C442BC4AE2B61539",
+      "originalSlots": [
+        "_MainTex"
+      ],
+      "originalMaterials": [
+        "M_ui_wind_901"
+      ],
+      "sourceIdentities": [
+        {
+          "identity": "CAB-cc184693a7ea8d3debe5bfe822b667ad:3536889268876810577",
+          "cab": "CAB-cc184693a7ea8d3debe5bfe822b667ad",
+          "pathId": "3536889268876810577",
+          "bundle": "D:\\ZMD_unpack\\output\\endfield\\builds\\20261016_66da2b09\\endminf_overview_fx_closure_v2\\281601135b20422f072cd9d7.ab",
+          "bundleSha256": "3EDDE33FCFD20DEFC2545E64392E40A7FBF8346CD8E997F9461029C4E91D0D1A",
+          "header": {
+            "cab": "CAB-cc184693a7ea8d3debe5bfe822b667ad",
+            "pathId": "3536889268876810577",
+            "width": 128,
+            "height": 128,
+            "completeImageSize": 21872,
+            "mipsStripped": 0,
+            "formatId": 25,
+            "mipCount": 8,
+            "readable": false,
+            "preprocessed": false,
+            "ignoreLimit": false,
+            "streaming": false,
+            "priority": 0,
+            "imageCount": 1,
+            "dimension": 2,
+            "filter": 1,
+            "aniso": 1,
+            "mipBias": 0,
+            "wrapU": 0,
+            "wrapV": 0,
+            "wrapW": 0,
+            "group": 13,
+            "lightmap": 0,
+            "colorSpace": 1,
+            "platformBytes": 0,
+            "inlineBytes": 0,
+            "emptyInlineStreamSuffix": false,
+            "resourcePath": "archive:/CAB-cc184693a7ea8d3debe5bfe822b667ad/CAB-cc184693a7ea8d3debe5bfe822b667ad.resS",
+            "resourceOffset": 0,
+            "resourceBytes": 21872,
+            "consumed": 216,
+            "objectBytes": 216,
+            "exactObjectConsumption": true
+          },
+          "headerSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "payloadSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "requestSourceSha256": "0C40CA650E490DC35A430B6624BC8A660F683DE2D5D034B7132ED1D591646938"
+        }
+      ],
+      "observedConsumers": [
+        {
+          "material": "M_ui_wind_901",
+          "materialIdentity": "CAB-a702d70724d614ba7d36fad96cf8aefa:-6531360284254063618",
+          "property": "_MainTex",
+          "nativeEntry": 2182,
+          "parameterEntry": 731
+        }
+      ],
+      "sourceReferences": [
+        {
+          "material": "M_ui_wind_901",
+          "materialIdentity": "CAB-a702d70724d614ba7d36fad96cf8aefa:-6531360284254063618",
+          "property": "_MainTex"
+        }
+      ],
+      "consumerSlots": [
+        "E01"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_fx_mask_21_C_M",
+      "format": "BC7",
+      "width": 256,
+      "height": 256,
+      "mipCount": 9,
+      "sRGB": true,
+      "payloadSha256": "BA91BF61DDBEB28CE6431A932FF03BEAD071CF78720C6AD71726F20164C376B9",
+      "originalSlots": [
+        "_MainTex",
+        "_MaskTex",
+        "_SampleTex0"
+      ],
+      "originalMaterials": [
+        "M_fx_endminm_gfx_19",
+        "M_fx_endminm_gfx_57",
+        "M_ui_glow_901"
+      ],
+      "sourceIdentities": [
+        {
+          "identity": "CAB-23e9d09032fcce448e524a6da99e500a:-4611483534133852646",
+          "cab": "CAB-23e9d09032fcce448e524a6da99e500a",
+          "pathId": "-4611483534133852646",
+          "bundle": "D:\\ZMD_unpack\\output\\endfield\\builds\\20261016_66da2b09\\endminf_exact_fx_closure_v3\\09e77931314696e868ff2e20.ab",
+          "bundleSha256": "34DF6BD78ADA9948F1E94779F35B7EB4B1CEFD45612DBDE749754EA8EDC126FA",
+          "header": {
+            "cab": "CAB-23e9d09032fcce448e524a6da99e500a",
+            "pathId": "-4611483534133852646",
+            "width": 256,
+            "height": 256,
+            "completeImageSize": 87408,
+            "mipsStripped": 0,
+            "formatId": 25,
+            "mipCount": 9,
+            "readable": false,
+            "preprocessed": false,
+            "ignoreLimit": false,
+            "streaming": false,
+            "priority": 0,
+            "imageCount": 1,
+            "dimension": 2,
+            "filter": 1,
+            "aniso": 1,
+            "mipBias": 0,
+            "wrapU": 1,
+            "wrapV": 1,
+            "wrapW": 1,
+            "group": 13,
+            "lightmap": 0,
+            "colorSpace": 1,
+            "platformBytes": 0,
+            "inlineBytes": 0,
+            "emptyInlineStreamSuffix": false,
+            "resourcePath": "archive:/CAB-23e9d09032fcce448e524a6da99e500a/CAB-23e9d09032fcce448e524a6da99e500a.resS",
+            "resourceOffset": 0,
+            "resourceBytes": 87408,
+            "consumed": 216,
+            "objectBytes": 216,
+            "exactObjectConsumption": true
+          },
+          "headerSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "payloadSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "requestSourceSha256": "0C40CA650E490DC35A430B6624BC8A660F683DE2D5D034B7132ED1D591646938"
+        }
+      ],
+      "observedConsumers": [
+        {
+          "material": "M_fx_endminm_gfx_57",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:3694414515625688632",
+          "property": "_MainTex",
+          "nativeEntry": 2152,
+          "parameterEntry": 701
+        },
+        {
+          "material": "M_fx_endminm_gfx_57",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:3694414515625688632",
+          "property": "_SampleTex0",
+          "nativeEntry": 2152,
+          "parameterEntry": 701
+        },
+        {
+          "material": "M_fx_endminm_gfx_19",
+          "materialIdentity": "CAB-f5ecbaca367229e95b9a13eaf0e6cf3f:-851029820528274870",
+          "property": "_MainTex",
+          "nativeEntry": 2152,
+          "parameterEntry": 701
+        },
+        {
+          "material": "M_fx_endminm_gfx_19",
+          "materialIdentity": "CAB-f5ecbaca367229e95b9a13eaf0e6cf3f:-851029820528274870",
+          "property": "_SampleTex0",
+          "nativeEntry": 2152,
+          "parameterEntry": 701
+        },
+        {
+          "material": "M_ui_glow_901",
+          "materialIdentity": "CAB-d1fcd6793c251f66b01512285c748491:6876529982758180022",
+          "property": "_MainTex",
+          "nativeEntry": 2152,
+          "parameterEntry": 701
+        },
+        {
+          "material": "M_ui_glow_901",
+          "materialIdentity": "CAB-d1fcd6793c251f66b01512285c748491:6876529982758180022",
+          "property": "_SampleTex0",
+          "nativeEntry": 2152,
+          "parameterEntry": 701
+        }
+      ],
+      "sourceReferences": [
+        {
+          "material": "M_fx_endminm_gfx_57",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:3694414515625688632",
+          "property": "_MainTex"
+        },
+        {
+          "material": "M_fx_endminm_gfx_57",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:3694414515625688632",
+          "property": "_MaskTex"
+        },
+        {
+          "material": "M_fx_endminm_gfx_57",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:3694414515625688632",
+          "property": "_SampleTex0"
+        },
+        {
+          "material": "M_fx_endminm_gfx_19",
+          "materialIdentity": "CAB-f5ecbaca367229e95b9a13eaf0e6cf3f:-851029820528274870",
+          "property": "_MainTex"
+        },
+        {
+          "material": "M_fx_endminm_gfx_19",
+          "materialIdentity": "CAB-f5ecbaca367229e95b9a13eaf0e6cf3f:-851029820528274870",
+          "property": "_MaskTex"
+        },
+        {
+          "material": "M_fx_endminm_gfx_19",
+          "materialIdentity": "CAB-f5ecbaca367229e95b9a13eaf0e6cf3f:-851029820528274870",
+          "property": "_SampleTex0"
+        },
+        {
+          "material": "M_ui_glow_901",
+          "materialIdentity": "CAB-d1fcd6793c251f66b01512285c748491:6876529982758180022",
+          "property": "_MainTex"
+        },
+        {
+          "material": "M_ui_glow_901",
+          "materialIdentity": "CAB-d1fcd6793c251f66b01512285c748491:6876529982758180022",
+          "property": "_MaskTex"
+        },
+        {
+          "material": "M_ui_glow_901",
+          "materialIdentity": "CAB-d1fcd6793c251f66b01512285c748491:6876529982758180022",
+          "property": "_SampleTex0"
+        }
+      ],
+      "consumerSlots": [
+        "E01",
+        "E02"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_fx_mask_304_M",
+      "format": "BC7",
+      "width": 256,
+      "height": 256,
+      "mipCount": 9,
+      "sRGB": true,
+      "payloadSha256": "F80CB910B149AE65CEAEB334E3BDAB951A51A3FE33D09C392EE9098A34C7CC55",
+      "originalSlots": [
+        "_MainTex"
+      ],
+      "originalMaterials": [
+        "M_fx_endminm_gfx_32"
+      ],
+      "sourceIdentities": [
+        {
+          "identity": "CAB-7385a7b9b7487472fc00ac773eb23b3f:5771044632317051439",
+          "cab": "CAB-7385a7b9b7487472fc00ac773eb23b3f",
+          "pathId": "5771044632317051439",
+          "bundle": "D:\\ZMD_unpack\\output\\endfield\\builds\\20261016_66da2b09\\endminf_overview_fx_closure_v2\\d69370168b0b58dda51a9b9c.ab",
+          "bundleSha256": "B2DEA8DAF8CC44CCD5E25AC2DB527770ECF2221E79EF0EF5F273C63D0336A89E",
+          "header": {
+            "cab": "CAB-7385a7b9b7487472fc00ac773eb23b3f",
+            "pathId": "5771044632317051439",
+            "width": 256,
+            "height": 256,
+            "completeImageSize": 87408,
+            "mipsStripped": 0,
+            "formatId": 25,
+            "mipCount": 9,
+            "readable": false,
+            "preprocessed": false,
+            "ignoreLimit": false,
+            "streaming": false,
+            "priority": 0,
+            "imageCount": 1,
+            "dimension": 2,
+            "filter": 1,
+            "aniso": 1,
+            "mipBias": 0,
+            "wrapU": 0,
+            "wrapV": 0,
+            "wrapW": 0,
+            "group": 13,
+            "lightmap": 0,
+            "colorSpace": 1,
+            "platformBytes": 0,
+            "inlineBytes": 0,
+            "emptyInlineStreamSuffix": false,
+            "resourcePath": "archive:/CAB-7385a7b9b7487472fc00ac773eb23b3f/CAB-7385a7b9b7487472fc00ac773eb23b3f.resS",
+            "resourceOffset": 0,
+            "resourceBytes": 87408,
+            "consumed": 216,
+            "objectBytes": 216,
+            "exactObjectConsumption": true
+          },
+          "headerSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "payloadSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "requestSourceSha256": "0C40CA650E490DC35A430B6624BC8A660F683DE2D5D034B7132ED1D591646938"
+        }
+      ],
+      "observedConsumers": [
+        {
+          "material": "M_fx_endminm_gfx_32",
+          "materialIdentity": "CAB-045cdb32f875b0ff578a607617192374:8476626102527204303",
+          "property": "_MainTex",
+          "nativeEntry": 2179,
+          "parameterEntry": 728
+        }
+      ],
+      "sourceReferences": [
+        {
+          "material": "M_fx_endminm_gfx_32",
+          "materialIdentity": "CAB-045cdb32f875b0ff578a607617192374:8476626102527204303",
+          "property": "_MainTex"
+        }
+      ],
+      "consumerSlots": [
+        "E01"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_fx_mask_401_M",
+      "format": "BC7",
+      "width": 256,
+      "height": 128,
+      "mipCount": 9,
+      "sRGB": true,
+      "payloadSha256": "FBED05BC22819ACCFE21CC613361CE2FE9CA63D6A8203B4C11782A526BF2F3D9",
+      "originalSlots": [
+        "_MaskTex",
+        "_SampleTex0"
+      ],
+      "originalMaterials": [
+        "M_fx_endminm_gfx_15"
+      ],
+      "sourceIdentities": [
+        {
+          "identity": "CAB-a5c64b2d0f3935a1b52c69eb047f7a35:8090839415390183725",
+          "cab": "CAB-a5c64b2d0f3935a1b52c69eb047f7a35",
+          "pathId": "8090839415390183725",
+          "bundle": "D:\\ZMD_unpack\\output\\endfield\\builds\\20261016_66da2b09\\endminf_overview_fx_closure_v2\\b1f597ec80c6a5aea514b231.ab",
+          "bundleSha256": "BAC7B0226F63C4817B626A687468558811402B2442364F889212B84EE57F5E87",
+          "header": {
+            "cab": "CAB-a5c64b2d0f3935a1b52c69eb047f7a35",
+            "pathId": "8090839415390183725",
+            "width": 256,
+            "height": 128,
+            "completeImageSize": 43728,
+            "mipsStripped": 0,
+            "formatId": 25,
+            "mipCount": 9,
+            "readable": false,
+            "preprocessed": false,
+            "ignoreLimit": false,
+            "streaming": false,
+            "priority": 0,
+            "imageCount": 1,
+            "dimension": 2,
+            "filter": 2,
+            "aniso": 1,
+            "mipBias": 0,
+            "wrapU": 1,
+            "wrapV": 1,
+            "wrapW": 1,
+            "group": 13,
+            "lightmap": 0,
+            "colorSpace": 1,
+            "platformBytes": 0,
+            "inlineBytes": 0,
+            "emptyInlineStreamSuffix": false,
+            "resourcePath": "archive:/CAB-a5c64b2d0f3935a1b52c69eb047f7a35/CAB-a5c64b2d0f3935a1b52c69eb047f7a35.resS",
+            "resourceOffset": 0,
+            "resourceBytes": 43728,
+            "consumed": 216,
+            "objectBytes": 216,
+            "exactObjectConsumption": true
+          },
+          "headerSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "payloadSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "requestSourceSha256": "0C40CA650E490DC35A430B6624BC8A660F683DE2D5D034B7132ED1D591646938"
+        }
+      ],
+      "observedConsumers": [
+        {
+          "material": "M_fx_endminm_gfx_15",
+          "materialIdentity": "CAB-a9472230fd792826cf92f1adc1d8737f:4724247350206817303",
+          "property": "_SampleTex0",
+          "nativeEntry": 2179,
+          "parameterEntry": 728
+        }
+      ],
+      "sourceReferences": [
+        {
+          "material": "M_fx_endminm_gfx_15",
+          "materialIdentity": "CAB-a9472230fd792826cf92f1adc1d8737f:4724247350206817303",
+          "property": "_MaskTex"
+        },
+        {
+          "material": "M_fx_endminm_gfx_15",
+          "materialIdentity": "CAB-a9472230fd792826cf92f1adc1d8737f:4724247350206817303",
+          "property": "_SampleTex0"
+        }
+      ],
+      "consumerSlots": [
+        "E02"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_fx_mask_504_M",
+      "format": "BC7",
+      "width": 64,
+      "height": 64,
+      "mipCount": 1,
+      "sRGB": true,
+      "payloadSha256": "6CC3C01D132F2A1D9FF227C82C91713629B75E18AC7EA4EE1DCA80A9BFB76D36",
+      "originalSlots": [
+        "_MaskTex",
+        "_SampleTex1"
+      ],
+      "originalMaterials": [
+        "M_fx_endminm_gfx_18",
+        "M_fx_endminm_gfx_56"
+      ],
+      "sourceIdentities": [
+        {
+          "identity": "CAB-fe695b53c700b6221f400bbe7c90c9af:4774686904727710700",
+          "cab": "CAB-fe695b53c700b6221f400bbe7c90c9af",
+          "pathId": "4774686904727710700",
+          "bundle": "D:\\ZMD_unpack\\output\\endfield\\builds\\20261016_66da2b09\\endminf_exact_fx_closure_v3\\0261d1607be1a5215f76b653.ab",
+          "bundleSha256": "D59DE8EE8BAA0D9983968C61B5806ADBA2E7889A0399F820DA8728F64278B440",
+          "header": {
+            "cab": "CAB-fe695b53c700b6221f400bbe7c90c9af",
+            "pathId": "4774686904727710700",
+            "width": 64,
+            "height": 64,
+            "completeImageSize": 4096,
+            "mipsStripped": 0,
+            "formatId": 25,
+            "mipCount": 1,
+            "readable": false,
+            "preprocessed": false,
+            "ignoreLimit": false,
+            "streaming": false,
+            "priority": 0,
+            "imageCount": 1,
+            "dimension": 2,
+            "filter": 1,
+            "aniso": 1,
+            "mipBias": 0,
+            "wrapU": 0,
+            "wrapV": 0,
+            "wrapW": 0,
+            "group": 13,
+            "lightmap": 0,
+            "colorSpace": 1,
+            "platformBytes": 0,
+            "inlineBytes": 0,
+            "emptyInlineStreamSuffix": false,
+            "resourcePath": "archive:/CAB-fe695b53c700b6221f400bbe7c90c9af/CAB-fe695b53c700b6221f400bbe7c90c9af.resS",
+            "resourceOffset": 0,
+            "resourceBytes": 4096,
+            "consumed": 216,
+            "objectBytes": 216,
+            "exactObjectConsumption": true
+          },
+          "headerSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "payloadSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "requestSourceSha256": "0C40CA650E490DC35A430B6624BC8A660F683DE2D5D034B7132ED1D591646938"
+        }
+      ],
+      "observedConsumers": [
+        {
+          "material": "M_fx_endminm_gfx_56",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:6108565686383197841",
+          "property": "_SampleTex1",
+          "nativeEntry": 2162,
+          "parameterEntry": 711
+        },
+        {
+          "material": "M_fx_endminm_gfx_18",
+          "materialIdentity": "CAB-f5ecbaca367229e95b9a13eaf0e6cf3f:8075097199211487815",
+          "property": "_SampleTex1",
+          "nativeEntry": 2162,
+          "parameterEntry": 711
+        }
+      ],
+      "sourceReferences": [
+        {
+          "material": "M_fx_endminm_gfx_56",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:6108565686383197841",
+          "property": "_MaskTex"
+        },
+        {
+          "material": "M_fx_endminm_gfx_56",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:6108565686383197841",
+          "property": "_SampleTex1"
+        },
+        {
+          "material": "M_fx_endminm_gfx_18",
+          "materialIdentity": "CAB-f5ecbaca367229e95b9a13eaf0e6cf3f:8075097199211487815",
+          "property": "_MaskTex"
+        },
+        {
+          "material": "M_fx_endminm_gfx_18",
+          "materialIdentity": "CAB-f5ecbaca367229e95b9a13eaf0e6cf3f:8075097199211487815",
+          "property": "_SampleTex1"
+        }
+      ],
+      "consumerSlots": [
+        "E03"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_fx_mask_gfx_01",
+      "format": "BC7",
+      "width": 128,
+      "height": 128,
+      "mipCount": 8,
+      "sRGB": true,
+      "payloadSha256": "CA211AC8823A48399C51C1283B93283A593FE189692B5B99C18CACE5C40613B5",
+      "originalSlots": [
+        "_MainTex"
+      ],
+      "originalMaterials": [
+        "M_fx_endminm_gfx_35"
+      ],
+      "sourceIdentities": [
+        {
+          "identity": "CAB-f8455c7e54e3ad91ad2e463a45dca864:-9041769580639847954",
+          "cab": "CAB-f8455c7e54e3ad91ad2e463a45dca864",
+          "pathId": "-9041769580639847954",
+          "bundle": "D:\\ZMD_unpack\\output\\endfield\\builds\\20261016_66da2b09\\endminf_overview_fx_closure_v2\\7e355f669ec1204b6ca66afd.ab",
+          "bundleSha256": "E8C089F0630E341F0549CCB01EEACFCEC5B8C88A7B8349C4E03AD008B7B6D4B7",
+          "header": {
+            "cab": "CAB-f8455c7e54e3ad91ad2e463a45dca864",
+            "pathId": "-9041769580639847954",
+            "width": 128,
+            "height": 128,
+            "completeImageSize": 21872,
+            "mipsStripped": 0,
+            "formatId": 25,
+            "mipCount": 8,
+            "readable": false,
+            "preprocessed": false,
+            "ignoreLimit": false,
+            "streaming": false,
+            "priority": 0,
+            "imageCount": 1,
+            "dimension": 2,
+            "filter": 1,
+            "aniso": 1,
+            "mipBias": 0,
+            "wrapU": 1,
+            "wrapV": 1,
+            "wrapW": 1,
+            "group": 13,
+            "lightmap": 0,
+            "colorSpace": 1,
+            "platformBytes": 0,
+            "inlineBytes": 0,
+            "emptyInlineStreamSuffix": false,
+            "resourcePath": "archive:/CAB-f8455c7e54e3ad91ad2e463a45dca864/CAB-f8455c7e54e3ad91ad2e463a45dca864.resS",
+            "resourceOffset": 0,
+            "resourceBytes": 21872,
+            "consumed": 216,
+            "objectBytes": 216,
+            "exactObjectConsumption": true
+          },
+          "headerSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "payloadSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "requestSourceSha256": "0C40CA650E490DC35A430B6624BC8A660F683DE2D5D034B7132ED1D591646938"
+        }
+      ],
+      "observedConsumers": [
+        {
+          "material": "M_fx_endminm_gfx_35",
+          "materialIdentity": "CAB-045cdb32f875b0ff578a607617192374:8468253846401260008",
+          "property": "_MainTex",
+          "nativeEntry": 2202,
+          "parameterEntry": 751
+        }
+      ],
+      "sourceReferences": [
+        {
+          "material": "M_fx_endminm_gfx_35",
+          "materialIdentity": "CAB-045cdb32f875b0ff578a607617192374:8468253846401260008",
+          "property": "_MainTex"
+        }
+      ],
+      "consumerSlots": [
+        "E01"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_fx_mask_gfx_02",
+      "format": "BC7",
+      "width": 256,
+      "height": 256,
+      "mipCount": 9,
+      "sRGB": true,
+      "payloadSha256": "5EAD644E017D981B84B89D9B23C8BD3623CF42628A0686D5F73D5E5A9B70DF93",
+      "originalSlots": [
+        "_BlendTex",
+        "_SampleTex2"
+      ],
+      "originalMaterials": [
+        "M_fx_endminm_gfx_35"
+      ],
+      "sourceIdentities": [
+        {
+          "identity": "CAB-fa8e59bbde8bd5c83249629228a02868:-3636235942850627641",
+          "cab": "CAB-fa8e59bbde8bd5c83249629228a02868",
+          "pathId": "-3636235942850627641",
+          "bundle": "D:\\ZMD_unpack\\output\\endfield\\builds\\20261016_66da2b09\\endminf_overview_fx_closure_v2\\7423786f8506c41f95a954a8.ab",
+          "bundleSha256": "77A7ECAF1678B16DE36A4CC2232B9C42010F6D23DFB210296AF4673AF906E32C",
+          "header": {
+            "cab": "CAB-fa8e59bbde8bd5c83249629228a02868",
+            "pathId": "-3636235942850627641",
+            "width": 256,
+            "height": 256,
+            "completeImageSize": 87408,
+            "mipsStripped": 0,
+            "formatId": 25,
+            "mipCount": 9,
+            "readable": false,
+            "preprocessed": false,
+            "ignoreLimit": false,
+            "streaming": false,
+            "priority": 0,
+            "imageCount": 1,
+            "dimension": 2,
+            "filter": 1,
+            "aniso": 1,
+            "mipBias": 0,
+            "wrapU": 1,
+            "wrapV": 1,
+            "wrapW": 1,
+            "group": 13,
+            "lightmap": 0,
+            "colorSpace": 1,
+            "platformBytes": 0,
+            "inlineBytes": 0,
+            "emptyInlineStreamSuffix": false,
+            "resourcePath": "archive:/CAB-fa8e59bbde8bd5c83249629228a02868/CAB-fa8e59bbde8bd5c83249629228a02868.resS",
+            "resourceOffset": 0,
+            "resourceBytes": 87408,
+            "consumed": 216,
+            "objectBytes": 216,
+            "exactObjectConsumption": true
+          },
+          "headerSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "payloadSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "requestSourceSha256": "0C40CA650E490DC35A430B6624BC8A660F683DE2D5D034B7132ED1D591646938"
+        }
+      ],
+      "observedConsumers": [
+        {
+          "material": "M_fx_endminm_gfx_35",
+          "materialIdentity": "CAB-045cdb32f875b0ff578a607617192374:8468253846401260008",
+          "property": "_SampleTex2",
+          "nativeEntry": 2202,
+          "parameterEntry": 751
+        }
+      ],
+      "sourceReferences": [
+        {
+          "material": "M_fx_endminm_gfx_35",
+          "materialIdentity": "CAB-045cdb32f875b0ff578a607617192374:8468253846401260008",
+          "property": "_BlendTex"
+        },
+        {
+          "material": "M_fx_endminm_gfx_35",
+          "materialIdentity": "CAB-045cdb32f875b0ff578a607617192374:8468253846401260008",
+          "property": "_SampleTex2"
+        }
+      ],
+      "consumerSlots": [
+        "E04"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_fx_noise_gfx_001_M",
+      "format": "BC7",
+      "width": 256,
+      "height": 256,
+      "mipCount": 1,
+      "sRGB": true,
+      "payloadSha256": "85A4E62BF660AF3BD7F3CF4E00D5A1CE2BA16DCA8CBC77E3CAB49E14899BD971",
+      "originalSlots": [
+        "_DisturbTex1",
+        "_SampleTex0"
+      ],
+      "originalMaterials": [
+        "M_fx_endminm_gfx_45"
+      ],
+      "sourceIdentities": [
+        {
+          "identity": "CAB-f7e233a55bdace08f8498f6aa4e2c0ad:-2501489879093862328",
+          "cab": "CAB-f7e233a55bdace08f8498f6aa4e2c0ad",
+          "pathId": "-2501489879093862328",
+          "bundle": "D:\\ZMD_unpack\\output\\endfield\\builds\\20261016_66da2b09\\endminf_exact_fx_closure_v3\\c76088ed68300eda928af3ce.ab",
+          "bundleSha256": "3A34B1292885492C46CAB7DAC472B1827D65C024C3999121DA51CAA83F8D7DCC",
+          "header": {
+            "cab": "CAB-f7e233a55bdace08f8498f6aa4e2c0ad",
+            "pathId": "-2501489879093862328",
+            "width": 256,
+            "height": 256,
+            "completeImageSize": 65536,
+            "mipsStripped": 0,
+            "formatId": 25,
+            "mipCount": 1,
+            "readable": false,
+            "preprocessed": false,
+            "ignoreLimit": false,
+            "streaming": false,
+            "priority": 0,
+            "imageCount": 1,
+            "dimension": 2,
+            "filter": 1,
+            "aniso": 1,
+            "mipBias": 0,
+            "wrapU": 0,
+            "wrapV": 0,
+            "wrapW": 0,
+            "group": 13,
+            "lightmap": 0,
+            "colorSpace": 1,
+            "platformBytes": 0,
+            "inlineBytes": 0,
+            "emptyInlineStreamSuffix": false,
+            "resourcePath": "archive:/CAB-f7e233a55bdace08f8498f6aa4e2c0ad/CAB-f7e233a55bdace08f8498f6aa4e2c0ad.resS",
+            "resourceOffset": 0,
+            "resourceBytes": 65536,
+            "consumed": 220,
+            "objectBytes": 220,
+            "exactObjectConsumption": true
+          },
+          "headerSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "payloadSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "requestSourceSha256": "0C40CA650E490DC35A430B6624BC8A660F683DE2D5D034B7132ED1D591646938"
+        }
+      ],
+      "observedConsumers": [
+        {
+          "material": "M_fx_endminm_gfx_45",
+          "materialIdentity": "CAB-7b448c424ed5d6e42212fe6ecf508f87:-1782169275419687885",
+          "property": "_SampleTex0",
+          "nativeEntry": 2155,
+          "parameterEntry": 704
+        }
+      ],
+      "sourceReferences": [
+        {
+          "material": "M_fx_endminm_gfx_45",
+          "materialIdentity": "CAB-7b448c424ed5d6e42212fe6ecf508f87:-1782169275419687885",
+          "property": "_DisturbTex1"
+        },
+        {
+          "material": "M_fx_endminm_gfx_45",
+          "materialIdentity": "CAB-7b448c424ed5d6e42212fe6ecf508f87:-1782169275419687885",
+          "property": "_SampleTex0"
+        }
+      ],
+      "consumerSlots": [
+        "E02"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_fx_ray_308_M",
+      "format": "BC7",
+      "width": 256,
+      "height": 256,
+      "mipCount": 9,
+      "sRGB": true,
+      "payloadSha256": "CFAAE282FBA5C0CB92E1CF67880EFC8F77799048F0B8D4DA5E46A1235625EF21",
+      "originalSlots": [
+        "_MainTex"
+      ],
+      "originalMaterials": [
+        "M_fx_endminm_gfx_42"
+      ],
+      "sourceIdentities": [
+        {
+          "identity": "CAB-d24f0e183740f7686b44bcc93ebff726:1538375406375844527",
+          "cab": "CAB-d24f0e183740f7686b44bcc93ebff726",
+          "pathId": "1538375406375844527",
+          "bundle": "D:\\ZMD_unpack\\output\\endfield\\builds\\20261016_66da2b09\\endminf_overview_fx_closure_v2\\30d69c5c429665780ae336cb.ab",
+          "bundleSha256": "1E0225F80176D3B83006F6E17A59BE11C982F8917B2B24D0FC52573130892B8A",
+          "header": {
+            "cab": "CAB-d24f0e183740f7686b44bcc93ebff726",
+            "pathId": "1538375406375844527",
+            "width": 256,
+            "height": 256,
+            "completeImageSize": 87408,
+            "mipsStripped": 0,
+            "formatId": 25,
+            "mipCount": 9,
+            "readable": false,
+            "preprocessed": false,
+            "ignoreLimit": false,
+            "streaming": false,
+            "priority": 0,
+            "imageCount": 1,
+            "dimension": 2,
+            "filter": 1,
+            "aniso": 1,
+            "mipBias": 0,
+            "wrapU": 0,
+            "wrapV": 0,
+            "wrapW": 0,
+            "group": 13,
+            "lightmap": 0,
+            "colorSpace": 1,
+            "platformBytes": 0,
+            "inlineBytes": 0,
+            "emptyInlineStreamSuffix": false,
+            "resourcePath": "archive:/CAB-d24f0e183740f7686b44bcc93ebff726/CAB-d24f0e183740f7686b44bcc93ebff726.resS",
+            "resourceOffset": 0,
+            "resourceBytes": 87408,
+            "consumed": 216,
+            "objectBytes": 216,
+            "exactObjectConsumption": true
+          },
+          "headerSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "payloadSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "requestSourceSha256": "0C40CA650E490DC35A430B6624BC8A660F683DE2D5D034B7132ED1D591646938"
+        }
+      ],
+      "observedConsumers": [
+        {
+          "material": "M_fx_endminm_gfx_42",
+          "materialIdentity": "CAB-045cdb32f875b0ff578a607617192374:5322644915469315947",
+          "property": "_MainTex",
+          "nativeEntry": 2179,
+          "parameterEntry": 728
+        }
+      ],
+      "sourceReferences": [
+        {
+          "material": "M_fx_endminm_gfx_42",
+          "materialIdentity": "CAB-045cdb32f875b0ff578a607617192374:5322644915469315947",
+          "property": "_MainTex"
+        }
+      ],
+      "consumerSlots": [
+        "E01"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_fx_ray_902_M",
+      "format": "BC7",
+      "width": 256,
+      "height": 256,
+      "mipCount": 1,
+      "sRGB": true,
+      "payloadSha256": "87C3E1032BBF63E644C38A0B28A4A8140EC82705DF9D5E9DA7B3DF44D7DD8801",
+      "originalSlots": [
+        "_MainTex"
+      ],
+      "originalMaterials": [
+        "M_fx_endminm_gfx_16",
+        "M_fx_endminm_gfx_55"
+      ],
+      "sourceIdentities": [
+        {
+          "identity": "CAB-814497c8e53c8c022c2ed802fd30ff84:-3547197850324486203",
+          "cab": "CAB-814497c8e53c8c022c2ed802fd30ff84",
+          "pathId": "-3547197850324486203",
+          "bundle": "D:\\ZMD_unpack\\output\\endfield\\builds\\20261016_66da2b09\\endminf_exact_fx_closure_v3\\1226847c69f75fce0b60b180.ab",
+          "bundleSha256": "48D568E93E74BF3D41222DEF1A9C7BF012724CA9D6822B2DC2D06EBBF67AE8CA",
+          "header": {
+            "cab": "CAB-814497c8e53c8c022c2ed802fd30ff84",
+            "pathId": "-3547197850324486203",
+            "width": 256,
+            "height": 256,
+            "completeImageSize": 65536,
+            "mipsStripped": 0,
+            "formatId": 25,
+            "mipCount": 1,
+            "readable": false,
+            "preprocessed": false,
+            "ignoreLimit": false,
+            "streaming": false,
+            "priority": 0,
+            "imageCount": 1,
+            "dimension": 2,
+            "filter": 1,
+            "aniso": 1,
+            "mipBias": 0,
+            "wrapU": 0,
+            "wrapV": 0,
+            "wrapW": 0,
+            "group": 13,
+            "lightmap": 0,
+            "colorSpace": 1,
+            "platformBytes": 0,
+            "inlineBytes": 0,
+            "emptyInlineStreamSuffix": false,
+            "resourcePath": "archive:/CAB-814497c8e53c8c022c2ed802fd30ff84/CAB-814497c8e53c8c022c2ed802fd30ff84.resS",
+            "resourceOffset": 0,
+            "resourceBytes": 65536,
+            "consumed": 216,
+            "objectBytes": 216,
+            "exactObjectConsumption": true
+          },
+          "headerSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "payloadSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "requestSourceSha256": "0C40CA650E490DC35A430B6624BC8A660F683DE2D5D034B7132ED1D591646938"
+        }
+      ],
+      "observedConsumers": [
+        {
+          "material": "M_fx_endminm_gfx_55",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:7522849137742948124",
+          "property": "_MainTex",
+          "nativeEntry": 2152,
+          "parameterEntry": 701
+        },
+        {
+          "material": "M_fx_endminm_gfx_16",
+          "materialIdentity": "CAB-f5ecbaca367229e95b9a13eaf0e6cf3f:-1025708501819037713",
+          "property": "_MainTex",
+          "nativeEntry": 2152,
+          "parameterEntry": 701
+        }
+      ],
+      "sourceReferences": [
+        {
+          "material": "M_fx_endminm_gfx_55",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:7522849137742948124",
+          "property": "_MainTex"
+        },
+        {
+          "material": "M_fx_endminm_gfx_16",
+          "materialIdentity": "CAB-f5ecbaca367229e95b9a13eaf0e6cf3f:-1025708501819037713",
+          "property": "_MainTex"
+        }
+      ],
+      "consumerSlots": [
+        "E01"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_fx_smoke_100_M",
+      "format": "BC7",
+      "width": 128,
+      "height": 128,
+      "mipCount": 1,
+      "sRGB": true,
+      "payloadSha256": "606F9FD09EBA119798412EAAEAD77E85DA8203649A8D25A68514EBFFE6C04045",
+      "originalSlots": [
+        "_MainTex"
+      ],
+      "originalMaterials": [
+        "M_fx_endminm_gfx_20",
+        "M_fx_endminm_gfx_58"
+      ],
+      "sourceIdentities": [
+        {
+          "identity": "CAB-5a799d649f3ee5f01e2a923262ecd7a9:-6058384648169065067",
+          "cab": "CAB-5a799d649f3ee5f01e2a923262ecd7a9",
+          "pathId": "-6058384648169065067",
+          "bundle": "D:\\ZMD_unpack\\output\\endfield\\builds\\20261016_66da2b09\\endminf_exact_fx_closure_v3\\849adcfd7b1ba457a98655df.ab",
+          "bundleSha256": "A7A5D540662D16B14618EE8F32AFCCD4E3AB54A37EFCF0452FD19372E9BA7BBC",
+          "header": {
+            "cab": "CAB-5a799d649f3ee5f01e2a923262ecd7a9",
+            "pathId": "-6058384648169065067",
+            "width": 128,
+            "height": 128,
+            "completeImageSize": 16384,
+            "mipsStripped": 0,
+            "formatId": 25,
+            "mipCount": 1,
+            "readable": false,
+            "preprocessed": false,
+            "ignoreLimit": false,
+            "streaming": false,
+            "priority": 0,
+            "imageCount": 1,
+            "dimension": 2,
+            "filter": 1,
+            "aniso": 1,
+            "mipBias": 0,
+            "wrapU": 0,
+            "wrapV": 0,
+            "wrapW": 0,
+            "group": 13,
+            "lightmap": 0,
+            "colorSpace": 1,
+            "platformBytes": 0,
+            "inlineBytes": 0,
+            "emptyInlineStreamSuffix": false,
+            "resourcePath": "archive:/CAB-5a799d649f3ee5f01e2a923262ecd7a9/CAB-5a799d649f3ee5f01e2a923262ecd7a9.resS",
+            "resourceOffset": 0,
+            "resourceBytes": 16384,
+            "consumed": 216,
+            "objectBytes": 216,
+            "exactObjectConsumption": true
+          },
+          "headerSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "payloadSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "requestSourceSha256": "0C40CA650E490DC35A430B6624BC8A660F683DE2D5D034B7132ED1D591646938"
+        }
+      ],
+      "observedConsumers": [
+        {
+          "material": "M_fx_endminm_gfx_58",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:6115815038395106531",
+          "property": "_MainTex",
+          "nativeEntry": 2302,
+          "parameterEntry": 838
+        },
+        {
+          "material": "M_fx_endminm_gfx_20",
+          "materialIdentity": "CAB-f5ecbaca367229e95b9a13eaf0e6cf3f:-1252522372069256274",
+          "property": "_MainTex",
+          "nativeEntry": 2302,
+          "parameterEntry": 838
+        }
+      ],
+      "sourceReferences": [
+        {
+          "material": "M_fx_endminm_gfx_58",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:6115815038395106531",
+          "property": "_MainTex"
+        },
+        {
+          "material": "M_fx_endminm_gfx_20",
+          "materialIdentity": "CAB-f5ecbaca367229e95b9a13eaf0e6cf3f:-1252522372069256274",
+          "property": "_MainTex"
+        }
+      ],
+      "consumerSlots": [
+        "E01"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_fx_star_01_b_D",
+      "format": "BC7",
+      "width": 64,
+      "height": 64,
+      "mipCount": 7,
+      "sRGB": true,
+      "payloadSha256": "FDA68F8C98A7E2AFAF8B5BC3C941B834846CC4A44A23BE1819F22E0EEEC12DDB",
+      "originalSlots": [
+        "_MainTex",
+        "_MaskTex",
+        "_SampleTex0",
+        "_SampleTex2"
+      ],
+      "originalMaterials": [
+        "M_fx_endminm_gfx_13",
+        "M_fx_endminm_gfx_16",
+        "M_fx_endminm_gfx_17",
+        "M_fx_endminm_gfx_30",
+        "M_fx_endminm_gfx_31",
+        "M_fx_endminm_gfx_41",
+        "M_fx_endminm_gfx_43",
+        "M_fx_endminm_gfx_50",
+        "M_fx_endminm_gfx_55",
+        "M_fx_endminm_gfx_63",
+        "M_map_interact_04_04",
+        "M_ui_wind_901"
+      ],
+      "sourceIdentities": [
+        {
+          "identity": "CAB-e41074cb6fedcef683960a8b41a78c46:-2733301107692760106",
+          "cab": "CAB-e41074cb6fedcef683960a8b41a78c46",
+          "pathId": "-2733301107692760106",
+          "bundle": "D:\\ZMD_unpack\\output\\endfield\\builds\\20261016_66da2b09\\endminf_exact_fx_closure_v3\\d3de124117134c6863fa3319.ab",
+          "bundleSha256": "53F313FD84E3749061F62ED54D9EBEAD379E9C8D967D48363DCE65459D2700C7",
+          "header": {
+            "cab": "CAB-e41074cb6fedcef683960a8b41a78c46",
+            "pathId": "-2733301107692760106",
+            "width": 64,
+            "height": 64,
+            "completeImageSize": 5488,
+            "mipsStripped": 0,
+            "formatId": 25,
+            "mipCount": 7,
+            "readable": false,
+            "preprocessed": false,
+            "ignoreLimit": false,
+            "streaming": false,
+            "priority": 0,
+            "imageCount": 1,
+            "dimension": 2,
+            "filter": 1,
+            "aniso": 1,
+            "mipBias": 0,
+            "wrapU": 0,
+            "wrapV": 0,
+            "wrapW": 0,
+            "group": 13,
+            "lightmap": 0,
+            "colorSpace": 1,
+            "platformBytes": 0,
+            "inlineBytes": 0,
+            "emptyInlineStreamSuffix": false,
+            "resourcePath": "archive:/CAB-e41074cb6fedcef683960a8b41a78c46/CAB-e41074cb6fedcef683960a8b41a78c46.resS",
+            "resourceOffset": 0,
+            "resourceBytes": 5488,
+            "consumed": 216,
+            "objectBytes": 216,
+            "exactObjectConsumption": true
+          },
+          "headerSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "payloadSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "requestSourceSha256": "0C40CA650E490DC35A430B6624BC8A660F683DE2D5D034B7132ED1D591646938"
+        }
+      ],
+      "observedConsumers": [
+        {
+          "material": "M_fx_endminm_gfx_50",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:-8967435167128957765",
+          "property": "_MainTex",
+          "nativeEntry": 2296,
+          "parameterEntry": 832
+        },
+        {
+          "material": "M_fx_endminm_gfx_55",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:7522849137742948124",
+          "property": "_SampleTex0",
+          "nativeEntry": 2152,
+          "parameterEntry": 701
+        },
+        {
+          "material": "M_fx_endminm_gfx_63",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:-5856724779024635289",
+          "property": "_MainTex",
+          "nativeEntry": 2296,
+          "parameterEntry": 832
+        },
+        {
+          "material": "M_fx_endminm_gfx_41",
+          "materialIdentity": "CAB-72044df92f6ff49458941a0aad30ac4d:-5660142169101151720",
+          "property": "_MainTex",
+          "nativeEntry": 2296,
+          "parameterEntry": 832
+        },
+        {
+          "material": "M_fx_endminm_gfx_13",
+          "materialIdentity": "CAB-a9472230fd792826cf92f1adc1d8737f:6314714165000208687",
+          "property": "_SampleTex2",
+          "nativeEntry": 2186,
+          "parameterEntry": 735
+        },
+        {
+          "material": "M_fx_endminm_gfx_16",
+          "materialIdentity": "CAB-f5ecbaca367229e95b9a13eaf0e6cf3f:-1025708501819037713",
+          "property": "_SampleTex0",
+          "nativeEntry": 2152,
+          "parameterEntry": 701
+        },
+        {
+          "material": "M_fx_endminm_gfx_17",
+          "materialIdentity": "CAB-a9472230fd792826cf92f1adc1d8737f:4118141622802992232",
+          "property": "_MainTex",
+          "nativeEntry": 2149,
+          "parameterEntry": 698
+        },
+        {
+          "material": "M_fx_endminm_gfx_31",
+          "materialIdentity": "CAB-ff435e3fd9771bebac06ac4f9c8810f3:6928932876288361243",
+          "property": "_MainTex",
+          "nativeEntry": 2296,
+          "parameterEntry": 832
+        },
+        {
+          "material": "M_map_interact_04_04",
+          "materialIdentity": "CAB-bee8f45fe894150430e9c831749b37f1:-7416055513914956410",
+          "property": "_MainTex",
+          "nativeEntry": 2149,
+          "parameterEntry": 698
+        },
+        {
+          "material": "M_ui_wind_901",
+          "materialIdentity": "CAB-a702d70724d614ba7d36fad96cf8aefa:-6531360284254063618",
+          "property": "_SampleTex0",
+          "nativeEntry": 2182,
+          "parameterEntry": 731
+        },
+        {
+          "material": "M_fx_endminm_gfx_30",
+          "materialIdentity": "CAB-f7cd031deda3100fa8cbef9a10a44124:6909393731938515674",
+          "property": "_MainTex",
+          "nativeEntry": 2296,
+          "parameterEntry": 832
+        },
+        {
+          "material": "M_fx_endminm_gfx_43",
+          "materialIdentity": "CAB-7531196c6b7978a640fb61d6a93463b9:8347434428988557423",
+          "property": "_MainTex",
+          "nativeEntry": 2296,
+          "parameterEntry": 832
+        }
+      ],
+      "sourceReferences": [
+        {
+          "material": "M_fx_endminm_gfx_50",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:-8967435167128957765",
+          "property": "_MainTex"
+        },
+        {
+          "material": "M_fx_endminm_gfx_55",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:7522849137742948124",
+          "property": "_MaskTex"
+        },
+        {
+          "material": "M_fx_endminm_gfx_55",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:7522849137742948124",
+          "property": "_SampleTex0"
+        },
+        {
+          "material": "M_fx_endminm_gfx_63",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:-5856724779024635289",
+          "property": "_MainTex"
+        },
+        {
+          "material": "M_fx_endminm_gfx_41",
+          "materialIdentity": "CAB-72044df92f6ff49458941a0aad30ac4d:-5660142169101151720",
+          "property": "_MainTex"
+        },
+        {
+          "material": "M_fx_endminm_gfx_13",
+          "materialIdentity": "CAB-a9472230fd792826cf92f1adc1d8737f:6314714165000208687",
+          "property": "_MaskTex"
+        },
+        {
+          "material": "M_fx_endminm_gfx_13",
+          "materialIdentity": "CAB-a9472230fd792826cf92f1adc1d8737f:6314714165000208687",
+          "property": "_SampleTex2"
+        },
+        {
+          "material": "M_fx_endminm_gfx_16",
+          "materialIdentity": "CAB-f5ecbaca367229e95b9a13eaf0e6cf3f:-1025708501819037713",
+          "property": "_MaskTex"
+        },
+        {
+          "material": "M_fx_endminm_gfx_16",
+          "materialIdentity": "CAB-f5ecbaca367229e95b9a13eaf0e6cf3f:-1025708501819037713",
+          "property": "_SampleTex0"
+        },
+        {
+          "material": "M_fx_endminm_gfx_17",
+          "materialIdentity": "CAB-a9472230fd792826cf92f1adc1d8737f:4118141622802992232",
+          "property": "_MainTex"
+        },
+        {
+          "material": "M_fx_endminm_gfx_31",
+          "materialIdentity": "CAB-ff435e3fd9771bebac06ac4f9c8810f3:6928932876288361243",
+          "property": "_MainTex"
+        },
+        {
+          "material": "M_map_interact_04_04",
+          "materialIdentity": "CAB-bee8f45fe894150430e9c831749b37f1:-7416055513914956410",
+          "property": "_MainTex"
+        },
+        {
+          "material": "M_ui_wind_901",
+          "materialIdentity": "CAB-a702d70724d614ba7d36fad96cf8aefa:-6531360284254063618",
+          "property": "_MaskTex"
+        },
+        {
+          "material": "M_ui_wind_901",
+          "materialIdentity": "CAB-a702d70724d614ba7d36fad96cf8aefa:-6531360284254063618",
+          "property": "_SampleTex0"
+        },
+        {
+          "material": "M_fx_endminm_gfx_30",
+          "materialIdentity": "CAB-f7cd031deda3100fa8cbef9a10a44124:6909393731938515674",
+          "property": "_MainTex"
+        },
+        {
+          "material": "M_fx_endminm_gfx_43",
+          "materialIdentity": "CAB-7531196c6b7978a640fb61d6a93463b9:8347434428988557423",
+          "property": "_MainTex"
+        }
+      ],
+      "consumerSlots": [
+        "E01",
+        "E02",
+        "E04"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_fx_star_07_D",
+      "format": "BC7",
+      "width": 512,
+      "height": 512,
+      "mipCount": 10,
+      "sRGB": true,
+      "payloadSha256": "38FAB5A5A1D50675853B97E6E6A3E044EE1D82B7239AE4B0BA3C2625C3C807F7",
+      "originalSlots": [
+        "_BlendTex",
+        "_MainTex",
+        "_MaskTex",
+        "_SampleTex0"
+      ],
+      "originalMaterials": [
+        "M_fx_endminm_gfx_09",
+        "M_fxui_wpn_overview_start_02",
+        "M_fxui_wpn_overview_start_03"
+      ],
+      "sourceIdentities": [
+        {
+          "identity": "CAB-c94184ca5aa7511d2a37856a404dec6c:-1289306414000872431",
+          "cab": "CAB-c94184ca5aa7511d2a37856a404dec6c",
+          "pathId": "-1289306414000872431",
+          "bundle": "D:\\ZMD_unpack\\output\\endfield\\builds\\20261016_66da2b09\\endminf_exact_fx_closure_v3\\05d89e3363ad962756ae1017.ab",
+          "bundleSha256": "1716370B68D7E80252533646F81905B627C0BAF1C5DC5529D3AAFA92713A7291",
+          "header": {
+            "cab": "CAB-c94184ca5aa7511d2a37856a404dec6c",
+            "pathId": "-1289306414000872431",
+            "width": 512,
+            "height": 512,
+            "completeImageSize": 349552,
+            "mipsStripped": 0,
+            "formatId": 25,
+            "mipCount": 10,
+            "readable": false,
+            "preprocessed": false,
+            "ignoreLimit": false,
+            "streaming": false,
+            "priority": 0,
+            "imageCount": 1,
+            "dimension": 2,
+            "filter": 1,
+            "aniso": 1,
+            "mipBias": 0,
+            "wrapU": 0,
+            "wrapV": 0,
+            "wrapW": 0,
+            "group": 13,
+            "lightmap": 0,
+            "colorSpace": 1,
+            "platformBytes": 0,
+            "inlineBytes": 0,
+            "emptyInlineStreamSuffix": false,
+            "resourcePath": "archive:/CAB-c94184ca5aa7511d2a37856a404dec6c/CAB-c94184ca5aa7511d2a37856a404dec6c.resS",
+            "resourceOffset": 0,
+            "resourceBytes": 349552,
+            "consumed": 216,
+            "objectBytes": 216,
+            "exactObjectConsumption": true
+          },
+          "headerSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "payloadSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "requestSourceSha256": "0C40CA650E490DC35A430B6624BC8A660F683DE2D5D034B7132ED1D591646938"
+        }
+      ],
+      "observedConsumers": [
+        {
+          "material": "M_fx_endminm_gfx_09",
+          "materialIdentity": "CAB-9d08038ae32d18a67e47c6f212b9f822:7145829569644541676",
+          "property": "_MainTex",
+          "nativeEntry": 2296,
+          "parameterEntry": 832
+        },
+        {
+          "material": "M_fxui_wpn_overview_start_03",
+          "materialIdentity": "CAB-6d43c2cef51746a3aa692746ea348538:895719904779416455",
+          "property": "_MainTex",
+          "nativeEntry": 2152,
+          "parameterEntry": 701
+        },
+        {
+          "material": "M_fxui_wpn_overview_start_03",
+          "materialIdentity": "CAB-6d43c2cef51746a3aa692746ea348538:895719904779416455",
+          "property": "_SampleTex0",
+          "nativeEntry": 2152,
+          "parameterEntry": 701
+        },
+        {
+          "material": "M_fxui_wpn_overview_start_02",
+          "materialIdentity": "CAB-a8ac139ef8b82e7523efd04c7398123c:-6720054496609907152",
+          "property": "_MainTex",
+          "nativeEntry": 2152,
+          "parameterEntry": 701
+        },
+        {
+          "material": "M_fxui_wpn_overview_start_02",
+          "materialIdentity": "CAB-a8ac139ef8b82e7523efd04c7398123c:-6720054496609907152",
+          "property": "_SampleTex0",
+          "nativeEntry": 2152,
+          "parameterEntry": 701
+        }
+      ],
+      "sourceReferences": [
+        {
+          "material": "M_fx_endminm_gfx_09",
+          "materialIdentity": "CAB-9d08038ae32d18a67e47c6f212b9f822:7145829569644541676",
+          "property": "_MainTex"
+        },
+        {
+          "material": "M_fxui_wpn_overview_start_03",
+          "materialIdentity": "CAB-6d43c2cef51746a3aa692746ea348538:895719904779416455",
+          "property": "_BlendTex"
+        },
+        {
+          "material": "M_fxui_wpn_overview_start_03",
+          "materialIdentity": "CAB-6d43c2cef51746a3aa692746ea348538:895719904779416455",
+          "property": "_MainTex"
+        },
+        {
+          "material": "M_fxui_wpn_overview_start_03",
+          "materialIdentity": "CAB-6d43c2cef51746a3aa692746ea348538:895719904779416455",
+          "property": "_MaskTex"
+        },
+        {
+          "material": "M_fxui_wpn_overview_start_03",
+          "materialIdentity": "CAB-6d43c2cef51746a3aa692746ea348538:895719904779416455",
+          "property": "_SampleTex0"
+        },
+        {
+          "material": "M_fxui_wpn_overview_start_02",
+          "materialIdentity": "CAB-a8ac139ef8b82e7523efd04c7398123c:-6720054496609907152",
+          "property": "_BlendTex"
+        },
+        {
+          "material": "M_fxui_wpn_overview_start_02",
+          "materialIdentity": "CAB-a8ac139ef8b82e7523efd04c7398123c:-6720054496609907152",
+          "property": "_MainTex"
+        },
+        {
+          "material": "M_fxui_wpn_overview_start_02",
+          "materialIdentity": "CAB-a8ac139ef8b82e7523efd04c7398123c:-6720054496609907152",
+          "property": "_MaskTex"
+        },
+        {
+          "material": "M_fxui_wpn_overview_start_02",
+          "materialIdentity": "CAB-a8ac139ef8b82e7523efd04c7398123c:-6720054496609907152",
+          "property": "_SampleTex0"
+        }
+      ],
+      "consumerSlots": [
+        "E01",
+        "E02"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_fx_star_08_2_D",
+      "format": "BC7",
+      "width": 512,
+      "height": 512,
+      "mipCount": 10,
+      "sRGB": true,
+      "payloadSha256": "E2A3B79FD5D7F21ADDD796EE1679E6AA46510D97C062DC224B26383BAB5E2BC8",
+      "originalSlots": [
+        "_MainTex"
+      ],
+      "originalMaterials": [
+        "M_fx_endminm_gfx_08",
+        "M_fx_endminm_gfx_10"
+      ],
+      "sourceIdentities": [
+        {
+          "identity": "CAB-1e224b471855f02277f9792b4f3461dd:-232925639297570254",
+          "cab": "CAB-1e224b471855f02277f9792b4f3461dd",
+          "pathId": "-232925639297570254",
+          "bundle": "D:\\ZMD_unpack\\output\\endfield\\builds\\20261016_66da2b09\\endminf_exact_fx_closure_v3\\e914289834e0a46f43e1e139.ab",
+          "bundleSha256": "D8B991C31D4F528C6A68B11D87EDF856EAA9F920FAE63BC06E844A10CBC94EFB",
+          "header": {
+            "cab": "CAB-1e224b471855f02277f9792b4f3461dd",
+            "pathId": "-232925639297570254",
+            "width": 512,
+            "height": 512,
+            "completeImageSize": 349552,
+            "mipsStripped": 0,
+            "formatId": 25,
+            "mipCount": 10,
+            "readable": false,
+            "preprocessed": false,
+            "ignoreLimit": false,
+            "streaming": false,
+            "priority": 0,
+            "imageCount": 1,
+            "dimension": 2,
+            "filter": 1,
+            "aniso": 1,
+            "mipBias": 0,
+            "wrapU": 0,
+            "wrapV": 0,
+            "wrapW": 0,
+            "group": 13,
+            "lightmap": 0,
+            "colorSpace": 1,
+            "platformBytes": 0,
+            "inlineBytes": 0,
+            "emptyInlineStreamSuffix": false,
+            "resourcePath": "archive:/CAB-1e224b471855f02277f9792b4f3461dd/CAB-1e224b471855f02277f9792b4f3461dd.resS",
+            "resourceOffset": 0,
+            "resourceBytes": 349552,
+            "consumed": 216,
+            "objectBytes": 216,
+            "exactObjectConsumption": true
+          },
+          "headerSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "payloadSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "requestSourceSha256": "0C40CA650E490DC35A430B6624BC8A660F683DE2D5D034B7132ED1D591646938"
+        }
+      ],
+      "observedConsumers": [
+        {
+          "material": "M_fx_endminm_gfx_08",
+          "materialIdentity": "CAB-ccc3dbc4aa2a61874780e26d787e785c:93610290180337348",
+          "property": "_MainTex",
+          "nativeEntry": 2296,
+          "parameterEntry": 832
+        },
+        {
+          "material": "M_fx_endminm_gfx_10",
+          "materialIdentity": "CAB-279913247f9f1856d43b2a0335543178:3449901551093194868",
+          "property": "_MainTex",
+          "nativeEntry": 2296,
+          "parameterEntry": 832
+        }
+      ],
+      "sourceReferences": [
+        {
+          "material": "M_fx_endminm_gfx_08",
+          "materialIdentity": "CAB-ccc3dbc4aa2a61874780e26d787e785c:93610290180337348",
+          "property": "_MainTex"
+        },
+        {
+          "material": "M_fx_endminm_gfx_10",
+          "materialIdentity": "CAB-279913247f9f1856d43b2a0335543178:3449901551093194868",
+          "property": "_MainTex"
+        }
+      ],
+      "consumerSlots": [
+        "E01"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_fx_star_102_D_M",
+      "format": "BC7",
+      "width": 128,
+      "height": 128,
+      "mipCount": 1,
+      "sRGB": true,
+      "payloadSha256": "380A7B22EFC463468E34BFF243BD494AEC0128C3A741AADD445919A077BDD7C0",
+      "originalSlots": [
+        "_MainTex"
+      ],
+      "originalMaterials": [
+        "M_endminf_ui_overview_01_rock_03",
+        "M_fx_endminm_gfx_05"
+      ],
+      "sourceIdentities": [
+        {
+          "identity": "CAB-37751cd2a8d9f272ab27ef5eb6118a3f:-8643308383140923385",
+          "cab": "CAB-37751cd2a8d9f272ab27ef5eb6118a3f",
+          "pathId": "-8643308383140923385",
+          "bundle": "D:\\ZMD_unpack\\output\\endfield\\builds\\20261016_66da2b09\\endminf_exact_fx_closure_v3\\882912ab45781f9cc4ee8c12.ab",
+          "bundleSha256": "32F509C35DC57A78E62F9864D1E9EB9485CA351B668A8821CB8F005B2DF642CD",
+          "header": {
+            "cab": "CAB-37751cd2a8d9f272ab27ef5eb6118a3f",
+            "pathId": "-8643308383140923385",
+            "width": 128,
+            "height": 128,
+            "completeImageSize": 16384,
+            "mipsStripped": 0,
+            "formatId": 25,
+            "mipCount": 1,
+            "readable": false,
+            "preprocessed": false,
+            "ignoreLimit": false,
+            "streaming": false,
+            "priority": 0,
+            "imageCount": 1,
+            "dimension": 2,
+            "filter": 1,
+            "aniso": 1,
+            "mipBias": 0,
+            "wrapU": 0,
+            "wrapV": 0,
+            "wrapW": 0,
+            "group": 13,
+            "lightmap": 0,
+            "colorSpace": 1,
+            "platformBytes": 0,
+            "inlineBytes": 0,
+            "emptyInlineStreamSuffix": false,
+            "resourcePath": "archive:/CAB-37751cd2a8d9f272ab27ef5eb6118a3f/CAB-37751cd2a8d9f272ab27ef5eb6118a3f.resS",
+            "resourceOffset": 0,
+            "resourceBytes": 16384,
+            "consumed": 220,
+            "objectBytes": 220,
+            "exactObjectConsumption": true
+          },
+          "headerSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "payloadSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "requestSourceSha256": "0C40CA650E490DC35A430B6624BC8A660F683DE2D5D034B7132ED1D591646938"
+        }
+      ],
+      "observedConsumers": [
+        {
+          "material": "M_endminf_ui_overview_01_rock_03",
+          "materialIdentity": "CAB-8f93557b361354ad7e0827de4234cada:-7008793336621919904",
+          "property": "_MainTex",
+          "nativeEntry": 2149,
+          "parameterEntry": 698
+        },
+        {
+          "material": "M_fx_endminm_gfx_05",
+          "materialIdentity": "CAB-ccc3dbc4aa2a61874780e26d787e785c:3749768721361610045",
+          "property": "_MainTex",
+          "nativeEntry": 2149,
+          "parameterEntry": 698
+        }
+      ],
+      "sourceReferences": [
+        {
+          "material": "M_endminf_ui_overview_01_rock_03",
+          "materialIdentity": "CAB-8f93557b361354ad7e0827de4234cada:-7008793336621919904",
+          "property": "_MainTex"
+        },
+        {
+          "material": "M_fx_endminm_gfx_05",
+          "materialIdentity": "CAB-ccc3dbc4aa2a61874780e26d787e785c:3749768721361610045",
+          "property": "_MainTex"
+        }
+      ],
+      "consumerSlots": [
+        "E01"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_fx_star_119_D",
+      "format": "BC7",
+      "width": 256,
+      "height": 256,
+      "mipCount": 9,
+      "sRGB": true,
+      "payloadSha256": "AD002AB13E40C4598E70D5650AA90FCDB8F6B17C8C142C62FB48304812B8413E",
+      "originalSlots": [
+        "_MainTex"
+      ],
+      "originalMaterials": [
+        "M_fx_endminm_gfx_40",
+        "M_fx_endminm_gfx_65"
+      ],
+      "sourceIdentities": [
+        {
+          "identity": "CAB-b937888969ecdb841118e6cbf83892bb:2059965109902878562",
+          "cab": "CAB-b937888969ecdb841118e6cbf83892bb",
+          "pathId": "2059965109902878562",
+          "bundle": "D:\\ZMD_unpack\\output\\endfield\\builds\\20261016_66da2b09\\endminf_exact_fx_closure_v3\\e63ed250b5a06435d0b4f635.ab",
+          "bundleSha256": "DE3F30927B277D6ACE11108508A305BD58F650AA07B761F3E05B748F2A70AA35",
+          "header": {
+            "cab": "CAB-b937888969ecdb841118e6cbf83892bb",
+            "pathId": "2059965109902878562",
+            "width": 256,
+            "height": 256,
+            "completeImageSize": 87408,
+            "mipsStripped": 0,
+            "formatId": 25,
+            "mipCount": 9,
+            "readable": false,
+            "preprocessed": false,
+            "ignoreLimit": false,
+            "streaming": false,
+            "priority": 0,
+            "imageCount": 1,
+            "dimension": 2,
+            "filter": 1,
+            "aniso": 1,
+            "mipBias": 0,
+            "wrapU": 0,
+            "wrapV": 0,
+            "wrapW": 0,
+            "group": 13,
+            "lightmap": 0,
+            "colorSpace": 1,
+            "platformBytes": 0,
+            "inlineBytes": 0,
+            "emptyInlineStreamSuffix": false,
+            "resourcePath": "archive:/CAB-b937888969ecdb841118e6cbf83892bb/CAB-b937888969ecdb841118e6cbf83892bb.resS",
+            "resourceOffset": 0,
+            "resourceBytes": 87408,
+            "consumed": 216,
+            "objectBytes": 216,
+            "exactObjectConsumption": true
+          },
+          "headerSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "payloadSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "requestSourceSha256": "0C40CA650E490DC35A430B6624BC8A660F683DE2D5D034B7132ED1D591646938"
+        }
+      ],
+      "observedConsumers": [
+        {
+          "material": "M_fx_endminm_gfx_65",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:2398795297250291078",
+          "property": "_MainTex",
+          "nativeEntry": 2296,
+          "parameterEntry": 832
+        },
+        {
+          "material": "M_fx_endminm_gfx_40",
+          "materialIdentity": "CAB-8913e6b485ec90d30e4d75a822d454ae:2804654436524693223",
+          "property": "_MainTex",
+          "nativeEntry": 2296,
+          "parameterEntry": 832
+        }
+      ],
+      "sourceReferences": [
+        {
+          "material": "M_fx_endminm_gfx_65",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:2398795297250291078",
+          "property": "_MainTex"
+        },
+        {
+          "material": "M_fx_endminm_gfx_40",
+          "materialIdentity": "CAB-8913e6b485ec90d30e4d75a822d454ae:2804654436524693223",
+          "property": "_MainTex"
+        }
+      ],
+      "consumerSlots": [
+        "E01"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_fx_star_2405_D",
+      "format": "BC7",
+      "width": 1024,
+      "height": 1024,
+      "mipCount": 11,
+      "sRGB": true,
+      "payloadSha256": "18F0296476C483FE277C8843F3FE641394669B4D1F3C8F3CC230365579C96989",
+      "originalSlots": [
+        "_MainTex"
+      ],
+      "originalMaterials": [
+        "M_fx_endminm_gfx_49"
+      ],
+      "sourceIdentities": [
+        {
+          "identity": "CAB-705ba47a57b2c49aa803df386134f545:-7780938566003236885",
+          "cab": "CAB-705ba47a57b2c49aa803df386134f545",
+          "pathId": "-7780938566003236885",
+          "bundle": "D:\\ZMD_unpack\\output\\endfield\\builds\\20261016_66da2b09\\endminf_exact_fx_closure_v3\\63c32aaf70a7e23e57489491.ab",
+          "bundleSha256": "832C41E73637E0BA0BF4D333EDDF3D4E1139B228D7697C3AA8B467439A242DF0",
+          "header": {
+            "cab": "CAB-705ba47a57b2c49aa803df386134f545",
+            "pathId": "-7780938566003236885",
+            "width": 1024,
+            "height": 1024,
+            "completeImageSize": 1398128,
+            "mipsStripped": 0,
+            "formatId": 25,
+            "mipCount": 11,
+            "readable": false,
+            "preprocessed": false,
+            "ignoreLimit": false,
+            "streaming": false,
+            "priority": 0,
+            "imageCount": 1,
+            "dimension": 2,
+            "filter": 1,
+            "aniso": 1,
+            "mipBias": 0,
+            "wrapU": 0,
+            "wrapV": 0,
+            "wrapW": 0,
+            "group": 13,
+            "lightmap": 0,
+            "colorSpace": 1,
+            "platformBytes": 0,
+            "inlineBytes": 0,
+            "emptyInlineStreamSuffix": false,
+            "resourcePath": "archive:/CAB-705ba47a57b2c49aa803df386134f545/CAB-705ba47a57b2c49aa803df386134f545.resS",
+            "resourceOffset": 0,
+            "resourceBytes": 1398128,
+            "consumed": 216,
+            "objectBytes": 216,
+            "exactObjectConsumption": true
+          },
+          "headerSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "payloadSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "requestSourceSha256": "0C40CA650E490DC35A430B6624BC8A660F683DE2D5D034B7132ED1D591646938"
+        }
+      ],
+      "observedConsumers": [
+        {
+          "material": "M_fx_endminm_gfx_49",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:1755548859135270241",
+          "property": "_MainTex",
+          "nativeEntry": 2302,
+          "parameterEntry": 838
+        }
+      ],
+      "sourceReferences": [
+        {
+          "material": "M_fx_endminm_gfx_49",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:1755548859135270241",
+          "property": "_MainTex"
+        }
+      ],
+      "consumerSlots": [
+        "E01"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_fx_star_909_D",
+      "format": "BC7",
+      "width": 256,
+      "height": 256,
+      "mipCount": 9,
+      "sRGB": true,
+      "payloadSha256": "74FF861B5BBDFA722218490D270943157F0F7A589FC814BD5372A2218C18D36F",
+      "originalSlots": [
+        "_MainTex"
+      ],
+      "originalMaterials": [
+        "M_fx_endminm_gfx_12",
+        "M_fx_endminm_gfx_53"
+      ],
+      "sourceIdentities": [
+        {
+          "identity": "CAB-240899e5e19fc6293a037fbdf346ebd4:-1131521419741620080",
+          "cab": "CAB-240899e5e19fc6293a037fbdf346ebd4",
+          "pathId": "-1131521419741620080",
+          "bundle": "D:\\ZMD_unpack\\output\\endfield\\builds\\20261016_66da2b09\\endminf_exact_fx_closure_v3\\77845ce2c0eefac59eb1f304.ab",
+          "bundleSha256": "640FD50259D5D0EF485757543E0F7DD1391814CAFC619AB27FC78B167BCEAB28",
+          "header": {
+            "cab": "CAB-240899e5e19fc6293a037fbdf346ebd4",
+            "pathId": "-1131521419741620080",
+            "width": 256,
+            "height": 256,
+            "completeImageSize": 87408,
+            "mipsStripped": 0,
+            "formatId": 25,
+            "mipCount": 9,
+            "readable": false,
+            "preprocessed": false,
+            "ignoreLimit": false,
+            "streaming": false,
+            "priority": 0,
+            "imageCount": 1,
+            "dimension": 2,
+            "filter": 1,
+            "aniso": 1,
+            "mipBias": 0,
+            "wrapU": 1,
+            "wrapV": 1,
+            "wrapW": 0,
+            "group": 13,
+            "lightmap": 0,
+            "colorSpace": 1,
+            "platformBytes": 0,
+            "inlineBytes": 0,
+            "emptyInlineStreamSuffix": false,
+            "resourcePath": "archive:/CAB-240899e5e19fc6293a037fbdf346ebd4/CAB-240899e5e19fc6293a037fbdf346ebd4.resS",
+            "resourceOffset": 0,
+            "resourceBytes": 87408,
+            "consumed": 216,
+            "objectBytes": 216,
+            "exactObjectConsumption": true
+          },
+          "headerSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "payloadSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "requestSourceSha256": "0C40CA650E490DC35A430B6624BC8A660F683DE2D5D034B7132ED1D591646938"
+        }
+      ],
+      "observedConsumers": [
+        {
+          "material": "M_fx_endminm_gfx_53",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:7807794312396992017",
+          "property": "_MainTex",
+          "nativeEntry": 2152,
+          "parameterEntry": 701
+        },
+        {
+          "material": "M_fx_endminm_gfx_12",
+          "materialIdentity": "CAB-a9472230fd792826cf92f1adc1d8737f:1424186989826866128",
+          "property": "_MainTex",
+          "nativeEntry": 2152,
+          "parameterEntry": 701
+        }
+      ],
+      "sourceReferences": [
+        {
+          "material": "M_fx_endminm_gfx_53",
+          "materialIdentity": "CAB-4671ad0112a9f043507824556998a55c:7807794312396992017",
+          "property": "_MainTex"
+        },
+        {
+          "material": "M_fx_endminm_gfx_12",
+          "materialIdentity": "CAB-a9472230fd792826cf92f1adc1d8737f:1424186989826866128",
+          "property": "_MainTex"
+        }
+      ],
+      "consumerSlots": [
+        "E01"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_fx_star_gfx_01",
+      "format": "BC7",
+      "width": 256,
+      "height": 256,
+      "mipCount": 9,
+      "sRGB": true,
+      "payloadSha256": "ABF96C8474E231F79259D843E4EC329C87516818960F6261A1D7D47DF6937641",
+      "originalSlots": [
+        "_MainTex"
+      ],
+      "originalMaterials": [
+        "M_fx_wpn_sword_start_02",
+        "M_fxui_wpn_overview_start_01"
+      ],
+      "sourceIdentities": [
+        {
+          "identity": "CAB-78cb78e70d5359abb3777e3c82035ea6:-1027337515649344802",
+          "cab": "CAB-78cb78e70d5359abb3777e3c82035ea6",
+          "pathId": "-1027337515649344802",
+          "bundle": "D:\\ZMD_unpack\\output\\endfield\\builds\\20261016_66da2b09\\endminf_exact_fx_closure_v3\\ec2512a4f0f65bd735312634.ab",
+          "bundleSha256": "4D2407B41CC25634D25DAF35F011E18DDA2DED290CE80F43C408E723FEA0F70A",
+          "header": {
+            "cab": "CAB-78cb78e70d5359abb3777e3c82035ea6",
+            "pathId": "-1027337515649344802",
+            "width": 256,
+            "height": 256,
+            "completeImageSize": 87408,
+            "mipsStripped": 0,
+            "formatId": 25,
+            "mipCount": 9,
+            "readable": false,
+            "preprocessed": false,
+            "ignoreLimit": false,
+            "streaming": false,
+            "priority": 0,
+            "imageCount": 1,
+            "dimension": 2,
+            "filter": 1,
+            "aniso": 1,
+            "mipBias": 0,
+            "wrapU": 0,
+            "wrapV": 0,
+            "wrapW": 0,
+            "group": 13,
+            "lightmap": 0,
+            "colorSpace": 1,
+            "platformBytes": 0,
+            "inlineBytes": 0,
+            "emptyInlineStreamSuffix": false,
+            "resourcePath": "archive:/CAB-78cb78e70d5359abb3777e3c82035ea6/CAB-78cb78e70d5359abb3777e3c82035ea6.resS",
+            "resourceOffset": 0,
+            "resourceBytes": 87408,
+            "consumed": 216,
+            "objectBytes": 216,
+            "exactObjectConsumption": true
+          },
+          "headerSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "payloadSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "requestSourceSha256": "0C40CA650E490DC35A430B6624BC8A660F683DE2D5D034B7132ED1D591646938"
+        }
+      ],
+      "observedConsumers": [
+        {
+          "material": "M_fx_wpn_sword_start_02",
+          "materialIdentity": "CAB-f0d15691d1e08eb87feadf2ee81d94de:5736671764069311615",
+          "property": "_MainTex",
+          "nativeEntry": 2167,
+          "parameterEntry": 716
+        },
+        {
+          "material": "M_fxui_wpn_overview_start_01",
+          "materialIdentity": "CAB-12c9dd8fb90d53a08f3bb73fe6a78769:-2720576217811829482",
+          "property": "_MainTex",
+          "nativeEntry": 2167,
+          "parameterEntry": 716
+        }
+      ],
+      "sourceReferences": [
+        {
+          "material": "M_fx_wpn_sword_start_02",
+          "materialIdentity": "CAB-f0d15691d1e08eb87feadf2ee81d94de:5736671764069311615",
+          "property": "_MainTex"
+        },
+        {
+          "material": "M_fxui_wpn_overview_start_01",
+          "materialIdentity": "CAB-12c9dd8fb90d53a08f3bb73fe6a78769:-2720576217811829482",
+          "property": "_MainTex"
+        }
+      ],
+      "consumerSlots": [
+        "E01"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_fx_trail_103_D",
+      "format": "BC7",
+      "width": 256,
+      "height": 128,
+      "mipCount": 9,
+      "sRGB": true,
+      "payloadSha256": "350B91DE2B2FF0C7BFDC001379BCF8E6696F4ADD29C4AD69D87DDAAFE4AB6C6A",
+      "originalSlots": [
+        "_MainTex"
+      ],
+      "originalMaterials": [
+        "P_endminf_ui_overview_01_rock_01"
+      ],
+      "sourceIdentities": [
+        {
+          "identity": "CAB-4d40a3d082eed827081dcfc608e4bc7c:4006899975594069278",
+          "cab": "CAB-4d40a3d082eed827081dcfc608e4bc7c",
+          "pathId": "4006899975594069278",
+          "bundle": "D:\\ZMD_unpack\\output\\endfield\\builds\\20261016_66da2b09\\endminf_exact_fx_closure_v3\\95a234c89b3add8f4f24ca12.ab",
+          "bundleSha256": "B31079794BB8BB5DE13AC5898FED56F057873A027838B2894755D5BEC661AC36",
+          "header": {
+            "cab": "CAB-4d40a3d082eed827081dcfc608e4bc7c",
+            "pathId": "4006899975594069278",
+            "width": 256,
+            "height": 128,
+            "completeImageSize": 43728,
+            "mipsStripped": 0,
+            "formatId": 25,
+            "mipCount": 9,
+            "readable": false,
+            "preprocessed": false,
+            "ignoreLimit": false,
+            "streaming": false,
+            "priority": 0,
+            "imageCount": 1,
+            "dimension": 2,
+            "filter": 1,
+            "aniso": 1,
+            "mipBias": 0,
+            "wrapU": 0,
+            "wrapV": 0,
+            "wrapW": 0,
+            "group": 13,
+            "lightmap": 0,
+            "colorSpace": 1,
+            "platformBytes": 0,
+            "inlineBytes": 0,
+            "emptyInlineStreamSuffix": false,
+            "resourcePath": "archive:/CAB-4d40a3d082eed827081dcfc608e4bc7c/CAB-4d40a3d082eed827081dcfc608e4bc7c.resS",
+            "resourceOffset": 0,
+            "resourceBytes": 43728,
+            "consumed": 216,
+            "objectBytes": 216,
+            "exactObjectConsumption": true
+          },
+          "headerSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "payloadSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "requestSourceSha256": "0C40CA650E490DC35A430B6624BC8A660F683DE2D5D034B7132ED1D591646938"
+        }
+      ],
+      "observedConsumers": [
+        {
+          "material": "P_endminf_ui_overview_01_rock_01",
+          "materialIdentity": "CAB-e7fdbff067fef56e9db587fdde4ec85f:7161367419665298515",
+          "property": "_MainTex",
+          "nativeEntry": 2152,
+          "parameterEntry": 701
+        }
+      ],
+      "sourceReferences": [
+        {
+          "material": "P_endminf_ui_overview_01_rock_01",
+          "materialIdentity": "CAB-e7fdbff067fef56e9db587fdde4ec85f:7161367419665298515",
+          "property": "_MainTex"
+        }
+      ],
+      "consumerSlots": [
+        "E01"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_fx_trail_gfx_01",
+      "format": "BC7",
+      "width": 128,
+      "height": 128,
+      "mipCount": 8,
+      "sRGB": true,
+      "payloadSha256": "2D290BE85CBD5EAA7331FF943EB99DB67F073DB1AFA0C7064D13131106AE92C7",
+      "originalSlots": [
+        "_MainTex"
+      ],
+      "originalMaterials": [
+        "M_fx_endminm_gfx_45"
+      ],
+      "sourceIdentities": [
+        {
+          "identity": "CAB-f3c4e3fc586ef3bb2a39b7006c252b7a:-5440036860501782552",
+          "cab": "CAB-f3c4e3fc586ef3bb2a39b7006c252b7a",
+          "pathId": "-5440036860501782552",
+          "bundle": "D:\\ZMD_unpack\\output\\endfield\\builds\\20261016_66da2b09\\endminf_exact_fx_closure_v3\\b831e389a44ca5100101d8f6.ab",
+          "bundleSha256": "5537C8682FDC2EF4CE1E126A406EB53A8A26ED7D0D4E33A738CD6B9BB899C650",
+          "header": {
+            "cab": "CAB-f3c4e3fc586ef3bb2a39b7006c252b7a",
+            "pathId": "-5440036860501782552",
+            "width": 128,
+            "height": 128,
+            "completeImageSize": 21872,
+            "mipsStripped": 0,
+            "formatId": 25,
+            "mipCount": 8,
+            "readable": false,
+            "preprocessed": false,
+            "ignoreLimit": false,
+            "streaming": false,
+            "priority": 0,
+            "imageCount": 1,
+            "dimension": 2,
+            "filter": 1,
+            "aniso": 1,
+            "mipBias": 0,
+            "wrapU": 0,
+            "wrapV": 0,
+            "wrapW": 0,
+            "group": 13,
+            "lightmap": 0,
+            "colorSpace": 1,
+            "platformBytes": 0,
+            "inlineBytes": 0,
+            "emptyInlineStreamSuffix": false,
+            "resourcePath": "archive:/CAB-f3c4e3fc586ef3bb2a39b7006c252b7a/CAB-f3c4e3fc586ef3bb2a39b7006c252b7a.resS",
+            "resourceOffset": 0,
+            "resourceBytes": 21872,
+            "consumed": 220,
+            "objectBytes": 220,
+            "exactObjectConsumption": true
+          },
+          "headerSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "payloadSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "requestSourceSha256": "0C40CA650E490DC35A430B6624BC8A660F683DE2D5D034B7132ED1D591646938"
+        }
+      ],
+      "observedConsumers": [
+        {
+          "material": "M_fx_endminm_gfx_45",
+          "materialIdentity": "CAB-7b448c424ed5d6e42212fe6ecf508f87:-1782169275419687885",
+          "property": "_MainTex",
+          "nativeEntry": 2155,
+          "parameterEntry": 704
+        }
+      ],
+      "sourceReferences": [
+        {
+          "material": "M_fx_endminm_gfx_45",
+          "materialIdentity": "CAB-7b448c424ed5d6e42212fe6ecf508f87:-1782169275419687885",
+          "property": "_MainTex"
+        }
+      ],
+      "consumerSlots": [
+        "E01"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_fx_trail_gfx_02",
+      "format": "BC7",
+      "width": 128,
+      "height": 128,
+      "mipCount": 8,
+      "sRGB": true,
+      "payloadSha256": "1BB6C9494C7CAA1141D4C272136B251287681D80FF4CBECC28C0C476093257D5",
+      "originalSlots": [
+        "_MaskTex",
+        "_SampleTex1"
+      ],
+      "originalMaterials": [
+        "M_fx_endminm_gfx_45"
+      ],
+      "sourceIdentities": [
+        {
+          "identity": "CAB-2e50e01836d7292d3451e2b92e354371:-6344285524260113238",
+          "cab": "CAB-2e50e01836d7292d3451e2b92e354371",
+          "pathId": "-6344285524260113238",
+          "bundle": "D:\\ZMD_unpack\\output\\endfield\\builds\\20261016_66da2b09\\endminf_exact_fx_closure_v3\\f83fb54ab3402b6667a17939.ab",
+          "bundleSha256": "181F1CC7E765C2064180FFE2B85389FDECF383747ABBB0434B25EBCF409A8AF2",
+          "header": {
+            "cab": "CAB-2e50e01836d7292d3451e2b92e354371",
+            "pathId": "-6344285524260113238",
+            "width": 128,
+            "height": 128,
+            "completeImageSize": 21872,
+            "mipsStripped": 0,
+            "formatId": 25,
+            "mipCount": 8,
+            "readable": false,
+            "preprocessed": false,
+            "ignoreLimit": false,
+            "streaming": false,
+            "priority": 0,
+            "imageCount": 1,
+            "dimension": 2,
+            "filter": 1,
+            "aniso": 1,
+            "mipBias": 0,
+            "wrapU": 0,
+            "wrapV": 0,
+            "wrapW": 0,
+            "group": 13,
+            "lightmap": 0,
+            "colorSpace": 1,
+            "platformBytes": 0,
+            "inlineBytes": 0,
+            "emptyInlineStreamSuffix": false,
+            "resourcePath": "archive:/CAB-2e50e01836d7292d3451e2b92e354371/CAB-2e50e01836d7292d3451e2b92e354371.resS",
+            "resourceOffset": 0,
+            "resourceBytes": 21872,
+            "consumed": 220,
+            "objectBytes": 220,
+            "exactObjectConsumption": true
+          },
+          "headerSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "payloadSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "requestSourceSha256": "0C40CA650E490DC35A430B6624BC8A660F683DE2D5D034B7132ED1D591646938"
+        }
+      ],
+      "observedConsumers": [
+        {
+          "material": "M_fx_endminm_gfx_45",
+          "materialIdentity": "CAB-7b448c424ed5d6e42212fe6ecf508f87:-1782169275419687885",
+          "property": "_SampleTex1",
+          "nativeEntry": 2155,
+          "parameterEntry": 704
+        }
+      ],
+      "sourceReferences": [
+        {
+          "material": "M_fx_endminm_gfx_45",
+          "materialIdentity": "CAB-7b448c424ed5d6e42212fe6ecf508f87:-1782169275419687885",
+          "property": "_MaskTex"
+        },
+        {
+          "material": "M_fx_endminm_gfx_45",
+          "materialIdentity": "CAB-7b448c424ed5d6e42212fe6ecf508f87:-1782169275419687885",
+          "property": "_SampleTex1"
+        }
+      ],
+      "consumerSlots": [
+        "E03"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_fx_trail_gfx_03",
+      "format": "BC7",
+      "width": 256,
+      "height": 256,
+      "mipCount": 9,
+      "sRGB": true,
+      "payloadSha256": "B4D5E0959E9E47911BD4857B09EBE9D364229034FDF7396A2B64DFF8A09207F7",
+      "originalSlots": [
+        "_MaskTex",
+        "_SampleTex1"
+      ],
+      "originalMaterials": [
+        "M_fx_endminm_gfx_35"
+      ],
+      "sourceIdentities": [
+        {
+          "identity": "CAB-f13f1b382af9a037f161b1ff1c374588:-4141145347830338141",
+          "cab": "CAB-f13f1b382af9a037f161b1ff1c374588",
+          "pathId": "-4141145347830338141",
+          "bundle": "D:\\ZMD_unpack\\output\\endfield\\builds\\20261016_66da2b09\\endminf_overview_fx_closure_v2\\b55b59aec5a89cd3796990e5.ab",
+          "bundleSha256": "9DBF5867915622D75657ECA902E549CD64AA6A1714DB40F23310D1E6EBBEA49B",
+          "header": {
+            "cab": "CAB-f13f1b382af9a037f161b1ff1c374588",
+            "pathId": "-4141145347830338141",
+            "width": 256,
+            "height": 256,
+            "completeImageSize": 87408,
+            "mipsStripped": 0,
+            "formatId": 25,
+            "mipCount": 9,
+            "readable": false,
+            "preprocessed": false,
+            "ignoreLimit": false,
+            "streaming": false,
+            "priority": 0,
+            "imageCount": 1,
+            "dimension": 2,
+            "filter": 1,
+            "aniso": 1,
+            "mipBias": 0,
+            "wrapU": 0,
+            "wrapV": 0,
+            "wrapW": 0,
+            "group": 13,
+            "lightmap": 0,
+            "colorSpace": 1,
+            "platformBytes": 0,
+            "inlineBytes": 0,
+            "emptyInlineStreamSuffix": false,
+            "resourcePath": "archive:/CAB-f13f1b382af9a037f161b1ff1c374588/CAB-f13f1b382af9a037f161b1ff1c374588.resS",
+            "resourceOffset": 0,
+            "resourceBytes": 87408,
+            "consumed": 220,
+            "objectBytes": 220,
+            "exactObjectConsumption": true
+          },
+          "headerSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "payloadSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "requestSourceSha256": "0C40CA650E490DC35A430B6624BC8A660F683DE2D5D034B7132ED1D591646938"
+        }
+      ],
+      "observedConsumers": [
+        {
+          "material": "M_fx_endminm_gfx_35",
+          "materialIdentity": "CAB-045cdb32f875b0ff578a607617192374:8468253846401260008",
+          "property": "_SampleTex1",
+          "nativeEntry": 2202,
+          "parameterEntry": 751
+        }
+      ],
+      "sourceReferences": [
+        {
+          "material": "M_fx_endminm_gfx_35",
+          "materialIdentity": "CAB-045cdb32f875b0ff578a607617192374:8468253846401260008",
+          "property": "_MaskTex"
+        },
+        {
+          "material": "M_fx_endminm_gfx_35",
+          "materialIdentity": "CAB-045cdb32f875b0ff578a607617192374:8468253846401260008",
+          "property": "_SampleTex1"
+        }
+      ],
+      "consumerSlots": [
+        "E03"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_fx_trail_gfx_04",
+      "format": "BC7",
+      "width": 256,
+      "height": 256,
+      "mipCount": 9,
+      "sRGB": true,
+      "payloadSha256": "002627460C80E9F5D4298EFE1F2D65FE4116970B36DD812EF7A3140DF381BCDC",
+      "originalSlots": [
+        "_MainTex"
+      ],
+      "originalMaterials": [
+        "M_fx_endminm_gfx_46"
+      ],
+      "sourceIdentities": [
+        {
+          "identity": "CAB-541fd6b189fc98cc5135602d7645e05d:-2017692610046869736",
+          "cab": "CAB-541fd6b189fc98cc5135602d7645e05d",
+          "pathId": "-2017692610046869736",
+          "bundle": "D:\\ZMD_unpack\\output\\endfield\\builds\\20261016_66da2b09\\endminf_exact_fx_closure_v3\\7cef48a76ab25baca339211c.ab",
+          "bundleSha256": "D66B9045CCE8202929BD771EEEFD4FFE0AF4E84140390554A80E2C097518CC2C",
+          "header": {
+            "cab": "CAB-541fd6b189fc98cc5135602d7645e05d",
+            "pathId": "-2017692610046869736",
+            "width": 256,
+            "height": 256,
+            "completeImageSize": 87408,
+            "mipsStripped": 0,
+            "formatId": 25,
+            "mipCount": 9,
+            "readable": false,
+            "preprocessed": false,
+            "ignoreLimit": false,
+            "streaming": false,
+            "priority": 0,
+            "imageCount": 1,
+            "dimension": 2,
+            "filter": 1,
+            "aniso": 1,
+            "mipBias": 0,
+            "wrapU": 0,
+            "wrapV": 0,
+            "wrapW": 0,
+            "group": 13,
+            "lightmap": 0,
+            "colorSpace": 1,
+            "platformBytes": 0,
+            "inlineBytes": 0,
+            "emptyInlineStreamSuffix": false,
+            "resourcePath": "archive:/CAB-541fd6b189fc98cc5135602d7645e05d/CAB-541fd6b189fc98cc5135602d7645e05d.resS",
+            "resourceOffset": 0,
+            "resourceBytes": 87408,
+            "consumed": 220,
+            "objectBytes": 220,
+            "exactObjectConsumption": true
+          },
+          "headerSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "payloadSourceSha256": "2FA9D75EA4C4B0A33EFD5B646326A79A0A5D99538F27B1D0E5D471E54EEAB72E",
+          "requestSourceSha256": "0C40CA650E490DC35A430B6624BC8A660F683DE2D5D034B7132ED1D591646938"
+        }
+      ],
+      "observedConsumers": [
+        {
+          "material": "M_fx_endminm_gfx_46",
+          "materialIdentity": "CAB-7b448c424ed5d6e42212fe6ecf508f87:6738817725110009220",
+          "property": "_MainTex",
+          "nativeEntry": 2155,
+          "parameterEntry": 704
+        }
+      ],
+      "sourceReferences": [
+        {
+          "material": "M_fx_endminm_gfx_46",
+          "materialIdentity": "CAB-7b448c424ed5d6e42212fe6ecf508f87:6738817725110009220",
+          "property": "_MainTex"
+        }
+      ],
+      "consumerSlots": [
+        "E01"
+      ]
     }
   ],
   "sourceInventoryManifests": [
@@ -8531,6 +13129,32 @@
         {
           "name": "fx-captured-exact-program-pairs.json",
           "sha256": "f6495c08d8eb14ed9e5edb16e8a27914d149fd145dacc515754e6592cfbaf6c1"
+        }
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "source": "Exact Endministrator VFXBaseV2 metadata only: source CAB/PathID, complete Texture2D headers and original bundle/payload hashes. Observed consumers are the 58 accepted material-program contracts; closed/withheld source references remain distinct. Not full-sequence or rendering parity.",
+      "inputTextureCount": 45,
+      "physicalContractSlotCount": 102,
+      "originalTextureBindingCount": 100,
+      "defaultWhiteSlotCount": 2,
+      "files": [
+        {
+          "name": "exact-texture-payloads.json",
+          "sha256": "2fa9d75ea4c4b0a33efd5b646326a79a0a5d99538f27b1d0e5d471e54eeab72e"
+        },
+        {
+          "name": "exact-texture-request.json",
+          "sha256": "0c40ca650e490dc35a430b6624bc8a660f683de2d5d034b7132ed1d591646938"
+        },
+        {
+          "name": "physical-texture-slots.json",
+          "sha256": "645ea7dc81f2da03cf3a647b8045410397b45d399203116e845c3da3a9b219a8"
+        },
+        {
+          "name": "effect-material-contracts.json",
+          "sha256": "82120d48057b4142de07c536413998ebf8dddd7ccd76fb8a5776d8f2827c6951"
         }
       ]
     }
