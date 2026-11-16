@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 from pathlib import Path
 
 
@@ -28,6 +29,36 @@ def sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def material_contract(path: Path) -> dict:
+    text = path.read_text(encoding="utf-8")
+    texture_slots = []
+    for match in re.finditer(
+        r"- (_[A-Za-z0-9]+):\s*\n\s+m_Texture: \{fileID: 2800000, guid: ([0-9a-f]{32})",
+        text,
+        re.MULTILINE | re.IGNORECASE,
+    ):
+        texture_slots.append({"property": match.group(1), "guid": match.group(2)})
+    keywords = []
+    block = re.search(r"m_ValidKeywords:\s*((?:\n\s+- [^\n]+)+)", text, re.MULTILINE)
+    if block:
+        keywords = re.findall(r"- ([^\s]+)", block.group(1))
+    scalars = {}
+    for match in re.finditer(r"- (_[A-Za-z0-9]+):\s*([-+0-9.eE]+)", text):
+        try:
+            scalars[match.group(1)] = float(match.group(2))
+        except ValueError:
+            pass
+    return {
+        "name": path.stem,
+        "path": path.name,
+        "sha256": sha256(path),
+        "textureSlots": texture_slots,
+        "keywords": keywords,
+        "scalarCount": len(scalars),
+        "scalars": scalars,
+    }
+
+
 def audit(root: Path) -> dict:
     materials = sorted((root / "SourceMaterials").glob("*.mat"))
     textures = sorted((root / "SourceTextures").glob("*.png"))
@@ -43,6 +74,7 @@ def audit(root: Path) -> dict:
     entries = []
     for path in [root / name for name in EXPECTED_MODELS] + materials + textures + motions:
         entries.append({"path": path.relative_to(root).as_posix(), "bytes": path.stat().st_size, "sha256": sha256(path)})
+    material_contracts = [material_contract(path) for path in materials]
     return {
         "schema": "zmd-laevatain-formal-source-audit-v1",
         "root": str(root),
@@ -53,6 +85,7 @@ def audit(root: Path) -> dict:
         "textures": len(textures),
         "motions": len(motions),
         "missing": missing,
+        "materialContracts": material_contracts,
         "entries": entries,
         "boundary": "Offline source completeness only; Unity import, body hierarchy binding, camera/features and pixel parity remain separate.",
     }
