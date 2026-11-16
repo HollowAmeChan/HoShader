@@ -60,7 +60,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                 emitter = Particle("Emitter", root.transform, material, 12345);
                 activation = Particle("ActivationEmitter", root.transform, material, 67890);
                 activation.gameObject.SetActive(false);
-                effect = new AnimationClip { name = "Synthetic effect curves", frameRate = 50 };
+                effect = new AnimationClip { name = "Synthetic effect curves", frameRate = 50, legacy = true };
                 AnimationUtility.SetEditorCurve(effect, EditorCurveBinding.FloatCurve("Emitter", typeof(Transform), "m_LocalPosition.x"),
                     AnimationCurve.Linear(0, 0, 2, 1));
                 AnimationUtility.SetEditorCurve(effect, EditorCurveBinding.FloatCurve("ActivationEmitter", typeof(GameObject), "m_IsActive"),
@@ -126,6 +126,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                 AssetDatabase.SaveAssetIfDirty(controller);
 
                 Reject(report, temporary, controller, motion, "missing_explicit_owner", f => f.timeline.effectContainer = null, "explicit effect container");
+                Reject(report, temporary, controller, motion, "nonlegacy_property_clip", f => f.effect.legacy = false, "authored Legacy property clip");
                 Reject(report, temporary, controller, motion, "root_outside_owner", f => f.root.transform.SetParent(null), "Effect cue rejected");
                 Reject(report, temporary, controller, motion, "container_contains_actor", f => f.timeline.effectContainer = f.actor.transform, "Effect container rejected");
                 Reject(report, temporary, controller, motion, "foreign_animator_owner", f => {
@@ -285,7 +286,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                         return "Playback retains its prepared owned root while authoring references change; foreign object stays active.";
                     }
                 });
-                report.passed = report.cases.Count == 21 && report.cases.All(c => c.passed);
+                report.passed = report.cases.Count == 22 && report.cases.All(c => c.passed);
             }
             catch (Exception error) { report.error = error.ToString(); Debug.LogException(error); }
             finally

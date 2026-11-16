@@ -33,7 +33,7 @@ namespace HoShader.ZMD.Viewer.Editor
             public string schema = "zmd-seraph-effect-scene-setup-v1";
             public string scene = ScenePath;
             public string characterId = "chr_0011_seraph";
-            public bool passed, saved, reopened, idempotent, stagePersisted, featurePersisted;
+            public bool passed, saved, reopened, idempotent, stagePersisted, featurePersisted, legacyPropertyClips;
             public int cueCount, particleSystems, renderers;
             public string status, error;
             public string[] cues;
@@ -111,6 +111,12 @@ namespace HoShader.ZMD.Viewer.Editor
                     var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
                     var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(clipPath);
                     if (prefab == null || clip == null) throw new FileNotFoundException("Audited effect asset is missing.", prefabPath + " / " + clipPath);
+                    // These are our converted generic FX property clips, not
+                    // original body clips. Compile them as Legacy before build;
+                    // a runtime flag change cannot recover Player curve bindings.
+                    if (!clip.legacy) { clip.legacy = true; EditorUtility.SetDirty(clip); }
+                    if (clip.humanMotion || AnimationUtility.GetCurveBindings(clip).Length == 0)
+                        throw new InvalidDataException("Effect property clip has no supported generic curves: " + clipPath);
                     string rootName = spec.prefab.Replace("_partial_source_space.prefab", "");
                     var old = existingContainer.Find(rootName);
                     GameObject root;
@@ -125,10 +131,10 @@ namespace HoShader.ZMD.Viewer.Editor
                     cues.Add(new EndfieldEffectTimeline.Cue {
                         sourceMotionId = spec.motionId, motion = FindMotion(actor.definition, spec.motionId),
                         previewState = spec.state, root = root, effectClip = clip, delay = 0f,
-                        duration = spec.duration, normalizedMotionClock = true, shaderTimeOffset = 0f,
+                        duration = spec.duration, shaderTimeOffset = 0f,
                         sourceEvidence = "Original serialized AnimatorBehaviourPlayEffect; source root and typed native migration in Effects5b.",
                         attachmentEvidence = "Original state Base Layer.Overview.FromOveview; local preview state is the verified imported body clip. Stationary empty mount is staged in an explicit actor-local container; C basis remains a separate contract.",
-                        shaderTimeEvidence = "_EffectTime uses the audited captured VFX clock baseline; per-object phase is not invented.",
+                        shaderTimeEvidence = "Viewer _EffectTime uses local elapsed seconds. Original shader clock phase remains unverified; this adapter does not claim captured phase parity.",
                         nativeComponentsVerified = true, materialVariantsVerified = true
                     });
                 }
@@ -163,11 +169,13 @@ namespace HoShader.ZMD.Viewer.Editor
                 report.idempotent = report.reopened && savedTimeline.effectContainer.Find(Specs[0].prefab.Replace("_partial_source_space.prefab", "")) != null;
                 report.stagePersisted = savedStage != null && savedStage.visualEnabled && !string.IsNullOrWhiteSpace(savedStage.stageEvidence);
                 report.featurePersisted = savedRendererData.rendererFeatures.OfType<EndfieldEffectRendererFeature>().Count() == 1;
+                report.legacyPropertyClips = savedTimeline != null && savedTimeline.cues.All(c => c.effectClip != null && c.effectClip.legacy
+                    && AnimationUtility.GetCurveBindings(c.effectClip).Length > 0);
                 report.cueCount = savedTimeline != null && savedTimeline.cues != null ? savedTimeline.cues.Length : 0;
                 report.particleSystems = savedTimeline?.cues?.Sum(c => c.root != null ? c.root.GetComponentsInChildren<ParticleSystem>(true).Length : 0) ?? 0;
                 report.renderers = savedTimeline?.cues?.Sum(c => c.root != null ? c.root.GetComponentsInChildren<Renderer>(true).Length : 0) ?? 0;
                 report.cues = savedTimeline?.cues?.Select(c => c.sourceMotionId + " -> " + c.previewState).ToArray() ?? Array.Empty<string>();
-                report.passed = report.saved && report.reopened && report.idempotent && report.stagePersisted && report.featurePersisted;
+                report.passed = report.saved && report.reopened && report.idempotent && report.stagePersisted && report.featurePersisted && report.legacyPropertyClips;
                 report.status = savedTimeline != null ? savedTimeline.LastStatus : "reopened binding missing";
                 WriteReport(report);
                 if (!report.passed) throw new InvalidDataException("Seraph effect scene installation did not survive save/reopen.");

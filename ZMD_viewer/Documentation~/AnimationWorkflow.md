@@ -298,3 +298,25 @@ MeshRenderer，避免卡片掩盖未绘制粒子。按四根计数分别为 1 / 
 与原 binding145 的 `_TintColorAlpha` 窗口一致。该报告证明窗口内局部材质贡献，
 仍不证明连续完整序列、原 spawn-frame 挂接、native post 或 Shader 时钟相位。
 离散采样不能证明连续 6 秒完整序列。
+
+### 正式 Viewer 与独立 Player
+
+`EndfieldSeraphEffectSetup.InstallMenu` 将上述四个根安装到唯一正式场景，
+绑定 `A_actor_seraph_ui_overview_start`。正常 Viewer 的播放、暂停、拖动、循环和切换
+共同驱动 `EndfieldEffectTimeline`；该适配器不恢复原游戏跨状态调度。
+安装会保存重开并检查四个 cue、52 个粒子系统、98 个 Renderer、camera stage 和 Feature。
+
+身体动作长约 6.6 秒、FX 曲线长约 4.6667 秒、源寿命为 6 秒，分别保留。
+曲线末帧之后继续保留粒子寿命，6 秒时清理，不把动作归一化进度拉伸到寿命。
+派生 FX 属性 clip 必须在 Editor 中设为 `legacy=true` 后构建；运行时改 flag 不能重新编译
+通用属性绑定。`Prepare()` 拒绝非 Legacy FX，角色身体 Animator clip 不改。
+
+当前验证入口为 `Tests~/Editor/EndfieldSeraphEffectPlaybackChecks.cs` 和
+`Tests~/Runtime/EndfieldEffectPlayerProbe.cs`。独立 Player 除多时刻 HDR A/B 外，
+还检查原节点的 Transform、UV 偏移和透明度实际值，以捕获“粒子非空但属性曲线未执行”。
+CLI 为 `Tools~/Viewer.ps1 -Action CheckEffects -Output <新的空目录>`。
+实际报告、失败轮次与剩余来源边界见 [Validation](Validation.md)。
+
+共享 Effect Shader 依据源 `_RenderTransparentAfterDOF` 选择自定义 beforeDoF 或 afterDoF pass；
+一个材质只贡献其中一个阶段，普通 URP 透明 pass 不重复绘制。源材质和原始 shader 分支仍需逐项审核，
+新增 stage 并不代表女管理员的 LitEffect、折射、拖尾和屏幕后处理已经移植。

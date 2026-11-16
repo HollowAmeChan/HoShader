@@ -87,6 +87,7 @@ Shader "HoShader/Endfield/URP/Effect"
         [HideInInspector] _BlendTex_ST("Source Blend ST", Vector) = (1,1,0,0)
         [HideInInspector] _DissolveTex_ST("Source Dissolve ST", Vector) = (1,1,0,0)
         [HideInInspector] _EffectContractValid("Verified Local Input Contract", Float) = 0
+        [HideInInspector] _RenderTransparentAfterDOF("Source Transparent After DoF", Float) = 1
         [HideInInspector] _EffectTime("Explicit VFX Timeline Seconds", Float) = 0
         [HideInInspector] _EffectTimeControls("Source Object Time Controls", Vector) = (0,0,0,0)
         [HideInInspector] _EffectLodFade("Source Object LOD / Opacity", Vector) = (1000,0,0,0)
@@ -120,6 +121,25 @@ Shader "HoShader/Endfield/URP/Effect"
             #pragma fragment EndfieldEffectFragment
             #pragma shader_feature_local _ _ENDFIELD_EFFECT_SAMPLE0 _ENDFIELD_EFFECT_SAMPLE01 _ENDFIELD_EFFECT_SAMPLE012 _ENDFIELD_EFFECT_POLAR01
             #pragma multi_compile_instancing
+            #define ENDFIELD_EFFECT_AFTER_DOF_PASS 1
+            #include "EndfieldEffectCore.hlsl"
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "EffectBeforeDepthOfField"
+            // The original per-material stage flag selects this custom pass.
+            // Ordinary URP transparency must not draw either effect stage.
+            Tags { "LightMode"="EndfieldEffectBeforeDOF" }
+            Cull [_CullMode] ZTest [_ZTest] ZWrite [_ZWrite]
+            Blend [_SrcBlend] [_DstBlend], [_AlphaSrcBlend] [_AlphaDstBlend]
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma vertex EndfieldEffectVertex
+            #pragma fragment EndfieldEffectFragment
+            #pragma shader_feature_local _ _ENDFIELD_EFFECT_SAMPLE0 _ENDFIELD_EFFECT_SAMPLE01 _ENDFIELD_EFFECT_SAMPLE012 _ENDFIELD_EFFECT_POLAR01
+            #pragma multi_compile_instancing
+            #define ENDFIELD_EFFECT_BEFORE_DOF_PASS 1
             #include "EndfieldEffectCore.hlsl"
             ENDHLSL
         }

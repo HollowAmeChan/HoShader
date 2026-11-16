@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [ValidateSet('Open','Configure','Motions','BuildPlayer','Validate','CheckPlayer','CheckActors','InspectorAudit','Capabilities')]
+    [ValidateSet('Open','Configure','Motions','BuildPlayer','Validate','CheckPlayer','CheckActors','CheckEffects','InspectorAudit','Capabilities')]
     [string]$Action='Open',
     [string]$Unity='C:\Program Files\Unity\Hub\Editor\6000.3.15f1\Editor\Unity.exe',
     [string]$Output=''
@@ -85,4 +85,16 @@ if($Action -in 'Validate','CheckPlayer','CheckActors'){
     $report=Get-Content -LiteralPath (Join-Path $actorOutput 'two-actor-player.json') -Raw|ConvertFrom-Json
     if(!$report.passed -or $report.graphicsApiOverride -or $report.api -ne 'Direct3D11' -or $report.characterCount -ne 2){throw 'Actor Player report invariants failed.'}
     Write-Output "Two-actor Player passed: $actorOutput"
+}
+if($Action -eq 'CheckEffects'){
+    $exe=Join-Path $project 'TestResults\Player\EndfieldPreview.exe'
+    if(!(Test-Path -LiteralPath $exe)){throw 'BuildPlayer first.'}
+    if(Test-Path -LiteralPath $Output){throw 'Use a new effect verification output; preserve earlier evidence.'}
+    New-Item -ItemType Directory -Path $Output | Out-Null
+    $arguments=@('--zmd-viewer-effects-check','--zmd-viewer-effects-output',('"'+$Output+'"'),'-batchmode','-screen-fullscreen','0','-screen-width','1280','-screen-height','720','-logFile',('"'+(Join-Path $Output 'effect-player.log')+'"'))
+    $p=Start-Process -FilePath $exe -ArgumentList $arguments -WorkingDirectory $project -WindowStyle Hidden -PassThru -Wait
+    if($p.ExitCode -ne 0){throw "Effect Player validation failed ($($p.ExitCode)): $(Join-Path $Output 'effect-player.json')"}
+    $report=Get-Content -LiteralPath (Join-Path $Output 'effect-player.json') -Raw|ConvertFrom-Json
+    if(!$report.passed -or $report.apiOverride -or $report.api -ne 'Direct3D11' -or !$report.naturalPlayback){throw 'Effect Player report invariants failed.'}
+    Write-Output "Effect Player passed: $Output"
 }

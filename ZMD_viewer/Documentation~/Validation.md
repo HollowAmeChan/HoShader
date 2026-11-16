@@ -30,13 +30,16 @@ CLI/API 验证串行运行，不操作桌面、不建立工程副本。
 | 特效时间轴接口 | 21 / 21 合成用例通过；首次激活、停用再激活、分数时间采样、倒放重算、独立 Unity 粒子参考及属性块保留 / 拒绝门禁通过 | `TestResults/SeraphIntegration/EffectTimeline5/effect-timeline-synthetic.json` |
 | 局部原始展示特效 | 4 roots / 52 ParticleSystem / 46 MeshRenderer，98 个 renderer 完成绑定；67 / 67 材质、71 份原纹理；1 / 3 秒有 125 / 126 个可绘制粒子、有限位置及当前相机执行；总 A/B 变化 119,682 / 135,017 像素，particle-only 为 14,993 / 49,223 | `TestResults/SeraphIntegration/Effects3/effects-report.json` |
 | 特效扩展采样 | `Effects5b` 在 1 / 3 / 3.633333 / 3.666667 / 3.8 / 3.933333 秒全部 finite、当前相机执行；6 个新增材质逐一关断对照均有独立非零时刻，native2182 `M_fx_seraph_ui_overview_start_02` 在 3.666667 / 3.8 秒实际贡献 | `TestResults/SeraphIntegration/Effects5b/effects-report.json`；九点 `Effects4` 历史报告仍保留 |
+| 特效正式安装 | 四个 overview 根注册到正式 Viewer start 动作；4 cues、52 ParticleSystem、98 Renderer；保存重开、Legacy 曲线、camera stage 与 Feature 持久化通过 | `TestResults/SeraphIntegration/EffectsSceneSetup/scene-effect-setup.json` |
+| 特效正式 Editor 播放 | `EffectsPlaybackV5` 通过；5 个动作时刻，暂停、回拖和动作切换清理通过；合成 beforeDoF / 原 afterDoF 对照分别改变 40,415 / 32,715 像素，双阶段不重复绘制及错误阶段关闭均为零差异 | `TestResults/SeraphIntegration/EffectsPlaybackV5/seraph-effect-playback.json` |
+| 特效独立 Player | `EffectPlayerV5` 通过；默认 D3D11、487 个自然帧、448 个有粒子帧，循环、暂停、回拖、动作和角色切换清理通过；4 个实际非零时刻，Transform / UV / 透明度曲线原值门禁通过，运行时错误 0；Build 0 error / 4 warning | `TestResults/SeraphIntegration/EffectPlayerV5/effect-player.json`、`player-build.json` |
 
 自然 Animator 行为来自 **Editor Play Mode**，不能代替独立 Windows Player。
 赛希使用自己的捕获 CP、机位、灯、胶囊与阴影合同；灯的捕获顺序、投影与 receiver 等
 适配边界保留在报告中。最后重开时 `Camera.aspect` 是瞬态 getter；审核先确认已保存
 主体/相机/SourceOverview 图，再执行与正常启动相同的 viewport 投影初始化，FOV 35°、pose 零漂移。
 
-特效还没有注册为正常动作 cue；未知路径、原后处理、挂接和 Shader 时钟相位未完成。
+四个赛希 overview 根已注册为正常动作 cue；未知路径、原后处理、原 spawn-frame 挂接和 Shader 时钟相位仍未完成。
 `renderParityVerified / fullSequenceVerified / actorAttachmentBasisVerified` 均保持 false。
 Effects1 的网格卡片虽有非零贡献但粒子为 0，保留为未通过粒子验收的前一轮；
 Effects2 增加独立粒子图像门禁；Effects3 扩展到观察域的五组变体及全部 67 份材质，
@@ -44,6 +47,15 @@ Effects2 增加独立粒子图像门禁；Effects3 扩展到观察域的五组�
 时间轴用例使用合成的本地空间 cue，验证接口的确定性与拒绝边界；不证明原游戏的挂点、
 触发、世界空间历史或 Shader 时钟已恢复。Timeline3 / 4 的延迟激活粒子为空失败保留，
 修复为真正激活后初始化；Timeline5 以非空粒子和独立引擎参考通过，未降低门槛。
+正式动作长 `6.60000038 s`，FX 属性曲线长约 `4.6667 s`，EffectSetting 寿命 `6 s`；
+现在用动作的实际秒数采样，不将完整身体动作拉伸为 FX 寿命。PlaybackV1 的归一化重定时已撤销，
+保留报告但不作为正确时序证据。PlayerV2 暴露非 Legacy 曲线的运行时错误；
+PlayerV3 只在运行时改副本标志，虽无错误但显隐曲线未执行，仍判失败。
+现由 Editor 在构建前将派生 FX clip 编译为 Legacy，运行时拒绝非 Legacy clip；
+PlayerV4 恢复显隐，V5 进一步核对原 Transform、`_MainTex_ST.w` 与 `_TintColorAlpha`。
+五个取样点 `.05/.25/.50/.75/.95` 的活动 Renderer 为 `71/93/98/58/0`，
+粒子为 `128/146/142/3/0`；末点实际时间 `6.27 s`，特效贡献为零。
+beforeDoF 图像门禁使用临时克隆材质验证共享 stage，不能写作女管理员的特效已接入。
 Delivery1 在构建前被旧单角色环境迁移脚本的 active MainCamera 查找拒绝，未保存修改且场景 hash 恢复检查通过。
 Delivery2 改为两角色只读环境绑定门禁，不把它记作重新执行过像素迁移。
 本次 Build 的 4 条 warning 为两条同源 pipeline 主对象名、MC1 旧 API、MenuFloor 潜在未初始化变量；
@@ -137,6 +149,7 @@ Copy-Item -LiteralPath (Join-Path $project 'TestResults/ViewerInspector/inspecto
 & $viewer -Action BuildPlayer
 Copy-Item -LiteralPath (Join-Path $project 'TestResults/Player/player-build.json') -Destination $runRoot
 & $viewer -Action CheckPlayer -Output (Join-Path $runRoot 'viewer')
+& $viewer -Action CheckEffects -Output (Join-Path $runRoot 'effects')
 & $shader -Action CheckPlayer -CaptureOutput (Join-Path $runRoot 'regression')
 ```
 

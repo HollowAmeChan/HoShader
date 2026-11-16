@@ -46,7 +46,7 @@ CBUFFER_START(UnityPerMaterial)
     float _SampleTex1UseWeight1, _SampleTex1UseWeight2, _SampleTex1UseWeight3, _SampleTex1UseWeight4;
     float _SampleTex1UseWeight5, _SampleTex2UseWeight2, _SampleTex2UseWeight3, _SampleTex2UseWeight4;
     float _SampleTex2UseWeight5, _SampleTex1UseDisturb, _SampleTex2UseDisturb, _DisturbUseWeight;
-    float _UsePolarUV, _UseScreenUV, _UseDisturb2;
+    float _UsePolarUV, _UseScreenUV, _UseDisturb2, _RenderTransparentAfterDOF;
 CBUFFER_END
 
 struct EndfieldEffectAttributes
@@ -188,6 +188,16 @@ float4 EndfieldEffectColor(float4 linearColor, float4 sourceColor, float sourceC
 float4 EndfieldEffectFragment(EndfieldEffectVaryings input) : SV_Target
 {
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+    // Renderer lists contain both source stages. A material contributes to
+    // exactly one custom pass; the color/coverage arithmetic below is shared.
+    // Use complementary comparisons so the .5 boundary cannot draw twice.
+#if defined(ENDFIELD_EFFECT_AFTER_DOF_PASS)
+    if (!(_RenderTransparentAfterDOF >= .5)) discard;
+#elif defined(ENDFIELD_EFFECT_BEFORE_DOF_PASS)
+    if (!(_RenderTransparentAfterDOF < .5)) discard;
+#else
+    discard;
+#endif
     clip(_EffectContractValid - .5);
     if (_UseScreenUV != 0 || _UseDisturb2 != 0) discard;
 #if defined(ENDFIELD_EFFECT_SAMPLE1)

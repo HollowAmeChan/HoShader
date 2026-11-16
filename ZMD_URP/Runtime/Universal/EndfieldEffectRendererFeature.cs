@@ -6,20 +6,55 @@ using UnityEngine.Rendering.Universal;
 
 namespace HoShader.ZMDURP.Universal
 {
-    /// <summary>Native transparent-after-DoF color stage. Source forward effects
-    /// use their own ShaderTagId, so ordinary URP transparency cannot draw them
-    /// a second time or blur them before this pass.</summary>
+    /// <summary>Source-qualified effect color before and after native DoF.
+    /// Custom shader tags and mutually exclusive material-stage gates keep
+    /// ordinary URP transparency and the other effect stage from double drawing.</summary>
     public sealed class EndfieldEffectRendererFeature : ScriptableRendererFeature
     {
-        EffectPass pass;
+        EffectPass beforePass, afterPass;
         public string LastStatus { get; private set; } = "Not rendered.";
         public int LastExecutedFrame { get; private set; } = -1;
-        public override void Create() => pass = new EffectPass(this);
+        public int LastExecutedCameraInstanceId { get; private set; }
+        public int ExecutedRenderCount { get; private set; }
+        public int BeforeDoFLastExecutedFrame { get; private set; } = -1;
+        public int BeforeDoFLastExecutedCameraInstanceId { get; private set; }
+        public int BeforeDoFExecutedRenderCount { get; private set; }
+        public string BeforeDoFLastStatus { get; private set; } = "Not rendered.";
+        public int AfterDoFLastExecutedFrame { get; private set; } = -1;
+        public int AfterDoFLastExecutedCameraInstanceId { get; private set; }
+        public int AfterDoFExecutedRenderCount { get; private set; }
+        public string AfterDoFLastStatus { get; private set; } = "Not rendered.";
+        public override void Create()
+        {
+            beforePass = new EffectPass(this, false);
+            afterPass = new EffectPass(this, true);
+        }
         public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
         {
-            if (pass == null) Create();
+            if (beforePass == null || afterPass == null) Create();
             var stage = renderingData.cameraData.camera?.GetComponent<EndfieldEffectStage>();
-            if (stage != null && stage.isActiveAndEnabled && stage.visualEnabled && !string.IsNullOrWhiteSpace(stage.stageEvidence)) renderer.EnqueuePass(pass);
+            if (stage == null) return;
+            if (stage.IsStageEnabled(false)) renderer.EnqueuePass(beforePass);
+            if (stage.IsStageEnabled(true)) renderer.EnqueuePass(afterPass);
+        }
+        void SetStageStatus(EndfieldEffectStage stage, bool afterDoF, string status)
+        {
+            LastStatus = status; stage.SetStageStatus(afterDoF, status);
+            if (afterDoF) AfterDoFLastStatus = status;
+            else BeforeDoFLastStatus = status;
+        }
+        void RecordExecution(EndfieldEffectStage stage, bool afterDoF, int frame, int camera)
+        {
+            LastExecutedFrame = frame; LastExecutedCameraInstanceId = camera; ExecutedRenderCount++;
+            stage.RecordExecution(afterDoF, frame, camera);
+            if (afterDoF)
+            {
+                AfterDoFLastExecutedFrame = frame; AfterDoFLastExecutedCameraInstanceId = camera; AfterDoFExecutedRenderCount++;
+            }
+            else
+            {
+                BeforeDoFLastExecutedFrame = frame; BeforeDoFLastExecutedCameraInstanceId = camera; BeforeDoFExecutedRenderCount++;
+            }
         }
         sealed class PassData
         {
@@ -27,18 +62,25 @@ namespace HoShader.ZMDURP.Universal
             public EndfieldEffectStage stage;
             public EndfieldEffectRendererFeature owner;
             public int camera, frame;
+            public bool afterDoF;
         }
         sealed class EffectPass : ScriptableRenderPass
         {
             readonly EndfieldEffectRendererFeature owner;
-            static readonly ShaderTagId Tag = new ShaderTagId("EndfieldEffectAfterDOF");
-            public EffectPass(EndfieldEffectRendererFeature owner)
+            readonly bool afterDoF;
+            readonly ShaderTagId tag;
+            readonly string label;
+            public EffectPass(EndfieldEffectRendererFeature owner, bool afterDoF)
             {
-                this.owner = owner;
+                this.owner = owner; this.afterDoF = afterDoF;
+                tag = new ShaderTagId(afterDoF ? "EndfieldEffectAfterDOF" : "EndfieldEffectBeforeDOF");
+                label = "Endfield original effect color " + (afterDoF ? "after" : "before") + " depth of field";
                 requiresIntermediateTexture = true;
+                // BeforeRenderingPostProcessing-1 is after ordinary transparent
+                // rendering, independent of renderer-feature registration order.
                 // Native camera DoF executes at BeforeRenderingPostProcessing;
                 // native display/LUT executes at AfterRenderingPostProcessing.
-                renderPassEvent = (RenderPassEvent)((int)RenderPassEvent.BeforeRenderingPostProcessing + 1);
+                renderPassEvent = (RenderPassEvent)((int)RenderPassEvent.BeforeRenderingPostProcessing + (afterDoF ? 1 : -1));
             }
             public override void RecordRenderGraph(RenderGraph graph, ContextContainer frameData)
             {
@@ -46,13 +88,13 @@ namespace HoShader.ZMDURP.Universal
                 var resources = frameData.Get<UniversalResourceData>();
                 var rendering = frameData.Get<UniversalRenderingData>();
                 var stage = camera.camera?.GetComponent<EndfieldEffectStage>();
-                if (stage == null || !stage.isActiveAndEnabled || !stage.visualEnabled || string.IsNullOrWhiteSpace(stage.stageEvidence)) return;
+                if (stage == null || !stage.IsStageEnabled(afterDoF)) return;
                 if (SystemInfo.graphicsDeviceType != GraphicsDeviceType.Direct3D11 || camera.cameraType != CameraType.Game
                     || camera.renderType != CameraRenderType.Base || camera.xr != null && camera.xr.enabled
                     || camera.cameraTargetDescriptor.msaaSamples != 1 || resources.isActiveTargetBackBuffer
                     || !resources.activeColorTexture.IsValid() || !resources.activeDepthTexture.IsValid())
-                { stage.LastStatus = owner.LastStatus = "Effect color requires D3D11, non-XR non-MSAA base Game camera and live HDR/depth attachments."; return; }
-                var descriptor = new RendererListDesc(Tag, rendering.cullResults, camera.camera)
+                { owner.SetStageStatus(stage, afterDoF, "Effect color requires D3D11, non-XR non-MSAA base Game camera and live HDR/depth attachments."); return; }
+                var descriptor = new RendererListDesc(tag, rendering.cullResults, camera.camera)
                 {
                     renderQueueRange = RenderQueueRange.transparent,
                     sortingCriteria = SortingCriteria.CommonTransparent,
@@ -61,20 +103,25 @@ namespace HoShader.ZMDURP.Universal
                     excludeObjectMotionVectors = false
                 };
                 var list = graph.CreateRendererList(descriptor);
-                using (var builder = graph.AddRasterRenderPass<PassData>("Endfield original effect color after depth of field", out var data))
+                using (var builder = graph.AddRasterRenderPass<PassData>(label, out var data))
                 {
                     data.list = list; data.stage = stage; data.owner = owner;
-                    data.frame = Time.frameCount; data.camera = camera.camera.GetInstanceID();
+                    data.frame = Time.frameCount; data.camera = camera.camera.GetInstanceID(); data.afterDoF = afterDoF;
                     builder.UseRendererList(list);
+                    // Both stages blend into the current HDR color. The before
+                    // stage becomes native DoF input; the after stage uses its
+                    // resolved output. Keep the live depth attachment bound for
+                    // source ZTest and permit the material's explicit ZWrite.
                     builder.SetRenderAttachment(resources.activeColorTexture, 0, AccessFlags.ReadWrite);
-                    builder.SetRenderAttachmentDepth(resources.activeDepthTexture, AccessFlags.Read);
+                    builder.SetRenderAttachmentDepth(resources.activeDepthTexture, AccessFlags.ReadWrite);
                     builder.AllowPassCulling(false);
                     builder.SetRenderFunc((PassData d, RasterGraphContext context) =>
                     {
                         context.cmd.DrawRendererList(d.list);
-                        d.stage.LastExecutedFrame = d.owner.LastExecutedFrame = d.frame;
-                        d.stage.LastExecutedCameraInstanceId = d.camera;
-                        d.stage.LastStatus = d.owner.LastStatus = "Source-qualified effect color drawn after native DoF and before display. Responsive/MV MRT and frame parity remain separate contracts.";
+                        d.owner.RecordExecution(d.stage, d.afterDoF, d.frame, d.camera);
+                        d.owner.SetStageStatus(d.stage, d.afterDoF,
+                            d.afterDoF ? "Source-qualified effect color drawn after native DoF and before display. Responsive/MV MRT and frame parity remain separate contracts."
+                                : "Source-qualified effect color drawn after ordinary transparency and before native DoF. Responsive/MV MRT and frame parity remain separate contracts.");
                     });
                 }
             }

@@ -25,8 +25,6 @@ namespace HoShader.ZMD.Viewer
             public AnimationClip effectClip;
             [Min(0)] public float delay;
             [Min(.0001f)] public float duration;
-            [Tooltip("Map non-looping Animator normalized time to the audited effect duration.")]
-            public bool normalizedMotionClock;
             public float shaderTimeOffset;
             [TextArea] public string sourceEvidence;
             [TextArea] public string attachmentEvidence;
@@ -68,7 +66,6 @@ namespace HoShader.ZMD.Viewer
         {
             public Cue cue;
             public GameObject root;
-            public AnimationClip effectClip;
             public int stateHash;
             public Pose[] rest;
             public ParticleSystem[] particles;
@@ -86,11 +83,21 @@ namespace HoShader.ZMD.Viewer
             ActiveCueCount = ActiveParticleCount = 0;
         }
 
+        void OnDestroy() => ReleasePlaybacks();
+
+        void ReleasePlaybacks()
+        {
+            foreach (var playback in playbacks)
+            {
+                Stop(playback);
+            }
+            playbacks.Clear();
+        }
+
         /// <summary>Rebuilds the isolated preview contract after an importer changes its cues.</summary>
         public bool Prepare()
         {
-            foreach (var playback in playbacks) Stop(playback);
-            playbacks.Clear();
+            ReleasePlaybacks();
             initialized = false; previousNormalized = -1; ActiveCueCount = ActiveParticleCount = 0;
             if (animator == null || effectContainer == null || cues == null || !Finite(simulationStep) || simulationStep < .001f || simulationStep > .05f)
             { LastStatus = "Effect preview requires an Animator, explicit effect container and a finite simulation step."; return false; }
@@ -103,6 +110,7 @@ namespace HoShader.ZMD.Viewer
             foreach (var cue in cues)
             {
                 if (cue == null || cue.motion == null || string.IsNullOrWhiteSpace(cue.sourceMotionId)
+                    || cue.effectClip != null && (!cue.effectClip.legacy || cue.effectClip.humanMotion)
                     || string.IsNullOrWhiteSpace(cue.previewState) || cue.root == null
                     || cue.root.transform == effectContainer || !cue.root.transform.IsChildOf(effectContainer)
                     || cue.root.transform == animator.transform || animator.transform.IsChildOf(cue.root.transform)
@@ -114,7 +122,7 @@ namespace HoShader.ZMD.Viewer
                     || !cue.nativeComponentsVerified || !cue.materialVariantsVerified
                     || !animator.HasState(0, Animator.StringToHash(cue.previewState)))
                 {
-                    LastStatus = "Effect cue rejected: require unique, independently verified source components, material variants, attachment/time mappings and a real preview state.";
+                    LastStatus = "Effect cue rejected: require unique, independently verified source components, material variants, attachment/time mappings, an authored Legacy property clip and a real preview state.";
                     return false;
                 }
                 foreach (var other in roots)
@@ -135,7 +143,10 @@ namespace HoShader.ZMD.Viewer
                     rest[i] = new Pose { transform = t, position = t.localPosition, rotation = t.localRotation,
                         scale = t.localScale, active = t.gameObject.activeSelf };
                 }
-                var playback = new Playback { cue = cue, root = cue.root, effectClip = cue.effectClip,
+                // Legacy must be set by the importer before the Player build.
+                // Flipping a non-Legacy clone at runtime does not rebuild its
+                // generic property bindings and silently loses activation curves.
+                var playback = new Playback { cue = cue, root = cue.root,
                     stateHash = Animator.StringToHash(cue.previewState), rest = rest,
                     particles = cue.root.GetComponentsInChildren<ParticleSystem>(true),
                     renderers = cue.root.GetComponentsInChildren<Renderer>(true) };
@@ -177,7 +188,9 @@ namespace HoShader.ZMD.Viewer
                 var cue = playback.cue;
                 if (state.fullPathHash != playback.stateHash) { Stop(playback); continue; }
                 float motionProgress = cue.motion.isLooping ? Mathf.Repeat(normalized, 1) : Mathf.Clamp01(normalized);
-                float motionTime = cue.normalizedMotionClock ? motionProgress * cue.duration : motionProgress * cue.motion.length;
+                // Body clip time and effect lifetime are independent source values.
+                // Stretching the full body action to the lifetime changes FX speed.
+                float motionTime = motionProgress * cue.motion.length;
                 float effectTime = motionTime - cue.delay;
                 if (effectTime < 0 || effectTime >= cue.duration) { Stop(playback); continue; }
                 if (!Evaluate(playback, effectTime, reset))
@@ -213,7 +226,7 @@ namespace HoShader.ZMD.Viewer
                     if (pose.transform != root.transform) pose.transform.gameObject.SetActive(pose.active);
                 }
                 root.SetActive(true);
-                playback.effectClip?.SampleAnimation(root, 0);
+                cue.effectClip?.SampleAnimation(root, 0);
                 SynchronizeParticleActivation(playback);
                 playback.time = 0; playback.step = 0; playback.active = true;
             }
@@ -225,7 +238,7 @@ namespace HoShader.ZMD.Viewer
             while (playback.step < target)
             {
                 float next = (playback.step + 1) * simulationStep;
-                playback.effectClip?.SampleAnimation(root, next);
+                cue.effectClip?.SampleAnimation(root, next);
                 SynchronizeParticleActivation(playback);
                 foreach (var system in playback.particles)
                 {
@@ -234,7 +247,7 @@ namespace HoShader.ZMD.Viewer
                 }
                 playback.time = next; playback.step++;
             }
-            playback.effectClip?.SampleAnimation(root, time);
+            cue.effectClip?.SampleAnimation(root, time);
             // Final curve samples can activate a system between grid points.
             // Initialize and pause it even if no simulation step is due. A
             // fractional deactivation may destroy native particle history;

@@ -412,7 +412,7 @@ namespace HoShader.ZMD.Viewer.Tests
         }
         static AnimationClip CreateClip(RootState root, CurveDocument document, Dictionary<string, GameObject> nodes, RootRecord record)
         {
-            var clip = new AnimationClip { name = root.source.name + "_partial_original_curves", frameRate = document.sampleRate };
+            var clip = new AnimationClip { name = root.source.name + "_partial_original_curves", frameRate = document.sampleRate, legacy = true };
             var exclusions = new List<string>();
             var instances = new Dictionary<Renderer, Material>();
             foreach (var binding in document.bindings)
