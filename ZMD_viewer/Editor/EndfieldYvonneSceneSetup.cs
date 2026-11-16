@@ -71,7 +71,17 @@ namespace HoShader.ZMD.Viewer.Editor
                     registered.definition = definition;
                     var existingAnimator = registered.root.GetComponentInChildren<Animator>(true);
                     if (existingAnimator != null) registered.animator = existingAnimator;
-                    if (registered.controls != null) registered.controls.animator = registered.animator;
+                    if (registered.controls != null)
+                    {
+                        registered.controls.animator = registered.animator;
+                        registered.controls.clips = definition.motions?.Select(m => m?.clip).ToArray();
+                        registered.controls.cameraTarget = registered.root.transform;
+                        registered.controls.fullHeight = definition.height;
+                        registered.controls.externalInterface = true;
+                        registered.controls.showControls = false;
+                    }
+                    registered.materialPreviewOnly = true;
+                    registered.renderContractEvidence = "Complete local Yvonne body/material source import; independent preview camera only. Native capture feature contract is intentionally withheld.";
                 }
                 else
                 {
@@ -125,9 +135,11 @@ namespace HoShader.ZMD.Viewer.Editor
                         renderContractEvidence = "Complete local Yvonne body/material source import; independent preview camera only. Native capture feature contract is intentionally withheld."
                     };
                     var list = viewer.characters?.ToList() ?? new List<EndfieldViewerCharacter>();
-                    list.Add(registered);
+                    // Replace a stale serialized Yvonne slot instead of appending a
+                    // duplicate that would make the first-id reopen check ambiguous.
+                    if (existingIndex >= 0 && existingIndex < list.Count) list[existingIndex] = registered;
+                    else { list.Add(registered); existingIndex = list.Count - 1; }
                     viewer.characters = list.ToArray();
-                    existingIndex = list.Count - 1;
                 }
 
                 report.materialPreviewOnly = registered.materialPreviewOnly;
@@ -139,7 +151,7 @@ namespace HoShader.ZMD.Viewer.Editor
                 report.materials = registered.root.GetComponentsInChildren<Renderer>(true)
                     .SelectMany(r => r.sharedMaterials ?? Array.Empty<Material>())
                     .Where(m => m != null).Distinct().Count();
-                report.motions = definition.motions.Count(m => m != null && m.IsPlayable);
+                report.motions = definition.motions?.Count(m => m != null && m.IsPlayable) ?? 0;
                 report.characters = viewer.characters.Length;
                 if (!report.actorAvailable || !report.independentCamera || report.renderers == 0 || report.materials == 0 || report.motions == 0)
                     throw new InvalidDataException("Yvonne material-preview actor contract is incomplete.");
