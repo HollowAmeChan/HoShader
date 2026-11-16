@@ -293,6 +293,25 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                     if (dto.shader == "HGRP/CharacterNPR_Hair" && configured.Add(material))
                     {
                         MaterialFloat(material, "_MaterialType", 3, apply);
+                        // Reapply the audited native hair fields here as well
+                        // as in the importer probe. Scene restore is the path
+                        // used by the saved viewer and must not resurrect the
+                        // stale legacy hair constants from an older .mat.
+                        foreach (string property in new[] { "_AnisotropyIntensity", "_AnisotropyRange2", "_AnisotropyValue", "_AnisotropyValue2", "_AnisotropyEdgeFade", "_LineAmount", "_LineRange", "_LineSaturation", "_LineValue", "_LineIntensity", "_Metallic", "_ReceiveShadows", "_BumpScale", "_StrokeScale", "_ZTest" })
+                            if (dto.floats.Any(f => f.name == property)) MaterialFloat(material, property, SourceFloat(dto, property), apply);
+                        if (dto.floats.Any(f => f.name == "_AlphaClipThreshold")) MaterialFloat(material, "_Cutoff", SourceFloat(dto, "_AlphaClipThreshold"), apply);
+                        var aniso = dto.colors.FirstOrDefault(c => c.name == "_AnisotropyColor2");
+                        if (aniso != null)
+                        {
+                            var targetColor = aniso.value.linear;
+                            if (apply) material.SetColor("_AnisotropyColor2", targetColor);
+                            if (material.GetColor("_AnisotropyColor2") != targetColor) throw new InvalidDataException("Hair anisotropy color round-trip mismatch: " + name);
+                        }
+                        MaterialFloat(material, "_StrokeOn", SourceKeyword(dto, "_STROKE_ON") ? SourceFloat(dto, "_StrokeOn") : 0, apply);
+                        MaterialFloat(material, "_SpecularLine", SourceKeyword(dto, "_SPECULAR_LINE") ? SourceFloat(dto, "_SpecularLine") : 0, apply);
+                        MaterialFloat(material, "_UseLineMap", SourceFloat(dto, "_UseLineMap"), apply);
+                        MaterialTexture(material, "_HairLineMap", dto.textures.Single(t => t.name == "_LineMap"), apply);
+                        MaterialTexture(material, "_HairStrokeMap", dto.textures.Single(t => t.name == "_StrokeMap"), apply);
                         MaterialFloat(material, "_HairDrawUnderBrow", SourceKeyword(dto, "_DRAW_UNDER_BROW") ? 1 : 0, apply);
                         MaterialFloat(material, "_HairBrowMaskThreshold", SourceFloat(dto, "_HairBrowMaskThreshold"), apply);
                         MaterialTexture(material, "_HairBrowMask", dto.textures.Single(t => t.name == "_HairBrowMask"), apply);
@@ -379,12 +398,20 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
         static void MaterialTexture(Material material, string property, EndfieldOriginalMaterials.TextureInput source, bool apply)
         {
             if (!material.HasProperty(property)) throw new InvalidDataException("Formal material texture is absent: " + property);
-            var texture = string.IsNullOrEmpty(source.textureName) ? null : AssetDatabase.LoadAssetAtPath<Texture2D>(Source + "/NativeTextures/" + source.textureName + ".asset");
-            if (!string.IsNullOrEmpty(source.textureName) && texture == null) throw new InvalidDataException("Original GPU texture asset is absent: " + source.textureName);
+            var texture = LoadSourceTexture(source.textureName);
+            if (!string.IsNullOrEmpty(source.textureName) && texture == null) throw new InvalidDataException("Original source texture asset is absent: " + source.textureName);
             // Null is the source's authored white default, never an invented map.
             if (apply) { material.SetTexture(property, texture); material.SetTextureScale(property, source.scale); material.SetTextureOffset(property, source.offset); }
             if (material.GetTexture(property) != texture || material.GetTextureScale(property) != source.scale || material.GetTextureOffset(property) != source.offset)
                 throw new InvalidDataException("Material texture/ST round-trip mismatch: " + material.name + property);
+        }
+        static Texture2D LoadSourceTexture(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return null;
+            // Native payloads are preferred. External actor-local PNGs remain
+            // valid inspection/source inputs when no GPU payload was exported.
+            var native = AssetDatabase.LoadAssetAtPath<Texture2D>(Source + "/NativeTextures/" + name + ".asset");
+            return native != null ? native : AssetDatabase.LoadAssetAtPath<Texture2D>(Source + "/Textures/" + name + ".png");
         }
         static Vector3 V3(float[] value) => new Vector3(value[0], value[1], value[2]);
         static void ApplyFrames(GameObject actor)
