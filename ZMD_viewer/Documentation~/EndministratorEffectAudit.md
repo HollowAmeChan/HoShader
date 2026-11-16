@@ -54,4 +54,3 @@ The next safe implementation is therefore an independent Endministrator effect
 staging directory and cue manifest. Do not add these roots as permanent children
 of the saved character prefab, and do not mark the normal body-motion profile as
 effect-complete until the Unity migration and current-camera A/B checks pass.
-

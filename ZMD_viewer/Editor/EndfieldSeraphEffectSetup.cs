@@ -94,7 +94,7 @@ namespace HoShader.ZMD.Viewer.Editor
                     SceneManager.MoveGameObjectToScene(container, scene);
                     container.transform.SetParent(actor.root.transform, false);
                     existingContainer = container.transform;
-                    // The source prefab audit uses C=diag(-1,1,-1), represented by a 180-degree Y basis in the actor-local preview. 
+                    // The source prefab audit uses C=diag(-1,1,-1), represented by a 180-degree Y basis in the actor-local preview.
                     existingContainer.localRotation = Quaternion.Euler(0f, 180f, 0f);
                 }
                 if (timeline == null) timeline = actor.root.AddComponent<EndfieldEffectTimeline>();
