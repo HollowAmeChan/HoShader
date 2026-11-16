@@ -135,6 +135,13 @@ namespace HoShader.ZMD.Viewer.Editor
                 }
                 EditorUtility.SetDirty(controller); report.controllerPublished = true;
 
+                var avatar = AvatarBuilder.BuildGenericAvatar(actor, "");
+                if (avatar == null || !avatar.isValid) throw new InvalidDataException("Laevatain model hierarchy did not produce a valid Generic Avatar.");
+                var avatarPath = Root + "/LaevatainAvatar.asset";
+                var savedAvatar = AssetDatabase.LoadAssetAtPath<Avatar>(avatarPath);
+                if (savedAvatar == null) { avatar.name = "Laevatain original hierarchy Generic"; AssetDatabase.CreateAsset(avatar, avatarPath); savedAvatar = avatar; }
+                else Object.DestroyImmediate(avatar);
+                animator.avatar = savedAvatar;
                 animator.runtimeAnimatorController = controller;
                 animator.applyRootMotion = false;
                 var hairShadowInstance = Object.Instantiate(hairShadow);

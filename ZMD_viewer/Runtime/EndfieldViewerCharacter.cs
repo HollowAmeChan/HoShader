@@ -14,9 +14,14 @@ namespace HoShader.ZMD.Viewer
         public GameObject root;
         public Animator animator;
         public EndfieldPreviewControls controls;
+        [Tooltip("Allows a saved material-only actor to preview the body before native AO/DoF/overlay/shadow inputs are audited.")]
+        public bool materialPreviewOnly;
         [TextArea] public string renderContractEvidence;
         public bool IsAvailable => definition != null && definition.motions != null && root != null
-            && animator != null && controls != null && controls.previewCamera != null && HasCameraContract;
+            && animator != null && controls != null && controls.previewCamera != null
+            && (materialPreviewOnly ? HasBasicContract : HasCameraContract);
+
+        bool HasBasicContract => controls.animator == animator && controls.previewCamera != null;
 
         public bool HasCameraContract
         {
