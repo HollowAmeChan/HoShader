@@ -32,6 +32,16 @@ parallax, puppet pattern, silk stockings, VFX special maps and vertex animation
 noise. These remain explicit interfaces in the ZMD material mapping and must
 not be silently replaced with guessed textures.
 
+The formal importer records every non-empty texture slot in its report. The
+verified aliases are `_NormalMap`/`_SplitNormalMap` -> `_BumpMap`,
+`_DiffuseRampTex`/`_RampTex` -> `_DiffRampMap`,
+`_SpecularRampTex`/`_SpecRampTex` -> `_SpecRampMap`, and
+`_MatCap`/`_MatcapTex` -> `_EyeMatcap`. `_ShadowLutTex` maps to the skin LUT
+only for body and face; cloth and hair LUTs remain explicitly unsupported
+because the fixed character shader has no equivalent slot. Missing files,
+unsupported slots, and successful mappings are serialized separately in
+`formal-import.json`.
+
 ## Animation and attachments
 
 - `326` clips exported; `5` `EffectAnimation` clips (`A_fx_*`/`P_*`) excluded.

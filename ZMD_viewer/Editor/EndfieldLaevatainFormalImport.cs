@@ -224,18 +224,31 @@ namespace HoShader.ZMD.Viewer.Editor
         {
             target.SetFloat("_MaterialType", MaterialType(source.name, source.renderType));
             CopyTexture(source, target, "_BaseMap", "_BaseMap", "_MainTex");
-            CopyTexture(source, target, "_BumpMap", "_BumpMap", "_NormalMap", "_MixedNormalMap");
+            CopyTexture(source, target, "_BumpMap", "_BumpMap", "_MixedNormalMap", "_MixedNormal", "_NormalMap");
             CopyTexture(source, target, "_PackedMap", "_PBRMaskMap", "_PMaskMap", "_MaskMap");
             CopyTexture(source, target, "_DiffRampMap", "_DiffuseRampMap", "_RampMap");
             CopyTexture(source, target, "_SpecRampMap", "_SpecularRampMap");
             CopyTexture(source, target, "_EmissionMap", "_EmissionMap");
             CopyTexture(source, target, "_SDFLightmap", "_SDFMap");
-            CopyTexture(source, target, "_EyeMatcap", "_EyeMatcap", "_MatcapMap");
+            // Preserve the source face/eye and hair auxiliary channels in the
+            // corresponding fixed character slots instead of dropping them.
+            CopyTexture(source, target, "_SDFMask", "_CustomMask", "_EyeShadowMask");
+            CopyTexture(source, target, "_FaceLipMap", "_LipHighlightMask");
+            // Iris source materials use the capitalized _MatCap property;
+            // keep that matcap instead of silently falling back to black.
+            CopyTexture(source, target, "_EyeMatcap", "_EyeMatcap", "_MatcapMap", "_MatCap");
             CopyTexture(source, target, "_HairStrokeMap", "_ST", "_AnisotropicHLMask");
             CopyTexture(source, target, "_HairLineMap", "_SpecularRampMap", "_AnisotropicHLMask");
             if (target.HasProperty("_UsePackedMap")) target.SetFloat("_UsePackedMap", HasAny(source, "_PBRMaskMap", "_PMaskMap", "_MaskMap") ? 1 : 0);
             if (target.HasProperty("_UseDiffRamp")) target.SetFloat("_UseDiffRamp", HasAny(source, "_DiffuseRampMap", "_RampMap") ? 1 : 0);
             if (target.HasProperty("_UseSpecRamp")) target.SetFloat("_UseSpecRamp", HasAny(source, "_SpecularRampMap") ? 1 : 0);
+            if (target.HasProperty("_FaceLipStrength") && HasAny(source, "_LipHighlightMask")) target.SetFloat("_FaceLipStrength", 1);
+            if (target.HasProperty("_UseNativeHighlight") && HasAny(source, "_LipHighlightMask")) target.SetFloat("_UseNativeHighlight", 1);
+            if (source.name.Equals("Lavaet_Iris", StringComparison.OrdinalIgnoreCase))
+            {
+                if (target.HasProperty("_EyeNative")) target.SetFloat("_EyeNative", 1);
+                if (target.HasProperty("_EyeMatcapStrength")) target.SetFloat("_EyeMatcapStrength", source.floats.TryGetValue("_UseMatCap", out float useMatcap) ? useMatcap : 1);
+            }
             if (target.HasProperty("_IsFace")) target.SetFloat("_IsFace", source.name.IndexOf("Face", StringComparison.OrdinalIgnoreCase) >= 0 ? 1 : 0);
             if (target.HasProperty("_IsSkin")) target.SetFloat("_IsSkin", source.name.IndexOf("Body", StringComparison.OrdinalIgnoreCase) >= 0 ? 1 : 0);
             CopyFloat(source, target, "_Roughness", "_Glossiness", "_Smoothness");

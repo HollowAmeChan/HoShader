@@ -69,6 +69,9 @@ namespace HoShader.ZMD.Viewer.Editor
             public string[] unmatchedMaterialSlots = Array.Empty<string>();
             public string[] motionBindingFailures = Array.Empty<string>();
             public string[] materialBindings = Array.Empty<string>();
+            public string[] mappedTextureSlots = Array.Empty<string>();
+            public string[] unsupportedTextureSlots = Array.Empty<string>();
+            public string[] missingTextureFiles = Array.Empty<string>();
         }
 
         [MenuItem("HoShader/Endfield Viewer/Import Yvonne formal actor")]
@@ -117,7 +120,7 @@ namespace HoShader.ZMD.Viewer.Editor
                         AssetDatabase.CreateAsset(target, path);
                     }
                     else target.shader = shader;
-                    ApplyMaterial(source, target);
+                    ApplyMaterial(source, target, report);
                     EditorUtility.SetDirty(target);
                     materialMap[source.name] = target;
                 }
@@ -210,7 +213,7 @@ namespace HoShader.ZMD.Viewer.Editor
             if (Application.isBatchMode) EditorApplication.Exit(report.passed ? 0 : 1);
         }
 
-        static void ApplyMaterial(MaterialRecord source, Material target)
+        static void ApplyMaterial(MaterialRecord source, Material target, Report report)
         {
             int type = MaterialType(source.name);
             SetFloat(target, "_MaterialType", type);
@@ -219,15 +222,31 @@ namespace HoShader.ZMD.Viewer.Editor
             SetFloat(target, "_NativeIllumination", 0);
             SetFloat(target, "_OverlayNative", 0);
             SetFloat(target, "_ReceiveShadows", source.name.IndexOf("Overlay", StringComparison.OrdinalIgnoreCase) >= 0 ? 0 : 1);
+            var mapped = new List<string>(report.mappedTextureSlots ?? Array.Empty<string>());
+            var unsupported = new List<string>(report.unsupportedTextureSlots ?? Array.Empty<string>());
+            var missing = new List<string>(report.missingTextureFiles ?? Array.Empty<string>());
             foreach (var slot in source.texture_slots ?? Array.Empty<TextureSlot>())
             {
                 if (slot == null || string.IsNullOrWhiteSpace(slot.texture_name)) continue;
                 string path = FindTexture(slot.texture_name);
                 var texture = path == null ? null : AssetDatabase.LoadAssetAtPath<Texture>(path);
-                if (texture == null) continue;
                 string destination = DestinationForSlot(type, slot.slot);
-                if (destination != null && target.HasProperty(destination)) target.SetTexture(destination, texture);
+                string entry = source.name + ":" + slot.slot + "=" + slot.texture_name;
+                if (texture == null)
+                {
+                    missing.Add(entry);
+                    continue;
+                }
+                if (destination != null && target.HasProperty(destination))
+                {
+                    target.SetTexture(destination, texture);
+                    mapped.Add(entry + " -> " + destination);
+                }
+                else unsupported.Add(entry);
             }
+            report.mappedTextureSlots = mapped.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+            report.unsupportedTextureSlots = unsupported.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+            report.missingTextureFiles = missing.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
             SetFloat(target, "_UseDiffRamp", target.GetTexture("_DiffRampMap") != null ? 1 : 0);
             SetFloat(target, "_UseSpecRamp", target.GetTexture("_SpecRampMap") != null ? 1 : 0);
             SetFloat(target, "_UseBumpMap", target.GetTexture("_BumpMap") != null ? 1 : 0);
@@ -242,15 +261,18 @@ namespace HoShader.ZMD.Viewer.Editor
             switch (source)
             {
                 case "_BaseMap": case "_MainTex": return "_BaseMap";
-                case "_BumpMap": case "_SplitNormalMap": return "_BumpMap";
-                case "_DiffRampMap": return "_DiffRampMap";
-                case "_SpecRampMap": return "_SpecRampMap";
-                case "_ShadowLutTex": return type == 0 || type == 2 ? "_SkinShadowLUT" : "_DiffRampMap";
+                case "_BumpMap": case "_SplitNormalMap": case "_NormalMap": return "_BumpMap";
+                case "_DiffRampMap": case "_DiffuseRampTex": case "_RampTex": return "_DiffRampMap";
+                case "_SpecRampMap": case "_SpecularRampTex": case "_SpecRampTex": return "_SpecRampMap";
+                // The character shader only has a skin LUT slot. Cloth and
+                // hair ShadowLutTex inputs must remain auditable instead of
+                // overwriting their authored diffuse ramp.
+                case "_ShadowLutTex": return type == 0 || type == 2 ? "_SkinShadowLUT" : null;
                 case "_SDFLightmap": return "_SDFLightmap";
                 case "_SDFMask": return "_SDFMask";
                 case "_HighlightMap": return "_FaceLipMap";
                 case "_EmotionMap": return "_EmotionMap";
-                case "_MatcapTex": return "_EyeMatcap";
+                case "_MatcapTex": case "_MatCap": case "_EyeMatcap": return "_EyeMatcap";
                 case "_LineMap": return "_HairLineMap";
                 case "_StrokeMap": return "_HairStrokeMap";
                 case "_MetallicGlossMap": return "_PackedMap";
