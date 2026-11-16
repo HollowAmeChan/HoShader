@@ -226,7 +226,9 @@ namespace HoShader.ZMD.Viewer
                     if (pose.transform != root.transform) pose.transform.gameObject.SetActive(pose.active);
                 }
                 root.SetActive(true);
-                cue.effectClip?.SampleAnimation(root, 0);
+                // Unity deserializes an empty optional PPtr as a managed
+                // Object wrapper. ?. does not apply Unity's native-null check.
+                if (cue.effectClip != null) cue.effectClip.SampleAnimation(root, 0);
                 SynchronizeParticleActivation(playback);
                 playback.time = 0; playback.step = 0; playback.active = true;
             }
@@ -238,7 +240,7 @@ namespace HoShader.ZMD.Viewer
             while (playback.step < target)
             {
                 float next = (playback.step + 1) * simulationStep;
-                cue.effectClip?.SampleAnimation(root, next);
+                if (cue.effectClip != null) cue.effectClip.SampleAnimation(root, next);
                 SynchronizeParticleActivation(playback);
                 foreach (var system in playback.particles)
                 {
@@ -247,7 +249,7 @@ namespace HoShader.ZMD.Viewer
                 }
                 playback.time = next; playback.step++;
             }
-            cue.effectClip?.SampleAnimation(root, time);
+            if (cue.effectClip != null) cue.effectClip.SampleAnimation(root, time);
             // Final curve samples can activate a system between grid points.
             // Initialize and pause it even if no simulation step is due. A
             // fractional deactivation may destroy native particle history;

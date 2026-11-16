@@ -150,6 +150,19 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                 Reject(report, temporary, controller, motion, "indexed_property_block", f => {
                     var b = new MaterialPropertyBlock(); b.SetFloat(Sentinel, 1); f.emitter.GetComponent<Renderer>().SetPropertyBlock(b, 0);
                 }, "indexed material property blocks");
+                Check(report, "optional_native_null_property_clip", () => {
+                    using (var f = new Fixture(temporary, controller, motion))
+                    {
+                        // A destroyed Object is a real managed wrapper whose
+                        // native pointer is null, like an optional deserialized
+                        // Unity PPtr. ?. would still call SampleAnimation.
+                        Object.DestroyImmediate(f.effect);
+                        Require(!ReferenceEquals(f.cue.effectClip, null) && f.cue.effectClip == null, "Fixture did not establish Unity native-null semantics.");
+                        f.Prepare(); f.Sample(.67f);
+                        Require(f.timeline.ActiveParticleCount > 0, "Particle-only cue failed without a property clip.");
+                        return "Unity native-null optional clip is skipped; particle-only source still simulates.";
+                    }
+                });
                 Check(report, "local_seek_matches_natural_steps_and_rewind", () => {
                     using (var direct = new Fixture(temporary, controller, motion))
                     using (var stepped = new Fixture(temporary, controller, motion))
@@ -288,7 +301,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                         return "Playback retains its prepared owned root while authoring references change; foreign object stays active.";
                     }
                 });
-                report.passed = report.cases.Count == 22 && report.cases.All(c => c.passed);
+                report.passed = report.cases.Count == 23 && report.cases.All(c => c.passed);
             }
             catch (Exception error) { report.error = error.ToString(); Debug.LogException(error); }
             finally
