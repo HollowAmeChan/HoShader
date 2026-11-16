@@ -76,12 +76,15 @@ namespace HoShader.ZMD.Viewer.Editor
                     if (existingAnimator != null) registered.animator = existingAnimator;
                     if (registered.controls != null)
                     {
+                        registered.controls.gameObject.SetActive(true);
                         registered.controls.animator = registered.animator;
                         registered.controls.clips = definition.motions?.Select(m => m?.clip).ToArray();
                         registered.controls.cameraTarget = registered.root.transform;
                         registered.controls.fullHeight = definition.height;
                         registered.controls.externalInterface = true;
                         registered.controls.showControls = false;
+                        if (registered.controls.previewCamera != null)
+                            registered.controls.previewCamera.gameObject.SetActive(true);
                     }
                     registered.materialPreviewOnly = true;
                     registered.renderContractEvidence = "Complete local Yvonne body/material source import; independent preview camera only. Native capture feature contract is intentionally withheld.";
@@ -196,7 +199,7 @@ namespace HoShader.ZMD.Viewer.Editor
 
         static void RequireFormalAssets(GameObject prefab, EndfieldCharacterDefinition definition)
         {
-            if (prefab == null || definition == null || definition.characterId != CharacterId)
+            if (prefab == null || definition == null || definition.characterId != CharacterId || definition.motions == null)
                 throw new InvalidDataException("Import the Yvonne formal actor before scene registration.");
         }
     }
