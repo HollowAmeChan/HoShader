@@ -67,10 +67,15 @@ additive layer 在完整分层状态图实现前，不作为独立姿态加入�
 她尚未注册为正式场景 actor；完整 HGRP 材质 parity、挂件、MC1、IK / LookAt、Timeline 和
 特效时序仍是接口，Blender 预览只代表 BaseMap 连接证据。
 
-莱万汀 `chr_0016_laevat` 当前只有 `P_widget_laevat_01` widget 证据：27 个 stage 文件、23 个
-动作、三张 widget 贴图和独立 `LaevatainWidget.asset` / controller。它没有完整身体、角色材质
-或场景绑定，不能加入 `EndfieldViewerCharacter` 角色选择器；后续必须先取得身体模型、骨架和
-对应材质 / 特效证据，再建立正式角色合同。
+莱万汀 `chr_0016_laevat` 同时保留两条来源边界：`P_widget_laevat_01` 是 27 个 stage 文件、
+23 个动作、三张 widget 贴图的历史 widget 合同；新增的本地完整源集包含 `laevat.fbx`、独立
+`laevat_hairshadow.fbx`、12 个源材质和 44 张贴图。`EndfieldLaevatainFormalImport` 会把它们
+映射到唯一的 `ZMD_URP` Character shader，生成本地 prefab、Generic Avatar、controller 和
+`Laevatain.asset`；`EndfieldLaevatainSceneSetup` 再把角色以 `materialPreviewOnly` 方式加入同一
+正式场景，使用独立相机与真实动作。这个候选尚未取得自身捕获灯光 / 相机合同，因此 AO、DoF、
+Overlay、receiver、role/floor shadow、发影时序、MC1、IK/LookAt、Timeline、后期和整帧 parity
+仍保持未验证，不能按赛希的完整 native feature 角色处理。纯 CLI 源集审计和 Unity 导入报告分别
+位于 `TestResults/LaevatainIntegration/formal-source-audit.json` 与 `formal-import.json`。
 
 展示特效的原状态触发、PPtr、曲线与迁移流程见 [AnimationWorkflow](AnimationWorkflow.md#展示特效序列与原生粒子)。
 女管理员的正式场景目前只启用 `A_actor_endminf_ui_overview_start` 下的两个已审核变体：
