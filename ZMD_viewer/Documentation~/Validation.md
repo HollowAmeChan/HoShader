@@ -27,7 +27,7 @@ CLI/API 验证串行运行，不操作桌面、不建立工程副本。
 | Editor 集成 / Windows Build | 3 个官方 SceneTemplate、两角色已保存场景重开、missing scripts 0、只读环境绑定、Inspector 通过；Windows Build `Succeeded`，0 error / 4 warning；默认选赛希，两角色各 24 动作 | `TestResults/SeraphIntegration/Delivery2/editor-delivery.json`、`player-build.json` |
 | 独立 Windows Player 回归 | `ActorPlayer5` 通过；D3D11、两角色各 24 动作、1,402 个观察帧、角色切换和暂停/播放状态保持通过；Feature 当前帧执行，非空非粉色；`renderResourceWarnings=[]` | `TestResults/SeraphIntegration/ActorPlayer5/two-actor-player.json` |
 | 自然 Animator | 两角色各 24 动作，全部通过；1,398 个真实 PlayerLoop 帧；独立几何帧、活动相机隔离、角色下拉、暂停/播放返回状态通过；scene hash 不变 | `TestResults/ViewerActors/natural-animator.json` |
-| 特效时间轴接口 | 22 / 22 合成用例通过；首次激活、停用再激活、分数时间采样、倒放重算、独立 Unity 粒子参考、属性块保留 / 拒绝及非 Legacy 属性 clip 拒绝门禁通过 | `TestResults/SeraphIntegration/EffectTimeline6/effect-timeline-synthetic.json` |
+| 特效时间轴接口 | 26 / 26 合成用例通过；首次激活、停用再激活、分数时间采样、倒放重算、独立 Unity 粒子参考、属性块保留 / 拒绝、稀疏 cue、失败变体回滚、未准备 cue 的角色切换清理及非 Legacy 属性 clip 拒绝门禁通过 | `TestResults/SeraphIntegration/EffectTimelineCurrent/effect-timeline-synthetic.json` |
 | 局部原始展示特效 | 4 roots / 52 ParticleSystem / 46 MeshRenderer，98 个 renderer 完成绑定；67 / 67 材质、71 份原纹理；1 / 3 秒有 125 / 126 个可绘制粒子、有限位置及当前相机执行；总 A/B 变化 119,682 / 135,017 像素，particle-only 为 14,993 / 49,223 | `TestResults/SeraphIntegration/Effects3/effects-report.json` |
 | 特效扩展采样 | `Effects5b` 在 1 / 3 / 3.633333 / 3.666667 / 3.8 / 3.933333 秒全部 finite、当前相机执行；6 个新增材质逐一关断对照均有独立非零时刻，native2182 `M_fx_seraph_ui_overview_start_02` 在 3.666667 / 3.8 秒实际贡献 | `TestResults/SeraphIntegration/Effects5b/effects-report.json`；九点 `Effects4` 历史报告仍保留 |
 | 特效正式安装 | 四个 overview 根注册到正式 Viewer start 动作；4 cues、52 ParticleSystem、98 Renderer；保存重开、Legacy 曲线、camera stage 与 Feature 持久化通过 | `TestResults/SeraphIntegration/EffectsSceneSetup/scene-effect-setup.json` |
