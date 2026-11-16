@@ -28,6 +28,8 @@ CLI/API 验证串行运行，不操作桌面、不建立工程副本。
 | 独立 Windows Player 回归 | `ActorPlayer5` 通过；D3D11、两角色各 24 动作、1,402 个观察帧、角色切换和暂停/播放状态保持通过；Feature 当前帧执行，非空非粉色；`renderResourceWarnings=[]` | `TestResults/SeraphIntegration/ActorPlayer5/two-actor-player.json` |
 | 自然 Animator | 两角色各 24 动作，全部通过；1,398 个真实 PlayerLoop 帧；独立几何帧、活动相机隔离、角色下拉、暂停/播放返回状态通过；scene hash 不变 | `TestResults/ViewerActors/natural-animator.json` |
 | 特效时间轴接口 | 26 / 26 合成用例通过；首次激活、停用再激活、分数时间采样、倒放重算、独立 Unity 粒子参考、属性块保留 / 拒绝、稀疏 cue、失败变体回滚、未准备 cue 的角色切换清理及非 Legacy 属性 clip 拒绝门禁通过 | `TestResults/SeraphIntegration/EffectTimelineCurrent/effect-timeline-synthetic.json` |
+| 女管理员正式特效安装 | 双 overview cue 保存重开通过；`overview_03` / `overview_04` 精确 prefab 均绑定到同一 actor-local container，共 19 个 ParticleSystem / Renderer，Stage 与共享 Effect Feature 持久化通过 | `TestResults/ViewerSetup/EndministratorEffects/scene-effect-setup.json` |
+| 女管理员 overview04 实际播放 | `passed=true`；7 个动作时刻、3 个可见粒子时刻、11 份材质消融、源粒子延迟、暂停、回拖、动作切换和角色切换清理全部通过；D3D11 Feature 实际执行 | `TestResults/EndministratorEffects/PlaybackCurrent/endministrator-effect-playback.json` |
 | 局部原始展示特效 | 4 roots / 52 ParticleSystem / 46 MeshRenderer，98 个 renderer 完成绑定；67 / 67 材质、71 份原纹理；1 / 3 秒有 125 / 126 个可绘制粒子、有限位置及当前相机执行；总 A/B 变化 119,682 / 135,017 像素，particle-only 为 14,993 / 49,223 | `TestResults/SeraphIntegration/Effects3/effects-report.json` |
 | 特效扩展采样 | `Effects5b` 在 1 / 3 / 3.633333 / 3.666667 / 3.8 / 3.933333 秒全部 finite、当前相机执行；6 个新增材质逐一关断对照均有独立非零时刻，native2182 `M_fx_seraph_ui_overview_start_02` 在 3.666667 / 3.8 秒实际贡献 | `TestResults/SeraphIntegration/Effects5b/effects-report.json`；九点 `Effects4` 历史报告仍保留 |
 | 特效正式安装 | 四个 overview 根注册到正式 Viewer start 动作；4 cues、52 ParticleSystem、98 Renderer；保存重开、Legacy 曲线、camera stage 与 Feature 持久化通过 | `TestResults/SeraphIntegration/EffectsSceneSetup/scene-effect-setup.json` |
@@ -39,7 +41,9 @@ CLI/API 验证串行运行，不操作桌面、不建立工程副本。
 适配边界保留在报告中。最后重开时 `Camera.aspect` 是瞬态 getter；审核先确认已保存
 主体/相机/SourceOverview 图，再执行与正常启动相同的 viewport 投影初始化，FOV 35°、pose 零漂移。
 
-四个赛希 overview 根已注册为正常动作 cue；未知路径、原后处理、原 spawn-frame 挂接和 Shader 时钟相位仍未完成。
+四个赛希 overview 根已注册为正常动作 cue；女管理员 overview03 / overview04 已注册为互斥变体，
+当前真实播放审计覆盖 overview04，overview03 已完成安装与保存绑定检查，仍需单独的多时刻播放报告。
+未知路径、原后处理、原 spawn-frame 挂接和 Shader 时钟相位仍未完成。
 `renderParityVerified / fullSequenceVerified / actorAttachmentBasisVerified` 均保持 false。
 Effects1 的网格卡片虽有非零贡献但粒子为 0，保留为未通过粒子验收的前一轮；
 Effects2 增加独立粒子图像门禁；Effects3 扩展到观察域的五组变体及全部 67 份材质，
