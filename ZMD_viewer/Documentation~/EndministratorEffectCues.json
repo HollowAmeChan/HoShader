@@ -1,43 +1,1790 @@
 {
-  "schema": "zmd-endministrator-effect-cues-v1",
+  "schema": "zmd-endministrator-effect-cues-v3",
   "characterId": "chr_0003_endminf",
   "sourceBuild": "20261016_66da2b09",
-  "evidencePath": "D:/ZMD_unpack/work/viewer_endminf_20261116/effect-source-audit-20261116a/",
-  "evidenceSha256": "2D230376E24B8A0CD81A070856AF8ECB89F7A614B0E5BB0CD16AB6980DEEDB6C",
-  "roots": {
-    "overview": {
+  "sources": [
+    {
+      "kind": "body-controller",
+      "path": "D:\\ZMD_unpack\\work\\viewer_endminf_20261116\\effect-source-audit-20261116a\\prefab-evidence.json",
+      "sha256": "2d230376e24b8a0cd81a070856af8ecb89f7a614b0e5bb0cd16ab6980deedb6c"
+    },
+    {
+      "kind": "effect-closure",
+      "path": "D:\\ZMD_unpack\\work\\viewer_endminf_20261116\\overview-fx-evidence-v2\\prefab-evidence.json",
+      "sha256": "2a127e0939e1114ebe904e80fbf154dbcf3cb7b7afac6d19cda1482563f2ff23"
+    },
+    {
+      "kind": "effect-closure",
+      "path": "D:\\ZMD_unpack\\work\\viewer_endminf_20261116\\exact-runtime-keys-20261116\\full-cue-evidence\\prefab-evidence.json",
+      "sha256": "46d412b936744ad0997af9caacf383ecf95d8985ae15d084f0f9da3818bec7f2"
+    }
+  ],
+  "controllerIdentity": "CAB-52b0cb05f03ae0f56d2d4a7774b88bd0:2459221208655430264",
+  "roots": [
+    {
       "name": "P_actor_endminf_ui_overview_01_effect",
+      "identity": "CAB-dc377ea17d4893851efe84904ad6c53a:1490771430258185974",
+      "bundle": "6dd451da8aec4a15fe552db7.ab",
+      "containers": [
+        "assets/beyond/dynamicassets/gameplay/effects/prefabs/p_actor_endminf_ui_overview_01_effect.prefab"
+      ],
+      "evidenceSourceHashes": [
+        "2a127e0939e1114ebe904e80fbf154dbcf3cb7b7afac6d19cda1482563f2ff23"
+      ],
       "nodes": 43,
-      "particleSystems": 31,
-      "particleRenderers": 31,
-      "meshRenderers": 3,
-      "animators": 2,
-      "effectAnimation": {
-        "start": "P_actor_endminf_ui_overview_01",
-        "loop": null,
-        "end": null
+      "components": {
+        "MonoBehaviour": 7,
+        "Animator": 2,
+        "ParticleSystem": 31,
+        "ParticleSystemRenderer": 31,
+        "MeshFilter": 3,
+        "MeshRenderer": 3
+      },
+      "scripts": {
+        "Beyond.Gameplay.EffectSetting": 3,
+        "Beyond.Gameplay.EffectAnimation": 1,
+        "HG.Rendering.Runtime.VFXTrailRenderer": 3
+      },
+      "settings": [
+        {
+          "path": "",
+          "identity": "CAB-dc377ea17d4893851efe84904ad6c53a:-5904245289474582794",
+          "isLoop": 0,
+          "duration": 9,
+          "randomDelay": 0,
+          "delay": 0,
+          "range": {
+            "x": 0,
+            "y": 0
+          },
+          "fadeoutTime": 0,
+          "timeScaleMode": 0,
+          "followMoveAnimPlaybackSpeed": 0,
+          "autoFade": 0,
+          "startFadeTime": 0,
+          "endFadeTime": 0
+        },
+        {
+          "path": "effect_01/Dummy002/P_endminf_ui_overview_01_rock_01",
+          "identity": "CAB-dc377ea17d4893851efe84904ad6c53a:2733374853418784502",
+          "isLoop": 0,
+          "duration": 4,
+          "randomDelay": 0,
+          "delay": 0,
+          "range": {
+            "x": 0,
+            "y": 0
+          },
+          "fadeoutTime": 0,
+          "timeScaleMode": 0,
+          "followMoveAnimPlaybackSpeed": 0,
+          "autoFade": 0,
+          "startFadeTime": 0,
+          "endFadeTime": 0
+        },
+        {
+          "path": "effect_01/Dummy003/P_endminf_ui_overview_01_rock_02",
+          "identity": "CAB-dc377ea17d4893851efe84904ad6c53a:-823419917865511178",
+          "isLoop": 0,
+          "duration": 4,
+          "randomDelay": 0,
+          "delay": 0,
+          "range": {
+            "x": 0,
+            "y": 0
+          },
+          "fadeoutTime": 0,
+          "timeScaleMode": 0,
+          "followMoveAnimPlaybackSpeed": 0,
+          "autoFade": 0,
+          "startFadeTime": 0,
+          "endFadeTime": 0
+        }
+      ],
+      "materials": 18,
+      "effectAnimations": [
+        {
+          "path": "",
+          "identity": "CAB-dc377ea17d4893851efe84904ad6c53a:-6264684542840072458",
+          "startAnimationClip": {
+            "key": "CAB-dc377ea17d4893851efe84904ad6c53a:-6417467798903442859",
+            "cab": "CAB-dc377ea17d4893851efe84904ad6c53a",
+            "pathId": "-6417467798903442859",
+            "type": "AnimationClip",
+            "classId": 74,
+            "name": "P_actor_endminf_ui_overview_01",
+            "bundle": "6dd451da8aec4a15fe552db7.ab"
+          },
+          "loopAnimationClip": null,
+          "endAnimationClip": null
+        }
+      ],
+      "animators": [
+        {
+          "path": "",
+          "identity": "CAB-dc377ea17d4893851efe84904ad6c53a:-191834467591842058",
+          "controllers": [],
+          "clips": []
+        },
+        {
+          "path": "effect_01",
+          "identity": "CAB-dc377ea17d4893851efe84904ad6c53a:2284247061698647798",
+          "controllers": [
+            {
+              "key": "CAB-51dca2be082b56f5b8a74c222833cda4:-4527183498941659460",
+              "cab": "CAB-51dca2be082b56f5b8a74c222833cda4",
+              "pathId": "-4527183498941659460",
+              "type": "AnimatorController",
+              "classId": 91,
+              "name": "P_actor_endminf_ui_overview_01",
+              "bundle": "1ff916aeadf1e66333cf4828.ab"
+            }
+          ],
+          "clips": [
+            {
+              "key": "CAB-1ea5370161ccb9d09538c00dba506ab8:-7994037904239017215",
+              "cab": "CAB-1ea5370161ccb9d09538c00dba506ab8",
+              "pathId": "-7994037904239017215",
+              "type": "AnimationClip",
+              "classId": 74,
+              "name": "A_actor_endminf_ui_overview_02",
+              "bundle": "a351bfa3da82be126609da47.ab"
+            }
+          ]
+        }
+      ],
+      "shaders": {
+        "HGRP/Effect/VFXBaseV2": 16,
+        "HGRP/Effect/VFXRefract": 1,
+        "HGRP/LitEffect": 1
+      },
+      "variants": {
+        "HGRP/Effect/VFXBaseV2 | _USE_SOFTBLEND": 6,
+        "HGRP/Effect/VFXRefract | _USE_BLEND,_USE_RBOFFSET,_USE_RGBOFFSET": 1,
+        "HGRP/Effect/VFXBaseV2 | _USE_FRESNEL,_USE_SOFTBLEND": 2,
+        "HGRP/Effect/VFXBaseV2 | _SAMPLE_TEX0,_SAMPLE_TEX1,_SAMPLE_TEX2,_SAMPLE_TEX3,_USE_POLARUV,_USE_SCREENUV": 1,
+        "HGRP/Effect/VFXBaseV2 | ": 3,
+        "HGRP/Effect/VFXBaseV2 | _SAMPLE_TEX0": 3,
+        "HGRP/Effect/VFXBaseV2 | _SAMPLE_TEX0,_USE_POLARUV,_USE_SCREENUV": 1,
+        "HGRP/LitEffect | _PARALLAX_MAP": 1
+      },
+      "migrationStatus": "not-staged",
+      "viewerRegistered": false,
+      "referencedByRecoveredBodyStates": false,
+      "duplicateRelativePaths": {}
+    },
+    {
+      "name": "P_fxbat_endminf_relax_sp_03",
+      "identity": "CAB-e58bca2336dba29c41484005ab0ff503:4524361962887093559",
+      "bundle": "bd3739da5e94f2523302ec70.ab",
+      "containers": [
+        "assets/beyond/dynamicassets/gameplay/effects/prefabs/p_fxbat_endminf_relax_sp_03.prefab"
+      ],
+      "evidenceSourceHashes": [
+        "2a127e0939e1114ebe904e80fbf154dbcf3cb7b7afac6d19cda1482563f2ff23"
+      ],
+      "nodes": 26,
+      "components": {
+        "MonoBehaviour": 2,
+        "Animator": 2,
+        "ParticleSystem": 21,
+        "ParticleSystemRenderer": 21,
+        "MeshFilter": 1,
+        "MeshRenderer": 1
+      },
+      "scripts": {
+        "Beyond.Gameplay.EffectSetting": 1,
+        "Beyond.Gameplay.EffectAnimation": 1
+      },
+      "settings": [
+        {
+          "path": "",
+          "identity": "CAB-e58bca2336dba29c41484005ab0ff503:-2829245561693954761",
+          "isLoop": 0,
+          "duration": 15,
+          "randomDelay": 0,
+          "delay": 0,
+          "range": {
+            "x": 0,
+            "y": 0
+          },
+          "fadeoutTime": 0,
+          "timeScaleMode": 0,
+          "followMoveAnimPlaybackSpeed": 0,
+          "autoFade": 0,
+          "startFadeTime": 0,
+          "endFadeTime": 0
+        }
+      ],
+      "materials": 19,
+      "effectAnimations": [
+        {
+          "path": "",
+          "identity": "CAB-e58bca2336dba29c41484005ab0ff503:-4145633773946692297",
+          "startAnimationClip": {
+            "key": "CAB-d072fb8eb1fdcbb5aac67ee3ddca4fd8:-2484248401026373699",
+            "cab": "CAB-d072fb8eb1fdcbb5aac67ee3ddca4fd8",
+            "pathId": "-2484248401026373699",
+            "type": "AnimationClip",
+            "classId": 74,
+            "name": "A_fxbat_endminf_relax_sp_03",
+            "bundle": "cfa64a75f9df38c24f699702.ab"
+          },
+          "loopAnimationClip": null,
+          "endAnimationClip": null
+        }
+      ],
+      "animators": [
+        {
+          "path": "",
+          "identity": "CAB-e58bca2336dba29c41484005ab0ff503:5704123575586626871",
+          "controllers": [],
+          "clips": []
+        },
+        {
+          "path": "GameObject/SM_fx_rock_901",
+          "identity": "CAB-e58bca2336dba29c41484005ab0ff503:-2879738767469535945",
+          "controllers": [],
+          "clips": []
+        }
+      ],
+      "shaders": {
+        "HGRP/Effect/VFXBaseV2": 16,
+        "HGRP/Effect/VFXRefract": 1,
+        "HGRP/LitEffect": 2
+      },
+      "variants": {
+        "HGRP/Effect/VFXBaseV2 | _SAMPLE_TEX0": 3,
+        "HGRP/Effect/VFXBaseV2 | _USE_SOFTBLEND": 7,
+        "HGRP/Effect/VFXBaseV2 | _SAMPLE_TEX0,_USE_POLARUV,_USE_SCREENUV,_USE_SOFTBLEND": 1,
+        "HGRP/Effect/VFXBaseV2 | _SAMPLE_TEX0,_SAMPLE_TEX1,_USE_SOFTBLEND": 2,
+        "HGRP/Effect/VFXRefract | _USE_DISSOLVE": 1,
+        "HGRP/LitEffect | _EMISSIVE_MAP,_PARALLAX_MAP": 1,
+        "HGRP/LitEffect | _EMISSIVE_MAP,_PARALLAX_MAP,_UNLOAD_ROT_TEX,_VAT_SOFTBODY": 1,
+        "HGRP/Effect/VFXBaseV2 | _USE_FRESNEL": 1,
+        "HGRP/Effect/VFXBaseV2 | _SAMPLE_TEX0,_SAMPLE_TEX1,_SAMPLE_TEX2,_SAMPLE_TEX3": 1,
+        "HGRP/Effect/VFXBaseV2 | ": 1
+      },
+      "migrationStatus": "not-staged",
+      "viewerRegistered": false,
+      "referencedByRecoveredBodyStates": false,
+      "duplicateRelativePaths": {}
+    },
+    {
+      "name": "P_fxbat_endminf_relax_sp_03_ui",
+      "identity": "CAB-caa4edd80f53989bc6c87e30360cd607:1788213197451526748",
+      "bundle": "d5771f8aeb7db26d0a7b6267.ab",
+      "containers": [
+        "assets/beyond/dynamicassets/gameplay/effects/prefabs/p_fxbat_endminf_relax_sp_03_ui.prefab"
+      ],
+      "evidenceSourceHashes": [
+        "46d412b936744ad0997af9caacf383ecf95d8985ae15d084f0f9da3818bec7f2"
+      ],
+      "nodes": 26,
+      "components": {
+        "MonoBehaviour": 2,
+        "Animator": 2,
+        "ParticleSystem": 21,
+        "ParticleSystemRenderer": 21,
+        "MeshFilter": 1,
+        "MeshRenderer": 1
+      },
+      "scripts": {
+        "Beyond.Gameplay.EffectSetting": 1,
+        "Beyond.Gameplay.EffectAnimation": 1
+      },
+      "settings": [
+        {
+          "path": "",
+          "identity": "CAB-caa4edd80f53989bc6c87e30360cd607:-6442637889055980964",
+          "isLoop": 0,
+          "duration": 15,
+          "randomDelay": 0,
+          "delay": 1,
+          "range": {
+            "x": 0,
+            "y": 0
+          },
+          "fadeoutTime": 0,
+          "timeScaleMode": 0,
+          "followMoveAnimPlaybackSpeed": 0,
+          "autoFade": 0,
+          "startFadeTime": 0,
+          "endFadeTime": 0
+        }
+      ],
+      "materials": 22,
+      "effectAnimations": [
+        {
+          "path": "",
+          "identity": "CAB-caa4edd80f53989bc6c87e30360cd607:7728573913651446364",
+          "startAnimationClip": {
+            "key": "CAB-d072fb8eb1fdcbb5aac67ee3ddca4fd8:-2484248401026373699",
+            "cab": "CAB-d072fb8eb1fdcbb5aac67ee3ddca4fd8",
+            "pathId": "-2484248401026373699",
+            "type": "AnimationClip",
+            "classId": 74,
+            "name": "A_fxbat_endminf_relax_sp_03",
+            "bundle": "cfa64a75f9df38c24f699702.ab"
+          },
+          "loopAnimationClip": null,
+          "endAnimationClip": null
+        }
+      ],
+      "animators": [
+        {
+          "path": "",
+          "identity": "CAB-caa4edd80f53989bc6c87e30360cd607:-171799660976045476",
+          "controllers": [],
+          "clips": []
+        },
+        {
+          "path": "GameObject/SM_fx_rock_901",
+          "identity": "CAB-caa4edd80f53989bc6c87e30360cd607:715694009354125916",
+          "controllers": [],
+          "clips": []
+        }
+      ],
+      "shaders": {
+        "HGRP/Effect/VFXBaseV2": 17,
+        "HGRP/Effect/VFXRefract": 1,
+        "HGRP/LitEffect": 4
+      },
+      "variants": {
+        "HGRP/Effect/VFXBaseV2 | _USE_SOFTBLEND": 8,
+        "HGRP/Effect/VFXBaseV2 | _USE_FRESNEL": 1,
+        "HGRP/Effect/VFXBaseV2 | _SAMPLE_TEX0,_SAMPLE_TEX1,_USE_SOFTBLEND": 2,
+        "HGRP/Effect/VFXRefract | _USE_DISSOLVE": 1,
+        "HGRP/Effect/VFXBaseV2 | _SAMPLE_TEX0": 3,
+        "HGRP/Effect/VFXBaseV2 | _SAMPLE_TEX0,_SAMPLE_TEX1,_SAMPLE_TEX2,_SAMPLE_TEX3": 1,
+        "HGRP/Effect/VFXBaseV2 | ": 1,
+        "HGRP/LitEffect | _EMISSIVE_MAP,_PARALLAX_MAP": 3,
+        "HGRP/Effect/VFXBaseV2 | _SAMPLE_TEX0,_USE_POLARUV,_USE_SCREENUV,_USE_SOFTBLEND": 1,
+        "HGRP/LitEffect | _EMISSIVE_MAP,_PARALLAX_MAP,_UNLOAD_ROT_TEX,_VAT_SOFTBODY": 1
+      },
+      "migrationStatus": "not-staged",
+      "viewerRegistered": false,
+      "referencedByRecoveredBodyStates": true,
+      "duplicateRelativePaths": {}
+    },
+    {
+      "name": "P_fxui_endminm003_overview_01",
+      "identity": "CAB-72044df92f6ff49458941a0aad30ac4d:644358100928130169",
+      "bundle": "d9cb466fbaa9c126062487ab.ab",
+      "containers": [
+        "assets/beyond/dynamicassets/gameplay/effects/prefabs/p_fxui_endminm003_overview_01.prefab"
+      ],
+      "evidenceSourceHashes": [
+        "46d412b936744ad0997af9caacf383ecf95d8985ae15d084f0f9da3818bec7f2"
+      ],
+      "nodes": 58,
+      "components": {
+        "MonoBehaviour": 9,
+        "Animator": 4,
+        "ParticleSystem": 33,
+        "ParticleSystemRenderer": 33,
+        "MeshFilter": 3,
+        "MeshRenderer": 3,
+        "ParticleSystemForceField": 6
+      },
+      "scripts": {
+        "Beyond.Gameplay.EffectSetting": 3,
+        "Beyond.Gameplay.EffectAnimation": 1,
+        "HG.Rendering.Runtime.VFXTrailRenderer": 3,
+        "HG.Rendering.Runtime.VFXPPChromaticAberration": 1,
+        "HG.Rendering.Runtime.VFXPPRadialBlur": 1
+      },
+      "settings": [
+        {
+          "path": "",
+          "identity": "CAB-72044df92f6ff49458941a0aad30ac4d:-1276989992228393863",
+          "isLoop": 0,
+          "duration": 9,
+          "randomDelay": 0,
+          "delay": 0,
+          "range": {
+            "x": 0,
+            "y": 0
+          },
+          "fadeoutTime": 0,
+          "timeScaleMode": 0,
+          "followMoveAnimPlaybackSpeed": 0,
+          "autoFade": 0,
+          "startFadeTime": 0,
+          "endFadeTime": 0
+        },
+        {
+          "path": "effect_01/Dummy002/P_endminf_ui_overview_01_rock_01",
+          "identity": "CAB-72044df92f6ff49458941a0aad30ac4d:319942023280553081",
+          "isLoop": 0,
+          "duration": 4,
+          "randomDelay": 0,
+          "delay": 0,
+          "range": {
+            "x": 0,
+            "y": 0
+          },
+          "fadeoutTime": 0,
+          "timeScaleMode": 0,
+          "followMoveAnimPlaybackSpeed": 0,
+          "autoFade": 0,
+          "startFadeTime": 0,
+          "endFadeTime": 0
+        },
+        {
+          "path": "effect_01/Dummy003/P_endminf_ui_overview_01_rock_02",
+          "identity": "CAB-72044df92f6ff49458941a0aad30ac4d:-1638432011302048647",
+          "isLoop": 0,
+          "duration": 4,
+          "randomDelay": 0,
+          "delay": 0,
+          "range": {
+            "x": 0,
+            "y": 0
+          },
+          "fadeoutTime": 0,
+          "timeScaleMode": 0,
+          "followMoveAnimPlaybackSpeed": 0,
+          "autoFade": 0,
+          "startFadeTime": 0,
+          "endFadeTime": 0
+        }
+      ],
+      "materials": 11,
+      "effectAnimations": [
+        {
+          "path": "",
+          "identity": "CAB-72044df92f6ff49458941a0aad30ac4d:-3635073804346626951",
+          "startAnimationClip": {
+            "key": "CAB-72044df92f6ff49458941a0aad30ac4d:8413816528141668220",
+            "cab": "CAB-72044df92f6ff49458941a0aad30ac4d",
+            "pathId": "8413816528141668220",
+            "type": "AnimationClip",
+            "classId": 74,
+            "name": "A_fx_endminf_ui_overview_02",
+            "bundle": "d9cb466fbaa9c126062487ab.ab"
+          },
+          "loopAnimationClip": null,
+          "endAnimationClip": null
+        }
+      ],
+      "animators": [
+        {
+          "path": "",
+          "identity": "CAB-72044df92f6ff49458941a0aad30ac4d:-5644653936686109575",
+          "controllers": [],
+          "clips": []
+        },
+        {
+          "path": "effect_01",
+          "identity": "CAB-72044df92f6ff49458941a0aad30ac4d:2661878054592212089",
+          "controllers": [
+            {
+              "key": "CAB-51dca2be082b56f5b8a74c222833cda4:-4527183498941659460",
+              "cab": "CAB-51dca2be082b56f5b8a74c222833cda4",
+              "pathId": "-4527183498941659460",
+              "type": "AnimatorController",
+              "classId": 91,
+              "name": "P_actor_endminf_ui_overview_01",
+              "bundle": "1ff916aeadf1e66333cf4828.ab"
+            }
+          ],
+          "clips": [
+            {
+              "key": "CAB-1ea5370161ccb9d09538c00dba506ab8:-7994037904239017215",
+              "cab": "CAB-1ea5370161ccb9d09538c00dba506ab8",
+              "pathId": "-7994037904239017215",
+              "type": "AnimationClip",
+              "classId": 74,
+              "name": "A_actor_endminf_ui_overview_02",
+              "bundle": "a351bfa3da82be126609da47.ab"
+            }
+          ]
+        },
+        {
+          "path": "effect_nanguan",
+          "identity": "CAB-72044df92f6ff49458941a0aad30ac4d:-6448476594627384199",
+          "controllers": [
+            {
+              "key": "CAB-72044df92f6ff49458941a0aad30ac4d:-1701034008672764552",
+              "cab": "CAB-72044df92f6ff49458941a0aad30ac4d",
+              "pathId": "-1701034008672764552",
+              "type": "AnimatorController",
+              "classId": 91,
+              "name": "A_fx_endminf_ui_overview_04",
+              "bundle": "d9cb466fbaa9c126062487ab.ab"
+            }
+          ],
+          "clips": [
+            {
+              "key": "CAB-72044df92f6ff49458941a0aad30ac4d:-2625895420410042749",
+              "cab": "CAB-72044df92f6ff49458941a0aad30ac4d",
+              "pathId": "-2625895420410042749",
+              "type": "AnimationClip",
+              "classId": 74,
+              "name": "A_fx_endminf_ui_overview_04",
+              "bundle": "d9cb466fbaa9c126062487ab.ab"
+            }
+          ]
+        },
+        {
+          "path": "post (1)",
+          "identity": "CAB-72044df92f6ff49458941a0aad30ac4d:8042241180075781241",
+          "controllers": [],
+          "clips": []
+        }
+      ],
+      "shaders": {
+        "HGRP/Effect/VFXBaseV2": 9,
+        "HGRP/LitEffect": 2
+      },
+      "variants": {
+        "HGRP/Effect/VFXBaseV2 | _USE_SOFTBLEND": 4,
+        "HGRP/Effect/VFXBaseV2 | _SAMPLE_TEX0,_SAMPLE_TEX1": 2,
+        "HGRP/Effect/VFXBaseV2 | ": 2,
+        "HGRP/LitEffect | _PARALLAX_MAP": 2,
+        "HGRP/Effect/VFXBaseV2 | _SAMPLE_TEX0": 1
+      },
+      "migrationStatus": "not-staged",
+      "viewerRegistered": false,
+      "referencedByRecoveredBodyStates": true,
+      "duplicateRelativePaths": {
+        "effect_01/Dummy004/P_endminf_ui_overview_01_rock_03/Particle System (2)": 2
       }
     },
-    "relaxSp2": {
-      "name": "P_fxbat_endminf_relax_sp_03",
-      "nodes": 26,
-      "particleSystems": 21,
-      "particleRenderers": 21,
-      "meshRenderers": 1,
-      "animators": 2
+    {
+      "name": "P_fxui_endminm003_overview_02",
+      "identity": "CAB-e27c3ded749317d6e87d346c3cd1e4c3:7701914037140635122",
+      "bundle": "fce5d11790e27f41afa51c3e.ab",
+      "containers": [
+        "assets/beyond/dynamicassets/gameplay/effects/prefabs/p_fxui_endminm003_overview_02.prefab"
+      ],
+      "evidenceSourceHashes": [
+        "2a127e0939e1114ebe904e80fbf154dbcf3cb7b7afac6d19cda1482563f2ff23",
+        "46d412b936744ad0997af9caacf383ecf95d8985ae15d084f0f9da3818bec7f2"
+      ],
+      "nodes": 20,
+      "components": {
+        "MonoBehaviour": 2,
+        "Animator": 1,
+        "ParticleSystem": 18,
+        "ParticleSystemRenderer": 18
+      },
+      "scripts": {
+        "Beyond.Gameplay.EffectSetting": 1,
+        "Beyond.Gameplay.EffectAnimation": 1
+      },
+      "settings": [
+        {
+          "path": "",
+          "identity": "CAB-e27c3ded749317d6e87d346c3cd1e4c3:4609685821636853234",
+          "isLoop": 0,
+          "duration": 10,
+          "randomDelay": 0,
+          "delay": 0,
+          "range": {
+            "x": 0,
+            "y": 0
+          },
+          "fadeoutTime": 0,
+          "timeScaleMode": 0,
+          "followMoveAnimPlaybackSpeed": 0,
+          "autoFade": 0,
+          "startFadeTime": 0,
+          "endFadeTime": 0
+        }
+      ],
+      "materials": 18,
+      "effectAnimations": [
+        {
+          "path": "",
+          "identity": "CAB-e27c3ded749317d6e87d346c3cd1e4c3:-732389422409728526",
+          "startAnimationClip": {
+            "key": "CAB-e27c3ded749317d6e87d346c3cd1e4c3:8378992340436559080",
+            "cab": "CAB-e27c3ded749317d6e87d346c3cd1e4c3",
+            "pathId": "8378992340436559080",
+            "type": "AnimationClip",
+            "classId": 74,
+            "name": "A_fx_endminf_ui_overview_03",
+            "bundle": "fce5d11790e27f41afa51c3e.ab"
+          },
+          "loopAnimationClip": null,
+          "endAnimationClip": null
+        }
+      ],
+      "animators": [
+        {
+          "path": "",
+          "identity": "CAB-e27c3ded749317d6e87d346c3cd1e4c3:4503240569034685938",
+          "controllers": [],
+          "clips": []
+        }
+      ],
+      "shaders": {
+        "HGRP/Effect/VFXRefract": 2,
+        "HGRP/Effect/VFXBaseV2": 15,
+        "HGRP/LitEffect": 1
+      },
+      "variants": {
+        "HGRP/Effect/VFXRefract | _USE_BLEND,_USE_RBOFFSET,_USE_RGBOFFSET": 1,
+        "HGRP/Effect/VFXRefract | _USE_DISSOLVE": 1,
+        "HGRP/Effect/VFXBaseV2 | _USE_SOFTBLEND": 6,
+        "HGRP/LitEffect | _PARALLAX_MAP": 1,
+        "HGRP/Effect/VFXBaseV2 | _SAMPLE_TEX0": 3,
+        "HGRP/Effect/VFXBaseV2 | ": 1,
+        "HGRP/Effect/VFXBaseV2 | _SAMPLE_TEX0,_USE_POLARUV,_USE_SCREENUV": 1,
+        "HGRP/Effect/VFXBaseV2 | _SAMPLE_TEX0,_SAMPLE_TEX1,_SAMPLE_TEX2,_SAMPLE_TEX3,_USE_POLARUV,_USE_SCREENUV": 1,
+        "HGRP/Effect/VFXBaseV2 | _SAMPLE_TEX0,_SAMPLE_TEX1,_USE_SOFTBLEND": 1,
+        "HGRP/Effect/VFXBaseV2 | _USE_FRESNEL": 1,
+        "HGRP/Effect/VFXBaseV2 | _SAMPLE_TEX0,_SAMPLE_TEX1,_SAMPLE_TEX2,_SAMPLE_TEX3": 1
+      },
+      "migrationStatus": "not-staged",
+      "viewerRegistered": false,
+      "referencedByRecoveredBodyStates": true,
+      "duplicateRelativePaths": {
+        "all/hengxian (11)": 2
+      }
+    },
+    {
+      "name": "P_fxui_endminm003_overview_03",
+      "identity": "CAB-5eb203587bcaa0328a08de4960faeb59:6277198576094749248",
+      "bundle": "c16012ab6f7eb8b946b24ed8.ab",
+      "containers": [
+        "assets/beyond/dynamicassets/gameplay/effects/prefabs/p_fxui_endminm003_overview_03.prefab"
+      ],
+      "evidenceSourceHashes": [
+        "2a127e0939e1114ebe904e80fbf154dbcf3cb7b7afac6d19cda1482563f2ff23",
+        "46d412b936744ad0997af9caacf383ecf95d8985ae15d084f0f9da3818bec7f2"
+      ],
+      "nodes": 8,
+      "components": {
+        "MonoBehaviour": 1,
+        "ParticleSystem": 6,
+        "ParticleSystemRenderer": 6
+      },
+      "scripts": {
+        "Beyond.Gameplay.EffectSetting": 1
+      },
+      "settings": [
+        {
+          "path": "",
+          "identity": "CAB-5eb203587bcaa0328a08de4960faeb59:2053995046584853056",
+          "isLoop": 0,
+          "duration": 10,
+          "randomDelay": 0,
+          "delay": 0,
+          "range": {
+            "x": 0,
+            "y": 0
+          },
+          "fadeoutTime": 0,
+          "timeScaleMode": 0,
+          "followMoveAnimPlaybackSpeed": 0,
+          "autoFade": 0,
+          "startFadeTime": 0,
+          "endFadeTime": 0
+        }
+      ],
+      "materials": 6,
+      "effectAnimations": [],
+      "animators": [],
+      "shaders": {
+        "HGRP/Effect/VFXBaseV2": 5,
+        "HGRP/Effect/VFXRefract": 1
+      },
+      "variants": {
+        "HGRP/Effect/VFXBaseV2 | _USE_SOFTBLEND": 2,
+        "HGRP/Effect/VFXRefract | _USE_DISSOLVE": 1,
+        "HGRP/Effect/VFXBaseV2 | _SAMPLE_TEX0,_SAMPLE_TEX1,_USE_POLARUV,_USE_SCREENUV": 1,
+        "HGRP/Effect/VFXBaseV2 | ": 1,
+        "HGRP/Effect/VFXBaseV2 | _SAMPLE_TEX0": 1
+      },
+      "migrationStatus": "not-staged",
+      "viewerRegistered": false,
+      "referencedByRecoveredBodyStates": true,
+      "duplicateRelativePaths": {}
+    },
+    {
+      "name": "P_fxui_endminm003_overview_04",
+      "identity": "CAB-7531196c6b7978a640fb61d6a93463b9:-3166230417407544182",
+      "bundle": "a5f2fe8e498bf90272cb1b58.ab",
+      "containers": [
+        "assets/beyond/dynamicassets/gameplay/effects/prefabs/p_fxui_endminm003_overview_04.prefab"
+      ],
+      "evidenceSourceHashes": [
+        "2a127e0939e1114ebe904e80fbf154dbcf3cb7b7afac6d19cda1482563f2ff23",
+        "46d412b936744ad0997af9caacf383ecf95d8985ae15d084f0f9da3818bec7f2"
+      ],
+      "nodes": 15,
+      "components": {
+        "MonoBehaviour": 1,
+        "ParticleSystem": 13,
+        "ParticleSystemRenderer": 13
+      },
+      "scripts": {
+        "Beyond.Gameplay.EffectSetting": 1
+      },
+      "settings": [
+        {
+          "path": "",
+          "identity": "CAB-7531196c6b7978a640fb61d6a93463b9:1363482931462534282",
+          "isLoop": 0,
+          "duration": 10,
+          "randomDelay": 0,
+          "delay": 0,
+          "range": {
+            "x": 0,
+            "y": 0
+          },
+          "fadeoutTime": 0,
+          "timeScaleMode": 0,
+          "followMoveAnimPlaybackSpeed": 0,
+          "autoFade": 0,
+          "startFadeTime": 0,
+          "endFadeTime": 0
+        }
+      ],
+      "materials": 11,
+      "effectAnimations": [],
+      "animators": [],
+      "shaders": {
+        "HGRP/Effect/VFXBaseV2": 11
+      },
+      "variants": {
+        "HGRP/Effect/VFXBaseV2 | _USE_SOFTBLEND": 7,
+        "HGRP/Effect/VFXBaseV2 | _SAMPLE_TEX0,_USE_POLARUV,_USE_SCREENUV": 2,
+        "HGRP/Effect/VFXBaseV2 | _SAMPLE_TEX0,_SAMPLE_TEX1,_SAMPLE_TEX2,_USE_VERTOFFSET": 1,
+        "HGRP/Effect/VFXBaseV2 | _SAMPLE_TEX0,_SAMPLE_TEX1": 1
+      },
+      "migrationStatus": "not-staged",
+      "viewerRegistered": false,
+      "referencedByRecoveredBodyStates": true,
+      "duplicateRelativePaths": {
+        "1/hengxian (11)": 2
+      }
+    },
+    {
+      "name": "P_fxui_endminm003_overview_05",
+      "identity": "CAB-19b70dd2e7df173de0c169d14a48bcce:6351746922811837513",
+      "bundle": "51231afe89dddeb6df11d337.ab",
+      "containers": [
+        "assets/beyond/dynamicassets/gameplay/effects/prefabs/p_fxui_endminm003_overview_05.prefab"
+      ],
+      "evidenceSourceHashes": [
+        "2a127e0939e1114ebe904e80fbf154dbcf3cb7b7afac6d19cda1482563f2ff23"
+      ],
+      "nodes": 20,
+      "components": {
+        "MonoBehaviour": 1,
+        "ParticleSystem": 18,
+        "ParticleSystemRenderer": 18
+      },
+      "scripts": {
+        "Beyond.Gameplay.EffectSetting": 1
+      },
+      "settings": [
+        {
+          "path": "",
+          "identity": "CAB-19b70dd2e7df173de0c169d14a48bcce:-8617634109847745463",
+          "isLoop": 0,
+          "duration": 9,
+          "randomDelay": 0,
+          "delay": 4.2,
+          "range": {
+            "x": 0,
+            "y": 0
+          },
+          "fadeoutTime": 0,
+          "timeScaleMode": 0,
+          "followMoveAnimPlaybackSpeed": 0,
+          "autoFade": 0,
+          "startFadeTime": 0,
+          "endFadeTime": 0
+        }
+      ],
+      "materials": 18,
+      "effectAnimations": [],
+      "animators": [],
+      "shaders": {
+        "HGRP/Effect/VFXRefract": 2,
+        "HGRP/Effect/VFXBaseV2": 15,
+        "HGRP/LitEffect": 1
+      },
+      "variants": {
+        "HGRP/Effect/VFXRefract | _USE_BLEND,_USE_RBOFFSET,_USE_RGBOFFSET": 1,
+        "HGRP/Effect/VFXRefract | _USE_DISSOLVE": 1,
+        "HGRP/Effect/VFXBaseV2 | _USE_SOFTBLEND": 6,
+        "HGRP/LitEffect | _PARALLAX_MAP": 1,
+        "HGRP/Effect/VFXBaseV2 | _SAMPLE_TEX0": 3,
+        "HGRP/Effect/VFXBaseV2 | ": 1,
+        "HGRP/Effect/VFXBaseV2 | _SAMPLE_TEX0,_USE_POLARUV,_USE_SCREENUV": 1,
+        "HGRP/Effect/VFXBaseV2 | _SAMPLE_TEX0,_SAMPLE_TEX1,_SAMPLE_TEX2,_SAMPLE_TEX3,_USE_POLARUV,_USE_SCREENUV": 1,
+        "HGRP/Effect/VFXBaseV2 | _SAMPLE_TEX0,_SAMPLE_TEX1,_USE_SOFTBLEND": 1,
+        "HGRP/Effect/VFXBaseV2 | _USE_FRESNEL": 1,
+        "HGRP/Effect/VFXBaseV2 | _SAMPLE_TEX0,_SAMPLE_TEX1,_SAMPLE_TEX2,_SAMPLE_TEX3": 1
+      },
+      "migrationStatus": "not-staged",
+      "viewerRegistered": false,
+      "referencedByRecoveredBodyStates": false,
+      "duplicateRelativePaths": {
+        "all/hengxian (11)": 2
+      }
+    },
+    {
+      "name": "P_fxui_wpn_overview_end_01",
+      "identity": "CAB-15eec50df9d193b845bb07b8dea51b94:-5071319619640782493",
+      "bundle": "768df723149891e560c6f651.ab",
+      "containers": [
+        "assets/beyond/dynamicassets/gameplay/effects/prefabs/p_fxui_wpn_overview_end_01.prefab"
+      ],
+      "evidenceSourceHashes": [
+        "46d412b936744ad0997af9caacf383ecf95d8985ae15d084f0f9da3818bec7f2"
+      ],
+      "nodes": 4,
+      "components": {
+        "MonoBehaviour": 1,
+        "ParticleSystem": 3,
+        "ParticleSystemRenderer": 3
+      },
+      "scripts": {
+        "Beyond.Gameplay.EffectSetting": 1
+      },
+      "settings": [
+        {
+          "path": "",
+          "identity": "CAB-15eec50df9d193b845bb07b8dea51b94:-2352947564666056349",
+          "isLoop": 0,
+          "duration": 1.8,
+          "randomDelay": 0,
+          "delay": 2.25,
+          "range": {
+            "x": 0,
+            "y": 0
+          },
+          "fadeoutTime": 0,
+          "timeScaleMode": 0,
+          "followMoveAnimPlaybackSpeed": 0,
+          "autoFade": 1,
+          "startFadeTime": 0,
+          "endFadeTime": 1
+        }
+      ],
+      "materials": 3,
+      "effectAnimations": [],
+      "animators": [],
+      "shaders": {
+        "HGRP/Effect/VFXBaseV2": 3
+      },
+      "variants": {
+        "HGRP/Effect/VFXBaseV2 | _USE_FRESNEL": 2,
+        "HGRP/Effect/VFXBaseV2 | _SAMPLE_TEX0": 1
+      },
+      "migrationStatus": "not-staged",
+      "viewerRegistered": false,
+      "referencedByRecoveredBodyStates": true,
+      "duplicateRelativePaths": {}
+    },
+    {
+      "name": "P_fxui_wpn_overview_fromEquip_end_01",
+      "identity": "CAB-8b52b1b0be1f18d2f44ca8574be9450b:-4586364772493817853",
+      "bundle": "2b0fee3f9f6ea4ddeb160837.ab",
+      "containers": [
+        "assets/beyond/dynamicassets/gameplay/effects/prefabs/p_fxui_wpn_overview_fromequip_end_01.prefab"
+      ],
+      "evidenceSourceHashes": [
+        "46d412b936744ad0997af9caacf383ecf95d8985ae15d084f0f9da3818bec7f2"
+      ],
+      "nodes": 4,
+      "components": {
+        "MonoBehaviour": 1,
+        "ParticleSystem": 3,
+        "ParticleSystemRenderer": 3
+      },
+      "scripts": {
+        "Beyond.Gameplay.EffectSetting": 1
+      },
+      "settings": [
+        {
+          "path": "",
+          "identity": "CAB-8b52b1b0be1f18d2f44ca8574be9450b:7702934012931934211",
+          "isLoop": 0,
+          "duration": 1.8,
+          "randomDelay": 0,
+          "delay": 0.36,
+          "range": {
+            "x": 0,
+            "y": 0
+          },
+          "fadeoutTime": 0,
+          "timeScaleMode": 0,
+          "followMoveAnimPlaybackSpeed": 0,
+          "autoFade": 1,
+          "startFadeTime": 0,
+          "endFadeTime": 1
+        }
+      ],
+      "materials": 3,
+      "effectAnimations": [],
+      "animators": [],
+      "shaders": {
+        "HGRP/Effect/VFXBaseV2": 3
+      },
+      "variants": {
+        "HGRP/Effect/VFXBaseV2 | _USE_FRESNEL": 2,
+        "HGRP/Effect/VFXBaseV2 | _SAMPLE_TEX0": 1
+      },
+      "migrationStatus": "not-staged",
+      "viewerRegistered": false,
+      "referencedByRecoveredBodyStates": true,
+      "duplicateRelativePaths": {}
+    },
+    {
+      "name": "P_fxui_wpn_overview_start_01",
+      "identity": "CAB-d0b9b89b151ca3cf4866c56c2480d98a:8500756739565981402",
+      "bundle": "b5a501dfff75d6da5b12f5c0.ab",
+      "containers": [
+        "assets/beyond/dynamicassets/gameplay/effects/prefabs/p_fxui_wpn_overview_start_01.prefab"
+      ],
+      "evidenceSourceHashes": [
+        "46d412b936744ad0997af9caacf383ecf95d8985ae15d084f0f9da3818bec7f2"
+      ],
+      "nodes": 4,
+      "components": {
+        "MonoBehaviour": 1,
+        "ParticleSystem": 3,
+        "ParticleSystemRenderer": 3
+      },
+      "scripts": {
+        "Beyond.Gameplay.EffectSetting": 1
+      },
+      "settings": [
+        {
+          "path": "",
+          "identity": "CAB-d0b9b89b151ca3cf4866c56c2480d98a:2456921107911446234",
+          "isLoop": 0,
+          "duration": 1.8,
+          "randomDelay": 0,
+          "delay": 0.3,
+          "range": {
+            "x": 0,
+            "y": 0
+          },
+          "fadeoutTime": 0,
+          "timeScaleMode": 0,
+          "followMoveAnimPlaybackSpeed": 0,
+          "autoFade": 1,
+          "startFadeTime": 0,
+          "endFadeTime": 1
+        }
+      ],
+      "materials": 3,
+      "effectAnimations": [],
+      "animators": [],
+      "shaders": {
+        "HGRP/Effect/VFXBaseV2": 3
+      },
+      "variants": {
+        "HGRP/Effect/VFXBaseV2 | _USE_FRESNEL": 2,
+        "HGRP/Effect/VFXBaseV2 | _SAMPLE_TEX0": 1
+      },
+      "migrationStatus": "not-staged",
+      "viewerRegistered": false,
+      "referencedByRecoveredBodyStates": true,
+      "duplicateRelativePaths": {}
     }
-  },
-  "cues": [
-    { "previewState": "Base Layer.Overview.FromOveview", "effectNames": ["P_fxui_endminm003_overview_01", "P_fxui_endminm003_overview_02", "P_fxui_endminm003_overview_03", "P_fxui_endminm003_overview_04"], "mountPoint": "", "stationary": true, "followRotation": true, "finishWhenExit": true, "finishWhenTransition": false, "status": "source-audited-staging-required" },
-    { "previewState": "Base Layer.Relax.SP2", "effectNames": ["P_fxbat_endminf_relax_sp_03_ui"], "mountPoint": "", "stationary": true, "followRotation": true, "finishWhenExit": true, "finishWhenTransition": false, "status": "source-audited-staging-required" },
-    { "previewState": "Base Layer.Weapon.FromOverview", "effectNames": ["P_fxui_wpn_overview_start_01"], "mountPoint": "wep_L", "stationary": false, "followRotation": true, "finishWhenExit": false, "finishWhenTransition": false, "status": "weapon-interface-only" },
-    { "previewState": "Base Layer.Overview.FromWeapon", "effectNames": ["P_fxui_wpn_overview_end_01"], "mountPoint": "wep_L", "stationary": false, "followRotation": true, "finishWhenExit": true, "finishWhenTransition": false, "status": "weapon-interface-only" },
-    { "previewState": "Base Layer.Weapon.FromEquip", "effectNames": ["P_fxui_wpn_overview_start_01"], "mountPoint": "wep_L", "stationary": false, "followRotation": true, "finishWhenExit": false, "finishWhenTransition": false, "status": "weapon-interface-only" },
-    { "previewState": "Base Layer.Equip.FromWeapon", "effectNames": ["P_fxui_wpn_overview_fromEquip_end_01"], "mountPoint": "wep_L", "stationary": false, "followRotation": true, "finishWhenExit": false, "finishWhenTransition": false, "status": "weapon-interface-only" }
   ],
-  "boundaries": [
-    "Effect roots are not permanent actor children.",
-    "Original spawn timing, PPtr closure, shader time phase and imported attachment basis remain unverified.",
-    "No final render parity is claimed by this source audit."
-  ]
+  "cues": [
+    {
+      "sourceState": "Base Layer.Equip.FromWeapon",
+      "behaviourIdentity": "CAB-52b0cb05f03ae0f56d2d4a7774b88bd0:435482045000090232",
+      "effectName": "P_fxui_wpn_overview_fromEquip_end_01",
+      "isScreenFx": 0,
+      "mountPoint": "wep_L",
+      "finishWhenExit": 0,
+      "finishWhenTransition": 0,
+      "isStationaryPosition": 0,
+      "shouldFollowScale": 0,
+      "shouldFollowRotation": 1,
+      "shouldFollowMainObjRotation": 0,
+      "exactPrefabIdentity": "CAB-8b52b1b0be1f18d2f44ca8574be9450b:-4586364772493817853",
+      "viewerRegistered": false,
+      "status": "source-closure-available-not-staged"
+    },
+    {
+      "sourceState": "Base Layer.Weapon.FromEquip",
+      "behaviourIdentity": "CAB-52b0cb05f03ae0f56d2d4a7774b88bd0:4171613116016329336",
+      "effectName": "P_fxui_wpn_overview_start_01",
+      "isScreenFx": 0,
+      "mountPoint": "wep_L",
+      "finishWhenExit": 0,
+      "finishWhenTransition": 0,
+      "isStationaryPosition": 0,
+      "shouldFollowScale": 0,
+      "shouldFollowRotation": 1,
+      "shouldFollowMainObjRotation": 0,
+      "exactPrefabIdentity": "CAB-d0b9b89b151ca3cf4866c56c2480d98a:8500756739565981402",
+      "viewerRegistered": false,
+      "status": "source-closure-available-not-staged"
+    },
+    {
+      "sourceState": "Base Layer.Overview.FromOveview",
+      "behaviourIdentity": "CAB-52b0cb05f03ae0f56d2d4a7774b88bd0:-5549677297504648584",
+      "effectName": "P_fxui_endminm003_overview_01",
+      "isScreenFx": 0,
+      "mountPoint": "",
+      "finishWhenExit": 1,
+      "finishWhenTransition": 0,
+      "isStationaryPosition": 1,
+      "shouldFollowScale": 0,
+      "shouldFollowRotation": 1,
+      "shouldFollowMainObjRotation": 0,
+      "exactPrefabIdentity": "CAB-72044df92f6ff49458941a0aad30ac4d:644358100928130169",
+      "viewerRegistered": false,
+      "status": "source-closure-available-not-staged"
+    },
+    {
+      "sourceState": "Base Layer.Overview.FromOveview",
+      "behaviourIdentity": "CAB-52b0cb05f03ae0f56d2d4a7774b88bd0:-5549677297504648584",
+      "effectName": "P_fxui_endminm003_overview_02",
+      "isScreenFx": 0,
+      "mountPoint": "",
+      "finishWhenExit": 1,
+      "finishWhenTransition": 0,
+      "isStationaryPosition": 1,
+      "shouldFollowScale": 0,
+      "shouldFollowRotation": 1,
+      "shouldFollowMainObjRotation": 0,
+      "exactPrefabIdentity": "CAB-e27c3ded749317d6e87d346c3cd1e4c3:7701914037140635122",
+      "viewerRegistered": false,
+      "status": "source-closure-available-not-staged"
+    },
+    {
+      "sourceState": "Base Layer.Overview.FromOveview",
+      "behaviourIdentity": "CAB-52b0cb05f03ae0f56d2d4a7774b88bd0:-5549677297504648584",
+      "effectName": "P_fxui_endminm003_overview_03",
+      "isScreenFx": 0,
+      "mountPoint": "",
+      "finishWhenExit": 1,
+      "finishWhenTransition": 0,
+      "isStationaryPosition": 1,
+      "shouldFollowScale": 0,
+      "shouldFollowRotation": 1,
+      "shouldFollowMainObjRotation": 0,
+      "exactPrefabIdentity": "CAB-5eb203587bcaa0328a08de4960faeb59:6277198576094749248",
+      "viewerRegistered": false,
+      "status": "source-closure-available-not-staged"
+    },
+    {
+      "sourceState": "Base Layer.Overview.FromOveview",
+      "behaviourIdentity": "CAB-52b0cb05f03ae0f56d2d4a7774b88bd0:-5549677297504648584",
+      "effectName": "P_fxui_endminm003_overview_04",
+      "isScreenFx": 0,
+      "mountPoint": "",
+      "finishWhenExit": 1,
+      "finishWhenTransition": 0,
+      "isStationaryPosition": 1,
+      "shouldFollowScale": 0,
+      "shouldFollowRotation": 1,
+      "shouldFollowMainObjRotation": 0,
+      "exactPrefabIdentity": "CAB-7531196c6b7978a640fb61d6a93463b9:-3166230417407544182",
+      "viewerRegistered": false,
+      "status": "source-closure-available-not-staged"
+    },
+    {
+      "sourceState": "Base Layer.Weapon.FromOverview",
+      "behaviourIdentity": "CAB-52b0cb05f03ae0f56d2d4a7774b88bd0:-1473833435519155592",
+      "effectName": "P_fxui_wpn_overview_start_01",
+      "isScreenFx": 0,
+      "mountPoint": "wep_L",
+      "finishWhenExit": 0,
+      "finishWhenTransition": 0,
+      "isStationaryPosition": 0,
+      "shouldFollowScale": 0,
+      "shouldFollowRotation": 1,
+      "shouldFollowMainObjRotation": 0,
+      "exactPrefabIdentity": "CAB-d0b9b89b151ca3cf4866c56c2480d98a:8500756739565981402",
+      "viewerRegistered": false,
+      "status": "source-closure-available-not-staged"
+    },
+    {
+      "sourceState": "Base Layer.Relax.SP2",
+      "behaviourIdentity": "CAB-52b0cb05f03ae0f56d2d4a7774b88bd0:-784264378376813960",
+      "effectName": "P_fxbat_endminf_relax_sp_03_ui",
+      "isScreenFx": 0,
+      "mountPoint": "",
+      "finishWhenExit": 1,
+      "finishWhenTransition": 0,
+      "isStationaryPosition": 0,
+      "shouldFollowScale": 0,
+      "shouldFollowRotation": 1,
+      "shouldFollowMainObjRotation": 0,
+      "exactPrefabIdentity": "CAB-caa4edd80f53989bc6c87e30360cd607:1788213197451526748",
+      "viewerRegistered": false,
+      "status": "source-closure-available-not-staged"
+    },
+    {
+      "sourceState": "Base Layer.Overview.FromWeapon",
+      "behaviourIdentity": "CAB-52b0cb05f03ae0f56d2d4a7774b88bd0:-3942770996414741896",
+      "effectName": "P_fxui_wpn_overview_end_01",
+      "isScreenFx": 0,
+      "mountPoint": "wep_L",
+      "finishWhenExit": 1,
+      "finishWhenTransition": 0,
+      "isStationaryPosition": 0,
+      "shouldFollowScale": 0,
+      "shouldFollowRotation": 1,
+      "shouldFollowMainObjRotation": 0,
+      "exactPrefabIdentity": "CAB-15eec50df9d193b845bb07b8dea51b94:-5071319619640782493",
+      "viewerRegistered": false,
+      "status": "source-closure-available-not-staged"
+    }
+  ],
+  "clips": [
+    {
+      "key": "CAB-1ea5370161ccb9d09538c00dba506ab8:-7994037904239017215",
+      "cab": "CAB-1ea5370161ccb9d09538c00dba506ab8",
+      "pathId": "-7994037904239017215",
+      "type": "AnimationClip",
+      "classId": 74,
+      "name": "A_actor_endminf_ui_overview_02",
+      "bundle": "a351bfa3da82be126609da47.ab",
+      "sampleRate": 60,
+      "startTime": 0,
+      "stopTime": 5.8833337,
+      "explicitCurveCounts": {
+        "m_RotationCurves": 0,
+        "m_CompressedRotationCurves": 0,
+        "m_EulerCurves": 0,
+        "m_PositionCurves": 0,
+        "m_ScaleCurves": 0,
+        "m_FloatCurves": 0,
+        "m_PPtrCurves": 0
+      },
+      "nullOrMissingCurveFields": [],
+      "genericBindings": [
+        {
+          "path": 4054261481,
+          "attribute": 1,
+          "script": {
+            "m_FileID": 0,
+            "m_PathID": 0
+          },
+          "typeID": 4,
+          "customType": 0,
+          "isPPtrCurve": 0
+        },
+        {
+          "path": 1875086154,
+          "attribute": 1,
+          "script": {
+            "m_FileID": 0,
+            "m_PathID": 0
+          },
+          "typeID": 4,
+          "customType": 0,
+          "isPPtrCurve": 0
+        },
+        {
+          "path": 2258644607,
+          "attribute": 1,
+          "script": {
+            "m_FileID": 0,
+            "m_PathID": 0
+          },
+          "typeID": 4,
+          "customType": 0,
+          "isPPtrCurve": 0
+        },
+        {
+          "path": 1875086154,
+          "attribute": 2,
+          "script": {
+            "m_FileID": 0,
+            "m_PathID": 0
+          },
+          "typeID": 4,
+          "customType": 0,
+          "isPPtrCurve": 0
+        },
+        {
+          "path": 2258644607,
+          "attribute": 2,
+          "script": {
+            "m_FileID": 0,
+            "m_PathID": 0
+          },
+          "typeID": 4,
+          "customType": 0,
+          "isPPtrCurve": 0
+        },
+        {
+          "path": 4054261481,
+          "attribute": 3,
+          "script": {
+            "m_FileID": 0,
+            "m_PathID": 0
+          },
+          "typeID": 4,
+          "customType": 0,
+          "isPPtrCurve": 0
+        },
+        {
+          "path": 1875086154,
+          "attribute": 3,
+          "script": {
+            "m_FileID": 0,
+            "m_PathID": 0
+          },
+          "typeID": 4,
+          "customType": 0,
+          "isPPtrCurve": 0
+        },
+        {
+          "path": 2258644607,
+          "attribute": 3,
+          "script": {
+            "m_FileID": 0,
+            "m_PathID": 0
+          },
+          "typeID": 4,
+          "customType": 0,
+          "isPPtrCurve": 0
+        },
+        {
+          "path": 4054261481,
+          "attribute": 2,
+          "script": {
+            "m_FileID": 0,
+            "m_PathID": 0
+          },
+          "typeID": 4,
+          "customType": 0,
+          "isPPtrCurve": 0
+        }
+      ],
+      "streamedCurveCount": 26,
+      "streamedDataWordCount": 7195,
+      "denseCurveCount": 0,
+      "denseFrameCount": 355,
+      "constantValueCount": 4,
+      "curveStatus": "serialized-source-only-not-decoded-or-staged",
+      "boundary": "Empty explicit arrays or null fields do not prove no animation. Packed generic/custom bindings require independent decoding and target resolution.",
+      "runtimeRootSourceReferences": [
+        {
+          "root": "P_fxui_endminm003_overview_01",
+          "path": "effect_01",
+          "source": "Animator.controller-clip-reference"
+        }
+      ]
+    },
+    {
+      "key": "CAB-72044df92f6ff49458941a0aad30ac4d:-2625895420410042749",
+      "cab": "CAB-72044df92f6ff49458941a0aad30ac4d",
+      "pathId": "-2625895420410042749",
+      "type": "AnimationClip",
+      "classId": 74,
+      "name": "A_fx_endminf_ui_overview_04",
+      "bundle": "d9cb466fbaa9c126062487ab.ab",
+      "sampleRate": 60,
+      "startTime": 0,
+      "stopTime": 4.366667,
+      "explicitCurveCounts": {
+        "m_RotationCurves": 0,
+        "m_CompressedRotationCurves": 0,
+        "m_EulerCurves": 0,
+        "m_PositionCurves": 0,
+        "m_ScaleCurves": 0,
+        "m_FloatCurves": 0,
+        "m_PPtrCurves": 0
+      },
+      "nullOrMissingCurveFields": [],
+      "genericBindings": [
+        {
+          "path": 1576424091,
+          "attribute": 1,
+          "script": {
+            "m_FileID": 0,
+            "m_PathID": 0
+          },
+          "typeID": 4,
+          "customType": 0,
+          "isPPtrCurve": 0
+        },
+        {
+          "path": 720462349,
+          "attribute": 1,
+          "script": {
+            "m_FileID": 0,
+            "m_PathID": 0
+          },
+          "typeID": 4,
+          "customType": 0,
+          "isPPtrCurve": 0
+        },
+        {
+          "path": 3029727150,
+          "attribute": 1,
+          "script": {
+            "m_FileID": 0,
+            "m_PathID": 0
+          },
+          "typeID": 4,
+          "customType": 0,
+          "isPPtrCurve": 0
+        },
+        {
+          "path": 3281176376,
+          "attribute": 1,
+          "script": {
+            "m_FileID": 0,
+            "m_PathID": 0
+          },
+          "typeID": 4,
+          "customType": 0,
+          "isPPtrCurve": 0
+        },
+        {
+          "path": 1576424091,
+          "attribute": 2,
+          "script": {
+            "m_FileID": 0,
+            "m_PathID": 0
+          },
+          "typeID": 4,
+          "customType": 0,
+          "isPPtrCurve": 0
+        },
+        {
+          "path": 720462349,
+          "attribute": 2,
+          "script": {
+            "m_FileID": 0,
+            "m_PathID": 0
+          },
+          "typeID": 4,
+          "customType": 0,
+          "isPPtrCurve": 0
+        },
+        {
+          "path": 3029727150,
+          "attribute": 2,
+          "script": {
+            "m_FileID": 0,
+            "m_PathID": 0
+          },
+          "typeID": 4,
+          "customType": 0,
+          "isPPtrCurve": 0
+        },
+        {
+          "path": 3281176376,
+          "attribute": 2,
+          "script": {
+            "m_FileID": 0,
+            "m_PathID": 0
+          },
+          "typeID": 4,
+          "customType": 0,
+          "isPPtrCurve": 0
+        }
+      ],
+      "streamedCurveCount": 12,
+      "streamedDataWordCount": 2290,
+      "denseCurveCount": 0,
+      "denseFrameCount": 92,
+      "constantValueCount": 16,
+      "curveStatus": "serialized-source-only-not-decoded-or-staged",
+      "boundary": "Empty explicit arrays or null fields do not prove no animation. Packed generic/custom bindings require independent decoding and target resolution.",
+      "runtimeRootSourceReferences": [
+        {
+          "root": "P_fxui_endminm003_overview_01",
+          "path": "effect_nanguan",
+          "source": "Animator.controller-clip-reference"
+        }
+      ]
+    },
+    {
+      "key": "CAB-72044df92f6ff49458941a0aad30ac4d:8413816528141668220",
+      "cab": "CAB-72044df92f6ff49458941a0aad30ac4d",
+      "pathId": "8413816528141668220",
+      "type": "AnimationClip",
+      "classId": 74,
+      "name": "A_fx_endminf_ui_overview_02",
+      "bundle": "d9cb466fbaa9c126062487ab.ab",
+      "sampleRate": 30,
+      "startTime": 0,
+      "stopTime": 4.6,
+      "explicitCurveCounts": {
+        "m_RotationCurves": 0,
+        "m_CompressedRotationCurves": 0,
+        "m_EulerCurves": 0,
+        "m_PositionCurves": 0,
+        "m_ScaleCurves": 0,
+        "m_FloatCurves": 0,
+        "m_PPtrCurves": 0
+      },
+      "nullOrMissingCurveFields": [],
+      "genericBindings": [
+        {
+          "path": 669740077,
+          "attribute": 2754484623,
+          "script": {
+            "m_FileID": 1,
+            "m_PathID": 6948449919205830506
+          },
+          "typeID": 114,
+          "customType": 0,
+          "isPPtrCurve": 0
+        },
+        {
+          "path": 669740077,
+          "attribute": 2754484623,
+          "script": {
+            "m_FileID": 1,
+            "m_PathID": 317588138045017993
+          },
+          "typeID": 114,
+          "customType": 0,
+          "isPPtrCurve": 0
+        },
+        {
+          "path": 669740077,
+          "attribute": 565374268,
+          "script": {
+            "m_FileID": 1,
+            "m_PathID": 317588138045017993
+          },
+          "typeID": 114,
+          "customType": 0,
+          "isPPtrCurve": 0
+        }
+      ],
+      "streamedCurveCount": 2,
+      "streamedDataWordCount": 74,
+      "denseCurveCount": 0,
+      "denseFrameCount": 140,
+      "constantValueCount": 1,
+      "curveStatus": "serialized-source-only-not-decoded-or-staged",
+      "boundary": "Empty explicit arrays or null fields do not prove no animation. Packed generic/custom bindings require independent decoding and target resolution.",
+      "runtimeRootSourceReferences": [
+        {
+          "root": "P_fxui_endminm003_overview_01",
+          "path": "",
+          "source": "EffectAnimation.startAnimationClip"
+        }
+      ]
+    },
+    {
+      "key": "CAB-d072fb8eb1fdcbb5aac67ee3ddca4fd8:-2484248401026373699",
+      "cab": "CAB-d072fb8eb1fdcbb5aac67ee3ddca4fd8",
+      "pathId": "-2484248401026373699",
+      "type": "AnimationClip",
+      "classId": 74,
+      "name": "A_fxbat_endminf_relax_sp_03",
+      "bundle": "cfa64a75f9df38c24f699702.ab",
+      "sampleRate": 30,
+      "startTime": 0,
+      "stopTime": 6.5,
+      "explicitCurveCounts": {
+        "m_RotationCurves": 0,
+        "m_CompressedRotationCurves": 0,
+        "m_EulerCurves": 0,
+        "m_PositionCurves": 0,
+        "m_ScaleCurves": 0,
+        "m_FloatCurves": 0,
+        "m_PPtrCurves": 0
+      },
+      "nullOrMissingCurveFields": [],
+      "genericBindings": [
+        {
+          "path": 905616040,
+          "attribute": 1,
+          "script": {
+            "m_FileID": 0,
+            "m_PathID": 0
+          },
+          "typeID": 4,
+          "customType": 0,
+          "isPPtrCurve": 0
+        },
+        {
+          "path": 385153371,
+          "attribute": 1,
+          "script": {
+            "m_FileID": 0,
+            "m_PathID": 0
+          },
+          "typeID": 4,
+          "customType": 0,
+          "isPPtrCurve": 0
+        },
+        {
+          "path": 4224034321,
+          "attribute": 2284710970,
+          "script": {
+            "m_FileID": 0,
+            "m_PathID": 0
+          },
+          "typeID": 23,
+          "customType": 22,
+          "isPPtrCurve": 0
+        },
+        {
+          "path": 4224034321,
+          "attribute": 2086281974,
+          "script": {
+            "m_FileID": 0,
+            "m_PathID": 0
+          },
+          "typeID": 1,
+          "customType": 0,
+          "isPPtrCurve": 0
+        }
+      ],
+      "streamedCurveCount": 8,
+      "streamedDataWordCount": 346,
+      "denseCurveCount": 0,
+      "denseFrameCount": 197,
+      "constantValueCount": 0,
+      "curveStatus": "serialized-source-only-not-decoded-or-staged",
+      "boundary": "Empty explicit arrays or null fields do not prove no animation. Packed generic/custom bindings require independent decoding and target resolution.",
+      "runtimeRootSourceReferences": [
+        {
+          "root": "P_fxbat_endminf_relax_sp_03_ui",
+          "path": "",
+          "source": "EffectAnimation.startAnimationClip"
+        }
+      ]
+    },
+    {
+      "key": "CAB-dc377ea17d4893851efe84904ad6c53a:-6417467798903442859",
+      "cab": "CAB-dc377ea17d4893851efe84904ad6c53a",
+      "pathId": "-6417467798903442859",
+      "type": "AnimationClip",
+      "classId": 74,
+      "name": "P_actor_endminf_ui_overview_01",
+      "bundle": "6dd451da8aec4a15fe552db7.ab",
+      "sampleRate": 30,
+      "startTime": 0,
+      "stopTime": 4.4666667,
+      "explicitCurveCounts": {
+        "m_RotationCurves": 0,
+        "m_CompressedRotationCurves": 0,
+        "m_EulerCurves": 0,
+        "m_PositionCurves": 0,
+        "m_ScaleCurves": 0,
+        "m_FloatCurves": 0,
+        "m_PPtrCurves": 0
+      },
+      "nullOrMissingCurveFields": [],
+      "genericBindings": [
+        {
+          "path": 3098961543,
+          "attribute": 2086281974,
+          "script": {
+            "m_FileID": 0,
+            "m_PathID": 0
+          },
+          "typeID": 1,
+          "customType": 0,
+          "isPPtrCurve": 0
+        },
+        {
+          "path": 2133607369,
+          "attribute": 2086281974,
+          "script": {
+            "m_FileID": 0,
+            "m_PathID": 0
+          },
+          "typeID": 1,
+          "customType": 0,
+          "isPPtrCurve": 0
+        },
+        {
+          "path": 56287725,
+          "attribute": 2086281974,
+          "script": {
+            "m_FileID": 0,
+            "m_PathID": 0
+          },
+          "typeID": 1,
+          "customType": 0,
+          "isPPtrCurve": 0
+        },
+        {
+          "path": 4149398674,
+          "attribute": 2086281974,
+          "script": {
+            "m_FileID": 0,
+            "m_PathID": 0
+          },
+          "typeID": 1,
+          "customType": 0,
+          "isPPtrCurve": 0
+        },
+        {
+          "path": 2614756952,
+          "attribute": 2086281974,
+          "script": {
+            "m_FileID": 0,
+            "m_PathID": 0
+          },
+          "typeID": 1,
+          "customType": 0,
+          "isPPtrCurve": 0
+        },
+        {
+          "path": 3573805014,
+          "attribute": 2086281974,
+          "script": {
+            "m_FileID": 0,
+            "m_PathID": 0
+          },
+          "typeID": 1,
+          "customType": 0,
+          "isPPtrCurve": 0
+        },
+        {
+          "path": 503012273,
+          "attribute": 2086281974,
+          "script": {
+            "m_FileID": 0,
+            "m_PathID": 0
+          },
+          "typeID": 1,
+          "customType": 0,
+          "isPPtrCurve": 0
+        },
+        {
+          "path": 2008443419,
+          "attribute": 2086281974,
+          "script": {
+            "m_FileID": 0,
+            "m_PathID": 0
+          },
+          "typeID": 1,
+          "customType": 0,
+          "isPPtrCurve": 0
+        },
+        {
+          "path": 76213972,
+          "attribute": 2086281974,
+          "script": {
+            "m_FileID": 0,
+            "m_PathID": 0
+          },
+          "typeID": 1,
+          "customType": 0,
+          "isPPtrCurve": 0
+        }
+      ],
+      "streamedCurveCount": 9,
+      "streamedDataWordCount": 145,
+      "denseCurveCount": 0,
+      "denseFrameCount": 136,
+      "constantValueCount": 0,
+      "curveStatus": "serialized-source-only-not-decoded-or-staged",
+      "boundary": "Empty explicit arrays or null fields do not prove no animation. Packed generic/custom bindings require independent decoding and target resolution.",
+      "runtimeRootSourceReferences": []
+    },
+    {
+      "key": "CAB-e27c3ded749317d6e87d346c3cd1e4c3:8378992340436559080",
+      "cab": "CAB-e27c3ded749317d6e87d346c3cd1e4c3",
+      "pathId": "8378992340436559080",
+      "type": "AnimationClip",
+      "classId": 74,
+      "name": "A_fx_endminf_ui_overview_03",
+      "bundle": "fce5d11790e27f41afa51c3e.ab",
+      "sampleRate": 30,
+      "startTime": 0,
+      "stopTime": 1.5,
+      "explicitCurveCounts": {
+        "m_RotationCurves": 0,
+        "m_CompressedRotationCurves": 0,
+        "m_EulerCurves": 0,
+        "m_PositionCurves": 0,
+        "m_ScaleCurves": 0,
+        "m_FloatCurves": 0,
+        "m_PPtrCurves": 0
+      },
+      "nullOrMissingCurveFields": [],
+      "genericBindings": [
+        {
+          "path": 1713794724,
+          "attribute": 2086281974,
+          "script": {
+            "m_FileID": 0,
+            "m_PathID": 0
+          },
+          "typeID": 1,
+          "customType": 0,
+          "isPPtrCurve": 0
+        },
+        {
+          "path": 3930948202,
+          "attribute": 2086281974,
+          "script": {
+            "m_FileID": 0,
+            "m_PathID": 0
+          },
+          "typeID": 1,
+          "customType": 0,
+          "isPPtrCurve": 0
+        },
+        {
+          "path": 3434436272,
+          "attribute": 2086281974,
+          "script": {
+            "m_FileID": 0,
+            "m_PathID": 0
+          },
+          "typeID": 1,
+          "customType": 0,
+          "isPPtrCurve": 0
+        },
+        {
+          "path": 2522297769,
+          "attribute": 2086281974,
+          "script": {
+            "m_FileID": 0,
+            "m_PathID": 0
+          },
+          "typeID": 1,
+          "customType": 0,
+          "isPPtrCurve": 0
+        },
+        {
+          "path": 3082954090,
+          "attribute": 2086281974,
+          "script": {
+            "m_FileID": 0,
+            "m_PathID": 0
+          },
+          "typeID": 1,
+          "customType": 0,
+          "isPPtrCurve": 0
+        }
+      ],
+      "streamedCurveCount": 5,
+      "streamedDataWordCount": 78,
+      "denseCurveCount": 0,
+      "denseFrameCount": 47,
+      "constantValueCount": 0,
+      "curveStatus": "serialized-source-only-not-decoded-or-staged",
+      "boundary": "Empty explicit arrays or null fields do not prove no animation. Packed generic/custom bindings require independent decoding and target resolution.",
+      "runtimeRootSourceReferences": [
+        {
+          "root": "P_fxui_endminm003_overview_02",
+          "path": "",
+          "source": "EffectAnimation.startAnimationClip"
+        }
+      ]
+    }
+  ],
+  "unresolvedPointersInLoadedClosure": [],
+  "missingCuePrefabs": [],
+  "missingRuntimeNames": [],
+  "migrationStatus": "not-staged",
+  "viewerRegistered": false,
+  "boundary": "Exact authored-container matching only. Closed pointers and runtime names prove source discovery, not decoded curves, migrated particles/materials, original post effects, source time/attachment parity or Viewer/Player rendering. Null/partial curve data remains explicit; no Endministrator cue is registered."
 }
