@@ -52,3 +52,15 @@ twist/helper-bone data. MC1 dynamics, IK/LookAt solving, Timeline orchestration,
 root-motion application and excluded effect-animation timing remain separate
 runtime inputs. A Yvonne preview must therefore expose attachment and feature
 interfaces and record which inputs are active in each evidence run.
+
+## Formal material-preview import
+
+`HoShader.ZMD.Viewer.Editor.EndfieldYvonneFormalImport` consumes the staged
+`model.fbx`, `material_properties.json`, exported `Textures/` payload and the
+selected `RawMotions/` clips. It publishes one `YvonneFormal.prefab`, a
+reproducible Generic Avatar, a local AnimatorController and the existing
+`Yvonne.asset` definition. FBX material aliases are explicit, and an import
+fails when any renderer slot cannot be resolved to one of the fourteen audited
+records. The `M_fx_yvonne_toppotential_01` renderer is disabled in this body
+preview while its material and texture contract remain recorded for the later
+effect pass.
