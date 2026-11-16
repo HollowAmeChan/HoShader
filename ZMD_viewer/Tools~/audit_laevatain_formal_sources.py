@@ -60,12 +60,12 @@ def material_contract(path: Path) -> dict:
 
 
 def audit(root: Path) -> dict:
-    materials = sorted((root / "SourceMaterials").glob("*.mat"))
+    materials = sorted((root / "SourceMaterials").glob("*.zmdmat"))
     textures = sorted((root / "SourceTextures").glob("*.png"))
     motions = sorted((root / "RawMotions").glob("*.anim"))
     missing = [name for name in EXPECTED_MODELS if not (root / name).is_file()]
-    missing.extend(sorted(f"SourceMaterials/{name}.mat" for name in EXPECTED_MATERIALS
-                          if not (root / "SourceMaterials" / f"{name}.mat").is_file()))
+    missing.extend(sorted(f"SourceMaterials/{name}.zmdmat" for name in EXPECTED_MATERIALS
+                          if not (root / "SourceMaterials" / f"{name}.zmdmat").is_file()))
     manifest_path = root / "motion-manifest.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.is_file() else {}
     expected_motion_count = int(manifest.get("selectedCount", 0))

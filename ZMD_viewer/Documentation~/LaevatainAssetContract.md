@@ -51,7 +51,12 @@ The local unpack workspace also contains a separate complete source set for
 `chr_0016_laevat`: `laevat.fbx`, `laevat_hairshadow.fbx`, twelve source
 materials, forty-four texture payloads and the same curated twenty-three
 original motion clips. These are staged under the ignored viewer project at
-`Assets/EndfieldLocal/Laevatain/` and are imported by
+`Assets/EndfieldLocal/Laevatain/`. Source material YAML is stored as `.zmdmat`
+so Unity does not try to import the reference project's unavailable
+`Endfield/Lit` shader; the formal importer reads that evidence and publishes
+new `ZMD_URP` materials.
+
+The source set is imported by
 `HoShader.ZMD.Viewer.Editor.EndfieldLaevatainFormalImport`.
 
 The importer converts serialized source texture and scalar properties into the

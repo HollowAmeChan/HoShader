@@ -32,6 +32,11 @@ namespace HoShader.ZMD.Viewer.Editor
         const string ControllerPath = Root + "/Laevatain.controller";
         const string ReportPath = "TestResults/LaevatainIntegration/formal-import.json";
         const string ShaderName = "HoShader/Endfield/URP/Character";
+        static readonly string[] ExpectedSourceMaterials = {
+            "Lavaet_Body", "Lavaet_Brow", "Lavaet_Cloth_01", "Lavaet_Cloth_02",
+            "Lavaet_Cloth_03", "Lavaet_Cloth_05", "Lavaet_EyeShadow", "Lavaet_Face",
+            "Lavaet_Hair", "Lavaet_HairShadow", "Lavaet_Iris", "Lavaet_Weapon"
+        };
 
         [Serializable] sealed class Report
         {
@@ -46,6 +51,7 @@ namespace HoShader.ZMD.Viewer.Editor
             public string[] targetMaterialPaths = Array.Empty<string>();
             public string[] motionBindingFailures = Array.Empty<string>();
             public string[] rendererMaterialBindings = Array.Empty<string>();
+            public string[] unmatchedMaterialSlots = Array.Empty<string>();
         }
 
         sealed class SourceMaterialData
@@ -82,12 +88,16 @@ namespace HoShader.ZMD.Viewer.Editor
                 report.hairShadowImported = hairShadow != null;
                 if (model == null || hairShadow == null) throw new InvalidDataException("Laevatain FBX import did not produce both model roots.");
 
-                var source = Directory.GetFiles(SourceMaterials, "*.mat", SearchOption.TopDirectoryOnly)
+                var source = Directory.GetFiles(SourceMaterials, "*.zmdmat", SearchOption.TopDirectoryOnly)
                     .OrderBy(path => path, StringComparer.OrdinalIgnoreCase)
                     .Select(ParseSourceMaterial).ToArray();
                 report.sourceMaterialCount = source.Length;
                 report.sourceMaterialNames = source.Select(m => m.name).ToArray();
-                if (source.Length < 8) throw new InvalidDataException("Expected the complete Laevatain source material set (at least 8 named materials).");
+                var expected = new HashSet<string>(ExpectedSourceMaterials, StringComparer.OrdinalIgnoreCase);
+                var actual = new HashSet<string>(report.sourceMaterialNames, StringComparer.OrdinalIgnoreCase);
+                if (source.Length != ExpectedSourceMaterials.Length || !expected.SetEquals(actual))
+                    throw new InvalidDataException("Expected exactly the audited twelve Laevatain source materials: "
+                        + string.Join(", ", ExpectedSourceMaterials));
                 Directory.CreateDirectory(TargetMaterials);
                 var targetPaths = new List<string>();
                 foreach (var item in source)
@@ -115,6 +125,7 @@ namespace HoShader.ZMD.Viewer.Editor
                 report.rendererCount = actor.GetComponentsInChildren<Renderer>(true).Length;
                 report.rendererMaterialBindings = rendererBindings.ToArray();
                 if (report.rendererCount == 0 || report.slotCount == 0) throw new InvalidDataException("Laevatain model contains no renderable material slots.");
+                if (report.unmatchedMaterialSlots.Length != 0) throw new InvalidDataException("Laevatain body material slots are unmatched: " + string.Join(", ", report.unmatchedMaterialSlots));
 
                 var animator = actor.GetComponent<Animator>() ?? actor.AddComponent<Animator>();
                 animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
@@ -138,15 +149,17 @@ namespace HoShader.ZMD.Viewer.Editor
                 var avatar = AvatarBuilder.BuildGenericAvatar(actor, "");
                 if (avatar == null || !avatar.isValid) throw new InvalidDataException("Laevatain model hierarchy did not produce a valid Generic Avatar.");
                 var avatarPath = Root + "/LaevatainAvatar.asset";
-                var savedAvatar = AssetDatabase.LoadAssetAtPath<Avatar>(avatarPath);
-                if (savedAvatar == null) { avatar.name = "Laevatain original hierarchy Generic"; AssetDatabase.CreateAsset(avatar, avatarPath); savedAvatar = avatar; }
-                else Object.DestroyImmediate(avatar);
-                animator.avatar = savedAvatar;
+                if (AssetDatabase.LoadAssetAtPath<Avatar>(avatarPath) != null) AssetDatabase.DeleteAsset(avatarPath);
+                avatar.name = "Laevatain original hierarchy Generic";
+                AssetDatabase.CreateAsset(avatar, avatarPath);
+                animator.avatar = avatar;
                 animator.runtimeAnimatorController = controller;
                 animator.applyRootMotion = false;
                 var hairShadowInstance = Object.Instantiate(hairShadow);
                 hairShadowInstance.name = "Laevatain hair shadow feature input";
                 BindMaterials(hairShadowInstance, materialMap, rendererBindings, report);
+                report.rendererMaterialBindings = rendererBindings.ToArray();
+                if (report.unmatchedMaterialSlots.Length != 0) throw new InvalidDataException("Laevatain hair-shadow material slots are unmatched: " + string.Join(", ", report.unmatchedMaterialSlots));
                 hairShadowInstance.SetActive(false);
                 var hairShadowPath = Root + "/LaevatainHairShadow.prefab";
                 PrefabUtility.SaveAsPrefabAsset(hairShadowInstance, hairShadowPath);
@@ -180,7 +193,7 @@ namespace HoShader.ZMD.Viewer.Editor
         static string[] RequiredFiles()
         {
             var files = new List<string> { SourceModel, HairShadowModel };
-            files.AddRange(Directory.Exists(SourceMaterials) ? Directory.GetFiles(SourceMaterials, "*.mat") : Array.Empty<string>());
+            files.AddRange(Directory.Exists(SourceMaterials) ? Directory.GetFiles(SourceMaterials, "*.zmdmat") : Array.Empty<string>());
             files.AddRange(Directory.Exists(SourceTextures) ? Directory.GetFiles(SourceTextures, "*.png") : Array.Empty<string>());
             files.AddRange(Directory.Exists(MotionRoot) ? Directory.GetFiles(MotionRoot, "*.anim") : Array.Empty<string>());
             return files.ToArray();
@@ -252,6 +265,7 @@ namespace HoShader.ZMD.Viewer.Editor
         static void BindMaterials(GameObject root, Dictionary<string, Material> materialMap,
             List<string> rendererBindings, Report report)
         {
+            var unmatched = new List<string>(report.unmatchedMaterialSlots ?? Array.Empty<string>());
             foreach (var renderer in root.GetComponentsInChildren<Renderer>(true))
             {
                 var slots = renderer.sharedMaterials ?? Array.Empty<Material>();
@@ -261,6 +275,7 @@ namespace HoShader.ZMD.Viewer.Editor
                     string sourceName = slots[i] != null ? slots[i].name : string.Empty;
                     string key = materialMap.Keys.FirstOrDefault(name => sourceName.IndexOf(name, StringComparison.OrdinalIgnoreCase) >= 0
                         || name.IndexOf(sourceName, StringComparison.OrdinalIgnoreCase) >= 0);
+                    if (key == null) unmatched.Add(root.name + "/" + renderer.name + "[" + i + "]=" + sourceName);
                     replacement[i] = key != null ? materialMap[key] : slots[i];
                     rendererBindings.Add(root.name + "/" + renderer.name + "[" + i + "]="
                         + (replacement[i] != null ? replacement[i].name : "<null>"));
@@ -268,6 +283,7 @@ namespace HoShader.ZMD.Viewer.Editor
                 renderer.sharedMaterials = replacement;
                 report.slotCount += replacement.Length;
             }
+            report.unmatchedMaterialSlots = unmatched.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
         }
 
         static List<EndfieldMotionEntry> ReadMotions(GameObject actor, Report report)
