@@ -42,6 +42,7 @@ namespace HoShader.ZMD.Viewer
         Button playButton;
         Slider timeline;
         DropdownField category;
+        DropdownField fxVariant;
         DropdownField characterPicker;
         DropdownField speed;
         TextField search;
@@ -82,6 +83,8 @@ namespace HoShader.ZMD.Viewer
             if (started && previous?.controls != null && Motion?.clip != null)
                 playbackStates[previous] = new PlaybackState { motion = Motion.id, time = NormalizedTime,
                     speed = previous.controls.playbackSpeed, paused = previous.controls.paused, loop = loop };
+            if (previous?.root != null)
+                previous.root.GetComponent<EndfieldEffectTimeline>()?.ClearForCharacterSwitch();
             selectedCharacter = index;
             var actor = Character;
             if (characterPicker != null && index < characterPicker.choices.Count)
@@ -314,6 +317,19 @@ namespace HoShader.ZMD.Viewer
             search.RegisterValueChangedCallback(e => { filter = e.newValue; RebuildMotionList(); }); sidebar.Add(search);
             category = new DropdownField("Category", new System.Collections.Generic.List<string> { "All" }, 0);
             category.RegisterValueChangedCallback(e => { group = e.newValue; RebuildMotionList(); }); sidebar.Add(category);
+            var effectTimeline = Character?.root?.GetComponent<EndfieldEffectTimeline>();
+            if (effectTimeline != null && effectTimeline.VariantIds.Length > 1)
+            {
+                fxVariant = new DropdownField("FX Variant", effectTimeline.VariantIds.ToList(), 0) { name = "fx-variant" };
+                fxVariant.RegisterValueChangedCallback(e =>
+                {
+                    var current = Character?.root?.GetComponent<EndfieldEffectTimeline>();
+                    if (current == null) return;
+                    int variant = Array.IndexOf(current.VariantIds, e.newValue);
+                    if (variant >= 0) current.SetVariant(variant);
+                });
+                sidebar.Add(fxVariant);
+            }
             countLabel = new Label("") { name = "motion-count" }; sidebar.Add(countLabel);
             var scroll = new ScrollView(ScrollViewMode.Vertical) { name = "motion-scroll" }; sidebar.Add(scroll); list = scroll.contentContainer;
 

@@ -55,7 +55,11 @@ Shader 色彩曲线保留 source gamma/HDR 插值后再转换，不在线性 key
 最大绝对误差 `9.536743e-7`；合成单 mip 测试不替代原整景、蒙皮或采样链验收。
 
 女管理员精确八根直接引用的 68 材质中，58 份 VFXBaseV2 已建立 12 组原程序合同；
-7 份 LitEffect、3 份 VFXRefract 继续 withheld。`oracle-v6-run1/results.json` 的
+7 份 LitEffect 已完成独立 surface/parallax/emissive 五 MRT 原 PS 对照，3 份
+VFXRefract 继续 withheld。LitEffect 对照的 `liteffect-surface-oracle-v1/results.json`
+包含 144 / 144 case、720 / 720 MRT 通过；它不等于生产材质接入、原 deferred
+lighting、VAT 顶点动画或整景验收。其绑定合同另明确记录 337 / 393 的隐式
+Emissive Fresnel cbuffer 字段没有序列化材质属性，不能伪造为 UI 参数。`oracle-v6-run1/results.json` 的
 83 个受控 GPU case 使用未修改原 PS DXBC 对照实际 production Core，覆盖这 58 份
 VFX 材质，最大绝对误差 `0.000126391649`，全部低于既定逐分量门槛
 `3e-4 + 3e-5 * abs(native)`。输入是合成单 mip 浮点纹理和受控常量，原 UV 使用

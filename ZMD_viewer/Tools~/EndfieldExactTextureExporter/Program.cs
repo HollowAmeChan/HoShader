@@ -53,8 +53,12 @@ foreach (var target in source.GetProperty("textures").EnumerateArray())
             if (stream.offset != 0 || stream.size != 0 || stream.path != "") throw new InvalidDataException("Inline image has a nonempty/unverified secondary stream.");
             resourcePath = stream.path; resourceOffset = stream.offset; resourceBytes = stream.size; emptyInlineStreamSuffix = true;
         }
-        if (reader.Position - oi.byteStart != oi.byteSize || mipsStripped != 0 || dimension != 2 || imageCount != 1 || platform.Length != 0 || colorSpace is not (0 or 1))
-            throw new InvalidDataException($"Unverified texture header: consumed={reader.Position - oi.byteStart}/{oi.byteSize}, stripped={mipsStripped}, dimension={dimension}, images={imageCount}, platformBytes={platform.Length}, colorSpace={colorSpace}.");
+        // image_data.GetData() below can seek the shared reader while lazily
+        // obtaining an inline payload. Freeze the independently verified header
+        // position here rather than reporting that later payload-reader seek.
+        long headerConsumed = reader.Position - oi.byteStart;
+        if (headerConsumed != oi.byteSize || mipsStripped != 0 || dimension != 2 || imageCount != 1 || platform.Length != 0 || colorSpace is not (0 or 1))
+            throw new InvalidDataException($"Unverified texture header: consumed={headerConsumed}/{oi.byteSize}, stripped={mipsStripped}, dimension={dimension}, images={imageCount}, platformBytes={platform.Length}, colorSpace={colorSpace}.");
         string format = ((TextureFormat)formatId).ToString();
         if (named.m_Name != texture.m_Name || width != texture.m_Width || height != texture.m_Height || mipCount != texture.m_MipCount || formatId != (int)texture.m_TextureFormat) throw new InvalidDataException("Independent header replay disagrees with decoded object.");
         byte[] raw = texture.image_data.GetData(); var mips = new List<object>(); int offset = 0;
@@ -80,7 +84,7 @@ foreach (var target in source.GetProperty("textures").EnumerateArray())
             headerExactObjectConsumption = true, filterMode = filter, anisoLevel = aniso, mipMapBias = mipBias, wrapModeU = wrapU, wrapModeV = wrapV, wrapModeW = wrapW,
             header = new { cab, pathId, width, height, completeImageSize, mipsStripped, formatId, mipCount, readable, preprocessed, ignoreLimit, streaming, priority, imageCount, dimension,
                 filter, aniso, mipBias, wrapU, wrapV, wrapW, group, lightmap, colorSpace, platformBytes = platform.Length, inlineBytes, emptyInlineStreamSuffix, resourcePath, resourceOffset, resourceBytes,
-                consumed = reader.Position - oi.byteStart, objectBytes = oi.byteSize, exactObjectConsumption = true } });
+                consumed = headerConsumed, objectBytes = oi.byteSize, exactObjectConsumption = true } });
     }
     catch (Exception error) { failures++; results.Add(new { identity, status = "failed", error = error.ToString() }); }
 }

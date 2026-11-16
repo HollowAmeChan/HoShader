@@ -17,17 +17,18 @@ namespace HoShader.ZMD.Viewer.Tests
         {
             public float normalized, motionSeconds, maximumDelta;
             public int frame, cues, particles, enabledRenderers, changedPixels, renderCount;
-            public bool finite, featureExecuted, expectedActive, sourceCurveValuesVerified;
+            public bool finite, featureExecuted, expectedActive, sourceCurveValuesVerified, sourceParticleInputsVerified, shaderClockVerified;
             public string image, status;
             public Vector3 curveLocalPosition, curveLocalScale;
             public float curveTextureOffsetY, curveTintAlpha;
         }
         [Serializable] sealed class Report
         {
-            public string schema = "zmd-viewer-effect-player-v1", utc, unity, api, characterId, scene, error;
+            public string schema = "zmd-viewer-effect-player-v1", utc, unity, api, characterId, scene, variant, error;
             public string boundary = "Saved scene, real Viewer controls, natural PlayerLoop and explicit current-camera HDR render requests. Visible FX contribution and transport integration do not certify original spawn basis, shader phase or full source sequence parity.";
             public bool passed, editor, apiOverride, naturalPlayback, loopRestarted, pausedStable, rewindStable, motionSwitchClears, characterSwitchClears, curveActivationChanged;
-            public int naturalFrames, naturalParticleFrames, nonzeroSamples, errorCount;
+            public bool propertyCurvesRequired, originalParticleDelayVerified;
+            public int expectedCueCount, naturalFrames, naturalParticleFrames, nonzeroSamples, errorCount;
             public List<Sample> samples = new List<Sample>();
             public List<string> errors = new List<string>();
         }
@@ -35,6 +36,9 @@ namespace HoShader.ZMD.Viewer.Tests
         string output;
         RenderTexture target;
         Texture2D hdr, png;
+        bool IsEndministrator => report.characterId == "chr_0003_endminf";
+        bool IsOverview03 => IsEndministrator && report.variant == "overview03";
+        string MotionId => IsEndministrator ? "A_actor_endminf_ui_overview_start" : "A_actor_seraph_ui_overview_start";
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Initialize()
@@ -50,8 +54,11 @@ namespace HoShader.ZMD.Viewer.Tests
             report = new Report { utc = DateTime.UtcNow.ToString("o"), unity = Application.unityVersion,
                 api = SystemInfo.graphicsDeviceType.ToString(), editor = Application.isEditor,
                 characterId = Argument(args, "--zmd-viewer-effects-character", "chr_0011_seraph"),
+                variant = Argument(args, "--zmd-viewer-effects-variant", "overview04"),
                 scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().path,
                 apiOverride = args.Any(a => a.StartsWith("-force-", StringComparison.OrdinalIgnoreCase) || a == "-nographics") };
+            report.propertyCurvesRequired = !IsEndministrator;
+            report.expectedCueCount = IsEndministrator ? 2 : 4;
             Directory.CreateDirectory(output);
             Application.logMessageReceived += OnLog;
             Application.runInBackground = true;
@@ -73,8 +80,10 @@ namespace HoShader.ZMD.Viewer.Tests
             (checks as IDisposable)?.Dispose();
             report.passed = string.IsNullOrEmpty(report.error) && report.errors.Count == 0 && report.naturalPlayback
                 && report.loopRestarted && report.pausedStable && report.rewindStable && report.motionSwitchClears
-                && report.characterSwitchClears && report.curveActivationChanged && report.nonzeroSamples >= 3 && report.samples.Count == 5
-                && report.samples.All(s => s.finite && s.featureExecuted && (s.expectedActive ? s.cues == 4 && s.sourceCurveValuesVerified : s.cues == 0));
+                && report.characterSwitchClears && (report.propertyCurvesRequired ? report.curveActivationChanged : report.originalParticleDelayVerified)
+                && report.nonzeroSamples >= 3 && report.samples.Count == (IsEndministrator ? 7 : 5)
+                && report.samples.All(s => s.finite && s.featureExecuted && s.shaderClockVerified && (s.expectedActive ? s.cues == 1
+                    && (report.propertyCurvesRequired ? s.sourceCurveValuesVerified : s.sourceParticleInputsVerified) : s.cues == 0));
             File.WriteAllText(Path.Combine(output, "effect-player.json"), JsonUtility.ToJson(report, true));
             Application.logMessageReceived -= OnLog;
             if (target != null) { target.Release(); Destroy(target); }
@@ -88,6 +97,7 @@ namespace HoShader.ZMD.Viewer.Tests
             for (int i = 0; i < 10; i++) yield return null;
             Need(!Application.isEditor && Application.platform == RuntimePlatform.WindowsPlayer, "Require a standalone Windows Player.");
             Need(report.api == "Direct3D11" && !report.apiOverride, "Require the saved D3D11 startup setting.");
+            Need(IsEndministrator || report.characterId == "chr_0011_seraph", "No audited effect probe profile for this character.");
             var viewer = FindFirstObjectByType<EndfieldViewerController>();
             Need(viewer != null && viewer.enabled, "Saved Viewer is missing.");
             int actorIndex = Array.FindIndex(viewer.characters, c => c?.definition?.characterId == report.characterId);
@@ -99,7 +109,13 @@ namespace HoShader.ZMD.Viewer.Tests
             var camera = actor.controls.previewCamera;
             var stage = camera.GetComponent<EndfieldEffectStage>();
             Need(binding != null && binding.IsValid && timeline != null && stage != null && stage.visualEnabled, "Persisted effect binding/stage is missing.");
-            int motion = Array.FindIndex(actor.definition.motions, m => m != null && m.id == "A_actor_seraph_ui_overview_start");
+            Need(timeline.cues.Length == report.expectedCueCount, "Saved cue count differs from this exact character profile.");
+            if (IsEndministrator)
+            {
+                int variantIndex = Array.IndexOf(timeline.VariantIds, report.variant);
+                Need(variantIndex >= 0 && timeline.SetVariant(variantIndex), "Saved Endministrator FX variant is unavailable: " + report.variant);
+            }
+            int motion = Array.FindIndex(actor.definition.motions, m => m != null && m.id == MotionId);
             Need(motion >= 0 && viewer.PlayMotion(motion), "Viewer could not play the effect body motion.");
             viewer.loop = true; viewer.SetSpeed(1f); viewer.SetPaused(false);
             float previous = actor.animator.GetCurrentAnimatorStateInfo(0).normalizedTime;
@@ -110,7 +126,7 @@ namespace HoShader.ZMD.Viewer.Tests
                 yield return null;
                 float now = actor.animator.GetCurrentAnimatorStateInfo(0).normalizedTime;
                 if (now + .1f < previous) report.loopRestarted = true;
-                if (timeline.ActiveCueCount == 4 && timeline.ActiveParticleCount > 0) report.naturalParticleFrames++;
+                if (timeline.ActiveCueCount == 1 && timeline.ActiveParticleCount > 0) report.naturalParticleFrames++;
                 previous = now;
             }
             report.naturalFrames = Time.frameCount - began;
@@ -121,7 +137,7 @@ namespace HoShader.ZMD.Viewer.Tests
             target.Create(); camera.targetTexture = target;
             hdr = new Texture2D(1280, 720, TextureFormat.RGBAFloat, false);
             png = new Texture2D(1280, 720, TextureFormat.RGBA32, false);
-            foreach (float normalized in new[] { .05f, .25f, .5f, .75f, .95f })
+            foreach (float normalized in IsEndministrator ? new[] { .1f, .4f, .5f, .6f, .7f, .8f, .95f } : new[] { .05f, .25f, .5f, .75f, .95f })
             {
                 viewer.Seek(normalized);
                 for (int i = 0; i < 3; i++) yield return null;
@@ -133,13 +149,17 @@ namespace HoShader.ZMD.Viewer.Tests
                 string filename = Path.Combine(output, "effect-" + label + ".png");
                 Save(filename);
                 var sample = new Sample { normalized = normalized, motionSeconds = normalized * actor.definition.motions[motion].clip.length,
-                    expectedActive = normalized * actor.definition.motions[motion].clip.length < timeline.cues[0].duration,
+                    expectedActive = normalized * actor.definition.motions[motion].clip.length < timeline.cues[IsOverview03 ? 1 : 0].duration,
                     frame = Time.frameCount, cues = timeline.ActiveCueCount,
                     particles = timeline.ActiveParticleCount, enabledRenderers = timeline.effectContainer.GetComponentsInChildren<Renderer>().Count(r => r.enabled),
                     renderCount = stage.ExecutedRenderCount, featureExecuted = stage.ExecutedRenderCount > before
                         && stage.LastExecutedFrame == Time.frameCount && stage.LastExecutedCameraInstanceId == camera.GetInstanceID(),
-                    image = filename, status = timeline.LastStatus, finite = on.All(Finite) };
-                if (sample.expectedActive) VerifySourceCurves(timeline, sample);
+                    image = filename, status = timeline.LastStatus, finite = on.All(Finite), shaderClockVerified = SourceClockMatches(timeline) };
+                if (sample.expectedActive)
+                {
+                    if (report.propertyCurvesRequired) VerifySourceCurves(timeline, sample);
+                    else sample.sourceParticleInputsVerified = IsOverview03 ? Overview03SourceInputs(timeline) : EndministratorSourceInputs(timeline);
+                }
                 stage.visualEnabled = false;
                 Render(camera); Render(camera);
                 Color[] off = Read(); Save(Path.Combine(output, "no-effect-" + label + ".png"));
@@ -154,6 +174,9 @@ namespace HoShader.ZMD.Viewer.Tests
                 report.samples.Add(sample); stage.visualEnabled = true;
             }
             report.curveActivationChanged = report.samples.Where(s => s.expectedActive).Select(s => s.enabledRenderers).Distinct().Count() > 1;
+            if (IsEndministrator && !IsOverview03) report.originalParticleDelayVerified = report.samples.Where(s => s.motionSeconds < 2.57f).All(s => s.particles == 0 && s.changedPixels == 0)
+                && report.samples.Count(s => s.motionSeconds >= 2.57f && s.particles > 0 && s.changedPixels > 8) >= 3;
+            if (IsOverview03) report.originalParticleDelayVerified = report.samples.Count(s => s.expectedActive && s.particles > 0 && s.changedPixels > 8) >= 3;
             viewer.Seek(.5f); for (int i = 0; i < 3; i++) yield return null;
             string half = ParticleState(timeline);
             for (int i = 0; i < 5; i++) yield return null;
@@ -165,16 +188,70 @@ namespace HoShader.ZMD.Viewer.Tests
             Need(other >= 0 && viewer.PlayMotion(other), "No alternative motion could be selected.");
             for (int i = 0; i < 3; i++) yield return null;
             report.motionSwitchClears = timeline.ActiveCueCount == 0 && timeline.cues.All(c => !c.root.activeSelf);
-            viewer.PlayMotion(motion); viewer.SetPaused(true); viewer.Seek(.5f);
+            Need(viewer.PlayMotion(motion), "Cannot restart effect motion before actor cleanup check.");
+            viewer.SetPaused(true); viewer.Seek(IsEndministrator ? .6f : .5f);
             for (int i = 0; i < 3; i++) yield return null;
+            Need(timeline.ActiveCueCount == 1 && timeline.ActiveParticleCount > 0,
+                "Actor cleanup check requires a live restarted effect, not an already empty timeline.");
             int otherActor = Array.FindIndex(viewer.characters, c => c != actor && c != null && c.IsAvailable);
             Need(otherActor >= 0 && viewer.SelectCharacter(otherActor), "Cannot verify actor switch cleanup.");
             yield return null;
-            report.characterSwitchClears = !actor.root.activeSelf && timeline.ActiveCueCount == 0 && timeline.cues.All(c => !c.root.activeSelf);
+            report.characterSwitchClears = !actor.root.activeInHierarchy && timeline.ActiveCueCount == 0 && timeline.cues.All(c => !c.root.activeInHierarchy);
             camera.targetTexture = null;
         }
 
         void Render(Camera camera) => RenderPipeline.SubmitRenderRequest(camera, new UniversalRenderPipeline.SingleCameraRequest { destination = target });
+        public static bool EndministratorSourceInputs(EndfieldEffectTimeline timeline)
+        {
+            // Independent constants from exact original PS -3912588250474548086.
+            // The source root has no property clip; no curve assertion is waived
+            // for Seraph by choosing this separate, explicitly named profile.
+            if (timeline?.cues == null || timeline.cues.Length == 0) return false;
+            var cue = timeline.cues.FirstOrDefault(c => c != null && c.previewEnabled && c.variantId == "overview04");
+            if (cue == null) return false;
+            if (cue.root == null || cue.root.name != "P_fxui_endminm003_overview_04" || cue.effectClip != null
+                || Mathf.Abs(cue.delay) > .00001f || Mathf.Abs(cue.duration - 10f) > .00001f) return false;
+            var node = cue.root.transform.Find("1/Particle System (1)");
+            var ps = node != null ? node.GetComponent<ParticleSystem>() : null;
+            var renderer = node != null ? node.GetComponent<ParticleSystemRenderer>() : null;
+            if (ps == null || renderer == null || renderer.mesh == null || renderer.mesh.vertexCount != 300) return false;
+            var main = ps.main;
+            return cue.root.GetComponentsInChildren<ParticleSystem>(true).Length == 13
+                && cue.root.GetComponentsInChildren<Renderer>(true).Length == 13
+                && main.startDelay.mode == ParticleSystemCurveMode.Constant && Mathf.Abs(main.startDelay.constant - 2.57f) < .00001f
+                && Mathf.Abs(main.duration - 5f) < .00001f && !main.loop
+                && main.startLifetime.mode == ParticleSystemCurveMode.Constant && Mathf.Abs(main.startLifetime.constant - 1.8f) < .00001f
+                && !ps.useAutoRandomSeed && ps.randomSeed == 5834u
+                && renderer.renderMode == ParticleSystemRenderMode.Mesh && renderer.mesh.normals.Length == 300
+                && cue.root.GetComponentsInChildren<Renderer>(true).All(r => r.sharedMaterials.All(m => m != null
+                    && m.shader != null && m.shader.name == "HoShader/Endfield/URP/Effect" && m.GetFloat("_EffectContractValid") > .5f));
+        }
+        public static bool Overview03SourceInputs(EndfieldEffectTimeline timeline)
+        {
+            if (timeline?.cues == null) return false;
+            var cue = timeline.cues.FirstOrDefault(c => c != null && c.previewEnabled && c.variantId == "overview03");
+            return cue != null && cue.root != null && cue.root.name == "P_fxui_endminm003_overview_03"
+                && cue.root.GetComponentsInChildren<ParticleSystem>(true).Length == 6
+                && cue.root.GetComponentsInChildren<Renderer>(true).Length == 6
+                && cue.root.GetComponentsInChildren<Renderer>(true).All(r => r.sharedMaterials.All(m => m != null && m.HasProperty("_EffectContractValid") && m.GetFloat("_EffectContractValid") > .5f));
+        }
+        public static bool SourceClockMatches(EndfieldEffectTimeline timeline)
+        {
+            if (timeline?.animator == null || timeline.cues == null) return false;
+            float normalized = timeline.animator.GetCurrentAnimatorStateInfo(0).normalizedTime;
+            var block = new MaterialPropertyBlock(); int id = Shader.PropertyToID("_EffectTime");
+            foreach (var cue in timeline.cues.Where(c => c != null && c.previewEnabled && c.root != null && c.root.activeSelf))
+            {
+                float progress = cue.motion.isLooping ? Mathf.Repeat(normalized, 1f) : Mathf.Clamp01(normalized);
+                float expected = cue.shaderTimeOffset + progress * cue.motion.length - cue.delay;
+                foreach (var renderer in cue.root.GetComponentsInChildren<Renderer>(true))
+                {
+                    block.Clear(); renderer.GetPropertyBlock(block);
+                    if (!block.HasProperty(id) || Mathf.Abs(block.GetFloat(id) - expected) > .00001f) return false;
+                }
+            }
+            return true;
+        }
         static void VerifySourceCurves(EndfieldEffectTimeline timeline, Sample sample)
         {
             // Independent source-curve plateaus from the converted original
@@ -220,6 +297,12 @@ namespace HoShader.ZMD.Viewer.Tests
                 int count = system.GetParticles(particles); state.Append(system.name).Append(':').Append(count);
                 for (int i = 0; i < count; i++) state.Append('|').Append(particles[i].randomSeed).Append(',')
                     .Append(particles[i].position.ToString("R")).Append(',').Append(particles[i].remainingLifetime.ToString("R"));
+            }
+            var block = new MaterialPropertyBlock();
+            foreach (var renderer in timeline.effectContainer.GetComponentsInChildren<Renderer>(true))
+            {
+                block.Clear(); renderer.GetPropertyBlock(block);
+                state.Append("|clock:").Append(renderer.GetInstanceID()).Append(':').Append(block.GetFloat("_EffectTime").ToString("R"));
             }
             return state.ToString();
         }

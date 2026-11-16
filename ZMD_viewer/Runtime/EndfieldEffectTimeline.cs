@@ -17,6 +17,9 @@ namespace HoShader.ZMD.Viewer
         public sealed class Cue
         {
             public string sourceMotionId;
+            [Tooltip("Stable local variant key used by the Viewer FX selector.")]
+            public string variantId;
+            public bool previewEnabled = true;
             public AnimationClip motion;
             [Tooltip("Exact state in the preview controller, including its layer path.")]
             public string previewState;
@@ -43,6 +46,16 @@ namespace HoShader.ZMD.Viewer
         public string LastStatus { get; private set; }
         public int ActiveCueCount { get; private set; }
         public int ActiveParticleCount { get; private set; }
+
+        public string[] VariantIds => cues == null ? Array.Empty<string>() :
+            Array.ConvertAll(cues, cue => string.IsNullOrWhiteSpace(cue?.variantId) ? cue?.root?.name ?? "Effect" : cue.variantId);
+
+        public bool SetVariant(int index)
+        {
+            if (cues == null || index < 0 || index >= cues.Length) return false;
+            for (int i = 0; i < cues.Length; i++) cues[i].previewEnabled = i == index;
+            return Prepare();
+        }
 
         static readonly int EffectTime = Shader.PropertyToID("_EffectTime");
         readonly List<Playback> playbacks = new List<Playback>();
@@ -85,6 +98,17 @@ namespace HoShader.ZMD.Viewer
 
         void OnDestroy() => ReleasePlaybacks();
 
+        /// <summary>Clears cached preview state when the Viewer changes actors.
+        /// This is explicit because a disabled hierarchy may not run another
+        /// PlayerLoop tick before diagnostics inspect its counters.</summary>
+        public void ClearForCharacterSwitch()
+        {
+            ReleasePlaybacks();
+            initialized = false;
+            previousNormalized = -1;
+            ActiveCueCount = ActiveParticleCount = 0;
+        }
+
         void ReleasePlaybacks()
         {
             foreach (var playback in playbacks)
@@ -109,7 +133,8 @@ namespace HoShader.ZMD.Viewer
             var roots = new HashSet<GameObject>();
             foreach (var cue in cues)
             {
-                if (cue == null || cue.motion == null || string.IsNullOrWhiteSpace(cue.sourceMotionId)
+                if (cue == null || !cue.previewEnabled) continue;
+                if (cue.motion == null || string.IsNullOrWhiteSpace(cue.sourceMotionId)
                     || cue.effectClip != null && (!cue.effectClip.legacy || cue.effectClip.humanMotion)
                     || string.IsNullOrWhiteSpace(cue.previewState) || cue.root == null
                     || cue.root.transform == effectContainer || !cue.root.transform.IsChildOf(effectContainer)
@@ -135,6 +160,11 @@ namespace HoShader.ZMD.Viewer
             }
             foreach (var cue in cues)
             {
+                if (!cue.previewEnabled)
+                {
+                    if (cue.root != null) cue.root.SetActive(false);
+                    continue;
+                }
                 var transforms = cue.root.GetComponentsInChildren<Transform>(true);
                 var rest = new Pose[transforms.Length];
                 for (int i = 0; i < transforms.Length; i++)
@@ -186,6 +216,7 @@ namespace HoShader.ZMD.Viewer
             foreach (var playback in playbacks)
             {
                 var cue = playback.cue;
+                if (!cue.previewEnabled) { Stop(playback); continue; }
                 if (state.fullPathHash != playback.stateHash) { Stop(playback); continue; }
                 float motionProgress = cue.motion.isLooping ? Mathf.Repeat(normalized, 1) : Mathf.Clamp01(normalized);
                 // Body clip time and effect lifetime are independent source values.

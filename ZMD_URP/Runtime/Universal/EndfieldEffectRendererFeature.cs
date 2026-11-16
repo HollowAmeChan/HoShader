@@ -24,8 +24,25 @@ namespace HoShader.ZMDURP.Universal
         public int AfterDoFLastExecutedCameraInstanceId { get; private set; }
         public int AfterDoFExecutedRenderCount { get; private set; }
         public string AfterDoFLastStatus { get; private set; } = "Not rendered.";
+        public int RefractionLastExecutedFrame { get; private set; } = -1;
+        public int RefractionLastExecutedCameraInstanceId { get; private set; }
+        public int RefractionExecutedRenderCount { get; private set; }
+        public int RefractionSnapshotExecutedRenderCount { get; private set; }
+        public int RefractionSnapshotWidth { get; private set; }
+        public int RefractionSnapshotHeight { get; private set; }
+        public string RefractionSnapshotFormat { get; private set; } = "None";
+        public string RefractionLastStatus { get; private set; } = "Refraction disabled.";
+        public int RefractionBeforeDoFLastExecutedFrame { get; private set; } = -1;
+        public int RefractionBeforeDoFLastExecutedCameraInstanceId { get; private set; }
+        public int RefractionBeforeDoFExecutedRenderCount { get; private set; }
+        public string RefractionBeforeDoFLastStatus { get; private set; } = "Refraction disabled.";
+        public int RefractionAfterDoFLastExecutedFrame { get; private set; } = -1;
+        public int RefractionAfterDoFLastExecutedCameraInstanceId { get; private set; }
+        public int RefractionAfterDoFExecutedRenderCount { get; private set; }
+        public string RefractionAfterDoFLastStatus { get; private set; } = "Refraction disabled.";
         public override void Create()
         {
+            EndfieldRefractRenderGraph.ResetGlobalState();
             beforePass = new EffectPass(this, false);
             afterPass = new EffectPass(this, true);
         }
@@ -56,6 +73,41 @@ namespace HoShader.ZMDURP.Universal
                 BeforeDoFLastExecutedFrame = frame; BeforeDoFLastExecutedCameraInstanceId = camera; BeforeDoFExecutedRenderCount++;
             }
         }
+        internal void SetRefractionStageStatus(EndfieldEffectStage stage, bool afterDoF, string status)
+        {
+            RefractionLastStatus = status;
+            if (afterDoF) RefractionAfterDoFLastStatus = status;
+            else RefractionBeforeDoFLastStatus = status;
+            stage.SetRefractionStageStatus(afterDoF, status);
+        }
+
+        // Counts completed snapshot-consuming stage passes, not renderer draws.
+        // Existing VFXBase execution counters deliberately retain their meaning.
+        internal void RecordRefractionExecution(EndfieldEffectStage stage, bool afterDoF, int frame, int camera,
+            int width, int height, string format)
+        {
+            RefractionLastExecutedFrame = frame;
+            RefractionLastExecutedCameraInstanceId = camera;
+            RefractionExecutedRenderCount++;
+            RefractionSnapshotExecutedRenderCount++;
+            RefractionSnapshotWidth = width;
+            RefractionSnapshotHeight = height;
+            RefractionSnapshotFormat = format;
+            if (afterDoF)
+            {
+                RefractionAfterDoFLastExecutedFrame = frame;
+                RefractionAfterDoFLastExecutedCameraInstanceId = camera;
+                RefractionAfterDoFExecutedRenderCount++;
+            }
+            else
+            {
+                RefractionBeforeDoFLastExecutedFrame = frame;
+                RefractionBeforeDoFLastExecutedCameraInstanceId = camera;
+                RefractionBeforeDoFExecutedRenderCount++;
+            }
+            stage.RecordRefractionExecution(afterDoF, frame, camera, width, height, format);
+        }
+
         sealed class PassData
         {
             public RendererListHandle list;
@@ -94,7 +146,12 @@ namespace HoShader.ZMDURP.Universal
                     || camera.renderType != CameraRenderType.Base || camera.xr != null && camera.xr.enabled
                     || camera.cameraTargetDescriptor.msaaSamples != 1 || resources.isActiveTargetBackBuffer
                     || !resources.activeColorTexture.IsValid() || !resources.activeDepthTexture.IsValid() || !resources.cameraDepthTexture.IsValid())
-                { owner.SetStageStatus(stage, afterDoF, "Effect color requires D3D11, non-XR non-MSAA base Game camera, live HDR/depth attachments and resolved scene depth."); return; }
+                {
+                    owner.SetStageStatus(stage, afterDoF, "Effect color requires D3D11, non-XR non-MSAA base Game camera, live HDR/depth attachments and resolved scene depth.");
+                    if (stage.refractionEnabled)
+                        owner.SetRefractionStageStatus(stage, afterDoF, "Refraction skipped because the prerequisite effect stage camera/attachment contract failed.");
+                    return;
+                }
                 var descriptor = new RendererListDesc(tag, rendering.cullResults, camera.camera)
                 {
                     renderQueueRange = RenderQueueRange.transparent,
@@ -128,6 +185,10 @@ namespace HoShader.ZMDURP.Universal
                                 : "Source-qualified effect color drawn after ordinary transparency and before native DoF. Responsive/MV MRT and frame parity remain separate contracts.");
                     });
                 }
+                // This adapter order is explicit and opt-in. The helper records
+                // its own snapshot/draw diagnostics without changing the two
+                // existing VFXBase stage passes or their execution totals.
+                EndfieldRefractRenderGraph.Record(graph, frameData, owner, afterDoF);
             }
         }
     }
