@@ -76,6 +76,7 @@ namespace HoShader.ZMDURP.Universal
                 tag = new ShaderTagId(afterDoF ? "EndfieldEffectAfterDOF" : "EndfieldEffectBeforeDOF");
                 label = "Endfield original effect color " + (afterDoF ? "after" : "before") + " depth of field";
                 requiresIntermediateTexture = true;
+                ConfigureInput(ScriptableRenderPassInput.Depth);
                 // BeforeRenderingPostProcessing-1 is after ordinary transparent
                 // rendering, independent of renderer-feature registration order.
                 // Native camera DoF executes at BeforeRenderingPostProcessing;
@@ -92,8 +93,8 @@ namespace HoShader.ZMDURP.Universal
                 if (SystemInfo.graphicsDeviceType != GraphicsDeviceType.Direct3D11 || camera.cameraType != CameraType.Game
                     || camera.renderType != CameraRenderType.Base || camera.xr != null && camera.xr.enabled
                     || camera.cameraTargetDescriptor.msaaSamples != 1 || resources.isActiveTargetBackBuffer
-                    || !resources.activeColorTexture.IsValid() || !resources.activeDepthTexture.IsValid())
-                { owner.SetStageStatus(stage, afterDoF, "Effect color requires D3D11, non-XR non-MSAA base Game camera and live HDR/depth attachments."); return; }
+                    || !resources.activeColorTexture.IsValid() || !resources.activeDepthTexture.IsValid() || !resources.cameraDepthTexture.IsValid())
+                { owner.SetStageStatus(stage, afterDoF, "Effect color requires D3D11, non-XR non-MSAA base Game camera, live HDR/depth attachments and resolved scene depth."); return; }
                 var descriptor = new RendererListDesc(tag, rendering.cullResults, camera.camera)
                 {
                     renderQueueRange = RenderQueueRange.transparent,
@@ -108,6 +109,9 @@ namespace HoShader.ZMDURP.Universal
                     data.list = list; data.stage = stage; data.owner = owner;
                     data.frame = Time.frameCount; data.camera = camera.camera.GetInstanceID(); data.afterDoF = afterDoF;
                     builder.UseRendererList(list);
+                    // Soft intersections sample URP's resolved scene depth,
+                    // which is distinct from the live depth attachment below.
+                    builder.UseTexture(resources.cameraDepthTexture, AccessFlags.Read);
                     // Both stages blend into the current HDR color. The before
                     // stage becomes native DoF input; the after stage uses its
                     // resolved output. Keep the live depth attachment bound for

@@ -98,12 +98,14 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
         static readonly MethodInfo Tick = typeof(EndfieldEffectTimeline).GetMethod("LateUpdate", BindingFlags.NonPublic | BindingFlags.Instance);
         static readonly int EffectTime = Shader.PropertyToID("_EffectTime"), Sentinel = Shader.PropertyToID("_SyntheticOtherConsumer");
 
-        public static void Run()
+        public static void Run() => Check(true);
+
+        public static bool Check(bool exit = false)
         {
             string requested = Environment.GetEnvironmentVariable("ENDFIELD_EFFECT_TIMELINE_RESULTS");
             string output = Path.GetFullPath(string.IsNullOrWhiteSpace(requested) ? "TestResults/SeraphIntegration/EffectTimeline" : requested);
             if (Directory.Exists(output) && Directory.EnumerateFileSystemEntries(output).Any())
-            { Debug.LogError("Refusing nonempty effect timeline result directory: " + output); if (Application.isBatchMode) EditorApplication.Exit(1); return; }
+            { Debug.LogError("Refusing nonempty effect timeline result directory: " + output); if (exit && Application.isBatchMode) EditorApplication.Exit(1); return false; }
             Directory.CreateDirectory(output);
             var report = new Report { utc = DateTime.UtcNow.ToString("o") };
             string temporaryAssets = null;
@@ -295,8 +297,9 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                 if (!string.IsNullOrEmpty(temporaryAssets) && temporaryAssets.StartsWith("Assets/EndfieldLocal/EffectTimelineSynthetic_", StringComparison.Ordinal)) AssetDatabase.DeleteAsset(temporaryAssets);
                 File.WriteAllText(Path.Combine(output, "effect-timeline-synthetic.json"), JsonUtility.ToJson(report, true));
                 Debug.Log("ENDFIELD_EFFECT_TIMELINE_SYNTHETIC " + (report.passed ? "PASS" : "FAIL") + " cases=" + report.cases.Count);
-                if (Application.isBatchMode) EditorApplication.Exit(report.passed ? 0 : 1);
+                if (exit && Application.isBatchMode) EditorApplication.Exit(report.passed ? 0 : 1);
             }
+            return report.passed;
         }
         static void Reject(Report report, Scene scene, RuntimeAnimatorController controller, AnimationClip motion, string name, Action<Fixture> configure, string reason)
             => Check(report, name, () => { using (var f = new Fixture(scene, controller, motion)) { configure(f); Require(!f.timeline.Prepare(), "Unsupported configuration was accepted."); Require(f.timeline.LastStatus.Contains(reason), "Unexpected rejection: " + f.timeline.LastStatus); return f.timeline.LastStatus; } });

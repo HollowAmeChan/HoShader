@@ -64,6 +64,19 @@ namespace HoShader.ZMD.Viewer.Tests
                 case SerializedPropertyType.Integer:
                     property.longValue = Convert.ToInt64(input, CultureInfo.InvariantCulture); break;
                 case SerializedPropertyType.LayerMask:
+                    // TypeTree exports LayerMask as its exact m_Bits struct,
+                    // whereas SerializedProperty exposes the 32-bit mask as a
+                    // scalar. Preserve all bits (including source uint -1),
+                    // without accepting arbitrary objects as integer values.
+                    if (map != null)
+                    {
+                        if (map.Count != 1 || !map.TryGetValue("m_Bits", out input))
+                            throw new InvalidDataException("Require exact LayerMask m_Bits at " + path);
+                    }
+                    long bits = Convert.ToInt64(input, CultureInfo.InvariantCulture);
+                    if (bits < int.MinValue || bits > uint.MaxValue)
+                        throw new InvalidDataException("LayerMask exceeds 32-bit source storage at " + path);
+                    property.intValue = unchecked((int)bits); break;
                 case SerializedPropertyType.Enum:
                 case SerializedPropertyType.ArraySize:
                     property.intValue = unchecked((int)Convert.ToInt64(input, CultureInfo.InvariantCulture)); break;

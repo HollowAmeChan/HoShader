@@ -576,8 +576,8 @@
       "consumers": [
         "EndfieldEffectCore.hlsl"
       ],
-      "notesZh": "仅五组精确捕获程序 2149/2152/2155/2159/2182；当前 67 材质。ScreenUV、第二扰动和 Sample1 Weight1 必须为 0。最终画面、时钟和完整特效序列另行验收。",
-      "notesEn": "Five exact captured programs only: 2149/2152/2155/2159/2182, currently 67 materials. ScreenUV, second disturbance and Sample1 Weight1 must remain zero. Final image, clock and complete effect sequences require separate validation.",
+      "notesZh": "赛希五组原变体与女管理员新增精确变体共用同一 Shader；第二扰动、第四共享采样及独立 Soft/Fresnel/VertexOffset 分支按原程序审核。实际游戏纹理、挂接、时钟和最终画面另行验收；polar 的活动 ScreenUV 仍不支持。",
+      "notesEn": "Shared by the five Seraph programs and exact added Endministrator variants. Second disturbance, fourth shared sample, Soft/Fresnel/VertexOffset are source-qualified branches. Game payloads, attachment, clock and final images need separate validation; active polar ScreenUV remains unsupported.",
       "scaleOffset": true
     },
     {
@@ -604,8 +604,8 @@
       "consumers": [
         "EndfieldEffectCore.hlsl"
       ],
-      "notesZh": "仅五组精确捕获程序 2149/2152/2155/2159/2182；当前 67 材质。ScreenUV、第二扰动和 Sample1 Weight1 必须为 0。最终画面、时钟和完整特效序列另行验收。",
-      "notesEn": "Five exact captured programs only: 2149/2152/2155/2159/2182, currently 67 materials. ScreenUV, second disturbance and Sample1 Weight1 must remain zero. Final image, clock and complete effect sequences require separate validation.",
+      "notesZh": "赛希五组原变体与女管理员新增精确变体共用同一 Shader；第二扰动、第四共享采样及独立 Soft/Fresnel/VertexOffset 分支按原程序审核。实际游戏纹理、挂接、时钟和最终画面另行验收；polar 的活动 ScreenUV 仍不支持。",
+      "notesEn": "Shared by the five Seraph programs and exact added Endministrator variants. Second disturbance, fourth shared sample, Soft/Fresnel/VertexOffset are source-qualified branches. Game payloads, attachment, clock and final images need separate validation; active polar ScreenUV remains unsupported.",
       "scaleOffset": false
     },
     {
@@ -621,10 +621,10 @@
         "_SampleTex1"
       ],
       "colorSpace": "Source",
-      "channelsZh": "原 RGBA 或 R-as-alpha；承接第一扰动，累计权重／遮罩／混合；双采样变体由此提供溶解。第二扰动保持关闭。",
-      "channelsEn": "Authored RGBA or red-as-alpha. Receives first disturbance; accumulates weight/mask/blend; supplies dissolve for two-sample variants. Second disturbance is gated off.",
-      "samplingZh": "保留原 Filter/Wrap、sRGB 与全部 GPU mip；SampleBias=trunc(材质偏移)+捕获 GlobalMipBias。由 Weight / Mask / Blend / Dissolve 的 ST 加权；polar 变体在像素阶段算 UV。",
-      "samplingEn": "Preserve authored filter/wrap, sRGB and full GPU mip chain; SampleBias=trunc(material bias)+captured global bias. Weighted logical ST; polar variant evaluates addressing per pixel.",
+      "channelsZh": "原 RGBA 或 R-as-alpha；按 Weight1 参与第二扰动，再累计权重、蒙版、混合和对应变体的溶解。",
+      "channelsEn": "Authored RGBA or red-as-alpha; Weight1 contributes the second disturbance, followed by weight/mask/blend and variant-qualified dissolve.",
+      "samplingZh": "保留原 Filter/Wrap、sRGB 与完整 GPU mip；SampleBias=trunc(材质偏置)+GlobalMipBias。ST 包含 Disturb2 / Weight / Mask / Blend / Dissolve 的实际权重；polar 在像素阶段求 UV。",
+      "samplingEn": "Preserve authored filter/wrap, sRGB and full GPU mips. Bias=trunc(material bias)+global bias. ST includes source-weighted Disturb2/Weight/Mask/Blend/Dissolve; polar addressing is per pixel.",
       "status": "source-verified",
       "evidence": [
         "TechnicalAudit/04-StageGeometryAndMotion.md"
@@ -632,8 +632,8 @@
       "consumers": [
         "EndfieldEffectCore.hlsl"
       ],
-      "notesZh": "仅五组精确捕获程序 2149/2152/2155/2159/2182；当前 67 材质。ScreenUV、第二扰动和 Sample1 Weight1 必须为 0。最终画面、时钟和完整特效序列另行验收。",
-      "notesEn": "Five exact captured programs only: 2149/2152/2155/2159/2182, currently 67 materials. ScreenUV, second disturbance and Sample1 Weight1 must remain zero. Final image, clock and complete effect sequences require separate validation.",
+      "notesZh": "赛希五组原变体与女管理员新增精确变体共用同一 Shader；第二扰动、第四共享采样及独立 Soft/Fresnel/VertexOffset 分支按原程序审核。实际游戏纹理、挂接、时钟和最终画面另行验收；polar 的活动 ScreenUV 仍不支持。",
+      "notesEn": "Shared by the five Seraph programs and exact added Endministrator variants. Second disturbance, fourth shared sample, Soft/Fresnel/VertexOffset are source-qualified branches. Game payloads, attachment, clock and final images need separate validation; active polar ScreenUV remains unsupported.",
       "scaleOffset": false
     },
     {
@@ -649,8 +649,8 @@
         "_SampleTex2"
       ],
       "colorSpace": "Source",
-      "channelsZh": "原 RGBA 或 R-as-alpha；接收已调权扰动，累计权重／遮罩／混合并作为三采样变体的溶解来源。",
-      "channelsEn": "Authored RGBA or red-as-alpha. Receives weighted disturbance; accumulates weight/mask/blend and supplies final three-sample dissolve.",
+      "channelsZh": "原 RGBA 或 R-as-alpha；承接原加权扰动，累计权重、蒙版、混合；三共享采样变体由此提供最后溶解，四采样变体继续传给 Sample3。",
+      "channelsEn": "Authored RGBA or red-as-alpha. Receives weighted disturbance; accumulates weight/mask/blend; final dissolve for three-sample variants, or continues to Sample3.",
       "samplingZh": "保留原 Filter/Wrap、sRGB 与全部 GPU mip；SampleBias=trunc(材质偏移)+捕获 GlobalMipBias。由 Weight / Mask / Blend / Dissolve 的 ST 加权；之后扰动再流向 Main。",
       "samplingEn": "Preserve authored filter/wrap, sRGB and full GPU mip chain; SampleBias=trunc(material bias)+captured global bias. Weighted logical Weight/Mask/Blend/Dissolve ST; disturbance then flows to Main.",
       "status": "source-verified",
@@ -660,9 +660,65 @@
       "consumers": [
         "EndfieldEffectCore.hlsl"
       ],
-      "notesZh": "仅五组精确捕获程序 2149/2152/2155/2159/2182；当前 67 材质。ScreenUV、第二扰动和 Sample1 Weight1 必须为 0。最终画面、时钟和完整特效序列另行验收。",
-      "notesEn": "Five exact captured programs only: 2149/2152/2155/2159/2182, currently 67 materials. ScreenUV, second disturbance and Sample1 Weight1 must remain zero. Final image, clock and complete effect sequences require separate validation.",
+      "notesZh": "赛希五组原变体与女管理员新增精确变体共用同一 Shader；第二扰动、第四共享采样及独立 Soft/Fresnel/VertexOffset 分支按原程序审核。实际游戏纹理、挂接、时钟和最终画面另行验收；polar 的活动 ScreenUV 仍不支持。",
+      "notesEn": "Shared by the five Seraph programs and exact added Endministrator variants. Second disturbance, fourth shared sample, Soft/Fresnel/VertexOffset are source-qualified branches. Game payloads, attachment, clock and final images need separate validation; active polar ScreenUV remains unsupported.",
       "scaleOffset": false
+    },
+    {
+      "id": "E05",
+      "property": "_SampleTex3",
+      "labelZh": "共享采样 3",
+      "labelEn": "Shared sample 3",
+      "families": [
+        6
+      ],
+      "shader": "HoShader/Endfield/URP/Effect",
+      "originalProperties": [
+        "_SampleTex3"
+      ],
+      "colorSpace": "Source",
+      "channelsZh": "原 RGBA 或 R-as-alpha；按 Weight3/4/5 参与蒙版、混合和四共享采样变体的最终溶解。",
+      "channelsEn": "Authored RGBA or red-as-alpha; Weight3/4/5 route mask, blend and final dissolve in four-sample variants.",
+      "samplingZh": "保留原 sampler、sRGB 与完整 GPU mip；偏置为 trunc(材质偏置)+GlobalMipBias。使用实际逻辑 Mask / Blend / Dissolve 加权 ST，承接原扰动与 polar UV。",
+      "samplingEn": "Preserve authored sampler, sRGB and full GPU mips; bias is trunc(material bias)+global bias. Source-weighted Mask/Blend/Dissolve ST with qualified disturbance and polar UV.",
+      "status": "source-verified",
+      "evidence": [
+        "TechnicalAudit/04-StageGeometryAndMotion.md"
+      ],
+      "consumers": [
+        "EndfieldEffectCore.hlsl"
+      ],
+      "notesZh": "赛希五组原变体与女管理员新增精确变体共用同一 Shader；第二扰动、第四共享采样及独立 Soft/Fresnel/VertexOffset 分支按原程序审核。实际游戏纹理、挂接、时钟和最终画面另行验收；polar 的活动 ScreenUV 仍不支持。",
+      "notesEn": "Shared by the five Seraph programs and exact added Endministrator variants. Second disturbance, fourth shared sample, Soft/Fresnel/VertexOffset are source-qualified branches. Game payloads, attachment, clock and final images need separate validation; active polar ScreenUV remains unsupported.",
+      "scaleOffset": false
+    },
+    {
+      "id": "E06",
+      "property": "_OffsetTex",
+      "labelZh": "顶点位移",
+      "labelEn": "Vertex displacement",
+      "families": [
+        6
+      ],
+      "shader": "HoShader/Endfield/URP/Effect",
+      "originalProperties": [
+        "_OffsetTex"
+      ],
+      "colorSpace": "Source",
+      "channelsZh": "R 参与原双向偏移换算；按位移强度、粒子 Y 相位、方向空间和可选顶点 Alpha 权重移动顶点，不作为片元颜色采样。",
+      "channelsEn": "Red drives source bidirectional offset; intensity, particle Y phase, direction space and optional vertex-alpha weight displace vertices rather than shade color.",
+      "samplingZh": "保留原 sampler 与 sRGB，顶点阶段显式 LOD 0；使用 _OffsetTex_ST、UVSet、速度及源时间。完整 authored mip 仍保留。",
+      "samplingEn": "Preserve authored sampler and sRGB. Vertex-stage explicit LOD 0 uses _OffsetTex_ST, UVSet, speed and source time; retain the full authored mip chain.",
+      "status": "source-verified",
+      "evidence": [
+        "TechnicalAudit/04-StageGeometryAndMotion.md"
+      ],
+      "consumers": [
+        "EndfieldEffectCore.hlsl"
+      ],
+      "notesZh": "原 native2202 位移表达式有独立 24 组受控 GPU 对照；不等同于未修改原 VS 的全几何对照或角色最终画面。",
+      "notesEn": "Native2202 displacement expressions have 24 controlled GPU comparisons; this is not an unchanged-native-VS full-geometry or final-character-image comparison.",
+      "scaleOffset": true
     }
   ],
   "runtimeInputs": [

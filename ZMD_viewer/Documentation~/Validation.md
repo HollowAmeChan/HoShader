@@ -27,12 +27,12 @@ CLI/API 验证串行运行，不操作桌面、不建立工程副本。
 | Editor 集成 / Windows Build | 3 个官方 SceneTemplate、两角色已保存场景重开、missing scripts 0、只读环境绑定、Inspector 通过；Windows Build `Succeeded`，0 error / 4 warning；默认选赛希，两角色各 24 动作 | `TestResults/SeraphIntegration/Delivery2/editor-delivery.json`、`player-build.json` |
 | 独立 Windows Player 回归 | `ActorPlayer5` 通过；D3D11、两角色各 24 动作、1,402 个观察帧、角色切换和暂停/播放状态保持通过；Feature 当前帧执行，非空非粉色；`renderResourceWarnings=[]` | `TestResults/SeraphIntegration/ActorPlayer5/two-actor-player.json` |
 | 自然 Animator | 两角色各 24 动作，全部通过；1,398 个真实 PlayerLoop 帧；独立几何帧、活动相机隔离、角色下拉、暂停/播放返回状态通过；scene hash 不变 | `TestResults/ViewerActors/natural-animator.json` |
-| 特效时间轴接口 | 21 / 21 合成用例通过；首次激活、停用再激活、分数时间采样、倒放重算、独立 Unity 粒子参考及属性块保留 / 拒绝门禁通过 | `TestResults/SeraphIntegration/EffectTimeline5/effect-timeline-synthetic.json` |
+| 特效时间轴接口 | 22 / 22 合成用例通过；首次激活、停用再激活、分数时间采样、倒放重算、独立 Unity 粒子参考、属性块保留 / 拒绝及非 Legacy 属性 clip 拒绝门禁通过 | `TestResults/SeraphIntegration/EffectTimeline6/effect-timeline-synthetic.json` |
 | 局部原始展示特效 | 4 roots / 52 ParticleSystem / 46 MeshRenderer，98 个 renderer 完成绑定；67 / 67 材质、71 份原纹理；1 / 3 秒有 125 / 126 个可绘制粒子、有限位置及当前相机执行；总 A/B 变化 119,682 / 135,017 像素，particle-only 为 14,993 / 49,223 | `TestResults/SeraphIntegration/Effects3/effects-report.json` |
 | 特效扩展采样 | `Effects5b` 在 1 / 3 / 3.633333 / 3.666667 / 3.8 / 3.933333 秒全部 finite、当前相机执行；6 个新增材质逐一关断对照均有独立非零时刻，native2182 `M_fx_seraph_ui_overview_start_02` 在 3.666667 / 3.8 秒实际贡献 | `TestResults/SeraphIntegration/Effects5b/effects-report.json`；九点 `Effects4` 历史报告仍保留 |
 | 特效正式安装 | 四个 overview 根注册到正式 Viewer start 动作；4 cues、52 ParticleSystem、98 Renderer；保存重开、Legacy 曲线、camera stage 与 Feature 持久化通过 | `TestResults/SeraphIntegration/EffectsSceneSetup/scene-effect-setup.json` |
-| 特效正式 Editor 播放 | `EffectsPlaybackV5` 通过；5 个动作时刻，暂停、回拖和动作切换清理通过；合成 beforeDoF / 原 afterDoF 对照分别改变 40,415 / 32,715 像素，双阶段不重复绘制及错误阶段关闭均为零差异 | `TestResults/SeraphIntegration/EffectsPlaybackV5/seraph-effect-playback.json` |
-| 特效独立 Player | `EffectPlayerV5` 通过；默认 D3D11、487 个自然帧、448 个有粒子帧，循环、暂停、回拖、动作和角色切换清理通过；4 个实际非零时刻，Transform / UV / 透明度曲线原值门禁通过，运行时错误 0；Build 0 error / 4 warning | `TestResults/SeraphIntegration/EffectPlayerV5/effect-player.json`、`player-build.json` |
+| 特效正式 Editor 播放 | `EffectsPlaybackV6b` 通过；13 组精确组合 × 双 pass 共 26 次同步编译通过；5 个动作时刻，暂停、回拖和动作切换清理通过；合成 beforeDoF / 原 afterDoF 对照分别改变 40,415 / 32,715 像素，双阶段不重复绘制及错误阶段关闭均为零差异 | `TestResults/SeraphIntegration/EffectsPlaybackV6b/seraph-effect-playback.json` |
+| 特效独立 Player | `EffectPlayerV6b` 通过；默认 D3D11、487 个自然帧、448 个有粒子帧，循环、暂停、回拖、动作和角色切换清理通过；4 个实际非零时刻，Transform / UV / 透明度曲线原值门禁通过，运行时错误 0；Build 0 error / 4 warning | `TestResults/SeraphIntegration/EffectPlayerV6b/effect-player.json`、`player-build.json` |
 
 自然 Animator 行为来自 **Editor Play Mode**，不能代替独立 Windows Player。
 赛希使用自己的捕获 CP、机位、灯、胶囊与阴影合同；灯的捕获顺序、投影与 receiver 等
@@ -56,6 +56,12 @@ PlayerV4 恢复显隐，V5 进一步核对原 Transform、`_MainTex_ST.w` 与 `_
 五个取样点 `.05/.25/.50/.75/.95` 的活动 Renderer 为 `71/93/98/58/0`，
 粒子为 `128/146/142/3/0`；末点实际时间 `6.27 s`，特效贡献为零。
 beforeDoF 图像门禁使用临时克隆材质验证共享 stage，不能写作女管理员的特效已接入。
+V6b 增加 Sample3 / polar0 / polar0123 / 第二扰动 / soft intersection / Fresnel /
+vertex offset 后重新运行赛希 Editor 与 Player；上述正式播放结论仍通过。
+女管理员 58 份 VFXBaseV2 的 83 个受控 PS GPU case 与 24 个位移表达式 case
+通过，但 7 份 LitEffect、3 份 VFXRefract 仍 withheld；这不是其正常 Viewer 特效
+或原画面验收。数值误差、源程序和实验边界见
+[特效技术审核](../../ZMD_URP/Documentation~/TechnicalAudit/04-StageGeometryAndMotion.md#原展示特效序列fx-001motion-003partial)。
 Delivery1 在构建前被旧单角色环境迁移脚本的 active MainCamera 查找拒绝，未保存修改且场景 hash 恢复检查通过。
 Delivery2 改为两角色只读环境绑定门禁，不把它记作重新执行过像素迁移。
 本次 Build 的 4 条 warning 为两条同源 pipeline 主对象名、MC1 旧 API、MenuFloor 潜在未初始化变量；
@@ -82,9 +88,10 @@ Delivery2 改为两角色只读环境绑定门禁，不把它记作重新执行�
 ## Inspector 与贴图中控
 
 静态入口为 `python ZMD_URP/Tools~/texture_registry.py --check`。
-本次扩展后的静态结果：17 个 Character 固定槽、4 个 Effect 固定槽、15 个 runtime 输入、128 个去重原资源，
+本次扩展后的静态结果：17 个 Character 固定槽、6 个 Effect 固定槽，共 23 槽；15 个 runtime 输入、128 个去重原资源，
 `passed=true`、0 errors。它检查注册表 / Shader property / 直接消费者与生成表同步，
 不运行 HLSL，也不代替完整 mip payload 校验。
+新增 E05 `_SampleTex3` 与 E06 `_OffsetTex`；该原资源计数尚未包含女管理员新特效纹理库存。
 
 真实 Editor 审计源码为 `Tests~/Editor/EndfieldViewerInspectorAudit.cs`，
 入口 `HoShader.ZMD.Viewer.Tests.Editor.EndfieldViewerInspectorAudit.Run`。

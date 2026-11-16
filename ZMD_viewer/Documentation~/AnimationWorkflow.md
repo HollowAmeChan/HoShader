@@ -157,7 +157,8 @@ attachment 分类、clip catalog 和播放测量。
 67 材质。共用动画长 `4.6666665 s`，但 EffectSetting duration 为 `6 s`；
 不能在 clip 末帧提前截断剩余粒子。六件武器部件另含 18 ParticleSystem，
 其闭包没有 Animator 或 AnimationClip；需使用粒子本身的时间，而非虚构额外动作。
-这些是原始库存和调度证据，尚不代表已经在正式预览场景中完成特效渲染。
+这些是原始库存和调度证据。四个 overview 根现已完成下文的正式 Viewer 接入与
+多时刻渲染；六件武器部件不因此视作已经接入，完整原游戏序列仍未验收。
 
 ### 原始曲线保持身份与插值
 
@@ -230,9 +231,11 @@ mesh / 98 个 material 引用由后续身份绑定工厂处理，不能计入本
 2149 / 2152 / 2155 / 2159 / 2182，不靠名字或单个 PS 候选猜变体。
 当前四根闭包的 67 材质均进入 `HoShader/Endfield/URP/Effect`：29 个无关键词、
 32 个 Sample0、3 个 Sample01、2 个 Sample012、1 个 polar Sample01。
-原 polar 变体虽含 ScreenUV keyword，实际 `_UseScreenUV=0`；它与第二扰动、
-Sample1 Weight1 的非零分支仍明确拒绝。71 张实际消费原纹理保留 GPU blocks、
-全部 authored mip、sampler 与 sRGB 状态；固定 E01–E04 槽及身份由纹理注册表维护。
+原 polar 变体虽含 ScreenUV keyword，实际 `_UseScreenUV=0`；polar 的活跃 ScreenUV
+仍明确拒绝。共享 Shader 后续已补入第二扰动与 Sample1 Weight1 的原表达式，
+不再因未消费的残留 `_UseDisturb2` 数值拒绝无采样变体。
+71 张实际消费原纹理保留 GPU blocks、全部 authored mip、sampler 与 sRGB 状态；
+固定 E01–E06 槽及身份由纹理注册表维护，其中新增 E05 / E06 供 Sample3 / vertex offset。
 载荷、每级 mip、捕获 CB pool / slice 和来源文件均校验 SHA256。
 
 材质 Color 使用原生上传转换：低段 sRGB、高于等于 1 的 HDR 段为 `pow(v,2.2)`。
@@ -245,6 +248,13 @@ polar UV 必须像原程序一样逐像素求值，不能先在顶点计算后�
 原材质 / 活跃参数 / UV 控制全部通过，最大绝对误差 `9.536743e-7`；原侧 UV
 取自精确原 VS 表达式。实验用合成单 mip 浮点纹理，不证明原模型蒙皮、
 authored mip 过滤、深度 / 混合状态或整景画面等价。
+
+后续女管理员精确源审计扩展了 Sample3、polar0 / polar0123、soft intersection、
+Fresnel、vertex offset 与无共享采样的纯参数 dissolve。58 份 VFXBaseV2 对应的
+83 个原 PS DXBC / production Core 受控 GPU case 通过，位移表达式另有 24 case
+通过；7 份 LitEffect、3 份 VFXRefract 继续 withheld。该结果不替代女管理员正常
+Viewer 的特效安装或多时刻渲染。误差、原程序身份和完整实验边界集中在
+[特效技术审核](../../ZMD_URP/Documentation~/TechnicalAudit/04-StageGeometryAndMotion.md#原展示特效序列fx-001motion-003partial)。
 
 `Tools~/prepare_effect_meshes.py --meshes <EndfieldMeshStreams 的 mesh-streams.json>
 --output <本地 Effects/Original/source-meshes.json>` 复用解包工具的原 mesh 输出，
@@ -261,7 +271,7 @@ mesh 明确以白色适配，尚不证明原运行时 stride-zero COLOR。
 本地包装层显式使用 `M*C`、`C=diag(-1,1,-1)`；原 spawn-frame 挂接和 Shader
 时钟相位仍未证实，不能把此适配称为原特效完整调度。
 
-特效通过专用 `EndfieldEffectAfterDOF` tag 在原 DoF 后、Display 前绘制，
+该局部预览使用专用 `EndfieldEffectAfterDOF` tag 在原 DoF 后、Display 前绘制，
 不参加普通 URP 透明 pass。使用 `ENDFIELD_FX_RENDER_RESULTS` 指定新的空结果目录；
 入口会在 1 / 3 秒以 0.02 秒步长重模拟，并对同姿态进行 1600×900 RGBAFloat
 Feature 开关 A/B。门禁同时要求无 Shader error、当前相机执行、HDR 全有限以及
@@ -315,6 +325,9 @@ MeshRenderer，避免卡片掩盖未绘制粒子。按四根计数分别为 1 / 
 `Tests~/Runtime/EndfieldEffectPlayerProbe.cs`。独立 Player 除多时刻 HDR A/B 外，
 还检查原节点的 Transform、UV 偏移和透明度实际值，以捕获“粒子非空但属性曲线未执行”。
 CLI 为 `Tools~/Viewer.ps1 -Action CheckEffects -Output <新的空目录>`。
+当前 `EffectsPlaybackV6b` / `EffectPlayerV6b` 已在共享 Shader 扩展后重跑通过，
+Editor 编译覆盖 13 组精确组合的两个 pass；独立 Player 使用保存的 D3D11，
+自然播放、循环、暂停、回拖、动作 / 角色切换清理与源属性值门禁通过，运行时错误 0。
 实际报告、失败轮次与剩余来源边界见 [Validation](Validation.md)。
 
 共享 Effect Shader 依据源 `_RenderTransparentAfterDOF` 选择自定义 beforeDoF 或 afterDoF pass；

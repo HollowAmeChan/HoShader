@@ -6,6 +6,37 @@ Shader "HoShader/Endfield/URP/Effect"
         _SampleTex0("Shared Effect Sample 0", 2D) = "white" {}
         _SampleTex1("Shared Effect Sample 1", 2D) = "white" {}
         _SampleTex2("Shared Effect Sample 2", 2D) = "white" {}
+
+        _SampleTex3("Shared Effect Sample 3", 2D) = "white" {}
+        _OffsetTex("Vertex Offset", 2D) = "white" {}
+        _SampleTex3MipmapBias("Sample 3 Mipmap Bias", Float) = 0
+        _UseSampleTex3AsAlpha("Sample 3 Red As Alpha", Float) = 1
+        _SampleTex3UVSpeed("Sample 3 UV Speed", Vector) = (0,0,0,0)
+        _SampleTex3UVRotateMat("Sample 3 UV Rotation", Vector) = (1,0,0,1)
+        _SampleTex3UVWeights("Sample 3 UV Weights", Vector) = (1,0,0,0)
+        _SampleTex3UseDisturb("Sample 3 Disturb Weight", Float) = 0
+        _SampleTex3UseWeight3("Sample 3 Mask Weight", Float) = 0
+        _SampleTex3UseWeight4("Sample 3 Blend Weight", Float) = 0
+        _SampleTex3UseWeight5("Sample 3 Dissolve Weight", Float) = 0
+        _DisturbTex2Normal("Second Normal Disturb", Float) = 0
+        _DisturbUIntensity2("Second Disturb U", Float) = 0
+        _DisturbVIntensity2("Second Disturb V", Float) = 0
+        _SoftDistance("Soft Intersection Distance", Float) = 1
+        _SoftBias("Soft Intersection Bias", Float) = 0
+        _FresnelColor("Fresnel (Linear Source Value)", Vector) = (1,1,1,1)
+        _FresnelBias("Fresnel Bias", Float) = 0
+        _FresnelPower("Fresnel Power", Float) = 1
+        _FresnelFlip("Fresnel Flip", Float) = 0
+        _FresnelAffectOpacity("Fresnel Affect Opacity", Float) = 0
+        _OffsetSpeed("Offset UV Speed", Vector) = (0,0,0,0)
+        _OffsetDir("Offset Direction / Particle Intensity", Vector) = (0,0,0,0)
+        _OffsetUVSet("Offset UV Set", Float) = 0
+        _Bi_Offset("Bidirectional Offset", Float) = 0
+        _OffsetIntensity("Offset Intensity", Float) = 0
+        _OffsetSwitchDir("Offset Space (0 Object / 1 World / 2 Normal)", Float) = 0
+        _UseVertexColorAlphaAsVertOffsetWeight("Vertex Alpha Offset Weight", Float) = 0
+        [HideInInspector] _FresnelColorSourceGamma("Animated Source Fresnel", Vector) = (1,1,1,1)
+        [HideInInspector] _FresnelColorUsesSourceCurve("Source Fresnel Curve", Float) = 0
         _TintColor("Tint (Linear Source Value)", Vector) = (1,1,1,1)
         _TintColorIntensity("Tint Intensity", Float) = 1
         _TintColorAlpha("Tint Alpha", Float) = 1
@@ -41,7 +72,7 @@ Shader "HoShader/Endfield/URP/Effect"
         _SampleTex0UseWeight3("Sample 0 Mask Weight", Float) = 0
         _SampleTex0UseWeight4("Sample 0 Blend Weight", Float) = 0
         _SampleTex0UseWeight5("Sample 0 Dissolve Weight", Float) = 0
-        _SampleTex1UseWeight1("Sample 1 Second Disturb (Withheld)", Float) = 0
+        _SampleTex1UseWeight1("Sample 1 Second Disturb", Float) = 0
         _SampleTex1UseWeight2("Sample 1 Weight", Float) = 0
         _SampleTex1UseWeight3("Sample 1 Mask Weight", Float) = 0
         _SampleTex1UseWeight4("Sample 1 Blend Weight", Float) = 0
@@ -57,7 +88,7 @@ Shader "HoShader/Endfield/URP/Effect"
         _UseParticleDisturb("Use Particle Disturb", Float) = 0
         _DisturbUseWeight("Disturb Weight Modulation", Float) = 0
         _UsePolarUV("Use Source Polar UV", Float) = 0
-        [HideInInspector] _UseDisturb2("Second Disturb Withheld", Float) = 0
+        [HideInInspector] _UseDisturb2("Use Second Disturb", Float) = 0
         [HideInInspector] _UseScreenUV("Screen UV Withheld", Float) = 0
         _Bi_Disturb("Bidirectional Disturb", Float) = 0
         _DisturbTex1Normal("Normal Disturb", Float) = 0
@@ -119,7 +150,10 @@ Shader "HoShader/Endfield/URP/Effect"
             #pragma target 4.5
             #pragma vertex EndfieldEffectVertex
             #pragma fragment EndfieldEffectFragment
-            #pragma shader_feature_local _ _ENDFIELD_EFFECT_SAMPLE0 _ENDFIELD_EFFECT_SAMPLE01 _ENDFIELD_EFFECT_SAMPLE012 _ENDFIELD_EFFECT_POLAR01
+            #pragma shader_feature_local _ _ENDFIELD_EFFECT_SAMPLE0 _ENDFIELD_EFFECT_SAMPLE01 _ENDFIELD_EFFECT_SAMPLE012 _ENDFIELD_EFFECT_POLAR01 _ENDFIELD_EFFECT_SAMPLE0123 _ENDFIELD_EFFECT_POLAR0 _ENDFIELD_EFFECT_POLAR0123
+            #pragma shader_feature_local _ _ENDFIELD_EFFECT_SOFT
+            #pragma shader_feature_local _ _ENDFIELD_EFFECT_FRESNEL
+            #pragma shader_feature_local _ _ENDFIELD_EFFECT_VERTEX_OFFSET
             #pragma multi_compile_instancing
             #define ENDFIELD_EFFECT_AFTER_DOF_PASS 1
             #include "EndfieldEffectCore.hlsl"
@@ -137,7 +171,10 @@ Shader "HoShader/Endfield/URP/Effect"
             #pragma target 4.5
             #pragma vertex EndfieldEffectVertex
             #pragma fragment EndfieldEffectFragment
-            #pragma shader_feature_local _ _ENDFIELD_EFFECT_SAMPLE0 _ENDFIELD_EFFECT_SAMPLE01 _ENDFIELD_EFFECT_SAMPLE012 _ENDFIELD_EFFECT_POLAR01
+            #pragma shader_feature_local _ _ENDFIELD_EFFECT_SAMPLE0 _ENDFIELD_EFFECT_SAMPLE01 _ENDFIELD_EFFECT_SAMPLE012 _ENDFIELD_EFFECT_POLAR01 _ENDFIELD_EFFECT_SAMPLE0123 _ENDFIELD_EFFECT_POLAR0 _ENDFIELD_EFFECT_POLAR0123
+            #pragma shader_feature_local _ _ENDFIELD_EFFECT_SOFT
+            #pragma shader_feature_local _ _ENDFIELD_EFFECT_FRESNEL
+            #pragma shader_feature_local _ _ENDFIELD_EFFECT_VERTEX_OFFSET
             #pragma multi_compile_instancing
             #define ENDFIELD_EFFECT_BEFORE_DOF_PASS 1
             #include "EndfieldEffectCore.hlsl"

@@ -37,6 +37,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
             public bool passed, bindingValid, stageValid, featureValid, pausedStable, rewindStable, motionSwitchClears, dualStageSelectionVerified;
             public int samples, nonBlackSampleCount, visibleEffectSampleCount;
             public int beforeDoFChangedPixels, afterDoFChangedPixels;
+            public int compiledEffectPasses;
             public float dualStageMaximumDelta, wrongStageMaximumDelta;
             public float bodyDuration, effectDuration;
             public List<Sample> observations = new List<Sample>();
@@ -87,6 +88,17 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
             catch (Exception error) { Debug.LogException(error); if (Application.isBatchMode) EditorApplication.Exit(1); else throw; }
         }
 
+        public static void CheckSourcesAndBuildBatch()
+        {
+            try
+            {
+                EndfieldEndministratorEffectProbe.Run();
+                if (!EndfieldEffectTimelineProbe.Check()) { EditorApplication.Exit(1); return; }
+                CheckAndBuildBatch();
+            }
+            catch (Exception error) { Debug.LogException(error); if (Application.isBatchMode) EditorApplication.Exit(1); else throw; }
+        }
+
         static bool Run(bool exit)
         {
             string requested = Environment.GetEnvironmentVariable("ENDFIELD_SERAPH_EFFECT_PLAYBACK_RESULTS");
@@ -96,6 +108,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
             {
                 Directory.CreateDirectory(output);
                 if (Directory.EnumerateFileSystemEntries(output).Any()) throw new IOException("Use a new empty playback result directory.");
+                report.compiledEffectPasses = CompileEffectVariants();
                 var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
                 var viewer = scene.GetRootGameObjects().SelectMany(x => x.GetComponentsInChildren<EndfieldViewerController>(true)).Single();
                 int actorIndex = Array.FindIndex(viewer.characters, x => x?.definition != null && x.definition.characterId == "chr_0011_seraph");
@@ -202,7 +215,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                 report.samples = report.observations.Count;
                 report.nonBlackSampleCount = report.observations.Count(x => x.nonBlackPixels > 0);
                 report.visibleEffectSampleCount = report.observations.Count(x => x.effectChangedPixels > 8 && x.enabledRenderers > 0 && x.activeParticles > 0);
-                report.passed = report.bindingValid && report.stageValid && report.featureValid && report.samples == Samples.Length
+                report.passed = report.compiledEffectPasses == 26 && report.bindingValid && report.stageValid && report.featureValid && report.samples == Samples.Length
                     && report.nonBlackSampleCount == Samples.Length && report.visibleEffectSampleCount >= 3
                     && report.pausedStable && report.rewindStable && report.motionSwitchClears && report.dualStageSelectionVerified
                     && report.observations.All(x => x.finite && (x.expectedActive ? x.activeCues == 4 : x.activeCues == 0) && x.featureExecuted);
@@ -216,6 +229,34 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
 
         static void Render(Camera camera, RenderTexture target)
             => RenderPipeline.SubmitRenderRequest(camera, new UniversalRenderPipeline.SingleCameraRequest { destination = target });
+
+        static int CompileEffectVariants()
+        {
+            var shader = Shader.Find("HoShader/Endfield/URP/Effect");
+            if (shader == null || shader.passCount != 2) throw new InvalidDataException("The two source-qualified effect passes are missing.");
+            string[][] variants = {
+                Array.Empty<string>(), new[] { "_ENDFIELD_EFFECT_SAMPLE0" }, new[] { "_ENDFIELD_EFFECT_SAMPLE01" },
+                new[] { "_ENDFIELD_EFFECT_SAMPLE012" }, new[] { "_ENDFIELD_EFFECT_POLAR01" },
+                new[] { "_ENDFIELD_EFFECT_POLAR0" }, new[] { "_ENDFIELD_EFFECT_SAMPLE0123" }, new[] { "_ENDFIELD_EFFECT_POLAR0123" },
+                new[] { "_ENDFIELD_EFFECT_SOFT" }, new[] { "_ENDFIELD_EFFECT_SAMPLE01", "_ENDFIELD_EFFECT_SOFT" },
+                new[] { "_ENDFIELD_EFFECT_POLAR0", "_ENDFIELD_EFFECT_SOFT" }, new[] { "_ENDFIELD_EFFECT_FRESNEL" },
+                new[] { "_ENDFIELD_EFFECT_SAMPLE012", "_ENDFIELD_EFFECT_VERTEX_OFFSET" }
+            };
+            int count = 0;
+            foreach (var keywords in variants)
+            {
+                var material = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
+                try
+                {
+                    foreach (string keyword in keywords) material.EnableKeyword(keyword);
+                    for (int pass = 0; pass < shader.passCount; pass++) { ShaderUtil.CompilePass(material, pass, true); count++; }
+                    if (ShaderUtil.ShaderHasError(shader))
+                        throw new InvalidDataException("An exact effect shader variant failed: " + string.Join(",", keywords));
+                }
+                finally { UnityEngine.Object.DestroyImmediate(material); }
+            }
+            return count;
+        }
 
         static void CheckStages(Camera camera, RenderTexture target, Texture2D read, EndfieldEffectStage stage,
             EndfieldEffectTimeline timeline, Report report, string output)
