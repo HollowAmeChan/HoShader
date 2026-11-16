@@ -10,6 +10,24 @@ struct EndfieldReceiverOutput
     float rawDepth : SV_Target2;
 };
 
+void EndfieldReceiverClip(float2 uv)
+{
+    EndfieldClip(uv);
+    // Original Hair PreGB _DRAW_UNDER_BROW fragment: SampleBias(t2.r) minus
+    // the source threshold. This affects selective receiver identity/depth,
+    // not Forward hair color or HairT. Original full MRT/stencil parity is
+    // outside this Unity-skinned receiver adapter.
+    if (_MaterialType > 2.5 && _MaterialType < 3.5 && _HairDrawUnderBrow > .5)
+        clip(ENDFIELD_SAMPLE_NATIVE_TEXTURE2D(_HairBrowMask, sampler_LinearClamp, uv).r - _HairBrowMaskThreshold);
+}
+
+float4 EndfieldReceiverDepthFragment(EndfieldVaryings input) : SV_Target
+{
+    UNITY_SETUP_INSTANCE_ID(input);
+    EndfieldReceiverClip(input.uv);
+    return 0;
+}
+
 // Source PreGB stores the GEOMETRIC, front/back-adjusted normal, rather
 // than the forward material's normal-map perturbation. Source oct order XZY.
 float2 EndfieldReceiverOct(float3 normal)
@@ -27,7 +45,7 @@ EndfieldReceiverOutput EndfieldCharacterReceiverFragment(EndfieldVaryings input,
     FRONT_FACE_TYPE facing : FRONT_FACE_SEMANTIC)
 {
     UNITY_SETUP_INSTANCE_ID(input);
-    EndfieldClip(input.uv);
+    EndfieldReceiverClip(input.uv);
     uint packed = (uint)_EndfieldReceiverRolePacked;
     EndfieldReceiverOutput output;
     output.owner = float4(float(packed & 1023u) / 1023.0,

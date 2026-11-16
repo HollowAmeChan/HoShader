@@ -32,6 +32,35 @@
 
 独立 `ZMD_viewer` 负责角色/动作 descriptor、搜索分类、播放控制、相机与部件交互；`ZMD_URP` 负责材质/Feature 输入。唯一工程为仓库根 `Tests~/ZMD_viewer/UnityProject`，真实模型、动作、纹理、导出中间物及工程输出均留在忽略目录。使用和来源见[查看器指南](../../../ZMD_viewer/Documentation~/Guide.md)，运行证据和历史截图诊断见[当前验收](../../../ZMD_viewer/Documentation~/Validation.md)。原 IK / LookAt / 状态机 / 表情 / 道具与事件没有由这 24 条骨骼动作自动恢复。
 
+## 原展示特效序列（FX-001、MOTION-003，partial）
+
+赛希四个 overview-start 原部件保留 111 节点、52 ParticleSystem、46 MeshRenderer、
+67 原材质以及 CAB + PathID 身份；不把单帧显示的部件永久挂成常驻饰品。
+原共用 EffectAnimation 为 204 binding / 260 标量通道，三次斜率、step、script
+身份独立保留；39 binding 的 18 个未知 path hash 和两个 native post script
+继续 withheld。原状态触发、空挂点、stationary、退出状态结束与 duration 6 秒
+是来源证据，不等于已经完成 Viewer 调度或 actor 的 spawn-frame 坐标等价。
+
+Unity 6000.3.15f1 的 typed-property 迁移实跑比较 24,477 个有效共享字段，差异 0；
+仍缺 2,199 个源字段，不宣称 HGRP fork per-renderer lighting / outline 等价。
+144 个 probe 中未绑定的 mesh / material 指针由后续身份工厂处理；它们不计作
+probe 已恢复内容。VFXBaseV2 五个精确捕获变体现已覆盖 67 / 67 材质与 71 张
+实际消费原纹理；ScreenUV、第二扰动与 Sample1 Weight1 活跃分支仍拒绝。
+Shader 色彩曲线保留 source gamma/HDR 插值后再转换，不在线性 key 上近似。
+独立原 PS DXBC 与 production Core 的 24 组受控 GPU 数值对照全部通过，
+最大绝对误差 `9.536743e-7`；合成单 mip 测试不替代原整景、蒙皮或采样链验收。
+
+原资源、本地 partial prefab 和报告只留忽略工程；UPM 保留导入 / 复现代码。
+临时 `M*C` 包装层下的 `Effects3` 源空间预览已实际通过 Shader 编译、有限
+HDR / 位置、当前相机 Feature 开关和独立粒子色彩 A/B：1 / 3 秒可绘制粒子
+125 / 126，隔离卡片后的改变像素 14,993 / 49,223。98 个 Renderer 启用；
+四个本地 partial prefab / clip 已发布，不注册正式 cue。67 材质移植不能当作
+67 材质均有当前帧贡献。`Effects4` 九点逐材质开关已有 5 / 6 新材质非零；
+native2182 的 MeshRenderer 虽活动，但原 `_TintColorAlpha` 只在 3.633–3.933 秒
+短窗非零，九点均未命中；源与生成 clip 已核对一致，窗口内实际显示仍待验证。
+完整序列、挂接、时钟相位、MV / responsive 与同游戏画面等价
+均未通过此步骤自动成立。详细命令和最新结果集中在[动作工作流](../../../ZMD_viewer/Documentation~/AnimationWorkflow.md#展示特效序列与原生粒子)。
+
 ## MC1（PHYS-001）
 
 女管使用原MC1结构，不把本机MC2 API/序列化套用。已修复native baked basis到FBX rest basis的Y180变换：点/方向(-x,y,-z)、四元数(-qx,qy,-qz,qw)，同时处理烘焙rest position/rotation、Composite/Line frame、host与capsule端点。仅改派生asset，原数据与非空间字段保留。

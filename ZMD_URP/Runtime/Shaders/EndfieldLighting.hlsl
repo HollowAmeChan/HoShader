@@ -29,10 +29,13 @@ struct EndfieldSurface
     float skinCameraForwardXZ;
     float3 skinHighlight;
     float hairStrokeSample, hairLineSample;
+    float3 silkShadowAlbedo, silkTangent;
+    float silkAnisotropy, silkViewOpacity, silkSpecularIntensity, silkTangentSign;
     float2 uv;
 };
 #include "EndfieldHair.hlsl"
 #include "EndfieldSkin.hlsl"
+#include "EndfieldSilk.hlsl"
 bool EndfieldIsNativeSkin()
 {
     return (_MaterialType < 0.5h || (_MaterialType > 1.5h && _MaterialType < 2.5h));
@@ -79,6 +82,9 @@ half3 EndfieldDiffuseResponse(EndfieldSurface s, half grade, half visibility)
     half3 shaded = s.albedo * _ShadowColorBrightness;
     half shadedLuma = dot(shaded,half3(0.2126729h,0.7152h,0.072175h));
     shaded = max(shadedLuma + _ShadowColorSaturation*(shaded-shadedLuma),0.0h);
+    #if defined(_SILK_STOCKINGS)
+    if(_MaterialType>0.5h&&_MaterialType<1.5h)shaded=s.silkShadowAlbedo;
+    #endif
     if (_SkinLutStrength > 0.0h)
         shaded = lerp(shaded,EndfieldSkinLookup(EndfieldIsNativeSkin()?s.shadowLutAlbedo:s.albedo),_SkinLutStrength);
     if (_UseDiffRamp < 0.5h)
@@ -146,6 +152,10 @@ half3 EndfieldSpecular(EndfieldSurface s, Light light, float castShadow, out flo
         float clothNdf = clothAlphaSq / max(clothDenominator * clothDenominator, 1e-12);
         float clothLobe = clamp(clothNdf * 0.5 / (clothNV * 2.0 + clothAlpha + 0.0001)
             - 0.00006103515625, 0.0, 20.0);
+        #if defined(_SILK_STOCKINGS)
+        clothLobe+=EndfieldNativeSilkAnisotropicLobe(s.normal,s.silkTangent,s.silkTangentSign,
+            s.view,clothHalf,s.roughness,s.silkAnisotropy,s.silkViewOpacity,s.silkSpecularIntensity);
+        #endif
         half3 clothF0 = lerp(0.04h * s.reflectivity, s.albedo, s.metallic);
         half3 clothRamp = 1.0h.xxx;
         if (_UseSpecRamp > 0.5h)
@@ -302,6 +312,24 @@ half4 EndfieldFragment(EndfieldVaryings input, FRONT_FACE_TYPE facing : FRONT_FA
     s.hairAnisoMask = saturate(packed.g);
     s.hairAnisoIntensity = saturate(packed.a);
     s.diffuseNormal = s.normal;
+    #if defined(_SILK_STOCKINGS)
+    if(_MaterialType>0.5h&&_MaterialType<1.5h)
+    {
+        float3 shadowAlbedo=EndfieldIlluminationSaturation(s.albedo*_ShadowColorBrightness,_ShadowColorSaturation);
+        float4 silkMask=1.0;
+        if(_SilkStockingsAdvance>0.5)
+            silkMask=ENDFIELD_SAMPLE_NATIVE_TEXTURE2D(_SilkStockingsMask,sampler_LinearRepeat,s.uv);
+        // Captured showroom is dry. Rain/snow weather-byte transport and its
+        // surface overlays require an independent per-actor producer.
+        EndfieldSilkMaterial silk=EndfieldNativeSilkMaterial(baseSample,_BaseColor,
+            shadowAlbedo,s.roughness,dot(s.normal,s.view),0.0,silkMask);
+        s.albedo=silk.albedo; s.silkShadowAlbedo=silk.shadowAlbedo; s.roughness=silk.roughness;
+        s.silkAnisotropy=silk.anisotropy; s.silkViewOpacity=silk.viewOpacity;
+        s.silkSpecularIntensity=silk.specularIntensity;
+        s.silkTangent=EndfieldNativeSilkTangent(s.normal,input.tangentWS.xyz);
+        s.silkTangentSign=input.tangentWS.w;
+    }
+    #endif
     if (_MaterialType > 2.5h && _MaterialType < 3.5h)
     {
         EndfieldNativeHairSetup(input, IS_FRONT_VFACE(facing, 1.0h, 2.0h*_BackFaceNormalFlip-1.0h), packed, s);

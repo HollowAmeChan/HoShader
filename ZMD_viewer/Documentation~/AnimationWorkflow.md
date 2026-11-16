@@ -136,3 +136,165 @@ TestResults/ViewerAnimations/Rejected/motion-catalog-<UTC timestamp>.json
 attachment 分类、clip catalog 和播放测量。
 不能套用女管理员 alias，也不能将 Generic clip 当作 Humanoid muscle clip。
 查看器只消费通过的 definition；材质和渲染技术仍由唯一 `ZMD_URP` 实现。
+
+## 展示特效序列与原生粒子
+
+特效不能作为普通身体动作导入，也不能依据单帧把所有部件永久挂在角色上。
+接入时分别恢复原 Animator state → clip → `AnimatorBehaviourPlayEffect`、
+`EffectSetting` 的 delay / duration、挂点和 follow / finish 标记，以及每个
+`EffectAnimation` 的开始 / 循环 / 结束片段。
+
+赛希 `chr_0011_seraph` 当前 build 的源证据已恢复：
+
+| 触发动作 | 原状态与部件 | 原数据边界 |
+| --- | --- | --- |
+| `A_actor_seraph_ui_overview_start` | `Overview.FromOveview`；四个 `P_fxui_seraph_overview_start_01..04` | 空挂点、stationary、退出状态结束；不是 overview loop 常驻物 |
+| `A_actor_seraph_ui_overview_to_weapon` | `Weapon.FromOverview` / `Weapon.FromEquip`；funnel 与 misc 两件 start | 挂点分别 `Funnel_Point_001`、`wep_R` |
+| `A_actor_seraph_ui_weapon_to_overview` | `Overview.FromWeapon`；上述两件 end | 各自原延迟与持续时间 |
+| `A_actor_seraph_ui_weapon_to_eqiup_01` | `Equip.FromWeapon`；上述两件 fromEquip end | 保留原命名；不能按名字猜另一个动作 |
+
+四件 overview 部件共 111 节点、52 原生 ParticleSystem、46 MeshRenderer、
+67 材质。共用动画长 `4.6666665 s`，但 EffectSetting duration 为 `6 s`；
+不能在 clip 末帧提前截断剩余粒子。六件武器部件另含 18 ParticleSystem，
+其闭包没有 Animator 或 AnimationClip；需使用粒子本身的时间，而非虚构额外动作。
+这些是原始库存和调度证据，尚不代表已经在正式预览场景中完成特效渲染。
+
+### 原始曲线保持身份与插值
+
+历史 AnimeStudio 导出 `.anim` 不能直接用于特效验收：其 `FloatCurve.Equals`
+忽略 script PPtr，会把同路径、同属性的两个不同 MonoBehaviour 合并；
+非 Transform streamed float 曲线还会丢弃原三次插值斜率。
+赛希 `all/post` 的 RadialBlur 与 ChromaticAberration 都使用 `_intensity`，
+正好触发该身份冲突。不能仅替换 `script_<hash>` 字符串后宣称完整。
+
+`Tools~/extract_effect_curve_channels.py` 从完整原始 TypeTree 证据读取
+streamed / constant 通道，保留精确 CAB + PathID、script 身份、四项三次多项式
+系数、incoming / outgoing derivative 与 step 标记。材质属性依据原始保存字段的
+CRC28 恢复，纹理 `_ST` / `_TexelSize` 依照各实际纹理槽补入候选。
+不唯一的字段和未解析路径均不能猜绑。
+
+```powershell
+python ./ZMD_viewer/Tools~/extract_effect_curve_channels.py `
+  --evidence 'D:/ZMD_unpack/work/seraph_20261116/fx-prefab-evidence-v2' `
+  --clip 'A_fx_seraph_ui_overview_gfx_start_01' `
+  --output '<新的本地输出文件>.json'
+```
+
+该源 clip 完整计数为 204 个 binding、260 个标量通道
+（203 streamed + 57 constant）；两个 post script 分别保留。
+39 个 binding 涉及的 18 个 path hash 尚未找到精确节点，继续保留为缺口。
+离线 16,470 个 off-grid 点的 Hermite 与原多项式最大绝对差为 `9.87e-7`；
+这是标量数学检查，不是 Unity 导入、后处理或渲染等价检查。
+
+### 原生序列化迁移探针
+
+`Tools~/prepare_seraph_fx_sources.py` 将四件 overview 的完整原层级、组件 JSON、
+材质证据和状态调度写入唯一工程的 `Assets/EndfieldLocal/Seraph/Effects/Original`。
+它拒绝覆盖不同内容，原游戏载荷仍处于本地忽略目录。
+完整 `exact-curve-channels.json` 另由上述通道导出器生成；
+`Tests~/Editor/EndfieldSeraphEffectProbe.cs` 消费它创建临时源空间层级，
+通过 `EndfieldNativeSerializedJson` 按当前 `SerializedObject/SerializedProperty`
+类型逐字段写入原粒子模块，并输出原生 serializer 快照。不能直接用无版本的
+`EditorJsonUtility.FromJsonOverwrite` 搬运旧原生类：裸 JSON 会被静默忽略，
+即使补上类封套，缺失版本号仍会触发 delay / burst / scalingMode / Color 的错误迁移。
+
+探针所有 Renderer 都被关闭，且不写入正式场景或发布 prefab。
+这一步检查的是版本迁移与有限数值，缺失的 HGRP shader、post 组件、对象指针、
+角色导入坐标转换及完整激活历史均需独立验证。
+入口是 `HoShader.ZMD.Viewer.Tests.EndfieldSeraphEffectProbe.Run`；
+使用环境变量 `ENDFIELD_FX_RESULTS` 指定新的空结果目录。
+
+```powershell
+python ./ZMD_viewer/Tools~/audit_effect_migration.py `
+  --inputs '<唯一工程>/Assets/EndfieldLocal/Seraph/Effects/Original/source-reconstruction.json' `
+  --probe '<结果目录>/probe-report.json' `
+  --output '<新的迁移审计文件>.json'
+```
+
+比对器核对输入和逐组件 SHA，分别报告共享字段数值偏差、原生缺失字段和未解析
+指针；保留 dormant 模块的原载荷，但不以其非激活数值变化冒充当前效果差异。
+有限模拟或字段读回通过，都不能自动将 `renderParityVerified` 提升为真。
+
+Unity `6000.3.15f1` 的第三轮探针 `FxMigration3` 已实际执行：196 个原生组件、
+52 个 ParticleSystem 的主参数门禁通过；24,477 个有效共享字段匹配、数值差异 0。
+68,175 个禁用字段与 7,732 个 Gradient 无效尾槽分别列出。仍有 2,199 个
+缺失源字段和 144 个未绑定 PPtr，前者包含 HGRP fork 的 per-renderer lighting /
+outline、粒子 alive-distance 等字段；不是完整 fork 组件等价。未绑定的 46 个
+mesh / 98 个 material 引用由后续身份绑定工厂处理，不能计入本探针已完成项。
+1 秒源空间模拟的四组粒子数为 10 / 0 / 1 / 124；这仅证明有限模拟有效。
+
+### 原始特效色彩与局部预览
+
+`Tools~/prepare_effect_material_contracts.py` 以捕获中的 VS / PS 成对 runtime hash、
+原 Shader parameter entry 和 DXBC SHA256 锁定五组 `ForwardOnly`：
+2149 / 2152 / 2155 / 2159 / 2182，不靠名字或单个 PS 候选猜变体。
+当前四根闭包的 67 材质均进入 `HoShader/Endfield/URP/Effect`：29 个无关键词、
+32 个 Sample0、3 个 Sample01、2 个 Sample012、1 个 polar Sample01。
+原 polar 变体虽含 ScreenUV keyword，实际 `_UseScreenUV=0`；它与第二扰动、
+Sample1 Weight1 的非零分支仍明确拒绝。71 张实际消费原纹理保留 GPU blocks、
+全部 authored mip、sampler 与 sRGB 状态；固定 E01–E04 槽及身份由纹理注册表维护。
+载荷、每级 mip、捕获 CB pool / slice 和来源文件均校验 SHA256。
+
+材质 Color 使用原生上传转换：低段 sRGB、高于等于 1 的 HDR 段为 `pow(v,2.2)`。
+动画保留原 source-gamma 值和三次插值，再在 Shader 内转换；不预先线性化 key。
+RGB 先乘覆盖率，Additive 才把输出 alpha 设零。Sample0 UV 的 ST 来自各逻辑槽
+权重和，不能直接套 `_SampleTex0_ST`；原零 camera-offset 仍保留 1 mm 位移。
+Sample1 / Sample2 按原顺序承接扰动与累计权重，最后一个共享采样提供溶解；
+polar UV 必须像原程序一样逐像素求值，不能先在顶点计算后插值。
+独立 D3D11 受控实验以未修改的原 PS DXBC 对照实际 production Core，24 组
+原材质 / 活跃参数 / UV 控制全部通过，最大绝对误差 `9.536743e-7`；原侧 UV
+取自精确原 VS 表达式。实验用合成单 mip 浮点纹理，不证明原模型蒙皮、
+authored mip 过滤、深度 / 混合状态或整景画面等价。
+
+`Tools~/prepare_effect_meshes.py --meshes <EndfieldMeshStreams 的 mesh-streams.json>
+--output <本地 Effects/Original/source-meshes.json>` 复用解包工具的原 mesh 输出，
+验证全部原始二进制和 bundle hash。两个同名 Plane001 保持 CAB + PathID 独立身份；
+三张 mesh 的位置 / UV / 颜色 / 索引 / winding 不做 FBX 转换。缺失 COLOR 的两张
+mesh 明确以白色适配，尚不证明原运行时 stride-zero COLOR。
+
+`Tests~/Editor/EndfieldSeraphEffects.cs` 入口
+`HoShader.ZMD.Viewer.Tests.EndfieldSeraphEffects.Run` 默认使用 `MaterialInputsV3`，
+可用 `ENDFIELD_FX_MATERIAL_INPUTS` 指定另一个本地合同目录。
+绑定原 PPtr，输出四个 `_partial_source_space.prefab` 和受支持的 `_partial.anim`。
+每个动画 Renderer 有独立材质实例；未解析路径、post script、未验证分支及
+不支持的属性均进入 exclusions。工厂临时打开唯一场景，但不保存场景或注册 Viewer cue。
+本地包装层显式使用 `M*C`、`C=diag(-1,1,-1)`；原 spawn-frame 挂接和 Shader
+时钟相位仍未证实，不能把此适配称为原特效完整调度。
+
+特效通过专用 `EndfieldEffectAfterDOF` tag 在原 DoF 后、Display 前绘制，
+不参加普通 URP 透明 pass。使用 `ENDFIELD_FX_RENDER_RESULTS` 指定新的空结果目录；
+入口会在 1 / 3 秒以 0.02 秒步长重模拟，并对同姿态进行 1600×900 RGBAFloat
+Feature 开关 A/B。门禁同时要求无 Shader error、当前相机执行、HDR 全有限以及
+非零像素贡献。首轮 `Effects1` 的 stopped 粒子没有发射，已补显式 emission
+初始化与固定网格模拟；不能沿用只由卡片贡献通过的首轮标记验收粒子。
+2026-11-16 的 `Effects3` 在 D3D11 / Unity 6000.3.15f1 实跑通过，Shader message
+为空，98 个 Renderer 启用。早前 `Effects2` 的 6 个 withheld 材质现已移植；
+这不表示 67 个材质都在当前取样时刻实际贡献颜色。
+
+| 时间 | 可绘制粒子 | 总特效 A/B 改变像素 | 仅粒子 A/B 改变像素 | 仅粒子最大 HDR 差 |
+| --- | ---: | ---: | ---: | ---: |
+| 1 s | 125 | 119,682 | 14,993 | 0.876205 |
+| 3 s | 126 | 135,017 | 49,223 | 0.998564 |
+
+所有粒子位置与 HDR 均有限，feature 回调属于当前相机。仅粒子对照先禁用全部
+MeshRenderer，避免卡片掩盖未绘制粒子。按四根计数分别为 1 / 0 / 0 / 124 与
+2 / 0 / 0 / 124；它们使用激活曲线历史与 0.02 秒网格，不等同于迁移探针的
+“采终姿、从零整体 Simulate(time)”计数，也不据此证明原完整激活历史。
+仅 LastExecutedFrame 或发布了 prefab 不代表渲染通过。A/B 通过仍不自动提升 `renderParityVerified`、
+`fullSequenceVerified` 或 `actorAttachmentBasisVerified`。
+
+附加离线采样接口 `ENDFIELD_FX_ADDITIONAL_TIMES` 接受逗号分隔的 0–6 秒时间，
+例如 `0.05,0.25,0.5,2,4,4.666,5.5`；默认 1 / 3 秒仍保留并执行原非零贡献门禁。
+附加时刻允许原状态自然空白，但仍要求 HDR / 粒子位置有限及当前相机执行。
+设置该变量还会对上述新增的 6 个材质逐一暂时关断、恢复原槽，记录每时刻
+活跃 Renderer / 粒子、改变像素与 HDR 差，以及是否曾在取样时刻有非零贡献。
+材质比较保持其它材质和粒子状态一致；不以合并后的总 A/B 代替单材质可见性。
+`Effects4` 已实际运行 0.05 / 0.25 / 0.5 / 1 / 2 / 3 / 4 / 4.666 / 5.5 秒，
+九点均通过 finite / 当前相机检查；新增 6 材质中的 5 个至少在一点有独立非零贡献。
+随后 `Effects5b` 补采 1 / 3 / 3.63333344 / 3.66666675 / 3.8 / 3.93333340 秒，
+六点均通过 finite / 当前相机检查，六个新增材质均有独立非零时刻。native2182 的
+`M_fx_seraph_ui_overview_start_02` 绑定 `all/1/S_back1/kaiguan` 的 MeshRenderer，
+在 3.66666675 / 3.8 秒单材质关断对照实际改变像素；3.93333340 秒回到零，
+与原 binding145 的 `_TintColorAlpha` 窗口一致。该报告证明窗口内局部材质贡献，
+仍不证明连续完整序列、原 spawn-frame 挂接、native post 或 Shader 时钟相位。
+离散采样不能证明连续 6 秒完整序列。

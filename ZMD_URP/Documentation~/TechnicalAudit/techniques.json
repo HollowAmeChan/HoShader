@@ -44,6 +44,24 @@
       "nextValidation": "Audit nonzero layers/keywords only when an original enabled variant is available."
     },
     {
+      "id": "SURF-021",
+      "category": "cloth",
+      "name": "Silk view-dependent tint and anisotropic main lobe",
+      "status": "partial",
+      "production": [
+        "ZMD_URP/Runtime/Shaders/EndfieldSilk.hlsl",
+        "ZMD_URP/Runtime/Shaders/EndfieldLighting.hlsl"
+      ],
+      "evidenceDocs": [
+        "ZMD_URP/Documentation~/TechnicalAudit/01-SurfaceMaterials.md"
+      ],
+      "boundaries": [
+        "Exact native696/parameter134 and three-capture source material/weather identity; integrated dry path awaits production GPU/image validation.",
+        "Rain/snow surface producers are unbound. Seraph uses Advance=0; optional mask branch is source-backed but not a current texture binding."
+      ],
+      "nextValidation": "Run native kernel comparisons, production caller, saved material keyword/linear color and Seraph multi-pose image regression."
+    },
+    {
       "id": "SURF-030", "category": "face", "name": "NativeWrapped SDF and CMM",
       "status": "integrated-qualified",
       "production": ["ZMD_URP/Runtime/Shaders/EndfieldLighting.hlsl", "ZMD_URP/Runtime/Shaders/EndfieldSkin.hlsl"],
@@ -74,6 +92,14 @@
       "evidenceDocs": ["ZMD_URP/Documentation~/Archive/2026-11/HairTShadowInputsAudit.md", "ZMD_URP/Documentation~/Archive/2026-11/NativeCharacterShadowIntegration.md"],
       "boundaries": ["HairT RG is not opaque raw RG; full original pre-depth/draw-under-brow scheduling remains separate."],
       "nextValidation": "Expanded-motion HairT receiver contribution and supported camera rejection cases."
+    },
+    {
+      "id": "SURF-042", "category": "hair", "name": "HairBrow selective PreGB mask fragment and Unity receiver adapter",
+      "status": "partial",
+      "production": ["ZMD_URP/Runtime/Shaders/EndfieldCharacterReceiver.hlsl", "ZMD_URP/Runtime/Shaders/EndfieldCharacter.shader"],
+      "evidenceDocs": ["ZMD_URP/Documentation~/TechnicalAudit/01-SurfaceMaterials.md"],
+      "boundaries": ["Source-family PreGB R/threshold discard is adapted only to live Receiver and Overlay receiver depth; Forward color does not sample this slot.", "The source Seraph Hair keyword is enabled; HairT remains disabled despite a stored nonempty mask.", "This is not full original stencil, five-RT output, original scheduling or same-frame Seraph PreGB/image parity."],
+      "nextValidation": "Compare selective Receiver/Overlay coverage across original-camera Seraph poses, including disabled HairT and threshold boundary cases."
     },
     {
       "id": "SURF-050", "category": "eye", "name": "Iris/Brow family",
@@ -290,6 +316,30 @@
       "evidenceDocs": ["ZMD_URP/Documentation~/TechnicalAudit/04-StageGeometryAndMotion.md"],
       "boundaries": ["24 verified clips are 3 baseline plus 21 user-FBX-derived clips; 28 complete VFS exports and 562 interrupted files currently provide zero playable clips.", "v13 playback, controls and sampled images do not establish all continuous frames, props, expression/events, IK, original state machine or all-motion physics."],
       "nextValidation": "Recover valid native clip bindings and retain source identity; expand continuous-motion and behavior validation without counting metadata-only exports."
+    },
+    {
+      "id": "FX-001", "category": "effect-material", "name": "Five observed original VFXBaseV2 color variants",
+      "status": "partial",
+      "production": ["ZMD_URP/Runtime/Shaders/EndfieldEffect.shader", "ZMD_URP/Runtime/Shaders/EndfieldEffectCore.hlsl"],
+      "evidenceDocs": ["ZMD_URP/Documentation~/TechnicalAudit/04-StageGeometryAndMotion.md", "ZMD_viewer/Documentation~/AnimationWorkflow.md"],
+      "boundaries": ["Exact captured ForwardOnly VS/PS pairs2149/2152/2155/2159/2182 cover67/67 source materials and71 consumed original GPU textures. ScreenUV, second disturbance and Sample1 Weight1 active branches remain rejected.", "Twenty-four unchanged-original-PS vs production-Core controlled D3D11 cases pass with maximum absolute error9.536743e-7. Synthetic single-mip textures do not prove authored mip/geometry/blend/depth or whole-frame parity; responsive/MV MRT remains unported."],
+      "nextValidation": "Effects5b adds six finite current-camera samples at 3.63333344..3.93333340s; all6 added materials have independent nonzero samples, including native2182 at3.666667/3.8s. Preserve the partial-sequence, attachment, phase and independent-player boundaries;67 imported materials do not imply67 visible contributors."
+    },
+    {
+      "id": "PIPE-042", "category": "effect-stage", "name": "Explicit original effect color after native depth of field",
+      "status": "partial",
+      "production": ["ZMD_URP/Runtime/Universal/EndfieldEffectRendererFeature.cs", "ZMD_URP/Runtime/Universal/EndfieldEffectStage.cs"],
+      "evidenceDocs": ["ZMD_URP/Documentation~/TechnicalAudit/03-RenderFeatures.md", "ZMD_viewer/Documentation~/AnimationWorkflow.md"],
+      "boundaries": ["Dedicated EndfieldEffectAfterDOF tag at event551 after native DoF550 and before Display600; explicit D3D11 non-XR non-MSAA base Game camera opt-in.", "Effects3 has98 enabled renderers,125/126 visible particles at1/3 seconds, finite HDR/positions and current-camera execution. Particle-only A/B changes14993/49223 pixels; original frame, sequence, attachment and phase parity remain unverified."],
+      "nextValidation": "Effects5b confirms6/6 added materials independently contribute and native2182 is visible at3.666667/3.8s inside its3.633..3.933s source window. Independent Player resource warnings are clear; preserve original post/phase and full-sequence boundaries."
+    },
+    {
+      "id": "MOTION-003", "category": "effect-animation", "name": "Identity-keyed original effect hierarchy, particles and exact curves",
+      "status": "partial",
+      "production": ["ZMD_viewer/Runtime/EndfieldEffectTimeline.cs", "ZMD_viewer/Tests~/Editor/EndfieldNativeSerializedJson.cs", "ZMD_viewer/Tests~/Editor/EndfieldSeraphEffects.cs"],
+      "evidenceDocs": ["ZMD_URP/Documentation~/TechnicalAudit/04-StageGeometryAndMotion.md", "ZMD_viewer/Documentation~/AnimationWorkflow.md"],
+      "boundaries": ["Four overview roots,111 nodes,52 original ParticleSystems and46 MeshRenderers; typed-property probe matches24477 active shared fields with zero value differences, but2199 source fields and144 probe pointers are not represented/bound in that probe.", "204 bindings/260 scalar source channels preserve cubic derivatives and identity; unknown paths, native post scripts, actor spawn attachment and original shader-clock phase remain withheld. All67 material contracts are imported, but their independent visibility is not yet proven. No viewer cue is certified by the local partial prefab batch."],
+      "nextValidation": "Effects5b six-point omissions prove6/6 added materials, including native2182 in-window visibility. Certify attachment/phase and unknown behaviours before formal cue registration; fixed-grid activation history remains an adapter."
     },
     {
       "id": "PHYS-001", "category": "mc1", "name": "MC1 coordinate and unused-slot local SDK adapters",

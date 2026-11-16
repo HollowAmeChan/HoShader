@@ -223,8 +223,13 @@ namespace HoShader.ZMD.Tests
             EndfieldMenuStage.ConfigureSourceKey(key);
             // Surface/color work takes priority; native caster passes remain in the package.
             key.shadows = LightShadows.None;
-            key.shadowBias = 0.035f;
-            key.shadowNormalBias = 0.15f;
+            // Pin the adapter to its measured effective 1/1 baseline. Without
+            // AdditionalLightData URP ignored the former .035/.15 Light fields
+            // and read pipeline 1/1 instead. Explicit 1/1 is image-identical in
+            // the fixed-pose capture; these are not recovered native biases.
+            key.GetUniversalAdditionalLightData().usePipelineSettings = false;
+            key.shadowBias = 1f;
+            key.shadowNormalBias = 1f;
             var stageShader=Shader.Find("Hidden/HoShader/Endfield/MenuStage");
             Check(stageShader!=null,"Local Endfield menu stage shader imported");
             var groundMat=new Material(stageShader){name="XIYAG menu ground"};
@@ -624,6 +629,13 @@ namespace HoShader.ZMD.Tests
                     var enabled=visor.Select(r=>r.enabled).ToArray();for(int i=0;i<visor.Length;i++)visor[i].enabled=false;
                     Capture("07-face-without-visor",true,0);
                     for(int i=0;i<visor.Length;i++)visor[i].enabled=enabled[i];
+                    // Keep the diagnostic in the same sampled pose as the
+                    // portrait. The old stage11 observation followed stage1's
+                    // different animation sample and was not an on/off pair.
+                    var weights=materials.Select(m=>m.GetFloat("_ReceiveShadows")).ToArray();
+                    foreach(var m in materials)m.SetFloat("_ReceiveShadows",0);
+                    Capture("diagnostic-no-scene-shadow",true,0);
+                    for(int i=0;i<materials.Length;i++)materials[i].SetFloat("_ReceiveShadows",weights[i]);
                 }
                 // A direct clip sample updates CPU transforms immediately;
                 // GPU skinning is refreshed by the following player loops.
@@ -636,13 +648,6 @@ namespace HoShader.ZMD.Tests
                 {
                     foreach(int mode in new[]{1,2,4,5,9,10,15,16,17,18,19}){foreach(var m in materials)m.SetFloat("_DebugMode",mode);Capture("debug-"+mode,false,0);}
                     foreach(var m in materials)m.SetFloat("_DebugMode",0);
-                }
-                if(stage==11)
-                {
-                    var weights=materials.Select(m=>m.GetFloat("_ReceiveShadows")).ToArray();
-                    foreach(var m in materials)m.SetFloat("_ReceiveShadows",0);
-                    Capture("diagnostic-no-scene-shadow",true,0);
-                    for(int i=0;i<materials.Length;i++)materials[i].SetFloat("_ReceiveShadows",weights[i]);
                 }
                 if(stage==12&&clips.Length>1)Sample(clips[1].length*.5f,1);
                 if(stage==15)

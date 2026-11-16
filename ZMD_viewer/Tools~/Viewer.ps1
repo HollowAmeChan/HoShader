@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [ValidateSet('Open','Configure','Motions','BuildPlayer','Validate','CheckPlayer','InspectorAudit','Capabilities')]
+    [ValidateSet('Open','Configure','Motions','BuildPlayer','Validate','CheckPlayer','CheckActors','InspectorAudit','Capabilities')]
     [string]$Action='Open',
     [string]$Unity='C:\Program Files\Unity\Hub\Editor\6000.3.15f1\Editor\Unity.exe',
     [string]$Output=''
@@ -72,4 +72,17 @@ if($Action -in 'Validate','CheckPlayer'){
     $report=Get-Content -LiteralPath (Join-Path $Output 'viewer-validation.json') -Raw|ConvertFrom-Json
     if(!$report.passed -or $report.graphicsApiOverride -or !$report.allCapabilitiesCurrent){throw 'Viewer report invariants failed.'}
     Write-Output "Viewer Player passed: $Output"
+}
+if($Action -in 'Validate','CheckPlayer','CheckActors'){
+    $exe=Join-Path $project 'TestResults\Player\EndfieldPreview.exe'
+    if(!(Test-Path -LiteralPath $exe)){throw 'BuildPlayer first.'}
+    $actorOutput=if($Action -eq 'CheckActors'){$Output}else{Join-Path $Output 'actors'}
+    if(Test-Path -LiteralPath $actorOutput){throw 'Use a new actor verification output; preserve earlier evidence.'}
+    New-Item -ItemType Directory -Path $actorOutput | Out-Null
+    $arguments=@('--zmd-viewer-actors-check','--zmd-viewer-actors-output',('"'+$actorOutput+'"'),'-batchmode','-screen-fullscreen','0','-screen-width','1280','-screen-height','768','-logFile',('"'+(Join-Path $actorOutput 'actor-player.log')+'"'))
+    $p=Start-Process -FilePath $exe -ArgumentList $arguments -WorkingDirectory $project -WindowStyle Hidden -PassThru -Wait
+    if($p.ExitCode -ne 0){throw "Actor Player validation failed ($($p.ExitCode)): $(Join-Path $actorOutput 'two-actor-player.json')"}
+    $report=Get-Content -LiteralPath (Join-Path $actorOutput 'two-actor-player.json') -Raw|ConvertFrom-Json
+    if(!$report.passed -or $report.graphicsApiOverride -or $report.api -ne 'Direct3D11' -or $report.characterCount -ne 2){throw 'Actor Player report invariants failed.'}
+    Write-Output "Two-actor Player passed: $actorOutput"
 }

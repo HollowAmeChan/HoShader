@@ -35,12 +35,35 @@ Unity / GPU 验证串行进行，采用 CLI/API，不接管桌面或操作游戏
 | `EndfieldMotionEntry` | 稳定 ID、显示名、分类、原始来源、绑定状态、clip 和 loop |
 | `EndfieldViewerCharacter` | 将定义绑定到场景 actor、Animator 与相机适配器 |
 | `EndfieldViewerController` | 统一播放与查看器输入，只播放允许的动作 |
+| `EndfieldEffectTimeline` | 可选的独立特效 cue；须有组件、材质、挂接与时间映射证据，拒绝未审核输入 |
 | `EndfieldMotionImporter` | Editor 本地导入、转换、验证与发布包装，不包含 VFS 解码器 |
 
 定义资产提供元数据，场景 actor 提供实际绑定，两者不能相互代替。
 动作必须具有以 `verified` 开头的绑定状态，并且对应 Animator state 存在，才允许播放。
 分类只是导航元数据，不能当作原游戏 Animator / Timeline 状态图。
 additive layer 在完整分层状态图实现前，不作为独立姿态加入动作列表。
+
+当前唯一场景含女管理员 `chr_0003_endminf` 与赛希 `chr_0011_seraph`。
+两者各有 24 个已发布动作、自己的 Animator / controller 和独立相机与 Feature 合同。
+角色下拉框切换时保留各自的动作、归一化时间、速率、暂停和循环状态；
+相机与功能对照保留在各自实例上。重新运行基础 Setup 时保留已注册的其他角色和选择，
+不把场景还原成单角色。
+
+赛希身体动作来自 build `20261016_66da2b09` 的原始 VFS；
+25 个身体候选中发布 24 个，`A_actor_seraph_ui_relax_react` 的抽象 root-motion
+与 Transform 运动策略仍未闭合，暂不进入列表。武器几何、原 IK / LookAt、
+表情和 MC1 不随这些身体动作自动恢复。女管理员仍沿用已验证的历史 FBX 派生动作；
+不能把赛希原生动作通过推广到女管理员的原生动作支持。
+
+赛希使用本人的捕获机位、17 个 CP、7 个灯光记录、10 个 AO capsule、DoF 及角色阴影输入。
+局部灯采用明确的静态捕获顺序适配；不继承女管理员的参数，不宣称已恢复原灯光 follower、
+任意机位的 cluster 选择或原生状态机。Capture2 的 1.6 比例用于比较，交互投影跟随实际 viewport。
+`Camera.aspect` 不序列化，启动时由保存的 `SourceOverview` 初始化，不能据重开后未初始化的 getter
+宣称保存失败或强行锁定用户的 GameView 比例。
+
+展示特效的原状态触发、PPtr、曲线与迁移流程见 [AnimationWorkflow](AnimationWorkflow.md#展示特效序列与原生粒子)。
+四件 overview 特效是 start 状态的短时对象，不是 loop 永久附件。
+局部恢复的 prefab 与 A/B 测试保持在本地隔离目录；未审核完挂接与时钟前不注册正常 Viewer cue。
 
 ## 接入新角色
 

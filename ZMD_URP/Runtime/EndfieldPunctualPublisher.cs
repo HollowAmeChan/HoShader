@@ -16,6 +16,7 @@ namespace HoShader.ZMDURP
         public enum Kind { Spot, Point }
         public enum NprKind { Default, Ramp, Spec, Rim, Fog }
         public enum FollowMode { Static, FixedWorldOffset, ParentWithoutScale }
+        public enum OrderMode { SourcePriorityDistance, CapturedSequenceAdapter }
 
         [Serializable]
         public sealed class Entry
@@ -34,6 +35,8 @@ namespace HoShader.ZMDURP
             public bool characterOnly = true;
             public float cosineOuter;
             public float inverseCosineGap = 1;
+            [Tooltip("Explicit captured hard-cone input only. Retains original +Infinity when the source inner and outer cosine are equal; never substitutes a finite approximation.")]
+            public bool permitCapturedInfiniteSpotGap;
             public bool requiresShadow;
             [Tooltip("Stable slice of the explicitly bound current-camera, final punctual visibility texture array.")]
             public int shadowVisibilitySlice;
@@ -52,6 +55,8 @@ namespace HoShader.ZMDURP
         public Matrix4x4 sourceToWorld = Matrix4x4.identity;
         [TextArea] public string sourceEvidence;
         [TextArea] public string orderEvidence;
+        [Tooltip("Default uses the recovered live sort. CapturedSequenceAdapter preserves an explicitly recorded frame order without claiming source priorities or live cluster culling.")]
+        public OrderMode orderMode;
         [Tooltip("Enable only for the independently recovered priority-descending, camera-distance-ascending source sort algorithm.")]
         public bool verifiedPriorityDistanceSort;
         [Tooltip("Explicit study override: retain source Rim lights with visibility=1 while cast-shadow producers are deferred. Default off. Does not supply Hair's required depth or claim original shadow parity.")]
@@ -163,6 +168,8 @@ namespace HoShader.ZMDURP
             LastPublicationStatus = valid
                 ? "Published decoded source lights; full enumeration replaces native cluster culling. Shadow-dependent contributions require an explicit current-camera producer."
                 : reason ?? "Publisher is disabled.";
+            if (valid && orderMode == OrderMode.CapturedSequenceAdapter)
+                LastPublicationStatus += " Explicit captured-sequence adapter: supplied order is frozen; source priorities, animator followers and arbitrary-camera cluster membership are not reconstructed.";
             if (valid && LastPreviewUnshadowedRimCount > 0)
                 LastPublicationStatus += " Explicit preview override: " + LastPreviewUnshadowedRimCount + " Rim lights use visibility=1; original shadow inputs are not reproduced. Hair depth remains required.";
             foreach (var renderer in current)
@@ -178,7 +185,9 @@ namespace HoShader.ZMDURP
         {
             reason = null; sorted.Clear(); identities.Clear();
             if (camera == null || !Finite(camera.transform.position)) { reason = "A finite current camera is required."; return false; }
-            if (!verifiedPriorityDistanceSort || string.IsNullOrWhiteSpace(orderEvidence) || string.IsNullOrWhiteSpace(sourceEvidence))
+            if ((int)orderMode < 0 || (int)orderMode > 1
+                || orderMode == OrderMode.SourcePriorityDistance && !verifiedPriorityDistanceSort
+                || string.IsNullOrWhiteSpace(orderEvidence) || string.IsNullOrWhiteSpace(sourceEvidence))
             { reason = "Verified source/order evidence is missing."; return false; }
             if (!RigidFrame(sourceToWorld)) { reason = "Source-to-world mapping must be finite, rigid and right handed."; return false; }
             if (lights == null || lights.Length > MaximumLights) { reason = "Punctual input capacity exceeded or missing."; return false; }
@@ -188,7 +197,7 @@ namespace HoShader.ZMDURP
                 if (entry == null || string.IsNullOrWhiteSpace(entry.sourceId) || !identities.Add(entry.sourceId))
                 { reason = "Source light identities must be nonempty and unique."; return false; }
                 if (!entry.enabled) continue;
-                if (!Validate(entry)) { reason = "Unsupported or nonfinite source light: " + entry.sourceId; return false; }
+                if (!Validate(entry, orderMode == OrderMode.CapturedSequenceAdapter)) { reason = "Unsupported or nonfinite source light: " + entry.sourceId; return false; }
                 Vector3 position, forward;
                 if (entry.follow == FollowMode.Static)
                 {
@@ -220,21 +229,24 @@ namespace HoShader.ZMDURP
                 sorted.Add(new Resolved { entry = entry, position = position, forward = forward,
                     squaredCameraDistance = distance, identityIndex = index });
             }
-            sorted.Sort((a, b) =>
+            if (orderMode == OrderMode.SourcePriorityDistance)
             {
-                int priority = b.entry.priority.CompareTo(a.entry.priority);
-                return priority != 0 ? priority : a.squaredCameraDistance.CompareTo(b.squaredCameraDistance);
-            });
-            // The native comparer has no identity tie breaker. An arbitrary
-            // managed stable order would manufacture observable Fog ordering.
-            for (int i = 1; i < sorted.Count; i++)
-                if (sorted[i - 1].entry.priority == sorted[i].entry.priority
-                    && sorted[i - 1].squaredCameraDistance == sorted[i].squaredCameraDistance
-                    && (sorted[i - 1].entry.nprKind == NprKind.Fog || sorted[i].entry.nprKind == NprKind.Fog))
-                { reason = "Unresolved equal-key Fog ordering."; return false; }
+                sorted.Sort((a, b) =>
+                {
+                    int priority = b.entry.priority.CompareTo(a.entry.priority);
+                    return priority != 0 ? priority : a.squaredCameraDistance.CompareTo(b.squaredCameraDistance);
+                });
+                // The native comparer has no identity tie breaker. An arbitrary
+                // managed stable order would manufacture observable Fog ordering.
+                for (int i = 1; i < sorted.Count; i++)
+                    if (sorted[i - 1].entry.priority == sorted[i].entry.priority
+                        && sorted[i - 1].squaredCameraDistance == sorted[i].squaredCameraDistance
+                        && (sorted[i - 1].entry.nprKind == NprKind.Fog || sorted[i].entry.nprKind == NprKind.Fog))
+                    { reason = "Unresolved equal-key Fog ordering."; return false; }
+            }
             return true;
         }
-        static bool Validate(Entry e)
+        static bool Validate(Entry e, bool capturedSequence)
         {
             if ((int)e.kind < 0 || (int)e.kind > 1 || (int)e.nprKind < 0 || (int)e.nprKind > 4
                 || (int)e.follow < 0 || (int)e.follow > 2 || !Finite(e.publishedRGB) || e.publishedRGB.x < 0
@@ -246,7 +258,8 @@ namespace HoShader.ZMDURP
                 || Mathf.Abs(Quaternion.Dot(e.parentRotationOffset, e.parentRotationOffset) - 1) > 1e-4f
                 || e.shadowVisibilitySlice < 0 || e.shadowVisibilitySlice >= MaximumLights) return false;
             return e.kind != Kind.Spot || Finite(e.cosineOuter) && e.cosineOuter >= -1 && e.cosineOuter <= 1
-                && Finite(e.inverseCosineGap) && e.inverseCosineGap > 0;
+                && e.inverseCosineGap > 0 && (Finite(e.inverseCosineGap)
+                    || capturedSequence && e.permitCapturedInfiniteSpotGap && float.IsPositiveInfinity(e.inverseCosineGap));
         }
         public static Vector2 EncodeAxis(Vector3 forward)
         {

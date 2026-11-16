@@ -22,6 +22,12 @@ from urllib.parse import unquote
 ROOT = Path(__file__).resolve().parents[2]
 PACKAGES = (ROOT / "ZMD_URP", ROOT / "ZMD_viewer")
 HEX256 = re.compile(r"[0-9a-fA-F]{64}")
+BASELINE_TECHNIQUE_IDS = set("""
+SURF-001 SURF-002 SURF-010 SURF-020 SURF-030 SURF-031 SURF-040 SURF-041 SURF-050 SURF-060 SURF-070 SURF-080
+LIGHT-001 LIGHT-002 LIGHT-010 LIGHT-011 LIGHT-020 LIGHT-030
+PIPE-001 PIPE-010 PIPE-020 PIPE-021 PIPE-022 PIPE-030 PIPE-040 PIPE-041 PIPE-090
+POST-001 POST-002 GEOM-001 STAGE-001 STAGE-002 STAGE-003 MOTION-001 MOTION-002 PHYS-001
+""".split())
 ESCAPE = re.compile(r"\\([!\"#$%&'()*+,\-./:;<=>?@\[\]^_`{|}~\\])")
 
 
@@ -242,8 +248,11 @@ class Audit:
             entries = data["techniques"]
             ids = [entry.get("id") if isinstance(entry, dict) else None for entry in entries]
             self.counts["techniques"] = len(ids)
-            if len(ids) != 36 or any(not isinstance(value, str) or not value.strip() for value in ids) or len(set(value for value in ids if isinstance(value, str))) != len(ids):
-                self.issue("invalid-technique-ids", techniques, "Expected 36 nonempty unique stable IDs.")
+            # New source-backed techniques may extend the index. Pin the
+            # original identities rather than a count that forbids expansion.
+            valid_ids = {value for value in ids if isinstance(value, str)}
+            if any(not isinstance(value, str) or re.fullmatch(r"[A-Z]+-\d{3}", value) is None for value in ids) or len(valid_ids) != len(ids) or not BASELINE_TECHNIQUE_IDS <= valid_ids:
+                self.issue("invalid-technique-ids", techniques, "Expected unique CATEGORY-000 IDs preserving every baseline stable ID.")
             for entry in entries:
                 values = entry.get("evidenceDocs") if isinstance(entry, dict) else None
                 if not isinstance(values, list):

@@ -18,6 +18,8 @@ TEXTURE2D(_HairLineMap);
 TEXTURE2D(_EyeMatcap);
 TEXTURE2D(_EmissionMap);
 TEXTURE2D(_OutlineMask); SAMPLER(sampler_OutlineMask);
+TEXTURE2D(_SilkStockingsMask);
+TEXTURE2D(_HairBrowMask);
 // Reuse the authored clamp sampler for optional lookup maps so the complete
 // character variant stays within D3D11's 16 sampler-register limit.
 #define sampler_HairStrokeMap sampler_SpecRampMap
@@ -41,6 +43,7 @@ CBUFFER_START(UnityPerMaterial)
     // Native exponents use trunc; retain source float precision at boundaries.
     float _SpecBumpScale, _UseBumpMap, _UseSpecBumpMap;
     float _HairNativeReferenceFrameEnabled;
+    float _HairDrawUnderBrow, _HairBrowMaskThreshold;
     float4 _HairNativeReferenceFrameX, _HairNativeReferenceFrameY, _HairNativeReferenceFrameZ;
     float _AnisotropyDirX, _AnisotropyValue, _AnisotropyValue2, _AnisotropyRange2, _AnisotropyEdgeFade, _AnisotropyIntensity;
     float4 _AnisotropyColor2;
@@ -54,6 +57,11 @@ CBUFFER_START(UnityPerMaterial)
     float4 _ColorAdjustmentColorBlend;
     half _SpecRampStrength;
     half _ClothRsStrength;
+    float _SilkStockings;
+    float4 _SilkStockingsDryColor, _SilkStockingsWetColor, _SilkStockingsColor;
+    float _SilkStockingsMinAffect, _SilkStockingsMaxAffect, _SilkStockingsAnisoDirection;
+    float _SilkStockingsSpecularInt, _SilkStockingsSpecularFalloff;
+    float _SilkStockingsSpecularMinAtMinWetness, _SilkStockingsSpecularValue, _SilkStockingsAdvance;
     half _SkinLutStrength;
     float _SkinRimOffScale, _FaceRimOffScale, _EmotionIndex, _EmotionBlend;
     float _UseEmotionMap, _UseNativeHighlight, _SkinNativeReferenceFrameEnabled, _BackFaceNormalFlip;

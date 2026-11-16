@@ -4,7 +4,7 @@
 
 稳定槽 ID 与 Shader property 是长期维护键；文件名仅为来源信息，禁止按后缀猜测绑定。原始资源不随 UPM 分发。当前数据取自 build `20261016_66da2b09`，跨角色扩展必须重新核对原材质、选中变体与纹理 sidecar。
 
-`source-verified`：当前选中原程序的槽/通道消费已核对，不表示最终画面完全一致。`source-optional`：原始可选槽或独立 Pass，当前分支关闭或验证边界独立。当前仅保留 15 个有源数据消费者的槽；T16–T22 历史近似槽已退役，ID 不再复用。
+`source-verified`：当前选中原程序的槽/通道消费已核对，不表示最终画面完全一致。`source-optional`：原始可选槽或独立 Pass，当前分支关闭或验证边界独立。当前保留 21 个有源数据消费者的槽；T16–T22 历史近似槽已退役，ID 不再复用。
 
 ## 固定材质槽
 
@@ -25,6 +25,12 @@
 | T13 `_EyeMatcap`<br>虹膜 MatCap | `_MatcapTex`<br>Eye | sRGB<br>source-verified<br>[SurfaceChannelCoverage](Archive/2026-11/SurfaceChannelCoverage.md) · [NativeSurfaceMipBiasContract](Archive/2026-11/NativeSurfaceMipBiasContract.md) · [WholeIrisDxbcParityAudit](Archive/2026-11/WholeIrisDxbcParityAudit.md) | RGB×MatcapColor.A + A×MatcapColor.RGB，再乘原 inside-iris 门控；A 是有效混合数据。 | 原生：线性 Clamp + 捕获 SampleBias，由原虹膜 view-normal 构造查询。 |
 | T14 `_EmissionMap`<br>自发光 | `_EmissionMap`<br>Body/Cloth/Face/Hair/Eye | sRGB<br>source-verified<br>[SurfaceChannelCoverage](Archive/2026-11/SurfaceChannelCoverage.md) · [NativeSurfaceMipBiasContract](Archive/2026-11/NativeSurfaceMipBiasContract.md) · [ColorTransportAudit](Archive/2026-11/ColorTransportAudit.md) | RGB×EmissionColor×EmissionStrength；原服装透明预乘独立应用；当前发光采样不消费 A。 | 原生表面：线性 Repeat + 捕获 SampleBias。<br>所选 Cloth04 启用发光；Iris 虽保存非零颜色，源 UseEmission=0，不能因有图/颜色就开启。 |
 | T15 `_OutlineMask`<br>轮廓遮罩 | `_OutlineMask`<br>Body/Cloth/Face/Hair/Eye | Linear<br>source-optional<br>[SurfaceChannelCoverage](Archive/2026-11/SurfaceChannelCoverage.md) · [FeatureIntegration](FeatureIntegration.md) | 当前 Outline 实现 R 为宽度遮罩，G 为深度偏移乘数；该实现不消费 BA。 | 当前 Outline 顶点 Pass 固定 LOD0，与选中 Forward 验收分开。<br>完整源 Outline Pass 仍是独立审核边界，Forward 纹理槽覆盖不是 Outline 验证。 |
+| T23 `_SilkStockingsMask`<br>丝织物遮罩 | `_SilkStockingsMask`<br>Cloth | Linear<br>source-optional<br>[01-SurfaceMaterials](TechnicalAudit/01-SurfaceMaterials.md) | R 丝光强度；G 映射到 −.95–.95 的各向异性方向；B 为湿润光滑度；A 为湿润厚度。Advance 关闭时四通道均不采样。 | 原生线性 Repeat + 捕获 SampleBias；只有 _SILK_STOCKINGS 且 Advance>.5 时采样。<br>赛希 Cloth03 Advance=0，原槽为空。当前预览干燥；雨雪表面生产者未绑定，不按贴图存在强开。 |
+| T24 `_HairBrowMask`<br>眉眼接收遮罩 | `_HairBrowMask`<br>Hair | Linear<br>source-optional<br>[01-SurfaceMaterials](TechnicalAudit/01-SurfaceMaterials.md) | R 与原 _HairBrowMaskThreshold 比较，小于阈值的片段被裁剪；GBA 当前不消费，保留原始数据。只影响 Receiver 身份/法线/深度和 Overlay 接收深度。 | 原 UV、线性 Clamp、隐式导数与 native SampleBias；无 ST，不用 Repeat 或固定 LOD0。由原 _DRAW_UNDER_BROW 决定启用。<br>赛希 Hair 开启、阈值 .5；HairT 保存同图但关键词关闭。原 PreGB 选择性 mask 片段接入 Unity live receiver adapter；Forward 不采样此槽。完整原 Stencil / 五 RT 输出与同帧图像仍需验证。 |
+| E01 `_MainTex`<br>主效果纹理 | `_MainTex`<br>Effect | Source<br>source-verified<br>[04-StageGeometryAndMotion](TechnicalAudit/04-StageGeometryAndMotion.md) | 原 RGBA；可用 R 代替 A 并令 RGB=1。Tint×顶点色后参与遮罩、混合、溶解与预乘。 | 保留原 Filter/Wrap、sRGB 与全部 GPU mip；SampleBias=trunc(材质偏移)+捕获 GlobalMipBias。_MainTex_ST；速度和旋转，支持已观察的极坐标权重。<br>仅五组精确捕获程序 2149/2152/2155/2159/2182；当前 67 材质。ScreenUV、第二扰动和 Sample1 Weight1 必须为 0。最终画面、时钟和完整特效序列另行验收。 |
+| E02 `_SampleTex0`<br>共享采样 0 | `_SampleTex0`<br>Effect | Source<br>source-verified<br>[04-StageGeometryAndMotion](TechnicalAudit/04-StageGeometryAndMotion.md) | 原 RGBA 或 R-as-alpha；按 Weight0/2/3/4/5 分配第一扰动、权重、遮罩、混合、溶解，具体可用项取决于精确变体。 | 保留原 Filter/Wrap、sRGB 与全部 GPU mip；SampleBias=trunc(材质偏移)+捕获 GlobalMipBias。由 Disturb1 / Weight / Mask / Blend / Dissolve 的 ST 加权，非 _SampleTex0_ST。<br>仅五组精确捕获程序 2149/2152/2155/2159/2182；当前 67 材质。ScreenUV、第二扰动和 Sample1 Weight1 必须为 0。最终画面、时钟和完整特效序列另行验收。 |
+| E03 `_SampleTex1`<br>共享采样 1 | `_SampleTex1`<br>Effect | Source<br>source-verified<br>[04-StageGeometryAndMotion](TechnicalAudit/04-StageGeometryAndMotion.md) | 原 RGBA 或 R-as-alpha；承接第一扰动，累计权重／遮罩／混合；双采样变体由此提供溶解。第二扰动保持关闭。 | 保留原 Filter/Wrap、sRGB 与全部 GPU mip；SampleBias=trunc(材质偏移)+捕获 GlobalMipBias。由 Weight / Mask / Blend / Dissolve 的 ST 加权；polar 变体在像素阶段算 UV。<br>仅五组精确捕获程序 2149/2152/2155/2159/2182；当前 67 材质。ScreenUV、第二扰动和 Sample1 Weight1 必须为 0。最终画面、时钟和完整特效序列另行验收。 |
+| E04 `_SampleTex2`<br>共享采样 2 | `_SampleTex2`<br>Effect | Source<br>source-verified<br>[04-StageGeometryAndMotion](TechnicalAudit/04-StageGeometryAndMotion.md) | 原 RGBA 或 R-as-alpha；接收已调权扰动，累计权重／遮罩／混合并作为三采样变体的溶解来源。 | 保留原 Filter/Wrap、sRGB 与全部 GPU mip；SampleBias=trunc(材质偏移)+捕获 GlobalMipBias。由 Weight / Mask / Blend / Dissolve 的 ST 加权；之后扰动再流向 Main。<br>仅五组精确捕获程序 2149/2152/2155/2159/2182；当前 67 材质。ScreenUV、第二扰动和 Sample1 Weight1 必须为 0。最终画面、时钟和完整特效序列另行验收。 |
 
 ## 同帧渲染输入（不是可拖入的材质槽）
 
@@ -70,6 +76,7 @@
 | `T_actor_common_hair_09_RS` | RGBA32 / Linear / 256×256 / 1 | `_SpecRampMap` |
 | `T_actor_common_hairline_03_M` | BC7 / Linear / 512×512 / 10 | `_LineMap` |
 | `T_actor_common_hairst_01_ST` | BC7 / Linear / 512×256 / 10 | `_StrokeMap` |
+| `T_actor_common_matcap_08_D` | BC7 / sRGB / 256×256 / 9 | `_MatcapTex` |
 | `T_actor_common_matcap_10_D` | BC7 / sRGB / 256×256 / 9 | `_MatcapTex` |
 | `T_actor_endminf_body_01_D` | BC7 / sRGB / 1024×1024 / 11 | `_BaseMap` |
 | `T_actor_endminf_body_01_N` | BC5 / Linear / 1024×1024 / 11 | `_BumpMap` |
@@ -90,14 +97,102 @@
 | `T_actor_endminf_hair_01_ST` | BC7 / Linear / 512×512 / 10 | `_OutlineMask` |
 | `T_actor_endminf_hair_01_sw_M` | BC7 / Linear / 512×512 / 10 | `_HairBrowMask` |
 | `T_actor_endminf_iris_01_D` | BC7 / sRGB / 512×512 / 10 | `_BaseMap` |
+| `T_actor_seraph_body_01_D` | BC7 / sRGB / 1024×1024 / 11 | `_BaseMap` |
+| `T_actor_seraph_body_01_N` | BC5 / Linear / 1024×1024 / 11 | `_BumpMap` |
+| `T_actor_seraph_cloth_01_D` | BC7 / sRGB / 2048×2048 / 12 | `_BaseMap` |
+| `T_actor_seraph_cloth_01_E` | BC7 / sRGB / 2048×2048 / 12 | `_EmissionMap` |
+| `T_actor_seraph_cloth_01_N` | BC5 / Linear / 2048×2048 / 12 | `_BumpMap` |
+| `T_actor_seraph_cloth_01_P` | BC7 / Linear / 2048×2048 / 12 | `_MetallicGlossMap` |
+| `T_actor_seraph_cloth_01_RD` | RGBA32 / Linear / 256×1 / 1 | `_DiffRampMap` |
+| `T_actor_seraph_cloth_02_RS` | RGBA32 / Linear / 256×1 / 1 | `_SpecRampMap` |
+| `T_actor_seraph_eye_01_D` | BC7 / sRGB / 512×512 / 10 | `_BaseMap` |
+| `T_actor_seraph_face_01_D` | BC7 / sRGB / 1024×1024 / 11 | `_BaseMap` |
+| `T_actor_seraph_face_01_N` | BC5 / Linear / 1024×1024 / 11 | `_BumpMap` |
+| `T_actor_seraph_hair_01_D` | BC7 / sRGB / 1024×1024 / 11 | `_BaseMap` |
+| `T_actor_seraph_hair_01_HN` | BC7 / Linear / 1024×1024 / 11 | `_SplitNormalMap` |
+| `T_actor_seraph_hair_01_M` | BC7 / Linear / 1024×1024 / 11 | `_MetallicGlossMap` |
+| `T_actor_seraph_hair_01_N` | BC5 / Linear / 1024×1024 / 11 | `_BumpMap` |
+| `T_actor_seraph_hair_01_RS` | RGBA32 / Linear / 256×256 / 1 | `_SpecRampMap` |
+| `T_actor_seraph_hair_01_ST` | BC7 / Linear / 512×512 / 10 | `_OutlineMask` |
+| `T_actor_seraph_hair_01_sw_M` | BC7 / Linear / 512×512 / 10 | `_HairBrowMask` |
+| `T_fx_Mask_605_M` | BC7 / sRGB / 128×128 / 8 | `_MaskTex`, `_SampleTex0` |
+| `T_fx_UI_113_UI` | BC7 / sRGB / 256×256 / 9 | `_MainTex` |
+| `T_fx_baifenhao_901_UI` | BC7 / sRGB / 32×32 / 6 | `_MainTex` |
+| `T_fx_biaoti_901_UI` | BC7 / sRGB / 128×64 / 8 | `_BlendTex`, `_MainTex`, `_SampleTex0` |
+| `T_fx_biaoti_902_UI` | BC7 / sRGB / 256×64 / 9 | `_BlendTex`, `_MainTex`, `_SampleTex0` |
+| `T_fx_cross_901_Sub` | BC7 / sRGB / 1024×1024 / 11 | `_MaskTex`, `_SampleTex0` |
+| `T_fx_daima_901_UI` | BC7 / sRGB / 256×256 / 9 | `_BlendTex`, `_SampleTex0` |
+| `T_fx_daima_902_Sub` | BC7 / sRGB / 128×128 / 8 | `_MainTex` |
 | `T_fx_endminf_cloth_01_M` | BC7 / sRGB / 512×512 / 10 | `_MaskTex` |
+| `T_fx_flow_01_M` | BC7 / sRGB / 64×64 / 1 | `_DissolveTex`, `_SampleTex0` |
 | `T_fx_flow_101_M` | BC7 / sRGB / 128×128 / 8 | `_BlendTex` |
-| `T_fx_mask_309_C_M` | BC7 / sRGB / 64×64 / 7 | `_MainTex` |
+| `T_fx_flow_102_M` | BC7 / sRGB / 64×64 / 7 | `_DisturbTex1`, `_SampleTex0` |
+| `T_fx_flow_28_M` | BC7 / sRGB / 256×256 / 9 | `_DisturbTex1`, `_SampleTex0` |
+| `T_fx_flow_302_D` | BC7 / sRGB / 256×256 / 9 | `_MaskTex`, `_SampleTex0` |
+| `T_fx_flow_30_M` | BC7 / sRGB / 256×256 / 9 | `_DissolveTex`, `_SampleTex1` |
+| `T_fx_flow_404_M` | BC7 / sRGB / 512×512 / 10 | `_DissolveTex`, `_SampleTex0` |
+| `T_fx_flow_41_M` | BC7 / sRGB / 256×256 / 9 | `_DisturbTex1`, `_SampleTex0` |
+| `T_fx_guzhang_901_a_Sub` | BC7 / sRGB / 512×512 / 10 | `_MainTex` |
+| `T_fx_guzhang_902_a_Sub` | BC7 / sRGB / 512×512 / 10 | `_MainTex` |
+| `T_fx_guzhang_903_a_Sub` | BC7 / sRGB / 512×512 / 10 | `_MainTex` |
+| `T_fx_guzhang_904_a_Sub` | BC7 / sRGB / 512×512 / 10 | `_MainTex` |
+| `T_fx_guzhang_905_a_Sub` | BC7 / sRGB / 512×512 / 10 | `_MainTex` |
+| `T_fx_guzhang_906_a_Sub` | BC7 / sRGB / 512×512 / 10 | `_MainTex` |
+| `T_fx_guzhang_906_a_Sub_gfx` | BC7 / sRGB / 512×512 / 10 | `_MainTex` |
+| `T_fx_guzhang_907_a_Sub` | BC7 / sRGB / 512×512 / 10 | `_MainTex` |
+| `T_fx_guzhang_908_a_Sub` | BC7 / sRGB / 512×512 / 10 | `_MainTex` |
+| `T_fx_head_905_UI` | BC7 / sRGB / 64×64 / 7 | `_MainTex` |
+| `T_fx_head_906_UI` | BC7 / sRGB / 64×64 / 7 | `_MainTex` |
+| `T_fx_hud_902_UI` | BC7 / sRGB / 128×128 / 8 | `_MainTex` |
+| `T_fx_hud_903_UI` | BC7 / sRGB / 128×128 / 8 | `_MainTex` |
+| `T_fx_jianmao_901_UI` | BC7 / sRGB / 256×128 / 9 | `_MainTex` |
+| `T_fx_jiemian_901_UI` | BC7 / sRGB / 128×256 / 9 | `_MainTex` |
+| `T_fx_keji_901_Sub` | BC7 / sRGB / 256×256 / 9 | `_MainTex` |
+| `T_fx_kuang_901_UI` | BC7 / sRGB / 256×128 / 9 | `_MainTex` |
+| `T_fx_mask_01_M` | BC7 / sRGB / 64×64 / 7 | `_MaskTex`, `_SampleTex0` |
+| `T_fx_mask_03_02_c_M` | BC7 / sRGB / 64×64 / 7 | `_DissolveTex`, `_SampleTex1` |
+| `T_fx_mask_03_M` | BC7 / sRGB / 256×256 / 9 | `_MaskTex`, `_SampleTex0` |
+| `T_fx_mask_04_M` | BC7 / sRGB / 256×256 / 9 | `_MainTex`, `_MaskTex`, `_SampleTex0` |
+| `T_fx_mask_129_M` | BC7 / sRGB / 64×64 / 7 | `_BlendTex`, `_SampleTex2` |
+| `T_fx_mask_18_M` | BC7 / sRGB / 64×64 / 7 | `_MaskTex`, `_SampleTex0` |
+| `T_fx_mask_227_C_M` | BC7 / sRGB / 64×64 / 7 | `_MaskTex`, `_SampleTex1` |
+| `T_fx_mask_227_M` | BC7 / sRGB / 64×64 / 7 | `_MainTex` |
+| `T_fx_mask_25_C_M` | BC7 / sRGB / 256×256 / 1 | `_MaskTex`, `_SampleTex0` |
+| `T_fx_mask_28_02_M` | BC7 / sRGB / 128×128 / 8 | `_MainTex` |
+| `T_fx_mask_29_M` | BC7 / sRGB / 256×256 / 9 | `_BlendTex`, `_MainTex`, `_SampleTex0` |
+| `T_fx_mask_309_C_M` | BC7 / sRGB / 64×64 / 7 | `_MainTex`, `_BlendTex`, `_SampleTex1` |
+| `T_fx_mask_315_M` | BC7 / sRGB / 256×256 / 9 | `_MainTex`, `_MaskTex`, `_SampleTex1` |
+| `T_fx_mask_325_C_M` | BC7 / sRGB / 64×64 / 7 | `_DissolveTex`, `_SampleTex1` |
+| `T_fx_mask_603_c_M` | BC7 / sRGB / 128×128 / 8 | `_MaskTex`, `_SampleTex0` |
+| `T_fx_mask_704_M` | BC7 / sRGB / 512×512 / 10 | `_MainTex` |
+| `T_fx_mask_903_M` | RGBA32 / sRGB / 128×1 / 8 | `_MainTex` |
+| `T_fx_mask_905_M` | RGBA32 / sRGB / 128×1 / 8 | `_BlendTex`, `_SampleTex0` |
+| `T_fx_number_901_Sub` | BC7 / sRGB / 128×128 / 8 | `_MainTex` |
+| `T_fx_obj_1101_UI` | BC7 / sRGB / 512×256 / 10 | `_MainTex` |
+| `T_fx_red_901_UI` | BC7 / sRGB / 128×64 / 8 | `_BlendTex`, `_SampleTex0` |
+| `T_fx_smoke_903_M` | BC7 / sRGB / 256×256 / 9 | `_MainTex` |
+| `T_fx_sousuolan_901_UI` | BC7 / sRGB / 256×32 / 9 | `_MainTex` |
+| `T_fx_star_202_D` | BC7 / sRGB / 256×256 / 9 | `_MainTex` |
+| `T_fx_star_hx_03_gfx` | BC7 / sRGB / 128×128 / 8 | `_MainTex`, `_MaskTex`, `_SampleTex0` |
+| `T_fx_tiao_901_Sub` | BC7 / sRGB / 256×64 / 9 | `_MainTex` |
+| `T_fx_tiao_902_Sub` | BC7 / sRGB / 512×256 / 10 | `_MainTex` |
+| `T_fx_time_901_Sub` | BC7 / sRGB / 512×256 / 10 | `_MainTex` |
+| `T_fx_timeback_901_UI` | BC7 / sRGB / 256×128 / 9 | `_MainTex` |
+| `T_fx_trail_174_D` | BC7 / sRGB / 512×256 / 10 | `_MainTex` |
+| `T_fx_ui_903_UI` | BC7 / sRGB / 256×128 / 9 | `_MainTex` |
+| `T_fx_ui_hud_902_UI` | BC7 / sRGB / 512×256 / 10 | `_MainTex` |
+| `T_fx_window_901_UI` | BC7 / sRGB / 256×128 / 9 | `_MainTex` |
+| `T_fx_window_902_UI` | BC7 / sRGB / 256×128 / 9 | `_MainTex` |
+| `T_fx_window_903_UI` | BC7 / sRGB / 512×256 / 10 | `_MainTex` |
+| `T_fx_wire_ramp_D` | BC7 / sRGB / 128×4 / 8 | `_BlendTex`, `_SampleTex2` |
+| `T_fx_words_901_UI` | BC7 / sRGB / 512×256 / 10 | `_MainTex` |
+| `T_fx_words_902_UI` | BC7 / sRGB / 128×64 / 8 | `_MainTex` |
+| `T_fx_words_903_UI` | BC7 / sRGB / 512×256 / 10 | `_MainTex` |
 
-## 未映射原资源的处理
+## 原资源与分支边界
 
-- 原 Hair/HairT 的 `_HairBrowMask` 是独立 Pass / stencil 合同，不能为凑齐贴图数量塞入 Forward 高光/漫反射。保留在原始库存与审核报告中，未来实现对应 Pass 时追加真实槽与消费者。
-- 一个纹理对象可能被多个材质/Pass 引用，‘资源数’‘非空槽数’‘当前 Forward 采样槽数’‘可见贡献数’分别统计。已知 39 个 Texture 对象和 50 个主体 Forward 采样绑定属于不同口径。
+- 原 `_HairBrowMask` 已登记 T24：仅把 Hair PreGB 的 R/阈值选择性裁剪片段接入 Unity Receiver 与 Overlay 接收深度，不加入 Forward 颜色。完整原 Stencil / 五 RT 输出仍是独立边界；HairT 没有原关键词时不因非空图强开。
+- 一个纹理对象可能被多个材质/Pass 引用，‘资源数’‘非空槽数’‘当前 Forward 采样槽数’‘可见贡献数’分别统计。历史女管闭包的 39 个 Texture 对象和 50 个主体 Forward 采样绑定是不同口径；当前跨角色对象目录见上表，不沿用历史总数。
 - 默认纹理、零权重、关闭关键词、未启用 Pass 都必须记录；不根据资源存在强开分支。
 
 ## 维护约定

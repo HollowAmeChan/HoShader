@@ -212,6 +212,9 @@ EndfieldIlluminationResult EndfieldEvaluateNativeMain(EndfieldSurface s,
     float energy = hairFamily ? 0.9599999785423279 : 0.9599999785423279*(1.0-s.metallic);
     material.diffuseColor = s.albedo*s.diffuseTint*energy;
     material.shadowColor = EndfieldIlluminationSaturation(s.albedo*_ShadowColorBrightness,_ShadowColorSaturation)*energy;
+    #if defined(_SILK_STOCKINGS)
+    if(!skinFamily&&!hairFamily&&!eyeFamily)material.shadowColor=s.silkShadowAlbedo*energy;
+    #endif
     if (skinFamily)
     {
         skin = EndfieldNativeSkinMaterial(s,s.skinCmm,isFace,s.skinCameraForwardXZ);

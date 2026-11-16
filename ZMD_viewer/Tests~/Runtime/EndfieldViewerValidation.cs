@@ -32,6 +32,10 @@ namespace HoShader.ZMD.Viewer.Tests
         [Serializable] sealed class Report
         {
             public string schema = "zmd-viewer-player-validation-v1", unity, api, failure, scene, interfaceScreenshot, cleanScreenshot, searchScreenshot, uiTargetDepthStencil;
+            public string scope = "Endministrator baseline UI/playback/render-capability regression only. The saved initial actor is recorded, then the baseline is explicitly selected. Independent ActorPlayerProbe covers multi-actor switching and Seraph contracts.";
+            public string savedInitialCharacter, validatedCharacter;
+            public bool baselineExplicitlySelected;
+            public int registeredCharacters;
             public bool passed, graphicsApiOverride, pausedTimeStable, scrubbed, speedApplied, stepped, looped, oneShotStopped, oneShotReplayed;
             public bool uiButtonsConnected, uiTimelineConnected;
             public bool nonLoopClipLooped, documentDisabledPlaybackLooped, documentLifecyclePreserved, controllerLifecyclePreserved, rebuiltButtonsConnected;
@@ -95,6 +99,16 @@ namespace HoShader.ZMD.Viewer.Tests
             Need(report.api == "Direct3D11" && !report.graphicsApiOverride, "Ordinary startup must select saved Direct3D11.");
             viewer = FindFirstObjectByType<EndfieldViewerController>();
             Need(viewer != null && viewer.enabled && viewer.Character != null, "Saved viewer binding missing.");
+            report.savedInitialCharacter = viewer.Character.definition.characterId;
+            report.registeredCharacters = viewer.characters?.Length ?? 0;
+            int baseline = Array.FindIndex(viewer.characters, c => c?.definition?.characterId == "chr_0003_endminf" && c.IsAvailable);
+            Need(baseline >= 0 && viewer.SelectCharacter(baseline), "The explicit Endministrator baseline UI contract is unavailable.");
+            report.validatedCharacter = viewer.Character.definition.characterId;
+            report.baselineExplicitlySelected = report.validatedCharacter == "chr_0003_endminf";
+            Need(report.baselineExplicitlySelected, "The baseline UI regression selected an unexpected actor.");
+            // A baseline that was inactive in the saved multi-actor scene must
+            // run its normal Controls.Start camera/playback initialization.
+            for (int frame = 0; frame < 3; frame++) yield return null;
             camera = viewer.Controls.previewCamera;
             Need(camera != null && viewer.document != null && viewer.document.rootVisualElement.panel != null, "Runtime camera or UI panel missing.");
             report.verifiedMotionCount = viewer.Character.definition.motions.Count(m => m.IsPlayable);
@@ -237,7 +251,10 @@ namespace HoShader.ZMD.Viewer.Tests
             search.value = "does-not-exist";
             report.searchFiltered &= root.Query<Button>(className: "motion-item").ToList().Count == 0;
             search.value = "";
-            var category = root.Q<DropdownField>();
+            // Multi-actor UI adds Character before Category. An unqualified
+            // first DropdownField would accidentally switch/filter the actor.
+            var category = root.Query<DropdownField>().ToList().SingleOrDefault(field => field.label == "Category");
+            Need(category != null, "The baseline Category dropdown is absent or ambiguous.");
             category.value = "Relax";
             report.categoryFiltered = root.Query<Button>(className: "motion-item").ToList().Count > 0
                 && root.Query<Button>(className: "motion-item").ToList().All(b => b.tooltip.Contains("relax"));

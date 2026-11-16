@@ -14,6 +14,7 @@
 | PIPE-030 `GroundContactOcclusion` | 10个活动骨胶囊→原69 Log-SH→105 AB非线性与CapsuleAoColor→地板 | 每胶囊fullscreen替原sphere hull/stencil；仅真实平面floor receiver |
 | PIPE-040 `TransparentDepth` | 正常透明颜色后补cloth02深度→DoF current raw depth | 三个post-depth pass适配，非原完整透明深度链；不改颜色/opacity |
 | PIPE-041 `CameraNativeDepthOfField` | current HDR/depth→107–117共11 compute→相机color | 每帧temporal reset；64对齐与subject far-focus显式可关；无真实history/motion |
+| PIPE-042 `Effect`（partial） | 原 VFXBaseV2 五个精确变体色彩在 DoF 后、Display 前合成 | 专用 tag、相机显式 opt-in；67 材质已移植，原 responsive/MV MRT、完整时序与整景等价未验证 |
 | PIPE-050 `Display` | HDR→原304消费者/本地LUT→display-linear | 完整原Bloom/352仍研究链，URP末端只编码一次 |
 | PIPE-090 retirement | 改尺寸/profile/LUT后旧per-camera资源安全退休 | 等SRP end-context的GPU完成标记；失败保留资源并报告 |
 
@@ -22,6 +23,8 @@
 ## Receiver 与 Overlay
 
 receiver 用当前活动 opaque 几何、相同蒙皮/alpha，iris stencil20，其余参与角色stencil4；Hair metadata.W=1。Overlay采用当前actor的owner/depth/normal及私有重建DS，避免card PreDepth污染其它feature共享产品。
+
+赛希原 Overlay shader 的 SubShader 与两个 pass 均为 `Queue=Transparent-100`（有效 2900）；两张眼影材质保存 raw queue `-1`，当前统一 Character shader 将其解析为 2000，hairshadow 则双方均显式 2910。当前三张影卡的相对顺序一致，Feature 无 queue 范围过滤、按 actor 遍历后显式排序绘制；保留作者 raw 值不等于恢复原 full-frame queue 调度。证据：`D:\ZMD_unpack\work\seraph_20261116\overlay-source-queue-20261116.json`，原 shader metadata SHA256 `D6DDDB3B1B5BD70D3266364945D6EA128CE9F010F9D402103018686797AAF6B2`。
 
 | 原材质 | Gray-as-alpha | Stencil ref / readmask | PreDepth |
 | --- | ---: | --- | --- |
@@ -62,6 +65,30 @@ temporal每帧reset，motion中性/history零值是合法reset分支输入，不
 早期非零 R10 motion 输入传输研究已保存源码、helper 和[复现准备入口](../../../Tests~/ZMD_URP/Tools/DoFDiagnostics/README.md)。六个 profile 均已完整执行，但 LinearClamp 的三个 profile 存在 motion 采样及 108 u1 差异，整体仍为 `passed=false`。深度填充探针的 `completed=true` 也只表示诊断矩阵完成；这些研究不提升当前正式 reset 链的 motion/history 或整景验收等级。
 
 详见 [CameraCapabilitiesIntegration](../Archive/2026-11/CameraCapabilitiesIntegration.md)、[CapturedDepthOfField](../Archive/2026-11/CapturedDepthOfField.md)、[NativeDepthOfFieldFeature](../Archive/2026-11/NativeDepthOfFieldFeature.md)、[NativeVisibilitySHFeature](../Archive/2026-11/NativeVisibilitySHFeature.md)。
+
+## DoF 后特效色彩（PIPE-042，partial）
+
+`EndfieldEffectRendererFeature` 只消费 `EndfieldEffectAfterDOF` tag，在原相机 DoF
+的事件 550 后以 551 绘制，随后进入事件 600 的 Display。普通 URP transparency
+不会重复消费此 pass。相机需显式 `EndfieldEffectStage`、有效 evidence 和
+`visualEnabled`；当前限定 D3D11、非 XR / MSAA 的 base Game camera 与当前有效
+color / depth attachments。
+
+材质来自 VFXBaseV2 `ForwardOnly` 的原 VS / PS 成对 hash 与 parameter entry，
+五组精确变体的 67 个源材质色彩已移植，原 responsive / MV MRT 没有自动随色彩 pass 恢复。
+四根 overview 特效及源曲线仍为 partial；原 spawn-frame 挂接、完整激活历史、
+native post script 和 Shader 时钟相位未验证，不能只因 pass callback 执行而验收。
+`Effects3` 实跑无 Shader error，98 个 Renderer 的同姿态 RGBAFloat 开关 A/B 在
+1 / 3 秒改变 119,682 / 135,017 像素；可绘制粒子 125 / 126。禁用全部
+MeshRenderer 后，粒子独立贡献仍改变 14,993 / 49,223 像素，最大 HDR 差
+0.876205 / 0.998564，当前位置 / HDR 均有限。该结果修正了首轮 stopped 粒子
+零发射的问题；67 材质均被接受不等于每个材质均对这些时刻贡献颜色。
+`Effects4` 的九个离散时刻均 finite / 当前相机通过，新增 6 材质中 5 个有独立
+非零贡献。`Effects5b` 补采 3.63333344–3.93333340 秒窗口并通过六个时刻的
+finite / 当前相机检查；native2182 在 3.66666675 / 3.8 秒单材质关断对照中实际
+改变像素，3.93333340 秒回零，与源 `_TintColorAlpha` 曲线相符。
+原序列、spawn 挂接、时钟相位与独立 Player 特效仍未由此验收。
+资源、曲线、迁移与批处理边界统一维护在[动作工作流](../../../ZMD_viewer/Documentation~/AnimationWorkflow.md#原始特效色彩与局部预览)。
 
 ## 生命周期、相机隔离与验收
 

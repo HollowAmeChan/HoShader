@@ -10,8 +10,8 @@
 独立 `ZMD_viewer` 负责角色/动作目录与交互；raw-CB 原程序回放仅供研究，不是另一套交付材质。
 
 当前主要验证环境是 Unity `6000.3.15f1`、URP `17.3.0`、D3D11 reversed-Z，
-非 XR、非 MSAA、完整 viewport 的 base Game camera，角色为女管理员。
-Scene View、Inspector 材质小窗、D3D12、stacked camera 和其它角色不由该结论自动覆盖。
+非 XR、非 MSAA、完整 viewport 的 base Game camera，已接入女管理员与赛希。
+Scene View、Inspector 材质小窗、D3D12、stacked camera 和其它未接入角色不由该结论自动覆盖。
 资源缺失或身份不匹配按合同拒绝；不能删 guard 后宣称扩大支持域。
 
 ## 材质与运行时输入
@@ -21,13 +21,14 @@ Scene View、Inspector 材质小窗、D3D12、stacked camera 和其它角色不�
 | 表面材质 | 同一 Character 的 Body / Cloth / Face / Hair / Eye / Overlay 家族 | 按原 keyword、render state、disabled pass 与 material instance 导入 |
 | 贴图 | 本机原 payload / native asset、固定 slot 中控 | format、sRGB、mips、ST、sampler 分别核验；PNG 仅检查或显式兼容 |
 | CP 与主光 | `EndfieldIlluminationProfile / Publisher` | source-static、constructor fallback、当前相机值分开；不是全部 live IV |
-| Overview 局部灯 | `EndfieldPunctualPublisher` | 12 条身份、最终线性颜色、五个 follower；32 个稳定 shadow slice |
-| 骨架参考帧 | Skin / Hair reference-frame publisher | 12 renderer / 6 组映射，按有效 rootBone 或 renderer Transform |
+| Overview 局部灯 | `EndfieldPunctualPublisher` | 原始记录、最终线性颜色、跟随与排序证据；女管 live-sort 合同与赛希 7 灯静态捕获顺序适配分开，不复制角色常量 |
+| 骨架参考帧 | Skin / Hair reference-frame publisher | 各 actor 原层级与 rootBone / renderer Transform 的独立映射；FBX mesh basis 与骨架 basis 分别证明 |
 | 原生 mip bias | 独立 actor profile / camera API | 捕获 -1 不写 URP 全局量；HairLine 保持原无 bias 分支 |
 
 通道和别名以[贴图注册表](TextureRegistry.md)为唯一维护源；
 处理流程见[TextureWorkflow](TextureWorkflow.md)。固定 slot 有默认图不等于源 variant 启用该功能。
-Face 正式选择 NativeWrapped / SkinNative；GooAngle 等仅留序列化兼容与历史比较。
+Face 使用当前原生 Skin / CP 消费者；历史 GooAngle 和无用适配参数已删除，历史证据只留归档。
+赛希 Silk 干燥材质分支、各向异性和原可选遮罩已接入；天气字节、雨雪生产者仍需独立合同。
 
 ## 当前正式 Feature
 
@@ -36,12 +37,13 @@ Face 正式选择 NativeWrapped / SkinNative；GooAngle 等仅留序列化兼容
 | 不透明角色深度 | `EndfieldStageEffectsSetup.EnsureOpaqueCharacterDepth` | 只为可见 opaque Character 开 DepthOnly，不强制 HairT 写不透明深度 |
 | Receiver | `EndfieldCharacterReceiver` | 当前 Unity 蒙皮 owner / normal / depth / stencil；单 actor uint256 |
 | 眼影 / 影卡 | `EndfieldCharacterOverlayRendererFeature` | 三材质、原乘法 / gray alpha / stencil、私有 DS 与影卡 PreDepth |
-| Role / HairT | `EndfieldCharacterShadowRendererFeature` | 4096×2048 D16、9 caster、原 Gather16；HairT 独立 1 draw |
-| Punctual / Rim | 同上 → 材质 32-slice visibility | 6144×4096 D16、两个原 tile、16 caster，原 bias / fade / strength |
+| Role / HairT | `EndfieldCharacterShadowRendererFeature` | 各 actor 原 atlas / Gather16 合同；当前女管 9、赛希 11 caster，HairT 独立接收 |
+| Punctual / Rim | 同上 → 材质 32-slice visibility | 各 actor 原 tile、bias / fade / strength；女管 2 灯 / 16 caster，赛希 1 灯 / 11 caster |
 | 地面投影 | `EndfieldStageShadowRendererFeature` → MenuFloor | 独立 live directional floor adapter，不等于原 role atlas |
 | 脚边 AO | `EndfieldGroundContactOcclusionRendererFeature` | 10 个随骨胶囊、原 Log-SH / 105 AB，只收 MenuFloor 平面 |
 | 透明衣摆深度 | `EndfieldTransparentDepthRendererFeature` | 正常透明颜色之后补 cloth02 深度；排除 HairT / Overlay |
 | 原景深 | `EndfieldCameraNativeDepthOfFieldRendererFeature` | 当前 HDR / depth → 原 107–117 共 11 阶段 |
+| 展示特效色彩（局部） | `EndfieldEffectRendererFeature / EndfieldEffectStage` | 五组精确 VFX 程序，独立 AfterDOF tag；材质输入和渲染测试不代替原调度、挂接和时钟合同 |
 | 显示转换 | `EndfieldDisplayRendererFeature` | 原 304 消费者、本机 LUT → display-linear，URP 最终编码一次 |
 
 本表描述职责，不规定完整 RenderPassEvent 顺序。修改调度必须核对生产代码及 RenderGraph access。
@@ -55,7 +57,7 @@ Overlay 使用当前 actor owner / depth / normal 与私有重建 DS，防止 Pr
 | 原材质 | Gray-as-alpha | Stencil ref / readmask | PreDepth |
 | --- | ---: | --- | --- |
 | `M_eyewhiteshadow_common_01` | 1 | 4 / 20 Equal | 关 |
-| `M_eyeshadow_common_03` | 1 | 20 / 20 Equal | 关 |
+| 女管 `M_eyeshadow_common_03` / 赛希 `M_eyeshadow_common_04` | 1 | 20 / 20 Equal | 关 |
 | `M_hairshadow_common_03` | 0 | 4 / 20 Equal | 开 |
 
 RGB blend 是 Zero / SrcColor，alpha 是 One / One；不得改成普通 alpha-over。
@@ -66,11 +68,15 @@ RGB blend 是 Zero / SrcColor，alpha 是 One / One；不得改成普通 alpha-o
 G 为 raw role visibility。HairT 独立 RG 两通道已 strengthened，只对 R 再应用 CP1.z。
 两者均为当前片元整数 mip0 Load，不能互绑或改成普通双线性 visibility。
 
-角色阴影保留 capture061736 的绝对 anchor(-300,300,-300)和原投影映射。
+女管理员角色阴影保留 capture061736 的绝对 anchor(-300,300,-300)和原投影映射。
 两个 punctual records944/945 对应稳定 slice3/11；每灯 8 caster，cloth02 明确排除。
 当前几何随蒙皮变化，但投影仍是捕获静态矩阵；任意 actor / follower 大幅移动需要新的投影更新规则。
 关闭 punctual cast 表示空 occluder set，仍发布有效 white visibility；不能删除原 Rim 灯掩盖错误。
 展示页 forced scene R 是有来源的常量合同，不等于禁用面罩 caster 或把 role G 清白。
+赛希另从本人的 capture2 恢复 role、Rim 与 source-to-preview 映射，使用一张显式捕获
+Rim tile / 稳定 snapshot slice0；不复用上述女管的灯索引、slice 或姿态矩阵。
+保存重开时还验证两条原始 `+Infinity` hard-cone 输入，仅在显式捕获适配模式下允许，
+不将其静默替换成任意有限值。角色与相机切换后必须由本角色 publisher 重新发布。
 
 ## AO、景深与资源寿命
 

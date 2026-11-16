@@ -30,6 +30,18 @@
 
 证据：[WholeClothDxbcParityAudit](../Archive/2026-11/WholeClothDxbcParityAudit.md)、[WholeClothCubemapDxbcParityAudit](../Archive/2026-11/WholeClothCubemapDxbcParityAudit.md)、[Cloth01SurfaceGeometry](../Archive/2026-11/Cloth01SurfaceGeometry.md)、[EnvironmentNativeAudit](../Archive/2026-11/EnvironmentNativeAudit.md)。部分历史 PS fixture 只用 black cube；真实 cubemap 的保真/采样与完整反射图像须分别读证。
 
+## Silk / 丝织物（SURF-021）
+
+赛希三帧的 PS `bb456dacd421499c` 均精确对应 `HGRP/CharacterNPR` LOD600 ForwardLit native696、parameter134（serialized slot3 / row174），PS SHA256 `4D824BF8B7339CC1D12449C4EA9CC52082A1B6AEBDCA948D467E0EA17D58D245`。反射直接沿同一 serialized 行链接，不由关键词相似度推断。
+
+`EndfieldSilk.hlsl` 保留 Base.A×BaseColor.A 的厚度、`1.05−saturate(N·V)` 的指数颜色覆盖、独立干湿底色/暗部底色混合、映射法线下的 Gram–Schmidt 切线，以及原服装半向量加 `View×SpecularValue` 后的双轴 NDF。丝光瓣相加于原 cloth 各向同性瓣；不以通用 GGX 代替。额外点光在原程序中仍使用原 skin/cloth 路径，并不使用这个主光丝光瓣。
+
+原赛希 Cloth03：`_SILK_STOCKINGS` 开启，Advance=0、mask 空、Min/Max=0/.9、AnisoDirection=−.04、SpecularInt=.2、SpecularValue=1.7。三帧材质窗口 SHA256 均为 `1B0E78EE49458F93E34D41B10BCB30FEFBADF13E7F9574850AC07DD389702165`；Color 的源 sRGB `(.19215685,.19215685,.2)` 对应捕获线性 `(.03071344,.03071344,.03310476)`，目标使用普通 Color 上传，禁止再手动线性化。三帧 CP10.x=0、所用 instance row13 的 weather bytes=0，实际选择干燥分支。
+
+边界：目前只把干燥 showroom 分支接入实际材质；湿润参数纯材质函数保留，但 weather-byte、雨纹理法线与雪表面生产者尚未绑定。高级遮罩 T23 为真实源可选槽，赛希当前不启用。静态映射/编译或独立公式测试不等于整角色 GPU 图像验收。
+
+独立 D3D11 验证：`Tests~/ZMD_URP/Tools/verify_silk_kernel.py` 对照固定身份的 exact-symbol 原 PS 表达式切片，覆盖 1024 组厚度/干湿/高级遮罩/粗糙度/切线符号与 NDF 等值分支，共 16,384 个 float；最大绝对差 `1.1920929e−7`。这是自行编译的受控 compute 切片比较，并非原始完整 PS 字节码或 Unity caller 验收。原始数据及详细运行结果留在本机 `D:/ZMD_unpack/work/seraph_20261116/silk-kernel-v2/report.json`，不随包分发。
+
 ## Face（SURF-030、031）
 
 Face 固定使用恢复的皮肤公式与原生 wrapped SDF；GooAngle 等历史解法及其选择参数已删除。SDF 从动画头部 frame 计算投影/左右镜像，保留 camera/light wrap、平均 RG 阈值和 CMM.G 与几何 NoL 的混合。不能用 SDF 来消除真实头发/面罩遮挡。
@@ -46,6 +58,14 @@ HairT 使用自己的已经 directional-strengthened scene R/role G，不能读 
 
 证据：[HairCoreNativeAudit](../Archive/2026-11/HairCoreNativeAudit.md)、[WholeHairDxbcParityAudit](../Archive/2026-11/WholeHairDxbcParityAudit.md)、[WholeHairTDxbcParityAudit](../Archive/2026-11/WholeHairTDxbcParityAudit.md)、[HairTShadowInputsAudit](../Archive/2026-11/HairTShadowInputsAudit.md)。已知 dry 程序没有独立 height-darkening 证据，不能补自创高度渐变并称原生。原完整 pre-depth/眉眼穿发、所有材质 variant 和原 GPU palette 仍未整体复现。
 
+### HairBrow 选择性接收片段（SURF-042）
+
+固定槽 T24 `_HairBrowMask` 来自 Hair 的 `_DRAW_UNDER_BROW` PreGBuffer 分支，不是 Forward 漏用的颜色图。已定位的同 shader 族原 PreGB draw49 在 t2 上以 LinearClamp、原 SampleBias 采样 R，并执行 `discard(R−_HairBrowMaskThreshold<0)`；保留片段的 normal metadata.w 为 1。原 Hair/HairT Forward 的 exact-symbol PS 不声明或采样此图。赛希 Hair 原材质启用该关键词、阈值 .5；HairT 虽保存同图与阈值，但没有此关键词，不能因非空槽强开。
+
+`EndfieldCharacterReceiver.hlsl` 的 `EndfieldReceiverClip` 将这段选择性裁剪接入 Unity live receiver adapter，同时作用于 Receiver 身份/法线/深度与 Overlay 接收深度；采样保留原 UV、线性 Clamp 和 native mip bias，不增加 ST，也不改 Forward 颜色。Inspector 用独立紧凑折叠栏与一行遮罩/阈值维护原开关。此项为原 PreGB 选择性 mask 片段加 Unity 适配，尚不证明完整原 Stencil、五 RT 输出、原调度或赛希同帧 PreGB/图像一致，登记为 partial / source-optional。
+
+本机证据：`Tests~/ZMD_URP/Research/NativeSceneInputProducerV1_20261115/prepared-v4/shaders/draw49-ps.hlsl` 保留原 PS 算术（只改资源别名）；该研究目录根部的 `actual-config-bindings-v2.json` 记录 `_HairBrowMask` 资源身份。赛希当前开关来自其 `unity_material_inputs.json` 原材质 DTO，而不是由上述旧女管帧推断。后续需在原机位动作下分别验证开启/关闭的接收覆盖、Overlay 合成及 HairT 不被误裁剪。
+
 ## Iris / Brow（SURF-050）
 
 实现：`EndfieldEye.hlsl`。Iris 保留 UV 圆盘、视差 Y×.25、两套伪球 normal、RGBA MatCap 交叉混合、原 highlight 与 alpha scattering。Eye 家族不叠通用 GGX；Brow 是 Eye 家族但没有 iris/MatCap/highlight keyword，不是 Overlay，也不强制 alpha clip。
@@ -58,4 +78,4 @@ HairT 使用自己的已经 directional-strengthened scene R/role G，不能读 
 
 CharacterOutline 是反向 hull、FOV/投影宽度、可选 smooth normal/宽度-Z mask、alpha clip 的普通材质 pass，无须新 Feature；它不等于原内部深度边线或所有屏幕描边。
 
-材质无旧资产兼容负担：Body/Face/Hair 由材质家族固定选择原生局部公式，移除历史公式切换；历史角度 SDF、旧 Kajiya/第二发束高光、通用 MatCap/虹彩、艺术 SSS、额外几何 Rim、清漆近似及 LUT BRG/Y-flip 已从 Properties/CBUFFER/消费者删除，研究证据保留在归档。暗部底色亮度/饱和度、面部高光强度、虹膜与 Feature 输入仍有实际消费者，按所属正式分组维护。当前保留 15 个贴图槽，稳定 ID 不因删除而重排。
+材质无旧资产兼容负担：Body/Face/Hair 由材质家族固定选择原生局部公式，移除历史公式切换；历史角度 SDF、旧 Kajiya/第二发束高光、通用 MatCap/虹彩、艺术 SSS、额外几何 Rim、清漆近似及 LUT BRG/Y-flip 已从 Properties/CBUFFER/消费者删除，研究证据保留在归档。暗部底色亮度/饱和度、面部高光强度、虹膜与 Feature 输入仍有实际消费者，按所属正式分组维护。当前保留 17 个 Character 贴图槽（含原生 Silk 可选槽 T23 与 HairBrow 接收槽 T24），稳定 ID 不因删除而重排。

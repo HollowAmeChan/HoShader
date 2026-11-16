@@ -14,8 +14,8 @@ namespace HoShader.ZMD.Tests
     // Never decode/recompress them or generate replacement mips during import.
     public static class EndfieldOriginalTexturePayloads
     {
-        const string Root="Assets/EndfieldLocal/Original";
-        const string Generated=Root+"/NativeTextures";
+        static string Root="Assets/EndfieldLocal/Original";
+        static string Generated=>Root+"/NativeTextures";
         [Serializable] public sealed class Mip
         { public int level,width,height,offset,bytes; public string sha256; }
         [Serializable] public sealed class Payload
@@ -40,7 +40,11 @@ namespace HoShader.ZMD.Tests
         }
         static Document document;
         public static bool Available=>EndfieldOriginalMaterials.Enabled&&File.Exists(Root+"/unity_texture_payloads.json");
-        public static void Reset()=>document=null;
+        public static void Reset(string sourceRoot=null)
+        {
+            if(sourceRoot!=null)Root=sourceRoot;
+            document=null;
+        }
         public static void PrepareAndVerify()
         {
             try

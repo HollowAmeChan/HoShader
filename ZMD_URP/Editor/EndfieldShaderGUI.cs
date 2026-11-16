@@ -66,6 +66,19 @@ namespace HoShader.ZMDURP.Editor
             { "_UseSpecRamp", new[] { "使用高光色带", "Use Specular Ramp" } },
             { "_SpecularStrength", new[] { "高光强度", "Specular Strength" } },
             { "_ClothRsStrength", new[] { "服装 RS 强度", "Cloth RS Strength" } },
+            { "_SilkStockings", new[] { "丝织物分支", "Silk branch" } },
+            { "_SilkStockingsDryColor", new[] { "干燥底色乘数", "Dry tint" } },
+            { "_SilkStockingsWetColor", new[] { "湿润底色乘数", "Wet tint" } },
+            { "_SilkStockingsColor", new[] { "丝织物颜色 / 厚度", "Silk color / opacity" } },
+            { "_SilkStockingsMinAffect", new[] { "最小颜色影响", "Minimum color affect" } },
+            { "_SilkStockingsMaxAffect", new[] { "最大颜色影响", "Maximum color affect" } },
+            { "_SilkStockingsAnisoDirection", new[] { "各向异性方向", "Anisotropy direction" } },
+            { "_SilkStockingsSpecularInt", new[] { "丝光强度", "Silk specular intensity" } },
+            { "_SilkStockingsSpecularFalloff", new[] { "厚度高光衰减", "Opacity specular falloff" } },
+            { "_SilkStockingsSpecularMinAtMinWetness", new[] { "干燥高光乘数", "Dry specular scale" } },
+            { "_SilkStockingsSpecularValue", new[] { "视向高光位移", "View specular shift" } },
+            { "_SilkStockingsAdvance", new[] { "高级遮罩", "Advanced mask" } },
+            { "_SilkStockingsMask", new[] { "丝织物遮罩", "Silk mask" } },
             { "_SpecBumpScale", new[] { "高光法线强度", "Specular Normal Scale" } },
             { "_UseBumpMap", new[] { "使用漫反射法线", "Use Diffuse Normal" } },
             { "_UseSpecBumpMap", new[] { "使用高光法线", "Use Specular Normal" } },
@@ -87,6 +100,9 @@ namespace HoShader.ZMDURP.Editor
             { "_LineSaturation", new[] { "线条饱和度", "Line saturation" } },
             { "_HairStrokeMap", new[] { "头发 Stroke 贴图", "Hair Stroke Map" } },
             { "_HairLineMap", new[] { "头发高光线条", "Hair Specular Line" } },
+            { "_HairDrawUnderBrow", new[] { "选择性接收遮罩", "Selective receiver mask" } },
+            { "_HairBrowMask", new[] { "眉眼接收遮罩", "Brow receiver mask" } },
+            { "_HairBrowMaskThreshold", new[] { "遮罩阈值", "Mask threshold" } },
             { "_EyeNative", new[] { "虹膜几何", "Iris geometry" } },
             { "_EyeParallax", new[] { "眼睛视差", "Eye Parallax" } },
             { "_EyeMatcap", new[] { "眼睛 MatCap", "Eye MatCap" } },
@@ -216,6 +232,19 @@ namespace HoShader.ZMDURP.Editor
             });
             if (IsType(1)) Section(10, "服装高光", "Cloth Specular", true, () =>
             { Property("_SpecularStrength"); Property("_ClothRsStrength"); });
+            if (IsType(1)) Section(16, "丝织物", "Silk", true, () =>
+            {
+                Property("_SilkStockings");
+                if (!Enabled("_SilkStockings")) return;
+                Property("_SilkStockingsDryColor"); Property("_SilkStockingsColor");
+                Property("_SilkStockingsMinAffect"); Property("_SilkStockingsMaxAffect");
+                Property("_SilkStockingsSpecularInt"); Property("_SilkStockingsSpecularMinAtMinWetness");
+                Property("_SilkStockingsSpecularValue"); Property("_SilkStockingsSpecularFalloff");
+                Property("_SilkStockingsAdvance");
+                if (Enabled("_SilkStockingsAdvance")) Texture("_SilkStockingsMask");
+                else Property("_SilkStockingsAnisoDirection");
+            }, T("原 _SILK_STOCKINGS 分支；厚度来自 Base.A 与颜色 Alpha，切线针对法线图重新正交化。当前预览使用干燥状态；雨雪表面生产者尚未绑定。",
+                "Source _SILK_STOCKINGS branch. Opacity comes from Base.A and color alpha; tangent is re-orthogonalized against the mapped normal. The preview uses the dry state; rain/snow surface producers remain unbound."));
             if (IsType(3))
             {
                 Section(4, "头发高光", "Hair Specular", true, () =>
@@ -240,6 +269,13 @@ namespace HoShader.ZMDURP.Editor
                     }
                 }, T("Stroke 与 Line 是独立分支。Line 还会调制漫反射；绑定贴图不会自动开启关键词。",
                     "Stroke and Line are independent. Line also modulates diffuse; texture assignment does not enable keywords."));
+                Section(17, "眉眼接收", "Brow Receiver", false, () =>
+                {
+                    Property("_HairDrawUnderBrow");
+                    using (new EditorGUI.DisabledScope(!Enabled("_HairDrawUnderBrow")))
+                        Texture("_HairBrowMask", "_HairBrowMaskThreshold");
+                }, T("原 Hair PreGB 的 R 通道与阈值裁剪片段接入 Unity Receiver 及 Overlay 接收深度。需要对应 Feature；不改变 Forward 颜色，也不代表原完整 Stencil / 多渲染目标已复现。",
+                    "Source Hair PreGB R/threshold clip fragment adapted to Unity Receiver and Overlay receiver depth. Requires the corresponding Features; Forward color is unchanged. Full source stencil/MRT parity is not established."));
             }
             if (IsType(4)) Section(5, "虹膜与眼睛", "Iris & Eye", true, () =>
             {
@@ -330,7 +366,8 @@ namespace HoShader.ZMDURP.Editor
         private static void SynchronizeNativeKeywords(Material material)
         {
             foreach (var pair in new[] { new[] { "_StrokeOn", "_STROKE_ON" }, new[] { "_SpecularLine", "_SPECULAR_LINE" },
-                new[] { "_UseEmotionMap", "_EMOTION_MAP" }, new[] { "_UseNativeHighlight", "_HIGHLIGHT_MAP" } })
+                new[] { "_UseEmotionMap", "_EMOTION_MAP" }, new[] { "_UseNativeHighlight", "_HIGHLIGHT_MAP" },
+                new[] { "_SilkStockings", "_SILK_STOCKINGS" } })
                 if (material.HasProperty(pair[0]))
                 {
                     if (material.GetFloat(pair[0]) > .5f) material.EnableKeyword(pair[1]);
@@ -401,8 +438,13 @@ namespace HoShader.ZMDURP.Editor
                 case "_AnisotropyValue": case "_AnisotropyValue2": return T("原始 0–1 参数，公式内映射至 −1–1 位移。", "Source 0–1 value, remapped to a −1–1 shift in the shader.");
                 case "_StrokeOn": return T("同步 _STROKE_ON 关键词，贴图存在不会自动启用。", "Synchronizes _STROKE_ON; texture presence never enables it.");
                 case "_SpecularLine": return T("同步 _SPECULAR_LINE 关键词，同时影响高光与漫反射。", "Synchronizes _SPECULAR_LINE; affects specular and diffuse.");
+                case "_HairDrawUnderBrow": return T("依据原 _DRAW_UNDER_BROW 关键词设置。只裁剪头发的 Receiver 与 Overlay 接收深度；贴图存在不自动启用，HairT 原分支关闭时保持关闭。", "Set from the source _DRAW_UNDER_BROW keyword. Clips only hair Receiver and Overlay receiver depth; assigning a texture never enables it. Keep HairT disabled when its source branch is off.");
+                case "_HairBrowMaskThreshold": return T("保留原遮罩 R≥此阈值的片段，采样为线性 Clamp 与原生 mip bias；不改变 Forward 头发颜色。", "Retain source mask fragments with R at least this threshold. Uses linear clamp and native mip bias; Forward hair color is unchanged.");
                 case "_UseEmotionMap": return T("同步 _EMOTION_MAP 关键词；使用原 2×2 图集与索引。", "Synchronizes _EMOTION_MAP; uses the source 2×2 atlas and index.");
                 case "_UseNativeHighlight": return T("同步 _HIGHLIGHT_MAP；高光图消费完整 RGB 与参考坐标偏移。", "Synchronizes _HIGHLIGHT_MAP; the highlight consumes full RGB and reference-frame UV offset.");
+                case "_SilkStockings": return T("同步 _SILK_STOCKINGS。角色原材质的关键词是是否启用的依据。", "Synchronizes _SILK_STOCKINGS. The source material keyword determines enablement.");
+                case "_SilkStockingsColor": return T("RGB 为丝织物色；Alpha 与 Base.A 共同控制视角颜色覆盖，不是表面透明度。", "RGB is the silk tint. Alpha and Base.A control view-dependent color coverage, not surface transparency.");
+                case "_SilkStockingsSpecularValue": return T("对原服装半向量加 View×此值后归一化，仅影响丝光各向异性瓣。", "Normalize the cloth half-vector plus View times this value; affects only the anisotropic silk lobe.");
                 case "_OverlayDisableDrawUnderHair": return T("眼部变体跳过 Hair 元数据测试，遵循原程序分支。", "The eye variant skips the hair metadata test, matching the source branch.");
                 case "_RenderStateMode": return T("Explicit 保留原混合、深度、队列与禁用 Pass；切换 SurfacePreset 会应用表面预设。", "Explicit preserves source blend, depth, queue and disabled passes. Switching to SurfacePreset applies conventional surface state.");
                 case "_ExternalSelfShadow": case "_ExternalScreenRim": case "_ExternalHairShadow": case "_ExternalGI":

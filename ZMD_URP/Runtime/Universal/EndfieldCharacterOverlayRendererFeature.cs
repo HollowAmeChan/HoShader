@@ -15,6 +15,8 @@ namespace HoShader.ZMDURP.Universal
     {
         OverlayPass pass;
         readonly Dictionary<Texture3D,RTHandle> scatteringImports = new Dictionary<Texture3D,RTHandle>();
+        Texture3D fallbackScattering;
+        RTHandle fallbackScatteringHandle;
         public int LastExecutedCameraInstanceId { get; private set; }
         public int LastExecutedDrawCount { get; private set; }
         public int LastExecutedFrame { get; private set; } = -1;
@@ -24,12 +26,38 @@ namespace HoShader.ZMDURP.Universal
         {
             foreach(var handle in scatteringImports.Values)handle.Release();
             scatteringImports.Clear();
+            fallbackScatteringHandle?.Release();
+            fallbackScatteringHandle = null;
+            if(fallbackScattering != null)
+            {
+                if(Application.isPlaying)Destroy(fallbackScattering);
+                else DestroyImmediate(fallbackScattering);
+                fallbackScattering = null;
+            }
         }
         TextureHandle ImportScattering(RenderGraph graph, Texture3D source)
         {
             // The source validator rejects active volumetric fog without its
             // real 3D resource. Black is only bound for the unreachable branch.
-            if(source==null)return graph.defaultResources.blackTexture3DXR;
+            if(source==null)
+            {
+                if(fallbackScattering == null)
+                {
+                    fallbackScattering = new Texture3D(1,1,1,TextureFormat.RGBA32,false)
+                    {
+                        name = "Endfield Overlay neutral scattering fallback",
+                        hideFlags = HideFlags.HideAndDontSave,
+                        wrapMode = TextureWrapMode.Clamp,
+                        filterMode = FilterMode.Bilinear,
+                        anisoLevel = 0
+                    };
+                    fallbackScattering.SetPixel(0,0,0,new Color(0f,0f,0f,1f));
+                    fallbackScattering.Apply(false,true);
+                    fallbackScatteringHandle = RTHandles.Alloc((Texture)fallbackScattering);
+                }
+                // Import on every graph recording; the graph owns only the view.
+                return graph.ImportTexture(fallbackScatteringHandle);
+            }
             if(!scatteringImports.TryGetValue(source,out var handle))
             {handle=RTHandles.Alloc((Texture)source);scatteringImports.Add(source,handle);}
             return graph.ImportTexture(handle);

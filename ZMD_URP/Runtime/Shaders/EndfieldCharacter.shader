@@ -50,6 +50,19 @@ Shader "HoShader/Endfield/URP/Character"
         _FaceLipStrength("Face Highlight Strength", Range(0,10)) = 0
         _SpecularStrength("Specular Strength", Range(0,5)) = 1
         _ClothRsStrength("Cloth RS Strength", Range(0,2)) = 0.35
+        [Toggle(_SILK_STOCKINGS)] _SilkStockings("Silk Stockings", Float) = 0
+        _SilkStockingsDryColor("Silk Dry Tint", Color) = (1,1,1,1)
+        _SilkStockingsWetColor("Silk Wet Tint", Color) = (1,1,1,1)
+        _SilkStockingsColor("Silk Color / Opacity", Color) = (0,0,0,1)
+        _SilkStockingsMinAffect("Silk Minimum Color Affect", Range(0,0.49)) = 0.05
+        _SilkStockingsMaxAffect("Silk Maximum Color Affect", Range(0.5,0.9)) = 0.9
+        _SilkStockingsAnisoDirection("Silk Anisotropy Direction", Range(-1,1)) = 0
+        _SilkStockingsSpecularInt("Silk Specular Intensity", Float) = 5
+        _SilkStockingsSpecularFalloff("Silk Opacity Specular Falloff", Range(0,1)) = 0.8
+        _SilkStockingsSpecularMinAtMinWetness("Silk Dry Specular Scale", Range(0,1)) = 0
+        _SilkStockingsSpecularValue("Silk View Shift", Range(-2,2)) = 2
+        [ToggleUI] _SilkStockingsAdvance("Silk Advanced Mask", Float) = 0
+        [NoScaleOffset] _SilkStockingsMask("Silk R Intensity G Direction B Wet Smoothness A Wet Opacity", 2D) = "white" {}
         [HideInInspector] _HairNativeReferenceFrameEnabled("Hair Reference Frame Enabled", Float) = 0
         [HideInInspector] _HairNativeReferenceFrameX("Hair Reference X WS", Vector) = (1,0,0,0)
         [HideInInspector] _HairNativeReferenceFrameY("Hair Reference Y WS", Vector) = (0,1,0,0)
@@ -75,6 +88,9 @@ Shader "HoShader/Endfield/URP/Character"
         _LineSaturation("Hair Native Line Saturation", Float) = 2.61
         _HairStrokeMap("Hair Stroke (Native R Shift)", 2D) = "gray" {}
         _HairLineMap("Hair Specular Line", 2D) = "black" {}
+        [ToggleUI] _HairDrawUnderBrow("Hair Selective Receiver Mask", Float) = 0
+        [NoScaleOffset] _HairBrowMask("Hair Brow Receiver Mask R", 2D) = "white" {}
+        _HairBrowMaskThreshold("Hair Brow Receiver Threshold", Range(0,1)) = 0.5
         _EyeParallax("Eye Parallax", Range(0,0.1)) = 0.015
         [ToggleUI] _EyeNative("Native Iris Geometry", Float) = 0
         [ToggleUI] _OverlayNative("Native Overlay (Requires Renderer Feature)", Float) = 0
@@ -153,6 +169,7 @@ Shader "HoShader/Endfield/URP/Character"
             #pragma shader_feature_local_fragment _SPECULAR_LINE
             #pragma shader_feature_local_fragment _EMOTION_MAP
             #pragma shader_feature_local_fragment _HIGHLIGHT_MAP
+            #pragma shader_feature_local_fragment _SILK_STOCKINGS
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
@@ -248,8 +265,8 @@ Shader "HoShader/Endfield/URP/Character"
             Stencil { Ref 4 ReadMask 255 WriteMask 255 Comp Always Pass Replace }
             HLSLPROGRAM
             #pragma vertex EndfieldVertex
-            #pragma fragment EndfieldDepthFragment
-            #include "EndfieldGeometry.hlsl"
+            #pragma fragment EndfieldReceiverDepthFragment
+            #include "EndfieldCharacterReceiver.hlsl"
             ENDHLSL
         }
         Pass
@@ -260,8 +277,8 @@ Shader "HoShader/Endfield/URP/Character"
             Stencil { Ref 20 ReadMask 255 WriteMask 255 Comp Always Pass Replace }
             HLSLPROGRAM
             #pragma vertex EndfieldVertex
-            #pragma fragment EndfieldDepthFragment
-            #include "EndfieldGeometry.hlsl"
+            #pragma fragment EndfieldReceiverDepthFragment
+            #include "EndfieldCharacterReceiver.hlsl"
             ENDHLSL
         }
         Pass

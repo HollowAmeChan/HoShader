@@ -10,6 +10,7 @@ using HoShader.ZMDURP.Editor;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Experimental.Rendering;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
@@ -20,7 +21,8 @@ namespace HoShader.ZMD.Tests
     /// <summary>Production material fragment versus hardware execution of unchanged original DXBC.</summary>
     public static class EndfieldNativeBodyReplayChecks
     {
-        [Serializable] sealed class Manifest { public Row[] rows; public string facingReport,facingReportSha256; }
+        [Serializable] sealed class Manifest { public Row[] rows; public string facingReport,facingReportSha256; public CubeSamplingCalibration[] cubeSamplingCalibrations;public FileProof sourceSamplerContract; }
+        [Serializable] sealed class FileProof { public string path,sha256;public int bytes; }
         [Serializable] sealed class Row
         {
             public string name,inputPath,inputSha256,reportPath,reportSha256,pixelSha256,rt0Path,rt0Sha256;
@@ -47,19 +49,40 @@ namespace HoShader.ZMD.Tests
             public string inputPath,inputSha256,reportPath,reportSha256;
             public RawTarget[] renderTargets;
         }
+        [Serializable] sealed class CubeSamplingCalibration
+        {
+            public string name,cube,inputPath,inputSha256,reportPath,reportSha256;
+            public float[] direction;public float lod;public RawTarget[] renderTargets;
+        }
+        [Serializable] sealed class CubeSamplingObservation
+        {
+            public string name,cube,nativeInputSha256,nativeReportSha256,nativePixelSha256,nativeRawSha256,cubePayloadSha256;
+            public Vector3 direction;public float lod;public Color expected,actual;public float maximumAbsoluteError,tolerance;
+            public bool compiledBeforeFirstDraw,passed;public int productionDraws,nonfiniteComponents,verifiedSourceSlices;
+        }
         [Serializable] sealed class RawTarget { public int index,width,height;public string path,sha256,format; }
         [Serializable] sealed class NativeInput
         {
-            public Constant[] constants; public TextureInput[] textures;public BufferInput[] buffers;
+            public Constant[] constants; public TextureInput[] textures;public BufferInput[] buffers;public CubemapInput[] cubemaps;public SamplerInput[] samplers;
             public string vertexHlsl,pixelHlsl,boundary;
         }
         [Serializable] sealed class Constant { public int slot; public string stage; public float[] values; }
         [Serializable] sealed class TextureInput { public int slot,width,height,depth,rowPitch; public string path,format; }
         [Serializable] sealed class BufferInput { public int slot; public string path; }
-        [Serializable] sealed class NativeReport { public bool passed,originalPixelShaderUnchanged,varyingSignatureValidated; public string inputSha256; public NativeProgram pixelShader; public NativeResource[] resources; public Rasterizer rasterizer; public RawTarget[] renderTargets; }
+        [Serializable] sealed class SamplerInput { public int slot;public string state; }
+        [Serializable] sealed class CubemapInput
+        {
+            public int slot,width,height,mipCount;public string path,format,sha256,layout;public bool sRGB;public CubeSlice[] subresources;
+        }
+        [Serializable] sealed class CubeSlice
+        {
+            public int face,mip,width,height,offset,bytes,rowPitch,slicePitch;public string sha256;
+        }
+        [Serializable] sealed class NativeReport { public bool passed,originalPixelShaderUnchanged,varyingSignatureValidated; public string inputSha256; public NativeProgram pixelShader; public NativeResource[] resources; public Rasterizer rasterizer; public RawTarget[] renderTargets;public NativeSamplerDescription[] samplerDescriptions; }
+        [Serializable] sealed class NativeSamplerDescription { public int Slot;public string State,filter,addressU,addressV,addressW; }
         [Serializable] sealed class Rasterizer { public bool frontCounterClockwise; }
         [Serializable] sealed class NativeProgram { public string path,sha256; }
-        [Serializable] sealed class NativeResource { public string type,Path,sha256; public int Slot; }
+        [Serializable] sealed class NativeResource { public string type,Path,sha256,format,viewDimension,miscFlags; public int Slot,Width,Height,MipCount,arraySize,bytes;public bool sRGB;public CubeSlice[] subresources; }
         [Serializable] sealed class Observation
         {
             public string name,nativeInputSha256,nativeReportSha256,nativePixelSha256,nativeOutputSha256;
@@ -76,6 +99,7 @@ namespace HoShader.ZMD.Tests
             public float reorderedPostMainError,tintAlphaAoError;
             public int postMainReorderingNegativeDraws,tintAlphaAoNegativeDraws;
             public bool rawVaryingAdapter,rawVaryingCalibrationPassed,unmodifiedVertexChecked,unmodifiedVertexPassed;
+            public bool characterCubemapBound;public string characterCubemapSha256;public int characterCubemapVerifiedSlices;
             public Color rawNormal,rawTangent,rawUvDepth,rawPosition,unmodifiedVertexActual;
             public float rawVaryingError,unmodifiedVertexError;
             public int rawVaryingCalibrationDraws,unmodifiedVertexDraws;
@@ -90,15 +114,23 @@ namespace HoShader.ZMD.Tests
             public string path,sha256,wrapMode;
             public bool expandedConstant;
         }
+        [Serializable] sealed class CubemapUpload
+        {
+            public string caseName,path,sha256,graphicsFormat,filterMode,wrapMode;public int slot,width,mipCount,verifiedSlices;public bool sRGB;public CubeSlice[] subresources;
+        }
         [Serializable] sealed class Report
         {
             public string schema="endfield-native-material-whole-ps-v2",startedUtc,completedUtc,unity,device,api,colorSpace,manifest,manifestSha256,error;
             public string nativeFacingReportSha256;
             public string runnerSha256;
+            public string cubeSamplingShaderSha256;
+            public string sourceSamplerContractSha256;
             public string boundary="Selected controlled dry material fixtures: original unchanged complete PS versus production material fragment. Body/Face use the unmodified production vertex stage. Explicit raw-varying rows use a temporary vertex adapter plus an unchanged production EndfieldFragment, with four independent GPU varying read-backs and default-frame unmodified-vertex cross-checks. Synthetic textures/CP, no punctual lights/weather/IV/fog. Not an original game frame, original-model VS or full-scene parity.";
             public bool passed; public List<Observation> observations=new List<Observation>();
             public List<SourceHash> productionSources=new List<SourceHash>();
             public List<TextureUpload> textureUploads=new List<TextureUpload>();
+            public List<CubemapUpload> cubemapUploads=new List<CubemapUpload>();
+            public List<CubeSamplingObservation> cubeSamplingObservations=new List<CubeSamplingObservation>();
             public string mutation="Temporary exact production shader copies exercise omission of main saturation and, when explicitly required by the original manifest, incorrect post-main reordering and tinted-alpha AO. No production source is modified.";
         }
         const int Size=17;
@@ -112,12 +144,65 @@ namespace HoShader.ZMD.Tests
         static MeshRenderer surface;
         static MeshFilter filter;
         static Mesh front,back;
-        static Material oracle;
+        static Material oracle,cubeSamplingMaterial;
         static Shader noSaturationShader,reorderedPostMainShader,tintAlphaAoShader,controlledVaryingsShader;
         static List<Object> disposable;
         static RenderPipelineAsset previousDefault,previousQuality;
         static bool settingsCaptured,previousAsync;
         static bool hasNonBody,hasRawVaryings;
+
+        [Serializable] sealed class SamplerEncodingReport
+        {
+            public string unity,runnerSha256,shaderSourcePath,shaderSourceSha256,bundlePath,bundleSha256,error;
+            public bool passed;
+        }
+        public static void ExportSamplerEncodingCalibration()
+        {
+            string folder=null,assetFolder=null;var proof=new SamplerEncodingReport{unity=Application.unityVersion};
+            try
+            {
+                if(!Application.isBatchMode)throw new InvalidOperationException("Use an isolated batchmode process.");
+                string[] args=Environment.GetCommandLineArgs();int index=Array.IndexOf(args,"-endfieldSamplerEncodingOutput");
+                if(index<0||index+1>=args.Length)throw new ArgumentException("Explicit isolated sampler encoding output required.");
+                folder=Path.GetFullPath(args[index+1]);if(Directory.Exists(folder))throw new InvalidOperationException("Sampler encoding output must be fresh.");
+                Directory.CreateDirectory(folder);proof.runnerSha256=Hash(Path.GetFullPath("Assets/Editor/EndfieldNativeBodyReplayChecks.cs"));
+                assetFolder=AssetDatabase.GenerateUniqueAssetPath("Assets/__EndfieldSamplerEncoding");Directory.CreateDirectory(assetFolder);
+                string source=@"Shader ""Hidden/HoShader/Endfield/Static Sampler Encoding Calibration""
+{
+ Properties { _Cube(""Cube"",Cube)=""""{} }
+ SubShader { Pass {
+ HLSLPROGRAM
+ #pragma target 4.5
+ #pragma vertex Vert
+ #pragma fragment Frag
+ TextureCube<float4> _Cube;
+ SamplerState sampler_PointClamp;
+ SamplerState sampler_LinearClamp;
+ SamplerState sampler_TrilinearClamp;
+ float4 _Direction;
+ float _Lod;
+ float4 Vert(uint id:SV_VertexID):SV_Position { return float4((id<<1)&2,id&2,0,1)*2-float4(1,1,0,0); }
+ float4 Frag():SV_Target { return _Cube.SampleLevel(sampler_PointClamp,_Direction.xyz,_Lod)+2*_Cube.SampleLevel(sampler_LinearClamp,_Direction.xyz,_Lod)+4*_Cube.SampleLevel(sampler_TrilinearClamp,_Direction.xyz,_Lod); }
+ ENDHLSL
+ } }
+}";
+                string shader=assetFolder+"/SamplerEncoding.shader";File.WriteAllText(shader,source);
+                proof.shaderSourcePath=Path.Combine(folder,"SamplerEncoding.shader.txt");File.WriteAllText(proof.shaderSourcePath,source);proof.shaderSourceSha256=Hash(proof.shaderSourcePath);
+                AssetDatabase.ImportAsset(shader,ImportAssetOptions.ForceSynchronousImport);
+                var result=BuildPipeline.BuildAssetBundles(folder,new[]{new AssetBundleBuild{assetBundleName="sampler-encoding.bundle",assetNames=new[]{shader}}},
+                    BuildAssetBundleOptions.ForceRebuildAssetBundle|BuildAssetBundleOptions.ChunkBasedCompression,BuildTarget.StandaloneWindows64);
+                if(result==null)throw new InvalidDataException("Sampler encoding bundle build failed.");
+                proof.bundlePath=Path.Combine(folder,"sampler-encoding.bundle");proof.bundleSha256=Hash(proof.bundlePath);proof.passed=true;
+            }
+            catch(Exception e){proof.error=e.ToString();}
+            finally
+            {
+                if(!string.IsNullOrEmpty(assetFolder)&&AssetDatabase.IsValidFolder(assetFolder))AssetDatabase.DeleteAsset(assetFolder);
+                if(folder!=null&&Directory.Exists(folder))File.WriteAllText(Path.Combine(folder,"sampler-encoding-build.json"),JsonUtility.ToJson(proof,true));
+                Debug.Log("ENDFIELD_SAMPLER_ENCODING "+(proof.passed?"PASS ":"FAIL ")+proof.error);
+                if(Application.isBatchMode)EditorApplication.Exit(proof.passed?0:1);
+            }
+        }
 
         public static void Run()
         {
@@ -132,6 +217,12 @@ namespace HoShader.ZMD.Tests
                 report.manifest=Path.GetFullPath(args[index+1]);report.manifestSha256=Hash(report.manifest);
                 manifest=JsonUtility.FromJson<Manifest>(File.ReadAllText(report.manifest));
                 if(manifest?.rows==null||manifest.rows.Length<2)throw new InvalidDataException("At least two original front/back replay rows are required.");
+                if((manifest.cubeSamplingCalibrations?.Length??0)>0)
+                {
+                    if(manifest.sourceSamplerContract==null)throw new InvalidDataException("Explicit cube sampling requires the recovered source static sampler contract.");
+                    Verify(manifest.sourceSamplerContract.path,manifest.sourceSamplerContract.sha256);
+                    report.sourceSamplerContractSha256=Hash(manifest.sourceSamplerContract.path);
+                }
                 if(string.IsNullOrWhiteSpace(manifest.facingReport))throw new InvalidDataException("Independent original-raster facing report required.");
                 report.nativeFacingReportSha256=Hash(manifest.facingReport);
                 if(!string.IsNullOrEmpty(manifest.facingReportSha256))Verify(manifest.facingReport,manifest.facingReportSha256);
@@ -163,6 +254,7 @@ namespace HoShader.ZMD.Tests
                 string source=Path.GetFullPath("../Tools/endfield-front-face-oracle.shader.txt");
                 File.Copy(source,tempAssets+"/Facing.shader");AssetDatabase.ImportAsset(tempAssets+"/Facing.shader",ImportAssetOptions.ForceSynchronousImport);
                 oracle=new Material(AssetDatabase.LoadAssetAtPath<Shader>(tempAssets+"/Facing.shader"));disposable.Add(oracle);
+                if((manifest.cubeSamplingCalibrations?.Length??0)>0)PrepareCubeSamplingCalibration();
                 PrepareNegativeControl();
                 Shader.SetGlobalVector("_EndfieldExternalFlags",Vector4.zero);Shader.SetGlobalVector("_EndfieldPunctualState",Vector4.zero);
                 Shader.SetGlobalVector("_EndfieldPunctualResources",Vector4.zero);Shader.SetGlobalFloat("_EndfieldIlluminationScreenMaskValid",1);
@@ -177,7 +269,10 @@ namespace HoShader.ZMD.Tests
             try
             {
                 if(++tick<0){EditorApplication.QueuePlayerLoopUpdate();return;}
-                if(tick<manifest.rows.Length){RunRow(manifest.rows[tick]);EditorApplication.QueuePlayerLoopUpdate();return;}
+                int cubeCount=manifest.cubeSamplingCalibrations?.Length??0;
+                if(tick<cubeCount){RunCubeSamplingCalibration(manifest.cubeSamplingCalibrations[tick]);EditorApplication.QueuePlayerLoopUpdate();return;}
+                int rowIndex=tick-cubeCount;
+                if(rowIndex<manifest.rows.Length){RunRow(manifest.rows[rowIndex]);EditorApplication.QueuePlayerLoopUpdate();return;}
                 Finish(null);
             }
             catch(Exception e){Finish(e);}
@@ -188,17 +283,20 @@ namespace HoShader.ZMD.Tests
             Verify(row.inputPath,row.inputSha256);Verify(row.reportPath,row.reportSha256);Verify(row.rt0Path,row.rt0Sha256);
             var nativeReport=JsonUtility.FromJson<NativeReport>(File.ReadAllText(row.reportPath));
             if(!nativeReport.passed||!nativeReport.originalPixelShaderUnchanged||!nativeReport.varyingSignatureValidated
+                ||!Same(nativeReport.inputSha256,row.inputSha256)
                 ||!Same(nativeReport.pixelShader.sha256,row.pixelSha256)||nativeReport.rasterizer==null
                 ||nativeReport.rasterizer.frontCounterClockwise!=row.frontFace)
                 throw new InvalidDataException("Native report is not an unchanged, successful original PS replay: "+row.name);
             Verify(nativeReport.pixelShader.path,row.pixelSha256);
             foreach(var resource in nativeReport.resources??Array.Empty<NativeResource>())
-                if(resource.type=="Texture")Verify(resource.Path,resource.sha256);
+                if(resource.type=="Texture"||resource.type=="Cubemap")Verify(resource.Path,resource.sha256);
             if(row.expectedCenter==null||row.expectedCenter.Length!=4)throw new InvalidDataException("Expected raw RGBA missing.");
             byte[] raw=File.ReadAllBytes(row.rt0Path);int center=((row.height/2)*row.width+row.width/2)*16;
             for(int c=0;c<4;c++)if(BitConverter.ToSingle(raw,center+c*4)!=row.expectedCenter[c])throw new InvalidDataException("Manifest center differs from hashed original raw output.");
             for(int i=0;i<raw.Length;i++)if(raw[i]!=raw[center+i%16])throw new InvalidDataException("Original constant-varying reference is not uniform.");
             var input=JsonUtility.FromJson<NativeInput>(File.ReadAllText(row.inputPath));
+            if((input.cubemaps?.Length??0)>0&&(report.cubeSamplingObservations.Count!=72||report.cubeSamplingObservations.Any(x=>!x.passed)))
+                throw new InvalidDataException("Explicit whole-PS cubes require all72 independent Unity/native direction/LOD sampling controls first.");
             string vertex=Regex.Replace(input.vertexHlsl??"",@"\s+","");
             if(!HasVaryings(row))
             {
@@ -251,13 +349,15 @@ namespace HoShader.ZMD.Tests
             float expectedLuma=observation.expected.r*.2126729041f+observation.expected.g*.715152204f+observation.expected.b*.0721750036f;
             float chroma=Mathf.Max(observation.expected.r,Mathf.Max(observation.expected.g,observation.expected.b))
                 -Mathf.Min(observation.expected.r,Mathf.Min(observation.expected.g,observation.expected.b));
-            // Final RGB can be bright solely because Cloth emission is added
+            // Final RGB can be bright solely because Cloth emission/IBL is added
             // AFTER S. Its luminance cannot establish source main activation.
             // Such rows use an explicit requirement from the independent
             // original main-color source cut, retaining the strict threshold.
             bool nativeEmission=row.materialType==1&&material.GetFloat("_EmissionStrength")!=0;
-            observation.omittedSaturationNegativeRequired=row.requireOmittedSaturationNegative||(!nativeEmission&&expectedLuma>.7f&&chroma>.2f);
+            bool postMainCube=observation.characterCubemapBound;
+            observation.omittedSaturationNegativeRequired=row.requireOmittedSaturationNegative||(!nativeEmission&&!postMainCube&&expectedLuma>.7f&&chroma>.2f);
             observation.omittedSaturationSelection=row.requireOmittedSaturationNegative?"Explicit original main-color source-cut requirement"
+                :postMainCube?"Final cubemap brightness cannot infer main-S activation; no inferred requirement"
                 :nativeEmission?"Final emission brightness cannot infer main-S activation; no inferred requirement":"Legacy no-emission luminance/chroma selection";
             if(observation.omittedSaturationNegativeRequired)
             {
@@ -381,6 +481,7 @@ namespace HoShader.ZMD.Tests
                 int screenMaskSlot=row.materialType==3?5:4;
                 Shader.SetGlobalTexture("_EndfieldIlluminationScreenShadowMask",FixtureTexture(input,screenMaskSlot,TextureWrapMode.Clamp,Size));
             }
+            BindCharacterCubemap(input,row,observation,originalReport);
             EndfieldMaterialUtility.Validate(m,true);
             if(hairTShadow)
             {
@@ -393,6 +494,145 @@ namespace HoShader.ZMD.Tests
                 m.SetFloat("_SrcBlend",1);m.SetFloat("_DstBlend",0);
             }
             if(row.materialKeywords!=null)m.shaderKeywords=row.materialKeywords;return m;
+        }
+
+        static void PrepareCubeSamplingCalibration()
+        {
+            if(manifest.cubeSamplingCalibrations.Length!=72)throw new InvalidDataException("This explicit cube contract requires all72 direct sampling controls.");
+            string source=@"Shader ""Hidden/HoShader/Endfield/Whole PS Cube Sampling Calibration""
+{
+ SubShader { Tags { ""RenderPipeline""=""UniversalPipeline"" ""RenderType""=""Opaque"" }
+  Pass { Name ""CubeSampling"" Tags { ""LightMode""=""UniversalForward"" } Cull Off ZWrite On ZTest LEqual
+   HLSLPROGRAM
+   #pragma target 4.5
+   #pragma vertex Vert
+   #pragma fragment Frag
+   #include ""Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl""
+   TextureCube<float4> _EndfieldCharacterCubemap;
+   float4 _EndfieldCubeProbeDirection;
+   float _EndfieldCubeProbeLod;
+   struct A { float3 p:POSITION; };struct V { float4 p:SV_POSITION; };
+   V Vert(A i) { V o;o.p=TransformObjectToHClip(i.p);return o; }
+   float4 Frag(V i):SV_Target { return _EndfieldCharacterCubemap.SampleLevel(sampler_LinearClamp,_EndfieldCubeProbeDirection.xyz,_EndfieldCubeProbeLod); }
+   ENDHLSL
+  }
+ }
+}";
+            string path=tempAssets+"/CubeSampling.shader";File.WriteAllText(path,source);report.cubeSamplingShaderSha256=Hash(path);
+            AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);
+            var shader=AssetDatabase.LoadAssetAtPath<Shader>(path);
+            if(shader==null||ShaderUtil.ShaderHasError(shader))throw new InvalidDataException("Independent cube sampling shader failed import.");
+            cubeSamplingMaterial=new Material(shader);disposable.Add(cubeSamplingMaterial);
+        }
+
+        static void RunCubeSamplingCalibration(CubeSamplingCalibration item)
+        {
+            Verify(item.inputPath,item.inputSha256);Verify(item.reportPath,item.reportSha256);
+            if(item.direction?.Length!=3||item.direction.Any(x=>float.IsNaN(x)||float.IsInfinity(x))||float.IsNaN(item.lod)||float.IsInfinity(item.lod))
+                throw new InvalidDataException("Invalid explicit cube probe direction/LOD.");
+            var input=JsonUtility.FromJson<NativeInput>(File.ReadAllText(item.inputPath));
+            var native=JsonUtility.FromJson<NativeReport>(File.ReadAllText(item.reportPath));
+            if(!native.passed||native.originalPixelShaderUnchanged||!native.varyingSignatureValidated||!Same(native.inputSha256,item.inputSha256)
+                ||native.pixelShader==null||!Regex.IsMatch(native.pixelShader.sha256??"",@"\A[0-9A-Fa-f]{64}\z")||input.cubemaps?.Length!=1
+                ||(input.samplers??Array.Empty<SamplerInput>()).Count(x=>x.slot==0&&x.state=="MinMagLinearMipPointClamp")!=1)
+                throw new InvalidDataException("Cube sampling oracle must be an identified controlled native sample with explicit bilinear mip-point clamp s0.");
+            string hlsl=Regex.Replace(input.pixelHlsl??"",@"\s+","");
+            if(!hlsl.Contains("TextureCube<float4>t:register(t19);")||!hlsl.Contains("SamplerStates:register(s0);"))throw new InvalidDataException("Cube probe native resource declarations differ.");
+            var query=Regex.Match(hlsl,@"returnt\.SampleLevel\(s,float3\(([^)]+)\),([^)]+)\);");
+            if(!query.Success)throw new InvalidDataException("Cube probe source sampling query is not explicit.");
+            var direction=query.Groups[1].Value.Split(',');
+            if(direction.Length!=3||Enumerable.Range(0,3).Any(c=>float.Parse(direction[c],CultureInfo.InvariantCulture)!=item.direction[c])
+                ||float.Parse(query.Groups[2].Value,CultureInfo.InvariantCulture)!=item.lod)throw new InvalidDataException("Cube probe declaration differs from controlled native source.");
+            if(item.renderTargets?.Length!=1||native.renderTargets?.Length!=1)throw new InvalidDataException("Cube probe requires one native target.");
+            var target=item.renderTargets[0];var recorded=native.renderTargets[0];
+            if(target.path!=recorded.path||!Same(target.sha256,recorded.sha256)||target.width!=recorded.width||target.height!=recorded.height||target.width!=16||target.height!=16)
+                throw new InvalidDataException("Cube probe target differs from hashed native report.");
+            Verify(target.path,target.sha256);byte[] raw=File.ReadAllBytes(target.path);
+            if(raw.Length!=16*16*16)throw new InvalidDataException("Invalid raw cube probe target length.");
+            for(int i=0;i<raw.Length;i++)if(raw[i]!=raw[i%16])throw new InvalidDataException("Native direct cube sampling oracle is not uniform.");
+            var expected=new Color(BitConverter.ToSingle(raw,0),BitConverter.ToSingle(raw,4),BitConverter.ToSingle(raw,8),BitConverter.ToSingle(raw,12));
+            for(int c=0;c<4;c++)if(float.IsNaN(expected[c])||float.IsInfinity(expected[c]))throw new InvalidDataException("Nonfinite native cube probe.");
+            var binding=new Observation();BindCharacterCubemap(input,new Row{name=item.name,materialType=1},binding,native);
+            filter.sharedMesh=front;
+            cubeSamplingMaterial.SetVector("_EndfieldCubeProbeDirection",new Vector4(item.direction[0],item.direction[1],item.direction[2],0));
+            cubeSamplingMaterial.SetFloat("_EndfieldCubeProbeLod",item.lod);
+            int pass=cubeSamplingMaterial.FindPass("CubeSampling");ShaderUtil.CompilePass(cubeSamplingMaterial,pass,true);
+            bool compiled=ShaderUtil.IsPassCompiled(cubeSamplingMaterial,pass);
+            if(!compiled)throw new InvalidDataException("Cube probe shader was not compiled before its first draw.");
+            var actual=Capture(cubeSamplingMaterial,pass,item.name+"-unity-cube-sample",out int nonfinite);
+            float error=Difference(actual,expected),tolerance=AbsoluteTolerance+RelativeTolerance*Enumerable.Range(0,4).Max(c=>Mathf.Abs(expected[c]));
+            var observation=new CubeSamplingObservation{name=item.name,cube=item.cube,nativeInputSha256=item.inputSha256,nativeReportSha256=item.reportSha256,
+                nativePixelSha256=native.pixelShader.sha256,nativeRawSha256=target.sha256,cubePayloadSha256=binding.characterCubemapSha256,
+                direction=new Vector3(item.direction[0],item.direction[1],item.direction[2]),lod=item.lod,expected=expected,actual=actual,maximumAbsoluteError=error,tolerance=tolerance,
+                compiledBeforeFirstDraw=compiled,productionDraws=1,nonfiniteComponents=nonfinite,verifiedSourceSlices=binding.characterCubemapVerifiedSlices,passed=nonfinite==0&&error<=tolerance};
+            report.cubeSamplingObservations.Add(observation);
+            if(!observation.passed)throw new InvalidDataException("Unity/native direct cube sampling mismatch: "+item.name+" error="+error);
+        }
+
+        static byte[] ValidateCubemapSource(CubemapInput source)
+        {
+            if(source==null||source.width!=128||source.height!=128||source.mipCount!=8||source.sRGB||source.subresources?.Length!=48
+                ||(source.format!="R32G32B32A32_Float"&&source.format!="BC6H_Uf16"))
+                throw new InvalidDataException("Expected complete linear 128-square, six-face/eight-mip Float or BC6H_Uf16 cube.");
+            Verify(source.path,source.sha256);var raw=File.ReadAllBytes(source.path);int offset=0;
+            for(int i=0;i<48;i++)
+            {
+                var s=source.subresources[i];int width=Math.Max(1,128>>(i%8));
+                int pitch=source.format=="BC6H_Uf16"?Math.Max(1,(width+3)/4)*16:width*16;
+                int bytes=pitch*(source.format=="BC6H_Uf16"?Math.Max(1,(width+3)/4):width);
+                if(s==null||s.face!=i/8||s.mip!=i%8||s.width!=width||s.height!=width||s.offset!=offset||s.bytes!=bytes||s.rowPitch!=pitch||s.slicePitch!=bytes
+                    ||offset>raw.Length-bytes||string.IsNullOrEmpty(s.sha256))throw new InvalidDataException("Invalid cube face/mip cardinality, order, range or pitch at "+i);
+                var slice=new byte[bytes];Buffer.BlockCopy(raw,offset,slice,0,bytes);
+                if(!Same(HashBytes(slice),s.sha256))throw new InvalidDataException("Cube source face/mip hash mismatch at "+i);
+                offset+=bytes;
+            }
+            if(offset!=raw.Length)throw new InvalidDataException("Cube slices do not exactly cover source payload.");
+            return raw;
+        }
+
+        static void BindCharacterCubemap(NativeInput input,Row row,Observation observation,NativeReport originalReport)
+        {
+            // Reset per row: black-cube historical fixtures must not inherit a
+            // nonzero cube from a preceding explicit fixture.
+            Shader.SetGlobalFloat("_EndfieldCharacterCubemapValid",0);
+            if(input.cubemaps==null||input.cubemaps.Length==0)return;
+            if(row.materialType!=1||input.cubemaps.Length!=1)throw new InvalidDataException("Explicit whole-PS cube inputs belong only to selected Cloth.");
+            var source=input.cubemaps[0];int expectedSlot=(row.materialTextures??Array.Empty<TextureBinding>()).Any(x=>x.name=="_EmissionMap")?20:19;
+            if(source.slot!=expectedSlot||(input.textures??Array.Empty<TextureInput>()).Any(x=>x.slot==source.slot)||(input.buffers??Array.Empty<BufferInput>()).Any(x=>x.slot==source.slot))
+                throw new InvalidDataException("Cloth cube physical slot conflicts with the exact selected variant.");
+            var sampler=(originalReport.samplerDescriptions??Array.Empty<NativeSamplerDescription>()).Single(x=>x.Slot==0);
+            if((input.samplers??Array.Empty<SamplerInput>()).Count(x=>x.slot==0&&x.state=="MinMagLinearMipPointClamp")!=1
+                ||sampler.State!="MinMagLinearMipPointClamp"||sampler.filter!="MinMagLinearMipPoint"||sampler.addressU!="Clamp"||sampler.addressV!="Clamp"||sampler.addressW!="Clamp")
+                throw new InvalidDataException("Explicit cube requires the selected original static sampler85: min/mag linear, mip point, clamp.");
+            byte[] raw=ValidateCubemapSource(source);
+            var native=(originalReport.resources??Array.Empty<NativeResource>()).Single(x=>x.type=="Cubemap"&&x.Slot==source.slot);
+            if(native.Path!=source.path||!Same(native.sha256,source.sha256)||native.Width!=source.width||native.Height!=source.height||native.MipCount!=8||native.arraySize!=6
+                ||native.format!=source.format||native.viewDimension!="TextureCube"||native.miscFlags!="TextureCube"||native.sRGB||native.bytes!=raw.Length||native.subresources?.Length!=48)
+                throw new InvalidDataException("Original cube upload report differs from the exact input resource/view contract.");
+            for(int i=0;i<48;i++)
+            {
+                var a=source.subresources[i];var b=native.subresources[i];
+                if(a.face!=b.face||a.mip!=b.mip||a.width!=b.width||a.height!=b.height||a.offset!=b.offset||a.bytes!=b.bytes||a.rowPitch!=b.rowPitch||a.slicePitch!=b.slicePitch||!Same(a.sha256,b.sha256))
+                    throw new InvalidDataException("Original cube upload subresource differs from hashed input at "+i);
+            }
+            var format=source.format=="BC6H_Uf16"?GraphicsFormat.RGB_BC6H_UFloat:GraphicsFormat.R32G32B32A32_SFloat;
+            var cube=new Cubemap(128,format,TextureCreationFlags.MipChain){name="WholePS-"+row.name,filterMode=FilterMode.Trilinear,wrapMode=TextureWrapMode.Clamp,anisoLevel=1,mipMapBias=0};
+            disposable.Add(cube);
+            foreach(var s in source.subresources)
+            {
+                var bytes=new byte[s.bytes];Buffer.BlockCopy(raw,s.offset,bytes,0,s.bytes);cube.SetPixelData(bytes,s.mip,(CubemapFace)s.face);
+            }
+            cube.Apply(false,false);
+            if(cube.mipmapCount!=8||cube.graphicsFormat!=format||GraphicsFormatUtility.IsSRGBFormat(cube.graphicsFormat))throw new InvalidDataException("Unity cube changed format/mips/color space.");
+            foreach(var s in source.subresources)
+            {
+                var bytes=cube.GetPixelData<byte>(s.mip,(CubemapFace)s.face).ToArray();
+                if(bytes.Length!=s.bytes||!Same(HashBytes(bytes),s.sha256))throw new InvalidDataException("Unity uploaded cube face/mip bytes differ at "+s.face+"/"+s.mip);
+            }
+            Shader.SetGlobalTexture("_EndfieldCharacterCubemap",cube);Shader.SetGlobalFloat("_EndfieldCharacterCubemapValid",1);
+            observation.characterCubemapBound=true;observation.characterCubemapSha256=source.sha256;observation.characterCubemapVerifiedSlices=48;
+            report.cubemapUploads.Add(new CubemapUpload{caseName=row.name,path=source.path,sha256=source.sha256,graphicsFormat=cube.graphicsFormat.ToString(),filterMode=cube.filterMode.ToString(),wrapMode=cube.wrapMode.ToString(),
+                slot=source.slot,width=cube.width,mipCount=cube.mipmapCount,verifiedSlices=48,sRGB=false,subresources=source.subresources});
         }
 
         static void BindHairTShadow(NativeInput input,Row row,Observation observation,NativeReport originalReport)
@@ -663,11 +903,13 @@ half4 EndfieldControlledFragment(EndfieldVaryings input, FRONT_FACE_TYPE facing 
         }
         static bool Same(string a,string b)=>string.Equals(a,b,StringComparison.OrdinalIgnoreCase);
         static string Hash(string path){using(var sha=SHA256.Create())using(var file=File.OpenRead(path))return BitConverter.ToString(sha.ComputeHash(file)).Replace("-","");}
+        static string HashBytes(byte[] bytes){using(var sha=SHA256.Create())return BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-","");}
         static void Verify(string path,string hash){if(string.IsNullOrEmpty(hash)||!Same(Hash(path),hash))throw new InvalidDataException("SHA256 mismatch: "+path);}
         static void Finish(Exception error)
         {
             EditorApplication.update-=Tick;report.completedUtc=DateTime.UtcNow.ToString("O");if(error!=null)report.error=error.ToString();
-            report.passed=error==null&&report.observations.Count>=2&&report.observations.All(x=>x.passed);
+            report.passed=error==null&&report.observations.Count>=2&&report.observations.All(x=>x.passed)
+                &&report.cubeSamplingObservations.Count==(manifest?.cubeSamplingCalibrations?.Length??0)&&report.cubeSamplingObservations.All(x=>x.passed);
             output=output??Path.GetFullPath("TestResults/NativeBodyReplayChecks/error");Directory.CreateDirectory(output);
             File.WriteAllText(Path.Combine(output,hasNonBody?"native-material-replay-checks.json":"native-body-replay-checks.json"),JsonUtility.ToJson(report,true));
             if(disposable!=null)foreach(var item in disposable)if(item!=null)Object.DestroyImmediate(item);

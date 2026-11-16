@@ -18,12 +18,13 @@ namespace HoShader.ZMD.Viewer.Editor
         const string Root = "Assets/EndfieldPreview/Viewer";
         const string Package = "Packages/com.hoshader.zmd-viewer";
         const string OriginalEnvironment = "Assets/EndfieldLocal/CharInfoCubemap/T_hdri_reflection_char_01.asset";
+        const string EndministratorId = "chr_0003_endminf";
 
         [Serializable] sealed class Report
         {
             public string schema = "zmd-viewer-setup-v1", unity, project, scene = ScenePath;
-            public int playableMotions, characterCount, unpackedLegacyStages, environmentFallbacksReplaced;
-            public bool materialsUnchanged, baselineClipsUnchanged, preservedControlsGuid, preservedCameraGuid, legacyStageAssetDependencyRemoved, legacyEnvironmentDependencyRemoved;
+            public int playableMotions, characterCount, selectedCharacter, unpackedLegacyStages, environmentFallbacksReplaced;
+            public bool materialsUnchanged, baselineClipsUnchanged, preservedControlsGuid, preservedCameraGuid, preservedRegisteredActors, preservedSelection, legacyStageAssetDependencyRemoved, legacyEnvironmentDependencyRemoved;
             public string[] sceneDependencies, features;
         }
 
@@ -38,10 +39,22 @@ namespace HoShader.ZMD.Viewer.Editor
             var motionReport = EndfieldMotionImporter.Import();
             if (motionReport.playableClipCount < 12 || motionReport.failed.Count > 0)
                 throw new InvalidOperationException("Review the motion import report before configuring an incomplete viewer.");
-            EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
-            var controls = Object.FindFirstObjectByType<EndfieldPreviewControls>();
-            if (controls == null || controls.animator == null) throw new InvalidOperationException("The saved formal actor is missing.");
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
             var profile = AssetDatabase.LoadAssetAtPath<EndfieldCharacterDefinition>(Root + "/Endministrator.asset");
+            if (profile == null || profile.characterId != EndministratorId) throw new InvalidOperationException("The Endministrator profile is missing or has a different actor identity.");
+            var viewer = FindViewer(scene);
+            var registered = viewer != null && viewer.characters != null ? viewer.characters : Array.Empty<EndfieldViewerCharacter>();
+            int previousSelection = viewer != null ? viewer.selectedCharacter : 0;
+            var matches = registered.Select((character, index) => new { character, index })
+                .Where(item => item.character?.definition != null && item.character.definition.characterId == EndministratorId).ToArray();
+            if (matches.Length > 1) throw new InvalidOperationException("Duplicate Endministrator registrations require explicit review.");
+            int formalIndex = matches.Length == 1 ? matches[0].index : registered.Length;
+            // In a multi-actor scene FindFirstObjectByType may select the other actor
+            // or miss the inactive Endministrator. Resolve the registered identity first.
+            var controls = matches.Length == 1 ? matches[0].character.controls : scene.GetRootGameObjects()
+                .SelectMany(go => go.GetComponentsInChildren<EndfieldPreviewControls>(true)).SingleOrDefault();
+            if (controls == null || controls.animator == null || controls.gameObject.scene != scene)
+                throw new InvalidOperationException("The saved formal Endministrator actor is missing or ambiguous.");
             int unpacked = 0;
             // The original floor/wall meshes and shaders were already installed on this
             // instance. Remove only its obsolete external prefab inheritance, retaining
@@ -57,7 +70,6 @@ namespace HoShader.ZMD.Viewer.Editor
                 unpacked++;
             }
             int environments = BindOriginalEnvironmentFallback();
-            var viewer = Object.FindFirstObjectByType<EndfieldViewerController>();
             if (viewer == null) viewer = new GameObject("Endfield character viewer").AddComponent<EndfieldViewerController>();
             var doc = viewer.GetComponent<UIDocument>(); if (doc == null) doc = viewer.gameObject.AddComponent<UIDocument>();
             var panel = AssetDatabase.LoadAssetAtPath<PanelSettings>(Root + "/ViewerPanel.asset");
@@ -72,23 +84,37 @@ namespace HoShader.ZMD.Viewer.Editor
             doc.panelSettings = panel;
             viewer.document = doc;
             viewer.styleSheet = AssetDatabase.LoadAssetAtPath<StyleSheet>(Package + "/Runtime/UI/EndfieldViewer.uss");
-            viewer.characters = new[] { new EndfieldViewerCharacter {
+            var updated = registered.ToList();
+            var formal = new EndfieldViewerCharacter {
                 definition = profile, root = controls.animator.gameObject, animator = controls.animator, controls = controls,
                 renderContractEvidence = "Original saved formal actor/camera contract; TestResults/ViewerSetup and capability/Player evidence. Endministrator-specific capsules, capture matrices and source lighting; never reuse for another actor."
-            }};
-            viewer.selectedCharacter = 0;
+            };
+            if (formalIndex < updated.Count) updated[formalIndex] = formal;
+            else updated.Add(formal);
+            viewer.characters = updated.ToArray();
+            bool hadSelection = previousSelection >= 0 && previousSelection < registered.Length;
+            viewer.selectedCharacter = hadSelection ? previousSelection : formalIndex;
+            bool preservedActors = registered.Where((character, index) => index != formalIndex)
+                .All(character => viewer.characters.Contains(character));
+            int expectedCharacters = viewer.characters.Length;
+            int expectedSelection = viewer.selectedCharacter;
             controls.clips = profile.motions.Select(m => m.clip).ToArray();
-            controls.selectedClip = 0;
+            controls.selectedClip = Mathf.Clamp(controls.selectedClip, 0, Mathf.Max(0, controls.clips.Length - 1));
             controls.externalInterface = true;
             controls.showControls = false;
             EditorUtility.SetDirty(controls); EditorUtility.SetDirty(viewer); EditorUtility.SetDirty(doc); EditorUtility.SetDirty(panel);
             AssetDatabase.SaveAssets();
             EditorSceneManager.MarkSceneDirty(viewer.gameObject.scene);
             EditorSceneManager.SaveScene(viewer.gameObject.scene, ScenePath);
-            EditorSceneManager.OpenScene(ScenePath);
+            scene = EditorSceneManager.OpenScene(ScenePath);
+            viewer = FindViewer(scene);
+            var savedFormal = viewer.characters.Single(character => character?.definition != null && character.definition.characterId == EndministratorId);
             var dependencies = AssetDatabase.GetDependencies(ScenePath, true);
             var report = new Report {
-                unity = Application.unityVersion, project = Path.GetFullPath("."), playableMotions = profile.motions.Count(m => m.IsPlayable), characterCount = 1,
+                unity = Application.unityVersion, project = Path.GetFullPath("."), playableMotions = profile.motions.Count(m => m != null && m.IsPlayable),
+                characterCount = viewer.characters.Length, selectedCharacter = viewer.selectedCharacter,
+                preservedRegisteredActors = preservedActors && viewer.characters.Length == expectedCharacters,
+                preservedSelection = viewer.selectedCharacter == expectedSelection,
                 unpackedLegacyStages = unpacked,
                 environmentFallbacksReplaced = environments,
                 materialsUnchanged = materialHashes.All(p => Hash(p.Key) == p.Value),
@@ -98,14 +124,17 @@ namespace HoShader.ZMD.Viewer.Editor
                 legacyStageAssetDependencyRemoved = !dependencies.Any(p => p.IndexOf("/MenuStage/", StringComparison.OrdinalIgnoreCase) >= 0),
                 legacyEnvironmentDependencyRemoved = !dependencies.Any(p => p.EndsWith("/StudioReflection.cubemap", StringComparison.OrdinalIgnoreCase)),
                 sceneDependencies = dependencies,
-                features = Object.FindFirstObjectByType<EndfieldPreviewControls>().previewCamera.GetComponents<MonoBehaviour>().Where(c => c != null).Select(c => c.GetType().FullName).ToArray()
+                features = savedFormal.controls.previewCamera.GetComponents<MonoBehaviour>().Where(c => c != null).Select(c => c.GetType().FullName).ToArray()
             };
             Directory.CreateDirectory("TestResults/ViewerSetup");
             File.WriteAllText("TestResults/ViewerSetup/viewer-setup.json", JsonUtility.ToJson(report, true));
-            if (!report.materialsUnchanged || !report.baselineClipsUnchanged || !report.preservedControlsGuid || !report.preservedCameraGuid || !report.legacyStageAssetDependencyRemoved || !report.legacyEnvironmentDependencyRemoved)
+            if (!report.materialsUnchanged || !report.baselineClipsUnchanged || !report.preservedControlsGuid || !report.preservedCameraGuid || !report.preservedRegisteredActors || !report.preservedSelection || !report.legacyStageAssetDependencyRemoved || !report.legacyEnvironmentDependencyRemoved)
                 throw new InvalidOperationException("Viewer migration invariants failed. Inspect TestResults/ViewerSetup/viewer-setup.json.");
             Debug.Log("ZMD_VIEWER_SETUP_OK motions=" + report.playableMotions + " legacyPrefabRemoved=" + report.legacyStageAssetDependencyRemoved);
         }
+
+        static EndfieldViewerController FindViewer(Scene scene) => scene.GetRootGameObjects()
+            .SelectMany(go => go.GetComponentsInChildren<EndfieldViewerController>(true)).SingleOrDefault();
 
         static int BindOriginalEnvironmentFallback()
         {

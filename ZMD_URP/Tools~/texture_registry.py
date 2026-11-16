@@ -39,12 +39,26 @@ def refresh_source_inventory(document: dict, directory: Path) -> None:
                           "sRGB": item["sRGB"], "payloadSha256": payload["sha256"],
                           "originalSlots": sorted({slot for _, slot in references}),
                           "originalMaterials": sorted({material for material, _ in references})})
-    previous = [item for item in document.get("sourceResources", []) if item.get("sourceBuild") != build]
-    document["sourceResources"] = previous + sorted(resources, key=lambda item: item["name"])
-    document["sourceInventoryManifests"] = [entry for entry in document.get("sourceInventoryManifests", [])
-                                             if entry.get("sourceBuild") != build] + [{
+    # More than one actor can come from the same build. Never replace the
+    # build's entire inventory when appending another actor's closure.
+    merged = {(item["sourceBuild"], item["name"]): dict(item) for item in document.get("sourceResources", [])}
+    for item in resources:
+        identity = (item["sourceBuild"], item["name"])
+        previous = merged.get(identity)
+        if previous is not None:
+            for field in ("format", "width", "height", "mipCount", "sRGB", "payloadSha256"):
+                if previous[field] != item[field]:
+                    raise ValueError(f"Source texture identity collision: {identity} differs in {field}")
+            for field in ("originalSlots", "originalMaterials"):
+                item[field] = sorted(set(previous[field]) | set(item[field]))
+        merged[identity] = item
+    document["sourceResources"] = sorted(merged.values(), key=lambda item: (item["sourceBuild"], item["name"]))
+    manifest = {
         "sourceBuild": build, "source": "Local Endfield export; metadata only, no game payload distributed",
-        "files": [{"name": name, "sha256": hashlib.sha256(raw[name]).hexdigest()} for name in filenames]}]
+        "files": [{"name": name, "sha256": hashlib.sha256(raw[name]).hexdigest()} for name in filenames]}
+    manifests = document.setdefault("sourceInventoryManifests", [])
+    if not any(entry.get("sourceBuild") == build and entry.get("files") == manifest["files"] for entry in manifests):
+        manifests.append(manifest)
 
 
 def validate(document: dict) -> list[str]:
@@ -130,7 +144,7 @@ def cell(value: str) -> str:
 def render(document: dict) -> str:
     lines = ["# ZMD 材质纹理注册表", "", f"更新：{document['revision']}。由 `Editor/EndfieldTextureRegistry.json` 生成；请修改 JSON 后运行 `Tools~/texture_registry.py --write`。Inspector 贴图中控直接读取同一份 JSON。", "",
              "稳定槽 ID 与 Shader property 是长期维护键；文件名仅为来源信息，禁止按后缀猜测绑定。原始资源不随 UPM 分发。当前数据取自 build `" + document['sourceBuild'] + "`，跨角色扩展必须重新核对原材质、选中变体与纹理 sidecar。", "",
-             "`source-verified`：当前选中原程序的槽/通道消费已核对，不表示最终画面完全一致。`source-optional`：原始可选槽或独立 Pass，当前分支关闭或验证边界独立。当前仅保留 15 个有源数据消费者的槽；T16–T22 历史近似槽已退役，ID 不再复用。", "",
+             f"`source-verified`：当前选中原程序的槽/通道消费已核对，不表示最终画面完全一致。`source-optional`：原始可选槽或独立 Pass，当前分支关闭或验证边界独立。当前保留 {len(document['slots'])} 个有源数据消费者的槽；T16–T22 历史近似槽已退役，ID 不再复用。", "",
              "## 固定材质槽", "", "| ID / 当前槽 | 原槽 / 家族 | 颜色空间 / 证据 | RGBA 与作用 | 采样与边界 |", "|---|---|---|---|---|"]
     for slot in document["slots"]:
         families = "/".join(document["families"][i] for i in slot["families"])
@@ -146,7 +160,7 @@ def render(document: dict) -> str:
     for resource in document.get("sourceResources", []):
         description = f"{resource['format']} / {'sRGB' if resource['sRGB'] else 'Linear'} / {resource['width']}×{resource['height']} / {resource['mipCount']}"
         lines.append("| " + " | ".join(map(cell, ["`" + resource["name"] + "`", description, ", ".join("`" + v + "`" for v in resource["originalSlots"])])) + " |")
-    lines += ["", "## 未映射原资源的处理", "", "- 原 Hair/HairT 的 `_HairBrowMask` 是独立 Pass / stencil 合同，不能为凑齐贴图数量塞入 Forward 高光/漫反射。保留在原始库存与审核报告中，未来实现对应 Pass 时追加真实槽与消费者。", "- 一个纹理对象可能被多个材质/Pass 引用，‘资源数’‘非空槽数’‘当前 Forward 采样槽数’‘可见贡献数’分别统计。已知 39 个 Texture 对象和 50 个主体 Forward 采样绑定属于不同口径。", "- 默认纹理、零权重、关闭关键词、未启用 Pass 都必须记录；不根据资源存在强开分支。", "", "## 维护约定", "", "1. 先保留原材质 DTO、shader variant/program identity、纹理 header/payload/mips 与来源 build，再登记映射。", "2. 新材质 shader（未来场景等）在 JSON `shaders` 追加真实源码路径，槽位追加唯一 ID / shader / property；复用 property 名时用 shader 区分。不要改变现有 ID 或已有材质的 property ABI。", "3. 在 `families` / `originalProperties` / `channels` / `sampling` / `evidence` 中填写实际证据，未验证项使用 compatibility 或 source-optional，不使用 source-verified。新增材质家族需同时扩展 Inspector 的家族判定。", "4. 运行 `python ZMD_URP/Tools~/texture_registry.py --write` 生成表，然后 `--check` 校验材质槽覆盖、重复项、源码消费者、证据链接与生成表一致性。该静态检查不证明 GPU 分支执行或图像一致。", "5. 查看器只引用原材质；不得另建第二套‘最终/预览’材质来掩盖材质合同差异。", "", "## 压缩、解压、导入与使用", "", "完整操作、命令与验收要求维护在 [TextureWorkflow.md](TextureWorkflow.md)，与本表共同维护。原始 BC payload 导入优先；PNG 是检查/明确降级路径，不能继承原 mip 链保真结果。", ""]
+    lines += ["", "## 原资源与分支边界", "", "- 原 `_HairBrowMask` 已登记 T24：仅把 Hair PreGB 的 R/阈值选择性裁剪片段接入 Unity Receiver 与 Overlay 接收深度，不加入 Forward 颜色。完整原 Stencil / 五 RT 输出仍是独立边界；HairT 没有原关键词时不因非空图强开。", "- 一个纹理对象可能被多个材质/Pass 引用，‘资源数’‘非空槽数’‘当前 Forward 采样槽数’‘可见贡献数’分别统计。历史女管闭包的 39 个 Texture 对象和 50 个主体 Forward 采样绑定是不同口径；当前跨角色对象目录见上表，不沿用历史总数。", "- 默认纹理、零权重、关闭关键词、未启用 Pass 都必须记录；不根据资源存在强开分支。", "", "## 维护约定", "", "1. 先保留原材质 DTO、shader variant/program identity、纹理 header/payload/mips 与来源 build，再登记映射。", "2. 新材质 shader（未来场景等）在 JSON `shaders` 追加真实源码路径，槽位追加唯一 ID / shader / property；复用 property 名时用 shader 区分。不要改变现有 ID 或已有材质的 property ABI。", "3. 在 `families` / `originalProperties` / `channels` / `sampling` / `evidence` 中填写实际证据，未验证项使用 compatibility 或 source-optional，不使用 source-verified。新增材质家族需同时扩展 Inspector 的家族判定。", "4. 运行 `python ZMD_URP/Tools~/texture_registry.py --write` 生成表，然后 `--check` 校验材质槽覆盖、重复项、源码消费者、证据链接与生成表一致性。该静态检查不证明 GPU 分支执行或图像一致。", "5. 查看器只引用原材质；不得另建第二套‘最终/预览’材质来掩盖材质合同差异。", "", "## 压缩、解压、导入与使用", "", "完整操作、命令与验收要求维护在 [TextureWorkflow.md](TextureWorkflow.md)，与本表共同维护。原始 BC payload 导入优先；PNG 是检查/明确降级路径，不能继承原 mip 链保真结果。", ""]
     return "\n".join(lines)
 
 

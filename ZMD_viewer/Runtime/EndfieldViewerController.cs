@@ -42,11 +42,20 @@ namespace HoShader.ZMD.Viewer
         Button playButton;
         Slider timeline;
         DropdownField category;
+        DropdownField characterPicker;
         DropdownField speed;
         TextField search;
         Toggle loopToggle;
         Toggle lockToggle, visorToggle;
         readonly System.Collections.Generic.Dictionary<string, Toggle> featureToggles = new System.Collections.Generic.Dictionary<string, Toggle>();
+        sealed class PlaybackState
+        {
+            public string motion;
+            public float time, speed;
+            public bool paused, loop;
+        }
+        readonly System.Collections.Generic.Dictionary<EndfieldViewerCharacter, PlaybackState> playbackStates =
+            new System.Collections.Generic.Dictionary<EndfieldViewerCharacter, PlaybackState>();
         bool updating, draggingTimeline, resumeAfterSeek;
         bool started;
         string filter = "", group = "All";
@@ -70,8 +79,13 @@ namespace HoShader.ZMD.Viewer
             // A switched actor must provide its own audited render bindings in the scene.
             // The initial profile uses the preserved formal scene; generic auto-conversion is deliberately absent.
             var previous = Character;
+            if (started && previous?.controls != null && Motion?.clip != null)
+                playbackStates[previous] = new PlaybackState { motion = Motion.id, time = NormalizedTime,
+                    speed = previous.controls.playbackSpeed, paused = previous.controls.paused, loop = loop };
             selectedCharacter = index;
             var actor = Character;
+            if (characterPicker != null && index < characterPicker.choices.Count)
+                characterPicker.SetValueWithoutNotify(characterPicker.choices[index]);
             for (int i = 0; i < characters.Length; i++)
             {
                 if (characters[i]?.root != null) characters[i].root.SetActive(i == index);
@@ -89,7 +103,9 @@ namespace HoShader.ZMD.Viewer
             controls.animator = actor.animator;
             controls.cameraTarget = actor.root.transform;
             controls.fullHeight = actor.definition.height;
-            controls.clips = actor.definition.motions.Select(m => m.clip).ToArray();
+            // Keep the definition index stable while tolerating an intentionally
+            // unavailable motion entry in an imported character profile.
+            controls.clips = actor.definition.motions.Select(m => m != null ? m.clip : null).ToArray();
             if (controls.previewCamera != null) BindSubject(controls.previewCamera, actor.animator.transform);
             filter = ""; group = "All";
             search?.SetValueWithoutNotify("");
@@ -101,7 +117,22 @@ namespace HoShader.ZMD.Viewer
             if (title != null) title.text = actor.definition.displayName;
             if (subtitle != null) subtitle.text = actor.definition.characterId + " / ORIGINAL MATERIALS";
             RebuildMotionList();
-            PlayMotion(Mathf.Clamp(controls.selectedClip, 0, Mathf.Max(0, controls.clips.Length - 1)));
+            int motionIndex = Mathf.Clamp(controls.selectedClip, 0, Mathf.Max(0, controls.clips.Length - 1));
+            playbackStates.TryGetValue(actor, out var saved);
+            if (saved != null)
+            {
+                int retained = Array.FindIndex(actor.definition.motions, motion => motion != null && motion.id == saved.motion && motion.IsPlayable);
+                if (retained >= 0) motionIndex = retained;
+                else saved = null;
+            }
+            if (PlayMotion(motionIndex) && saved != null)
+            {
+                SetSpeed(saved.speed);
+                loop = saved.loop;
+                loopToggle?.SetValueWithoutNotify(loop);
+                Seek(saved.time);
+                SetPaused(saved.paused);
+            }
             RefreshSettings();
             return true;
         }
@@ -272,11 +303,12 @@ namespace HoShader.ZMD.Viewer
 
             var sidebar = new VisualElement { name = "motion-panel" }; shell.Add(sidebar);
             sidebar.Add(new Label("MOTION LIBRARY") { name = "section-heading" });
+            characterPicker = null;
             if (characters.Length > 1)
             {
                 var choices = characters.Select((c, i) => c?.definition != null ? c.definition.displayName : "Unavailable " + i).ToList();
-                var picker = new DropdownField("Character", choices, Mathf.Clamp(selectedCharacter, 0, choices.Count - 1));
-                picker.RegisterValueChangedCallback(e => SelectCharacter(choices.IndexOf(e.newValue))); sidebar.Add(picker);
+                characterPicker = new DropdownField("Character", choices, Mathf.Clamp(selectedCharacter, 0, choices.Count - 1)) { name = "character-picker" };
+                characterPicker.RegisterValueChangedCallback(e => SelectCharacter(choices.IndexOf(e.newValue))); sidebar.Add(characterPicker);
             }
             search = new TextField("Search") { name = "motion-search", tooltip = "Search display names or original clip names" };
             search.RegisterValueChangedCallback(e => { filter = e.newValue; RebuildMotionList(); }); sidebar.Add(search);

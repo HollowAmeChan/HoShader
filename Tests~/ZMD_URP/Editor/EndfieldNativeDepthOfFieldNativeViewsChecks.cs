@@ -205,7 +205,7 @@ namespace HoShader.ZMD.Tests
             Release(cameraTarget); cameraTarget = null;
             if (consumerFeature != null) consumerFeature.Dispose();
         }
-        [MenuItem("HoShader/Endfield/Validate native DoF RendererFeature107117")]
+        [MenuItem("HoShader/Endfield/Validate native DoF RendererFeature107117 native views")]
         public static async void Run()
         {
             result=new Result { startedUtc=DateTime.UtcNow.ToString("O"),unity=Application.unityVersion,api=SystemInfo.graphicsDeviceType.ToString(),device=SystemInfo.graphicsDeviceName,colorSpace=QualitySettings.activeColorSpace.ToString() };

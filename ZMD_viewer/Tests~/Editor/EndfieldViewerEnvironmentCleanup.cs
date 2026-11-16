@@ -81,6 +81,121 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
         }
         sealed class CaptureResult { public FrameProof proof; public Color[] pixels; }
         sealed class ProbeBinding { public ReflectionProbe probe; public Texture original; }
+        [Serializable] sealed class SavedProbeBinding
+        {
+            public string hierarchy, mode, customCube, bakedCube;
+            public bool originalCubeBound, noLegacyBinding;
+        }
+        [Serializable] sealed class SavedActorBinding
+        {
+            public string characterId, root, profile, cubemap, cubemapEvidence, sourceEvidence;
+            public bool active, originalCubeBound, evidencePresent;
+        }
+        [Serializable] sealed class SavedBindingsReport
+        {
+            public string schema = "zmd-viewer-environment-saved-bindings-v1", startedUtc, completedUtc, project, output, error;
+            public string scope = "Read-only verification of the saved formal scene's reflection resources and all registered actor illumination profiles, including inactive actors. No rendering, pixel comparison, legacy migration, actor selection, camera edit or asset save is performed. Historical pixel-migration reports under TestResults/ViewerEnvironment remain separate evidence.";
+            public string scene = ScenePath, nativeCube = NativeCubePath, legacyCube = LegacyCubePath;
+            public bool passed, savedSceneLoaded, noLegacyDependency, renderSettingsNativeCube, probeBindingsValid, actorBindingsValid, protectedFilesUnchanged, loadedStateUnchanged;
+            public int selectedCharacter;
+            public string[] dependencies;
+            public List<SavedProbeBinding> probes = new List<SavedProbeBinding>();
+            public List<SavedActorBinding> actors = new List<SavedActorBinding>();
+            public List<FileProof> protectedFiles = new List<FileProof>();
+        }
+
+        /// <summary>Checks persisted bindings without rerunning the historical pixel migration.</summary>
+        public static bool VerifySavedBindings(out string reportPath)
+        {
+            var report = new SavedBindingsReport { startedUtc = DateTime.UtcNow.ToString("o"), project = Path.GetFullPath(".") };
+            reportPath = null;
+            Scene scene = default;
+            try
+            {
+                Need(!Application.isPlaying, "Verify saved environment bindings in Edit Mode.");
+                string expectedProject = Path.GetFullPath(Path.Combine(PackageRoot(), "..", "Tests~", "ZMD_viewer", "UnityProject"));
+                Need(string.Equals(report.project.TrimEnd('\\', '/'), expectedProject.TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase),
+                    "Use only the sole repository Tests~/ZMD_viewer/UnityProject.");
+                for (int i = 0; i < SceneManager.sceneCount; i++)
+                    Need(!SceneManager.GetSceneAt(i).isDirty, "Save all open scenes before read-only saved-binding verification.");
+                report.output = Path.GetFullPath(Path.Combine("TestResults/ViewerEnvironmentBindings", DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff")));
+                Need(!Directory.Exists(report.output), "Preserve earlier saved-binding reports.");
+                Directory.CreateDirectory(report.output);
+                reportPath = Path.Combine(report.output, "environment-saved-bindings.json");
+                report.dependencies = AssetDatabase.GetDependencies(ScenePath, true);
+                var protectedPaths = report.dependencies.Where(p => p.EndsWith(".mat", StringComparison.OrdinalIgnoreCase))
+                    .Concat(new[] { ScenePath, LegacyCubePath, NativeCubePath, VolumePath }).Distinct().OrderBy(p => p, StringComparer.Ordinal);
+                foreach (string path in protectedPaths) report.protectedFiles.Add(new FileProof { path = path, before = Hash(path) });
+                scene = SceneManager.GetActiveScene();
+                if (!scene.isLoaded || scene.path != ScenePath || SceneManager.sceneCount != 1)
+                    scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+                report.savedSceneLoaded = scene.isLoaded && scene.path == ScenePath && !scene.isDirty;
+                Need(report.savedSceneLoaded, "The saved formal scene must load without unsaved edits.");
+                report.noLegacyDependency = !report.dependencies.Contains(LegacyCubePath);
+                Need(report.noLegacyDependency, "The saved formal scene still depends on StudioReflection.cubemap.");
+                var legacy = AssetDatabase.LoadAssetAtPath<Cubemap>(LegacyCubePath);
+                var native = AssetDatabase.LoadAssetAtPath<Cubemap>(NativeCubePath);
+                Need(legacy != null && native != null && legacy != native, "Both preserved source cubemaps must remain available.");
+                report.renderSettingsNativeCube = RenderSettings.defaultReflectionMode == DefaultReflectionMode.Custom
+                    && RenderSettings.customReflectionTexture == native;
+                Need(report.renderSettingsNativeCube, "Saved RenderSettings must bind the native CharInfo cubemap in Custom mode.");
+                foreach (var probe in SceneObjects<ReflectionProbe>(scene))
+                    report.probes.Add(new SavedProbeBinding { hierarchy = Hierarchy(probe.transform), mode = probe.mode.ToString(),
+                        customCube = AssetDatabase.GetAssetPath(probe.customBakedTexture), bakedCube = AssetDatabase.GetAssetPath(probe.bakedTexture),
+                        originalCubeBound = probe.mode == ReflectionProbeMode.Custom && probe.customBakedTexture == native,
+                        noLegacyBinding = probe.customBakedTexture != legacy && probe.bakedTexture != legacy && probe.texture != legacy });
+                report.probeBindingsValid = report.probes.Count > 0 && report.probes.All(p => p.originalCubeBound && p.noLegacyBinding);
+                Need(report.probeBindingsValid, "Every saved ReflectionProbe must bind the native cube and contain no legacy cube binding.");
+                var viewers = SceneObjects<EndfieldViewerController>(scene);
+                Need(viewers.Length == 1, "The formal scene must contain exactly one viewer registry.");
+                var viewer = viewers[0]; report.selectedCharacter = viewer.selectedCharacter;
+                var characters = viewer.characters ?? Array.Empty<EndfieldViewerCharacter>();
+                string poseBefore = Pose(scene);
+                var cameras = SceneObjects<Camera>(scene);
+                string camerasBefore = string.Join("\n", cameras.Select(c => c.GetInstanceID() + "|" + c.enabled + "|" + JsonUtility.ToJson(CameraState(c))));
+                foreach (var character in characters)
+                {
+                    Need(character != null && character.definition != null && character.root != null && character.root.scene == scene,
+                        "Every registered actor must have a saved definition and scene-local root.");
+                    var publisher = character.root.GetComponent<EndfieldIlluminationPublisher>();
+                    var profile = publisher != null ? publisher.profile : null;
+                    Need(profile != null, "Registered actor lacks its own illumination publisher/profile: " + character.definition.characterId);
+                    string profilePath = AssetDatabase.GetAssetPath(profile);
+                    Need(!string.IsNullOrWhiteSpace(profilePath), "Actor illumination profiles must be persisted assets.");
+                    if (!report.protectedFiles.Any(p => p.path == profilePath))
+                        report.protectedFiles.Add(new FileProof { path = profilePath, before = Hash(profilePath) });
+                    report.actors.Add(new SavedActorBinding { characterId = character.definition.characterId,
+                        root = Hierarchy(character.root.transform), active = character.root.activeInHierarchy, profile = profilePath,
+                        cubemap = AssetDatabase.GetAssetPath(profile.characterCubemap), cubemapEvidence = profile.cubemapEvidence,
+                        sourceEvidence = profile.sourceEvidence, originalCubeBound = profile.characterCubemap == native,
+                        evidencePresent = !string.IsNullOrWhiteSpace(profile.cubemapEvidence) && !string.IsNullOrWhiteSpace(profile.sourceEvidence) });
+                }
+                var ids = report.actors.Select(a => a.characterId).ToArray();
+                report.actorBindingsValid = ids.Contains("chr_0003_endminf") && ids.Contains("chr_0011_seraph")
+                    && ids.Distinct().Count() == ids.Length && report.actors.All(a => a.originalCubeBound && a.evidencePresent);
+                Need(report.actorBindingsValid, "Both registered actors, including inactive actors, require evidenced native-cube illumination profiles.");
+                report.loadedStateUnchanged = !scene.isDirty && viewer.selectedCharacter == report.selectedCharacter && Pose(scene) == poseBefore
+                    && string.Join("\n", cameras.Select(c => c.GetInstanceID() + "|" + c.enabled + "|" + JsonUtility.ToJson(CameraState(c)))) == camerasBefore;
+                Need(report.loadedStateUnchanged, "Saved-binding verification changed the loaded actor, camera or scene state.");
+                report.passed = true;
+            }
+            catch (Exception error) { report.error = error.ToString(); }
+            finally
+            {
+                try
+                {
+                    foreach (var proof in report.protectedFiles) { proof.after = Hash(proof.path); proof.unchanged = proof.before == proof.after; }
+                    report.protectedFilesUnchanged = report.protectedFiles.Count > 0 && report.protectedFiles.All(p => p.unchanged);
+                    if (!report.protectedFilesUnchanged) { report.passed = false; report.error += "\nProtected scene/material/cubemap/profile files changed."; }
+                }
+                catch (Exception error) { report.passed = false; report.error += "\nFile preservation verification failed: " + error; }
+                report.completedUtc = DateTime.UtcNow.ToString("o");
+                if (!string.IsNullOrEmpty(reportPath)) File.WriteAllText(reportPath, JsonUtility.ToJson(report, true));
+            }
+            if (report.passed) Debug.Log("ZMD_VIEWER_ENVIRONMENT_SAVED_BINDINGS_OK " + reportPath);
+            else Debug.LogError("ZMD_VIEWER_ENVIRONMENT_SAVED_BINDINGS_FAILED " + report.error);
+            return report.passed;
+        }
 
         [MenuItem("HoShader/Endfield Viewer/Audit and remove historical environment fallback")]
         public static void Run()

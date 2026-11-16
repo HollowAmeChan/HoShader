@@ -14,8 +14,9 @@ namespace HoShader.ZMD.Tests
     // This importer records every source field, including fields without a consumer.
     public static class EndfieldOriginalMaterials
     {
-        const string Root = "Assets/EndfieldLocal/Original";
-        const string Textures = Root + "/Textures";
+        const string DefaultRoot = "Assets/EndfieldLocal/Original";
+        static string Root = DefaultRoot;
+        static string Textures => Root + "/Textures";
         static MaterialDocument inputs;
         static ResourceDocument settings;
         static ImportAudit audit;
@@ -89,17 +90,27 @@ namespace HoShader.ZMD.Tests
         }
 
         public static void BeginImport(string resultsDirectory)
+            => BeginImport(resultsDirectory, DefaultRoot);
+
+        // Each actor owns its original sidecars and native texture assets.
+        // Existing Endministrator calls retain their original default directory.
+        public static void BeginImport(string resultsDirectory, string sourceRoot)
         {
+            sourceRoot = sourceRoot.Replace('\\', '/').TrimEnd('/');
+            if (!sourceRoot.StartsWith("Assets/EndfieldLocal/", StringComparison.Ordinal)
+                || sourceRoot.Split('/').Any(p => p == ".." || p == "."))
+                throw new ArgumentException("Original character sources must stay below Assets/EndfieldLocal.", nameof(sourceRoot));
+            Root = sourceRoot;
             output = resultsDirectory;
-            EndfieldOriginalTexturePayloads.Reset();
+            EndfieldOriginalTexturePayloads.Reset(Root);
             inputs = Enabled ? Read<MaterialDocument>(Root + "/unity_material_inputs.json") : null;
             settings = Enabled ? Read<ResourceDocument>(Root + "/unity_resource_settings.json") : null;
             audit = new ImportAudit
             {
                 sourceBuild = inputs != null ? inputs.sourceBuild : "unavailable",
-                meshSource = Enabled && File.Exists(Root + "/endminf.fbx")
-                    ? "2026 original FBX; provenance: " + (File.Exists(Root + "/model-provenance.json") ? File.ReadAllText(Root + "/model-provenance.json") : "unrecorded") + "; animation source and retarget validation are reported separately."
-                    : "2025 community FBX + 2026 raw material sidecars (version-mixed transition).",
+                meshSource = "Actor-local source directory: " + Root + "; provenance: "
+                    + (File.Exists(Root + "/model-provenance.json") ? File.ReadAllText(Root + "/model-provenance.json") : "unrecorded")
+                    + "; geometry, animation and rendering require their separate verification reports.",
                 textureRepresentation = EndfieldOriginalTexturePayloads.Available
                     ? "Original GPU texture blocks and complete authored mip chains; native Texture2D assets verified by payload and per-mip SHA256. PNGs are inspection copies."
                     : "Decoded source PNGs, uncompressed Unity import. Original BC encoding and original authored mip-chain pixels are not preserved.",
@@ -197,7 +208,7 @@ namespace HoShader.ZMD.Tests
             var report = audit.materials.First(x => x.name == source.name);
             report.fields.Clear(); report.notes.Clear();
             report.status = "instantiated-original-inputs";
-            report.targetAsset = "Assets/EndfieldPreview/Materials/" + target.name + ".mat";
+            report.targetAsset = AssetDatabase.GetAssetPath(target);
             Reset(target);
             int type = Family(source);
             Set(target, "_MaterialType", type);
@@ -219,7 +230,7 @@ namespace HoShader.ZMD.Tests
                 string state = "mapped";
                 if (value.name == "_Smoothness")
                 { converted = 1f - converted; note = "Unpacked roughness = 1 - source smoothness; packed P alpha has its own scale contract."; }
-                if (value.name == "_UseShadowLutTex" || value.name == "_UseDiffRampMap" || value.name == "_UseSpecRampMap" || value.name == "_UseMetallicGlossMap" || value.name == "_AlphaClip" || value.name == "_EnableAlphaTest" || value.name == "_UseEmission" || value.name == "_UseMatcap" || value.name == "_EyeHighLight" || value.name == "_StrokeOn" || value.name == "_SpecularLine")
+                if (value.name == "_UseShadowLutTex" || value.name == "_UseDiffRampMap" || value.name == "_UseSpecRampMap" || value.name == "_UseMetallicGlossMap" || value.name == "_AlphaClip" || value.name == "_EnableAlphaTest" || value.name == "_UseEmission" || value.name == "_UseMatcap" || value.name == "_EyeHighLight" || value.name == "_StrokeOn" || value.name == "_SpecularLine" || value.name == "_DrawUnderBrow")
                     note = "Original scalar retained; effective enable is reconciled with the authoritative shader keyword below.";
                 if (value.name == "_FaceHighlightMap")
                     note = "Native RGB highlight sample uses the complete XY vector; radiance/palette frame remain documented URP adapters.";
@@ -282,6 +293,10 @@ namespace HoShader.ZMD.Tests
             Set(target, "_NativeAlphaPremultiply", Float(source, "_AlphaPremultiply", 0));
             Set(target, "_UseDiffRamp", Keyword(source, "_DIFF_RAMP_ON") && target.GetTexture("_DiffRampMap") != null ? 1 : 0);
             Set(target, "_UseSpecRamp", Keyword(source, "_SPEC_RAMP_ON") && target.GetTexture("_SpecRampMap") != null ? 1 : 0);
+            Set(target, "_SilkStockings", cloth && Keyword(source, "_SILK_STOCKINGS") ? 1 : 0);
+            SetKeyword(target, "_SILK_STOCKINGS", cloth && Keyword(source, "_SILK_STOCKINGS"));
+            if (cloth && Keyword(source, "_SILK_STOCKINGS"))
+                report.notes.Add("Silk uses exact native696/parameter134 material tint, opacity and two-axis main-light NDF, not the ordinary cloth lobe alone. Captured showroom dry branch is implemented; original weather-byte/rain-streak/snow producers are not supplied by this material importer.");
             Set(target, "_SpecRampStrength", 1);
             Set(target, "_AlphaClip", Keyword(source, "_ALPHATEST_ON") ? 1 : 0);
             Set(target, "_Surface", Keyword(source, "_ALPHABLEND_ON") || Float(source, "_SurfaceType", 0) > .5f ? 1 : 0);
@@ -313,23 +328,29 @@ namespace HoShader.ZMD.Tests
                 Set(target, "_UseSpecBumpMap", Keyword(source, "_SPECULAR_NORMALMAP") ? Float(source, "_UseSpecBumpMap", 1) : 0);
                 Set(target, "_StrokeOn", Keyword(source, "_STROKE_ON") ? Float(source, "_StrokeOn", 1) : 0);
                 Set(target, "_SpecularLine", Keyword(source, "_SPECULAR_LINE") ? Float(source, "_SpecularLine", 1) : 0);
+                Set(target, "_HairDrawUnderBrow", Keyword(source, "_DRAW_UNDER_BROW") ? 1 : 0);
                 SetKeyword(target, "_STROKE_ON", Keyword(source, "_STROKE_ON"));
                 SetKeyword(target, "_SPECULAR_LINE", Keyword(source, "_SPECULAR_LINE"));
                 report.notes.Add("Native split HN, RS, line and stroke inputs selected. Texture presence never turns on the absent _STROKE_ON keyword.");
+                report.notes.Add("Original _DRAW_UNDER_BROW controls the native HairBrow mask discard in receiver/pre-depth passes only; complete original stencil scheduling remains a renderer adapter boundary.");
             }
             if (eye)
             {
-                bool iris = source.name.IndexOf("iris", StringComparison.OrdinalIgnoreCase) >= 0;
+                // Eye and Brow share the source shader. Known native iris
+                // variants carry these source features; the material's name
+                // is not a rendering contract (Seraph calls it eye_01).
+                bool iris = Keyword(source, "_EYE_HIGHLIGHT") || Keyword(source, "_MATCAP_ON");
                 Set(target, "_EyeNative", iris ? 1 : 0);
                 Set(target, "_EyeMatcapStrength", Keyword(source, "_MATCAP_ON") ? Float(source, "_UseMatcap", 1) : 0);
                 Set(target, "_EyeHighlightStrength", Keyword(source, "_EYE_HIGHLIGHT") ? Float(source, "_EyeHighLight", 1) : 0);
                 Set(target, "_EyeScatteringStrength", iris ? 1 : 0);
                 if (!iris) { Set(target, "_EyeParallax", 0); report.notes.Add("Brow remains Eye-family but does not enable native iris geometry, parallax, MatCap or highlight."); }
+                else report.notes.Add("Native iris geometry is selected by the original Eye highlight/MatCap variant keywords, independently of the material asset name.");
             }
             foreach (string keyword in source.keywords ?? Array.Empty<string>())
             {
                 string consumer = KeywordDestination(keyword, type);
-                Add(report, "keyword", keyword, consumer, consumer == null ? "unmapped" : keyword == "_HIGHLIGHT_MAP" ? "partial" : "mapped", consumer == null ? "Original feature/keyword has no implemented consumer." : "Keyword controls effective enable; it is not inferred from texture presence.");
+                Add(report, "keyword", keyword, consumer, consumer == null ? "unmapped" : keyword == "_HIGHLIGHT_MAP" || keyword == "_DRAW_UNDER_BROW" ? "partial" : "mapped", consumer == null ? "Original feature/keyword has no implemented consumer." : keyword == "_DRAW_UNDER_BROW" ? "Original HairBrow mask discard is consumed by receiver/pre-depth passes; full original stencil scheduling is not restored." : "Keyword controls effective enable; it is not inferred from texture presence.");
             }
             ApplyRenderState(target, originalName);
             EditorUtility.SetDirty(target);
@@ -353,12 +374,15 @@ namespace HoShader.ZMD.Tests
             if (target.shader.name == "HoShader/Endfield/URP/Character")
             {
                 Set(target, "_RenderStateMode", 1);
-                // HairT's standalone transparent source pass consumes numeric
-                // ZTest 2. Opaque source passes rely on an earlier depth stage
-                // which this feature-free preview does not reproduce; retain
-                // their existing URP LessEqual adapter instead of copying Equal.
-                Set(target, "_ZTest", originalName == "M_actor_endminf_hairt_01"
-                    ? Float(input, "_ZTest", 2) : 4);
+                // The Hair + ALPHABLEND variant has its own transparent-depth
+                // contract. Endministrator and Seraph both author numeric Less
+                // (2); this selection belongs to the source family/keyword,
+                // never an actor name. Opaque Forward's source Equal still
+                // requires a complete matching pre-depth stage, so retain the
+                // declared LessEqual adapter for those variants.
+                bool hairTransparent = input != null && input.shader == "HGRP/CharacterNPR_Hair"
+                    && Keyword(input, "_ALPHABLEND_ON") && Float(input, "_SurfaceType", 0) > .5f;
+                Set(target, "_ZTest", hairTransparent ? Float(input, "_ZTest", 2) : 4);
             }
             target.renderQueue = source.renderQueue;
             target.enableInstancing = source.enableInstancing;
@@ -449,10 +473,16 @@ namespace HoShader.ZMD.Tests
                 case "_EyeHighLight": return type == 4 ? "_EyeHighlightStrength" : null;
                 case "_ParallaxScale": return type == 4 ? "_EyeParallax" : null;
                 case "_UseMatcap": return type == 4 ? "_EyeMatcapStrength" : null;
+                case "_DrawUnderBrow": return type == 3 ? "_HairDrawUnderBrow" : null;
+                case "_HairBrowMaskThreshold": return type == 3 ? name : null;
                 case "_MatcapNormalScale": return type == 4 ? "_EyeMatcapNormalScale" : null;
                 case "_FaceHighlightMap": return type == 2 ? "_FaceLipStrength" : null;
                 case "_SkinRimOffScale": case "_FaceRimOffScale": case "_EmotionIndex": case "_EmotionBlend":
                 case "_UseEmotionMap": return type == 0 || type == 2 ? name : null;
+                case "_SilkStockings": case "_SilkStockingsAdvance":
+                case "_SilkStockingsMinAffect": case "_SilkStockingsMaxAffect": case "_SilkStockingsAnisoDirection":
+                case "_SilkStockingsSpecularInt": case "_SilkStockingsSpecularFalloff":
+                case "_SilkStockingsSpecularMinAtMinWetness": case "_SilkStockingsSpecularValue": return type == 1 ? name : null;
                 case "_BumpScale": case "_Metallic": case "_Cull": case "_AlphaClip":
                 case "_SrcBlend": case "_DstBlend": case "_AlphaSrcBlend": case "_AlphaDstBlend": case "_ZWrite": case "_BackFaceNormalFlip":
                 case "_ShadowColorBrightness": case "_ShadowColorSaturation":
@@ -478,6 +508,7 @@ namespace HoShader.ZMD.Tests
             {
                 case "_BaseColor": case "_EmissionColor": case "_OutlineColor": case "_OutlineTintColor": return name;
                 case "_AnisotropyColor2": return type == 3 ? name : null;
+                case "_SilkStockingsColor": case "_SilkStockingsDryColor": case "_SilkStockingsWetColor": return type == 1 ? name : null;
                 case "_MatcapColor": return type == 4 ? "_EyeMatcapColor" : null;
                 case "_EyeHighLightColor": return type == 4 ? "_EyeHighlightColor" : null;
                 case "_EyeScatteringColor": return type == 4 ? name : null;
@@ -498,9 +529,11 @@ namespace HoShader.ZMD.Tests
                 case "_SplitNormalMap": return type == 3 ? "_BumpMap" : null;
                 case "_StrokeMap": return type == 3 ? "_HairStrokeMap" : null;
                 case "_LineMap": return type == 3 ? "_HairLineMap" : null;
+                case "_HairBrowMask": return type == 3 ? name : null;
                 case "_MatcapTex": return type == 4 ? "_EyeMatcap" : null;
                 case "_HighlightMap": return type == 2 ? "_FaceLipMap" : null;
                 case "_EmotionMap": return type == 2 ? name : null;
+                case "_SilkStockingsMask": return type == 1 ? name : null;
                 default: return null;
             }
         }
@@ -524,6 +557,8 @@ namespace HoShader.ZMD.Tests
                 case "_SPECULAR_NORMALMAP": return type == 3 ? "_UseSpecBumpMap" : null;
                 case "_SPECULAR_LINE": return type == 3 ? "_SpecularLine" : null;
                 case "_STROKE_ON": return type == 3 ? "_StrokeOn" : null;
+                case "_DRAW_UNDER_BROW": return type == 3 ? "_HairDrawUnderBrow" : null;
+                case "_SILK_STOCKINGS": return type == 1 ? "_SilkStockings" : null;
                 case "_EYE_HIGHLIGHT": return type == 4 ? "_EyeHighlightStrength" : null;
                 case "_MATCAP_ON": return type == 4 ? "_EyeMatcapStrength" : null;
                 default: return null;

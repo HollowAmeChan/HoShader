@@ -24,6 +24,10 @@ namespace HoShader.ZMD.Tests
             public string clip;
             public string phase;
             public string failure;
+            public string regressionScope = "Endministrator chr_0003_endminf baseline shader/Feature/MC1 fixture; explicitly selected from scene registration. Two-actor coverage belongs to the separate Viewer Actor Player probe.";
+            public string selectedCharacterId, baselineSelectionMethod;
+            public bool baselineSelected;
+            public int savedCharacterIndex = -1, baselineCharacterIndex = -1, baselineInitializationFrames;
             public int runtimeFrames;
             public int renderedCameraFrames;
             public int skinnedRenderers;
@@ -140,9 +144,45 @@ namespace HoShader.ZMD.Tests
             yield return null;
             yield return null;
             Time.timeScale = 1f;
-            var controls = FindFirstObjectByType<EndfieldPreviewControls>();
-            var animator = controls != null ? controls.animator : FindFirstObjectByType<Animator>();
-            previewCamera = controls != null && controls.previewCamera != null ? controls.previewCamera : Camera.main;
+            // This historical fixture has Endministrator-specific AO/Overlay/MC1
+            // standards. The saved preview may now select another actor. Resolve
+            // serialized registration before looking at any active component.
+            // Reflection keeps this local test from adding a production shader
+            // package dependency on the optional Viewer package's controller ABI.
+            var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+            var viewers = Resources.FindObjectsOfTypeAll<MonoBehaviour>().Where(component => component != null
+                && component.gameObject.scene == scene && component.GetType().FullName == "HoShader.ZMD.Viewer.EndfieldViewerController").ToArray();
+            if (viewers.Length != 1) throw new InvalidOperationException("The baseline regression needs exactly one scene-registered Viewer, including inactive references.");
+            MonoBehaviour viewer = viewers[0];
+            var actors = RegisteredField(viewer, "characters") as Array;
+            if (actors == null) throw new InvalidOperationException("Saved Viewer character registration is absent.");
+            int baselineIndex = -1;
+            for (int index = 0; index < actors.Length; index++)
+                if (RegisteredField(RegisteredField(actors.GetValue(index), "definition"), "characterId") as string == "chr_0003_endminf")
+                {
+                    if (baselineIndex >= 0) throw new InvalidOperationException("Endministrator baseline registration is ambiguous.");
+                    baselineIndex = index;
+                }
+            if (baselineIndex < 0) throw new InvalidOperationException("The registered Endministrator baseline fixture is missing.");
+            result.savedCharacterIndex = (int)RegisteredField(viewer, "selectedCharacter");
+            result.baselineCharacterIndex = baselineIndex;
+            var select = viewer.GetType().GetMethod("SelectCharacter", new[] { typeof(int) });
+            if (select == null || !(select.Invoke(viewer, new object[] { baselineIndex }) is bool selected) || !selected)
+                throw new InvalidOperationException("Cannot explicitly select the registered Endministrator baseline.");
+            int selectedAtFrame = Time.frameCount;
+            while (Time.frameCount - selectedAtFrame < 6) { RequireTime(); yield return null; }
+            result.baselineInitializationFrames = Time.frameCount - selectedAtFrame;
+            object baselineActor = actors.GetValue(baselineIndex);
+            var controls = RegisteredField(baselineActor, "controls") as EndfieldPreviewControls;
+            var animator = RegisteredField(baselineActor, "animator") as Animator;
+            var root = RegisteredField(baselineActor, "root") as GameObject;
+            previewCamera = controls != null ? controls.previewCamera : null;
+            result.selectedCharacterId = RegisteredField(RegisteredField(baselineActor, "definition"), "characterId") as string;
+            result.baselineSelectionMethod = "Exact serialized characterId; Viewer.SelectCharacter; six natural initialization frames";
+            result.baselineSelected = result.selectedCharacterId == "chr_0003_endminf"
+                && (int)RegisteredField(viewer, "selectedCharacter") == baselineIndex
+                && root != null && root.activeInHierarchy && controls != null && controls.animator == animator;
+            if (!result.baselineSelected) throw new InvalidOperationException("Baseline selection did not retain its explicit actor/control binding.");
             if (animator == null || animator.runtimeAnimatorController == null)
                 throw new InvalidOperationException("The preview has no Animator with a runtime controller.");
             if (previewCamera == null || !previewCamera.isActiveAndEnabled)
@@ -320,6 +360,9 @@ namespace HoShader.ZMD.Tests
             }
             Finish(failures.Count == 0, string.Join(" ", failures));
         }
+
+        static object RegisteredField(object instance, string name) => instance?.GetType().GetField(name)?.GetValue(instance)
+            ?? throw new MissingFieldException(instance?.GetType().FullName ?? "null registration", name);
 
         void CheckNativeCapabilities()
         {
