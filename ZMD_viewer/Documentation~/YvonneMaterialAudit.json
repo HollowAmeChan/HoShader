@@ -1,0 +1,1925 @@
+{
+  "schema": "zmd-yvonne-unity-material-audit-v1",
+  "source": "D:\\BaiduNetdiskDownload\\女管42和伊冯解包动画\\YF",
+  "materialCount": 12,
+  "textureCount": 39,
+  "textureFiles": [
+    "T_actor_chen_cloth_01_E.png",
+    "T_actor_chen_cloth_01_ST.png",
+    "T_actor_common_body_01_RD.png",
+    "T_actor_common_body_lut_01_D.png",
+    "T_actor_common_cloth_04_RD.png",
+    "T_actor_common_cloth_04_RS.png",
+    "T_actor_common_cloth_lut_01_D.png",
+    "T_actor_common_eyeshadow_01_M.png",
+    "T_actor_common_face_01_RD.png",
+    "T_actor_common_face_01_hl_M.png",
+    "T_actor_common_female_face_01_SDF.png",
+    "T_actor_common_female_face_01_cm_M.png",
+    "T_actor_common_femaleskincolor01_lut_D.png",
+    "T_actor_common_hair_01_RD.png",
+    "T_actor_common_hair_10_RS.png",
+    "T_actor_common_hairline_03_M.png",
+    "T_actor_common_hairst_01_ST.png",
+    "T_actor_common_matcap_07_D.png",
+    "T_actor_yvonne_body_01_D.png",
+    "T_actor_yvonne_body_01_N.png",
+    "T_actor_yvonne_cloth_01_D.png",
+    "T_actor_yvonne_cloth_01_M.png",
+    "T_actor_yvonne_cloth_01_N.png",
+    "T_actor_yvonne_cloth_01_P.png",
+    "T_actor_yvonne_cloth_02_D.png",
+    "T_actor_yvonne_cloth_02_N.png",
+    "T_actor_yvonne_cloth_02_P.png",
+    "T_actor_yvonne_cloth_04_RS.png",
+    "T_actor_yvonne_cloth_05_RS.png",
+    "T_actor_yvonne_face_01_D.png",
+    "T_actor_yvonne_hair_01_D.png",
+    "T_actor_yvonne_hair_01_HN.png",
+    "T_actor_yvonne_hair_01_P.png",
+    "T_actor_yvonne_hair_01_ST.png",
+    "T_actor_yvonne_iris_01_D.png",
+    "T_wpn_misc_0022_01_D.png",
+    "T_wpn_misc_0022_01_E.png",
+    "T_wpn_misc_0022_01_N.png",
+    "T_wpn_misc_0022_01_P.png"
+  ],
+  "materials": [
+    {
+      "material": "eyeshadow",
+      "file": "D:\\BaiduNetdiskDownload\\女管42和伊冯解包动画\\YF\\Material_Offcial\\eyeshadow.mat",
+      "shaderGuid": "933532a4fcc9baf4fa0491de14d08ed7",
+      "textures": [
+        {
+          "property": "_BaseMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_BumpMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_DetailAlbedoMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_DetailMask",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_DetailNormalMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_EmissionMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_MainTex",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_MetallicGlossMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_OcclusionMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_ParallaxMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_SpecGlossMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "unity_Lightmaps",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "unity_LightmapsInd",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "unity_ShadowMasks",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        }
+      ],
+      "floatCount": 32,
+      "floats": {
+        "_AlphaClip": "0",
+        "_AlphaToMask": "0",
+        "_Blend": "0",
+        "_BlendModePreserveSpecular": "1",
+        "_BumpScale": "1",
+        "_ClearCoatMask": "0",
+        "_ClearCoatSmoothness": "0",
+        "_Cull": "2",
+        "_Cutoff": "0.5",
+        "_DetailAlbedoMapScale": "1",
+        "_DetailNormalMapScale": "1",
+        "_DstBlend": "0",
+        "_DstBlendAlpha": "0",
+        "_EnvironmentReflections": "1",
+        "_GlossMapScale": "1",
+        "_Glossiness": "0.5",
+        "_GlossyReflections": "1",
+        "_Metallic": "0",
+        "_Mode": "0",
+        "_OcclusionStrength": "1",
+        "_Parallax": "0.02",
+        "_QueueOffset": "0",
+        "_ReceiveShadows": "1",
+        "_Smoothness": "0.5",
+        "_SmoothnessTextureChannel": "0",
+        "_SpecularHighlights": "1",
+        "_SrcBlend": "1",
+        "_SrcBlendAlpha": "1",
+        "_Surface": "0",
+        "_UVSec": "0",
+        "_WorkflowMode": "1",
+        "_ZWrite": "1"
+      },
+      "colorCount": 4
+    },
+    {
+      "material": "hairshadow",
+      "file": "D:\\BaiduNetdiskDownload\\女管42和伊冯解包动画\\YF\\Material_Offcial\\hairshadow.mat",
+      "shaderGuid": "933532a4fcc9baf4fa0491de14d08ed7",
+      "textures": [
+        {
+          "property": "_BaseMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_BumpMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_DetailAlbedoMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_DetailMask",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_DetailNormalMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_EmissionMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_MainTex",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_MetallicGlossMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_OcclusionMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_ParallaxMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_SpecGlossMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "unity_Lightmaps",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "unity_LightmapsInd",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "unity_ShadowMasks",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        }
+      ],
+      "floatCount": 32,
+      "floats": {
+        "_AlphaClip": "0",
+        "_AlphaToMask": "0",
+        "_Blend": "0",
+        "_BlendModePreserveSpecular": "1",
+        "_BumpScale": "1",
+        "_ClearCoatMask": "0",
+        "_ClearCoatSmoothness": "0",
+        "_Cull": "2",
+        "_Cutoff": "0.5",
+        "_DetailAlbedoMapScale": "1",
+        "_DetailNormalMapScale": "1",
+        "_DstBlend": "0",
+        "_DstBlendAlpha": "0",
+        "_EnvironmentReflections": "1",
+        "_GlossMapScale": "1",
+        "_Glossiness": "0.5",
+        "_GlossyReflections": "1",
+        "_Metallic": "0",
+        "_Mode": "0",
+        "_OcclusionStrength": "1",
+        "_Parallax": "0.02",
+        "_QueueOffset": "0",
+        "_ReceiveShadows": "1",
+        "_Smoothness": "0.5",
+        "_SmoothnessTextureChannel": "0",
+        "_SpecularHighlights": "1",
+        "_SrcBlend": "1",
+        "_SrcBlendAlpha": "1",
+        "_Surface": "0",
+        "_UVSec": "0",
+        "_WorkflowMode": "1",
+        "_ZWrite": "1"
+      },
+      "colorCount": 4
+    },
+    {
+      "material": "highLight",
+      "file": "D:\\BaiduNetdiskDownload\\女管42和伊冯解包动画\\YF\\Material_Offcial\\highLight.mat",
+      "shaderGuid": "933532a4fcc9baf4fa0491de14d08ed7",
+      "textures": [
+        {
+          "property": "_BaseMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_BumpMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_DetailAlbedoMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_DetailMask",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_DetailNormalMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_EmissionMap",
+          "fileID": "2800000",
+          "guid": "deeae73b11e09994196f7683fa77967f",
+          "texture": "T_actor_yvonne_iris_01_D.png"
+        },
+        {
+          "property": "_MainTex",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_MetallicGlossMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_OcclusionMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_ParallaxMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_SpecGlossMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "unity_Lightmaps",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "unity_LightmapsInd",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "unity_ShadowMasks",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        }
+      ],
+      "floatCount": 32,
+      "floats": {
+        "_AlphaClip": "0",
+        "_AlphaToMask": "0",
+        "_Blend": "0",
+        "_BlendModePreserveSpecular": "1",
+        "_BumpScale": "1",
+        "_ClearCoatMask": "0",
+        "_ClearCoatSmoothness": "0",
+        "_Cull": "2",
+        "_Cutoff": "0.5",
+        "_DetailAlbedoMapScale": "1",
+        "_DetailNormalMapScale": "1",
+        "_DstBlend": "0",
+        "_DstBlendAlpha": "0",
+        "_EnvironmentReflections": "1",
+        "_GlossMapScale": "1",
+        "_Glossiness": "0.5",
+        "_GlossyReflections": "1",
+        "_Metallic": "0",
+        "_Mode": "0",
+        "_OcclusionStrength": "1",
+        "_Parallax": "0.02",
+        "_QueueOffset": "0",
+        "_ReceiveShadows": "1",
+        "_Smoothness": "0.5",
+        "_SmoothnessTextureChannel": "0",
+        "_SpecularHighlights": "1",
+        "_SrcBlend": "1",
+        "_SrcBlendAlpha": "1",
+        "_Surface": "0",
+        "_UVSec": "0",
+        "_WorkflowMode": "1",
+        "_ZWrite": "1"
+      },
+      "colorCount": 4
+    },
+    {
+      "material": "M_actor_yvonne_body_01",
+      "file": "D:\\BaiduNetdiskDownload\\女管42和伊冯解包动画\\YF\\Material_Offcial\\M_actor_yvonne_body_01.mat",
+      "shaderGuid": "933532a4fcc9baf4fa0491de14d08ed7",
+      "textures": [
+        {
+          "property": "_BaseMap",
+          "fileID": "2800000",
+          "guid": "8e4a8308ebc66284e8c6b937c2e8e91c",
+          "texture": "T_actor_yvonne_body_01_D.png"
+        },
+        {
+          "property": "_BumpMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_DetailAlbedoMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_DetailMask",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_DetailNormalMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_EmissionMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_MainTex",
+          "fileID": "2800000",
+          "guid": "8e4a8308ebc66284e8c6b937c2e8e91c",
+          "texture": "T_actor_yvonne_body_01_D.png"
+        },
+        {
+          "property": "_MetallicGlossMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_OcclusionMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_ParallaxMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_SpecGlossMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "unity_Lightmaps",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "unity_LightmapsInd",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "unity_ShadowMasks",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        }
+      ],
+      "floatCount": 32,
+      "floats": {
+        "_AlphaClip": "0",
+        "_AlphaToMask": "0",
+        "_Blend": "0",
+        "_BlendModePreserveSpecular": "1",
+        "_BumpScale": "1",
+        "_ClearCoatMask": "0",
+        "_ClearCoatSmoothness": "0",
+        "_Cull": "2",
+        "_Cutoff": "0.5",
+        "_DetailAlbedoMapScale": "1",
+        "_DetailNormalMapScale": "1",
+        "_DstBlend": "0",
+        "_DstBlendAlpha": "0",
+        "_EnvironmentReflections": "1",
+        "_GlossMapScale": "1",
+        "_Glossiness": "0.5",
+        "_GlossyReflections": "1",
+        "_Metallic": "0",
+        "_Mode": "0",
+        "_OcclusionStrength": "1",
+        "_Parallax": "0.02",
+        "_QueueOffset": "0",
+        "_ReceiveShadows": "1",
+        "_Smoothness": "0.5",
+        "_SmoothnessTextureChannel": "0",
+        "_SpecularHighlights": "1",
+        "_SrcBlend": "1",
+        "_SrcBlendAlpha": "1",
+        "_Surface": "0",
+        "_UVSec": "0",
+        "_WorkflowMode": "1",
+        "_ZWrite": "1"
+      },
+      "colorCount": 4
+    },
+    {
+      "material": "M_actor_yvonne_brow_01",
+      "file": "D:\\BaiduNetdiskDownload\\女管42和伊冯解包动画\\YF\\Material_Offcial\\M_actor_yvonne_brow_01.mat",
+      "shaderGuid": "7d62721903bbb634c94a81332f3effbb",
+      "textures": [
+        {
+          "property": "_BaseMap",
+          "fileID": "2800000",
+          "guid": "e594a813c03af9149b3500d668641b64",
+          "texture": "T_actor_yvonne_face_01_D.png"
+        },
+        {
+          "property": "_BumpMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_DetailAlbedoMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_DetailMask",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_DetailNormalMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_EmissionMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_HighLightTex",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_MainTex",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_MetallicGlossMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_OcclusionMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_OutlineMask",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_ParallaxMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_RampTex",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_SDFLightmap",
+          "fileID": "2800000",
+          "guid": "b775acc636fbda14ba832b01e814f1f3",
+          "texture": "T_actor_common_female_face_01_SDF.png"
+        },
+        {
+          "property": "_SDFMask",
+          "fileID": "2800000",
+          "guid": "d5d033c5247ee6747b970134604f6b49",
+          "texture": "T_actor_common_female_face_01_cm_M.png"
+        },
+        {
+          "property": "_SpecGlossMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "unity_Lightmaps",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "unity_LightmapsInd",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "unity_ShadowMasks",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        }
+      ],
+      "floatCount": 37,
+      "floats": {
+        "_AlphaClip": "0",
+        "_AlphaToMask": "0",
+        "_Blend": "0",
+        "_BlendModePreserveSpecular": "1",
+        "_Brightness": "1.4",
+        "_BumpScale": "1",
+        "_ClearCoatMask": "0",
+        "_ClearCoatSmoothness": "0",
+        "_Cull": "2",
+        "_Cutoff": "0.5",
+        "_DetailAlbedoMapScale": "1",
+        "_DetailNormalMapScale": "1",
+        "_DstBlend": "0",
+        "_DstBlendAlpha": "0",
+        "_EnvironmentReflections": "1",
+        "_GlossMapScale": "0",
+        "_Glossiness": "0",
+        "_GlossyReflections": "0",
+        "_HighLightRange": "0.05",
+        "_Metallic": "0",
+        "_Mode": "0",
+        "_OcclusionStrength": "1",
+        "_OutlineLength": "0.2",
+        "_Parallax": "0.005",
+        "_QueueOffset": "0",
+        "_ReceiveShadows": "1",
+        "_Smoothness": "0.5",
+        "_SmoothnessTextureChannel": "0",
+        "_SpecularHighlights": "1",
+        "_SrcBlend": "1",
+        "_SrcBlendAlpha": "1",
+        "_Surface": "0",
+        "_TestValue": "1",
+        "_Test_RampSamplePos": "0.5",
+        "_UVSec": "0",
+        "_WorkflowMode": "1",
+        "_ZWrite": "1"
+      },
+      "colorCount": 7
+    },
+    {
+      "material": "M_actor_yvonne_cloth_02",
+      "file": "D:\\BaiduNetdiskDownload\\女管42和伊冯解包动画\\YF\\Material_Offcial\\M_actor_yvonne_cloth_02.mat",
+      "shaderGuid": "c49eeb15ac5872347986029028feed20",
+      "textures": [
+        {
+          "property": "_BaseMap",
+          "fileID": "2800000",
+          "guid": "c78ad65a3fbcbe248bba2a63e0a7768e",
+          "texture": "T_actor_yvonne_cloth_01_D.png"
+        },
+        {
+          "property": "_BumpMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_DetailAlbedoMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_DetailMask",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_DetailNormalMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_DiffuseRampTex",
+          "fileID": "2800000",
+          "guid": "37177f402ad043747b8ddacc4b88a462",
+          "texture": "T_actor_common_cloth_04_RD.png"
+        },
+        {
+          "property": "_EmissionMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_EmissionTex",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_EnvSpecularMatcap",
+          "fileID": "2800000",
+          "guid": "b38ffafe24fc4ce45818cc716e122435",
+          "texture": null
+        },
+        {
+          "property": "_IrisationTex",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_MainTex",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_MetallicGlossMap",
+          "fileID": "2800000",
+          "guid": "a7e1b658270ea3c4d9e5b96e867a2fb6",
+          "texture": "T_actor_yvonne_cloth_01_P.png"
+        },
+        {
+          "property": "_NormalMap",
+          "fileID": "2800000",
+          "guid": "80018cb70d025cf489652cae06e725e8",
+          "texture": "T_actor_yvonne_cloth_01_N.png"
+        },
+        {
+          "property": "_OcclusionMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_ParallaxMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_ReverseToneMappingLUT",
+          "fileID": "2800000",
+          "guid": "dc4b986bbe8ef2642be7db5ea3c5ed79",
+          "texture": "T_actor_common_cloth_lut_01_D.png"
+        },
+        {
+          "property": "_SpecGlossMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_SpecialShadingModelMaskTex",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_SpecularRampTex",
+          "fileID": "2800000",
+          "guid": "bc261fc07b7918041a05621539abe321",
+          "texture": "T_actor_common_cloth_04_RS.png"
+        },
+        {
+          "property": "unity_Lightmaps",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "unity_LightmapsInd",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "unity_ShadowMasks",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        }
+      ],
+      "floatCount": 49,
+      "floats": {
+        "IRISATION_TYPE": "0",
+        "_Alpha": "1",
+        "_AlphaClip": "0",
+        "_AlphaToMask": "0",
+        "_Anisotropy": "0",
+        "_Blend": "0",
+        "_BlendModePreserveSpecular": "1",
+        "_BumpScale": "1",
+        "_ClearCoatMask": "0",
+        "_ClearCoatSmoothness": "0",
+        "_Cull": "2",
+        "_Cutoff": "0.5",
+        "_DetailAlbedoMapScale": "1",
+        "_DetailNormalMapScale": "1",
+        "_DiffuseInputLightIntensity": "1",
+        "_DstBlend": "0",
+        "_DstBlendAlpha": "0",
+        "_EmissionIntensity": "5",
+        "_EnvSpecIntensity": "0.35",
+        "_EnvironmentReflections": "1",
+        "_FlameBreathSpeed": "1",
+        "_FlameIntensity": "5",
+        "_GlossMapScale": "0",
+        "_Glossiness": "0",
+        "_GlossyReflections": "0",
+        "_Metallic": "0",
+        "_MetallicScale": "1",
+        "_Mode": "0",
+        "_OcclusionStrength": "1",
+        "_OutlineBrightness": "0.288",
+        "_OutlineLength": "0.15",
+        "_OutlineOffset": "0",
+        "_Parallax": "0.005",
+        "_QueueOffset": "0",
+        "_ReceiveShadows": "1",
+        "_RoughnessScale": "1",
+        "_Smoothness": "0.5",
+        "_SmoothnessTextureChannel": "0",
+        "_SpecialShadingModel": "0",
+        "_SpecularHighlights": "1",
+        "_SrcBlend": "1",
+        "_SrcBlendAlpha": "1",
+        "_Surface": "0",
+        "_USE_IRISATION": "0",
+        "_UVSec": "0",
+        "_WorkflowMode": "1",
+        "_ZTest": "4",
+        "_ZWrite": "1",
+        "_irisation_type": "0"
+      },
+      "colorCount": 11
+    },
+    {
+      "material": "M_actor_yvonne_cloth_02_1",
+      "file": "D:\\BaiduNetdiskDownload\\女管42和伊冯解包动画\\YF\\Material_Offcial\\M_actor_yvonne_cloth_02_1.mat",
+      "shaderGuid": "c49eeb15ac5872347986029028feed20",
+      "textures": [
+        {
+          "property": "_BaseMap",
+          "fileID": "2800000",
+          "guid": "c78ad65a3fbcbe248bba2a63e0a7768e",
+          "texture": "T_actor_yvonne_cloth_01_D.png"
+        },
+        {
+          "property": "_BumpMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_DetailAlbedoMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_DetailMask",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_DetailNormalMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_DiffuseRampTex",
+          "fileID": "2800000",
+          "guid": "37177f402ad043747b8ddacc4b88a462",
+          "texture": "T_actor_common_cloth_04_RD.png"
+        },
+        {
+          "property": "_EmissionMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_EmissionTex",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_EnvSpecularMatcap",
+          "fileID": "2800000",
+          "guid": "b38ffafe24fc4ce45818cc716e122435",
+          "texture": null
+        },
+        {
+          "property": "_IrisationTex",
+          "fileID": "2800000",
+          "guid": "fa832f62f376ea449897307d61b23f6d",
+          "texture": "T_actor_yvonne_cloth_05_RS.png"
+        },
+        {
+          "property": "_MainTex",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_MetallicGlossMap",
+          "fileID": "2800000",
+          "guid": "a7e1b658270ea3c4d9e5b96e867a2fb6",
+          "texture": "T_actor_yvonne_cloth_01_P.png"
+        },
+        {
+          "property": "_NormalMap",
+          "fileID": "2800000",
+          "guid": "80018cb70d025cf489652cae06e725e8",
+          "texture": "T_actor_yvonne_cloth_01_N.png"
+        },
+        {
+          "property": "_OcclusionMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_ParallaxMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_ReverseToneMappingLUT",
+          "fileID": "2800000",
+          "guid": "dc4b986bbe8ef2642be7db5ea3c5ed79",
+          "texture": "T_actor_common_cloth_lut_01_D.png"
+        },
+        {
+          "property": "_SpecGlossMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_SpecialShadingModelMaskTex",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_SpecularRampTex",
+          "fileID": "2800000",
+          "guid": "bc261fc07b7918041a05621539abe321",
+          "texture": "T_actor_common_cloth_04_RS.png"
+        },
+        {
+          "property": "unity_Lightmaps",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "unity_LightmapsInd",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "unity_ShadowMasks",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        }
+      ],
+      "floatCount": 50,
+      "floats": {
+        "IRISATION_TYPE": "0",
+        "_Alpha": "1",
+        "_AlphaClip": "0",
+        "_AlphaToMask": "0",
+        "_Anisotropy": "0",
+        "_Blend": "0",
+        "_BlendModePreserveSpecular": "1",
+        "_BumpScale": "1",
+        "_ClearCoatMask": "0",
+        "_ClearCoatSmoothness": "0",
+        "_Cull": "2",
+        "_Cutoff": "0.5",
+        "_DetailAlbedoMapScale": "1",
+        "_DetailNormalMapScale": "1",
+        "_DiffuseInputLightIntensity": "1",
+        "_DstBlend": "0",
+        "_DstBlendAlpha": "0",
+        "_EmissionIntensity": "5",
+        "_EnvSpecIntensity": "0.35",
+        "_EnvironmentReflections": "1",
+        "_FlameBreathSpeed": "1",
+        "_FlameIntensity": "5",
+        "_GlossMapScale": "0",
+        "_Glossiness": "0",
+        "_GlossyReflections": "0",
+        "_Metallic": "0",
+        "_MetallicScale": "1",
+        "_Mode": "0",
+        "_OcclusionStrength": "1",
+        "_OutlineBrightness": "0.288",
+        "_OutlineLength": "0.15",
+        "_OutlineOffset": "0",
+        "_Parallax": "0.005",
+        "_QueueOffset": "0",
+        "_ReceiveShadows": "1",
+        "_RoughnessScale": "1",
+        "_Smoothness": "0.5",
+        "_SmoothnessTextureChannel": "0",
+        "_SpecialShadingModel": "0",
+        "_SpecularHighlights": "1",
+        "_SrcBlend": "1",
+        "_SrcBlendAlpha": "1",
+        "_Surface": "0",
+        "_USE_IRISATION": "1",
+        "_UVSec": "0",
+        "_UseRed": "0",
+        "_WorkflowMode": "1",
+        "_ZTest": "4",
+        "_ZWrite": "1",
+        "_irisation_type": "0"
+      },
+      "colorCount": 11
+    },
+    {
+      "material": "M_actor_yvonne_cloth_04",
+      "file": "D:\\BaiduNetdiskDownload\\女管42和伊冯解包动画\\YF\\Material_Offcial\\M_actor_yvonne_cloth_04.mat",
+      "shaderGuid": "c49eeb15ac5872347986029028feed20",
+      "textures": [
+        {
+          "property": "_BaseMap",
+          "fileID": "2800000",
+          "guid": "f616f548f1d105f489a9b06077dd1328",
+          "texture": "T_actor_yvonne_cloth_02_D.png"
+        },
+        {
+          "property": "_BumpMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_DetailAlbedoMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_DetailMask",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_DetailNormalMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_DiffuseRampTex",
+          "fileID": "2800000",
+          "guid": "37177f402ad043747b8ddacc4b88a462",
+          "texture": "T_actor_common_cloth_04_RD.png"
+        },
+        {
+          "property": "_EmissionMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_EmissionTex",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_EnvSpecularMatcap",
+          "fileID": "2800000",
+          "guid": "b38ffafe24fc4ce45818cc716e122435",
+          "texture": null
+        },
+        {
+          "property": "_IrisationTex",
+          "fileID": "2800000",
+          "guid": "fa832f62f376ea449897307d61b23f6d",
+          "texture": "T_actor_yvonne_cloth_05_RS.png"
+        },
+        {
+          "property": "_MainTex",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_MetallicGlossMap",
+          "fileID": "2800000",
+          "guid": "c9613cc414600264682e0c964d160e81",
+          "texture": "T_actor_yvonne_cloth_02_P.png"
+        },
+        {
+          "property": "_NormalMap",
+          "fileID": "2800000",
+          "guid": "7bc4f99935d6d164fb662fa31a9ec076",
+          "texture": "T_actor_yvonne_cloth_02_N.png"
+        },
+        {
+          "property": "_OcclusionMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_ParallaxMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_ReverseToneMappingLUT",
+          "fileID": "2800000",
+          "guid": "dc4b986bbe8ef2642be7db5ea3c5ed79",
+          "texture": "T_actor_common_cloth_lut_01_D.png"
+        },
+        {
+          "property": "_SpecGlossMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_SpecialShadingModelMaskTex",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_SpecularRampTex",
+          "fileID": "2800000",
+          "guid": "bc261fc07b7918041a05621539abe321",
+          "texture": "T_actor_common_cloth_04_RS.png"
+        },
+        {
+          "property": "unity_Lightmaps",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "unity_LightmapsInd",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "unity_ShadowMasks",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        }
+      ],
+      "floatCount": 49,
+      "floats": {
+        "IRISATION_TYPE": "0",
+        "_Alpha": "1",
+        "_AlphaClip": "0",
+        "_AlphaToMask": "0",
+        "_Anisotropy": "0",
+        "_Blend": "0",
+        "_BlendModePreserveSpecular": "1",
+        "_BumpScale": "1",
+        "_ClearCoatMask": "0",
+        "_ClearCoatSmoothness": "0",
+        "_Cull": "2",
+        "_Cutoff": "0.5",
+        "_DetailAlbedoMapScale": "1",
+        "_DetailNormalMapScale": "1",
+        "_DiffuseInputLightIntensity": "1",
+        "_DstBlend": "0",
+        "_DstBlendAlpha": "0",
+        "_EmissionIntensity": "5",
+        "_EnvSpecIntensity": "0.35",
+        "_EnvironmentReflections": "1",
+        "_FlameBreathSpeed": "1",
+        "_FlameIntensity": "5",
+        "_GlossMapScale": "0",
+        "_Glossiness": "0",
+        "_GlossyReflections": "0",
+        "_Metallic": "0",
+        "_MetallicScale": "1",
+        "_Mode": "0",
+        "_OcclusionStrength": "1",
+        "_OutlineBrightness": "0.288",
+        "_OutlineLength": "0.15",
+        "_OutlineOffset": "0",
+        "_Parallax": "0.005",
+        "_QueueOffset": "0",
+        "_ReceiveShadows": "1",
+        "_RoughnessScale": "1",
+        "_Smoothness": "0.5",
+        "_SmoothnessTextureChannel": "0",
+        "_SpecialShadingModel": "0",
+        "_SpecularHighlights": "1",
+        "_SrcBlend": "1",
+        "_SrcBlendAlpha": "1",
+        "_Surface": "0",
+        "_USE_IRISATION": "0",
+        "_UVSec": "0",
+        "_WorkflowMode": "1",
+        "_ZTest": "4",
+        "_ZWrite": "1",
+        "_irisation_type": "0"
+      },
+      "colorCount": 11
+    },
+    {
+      "material": "M_actor_yvonne_face_01",
+      "file": "D:\\BaiduNetdiskDownload\\女管42和伊冯解包动画\\YF\\Material_Offcial\\M_actor_yvonne_face_01.mat",
+      "shaderGuid": "b78aa8e880b0b724494ea5f53dcda73f",
+      "textures": [
+        {
+          "property": "_BaseMap",
+          "fileID": "2800000",
+          "guid": "e594a813c03af9149b3500d668641b64",
+          "texture": "T_actor_yvonne_face_01_D.png"
+        },
+        {
+          "property": "_BumpMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_DetailAlbedoMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_DetailMask",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_DetailNormalMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_EmissionMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_HighLightRangeTex",
+          "fileID": "2800000",
+          "guid": "83f966fb6ef95144da811cb89c56a100",
+          "texture": "T_actor_common_face_01_hl_M.png"
+        },
+        {
+          "property": "_HighLightTex",
+          "fileID": "2800000",
+          "guid": "9aa293407e3c2e94fa61b139da3f2e09",
+          "texture": null
+        },
+        {
+          "property": "_MainTex",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_MetallicGlossMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_OcclusionMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_ParallaxMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_RampTex",
+          "fileID": "2800000",
+          "guid": "0ed7fd98cd984064f9ffdcc298caa673",
+          "texture": "T_actor_common_face_01_RD.png"
+        },
+        {
+          "property": "_SDFLightmap",
+          "fileID": "2800000",
+          "guid": "b775acc636fbda14ba832b01e814f1f3",
+          "texture": "T_actor_common_female_face_01_SDF.png"
+        },
+        {
+          "property": "_SDFMask",
+          "fileID": "2800000",
+          "guid": "d5d033c5247ee6747b970134604f6b49",
+          "texture": "T_actor_common_female_face_01_cm_M.png"
+        },
+        {
+          "property": "_SpecGlossMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "unity_Lightmaps",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "unity_LightmapsInd",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "unity_ShadowMasks",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        }
+      ],
+      "floatCount": 43,
+      "floats": {
+        "_AlphaClip": "0",
+        "_AlphaToMask": "0",
+        "_Blend": "0",
+        "_BlendModePreserveSpecular": "1",
+        "_Brightness": "1.5",
+        "_BumpScale": "1",
+        "_ClearCoatMask": "0",
+        "_ClearCoatSmoothness": "0",
+        "_Cull": "2",
+        "_Cutoff": "0.5",
+        "_DetailAlbedoMapScale": "1",
+        "_DetailNormalMapScale": "1",
+        "_DstBlend": "0",
+        "_DstBlendAlpha": "0",
+        "_EnvironmentReflections": "1",
+        "_GlossMapScale": "0",
+        "_Glossiness": "0",
+        "_GlossyReflections": "0",
+        "_HighLightRange": "0.0541",
+        "_Metallic": "0",
+        "_Mode": "0",
+        "_OcclusionStrength": "1",
+        "_OutlineBrightness": "0.651",
+        "_OutlineLength": "0.1",
+        "_OutlineOffset": "-0.0186",
+        "_Parallax": "0.005",
+        "_QueueOffset": "0",
+        "_ReceiveShadows": "1",
+        "_ShadowPower": "1",
+        "_SkinSideTintPower": "0.774",
+        "_Smoothness": "0.5",
+        "_SmoothnessTextureChannel": "0",
+        "_SpecularHighlights": "1",
+        "_SrcBlend": "1",
+        "_SrcBlendAlpha": "1",
+        "_Surface": "0",
+        "_TestValue": "0.953",
+        "_Test_RampSamplePos": "0.5",
+        "_UVSec": "0",
+        "_WorkflowMode": "1",
+        "_ZWrite": "1",
+        "_f2": "0.711",
+        "_f3": "0.69"
+      },
+      "colorCount": 8
+    },
+    {
+      "material": "M_actor_yvonne_hair_01",
+      "file": "D:\\BaiduNetdiskDownload\\女管42和伊冯解包动画\\YF\\Material_Offcial\\M_actor_yvonne_hair_01.mat",
+      "shaderGuid": "3e0faa90fbbcfd34e82b7649200bdc23",
+      "textures": [
+        {
+          "property": "_BaseMap",
+          "fileID": "2800000",
+          "guid": "e4a4e4526664ca3459c9b93181770acf",
+          "texture": "T_actor_yvonne_hair_01_D.png"
+        },
+        {
+          "property": "_BumpMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_DetailAlbedoMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_DetailMask",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_DetailNormalMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_DiffuseRampTex",
+          "fileID": "2800000",
+          "guid": "c56205db87d13574e88ff26bf32604ee",
+          "texture": "T_actor_common_hair_01_RD.png"
+        },
+        {
+          "property": "_EmissionMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_HairBrowMask",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_HairLineTex",
+          "fileID": "2800000",
+          "guid": "56c83f56893755648aaaa4a0523c1bc5",
+          "texture": "T_actor_common_hairline_03_M.png"
+        },
+        {
+          "property": "_MainTex",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_MetallicGlossMap",
+          "fileID": "2800000",
+          "guid": "e1ce8e6606c3f7e4281bc759d8437f05",
+          "texture": "T_actor_yvonne_hair_01_P.png"
+        },
+        {
+          "property": "_NormalMap",
+          "fileID": "2800000",
+          "guid": "065ed03214d5f1442b22d61e17ffce1d",
+          "texture": "T_actor_yvonne_hair_01_HN.png"
+        },
+        {
+          "property": "_OcclusionMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_OutlineMask",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_ParallaxMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_ReverseToneMappingLUT",
+          "fileID": "2800000",
+          "guid": "dc4b986bbe8ef2642be7db5ea3c5ed79",
+          "texture": "T_actor_common_cloth_lut_01_D.png"
+        },
+        {
+          "property": "_SpecGlossMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_SpecRampTex",
+          "fileID": "2800000",
+          "guid": "b43f07a58b28d4f45a7e86889d47b374",
+          "texture": "T_actor_common_hair_10_RS.png"
+        },
+        {
+          "property": "unity_Lightmaps",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "unity_LightmapsInd",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "unity_ShadowMasks",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        }
+      ],
+      "floatCount": 62,
+      "floats": {
+        "_AlphaClip": "0",
+        "_AlphaToMask": "0",
+        "_BaseColorPow": "1",
+        "_Blend": "0",
+        "_BlendModePreserveSpecular": "1",
+        "_Brightness": "1.48",
+        "_BumpScale": "1",
+        "_ClearCoatMask": "0",
+        "_ClearCoatSmoothness": "0",
+        "_Cull": "2",
+        "_Cutoff": "0.5",
+        "_DetailAlbedoMapScale": "1",
+        "_DetailNormalMapScale": "1",
+        "_DiffuseBrightnessOffset": "1",
+        "_DiffuseInputLightIntensity": "1",
+        "_DiffuseShadowSatOffect": "1.29",
+        "_DiffuseShadowValueOffset": "0.35",
+        "_DstBlend": "0",
+        "_DstBlendAlpha": "0",
+        "_EnvIntensity": "1",
+        "_EnvironmentReflections": "1",
+        "_FaceHairAlpha": "1",
+        "_FstSpecularExp": "0.59",
+        "_FstSpecularShift": "0.33",
+        "_FstSpecularStrength": "8.3",
+        "_GlossMapScale": "0",
+        "_Glossiness": "0",
+        "_GlossyReflections": "0",
+        "_HairLineStrength": "0.953",
+        "_HairlineAnisoShift": "0",
+        "_HairlineAnisoStrength": "1",
+        "_HairlineExp": "0.29",
+        "_LightForSpecHeight": "0.42",
+        "_Metallic": "0",
+        "_MetallicScale": "1",
+        "_Mode": "0",
+        "_OcclusionStrength": "1",
+        "_OutlineBrightness": "1",
+        "_OutlineLength": "0.06",
+        "_OutlineOffset": "0",
+        "_Parallax": "0.005",
+        "_ProceduralHairlineCount": "370",
+        "_ProceduralHairlineStrength": "0",
+        "_QueueOffset": "0",
+        "_ReceiveShadows": "1",
+        "_SPHERETANGENT": "1",
+        "_SecSpecularExp": "0.04",
+        "_SecSpecularShift": "0.31",
+        "_SecSpecularStrength": "0.1",
+        "_ShadowStrength": "0.531",
+        "_Smoothness": "0.5",
+        "_SmoothnessTextureChannel": "0",
+        "_SpecDispersionRange": "2",
+        "_SpecularHighlights": "1",
+        "_SpecularStrengthInLight": "1.78",
+        "_SpecularStrengthInShadow": "0.77",
+        "_SrcBlend": "1",
+        "_SrcBlendAlpha": "1",
+        "_Surface": "0",
+        "_UVSec": "0",
+        "_WorkflowMode": "1",
+        "_ZWrite": "1"
+      },
+      "colorCount": 12
+    },
+    {
+      "material": "M_actor_yvonne_iris_01",
+      "file": "D:\\BaiduNetdiskDownload\\女管42和伊冯解包动画\\YF\\Material_Offcial\\M_actor_yvonne_iris_01.mat",
+      "shaderGuid": "69ce8fbcf5a898d4ea9e3e8bd60b72a6",
+      "textures": [
+        {
+          "property": "_BaseMap",
+          "fileID": "2800000",
+          "guid": "deeae73b11e09994196f7683fa77967f",
+          "texture": "T_actor_yvonne_iris_01_D.png"
+        },
+        {
+          "property": "_BumpMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_DetailAlbedoMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_DetailMask",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_DetailNormalMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_EmissionMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_MainTex",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_MetallicGlossMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_OcclusionMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_ParallaxMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_ReverseToneMappingLUT",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_SpecGlossMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "unity_Lightmaps",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "unity_LightmapsInd",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "unity_ShadowMasks",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        }
+      ],
+      "floatCount": 34,
+      "floats": {
+        "_AlphaClip": "0",
+        "_AlphaToMask": "0",
+        "_Blend": "0",
+        "_BlendModePreserveSpecular": "1",
+        "_Brightness": "1.62",
+        "_BumpScale": "1",
+        "_ClearCoatMask": "0",
+        "_ClearCoatSmoothness": "0",
+        "_Cull": "2",
+        "_Cutoff": "0.5",
+        "_DetailAlbedoMapScale": "1",
+        "_DetailNormalMapScale": "1",
+        "_DstBlend": "0",
+        "_DstBlendAlpha": "0",
+        "_EnvironmentReflections": "1",
+        "_GlossMapScale": "1",
+        "_Glossiness": "0.5",
+        "_GlossyReflections": "1",
+        "_HighLightScale": "1",
+        "_Metallic": "0",
+        "_Mode": "0",
+        "_OcclusionStrength": "1",
+        "_Parallax": "0.02",
+        "_QueueOffset": "0",
+        "_ReceiveShadows": "1",
+        "_Smoothness": "0.5",
+        "_SmoothnessTextureChannel": "0",
+        "_SpecularHighlights": "1",
+        "_SrcBlend": "1",
+        "_SrcBlendAlpha": "1",
+        "_Surface": "0",
+        "_UVSec": "0",
+        "_WorkflowMode": "1",
+        "_ZWrite": "1"
+      },
+      "colorCount": 5
+    },
+    {
+      "material": "材质",
+      "file": "D:\\BaiduNetdiskDownload\\女管42和伊冯解包动画\\YF\\Material_Offcial\\材质.mat",
+      "shaderGuid": "933532a4fcc9baf4fa0491de14d08ed7",
+      "textures": [
+        {
+          "property": "_BaseMap",
+          "fileID": "2800000",
+          "guid": "c78ad65a3fbcbe248bba2a63e0a7768e",
+          "texture": "T_actor_yvonne_cloth_01_D.png"
+        },
+        {
+          "property": "_BumpMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_DetailAlbedoMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_DetailMask",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_DetailNormalMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_EmissionMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_MainTex",
+          "fileID": "2800000",
+          "guid": "c78ad65a3fbcbe248bba2a63e0a7768e",
+          "texture": "T_actor_yvonne_cloth_01_D.png"
+        },
+        {
+          "property": "_MetallicGlossMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_OcclusionMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_ParallaxMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "_SpecGlossMap",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "unity_Lightmaps",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "unity_LightmapsInd",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        },
+        {
+          "property": "unity_ShadowMasks",
+          "fileID": "0",
+          "guid": null,
+          "texture": null
+        }
+      ],
+      "floatCount": 32,
+      "floats": {
+        "_AlphaClip": "0",
+        "_AlphaToMask": "0",
+        "_Blend": "0",
+        "_BlendModePreserveSpecular": "1",
+        "_BumpScale": "1",
+        "_ClearCoatMask": "0",
+        "_ClearCoatSmoothness": "0",
+        "_Cull": "2",
+        "_Cutoff": "0.5",
+        "_DetailAlbedoMapScale": "1",
+        "_DetailNormalMapScale": "1",
+        "_DstBlend": "0",
+        "_DstBlendAlpha": "0",
+        "_EnvironmentReflections": "1",
+        "_GlossMapScale": "1",
+        "_Glossiness": "0.5",
+        "_GlossyReflections": "1",
+        "_Metallic": "0",
+        "_Mode": "0",
+        "_OcclusionStrength": "1",
+        "_Parallax": "0.02",
+        "_QueueOffset": "0",
+        "_ReceiveShadows": "1",
+        "_Smoothness": "0.5",
+        "_SmoothnessTextureChannel": "0",
+        "_SpecularHighlights": "1",
+        "_SrcBlend": "1",
+        "_SrcBlendAlpha": "1",
+        "_Surface": "0",
+        "_UVSec": "0",
+        "_WorkflowMode": "1",
+        "_ZWrite": "1"
+      },
+      "colorCount": 4
+    }
+  ]
+}

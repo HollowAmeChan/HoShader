@@ -162,6 +162,17 @@ $unity = 'C:/Program Files/Unity/Hub/Editor/6000.3.15f1/Editor/Unity.exe'
 
 ## 未执行与未证明
 
+### 后续角色数据层验证
+
+伊冯的离线与 Unity 数据层检查通过：`TestResults/YvonneIntegration/definition-import.json`
+和 `TestResults/YvonneContract/yvonne-contract.json` 分别记录 19 个实际导入动作、模型 / 贴图
+审计、挂件接口、326 个导出动作、5 个特效排除和明确的 MC1 / IK / Timeline 边界。该角色没有
+注册到正式场景，因此这些报告不构成完整场景或材质 parity 验收。
+
+莱万汀的 widget-only 检查通过：`TestResults/LaevatainIntegration/widget-import.json` 记录
+27 个 stage 文件、23 个动作、3 张贴图和独立 widget controller。该报告不证明完整身体、HGRP
+材质、角色特效、MC1、IK / LookAt、Timeline 或 root motion。
+
 - Inspector 的 OnGUI 绘制、完整焦点 / 鼠标路径及排版视觉尚未验收。
 - Importer 发布前拒绝门禁仅静态审查，未故障注入；不保证发布开始后的中断事务回滚。
 - 女管理员的 24 个动作仍来自历史 FBX，不能据赛希通过宣称女管原生动作已转换；赛希另有 24 个当前 build 原生 VFS 身体动作。

@@ -1,0 +1,71 @@
+{
+  "schema": "zmd-viewer-character-motion-manifest-v1",
+  "characterId": "chr_0017_yvonne",
+  "displayName": "伊冯 / Yvonne",
+  "sourceWorkspace": "D:/ZMD_unpack/output/endfield/builds/20260711_22ed0593/character_workspaces/yvonne_v1",
+  "model": {
+    "path": "assets/model/chr_0017_yvonne_uimodel_9040000568069456470.fbx",
+    "root": "chr_0017_yvonne_uimodel",
+    "avatar": "SK_actor_yvonne_01Avatar",
+    "humanoidBones": 22,
+    "materialRecords": 14,
+    "exportedTextures": 40
+  },
+  "attachments": [
+    {
+      "id": "widget_01",
+      "root": "Att_widget_yvonne_postmodel",
+      "fbx": "assets/attachments/widget_01/Att_widget_yvonne_postmodel_-4773702704922119577.fbx",
+      "animationPrefixes": ["A_widget_yvonne_01_", "A_item_widget_yvonne_"],
+      "featureStatus": "interface-only"
+    }
+  ],
+  "motions": [
+    { "id": "A_actor_yvonne_ui_overview_start_01", "category": "Overview", "loop": false },
+    { "id": "A_actor_yvonne_ui_overview_start_loop", "category": "Overview", "loop": true },
+    { "id": "A_actor_yvonne_ui_idle_to_relax", "category": "Transition", "loop": false },
+    { "id": "A_actor_yvonne_ui_relax_loop", "category": "Relax", "loop": true },
+    { "id": "A_actor_yvonne_ui_relax_sp_01", "category": "Relax", "loop": false },
+    { "id": "A_actor_yvonne_ui_relax_sp_02", "category": "Relax", "loop": false },
+    { "id": "A_actor_yvonne_relax_loop", "category": "Relax", "loop": true },
+    { "id": "A_actor_yvonne_relax_sp_02", "category": "Relax", "loop": false },
+    { "id": "A_actor_yvonne_ui_overview_to_equip", "category": "Transition", "loop": false },
+    { "id": "A_actor_yvonne_ui_overview_to_equip_loop", "category": "Equipment", "loop": true },
+    { "id": "A_actor_yvonne_ui_equip_to_overview", "category": "Transition", "loop": false },
+    { "id": "A_actor_yvonne_ui_overview_to_skill", "category": "Transition", "loop": false },
+    { "id": "A_actor_yvonne_ui_overview_to_skill_loop", "category": "Skill", "loop": true },
+    { "id": "A_actor_yvonne_ui_skill_to_overview", "category": "Transition", "loop": false },
+    { "id": "A_actor_yvonne_ui_overview_to_upgrade", "category": "Transition", "loop": false },
+    { "id": "A_actor_yvonne_ui_overview_to_upgrade_loop", "category": "Upgrade", "loop": true },
+    { "id": "A_actor_yvonne_ui_upgrade_to_overview", "category": "Transition", "loop": false },
+    { "id": "A_actor_yvonne_ui_overview_to_weapon", "category": "Transition", "loop": false },
+    { "id": "A_actor_yvonne_ui_overview_to_weapon_loop", "category": "Weapon", "loop": true },
+    { "id": "A_actor_yvonne_ui_weapon_to_equip", "category": "Transition", "loop": false },
+    { "id": "A_actor_yvonne_ui_weapon_to_overview", "category": "Transition", "loop": false },
+    { "id": "A_actor_yvonne_gacha", "category": "Gacha", "loop": false },
+    { "id": "A_actor_yvonne_uiteam_idle_01", "category": "Team", "loop": true },
+    { "id": "A_actor_yvonne_uiteam_idle_02", "category": "Team", "loop": true },
+    { "id": "A_actor_yvonne_uiteam_idle_03", "category": "Team", "loop": true },
+    { "id": "A_actor_yvonne_uiteam_idle_04", "category": "Team", "loop": true }
+  ],
+  "excludedEffectPrefixes": ["A_fx_", "P_"],
+  "runtime": {
+    "exportedClipCount": 326,
+    "excludedEffectClipCount": 5,
+    "unknownPathFileCount": 0,
+    "nonfiniteValueFileCount": 0,
+    "magicaBoneCloth": 10,
+    "magicaCapsuleCollider": 10,
+    "lookAtIk": 2,
+    "characterUnresolvedReferenceCount": 0
+  },
+  "boundaries": {
+    "materialParity": "not-claimed",
+    "baseMapOnlyBlenderPreview": true,
+    "mc1": "interface-only",
+    "lookAtIk": "interface-only",
+    "timeline": "interface-only",
+    "rootMotion": "sidecar-only",
+    "effectAnimation": "excluded-until-separately-audited"
+  }
+}

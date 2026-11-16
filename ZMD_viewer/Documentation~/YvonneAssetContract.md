@@ -1,0 +1,54 @@
+# Yvonne asset contract
+
+This contract records the offline source audit for `chr_0017_yvonne` from build
+`20260711_22ed0593`. It is the input boundary for the Viewer integration; it is
+not a claim of pixel parity with the original game.
+
+## Source and model
+
+- Workspace: `D:/ZMD_unpack/output/endfield/builds/20260711_22ed0593/character_workspaces/yvonne_v1`
+- Model: `assets/model/chr_0017_yvonne_uimodel_9040000568069456470.fbx`
+- Avatar: `SK_actor_yvonne_01Avatar` (`22` human bones, `24` skeleton nodes)
+- Model material records: `14` (the manifest's `12` excludes the two overlay records)
+- Exported model textures: `40`
+- Attachment: `widget_01`, root `Att_widget_yvonne_postmodel`, one materialized renderer
+
+## Material input inventory
+
+The source records use these shader families:
+
+| Family | Records | Resolved source inputs |
+| --- | ---: | --- |
+| `HGRP/CharacterNPR_Skin` | body, face | BaseMap, BumpMap, DiffRampMap, ShadowLutTex; face also EmotionMap, HighlightMap, OutlineMask, SDFLightmap, SDFMask |
+| `HGRP/CharacterNPR_Eye` | brow, iris | BaseMap, DiffRampMap; iris also MatcapTex |
+| `HGRP/CharacterNPR` | four cloth records | BaseMap, BumpMap, DiffRampMap, EmissionMap, MetallicGlossMap, OutlineMask, ShadowLutTex, SpecRampMap; cloth 03 also ClearCoatMask |
+| `HGRP/CharacterNPR_Hair` | two hair records | BaseMap, DiffRampMap, LineMap, MetallicGlossMap, OutlineMask, ShadowLutTex, SpecRampMap, SplitNormalMap, StrokeMap |
+| `HGRP/CharacterNPR_OverlayShadow` | eye shadow, eye white shadow, hair shadow | BaseMap on the first two; hair shadow has no resolved texture |
+| `HGRP/CharacterNPR_VFX` | top-potential effect | BlendTex, DisturbTex1, MainTex, MaskTex |
+
+The material records also expose unresolved or defaulted slots such as
+`_AnimationTexture`, `_DissolveTex`, erosion maps, fur maps, face decal,
+parallax, puppet pattern, silk stockings, VFX special maps and vertex animation
+noise. These remain explicit interfaces in the ZMD material mapping and must
+not be silently replaced with guessed textures.
+
+## Animation and attachments
+
+- `326` clips exported; `5` `EffectAnimation` clips (`A_fx_*`/`P_*`) excluded.
+- Path audit: `0` unknown paths and `0` non-finite values.
+- Useful first Viewer set: `ui_overview_start_01`, `ui_overview_start_loop`,
+  `ui_relax_loop`, `ui_relax_sp_01`, `ui_relax_sp_02`, overview/equip/skill/
+  weapon transitions, `gacha`, and the four `uiteam_idle` clips.
+- Widget clips are separate: `A_item_widget_yvonne_ui_relax_*`,
+  `A_item_widget_yvonne_ui_relax_react`, `A_item_widget_yvonne_ui_disappear_01`,
+  plus `A_widget_yvonne_01_ui_displayoff_01` and `A_widget_yvonne_01_ui_relax_sp_02`.
+- Runtime audit found `10` `MagicaBoneCloth`, `10` `MagicaCapsuleCollider`, and
+  `2` FinalIK `LookAtIK` components. Character-scoped unresolved references: `0`.
+
+## Integration boundary
+
+The exported clips contain main-skeleton, Humanoid-muscle and basic
+twist/helper-bone data. MC1 dynamics, IK/LookAt solving, Timeline orchestration,
+root-motion application and excluded effect-animation timing remain separate
+runtime inputs. A Yvonne preview must therefore expose attachment and feature
+interfaces and record which inputs are active in each evidence run.

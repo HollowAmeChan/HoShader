@@ -61,6 +61,17 @@ additive layer 在完整分层状态图实现前，不作为独立姿态加入�
 `Camera.aspect` 不序列化，启动时由保存的 `SourceOverview` 初始化，不能据重开后未初始化的 getter
 宣称保存失败或强行锁定用户的 GameView 比例。
 
+伊冯 `chr_0017_yvonne` 已完成当前解包构建的离线 staging 与 Viewer 数据层导入：模型、40 张
+导出贴图、19 个首批动作、挂件合同和 326 / 5 个动作审计记录位于唯一工程的
+`Assets/EndfieldLocal/Yvonne`，定义与 controller 由 `EndfieldYvonneDefinitionImporter` 生成。
+她尚未注册为正式场景 actor；完整 HGRP 材质 parity、挂件、MC1、IK / LookAt、Timeline 和
+特效时序仍是接口，Blender 预览只代表 BaseMap 连接证据。
+
+莱万汀 `chr_0016_laevat` 当前只有 `P_widget_laevat_01` widget 证据：27 个 stage 文件、23 个
+动作、三张 widget 贴图和独立 `LaevatainWidget.asset` / controller。它没有完整身体、角色材质
+或场景绑定，不能加入 `EndfieldViewerCharacter` 角色选择器；后续必须先取得身体模型、骨架和
+对应材质 / 特效证据，再建立正式角色合同。
+
 展示特效的原状态触发、PPtr、曲线与迁移流程见 [AnimationWorkflow](AnimationWorkflow.md#展示特效序列与原生粒子)。
 四件 overview 特效是 start 状态的短时对象，不是 loop 永久附件。
 局部恢复的 prefab 与 A/B 测试保持在本地隔离目录；未审核完挂接与时钟前不注册正常 Viewer cue。
