@@ -60,9 +60,9 @@ namespace HoShader.ZMD.Viewer.Tests
         }
         [Serializable] sealed class Report
         {
-            public string schema = "zmd-viewer-two-actor-windows-player-v1", utc, unity, api, device, platform, scene, failure;
+            public string schema = "zmd-viewer-multi-actor-windows-player-v1", utc, unity, api, device, platform, scene, failure;
             public string execution = "Standalone Windows Player with natural PlayerLoop/Animator playback and explicit Universal single-camera render requests at each actor checkpoint. No SampleAnimation, manual Animator.Update or Camera.Render.";
-            public string boundary = "Two-actor executable playback, UI callback/state retention, active shader support, nonblank nonmagenta pixels and current-frame feature execution. The hidden Player's ordinary camera loop is not used as the render proof because it produced no callbacks in validation launches. Does not prove source full-frame, FX sequence or cloth parity; feature counters do not measure effect magnitude.";
+            public string boundary = "Four-actor executable playback, UI callback/state retention, active shader support, nonblank nonmagenta pixels and current-frame feature execution for full-contract actors. Material-preview actors are checked for their basic camera/material render contract and do not claim native Feature parity. The hidden Player's ordinary camera loop is not used as the render proof because it produced no callbacks in validation launches. Does not prove source full-frame, FX sequence or cloth parity.";
             public bool passed, editor, graphicsApiOverride, characterPickerSwitched, pausedReturnStable, playingReturnAdvanced;
             public int characterCount, observedFrames, initialSelection;
             public List<ActorProof> actors = new List<ActorProof>();
@@ -79,12 +79,18 @@ namespace HoShader.ZMD.Viewer.Tests
         Camera observedCamera;
         bool featureRequested;
         FeatureProof featureResult;
+        static readonly string[] ExpectedCharacterIds = { "chr_0003_endminf", "chr_0011_seraph", "chr_0016_laevat", "chr_0017_yvonne" };
+        static readonly Dictionary<string, int> ExpectedMotionCounts = new Dictionary<string, int>(StringComparer.Ordinal)
+        {
+            { "chr_0003_endminf", 24 }, { "chr_0011_seraph", 24 },
+            { "chr_0016_laevat", 23 }, { "chr_0017_yvonne", 19 }
+        };
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Initialize()
         {
             if (Environment.GetCommandLineArgs().Contains("--zmd-viewer-actors-check"))
-                new GameObject("ZMD two-actor Player verification").AddComponent<EndfieldViewerActorPlayerProbe>();
+                new GameObject("ZMD multi-actor Player verification").AddComponent<EndfieldViewerActorPlayerProbe>();
         }
 
         IEnumerator Start()
@@ -120,12 +126,12 @@ namespace HoShader.ZMD.Viewer.Tests
             Application.logMessageReceived -= OnLog;
             report.observedFrames = Time.frameCount;
             report.passed = string.IsNullOrEmpty(report.failure) && report.errors.Count == 0 && report.renderResourceWarnings.Count == 0;
-            File.WriteAllText(Path.Combine(output, "two-actor-player.json"), JsonUtility.ToJson(report, true));
+            File.WriteAllText(Path.Combine(output, "multi-actor-player.json"), JsonUtility.ToJson(report, true));
             if (viewer?.characters != null)
                 foreach (EndfieldViewerCharacter actor in viewer.characters)
                     if (actor?.controls?.previewCamera != null && targets.Contains(actor.controls.previewCamera.targetTexture)) actor.controls.previewCamera.targetTexture = null;
             foreach (RenderTexture target in targets) { target.Release(); Destroy(target); }
-            Debug.Log("ZMD_VIEWER_TWO_ACTOR_PLAYER " + (report.passed ? "PASS" : "FAIL") + " report=" + Path.Combine(output, "two-actor-player.json"));
+            Debug.Log("ZMD_VIEWER_MULTI_ACTOR_PLAYER " + (report.passed ? "PASS" : "FAIL") + " report=" + Path.Combine(output, "multi-actor-player.json"));
             Application.Quit(report.passed ? 0 : 1);
         }
 
@@ -137,20 +143,20 @@ namespace HoShader.ZMD.Viewer.Tests
             viewer = FindFirstObjectByType<EndfieldViewerController>();
             Need(viewer != null && viewer.enabled && viewer.characters != null, "Saved viewer missing.");
             report.characterCount = viewer.characters.Length; report.initialSelection = viewer.selectedCharacter;
-            Need(report.characterCount == 2 && viewer.characters.Select(actor => actor?.definition?.characterId).OrderBy(id => id)
-                .SequenceEqual(new[] { "chr_0003_endminf", "chr_0011_seraph" }), "Expected the two saved Endministrator/Seraph registrations.");
+            Need(report.characterCount == ExpectedCharacterIds.Length && viewer.characters.Select(actor => actor?.definition?.characterId).OrderBy(id => id)
+                .SequenceEqual(ExpectedCharacterIds.OrderBy(id => id)), "Expected the four saved Endministrator/Seraph/Laevatain/Yvonne registrations.");
             Need(viewer.characters.All(actor => actor != null && actor.IsAvailable), "A saved actor/camera/feature contract is incomplete.");
-            Need(viewer.characters.Select(actor => actor.controls.previewCamera).Distinct().Count() == 2, "The two actors share a character-specific camera.");
+            Need(viewer.characters.Select(actor => actor.controls.previewCamera).Distinct().Count() == ExpectedCharacterIds.Length, "Registered actors share a character-specific camera.");
             DropdownField picker = viewer.document?.rootVisualElement?.Q<DropdownField>("character-picker");
-            Need(picker != null && picker.panel != null && picker.choices.Count == 2, "The attached two-character UI selector is missing.");
-            int viaUi = viewer.selectedCharacter == 0 ? 1 : 0;
+            Need(picker != null && picker.panel != null && picker.choices.Count == ExpectedCharacterIds.Length, "The attached multi-character UI selector is missing.");
+            int viaUi = (viewer.selectedCharacter + 1) % viewer.characters.Length;
             picker.value = viewer.characters[viaUi].definition.displayName;
             yield return null;
             report.characterPickerSwitched = viewer.selectedCharacter == viaUi;
             Need(report.characterPickerSwitched, "Actual character-selector value-change callback did not switch actors.");
             viewer.SetInterfaceVisible(false);
 
-            for (int actorIndex = 0; actorIndex < 2; actorIndex++)
+            for (int actorIndex = 0; actorIndex < viewer.characters.Length; actorIndex++)
             {
                 Need(viewer.SelectCharacter(actorIndex), "Actor switch failed.");
                 EndfieldViewerCharacter actor = viewer.Character;
@@ -172,7 +178,8 @@ namespace HoShader.ZMD.Viewer.Tests
                     cameraInstanceId = camera.GetInstanceID(), cameraIsolated = CameraIsolation(actorIndex),
                     publishedMotions = actor.definition.motions.Count(motion => motion != null && motion.IsPlayable) };
                 report.actors.Add(proof);
-                Need(proof.publishedMotions == 24 && proof.avatarValid && !string.IsNullOrEmpty(proof.controller), "Expected a valid independently published 24-motion actor.");
+                Need(ExpectedMotionCounts.TryGetValue(proof.characterId, out int expectedMotions)
+                    && proof.publishedMotions == expectedMotions && proof.avatarValid && !string.IsNullOrEmpty(proof.controller), "Expected a valid independently published motion set for " + proof.characterId + ".");
                 using (var sample = new GeometrySampler(actor.animator.transform))
                     for (int motionIndex = 0; motionIndex < actor.definition.motions.Length; motionIndex++)
                     {
@@ -184,7 +191,7 @@ namespace HoShader.ZMD.Viewer.Tests
                         viewer.SetSpeed(1f);
                         yield return null;
                         sample.Begin(motionProof);
-                        var inactiveCamera = new CameraPose(viewer.characters[1 - actorIndex].controls.previewCamera);
+                        var inactiveCamera = new CameraPose(viewer.characters[(actorIndex + 1) % viewer.characters.Length].controls.previewCamera);
                         float start = Time.unscaledTime; int frame = Time.frameCount;
                         motionProof.startNormalizedTime = actor.animator.GetCurrentAnimatorStateInfo(0).normalizedTime;
                         float window = Mathf.Min(.45f, motion.clip.length * .3f);
@@ -212,12 +219,14 @@ namespace HoShader.ZMD.Viewer.Tests
                 featureResult = ObserveFeatures(camera);
                 proof.features = featureResult;
                 proof.naturalCameraFrames = cameraFrames.TryGetValue(proof.cameraInstanceId, out int frames) ? frames : 0;
+                bool featureRequired = !actor.materialPreviewOnly;
                 Need(proof.features.camera == proof.cameraInstanceId && proof.features.targetInstanceId == target.GetInstanceID()
-                    && proof.features.frame >= targetAssignedFrame, "The explicit Player render request did not update the current camera feature frame.");
+                    && (!featureRequired || proof.features.frame >= targetAssignedFrame),
+                    "The explicit Player render request did not update the current camera feature frame.");
                 proof.image = InspectImage(actor, target, proof.characterId + ".png");
                 proof.image.naturalRenderFrame = proof.features.frame;
-                Need(proof.explicitRenderRequests == 1 && proof.features.passed && proof.image.passed,
-                    "Current-camera Player render request, active shaders, image or Feature execution failed: " + proof.characterId);
+                Need(proof.explicitRenderRequests == 1 && proof.image.passed && (!featureRequired || proof.features.passed),
+                    "Current-camera Player render request, active shaders, image or required Feature execution failed: " + proof.characterId);
             }
 
             Need(viewer.SelectCharacter(0) && viewer.PlayMotion(0), "State-retention first actor setup failed.");
@@ -344,7 +353,8 @@ namespace HoShader.ZMD.Viewer.Tests
 
         bool CameraIsolation(int selected) => viewer.characters.Select((actor, index) => new { actor, index })
             .All(item => item.actor.root.activeSelf == (item.index == selected) && item.actor.controls.enabled == (item.index == selected)
-                && item.actor.controls.previewCamera.enabled == (item.index == selected) && item.actor.HasCameraContract);
+                && item.actor.controls.previewCamera.enabled == (item.index == selected)
+                && (item.actor.materialPreviewOnly ? item.actor.IsAvailable : item.actor.HasCameraContract));
 
         sealed class CameraPose
         {
@@ -359,10 +369,12 @@ namespace HoShader.ZMD.Viewer.Tests
         }
         sealed class Retained
         {
-            readonly string motion, character; readonly float time, speed; readonly bool paused, loop, ao; readonly CameraPose camera;
+            readonly string motion, character; readonly float time, speed; readonly bool paused, loop, ao, hasAo; readonly CameraPose camera;
             public Retained(EndfieldViewerController current) { motion = current.Motion.id; character = current.Character.definition.characterId;
                 time = current.NormalizedTime; speed = current.Controls.playbackSpeed; paused = current.Controls.paused; loop = current.loop;
-                camera = new CameraPose(current.Controls.previewCamera); ao = camera.camera.GetComponent<EndfieldGroundContactOcclusion>().visualEnabled; }
+                camera = new CameraPose(current.Controls.previewCamera);
+                var aoComponent = camera.camera.GetComponent<EndfieldGroundContactOcclusion>();
+                hasAo = aoComponent != null; ao = aoComponent != null && aoComponent.visualEnabled; }
             public ReturnProof Compare(EndfieldViewerController current)
             {
                 var proof = new ReturnProof { characterId = character, expectedMotion = motion, actualMotion = current.Motion.id,
@@ -370,7 +382,10 @@ namespace HoShader.ZMD.Viewer.Tests
                     expectedPaused = paused, actualPaused = current.Controls.paused, expectedLoop = loop, actualLoop = current.loop,
                     cameraPositionError = camera.PositionError, cameraAngleError = camera.AngleError,
                     cameraRetained = camera.camera == current.Controls.previewCamera && camera.Matches(.00001f, .001f),
-                    featureRetained = ao == current.Controls.previewCamera.GetComponent<EndfieldGroundContactOcclusion>().visualEnabled };
+                    featureRetained = hasAo
+                        ? current.Controls.previewCamera.GetComponent<EndfieldGroundContactOcclusion>() != null
+                            && ao == current.Controls.previewCamera.GetComponent<EndfieldGroundContactOcclusion>().visualEnabled
+                        : current.Controls.previewCamera.GetComponent<EndfieldGroundContactOcclusion>() == null };
                 proof.timeError = Mathf.Abs(time - proof.actualTime);
                 proof.passed = character == current.Character.definition.characterId && motion == proof.actualMotion && proof.timeError <= .0002f
                     && Mathf.Abs(speed - proof.actualSpeed) < .00001f && paused == proof.actualPaused && loop == proof.actualLoop && proof.cameraRetained && proof.featureRetained;

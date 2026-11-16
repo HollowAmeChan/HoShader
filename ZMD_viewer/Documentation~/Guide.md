@@ -43,8 +43,11 @@ Unity / GPU 验证串行进行，采用 CLI/API，不接管桌面或操作游戏
 分类只是导航元数据，不能当作原游戏 Animator / Timeline 状态图。
 additive layer 在完整分层状态图实现前，不作为独立姿态加入动作列表。
 
-当前唯一场景含女管理员 `chr_0003_endminf` 与赛希 `chr_0011_seraph`。
-两者各有 24 个已发布动作、自己的 Animator / controller 和独立相机与 Feature 合同。
+当前唯一场景含女管理员 `chr_0003_endminf`、赛希 `chr_0011_seraph`、莱万汀
+`chr_0016_laevat` 与伊冯 `chr_0017_yvonne`。女管理员和赛希各有 24 个已发布动作，
+莱万汀有 23 个，伊冯有 19 个；四者都有自己的 Animator / controller、独立相机和
+实际材质预览渲染证明。只有赛希当前登记了完整的捕获 Feature 合同，莱万汀和伊冯
+明确保持 `materialPreviewOnly`，不把未验证的原生 Feature 输入写入角色定义。
 角色下拉框切换时保留各自的动作、归一化时间、速率、暂停和循环状态；
 相机与功能对照保留在各自实例上。重新运行基础 Setup 时保留已注册的其他角色和选择，
 不把场景还原成单角色。
@@ -64,18 +67,19 @@ additive layer 在完整分层状态图实现前，不作为独立姿态加入�
 伊冯 `chr_0017_yvonne` 已完成当前解包构建的离线 staging 与 Viewer 数据层导入：模型、40 张
 导出贴图、19 个首批动作、挂件合同和 326 / 5 个动作审计记录位于唯一工程的
 `Assets/EndfieldLocal/Yvonne`，定义与 controller 由 `EndfieldYvonneDefinitionImporter` 生成。
-她尚未注册为正式场景 actor；完整 HGRP 材质 parity、挂件、MC1、IK / LookAt、Timeline 和
-特效时序仍是接口，Blender 预览只代表 BaseMap 连接证据。
+她已作为 `materialPreviewOnly` actor 注册到正式场景，并通过独立相机的 3 动作实际渲染检查；
+完整 HGRP 材质 parity、挂件、MC1、IK / LookAt、Timeline 和特效时序仍是接口。
 
 莱万汀 `chr_0016_laevat` 同时保留两条来源边界：`P_widget_laevat_01` 是 27 个 stage 文件、
 23 个动作、三张 widget 贴图的历史 widget 合同；新增的本地完整源集包含 `laevat.fbx`、独立
 `laevat_hairshadow.fbx`、12 个源材质和 44 张贴图。`EndfieldLaevatainFormalImport` 会把它们
 映射到唯一的 `ZMD_URP` Character shader，生成本地 prefab、Generic Avatar、controller 和
 `Laevatain.asset`；`EndfieldLaevatainSceneSetup` 再把角色以 `materialPreviewOnly` 方式加入同一
-正式场景，使用独立相机与真实动作。这个候选尚未取得自身捕获灯光 / 相机合同，因此 AO、DoF、
+正式场景，使用独立相机与真实动作。莱万汀尚未取得自身捕获灯光 / 相机合同，因此 AO、DoF、
 Overlay、receiver、role/floor shadow、发影时序、MC1、IK/LookAt、Timeline、后期和整帧 parity
-仍保持未验证，不能按赛希的完整 native feature 角色处理。纯 CLI 源集审计和 Unity 导入报告分别
-位于 `TestResults/LaevatainIntegration/formal-source-audit.json` 与 `formal-import.json`。
+仍保持未验证，不能按赛希的完整 native feature 角色处理。纯 CLI 源集审计、Unity 导入、场景和
+渲染报告分别位于 `TestResults/LaevatainIntegration/formal-source-audit.json`、`formal-import.json`、
+`scene-setup.json` 和 `render-check.json`。
 
 展示特效的原状态触发、PPtr、曲线与迁移流程见 [AnimationWorkflow](AnimationWorkflow.md#展示特效序列与原生粒子)。
 女管理员的正式场景目前只启用 `A_actor_endminf_ui_overview_start` 下的两个已审核变体：

@@ -88,8 +88,8 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
         }
         [Serializable] sealed class SavedActorBinding
         {
-            public string characterId, root, profile, cubemap, cubemapEvidence, sourceEvidence;
-            public bool active, originalCubeBound, evidencePresent;
+            public string characterId, root, profile, cubemap, cubemapEvidence, sourceEvidence, contract;
+            public bool active, materialPreviewOnly, originalCubeBound, evidencePresent;
         }
         [Serializable] sealed class SavedBindingsReport
         {
@@ -159,21 +159,35 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                         "Every registered actor must have a saved definition and scene-local root.");
                     var publisher = character.root.GetComponent<EndfieldIlluminationPublisher>();
                     var profile = publisher != null ? publisher.profile : null;
-                    Need(profile != null, "Registered actor lacks its own illumination publisher/profile: " + character.definition.characterId);
-                    string profilePath = AssetDatabase.GetAssetPath(profile);
-                    Need(!string.IsNullOrWhiteSpace(profilePath), "Actor illumination profiles must be persisted assets.");
-                    if (!report.protectedFiles.Any(p => p.path == profilePath))
-                        report.protectedFiles.Add(new FileProof { path = profilePath, before = Hash(profilePath) });
+                    bool materialPreviewOnly = character.materialPreviewOnly;
+                    if (!materialPreviewOnly)
+                        Need(profile != null, "Full-contract actor lacks its own illumination publisher/profile: " + character.definition.characterId);
+                    string profilePath = profile != null ? AssetDatabase.GetAssetPath(profile) : string.Empty;
+                    if (!materialPreviewOnly)
+                    {
+                        Need(!string.IsNullOrWhiteSpace(profilePath), "Full-contract actor illumination profiles must be persisted assets.");
+                        if (!report.protectedFiles.Any(p => p.path == profilePath))
+                            report.protectedFiles.Add(new FileProof { path = profilePath, before = Hash(profilePath) });
+                    }
+                    bool originalCubeBound = profile != null && profile.characterCubemap == native;
+                    bool evidencePresent = profile != null && !string.IsNullOrWhiteSpace(profile.cubemapEvidence)
+                        && !string.IsNullOrWhiteSpace(profile.sourceEvidence);
                     report.actors.Add(new SavedActorBinding { characterId = character.definition.characterId,
-                        root = Hierarchy(character.root.transform), active = character.root.activeInHierarchy, profile = profilePath,
-                        cubemap = AssetDatabase.GetAssetPath(profile.characterCubemap), cubemapEvidence = profile.cubemapEvidence,
-                        sourceEvidence = profile.sourceEvidence, originalCubeBound = profile.characterCubemap == native,
-                        evidencePresent = !string.IsNullOrWhiteSpace(profile.cubemapEvidence) && !string.IsNullOrWhiteSpace(profile.sourceEvidence) });
+                        root = Hierarchy(character.root.transform), active = character.root.activeInHierarchy,
+                        materialPreviewOnly = materialPreviewOnly, contract = materialPreviewOnly ? "materialPreviewOnly" : "full-native-feature",
+                        profile = profilePath, cubemap = profile != null ? AssetDatabase.GetAssetPath(profile.characterCubemap) : string.Empty,
+                        cubemapEvidence = profile != null ? profile.cubemapEvidence : string.Empty,
+                        sourceEvidence = profile != null ? profile.sourceEvidence : character.renderContractEvidence,
+                        originalCubeBound = originalCubeBound, evidencePresent = evidencePresent });
                 }
                 var ids = report.actors.Select(a => a.characterId).ToArray();
+                var fullContract = report.actors.Where(a => !a.materialPreviewOnly).ToArray();
+                var materialPreview = report.actors.Where(a => a.materialPreviewOnly).ToArray();
                 report.actorBindingsValid = ids.Contains("chr_0003_endminf") && ids.Contains("chr_0011_seraph")
-                    && ids.Distinct().Count() == ids.Length && report.actors.All(a => a.originalCubeBound && a.evidencePresent);
-                Need(report.actorBindingsValid, "Both registered actors, including inactive actors, require evidenced native-cube illumination profiles.");
+                    && ids.Distinct().Count() == ids.Length
+                    && fullContract.Length >= 2 && fullContract.All(a => a.originalCubeBound && a.evidencePresent)
+                    && materialPreview.All(a => !string.IsNullOrWhiteSpace(a.sourceEvidence));
+                Need(report.actorBindingsValid, "Full-contract actors require evidenced native-cube profiles; material-preview actors must retain explicit boundary evidence.");
                 report.loadedStateUnchanged = !scene.isDirty && viewer.selectedCharacter == report.selectedCharacter && Pose(scene) == poseBefore
                     && string.Join("\n", cameras.Select(c => c.GetInstanceID() + "|" + c.enabled + "|" + JsonUtility.ToJson(CameraState(c)))) == camerasBefore;
                 Need(report.loadedStateUnchanged, "Saved-binding verification changed the loaded actor, camera or scene state.");

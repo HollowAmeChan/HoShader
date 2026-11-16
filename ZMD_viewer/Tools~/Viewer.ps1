@@ -85,10 +85,10 @@ if($Action -in 'Validate','CheckPlayer','CheckActors'){
     New-Item -ItemType Directory -Path $actorOutput | Out-Null
     $arguments=@('--zmd-viewer-actors-check','--zmd-viewer-actors-output',('"'+$actorOutput+'"'),'-batchmode','-screen-fullscreen','0','-screen-width','1280','-screen-height','768','-logFile',('"'+(Join-Path $actorOutput 'actor-player.log')+'"'))
     $p=Start-Process -FilePath $exe -ArgumentList $arguments -WorkingDirectory $project -WindowStyle Hidden -PassThru -Wait
-    if($p.ExitCode -ne 0){throw "Actor Player validation failed ($($p.ExitCode)): $(Join-Path $actorOutput 'two-actor-player.json')"}
-    $report=Get-Content -LiteralPath (Join-Path $actorOutput 'two-actor-player.json') -Raw|ConvertFrom-Json
-    if(!$report.passed -or $report.graphicsApiOverride -or $report.api -ne 'Direct3D11' -or $report.characterCount -ne 2){throw 'Actor Player report invariants failed.'}
-    Write-Output "Two-actor Player passed: $actorOutput"
+    if($p.ExitCode -ne 0){throw "Actor Player validation failed ($($p.ExitCode)): $(Join-Path $actorOutput 'multi-actor-player.json')"}
+    $report=Get-Content -LiteralPath (Join-Path $actorOutput 'multi-actor-player.json') -Raw|ConvertFrom-Json
+    if(!$report.passed -or $report.graphicsApiOverride -or $report.api -ne 'Direct3D11' -or $report.characterCount -ne 4){throw 'Actor Player report invariants failed.'}
+    Write-Output "Multi-actor Player passed: $actorOutput"
 }
 if($Action -eq 'CheckEffects'){
     $exe=Join-Path $project 'TestResults\Player\EndfieldPreview.exe'

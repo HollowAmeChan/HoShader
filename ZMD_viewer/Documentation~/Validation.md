@@ -1,7 +1,8 @@
 # 当前集成验收
 
-状态快照：**2026-11-16（本机时间）**。唯一原工程已接入女管理员与赛希，
-各发布 24 个动作。下表区分本次双角色执行结果与此前女管理员 v13 基线，
+状态快照：**2026-11-17（本机时间）**。唯一原工程已接入女管理员、赛希、莱万汀和伊冯；
+女管理员与赛希各发布 24 个动作，莱万汀发布 23 个，伊冯发布 19 个。下表区分本次四角色
+材质预览证据与此前女管理员 / 赛希双角色执行结果及历史基线，
 不把导入、有限几何、Feature 执行或非零像素贡献扩大为原游戏整帧等价。
 历史失败、逐轮 hash、捕获问题诊断与完整日志索引见
 [交付归档](Archive/2026-11/DeliveryValidation.md)，来源和迁移见
@@ -23,6 +24,8 @@ CLI/API 验证串行运行，不操作桌面、不建立工程副本。
 | 检查 | 本次实际结果 | 证据 |
 | --- | --- | --- |
 | 赛希原生身体动作 | 25 个候选，发布 24 个；每个 9 个约定时刻、412 节点源/目标矩阵与蒙皮检查通过 | `TestResults/SeraphIntegration/Motions/native-motions.json` |
+| 莱万汀正式本体材质渲染 | 正式导入 12 个源材质、9 个渲染器、23 个动作；独立相机下 3 个代表动作均姿态变化、非黑且无紫色像素；保持 `materialPreviewOnly` | `TestResults/LaevatainIntegration/formal-import.json`、`scene-setup.json`、`render-check.json` |
+| 伊冯正式本体材质渲染 | 正式导入 14 个源材质、12 个渲染器、19 个动作；独立相机下 3 个代表动作均姿态变化、非黑且无紫色像素；保持 `materialPreviewOnly` | `TestResults/YvonneIntegration/formal-import.json`、`scene-setup.json`、`render-check.json` |
 | 双角色正式场景 | 默认 API 为 D3D11；5 张实际渲染与 Receiver / AO / DoF / Overlay / role / Rim / floor 检查通过；保存重开、材质、7 灯输入、女管回归及启动投影恢复通过 | `TestResults/SeraphIntegration/Scene4/scene-integration.json` |
 | Editor 集成 / Windows Build | 3 个官方 SceneTemplate、两角色已保存场景重开、missing scripts 0、只读环境绑定、Inspector 通过；Windows Build `Succeeded`，0 error / 4 warning；默认选赛希，两角色各 24 动作 | `TestResults/SeraphIntegration/Delivery2/editor-delivery.json`、`player-build.json` |
 | 独立 Windows Player 回归 | `ActorPlayer5` 通过；D3D11、两角色各 24 动作、1,402 个观察帧、角色切换和暂停/播放状态保持通过；Feature 当前帧执行，非空非粉色；`renderResourceWarnings=[]` | `TestResults/SeraphIntegration/ActorPlayer5/two-actor-player.json` |
@@ -188,14 +191,17 @@ $unity = 'C:/Program Files/Unity/Hub/Editor/6000.3.15f1/Editor/Unity.exe'
 
 ### 后续角色数据层验证
 
-伊冯的离线与 Unity 数据层检查通过：`TestResults/YvonneIntegration/definition-import.json`
-和 `TestResults/YvonneContract/yvonne-contract.json` 分别记录 19 个实际导入动作、模型 / 贴图
-审计、挂件接口、326 个导出动作、5 个特效排除和明确的 MC1 / IK / Timeline 边界。该角色没有
-注册到正式场景，因此这些报告不构成完整场景或材质 parity 验收。
+伊冯的离线与 Unity 数据层检查通过：`TestResults/YvonneIntegration/formal-import.json`、
+`scene-setup.json` 和 `render-check.json` 记录 19 个实际导入动作、模型 / 贴图审计、独立相机
+下的 3 个动作渲染，以及挂件接口、326 个导出动作、5 个特效排除和明确的 MC1 / IK / Timeline
+边界。她已注册为正式场景的 `materialPreviewOnly` actor；这些报告仍不构成完整 Feature 或
+材质 parity 验收。
 
-莱万汀的 widget-only 检查通过：`TestResults/LaevatainIntegration/widget-import.json` 记录
-27 个 stage 文件、23 个动作、3 张贴图和独立 widget controller。该报告不证明完整身体、HGRP
-材质、角色特效、MC1、IK / LookAt、Timeline 或 root motion。
+莱万汀的早期 widget-only 检查通过：`TestResults/LaevatainIntegration/widget-import.json` 记录
+27 个 stage 文件、23 个动作、3 张贴图和独立 widget controller；它不代表当前本体状态。当前
+正式证据是 `formal-import.json`、`scene-setup.json` 和 `render-check.json`，覆盖 12 个源材质、
+9 个渲染器、23 个动作和 3 个实际材质渲染。角色仍不宣称完整 HGRP Feature、角色特效、MC1、
+IK / LookAt、Timeline 或 root motion。
 
 - Inspector 的 OnGUI 绘制、完整焦点 / 鼠标路径及排版视觉尚未验收。
 - Importer 发布前拒绝门禁仅静态审查，未故障注入；不保证发布开始后的中断事务回滚。

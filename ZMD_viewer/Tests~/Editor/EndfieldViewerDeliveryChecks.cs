@@ -12,6 +12,12 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
 {
     public static class EndfieldViewerDeliveryChecks
     {
+        static readonly string[] ExpectedCharacterIds = { "chr_0003_endminf", "chr_0011_seraph", "chr_0016_laevat", "chr_0017_yvonne" };
+        static readonly Dictionary<string, int> ExpectedMotionCounts = new Dictionary<string, int>(StringComparer.Ordinal)
+        {
+            { "chr_0003_endminf", 24 }, { "chr_0011_seraph", 24 },
+            { "chr_0016_laevat", 23 }, { "chr_0017_yvonne", 19 }
+        };
         [Serializable] sealed class Report
         {
             public string schema = "zmd-viewer-editor-delivery-v2", utc, unity, project, api, error, environmentBindingsReport;
@@ -19,6 +25,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
             public bool passed, shaderSourceRepairPassed, environmentSavedBindingsPassed, inspectorPassed, renderContractValid, sceneReopened, noMissingScripts, noLegacyStageDependency, playerBuildSucceeded;
             public int motions, endministratorMotions, characterCount, selectedCharacter, missingScripts;
             public string[] characterIds;
+            public int[] characterMotionCounts;
             public List<string> sceneTemplates = new List<string>();
         }
         public static void Run()
@@ -54,6 +61,8 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                 report.characterCount = characters.Length;
                 report.selectedCharacter = viewer != null ? viewer.selectedCharacter : -1;
                 report.characterIds = characters.Select(character => character?.definition?.characterId ?? "").ToArray();
+                report.characterMotionCounts = characters.Select(character => character?.definition?.motions == null ? 0
+                    : character.definition.motions.Count(m => m != null && m.IsPlayable)).ToArray();
                 report.renderContractValid = viewer != null && viewer.Character != null && characters.Length > 0
                     && characters.All(character => character != null && character.IsAvailable)
                     && report.characterIds.Distinct().Count() == characters.Length
@@ -61,10 +70,16 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                 report.motions = viewer != null && viewer.Character?.definition?.motions != null ? viewer.Character.definition.motions.Count(m => m != null && m.IsPlayable) : 0;
                 var endministrator = characters.SingleOrDefault(character => character?.definition?.characterId == "chr_0003_endminf");
                 report.endministratorMotions = endministrator?.definition?.motions?.Count(m => m != null && m.IsPlayable) ?? 0;
+                bool idsAndMotionCountsValid = report.characterIds.OrderBy(id => id, StringComparer.Ordinal)
+                    .SequenceEqual(ExpectedCharacterIds.OrderBy(id => id, StringComparer.Ordinal))
+                    && characters.All(character => character?.definition != null
+                        && ExpectedMotionCounts.TryGetValue(character.definition.characterId, out int expected)
+                        && character.definition.motions != null
+                        && character.definition.motions.Count(m => m != null && m.IsPlayable) == expected);
                 report.noLegacyStageDependency = !AssetDatabase.GetDependencies(scene.path, true).Any(p => p.Contains("/MenuStage/"));
                 var audit = EndfieldViewerInspectorAudit.Audit("TestResults/ViewerInspector");
                 report.inspectorPassed = audit.passed;
-                if (!report.sceneReopened || !report.noMissingScripts || !report.renderContractValid || report.endministratorMotions != 24
+                if (!report.sceneReopened || !report.noMissingScripts || !report.renderContractValid || !idsAndMotionCountsValid
                     || !report.noLegacyStageDependency || !report.inspectorPassed || report.api != "Direct3D11")
                     throw new InvalidOperationException("Viewer Editor integration invariant failed. Inspect the audit reports.");
                 HoShader.ZMD.Tests.EndfieldPlayerBuild.Build();

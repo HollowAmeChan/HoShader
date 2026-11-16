@@ -21,6 +21,12 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
         const string ScenePath = "Assets/EndfieldPreview/EndministratorPreview.unity";
         const string Output = "TestResults/ViewerActors";
         const string Key = "HoShader.ZMD.Viewer.ActorChecks.";
+        static readonly string[] ExpectedCharacterIds = { "chr_0003_endminf", "chr_0011_seraph", "chr_0016_laevat", "chr_0017_yvonne" };
+        static readonly Dictionary<string, int> ExpectedMotionCounts = new Dictionary<string, int>(StringComparer.Ordinal)
+        {
+            { "chr_0003_endminf", 24 }, { "chr_0011_seraph", 24 },
+            { "chr_0016_laevat", 23 }, { "chr_0017_yvonne", 19 }
+        };
 
         [Serializable] sealed class MotionProof
         {
@@ -66,7 +72,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
             if (SessionState.GetBool(Key + "Pending", false) || SessionState.GetBool(Key + "Finishing", false)) Attach();
         }
 
-        [MenuItem("HoShader/Endfield Viewer/Validate natural two-actor playback")]
+        [MenuItem("HoShader/Endfield Viewer/Validate natural multi-actor playback")]
         public static void Run()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode) throw new InvalidOperationException("Start actor validation from saved Edit Mode.");
@@ -99,7 +105,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
             }
             if (!SessionState.GetBool(Key + "Pending", false)) { EditorApplication.update -= Tick; return; }
             if (EditorApplication.timeSinceStartup > SessionState.GetFloat(Key + "Deadline", 0))
-            { Finish(new TimeoutException("Natural two-actor playback exceeded 480 seconds.")); return; }
+            { Finish(new TimeoutException("Natural multi-actor playback exceeded 480 seconds.")); return; }
             if (!EditorApplication.isPlaying)
             {
                 if (SessionState.GetBool(Key + "Entered", false) && !EditorApplication.isPlayingOrWillChangePlaymode)
@@ -128,15 +134,15 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
             viewer = Object.FindFirstObjectByType<EndfieldViewerController>();
             Need(viewer != null && viewer.enabled && viewer.characters != null, "Saved viewer missing.");
             report.characterCount = viewer.characters.Length; report.initialSelection = viewer.selectedCharacter;
-            Need(report.characterCount == 2, "This second-character regression fixture expects exactly two saved registrations.");
+            Need(report.characterCount == ExpectedCharacterIds.Length, "The saved scene must contain the four audited character registrations.");
             Need(viewer.characters.Select(c => c?.definition?.characterId).OrderBy(id => id)
-                .SequenceEqual(new[] { "chr_0003_endminf", "chr_0011_seraph" }), "Expected independent Endministrator and Seraph registrations.");
+                .SequenceEqual(ExpectedCharacterIds.OrderBy(id => id)), "Expected Endministrator, Seraph, Laevatain and Yvonne registrations.");
             Need(viewer.characters.All(c => c != null && c.IsAvailable), "A registered actor has an incomplete camera/feature contract.");
-            Need(viewer.characters.Select(c => c.controls.previewCamera).Distinct().Count() == 2, "Actors share a character-specific camera.");
+            Need(viewer.characters.Select(c => c.controls.previewCamera).Distinct().Count() == ExpectedCharacterIds.Length, "Actors share a character-specific camera.");
             var picker = viewer.document?.rootVisualElement?.Q<DropdownField>("character-picker");
-            report.characterPickerPresent = picker != null && picker.choices.Count == 2;
-            Need(report.characterPickerPresent, "Two-actor runtime selector is absent.");
-            int viaUi = viewer.selectedCharacter == 0 ? 1 : 0;
+            report.characterPickerPresent = picker != null && picker.choices.Count == ExpectedCharacterIds.Length;
+            Need(report.characterPickerPresent, "Multi-actor runtime selector is absent or incomplete.");
+            int viaUi = (viewer.selectedCharacter + 1) % viewer.characters.Length;
             picker.value = viewer.characters[viaUi].definition.displayName;
             yield return null;
             report.characterPickerSwitched = viewer.selectedCharacter == viaUi;
@@ -154,7 +160,8 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                     cameraInstanceId = actor.controls.previewCamera.GetInstanceID(), cameraIsolated = CameraIsolation(actorIndex),
                     publishedMotions = actor.definition.motions.Count(m => m != null && m.IsPlayable) };
                 report.actors.Add(proof);
-                Need(proof.publishedMotions == 24, "The current two-actor fixture expects each independently published 24-motion set.");
+                Need(ExpectedMotionCounts.TryGetValue(proof.characterId, out int expectedMotions)
+                    && proof.publishedMotions == expectedMotions, "Published motion count is incomplete for " + proof.characterId + ".");
                 Need(proof.avatarValid && !string.IsNullOrEmpty(proof.controller), "Playable Animator avatar/controller missing: " + proof.characterId);
                 using (var sample = new GeometrySampler(actor.animator.transform))
                 {
@@ -169,7 +176,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                         viewer.SetSpeed(1f);
                         yield return null;
                         sample.Begin(motionProof);
-                        var inactiveCamera = new CameraPose(viewer.characters[1 - actorIndex].controls.previewCamera);
+                        var inactiveCamera = new CameraPose(viewer.characters[(actorIndex + 1) % viewer.characters.Length].controls.previewCamera);
                         float start = Time.unscaledTime;
                         int frame = Time.frameCount;
                         motionProof.startNormalizedTime = actor.animator.GetCurrentAnimatorStateInfo(0).normalizedTime;
@@ -227,7 +234,8 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
         static bool CameraIsolation(int selected) => viewer.characters.Select((actor, index) => new { actor, index })
             .All(item => item.actor.root.activeSelf == (item.index == selected)
                 && item.actor.controls.enabled == (item.index == selected)
-                && item.actor.controls.previewCamera.enabled == (item.index == selected) && item.actor.HasCameraContract);
+                && item.actor.controls.previewCamera.enabled == (item.index == selected)
+                && (item.actor.materialPreviewOnly ? item.actor.IsAvailable : item.actor.HasCameraContract));
 
         sealed class CameraPose
         {
@@ -247,11 +255,13 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
         {
             readonly string id, character;
             readonly float time, speed;
-            readonly bool paused, loop, ao;
+            readonly bool paused, loop, ao, hasAo;
             readonly CameraPose camera;
             public Retained(EndfieldViewerController current) { id = current.Motion.id; character = current.Character.definition.characterId;
                 time = current.NormalizedTime; speed = current.Controls.playbackSpeed; paused = current.Controls.paused; loop = current.loop;
-                camera = new CameraPose(current.Controls.previewCamera); ao = camera.camera.GetComponent<EndfieldGroundContactOcclusion>().visualEnabled; }
+                camera = new CameraPose(current.Controls.previewCamera);
+                var aoComponent = camera.camera.GetComponent<EndfieldGroundContactOcclusion>();
+                hasAo = aoComponent != null; ao = aoComponent != null && aoComponent.visualEnabled; }
             public ReturnProof Compare(EndfieldViewerController current)
             {
                 var proof = new ReturnProof { characterId = character, expectedMotion = id, actualMotion = current.Motion.id,
@@ -259,7 +269,10 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                     expectedPaused = paused, actualPaused = current.Controls.paused, expectedLoop = loop, actualLoop = current.loop,
                     cameraPositionError = camera.PositionError, cameraAngleError = camera.AngleError,
                     cameraRetained = camera.camera == current.Controls.previewCamera && camera.Matches(.00001f, .001f),
-                    featureRetained = ao == current.Controls.previewCamera.GetComponent<EndfieldGroundContactOcclusion>().visualEnabled };
+                    featureRetained = hasAo
+                        ? current.Controls.previewCamera.GetComponent<EndfieldGroundContactOcclusion>() != null
+                            && ao == current.Controls.previewCamera.GetComponent<EndfieldGroundContactOcclusion>().visualEnabled
+                        : current.Controls.previewCamera.GetComponent<EndfieldGroundContactOcclusion>() == null };
                 proof.timeError = Mathf.Abs(proof.expectedTime - proof.actualTime);
                 proof.passed = proof.characterId == current.Character.definition.characterId && proof.expectedMotion == proof.actualMotion
                     && proof.timeError <= .0002f && Mathf.Abs(speed - proof.actualSpeed) < .00001f && paused == proof.actualPaused
