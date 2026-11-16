@@ -1,0 +1,355 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using HoShader.ZMD.Viewer;
+using UnityEditor;
+using UnityEditor.Animations;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace HoShader.ZMD.Viewer.Editor
+{
+    /// <summary>
+    /// Imports the staged Yvonne body as a real material-preview actor. The
+    /// source material JSON is kept as the authority for slot and texture
+    /// binding; missing slots reject the import instead of silently falling
+    /// back to Unity's embedded materials.
+    /// </summary>
+    public static class EndfieldYvonneFormalImport
+    {
+        const string Root = "Assets/EndfieldLocal/Yvonne";
+        const string ModelPath = Root + "/model.fbx";
+        const string MaterialPath = Root + "/material_properties.json";
+        const string MotionManifestPath = Root + "/motion-manifest.json";
+        const string TextureRoot = Root + "/Textures";
+        const string TargetRoot = Root + "/Materials";
+        const string ControllerPath = Root + "/YvonneFormal.controller";
+        const string PrefabPath = Root + "/YvonneFormal.prefab";
+        const string ProfilePath = "Assets/EndfieldPreview/Viewer/Yvonne.asset";
+        const string ReportPath = "TestResults/YvonneIntegration/formal-import.json";
+        const string ShaderName = "HoShader/Endfield/URP/Character";
+
+        [Serializable] sealed class TextureSlot
+        {
+            public string slot, texture_name;
+        }
+
+        [Serializable] sealed class MaterialRecord
+        {
+            public string name, shader_name;
+            public TextureSlot[] texture_slots;
+        }
+
+        [Serializable] sealed class MaterialDocument
+        {
+            public MaterialRecord[] materials;
+        }
+
+        [Serializable] sealed class StagedMotion
+        {
+            public string name, asset;
+        }
+
+        [Serializable] sealed class MotionDocument
+        {
+            public int selectedCount;
+            public StagedMotion[] motions;
+        }
+
+        [Serializable] sealed class Report
+        {
+            public string schema = "zmd-yvonne-formal-import-v1";
+            public string utc, unity, project, error, boundary;
+            public bool passed, modelImported, shaderAvailable, materialsPublished;
+            public bool prefabPublished, profilePublished, controllerPublished, avatarValid;
+            public int sourceMaterialCount, targetMaterialCount, rendererCount, slotCount;
+            public int boundMotionCount, totalMotionCount;
+            public string[] missingFiles = Array.Empty<string>();
+            public string[] unmatchedMaterialSlots = Array.Empty<string>();
+            public string[] motionBindingFailures = Array.Empty<string>();
+            public string[] materialBindings = Array.Empty<string>();
+        }
+
+        [MenuItem("HoShader/Endfield Viewer/Import Yvonne formal actor")]
+        public static void ImportMenu() => ImportBatch();
+
+        public static void ImportBatch()
+        {
+            var report = new Report
+            {
+                utc = DateTime.UtcNow.ToString("o"), unity = Application.unityVersion,
+                project = Path.GetFullPath("."),
+                boundary = "Staged Yvonne FBX, fourteen audited material records, exported textures and selected original motions. Native camera, AO/DoF, MC1, IK/LookAt, VFX timing and pixel parity remain separate contracts."
+            };
+            try
+            {
+                AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+                string[] required = { ModelPath, MaterialPath, MotionManifestPath };
+                report.missingFiles = required.Where(path => !File.Exists(path)).ToArray();
+                if (report.missingFiles.Length != 0)
+                    throw new InvalidDataException("Yvonne formal source set is incomplete: " + string.Join(", ", report.missingFiles));
+
+                var shader = Shader.Find(ShaderName);
+                report.shaderAvailable = shader != null;
+                if (shader == null) throw new InvalidDataException("Target character shader is unavailable: " + ShaderName);
+
+                var model = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath);
+                report.modelImported = model != null;
+                if (model == null) throw new InvalidDataException("Yvonne model FBX did not import: " + ModelPath);
+
+                var document = JsonUtility.FromJson<MaterialDocument>(File.ReadAllText(MaterialPath));
+                if (document == null || document.materials == null || document.materials.Length != 14)
+                    throw new InvalidDataException("Yvonne material_properties.json must contain exactly fourteen records.");
+                report.sourceMaterialCount = document.materials.Length;
+
+                EnsureDirectory(TargetRoot + "/placeholder");
+                var materialMap = new Dictionary<string, Material>(StringComparer.OrdinalIgnoreCase);
+                foreach (var source in document.materials)
+                {
+                    if (source == null || string.IsNullOrWhiteSpace(source.name))
+                        throw new InvalidDataException("Yvonne material record has no name.");
+                    string path = TargetRoot + "/" + SafeName(source.name) + ".mat";
+                    var target = AssetDatabase.LoadAssetAtPath<Material>(path);
+                    if (target == null)
+                    {
+                        target = new Material(shader) { name = SafeName(source.name) };
+                        AssetDatabase.CreateAsset(target, path);
+                    }
+                    else target.shader = shader;
+                    ApplyMaterial(source, target);
+                    EditorUtility.SetDirty(target);
+                    materialMap[source.name] = target;
+                }
+                AssetDatabase.SaveAssets();
+                report.targetMaterialCount = materialMap.Count;
+                report.materialsPublished = report.targetMaterialCount == report.sourceMaterialCount;
+
+                var actor = Object.Instantiate(model);
+                actor.name = "chr_0017_yvonne_formal_candidate";
+                actor.hideFlags = HideFlags.None;
+                var bindingLog = new List<string>();
+                BindMaterials(actor, materialMap, bindingLog, report);
+                report.materialBindings = bindingLog.ToArray();
+                report.rendererCount = actor.GetComponentsInChildren<Renderer>(true).Length;
+                if (report.rendererCount == 0 || report.slotCount == 0)
+                    throw new InvalidDataException("Yvonne model contains no renderable material slots.");
+                if (report.unmatchedMaterialSlots.Length != 0)
+                    throw new InvalidDataException("Yvonne material slots are unmatched: " + string.Join(", ", report.unmatchedMaterialSlots));
+
+                var animator = actor.GetComponent<Animator>() ?? actor.AddComponent<Animator>();
+                animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                var entries = ReadMotions(actor, report);
+                report.totalMotionCount = entries.Count;
+                report.boundMotionCount = entries.Count(e => e.IsPlayable);
+                if (report.boundMotionCount == 0) throw new InvalidDataException("No staged Yvonne motion binds to the imported hierarchy.");
+
+                var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
+                if (controller == null) controller = AnimatorController.CreateAnimatorControllerAtPath(ControllerPath);
+                var machine = controller.layers[0].stateMachine;
+                foreach (var entry in entries.Where(e => e.IsPlayable))
+                {
+                    var state = machine.states.FirstOrDefault(s => s.state.name == entry.clip.name).state;
+                    if (state == null) state = machine.AddState(entry.clip.name);
+                    state.motion = entry.clip;
+                    state.writeDefaultValues = true;
+                }
+                var defaultEntry = entries.FirstOrDefault(e => e.id.IndexOf("overview_start_loop", StringComparison.OrdinalIgnoreCase) >= 0)
+                    ?? entries.FirstOrDefault(e => e.loop);
+                if (defaultEntry != null)
+                {
+                    var state = machine.states.FirstOrDefault(s => s.state.name == defaultEntry.clip.name).state;
+                    if (state != null) machine.defaultState = state;
+                }
+                EditorUtility.SetDirty(controller);
+                report.controllerPublished = true;
+
+                var avatar = AvatarBuilder.BuildGenericAvatar(actor, "");
+                report.avatarValid = avatar != null && avatar.isValid;
+                if (!report.avatarValid) throw new InvalidDataException("Yvonne hierarchy did not produce a valid Generic Avatar.");
+                string avatarPath = Root + "/YvonneFormalAvatar.asset";
+                if (AssetDatabase.LoadAssetAtPath<Avatar>(avatarPath) != null) AssetDatabase.DeleteAsset(avatarPath);
+                avatar.name = "Yvonne original hierarchy Generic";
+                AssetDatabase.CreateAsset(avatar, avatarPath);
+                animator.avatar = avatar;
+                animator.runtimeAnimatorController = controller;
+                animator.applyRootMotion = false;
+
+                PrefabUtility.SaveAsPrefabAsset(actor, PrefabPath);
+                report.prefabPublished = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath) != null;
+                Object.DestroyImmediate(actor);
+
+                var profile = AssetDatabase.LoadAssetAtPath<EndfieldCharacterDefinition>(ProfilePath);
+                if (profile == null)
+                {
+                    EnsureDirectory(ProfilePath);
+                    profile = ScriptableObject.CreateInstance<EndfieldCharacterDefinition>();
+                    AssetDatabase.CreateAsset(profile, ProfilePath);
+                }
+                profile.characterId = "chr_0017_yvonne";
+                profile.displayName = "伊冯 / Yvonne";
+                profile.height = 1.7f;
+                profile.sourceEvidence = "Formal local Yvonne model import; fourteen audited material records, 40 exported textures and staged original motions. " + report.boundary;
+                profile.motions = entries.Where(e => e.IsPlayable).OrderBy(e => e.category).ThenBy(e => e.id).ToArray();
+                EditorUtility.SetDirty(profile);
+                AssetDatabase.SaveAssets();
+                report.profilePublished = true;
+                report.passed = report.modelImported && report.shaderAvailable && report.materialsPublished
+                    && report.prefabPublished && report.profilePublished && report.controllerPublished
+                    && report.avatarValid && report.boundMotionCount > 0;
+            }
+            catch (Exception error)
+            {
+                report.error = error.ToString();
+                Debug.LogException(error);
+            }
+            Directory.CreateDirectory(Path.GetDirectoryName(ReportPath));
+            File.WriteAllText(ReportPath, JsonUtility.ToJson(report, true));
+            Debug.Log((report.passed ? "ZMD_YVONNE_FORMAL_IMPORT_OK" : "ZMD_YVONNE_FORMAL_IMPORT_REJECTED")
+                + " materials=" + report.targetMaterialCount + " motions=" + report.boundMotionCount + "/" + report.totalMotionCount + " report=" + ReportPath);
+            if (Application.isBatchMode) EditorApplication.Exit(report.passed ? 0 : 1);
+        }
+
+        static void ApplyMaterial(MaterialRecord source, Material target)
+        {
+            int type = MaterialType(source.name);
+            SetFloat(target, "_MaterialType", type);
+            SetFloat(target, "_IsFace", type == 2 ? 1 : 0);
+            SetFloat(target, "_IsSkin", type == 0 || type == 2 ? 1 : 0);
+            SetFloat(target, "_NativeIllumination", 0);
+            SetFloat(target, "_OverlayNative", 0);
+            SetFloat(target, "_ReceiveShadows", source.name.IndexOf("Overlay", StringComparison.OrdinalIgnoreCase) >= 0 ? 0 : 1);
+            foreach (var slot in source.texture_slots ?? Array.Empty<TextureSlot>())
+            {
+                if (slot == null || string.IsNullOrWhiteSpace(slot.texture_name)) continue;
+                string path = FindTexture(slot.texture_name);
+                var texture = path == null ? null : AssetDatabase.LoadAssetAtPath<Texture>(path);
+                if (texture == null) continue;
+                string destination = DestinationForSlot(type, slot.slot);
+                if (destination != null && target.HasProperty(destination)) target.SetTexture(destination, texture);
+            }
+            SetFloat(target, "_UseDiffRamp", target.GetTexture("_DiffRampMap") != null ? 1 : 0);
+            SetFloat(target, "_UseSpecRamp", target.GetTexture("_SpecRampMap") != null ? 1 : 0);
+            SetFloat(target, "_UseBumpMap", target.GetTexture("_BumpMap") != null ? 1 : 0);
+            if (type == 3) SetFloat(target, "_UseSpecBumpMap", target.GetTexture("_BumpMap") != null ? 1 : 0);
+            if (type == 4) SetFloat(target, "_EyeNative", 0);
+            if (type == 5) SetFloat(target, "_OverlayNative", 0);
+        }
+
+        static string DestinationForSlot(int type, string source)
+        {
+            if (string.IsNullOrWhiteSpace(source)) return null;
+            switch (source)
+            {
+                case "_BaseMap": case "_MainTex": return "_BaseMap";
+                case "_BumpMap": case "_SplitNormalMap": return "_BumpMap";
+                case "_DiffRampMap": return "_DiffRampMap";
+                case "_SpecRampMap": return "_SpecRampMap";
+                case "_ShadowLutTex": return type == 0 || type == 2 ? "_SkinShadowLUT" : "_DiffRampMap";
+                case "_SDFLightmap": return "_SDFLightmap";
+                case "_SDFMask": return "_SDFMask";
+                case "_HighlightMap": return "_FaceLipMap";
+                case "_EmotionMap": return "_EmotionMap";
+                case "_MatcapTex": return "_EyeMatcap";
+                case "_LineMap": return "_HairLineMap";
+                case "_StrokeMap": return "_HairStrokeMap";
+                case "_MetallicGlossMap": return "_PackedMap";
+                case "_OutlineMask": return "_OutlineMask";
+                case "_EmissionMap": return "_EmissionMap";
+                default: return null;
+            }
+        }
+
+        static void BindMaterials(GameObject root, Dictionary<string, Material> materials, List<string> log, Report report)
+        {
+            var unmatched = new List<string>();
+            foreach (var renderer in root.GetComponentsInChildren<Renderer>(true))
+            {
+                var slots = renderer.sharedMaterials ?? Array.Empty<Material>();
+                var replacement = new Material[slots.Length];
+                for (int i = 0; i < slots.Length; i++)
+                {
+                    string source = slots[i] == null ? "" : slots[i].name;
+                    string key = ResolveAlias(source, materials);
+                    if (key == null) unmatched.Add(renderer.name + "[" + i + "]=" + source);
+                    replacement[i] = key == null ? slots[i] : materials[key];
+                    log.Add(renderer.name + "[" + i + "]=" + (replacement[i] == null ? "<null>" : replacement[i].name));
+                }
+                renderer.sharedMaterials = replacement;
+                report.slotCount += replacement.Length;
+                if (sourceIsVfx(slots)) renderer.enabled = false;
+            }
+            report.unmatchedMaterialSlots = unmatched.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        }
+
+        static bool sourceIsVfx(Material[] slots) => slots.Any(m => m != null && m.name.IndexOf("_fx_", StringComparison.OrdinalIgnoreCase) >= 0);
+
+        static string ResolveAlias(string source, Dictionary<string, Material> materials)
+        {
+            if (string.IsNullOrWhiteSpace(source)) return null;
+            string normalized = source.Split('.')[0];
+            if (normalized.StartsWith("M_eyewhiteshadow_common_", StringComparison.OrdinalIgnoreCase)) return Find(materials, "M_eyewhiteshadow_common_01");
+            if (normalized.StartsWith("M_eyeshadow_common_", StringComparison.OrdinalIgnoreCase)) return Find(materials, "M_eyeshadow_common_02");
+            if (normalized.StartsWith("M_hairshadow_common_", StringComparison.OrdinalIgnoreCase)) return Find(materials, "M_hairshadow_common_03");
+            if (normalized.StartsWith("M_fx_yvonne_", StringComparison.OrdinalIgnoreCase)) return Find(materials, "M_fx_yvonne_toppotential_01");
+            if (!normalized.StartsWith("M_actor_yvonne_", StringComparison.OrdinalIgnoreCase)) return null;
+            string semantic = normalized.Substring("M_actor_yvonne_".Length);
+            if (semantic.StartsWith("body_", StringComparison.OrdinalIgnoreCase)) return Find(materials, "M_actor_yvonne_body_01");
+            if (semantic.StartsWith("brow_", StringComparison.OrdinalIgnoreCase)) return Find(materials, "M_actor_yvonne_brow_01");
+            if (semantic.StartsWith("face_", StringComparison.OrdinalIgnoreCase)) return Find(materials, "M_actor_yvonne_face_01");
+            if (semantic.StartsWith("hair_", StringComparison.OrdinalIgnoreCase)
+                || semantic.StartsWith("hairt_", StringComparison.OrdinalIgnoreCase)) return Find(materials, "M_actor_yvonne_hair_01");
+            if (semantic.StartsWith("iris_", StringComparison.OrdinalIgnoreCase)) return Find(materials, "M_actor_yvonne_iris_01");
+            if (semantic.StartsWith("cloth_", StringComparison.OrdinalIgnoreCase)) return Find(materials, "M_actor_yvonne_" + semantic);
+            return null;
+        }
+
+        static string Find(Dictionary<string, Material> materials, string name) => materials.ContainsKey(name) ? name : null;
+        static int MaterialType(string name)
+        {
+            if (name.IndexOf("Overlay", StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("shadow_common", StringComparison.OrdinalIgnoreCase) >= 0) return 5;
+            if (name.IndexOf("hair", StringComparison.OrdinalIgnoreCase) >= 0) return 3;
+            if (name.IndexOf("face", StringComparison.OrdinalIgnoreCase) >= 0) return 2;
+            if (name.IndexOf("iris", StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("brow", StringComparison.OrdinalIgnoreCase) >= 0) return 4;
+            if (name.IndexOf("body", StringComparison.OrdinalIgnoreCase) >= 0) return 0;
+            return 1;
+        }
+        static void SetFloat(Material material, string property, float value) { if (material.HasProperty(property)) material.SetFloat(property, value); }
+        static string SafeName(string name) => name.Replace('/', '_').Replace('\\', '_');
+
+        static string FindTexture(string name)
+        {
+            string[] candidates = { TextureRoot + "/" + name, TextureRoot + "/" + name + ".png" };
+            foreach (string candidate in candidates) if (File.Exists(candidate)) return candidate;
+            string stem = Path.GetFileNameWithoutExtension(name);
+            return Directory.Exists(TextureRoot) ? Directory.GetFiles(TextureRoot, stem + ".*", SearchOption.TopDirectoryOnly)
+                .Select(path => path.Replace('\\', '/')).FirstOrDefault() : null;
+        }
+
+        static List<EndfieldMotionEntry> ReadMotions(GameObject actor, Report report)
+        {
+            var document = JsonUtility.FromJson<MotionDocument>(File.ReadAllText(MotionManifestPath));
+            if (document == null || document.motions == null) throw new InvalidDataException("Invalid Yvonne motion manifest.");
+            var paths = new HashSet<string>(actor.GetComponentsInChildren<Transform>(true).Select(t => AnimationUtility.CalculateTransformPath(t, actor.transform)), StringComparer.Ordinal);
+            var entries = new List<EndfieldMotionEntry>();
+            var failures = new List<string>();
+            foreach (var staged in document.motions)
+            {
+                if (staged == null || string.IsNullOrWhiteSpace(staged.asset)) { failures.Add("<null>"); continue; }
+                string assetPath = Root + "/" + staged.asset.Replace('\\', '/').TrimStart('/');
+                var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(assetPath);
+                if (clip == null) { failures.Add(assetPath + ": import failed"); continue; }
+                string[] missing = AnimationUtility.GetCurveBindings(clip).Where(b => b.type == typeof(Transform) && !paths.Contains(b.path)).Select(b => b.path).Distinct().Take(4).ToArray();
+                bool valid = clip.length > 0 && missing.Length == 0;
+                if (!valid) failures.Add(Path.GetFileName(assetPath) + ": " + string.Join(",", missing));
+                entries.Add(new EndfieldMotionEntry { id = staged.name, displayName = DisplayName(staged.name), category = Category(staged.name), source = assetPath, provenance = "Local staged original Yvonne animation", bindingStatus = valid ? "verified: hierarchy path audit passed; native features remain separate" : "rejected: hierarchy path audit failed", clip = valid ? clip : null, loop = IsLoop(staged.name) });
+            }
+            report.motionBindingFailures = failures.ToArray();
+            return entries;
+        }
+        static string Category(string name) { if (name.IndexOf("uiteam", StringComparison.OrdinalIgnoreCase) >= 0) return "Team"; if (name.IndexOf("gacha", StringComparison.OrdinalIgnoreCase) >= 0) return "Gacha"; if (name.IndexOf("relax", StringComparison.OrdinalIgnoreCase) >= 0) return "Relax"; if (name.IndexOf("skill", StringComparison.OrdinalIgnoreCase) >= 0) return "Skill"; if (name.IndexOf("weapon", StringComparison.OrdinalIgnoreCase) >= 0) return "Weapon"; if (name.IndexOf("equip", StringComparison.OrdinalIgnoreCase) >= 0) return "Equipment"; return "Overview"; }
+        static bool IsLoop(string name) => name.IndexOf("loop", StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("idle", StringComparison.OrdinalIgnoreCase) >= 0;
+        static string DisplayName(string name) => (name ?? "Yvonne motion").Replace("A_actor_yvonne_", "").Replace('_', ' ');
+        static void EnsureDirectory(string path) { string dir = Path.GetDirectoryName(path)?.Replace('\\', '/'); if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir)) Directory.CreateDirectory(dir); }
+    }
+}
