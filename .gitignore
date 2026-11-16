@@ -84,3 +84,6 @@ _Release/fuzz-validation/
 
 # Python tool bytecode is generated locally, never a package source artifact.
 __pycache__/
+
+# Root-level local validation logs are disposable and never package evidence.
+/TestResults/

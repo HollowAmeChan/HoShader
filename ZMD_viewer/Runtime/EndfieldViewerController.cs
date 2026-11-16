@@ -84,7 +84,10 @@ namespace HoShader.ZMD.Viewer
             if (started && previous?.controls != null && Motion?.clip != null)
                 playbackStates[previous] = new PlaybackState { motion = Motion.id, time = NormalizedTime,
                     speed = previous.controls.playbackSpeed, paused = previous.controls.paused, loop = loop };
-            if (previous?.root != null)
+            // SelectCharacter is also used by editor checks before Start. Clear
+            // the old actor whenever the target differs, regardless of runtime
+            // UI initialization state.
+            if (previous?.root != null && previous != characters[index])
                 previous.root.GetComponent<EndfieldEffectTimeline>()?.ClearForCharacterSwitch();
             selectedCharacter = index;
             var actor = Character;
@@ -118,6 +121,7 @@ namespace HoShader.ZMD.Viewer
                 category.choices = new[] { "All" }.Concat(actor.definition.motions.Select(m => m.category).Distinct().OrderBy(s => s)).ToList();
                 category.SetValueWithoutNotify("All");
             }
+            RefreshFxVariant();
             if (title != null) title.text = actor.definition.displayName;
             if (subtitle != null) subtitle.text = actor.definition.characterId + " / ORIGINAL MATERIALS";
             RebuildMotionList();
@@ -318,19 +322,15 @@ namespace HoShader.ZMD.Viewer
             search.RegisterValueChangedCallback(e => { filter = e.newValue; RebuildMotionList(); }); sidebar.Add(search);
             category = new DropdownField("Category", new System.Collections.Generic.List<string> { "All" }, 0);
             category.RegisterValueChangedCallback(e => { group = e.newValue; RebuildMotionList(); }); sidebar.Add(category);
-            var effectTimeline = Character?.root?.GetComponent<EndfieldEffectTimeline>();
-            if (effectTimeline != null && effectTimeline.VariantIds.Length > 1)
+            fxVariant = new DropdownField("FX Variant", new System.Collections.Generic.List<string> { "Unavailable" }, 0) { name = "fx-variant" };
+            fxVariant.RegisterValueChangedCallback(e =>
             {
-                fxVariant = new DropdownField("FX Variant", effectTimeline.VariantIds.ToList(), 0) { name = "fx-variant" };
-                fxVariant.RegisterValueChangedCallback(e =>
-                {
-                    var current = Character?.root?.GetComponent<EndfieldEffectTimeline>();
-                    if (current == null) return;
-                    int variant = Array.IndexOf(current.VariantIds, e.newValue);
-                    if (variant >= 0) current.SetVariant(variant);
-                });
-                sidebar.Add(fxVariant);
-            }
+                var current = Character?.root?.GetComponent<EndfieldEffectTimeline>();
+                if (current == null) return;
+                int variant = Array.IndexOf(current.VariantIds, e.newValue);
+                if (variant >= 0) current.SetVariant(variant);
+            });
+            sidebar.Add(fxVariant);
             countLabel = new Label("") { name = "motion-count" }; sidebar.Add(countLabel);
             var scroll = new ScrollView(ScrollViewMode.Vertical) { name = "motion-scroll" }; sidebar.Add(scroll); list = scroll.contentContainer;
 
@@ -452,6 +452,25 @@ namespace HoShader.ZMD.Viewer
                 }
                 item.Value.SetEnabled(available); item.Value.SetValueWithoutNotify(value);
             }
+        }
+
+        void RefreshFxVariant()
+        {
+            if (fxVariant == null) return;
+            var timeline = Character?.root?.GetComponent<EndfieldEffectTimeline>();
+            var ids = timeline?.VariantIds ?? Array.Empty<string>();
+            fxVariant.choices = ids.Length > 0 ? ids.ToList() : new System.Collections.Generic.List<string> { "Unavailable" };
+            bool available = ids.Length > 1;
+            fxVariant.SetEnabled(available);
+            fxVariant.style.display = available ? DisplayStyle.Flex : DisplayStyle.None;
+            if (!available) return;
+            int selected = 0;
+            if (timeline.cues != null)
+            {
+                int active = Array.FindIndex(timeline.cues, cue => cue != null && cue.previewEnabled);
+                if (active >= 0 && active < ids.Length) selected = active;
+            }
+            fxVariant.SetValueWithoutNotify(ids[selected]);
         }
 
         static VisualElement Row(VisualElement parent) { var row = new VisualElement(); row.AddToClassList("row"); parent.Add(row); return row; }

@@ -52,9 +52,19 @@ namespace HoShader.ZMD.Viewer
 
         public bool SetVariant(int index)
         {
-            if (cues == null || index < 0 || index >= cues.Length) return false;
-            for (int i = 0; i < cues.Length; i++) cues[i].previewEnabled = i == index;
-            return Prepare();
+            if (cues == null || index < 0 || index >= cues.Length || cues[index] == null) return false;
+            int previous = -1;
+            for (int i = 0; i < cues.Length; i++)
+                if (cues[i] != null && cues[i].previewEnabled) { previous = i; break; }
+            for (int i = 0; i < cues.Length; i++)
+                if (cues[i] != null) cues[i].previewEnabled = i == index;
+            if (Prepare()) return true;
+            // A rejected variant must not leave the actor with an empty or
+            // partially prepared timeline. Restore the last known-good cue.
+            for (int i = 0; i < cues.Length; i++)
+                if (cues[i] != null) cues[i].previewEnabled = i == previous;
+            Prepare();
+            return false;
         }
 
         static readonly int EffectTime = Shader.PropertyToID("_EffectTime");
@@ -104,7 +114,15 @@ namespace HoShader.ZMD.Viewer
         public void ClearForCharacterSwitch()
         {
             ReleasePlaybacks();
+            // Stop also handles prepared roots, but a cue can be unprepared
+            // after a failed variant switch or external scene edit. Disable
+            // every authored root so a hidden actor cannot leak FX into the
+            // next character selection.
+            if (cues != null)
+                foreach (var cue in cues)
+                    if (cue?.root != null) cue.root.SetActive(false);
             initialized = false;
+            previousState = 0;
             previousNormalized = -1;
             ActiveCueCount = ActiveParticleCount = 0;
         }
@@ -160,9 +178,9 @@ namespace HoShader.ZMD.Viewer
             }
             foreach (var cue in cues)
             {
-                if (!cue.previewEnabled)
+                if (cue == null || !cue.previewEnabled)
                 {
-                    if (cue.root != null) cue.root.SetActive(false);
+                    if (cue?.root != null) cue.root.SetActive(false);
                     continue;
                 }
                 var transforms = cue.root.GetComponentsInChildren<Transform>(true);
