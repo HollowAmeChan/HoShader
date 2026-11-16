@@ -25,6 +25,8 @@ namespace HoShader.ZMD.Viewer
             public AnimationClip effectClip;
             [Min(0)] public float delay;
             [Min(.0001f)] public float duration;
+            [Tooltip("Map non-looping Animator normalized time to the audited effect duration.")]
+            public bool normalizedMotionClock;
             public float shaderTimeOffset;
             [TextArea] public string sourceEvidence;
             [TextArea] public string attachmentEvidence;
@@ -174,7 +176,8 @@ namespace HoShader.ZMD.Viewer
             {
                 var cue = playback.cue;
                 if (state.fullPathHash != playback.stateHash) { Stop(playback); continue; }
-                float motionTime = (cue.motion.isLooping ? Mathf.Repeat(normalized, 1) : Mathf.Clamp01(normalized)) * cue.motion.length;
+                float motionProgress = cue.motion.isLooping ? Mathf.Repeat(normalized, 1) : Mathf.Clamp01(normalized);
+                float motionTime = cue.normalizedMotionClock ? motionProgress * cue.duration : motionProgress * cue.motion.length;
                 float effectTime = motionTime - cue.delay;
                 if (effectTime < 0 || effectTime >= cue.duration) { Stop(playback); continue; }
                 if (!Evaluate(playback, effectTime, reset))

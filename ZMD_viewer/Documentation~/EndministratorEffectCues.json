@@ -1,0 +1,43 @@
+{
+  "schema": "zmd-endministrator-effect-cues-v1",
+  "characterId": "chr_0003_endminf",
+  "sourceBuild": "20261016_66da2b09",
+  "evidencePath": "D:/ZMD_unpack/work/viewer_endminf_20261116/effect-source-audit-20261116a/",
+  "evidenceSha256": "2D230376E24B8A0CD81A070856AF8ECB89F7A614B0E5BB0CD16AB6980DEEDB6C",
+  "roots": {
+    "overview": {
+      "name": "P_actor_endminf_ui_overview_01_effect",
+      "nodes": 43,
+      "particleSystems": 31,
+      "particleRenderers": 31,
+      "meshRenderers": 3,
+      "animators": 2,
+      "effectAnimation": {
+        "start": "P_actor_endminf_ui_overview_01",
+        "loop": null,
+        "end": null
+      }
+    },
+    "relaxSp2": {
+      "name": "P_fxbat_endminf_relax_sp_03",
+      "nodes": 26,
+      "particleSystems": 21,
+      "particleRenderers": 21,
+      "meshRenderers": 1,
+      "animators": 2
+    }
+  },
+  "cues": [
+    { "previewState": "Base Layer.Overview.FromOveview", "effectNames": ["P_fxui_endminm003_overview_01", "P_fxui_endminm003_overview_02", "P_fxui_endminm003_overview_03", "P_fxui_endminm003_overview_04"], "mountPoint": "", "stationary": true, "followRotation": true, "finishWhenExit": true, "finishWhenTransition": false, "status": "source-audited-staging-required" },
+    { "previewState": "Base Layer.Relax.SP2", "effectNames": ["P_fxbat_endminf_relax_sp_03_ui"], "mountPoint": "", "stationary": true, "followRotation": true, "finishWhenExit": true, "finishWhenTransition": false, "status": "source-audited-staging-required" },
+    { "previewState": "Base Layer.Weapon.FromOverview", "effectNames": ["P_fxui_wpn_overview_start_01"], "mountPoint": "wep_L", "stationary": false, "followRotation": true, "finishWhenExit": false, "finishWhenTransition": false, "status": "weapon-interface-only" },
+    { "previewState": "Base Layer.Overview.FromWeapon", "effectNames": ["P_fxui_wpn_overview_end_01"], "mountPoint": "wep_L", "stationary": false, "followRotation": true, "finishWhenExit": true, "finishWhenTransition": false, "status": "weapon-interface-only" },
+    { "previewState": "Base Layer.Weapon.FromEquip", "effectNames": ["P_fxui_wpn_overview_start_01"], "mountPoint": "wep_L", "stationary": false, "followRotation": true, "finishWhenExit": false, "finishWhenTransition": false, "status": "weapon-interface-only" },
+    { "previewState": "Base Layer.Equip.FromWeapon", "effectNames": ["P_fxui_wpn_overview_fromEquip_end_01"], "mountPoint": "wep_L", "stationary": false, "followRotation": true, "finishWhenExit": false, "finishWhenTransition": false, "status": "weapon-interface-only" }
+  ],
+  "boundaries": [
+    "Effect roots are not permanent actor children.",
+    "Original spawn timing, PPtr closure, shader time phase and imported attachment basis remain unverified.",
+    "No final render parity is claimed by this source audit."
+  ]
+}
