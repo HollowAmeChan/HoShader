@@ -50,6 +50,13 @@ namespace HoShader.ZMD.Viewer.Editor
                 if (prefab == null || definition == null || definition.characterId != "chr_0016_laevat")
                     throw new InvalidDataException("Import the Laevatain formal actor candidate before scene registration.");
                 var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+                // Opening the large saved preview scene can unload editor-only
+                // asset references held before the scene load. Resolve the
+                // formal assets again before instantiating or assigning them.
+                prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
+                definition = AssetDatabase.LoadAssetAtPath<EndfieldCharacterDefinition>(ProfilePath);
+                if (prefab == null || definition == null || definition.characterId != "chr_0016_laevat")
+                    throw new InvalidDataException("Laevatain formal assets were unloaded while opening the preview scene.");
                 var viewer = Object.FindFirstObjectByType<EndfieldViewerController>();
                 if (viewer == null) throw new InvalidDataException("The saved Endfield viewer is absent.");
                 var existingIndex = viewer.characters == null ? -1 : Array.FindIndex(viewer.characters,
@@ -59,13 +66,21 @@ namespace HoShader.ZMD.Viewer.Editor
                 {
                     registered = viewer.characters[existingIndex];
                     registered.root.SetActive(true);
+                    // Repair an older scene registration whose asset reference
+                    // was written before the formal profile existed.
+                    registered.definition = definition;
+                    var existingAnimator = registered.root.GetComponentInChildren<Animator>(true);
+                    if (existingAnimator != null) registered.animator = existingAnimator;
+                    if (registered.controls != null) registered.controls.animator = registered.animator;
                 }
                 else
                 {
                     var actor = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
                     actor.name = "Laevatain material preview actor";
                     actor.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
-                    var animator = actor.GetComponent<Animator>();
+                    // The formal FBX may keep its playable Animator below an
+                    // imported wrapper root; retain that exact playback root.
+                    var animator = actor.GetComponentInChildren<Animator>(true);
                     if (animator == null || animator.runtimeAnimatorController == null)
                         throw new InvalidDataException("Laevatain prefab has no Animator controller.");
                     var baseline = viewer.characters.FirstOrDefault(c => c?.definition != null && c.definition.characterId == "chr_0003_endminf");

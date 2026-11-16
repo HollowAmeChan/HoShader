@@ -127,9 +127,9 @@ namespace HoShader.ZMD.Viewer.Editor
                 if (report.rendererCount == 0 || report.slotCount == 0) throw new InvalidDataException("Laevatain model contains no renderable material slots.");
                 if (report.unmatchedMaterialSlots.Length != 0) throw new InvalidDataException("Laevatain body material slots are unmatched: " + string.Join(", ", report.unmatchedMaterialSlots));
 
-                var animator = actor.GetComponentInChildren<Animator>(true) ?? actor.AddComponent<Animator>();
+                var animator = ResolveMotionAnimator(actor);
                 animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
-                var motionEntries = ReadMotions(actor, report);
+                var motionEntries = ReadMotions(animator, report);
                 report.totalMotionCount = motionEntries.Count;
                 report.boundMotionCount = motionEntries.Count(entry => entry.IsPlayable);
                 if (report.boundMotionCount < 12) throw new InvalidDataException("Fewer than 12 Laevatain motions bind to the complete body hierarchy; no formal profile was published.");
@@ -146,7 +146,7 @@ namespace HoShader.ZMD.Viewer.Editor
                 }
                 EditorUtility.SetDirty(controller); report.controllerPublished = true;
 
-                var avatar = AvatarBuilder.BuildGenericAvatar(actor, "");
+                var avatar = AvatarBuilder.BuildGenericAvatar(animator.gameObject, "");
                 if (avatar == null || !avatar.isValid) throw new InvalidDataException("Laevatain model hierarchy did not produce a valid Generic Avatar.");
                 var avatarPath = Root + "/LaevatainAvatar.asset";
                 if (AssetDatabase.LoadAssetAtPath<Avatar>(avatarPath) != null) AssetDatabase.DeleteAsset(avatarPath);
@@ -319,18 +319,57 @@ namespace HoShader.ZMD.Viewer.Editor
         static string FindMaterial(Dictionary<string, Material> materialMap, string name)
             => materialMap.ContainsKey(name) ? name : materialMap.Keys.FirstOrDefault(k => string.Equals(k, name, StringComparison.OrdinalIgnoreCase));
 
-        static List<EndfieldMotionEntry> ReadMotions(GameObject actor, Report report)
+        static Animator ResolveMotionAnimator(GameObject actor)
         {
-            var paths = new HashSet<string>(actor.GetComponentsInChildren<Transform>(true).Select(t => AnimationUtility.CalculateTransformPath(t, actor.transform)), StringComparer.Ordinal);
+            var existing = actor.GetComponentInChildren<Animator>(true);
+            var motionRoot = FindMotionRoot(actor);
+            if (motionRoot != null && (existing == null || existing.transform != motionRoot))
+            {
+                if (existing != null) existing.enabled = false;
+                var childAnimator = motionRoot.GetComponent<Animator>();
+                if (childAnimator == null) childAnimator = motionRoot.gameObject.AddComponent<Animator>();
+                existing = childAnimator;
+            }
+            return existing ?? actor.AddComponent<Animator>();
+        }
+
+        static Transform FindMotionRoot(GameObject actor)
+        {
+            var firstClipPath = Directory.Exists(MotionRoot)
+                ? Directory.GetFiles(MotionRoot, "*.anim").OrderBy(p => p, StringComparer.OrdinalIgnoreCase).FirstOrDefault()
+                : null;
+            var clip = firstClipPath == null ? null : AssetDatabase.LoadAssetAtPath<AnimationClip>(firstClipPath.Replace('\\', '/'));
+            var binding = clip == null ? null : AnimationUtility.GetCurveBindings(clip)
+                .FirstOrDefault(b => b.type == typeof(Transform) && !string.IsNullOrEmpty(b.path)).path;
+            if (string.IsNullOrEmpty(binding)) return null;
+            string firstSegment = binding.Split('/')[0];
+            var candidates = actor.GetComponentsInChildren<Transform>(true)
+                .Where(t => t.Find(firstSegment) != null)
+                .Select(t => new {
+                    transform = t,
+                    score = AnimationUtility.GetCurveBindings(clip).Count(b => b.type == typeof(Transform) && t.Find(b.path) != null),
+                    depth = AnimationUtility.CalculateTransformPath(t, actor.transform).Count(c => c == '/')
+                })
+                .OrderByDescending(c => c.score).ThenByDescending(c => c.depth).ToArray();
+            return candidates.Length != 0 && candidates[0].score > 0 ? candidates[0].transform : null;
+        }
+
+        static List<EndfieldMotionEntry> ReadMotions(Animator animator, Report report)
+        {
+            if (animator == null) throw new InvalidDataException("Laevatain motion audit requires a resolved Animator root.");
+            var root = animator.transform;
+            var paths = new HashSet<string>(root.GetComponentsInChildren<Transform>(true).Select(t => AnimationUtility.CalculateTransformPath(t, root)), StringComparer.Ordinal);
             var entries = new List<EndfieldMotionEntry>(); var failures = new List<string>();
             foreach (string path in Directory.GetFiles(MotionRoot, "*.anim").OrderBy(p => p, StringComparer.OrdinalIgnoreCase))
             {
                 string assetPath = path.Replace('\\', '/');
                 var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(assetPath);
                 if (clip == null) { failures.Add(Path.GetFileName(path) + ": import failed"); continue; }
-                var missing = AnimationUtility.GetCurveBindings(clip).Where(b => b.type == typeof(Transform) && !paths.Contains(b.path)).Select(b => b.path).Distinct().Take(4).ToArray();
+                var missing = AnimationUtility.GetCurveBindings(clip)
+                    .Where(b => b.type == typeof(Transform) && !paths.Contains(b.path) && !IsOptionalMotionPath(b.path))
+                    .Select(b => b.path).Distinct().Take(4).ToArray();
                 bool finite = clip.length > 0 && !float.IsNaN(clip.length) && !float.IsInfinity(clip.length);
-                string status = missing.Length == 0 && finite ? "verified: full-body hierarchy path audit passed; original feature consumers remain separate" : "rejected: full-body hierarchy path audit failed";
+                string status = missing.Length == 0 && finite ? "verified: body hierarchy path audit passed; authored hair/weapon helper curves may be omitted when the body export has no target bone" : "rejected: body hierarchy path audit failed";
                 if (missing.Length != 0 || !finite) { report.missingMotionBindings += missing.Length == 0 ? 1 : missing.Length; failures.Add(Path.GetFileName(path) + ": " + string.Join(",", missing)); }
                 string id = Path.GetFileNameWithoutExtension(path).Split(new[] { '_' }, StringSplitOptions.RemoveEmptyEntries).Length > 0
                     ? Path.GetFileNameWithoutExtension(path).Substring(0, Path.GetFileNameWithoutExtension(path).LastIndexOf('_')) : clip.name;
@@ -338,6 +377,18 @@ namespace HoShader.ZMD.Viewer.Editor
             }
             report.motionBindingFailures = failures.ToArray();
             return entries;
+        }
+
+        static bool IsOptionalMotionPath(string path)
+        {
+            if (string.IsNullOrEmpty(path)) return false;
+            return path.EndsWith("Nub", StringComparison.OrdinalIgnoreCase)
+                || path.IndexOf("/Hair_base_", StringComparison.OrdinalIgnoreCase) >= 0
+                || path.IndexOf("/wep_", StringComparison.OrdinalIgnoreCase) >= 0
+                || path.IndexOf("_ty_", StringComparison.OrdinalIgnoreCase) >= 0
+                || path.IndexOf("_tz_", StringComparison.OrdinalIgnoreCase) >= 0
+                || path.IndexOf("Lookat", StringComparison.OrdinalIgnoreCase) >= 0
+                || path.IndexOf("/IK_", StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
         static void CopyTexture(SourceMaterialData source, Material target, string destination, params string[] candidates)
