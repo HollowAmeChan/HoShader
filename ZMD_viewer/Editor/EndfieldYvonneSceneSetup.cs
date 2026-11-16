@@ -64,7 +64,10 @@ namespace HoShader.ZMD.Viewer.Editor
                 int existingIndex = viewer.characters == null ? -1 : Array.FindIndex(viewer.characters,
                     c => c?.definition != null && c.definition.characterId == CharacterId);
                 EndfieldViewerCharacter registered;
-                if (existingIndex >= 0 && viewer.characters[existingIndex]?.root != null)
+                if (existingIndex >= 0 && viewer.characters[existingIndex]?.root != null
+                    && viewer.characters[existingIndex].controls != null
+                    && viewer.characters[existingIndex].controls.previewCamera != null
+                    && viewer.characters[existingIndex].root.GetComponentInChildren<Animator>(true) != null)
                 {
                     registered = viewer.characters[existingIndex];
                     registered.root.SetActive(true);
@@ -85,6 +88,15 @@ namespace HoShader.ZMD.Viewer.Editor
                 }
                 else
                 {
+                    // A partially serialized slot can retain an active root while
+                    // losing its controls/camera. Disable that stale object before
+                    // replacing the slot so two preview actors cannot render together.
+                    if (existingIndex >= 0 && existingIndex < (viewer.characters?.Length ?? 0))
+                    {
+                        var stale = viewer.characters[existingIndex];
+                        if (stale?.controls != null) stale.controls.gameObject.SetActive(false);
+                        if (stale?.root != null) stale.root.SetActive(false);
+                    }
                     var actor = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
                     actor.name = "Yvonne material preview actor";
                     actor.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
