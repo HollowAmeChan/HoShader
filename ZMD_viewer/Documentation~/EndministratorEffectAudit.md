@@ -2,8 +2,9 @@
 
 This is an offline source audit for `chr_0003_endminf`, not a claim of final
 render parity. **Current discovery result: all nine recovered state cues resolve
-to eight exact authored prefab roots; `missingRuntimeNames=[]`. No cue is staged
-or registered in the Viewer yet.** The source closure was read from build `20261016_66da2b09` with
+to eight exact authored prefab roots; `missingRuntimeNames=[]`. The formal Viewer
+now registers the exact `overview_03` and `overview_04` roots as mutually exclusive
+local cues; the remaining recovered states stay source-only interfaces.** The source closure was read from build `20261016_66da2b09` with
 `EndfieldPrefabEvidence` and kept outside the repository at:
 
 `D:/ZMD_unpack/work/viewer_endminf_20261116/effect-source-audit-20261116a/`
@@ -170,15 +171,20 @@ python ZMD_viewer/Tools~/audit_endministrator_effect_sources.py `
 
 The resulting v3 JSON retains 11 loaded roots: eight referenced by recovered
 body states and three related/unreferenced authored roots. All nine state cues
-resolve; both `missingCuePrefabs` and `missingRuntimeNames` are empty. Every root
-and cue remains explicitly `not-staged` / `viewerRegistered=false`.
+resolve; both `missingCuePrefabs` and `missingRuntimeNames` are empty. The JSON
+is an immutable offline inventory and therefore retains its source-level
+`not-staged` / `viewerRegistered=false` fields. The formal scene adapter is tracked
+separately in `ZMD_viewer/Editor/EndfieldEndministratorEffectSetup.cs` and stages
+only `overview_03` and `overview_04` after validating their exact prefab identities,
+19 native particle systems / renderers, source timing and the shared effect Feature.
 Relax.SP2 has `isStationaryPosition=0`;
 the initial prose/table incorrectly described it as stationary and is corrected.
 
 Next gates are generic/custom curve decoding, nested Animator scheduling,
 native particle/force-field/trail migration, LitEffect/VFXRefract and VFXBaseV2 variant review, then
-independent source-time/attachment binding and real Viewer/Player image checks.
-No Endministrator cue is registered yet.
+independent source-time/attachment binding and real Viewer/Player image checks. The
+installed pair is an explicit local adapter: original spawn-frame basis, global
+shader phase, custom post effects and the other recovered state cues remain open.
 
 ## Offline inputs for native migration
 

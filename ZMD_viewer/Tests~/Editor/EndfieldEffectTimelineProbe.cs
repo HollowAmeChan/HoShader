@@ -29,7 +29,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
         }
         [Serializable] sealed class Report
         {
-            public string schema = "endfield-effect-timeline-synthetic-probe-v1", utc, error;
+            public string schema = "endfield-effect-timeline-synthetic-probe-v2", utc, error;
             public bool passed;
             public string boundary = "Synthetic local-only particle/ownership/property-block adapter tests. This report is not source-game component import, source effect material parity or rendered VFX acceptance.";
             public string fixture = "An isolated unsaved preview scene and a temporary Unity AnimatorController with one generated two-second clip supply real Animator state/time APIs for adapter tests. The user's loaded scenes are not switched or saved. This is explicitly synthetic and is not the source character controller or an imported source-motion validation.";
@@ -301,7 +301,42 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                         return "Playback retains its prepared owned root while authoring references change; foreign object stays active.";
                     }
                 });
-                report.passed = report.cases.Count == 23 && report.cases.All(c => c.passed);
+                Check(report, "sparse_cues_are_safe", () => {
+                    using (var f = new Fixture(temporary, controller, motion))
+                    {
+                        f.timeline.cues = new[] { null, f.cue };
+                        f.Prepare();
+                        Require(f.timeline.VariantIds.Length == 2 && f.timeline.VariantIds[0] == "Effect", "Sparse cue labels were not stable.");
+                        Require(!f.timeline.SetVariant(0), "A null sparse cue was accepted as a variant.");
+                        Require(f.timeline.SetVariant(1) && f.timeline.cues[1].previewEnabled, "The valid sparse cue could not be selected.");
+                        return "Null cue entries are ignored by preparation and cannot be selected through the variant API.";
+                    }
+                });
+                Check(report, "rejected_variant_restores_previous", () => {
+                    using (var f = new Fixture(temporary, controller, motion))
+                    {
+                        f.Prepare();
+                        var rejectedRoot = f.NewObject("Rejected variant"); rejectedRoot.transform.SetParent(f.container.transform, false);
+                        var rejected = Cue(rejectedRoot, motion, null); rejected.nativeComponentsVerified = false;
+                        f.timeline.cues = new[] { f.cue, rejected };
+                        Require(!f.timeline.SetVariant(1), "An unverified variant was accepted.");
+                        Require(f.timeline.cues[0].previewEnabled && !f.timeline.cues[1].previewEnabled,
+                            "A rejected variant did not restore the last valid selection.");
+                        Require(f.timeline.Prepare(), "Restored valid variant did not prepare.");
+                        return "A failed variant switch restores the previous cue and leaves the timeline prepared.";
+                    }
+                });
+                Check(report, "character_switch_clears_unprepared_roots", () => {
+                    using (var f = new Fixture(temporary, controller, motion))
+                    {
+                        f.root.SetActive(true);
+                        f.timeline.ClearForCharacterSwitch();
+                        Require(!f.root.activeSelf && f.timeline.ActiveCueCount == 0 && f.timeline.ActiveParticleCount == 0,
+                            "Character switch cleanup left an unprepared cue root active.");
+                        return "Character switch cleanup disables authored roots even before a playback cache exists.";
+                    }
+                });
+                report.passed = report.cases.Count == 26 && report.cases.All(c => c.passed);
             }
             catch (Exception error) { report.error = error.ToString(); Debug.LogException(error); }
             finally

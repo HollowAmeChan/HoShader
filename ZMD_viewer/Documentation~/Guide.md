@@ -73,6 +73,11 @@ additive layer 在完整分层状态图实现前，不作为独立姿态加入�
 对应材质 / 特效证据，再建立正式角色合同。
 
 展示特效的原状态触发、PPtr、曲线与迁移流程见 [AnimationWorkflow](AnimationWorkflow.md#展示特效序列与原生粒子)。
+女管理员的正式场景目前只启用 `A_actor_endminf_ui_overview_start` 下的两个已审核变体：
+`P_fxui_endminm003_overview_03` 与 `P_fxui_endminm003_overview_04`。它们共享显式的
+actor-local effect container，进入动作时由 `EndfieldEffectTimeline` 选择一个 cue；UI
+切换变体失败会恢复上一有效选择，切换角色会清理全部 cue root。overview 之外的
+relax、weapon 和 overview_01 状态仍保留为接口，不能按名字自动挂接。
 四件 overview 特效是 start 状态的短时对象，不是 loop 永久附件。
 四个 overview 根已接入正式 Viewer 的 A_actor_seraph_ui_overview_start，由本地显式 cue 适配器驱动。身体动作长约 6.6 秒、原 FX 曲线长约 4.6667 秒、特效寿命 6 秒，三者分别处理，不拉伸时钟。原始 spawn-frame 挂接、Shader 时钟相位和自定义后处理仍有边界，不能把正常播放通过称为原游戏完整序列等价。派生 prefab、游戏载荷和图像证据均保留本地忽略目录。
 
