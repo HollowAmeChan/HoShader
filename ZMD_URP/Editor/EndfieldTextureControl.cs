@@ -93,18 +93,19 @@ namespace HoShader.ZMDURP.Editor
             string tooltip = slot.property + " ← " + string.Join(" / ", slot.originalProperties ?? Array.Empty<string>())
                 + "\n" + slot.Channels(english) + "\n" + slot.Sampling(english) + "\n" + slot.Notes(english);
             if (!string.IsNullOrEmpty(warning)) tooltip += "\n\n" + warning;
+            // Keep the registry dense: the expanded body carries long explanations.
             // A rect-based ObjectField keeps the texture thumbnail to one line.
-            Rect row = EndfieldInspectorUI.Row(ref visible, 22);
-            Rect arrow = new Rect(row.x, row.y + 2, 15, 18);
+            Rect row = EndfieldInspectorUI.Row(ref visible, 20);
+            Rect arrow = new Rect(row.x, row.y + 1, 15, 18);
             bool nextOpen = EditorGUI.Foldout(arrow, open, GUIContent.none);
             if (nextOpen != open) { if (nextOpen) expanded.Add(slot.id); else expanded.Remove(slot.id); open = nextOpen; }
-            Rect idRect = new Rect(row.x + 16, row.y + 2, 26, 18);
+            Rect idRect = new Rect(row.x + 16, row.y + 1, 26, 18);
             GUI.Label(idRect, new GUIContent(staged ? "●" : slot.id, staged ? T(english, "已暂存替换", "Staged replacement") : slot.property), EditorStyles.centeredGreyMiniLabel);
             float labelWidth = Mathf.Clamp(row.width * .37f, 75, 168);
-            Rect label = new Rect(idRect.xMax + 3, row.y + 2, labelWidth, 18);
+            Rect label = new Rect(idRect.xMax + 3, row.y + 1, labelWidth, 18);
             GUI.Label(label, new GUIContent(slot.Label(english), tooltip), EditorStyles.label);
-            Rect field = new Rect(label.xMax + 3, row.y + 2, Mathf.Max(25, row.xMax - label.xMax - 24), 18);
-            Rect info = new Rect(row.xMax - 18, row.y + 2, 18, 18);
+            Rect field = new Rect(label.xMax + 3, row.y + 1, Mathf.Max(25, row.xMax - label.xMax - 24), 18);
+            Rect info = new Rect(row.xMax - 18, row.y + 1, 18, 18);
             if (!string.IsNullOrEmpty(warning))
             {
                 GUIContent icon = EditorGUIUtility.IconContent("console.warnicon.sml");
