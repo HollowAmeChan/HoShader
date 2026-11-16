@@ -273,8 +273,7 @@ namespace HoShader.ZMD.Viewer.Editor
                 for (int i = 0; i < slots.Length; i++)
                 {
                     string sourceName = slots[i] != null ? slots[i].name : string.Empty;
-                    string key = materialMap.Keys.FirstOrDefault(name => sourceName.IndexOf(name, StringComparison.OrdinalIgnoreCase) >= 0
-                        || name.IndexOf(sourceName, StringComparison.OrdinalIgnoreCase) >= 0);
+                    string key = ResolveMaterialAlias(sourceName, materialMap);
                     if (key == null) unmatched.Add(root.name + "/" + renderer.name + "[" + i + "]=" + sourceName);
                     replacement[i] = key != null ? materialMap[key] : slots[i];
                     rendererBindings.Add(root.name + "/" + renderer.name + "[" + i + "]="
@@ -285,6 +284,40 @@ namespace HoShader.ZMD.Viewer.Editor
             }
             report.unmatchedMaterialSlots = unmatched.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
         }
+
+        // FBX preserves the authored renderer names while the audited source
+        // materials use compact semantic names. Unity can also append a
+        // numeric suffix when the same material is embedded in both FBXs, so
+        // substring matching alone is not a stable contract.
+        static string ResolveMaterialAlias(string sourceName, Dictionary<string, Material> materialMap)
+        {
+            if (string.IsNullOrWhiteSpace(sourceName)) return null;
+            string normalized = sourceName.Trim();
+            int suffix = normalized.IndexOf('.', StringComparison.Ordinal);
+            if (suffix >= 0) normalized = normalized.Substring(0, suffix);
+            normalized = normalized.Replace("browAlpha", "brow", StringComparison.OrdinalIgnoreCase)
+                .Replace("irisAlpha", "iris", StringComparison.OrdinalIgnoreCase);
+            if (normalized.StartsWith("M_eyeshadow_common_01", StringComparison.OrdinalIgnoreCase))
+                return FindMaterial(materialMap, "Lavaet_EyeShadow");
+            if (normalized.StartsWith("M_hairshadow_common_01", StringComparison.OrdinalIgnoreCase))
+                return FindMaterial(materialMap, "Lavaet_HairShadow");
+            if (!normalized.StartsWith("M_actor_laevat_", StringComparison.OrdinalIgnoreCase)) return null;
+            string semantic = normalized.Substring("M_actor_laevat_".Length);
+            if (semantic.StartsWith("body_", StringComparison.OrdinalIgnoreCase)) return FindMaterial(materialMap, "Lavaet_Body");
+            if (semantic.StartsWith("brow_", StringComparison.OrdinalIgnoreCase)) return FindMaterial(materialMap, "Lavaet_Brow");
+            if (semantic.StartsWith("face_", StringComparison.OrdinalIgnoreCase)) return FindMaterial(materialMap, "Lavaet_Face");
+            if (semantic.StartsWith("hair_", StringComparison.OrdinalIgnoreCase)) return FindMaterial(materialMap, "Lavaet_Hair");
+            if (semantic.StartsWith("iris_", StringComparison.OrdinalIgnoreCase)) return FindMaterial(materialMap, "Lavaet_Iris");
+            if (semantic.StartsWith("cloth_01", StringComparison.OrdinalIgnoreCase)) return FindMaterial(materialMap, "Lavaet_Cloth_01");
+            if (semantic.StartsWith("cloth_02", StringComparison.OrdinalIgnoreCase)) return FindMaterial(materialMap, "Lavaet_Cloth_02");
+            if (semantic.StartsWith("cloth_03", StringComparison.OrdinalIgnoreCase)) return FindMaterial(materialMap, "Lavaet_Cloth_03");
+            if (semantic.StartsWith("cloth_04", StringComparison.OrdinalIgnoreCase)) return FindMaterial(materialMap, "Lavaet_Cloth_05");
+            if (semantic.StartsWith("cloth_05", StringComparison.OrdinalIgnoreCase)) return FindMaterial(materialMap, "Lavaet_Cloth_05");
+            return null;
+        }
+
+        static string FindMaterial(Dictionary<string, Material> materialMap, string name)
+            => materialMap.ContainsKey(name) ? name : materialMap.Keys.FirstOrDefault(k => string.Equals(k, name, StringComparison.OrdinalIgnoreCase));
 
         static List<EndfieldMotionEntry> ReadMotions(GameObject actor, Report report)
         {
