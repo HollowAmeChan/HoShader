@@ -64,42 +64,20 @@ namespace HoShader.ZMD.Viewer.Editor
                 int existingIndex = viewer.characters == null ? -1 : Array.FindIndex(viewer.characters,
                     c => c?.definition != null && c.definition.characterId == CharacterId);
                 EndfieldViewerCharacter registered;
-                if (existingIndex >= 0 && viewer.characters[existingIndex]?.root != null
-                    && viewer.characters[existingIndex].controls != null
-                    && viewer.characters[existingIndex].controls.previewCamera != null
-                    && viewer.characters[existingIndex].root.GetComponentInChildren<Animator>(true) != null)
+                // Always rebuild the character root from the formal prefab. A
+                // previous scene can contain an unpacked or stale FBX instance;
+                // repairing only its serialized references leaves the old bind
+                // poses in place and produces the characteristic exploded mesh.
+                if (existingIndex >= 0 && existingIndex < (viewer.characters?.Length ?? 0))
                 {
-                    registered = viewer.characters[existingIndex];
-                    registered.root.SetActive(true);
-                    registered.definition = definition;
-                    var existingAnimator = registered.root.GetComponentInChildren<Animator>(true);
-                    if (existingAnimator != null) registered.animator = existingAnimator;
-                    if (registered.controls != null)
-                    {
-                        registered.controls.gameObject.SetActive(true);
-                        registered.controls.animator = registered.animator;
-                        registered.controls.clips = definition.motions?.Select(m => m?.clip).ToArray();
-                        registered.controls.cameraTarget = registered.root.transform;
-                        registered.controls.fullHeight = definition.height;
-                        registered.controls.externalInterface = true;
-                        registered.controls.showControls = false;
-                        if (registered.controls.previewCamera != null)
-                            registered.controls.previewCamera.gameObject.SetActive(true);
-                    }
-                    registered.materialPreviewOnly = true;
-                    registered.renderContractEvidence = "Complete local Yvonne body/material source import; independent preview camera only. Native capture feature contract is intentionally withheld.";
+                    var stale = viewer.characters[existingIndex];
+                    if (stale?.controls?.previewCamera != null) Object.DestroyImmediate(stale.controls.previewCamera.gameObject);
+                    if (stale?.controls != null) Object.DestroyImmediate(stale.controls.gameObject);
+                    if (stale?.root != null) Object.DestroyImmediate(stale.root);
+                    var remaining = viewer.characters.ToList(); remaining.RemoveAt(existingIndex); viewer.characters = remaining.ToArray();
+                    existingIndex = -1;
                 }
-                else
                 {
-                    // A partially serialized slot can retain an active root while
-                    // losing its controls/camera. Disable that stale object before
-                    // replacing the slot so two preview actors cannot render together.
-                    if (existingIndex >= 0 && existingIndex < (viewer.characters?.Length ?? 0))
-                    {
-                        var stale = viewer.characters[existingIndex];
-                        if (stale?.controls != null) stale.controls.gameObject.SetActive(false);
-                        if (stale?.root != null) stale.root.SetActive(false);
-                    }
                     var actor = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
                     actor.name = "Yvonne material preview actor";
                     actor.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);

@@ -18,6 +18,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
         const string ScenePath = "Assets/EndfieldPreview/EndministratorPreview.unity";
         const string CharacterId = "chr_0017_yvonne";
         const string Output = "TestResults/YvonneIntegration";
+        const string FormalImportReport = Output + "/formal-import.json";
 
         [Serializable] sealed class MotionProof
         {
@@ -28,13 +29,31 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
 
         [Serializable] sealed class Report
         {
-            public string schema = "zmd-yvonne-render-check-v2";
+            public string schema = "zmd-yvonne-render-check-v3";
             public string utc, unity, scene, error;
-            public bool passed, actorAvailable, cameraIndependent, shaderAvailable, materialContractValid;
+            public bool passed, actorAvailable, cameraIndependent, shaderAvailable, materialContractValid, skinningValid, bindPoseConsistent;
+            public bool formalImportValid;
+            public int sourceMaterialCount, targetMaterialCount, formalMappedTextureCount,
+                formalUnsupportedTextureCount, formalMissingTextureCount;
             public int renderers, materialSlots, playableMotions, nonBlackPixels, magentaPixels;
             public string[] shaderNames = Array.Empty<string>();
             public string[] materialContractFailures = Array.Empty<string>();
+            public string[] skinningFailures = Array.Empty<string>();
+            public EndfieldSkinningAudit.Record[] skinning = Array.Empty<EndfieldSkinningAudit.Record>();
             public MotionProof[] motions = Array.Empty<MotionProof>();
+        }
+
+        [Serializable] sealed class FormalImportEvidence
+        {
+            public string schema;
+            public bool passed;
+            public int sourceMaterialCount, targetMaterialCount;
+            public int optionalMotionBindingCount;
+            public string[] materialBindings = Array.Empty<string>();
+            public string[] mappedTextureSlots = Array.Empty<string>();
+            public string[] unsupportedTextureSlots = Array.Empty<string>();
+            public string[] missingTextureFiles = Array.Empty<string>();
+            public string[] optionalMotionBindingPaths = Array.Empty<string>();
         }
 
         [MenuItem("HoShader/Endfield Viewer/Check Yvonne material preview render")]
@@ -63,6 +82,15 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                 report.shaderAvailable = report.shaderNames.Contains("HoShader/Endfield/URP/Character", StringComparer.Ordinal);
                 if (!report.actorAvailable || !report.cameraIndependent || report.renderers == 0 || report.materialSlots == 0 || !report.shaderAvailable)
                     throw new InvalidDataException("Yvonne basic material-preview contract is incomplete.");
+                var skinning = EndfieldSkinningAudit.Inspect(actor.root);
+                report.skinningValid = skinning.structureValid;
+                report.bindPoseConsistent = skinning.bindPoseConsistent;
+                report.skinningFailures = skinning.failures;
+                report.skinning = skinning.records;
+                if (!skinning.structureValid)
+                    throw new InvalidDataException("Yvonne skinning structure failed: " + string.Join(", ", report.skinningFailures));
+
+                ValidateFormalImportEvidence(report);
 
                 var materials = actor.root.GetComponentsInChildren<Renderer>(true)
                     .SelectMany(r => r.sharedMaterials ?? Array.Empty<Material>())
@@ -84,18 +112,41 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                 }
                 RequireFloat("M_actor_yvonne_body_01", "_SkinLutStrength", .5f);
                 RequireFloat("M_actor_yvonne_body_01", "_UseDiffRamp", .5f);
+                RequireTexture("M_actor_yvonne_body_01", "_BaseMap");
+                RequireTexture("M_actor_yvonne_body_01", "_BumpMap");
+                RequireTexture("M_actor_yvonne_body_01", "_DiffRampMap");
+                RequireTexture("M_actor_yvonne_body_01", "_SkinShadowLUT");
                 RequireFloat("M_actor_yvonne_cloth_01", "_UsePackedMap", .5f);
                 RequireFloat("M_actor_yvonne_cloth_01", "_UseSpecRamp", .5f);
+                RequireTexture("M_actor_yvonne_cloth_01", "_PackedMap");
+                RequireTexture("M_actor_yvonne_cloth_01", "_SpecRampMap");
                 RequireFloat("M_actor_yvonne_face_01", "_UseEmotionMap", .5f);
                 RequireFloat("M_actor_yvonne_face_01", "_UseNativeHighlight", .5f);
                 RequireFloat("M_actor_yvonne_face_01", "_OutlineMaskEnable", .5f);
+                RequireTexture("M_actor_yvonne_face_01", "_BaseMap");
+                RequireTexture("M_actor_yvonne_face_01", "_DiffRampMap");
+                RequireTexture("M_actor_yvonne_face_01", "_EmotionMap");
+                RequireTexture("M_actor_yvonne_face_01", "_FaceLipMap");
                 RequireTexture("M_actor_yvonne_face_01", "_SDFLightmap");
+                RequireTexture("M_actor_yvonne_face_01", "_SDFMask");
                 RequireFloat("M_actor_yvonne_hair_01", "_UsePackedMap", .5f);
+                RequireFloat("M_actor_yvonne_hair_01", "_UseDiffRamp", .5f);
+                RequireFloat("M_actor_yvonne_hair_01", "_UseSpecRamp", .5f);
+                RequireFloat("M_actor_yvonne_hair_01", "_UseLineMap", .5f);
                 RequireFloat("M_actor_yvonne_hair_01", "_SpecularLine", .5f);
+                RequireTexture("M_actor_yvonne_hair_01", "_BaseMap");
+                RequireTexture("M_actor_yvonne_hair_01", "_BumpMap");
+                RequireTexture("M_actor_yvonne_hair_01", "_PackedMap");
+                RequireTexture("M_actor_yvonne_hair_01", "_SpecRampMap");
+                RequireTexture("M_actor_yvonne_hair_01", "_HairLineMap");
+                RequireTexture("M_actor_yvonne_hair_01", "_HairStrokeMap");
                 RequireFloat("M_actor_yvonne_iris_01", "_EyeNative", .5f);
                 RequireFloat("M_actor_yvonne_iris_01", "_EyeMatcapStrength", .5f);
                 RequireFloat("M_actor_yvonne_iris_01", "_EyeHighlightStrength", .5f);
+                RequireFloat("M_actor_yvonne_iris_01", "_UseDiffRamp", .5f);
                 RequireTexture("M_actor_yvonne_iris_01", "_EyeMatcap");
+                RequireTexture("M_actor_yvonne_iris_01", "_BaseMap");
+                RequireTexture("M_actor_yvonne_iris_01", "_DiffRampMap");
                 report.materialContractFailures = materialFailures.ToArray();
                 report.materialContractValid = materialFailures.Count == 0;
                 if (!report.materialContractValid)
@@ -131,7 +182,8 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                     proofs.Add(proof);
                 }
                 report.motions = proofs.ToArray();
-                report.passed = report.actorAvailable && report.cameraIndependent && report.shaderAvailable && report.materialContractValid
+                report.passed = report.actorAvailable && report.cameraIndependent && report.shaderAvailable
+                    && skinning.structureValid && report.formalImportValid && report.materialContractValid
                     && report.playableMotions >= 19 && proofs.Count == 3 && proofs.All(p => p.stateFinite && p.poseChanged && p.rendered && string.IsNullOrEmpty(p.error));
                 EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
             }
@@ -140,6 +192,38 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
             File.WriteAllText(Output + "/render-check.json", JsonUtility.ToJson(report, true));
             Debug.Log((report.passed ? "ZMD_YVONNE_RENDER_CHECK_OK" : "ZMD_YVONNE_RENDER_CHECK_REJECTED") + " report=" + Output + "/render-check.json");
             if (Application.isBatchMode) EditorApplication.Exit(report.passed ? 0 : 1);
+        }
+
+        static void ValidateFormalImportEvidence(Report report)
+        {
+            if (!File.Exists(FormalImportReport))
+                throw new InvalidDataException("Yvonne formal import evidence is missing: " + FormalImportReport);
+            var evidence = JsonUtility.FromJson<FormalImportEvidence>(File.ReadAllText(FormalImportReport));
+            report.formalImportValid = evidence != null
+                && evidence.schema == "zmd-yvonne-formal-import-v3"
+                && evidence.passed
+                && evidence.sourceMaterialCount == 14
+                && evidence.targetMaterialCount == 14
+                && evidence.materialBindings != null
+                && evidence.materialBindings.Length == 11
+                && evidence.mappedTextureSlots != null
+                && evidence.mappedTextureSlots.Length > 60
+                && evidence.unsupportedTextureSlots != null
+                && evidence.unsupportedTextureSlots.Length == 9
+                && evidence.missingTextureFiles != null
+                && evidence.missingTextureFiles.Length == 1
+                && evidence.optionalMotionBindingPaths != null
+                && evidence.optionalMotionBindingPaths.Length > 0;
+            if (evidence != null)
+            {
+                report.sourceMaterialCount = evidence.sourceMaterialCount;
+                report.targetMaterialCount = evidence.targetMaterialCount;
+                report.formalMappedTextureCount = evidence.mappedTextureSlots?.Length ?? 0;
+                report.formalUnsupportedTextureCount = evidence.unsupportedTextureSlots?.Length ?? 0;
+                report.formalMissingTextureCount = evidence.missingTextureFiles?.Length ?? 0;
+            }
+            if (!report.formalImportValid)
+                throw new InvalidDataException("Yvonne formal import evidence is incomplete or stale.");
         }
 
         static int Rank(string id)

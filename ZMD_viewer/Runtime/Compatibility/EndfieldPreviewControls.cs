@@ -20,12 +20,21 @@ namespace HoShader.ZMD.Tests
         public bool visorVisible = true;
 
         [Range(0.1f, 2f)] public float playbackSpeed = 1f;
+        public bool loop = true;
         public bool showControls = true;
         public bool paused;
         public int selectedClip;
         [Tooltip("The independent viewer owns playback shortcuts and UI; preserve this component as the scene/camera adapter.")]
         public bool externalInterface;
         [NonSerialized] public bool pointerOverExternalUi;
+
+        // Extracted ZMD motions are authored as exact Transform curves. Keep the
+        // Animator for the controller/state contract, but sample Generic clips
+        // directly onto the actor hierarchy after each PlayerLoop update.
+        public bool UsesDirectTransformPlayback => animator != null && animator.avatar != null && !animator.avatar.isHuman;
+        public float DirectNormalizedTime => clips != null && clips.Length > 0 && selectedClip >= 0 && selectedClip < clips.Length
+            && clips[selectedClip] != null && clips[selectedClip].length > 0
+            ? Mathf.Clamp01(directTime / clips[selectedClip].length) : 0f;
 
         float yaw;
         float pitch = 5f;
@@ -34,6 +43,12 @@ namespace HoShader.ZMD.Tests
         float lightYaw;
         int selectedView;
         bool initialized;
+        float directTime;
+        Transform directPlaybackRoot;
+        Transform[] directPoseTransforms = Array.Empty<Transform>();
+        Vector3[] directPosePositions = Array.Empty<Vector3>();
+        Quaternion[] directPoseRotations = Array.Empty<Quaternion>();
+        Vector3[] directPoseScales = Array.Empty<Vector3>();
         Rect panel;
         static readonly string[] ViewNames = { "Full body [1]", "Portrait [2]", "Face [3]" };
 
@@ -58,6 +73,7 @@ namespace HoShader.ZMD.Tests
             if (animator == null) animator = GetComponentInChildren<Animator>();
             if (cameraTarget == null && animator != null) cameraTarget = animator.transform;
             if (keyLight != null) lightYaw = keyLight.transform.eulerAngles.y;
+            CaptureDirectRestPose();
             CaptureInitialCamera();
             SetVisorVisible(visorVisible);
             initialized = true;
@@ -137,6 +153,7 @@ namespace HoShader.ZMD.Tests
             if (!externalInterface && Input.GetKeyDown(KeyCode.RightArrow)) PlayClip(selectedClip + 1);
 
             if (animator != null) animator.speed = paused ? 0f : playbackSpeed;
+            TickDirectTransformPlayback();
             if (previewCamera == null) return;
             Vector2 mouse = Input.mousePosition;
             bool overPanel = showControls && panel.Contains(new Vector2(mouse.x, Screen.height - mouse.y));
@@ -184,8 +201,17 @@ namespace HoShader.ZMD.Tests
             selectedClip = ((index % clips.Length) + clips.Length) % clips.Length;
             AnimationClip clip = clips[selectedClip];
             if (clip == null) return;
-            // Editor still captures temporarily disable the Animator. Always restore the
-            // real graph on playback, and keep imported root motion from walking off stage.
+            directTime = 0f;
+            if (UsesDirectTransformPlayback)
+            {
+                // Generic clips are authored as exact Transform paths. Letting the
+                // Animator write the same hierarchy creates a second pose producer;
+                // sparse curves then leave stale/default bones behind at clip ends.
+                animator.enabled = false;
+                animator.speed = 0f;
+                SampleDirectTransformPlayback();
+                return;
+            }
             animator.enabled = true;
             animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             animator.applyRootMotion = false;
@@ -236,8 +262,68 @@ namespace HoShader.ZMD.Tests
         public void Scrub(float normalizedTime)
         {
             if (animator == null || clips == null || clips.Length == 0 || clips[selectedClip] == null) return;
-            animator.Play(clips[selectedClip].name, 0, Mathf.Clamp(normalizedTime, 0f, .9999f));
-            animator.Update(0f);
+            float normalized = Mathf.Clamp(normalizedTime, 0f, .9999f);
+            directTime = normalized * clips[selectedClip].length;
+            if (UsesDirectTransformPlayback)
+            {
+                animator.enabled = false;
+                SampleDirectTransformPlayback();
+            }
+            else
+            {
+                animator.Play(clips[selectedClip].name, 0, normalized);
+                animator.Update(0f);
+            }
+        }
+
+        void TickDirectTransformPlayback()
+        {
+            if (!UsesDirectTransformPlayback || clips == null || selectedClip < 0 || selectedClip >= clips.Length) return;
+            var clip = clips[selectedClip];
+            if (clip == null || clip.length <= 0f) return;
+            if (!paused)
+            {
+                directTime += Time.deltaTime * playbackSpeed;
+                if (loop || clip.isLooping) directTime = Mathf.Repeat(directTime, clip.length);
+                else directTime = Mathf.Min(directTime, Mathf.Max(0f, clip.length - .0001f));
+            }
+            SampleDirectTransformPlayback();
+        }
+
+        void SampleDirectTransformPlayback()
+        {
+            if (!UsesDirectTransformPlayback || clips == null || selectedClip < 0 || selectedClip >= clips.Length) return;
+            var clip = clips[selectedClip];
+            if (clip == null) return;
+            RestoreDirectRestPose();
+            clip.SampleAnimation(directPlaybackRoot != null ? directPlaybackRoot.gameObject : animator.gameObject,
+                Mathf.Clamp(directTime, 0f, Mathf.Max(0f, clip.length - .0001f)));
+        }
+
+        void CaptureDirectRestPose()
+        {
+            if (!UsesDirectTransformPlayback) return;
+            directPlaybackRoot = animator.transform;
+            directPoseTransforms = directPlaybackRoot.GetComponentsInChildren<Transform>(true);
+            directPosePositions = new Vector3[directPoseTransforms.Length];
+            directPoseRotations = new Quaternion[directPoseTransforms.Length];
+            directPoseScales = new Vector3[directPoseTransforms.Length];
+            for (int i = 0; i < directPoseTransforms.Length; i++)
+            {
+                directPosePositions[i] = directPoseTransforms[i].localPosition;
+                directPoseRotations[i] = directPoseTransforms[i].localRotation;
+                directPoseScales[i] = directPoseTransforms[i].localScale;
+            }
+        }
+
+        void RestoreDirectRestPose()
+        {
+            for (int i = 0; i < directPoseTransforms.Length; i++)
+            {
+                directPoseTransforms[i].localPosition = directPosePositions[i];
+                directPoseTransforms[i].localRotation = directPoseRotations[i];
+                directPoseTransforms[i].localScale = directPoseScales[i];
+            }
         }
 
         void OnGUI()
@@ -268,7 +354,9 @@ namespace HoShader.ZMD.Tests
             float length = 0f;
             if (animator != null && animator.runtimeAnimatorController != null && clips != null && clips.Length > 0 && clips[selectedClip] != null)
             {
-                progress = Mathf.Repeat(animator.GetCurrentAnimatorStateInfo(0).normalizedTime, 1f);
+                progress = UsesDirectTransformPlayback
+                    ? DirectNormalizedTime
+                    : Mathf.Repeat(animator.GetCurrentAnimatorStateInfo(0).normalizedTime, 1f);
                 length = clips[selectedClip].length;
             }
             GUILayout.Label(string.Format("Time: {0:0.00} / {1:0.00} s", progress * length, length));

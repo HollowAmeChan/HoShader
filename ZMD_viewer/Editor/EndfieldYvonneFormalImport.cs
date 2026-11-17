@@ -90,15 +90,16 @@ namespace HoShader.ZMD.Viewer.Editor
 
         [Serializable] sealed class Report
         {
-            public string schema = "zmd-yvonne-formal-import-v2";
+            public string schema = "zmd-yvonne-formal-import-v3";
             public string utc, unity, project, error, boundary;
             public bool passed, modelImported, shaderAvailable, materialsPublished;
             public bool prefabPublished, profilePublished, controllerPublished, avatarValid;
             public int sourceMaterialCount, targetMaterialCount, rendererCount, slotCount;
-            public int boundMotionCount, totalMotionCount;
+            public int boundMotionCount, totalMotionCount, optionalMotionBindingCount;
             public string[] missingFiles = Array.Empty<string>();
             public string[] unmatchedMaterialSlots = Array.Empty<string>();
             public string[] motionBindingFailures = Array.Empty<string>();
+            public string[] optionalMotionBindingPaths = Array.Empty<string>();
             public string[] materialBindings = Array.Empty<string>();
             public string[] mappedTextureSlots = Array.Empty<string>();
             public string[] unsupportedTextureSlots = Array.Empty<string>();
@@ -199,16 +200,22 @@ namespace HoShader.ZMD.Viewer.Editor
                 EditorUtility.SetDirty(controller);
                 report.controllerPublished = true;
 
-                var avatar = AvatarBuilder.BuildGenericAvatar(actor, "");
-                report.avatarValid = avatar != null && avatar.isValid;
-                if (!report.avatarValid) throw new InvalidDataException("Yvonne hierarchy did not produce a valid Generic Avatar.");
+                // These staged motions are authored Transform curves. Keep the
+                // source FBX Generic Avatar so Animator evaluates every exact
+                // bone path; converting the actor to Humanoid drops most of
+                // those curves.
+                var avatar = AssetDatabase.LoadAllAssetsAtPath(ModelPath).OfType<Avatar>()
+                    .FirstOrDefault(candidate => candidate != null && candidate.isValid && !candidate.isHuman);
+                if (avatar == null) throw new InvalidDataException("Yvonne source Generic Avatar is unavailable.");
+                var nativePose = EndfieldHumanoidAvatarBuilder.CapturePose(actor);
                 string avatarPath = Root + "/YvonneFormalAvatar.asset";
                 if (AssetDatabase.LoadAssetAtPath<Avatar>(avatarPath) != null) AssetDatabase.DeleteAsset(avatarPath);
-                avatar.name = "Yvonne original hierarchy Generic";
-                AssetDatabase.CreateAsset(avatar, avatarPath);
+                report.avatarValid = avatar.isValid && !avatar.isHuman;
                 animator.avatar = avatar;
                 animator.runtimeAnimatorController = controller;
                 animator.applyRootMotion = false;
+                animator.enabled = false;
+                nativePose.Restore();
 
                 PrefabUtility.SaveAsPrefabAsset(actor, PrefabPath);
                 report.prefabPublished = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath) != null;
@@ -539,19 +546,41 @@ namespace HoShader.ZMD.Viewer.Editor
             var paths = new HashSet<string>(actor.GetComponentsInChildren<Transform>(true).Select(t => AnimationUtility.CalculateTransformPath(t, actor.transform)), StringComparer.Ordinal);
             var entries = new List<EndfieldMotionEntry>();
             var failures = new List<string>();
+            var optionalMissing = new HashSet<string>(StringComparer.Ordinal);
             foreach (var staged in document.motions)
             {
                 if (staged == null || string.IsNullOrWhiteSpace(staged.asset)) { failures.Add("<null>"); continue; }
                 string assetPath = Root + "/" + staged.asset.Replace('\\', '/').TrimStart('/');
                 var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(assetPath);
                 if (clip == null) { failures.Add(assetPath + ": import failed"); continue; }
-                string[] missing = AnimationUtility.GetCurveBindings(clip).Where(b => b.type == typeof(Transform) && !paths.Contains(b.path)).Select(b => b.path).Distinct().Take(4).ToArray();
-                bool valid = clip.length > 0 && missing.Length == 0;
-                if (!valid) failures.Add(Path.GetFileName(assetPath) + ": " + string.Join(",", missing));
-                entries.Add(new EndfieldMotionEntry { id = staged.name, displayName = DisplayName(staged.name), category = Category(staged.name), source = assetPath, provenance = "Local staged original Yvonne animation", bindingStatus = valid ? "verified: hierarchy path audit passed; native features remain separate" : "rejected: hierarchy path audit failed", clip = valid ? clip : null, loop = IsLoop(staged.name) });
+                string[] missing = AnimationUtility.GetCurveBindings(clip)
+                    .Where(b => b.type == typeof(Transform) && !paths.Contains(b.path))
+                    .Select(b => b.path).Distinct().ToArray();
+                string[] requiredMissing = missing.Where(path => !IsOptionalMotionPath(path)).ToArray();
+                string[] optional = missing.Where(IsOptionalMotionPath).ToArray();
+                foreach (string path in optional) optionalMissing.Add(path);
+                bool finite = clip.length > 0 && !float.IsNaN(clip.length) && !float.IsInfinity(clip.length);
+                bool valid = finite && requiredMissing.Length == 0;
+                if (!valid) failures.Add(Path.GetFileName(assetPath) + ": " + string.Join(",", requiredMissing.Length == 0 ? missing : requiredMissing));
+                string status = valid
+                    ? optional.Length == 0
+                        ? "verified: hierarchy path audit passed; native features remain separate"
+                        : "verified: body hierarchy path audit passed; optional physical hair paths omitted: " + string.Join(",", optional.Take(4))
+                    : "rejected: required hierarchy path audit failed";
+                entries.Add(new EndfieldMotionEntry { id = staged.name, displayName = DisplayName(staged.name), category = Category(staged.name), source = assetPath, provenance = "Local staged original Yvonne animation", bindingStatus = status, clip = valid ? clip : null, loop = IsLoop(staged.name) });
             }
             report.motionBindingFailures = failures.ToArray();
+            report.optionalMotionBindingPaths = optionalMissing.OrderBy(path => path, StringComparer.Ordinal).ToArray();
+            report.optionalMotionBindingCount = report.optionalMotionBindingPaths.Length;
             return entries;
+        }
+        static bool IsOptionalMotionPath(string path)
+        {
+            if (string.IsNullOrEmpty(path)) return false;
+            return path.IndexOf("hair_mawei_", StringComparison.OrdinalIgnoreCase) >= 0
+                || path.EndsWith("Nub", StringComparison.OrdinalIgnoreCase)
+                || path.IndexOf("/IK_", StringComparison.OrdinalIgnoreCase) >= 0
+                || path.IndexOf("Lookat", StringComparison.OrdinalIgnoreCase) >= 0;
         }
         static string Category(string name) { if (name.IndexOf("uiteam", StringComparison.OrdinalIgnoreCase) >= 0) return "Team"; if (name.IndexOf("gacha", StringComparison.OrdinalIgnoreCase) >= 0) return "Gacha"; if (name.IndexOf("relax", StringComparison.OrdinalIgnoreCase) >= 0) return "Relax"; if (name.IndexOf("skill", StringComparison.OrdinalIgnoreCase) >= 0) return "Skill"; if (name.IndexOf("weapon", StringComparison.OrdinalIgnoreCase) >= 0) return "Weapon"; if (name.IndexOf("equip", StringComparison.OrdinalIgnoreCase) >= 0) return "Equipment"; return "Overview"; }
         static bool IsLoop(string name) => name.IndexOf("loop", StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("idle", StringComparison.OrdinalIgnoreCase) >= 0;

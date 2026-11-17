@@ -32,6 +32,7 @@ namespace HoShader.ZMD.Viewer
             get
             {
                 if (Controls == null || Controls.animator == null || Motion?.clip == null) return 0;
+                if (Controls.UsesDirectTransformPlayback) return loop ? Mathf.Repeat(Controls.DirectNormalizedTime, 1f) : Mathf.Clamp01(Controls.DirectNormalizedTime);
                 float value = Controls.animator.GetCurrentAnimatorStateInfo(0).normalizedTime;
                 return loop ? Mathf.Repeat(value, 1f) : Mathf.Clamp01(value);
             }
@@ -108,6 +109,15 @@ namespace HoShader.ZMD.Viewer
             controls.externalInterface = true;
             controls.showControls = false;
             controls.animator = actor.animator;
+            // Formal prefabs preserve the source actor's native rest pose after
+            // Avatar assignment. Do not force Rebind here: Unity's Humanoid
+            // rebinder canonicalizes this non-standard game skeleton and moves
+            // Root/Bip001 away from the authored skinning frame.
+            if (controls.animator != null)
+                // Generic ZMD clips are sampled directly by the controls. Keep
+                // the Animator disabled so a failed/empty state lookup cannot
+                // briefly write a competing pose into the skinned hierarchy.
+                controls.animator.enabled = !controls.UsesDirectTransformPlayback;
             controls.cameraTarget = actor.root.transform;
             controls.fullHeight = actor.definition.height;
             // Keep the definition index stable while tolerating an intentionally
@@ -163,6 +173,7 @@ namespace HoShader.ZMD.Viewer
                 || !Controls.animator.HasState(0, Animator.StringToHash("Base Layer." + motion.clip.name))) return false;
             Controls.paused = false;
             loop = motion.loop;
+            Controls.loop = loop;
             loopToggle?.SetValueWithoutNotify(loop);
             Controls.PlayClip(index);
             EndfieldViewerClothReset.AfterDiscontinuity(Controls.animator.transform);
@@ -238,7 +249,8 @@ namespace HoShader.ZMD.Viewer
             // Playback belongs to the viewer, even while its UI document is disabled.
             if (Motion?.clip != null && !Controls.paused)
             {
-                float normalized = Controls.animator.GetCurrentAnimatorStateInfo(0).normalizedTime;
+                float normalized = Controls.UsesDirectTransformPlayback ? Controls.DirectNormalizedTime
+                    : Controls.animator.GetCurrentAnimatorStateInfo(0).normalizedTime;
                 if (!loop && normalized >= .9999f) { Seek(.9999f); SetPaused(true); }
                 else if (loop && !Motion.clip.isLooping && normalized >= 1f)
                     Seek(Mathf.Repeat(normalized, 1f));

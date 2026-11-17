@@ -30,9 +30,11 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
         {
             public string schema = "zmd-laevatain-render-check-v1";
             public string utc, unity, scene, error;
-            public bool passed, actorAvailable, cameraIndependent, shaderAvailable;
+            public bool passed, actorAvailable, cameraIndependent, shaderAvailable, skinningValid, bindPoseConsistent;
             public int renderers, materialSlots, playableMotions, nonBlackPixels, magentaPixels;
             public string[] shaderNames = Array.Empty<string>();
+            public string[] skinningFailures = Array.Empty<string>();
+            public EndfieldSkinningAudit.Record[] skinning = Array.Empty<EndfieldSkinningAudit.Record>();
             public MotionProof[] motions = Array.Empty<MotionProof>();
         }
 
@@ -61,6 +63,13 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                 report.shaderAvailable = report.shaderNames.Contains("HoShader/Endfield/URP/Character", StringComparer.Ordinal);
                 if (!report.actorAvailable || !report.cameraIndependent || report.renderers == 0 || report.materialSlots == 0 || !report.shaderAvailable)
                     throw new InvalidDataException("Laevatain material-preview contract is incomplete.");
+                var skinning = EndfieldSkinningAudit.Inspect(actor.root);
+                report.skinningValid = skinning.structureValid;
+                report.bindPoseConsistent = skinning.bindPoseConsistent;
+                report.skinningFailures = skinning.failures;
+                report.skinning = skinning.records;
+                if (!skinning.structureValid)
+                    throw new InvalidDataException("Laevatain skinning structure failed: " + string.Join(", ", report.skinningFailures));
 
                 Directory.CreateDirectory(Output);
                 var selected = actor.definition.motions.Where(m => m != null && m.IsPlayable)
@@ -74,11 +83,14 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                     {
                         var before = PoseHash(actor.root.transform);
                         var playbackRoot = actor.animator.transform;
+                        Debug.Log("LAE_MOTION_ROOT actor=" + actor.root.name + " animator=" + playbackRoot.name
+                            + " path=" + AnimationUtility.CalculateTransformPath(playbackRoot, actor.root.transform));
                         motion.clip.SampleAnimation(playbackRoot.gameObject, 0f);
                         var start = PoseHash(playbackRoot);
                         float time = Mathf.Clamp(motion.clip.length * .5f, .01f, Mathf.Max(.01f, motion.clip.length - .001f));
                         motion.clip.SampleAnimation(playbackRoot.gameObject, time);
                         var end = PoseHash(playbackRoot);
+                        Debug.Log("LAE_MOTION_BOUNDS " + motion.id + " " + end.bounds);
                         proof.sampleTime = time;
                         proof.poseDelta = Vector3.Distance(start.position, end.position) + Quaternion.Angle(start.rotation, end.rotation) * .01f
                             + Mathf.Abs(start.bounds.size.magnitude - end.bounds.size.magnitude);
@@ -94,6 +106,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                 }
                 report.motions = proofs.ToArray();
                 report.passed = report.actorAvailable && report.cameraIndependent && report.shaderAvailable
+                    && skinning.structureValid
                     && report.playableMotions >= 12 && proofs.Count == 3
                     && proofs.All(p => p.stateFinite && p.poseChanged && p.rendered && string.IsNullOrEmpty(p.error));
                 EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);

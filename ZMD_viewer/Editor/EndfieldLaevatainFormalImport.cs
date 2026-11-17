@@ -22,7 +22,8 @@ namespace HoShader.ZMD.Viewer.Editor
     public static class EndfieldLaevatainFormalImport
     {
         const string Root = "Assets/EndfieldLocal/Laevatain";
-        const string SourceModel = Root + "/laevat.fbx";
+        // The old laevat.fbx is a 312-bone research export. The UI model is the original actor hierarchy used by the staged motions.
+        const string SourceModel = Root + "/model.fbx";
         const string HairShadowModel = Root + "/laevat_hairshadow.fbx";
         const string SourceMaterials = Root + "/SourceMaterials";
         const string TargetMaterials = Root + "/Materials";
@@ -146,15 +147,24 @@ namespace HoShader.ZMD.Viewer.Editor
                 }
                 EditorUtility.SetDirty(controller); report.controllerPublished = true;
 
-                var avatar = AvatarBuilder.BuildGenericAvatar(animator.gameObject, "");
-                if (avatar == null || !avatar.isValid) throw new InvalidDataException("Laevatain model hierarchy did not produce a valid Generic Avatar.");
+                // These staged motions are authored Transform curves. Keep the
+                // source FBX Generic Avatar so Animator evaluates every exact
+                // bone path; converting the actor to Humanoid drops most of
+                // those curves.
+                var avatar = AssetDatabase.LoadAllAssetsAtPath(SourceModel).OfType<Avatar>()
+                    .FirstOrDefault(candidate => candidate != null && candidate.isValid && !candidate.isHuman);
+                if (avatar == null) throw new InvalidDataException("Laevatain source Generic Avatar is unavailable.");
+                var nativePose = EndfieldHumanoidAvatarBuilder.CapturePose(actor);
                 var avatarPath = Root + "/LaevatainAvatar.asset";
                 if (AssetDatabase.LoadAssetAtPath<Avatar>(avatarPath) != null) AssetDatabase.DeleteAsset(avatarPath);
-                avatar.name = "Laevatain original hierarchy Generic";
-                AssetDatabase.CreateAsset(avatar, avatarPath);
                 animator.avatar = avatar;
                 animator.runtimeAnimatorController = controller;
                 animator.applyRootMotion = false;
+                // The viewer enables this after capturing the authored rest
+                // pose. Leaving a default controller state enabled here would
+                // seed bones that a sparse clip intentionally does not curve.
+                animator.enabled = false;
+                nativePose.Restore();
                 var hairShadowInstance = Object.Instantiate(hairShadow);
                 hairShadowInstance.name = "Laevatain hair shadow feature input";
                 BindMaterials(hairShadowInstance, materialMap, rendererBindings, report);
@@ -174,7 +184,7 @@ namespace HoShader.ZMD.Viewer.Editor
                 profile.characterId = "chr_0016_laevat";
                 profile.displayName = "莱万汀 / Laevatain";
                 profile.height = 1.7f;
-                profile.sourceEvidence = "Complete local laevat.fbx + laevat_hairshadow.fbx; 12 source materials; 44 source textures; staged original motions. " + report.boundary;
+                profile.sourceEvidence = "Complete local chr_0016_laevat_uimodel.fbx + laevat_hairshadow.fbx; 12 source materials; 44 source textures; staged original motions. " + report.boundary;
                 profile.motions = motionEntries.Where(entry => entry.IsPlayable).OrderBy(entry => entry.id == "A_actor_laevat_ui_overview_loop" ? 0 : 1).ThenBy(entry => entry.id).ToArray();
                 EditorUtility.SetDirty(profile); report.profilePublished = true;
                 AssetDatabase.SaveAssets();

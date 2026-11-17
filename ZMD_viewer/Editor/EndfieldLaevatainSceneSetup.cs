@@ -62,18 +62,22 @@ namespace HoShader.ZMD.Viewer.Editor
                 var existingIndex = viewer.characters == null ? -1 : Array.FindIndex(viewer.characters,
                     c => c?.definition != null && c.definition.characterId == definition.characterId);
                 EndfieldViewerCharacter registered;
-                if (existingIndex >= 0 && viewer.characters[existingIndex]?.root != null)
+                if (existingIndex >= 0 && existingIndex < (viewer.characters?.Length ?? 0))
                 {
-                    registered = viewer.characters[existingIndex];
-                    registered.root.SetActive(true);
-                    // Repair an older scene registration whose asset reference
-                    // was written before the formal profile existed.
-                    registered.definition = definition;
-                    var existingAnimator = registered.root.GetComponentInChildren<Animator>(true);
-                    if (existingAnimator != null) registered.animator = existingAnimator;
-                    if (registered.controls != null) registered.controls.animator = registered.animator;
+                    // Do not retain the old scene root. It may be an unpacked
+                    // FBX instance with stale bind poses even when its profile
+                    // and Animator references look valid.
+                    var stale = viewer.characters[existingIndex];
+                    if (stale?.controls?.previewCamera != null) Object.DestroyImmediate(stale.controls.previewCamera.gameObject);
+                    if (stale?.controls != null) Object.DestroyImmediate(stale.controls.gameObject);
+                    if (stale?.root != null) Object.DestroyImmediate(stale.root);
+                    var remaining = viewer.characters.ToList(); remaining.RemoveAt(existingIndex); viewer.characters = remaining.ToArray();
+                    existingIndex = -1;
+                    registered = null;
                 }
-                else
+                // Always instantiate the currently imported formal prefab;
+                // this keeps mesh bind poses and the scene registration in
+                // the same source revision.
                 {
                     var actor = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
                     actor.name = "Laevatain material preview actor";
