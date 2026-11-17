@@ -29,6 +29,8 @@ namespace HoShader.ZMD.Viewer.Editor
         const string ProfilePath = "Assets/EndfieldPreview/Viewer/Yvonne.asset";
         const string ReportPath = "TestResults/YvonneIntegration/formal-import.json";
         const string ShaderName = "HoShader/Endfield/URP/Character";
+        const string ExactRoot = "chr_0017_yvonne_uimodel";
+        const long ExactPathId = 9040000568069456470L;
 
         [Serializable] sealed class TextureSlot
         {
@@ -92,7 +94,7 @@ namespace HoShader.ZMD.Viewer.Editor
         {
             public string schema = "zmd-yvonne-formal-import-v3";
             public string utc, unity, project, error, boundary;
-            public bool passed, modelImported, shaderAvailable, materialsPublished;
+            public bool passed, modelImported, workspaceContractValid, shaderAvailable, materialsPublished;
             public bool prefabPublished, profilePublished, controllerPublished, avatarValid;
             public int sourceMaterialCount, targetMaterialCount, rendererCount, slotCount;
             public int boundMotionCount, totalMotionCount, optionalMotionBindingCount;
@@ -116,11 +118,13 @@ namespace HoShader.ZMD.Viewer.Editor
             {
                 utc = DateTime.UtcNow.ToString("o"), unity = Application.unityVersion,
                 project = Path.GetFullPath("."),
-                boundary = "Staged Yvonne FBX, fourteen audited material records, exported textures and selected original motions. Native camera, AO/DoF, MC1, IK/LookAt, VFX timing and pixel parity remain separate contracts."
+                boundary = "Build-locked chr_0017_yvonne_uimodel workspace with exact PathID, fourteen audited material records, exported textures and selected original motions. Native camera, AO/DoF, MC1, IK/LookAt, VFX timing and pixel parity remain separate contracts."
             };
             try
             {
                 AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+                EndfieldWorkspaceContract.Require(Root, "yvonne", ExactRoot, ExactPathId);
+                report.workspaceContractValid = true;
                 string[] required = { ModelPath, MaterialPath, MotionManifestPath };
                 report.missingFiles = required.Where(path => !File.Exists(path)).ToArray();
                 if (report.missingFiles.Length != 0)
@@ -206,7 +210,8 @@ namespace HoShader.ZMD.Viewer.Editor
                 // those curves.
                 var avatar = AssetDatabase.LoadAllAssetsAtPath(ModelPath).OfType<Avatar>()
                     .FirstOrDefault(candidate => candidate != null && candidate.isValid && !candidate.isHuman);
-                if (avatar == null) throw new InvalidDataException("Yvonne source Generic Avatar is unavailable.");
+                if (avatar == null) avatar = AvatarBuilder.BuildGenericAvatar(actor, "");
+                if (avatar == null || !avatar.isValid) throw new InvalidDataException("Yvonne Generic Avatar could not be built from the audited hierarchy.");
                 var nativePose = EndfieldHumanoidAvatarBuilder.CapturePose(actor);
                 string avatarPath = Root + "/YvonneFormalAvatar.asset";
                 if (AssetDatabase.LoadAssetAtPath<Avatar>(avatarPath) != null) AssetDatabase.DeleteAsset(avatarPath);
@@ -231,12 +236,12 @@ namespace HoShader.ZMD.Viewer.Editor
                 profile.characterId = "chr_0017_yvonne";
                 profile.displayName = "伊冯 / Yvonne";
                 profile.height = 1.7f;
-                profile.sourceEvidence = "Formal local Yvonne model import; fourteen audited material records, 40 exported textures and staged original motions. " + report.boundary;
+                profile.sourceEvidence = "Build-locked chr_0017_yvonne_uimodel workspace; exact PathID; fourteen audited material records, 40 exported textures and staged original motions. " + report.boundary;
                 profile.motions = entries.Where(e => e.IsPlayable).OrderBy(e => e.category).ThenBy(e => e.id).ToArray();
                 EditorUtility.SetDirty(profile);
                 AssetDatabase.SaveAssets();
                 report.profilePublished = true;
-                report.passed = report.modelImported && report.shaderAvailable && report.materialsPublished
+                report.passed = report.modelImported && report.workspaceContractValid && report.shaderAvailable && report.materialsPublished
                     && report.prefabPublished && report.profilePublished && report.controllerPublished
                     && report.avatarValid && report.boundMotionCount > 0;
             }

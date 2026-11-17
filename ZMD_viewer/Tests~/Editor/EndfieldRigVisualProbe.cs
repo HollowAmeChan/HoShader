@@ -31,25 +31,20 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                 {
                     var actor = viewer.characters.First(c => c?.definition?.characterId == spec.id);
                     var motion = actor.definition.motions.First(m => m != null && m.id.IndexOf(spec.needle, StringComparison.OrdinalIgnoreCase) >= 0);
+                    var motionIndex = Array.FindIndex(actor.definition.motions, m => m != null && m.id == motion.id);
+                    if (motionIndex < 0 || !viewer.SelectCharacter(Array.IndexOf(viewer.characters, actor)) || !viewer.PlayMotion(motionIndex))
+                        throw new InvalidDataException("Viewer could not select or play " + spec.id + "/" + motion.id);
+                    actor.root.SetActive(true);
                     foreach (var value in new[] { 0f, .5f, .999f })
                     {
-                        actor.animator.enabled = true; actor.animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
-                        actor.animator.Play(motion.clip.name, 0, value); actor.animator.Update(0);
+                        viewer.SetPaused(true);
+                        viewer.Seek(value);
                         var probeBone = actor.root.transform.Find("Root/Bip001/Bip001_Pelvis/Bip001_Spine");
-                        Debug.Log("ZMD_SAMPLE_BEFORE " + spec.id + " value=" + value + " animatorRoot=" + actor.animator.transform.name + " bone=" + (probeBone == null ? "<null>" : probeBone.localRotation.ToString("R")));
-                        Render(actor.controls.previewCamera, Path.Combine(Output, spec.id + "-anim-" + value.ToString("0.000") + ".png"));
-                        motion.clip.SampleAnimation(actor.root, motion.clip.length * value);
-                        Debug.Log("ZMD_SAMPLE_AFTER_ROOT " + spec.id + " value=" + value + " bone=" + (probeBone == null ? "<null>" : probeBone.localRotation.ToString("R")));
-                        motion.clip.SampleAnimation(actor.animator.gameObject, motion.clip.length * value);
-                        Debug.Log("ZMD_SAMPLE_AFTER_ANIMATOR " + spec.id + " value=" + value + " bone=" + (probeBone == null ? "<null>" : probeBone.localRotation.ToString("R")));
+                        Debug.Log("ZMD_SAMPLE_DIRECT " + spec.id + " value=" + value + " animatorEnabled=" + actor.animator.enabled + " bone=" + (probeBone == null ? "<null>" : probeBone.localRotation.ToString("R")));
                         Render(actor.controls.previewCamera, Path.Combine(Output, spec.id + "-sample-" + value.ToString("0.000") + ".png"));
                     }
-                    actor.animator.Rebind(); actor.animator.Update(0);
-                    viewer.SelectCharacter(Array.IndexOf(viewer.characters, actor));
-                    var motionIndex = Array.FindIndex(actor.definition.motions, m => m != null && m.id == motion.id);
                     viewer.PlayMotion(motionIndex);
-                    int frames = Mathf.CeilToInt(motion.clip.length * 60f);
-                    for (int frame = 0; frame <= frames; frame++) actor.animator.Update(1f / 60f);
+                    viewer.Seek(.9999f);
                     viewer.SetPaused(true); viewer.Seek(.9999f);
                     Render(actor.controls.previewCamera, Path.Combine(Output, spec.id + "-natural-end.png"));
                 }

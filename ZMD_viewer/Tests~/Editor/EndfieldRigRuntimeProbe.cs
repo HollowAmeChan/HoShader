@@ -75,12 +75,15 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
             var nativeInstance = nativeAvatar == null ? null : Object.Instantiate(prefab);
             try
             {
+                EnableRenderers(sourceInstance);
+                EnableRenderers(formalInstance);
+                if (nativeInstance != null) EnableRenderers(nativeInstance);
                 var sourceAnimator = sourceInstance.GetComponentInChildren<Animator>(true);
                 var formalAnimator = formalInstance.GetComponentInChildren<Animator>(true);
                 var nativeAnimator = nativeInstance == null ? null : nativeInstance.GetComponentInChildren<Animator>(true);
                 if (nativeAnimator != null) { nativeAnimator.avatar = nativeAvatar; nativeAnimator.Rebind(); nativeAnimator.Update(0); }
                 Add(report, character, "source", "rest", null, 0, sourceInstance, sourceAnimator);
-                Add(report, character, "formal", "rest", null, 0, formalInstance, formalAnimator);
+                Add(report, character, "formal", "rest", null, 0, formalInstance, formalAnimator, sourceInstance);
                 foreach (var clip in clips.Take(3))
                 {
                     var bindings = AnimationUtility.GetCurveBindings(clip).Where(b => b.type == typeof(Transform)).ToArray();
@@ -92,17 +95,17 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                         clip.SampleAnimation(sourceInstance, time);
                         Add(report, character, "source", "SampleAnimation", clip.name, time, sourceInstance, sourceAnimator);
                         clip.SampleAnimation(formalInstance, time);
-                        Add(report, character, "formal", "SampleAnimation", clip.name, time, formalInstance, formalAnimator);
+                        Add(report, character, "formal", "SampleAnimation", clip.name, time, formalInstance, formalAnimator, sourceInstance);
                         formalAnimator.Rebind(); formalAnimator.Update(0);
                         formalAnimator.Play(clip.name, 0, clip.length <= 0 ? 0 : time / clip.length);
                         formalAnimator.Update(0.0001f);
-                        Add(report, character, "formal", "Animator", clip.name, time, formalInstance, formalAnimator);
+                        Add(report, character, "formal", "Animator", clip.name, time, formalInstance, formalAnimator, sourceInstance);
                         if (nativeAnimator != null)
                         {
                             nativeAnimator.Rebind(); nativeAnimator.Update(0);
                             nativeAnimator.Play(clip.name, 0, clip.length <= 0 ? 0 : time / clip.length);
                             nativeAnimator.Update(0.0001f);
-                            Add(report, character, "formal-native-avatar", "Animator", clip.name, time, nativeInstance, nativeAnimator);
+                            Add(report, character, "formal-native-avatar", "Animator", clip.name, time, nativeInstance, nativeAnimator, sourceInstance);
                         }
                     }
                 }
@@ -110,23 +113,13 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
             finally { Object.DestroyImmediate(sourceInstance); Object.DestroyImmediate(formalInstance); if (nativeInstance != null) Object.DestroyImmediate(nativeInstance); }
         }
 
-        static void Add(Report report, string character, string source, string mode, string clip, float time, GameObject root, Animator animator)
+        static void Add(Report report, string character, string source, string mode, string clip, float time, GameObject root, Animator animator, GameObject reference = null)
         {
             var bounds = new Bounds(root.transform.position, Vector3.zero);
             foreach (var renderer in root.GetComponentsInChildren<Renderer>(true)) bounds.Encapsulate(renderer.bounds);
-            float skinError = 0;
-            foreach (var renderer in root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
-            {
-                var mesh = renderer.sharedMesh;
-                if (mesh == null || renderer.bones == null || renderer.bones.Length != mesh.bindposes.Length) continue;
-                for (var i = 0; i < renderer.bones.Length; i++)
-                {
-                    var bone = renderer.bones[i];
-                    if (bone == null) continue;
-                    var matrix = renderer.transform.worldToLocalMatrix * bone.localToWorldMatrix * mesh.bindposes[i];
-                    for (var row = 0; row < 4; row++) for (var col = 0; col < 4; col++) skinError = Mathf.Max(skinError, Mathf.Abs(matrix[row, col] - Matrix4x4.identity[row, col]));
-                }
-            }
+            // Authored FBX rest poses are not identity matrices. Compare the
+            // formal instance with the source at the same sampled time.
+            float skinError = reference == null ? 0 : ComparePose(root, reference);
             var avatar = animator == null ? null : animator.avatar;
             var rootPath = animator == null ? "" : AnimationUtility.CalculateTransformPath(animator.transform, root.transform);
             var hips = animator == null || !animator.isHuman ? null : animator.GetBoneTransform(HumanBodyBones.Hips);
@@ -152,5 +145,26 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
 
         static bool IsFinite(Vector3 value) => IsFinite(value.x) && IsFinite(value.y) && IsFinite(value.z);
         static bool IsFinite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
+
+        static void EnableRenderers(GameObject root)
+        {
+            foreach (var renderer in root.GetComponentsInChildren<Renderer>(true)) renderer.enabled = true;
+        }
+
+        static float ComparePose(GameObject actual, GameObject reference)
+        {
+            var referenceTransforms = reference.GetComponentsInChildren<Transform>(true)
+                .ToDictionary(t => AnimationUtility.CalculateTransformPath(t, reference.transform), StringComparer.Ordinal);
+            float error = 0;
+            foreach (var transform in actual.GetComponentsInChildren<Transform>(true))
+            {
+                string path = AnimationUtility.CalculateTransformPath(transform, actual.transform);
+                if (!referenceTransforms.TryGetValue(path, out var other)) { error = Mathf.Max(error, 1); continue; }
+                error = Mathf.Max(error, Vector3.Distance(transform.localPosition, other.localPosition));
+                error = Mathf.Max(error, Quaternion.Angle(transform.localRotation, other.localRotation) / 180f);
+                error = Mathf.Max(error, Vector3.Distance(transform.localScale, other.localScale));
+            }
+            return error;
+        }
     }
 }

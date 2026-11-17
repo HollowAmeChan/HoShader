@@ -1,10 +1,30 @@
 # Laevatain asset contract
 
-This contract records the offline staging evidence for `chr_0016_laevat`. It is
-an input boundary for a future Viewer integration and does not claim complete
-character material or pixel parity.
+This contract records the build-locked offline source for `chr_0016_laevat`.
+The earlier widget-only staging is retained as historical evidence below and is
+not a character import source.
 
-## Source and staged model
+## Build-locked character workspace
+
+- Build: `20261016_66da2b09`
+- Workspace: `D:/ZMD_unpack/output/endfield/builds/20261016_66da2b09/character_workspaces/laevatain_v1`
+- Profile: `D:/ZMD_unpack/profiles/endfield/characters/laevatain.20261016_66da2b09.json`
+- Exact root: `chr_0016_laevat_uimodel`, PathID `2646101520071399814`
+- Source root bundle: `04125ffda34b37f5019a34ad.ab`; manifest dependency closure: `85` bundles
+- Model export: `13` skinned meshes, `77,730` vertices, `92,881` faces, `437` bone bindings, `469` hierarchy nodes
+- Renderer contract: every source bone pointer resolves (`437/437`); Humanoid sidecar reports `22` valid human bones
+- Material closure: `15` material records, `46` exported textures, `12` exact Base Color connections
+- Character actions: `200` exported clips, `3` effect clips excluded, unknown paths `0`, non-finite values `0`
+- Contract report: `reports/model_contract_audit.json`
+- Workspace manifest: `workspace.json`
+
+The extraction is reproducible from the current installed build. The manifest
+header changed between the older 20260711 build and the current 20261016 build,
+but the exact `chr_0016_laevat_uimodel` dependency set remained `85/85`
+bundles; the workspace records the current fingerprint rather than silently
+mixing build revisions.
+
+## Historical widget staging
 
 - Staging root: `D:/ZMD_unpack/work/laevatain_20261116/viewer_stage`
 - Character id: `chr_0016_laevat`
@@ -15,9 +35,9 @@ character material or pixel parity.
 - Staged motion clips: `23` curated `.anim` files
 - Stage report: `stage-report.json` (`zmd-laevatain-viewer-staged-assets-v1`)
 
-The staged FBX is named and rooted as a widget asset. It must not be treated as
-the full Laevatain body until a body model, skeleton contract, material records,
-and a rest-pose comparison are independently audited.
+The staged FBX is named and rooted as a widget asset. It is not the Laevatain
+body and is excluded from the formal Viewer source. This distinction is the
+reason the previous previews showed incorrect skinning.
 
 ## Animation evidence
 
@@ -45,26 +65,24 @@ input set. The Viewer must use the single `ZMD_URP` material contract and keep
 unresolved slots explicit. Do not infer body, hair, face, eye, overlay, VFX,
 MC1, IK, Timeline, root-motion, or effect-animation support from this stage.
 
-## Formal source import candidate
+## Formal source import boundary
 
-The local unpack workspace also contains a separate complete source set for
-`chr_0016_laevat`: `laevat.fbx`, `laevat_hairshadow.fbx`, twelve source
-materials, forty-four texture payloads and the same curated twenty-three
-original motion clips. These are staged under the ignored viewer project at
-`Assets/EndfieldLocal/Laevatain/`. Source material YAML is stored as `.zmdmat`
-so Unity does not try to import the reference project's unavailable
-`Endfield/Lit` shader; the formal importer reads that evidence and publishes
-new `ZMD_URP` materials.
+The formal Viewer importer consumes the build-locked workspace FBX and
+`material_properties.json`, not `P_widget_laevat_01` and not the GooBlender
+research FBX. The staging script copies the audited texture payload and motion
+subset into the ignored test project; the importer publishes the single
+`ZMD_URP` material contract.
 
-The source set is imported by
+The source set is staged by
+`HoShader.ZMD.Viewer.Tools~/Stage-CharacterWorkspace.ps1` and imported by
 `HoShader.ZMD.Viewer.Editor.EndfieldLaevatainFormalImport`.
 
 The importer converts serialized source texture and scalar properties into the
 single `HoShader/Endfield/URP/Character` shader, publishes a local prefab and
-character definition only after the model/material/motion gates pass, and
-keeps the hair-shadow model as a separate `LaevatainHairShadow.prefab` feature
-input. The source `Endfield/Lit` shader and reference scene are not copied into
-the package. The generated report is
+character definition only after the workspace, model, material and motion gates
+pass, and derives `LaevatainHairShadow.prefab` from the audited body mesh as a
+feature input. The source `Endfield/Lit` shader and reference scene are not
+copied into the package. The generated report is
 `TestResults/LaevatainIntegration/formal-import.json`.
 
 This is a formal actor candidate until its independent camera, illumination,
@@ -73,11 +91,12 @@ contracts are measured and saved in the one preview scene. A successful import
 does not claim original-game pixel parity, native hair-shadow timing, MC1,
 IK/LookAt, effect timing or post-processing parity.
 
-The `189` source motions are an inventory, not an assertion that all clips bind
-to the staged root. Any published action must have a verified path audit,
-Animator state, and a role-specific rest-pose check. Excluded effect objects
-and timing remain separate until their prefab, material, curve, and attachment
-evidence is available.
+The current workspace's `200` source motions are an inventory, not an
+assertion that every runtime effect or IK controller is reconstructed. Any
+published action must have a verified path audit, Animator state, and a
+role-specific rest-pose check. Excluded effect objects and timing remain
+separate until their prefab, material, curve, and attachment evidence is
+available.
 
 ## Provenance and use
 

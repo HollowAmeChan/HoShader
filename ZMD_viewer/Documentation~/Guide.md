@@ -71,9 +71,10 @@ additive layer 在完整分层状态图实现前，不作为独立姿态加入�
 完整 HGRP 材质 parity、挂件、MC1、IK / LookAt、Timeline 和特效时序仍是接口。
 
 莱万汀 `chr_0016_laevat` 同时保留两条来源边界：`P_widget_laevat_01` 是 27 个 stage 文件、
-23 个动作、三张 widget 贴图的历史 widget 合同；新增的本地完整源集包含 `laevat.fbx`、独立
-`laevat_hairshadow.fbx`、12 个源材质和 44 张贴图。`EndfieldLaevatainFormalImport` 会把它们
-映射到唯一的 `ZMD_URP` Character shader，生成本地 prefab、Generic Avatar、controller 和
+23 个动作、三张 widget 贴图的历史 widget 合同；当前正式源集是 build `20261016_66da2b09`
+中精确的 `chr_0016_laevat_uimodel`，包含 15 个材质记录、46 张导出贴图和审计通过的模型闭包。
+`Stage-CharacterWorkspace.ps1` 将它分发到唯一测试工程，`EndfieldLaevatainFormalImport` 只消费该
+合同并映射到唯一的 `ZMD_URP` Character shader，生成本地 prefab、Generic Avatar、controller 和
 `Laevatain.asset`；`EndfieldLaevatainSceneSetup` 再把角色以 `materialPreviewOnly` 方式加入同一
 正式场景，使用独立相机与真实动作。莱万汀尚未取得自身捕获灯光 / 相机合同，因此 AO、DoF、
 Overlay、receiver、role/floor shadow、发影时序、MC1、IK/LookAt、Timeline、后期和整帧 parity

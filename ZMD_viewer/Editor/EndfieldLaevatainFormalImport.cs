@@ -22,10 +22,10 @@ namespace HoShader.ZMD.Viewer.Editor
     public static class EndfieldLaevatainFormalImport
     {
         const string Root = "Assets/EndfieldLocal/Laevatain";
-        // The old laevat.fbx is a 312-bone research export. The UI model is the original actor hierarchy used by the staged motions.
+        // Only the build-locked workspace staged by Stage-CharacterWorkspace is
+        // accepted. Historical widget/research exports are not body sources.
         const string SourceModel = Root + "/model.fbx";
-        const string HairShadowModel = Root + "/laevat_hairshadow.fbx";
-        const string SourceMaterials = Root + "/SourceMaterials";
+        const string MaterialPropertiesPath = Root + "/material_properties.json";
         const string TargetMaterials = Root + "/Materials";
         const string SourceTextures = Root + "/SourceTextures";
         const string MotionRoot = Root + "/RawMotions";
@@ -33,17 +33,14 @@ namespace HoShader.ZMD.Viewer.Editor
         const string ControllerPath = Root + "/Laevatain.controller";
         const string ReportPath = "TestResults/LaevatainIntegration/formal-import.json";
         const string ShaderName = "HoShader/Endfield/URP/Character";
-        static readonly string[] ExpectedSourceMaterials = {
-            "Lavaet_Body", "Lavaet_Brow", "Lavaet_Cloth_01", "Lavaet_Cloth_02",
-            "Lavaet_Cloth_03", "Lavaet_Cloth_05", "Lavaet_EyeShadow", "Lavaet_Face",
-            "Lavaet_Hair", "Lavaet_HairShadow", "Lavaet_Iris", "Lavaet_Weapon"
-        };
+        const string ExactRoot = "chr_0016_laevat_uimodel";
+        const long ExactPathId = 2646101520071399814L;
 
         [Serializable] sealed class Report
         {
             public string schema = "zmd-laevatain-formal-import-v1";
             public string utc, unity, project, error, boundary;
-            public bool passed, sourceModelImported, hairShadowImported, shaderAvailable;
+            public bool passed, sourceModelImported, workspaceContractValid, shaderAvailable;
             public bool materialsPublished, prefabPublished, profilePublished, controllerPublished;
             public int sourceMaterialCount, targetMaterialCount, rendererCount, slotCount;
             public int boundMotionCount, totalMotionCount, missingMotionBindings;
@@ -54,6 +51,19 @@ namespace HoShader.ZMD.Viewer.Editor
             public string[] rendererMaterialBindings = Array.Empty<string>();
             public string[] unmatchedMaterialSlots = Array.Empty<string>();
         }
+
+        [Serializable] sealed class MaterialDocument { public MaterialRecord[] materials; }
+        [Serializable] sealed class MaterialRecord
+        {
+            public string name, shader_name;
+            public TextureSlot[] texture_slots;
+            public ScalarInput[] floats;
+            public ColorInput[] colors;
+        }
+        [Serializable] sealed class TextureSlot { public string slot, texture_name; }
+        [Serializable] sealed class ScalarInput { public string name; public float value; }
+        [Serializable] sealed class ColorInput { public string name; public SourceColor value; }
+        [Serializable] sealed class SourceColor { public float R, G, B, A; }
 
         sealed class SourceMaterialData
         {
@@ -72,11 +82,13 @@ namespace HoShader.ZMD.Viewer.Editor
             var report = new Report {
                 utc = DateTime.UtcNow.ToString("o"), unity = Application.unityVersion,
                 project = Path.GetFullPath("."),
-                boundary = "Complete local Laevatain FBX, hair-shadow FBX, source material YAML, source texture payload and staged motions. Camera, captured light sequence, MC1, IK/LookAt, effect timing and original pixel parity remain separate contracts."
+                boundary = "Build-locked chr_0016_laevat_uimodel workspace with exact PathID, audited material JSON, exported textures and staged original motions. Camera, captured light sequence, MC1, IK/LookAt, effect timing and original pixel parity remain separate contracts."
             };
             try
             {
                 AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+                EndfieldWorkspaceContract.Require(Root, "laevatain", ExactRoot, ExactPathId);
+                report.workspaceContractValid = true;
                 var missing = RequiredFiles().Where(path => !File.Exists(path)).ToArray();
                 report.missingFiles = missing;
                 if (missing.Length != 0) throw new InvalidDataException("Laevatain formal source set is incomplete: " + string.Join(", ", missing));
@@ -84,21 +96,13 @@ namespace HoShader.ZMD.Viewer.Editor
                 report.shaderAvailable = shader != null;
                 if (shader == null) throw new InvalidDataException("Target character shader is unavailable: " + ShaderName);
                 var model = AssetDatabase.LoadAssetAtPath<GameObject>(SourceModel);
-                var hairShadow = AssetDatabase.LoadAssetAtPath<GameObject>(HairShadowModel);
                 report.sourceModelImported = model != null;
-                report.hairShadowImported = hairShadow != null;
-                if (model == null || hairShadow == null) throw new InvalidDataException("Laevatain FBX import did not produce both model roots.");
+                if (model == null) throw new InvalidDataException("Laevatain build-locked FBX did not import: " + SourceModel);
 
-                var source = Directory.GetFiles(SourceMaterials, "*.zmdmat", SearchOption.TopDirectoryOnly)
-                    .OrderBy(path => path, StringComparer.OrdinalIgnoreCase)
-                    .Select(ParseSourceMaterial).ToArray();
+                var source = ParseSourceMaterials(MaterialPropertiesPath).ToArray();
                 report.sourceMaterialCount = source.Length;
                 report.sourceMaterialNames = source.Select(m => m.name).ToArray();
-                var expected = new HashSet<string>(ExpectedSourceMaterials, StringComparer.OrdinalIgnoreCase);
-                var actual = new HashSet<string>(report.sourceMaterialNames, StringComparer.OrdinalIgnoreCase);
-                if (source.Length != ExpectedSourceMaterials.Length || !expected.SetEquals(actual))
-                    throw new InvalidDataException("Expected exactly the audited twelve Laevatain source materials: "
-                        + string.Join(", ", ExpectedSourceMaterials));
+                if (source.Length == 0) throw new InvalidDataException("Laevatain material_properties.json contains no materials.");
                 Directory.CreateDirectory(TargetMaterials);
                 var targetPaths = new List<string>();
                 foreach (var item in source)
@@ -153,7 +157,11 @@ namespace HoShader.ZMD.Viewer.Editor
                 // those curves.
                 var avatar = AssetDatabase.LoadAllAssetsAtPath(SourceModel).OfType<Avatar>()
                     .FirstOrDefault(candidate => candidate != null && candidate.isValid && !candidate.isHuman);
-                if (avatar == null) throw new InvalidDataException("Laevatain source Generic Avatar is unavailable.");
+                // The exact exported FBX intentionally carries no Unity Avatar
+                // object. Build a Generic Avatar from the audited hierarchy so
+                // the authored Transform curves stay on their original paths.
+                if (avatar == null) avatar = AvatarBuilder.BuildGenericAvatar(actor, "");
+                if (avatar == null || !avatar.isValid) throw new InvalidDataException("Laevatain Generic Avatar could not be built from the audited hierarchy.");
                 var nativePose = EndfieldHumanoidAvatarBuilder.CapturePose(actor);
                 var avatarPath = Root + "/LaevatainAvatar.asset";
                 if (AssetDatabase.LoadAssetAtPath<Avatar>(avatarPath) != null) AssetDatabase.DeleteAsset(avatarPath);
@@ -165,15 +173,8 @@ namespace HoShader.ZMD.Viewer.Editor
                 // seed bones that a sparse clip intentionally does not curve.
                 animator.enabled = false;
                 nativePose.Restore();
-                var hairShadowInstance = Object.Instantiate(hairShadow);
-                hairShadowInstance.name = "Laevatain hair shadow feature input";
-                BindMaterials(hairShadowInstance, materialMap, rendererBindings, report);
-                report.rendererMaterialBindings = rendererBindings.ToArray();
-                if (report.unmatchedMaterialSlots.Length != 0) throw new InvalidDataException("Laevatain hair-shadow material slots are unmatched: " + string.Join(", ", report.unmatchedMaterialSlots));
-                hairShadowInstance.SetActive(false);
                 var hairShadowPath = Root + "/LaevatainHairShadow.prefab";
-                PrefabUtility.SaveAsPrefabAsset(hairShadowInstance, hairShadowPath);
-                Object.DestroyImmediate(hairShadowInstance);
+                PublishHairShadowFeature(actor, hairShadowPath);
                 var prefabPath = Root + "/Laevatain.prefab";
                 PrefabUtility.SaveAsPrefabAsset(actor, prefabPath);
                 report.prefabPublished = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath) != null;
@@ -184,11 +185,11 @@ namespace HoShader.ZMD.Viewer.Editor
                 profile.characterId = "chr_0016_laevat";
                 profile.displayName = "莱万汀 / Laevatain";
                 profile.height = 1.7f;
-                profile.sourceEvidence = "Complete local chr_0016_laevat_uimodel.fbx + laevat_hairshadow.fbx; 12 source materials; 44 source textures; staged original motions. " + report.boundary;
+                profile.sourceEvidence = "Build-locked chr_0016_laevat_uimodel workspace; exact PathID; audited source material JSON; exported textures; staged original motions. " + report.boundary;
                 profile.motions = motionEntries.Where(entry => entry.IsPlayable).OrderBy(entry => entry.id == "A_actor_laevat_ui_overview_loop" ? 0 : 1).ThenBy(entry => entry.id).ToArray();
                 EditorUtility.SetDirty(profile); report.profilePublished = true;
                 AssetDatabase.SaveAssets();
-                report.passed = report.sourceModelImported && report.hairShadowImported && report.shaderAvailable
+                report.passed = report.sourceModelImported && report.workspaceContractValid && report.shaderAvailable
                     && report.materialsPublished && report.prefabPublished && report.profilePublished && report.controllerPublished
                     && report.boundMotionCount >= 12;
             }
@@ -202,32 +203,43 @@ namespace HoShader.ZMD.Viewer.Editor
 
         static string[] RequiredFiles()
         {
-            var files = new List<string> { SourceModel, HairShadowModel };
-            files.AddRange(Directory.Exists(SourceMaterials) ? Directory.GetFiles(SourceMaterials, "*.zmdmat") : Array.Empty<string>());
+            var files = new List<string> { SourceModel, MaterialPropertiesPath, Root + "/workspace.json", Root + "/model_contract_audit.json" };
             files.AddRange(Directory.Exists(SourceTextures) ? Directory.GetFiles(SourceTextures, "*.png") : Array.Empty<string>());
             files.AddRange(Directory.Exists(MotionRoot) ? Directory.GetFiles(MotionRoot, "*.anim") : Array.Empty<string>());
             return files.ToArray();
         }
 
-        static SourceMaterialData ParseSourceMaterial(string path)
+        static IEnumerable<SourceMaterialData> ParseSourceMaterials(string path)
         {
-            string text = File.ReadAllText(path);
-            var result = new SourceMaterialData { path = path, name = Path.GetFileNameWithoutExtension(path) };
-            var shaderType = Regex.Match(text, @"m_Shader:.*?guid: ([0-9a-f]{32})", RegexOptions.IgnoreCase);
-            result.renderType = Regex.Match(text, @"_RenderType:\s*([-+0-9.eE]+)").Groups[1].Value;
-            foreach (Match match in Regex.Matches(text, @"- (_[A-Za-z0-9]+):\s*\n\s+m_Texture: \{fileID: 2800000, guid: ([0-9a-f]{32})", RegexOptions.Multiline)) result.textureGuids[match.Groups[1].Value] = match.Groups[2].Value;
-            foreach (Match match in Regex.Matches(text, @"- (_[A-Za-z0-9]+):\s*([-+0-9.eE]+)", RegexOptions.Multiline))
-                if (float.TryParse(match.Groups[2].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out float value)) result.floats[match.Groups[1].Value] = value;
-            foreach (Match match in Regex.Matches(text, @"- (_[A-Za-z0-9]+): \{r: ([^,]+), g: ([^,]+), b: ([^,]+), a: ([^}]+)\}"))
+            var document = JsonUtility.FromJson<MaterialDocument>(File.ReadAllText(path));
+            if (document == null || document.materials == null) throw new InvalidDataException("Invalid Laevatain material_properties.json: " + path);
+            foreach (var item in document.materials)
             {
-                if (float.TryParse(match.Groups[2].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out float r)
-                    && float.TryParse(match.Groups[3].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out float g)
-                    && float.TryParse(match.Groups[4].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out float b)
-                    && float.TryParse(match.Groups[5].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out float a)) result.colors[match.Groups[1].Value] = new Color(r, g, b, a);
+                if (item == null || string.IsNullOrWhiteSpace(item.name)) continue;
+                var result = new SourceMaterialData { path = path, name = item.name, renderType = item.shader_name };
+                foreach (var slot in item.texture_slots ?? Array.Empty<TextureSlot>())
+                {
+                    if (slot == null || string.IsNullOrWhiteSpace(slot.slot) || string.IsNullOrWhiteSpace(slot.texture_name)) continue;
+                    string texturePath = FindTexturePath(slot.texture_name);
+                    if (texturePath == null) continue;
+                    string guid = AssetDatabase.AssetPathToGUID(texturePath);
+                    if (!string.IsNullOrEmpty(guid)) result.textureGuids[slot.slot] = guid;
+                }
+                foreach (var scalar in item.floats ?? Array.Empty<ScalarInput>())
+                    if (scalar != null && !string.IsNullOrEmpty(scalar.name)) result.floats[scalar.name] = scalar.value;
+                foreach (var color in item.colors ?? Array.Empty<ColorInput>())
+                    if (color?.value != null && !string.IsNullOrEmpty(color.name)) result.colors[color.name] = new Color(color.value.R, color.value.G, color.value.B, color.value.A);
+                yield return result;
             }
-            foreach (Match match in Regex.Matches(text, @"m_ValidKeywords:\s*((?:\n\s+- [^\n]+)+)", RegexOptions.Multiline))
-                foreach (Match keyword in Regex.Matches(match.Groups[1].Value, @"- ([^\s]+)")) result.keywords.Add(keyword.Groups[1].Value);
-            return result;
+        }
+
+        static string FindTexturePath(string textureName)
+        {
+            string stem = Path.GetFileNameWithoutExtension(textureName ?? string.Empty);
+            if (string.IsNullOrEmpty(stem) || !Directory.Exists(SourceTextures)) return null;
+            return Directory.GetFiles(SourceTextures, "*.png", SearchOption.TopDirectoryOnly)
+                .FirstOrDefault(path => string.Equals(Path.GetFileNameWithoutExtension(path), stem, StringComparison.OrdinalIgnoreCase))
+                ?.Replace('\\', '/');
         }
 
         static void ApplyMaterial(SourceMaterialData source, Material target)
@@ -308,6 +320,21 @@ namespace HoShader.ZMD.Viewer.Editor
             report.unmatchedMaterialSlots = unmatched.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
         }
 
+        static void PublishHairShadowFeature(GameObject actor, string path)
+        {
+            var feature = Object.Instantiate(actor);
+            feature.name = "Laevatain hair shadow feature input";
+            foreach (var renderer in feature.GetComponentsInChildren<Renderer>(true))
+            {
+                bool keep = renderer.name.IndexOf("hairshadow", StringComparison.OrdinalIgnoreCase) >= 0
+                    || renderer.name.IndexOf("hair_shadow", StringComparison.OrdinalIgnoreCase) >= 0;
+                renderer.enabled = keep;
+            }
+            feature.SetActive(false);
+            PrefabUtility.SaveAsPrefabAsset(feature, path);
+            Object.DestroyImmediate(feature);
+        }
+
         // FBX preserves the authored renderer names while the audited source
         // materials use compact semantic names. Unity can also append a
         // numeric suffix when the same material is embedded in both FBXs, so
@@ -318,8 +345,14 @@ namespace HoShader.ZMD.Viewer.Editor
             string normalized = sourceName.Trim();
             int suffix = normalized.IndexOf('.', StringComparison.Ordinal);
             if (suffix >= 0) normalized = normalized.Substring(0, suffix);
+            string exact = FindMaterial(materialMap, normalized);
+            if (exact != null) return exact;
             normalized = normalized.Replace("browAlpha", "brow", StringComparison.OrdinalIgnoreCase)
                 .Replace("irisAlpha", "iris", StringComparison.OrdinalIgnoreCase);
+            exact = FindMaterial(materialMap, normalized);
+            if (exact != null) return exact;
+            if (normalized.IndexOf("_fx_", StringComparison.OrdinalIgnoreCase) >= 0)
+                return materialMap.Keys.FirstOrDefault(k => k.IndexOf("_fx_", StringComparison.OrdinalIgnoreCase) >= 0);
             if (normalized.StartsWith("M_eyeshadow_common_01", StringComparison.OrdinalIgnoreCase))
                 return FindMaterial(materialMap, "Lavaet_EyeShadow");
             if (normalized.StartsWith("M_hairshadow_common_01", StringComparison.OrdinalIgnoreCase))

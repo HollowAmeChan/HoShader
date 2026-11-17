@@ -8,7 +8,7 @@ This inventory records local evidence for the next body-rendering integrations. 
 |---|---|---|---|
 | Endministrator | `chr_0003_endminf` | `Tests~/ZMD_viewer/UnityProject/Assets/EndfieldLocal/ENDMINF` | Integrated and validated |
 | Seraph | `chr_0011_seraph` | `Tests~/ZMD_viewer/UnityProject/Assets/EndfieldLocal/Seraph` | Integrated and validated |
-| Laevatain | `chr_0016_laevat` | `D:\BaiduNetdiskDownload\女管42和伊冯解包动画\LVT\Anim\Animator\chr_0016_laevat_uimodel` and audited `D:\ZMD_unpack\work\laevatain_20261116` | Integrated and validated |
+| Laevatain | `chr_0016_laevat` | Build-locked workspace `D:\ZMD_unpack\output\endfield\builds\20261016_66da2b09\character_workspaces\laevatain_v1` | Exact `chr_0016_laevat_uimodel` closure and workspace validation passed; formal import and skinning audit passed |
 | Yvonne | `chr_0017_yvonne` | `D:\BaiduNetdiskDownload\女管42和伊冯解包动画\YF\Animator\chr_0017_yvonne_uimodel` and audited `D:\ZMD_unpack\output\endfield\builds\20260711_22ed0593\character_workspaces\yvonne_v1` | Integrated and validated |
 
 ## Captured but not importable yet
@@ -32,4 +32,4 @@ The following three-frame EFMI sets are available under `D:\ZMD_unpack\work\live
 
 ## Import gate for a new character
 
-Before adding a Viewer actor, record the character ID, exact model root, renderer/material slot list, texture channel map, root-bone binding proof, and a motion manifest with finite curves and a pose-change render check. Keep unresolved capture-only characters in this inventory until those artifacts exist.
+Before adding a Viewer actor, record the character ID, build fingerprint, exact `_uimodel` root and PathID, manifest closure, renderer/material slot list, texture channel map, root-bone binding proof, and a motion manifest with finite curves and a pose-change render check. The model contract audit must report a unique root and equal `bone_pointer_count`/`resolved_bone_count` for every skinned renderer. A widget root such as `P_widget_*` is an attachment and must fail this gate. Keep unresolved capture-only characters in this inventory until those artifacts exist.

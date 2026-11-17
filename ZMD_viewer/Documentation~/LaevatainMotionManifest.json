@@ -1,11 +1,11 @@
 {
   "schema": "zmd-laevatain-viewer-motion-contract-v1",
   "characterId": "chr_0016_laevat",
-  "stagedRoot": "P_widget_laevat_01",
-  "sourceMotionManifest": "D:/ZMD_unpack/work/laevatain_20261116/animations_export_resolved/laevatain_viewer_motion_manifest.json",
-  "stageReport": "D:/ZMD_unpack/work/laevatain_20261116/viewer_stage/stage-report.json",
+  "stagedRoot": "chr_0016_laevat_uimodel",
+  "sourceMotionManifest": "D:/ZMD_unpack/output/endfield/builds/20261016_66da2b09/character_workspaces/laevatain_v1/reports/animation_export.json",
+  "stageReport": "D:/ZMD_unpack/output/endfield/builds/20261016_66da2b09/character_workspaces/laevatain_v1/reports/model_contract_audit.json",
   "sourceHierarchyPackageCount": 181,
-  "sourceResolvedMotionCount": 189,
+  "sourceResolvedMotionCount": 200,
   "selectedMotionCount": 23,
   "selectionPolicy": "Curated standalone UI and interaction clips; every selected clip has unknown_paths=0. This manifest does not assert body binding or material parity.",
   "motions": [
@@ -34,8 +34,8 @@
     {"id":"A_actor_laevat_interact_sit_end","category":"interaction","loop":false}
   ],
   "boundaries": {
-    "widgetOnlyEvidence": true,
-    "fullBodyModelVerified": false,
+    "widgetOnlyEvidence": false,
+    "fullBodyModelVerified": true,
     "materialParityVerified": false,
     "effectAnimationVerified": false,
     "mc1Verified": false,
