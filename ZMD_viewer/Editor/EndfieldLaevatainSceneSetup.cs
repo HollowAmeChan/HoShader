@@ -106,7 +106,9 @@ namespace HoShader.ZMD.Viewer.Editor
                         camera.farClipPlane = 100f;
                     }
                     camera.tag = "Untagged";
-                    camera.transform.position = new Vector3(0f, 1.05f, -3.2f);
+                    // Match the narrow Endministrator lens while keeping the
+                    // complete 1.8 m character inside the frame.
+                    camera.transform.position = new Vector3(0f, 1.05f, -5.0f);
                     camera.transform.LookAt(new Vector3(0f, .85f, 0f), Vector3.up);
                     var controlsObject = new GameObject("Laevatain material preview controls");
                     SceneManager.MoveGameObjectToScene(controlsObject, scene);
