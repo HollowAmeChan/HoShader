@@ -33,12 +33,43 @@ namespace HoShader.ZMD.Viewer.Editor
         [Serializable] sealed class TextureSlot
         {
             public string slot, texture_name;
+            public TextureDefault default_texture;
+            public ShaderProperty shader_property;
+        }
+
+        [Serializable] sealed class ShaderProperty
+        {
+            public TextureDefault default_texture;
+        }
+
+        [Serializable] sealed class TextureDefault
+        {
+            public string name, dimension;
+        }
+
+        [Serializable] sealed class ScalarInput
+        {
+            public string name;
+            public float value;
+        }
+
+        [Serializable] sealed class SourceColor
+        {
+            public float R, G, B, A;
+        }
+
+        [Serializable] sealed class ColorInput
+        {
+            public string name;
+            public SourceColor value;
         }
 
         [Serializable] sealed class MaterialRecord
         {
             public string name, shader_name;
             public TextureSlot[] texture_slots;
+            public ScalarInput[] floats;
+            public ColorInput[] colors;
         }
 
         [Serializable] sealed class MaterialDocument
@@ -59,7 +90,7 @@ namespace HoShader.ZMD.Viewer.Editor
 
         [Serializable] sealed class Report
         {
-            public string schema = "zmd-yvonne-formal-import-v1";
+            public string schema = "zmd-yvonne-formal-import-v2";
             public string utc, unity, project, error, boundary;
             public bool passed, modelImported, shaderAvailable, materialsPublished;
             public bool prefabPublished, profilePublished, controllerPublished, avatarValid;
@@ -72,6 +103,7 @@ namespace HoShader.ZMD.Viewer.Editor
             public string[] mappedTextureSlots = Array.Empty<string>();
             public string[] unsupportedTextureSlots = Array.Empty<string>();
             public string[] missingTextureFiles = Array.Empty<string>();
+            public string[] mappedMaterialProperties = Array.Empty<string>();
         }
 
         [MenuItem("HoShader/Endfield Viewer/Import Yvonne formal actor")]
@@ -215,28 +247,54 @@ namespace HoShader.ZMD.Viewer.Editor
 
         static void ApplyMaterial(MaterialRecord source, Material target, Report report)
         {
+            // Reimports start from shader defaults so removed source values do
+            // not survive in a previously saved material asset.
+            var defaults = new Material(target.shader);
+            target.CopyPropertiesFromMaterial(defaults);
+            Object.DestroyImmediate(defaults);
+            target.shaderKeywords = Array.Empty<string>();
+
             int type = MaterialType(source.name);
             SetFloat(target, "_MaterialType", type);
             SetFloat(target, "_IsFace", type == 2 ? 1 : 0);
             SetFloat(target, "_IsSkin", type == 0 || type == 2 ? 1 : 0);
             SetFloat(target, "_NativeIllumination", 0);
             SetFloat(target, "_OverlayNative", 0);
-            SetFloat(target, "_ReceiveShadows", source.name.IndexOf("Overlay", StringComparison.OrdinalIgnoreCase) >= 0 ? 0 : 1);
+            SetFloat(target, "_ReceiveShadows", type == 5 ? 0 : 1);
+
             var mapped = new List<string>(report.mappedTextureSlots ?? Array.Empty<string>());
             var unsupported = new List<string>(report.unsupportedTextureSlots ?? Array.Empty<string>());
             var missing = new List<string>(report.missingTextureFiles ?? Array.Empty<string>());
+            // A material can carry both a real source slot and an empty alias
+            // with a built-in default (for example _BaseMap plus _MainTex).
+            // Resolve explicit source assets first so defaults never overwrite
+            // an authored texture later in the JSON list.
+            var explicitDestinations = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var candidate in source.texture_slots ?? Array.Empty<TextureSlot>())
+            {
+                if (candidate == null || string.IsNullOrWhiteSpace(candidate.texture_name)) continue;
+                string candidateDestination = DestinationForSlot(type, source.name, candidate.slot);
+                if (candidateDestination != null) explicitDestinations.Add(candidateDestination);
+            }
             foreach (var slot in source.texture_slots ?? Array.Empty<TextureSlot>())
             {
-                if (slot == null || string.IsNullOrWhiteSpace(slot.texture_name)) continue;
-                string path = FindTexture(slot.texture_name);
-                var texture = path == null ? null : AssetDatabase.LoadAssetAtPath<Texture>(path);
-                string destination = DestinationForSlot(type, slot.slot);
-                string entry = source.name + ":" + slot.slot + "=" + slot.texture_name;
-                if (texture == null)
+                if (slot == null) continue;
+                string destination = DestinationForSlot(type, source.name, slot.slot);
+                if (string.IsNullOrWhiteSpace(slot.texture_name))
                 {
-                    missing.Add(entry);
+                    string defaultName = slot.default_texture?.name ?? slot.shader_property?.default_texture?.name;
+                    var fallback = BuiltinTexture(defaultName);
+                    if (fallback != null && destination != null && !explicitDestinations.Contains(destination) && target.HasProperty(destination))
+                    {
+                        target.SetTexture(destination, fallback);
+                        mapped.Add(source.name + ":" + slot.slot + "=<source default " + defaultName + "> -> " + destination);
+                    }
                     continue;
                 }
+                string path = FindTexture(slot.texture_name);
+                var texture = path == null ? null : AssetDatabase.LoadAssetAtPath<Texture>(path);
+                string entry = source.name + ":" + slot.slot + "=" + slot.texture_name;
+                if (texture == null) { missing.Add(entry); continue; }
                 if (destination != null && target.HasProperty(destination))
                 {
                     target.SetTexture(destination, texture);
@@ -247,15 +305,121 @@ namespace HoShader.ZMD.Viewer.Editor
             report.mappedTextureSlots = mapped.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
             report.unsupportedTextureSlots = unsupported.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
             report.missingTextureFiles = missing.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-            SetFloat(target, "_UseDiffRamp", target.GetTexture("_DiffRampMap") != null ? 1 : 0);
-            SetFloat(target, "_UseSpecRamp", target.GetTexture("_SpecRampMap") != null ? 1 : 0);
-            SetFloat(target, "_UseBumpMap", target.GetTexture("_BumpMap") != null ? 1 : 0);
-            if (type == 3) SetFloat(target, "_UseSpecBumpMap", target.GetTexture("_BumpMap") != null ? 1 : 0);
-            if (type == 4) SetFloat(target, "_EyeNative", 0);
-            if (type == 5) SetFloat(target, "_OverlayNative", 0);
-        }
 
-        static string DestinationForSlot(int type, string source)
+            var mappedProperties = new List<string>(report.mappedMaterialProperties ?? Array.Empty<string>());
+            float SourceFloat(string name, float fallback = 0)
+            {
+                var value = (source.floats ?? Array.Empty<ScalarInput>()).FirstOrDefault(x => x != null && x.name == name);
+                return value == null ? fallback : value.value;
+            }
+            bool HasSourceFloat(string name) => (source.floats ?? Array.Empty<ScalarInput>()).Any(x => x != null && x.name == name);
+            void MapFloat(string sourceName, string destination, float value)
+            {
+                if (!target.HasProperty(destination)) return;
+                SetFloat(target, destination, value);
+                mappedProperties.Add(source.name + ":" + sourceName + " -> " + destination + "=" + value.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
+            }
+            void MapColor(string sourceName, string destination)
+            {
+                var input = (source.colors ?? Array.Empty<ColorInput>()).FirstOrDefault(x => x != null && x.name == sourceName && x.value != null);
+                if (input == null || !target.HasProperty(destination)) return;
+                var c = input.value;
+                target.SetColor(destination, new Color(c.R, c.G, c.B, c.A));
+                mappedProperties.Add(source.name + ":" + sourceName + " -> " + destination);
+            }
+
+            MapColor("_BaseColor", "_BaseColor");
+            MapColor("_EmissionColor", "_EmissionColor");
+            MapColor("_SDFRimColor", "_SDFRimColor");
+            MapColor("_OutlineColor", "_OutlineColor");
+            MapColor("_OutlineTintColor", "_OutlineColor");
+            MapColor("_AnisotropyColor2", "_AnisotropyColor2");
+            MapColor("_MatcapColor", "_EyeMatcapColor");
+            MapColor("_EyeHighLightColor", "_EyeHighlightColor");
+            MapColor("_EyeScatteringColor", "_EyeScatteringColor");
+            MapColor("_HighlightMapVector", "_HighlightMapVector");
+
+            MapFloat("_BumpScale", "_BumpScale", SourceFloat("_BumpScale", target.GetTexture("_BumpMap") != null ? 1 : 0));
+            if (type != 3)
+            {
+                // Skin/cloth source variants use the normal keyword as the
+                // authoritative gate. In particular, Yvonne's face stores a
+                // nonzero BumpScale while _UseBumpMap is explicitly zero.
+                MapFloat("_UseBumpMap", "_BumpScale",
+                    SourceFloat("_UseBumpMap", target.GetTexture("_BumpMap") != null ? 1 : 0) > .5f
+                        ? SourceFloat("_BumpScale", 1) : 0);
+            }
+            MapFloat("_ShadowColorBrightness", "_ShadowColorBrightness", SourceFloat("_ShadowColorBrightness", 1));
+            MapFloat("_ShadowColorSaturation", "_ShadowColorSaturation", SourceFloat("_ShadowColorSaturation", 1));
+            MapFloat("_Specular", "_Reflectivity", SourceFloat("_Specular", .5f));
+            MapFloat("_Smoothness", "_Roughness", 1f - SourceFloat("_Smoothness", .6f));
+            MapFloat("_Metallic", "_Metallic", SourceFloat("_Metallic"));
+            MapFloat("_OutlineWidth", "_OutlineWidth", SourceFloat("_OutlineWidth", .5f));
+            MapFloat("_OutlineAverageNormal", "_OutlineAverageNormal", SourceFloat("_OutlineAverageNormal", 1));
+            MapFloat("_OutlineColorBrightness", "_OutlineColorBrightness", SourceFloat("_OutlineColorBrightness", .5f));
+            MapFloat("_OutlineColorSaturation", "_OutlineColorSaturation", SourceFloat("_OutlineColorSaturation", 1));
+            MapFloat("_OutlineOffsetZ", "_OutlineOffsetZ", SourceFloat("_OutlineOffsetZ"));
+            MapFloat("_AlphaClipThreshold", "_Cutoff", SourceFloat("_AlphaClipThreshold", .5f));
+            MapFloat("_EnableOutline", "_OutlineStrength", SourceFloat("_EnableOutline"));
+            MapFloat("_EnableOutlineMask", "_OutlineMaskEnable", SourceFloat("_EnableOutlineMask"));
+
+            bool packed = SourceFloat("_UseMetallicGlossMap") > .5f && target.GetTexture("_PackedMap") != null;
+            MapFloat("_UseMetallicGlossMap", "_UsePackedMap", packed ? 1 : 0);
+            if (packed)
+            {
+                SetFloat(target, "_Metallic", 1);
+                SetFloat(target, "_Roughness", 1);
+            }
+            bool diffRamp = SourceFloat("_UseDiffRampMap") > .5f && target.GetTexture("_DiffRampMap") != null;
+            bool specRamp = SourceFloat("_UseSpecRampMap") > .5f && target.GetTexture("_SpecRampMap") != null;
+            MapFloat("_UseDiffRampMap", "_UseDiffRamp", diffRamp ? 1 : 0);
+            MapFloat("_UseSpecRampMap", "_UseSpecRamp", specRamp ? 1 : 0);
+            MapFloat("_UseBumpMap", "_UseBumpMap", SourceFloat("_UseBumpMap", target.GetTexture("_BumpMap") != null ? 1 : 0));
+            if (type != 3) SetFloat(target, "_UseSpecBumpMap", 0);
+
+            if (type == 0 || type == 2 || (type == 4 && source.name.IndexOf("brow", StringComparison.OrdinalIgnoreCase) >= 0))
+            {
+                bool skinLut = SourceFloat("_UseShadowLutTex") > .5f && target.GetTexture("_SkinShadowLUT") != null;
+                MapFloat("_UseShadowLutTex", "_SkinLutStrength", skinLut ? 1 : 0);
+            }
+            if (type == 0 || type == 2)
+            {
+                bool emotion = SourceFloat("_UseEmotionMap") > .5f && target.GetTexture("_EmotionMap") != null;
+                bool highlight = SourceFloat("_FaceHighlightMap") > .5f && target.GetTexture("_FaceLipMap") != null;
+                MapFloat("_UseEmotionMap", "_UseEmotionMap", emotion ? 1 : 0);
+                MapFloat("_FaceHighlightMap", "_FaceLipStrength", highlight ? 1 : 0);
+                MapFloat("_FaceHighlightMap", "_UseNativeHighlight", highlight ? 1 : 0);
+                SetKeyword(target, "_EMOTION_MAP", emotion);
+                SetKeyword(target, "_HIGHLIGHT_MAP", highlight);
+                MapFloat("_EmotionIndex", "_EmotionIndex", SourceFloat("_EmotionIndex"));
+                MapFloat("_EmotionBlend", "_EmotionBlend", SourceFloat("_EmotionBlend"));
+            }
+            if (type == 3)
+            {
+                MapFloat("_UseBumpMap", "_UseBumpMap", SourceFloat("_UseBumpMap", target.GetTexture("_BumpMap") != null ? 1 : 0));
+                MapFloat("_UseSpecBumpMap", "_UseSpecBumpMap", SourceFloat("_UseSpecBumpMap", target.GetTexture("_BumpMap") != null ? 1 : 0));
+                MapFloat("_SpecBumpScale", "_SpecBumpScale", SourceFloat("_SpecBumpScale", 1));
+                MapFloat("_StrokeOn", "_StrokeOn", SourceFloat("_StrokeOn"));
+                MapFloat("_SpecularLine", "_SpecularLine", SourceFloat("_SpecularLine"));
+                MapFloat("_UseLineMap", "_UseLineMap", SourceFloat("_UseLineMap", target.GetTexture("_HairLineMap") != null ? 1 : 0));
+                SetKeyword(target, "_STROKE_ON", SourceFloat("_StrokeOn") > .5f && target.GetTexture("_HairStrokeMap") != null);
+                SetKeyword(target, "_SPECULAR_LINE", SourceFloat("_SpecularLine") > .5f && target.GetTexture("_HairLineMap") != null);
+            }
+            if (type == 4)
+            {
+                bool iris = source.name.IndexOf("iris", StringComparison.OrdinalIgnoreCase) >= 0;
+                bool native = iris && (SourceFloat("_UseMatcap") > .5f || SourceFloat("_EyeHighLight") > .5f);
+                MapFloat("_EyeNative", "_EyeNative", native ? 1 : 0);
+                MapFloat("_UseMatcap", "_EyeMatcapStrength", native && target.GetTexture("_EyeMatcap") != null ? SourceFloat("_UseMatcap", 1) : 0);
+                MapFloat("_MatcapNormalScale", "_EyeMatcapNormalScale", SourceFloat("_MatcapNormalScale", 1));
+                MapFloat("_EyeHighLight", "_EyeHighlightStrength", native ? SourceFloat("_EyeHighLight") : 0);
+                SetFloat(target, "_EyeScatteringStrength", native ? 1 : 0);
+            }
+            if (HasSourceFloat("_UseEmission"))
+                MapFloat("_UseEmission", "_EmissionStrength", SourceFloat("_UseEmission") > .5f ? SourceFloat("_EmissionBrightness", 1) : 0);
+            report.mappedMaterialProperties = mappedProperties.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        }
+        static string DestinationForSlot(int type, string materialName, string source)
         {
             if (string.IsNullOrWhiteSpace(source)) return null;
             switch (source)
@@ -267,7 +431,9 @@ namespace HoShader.ZMD.Viewer.Editor
                 // The character shader only has a skin LUT slot. Cloth and
                 // hair ShadowLutTex inputs must remain auditable instead of
                 // overwriting their authored diffuse ramp.
-                case "_ShadowLutTex": return type == 0 || type == 2 ? "_SkinShadowLUT" : null;
+                case "_ShadowLutTex": return type == 0 || type == 2
+                    || (type == 4 && materialName.IndexOf("brow", StringComparison.OrdinalIgnoreCase) >= 0)
+                    ? "_SkinShadowLUT" : null;
                 case "_SDFLightmap": return "_SDFLightmap";
                 case "_SDFMask": return "_SDFMask";
                 case "_HighlightMap": return "_FaceLipMap";
@@ -327,6 +493,18 @@ namespace HoShader.ZMD.Viewer.Editor
         }
 
         static string Find(Dictionary<string, Material> materials, string name) => materials.ContainsKey(name) ? name : null;
+        static Texture BuiltinTexture(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name)) return null;
+            switch (name.ToLowerInvariant())
+            {
+                case "black": return Texture2D.blackTexture;
+                case "white": return Texture2D.whiteTexture;
+                case "gray": case "grey": return Texture2D.grayTexture;
+                case "bump": case "normal": return Texture2D.normalTexture;
+                default: return null;
+            }
+        }
         static int MaterialType(string name)
         {
             if (name.IndexOf("Overlay", StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("shadow_common", StringComparison.OrdinalIgnoreCase) >= 0) return 5;
@@ -337,6 +515,12 @@ namespace HoShader.ZMD.Viewer.Editor
             return 1;
         }
         static void SetFloat(Material material, string property, float value) { if (material.HasProperty(property)) material.SetFloat(property, value); }
+        static void SetKeyword(Material material, string keyword, bool enabled)
+        {
+            var keywords = new HashSet<string>(material.shaderKeywords ?? Array.Empty<string>(), StringComparer.Ordinal);
+            if (enabled) keywords.Add(keyword); else keywords.Remove(keyword);
+            material.shaderKeywords = keywords.ToArray();
+        }
         static string SafeName(string name) => name.Replace('/', '_').Replace('\\', '_');
 
         static string FindTexture(string name)

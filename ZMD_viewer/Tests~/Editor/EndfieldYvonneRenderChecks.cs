@@ -28,11 +28,12 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
 
         [Serializable] sealed class Report
         {
-            public string schema = "zmd-yvonne-render-check-v1";
+            public string schema = "zmd-yvonne-render-check-v2";
             public string utc, unity, scene, error;
-            public bool passed, actorAvailable, cameraIndependent, shaderAvailable;
+            public bool passed, actorAvailable, cameraIndependent, shaderAvailable, materialContractValid;
             public int renderers, materialSlots, playableMotions, nonBlackPixels, magentaPixels;
             public string[] shaderNames = Array.Empty<string>();
+            public string[] materialContractFailures = Array.Empty<string>();
             public MotionProof[] motions = Array.Empty<MotionProof>();
         }
 
@@ -62,6 +63,43 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                 report.shaderAvailable = report.shaderNames.Contains("HoShader/Endfield/URP/Character", StringComparer.Ordinal);
                 if (!report.actorAvailable || !report.cameraIndependent || report.renderers == 0 || report.materialSlots == 0 || !report.shaderAvailable)
                     throw new InvalidDataException("Yvonne basic material-preview contract is incomplete.");
+
+                var materials = actor.root.GetComponentsInChildren<Renderer>(true)
+                    .SelectMany(r => r.sharedMaterials ?? Array.Empty<Material>())
+                    .Where(m => m != null)
+                    .GroupBy(m => m.name, StringComparer.OrdinalIgnoreCase)
+                    .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+                var materialFailures = new List<string>();
+                void RequireFloat(string materialName, string property, float minimum)
+                {
+                    if (!materials.TryGetValue(materialName, out var material) || !material.HasProperty(property)
+                        || material.GetFloat(property) < minimum)
+                        materialFailures.Add(materialName + ":" + property + "<" + minimum.ToString("R"));
+                }
+                void RequireTexture(string materialName, string property)
+                {
+                    if (!materials.TryGetValue(materialName, out var material) || !material.HasProperty(property)
+                        || material.GetTexture(property) == null)
+                        materialFailures.Add(materialName + ":" + property + " missing");
+                }
+                RequireFloat("M_actor_yvonne_body_01", "_SkinLutStrength", .5f);
+                RequireFloat("M_actor_yvonne_body_01", "_UseDiffRamp", .5f);
+                RequireFloat("M_actor_yvonne_cloth_01", "_UsePackedMap", .5f);
+                RequireFloat("M_actor_yvonne_cloth_01", "_UseSpecRamp", .5f);
+                RequireFloat("M_actor_yvonne_face_01", "_UseEmotionMap", .5f);
+                RequireFloat("M_actor_yvonne_face_01", "_UseNativeHighlight", .5f);
+                RequireFloat("M_actor_yvonne_face_01", "_OutlineMaskEnable", .5f);
+                RequireTexture("M_actor_yvonne_face_01", "_SDFLightmap");
+                RequireFloat("M_actor_yvonne_hair_01", "_UsePackedMap", .5f);
+                RequireFloat("M_actor_yvonne_hair_01", "_SpecularLine", .5f);
+                RequireFloat("M_actor_yvonne_iris_01", "_EyeNative", .5f);
+                RequireFloat("M_actor_yvonne_iris_01", "_EyeMatcapStrength", .5f);
+                RequireFloat("M_actor_yvonne_iris_01", "_EyeHighlightStrength", .5f);
+                RequireTexture("M_actor_yvonne_iris_01", "_EyeMatcap");
+                report.materialContractFailures = materialFailures.ToArray();
+                report.materialContractValid = materialFailures.Count == 0;
+                if (!report.materialContractValid)
+                    throw new InvalidDataException("Yvonne source-backed material contract failed: " + string.Join(", ", materialFailures));
 
                 Directory.CreateDirectory(Output);
                 var selected = actor.definition.motions.Where(m => m != null && m.IsPlayable)
@@ -93,7 +131,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                     proofs.Add(proof);
                 }
                 report.motions = proofs.ToArray();
-                report.passed = report.actorAvailable && report.cameraIndependent && report.shaderAvailable
+                report.passed = report.actorAvailable && report.cameraIndependent && report.shaderAvailable && report.materialContractValid
                     && report.playableMotions >= 19 && proofs.Count == 3 && proofs.All(p => p.stateFinite && p.poseChanged && p.rendered && string.IsNullOrEmpty(p.error));
                 EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
             }

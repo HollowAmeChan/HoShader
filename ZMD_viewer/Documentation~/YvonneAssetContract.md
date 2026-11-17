@@ -37,10 +37,18 @@ verified aliases are `_NormalMap`/`_SplitNormalMap` -> `_BumpMap`,
 `_DiffuseRampTex`/`_RampTex` -> `_DiffRampMap`,
 `_SpecularRampTex`/`_SpecRampTex` -> `_SpecRampMap`, and
 `_MatCap`/`_MatcapTex` -> `_EyeMatcap`. `_ShadowLutTex` maps to the skin LUT
-only for body and face; cloth and hair LUTs remain explicitly unsupported
+for body, face, and the brow overlay family; cloth and hair LUTs remain explicitly unsupported
 because the fixed character shader has no equivalent slot. Missing files,
 unsupported slots, and successful mappings are serialized separately in
 `formal-import.json`.
+
+The v2 importer also restores source-backed scalar/color controls where the
+package has a fixed consumer: base/emission/rim/outline/eye colors, diffuse
+and specular ramp gates, packed P-channel use, skin LUT weight, normal scale,
+roughness/reflectivity, outline mask, face emotion/highlight gates, hair split
+normal/line/stroke gates, and iris native/MatCap/highlight controls. It resets
+the saved material to shader defaults before applying those values, so a
+removed source property cannot persist from an earlier import.
 
 ## Animation and attachments
 
