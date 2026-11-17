@@ -27,7 +27,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                 var viewer = Object.FindFirstObjectByType<EndfieldViewerController>();
                 foreach (var listed in viewer.characters)
                     Debug.Log("ZMD_VISUAL_ACTOR " + listed.definition?.characterId + " root=" + listed.root?.name + " pos=" + listed.root?.transform.position + " layer=" + listed.root?.layer + " camera=" + listed.controls?.previewCamera?.name + " mask=" + (listed.controls?.previewCamera == null ? 0 : listed.controls.previewCamera.cullingMask));
-                foreach (var spec in new[] { new { id = "chr_0016_laevat", needle = "interact_sit_end" }, new { id = "chr_0017_yvonne", needle = "overview_start_01" } })
+                foreach (var spec in new[] { new { id = "chr_0016_laevat", needle = "ui_overview_loop" }, new { id = "chr_0017_yvonne", needle = "overview_start_01" } })
                 {
                     var actor = viewer.characters.First(c => c?.definition?.characterId == spec.id);
                     var motion = actor.definition.motions.First(m => m != null && m.id.IndexOf(spec.needle, StringComparison.OrdinalIgnoreCase) >= 0);
@@ -68,3 +68,5 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
         }
     }
 }
+
+
