@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEditor;
@@ -9,158 +10,252 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
 {
     public static class EndfieldRigCompare
     {
-        [MenuItem("HoShader/Endfield Viewer/Compare formal rig instances")]
-        public static void RunBatch()
+        const string Report = "TestResults/RigDiagnostics/instance-compare.txt";
+        const float Tolerance = 0.0001f;
+
+        public static void RunBatch() => RunReport(Report, writer =>
         {
-            var output = "TestResults/RigDiagnostics/instance-compare.txt";
-            Directory.CreateDirectory(Path.GetDirectoryName(output));
-            using var writer = new StreamWriter(output, false);
-            Compare(writer, "Laevatain", "Assets/EndfieldLocal/Laevatain/model.fbx", "Assets/EndfieldLocal/Laevatain/Laevatain.prefab", "interact_sit_end");
-            Compare(writer, "Yvonne", "Assets/EndfieldLocal/Yvonne/model.fbx", "Assets/EndfieldLocal/Yvonne/YvonneFormal.prefab", "ui_equip_to_overview");
-            if (Application.isBatchMode) EditorApplication.Exit(0);
+            GameObject reference = null, candidate = null;
+            try
+            {
+                reference = Object.Instantiate(Load<GameObject>("--rig-reference"));
+                candidate = Object.Instantiate(Load<GameObject>("--rig-candidate"));
+                Compare(writer, FindRoot(reference, "--rig-reference-root"),
+                    FindRoot(candidate, "--rig-candidate-root"), Load<AnimationClip>("--rig-clip"));
+            }
+            finally
+            {
+                Object.DestroyImmediate(candidate);
+                Object.DestroyImmediate(reference);
+            }
+        });
+
+        static void RunReport(string path, Action<TextWriter> compare)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            bool passed = false;
+            using (var writer = new StreamWriter(path, false))
+            {
+                writer.WriteLine($"Unity {Application.unityVersion} / {DateTime.UtcNow:O}");
+                try
+                {
+                    compare(writer);
+                    passed = true;
+                }
+                catch (Exception error)
+                {
+                    writer.WriteLine(error);
+                    Debug.LogException(error);
+                }
+                writer.WriteLine($"passed={passed}");
+            }
+            if (Application.isBatchMode) EditorApplication.Exit(passed ? 0 : 1);
         }
 
-        static void Compare(StreamWriter w, string id, string sourcePath, string prefabPath, string clipNeedle)
+        static T Load<T>(string option) where T : Object
         {
-            var sourceAsset = AssetDatabase.LoadAssetAtPath<GameObject>(sourcePath);
-            var prefabAsset = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
-            var clip = AssetDatabase.FindAssets("t:AnimationClip", new[] { sourcePath.Replace("/model.fbx", "/RawMotions") })
-                .Select(g => AssetDatabase.LoadAssetAtPath<AnimationClip>(AssetDatabase.GUIDToAssetPath(g)))
-                .FirstOrDefault(c => c != null && c.name.IndexOf(clipNeedle, StringComparison.OrdinalIgnoreCase) >= 0);
-            using var source = new Scope(Object.Instantiate(sourceAsset));
-            using var formal = new Scope(Object.Instantiate(prefabAsset));
-            var nativeAvatar = AssetDatabase.LoadAllAssetsAtPath(sourcePath).OfType<Avatar>().FirstOrDefault(a => a != null && a.isValid);
-            using var native = new Scope(Object.Instantiate(prefabAsset));
-            var sourceAnimator = source.Root.GetComponentInChildren<Animator>(true);
-            var formalAnimator = formal.Root.GetComponentInChildren<Animator>(true);
-            var nativeAnimator = native.Root.GetComponentInChildren<Animator>(true);
-            var formalNativeRest = new Pose(formal.Root);
-            w.WriteLine(id + " animators=" + string.Join("|", formal.Root.GetComponentsInChildren<Animator>(true).Select(a => AnimationUtility.CalculateTransformPath(a.transform, formal.Root.transform) + ":enabled=" + a.enabled + ":controller=" + (a.runtimeAnimatorController == null ? "<null>" : a.runtimeAnimatorController.name))));
-            sourceAnimator.enabled = false;
-            formalAnimator.enabled = false;
-            nativeAnimator.enabled = false;
-            nativeAnimator.avatar = nativeAvatar; nativeAnimator.Rebind(); nativeAnimator.Update(0);
-            w.WriteLine(id + " hierarchy source=" + source.Root.GetComponentsInChildren<Transform>(true).Length + " formal=" + formal.Root.GetComponentsInChildren<Transform>(true).Length);
-            w.WriteLine(id + " avatar source=" + Describe(sourceAnimator) + " formal=" + Describe(formalAnimator) + " native=" + Describe(nativeAnimator));
-            Dump(w, id + "/source-rest", source.Root);
-            Dump(w, id + "/formal-rest", formal.Root);
-            Dump(w, id + "/native-rest", native.Root);
-            w.WriteLine(id + " rest-baked-vertex-error=" + BakedVertexError(source.Root, formal.Root));
-            formalAnimator.enabled = true; formalAnimator.Rebind(); formalAnimator.Update(0f);
-            w.WriteLine(id + " formal-controller=" + (formalAnimator.runtimeAnimatorController == null ? "<null>" : formalAnimator.runtimeAnimatorController.name)
-                + " hasClipState=" + (clip != null && formalAnimator.HasState(0, Animator.StringToHash("Base Layer." + clip.name)))
-                + " current=" + (formalAnimator.GetCurrentAnimatorStateInfo(0).shortNameHash));
-            Dump(w, id + "/formal-enabled-rest", formal.Root);
-            if (clip != null)
-            {
-                clip.SampleAnimation(source.Root, clip.length * .5f);
-                Dump(w, id + "/source-played-mid", source.Root);
-                formalAnimator.enabled = false;
-                formalNativeRest.Restore();
-                clip.SampleAnimation(formal.Root, clip.length * .5f);
-                Dump(w, id + "/formal-sampled-root-mid", formal.Root);
-                w.WriteLine(id + " direct-baked-vertex-error=" + BakedVertexError(source.Root, formal.Root));
-                w.WriteLine(id + " direct-bone-error=" + BoneTransformError(source.Root, formal.Root));
-                foreach (var path in new[] { "Root/Bip001/Bip001_Pelvis/Bip001_Spine/Bip001_Spine1/Bip001_Spine2/Bip001_R_Clavicle/Bip001_R_UpperArm/Bip001_R_Forearm" })
-                {
-                    var sourceBone = source.Root.transform.Find(path); var formalBone = formal.Root.transform.Find(path);
-                    if (sourceBone != null && formalBone != null) w.WriteLine(id + " forearm-source=" + sourceBone.localRotation + " formal=" + formalBone.localRotation
-                        + " curves=" + string.Join("|", AnimationUtility.GetCurveBindings(clip).Where(b => b.path == path).Select(b => b.propertyName)));
-                }
-                clip.SampleAnimation(formalAnimator.gameObject, clip.length * .5f);
-                Dump(w, id + "/formal-sampled-animator-mid", formal.Root);
-                formalAnimator.enabled = true; formalAnimator.Rebind(); formalAnimator.Update(0f);
-                formalAnimator.Play("Base Layer." + clip.name, 0, .5f); formalAnimator.Update(Mathf.Max(.0001f, clip.length * .001f));
-                var info = formalAnimator.GetCurrentAnimatorStateInfo(0);
-                w.WriteLine(id + " formal-state-after-play=" + info.shortNameHash + " normalized=" + info.normalizedTime
-                    + " clips=" + string.Join("|", formalAnimator.GetCurrentAnimatorClipInfo(0).Select(c => c.clip == null ? "<null>" : c.clip.name)));
-                Dump(w, id + "/formal-played-mid", formal.Root);
-            }
-            formalAnimator.enabled = false;
-            clip.SampleAnimation(source.Root, clip.length - .001f);
-            clip.SampleAnimation(formal.Root, clip.length - .001f);
-            nativeAnimator.Play(clip.name, 0, 0.999f); nativeAnimator.Update(.0001f);
-            Dump(w, id + "/source-end", source.Root);
-            Dump(w, id + "/formal-end", formal.Root);
-            Dump(w, id + "/native-end", native.Root);
+            string path = Argument(option);
+            var asset = string.IsNullOrWhiteSpace(path) ? null : AssetDatabase.LoadAssetAtPath<T>(path);
+            return asset != null ? asset : throw new InvalidDataException($"Require {option} with a {typeof(T).Name} asset path.");
         }
 
-        static string Describe(Animator a) => a == null ? "<null>" : (a.avatar == null ? "avatar=<null>" : (a.avatar.name + ":" + a.avatar.GetInstanceID())) + ",controller=" + (a.runtimeAnimatorController == null ? "<null>" : a.runtimeAnimatorController.name);
-        static string BakedVertexError(GameObject source, GameObject formal)
+        static string Argument(string option)
         {
-            var formalRenderers = formal.GetComponentsInChildren<SkinnedMeshRenderer>(true)
-                .ToDictionary(r => AnimationUtility.CalculateTransformPath(r.transform, formal.transform), StringComparer.Ordinal);
-            float max = 0f; string worst = "<none>";
-            foreach (var sourceRenderer in source.GetComponentsInChildren<SkinnedMeshRenderer>(true))
-            {
-                string path = AnimationUtility.CalculateTransformPath(sourceRenderer.transform, source.transform);
-                if (!formalRenderers.TryGetValue(path, out var formalRenderer)) continue;
-                var sourceMesh = new Mesh(); var formalMesh = new Mesh();
-                sourceRenderer.BakeMesh(sourceMesh); formalRenderer.BakeMesh(formalMesh);
-                if (sourceMesh.vertexCount != formalMesh.vertexCount) { max = float.PositiveInfinity; worst = path + ":vertex-count"; }
-                else for (int i = 0; i < sourceMesh.vertexCount; i++)
-                {
-                    float error = Vector3.Distance(sourceMesh.vertices[i], formalMesh.vertices[i]);
-                    if (error > max) { max = error; worst = path + ":v" + i; }
-                }
-                Object.DestroyImmediate(sourceMesh); Object.DestroyImmediate(formalMesh);
-            }
-            return max.ToString("R") + " @ " + worst;
+            var args = Environment.GetCommandLineArgs();
+            int index = Array.IndexOf(args, option);
+            return index >= 0 && index + 1 < args.Length ? args[index + 1] : null;
         }
-        static string BoneTransformError(GameObject source, GameObject formal)
+
+        static Transform FindRoot(GameObject instance, string option)
         {
-            var formalBones = formal.GetComponentsInChildren<Transform>(true)
-                .ToDictionary(t => AnimationUtility.CalculateTransformPath(t, formal.transform), StringComparer.Ordinal);
-            float max = 0f; string worst = "<none>";
-            foreach (var sourceBone in source.GetComponentsInChildren<Transform>(true))
-            {
-                string path = AnimationUtility.CalculateTransformPath(sourceBone, source.transform);
-                if (!formalBones.TryGetValue(path, out var formalBone)) continue;
-                float position = Vector3.Distance(sourceBone.localPosition, formalBone.localPosition);
-                float rotation = Quaternion.Angle(sourceBone.localRotation, formalBone.localRotation);
-                float error = Mathf.Max(position, rotation / 180f);
-                if (error > max) { max = error; worst = path + " pos=" + position.ToString("R") + " rotDeg=" + rotation.ToString("R"); }
-            }
-            return max.ToString("R") + " @ " + worst;
+            var path = Argument(option);
+            if (string.IsNullOrEmpty(path)) return instance.transform;
+            return instance.transform.Find(path) ?? throw new InvalidDataException($"Unknown root for {option}: {path}");
         }
-        static void Dump(StreamWriter w, string label, GameObject root)
+
+        static void Compare(TextWriter writer, Transform reference, Transform candidate, AnimationClip clip)
         {
-            var all = root.GetComponentsInChildren<Renderer>(true);
-            var skins = root.GetComponentsInChildren<SkinnedMeshRenderer>(true);
-            var bounds = new Bounds(root.transform.position, Vector3.zero); foreach (var r in all) bounds.Encapsulate(r.bounds);
-            var baked = new Bounds(root.transform.position, Vector3.zero); bool bakedAny = false;
-            foreach (var skin in skins)
+            foreach (var root in new[] { reference, candidate })
+                foreach (var animator in root.root.GetComponentsInChildren<Animator>(true))
+                    animator.enabled = false;
+
+            var sourceNodes = Index(reference.GetComponentsInChildren<Transform>(true), reference);
+            var targetNodes = Index(candidate.GetComponentsInChildren<Transform>(true), candidate);
+            var sourceSkins = Index(reference.GetComponentsInChildren<SkinnedMeshRenderer>(true), reference);
+            var targetSkins = Index(candidate.GetComponentsInChildren<SkinnedMeshRenderer>(true), candidate);
+            RequireSamePaths("transform", sourceNodes, targetNodes);
+            RequireSamePaths("skinned renderer", sourceSkins, targetSkins);
+            if (sourceSkins.Count == 0) throw new InvalidDataException("No skinned renderers to compare.");
+            if (!(clip.length > 0) || !float.IsFinite(clip.length))
+                throw new InvalidDataException("The comparison clip needs a finite, positive duration.");
+            var curvePaths = AnimationUtility.GetCurveBindings(clip)
+                .Where(binding => binding.type == typeof(Transform)).Select(binding => binding.path).Distinct().ToArray();
+            if (curvePaths.Length == 0)
+                throw new InvalidDataException("The comparison clip needs explicit Transform curves.");
+            var missing = curvePaths.Where(path => !sourceNodes.ContainsKey(path)).ToArray();
+            if (missing.Length > 0) throw new InvalidDataException("Unbound clip paths: " + string.Join(", ", missing));
+
+            foreach (var (path, source) in sourceSkins)
             {
-                if (skin.sharedMesh == null) continue;
-                var mesh = new Mesh(); skin.BakeMesh(mesh);
-                foreach (var vertex in mesh.vertices)
+                Mesh a = source.sharedMesh, b = targetSkins[path].sharedMesh;
+                if (a == null || b == null || a.vertexCount == 0 || a.vertexCount != b.vertexCount
+                    || a.subMeshCount != b.subMeshCount)
+                    throw new InvalidDataException($"Mesh layout differs at {path}.");
+                for (int i = 0; i < a.subMeshCount; i++)
+                    if (a.GetTopology(i) != b.GetTopology(i) || !a.GetIndices(i).SequenceEqual(b.GetIndices(i)))
+                        throw new InvalidDataException($"Vertex order or topology differs at {path}, submesh {i}.");
+            }
+
+            var sourceBake = new Mesh();
+            var targetBake = new Mesh();
+            try
+            {
+                writer.WriteLine($"reference={reference.name} candidate={candidate.name} clip={clip.name} nodes={sourceNodes.Count} meshes={sourceSkins.Count}");
+                bool different = false;
+                CheckSample("rest");
+                foreach (float fraction in new[] { 0f, .237f, .513f, .839f, .999f })
                 {
-                    var world = skin.transform.TransformPoint(vertex);
-                    if (!bakedAny) { baked = new Bounds(world, Vector3.zero); bakedAny = true; }
-                    else baked.Encapsulate(world);
+                    float time = clip.length * fraction;
+                    clip.SampleAnimation(reference.gameObject, time);
+                    clip.SampleAnimation(candidate.gameObject, time);
+                    CheckSample($"t={time:R}");
                 }
+                if (different) throw new InvalidDataException("Pose or baked skinning differs beyond tolerance.");
+
+                void CheckSample(string label)
+                {
+                    var sourceInverse = reference.worldToLocalMatrix;
+                    var targetInverse = candidate.worldToLocalMatrix;
+                    float matrixError = 0f, vertexError = 0f;
+                    string matrixPath = "", vertexPath = "";
+                    foreach (var (path, source) in sourceNodes)
+                    {
+                        var a = sourceInverse * source.localToWorldMatrix;
+                        var b = targetInverse * targetNodes[path].localToWorldMatrix;
+                        for (int i = 0; i < 16; i++)
+                            TrackError(Mathf.Abs(a[i] - b[i]), path, ref matrixError, ref matrixPath);
+                    }
+                    foreach (var (path, source) in sourceSkins)
+                    {
+                        var target = targetSkins[path];
+                        source.BakeMesh(sourceBake, false);
+                        target.BakeMesh(targetBake, false);
+                        var a = sourceBake.vertices;
+                        var b = targetBake.vertices;
+                        if (a.Length != source.sharedMesh.vertexCount || b.Length != a.Length)
+                            throw new InvalidDataException($"BakeMesh returned an incomplete vertex array at {path}.");
+                        var sourceToRoot = sourceInverse * source.localToWorldMatrix;
+                        var targetToRoot = targetInverse * target.localToWorldMatrix;
+                        for (int i = 0; i < a.Length; i++)
+                        {
+                            float error = Vector3.Distance(sourceToRoot.MultiplyPoint3x4(a[i]), targetToRoot.MultiplyPoint3x4(b[i]));
+                            if (!float.IsFinite(error) || error > vertexError)
+                                TrackError(error, $"{path}[{i}]", ref vertexError, ref vertexPath);
+                        }
+                    }
+                    writer.WriteLine($"{label} matrixError={matrixError:R} ({matrixPath}) vertexError={vertexError:R} ({vertexPath})");
+                    different |= matrixError > Tolerance || vertexError > Tolerance;
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(sourceBake);
+                Object.DestroyImmediate(targetBake);
+            }
+        }
+
+        static void TrackError(float error, string path, ref float maximum, ref string worst)
+        {
+            if (!float.IsFinite(error)) throw new InvalidDataException($"Nonfinite pose or vertex at {path}.");
+            if (error <= maximum) return;
+            maximum = error;
+            worst = path;
+        }
+
+        static Dictionary<string, T> Index<T>(IEnumerable<T> components, Transform root) where T : Component
+        {
+            var index = new Dictionary<string, T>(StringComparer.Ordinal);
+            foreach (var item in components)
+            {
+                string path = AnimationUtility.CalculateTransformPath(item.transform, root);
+                if (!index.TryAdd(path, item)) throw new InvalidDataException($"Ambiguous {typeof(T).Name} path: {path}");
+            }
+            return index;
+        }
+
+        static void RequireSamePaths<T>(string kind, Dictionary<string, T> source, Dictionary<string, T> candidate)
+        {
+            var missing = source.Keys.Except(candidate.Keys, StringComparer.Ordinal).ToArray();
+            var extra = candidate.Keys.Except(source.Keys, StringComparer.Ordinal).ToArray();
+            if (missing.Length + extra.Length != 0)
+                throw new InvalidDataException($"{kind} paths differ. Missing: {string.Join(", ", missing)}. Extra: {string.Join(", ", extra)}.");
+        }
+
+        public static void RunSelfCheck() => RunReport("TestResults/RigDiagnostics/rig-compare-self-check.txt", writer =>
+        {
+            var wrapper = new GameObject("Import wrapper");
+            var reference = new GameObject("Reference");
+            var candidate = new GameObject("Candidate");
+            var mesh = new Mesh();
+            var wrongWeights = new Mesh();
+            var clip = new AnimationClip { name = "Move one bone" };
+            try
+            {
+                reference.transform.SetParent(wrapper.transform, false);
+                wrapper.transform.SetPositionAndRotation(new Vector3(2, 3, 4), Quaternion.Euler(25, 75, 10));
+                PrepareTriangle(reference, mesh, 1);
+                var skin = PrepareTriangle(candidate, wrongWeights, 0);
+                AnimationUtility.SetEditorCurve(clip, EditorCurveBinding.FloatCurve("Moving Bone", typeof(Transform), "m_LocalPosition.x"),
+                    AnimationCurve.Linear(0, 0, 1, 0.5f));
+
+                skin.sharedMesh = mesh;
+                Compare(writer, reference.transform, candidate.transform, clip);
+                reference.transform.Find("Moving Bone").localPosition = Vector3.zero;
+                candidate.transform.Find("Moving Bone").localPosition = Vector3.zero;
+                skin.sharedMesh = wrongWeights;
+                ExpectFailure("baked skinning differs");
+                skin.name = "Renamed Renderer";
+                ExpectFailure("paths differ");
+            }
+            finally
+            {
+                Object.DestroyImmediate(wrapper);
+                Object.DestroyImmediate(candidate);
                 Object.DestroyImmediate(mesh);
+                Object.DestroyImmediate(wrongWeights);
+                Object.DestroyImmediate(clip);
             }
-            w.WriteLine(label + " renderers=" + all.Length + " skins=" + skins.Length + " bounds=" + bounds.size + " baked=" + (bakedAny ? baked.size.ToString() : "<none>"));
-            foreach (var r in skins.OrderBy(r => r.name, StringComparer.Ordinal)) w.WriteLine("  " + AnimationUtility.CalculateTransformPath(r.transform, root.transform) + " active=" + r.gameObject.activeSelf + " enabled=" + r.enabled + " mesh=" + (r.sharedMesh == null ? "<null>" : r.sharedMesh.name) + " localBounds=" + r.localBounds + " bounds=" + r.bounds.size + " root=" + (r.rootBone == null ? "" : AnimationUtility.CalculateTransformPath(r.rootBone, root.transform)));
-            foreach (var n in new[] { "Bip001", "Bip001_Pelvis", "Bip001_Spine", "Bip001_Head", "Bip001_L_Thigh", "Bip001_R_Thigh" })
+
+            void ExpectFailure(string message)
             {
-                var t = root.GetComponentsInChildren<Transform>(true).FirstOrDefault(x => x.name == n);
-                if (t != null) w.WriteLine("  bone " + n + " local=" + t.localPosition + " rot=" + t.localRotation + " scale=" + t.localScale);
+                try { Compare(writer, reference.transform, candidate.transform, clip); }
+                catch (InvalidDataException error) when (error.Message.Contains(message, StringComparison.Ordinal))
+                {
+                    writer.WriteLine($"Rejected as expected: {error.Message}");
+                    return;
+                }
+                throw new InvalidDataException($"Expected comparison to reject: {message}");
             }
-        }
-        sealed class Scope : IDisposable { public readonly GameObject Root; public Scope(GameObject root) { Root = root; } public void Dispose() { Object.DestroyImmediate(Root); } }
-        sealed class Pose
+        });
+
+        static SkinnedMeshRenderer PrepareTriangle(GameObject root, Mesh mesh, int tipBone)
         {
-            readonly Transform[] transforms; readonly Vector3[] positions; readonly Quaternion[] rotations; readonly Vector3[] scales;
-            public Pose(GameObject root)
-            {
-                transforms = root.GetComponentsInChildren<Transform>(true);
-                positions = transforms.Select(t => t.localPosition).ToArray();
-                rotations = transforms.Select(t => t.localRotation).ToArray();
-                scales = transforms.Select(t => t.localScale).ToArray();
-            }
-            public void Restore() { for (int i = 0; i < transforms.Length; i++) { transforms[i].localPosition = positions[i]; transforms[i].localRotation = rotations[i]; transforms[i].localScale = scales[i]; } }
+            var fixedBone = new GameObject("Fixed Bone").transform;
+            var movingBone = new GameObject("Moving Bone").transform;
+            var skin = new GameObject("Triangle").AddComponent<SkinnedMeshRenderer>();
+            foreach (var child in new[] { fixedBone, movingBone, skin.transform })
+                child.SetParent(root.transform, false);
+            mesh.vertices = new[] { Vector3.zero, Vector3.right, Vector3.up };
+            mesh.triangles = new[] { 0, 1, 2 };
+            mesh.bindposes = new[] { Matrix4x4.identity, Matrix4x4.identity };
+            mesh.boneWeights = new[] {
+                new BoneWeight { weight0 = 1 }, new BoneWeight { weight0 = 1 },
+                new BoneWeight { boneIndex0 = tipBone, weight0 = 1 }
+            };
+            skin.bones = new[] { fixedBone, movingBone };
+            skin.rootBone = root.transform;
+            skin.sharedMesh = mesh;
+            return skin;
         }
     }
 }

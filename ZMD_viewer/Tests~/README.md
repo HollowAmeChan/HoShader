@@ -12,3 +12,20 @@
 当前证据、复现 CLI 与未执行项见 [Validation](../Documentation~/Validation.md)。
 历史 Shader 研究 fixtures 留在仓库 `Tests~/ZMD_URP`，不是另一份工程。
 验证通过 CLI/API 串行执行；不接管桌面，不操作游戏。
+
+## 蒙皮对照
+
+同步本目录的 Editor 源码后，在唯一工程中执行
+`HoShader.ZMD.Viewer.Tests.Editor.EndfieldRigCompare.RunBatch`。传入
+`--rig-reference Assets/Reference.fbx --rig-candidate Assets/Candidate.prefab --rig-clip Assets/Probe.anim`。
+如果 FBX 导入多包了一层，另传 `--rig-reference-root` 或
+`--rig-candidate-root`，值为从资产根到动画根的相对 Transform 路径。
+
+比较器要求两边的 Transform 路径、蒙皮网格顶点顺序和索引布局一致，
+用同一条 Transform 动画在静止姿态和五个时刻比较根节点空间中的矩阵和烘焙顶点。
+结果写入 `TestResults/RigDiagnostics/instance-compare.txt`，不一致返回退出码 1。
+该检查覆盖直接采样的骨骼与顶点变形，Animator 状态机、材质和最终图像需要单独验证。
+
+执行同一类的 `RunSelfCheck` 可使用程序生成的三角形验证工具本身。Unity 6000.3.15f1
+已验证三种情形：有外层旋转和平移的正确蒙皮通过，错误骨骼权重和缺失路径被拒绝。
+输出见本地的 `TestResults/RigDiagnostics/rig-compare-self-check.txt`。
