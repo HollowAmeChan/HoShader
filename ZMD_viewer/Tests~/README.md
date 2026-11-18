@@ -29,3 +29,9 @@
 执行同一类的 `RunSelfCheck` 可使用程序生成的三角形验证工具本身。Unity 6000.3.15f1
 已验证三种情形：有外层旋转和平移的正确蒙皮通过，错误骨骼权重和缺失路径被拒绝。
 输出见本地的 `TestResults/RigDiagnostics/rig-compare-self-check.txt`。
+
+## 预览相机
+
+以 `HoShader.ZMD.Viewer.Tests.Editor.EndfieldPreviewCameraChecks.RunBatch` 验证普通相机保存的
+位置、朝向和视野角在启动及重置后保留，检查切入环绕时的视线，以及预览适配器的姿态和固定宽高比恢复。
+检查使用临时相机对象，结果写入 `TestResults/RigDiagnostics/preview-camera-check.txt`。

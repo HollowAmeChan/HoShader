@@ -40,6 +40,8 @@ namespace HoShader.ZMD.Tests
         float pitch = 5f;
         float distance = 3f;
         float targetHeight = .51f;
+        Vector3 orbitFocusOffset;
+        bool preserveAuthoredCameraPose;
         float lightYaw;
         int selectedView;
         bool initialized;
@@ -85,16 +87,10 @@ namespace HoShader.ZMD.Tests
             if (previewCamera == null) previewCamera = Camera.main;
             if (previewCamera == null || (initialCamera != null && initialCamera.camera == previewCamera)) return;
             if (cameraTarget == null && animator != null) cameraTarget = animator.transform;
-            Vector3 offset = previewCamera.transform.position - FocusPosition();
-            if (offset.sqrMagnitude > .0001f)
-            {
-                distance = offset.magnitude;
-                yaw = Mathf.Atan2(offset.x, offset.z) * Mathf.Rad2Deg;
-                pitch = Mathf.Asin(Mathf.Clamp(offset.y / distance, -1f, 1f)) * Mathf.Rad2Deg;
-            }
-            // Cache the effective startup pose, including the same orbit/source update
-            // that will run each frame, so restoring it is stable on the next LateUpdate.
-            ApplyCameraPose();
+            orbitFocusOffset = Vector3.zero;
+            SetOrbitDirection(previewCamera.transform.position - FocusPosition());
+            preserveAuthoredCameraPose = !useSourceOverview || sourceOverview == null;
+            if (!preserveAuthoredCameraPose) ApplyCameraPose();
             initialCamera = new CameraBaseline
             {
                 camera = previewCamera, source = sourceOverview,
@@ -118,7 +114,9 @@ namespace HoShader.ZMD.Tests
             var saved = initialCamera;
             yaw = saved.yaw; pitch = saved.pitch; distance = saved.distance;
             targetHeight = saved.targetHeight; selectedView = saved.selectedView;
+            orbitFocusOffset = Vector3.zero;
             useSourceOverview = saved.overview;
+            preserveAuthoredCameraPose = !saved.overview || saved.source == null;
             if (saved.source != null) saved.source.useCapturedPose = saved.capturedPose;
             previewCamera.sensorSize = saved.sensorSize;
             previewCamera.focalLength = saved.focalLength;
@@ -161,14 +159,19 @@ namespace HoShader.ZMD.Tests
             {
                 if (Input.GetMouseButton(1))
                 {
-                    if (useSourceOverview) SetView(0);
-                    yaw += Input.GetAxisRaw("Mouse X") * 4f;
-                    pitch = Mathf.Clamp(pitch - Input.GetAxisRaw("Mouse Y") * 3f, -25f, 75f);
+                    float dragX = Input.GetAxisRaw("Mouse X");
+                    float dragY = Input.GetAxisRaw("Mouse Y");
+                    if (dragX != 0f || dragY != 0f)
+                    {
+                        BeginOrbit();
+                        yaw += dragX * 4f;
+                        pitch = Mathf.Clamp(pitch - dragY * 3f, -25f, 75f);
+                    }
                 }
                 float scroll = Input.mouseScrollDelta.y;
                 if (Mathf.Abs(scroll) > .001f)
                 {
-                    if (useSourceOverview) SetView(0);
+                    BeginOrbit();
                     distance = Mathf.Clamp(distance * Mathf.Exp(-scroll * .12f), .2f, 12f);
                 }
             }
@@ -183,6 +186,7 @@ namespace HoShader.ZMD.Tests
         void ApplyCameraPose()
         {
             if (useSourceOverview && sourceOverview != null) { sourceOverview.Apply(); return; }
+            if (preserveAuthoredCameraPose) return;
             Vector3 focus = FocusPosition();
             Vector3 direction = Quaternion.Euler(-pitch, yaw, 0f) * Vector3.forward;
             previewCamera.transform.position = focus + direction * distance;
@@ -192,7 +196,30 @@ namespace HoShader.ZMD.Tests
         Vector3 FocusPosition()
         {
             return (cameraTarget != null ? cameraTarget.position : Vector3.zero) +
-                   Vector3.up * Mathf.Max(.1f, fullHeight) * targetHeight;
+                   Vector3.up * Mathf.Max(.1f, fullHeight) * targetHeight + orbitFocusOffset;
+        }
+
+        void BeginOrbit()
+        {
+            if (useSourceOverview && sourceOverview != null) { SetView(0); return; }
+            if (!preserveAuthoredCameraPose) return;
+
+            var cameraTransform = previewCamera.transform;
+            var defaultFocus = FocusPosition();
+            // Keep the current viewing ray as the pivot when leaving the authored view.
+            float depth = Vector3.Dot(defaultFocus - cameraTransform.position, cameraTransform.forward);
+            var offset = -cameraTransform.forward * Mathf.Max(.2f, depth);
+            orbitFocusOffset = cameraTransform.position - offset - defaultFocus;
+            SetOrbitDirection(offset);
+            preserveAuthoredCameraPose = false;
+        }
+
+        void SetOrbitDirection(Vector3 offset)
+        {
+            if (offset.sqrMagnitude <= .0001f) return;
+            distance = offset.magnitude;
+            yaw = Mathf.Atan2(offset.x, offset.z) * Mathf.Rad2Deg;
+            pitch = Mathf.Asin(Mathf.Clamp(offset.y / distance, -1f, 1f)) * Mathf.Rad2Deg;
         }
 
         public void PlayClip(int index)
@@ -245,6 +272,8 @@ namespace HoShader.ZMD.Tests
         {
             CaptureInitialCamera();
             useSourceOverview = false;
+            preserveAuthoredCameraPose = false;
+            orbitFocusOffset = Vector3.zero;
             if (previewCamera != null) previewCamera.ResetAspect();
             selectedView = Mathf.Clamp(index, 0, ViewNames.Length - 1);
             float halfAngle = (previewCamera != null ? previewCamera.fieldOfView : 30f) * Mathf.Deg2Rad * .5f;
