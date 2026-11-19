@@ -14,6 +14,8 @@ com.hoshader.gem-birp-<version>.tgz
 
 `.tgz` 是 UPM 包的发布格式；`.unitypackage` 是传统的 `Assets/` 导入格式，不适合这个包含 `package.json`、`Editor/`、`Runtime/` 和 `Samples~` 的包。
 
+构建内置管线特效包使用 `Build-Effect-URP-UPM.bat`，会按 `Effect_URP/package.json` 生成 `com.hoshader.effect-urp-<version>.tgz`。当前版本为 `com.hoshader.effect-urp-0.1.0.tgz`。在 Package Manager 里选择 **Add package from tarball** 即可安装。
+
 ## English
 
 Run `Build-UPM.bat`. It reads the package name and version from `Gem_BIRP/package.json` and writes this file next to the script:
@@ -24,6 +26,6 @@ com.hoshader.gem-birp-<version>.tgz
 
 In Unity Package Manager, choose **Add package from tarball** and select the generated `.tgz` file.
 
-The script uses the Windows `tar.exe` tool, does not modify package contents, and excludes `_Release`, Git, and temporary build directories.
+The script uses the Windows `tar.exe` tool, does not modify package contents, and excludes `_Release`, Git, and temporary build directories. Use `Build-Effect-URP-UPM.bat` to package `Effect_URP` as `com.hoshader.effect-urp-<version>.tgz`.
 
 `.tgz` is the native UPM distribution format. `.unitypackage` is the legacy `Assets/` import format and is not appropriate for a package containing `package.json`, `Editor/`, `Runtime/`, and `Samples~`.

@@ -1,0 +1,20 @@
+{
+  "name": "com.hoshader.effect-urp",
+  "version": "0.1.0",
+  "displayName": "HoShader Effect URP",
+  "description": "Five-layer projection and NPR effect shader for Unity Universal Render Pipeline / 面向 URP 的五层投射 NPR 特效 Shader",
+  "unity": "6000.3",
+  "license": "Refer to LICENSE.md",
+  "author": {
+    "name": "Hollow"
+  },
+  "keywords": [
+    "shader",
+    "toon",
+    "effects",
+    "urp"
+  ],
+  "dependencies": {
+    "com.unity.render-pipelines.universal": "17.3.0"
+  }
+}

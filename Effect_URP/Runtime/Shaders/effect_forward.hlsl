@@ -1,0 +1,110 @@
+#include "effect_lighting.hlsl"
+#include "effect_outline.hlsl"
+#include "effect_surface_effects.hlsl"
+
+struct EffectVaryings
+{
+    float4 pos : SV_POSITION;
+    float3 positionWS : TEXCOORD0;
+    float3 normalWS : TEXCOORD1;
+    float4 uv01 : TEXCOORD2;
+    float4 uv23 : TEXCOORD3;
+    float4 screenPos : TEXCOORD4;
+    #if defined(_ADDITIONAL_LIGHTS_VERTEX)
+        float3 vertexLight : TEXCOORD5;
+    #endif
+    UNITY_VERTEX_INPUT_INSTANCE_ID
+    UNITY_VERTEX_OUTPUT_STEREO
+};
+
+EffectVaryings EffectVert(EffectAppData v)
+{
+    EffectVaryings o = (EffectVaryings)0;
+    UNITY_SETUP_INSTANCE_ID(v);
+    UNITY_TRANSFER_INSTANCE_ID(v,o);
+    UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
+    o.positionWS = TransformObjectToWorld(v.vertex.xyz);
+    o.normalWS = TransformObjectToWorldNormal(v.normal);
+    o.uv01 = float4(v.uv0,v.uv1);
+    o.uv23 = float4(v.uv2,v.uv3);
+    o.pos = TransformWorldToHClip(o.positionWS);
+    #if defined(EFFECT_OUTLINE)
+        float2 uv = _OutlineUV < 0.5 ? v.uv0 : _OutlineUV < 1.5 ? v.uv1 : _OutlineUV < 2.5 ? v.uv2 : v.uv3;
+        float width = _OutlineWidth * EFFECT_SAMPLE_LOD(_OutlineWidthMask, uv*_OutlineWidthMask_ST.xy+_OutlineWidthMask_ST.zw, 0).r;
+        if(_OutlineVertexColorMode > 1.5) width *= v.color.a;
+        else if(_OutlineVertexWidth > 0.5) width *= EffectChannel(v.color,_OutlineVertexWidth-1);
+        float distanceScale = lerp(1, max(abs(TransformWorldToView(o.positionWS).z),0.01), _OutlineFixedWidth);
+        float3 extruded = o.positionWS + EffectOutlineDirection(v,o.normalWS)*width*distanceScale;
+        float3 viewPos = TransformWorldToView(extruded);
+        float bias = EFFECT_SAMPLE_LOD(_OutlineZBiasMask, uv*_OutlineZBiasMask_ST.xy+_OutlineZBiasMask_ST.zw, 0).r * _OutlineZBias;
+        viewPos.z -= bias;
+        o.pos = mul(GetViewToHClipMatrix(),float4(viewPos,1));
+        // Reject triangles that touch a zero-width vertex, as in the BIRP outline.
+        if(_EnableOutline < 0.5 || (_OutlineDeleteZero > 0.5 && width <= 0.0000001))
+            o.pos = asfloat(0x7fc00000u).xxxx;
+    #endif
+    o.screenPos = ComputeScreenPos(o.pos);
+    #if defined(_ADDITIONAL_LIGHTS_VERTEX)
+        o.vertexLight = VertexLighting(o.positionWS, o.normalWS);
+    #endif
+    return o;
+}
+
+float4 EffectFrag(EffectVaryings i, FRONT_FACE_TYPE facing : FRONT_FACE_SEMANTIC) : SV_Target
+{
+    UNITY_SETUP_INSTANCE_ID(i);
+    UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
+    float faceSign = IS_FRONT_VFACE(facing,1.0,-1.0);
+    EffectSurface s;
+    s.positionWS = i.positionWS;
+    s.normalWS = normalize(i.normalWS);
+    s.uv01 = i.uv01;
+    s.uv23 = i.uv23;
+    s.screenPos = i.screenPos;
+
+    #if defined(EFFECT_OUTLINE)
+        clip(_EnableOutline-0.5);
+        // Keep the body's outward normal when drawing backfaces of the outline shell.
+        float4 col = _RenderMode > 0.5 ? EffectEvaluateLayers(s) : 1;
+    #else
+        clip(_SurfaceEnabled-0.5);
+        s.normalWS *= faceSign;
+        float4 col = EffectEvaluateLayers(s);
+    #endif
+    EffectClip(col.a);
+
+    float3 vertexLight = 0;
+    #if defined(_ADDITIONAL_LIGHTS_VERTEX)
+        vertexLight = i.vertexLight;
+    #endif
+    Light mainLight = EffectMainLight(s);
+    float3 lightDir = EffectLightDirection(mainLight);
+    float shadow = mainLight.shadowAttenuation;
+
+    #if defined(EFFECT_OUTLINE)
+        float4 outline = EFFECT_SAMPLE_ST(_OutlineTex,EffectUV(s,_OutlineUV))*_OutlineColor;
+        col.a *= outline.a;
+        col.rgb = outline.rgb;
+        if(_OutlineShadow > 0) col.rgb = lerp(outline.rgb,EffectToon(outline.rgb,s,lightDir,shadow),_OutlineShadow);
+        if(_OutlineLighting > 0)
+            col.rgb *= lerp(1,EffectLightColor(s,i.pos.xy,mainLight,vertexLight),_OutlineLighting);
+    #else
+        float3 albedo = col.rgb;
+        float3 lightColor = EffectLightColor(s,i.pos.xy,mainLight,vertexLight);
+        col.rgb = EffectToon(albedo,s,lightDir,shadow)*lerp(1,lightColor,_Lighting);
+        #if defined(_EFFECT_MATCAP) || defined(_EFFECT_RIM)
+            EffectApplySurfaceEffects(col.rgb,albedo,col.a,s,lightDir,shadow,lightColor,faceSign);
+        #endif
+        #if defined(_ADDITIONAL_LIGHTS)
+            // Apply pixel lights to the layered albedo, outside the Toon and MatCap/Rim blends.
+            if(_Lighting > 0 && _AdditionalLightStrength > 0)
+                col.rgb += albedo*EffectAdditionalPixelLights(s,GetNormalizedScreenSpaceUV(i.pos))*(_Lighting*_AdditionalLightStrength);
+        #endif
+    #endif
+
+    if(_RenderMode < 1.5) col.a = 1;
+    // Premultiplied and Additive presets use One as source factor.
+    if(_RenderMode > 2.5 && _RenderMode < 4.5) col.rgb *= col.a;
+    col.rgb = MixFog(col.rgb,InitializeInputDataFog(float4(s.positionWS,1),0));
+    return col;
+}

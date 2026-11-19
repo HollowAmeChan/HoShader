@@ -1,0 +1,9 @@
+{
+  "name": "HoShader.EffectURP.Editor",
+  "rootNamespace": "HoShader.EffectURP.Editor",
+  "includePlatforms": [
+    "Editor"
+  ],
+  "references": [],
+  "autoReferenced": true
+}

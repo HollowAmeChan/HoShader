@@ -1,0 +1,377 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: FiveLayer_Preview
+  m_Shader: {fileID: 4800000, guid: aa80d2a8ac61490f89470451905f9a7b, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords:
+  - _EFFECT_LAYER2
+  - _EFFECT_LAYER3
+  m_InvalidKeywords:
+  - _CASTSHADOWS_ON
+  - _ENABLEOUTLINE_ON
+  - _LAYER2DECALFRONT_ON
+  - _LAYER3DECALFRONT_ON
+  - _LAYER4DECALFRONT_ON
+  - _LAYER5DECALFRONT_ON
+  - _MAINASPECT_ON
+  - _MAINDECALFRONT_ON
+  - _OUTLINEDELETEZERO_ON
+  - _OUTLINEZWRITE_ON
+  - _SHADOWCLIP_ON
+  - _SURFACEENABLED_ON
+  - _USESHADOW_ON
+  - _ZWRITE_ON
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: 2000
+  stringTagMap:
+    RenderType: Opaque
+  disabledShaderPasses: []
+  m_LockedProperties:
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _AOMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _BrightColorTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Layer2Mask:
+        m_Texture: {fileID: 2800000, guid: 82e7fac139d64ecb943ff793c57198f8, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Layer2Tex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Layer3Mask:
+        m_Texture: {fileID: 2800000, guid: 3a2d83f3558a4fed8e7bdb0e0b0706ae, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Layer3Tex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Layer4Mask:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Layer4Tex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Layer5Mask:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Layer5Tex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MainMask:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MainTex:
+        m_Texture: {fileID: 2800000, guid: b34dc484cbca4a70baf5c15ff104cf51, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MatCapBlendMask:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MatCapTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _OutlineTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _OutlineWidthMask:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _OutlineZBiasMask:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _RimBlendMask:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _RimColorTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Shadow2ColorTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Shadow3ColorTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ShadowBorderMask:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ShadowColorTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ShadowMask:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AODarken: 0
+    - _AOStrength: 1
+    - _AdditionalLightStrength: 1
+    - _AlphaToMask: 0
+    - _AmbientStrength: 1
+    - _BlendOp: 0
+    - _CastShadows: 1
+    - _ColorMask: 15
+    - _Cull: 2
+    - _Cutoff: 0.5
+    - _DstBlend: 0
+    - _EnableOutline: 1
+    - _Layer2AlphaMode: 0
+    - _Layer2Aspect: 0
+    - _Layer2Axis: 0
+    - _Layer2Blend: 0
+    - _Layer2ColorMode: 0
+    - _Layer2DecalDepth: 1
+    - _Layer2DecalFront: 1
+    - _Layer2Enabled: 1
+    - _Layer2Mapping: 0
+    - _Layer2MaskChannel: 0
+    - _Layer2MaskInvert: 0
+    - _Layer2MaskMapping: 0
+    - _Layer2Rotation: 0
+    - _Layer2Sharpness: 4
+    - _Layer2Space: 0
+    - _Layer2Weight: 0.35
+    - _Layer3AlphaMode: 0
+    - _Layer3Aspect: 0
+    - _Layer3Axis: 0
+    - _Layer3Blend: 0
+    - _Layer3ColorMode: 0
+    - _Layer3DecalDepth: 1
+    - _Layer3DecalFront: 1
+    - _Layer3Enabled: 1
+    - _Layer3Mapping: 4
+    - _Layer3MaskChannel: 0
+    - _Layer3MaskInvert: 0
+    - _Layer3MaskMapping: 4
+    - _Layer3Rotation: 29.9
+    - _Layer3Sharpness: 4
+    - _Layer3Space: 0
+    - _Layer3Weight: 1
+    - _Layer4AlphaMode: 0
+    - _Layer4Aspect: 0
+    - _Layer4Axis: 0
+    - _Layer4Blend: 0
+    - _Layer4ColorMode: 0
+    - _Layer4DecalDepth: 1
+    - _Layer4DecalFront: 1
+    - _Layer4Enabled: 0
+    - _Layer4Mapping: 0
+    - _Layer4MaskChannel: 0
+    - _Layer4MaskInvert: 0
+    - _Layer4MaskMapping: 0
+    - _Layer4Rotation: 0
+    - _Layer4Sharpness: 4
+    - _Layer4Space: 0
+    - _Layer4Weight: 1
+    - _Layer5AlphaMode: 0
+    - _Layer5Aspect: 0
+    - _Layer5Axis: 0
+    - _Layer5Blend: 0
+    - _Layer5ColorMode: 0
+    - _Layer5DecalDepth: 1
+    - _Layer5DecalFront: 1
+    - _Layer5Enabled: 0
+    - _Layer5Mapping: 0
+    - _Layer5MaskChannel: 0
+    - _Layer5MaskInvert: 0
+    - _Layer5MaskMapping: 0
+    - _Layer5Rotation: 0
+    - _Layer5Sharpness: 4
+    - _Layer5Space: 0
+    - _Layer5Weight: 1
+    - _LightMax: 1
+    - _LightMin: 0.1
+    - _Lighting: 1
+    - _LightingUV: 0
+    - _MainAlphaMode: 1
+    - _MainAspect: 1
+    - _MainAxis: 0
+    - _MainBlend: 0
+    - _MainBlendBase: 1
+    - _MainColorMode: 0
+    - _MainDecalDepth: 1
+    - _MainDecalFront: 1
+    - _MainMapping: 4
+    - _MainMaskChannel: 0
+    - _MainMaskInvert: 0
+    - _MainMaskMapping: 0
+    - _MainRotation: 16.3
+    - _MainSharpness: 4
+    - _MainSpace: 0
+    - _MainWeight: 1
+    - _MatCapApplyTransparency: 1
+    - _MatCapBackfaceMask: 0
+    - _MatCapBlend: 1
+    - _MatCapBlendMode: 1
+    - _MatCapEnableLighting: 1
+    - _MatCapLod: 0
+    - _MatCapMainStrength: 0
+    - _MatCapMaskUVMode: 0
+    - _MatCapPerspective: 1
+    - _MatCapShadowMask: 0
+    - _MatCapVRParallaxStrength: 1
+    - _MatCapZRotCancel: 1
+    - _OffsetFactor: 0
+    - _OffsetUnits: 0
+    - _Opacity: 1
+    - _OutlineCull: 1
+    - _OutlineDeleteZero: 1
+    - _OutlineFixedWidth: 0
+    - _OutlineLighting: 1
+    - _OutlineShadow: 0
+    - _OutlineStencilComp: 6
+    - _OutlineStencilFail: 0
+    - _OutlineStencilPass: 2
+    - _OutlineStencilReadMask: 1
+    - _OutlineStencilRef: 1
+    - _OutlineStencilWriteMask: 1
+    - _OutlineStencilZFail: 0
+    - _OutlineUV: 0
+    - _OutlineVertexWidth: 0
+    - _OutlineWidth: 0.002
+    - _OutlineZBias: 0
+    - _OutlineZTest: 4
+    - _OutlineZWrite: 0
+    - _QueueOffset: 0
+    - _ReceiveShadow: 1
+    - _RenderMode: 0
+    - _RimApplyTransparency: 1
+    - _RimBackfaceMask: 1
+    - _RimBlend: 1
+    - _RimBlendMode: 1
+    - _RimBlur: 0.65
+    - _RimBorder: 0.5
+    - _RimDirRange: 0
+    - _RimDirStrength: 0
+    - _RimEnableLighting: 1
+    - _RimFresnelPower: 3.5
+    - _RimIndirBlur: 0.1
+    - _RimIndirBorder: 0.5
+    - _RimIndirRange: 0
+    - _RimMainStrength: 0
+    - _RimShadowMask: 0.5
+    - _RimUVMode: 0
+    - _RimVRParallaxStrength: 1
+    - _Shadow2Blur: 0.2
+    - _Shadow2Border: 0.505
+    - _Shadow2Receive: 1
+    - _Shadow3Blur: 0.05
+    - _Shadow3Border: 0.05
+    - _Shadow3Receive: 1
+    - _ShadowBlend: 10
+    - _ShadowBlur: 0.04
+    - _ShadowBorder: 0.77
+    - _ShadowBorderMaskStrength: 0
+    - _ShadowClip: 1
+    - _ShadowCull: 2
+    - _ShadowStrength: 1
+    - _SrcBlend: 1
+    - _StencilComp: 8
+    - _StencilFail: 0
+    - _StencilPass: 2
+    - _StencilReadMask: 1
+    - _StencilRef: 1
+    - _StencilWriteMask: 1
+    - _StencilZFail: 0
+    - _SurfaceEnabled: 1
+    - _UseMatCap: 0
+    - _UseRim: 0
+    - _UseShadow: 1
+    - _ZTest: 4
+    - _ZWrite: 1
+    m_Colors:
+    - _BrightColor: {r: 1, g: 1, b: 1, a: 1}
+    - _Color: {r: 1, g: 1, b: 1, a: 1}
+    - _Layer2Color: {r: 0.6365486, g: 0.8442256, b: 0.56510454, a: 1}
+    - _Layer2ColorB: {r: 1, g: 1, b: 1, a: 1}
+    - _Layer2Euler: {r: 0, g: 0, b: 0, a: 0}
+    - _Layer2MaskUV: {r: 1, g: 1, b: 0, a: 0}
+    - _Layer2Pivot: {r: 0.5, g: 0.5, b: 0, a: 0}
+    - _Layer2Position: {r: 0, g: 0, b: 0, a: 0}
+    - _Layer2Ramp: {r: 0, g: 1, b: 0, a: 1}
+    - _Layer2Scale: {r: 1, g: 1, b: 1, a: 0}
+    - _Layer2Scroll: {r: 0, g: 0, b: 0, a: 0}
+    - _Layer2UV: {r: 1, g: 1, b: 0, a: 0}
+    - _Layer3Color: {r: 1, g: 0.95712775, b: 0.72991204, a: 1}
+    - _Layer3ColorB: {r: 1, g: 1, b: 1, a: 1}
+    - _Layer3Euler: {r: 0, g: 0, b: 0, a: 0}
+    - _Layer3MaskUV: {r: 1, g: 1, b: 0, a: 0}
+    - _Layer3Pivot: {r: 0, g: 0, b: 0, a: 0}
+    - _Layer3Position: {r: 0, g: 0, b: 0, a: 0}
+    - _Layer3Ramp: {r: 0, g: 1, b: 0, a: 1}
+    - _Layer3Scale: {r: 1, g: 1, b: 1, a: 0}
+    - _Layer3Scroll: {r: 0, g: 0, b: 0, a: 0}
+    - _Layer3UV: {r: 0.5, g: 0.5, b: 0, a: 0}
+    - _Layer4Color: {r: 1, g: 1, b: 1, a: 1}
+    - _Layer4ColorB: {r: 1, g: 1, b: 1, a: 1}
+    - _Layer4Euler: {r: 0, g: 0, b: 0, a: 0}
+    - _Layer4MaskUV: {r: 1, g: 1, b: 0, a: 0}
+    - _Layer4Pivot: {r: 0.5, g: 0.5, b: 0, a: 0}
+    - _Layer4Position: {r: 0, g: 0, b: 0, a: 0}
+    - _Layer4Ramp: {r: 0, g: 1, b: 0, a: 1}
+    - _Layer4Scale: {r: 1, g: 1, b: 1, a: 0}
+    - _Layer4Scroll: {r: 0, g: 0, b: 0, a: 0}
+    - _Layer4UV: {r: 1, g: 1, b: 0, a: 0}
+    - _Layer5Color: {r: 1, g: 1, b: 1, a: 1}
+    - _Layer5ColorB: {r: 1, g: 1, b: 1, a: 1}
+    - _Layer5Euler: {r: 0, g: 0, b: 0, a: 0}
+    - _Layer5MaskUV: {r: 1, g: 1, b: 0, a: 0}
+    - _Layer5Pivot: {r: 0.5, g: 0.5, b: 0, a: 0}
+    - _Layer5Position: {r: 0, g: 0, b: 0, a: 0}
+    - _Layer5Ramp: {r: 0, g: 1, b: 0, a: 1}
+    - _Layer5Scale: {r: 1, g: 1, b: 1, a: 0}
+    - _Layer5Scroll: {r: 0, g: 0, b: 0, a: 0}
+    - _Layer5UV: {r: 1, g: 1, b: 0, a: 0}
+    - _MainColorB: {r: 1, g: 1, b: 1, a: 1}
+    - _MainEuler: {r: 0, g: 0, b: 0, a: 0}
+    - _MainMaskUV: {r: 1, g: 1, b: 0, a: 0}
+    - _MainPivot: {r: 0, g: 0, b: 0, a: 0}
+    - _MainPosition: {r: 0, g: 0, b: 0, a: 0}
+    - _MainRamp: {r: 0, g: 1, b: 0, a: 1}
+    - _MainScale: {r: 1, g: 1, b: 1, a: 0}
+    - _MainScroll: {r: 0, g: 0, b: 0, a: 0}
+    - _MainUV: {r: 3.16, g: 3.16, b: 0, a: 0}
+    - _MatCapBlendUV1: {r: 0, g: 0, b: 0, a: 0}
+    - _MatCapColor: {r: 1, g: 1, b: 1, a: 1}
+    - _OutlineColor: {r: 0.02, g: 0.02, b: 0.025, a: 1}
+    - _RimColor: {r: 0.66, g: 0.5, b: 0.48, a: 1}
+    - _RimIndirColor: {r: 1, g: 1, b: 1, a: 1}
+    - _Shadow2Color: {r: 0.9514238, g: 0.96600467, b: 1, a: 1}
+    - _Shadow3Color: {r: 0.48452914, g: 0.48452914, b: 0.5838314, a: 0}
+    - _ShadowColor: {r: 0.7468973, g: 0.8149118, b: 0.79168236, a: 1}
+  m_BuildTextureStacks: []
