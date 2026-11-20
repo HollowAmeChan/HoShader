@@ -8,6 +8,11 @@
 - [Viewer 使用入口](../ZMD_viewer/README.md)：预览工程、交互、角色和动作接入、验证记录。
 - [Shader 历史归档](../ZMD_URP/Documentation~/Archive/README.md) / [Viewer 历史归档](../ZMD_viewer/Documentation~/Archive/README.md)：旧目标、单次审计与失败过程；不作为当前状态入口。
 
+2026-11-19 的工程清理在唯一 Viewer 工程中保留了 `Player` 构建、场景层级维护报告和
+正式角色资产。六个退役的 ZMD_URP Unity 试验工程已压缩到
+`Tests~/Archive~/ZmdProjects-20261119.zip`，清理范围和校验回执在
+`Tests~/Maintenance/2026-11-19/`；这些本地路径均不随 UPM 发布。
+
 ## 独立 URP 绒毛与动物体毛
 
 研究日期：2026-10-04。`Fur_URP` 已实现绒毛基础原型；通用毛发三模式与资产驱动类别仍在规划中。

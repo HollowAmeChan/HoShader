@@ -1,0 +1,15 @@
+{
+  "name": "com.hoshader.wuwa-urp",
+  "version": "0.1.0",
+  "displayName": "HoShader Wuthering Waves URP",
+  "description": "Evidence-driven Wuthering Waves character rendering reconstruction for standard Unity 6.3 Universal Render Pipeline. Initial package scaffold.",
+  "unity": "6000.3",
+  "license": "Refer to LICENSE.md",
+  "author": {
+    "name": "Hollow"
+  },
+  "keywords": ["shader", "character", "npr", "wuthering-waves", "urp"],
+  "dependencies": {
+    "com.unity.render-pipelines.universal": "17.3.0"
+  }
+}

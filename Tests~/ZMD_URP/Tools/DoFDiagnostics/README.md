@@ -79,5 +79,5 @@ InputTransport 的已知反例仍应报告 `passed=false` 并返回非零退出�
 四份 helper 的 14 个 Shader Model 5 入口经 Windows `D3DCompile` 严格编译通过。
 深度 / 传输新 manifest 分别核验 15 / 871 个独立输入身份；已有输出保留、越界拒绝、
 工程路径拒绝和实际安装 checker pin 均检查通过。
-这些检查没有启动 Unity、写入现有工程或执行新 GPU 回归；本机记录位于
-`Tests~/DoFCommitReview-20261116/`，摘要见 `evidence.json` 的 `currentSourceReview`。
+这些检查没有启动 Unity、写入现有工程或执行新 GPU 回归。汇总身份和结果见本目录的
+`evidence.json`；一次性编译与 staging 输出已于 2026-11-19 清理。

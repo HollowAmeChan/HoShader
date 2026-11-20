@@ -227,7 +227,8 @@
         "path": "Tests~/DoFCommitReview-20261116/compile-check.json",
         "sha256": "E976166A864EFF6B051BA4B5EFBBE95C116A48E9E12B0B2EA6CF9BD4A98FA485",
         "bytes": 568
-      }
+      },
+      "reportStatus": "removed-on-2026-11-19"
     },
     "helperCompile": {
       "passed": true,
@@ -238,7 +239,8 @@
         "path": "Tests~/DoFCommitReview-20261116/HelperCompile/compilation.json",
         "sha256": "E7A4CE5F70EE754318C4B12F0F380BA772D6D07941B490E3AD638DC69A24D14F",
         "bytes": 10133
-      }
+      },
+      "reportStatus": "removed-on-2026-11-19"
     },
     "preparation": {
       "passed": true,
@@ -254,7 +256,8 @@
         "path": "Tests~/DoFCommitReview-20261116/preparation-check.json",
         "sha256": "467B9D3791EF53CDF18A7F1A2993EFCA8A146F7723865B53FC11B63E5F49B018",
         "bytes": 766
-      }
+      },
+      "reportStatus": "removed-on-2026-11-19"
     },
     "boundary": "Offline compile and manifest preparation only. DepthProbe now owns its output before writing a report; this revised checker has not been GPU re-run. InputTransport retains its historical failing LinearClamp comparisons."
   }

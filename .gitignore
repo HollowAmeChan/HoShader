@@ -89,3 +89,13 @@ __pycache__/
 
 # Root-level local validation logs are disposable and never package evidence.
 /TestResults/
+
+# Wuthering Waves package sources and isolated preview project.
+!WUWA_URP/Documentation~/
+!WUWA_URP/Tools~/
+!/Tests~/WUWA_URP/
+/Tests~/WUWA_URP/*
+!/Tests~/WUWA_URP/.gitignore
+!/Tests~/WUWA_URP/README.md
+!/Tests~/WUWA_URP/ProjectTemplate~/
+/Tests~/WUWA_URP/UnityProject/
