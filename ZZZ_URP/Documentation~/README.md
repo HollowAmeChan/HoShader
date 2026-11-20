@@ -1,0 +1,10 @@
+# 文档导航
+
+- [架构与验证边界](Architecture.md)
+- [材料输入与证据合同](EvidenceContract.md)
+- [研究状态与实施顺序](ResearchStatus.md)
+- [包说明](../README.md)
+- [独立预览工程](../../Tests~/ZZZ_URP/README.md)
+
+详细的本机路径、工具调研、抓帧清单和阶段计划位于 `D:\ZZZ_unpack`。
+本目录只保存可提交的工程设计与合同，不包含游戏资产。

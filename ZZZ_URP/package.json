@@ -1,0 +1,21 @@
+{
+  "name": "com.hoshader.zzz-urp",
+  "version": "0.1.0",
+  "displayName": "HoShader Zenless Zone Zero URP",
+  "description": "Evidence-driven Zenless Zone Zero character rendering reconstruction for standard Unity 6.3 Universal Render Pipeline. Initial package scaffold.",
+  "unity": "6000.3",
+  "license": "Refer to LICENSE.md",
+  "author": {
+    "name": "Hollow"
+  },
+  "keywords": [
+    "shader",
+    "character",
+    "npr",
+    "zenless-zone-zero",
+    "urp"
+  ],
+  "dependencies": {
+    "com.unity.render-pipelines.universal": "17.3.0"
+  }
+}
