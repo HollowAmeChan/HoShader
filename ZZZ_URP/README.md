@@ -4,9 +4,15 @@
 目标环境：标准 Unity `6000.3` / 官方 URP `17.3.0`；首个本地验证版本沿用
 HoShader 的 Unity `6000.3.15f1` 基线。
 
-**2026-11-20 状态：包骨架与证据合同准备。** 当前没有角色 Shader、Renderer Feature、
-材质导入器或已验收角色，尚未在 Unity 中实跑。已存在的 ZZMI 抓帧将先在独立逆向
-工作区清点，再与同版本的静态模型、贴图、材质和动画建立关联。
+**2026-11-20 状态：包骨架和首个角色静态输入已验收。** 从当前安装版导出“照”
+（内部资源名 `XiaoZhao`）的模型、18 个材质纹理、Avatar/骨架及一段 UI 动作；
+通过 Blender 4.5.8 数值与动作采样验证，并与已有 ZZMI 帧中的四张 Diffuse 做逐像素对应。
+可追溯来源、CAB 选择、构建和验收报告均保存在 `D:\ZZZ_unpack`。
+
+本包尚无角色 Shader、Renderer Feature 或材质导入器，Unity 包也尚未实跑；当前成果是
+后续材质还原使用的已验收静态输入，不代表原游戏材质或画面已在 URP 中复现。详细数据见
+`D:\ZZZ_unpack\docs\ExtractionProgress.md` 和
+`D:\ZZZ_unpack\work\blender-validation\XiaoZhao-native-run-05-final\blender-validation.json`。
 
 ## 安装
 

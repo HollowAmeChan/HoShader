@@ -4,8 +4,9 @@
 初始基线沿用 Unity `6000.3.15f1` / 官方 URP `17.3.0`。
 
 `ProjectTemplate~` 保存可提交的最小工程清单；忽略的 `UnityProject` 已放置相同
-清单、版本文件与空 `Assets` 目录。**尚未启动 Unity，尚无 URP Pipeline Asset、
-Renderer Asset、场景、模型、材质或编译/视觉验收结果。**
+清单、版本文件与空 `Assets` 目录。首个角色的静态输入和 Blender 验收结果已放在
+`D:\ZZZ_unpack`，没有复制游戏资产进本工程。**尚未启动 Unity，尚无 URP Pipeline Asset、
+Renderer Asset、场景、材质或编译/视觉验收结果。**
 
 相对本地包路径以工程的 `Packages` 目录为基准：
 
