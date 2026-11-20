@@ -47,14 +47,17 @@ def sha(path: Path) -> str:
 
 
 def main() -> None:
-    candidate_path = REPORTS / "p0-fullbody-material.png"
-    candidate = image(candidate_path)
     records = []
     for slot, draw in SLOTS:
         o1, o3 = file_for(draw, 1), file_for(draw, 3)
+        candidate_path = REPORTS / ("p1-fullbody-" + slot + "-material.png")
         if not o1 or not o3:
             records.append({"slot": slot, "draw": draw, "status": "reference-missing"})
             continue
+        if not candidate_path.exists():
+            records.append({"slot": slot, "draw": draw, "status": "candidate-missing", "candidate": str(candidate_path)})
+            continue
+        candidate = image(candidate_path)
         normal = image(o1)
         reference = image(o3)
         # Native o1 is black outside the material draw. Erode the mask one pixel
@@ -65,6 +68,7 @@ def main() -> None:
             "slot": slot,
             "draw": draw,
             "status": "approximate-only",
+            "candidate": {"path": str(candidate_path), "sha256": sha(candidate_path), "encoding": "png-display-from-linear-exr"},
             "reference": {"path": str(o3), "sha256": sha(o3), "encoding": "jpeg-lossy"},
             "mask": {"path": str(o1), "sha256": sha(o1), "source": "native MRT1 snapshot", "pixels": int(mask.sum())},
             "comparison": stats(reference, candidate, mask),
@@ -74,7 +78,7 @@ def main() -> None:
         "schema": "hoshader.wuwa.p1-approximate.v1",
         "status": "approximate-only",
         "scope": "fullbody material MRT JPEG snapshots vs locked Unity material intermediate",
-        "candidate": {"path": str(candidate_path), "sha256": sha(candidate_path), "encoding": "png-display-from-linear-exr"},
+        "candidate": {"scope": "isolated material slot outputs"},
         "records": records,
         "limitations": ["This report ranks differences only. It is not lossless parity and does not validate closeup consumer equations."],
     }
