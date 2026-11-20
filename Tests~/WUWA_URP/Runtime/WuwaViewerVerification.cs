@@ -48,7 +48,7 @@ namespace HoShader.WUWA.Viewer
                 Check(Mathf.Abs(viewer.skinnedRenderer.GetBlendShapeWeight(viewer.skinnedRenderer.sharedMesh.GetBlendShapeIndex("E_Close")) - 100) < .05f, "Timeline callback evaluates matching blink curve after motion switch");
                 var materialPicker = root.Q<DropdownField>("material-picker");
                 var diagnosticPicker = root.Q<DropdownField>("debug-view");
-                materialPicker.value = materialPicker.choices[1]; diagnosticPicker.value = diagnosticPicker.choices[9];
+                materialPicker.value = materialPicker.choices[1]; diagnosticPicker.value = diagnosticPicker.choices[10];
                 Check(viewer.skinnedRenderer.sharedMaterials[0].GetFloat("_ViewMode") == 0, "Body-only decode is rejected for hair target");
                 materialPicker.value = materialPicker.choices[4];
                 Check(viewer.skinnedRenderer.sharedMaterials[3].GetFloat("_ViewMode") == 9, "Body decode applies to selected Up material");

@@ -273,12 +273,18 @@ public static class WuwaViewerSetup
             material.shader = shader;
             CopyTexture(source, material, "_BaseMap"); CopyTexture(source, material, "_TypeMask");
             CopyTexture(source, material, "_PackedNormal"); CopyTexture(source, material, "_RegionMap");
+            var ramp = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/WuwaPreview/External/Textures/T_R2T1SuomingMd10011_Skin.png");
+            var matCap = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/WuwaPreview/External/Textures/T_MC_premake07_D.png");
+            material.SetTexture("_RampTex", ramp); material.SetTexture("_MatCapTex", matCap);
             material.SetFloat("_NormalStrength", 1);
             material.SetFloat("_UseBodyNormal", i >= 3 && i <= 5 ? 1 : 0);
             material.SetFloat("_UseRegionSelection", 1);
             material.SetFloat("_RegionInfluence", 0);
             material.SetFloat("_LightWrap", .15f); material.SetFloat("_RimStrength", .05f); material.SetFloat("_RimPower", 3);
-            material.SetFloat("_RampStrength", 0); material.SetFloat("_MatCapStrength", 0);
+            material.SetFloat("_ToonShadowThreshold", .5f); material.SetFloat("_SolidShadowStrength", .1f);
+            material.SetFloat("_ToonRimWidth", .05f); material.SetFloat("_SpecularThreshold", .9f);
+            material.SetFloat("_RampStrength", 0);
+            material.SetFloat("_MatCapStrength", 0);
             material.SetFloat("_WuwaEnableShadow", 0); material.SetFloat("_WuwaEnableAO", 0);
             material.SetFloat("_WuwaEnableSSR", 0); material.SetFloat("_WuwaEnableExposure", 0);
             EditorUtility.SetDirty(material); result[i] = material;
@@ -371,14 +377,17 @@ public static class WuwaViewerSetup
         try
         {
             Assert(viewer != null, "Viewer component survived scene reload and PlayMode");
-            Assert(viewer.useForwardMaterials, "Viewer defaults to the Forward recovered material mode");
-            Assert(viewer.skinnedRenderer.sharedMaterials.All(material => material != null && material.shader != null
-                && material.shader.name == "HoShader/WutheringWaves/URP/Character/ForwardRecovered"),
-                "Runtime character materials use the Forward recovered shader");
             if (validationStage == 0)
             {
+                Assert(viewer.useForwardMaterials, "Viewer defaults to the Forward recovered material mode");
+                Assert(viewer.skinnedRenderer.sharedMaterials.All(material => material != null && material.shader != null
+                    && material.shader.name == "HoShader/WutheringWaves/URP/Character/ForwardRecovered"),
+                    "Runtime character materials use the Forward recovered shader");
                 Assert(viewer.motions.Length == 21, "21 motion references survive scene reload");
                 Assert(viewer.document && viewer.document.rootVisualElement.childCount > 0, "Runtime UI Toolkit panel populated");
+                var viewChoices = viewer.document.rootVisualElement.Q<DropdownField>("debug-view").choices;
+                Assert(viewChoices.Count == 12 && viewChoices[0].StartsWith("总和还原"),
+                    "Full recovered mode is the first entry and all 11 diagnostic entries remain");
                 var stand = Array.FindIndex(viewer.motions, clip => clip.name == "Stand1");
                 viewer.SelectMotion(stand); viewer.SetPlaying(false); viewer.SeekNormalized(2.4f / viewer.CurrentMotion.length);
                 var mesh = viewer.skinnedRenderer.sharedMesh;
@@ -391,7 +400,9 @@ public static class WuwaViewerSetup
             {
                 Assert(viewer.NormalizedTime != timeBeforePause, "Animator advances while viewer is playing");
                 viewer.SetPlaying(false); timeBeforePause = viewer.NormalizedTime;
-                viewer.SetDebugView(9); viewer.SetMaterialSelection(3); viewer.FrameFace();
+                viewer.SetDebugView(10); viewer.SetMaterialSelection(3); viewer.FrameFace();
+                Assert(viewer.skinnedRenderer.sharedMaterials[3].GetFloat("_ViewMode") == 9,
+                    "Full recovered entry preserves the original Body normal diagnostic index");
                 validationStage = 2; waitedFrames = 0;
             }
             else if (validationStage == 2)
@@ -399,6 +410,7 @@ public static class WuwaViewerSetup
                 Assert(Mathf.Abs(viewer.NormalizedTime - timeBeforePause) < .001f, "Pause holds animation time");
                 viewer.StepFrame(1); Assert(viewer.NormalizedTime != timeBeforePause, "Frame stepping advances one source frame");
                 viewer.ResetCamera(); viewer.SetDebugView(0); viewer.SetSpeed(1); viewer.SeekNormalized(0); viewer.SetPlaying(false);
+                Assert(viewer.useForwardMaterials, "Selecting the first list entry restores Forward materials");
                 validationStage = 3; waitedFrames = 0;
             }
             else if (validationStage == 3)

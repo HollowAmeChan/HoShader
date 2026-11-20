@@ -19,6 +19,10 @@ Shader "HoShader/WutheringWaves/URP/Character/ForwardRecovered"
         _RimPower("Rim power", Range(0.1,8)) = 3
         _SpecularStrength("Specular strength", Range(0,1)) = 0.08
         _Roughness("Roughness", Range(0,1)) = 0.65
+        _ToonShadowThreshold("Toon shadow threshold", Range(0,1)) = 0.5
+        _SolidShadowStrength("Solid shadow strength", Range(0,1)) = 0.1
+        _ToonRimWidth("Toon rim width", Range(0.001,0.25)) = 0.05
+        _SpecularThreshold("Specular threshold", Range(0,1)) = 0.9
         _RampStrength("Ramp strength", Range(0,1)) = 0
         _MatCapStrength("MatCap strength", Range(0,1)) = 0
         [Toggle] _WuwaEnableShadow("Enable shadow interface", Float) = 0
@@ -60,6 +64,7 @@ Shader "HoShader/WutheringWaves/URP/Character/ForwardRecovered"
                 half _NormalStrength, _UseBodyNormal, _UseRegionSelection, _RegionInfluence;
                 half _LightWrap, _RimStrength, _RimPower;
                 half _SpecularStrength, _Roughness, _RampStrength, _MatCapStrength;
+                half _ToonShadowThreshold, _SolidShadowStrength, _ToonRimWidth, _SpecularThreshold;
                 half _WuwaEnableShadow, _WuwaEnableAO, _WuwaEnableSSR, _WuwaEnableExposure;
                 half _AOStrength, _Cull;
             CBUFFER_END
@@ -125,6 +130,11 @@ Shader "HoShader/WutheringWaves/URP/Character/ForwardRecovered"
                 surface.alpha = 1;
                 float3 color = WuwaEvaluateForwardLighting(surface, mainLight, ambient, shadowAttenuation,
                     _WuwaEnableShadow, _LightWrap, _RimStrength, _RimPower, _SpecularStrength, _Roughness, _RimColor.rgb);
+                float ndl = saturate(dot(normalWS, mainLight.direction));
+                float toonBand = smoothstep(_ToonShadowThreshold - _ToonRimWidth,
+                    _ToonShadowThreshold + _ToonRimWidth, ndl);
+                float3 toonSurface = base * lerp(1.0 - _SolidShadowStrength, 1.0, toonBand);
+                color = lerp(toonSurface * (ambient + 0.35), color, 0.65);
                 float ramp = SAMPLE_TEXTURE2D(_RampTex, sampler_RampTex, float2(saturate(dot(normalWS, mainLight.direction)), .5)).r;
                 color = lerp(color, color * ramp, _RampStrength);
                 float3 normalVS = TransformWorldToViewDir(normalWS);

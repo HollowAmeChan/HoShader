@@ -50,6 +50,7 @@ namespace HoShader.WUWA.Viewer
 
         static readonly string[] Slots = { "Bangs", "Hair", "Face", "Up", "Down", "Cloth", "Eye" };
         static readonly string[] ViewNames = {
+            "总和还原 / Full recovered",
             "0  底色 / Base color", "1  类型遮罩 / Type mask", "2  打包法线 / Packed normal",
             "3  区域原值 / Region raw", "4  顶点色 / Vertex color", "5  UV0", "6  UV1", "7  UV2", "8  UV3",
             "9  身体切线法线 / Body normal", "10  身体区域 ID / Body region"
@@ -63,7 +64,7 @@ namespace HoShader.WUWA.Viewer
         AnimationClip originalMotion;
         List<KeyValuePair<AnimationClip, AnimationClip>> overrides;
         Material[] savedMaterials, runtimeMaterials;
-        Button materialModeButton;
+        Material[] fallbackForwardMaterials;
         Rect savedCameraRect;
         bool savedCameraRectValid, playbackReady, isPlaying, started, changingUi;
         bool draggingTimeline, resumeAfterTimeline, orbiting, panning;
@@ -137,9 +138,10 @@ namespace HoShader.WUWA.Viewer
         public void SetMaterialMode(bool forward)
         {
             if (skinnedRenderer == null || savedMaterials == null) return;
-            bool canUseForward = forward && forwardMaterials != null && forwardMaterials.Length == savedMaterials.Length
-                && forwardMaterials.All(material => material != null);
-            var source = canUseForward ? forwardMaterials : savedMaterials;
+            var source = forward ? GetForwardMaterials() : savedMaterials;
+            bool canUseForward = forward && source != null && source.Length == savedMaterials.Length
+                && source.All(material => material != null);
+            if (!canUseForward) source = savedMaterials;
             if (runtimeMaterials != null)
                 foreach (var material in runtimeMaterials) if (material != null) Destroy(material);
             runtimeMaterials = source.Select(material => material != null
@@ -150,7 +152,40 @@ namespace HoShader.WUWA.Viewer
             RefreshInterface();
         }
 
-        void ToggleMaterialMode() => SetMaterialMode(!useForwardMaterials);
+        Material[] GetForwardMaterials()
+        {
+            if (forwardMaterials != null && forwardMaterials.Length == savedMaterials.Length
+                && forwardMaterials.All(material => material != null)) return forwardMaterials;
+            if (fallbackForwardMaterials != null) return fallbackForwardMaterials;
+            var shader = Shader.Find("HoShader/WutheringWaves/URP/Character/ForwardRecovered");
+            if (!shader) return null;
+            fallbackForwardMaterials = savedMaterials.Select((source, index) =>
+            {
+                if (source == null) return null;
+                var material = new Material(shader) { name = source.name + " (Forward fallback)" };
+                CopyTexture(source, material, "_BaseMap"); CopyTexture(source, material, "_TypeMask");
+                CopyTexture(source, material, "_PackedNormal"); CopyTexture(source, material, "_RegionMap");
+                material.SetTexture("_RampTex", Resources.Load<Texture2D>("WuwaPreview/T_R2T1SuomingMd10011_Skin"));
+                material.SetTexture("_MatCapTex", Resources.Load<Texture2D>("WuwaPreview/T_MC_premake07_D"));
+                material.SetFloat("_NormalStrength", 1);
+                material.SetFloat("_UseBodyNormal", index >= 3 && index <= 5 ? 1 : 0);
+                material.SetFloat("_UseRegionSelection", 1); material.SetFloat("_RegionInfluence", 0);
+                material.SetFloat("_LightWrap", .15f); material.SetFloat("_RimStrength", .05f); material.SetFloat("_RimPower", 3);
+                material.SetFloat("_ToonShadowThreshold", .5f); material.SetFloat("_SolidShadowStrength", .1f);
+                material.SetFloat("_ToonRimWidth", .05f); material.SetFloat("_SpecularThreshold", .9f);
+                material.SetFloat("_RampStrength", 0);
+                material.SetFloat("_MatCapStrength", 0);
+                material.SetFloat("_WuwaEnableShadow", 0); material.SetFloat("_WuwaEnableAO", 0);
+                material.SetFloat("_WuwaEnableSSR", 0); material.SetFloat("_WuwaEnableExposure", 0);
+                return material;
+            }).ToArray();
+            return fallbackForwardMaterials;
+        }
+
+        static void CopyTexture(Material source, Material destination, string property)
+        {
+            if (source.HasProperty(property) && destination.HasProperty(property)) destination.SetTexture(property, source.GetTexture(property));
+        }
 
         public bool SelectMotion(int index)
         {
@@ -214,8 +249,9 @@ namespace HoShader.WUWA.Viewer
 
         public void SetDebugView(int value)
         {
-            debugView = Mathf.Clamp(value, 0, 10);
+            debugView = Mathf.Clamp(value, 0, ViewNames.Length - 1);
             InitializeMaterials();
+            SetMaterialMode(debugView == 0);
             ApplyDiagnosticView();
             RefreshInterface();
         }
@@ -231,13 +267,15 @@ namespace HoShader.WUWA.Viewer
         void ApplyDiagnosticView()
         {
             if (runtimeMaterials == null) return;
+            if (debugView == 0) return;
+            int diagnosticView = debugView - 1;
             for (int i = 0; i < runtimeMaterials.Length; i++)
             {
                 var material = runtimeMaterials[i];
                 if (material == null || !material.HasProperty(ViewModeId)) continue;
                 bool selected = materialSelection < 0 || i == materialSelection;
-                bool bodySupported = debugView < 9 || (i >= 3 && i <= 5);
-                material.SetFloat(ViewModeId, selected && bodySupported ? debugView : 0);
+                bool bodySupported = diagnosticView < 9 || (i >= 3 && i <= 5);
+                material.SetFloat(ViewModeId, selected && bodySupported ? diagnosticView : 0);
             }
         }
 
@@ -463,8 +501,6 @@ namespace HoShader.WUWA.Viewer
             scroll.Add(ActionButton("重置镜头 / Reset camera   F", ResetCamera));
 
             scroll.Add(Heading("材质输入 / MATERIAL INPUTS"));
-            materialModeButton = ActionButton("切换到输入诊断", ToggleMaterialMode);
-            scroll.Add(materialModeButton);
             var materialNames = new[] { "全部 / All materials" }.Concat(Slots).ToList();
             materialPicker = new DropdownField("目标 / Target", materialNames, materialSelection + 1) { name = "material-picker" };
             materialPicker.RegisterValueChangedCallback(evt => { if (!changingUi) SetMaterialSelection(materialPicker.index - 1); });
@@ -545,12 +581,12 @@ namespace HoShader.WUWA.Viewer
             viewPicker.SetValueWithoutNotify(ViewNames[debugView]);
             materialPicker.SetValueWithoutNotify(materialPicker.choices[materialSelection + 1]);
             diagnosticsLabel.text = (motions?.Length ?? 0) + " 个动作  ·  " + (clip != null ? clip.frameRate.ToString("0.##") : "30") + " FPS\nAnimator / Generic + morph curves";
-            bool unsupported = debugView >= 9 && materialSelection >= 0 && (materialSelection < 3 || materialSelection > 5);
-            statusLabel.text = unsupported ? "该模式仅支持 Up / Down / Cloth；当前目标显示底色。"
-                : debugView >= 9 ? "Body 模式：仅应用于 Up / Down / Cloth。"
+            int diagnosticView = debugView - 1;
+            bool unsupported = diagnosticView >= 9 && materialSelection >= 0 && (materialSelection < 3 || materialSelection > 5);
+            statusLabel.text = debugView == 0 ? "Forward 材质：标准 URP 表面/直射光基线；Shadow、AO、SSR、Exposure 已关闭。"
+                : unsupported ? "该模式仅支持 Up / Down / Cloth；当前目标显示底色。"
+                : diagnosticView >= 9 ? "Body 模式：仅应用于 Up / Down / Cloth。"
                 : "诊断目标：" + (materialSelection < 0 ? "全部七个材质" : Slots[materialSelection]);
-            materialModeButton.text = useForwardMaterials ? "切换到输入诊断" : "切换到 Forward 材质";
-            if (useForwardMaterials) statusLabel.text = "Forward 材质：标准 URP 表面/直射光基线；Shadow、AO、SSR、Exposure 已关闭。";
             if (!playbackReady) statusLabel.text = "Animator 未就绪；检查场景动作控制器与绑定。";
             changingUi = false;
         }
@@ -559,6 +595,7 @@ namespace HoShader.WUWA.Viewer
         {
             if (skinnedRenderer != null && savedMaterials != null) skinnedRenderer.sharedMaterials = savedMaterials;
             if (runtimeMaterials != null) foreach (var material in runtimeMaterials) if (material != null) Destroy(material);
+            if (fallbackForwardMaterials != null) foreach (var material in fallbackForwardMaterials) if (material != null) Destroy(material);
             if (animator != null && playbackReady) { retainedTime = NormalizedTime; animator.speed = 0; }
         }
 
