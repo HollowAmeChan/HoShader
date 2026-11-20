@@ -6,4 +6,4 @@
 
 `WuwaCapturedPoseImport.cs` 按每个 draw 的 VB0–VB4、VS cb4、可用 VB6 变形流和 IB 烘焙 component-local 静态 mesh；Rz92 使用 `R^T` 逆变换，随后应用 `A=(-x,z,y)`。相机使用捕获的 position/forward/up/FOV，而非 Viewer 猜测 LookAt。
 
-当前状态：S/R/P validated；A 只覆盖已验证的 stream layout；I 通过菜单和生成 asset；V 需把两份静态 pose 接入 MRT 对照实验。下一实验是固定 fullbody camera 导出每个 surface writer 的原生中间图。
+当前状态：S/R/P validated；A 只覆盖已验证的 stream layout；I 通过菜单和生成 asset；P0 已用两份静态 pose 接入固定相机渲染。运行合同见 `D:\\WUWA_unpack\\work\\viewer-validation\\p0-capture-comparison.json`，draw197 资源快照清单见 `p0-reference-manifest.json`。由于主要参考是 JPEG，V/A 数值状态仍为 `approximate-only`；下一实验是固定 fullbody camera 下建立每个 surface writer 的可配准 normal/shadow/subsurface/base 对照。

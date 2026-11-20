@@ -6,7 +6,7 @@
 
 | 阶段 | 目标 | 状态 | 进入条件 | 退出验收 |
 |---|---|---|---|---|
-| P0 | 固定姿态/相机并建立 MRT 对照 | 部分完成 | fullbody/closeup draw、资源 SHA、相机和 component basis | 同姿态下原生 MRT 与 Unity intermediate 的差异图、MSE 和容差报告 |
+| P0 | 固定姿态/相机并建立 MRT 对照 | harness 完成，参考为 approximate-only | fullbody/closeup draw、资源 SHA、相机和 component basis | lossless 资源可用后再做严格差异图/MSE；当前保留 JPEG 资源合同和 Unity intermediate |
 | P1 | 四类 dry 材质数值/像素对齐 | 已实现，待逐像素对照 | P0 固定输入 | Body/Hair/Face/Eye 各自材质输出与原生 writer 对照，分支误差可解释 |
 | P2 | AO producer 与屏幕遮蔽 | 未开始 | draw171-175 writer/consumer 和 RT 格式闭合 | Renderer Feature A/B 只改变 AO 影响区域，保存重开后仍生效 |
 | P3 | shadow atlas、contact/depth shadow、screen rim | 未开始 | shadow/depth producer 的矩阵、资源和 draw 顺序 | 固定相机下阴影/rim 差异图；无 shadow resource 时明确禁用 |
