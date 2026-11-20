@@ -77,6 +77,9 @@ public static class WuwaNativeRenderCheck
         var originalRect = camera.rect;
         var originalFov = camera.fieldOfView;
         var originalAspect = camera.aspect;
+        var originalCameraPosition = camera.transform.localPosition;
+        var originalCameraRotation = camera.transform.localRotation;
+        var originalRendererRotation = renderer.transform.localRotation;
         Material[] clones = null;
         try
         {
@@ -84,6 +87,9 @@ public static class WuwaNativeRenderCheck
             WuwaNativeMaterialImport.ConfigureViewer(viewer);
             var captureMesh = WuwaCapturedPoseImport.Import(closeup);
             renderer.sharedMesh = captureMesh;
+            // The baked mesh is already component-local Unity space. The source
+            // Body node carries the animated X=-90 basis and must not rotate it again.
+            renderer.transform.localRotation = Quaternion.identity;
             WuwaCapturedPoseImport.ApplyCamera(camera, closeup);
             camera.rect = new Rect(0, 0, 1, 1);
             camera.pixelRect = new Rect(0, 0, Width, Height);
@@ -122,6 +128,9 @@ public static class WuwaNativeRenderCheck
             camera.rect = originalRect;
             camera.fieldOfView = originalFov;
             camera.aspect = originalAspect;
+            camera.transform.localPosition = originalCameraPosition;
+            camera.transform.localRotation = originalCameraRotation;
+            renderer.transform.localRotation = originalRendererRotation;
             // This command intentionally does not save the scene's temporary pose/camera changes.
         }
     }

@@ -15,6 +15,7 @@
 | 查 AO、阴影、SSR、曝光 Feature 边界 | [TechnicalAudit/05](TechnicalAudit/05-RendererFeatures.md) |
 | 查 Unity Viewer 验证 | [TechnicalAudit/06](TechnicalAudit/06-ViewerAndValidation.md) |
 | 扩展到其他角色 | [TechnicalAudit/07](TechnicalAudit/07-ExpansionChecklist.md) |
+| 查 P0/P1 对照合同与指标 | [TechnicalAudit/08](TechnicalAudit/08-ComparisonContract.md) |
 | 查看旧结论 | [历史归档](Archive/README.md) |
 
 ## 当前状态

@@ -27,7 +27,7 @@
 
 ## 下一条最小实验
 
-当前最小实验是 P0/P1：对 fullbody draw 127、128、129、133、134、136、137 使用已导入静态 pose 和精确相机，导出每个分区的 `o0/o1/o2/o3/o6` 中间结果；先比较 normal、materialShadow、subsurface decode 和 base response，再调 draw197 consumer。closeup 只在能确认对应 shader code 后进入 P1。
+当前最小实验已落地为 `WuwaNativeRenderCheck.RunBoth`：对 fullbody/closeup 使用已导入静态 pose 和精确相机，导出每帧 7 组 Unity EXR/PNG 中间结果。`D:\\WUWA_unpack\\work\\viewer-validation\\p0-capture-comparison.json` 记录运行合同；`p0-reference-manifest.json` 记录 draw197 t1/t2/t6/t8 的资源 SHA256。原生主要快照是 JPEG，因此当前状态是 `approximate-only`，不是 lossless MRT parity。下一步先对 fullbody 的 normal、materialShadow、subsurface decode 和 base response 做注册/差异报告，再调 draw197 consumer；closeup 只在能确认对应 shader code 后进入 P1。
 
 ## 完成定义
 

@@ -9,3 +9,5 @@
 测试场景、模型、贴图与报告位于包外唯一预览工程。
 
 从仓库根运行 `python WUWA_URP/Tools~/documentation.py --check` 可离线检查当前文档链接和归档 SHA256；该命令不启动 Unity、不访问网络，也不读取被忽略的游戏资源。
+
+P0 资源快照合同可用 `python WUWA_URP/Tools~/p0_reference_manifest.py` 生成到 `D:\\WUWA_unpack\\work\\viewer-validation\\p0-reference-manifest.json`。该清单保留 draw197 资源的文件 SHA256、格式和尺寸，并明确 JPEG 只能作 approximate-only 参考。

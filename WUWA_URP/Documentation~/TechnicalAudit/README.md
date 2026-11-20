@@ -12,3 +12,4 @@ TechnicalAudit 采用 ZMD 工程的六证据轴：S 来源、R 资源、A 算法
 | [05](05-RendererFeatures.md) | AO、阴影、rim、SSR、曝光 |
 | [06](06-ViewerAndValidation.md) | Unity Viewer 和验证命令 |
 | [07](07-ExpansionChecklist.md) | 新角色/新版本扩展检查单 |
+| [08](08-ComparisonContract.md) | P0/P1 固定姿态、资源快照和差异指标 |
