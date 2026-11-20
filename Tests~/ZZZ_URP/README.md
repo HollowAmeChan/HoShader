@@ -1,28 +1,38 @@
-# ZZZ URP 独立验证工程
+# ZZZ URP Independent Validation
 
-正式包为 `../../ZZZ_URP`，唯一预览工程为本目录下的 `UnityProject`。
-初始基线沿用 Unity `6000.3.15f1` / 官方 URP `17.3.0`。
+This isolated project verifies the package shader and XiaoZhao (`照`) export without importing the ZMD or WUWA renderers. The accepted baseline is Unity `6000.3.15f1` with official URP `17.3.0`.
 
-`ProjectTemplate~` 保存可提交的最小工程清单；忽略的 `UnityProject` 已放置相同
-清单、版本文件与空 `Assets` 目录。首个角色的静态输入和 Blender 验收结果已放在
-`D:\ZZZ_unpack`，没有复制游戏资产进本工程。**尚未启动 Unity，尚无 URP Pipeline Asset、
-Renderer Asset、场景、材质或编译/视觉验收结果。**
+The current local run passed 14/14 Editor checks and the standalone Windows Player animation and screenshot audit. It maps all eight native material slots, restores Body 2 and Face source submesh partitions, and uses zero Renderer Features. The fixed screenshots and JSON reports stay under `D:\ZZZ_unpack\work\render-validation`; the project and build are ignored by Git.
 
-相对本地包路径以工程的 `Packages` 目录为基准：
+## Reproduce
 
-```json
-{
-  "dependencies": {
-    "com.hoshader.zzz-urp": "file:../../../../ZZZ_URP",
-    "com.unity.render-pipelines.universal": "17.3.0"
-  }
-}
+Run these commands from the HoShader repository root in PowerShell. Game export inputs must exist at `D:\ZZZ_unpack\extracted\3.3.0\XiaoZhao\native-run-03`.
+
+```powershell
+& '.\Tests~\ZZZ_URP\Editor\Stage-XiaoZhaoInputs.ps1'
+
+& 'C:\Program Files\Unity\Hub\Editor\6000.3.15f1\Editor\Unity.exe' `
+  -batchmode -quit `
+  -projectPath 'D:\Unity_Fork\HoShader\Tests~\ZZZ_URP\UnityProject' `
+  -executeMethod HoShader.ZZZPreview.ZZZCharacterPreviewBuilder.BuildAndValidate `
+  -logFile 'D:\ZZZ_unpack\work\render-validation\unity-editor-validation.log'
+
+& 'C:\Program Files\Unity\Hub\Editor\6000.3.15f1\Editor\Unity.exe' `
+  -batchmode -quit `
+  -projectPath 'D:\Unity_Fork\HoShader\Tests~\ZZZ_URP\UnityProject' `
+  -executeMethod HoShader.ZZZPreview.ZZZCharacterPreviewBuilder.BuildPlayerAudit `
+  -logFile 'D:\ZZZ_unpack\work\render-validation\unity-player-build.log'
+
+& '.\Tests~\ZZZ_URP\UnityProject\Build\XiaoZhaoPreview.exe' `
+  -zzzValidate `
+  -zzzReport 'D:\ZZZ_unpack\work\render-validation' `
+  -screen-width 1280 -screen-height 800 -screen-fullscreen 0
 ```
 
-没有自定义 registry 或 fork URL。首次打开时解析官方 URP，记录实际
-`packages-lock.json`、来源和导入结果，再创建固定对照场景。
-不复用 ZMD/WUWA 工程的 PackageCache、Renderer 或项目设置。
+`unity-editor-report.json` records the resolved URP source, source FBX and manifest hashes, mesh/slot mapping, screenshot hashes, animation sample signatures and every Editor check. The Player writes `unity-player-report.json` and `xiao-zhao-player.png`; it exits nonzero when controller/avatar, shader, feature count, mesh or bone motion, or screenshot-content checks fail.
 
-游戏模型、贴图、动作、截图、输出与 Unity 生成数据留在忽略的 `UnityProject`。
-可复用检查脚本后续单独放在本目录并明确放行 Git。材料输入要求见
-[输入合同](../../ZZZ_URP/Documentation~/EvidenceContract.md)。
+## Tracked Sources
+
+`Editor/Stage-XiaoZhaoInputs.ps1`, `Editor/Source~/ZZZCharacterPreviewBuilder.cs`, and `Runtime~/XiaoZhaoPlayerAudit.cs` are reproducible harness sources. Extracted FBX, textures, materials, generated Unity assets, reports, screenshots, and Player build output remain local and are not committed. `ProjectTemplate~/Packages/manifest.json` pins the local UPM package and official URP dependency.
+
+The visual output is a feature-free candidate formula, not recovered game shader parity. Remaining unknowns are listed in [`XiaoZhaoSurfaceContract.md`](../../ZZZ_URP/Documentation~/XiaoZhaoSurfaceContract.md) and [`FeatureResearchBacklog.md`](../../ZZZ_URP/Documentation~/FeatureResearchBacklog.md).

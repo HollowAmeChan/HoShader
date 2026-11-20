@@ -1,8 +1,9 @@
 # Changelog
 
-## [0.1.0] - 2026-11-20
+## [0.1.0] - 2026-11-21
 
 - 建立标准 Unity 6.3 / URP 17.3.0 的绝区零角色渲染 UPM 骨架。
-- 规划独立 Runtime、Editor、包外验证工程和材料输入合同。
-- 建立静态资源与 ZZMI draw、shader、buffer、texture 的证据关联要求。
-- 尚无 Shader 或材质实现，未执行 Unity 导入、编译或视觉验收。
+- 添加「照」角色的 feature-free URP 候选材质 Shader，并保留 MatCap、法线及 Hair_T 公式的不确定性边界。
+- 增加可复跑的源材质分区恢复、Editor 渲染截图和 Windows Player 动画/截图自动审计。
+- 在 Unity 6000.3.15f1 / 官方 URP 17.3.0 下完成 14/14 Editor 检查与 standalone 动画验收；Renderer Feature 数为零。
+- 增加原生 DDS 压缩负载逐字节对照工具与后续 Feature 专项研究清单。

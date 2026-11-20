@@ -3,6 +3,8 @@
 - [架构与验证边界](Architecture.md)
 - [材料输入与证据合同](EvidenceContract.md)
 - [研究状态与实施顺序](ResearchStatus.md)
+- [XiaoZhao 表面输入合同](XiaoZhaoSurfaceContract.md)
+- [Feature 专项研究队列](FeatureResearchBacklog.md)
 - [包说明](../README.md)
 - [独立预览工程](../../Tests~/ZZZ_URP/README.md)
 

@@ -4,21 +4,23 @@
 目标环境：标准 Unity `6000.3` / 官方 URP `17.3.0`；首个本地验证版本沿用
 HoShader 的 Unity `6000.3.15f1` 基线。
 
-**2026-11-20 状态：包骨架和首个角色静态输入已验收。** 从当前安装版导出“照”
-（内部资源名 `XiaoZhao`）的模型、18 个材质纹理、Avatar/骨架及一段 UI 动作；
-通过 Blender 4.5.8 数值与动作采样验证，并与已有 ZZMI 帧中的四张 Diffuse 做逐像素对应。
-可追溯来源、CAB 选择、构建和验收报告均保存在 `D:\ZZZ_unpack`。
+**2026-11-21 状态：首批 feature-free 角色材质候选与 Editor/Player 验收已完成。**
+`ZZZCharacter.shader` 实现 `_MainTex`、分段主光响应、ambient SH、URP 主光阴影以及
+ShadowCaster/DepthOnly/DepthNormals Pass。独立 Unity `6000.3.15f1` / 官方 URP `17.3.0`
+工程通过 Editor 14/14 检查和 Windows Player 动画/画面检查，两者 Renderer Feature 数均为 0。
+Body 2 / Face 的源多材质分区已从原生索引范围恢复，8/8 材质槽成功映射。
 
-本包尚无角色 Shader、Renderer Feature 或材质导入器，Unity 包也尚未实跑；当前成果是
-后续材质还原使用的已验收静态输入，不代表原游戏材质或画面已在 URP 中复现。详细数据见
-`D:\ZZZ_unpack\docs\ExtractionProgress.md` 和
-`D:\ZZZ_unpack\work\blender-validation\XiaoZhao-native-run-05-final\blender-validation.json`。
+这些实现是受来源证据约束的 URP 预览公式，不是原生 `NapAvatarStandard` 的完整 Shader 移植，
+不宣称与未知版本的原游戏画面像素等价。动作、模型、贴图、捕获帧、截图及机器报告仍在本机
+`D:\ZZZ_unpack`，没有把原始游戏资源放入 UPM。详见[材质输入与验收合同](Documentation~/XiaoZhaoSurfaceContract.md)、
+[Feature 专项研究队列](Documentation~/FeatureResearchBacklog.md)和[独立验证工程](../Tests~/ZZZ_URP/README.md)。
 
 ## 安装
 
 在 Unity Package Manager 选择 **Install package from disk**，打开本目录的
 `package.json`。包只声明官方 URP 依赖，不要求 HoUrp、lilToon、WUWA 或 ZMD 包。
-安装骨架不会自动创建材质、Renderer 或场景。
+安装不会导入游戏资源，也不会自动创建场景。`Tests~/ZZZ_URP` 中的可复跑构建器和审计脚本
+使用 `D:\ZZZ_unpack` 的本地导出资源 staging；正式包不包含这些资产。
 
 ## 目录与入口
 
