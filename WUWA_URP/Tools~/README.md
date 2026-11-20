@@ -7,3 +7,5 @@
 执行 batch 动作前保存并关闭 WUWA 工程；不会关闭其他 Unity 工程。
 原始解包工具、第三方仓库与抓帧分析脚本位于 `D:\WUWA_unpack`。
 测试场景、模型、贴图与报告位于包外唯一预览工程。
+
+从仓库根运行 `python WUWA_URP/Tools~/documentation.py --check` 可离线检查当前文档链接和归档 SHA256；该命令不启动 Unity、不访问网络，也不读取被忽略的游戏资源。

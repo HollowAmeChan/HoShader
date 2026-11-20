@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0] - 2026-11-21
+
+- 接入锁暝 Body、Hair/Bangs、Face、Eye 的原生 dry material 分支和 draw197 toon-12 Forward consumer。
+- 增加 WWMI fullbody/closeup 静态姿态导入、精确相机参考和 native constant buffer binder。
+- 将文档整理为流水线、材质、路线、TechnicalAudit 与带 SHA256 目录的历史归档。
+- AO、shadow atlas、screen-rim、SSR、exposure 和 active effects 保留为后续阶段，不宣称整帧一致。
+
 ## [0.1.0] - 2026-11-20
 
 - 建立面向标准 Unity 6.3 / URP 17.3.0 的 UPM 骨架。

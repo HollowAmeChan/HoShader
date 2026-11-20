@@ -1,0 +1,7 @@
+# 02 Material Surface
+
+技术 ID：`SURF-WUWA-BODY`、`SURF-WUWA-HAIR`、`SURF-WUWA-FACE`、`SURF-WUWA-EYE`。原始 shader hash、输入和处理顺序见 [材质处理](../Materials.md)。
+
+当前实现：`WuwaBodyRecovered.hlsl`、`WuwaHairFaceRecovered.hlsl`、`WuwaEyeRecovered.hlsl`；入口为 `WuwaCharacterURP.shader`。四个分支已进行 D3DCompile/Unity 编译，Body 还有 captured CB 数值审计。
+
+已验证范围是 fullbody dry path。未覆盖 Hair/Face 湿润、Face Sparkle、Cloth Sparkle/SecondColor、Up XingHen，以及 closeup 没有 matched shader code 的差异。下一实验是固定材质输入逐像素比较 o1/o2/o3/o6，并把误差归因到 mip、sRGB、view basis 或算法。

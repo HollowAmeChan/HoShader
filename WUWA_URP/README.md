@@ -23,9 +23,10 @@ Shadow atlas、screen AO、SSR、曝光、湿润/FX 和完整整帧后处理仍�
 `_ViewMode` 0–8 对应上述原始输入，9 是 Body 法线解码，10 是 Body 区域选择结果。
 后两项只适用于对应 Body 输入合同，不能套到 Hair/Face 的不同图槽上。
 
-`Includes/WuwaSurfaceDecode.hlsl` 记录了原始 PS hash 与保留的数值细节；
-这部分是原生表面处理的局部移植，不是将无光照底色图当作原游戏最终材质。
-原基础 PS 输出七个 MRT；后续角色光照与合成消费链仍需独立移植。
+`HoShader/WutheringWaves/URP/Character/ForwardRecovered` 按 Hair/Bangs、Face、Body、Eye
+分支消费原生材质合同，并使用 draw197 toon-12 的可移植角色合成；
+`Includes/WuwaSurfaceDecode.hlsl` 保留底层输入诊断和 hash 记录。
+原始 PS 输出七个 MRT；屏幕空间和后处理阶段仍按技术文档单独推进。
 
 ## 本机 Viewer
 
@@ -34,7 +35,7 @@ Shadow atlas、screen AO、SSR、曝光、湿润/FX 和完整整帧后处理仍�
 Viewer 提供 21 条动作、播放/暂停/逐帧/时间轴、环绕/平移/缩放、
 全身/半身/脸部镜头以及按材质选择的输入诊断。
 正式 Viewer 场景还包含从 `UL_UIMap_Character/BP_UIShowRoom` 取证的天空球、
-银河穹顶和地面几何；环境复建说明见 [角色预览环境](Documentation~/EnvironmentPreview.md)。
+银河穹顶和地面几何；环境和完整流水线边界见 [渲染流水线](Documentation~/Pipeline.md)。
 完整说明在 `D:\WUWA_unpack\docs\Viewer.md`。
 
 ## 工作区
@@ -43,8 +44,10 @@ Viewer 提供 21 条动作、播放/暂停/逐帧/时间轴、环绕/平移/缩�
 | --- | --- |
 | `WUWA_URP/Runtime` | 后续 Shader、HLSL、运行时配置与可选 Renderer Feature |
 | `WUWA_URP/Editor` | 后续材质面板、资产合同检查与导入工具 |
-| [文档导航](Documentation~/README.md) | 架构、证据合同与工具调研 |
-| [锁暝表面合同](Documentation~/SuomingSurfaceContract.md) | 当前输入、局部原生解码与未完成项 |
+| [文档导航](Documentation~/README.md) | 当前状态和长期入口 |
+| [渲染流水线](Documentation~/Pipeline.md) | MRT、draw197 和后续屏幕阶段 |
+| [材质处理](Documentation~/Materials.md) | Body/Hair/Face/Eye 分支 |
+| [还原路线](Documentation~/Roadmap.md) | P0–P6 推进与验收门 |
 | [预览工程说明](../Tests~/WUWA_URP/README.md) | 包外唯一验证工程与清单模板 |
 | `D:\WUWA_unpack` | 本地解包、WWMI 原始帧、工具与分析 |
 

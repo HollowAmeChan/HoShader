@@ -1,0 +1,78 @@
+{
+  "schema": "hoshader.wuwa.documentation-archive.v1",
+  "archivedOn": "2026-11-21",
+  "sourceCommit": "715ad5b",
+  "policy": "历史文档保留原始结论、日期和证据边界；当前导航不回写历史正文。sourceSha256 与 archivedSha256 用于确认迁移未改字节。",
+  "entries": [
+    {
+      "originalPath": "WUWA_URP/Documentation~/Architecture.md",
+      "archivedPath": "WUWA_URP/Documentation~/Archive/2026-11-21/Architecture.md",
+      "sourceSha256": "a591fca197a9ab48a2c0e06d4f0c071e35653e538427dea3ed61e1d19aeb11f8",
+      "archivedSha256": "a591fca197a9ab48a2c0e06d4f0c071e35653e538427dea3ed61e1d19aeb11f8",
+      "originalTracked": true,
+      "retired": true,
+      "category": "legacy-wuwa-docs",
+      "title": "Architecture.md"
+    },
+    {
+      "originalPath": "WUWA_URP/Documentation~/EnvironmentPreview.md",
+      "archivedPath": "WUWA_URP/Documentation~/Archive/2026-11-21/EnvironmentPreview.md",
+      "sourceSha256": "c9e34b590709395afdf07ec27be29379059ea736349c7b719cb1d45a3788e41b",
+      "archivedSha256": "c9e34b590709395afdf07ec27be29379059ea736349c7b719cb1d45a3788e41b",
+      "originalTracked": true,
+      "retired": true,
+      "category": "legacy-wuwa-docs",
+      "title": "EnvironmentPreview.md"
+    },
+    {
+      "originalPath": "WUWA_URP/Documentation~/EvidenceContract.md",
+      "archivedPath": "WUWA_URP/Documentation~/Archive/2026-11-21/EvidenceContract.md",
+      "sourceSha256": "12bc9657ff741fe2a6bf137d3fd8f6ef99ce43f3bc4eaa154fa697513f1a47fd",
+      "archivedSha256": "12bc9657ff741fe2a6bf137d3fd8f6ef99ce43f3bc4eaa154fa697513f1a47fd",
+      "originalTracked": true,
+      "retired": true,
+      "category": "legacy-wuwa-docs",
+      "title": "EvidenceContract.md"
+    },
+    {
+      "originalPath": "WUWA_URP/Documentation~/Research.md",
+      "archivedPath": "WUWA_URP/Documentation~/Archive/2026-11-21/Research.md",
+      "sourceSha256": "321bd08337a6863b579dce7cbaa68e84c34a6bccfd22052fbd09d6880473433e",
+      "archivedSha256": "321bd08337a6863b579dce7cbaa68e84c34a6bccfd22052fbd09d6880473433e",
+      "originalTracked": true,
+      "retired": true,
+      "category": "legacy-wuwa-docs",
+      "title": "Research.md"
+    },
+    {
+      "originalPath": "WUWA_URP/Documentation~/ShaderReverseNext.md",
+      "archivedPath": "WUWA_URP/Documentation~/Archive/2026-11-21/ShaderReverseNext.md",
+      "sourceSha256": "84877496eee2f366e1b3d80004ddd708ab45c779b546cefed38125ec4a59b69a",
+      "archivedSha256": "84877496eee2f366e1b3d80004ddd708ab45c779b546cefed38125ec4a59b69a",
+      "originalTracked": true,
+      "retired": true,
+      "category": "legacy-wuwa-docs",
+      "title": "ShaderReverseNext.md"
+    },
+    {
+      "originalPath": "WUWA_URP/Documentation~/SuomingSurfaceContract.md",
+      "archivedPath": "WUWA_URP/Documentation~/Archive/2026-11-21/SuomingSurfaceContract.md",
+      "sourceSha256": "4a9ea935a82f11b92adec2ff754d643aaddaf018089eb803a8fe35033bccd915",
+      "archivedSha256": "4a9ea935a82f11b92adec2ff754d643aaddaf018089eb803a8fe35033bccd915",
+      "originalTracked": true,
+      "retired": true,
+      "category": "legacy-wuwa-docs",
+      "title": "SuomingSurfaceContract.md"
+    },
+    {
+      "originalPath": "WUWA_URP/Documentation~/README.md",
+      "archivedPath": "WUWA_URP/Documentation~/Archive/2026-11-21/README.md",
+      "sourceSha256": "1ce6014cf405f73b93da2e43de141bd5481f6284e76157792d84cb9be9a39ea0",
+      "archivedSha256": "1ce6014cf405f73b93da2e43de141bd5481f6284e76157792d84cb9be9a39ea0",
+      "originalTracked": true,
+      "retired": true,
+      "category": "legacy-wuwa-docs",
+      "title": "README.md"
+    }
+  ]
+}
