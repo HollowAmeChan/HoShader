@@ -19,7 +19,7 @@ public static class WuwaP1SlotRenderCheck
     [Serializable] class Report { public bool passed; public string status, scope; public SlotReport[] slots; }
 
     [MenuItem("HoShader/WUWA/Render P1 Isolated Materials")]
-    public static void Run() 
+    public static void Run()
     {
         try
         {
