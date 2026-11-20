@@ -1,6 +1,9 @@
 {
   "dependencies": {
     "com.hoshader.wuwa-urp": "file:../../../../WUWA_URP",
-    "com.unity.render-pipelines.universal": "17.3.0"
+    "com.unity.render-pipelines.universal": "17.3.0",
+    "com.unity.modules.animation": "1.0.0",
+    "com.unity.modules.uielements": "1.0.0",
+    "com.unity.modules.screencapture": "1.0.0"
   }
 }

@@ -1,12 +1,13 @@
 # 工具与研究来源
 
-调研日期：2026-11-20。以下是公开上游资料与后续选型，
-尚未证明本机当前游戏 build 可以完整导出。
+调研日期：2026-11-20。以下保留公开上游资料与选型。
+锁暝本机 build 的实际提取、准确版纹理和原始 shader 身份已验证，
+当前范围见[锁暝表面合同](SuomingSurfaceContract.md)。
 
 | 方向 | 上游 | 用法 |
 | --- | --- | --- |
-| 静态浏览与导出 | [4sval/FModel](https://github.com/4sval/FModel) | 首选 GUI 验证 mesh、texture、material JSON；使用鸣潮专用游戏版本 |
-| 底层解析 | [FabianFG/CUE4Parse](https://github.com/FabianFG/CUE4Parse) | 排查游戏专用序列化、批处理与版本兼容 |
+| 静态浏览与导出 | [4sval/FModel](https://github.com/4sval/FModel) | 已下载作为备用 GUI，未作为当前批处理主流程 |
+| 底层解析 | [FabianFG/CUE4Parse](https://github.com/FabianFG/CUE4Parse) | 已构建版本固定的本地适配器，完成目标资源语义提取与 BC7Prep 修复 |
 | FModel AES endpoint | [yarik0chka/wuwa-keys](https://github.com/yarik0chka/wuwa-keys) | 上游提供配置方法；密钥本地使用，不复制到本包 |
 | ShaderMap | [WistfulHopes/UEShaderMapExtractor](https://github.com/WistfulHopes/UEShaderMapExtractor) | 材质 shader map、DXBC/DXIL、preshader 与 Material uniform buffer 关联候选 |
 | 抓帧与注入 | [SpectrumQT/WWMI-Package](https://github.com/SpectrumQT/WWMI-Package) | 3DMigoto Hunting、FrameAnalysis、draw/shader/resource 证据 |
@@ -17,8 +18,8 @@
 | 现成材质实现 | [Hoyotoon/HoyoToon](https://github.com/Hoyotoon/HoyoToon) | 已包含鸣潮方向，但为 Built-in、GPLv3；作为有来源的算法对照 |
 | 自动化候选 | [Herselfta/FModelCLI](https://github.com/Herselfta/FModelCLI) / [qzwtrp/vrepak](https://github.com/qzwtrp/vrepak) | GUI 同版本样本验证后再评估；原始 pak 提取不等于资源语义解析 |
 
-推荐三条链同时建立：**FModel 静态资产 → WWMI 实际 GPU 绑定 → ShaderMap 交叉定位**。
-这是本项目的研究方案，三条链的可用范围需用实际样本确认。
+当前三条链已建立：**CUE4Parse 静态资产 → WWMI 实际 GPU 绑定 → ShaderMap 交叉定位**。
+精确覆盖范围见当前合同；工具支持不扩大为所有角色、版本或原游戏整帧等价。
 
 ## 版本与陷阱
 

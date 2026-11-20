@@ -1,6 +1,7 @@
 # 架构与标准 URP 边界
 
-规划日期：2026-11-20。以下为候选实现结构，尚无已还原材质。
+规划日期：2026-11-20。已开始的实际输入/解码实现见
+[锁暝表面合同](SuomingSurfaceContract.md)；下方渲染扩展仍为候选结构。
 
 ## 基线
 
@@ -32,7 +33,7 @@
 
 | 研究项 | 首选落点 | 需确认的原始证据 | 当前状态 |
 | --- | --- | --- | --- |
-| 表面颜色、法线与遮罩 | Character Shader/HLSL | PS 采样、纹理格式、sRGB 与通道运算 | 待抓帧 |
+| 表面颜色、法线与遮罩 | Character Shader/HLSL | PS 采样、纹理格式、sRGB 与通道运算 | 两帧与静态资产已匹配，Body 解码局部移植中 |
 | Face / Hair / Eye / Cloth 分支 | 材质 variant / keywords | 原 material parent、开关、draw 与 shader 对应 | 待取证 |
 | 描边与顶点通道 | 对应几何 pass | VS 输入、顶点色、额外 UV、法线/切线与 draw 状态 | 待取证 |
 | 角色阴影与局部灯 | 材质输入或可选 Feature | caster/receiver、shadow RT、CB、空间变换 | 待取证 |

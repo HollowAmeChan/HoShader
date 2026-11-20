@@ -1,5 +1,9 @@
 # 包开发工具
 
-本目录保留给后续可复用的合同校验与包开发脚本，当前无可执行工具。
+`Viewer.ps1` 用于打开、初始化和验证包外唯一 Unity Viewer 工程。
+默认 `-Action Open` 只打开工程及正式场景，进入编辑器 Play Mode 即可使用。
+`Setup` 复建场景，`Validate` 在编辑器 Play Mode 验证；无需构建独立程序。
+`BuildPlayer` / `Player` 只保留作历史兼容入口，不属于常规工作流。
+执行 batch 动作前保存并关闭 WUWA 工程；不会关闭其他 Unity 工程。
 原始解包工具、第三方仓库与抓帧分析脚本位于 `D:\WUWA_unpack`。
 测试场景、模型、贴图与报告位于包外唯一预览工程。
