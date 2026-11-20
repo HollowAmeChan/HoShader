@@ -10,6 +10,9 @@ Shader "HoShader/WutheringWaves/URP/Character/ForwardRecovered"
         _MatCapTex("MatCap (optional)", 2D) = "gray" {}
         _BaseColor("Base color multiplier", Color) = (1,1,1,1)
         _NormalStrength("Native normal strength", Range(0,2)) = 1
+        [Toggle] _UseBodyNormal("Use Body normal contract", Float) = 0
+        [Toggle] _UseRegionSelection("Use RegionID selection", Float) = 1
+        _RegionInfluence("Region influence", Range(0,1)) = 0
         _LightWrap("Light wrap", Range(0,1)) = 0.15
         _RimColor("Rim color", Color) = (0.18,0.28,0.55,1)
         _RimStrength("Rim strength", Range(0,2)) = 0.08
@@ -54,7 +57,8 @@ Shader "HoShader/WutheringWaves/URP/Character/ForwardRecovered"
                 float4 _BaseMap_ST;
                 float4 _RampTex_ST, _MatCapTex_ST;
                 half4 _BaseColor, _RimColor;
-                half _NormalStrength, _LightWrap, _RimStrength, _RimPower;
+                half _NormalStrength, _UseBodyNormal, _UseRegionSelection, _RegionInfluence;
+                half _LightWrap, _RimStrength, _RimPower;
                 half _SpecularStrength, _Roughness, _RampStrength, _MatCapStrength;
                 half _WuwaEnableShadow, _WuwaEnableAO, _WuwaEnableSSR, _WuwaEnableExposure;
                 half _AOStrength, _Cull;
@@ -93,6 +97,16 @@ Shader "HoShader/WutheringWaves/URP/Character/ForwardRecovered"
                 float3 base = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv).rgb * _BaseColor.rgb;
                 float2 packedNormal = SAMPLE_TEXTURE2D(_PackedNormal, sampler_PackedNormal, input.uv).xy;
                 float3 normalTS = WuwaDecodeBodyTangentNormal(packedNormal, _NormalStrength);
+                if (_UseBodyNormal < 0.5)
+                {
+                    float2 genericXY = packedNormal * 2.0 - 1.0;
+                    normalTS = float3(genericXY, sqrt(saturate(1.0 - dot(genericXY, genericXY))));
+                }
+                float typeSelector = SAMPLE_TEXTURE2D(_TypeMask, sampler_TypeMask, input.uv).a;
+                float regionSample = SAMPLE_TEXTURE2D_LOD(_RegionMap, sampler_RegionMap, input.uv, 0).r;
+                uint regionID = WuwaDecodeBodyRegionID(regionSample, typeSelector);
+                float regionFactor = saturate((float)regionID / 15.0);
+                base *= lerp(1.0, 0.85 + 0.3 * regionFactor, _RegionInfluence * _UseRegionSelection);
                 float3 normalWS = SafeNormalize(input.tangentWS * normalTS.x + input.bitangentWS * normalTS.y + input.normalWS * normalTS.z);
                 float3 viewDir = GetWorldSpaceNormalizeViewDir(input.positionWS);
                 Light mainLight = GetMainLight();

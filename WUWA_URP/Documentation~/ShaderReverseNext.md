@@ -11,12 +11,16 @@ Forward pass 内完成的光照先闭合；独立 Renderer Feature 才能提供�
 - 复用已逐值取证的 Body packed normal 解码和 tangent-space 到 world-space 的 TBN。
 - 使用 `MainTex`、`FTM`、`N`、`RGID` 的显式槽位，直接采样原始底色和法线输入。
 - 用标准 URP 主光、SH ambient、wrapped diffuse、简单高光和 rim 项完成可见表面。
-- `_EnableShadow`、`_EnableAO` 默认是 `0`。打开它们只走预留接口，不代表原游戏的
+- `_WuwaEnableShadow`、`_WuwaEnableAO`、`_WuwaEnableSSR`、`_WuwaEnableExposure` 默认是 `0`。打开它们只走预留接口，不代表原游戏的
   shadow map 或 AO pass 已还原。
 
 `WuwaCharacterLighting.hlsl` 把 direct light、shadow attenuation 和 AO 接口分开，
 便于后续把 WWMI 的独立 pass 接回同一个表面结果。Viewer 仍默认使用
 `SurfaceInputs` 诊断材质，避免把这版基线误报成原游戏最终画面。
+
+Unity 菜单 `HoShader > WUWA > Use Forward Character Shader` 会为七个材质创建本地
+Forward 版本并保存到忽略的 `Assets/WuwaPreview/Materials/Forward`；
+`Restore Diagnostic Character Materials` 可恢复默认诊断材质。切换后的四个独立特性开关仍为 0。
 
 ## 证据边界
 

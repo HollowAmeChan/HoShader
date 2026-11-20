@@ -194,6 +194,75 @@ public static class WuwaViewerSetup
     [MenuItem("HoShader/WUWA/Open Viewer Scene")]
     public static void OpenViewerScene() { EditorSceneManager.OpenScene(ViewerScene); }
 
+    [MenuItem("HoShader/WUWA/Use Forward Character Shader")]
+    public static void UseForwardCharacterShader()
+    {
+        try
+        {
+            var scene = EditorSceneManager.OpenScene(ViewerScene);
+            var actor = GameObject.Find("Suoming");
+            var renderer = actor ? actor.GetComponentInChildren<SkinnedMeshRenderer>() : null;
+            if (!renderer) throw new InvalidOperationException("Viewer character renderer is missing.");
+            var shader = Shader.Find("HoShader/WutheringWaves/URP/Character/ForwardRecovered");
+            if (!shader) throw new InvalidOperationException("Forward recovered character shader is missing.");
+            EnsureFolder("Assets/WuwaPreview/Materials/Forward");
+            var materials = new Material[renderer.sharedMaterials.Length];
+            for (int i = 0; i < materials.Length; i++)
+            {
+                var source = renderer.sharedMaterials[i];
+                var name = source != null ? source.name.Replace(" (Viewer)", "") : "Slot" + i;
+                var path = "Assets/WuwaPreview/Materials/Forward/" + name + ".mat";
+                var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+                if (!material) { material = new Material(shader) { name = name + " ForwardRecovered" }; AssetDatabase.CreateAsset(material, path); }
+                material.shader = shader;
+                CopyTexture(source, material, "_BaseMap"); CopyTexture(source, material, "_TypeMask");
+                CopyTexture(source, material, "_PackedNormal"); CopyTexture(source, material, "_RegionMap");
+                material.SetFloat("_NormalStrength", 1);
+                material.SetFloat("_UseBodyNormal", i >= 3 && i <= 5 ? 1 : 0);
+                material.SetFloat("_UseRegionSelection", 1);
+                material.SetFloat("_RegionInfluence", 0);
+                material.SetFloat("_LightWrap", .15f);
+                material.SetFloat("_RimStrength", .05f);
+                material.SetFloat("_RimPower", 3);
+                material.SetFloat("_RampStrength", 0);
+                material.SetFloat("_MatCapStrength", 0);
+                material.SetFloat("_WuwaEnableShadow", 0);
+                material.SetFloat("_WuwaEnableAO", 0);
+                material.SetFloat("_WuwaEnableSSR", 0);
+                material.SetFloat("_WuwaEnableExposure", 0);
+                EditorUtility.SetDirty(material); materials[i] = material;
+            }
+            renderer.sharedMaterials = materials;
+            EditorSceneManager.SaveScene(scene, ViewerScene); AssetDatabase.SaveAssets();
+            File.WriteAllText(Reports + "/forward-materials.json", "{\"scene\":\"" + ViewerScene + "\",\"materials\":" + materials.Length + ",\"shadow\":false,\"ao\":false}");
+            if (Application.isBatchMode) EditorApplication.Exit(0);
+        }
+        catch (Exception error) { Fail(error); }
+    }
+
+    [MenuItem("HoShader/WUWA/Restore Diagnostic Character Materials")]
+    public static void RestoreDiagnosticCharacterMaterials()
+    {
+        try
+        {
+            var scene = EditorSceneManager.OpenScene(ViewerScene);
+            var actor = GameObject.Find("Suoming");
+            var renderer = actor ? actor.GetComponentInChildren<SkinnedMeshRenderer>() : null;
+            if (!renderer) throw new InvalidOperationException("Viewer character renderer is missing.");
+            var parts = new[] { "Bangs", "Hair", "Face", "Up", "Down", "Cloth", "Eye" };
+            renderer.sharedMaterials = parts.Select(part => AssetDatabase.LoadAssetAtPath<Material>("Assets/WuwaPreview/Materials/" + part + ".mat")).ToArray();
+            if (renderer.sharedMaterials.Any(material => material == null)) throw new InvalidOperationException("A diagnostic character material is missing.");
+            EditorSceneManager.SaveScene(scene, ViewerScene); AssetDatabase.SaveAssets();
+            if (Application.isBatchMode) EditorApplication.Exit(0);
+        }
+        catch (Exception error) { Fail(error); }
+    }
+
+    static void CopyTexture(Material source, Material destination, string property)
+    {
+        if (source && source.HasProperty(property) && destination.HasProperty(property)) destination.SetTexture(property, source.GetTexture(property));
+    }
+
     [MenuItem("HoShader/WUWA/Render Viewer Environment Check")]
     public static void RenderViewerEnvironmentCheck()
     {
