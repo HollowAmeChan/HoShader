@@ -36,6 +36,7 @@ public static class WuwaViewerSetup
             var characters = new GameObject("Characters"); characters.transform.SetParent(root.transform);
             actor.transform.SetParent(characters.transform, true);
             BuildPreviewEnvironment(root.transform);
+            BuildPreviewLighting(root.transform);
             var cameraRoot = new GameObject("Cameras"); cameraRoot.transform.SetParent(root.transform);
             camera.transform.SetParent(cameraRoot.transform, true);
             var ui = new GameObject("UI"); ui.transform.SetParent(root.transform);
@@ -54,6 +55,8 @@ public static class WuwaViewerSetup
             viewer.actor = actor;
             viewer.animator = actor.GetComponent<Animator>();
             viewer.skinnedRenderer = actor.GetComponentInChildren<SkinnedMeshRenderer>();
+            viewer.forwardMaterials = EnsureForwardMaterials(viewer.skinnedRenderer);
+            viewer.useForwardMaterials = viewer.forwardMaterials.Length == 7;
             viewer.previewCamera = camera;
             viewer.document = document;
             viewer.panelSettings = panel;
@@ -143,6 +146,24 @@ public static class WuwaViewerSetup
         AssetDatabase.SaveAssets();
     }
 
+    static void BuildPreviewLighting(Transform viewerRoot)
+    {
+        var lighting = new GameObject("Lighting"); lighting.transform.SetParent(viewerRoot, false);
+        var keyObject = new GameObject("PreviewKeyLight"); keyObject.transform.SetParent(lighting.transform, false);
+        keyObject.transform.localRotation = Quaternion.Euler(50, -145, 0);
+        var key = keyObject.AddComponent<Light>();
+        key.type = LightType.Directional; key.intensity = 1.0f; key.color = new Color(1, .96f, .92f, 1);
+        key.shadows = LightShadows.None; key.renderMode = LightRenderMode.ForcePixel;
+        var fillObject = new GameObject("PreviewFillLight"); fillObject.transform.SetParent(lighting.transform, false);
+        fillObject.transform.localRotation = Quaternion.Euler(-25, 35, 0);
+        var fill = fillObject.AddComponent<Light>();
+        fill.type = LightType.Directional; fill.intensity = .18f; fill.color = new Color(.3f, .45f, 1, 1);
+        fill.shadows = LightShadows.None; fill.renderMode = LightRenderMode.ForcePixel;
+        RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+        RenderSettings.ambientLight = new Color(.025f, .03f, .05f, 1);
+        RenderSettings.ambientIntensity = 1;
+    }
+
     static void CreateStageMesh(Transform parent, string name, string meshName, Material material, Vector3 position, Vector3 scale, Quaternion rotation)
     {
         var stageObject = new GameObject(name); stageObject.transform.SetParent(parent, false);
@@ -203,35 +224,7 @@ public static class WuwaViewerSetup
             var actor = GameObject.Find("Suoming");
             var renderer = actor ? actor.GetComponentInChildren<SkinnedMeshRenderer>() : null;
             if (!renderer) throw new InvalidOperationException("Viewer character renderer is missing.");
-            var shader = Shader.Find("HoShader/WutheringWaves/URP/Character/ForwardRecovered");
-            if (!shader) throw new InvalidOperationException("Forward recovered character shader is missing.");
-            EnsureFolder("Assets/WuwaPreview/Materials/Forward");
-            var materials = new Material[renderer.sharedMaterials.Length];
-            for (int i = 0; i < materials.Length; i++)
-            {
-                var source = renderer.sharedMaterials[i];
-                var name = source != null ? source.name.Replace(" (Viewer)", "") : "Slot" + i;
-                var path = "Assets/WuwaPreview/Materials/Forward/" + name + ".mat";
-                var material = AssetDatabase.LoadAssetAtPath<Material>(path);
-                if (!material) { material = new Material(shader) { name = name + " ForwardRecovered" }; AssetDatabase.CreateAsset(material, path); }
-                material.shader = shader;
-                CopyTexture(source, material, "_BaseMap"); CopyTexture(source, material, "_TypeMask");
-                CopyTexture(source, material, "_PackedNormal"); CopyTexture(source, material, "_RegionMap");
-                material.SetFloat("_NormalStrength", 1);
-                material.SetFloat("_UseBodyNormal", i >= 3 && i <= 5 ? 1 : 0);
-                material.SetFloat("_UseRegionSelection", 1);
-                material.SetFloat("_RegionInfluence", 0);
-                material.SetFloat("_LightWrap", .15f);
-                material.SetFloat("_RimStrength", .05f);
-                material.SetFloat("_RimPower", 3);
-                material.SetFloat("_RampStrength", 0);
-                material.SetFloat("_MatCapStrength", 0);
-                material.SetFloat("_WuwaEnableShadow", 0);
-                material.SetFloat("_WuwaEnableAO", 0);
-                material.SetFloat("_WuwaEnableSSR", 0);
-                material.SetFloat("_WuwaEnableExposure", 0);
-                EditorUtility.SetDirty(material); materials[i] = material;
-            }
+            var materials = EnsureForwardMaterials(renderer);
             renderer.sharedMaterials = materials;
             EditorSceneManager.SaveScene(scene, ViewerScene); AssetDatabase.SaveAssets();
             File.WriteAllText(Reports + "/forward-materials.json", "{\"scene\":\"" + ViewerScene + "\",\"materials\":" + materials.Length + ",\"shadow\":false,\"ao\":false}");
@@ -263,6 +256,37 @@ public static class WuwaViewerSetup
         if (source && source.HasProperty(property) && destination.HasProperty(property)) destination.SetTexture(property, source.GetTexture(property));
     }
 
+    static Material[] EnsureForwardMaterials(SkinnedMeshRenderer renderer)
+    {
+        if (!renderer) return Array.Empty<Material>();
+        var shader = Shader.Find("HoShader/WutheringWaves/URP/Character/ForwardRecovered");
+        if (!shader) throw new InvalidOperationException("Forward recovered character shader is missing.");
+        EnsureFolder("Assets/WuwaPreview/Materials/Forward");
+        var result = new Material[renderer.sharedMaterials.Length];
+        for (int i = 0; i < result.Length; i++)
+        {
+            var source = renderer.sharedMaterials[i];
+            var name = source != null ? source.name.Replace(" (Viewer)", "") : "Slot" + i;
+            var path = "Assets/WuwaPreview/Materials/Forward/" + name + ".mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (!material) { material = new Material(shader) { name = name + " ForwardRecovered" }; AssetDatabase.CreateAsset(material, path); }
+            material.shader = shader;
+            CopyTexture(source, material, "_BaseMap"); CopyTexture(source, material, "_TypeMask");
+            CopyTexture(source, material, "_PackedNormal"); CopyTexture(source, material, "_RegionMap");
+            material.SetFloat("_NormalStrength", 1);
+            material.SetFloat("_UseBodyNormal", i >= 3 && i <= 5 ? 1 : 0);
+            material.SetFloat("_UseRegionSelection", 1);
+            material.SetFloat("_RegionInfluence", 0);
+            material.SetFloat("_LightWrap", .15f); material.SetFloat("_RimStrength", .05f); material.SetFloat("_RimPower", 3);
+            material.SetFloat("_RampStrength", 0); material.SetFloat("_MatCapStrength", 0);
+            material.SetFloat("_WuwaEnableShadow", 0); material.SetFloat("_WuwaEnableAO", 0);
+            material.SetFloat("_WuwaEnableSSR", 0); material.SetFloat("_WuwaEnableExposure", 0);
+            EditorUtility.SetDirty(material); result[i] = material;
+        }
+        AssetDatabase.SaveAssets();
+        return result;
+    }
+
     [MenuItem("HoShader/WUWA/Render Viewer Environment Check")]
     public static void RenderViewerEnvironmentCheck()
     {
@@ -282,6 +306,34 @@ public static class WuwaViewerSetup
             File.WriteAllBytes(path, image.EncodeToPNG());
             RenderTexture.active = previous; UnityEngine.Object.DestroyImmediate(image); target.Release(); UnityEngine.Object.DestroyImmediate(target);
             File.WriteAllText(Reports + "/environment-view.json", "{\"passed\":true,\"image\":\"" + path + "\",\"scene\":\"" + ViewerScene + "\"}");
+            if (Application.isBatchMode) EditorApplication.Exit(0);
+        }
+        catch (Exception error) { Fail(error); }
+    }
+
+    [MenuItem("HoShader/WUWA/Render Forward Material Check")]
+    public static void RenderForwardMaterialCheck()
+    {
+        try
+        {
+            Directory.CreateDirectory(Reports);
+            var scene = EditorSceneManager.OpenScene(ViewerScene);
+            var actor = GameObject.Find("Suoming");
+            var renderer = actor ? actor.GetComponentInChildren<SkinnedMeshRenderer>() : null;
+            var camera = Camera.main;
+            if (!renderer || !camera) throw new InvalidOperationException("Viewer renderer or camera is missing.");
+            var saved = renderer.sharedMaterials;
+            renderer.sharedMaterials = EnsureForwardMaterials(renderer);
+            var target = new RenderTexture(1600, 1000, 24, RenderTextureFormat.ARGB32); target.Create();
+            RenderPipeline.SubmitRenderRequest(camera, new UniversalRenderPipeline.SingleCameraRequest { destination = target });
+            var previous = RenderTexture.active; RenderTexture.active = target;
+            var image = new Texture2D(target.width, target.height, TextureFormat.RGBA32, false);
+            image.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0); image.Apply();
+            var path = Reports + "/forward-material-view.png";
+            File.WriteAllBytes(path, image.EncodeToPNG());
+            renderer.sharedMaterials = saved; EditorSceneManager.SaveScene(scene, ViewerScene);
+            RenderTexture.active = previous; UnityEngine.Object.DestroyImmediate(image); target.Release(); UnityEngine.Object.DestroyImmediate(target);
+            File.WriteAllText(Reports + "/forward-material-view.json", "{\"passed\":true,\"image\":\"" + path + "\",\"shader\":\"HoShader/WutheringWaves/URP/Character/ForwardRecovered\"}");
             if (Application.isBatchMode) EditorApplication.Exit(0);
         }
         catch (Exception error) { Fail(error); }
@@ -319,6 +371,10 @@ public static class WuwaViewerSetup
         try
         {
             Assert(viewer != null, "Viewer component survived scene reload and PlayMode");
+            Assert(viewer.useForwardMaterials, "Viewer defaults to the Forward recovered material mode");
+            Assert(viewer.skinnedRenderer.sharedMaterials.All(material => material != null && material.shader != null
+                && material.shader.name == "HoShader/WutheringWaves/URP/Character/ForwardRecovered"),
+                "Runtime character materials use the Forward recovered shader");
             if (validationStage == 0)
             {
                 Assert(viewer.motions.Length == 21, "21 motion references survive scene reload");

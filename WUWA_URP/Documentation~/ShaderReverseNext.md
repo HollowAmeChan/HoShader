@@ -18,9 +18,10 @@ Forward pass 内完成的光照先闭合；独立 Renderer Feature 才能提供�
 便于后续把 WWMI 的独立 pass 接回同一个表面结果。Viewer 仍默认使用
 `SurfaceInputs` 诊断材质，避免把这版基线误报成原游戏最终画面。
 
-Unity 菜单 `HoShader > WUWA > Use Forward Character Shader` 会为七个材质创建本地
-Forward 版本并保存到忽略的 `Assets/WuwaPreview/Materials/Forward`；
-`Restore Diagnostic Character Materials` 可恢复默认诊断材质。切换后的四个独立特性开关仍为 0。
+Viewer 现在默认进入 Forward 材质模式，并在面板的材质区提供运行时切换按钮；
+按钮可在 Forward 材质与输入诊断之间往返。Unity 菜单 `HoShader > WUWA > Use Forward Character Shader`
+仍可为七个材质创建本地 Forward 资产，保存到忽略的 `Assets/WuwaPreview/Materials/Forward`；
+`Restore Diagnostic Character Materials` 可恢复场景源材质。切换后的四个独立特性开关仍为 0。
 
 ## 证据边界
 

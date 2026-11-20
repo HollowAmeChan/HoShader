@@ -15,6 +15,8 @@ namespace HoShader.WUWA.Viewer
         public SkinnedMeshRenderer skinnedRenderer;
         public Camera previewCamera;
         public AnimationClip[] motions = Array.Empty<AnimationClip>();
+        public Material[] forwardMaterials = Array.Empty<Material>();
+        public bool useForwardMaterials = true;
         public UIDocument document;
         public PanelSettings panelSettings;
         public StyleSheet styleSheet;
@@ -61,6 +63,7 @@ namespace HoShader.WUWA.Viewer
         AnimationClip originalMotion;
         List<KeyValuePair<AnimationClip, AnimationClip>> overrides;
         Material[] savedMaterials, runtimeMaterials;
+        Button materialModeButton;
         Rect savedCameraRect;
         bool savedCameraRectValid, playbackReady, isPlaying, started, changingUi;
         bool draggingTimeline, resumeAfterTimeline, orbiting, panning;
@@ -85,6 +88,7 @@ namespace HoShader.WUWA.Viewer
             if (previewCamera != null) { savedCameraRect = previewCamera.rect; savedCameraRectValid = true; }
             InitializePlayback();
             InitializeMaterials();
+            SetMaterialMode(useForwardMaterials);
             BuildInterface();
             started = true;
             int selected = initialMotion;
@@ -129,6 +133,24 @@ namespace HoShader.WUWA.Viewer
             skinnedRenderer.sharedMaterials = runtimeMaterials;
             ApplyDiagnosticView();
         }
+
+        public void SetMaterialMode(bool forward)
+        {
+            if (skinnedRenderer == null || savedMaterials == null) return;
+            bool canUseForward = forward && forwardMaterials != null && forwardMaterials.Length == savedMaterials.Length
+                && forwardMaterials.All(material => material != null);
+            var source = canUseForward ? forwardMaterials : savedMaterials;
+            if (runtimeMaterials != null)
+                foreach (var material in runtimeMaterials) if (material != null) Destroy(material);
+            runtimeMaterials = source.Select(material => material != null
+                ? new Material(material) { name = material.name + " (Viewer)" } : null).ToArray();
+            skinnedRenderer.sharedMaterials = runtimeMaterials;
+            useForwardMaterials = canUseForward;
+            ApplyDiagnosticView();
+            RefreshInterface();
+        }
+
+        void ToggleMaterialMode() => SetMaterialMode(!useForwardMaterials);
 
         public bool SelectMotion(int index)
         {
@@ -416,7 +438,7 @@ namespace HoShader.WUWA.Viewer
             sidebar.Add(new Label("HOSHADER  /  WUTHERING WAVES") { name = "brand" });
             sidebar.Add(new Label("锁暝") { name = "character-name" });
             sidebar.Add(new Label("SUOMING  ·  CHARACTER VIEWER") { name = "character-subtitle" });
-            sidebar.Add(new Label("材质输入诊断，原生光照还原中") { name = "research-status" });
+            sidebar.Add(new Label("Forward 材质基线 · Shadow/AO/SSR/Exposure 关闭") { name = "research-status" });
             var scroll = new ScrollView(ScrollViewMode.Vertical) { name = "settings-scroll" };
             sidebar.Add(scroll);
             scroll.Add(Heading("动作 / MOTION"));
@@ -441,6 +463,8 @@ namespace HoShader.WUWA.Viewer
             scroll.Add(ActionButton("重置镜头 / Reset camera   F", ResetCamera));
 
             scroll.Add(Heading("材质输入 / MATERIAL INPUTS"));
+            materialModeButton = ActionButton("切换到输入诊断", ToggleMaterialMode);
+            scroll.Add(materialModeButton);
             var materialNames = new[] { "全部 / All materials" }.Concat(Slots).ToList();
             materialPicker = new DropdownField("目标 / Target", materialNames, materialSelection + 1) { name = "material-picker" };
             materialPicker.RegisterValueChangedCallback(evt => { if (!changingUi) SetMaterialSelection(materialPicker.index - 1); });
@@ -525,12 +549,16 @@ namespace HoShader.WUWA.Viewer
             statusLabel.text = unsupported ? "该模式仅支持 Up / Down / Cloth；当前目标显示底色。"
                 : debugView >= 9 ? "Body 模式：仅应用于 Up / Down / Cloth。"
                 : "诊断目标：" + (materialSelection < 0 ? "全部七个材质" : Slots[materialSelection]);
+            materialModeButton.text = useForwardMaterials ? "切换到输入诊断" : "切换到 Forward 材质";
+            if (useForwardMaterials) statusLabel.text = "Forward 材质：标准 URP 表面/直射光基线；Shadow、AO、SSR、Exposure 已关闭。";
             if (!playbackReady) statusLabel.text = "Animator 未就绪；检查场景动作控制器与绑定。";
             changingUi = false;
         }
 
         void OnDisable()
         {
+            if (skinnedRenderer != null && savedMaterials != null) skinnedRenderer.sharedMaterials = savedMaterials;
+            if (runtimeMaterials != null) foreach (var material in runtimeMaterials) if (material != null) Destroy(material);
             if (animator != null && playbackReady) { retainedTime = NormalizedTime; animator.speed = 0; }
         }
 
