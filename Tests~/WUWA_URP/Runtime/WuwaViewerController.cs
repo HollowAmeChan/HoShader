@@ -16,6 +16,7 @@ namespace HoShader.WUWA.Viewer
         public Camera previewCamera;
         public AnimationClip[] motions = Array.Empty<AnimationClip>();
         public Material[] forwardMaterials = Array.Empty<Material>();
+        public Material[] diagnosticMaterials = Array.Empty<Material>();
         public bool useForwardMaterials = true;
         public UIDocument document;
         public PanelSettings panelSettings;
@@ -27,6 +28,7 @@ namespace HoShader.WUWA.Viewer
         public bool loop = true;
         public bool interfaceVisible = true;
         public bool reserveInterfaceSpace = true;
+        public bool preserveSceneCameraOnStart;
         [Range(.25f, 2f)] public float playbackSpeed = 1;
 
         public AnimationClip CurrentMotion => motions != null && motionIndex >= 0 && motionIndex < motions.Length ? motions[motionIndex] : null;
@@ -64,7 +66,6 @@ namespace HoShader.WUWA.Viewer
         AnimationClip originalMotion;
         List<KeyValuePair<AnimationClip, AnimationClip>> overrides;
         Material[] savedMaterials, runtimeMaterials;
-        Material[] fallbackForwardMaterials;
         Rect savedCameraRect;
         bool savedCameraRectValid, playbackReady, isPlaying, started, changingUi;
         bool draggingTimeline, resumeAfterTimeline, orbiting, panning;
@@ -97,7 +98,8 @@ namespace HoShader.WUWA.Viewer
             if (selected < 0) selected = 0;
             SelectMotion(selected);
             SetPlaying(playOnStart);
-            ResetCamera();
+            if (preserveSceneCameraOnStart) ApplyCameraViewport();
+            else ResetCamera();
             RefreshInterface();
         }
 
@@ -128,7 +130,8 @@ namespace HoShader.WUWA.Viewer
         void InitializeMaterials()
         {
             if (runtimeMaterials != null || skinnedRenderer == null) return;
-            savedMaterials = skinnedRenderer.sharedMaterials;
+            savedMaterials = diagnosticMaterials != null && diagnosticMaterials.Length == 7
+                ? diagnosticMaterials : skinnedRenderer.sharedMaterials;
             runtimeMaterials = savedMaterials.Select(material => material != null
                 ? new Material(material) { name = material.name + " (Viewer)" } : null).ToArray();
             skinnedRenderer.sharedMaterials = runtimeMaterials;
@@ -147,6 +150,7 @@ namespace HoShader.WUWA.Viewer
             runtimeMaterials = source.Select(material => material != null
                 ? new Material(material) { name = material.name + " (Viewer)" } : null).ToArray();
             skinnedRenderer.sharedMaterials = runtimeMaterials;
+            skinnedRenderer.GetComponent<WuwaNativeCaptureBinder>()?.ApplyNow();
             useForwardMaterials = canUseForward;
             ApplyDiagnosticView();
             RefreshInterface();
@@ -156,35 +160,8 @@ namespace HoShader.WUWA.Viewer
         {
             if (forwardMaterials != null && forwardMaterials.Length == savedMaterials.Length
                 && forwardMaterials.All(material => material != null)) return forwardMaterials;
-            if (fallbackForwardMaterials != null) return fallbackForwardMaterials;
-            var shader = Shader.Find("HoShader/WutheringWaves/URP/Character/ForwardRecovered");
-            if (!shader) return null;
-            fallbackForwardMaterials = savedMaterials.Select((source, index) =>
-            {
-                if (source == null) return null;
-                var material = new Material(shader) { name = source.name + " (Forward fallback)" };
-                CopyTexture(source, material, "_BaseMap"); CopyTexture(source, material, "_TypeMask");
-                CopyTexture(source, material, "_PackedNormal"); CopyTexture(source, material, "_RegionMap");
-                material.SetTexture("_RampTex", Resources.Load<Texture2D>("WuwaPreview/T_R2T1SuomingMd10011_Skin"));
-                material.SetTexture("_MatCapTex", Resources.Load<Texture2D>("WuwaPreview/T_MC_premake07_D"));
-                material.SetFloat("_NormalStrength", 1);
-                material.SetFloat("_UseBodyNormal", index >= 3 && index <= 5 ? 1 : 0);
-                material.SetFloat("_UseRegionSelection", 1); material.SetFloat("_RegionInfluence", 0);
-                material.SetFloat("_LightWrap", .15f); material.SetFloat("_RimStrength", .05f); material.SetFloat("_RimPower", 3);
-                material.SetFloat("_ToonShadowThreshold", .5f); material.SetFloat("_SolidShadowStrength", .1f);
-                material.SetFloat("_ToonRimWidth", .05f); material.SetFloat("_SpecularThreshold", .9f);
-                material.SetFloat("_RampStrength", 0);
-                material.SetFloat("_MatCapStrength", 0);
-                material.SetFloat("_WuwaEnableShadow", 0); material.SetFloat("_WuwaEnableAO", 0);
-                material.SetFloat("_WuwaEnableSSR", 0); material.SetFloat("_WuwaEnableExposure", 0);
-                return material;
-            }).ToArray();
-            return fallbackForwardMaterials;
-        }
-
-        static void CopyTexture(Material source, Material destination, string property)
-        {
-            if (source.HasProperty(property) && destination.HasProperty(property)) destination.SetTexture(property, source.GetTexture(property));
+            Debug.LogError("WUWA native recovered materials are missing. Run HoShader/WUWA/Update Native Materials.", this);
+            return null;
         }
 
         public bool SelectMotion(int index)
@@ -583,7 +560,7 @@ namespace HoShader.WUWA.Viewer
             diagnosticsLabel.text = (motions?.Length ?? 0) + " 个动作  ·  " + (clip != null ? clip.frameRate.ToString("0.##") : "30") + " FPS\nAnimator / Generic + morph curves";
             int diagnosticView = debugView - 1;
             bool unsupported = diagnosticView >= 9 && materialSelection >= 0 && (materialSelection < 3 || materialSelection > 5);
-            statusLabel.text = debugView == 0 ? "Forward 材质：标准 URP 表面/直射光基线；Shadow、AO、SSR、Exposure 已关闭。"
+            statusLabel.text = debugView == 0 ? "原生材质公式：Body / Hair / Face / Eye；屏幕阴影、AO、SSR、曝光接口关闭。"
                 : unsupported ? "该模式仅支持 Up / Down / Cloth；当前目标显示底色。"
                 : diagnosticView >= 9 ? "Body 模式：仅应用于 Up / Down / Cloth。"
                 : "诊断目标：" + (materialSelection < 0 ? "全部七个材质" : Slots[materialSelection]);
@@ -595,13 +572,17 @@ namespace HoShader.WUWA.Viewer
         {
             if (skinnedRenderer != null && savedMaterials != null) skinnedRenderer.sharedMaterials = savedMaterials;
             if (runtimeMaterials != null) foreach (var material in runtimeMaterials) if (material != null) Destroy(material);
-            if (fallbackForwardMaterials != null) foreach (var material in fallbackForwardMaterials) if (material != null) Destroy(material);
+            runtimeMaterials = null;
             if (animator != null && playbackReady) { retainedTime = NormalizedTime; animator.speed = 0; }
         }
 
         void OnEnable()
         {
-            if (started && animator != null && playbackReady) animator.speed = isPlaying ? playbackSpeed : 0;
+            if (started)
+            {
+                InitializeMaterials(); SetMaterialMode(debugView == 0);
+                if (animator != null && playbackReady) animator.speed = isPlaying ? playbackSpeed : 0;
+            }
         }
 
         void OnDestroy()

@@ -55,7 +55,7 @@ public static class WuwaViewerSetup
             viewer.actor = actor;
             viewer.animator = actor.GetComponent<Animator>();
             viewer.skinnedRenderer = actor.GetComponentInChildren<SkinnedMeshRenderer>();
-            viewer.forwardMaterials = EnsureForwardMaterials(viewer.skinnedRenderer);
+            WuwaNativeMaterialImport.ConfigureViewer(viewer);
             viewer.useForwardMaterials = viewer.forwardMaterials.Length == 7;
             viewer.previewCamera = camera;
             viewer.document = document;
@@ -87,6 +87,63 @@ public static class WuwaViewerSetup
             EditorSceneManager.SaveScene(scene, ViewerScene);
             AssetDatabase.SaveAssets();
             File.WriteAllText(Reports + "/setup.json", "{\"scene\":\"" + ViewerScene + "\",\"motions\":21,\"built\":true}");
+            if (Application.isBatchMode) EditorApplication.Exit(0);
+        }
+        catch (Exception error) { Fail(error); }
+    }
+
+    [MenuItem("HoShader/WUWA/Import WWMI Captured Poses")]
+    public static void ImportCapturedPoses()
+    {
+        try
+        {
+            WuwaCapturedPoseImport.ImportAll();
+            AssetDatabase.SaveAssets();
+            if (Application.isBatchMode) EditorApplication.Exit(0);
+        }
+        catch (Exception error) { Fail(error); }
+    }
+
+    [MenuItem("HoShader/WUWA/Apply Captured Fullbody Reference")]
+    public static void ApplyCapturedFullbodyReference() => ApplyCapturedReference(false);
+
+    [MenuItem("HoShader/WUWA/Apply Captured Closeup Reference")]
+    public static void ApplyCapturedCloseupReference() => ApplyCapturedReference(true);
+
+    [MenuItem("HoShader/WUWA/Restore Animated Canonical Reference")]
+    public static void RestoreAnimatedCanonicalReference()
+    {
+        try
+        {
+            var scene = EditorSceneManager.OpenScene(ViewerScene);
+            var actor = GameObject.Find("Suoming");
+            var renderer = actor ? actor.GetComponentInChildren<SkinnedMeshRenderer>() : null;
+            if (!renderer) throw new InvalidOperationException("Viewer character renderer is missing.");
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>("Assets/WuwaPreview/Geometry/Suoming_Canonical77701.asset");
+            if (!mesh) throw new InvalidOperationException("Canonical animated mesh is missing.");
+            renderer.sharedMesh = mesh;
+            var viewer = UnityEngine.Object.FindFirstObjectByType<WuwaViewerController>();
+            if (viewer) viewer.preserveSceneCameraOnStart = false;
+            EditorSceneManager.SaveScene(scene, ViewerScene); AssetDatabase.SaveAssets();
+            if (Application.isBatchMode) EditorApplication.Exit(0);
+        }
+        catch (Exception error) { Fail(error); }
+    }
+
+    static void ApplyCapturedReference(bool closeup)
+    {
+        try
+        {
+            var scene = EditorSceneManager.OpenScene(ViewerScene);
+            var actor = GameObject.Find("Suoming");
+            var renderer = actor ? actor.GetComponentInChildren<SkinnedMeshRenderer>() : null;
+            var camera = Camera.main;
+            if (!renderer || !camera) throw new InvalidOperationException("Viewer renderer or camera is missing.");
+            renderer.sharedMesh = WuwaCapturedPoseImport.Import(closeup);
+            WuwaCapturedPoseImport.ApplyCamera(camera, closeup);
+            var viewer = UnityEngine.Object.FindFirstObjectByType<WuwaViewerController>();
+            if (viewer) viewer.preserveSceneCameraOnStart = true;
+            EditorSceneManager.SaveScene(scene, ViewerScene); AssetDatabase.SaveAssets();
             if (Application.isBatchMode) EditorApplication.Exit(0);
         }
         catch (Exception error) { Fail(error); }
@@ -259,38 +316,22 @@ public static class WuwaViewerSetup
     static Material[] EnsureForwardMaterials(SkinnedMeshRenderer renderer)
     {
         if (!renderer) return Array.Empty<Material>();
-        var shader = Shader.Find("HoShader/WutheringWaves/URP/Character/ForwardRecovered");
-        if (!shader) throw new InvalidOperationException("Forward recovered character shader is missing.");
-        EnsureFolder("Assets/WuwaPreview/Materials/Forward");
-        var result = new Material[renderer.sharedMaterials.Length];
-        for (int i = 0; i < result.Length; i++)
+        return WuwaNativeMaterialImport.ConfigureMaterials(WuwaNativeMaterialImport.ImportCapture());
+    }
+
+    [MenuItem("HoShader/WUWA/Update Native Materials")]
+    public static void UpdateNativeMaterials()
+    {
+        try
         {
-            var source = renderer.sharedMaterials[i];
-            var name = source != null ? source.name.Replace(" (Viewer)", "") : "Slot" + i;
-            var path = "Assets/WuwaPreview/Materials/Forward/" + name + ".mat";
-            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (!material) { material = new Material(shader) { name = name + " ForwardRecovered" }; AssetDatabase.CreateAsset(material, path); }
-            material.shader = shader;
-            CopyTexture(source, material, "_BaseMap"); CopyTexture(source, material, "_TypeMask");
-            CopyTexture(source, material, "_PackedNormal"); CopyTexture(source, material, "_RegionMap");
-            var ramp = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/WuwaPreview/External/Textures/T_R2T1SuomingMd10011_Skin.png");
-            var matCap = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/WuwaPreview/External/Textures/T_MC_premake07_D.png");
-            material.SetTexture("_RampTex", ramp); material.SetTexture("_MatCapTex", matCap);
-            material.SetFloat("_NormalStrength", 1);
-            material.SetFloat("_UseBodyNormal", i >= 3 && i <= 5 ? 1 : 0);
-            material.SetFloat("_UseRegionSelection", 1);
-            material.SetFloat("_RegionInfluence", 0);
-            material.SetFloat("_LightWrap", .15f); material.SetFloat("_RimStrength", .05f); material.SetFloat("_RimPower", 3);
-            material.SetFloat("_ToonShadowThreshold", .5f); material.SetFloat("_SolidShadowStrength", .1f);
-            material.SetFloat("_ToonRimWidth", .05f); material.SetFloat("_SpecularThreshold", .9f);
-            material.SetFloat("_RampStrength", 0);
-            material.SetFloat("_MatCapStrength", 0);
-            material.SetFloat("_WuwaEnableShadow", 0); material.SetFloat("_WuwaEnableAO", 0);
-            material.SetFloat("_WuwaEnableSSR", 0); material.SetFloat("_WuwaEnableExposure", 0);
-            EditorUtility.SetDirty(material); result[i] = material;
+            var scene = EditorSceneManager.OpenScene(ViewerScene);
+            var viewer = UnityEngine.Object.FindFirstObjectByType<WuwaViewerController>();
+            if (!viewer) throw new InvalidOperationException("Viewer is missing.");
+            WuwaNativeMaterialImport.ConfigureViewer(viewer);
+            EditorSceneManager.SaveScene(scene); AssetDatabase.SaveAssets();
+            if (Application.isBatchMode) EditorApplication.Exit(0);
         }
-        AssetDatabase.SaveAssets();
-        return result;
+        catch (Exception error) { Fail(error); }
     }
 
     [MenuItem("HoShader/WUWA/Render Viewer Environment Check")]
@@ -388,6 +429,33 @@ public static class WuwaViewerSetup
                 var viewChoices = viewer.document.rootVisualElement.Q<DropdownField>("debug-view").choices;
                 Assert(viewChoices.Count == 12 && viewChoices[0].StartsWith("总和还原"),
                     "Full recovered mode is the first entry and all 11 diagnostic entries remain");
+                var picker = viewer.document.rootVisualElement.Q<DropdownField>("debug-view");
+                for (int index = 1; index < viewChoices.Count; index++)
+                {
+                    picker.value = viewChoices[index];
+                    Assert(viewer.DebugView == index && !viewer.useForwardMaterials,
+                        "Dropdown callback selects diagnostic entry " + index);
+                    for (int slot = 0; slot < 7; slot++)
+                    {
+                        int expected = index < 10 || slot >= 3 && slot <= 5 ? index - 1 : 0;
+                        Assert(viewer.skinnedRenderer.sharedMaterials[slot].GetFloat("_ViewMode") == expected,
+                            "Diagnostic mapping " + index + " slot " + slot);
+                    }
+                }
+                picker.value = viewChoices[0];
+                var native = viewer.skinnedRenderer.GetComponent<WuwaNativeCaptureBinder>();
+                Assert(native && native.capture && native.capture.slots.Length == 7, "Native evidence asset survives scene reload");
+                for (int slot = 0; slot < 7; slot++)
+                {
+                    var material = viewer.skinnedRenderer.sharedMaterials[slot];
+                    var vectors = material.GetVectorArray("_WuwaNativeMaterial");
+                    Assert(material.GetFloat("_WuwaNativeReady") == 1 && vectors.Length == 192
+                        && vectors[17] == native.capture.slots[slot].material[17],
+                        "Runtime clone restores exact native constant buffer for slot " + slot);
+                }
+                viewer.enabled = false; viewer.enabled = true;
+                Assert(viewer.useForwardMaterials && viewer.skinnedRenderer.sharedMaterials.All(m => m.GetFloat("_WuwaNativeReady") == 1),
+                    "Viewer disable/enable restores native materials and buffers");
                 var stand = Array.FindIndex(viewer.motions, clip => clip.name == "Stand1");
                 viewer.SelectMotion(stand); viewer.SetPlaying(false); viewer.SeekNormalized(2.4f / viewer.CurrentMotion.length);
                 var mesh = viewer.skinnedRenderer.sharedMesh;
