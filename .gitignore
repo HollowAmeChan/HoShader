@@ -108,4 +108,16 @@ __pycache__/
 !/Tests~/ZZZ_URP/.gitignore
 !/Tests~/ZZZ_URP/README.md
 !/Tests~/ZZZ_URP/ProjectTemplate~/
+!/Tests~/ZZZ_URP/Editor/
+!/Tests~/ZZZ_URP/Editor/Source~/
+!/Tests~/ZZZ_URP/Editor/Source~/ZZZViewerInteractionChecks.cs
+!/Tests~/ZZZ_URP/Editor/Source~/ZZZViewerInteractionChecks.cs.meta
+!/Tests~/ZZZ_URP/Runtime~/
+!/Tests~/ZZZ_URP/Runtime~/XiaoZhaoViewerController.cs
+!/Tests~/ZZZ_URP/Runtime~/XiaoZhaoViewerController.cs.meta
+!/Tests~/ZZZ_URP/Runtime~/UI/
+!/Tests~/ZZZ_URP/Runtime~/UI/XiaoZhaoViewer.uss
+!/Tests~/ZZZ_URP/Runtime~/UI/XiaoZhaoViewer.uss.meta
+!/Tests~/ZZZ_URP/Runtime~/UI/XiaoZhaoViewer.tss
+!/Tests~/ZZZ_URP/Runtime~/UI/XiaoZhaoViewer.tss.meta
 /Tests~/ZZZ_URP/UnityProject/

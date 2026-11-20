@@ -16,6 +16,14 @@ $editorTarget = Join-Path $ProjectRoot "Assets\Editor"
 $runtimeSource = Join-Path $WorkspaceRoot "Tests~\ZZZ_URP\Runtime~"
 $runtimeTarget = Join-Path $projectAssets "Scripts"
 $reportRoot = "D:\ZZZ_unpack\work\render-validation"
+$packageManifest = Join-Path $ProjectRoot 'Packages\manifest.json'
+if (Test-Path -LiteralPath $packageManifest) {
+    $projectPackages = Get-Content -LiteralPath $packageManifest -Raw | ConvertFrom-Json
+    if (-not $projectPackages.dependencies.'com.unity.modules.uielements') {
+        $projectPackages.dependencies | Add-Member -NotePropertyName 'com.unity.modules.uielements' -NotePropertyValue '1.0.0'
+        $projectPackages | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath $packageManifest -Encoding utf8
+    }
+}
 
 foreach ($directory in @($fbxRoot, $textureRoot, $materialRoot, $evidenceRoot, $editorTarget, $runtimeTarget, $reportRoot)) {
     New-Item -ItemType Directory -Path $directory -Force | Out-Null
@@ -236,6 +244,15 @@ foreach ($file in Get-ChildItem -LiteralPath $editorSource -Filter "*.cs*" -File
 }
 foreach ($file in Get-ChildItem -LiteralPath $runtimeSource -Filter "*.cs*" -File) {
     Copy-Item -LiteralPath $file.FullName -Destination $runtimeTarget -Force
+}
+$uiTarget = Join-Path $projectAssets 'UI'
+New-Item -ItemType Directory -Path $uiTarget -Force | Out-Null
+Copy-Item -Path (Join-Path $runtimeSource 'UI\*') -Destination $uiTarget -Force
+$fontTarget = Join-Path $projectAssets 'External\Fonts'
+New-Item -ItemType Directory -Path $fontTarget -Force | Out-Null
+$fontSource = 'C:\Windows\Fonts\simhei.ttf'
+if (Test-Path -LiteralPath $fontSource) {
+    Copy-Item -LiteralPath $fontSource -Destination $fontTarget -Force
 }
 
 [pscustomobject]@{

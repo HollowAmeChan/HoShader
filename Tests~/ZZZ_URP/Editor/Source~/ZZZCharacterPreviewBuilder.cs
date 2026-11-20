@@ -12,6 +12,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
+using UnityEngine.UIElements;
 
 namespace HoShader.ZZZPreview
 {
@@ -154,11 +155,12 @@ namespace HoShader.ZZZPreview
                 inputManifestSha256, fbxSha256Before, fbxSha256After, scene, pipelineAsset, rendererData,
                 shaderName, selectedClip, colorSpace, fbxAvatarName, fbxRootName, sourceTextureColorPolicy;
             public long fbxBytes;
-            public int rendererFeatureCount, rendererCount, materialCount, uniqueTextureCount,
+            public int rendererFeatureCount, rendererCount, materialCount, uniqueTextureCount, motionCount,
                 mappedMaterialSlots, expectedMaterialSlots;
             public bool fbxAvatarValid, noFeatureRenderer, shaderFound, shaderHasError, savedScene,
-                projectAssetPathUnchanged, playerAuditComponentFound;
+                projectAssetPathUnchanged, playerAuditComponentFound, viewerControllerAttached;
             public string featureBoundary = "RendererFeature-dependent effects remain excluded; see FeatureResearchBacklog.md.";
+            public string viewerControllerSourceSha256, viewerStyleSourceSha256, viewerBuilderSourceSha256;
             public string[] unknowns;
             public List<AuditCheck> checks = new List<AuditCheck>();
             public List<MeshAudit> meshes = new List<MeshAudit>();
@@ -199,6 +201,15 @@ namespace HoShader.ZZZPreview
             if (Application.isBatchMode && report.status != "passed-feature-free-editor-validation") EditorApplication.Exit(2);
         }
 
+        [MenuItem("HoShader/ZZZ/Open XiaoZhao Viewer Scene")]
+        public static void OpenViewerScene()
+        {
+            if (!File.Exists(ToFull(ScenePath)))
+                throw new InvalidOperationException("Build the local XiaoZhao viewer scene first with Stage-XiaoZhaoInputs.ps1 and BuildAndValidate.");
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            EditorSceneManager.SetActiveScene(scene);
+        }
+
         [MenuItem("HoShader/ZZZ/Build Windows Player Animation Audit")]
         public static void BuildPlayerAudit()
         {
@@ -226,6 +237,9 @@ namespace HoShader.ZZZPreview
             if (!File.Exists(ToFull(FbxAsset)) || !File.Exists(ToFull(InputManifestPath)))
                 throw new FileNotFoundException("Run Stage-XiaoZhaoInputs.ps1 before opening this project.");
             var manifestText = File.ReadAllText(ToFull(InputManifestPath));
+            report.viewerControllerSourceSha256 = Sha256(ToFull(AssetRoot + "/Scripts/XiaoZhaoViewerController.cs"));
+            report.viewerStyleSourceSha256 = Sha256(ToFull(AssetRoot + "/UI/XiaoZhaoViewer.uss"));
+            report.viewerBuilderSourceSha256 = Sha256(ToFull("Assets/Editor/ZZZCharacterPreviewBuilder.cs"));
             report.inputManifestSha256 = Sha256(ToFull(InputManifestPath));
             var inputs = JsonUtility.FromJson<InputManifest>(manifestText);
             if (inputs == null || inputs.schemaVersion != 1 || inputs.materials == null || inputs.textures == null)
@@ -315,9 +329,13 @@ namespace HoShader.ZZZPreview
 
             var previousScene = EditorSceneManager.GetActiveScene();
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var viewerUnits = new GameObject("ViewerUnits (100x imported centimetres)");
+            viewerUnits.transform.localScale = Vector3.one * 100f;
             var actor = (GameObject)PrefabUtility.InstantiatePrefab(rootAsset);
             actor.name = "XiaoZhao";
-            actor.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+            actor.transform.SetParent(viewerUnits.transform, false);
+            actor.transform.localPosition = Vector3.zero;
+            actor.transform.localRotation = Quaternion.identity;
             actor.transform.localScale = Vector3.one;
             var animator = actor.GetComponentInChildren<Animator>(true);
             if (!animator)
@@ -342,7 +360,13 @@ namespace HoShader.ZZZPreview
             var clip = SelectPrimaryClip(AssetDatabase.LoadAllAssetsAtPath(FbxAsset).OfType<AnimationClip>().ToArray());
             if (!clip) throw new InvalidDataException("Primary XiaoZhao UI animation was not imported from the same FBX.");
             report.selectedClip = clip.name;
-            AuditClip(clip, actor, report);
+            var motions = AssetDatabase.LoadAllAssetsAtPath(FbxAsset).OfType<AnimationClip>()
+                .Where(c => c && c.name.StartsWith("Avatar_Female_Size00_XiaoZhao_Ani_UI_", StringComparison.Ordinal))
+                .GroupBy(c => c.name, StringComparer.Ordinal).Select(group => group.First())
+                .OrderBy(c => c.name, StringComparer.Ordinal).ToArray();
+            if (!motions.Contains(clip)) motions = new[] { clip }.Concat(motions).ToArray();
+            report.motionCount = motions.Length;
+            foreach (var motion in motions) AuditClip(motion, actor, report, motion == clip);
             var controller = CreateController(clip);
             animator.runtimeAnimatorController = controller;
             animator.Rebind();
@@ -353,6 +377,14 @@ namespace HoShader.ZZZPreview
             report.noFeatureRenderer = report.rendererFeatureCount == 0;
             report.scene = ScenePath;
             AddRuntimeAudit(actor, report);
+            AddViewerControls(actor, animator, camera, motions, report);
+            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+            PlayerSettings.productName = "Zenless Zone Zero XiaoZhao Viewer";
+            PlayerSettings.defaultScreenWidth = 1280;
+            PlayerSettings.defaultScreenHeight = 800;
+            PlayerSettings.resizableWindow = true;
+            PlayerSettings.runInBackground = true;
+            PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
             EditorSceneManager.MarkSceneDirty(scene);
             if (!EditorSceneManager.SaveScene(scene, ScenePath)) throw new IOException("Could not save deterministic XiaoZhao preview scene.");
             AssetDatabase.SaveAssets();
@@ -361,11 +393,17 @@ namespace HoShader.ZZZPreview
             AddCheck(report, "unityVersion", Application.unityVersion.StartsWith("6000.3.15f1", StringComparison.Ordinal), Application.unityVersion);
             AddCheck(report, "urpVersion", report.urpVersion == "17.3.0", report.urpVersion);
             AddCheck(report, "rendererFeatureCountZero", report.noFeatureRenderer, "UniversalRendererData.rendererFeatures=" + report.rendererFeatureCount);
+            AddCheck(report, "viewerControlsAttached", report.viewerControllerAttached,
+                "The saved scene contains playback, timeline, speed, and camera controls.");
+            AddCheck(report, "viewerMotionsAvailable", motions.Length > 0 && motions.Contains(clip)
+                && actor.GetComponent<XiaoZhaoViewerController>().motions.SequenceEqual(motions),
+                motions.Length + " imported XiaoZhao UI motion(s) are available in the Viewer.");
             AddCheck(report, "shaderCompiled", report.shaderFound && !report.shaderHasError, ShaderName);
             AddCheck(report, "fbxContentUnchanged", report.projectAssetPathUnchanged, report.fbxSha256After);
             AddCheck(report, "avatarValid", report.fbxAvatarValid && animator.avatar && animator.avatar.isValid, report.fbxAvatarName);
             AddCheck(report, "primaryClipHasCurves", report.clips.Any(c => c.selected && c.floatCurves > 0), clip.name);
-            AddCheck(report, "noMissingAnimationBindings", report.clips.Where(c => c.selected).All(c => c.missingPaths == 0), clip.name);
+            AddCheck(report, "noMissingAnimationBindings", report.clips.All(c => c.missingPaths == 0),
+                "All " + motions.Length + " registered Viewer motion(s) bind to the source hierarchy.");
             AddCheck(report, "allNativeMaterialSlotsMapped", report.mappedMaterialSlots == report.expectedMaterialSlots,
                 report.mappedMaterialSlots + "/" + report.expectedMaterialSlots + " material slots resolved by imported source names.");
             AddCheck(report, "nativeTexturesImport", report.textures.Count == 18 && report.textures.All(t => t.loaded), "All 18 native Texture2D images resolve.");
@@ -378,6 +416,8 @@ namespace HoShader.ZZZPreview
                 "Body2 source slots are restored to 9559 opaque and 1927 Hair_T triangles.");
 
             CaptureSamples(actor, animator, rendererObjects, clip, camera, floor, report);
+            if (!EditorSceneManager.SaveScene(scene, ScenePath)) throw new IOException("Could not save final Viewer framing.");
+            AssetDatabase.SaveAssets();
             AddCheck(report, "uiAnimationPoseChange", report.poses.Count >= 5 && MeshMotionObserved(report.poses),
                 "Skinned baked-mesh signatures differ across the selected UI animation start and sampled times.");
             AddCheck(report, "renderedImagesNonempty", report.images.Count >= 3
@@ -945,7 +985,7 @@ namespace HoShader.ZZZPreview
                 .ThenBy(c => c.name, StringComparer.Ordinal).FirstOrDefault();
         }
 
-        private static void AuditClip(AnimationClip clip, GameObject actor, PreviewReport report)
+        private static void AuditClip(AnimationClip clip, GameObject actor, PreviewReport report, bool selected)
         {
             var floatBindings = AnimationUtility.GetCurveBindings(clip);
             var objectBindings = AnimationUtility.GetObjectReferenceCurveBindings(clip);
@@ -958,7 +998,7 @@ namespace HoShader.ZZZPreview
                 boundPaths = floatBindings.Select(b => b.path).Concat(objectBindings.Select(b => b.path)).Distinct().Count(),
                 missingPaths = missing.Length, missingBindingPaths = missing,
                 distinctAnimatedPaths = floatBindings.Select(b => b.path).Where(p => !string.IsNullOrEmpty(p)).Distinct().Count(),
-                selected = true
+                selected = selected
             });
         }
 
@@ -1038,6 +1078,43 @@ namespace HoShader.ZZZPreview
             if (auditType != null && actor.GetComponent(auditType) == null) actor.AddComponent(auditType);
         }
 
+        private static void AddViewerControls(GameObject actor, Animator animator, Camera camera, AnimationClip[] motions, PreviewReport report)
+        {
+            var viewer = actor.GetComponent<XiaoZhaoViewerController>();
+            if (!viewer) viewer = actor.AddComponent<XiaoZhaoViewerController>();
+            viewer.animator = animator;
+            viewer.previewCamera = camera;
+            viewer.characterRoot = actor.transform;
+            viewer.motions = motions;
+            var document = actor.GetComponent<UIDocument>();
+            if (!document) document = actor.AddComponent<UIDocument>();
+            const string panelPath = AssetRoot + "/Settings/ZZZViewerPanel.asset";
+            var panel = AssetDatabase.LoadAssetAtPath<PanelSettings>(panelPath);
+            if (!panel) { panel = ScriptableObject.CreateInstance<PanelSettings>(); AssetDatabase.CreateAsset(panel, panelPath); }
+            panel.scaleMode = PanelScaleMode.ScaleWithScreenSize;
+            panel.referenceResolution = new Vector2Int(1280, 800);
+            panel.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
+            panel.match = 1f;
+            panel.themeStyleSheet = AssetDatabase.LoadAssetAtPath<ThemeStyleSheet>(AssetRoot + "/UI/XiaoZhaoViewer.tss");
+            if (!panel.themeStyleSheet) throw new InvalidDataException("Viewer theme missing; run Stage-XiaoZhaoInputs.ps1.");
+            EditorUtility.SetDirty(panel);
+            document.panelSettings = panel;
+            viewer.document = document;
+            viewer.panelSettings = panel;
+            viewer.styleSheet = AssetDatabase.LoadAssetAtPath<StyleSheet>(AssetRoot + "/UI/XiaoZhaoViewer.uss");
+            viewer.interfaceFont = AssetDatabase.LoadAssetAtPath<Font>(AssetRoot + "/External/Fonts/simhei.ttf");
+            if (!viewer.styleSheet) throw new InvalidDataException("Viewer stylesheet missing.");
+            viewer.weaponRenderer = actor.GetComponentsInChildren<SkinnedMeshRenderer>(true)
+                .FirstOrDefault(r => r.sharedMesh && r.sharedMesh.name.IndexOf("Weapon", StringComparison.OrdinalIgnoreCase) >= 0);
+            var backgroundObject = new GameObject("ZZZViewerBackgroundCamera");
+            var backgroundCamera = backgroundObject.AddComponent<Camera>();
+            backgroundCamera.cullingMask = 0;
+            backgroundCamera.depth = camera.depth - 100f;
+            backgroundCamera.clearFlags = CameraClearFlags.SolidColor;
+            backgroundCamera.backgroundColor = new Color(.055f, .075f, .08f, 1f);
+            report.viewerControllerAttached = viewer.animator && viewer.previewCamera && viewer.document && viewer.styleSheet;
+        }
+
         private static void CaptureSamples(GameObject actor, Animator animator, SkinnedMeshRenderer[] renderers,
             AnimationClip clip, Camera camera, GameObject floor, PreviewReport report)
         {
@@ -1046,15 +1123,16 @@ namespace HoShader.ZZZPreview
             animator.Update(0f);
             clip.SampleAnimation(actor, 0f);
             var startPose = CapturePose(actor, animator, renderers, clip, 0f, "ui-start", report);
-            var characterSize = Mathf.Max(startPose.bounds.size.x, startPose.bounds.size.y, startPose.bounds.size.z, 0.001f);
+            var subjectBounds = BodyBounds(renderers);
+            var characterSize = Mathf.Max(subjectBounds.size.x, subjectBounds.size.y, subjectBounds.size.z, 0.001f);
             if (floor)
             {
-                floor.transform.position = new Vector3(startPose.bounds.center.x,
-                    startPose.bounds.min.y - Mathf.Max(0.0002f, characterSize * 0.03f), startPose.bounds.center.z);
+                floor.transform.position = new Vector3(subjectBounds.center.x,
+                    subjectBounds.min.y - Mathf.Max(0.0001f, characterSize * 0.03f), subjectBounds.center.z);
                 var floorScale = characterSize * 0.4f;
                 floor.transform.localScale = new Vector3(floorScale, 1f, floorScale);
             }
-            PlaceCamera(camera, startPose.bounds);
+            actor.GetComponent<XiaoZhaoViewerController>().FramePreset("closeup");
             var startImage = RenderAndSave(camera, "xiao-zhao-ui-start.png", startPose.bounds, report);
             report.poses.Add(startPose.audit);
             startPose.audit.screenshotWritten = startImage.nonempty;
@@ -1158,11 +1236,35 @@ namespace HoShader.ZZZPreview
         private static void PlaceCamera(Camera camera, Bounds bounds)
         {
             var size = Mathf.Max(bounds.size.y, bounds.size.x * 0.55f, bounds.size.z * 0.55f, 0.001f);
-            var target = bounds.center + Vector3.up * size * 0.03f;
-            camera.nearClipPlane = Mathf.Max(0.0001f, size * 0.01f);
+            var target = bounds.center + Vector3.up * size * 0.08f;
+            camera.fieldOfView = 30f;
+            camera.nearClipPlane = Mathf.Max(0.0001f, size * 0.012f);
             camera.farClipPlane = Mathf.Max(1f, size * 100f);
-            camera.transform.position = target + new Vector3(0f, size * 0.12f, -size * 2.3f);
+            camera.transform.position = target + new Vector3(size / (2f * Mathf.Tan(15f * Mathf.Deg2Rad) * .88f), 0f, 0f);
             camera.transform.LookAt(target);
+        }
+
+        private static Bounds BodyBounds(SkinnedMeshRenderer[] renderers)
+        {
+            var bounds = new Bounds(Vector3.zero, Vector3.zero);
+            bool found = false;
+            foreach (var renderer in renderers)
+            {
+                if (!renderer.enabled || !renderer.sharedMesh) continue;
+                var name = renderer.sharedMesh.name;
+                if (name.IndexOf("Weapon", StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("HairShadow", StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                var mesh = new Mesh();
+                renderer.BakeMesh(mesh, true);
+                foreach (var vertex in mesh.vertices)
+                {
+                    var world = renderer.transform.TransformPoint(vertex);
+                    if (!found) { bounds = new Bounds(world, Vector3.zero); found = true; }
+                    else bounds.Encapsulate(world);
+                }
+                UnityEngine.Object.DestroyImmediate(mesh);
+            }
+            if (!found) throw new InvalidDataException("Viewer has no enabled body geometry for framing.");
+            return bounds;
         }
 
         private static ImageAudit RenderAndSave(Camera camera, string fileName, Bounds characterBounds, PreviewReport report)

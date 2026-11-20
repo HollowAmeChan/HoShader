@@ -2,7 +2,15 @@
 
 This isolated project verifies the package shader and XiaoZhao (`照`) export without importing the ZMD or WUWA renderers. The accepted baseline is Unity `6000.3.15f1` with official URP `17.3.0`.
 
-The current local run passed 14/14 Editor checks and the standalone Windows Player animation and screenshot audit. It maps all eight native material slots, restores Body 2 and Face source submesh partitions, and uses zero Renderer Features. The fixed screenshots and JSON reports stay under `D:\ZZZ_unpack\work\render-validation`; the project and build are ignored by Git.
+The current Viewer passes 16/16 Editor checks and 78/78 live Editor Play Mode interaction checks. It maps all eight native material slots, restores Body 2 and Face source submesh partitions, and uses zero Renderer Features. The fixed screenshots and JSON reports stay under `D:\ZZZ_unpack\work\render-validation`; the project and build are ignored by Git. The standalone Player animation/screenshot audit remains a separate command below.
+
+This is also the permanent interactive Viewer project. Open it with `D:\ZZZ_unpack\open_zzz_viewer.bat` or `ZZZ_URP/Tools~/Viewer.ps1 -Action Open`, then enter Play Mode. The built-in control panel provides clip playback, scrubbing, speed, camera orbit/zoom, and reset.
+
+The UI Toolkit layout follows the WUWA/ZMD viewers: a motion sidebar, central viewport, camera presets, and a bottom transport with source-frame stepping. The current list contains the single validated `UI_MainPage_01` clip. Drag the viewport to orbit, Shift-drag or middle-drag to pan, and scroll to zoom. Space plays/pauses, Left/Right step source frames, F resets, and H toggles the interface. Camera controls ignore UI pointer hits.
+
+The scene uses a named outer `ViewerUnits` transform at 100x for local viewing units; the imported FBX and character/weapon source hierarchy are preserved. Framing uses freshly baked character geometry, excludes Weapon/HairShadow from automatic body framing, and defaults to a centered upper-body close-up. Wider upper-body, full-body, and face presets are available. The weapon retains its source visibility and pose at startup; the checkbox changes only its Renderer visibility. Weapon-specific tracks, attachment logic, and frame-to-clip correspondence remain unverified. A screenshot from another animation is not evidence for forcing its pose or visibility.
+
+`Viewer.ps1 -Action ValidateUI` enters real Editor Play Mode and exercises the actual UI Toolkit controls, including pause/time retention, scrubbing, frame stepping, speed, looping, FOV, presets, and source preservation. It writes `viewer-interaction-report.json`. Its injected UI events do not substitute for the separate native mouse/keyboard check.
 
 ## Reproduce
 

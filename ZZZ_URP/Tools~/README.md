@@ -15,3 +15,23 @@ py -3 .\ZZZ_URP\Tools~\compare_zzz_texture_payloads.py `
 The checked report has nine exact DDS payload matches among 34 captured PS texture resources. The Body 1/2 `t5` resources have no exact match among the extracted native payloads; the report preserves that unknown. Source FrameAnalysis and native `.tex` data remain local to `D:\ZZZ_unpack`.
 
 Package structure is described in [Architecture](../Documentation~/Architecture.md); rendering and source-mapping limits are in the [XiaoZhao contract](../Documentation~/XiaoZhaoSurfaceContract.md).
+
+## Dedicated Unity Viewer
+
+The permanent, single project is `Tests~/ZZZ_URP/UnityProject`, opened at
+`Assets/ZZZPreview/Scenes/XiaoZhaoPreview.unity`. Run `D:\ZZZ_unpack\open_zzz_viewer.bat`
+or invoke the script from the repository root:
+
+```powershell
+& '.\ZZZ_URP\Tools~\Viewer.ps1' -Action Open
+```
+
+The initial setup stages local game assets, creates the saved scene, validates the shader, and
+attaches the in-Editor playback/camera panel. Enter Play Mode to pause or restart the UI clip,
+scrub its time, change playback speed, orbit/zoom the camera, or reset the camera. `H` toggles
+the panel and `F` restores the startup camera. Use `Setup` to rebuild, `Validate` for Editor
+checks, `ValidateUI` for live Editor Play Mode interaction checks, `BuildPlayer` for a standalone build, and `AuditPlayer` for the standalone motion/render
+audit. Close only this ZZZ project before batch actions; the launcher leaves other Unity projects
+open.
+
+`Player` and `AuditPlayer` rebuild the executable before launching so they cannot reuse an older Viewer binary.

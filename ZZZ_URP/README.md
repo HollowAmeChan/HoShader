@@ -4,10 +4,11 @@
 目标环境：标准 Unity `6000.3` / 官方 URP `17.3.0`；首个本地验证版本沿用
 HoShader 的 Unity `6000.3.15f1` 基线。
 
-**2026-11-21 状态：首批 feature-free 角色材质候选与 Editor/Player 验收已完成。**
+**2026-11-21 状态：首批 feature-free 角色材质候选与专用 Editor Viewer 交互验收已完成。**
 `ZZZCharacter.shader` 实现 `_MainTex`、分段主光响应、ambient SH、URP 主光阴影以及
 ShadowCaster/DepthOnly/DepthNormals Pass。独立 Unity `6000.3.15f1` / 官方 URP `17.3.0`
-工程通过 Editor 14/14 检查和 Windows Player 动画/画面检查，两者 Renderer Feature 数均为 0。
+固定工程通过 Editor 16/16 检查和 Play Mode 交互检查，Renderer Feature 数为 0。
+Windows Player 动画/画面验收由 `Viewer.ps1 -Action AuditPlayer` 先重建当前源码后单独执行。
 Body 2 / Face 的源多材质分区已从原生索引范围恢复，8/8 材质槽成功映射。
 
 这些实现是受来源证据约束的 URP 预览公式，不是原生 `NapAvatarStandard` 的完整 Shader 移植，
@@ -21,6 +22,13 @@ Body 2 / Face 的源多材质分区已从原生索引范围恢复，8/8 材质�
 `package.json`。包只声明官方 URP 依赖，不要求 HoUrp、lilToon、WUWA 或 ZMD 包。
 安装不会导入游戏资源，也不会自动创建场景。`Tests~/ZZZ_URP` 中的可复跑构建器和审计脚本
 使用 `D:\ZZZ_unpack` 的本地导出资源 staging；正式包不包含这些资产。
+
+## 专用 Viewer 工程
+
+唯一 Unity Viewer 工程为 `Tests~/ZZZ_URP/UnityProject`。首次打开会将本地 `XiaoZhao` 导出资源
+staging 到忽略目录，构建场景并运行验收；之后直接打开该工程并进入 Play Mode 使用 Viewer。
+也可双击 `D:\ZZZ_unpack\open_zzz_viewer.bat`。复建、检查及 Editor/Player 自动验收入口见
+[Viewer 工具说明](Tools~/README.md)与[独立工程说明](../Tests~/ZZZ_URP/README.md)。
 
 ## 目录与入口
 

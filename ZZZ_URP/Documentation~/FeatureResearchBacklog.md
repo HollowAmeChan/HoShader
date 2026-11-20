@@ -18,6 +18,7 @@ Next feature-free checks before increasing fidelity:
 3. Resolve the source MatCap array layer, projection, transforms and blend equation. A fragment term remains feature-free, but the current candidate is not parity.
 4. Resolve Hair_T's native blend/depth state. The current straight-alpha blend is a preview adaptation.
 5. Decode `_OtherDataTex` / `_OtherDataTex2` channels and compare the Body `t5` capture resources. The local capture payload has no exact match for those Body slots.
+6. After Viewer interaction acceptance, match the UI animation and source frame, then inspect whether the weapon has independent animation tracks, attachment state or visibility logic. Preserve the source hierarchy and initial Renderer state in the meantime; do not infer a universal hidden/underground placement from another animation. This is an animation/source-binding question, with no demonstrated Renderer Feature requirement.
 
 ## Research before enabling candidate effects
 
