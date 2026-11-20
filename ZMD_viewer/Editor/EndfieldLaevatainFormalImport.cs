@@ -29,6 +29,8 @@ namespace HoShader.ZMD.Viewer.Editor
         const string TargetMaterials = Root + "/Materials";
         const string SourceTextures = Root + "/SourceTextures";
         const string MotionRoot = Root + "/RawMotions";
+        const string NativeStreamsManifest = Root + "/NativeMeshStreams/native-mesh-streams.json";
+        const string NativeMeshes = Root + "/Meshes";
         const string ProfilePath = "Assets/EndfieldPreview/Viewer/Laevatain.asset";
         const string ControllerPath = Root + "/Laevatain.controller";
         const string ReportPath = "TestResults/LaevatainIntegration/formal-import.json";
@@ -42,7 +44,9 @@ namespace HoShader.ZMD.Viewer.Editor
             public string utc, unity, project, error, boundary;
             public bool passed, sourceModelImported, workspaceContractValid, shaderAvailable;
             public bool materialsPublished, prefabPublished, profilePublished, controllerPublished;
+            public bool nativeStreamsRestored;
             public int sourceMaterialCount, targetMaterialCount, rendererCount, slotCount;
+            public int nativeStreamMeshCount;
             public int boundMotionCount, totalMotionCount, missingMotionBindings;
             public string[] missingFiles = Array.Empty<string>();
             public string[] sourceMaterialNames = Array.Empty<string>();
@@ -95,6 +99,26 @@ namespace HoShader.ZMD.Viewer.Editor
                 var shader = Shader.Find(ShaderName);
                 report.shaderAvailable = shader != null;
                 if (shader == null) throw new InvalidDataException("Target character shader is unavailable: " + ShaderName);
+                var importer = AssetImporter.GetAtPath(SourceModel) as ModelImporter;
+                if (importer == null) throw new InvalidDataException("Laevatain source FBX importer is unavailable: " + SourceModel);
+                // Keep the source FBX contract identical to the validated Seraph
+                // path. Axis baking and hierarchy preservation are part of the
+                // skinning contract; only enabling readable vertex data is not
+                // sufficient for the authored root/bone basis.
+                importer.globalScale = 1f;
+                importer.useFileScale = true;
+                importer.bakeAxisConversion = true;
+                importer.preserveHierarchy = true;
+                importer.animationType = ModelImporterAnimationType.Generic;
+                importer.importAnimation = false;
+                importer.isReadable = true;
+                importer.importNormals = ModelImporterNormals.Import;
+                importer.importTangents = ModelImporterTangents.Import;
+                importer.optimizeGameObjects = false;
+                importer.optimizeBones = false;
+                importer.weldVertices = false;
+                importer.meshCompression = ModelImporterMeshCompression.Off;
+                importer.SaveAndReimport();
                 var model = AssetDatabase.LoadAssetAtPath<GameObject>(SourceModel);
                 report.sourceModelImported = model != null;
                 if (model == null) throw new InvalidDataException("Laevatain build-locked FBX did not import: " + SourceModel);
@@ -120,9 +144,13 @@ namespace HoShader.ZMD.Viewer.Editor
                 report.targetMaterialPaths = targetPaths.ToArray();
                 report.materialsPublished = targetPaths.Count == source.Length;
 
-                var actor = Object.Instantiate(model);
+                var actor = NormalizeImportedRoot(Object.Instantiate(model));
                 actor.name = "chr_0016_laevat_formal_candidate";
                 actor.hideFlags = HideFlags.None;
+                var nativeStreams = EndfieldOriginalMeshStreams.Apply(actor, NativeStreamsManifest, NativeMeshes);
+                report.nativeStreamMeshCount = nativeStreams.Length;
+                report.nativeStreamsRestored = nativeStreams.Length == actor.GetComponentsInChildren<SkinnedMeshRenderer>(true).Length
+                    && nativeStreams.All(result => result.completeOrientedTopology);
                 var materialMap = targetPaths.Select(path => AssetDatabase.LoadAssetAtPath<Material>(path))
                     .Where(material => material != null).ToDictionary(material => material.name, StringComparer.OrdinalIgnoreCase);
                 var rendererBindings = new List<string>();
@@ -191,6 +219,7 @@ namespace HoShader.ZMD.Viewer.Editor
                 AssetDatabase.SaveAssets();
                 report.passed = report.sourceModelImported && report.workspaceContractValid && report.shaderAvailable
                     && report.materialsPublished && report.prefabPublished && report.profilePublished && report.controllerPublished
+                    && report.nativeStreamsRestored
                     && report.boundMotionCount >= 12;
             }
             catch (Exception error) { report.error = error.ToString(); Debug.LogException(error); }
@@ -203,7 +232,7 @@ namespace HoShader.ZMD.Viewer.Editor
 
         static string[] RequiredFiles()
         {
-            var files = new List<string> { SourceModel, MaterialPropertiesPath, Root + "/workspace.json", Root + "/model_contract_audit.json" };
+            var files = new List<string> { SourceModel, MaterialPropertiesPath, NativeStreamsManifest, Root + "/workspace.json", Root + "/model_contract_audit.json" };
             files.AddRange(Directory.Exists(SourceTextures) ? Directory.GetFiles(SourceTextures, "*.png") : Array.Empty<string>());
             files.AddRange(Directory.Exists(MotionRoot) ? Directory.GetFiles(MotionRoot, "*.anim") : Array.Empty<string>());
             return files.ToArray();
@@ -387,6 +416,18 @@ namespace HoShader.ZMD.Viewer.Editor
                 existing = childAnimator;
             }
             return existing ?? actor.AddComponent<Animator>();
+        }
+
+        // preserveHierarchy keeps the audited game root below Unity's FBX
+        // wrapper. Playback paths and renderer bindposes are relative to that
+        // exact root, so remove only the importer wrapper before publishing.
+        static GameObject NormalizeImportedRoot(GameObject wrapper)
+        {
+            var child = wrapper.transform.Find(ExactRoot);
+            if (child == null) return wrapper;
+            child.SetParent(null, true);
+            Object.DestroyImmediate(wrapper);
+            return child.gameObject;
         }
 
         static Transform FindMotionRoot(GameObject actor)

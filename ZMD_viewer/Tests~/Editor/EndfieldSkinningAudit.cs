@@ -83,8 +83,13 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
         public static Result Inspect(GameObject root, GameObject reference = null)
         {
             foreach (var animator in root.GetComponentsInChildren<Animator>(true)) animator.enabled = false;
+            // ModelImporter preserves the FBX wrapper while the formal prefab
+            // publishes the audited *_uimodel child as its root. Compare both
+            // against that normalized child; otherwise every record is falsely
+            // reported as missing its source renderer/bindpose reference.
+            Transform referenceRoot = ReferenceRoot(reference);
             var referenceRenderers = reference == null ? new Dictionary<string, SkinnedMeshRenderer>(StringComparer.Ordinal)
-                : reference.GetComponentsInChildren<SkinnedMeshRenderer>(true).ToDictionary(r => Path(reference.transform, r.transform), StringComparer.Ordinal);
+                : reference.GetComponentsInChildren<SkinnedMeshRenderer>(true).ToDictionary(r => Path(referenceRoot, r.transform), StringComparer.Ordinal);
             var failures = new List<string>();
             var structuralFailures = new List<string>();
             var bindPoseFailures = new List<string>();
@@ -136,7 +141,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                             for (int i = 0; i < renderer.bones.Length; i++)
                             {
                                 string formalBone = renderer.bones[i] == null ? "<null>" : Path(root.transform, renderer.bones[i]);
-                                string sourceBone = sourceRenderer.bones[i] == null ? "<null>" : Path(reference.transform, sourceRenderer.bones[i]);
+                                string sourceBone = sourceRenderer.bones[i] == null ? "<null>" : Path(referenceRoot, sourceRenderer.bones[i]);
                                 if (!string.Equals(formalBone, sourceBone, StringComparison.Ordinal))
                                 {
                                     var failure = record.rendererPath + ": bone[" + i + "] formal=" + formalBone + " source=" + sourceBone;
@@ -180,6 +185,16 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
 
         static string Path(Transform root, Transform target)
             => target == root ? "" : AnimationUtility.CalculateTransformPath(target, root);
+
+        static Transform ReferenceRoot(GameObject reference)
+        {
+            if (reference == null) return null;
+            return reference.GetComponentsInChildren<Transform>(true)
+                .Where(t => t != reference.transform
+                    && t.name.EndsWith("_uimodel", StringComparison.OrdinalIgnoreCase))
+                .OrderBy(t => AnimationUtility.CalculateTransformPath(t, reference.transform).Count(c => c == '/'))
+                .FirstOrDefault() ?? reference.transform;
+        }
 
         static float MatrixError(List<Matrix4x4> values, Matrix4x4 reference)
         {

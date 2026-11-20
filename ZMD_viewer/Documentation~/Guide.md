@@ -65,10 +65,11 @@ additive layer 在完整分层状态图实现前，不作为独立姿态加入�
 宣称保存失败或强行锁定用户的 GameView 比例。
 
 伊冯 `chr_0017_yvonne` 已完成当前解包构建的离线 staging 与 Viewer 数据层导入：模型、40 张
-导出贴图、19 个首批动作、挂件合同和 326 / 5 个动作审计记录位于唯一工程的
+导出贴图、首批动作、挂件合同和 326 / 5 个动作审计记录位于唯一工程的
 `Assets/EndfieldLocal/Yvonne`，定义与 controller 由 `EndfieldYvonneDefinitionImporter` 生成。
 她已作为 `materialPreviewOnly` actor 注册到正式场景，并通过独立相机的 3 动作实际渲染检查；
-完整 HGRP 材质 parity、挂件、MC1、IK / LookAt、Timeline 和特效时序仍是接口。
+模型与贴图已由用户确认正确；当前待查的是动作和脚步表现。完整 HGRP 材质 parity、挂件、
+MC1、IK / LookAt、Timeline 和特效时序仍是接口；逐轮本地报告已于 2026-11-19 清理。
 
 莱万汀 `chr_0016_laevat` 同时保留两条来源边界：`P_widget_laevat_01` 是 27 个 stage 文件、
 23 个动作、三张 widget 贴图的历史 widget 合同；当前正式源集是 build `20261016_66da2b09`
@@ -78,9 +79,9 @@ additive layer 在完整分层状态图实现前，不作为独立姿态加入�
 `Laevatain.asset`；`EndfieldLaevatainSceneSetup` 再把角色以 `materialPreviewOnly` 方式加入同一
 正式场景，使用独立相机与真实动作。莱万汀尚未取得自身捕获灯光 / 相机合同，因此 AO、DoF、
 Overlay、receiver、role/floor shadow、发影时序、MC1、IK/LookAt、Timeline、后期和整帧 parity
-仍保持未验证，不能按赛希的完整 native feature 角色处理。纯 CLI 源集审计、Unity 导入、场景和
-渲染报告分别位于 `TestResults/LaevatainIntegration/formal-source-audit.json`、`formal-import.json`、
-`scene-setup.json` 和 `render-check.json`。
+仍保持未验证，不能按赛希的完整 native feature 角色处理。莱万汀模型与贴图已由用户确认正确；
+动作朝向和动作中的变形仍待视觉验收。逐轮本地导入与渲染报告已于 2026-11-19 清理，
+当前边界以[莱万汀合同](LaevatainAssetContract.md)为准。
 
 展示特效的原状态触发、PPtr、曲线与迁移流程见 [AnimationWorkflow](AnimationWorkflow.md#展示特效序列与原生粒子)。
 女管理员的正式场景目前只启用 `A_actor_endminf_ui_overview_start` 下的两个已审核变体：
@@ -125,9 +126,9 @@ RenderSettings 和 `Character reflection[0]` 的 ReflectionProbe。
 替换前、替换后和保存重开后的固定相机 / pose RGBAFloat 比较均为零差异。
 这证明此次绑定清理保持该固定状态输出，不证明原游戏整帧或任意相机等价。
 
-旧社区源文件、用户 Blender 工程和历史研究证据仍保留在忽略目录。
+旧社区源文件、用户 Blender 工程和历史研究证据仍保留在本地忽略目录。
 清除正式依赖不能被表述为抹去初期 Goo Blender 研究来源或全部历史文件。
-具体操作、报告和边界见[历史来源审计](Archive/2026-11/ProvenanceAndStageAudit.md)。
+正式场景层级见[场景层级说明](SceneHierarchy.md)；来源边界见[历史来源审计](Archive/2026-11/ProvenanceAndStageAudit.md)。
 
 ### 游戏资源与 MC1
 

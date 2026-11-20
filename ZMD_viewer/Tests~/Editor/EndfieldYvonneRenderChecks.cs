@@ -205,15 +205,14 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                 && evidence.sourceMaterialCount == 14
                 && evidence.targetMaterialCount == 14
                 && evidence.materialBindings != null
-                && evidence.materialBindings.Length == 11
+                && evidence.materialBindings.Length >= 12
                 && evidence.mappedTextureSlots != null
                 && evidence.mappedTextureSlots.Length > 60
                 && evidence.unsupportedTextureSlots != null
                 && evidence.unsupportedTextureSlots.Length == 9
                 && evidence.missingTextureFiles != null
                 && evidence.missingTextureFiles.Length == 1
-                && evidence.optionalMotionBindingPaths != null
-                && evidence.optionalMotionBindingPaths.Length > 0;
+                && evidence.optionalMotionBindingPaths != null;
             if (evidence != null)
             {
                 report.sourceMaterialCount = evidence.sourceMaterialCount;

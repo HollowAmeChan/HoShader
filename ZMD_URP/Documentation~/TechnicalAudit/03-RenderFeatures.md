@@ -64,6 +64,9 @@ temporal每帧reset，motion中性/history零值是合法reset分支输入，不
 
 早期非零 R10 motion 输入传输研究已保存源码、helper 和[复现准备入口](../../../Tests~/ZMD_URP/Tools/DoFDiagnostics/README.md)。六个 profile 均已完整执行，但 LinearClamp 的三个 profile 存在 motion 采样及 108 u1 差异，整体仍为 `passed=false`。深度填充探针的 `completed=true` 也只表示诊断矩阵完成；这些研究不提升当前正式 reset 链的 motion/history 或整景验收等级。
 
+逐轮 Unity `TestResults` 已于 2026-11-19 清理；上面的结果是历史记录，不代表本地报告仍可读取。
+源码和 helper 的复现入口保留，后续运行须从当前唯一工程创建新的结果目录。
+
 详见 [CameraCapabilitiesIntegration](../Archive/2026-11/CameraCapabilitiesIntegration.md)、[CapturedDepthOfField](../Archive/2026-11/CapturedDepthOfField.md)、[NativeDepthOfFieldFeature](../Archive/2026-11/NativeDepthOfFieldFeature.md)、[NativeVisibilitySHFeature](../Archive/2026-11/NativeVisibilitySHFeature.md)。
 
 ## DoF 后特效色彩（PIPE-042，partial）

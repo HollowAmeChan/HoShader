@@ -63,6 +63,55 @@
       "retired": false,
       "category": "delivery",
       "title": "HoShader Endfield Viewer"
+    },
+    {
+      "originalPath": "ZMD_viewer/Documentation~/Validation.md",
+      "archivedPath": "ZMD_viewer/Documentation~/Archive/2026-11/Validation-20261119.md",
+      "sourceSha256": "3792591e2e2c3bdb800e9dcfe3debb4704ff88460b62dfbb6ff03ad14ecedbd8",
+      "archivedSha256": "a9cf422a2f525ad1e97fce91c10557361e7e626ad40536f617e6a4a511e5eb3b",
+      "originalTracked": true,
+      "retired": false,
+      "category": "delivery",
+      "title": "当前集成验收",
+      "archivedOn": "2026-11-19",
+      "sourceCommit": "889deafb45d93bb1ebf8a368d03ef485b38d0180"
+    },
+    {
+      "originalPath": "ZMD_viewer/Documentation~/AnimationWorkflow.md",
+      "archivedPath": "ZMD_viewer/Documentation~/Archive/2026-11/AnimationWorkflow-20261119.md",
+      "sourceSha256": "41de67acffede61babb20b32343880693f41636f69418798c99f19d8b5f95793",
+      "archivedSha256": "1f4a231d3ff803a80948966e635f5cfc8fc7fec2dc4576aabca05ebb9e4e7083",
+      "originalTracked": true,
+      "retired": false,
+      "category": "stage-motion",
+      "title": "动画获取、验证与发布",
+      "archivedOn": "2026-11-19",
+      "sourceCommit": "889deafb45d93bb1ebf8a368d03ef485b38d0180"
+    },
+    {
+      "originalPath": "ZMD_viewer/Documentation~/EndministratorEffectAudit.md",
+      "archivedPath": "ZMD_viewer/Documentation~/Archive/2026-11/EndministratorEffectAudit.md",
+      "sourceSha256": "30e2cd9483a0b52200a42a2cb2fe9b15c4ed7dfbe5b9b6f679e538f297334a76",
+      "archivedSha256": "30e2cd9483a0b52200a42a2cb2fe9b15c4ed7dfbe5b9b6f679e538f297334a76",
+      "originalTracked": true,
+      "retired": true,
+      "category": "sources",
+      "title": "Endministrator effect audit",
+      "archivedOn": "2026-11-19",
+      "sourceCommit": "889deafb45d93bb1ebf8a368d03ef485b38d0180"
+    },
+    {
+      "originalPath": "ZMD_viewer/Documentation~/SeraphHairParity.md",
+      "archivedPath": "ZMD_viewer/Documentation~/Archive/2026-11/SeraphHairParity.md",
+      "sourceSha256": "75e920ec8c8df6e6ba339677695004aac1e2d2ba683377a7add1aaf431fce066",
+      "archivedSha256": "75e920ec8c8df6e6ba339677695004aac1e2d2ba683377a7add1aaf431fce066",
+      "originalTracked": true,
+      "retired": true,
+      "category": "sources",
+      "title": "Seraph hair parity",
+      "archivedOn": "2026-11-19",
+      "sourceCommit": "889deafb45d93bb1ebf8a368d03ef485b38d0180"
     }
-  ]
+  ],
+  "updatedOn": "2026-11-19"
 }

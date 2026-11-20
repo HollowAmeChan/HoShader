@@ -24,6 +24,8 @@ namespace HoShader.ZMD.Viewer.Editor
         const string MotionManifestPath = Root + "/motion-manifest.json";
         const string TextureRoot = Root + "/Textures";
         const string TargetRoot = Root + "/Materials";
+        const string NativeStreamsManifest = Root + "/NativeMeshStreams/native-mesh-streams.json";
+        const string NativeMeshes = Root + "/Meshes";
         const string ControllerPath = Root + "/YvonneFormal.controller";
         const string PrefabPath = Root + "/YvonneFormal.prefab";
         const string ProfilePath = "Assets/EndfieldPreview/Viewer/Yvonne.asset";
@@ -96,7 +98,9 @@ namespace HoShader.ZMD.Viewer.Editor
             public string utc, unity, project, error, boundary;
             public bool passed, modelImported, workspaceContractValid, shaderAvailable, materialsPublished;
             public bool prefabPublished, profilePublished, controllerPublished, avatarValid;
+            public bool nativeStreamsRestored;
             public int sourceMaterialCount, targetMaterialCount, rendererCount, slotCount;
+            public int nativeStreamMeshCount;
             public int boundMotionCount, totalMotionCount, optionalMotionBindingCount;
             public string[] missingFiles = Array.Empty<string>();
             public string[] unmatchedMaterialSlots = Array.Empty<string>();
@@ -125,7 +129,7 @@ namespace HoShader.ZMD.Viewer.Editor
                 AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
                 EndfieldWorkspaceContract.Require(Root, "yvonne", ExactRoot, ExactPathId);
                 report.workspaceContractValid = true;
-                string[] required = { ModelPath, MaterialPath, MotionManifestPath };
+                string[] required = { ModelPath, MaterialPath, MotionManifestPath, NativeStreamsManifest };
                 report.missingFiles = required.Where(path => !File.Exists(path)).ToArray();
                 if (report.missingFiles.Length != 0)
                     throw new InvalidDataException("Yvonne formal source set is incomplete: " + string.Join(", ", report.missingFiles));
@@ -134,6 +138,25 @@ namespace HoShader.ZMD.Viewer.Editor
                 report.shaderAvailable = shader != null;
                 if (shader == null) throw new InvalidDataException("Target character shader is unavailable: " + ShaderName);
 
+                var importer = AssetImporter.GetAtPath(ModelPath) as ModelImporter;
+                if (importer == null) throw new InvalidDataException("Yvonne source FBX importer is unavailable: " + ModelPath);
+                // Match the validated Seraph source import exactly. The axis,
+                // hierarchy and optimization settings affect both bindposes and
+                // the authored hair/face vertex streams.
+                importer.globalScale = 1f;
+                importer.useFileScale = true;
+                importer.bakeAxisConversion = true;
+                importer.preserveHierarchy = true;
+                importer.animationType = ModelImporterAnimationType.Generic;
+                importer.importAnimation = false;
+                importer.isReadable = true;
+                importer.importNormals = ModelImporterNormals.Import;
+                importer.importTangents = ModelImporterTangents.Import;
+                importer.optimizeGameObjects = false;
+                importer.optimizeBones = false;
+                importer.weldVertices = false;
+                importer.meshCompression = ModelImporterMeshCompression.Off;
+                importer.SaveAndReimport();
                 var model = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath);
                 report.modelImported = model != null;
                 if (model == null) throw new InvalidDataException("Yvonne model FBX did not import: " + ModelPath);
@@ -165,9 +188,13 @@ namespace HoShader.ZMD.Viewer.Editor
                 report.targetMaterialCount = materialMap.Count;
                 report.materialsPublished = report.targetMaterialCount == report.sourceMaterialCount;
 
-                var actor = Object.Instantiate(model);
+                var actor = NormalizeImportedRoot(Object.Instantiate(model));
                 actor.name = "chr_0017_yvonne_formal_candidate";
                 actor.hideFlags = HideFlags.None;
+                var nativeStreams = EndfieldOriginalMeshStreams.Apply(actor, NativeStreamsManifest, NativeMeshes);
+                report.nativeStreamMeshCount = nativeStreams.Length;
+                report.nativeStreamsRestored = nativeStreams.Length == actor.GetComponentsInChildren<SkinnedMeshRenderer>(true).Length
+                    && nativeStreams.All(result => result.completeOrientedTopology);
                 var bindingLog = new List<string>();
                 BindMaterials(actor, materialMap, bindingLog, report);
                 report.materialBindings = bindingLog.ToArray();
@@ -243,7 +270,7 @@ namespace HoShader.ZMD.Viewer.Editor
                 report.profilePublished = true;
                 report.passed = report.modelImported && report.workspaceContractValid && report.shaderAvailable && report.materialsPublished
                     && report.prefabPublished && report.profilePublished && report.controllerPublished
-                    && report.avatarValid && report.boundMotionCount > 0;
+                    && report.avatarValid && report.boundMotionCount > 0 && report.nativeStreamsRestored;
             }
             catch (Exception error)
             {
@@ -430,6 +457,18 @@ namespace HoShader.ZMD.Viewer.Editor
             if (HasSourceFloat("_UseEmission"))
                 MapFloat("_UseEmission", "_EmissionStrength", SourceFloat("_UseEmission") > .5f ? SourceFloat("_EmissionBrightness", 1) : 0);
             report.mappedMaterialProperties = mappedProperties.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        }
+
+        // preserveHierarchy keeps the audited game root below Unity's FBX
+        // wrapper. Playback paths and renderer bindposes are relative to that
+        // exact root, so remove only the importer wrapper before publishing.
+        static GameObject NormalizeImportedRoot(GameObject wrapper)
+        {
+            var child = wrapper.transform.Find(ExactRoot);
+            if (child == null) return wrapper;
+            child.SetParent(null, true);
+            Object.DestroyImmediate(wrapper);
+            return child.gameObject;
         }
         static string DestinationForSlot(int type, string materialName, string source)
         {
