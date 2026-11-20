@@ -100,4 +100,4 @@ The sample's zero values are placeholders, not results. Do not store guessed val
 
 ## Current next step
 
-P0 first render each of the seven mapped fullbody draws at the locked 1920×1080 camera and preserve per-channel Unity float EXR plus mask. Confirm orientation, silhouette IoU and capture JPEG quality metadata. Then P1 compares `o1 normal/shadow`, decoded `o2`, and `o3` one slot at a time. Keep closeup out of material pass/fail until its shader contract is recovered.
+P0 first render each of the seven mapped fullbody draws at the locked 1920×1080 camera and preserve per-channel Unity float EXR plus mask. Confirm orientation, silhouette IoU and capture JPEG quality metadata. The current run is recorded at `D:\\WUWA_unpack\\work\\viewer-validation\\p0-capture-comparison.json`; the resource identity is `p0-reference-manifest.json`. `p1_approximate_report.py` provides a diagnostic-only fullbody `o1/o3` JPEG ranking at `p1-approximate-material-report.json`. Then P1 compares `o1 normal/shadow`, decoded `o2`, and `o3` one slot at a time using a foreground registration mask. Keep closeup out of material pass/fail until its shader contract is recovered.

@@ -11,3 +11,5 @@
 从仓库根运行 `python WUWA_URP/Tools~/documentation.py --check` 可离线检查当前文档链接和归档 SHA256；该命令不启动 Unity、不访问网络，也不读取被忽略的游戏资源。
 
 P0 资源快照合同可用 `python WUWA_URP/Tools~/p0_reference_manifest.py` 生成到 `D:\\WUWA_unpack\\work\\viewer-validation\\p0-reference-manifest.json`。该清单保留 draw197 资源的文件 SHA256、格式和尺寸，并明确 JPEG 只能作 approximate-only 参考。
+
+P1 的初步排序报告可用 `python WUWA_URP/Tools~/p1_approximate_report.py` 生成到 `D:\\WUWA_unpack\\work\\viewer-validation\\p1-approximate-material-report.json`。它只用 fullbody 的 native `o1/o3` JPEG 快照和 Unity material intermediate 做差异排序，永远不会报告 lossless parity。
