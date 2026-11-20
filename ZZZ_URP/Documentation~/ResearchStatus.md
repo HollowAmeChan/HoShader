@@ -1,18 +1,19 @@
 # 研究状态与实施顺序
 
-截至 2026-11-20，首个角色静态输入基线已验收，但本包仍没有已实现的角色 Shader，
-Unity 包也没有启动验证。用户提供的 ZZMI 帧与当前安装版资源已建立角色和四张 Diffuse
-的对应；capture build 是否与安装 build 完全相同仍未知。完整来源、限制和机器报告以
+截至 2026-11-21，首个角色静态输入、动画及独立 Unity 工程已验收，现暂停 Viewer 交互开发，
+逐项还原材质。首批安装版 Standard 的 UV/法线/TBN/五区与 M/A 通道已实现并通过 GPU 数值验证，
+最终光照仍为候选。用户提供的 ZZMI 帧已建立角色和纹理的对应，capture build 与安装版的 shader
+身份未匹配，且 CB 布局不同；两者不能混用偏移。完整来源、限制和机器报告以
 `D:\ZZZ_unpack\docs\ExtractionProgress.md` 与 `D:\ZZZ_unpack\work` 为准。
 
 ## 推进顺序
 
-1. **已完成：**清点现有帧、容器和配置；四张 Diffuse 与 draw/纹理槽已逐像素对应。Shader/CB 证据仍需继续建立。
+1. **已完成：**清点现有帧、容器和配置；九组 DDS payload 精确对应，包含四张 Diffuse 的 draw/纹理槽映射。安装版 shader/CB 名称与偏移已导出；抓帧版本另行保留未知。
 2. **已完成：**记录当前安装版为 ZZZ 3.3.0，固定 ZZZ 专用 AnimeStudioUltimate 和 CAB/source/offset 提取方式。
 3. **已完成：**首个角色选择为“照”（`XiaoZhao`），模型、18 个纹理对象、八个材质、Avatar/骨架和来源链已导出。
 4. **已完成：**`Avatar_Female_Size00_XiaoZhao_Ani_UI_MainPage_01` 已导出并在 Blender 验证绑定及五点姿态/网格变化。
-5. **进行中：**逐材质建立贴图语义、通道、采样、透明度、光照、阴影和描边的事实/推断/未知合同。
-6. **待开始：**在标准 URP 中创建固定对照场景，逐步实现并验收导入、编译、固定帧、变体、动画和 Player。
+5. **进行中：**首批 Standard 局部输入已资格验收，详见 [StandardSurfaceInputs](StandardSurfaceInputs.md)。下一步核对 overlay、分区漫反射/高光、MatCap 表，再分别处理 Face/Eye。
+6. **已有验证基线：**固定标准 URP 工程可编译渲染、采样动画并输出机器报告；这些检查不等同于原游戏画面一致。需要独立 Feature 的生产者先记录在 [DeferredFeatureContract](DeferredFeatureContract.md)，当前保持不可用接口与零 Feature。
 
 ## 工具与参考边界
 

@@ -233,7 +233,7 @@ $manifest = [ordered]@{
         [ordered]@{ material = "MAT_HairShadow"; surfaceType = 0; keywords = @(); queue = -1 },
         [ordered]@{ material = "MAT_XiaoZhao_Weapon"; surfaceType = 0; keywords = @("_MATCAP_ON"); queue = 2000 }
     )
-    excludedTexturePayloads = "Hash-named raw GPU payload .tex and native .assetbin are copied for provenance. PNG import is diagnostic; original GPU compression/mips are not recreated."
+    excludedTexturePayloads = "Raw GPU payload .tex and native .assetbin stay in the ignored local project. The builder loads original texture compression/mips directly; imported PNGs are diagnostic only."
     rendererFeaturePolicy = "Unity-project UniversalRendererData must contain zero rendererFeatures."
 }
 $manifestPath = Join-Path $evidenceRoot "xiaozhao-unity-input.json"
@@ -248,6 +248,12 @@ foreach ($file in Get-ChildItem -LiteralPath $runtimeSource -Filter "*.cs*" -Fil
 $uiTarget = Join-Path $projectAssets 'UI'
 New-Item -ItemType Directory -Path $uiTarget -Force | Out-Null
 Copy-Item -Path (Join-Path $runtimeSource 'UI\*') -Destination $uiTarget -Force
+$validationSource = Join-Path $runtimeSource 'Validation'
+if (Test-Path -LiteralPath $validationSource) {
+    $validationTarget = Join-Path $projectAssets 'Validation'
+    New-Item -ItemType Directory -Path $validationTarget -Force | Out-Null
+    Copy-Item -Path (Join-Path $validationSource '*') -Destination $validationTarget -Force
+}
 $fontTarget = Join-Path $projectAssets 'External\Fonts'
 New-Item -ItemType Directory -Path $fontTarget -Force | Out-Null
 $fontSource = 'C:\Windows\Fonts\simhei.ttf'

@@ -4,7 +4,12 @@
 目标环境：标准 Unity `6000.3` / 官方 URP `17.3.0`；首个本地验证版本沿用
 HoShader 的 Unity `6000.3.15f1` 基线。
 
-**2026-11-21 状态：首批 feature-free 角色材质候选与专用 Editor Viewer 交互验收已完成。**
+**2026-11-21 状态：暂停 Viewer 交互开发，逐项还原材质；首批 Standard 局部输入已通过数值验收。**
+
+材质逐项还原已开始：首批实现安装版 Standard 的 UV 选择、原生 RG 法线/TBN、Diffuse Bias 和 M/A 五区/通道解码。
+这些局部运算通过独立 GPU 数值验证，最终受光公式仍为候选；不等同于旧抓帧像素一致。
+详见[Standard 输入验收](Documentation~/StandardSurfaceInputs.md)。需要跨 pass 生产者的内容先记录在
+[Deferred 接口合同](Documentation~/DeferredFeatureContract.md)，本轮不添加 Renderer Feature。
 `ZZZCharacter.shader` 实现 `_MainTex`、分段主光响应、ambient SH、URP 主光阴影以及
 ShadowCaster/DepthOnly/DepthNormals Pass。独立 Unity `6000.3.15f1` / 官方 URP `17.3.0`
 固定工程通过 Editor 16/16 检查和 Play Mode 交互检查，Renderer Feature 数为 0。

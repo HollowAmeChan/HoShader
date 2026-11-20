@@ -1,5 +1,19 @@
 # Package Development Tools
 
+## Material reconstruction qualification
+
+From the HoShader root run `& '.\ZZZ_URP\Tools~\ValidateMaterials.ps1'` to stage the existing local inputs,
+compile/build the material scene, validate 4,096 GPU arithmetic cases, and render all Standard input diagnostic views.
+It also checks actual Forward/DepthNormals values and cutout depth writes through the four named production passes
+using known transient fixtures. The accepted run has 46 render checks, six normal cases, 56 cutout cases and eight depth-order controls.
+It does not add Viewer controls or a Renderer Feature. Save and close the fixed ZZZ project before the batch run.
+The batch process uses D3D11 and disables optional CPU Burst compilation for that process; GPU shader evaluation remains enabled.
+Reports/images stay in `D:\ZZZ_unpack\work\material-validation`.
+
+The qualified arithmetic, source hash/parameter mapping and remaining gaps are in
+[StandardSurfaceInputs](../Documentation~/StandardSurfaceInputs.md). Cross-pass producers remain deferred under
+[DeferredFeatureContract](../Documentation~/DeferredFeatureContract.md).
+
 `compare_zzz_texture_payloads.py` compares complete DDS compressed payloads from a local ZZMI `FrameAnalysis` against native exporter `.tex` payloads. It does not decode, flip, convert, or recompress pixels, and it reports JPEG/PNG inputs as unavailable for exact compressed identity.
 
 From the HoShader repository root:

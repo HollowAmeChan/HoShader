@@ -1,0 +1,45 @@
+[CmdletBinding()]
+param(
+    [string]$Unity = 'C:\Program Files\Unity\Hub\Editor\6000.3.15f1\Editor\Unity.exe'
+)
+
+$ErrorActionPreference = 'Stop'
+$repository = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
+$project = Join-Path $repository 'Tests~\ZZZ_URP\UnityProject'
+$reports = 'D:\ZZZ_unpack\work\material-validation'
+if (-not (Test-Path -LiteralPath $Unity)) { throw "Required Unity Editor is missing: $Unity" }
+$running = Get-CimInstance Win32_Process -Filter "Name='Unity.exe'" | Where-Object {
+    $_.CommandLine -and $_.CommandLine -notmatch '(?i)-adb2\b' -and
+    $_.CommandLine.IndexOf($project, [StringComparison]::OrdinalIgnoreCase) -ge 0
+}
+if ($running) { throw "Save and close only the ZZZ validation project before material batch checks. PID(s): $($running.ProcessId -join ', ')" }
+& (Join-Path $repository 'Tests~\ZZZ_URP\Editor\Stage-XiaoZhaoInputs.ps1')
+New-Item -ItemType Directory -Path $reports -Force | Out-Null
+$arguments = @('-batchmode', '-quit', '-force-d3d11', '--burst-disable-compilation',
+    '-projectPath', ('"' + $project + '"'), '-executeMethod', 'HoShader.ZZZPreview.ZZZMaterialValidation.Run',
+    '-logFile', ('"' + (Join-Path $reports 'material-validation.log') + '"'))
+$runStartedUtc = [DateTime]::UtcNow.AddSeconds(-1)
+$process = Start-Process -FilePath $Unity -ArgumentList $arguments -WindowStyle Hidden -PassThru
+$process.WaitForExit()
+if ($process.ExitCode -ne 0) { throw "Material validation Editor exited $($process.ExitCode). Inspect $reports\material-validation.log" }
+foreach ($reportFile in @(
+    'D:\ZZZ_unpack\work\render-validation\unity-editor-report.json',
+    (Join-Path $reports 'standard-surface-gpu-report.json'),
+    (Join-Path $reports 'standard-surface-render-report.json'),
+    (Join-Path $reports 'standard-surface-pass-report.json')
+)) {
+    if (-not (Test-Path -LiteralPath $reportFile) -or (Get-Item -LiteralPath $reportFile).LastWriteTimeUtc -lt $runStartedUtc) {
+        throw "This run did not produce a fresh qualification report: $reportFile"
+    }
+}
+$editor = Get-Content -LiteralPath 'D:\ZZZ_unpack\work\render-validation\unity-editor-report.json' -Raw | ConvertFrom-Json
+$gpu = Get-Content -LiteralPath (Join-Path $reports 'standard-surface-gpu-report.json') -Raw | ConvertFrom-Json
+$render = Get-Content -LiteralPath (Join-Path $reports 'standard-surface-render-report.json') -Raw | ConvertFrom-Json
+$passes = Get-Content -LiteralPath (Join-Path $reports 'standard-surface-pass-report.json') -Raw | ConvertFrom-Json
+if ($editor.status -ne 'passed-feature-free-editor-validation' -or
+    $gpu.status -ne 'passed-standard-surface-gpu-numeric-validation' -or
+    $render.status -ne 'passed-standard-surface-render-integration' -or
+    $passes.status -ne 'passed-standard-production-pass-validation') {
+    throw "One or more material qualification reports did not pass. Inspect $reports"
+}
+Write-Output "Standard material inputs qualified: $($gpu.sampleCount) GPU samples, $($render.checks.Count) render checks, $($passes.normalFixtures) normal and $($passes.cutoutPassFixtures) cutout pass fixtures, Renderer Features $($render.rendererFeatures)."

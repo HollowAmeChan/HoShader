@@ -26,6 +26,15 @@ Shader "HoShader/ZZZ/URP/Character"
         _LightTex ("Native Light Texture / Normal Candidate", 2D) = "bump" {}
         _UseNormalMap ("Apply Normal Map Candidate", Float) = 0
         _NormalScale ("Normal Scale", Range(0,2)) = 1
+        [Enum(Disabled,0,InstalledStandard,1)] _ZZZStandardInputs ("Recovered Standard Surface Inputs", Float) = 0
+        _BumpScale ("Native Standard Normal Scale", Range(-5,5)) = 1
+        _Metallic ("Native Standard Metallic Scale", Range(0,1)) = 0
+        _OtherDataTex ("Native R Material ID / G Metallic / B Specular Mask", 2D) = "white" {}
+        _OtherDataTex2 ("Native R Transparency / G Smoothness / B Emission", 2D) = "white" {}
+        [Toggle] _DoubleSided ("Native Backface UV3 Selection", Float) = 0
+        [Toggle] _SymmetryUV ("Native Encoded Diffuse UV3 Selection", Float) = 0
+        _ZZZGlobalMipBias ("Native Sampling Mip Bias", Float) = 0
+        [IntRange] _ZZZDebugView ("Surface Debug: 0 Lit 1 Diffuse 2 NTS 3 NWS 4 Bias 5 ID 6 Region 7 Metal 8 Spec 9 Alpha 10 Smooth 11 Emission", Range(0,11)) = 0
         _UseVertexColor ("Apply Vertex Color Candidate", Float) = 0
         _VertexColorStrength ("Vertex Color Strength", Range(0,1)) = 1
         _MatCapMap ("Selected Native MatCap Candidate", 2D) = "white" {}
@@ -42,6 +51,10 @@ Shader "HoShader/ZZZ/URP/Character"
         TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
         TEXTURE2D(_LightTex); SAMPLER(sampler_LightTex);
         TEXTURE2D(_MatCapMap); SAMPLER(sampler_MatCapMap);
+        TEXTURE2D(_OtherDataTex); SAMPLER(sampler_OtherDataTex);
+        TEXTURE2D(_OtherDataTex2); SAMPLER(sampler_OtherDataTex2);
+        #include "Includes/ZZZStandardSurface.hlsl"
+        #include "Includes/ZZZExternalLightingInputs.hlsl"
         CBUFFER_START(UnityPerMaterial)
             float4 _MainTex_ST;
             float4 _LightTex_ST;
@@ -64,7 +77,37 @@ Shader "HoShader/ZZZ/URP/Character"
             float _UseVertexColor;
             float _VertexColorStrength;
             float _MatCapStrength;
+            float _ZZZStandardInputs;
+            float _BumpScale;
+            float _Metallic;
+            float _DoubleSided;
+            float _SymmetryUV;
+            float _ZZZGlobalMipBias;
+            float _ZZZDebugView;
         CBUFFER_END
+
+        // Shared preview surface policy, not a claim of native pass/blend-state parity.
+        // Non-Standard callers prepare the ST-transformed UV in their vertex stage.
+        float4 ZZZSampleDiffuseCandidate(float2 uv, float2 uv3, bool frontFace)
+        {
+            if (_ZZZStandardInputs > 0.5)
+            {
+                ZZZStandardUVs selected = ZZZSelectStandardUVs(uv, uv3, frontFace, _DoubleSided, _SymmetryUV);
+                return SAMPLE_TEXTURE2D_BIAS(_MainTex, sampler_MainTex, selected.diffuse, _ZZZGlobalMipBias) * _Color;
+            }
+            return SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv) * _Color;
+        }
+
+        float4 ZZZVertexTintCandidate(float4 color)
+        {
+            return lerp(1.0.xxxx, color, saturate(_UseVertexColor * _VertexColorStrength));
+        }
+
+        void ZZZClipSurfaceCandidate(float2 uv, float2 uv3, bool frontFace, float4 color)
+        {
+            if (_SurfaceType > 0.5 && _SurfaceType < 1.5)
+                clip(ZZZSampleDiffuseCandidate(uv, uv3, frontFace).a * ZZZVertexTintCandidate(color).a - _Cutoff);
+        }
         ENDHLSL
 
         Pass
@@ -93,6 +136,7 @@ Shader "HoShader/ZZZ/URP/Character"
                 float3 normalOS : NORMAL;
                 float4 tangentOS : TANGENT;
                 float2 uv : TEXCOORD0;
+                float2 uv3 : TEXCOORD3;
                 float4 color : COLOR;
             };
 
@@ -106,6 +150,8 @@ Shader "HoShader/ZZZ/URP/Character"
                 float4 color : TEXCOORD4;
                 float4 shadowCoord : TEXCOORD5;
                 half fogFactor : TEXCOORD6;
+                float2 uv3 : TEXCOORD7;
+                float3 bitangentWS : TEXCOORD8;
             };
 
             Varyings CharacterVertex(Attributes input)
@@ -115,20 +161,38 @@ Shader "HoShader/ZZZ/URP/Character"
                 VertexNormalInputs normal = GetVertexNormalInputs(input.normalOS, input.tangentOS);
                 output.positionCS = position.positionCS;
                 output.positionWS = position.positionWS;
-                output.normalWS = normal.normalWS;
-                output.tangentWS = float4(normal.tangentWS, input.tangentOS.w * GetOddNegativeScale());
-                output.uv = TRANSFORM_TEX(input.uv, _MainTex);
+                output.normalWS = normalize(normal.normalWS);
+                output.tangentWS = float4(normalize(normal.tangentWS), input.tangentOS.w * GetOddNegativeScale());
+                output.bitangentWS = cross(output.normalWS, output.tangentWS.xyz) * output.tangentWS.w;
+                output.uv = _ZZZStandardInputs > 0.5 ? input.uv : TRANSFORM_TEX(input.uv, _MainTex);
+                output.uv3 = input.uv3;
                 output.color = input.color;
                 output.shadowCoord = TransformWorldToShadowCoord(position.positionWS);
                 output.fogFactor = ComputeFogFactor(position.positionCS.z);
                 return output;
             }
 
-            half4 CharacterFragment(Varyings input, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : SV_Target
+            float4 CharacterFragment(Varyings input, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : SV_Target
             {
                 float3 normalWS = normalize(input.normalWS);
                 if (!IS_FRONT_VFACE(face, true, false)) normalWS = -normalWS;
-                if (_UseNormalMap > 0.5)
+                bool frontFace = IS_FRONT_VFACE(face, true, false);
+                ZZZStandardUVs nativeUVs = ZZZSelectStandardUVs(input.uv, input.uv3, frontFace,
+                    _DoubleSided, _SymmetryUV);
+                float3 nativeLight = 0.5;
+                float3 nativeNormalTS = float3(0, 0, 1);
+                ZZZStandardPackedData nativePacked = (ZZZStandardPackedData)0;
+                if (_ZZZStandardInputs > 0.5)
+                {
+                    nativeLight = SAMPLE_TEXTURE2D_BIAS(_LightTex, sampler_MainTex, nativeUVs.data, _ZZZGlobalMipBias).rgb;
+                    nativeNormalTS = ZZZDecodeStandardNormalTS(nativeLight, _BumpScale, frontFace);
+                    normalWS = ZZZStandardNormalToWorld(nativeNormalTS, input.normalWS, input.tangentWS.xyz, input.bitangentWS);
+                    nativePacked = ZZZDecodeStandardPackedData(
+                        SAMPLE_TEXTURE2D_BIAS(_OtherDataTex, sampler_MainTex, nativeUVs.data, _ZZZGlobalMipBias).rgb,
+                        SAMPLE_TEXTURE2D_BIAS(_OtherDataTex2, sampler_MainTex, nativeUVs.data, _ZZZGlobalMipBias).rgb,
+                        _Metallic);
+                }
+                else if (_UseNormalMap > 0.5)
                 {
                     float3 tangentWS = normalize(input.tangentWS.xyz);
                     float3 bitangentWS = normalize(cross(normalWS, tangentWS) * input.tangentWS.w);
@@ -137,11 +201,26 @@ Shader "HoShader/ZZZ/URP/Character"
                     normalWS = normalize(tangentNormal.x * tangentWS + tangentNormal.y * bitangentWS + tangentNormal.z * normalWS);
                 }
 
-                float4 baseSample = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv) * _Color;
-                float4 vertexTint = lerp(1.0.xxxx, input.color, saturate(_UseVertexColor * _VertexColorStrength));
+                float4 baseSample = ZZZSampleDiffuseCandidate(input.uv, input.uv3, frontFace);
+                float4 vertexTint = ZZZVertexTintCandidate(input.color);
                 float3 albedo = baseSample.rgb * vertexTint.rgb;
                 float alpha = baseSample.a * vertexTint.a;
                 if (_SurfaceType > 0.5 && _SurfaceType < 1.5) clip(alpha - _Cutoff);
+
+                if (_ZZZStandardInputs > 0.5 && _ZZZDebugView > 0.5)
+                {
+                    if (_ZZZDebugView < 1.5) return float4(albedo, 1);
+                    if (_ZZZDebugView < 2.5) return float4(nativeNormalTS * 0.5 + 0.5, 1);
+                    if (_ZZZDebugView < 3.5) return float4(normalWS * 0.5 + 0.5, 1);
+                    float value = _ZZZDebugView < 4.5 ? ZZZStandardDiffuseBias(nativeLight) * 0.5 + 0.5
+                        : _ZZZDebugView < 5.5 ? nativePacked.materialID
+                        : _ZZZDebugView < 6.5 ? (float)nativePacked.region / 4.0
+                        : _ZZZDebugView < 7.5 ? nativePacked.metallic
+                        : _ZZZDebugView < 8.5 ? nativePacked.specularMask
+                        : _ZZZDebugView < 9.5 ? nativePacked.transparency
+                        : _ZZZDebugView < 10.5 ? nativePacked.smoothness : nativePacked.emissionMask;
+                    return float4(value, value, value, 1);
+                }
 
                 Light mainLight = GetMainLight(input.shadowCoord);
                 float ndotl = saturate(dot(normalWS, mainLight.direction));
@@ -184,8 +263,8 @@ Shader "HoShader/ZZZ/URP/Character"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
             float3 _LightDirection;
             float3 _LightPosition;
-            struct Attributes { float4 positionOS:POSITION; float3 normalOS:NORMAL; float2 uv:TEXCOORD0; };
-            struct Varyings { float4 positionCS:SV_POSITION; float2 uv:TEXCOORD0; };
+            struct Attributes { float4 positionOS:POSITION; float3 normalOS:NORMAL; float2 uv:TEXCOORD0; float2 uv3:TEXCOORD3; float4 color:COLOR; };
+            struct Varyings { float4 positionCS:SV_POSITION; float2 uv:TEXCOORD0; float2 uv3:TEXCOORD1; float4 color:COLOR; };
             float3 ApplyShadowBiasCandidate(float3 positionWS, float3 normalWS, float3 lightDirectionWS)
             {
                 float invNdotL = 1.0 - saturate(dot(lightDirectionWS, normalWS));
@@ -205,16 +284,14 @@ Shader "HoShader/ZZZ/URP/Character"
                 positionWS = ApplyShadowBiasCandidate(positionWS, normalWS, lightDirectionWS);
                 output.positionCS = TransformWorldToHClip(positionWS);
                 output.positionCS = ApplyShadowClamping(output.positionCS);
-                output.uv = TRANSFORM_TEX(input.uv, _MainTex);
+                output.uv = _ZZZStandardInputs > 0.5 ? input.uv : TRANSFORM_TEX(input.uv, _MainTex);
+                output.uv3 = input.uv3;
+                output.color = input.color;
                 return output;
             }
-            half4 ShadowFragment(Varyings input):SV_Target
+            half4 ShadowFragment(Varyings input, FRONT_FACE_TYPE face:FRONT_FACE_SEMANTIC):SV_Target
             {
-                if (_SurfaceType > 0.5 && _SurfaceType < 1.5)
-                {
-                    half alpha = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv).a * _Color.a;
-                    clip(alpha - _Cutoff);
-                }
+                ZZZClipSurfaceCandidate(input.uv, input.uv3, IS_FRONT_VFACE(face, true, false), input.color);
                 return 0;
             }
             ENDHLSL
@@ -232,17 +309,19 @@ Shader "HoShader/ZZZ/URP/Character"
             #pragma vertex DepthVertex
             #pragma fragment DepthFragment
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-            struct Attributes { float4 positionOS:POSITION; float2 uv:TEXCOORD0; };
-            struct Varyings { float4 positionCS:SV_POSITION; float2 uv:TEXCOORD0; };
+            struct Attributes { float4 positionOS:POSITION; float2 uv:TEXCOORD0; float2 uv3:TEXCOORD3; float4 color:COLOR; };
+            struct Varyings { float4 positionCS:SV_POSITION; float2 uv:TEXCOORD0; float2 uv3:TEXCOORD1; float4 color:COLOR; };
             Varyings DepthVertex(Attributes input)
             {
                 Varyings output; output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
-                output.uv = TRANSFORM_TEX(input.uv, _MainTex); return output;
+                output.uv = _ZZZStandardInputs > 0.5 ? input.uv : TRANSFORM_TEX(input.uv, _MainTex);
+                output.uv3 = input.uv3;
+                output.color = input.color;
+                return output;
             }
-            half4 DepthFragment(Varyings input):SV_Target
+            half4 DepthFragment(Varyings input, FRONT_FACE_TYPE face:FRONT_FACE_SEMANTIC):SV_Target
             {
-                if (_SurfaceType > 0.5 && _SurfaceType < 1.5)
-                    clip(SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv).a * _Color.a - _Cutoff);
+                ZZZClipSurfaceCandidate(input.uv, input.uv3, IS_FRONT_VFACE(face, true, false), input.color);
                 return 0;
             }
             ENDHLSL
@@ -261,25 +340,40 @@ Shader "HoShader/ZZZ/URP/Character"
             #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
-            struct Attributes { float4 positionOS:POSITION; float3 normalOS:NORMAL; float2 uv:TEXCOORD0; };
-            struct Varyings { float4 positionCS:SV_POSITION; float3 normalWS:TEXCOORD0; float2 uv:TEXCOORD1; };
+            struct Attributes { float4 positionOS:POSITION; float3 normalOS:NORMAL; float4 tangentOS:TANGENT; float2 uv:TEXCOORD0; float2 uv3:TEXCOORD3; float4 color:COLOR; };
+            struct Varyings { float4 positionCS:SV_POSITION; float3 normalWS:TEXCOORD0; float2 uv:TEXCOORD1; float2 uv3:TEXCOORD2; float3 tangentWS:TEXCOORD3; float3 bitangentWS:TEXCOORD4; float4 color:COLOR; };
             Varyings DepthNormalsVertex(Attributes input)
             {
                 Varyings output; output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
-                output.normalWS = TransformObjectToWorldNormal(input.normalOS); output.uv = TRANSFORM_TEX(input.uv, _MainTex); return output;
+                output.normalWS = normalize(TransformObjectToWorldNormal(input.normalOS));
+                output.tangentWS = normalize(TransformObjectToWorldDir(input.tangentOS.xyz));
+                output.bitangentWS = cross(output.normalWS, output.tangentWS) * (input.tangentOS.w * GetOddNegativeScale());
+                output.uv = _ZZZStandardInputs > 0.5 ? input.uv : TRANSFORM_TEX(input.uv, _MainTex);
+                output.uv3 = input.uv3;
+                output.color = input.color;
+                return output;
             }
-            half4 DepthNormalsFragment(Varyings input):SV_Target
+            float4 DepthNormalsFragment(Varyings input, FRONT_FACE_TYPE face:FRONT_FACE_SEMANTIC):SV_Target
             {
-                if (_SurfaceType > 0.5 && _SurfaceType < 1.5)
-                    clip(SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv).a * _Color.a - _Cutoff);
+                bool frontFace = IS_FRONT_VFACE(face, true, false);
+                ZZZClipSurfaceCandidate(input.uv, input.uv3, frontFace, input.color);
                 float3 normalWS = NormalizeNormalPerPixel(input.normalWS);
+                if (_ZZZStandardInputs > 0.5)
+                {
+                    ZZZStandardUVs nativeUVs = ZZZSelectStandardUVs(input.uv, input.uv3, frontFace,
+                        _DoubleSided, _SymmetryUV);
+                    float3 normalTS = ZZZDecodeStandardNormalTS(
+                        SAMPLE_TEXTURE2D_BIAS(_LightTex, sampler_MainTex, nativeUVs.data, _ZZZGlobalMipBias).rgb,
+                        _BumpScale, frontFace);
+                    normalWS = ZZZStandardNormalToWorld(normalTS, input.normalWS, input.tangentWS, input.bitangentWS);
+                }
                 #if defined(_GBUFFER_NORMALS_OCT)
                     float2 octNormalWS = PackNormalOctQuadEncode(normalWS);
                     float2 remappedOctNormalWS = saturate(octNormalWS * 0.5 + 0.5);
                     half3 packedNormalWS = PackFloat2To888(remappedOctNormalWS);
                     return half4(packedNormalWS, 0.0);
                 #else
-                    return half4(normalWS, 0.0);
+                    return float4(normalWS, 0.0);
                 #endif
             }
             ENDHLSL

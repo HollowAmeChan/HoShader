@@ -1,57 +1,52 @@
 # Feature Research Backlog
 
-Updated: 2026-11-21. The implementation gate is the selected `XiaoZhao` static input and the existing `FrameAnalysis-2026-11-20-143516-照`. Keep the first implementation in ordinary URP material passes where the inputs are proven. A Renderer Feature is a separate integration that requires evidence of a screen/depth/stencil producer, ordering, or shared cross-material consumer.
+Updated: 2026-11-21. Scope: installed ZZZ 3.3.0 XiaoZhao shader/material objects and the existing `FrameAnalysis-2026-11-20-143516-照`. The capture build is unknown. Installed shader formulas, captured resource bindings, and reconstructed Unity behavior are separate evidence sets.
 
-## Feature-free implementation status and next checks
+The current priority is exact local material operations in ordinary URP passes. Do not add a Renderer Feature for an effect that can be implemented from proven per-material/per-object inputs. Camera-wide producers, ordered shared attachments, and coordinated stencil consumers remain deferred. Their reserved boundary is documented in [DeferredFeatureContract.md](DeferredFeatureContract.md).
 
-Implemented and accepted in the isolated stock URP project:
+## What is already established
 
-- `_MainTex` sampling, source material-slot mapping, thresholded main-light bands, ambient SH, and standard URP main-light shadow reception.
-- Ordinary `ShadowCaster`, `DepthOnly`, and `DepthNormals` passes. The renderer contains zero Renderer Features.
-- Native Body 2 and Face material partitions restored from the source index ranges after exact one-to-one position-plus-UV triangle identity checks.
-- Editor rendering at the UI clip start, midpoint, and late sample; standalone Windows Player animation at 0%, 25%, 50%, and 75%. The editor and player reports are stored in `D:\ZZZ_unpack\work\render-validation`.
+- Source material slots and native texture import metadata are preserved. Body 2 and Face submesh partitions were restored by one-to-one source triangle identity.
+- The forward shader now uses qualified installed Standard UV, normal and M/A input operations, with ordinary `ShadowCaster`, `DepthOnly`, and `DepthNormals` passes and zero Renderer Features. Its thresholded N·L, SH and standard URP shadow receiver remain candidates. The old direct 2D MatCap candidate is disabled in staged materials. Qualification details are in [StandardSurfaceInputs.md](StandardSurfaceInputs.md).
+- Installed `NapAvatarStandard` high-quality `_MATCAP_ON` fragment Blob 3665 is a four-target `CharacterToonDeferred` surface program. It contains two comparison-sampler shadow paths and structured-buffer read instructions; these compiled consumers are stronger evidence than property names, but their runtime enable branches still need input verification.
+- Capture draw 38 writes buffer resource `0x0000021824BBEFA0` (`7dfb0292`, 8,192-byte dump). Draw 39 binds the same resource at VS `t0` and PS `t1`; later character draws reuse it. This proves a compute-to-character dependency, but not the buffer record semantics or a required Unity Renderer Feature.
+- Capture draw 39 binds four distinct MRT resources and a shared depth/stencil resource. Draw 63 reads all four MRT resources as PS SRVs. An ordered offscreen producer/consumer chain is proven; its resolve math and all attachment channel meanings are not yet recovered.
 
-Next feature-free checks before increasing fidelity:
+These installed/captured shader versions are not bytecode-matched. The installed selected Standard program declares a 209-vector `cb0` and 170-vector `cb4`; draw 39 dumps 3,392-byte `cb0` and 1,376-byte `cb4`. Do not reuse installed register offsets as captured offsets. Capture PS `t0` is dumped as `R8G8B8A8_UNORM_SRGB`, while installed Blob 3665 declares `t0` as a comparison-sampled `Texture2DArray`. A shared slot number does not establish the same resource meaning.
 
-1. Recover `_LightTex` channel, tangent basis, orientation and strength before enabling normal sampling. The `_N` suffix is not proof.
-2. Recover Face lightmap and Eye lookup UV/channel use before adding their formulas.
-3. Resolve the source MatCap array layer, projection, transforms and blend equation. A fragment term remains feature-free, but the current candidate is not parity.
-4. Resolve Hair_T's native blend/depth state. The current straight-alpha blend is a preview adaptation.
-5. Decode `_OtherDataTex` / `_OtherDataTex2` channels and compare the Body `t5` capture resources. The local capture payload has no exact match for those Body slots.
-6. After Viewer interaction acceptance, match the UI animation and source frame, then inspect whether the weapon has independent animation tracks, attachment state or visibility logic. Preserve the source hierarchy and initial Renderer state in the meantime; do not infer a universal hidden/underground placement from another animation. This is an animation/source-binding question, with no demonstrated Renderer Feature requirement.
+## Next material items without a Feature
 
-## Research before enabling candidate effects
+1. **Qualified first batch:** installed Standard UV routing, RG normal/TBN, diffuse bias, five-region ID and M/A channel operations. Original linear/sRGB formats and mips are retained. The observed normal uses `-1.00399995`; Unity `UnpackNormal` remains a separate candidate. Final diffuse/specular, overlay, metallic and emission evaluation still require independent qualification.
+2. **Reflection exported:** v5 resolves selected-program texture/CB names and offsets. `_LightTex.B` participates later in lighting; it is not direct albedo multiplication. `_OtherDataTex.R` selects five regions; G/B feed source metallic/specular operations. `_OtherDataTex2` R/G/B names transparency/smoothness/emission mask, but selected deferred output alpha is fixed to 1. Next, qualify the region light-response formulas using these resolved parameters.
+3. **Face surface exported:** v5 includes `FaceToonDeferred` Blob 1500 and vertex Blob 60, separately from `FaceOutlineDeferred`. Face `_LightTex` metadata names R face-light-angle mapping, G lighting function, B outline size. The equation and head/light basis still need decoding and tests.
+4. **Eye surface exported:** v5 includes `CharacterOpaqueEye` Blob 480. Its selected texture table does not contain `_EyeColorMap`; the saved material binding alone is insufficient to activate a lookup. Recover executed variants/coordinates before adding lookup math. A material lookup texture does not imply a screen-space Feature.
+5. Resolve MatCap array layer, table transforms, time input and blend modes. The local sampling/blend formula can remain in a fragment include. An asset/CPU table producer does not require a Renderer Feature; a verified dynamic producer can be integrated separately.
+6. Determine Hair_T's selected pass/variant and actual blend/depth state. Its saved `_RENDERTYPE_HAIR` keyword and queue 2100 do not prove straight-alpha blending. The current preview blend remains a named adaptation.
 
-| Candidate | Evidence now | Gate before implementation |
-|---|---|---|
-| MatCap | Raw Materials have `_MATCAP_ON` on Body 1/2, Hair_T and Weapon; bound Eff_MatCap textures | Recover projection/UV transform, sampler and blend equation and compare pixels. A MatCap sample can be an ordinary fragment function; these bindings do not imply a Feature. |
-| Outline / contour | `_Outline=1` is only a saved value; all selected raw Materials disable `CharacterOutlineFXDeferred`; draws 47-50/57 remain a probe hypothesis | Inspect those draw states and compare edge pixels. Prefer a regular mesh-local material pass if supported; if it consumes scene depth/normal or requires camera-global ordering, document a Feature. |
-| Rim glow | `_RimGlow=1` saved, but no active keyword or exact draw contribution is identified | Establish whether it is ordinary view-normal Fresnel, per-light, or scene-space. Only the first is a plausible feature-free fragment term. |
-| HairShadow / stencil caster | `MAT_HairShadow` points to `NapStencilShadowCaster`; one mesh and no bound texture; live pass/depth/stencil state is not recovered | Inspect matching draws, stencil ref/read/write masks, depth prepass and silhouette source. Standard ShadowCaster is feature-free; custom stencil composition may require coordinated passes or a Feature. |
-| Face lightmap / eye lookup | `_LightTex` and `_EyeColorMap` bindings are present; source shader semantics absent | Probe UVs, channel ranges and per-draw inputs. Keep out of baseline shading until correspondence and response are known. |
-| M/A packed maps | `_OtherDataTex` and `_OtherDataTex2` are non-null. Unity format is BC6H, so these are not ordinary LDR mask PNGs | Inspect raw decoded values/mips and slot reads. Determine channels and precision before mapping to Metallic/AO/opacity. |
-| Screen/refractive inputs | Related slots appear in saved property tables but are null for the selected materials | No selected-input evidence currently establishes a screen consumer. Keep disabled; if a future variant binds them, identify opaque texture/depth timing and document the required feature. |
-| Per-object / punctual / custom shadow data | Saved names such as `_PerObjectShadowData` and `_ReceiveAddShadows` are present; no source producer or matched binding is available | Find the corresponding frame bindings and producer order. Standard main-light shadows can be tested now; custom atlases, receiver masks or per-object data need a documented producer and may need a Feature. |
+Exact capture payload matches validate D textures at draws 39–43, Weapon M/A, and Body A inputs. Body draws 40/41 PS `t5` have no exact local source `.tex` match. Keep those two capture-to-installed-material bindings unresolved; texture dimensions and format alone are insufficient.
 
-## Renderer Feature decision rule
+## Deferred integration queue
 
-Do not add a Renderer Feature just because a property is named `Screen`, `Shadow`, `Rim`, or `Outline`. Require a matched draw/pass and a demonstrated resource dependency. Record the resource, writer draw, reader draw, stage, format, resolution, depth/stencil state, event ordering and a controlled A/B result. If an effect is expressible as an ordinary material pass with only per-object inputs, keep it in the shader. If it needs camera-wide texture production, scene-depth/normal scheduling, or coordinated cross-material state, keep the effect in this backlog until its producer contract and isolated test are complete.
+| Item | Proven evidence | Required before implementation |
+| --- | --- | --- |
+| Character MRT resolve | Capture draw 39 writes four attachments; draw 63 reads the same resource identities. Installed Standard emits four `SV_Target`s. | Recover each attachment's channels, encoding, sample/format and resolve shader. Prove depth handling, intermediate draws, reader output and camera ordering. Reserve a contract; do not send source MRT values into stock URP GBuffer by assumption. |
+| Main/per-object shadow receiver inputs | Installed Standard contains `SampleCmpLevelZero` on `t0` and `t8` with transforms, cascade selection and filters. Source pass names include main-light/per-object resources. | Resolve exact selected-program resource/name mapping, branch activation and the producer, matrix, bias, atlas layout and comparison state. Match the captured version separately. Standard URP main-light shadows remain an explicitly different fallback. |
+| Entity lighting/actor data | Capture compute 38 writes the 8,192-byte buffer consumed by character VS/PS. Installed Standard `t1` reads 32-float structured records. | Recover compute inputs, record layout, actor indexing, counts, lifetime and update cadence. Prove whether CPU/asset data is sufficient before requesting a compute/camera Feature. No captured-to-installed layout identity is asserted. |
+| HairShadow and face stencil coordination | Installed `NapStencilShadowCaster` has actual stencil state; Face outline has a separate stencil state. Captured character draws change stencil refs 128/144/132/148. | Map installed passes to actual draws, recover runtime state overrides and all readers/writers, depth population and attachment lifetime. The serialized caster has write mask 0; its name alone does not prove that it writes a live shadow mask. |
+| Normal outline and FX outline | Installed ordinary passes are `CharacterOutlineDeferred` / `FaceOutlineDeferred`. Many source Materials disable `CharacterOutlineFXDeferred`, a different name. | Do not treat the disabled FX pass as disabling the ordinary outline. Match shader/geometry/state for draws 47–50/57 and inspect output contribution. A proven local geometry expansion may stay an ordinary material pass; camera/depth/stencil coordination remains deferred. |
+| Temporal/motion output | Installed Standard computes `o2.xy` from current/previous projected values and motion parameters. Capture attachments are consumed later. | Recover encoding, non-jittered/previous matrices, camera cuts, deformation history and actual consumer before enabling a temporal producer. Do not label a generic auxiliary target as stock URP motion vectors. |
+| Screen/refraction/overlay and post processing | Related source properties exist, but the selected material snapshots do not prove active screen/refraction consumers. MRT readers alone do not identify Bloom, exposure or tonemapping. | Identify an executed shader sample, concrete input, producer and contribution. Keep default-disabled until resource identity and ordering are closed; do not fabricate a screen effect from names. |
 
-Potential Feature-only candidates stay outside the first acceptance gate: screen-space outlines, scene-color refraction, custom character shadow atlases, stencil/overlay composites, and custom camera-depth consumers. This list is a set of research hypotheses, not a statement that the selected XiaoZhao variant uses each effect.
+## Outline and stencil naming correction
 
-## Current shader candidate and limits
+`CharacterOutlineFXDeferred`, `CharacterHairOutlineFXDeferred`, `CharOutlineDepthOnly`, `CharacterOutlineDeferred`, and `FaceOutlineDeferred` are distinct names. Body 1, Body 2, Face, Eye, Eyebrows, Hair_T and Weapon save `CharacterOutlineFXDeferred` in their disabled lists. `MAT_HairShadow` instead lists `CharacterOutlineDeferred`. Neither fact disables every possible outline path.
 
-`Runtime/Shaders/Character/ZZZCharacter.shader` is a feature-free prototype. Its ordinary URP forward,
-ShadowCaster, DepthOnly and DepthNormals passes provide controllable input/render validation. The light
-response uses user-visible thresholded N·L bands; it is an explicit preview formula, not a recovered
-NapAvatarStandard equation. The optional `_MATCAP_ON` term projects the view-space normal to a 2D sphere
-and multiplies the shaded color. Source keywords establish the selected material branch, while the exact
-projection, material-region selection and blend still await shader/frame evidence.
+The v4 installed-state report records `FaceOutlineDeferred` stencil ref/read/write as 144/144/128 with front pass operation 2. `StencilShadowCaster` records ref/read/write 0/128/0, front comparison 8/pass 0, back comparison 3/pass 2. These are serialized numeric observations. Zero write mask and possible runtime overrides prevent claiming a completed stencil writer/receiver chain. Capture stencil refs differ between draws even when the shader hash is shared, which is direct evidence that material serialization alone cannot stand in for runtime pipeline state.
 
-Native vertex colors contain packed values and mostly zero alpha (Face alpha is entirely zero).
-They must not be multiplied into diffuse/opacity by default. `_UseVertexColor` and `_UseNormalMap`
-remain off until the corresponding consumers and tangent basis are demonstrated. Hair_T's straight-alpha
-blend is a named preview adaptation: its D atlas has 516,166 partially transparent pixels but no zero-alpha
-pixels; the native source queue and `_RENDERTYPE_HAIR` keyword alone do not establish the blend equation.
-The source HairShadow mesh remains preserved even when its color rendering is deferred pending the
-stencil contract; a regular diffuse pass cannot impersonate a stencil-only writer.
+## Acceptance rule
+
+For each integration, record writer and reader draw identities, resource identity/subresource, native and view formats, resolution/sample count, color/depth convention, space/UV transform, sampler, ordering, clear behavior, and lifetime. Use resource pointers/views plus hashes within the capture: draw 39 `o2` and `o3` share hash `fa8a2f2e` but are different resources.
+
+A local equation may be qualified against source arithmetic with synthetic inputs and no Renderer Feature. That does not qualify its missing external producer. An unavailable external input must remain marked unavailable; a neutral fallback is useful for material work but is not an exact lighting result. Keep fixed-input numerical tests, captured resource correspondence, and full-frame image comparisons as separate gates.
+
+Local provenance: `D:\ZZZ_unpack\work\render-prep\native-shaders-d3d11-v4\native-shader-probe.json`, `source-surface-formulas.md`, `texture-payload-comparison.json`, and the source FrameAnalysis `log.txt`. Decompiled bytecode/text and original assets stay outside the UPM package.

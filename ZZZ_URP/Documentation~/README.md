@@ -4,6 +4,8 @@
 - [材料输入与证据合同](EvidenceContract.md)
 - [研究状态与实施顺序](ResearchStatus.md)
 - [XiaoZhao 表面输入合同](XiaoZhaoSurfaceContract.md)
+- [Standard 局部输入公式与数值验收](StandardSurfaceInputs.md)
+- [Deferred 外部输入与延期接口](DeferredFeatureContract.md)
 - [Feature 专项研究队列](FeatureResearchBacklog.md)
 - [包说明](../README.md)
 - [独立预览工程](../../Tests~/ZZZ_URP/README.md)

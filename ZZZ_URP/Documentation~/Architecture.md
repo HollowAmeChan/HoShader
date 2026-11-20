@@ -1,6 +1,7 @@
 # 架构与标准 URP 边界
 
-规划日期：2026-11-20。以下均为候选实现结构，不能视为已确认的游戏算法。
+更新：2026-11-21。架构与完整受光流程仍有候选部分；已资格验收的安装版局部输入见
+[StandardSurfaceInputs](StandardSurfaceInputs.md)，外部生产者边界见 [DeferredFeatureContract](DeferredFeatureContract.md)。
 
 ## 基线
 
@@ -22,7 +23,8 @@
 | `Documentation~` | 可提交的技术合同、来源边界和验收记录 |
 | `Tools~` | 不参与 Unity 导入的开发辅助工具说明 |
 
-首次添加 C# 时再建立对应 asmdef。暂不预设贴图槽位、材质名称、描边实现或 Shader 数量。
+当前运行时以 Character Shader/HLSL 为主，C# 验证工具在包外 `Tests~` 中。后续新增包内 C# 时再建立对应 asmdef。
+材质槽位和参数按选定原生程序逐项核对，描边实现与额外 Shader 数量保留待研究。
 
 ## 研究项与实现候选
 

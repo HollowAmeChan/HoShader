@@ -246,7 +246,7 @@ namespace HoShader.ZZZPreview
                 throw new InvalidDataException("Invalid XiaoZhao Unity input manifest.");
             if (inputs.gameVersion != "3.3.0" || inputs.materials.Length != 8 || inputs.textures.Length != 18)
                 throw new InvalidDataException("Input identity or resource counts differ from validated extraction.");
-            report.sourceTextureColorPolicy = "Native Texture2D m_ColorSpace values and sampler state from raw-asset decoding; PNG import regenerates GPU mip data.";
+            report.sourceTextureColorPolicy = "Native Texture2D m_ColorSpace/sampler metadata and original GPU payloads with all source mips; PNG imports are diagnostic previews only.";
 
             var fbxPath = ToFull(FbxAsset);
             var fbxImporter = AssetImporter.GetAtPath(FbxAsset) as ModelImporter;
@@ -425,10 +425,10 @@ namespace HoShader.ZZZPreview
                 "Fixed camera captures contain visible textured character pixels inside projected skinned bounds.");
             report.unknowns = new[]
             {
-                "PNG sampling regenerates GPU mip levels; source native compressed payloads/mips remain preserved outside the Player.",
+                "Staged runtime texture assets load original native GPU payloads and mips; exported PNG previews are not the runtime precision reference.",
                 "Hair_T uses a candidate alpha blend adaptation from native keywords/queue and measured diffuse alpha; original blend state remains unresolved.",
-                "MatCap projection at strength .18 is a feature-free preview candidate; recovered keyword is evidence for activation but not for the chosen formula.",
-                "Normal-light semantics, vertex-color roles, outline, shadow replacement and screen-space effects remain excluded unless separately validated.",
+                "Source MatCap keywords are recorded but the old 2D multiplier is disabled; native array layer/producer/blend need qualification.",
+                "Installed Standard normal/UV/M/A local inputs are recovered; its full light response, diffuse-bias use, vertex-color roles, Face/Eye, outline and external shadows remain unqualified.",
                 "Capture build identity remains unknown relative to installed game version 3.3.0."
             };
             EditorSceneManager.MarkSceneDirty(scene);
@@ -471,6 +471,11 @@ namespace HoShader.ZZZPreview
                 material.renderQueue = source.previewSurfaceType == 4 ? 3000 : (source.customRenderQueue < 0 ? 2000 : source.customRenderQueue);
                 material.SetOverrideTag("RenderType", source.previewSurfaceType == 4 ? "Transparent" : "Opaque");
                 material.SetFloat("_UseNormalMap", 0f);
+                bool standardSurface = source.shader == "NapAvatarStandard"
+                    || source.shader.EndsWith("/NapAvatarStandard", StringComparison.Ordinal);
+                material.SetFloat("_ZZZStandardInputs", standardSurface ? 1f : 0f);
+                material.SetFloat("_ZZZDebugView", 0f);
+                material.SetFloat("_ZZZGlobalMipBias", 0f);
                 material.SetFloat("_UseVertexColor", 0f);
                 foreach (var keyword in material.shaderKeywords) material.DisableKeyword(keyword);
                 var mapped = new List<string>();
@@ -497,8 +502,9 @@ namespace HoShader.ZZZPreview
                     if (matcap != null && material.HasProperty("_MatCapMap"))
                     {
                         material.SetTexture("_MatCapMap", textureMap[matcap.texturePathId]);
-                        material.SetFloat("_MatCapStrength", source.previewMatCapStrength);
-                        material.EnableKeyword("_MATCAP_ON");
+                        // The source keyword is preserved in evidence. The earlier direct-2D
+                        // preview formula is not the recovered array/table consumer.
+                        material.SetFloat("_MatCapStrength", 0f);
                     }
                 }
                 EditorUtility.SetDirty(material);

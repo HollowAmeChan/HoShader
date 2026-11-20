@@ -50,4 +50,5 @@ PNG 预览不能替代原 GPU 纹理、mip、格式或 sRGB 记录。DCC 中不�
 ## 验收层次
 
 目录/JSON 静态检查、Unity 包导入、Shader 编译、单材质数值/图像、固定帧视觉、
-动画/时序和 Player 分开记录。当前仅准备文本合同与包结构，Unity 运行验证尚未执行。
+动画/时序和 Player 分开记录。当前已有独立 Unity 导入、动画与材质局部数值/渲染验证；
+各批次范围以 [ResearchStatus](ResearchStatus.md) 和对应机器报告为准，不能合并称为完整原游戏像素验收。

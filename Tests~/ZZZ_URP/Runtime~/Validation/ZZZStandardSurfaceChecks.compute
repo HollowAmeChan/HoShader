@@ -1,0 +1,56 @@
+#pragma kernel ValidateStandardSurface
+
+#include "Packages/com.hoshader.zzz-urp/Runtime/Shaders/Character/Includes/ZZZStandardSurface.hlsl"
+
+struct SurfaceInput
+{
+    float4 uv0;
+    float4 uv3;
+    float4 flags;
+    float4 light;
+    float4 normal;
+    float4 tangent;
+    float4 bitangent;
+    float4 packed;
+    float4 auxiliary;
+    float4 scales;
+};
+
+struct SurfaceOutput
+{
+    float4 uv;
+    float4 normalAndBias;
+    float4 worldNormalAndMaterialID;
+    float4 packed0;
+    float4 packed1;
+};
+
+StructuredBuffer<SurfaceInput> _SurfaceInputs;
+RWStructuredBuffer<SurfaceOutput> _SurfaceOutputs;
+uint _SurfaceCount;
+
+[numthreads(64, 1, 1)]
+void ValidateStandardSurface(uint3 dispatchId : SV_DispatchThreadID)
+{
+    uint index = dispatchId.x;
+    if (index >= _SurfaceCount) return;
+
+    SurfaceInput input = _SurfaceInputs[index];
+    bool frontFace = input.flags.x > 0.5;
+    ZZZStandardUVs uv = ZZZSelectStandardUVs(input.uv0.xy, input.uv3.xy, frontFace,
+        input.flags.y, input.flags.z);
+    float3 normalTS = ZZZDecodeStandardNormalTS(input.light.xyz, input.flags.w, frontFace);
+    float3 normalWS = ZZZStandardNormalToWorld(normalTS, input.normal.xyz,
+        input.tangent.xyz, input.bitangent.xyz);
+    ZZZStandardPackedData packed = ZZZDecodeStandardPackedData(input.packed.xyz,
+        input.auxiliary.xyz, input.scales.x);
+
+    SurfaceOutput output;
+    output.uv = float4(uv.diffuse, uv.data);
+    output.normalAndBias = float4(normalTS, ZZZStandardDiffuseBias(input.light.xyz));
+    output.worldNormalAndMaterialID = float4(normalWS, packed.materialID);
+    output.packed0 = float4((float)packed.region, packed.metallic,
+        packed.specularMask, packed.transparency);
+    output.packed1 = float4(packed.smoothness, packed.emissionMask, 0.0, 0.0);
+    _SurfaceOutputs[index] = output;
+}
