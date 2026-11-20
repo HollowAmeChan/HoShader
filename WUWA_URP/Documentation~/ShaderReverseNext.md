@@ -33,3 +33,8 @@ WWMI shader hash 精确匹配，且 2,141 项 preshader 输出与实帧 Material
 
 原始 DXBC、反编译 HLSL、Material JSON、lighting trace 和固定参考帧位于
 `D:\WUWA_unpack\work\material-research`；该目录是本地证据，不进入 UPM。
+
+本轮 lighting trace 已确认 fullbody draw 195 (`a718cc4513776c30`) 与 draw 197
+(`5da634325e406e1a`) 是 GBuffer consumer，draw 175 (`2c282223`) 产生独立 AO
+资源。它们的 deferred accumulation、projected-depth、AO、SSR 和 exposure 消费不能
+直接塞进角色材质；逐行审计见 `D:\WUWA_unpack\work\shader-reverse-next\lighting-reverse.md`。
