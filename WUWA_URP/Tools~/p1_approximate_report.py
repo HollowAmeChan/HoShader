@@ -31,6 +31,7 @@ REPO = Path(__file__).resolve().parents[2]
 UNITY_PROJECT = REPO / "Tests~" / "WUWA_URP" / "UnityProject"
 P0_REPORT = REPORTS / "p0-capture-comparison.json"
 P0_MANIFEST = REPORTS / "p0-reference-manifest.json"
+P1_ACCUMULATED = REPORTS / "p1-accumulated-materials.json"
 
 
 def file_for(draw: int, output: str) -> Path | None:
@@ -192,6 +193,7 @@ def build_contract() -> dict:
         },
         "referenceManifest": artifact(P0_MANIFEST, "json"),
         "p0Comparison": artifact(P0_REPORT, "json"),
+        "renderHarness": artifact(P1_ACCUMULATED, "json"),
         "limitations": [
             "Native o1/o3 references are JPEG snapshots; this contract is approximate-only.",
             "The P0 comparison artifact records camera and render paths but does not prove final-frame parity.",
@@ -232,7 +234,7 @@ def main() -> None:
             "slot": slot,
             "draw": draw,
             "status": "approximate-only",
-            "identity": {"slot": slot, "draw": draw, "native": native_identity(o3)},
+            "identity": {"slot": slot, "draw": draw, "nativeOrder": DRAW_ORDER.index(draw), "native": native_identity(o3)},
             "candidate": dict(
                 artifact(candidate_path, "png-display-from-linear-exr"),
                 exr=artifact(candidate_path.with_suffix(".exr"), "exr-linear-ARGBFloat"),
