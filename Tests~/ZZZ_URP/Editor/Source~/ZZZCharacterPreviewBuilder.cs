@@ -504,6 +504,14 @@ namespace HoShader.ZZZPreview
                 material.SetFloat("_ZZZEyeDebug", 0f);
                 material.SetFloat("_ZZZLightingDebug", 0f);
                 material.SetFloat("_ZZZOverlayAvailable", 0f);
+                material.SetFloat("_ZZZStandardValueMode", 0f);
+                material.SetFloat("_ZZZStandardProvidedMask", 0f);
+                material.SetFloat("_ZZZStandardQualifiedMask", 0f);
+                material.SetFloat("_ZZZStandardValueDebug", 0f);
+                material.SetFloat("_ZZZStandardPostColorAvailable", 0f);
+                material.SetFloat("_ZZZStandardHairInputs", standardSurface && (source.validKeywords ?? new string[0]).Contains("_RENDERTYPE_HAIR") ? 1f : 0f);
+                material.SetFloat("_ZZZStandardHairHeadProvided", 0f);
+                material.SetFloat("_ZZZStandardHairHeadQualified", 0f);
                 material.SetFloat("_ZZZDebugView", 0f);
                 material.SetFloat("_ZZZGlobalMipBias", 0f);
                 material.SetFloat("_UseVertexColor", 0f);

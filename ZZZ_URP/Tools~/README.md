@@ -5,12 +5,15 @@
 From the HoShader root run `& '.\ZZZ_URP\Tools~\ValidateMaterials.ps1'` to stage the existing local inputs,
 compile/build the material scene, validate 4,096 GPU arithmetic cases, and render all Standard input diagnostic views.
 It also checks actual Forward/DepthNormals values and cutout depth writes through the four named production passes
-using known transient fixtures. The current run has 67 render checks, six normal cases, 56 cutout cases and eight depth-order controls.
+using known transient fixtures. The current run has 75 render checks, six normal cases, 56 cutout cases and eight depth-order controls.
 Batch 02 adds overlay, regional light response, MatCap and Face/Eye GPU cases, plus actual production
 Eye vertex lookup and 185 overlay/region/ramp raster fixtures. See [LocalMaterialKernels](../Documentation~/LocalMaterialKernels.md)
 for per-scope results and external-input limitations.
 Batch 03 adds 8,192 Standard composition cases, 8,192 Face light/angle/color cases and 4,096 ordinary
-outline geometry cases. All batches total 45,056 GPU inputs. The complete Standard consumer reports
+outline geometry cases. Batch 04 adds 8,192 complete Eye color/fog/weather samples for 53,248 GPU inputs total,
+45 actual Standard/Hair supplied Forward fixtures and 12 uniform upload checks. Eye native blend/cull/depth
+controls also run in the production pass. See [SuppliedForwardAndEye](../Documentation~/SuppliedForwardAndEye.md).
+The complete Standard consumer reports
 missing input groups explicitly; these tests do not enable native scene producers. See
 [MaterialComposition](../Documentation~/MaterialComposition.md).
 It does not add Viewer controls or a Renderer Feature. Save and close the fixed ZZZ project before the batch run.

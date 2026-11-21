@@ -18,7 +18,7 @@ namespace HoShader.ZZZPreview
         const string Stem = "D:/ZZZ_unpack/work/render-prep/native-shaders-d3d11-v5/shaders/miHoYo_Character_NapAvatarStandard__3888839570379262989__sub00_pass02_CharacterToonDeferred_fragment_DX11PixelSM50_";
         const string ReportPath = "D:/ZZZ_unpack/work/material-validation/standard-composition-gpu-report.json";
         const int Count = 8192, Seed = 0x5A7715;
-        [StructLayout(LayoutKind.Sequential)] struct Input
+        [StructLayout(LayoutKind.Sequential)] internal struct Input
         {
             public Vector4 positionAndRadius, actorPositionAndAlpha, actorColorAnd7, avatarColorAnd8,
                 gradientShape, gradientColor, shadowSamples, shadowSettings, rampLower, rampUpperControl,
@@ -29,7 +29,7 @@ namespace HoShader.ZZZPreview
                 auxiliaryAndMask, decolorizationAndOverride, overrideColor, aggregateViewAndDistance,
                 aggregateControls, aggregateAvailability;
         }
-        [StructLayout(LayoutKind.Sequential)] struct Output
+        [StructLayout(LayoutKind.Sequential)] internal struct Output
         {
             public Vector4 actorSeed, gradient, shadows, weightsRegional, weightsScene, composed,
                 albedo, tone, lit, overflow, emission, finalColor, aggregateColor,
@@ -362,7 +362,12 @@ namespace HoShader.ZZZPreview
             return output;
         }
 
-        static Output AggregateReference(Input input)
+        // Optional material values let production raster fixtures reuse this
+        // independent scalar oracle; the compute fixtures keep their old defaults.
+        internal static Output AggregateReference(Input input, float vertexAlphaWeight = .75f,
+            bool paletteAlreadySelected = false, float specularIntensity = .1f,
+            float shapeSoftness = .1f, float specularRange = 1f,
+            float toonSpecular = .01f, float modelSize = 1f, float fadeByZ = 1f)
         {
             uint missing = 63u & ~(uint)input.aggregateAvailability.x;
             if (missing != 0u) return new Output { aggregateColor = V4(XYZ(input.albedoAndFlag)), aggregateLightAndMissing = new Vector4(0f, 0f, 0f, missing) };
@@ -380,7 +385,7 @@ namespace HoShader.ZZZPreview
             float d = Dot(normal, light), vertical = Mathf.Min(1f, 3f * light.y);
             vertical = -vertical * .5f + normal.y; vertical = Sat(1.5f + vertical);
             float modified = (1f + d) * vertical - 1f;
-            float corrected = .75f * (modified - d) + d;
+            float corrected = vertexAlphaWeight * (modified - d) + d;
             float q = input.aggregateControls.x * 2f + corrected;
             float s = Mathf.Max(.00001f, input.aggregateControls.y), inverseS = 1f / s;
             float a = 3f * q; a = a + 3f;
@@ -390,18 +395,19 @@ namespace HoShader.ZZZPreview
             float u = Mad(q + .333299994f, inverseS, .5f), v = Mad(q - .333299994f, inverseS, .5f), w = Mad(q - .333299994f, inverseS, -.5f);
             stage.rampLower = new Vector4(Sat(1f - a), Sat(Mathf.Min(1f - u, a)), Sat(Mathf.Min(u, 1f - b)), Sat(Mathf.Min(1f - v, b)));
             stage.rampUpperControl = new Vector4(Sat(Mathf.Min(1f - w, v)), Sat(Mathf.Min(w, 1f - z)), Sat(z), input.rampUpperControl.w);
-            stage.shallowAndSkin = V4(FadeReference(XYZ(input.shallowAndSkin), input.aggregateViewAndDistance.w, input.shadowSettings.w));
+            stage.shallowAndSkin = V4(FadeReference(XYZ(input.shallowAndSkin), input.aggregateViewAndDistance.w, input.shadowSettings.w, fadeByZ));
             stage.shallowAndSkin.w = input.shallowAndSkin.w;
-            stage.shadowColor = V4(FadeReference(XYZ(input.shadowColor), input.aggregateViewAndDistance.w, input.shadowSettings.w));
+            stage.shadowColor = V4(FadeReference(XYZ(input.shadowColor), input.aggregateViewAndDistance.w, input.shadowSettings.w, fadeByZ));
             bool skin = input.shallowAndSkin.w > .5f;
-            if (skin)
+            if (skin && !paletteAlreadySelected)
             {
                 stage.paletteShallow = input.paletteSSS; stage.paletteShallowFade = input.paletteFront;
                 stage.paletteShadow = input.paletteShallow; stage.paletteFront = input.paletteShadow;
                 stage.paletteSSS = input.paletteShadowFade; stage.paletteShadowFade = input.paletteShallowFade;
             }
             Vector3 albedo = AlbedoReference(stage, skin);
-            Vector3 specular = SpecularReference(input, albedo, view, light, q);
+            Vector3 specular = SpecularReference(input, albedo, view, light, q,
+                specularIntensity, shapeSoftness, specularRange, toonSpecular, modelSize);
             stage.localSpecular = V4(specular);
             Output expected = Reference(stage);
             return new Output
@@ -413,18 +419,20 @@ namespace HoShader.ZZZPreview
             };
         }
 
-        static Vector3 FadeReference(Vector3 source, float distance, float packedW)
+        static Vector3 FadeReference(Vector3 source, float distance, float packedW, float fadeByZ = 1f)
         {
             float f = Mathf.Min(1f, .437249988f * distance);
             float x = f * packedW - f, y = -f * packedW + f;
-            x += 1f; y -= 1f; y += 1f;
+            x += 1f; y -= 1f; x *= fadeByZ; y = y * fadeByZ + 1f;
             var color = source + Vector3.one * 6.10351562e-05f;
             float average = color.x + color.y; average += color.z; average *= .333330005f;
             for (int c = 0; c < 3; c++) color[c] = Sat(color[c] / average) * x + color[c] * y;
             return color;
         }
 
-        static Vector3 SpecularReference(Input input, Vector3 albedo, Vector3 view, Vector3 light, float q)
+        static Vector3 SpecularReference(Input input, Vector3 albedo, Vector3 view, Vector3 light, float q,
+            float specularIntensity = .1f, float shapeSoftness = .1f, float specularRange = 1f,
+            float toonSpecular = .01f, float modelSize = 1f)
         {
             Vector3 normal = XYZ(input.normalAndMetallic), half = view + light;
             half *= 1f / Mathf.Sqrt(Dot(half, half));
@@ -436,21 +444,21 @@ namespace HoShader.ZZZPreview
             {
                 float shape = Sat(q * 1.5f - .5f), nh = Sat(Dot(normal, half));
                 shape *= shape; shape = -shape * nh + 1f; shape = mask - shape;
-                mask = Sat(shape / .1f);
+                mask = Sat(shape / Mathf.Max(.00001f, shapeSoftness));
             }
-            float nl = Sat(Dot(normal, light) * .75f + .25f), ndoth = Sat(Dot(normal, half) * .75f + .25f), lh = Sat(Dot(light, half) * .75f + .25f);
+            float nl = Sat((specularRange * Dot(normal, light)) * .75f + .25f), ndoth = Sat((Dot(normal, half) * specularRange) * .75f + .25f), lh = Sat((Dot(light, half) * specularRange) * .75f + .25f);
             ndoth *= ndoth;
             float denominator = ndoth * (squaredRough - 1f) + 1.00001001f;
             lh *= lh; denominator *= denominator; lh = Mathf.Max(.100000001f, lh);
             denominator *= lh; denominator *= normalization;
             float response = squaredRough / denominator;
             response = Sat(-smoothness * gloss + response); response *= nl;
-            response /= Mathf.Max(.00001f, rough); response = .01f * response;
+            response /= Mathf.Max(.00001f, rough); response = (modelSize * toonSpecular) * response;
             response = Sat(10f * response); response *= 100f;
             float alternate = Mathf.Min(1f, .166663334f / lh); alternate *= nl; alternate *= 100f;
             if (!(input.aggregateControls.w < .5f)) response = alternate;
             var result = Vector3.zero;
-            float intensity = .1f * mask;
+            float intensity = specularIntensity * mask;
             for (int c = 0; c < 3; c++)
             {
                 float reflectance = input.normalAndMetallic.w * (albedo[c] - .0399999991f) + .0399999991f;

@@ -20,6 +20,8 @@ namespace HoShader.ZZZPreview
         const string SourceRoot = "D:/ZZZ_unpack/work/render-prep/native-shaders-d3d11-v5/shaders/miHoYo_Character_NapAvatarStandardEye__7755011506878469506__sub00_pass00_CharacterOpaqueEye_";
         const string VertexStem = SourceRoot + "vertex_DX11VertexSM50_00000";
         const string FragmentStem = SourceRoot + "fragment_DX11PixelSM50_00480";
+        const string NativeStateFile = "D:/ZZZ_unpack/work/render-prep/native-shaders-d3d11-v6-state-names/shaders/miHoYo_Character_NapAvatarStandardEye__7755011506878469506.json";
+        const string NativeMaterialFile = "D:/ZZZ_unpack/extracted/3.3.0/XiaoZhao/native-run-03/materials/MAT_XiaoZhao_Eye__-8610434631538594152__7765E064181C.json";
         const string Output = "D:/ZZZ_unpack/work/material-validation/eye-lookup-render-report.json";
         const int Size = 512, Grid = 32, Cell = Size / Grid;
         const float Tolerance = .00005f;
@@ -27,6 +29,7 @@ namespace HoShader.ZZZPreview
         static readonly Color32 DiffuseBytes = new Color32(51, 102, 153, 179);
         static readonly Vector4 Tint = new Vector4(1.25f, .75f, .5f, .8f);
         static readonly Color ShaderTint = new Color(Tint.x, Tint.y, Tint.z, Tint.w).linear;
+        static readonly string[] ControlledLightingKeywords = { "FOG_LINEAR", "FOG_EXP", "FOG_EXP2", "_MAIN_LIGHT_SHADOWS", "_MAIN_LIGHT_SHADOWS_CASCADE", "_MAIN_LIGHT_SHADOWS_SCREEN", "_SHADOWS_SOFT" };
 
         [Serializable] sealed class Result
         {
@@ -38,14 +41,16 @@ namespace HoShader.ZZZPreview
         }
         [Serializable] sealed class Report
         {
-            public int schemaVersion = 1, quantizationCases, distinctLookupCodes, rendererFeatures;
+            public int schemaVersion = 2, quantizationCases, distinctLookupCodes, rendererFeatures, nativeBlendFixtures, cullControls, depthWriteControls;
             public string status = "running", createdAtUtc, graphicsApi, productionShaderSha256, failure;
             public string sourceVertexPath = VertexStem + ".dxbc", sourceFragmentPath = FragmentStem + ".dxbc";
             public string nativeVertexDxbcSha256, nativeVertexParameterSha256, nativeFragmentDxbcSha256, nativeFragmentParameterSha256;
+            public string nativeStateSha256, nativeMaterialSha256;
             public string scope = "Actual production Forward pass with transient linear RGBA32 16x16 lookup fixtures. Independent CPU oracle truncates each vertex COLOR.r*255, loads (code&15,15-(code>>4)), doubles RGB only, and interpolates decoded vertex values before diffuse multiplication. Covers orthographic/perspective interpolation, not native full lighting or final game compositing.";
             public bool readbackRowsIncreaseWithWorldY;
             public Color serializedFixtureTint = new Color(Tint.x, Tint.y, Tint.z, Tint.w), linearShaderFixtureTint = ShaderTint;
             public float maximumAllowedAbsoluteError = Tolerance;
+            public string blendScope = "Native named Eye state is pinned; actual production separate RGB/alpha blending, fixed back culling and ZWrite0 are tested. Default EyeDebug0 uses a controlled white main light, unit tone, zero ambient/no fog to qualify this reconstruction's final premultiplied output only. Native full Eye lighting and deferred composition remain unqualified.";
             public List<Result> results = new List<Result>();
         }
         [Serializable] sealed class NativeEvidence
@@ -56,6 +61,26 @@ namespace HoShader.ZZZPreview
         }
         [Serializable] sealed class NativeParameters { public NativeTexture[] textures = Array.Empty<NativeTexture>(); }
         [Serializable] sealed class NativeTexture { public string name = ""; public int register = 0; }
+        [Serializable] sealed class NativeShaderState { public NativeSubShader[] subShaders = Array.Empty<NativeSubShader>(); }
+        [Serializable] sealed class NativeSubShader { public NativePass[] passes = Array.Empty<NativePass>(); }
+        [Serializable] sealed class NativePass { public int index = 0; public NativePassState state = new NativePassState(); }
+        [Serializable] sealed class NamedStateValue { public string name = ""; public float value = 0f; }
+        [Serializable] sealed class NamedStateValues
+        {
+            public NamedStateValue zWrite = new NamedStateValue(), zTest = new NamedStateValue(), cull = new NamedStateValue();
+        }
+        [Serializable] sealed class NamedBlendValues
+        {
+            public NamedStateValue src = new NamedStateValue(), dst = new NamedStateValue(), srcAlpha = new NamedStateValue(), dstAlpha = new NamedStateValue();
+        }
+        [Serializable] sealed class NativeBlend { public NamedBlendValues values = new NamedBlendValues(); }
+        [Serializable] sealed class NativePassState
+        {
+            public string m_Name = "";
+            public bool rtSeparateBlend = false;
+            public NativeBlend[] blend = Array.Empty<NativeBlend>();
+            public NamedStateValues values = new NamedStateValues();
+        }
 
         [MenuItem("HoShader/ZZZ/Validate Production Eye Vertex Lookup")]
         public static void Run()
@@ -177,6 +202,7 @@ namespace HoShader.ZZZPreview
                         Finish(result, report);
                     }
                 }
+                ValidateNativeBlendAndState(camera, shader, pass, report, owned);
                 if (ShaderUtil.ShaderHasError(shader)) throw new InvalidOperationException("Production Eye variants failed compilation.");
                 report.status = "passed-eye-lookup-production-render-validation";
             }
@@ -207,6 +233,142 @@ namespace HoShader.ZZZPreview
                 || !vertex.subProgramParameters.textures.Any(value => value.name == "_EyeColorMap" && value.register == 1)
                 || fragment.subProgramParameters.textures.Any(value => value.name == "_EyeColorMap"))
                 throw new InvalidDataException("Pinned Eye VS lookup / PS consumer evidence differs.");
+            report.nativeStateSha256 = Hash(NativeStateFile);
+            report.nativeMaterialSha256 = Hash(NativeMaterialFile);
+            var shaderState = JsonUtility.FromJson<NativeShaderState>(File.ReadAllText(NativeStateFile));
+            var state = shaderState.subShaders[0].passes.Single(value => value.index == 0).state;
+            var blend = state.blend[0].values;
+            if (report.nativeStateSha256 != "5ba6c6d6a61b983d505ee6ddb97fb7a377a7a7420154286fb0da5630f249288b"
+                || report.nativeMaterialSha256 != "595c538c5d265a52476e191e1c5f28ef3411c1ee6a3553299785456fff00d7f8"
+                || state.m_Name != "CharacterOpaqueEye" || !state.rtSeparateBlend
+                || blend.src.name != "_SrcBlend" || blend.dst.name != "_DstBlend"
+                || blend.srcAlpha.name != "_AlphaSrcBlend" || blend.dstAlpha.name != "_AlphaDstBlend"
+                || blend.src.value != 0f || blend.dst.value != 0f || blend.srcAlpha.value != 0f || blend.dstAlpha.value != 0f
+                || !Fixed(state.values.zWrite, 0f) || !Fixed(state.values.zTest, 4f) || !Fixed(state.values.cull, 2f))
+                throw new InvalidDataException("Pinned Eye named separate blend / fixed depth and cull state differs.");
+            string nativeMaterial = File.ReadAllText(NativeMaterialFile);
+            foreach (var item in new[] { Tuple.Create("_SrcBlend", 1f), Tuple.Create("_DstBlend", 10f), Tuple.Create("_AlphaSrcBlend", 8f), Tuple.Create("_AlphaDstBlend", 1f) })
+            {
+                var match = System.Text.RegularExpressions.Regex.Match(nativeMaterial, "\"" + item.Item1 + "\"\\s*:\\s*([-+0-9.eE]+)");
+                if (!match.Success || float.Parse(match.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) != item.Item2)
+                    throw new InvalidDataException("Pinned Eye saved blend value differs: " + item.Item1);
+            }
+        }
+        static bool Fixed(NamedStateValue value, float expected) => value.name == "<noninit>" && value.value == expected;
+
+        static void ValidateNativeBlendAndState(Camera camera, Shader shader, int pass, Report report, List<UnityEngine.Object> owned)
+        {
+            camera.orthographic = true; camera.orthographicSize = 1f;
+            var material = Own(owned, new Material(shader));
+            material.SetFloat("_ZZZEyeInputs", 1f); material.SetFloat("_ZZZFaceEyeInputs", 0f);
+            material.SetFloat("_ZZZStandardInputs", 0f); material.SetFloat("_ZZZDebugView", 0f); material.SetFloat("_ZZZLightingDebug", 0f);
+            material.SetFloat("_UseOverlayTex", 0f); material.SetFloat("_ZZZOverlayAvailable", 0f);
+            material.SetFloat("_UseVertexColor", 0f); material.SetFloat("_UseNormalMap", 0f); material.SetFloat("_SurfaceType", 0f);
+            material.SetFloat("_SrcBlend", 1f); material.SetFloat("_DstBlend", 10f);
+            material.SetFloat("_AlphaSrcBlend", 8f); material.SetFloat("_AlphaDstBlend", 1f);
+            material.SetFloat("_ZWrite", 0f); material.SetFloat("_Cull", 2f);
+            material.SetFloat("_ReceiveShadow", 0f); material.SetFloat("_AmbientStrength", 0f);
+            material.SetVector("_ShadowColor", Vector4.one); material.SetVector("_ShallowColor", Vector4.one); material.SetVector("_FrontColor", Vector4.one);
+            material.DisableKeyword("_MATCAP_ON");
+            var diffuse = Own(owned, FloatTexture(2, 2, Color.white));
+            var lut = Own(owned, new Texture2D(16, 16, TextureFormat.RGBA32, false, true) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp });
+            var lookupBytes = new Color32(128, 96, 200, 255);
+            lut.SetPixels32(Enumerable.Repeat(lookupBytes, 256).ToArray()); lut.Apply(false, false);
+            material.SetTexture("_MainTex", diffuse); material.SetTexture("_EyeColorMap", lut);
+            var windings = new[] { Own(owned, StateQuad(false, 0f)), Own(owned, StateQuad(true, 0f)) };
+            var backgrounds = new[] { Color.clear, new Color(.3f, .3f, .3f, .3f), Color.white, new Color(2f, .1f, 4f, .5f) };
+            var probeBackground = new Color(.01f, .02f, .03f, .4f);
+            material.SetFloat("_ZZZEyeDebug", 1f); material.SetVector("_Color", Vector4.one);
+            int front = -1;
+            for (int winding = 0; winding < windings.Length; winding++)
+            {
+                var pixels = Draw(camera, windings[winding], material, pass, probeBackground, controlledLighting: true);
+                bool draws = MaxError(pixels[(Size / 2) * Size + Size / 2], probeBackground) > .1f;
+                if (draws) { if (front >= 0) throw new InvalidOperationException("Native back-cull probe drew both windings."); front = winding; }
+                Color expected = draws ? BlendOverNativeState(DecodedSolidLookup(lookupBytes), probeBackground) : probeBackground;
+                CompareCenter(report, "native-cull-back-winding-" + winding, 1, pixels, expected);
+                report.cullControls++;
+            }
+            if (front < 0) throw new InvalidOperationException("Native back-cull probe drew neither winding.");
+            material.SetFloat("_Cull", 1f);
+            for (int winding = 0; winding < windings.Length; winding++)
+            {
+                var pixels = Draw(camera, windings[winding], material, pass, probeBackground, controlledLighting: true);
+                CompareCenter(report, "front-cull-complement-winding-" + winding, 1, pixels,
+                    winding != front ? BlendOverNativeState(DecodedSolidLookup(lookupBytes), probeBackground) : probeBackground);
+                report.cullControls++;
+            }
+            material.SetFloat("_Cull", 2f);
+            Color decodedLookup = DecodedSolidLookup(lookupBytes);
+            foreach (float alpha in new[] { 0f, .25f, .5f, 1f })
+            foreach (float tintAlpha in new[] { .13f, .8f })
+            {
+                Color rawDiffuse = new Color(2f, .375f, 1.25f, alpha);
+                diffuse.SetPixels(Enumerable.Repeat(rawDiffuse, 4).ToArray()); diffuse.Apply(false, false);
+                material.SetVector("_Color", new Vector4(Tint.x, Tint.y, Tint.z, tintAlpha));
+                Color straight = new Color(rawDiffuse.r * ShaderTint.r * decodedLookup.r,
+                    rawDiffuse.g * ShaderTint.g * decodedLookup.g, rawDiffuse.b * ShaderTint.b * decodedLookup.b, alpha);
+                foreach (int mode in new[] { 2, 0 }) foreach (Color background in backgrounds)
+                {
+                    material.SetFloat("_ZZZEyeDebug", mode);
+                    Color source = straight;
+                    if (mode == 0) { source.r *= alpha; source.g *= alpha; source.b *= alpha; }
+                    Color expected = BlendOverNativeState(source, background);
+                    var pixels = Draw(camera, windings[front], material, pass, background, controlledLighting: true);
+                    CompareCenter(report, "native-separate-blend-a" + alpha + "-colorA" + tintAlpha + "-background" + background, mode, pixels, expected);
+                    report.nativeBlendFixtures++;
+                }
+            }
+
+            // Reuse the exact production Forward pass for the opaque witness. Its
+            // rear/front positions establish actual depth ordering, while toggling
+            // only the subject ZWrite distinguishes the native fixed-off state.
+            var witness = Own(owned, new Material(material));
+            var witnessDiffuse = Own(owned, FloatTexture(2, 2, new Color(.07f, .9f, .2f, 1f)));
+            witness.SetTexture("_MainTex", witnessDiffuse); witness.SetVector("_Color", Vector4.one);
+            witness.SetFloat("_ZZZEyeDebug", 2f); witness.SetFloat("_Cull", 0f); witness.SetFloat("_ZWrite", 1f);
+            witness.SetFloat("_SrcBlend", 1f); witness.SetFloat("_DstBlend", 0f); witness.SetFloat("_AlphaSrcBlend", 1f); witness.SetFloat("_AlphaDstBlend", 0f);
+            var rear = Own(owned, StateQuad(front == 1, .25f));
+            var nearer = Own(owned, StateQuad(front == 1, -.25f));
+            Color witnessColor = new Color(.07f * decodedLookup.r, .9f * decodedLookup.g, .2f * decodedLookup.b, 1f);
+            Color subjectDiffuse = new Color(2f, .375f, 1.25f, .5f);
+            diffuse.SetPixels(Enumerable.Repeat(subjectDiffuse, 4).ToArray()); diffuse.Apply(false, false);
+            material.SetVector("_Color", Vector4.one); material.SetFloat("_ZZZEyeDebug", 0f);
+            Color subjectOutput = new Color(subjectDiffuse.r * decodedLookup.r * .5f, subjectDiffuse.g * decodedLookup.g * .5f,
+                subjectDiffuse.b * decodedLookup.b * .5f, .5f);
+            foreach (int writes in new[] { 0, 1 })
+            foreach (bool rearWitness in new[] { true, false })
+            {
+                material.SetFloat("_ZWrite", writes);
+                var pixels = Draw(camera, windings[front], material, pass, probeBackground,
+                    rearWitness ? rear : nearer, witness, pass, true);
+                Color expected = writes == 1 && rearWitness ? BlendOverNativeState(subjectOutput, probeBackground) : witnessColor;
+                CompareCenter(report, "eye-depth-write-" + writes + (rearWitness ? "-rear-witness" : "-front-witness"), 0, pixels, expected);
+                report.depthWriteControls++;
+            }
+            material.SetFloat("_ZWrite", 0f);
+        }
+        static Texture2D FloatTexture(int width, int height, Color color)
+        {
+            var texture = new Texture2D(width, height, TextureFormat.RGBAFloat, false, true) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            texture.SetPixels(Enumerable.Repeat(color, width * height).ToArray()); texture.Apply(false, false); return texture;
+        }
+        static Color DecodedSolidLookup(Color32 value) => new Color(value.r / 255f * 2f, value.g / 255f * 2f, value.b / 255f * 2f, value.a / 255f);
+        static Color BlendOverNativeState(Color source, Color destination) => new Color(source.r + destination.r * (1f - source.a),
+            source.g + destination.g * (1f - source.a), source.b + destination.b * (1f - source.a), source.a * (1f - destination.a) + destination.a);
+        static Mesh StateQuad(bool reverse, float z)
+        {
+            var mesh = Quad(-.75f, .75f, -.75f, .75f, .001f);
+            var vertices = mesh.vertices; for (int i = 0; i < vertices.Length; i++) vertices[i].z = z; mesh.vertices = vertices;
+            if (reverse) mesh.triangles = new[] { 0, 2, 1, 0, 3, 2 };
+            mesh.RecalculateBounds(); return mesh;
+        }
+        static void CompareCenter(Report report, string fixture, int mode, Color[] pixels, Color expected)
+        {
+            var result = new Result { fixture = fixture, debugMode = mode };
+            for (int y = Size / 4; y < Size * 3 / 4; y += 2) for (int x = Size / 4; x < Size * 3 / 4; x += 2)
+                Compare(result, pixels[y * Size + x], expected);
+            Finish(result, report);
         }
         static float[] QuantizationCases()
         {
@@ -294,20 +456,33 @@ namespace HoShader.ZZZPreview
             float y = ((c.y - a.y) * (p.x - c.x) + (a.x - c.x) * (p.y - c.y)) / denominator;
             return new Vector3(x, y, 1f - x - y);
         }
-        static Color[] Draw(Camera camera, Mesh mesh, Material material, int pass)
+        static Color[] Draw(Camera camera, Mesh mesh, Material material, int pass,
+            Color? clear = null, Mesh secondMesh = null, Material secondMaterial = null, int secondPass = -1, bool controlledLighting = false)
         {
             var previous = RenderTexture.active;
             var savedView = Shader.GetGlobalMatrix("unity_MatrixV");
             var savedProjection = Shader.GetGlobalMatrix("glstate_matrix_projection");
+            var savedLightPosition = Shader.GetGlobalVector("_MainLightPosition");
+            var savedLightColor = Shader.GetGlobalVector("_MainLightColor");
+            var savedLightData = Shader.GetGlobalVector("unity_LightData");
+            var keywordStates = ControlledLightingKeywords.Select(Shader.IsKeywordEnabled).ToArray();
             var target = new RenderTexture(Size, Size, 24, RenderTextureFormat.ARGBFloat, RenderTextureReadWrite.Linear) { antiAliasing = 1 };
             var readback = new Texture2D(Size, Size, TextureFormat.RGBAFloat, false, true);
             var commands = new CommandBuffer { name = "ZZZ Eye production VS lookup qualification" };
             try
             {
                 target.Create(); commands.SetRenderTarget(target); commands.SetViewport(new Rect(0, 0, Size, Size));
-                commands.ClearRenderTarget(true, true, Clear);
+                commands.ClearRenderTarget(true, true, clear ?? Clear);
                 commands.SetViewProjectionMatrices(camera.worldToCameraMatrix, camera.projectionMatrix);
+                if (controlledLighting)
+                {
+                    foreach (string keyword in ControlledLightingKeywords) commands.DisableShaderKeyword(keyword);
+                    commands.SetGlobalVector("_MainLightPosition", new Vector4(0f, 0f, 1f, 0f));
+                    commands.SetGlobalVector("_MainLightColor", Vector4.one);
+                    commands.SetGlobalVector("unity_LightData", new Vector4(0f, 0f, 1f, 0f));
+                }
                 commands.DrawMesh(mesh, Matrix4x4.identity, material, 0, pass);
+                if (secondMesh) commands.DrawMesh(secondMesh, Matrix4x4.identity, secondMaterial, 0, secondPass);
                 Graphics.ExecuteCommandBuffer(commands);
                 RenderTexture.active = target;
                 readback.ReadPixels(new Rect(0, 0, Size, Size), 0, 0); readback.Apply(false, false);
@@ -317,6 +492,14 @@ namespace HoShader.ZZZPreview
             {
                 Shader.SetGlobalMatrix("unity_MatrixV", savedView);
                 Shader.SetGlobalMatrix("glstate_matrix_projection", savedProjection);
+                if (controlledLighting)
+                {
+                    Shader.SetGlobalVector("_MainLightPosition", savedLightPosition);
+                    Shader.SetGlobalVector("_MainLightColor", savedLightColor);
+                    Shader.SetGlobalVector("unity_LightData", savedLightData);
+                    for (int i = 0; i < ControlledLightingKeywords.Length; i++)
+                        if (keywordStates[i]) Shader.EnableKeyword(ControlledLightingKeywords[i]); else Shader.DisableKeyword(ControlledLightingKeywords[i]);
+                }
                 RenderTexture.active = previous; commands.Release(); target.Release();
                 UnityEngine.Object.DestroyImmediate(readback); UnityEngine.Object.DestroyImmediate(target);
             }

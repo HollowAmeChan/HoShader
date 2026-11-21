@@ -17,10 +17,12 @@ namespace HoShader.ZZZPreview
             ZZZFaceEyeSurfaceChecks.Run();
             ZZZStandardCompositionChecks.Run();
             ZZZFaceLightingChecks.Run();
+            ZZZEyeLightingChecks.Run();
             ZZZOutlineChecks.Run();
             ZZZMaterialSurfaceRenderChecks.Run();
             ZZZEyeLookupRenderChecks.Run();
             ZZZLocalMaterialRenderChecks.Run();
+            ZZZStandardForwardRenderChecks.Run();
             Debug.Log("ZZZ_MATERIAL_VALIDATION passed installed Standard surface qualification; zero Renderer Features.");
         }
     }

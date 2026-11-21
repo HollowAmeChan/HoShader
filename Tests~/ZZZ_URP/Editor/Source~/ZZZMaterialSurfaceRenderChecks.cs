@@ -104,8 +104,16 @@ namespace HoShader.ZZZPreview
                         "excludedStandardRole:" + role, "This exact Face/Eye/Eyebrows/HairShadow source material is present and its Standard input flag is zero.");
                 }
                 foreach (var material in clones.Values)
+                {
                     Require(report, material.GetFloat("_ZZZOverlayAvailable") == 0f,
                         "nativeOverlayUnavailable:" + material.name, "No default texture or synthetic test marks the unresolved native overlay producer available.");
+                    Require(report, material.GetFloat("_ZZZStandardValueMode") == 0f
+                        && material.GetFloat("_ZZZStandardProvidedMask") == 0f && material.GetFloat("_ZZZStandardQualifiedMask") == 0f
+                        && material.GetFloat("_ZZZStandardPostColorAvailable") == 0f && material.GetFloat("_ZZZStandardHairHeadProvided") == 0f
+                        && material.GetFloat("_ZZZStandardHairHeadQualified") == 0f,
+                        "suppliedSourceDefaultsUnavailable:" + material.name,
+                        "The scene builder leaves explicit source mode off and all supplied/qualified/post-color/Hair-head availability values zero.");
+                }
                 var eyeMaterial = clones.Single(pair => pair.Key.name == "MAT_XiaoZhao_Eye__-8610434631538594152").Value;
                 var eyeLookup = eyeMaterial.GetTexture("_EyeColorMap") as Texture2D;
                 var eyeSource = JsonUtility.FromJson<SourceShader>(File.ReadAllText(

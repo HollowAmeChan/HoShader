@@ -150,3 +150,5 @@ Finite-domain limits are recorded in each report. Pure arithmetic qualification
 does not qualify native resource producers, actual outline draw ordering, the
 remaining Eye final-lighting chain, arbitrary material variants or full-frame
 color parity. These remain separate work, with unavailable interfaces retained.
+Batch 04's [actual Standard Forward and complete Eye color chain](SuppliedForwardAndEye.md)
+extends this historical baseline; its supplied calculations still do not qualify native producers.

@@ -1,0 +1,71 @@
+#pragma kernel ValidateEyeLighting
+#include "Packages/com.hoshader.zzz-urp/Runtime/Shaders/Character/Includes/ZZZEyeLighting.hlsl"
+
+struct EyeLightingInput
+{
+    float4 entity, middle, objectX, objectY, worldToObjectX, worldToObjectY, worldToObjectZ, anglePair;
+    float4 diffuse, outline0, outline1, outline2, view, head0, head1, head2, material, map;
+    float4 normal, interpolatedNormal, light, actor, shadow, shadowOther, lightColor;
+    float4 palette0, palette1, palette2, palette3, palette4, palette5;
+    float4 ambient, additional, indirect, finalParameters, overrideColor, control;
+    float4 lookup, fogLight;
+    float4 fog171, fog172, fog173, fog174, fog175, fog176, fog177, fog178;
+    float4 fog179, fog180, fog181, fog182, fog183, fog184, fog185, fog186;
+};
+struct EyeLightingOutput
+{
+    float4 target0, target1, target2, target3, albedo, lighting, straight, metadata, fogT, fogS;
+};
+StructuredBuffer<EyeLightingInput> _EyeLightingInputs;
+RWStructuredBuffer<EyeLightingOutput> _EyeLightingOutputs;
+uint _EyeLightingCount;
+
+[numthreads(64, 1, 1)]
+void ValidateEyeLighting(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= _EyeLightingCount) return;
+    EyeLightingInput a = _EyeLightingInputs[id.x];
+    ZZZEyeMaterialInputs material = (ZZZEyeMaterialInputs)0;
+    material.diagnosticDiffuse = a.outline2;
+    material.tintedPostOverlayDiffuse = a.diffuse;
+    material.interpolatedVertexLookup = a.lookup;
+    material.lightmap.threshold = a.map.x; material.lightmap.lighting = a.map.y;
+    material.lightmap.blend = a.map.z; material.lightmap.noseMask = a.map.w;
+    material.signedLightAngle = a.anglePair.w; material.vertexReceiver = a.actor.w;
+    material.interpolatedNormal = a.normal.xyz; material.positionWS = a.middle.xyz;
+    material.materialColorAlpha = a.material.w; material.smoothness = a.material.x;
+    material.shallowColor = a.outline0.rgb; material.shadowColor = a.outline1.rgb;
+    material.fadeByZ = a.shadowOther.w; material.receiveShadows = a.material.z;
+    material.decolorizationContrast = a.finalParameters.zw; material.overrideAmount = a.control.x;
+    material.overrideColor = a.overrideColor;
+    ZZZEyeCompositionSources sources = (ZZZEyeCompositionSources)0;
+    sources.availableMask = (uint)a.control.z;
+    sources.cameraPosition = a.objectX.xyz; sources.actorPosition = a.entity.xyz; sources.actorRadius = a.entity.w;
+    sources.actorColor = a.lightColor.rgb; sources.actor16W = a.view.w;
+    sources.actor28 = a.actor.x; sources.actor32 = a.actor.y; sources.actor52 = a.actor.z;
+    sources.actorAmbientOther = a.indirect.rgb; sources.avatarColor = float4(a.objectY.rgb, a.shadow.y);
+    sources.entityY = a.shadow.x; sources.packedParams0W = a.lightColor.w;
+    sources.gradientShape = a.head0; sources.gradientColor = a.head1;
+    sources.palette.shallow = a.palette0.rgb; sources.palette.shallowFade = a.palette1.rgb;
+    sources.palette.shadow = a.palette2.rgb; sources.palette.shadowFade = a.palette3.rgb;
+    sources.palette.front = a.palette4.rgb; sources.palette.sss = a.palette5.rgb;
+    sources.characterAmbient = a.ambient.rgb; sources.vertexAdditionalLight = a.additional.rgb;
+    sources.tonemapRange = a.finalParameters.xy; sources.blackCanvas = a.control.y;
+    sources.mainShadowsOn = a.shadowOther.z; sources.sampledMainVisibility = a.shadow.w;
+    sources.perObjectDelta = a.shadowOther.x - 1.0; sources.perObjectEnabled = a.shadow.z;
+    sources.fogMainLightDirection = a.fogLight.xyz; sources.fogMainLightColorAlpha = a.fogLight.w;
+    sources.fog.row171 = a.fog171; sources.fog.row172 = a.fog172; sources.fog.row173 = a.fog173; sources.fog.row174 = a.fog174;
+    sources.fog.row175 = a.fog175; sources.fog.row176 = a.fog176; sources.fog.row177 = a.fog177; sources.fog.row178 = a.fog178;
+    sources.fog.row179 = a.fog179; sources.fog.row180 = a.fog180; sources.fog.row181 = a.fog181; sources.fog.row182 = a.fog182;
+    sources.fog.row183 = a.fog183; sources.fog.row184 = a.fog184; sources.fog.row185 = a.fog185; sources.fog.row186 = a.fog186;
+    sources.fog.weatherSaturation = a.control.w;
+    ZZZEyeMaterialResult value = ZZZEvaluateEyeMaterial(material, sources);
+    ZZZEyeFogResult fog = ZZZEvaluateEyeFog(material.positionWS, sources.cameraPosition,
+        sources.fogMainLightDirection, sources.fogMainLightColorAlpha, sources.fog);
+    EyeLightingOutput result;
+    result.target0 = value.target0; result.target1 = value.target1; result.target2 = value.target2; result.target3 = value.target3;
+    result.albedo = float4(value.albedo, 0); result.lighting = float4(value.composedLight, 0);
+    result.straight = float4(value.straightColor, 0); result.metadata = float4((float)value.missingInputs, 0, 0, 0);
+    result.fogT = float4(fog.transmission, (float)fog.valid); result.fogS = float4(fog.scattering, 0);
+    _EyeLightingOutputs[id.x] = result;
+}
