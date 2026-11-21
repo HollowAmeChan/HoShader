@@ -8,4 +8,4 @@
 
 静态抓帧 mesh 通过 `WuwaCapturedPoseBinding` 绑定到 SMR 时会清空 `rootBone/bones` 并使用单位变换；否则 FBX 的 `Suoming_Body` X=-90° 会再次作用到已烘焙的 Y-up 网格。恢复 canonical 动画时完整还原原始 mesh、骨骼和节点变换。
 
-当前状态：S/R/P validated；A 只覆盖已验证的 stream layout；I 通过菜单和生成 asset；P0 已用两份静态 pose 接入固定相机渲染。运行合同见 `D:\\WUWA_unpack\\work\\viewer-validation\\p0-capture-comparison.json`，draw197 资源快照清单见 `p0-reference-manifest.json`。由于主要参考是 JPEG，V/A 数值状态仍为 `approximate-only`；下一实验是固定 fullbody camera 下建立每个 surface writer 的可配准 normal/shadow/subsurface/base 对照。
+当前状态：S/R/P validated；A 只覆盖已验证的 stream layout；I 通过菜单和生成 asset；P0 已用两份静态 pose 接入固定相机渲染。运行合同见 `D:\\WUWA_unpack\\work\\viewer-validation\\p0-capture-comparison.json`，draw197 资源快照清单见 `p0-reference-manifest.json`。manifest 分别记录 fullbody consumer `1bf99472af1427ba/5da634325e406e1a` 和 closeup consumer `f6743d3285320348/f2325ad189ffb800`；closeup 当前只有稀疏输入证据。由于主要参考是 JPEG，V/A 数值状态仍为 `approximate-only`；下一实验是固定 fullbody camera 下建立每个 surface writer 的可配准 normal/shadow/subsurface/base 对照。

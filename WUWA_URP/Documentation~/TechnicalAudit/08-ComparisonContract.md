@@ -35,7 +35,7 @@ WWMI references are under `D:\\WUWA_unpack\\captures\\unknown\\20261120-characte
 
 The importer applies each draw's skinning CB and available VB6 deformation, keeps the already component-local VB0 basis, and converts UE component coordinates to Unity local with `A=(-x,z,y)`. The cb2 Rz92 rotation belongs to the native world/camera path and is not applied to the baked static mesh. Render with the matching reference camera, full 1920×1080 viewport and no UI reservation/crop. Log mesh asset SHA256, camera position/forward/up/FOV/aspect, Unity version, URP version, graphics API, color space, render target format, and material payload hashes. Do not use the animated canonical mesh for capture-pose parity.
 
-Closeup is a pose/camera asset reference, but its consumer shader evidence is incomplete. Until closeup's writer/consumer hashes and equations are matched, closeup renders are **geometry/camera checks only**, not P1 material pass results.
+Closeup has a distinct draw197 consumer identity (`VS f6743d3285320348`, `PS f2325ad189ffb800`) and an `o0` JPEG snapshot, while its draw197 MRT input set is sparse (only `ps-t0` DDS is present in this export). Until that writer/consumer pair and its missing MRT inputs are matched, closeup renders remain **geometry/camera checks only**, not P1 material pass results. `p0_reference_manifest.py` records both fullbody and closeup consumer identities separately.
 
 ## Channel mapping
 

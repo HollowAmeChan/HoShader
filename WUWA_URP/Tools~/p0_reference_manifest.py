@@ -81,6 +81,37 @@ def resource(capture: Path, stage: str, index: int, draw: int = 197) -> dict:
     }
 
 
+def identity(path: Path) -> dict:
+    match = re.search(r"-vs=(?P<vs>[0-9a-f]+)-ps=(?P<ps>[0-9a-f]+)", path.name)
+    return {"vs": match.group("vs"), "ps": match.group("ps")} if match else {}
+
+
+def consumer_outputs(capture: Path, draw: int = 197) -> list[dict]:
+    outputs = []
+    for path in sorted(capture.glob(f"{draw:06}-o*=*")):
+        suffix = path.suffix.lower()
+        outputs.append({
+            "draw": draw,
+            "file": path.name,
+            "path": str(path),
+            "output": re.search(rf"^{draw:06}-o(\d+)", path.name).group(1),
+            "available": True,
+            "encoding": "jpeg-lossy" if suffix in (".jpg", ".jpeg") else ("dds" if suffix == ".dds" else suffix.lstrip(".")),
+            "dimensions": dimensions(path),
+            "bytes": path.stat().st_size,
+            "sha256": sha256(path),
+            "identity": identity(path),
+        })
+    return outputs
+
+
+def consumer_identity(outputs: list[dict]) -> dict:
+    if not outputs:
+        return {}
+    identities = [item.get("identity", {}) for item in outputs if item.get("identity")]
+    return {"draw": outputs[0]["draw"], **(identities[0] if identities else {})}
+
+
 def main() -> int:
     output = {
         "schema": "hoshader.wuwa.p0-reference.v1",
@@ -88,16 +119,24 @@ def main() -> int:
         "scope": "P0 draw197 resource snapshots and seven material identity mapping",
         "build": "3.8.0-resource3.8.12",
         "consumer": {"draw": 197, "vs": "1bf99472af1427ba", "ps": "5da634325e406e1a"},
+        "consumers": {},
         "slots": [{"name": name, "fullbodyDraw": full, "closeupDraw": close, "ps": ps} for name, (full, close, ps) in SLOTS.items()],
         "captures": {},
         "limitations": [
             "FrameAnalysis exports the primary consumer inputs as JPEG snapshots; they are not lossless float MRTs.",
-            "No file matching draw197-o0 was found in the inspected capture; final consumer output is unavailable here.",
-            "Closeup material parity remains unknown until matching consumer shader code is recovered.",
+            "Consumer output snapshots are JPEG/DDS exports, not lossless float MRTs.",
+            "Closeup has a distinct draw197 consumer identity; its material parity remains unknown until the matching writer/consumer equations are recovered.",
         ],
     }
     for name, capture in CAPTURES.items():
-        output["captures"][name] = {"folder": str(capture), "resources": [resource(capture, "t", i) for i in (1, 2, 6, 8)]}
+        outputs = consumer_outputs(capture)
+        output["captures"][name] = {
+            "folder": str(capture),
+            "consumer": consumer_identity(outputs),
+            "resources": [resource(capture, "t", i) for i in (0, 1, 2, 6, 8)],
+            "outputs": outputs,
+        }
+        output["consumers"][name] = consumer_identity(outputs)
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(output, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"wrote {OUT}")
