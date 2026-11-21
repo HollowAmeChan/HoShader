@@ -33,7 +33,19 @@ public static class WuwaP1AccumulatedRenderCheck
     [MenuItem("HoShader/WUWA/Render P1 Accumulated Materials")]
     public static void Run()
     {
-        const string failure = Reports + "/p1-accumulated-failure.txt";
+        RunVariant(false);
+    }
+
+    [MenuItem("HoShader/WUWA/Render P1 Accumulated Closeup Materials")]
+    public static void RunCloseup()
+    {
+        RunVariant(true);
+    }
+
+    static void RunVariant(bool closeup)
+    {
+        var variant = closeup ? "closeup" : "fullbody";
+        var failure = Reports + "/p1-" + variant + "-accumulated-failure.txt";
         try
         {
             Directory.CreateDirectory(Reports);
@@ -61,10 +73,10 @@ public static class WuwaP1AccumulatedRenderCheck
             try
             {
                 WuwaNativeMaterialImport.ConfigureViewer(viewer);
-                WuwaCapturedPoseBinding.ApplyStatic(renderer, WuwaCapturedPoseImport.Import(false));
+                WuwaCapturedPoseBinding.ApplyStatic(renderer, WuwaCapturedPoseImport.Import(closeup));
                 renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 renderer.receiveShadows = false;
-                WuwaCapturedPoseImport.ApplyCamera(camera, false);
+                WuwaCapturedPoseImport.ApplyCamera(camera, closeup);
                 camera.rect = new Rect(0, 0, 1, 1);
                 camera.pixelRect = new Rect(0, 0, 1920, 1080);
                 clones = renderer.sharedMaterials.Select(source => new Material(source) { name = source.name + " (P1 accumulated clone)" }).ToArray();
@@ -75,7 +87,7 @@ public static class WuwaP1AccumulatedRenderCheck
                 binder.ApplyNow();
 
                 foreach (var material in clones) material.SetFloat("_RecoveredDebug", 7);
-                var background = WuwaNativeRenderCheck.Render(camera, "p1-fullbody-accumulated-background");
+                var background = WuwaNativeRenderCheck.Render(camera, "p1-" + variant + "-accumulated-background");
                 var reports = new List<SlotReport>();
                 for (var order = 0; order < NativeOrder.Length; order++)
                 {
@@ -87,17 +99,17 @@ public static class WuwaP1AccumulatedRenderCheck
                         for (var i = 0; i < clones.Length; i++)
                             clones[i].SetFloat("_RecoveredDebug", prefix.Contains(i) ? mode.mode : 7);
                         paths.Add(WuwaNativeRenderCheck.Render(camera,
-                            "p1-fullbody-" + Slots[slot] + "-" + mode.name + "-accumulated"));
+                            "p1-" + variant + "-" + Slots[slot] + "-" + mode.name + "-accumulated"));
                     }
                     reports.Add(new SlotReport {
                         slot = Slots[slot], draw = new[] { 134, 133, 129, 136, 137, 128, 127 }[slot],
                         nativeOrder = order, images = paths.ToArray()
                     });
                 }
-                File.WriteAllText(Reports + "/p1-accumulated-materials.json", JsonUtility.ToJson(new Report {
+                File.WriteAllText(Reports + "/p1-" + variant + "-accumulated-materials.json", JsonUtility.ToJson(new Report {
                     passed = true,
                     status = "approximate-only",
-                    scope = "native fullbody draw-order accumulation; Unity ForwardRecovered debug intermediates",
+                    scope = "native " + variant + " draw-order accumulation; Unity ForwardRecovered debug intermediates",
                     background = background,
                     slots = reports.ToArray()
                 }, true));

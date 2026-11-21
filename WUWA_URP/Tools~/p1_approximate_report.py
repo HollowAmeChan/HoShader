@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 from pathlib import Path
 
@@ -18,8 +19,18 @@ from PIL import Image
 RAW = Path(r"D:\WUWA_unpack\captures\unknown\20261120-character-preview\raw")
 REPORTS = Path(r"D:\WUWA_unpack\work\viewer-validation")
 FULL = RAW / "FrameAnalysis-2026-11-20-132248-锁暝1"
-SLOTS = [("Bangs", 134), ("Hair", 133), ("Face", 129), ("Up", 136), ("Down", 137), ("Cloth", 128), ("Eye", 127)]
-DRAW_ORDER = [127, 128, 129, 133, 134, 136, 137]
+VARIANT = os.environ.get("HOSHADER_WUWA_P1_VARIANT", "fullbody")
+CAPTURE_NAMES = {
+    "fullbody": "FrameAnalysis-2026-11-20-132248-锁暝1",
+    "closeup": "FrameAnalysis-2026-11-20-132456-锁暝2",
+}
+FULL = RAW / CAPTURE_NAMES[VARIANT]
+SLOT_DRAWS = {
+    "fullbody": {"Bangs": 134, "Hair": 133, "Face": 129, "Up": 136, "Down": 137, "Cloth": 128, "Eye": 127},
+    "closeup": {"Bangs": 27, "Hair": 26, "Face": 22, "Up": 29, "Down": 30, "Cloth": 21, "Eye": 19},
+}
+SLOTS = list(SLOT_DRAWS[VARIANT].items())
+DRAW_ORDER = [SLOT_DRAWS[VARIANT][slot] for slot in ("Eye", "Cloth", "Face", "Hair", "Bangs", "Up", "Down")]
 CHANNELS = [
     ("o1.normal", "normal", 1, "native view normal / Unity native-direction diagnostic"),
     ("o1.shadow", "shadow", 1, "native MRT1 material shadow / Unity scalar shadow diagnostic"),
@@ -31,7 +42,8 @@ REPO = Path(__file__).resolve().parents[2]
 UNITY_PROJECT = REPO / "Tests~" / "WUWA_URP" / "UnityProject"
 P0_REPORT = REPORTS / "p0-capture-comparison.json"
 P0_MANIFEST = REPORTS / "p0-reference-manifest.json"
-P1_ACCUMULATED = REPORTS / "p1-accumulated-materials.json"
+P1_ACCUMULATED = REPORTS / f"p1-{VARIANT}-accumulated-materials.json"
+OUTPUT_REPORT = REPORTS / ("p1-approximate-material-report.json" if VARIANT == "fullbody" else f"p1-{VARIANT}-approximate-material-report.json")
 
 
 def file_for(draw: int, output: str) -> Path | None:
@@ -117,8 +129,8 @@ def channel_records(slot: str, draw: int, mask: np.ndarray) -> list[dict]:
     result = []
     for name, candidate_suffix, native_output, semantics in CHANNELS:
         reference_path = file_for(draw, native_output)
-        accumulated_path = REPORTS / f"p1-fullbody-{slot}-{candidate_suffix}-accumulated.png"
-        isolated_path = REPORTS / f"p1-fullbody-{slot}-{candidate_suffix}.png"
+        accumulated_path = REPORTS / f"p1-{VARIANT}-{slot}-{candidate_suffix}-accumulated.png"
+        isolated_path = REPORTS / f"p1-{VARIANT}-{slot}-{candidate_suffix}.png"
         candidate_path = accumulated_path if accumulated_path.exists() else isolated_path
         record = {
             "name": name,
@@ -156,12 +168,13 @@ def load_json(path: Path) -> dict:
 def build_contract() -> dict:
     comparison = load_json(P0_REPORT)
     reference = load_json(P0_MANIFEST)
-    fullbody = next((item for item in comparison.get("captures", []) if item.get("name") == "fullbody"), {})
-    mesh_asset = fullbody.get("meshAsset", "")
-    mesh_path = UNITY_PROJECT / mesh_asset if mesh_asset else UNITY_PROJECT / "Assets/WuwaPreview/Geometry/Suoming_CapturedFullbody.asset"
-    camera = dict(fullbody.get("camera", {}))
+    capture = next((item for item in comparison.get("captures", []) if item.get("name") == VARIANT), {})
+    mesh_asset = capture.get("meshAsset", "")
+    default_mesh = "Suoming_CapturedCloseup.asset" if VARIANT == "closeup" else "Suoming_CapturedFullbody.asset"
+    mesh_path = UNITY_PROJECT / mesh_asset if mesh_asset else UNITY_PROJECT / "Assets/WuwaPreview/Geometry/" / default_mesh
+    camera = dict(capture.get("camera", {}))
     camera["viewport"] = [1920, 1080]
-    consumer = reference.get("consumer", {})
+    consumer = reference.get("captures", {}).get(VARIANT, {}).get("consumer", reference.get("consumer", {}))
     slots = reference.get("slots", [])
     return {
         "schema": "hoshader.wuwa.compare.v1",
@@ -169,8 +182,8 @@ def build_contract() -> dict:
         "scope": "P1-material",
         "identity": {
             "build": reference.get("build", "3.8.0-resource3.8.12"),
-            "capture": "FrameAnalysis-2026-11-20-132248-锁暝1",
-            "variant": "fullbody",
+            "capture": CAPTURE_NAMES[VARIANT],
+            "variant": VARIANT,
             "consumer": consumer,
             "materialMapping": slots,
         },
@@ -202,12 +215,16 @@ def build_contract() -> dict:
 
 
 def main() -> None:
-    background_path = REPORTS / "p1-fullbody-background.png"
+    background_path = REPORTS / f"p1-{VARIANT}-accumulated-background.png"
+    if not background_path.exists():
+        background_path = REPORTS / f"p1-{VARIANT}-background.png"
     background = image(background_path) if background_path.exists() else None
     records = []
     for slot, draw in SLOTS:
         o1, o3 = file_for(draw, 1), file_for(draw, 3)
-        candidate_path = REPORTS / ("p1-fullbody-" + slot + "-material.png")
+        accumulated_candidate = REPORTS / (f"p1-{VARIANT}-" + slot + "-material-accumulated.png")
+        isolated_candidate = REPORTS / (f"p1-{VARIANT}-" + slot + "-material.png")
+        candidate_path = accumulated_candidate if accumulated_candidate.exists() else isolated_candidate
         if not o1 or not o3:
             records.append({"slot": slot, "draw": draw, "status": "reference-missing"})
             continue
@@ -222,8 +239,8 @@ def main() -> None:
         mask = np.max(normal, axis=2) > 2
         mask[0, :] = mask[-1, :] = mask[:, 0] = mask[:, -1] = False
         candidate_mask = None
-        normal_accumulated_path = REPORTS / ("p1-fullbody-" + slot + "-normal-accumulated.png")
-        normal_path = normal_accumulated_path if normal_accumulated_path.exists() else REPORTS / ("p1-fullbody-" + slot + "-normal.png")
+        normal_accumulated_path = REPORTS / (f"p1-{VARIANT}-" + slot + "-normal-accumulated.png")
+        normal_path = normal_accumulated_path if normal_accumulated_path.exists() else REPORTS / (f"p1-{VARIANT}-" + slot + "-normal.png")
         if background is not None and normal_path.exists():
             candidate_normal = image(normal_path)
             candidate_mask = np.linalg.norm(candidate_normal - background, axis=2) > 18
@@ -249,13 +266,13 @@ def main() -> None:
     output = {
         "schema": "hoshader.wuwa.p1-approximate.v1",
         "status": "approximate-only",
-        "scope": "fullbody material MRT JPEG snapshots vs locked Unity material intermediate",
+            "scope": f"{VARIANT} material MRT JPEG snapshots vs locked Unity material intermediate",
         "contract": build_contract(),
         "candidate": {"scope": "isolated material slot outputs"},
         "records": records,
         "limitations": ["This report ranks differences only. It is not lossless parity and does not validate closeup consumer equations."],
     }
-    path = REPORTS / "p1-approximate-material-report.json"
+    path = OUTPUT_REPORT
     path.write_text(json.dumps(output, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(path)
 
