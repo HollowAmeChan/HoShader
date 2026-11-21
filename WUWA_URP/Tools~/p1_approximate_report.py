@@ -19,6 +19,13 @@ RAW = Path(r"D:\WUWA_unpack\captures\unknown\20261120-character-preview\raw")
 REPORTS = Path(r"D:\WUWA_unpack\work\viewer-validation")
 FULL = RAW / "FrameAnalysis-2026-11-20-132248-锁暝1"
 SLOTS = [("Bangs", 134), ("Hair", 133), ("Face", 129), ("Up", 136), ("Down", 137), ("Cloth", 128), ("Eye", 127)]
+CHANNELS = [
+    ("o1.normal", "normal", 1, "native view normal / Unity native-direction diagnostic"),
+    ("o1.shadow", "shadow", 1, "native MRT1 material shadow / Unity scalar shadow diagnostic"),
+    ("o2.subsurface", "subsurface", 2, "native sqrt-encoded subsurface / Forward pre-sqrt diagnostic"),
+    ("o3.baseColor", "material", 3, "native MRT3 material response / Forward material diagnostic"),
+    ("o6.ramp", "ramp", 6, "native packed classification / Forward ramp-UV diagnostic"),
+]
 REPO = Path(__file__).resolve().parents[2]
 UNITY_PROJECT = REPO / "Tests~" / "WUWA_URP" / "UnityProject"
 P0_REPORT = REPORTS / "p0-capture-comparison.json"
@@ -81,6 +88,31 @@ def native_identity(path: Path) -> dict:
         "ps": match.group("ps"),
         "output": "o" + match.group("output") if match.group("output") else None,
     }
+
+
+def channel_records(slot: str, draw: int, mask: np.ndarray) -> list[dict]:
+    result = []
+    for name, candidate_suffix, native_output, semantics in CHANNELS:
+        reference_path = file_for(draw, native_output)
+        candidate_path = REPORTS / f"p1-fullbody-{slot}-{candidate_suffix}.png"
+        record = {
+            "name": name,
+            "semantics": semantics,
+            "status": "approximate-only",
+            "candidate": artifact(candidate_path, "png-display-from-linear-exr"),
+            "reference": dict(artifact(reference_path, "jpeg-lossy") if reference_path else {"available": False}),
+            "limitations": [
+                "candidate is a debug view, not a lossless native MRT encoding",
+                "native reference is JPEG and channel transfer/packing is not fully invertible",
+            ],
+        }
+        if reference_path and candidate_path.exists():
+            reference = image(reference_path)
+            candidate = image(candidate_path)
+            record["comparison"] = stats(reference, candidate, mask)
+            record["reference"]["native"] = native_identity(reference_path)
+        result.append(record)
+    return result
 
 
 def load_json(path: Path) -> dict:
@@ -178,6 +210,7 @@ def main() -> None:
             "mask": dict(artifact(o1, "jpeg-lossy"), source="native MRT1 snapshot", pixels=int(mask.sum()), native=native_identity(o1)),
             "registration": {"candidateMask": str(normal_path), "maskIou": intersection / union if union else None, "nativePixels": int(mask.sum()), "candidatePixels": int(candidate_mask.sum()) if candidate_mask is not None else None},
             "comparison": stats(reference, candidate, mask),
+            "channels": channel_records(slot, draw, mask),
             "limitations": ["candidate is combined Unity material debug output", "JPEG transfer/quantization is not a float MRT contract"],
         })
     output = {

@@ -98,7 +98,7 @@ Store one JSON manifest per run under the ignored local report directory, plus i
 
 The sample's zero values are placeholders, not results. Do not store guessed values. `status` is derived from the weakest applicable gate and must not be manually promoted by an attractive screenshot.
 
-`p1_approximate_report.py` now embeds the same contract for each run: the locked fullbody camera/viewport, baked mesh SHA256, P0 comparison and P0 reference-manifest SHA256, native VS/PS/output identity, and candidate/reference dimensions and SHA256. Missing artifacts remain `available: false`; the report stays `approximate-only` when the native source is JPEG.
+`p1_approximate_report.py` now embeds the same contract for each run: the locked fullbody camera/viewport, baked mesh SHA256, P0 comparison and P0 reference-manifest SHA256, native VS/PS/output identity, and candidate/reference dimensions and SHA256. Each slot also records approximate channel entries for `o1.normal`, `o1.shadow`, `o2.subsurface`, `o3.baseColor` and `o6.ramp`; these entries retain their native output identity and debug-view hashes while explicitly remaining approximate. Missing artifacts remain `available: false`; the report stays `approximate-only` when the native source is JPEG.
 
 ## Current next step
 
