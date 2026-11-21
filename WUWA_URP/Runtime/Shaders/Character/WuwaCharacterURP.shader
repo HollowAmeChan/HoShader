@@ -128,6 +128,11 @@ Shader "HoShader/WutheringWaves/URP/Character/ForwardRecovered"
                 // conventional Unity UVs; undo it for native material equations.
                 float3 bWS = -cross(nWS, tWS) * input.tangentWS.w;
                 float3 n = WuwaUnityToNativeDirection(nWS);
+                // MRT1.o1.xy is written from the interpolated vertex normal
+                // before Body's packed tangent normal modifies the material
+                // shading normal. Keep this source separate for the debug
+                // contract; Body's s.normal remains the lighting normal.
+                float3 o1Normal = n;
                 float3 t = WuwaUnityToNativeDirection(tWS);
                 float3 b = WuwaUnityToNativeDirection(bWS);
                 float3 vWS = GetWorldSpaceNormalizeViewDir(input.positionWS);
@@ -203,7 +208,7 @@ Shader "HoShader/WutheringWaves/URP/Character/ForwardRecovered"
                 if (_RecoveredDebug == 2) color = sqrt(saturate(data.subsurfaceColor));
                 if (_RecoveredDebug == 3) color = data.materialShadow.xxx;
                 if (_RecoveredDebug == 4)
-                    color = float3(NativeOctaNormal(n), data.materialShadow);
+                    color = float3(NativeOctaNormal(o1Normal), data.materialShadow);
                 if (_RecoveredDebug == 5) color = pbrDiagnostic;
                 if (_RecoveredDebug == 6)
                     // Captured dry path writes o6.rgb=(ToonRimWidth,240/255,0);

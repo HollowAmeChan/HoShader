@@ -262,6 +262,8 @@ def build_contract() -> dict:
                 "Tests~/WUWA_URP/UnityProject/Packages/packages-lock.json",
                 "Tests~/WUWA_URP/Editor/WuwaNativeRenderCheck.cs",
             ],
+            "o1NormalSource": "interpolated mesh vertex normal in native component basis; Body packed tangent normal is a separate lighting input",
+            "displayMetricNote": "normalAngularError decodes 8-bit display PNG/JPEG values after normalization; it is diagnostic-only until native linear float MRT is available",
         },
         "referenceManifest": artifact(P0_MANIFEST, "json"),
         "p0Comparison": artifact(P0_REPORT, "json"),
@@ -269,6 +271,7 @@ def build_contract() -> dict:
         "limitations": [
             "Native o1/o3 references are JPEG snapshots; this contract is approximate-only.",
             "The P0 comparison artifact records camera and render paths but does not prove final-frame parity.",
+            "PNG/JPEG octa-normal metrics are not a lossless float gate; use the saved linear EXR for candidate inspection and require a native linear reference before promotion.",
         ],
     }
 
