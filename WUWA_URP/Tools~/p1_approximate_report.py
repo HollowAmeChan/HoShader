@@ -32,7 +32,7 @@ SLOT_DRAWS = {
 SLOTS = list(SLOT_DRAWS[VARIANT].items())
 DRAW_ORDER = [SLOT_DRAWS[VARIANT][slot] for slot in ("Eye", "Cloth", "Face", "Hair", "Bangs", "Up", "Down")]
 CHANNELS = [
-    ("o1.normal", "normal", 1, "native view normal / Unity native-direction diagnostic"),
+    ("o1.normal", "normal", 1, "native octahedral normal xy / Unity packed MRT1 diagnostic"),
     ("o1.shadow", "shadow", 1, "native MRT1 material shadow / Unity scalar shadow diagnostic"),
     ("o2.subsurface", "subsurface", 2, "native sqrt-encoded subsurface / Forward pre-sqrt diagnostic"),
     ("o3.baseColor", "material", 3, "native MRT3 material response / Forward material diagnostic"),
