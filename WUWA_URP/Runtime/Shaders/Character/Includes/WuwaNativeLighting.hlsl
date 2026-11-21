@@ -52,8 +52,10 @@ float3 WuwaNativeEyeMaterialLight(float4 materialCB[192], float4 lightingCB[64])
 
 // Exact active toon-12 consumer algebra from fullbody PS 5da634325e406e1a,
 // lines 319-413,515,648-659, with captured cb1[290].xy=0 and no local lights.
-// nativeColor is MRT3 RGB. subsurfaceColor is decoded MRT2 RGB squared; it is
-// the material's subsurface/ramp color, not the diffuse MainTex.
+// nativeColor is MRT3 RGB. subsurfaceColor is the decoded value B=(MRT2.rgb)^2;
+// the recovered material helpers already return B before the writer's sqrt.
+// Pass that field directly in Forward. Squaring it again darkens B to B^2.
+// B is the material's subsurface/ramp color, not the diffuse MainTex.
 // encodedShadow is MRT1.z, already containing material shadow and solid factor.
 // shadowMask represents t5.r^2*t5.b^2 (captured preview t5 is white).
 // materialAOWeight is the decoded high nibble of MRT6.w /255; captured=0.

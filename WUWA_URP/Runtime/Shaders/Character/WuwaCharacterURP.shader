@@ -177,10 +177,12 @@ Shader "HoShader/WutheringWaves/URP/Character/ForwardRecovered"
                 float shadowMask = 1.0;
                 if (_WuwaEnableShadow > .5)
                     shadowMask = GetMainLight(TransformWorldToShadowCoord(input.positionWS)).shadowAttenuation;
-                float3 subsurfaceEncodedDecode = saturate(data.subsurfaceColor) * saturate(data.subsurfaceColor);
-                float3 color = WuwaEvaluateNativeToonLighting(data.baseColor, subsurfaceEncodedDecode,
+                // The material helpers return the writer's pre-sqrt color. Native
+                // MRT2 stores sqrt(B), then draw197 squares that sampled encoding;
+                // Forward can pass B directly instead of decoding it a second time.
+                float3 color = WuwaEvaluateNativeToonLighting(data.baseColor, data.subsurfaceColor,
                     data.materialShadow, ao, _AOStrength, shadowMask, float3(0,0,0)) + data.emission;
-                if (_RecoveredDebug > 6.5) color = 0;
+                if (_RecoveredDebug > 6.5) discard;
                 if (_RecoveredDebug == 1) color = data.baseColor;
                 if (_RecoveredDebug == 2) color = data.subsurfaceColor;
                 if (_RecoveredDebug == 3) color = data.materialShadow.xxx;

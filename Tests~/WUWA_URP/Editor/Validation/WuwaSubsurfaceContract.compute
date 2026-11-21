@@ -1,0 +1,25 @@
+#pragma kernel CSMain
+#include "Packages/com.hoshader.wuwa-urp/Runtime/Shaders/Character/Includes/WuwaNativeLighting.hlsl"
+
+StructuredBuffer<float4> _ColorShadow;
+StructuredBuffer<float4> _Subsurface;
+RWStructuredBuffer<float4> _Forward;
+RWStructuredBuffer<float4> _NativeRoundTrip;
+RWStructuredBuffer<float4> _DoubleDecoded;
+uint _Count;
+
+[numthreads(64, 1, 1)]
+void CSMain(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= _Count) return;
+    float4 c = _ColorShadow[id.x];
+    float3 b = _Subsurface[id.x].rgb;
+    // Hair/Face/Body/Eye helpers expose B before writer sqrt encoding.
+    _Forward[id.x] = float4(WuwaEvaluateNativeToonLighting(c.rgb, b,
+        c.a, 1, 0, 1, 0), 1);
+    float3 encoded = sqrt(saturate(b));
+    _NativeRoundTrip[id.x] = float4(WuwaEvaluateNativeToonLighting(c.rgb,
+        encoded * encoded, c.a, 1, 0, 1, 0), 1);
+    _DoubleDecoded[id.x] = float4(WuwaEvaluateNativeToonLighting(c.rgb,
+        b * b, c.a, 1, 0, 1, 0), 1);
+}
