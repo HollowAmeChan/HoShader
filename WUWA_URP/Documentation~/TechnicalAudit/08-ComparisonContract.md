@@ -33,7 +33,7 @@ WWMI references are under `D:\\WUWA_unpack\\captures\\unknown\\20261120-characte
 | Fullbody | `Suoming_CapturedFullbody.asset` | `(-0.662840609, 0.86125, 3.638146162)` | 29.39495336 | 16:9 |
 | Closeup | `Suoming_CapturedCloseup.asset` | `(-0.046966575, 0.66546875, 1.344961455)` | 21.61861009 | 16:9 |
 
-The importer applies each draw's skinning CB and available VB6 deformation, removes the capture component's Rz92 basis, and converts to Unity local coordinates. Render with the matching reference camera, full 1920×1080 viewport and no UI reservation/crop. Log mesh asset SHA256, camera position/forward/up/FOV/aspect, Unity version, URP version, graphics API, color space, render target format, and material payload hashes. Do not use the animated canonical mesh for capture-pose parity.
+The importer applies each draw's skinning CB and available VB6 deformation, keeps the already component-local VB0 basis, and converts UE component coordinates to Unity local with `A=(-x,z,y)`. The cb2 Rz92 rotation belongs to the native world/camera path and is not applied to the baked static mesh. Render with the matching reference camera, full 1920×1080 viewport and no UI reservation/crop. Log mesh asset SHA256, camera position/forward/up/FOV/aspect, Unity version, URP version, graphics API, color space, render target format, and material payload hashes. Do not use the animated canonical mesh for capture-pose parity.
 
 Closeup is a pose/camera asset reference, but its consumer shader evidence is incomplete. Until closeup's writer/consumer hashes and equations are matched, closeup renders are **geometry/camera checks only**, not P1 material pass results.
 

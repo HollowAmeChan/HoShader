@@ -81,7 +81,7 @@ public static class WuwaCapturedPoseImport
     }
     static Vector3 TransformA(Matrix4x4 r, Vector3 native)
     {
-        // A=(-x,z,y), with the capture's actor R removed first.
+        // A=(-x,z,y) converts the already component-local UE basis to Unity.
         var v = r.MultiplyVector(native);
         return new Vector3(-v.x, v.z, v.y) * .01f;
     }
@@ -171,9 +171,10 @@ public static class WuwaCapturedPoseImport
     {
         var folder = closeup ? CloseCapture : FullCapture; var draws = closeup ? CloseDraws : FullDraws; var streams = ReadStreams(folder, draws[0]);
         var vertices = new Vector3[streams.positions.Length]; var normals = new Vector3[vertices.Length]; var tangents = new Vector4[vertices.Length]; var used = new HashSet<int>();
-        var r = Matrix4x4.Rotate(Quaternion.Euler(0, 0, closeup ? 0 : 0));
-        // cb2[0..2] rotation is Rz92; its transpose is the component conversion.
-        r.SetRow(0, new Vector4(-.0348991156f, .9993908405f, 0, 0)); r.SetRow(1, new Vector4(-.9993908405f, -.0348991156f, 0, 0)); r.SetRow(2, new Vector4(0, 0, 1, 0));
+        // The captured VB0 stream is already in the actor's component basis. The
+        // draw cb2 rotation belongs to the native world/camera path and must not
+        // be applied to this baked static mesh a second time.
+        var r = Matrix4x4.identity;
         for (var i = 0; i < draws.Length; i++) AddMorph(folder, draws[i], streams, draws, i, r, vertices, normals, tangents);
         var mesh = new Mesh { name = closeup ? "Suoming_CapturedCloseup" : "Suoming_CapturedFullbody", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32, subMeshCount = 7 };
         mesh.vertices = vertices; mesh.normals = normals; mesh.tangents = tangents; mesh.colors32 = streams.colors; for (var c = 0; c < 4; c++) mesh.SetUVs(c, streams.uv[c]);

@@ -39,7 +39,8 @@ draw197 的当前角色路径使用 `C=o3.rgb`、`B=o2.rgb²`、`S=o1.z`，环�
 
 ## 坐标与资源域
 
-- 捕获角色 component 有额外 Rz92°；静态姿态导入先用 `R^T` 逆掉它，再使用 `A=(-x,z,y)` 转为 Unity component-local。
+- 抓帧 VB0 已经是角色 component-local 的 UE 坐标；`cb2` 中用于 native world/camera 的 Rz92° 不再作用到静态网格。导入只使用骨骼 CB/VB6 烘焙，再用 `A=(-x,z,y)` 转为 Unity component-local。
+- 静态抓帧使用 `WuwaCapturedPoseBinding` 清空 SMR 的 `rootBone/bones`；FBX 的 `Suoming_Body` X=-90° 只保留给 canonical 动画路径。
 - Unity 与原生 view 轴的关系是 `nativeView=(unityView.x, unityView.y,-unityView.z)`，只有在使用相同相机 basis 时成立。
 - 主材质纹理的 PNG V 方向按原生 UV 反转一次；原始 UV0/UV1/UV2/UV3 不合并。
 - 纹理格式、sRGB、mip 和 sampler 是流水线输入的一部分，不能用一张看起来相同的 PNG 代替原 payload。
