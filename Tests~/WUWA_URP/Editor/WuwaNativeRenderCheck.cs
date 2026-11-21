@@ -80,16 +80,19 @@ public static class WuwaNativeRenderCheck
         var originalCameraPosition = camera.transform.localPosition;
         var originalCameraRotation = camera.transform.localRotation;
         var originalRendererRotation = renderer.transform.localRotation;
+        var originalRendererPosition = renderer.transform.localPosition;
+        var originalRendererScale = renderer.transform.localScale;
+        var originalBones = renderer.bones;
+        var originalRootBone = renderer.rootBone;
+        var originalBounds = renderer.localBounds;
+        var originalUpdateWhenOffscreen = renderer.updateWhenOffscreen;
         Material[] clones = null;
         try
         {
             // Configure from the ignored native payload asset, then isolate all debug writes.
             WuwaNativeMaterialImport.ConfigureViewer(viewer);
             var captureMesh = WuwaCapturedPoseImport.Import(closeup);
-            renderer.sharedMesh = captureMesh;
-            // The baked mesh is already component-local Unity space. The source
-            // Body node carries the animated X=-90 basis and must not rotate it again.
-            renderer.transform.localRotation = Quaternion.identity;
+            WuwaCapturedPoseBinding.ApplyStatic(renderer, captureMesh);
             WuwaCapturedPoseImport.ApplyCamera(camera, closeup);
             camera.rect = new Rect(0, 0, 1, 1);
             camera.pixelRect = new Rect(0, 0, Width, Height);
@@ -131,6 +134,12 @@ public static class WuwaNativeRenderCheck
             camera.transform.localPosition = originalCameraPosition;
             camera.transform.localRotation = originalCameraRotation;
             renderer.transform.localRotation = originalRendererRotation;
+            renderer.transform.localPosition = originalRendererPosition;
+            renderer.transform.localScale = originalRendererScale;
+            renderer.bones = originalBones;
+            renderer.rootBone = originalRootBone;
+            renderer.localBounds = originalBounds;
+            renderer.updateWhenOffscreen = originalUpdateWhenOffscreen;
             // This command intentionally does not save the scene's temporary pose/camera changes.
         }
     }

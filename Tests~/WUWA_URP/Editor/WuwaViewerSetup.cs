@@ -121,8 +121,16 @@ public static class WuwaViewerSetup
             if (!renderer) throw new InvalidOperationException("Viewer character renderer is missing.");
             var mesh = AssetDatabase.LoadAssetAtPath<Mesh>("Assets/WuwaPreview/Geometry/Suoming_Canonical77701.asset");
             if (!mesh) throw new InvalidOperationException("Canonical animated mesh is missing.");
-            renderer.sharedMesh = mesh;
-            renderer.transform.localRotation = Quaternion.Euler(270, 0, 0);
+            var binding = renderer.GetComponent<WuwaCapturedPoseBinding>();
+            if (binding && binding.IsCaptured)
+            {
+                if (!binding.Restore()) throw new InvalidOperationException("Captured reference has no saved animated skin binding.");
+            }
+            else
+            {
+                renderer.sharedMesh = mesh;
+                renderer.transform.localRotation = Quaternion.Euler(270, 0, 0);
+            }
             var viewer = UnityEngine.Object.FindFirstObjectByType<WuwaViewerController>();
             if (viewer) viewer.preserveSceneCameraOnStart = false;
             EditorSceneManager.SaveScene(scene, ViewerScene); AssetDatabase.SaveAssets();
@@ -140,10 +148,9 @@ public static class WuwaViewerSetup
             var renderer = actor ? actor.GetComponentInChildren<SkinnedMeshRenderer>() : null;
             var camera = Camera.main;
             if (!renderer || !camera) throw new InvalidOperationException("Viewer renderer or camera is missing.");
-            renderer.sharedMesh = WuwaCapturedPoseImport.Import(closeup);
-            // Captured mesh vertices already include R^T and A; do not apply the
-            // animated scene's X=-90 degree Body basis a second time.
-            renderer.transform.localRotation = Quaternion.identity;
+            var binding = renderer.GetComponent<WuwaCapturedPoseBinding>();
+            if (!binding) binding = renderer.gameObject.AddComponent<WuwaCapturedPoseBinding>();
+            binding.Apply(WuwaCapturedPoseImport.Import(closeup));
             WuwaCapturedPoseImport.ApplyCamera(camera, closeup);
             var viewer = UnityEngine.Object.FindFirstObjectByType<WuwaViewerController>();
             if (viewer) viewer.preserveSceneCameraOnStart = true;

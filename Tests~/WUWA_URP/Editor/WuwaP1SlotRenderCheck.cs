@@ -30,13 +30,15 @@ public static class WuwaP1SlotRenderCheck
             var renderer = viewer.skinnedRenderer; var camera = viewer.previewCamera;
             var oldMesh = renderer.sharedMesh; var oldMaterials = renderer.sharedMaterials;
             var oldRotation = renderer.transform.localRotation; var oldPosition = renderer.transform.localPosition;
+            var oldScale = renderer.transform.localScale;
+            var oldBones = renderer.bones; var oldRootBone = renderer.rootBone;
+            var oldBounds = renderer.localBounds; var oldUpdateWhenOffscreen = renderer.updateWhenOffscreen;
             var oldRect = camera.rect; var oldFov = camera.fieldOfView; var oldAspect = camera.aspect;
             Material[] clones = null;
             try
             {
                 WuwaNativeMaterialImport.ConfigureViewer(viewer);
-                renderer.sharedMesh = WuwaCapturedPoseImport.Import(false);
-                renderer.transform.localRotation = Quaternion.identity;
+                WuwaCapturedPoseBinding.ApplyStatic(renderer, WuwaCapturedPoseImport.Import(false));
                 WuwaCapturedPoseImport.ApplyCamera(camera, false);
                 camera.rect = new Rect(0, 0, 1, 1); camera.pixelRect = new Rect(0, 0, 1920, 1080);
                 clones = renderer.sharedMaterials.Select(source => new Material(source) { name = source.name + " (P1 clone)" }).ToArray();
@@ -69,6 +71,9 @@ public static class WuwaP1SlotRenderCheck
                 if (clones != null) foreach (var material in clones) if (material) UnityEngine.Object.DestroyImmediate(material);
                 renderer.sharedMesh = oldMesh; renderer.sharedMaterials = oldMaterials;
                 renderer.transform.localRotation = oldRotation; renderer.transform.localPosition = oldPosition;
+                renderer.transform.localScale = oldScale;
+                renderer.bones = oldBones; renderer.rootBone = oldRootBone;
+                renderer.localBounds = oldBounds; renderer.updateWhenOffscreen = oldUpdateWhenOffscreen;
                 camera.rect = oldRect; camera.fieldOfView = oldFov; camera.aspect = oldAspect;
             }
         }
