@@ -19,6 +19,7 @@ RAW = Path(r"D:\WUWA_unpack\captures\unknown\20261120-character-preview\raw")
 REPORTS = Path(r"D:\WUWA_unpack\work\viewer-validation")
 FULL = RAW / "FrameAnalysis-2026-11-20-132248-锁暝1"
 SLOTS = [("Bangs", 134), ("Hair", 133), ("Face", 129), ("Up", 136), ("Down", 137), ("Cloth", 128), ("Eye", 127)]
+DRAW_ORDER = [127, 128, 129, 133, 134, 136, 137]
 CHANNELS = [
     ("o1.normal", "normal", 1, "native view normal / Unity native-direction diagnostic"),
     ("o1.shadow", "shadow", 1, "native MRT1 material shadow / Unity scalar shadow diagnostic"),
@@ -90,7 +91,28 @@ def native_identity(path: Path) -> dict:
     }
 
 
+def native_delta_mask(draw: int) -> np.ndarray:
+    """Approximate the pixels newly written by this draw in the native MRT chain."""
+    current_path = file_for(draw, 1)
+    if not current_path:
+        return np.zeros((1080, 1920), dtype=bool)
+    current = image(current_path)
+    index = DRAW_ORDER.index(draw)
+    if index == 0:
+        previous = np.zeros_like(current)
+    else:
+        previous_path = file_for(DRAW_ORDER[index - 1], 1)
+        previous = image(previous_path) if previous_path else np.zeros_like(current)
+    # Separate JPEG exports have small ringing differences; a conservative
+    # threshold keeps the incremental silhouette while rejecting that noise.
+    delta = np.max(np.abs(current - previous), axis=2)
+    mask = delta > 8.0
+    mask[0, :] = mask[-1, :] = mask[:, 0] = mask[:, -1] = False
+    return mask
+
+
 def channel_records(slot: str, draw: int, mask: np.ndarray) -> list[dict]:
+    delta_mask = native_delta_mask(draw)
     result = []
     for name, candidate_suffix, native_output, semantics in CHANNELS:
         reference_path = file_for(draw, native_output)
@@ -109,7 +131,12 @@ def channel_records(slot: str, draw: int, mask: np.ndarray) -> list[dict]:
         if reference_path and candidate_path.exists():
             reference = image(reference_path)
             candidate = image(candidate_path)
-            record["comparison"] = stats(reference, candidate, mask)
+            record["comparison"] = stats(reference, candidate, delta_mask)
+            record["registration"] = {
+                "maskSource": "native-o1-incremental-delta",
+                "nativeDeltaPixels": int(delta_mask.sum()),
+                "fullOutputPixels": int(mask.sum()),
+            }
             record["reference"]["native"] = native_identity(reference_path)
         result.append(record)
     return result
@@ -207,7 +234,7 @@ def main() -> None:
                 exr=artifact(candidate_path.with_suffix(".exr"), "exr-linear-ARGBFloat"),
             ),
             "reference": dict(artifact(o3, "jpeg-lossy"), native= native_identity(o3)),
-            "mask": dict(artifact(o1, "jpeg-lossy"), source="native MRT1 snapshot", pixels=int(mask.sum()), native=native_identity(o1)),
+            "mask": dict(artifact(o1, "jpeg-lossy"), source="native MRT1 snapshot", pixels=int(mask.sum()), incrementalDeltaPixels=int(native_delta_mask(draw).sum()), native=native_identity(o1)),
             "registration": {"candidateMask": str(normal_path), "maskIou": intersection / union if union else None, "nativePixels": int(mask.sum()), "candidatePixels": int(candidate_mask.sum()) if candidate_mask is not None else None},
             "comparison": stats(reference, candidate, mask),
             "channels": channel_records(slot, draw, mask),
