@@ -8,4 +8,6 @@
 
 `WuwaSubsurfaceContractCheck.Run` 在 GPU 上使用生产 `WuwaNativeLighting.hlsl`，以 4,096 个输入核对直接 `B` 与 `sqrt(B)²` 路径，并对照独立的原生寄存器化简式。结果写入 `D:\\WUWA_unpack\\work\\viewer-validation\\subsurface-contract.json`；该测试覆盖表示域边界，不代表整帧或材质逐像素 parity。
 
+Eye ForwardRecovered 材质保留 native draw 的双面 raster 状态（`_Cull=0`）；保留默认背面剔除时，抓帧 eye shell 在 fullbody 相机下几乎不可见。该修正只改变 raster coverage，不代表 Eye 的完整颜色/高度光照已对齐。
+
 已验证：NativeLighting helper 的受控随机代数、SM5 编译和 Unity 实际 HDR 输出。未知：draw197 后的 screen/depth rim、shadow atlas、AO/SSR/history、exposure/composite。下一实验是先固定 draw197 输入，逐项将原生 MRT 与 Forward 输出配准，再写 Feature。
