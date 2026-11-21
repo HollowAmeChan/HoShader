@@ -16,6 +16,7 @@
 - [原生资产本地基础色分支](AssetLocalBase.md)
 - [原生顶点附加光记录计算](VertexAdditionalLighting.md)
 - [顶点附加光实际 VS 与 Forward](VertexAdditionalForward.md)
+- [原生 ShadowCaster 局部顶点公式](ShadowCasterGeometry.md)
 - [Deferred 外部输入与延期接口](DeferredFeatureContract.md)
 - [Feature 专项研究队列](FeatureResearchBacklog.md)
 - [包说明](../README.md)

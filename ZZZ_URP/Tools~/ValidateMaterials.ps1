@@ -45,7 +45,8 @@ foreach ($reportFile in @(
     (Join-Path $reports 'matcap-stage-render-report.json'),
     (Join-Path $reports 'asset-base-render-report.json'),
     (Join-Path $reports 'vertex-additional-gpu-report.json'),
-    (Join-Path $reports 'vertex-additional-render-report.json')
+    (Join-Path $reports 'vertex-additional-render-report.json'),
+    (Join-Path $reports 'shadow-caster-geometry-gpu-report.json')
 )) {
     if (-not (Test-Path -LiteralPath $reportFile) -or (Get-Item -LiteralPath $reportFile).LastWriteTimeUtc -lt $runStartedUtc) {
         throw "This run did not produce a fresh qualification report: $reportFile"
@@ -74,6 +75,7 @@ $matcapStageRender = Get-Content -LiteralPath (Join-Path $reports 'matcap-stage-
 $assetBaseRender = Get-Content -LiteralPath (Join-Path $reports 'asset-base-render-report.json') -Raw | ConvertFrom-Json
 $vertexAdditional = Get-Content -LiteralPath (Join-Path $reports 'vertex-additional-gpu-report.json') -Raw | ConvertFrom-Json
 $vertexAdditionalRender = Get-Content -LiteralPath (Join-Path $reports 'vertex-additional-render-report.json') -Raw | ConvertFrom-Json
+$shadowCasterGeometry = Get-Content -LiteralPath (Join-Path $reports 'shadow-caster-geometry-gpu-report.json') -Raw | ConvertFrom-Json
 if ($editor.status -ne 'passed-feature-free-editor-validation' -or
     $gpu.status -ne 'passed-standard-surface-gpu-numeric-validation' -or
     $render.status -ne 'passed-standard-surface-render-integration' -or
@@ -96,7 +98,8 @@ if ($editor.status -ne 'passed-feature-free-editor-validation' -or
     $matcapStageRender.status -ne 'passed-matcap-stage-forward-render-validation' -or
     $assetBaseRender.status -ne 'passed-asset-local-base-render-validation' -or
     $vertexAdditional.status -ne 'passed-vertex-additional-lighting-gpu-numeric-validation' -or
-    $vertexAdditionalRender.status -ne 'passed-vertex-additional-forward-render-validation') {
+    $vertexAdditionalRender.status -ne 'passed-vertex-additional-forward-render-validation' -or
+    $shadowCasterGeometry.status -ne 'passed-shadow-caster-geometry-gpu-numeric-validation') {
     throw "One or more material qualification reports did not pass. Inspect $reports"
 }
 Write-Output "Standard material inputs qualified: $($gpu.sampleCount) GPU samples, $($render.checks.Count) render checks, $($passes.normalFixtures) normal and $($passes.cutoutPassFixtures) cutout pass fixtures, Renderer Features $($render.rendererFeatures)."
@@ -111,3 +114,4 @@ Write-Output "Actual supplied Texture2DArray MatCap Forward passed; native layer
 Write-Output "Actual asset-local base color Forward passed; unresolved requested overlay and native global producers remain unavailable."
 Write-Output "Native vertex additional-light supplied-record math passed: $($vertexAdditional.sampleCount) GPU cases; runtime record/count production remains unavailable."
 Write-Output "Actual vertex additional-light Forward transport passed across Standard/Eye/Face; native count/record/global producers remain unavailable."
+Write-Output "Native supplied ShadowCaster vertex geometry passed: $($shadowCasterGeometry.sampleCount) GPU cases; actual native shadow producers remain unavailable."

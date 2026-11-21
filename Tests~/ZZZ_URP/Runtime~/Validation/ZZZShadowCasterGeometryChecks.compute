@@ -1,0 +1,51 @@
+#pragma kernel ValidateShadowCasterGeometry
+#include "Packages/com.hoshader.zzz-urp/Runtime/Shaders/Character/Includes/ZZZShadowCasterGeometry.hlsl"
+
+struct ShadowCasterGeometryInput
+{
+    float4 flags, positionBlue, object0, object1, object2, object3;
+    float4 directionBias, cameraZOffset, perObjectCasting, whole;
+    float4 projection0, projection1, projection2, projection3;
+};
+struct ShadowCasterGeometryOutput
+{
+    float4 originalPower, pancakeSelector, distanceShifted, finalEvaluated, clip, masks;
+    float4 intoOriginalPower, intoPancakeSelector, intoDistanceShifted, intoFinalEvaluated, intoClip, intoMasks;
+};
+StructuredBuffer<ShadowCasterGeometryInput> _ShadowCasterGeometryInputs;
+RWStructuredBuffer<ShadowCasterGeometryOutput> _ShadowCasterGeometryOutputs;
+uint _ShadowCasterGeometryCount;
+[numthreads(64, 1, 1)]
+void ValidateShadowCasterGeometry(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= _ShadowCasterGeometryCount) return;
+    ShadowCasterGeometryInput s = _ShadowCasterGeometryInputs[id.x];
+    ZZZShadowCasterGeometryInputs input;
+    input.providedMask = (uint)s.flags.x; input.qualifiedMask = (uint)s.flags.y;
+    input.sourceFamily = (uint)s.flags.z; input.shadowPancaking = s.flags.w;
+    input.positionOS = s.positionBlue.xyz; input.vertexBlue = s.positionBlue.w;
+    input.objectToWorld0 = s.object0; input.objectToWorld1 = s.object1;
+    input.objectToWorld2 = s.object2; input.objectToWorld3 = s.object3;
+    input.lightDirectionWS = s.directionBias.xyz; input.shadowBiasX = s.directionBias.w;
+    input.cameraPositionWS = s.cameraZOffset.xyz; input.shadowZOffset = s.cameraZOffset.w;
+    input.perObjectOffsetWS = s.perObjectCasting.xyz; input.perObjectCasting = s.perObjectCasting.w;
+    input.shadowZOffsetWholeMesh = s.whole.x;
+    input.viewProjection0 = s.projection0; input.viewProjection1 = s.projection1;
+    input.viewProjection2 = s.projection2; input.viewProjection3 = s.projection3;
+    ZZZShadowCasterGeometryResult direct = ZZZEvaluateShadowCasterGeometry(input), into;
+    ZZZEvaluateShadowCasterGeometryInto(input, into);
+    ShadowCasterGeometryOutput result;
+    result.originalPower = float4(direct.originalPositionWS, direct.distancePower);
+    result.pancakeSelector = float4(direct.pancakedPositionWS, direct.standardSelector);
+    result.distanceShifted = float4(direct.distanceShiftedPositionWS, 0);
+    result.finalEvaluated = float4(direct.finalPositionWS, (float)direct.evaluatedSupplied);
+    result.clip = direct.positionCS;
+    result.masks = float4((float)direct.requiredMask, (float)direct.missingSupplied, (float)direct.unqualifiedNative, (float)direct.invalidDomain);
+    result.intoOriginalPower = float4(into.originalPositionWS, into.distancePower);
+    result.intoPancakeSelector = float4(into.pancakedPositionWS, into.standardSelector);
+    result.intoDistanceShifted = float4(into.distanceShiftedPositionWS, 0);
+    result.intoFinalEvaluated = float4(into.finalPositionWS, (float)into.evaluatedSupplied);
+    result.intoClip = into.positionCS;
+    result.intoMasks = float4((float)into.requiredMask, (float)into.missingSupplied, (float)into.unqualifiedNative, (float)into.invalidDomain);
+    _ShadowCasterGeometryOutputs[id.x] = result;
+}

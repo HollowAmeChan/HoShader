@@ -54,6 +54,13 @@ color comparisons against CPU per-vertex values fed into the established UV5
 consumer. Source/mask defaults and all seven saved color materials retain0.
 See [VertexAdditionalForward](../Documentation~/VertexAdditionalForward.md).
 Native count/record/global producers remain unqualified.
+Batch 13 adds8,192 explicit Standard/Face ShadowCaster local geometry cases,
+bringing the combined compute total to86,016. All27 independent binary constants
+are numerically exact; conditional availability, source matrix/MAD order, two
+square roots, raw direction and selected overflow domains are checked. See
+[ShadowCasterGeometry](../Documentation~/ShadowCasterGeometry.md). Actual
+ShadowCaster integration, native shadow producers/state and captured pixels
+remain separate gates; the existing candidate pass is unchanged.
 It does not add Viewer controls or a Renderer Feature. Save and close the fixed ZZZ project before the batch run.
 The batch process uses D3D11 and disables optional CPU Burst compilation for that process; GPU shader evaluation remains enabled.
 Reports/images stay in `D:\ZZZ_unpack\work\material-validation`.

@@ -12,7 +12,7 @@
 2. **已完成：**记录当前安装版为 ZZZ 3.3.0，固定 ZZZ 专用 AnimeStudioUltimate 和 CAB/source/offset 提取方式。
 3. **已完成：**首个角色选择为“照”（`XiaoZhao`），模型、18 个纹理对象、八个材质、Avatar/骨架和来源链已导出。
 4. **已完成：**`Avatar_Female_Size00_XiaoZhao_Ani_UI_MainPage_01` 已导出并在 Blender 验证绑定及五点姿态/网格变化。
-5. **进行中：**完整 Standard、Eye、Face 显式输入、真实 MatCap 数组与资产本地 MainTex/Tint/Overlay 已接入生产 Forward；原Face_D固定UV/mip0基础RGBA与完整颜色对照精确，原始aniso5保留。batch11四记录顶点附加光公式通过8,192组GPU样本/16组独立精确常量；batch12实际VS逐顶点计算/透视插值/三族传播通过288条/611,958像素，18组最终颜色对照最大差7.152557373e-7。累计77,824个GPU样本、107项既有材质集成检查、17项Editor输入检查通过，见 [资产本地基础色](AssetLocalBase.md)、[顶点附加光公式](VertexAdditionalLighting.md) 与 [实际VS接入](VertexAdditionalForward.md)。7原生色材质保持新source0/provided0/qualified0；native count/records/global、actor/Overlay/MatCap层表未闭合部分保持不可用，场景整体受光仍标候选。继续按本机证据评估无需Feature的局部公式与生产者；未知版本帧级一致性独立保留。
+5. **进行中：**完整 Standard、Eye、Face 显式输入、真实 MatCap 数组与资产本地 MainTex/Tint/Overlay 已接入生产 Forward；原Face_D固定UV/mip0基础RGBA与完整颜色对照精确，原始aniso5保留。batch11四记录顶点附加光公式通过8,192组GPU样本/16组独立精确常量；batch12实际VS逐顶点计算/透视插值/三族传播通过288条/611,958像素，18组最终颜色对照最大差7.152557373e-7。累计86,016个GPU样本、107项既有材质集成检查、17项Editor输入检查通过，见 [资产本地基础色](AssetLocalBase.md)、[顶点附加光公式](VertexAdditionalLighting.md) 与 [实际VS接入](VertexAdditionalForward.md)。7原生色材质保持新source0/provided0/qualified0；native count/records/global、actor/Overlay/MatCap层表未闭合部分保持不可用，场景整体受光仍标候选。继续按本机证据评估无需Feature的局部公式与生产者；未知版本帧级一致性独立保留。
 6. **已有验证基线：**固定标准 URP 工程可编译渲染、采样动画并输出机器报告；这些检查不等同于原游戏画面一致。需要独立 Feature 的生产者先记录在 [DeferredFeatureContract](DeferredFeatureContract.md)，当前保持不可用接口与零 Feature。
 
 ## 工具与参考边界
@@ -24,3 +24,5 @@
 
 详细工具来源与验证优先级记录在本地 `D:\ZZZ_unpack\docs`，通过验证后再将
 与包实现直接有关的结论写回本目录。
+
+第13批新增 Standard/Face ShadowCaster 局部顶点链：8,192组GPU对照、27组独立常量数值精确通过。object/pancake与mask精确，最终投影最大误差1.907348633e-6；缺失输入与native资格仍分离。现有Character实际caster未改，下一道验收为默认关闭显式输入接入及真实depthRT；见 [ShadowCaster局部公式](ShadowCasterGeometry.md)。
