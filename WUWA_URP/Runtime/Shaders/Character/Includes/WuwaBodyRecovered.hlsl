@@ -89,7 +89,9 @@ WuwaBodyNativeParameters WuwaReadBodyNativeParameters(uint variant)
         p.specWidth4 = _WuwaNativeMaterial[117].z;
         p.specSmooth0123 = float4(_WuwaNativeMaterial[117].w, _WuwaNativeMaterial[118].xyz);
         p.specSmooth4 = _WuwaNativeMaterial[118].w;
-        p.matcap = float4(_WuwaNativeMaterial[119].y, _WuwaNativeMaterial[120].y, _WuwaNativeMaterial[119].x, _WuwaNativeMaterial[121].z);
+        // The native LOD path consumes cb4[120].z, which is MatcapMaxMip + 1,
+        // then subtracts one in the shader before the roughness adjustment.
+        p.matcap = float4(_WuwaNativeMaterial[119].y, _WuwaNativeMaterial[120].z, _WuwaNativeMaterial[119].x, _WuwaNativeMaterial[121].z);
         p.matcapIntensity = float3(_WuwaNativeMaterial[121].xy, _WuwaNativeMaterial[120].w);
         p.matcapColor = _WuwaNativeMaterial[31].xyz;
         p.envSpecColor = _WuwaNativeMaterial[32].xyz;
@@ -129,7 +131,8 @@ WuwaBodyNativeParameters WuwaReadBodyNativeParameters(uint variant)
         p.specWidth4 = _WuwaNativeMaterial[109].w;
         p.specSmooth0123 = _WuwaNativeMaterial[110];
         p.specSmooth4 = _WuwaNativeMaterial[111].x;
-        p.matcap = float4(_WuwaNativeMaterial[111].z, _WuwaNativeMaterial[112].z, _WuwaNativeMaterial[111].y, _WuwaNativeMaterial[113].w);
+        // Down uses the same encoded +1 register at cb4[112].w.
+        p.matcap = float4(_WuwaNativeMaterial[111].z, _WuwaNativeMaterial[112].w, _WuwaNativeMaterial[111].y, _WuwaNativeMaterial[113].w);
         p.matcapIntensity = float3(_WuwaNativeMaterial[113].yz, _WuwaNativeMaterial[113].x);
         p.matcapColor = _WuwaNativeMaterial[27].xyz;
         p.envSpecColor = _WuwaNativeMaterial[28].xyz;
@@ -169,7 +172,8 @@ WuwaBodyNativeParameters WuwaReadBodyNativeParameters(uint variant)
         p.specWidth4 = _WuwaNativeMaterial[134].y;
         p.specSmooth0123 = float4(_WuwaNativeMaterial[134].zw, _WuwaNativeMaterial[135].xy);
         p.specSmooth4 = _WuwaNativeMaterial[135].z;
-        p.matcap = float4(_WuwaNativeMaterial[136].x, _WuwaNativeMaterial[137].x, _WuwaNativeMaterial[135].w, _WuwaNativeMaterial[138].y);
+        // Cloth consumes cb4[137].y, the encoded MatcapMaxMip + 1 value.
+        p.matcap = float4(_WuwaNativeMaterial[136].x, _WuwaNativeMaterial[137].y, _WuwaNativeMaterial[135].w, _WuwaNativeMaterial[138].y);
         p.matcapIntensity = float3(_WuwaNativeMaterial[137].w, _WuwaNativeMaterial[138].x, _WuwaNativeMaterial[137].z);
         p.matcapColor = _WuwaNativeMaterial[27].xyz;
         p.envSpecColor = _WuwaNativeMaterial[28].xyz;
