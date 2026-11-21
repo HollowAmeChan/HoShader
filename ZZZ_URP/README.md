@@ -14,9 +14,13 @@ HoShader 的 Unity `6000.3.15f1` 基线。
 第二批已实现并验证 overlay、七段 diffuse 权重、局部高光、MatCap 运算和 Face/Eye 解码，
 Eye 顶点 LUT 已接入实际材质，同时恢复了原生顶点色。新增 20,480 组 GPU 样本、Eye 实际 pass
 和 185 组局部材质输出对照通过；完整受光合成仍在推进，见[第二批合同](Documentation~/LocalMaterialKernels.md)。
+
+第三批已补齐 Standard 显式输入颜色入口、Face 角度/受光和普通描边几何，累计 45,056 组 GPU
+样本通过。外部输入缺失时入口明确返回诊断状态；当前场景的原生灯光生产者尚未闭合，
+完整消费者与 Eye 最终受光继续推进，见[第三批合同](Documentation~/MaterialComposition.md)。
 `ZZZCharacter.shader` 实现 `_MainTex`、分段主光响应、ambient SH、URP 主光阴影以及
 ShadowCaster/DepthOnly/DepthNormals Pass。独立 Unity `6000.3.15f1` / 官方 URP `17.3.0`
-固定工程通过 Editor 16/16 检查和 Play Mode 交互检查，Renderer Feature 数为 0。
+固定工程已通过 Editor 导入/动画检查和既有 Play Mode 交互检查，Renderer Feature 数为 0。
 Windows Player 动画/画面验收由 `Viewer.ps1 -Action AuditPlayer` 先重建当前源码后单独执行。
 Body 2 / Face 的源多材质分区已从原生索引范围恢复，8/8 材质槽成功映射。
 

@@ -1,0 +1,54 @@
+#pragma kernel ValidateOutline
+
+#include "Packages/com.hoshader.zzz-urp/Runtime/Shaders/Character/Includes/ZZZOutline.hlsl"
+
+struct OutlineInput
+{
+    float4 normal;
+    float4 tangent;
+    float4 uvAndColors;
+    float4 inverseRow0;
+    float4 inverseRow1;
+    float4 inverseRow2;
+    float4 viewX;
+    float4 viewY;
+    float4 viewZ;
+    float4 positionAndInverseProjection;
+    float4 orthoParams;
+    float4 charStyle;
+    float4 parameters;
+};
+
+struct OutlineOutput
+{
+    float4 objectDirectionAndFaceRegion;
+    float4 worldDirection;
+    float4 viewDirectionAndWidthStyle;
+    float4 displacedPosition;
+};
+StructuredBuffer<OutlineInput> _OutlineInputs;
+RWStructuredBuffer<OutlineOutput> _OutlineOutputs;
+uint _OutlineCount;
+
+[numthreads(64, 1, 1)]
+void ValidateOutline(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= _OutlineCount) return;
+    OutlineInput input = _OutlineInputs[id.x];
+    float3 objectDirection = ZZZDecodeOutlineDirectionOS(input.normal.xyz, input.tangent, input.uvAndColors.xy);
+    float3 worldDirection = ZZZTransformOutlineDirection(objectDirection,
+        input.inverseRow0.xyz, input.inverseRow1.xyz, input.inverseRow2.xyz);
+    float2 viewDirection = ZZZOutlineDirectionViewXY(worldDirection, input.viewX.xy, input.viewY.xy, input.viewZ.xy);
+    float inverseProjection = input.positionAndInverseProjection.w;
+    float width = ZZZOutlineBaseWidth(input.positionAndInverseProjection.z, inverseProjection, input.orthoParams);
+    float style = ZZZOutlineStyleScale(input.positionAndInverseProjection.z, inverseProjection, input.charStyle);
+    float3 displaced = ZZZDisplaceOutlineViewPosition(input.positionAndInverseProjection.xyz, viewDirection,
+        inverseProjection, input.orthoParams, input.charStyle, input.parameters.x,
+        input.uvAndColors.z, input.uvAndColors.w, input.parameters.y);
+    OutlineOutput result;
+    result.objectDirectionAndFaceRegion = float4(objectDirection, ZZZFaceOutlineRegionCode(input.parameters.z));
+    result.worldDirection = float4(worldDirection, 0.0);
+    result.viewDirectionAndWidthStyle = float4(viewDirection, width, style);
+    result.displacedPosition = float4(displaced, 0.0);
+    _OutlineOutputs[id.x] = result;
+}

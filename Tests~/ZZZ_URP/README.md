@@ -2,7 +2,7 @@
 
 This isolated project verifies the package shader and XiaoZhao (`照`) export without importing the ZMD or WUWA renderers. The accepted baseline is Unity `6000.3.15f1` with official URP `17.3.0`.
 
-The current Viewer passes 16/16 Editor checks and 78/78 live Editor Play Mode interaction checks. It maps all eight native material slots, restores Body 2 and Face source submesh partitions, and uses zero Renderer Features. The fixed screenshots and JSON reports stay under `D:\ZZZ_unpack\work\render-validation`; the project and build are ignored by Git. The standalone Player animation/screenshot audit remains a separate command below.
+The current material input build passes 17 Editor checks and retains the earlier 78/78 live Editor Play Mode interaction baseline. Viewer interaction development is paused. It maps all eight native material slots, restores Body 2/Face partitions and native vertex colors on all four visible meshes, and uses zero Renderer Features. Screenshots and JSON reports stay under `D:\ZZZ_unpack\work\render-validation` and `work\material-validation`; the project and build are ignored by Git. The standalone Player animation/screenshot audit remains a separate command below.
 
 This is also the permanent interactive Viewer project. Open it with `D:\ZZZ_unpack\open_zzz_viewer.bat` or `ZZZ_URP/Tools~/Viewer.ps1 -Action Open`, then enter Play Mode. The built-in control panel provides clip playback, scrubbing, speed, camera orbit/zoom, and reset.
 

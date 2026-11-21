@@ -49,7 +49,7 @@ namespace HoShader.ZZZPreview
         {
             public int schemaVersion, vertexCount, indexCount;
             public string sourceJsonSha256, sourceJsonPath;
-            public float[] vertices, uv0, uv1, uv2, colors;
+            public float[] vertices, uv0, uv1, uv2, uv3, colors;
             public int[] indices;
             public NativeSubmeshRange[] submeshes;
         }
@@ -67,7 +67,7 @@ namespace HoShader.ZZZPreview
             public int originalImportedSubmeshCount, restoredSubmeshCount, vertices, sourceVertices, totalTriangles,
                 duplicatedSourceTriangles, duplicatedImportedTriangles, unclassifiedImportedTriangles,
                 unmatchedSourceTriangles, importedVertexColorCount, referencedColorVertices,
-                restoredColorComponents, colorAssignmentConflicts, restoredEyeLookupCodeMismatches;
+                restoredColorComponents, colorAssignmentConflicts, restoredEyeLookupCodeMismatches, restoredUv3Vertices;
             public float maximumImportedColorError;
             public int[] restoredTriangleCounts;
             public string[] rendererMaterialSlots;
@@ -412,6 +412,11 @@ namespace HoShader.ZZZPreview
             AddCheck(report, "nativeSubmeshPartitionsRestored", report.submeshRestorations.Count == inputs.nativeSubmeshInputs.Length
                 && report.submeshRestorations.All(restoration => restoration.passed),
                 "Every multi-material mesh restores all native index partitions with one-to-one triangle identity.");
+            AddCheck(report, "allVisibleNativeVertexColorsRestored", report.submeshRestorations.Select(restoration => restoration.meshName)
+                .OrderBy(name => name, StringComparer.Ordinal).SequenceEqual(new[] { "XiaoZhao_Body_1", "XiaoZhao_Body_2", "XiaoZhao_Face", "XiaoZhao_Weapon" })
+                && report.submeshRestorations.All(restoration => restoration.referencedColorVertices > 0
+                    && restoration.colorAssignmentConflicts == 0 && restoration.restoredEyeLookupCodeMismatches == 0),
+                "Native RGBA vertex codes are restored and verified on all four visible source meshes; the UV-less stencil caster remains excluded.");
             var body2Restoration = report.submeshRestorations.FirstOrDefault(restoration => restoration.meshName == "XiaoZhao_Body_2");
             AddCheck(report, "body2NativeSubmeshPartitionRestored", body2Restoration != null && body2Restoration.passed
                 && body2Restoration.restoredTriangleCounts.SequenceEqual(new[] { 9559, 1927 }),
@@ -766,6 +771,8 @@ namespace HoShader.ZZZPreview
                 audit.importedVertexColorCount = originalColors.Length;
                 var restoredColors = originalColors.Length == imported.vertexCount ? (Color[])originalColors.Clone() : new Color[imported.vertexCount];
                 var colorAssigned = new bool[imported.vertexCount];
+                bool hasNativeUV3 = evidence.uv3 != null && evidence.uv3.Length == evidence.vertexCount * 2;
+                var restoredUV3 = hasNativeUV3 ? new Vector2[imported.vertexCount] : null;
                 var coveredSourceIndices = new bool[evidence.indices.Length];
                 var sourcePartitions = new List<int>[evidence.submeshes.Length];
                 var firstIndex = 0;
@@ -829,6 +836,15 @@ namespace HoShader.ZZZPreview
                         // unambiguous for this channel only if every matching color agrees.
                         if (nativeColors.Length != 1) throw new InvalidDataException("Native color corner is ambiguous within a matched triangle: " + input.meshName + "/" + key);
                         var expectedColor = nativeColors[0];
+                        if (hasNativeUV3)
+                        {
+                            var nativeUV3 = nativeCorners.Select(nativeIndex => new Vector2(evidence.uv3[nativeIndex * 2],
+                                evidence.uv3[nativeIndex * 2 + 1])).Distinct().ToArray();
+                            if (nativeUV3.Length != 1 || colorAssigned[importedIndex] && !restoredUV3[importedIndex].Equals(nativeUV3[0]))
+                                throw new InvalidDataException("Native UV3 corner is ambiguous or merged by the importer.");
+                            if (!colorAssigned[importedIndex]) audit.restoredUv3Vertices++;
+                            restoredUV3[importedIndex] = nativeUV3[0];
+                        }
                         if (colorAssigned[importedIndex] && !restoredColors[importedIndex].Equals(expectedColor))
                         {
                             audit.colorAssignmentConflicts++;
@@ -860,6 +876,13 @@ namespace HoShader.ZZZPreview
                 var restored = UnityEngine.Object.Instantiate(imported);
                 restored.name = imported.name;
                 restored.colors = restoredColors;
+                if (hasNativeUV3)
+                {
+                    restored.SetUVs(3, restoredUV3);
+                    var writtenUV3 = new List<Vector2>(); restored.GetUVs(3, writtenUV3);
+                    if (writtenUV3.Count != restoredUV3.Length || writtenUV3.Where((uv, vertex) => colorAssigned[vertex] && !uv.Equals(restoredUV3[vertex])).Any())
+                        throw new InvalidDataException("Native UV3 changed during Mesh upload.");
+                }
                 var writtenColors = restored.colors;
                 for (int vertex = 0; vertex < writtenColors.Length; vertex++)
                     if (colorAssigned[vertex])

@@ -29,6 +29,14 @@ namespace HoShader.ZZZPreview
             "MAT_XiaoZhao_Eyebrows__7901628333595638254", "MAT_HairShadow__5035759423882608961"
         };
         [Serializable] sealed class Check { public string name, detail; public bool passed; }
+        [Serializable] sealed class SourceStateValue { public float value; public string name; }
+        [Serializable] sealed class SourceBlendValues { public SourceStateValue src, dst, srcAlpha, dstAlpha; }
+        [Serializable] sealed class SourceBlend { public SourceBlendValues values; }
+        [Serializable] sealed class SourceStateValues { public SourceStateValue zWrite, zTest, cull; }
+        [Serializable] sealed class SourceState { public string m_Name; public SourceBlend[] blend; public SourceStateValues values; public bool rtSeparateBlend; }
+        [Serializable] sealed class SourcePass { public SourceState state; }
+        [Serializable] sealed class SourceSubShader { public SourcePass[] passes; }
+        [Serializable] sealed class SourceShader { public string rawSha256; public SourceSubShader[] subShaders; }
         [Serializable] sealed class ImageRecord
         {
             public string file, sha256;
@@ -100,6 +108,18 @@ namespace HoShader.ZZZPreview
                         "nativeOverlayUnavailable:" + material.name, "No default texture or synthetic test marks the unresolved native overlay producer available.");
                 var eyeMaterial = clones.Single(pair => pair.Key.name == "MAT_XiaoZhao_Eye__-8610434631538594152").Value;
                 var eyeLookup = eyeMaterial.GetTexture("_EyeColorMap") as Texture2D;
+                var eyeSource = JsonUtility.FromJson<SourceShader>(File.ReadAllText(
+                    "D:/ZZZ_unpack/work/render-prep/native-shaders-d3d11-v6-state-names/shaders/miHoYo_Character_NapAvatarStandardEye__7755011506878469506.json"));
+                var nativeEyePasses = eyeSource.subShaders[0].passes;
+                var nativeEyeState = nativeEyePasses.Single(pass => pass.state.m_Name == "CharacterOpaqueEye").state;
+                Require(report, eyeSource.rawSha256 == "c52d510ca4ef81356b60988fc45849933b05d6d72d77b28c473f7d614352bb4b" && nativeEyeState.rtSeparateBlend
+                    && nativeEyeState.blend[0].values.src.name == "_SrcBlend" && nativeEyeState.blend[0].values.dst.name == "_DstBlend"
+                    && nativeEyeState.blend[0].values.srcAlpha.name == "_AlphaSrcBlend" && nativeEyeState.blend[0].values.dstAlpha.name == "_AlphaDstBlend"
+                    && nativeEyeState.values.zWrite.value == 0f && nativeEyeState.values.zWrite.name == "<noninit>"
+                    && nativeEyeState.values.zTest.value == 4f && nativeEyeState.values.zTest.name == "<noninit>"
+                    && nativeEyeState.values.cull.value == 2f && nativeEyeState.values.cull.name == "<noninit>"
+                    && !nativeEyePasses.Any(pass => new[] { "ShadowCaster", "DepthOnly", "DepthNormals" }.Contains(pass.state.m_Name)),
+                    "nativeEyeStateFieldEvidence", "v6 name/value reflection proves fixed depth/cull, named separate blend factors and absence of the three common auxiliary passes.");
                 Require(report, eyeMaterial.GetFloat("_ZZZEyeInputs") == 1f && eyeLookup && eyeLookup.format == TextureFormat.RGBA32
                     && eyeLookup.width == 16 && eyeLookup.height == 16 && !eyeLookup.isDataSRGB && eyeLookup.mipmapCount == 1,
                     "nativeEyeVertexLookup", "The exact Eye material reads the original linear 16x16 RGBA32 lookup in the vertex shader.");

@@ -174,11 +174,16 @@ $manifest = [ordered]@{
     nativeSubmeshInputs = @(
         foreach ($sourceMesh in Get-ChildItem -LiteralPath (Join-Path $InputRoot "native-meshes") -Filter "*.mesh.json" -File) {
             $mesh = Get-Content -LiteralPath $sourceMesh.FullName -Raw | ConvertFrom-Json
-            if ($mesh.m_SubMeshes.Count -le 1) { continue }
             $meshName = [string]$mesh.identity.name -replace '^SeparateMesh_Avatar_Female_Size00_XiaoZhao_Model_', ''
+            # Every visible surface needs native COLOR codes, including meshes with
+            # a single material. The separate stencil caster has no UV0/UV2 and is
+            # excluded from the current color path.
+            if ($meshName -eq 'XiaoZhao_HairShadow') { continue }
             $materialSlots = switch -CaseSensitive ($meshName) {
+                'XiaoZhao_Body_1' { @('MAT_XiaoZhao_Body_1'); break }
                 'XiaoZhao_Body_2' { @('MAT_XiaoZhao_Body_2', 'MAT_XiaoZhao_Hair_T'); break }
                 'XiaoZhao_Face' { @('MAT_XiaoZhao_Face', 'MAT_XiaoZhao_Eyebrows', 'MAT_XiaoZhao_Eye'); break }
+                'XiaoZhao_Weapon' { @('MAT_XiaoZhao_Weapon'); break }
                 default { throw "No verified multi-submesh material slots for $meshName" }
             }
             $submeshIndexTotal = ($mesh.m_SubMeshes | Measure-Object -Property indexCount -Sum).Sum
@@ -198,6 +203,7 @@ $manifest = [ordered]@{
                 uv0 = @($mesh.m_UV0)
                 uv1 = @($mesh.m_UV1)
                 uv2 = @($mesh.m_UV2)
+                uv3 = @($mesh.m_UV3)
                 colors = @($mesh.m_Colors)
                 indices = @($mesh.m_Indices)
                 submeshes = @($mesh.m_SubMeshes | ForEach-Object {

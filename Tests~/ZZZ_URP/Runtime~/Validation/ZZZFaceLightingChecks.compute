@@ -1,0 +1,75 @@
+#pragma kernel ValidateFaceLighting
+#include "Packages/com.hoshader.zzz-urp/Runtime/Shaders/Character/Includes/ZZZFaceLighting.hlsl"
+
+struct FaceLightingInput
+{
+    float4 entity, middle, objectX, objectY, worldToObjectX, worldToObjectY, worldToObjectZ, anglePair;
+    float4 diffuse, outline0, outline1, outline2, view, head0, head1, head2, material, map;
+    float4 normal, interpolatedNormal, light, actor, shadow, shadowOther, lightColor;
+    float4 palette0, palette1, palette2, palette3, palette4, palette5;
+    float4 ambient, additional, indirect, finalParameters, overrideColor, control;
+};
+struct FaceLightingOutput
+{
+    float4 angles;
+    float4 noseFactor;
+    float4 noseAlbedo;
+    float4 weights0;
+    float4 weights1;
+    float4 palette;
+    float4 extraNose;
+    float4 albedo;
+    float4 finalColor;
+    float4 preparedDirection;
+    float4 preparedColor;
+    float4 resolvedShadow;
+};
+StructuredBuffer<FaceLightingInput> _FaceLightingInputs;
+RWStructuredBuffer<FaceLightingOutput> _FaceLightingOutputs;
+uint _FaceLightingCount;
+
+[numthreads(64, 1, 1)]
+void ValidateFaceLighting(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= _FaceLightingCount) return;
+    FaceLightingInput a = _FaceLightingInputs[id.x];
+    ZZZFaceAngleResult direct = ZZZFaceApproximateSignedAngle(a.anglePair.x, a.anglePair.y);
+    ZZZFaceAngleResult vertex = ZZZFaceVertexLightAngle(a.entity.xyz, a.middle.xyz,
+        a.objectX.xyz, a.objectY.xyz, a.worldToObjectX.xyz, a.worldToObjectY.xyz, a.worldToObjectZ.xyz);
+    ZZZFaceNoseAlbedoResult nose = ZZZFaceNoseAlbedo(a.diffuse.rgb, a.diffuse.a, a.anglePair.z,
+        a.outline0.rgb, a.outline1.rgb, a.outline2.rgb, a.view.xyz, a.head0.xyz, a.head1.xyz, a.material.y, a.material.z);
+    ZZZFaceEyeLightmap map;
+    map.threshold = a.map.x; map.lighting = a.map.y; map.blend = a.map.z; map.noseMask = a.map.w;
+    ZZZFaceWeights weights = ZZZFaceLightingWeights(map, a.anglePair.w, a.material.x, a.normal.xyz,
+        a.light.xyz, a.actor.x, a.actor.y, a.actor.z, a.actor.w,
+        a.shadow.x, a.shadow.y, a.shadow.z, a.shadow.w, a.shadowOther.x);
+    ZZZFaceScenePalette palette;
+    palette.shallow = a.palette0.rgb; palette.shallowFade = a.palette1.rgb;
+    palette.shadow = a.palette2.rgb; palette.shadowFade = a.palette3.rgb;
+    palette.front = a.palette4.rgb; palette.sss = a.palette5.rgb;
+    float3 lighting = ZZZFacePaletteLighting(weights, a.outline0.rgb, a.outline1.rgb, palette,
+        a.lightColor.rgb, a.shadowOther.y, a.actor.y, a.material.w, a.shadowOther.z, a.lightColor.w, a.shadowOther.w);
+    ZZZFaceExtraNoseLightResult extra = ZZZTryFaceExtraNoseLight(lighting, a.light.xyz, a.view.xyz, a.head1.xyz,
+        a.head2.xyz, a.outline0.rgb, a.map.w, a.shadowOther.x);
+    float3 albedo = ZZZFaceAlbedoResponse(nose.albedo, a.diffuse.rgb, nose.factor,
+        a.light.xyz, a.normal.xyz, a.interpolatedNormal.xyz, a.control.y > 0.5);
+    ZZZFaceFinalColor final = ZZZFaceComposeColor(extra.color, albedo, a.ambient.rgb, a.additional.rgb,
+        a.indirect.rgb, a.finalParameters.xy, a.finalParameters.z, a.finalParameters.w, a.overrideColor, a.control.x);
+    FaceLightingOutput result;
+    result.angles = float4(direct.signedAngle, (float)direct.valid, vertex.signedAngle, (float)vertex.valid);
+    result.noseFactor = float4(nose.factor, 0);
+    result.noseAlbedo = float4(nose.albedo, 0);
+    result.weights0 = float4(weights.shallow, weights.shallowFade, weights.shadow, weights.shadowFade);
+    result.weights1 = float4(weights.front, weights.sss, weights.white, 0);
+    result.palette = float4(lighting, 0);
+    result.extraNose = float4(extra.color, (float)extra.valid);
+    result.albedo = float4(albedo, 0);
+    result.finalColor = float4(final.color, final.auxiliary);
+    ZZZFacePreparedLight prepared = ZZZFacePrepareLight(a.entity.xyz, a.entity.w, a.lightColor.rgb,
+        a.palette0.rgb, a.middle.xyz, a.view.xyz, a.material.w, float4(a.head0.xyz, a.control.z), a.palette5);
+    result.preparedDirection = float4(prepared.direction, prepared.falloff);
+    result.preparedColor = float4(prepared.color, (float)prepared.valid);
+    result.resolvedShadow = float4(ZZZFaceResolveShadowInputs(a.shadow.w, a.shadow.x, a.actor.x,
+        a.actor.y, a.shadowOther.x - 1.0, a.shadow.z, a.actor.z, a.shadow.y, a.lightColor.w), 0, 0);
+    _FaceLightingOutputs[id.x] = result;
+}

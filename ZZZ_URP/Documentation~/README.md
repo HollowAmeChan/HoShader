@@ -6,6 +6,7 @@
 - [XiaoZhao 表面输入合同](XiaoZhaoSurfaceContract.md)
 - [Standard 局部输入公式与数值验收](StandardSurfaceInputs.md)
 - [第二批局部光照、Overlay、MatCap 与 Face/Eye](LocalMaterialKernels.md)
+- [完整颜色入口、Face 受光与普通描边](MaterialComposition.md)
 - [Deferred 外部输入与延期接口](DeferredFeatureContract.md)
 - [Feature 专项研究队列](FeatureResearchBacklog.md)
 - [包说明](../README.md)

@@ -32,7 +32,10 @@ foreach ($reportFile in @(
     (Join-Path $reports 'matcap-gpu-report.json'),
     (Join-Path $reports 'face-eye-surface-gpu-report.json'),
     (Join-Path $reports 'eye-lookup-render-report.json'),
-    (Join-Path $reports 'local-material-render-report.json')
+    (Join-Path $reports 'local-material-render-report.json'),
+    (Join-Path $reports 'standard-composition-gpu-report.json'),
+    (Join-Path $reports 'face-lighting-gpu-report.json'),
+    (Join-Path $reports 'outline-gpu-report.json')
 )) {
     if (-not (Test-Path -LiteralPath $reportFile) -or (Get-Item -LiteralPath $reportFile).LastWriteTimeUtc -lt $runStartedUtc) {
         throw "This run did not produce a fresh qualification report: $reportFile"
@@ -48,6 +51,9 @@ $matcap = Get-Content -LiteralPath (Join-Path $reports 'matcap-gpu-report.json')
 $faceEye = Get-Content -LiteralPath (Join-Path $reports 'face-eye-surface-gpu-report.json') -Raw | ConvertFrom-Json
 $eyeRender = Get-Content -LiteralPath (Join-Path $reports 'eye-lookup-render-report.json') -Raw | ConvertFrom-Json
 $localRender = Get-Content -LiteralPath (Join-Path $reports 'local-material-render-report.json') -Raw | ConvertFrom-Json
+$composition = Get-Content -LiteralPath (Join-Path $reports 'standard-composition-gpu-report.json') -Raw | ConvertFrom-Json
+$faceLighting = Get-Content -LiteralPath (Join-Path $reports 'face-lighting-gpu-report.json') -Raw | ConvertFrom-Json
+$outline = Get-Content -LiteralPath (Join-Path $reports 'outline-gpu-report.json') -Raw | ConvertFrom-Json
 if ($editor.status -ne 'passed-feature-free-editor-validation' -or
     $gpu.status -ne 'passed-standard-surface-gpu-numeric-validation' -or
     $render.status -ne 'passed-standard-surface-render-integration' -or
@@ -57,8 +63,12 @@ if ($editor.status -ne 'passed-feature-free-editor-validation' -or
     $matcap.status -ne 'passed-matcap-local-gpu-numeric-validation' -or
     $faceEye.status -ne 'passed-face-eye-surface-gpu-numeric-validation' -or
     $eyeRender.status -ne 'passed-eye-lookup-production-render-validation' -or
-    $localRender.status -ne 'passed-local-material-production-render-validation') {
+    $localRender.status -ne 'passed-local-material-production-render-validation' -or
+    $composition.status -ne 'passed-standard-composition-gpu-numeric-validation' -or
+    $faceLighting.status -ne 'passed-face-lighting-gpu-numeric-validation' -or
+    $outline.status -ne 'passed-ordinary-outline-local-gpu-numeric-validation') {
     throw "One or more material qualification reports did not pass. Inspect $reports"
 }
 Write-Output "Standard material inputs qualified: $($gpu.sampleCount) GPU samples, $($render.checks.Count) render checks, $($passes.normalFixtures) normal and $($passes.cutoutPassFixtures) cutout pass fixtures, Renderer Features $($render.rendererFeatures)."
 Write-Output "Local kernels qualified: overlay $($baseColor.sampleCount), region/specular $($lighting.sampleCount), MatCap $($matcap.sampleCount), Face/Eye $($faceEye.sampleCount); Eye vertex lookup production pass passed."
+Write-Output "Composition kernels qualified: Standard $($composition.sampleCount), Face $($faceLighting.sampleCount), outline geometry $($outline.sampleCount); external producers remain unavailable."

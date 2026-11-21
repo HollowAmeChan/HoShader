@@ -1,0 +1,199 @@
+#pragma kernel ValidateStandardComposition
+
+#include "Packages/com.hoshader.zzz-urp/Runtime/Shaders/Character/Includes/ZZZStandardComposition.hlsl"
+#include "Packages/com.hoshader.zzz-urp/Runtime/Shaders/Character/Includes/ZZZMatCap.hlsl"
+
+struct CompositionInput
+{
+    float4 positionAndRadius;
+    float4 actorPositionAndAlpha;
+    float4 actorColorAnd7;
+    float4 avatarColorAnd8;
+    float4 gradientShape;
+    float4 gradientColor;
+    float4 shadowSamples; // main, objectDelta, mainOn, objectEnabled.
+    float4 shadowSettings; // avatarAlpha, receive, entityY, packedW.
+    float4 rampLower;
+    float4 rampUpperControl; // W4..W6, vertexControl.
+    float4 shallowAndSkin;
+    float4 shadowColor;
+    float4 paletteShallow;
+    float4 paletteShallowFade;
+    float4 paletteShadow;
+    float4 paletteFront;
+    float4 paletteSSS;
+    float4 paletteShadowFade;
+    float4 albedoAndFlag;
+    float4 normalAndMetallic;
+    float4 geometricNormalAndBlackCanvas;
+    float4 lightAndEmission;
+    float4 localSpecular;
+    float4 ambientAndRangeLow;
+    float4 additionalAndRangeHigh;
+    float4 actorAmbientSkin;
+    float4 actorAmbientOther;
+    float4 emissionColor;
+    float4 auxiliaryAndMask; // A.rgb, useMatCapMask.
+    float4 decolorizationAndOverride; // saturation, contrast, override, unused.
+    float4 overrideColor;
+    float4 aggregateViewAndDistance;
+    float4 aggregateControls; // diffuse bias, albedo smoothness, glossiness, highlight shape.
+    float4 aggregateAvailability;
+};
+
+struct CompositionOutput
+{
+    float4 actorSeed;
+    float4 gradient;
+    float4 shadows;
+    float4 weightsRegional;
+    float4 weightsScene;
+    float4 composed;
+    float4 albedo;
+    float4 tone;
+    float4 lit;
+    float4 overflow;
+    float4 emission;
+    float4 finalColor;
+    float4 aggregateColor;
+    float4 aggregateAlbedoAndTone;
+    float4 aggregateLightAndMissing;
+    float4 aggregateOverflow;
+};
+
+StructuredBuffer<CompositionInput> _CompositionInputs;
+RWStructuredBuffer<CompositionOutput> _CompositionOutputs;
+uint _CompositionCount;
+
+[numthreads(64,1,1)]
+void ValidateStandardComposition(uint3 dispatchID : SV_DispatchThreadID)
+{
+    if (dispatchID.x >= _CompositionCount) return;
+    CompositionInput input = _CompositionInputs[dispatchID.x];
+    ZZZStandardActorLightSeed seed = ZZZStandardPrepareActorLight(input.positionAndRadius.xyz,
+        input.actorPositionAndAlpha.xyz, input.positionAndRadius.w, input.actorColorAnd7.xyz,
+        input.avatarColorAnd8.xyz, input.actorPositionAndAlpha.w);
+    float3 gradient = ZZZStandardAmbientGradient(seed.color, input.positionAndRadius.xyz,
+        input.gradientShape, input.gradientColor);
+    ZZZStandardShadowPair shadows = ZZZStandardPrepareShadows(input.shadowSamples.x,
+        input.shadowSamples.y, input.shadowSamples.z, input.shadowSamples.w,
+        input.actorColorAnd7.w, input.avatarColorAnd8.w, input.shadowSettings.x,
+        input.shadowSettings.y, input.shadowSettings.z, input.shadowSettings.w);
+    float3 triplet = ZZZStandardShadowTriplet(shadows, input.shadowSettings.z,
+        input.shadowSettings.x, input.actorColorAnd7.w, input.avatarColorAnd8.w);
+    ZZZStandardDiffuseRampWeights ramp;
+    ramp.lower = input.rampLower;
+    ramp.upper = input.rampUpperControl.xyz;
+    ZZZStandardCompositionWeights weights = ZZZStandardMixWeights(ramp, triplet, input.rampUpperControl.w);
+    ZZZStandardPalette palette;
+    palette.shallow = input.paletteShallow.xyz;
+    palette.shallowFade = input.paletteShallowFade.xyz;
+    palette.shadow = input.paletteShadow.xyz;
+    palette.front = input.paletteFront.xyz;
+    palette.sss = input.paletteSSS.xyz;
+    palette.shadowFade = input.paletteShadowFade.xyz;
+    float3 composed = ZZZStandardComposeDiffuseLight(gradient, seed.attenuation,
+        input.avatarColorAnd8.w, input.actorPositionAndAlpha.w, input.shallowAndSkin.xyz,
+        input.shadowColor.xyz, palette, weights);
+    bool skin = input.shallowAndSkin.w > 0.5;
+    float3 albedo = ZZZStandardAlbedoResponse(input.albedoAndFlag.xyz,
+        input.normalAndMetallic.xyz, input.geometricNormalAndBlackCanvas.xyz,
+        input.lightAndEmission.xyz, input.albedoAndFlag.w, skin);
+    float tone = ZZZStandardLightTonemap(composed, input.ambientAndRangeLow.xyz,
+        input.additionalAndRangeHigh.xyz, float2(input.ambientAndRangeLow.w, input.additionalAndRangeHigh.w));
+    float3 diffuse = albedo * (-input.normalAndMetallic.w * 0.959999979 + 0.959999979);
+    ZZZStandardLitComposition lit = ZZZStandardComposeLitColor(albedo, diffuse,
+        input.localSpecular.xyz, composed, input.additionalAndRangeHigh.xyz, tone,
+        input.actorAmbientSkin.xyz, input.actorAmbientOther.xyz, skin, input.geometricNormalAndBlackCanvas.w);
+    ZZZMatCapMasks masks = ZZZDecodeMatCapMasks(input.auxiliaryAndMask.xyz,
+        input.lightAndEmission.w, input.auxiliaryAndMask.w);
+    float3 emission = ZZZStandardEmission(albedo, input.emissionColor.xyz, masks.emission, input.lightAndEmission.w);
+    float3 finalColor = ZZZStandardFinalizeColor(lit.color, emission, input.decolorizationAndOverride.xy,
+        input.decolorizationAndOverride.z, input.overrideColor);
+    CompositionOutput output;
+    output.actorSeed = float4(seed.color, seed.attenuation);
+    output.gradient = float4(gradient, 0);
+    output.shadows = float4(shadows.ordinary, shadows.modified, triplet.xy);
+    output.weightsRegional = weights.regional;
+    output.weightsScene = float4(weights.scene, triplet.z);
+    output.composed = float4(composed, 0);
+    output.albedo = float4(albedo, 0);
+    output.tone = tone.xxxx;
+    output.lit = float4(lit.color, 0);
+    output.overflow = float4(lit.specularOverflow, 0);
+    output.emission = float4(emission, 0);
+    output.finalColor = float4(finalColor, 0);
+    ZZZStandardMaterialInputs material = (ZZZStandardMaterialInputs)0;
+    material.diagnosticTintedAlbedo = input.albedoAndFlag.xyz;
+    material.postOverlayMatcapAlbedo = input.albedoAndFlag.xyz;
+    material.normalWS = input.normalAndMetallic.xyz;
+    material.interpolatedGeometricNormal = input.geometricNormalAndBlackCanvas.xyz;
+    material.positionWS = input.positionAndRadius.xyz;
+    material.viewDirection = input.aggregateViewAndDistance.xyz;
+    material.cameraDistance = input.aggregateViewAndDistance.w;
+    material.metallic = input.normalAndMetallic.w;
+    material.specularMask = input.localSpecular.w;
+    material.smoothness = saturate(input.auxiliaryAndMask.y);
+    material.auxiliarySample = input.auxiliaryAndMask.xyz;
+    material.vertexControl = input.rampUpperControl.w;
+    material.vertexAlphaWeight = 0.75;
+    material.vertexBlueFlag = input.albedoAndFlag.w;
+    material.region = skin ? 0u : 1u;
+    material.skinMaterialID = 0;
+    material.colorAlpha = input.actorPositionAndAlpha.w;
+    material.diffuseBias = input.aggregateControls.x;
+    material.albedoSmoothness = input.aggregateControls.y;
+    material.shallowColor = input.shallowAndSkin.xyz;
+    material.shadowColor = input.shadowColor.xyz;
+    material.shadowColorFadeByZ = 1.0;
+    material.glossiness = input.aggregateControls.z;
+    material.highlightShape = input.aggregateControls.w;
+    material.shapeSoftness = 0.1;
+    material.specularRange = 1.0;
+    material.toonSpecular = 0.01;
+    material.modelSize = 1.0;
+    material.specularIntensity = 0.1;
+    material.specularColor = input.localSpecular.xyz;
+    material.emissionEnabled = input.lightAndEmission.w;
+    material.useMatcapMask = input.auxiliaryAndMask.w;
+    material.emissionColor = input.emissionColor.xyz;
+    material.receiveShadows = input.shadowSettings.y;
+    material.decolorizationContrast = input.decolorizationAndOverride.xy;
+    material.overrideAmount = input.decolorizationAndOverride.z;
+    material.overrideColor = input.overrideColor;
+    ZZZStandardCompositionSources sources = (ZZZStandardCompositionSources)0;
+    sources.availableMask = (uint)input.aggregateAvailability.x;
+    sources.actorPosition = input.actorPositionAndAlpha.xyz;
+    sources.actorRadius = input.positionAndRadius.w;
+    sources.actorColor = input.actorColorAnd7.xyz;
+    sources.actor7 = input.actorColorAnd7.w;
+    sources.actor8 = input.avatarColorAnd8.w;
+    sources.actorAmbientSkin = input.actorAmbientSkin.xyz;
+    sources.actorAmbientOther = input.actorAmbientOther.xyz;
+    sources.avatarMainColor = float4(input.avatarColorAnd8.xyz, input.shadowSettings.x);
+    sources.entityInfoY = input.shadowSettings.z;
+    sources.packedParams0W = input.shadowSettings.w;
+    sources.ambientGradientShape = input.gradientShape;
+    sources.ambientGradientColor = input.gradientColor;
+    sources.otherPalette = palette;
+    sources.skinPalette.shallow = palette.sss;
+    sources.skinPalette.shallowFade = palette.front;
+    sources.skinPalette.shadow = palette.shallow;
+    sources.skinPalette.front = palette.shadow;
+    sources.skinPalette.sss = palette.shadowFade;
+    sources.skinPalette.shadowFade = palette.shallowFade;
+    sources.characterAmbient = input.ambientAndRangeLow.xyz;
+    sources.lightTonemapRange = float2(input.ambientAndRangeLow.w, input.additionalAndRangeHigh.w);
+    sources.blackCanvas = input.geometricNormalAndBlackCanvas.w;
+    sources.sampledMainShadow = input.shadowSamples.x;
+    sources.perObjectShadowDelta = input.shadowSamples.y;
+    sources.mainShadowsOn = input.shadowSamples.z;
+    sources.perObjectEnabled = input.shadowSamples.w;
+    sources.vertexAdditionalLight = input.additionalAndRangeHigh.xyz;
+    ZZZStandardMaterialResult aggregate = ZZZEvaluateStandardMaterial(material, sources);
+    output.aggregateColor = float4(aggregate.color, 0);
+    output.aggregateAlbedoAndTone = float4(aggregate.adjustedAlbedo, aggregate.toneRatio);
+    output.aggregateLightAndMissing = float4(aggregate.composedLight, aggregate.missingInputs);
+    output.aggregateOverflow = float4(aggregate.specularOverflow, 0);
+    _CompositionOutputs[dispatchID.x] = output;
+}
