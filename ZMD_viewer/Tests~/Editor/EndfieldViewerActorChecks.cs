@@ -8,13 +8,14 @@ using HoShader.ZMDURP.Universal;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.UIElements;
 using Object = UnityEngine.Object;
 
 namespace HoShader.ZMD.Viewer.Tests.Editor
 {
-    /// <summary>Opt-in natural PlayerLoop checks in the one saved scene. No pose
-    /// sampling, manual Animator.Update, scene saves, capture, or desktop input.</summary>
+    /// <summary>Opt-in natural PlayerLoop and camera checks in the one saved scene.</summary>
     [InitializeOnLoad]
     public static class EndfieldViewerActorChecks
     {
@@ -40,6 +41,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
             public string characterId, controller, avatar;
             public bool available, avatarValid, cameraIsolated;
             public int cameraInstanceId, publishedMotions;
+            public EndfieldViewerActorPlayerProbe.ImageProof image;
             public List<MotionProof> motions = new List<MotionProof>();
         }
         [Serializable] sealed class ReturnProof
@@ -51,8 +53,8 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
         [Serializable] sealed class Report
         {
             public string schema = "zmd-viewer-natural-animator-check-v1", utc, unity, api, project, error;
-            public string execution = "Editor Play Mode, natural PlayerLoop and Animator graph; no SampleAnimation or manual Animator.Update.";
-            public string boundary = "Continuous controller, pose/skin, camera isolation and actor state retention only. This does not prove standalone Windows Player behavior, original rendering/FX parity or cloth parity.";
+            public string execution = "Editor Play Mode, natural PlayerLoop and Animator graph, plus a Universal single-camera render request for each actor. No SampleAnimation or manual Animator.Update.";
+            public string boundary = "Controller, pose, skin, camera isolation, actor state retention and visible material preview. Original feature parity and Windows Player delivery have separate checks.";
             public bool passed, sceneUnchanged, characterPickerPresent, characterPickerSwitched, returnedPausedTimeStable, returnedPlayingTimeAdvanced;
             public int characterCount, initialSelection, observedFrames;
             public List<ActorProof> actors = new List<ActorProof>();
@@ -207,6 +209,13 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                         Debug.Log("ZMD_VIEWER_NATURAL_MOTION " + proof.characterId + " " + motion.id + " passed=" + motionProof.passed);
                     }
                 }
+
+                Need(viewer.PlayMotion(0), "Rendered actor has no default playable motion: " + proof.characterId);
+                viewer.Seek(.37f);
+                viewer.SetPaused(true);
+                for (int i = 0; i < 4; i++) yield return null;
+                proof.image = RenderActor(actor, proof.characterId);
+                Need(proof.image.passed, "Actor render or material check failed: " + proof.characterId);
             }
 
             Need(viewer.SelectCharacter(0), "State-retention setup failed.");
@@ -236,6 +245,26 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
             Need(report.actors.All(a => a.cameraIsolated && a.motions.Count == a.publishedMotions && a.motions.All(m => m.passed)), "One or more published motions failed natural Animator evaluation.");
             Need(report.returns.All(r => r.passed) && report.returnedPausedTimeStable && report.returnedPlayingTimeAdvanced,
                 "Per-actor motion/time/pause/speed/loop/camera/feature state was not retained.");
+        }
+
+        static EndfieldViewerActorPlayerProbe.ImageProof RenderActor(EndfieldViewerCharacter actor, string characterId)
+        {
+            Directory.CreateDirectory(Output);
+            var target = new RenderTexture(1280, 768, 24, RenderTextureFormat.ARGB32);
+            try
+            {
+                target.Create();
+                RenderPipeline.SubmitRenderRequest(actor.controls.previewCamera,
+                    new UniversalRenderPipeline.SingleCameraRequest { destination = target });
+                var image = EndfieldViewerActorPlayerProbe.InspectImage(actor, target, Output, characterId + ".png");
+                image.naturalRenderFrame = Time.frameCount;
+                return image;
+            }
+            finally
+            {
+                target.Release();
+                Object.Destroy(target);
+            }
         }
 
         static bool CameraIsolation(int selected) => viewer.characters.Select((actor, index) => new { actor, index })

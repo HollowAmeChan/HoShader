@@ -35,7 +35,7 @@ namespace HoShader.ZMD.Viewer.Tests
             public int optionalEffectFrame;
             public string optionalEffectStatus;
         }
-        [Serializable] sealed class ImageProof
+        [Serializable] public sealed class ImageProof
         {
             public string screenshot;
             public int width, height, naturalRenderFrame, visibleSkins, activeMaterials, unsupportedMaterials;
@@ -62,7 +62,7 @@ namespace HoShader.ZMD.Viewer.Tests
         {
             public string schema = "zmd-viewer-multi-actor-windows-player-v1", utc, unity, api, device, platform, scene, failure;
             public string execution = "Standalone Windows Player with natural PlayerLoop playback and explicit Universal single-camera render requests at each actor checkpoint. Generic ZMD clips use the viewer's direct Transform sampler, while non-Generic clips use Animator playback. No validation-only SampleAnimation, manual Animator.Update or Camera.Render.";
-            public string boundary = "Four-actor executable playback, UI callback/state retention, active shader support, nonblank nonmagenta pixels and current-frame feature execution for full-contract actors. Material-preview actors are checked for their basic camera/material render contract and do not claim native Feature parity. The hidden Player's ordinary camera loop is not used as the render proof because it produced no callbacks in validation launches. Does not prove source full-frame, FX sequence or cloth parity.";
+            public string boundary = "Executable playback, UI callback/state retention, active shader support, nonblank nonmagenta pixels and current-frame feature execution for full-contract actors. Material-preview actors are checked for their basic camera/material render contract and do not claim native Feature parity. The hidden Player's ordinary camera loop is not used as the render proof because it produced no callbacks in validation launches. Does not prove source full-frame, FX sequence or cloth parity.";
             public bool passed, editor, graphicsApiOverride, characterPickerSwitched, pausedReturnStable, playingReturnAdvanced;
             public int characterCount, observedFrames, initialSelection;
             public List<ActorProof> actors = new List<ActorProof>();
@@ -234,7 +234,7 @@ namespace HoShader.ZMD.Viewer.Tests
                 Need(proof.features.camera == proof.cameraInstanceId && proof.features.targetInstanceId == target.GetInstanceID()
                     && (!featureRequired || proof.features.frame >= targetAssignedFrame),
                     "The explicit Player render request did not update the current camera feature frame.");
-                proof.image = InspectImage(actor, target, proof.characterId + ".png");
+                proof.image = InspectImage(actor, target, output, proof.characterId + ".png");
                 proof.image.naturalRenderFrame = proof.features.frame;
                 Need(proof.explicitRenderRequests == 1 && proof.image.passed && (!featureRequired || proof.features.passed),
                     "Current-camera Player render request, active shaders, image or required Feature execution failed: " + proof.characterId);
@@ -326,7 +326,7 @@ namespace HoShader.ZMD.Viewer.Tests
             return proof;
         }
 
-        ImageProof InspectImage(EndfieldViewerCharacter actor, RenderTexture target, string filename)
+        public static ImageProof InspectImage(EndfieldViewerCharacter actor, RenderTexture target, string output, string filename)
         {
             var proof = new ImageProof { screenshot = filename, width = target.width, height = target.height };
             Camera camera = actor.controls.previewCamera;
