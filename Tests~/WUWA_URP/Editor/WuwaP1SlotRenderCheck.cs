@@ -16,7 +16,7 @@ public static class WuwaP1SlotRenderCheck
     static readonly (int mode, string name)[] Modes = { (1, "material"), (2, "subsurface"), (3, "shadow"), (4, "normal"), (6, "ramp") };
 
     [Serializable] class SlotReport { public string slot; public string[] images; public string nativeO1, nativeO2, nativeO3, nativeO6; }
-    [Serializable] class Report { public bool passed; public string status, scope; public SlotReport[] slots; }
+    [Serializable] class Report { public bool passed; public string status, scope, background; public SlotReport[] slots; }
 
     [MenuItem("HoShader/WUWA/Render P1 Isolated Materials")]
     public static void Run()
@@ -29,6 +29,8 @@ public static class WuwaP1SlotRenderCheck
             if (!viewer || !viewer.skinnedRenderer || !viewer.previewCamera) throw new InvalidOperationException("Viewer is incomplete.");
             var renderer = viewer.skinnedRenderer; var camera = viewer.previewCamera;
             var oldMesh = renderer.sharedMesh; var oldMaterials = renderer.sharedMaterials;
+            var oldShadowCasting = renderer.shadowCastingMode;
+            var oldReceiveShadows = renderer.receiveShadows;
             var oldRotation = renderer.transform.localRotation; var oldPosition = renderer.transform.localPosition;
             var oldScale = renderer.transform.localScale;
             var oldBones = renderer.bones; var oldRootBone = renderer.rootBone;
@@ -39,6 +41,8 @@ public static class WuwaP1SlotRenderCheck
             {
                 WuwaNativeMaterialImport.ConfigureViewer(viewer);
                 WuwaCapturedPoseBinding.ApplyStatic(renderer, WuwaCapturedPoseImport.Import(false));
+                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                renderer.receiveShadows = false;
                 WuwaCapturedPoseImport.ApplyCamera(camera, false);
                 camera.rect = new Rect(0, 0, 1, 1); camera.pixelRect = new Rect(0, 0, 1920, 1080);
                 clones = renderer.sharedMaterials.Select(source => new Material(source) { name = source.name + " (P1 clone)" }).ToArray();
@@ -46,6 +50,8 @@ public static class WuwaP1SlotRenderCheck
                 var binder = renderer.GetComponent<WuwaNativeCaptureBinder>();
                 if (!binder) throw new InvalidOperationException("Native capture binder is missing.");
                 binder.targetRenderer = renderer; binder.ApplyNow();
+                foreach (var material in clones) material.SetFloat("_RecoveredDebug", 7);
+                var background = WuwaNativeRenderCheck.Render(camera, "p1-fullbody-background");
                 var reports = new List<SlotReport>();
                 for (int slot = 0; slot < Slots.Length; slot++)
                 {
@@ -62,7 +68,7 @@ public static class WuwaP1SlotRenderCheck
                     });
                 }
                 File.WriteAllText(Reports + "/p1-isolated-materials.json", JsonUtility.ToJson(new Report {
-                    passed = true, status = "approximate-only", scope = "fullbody locked capture camera; isolated Unity slot outputs vs lossy native MRT snapshots", slots = reports.ToArray()
+                    passed = true, status = "approximate-only", scope = "fullbody locked capture camera; isolated Unity slot outputs vs lossy native MRT snapshots", background = background, slots = reports.ToArray()
                 }, true));
                 if (Application.isBatchMode) EditorApplication.Exit(0);
             }
@@ -70,6 +76,7 @@ public static class WuwaP1SlotRenderCheck
             {
                 if (clones != null) foreach (var material in clones) if (material) UnityEngine.Object.DestroyImmediate(material);
                 renderer.sharedMesh = oldMesh; renderer.sharedMaterials = oldMaterials;
+                renderer.shadowCastingMode = oldShadowCasting; renderer.receiveShadows = oldReceiveShadows;
                 renderer.transform.localRotation = oldRotation; renderer.transform.localPosition = oldPosition;
                 renderer.transform.localScale = oldScale;
                 renderer.bones = oldBones; renderer.rootBone = oldRootBone;
