@@ -185,7 +185,11 @@ def channel_records(slot: str, draw: int, mask: np.ndarray) -> list[dict]:
             "name": name,
             "semantics": semantics,
             "status": "approximate-only",
-            "candidate": artifact(candidate_path, "png-display-from-linear-exr"),
+            "candidate": dict(
+                artifact(candidate_path, "png-display-from-linear-exr"),
+                exr=artifact(candidate_path.with_suffix(".exr"), "exr-linear-ARGBFloat"),
+                linearReport=artifact(candidate_path.with_suffix(".linear.json"), "json-linear-ARGBFloat-summary"),
+            ),
             "candidateDomain": "native-draw-order-accumulated" if candidate_path == accumulated_path else "isolated-slot",
             "reference": dict(artifact(reference_path, "jpeg-lossy") if reference_path else {"available": False}),
             "limitations": [
@@ -211,6 +215,7 @@ def channel_records(slot: str, draw: int, mask: np.ndarray) -> list[dict]:
                 "maskSource": "native-o1-incremental-delta",
                 "nativeDeltaPixels": int(delta_mask.sum()),
                 "fullOutputPixels": int(mask.sum()),
+                "comparisonPixels": int(delta_mask.sum()),
             }
             record["reference"]["native"] = native_identity(reference_path)
         result.append(record)
@@ -321,7 +326,14 @@ def main() -> None:
             ),
             "reference": dict(artifact(o3, "jpeg-lossy"), native= native_identity(o3)),
             "mask": dict(artifact(o1, "jpeg-lossy"), source="native MRT1 snapshot", pixels=int(mask.sum()), incrementalDeltaPixels=int(native_delta_mask(draw).sum()), native=native_identity(o1)),
-            "registration": {"candidateMask": str(normal_path), "maskIou": intersection / union if union else None, "nativePixels": int(mask.sum()), "candidatePixels": int(candidate_mask.sum()) if candidate_mask is not None else None},
+            "registration": {
+                "candidateMask": str(normal_path),
+                "maskIou": intersection / union if union else None,
+                "nativePixels": int(mask.sum()),
+                "candidatePixels": int(candidate_mask.sum()) if candidate_mask is not None else None,
+                "comparisonPixels": int(native_delta_mask(draw).sum()),
+                "comparisonMaskSource": "native-o1-incremental-delta",
+            },
             "comparison": stats(reference, candidate, mask),
             "channels": channel_records(slot, draw, mask),
             "limitations": ["candidate is combined Unity material debug output", "JPEG transfer/quantization is not a float MRT contract"],

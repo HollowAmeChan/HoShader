@@ -102,6 +102,8 @@ The sample's zero values are placeholders, not results. Do not store guessed val
 
 Fullbody draw 127 is a known mixed-domain exception: its Eye pixel snapshot also contains a weapon-shaped primitive, while the seven-slot Unity capture contains only the eye shell. The PS hash is still recorded as an identity clue, but the fullbody Eye record is `not-comparable` until the weapon geometry/material is imported or the draw is split by a native object-level capture. Closeup draw 19 is eye-only in the current evidence.
 
+Each channel entry now carries the candidate PNG, linear EXR, and `.linear.json` readback summary. `registration.comparisonPixels` is the exact native incremental-delta mask used for that channel's metrics. `nativePixels` and `candidatePixels` remain silhouette counts used for IoU diagnostics.
+
 The WWMI folder has no native EXR, PNG, or float MRT export for these draws. The available native outputs are JPEG for `o0/o1/o2/o3/o5/o6`, DDS for `o4`, and DDS or JPEG for draw197 consumer inputs. The raw `.buf` streams remain lossless geometry, constant-buffer, and resource evidence. Fullbody draw127 and closeup draw19 share the same base `IB` and `VB0..VB4` hashes, while `VB6` and the per-draw VS constants differ. The fullbody Eye registration currently measures 17,182 native mask pixels against 692 candidate pixels with IoU 0.0403. Closeup draw19 reaches approximately 0.75 IoU. This difference is retained as evidence of an accumulated or mixed native draw domain and keeps fullbody Eye out of numeric parity ranking.
 
 ## Current next step
