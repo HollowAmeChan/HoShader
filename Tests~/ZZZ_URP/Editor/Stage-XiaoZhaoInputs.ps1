@@ -15,6 +15,17 @@ $editorSource = Join-Path $WorkspaceRoot "Tests~\ZZZ_URP\Editor\Source~"
 $editorTarget = Join-Path $ProjectRoot "Assets\Editor"
 $runtimeSource = Join-Path $WorkspaceRoot "Tests~\ZZZ_URP\Runtime~"
 $runtimeTarget = Join-Path $projectAssets "Scripts"
+# Fail before staging if Unity would silently ignore an authored source/meta pair.
+$sourceGuids = @{}
+foreach ($metaRoot in @((Join-Path $WorkspaceRoot 'ZZZ_URP'), $editorSource, $runtimeSource)) {
+    foreach ($meta in Get-ChildItem -LiteralPath $metaRoot -Filter '*.meta' -Recurse -File) {
+        $guidMatch = [regex]::Match((Get-Content -LiteralPath $meta.FullName -Raw), '(?m)^guid:\s*([0-9a-f]{32})[ \t]*\r?$')
+        if (-not $guidMatch.Success) { throw "Invalid Unity source GUID: $($meta.FullName)" }
+        $sourceGuid = $guidMatch.Groups[1].Value
+        if ($sourceGuids.ContainsKey($sourceGuid)) { throw "Duplicate Unity source GUID: $($meta.FullName) and $($sourceGuids[$sourceGuid])" }
+        $sourceGuids[$sourceGuid] = $meta.FullName
+    }
+}
 $reportRoot = "D:\ZZZ_unpack\work\render-validation"
 $packageManifest = Join-Path $ProjectRoot 'Packages\manifest.json'
 if (Test-Path -LiteralPath $packageManifest) {

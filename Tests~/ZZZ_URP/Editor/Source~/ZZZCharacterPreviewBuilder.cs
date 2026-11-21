@@ -148,6 +148,7 @@ namespace HoShader.ZZZPreview
             public string path, sha256;
             public string characterPixelBounds;
             public int width, height, nonBackgroundPixels, foregroundPixels, foregroundUniqueColors;
+            public int warmupRenderRequests;
             public bool nonempty, uniquePixels;
         }
         [Serializable] private sealed class PreviewReport
@@ -529,6 +530,12 @@ namespace HoShader.ZZZPreview
                 material.SetFloat("_ZZZStandardQualifiedMask", 0f);
                 material.SetFloat("_ZZZStandardValueDebug", 0f);
                 material.SetFloat("_ZZZStandardPostColorAvailable", 0f);
+                foreach (string matcapState in new[] { "ValueMode", "ProvidedMask", "QualifiedMask", "ValueDebug",
+                    "VariantEnabled", "GlobalEnable", "IgnoreTimeScale", "TimeA", "TimeB", "ArrayAvailable",
+                    "SamplerAvailable", "PostOverlayAvailable" })
+                    material.SetFloat("_ZZZMatCap" + matcapState, 0f);
+                foreach (string table in new[] { "RefractST", "Tint", "LayerColorAlphaU", "VBlendRefractDepth" })
+                    for (int row = 0; row < 5; row++) material.SetVector("_ZZZMatCap" + table + row, Vector4.zero);
                 material.SetFloat("_ZZZStandardHairInputs", standardSurface && (source.validKeywords ?? new string[0]).Contains("_RENDERTYPE_HAIR") ? 1f : 0f);
                 material.SetFloat("_ZZZStandardHairHeadProvided", 0f);
                 material.SetFloat("_ZZZStandardHairHeadQualified", 0f);
@@ -1406,6 +1413,10 @@ namespace HoShader.ZZZPreview
             target.name = "XiaoZhaoPreviewCapture";
             target.Create();
             var request = new UniversalRenderPipeline.SingleCameraRequest { destination = target };
+            // One fixed initialization request at the same pose/camera/target.
+            // The first cold URP request can lack initialized lighting/resources;
+            // do not replace the textured-image assertion with a silhouette pass.
+            RenderPipeline.SubmitRenderRequest(camera, request);
             RenderPipeline.SubmitRenderRequest(camera, request);
             var oldActive = RenderTexture.active;
             RenderTexture.active = target;
@@ -1437,6 +1448,7 @@ namespace HoShader.ZZZPreview
             var audit = new ImageAudit
             {
                 path = path, sha256 = Sha256Bytes(bytes), width = image.width, height = image.height,
+                warmupRenderRequests = 1,
                 nonBackgroundPixels = nonBackground, foregroundPixels = foreground, foregroundUniqueColors = foregroundUnique.Count,
                 characterPixelBounds = screenBounds.ToString(), nonempty = bytes.Length > 1000, uniquePixels = foregroundUnique.Count > 16
             };

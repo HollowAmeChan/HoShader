@@ -62,4 +62,4 @@ those contract fixtures are not native producer evidence.
 All local batches total 69,632 GPU samples. Existing production Forward fixtures,
 91 material integration checks and 17 Editor input checks also passed. The
 process exited0 with no shader warnings and zero Renderer Features. Actual
-Texture2DArray sampling and its production Forward binding remain the next step.
+Texture2DArray sampling is separately qualified in [batch09](MatCapArrayForward.md).

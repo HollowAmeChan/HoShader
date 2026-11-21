@@ -42,11 +42,11 @@ resampling, but compatible dimensions do not prove native layer order or table
 construction. Overlay has no texture-property/PPtr binding in the selected
 three shader families/eight materials and remains an external resource contract.
 
-The next independent material step can be a supplied-stage consumer of a real
-Texture2DArray and all four five-row tables, retaining the native layer<50 gate,
+The supplied-stage consumer of a real Texture2DArray and all four five-row tables
+is now qualified in [MatCapArrayForward](MatCapArrayForward.md), retaining the native layer<50 gate,
 implicit-LOD sampling, time selection, view-normal coordinates and Hair alpha.
-It must distinguish supplied stage availability from native qualification,
-validate actual dimensions/layers, and compare the actual pass against a scalar
+It distinguishes supplied stage availability from native qualification,
+validates actual dimensions/layers, and compares the actual pass against a scalar
 sample/blend reference. The existing complete post-color map bypass remains a
 separate explicitly supplied stage. No native layer allocator, legacy-property
 packer or overlay producer is inferred, and no Renderer Feature is needed to

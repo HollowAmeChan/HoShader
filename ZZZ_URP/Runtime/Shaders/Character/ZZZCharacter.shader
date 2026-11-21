@@ -155,6 +155,42 @@ Shader "HoShader/ZZZ/URP/Character"
         [HideInInspector] _ZZZEyeFogRow185 ("Eye Raw Fog Row185", Vector) = (0,0,0,0)
         [HideInInspector] _ZZZEyeFogRow186 ("Eye Raw Fog Row186", Vector) = (0,0,0,0)
 
+        [Header(ExplicitMatCapStageValues)]
+        [Enum(CompletePostColor,0,SuppliedMatCapStage,1)] _ZZZMatCapValueMode ("Standard Upstream Color Source", Float) = 0
+        [HideInInspector] _ZZZMatCapProvidedMask ("MatCap Stage Provided Groups", Float) = 0
+        [HideInInspector] _ZZZMatCapQualifiedMask ("MatCap Stage Qualified Native Groups", Float) = 0
+        [IntRange] _ZZZMatCapValueDebug ("MatCap Stage: 0 Final 1 Status 2 ColorAlpha 3 UVLayerMask 4 Flags 5 Sample 6 Prepared", Range(0,6)) = 0
+        [HideInInspector] _ZZZMatCapVariantEnabled ("Explicit MatCap Variant Enabled", Float) = 0
+        [HideInInspector] _ZZZMatCapGlobalEnable ("Explicit Character MatCap Enable", Float) = 0
+        [HideInInspector] _ZZZMatCapIgnoreTimeScale ("Explicit MatCap Ignore Time Scale", Float) = 0
+        [HideInInspector] _ZZZMatCapTimeA ("Explicit MatCap Time A", Float) = 0
+        [HideInInspector] _ZZZMatCapTimeB ("Explicit MatCap Time B", Float) = 0
+        [HideInInspector] _ZZZMatCapArrayAvailable ("MatCap Array Resource Provided", Float) = 0
+        [HideInInspector] _ZZZMatCapSamplerAvailable ("MatCap Array Sampler Provided", Float) = 0
+        [HideInInspector] _ZZZMatCapPostOverlayAvailable ("Complete Pre MatCap Color Provided", Float) = 0
+        _ZZZMatCapPostOverlayMap ("Supplied Tinted Post Overlay Color Before MatCap", 2D) = "white" {}
+        _ZZZMatCapArray ("Supplied MatCap Array", 2DArray) = "" {}
+        [HideInInspector] _ZZZMatCapRefractST0 ("Supplied MatCap RefractST Row 0", Vector) = (0,0,0,0)
+        [HideInInspector] _ZZZMatCapRefractST1 ("Supplied MatCap RefractST Row 1", Vector) = (0,0,0,0)
+        [HideInInspector] _ZZZMatCapRefractST2 ("Supplied MatCap RefractST Row 2", Vector) = (0,0,0,0)
+        [HideInInspector] _ZZZMatCapRefractST3 ("Supplied MatCap RefractST Row 3", Vector) = (0,0,0,0)
+        [HideInInspector] _ZZZMatCapRefractST4 ("Supplied MatCap RefractST Row 4", Vector) = (0,0,0,0)
+        [HideInInspector] _ZZZMatCapTint0 ("Supplied MatCap Tint Row 0", Vector) = (0,0,0,0)
+        [HideInInspector] _ZZZMatCapTint1 ("Supplied MatCap Tint Row 1", Vector) = (0,0,0,0)
+        [HideInInspector] _ZZZMatCapTint2 ("Supplied MatCap Tint Row 2", Vector) = (0,0,0,0)
+        [HideInInspector] _ZZZMatCapTint3 ("Supplied MatCap Tint Row 3", Vector) = (0,0,0,0)
+        [HideInInspector] _ZZZMatCapTint4 ("Supplied MatCap Tint Row 4", Vector) = (0,0,0,0)
+        [HideInInspector] _ZZZMatCapLayerColorAlphaU0 ("Supplied MatCap LayerColorAlphaU Row 0", Vector) = (0,0,0,0)
+        [HideInInspector] _ZZZMatCapLayerColorAlphaU1 ("Supplied MatCap LayerColorAlphaU Row 1", Vector) = (0,0,0,0)
+        [HideInInspector] _ZZZMatCapLayerColorAlphaU2 ("Supplied MatCap LayerColorAlphaU Row 2", Vector) = (0,0,0,0)
+        [HideInInspector] _ZZZMatCapLayerColorAlphaU3 ("Supplied MatCap LayerColorAlphaU Row 3", Vector) = (0,0,0,0)
+        [HideInInspector] _ZZZMatCapLayerColorAlphaU4 ("Supplied MatCap LayerColorAlphaU Row 4", Vector) = (0,0,0,0)
+        [HideInInspector] _ZZZMatCapVBlendRefractDepth0 ("Supplied MatCap VBlendRefractDepth Row 0", Vector) = (0,0,0,0)
+        [HideInInspector] _ZZZMatCapVBlendRefractDepth1 ("Supplied MatCap VBlendRefractDepth Row 1", Vector) = (0,0,0,0)
+        [HideInInspector] _ZZZMatCapVBlendRefractDepth2 ("Supplied MatCap VBlendRefractDepth Row 2", Vector) = (0,0,0,0)
+        [HideInInspector] _ZZZMatCapVBlendRefractDepth3 ("Supplied MatCap VBlendRefractDepth Row 3", Vector) = (0,0,0,0)
+        [HideInInspector] _ZZZMatCapVBlendRefractDepth4 ("Supplied MatCap VBlendRefractDepth Row 4", Vector) = (0,0,0,0)
+
         [Header(ExplicitFaceMaterialValues)]
         [Enum(Disabled,0,SuppliedValues,1)] _ZZZFaceValueMode ("Face Evaluation Source", Float) = 0
         [HideInInspector] _ZZZFaceProvidedMask ("Face Provided Groups", Float) = 0
@@ -206,6 +242,8 @@ Shader "HoShader/ZZZ/URP/Character"
         TEXTURE2D(_EyeColorMap);
         TEXTURE2D(_CharacterOverlayTex);
         TEXTURE2D(_ZZZStandardPostColorMap);
+        TEXTURE2D(_ZZZMatCapPostOverlayMap);
+        TEXTURE2D_ARRAY(_ZZZMatCapArray); SAMPLER(sampler_ZZZMatCapArray);
         #include "Includes/ZZZStandardSurface.hlsl"
         #include "Includes/ZZZBaseColor.hlsl"
         #include "Includes/ZZZStandardLighting.hlsl"
@@ -338,9 +376,19 @@ Shader "HoShader/ZZZ/URP/Character"
             float4 _ZZZFaceHeadRow0, _ZZZFaceHeadRow1, _ZZZFaceHeadRow2, _ZZZFaceMiddlePosition;
             float4 _OutlineColor, _OutlineColor2, _OutlineColor3;
             float _NoseLineHoriDisp, _NoseLineLkDnDisp;
+            float _ZZZMatCapValueMode, _ZZZMatCapProvidedMask, _ZZZMatCapQualifiedMask, _ZZZMatCapValueDebug;
+            float _ZZZMatCapVariantEnabled, _ZZZMatCapGlobalEnable, _ZZZMatCapIgnoreTimeScale;
+            float _ZZZMatCapTimeA, _ZZZMatCapTimeB;
+            float _ZZZMatCapArrayAvailable, _ZZZMatCapSamplerAvailable, _ZZZMatCapPostOverlayAvailable;
+            float4 _ZZZMatCapRefractST0, _ZZZMatCapRefractST1, _ZZZMatCapRefractST2, _ZZZMatCapRefractST3, _ZZZMatCapRefractST4;
+            float4 _ZZZMatCapTint0, _ZZZMatCapTint1, _ZZZMatCapTint2, _ZZZMatCapTint3, _ZZZMatCapTint4;
+            float4 _ZZZMatCapLayerColorAlphaU0, _ZZZMatCapLayerColorAlphaU1, _ZZZMatCapLayerColorAlphaU2, _ZZZMatCapLayerColorAlphaU3, _ZZZMatCapLayerColorAlphaU4;
+            float4 _ZZZMatCapVBlendRefractDepth0, _ZZZMatCapVBlendRefractDepth1, _ZZZMatCapVBlendRefractDepth2, _ZZZMatCapVBlendRefractDepth3, _ZZZMatCapVBlendRefractDepth4;
         CBUFFER_END
         #define ZZZ_STANDARD_BINDINGS_MATERIAL_UNIFORMS
         #include "Includes/ZZZStandardMaterialBindings.hlsl"
+        #define ZZZ_MATCAP_BINDINGS_MATERIAL_UNIFORMS
+        #include "Includes/ZZZMatCapMaterialBindings.hlsl"
         #define ZZZ_EYE_BINDINGS_MATERIAL_UNIFORMS
         #include "Includes/ZZZEyeMaterialBindings.hlsl"
         #define ZZZ_FACE_BINDINGS_MATERIAL_UNIFORMS
@@ -629,7 +677,9 @@ Shader "HoShader/ZZZ/URP/Character"
                 float4 vertexTint = ZZZVertexTintCandidate(input.color);
                 float3 albedo = baseSample.rgb * vertexTint.rgb;
                 float alpha = baseSample.a * vertexTint.a;
-                if (_SurfaceType > 0.5 && _SurfaceType < 1.5) clip(alpha - _Cutoff);
+                bool suppliedStandard = _ZZZStandardInputs > 0.5
+                    && _ZZZStandardValueMode > 0.5 && _ZZZStandardValueMode < 1.5;
+                if (!suppliedStandard && _SurfaceType > 0.5 && _SurfaceType < 1.5) clip(alpha - _Cutoff);
 
                 if (_ZZZStandardInputs > 0.5 && _ZZZDebugView > 0.5)
                 {
@@ -668,6 +718,62 @@ Shader "HoShader/ZZZ/URP/Character"
                     supplied.diffuseBias = ZZZStandardDiffuseBias(nativeLight);
                     supplied.interpolatedControls = input.standardControls;
                     supplied.interpolatedAdditionalLight = input.suppliedAdditionalLight;
+                    ZZZStandardSourceBindings standardSources = ZZZReadStandardSourceBindings();
+                    if (_ZZZMatCapValueMode != 0.0)
+                    {
+                        ZZZMatCapFragmentBindings stageFragment;
+                        stageFragment.diagnosticTintedAlbedo = diagnosticTintedAlbedo;
+                        stageFragment.postOverlayAlbedo = diagnosticTintedAlbedo;
+                        stageFragment.postOverlayMissingInputs = 1u;
+                        if (_ZZZMatCapPostOverlayAvailable > 0.5)
+                        {
+                            stageFragment.postOverlayAlbedo = SAMPLE_TEXTURE2D_BIAS(_ZZZMatCapPostOverlayMap,
+                                sampler_MainTex, nativeUVs.diffuse, _ZZZGlobalMipBias).rgb;
+                            stageFragment.postOverlayMissingInputs = 0u;
+                        }
+                        stageFragment.materialRegion = nativePacked.region;
+                        stageFragment.auxiliarySample = float3(nativePacked.transparency,
+                            nativePacked.smoothness, nativePacked.emissionMask);
+                        stageFragment.normalWS = normalWS;
+                        stageFragment.rawUV0 = input.uv;
+                        stageFragment.cameraPositionWS = GetCameraPositionWS();
+                        stageFragment.positionWS = input.positionWS;
+                        uint arrayWidth, arrayHeight, arrayDepth, arrayMipCount;
+                        _ZZZMatCapArray.GetDimensions(0u, arrayWidth, arrayHeight, arrayDepth, arrayMipCount);
+                        ZZZMatCapBoundPreparation prepared = ZZZPrepareBoundMatCapStage(
+                            ZZZReadMatCapStageInputs(stageFragment, UNITY_MATRIX_V), ZZZReadMatCapStageTables(),
+                            ZZZReadMatCapArrayBindings(arrayWidth, arrayHeight, arrayDepth, arrayMipCount));
+                        float4 sampledMatCap = 0.0;
+                        if (prepared.shouldSample != 0u)
+                        {
+                            // Native implicit LOD and this array's own sampler.
+                            // No diffuse bias, fixed LOD or 2D substitution.
+                            sampledMatCap = SAMPLE_TEXTURE2D_ARRAY(_ZZZMatCapArray, sampler_ZZZMatCapArray,
+                                prepared.stage.uv, prepared.stage.layer);
+                        }
+                        ZZZMatCapStageResult stage = ZZZFinishBoundMatCapStage(prepared,
+                            sampledMatCap, prepared.shouldSample);
+                        ZZZMatCapStandardBaseBindings baseBindings = ZZZBindMatCapStageToStandardBase(stage,
+                            standardSources.providedMask, standardSources.qualifiedMask);
+                        standardSources.providedMask = baseBindings.providedMask;
+                        standardSources.qualifiedMask = baseBindings.qualifiedMask;
+                        supplied.baseColorMissingInputs = baseBindings.baseColorMissingInputs;
+                        supplied.postOverlayMatcapAlbedo = stage.color;
+                        if (_ZZZMatCapValueDebug > 0.5 && _ZZZMatCapValueDebug < 1.5)
+                            return float4((float)stage.requiredMask, (float)stage.missingSupplied,
+                                (float)stage.unqualifiedNative, (float)stage.invalidDomain);
+                        if (_ZZZMatCapValueDebug > 1.5 && _ZZZMatCapValueDebug < 2.5)
+                            return float4(stage.color, stage.effectiveTransparency);
+                        if (_ZZZMatCapValueDebug > 2.5 && _ZZZMatCapValueDebug < 3.5)
+                            return float4(stage.uv, stage.layer, stage.matcapMask);
+                        if (_ZZZMatCapValueDebug > 3.5 && _ZZZMatCapValueDebug < 4.5)
+                            return float4(stage.emissionMask, (float)stage.evaluatedSupplied,
+                                (float)stage.sampleRequired, (float)stage.applied);
+                        if (_ZZZMatCapValueDebug > 4.5 && _ZZZMatCapValueDebug < 5.5)
+                            return sampledMatCap;
+                        if (_ZZZMatCapValueDebug > 5.5)
+                            return float4(prepared.stage.postOverlayAlbedo, (float)prepared.stage.ready);
+                    }
                     if (_ZZZStandardValueDebug > 1.5)
                     {
                         ZZZStandardRegionBindings selected = ZZZReadStandardRegionBindings(nativePacked.region);
@@ -676,7 +782,8 @@ Shader "HoShader/ZZZ/URP/Character"
                         if (_ZZZStandardValueDebug < 4.5) return float4(selected.emission, 1);
                         return _OverrideColor;
                     }
-                    ZZZStandardBoundResult evaluated = ZZZBindAndEvaluateStandard(supplied);
+                    ZZZStandardBoundResult evaluated = ZZZEvaluateStandardBoundValues(supplied,
+                        ZZZReadStandardRegionBindings(nativePacked.region), ZZZReadStandardSharedBindings(), standardSources);
                     bool hair = _ZZZStandardHairInputs > 0.5;
                     uint missingHead = hair && _ZZZStandardHairHeadProvided <= 0.5 ? 64u : 0u;
                     uint unqualifiedHead = hair && (_ZZZStandardHairHeadProvided <= 0.5 || _ZZZStandardHairHeadQualified <= 0.5) ? 64u : 0u;

@@ -123,6 +123,12 @@ namespace HoShader.ZZZPreview
                         && material.GetFloat("_ZZZFaceSurfaceAvailable") == 0f,
                         "faceSuppliedSourceDefaultsUnavailable:" + material.name,
                         "The scene builder leaves Face complete supplied-value mode off and its separate supplied/qualified masks zero.");
+                    Require(report, material.GetFloat("_ZZZMatCapValueMode") == 0f
+                        && material.GetFloat("_ZZZMatCapProvidedMask") == 0f && material.GetFloat("_ZZZMatCapQualifiedMask") == 0f
+                        && material.GetFloat("_ZZZMatCapPostOverlayAvailable") == 0f && material.GetFloat("_ZZZMatCapArrayAvailable") == 0f
+                        && material.GetFloat("_ZZZMatCapSamplerAvailable") == 0f,
+                        "matcapSuppliedSourceDefaultsUnavailable:" + material.name,
+                        "The scene builder leaves MatCap stage mode, supplied/native masks and resource/sampler availability zero.");
                 }
                 var eyeMaterial = clones.Single(pair => pair.Key.name == "MAT_XiaoZhao_Eye__-8610434631538594152").Value;
                 var eyeLookup = eyeMaterial.GetTexture("_EyeColorMap") as Texture2D;

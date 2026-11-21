@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System;
 using System.IO;
+using UnityEditor;
 using UnityEngine;
 
 namespace HoShader.ZZZPreview
@@ -9,25 +10,35 @@ namespace HoShader.ZZZPreview
     {
         public static void Run()
         {
-            ZZZCharacterPreviewBuilder.BuildAndValidate();
-            ZZZStandardSurfaceChecks.Run();
-            ZZZBaseColorChecks.Run();
-            ZZZStandardLightingChecks.Run();
-            ZZZMatCapChecks.Run();
-            ZZZMatCapStageChecks.Run();
-            ZZZFaceEyeSurfaceChecks.Run();
-            ZZZStandardCompositionChecks.Run();
-            ZZZFaceLightingChecks.Run();
-            ZZZEyeLightingChecks.Run();
-            ZZZFaceCompositionChecks.Run();
-            ZZZOutlineChecks.Run();
-            ZZZMaterialSurfaceRenderChecks.Run();
-            ZZZEyeLookupRenderChecks.Run();
-            ZZZLocalMaterialRenderChecks.Run();
-            ZZZStandardForwardRenderChecks.Run();
-            ZZZEyeForwardRenderChecks.Run();
-            ZZZFaceForwardRenderChecks.Run();
-            Debug.Log("ZZZ_MATERIAL_VALIDATION passed installed Standard surface qualification; zero Renderer Features.");
+            bool previousAsyncCompilation = ShaderUtil.allowAsyncCompilation;
+            ShaderUtil.allowAsyncCompilation = false;
+            try
+            {
+                ZZZCharacterPreviewBuilder.BuildAndValidate();
+                ZZZStandardSurfaceChecks.Run();
+                ZZZBaseColorChecks.Run();
+                ZZZStandardLightingChecks.Run();
+                ZZZMatCapChecks.Run();
+                ZZZMatCapStageChecks.Run();
+                ZZZFaceEyeSurfaceChecks.Run();
+                ZZZStandardCompositionChecks.Run();
+                ZZZFaceLightingChecks.Run();
+                ZZZEyeLightingChecks.Run();
+                ZZZFaceCompositionChecks.Run();
+                ZZZOutlineChecks.Run();
+                ZZZMaterialSurfaceRenderChecks.Run();
+                ZZZEyeLookupRenderChecks.Run();
+                ZZZLocalMaterialRenderChecks.Run();
+                ZZZStandardForwardRenderChecks.Run();
+                ZZZEyeForwardRenderChecks.Run();
+                ZZZFaceForwardRenderChecks.Run();
+                ZZZMatCapStageRenderChecks.Run();
+                Debug.Log("ZZZ_MATERIAL_VALIDATION passed installed Standard surface qualification; zero Renderer Features.");
+            }
+            finally
+            {
+                ShaderUtil.allowAsyncCompilation = previousAsyncCompilation;
+            }
         }
     }
 }
