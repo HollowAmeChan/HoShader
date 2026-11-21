@@ -116,12 +116,15 @@ def channel_records(slot: str, draw: int, mask: np.ndarray) -> list[dict]:
     result = []
     for name, candidate_suffix, native_output, semantics in CHANNELS:
         reference_path = file_for(draw, native_output)
-        candidate_path = REPORTS / f"p1-fullbody-{slot}-{candidate_suffix}.png"
+        accumulated_path = REPORTS / f"p1-fullbody-{slot}-{candidate_suffix}-accumulated.png"
+        isolated_path = REPORTS / f"p1-fullbody-{slot}-{candidate_suffix}.png"
+        candidate_path = accumulated_path if accumulated_path.exists() else isolated_path
         record = {
             "name": name,
             "semantics": semantics,
             "status": "approximate-only",
             "candidate": artifact(candidate_path, "png-display-from-linear-exr"),
+            "candidateDomain": "native-draw-order-accumulated" if candidate_path == accumulated_path else "isolated-slot",
             "reference": dict(artifact(reference_path, "jpeg-lossy") if reference_path else {"available": False}),
             "limitations": [
                 "candidate is a debug view, not a lossless native MRT encoding",
@@ -217,7 +220,8 @@ def main() -> None:
         mask = np.max(normal, axis=2) > 2
         mask[0, :] = mask[-1, :] = mask[:, 0] = mask[:, -1] = False
         candidate_mask = None
-        normal_path = REPORTS / ("p1-fullbody-" + slot + "-normal.png")
+        normal_accumulated_path = REPORTS / ("p1-fullbody-" + slot + "-normal-accumulated.png")
+        normal_path = normal_accumulated_path if normal_accumulated_path.exists() else REPORTS / ("p1-fullbody-" + slot + "-normal.png")
         if background is not None and normal_path.exists():
             candidate_normal = image(normal_path)
             candidate_mask = np.linalg.norm(candidate_normal - background, axis=2) > 18
