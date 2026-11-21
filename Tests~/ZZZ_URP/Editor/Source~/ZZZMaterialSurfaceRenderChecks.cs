@@ -95,6 +95,21 @@ namespace HoShader.ZZZPreview
                         && matches[0].Value.GetFloat("_ZZZStandardInputs") == 0f,
                         "excludedStandardRole:" + role, "This exact Face/Eye/Eyebrows/HairShadow source material is present and its Standard input flag is zero.");
                 }
+                foreach (var material in clones.Values)
+                    Require(report, material.GetFloat("_ZZZOverlayAvailable") == 0f,
+                        "nativeOverlayUnavailable:" + material.name, "No default texture or synthetic test marks the unresolved native overlay producer available.");
+                var eyeMaterial = clones.Single(pair => pair.Key.name == "MAT_XiaoZhao_Eye__-8610434631538594152").Value;
+                var eyeLookup = eyeMaterial.GetTexture("_EyeColorMap") as Texture2D;
+                Require(report, eyeMaterial.GetFloat("_ZZZEyeInputs") == 1f && eyeLookup && eyeLookup.format == TextureFormat.RGBA32
+                    && eyeLookup.width == 16 && eyeLookup.height == 16 && !eyeLookup.isDataSRGB && eyeLookup.mipmapCount == 1,
+                    "nativeEyeVertexLookup", "The exact Eye material reads the original linear 16x16 RGBA32 lookup in the vertex shader.");
+                Require(report, eyeMaterial.GetFloat("_SrcBlend") == 1f && eyeMaterial.GetFloat("_DstBlend") == 10f
+                    && eyeMaterial.GetFloat("_AlphaSrcBlend") == 8f && eyeMaterial.GetFloat("_AlphaDstBlend") == 1f
+                    && eyeMaterial.GetFloat("_ZWrite") == 0f && eyeMaterial.GetFloat("_Cull") == 2f,
+                    "nativeEyePassState", "The selected installed Eye pass uses premultiplied RGB, separate alpha factors and fixed ZWrite Off/Cull Back.");
+                Require(report, !eyeMaterial.GetShaderPassEnabled("ShadowCaster") && !eyeMaterial.GetShaderPassEnabled("DepthOnly")
+                    && !eyeMaterial.GetShaderPassEnabled("DepthNormals"), "eyeAuxiliaryPassesDisabled",
+                    "The selected native Eye subshader has no Shadow/DepthOnly/DepthNormals passes; the common shader's candidate auxiliary passes are disabled for this material.");
                 foreach (var material in standard)
                 {
                     var normal = material.GetTexture("_LightTex") as Texture2D;
@@ -128,6 +143,13 @@ namespace HoShader.ZZZPreview
                 foreach (var material in standard) material.SetFloat("_ZZZStandardInputs", 1f);
                 foreach (int mode in new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 })
                     Render(camera, mode, standard, "standard-input-" + mode.ToString("D2") + ".png", report);
+                foreach (var material in standard) material.SetFloat("_ZZZDebugView", 0f);
+                for (int mode = 1; mode <= 9; mode++)
+                {
+                    foreach (var material in standard) material.SetFloat("_ZZZLightingDebug", mode);
+                    Render(camera, 0, standard, "standard-local-kernel-" + mode.ToString("D2") + ".png", report);
+                }
+                foreach (var material in standard) material.SetFloat("_ZZZLightingDebug", 0f);
                 ZZZStandardPassRenderChecks.Run(shader);
                 Require(report, true, "productionPassNumericAndCutoutChecks", "The separate fixed-fixture pass report qualified actual Forward/DepthNormals values and the depth-write cutout masks of all four production passes.");
                 Require(report, !ShaderUtil.ShaderHasError(shader), "allDrawVariantsCompile", "The material/debug draw variants compiled during actual URP rendering.");

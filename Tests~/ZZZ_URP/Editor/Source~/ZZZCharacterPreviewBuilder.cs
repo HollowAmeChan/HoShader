@@ -49,7 +49,7 @@ namespace HoShader.ZZZPreview
         {
             public int schemaVersion, vertexCount, indexCount;
             public string sourceJsonSha256, sourceJsonPath;
-            public float[] vertices, uv0, uv1, uv2;
+            public float[] vertices, uv0, uv1, uv2, colors;
             public int[] indices;
             public NativeSubmeshRange[] submeshes;
         }
@@ -66,7 +66,9 @@ namespace HoShader.ZZZPreview
                 importedTriangleKeySetSha256, sourceToImportPositionTransform;
             public int originalImportedSubmeshCount, restoredSubmeshCount, vertices, sourceVertices, totalTriangles,
                 duplicatedSourceTriangles, duplicatedImportedTriangles, unclassifiedImportedTriangles,
-                unmatchedSourceTriangles;
+                unmatchedSourceTriangles, importedVertexColorCount, referencedColorVertices,
+                restoredColorComponents, colorAssignmentConflicts, restoredEyeLookupCodeMismatches;
+            public float maximumImportedColorError;
             public int[] restoredTriangleCounts;
             public string[] rendererMaterialSlots;
             public bool passed;
@@ -474,6 +476,29 @@ namespace HoShader.ZZZPreview
                 bool standardSurface = source.shader == "NapAvatarStandard"
                     || source.shader.EndsWith("/NapAvatarStandard", StringComparison.Ordinal);
                 material.SetFloat("_ZZZStandardInputs", standardSurface ? 1f : 0f);
+                bool eyeSurface = source.shader == "NapAvatarStandardEye" || source.shader.EndsWith("/NapAvatarStandardEye", StringComparison.Ordinal);
+                bool faceSurface = source.shader == "NapAvatarStandardFace" || source.shader.EndsWith("/NapAvatarStandardFace", StringComparison.Ordinal);
+                material.SetFloat("_ZZZEyeInputs", eyeSurface ? 1f : 0f);
+                material.SetFloat("_ZZZFaceEyeInputs", eyeSurface || faceSurface ? 1f : 0f);
+                foreach (string auxiliaryPass in new[] { "ShadowCaster", "DepthOnly", "DepthNormals" })
+                    material.SetShaderPassEnabled(auxiliaryPass, !eyeSurface);
+                // Eye CharacterOpaqueEye has named separate RGB/alpha blend factors
+                // and fixed ZWrite Off in the installed pass; its saved _ZWrite=1 is unused.
+                material.SetFloat("_AlphaSrcBlend", source.previewBlendState == null ? 1 : source.previewBlendState.src);
+                material.SetFloat("_AlphaDstBlend", source.previewBlendState == null ? 0 : source.previewBlendState.dst);
+                if (eyeSurface)
+                {
+                    foreach (string blendProperty in new[] { "_SrcBlend", "_DstBlend", "_AlphaSrcBlend", "_AlphaDstBlend" })
+                    {
+                        var blendValue = (source.floats ?? new NativeFloat[0]).Single(property => property.name == blendProperty);
+                        material.SetFloat(blendProperty, blendValue.value);
+                    }
+                    material.SetFloat("_ZWrite", 0f);
+                    material.SetFloat("_Cull", (float)CullMode.Back);
+                }
+                material.SetFloat("_ZZZEyeDebug", 0f);
+                material.SetFloat("_ZZZLightingDebug", 0f);
+                material.SetFloat("_ZZZOverlayAvailable", 0f);
                 material.SetFloat("_ZZZDebugView", 0f);
                 material.SetFloat("_ZZZGlobalMipBias", 0f);
                 material.SetFloat("_UseVertexColor", 0f);
@@ -707,6 +732,7 @@ namespace HoShader.ZZZPreview
                     || evidence.uv0 == null || evidence.uv0.Length != input.vertexCount * 2
                     || evidence.uv1 == null || evidence.uv1.Length != input.vertexCount * 2
                     || evidence.uv2 == null || evidence.uv2.Length != input.vertexCount * 2
+                    || evidence.colors == null || evidence.colors.Length != input.vertexCount * 4
                     || evidence.indexCount != input.indexCount || evidence.indices.Length != input.indexCount)
                     throw new InvalidDataException("Native Body2 evidence vertex/UV/index arrays differ from declared identity counts.");
                 if (!File.Exists(evidence.sourceJsonPath) || Sha256(evidence.sourceJsonPath) != evidence.sourceJsonSha256)
@@ -735,6 +761,11 @@ namespace HoShader.ZZZPreview
                 };
                 report.submeshRestorations.Add(audit);
                 var sourceTriangleToSubmesh = new Dictionary<TriangleKey, int>();
+                var sourceTriangleVertices = new Dictionary<TriangleKey, int[]>();
+                var originalColors = imported.colors;
+                audit.importedVertexColorCount = originalColors.Length;
+                var restoredColors = originalColors.Length == imported.vertexCount ? (Color[])originalColors.Clone() : new Color[imported.vertexCount];
+                var colorAssigned = new bool[imported.vertexCount];
                 var coveredSourceIndices = new bool[evidence.indices.Length];
                 var sourcePartitions = new List<int>[evidence.submeshes.Length];
                 var firstIndex = 0;
@@ -761,6 +792,7 @@ namespace HoShader.ZZZPreview
                             throw new InvalidDataException("Duplicated unordered triangle in native Body2 partition: " + key);
                         }
                         sourceTriangleToSubmesh.Add(key, submesh);
+                        sourceTriangleVertices.Add(key, new[] { a, b, c });
                         coveredSourceIndices[index] = coveredSourceIndices[index + 1] = coveredSourceIndices[index + 2] = true;
                     }
                     firstIndex += range.indexCount;
@@ -785,6 +817,36 @@ namespace HoShader.ZZZPreview
                         throw new InvalidDataException("Imported Body2 triangle is absent from native source partitions: " + key);
                     }
                     sourcePartitions[submesh].Add(a); sourcePartitions[submesh].Add(b); sourcePartitions[submesh].Add(c);
+                    // Triangle identity disambiguates coincident position/UV vertices with
+                    // different source color codes (present in the Face mesh).
+                    foreach (int importedIndex in new[] { a, b, c })
+                    {
+                        var nativeCorners = sourceTriangleVertices[key].Where(nativeIndex =>
+                            SourceSurfaceVertexKey(evidence, nativeIndex, positionTransform).Equals(importedSurfaceVertices[importedIndex])).ToArray();
+                        var nativeColors = nativeCorners.Select(nativeIndex => new Color(evidence.colors[nativeIndex * 4],
+                            evidence.colors[nativeIndex * 4 + 1], evidence.colors[nativeIndex * 4 + 2], evidence.colors[nativeIndex * 4 + 3])).Distinct().ToArray();
+                        // Degenerate corners may share the geometric/UV key. They are
+                        // unambiguous for this channel only if every matching color agrees.
+                        if (nativeColors.Length != 1) throw new InvalidDataException("Native color corner is ambiguous within a matched triangle: " + input.meshName + "/" + key);
+                        var expectedColor = nativeColors[0];
+                        if (colorAssigned[importedIndex] && !restoredColors[importedIndex].Equals(expectedColor))
+                        {
+                            audit.colorAssignmentConflicts++;
+                            throw new InvalidDataException("An imported vertex merges distinct native color codes; vertex splitting is required before restoration.");
+                        }
+                        if (!colorAssigned[importedIndex])
+                        {
+                            for (int channel = 0; channel < 4; channel++)
+                            {
+                                float error = originalColors.Length == imported.vertexCount ? Mathf.Abs(originalColors[importedIndex][channel] - expectedColor[channel]) : 1f;
+                                audit.maximumImportedColorError = Mathf.Max(audit.maximumImportedColorError, error);
+                                if (error > 0f) audit.restoredColorComponents++;
+                            }
+                            audit.referencedColorVertices++;
+                        }
+                        restoredColors[importedIndex] = expectedColor;
+                        colorAssigned[importedIndex] = true;
+                    }
                 }
                 audit.unmatchedSourceTriangles = sourceTriangleToSubmesh.Keys.Count(key => !seenImportedTriangles.Contains(key));
                 audit.sourceTriangleKeySetSha256 = HashTriangleKeys(sourceTriangleToSubmesh.Keys);
@@ -797,6 +859,20 @@ namespace HoShader.ZZZPreview
                     throw new InvalidDataException("Restored Body2 submesh index counts do not equal source partitions.");
                 var restored = UnityEngine.Object.Instantiate(imported);
                 restored.name = imported.name;
+                restored.colors = restoredColors;
+                var writtenColors = restored.colors;
+                for (int vertex = 0; vertex < writtenColors.Length; vertex++)
+                    if (colorAssigned[vertex])
+                    {
+                        for (int channel = 0; channel < 4; channel++)
+                            if (writtenColors[vertex][channel] != restoredColors[vertex][channel])
+                                throw new InvalidDataException("Native vertex color changed during Mesh upload.");
+                        if ((uint)(writtenColors[vertex].r * 255f) != (uint)(restoredColors[vertex].r * 255f))
+                            audit.restoredEyeLookupCodeMismatches++;
+                        if ((uint)(writtenColors[vertex].b * 255f + .5f) != (uint)(restoredColors[vertex].b * 255f + .5f))
+                            throw new InvalidDataException("Native blue vertex bitfield changed during Mesh upload.");
+                    }
+                if (audit.restoredEyeLookupCodeMismatches != 0) throw new InvalidDataException("Native Eye vertex-color lookup code changed during Mesh color upload.");
                 restored.subMeshCount = sourcePartitions.Length;
                 for (var submesh = 0; submesh < sourcePartitions.Length; submesh++)
                     restored.SetTriangles(sourcePartitions[submesh], submesh, false);

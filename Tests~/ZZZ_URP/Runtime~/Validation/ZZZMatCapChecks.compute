@@ -1,0 +1,59 @@
+#pragma kernel ValidateMatCap
+
+#include "Packages/com.hoshader.zzz-urp/Runtime/Shaders/Character/Includes/ZZZMatCap.hlsl"
+
+struct MatCapInput
+{
+    float4 auxiliaryAndEmission;
+    float4 flags;
+    float4 normal;
+    float4 viewX;
+    float4 viewY;
+    float4 viewZ;
+    float4 uvAndSpeed;
+    float4 refractST;
+    float4 depthAndTime;
+    float4 albedoAndMode;
+    float4 sampledMatcap;
+    float4 tintAndColorBurst;
+    float4 alphaAndGate;
+    float4 hairView;
+    float4 hairBasisA;
+    float4 hairBasisB;
+};
+
+struct MatCapOutput
+{
+    float4 masksAndGate;
+    float4 uv;
+    float4 blended;
+};
+
+StructuredBuffer<MatCapInput> _MatCapInputs;
+RWStructuredBuffer<MatCapOutput> _MatCapOutputs;
+uint _MatCapCount;
+
+[numthreads(64, 1, 1)]
+void ValidateMatCap(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= _MatCapCount) return;
+    MatCapInput input = _MatCapInputs[id.x];
+    ZZZMatCapMasks masks = ZZZDecodeMatCapMasks(input.auxiliaryAndEmission.xyz,
+        input.auxiliaryAndEmission.w, input.flags.x);
+    float hairTransparency = ZZZCalculateHairMatCapTransparency(masks.transparency,
+        input.hairView.xyz, input.hairBasisA.xyz, input.hairBasisB.xyz);
+    float effectiveTransparency = input.flags.w > 0.5 ? hairTransparency : masks.transparency;
+    float2 uv = ZZZCalculateMatCapUV(input.normal.xyz,
+        input.viewX.xy, input.viewY.xy, input.viewZ.xy, input.uvAndSpeed.xy,
+        input.refractST, input.flags.y, input.depthAndTime.x, effectiveTransparency,
+        input.uvAndSpeed.zw, input.flags.z, input.depthAndTime.y, input.depthAndTime.z);
+    float3 blended = ZZZBlendMatCap(input.albedoAndMode.xyz, input.sampledMatcap,
+        input.tintAndColorBurst.xyz, input.tintAndColorBurst.w,
+        input.alphaAndGate.x, masks.matcap, input.albedoAndMode.w);
+    MatCapOutput result;
+    result.masksAndGate = float4(masks.transparency, masks.matcap, masks.emission,
+        ZZZMatCapSampleEnabled(input.alphaAndGate.y, input.alphaAndGate.z) ? 1.0 : 0.0);
+    result.uv = float4(uv, hairTransparency, 0.0);
+    result.blended = float4(blended, 0.0);
+    _MatCapOutputs[id.x] = result;
+}

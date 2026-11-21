@@ -2,6 +2,8 @@
 
 Updated 2026-11-21. This is the first material reconstruction step after Viewer acceptance. It qualifies the installed ZZZ 3.3.0 Standard surface-input operations, rather than a complete recovered lighting model. No Renderer Feature is added.
 
+This file records batch 01. Subsequent overlay, local lighting/MatCap and Face/Eye work is tracked in [LocalMaterialKernels.md](LocalMaterialKernels.md); current run counts/hashes belong to their machine reports.
+
 ## Source identity
 
 The installed source is `miHoYo/Character/NapAvatarStandard`, path ID `3888839570379262989`, raw shader SHA256 `a55186ed463702bd3ff185242166370c8b5fc932ffdb0d4f38eb7b8ddd953201`. The qualified fragment is SubShader 0 / `CharacterToonDeferred`, D3D11 SM5, high quality, `_MATCAP_ON`, Blob 3665. Its extracted DXBC SHA256 is `746cc55f9b3b2d4de72e42d12eaea862d9ba8cc7ea6c6500d1587a76c0ed5a78`.
@@ -73,5 +75,5 @@ The final combined D3D11 run passed all 4,096 cases: normal TS maximum absolute 
 1. **Overlay input:** parameter reflection resolves t2 as `_CharacterOverlayTex`, b4 c140.x/y as `_UseOverlayTex`/`_OverlayTexScale`. The shader conditionally uses `max(tintedDiffuse + overlay - 0.5, 0)`. The selected Body materials set `_UseOverlayTex=1`, but the global texture producer/binding is not qualified. Consequently debug 1 is explicitly the tinted diffuse input, not a claim of final native albedo parity. An asset/global binding alone does not imply a Feature.
 2. **Region light response and specular:** qualify per-region color, ramp, diffuse-bias use, view/light and specular operations from the now-resolved parameter table. Do not substitute generic metallic PBR or simply add B to N·L.
 3. **MatCap:** t7 is `_MatCap2DArray` with per-region layer/transform/blend records. Retaining source keywords is evidence, not permission to pick an arbitrary serialized 2D texture. The previous direct-2D multiplier is disabled in staged materials. Qualify its asset/actor producer before enabling recovered evaluation.
-4. **Face / Eye:** v5 now exports the actual `FaceToonDeferred` Blob 1500 and `CharacterOpaqueEye` Blob 480 with resolved metadata. Face RGBAHalf lightmap operations must be decoded separately. The selected Eye fragment's texture table does not include `_EyeColorMap`; its serialized binding alone does not prove this variant reads it.
+4. **Face / Eye:** the Face lightmap is a separate local decoder. Eye lookup consumption is in the paired **vertex** Blob 0 at t1; the selected PS Blob 480 receives the decoded varying. The absence of `_EyeColorMap` in the PS table does not establish absence in the material. The full-stage trace, color restoration and production consumer are documented in [LocalMaterialKernels.md](LocalMaterialKernels.md).
 5. **External deferred integration:** custom shadows, actor compute data, shared stencil and four-MRT resolve remain documented in `DeferredFeatureContract.md`. Only unavailable value interfaces are reserved. No independent Renderer Feature is implemented in this phase.

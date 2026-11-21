@@ -26,7 +26,13 @@ foreach ($reportFile in @(
     'D:\ZZZ_unpack\work\render-validation\unity-editor-report.json',
     (Join-Path $reports 'standard-surface-gpu-report.json'),
     (Join-Path $reports 'standard-surface-render-report.json'),
-    (Join-Path $reports 'standard-surface-pass-report.json')
+    (Join-Path $reports 'standard-surface-pass-report.json'),
+    (Join-Path $reports 'base-color-gpu-report.json'),
+    (Join-Path $reports 'standard-lighting-gpu-report.json'),
+    (Join-Path $reports 'matcap-gpu-report.json'),
+    (Join-Path $reports 'face-eye-surface-gpu-report.json'),
+    (Join-Path $reports 'eye-lookup-render-report.json'),
+    (Join-Path $reports 'local-material-render-report.json')
 )) {
     if (-not (Test-Path -LiteralPath $reportFile) -or (Get-Item -LiteralPath $reportFile).LastWriteTimeUtc -lt $runStartedUtc) {
         throw "This run did not produce a fresh qualification report: $reportFile"
@@ -36,10 +42,23 @@ $editor = Get-Content -LiteralPath 'D:\ZZZ_unpack\work\render-validation\unity-e
 $gpu = Get-Content -LiteralPath (Join-Path $reports 'standard-surface-gpu-report.json') -Raw | ConvertFrom-Json
 $render = Get-Content -LiteralPath (Join-Path $reports 'standard-surface-render-report.json') -Raw | ConvertFrom-Json
 $passes = Get-Content -LiteralPath (Join-Path $reports 'standard-surface-pass-report.json') -Raw | ConvertFrom-Json
+$baseColor = Get-Content -LiteralPath (Join-Path $reports 'base-color-gpu-report.json') -Raw | ConvertFrom-Json
+$lighting = Get-Content -LiteralPath (Join-Path $reports 'standard-lighting-gpu-report.json') -Raw | ConvertFrom-Json
+$matcap = Get-Content -LiteralPath (Join-Path $reports 'matcap-gpu-report.json') -Raw | ConvertFrom-Json
+$faceEye = Get-Content -LiteralPath (Join-Path $reports 'face-eye-surface-gpu-report.json') -Raw | ConvertFrom-Json
+$eyeRender = Get-Content -LiteralPath (Join-Path $reports 'eye-lookup-render-report.json') -Raw | ConvertFrom-Json
+$localRender = Get-Content -LiteralPath (Join-Path $reports 'local-material-render-report.json') -Raw | ConvertFrom-Json
 if ($editor.status -ne 'passed-feature-free-editor-validation' -or
     $gpu.status -ne 'passed-standard-surface-gpu-numeric-validation' -or
     $render.status -ne 'passed-standard-surface-render-integration' -or
-    $passes.status -ne 'passed-standard-production-pass-validation') {
+    $passes.status -ne 'passed-standard-production-pass-validation' -or
+    $baseColor.status -ne 'passed-base-color-gpu-validation' -or
+    $lighting.status -ne 'passed-standard-lighting-gpu-numeric-validation' -or
+    $matcap.status -ne 'passed-matcap-local-gpu-numeric-validation' -or
+    $faceEye.status -ne 'passed-face-eye-surface-gpu-numeric-validation' -or
+    $eyeRender.status -ne 'passed-eye-lookup-production-render-validation' -or
+    $localRender.status -ne 'passed-local-material-production-render-validation') {
     throw "One or more material qualification reports did not pass. Inspect $reports"
 }
 Write-Output "Standard material inputs qualified: $($gpu.sampleCount) GPU samples, $($render.checks.Count) render checks, $($passes.normalFixtures) normal and $($passes.cutoutPassFixtures) cutout pass fixtures, Renderer Features $($render.rendererFeatures)."
+Write-Output "Local kernels qualified: overlay $($baseColor.sampleCount), region/specular $($lighting.sampleCount), MatCap $($matcap.sampleCount), Face/Eye $($faceEye.sampleCount); Eye vertex lookup production pass passed."

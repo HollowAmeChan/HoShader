@@ -1,0 +1,67 @@
+#pragma kernel ValidateStandardLighting
+
+#include "Packages/com.hoshader.zzz-urp/Runtime/Shaders/Character/Includes/ZZZStandardSurface.hlsl"
+#include "Packages/com.hoshader.zzz-urp/Runtime/Shaders/Character/Includes/ZZZStandardLighting.hlsl"
+
+struct LightingInput
+{
+    float4 normalAndBias;
+    float4 lightAndVertexWeight;
+    float4 viewAndDistance;
+    float4 rampAndFade; // smoothness, packedParams0.w, fadeByZ, glossiness.
+    float4 maskAndShape; // specular mask, auxiliary smoothness, shape, softness.
+    float4 specularSettings; // range, toonSpecular, modelSize, specIntensity.
+    float4 albedoAndMetallic;
+    float4 regionColor;
+    float4 specularColor;
+    float4 regionID;
+};
+
+struct LightingOutput
+{
+    float4 coordinateAndResponse; // corrected NdotL, diffuse coordinate, shaped mask, spec response.
+    float4 rampLower;
+    float4 rampUpper;
+    float4 fadedColor;
+    float4 specularColor;
+    float4 diffuseColor;
+    float4 reflectance;
+    float4 regionSelection;
+};
+
+StructuredBuffer<LightingInput> _LightingInputs;
+RWStructuredBuffer<LightingOutput> _LightingOutputs;
+uint _LightingCount;
+
+[numthreads(64, 1, 1)]
+void ValidateStandardLighting(uint3 dispatchID : SV_DispatchThreadID)
+{
+    if (dispatchID.x >= _LightingCount) return;
+    LightingInput input = _LightingInputs[dispatchID.x];
+    float corrected = ZZZStandardCorrectedNdotL(input.normalAndBias.xyz,
+        input.lightAndVertexWeight.xyz, input.lightAndVertexWeight.w);
+    float coordinate = ZZZStandardDiffuseCoordinate(input.normalAndBias.w, corrected);
+    ZZZStandardDiffuseRampWeights weights = ZZZStandardDiffuseRamp(coordinate, input.rampAndFade.x);
+    ZZZStandardSpecularResult specular = ZZZStandardSpecular(input.albedoAndMetallic.xyz,
+        input.albedoAndMetallic.w, input.maskAndShape.x, input.maskAndShape.y,
+        input.rampAndFade.w, input.normalAndBias.xyz, input.viewAndDistance.xyz,
+        input.lightAndVertexWeight.xyz, coordinate, input.maskAndShape.z,
+        input.maskAndShape.w, input.specularSettings.x, input.specularSettings.y,
+        input.specularSettings.z, input.specularSettings.w, input.specularColor.xyz);
+    uint region = ZZZDecodeStandardPackedData(float3(input.regionID.x, 0, 0), 0, 0).region;
+    float scalar = ZZZSelectStandardRegionScalar(region, float4(.05, .10, .15, .20), .25);
+    float3 color = ZZZSelectStandardRegionColor(region, float3(.1, .2, .3),
+        float3(.4, .5, .6), float3(.7, .8, .9), float3(1, 1.1, 1.2), float3(1.3, 1.4, 1.5));
+
+    LightingOutput output;
+    output.coordinateAndResponse = float4(corrected, coordinate, specular.shapeMask, specular.response);
+    output.rampLower = weights.lower;
+    output.rampUpper = float4(weights.upper, 0);
+    output.fadedColor = float4(ZZZStandardFadeShadowColor(input.regionColor.xyz,
+        input.viewAndDistance.w, input.rampAndFade.y, input.rampAndFade.z), 0);
+    output.specularColor = float4(specular.color, 0);
+    output.diffuseColor = float4(specular.diffuseColor, 0);
+    output.reflectance = float4(specular.reflectance, 0);
+    output.regionSelection = float4(scalar, color);
+    _LightingOutputs[dispatchID.x] = output;
+}

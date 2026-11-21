@@ -12,7 +12,7 @@
 2. **已完成：**记录当前安装版为 ZZZ 3.3.0，固定 ZZZ 专用 AnimeStudioUltimate 和 CAB/source/offset 提取方式。
 3. **已完成：**首个角色选择为“照”（`XiaoZhao`），模型、18 个纹理对象、八个材质、Avatar/骨架和来源链已导出。
 4. **已完成：**`Avatar_Female_Size00_XiaoZhao_Ani_UI_MainPage_01` 已导出并在 Blender 验证绑定及五点姿态/网格变化。
-5. **进行中：**首批 Standard 局部输入已资格验收，详见 [StandardSurfaceInputs](StandardSurfaceInputs.md)。下一步核对 overlay、分区漫反射/高光、MatCap 表，再分别处理 Face/Eye。
+5. **进行中：**第二批 overlay、七段权重/局部高光、MatCap 和 Face/Eye 解码通过 20,480 个新增 GPU 样本；Eye 顶点 LUT、原生顶点色与选定 pass 状态已接入，实际 pass 对照通过。详见 [LocalMaterialKernels](LocalMaterialKernels.md)。下一步闭合完整 Standard 光照合成、Face 角度/受光、Eye 最终光照与普通描边；尚未闭合的生产者保持不可用。
 6. **已有验证基线：**固定标准 URP 工程可编译渲染、采样动画并输出机器报告；这些检查不等同于原游戏画面一致。需要独立 Feature 的生产者先记录在 [DeferredFeatureContract](DeferredFeatureContract.md)，当前保持不可用接口与零 Feature。
 
 ## 工具与参考边界

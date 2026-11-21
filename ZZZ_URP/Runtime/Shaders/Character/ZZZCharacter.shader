@@ -10,6 +10,8 @@ Shader "HoShader/ZZZ/URP/Character"
         [Toggle] _ZWrite ("Depth Write", Float) = 1
         [Enum(UnityEngine.Rendering.BlendMode)] _SrcBlend ("Source Blend", Float) = 1
         [Enum(UnityEngine.Rendering.BlendMode)] _DstBlend ("Destination Blend", Float) = 0
+        [Enum(UnityEngine.Rendering.BlendMode)] _AlphaSrcBlend ("Source Alpha Blend", Float) = 1
+        [Enum(UnityEngine.Rendering.BlendMode)] _AlphaDstBlend ("Destination Alpha Blend", Float) = 0
 
         [Header(FeatureFreeLightingCandidate)]
         _ShadowColor ("Shadow Tone", Color) = (0.7,0.7,0.75,1)
@@ -21,6 +23,62 @@ Shader "HoShader/ZZZ/URP/Character"
         _LightThreshold ("Lit Threshold", Range(0,1)) = 0.72
         _BandSoftness ("Band Softness", Range(0.001,0.5)) = 0.08
         _ReceiveShadow ("Receive URP Main Light Shadow", Range(0,1)) = 1
+
+        [Header(RecoveredLocalMaterialInputs)]
+        [Toggle] _UseOverlayTex ("Native Overlay Requested", Float) = 0
+        _OverlayTexScale ("Native Overlay UV0 Scale", Float) = 1
+        _CharacterOverlayTex ("Qualified External Overlay Input", 2D) = "gray" {}
+        [HideInInspector] _ZZZOverlayAvailable ("Overlay Producer Available", Float) = 0
+        [HideInInspector] _ZZZEyeInputs ("Recovered Eye Vertex Lookup", Float) = 0
+        [HideInInspector] _ZZZFaceEyeInputs ("Recovered Face Eye Geometry", Float) = 0
+        _EyeColorMap ("Native Eye Vertex Color Table", 2D) = "white" {}
+        [IntRange] _ZZZEyeDebug ("Eye Debug: 0 Lit 1 Vertex Lookup 2 Diffuse Input", Range(0,2)) = 0
+        [IntRange] _ZZZLightingDebug ("Controlled Light Kernels: 0 Lit 1 q 2 W012 3 W345 4 W6 5 Shallow 6 Shadow 7 Spec 8 F0 9 MissingOverlay", Range(0,9)) = 0
+        _Glossiness ("Native Glossiness", Float) = 1
+        _SpecIntensity ("Native SpecIntensity", Float) = 0.1
+        _AlbedoSmoothness ("Native AlbedoSmoothness", Float) = 0.05
+        _AlbedoSmoothness2 ("Native AlbedoSmoothness2", Float) = 0.05
+        _AlbedoSmoothness3 ("Native AlbedoSmoothness3", Float) = 0.05
+        _AlbedoSmoothness4 ("Native AlbedoSmoothness4", Float) = 0.05
+        _AlbedoSmoothness5 ("Native AlbedoSmoothness5", Float) = 0.05
+        _ToonSpecular ("Native ToonSpecular", Float) = 1
+        _ToonSpecular2 ("Native ToonSpecular2", Float) = 1
+        _ToonSpecular3 ("Native ToonSpecular3", Float) = 1
+        _ToonSpecular4 ("Native ToonSpecular4", Float) = 1
+        _ToonSpecular5 ("Native ToonSpecular5", Float) = 1
+        _SpecularRange ("Native SpecularRange", Float) = 1
+        _SpecularRange2 ("Native SpecularRange2", Float) = 1
+        _SpecularRange3 ("Native SpecularRange3", Float) = 1
+        _SpecularRange4 ("Native SpecularRange4", Float) = 1
+        _SpecularRange5 ("Native SpecularRange5", Float) = 1
+        _HighlightShape ("Native HighlightShape", Float) = 0
+        _HighlightShape2 ("Native HighlightShape2", Float) = 0
+        _HighlightShape3 ("Native HighlightShape3", Float) = 0
+        _HighlightShape4 ("Native HighlightShape4", Float) = 0
+        _HighlightShape5 ("Native HighlightShape5", Float) = 0
+        _ShapeSoftness ("Native ShapeSoftness", Float) = 0.1
+        _ShapeSoftness2 ("Native ShapeSoftness2", Float) = 0.1
+        _ShapeSoftness3 ("Native ShapeSoftness3", Float) = 0.1
+        _ShapeSoftness4 ("Native ShapeSoftness4", Float) = 0.1
+        _ShapeSoftness5 ("Native ShapeSoftness5", Float) = 0.1
+        _ModelSize ("Native ModelSize", Float) = 1
+        _ModelSize2 ("Native ModelSize2", Float) = 1
+        _ModelSize3 ("Native ModelSize3", Float) = 1
+        _ModelSize4 ("Native ModelSize4", Float) = 1
+        _ModelSize5 ("Native ModelSize5", Float) = 1
+        _ShallowColor2 ("Native ShallowColor2", Color) = (1,1,1,1)
+        _ShallowColor3 ("Native ShallowColor3", Color) = (1,1,1,1)
+        _ShallowColor4 ("Native ShallowColor4", Color) = (1,1,1,1)
+        _ShallowColor5 ("Native ShallowColor5", Color) = (1,1,1,1)
+        _ShadowColor2 ("Native ShadowColor2", Color) = (1,1,1,1)
+        _ShadowColor3 ("Native ShadowColor3", Color) = (1,1,1,1)
+        _ShadowColor4 ("Native ShadowColor4", Color) = (1,1,1,1)
+        _ShadowColor5 ("Native ShadowColor5", Color) = (1,1,1,1)
+        [HDR] _SpecularColor ("Native SpecularColor", Color) = (1,1,1,1)
+        [HDR] _SpecularColor2 ("Native SpecularColor2", Color) = (1,1,1,1)
+        [HDR] _SpecularColor3 ("Native SpecularColor3", Color) = (1,1,1,1)
+        [HDR] _SpecularColor4 ("Native SpecularColor4", Color) = (1,1,1,1)
+        [HDR] _SpecularColor5 ("Native SpecularColor5", Color) = (1,1,1,1)
 
         [Header(OptionalInputsSemanticsUnverified)]
         _LightTex ("Native Light Texture / Normal Candidate", 2D) = "bump" {}
@@ -53,7 +111,13 @@ Shader "HoShader/ZZZ/URP/Character"
         TEXTURE2D(_MatCapMap); SAMPLER(sampler_MatCapMap);
         TEXTURE2D(_OtherDataTex); SAMPLER(sampler_OtherDataTex);
         TEXTURE2D(_OtherDataTex2); SAMPLER(sampler_OtherDataTex2);
+        TEXTURE2D(_EyeColorMap);
+        TEXTURE2D(_CharacterOverlayTex);
         #include "Includes/ZZZStandardSurface.hlsl"
+        #include "Includes/ZZZBaseColor.hlsl"
+        #include "Includes/ZZZStandardLighting.hlsl"
+        #include "Includes/ZZZFaceEyeSurface.hlsl"
+        #include "Includes/ZZZMatCap.hlsl"
         #include "Includes/ZZZExternalLightingInputs.hlsl"
         CBUFFER_START(UnityPerMaterial)
             float4 _MainTex_ST;
@@ -84,6 +148,53 @@ Shader "HoShader/ZZZ/URP/Character"
             float _SymmetryUV;
             float _ZZZGlobalMipBias;
             float _ZZZDebugView;
+            float _UseOverlayTex, _OverlayTexScale, _ZZZEyeInputs, _ZZZFaceEyeInputs, _ZZZEyeDebug, _ZZZLightingDebug;
+            float _ZZZOverlayAvailable;
+            float _Glossiness;
+            float _SpecIntensity;
+            float _AlbedoSmoothness;
+            float _AlbedoSmoothness2;
+            float _AlbedoSmoothness3;
+            float _AlbedoSmoothness4;
+            float _AlbedoSmoothness5;
+            float _ToonSpecular;
+            float _ToonSpecular2;
+            float _ToonSpecular3;
+            float _ToonSpecular4;
+            float _ToonSpecular5;
+            float _SpecularRange;
+            float _SpecularRange2;
+            float _SpecularRange3;
+            float _SpecularRange4;
+            float _SpecularRange5;
+            float _HighlightShape;
+            float _HighlightShape2;
+            float _HighlightShape3;
+            float _HighlightShape4;
+            float _HighlightShape5;
+            float _ShapeSoftness;
+            float _ShapeSoftness2;
+            float _ShapeSoftness3;
+            float _ShapeSoftness4;
+            float _ShapeSoftness5;
+            float _ModelSize;
+            float _ModelSize2;
+            float _ModelSize3;
+            float _ModelSize4;
+            float _ModelSize5;
+            float4 _ShallowColor2;
+            float4 _ShallowColor3;
+            float4 _ShallowColor4;
+            float4 _ShallowColor5;
+            float4 _ShadowColor2;
+            float4 _ShadowColor3;
+            float4 _ShadowColor4;
+            float4 _ShadowColor5;
+            float4 _SpecularColor;
+            float4 _SpecularColor2;
+            float4 _SpecularColor3;
+            float4 _SpecularColor4;
+            float4 _SpecularColor5;
         CBUFFER_END
 
         // Shared preview surface policy, not a claim of native pass/blend-state parity.
@@ -95,7 +206,21 @@ Shader "HoShader/ZZZ/URP/Character"
                 ZZZStandardUVs selected = ZZZSelectStandardUVs(uv, uv3, frontFace, _DoubleSided, _SymmetryUV);
                 return SAMPLE_TEXTURE2D_BIAS(_MainTex, sampler_MainTex, selected.diffuse, _ZZZGlobalMipBias) * _Color;
             }
+            if (_ZZZFaceEyeInputs > 0.5 || _ZZZEyeInputs > 0.5)
+                return SAMPLE_TEXTURE2D_BIAS(_MainTex, sampler_MainTex, uv, _ZZZGlobalMipBias) * float4(_Color.rgb, 1.0);
             return SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv) * _Color;
+        }
+
+        ZZZCharacterOverlayInput ZZZReadOverlayInput(float2 primaryUV)
+        {
+            ZZZCharacterOverlayInput overlay = ZZZCreateUnavailableOverlay();
+            if (_ZZZOverlayAvailable > 0.5)
+            {
+                overlay.available = 1u;
+                overlay.sample = SAMPLE_TEXTURE2D_BIAS(_CharacterOverlayTex, sampler_MainTex,
+                    ZZZCharacterOverlayUV(primaryUV, _OverlayTexScale), _ZZZGlobalMipBias).rgb;
+            }
+            return overlay;
         }
 
         float4 ZZZVertexTintCandidate(float4 color)
@@ -103,10 +228,17 @@ Shader "HoShader/ZZZ/URP/Character"
             return lerp(1.0.xxxx, color, saturate(_UseVertexColor * _VertexColorStrength));
         }
 
-        void ZZZClipSurfaceCandidate(float2 uv, float2 uv3, bool frontFace, float4 color)
+        float4 ZZZEyeLookupInVertex(float red)
+        {
+            if (_ZZZEyeInputs > 0.5)
+                return ZZZDecodeEyeLookup(LOAD_TEXTURE2D_LOD(_EyeColorMap, ZZZEyeLookupCoordinate(red), 0));
+            return 1.0.xxxx;
+        }
+
+        void ZZZClipSurfaceCandidate(float2 uv, float2 uv3, bool frontFace, float4 color, float4 eyeLookup)
         {
             if (_SurfaceType > 0.5 && _SurfaceType < 1.5)
-                clip(ZZZSampleDiffuseCandidate(uv, uv3, frontFace).a * ZZZVertexTintCandidate(color).a - _Cutoff);
+                clip(ZZZSampleDiffuseCandidate(uv, uv3, frontFace).a * eyeLookup.a * ZZZVertexTintCandidate(color).a - _Cutoff);
         }
         ENDHLSL
 
@@ -114,7 +246,7 @@ Shader "HoShader/ZZZ/URP/Character"
         {
             Name "ForwardLitCandidate"
             Tags { "LightMode"="UniversalForward" }
-            Blend [_SrcBlend] [_DstBlend]
+            Blend [_SrcBlend] [_DstBlend], [_AlphaSrcBlend] [_AlphaDstBlend]
             ZWrite [_ZWrite]
             Cull [_Cull]
 
@@ -152,6 +284,8 @@ Shader "HoShader/ZZZ/URP/Character"
                 half fogFactor : TEXCOORD6;
                 float2 uv3 : TEXCOORD7;
                 float3 bitangentWS : TEXCOORD8;
+                float4 eyeLookup : TEXCOORD9;
+                float nativeVertexWeight : TEXCOORD10;
             };
 
             Varyings CharacterVertex(Attributes input)
@@ -164,18 +298,22 @@ Shader "HoShader/ZZZ/URP/Character"
                 output.normalWS = normalize(normal.normalWS);
                 output.tangentWS = float4(normalize(normal.tangentWS), input.tangentOS.w * GetOddNegativeScale());
                 output.bitangentWS = cross(output.normalWS, output.tangentWS.xyz) * output.tangentWS.w;
-                output.uv = _ZZZStandardInputs > 0.5 ? input.uv : TRANSFORM_TEX(input.uv, _MainTex);
+                output.uv = _ZZZStandardInputs > 0.5 || _ZZZFaceEyeInputs > 0.5 ? input.uv : TRANSFORM_TEX(input.uv, _MainTex);
                 output.uv3 = input.uv3;
                 output.color = input.color;
                 output.shadowCoord = TransformWorldToShadowCoord(position.positionWS);
                 output.fogFactor = ComputeFogFactor(position.positionCS.z);
+                output.eyeLookup = ZZZEyeLookupInVertex(input.color.r);
+                uint nativeBlue = (uint)(input.color.b * 255.0 + 0.5);
+                output.nativeVertexWeight = (nativeBlue & 32u) != 0u ? 0.0 : input.color.a;
                 return output;
             }
 
             float4 CharacterFragment(Varyings input, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : SV_Target
             {
                 float3 normalWS = normalize(input.normalWS);
-                if (!IS_FRONT_VFACE(face, true, false)) normalWS = -normalWS;
+                if (_ZZZFaceEyeInputs > 0.5 || _ZZZEyeInputs > 0.5) normalWS = ZZZFaceEyeGeometricNormal(input.normalWS);
+                else if (!IS_FRONT_VFACE(face, true, false)) normalWS = -normalWS;
                 bool frontFace = IS_FRONT_VFACE(face, true, false);
                 ZZZStandardUVs nativeUVs = ZZZSelectStandardUVs(input.uv, input.uv3, frontFace,
                     _DoubleSided, _SymmetryUV);
@@ -202,6 +340,15 @@ Shader "HoShader/ZZZ/URP/Character"
                 }
 
                 float4 baseSample = ZZZSampleDiffuseCandidate(input.uv, input.uv3, frontFace);
+                ZZZCharacterBaseColorResult baseColor = ZZZEvaluateCharacterBaseColor(
+                    baseSample.rgb, 1.0.xxx, _UseOverlayTex, ZZZReadOverlayInput(input.uv));
+                baseSample.rgb = baseColor.color;
+                if (_ZZZEyeInputs > 0.5)
+                {
+                    if (_ZZZEyeDebug > 0.5 && _ZZZEyeDebug < 1.5) return input.eyeLookup;
+                    baseSample = ZZZApplyEyeLookup(baseSample, input.eyeLookup);
+                    if (_ZZZEyeDebug > 1.5) return baseSample;
+                }
                 float4 vertexTint = ZZZVertexTintCandidate(input.color);
                 float3 albedo = baseSample.rgb * vertexTint.rgb;
                 float alpha = baseSample.a * vertexTint.a;
@@ -223,6 +370,41 @@ Shader "HoShader/ZZZ/URP/Character"
                 }
 
                 Light mainLight = GetMainLight(input.shadowCoord);
+                // Controlled URP light diagnostics exercise the recovered local kernels.
+                // They do not mark the native actor/global light producers available.
+                if (_ZZZStandardInputs > 0.5 && _ZZZLightingDebug > 0.5)
+                {
+                    uint region = nativePacked.region;
+                    float smoothness = ZZZSelectStandardRegionScalar(region,
+                        float4(_AlbedoSmoothness, _AlbedoSmoothness2, _AlbedoSmoothness3, _AlbedoSmoothness4), _AlbedoSmoothness5);
+                    float coordinate = ZZZStandardDiffuseCoordinate(ZZZStandardDiffuseBias(nativeLight),
+                        ZZZStandardCorrectedNdotL(normalWS, mainLight.direction, input.nativeVertexWeight));
+                    ZZZStandardDiffuseRampWeights weights = ZZZStandardDiffuseRamp(coordinate, smoothness);
+                    if (_ZZZLightingDebug < 1.5) return float4((coordinate / 6.0 + 0.5).xxx, 1);
+                    if (_ZZZLightingDebug < 2.5) return float4(weights.lower.xyz, 1);
+                    if (_ZZZLightingDebug < 3.5) return float4(weights.lower.w, weights.upper.xy, 1);
+                    if (_ZZZLightingDebug < 4.5) return float4(weights.upper.zzz, 1);
+                    float3 shallow = ZZZSelectStandardRegionColor(region, _ShallowColor.rgb, _ShallowColor2.rgb,
+                        _ShallowColor3.rgb, _ShallowColor4.rgb, _ShallowColor5.rgb);
+                    float3 shadow = ZZZSelectStandardRegionColor(region, _ShadowColor.rgb, _ShadowColor2.rgb,
+                        _ShadowColor3.rgb, _ShadowColor4.rgb, _ShadowColor5.rgb);
+                    if (_ZZZLightingDebug < 5.5) return float4(shallow, 1);
+                    if (_ZZZLightingDebug < 6.5) return float4(shadow, 1);
+                    float shape = ZZZSelectStandardRegionScalar(region, float4(_HighlightShape, _HighlightShape2, _HighlightShape3, _HighlightShape4), _HighlightShape5);
+                    float softness = ZZZSelectStandardRegionScalar(region, float4(_ShapeSoftness, _ShapeSoftness2, _ShapeSoftness3, _ShapeSoftness4), _ShapeSoftness5);
+                    float range = ZZZSelectStandardRegionScalar(region, float4(_SpecularRange, _SpecularRange2, _SpecularRange3, _SpecularRange4), _SpecularRange5);
+                    float toon = ZZZSelectStandardRegionScalar(region, float4(_ToonSpecular, _ToonSpecular2, _ToonSpecular3, _ToonSpecular4), _ToonSpecular5);
+                    float modelSize = ZZZSelectStandardRegionScalar(region, float4(_ModelSize, _ModelSize2, _ModelSize3, _ModelSize4), _ModelSize5);
+                    float3 specularColor = ZZZSelectStandardRegionColor(region, _SpecularColor.rgb, _SpecularColor2.rgb,
+                        _SpecularColor3.rgb, _SpecularColor4.rgb, _SpecularColor5.rgb);
+                    ZZZStandardSpecularResult specular = ZZZStandardSpecular(albedo, nativePacked.metallic,
+                        nativePacked.specularMask, nativePacked.smoothness, _Glossiness, normalWS,
+                        GetWorldSpaceNormalizeViewDir(input.positionWS), mainLight.direction, coordinate,
+                        shape, softness, range, toon, modelSize, _SpecIntensity, specularColor);
+                    if (_ZZZLightingDebug < 7.5) return float4(specular.color, 1);
+                    if (_ZZZLightingDebug < 8.5) return float4(specular.reflectance, 1);
+                    return float4((float)baseColor.missingInputs, 0, 0, 1);
+                }
                 float ndotl = saturate(dot(normalWS, mainLight.direction));
                 float shadowVisibility = lerp(1.0, mainLight.shadowAttenuation, saturate(_ReceiveShadow));
                 float illumination = ndotl * shadowVisibility;
@@ -241,6 +423,7 @@ Shader "HoShader/ZZZ/URP/Character"
                 #endif
 
                 color = MixFog(color, input.fogFactor);
+                if (_ZZZEyeInputs > 0.5) return float4(color * alpha, alpha);
                 return half4(color, alpha);
             }
             ENDHLSL
@@ -264,7 +447,7 @@ Shader "HoShader/ZZZ/URP/Character"
             float3 _LightDirection;
             float3 _LightPosition;
             struct Attributes { float4 positionOS:POSITION; float3 normalOS:NORMAL; float2 uv:TEXCOORD0; float2 uv3:TEXCOORD3; float4 color:COLOR; };
-            struct Varyings { float4 positionCS:SV_POSITION; float2 uv:TEXCOORD0; float2 uv3:TEXCOORD1; float4 color:COLOR; };
+            struct Varyings { float4 positionCS:SV_POSITION; float2 uv:TEXCOORD0; float2 uv3:TEXCOORD1; float4 eyeLookup:TEXCOORD2; float4 color:COLOR; };
             float3 ApplyShadowBiasCandidate(float3 positionWS, float3 normalWS, float3 lightDirectionWS)
             {
                 float invNdotL = 1.0 - saturate(dot(lightDirectionWS, normalWS));
@@ -284,14 +467,15 @@ Shader "HoShader/ZZZ/URP/Character"
                 positionWS = ApplyShadowBiasCandidate(positionWS, normalWS, lightDirectionWS);
                 output.positionCS = TransformWorldToHClip(positionWS);
                 output.positionCS = ApplyShadowClamping(output.positionCS);
-                output.uv = _ZZZStandardInputs > 0.5 ? input.uv : TRANSFORM_TEX(input.uv, _MainTex);
+                output.uv = _ZZZStandardInputs > 0.5 || _ZZZFaceEyeInputs > 0.5 ? input.uv : TRANSFORM_TEX(input.uv, _MainTex);
                 output.uv3 = input.uv3;
                 output.color = input.color;
+                output.eyeLookup = ZZZEyeLookupInVertex(input.color.r);
                 return output;
             }
             half4 ShadowFragment(Varyings input, FRONT_FACE_TYPE face:FRONT_FACE_SEMANTIC):SV_Target
             {
-                ZZZClipSurfaceCandidate(input.uv, input.uv3, IS_FRONT_VFACE(face, true, false), input.color);
+                ZZZClipSurfaceCandidate(input.uv, input.uv3, IS_FRONT_VFACE(face, true, false), input.color, input.eyeLookup);
                 return 0;
             }
             ENDHLSL
@@ -310,18 +494,19 @@ Shader "HoShader/ZZZ/URP/Character"
             #pragma fragment DepthFragment
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             struct Attributes { float4 positionOS:POSITION; float2 uv:TEXCOORD0; float2 uv3:TEXCOORD3; float4 color:COLOR; };
-            struct Varyings { float4 positionCS:SV_POSITION; float2 uv:TEXCOORD0; float2 uv3:TEXCOORD1; float4 color:COLOR; };
+            struct Varyings { float4 positionCS:SV_POSITION; float2 uv:TEXCOORD0; float2 uv3:TEXCOORD1; float4 eyeLookup:TEXCOORD2; float4 color:COLOR; };
             Varyings DepthVertex(Attributes input)
             {
                 Varyings output; output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
-                output.uv = _ZZZStandardInputs > 0.5 ? input.uv : TRANSFORM_TEX(input.uv, _MainTex);
+                output.uv = _ZZZStandardInputs > 0.5 || _ZZZFaceEyeInputs > 0.5 ? input.uv : TRANSFORM_TEX(input.uv, _MainTex);
                 output.uv3 = input.uv3;
                 output.color = input.color;
+                output.eyeLookup = ZZZEyeLookupInVertex(input.color.r);
                 return output;
             }
             half4 DepthFragment(Varyings input, FRONT_FACE_TYPE face:FRONT_FACE_SEMANTIC):SV_Target
             {
-                ZZZClipSurfaceCandidate(input.uv, input.uv3, IS_FRONT_VFACE(face, true, false), input.color);
+                ZZZClipSurfaceCandidate(input.uv, input.uv3, IS_FRONT_VFACE(face, true, false), input.color, input.eyeLookup);
                 return 0;
             }
             ENDHLSL
@@ -341,22 +526,23 @@ Shader "HoShader/ZZZ/URP/Character"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             struct Attributes { float4 positionOS:POSITION; float3 normalOS:NORMAL; float4 tangentOS:TANGENT; float2 uv:TEXCOORD0; float2 uv3:TEXCOORD3; float4 color:COLOR; };
-            struct Varyings { float4 positionCS:SV_POSITION; float3 normalWS:TEXCOORD0; float2 uv:TEXCOORD1; float2 uv3:TEXCOORD2; float3 tangentWS:TEXCOORD3; float3 bitangentWS:TEXCOORD4; float4 color:COLOR; };
+            struct Varyings { float4 positionCS:SV_POSITION; float3 normalWS:TEXCOORD0; float2 uv:TEXCOORD1; float2 uv3:TEXCOORD2; float3 tangentWS:TEXCOORD3; float3 bitangentWS:TEXCOORD4; float4 eyeLookup:TEXCOORD5; float4 color:COLOR; };
             Varyings DepthNormalsVertex(Attributes input)
             {
                 Varyings output; output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
                 output.normalWS = normalize(TransformObjectToWorldNormal(input.normalOS));
                 output.tangentWS = normalize(TransformObjectToWorldDir(input.tangentOS.xyz));
                 output.bitangentWS = cross(output.normalWS, output.tangentWS) * (input.tangentOS.w * GetOddNegativeScale());
-                output.uv = _ZZZStandardInputs > 0.5 ? input.uv : TRANSFORM_TEX(input.uv, _MainTex);
+                output.uv = _ZZZStandardInputs > 0.5 || _ZZZFaceEyeInputs > 0.5 ? input.uv : TRANSFORM_TEX(input.uv, _MainTex);
                 output.uv3 = input.uv3;
                 output.color = input.color;
+                output.eyeLookup = ZZZEyeLookupInVertex(input.color.r);
                 return output;
             }
             float4 DepthNormalsFragment(Varyings input, FRONT_FACE_TYPE face:FRONT_FACE_SEMANTIC):SV_Target
             {
                 bool frontFace = IS_FRONT_VFACE(face, true, false);
-                ZZZClipSurfaceCandidate(input.uv, input.uv3, frontFace, input.color);
+                ZZZClipSurfaceCandidate(input.uv, input.uv3, frontFace, input.color, input.eyeLookup);
                 float3 normalWS = NormalizeNormalPerPixel(input.normalWS);
                 if (_ZZZStandardInputs > 0.5)
                 {

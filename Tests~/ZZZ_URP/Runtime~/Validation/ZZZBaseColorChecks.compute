@@ -1,0 +1,22 @@
+#pragma kernel ValidateBaseColor
+#include "Packages/com.hoshader.zzz-urp/Runtime/Shaders/Character/Includes/ZZZBaseColor.hlsl"
+struct BaseInput { float4 diffuse, tint, overlay, uv, flags; };
+struct BaseOutput { float4 nativeColor, availableColor, uv; };
+StructuredBuffer<BaseInput> _Inputs;
+RWStructuredBuffer<BaseOutput> _Outputs;
+uint _Count;
+[numthreads(64, 1, 1)]
+void ValidateBaseColor(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= _Count) return;
+    BaseInput i = _Inputs[id.x];
+    ZZZCharacterOverlayInput overlay;
+    overlay.available = i.flags.y > 0.5 ? 1u : 0u;
+    overlay.sample = i.overlay.rgb;
+    ZZZCharacterBaseColorResult result = ZZZEvaluateCharacterBaseColor(i.diffuse.rgb, i.tint.rgb, i.flags.x, overlay);
+    BaseOutput o;
+    o.nativeColor = float4(ZZZCharacterBaseColor(i.diffuse.rgb, i.tint.rgb, i.overlay.rgb, i.flags.x), 1);
+    o.availableColor = float4(result.color, (float)result.missingInputs);
+    o.uv = float4(ZZZCharacterOverlayUV(i.uv.xy, i.flags.z), 0, 0);
+    _Outputs[id.x] = o;
+}

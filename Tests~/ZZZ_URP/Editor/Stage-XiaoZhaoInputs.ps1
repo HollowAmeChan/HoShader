@@ -198,6 +198,7 @@ $manifest = [ordered]@{
                 uv0 = @($mesh.m_UV0)
                 uv1 = @($mesh.m_UV1)
                 uv2 = @($mesh.m_UV2)
+                colors = @($mesh.m_Colors)
                 indices = @($mesh.m_Indices)
                 submeshes = @($mesh.m_SubMeshes | ForEach-Object {
                     [ordered]@{

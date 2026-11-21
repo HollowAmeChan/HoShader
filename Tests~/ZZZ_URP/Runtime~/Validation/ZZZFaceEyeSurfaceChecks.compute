@@ -1,0 +1,55 @@
+#pragma kernel ValidateFaceEyeSurface
+#include "Packages/com.hoshader.zzz-urp/Runtime/Shaders/Character/Includes/ZZZFaceEyeSurface.hlsl"
+
+struct FaceEyeInput
+{
+    float4 vertex; // red, blue, signed light angle, arbitrary region code
+    float4 uv; // UV0.xy and UV3.xy
+    float4 selectedSample;
+    float4 baseSample;
+    float4 noseParameters; // explicit lightmap flag, horizontal, lookDown, diffuse alpha
+    float4 normal;
+    float4 view;
+    float4 headRow0;
+    float4 headRow1;
+    float4 lookup;
+    float4 diffuse;
+};
+struct FaceEyeOutput
+{
+    float4 vertex;
+    float4 uvAndFallback;
+    float4 lightmap;
+    float4 normalAndNose;
+    float4 lookupCoordinate;
+    float4 decodedLookup;
+    float4 eyeColor;
+    float4 loadedLookup;
+};
+StructuredBuffer<FaceEyeInput> _FaceEyeInputs;
+RWStructuredBuffer<FaceEyeOutput> _FaceEyeOutputs;
+uint _FaceEyeCount;
+Texture2D<float4> _EyeLookupFixture;
+
+[numthreads(64, 1, 1)]
+void ValidateFaceEyeSurface(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= _FaceEyeCount) return;
+    FaceEyeInput value = _FaceEyeInputs[id.x];
+    ZZZFaceVertexBlue blue = ZZZDecodeFaceVertexBlue(value.vertex.y);
+    ZZZFaceEyeLightmap lightmap = ZZZDecodeFaceEyeLightmap(value.selectedSample,
+        value.baseSample, value.noseParameters.x, value.uv.z);
+    FaceEyeOutput result;
+    result.vertex = float4((float)blue.packed, blue.useLightmap, blue.regionCode, (float)blue.region);
+    result.uvAndFallback = float4(ZZZFaceEyeLightmapUV(value.uv.xy, value.vertex.z),
+        ZZZFaceEyeFallbackThreshold(value.uv.zw, value.vertex.z), (float)ZZZFaceRegion(value.vertex.w));
+    result.lightmap = float4(lightmap.threshold, lightmap.lighting, lightmap.blend, lightmap.noseMask);
+    result.normalAndNose = float4(ZZZFaceEyeGeometricNormal(value.normal.xyz),
+        ZZZFaceNoseLineSelector(value.view.xyz, value.headRow0.xyz, value.headRow1.xyz,
+            value.noseParameters.y, value.noseParameters.z, value.noseParameters.w));
+    result.lookupCoordinate = float4((float2)ZZZEyeLookupCoordinate(value.vertex.x), 0, 0);
+    result.decodedLookup = ZZZDecodeEyeLookup(value.lookup);
+    result.eyeColor = ZZZApplyEyeLookup(value.diffuse, value.lookup);
+    result.loadedLookup = ZZZDecodeEyeLookup(_EyeLookupFixture.Load(int3(ZZZEyeLookupCoordinate(value.vertex.x), 0)));
+    _FaceEyeOutputs[id.x] = result;
+}

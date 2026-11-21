@@ -11,7 +11,13 @@ namespace HoShader.ZZZPreview
         {
             ZZZCharacterPreviewBuilder.BuildAndValidate();
             ZZZStandardSurfaceChecks.Run();
+            ZZZBaseColorChecks.Run();
+            ZZZStandardLightingChecks.Run();
+            ZZZMatCapChecks.Run();
+            ZZZFaceEyeSurfaceChecks.Run();
             ZZZMaterialSurfaceRenderChecks.Run();
+            ZZZEyeLookupRenderChecks.Run();
+            ZZZLocalMaterialRenderChecks.Run();
             Debug.Log("ZZZ_MATERIAL_VALIDATION passed installed Standard surface qualification; zero Renderer Features.");
         }
     }
