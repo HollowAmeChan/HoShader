@@ -48,8 +48,16 @@ public static class WuwaPoseBasisCheck
             var log = "mesh=" + mesh.bounds + "\nsmrTransform=" + smr.transform.localToWorldMatrix + "\nrootBone=" + smr.rootBone.localToWorldMatrix;
             log += "\nsmrBoundsBefore=" + smr.bounds;
             WuwaNativeRenderCheck.Render(viewer.previewCamera, "pose-basis-smr-inherited");
-            WuwaCapturedPoseBinding.ApplyStatic(smr, mesh);
+            // Apply through the binding so the serialized captured-state flag
+            // and the rigid transform contract are tested together.
+            binding.Apply(mesh);
             log += "\nsmrBoundsCleared=" + smr.bounds;
+            var staticBinding = smr.GetComponent<WuwaCapturedPoseBinding>();
+            if (!staticBinding || smr.rootBone != null || smr.bones.Length != 0
+                || smr.transform.localRotation != Quaternion.identity
+                || smr.transform.localPosition != Vector3.zero || smr.transform.localScale != Vector3.one)
+                throw new InvalidOperationException("Captured pose static state was not locked to identity transform.");
+            log += "\ncapturedStaticBindingComponent=true\nstaticRootBoneNull=true\nstaticTransformIdentity=true\n";
             WuwaNativeRenderCheck.Render(viewer.previewCamera, "pose-basis-smr-cleared");
             smr.enabled = false;
             var obj = new GameObject("CapturedPoseGeometryDiagnostic");

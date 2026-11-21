@@ -29,6 +29,9 @@ namespace HoShader.WUWA.Viewer
         public bool interfaceVisible = true;
         public bool reserveInterfaceSpace = true;
         public bool preserveSceneCameraOnStart;
+        // A capture-baked mesh has no animated bones. Keep the canonical Animator
+        // from applying its FBX root basis while the capture is used for parity.
+        public bool preserveCapturedPoseOnStart;
         [Range(.25f, 2f)] public float playbackSpeed = 1;
 
         public AnimationClip CurrentMotion => motions != null && motionIndex >= 0 && motionIndex < motions.Length ? motions[motionIndex] : null;
@@ -86,18 +89,29 @@ namespace HoShader.WUWA.Viewer
             if (actor == null && animator != null) actor = animator.gameObject;
             if (animator == null && actor != null) animator = actor.GetComponent<Animator>();
             if (skinnedRenderer == null && actor != null) skinnedRenderer = actor.GetComponentInChildren<SkinnedMeshRenderer>();
+            if (skinnedRenderer != null && skinnedRenderer.GetComponent<WuwaCapturedPoseBinding>()?.IsCaptured == true)
+                preserveCapturedPoseOnStart = true;
             if (previewCamera == null) previewCamera = Camera.main;
             if (previewCamera != null) { savedCameraRect = previewCamera.rect; savedCameraRectValid = true; }
-            InitializePlayback();
+            if (!CapturedPoseActive) InitializePlayback();
+            else if (animator != null) animator.enabled = false;
             InitializeMaterials();
             SetMaterialMode(useForwardMaterials);
             BuildInterface();
             started = true;
-            int selected = initialMotion;
-            if (selected < 0 && motions != null) selected = Array.FindIndex(motions, clip => clip != null && clip.name == "Stand1");
-            if (selected < 0) selected = 0;
-            SelectMotion(selected);
-            SetPlaying(playOnStart);
+            if (!CapturedPoseActive)
+            {
+                int selected = initialMotion;
+                if (selected < 0 && motions != null) selected = Array.FindIndex(motions, clip => clip != null && clip.name == "Stand1");
+                if (selected < 0) selected = 0;
+                SelectMotion(selected);
+                SetPlaying(playOnStart);
+            }
+            else
+            {
+                motionIndex = -1;
+                isPlaying = false;
+            }
             if (preserveSceneCameraOnStart) ApplyCameraViewport();
             else ResetCamera();
             RefreshInterface();
@@ -106,6 +120,11 @@ namespace HoShader.WUWA.Viewer
         bool InitializePlayback()
         {
             if (playbackReady) return true;
+            if (CapturedPoseActive)
+            {
+                if (animator != null) animator.enabled = false;
+                return false;
+            }
             if (animator == null && actor != null) animator = actor.GetComponent<Animator>();
             if (animator == null || animator.runtimeAnimatorController == null) return false;
             savedController = animator.runtimeAnimatorController;
@@ -126,6 +145,10 @@ namespace HoShader.WUWA.Viewer
             if (!playbackReady) Debug.LogError("WUWA Viewer cannot find its saved Animator state: " + stateName, this);
             return playbackReady;
         }
+
+        bool CapturedPoseActive => preserveCapturedPoseOnStart
+            && skinnedRenderer != null
+            && skinnedRenderer.GetComponent<WuwaCapturedPoseBinding>()?.IsCaptured == true;
 
         void InitializeMaterials()
         {
@@ -564,7 +587,8 @@ namespace HoShader.WUWA.Viewer
                 : unsupported ? "该模式仅支持 Up / Down / Cloth；当前目标显示底色。"
                 : diagnosticView >= 9 ? "Body 模式：仅应用于 Up / Down / Cloth。"
                 : "诊断目标：" + (materialSelection < 0 ? "全部七个材质" : Slots[materialSelection]);
-            if (!playbackReady) statusLabel.text = "Animator 未就绪；检查场景动作控制器与绑定。";
+            if (CapturedPoseActive) statusLabel.text = "WWMI 静态捕获姿态：动画已锁定，根节点旋转保持单位变换。";
+            else if (!playbackReady) statusLabel.text = "Animator 未就绪；检查场景动作控制器与绑定。";
             changingUi = false;
         }
 

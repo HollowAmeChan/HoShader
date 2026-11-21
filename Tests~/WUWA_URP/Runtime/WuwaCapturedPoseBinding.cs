@@ -60,6 +60,20 @@ namespace HoShader.WUWA.Viewer
             if (captured && capturedMesh) ApplyStatic(GetComponent<SkinnedMeshRenderer>(), capturedMesh);
         }
 
+        void LateUpdate()
+        {
+            if (!captured || !capturedMesh) return;
+            // Animator evaluates before LateUpdate. Re-assert the rigid capture
+            // basis here so a stale controller cannot restore the FBX -90 degree
+            // body rotation after the static pose was applied.
+            var target = GetComponent<SkinnedMeshRenderer>();
+            if (target.rootBone != null || target.bones.Length != 0
+                || target.transform.localPosition != Vector3.zero
+                || target.transform.localRotation != Quaternion.identity
+                || target.transform.localScale != Vector3.one)
+                ApplyStatic(target, capturedMesh);
+        }
+
         public static void ApplyStatic(SkinnedMeshRenderer target, Mesh mesh)
         {
             if (!target || !mesh) throw new ArgumentNullException(!target ? nameof(target) : nameof(mesh));

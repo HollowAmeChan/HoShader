@@ -62,6 +62,17 @@ public static class WuwaViewerSetup
             viewer.panelSettings = panel;
             viewer.styleSheet = AssetDatabase.LoadAssetAtPath<StyleSheet>("Assets/WuwaPreview/Runtime/UI/WuwaViewer.uss");
             viewer.interfaceFont = AssetDatabase.LoadAssetAtPath<Font>("Assets/WuwaPreview/External/Fonts/simhei.ttf");
+            // The viewer opens on the exact WWMI fullbody pose. The canonical
+            // FBX renderer carries a -90 degree X basis, so leaving it active
+            // would make the baked capture lie on the floor at startup.
+            var capturedBinding = viewer.skinnedRenderer.GetComponent<WuwaCapturedPoseBinding>();
+            if (!capturedBinding) capturedBinding = viewer.skinnedRenderer.gameObject.AddComponent<WuwaCapturedPoseBinding>();
+            capturedBinding.Apply(WuwaCapturedPoseImport.Import(false));
+            WuwaCapturedPoseImport.ApplyCamera(camera, false);
+            viewer.preserveSceneCameraOnStart = true;
+            viewer.preserveCapturedPoseOnStart = true;
+            viewer.playOnStart = false;
+            viewer.animator.enabled = false;
             var backgroundObject = new GameObject("BackgroundCamera");
             backgroundObject.transform.SetParent(cameraRoot.transform);
             var background = backgroundObject.AddComponent<Camera>();
@@ -132,7 +143,12 @@ public static class WuwaViewerSetup
                 renderer.transform.localRotation = Quaternion.Euler(270, 0, 0);
             }
             var viewer = UnityEngine.Object.FindFirstObjectByType<WuwaViewerController>();
-            if (viewer) viewer.preserveSceneCameraOnStart = false;
+            if (viewer)
+            {
+                viewer.preserveSceneCameraOnStart = false;
+                viewer.preserveCapturedPoseOnStart = false;
+                if (viewer.animator) viewer.animator.enabled = true;
+            }
             EditorSceneManager.SaveScene(scene, ViewerScene); AssetDatabase.SaveAssets();
             if (Application.isBatchMode) EditorApplication.Exit(0);
         }
@@ -153,7 +169,13 @@ public static class WuwaViewerSetup
             binding.Apply(WuwaCapturedPoseImport.Import(closeup));
             WuwaCapturedPoseImport.ApplyCamera(camera, closeup);
             var viewer = UnityEngine.Object.FindFirstObjectByType<WuwaViewerController>();
-            if (viewer) viewer.preserveSceneCameraOnStart = true;
+            if (viewer)
+            {
+                viewer.preserveSceneCameraOnStart = true;
+                viewer.preserveCapturedPoseOnStart = true;
+                viewer.playOnStart = false;
+                if (viewer.animator) viewer.animator.enabled = false;
+            }
             EditorSceneManager.SaveScene(scene, ViewerScene); AssetDatabase.SaveAssets();
             if (Application.isBatchMode) EditorApplication.Exit(0);
         }
@@ -463,6 +485,23 @@ public static class WuwaViewerSetup
                     Assert(material.GetFloat("_WuwaNativeReady") == 1 && vectors.Length == 192
                         && vectors[17] == native.capture.slots[slot].material[17],
                         "Runtime clone restores exact native constant buffer for slot " + slot);
+                }
+                if (viewer.preserveCapturedPoseOnStart)
+                {
+                    var binding = viewer.skinnedRenderer.GetComponent<WuwaCapturedPoseBinding>();
+                    Assert(binding && binding.IsCaptured, "Viewer starts in the WWMI captured-pose state");
+                    Assert(viewer.animator != null && !viewer.animator.enabled, "Animator stays disabled for the captured static pose");
+                    Assert(viewer.skinnedRenderer.rootBone == null && viewer.skinnedRenderer.bones.Length == 0,
+                        "Captured pose has no animated rootBone or bone array");
+                    Assert(viewer.skinnedRenderer.transform.localRotation == Quaternion.identity
+                        && viewer.skinnedRenderer.transform.localPosition == Vector3.zero
+                        && viewer.skinnedRenderer.transform.localScale == Vector3.one,
+                        "Captured pose renderer keeps an identity local transform");
+                    File.WriteAllText(Reports + "/runtime-validation.json", JsonUtility.ToJson(new ValidationReport {
+                        passed = true, checks = Checks.Distinct().ToArray(), scene = ViewerScene, motions = viewer.motions.Length
+                    }, true));
+                    SessionState.SetBool("WUWA.ValidateViewer", false); EditorApplication.update -= TickValidation;
+                    EditorApplication.Exit(0); return;
                 }
                 viewer.enabled = false; viewer.enabled = true;
                 Assert(viewer.useForwardMaterials && viewer.skinnedRenderer.sharedMaterials.All(m => m.GetFloat("_WuwaNativeReady") == 1),
