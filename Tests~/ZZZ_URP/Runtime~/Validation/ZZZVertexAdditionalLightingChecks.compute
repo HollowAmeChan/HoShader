@@ -1,0 +1,44 @@
+#pragma kernel ValidateVertexAdditionalLighting
+#include "Packages/com.hoshader.zzz-urp/Runtime/Shaders/Character/Includes/ZZZVertexAdditionalLighting.hlsl"
+
+struct VertexAdditionalInput
+{
+    float4 flagsCount, positionGlobal;
+    ZZZVertexAdditionalRecord light0, light1, light2, light3;
+};
+struct VertexAdditionalOutput
+{
+    float4 colorActive, weights, masks, state;
+    float4 intoColorActive, intoWeights, intoMasks, intoState;
+};
+StructuredBuffer<VertexAdditionalInput> _VertexAdditionalInputs;
+RWStructuredBuffer<VertexAdditionalOutput> _VertexAdditionalOutputs;
+uint _VertexAdditionalCount;
+
+[numthreads(64, 1, 1)]
+void ValidateVertexAdditionalLighting(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= _VertexAdditionalCount) return;
+    VertexAdditionalInput source = _VertexAdditionalInputs[id.x];
+    ZZZVertexAdditionalInputs input;
+    input.providedMask = (uint)source.flagsCount.x;
+    input.qualifiedMask = (uint)source.flagsCount.y;
+    input.sourceCount = source.flagsCount.z;
+    input.positionWS = source.positionGlobal.xyz;
+    input.globalIntensity = source.positionGlobal.w;
+    input.light0 = source.light0; input.light1 = source.light1;
+    input.light2 = source.light2; input.light3 = source.light3;
+    ZZZVertexAdditionalResult direct = ZZZEvaluateVertexAdditional(input);
+    ZZZVertexAdditionalResult into;
+    ZZZEvaluateVertexAdditionalInto(input, into);
+    VertexAdditionalOutput output;
+    output.colorActive = float4(direct.color, (float)direct.activeCount);
+    output.weights = direct.weights;
+    output.masks = float4((float)direct.requiredMask, (float)direct.missingSupplied, (float)direct.unqualifiedNative, (float)direct.invalidDomain);
+    output.state = float4((float)direct.evaluatedSupplied, 0, 0, 0);
+    output.intoColorActive = float4(into.color, (float)into.activeCount);
+    output.intoWeights = into.weights;
+    output.intoMasks = float4((float)into.requiredMask, (float)into.missingSupplied, (float)into.unqualifiedNative, (float)into.invalidDomain);
+    output.intoState = float4((float)into.evaluatedSupplied, 0, 0, 0);
+    _VertexAdditionalOutputs[id.x] = output;
+}

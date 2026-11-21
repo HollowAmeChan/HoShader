@@ -44,6 +44,11 @@ including original Face_D BC7/sRGB/12-mip/aniso5 input checks. Eye/Face can cons
 the actual asset without a replacement complete-color map; Standard Overlay-on
 failure and stale-qualification rejection remain explicit. See
 [AssetLocalBase](../Documentation~/AssetLocalBase.md).
+Batch 11 adds 8,192 native four-record vertex additional-light arithmetic cases,
+taking the total to 77,824 compute samples. Both production include entrypoints,
+conditional availability/domain diagnostics and sixteen independent binary
+sentinels pass. See [VertexAdditionalLighting](../Documentation~/VertexAdditionalLighting.md).
+Actual VS transport and native count/record/global producers remain unqualified.
 It does not add Viewer controls or a Renderer Feature. Save and close the fixed ZZZ project before the batch run.
 The batch process uses D3D11 and disables optional CPU Burst compilation for that process; GPU shader evaluation remains enabled.
 Reports/images stay in `D:\ZZZ_unpack\work\material-validation`.
