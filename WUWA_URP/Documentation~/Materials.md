@@ -32,6 +32,8 @@ Body 的 packed normal 是 XY + alpha roughness；RegionID 的低/高 nibble 由
 
 技术 ID：`SURF-WUWA-EYE`。PS hash 为 `8d816b58e6790376`。Eye 保留高度图视差、HeightLight、procedural ring、SecondLight 和 SDF shadow；捕获当前 `o0=0`、`o2²=(.4,.4,.4)`。
 
+SecondLight 的 active 旋转使用 `sincos(cb5[114].y)`。虽然 native ASM 读取了全局 `cb0[148].z`，但它只进入当前 capture 中被 `cb5[111].x=0`、`cb5[112].y=0`、`cb5[113].z=0` 门控掉的 scale/jitter 项，因此 Forward 不额外乘全局时间。
+
 | shader slot | 原资源 | Unity 颜色空间 |
 |---|---|---|
 | native t0 / SecondLight | `T_EyesSecondHeightLight07_EG` | linear |
