@@ -108,7 +108,8 @@ Shader "HoShader/WutheringWaves/URP/Character/ForwardRecovered"
                 float2 encoded = n.xy * inv;
                 if (n.z < 0.0)
                 {
-                    float2 folded = (1.0 - abs(encoded.yx)) * sign(encoded);
+                    float2 signs = step(0.0, encoded) * 2.0 - 1.0;
+                    float2 folded = (1.0 - abs(encoded.yx)) * signs;
                     encoded = folded;
                 }
                 return encoded * 0.5 + 0.5;
