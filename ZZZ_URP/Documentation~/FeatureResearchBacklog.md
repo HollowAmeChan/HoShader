@@ -16,14 +16,41 @@ These installed/captured shader versions are not bytecode-matched. The installed
 
 ## Next material items without a Feature
 
-1. **Qualified first batch:** installed Standard UV routing, RG normal/TBN, diffuse bias, five-region ID and M/A channel operations. Original linear/sRGB formats and mips are retained. The observed normal uses `-1.00399995`; Unity `UnpackNormal` remains a separate candidate. Final diffuse/specular, overlay, metallic and emission evaluation still require independent qualification.
-2. **Reflection exported:** v5 resolves selected-program texture/CB names and offsets. `_LightTex.B` participates later in lighting; it is not direct albedo multiplication. `_OtherDataTex.R` selects five regions; G/B feed source metallic/specular operations. `_OtherDataTex2` R/G/B names transparency/smoothness/emission mask, but selected deferred output alpha is fixed to 1. Next, qualify the region light-response formulas using these resolved parameters.
-3. **Face surface exported:** v5 includes `FaceToonDeferred` Blob 1500 and vertex Blob 60, separately from `FaceOutlineDeferred`. Face `_LightTex` metadata names R face-light-angle mapping, G lighting function, B outline size. The equation and head/light basis still need decoding and tests.
-4. **Eye vertex lookup recovered:** PS Blob 480 has no `_EyeColorMap`, but paired VS Blob 0 reads it at t1 by integer COLOR.r addressing. The recovered consumer doubles RGB in VS, interpolates the lookup, and applies it in PS. Native vertex colors and the selected pass's separate blend/ZWrite state are now part of the integration contract. Final Eye lighting remains incomplete; see [LocalMaterialKernels](LocalMaterialKernels.md). A material lookup does not imply a screen-space Feature.
+1. **Standard inputs and complete supplied Forward qualified:** installed UV routing, RG normal/TBN, five regions, M/A, overlay arithmetic, regional diffuse/specular, emission and final color composition have numeric checks. The complete supplied-value chain also runs in the actual Forward pass. Original formats/mips remain intact; native actor/global/shadow/post-overlay/MatCap producers remain separately unavailable. See [SuppliedForwardAndEye](SuppliedForwardAndEye.md).
+2. **Local MatCap equations qualified:** UV, mask, time, refraction and blend equations, including Hair's view-dependent transparency, have independent numeric checks. Runtime array/table construction and selected layer identity remain unresolved; original serialized 2D slots do not prove that mapping. An asset/CPU producer may be sufficient and does not imply a Renderer Feature.
+3. **Face complete supplied composition qualified:** VS60/PS1500 surface/angle/nose/light/color helpers and the complete aggregate have numeric checks, including strict shared skin selection and actor96/112. Actual Face Forward binding is the next integration. Native head/global/actor/stencil/overlay sources remain separate; see [FaceComposition](FaceComposition.md).
+4. **Eye complete supplied Forward qualified:** integer VS lookup, decoded/interpolated surface, complete native color/fog/weather/premultiply chain and selected separate blend/ZWrite state have actual-pass tests. The source-derived Front/Sss named pairing correction supersedes the prior reversed palette reference. Native producers and sample-frequency MSAA remain unqualified; see [EyeForward](EyeForward.md). A material lookup does not imply a screen-space Feature.
 5. Resolve MatCap array layer, table transforms, time input and blend modes. The local sampling/blend formula can remain in a fragment include. An asset/CPU table producer does not require a Renderer Feature; a verified dynamic producer can be integrated separately.
 6. Determine Hair_T's selected pass/variant and actual blend/depth state. Its saved `_RENDERTYPE_HAIR` keyword and queue 2100 do not prove straight-alpha blending. The current preview blend remains a named adaptation.
 
 Exact capture payload matches validate D textures at draws 39–43, Weapon M/A, and Body A inputs. Body draws 40/41 PS `t5` have no exact local source `.tex` match. Keep those two capture-to-installed-material bindings unresolved; texture dimensions and format alone are insufficient.
+
+### Static MatCap and overlay producer follow-up
+
+A focused audit of the eight selected materials, eighteen exported textures,
+shader property metadata and 1,300 objects from the forty selected CABs did not
+close the native producer. The hidden serialized array is null, all five saved
+IDs are100, and the four compiled five-row tables are not ShaderLab properties.
+No Texture2DArray/MonoBehaviour/MonoScript object was present in that selected
+object set; this is a local dependency observation, not a claim about all game
+resources or runtime code. Legacy packed Weapon parameters conflict with saved
+separate scalar values and cannot be selected by convenience.
+
+The three referenced MatCap textures share 256-square BC7, sRGB, nine mips and
+bilinear/repeat metadata. A CPU-built array could preserve those payloads without
+resampling, but compatible dimensions do not prove native layer order or table
+construction. Overlay has no texture-property/PPtr binding in the selected
+three shader families/eight materials and remains an external resource contract.
+
+The next independent material step can be a supplied-stage consumer of a real
+Texture2DArray and all four five-row tables, retaining the native layer<50 gate,
+implicit-LOD sampling, time selection, view-normal coordinates and Hair alpha.
+It must distinguish supplied stage availability from native qualification,
+validate actual dimensions/layers, and compare the actual pass against a scalar
+sample/blend reference. The existing complete post-color map bypass remains a
+separate explicitly supplied stage. No native layer allocator, legacy-property
+packer or overlay producer is inferred, and no Renderer Feature is needed to
+test that consumer.
 
 ## Deferred integration queue
 

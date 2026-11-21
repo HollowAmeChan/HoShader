@@ -155,6 +155,23 @@ Shader "HoShader/ZZZ/URP/Character"
         [HideInInspector] _ZZZEyeFogRow185 ("Eye Raw Fog Row185", Vector) = (0,0,0,0)
         [HideInInspector] _ZZZEyeFogRow186 ("Eye Raw Fog Row186", Vector) = (0,0,0,0)
 
+        [Header(ExplicitFaceMaterialValues)]
+        [Enum(Disabled,0,SuppliedValues,1)] _ZZZFaceValueMode ("Face Evaluation Source", Float) = 0
+        [HideInInspector] _ZZZFaceProvidedMask ("Face Provided Groups", Float) = 0
+        [HideInInspector] _ZZZFaceQualifiedMask ("Face Qualified Native Groups", Float) = 0
+        [HideInInspector] _ZZZFaceSurfaceAvailable ("Face Native Mesh and Lightmap Inputs Provided", Float) = 0
+        [IntRange] _ZZZFaceValueDebug ("Face Supplied Debug: 0 Color 1 Status 2 PostColor 3 Lightmap 4 Routing 5 Region 6 Nose 7 Albedo 8 Light 9 Auxiliary", Range(0,9)) = 0
+        [HideInInspector] _ZZZFaceHeadRow0 ("Face Head Row 0", Vector) = (0,0,0,0)
+        [HideInInspector] _ZZZFaceHeadRow1 ("Face Head Row 1", Vector) = (0,0,0,0)
+        [HideInInspector] _ZZZFaceHeadRow2 ("Face Head Row 2", Vector) = (0,0,0,0)
+        [HideInInspector] _ZZZFaceMiddlePosition ("Face Middle Position", Vector) = (0,0,0,0)
+        [HideInInspector] _ZZZFaceStencilReceiver ("Face Native Stencil Receiver State", Float) = 0
+        [HDR] _OutlineColor ("Native Face Outline Color", Color) = (1,0.5,0.5,1)
+        [HDR] _OutlineColor2 ("Native Face Outline Color 2", Color) = (1,1,1,1)
+        [HDR] _OutlineColor3 ("Native Face Outline Color 3", Color) = (1,0.5,0.5,1)
+        _NoseLineHoriDisp ("Native Nose Horizontal Disappearance", Range(0.85,0.98)) = 0.92
+        _NoseLineLkDnDisp ("Native Nose Look Down Disappearance", Range(0.5,0.7)) = 0.62
+
         [Header(OptionalInputsSemanticsUnverified)]
         _LightTex ("Native Light Texture / Normal Candidate", 2D) = "bump" {}
         _UseNormalMap ("Apply Normal Map Candidate", Float) = 0
@@ -316,11 +333,18 @@ Shader "HoShader/ZZZ/URP/Character"
             float4 _ZZZEyeFogRow175, _ZZZEyeFogRow176, _ZZZEyeFogRow177, _ZZZEyeFogRow178;
             float4 _ZZZEyeFogRow179, _ZZZEyeFogRow180, _ZZZEyeFogRow181, _ZZZEyeFogRow182;
             float4 _ZZZEyeFogRow183, _ZZZEyeFogRow184, _ZZZEyeFogRow185, _ZZZEyeFogRow186;
+            float _ZZZFaceValueMode, _ZZZFaceProvidedMask, _ZZZFaceQualifiedMask, _ZZZFaceValueDebug;
+            float _ZZZFaceSurfaceAvailable, _ZZZFaceStencilReceiver;
+            float4 _ZZZFaceHeadRow0, _ZZZFaceHeadRow1, _ZZZFaceHeadRow2, _ZZZFaceMiddlePosition;
+            float4 _OutlineColor, _OutlineColor2, _OutlineColor3;
+            float _NoseLineHoriDisp, _NoseLineLkDnDisp;
         CBUFFER_END
         #define ZZZ_STANDARD_BINDINGS_MATERIAL_UNIFORMS
         #include "Includes/ZZZStandardMaterialBindings.hlsl"
         #define ZZZ_EYE_BINDINGS_MATERIAL_UNIFORMS
         #include "Includes/ZZZEyeMaterialBindings.hlsl"
+        #define ZZZ_FACE_BINDINGS_MATERIAL_UNIFORMS
+        #include "Includes/ZZZFaceMaterialBindings.hlsl"
 
         // Shared preview surface policy, not a claim of native pass/blend-state parity.
         // Non-Standard callers prepare the ST-transformed UV in their vertex stage.
@@ -418,6 +442,7 @@ Shader "HoShader/ZZZ/URP/Character"
                 float3 suppliedAdditionalLight : TEXCOORD11;
                 float4 eyeRouting : TEXCOORD12;
                 float3 eyeReceiverValidity : TEXCOORD13;
+                float4 faceRegionView : TEXCOORD14; // VS decoded region, VS camera-minus-position.
             };
 
             Varyings CharacterVertex(Attributes input)
@@ -451,11 +476,73 @@ Shader "HoShader/ZZZ/URP/Character"
                     output.eyeLookup = lookupAvailable ? ZZZEyeLookupInVertex(input.color.r) : 0.0.xxxx;
                 }
                 else output.eyeLookup = ZZZEyeLookupInVertex(input.color.r);
+                if (_ZZZFaceEyeInputs > 0.5 && _ZZZEyeInputs <= 0.5 && _ZZZFaceValueMode != 0.0)
+                {
+                    ZZZFaceVertexBindings faceValues = ZZZReadFaceVertexBindings(input.color, input.uv, input.uv3,
+                        GetObjectToWorldMatrix(), GetWorldToObjectMatrix());
+                    // Face and Eye are mutually exclusive material families and
+                    // can share these varying slots without re-decoding in PS.
+                    output.eyeRouting = faceValues.routing;
+                    output.eyeReceiverValidity.xy = faceValues.receiverValidity;
+                    output.faceRegionView = float4(faceValues.regionCode, GetCameraPositionWS() - position.positionWS);
+                }
                 return output;
             }
 
             float4 CharacterFragment(Varyings input, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : SV_Target
             {
+                if (_ZZZFaceEyeInputs > 0.5 && _ZZZEyeInputs <= 0.5 && _ZZZFaceValueMode != 0.0)
+                {
+                    // Supplied Face returns before every candidate vertex tint,
+                    // normal map, clip, MatCap, URP light and URP fog operation.
+                    float4 rawDiffuse = SAMPLE_TEXTURE2D_BIAS(_MainTex, sampler_MainTex, input.uv, _ZZZGlobalMipBias);
+                    ZZZFaceFragmentBindings supplied;
+                    supplied.diagnosticTintedAlbedo = rawDiffuse.rgb * _Color.rgb;
+                    supplied.tintedPostOverlayAlbedo = supplied.diagnosticTintedAlbedo;
+                    supplied.baseColorMissingInputs = 1u;
+                    if (_ZZZStandardPostColorAvailable > 0.5)
+                    {
+                        // Shared complete map means tinted post-overlay RGB for
+                        // Face, before nose shading. Its alpha/MatCap are unused.
+                        supplied.tintedPostOverlayAlbedo = SAMPLE_TEXTURE2D_BIAS(_ZZZStandardPostColorMap,
+                            sampler_MainTex, input.uv, _ZZZGlobalMipBias).rgb;
+                        supplied.baseColorMissingInputs = 0u;
+                    }
+                    supplied.diffuseAlpha = rawDiffuse.a;
+                    supplied.lightmap = ZZZDecodeFaceEyeLightmap(
+                        SAMPLE_TEXTURE2D_BIAS(_LightTex, sampler_MainTex, float2(input.eyeRouting.x, input.uv.y), _ZZZGlobalMipBias),
+                        SAMPLE_TEXTURE2D_BIAS(_LightTex, sampler_MainTex, input.uv, _ZZZGlobalMipBias),
+                        input.eyeRouting.z, input.eyeRouting.w);
+                    supplied.regionCode = input.faceRegionView.x;
+                    supplied.vertexAlpha = input.color.a;
+                    supplied.signedLightAngle = input.eyeRouting.y;
+                    supplied.vertexReceiver = input.eyeReceiverValidity.x;
+                    supplied.interpolatedAngleValid = input.eyeReceiverValidity.y;
+                    supplied.surfaceAvailable = _ZZZFaceSurfaceAvailable > 0.5 ? 1u : 0u;
+                    supplied.interpolatedNormal = input.normalWS;
+                    supplied.interpolatedView = input.faceRegionView.yzw;
+                    supplied.positionWS = input.positionWS;
+                    supplied.cameraPosition = GetCameraPositionWS();
+                    supplied.interpolatedAdditionalLight = input.suppliedAdditionalLight;
+                    ZZZFaceBoundResult evaluated = ZZZBindAndEvaluateFace(supplied);
+                    if (_ZZZFaceValueDebug > 0.5 && _ZZZFaceValueDebug < 1.5)
+                        return float4((float)evaluated.missingSupplied, (float)evaluated.unqualifiedNative,
+                            (float)evaluated.evaluatedSupplied, (float)evaluated.material.missingInputs);
+                    if (_ZZZFaceValueDebug > 1.5 && _ZZZFaceValueDebug < 2.5)
+                        return float4(supplied.tintedPostOverlayAlbedo, supplied.diffuseAlpha);
+                    if (_ZZZFaceValueDebug > 2.5 && _ZZZFaceValueDebug < 3.5)
+                        return float4(supplied.lightmap.threshold, supplied.lightmap.lighting, supplied.lightmap.blend, supplied.vertexReceiver);
+                    if (_ZZZFaceValueDebug > 3.5 && _ZZZFaceValueDebug < 4.5)
+                        return float4(supplied.signedLightAngle, input.eyeRouting.x, input.eyeRouting.w, input.eyeRouting.z);
+                    if (_ZZZFaceValueDebug > 4.5 && _ZZZFaceValueDebug < 5.5)
+                        return float4(supplied.regionCode, supplied.vertexAlpha,
+                            (float)evaluated.material.region, (float)evaluated.material.skinBranch);
+                    if (_ZZZFaceValueDebug > 5.5 && _ZZZFaceValueDebug < 6.5) return float4(evaluated.material.noseFactor, 1.0);
+                    if (_ZZZFaceValueDebug > 6.5 && _ZZZFaceValueDebug < 7.5) return float4(evaluated.material.albedo, 1.0);
+                    if (_ZZZFaceValueDebug > 7.5 && _ZZZFaceValueDebug < 8.5) return float4(evaluated.material.composedLight, 1.0);
+                    if (_ZZZFaceValueDebug > 8.5) return evaluated.material.target1;
+                    return evaluated.material.target0;
+                }
                 if (_ZZZEyeInputs > 0.5 && _ZZZEyeValueMode != 0.0)
                 {
                     // This independent path returns before candidate tint,

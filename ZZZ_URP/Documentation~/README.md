@@ -10,6 +10,7 @@
 - [Standard 实际 Forward 消费者与 Eye 完整颜色链](SuppliedForwardAndEye.md)
 - [Eye 实际 Forward 与原生色调权重配对修正](EyeForward.md)
 - [Face 完整显式输入颜色入口](FaceComposition.md)
+- [Face 实际 Forward 消费者](FaceForward.md)
 - [Deferred 外部输入与延期接口](DeferredFeatureContract.md)
 - [Feature 专项研究队列](FeatureResearchBacklog.md)
 - [包说明](../README.md)

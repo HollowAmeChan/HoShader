@@ -5,7 +5,7 @@
 From the HoShader root run `& '.\ZZZ_URP\Tools~\ValidateMaterials.ps1'` to stage the existing local inputs,
 compile/build the material scene, validate 4,096 GPU arithmetic cases, and render all Standard input diagnostic views.
 It also checks actual Forward/DepthNormals values and cutout depth writes through the four named production passes
-using known transient fixtures. The current run has 83 render checks, six normal cases, 56 cutout cases and eight depth-order controls.
+using known transient fixtures. The current run has 91 render checks, six normal cases, 56 cutout cases and eight depth-order controls.
 Batch 02 adds overlay, regional light response, MatCap and Face/Eye GPU cases, plus actual production
 Eye vertex lookup and 185 overlay/region/ramp raster fixtures. See [LocalMaterialKernels](../Documentation~/LocalMaterialKernels.md)
 for per-scope results and external-input limitations.
@@ -23,6 +23,10 @@ Batch 06 adds 8,192 complete Face aggregate cases, taking the total to 61,440 GP
 samples. Shared skin classification, three-region/nose selection and actor96/112
 indirect selection are qualified as supplied-value math; actual Face Forward and
 native producers remain separate. See [FaceComposition](../Documentation~/FaceComposition.md).
+Batch 07 qualifies the actual complete supplied Face Forward with 184 result
+records / 708,527 pixels and a separate fixed-color check. See
+[FaceForward](../Documentation~/FaceForward.md) for raster boundary limits and
+the still unavailable native pass state/producers.
 It does not add Viewer controls or a Renderer Feature. Save and close the fixed ZZZ project before the batch run.
 The batch process uses D3D11 and disables optional CPU Burst compilation for that process; GPU shader evaluation remains enabled.
 Reports/images stay in `D:\ZZZ_unpack\work\material-validation`.
