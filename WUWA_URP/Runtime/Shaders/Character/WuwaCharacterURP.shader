@@ -205,7 +205,10 @@ Shader "HoShader/WutheringWaves/URP/Character/ForwardRecovered"
                 if (_RecoveredDebug == 4)
                     color = float3(NativeOctaNormal(n), data.materialShadow);
                 if (_RecoveredDebug == 5) color = pbrDiagnostic;
-                if (_RecoveredDebug == 6) color = float3(data.rampUV, 0);
+                if (_RecoveredDebug == 6)
+                    // Captured dry path writes o6.rgb=(ToonRimWidth,240/255,0);
+                    // the eye variant has no o6 metadata in this branch.
+                    color = _MaterialType > 2.5 ? 0.0 : float3(.05, .941176474, 0.0);
                 return half4(max(color, 0), 1);
             }
             ENDHLSL

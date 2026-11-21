@@ -36,7 +36,7 @@ CHANNELS = [
     ("o1.shadow", "shadow", 1, "native MRT1 material shadow / Unity scalar shadow diagnostic"),
     ("o2.subsurface", "subsurface", 2, "native sqrt-encoded subsurface / Forward pre-sqrt diagnostic"),
     ("o3.baseColor", "material", 3, "native MRT3 material response / Forward material diagnostic"),
-    ("o6.ramp", "ramp", 6, "native packed classification / Forward ramp-UV diagnostic"),
+    ("o6.metadata", "ramp", 6, "native rim/classification metadata / Forward o6.rgb debug"),
 ]
 REPO = Path(__file__).resolve().parents[2]
 UNITY_PROJECT = REPO / "Tests~" / "WUWA_URP" / "UnityProject"
@@ -201,9 +201,6 @@ def channel_records(slot: str, draw: int, mask: np.ndarray) -> list[dict]:
             elif name == "o1.shadow":
                 record["comparison"] = stats_channels(reference, candidate, delta_mask, [2], [0])
                 record["comparisonChannels"] = {"reference": ["b"], "candidate": ["r"]}
-            elif name == "o6.ramp":
-                record["status"] = "not-comparable"
-                record["limitations"].append("o6 is packed classification/rim metadata; the debug ramp-UV view is not its decoded native channel contract")
             else:
                 record["comparison"] = stats(reference, candidate, delta_mask)
             if record.get("comparison", {}).get("validPixels", 0) == 0:

@@ -51,7 +51,7 @@ Compare a Unity intermediate to the corresponding native output, never to the co
 | `o3 / MRT3.rgb` | `baseColor` / material response | Body, Hair/Face and Eye must retain their branch-specific output semantics. |
 | `o4 / MRT4` | variant-specific auxiliary | Compare only after the exact channel contract is documented. |
 | `o5 / MRT5` | captured depth output | Require matching depth linearization/projection before numeric comparison. |
-| `o6 / MRT6` | rim/AO/classification metadata | Compare decoded fields independently; do not treat packed bytes as color. |
+| `o6 / MRT6` | rim/AO/classification metadata | Compare decoded fields independently; the captured dry-path `o6.rgb` debug contract is `(ToonRimWidth,240/255,0)` for non-eye slots and zero for Eye; do not treat packed `o6.w` bytes as color. |
 
 The implemented `native-*.exr/png` checks are Unity-only intermediates. They prove actual GPU execution and finite values, not correspondence to original MRT pixels. A report must state `referenceAvailable=false` for an output rather than fill missing reference data with zero/white.
 
@@ -98,7 +98,7 @@ Store one JSON manifest per run under the ignored local report directory, plus i
 
 The sample's zero values are placeholders, not results. Do not store guessed values. `status` is derived from the weakest applicable gate and must not be manually promoted by an attractive screenshot.
 
-`p1_approximate_report.py` now embeds the same contract for each run: the locked fullbody camera/viewport, baked mesh SHA256, P0 comparison and P0 reference-manifest SHA256, native VS/PS/output identity, and candidate/reference dimensions and SHA256. Each slot also records approximate channel entries for `o1.normal`, `o1.shadow`, `o2.subsurface`, `o3.baseColor` and `o6.ramp`; `o1` metrics select the matching packed channels instead of averaging unrelated RGB components and include octa-decoded mean/p95 angular error, while `o6.ramp` remains `not-comparable` until its packed decode is implemented. These entries retain their native output identity and debug-view hashes while explicitly remaining approximate. Their registration mask is the conservative incremental delta between adjacent native draw snapshots, which avoids comparing an isolated Unity slot against the entire accumulated native character. Missing artifacts remain `available: false`; the report stays `approximate-only` when the native source is JPEG.
+`p1_approximate_report.py` now embeds the same contract for each run: the locked fullbody camera/viewport, baked mesh SHA256, P0 comparison and P0 reference-manifest SHA256, native VS/PS/output identity, and candidate/reference dimensions and SHA256. Each slot also records approximate channel entries for `o1.normal`, `o1.shadow`, `o2.subsurface`, `o3.baseColor` and `o6.metadata`; `o1` metrics select the matching packed channels instead of averaging unrelated RGB components and include octa-decoded mean/p95 angular error. `o6.metadata` compares the captured dry-path RGB metadata while leaving packed `o6.w` classification/AO decode as a separate pending contract. These entries retain their native output identity and debug-view hashes while explicitly remaining approximate. Their registration mask is the conservative incremental delta between adjacent native draw snapshots, which avoids comparing an isolated Unity slot against the entire accumulated native character. Missing artifacts remain `available: false`; the report stays `approximate-only` when the native source is JPEG.
 
 ## Current next step
 
