@@ -309,7 +309,7 @@ def main() -> None:
             candidate_mask[0, :] = candidate_mask[-1, :] = candidate_mask[:, 0] = candidate_mask[:, -1] = False
         intersection = int((mask & candidate_mask).sum()) if candidate_mask is not None else None
         union = int((mask | candidate_mask).sum()) if candidate_mask is not None else None
-        records.append({
+        record = {
             "slot": slot,
             "draw": draw,
             "status": "approximate-only",
@@ -324,7 +324,15 @@ def main() -> None:
             "comparison": stats(reference, candidate, mask),
             "channels": channel_records(slot, draw, mask),
             "limitations": ["candidate is combined Unity material debug output", "JPEG transfer/quantization is not a float MRT contract"],
-        })
+        }
+        # Fullbody draw 127 reuses the Eye PS hash but also contains a
+        # weapon-shaped primitive absent from the seven-slot captured mesh.
+        # Keep the identity mapping for research, but do not rank this mixed
+        # domain as an Eye material parity result.
+        if VARIANT == "fullbody" and slot == "Eye":
+            record["status"] = "not-comparable"
+            record["limitations"].append("native fullbody draw 127 contains additional weapon geometry; the Unity seven-slot mesh contains only the eye shell")
+        records.append(record)
     output = {
         "schema": "hoshader.wuwa.p1-approximate.v1",
         "status": "approximate-only",
