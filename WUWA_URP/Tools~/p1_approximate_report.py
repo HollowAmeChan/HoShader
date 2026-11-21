@@ -89,6 +89,32 @@ def stats_channels(reference: np.ndarray, candidate: np.ndarray, mask: np.ndarra
     }
 
 
+def octa_decode(encoded: np.ndarray) -> np.ndarray:
+    value = encoded * 2.0 - 1.0
+    result = np.concatenate((value[:, :2], np.ones((len(value), 1), dtype=np.float32)), axis=1)
+    result[:, 2] -= np.abs(result[:, 0]) + np.abs(result[:, 1])
+    folded = result[:, 2] < 0.0
+    x, y = result[folded, 0].copy(), result[folded, 1].copy()
+    result[folded, 0] = (1.0 - np.abs(y)) * np.where(x >= 0.0, 1.0, -1.0)
+    result[folded, 1] = (1.0 - np.abs(x)) * np.where(y >= 0.0, 1.0, -1.0)
+    length = np.linalg.norm(result, axis=1, keepdims=True)
+    return result / np.maximum(length, 1e-20)
+
+
+def normal_angle_stats(reference: np.ndarray, candidate: np.ndarray, mask: np.ndarray) -> dict:
+    if not mask.any():
+        return {"validPixels": 0, "meanDegrees": None, "p95Degrees": None}
+    ref = octa_decode(reference[mask][:, :2])
+    cand = octa_decode(candidate[mask][:, :2])
+    cosine = np.clip(np.sum(ref * cand, axis=1), -1.0, 1.0)
+    degrees = np.degrees(np.arccos(cosine))
+    return {
+        "validPixels": int(mask.sum()),
+        "meanDegrees": float(np.mean(degrees)),
+        "p95Degrees": float(np.percentile(degrees, 95)),
+    }
+
+
 def sha(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -171,6 +197,7 @@ def channel_records(slot: str, draw: int, mask: np.ndarray) -> list[dict]:
             if name == "o1.normal":
                 record["comparison"] = stats_channels(reference, candidate, delta_mask, [0, 1], [0, 1])
                 record["comparisonChannels"] = {"reference": ["r", "g"], "candidate": ["r", "g"]}
+                record["normalAngularError"] = normal_angle_stats(reference, candidate, delta_mask)
             elif name == "o1.shadow":
                 record["comparison"] = stats_channels(reference, candidate, delta_mask, [2], [0])
                 record["comparisonChannels"] = {"reference": ["b"], "candidate": ["r"]}
