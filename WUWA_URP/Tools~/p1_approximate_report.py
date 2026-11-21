@@ -148,6 +148,8 @@ def channel_records(slot: str, draw: int, mask: np.ndarray) -> list[dict]:
             reference = image(reference_path)
             candidate = image(candidate_path)
             record["comparison"] = stats(reference, candidate, delta_mask)
+            if record["comparison"]["validPixels"] == 0:
+                record["status"] = "not-comparable"
             record["registration"] = {
                 "maskSource": "native-o1-incremental-delta",
                 "nativeDeltaPixels": int(delta_mask.sum()),
