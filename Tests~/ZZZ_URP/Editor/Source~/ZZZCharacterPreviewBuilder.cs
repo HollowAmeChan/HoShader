@@ -502,6 +502,16 @@ namespace HoShader.ZZZPreview
                     material.SetFloat("_Cull", (float)CullMode.Back);
                 }
                 material.SetFloat("_ZZZEyeDebug", 0f);
+                material.SetFloat("_ZZZEyeValueMode", 0f);
+                material.SetFloat("_ZZZEyeProvidedMask", 0f);
+                material.SetFloat("_ZZZEyeQualifiedMask", 0f);
+                material.SetFloat("_ZZZEyeValueDebug", 0f);
+                material.SetFloat("_ZZZEyeLookupAvailable", 0f);
+                material.SetFloat("_ZZZEyeWeatherSaturation", 0f);
+                material.SetVector("_ZZZEyeMiddlePosition", Vector4.zero);
+                material.SetVector("_ZZZEyeFogMainLight", Vector4.zero);
+                for (int fogRow = 171; fogRow <= 186; fogRow++)
+                    material.SetVector("_ZZZEyeFogRow" + fogRow, Vector4.zero);
                 material.SetFloat("_ZZZLightingDebug", 0f);
                 material.SetFloat("_ZZZOverlayAvailable", 0f);
                 material.SetFloat("_ZZZStandardValueMode", 0f);

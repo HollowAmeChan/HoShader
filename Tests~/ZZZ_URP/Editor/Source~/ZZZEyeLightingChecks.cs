@@ -20,7 +20,7 @@ namespace HoShader.ZZZPreview
         const string ReportPath = "D:/ZZZ_unpack/work/material-validation/eye-lighting-gpu-report.json";
         const int Count = 8192, Seed = 0xE1E431;
         const float Tolerance = .0003f;
-        [StructLayout(LayoutKind.Sequential)] struct Input
+        [StructLayout(LayoutKind.Sequential)] internal struct Input
         {
             public Vector4 entity, middle, objectX, objectY, worldToObjectX, worldToObjectY, worldToObjectZ, anglePair;
             public Vector4 diffuse, outline0, outline1, outline2, view, head0, head1, head2, material, map;
@@ -31,7 +31,7 @@ namespace HoShader.ZZZPreview
             public Vector4 fog171, fog172, fog173, fog174, fog175, fog176, fog177, fog178;
             public Vector4 fog179, fog180, fog181, fog182, fog183, fog184, fog185, fog186;
         }
-        [StructLayout(LayoutKind.Sequential)] struct GpuOutput
+        [StructLayout(LayoutKind.Sequential)] internal struct GpuOutput
         {
             public Vector4 target0, target1, target2, target3, albedo, lighting, straight, metadata, fogT, fogS;
         }
@@ -48,6 +48,7 @@ namespace HoShader.ZZZPreview
             public int aggregateAvailable, aggregateUnavailable, eachMissingBitCases, domainUnavailable;
             public int heightFogOn, heightFogOff, radialFogOn, radialFogOff, overrideFogOn, overrideFogOff, weatherBoundary, alphaZero;
             public int zeroDiffuseChannel, zeroLookupChannel, blackDiffuse, blackLookup, positivePowerZeroCases, exactZeroAlbedoChannels;
+            public int frontSssPairingSentinels;
         }
         [Serializable] sealed class Report
         {
@@ -83,7 +84,7 @@ namespace HoShader.ZZZPreview
                     compute.SetBuffer(kernel,"_EyeLightingInputs",input);compute.SetBuffer(kernel,"_EyeLightingOutputs",output);
                     compute.Dispatch(kernel,(samples.Length+63)/64,1,1);output.GetData(gpu);
                 }
-                var errors=new[]{NewError("Eye aggregate Target0 premultiplied"),NewError("Eye fixed auxiliary targets"),NewError("Eye local albedo"),NewError("Eye composed light"),NewError("Eye final straight color"),NewError("Eye availability and invalid-domain mask"),NewError("Eye fog transmission and validity"),NewError("Eye fog scattering"),NewError("Eye exact zero-channel albedo"),NewError("Eye isolated all-black output")};
+                var errors=new[]{NewError("Eye aggregate Target0 premultiplied"),NewError("Eye fixed auxiliary targets"),NewError("Eye local albedo"),NewError("Eye composed light"),NewError("Eye final straight color"),NewError("Eye availability and invalid-domain mask"),NewError("Eye fog transmission and validity"),NewError("Eye fog scattering"),NewError("Eye exact zero-channel albedo"),NewError("Eye isolated all-black output"),NewError("Eye independent Front-Sss palette pairing")};
                 for(int i=0;i<samples.Length;i++)Compare(samples[i],gpu[i],i,errors);
                 foreach(var error in errors){error.passed=error.nonFinite==0&&error.exactMismatches==0&&error.maxAbsoluteError<=Tolerance;report.errors.Add(error);}
                 Require(errors.All(e=>e.passed),"Eye aggregate differs from scalar instruction reference.");report.status="passed-eye-lighting-gpu-numeric-validation";
@@ -118,6 +119,17 @@ namespace HoShader.ZZZPreview
                 else{if(channel<3){a.lookup[channel]=0;c.zeroLookupChannel++;}else{a.lookup.x=a.lookup.y=a.lookup.z=0;c.blackLookup++;}}
                 samples.Add(a);c.positivePowerZeroCases++;c.exactZeroAlbedoChannels+=channel<3?1:3;
             }
+            for(int pairing=1;pairing<=2;pairing++)
+            {
+                var a=ZeroColorInput(random);
+                a.entity=new Vector4(0,0,1,2);a.objectY=new Vector4(.8f,.8f,.8f,0);a.lightColor=new Vector4(.8f,.8f,.8f,0);
+                a.material=new Vector4(.05f,0,1,1);a.actor=new Vector4(1,1,1,0);a.view.w=1;
+                a.shadow=new Vector4(0,1,0,1);a.shadowOther=new Vector4(1,0,1,0);a.head0=Vector4.zero;
+                a.map=new Vector4(.5f,.5f,1,0);a.anglePair=new Vector4(pairing,0,0,pairing==1?.575f:.5f);
+                a.palette0=a.palette1=a.palette2=a.palette3=Vector4.zero;
+                a.palette4=new Vector4(1,0,0,0);a.palette5=new Vector4(0,0,1,0);
+                samples.Add(a);c.frontSssPairingSentinels++;
+            }
             while(samples.Count<Count){var a=RandomInput(random);if(samples.Count%7==0)a.control.z=random.Next(1024);samples.Add(a);}
             foreach(var a in samples)
             {
@@ -126,7 +138,7 @@ namespace HoShader.ZZZPreview
                 if(a.fog175.w>0&&a.fog178.y>0)c.radialFogOn++;else c.radialFogOff++;
                 if(a.fog183.x>=.5f)c.overrideFogOn++;else c.overrideFogOff++;
             }
-            Require(c.aggregateAvailable>4096&&c.eachMissingBitCases==10&&c.heightFogOn>0&&c.heightFogOff>0&&c.radialFogOn>0&&c.radialFogOff>0&&c.positivePowerZeroCases==8&&c.exactZeroAlbedoChannels==12,"Eye coverage incomplete.");return samples.ToArray();
+            Require(c.aggregateAvailable>4096&&c.eachMissingBitCases==10&&c.heightFogOn>0&&c.heightFogOff>0&&c.radialFogOn>0&&c.radialFogOff>0&&c.positivePowerZeroCases==8&&c.exactZeroAlbedoChannels==12&&c.frontSssPairingSentinels==2,"Eye coverage incomplete.");return samples.ToArray();
         }
         static Input ZeroColorInput(System.Random random)
         {
@@ -160,6 +172,10 @@ namespace HoShader.ZZZPreview
             for(int c=0;c<4;c++){Add(e[1],b.target1[c],0,i,true);Add(e[1],b.target2[c],0,i,true);Add(e[1],b.target3[c],expected.target3[c],i,true);}
             Add3(e[2],b.albedo,expected.albedo,i);Add3(e[3],b.lighting,expected.lighting,i);Add3(e[4],b.straight,expected.straight,i);Add(e[5],b.metadata.x,expected.metadata.x,i,true);
             for(int c=0;c<4;c++)Add(e[6],b.fogT[c],expected.fogT[c],i,c==3);Add3(e[7],b.fogS,expected.fogS,i);
+            // Independent constants, not the scalar Palette implementation:
+            // face.front=.5 receives source Sss blue; face.sss=1 receives Front red.
+            if(a.anglePair.x==1)Add3(e[10],b.lighting,new Vector4(0,0,.4f,0),i);
+            if(a.anglePair.x==2)Add3(e[10],b.lighting,new Vector4(.8f,0,0,0),i);
             if(expected.metadata.x==0)
             {
                 bool black=true;
@@ -175,7 +191,7 @@ namespace HoShader.ZZZPreview
                 }
             }
         }
-        static GpuOutput Evaluate(Input a)
+        internal static GpuOutput Evaluate(Input a)
         {
             var result=new GpuOutput{target0=new Vector4(a.outline2.x*a.outline2.w,a.outline2.y*a.outline2.w,a.outline2.z*a.outline2.w,a.outline2.w),target3=new Vector4(.5f,.5f,.5f,1)};
             Vector3 transmission,scattering;bool fogValid;Fog(a,out transmission,out scattering,out fogValid);result.fogT=new Vector4(transmission.x,transmission.y,transmission.z,fogValid?1:0);result.fogS=To4(scattering);
@@ -260,7 +276,7 @@ namespace HoShader.ZZZPreview
             float maximum = Mathf.Max(color.x, Mathf.Max(color.y, color.z)), reciprocal = maximum == 0 ? 0 : 1f / Mathf.Max(.01f, maximum);
             float falloff = a.actor.y * (1f - a.shadowOther.y) + a.shadowOther.y; var light = color * falloff; var limited = light * (maximum > 1f ? reciprocal : 1f);
             var dark = Mul(shadow, XYZ(a.palette2)) * w[2]; dark += Mul(shadow, XYZ(a.palette3)) * w[3]; dark += Mul(shallow, XYZ(a.palette1)) * w[1]; dark += Mul(shallow, XYZ(a.palette0)) * w[0];
-            var bright = XYZ(a.palette4) * w[4]; bright = XYZ(a.palette5) * w[5] + bright; bright += Vector3.one * w[6];
+            var bright = XYZ(a.palette4) * w[5]; bright = XYZ(a.palette5) * w[4] + bright; bright += Vector3.one * w[6];
             return a.material.w * (Mul(limited, dark) + Mul(light, bright) - color) + color;
         }
         static Vector3 Response(Input a, Vector3 albedo, Vector3 factor)

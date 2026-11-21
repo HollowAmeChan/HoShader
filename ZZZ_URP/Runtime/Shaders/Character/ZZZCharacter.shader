@@ -129,6 +129,32 @@ Shader "HoShader/ZZZ/URP/Character"
         [HideInInspector] _ZZZStandardSkinSssTint ("ZZZStandardSkinSssTint", Vector) = (0,0,0,0)
         [HideInInspector] _ZZZStandardSkinShadowFadeTint ("ZZZStandardSkinShadowFadeTint", Vector) = (0,0,0,0)
 
+        [Header(ExplicitEyeMaterialValues)]
+        [Enum(Disabled,0,SuppliedValues,1)] _ZZZEyeValueMode ("Eye Evaluation Source", Float) = 0
+        [HideInInspector] _ZZZEyeProvidedMask ("Eye Provided Groups", Float) = 0
+        [HideInInspector] _ZZZEyeQualifiedMask ("Eye Qualified Native Groups", Float) = 0
+        [HideInInspector] _ZZZEyeLookupAvailable ("Eye Native Vertex Lookup Provided", Float) = 0
+        [IntRange] _ZZZEyeValueDebug ("Eye Supplied Debug: 0 Color 1 Status 2 Lookup 3 PostColor 4 Lightmap 5 Routing 6 Straight", Range(0,6)) = 0
+        [HideInInspector] _ZZZEyeMiddlePosition ("Eye Middle Position", Vector) = (0,0,0,0)
+        [HideInInspector] _ZZZEyeFogMainLight ("Eye Fog Direction and MainLight Alpha", Vector) = (0,0,0,0)
+        [HideInInspector] _ZZZEyeWeatherSaturation ("Eye Scene Weather Saturation", Float) = 0
+        [HideInInspector] _ZZZEyeFogRow171 ("Eye Raw Fog Row171", Vector) = (0,0,0,0)
+        [HideInInspector] _ZZZEyeFogRow172 ("Eye Raw Fog Row172", Vector) = (0,0,0,0)
+        [HideInInspector] _ZZZEyeFogRow173 ("Eye Raw Fog Row173", Vector) = (0,0,0,0)
+        [HideInInspector] _ZZZEyeFogRow174 ("Eye Raw Fog Row174", Vector) = (0,0,0,0)
+        [HideInInspector] _ZZZEyeFogRow175 ("Eye Raw Fog Row175", Vector) = (0,0,0,0)
+        [HideInInspector] _ZZZEyeFogRow176 ("Eye Raw Fog Row176", Vector) = (0,0,0,0)
+        [HideInInspector] _ZZZEyeFogRow177 ("Eye Raw Fog Row177", Vector) = (0,0,0,0)
+        [HideInInspector] _ZZZEyeFogRow178 ("Eye Raw Fog Row178", Vector) = (0,0,0,0)
+        [HideInInspector] _ZZZEyeFogRow179 ("Eye Raw Fog Row179", Vector) = (0,0,0,0)
+        [HideInInspector] _ZZZEyeFogRow180 ("Eye Raw Fog Row180", Vector) = (0,0,0,0)
+        [HideInInspector] _ZZZEyeFogRow181 ("Eye Raw Fog Row181", Vector) = (0,0,0,0)
+        [HideInInspector] _ZZZEyeFogRow182 ("Eye Raw Fog Row182", Vector) = (0,0,0,0)
+        [HideInInspector] _ZZZEyeFogRow183 ("Eye Raw Fog Row183", Vector) = (0,0,0,0)
+        [HideInInspector] _ZZZEyeFogRow184 ("Eye Raw Fog Row184", Vector) = (0,0,0,0)
+        [HideInInspector] _ZZZEyeFogRow185 ("Eye Raw Fog Row185", Vector) = (0,0,0,0)
+        [HideInInspector] _ZZZEyeFogRow186 ("Eye Raw Fog Row186", Vector) = (0,0,0,0)
+
         [Header(OptionalInputsSemanticsUnverified)]
         _LightTex ("Native Light Texture / Normal Candidate", 2D) = "bump" {}
         _UseNormalMap ("Apply Normal Map Candidate", Float) = 0
@@ -283,9 +309,18 @@ Shader "HoShader/ZZZ/URP/Character"
             float4 _ZZZStandardSkinShadowTint;
             float4 _ZZZStandardSkinSssTint;
             float4 _ZZZStandardSkinShadowFadeTint;
+            float _ZZZEyeValueMode, _ZZZEyeProvidedMask, _ZZZEyeQualifiedMask, _ZZZEyeValueDebug;
+            float _ZZZEyeLookupAvailable, _ZZZEyeWeatherSaturation;
+            float4 _ZZZEyeMiddlePosition, _ZZZEyeFogMainLight;
+            float4 _ZZZEyeFogRow171, _ZZZEyeFogRow172, _ZZZEyeFogRow173, _ZZZEyeFogRow174;
+            float4 _ZZZEyeFogRow175, _ZZZEyeFogRow176, _ZZZEyeFogRow177, _ZZZEyeFogRow178;
+            float4 _ZZZEyeFogRow179, _ZZZEyeFogRow180, _ZZZEyeFogRow181, _ZZZEyeFogRow182;
+            float4 _ZZZEyeFogRow183, _ZZZEyeFogRow184, _ZZZEyeFogRow185, _ZZZEyeFogRow186;
         CBUFFER_END
         #define ZZZ_STANDARD_BINDINGS_MATERIAL_UNIFORMS
         #include "Includes/ZZZStandardMaterialBindings.hlsl"
+        #define ZZZ_EYE_BINDINGS_MATERIAL_UNIFORMS
+        #include "Includes/ZZZEyeMaterialBindings.hlsl"
 
         // Shared preview surface policy, not a claim of native pass/blend-state parity.
         // Non-Standard callers prepare the ST-transformed UV in their vertex stage.
@@ -327,6 +362,9 @@ Shader "HoShader/ZZZ/URP/Character"
 
         void ZZZClipSurfaceCandidate(float2 uv, float2 uv3, bool frontFace, float4 color, float4 eyeLookup)
         {
+            // Native Eye has no ShadowCaster/DepthOnly/DepthNormals pass. Keep
+            // accidentally enabled auxiliary passes from writing Eye depth.
+            if (_ZZZEyeInputs > 0.5) clip(-1.0);
             if (_SurfaceType > 0.5 && _SurfaceType < 1.5)
                 clip(ZZZSampleDiffuseCandidate(uv, uv3, frontFace).a * eyeLookup.a * ZZZVertexTintCandidate(color).a - _Cutoff);
         }
@@ -378,6 +416,8 @@ Shader "HoShader/ZZZ/URP/Character"
                 float4 eyeLookup : TEXCOORD9;
                 float3 standardControls : TEXCOORD10;
                 float3 suppliedAdditionalLight : TEXCOORD11;
+                float4 eyeRouting : TEXCOORD12;
+                float3 eyeReceiverValidity : TEXCOORD13;
             };
 
             Varyings CharacterVertex(Attributes input)
@@ -395,14 +435,71 @@ Shader "HoShader/ZZZ/URP/Character"
                 output.color = input.color;
                 output.shadowCoord = TransformWorldToShadowCoord(position.positionWS);
                 output.fogFactor = ComputeFogFactor(position.positionCS.z);
-                output.eyeLookup = ZZZEyeLookupInVertex(input.color.r);
                 output.standardControls = ZZZReadStandardVertexControls(input.color);
                 output.suppliedAdditionalLight = input.suppliedAdditionalLight;
+                if (_ZZZEyeInputs > 0.5 && _ZZZEyeValueMode != 0.0)
+                {
+                    ZZZEyeVertexBindings eye = ZZZReadEyeVertexBindings(input.color, input.uv, input.uv3,
+                        GetObjectToWorldMatrix(), GetWorldToObjectMatrix());
+                    output.eyeRouting = eye.routing;
+                    uint lookupWidth, lookupHeight;
+                    _EyeColorMap.GetDimensions(lookupWidth, lookupHeight);
+                    bool lookupAvailable = _ZZZEyeLookupAvailable > 0.5 && lookupWidth == 16u && lookupHeight == 16u;
+                    output.eyeReceiverValidity = float3(eye.receiverValidity, lookupAvailable ? 1.0 : 0.0);
+                    // Mode0 retains its candidate lookup path. Supplied mode
+                    // requires the explicit flag and actual native table extent.
+                    output.eyeLookup = lookupAvailable ? ZZZEyeLookupInVertex(input.color.r) : 0.0.xxxx;
+                }
+                else output.eyeLookup = ZZZEyeLookupInVertex(input.color.r);
                 return output;
             }
 
             float4 CharacterFragment(Varyings input, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : SV_Target
             {
+                if (_ZZZEyeInputs > 0.5 && _ZZZEyeValueMode != 0.0)
+                {
+                    // This independent path returns before candidate tint,
+                    // normal mapping, alpha clip, URP light or URP fog executes.
+                    float4 rawDiffuse = SAMPLE_TEXTURE2D_BIAS(_MainTex, sampler_MainTex, input.uv, _ZZZGlobalMipBias);
+                    ZZZEyeFragmentBindings supplied;
+                    supplied.diagnosticDiffuse = float4(rawDiffuse.rgb * _Color.rgb, rawDiffuse.a);
+                    supplied.tintedPostOverlayDiffuse = supplied.diagnosticDiffuse;
+                    supplied.baseColorMissingInputs = 1u;
+                    if (_ZZZStandardPostColorAvailable > 0.5)
+                    {
+                        // Shared explicit map means complete tinted post-overlay
+                        // RGB for Eye, before LUT. Map alpha and MatCap are unused.
+                        supplied.tintedPostOverlayDiffuse.rgb = SAMPLE_TEXTURE2D_BIAS(_ZZZStandardPostColorMap,
+                            sampler_MainTex, input.uv, _ZZZGlobalMipBias).rgb;
+                        supplied.baseColorMissingInputs = 0u;
+                    }
+                    supplied.interpolatedVertexLookup = input.eyeLookup;
+                    supplied.lightmap = ZZZDecodeFaceEyeLightmap(
+                        SAMPLE_TEXTURE2D_BIAS(_LightTex, sampler_MainTex, float2(input.eyeRouting.x, input.uv.y), _ZZZGlobalMipBias),
+                        SAMPLE_TEXTURE2D_BIAS(_LightTex, sampler_MainTex, input.uv, _ZZZGlobalMipBias),
+                        input.eyeRouting.z, input.eyeRouting.w);
+                    supplied.signedLightAngle = input.eyeRouting.y;
+                    supplied.vertexReceiver = input.eyeReceiverValidity.x;
+                    supplied.interpolatedAngleValid = input.eyeReceiverValidity.y;
+                    supplied.vertexLookupAvailable = input.eyeReceiverValidity.z > 0.5 ? 1u : 0u;
+                    supplied.interpolatedNormal = input.normalWS;
+                    supplied.positionWS = input.positionWS;
+                    supplied.cameraPosition = GetCameraPositionWS();
+                    supplied.interpolatedAdditionalLight = input.suppliedAdditionalLight;
+                    ZZZEyeBoundResult evaluated = ZZZBindAndEvaluateEye(supplied);
+                    if (_ZZZEyeValueDebug > 0.5 && _ZZZEyeValueDebug < 1.5)
+                        return float4((float)evaluated.missingSupplied, (float)evaluated.unqualifiedNative,
+                            (float)evaluated.evaluatedSupplied, (float)evaluated.material.missingInputs);
+                    if (_ZZZEyeValueDebug > 1.5 && _ZZZEyeValueDebug < 2.5) return input.eyeLookup;
+                    if (_ZZZEyeValueDebug > 2.5 && _ZZZEyeValueDebug < 3.5) return supplied.tintedPostOverlayDiffuse;
+                    if (_ZZZEyeValueDebug > 3.5 && _ZZZEyeValueDebug < 4.5)
+                        return float4(supplied.lightmap.threshold, supplied.lightmap.lighting, supplied.lightmap.blend, supplied.vertexReceiver);
+                    if (_ZZZEyeValueDebug > 4.5 && _ZZZEyeValueDebug < 5.5)
+                        return float4(supplied.signedLightAngle, input.eyeRouting.x, input.eyeRouting.w, input.eyeRouting.z);
+                    if (_ZZZEyeValueDebug > 5.5)
+                        return float4(evaluated.material.straightColor, evaluated.material.target0.a);
+                    return evaluated.material.target0;
+                }
                 float3 normalWS = normalize(input.normalWS);
                 if (_ZZZFaceEyeInputs > 0.5 || _ZZZEyeInputs > 0.5) normalWS = ZZZFaceEyeGeometricNormal(input.normalWS);
                 else if (!IS_FRONT_VFACE(face, true, false)) normalWS = -normalWS;

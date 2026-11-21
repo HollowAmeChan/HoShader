@@ -37,7 +37,8 @@ foreach ($reportFile in @(
     (Join-Path $reports 'face-lighting-gpu-report.json'),
     (Join-Path $reports 'outline-gpu-report.json'),
     (Join-Path $reports 'eye-lighting-gpu-report.json'),
-    (Join-Path $reports 'standard-forward-render-report.json')
+    (Join-Path $reports 'standard-forward-render-report.json'),
+    (Join-Path $reports 'eye-forward-render-report.json')
 )) {
     if (-not (Test-Path -LiteralPath $reportFile) -or (Get-Item -LiteralPath $reportFile).LastWriteTimeUtc -lt $runStartedUtc) {
         throw "This run did not produce a fresh qualification report: $reportFile"
@@ -58,6 +59,7 @@ $faceLighting = Get-Content -LiteralPath (Join-Path $reports 'face-lighting-gpu-
 $outline = Get-Content -LiteralPath (Join-Path $reports 'outline-gpu-report.json') -Raw | ConvertFrom-Json
 $eyeLighting = Get-Content -LiteralPath (Join-Path $reports 'eye-lighting-gpu-report.json') -Raw | ConvertFrom-Json
 $standardForward = Get-Content -LiteralPath (Join-Path $reports 'standard-forward-render-report.json') -Raw | ConvertFrom-Json
+$eyeForward = Get-Content -LiteralPath (Join-Path $reports 'eye-forward-render-report.json') -Raw | ConvertFrom-Json
 if ($editor.status -ne 'passed-feature-free-editor-validation' -or
     $gpu.status -ne 'passed-standard-surface-gpu-numeric-validation' -or
     $render.status -ne 'passed-standard-surface-render-integration' -or
@@ -72,7 +74,8 @@ if ($editor.status -ne 'passed-feature-free-editor-validation' -or
     $faceLighting.status -ne 'passed-face-lighting-gpu-numeric-validation' -or
     $outline.status -ne 'passed-ordinary-outline-local-gpu-numeric-validation' -or
     $eyeLighting.status -ne 'passed-eye-lighting-gpu-numeric-validation' -or
-    $standardForward.status -ne 'passed-standard-supplied-forward-render-validation') {
+    $standardForward.status -ne 'passed-standard-supplied-forward-render-validation' -or
+    $eyeForward.status -ne 'passed-eye-supplied-forward-render-validation') {
     throw "One or more material qualification reports did not pass. Inspect $reports"
 }
 Write-Output "Standard material inputs qualified: $($gpu.sampleCount) GPU samples, $($render.checks.Count) render checks, $($passes.normalFixtures) normal and $($passes.cutoutPassFixtures) cutout pass fixtures, Renderer Features $($render.rendererFeatures)."
@@ -80,3 +83,4 @@ Write-Output "Local kernels qualified: overlay $($baseColor.sampleCount), region
 Write-Output "Composition kernels qualified: Standard $($composition.sampleCount), Face $($faceLighting.sampleCount), outline geometry $($outline.sampleCount); external producers remain unavailable."
 Write-Output "Eye complete explicit-input chain qualified: $($eyeLighting.sampleCount) cases, with native fog/weather/premultiply; external producers remain unavailable."
 Write-Output "Production Standard supplied-value Forward passed: $($standardForward.regionColorFixtures) region fixtures; qualified native mask remains $($standardForward.qualifiedNativeMask)."
+Write-Output "Production Eye supplied-value Forward passed: qualified native mask remains $($eyeForward.qualifiedNativeMask)."

@@ -21,7 +21,7 @@ namespace HoShader.ZZZPreview
         const int Count = 8192, Seed = 0xFACE31;
         const float Tolerance = .0003f;
 
-        [StructLayout(LayoutKind.Sequential)] struct Input
+        [StructLayout(LayoutKind.Sequential)] internal struct Input
         {
             public Vector4 entity, middle, objectX, objectY, worldToObjectX, worldToObjectY, worldToObjectZ, anglePair;
             public Vector4 diffuse, outline0, outline1, outline2, view, head0, head1, head2, material, map;
@@ -32,7 +32,7 @@ namespace HoShader.ZZZPreview
         [StructLayout(LayoutKind.Sequential)] struct GpuOutput
         {
             public Vector4 angles, noseFactor, noseAlbedo, weights0, weights1, palette, extraNose, albedo, finalColor;
-            public Vector4 preparedDirection, preparedColor, resolvedShadow;
+            public Vector4 preparedDirection, preparedColor, resolvedShadow, palettePairing;
         }
         #pragma warning disable 0649
         [Serializable] sealed class NativeMap { public int BlobIndex; public string dxbcSha256; public Parameters subProgramParameters; }
@@ -50,7 +50,7 @@ namespace HoShader.ZZZPreview
             public int directZeroDomain, entityZeroDomain, zeroObjectBasis, zeroLocalBasis;
             public int signedAngleZero, directAngleAxes, stencilBoundary, entityBoundary, mapLightingBoundary, alphaBoundary;
             public int noseEquality, skinCases, nonSkinCases, singularExtraNoseProjection;
-            public int actorMixByte28Sentinel, nonUnitLightDirections;
+            public int actorMixByte28Sentinel, nonUnitLightDirections, palettePairingSentinels;
         }
         [Serializable] sealed class Source { public string program, dxbcSha256, parameterMapSha256; }
         [Serializable] sealed class Report
@@ -80,10 +80,10 @@ namespace HoShader.ZZZPreview
                 var compute = AssetDatabase.LoadAssetAtPath<ComputeShader>(ComputePath);
                 Require(compute, "Face lighting compute asset missing.");
                 var samples = Samples(report.coverage); report.sampleCount = samples.Length;
-                Require(Marshal.SizeOf<Input>() == 592 && Marshal.SizeOf<GpuOutput>() == 192, "Face lighting structured-buffer stride mismatch.");
+                Require(Marshal.SizeOf<Input>() == 592 && Marshal.SizeOf<GpuOutput>() == 208, "Face lighting structured-buffer stride mismatch.");
                 var gpu = new GpuOutput[samples.Length];
                 using (var input = new ComputeBuffer(samples.Length, 592))
-                using (var output = new ComputeBuffer(samples.Length, 192))
+                using (var output = new ComputeBuffer(samples.Length, 208))
                 {
                     int kernel = compute.FindKernel("ValidateFaceLighting"); input.SetData(samples);
                     compute.SetInt("_FaceLightingCount", samples.Length); compute.SetBuffer(kernel, "_FaceLightingInputs", input);
@@ -92,8 +92,10 @@ namespace HoShader.ZZZPreview
                 var errors = new[] { NewError("Direct approximate signed angle"), NewError("Vertex light angle and validity"),
                     NewError("Nose albedo factor"), NewError("Nose albedo RGB"), NewError("Face seven palette weights"),
                     NewError("Palette lighting"), NewError("Extra nose contribution"), NewError("Albedo response"), NewError("Final color and auxiliary"),
-                    NewError("Prepared light direction and falloff"), NewError("Prepared light color and validity"), NewError("Resolved shadow scalars") };
+                    NewError("Prepared light direction and falloff"), NewError("Prepared light color and validity"), NewError("Resolved shadow scalars"),
+                    NewError("DXBC Front/Sss named-palette pairing sentinel") };
                 for (int i = 0; i < samples.Length; i++) Compare(samples[i], gpu[i], i, errors);
+                report.coverage.palettePairingSentinels = samples.Length;
                 foreach (var error in errors) { error.passed = error.nonFinite == 0 && error.exactMismatches == 0 && error.maxAbsoluteError <= Tolerance; report.errors.Add(error); }
                 Require(errors.All(e => e.passed), "Face lighting differs from the independent scalar instruction reference.");
                 report.status = "passed-face-lighting-gpu-numeric-validation";
@@ -187,6 +189,8 @@ namespace HoShader.ZZZPreview
             Vector4 direction; var color = Prepare(a, out direction);
             for (int i = 0; i < 4; i++) { Add(errors[9], b.preparedDirection[i], direction[i], index); Add(errors[10], b.preparedColor[i], color[i], index, i == 3); }
             var shadow = Shadow(a); Add(errors[11], b.resolvedShadow.x, shadow.x, index); Add(errors[11], b.resolvedShadow.y, shadow.y, index);
+            var pairing = (index & 1) == 0 ? new Vector4(0, 0, 1, 1) : new Vector4(1, 0, 0, 1);
+            for (int c = 0; c < 4; c++) Add(errors[12], b.palettePairing[c], pairing[c], index, true);
         }
         static Vector2 Angle(float z, float y)
         {
@@ -211,7 +215,7 @@ namespace HoShader.ZZZPreview
             length = Dot(local, local); if (!(length > 0)) return Vector2.zero; local *= 1f / Mathf.Sqrt(length);
             return Angle(local.z, local.y);
         }
-        static Vector3 Nose(Input a, out Vector3 factor)
+        internal static Vector3 Nose(Input a, out Vector3 factor)
         {
             var rgb = XYZ(a.diffuse); float region = (float)Math.Truncate(a.anglePair.z);
             var outline = XYZ(region < .6f ? a.outline2 : region < .8f ? a.outline1 : a.outline0);
@@ -233,7 +237,7 @@ namespace HoShader.ZZZPreview
             float selected = Mathf.Clamp01((v - threshold) * 50f) - a.diffuse.w >= 0 ? 1 : 0;
             factor = selected * (shaded - Vector3.one) + Vector3.one; return Mul(factor, rgb);
         }
-        static float[] Weights(Input a)
+        internal static float[] Weights(Input a)
         {
             float s = Mathf.Clamp01(2.5f * (a.map.y - .5f)); s = s * (.0250000004f - a.material.x) + a.material.x;
             s *= a.map.y <= .949999988f ? 1 : 0; s *= a.map.y >= .400000006f ? 1 : 0; s = Mathf.Max(.00001f, s);
@@ -287,16 +291,16 @@ namespace HoShader.ZZZPreview
             color += Vector3.one * .0000610351562f; float mean = color.x + color.y; mean += color.z; mean *= .333330005f;
             return new Vector3(Mathf.Clamp01(color.x / mean), Mathf.Clamp01(color.y / mean), Mathf.Clamp01(color.z / mean)) * normalized + color * original;
         }
-        static Vector3 Palette(Input a, float[] w)
+        internal static Vector3 Palette(Input a, float[] w)
         {
             Vector3 shallow = Fade(XYZ(a.outline0), a), shadow = Fade(XYZ(a.outline1), a), color = XYZ(a.lightColor);
             float maximum = Mathf.Max(color.x, Mathf.Max(color.y, color.z)), reciprocal = maximum == 0 ? 0 : 1f / Mathf.Max(.01f, maximum);
             float falloff = a.actor.y * (1f - a.shadowOther.y) + a.shadowOther.y; var light = color * falloff; var limited = light * (maximum > 1f ? reciprocal : 1f);
             var dark = Mul(shadow, XYZ(a.palette2)) * w[2]; dark += Mul(shadow, XYZ(a.palette3)) * w[3]; dark += Mul(shallow, XYZ(a.palette1)) * w[1]; dark += Mul(shallow, XYZ(a.palette0)) * w[0];
-            var bright = XYZ(a.palette4) * w[4]; bright = XYZ(a.palette5) * w[5] + bright; bright += Vector3.one * w[6];
+            var bright = XYZ(a.palette4) * w[5]; bright = XYZ(a.palette5) * w[4] + bright; bright += Vector3.one * w[6];
             return a.material.w * (Mul(limited, dark) + Mul(light, bright) - color) + color;
         }
-        static Vector3 Extra(Input a, Vector3 lighting, out bool valid)
+        internal static Vector3 Extra(Input a, Vector3 lighting, out bool valid)
         {
             float x = Dot(XYZ(a.head1), XYZ(a.light)), y = Dot(XYZ(a.head2), XYZ(a.light)), length = x * x + y * y;
             valid = length > 0; if (!valid) return lighting;
@@ -306,7 +310,7 @@ namespace HoShader.ZZZPreview
             float view = Mathf.Clamp01(-.909090877f * (Mathf.Abs(Dot(XYZ(a.head2), XYZ(a.view))) - 1.20000005f));
             return lighting + strength * view * (XYZ(a.outline0) * a.map.w * brightness);
         }
-        static Vector3 Response(Input a, Vector3 albedo, Vector3 factor)
+        internal static Vector3 Response(Input a, Vector3 albedo, Vector3 factor)
         {
             float exponent = Dot(albedo, new Vector3(.289999992f, .600000024f, .109999999f)) * .287499994f + 1.4375f;
             float ndotl = Dot(XYZ(a.normal), XYZ(a.light)), original = Dot(XYZ(a.light), XYZ(a.interpolatedNormal));
@@ -318,7 +322,7 @@ namespace HoShader.ZZZPreview
             var average = (-Mul(XYZ(a.diffuse), factor) + powered) * .5f + albedo;
             return a.control.y > .5f ? albedo : Mathf.Clamp01(original) * (powered - average) + average;
         }
-        static Vector4 Compose(Input a, Vector3 lighting, Vector3 albedo)
+        internal static Vector4 Compose(Input a, Vector3 lighting, Vector3 albedo)
         {
             var diffuse = .959999979f * albedo; float lum = Dot(XYZ(a.ambient) + lighting + XYZ(a.additional), new Vector3(.212672904f, .715152204f, .0721750036f));
             float range = a.finalParameters.y - a.finalParameters.x, reciprocal = 1f / range;
@@ -331,7 +335,7 @@ namespace HoShader.ZZZPreview
             float auxiliary = a.finalParameters.w * Mathf.Max(0f, a.finalParameters.w * -.5f + .5f); auxiliary = Mathf.Max(0, auxiliary * (1f - amount));
             return new Vector4(result.x, result.y, result.z, Mathf.Min(1f, .200000003f * Mathf.Sqrt(auxiliary)));
         }
-        static Vector4 Prepare(Input a, out Vector4 directionAndFalloff)
+        internal static Vector4 Prepare(Input a, out Vector4 directionAndFalloff)
         {
             Vector3 delta = XYZ(a.entity - a.middle); float distance = Dot(delta, delta), radius = a.entity.w * a.entity.w;
             directionAndFalloff = Vector4.zero; if (!(distance > 0) || !(radius > 0)) return Vector4.zero;
@@ -350,7 +354,7 @@ namespace HoShader.ZZZPreview
             directionAndFalloff = new Vector4(direction.x, direction.y, direction.z, falloff);
             return new Vector4(color.x, color.y, color.z, 1);
         }
-        static Vector2 Shadow(Input a)
+        internal static Vector2 Shadow(Input a)
         {
             float main = (a.shadow.x * (1f - a.actor.x) + a.actor.x) * a.shadow.w;
             float weight = Mathf.Clamp01(a.actor.y * 2f - 1f), avatar = a.shadow.y * weight;

@@ -23,6 +23,7 @@ struct FaceLightingOutput
     float4 preparedDirection;
     float4 preparedColor;
     float4 resolvedShadow;
+    float4 palettePairing;
 };
 StructuredBuffer<FaceLightingInput> _FaceLightingInputs;
 RWStructuredBuffer<FaceLightingOutput> _FaceLightingOutputs;
@@ -71,5 +72,14 @@ void ValidateFaceLighting(uint3 id : SV_DispatchThreadID)
     result.preparedColor = float4(prepared.color, (float)prepared.valid);
     result.resolvedShadow = float4(ZZZFaceResolveShadowInputs(a.shadow.w, a.shadow.x, a.actor.x,
         a.actor.y, a.shadowOther.x - 1.0, a.shadow.z, a.actor.z, a.shadow.y, a.lightColor.w), 0, 0);
+    // Independent color sentinel: first geometric weight must select SssTint
+    // (blue), second must select FrontTint (red), irrespective of the CPU oracle.
+    ZZZFaceWeights pairingWeights = (ZZZFaceWeights)0;
+    pairingWeights.front = (id.x & 1u) == 0u ? 1.0 : 0.0;
+    pairingWeights.sss = (id.x & 1u) == 0u ? 0.0 : 1.0;
+    ZZZFaceScenePalette pairingPalette = (ZZZFaceScenePalette)0;
+    pairingPalette.front = float3(1, 0, 0); pairingPalette.sss = float3(0, 0, 1);
+    result.palettePairing = float4(ZZZFacePaletteLighting(pairingWeights, 0.0, 0.0,
+        pairingPalette, 1.0, 1.0, 1.0, 1.0, 1.0, 0.0, 0.0), 1.0);
     _FaceLightingOutputs[id.x] = result;
 }

@@ -2,6 +2,9 @@
 
 Updated 2026-11-21. This batch connects the qualified Standard composition to the
 production Forward pass and recovers Eye's complete explicit-input color chain.
+The later [Eye Forward batch](EyeForward.md) corrects the native named Front/Sss
+palette pairing; this batch's historical Face/Eye numeric agreement did not
+independently qualify that pairing.
 It continues [MaterialComposition](MaterialComposition.md), preserving separate
 states for supplied values and verified native producers. No Renderer Feature,
 camera resource producer or Viewer interaction is added.

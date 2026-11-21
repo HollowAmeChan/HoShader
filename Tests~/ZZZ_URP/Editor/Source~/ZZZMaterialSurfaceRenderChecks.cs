@@ -113,6 +113,11 @@ namespace HoShader.ZZZPreview
                         && material.GetFloat("_ZZZStandardHairHeadQualified") == 0f,
                         "suppliedSourceDefaultsUnavailable:" + material.name,
                         "The scene builder leaves explicit source mode off and all supplied/qualified/post-color/Hair-head availability values zero.");
+                    Require(report, material.GetFloat("_ZZZEyeValueMode") == 0f
+                        && material.GetFloat("_ZZZEyeProvidedMask") == 0f && material.GetFloat("_ZZZEyeQualifiedMask") == 0f
+                        && material.GetFloat("_ZZZEyeLookupAvailable") == 0f,
+                        "eyeSuppliedSourceDefaultsUnavailable:" + material.name,
+                        "The scene builder leaves Eye complete supplied-value mode off and its separate supplied/qualified masks zero.");
                 }
                 var eyeMaterial = clones.Single(pair => pair.Key.name == "MAT_XiaoZhao_Eye__-8610434631538594152").Value;
                 var eyeLookup = eyeMaterial.GetTexture("_EyeColorMap") as Texture2D;

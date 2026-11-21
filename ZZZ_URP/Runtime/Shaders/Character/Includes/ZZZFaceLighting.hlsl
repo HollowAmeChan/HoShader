@@ -245,8 +245,11 @@ float3 ZZZFacePaletteLighting(ZZZFaceWeights weights, float3 shallow, float3 sha
     shadowColor += shadow * palette.shadowFade * weights.shadowFade;
     shadowColor += shallow * palette.shallowFade * weights.shallowFade;
     shadowColor += shallow * palette.shallow * weights.shallow;
-    float3 bright = palette.front * weights.front;
-    bright = palette.sss * weights.sss + bright;
+    // Native names do not follow these geometric weight labels: Face PS1500
+    // asm610/611 and Eye PS480 asm506/507 pair FrontTint with the second
+    // face/upper weight and SssTint with the first. Preserve the named inputs.
+    float3 bright = palette.front * weights.sss;
+    bright = palette.sss * weights.front + bright;
     bright += weights.white;
     float3 result = limited * shadowColor + light * bright;
     return materialAlpha * (result - sourceLightColor) + sourceLightColor;
