@@ -13,3 +13,4 @@
 P0 资源快照合同可用 `python WUWA_URP/Tools~/p0_reference_manifest.py` 生成到 `D:\\WUWA_unpack\\work\\viewer-validation\\p0-reference-manifest.json`。该清单保留 draw197 资源的文件 SHA256、格式和尺寸，并明确 JPEG 只能作 approximate-only 参考。
 
 Unity 菜单 `HoShader/WUWA/Render P1 Isolated Materials` 会按七个材质分区输出 fullbody 的 material、subsurface、shadow、normal、ramp 中间图。随后运行 `python WUWA_URP/Tools~/p1_approximate_report.py` 生成 `D:\\WUWA_unpack\\work\\viewer-validation\\p1-approximate-material-report.json`；它只用 native `o1/o3` JPEG 快照和隔离的 Unity 输出做差异排序，永远不会报告 lossless parity。
+该报告同时写入本次 P1 的可重复合同：fullbody 相机/视口、烘焙网格 SHA256、P0 报告与资源 manifest SHA256，以及每个 slot 的 draw、VS/PS/output identity、尺寸和输入/输出 SHA256。

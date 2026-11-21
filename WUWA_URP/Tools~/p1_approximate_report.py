@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from pathlib import Path
 
 import numpy as np
@@ -18,6 +19,10 @@ RAW = Path(r"D:\WUWA_unpack\captures\unknown\20261120-character-preview\raw")
 REPORTS = Path(r"D:\WUWA_unpack\work\viewer-validation")
 FULL = RAW / "FrameAnalysis-2026-11-20-132248-锁暝1"
 SLOTS = [("Bangs", 134), ("Hair", 133), ("Face", 129), ("Up", 136), ("Down", 137), ("Cloth", 128), ("Eye", 127)]
+REPO = Path(__file__).resolve().parents[2]
+UNITY_PROJECT = REPO / "Tests~" / "WUWA_URP" / "UnityProject"
+P0_REPORT = REPORTS / "p0-capture-comparison.json"
+P0_MANIFEST = REPORTS / "p0-reference-manifest.json"
 
 
 def file_for(draw: int, output: str) -> Path | None:
@@ -46,7 +51,95 @@ def sha(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def dimensions(path: Path) -> list[int] | None:
+    try:
+        with Image.open(path) as source:
+            return [int(source.width), int(source.height)]
+    except (OSError, ValueError):
+        return None
+
+
+def artifact(path: Path, encoding: str | None = None) -> dict:
+    result = {"path": str(path), "available": path.exists()}
+    if not path.exists():
+        return result
+    result.update({"sha256": sha(path), "bytes": path.stat().st_size})
+    shape = dimensions(path)
+    if shape:
+        result["dimensions"] = shape
+    if encoding:
+        result["encoding"] = encoding
+    return result
+
+
+def native_identity(path: Path) -> dict:
+    match = re.search(r"-(?:o|ps-t)(?P<output>\d+)?=.*?-vs=(?P<vs>[0-9a-f]+)-ps=(?P<ps>[0-9a-f]+)", path.name)
+    if not match:
+        return {}
+    return {
+        "vs": match.group("vs"),
+        "ps": match.group("ps"),
+        "output": "o" + match.group("output") if match.group("output") else None,
+    }
+
+
+def load_json(path: Path) -> dict:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def build_contract() -> dict:
+    comparison = load_json(P0_REPORT)
+    reference = load_json(P0_MANIFEST)
+    fullbody = next((item for item in comparison.get("captures", []) if item.get("name") == "fullbody"), {})
+    mesh_asset = fullbody.get("meshAsset", "")
+    mesh_path = UNITY_PROJECT / mesh_asset if mesh_asset else UNITY_PROJECT / "Assets/WuwaPreview/Geometry/Suoming_CapturedFullbody.asset"
+    camera = dict(fullbody.get("camera", {}))
+    camera["viewport"] = [1920, 1080]
+    consumer = reference.get("consumer", {})
+    slots = reference.get("slots", [])
+    return {
+        "schema": "hoshader.wuwa.compare.v1",
+        "status": "approximate-only",
+        "scope": "P1-material",
+        "identity": {
+            "build": reference.get("build", "3.8.0-resource3.8.12"),
+            "capture": "FrameAnalysis-2026-11-20-132248-锁暝1",
+            "variant": "fullbody",
+            "consumer": consumer,
+            "materialMapping": slots,
+        },
+        "pose": {
+            "mesh": artifact(mesh_path, "unity-mesh-asset"),
+            "bakeSource": "per-draw-cb4-vb6",
+        },
+        "camera": camera,
+        "runtime": {
+            "unity": "6000.3.15f1",
+            "urp": "17.3.0",
+            "api": "D3D11",
+            "colorSpace": "Linear",
+            "targetFormat": "ARGBFloat",
+            "source": [
+                "Tests~/WUWA_URP/UnityProject/ProjectSettings/ProjectVersion.txt",
+                "Tests~/WUWA_URP/UnityProject/Packages/packages-lock.json",
+                "Tests~/WUWA_URP/Editor/WuwaNativeRenderCheck.cs",
+            ],
+        },
+        "referenceManifest": artifact(P0_MANIFEST, "json"),
+        "p0Comparison": artifact(P0_REPORT, "json"),
+        "limitations": [
+            "Native o1/o3 references are JPEG snapshots; this contract is approximate-only.",
+            "The P0 comparison artifact records camera and render paths but does not prove final-frame parity.",
+        ],
+    }
+
+
 def main() -> None:
+    background_path = REPORTS / "p1-fullbody-background.png"
+    background = image(background_path) if background_path.exists() else None
     records = []
     for slot, draw in SLOTS:
         o1, o3 = file_for(draw, 1), file_for(draw, 3)
@@ -64,13 +157,26 @@ def main() -> None:
         # so JPEG ringing and silhouette antialiasing do not dominate the score.
         mask = np.max(normal, axis=2) > 2
         mask[0, :] = mask[-1, :] = mask[:, 0] = mask[:, -1] = False
+        candidate_mask = None
+        normal_path = REPORTS / ("p1-fullbody-" + slot + "-normal.png")
+        if background is not None and normal_path.exists():
+            candidate_normal = image(normal_path)
+            candidate_mask = np.linalg.norm(candidate_normal - background, axis=2) > 18
+            candidate_mask[0, :] = candidate_mask[-1, :] = candidate_mask[:, 0] = candidate_mask[:, -1] = False
+        intersection = int((mask & candidate_mask).sum()) if candidate_mask is not None else None
+        union = int((mask | candidate_mask).sum()) if candidate_mask is not None else None
         records.append({
             "slot": slot,
             "draw": draw,
             "status": "approximate-only",
-            "candidate": {"path": str(candidate_path), "sha256": sha(candidate_path), "encoding": "png-display-from-linear-exr"},
-            "reference": {"path": str(o3), "sha256": sha(o3), "encoding": "jpeg-lossy"},
-            "mask": {"path": str(o1), "sha256": sha(o1), "source": "native MRT1 snapshot", "pixels": int(mask.sum())},
+            "identity": {"slot": slot, "draw": draw, "native": native_identity(o3)},
+            "candidate": dict(
+                artifact(candidate_path, "png-display-from-linear-exr"),
+                exr=artifact(candidate_path.with_suffix(".exr"), "exr-linear-ARGBFloat"),
+            ),
+            "reference": dict(artifact(o3, "jpeg-lossy"), native= native_identity(o3)),
+            "mask": dict(artifact(o1, "jpeg-lossy"), source="native MRT1 snapshot", pixels=int(mask.sum()), native=native_identity(o1)),
+            "registration": {"candidateMask": str(normal_path), "maskIou": intersection / union if union else None, "nativePixels": int(mask.sum()), "candidatePixels": int(candidate_mask.sum()) if candidate_mask is not None else None},
             "comparison": stats(reference, candidate, mask),
             "limitations": ["candidate is combined Unity material debug output", "JPEG transfer/quantization is not a float MRT contract"],
         })
@@ -78,6 +184,7 @@ def main() -> None:
         "schema": "hoshader.wuwa.p1-approximate.v1",
         "status": "approximate-only",
         "scope": "fullbody material MRT JPEG snapshots vs locked Unity material intermediate",
+        "contract": build_contract(),
         "candidate": {"scope": "isolated material slot outputs"},
         "records": records,
         "limitations": ["This report ranks differences only. It is not lossless parity and does not validate closeup consumer equations."],
