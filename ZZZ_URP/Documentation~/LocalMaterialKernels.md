@@ -6,6 +6,10 @@ local lighting, overlay, MatCap and Face/Eye operations. Full native lighting,
 runtime actor/global producers and captured-frame pixel parity remain incomplete.
 No Renderer Feature is implemented.
 
+This is the historical batch 02 scope. Current complete supplied consumers and
+the corrected named Face/Eye palette pairing are described by
+[Eye Forward](EyeForward.md) and [Face composition](FaceComposition.md).
+
 ## Program identities
 
 Evidence lives privately under `D:\ZZZ_unpack\work\render-prep\native-shaders-d3d11-v5`.

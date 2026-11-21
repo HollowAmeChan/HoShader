@@ -18,6 +18,7 @@ namespace HoShader.ZZZPreview
             ZZZStandardCompositionChecks.Run();
             ZZZFaceLightingChecks.Run();
             ZZZEyeLightingChecks.Run();
+            ZZZFaceCompositionChecks.Run();
             ZZZOutlineChecks.Run();
             ZZZMaterialSurfaceRenderChecks.Run();
             ZZZEyeLookupRenderChecks.Run();

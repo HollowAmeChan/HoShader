@@ -1,0 +1,73 @@
+#pragma kernel ValidateFaceComposition
+#include "Packages/com.hoshader.zzz-urp/Runtime/Shaders/Character/Includes/ZZZFaceComposition.hlsl"
+
+struct FaceCompositionInput
+{
+    float4 diagnostic,diffuse,normal,position,noseView,routing,smoothness;
+    float4 shallow0,shallow1,shallow2,shadow0,shadow1,shadow2,outline0,outline1,outline2;
+    float4 head0,head1,head2,material,noseParams,map,final,overrideColor;
+    float4 camera,actorPositionRadius,actorColor28,actorControls,avatar,gradientShape,gradientColor;
+    float4 post0,post1,post2,post3,post4,post5,skin0,skin1,skin2,skin3,skin4,skin5;
+    float4 ambientBlack,ambientSkin,ambientOther,tonemap,shadow,additional,test;
+};
+struct FaceCompositionOutput
+{
+    float4 target0,target1,target3,albedo,noseFactor,lighting,direction,shadows,weights0,weights1,metadata;
+};
+StructuredBuffer<FaceCompositionInput> _FaceCompositionInputs;
+RWStructuredBuffer<FaceCompositionOutput> _FaceCompositionOutputs;
+uint _FaceCompositionCount;
+
+ZZZFaceScenePalette FaceCompositionTestPalette(float4 a,float4 b,float4 c,float4 d,float4 e,float4 f)
+{
+    ZZZFaceScenePalette result;
+    result.shallow=a.rgb;result.shallowFade=b.rgb;result.shadow=c.rgb;result.shadowFade=d.rgb;result.front=e.rgb;result.sss=f.rgb;
+    return result;
+}
+
+[numthreads(64,1,1)]
+void ValidateFaceComposition(uint3 id:SV_DispatchThreadID)
+{
+    if(id.x>=_FaceCompositionCount)return;
+    FaceCompositionInput a=_FaceCompositionInputs[id.x];
+    ZZZFaceMaterialInputs material;
+    material.diagnosticTintedAlbedo=a.diagnostic.rgb;
+    material.tintedPostOverlayAlbedo=a.diffuse.rgb;
+    material.diffuseAlpha=a.diffuse.a;
+    material.regionCode=a.routing.x;material.vertexAlpha=a.routing.y;
+    material.signedLightAngle=a.routing.z;material.vertexReceiver=a.routing.w;
+    material.lightmap.threshold=a.map.x;material.lightmap.lighting=a.map.y;
+    material.lightmap.blend=a.map.z;material.lightmap.noseMask=a.map.w;
+    material.interpolatedNormal=a.normal.xyz;material.interpolatedView=a.noseView.xyz;material.positionWS=a.position.xyz;
+    material.materialColorAlpha=a.material.x;material.albedoSmoothness=a.smoothness.xyz;
+    material.shallow0=a.shallow0.rgb;material.shallow1=a.shallow1.rgb;material.shallow2=a.shallow2.rgb;
+    material.shadow0=a.shadow0.rgb;material.shadow1=a.shadow1.rgb;material.shadow2=a.shadow2.rgb;
+    material.outline0=a.outline0.rgb;material.outline1=a.outline1.rgb;material.outline2=a.outline2.rgb;
+    material.noseDisplacement=a.noseParams.xy;
+    material.fadeByZ=a.material.y;material.receiveShadows=a.material.z;
+    material.decolorizationContrast=a.final.xy;material.overrideAmount=a.final.z;material.overrideColor=a.overrideColor;
+    ZZZFaceCompositionSources sources;
+    sources.availableMask=(uint)a.shadow.w;
+    sources.cameraPosition=a.camera.xyz;sources.actorPosition=a.actorPositionRadius.xyz;sources.actorRadius=a.actorPositionRadius.w;
+    sources.actorColor=a.actorColor28.rgb;sources.actor28=a.actorColor28.w;
+    sources.actor16W=a.actorControls.x;sources.actor32=a.actorControls.y;sources.actor52=a.actorControls.z;sources.entityY=a.actorControls.w;
+    sources.actorAmbientSkin=a.ambientSkin.rgb;sources.actorAmbientOther=a.ambientOther.rgb;
+    sources.avatarColor=a.avatar;sources.packedParams0W=a.tonemap.z;
+    sources.gradientShape=a.gradientShape;sources.gradientColor=a.gradientColor;
+    sources.headRow0=a.head0.xyz;sources.headRow1=a.head1.xyz;sources.headRow2=a.head2.xyz;
+    sources.skinPalette=FaceCompositionTestPalette(a.skin0,a.skin1,a.skin2,a.skin3,a.skin4,a.skin5);
+    sources.otherPalette=FaceCompositionTestPalette(a.post0,a.post1,a.post2,a.post3,a.post4,a.post5);
+    sources.characterAmbient=a.ambientBlack.rgb;sources.vertexAdditionalLight=a.additional.rgb;sources.tonemapRange=a.tonemap.xy;
+    sources.blackCanvas=a.ambientBlack.w;sources.mainShadowsOn=a.tonemap.w;
+    sources.sampledMainVisibility=a.shadow.x;sources.perObjectDelta=a.shadow.y;sources.perObjectEnabled=a.shadow.z;sources.stencilReceiver=a.material.w;
+    ZZZFaceMaterialResult value=ZZZEvaluateFaceMaterial(material,sources);
+    FaceCompositionOutput result;
+    result.target0=value.target0;result.target1=value.target1;result.target3=value.target3;
+    result.albedo=float4(value.albedo,0);result.noseFactor=float4(value.noseFactor,0);
+    result.lighting=float4(value.composedLight,0);result.direction=float4(value.preparedLightDirection,0);
+    result.shadows=float4(value.shadows,0,0);
+    result.weights0=float4(value.weights.shallow,value.weights.shallowFade,value.weights.shadow,value.weights.shadowFade);
+    result.weights1=float4(value.weights.front,value.weights.sss,value.weights.white,0);
+    result.metadata=float4((float)value.missingInputs,(float)value.skinBranch,(float)value.region,0);
+    _FaceCompositionOutputs[id.x]=result;
+}

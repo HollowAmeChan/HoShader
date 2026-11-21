@@ -19,6 +19,10 @@ missing input groups explicitly; these tests do not enable native scene producer
 Batch 05 adds 124 complete Eye supplied Forward fixtures and corrects the native
 Front/Sss named palette pairing with independent constant-output checks. It also
 checks actual default-zero Eye input/provenance state. See [EyeForward](../Documentation~/EyeForward.md).
+Batch 06 adds 8,192 complete Face aggregate cases, taking the total to 61,440 GPU
+samples. Shared skin classification, three-region/nose selection and actor96/112
+indirect selection are qualified as supplied-value math; actual Face Forward and
+native producers remain separate. See [FaceComposition](../Documentation~/FaceComposition.md).
 It does not add Viewer controls or a Renderer Feature. Save and close the fixed ZZZ project before the batch run.
 The batch process uses D3D11 and disables optional CPU Burst compilation for that process; GPU shader evaluation remains enabled.
 Reports/images stay in `D:\ZZZ_unpack\work\material-validation`.
