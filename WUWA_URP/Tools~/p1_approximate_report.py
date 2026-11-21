@@ -266,9 +266,9 @@ def main() -> None:
     output = {
         "schema": "hoshader.wuwa.p1-approximate.v1",
         "status": "approximate-only",
-            "scope": f"{VARIANT} material MRT JPEG snapshots vs locked Unity material intermediate",
+        "scope": f"{VARIANT} material MRT JPEG snapshots vs locked Unity material intermediate",
         "contract": build_contract(),
-        "candidate": {"scope": "isolated material slot outputs"},
+        "candidate": {"scope": "native draw-order accumulated outputs when available, otherwise isolated slot outputs"},
         "records": records,
         "limitations": ["This report ranks differences only. It is not lossless parity and does not validate closeup consumer equations."],
     }
