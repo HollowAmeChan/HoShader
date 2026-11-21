@@ -27,6 +27,12 @@ Exact capture payload matches validate D textures at draws 39–43, Weapon M/A, 
 
 ### Static MatCap and overlay producer follow-up
 
+The [asset-local base consumer](AssetLocalBase.md) now uses original MainTex/tint
+and the selected Overlay branch directly. Eye/Face/Eyebrows' known Overlay-off
+materials need no global Overlay resource. Standard's four selected materials
+still request it and remain incomplete without the actual input. Standard's
+asset-to-MatCap route keeps the separate stage/control provenance contract.
+
 A focused audit of the eight selected materials, eighteen exported textures,
 shader property metadata and 1,300 objects from the forty selected CABs did not
 close the native producer. The hidden serialized array is null, all five saved

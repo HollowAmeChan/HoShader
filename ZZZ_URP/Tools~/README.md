@@ -5,7 +5,7 @@
 From the HoShader root run `& '.\ZZZ_URP\Tools~\ValidateMaterials.ps1'` to stage the existing local inputs,
 compile/build the material scene, validate 4,096 GPU arithmetic cases, and render all Standard input diagnostic views.
 It also checks actual Forward/DepthNormals values and cutout depth writes through the four named production passes
-using known transient fixtures. The current run has 99 render checks, six normal cases, 56 cutout cases and eight depth-order controls.
+using known transient fixtures. The current run has 107 render checks, six normal cases, 56 cutout cases and eight depth-order controls.
 Batch 02 adds overlay, regional light response, MatCap and Face/Eye GPU cases, plus actual production
 Eye vertex lookup and 185 overlay/region/ramp raster fixtures. See [LocalMaterialKernels](../Documentation~/LocalMaterialKernels.md)
 for per-scope results and external-input limitations.
@@ -39,6 +39,11 @@ The batch temporarily uses synchronous shader compilation and records one fixed
 same-pose warmup render before each existing input-scene capture. Original
 textured-image assertions remain in force. Staging fails early on invalid or
 duplicate authored Unity source GUIDs.
+Batch 10 adds 120 asset-local MainTex/tint/Overlay result records / 538,680 pixels,
+including original Face_D BC7/sRGB/12-mip/aniso5 input checks. Eye/Face can consume
+the actual asset without a replacement complete-color map; Standard Overlay-on
+failure and stale-qualification rejection remain explicit. See
+[AssetLocalBase](../Documentation~/AssetLocalBase.md).
 It does not add Viewer controls or a Renderer Feature. Save and close the fixed ZZZ project before the batch run.
 The batch process uses D3D11 and disables optional CPU Burst compilation for that process; GPU shader evaluation remains enabled.
 Reports/images stay in `D:\ZZZ_unpack\work\material-validation`.

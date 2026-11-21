@@ -68,7 +68,7 @@ namespace HoShader.ZZZPreview
             public List<CompressedGpuComparison> compressedGpuComparisons=new List<CompressedGpuComparison>();
             public List<Result> results=new List<Result>();
         }
-        sealed class Scenario
+        internal sealed class Scenario
         {
             public int region;
             public Color diffuse=new Color(.31f,.59f,.83f,.43f),post=new Color(.23f,.57f,.82f,.13f),auxiliary=new Color(.37f,.44f,.2f,1),tint=new Color(1.16f,.73f,.54f,.67f);
@@ -134,7 +134,7 @@ namespace HoShader.ZZZPreview
             finally{for(int i=owned.Count-1;i>=0;i--)if(owned[i])UnityEngine.Object.DestroyImmediate(owned[i]);ArrayCache.Clear();Directory.CreateDirectory(Path.GetDirectoryName(Output));File.WriteAllText(Output,JsonUtility.ToJson(report,true));}
             Debug.Log("ZZZ_MATCAP_STAGE_RENDER "+report.status+" fixtures="+report.results.Count);
         }
-        static Scenario MakeScenario(int region)
+        internal static Scenario MakeScenario(int region)
         {
             var s=new Scenario{region=region};for(int r=0;r<5;r++)
             {
@@ -143,7 +143,7 @@ namespace HoShader.ZZZPreview
             }return s;
         }
         static void SetDebug(Material material,int debug)=>material.SetFloat("_ZZZMatCapValueDebug",debug);
-        static void Bind(Material m,Scenario s,List<UnityEngine.Object> owned,Texture2DArray suppliedArray=null)
+        internal static void Bind(Material m,Scenario s,List<UnityEngine.Object> owned,Texture2DArray suppliedArray=null)
         {
             foreach(string property in new[]{"_ZZZMatCapValueMode","_ZZZMatCapValueDebug","_ZZZMatCapProvidedMask","_ZZZMatCapQualifiedMask","_ZZZMatCapPostOverlayMap","_ZZZMatCapPostOverlayAvailable","_ZZZMatCapArray","_ZZZMatCapArrayAvailable","_ZZZMatCapSamplerAvailable","_ZZZMatCapRefractST4","_ZZZMatCapTint4","_ZZZMatCapLayerColorAlphaU4","_ZZZMatCapVBlendRefractDepth4"})Require(m.HasProperty(property),"MatCap binding missing: "+property);
             foreach(string property in new[]{"_ZZZEyeInputs","_ZZZEyeValueMode","_ZZZFaceEyeInputs","_ZZZFaceValueMode","_ZZZStandardQualifiedMask","_ZZZStandardValueDebug","_ZZZDebugView","_ZZZLightingDebug","_UseNormalMap","_UseVertexColor","_UseOverlayTex","_DoubleSided","_SymmetryUV","_SurfaceType"})m.SetFloat(property,0);

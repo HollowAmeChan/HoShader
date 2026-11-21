@@ -29,6 +29,9 @@ Shader "HoShader/ZZZ/URP/Character"
         _OverlayTexScale ("Native Overlay UV0 Scale", Float) = 1
         _CharacterOverlayTex ("Qualified External Overlay Input", 2D) = "gray" {}
         [HideInInspector] _ZZZOverlayAvailable ("Overlay Producer Available", Float) = 0
+        [Enum(CompleteInput,0,AssetLocalBase,1,AssetLocalThenMatCap,2)] _ZZZBaseColorSourceMode ("Recovered Base Color Source", Float) = 0
+        [HideInInspector] _ZZZBaseColorAssetAvailable ("Native Diffuse Asset and Sampler Provided", Float) = 0
+        [IntRange] _ZZZBaseColorValueDebug ("Asset Base: 0 Final 1 Source Status 2 Local Color 3 Consumer Color", Range(0,3)) = 0
         [HideInInspector] _ZZZEyeInputs ("Recovered Eye Vertex Lookup", Float) = 0
         [HideInInspector] _ZZZFaceEyeInputs ("Recovered Face Eye Geometry", Float) = 0
         _EyeColorMap ("Native Eye Vertex Color Table", 2D) = "white" {}
@@ -246,6 +249,7 @@ Shader "HoShader/ZZZ/URP/Character"
         TEXTURE2D_ARRAY(_ZZZMatCapArray); SAMPLER(sampler_ZZZMatCapArray);
         #include "Includes/ZZZStandardSurface.hlsl"
         #include "Includes/ZZZBaseColor.hlsl"
+        #include "Includes/ZZZBaseColorMaterialBindings.hlsl"
         #include "Includes/ZZZStandardLighting.hlsl"
         #include "Includes/ZZZFaceEyeSurface.hlsl"
         #include "Includes/ZZZMatCap.hlsl"
@@ -281,6 +285,7 @@ Shader "HoShader/ZZZ/URP/Character"
             float _ZZZDebugView;
             float _UseOverlayTex, _OverlayTexScale, _ZZZEyeInputs, _ZZZFaceEyeInputs, _ZZZEyeDebug, _ZZZLightingDebug;
             float _ZZZOverlayAvailable;
+            float _ZZZBaseColorSourceMode, _ZZZBaseColorAssetAvailable, _ZZZBaseColorValueDebug;
             float _Glossiness;
             float _SpecIntensity;
             float _AlbedoSmoothness;
@@ -420,6 +425,26 @@ Shader "HoShader/ZZZ/URP/Character"
             return overlay;
         }
 
+        ZZZAssetBaseColorResult ZZZReadAssetLocalBaseColor(float4 rawDiffuse, float2 rawUV0, bool standardFamily)
+        {
+            uint width, height;
+            _MainTex.GetDimensions(width, height);
+            uint assetAvailable = _ZZZBaseColorAssetAvailable > 0.5 && width > 0u && height > 0u ? 1u : 0u;
+            ZZZCharacterOverlayInput overlay = ZZZCreateUnavailableOverlay();
+            // The original off branch has no Overlay value dependency even
+            // though native DXBC emits an unused sample before its movc.
+            if (_UseOverlayTex > 0.5) overlay = ZZZReadOverlayInput(rawUV0);
+            return ZZZEvaluateAssetBaseColor(rawDiffuse, _Color.rgb, _UseOverlayTex, overlay,
+                assetAvailable, _ZZZBaseColorSourceMode, standardFamily, (uint)_ZZZMatCapProvidedMask,
+                _ZZZMatCapVariantEnabled, _ZZZMatCapGlobalEnable);
+        }
+
+        float4 ZZZAssetBaseSourceStatus(ZZZAssetBaseColorResult local, uint consumerBaseMissing)
+        {
+            return float4(_ZZZBaseColorSourceMode, (float)local.missingInputs,
+                consumerBaseMissing != 0u ? 1.0 : 0.0, _ZZZBaseColorAssetAvailable > 0.5 ? 1.0 : 0.0);
+        }
+
         float4 ZZZVertexTintCandidate(float4 color)
         {
             return lerp(1.0.xxxx, color, saturate(_UseVertexColor * _VertexColorStrength));
@@ -548,7 +573,16 @@ Shader "HoShader/ZZZ/URP/Character"
                     supplied.diagnosticTintedAlbedo = rawDiffuse.rgb * _Color.rgb;
                     supplied.tintedPostOverlayAlbedo = supplied.diagnosticTintedAlbedo;
                     supplied.baseColorMissingInputs = 1u;
-                    if (_ZZZStandardPostColorAvailable > 0.5)
+                    ZZZAssetBaseColorResult assetBase = (ZZZAssetBaseColorResult)0;
+                    assetBase.color = supplied.diagnosticTintedAlbedo;
+                    assetBase.originalDiffuseAlpha = rawDiffuse.a;
+                    if (_ZZZBaseColorSourceMode != 0.0)
+                    {
+                        assetBase = ZZZReadAssetLocalBaseColor(rawDiffuse, input.uv, false);
+                        supplied.tintedPostOverlayAlbedo = assetBase.color;
+                        supplied.baseColorMissingInputs = assetBase.missingInputs;
+                    }
+                    else if (_ZZZStandardPostColorAvailable > 0.5)
                     {
                         // Shared complete map means tinted post-overlay RGB for
                         // Face, before nose shading. Its alpha/MatCap are unused.
@@ -556,6 +590,12 @@ Shader "HoShader/ZZZ/URP/Character"
                             sampler_MainTex, input.uv, _ZZZGlobalMipBias).rgb;
                         supplied.baseColorMissingInputs = 0u;
                     }
+                    if (_ZZZBaseColorValueDebug > 0.5 && _ZZZBaseColorValueDebug < 1.5)
+                        return ZZZAssetBaseSourceStatus(assetBase, supplied.baseColorMissingInputs);
+                    if (_ZZZBaseColorValueDebug > 1.5 && _ZZZBaseColorValueDebug < 2.5)
+                        return float4(assetBase.color, rawDiffuse.a);
+                    if (_ZZZBaseColorValueDebug > 2.5)
+                        return float4(supplied.tintedPostOverlayAlbedo, rawDiffuse.a);
                     supplied.diffuseAlpha = rawDiffuse.a;
                     supplied.lightmap = ZZZDecodeFaceEyeLightmap(
                         SAMPLE_TEXTURE2D_BIAS(_LightTex, sampler_MainTex, float2(input.eyeRouting.x, input.uv.y), _ZZZGlobalMipBias),
@@ -600,7 +640,16 @@ Shader "HoShader/ZZZ/URP/Character"
                     supplied.diagnosticDiffuse = float4(rawDiffuse.rgb * _Color.rgb, rawDiffuse.a);
                     supplied.tintedPostOverlayDiffuse = supplied.diagnosticDiffuse;
                     supplied.baseColorMissingInputs = 1u;
-                    if (_ZZZStandardPostColorAvailable > 0.5)
+                    ZZZAssetBaseColorResult assetBase = (ZZZAssetBaseColorResult)0;
+                    assetBase.color = supplied.diagnosticDiffuse.rgb;
+                    assetBase.originalDiffuseAlpha = rawDiffuse.a;
+                    if (_ZZZBaseColorSourceMode != 0.0)
+                    {
+                        assetBase = ZZZReadAssetLocalBaseColor(rawDiffuse, input.uv, false);
+                        supplied.tintedPostOverlayDiffuse.rgb = assetBase.color;
+                        supplied.baseColorMissingInputs = assetBase.missingInputs;
+                    }
+                    else if (_ZZZStandardPostColorAvailable > 0.5)
                     {
                         // Shared explicit map means complete tinted post-overlay
                         // RGB for Eye, before LUT. Map alpha and MatCap are unused.
@@ -608,6 +657,12 @@ Shader "HoShader/ZZZ/URP/Character"
                             sampler_MainTex, input.uv, _ZZZGlobalMipBias).rgb;
                         supplied.baseColorMissingInputs = 0u;
                     }
+                    if (_ZZZBaseColorValueDebug > 0.5 && _ZZZBaseColorValueDebug < 1.5)
+                        return ZZZAssetBaseSourceStatus(assetBase, supplied.baseColorMissingInputs);
+                    if (_ZZZBaseColorValueDebug > 1.5 && _ZZZBaseColorValueDebug < 2.5)
+                        return float4(assetBase.color, rawDiffuse.a);
+                    if (_ZZZBaseColorValueDebug > 2.5)
+                        return supplied.tintedPostOverlayDiffuse;
                     supplied.interpolatedVertexLookup = input.eyeLookup;
                     supplied.lightmap = ZZZDecodeFaceEyeLightmap(
                         SAMPLE_TEXTURE2D_BIAS(_LightTex, sampler_MainTex, float2(input.eyeRouting.x, input.uv.y), _ZZZGlobalMipBias),
@@ -704,7 +759,18 @@ Shader "HoShader/ZZZ/URP/Character"
                     // A complete post-effect color is a separate explicit input.
                     // The current pre-MatCap diffuse cannot qualify this group.
                     supplied.baseColorMissingInputs = 1u;
-                    if (_ZZZStandardPostColorAvailable > 0.5)
+                    ZZZAssetBaseColorResult assetBase = (ZZZAssetBaseColorResult)0;
+                    assetBase.color = diagnosticTintedAlbedo;
+                    assetBase.originalDiffuseAlpha = 1.0;
+                    if (_ZZZBaseColorSourceMode != 0.0)
+                    {
+                        float4 rawAssetDiffuse = SAMPLE_TEXTURE2D_BIAS(_MainTex, sampler_MainTex,
+                            nativeUVs.diffuse, _ZZZGlobalMipBias);
+                        assetBase = ZZZReadAssetLocalBaseColor(rawAssetDiffuse, input.uv, true);
+                        supplied.postOverlayMatcapAlbedo = assetBase.color;
+                        supplied.baseColorMissingInputs = assetBase.missingInputs;
+                    }
+                    else if (_ZZZStandardPostColorAvailable > 0.5)
                     {
                         supplied.postOverlayMatcapAlbedo = SAMPLE_TEXTURE2D_BIAS(_ZZZStandardPostColorMap,
                             sampler_MainTex, nativeUVs.diffuse, _ZZZGlobalMipBias).rgb;
@@ -719,13 +785,25 @@ Shader "HoShader/ZZZ/URP/Character"
                     supplied.interpolatedControls = input.standardControls;
                     supplied.interpolatedAdditionalLight = input.suppliedAdditionalLight;
                     ZZZStandardSourceBindings standardSources = ZZZReadStandardSourceBindings();
-                    if (_ZZZMatCapValueMode != 0.0)
+                    // Asset-local Standard mode1 depends on the separately
+                    // declared native MatCap-off state. Old complete-map base
+                    // qualification cannot qualify that new upstream source.
+                    if (ZZZAssetLocalBaseMode(_ZZZBaseColorSourceMode)
+                        && (((uint)_ZZZMatCapQualifiedMask & 1u) == 0u))
+                        standardSources.qualifiedMask &= ~32u;
+                    bool assetMatCap = ZZZAssetLocalMatCapMode(_ZZZBaseColorSourceMode);
+                    if ((_ZZZBaseColorSourceMode == 0.0 && _ZZZMatCapValueMode != 0.0) || assetMatCap)
                     {
                         ZZZMatCapFragmentBindings stageFragment;
                         stageFragment.diagnosticTintedAlbedo = diagnosticTintedAlbedo;
                         stageFragment.postOverlayAlbedo = diagnosticTintedAlbedo;
                         stageFragment.postOverlayMissingInputs = 1u;
-                        if (_ZZZMatCapPostOverlayAvailable > 0.5)
+                        if (assetMatCap)
+                        {
+                            stageFragment.postOverlayAlbedo = assetBase.color;
+                            stageFragment.postOverlayMissingInputs = assetBase.missingInputs;
+                        }
+                        else if (_ZZZMatCapPostOverlayAvailable > 0.5)
                         {
                             stageFragment.postOverlayAlbedo = SAMPLE_TEXTURE2D_BIAS(_ZZZMatCapPostOverlayMap,
                                 sampler_MainTex, nativeUVs.diffuse, _ZZZGlobalMipBias).rgb;
@@ -740,8 +818,19 @@ Shader "HoShader/ZZZ/URP/Character"
                         stageFragment.positionWS = input.positionWS;
                         uint arrayWidth, arrayHeight, arrayDepth, arrayMipCount;
                         _ZZZMatCapArray.GetDimensions(0u, arrayWidth, arrayHeight, arrayDepth, arrayMipCount);
+                        ZZZMatCapStageInputs stageInputs;
+                        if (assetMatCap)
+                        {
+                            // SourceMode2 explicitly selects this evaluator;
+                            // no synthetic post-map availability or second mode
+                            // switch is required, and provided group1 is not ORed.
+                            ZZZMatCapSourceBindings stageSources = ZZZReadMatCapSourceBindings(UNITY_MATRIX_V);
+                            stageSources.valueMode = 1.0;
+                            stageInputs = ZZZPackMatCapStageInputs(stageFragment, stageSources);
+                        }
+                        else stageInputs = ZZZReadMatCapStageInputs(stageFragment, UNITY_MATRIX_V);
                         ZZZMatCapBoundPreparation prepared = ZZZPrepareBoundMatCapStage(
-                            ZZZReadMatCapStageInputs(stageFragment, UNITY_MATRIX_V), ZZZReadMatCapStageTables(),
+                            stageInputs, ZZZReadMatCapStageTables(),
                             ZZZReadMatCapArrayBindings(arrayWidth, arrayHeight, arrayDepth, arrayMipCount));
                         float4 sampledMatCap = 0.0;
                         if (prepared.shouldSample != 0u)
@@ -774,6 +863,12 @@ Shader "HoShader/ZZZ/URP/Character"
                         if (_ZZZMatCapValueDebug > 5.5)
                             return float4(prepared.stage.postOverlayAlbedo, (float)prepared.stage.ready);
                     }
+                    if (_ZZZBaseColorValueDebug > 0.5 && _ZZZBaseColorValueDebug < 1.5)
+                        return ZZZAssetBaseSourceStatus(assetBase, supplied.baseColorMissingInputs);
+                    if (_ZZZBaseColorValueDebug > 1.5 && _ZZZBaseColorValueDebug < 2.5)
+                        return float4(assetBase.color, assetBase.originalDiffuseAlpha);
+                    if (_ZZZBaseColorValueDebug > 2.5)
+                        return float4(supplied.postOverlayMatcapAlbedo, assetBase.originalDiffuseAlpha);
                     if (_ZZZStandardValueDebug > 1.5)
                     {
                         ZZZStandardRegionBindings selected = ZZZReadStandardRegionBindings(nativePacked.region);

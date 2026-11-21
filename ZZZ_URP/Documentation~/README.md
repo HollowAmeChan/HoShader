@@ -13,6 +13,7 @@
 - [Face 实际 Forward 消费者](FaceForward.md)
 - [MatCap 完整显式输入阶段](MatCapStage.md)
 - [真实 MatCap 数组与 Standard Forward](MatCapArrayForward.md)
+- [原生资产本地基础色分支](AssetLocalBase.md)
 - [Deferred 外部输入与延期接口](DeferredFeatureContract.md)
 - [Feature 专项研究队列](FeatureResearchBacklog.md)
 - [包说明](../README.md)

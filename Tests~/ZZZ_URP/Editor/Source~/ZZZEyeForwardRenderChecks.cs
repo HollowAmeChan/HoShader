@@ -72,7 +72,7 @@ namespace HoShader.ZZZPreview
             public float mainLightAlpha, wrongAvatarAlpha, minimumTransmission = 1f, maximumScattering, maximumOutputDisagreement;
             public string scope = "Independent scalar fog diagnostics and complete production output comparison. Later height/radial/override layers may replace or attenuate the base scattering that consumes MainLightColor.a.";
         }
-        sealed class Scenario
+        internal sealed class Scenario
         {
             public Color diffuse = new Color(.31f, .59f, .83f, .43f), post = new Color(.74f, .36f, 1.21f, .07f);
             public Color tint = new Color(1.16f, .73f, .54f, .67f), shallow = new Color(.56f, .78f, .46f, .12f), shadow = new Color(.27f, .37f, .68f, .91f);
@@ -322,7 +322,7 @@ namespace HoShader.ZZZPreview
             Check(report, "mode0-supplied-values-ignored", 0, camera, triangle, candidate, Draw(camera, triangle.mesh, triangle.model, material, pass), expected);
         }
 
-        static Scenario MakeScenario()
+        internal static Scenario MakeScenario()
         {
             var s = new Scenario();
             for (int p = 0; p < 6; p++) s.palette[p] = new Vector4(.43f + p * .11f, .97f - p * .08f, .51f + p * .075f, .73f);
@@ -335,7 +335,7 @@ namespace HoShader.ZZZPreview
             return s;
         }
 
-        static void Bind(Material material, Scenario s, List<UnityEngine.Object> owned)
+        internal static void Bind(Material material, Scenario s, List<UnityEngine.Object> owned)
         {
             foreach (string name in new[] { "_ZZZEyeValueMode", "_ZZZEyeProvidedMask", "_ZZZEyeQualifiedMask", "_ZZZEyeLookupAvailable", "_ZZZEyeMiddlePosition", "_ZZZEyeFogMainLight", "_ZZZEyeFogRow186", "_ZZZEyeWeatherSaturation" })
                 Require(material.HasProperty(name), "Eye production binding missing: " + name);

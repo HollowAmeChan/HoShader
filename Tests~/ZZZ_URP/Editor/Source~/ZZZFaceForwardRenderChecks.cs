@@ -57,7 +57,7 @@ namespace HoShader.ZZZPreview
             public List<Evidence> sources=new List<Evidence>();
             public List<Result> results=new List<Result>();
         }
-        sealed class Scenario
+        internal sealed class Scenario
         {
             public Color diffuse=new Color(.31f,.59f,.83f,.43f),post=new Color(.74f,.36f,1.21f,.07f),tint=new Color(1.16f,.73f,.54f,.67f);
             public Color[] shallow={new Color(.56f,.78f,.46f,1),new Color(.91f,.34f,.62f,1),new Color(.29f,.66f,.93f,1)};
@@ -140,11 +140,11 @@ namespace HoShader.ZZZPreview
             finally{for(int i=owned.Count-1;i>=0;i--)if(owned[i])UnityEngine.Object.DestroyImmediate(owned[i]);Directory.CreateDirectory(Path.GetDirectoryName(Output));File.WriteAllText(Output,JsonUtility.ToJson(report,true));}
             Debug.Log("ZZZ_FACE_FORWARD_RENDER "+report.status+" fixtures="+report.results.Count);
         }
-        static Scenario MakeScenario()
+        internal static Scenario MakeScenario()
         {
             var s=new Scenario();for(int p=0;p<6;p++){s.postPalette[p]=new Vector4(.43f+p*.11f,.97f-p*.08f,.51f+p*.075f,.73f);s.skinPalette[p]=new Vector4(1.21f-p*.09f,.29f+p*.13f,.87f-p*.075f,.41f);}return s;
         }
-        static void Bind(Material material,Scenario s,List<UnityEngine.Object> owned)
+        internal static void Bind(Material material,Scenario s,List<UnityEngine.Object> owned)
         {
             foreach(string name in new[]{"_ZZZFaceValueMode","_ZZZFaceProvidedMask","_ZZZFaceQualifiedMask","_ZZZFaceSurfaceAvailable","_ZZZFaceHeadRow0","_ZZZFaceHeadRow1","_ZZZFaceHeadRow2","_ZZZFaceMiddlePosition","_ZZZFaceStencilReceiver","_OutlineColor3","_NoseLineHoriDisp","_NoseLineLkDnDisp"})Require(material.HasProperty(name),"Face production binding missing: "+name);
             material.DisableKeyword("_MATCAP_ON");

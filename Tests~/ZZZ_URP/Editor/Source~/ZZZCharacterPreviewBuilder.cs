@@ -525,6 +525,9 @@ namespace HoShader.ZZZPreview
                     material.SetVector("_ZZZEyeFogRow" + fogRow, Vector4.zero);
                 material.SetFloat("_ZZZLightingDebug", 0f);
                 material.SetFloat("_ZZZOverlayAvailable", 0f);
+                material.SetFloat("_ZZZBaseColorSourceMode", 0f);
+                material.SetFloat("_ZZZBaseColorAssetAvailable", 0f);
+                material.SetFloat("_ZZZBaseColorValueDebug", 0f);
                 material.SetFloat("_ZZZStandardValueMode", 0f);
                 material.SetFloat("_ZZZStandardProvidedMask", 0f);
                 material.SetFloat("_ZZZStandardQualifiedMask", 0f);
@@ -545,6 +548,7 @@ namespace HoShader.ZZZPreview
                 foreach (var keyword in material.shaderKeywords) material.DisableKeyword(keyword);
                 var mapped = new List<string>();
                 var unavailable = new List<string>();
+                bool nativeDiffuseAssigned = false;
                 foreach (var textureProperty in source.textureProperties ?? new NativeTexture[0])
                 {
                     if (!material.HasProperty(textureProperty.property))
@@ -555,11 +559,19 @@ namespace HoShader.ZZZPreview
                     textureMap.TryGetValue(textureProperty.texturePathId, out var texture);
                     if (!texture) { unavailable.Add(textureProperty.property + " (texture missing: " + textureProperty.textureName + ")"); continue; }
                     material.SetTexture(textureProperty.property, texture);
+                    if (textureProperty.property == "_MainTex") nativeDiffuseAssigned = true;
                     if (textureProperty.scale != null && textureProperty.scale.Length == 2)
                         material.SetTextureScale(textureProperty.property, new Vector2(textureProperty.scale[0], textureProperty.scale[1]));
                     if (textureProperty.offset != null && textureProperty.offset.Length == 2)
                         material.SetTextureOffset(textureProperty.property, new Vector2(textureProperty.offset[0], textureProperty.offset[1]));
                     mapped.Add(textureProperty.property + "=" + textureProperty.textureName);
+                }
+                // textureMap contains the verified original compressed native
+                // Texture2D assets, not the PNG previews or ShaderLab defaults.
+                if (nativeDiffuseAssigned)
+                {
+                    material.SetFloat("_ZZZBaseColorAssetAvailable", 1f);
+                    if (eyeSurface || faceSurface) material.SetFloat("_ZZZBaseColorSourceMode", 1f);
                 }
                 if ((source.validKeywords ?? new string[0]).Contains("_MATCAP_ON"))
                 {

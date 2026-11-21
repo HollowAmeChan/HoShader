@@ -33,6 +33,7 @@ namespace HoShader.ZZZPreview
                 ZZZEyeForwardRenderChecks.Run();
                 ZZZFaceForwardRenderChecks.Run();
                 ZZZMatCapStageRenderChecks.Run();
+                ZZZAssetBaseRenderChecks.Run();
                 Debug.Log("ZZZ_MATERIAL_VALIDATION passed installed Standard surface qualification; zero Renderer Features.");
             }
             finally

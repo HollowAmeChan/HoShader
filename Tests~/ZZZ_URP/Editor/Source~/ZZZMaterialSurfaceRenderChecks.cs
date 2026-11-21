@@ -129,6 +129,16 @@ namespace HoShader.ZZZPreview
                         && material.GetFloat("_ZZZMatCapSamplerAvailable") == 0f,
                         "matcapSuppliedSourceDefaultsUnavailable:" + material.name,
                         "The scene builder leaves MatCap stage mode, supplied/native masks and resource/sampler availability zero.");
+                    bool faceOrEye = material.GetFloat("_ZZZFaceEyeInputs") > .5f;
+                    bool colorFamily = faceOrEye || material.GetFloat("_ZZZStandardInputs") > .5f;
+                    var nativeDiffuse = material.GetTexture("_MainTex") as Texture2D;
+                    Require(report, material.GetFloat("_ZZZBaseColorSourceMode") == (faceOrEye ? 1f : 0f)
+                        && material.GetFloat("_ZZZBaseColorAssetAvailable") == (colorFamily ? 1f : 0f)
+                        && (!colorFamily || (nativeDiffuse && nativeDiffuse.format == TextureFormat.BC7
+                            && nativeDiffuse.width == 2048 && nativeDiffuse.height == 2048
+                            && nativeDiffuse.mipmapCount == 12 && nativeDiffuse.isDataSRGB)),
+                        "assetLocalBaseDefaults:" + material.name,
+                        "Only assigned original BC7/sRGB diffuse assets are available; Eye/Face select asset-local base without enabling complete lighting or native producer qualification.");
                 }
                 var eyeMaterial = clones.Single(pair => pair.Key.name == "MAT_XiaoZhao_Eye__-8610434631538594152").Value;
                 var eyeLookup = eyeMaterial.GetTexture("_EyeColorMap") as Texture2D;
