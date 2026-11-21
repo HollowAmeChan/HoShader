@@ -178,6 +178,7 @@ namespace HoShader.ZMD.Viewer.Editor
         static string CharacterGroupName(string characterId, string displayName)
         {
             if (characterId == "chr_0003_endminf") return "Endministrator";
+            if (characterId == "chr_0004_pelica") return "Pelica";
             if (characterId == "chr_0011_seraph") return "Seraph";
             if (characterId == "chr_0016_laevat") return "Laevatain";
             if (characterId == "chr_0017_yvonne") return "Yvonne";

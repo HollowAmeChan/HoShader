@@ -21,7 +21,8 @@ ZMD Viewer
 │  │  ├─ Preview Controls
 │  │  └─ Preview Camera
 │  ├─ Laevatain
-│  └─ Yvonne
+│  ├─ Yvonne
+│  └─ Pelica
 ├─ Stage
 ├─ Lighting
 ├─ Rendering
@@ -31,7 +32,7 @@ ZMD Viewer
 每个角色组只负责场景外层对象。角色 prefab 内部的骨架、网格、蒙皮、Magica
 Cloth 组件和动画路径保持原样，不能通过手工拖动骨骼来“整理”。管理员的
 `Endfield native presentation frame` 是其捕获坐标基准，必须和管理员根一起移动；
-四个角色都使用相同的 `Actor`、`Preview Controls`、`Preview Camera` 外层结构，原始
+角色都使用相同的 `Actor`、`Preview Controls`、`Preview Camera` 外层结构，原始
 角色根或动作组件作为对应分组下的对象保留其名字。
 
 可重复运行编辑器菜单 `HoShader/Endfield Viewer/Organize formal scene hierarchy`。

@@ -1,6 +1,6 @@
 # 当前状态与验证入口
 
-更新于 2026-11-21。莱万汀和伊冯已重新导入正式 Prefab，并完成唯一预览场景的动作回归。
+更新于 2026-11-22。佩丽卡已接入唯一预览场景并通过独立 Windows Player 回归。
 
 ## 环境与范围
 
@@ -19,6 +19,7 @@
 | 赛希 | 原生动作转换、材质、相机与 Feature 的历史验证记录 | 用当前源码和同姿态画面复核，作为后续角色对照 |
 | 莱万汀 | 23 个正式动作、13 个 Renderer、15 个材质、Generic Avatar | 原生特效、MC1、IK/LookAt、后处理和捕获灯光仍未接入 |
 | 伊冯 | 26 个正式动作、12 个 Renderer、14 个材质、Generic Avatar | 原生 root-motion、Timeline、MC1、IK/LookAt、特效和后处理仍未接入 |
+| 佩丽卡 | 19 个正式动作、12 个 Renderer、14 个原始材质槽、38 张原始 GPU 贴图 | 捕获机位和灯光、Overlay/HairT 合成、角色及 Rim 阴影、AO/DoF、MC1、IK、特效待接入 |
 
 详细来源分别见[角色源库存](CharacterSourceInventory.md)、[莱万汀合同](LaevatainAssetContract.md)
 和[伊冯合同](YvonneAssetContract.md)。恢复时从实际 definition 读取动作清单。
@@ -35,7 +36,9 @@
 | `TestResults/LaevatainIntegration/scene-setup.json` 和 `YvonneIntegration/scene-setup.json` | 两角色正式场景保存重开、独立相机和 material-preview actor 通过 |
 | `TestResults/YvonneIntegration/render-check.json` | 伊冯当前 14 个材质、26 个动作和 3 个实际渲染采样通过；92 个贴图槽已映射，4 个明确未支持槽和 1 个缺失源文件单独记录 |
 | `TestResults/ViewerActors/natural-animator.json` | 四角色共 97 个动作，2768 个 PlayerLoop 帧，Avatar、动作、相机隔离和状态保持通过 |
-| `TestResults/PlayerActors-20261121e/multi-actor-player.json` | 最新 Windows Player 四角色回归通过；D3D11、4 角色、97 个动作、2798 帧、独立相机、材质图像和状态保持通过 |
+| `TestResults/PelicaIntegration/formal-import.json` 和 `scene-setup.json` | 佩丽卡 12 / 12 原生网格、14 个原始材质槽、38 张原始 GPU 贴图、19 个动作，正式场景保存重开通过 |
+| `TestResults/PelicaIntegration/Player/multi-actor-player.json` | Windows D3D11 Player 五角色回归通过，116 个动作、3338 帧，独立相机、材质渲染和状态保持通过 |
+| `TestResults/PelicaIntegration/Player/chr_0004_pelica.png` | 1280 × 768 实际渲染，12 个可见网格、14 个有效材质槽，粉色像素比例为零 |
 | `TestResults/PlayerValidation-20261121d/viewer-validation.json` | 女管理员基线 Player 通过；24 个动作、UI、Generic loop、AO、DoF、Overlay、Role/Rim shadow 通过 |
 | `TestResults/Player/player-build.json` | 最新 Windows Player 构建成功；Unity `6000.3.15f1`，0 errors、4 warnings |
 

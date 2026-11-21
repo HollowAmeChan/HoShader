@@ -9,7 +9,7 @@ namespace HoShader.ZMD.Viewer.Editor
     {
         [Serializable] sealed class WorkspaceCharacter
         {
-            public string id, model_root_name;
+            public string id, build_id, model_root_name;
             public long model_path_id;
         }
 
@@ -39,7 +39,7 @@ namespace HoShader.ZMD.Viewer.Editor
             public AuditSelected selected;
         }
 
-        public static void Require(string root, string characterId, string expectedRoot, long expectedPathId)
+        public static string Require(string root, string characterId, string expectedRoot, long expectedPathId)
         {
             string workspacePath = root + "/workspace.json";
             string auditPath = root + "/model_contract_audit.json";
@@ -66,6 +66,7 @@ namespace HoShader.ZMD.Viewer.Editor
                 || audit.selected.bone_binding_count <= 0
                 || audit.selected.renderer_count <= 0)
                 throw new InvalidDataException("Model contract audit did not pass for the requested character: " + root);
+            return workspace.character.build_id;
         }
     }
 }

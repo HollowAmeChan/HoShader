@@ -58,16 +58,25 @@ its contract audit passes:
 & ZMD_viewer/Tools~/Stage-CharacterWorkspace.ps1 `
   -WorkspacePath D:/ZMD_unpack/output/endfield/builds/<build>/character_workspaces/<name> `
   -UnityProjectPath Tests~/ZMD_viewer/UnityProject `
-  -DestinationName <Laevatain-or-Yvonne> `
+  -DestinationName <actor-folder> `
   -MotionManifestPath ZMD_viewer/Documentation~/<curated-motion-manifest>.json
 ```
 
-The staging command copies the exact audited FBX, material properties, exported
-textures, selected finite motion clips, `workspace.json`, and
-`model_contract_audit.json` into the single ignored Unity test project. The
-formal importers reject missing or mismatched root names and PathIDs before
-publishing a prefab. A widget or postmodel can therefore remain useful as an
-attachment input while failing the body import gate.
+The staging command copies the audited FBX, material properties, textures,
+selected finite motion clips, `workspace.json` and `model_contract_audit.json`
+into the single ignored Unity test project. `-PlanOnly` checks the inputs and
+reports paths before writing. Staging preserves matching files and Unity meta
+files. A differing destination file needs explicit review before replacement.
+
+For the shared formal actor importer, the workspace includes a passing strict
+bind-rest FBX report, original mesh streams, renderer slot order and activation
+states, and the original GPU texture payload and resource-settings manifests.
+For older workspaces, supply `-StrictModelPath`, `-StrictModelReportPath`,
+`-RendererSlotsPath`, `-NativeMeshStreamsPath` and `-OriginalTexturesPath` as
+needed. The importer verifies source geometry against FBX triangle corners,
+restores all authored material slots and checks original texture bytes after
+Unity saves them. Register the actor only after formal import passes, then
+verify playback and rendering from the reopened scene.
 
 Before staging, run the source-side read-only gate from `D:/ZMD_unpack`:
 

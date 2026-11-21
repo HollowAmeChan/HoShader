@@ -79,11 +79,10 @@ namespace HoShader.ZMD.Viewer.Tests
         Camera observedCamera;
         bool featureRequested;
         FeatureProof featureResult;
-        static readonly string[] ExpectedCharacterIds = { "chr_0003_endminf", "chr_0011_seraph", "chr_0016_laevat", "chr_0017_yvonne" };
         static readonly Dictionary<string, int> ExpectedMotionCounts = new Dictionary<string, int>(StringComparer.Ordinal)
         {
             { "chr_0003_endminf", 24 }, { "chr_0011_seraph", 24 },
-            { "chr_0016_laevat", 23 }, { "chr_0017_yvonne", 26 }
+            { "chr_0016_laevat", 23 }, { "chr_0017_yvonne", 26 }, { "chr_0004_pelica", 19 }
         };
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -143,12 +142,12 @@ namespace HoShader.ZMD.Viewer.Tests
             viewer = FindFirstObjectByType<EndfieldViewerController>();
             Need(viewer != null && viewer.enabled && viewer.characters != null, "Saved viewer missing.");
             report.characterCount = viewer.characters.Length; report.initialSelection = viewer.selectedCharacter;
-            Need(report.characterCount == ExpectedCharacterIds.Length && viewer.characters.Select(actor => actor?.definition?.characterId).OrderBy(id => id)
-                .SequenceEqual(ExpectedCharacterIds.OrderBy(id => id)), "Expected the four saved Endministrator/Seraph/Laevatain/Yvonne registrations.");
+            Need(report.characterCount == ExpectedMotionCounts.Count && viewer.characters.Select(actor => actor?.definition?.characterId).OrderBy(id => id)
+                .SequenceEqual(ExpectedMotionCounts.Keys.OrderBy(id => id)), "Saved actor IDs differ from the audited roster.");
             Need(viewer.characters.All(actor => actor != null && actor.IsAvailable), "A saved actor/camera/feature contract is incomplete.");
-            Need(viewer.characters.Select(actor => actor.controls.previewCamera).Distinct().Count() == ExpectedCharacterIds.Length, "Registered actors share a character-specific camera.");
+            Need(viewer.characters.Select(actor => actor.controls.previewCamera).Distinct().Count() == ExpectedMotionCounts.Count, "Registered actors share a character-specific camera.");
             DropdownField picker = viewer.document?.rootVisualElement?.Q<DropdownField>("character-picker");
-            Need(picker != null && picker.panel != null && picker.choices.Count == ExpectedCharacterIds.Length, "The attached multi-character UI selector is missing.");
+            Need(picker != null && picker.panel != null && picker.choices.Count == ExpectedMotionCounts.Count, "The attached multi-character UI selector is missing.");
             int viaUi = (viewer.selectedCharacter + 1) % viewer.characters.Length;
             picker.value = viewer.characters[viaUi].definition.displayName;
             yield return null;

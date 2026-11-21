@@ -10,21 +10,28 @@ This inventory records local evidence for the next body-rendering integrations. 
 | Seraph | `chr_0011_seraph` | `Tests~/ZMD_viewer/UnityProject/Assets/EndfieldLocal/Seraph` | Integrated and validated |
 | Laevatain | `chr_0016_laevat` | Build-locked workspace `D:\ZMD_unpack\output\endfield\builds\20261016_66da2b09\character_workspaces\laevatain_v1` | Exact `chr_0016_laevat_uimodel` closure and workspace validation passed; formal import and skinning audit passed |
 | Yvonne | `chr_0017_yvonne` | `D:\BaiduNetdiskDownload\女管42和伊冯解包动画\YF\Animator\chr_0017_yvonne_uimodel` and audited `D:\ZMD_unpack\output\endfield\builds\20260711_22ed0593\character_workspaces\yvonne_v1` | Integrated and validated |
+| Perlica | `chr_0004_pelica` | Build `20261016_66da2b09`, workspace `pelica_v1`, seed `e696a7130c9cf6a1a26cc5ba.ab`, UI root PathID `-6727969293054765245` | Integrated with the formal model, original texture bytes and curated UI motions |
 
-## Captured but not importable yet
+## Captured and awaiting integration
 
-The following three-frame EFMI sets are available under `D:\ZMD_unpack\work\live_capture_20261114\xxmi-launcher-staging\portable\EFMI`. The captures are useful for material and lighting comparison, but no verified local model/texture/bone/motion closure was found for them during this inventory.
+The following three-frame EFMI sets are available under `D:\ZMD_unpack\work\live_capture_20261114\xxmi-launcher-staging\portable\EFMI`.
 
 | Display name | Candidate ID | Capture set |
 |---|---|---|
 | 洁尔佩塔 | unresolved | `025236`, `025457`, `025546` |
 | 洛茜 | unresolved | `025629`, `025700`, `025802` |
-| 艾尔黛拉 | unresolved | `025910`, `025956`, `030028` |
+| 艾尔黛拉 | `chr_0025_ardelia` | `025910`, `025956`, `030028` |
 | 黎风 | `chr_0015_lifeng` | `030325`, `030421`, `030440` |
-| 佩丽卡 | `chr_0004_pelica` | `030510`, `030542`, `030602` |
 | 余烬 | unresolved | `030809`, `030850`, `030911` |
 | 诀 | unresolved | `030955`, `031040`, `031108` |
 | 秋栗 | unresolved | `031543`, `031607`, `031629` |
+
+## Perlica source evidence
+
+- Exact `_uimodel` closure 74/74, 12 meshes, 57,204 source vertices and 369 renderer bone bindings. The strict bind-rest FBX preserves eight morph channels and disambiguates one unbound duplicate collider leaf. The offline maximum rest skin delta was `4.88e-7 m`.
+- 13 material records, 14 original renderer slots and 38 original GPU textures with 301 mips. The prefab audit restores the omitted second eye-shadow and hair slots. The formal scene reports 93 mapped texture slots, with zero missing files and zero unsupported texture slots.
+- Capture `030542` independently confirms two eye-shadow draws and distinct solid and transparent hair draws. Capture `030510` records the standard UI camera at about 22.17 degrees vertical FOV. The two isolated captures use 35 degrees. The Viewer uses its material-preview camera and stage. Captured lighting, screen-space Overlay and HairT assembly, character/Rim shadows, AO/DoF, IK/LookAt, MC1, VFX timing and pixel parity are pending.
+- 20 exact UI motions passed the offline path audit. The 19 motions in `PelicaMotionManifest.json` are published. `A_actor_pelica_ui_relax_react` remains in the source inventory because ordinary Viewer playback measured over 20 m of bone and vertex travel. The partial capture/program audit is local at `D:\ZMD_unpack\work\perlica_lifeng_capture_comparison.json`.
 
 ## Reference-only projects
 

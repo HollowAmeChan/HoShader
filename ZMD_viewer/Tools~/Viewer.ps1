@@ -87,7 +87,7 @@ if($Action -in 'Validate','CheckPlayer','CheckActors'){
     $p=Start-Process -FilePath $exe -ArgumentList $arguments -WorkingDirectory $project -WindowStyle Hidden -PassThru -Wait
     if($p.ExitCode -ne 0){throw "Actor Player validation failed ($($p.ExitCode)): $(Join-Path $actorOutput 'multi-actor-player.json')"}
     $report=Get-Content -LiteralPath (Join-Path $actorOutput 'multi-actor-player.json') -Raw|ConvertFrom-Json
-    if(!$report.passed -or $report.graphicsApiOverride -or $report.api -ne 'Direct3D11' -or $report.characterCount -ne 4){throw 'Actor Player report invariants failed.'}
+    if(!$report.passed -or $report.graphicsApiOverride -or $report.api -ne 'Direct3D11' -or $report.characterCount -ne @($report.actors).Count){throw 'Actor Player report invariants failed.'}
     Write-Output "Multi-actor Player passed: $actorOutput"
 }
 if($Action -eq 'CheckEffects'){

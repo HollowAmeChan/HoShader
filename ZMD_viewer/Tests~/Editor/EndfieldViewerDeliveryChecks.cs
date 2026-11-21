@@ -12,11 +12,10 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
 {
     public static class EndfieldViewerDeliveryChecks
     {
-        static readonly string[] ExpectedCharacterIds = { "chr_0003_endminf", "chr_0011_seraph", "chr_0016_laevat", "chr_0017_yvonne" };
         static readonly Dictionary<string, int> ExpectedMotionCounts = new Dictionary<string, int>(StringComparer.Ordinal)
         {
             { "chr_0003_endminf", 24 }, { "chr_0011_seraph", 24 },
-            { "chr_0016_laevat", 23 }, { "chr_0017_yvonne", 26 }
+            { "chr_0016_laevat", 23 }, { "chr_0017_yvonne", 26 }, { "chr_0004_pelica", 19 }
         };
         [Serializable] sealed class Report
         {
@@ -71,7 +70,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                 var endministrator = characters.SingleOrDefault(character => character?.definition?.characterId == "chr_0003_endminf");
                 report.endministratorMotions = endministrator?.definition?.motions?.Count(m => m != null && m.IsPlayable) ?? 0;
                 bool idsAndMotionCountsValid = report.characterIds.OrderBy(id => id, StringComparer.Ordinal)
-                    .SequenceEqual(ExpectedCharacterIds.OrderBy(id => id, StringComparer.Ordinal))
+                    .SequenceEqual(ExpectedMotionCounts.Keys.OrderBy(id => id, StringComparer.Ordinal))
                     && characters.All(character => character?.definition != null
                         && ExpectedMotionCounts.TryGetValue(character.definition.characterId, out int expected)
                         && character.definition.motions != null
