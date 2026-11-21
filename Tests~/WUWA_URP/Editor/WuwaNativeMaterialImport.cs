@@ -85,6 +85,9 @@ public static class WuwaNativeMaterialImport
             if (index == 2) material.SetTexture("_VariantMaskTex", Texture("T_FemaleMFace_SDF"));
             if (index == 6)
             {
+                // The native eye draw is double-sided; back-face culling drops
+                // nearly the entire eye shell in the captured preview.
+                material.SetFloat("_Cull", 0);
                 // Resource hashes/pixel comparison are authoritative; MI parameter names cross these two slots.
                 material.SetTexture("_EyeSecondLightTex", Texture("T_EyesSecondHeightLight07_EG"));
                 material.SetTexture("_EyeHeightLightMap", Texture("T_HDMF03_EM"));
