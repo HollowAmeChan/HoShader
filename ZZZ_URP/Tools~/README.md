@@ -27,6 +27,9 @@ Batch 07 qualifies the actual complete supplied Face Forward with 184 result
 records / 708,527 pixels and a separate fixed-color check. See
 [FaceForward](../Documentation~/FaceForward.md) for raster boundary limits and
 the still unavailable native pass state/producers.
+Batch 08 adds 8,192 conditional MatCap Prepare/Finish cases, taking the total to
+69,632 GPU samples. This qualifies supplied table/sample arithmetic, not native
+array production or actual Texture2DArray sampling. See [MatCapStage](../Documentation~/MatCapStage.md).
 It does not add Viewer controls or a Renderer Feature. Save and close the fixed ZZZ project before the batch run.
 The batch process uses D3D11 and disables optional CPU Burst compilation for that process; GPU shader evaluation remains enabled.
 Reports/images stay in `D:\ZZZ_unpack\work\material-validation`.

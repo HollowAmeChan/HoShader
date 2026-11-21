@@ -40,7 +40,8 @@ foreach ($reportFile in @(
     (Join-Path $reports 'standard-forward-render-report.json'),
     (Join-Path $reports 'eye-forward-render-report.json'),
     (Join-Path $reports 'face-composition-gpu-report.json'),
-    (Join-Path $reports 'face-forward-render-report.json')
+    (Join-Path $reports 'face-forward-render-report.json'),
+    (Join-Path $reports 'matcap-stage-gpu-report.json')
 )) {
     if (-not (Test-Path -LiteralPath $reportFile) -or (Get-Item -LiteralPath $reportFile).LastWriteTimeUtc -lt $runStartedUtc) {
         throw "This run did not produce a fresh qualification report: $reportFile"
@@ -64,6 +65,7 @@ $standardForward = Get-Content -LiteralPath (Join-Path $reports 'standard-forwar
 $eyeForward = Get-Content -LiteralPath (Join-Path $reports 'eye-forward-render-report.json') -Raw | ConvertFrom-Json
 $faceComposition = Get-Content -LiteralPath (Join-Path $reports 'face-composition-gpu-report.json') -Raw | ConvertFrom-Json
 $faceForward = Get-Content -LiteralPath (Join-Path $reports 'face-forward-render-report.json') -Raw | ConvertFrom-Json
+$matcapStage = Get-Content -LiteralPath (Join-Path $reports 'matcap-stage-gpu-report.json') -Raw | ConvertFrom-Json
 if ($editor.status -ne 'passed-feature-free-editor-validation' -or
     $gpu.status -ne 'passed-standard-surface-gpu-numeric-validation' -or
     $render.status -ne 'passed-standard-surface-render-integration' -or
@@ -81,7 +83,8 @@ if ($editor.status -ne 'passed-feature-free-editor-validation' -or
     $standardForward.status -ne 'passed-standard-supplied-forward-render-validation' -or
     $eyeForward.status -ne 'passed-eye-supplied-forward-render-validation' -or
     $faceComposition.status -ne 'passed-face-composition-gpu-numeric-validation' -or
-    $faceForward.status -ne 'passed-face-supplied-forward-render-validation') {
+    $faceForward.status -ne 'passed-face-supplied-forward-render-validation' -or
+    $matcapStage.status -ne 'passed-matcap-stage-gpu-numeric-validation') {
     throw "One or more material qualification reports did not pass. Inspect $reports"
 }
 Write-Output "Standard material inputs qualified: $($gpu.sampleCount) GPU samples, $($render.checks.Count) render checks, $($passes.normalFixtures) normal and $($passes.cutoutPassFixtures) cutout pass fixtures, Renderer Features $($render.rendererFeatures)."
@@ -91,3 +94,4 @@ Write-Output "Eye complete explicit-input chain qualified: $($eyeLighting.sample
 Write-Output "Production Standard supplied-value Forward passed: $($standardForward.regionColorFixtures) region fixtures; qualified native mask remains $($standardForward.qualifiedNativeMask)."
 Write-Output "Production Eye supplied-value Forward passed: qualified native mask remains $($eyeForward.qualifiedNativeMask)."
 Write-Output "Complete Face explicit-input chain passed: $($faceComposition.sampleCount) cases; actual supplied Face Forward passed with qualified native mask $($faceForward.qualifiedNativeMask)."
+Write-Output "Complete supplied MatCap stage passed: $($matcapStage.sampleCount) cases; native array/table producers remain unavailable."

@@ -21,13 +21,13 @@ namespace HoShader.ZZZPreview
         const int Count = 4096, Seed = 0x5A4D43;
         const float Tolerance = .00005f;
 
-        [StructLayout(LayoutKind.Sequential)] struct Input
+        [StructLayout(LayoutKind.Sequential)] internal struct Input
         {
             public Vector4 auxiliaryAndEmission, flags, normal, viewX, viewY, viewZ,
                 uvAndSpeed, refractST, depthAndTime, albedoAndMode, sample, tintAndColorBurst, alphaAndGate,
                 hairView, hairBasisA, hairBasisB;
         }
-        [StructLayout(LayoutKind.Sequential)] struct Output
+        [StructLayout(LayoutKind.Sequential)] internal struct Output
         {
             public Vector4 masksAndGate, uv, blended;
         }
@@ -257,7 +257,7 @@ namespace HoShader.ZZZPreview
         }
 
         // Independent scalar instruction reference; does not call production helpers.
-        static Output Reference(Input s)
+        internal static Output Reference(Input s)
         {
             float transparency = Mathf.Clamp01(s.auxiliaryAndEmission.x);
             float emissionMask = Mathf.Clamp01(s.auxiliaryAndEmission.z);

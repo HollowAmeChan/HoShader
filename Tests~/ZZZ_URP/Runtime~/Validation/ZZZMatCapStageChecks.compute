@@ -1,0 +1,95 @@
+#pragma kernel ValidateMatCapStage
+
+#include "Packages/com.hoshader.zzz-urp/Runtime/Shaders/Character/Includes/ZZZMatCapStage.hlsl"
+
+struct InputCase
+{
+    float4 diagnostic, post, controls, auxiliaryEmission, normalMask;
+    float4 viewX, viewY, viewZ, rawTime, hairViewTimeB, head0, head1, flags, sample;
+    float4 refract0, refract1, refract2, refract3, refract4;
+    float4 tint0, tint1, tint2, tint3, tint4;
+    float4 layer0, layer1, layer2, layer3, layer4;
+    float4 blend0, blend1, blend2, blend3, blend4;
+};
+
+struct OutputCase
+{
+    float4 preparedColorLayer, preparedTintBurst, preparedUvBlend, preparedMasksReady;
+    float4 preparedRequirements, preparedStatus;
+    float4 colorEffective, uvLayerMask, emissionFlags, finalStatus;
+    float4 combinedColorEffective, combinedUvLayerMask, combinedEmissionFlags, combinedStatus;
+};
+
+StructuredBuffer<InputCase> _MatCapStageInputs;
+RWStructuredBuffer<OutputCase> _MatCapStageOutputs;
+uint _MatCapStageCount;
+
+[numthreads(64, 1, 1)]
+void ValidateMatCapStage(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= _MatCapStageCount) return;
+    InputCase s = _MatCapStageInputs[id.x];
+    ZZZMatCapStageInputs input;
+    input.providedMask = (uint)s.flags.x;
+    input.qualifiedMask = (uint)s.flags.y;
+    input.diagnosticTintedAlbedo = s.diagnostic.rgb;
+    input.postOverlayAlbedo = s.post.rgb;
+    input.materialRegion = (uint)s.controls.w;
+    input.variantEnabled = s.controls.x;
+    input.globalEnable = s.controls.y;
+    input.hair = s.controls.z;
+    input.auxiliarySample = s.auxiliaryEmission.xyz;
+    input.emissionEnabled = s.auxiliaryEmission.w;
+    input.useMatCapMask = s.normalMask.w;
+    input.normalWS = s.normalMask.xyz;
+    input.normalXToViewXY = s.viewX.xy;
+    input.normalYToViewXY = s.viewY.xy;
+    input.normalZToViewXY = s.viewZ.xy;
+    input.rawUV0 = s.rawTime.xy;
+    input.ignoreTimeScale = s.rawTime.z;
+    input.timeA = s.rawTime.w;
+    input.timeB = s.hairViewTimeB.w;
+    input.hairViewDelta = s.hairViewTimeB.xyz;
+    input.hairHead0 = s.head0.xyz;
+    input.hairHead1 = s.head1.xyz;
+    ZZZMatCapStageTables tables;
+    tables.refractST.region0 = s.refract0;
+    tables.refractST.region1 = s.refract1;
+    tables.refractST.region2 = s.refract2;
+    tables.refractST.region3 = s.refract3;
+    tables.refractST.region4 = s.refract4;
+    tables.colorTint.region0 = s.tint0;
+    tables.colorTint.region1 = s.tint1;
+    tables.colorTint.region2 = s.tint2;
+    tables.colorTint.region3 = s.tint3;
+    tables.colorTint.region4 = s.tint4;
+    tables.layerColorAlphaU.region0 = s.layer0;
+    tables.layerColorAlphaU.region1 = s.layer1;
+    tables.layerColorAlphaU.region2 = s.layer2;
+    tables.layerColorAlphaU.region3 = s.layer3;
+    tables.layerColorAlphaU.region4 = s.layer4;
+    tables.vBlendRefractDepth.region0 = s.blend0;
+    tables.vBlendRefractDepth.region1 = s.blend1;
+    tables.vBlendRefractDepth.region2 = s.blend2;
+    tables.vBlendRefractDepth.region3 = s.blend3;
+    tables.vBlendRefractDepth.region4 = s.blend4;
+    ZZZMatCapStagePrepared p = ZZZPrepareMatCapStage(input, tables);
+    ZZZMatCapStageResult f = ZZZFinishMatCapStage(p, s.sample, (uint)s.flags.z);
+    ZZZMatCapStageResult combined = ZZZEvaluateMatCapStage(input, tables, s.sample, (uint)s.flags.z);
+    OutputCase result;
+    result.preparedColorLayer = float4(p.postOverlayAlbedo, p.layer);
+    result.preparedTintBurst = float4(p.colorTint, p.colorBurst);
+    result.preparedUvBlend = float4(p.uv, p.alphaBurst, p.blendMode);
+    result.preparedMasksReady = float4(p.effectiveTransparency, p.matcapMask, p.emissionMask, (float)p.ready);
+    result.preparedRequirements = float4((float)p.requiredMask, (float)p.providedMask, (float)p.qualifiedMask, (float)p.sampleRequired);
+    result.preparedStatus = float4((float)p.missingSupplied, (float)p.unqualifiedNative, (float)p.invalidDomain, 0.0);
+    result.colorEffective = float4(f.color, f.effectiveTransparency);
+    result.uvLayerMask = float4(f.uv, f.layer, f.matcapMask);
+    result.emissionFlags = float4(f.emissionMask, (float)f.evaluatedSupplied, (float)f.sampleRequired, (float)f.applied);
+    result.finalStatus = float4((float)f.requiredMask, (float)f.missingSupplied, (float)f.unqualifiedNative, (float)f.invalidDomain);
+    result.combinedColorEffective = float4(combined.color, combined.effectiveTransparency);
+    result.combinedUvLayerMask = float4(combined.uv, combined.layer, combined.matcapMask);
+    result.combinedEmissionFlags = float4(combined.emissionMask, (float)combined.evaluatedSupplied, (float)combined.sampleRequired, (float)combined.applied);
+    result.combinedStatus = float4((float)combined.requiredMask, (float)combined.missingSupplied, (float)combined.unqualifiedNative, (float)combined.invalidDomain);
+    _MatCapStageOutputs[id.x] = result;
+}
