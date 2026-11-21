@@ -98,6 +98,8 @@ __pycache__/
 !/Tests~/WUWA_URP/.gitignore
 !/Tests~/WUWA_URP/README.md
 !/Tests~/WUWA_URP/ProjectTemplate~/
+!/Tests~/WUWA_URP/Editor/
+!/Tests~/WUWA_URP/Runtime/
 /Tests~/WUWA_URP/UnityProject/
 
 # Zenless Zone Zero package sources and isolated preview project.
