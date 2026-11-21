@@ -68,6 +68,27 @@ def stats(reference: np.ndarray, candidate: np.ndarray, mask: np.ndarray) -> dic
     return {"validPixels": count, "mae": mae, "rmse": rmse, "p95Abs": float(np.percentile(diff, 95)), "psnr": psnr}
 
 
+def stats_channels(reference: np.ndarray, candidate: np.ndarray, mask: np.ndarray,
+                   reference_channels: list[int], candidate_channels: list[int]) -> dict:
+    if len(reference_channels) != len(candidate_channels):
+        raise ValueError("Reference and candidate channel selections must have equal length")
+    count = int(mask.sum())
+    if count == 0:
+        return {"validPixels": 0, "mae": None, "rmse": None, "p95Abs": None, "psnr": None}
+    ref = reference[mask][:, reference_channels]
+    cand = candidate[mask][:, candidate_channels]
+    diff = np.abs(ref - cand)
+    mse = float(np.mean(np.square(ref - cand)))
+    rmse = float(np.sqrt(mse))
+    return {
+        "validPixels": count,
+        "mae": float(np.mean(diff)),
+        "rmse": rmse,
+        "p95Abs": float(np.percentile(diff, 95)),
+        "psnr": float(20.0 * np.log10(255.0 / rmse)) if rmse > 0 else None,
+    }
+
+
 def sha(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -147,8 +168,18 @@ def channel_records(slot: str, draw: int, mask: np.ndarray) -> list[dict]:
         if reference_path and candidate_path.exists():
             reference = image(reference_path)
             candidate = image(candidate_path)
-            record["comparison"] = stats(reference, candidate, delta_mask)
-            if record["comparison"]["validPixels"] == 0:
+            if name == "o1.normal":
+                record["comparison"] = stats_channels(reference, candidate, delta_mask, [0, 1], [0, 1])
+                record["comparisonChannels"] = {"reference": ["r", "g"], "candidate": ["r", "g"]}
+            elif name == "o1.shadow":
+                record["comparison"] = stats_channels(reference, candidate, delta_mask, [2], [0])
+                record["comparisonChannels"] = {"reference": ["b"], "candidate": ["r"]}
+            elif name == "o6.ramp":
+                record["status"] = "not-comparable"
+                record["limitations"].append("o6 is packed classification/rim metadata; the debug ramp-UV view is not its decoded native channel contract")
+            else:
+                record["comparison"] = stats(reference, candidate, delta_mask)
+            if record.get("comparison", {}).get("validPixels", 0) == 0:
                 record["status"] = "not-comparable"
             record["registration"] = {
                 "maskSource": "native-o1-incremental-delta",

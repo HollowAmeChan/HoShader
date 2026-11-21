@@ -98,6 +98,21 @@ Shader "HoShader/WutheringWaves/URP/Character/ForwardRecovered"
                 return output;
             }
             float3 NativeView(float3 unityView) { return unityView * float3(1,1,-1); }
+            // Native MRT1 stores octahedral UE normal in xy; z is material
+            // shadow. Keep this encoding in the debug view so report channels
+            // compare the same packed contract instead of ordinary RGB normal.
+            float2 NativeOctaNormal(float3 normalUE)
+            {
+                float3 n = normalize(normalUE);
+                float inv = rcp(max(dot(abs(n), 1.0), 1e-20));
+                float2 encoded = n.xy * inv;
+                if (n.z < 0.0)
+                {
+                    float2 folded = (1.0 - abs(encoded.yx)) * sign(encoded);
+                    encoded = folded;
+                }
+                return encoded * 0.5 + 0.5;
+            }
             half4 Frag(Varyings input) : SV_Target
             {
                 // An absent payload must be visible; never silently render a generic fallback.
@@ -184,9 +199,10 @@ Shader "HoShader/WutheringWaves/URP/Character/ForwardRecovered"
                     data.materialShadow, ao, _AOStrength, shadowMask, float3(0,0,0)) + data.emission;
                 if (_RecoveredDebug > 6.5) discard;
                 if (_RecoveredDebug == 1) color = data.baseColor;
-                if (_RecoveredDebug == 2) color = data.subsurfaceColor;
+                if (_RecoveredDebug == 2) color = sqrt(saturate(data.subsurfaceColor));
                 if (_RecoveredDebug == 3) color = data.materialShadow.xxx;
-                if (_RecoveredDebug == 4) color = n * .5 + .5;
+                if (_RecoveredDebug == 4)
+                    color = float3(NativeOctaNormal(n), data.materialShadow);
                 if (_RecoveredDebug == 5) color = pbrDiagnostic;
                 if (_RecoveredDebug == 6) color = float3(data.rampUV, 0);
                 return half4(max(color, 0), 1);
