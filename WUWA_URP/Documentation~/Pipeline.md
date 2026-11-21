@@ -31,6 +31,15 @@ WWMI D3D11 FrameAnalysis
 | `o5` / MRT5 | 深度/屏幕空间相关资源 | 后续 screen/depth 阶段 |
 | `o6` / MRT6 | rim/AO/classification metadata | draw197 和后续 Feature |
 
+`o6.w` 的当前证据已经闭合到写入位域。原生干燥材质路径先把 `AO` 量化为
+`round(saturate(AO)*255)`，再把低四位替换为 FFT 响应 nibble，最后除以 255
+写入 MRT。因而读取时 `encoded = round(saturate(o6.w)*255)`，材质 AO 权重是
+`(encoded & 0xf0)/255`，FFT nibble 是 `encoded & 0x0f`。`o6.x` 是 ToonRimWidth，
+`o6.y` 在当前角色路径为 `240/255`，`o6.z` 为 0。FFT nibble 的具体响应由
+`FFT_*` 参数和后续独立效果决定，不能把低四位当作 AO 或直接合成到 Forward 颜色。
+Unity 侧提供 `WuwaDecodeMrt6PackedAOFFT` 作为唯一解码入口，AO、FFT producer
+和 screen-rim Feature 仍保持关闭。
+
 ## Toon consumer
 
 draw197 的当前角色路径使用 `C=o3.rgb`、`B=o2.rgb²`、`S=o1.z`，环境色来自捕获常量 `(.3,.405086,.5)`，并按 `S` 在阴影端和直射端之间过渡。fullbody 捕获中 local-light loop 为零迭代、AO weight 为 0、screen resource 为白色，因此 Forward 移植显式使用这些捕获条件，不把通用 deferred BRDF 套到角色上。

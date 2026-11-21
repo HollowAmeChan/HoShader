@@ -24,6 +24,18 @@ uint WuwaDecodeBodyRegionID(float packedRegion, float typeMaskAlpha)
     return highID > 0u && typeMaskAlpha >= 0.5 ? highID : lowID;
 }
 
+// MRT6.w is a byte-normalized field assembled by the native surface writers.
+// The AO source is quantized to a byte and its low four bits are replaced by
+// the material FFT response nibble. Keep the two domains separate because the
+// FFT nibble is not an AO value and its producer remains feature-dependent.
+void WuwaDecodeMrt6PackedAOFFT(float packedValue, out float materialAOWeight, out uint fftNibble)
+{
+    uint packed = (uint)round(saturate(packedValue) * 255.0);
+    uint aoBits = packed & 0xf0u;
+    materialAOWeight = (float)aoBits / 255.0;
+    fftNibble = packed & 0x0fu;
+}
+
 // Native MRT2 RGB stores sqrt(saturate(surfaceColor)); deferred consumers must
 // decode it before lighting. This is not an sRGB transfer function.
 float3 WuwaEncodeBodyGBufferColor(float3 surfaceColor)
