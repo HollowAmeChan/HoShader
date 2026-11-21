@@ -104,8 +104,10 @@ def octa_decode(encoded: np.ndarray) -> np.ndarray:
 def normal_angle_stats(reference: np.ndarray, candidate: np.ndarray, mask: np.ndarray) -> dict:
     if not mask.any():
         return {"validPixels": 0, "meanDegrees": None, "p95Degrees": None}
-    ref = octa_decode(reference[mask][:, :2])
-    cand = octa_decode(candidate[mask][:, :2])
+    # PNG/JPEG snapshots are 8-bit display values. Decode the packed octa
+    # coordinates in normalized 0..1 space before reconstructing the vector.
+    ref = octa_decode(reference[mask][:, :2] / 255.0)
+    cand = octa_decode(candidate[mask][:, :2] / 255.0)
     cosine = np.clip(np.sum(ref * cand, axis=1), -1.0, 1.0)
     degrees = np.degrees(np.arccos(cosine))
     return {
