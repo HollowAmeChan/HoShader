@@ -45,7 +45,7 @@ additive layer 在完整分层状态图实现前，不作为独立姿态加入�
 
 当前唯一场景含女管理员 `chr_0003_endminf`、赛希 `chr_0011_seraph`、莱万汀
 `chr_0016_laevat` 与伊冯 `chr_0017_yvonne`。女管理员和赛希各有 24 个已发布动作，
-莱万汀有 23 个，伊冯有 19 个；四者都有自己的 Animator / controller、独立相机和
+莱万汀有 23 个，伊冯有 26 个；四者都有自己的 Animator / controller、独立相机和
 实际材质预览渲染证明。只有赛希当前登记了完整的捕获 Feature 合同，莱万汀和伊冯
 明确保持 `materialPreviewOnly`，不把未验证的原生 Feature 输入写入角色定义。
 角色下拉框切换时保留各自的动作、归一化时间、速率、暂停和循环状态；

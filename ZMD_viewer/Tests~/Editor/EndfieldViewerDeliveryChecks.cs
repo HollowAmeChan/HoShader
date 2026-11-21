@@ -16,7 +16,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
         static readonly Dictionary<string, int> ExpectedMotionCounts = new Dictionary<string, int>(StringComparer.Ordinal)
         {
             { "chr_0003_endminf", 24 }, { "chr_0011_seraph", 24 },
-            { "chr_0016_laevat", 23 }, { "chr_0017_yvonne", 19 }
+            { "chr_0016_laevat", 23 }, { "chr_0017_yvonne", 26 }
         };
         [Serializable] sealed class Report
         {

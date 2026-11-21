@@ -104,6 +104,12 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                         || material.GetFloat(property) < minimum)
                         materialFailures.Add(materialName + ":" + property + "<" + minimum.ToString("R"));
                 }
+                void RequireFloatAtMost(string materialName, string property, float maximum)
+                {
+                    if (!materials.TryGetValue(materialName, out var material) || !material.HasProperty(property)
+                        || material.GetFloat(property) > maximum)
+                        materialFailures.Add(materialName + ":" + property + ">" + maximum.ToString("R"));
+                }
                 void RequireTexture(string materialName, string property)
                 {
                     if (!materials.TryGetValue(materialName, out var material) || !material.HasProperty(property)
@@ -134,6 +140,18 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                 RequireFloat("M_actor_yvonne_hair_01", "_UseSpecRamp", .5f);
                 RequireFloat("M_actor_yvonne_hair_01", "_UseLineMap", .5f);
                 RequireFloat("M_actor_yvonne_hair_01", "_SpecularLine", .5f);
+                RequireFloat("M_actor_yvonne_hair_01", "_AnisotropyValue", .5f);
+                RequireFloat("M_actor_yvonne_hair_01", "_AnisotropyValue2", .7f);
+                RequireFloat("M_actor_yvonne_hair_01", "_AnisotropyEdgeFade", 2.4f);
+                RequireFloat("M_actor_yvonne_hair_01", "_AnisotropyIntensity", 1.7f);
+                RequireFloat("M_actor_yvonne_hair_01", "_HairDrawUnderBrow", .5f);
+                // The staged source publishes the transparent hair variant as
+                // an audited material asset, but this body revision does not
+                // bind that optional variant to a renderer. Validate its brow
+                // gate when it is present in the actor without rejecting a
+                // valid twelve-slot body that never references it.
+                if (materials.ContainsKey("M_actor_yvonne_hairt_01"))
+                    RequireFloatAtMost("M_actor_yvonne_hairt_01", "_HairDrawUnderBrow", .5f);
                 RequireTexture("M_actor_yvonne_hair_01", "_BaseMap");
                 RequireTexture("M_actor_yvonne_hair_01", "_BumpMap");
                 RequireTexture("M_actor_yvonne_hair_01", "_PackedMap");
@@ -209,7 +227,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                 && evidence.mappedTextureSlots != null
                 && evidence.mappedTextureSlots.Length > 60
                 && evidence.unsupportedTextureSlots != null
-                && evidence.unsupportedTextureSlots.Length == 9
+                && evidence.unsupportedTextureSlots.Length == 4
                 && evidence.missingTextureFiles != null
                 && evidence.missingTextureFiles.Length == 1
                 && evidence.optionalMotionBindingPaths != null;

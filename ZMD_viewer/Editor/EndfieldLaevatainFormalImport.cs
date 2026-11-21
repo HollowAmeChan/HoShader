@@ -193,6 +193,11 @@ namespace HoShader.ZMD.Viewer.Editor
                 var nativePose = EndfieldHumanoidAvatarBuilder.CapturePose(actor);
                 var avatarPath = Root + "/LaevatainAvatar.asset";
                 if (AssetDatabase.LoadAssetAtPath<Avatar>(avatarPath) != null) AssetDatabase.DeleteAsset(avatarPath);
+                AssetDatabase.CreateAsset(avatar, avatarPath);
+                AssetDatabase.ImportAsset(avatarPath, ImportAssetOptions.ForceSynchronousImport);
+                avatar = AssetDatabase.LoadAssetAtPath<Avatar>(avatarPath);
+                if (avatar == null || !avatar.isValid || avatar.isHuman)
+                    throw new InvalidDataException("Laevatain Generic Avatar could not be persisted.");
                 animator.avatar = avatar;
                 animator.runtimeAnimatorController = controller;
                 animator.applyRootMotion = false;
@@ -273,29 +278,44 @@ namespace HoShader.ZMD.Viewer.Editor
 
         static void ApplyMaterial(SourceMaterialData source, Material target)
         {
-            target.SetFloat("_MaterialType", MaterialType(source.name, source.renderType));
+            float materialType = MaterialType(source.name, source.renderType);
+            target.SetFloat("_MaterialType", materialType);
             CopyTexture(source, target, "_BaseMap", "_BaseMap", "_MainTex");
-            CopyTexture(source, target, "_BumpMap", "_BumpMap", "_MixedNormalMap", "_MixedNormal", "_NormalMap");
-            CopyTexture(source, target, "_PackedMap", "_PBRMaskMap", "_PMaskMap", "_MaskMap");
-            CopyTexture(source, target, "_DiffRampMap", "_DiffuseRampMap", "_RampMap");
-            CopyTexture(source, target, "_SpecRampMap", "_SpecularRampMap");
+            bool hair = source.name.IndexOf("Hair", StringComparison.OrdinalIgnoreCase) >= 0;
+            // Hair carries a diffuse normal and a packed HN split-normal. The
+            // character shader consumes the latter for its native hair path.
+            if (hair) CopyTexture(source, target, "_BumpMap", "_SplitNormalMap", "_BumpMap", "_NormalMap");
+            else CopyTexture(source, target, "_BumpMap", "_BumpMap", "_MixedNormalMap", "_MixedNormal", "_NormalMap");
+            // The build-locked HGRP export uses the canonical serialized
+            // MetallicGloss/Diff/Spec slot names. Keep legacy aliases for
+            // older staged material records, but never drop the current ones.
+            CopyTexture(source, target, "_PackedMap", "_MetallicGlossMap", "_PBRMaskMap", "_PMaskMap", "_MaskMap");
+            CopyTexture(source, target, "_DiffRampMap", "_DiffRampMap", "_DiffuseRampMap", "_RampMap");
+            CopyTexture(source, target, "_SpecRampMap", "_SpecRampMap", "_SpecularRampMap");
             CopyTexture(source, target, "_EmissionMap", "_EmissionMap");
-            CopyTexture(source, target, "_SDFLightmap", "_SDFMap");
-            // Preserve the source face/eye and hair auxiliary channels in the
-            // corresponding fixed character slots instead of dropping them.
-            CopyTexture(source, target, "_SDFMask", "_CustomMask", "_EyeShadowMask");
-            CopyTexture(source, target, "_FaceLipMap", "_LipHighlightMask");
+            CopyTexture(source, target, "_SDFLightmap", "_SDFLightmap", "_SDFMap");
+            CopyTexture(source, target, "_SDFMask", "_SDFMask", "_CustomMask", "_EyeShadowMask");
+            CopyTexture(source, target, "_EmotionMap", "_EmotionMap");
+            CopyTexture(source, target, "_FaceLipMap", "_HighlightMap", "_LipHighlightMask");
+            CopyTexture(source, target, "_OutlineMask", "_OutlineMask");
+            if (materialType == 0 || materialType == 2 ||
+                (materialType == 4 && source.name.IndexOf("Brow", StringComparison.OrdinalIgnoreCase) >= 0))
+                CopyTexture(source, target, "_SkinShadowLUT", "_ShadowLutTex");
+            CopyTexture(source, target, "_HairBrowMask", "_HairBrowMask");
+            CopyTexture(source, target, "_HairLineMap", "_LineMap");
+            CopyTexture(source, target, "_HairStrokeMap", "_StrokeMap");
             // Iris source materials use the capitalized _MatCap property;
             // keep that matcap instead of silently falling back to black.
             CopyTexture(source, target, "_EyeMatcap", "_EyeMatcap", "_MatcapMap", "_MatCap");
-            CopyTexture(source, target, "_HairStrokeMap", "_ST", "_AnisotropicHLMask");
-            CopyTexture(source, target, "_HairLineMap", "_SpecularRampMap", "_AnisotropicHLMask");
-            if (target.HasProperty("_UsePackedMap")) target.SetFloat("_UsePackedMap", HasAny(source, "_PBRMaskMap", "_PMaskMap", "_MaskMap") ? 1 : 0);
-            if (target.HasProperty("_UseDiffRamp")) target.SetFloat("_UseDiffRamp", HasAny(source, "_DiffuseRampMap", "_RampMap") ? 1 : 0);
-            if (target.HasProperty("_UseSpecRamp")) target.SetFloat("_UseSpecRamp", HasAny(source, "_SpecularRampMap") ? 1 : 0);
+            if (target.HasProperty("_UsePackedMap")) target.SetFloat("_UsePackedMap", HasAny(source, "_MetallicGlossMap", "_PBRMaskMap", "_PMaskMap", "_MaskMap") ? 1 : 0);
+            if (target.HasProperty("_UseDiffRamp")) target.SetFloat("_UseDiffRamp", HasAny(source, "_DiffRampMap", "_DiffuseRampMap", "_RampMap") ? 1 : 0);
+            if (target.HasProperty("_UseSpecRamp")) target.SetFloat("_UseSpecRamp", HasAny(source, "_SpecRampMap", "_SpecularRampMap") ? 1 : 0);
             if (target.HasProperty("_FaceLipStrength") && HasAny(source, "_LipHighlightMask")) target.SetFloat("_FaceLipStrength", 1);
             if (target.HasProperty("_UseNativeHighlight") && HasAny(source, "_LipHighlightMask")) target.SetFloat("_UseNativeHighlight", 1);
-            if (source.name.Equals("Lavaet_Iris", StringComparison.OrdinalIgnoreCase))
+            if (target.HasProperty("_UseEmotionMap")) target.SetFloat("_UseEmotionMap", HasAny(source, "_EmotionMap") ? 1 : 0);
+            if (target.HasProperty("_FaceLipStrength") && HasAny(source, "_HighlightMap", "_LipHighlightMask")) target.SetFloat("_FaceLipStrength", 1);
+            if (target.HasProperty("_UseNativeHighlight") && HasAny(source, "_HighlightMap", "_LipHighlightMask")) target.SetFloat("_UseNativeHighlight", 1);
+            if (source.name.IndexOf("Iris", StringComparison.OrdinalIgnoreCase) >= 0)
             {
                 if (target.HasProperty("_EyeNative")) target.SetFloat("_EyeNative", 1);
                 if (target.HasProperty("_EyeMatcapStrength")) target.SetFloat("_EyeMatcapStrength", source.floats.TryGetValue("_UseMatCap", out float useMatcap) ? useMatcap : 1);
@@ -314,6 +334,22 @@ namespace HoShader.ZMD.Viewer.Editor
             CopyFloat(source, target, "_SSS_Value", "_SSS_Value");
             CopyFloat(source, target, "_SSS_Radius", "_SSS_Radius");
             CopyFloat(source, target, "_AnisotropyValue", "_AnisotropicHLIntensity", "_AnisotropyValue");
+            if (hair)
+            {
+                CopyFloat(source, target, "_AnisotropyDirX", "_AnisotropyDirX");
+                CopyFloat(source, target, "_AnisotropyValue", "_AnisotropyValue");
+                CopyFloat(source, target, "_AnisotropyValue2", "_AnisotropyValue2");
+                CopyFloat(source, target, "_AnisotropyRange2", "_AnisotropyRange2");
+                CopyFloat(source, target, "_AnisotropyEdgeFade", "_AnisotropyEdgeFade");
+                if (target.HasProperty("_AnisotropyIntensity"))
+                {
+                    float enabled = source.floats.TryGetValue("_Anisotropy", out float aniso) ? aniso : 1;
+                    float intensity = source.floats.TryGetValue("_AnisotropyIntensity", out float value) ? value : 1;
+                    target.SetFloat("_AnisotropyIntensity", enabled * intensity);
+                }
+                CopyFloat(source, target, "_HairBrowMaskThreshold", "_HairBrowMaskThreshold");
+                CopyFloat(source, target, "_DrawUnderBrow", "_HairDrawUnderBrow");
+            }
             CopyFloat(source, target, "_OutlineStrength", "_Outline");
             CopyFloat(source, target, "_Cutoff", "_Cutoff");
             CopyColor(source, target, "_EmissionColor", "_EmissionColor");
@@ -321,7 +357,7 @@ namespace HoShader.ZMD.Viewer.Editor
             CopyColor(source, target, "_BaseColor", "_BaseColor", "_Color");
             CopyColor(source, target, "_OutlineColor", "_OutlineColor");
             if (source.keywords.Contains("_NORMALMAP") && target.HasProperty("_NormalEncoding")) target.SetFloat("_NormalEncoding", 1);
-            if (source.name.IndexOf("Hair", StringComparison.OrdinalIgnoreCase) >= 0 && target.HasProperty("_UseSpecBumpMap")) target.SetFloat("_UseSpecBumpMap", 1);
+            if (hair && target.HasProperty("_UseSpecBumpMap")) target.SetFloat("_UseSpecBumpMap", HasAny(source, "_SplitNormalMap") ? 1 : 0);
             if (source.name.IndexOf("HairShadow", StringComparison.OrdinalIgnoreCase) >= 0 && target.HasProperty("_OverlayNative")) target.SetFloat("_OverlayNative", 0);
             if (target.HasProperty("_ReceiveShadows")) target.SetFloat("_ReceiveShadows", 1);
         }

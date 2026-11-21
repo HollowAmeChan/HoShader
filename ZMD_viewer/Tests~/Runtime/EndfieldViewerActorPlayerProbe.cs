@@ -61,7 +61,7 @@ namespace HoShader.ZMD.Viewer.Tests
         [Serializable] sealed class Report
         {
             public string schema = "zmd-viewer-multi-actor-windows-player-v1", utc, unity, api, device, platform, scene, failure;
-            public string execution = "Standalone Windows Player with natural PlayerLoop/Animator playback and explicit Universal single-camera render requests at each actor checkpoint. No SampleAnimation, manual Animator.Update or Camera.Render.";
+            public string execution = "Standalone Windows Player with natural PlayerLoop playback and explicit Universal single-camera render requests at each actor checkpoint. Generic ZMD clips use the viewer's direct Transform sampler, while non-Generic clips use Animator playback. No validation-only SampleAnimation, manual Animator.Update or Camera.Render.";
             public string boundary = "Four-actor executable playback, UI callback/state retention, active shader support, nonblank nonmagenta pixels and current-frame feature execution for full-contract actors. Material-preview actors are checked for their basic camera/material render contract and do not claim native Feature parity. The hidden Player's ordinary camera loop is not used as the render proof because it produced no callbacks in validation launches. Does not prove source full-frame, FX sequence or cloth parity.";
             public bool passed, editor, graphicsApiOverride, characterPickerSwitched, pausedReturnStable, playingReturnAdvanced;
             public int characterCount, observedFrames, initialSelection;
@@ -83,7 +83,7 @@ namespace HoShader.ZMD.Viewer.Tests
         static readonly Dictionary<string, int> ExpectedMotionCounts = new Dictionary<string, int>(StringComparer.Ordinal)
         {
             { "chr_0003_endminf", 24 }, { "chr_0011_seraph", 24 },
-            { "chr_0016_laevat", 23 }, { "chr_0017_yvonne", 19 }
+            { "chr_0016_laevat", 23 }, { "chr_0017_yvonne", 26 }
         };
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -192,20 +192,32 @@ namespace HoShader.ZMD.Viewer.Tests
                         yield return null;
                         sample.Begin(motionProof);
                         var inactiveCamera = new CameraPose(viewer.characters[(actorIndex + 1) % viewer.characters.Length].controls.previewCamera);
+                        bool directPlayback = actor.controls.UsesDirectTransformPlayback;
                         float start = Time.unscaledTime; int frame = Time.frameCount;
-                        motionProof.startNormalizedTime = actor.animator.GetCurrentAnimatorStateInfo(0).normalizedTime;
+                        motionProof.startNormalizedTime = directPlayback
+                            ? actor.controls.DirectNormalizedTime
+                            : actor.animator.GetCurrentAnimatorStateInfo(0).normalizedTime;
                         float window = Mathf.Min(.45f, motion.clip.length * .3f);
                         while (Time.unscaledTime - start < window || Time.frameCount - frame < 6)
                         {
                             yield return null;
-                            motionProof.stateMatched &= actor.animator.GetCurrentAnimatorStateInfo(0).IsName("Base Layer." + motion.clip.name);
+                            motionProof.stateMatched &= directPlayback
+                                || actor.animator.GetCurrentAnimatorStateInfo(0).IsName("Base Layer." + motion.clip.name);
                             motionProof.cameraIsolated &= CameraIsolation(actorIndex) && inactiveCamera.Matches(.00001f, .0001f);
+                            if (directPlayback)
+                            {
+                                float directTime = actor.controls.DirectNormalizedTime;
+                                motionProof.progressed |= Mathf.Abs(directTime - motionProof.startNormalizedTime) > .0001f;
+                            }
                             if ((Time.frameCount - frame) % 3 == 0) sample.Observe(motionProof);
                         }
                         sample.Observe(motionProof);
                         motionProof.frames = Time.frameCount - frame; motionProof.seconds = Time.unscaledTime - start;
-                        motionProof.endNormalizedTime = actor.animator.GetCurrentAnimatorStateInfo(0).normalizedTime;
-                        motionProof.progressed = motionProof.endNormalizedTime - motionProof.startNormalizedTime > .0001f;
+                        motionProof.endNormalizedTime = directPlayback
+                            ? actor.controls.DirectNormalizedTime
+                            : actor.animator.GetCurrentAnimatorStateInfo(0).normalizedTime;
+                        if (!directPlayback)
+                            motionProof.progressed = motionProof.endNormalizedTime - motionProof.startNormalizedTime > .0001f;
                         motionProof.poseChanged = motionProof.maximumBoneTravel > .000001f || motionProof.maximumBoneAngle > .001f;
                         motionProof.skinChanged = motionProof.maximumVertexTravel > .000001f;
                         motionProof.passed = motionProof.played && motionProof.stateMatched && motionProof.progressed && motionProof.finite

@@ -143,13 +143,17 @@ namespace HoShader.ZMD.Viewer.Tests
                 {
                     Need(viewer.PlayMotion(m), "Cannot play verified motion " + m);
                     var before = bones.Select(b => b.position).ToArray();
-                    float start = viewer.Character.animator.GetCurrentAnimatorStateInfo(0).normalizedTime;
+                    bool directPlayback = viewer.Controls.UsesDirectTransformPlayback;
+                    float start = directPlayback
+                        ? viewer.Controls.DirectNormalizedTime
+                        : viewer.Character.animator.GetCurrentAnimatorStateInfo(0).normalizedTime;
                     float until = Time.unscaledTime + .4f;
                     while (Time.unscaledTime < until) { Render(); yield return null; }
                     var current = viewer.Character.animator.GetCurrentAnimatorStateInfo(0);
+                    float end = directPlayback ? viewer.Controls.DirectNormalizedTime : current.normalizedTime;
                     var proof = new MotionProof { id = viewer.Motion.id, played = true, finiteGeometry = true,
-                        correctState = current.shortNameHash == Animator.StringToHash(viewer.Motion.clip.name),
-                        observedSeconds = (current.normalizedTime - start) * viewer.Motion.clip.length };
+                        correctState = directPlayback || current.shortNameHash == Animator.StringToHash(viewer.Motion.clip.name),
+                        observedSeconds = (end - start) * viewer.Motion.clip.length };
                     for (int b = 0; b < bones.Length; b++) proof.boneTravel = Mathf.Max(proof.boneTravel, Vector3.Distance(before[b], bones[b].position));
                     foreach (var skin in skins)
                     {
@@ -204,14 +208,16 @@ namespace HoShader.ZMD.Viewer.Tests
             report.manuallyLoopedClip = viewer.Motion.id;
             viewer.loop = true; viewer.SetSpeed(1f); viewer.Seek(.99f);
             bool sawActualStateWrap = false;
+            float previousRawTime = viewer.NormalizedTime;
             float wrapUntil = Time.unscaledTime + Mathf.Max(.35f, viewer.Motion.clip.length * .025f);
             while (Time.unscaledTime < wrapUntil)
             {
                 Render(); yield return null;
-                float rawTime = viewer.Character.animator.GetCurrentAnimatorStateInfo(0).normalizedTime;
-                // NormalizedTime itself repeats for the UI, even when an unlooped
-                // Animator is visually stuck at its end. Observe the actual state.
-                sawActualStateWrap |= rawTime >= 0f && rawTime < .5f;
+                float rawTime = viewer.Controls.UsesDirectTransformPlayback
+                    ? viewer.Controls.DirectNormalizedTime
+                    : viewer.Character.animator.GetCurrentAnimatorStateInfo(0).normalizedTime;
+                sawActualStateWrap |= rawTime < previousRawTime - .2f;
+                previousRawTime = rawTime;
             }
             report.nonLoopClipLooped = sawActualStateWrap && !viewer.Controls.paused
                 && viewer.loop && !viewer.Motion.clip.isLooping;
@@ -221,12 +227,16 @@ namespace HoShader.ZMD.Viewer.Tests
             viewer.Seek(.99f);
             viewer.document.enabled = false;
             bool sawWrapWithoutDocument = false;
+            previousRawTime = viewer.NormalizedTime;
             float documentDisabledUntil = Time.unscaledTime + Mathf.Max(.35f, viewer.Motion.clip.length * .025f);
             while (Time.unscaledTime < documentDisabledUntil)
             {
                 Render(); yield return null;
-                float rawTime = viewer.Character.animator.GetCurrentAnimatorStateInfo(0).normalizedTime;
-                sawWrapWithoutDocument |= !viewer.document.isActiveAndEnabled && rawTime >= 0f && rawTime < .5f;
+                float rawTime = viewer.Controls.UsesDirectTransformPlayback
+                    ? viewer.Controls.DirectNormalizedTime
+                    : viewer.Character.animator.GetCurrentAnimatorStateInfo(0).normalizedTime;
+                sawWrapWithoutDocument |= !viewer.document.isActiveAndEnabled && rawTime < previousRawTime - .2f;
+                previousRawTime = rawTime;
             }
             report.documentDisabledPlaybackLooped = sawWrapWithoutDocument && !viewer.Controls.paused
                 && viewer.loop && !viewer.Motion.clip.isLooping;

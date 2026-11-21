@@ -1,14 +1,14 @@
 # 当前状态与验证入口
 
-更新于 2026-11-19。角色渲染还原工作已暂停，当前在清理本地工程与整理文档。
+更新于 2026-11-21。莱万汀和伊冯已重新导入正式 Prefab，并完成唯一预览场景的动作回归。
 
 ## 环境与范围
 
 唯一预览工程为 `D:/Unity_Fork/HoShader/Tests~/ZMD_viewer/UnityProject`，
 场景为 `Assets/EndfieldPreview/EndministratorPreview.unity`。Unity 使用 `6000.3.15f1`，
 工程保存的 Windows API 为 D3D11。GPU 验证串行运行。
-唯一 Viewer Unity 工程内只保留 `Player` 构建和 `Maintenance` 报告；
-该工程的逐轮 Unity 输出已于 2026-11-19 清理。
+唯一 Viewer Unity 工程保留正式角色资产、当前导入与场景验证报告，以及 `Player` 和 `Maintenance` 输出。
+2026-11-19 之前的逐轮 Unity 输出已清理。
 六个退役 shader 试验工程的可恢复压缩包及清理回执见[工作区说明](../../docs/README.md)。
 
 ## 角色状态
@@ -17,8 +17,8 @@
 | --- | --- | --- |
 | 女管理员 | 历史 FBX 派生动作、材质与场景基线 | 原生动作、特效和连续物理仍有未完成项 |
 | 赛希 | 原生动作转换、材质、相机与 Feature 的历史验证记录 | 用当前源码和同姿态画面复核，作为后续角色对照 |
-| 莱万汀 | 用户已确认模型与贴图正确 | 恢复角色工作后检查动作方向、动作中的蒙皮表现和正式场景画面 |
-| 伊冯 | 用户已确认模型与贴图正确 | 恢复角色工作后检查脚步动作、动作中的蒙皮表现和正式场景画面 |
+| 莱万汀 | 23 个正式动作、13 个 Renderer、15 个材质、Generic Avatar | 原生特效、MC1、IK/LookAt、后处理和捕获灯光仍未接入 |
+| 伊冯 | 26 个正式动作、12 个 Renderer、14 个材质、Generic Avatar | 原生 root-motion、Timeline、MC1、IK/LookAt、特效和后处理仍未接入 |
 
 详细来源分别见[角色源库存](CharacterSourceInventory.md)、[莱万汀合同](LaevatainAssetContract.md)
 和[伊冯合同](YvonneAssetContract.md)。恢复时从实际 definition 读取动作清单。
@@ -30,10 +30,17 @@
 | 证据 | 覆盖范围 |
 | --- | --- |
 | `TestResults/Maintenance/scene-hierarchy.json` | Unity `6000.3.15f1` 保存重开检查通过；四个角色分组齐全，`remainingRoots` 为空 |
-| `TestResults/Player/player-build.json` | 保留的 Windows Player 构建记录；不是本次清理后的重建结果 |
+| `TestResults/LaevatainIntegration/formal-import.json` | 15 / 15 材质、13 Renderer、23 / 23 动作、NativeMeshStreams 通过 |
+| `TestResults/YvonneIntegration/formal-import.json` | 14 / 14 材质、12 Renderer、26 / 26 动作、NativeMeshStreams 通过 |
+| `TestResults/LaevatainIntegration/scene-setup.json` 和 `YvonneIntegration/scene-setup.json` | 两角色正式场景保存重开、独立相机和 material-preview actor 通过 |
+| `TestResults/YvonneIntegration/render-check.json` | 伊冯当前 14 个材质、26 个动作和 3 个实际渲染采样通过；92 个贴图槽已映射，4 个明确未支持槽和 1 个缺失源文件单独记录 |
+| `TestResults/ViewerActors/natural-animator.json` | 四角色共 97 个动作，2768 个 PlayerLoop 帧，Avatar、动作、相机隔离和状态保持通过 |
+| `TestResults/PlayerActors-20261121e/multi-actor-player.json` | 最新 Windows Player 四角色回归通过；D3D11、4 角色、97 个动作、2798 帧、独立相机、材质图像和状态保持通过 |
+| `TestResults/PlayerValidation-20261121d/viewer-validation.json` | 女管理员基线 Player 通过；24 个动作、UI、Generic loop、AO、DoF、Overlay、Role/Rim shadow 通过 |
+| `TestResults/Player/player-build.json` | 最新 Windows Player 构建成功；Unity `6000.3.15f1`，0 errors、4 warnings |
 
-逐轮导入、蒙皮和渲染报告已清理，不能再从这些本机路径复查。角色视觉结论恢复后仍须以当前源码、
-资产、姿态和实际图像共同验收；历史数字与测试范围摘要保留在
+静置姿态的材质槽和动作绑定已通过当前源码、资产和实际 Unity 场景检查。原生特效、物理、后处理和完整
+捕获帧 parity 仍须单独验收；历史数字与测试范围摘要保留在
 [2026-11-19 验证快照](Archive/2026-11/Validation-20261119.md)及[交付归档](Archive/2026-11/DeliveryValidation.md)。
 
 ## 复现 CLI
@@ -59,7 +66,6 @@ Unity 检查须先保存并关闭唯一工程与 Player。
 
 ## 待办
 
-- 复核莱万汀动作方向、伊冯脚步动作及两者动作中的蒙皮表现。
-- 使用唯一场景保存重开和同姿态渲染验证，确认角色显示与动作结果。
+- 为伊冯接入已解包的 root-motion、Timeline、MC1 和 FinalIK 数据，再单独验收依赖这些运行时输入的动作。
 - 特效、IK / LookAt、表情、连续物理和后处理差异按角色登记。
-- 角色导入相关本地改动仍待审；恢复角色任务后再结合实际结果决定是否提交。
+- 莱万汀和伊冯与原始捕获帧的逐像素 parity、原生特效时序、连续物理和捕获灯光仍未声称完成。

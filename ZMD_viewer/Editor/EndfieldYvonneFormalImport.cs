@@ -242,6 +242,11 @@ namespace HoShader.ZMD.Viewer.Editor
                 var nativePose = EndfieldHumanoidAvatarBuilder.CapturePose(actor);
                 string avatarPath = Root + "/YvonneFormalAvatar.asset";
                 if (AssetDatabase.LoadAssetAtPath<Avatar>(avatarPath) != null) AssetDatabase.DeleteAsset(avatarPath);
+                AssetDatabase.CreateAsset(avatar, avatarPath);
+                AssetDatabase.ImportAsset(avatarPath, ImportAssetOptions.ForceSynchronousImport);
+                avatar = AssetDatabase.LoadAssetAtPath<Avatar>(avatarPath);
+                if (avatar == null || !avatar.isValid || avatar.isHuman)
+                    throw new InvalidDataException("Yvonne Generic Avatar could not be persisted.");
                 report.avatarValid = avatar.isValid && !avatar.isHuman;
                 animator.avatar = avatar;
                 animator.runtimeAnimatorController = controller;
@@ -416,7 +421,11 @@ namespace HoShader.ZMD.Viewer.Editor
             MapFloat("_UseBumpMap", "_UseBumpMap", SourceFloat("_UseBumpMap", target.GetTexture("_BumpMap") != null ? 1 : 0));
             if (type != 3) SetFloat(target, "_UseSpecBumpMap", 0);
 
-            if (type == 0 || type == 2 || (type == 4 && source.name.IndexOf("brow", StringComparison.OrdinalIgnoreCase) >= 0))
+            // The source uses ShadowLutTex on body, cloth, hair and brow
+            // variants. The reconstructed shader exposes one fixed LUT slot
+            // and consumes it for every material family, so preserve the
+            // source gate whenever the texture is available.
+            if (target.GetTexture("_SkinShadowLUT") != null)
             {
                 bool skinLut = SourceFloat("_UseShadowLutTex") > .5f && target.GetTexture("_SkinShadowLUT") != null;
                 MapFloat("_UseShadowLutTex", "_SkinLutStrength", skinLut ? 1 : 0);
@@ -438,6 +447,18 @@ namespace HoShader.ZMD.Viewer.Editor
                 MapFloat("_UseBumpMap", "_UseBumpMap", SourceFloat("_UseBumpMap", target.GetTexture("_BumpMap") != null ? 1 : 0));
                 MapFloat("_UseSpecBumpMap", "_UseSpecBumpMap", SourceFloat("_UseSpecBumpMap", target.GetTexture("_BumpMap") != null ? 1 : 0));
                 MapFloat("_SpecBumpScale", "_SpecBumpScale", SourceFloat("_SpecBumpScale", 1));
+                // Hair's two native lobes are driven by authored source
+                // values. Leaving these at shader defaults makes Yvonne's
+                // hair visibly broader and dimmer than the source material.
+                MapFloat("_AnisotropyDirX", "_AnisotropyDirX", SourceFloat("_AnisotropyDirX"));
+                MapFloat("_AnisotropyValue", "_AnisotropyValue", SourceFloat("_AnisotropyValue", .45f));
+                MapFloat("_AnisotropyValue2", "_AnisotropyValue2", SourceFloat("_AnisotropyValue2", .43f));
+                MapFloat("_AnisotropyRange2", "_AnisotropyRange2", SourceFloat("_AnisotropyRange2", .6f));
+                MapFloat("_AnisotropyEdgeFade", "_AnisotropyEdgeFade", SourceFloat("_AnisotropyEdgeFade", 3));
+                MapFloat("_AnisotropyIntensity", "_AnisotropyIntensity",
+                    SourceFloat("_AnisotropyIntensity", 1) * SourceFloat("_Anisotropy", 1));
+                MapFloat("_HairBrowMaskThreshold", "_HairBrowMaskThreshold", SourceFloat("_HairBrowMaskThreshold", .5f));
+                MapFloat("_DrawUnderBrow", "_HairDrawUnderBrow", SourceFloat("_DrawUnderBrow"));
                 MapFloat("_StrokeOn", "_StrokeOn", SourceFloat("_StrokeOn"));
                 MapFloat("_SpecularLine", "_SpecularLine", SourceFloat("_SpecularLine"));
                 MapFloat("_UseLineMap", "_UseLineMap", SourceFloat("_UseLineMap", target.GetTexture("_HairLineMap") != null ? 1 : 0));
@@ -479,12 +500,7 @@ namespace HoShader.ZMD.Viewer.Editor
                 case "_BumpMap": case "_SplitNormalMap": case "_NormalMap": return "_BumpMap";
                 case "_DiffRampMap": case "_DiffuseRampTex": case "_RampTex": return "_DiffRampMap";
                 case "_SpecRampMap": case "_SpecularRampTex": case "_SpecRampTex": return "_SpecRampMap";
-                // The character shader only has a skin LUT slot. Cloth and
-                // hair ShadowLutTex inputs must remain auditable instead of
-                // overwriting their authored diffuse ramp.
-                case "_ShadowLutTex": return type == 0 || type == 2
-                    || (type == 4 && materialName.IndexOf("brow", StringComparison.OrdinalIgnoreCase) >= 0)
-                    ? "_SkinShadowLUT" : null;
+                case "_ShadowLutTex": return "_SkinShadowLUT";
                 case "_SDFLightmap": return "_SDFLightmap";
                 case "_SDFMask": return "_SDFMask";
                 case "_HighlightMap": return "_FaceLipMap";
@@ -536,8 +552,8 @@ namespace HoShader.ZMD.Viewer.Editor
             if (semantic.StartsWith("body_", StringComparison.OrdinalIgnoreCase)) return Find(materials, "M_actor_yvonne_body_01");
             if (semantic.StartsWith("brow_", StringComparison.OrdinalIgnoreCase)) return Find(materials, "M_actor_yvonne_brow_01");
             if (semantic.StartsWith("face_", StringComparison.OrdinalIgnoreCase)) return Find(materials, "M_actor_yvonne_face_01");
-            if (semantic.StartsWith("hair_", StringComparison.OrdinalIgnoreCase)
-                || semantic.StartsWith("hairt_", StringComparison.OrdinalIgnoreCase)) return Find(materials, "M_actor_yvonne_hair_01");
+            if (semantic.StartsWith("hairt_", StringComparison.OrdinalIgnoreCase)) return Find(materials, "M_actor_yvonne_hairt_01");
+            if (semantic.StartsWith("hair_", StringComparison.OrdinalIgnoreCase)) return Find(materials, "M_actor_yvonne_hair_01");
             if (semantic.StartsWith("iris_", StringComparison.OrdinalIgnoreCase)) return Find(materials, "M_actor_yvonne_iris_01");
             if (semantic.StartsWith("cloth_", StringComparison.OrdinalIgnoreCase)) return Find(materials, "M_actor_yvonne_" + semantic);
             return null;

@@ -246,6 +246,10 @@ namespace HoShader.ZMD.Viewer
         void Update()
         {
             if (Controls == null || !Controls.enabled) return;
+            // Keep the viewer-level loop toggle authoritative for Generic clips.
+            // Direct transform playback advances from EndfieldPreviewControls,
+            // so it must observe the same value before its PlayerLoop update.
+            Controls.loop = loop;
             // Playback belongs to the viewer, even while its UI document is disabled.
             if (Motion?.clip != null && !Controls.paused)
             {

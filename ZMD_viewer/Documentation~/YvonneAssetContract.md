@@ -36,9 +36,10 @@ The formal importer records every non-empty texture slot in its report. The
 verified aliases are `_NormalMap`/`_SplitNormalMap` -> `_BumpMap`,
 `_DiffuseRampTex`/`_RampTex` -> `_DiffRampMap`,
 `_SpecularRampTex`/`_SpecRampTex` -> `_SpecRampMap`, and
-`_MatCap`/`_MatcapTex` -> `_EyeMatcap`. `_ShadowLutTex` maps to the skin LUT
-for body, face, and the brow overlay family; cloth and hair LUTs remain explicitly unsupported
-because the fixed character shader has no equivalent slot. Missing files,
+`_MatCap`/`_MatcapTex` -> `_EyeMatcap`. `_ShadowLutTex` maps to the fixed
+`_SkinShadowLUT` slot for every family that supplies the source texture,
+including cloth and hair. The reconstructed shader consumes the slot through
+`_SkinLutStrength` for these material families. Missing files,
 unsupported slots, and successful mappings are serialized separately in
 `formal-import.json`.
 
