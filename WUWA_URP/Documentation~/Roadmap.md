@@ -27,7 +27,7 @@
 
 ## 下一条最小实验
 
-当前最小实验已落地为 `WuwaNativeRenderCheck.RunBoth`：对 fullbody/closeup 使用已导入静态 pose 和精确相机，导出每帧 7 组 Unity EXR/PNG 中间结果。`D:\\WUWA_unpack\\work\\viewer-validation\\p0-capture-comparison.json` 记录运行合同；`p0-reference-manifest.json` 记录 draw197 t1/t2/t6/t8 的资源 SHA256。原生主要快照是 JPEG，因此当前状态是 `approximate-only`，不是 lossless MRT parity。下一步先对 fullbody 的 normal、materialShadow、subsurface decode 和 base response 做注册/差异报告，再调 draw197 consumer；closeup 只在能确认对应 shader code 后进入 P1。
+`WuwaNativeRenderCheck.RunBoth` 已完成 fullbody/closeup 的固定静态 pose、相机和 7 组中间输出；每组同时保存线性 `RGBAFloat` EXR、PNG 和 `.linear.json` readback 摘要。`D:\\WUWA_unpack\\work\\viewer-validation\\p0-capture-comparison.json` 记录运行合同，`p0-reference-manifest.json` 记录 draw197 资源 SHA256。WWMI 审计确认这些 draw 没有 native EXR/PNG/float MRT，原生 `o0/o1/o2/o3/o5/o6` 主要是 JPEG，`o4` 是 DDS，因此当前仍是 `approximate-only`，不能升级为 lossless MRT parity。下一步是重新抓一帧并在 `d3dx.ini` 的 `analyse_options` 中显式启用 lossless RT/DDS 或 RenderDoc float readback；在此之前只推进有 ASM/CB 证据的局部 shader 修正，不按 JPEG 数字调色。closeup 继续保持独立 consumer 合同。
 
 ## 完成定义
 
