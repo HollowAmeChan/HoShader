@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "version": "dev",
+  "release_tag": "dev",
+  "release_name": "HoShader development build",
+  "repository": "HollowAmeChan/HoShader",
+  "channel": "dev",
+  "package_name": "com.hoshader.zmd-viewer",
+  "package_version": "0.1.0"
+}

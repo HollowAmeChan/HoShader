@@ -125,3 +125,5 @@ __pycache__/
 !/Tests~/ZZZ_URP/Runtime~/Validation/
 !/Tests~/ZZZ_URP/Runtime~/Validation.meta
 /Tests~/ZZZ_URP/UnityProject/
+# Local release installers
+/_dist/

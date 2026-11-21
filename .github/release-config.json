@@ -1,0 +1,32 @@
+{
+  "repository": "HollowAmeChan/HoShader",
+  "packages": [
+    {
+      "path": "Effect_BIRP"
+    },
+    {
+      "path": "Effect_URP"
+    },
+    {
+      "path": "Fur_URP"
+    },
+    {
+      "path": "Gem_BIRP"
+    },
+    {
+      "path": "Skin_URP_Commercial"
+    },
+    {
+      "path": "WUWA_URP"
+    },
+    {
+      "path": "ZMD_URP"
+    },
+    {
+      "path": "ZMD_viewer"
+    },
+    {
+      "path": "ZZZ_URP"
+    }
+  ]
+}
