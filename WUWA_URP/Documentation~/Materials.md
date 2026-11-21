@@ -18,7 +18,7 @@ Body 的 packed normal 是 XY + alpha roughness；RegionID 的低/高 nibble 由
 | Down | 5..5（当前不命中） | 0,0,0,.2,.5 | .15,.3,.3,.3,.5 | 2,2,2,2,2 |
 | Cloth | 5..5（当前不命中） | 0,0,0,.2,.5 | .2,.2,.2,.3,.5 | 2,1,2,2,2 |
 
-处理顺序是：底色/损伤与 dirty tint → packed normal/TBN → RegionID 和 PBR 参数 → toon shadow/spec → native MatCap/EnvBRDF → 区域 ramp → MRT2 subsurface、MRT3 surface、MRT1.z material shadow。MatCap 是 view-position/view-normal 投影并带 native mip/roughness，不是简单 additive normal map。
+处理顺序是：底色/损伤与 dirty tint → packed normal/TBN → RegionID 和 PBR 参数 → toon shadow/spec → native MatCap/EnvBRDF → 区域 ramp → MRT2 subsurface、MRT3 surface、MRT1.z material shadow。MatCap 是 view-position/view-normal 投影并带 native mip/roughness，不是简单 additive normal map。三种 Body 变体的 MatcapMaxMip 已按 captured preshader 的真实寄存器绑定，分别为 Up `cb4[120].y`、Down `cb4[112].z`、Cloth `cb4[137].x`，当前捕获值均为 5。此前读取了同一寄存器中的相邻常量 6，导致 MatCap LOD 偏移一档。
 
 ## Hair / Bangs
 

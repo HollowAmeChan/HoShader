@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
 using HoShader.WUWA.Viewer;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -29,12 +30,30 @@ public static class WuwaNativeRenderCheck
         public int vertices, submeshes;
         public CameraReport camera;
         public string[] images;
+        public string[] linearReports;
     }
     [Serializable] class Report
     {
         public bool passed;
         public string scope;
         public CaptureReport[] captures;
+    }
+
+    [Serializable] class LinearChannelReport
+    {
+        public string name;
+        public int finiteValues;
+        public float min, max;
+        public double mean;
+    }
+
+    [Serializable] class LinearReport
+    {
+        public string schema = "hoshader.wuwa.linear-render.v1";
+        public string name, colorSpace = "Linear", textureFormat = "RGBAFloat";
+        public int width, height;
+        public string rawSha256, exrPath;
+        public LinearChannelReport[] channels;
     }
 
     [MenuItem("HoShader/WUWA/Render P0 Capture Comparisons")]
@@ -105,10 +124,13 @@ public static class WuwaNativeRenderCheck
             binder.ApplyNow();
 
             var imagePaths = new List<string>();
+            var linearReports = new List<string>();
             for (int mode = 0; mode < IntermediateNames.Length; mode++)
             {
                 foreach (var material in clones) material.SetFloat("_RecoveredDebug", mode);
-                imagePaths.Add(Render(camera, "p0-" + (closeup ? "closeup" : "fullbody") + "-" + IntermediateNames[mode]));
+                var renderName = "p0-" + (closeup ? "closeup" : "fullbody") + "-" + IntermediateNames[mode];
+                imagePaths.Add(Render(camera, renderName));
+                linearReports.Add(Reports + "/" + renderName + ".linear.json");
             }
 
             var pose = WuwaCapturedPoseImport.ReadCamera(closeup);
@@ -119,7 +141,7 @@ public static class WuwaNativeRenderCheck
                 vertices = captureMesh.vertexCount,
                 submeshes = captureMesh.subMeshCount,
                 camera = new CameraReport { position = pose.position, forward = pose.forward, up = pose.up, fieldOfView = pose.fieldOfView, aspect = pose.aspect },
-                images = imagePaths.ToArray()
+                images = imagePaths.ToArray(), linearReports = linearReports.ToArray()
             };
         }
         finally
@@ -162,6 +184,7 @@ public static class WuwaNativeRenderCheck
                     throw new InvalidOperationException(name + " has non-finite GPU output at " + i);
             var exrPath = Reports + "/" + name + ".exr";
             File.WriteAllBytes(exrPath, pixels.EncodeToEXR(Texture2D.EXRFlags.CompressZIP));
+            WriteLinearReport(name, exrPath, pixels, data);
             var rgba = pixels.GetPixels();
             for (int i = 0; i < rgba.Length; i++) rgba[i] = rgba[i].gamma;
             var display = new Texture2D(Width, Height, TextureFormat.RGBA32, false) { name = name + " display" };
@@ -179,5 +202,41 @@ public static class WuwaNativeRenderCheck
             target.Release();
             UnityEngine.Object.DestroyImmediate(target);
         }
+    }
+
+    static void WriteLinearReport(string name, string exrPath, Texture2D pixels, Unity.Collections.NativeArray<float> data)
+    {
+        var raw = pixels.GetRawTextureData<byte>().ToArray();
+        var channels = new LinearChannelReport[4];
+        var labels = new[] { "r", "g", "b", "a" };
+        for (var channel = 0; channel < channels.Length; channel++)
+        {
+            var report = new LinearChannelReport { name = labels[channel], min = float.PositiveInfinity, max = float.NegativeInfinity };
+            double sum = 0;
+            for (var pixel = 0; pixel < pixels.width * pixels.height; pixel++)
+            {
+                var value = data[pixel * 4 + channel];
+                if (float.IsNaN(value) || float.IsInfinity(value)) continue;
+                report.finiteValues++;
+                report.min = Mathf.Min(report.min, value);
+                report.max = Mathf.Max(report.max, value);
+                sum += value;
+            }
+            report.mean = report.finiteValues == 0 ? 0 : sum / report.finiteValues;
+            if (report.finiteValues == 0) { report.min = 0; report.max = 0; }
+            channels[channel] = report;
+        }
+        string sha256;
+        using (var sha = SHA256.Create())
+            sha256 = BitConverter.ToString(sha.ComputeHash(raw)).Replace("-", "").ToLowerInvariant();
+        var path = Reports + "/" + name + ".linear.json";
+        File.WriteAllText(path, JsonUtility.ToJson(new LinearReport {
+            name = name,
+            width = pixels.width,
+            height = pixels.height,
+            rawSha256 = sha256,
+            exrPath = exrPath,
+            channels = channels
+        }, true));
     }
 }

@@ -317,6 +317,7 @@ def main() -> None:
             "candidate": dict(
                 artifact(candidate_path, "png-display-from-linear-exr"),
                 exr=artifact(candidate_path.with_suffix(".exr"), "exr-linear-ARGBFloat"),
+                linearReport=artifact(candidate_path.with_suffix(".linear.json"), "json-linear-ARGBFloat-summary"),
             ),
             "reference": dict(artifact(o3, "jpeg-lossy"), native= native_identity(o3)),
             "mask": dict(artifact(o1, "jpeg-lossy"), source="native MRT1 snapshot", pixels=int(mask.sum()), incrementalDeltaPixels=int(native_delta_mask(draw).sum()), native=native_identity(o1)),
