@@ -48,7 +48,12 @@ Batch 11 adds 8,192 native four-record vertex additional-light arithmetic cases,
 taking the total to 77,824 compute samples. Both production include entrypoints,
 conditional availability/domain diagnostics and sixteen independent binary
 sentinels pass. See [VertexAdditionalLighting](../Documentation~/VertexAdditionalLighting.md).
-Actual VS transport and native count/record/global producers remain unqualified.
+Batch 12 adds actual VS record evaluation/interpolation and complete Standard/
+Eye/Face Forward transport:288 result records/611,958 pixels, including18 final
+color comparisons against CPU per-vertex values fed into the established UV5
+consumer. Source/mask defaults and all seven saved color materials retain0.
+See [VertexAdditionalForward](../Documentation~/VertexAdditionalForward.md).
+Native count/record/global producers remain unqualified.
 It does not add Viewer controls or a Renderer Feature. Save and close the fixed ZZZ project before the batch run.
 The batch process uses D3D11 and disables optional CPU Burst compilation for that process; GPU shader evaluation remains enabled.
 Reports/images stay in `D:\ZZZ_unpack\work\material-validation`.

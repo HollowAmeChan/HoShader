@@ -61,6 +61,30 @@ Installed Blob 3665 uses comparison `Texture2DArray t0` (`_MainLightShadowmapTex
 
 The installed `StructuredBuffer t1` is named `_NapEntityGPUData`, declared as 32-float records and read for lighting-related terms. The captured compute-to-VS/PS buffer edge is real, but captured/native record equivalence, field meanings and update lifetime are unresolved. Reserving a value interface is sufficient now; no compute imitation is justified.
 
+### Vertex additional-light record production
+
+The installed Standard/Face/Eye VS consumes a float count at UnityNapCB byte32
+and at most four four-float4 records at bytes144..399. The selected Standard/Face
+global intensity is at byte3188; Eye uses byte3172. The count conversion and
+distance/angular/RGB arithmetic are separately documented in
+[VertexAdditionalLighting](VertexAdditionalLighting.md), and the explicit
+production VS value binding is described in
+[VertexAdditionalForward](VertexAdditionalForward.md). These offsets apply to
+the pinned installed programs only, not to the unknown-build captured layout.
+
+Native record creation, selected-light ordering, world/source-space agreement,
+object association, count updates, lifetime and global-intensity producer are
+still unavailable. Existing UV5 RGB and supplied four-record test values do
+not close those gaps. The new binding defaults to mode0 and all new provided/
+qualified masks default to0; a default count0 is never evidence that the source
+selected its no-light branch. A successful supplied record calculation must
+not upgrade the complete material's native additional-light qualification.
+
+This is an unresolved producer contract, not a conclusion that production
+necessarily requires a Renderer Feature. A future independently qualified
+asset/CPU producer may supply these local values without a Feature. Shared
+camera/buffer scheduling still needs its own evidence before implementation.
+
 ### Face and hair stencil
 
 Installed `FaceOutlineDeferred` has fixed ref/read/write 144/144/128 and front pass operation 2. The old value-only export showed `NapStencilShadowCaster` ref/read/write 0/128/0, but v6 state-name reflection proves its reference and write mask are property references `_StencilShadowStencilRef` / `_StencilShadowStencil`. Their serialized numeric zero is not a fixed disabled writer. Read mask 128 and front comparison/pass 8/0 are fixed; back comparison/pass 3/2 are also recorded. Capture draws 39, 42, 43, 44, 47, 51 and 52 use stencil refs 128, 144, 128, 144, 144, 132 and 148. Runtime property values, masks and matching passes still need qualification; neither the pass name nor a placeholder numeric field establishes the executed writer.

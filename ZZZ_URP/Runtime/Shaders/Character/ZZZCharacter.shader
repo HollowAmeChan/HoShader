@@ -158,6 +158,30 @@ Shader "HoShader/ZZZ/URP/Character"
         [HideInInspector] _ZZZEyeFogRow185 ("Eye Raw Fog Row185", Vector) = (0,0,0,0)
         [HideInInspector] _ZZZEyeFogRow186 ("Eye Raw Fog Row186", Vector) = (0,0,0,0)
 
+        [Header(ExplicitVertexAdditionalValues)]
+        [Enum(SuppliedMeshStream,0,SuppliedLightRecords,1)] _ZZZVertexAdditionalSourceMode ("Vertex Additional Source", Float) = 0
+        [HideInInspector] _ZZZVertexAdditionalProvidedMask ("Vertex Additional Provided Groups", Float) = 0
+        [HideInInspector] _ZZZVertexAdditionalQualifiedMask ("Vertex Additional Qualified Native Groups", Float) = 0
+        _ZZZVertexAdditionalCount ("Native Additional Float Count", Float) = 0
+        _ZZZVertexAdditionalGlobalIntensity ("Native Global Additional Intensity", Float) = 0
+        [IntRange] _ZZZVertexAdditionalValueDebug ("Vertex Additional: 0 Final 1 Source Status 2 RGB and Required", Range(0,2)) = 0
+        [HideInInspector] _ZZZVertexAdditionalLight0Position ("Additional Light 0 Position", Vector) = (0,0,0,0)
+        [HideInInspector] _ZZZVertexAdditionalLight0AngularVector ("Additional Light 0 Angular Vector", Vector) = (0,0,0,0)
+        [HideInInspector] _ZZZVertexAdditionalLight0DistanceAngular ("Additional Light 0 Distance Angular", Vector) = (0,0,0,0)
+        [HideInInspector] _ZZZVertexAdditionalLight0Color ("Additional Light 0 RGB", Vector) = (0,0,0,0)
+        [HideInInspector] _ZZZVertexAdditionalLight1Position ("Additional Light 1 Position", Vector) = (0,0,0,0)
+        [HideInInspector] _ZZZVertexAdditionalLight1AngularVector ("Additional Light 1 Angular Vector", Vector) = (0,0,0,0)
+        [HideInInspector] _ZZZVertexAdditionalLight1DistanceAngular ("Additional Light 1 Distance Angular", Vector) = (0,0,0,0)
+        [HideInInspector] _ZZZVertexAdditionalLight1Color ("Additional Light 1 RGB", Vector) = (0,0,0,0)
+        [HideInInspector] _ZZZVertexAdditionalLight2Position ("Additional Light 2 Position", Vector) = (0,0,0,0)
+        [HideInInspector] _ZZZVertexAdditionalLight2AngularVector ("Additional Light 2 Angular Vector", Vector) = (0,0,0,0)
+        [HideInInspector] _ZZZVertexAdditionalLight2DistanceAngular ("Additional Light 2 Distance Angular", Vector) = (0,0,0,0)
+        [HideInInspector] _ZZZVertexAdditionalLight2Color ("Additional Light 2 RGB", Vector) = (0,0,0,0)
+        [HideInInspector] _ZZZVertexAdditionalLight3Position ("Additional Light 3 Position", Vector) = (0,0,0,0)
+        [HideInInspector] _ZZZVertexAdditionalLight3AngularVector ("Additional Light 3 Angular Vector", Vector) = (0,0,0,0)
+        [HideInInspector] _ZZZVertexAdditionalLight3DistanceAngular ("Additional Light 3 Distance Angular", Vector) = (0,0,0,0)
+        [HideInInspector] _ZZZVertexAdditionalLight3Color ("Additional Light 3 RGB", Vector) = (0,0,0,0)
+
         [Header(ExplicitMatCapStageValues)]
         [Enum(CompletePostColor,0,SuppliedMatCapStage,1)] _ZZZMatCapValueMode ("Standard Upstream Color Source", Float) = 0
         [HideInInspector] _ZZZMatCapProvidedMask ("MatCap Stage Provided Groups", Float) = 0
@@ -381,6 +405,12 @@ Shader "HoShader/ZZZ/URP/Character"
             float4 _ZZZFaceHeadRow0, _ZZZFaceHeadRow1, _ZZZFaceHeadRow2, _ZZZFaceMiddlePosition;
             float4 _OutlineColor, _OutlineColor2, _OutlineColor3;
             float _NoseLineHoriDisp, _NoseLineLkDnDisp;
+            float _ZZZVertexAdditionalSourceMode, _ZZZVertexAdditionalProvidedMask, _ZZZVertexAdditionalQualifiedMask;
+            float _ZZZVertexAdditionalCount, _ZZZVertexAdditionalGlobalIntensity, _ZZZVertexAdditionalValueDebug;
+            float4 _ZZZVertexAdditionalLight0Position, _ZZZVertexAdditionalLight0AngularVector, _ZZZVertexAdditionalLight0DistanceAngular, _ZZZVertexAdditionalLight0Color;
+            float4 _ZZZVertexAdditionalLight1Position, _ZZZVertexAdditionalLight1AngularVector, _ZZZVertexAdditionalLight1DistanceAngular, _ZZZVertexAdditionalLight1Color;
+            float4 _ZZZVertexAdditionalLight2Position, _ZZZVertexAdditionalLight2AngularVector, _ZZZVertexAdditionalLight2DistanceAngular, _ZZZVertexAdditionalLight2Color;
+            float4 _ZZZVertexAdditionalLight3Position, _ZZZVertexAdditionalLight3AngularVector, _ZZZVertexAdditionalLight3DistanceAngular, _ZZZVertexAdditionalLight3Color;
             float _ZZZMatCapValueMode, _ZZZMatCapProvidedMask, _ZZZMatCapQualifiedMask, _ZZZMatCapValueDebug;
             float _ZZZMatCapVariantEnabled, _ZZZMatCapGlobalEnable, _ZZZMatCapIgnoreTimeScale;
             float _ZZZMatCapTimeA, _ZZZMatCapTimeB;
@@ -398,6 +428,8 @@ Shader "HoShader/ZZZ/URP/Character"
         #include "Includes/ZZZEyeMaterialBindings.hlsl"
         #define ZZZ_FACE_BINDINGS_MATERIAL_UNIFORMS
         #include "Includes/ZZZFaceMaterialBindings.hlsl"
+        #define ZZZ_VERTEX_ADDITIONAL_BINDINGS_MATERIAL_UNIFORMS
+        #include "Includes/ZZZVertexAdditionalMaterialBindings.hlsl"
 
         // Shared preview surface policy, not a claim of native pass/blend-state parity.
         // Non-Standard callers prepare the ST-transformed UV in their vertex stage.
@@ -507,12 +539,12 @@ Shader "HoShader/ZZZ/URP/Character"
                 float2 uv : TEXCOORD3;
                 float4 color : TEXCOORD4;
                 float4 shadowCoord : TEXCOORD5;
-                half fogFactor : TEXCOORD6;
+                float4 fogAdditionalState : TEXCOORD6; // Original half fog, missing, unqualified, invalid.
                 float2 uv3 : TEXCOORD7;
                 float3 bitangentWS : TEXCOORD8;
                 float4 eyeLookup : TEXCOORD9;
                 float3 standardControls : TEXCOORD10;
-                float3 suppliedAdditionalLight : TEXCOORD11;
+                float4 suppliedAdditionalLight : TEXCOORD11; // RGB and required input-group mask.
                 float4 eyeRouting : TEXCOORD12;
                 float3 eyeReceiverValidity : TEXCOORD13;
                 float4 faceRegionView : TEXCOORD14; // VS decoded region, VS camera-minus-position.
@@ -532,9 +564,13 @@ Shader "HoShader/ZZZ/URP/Character"
                 output.uv3 = input.uv3;
                 output.color = input.color;
                 output.shadowCoord = TransformWorldToShadowCoord(position.positionWS);
-                output.fogFactor = ComputeFogFactor(position.positionCS.z);
+                half fogFactor = ComputeFogFactor(position.positionCS.z);
+                output.fogAdditionalState = float4(fogFactor, 0.0, 0.0, 0.0);
                 output.standardControls = ZZZReadStandardVertexControls(input.color);
-                output.suppliedAdditionalLight = input.suppliedAdditionalLight;
+                ZZZVertexAdditionalVertexBindings additional = ZZZReadVertexAdditionalBindings(position.positionWS,
+                    input.suppliedAdditionalLight);
+                output.suppliedAdditionalLight = additional.colorRequired;
+                output.fogAdditionalState.yzw = additional.failureState;
                 if (_ZZZEyeInputs > 0.5 && _ZZZEyeValueMode != 0.0)
                 {
                     ZZZEyeVertexBindings eye = ZZZReadEyeVertexBindings(input.color, input.uv, input.uv3,
@@ -564,6 +600,10 @@ Shader "HoShader/ZZZ/URP/Character"
 
             float4 CharacterFragment(Varyings input, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : SV_Target
             {
+                if (_ZZZVertexAdditionalValueDebug > 0.5 && _ZZZVertexAdditionalValueDebug < 1.5)
+                    return float4(_ZZZVertexAdditionalSourceMode, round(input.fogAdditionalState.y),
+                        round(input.fogAdditionalState.z), input.fogAdditionalState.w > 0.0 ? 128.0 : 0.0);
+                if (_ZZZVertexAdditionalValueDebug > 1.5) return input.suppliedAdditionalLight;
                 if (_ZZZFaceEyeInputs > 0.5 && _ZZZEyeInputs <= 0.5 && _ZZZFaceValueMode != 0.0)
                 {
                     // Supplied Face returns before every candidate vertex tint,
@@ -611,8 +651,13 @@ Shader "HoShader/ZZZ/URP/Character"
                     supplied.interpolatedView = input.faceRegionView.yzw;
                     supplied.positionWS = input.positionWS;
                     supplied.cameraPosition = GetCameraPositionWS();
-                    supplied.interpolatedAdditionalLight = input.suppliedAdditionalLight;
-                    ZZZFaceBoundResult evaluated = ZZZBindAndEvaluateFace(supplied);
+                    supplied.interpolatedAdditionalLight = input.suppliedAdditionalLight.xyz;
+                    ZZZFaceCompositionSources faceSources = ZZZReadFaceCompositionSources(supplied);
+                    uint faceQualified = (uint)_ZZZFaceQualifiedMask;
+                    ZZZApplyVertexAdditionalAvailability(input.fogAdditionalState.yzw, ZZZ_FACE_ADDITIONAL_AVAILABLE,
+                        faceSources.availableMask, faceQualified);
+                    ZZZFaceBoundResult evaluated = ZZZEvaluateFaceBoundValues(supplied,
+                        ZZZReadFaceMaterialInputs(supplied), faceSources, _ZZZFaceValueMode, faceQualified);
                     if (_ZZZFaceValueDebug > 0.5 && _ZZZFaceValueDebug < 1.5)
                         return float4((float)evaluated.missingSupplied, (float)evaluated.unqualifiedNative,
                             (float)evaluated.evaluatedSupplied, (float)evaluated.material.missingInputs);
@@ -675,8 +720,13 @@ Shader "HoShader/ZZZ/URP/Character"
                     supplied.interpolatedNormal = input.normalWS;
                     supplied.positionWS = input.positionWS;
                     supplied.cameraPosition = GetCameraPositionWS();
-                    supplied.interpolatedAdditionalLight = input.suppliedAdditionalLight;
-                    ZZZEyeBoundResult evaluated = ZZZBindAndEvaluateEye(supplied);
+                    supplied.interpolatedAdditionalLight = input.suppliedAdditionalLight.xyz;
+                    ZZZEyeCompositionSources eyeSources = ZZZReadEyeCompositionSources(supplied);
+                    uint eyeQualified = (uint)_ZZZEyeQualifiedMask;
+                    ZZZApplyVertexAdditionalAvailability(input.fogAdditionalState.yzw, ZZZ_EYE_ADDITIONAL_AVAILABLE,
+                        eyeSources.availableMask, eyeQualified);
+                    ZZZEyeBoundResult evaluated = ZZZEvaluateEyeBoundValues(supplied,
+                        ZZZReadEyeMaterialInputs(supplied), eyeSources, _ZZZEyeValueMode, eyeQualified);
                     if (_ZZZEyeValueDebug > 0.5 && _ZZZEyeValueDebug < 1.5)
                         return float4((float)evaluated.missingSupplied, (float)evaluated.unqualifiedNative,
                             (float)evaluated.evaluatedSupplied, (float)evaluated.material.missingInputs);
@@ -783,7 +833,7 @@ Shader "HoShader/ZZZ/URP/Character"
                     supplied.packed = nativePacked;
                     supplied.diffuseBias = ZZZStandardDiffuseBias(nativeLight);
                     supplied.interpolatedControls = input.standardControls;
-                    supplied.interpolatedAdditionalLight = input.suppliedAdditionalLight;
+                    supplied.interpolatedAdditionalLight = input.suppliedAdditionalLight.xyz;
                     ZZZStandardSourceBindings standardSources = ZZZReadStandardSourceBindings();
                     // Asset-local Standard mode1 depends on the separately
                     // declared native MatCap-off state. Old complete-map base
@@ -877,6 +927,8 @@ Shader "HoShader/ZZZ/URP/Character"
                         if (_ZZZStandardValueDebug < 4.5) return float4(selected.emission, 1);
                         return _OverrideColor;
                     }
+                    ZZZApplyVertexAdditionalAvailability(input.fogAdditionalState.yzw, ZZZ_STANDARD_ADDITIONAL_AVAILABLE,
+                        standardSources.providedMask, standardSources.qualifiedMask);
                     ZZZStandardBoundResult evaluated = ZZZEvaluateStandardBoundValues(supplied,
                         ZZZReadStandardRegionBindings(nativePacked.region), ZZZReadStandardSharedBindings(), standardSources);
                     bool hair = _ZZZStandardHairInputs > 0.5;
@@ -946,7 +998,7 @@ Shader "HoShader/ZZZ/URP/Character"
                     color = lerp(color, color * matcap, saturate(_MatCapStrength));
                 #endif
 
-                color = MixFog(color, input.fogFactor);
+                color = MixFog(color, (half)input.fogAdditionalState.x);
                 if (_ZZZEyeInputs > 0.5) return float4(color * alpha, alpha);
                 return half4(color, alpha);
             }
