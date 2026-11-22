@@ -25,6 +25,26 @@ Run `EndfieldYvonneFormalImport.RefreshMaterials` in the existing Viewer
 project after staging. The saved-material report is
 `TestResults/YvonneIntegration/formal-import.materials.json`.
 
+### Capture 2 rendering
+
+The October 3D showcase capture (031414) draws the eye-white and iris
+shadow layers at 93 and 94 with stencil references 4 and 20. Their raw
+queues are -1, which resolves to 2900 in the source Overlay shader. Draws
+95 and 96 draw the hair shadow PreDepth and multiply at queue 2910. HairT
+follows at queue 2985. The Viewer D3D11 scene verifies three multiply
+draws, one PreDepth draw, and one iris stencil draw. In the frontal
+inspection view the three layers change 368, 806, and 2839 HDR pixels
+respectively. An opaque foreground suppresses their contributions.
+
+The same capture supplies CP0-16, directional and environment values,
+the shared CharInfo reflection cube, and nine binned punctual light
+records. The material preview publishes those inputs on Yvonne's
+renderers and uses the captured Head_Local, Spine1, and Pelvis reference
+frames. The Viewer's active camera and current skinning supply geometry.
+The verified preview uses the Rim visibility override while role and
+Rim caster parity remain open. Render evidence is recorded locally in
+`TestResults/material-yvonne-overlay-lighting-gpu.log`.
+
 The source records use these shader families:
 
 | Family | Records | Resolved source inputs |

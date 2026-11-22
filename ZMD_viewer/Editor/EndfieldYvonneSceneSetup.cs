@@ -2,11 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
 using HoShader.ZMD.Tests;
 using HoShader.ZMD.Viewer;
+using HoShader.ZMDURP.Universal;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 using UnityEngine.Rendering.Universal;
 using Object = UnityEngine.Object;
@@ -25,6 +28,12 @@ namespace HoShader.ZMD.Viewer.Editor
         const string CharacterId = "chr_0017_yvonne";
         const string ReportPath = "TestResults/YvonneIntegration/scene-setup.json";
 
+        // The two masks share a mesh and must keep the source renderer slot order.
+        static readonly string[] OverlayNames =
+        {
+            "M_eyewhiteshadow_common_01", "M_eyeshadow_common_02", "M_hairshadow_common_03"
+        };
+
         [Serializable] sealed class Report
         {
             public string schema = "zmd-yvonne-scene-setup-v1";
@@ -35,6 +44,141 @@ namespace HoShader.ZMD.Viewer.Editor
 
         [MenuItem("HoShader/Endfield Viewer/Register Yvonne material preview")]
         public static void SetupMenu() => SetupBatch();
+
+        public static void InstallCapturedOverlayBatch()
+        {
+            try
+            {
+                string capture = Environment.GetEnvironmentVariable("ENDFIELD_YVONNE_OVERLAY_CAPTURE");
+                if (string.IsNullOrWhiteSpace(capture))
+                    throw new InvalidDataException("Set ENDFIELD_YVONNE_OVERLAY_CAPTURE to the audited Yvonne capture 2 directory.");
+                const string evidence = "Yvonne capture 2, draws 93-96. Original fog PS b1 and directional VS b3.";
+                byte[] pool = File.ReadAllBytes(Path.Combine(capture, "deduped", "eb1b06f3.buf"));
+                byte[] globals = ReadCapturedWindow(pool, 4128, 208, "6e154f9053fde70f0dce017f1db28eea1a62c75206418369ee7a5fabfe88a964");
+                byte[] direction = ReadCapturedWindow(pool, 1360, 2064, "ccbdd90db1737c100099b298b6fa4b903b564eab9bdbaa34b9563501c8f79231");
+                if (BitConverter.ToSingle(globals, 83 * 16 + 8) > 0)
+                    throw new InvalidDataException("The capture requires a volumetric scattering texture.");
+
+                var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+                var viewer = Object.FindFirstObjectByType<EndfieldViewerController>();
+                var entry = viewer?.characters?.SingleOrDefault(actor => actor?.definition?.characterId == CharacterId);
+                var camera = entry?.controls?.previewCamera;
+                if (camera == null || entry.root == null)
+                    throw new InvalidDataException("Yvonne and her preview camera are required in the saved Viewer scene.");
+                var renderers = entry.root.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+                var helpers = renderers.Where(renderer =>
+                    renderer.sharedMaterials.Any(material => material != null && OverlayNames.Contains(material.name))).ToArray();
+                var eye = helpers.Single(renderer => renderer.sharedMaterials.Length == 2);
+                var hair = helpers.Single(renderer => renderer.sharedMaterials.Length == 1);
+                var materials = eye.sharedMaterials.Concat(hair.sharedMaterials).ToArray();
+                if (!materials.Select(material => material.name).SequenceEqual(OverlayNames)
+                    || materials.Any(material => material.FindPass("EndfieldOverlay") < 0
+                        || material.FindPass("EndfieldOverlayPreDepth") < 0))
+                    throw new InvalidDataException("Yvonne overlay material order or shader passes differ from the source.");
+                for (int i = 0; i < 2; i++)
+                    if (materials[i].GetTexture("_BaseMap")?.name != "T_actor_common_eyeshadow_0" + (i + 1) + "_M")
+                        throw new InvalidDataException("Yvonne overlay mask differs from the source at slot " + i);
+
+                var receiver = camera.GetComponent<EndfieldCharacterReceiver>() ?? camera.gameObject.AddComponent<EndfieldCharacterReceiver>();
+                receiver.subject = entry.root.transform;
+                receiver.generateReceivers = true;
+                receiver.enabled = true;
+
+                var overlay = camera.GetComponent<EndfieldCharacterOverlay>() ?? camera.gameObject.AddComponent<EndfieldCharacterOverlay>();
+                overlay.subject = entry.root.transform;
+                overlay.sourceDirectionalLightX = BitConverter.ToSingle(direction, 0);
+                overlay.opaqueOcclusionTolerance = .0001f;
+                overlay.SetFogContract(globals, entry.root.transform.localToWorldMatrix * Matrix4x4.Scale(new Vector3(-1, 1, -1)),
+                    evidence + " Live Viewer camera and receiver geometry.");
+                overlay.visualEnabled = true;
+                overlay.enabled = true;
+                camera.allowMSAA = false;
+
+                for (int i = 0; i < materials.Length; i++)
+                {
+                    var material = materials[i];
+                    material.SetFloat("_OverlayStencilRef", i == 1 ? 20 : 4);
+                    material.SetFloat("_ShadowAngleRange", i == 1 ? .0001f : 0);
+                    material.renderQueue = i == 2 ? 2910 : -1;
+                    ConfigureNativeOverlayMaterial(material);
+                    EditorUtility.SetDirty(material);
+                }
+                foreach (var helper in helpers)
+                {
+                    helper.shadowCastingMode = ShadowCastingMode.Off;
+                    helper.receiveShadows = false;
+                    PrefabUtility.RecordPrefabInstancePropertyModifications(helper);
+                }
+                PrefabUtility.RecordPrefabInstancePropertyModifications(camera);
+                string overlayEvidence = "Eye and hair Overlay use " + evidence;
+                if (!(entry.renderContractEvidence ?? "").Contains(overlayEvidence))
+                    entry.renderContractEvidence = (entry.renderContractEvidence + " " + overlayEvidence).Trim();
+                EditorUtility.SetDirty(viewer);
+                EditorSceneManager.MarkSceneDirty(scene);
+                if (!EditorSceneManager.SaveScene(scene))
+                    throw new InvalidOperationException("Could not save Yvonne's camera configuration.");
+                AssetDatabase.SaveAssets();
+                Debug.Log("ZMD_YVONNE_OVERLAY_INSTALLED 2 eye layers, 1 hair layer.");
+                if (Application.isBatchMode) EditorApplication.Exit(0);
+            }
+            catch (Exception error)
+            {
+                Debug.LogException(error);
+                if (Application.isBatchMode) EditorApplication.Exit(1);
+                else throw;
+            }
+        }
+
+        public static void ApplyCapturedLighting(EndfieldViewerCharacter entry, string captureDirectory)
+        {
+            if (entry?.definition?.characterId != CharacterId || entry.root == null || entry.controls?.previewCamera == null)
+                throw new ArgumentException("The saved Yvonne actor and its preview camera are required.", nameof(entry));
+            var camera = entry.controls.previewCamera;
+            var overlay = camera.GetComponent<EndfieldCharacterOverlay>();
+            if (overlay == null)
+                throw new InvalidDataException("Install Yvonne's Overlay before publishing her captured lighting.");
+            var pool = File.ReadAllBytes(Path.Combine(captureDirectory, "deduped", "eb1b06f3.buf"));
+            var globals = ReadCapturedWindow(pool, 4128, 208, "6e154f9053fde70f0dce017f1db28eea1a62c75206418369ee7a5fabfe88a964");
+            Matrix4x4 sourceToPreview = EndfieldYvonneCapturedLighting.CreateSourceToPreview(entry.root.transform);
+            EndfieldYvonneCapturedLighting.Configure(entry.root, camera, sourceToPreview, captureDirectory);
+            overlay.SetFogContract(globals, sourceToPreview, overlay.sourceFogEvidence);
+            EditorUtility.SetDirty(overlay);
+        }
+
+        static byte[] ReadCapturedWindow(byte[] pool, int first, int count, string expected)
+        {
+            var bytes = new byte[count * 16];
+            Buffer.BlockCopy(pool, first * 16, bytes, 0, bytes.Length);
+            using var sha = SHA256.Create();
+            if (!string.Equals(BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-", ""), expected, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException("Yvonne overlay capture window failed SHA-256 verification.");
+            return bytes;
+        }
+
+        internal static void ConfigureNativeOverlayMaterial(Material material)
+        {
+            material.SetFloat("_OverlayNative", 1);
+            material.SetFloat("_Surface", 1);
+            material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            material.SetFloat("_RenderStateMode", 1);
+            material.SetFloat("_SrcBlend", (float)BlendMode.Zero);
+            material.SetFloat("_DstBlend", (float)BlendMode.SrcColor);
+            material.SetFloat("_AlphaSrcBlend", (float)BlendMode.One);
+            material.SetFloat("_AlphaDstBlend", (float)BlendMode.One);
+            material.SetFloat("_ZWrite", 0);
+            material.SetFloat("_ZTest", (float)CompareFunction.LessEqual);
+            material.SetFloat("_Cull", (float)CullMode.Back);
+            for (int index = 0; index < material.passCount; index++)
+            {
+                string pass = material.GetPassName(index);
+                string lightMode = material.shader.FindPassTagValue(index, new ShaderTagId("LightMode")).name;
+                bool enabled = pass == "EndfieldOverlay"
+                    || pass == "EndfieldOverlayPreDepth" && material.GetFloat("_EnablePreDepthPass") > .5f;
+                material.SetShaderPassEnabled(pass, enabled);
+                if (!string.IsNullOrEmpty(lightMode) && lightMode != pass)
+                    material.SetShaderPassEnabled(lightMode, enabled);
+            }
+        }
 
         public static void SetupBatch()
         {

@@ -68,7 +68,7 @@ namespace HoShader.ZMDURP.Universal
             var source = renderingData.cameraData.camera?.GetComponent<EndfieldCharacterOverlay>();
             if(source != null && source.isActiveAndEnabled && source.visualEnabled) renderer.EnqueuePass(pass);
         }
-        struct Draw { public SkinnedMeshRenderer renderer; public Material material; public int submesh, main, pre; public bool iris; }
+        struct Draw { public SkinnedMeshRenderer renderer; public Material material; public int submesh, main, pre, order; public bool iris; }
         sealed class ReceiverData { public Draw[] draws; }
         sealed class OverlayData
         {
@@ -128,13 +128,22 @@ namespace HoShader.ZMDURP.Universal
                         else if(material.GetFloat("_MaterialType")>4.5f && material.GetFloat("_OverlayNative")>.5f)
                         {
                             int main=material.FindPass("EndfieldOverlay"),pre=material.FindPass("EndfieldOverlayPreDepth");
-                            if(main<0 || pre<0)continue;
+                            if(main<0 || pre<0 || !material.GetShaderPassEnabled("EndfieldOverlay"))continue;
                             overlays.Add(new Draw{renderer=renderer,material=material,submesh=mesh,main=main,
-                                pre=material.GetFloat("_EnablePreDepthPass")>.5f?pre:-1,iris=material.GetFloat("_OverlayStencilRef")>10});
+                                pre=material.GetFloat("_EnablePreDepthPass")>.5f
+                                    && material.GetShaderPassEnabled("EndfieldOverlayPreDepth")?pre:-1,
+                                iris=material.GetFloat("_OverlayStencilRef")>10,order=overlays.Count});
                         }
                     }
                 }
-                overlays.Sort((a,b)=>a.material.renderQueue.CompareTo(b.material.renderQueue));
+                // An unset source queue resolves to the original Overlay shader's Transparent-100.
+                overlays.Sort((a,b)=>
+                {
+                    int queueA=a.material.rawRenderQueue<0?2900:a.material.renderQueue;
+                    int queueB=b.material.rawRenderQueue<0?2900:b.material.renderQueue;
+                    int queues=queueA.CompareTo(queueB);
+                    return queues!=0?queues:a.order.CompareTo(b.order);
+                });
                 if(receivers.Count==0 || overlays.Count==0) { Fail("No eligible opaque receiver or enabled native Overlay helper.");return; }
                 var depth=graph.CreateTexture(new TextureDesc(width,height){name="Endfield Overlay private D32S8",
                     format=GraphicsFormat.D32_SFloat_S8_UInt,msaaSamples=MSAASamples.None,clearBuffer=true});

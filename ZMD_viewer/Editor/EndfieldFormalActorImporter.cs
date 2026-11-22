@@ -422,6 +422,8 @@ namespace HoShader.ZMD.Viewer.Editor
         void ApplyMaterial(MaterialRecord source, Material target, Report report,
             IReadOnlyDictionary<string, Texture2D> originalTextures, SourceRenderState renderState)
         {
+            bool retainYvonneLighting = useYvonneAliases && target.HasProperty("_NativeIllumination")
+                && target.GetFloat("_NativeIllumination") > .5f;
             // Reimports start from shader defaults so removed source values do
             // not survive in a previously saved material asset.
             var defaults = new Material(target.shader);
@@ -433,7 +435,7 @@ namespace HoShader.ZMD.Viewer.Editor
             SetFloat(target, "_MaterialType", type);
             SetFloat(target, "_IsFace", type == 2 ? 1 : 0);
             SetFloat(target, "_IsSkin", type == 0 || type == 2 ? 1 : 0);
-            SetFloat(target, "_NativeIllumination", 0);
+            SetFloat(target, "_NativeIllumination", retainYvonneLighting && type < 5 ? 1 : 0);
             SetFloat(target, "_OverlayNative", 0);
             SetFloat(target, "_ReceiveShadows", type == 5 ? 0 : 1);
 
@@ -633,7 +635,6 @@ namespace HoShader.ZMD.Viewer.Editor
             MapFloat("_ZWrite", "_ZWrite", SourceFloat("_ZWrite", 1));
             MapFloat("_ZTest", "_ZTest", SourceFloat("_ZTest", 4));
             MapFloat("_UseGrayAsAlpha", "_UseGrayAsAlpha", SourceFloat("_UseGrayAsAlpha"));
-            MapFloat("_OverlayDisableDrawUnderHair", "_OverlayDisableDrawUnderHair", SourceFloat("_OverlayDisableDrawUnderHair"));
             MapFloat("_EnablePreDepthPass", "_EnablePreDepthPass", SourceFloat("_EnablePreDepthPass"));
             SetKeyword(target, "_SURFACE_TYPE_TRANSPARENT", transparentSurface);
             SetFloat(target, "_RenderStateMode", 1);
@@ -642,7 +643,6 @@ namespace HoShader.ZMD.Viewer.Editor
             target.renderQueue = renderState != null && renderState.renderQueue >= 0
                 ? renderState.renderQueue
                 : baseQueue + Mathf.RoundToInt(queueOffset);
-            mappedProperties.Add(source.name + ":render queue -> " + target.renderQueue);
 
             bool packedRequested = SourceFeature("_METALLICSPECGLOSSMAP", "_UseMetallicGlossMap");
             bool packed = packedRequested && target.GetTexture("_PackedMap") != null;
@@ -759,9 +759,17 @@ namespace HoShader.ZMD.Viewer.Editor
                 missingFeatureInputs.Add(source.name + ":_SDFLIGHTMAP requires _SDFLightmap");
             if (type == 5)
             {
+                MapFloat("_ShadowOverIris", "_OverlayStencilRef", SourceFloat("_ShadowOverIris", 4));
+                MapFloat("_ShadowAngleRange", "_ShadowAngleRange", SourceFloat("_ShadowAngleRange"));
                 bool overlayDisableDrawUnderHair = SourceFeature("DISABLE_DRAW_UNDER_HAIR", "_DisableDrawUnderHair");
                 MapFloat("DISABLE_DRAW_UNDER_HAIR", "_OverlayDisableDrawUnderHair", overlayDisableDrawUnderHair ? 1 : 0);
+                if (useYvonneAliases)
+                {
+                    target.renderQueue = renderState?.renderQueue ?? -1;
+                    EndfieldYvonneSceneSetup.ConfigureNativeOverlayMaterial(target);
+                }
             }
+            mappedProperties.Add(source.name + ":render queue -> " + target.rawRenderQueue);
             report.mappedMaterialProperties = mappedProperties.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
             report.unmappedMaterialMappings = unmappedProperties.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
             report.sourceKeywordMismatches = keywordMismatches.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
