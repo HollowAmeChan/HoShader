@@ -27,6 +27,8 @@ namespace HoShader.ZMD.Viewer.Editor
         const string SourceModel = Root + "/model.fbx";
         const string MaterialPropertiesPath = Root + "/material_properties.json";
         const string TargetMaterials = Root + "/Materials";
+        const string ConvertedMotionRoot = Root + "/ConvertedMotions";
+        const string NativeRestPosePath = Root + "/NativeRestPose.json";
         const string SourceTextures = Root + "/SourceTextures";
         const string MotionRoot = Root + "/RawMotions";
         const string NativeStreamsManifest = Root + "/NativeMeshStreams/native-mesh-streams.json";
@@ -48,6 +50,10 @@ namespace HoShader.ZMD.Viewer.Editor
             public int sourceMaterialCount, targetMaterialCount, rendererCount, slotCount;
             public int nativeStreamMeshCount;
             public int boundMotionCount, totalMotionCount, missingMotionBindings;
+            public int convertedMotionCount;
+            public bool nativeRestPoseApplied;
+            public string nativeRestPoseSource;
+            public string motionBasis = "C=diag(-1,1,-1); missing Transform channels use native rest values when they differ from the imported actor rest pose.";
             public string[] missingFiles = Array.Empty<string>();
             public string[] sourceMaterialNames = Array.Empty<string>();
             public string[] targetMaterialPaths = Array.Empty<string>();
@@ -166,14 +172,22 @@ namespace HoShader.ZMD.Viewer.Editor
                 report.totalMotionCount = motionEntries.Count;
                 report.boundMotionCount = motionEntries.Count(entry => entry.IsPlayable);
                 if (report.boundMotionCount < 12) throw new InvalidDataException("Fewer than 12 Laevatain motions bind to the complete body hierarchy; no formal profile was published.");
+                var nativeRestPose = AssetDatabase.LoadAssetAtPath<TextAsset>(NativeRestPosePath);
+                if (nativeRestPose == null)
+                    throw new InvalidDataException("Laevatain requires the native rest-pose sidecar at " + NativeRestPosePath + ".");
+                report.nativeRestPoseApplied = true;
+                report.nativeRestPoseSource = NativeRestPosePath;
+                PublishConvertedMotions(animator.gameObject, motionEntries, report, nativeRestPose);
 
                 var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
                 if (controller == null) controller = AnimatorController.CreateAnimatorControllerAtPath(ControllerPath);
                 var machine = controller.layers[0].stateMachine;
                 foreach (var entry in motionEntries.Where(entry => entry.clip != null && entry.IsPlayable))
                 {
-                    var state = machine.states.FirstOrDefault(s => s.state.name == entry.clip.name).state;
+                    var state = machine.states.FirstOrDefault(s => s.state.name == entry.clip.name
+                        || s.state.motion == entry.clip).state;
                     if (state == null) state = machine.AddState(entry.clip.name);
+                    state.name = entry.clip.name;
                     state.motion = entry.clip; state.writeDefaultValues = true;
                     if (entry.id == "A_actor_laevat_ui_overview_loop") machine.defaultState = state;
                 }
@@ -224,7 +238,7 @@ namespace HoShader.ZMD.Viewer.Editor
                 AssetDatabase.SaveAssets();
                 report.passed = report.sourceModelImported && report.workspaceContractValid && report.shaderAvailable
                     && report.materialsPublished && report.prefabPublished && report.profilePublished && report.controllerPublished
-                    && report.nativeStreamsRestored
+                    && report.nativeStreamsRestored && report.nativeRestPoseApplied
                     && report.boundMotionCount >= 12;
             }
             catch (Exception error) { report.error = error.ToString(); Debug.LogException(error); }
@@ -510,6 +524,25 @@ namespace HoShader.ZMD.Viewer.Editor
             }
             report.motionBindingFailures = failures.ToArray();
             return entries;
+        }
+
+        static void PublishConvertedMotions(GameObject motionRoot, List<EndfieldMotionEntry> entries,
+            Report report, TextAsset nativeRestPose)
+        {
+            int publishedCount = 0;
+            foreach (EndfieldMotionEntry entry in entries.Where(candidate => candidate.IsPlayable))
+            {
+                string path = ConvertedMotionRoot + "/" + Path.GetFileNameWithoutExtension(entry.source) + ".anim";
+                entry.clip = EndfieldAnimationBasisAdapter.PublishWithRest(entry.clip, path,
+                    nativeRestPose, "chr_0016_laevat", motionRoot);
+                entry.provenance += "; converted source TRS to imported actor basis";
+                entry.bindingStatus += "; converted to imported-space animation basis";
+                publishedCount++;
+            }
+            AssetDatabase.SaveAssets();
+            report.convertedMotionCount = publishedCount;
+            if (publishedCount != report.boundMotionCount)
+                throw new InvalidDataException("Converted Laevatain motion count differs from bound source count.");
         }
 
         static bool IsOptionalMotionPath(string path)

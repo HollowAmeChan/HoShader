@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [ValidateSet('Open','Configure','Motions','BuildPlayer','Validate','CheckPlayer','CheckActors','CheckEffects','InspectorAudit','Capabilities')]
+    [ValidateSet('Open','Configure','Motions','BuildPlayer','Validate','CheckPlayer','CheckActors','CheckEffects','InspectorAudit','SkinningAudit','SyncMotionControllers','Capabilities')]
     [string]$Action='Open',
     [string]$Unity='C:\Program Files\Unity\Hub\Editor\6000.3.15f1\Editor\Unity.exe',
     [string]$Output='',
@@ -24,8 +24,9 @@ $stamp=Get-Date -Format 'yyyyMMdd-HHmmss-fff'
 if(!$Output){$Output=Join-Path $project ('TestResults\Viewer-'+$Action+'-'+$stamp)}
 $Output=[IO.Path]::GetFullPath($Output)
 
-function Invoke-Editor([string]$Method,[string]$Log){
+function Invoke-Editor([string]$Method,[string]$Log,[string[]]$ExtraArguments=@()){
     $arguments=@('-batchmode','-projectPath',('"'+$project+'"'),'-executeMethod',$Method,'-logFile',('"'+$Log+'"'))
+    $arguments += $ExtraArguments
     $p=Start-Process -FilePath $Unity -ArgumentList $arguments -WorkingDirectory $project -WindowStyle Hidden -PassThru -Wait
     if($p.ExitCode -ne 0){throw "Unity method failed ($($p.ExitCode)); inspect $Log"}
 }
@@ -54,6 +55,30 @@ if($Action -eq 'Motions'){
 if($Action -eq 'InspectorAudit'){
     Sync-ValidationSources
     Invoke-Editor 'HoShader.ZMD.Viewer.Tests.Editor.EndfieldViewerInspectorAudit.Run' ($Output+'.log')
+    exit
+}
+if($Action -eq 'SkinningAudit'){
+    Sync-ValidationSources
+    if(Test-Path -LiteralPath $Output){throw "Use a fresh audit output directory: $Output"}
+    $extra=@('-zmdPoseOutput',('"'+$Output+'"'),'-zmdPoseRepair','0')
+    Invoke-Editor 'HoShader.ZMD.Viewer.Tests.Editor.EndfieldNativePoseChecks.RunAll' ($Output+'.log') $extra
+    $summary=Join-Path $Output 'summary.json'
+    if(!(Test-Path -LiteralPath $summary)){throw "Skinning audit summary is missing: $summary"}
+    $result=Get-Content -LiteralPath $summary -Raw|ConvertFrom-Json
+    if(@($result.actors).Count -ne 10 -or @($result.actors|Where-Object {$_.error -or !$_.formalSkinning.valid}).Count -gt 0){throw "Skinning audit failed; inspect $summary"}
+    Write-Output "Animation/skinning audit passed: $summary"
+    exit
+}
+if($Action -eq 'SyncMotionControllers'){
+    Sync-ValidationSources
+    $report=Join-Path $Output 'controller-sync.json'
+    if(Test-Path -LiteralPath $Output){throw "Use a fresh controller-sync output directory: $Output"}
+    $extra=@('-zmdControllerSyncOutput',('"'+$report+'"'))
+    Invoke-Editor 'HoShader.ZMD.Viewer.Tests.Editor.EndfieldNativePoseChecks.SynchronizeAllControllers' ($Output+'.log') $extra
+    if(!(Test-Path -LiteralPath $report)){throw "Controller-sync report is missing: $report"}
+    $result=Get-Content -LiteralPath $report -Raw|ConvertFrom-Json
+    if(!$result.passed -or @($result.actors).Count -ne 10){throw "Controller sync failed; inspect $report"}
+    Write-Output "Animator controllers synchronized: $report"
     exit
 }
 if($Action -eq 'Capabilities'){

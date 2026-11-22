@@ -1,6 +1,6 @@
 # 当前状态与验证入口
 
-更新于 2026-11-22。唯一预览场景现有 12 个角色，共 240 个动作通过 D3D11 Windows Player 自然播放、蒙皮和渲染检查，零错误、零运行警告。余烬、洛茜、秋栗和诀另有逐角色 Editor 检查报告。
+更新于 2026-11-22。唯一预览场景的 12 个角色、238 条当前可播放动作通过 Unity Editor Play Mode 的自然 Animator 播放和单相机渲染检查，暂停与继续状态保留通过。十个非基准角色另有逐动作姿态采样及源 FBX 蒙皮数据对照，结果见[动画与蒙皮专项审计](AnimationSkinningAudit.md)。
 
 ## 环境与范围
 
@@ -18,7 +18,7 @@
 | 女管理员 | 历史 FBX 派生动作、材质与场景基线 | 原生动作、特效和连续物理仍有未完成项 |
 | 赛希 | 原生动作转换、材质、相机与 Feature 的历史验证记录 | 用当前源码和同姿态画面复核，作为后续角色对照 |
 | 莱万汀 | 23 个正式动作、13 个 Renderer、15 个材质、Generic Avatar | 原生特效、MC1、IK/LookAt、后处理和捕获灯光仍未接入 |
-| 伊冯 | 26 个正式动作、12 个 Renderer、14 个材质、Generic Avatar | 原生 root-motion、Timeline、MC1、IK/LookAt、特效和后处理仍未接入 |
+| 伊冯 | 24 个可播 UI 动作、12 个 Renderer、14 个材质、Generic Avatar | 两条使用 Humanoid 肌肉曲线的非 UI 放松动作待烘焙；root-motion、Timeline、MC1、IK/LookAt、特效和后处理仍未接入 |
 | 佩丽卡 | 19 个正式动作、12 个 Renderer、14 个原始材质槽、38 张原始 GPU 贴图 | 捕获机位和灯光、Overlay/HairT 合成、角色及 Rim 阴影、AO/DoF、MC1、IK、特效待接入 |
 | 艾尔黛拉 | 18 个发布动作、15 个原生网格、18 个原始材质槽、65 张 GPU 贴图 | 两个 Funnel Point 配件动作保留源文件但未发布；fur 着色、相机和灯光、Overlay、角色及 Rim 阴影、AO/DoF、MC1、IK、特效待接入 |
 | 洁尔佩塔 | 20 个发布动作、10 个原生网格、14 个原始材质槽、39 张 GPU 贴图 | 8 个独立 VFX 材质槽未映射；VFX 挂接和时序、fur 差异、相机/灯光、Overlay、阴影、AO/DoF、MC1 和 IK 待接入 |
@@ -62,7 +62,7 @@
 
 诀的 `overview_to_weapon_01` 在验收采样区间内，源 `Root/Bip001` 旋转约 176°，角色 `Root` 保持恒定。发辫和武器挂点的源曲线解释了全骨架采样中的大位移。原游戏同一时段的画面仍待对照。
 
-静置姿态的材质槽和动作绑定已通过当前源码、资产和实际 Unity 场景检查。原生特效、物理、后处理和完整
+静置姿态的材质槽和动作绑定已通过当前源码、资产和实际 Unity 场景检查。YvonneIntegration 的导入报告记录转换前的 26 条动作；当前 Generic Viewer 过滤两条需要 Humanoid 烘焙的动作，改以 24 条作为可播放基准。原生特效、物理、后处理和完整
 捕获帧 parity 仍须单独验收；历史数字与测试范围摘要保留在
 [2026-11-19 验证快照](Archive/2026-11/Validation-20261119.md)及[交付归档](Archive/2026-11/DeliveryValidation.md)。
 

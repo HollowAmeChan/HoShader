@@ -26,6 +26,7 @@ namespace HoShader.ZMD.Viewer.Editor
         string MotionManifestPath => Root + "/motion-manifest.json";
         string TextureRoot => Root + "/" + textureDirectory;
         string TargetRoot => Root + "/Materials";
+        string ConvertedMotionRoot => Root + "/ConvertedMotions";
         string NativeStreamsManifest => Root + "/NativeMeshStreams/native-mesh-streams.json";
         string RendererSlotsManifest => Root + "/renderer-material-slots.json";
         string NativeMeshes => Root + "/Meshes";
@@ -132,6 +133,10 @@ namespace HoShader.ZMD.Viewer.Editor
             public int nativeStreamMeshCount, originalTextureCount;
             public EndfieldOriginalMeshStreams.Result[] nativeMeshStreamResults = Array.Empty<EndfieldOriginalMeshStreams.Result>();
             public int boundMotionCount, totalMotionCount, optionalMotionBindingCount;
+            public int convertedMotionCount;
+            public string motionBasis = "C=diag(-1,1,-1); animation translation x/z and quaternion x/z are converted to match the imported actor basis.";
+            public string[] convertedMotionAssets = Array.Empty<string>();
+            public string[] motionsRequiringHumanoidBake = Array.Empty<string>();
             public string[] missingFiles = Array.Empty<string>();
             public string[] unmatchedMaterialSlots = Array.Empty<string>();
             public string[] motionBindingFailures = Array.Empty<string>();
@@ -250,10 +255,14 @@ namespace HoShader.ZMD.Viewer.Editor
                 report.boundMotionCount = entries.Count(e => e.IsPlayable);
                 if (report.boundMotionCount == 0 || (!useYvonneAliases && report.motionBindingFailures.Length != 0))
                     throw new InvalidDataException("Staged motion bindings are incomplete: " + string.Join(", ", report.motionBindingFailures));
+                PublishConvertedMotions(entries, report);
 
                 var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
                 if (controller == null) controller = AnimatorController.CreateAnimatorControllerAtPath(ControllerPath);
                 var machine = controller.layers[0].stateMachine;
+                foreach (var previous in machine.states.Where(state => state.state.motion != null
+                    && report.motionsRequiringHumanoidBake.Any(id => state.state.motion.name == id || state.state.motion.name == id + "_UnityBasis")))
+                    machine.RemoveState(previous.state);
                 if (!useYvonneAliases)
                 {
                     var publishedClips = new HashSet<Motion>(entries.Where(entry => entry.IsPlayable).Select(entry => entry.clip));
@@ -262,13 +271,15 @@ namespace HoShader.ZMD.Viewer.Editor
                 }
                 foreach (var entry in entries.Where(e => e.IsPlayable))
                 {
-                    var state = machine.states.FirstOrDefault(s => s.state.name == entry.clip.name).state;
+                    var state = machine.states.FirstOrDefault(s => s.state.name == entry.clip.name
+                        || s.state.motion == entry.clip).state;
                     if (state == null) state = machine.AddState(entry.clip.name);
+                    state.name = entry.clip.name;
                     state.motion = entry.clip;
                     state.writeDefaultValues = true;
                 }
-                var defaultEntry = entries.FirstOrDefault(e => e.id.IndexOf("overview_start_loop", StringComparison.OrdinalIgnoreCase) >= 0)
-                    ?? entries.FirstOrDefault(e => e.loop);
+                var defaultEntry = entries.FirstOrDefault(e => e.IsPlayable && e.id.IndexOf("overview_start_loop", StringComparison.OrdinalIgnoreCase) >= 0)
+                    ?? entries.FirstOrDefault(e => e.IsPlayable && e.loop);
                 if (defaultEntry != null)
                 {
                     var state = machine.states.FirstOrDefault(s => s.state.name == defaultEntry.clip.name).state;
@@ -723,6 +734,7 @@ namespace HoShader.ZMD.Viewer.Editor
             var paths = new HashSet<string>(actor.GetComponentsInChildren<Transform>(true).Select(t => AnimationUtility.CalculateTransformPath(t, actor.transform)), StringComparer.Ordinal);
             var entries = new List<EndfieldMotionEntry>();
             var failures = new List<string>();
+            var requiresHumanoidBake = new List<string>();
             var optionalMissing = new HashSet<string>(StringComparer.Ordinal);
             foreach (var staged in document.motions)
             {
@@ -730,6 +742,13 @@ namespace HoShader.ZMD.Viewer.Editor
                 string assetPath = Root + "/" + staged.asset.Replace('\\', '/').TrimStart('/');
                 var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(assetPath);
                 if (clip == null) { failures.Add(assetPath + ": import failed"); continue; }
+                // These alternate Yvonne relax clips store the body in Animator muscle curves.
+                if (useYvonneAliases && RequiresYvonneHumanoidBake(staged.name))
+                {
+                    requiresHumanoidBake.Add(staged.name);
+                    entries.Add(new EndfieldMotionEntry { id = staged.name, source = assetPath, bindingStatus = "requires Humanoid-to-Transform bake" });
+                    continue;
+                }
                 string[] missing = AnimationUtility.GetCurveBindings(clip)
                     .Where(b => b.type == typeof(Transform) && !paths.Contains(b.path))
                     .Select(b => b.path).Distinct().ToArray();
@@ -747,9 +766,31 @@ namespace HoShader.ZMD.Viewer.Editor
                 entries.Add(new EndfieldMotionEntry { id = staged.name, displayName = DisplayName(staged.name), category = Category(staged.name), source = assetPath, provenance = "Local staged original " + assetName + " animation", bindingStatus = status, clip = valid ? clip : null, loop = IsLoop(staged.name) });
             }
             report.motionBindingFailures = failures.ToArray();
+            report.motionsRequiringHumanoidBake = requiresHumanoidBake.ToArray();
             report.optionalMotionBindingPaths = optionalMissing.OrderBy(path => path, StringComparer.Ordinal).ToArray();
             report.optionalMotionBindingCount = report.optionalMotionBindingPaths.Length;
             return entries;
+        }
+
+        static bool RequiresYvonneHumanoidBake(string motionId) =>
+            motionId == "A_actor_yvonne_relax_loop" || motionId == "A_actor_yvonne_relax_sp_02";
+
+        void PublishConvertedMotions(List<EndfieldMotionEntry> entries, Report report)
+        {
+            var published = new List<string>();
+            foreach (EndfieldMotionEntry entry in entries.Where(candidate => candidate.IsPlayable))
+            {
+                string path = ConvertedMotionRoot + "/" + SafeName(entry.clip.name) + ".anim";
+                entry.clip = EndfieldAnimationBasisAdapter.Publish(entry.clip, path);
+                entry.provenance += "; converted source TRS to imported actor basis";
+                entry.bindingStatus += "; converted to imported-space animation basis";
+                published.Add(AssetDatabase.GetAssetPath(entry.clip));
+            }
+            AssetDatabase.SaveAssets();
+            report.convertedMotionCount = published.Count;
+            report.convertedMotionAssets = published.ToArray();
+            if (published.Count != report.boundMotionCount)
+                throw new InvalidDataException("Converted motion count differs from the playable source motion count.");
         }
         static bool IsOptionalMotionPath(string path)
         {

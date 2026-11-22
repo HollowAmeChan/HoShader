@@ -75,7 +75,6 @@ namespace HoShader.ZMD.Tests
             if (animator == null) animator = GetComponentInChildren<Animator>();
             if (cameraTarget == null && animator != null) cameraTarget = animator.transform;
             if (keyLight != null) lightYaw = keyLight.transform.eulerAngles.y;
-            CaptureDirectRestPose();
             CaptureInitialCamera();
             SetVisorVisible(visorVisible);
             initialized = true;
@@ -324,14 +323,14 @@ namespace HoShader.ZMD.Tests
             if (!UsesDirectTransformPlayback || clips == null || selectedClip < 0 || selectedClip >= clips.Length) return;
             var clip = clips[selectedClip];
             if (clip == null) return;
+            if (directPlaybackRoot != animator.transform) CaptureDirectRestPose();
             RestoreDirectRestPose();
-            clip.SampleAnimation(directPlaybackRoot != null ? directPlaybackRoot.gameObject : animator.gameObject,
+            clip.SampleAnimation(directPlaybackRoot.gameObject,
                 Mathf.Clamp(directTime, 0f, Mathf.Max(0f, clip.length - .0001f)));
         }
 
         void CaptureDirectRestPose()
         {
-            if (!UsesDirectTransformPlayback) return;
             directPlaybackRoot = animator.transform;
             directPoseTransforms = directPlaybackRoot.GetComponentsInChildren<Transform>(true);
             directPosePositions = new Vector3[directPoseTransforms.Length];
