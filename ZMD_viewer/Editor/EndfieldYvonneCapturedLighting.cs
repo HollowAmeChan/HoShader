@@ -76,6 +76,10 @@ namespace HoShader.ZMD.Viewer.Editor
                 && !material.name.StartsWith("M_fx_", StringComparison.Ordinal)).Distinct().ToArray();
             if (materials.Length != 10)
                 throw new InvalidDataException("All ten Yvonne surface materials, including HairT, must use the formal Character shader.");
+            var cloth03 = meshes.Single(mesh => mesh.name == "S_actor_yvonne_cloth_03_lod0");
+            var cloth03Material = cloth03.sharedMaterials.Single();
+            if (enableCapturedShadows && !cloth03Material.HasProperty("_AtlasCasterDitherAlpha"))
+                throw new InvalidDataException("Yvonne Cloth03 requires the captured dithered atlas caster path.");
 
             var cubemap = AssetDatabase.LoadAssetAtPath<Cubemap>(CubemapPath);
             if (cubemap == null || cubemap.width != 128 || cubemap.mipmapCount != 8 || cubemap.format != TextureFormat.BC6H)
@@ -153,13 +157,15 @@ namespace HoShader.ZMD.Viewer.Editor
                 receiver.enabled = true;
                 EditorUtility.SetDirty(receiver);
                 var occlusion = GetOrAdd<EndfieldCharacterShadow>(camera.gameObject);
-                occlusion.SetCapturedRoleContract(shadow, sourceToPreview, CaptureEvidence + "; current Viewer caster geometry.");
-                occlusion.SetCapturedPunctualContract(RimVisibilitySlice, rimShadow, CaptureEvidence + "; Hair79 PS t2, index 3, native record 944, current Viewer caster geometry.");
+                occlusion.SetCapturedRoleContract(shadow, sourceToPreview, CaptureEvidence + "; body casters from draws 15–23. Widget omitted.");
+                occlusion.SetCapturedPunctualContract(RimVisibilitySlice, rimShadow, CaptureEvidence + "; Hair79 PS t2, index 3, native record 944. Body casters from draws 26–34. Widget and second proxy omitted.");
                 occlusion.subject = actor.transform;
                 occlusion.punctualPublisher = punctual;
                 occlusion.enableRoleShadows = true;
                 occlusion.enablePunctualShadows = true;
-                occlusion.punctualExcludedCasters = Array.Empty<Renderer>();
+                occlusion.excludedCasterMaterials = materials.Where(material => material.name == "M_actor_yvonne_iris_01"
+                    || material.name == "M_actor_yvonne_hairt_01").ToArray();
+                occlusion.punctualExcludedCasters = new Renderer[] { cloth03 };
                 occlusion.excludeConfiguredCastersForDiagnostics = false;
                 occlusion.enabled = true;
                 EditorUtility.SetDirty(occlusion);
@@ -168,6 +174,11 @@ namespace HoShader.ZMD.Viewer.Editor
             {
                 oldOcclusion.enabled = false;
                 EditorUtility.SetDirty(oldOcclusion);
+            }
+            if (cloth03Material.HasProperty("_AtlasCasterDitherAlpha"))
+            {
+                cloth03Material.SetFloat("_AtlasCasterDitherAlpha", enableCapturedShadows ? 1 : 0);
+                EditorUtility.SetDirty(cloth03Material);
             }
 
             foreach (var material in materials)

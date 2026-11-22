@@ -31,6 +31,8 @@ namespace HoShader.ZMDURP.Universal
         }
         [SerializeField] CapturedPunctualContract[] capturedPunctualContracts=Array.Empty<CapturedPunctualContract>();
         public Renderer[] punctualExcludedCasters=Array.Empty<Renderer>();
+        [Tooltip("Material slots absent from the captured role and punctual caster sets.")]
+        public Material[] excludedCasterMaterials = Array.Empty<Material>();
 
         public void SetCapturedPunctualContract(int stableSlice,byte[] exact96Record,string evidence)
         {
@@ -106,6 +108,7 @@ namespace HoShader.ZMDURP.Universal
             { reason = "The captured role0 matrix/bias/light contract has not been configured."; return false; }
             var draws = new List<Draw>(); var hairT = new List<Draw>();
             var excluded = new HashSet<Renderer>(diagnosticExcludedCasters ?? Array.Empty<Renderer>());
+            var excludedMaterials = new HashSet<Material>(excludedCasterMaterials ?? Array.Empty<Material>());
             foreach (var renderer in subject.GetComponentsInChildren<SkinnedMeshRenderer>(true))
             {
                 if (!renderer.enabled || !renderer.gameObject.activeInHierarchy || renderer.sharedMesh == null || renderer.sharedMesh.subMeshCount==0
@@ -123,6 +126,7 @@ namespace HoShader.ZMDURP.Universal
                     if (material.GetFloat("_MaterialType") > 2.5f && material.GetFloat("_MaterialType") < 3.5f
                         && material.GetFloat("_Surface") > .5f && hairTPass >= 0) hairT.Add(draw);
                     if (casterPass < 0 || !material.GetShaderPassEnabled("ShadowCaster") || !material.GetShaderPassEnabled("SHADOWCASTER")
+                        || excludedMaterials.Contains(material)
                         || excludeConfiguredCastersForDiagnostics && excluded.Contains(renderer)) continue;
                     draws.Add(draw);
                 }

@@ -41,9 +41,19 @@ the shared CharInfo reflection cube, and nine binned punctual light
 records. The material preview publishes those inputs on Yvonne's
 renderers and uses the captured Head_Local, Spine1, and Pelvis reference
 frames. The Viewer's active camera and current skinning supply geometry.
-The verified preview uses the Rim visibility override while role and
-Rim caster parity remain open. Render evidence is recorded locally in
+Render evidence is recorded locally in
 `TestResults/material-yvonne-overlay-lighting-gpu.log`.
+
+The original project also verifies capture 2's body caster selection
+and projections. Cloth03 uses the stochastic alpha caster for the role
+atlas and is excluded from the Rim atlas at native light index 3,
+shadow record 944. The two atlases execute eight and seven body slots
+respectively, with one HairT receiver and one resolved Rim light.
+The GPU check records 14391 changed HDR pixels in
+`TestResults/material-yvonne-captured-body-shadow-gpu.log`. Replaying
+the captured widget and the two auxiliary spot instances shows their
+projected geometry misses all atlas sample centers in capture 2.
+Capture 3 has a visible widget and requires its own material check.
 
 Cloth03 ForwardLit program `9c7e7b7df24d3228` adds a punctual
 clear-coat lobe to Default, Ramp and Spec local lights. The original

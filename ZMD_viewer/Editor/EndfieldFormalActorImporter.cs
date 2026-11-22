@@ -424,6 +424,8 @@ namespace HoShader.ZMD.Viewer.Editor
         {
             bool retainYvonneLighting = useYvonneAliases && target.HasProperty("_NativeIllumination")
                 && target.GetFloat("_NativeIllumination") > .5f;
+            bool retainDitheredCaster = useYvonneAliases && source.name == "M_actor_yvonne_cloth_03"
+                && target.HasProperty("_AtlasCasterDitherAlpha") && target.GetFloat("_AtlasCasterDitherAlpha") > .5f;
             // Reimports start from shader defaults so removed source values do
             // not survive in a previously saved material asset.
             var defaults = new Material(target.shader);
@@ -436,6 +438,7 @@ namespace HoShader.ZMD.Viewer.Editor
             SetFloat(target, "_IsFace", type == 2 ? 1 : 0);
             SetFloat(target, "_IsSkin", type == 0 || type == 2 ? 1 : 0);
             SetFloat(target, "_NativeIllumination", retainYvonneLighting && type < 5 ? 1 : 0);
+            SetFloat(target, "_AtlasCasterDitherAlpha", retainDitheredCaster ? 1 : 0);
             SetFloat(target, "_OverlayNative", 0);
             SetFloat(target, "_ReceiveShadows", type == 5 ? 0 : 1);
 

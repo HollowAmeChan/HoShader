@@ -129,7 +129,7 @@ namespace HoShader.ZMD.Viewer.Editor
             }
         }
 
-        public static void ApplyCapturedLighting(EndfieldViewerCharacter entry, string captureDirectory)
+        public static void ApplyCapturedLighting(EndfieldViewerCharacter entry, string captureDirectory, bool enableCapturedShadows = false)
         {
             if (entry?.definition?.characterId != CharacterId || entry.root == null || entry.controls?.previewCamera == null)
                 throw new ArgumentException("The saved Yvonne actor and its preview camera are required.", nameof(entry));
@@ -140,7 +140,7 @@ namespace HoShader.ZMD.Viewer.Editor
             var pool = File.ReadAllBytes(Path.Combine(captureDirectory, "deduped", "eb1b06f3.buf"));
             var globals = ReadCapturedWindow(pool, 4128, 208, "6e154f9053fde70f0dce017f1db28eea1a62c75206418369ee7a5fabfe88a964");
             Matrix4x4 sourceToPreview = EndfieldYvonneCapturedLighting.CreateSourceToPreview(entry.root.transform);
-            EndfieldYvonneCapturedLighting.Configure(entry.root, camera, sourceToPreview, captureDirectory);
+            EndfieldYvonneCapturedLighting.Configure(entry.root, camera, sourceToPreview, captureDirectory, enableCapturedShadows);
             overlay.SetFogContract(globals, sourceToPreview, overlay.sourceFogEvidence);
             EditorUtility.SetDirty(overlay);
         }

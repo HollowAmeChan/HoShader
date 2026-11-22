@@ -83,6 +83,7 @@ CBUFFER_START(UnityPerMaterial)
     half _OutlineColorBrightness, _OutlineColorSaturation;
     half _ExternalSelfShadow, _ExternalScreenRim, _ExternalHairShadow, _ExternalGI;
     half _AlphaClip, _Cutoff, _Cull, _Surface, _SrcBlend, _DstBlend, _ZWrite, _DebugMode;
+    float _AtlasCasterDitherAlpha;
 CBUFFER_END
 // Every supported Character family uses source surface sampling. Runtime
 // publishers still control whether a native mip-bias override is available.

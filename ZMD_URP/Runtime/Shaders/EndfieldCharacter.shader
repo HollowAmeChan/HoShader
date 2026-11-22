@@ -151,6 +151,7 @@ Shader "HoShader/Endfield/URP/Character"
         _ExternalGI("External GI Weight", Range(0,1)) = 0
         [ToggleUI] _AlphaClip("Alpha Clip", Float) = 0
         _Cutoff("Alpha Cutoff", Range(0,1)) = 0.5
+        [HideInInspector] _AtlasCasterDitherAlpha("Atlas Caster Dither Alpha", Float) = 0
         [Enum(UnityEngine.Rendering.CullMode)] _Cull("Cull", Float) = 2
         [Enum(Opaque,0,Transparent,1)] _Surface("Surface", Float) = 0
         [Enum(SurfacePreset,0,Explicit,1)] _RenderStateMode("Render State Mode", Float) = 0
@@ -241,7 +242,7 @@ Shader "HoShader/Endfield/URP/Character"
             Cull Off ZWrite On ZTest LEqual ColorMask 0
             HLSLPROGRAM
             #pragma vertex EndfieldCharacterAtlasVertex
-            #pragma fragment EndfieldDepthFragment
+            #pragma fragment EndfieldCharacterAtlasFragment
             #include "EndfieldCharacterAtlasCaster.hlsl"
             ENDHLSL
         }
@@ -303,6 +304,42 @@ Shader "HoShader/Endfield/URP/Character"
             #pragma vertex EndfieldVertex
             #pragma fragment EndfieldReceiverDepthFragment
             #include "EndfieldCharacterReceiver.hlsl"
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "EndfieldLateHairOutline"
+            Tags { "LightMode"="EndfieldLateHairOutline" }
+            Cull Front
+            Blend [_SrcBlend] [_DstBlend], [_AlphaSrcBlend] [_AlphaDstBlend]
+            ZWrite [_ZWrite]
+            ZTest Less
+            Stencil { Ref 16 ReadMask 16 WriteMask 0 Comp NotEqual Pass Keep }
+            HLSLPROGRAM
+            #pragma vertex EndfieldOutlineVertex
+            #pragma fragment EndfieldOutlineFragment
+            #include "EndfieldOutline.hlsl"
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "EndfieldOverlayDepthBridge"
+            Tags { "LightMode"="EndfieldOverlayDepthBridge" }
+            Cull Off ZWrite On ZTest Always Blend Off
+            HLSLPROGRAM
+            #pragma vertex BridgeVertex
+            #pragma fragment BridgeFragment
+            Texture2D<float> _EndfieldOverlayBridgeDepth;
+            float4 BridgeVertex(uint vertex : SV_VertexID) : SV_Position
+            {
+                return GetFullScreenTriangleVertexPosition(vertex);
+            }
+            float4 BridgeFragment(float4 position : SV_Position, out float depth : SV_Depth) : SV_Target
+            {
+                depth = _EndfieldOverlayBridgeDepth.Load(int3(uint2(position.xy), 0));
+                // The Viewer stage and selected character programs all write a non-veto metadata value.
+                return 0;
+            }
             ENDHLSL
         }
         Pass

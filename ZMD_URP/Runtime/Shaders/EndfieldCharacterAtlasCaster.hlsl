@@ -3,12 +3,32 @@
 #include "EndfieldGeometry.hlsl"
 // Explicit GPU clip matrix. The role route derives it from the captured
 // world-to-shadow contract, preserving the original tile and depth interval.
-// Current SkinnedMeshRenderer deformation and the formal alpha test are reused.
+// Current SkinnedMeshRenderer deformation is reused.
 float4x4 _EndfieldCharacterAtlasGpuVP;
 EndfieldVaryings EndfieldCharacterAtlasVertex(EndfieldAttributes input)
 {
     EndfieldVaryings output = EndfieldVertex(input);
     output.positionCS = mul(_EndfieldCharacterAtlasGpuVP,float4(output.positionWS,1));
     return output;
+}
+
+half4 EndfieldCharacterAtlasFragment(EndfieldVaryings input) : SV_Target
+{
+    UNITY_SETUP_INSTANCE_ID(input);
+    if (_AtlasCasterDitherAlpha > 0.5)
+    {
+        // October CharacterNPR ShadowCaster 1908, Yvonne capture 2 draw 22.
+        // The dither is evaluated at this atlas pixel's SV_Position.xy.
+        float opacity = ENDFIELD_SAMPLE_NATIVE_TEXTURE2D(_BaseMap, sampler_LinearRepeat, input.uv).a;
+        float coverage = sqrt(opacity * _BaseColor.a);
+        float noise = frac(frac(dot(input.positionCS.xy,
+            float2(0.0671105608344078, 0.005837149918079376))) * 52.98291778564453);
+        clip(coverage - (coverage >= 0.0 ? noise : -noise));
+    }
+    else
+    {
+        EndfieldClip(input.uv);
+    }
+    return 0;
 }
 #endif
