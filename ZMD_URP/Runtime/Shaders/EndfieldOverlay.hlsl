@@ -18,6 +18,7 @@ EndfieldVaryings EndfieldOverlayVertex(EndfieldAttributes input)
 }
 void EndfieldOverlayVisibilityClip(EndfieldVaryings input)
 {
+    if (_EndfieldOverlayVisibility.x < .5) return;
     uint2 pixel = uint2(input.positionCS.xy);
     float scene = LOAD_TEXTURE2D_X(_EndfieldOverlaySceneDepth,pixel).r;
     float actor = LOAD_TEXTURE2D_X(_EndfieldOverlayActorDepth,pixel).r;

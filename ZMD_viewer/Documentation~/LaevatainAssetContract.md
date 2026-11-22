@@ -56,10 +56,13 @@ Both are installed in the Viewer before HairT. A frontal D3D11 check
 measured 188 and 585 changed pixels on the individual layer toggles.
 See `TestResults/material-laevatain-eye-overlay-gpu.log`.
 
-The remaining source sequence places HairT and its outline at 2985,
-hair shadow PreDepth and multiply at 2990, and Cloth03 at 3000. The
-hair shadow needs a transparent draw insertion and the updated depth
-and normal metadata from HairT.
+The dedicated Viewer camera renderer draws HairT and its outline at
+2985, then the hair shadow PreDepth and multiply at 2990. It returns the
+updated depth to URP before Cloth03 at 3000. Original material slots
+are shared with the standard renderer. The late metadata gate accounts
+for the verified Viewer producers. Original auxiliary draw 77's
+metadata remains unresolved. The D3D11 hair-card toggle changes 2512
+pixels in `TestResults/material-laevatain-late-hair-overlay-gpu.log`.
 
 ## Historical widget staging
 

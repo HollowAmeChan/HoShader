@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 namespace HoShader.ZMDURP.Universal
 {
@@ -18,6 +19,10 @@ namespace HoShader.ZMDURP.Universal
         [TextArea] public string sourceFogEvidence;
         [SerializeField] Vector4[] capturedFog;
         [SerializeField] Matrix4x4 sourceToWorld = Matrix4x4.identity;
+        [SerializeField] SkinnedMeshRenderer lateHairRenderer;
+        [SerializeField] int lateHairMaterialSlot = -1;
+        [SerializeField] int lateHairRendererIndex = -1;
+        [SerializeField, TextArea] string lateHairEvidence;
         [Tooltip("Original _DirectionalLightDirection.x used by the Overlay view-X offset; not the transformed URP light direction.")]
         public float sourceDirectionalLightX;
 
@@ -26,7 +31,37 @@ namespace HoShader.ZMDURP.Universal
         public int LastExecutedDrawCount { get; internal set; }
         public int LastPreDepthDrawCount { get; internal set; }
         public int LastIrisStencilDrawCount { get; internal set; }
+        public int LastLateHairDrawCount { get; internal set; }
         public string LastStatus { get; internal set; } = "Not rendered.";
+
+        public void SetLateHairContract(SkinnedMeshRenderer renderer, int materialSlot, int rendererIndex, string evidence)
+        {
+            if (renderer == null || subject == null || !renderer.transform.IsChildOf(subject)
+                || renderer.sharedMesh == null || renderer.sharedMesh.subMeshCount == 0 || materialSlot < 0
+                || materialSlot >= renderer.sharedMaterials.Length || rendererIndex < 0 || string.IsNullOrWhiteSpace(evidence))
+                throw new ArgumentException("Require an actor HairT submesh, the dedicated camera renderer index and capture evidence.");
+            lateHairRenderer = renderer;
+            lateHairMaterialSlot = materialSlot;
+            lateHairRendererIndex = rendererIndex;
+            lateHairEvidence = evidence;
+        }
+
+        internal bool HasLateHairContract => lateHairRendererIndex >= 0;
+
+        internal bool TryGetLateHair(UniversalCameraData cameraData, out SkinnedMeshRenderer renderer, out int slot)
+        {
+            renderer = lateHairRenderer;
+            slot = lateHairMaterialSlot;
+            var asset = UniversalRenderPipeline.asset;
+            if (asset == null || lateHairRendererIndex < 0 || lateHairRendererIndex >= asset.rendererDataList.Length
+                || renderer == null || slot < 0 || string.IsNullOrWhiteSpace(lateHairEvidence) || subject == null
+                || !renderer.transform.IsChildOf(subject) || !renderer.enabled || !renderer.gameObject.activeInHierarchy
+                || renderer.sharedMesh == null || renderer.sharedMesh.subMeshCount == 0 || slot >= renderer.sharedMaterials.Length
+                || asset.rendererDataList[lateHairRendererIndex] is not UniversalRendererData data
+                || !ReferenceEquals(asset.GetRenderer(lateHairRendererIndex), cameraData.renderer)) return false;
+            int layer = 1 << renderer.gameObject.layer;
+            return (data.transparentLayerMask.value & layer) == 0 && (cameraData.camera.cullingMask & layer) != 0;
+        }
 
         public void SetFogContract(byte[] sourceGlobals, Matrix4x4 sourceToPreview, string evidence)
         {

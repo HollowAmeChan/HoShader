@@ -10,7 +10,7 @@ namespace HoShader.ZMDURP.Universal
 {
     /// <summary>Multiplicative Overlay into current HDR, using a private copy
     /// of live receiver rasterization so PreDepth never mutates shared identity
-    /// buffers. Executes before HairT/ordinary transparent color.</summary>
+    /// buffers. A dedicated camera renderer can interleave HairT with its late card.</summary>
     public sealed class EndfieldCharacterOverlayRendererFeature : ScriptableRendererFeature
     {
         OverlayPass pass;
@@ -66,10 +66,12 @@ namespace HoShader.ZMDURP.Universal
         {
             if (pass == null) Create();
             var source = renderingData.cameraData.camera?.GetComponent<EndfieldCharacterOverlay>();
-            if(source != null && source.isActiveAndEnabled && source.visualEnabled) renderer.EnqueuePass(pass);
+            if(source != null && (source.isActiveAndEnabled && source.visualEnabled || source.HasLateHairContract))
+                renderer.EnqueuePass(pass);
         }
         struct Draw { public SkinnedMeshRenderer renderer; public Material material; public int submesh, main, pre, order; public bool iris; }
         sealed class ReceiverData { public Draw[] draws; }
+        sealed class DepthBridgeData { public TextureHandle source; public Material material; public int pass; }
         sealed class OverlayData
         {
             public Draw[] draws;
@@ -79,7 +81,8 @@ namespace HoShader.ZMDURP.Universal
             public Vector4[] fog;
             public Matrix4x4 worldToSource;
             public Vector4 cameraPosition,cameraBackward;
-            public int camera,frame;
+            public int camera,frame,priorDraws,priorIrisDraws,lateHairDraws;
+            public bool late;
         }
         sealed class OverlayPass : ScriptableRenderPass
         {
@@ -94,13 +97,19 @@ namespace HoShader.ZMDURP.Universal
             {
                 var cameraData=frameData.Get<UniversalCameraData>(); var resources=frameData.Get<UniversalResourceData>();
                 var camera=cameraData.camera; var source=camera != null ? camera.GetComponent<EndfieldCharacterOverlay>() : null;
-                if(source==null || !source.isActiveAndEnabled || !source.visualEnabled) return;
+                if (source == null) return;
+                bool visuals = source.isActiveAndEnabled && source.visualEnabled;
+                bool late = source.TryGetLateHair(cameraData, out var hair, out int hairSlot);
+                if (!visuals && !late) return;
                 void Fail(string reason) { source.LastStatus=owner.LastStatus=reason; }
+                if (source.HasLateHairContract && !late)
+                { Fail("The late HairT renderer, submesh and dedicated transparent layer are not bound to this camera."); return; }
                 if(SystemInfo.graphicsDeviceType!=GraphicsDeviceType.Direct3D11 || !SystemInfo.usesReversedZBuffer
                     || cameraData.renderType!=CameraRenderType.Base || camera.cameraType!=CameraType.Game
                     || cameraData.xr!=null && cameraData.xr.enabled || camera.rect!=new Rect(0,0,1,1)
                     || cameraData.cameraTargetDescriptor.msaaSamples!=1 || resources.isActiveTargetBackBuffer
-                    || !resources.activeColorTexture.IsValid() || !resources.cameraDepthTexture.IsValid() || source.subject==null)
+                    || !resources.activeColorTexture.IsValid() || !resources.cameraDepthTexture.IsValid()
+                    || late && !resources.activeDepthTexture.IsValid() || source.subject==null)
                 { Fail("Overlay requires a D3D11 reversed-Z non-MSAA non-XR full-viewport base Game camera, opaque depth, HDR and explicit actor.");return; }
                 var product=frameData.GetOrCreate<EndfieldCharacterReceiverProduct>();
                 int width=cameraData.cameraTargetDescriptor.width,height=cameraData.cameraTargetDescriptor.height;
@@ -125,7 +134,7 @@ namespace HoShader.ZMDURP.Universal
                             int receiver=material.FindPass(iris?"EndfieldOverlayReceiverIrisDepth":"EndfieldOverlayReceiverDepth");
                             if(receiver>=0)receivers.Add(new Draw{renderer=renderer,material=material,submesh=mesh,main=receiver});
                         }
-                        else if(material.GetFloat("_MaterialType")>4.5f && material.GetFloat("_OverlayNative")>.5f)
+                        else if(visuals && material.GetFloat("_MaterialType")>4.5f && material.GetFloat("_OverlayNative")>.5f)
                         {
                             int main=material.FindPass("EndfieldOverlay"),pre=material.FindPass("EndfieldOverlayPreDepth");
                             if(main<0 || pre<0 || !material.GetShaderPassEnabled("EndfieldOverlay"))continue;
@@ -144,9 +153,37 @@ namespace HoShader.ZMDURP.Universal
                     int queues=queueA.CompareTo(queueB);
                     return queues!=0?queues:a.order.CompareTo(b.order);
                 });
-                if(receivers.Count==0 || overlays.Count==0) { Fail("No eligible opaque receiver or enabled native Overlay helper.");return; }
+                if(receivers.Count==0 || overlays.Count==0 && !late) { Fail("No eligible opaque receiver or enabled native Overlay helper.");return; }
+                Draw hairSurface = default;
+                int depthBridge = -1;
+                var early = overlays;
+                var lateCards = new List<Draw>();
+                if (late)
+                {
+                    Material material = hair.sharedMaterials[hairSlot];
+                    int forward = material != null ? material.FindPass("ForwardLit") : -1;
+                    int outline = material != null ? material.FindPass("EndfieldLateHairOutline") : -1;
+                    depthBridge = material != null ? material.FindPass("EndfieldOverlayDepthBridge") : -1;
+                    if (forward < 0 || outline < 0 || depthBridge < 0 || material.GetFloat("_MaterialType") != 3
+                        || material.GetFloat("_Surface") < .5f || material.GetFloat("_ZWrite") < .5f)
+                    { Fail("The selected submesh requires the native transparent HairT material and depth-writing passes."); return; }
+                    int submesh = Mathf.Min(hairSlot, hair.sharedMesh.subMeshCount - 1);
+                    hairSurface = new Draw {renderer=hair, material=material, submesh=submesh, main=forward, pre=outline};
+                    early = overlays.FindAll(draw => EffectiveQueue(draw.material) < material.renderQueue);
+                    lateCards = overlays.FindAll(draw => EffectiveQueue(draw.material) >= material.renderQueue);
+                }
                 var depth=graph.CreateTexture(new TextureDesc(width,height){name="Endfield Overlay private D32S8",
                     format=GraphicsFormat.D32_SFloat_S8_UInt,msaaSamples=MSAASamples.None,clearBuffer=true});
+                TextureHandle lateMetadata = TextureHandle.nullHandle;
+                if (late)
+                {
+                    lateMetadata = graph.CreateTexture(new TextureDesc(width, height) {
+                        name = "Endfield late Overlay veto", format = GraphicsFormat.R8G8B8A8_UNorm,
+                        msaaSamples = MSAASamples.None
+                    });
+                    RecordDepthBridge(graph, resources.activeDepthTexture, depth, lateMetadata,
+                        hairSurface.material, depthBridge, "Seed private HairT depth and scene veto");
+                }
                 using(var builder=graph.AddRasterRenderPass<ReceiverData>("Endfield Overlay private receiver depth and stencil",out var data))
                 {
                     data.draws=receivers.ToArray(); builder.SetRenderAttachmentDepth(depth,AccessFlags.ReadWrite);
@@ -155,11 +192,26 @@ namespace HoShader.ZMDURP.Universal
                         foreach(var draw in d.draws) context.cmd.DrawRenderer(draw.renderer,draw.material,draw.submesh,draw.main);
                     });
                 }
-                using(var builder=graph.AddRasterRenderPass<OverlayData>("Endfield native eye and hair Overlay multiply",out var data))
+                var scattering = owner.ImportScattering(graph, source.integratedLightScattering);
+                if (early.Count > 0)
+                    RecordOverlay(early, product.Normals, false, 0, 0, 0);
+                if (late)
                 {
-                    data.owner=owner;data.source=source;data.draws=overlays.ToArray();
-                    data.metadata=product.Normals;data.actorDepth=product.RawDepth;data.sceneDepth=resources.cameraDepthTexture;
-                    data.scattering=owner.ImportScattering(graph,source.integratedLightScattering);
+                    RecordHairSurface(graph, resources, frameData, depth, hairSurface);
+                    RecordOverlay(lateCards, lateMetadata, true, early.Count, early.FindAll(draw => draw.iris).Count, 2);
+                    RecordDepthBridge(graph, depth, resources.activeDepthTexture, TextureHandle.nullHandle,
+                        hairSurface.material, depthBridge, "Publish HairT and card depth before ordinary transparents");
+                }
+
+                void RecordOverlay(List<Draw> draws, TextureHandle metadata, bool afterHair,
+                    int priorDraws, int priorIrisDraws, int hairDraws)
+                {
+                    using var builder=graph.AddRasterRenderPass<OverlayData>(afterHair
+                        ? "Endfield late hair PreDepth and Overlay multiply" : "Endfield native Overlay multiply",out var data);
+                    data.owner=owner;data.source=source;data.draws=draws.ToArray();
+                    data.metadata=metadata;data.actorDepth=product.RawDepth;data.sceneDepth=resources.cameraDepthTexture;
+                    data.scattering=scattering;data.late=afterHair;
+                    data.priorDraws=priorDraws;data.priorIrisDraws=priorIrisDraws;data.lateHairDraws=hairDraws;
                     data.fog=fog;data.worldToSource=worldToSource;data.cameraPosition=sourceCamera;data.cameraBackward=sourceBackward;
                     data.camera=camera.GetInstanceID();data.frame=Time.frameCount;
                     builder.UseTexture(data.metadata,AccessFlags.Read);builder.UseTexture(data.actorDepth,AccessFlags.Read);builder.UseTexture(data.sceneDepth,AccessFlags.Read);
@@ -176,7 +228,7 @@ namespace HoShader.ZMDURP.Universal
                         context.cmd.SetGlobalVector("_EndfieldOverlaySourceCamera",d.cameraPosition);
                         context.cmd.SetGlobalVector("_EndfieldOverlaySourceCameraBackward",d.cameraBackward);
                         context.cmd.SetGlobalVector("_EndfieldOverlayFrame",new Vector4(d.frame,d.source.GetComponent<Camera>().orthographic?1:0,0,0));
-                        context.cmd.SetGlobalVector("_EndfieldOverlayVisibility",new Vector4(1,d.source.opaqueOcclusionTolerance,d.source.sourceDirectionalLightX,0));
+                        context.cmd.SetGlobalVector("_EndfieldOverlayVisibility",new Vector4(d.late?0:1,d.source.opaqueOcclusionTolerance,d.source.sourceDirectionalLightX,0));
                         context.cmd.SetGlobalTexture("_EndfieldOverlayScattering",d.scattering);
                         int pre=0,iris=0;
                         foreach(var draw in d.draws)
@@ -187,11 +239,52 @@ namespace HoShader.ZMDURP.Universal
                         }
                         d.owner.LastExecutedCameraInstanceId=d.source.LastExecutedCameraInstanceId=d.camera;
                         d.owner.LastExecutedFrame=d.source.LastExecutedFrame=d.frame;
-                        d.owner.LastExecutedDrawCount=d.source.LastExecutedDrawCount=d.draws.Length;
-                        d.source.LastPreDepthDrawCount=pre;d.source.LastIrisStencilDrawCount=iris;
-                        d.owner.LastStatus=d.source.LastStatus="Original multiply/gray-alpha/VFX/fog with live Stencil4-or20, hair identity, explicit punctual adapter and actual opaque-scene visibility. Unity skinning/view adapter; no original-frame parity claim.";
+                        d.owner.LastExecutedDrawCount=d.source.LastExecutedDrawCount=d.priorDraws+d.draws.Length;
+                        d.source.LastPreDepthDrawCount=pre;d.source.LastIrisStencilDrawCount=d.priorIrisDraws+iris;
+                        d.source.LastLateHairDrawCount=d.lateHairDraws;
+                        d.owner.LastStatus=d.source.LastStatus=d.late
+                            ? "HairT forward and outline precede late Overlay on private depth and stencil."
+                            : "Original multiply/gray-alpha/VFX/fog with live Stencil4-or20, hair identity, explicit punctual adapter and actual opaque-scene visibility. Unity skinning/view adapter; no original-frame parity claim.";
                     });
                 }
+            }
+
+            static int EffectiveQueue(Material material) => material.rawRenderQueue < 0 ? 2900 : material.renderQueue;
+
+            static void RecordDepthBridge(RenderGraph graph, TextureHandle source, TextureHandle destination,
+                TextureHandle metadata, Material material, int pass, string label)
+            {
+                using var builder = graph.AddRasterRenderPass<DepthBridgeData>(label, out var data);
+                data.source = source; data.material = material; data.pass = pass;
+                builder.UseTexture(source, AccessFlags.Read);
+                if (metadata.IsValid()) builder.SetRenderAttachment(metadata, 0, AccessFlags.WriteAll);
+                builder.SetRenderAttachmentDepth(destination, AccessFlags.ReadWrite);
+                builder.AllowGlobalStateModification(true);
+                builder.SetRenderFunc((DepthBridgeData d, RasterGraphContext context) => {
+                    context.cmd.SetGlobalTexture("_EndfieldOverlayBridgeDepth", d.source);
+                    context.cmd.DrawProcedural(Matrix4x4.identity, d.material, d.pass, MeshTopology.Triangles, 3, 1);
+                });
+            }
+
+            static void RecordHairSurface(RenderGraph graph, UniversalResourceData resources, ContextContainer frameData,
+                TextureHandle depth, Draw surface)
+            {
+                using var builder=graph.AddRasterRenderPass<ReceiverData>("Endfield captured HairT forward and outline",out var data);
+                data.draws = new[] { surface };
+                builder.SetRenderAttachment(resources.activeColorTexture, 0, AccessFlags.ReadWrite);
+                builder.SetRenderAttachmentDepth(depth, AccessFlags.ReadWrite);
+                if (resources.mainShadowsTexture.IsValid()) builder.UseTexture(resources.mainShadowsTexture);
+                if (resources.additionalShadowsTexture.IsValid()) builder.UseTexture(resources.additionalShadowsTexture);
+                if (resources.ssaoTexture.IsValid()) builder.UseTexture(resources.ssaoTexture);
+                var shadow = frameData.GetOrCreate<EndfieldCharacterShadowProduct>();
+                if (shadow.HairTMask.IsValid()) builder.UseTexture(shadow.HairTMask);
+                if (shadow.PunctualVisibility.IsValid()) builder.UseTexture(shadow.PunctualVisibility);
+                builder.UseTexture(resources.cameraDepthTexture);
+                builder.SetRenderFunc((ReceiverData d, RasterGraphContext context) => {
+                    var draw = d.draws[0];
+                    context.cmd.DrawRenderer(draw.renderer,draw.material,draw.submesh,draw.main);
+                    context.cmd.DrawRenderer(draw.renderer,draw.material,draw.submesh,draw.pre);
+                });
             }
         }
     }
