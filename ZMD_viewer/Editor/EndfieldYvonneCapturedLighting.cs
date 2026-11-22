@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Security.Cryptography;
 using HoShader.ZMDURP;
 using HoShader.ZMDURP.Universal;
 using UnityEditor;
@@ -53,15 +52,16 @@ namespace HoShader.ZMD.Viewer.Editor
                 throw new InvalidDataException("Yvonne lighting requires actor and camera in the same scene and a rigid map rebasing capture origin (-300,300,-300) to the actor.");
 
             string pool = Path.Combine(captureDirectory, "deduped", "eb1b06f3.buf");
-            byte[] globals = ReadWindow(pool, 66048, 3328, "6e154f9053fde70f0dce017f1db28eea1a62c75206418369ee7a5fabfe88a964");
-            byte[] lights = ReadWindow(pool, 21760, 33024, "ccbdd90db1737c100099b298b6fa4b903b564eab9bdbaa34b9563501c8f79231");
-            byte[] shadow = ReadWindow(pool, 151040, 6400, "685fd8e1953ad24e2cc82b9578af70a165b029002b275a61d71382a18b524d27");
+            byte[] globals = EndfieldCapturedLightingInputs.ReadWindow(pool, 66048, 3328, "6e154f9053fde70f0dce017f1db28eea1a62c75206418369ee7a5fabfe88a964");
+            byte[] lights = EndfieldCapturedLightingInputs.ReadWindow(pool, 21760, 33024, "ccbdd90db1737c100099b298b6fa4b903b564eab9bdbaa34b9563501c8f79231");
+            byte[] shadow = EndfieldCapturedLightingInputs.ReadWindow(pool, 151040, 6400, "685fd8e1953ad24e2cc82b9578af70a165b029002b275a61d71382a18b524d27");
             byte[] rimShadow = enableCapturedShadows
-                ? ReadWindow(Path.Combine(captureDirectory, "deduped", "d136f023.buf"),
-                    checked((int)Word(shadow, 65, 0) + RimShadowIndex * 96), 96,
+                ? EndfieldCapturedLightingInputs.ReadWindow(Path.Combine(captureDirectory, "deduped", "d136f023.buf"),
+                    checked((int)EndfieldCapturedLightingInputs.Word(shadow, 65, 0) + RimShadowIndex * 96), 96,
                     "cb6bf8a34f3ecd2999a808bb1a1dad094eab2781df68980af8c20824f219a0f9")
                 : null;
-            var entries = Enumerable.Range(0, PunctualKinds.Length).Select(index => ReadLight(lights, index)).ToArray();
+            var entries = Enumerable.Range(0, PunctualKinds.Length).Select(index => EndfieldCapturedLightingInputs.ReadLight(
+                lights, index, PunctualKinds[index], "Yvonne2:nativeBufferIndex=", index == RimLightIndex ? RimShadowIndex : -1, RimVisibilitySlice)).ToArray();
 
             Transform head = RequireBone(actor, HeadPath);
             Transform spine = RequireBone(actor, SpinePath);
@@ -80,7 +80,9 @@ namespace HoShader.ZMD.Viewer.Editor
             var cubemap = AssetDatabase.LoadAssetAtPath<Cubemap>(CubemapPath);
             if (cubemap == null || cubemap.width != 128 || cubemap.mipmapCount != 8 || cubemap.format != TextureFormat.BC6H)
                 throw new InvalidDataException("The original CharInfo reflection cubemap must be installed: " + CubemapPath);
-            var profile = CreateProfile(globals, lights, shadow, sourceToPreview, cubemap);
+            var profile = EndfieldCapturedLightingInputs.CreateProfile(globals, lights, shadow, sourceToPreview, cubemap,
+                "Yvonne captured illumination 2", CaptureEvidence,
+                "Yvonne capture 2 Cloth PS cubemap hash 2e9b2b86 matches the shared CharInfo BC6H resource.");
             var existingProfile = AssetDatabase.LoadAssetAtPath<EndfieldIlluminationProfile>(ProfilePath);
             if (existingProfile == null) AssetDatabase.CreateAsset(profile, ProfilePath);
             else
@@ -175,115 +177,12 @@ namespace HoShader.ZMD.Viewer.Editor
             }
         }
 
-        static EndfieldIlluminationProfile CreateProfile(byte[] globals, byte[] lights, byte[] shadow,
-            Matrix4x4 sourceToPreview, Cubemap cubemap)
-        {
-            var profile = ScriptableObject.CreateInstance<EndfieldIlluminationProfile>();
-            profile.name = "Yvonne captured illumination 2";
-            profile.characterParams = Enumerable.Range(0, 17).Select(slot => Row(globals, 110 + slot)).ToArray();
-            profile.characterParams[6] = MapDirection(profile.characterParams[6], sourceToPreview);
-            profile.characterParams[11] = MapDirection(profile.characterParams[11], sourceToPreview);
-            profile.evidence = Enumerable.Range(0, 68).Select(index => new EndfieldIlluminationProfile.ChannelEvidence
-            {
-                channel = "CP" + index / 4 + "." + "xyzw"[index % 4],
-                source = CaptureEvidence + "; PS b1 row " + (110 + index / 4),
-                status = EndfieldIlluminationProfile.EvidenceStatus.CapturedFrame
-            }).ToArray();
-            profile.sourceEvidence = CaptureEvidence + "; frozen camera-relative source inputs with explicit source-to-preview world map.";
-            profile.nativeDirectionalInputs = true;
-            profile.nativeDirectionalDirection = true;
-            profile.directionalDirection = MapDirection(Row(lights, 0), sourceToPreview);
-            profile.directionalColor = Row(lights, 1);
-            profile.directionalCustomData1 = Row(lights, 3);
-            profile.directionalCustomData2 = Row(lights, 4);
-            profile.exposureWithMiscParams = Row(globals, 27);
-            profile.environmentGlobalParams0 = Row(globals, 29);
-            profile.nativeSurfaceMipBiasEnabled = true;
-            profile.nativeSurfaceMipBias = Row(globals, 26).x;
-            profile.nativeSurfaceMipBiasEvidence = CaptureEvidence + "; PS b1 row 26.x.";
-            profile.directionalShadowStrength = Row(shadow, 34).x;
-            profile.nativeForcedSceneShadow = Row(shadow, 35).w >= .99f;
-            profile.forcedSceneShadowVisibility = Row(shadow, 35).z;
-            profile.forcedSceneShadowEvidence = CaptureEvidence + "; original forced directional visibility R; role G is independent.";
-            profile.sceneInputEvidence = CaptureEvidence + "; PS b1 globals, PS b3 LightData and resolve67 PS b3 ShadowData.";
-            profile.characterCubemap = cubemap;
-            profile.cubemapEvidence = "Yvonne capture 2 Cloth PS cubemap hash 2e9b2b86 matches the shared CharInfo resource, BC6H 128x128, 6 faces and 8 mips.";
-            if (profile.CanPublish(out string reason)) return profile;
-            UnityEngine.Object.DestroyImmediate(profile);
-            throw new InvalidDataException("Yvonne captured illumination is incomplete: " + reason);
-        }
-
-        static EndfieldPunctualPublisher.Entry ReadLight(byte[] lights, int index)
-        {
-            int row = 6 + index * 8;
-            Vector4 color = Row(lights, row), position = Row(lights, row + 1), axis = Row(lights, row + 2);
-            Vector4 flags = Row(lights, row + 3), npr = Row(lights, row + 4), tail = Row(lights, row + 7);
-            uint kind = Word(lights, row + 3, 3);
-            bool spot = color.w == 0, shadowed = index == RimLightIndex;
-            if (kind != PunctualKinds[index] || (color.w != 0 && color.w != 1) || position.w <= 0
-                || Row(lights, row + 5).w != 0 || tail.w != -1 || tail.y != 0 || flags.z != 1
-                || (spot && flags.x != (shadowed ? RimShadowIndex : -1))
-                || (!spot && (axis.z > 0 || Word(lights, row + 2, 3) != 0x3fffffff || Word(lights, row + 3, 0) != 0x3fffffff)))
-                throw new InvalidDataException("Unsupported Yvonne punctual record at original light index " + index);
-
-            float x = axis.y * .5f + .5f - Mathf.Abs(axis.x), y = axis.y - x;
-            float z = Mathf.Max(1 - Mathf.Abs(x) - Mathf.Abs(y), .00048828125f);
-            return new EndfieldPunctualPublisher.Entry
-            {
-                sourceId = "Yvonne2:nativeBufferIndex=" + index,
-                kind = spot ? EndfieldPunctualPublisher.Kind.Spot : EndfieldPunctualPublisher.Kind.Point,
-                nprKind = (EndfieldPunctualPublisher.NprKind)kind,
-                publishedRGB = color,
-                range = 1f / position.w,
-                falloffExponent = Row(lights, row + 6).w,
-                specularMultiplier = tail.z,
-                npr = npr,
-                characterOnly = true,
-                cosineOuter = spot ? axis.z : 0,
-                inverseCosineGap = spot ? axis.w : 1,
-                permitCapturedInfiniteSpotGap = spot && float.IsPositiveInfinity(axis.w),
-                requiresShadow = shadowed,
-                shadowVisibilitySlice = RimVisibilitySlice,
-                follow = EndfieldPunctualPublisher.FollowMode.Static,
-                authoredSourcePosition = position,
-                authoredSourceForward = new Vector3(x, y, axis.x >= 0 ? z : -z).normalized
-            };
-        }
 
         static T GetOrAdd<T>(GameObject owner) where T : Component => owner.GetComponent<T>() ?? owner.AddComponent<T>();
 
         static Transform RequireBone(GameObject actor, string path) => actor.transform.Find(path)
             ?? throw new InvalidDataException("Yvonne source rootBone path missing: " + path);
 
-        static Vector4 MapDirection(Vector4 original, Matrix4x4 map)
-        {
-            Vector3 mapped = map.MultiplyVector(original);
-            return new Vector4(mapped.x, mapped.y, mapped.z, original.w);
-        }
-
-        static Vector4 Row(byte[] data, int row)
-        {
-            int offset = row * 16;
-            return new Vector4(BitConverter.ToSingle(data, offset), BitConverter.ToSingle(data, offset + 4),
-                BitConverter.ToSingle(data, offset + 8), BitConverter.ToSingle(data, offset + 12));
-        }
-
-        static uint Word(byte[] data, int row, int component) => BitConverter.ToUInt32(data, row * 16 + component * 4);
-
-        static byte[] ReadWindow(string path, int offset, int byteCount, string expectedSha256)
-        {
-            if (!File.Exists(path)) throw new FileNotFoundException("Missing exact Yvonne capture 2 buffer.", path);
-            using var reader = new BinaryReader(File.OpenRead(path));
-            if (offset < 0 || offset > reader.BaseStream.Length - byteCount)
-                throw new InvalidDataException("Yvonne capture window is outside its buffer: " + path + " at " + offset);
-            reader.BaseStream.Position = offset;
-            byte[] bytes = reader.ReadBytes(byteCount);
-            using var sha = SHA256.Create();
-            string digest = BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-", "");
-            if (bytes.Length != byteCount || !string.Equals(digest, expectedSha256, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidDataException("Yvonne capture window SHA-256 mismatch: " + path + " at " + offset);
-            return bytes;
-        }
 
         static bool IsRigid(Matrix4x4 map)
         {

@@ -33,6 +33,8 @@ namespace HoShader.ZMDURP
             public float specularMultiplier = 1;
             public Vector4 npr;
             public bool characterOnly = true;
+            [Min(0), Tooltip("Source tube length for a point-type light. Zero selects its point attenuation path.")]
+            public float tubeLength;
             public float cosineOuter;
             public float inverseCosineGap = 1;
             [Tooltip("Explicit captured hard-cone input only. Retains original +Infinity when the source inner and outer cosine are equal; never substitutes a finite approximation.")]
@@ -146,7 +148,7 @@ namespace HoShader.ZMDURP
                     records[offset + 1] = new Vector4(resolved.position.x, resolved.position.y, resolved.position.z, 1 / entry.range);
                     Vector2 axis = EncodeAxis(resolved.forward);
                     records[offset + 2] = new Vector4(axis.x, axis.y,
-                        entry.kind == Kind.Spot ? entry.cosineOuter : -1,
+                        entry.kind == Kind.Spot ? entry.cosineOuter : entry.tubeLength > 0 ? entry.tubeLength : -1,
                         entry.kind == Kind.Spot ? entry.inverseCosineGap : 0);
                     records[offset + 3] = new Vector4(0, 0, entry.characterOnly ? 1 : 0,
                         BitConverter.Int32BitsToSingle((int)entry.nprKind));
@@ -252,6 +254,7 @@ namespace HoShader.ZMDURP
                 || (int)e.follow < 0 || (int)e.follow > 2 || !Finite(e.publishedRGB) || e.publishedRGB.x < 0
                 || e.publishedRGB.y < 0 || e.publishedRGB.z < 0 || !Finite(e.range) || e.range <= 0
                 || !Finite(e.falloffExponent) || !Finite(e.specularMultiplier) || e.specularMultiplier < 0
+                || !Finite(e.tubeLength) || e.tubeLength < 0 || e.kind == Kind.Spot && e.tubeLength != 0
                 || !Finite(e.npr) || !Finite(e.authoredSourcePosition) || !Finite(e.authoredSourceForward)
                 || !Finite(e.positionOffset) || !Finite(e.parentRotationOffset.x) || !Finite(e.parentRotationOffset.y)
                 || !Finite(e.parentRotationOffset.z) || !Finite(e.parentRotationOffset.w)

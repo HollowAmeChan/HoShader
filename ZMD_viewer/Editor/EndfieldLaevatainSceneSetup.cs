@@ -35,6 +35,13 @@ namespace HoShader.ZMD.Viewer.Editor
         [MenuItem("HoShader/Endfield Viewer/Register Laevatain material preview")]
         public static void SetupMenu() => SetupBatch();
 
+        public static void ApplyCapturedLighting(EndfieldViewerCharacter entry, string captureDirectory)
+        {
+            if (entry?.definition?.characterId != "chr_0016_laevat" || entry.root == null || entry.controls?.previewCamera == null)
+                throw new ArgumentException("The saved Laevatain actor and its preview camera are required.", nameof(entry));
+            EndfieldLaevatainCapturedLighting.Configure(entry.root, entry.controls.previewCamera, captureDirectory);
+        }
+
         public static void SetupBatch()
         {
             var report = new Report {
