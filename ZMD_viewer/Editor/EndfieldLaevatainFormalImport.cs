@@ -434,6 +434,8 @@ namespace HoShader.ZMD.Viewer.Editor
             var consumedKeywords = new HashSet<string>(StringComparer.Ordinal);
             bool retainNativeIllumination = target.HasProperty("_NativeIllumination") && target.GetFloat("_NativeIllumination") > .5f;
             bool retainNativeOverlay = target.HasProperty("_OverlayNative") && target.GetFloat("_OverlayNative") > .5f;
+            bool retainDitheredCaster = source.name == "M_actor_laevat_cloth_03"
+                && target.HasProperty("_AtlasCasterDitherAlpha") && target.GetFloat("_AtlasCasterDitherAlpha") > .5f;
 
             var defaults = new Material(target.shader);
             target.CopyPropertiesFromMaterial(defaults);
@@ -448,6 +450,7 @@ namespace HoShader.ZMD.Viewer.Editor
             SetMaterialFloat("_IsFace", type == 2 ? 1 : 0);
             SetMaterialFloat("_IsSkin", type == 0 || type == 2 ? 1 : 0);
             SetMaterialFloat("_NativeIllumination", retainNativeIllumination && type < 5 ? 1 : 0);
+            SetMaterialFloat("_AtlasCasterDitherAlpha", retainDitheredCaster ? 1 : 0);
             SetMaterialFloat("_OverlayNative", 0);
             SetMaterialFloat("_ReceiveShadows", overlay ? 0 : 1);
 

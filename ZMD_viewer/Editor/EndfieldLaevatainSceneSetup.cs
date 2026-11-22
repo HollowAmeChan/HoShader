@@ -48,6 +48,38 @@ namespace HoShader.ZMD.Viewer.Editor
             EndfieldLaevatainCapturedLighting.Configure(entry.root, entry.controls.previewCamera, captureDirectory);
         }
 
+        public static void ApplyCapturedRoleShadow(EndfieldViewerCharacter entry, string captureDirectory)
+        {
+            if (entry?.definition?.characterId != "chr_0016_laevat" || entry.root == null
+                || entry.controls?.previewCamera == null || string.IsNullOrWhiteSpace(captureDirectory))
+                throw new ArgumentException("Assign the saved Laevatain actor, its camera and capture 2.");
+            var camera = entry.controls.previewCamera;
+            var receiver = camera.GetComponent<EndfieldCharacterReceiver>();
+            var lighting = entry.root.GetComponent<EndfieldPunctualPublisher>();
+            if (receiver == null || receiver.subject != entry.root.transform || lighting == null)
+                throw new InvalidDataException("Laevatain's captured receiver and light publisher are required.");
+            if (lighting.lights.Length != 9 || lighting.lights.Any(light => light == null || light.requiresShadow))
+                throw new InvalidDataException("Laevatain capture 2 requires nine punctual lights without shadow records.");
+            var cloth = entry.root.GetComponentsInChildren<SkinnedMeshRenderer>(true)
+                .Single(mesh => mesh.name == "S_actor_laevat_cloth_03_lod0").sharedMaterial;
+            if (cloth == null || cloth.name != "M_actor_laevat_cloth_03" || !cloth.HasProperty("_AtlasCasterDitherAlpha"))
+                throw new InvalidDataException("Laevatain Cloth03 requires the captured dithered atlas caster.");
+            string pool = Path.Combine(captureDirectory, "deduped", "2032999e.buf");
+            byte[] bytes = EndfieldCapturedLightingInputs.ReadWindow(pool, 140800, 6400,
+                "9230d455de827507d9b058f70c8ed0dd3eedd583cc456e603e7cd124c82f9143");
+            var shadow = camera.GetComponent<EndfieldCharacterShadow>() ?? camera.gameObject.AddComponent<EndfieldCharacterShadow>();
+            shadow.subject = entry.root.transform;
+            shadow.punctualPublisher = lighting;
+            shadow.enableRoleShadows = true;
+            shadow.enablePunctualShadows = false;
+            shadow.SetCapturedRoleContract(bytes, lighting.sourceToWorld,
+                "Laevatain capture 2, resolve draw 55 PS b3 and role caster draws 14-23; cloth03 stochastic alpha.");
+            shadow.enabled = true;
+            cloth.SetFloat("_AtlasCasterDitherAlpha", 1);
+            EditorUtility.SetDirty(shadow);
+            EditorUtility.SetDirty(cloth);
+        }
+
         public static void ApplyCapturedEyeOverlay(EndfieldViewerCharacter entry, string captureDirectory)
         {
             if (entry?.definition?.characterId != "chr_0016_laevat" || entry.root == null
@@ -125,11 +157,23 @@ namespace HoShader.ZMD.Viewer.Editor
                 || material.GetFloat("_OverlayDisableDrawUnderHair") != 0 || material.GetFloat("_UseGrayAsAlpha") != 1)
                 throw new InvalidDataException("Laevatain transparent slots or hair Overlay inputs differ from captured draws 84–88.");
 
+            ConfigureLateHairRenderer(camera, hair, hairTSlot, overlay, LateHairRendererPath, LateHairLayer,
+                "Laevatain capture 2, HairT 84, outline 85, hair Overlay predepth 86 and multiply 87, Cloth03 88.");
+            EndfieldYvonneSceneSetup.ConfigureNativeOverlayMaterial(material);
+            card.shadowCastingMode = ShadowCastingMode.Off;
+            card.receiveShadows = false;
+            PrefabUtility.RecordPrefabInstancePropertyModifications(card);
+            EditorUtility.SetDirty(material);
+        }
+
+        internal static void ConfigureLateHairRenderer(Camera camera, SkinnedMeshRenderer hair, int hairTSlot,
+            EndfieldCharacterOverlay overlay, string rendererPath, string layerName, string evidence)
+        {
             var pipeline = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
             var normalRenderer = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(RendererPath);
             if (pipeline == null || normalRenderer == null || !pipeline.rendererDataList.ToArray().Contains(normalRenderer))
                 throw new InvalidDataException("The original Viewer renderer must be registered with the current URP pipeline.");
-            int layer = GetLateHairLayer();
+            int layer = GetLateHairLayer(layerName);
             int layerMask = 1 << layer;
             if ((normalRenderer.transparentLayerMask.value & layerMask) == 0
                 || (normalRenderer.opaqueLayerMask.value & layerMask) == 0
@@ -139,15 +183,15 @@ namespace HoShader.ZMD.Viewer.Editor
                 .Any(renderer => renderer != hair && renderer.gameObject.layer == layer))
                 throw new InvalidDataException("The late hair layer is already used by another renderer.");
 
-            var orderedRenderer = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(LateHairRendererPath);
+            var orderedRenderer = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(rendererPath);
             if (orderedRenderer == null)
             {
-                if (!AssetDatabase.CopyAsset(RendererPath, LateHairRendererPath))
-                    throw new IOException("Could not create the Laevatain Renderer configuration.");
-                orderedRenderer = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(LateHairRendererPath);
+                if (!AssetDatabase.CopyAsset(RendererPath, rendererPath))
+                    throw new IOException("Could not create the captured HairT Renderer configuration.");
+                orderedRenderer = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(rendererPath);
             }
             if (orderedRenderer == null || !orderedRenderer.rendererFeatures.OfType<EndfieldCharacterOverlayRendererFeature>().Any(feature => feature.isActive))
-                throw new InvalidDataException("The Laevatain Renderer is missing the Overlay feature.");
+                throw new InvalidDataException("The captured HairT Renderer is missing the Overlay feature.");
             orderedRenderer.prepassLayerMask = normalRenderer.prepassLayerMask;
             orderedRenderer.opaqueLayerMask = normalRenderer.opaqueLayerMask;
             orderedRenderer.transparentLayerMask = normalRenderer.transparentLayerMask.value & ~layerMask;
@@ -158,22 +202,16 @@ namespace HoShader.ZMD.Viewer.Editor
             camera.cullingMask |= layerMask;
             var cameraData = camera.GetUniversalAdditionalCameraData();
             cameraData.SetRenderer(rendererIndex);
-            overlay.SetLateHairContract(hair, hairTSlot, rendererIndex,
-                "Laevatain capture 2, HairT 84, outline 85, hair Overlay predepth 86 and multiply 87, Cloth03 88.");
-            EndfieldYvonneSceneSetup.ConfigureNativeOverlayMaterial(material);
-            card.shadowCastingMode = ShadowCastingMode.Off;
-            card.receiveShadows = false;
+            overlay.SetLateHairContract(hair, hairTSlot, rendererIndex, evidence);
             PrefabUtility.RecordPrefabInstancePropertyModifications(hair.gameObject);
-            PrefabUtility.RecordPrefabInstancePropertyModifications(card);
             EditorUtility.SetDirty(camera);
             EditorUtility.SetDirty(cameraData);
             EditorUtility.SetDirty(overlay);
-            EditorUtility.SetDirty(material);
         }
 
-        static int GetLateHairLayer()
+        static int GetLateHairLayer(string layerName)
         {
-            int layer = LayerMask.NameToLayer(LateHairLayer);
+            int layer = LayerMask.NameToLayer(layerName);
             if (layer >= 0) return layer;
             var settings = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/TagManager.asset").First());
             var layers = settings.FindProperty("layers");
@@ -181,7 +219,7 @@ namespace HoShader.ZMD.Viewer.Editor
             {
                 var slot = layers.GetArrayElementAtIndex(i);
                 if (!string.IsNullOrEmpty(slot.stringValue)) continue;
-                slot.stringValue = LateHairLayer;
+                slot.stringValue = layerName;
                 settings.ApplyModifiedPropertiesWithoutUndo();
                 return i;
             }

@@ -64,6 +64,12 @@ for the verified Viewer producers. Original auxiliary draw 77's
 metadata remains unresolved. The D3D11 hair-card toggle changes 2512
 pixels in `TestResults/material-laevatain-late-hair-overlay-gpu.log`.
 
+The role atlas uses source draws 14–23. Cloth03 takes the dithered
+alpha caster, the other nine slots write ordinary depth, and HairT
+uses one receiver draw. Capture 2 has no cast-shadow punctual lamps.
+The original-scene D3D11 test reports 17160 changed HDR pixels in
+`TestResults/material-laevatain-role-lifeng-light-gpu.log`.
+
 ## Historical widget staging
 
 - Staging root: `D:/ZMD_unpack/work/laevatain_20261116/viewer_stage`
