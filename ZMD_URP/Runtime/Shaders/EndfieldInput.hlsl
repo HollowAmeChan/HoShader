@@ -20,6 +20,8 @@ TEXTURE2D(_EmissionMap);
 TEXTURE2D(_OutlineMask); SAMPLER(sampler_OutlineMask);
 TEXTURE2D(_SilkStockingsMask);
 TEXTURE2D(_ClearCoatMask);
+TEXTURE2D(_VFXSpecialMainTex);
+TEXTURE2D(_VFXSpecialBlendTex);
 TEXTURE2D(_HairBrowMask);
 // Reuse the authored clamp sampler for optional lookup maps so the complete
 // character variant stays within D3D11's 16 sampler-register limit.
@@ -32,6 +34,11 @@ CBUFFER_START(UnityPerMaterial)
     float4 _BaseMap_ST;
     float4 _HairLineMap_ST;
     float4 _HairStrokeMap_ST;
+    float4 _VFXSpecialMainTex_ST, _VFXSpecialBlendTex_ST;
+    float4 _VFXColor, _VFXBlendTint, _VFXFresnelColor;
+    float _EnableCharacterVFX, _VFXColorAlpha, _VFXColorIntensity, _SpecialDissolveScheduleOffset;
+    float _VFXSpecialBlendTexRForDisturb, _UseVFXMainTexAsAlpha, _VFXFresnelBias, _VFXFresnelPower;
+    float _VFXFresnelFlip, _VFXFresnelAffectOpacity, _VFXFresnelUseNormalMap;
     half4 _BaseColor, _EmissionColor;
     float4 _HeadForward, _HeadRight, _HeadUp;
     half _MaterialType, _BumpScale, _NormalEncoding, _UsePackedMap;
@@ -131,6 +138,7 @@ struct EndfieldAttributes
     half3 normalOS : NORMAL;
     half4 tangentOS : TANGENT;
     float2 uv : TEXCOORD0;
+    float2 uv1 : TEXCOORD1;
     UNITY_VERTEX_INPUT_INSTANCE_ID
 };
 struct EndfieldVaryings
@@ -141,6 +149,7 @@ struct EndfieldVaryings
     half4 tangentWS : TEXCOORD2;
     float2 uv : TEXCOORD3;
     half fog : TEXCOORD4;
+    float2 uv1 : TEXCOORD5;
     UNITY_VERTEX_INPUT_INSTANCE_ID
     UNITY_VERTEX_OUTPUT_STEREO
 };

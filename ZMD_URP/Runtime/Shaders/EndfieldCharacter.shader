@@ -120,6 +120,22 @@ Shader "HoShader/Endfield/URP/Character"
         [NoScaleOffset] _EmissionMap("Emission Map", 2D) = "white" {}
         [HDR] _EmissionColor("Emission Color", Color) = (0,0,0,1)
         _EmissionStrength("Emission Strength", Range(0,10)) = 1
+        [Toggle(_CHARACTER_VFX_SPECIAL)] _EnableCharacterVFX("Cloth Effect", Float) = 0
+        _VFXSpecialMainTex("Cloth Effect Main", 2D) = "white" {}
+        _VFXSpecialBlendTex("Cloth Effect Blend", 2D) = "black" {}
+        [HDR] _VFXColor("Cloth Effect Color", Color) = (1,1,1,1)
+        [HDR] _VFXBlendTint("Cloth Effect Blend Tint", Color) = (1,1,1,1)
+        [HDR] _VFXFresnelColor("Cloth Effect Fresnel Color", Color) = (1,1,1,1)
+        _VFXColorAlpha("Cloth Effect Opacity", Float) = 1
+        _VFXColorIntensity("Cloth Effect Intensity", Float) = 1
+        _VFXSpecialBlendTexRForDisturb("Cloth Effect Disturbance", Float) = 0
+        _SpecialDissolveScheduleOffset("Cloth Effect Dissolve Offset", Float) = 0.5
+        [ToggleUI] _UseVFXMainTexAsAlpha("Cloth Effect Main Red as Alpha", Float) = 0
+        _VFXFresnelBias("Cloth Effect Fresnel Bias", Float) = 0
+        _VFXFresnelPower("Cloth Effect Fresnel Power", Float) = 1
+        _VFXFresnelFlip("Cloth Effect Fresnel Flip", Float) = 0
+        _VFXFresnelAffectOpacity("Cloth Effect Fresnel Opacity", Float) = 0
+        [ToggleUI] _VFXFresnelUseNormalMap("Cloth Effect Mapped Normal", Float) = 0
         [NoScaleOffset] _OutlineMask("Outline Mask", 2D) = "white" {}
         [HDR] _OutlineColor("Outline Color Multiplier", Color) = (1,1,1,1)
         _OutlineStrength("Outline Strength", Range(0,1)) = 0
@@ -176,6 +192,7 @@ Shader "HoShader/Endfield/URP/Character"
             #pragma shader_feature_local_fragment _EMOTION_MAP
             #pragma shader_feature_local_fragment _HIGHLIGHT_MAP
             #pragma shader_feature_local_fragment _SILK_STOCKINGS
+            #pragma shader_feature_local_fragment _CHARACTER_VFX_SPECIAL
             #pragma shader_feature_local_fragment _CLEARCOAT
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS

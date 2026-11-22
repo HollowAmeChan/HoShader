@@ -36,6 +36,12 @@
 
 T25 消费遮罩 R。现有实现按 7 月 build 的同材质变体接入干燥涂层主光，包含 RS、Schlick、高光和底层辐射透射，并接到已有角色 cubemap 生产者。涂层仅在原生角色光照可用时求值。10 月抓帧程序对照、角色光照发布、点光和湿表面仍待验收。
 
+### 服装特效发光
+
+莱万汀 Cloth05 在三份抓帧中的 draw 分别为 67、64、71，Cloth02 为 68、65、72，均使用 PS `767af608f84f0728`（原生条目 750）。t22 分别绑定各自的混合图，t21 为原默认白图。两次 3D 展示使用 UV1、Linear Repeat、LOD0 和零滚动。混合图 R 同时控制溶解和两轴 UV 扰动，结果经过 Fresnel 后叠加到发光。T26 和 T27 保留这两项输入。
+
+Viewer 的 D3D11 预制件检查逐个切换两件服装的关键词。两侧机位均产生像素变化，无非有限值。该检查覆盖已捕获的 UV1 发光模式。屏幕 UV、滚动、整体材质透明度和主场景成像仍待验收。
+
 ## Silk / 丝织物（SURF-021）
 
 赛希三帧的 PS `bb456dacd421499c` 均精确对应 `HGRP/CharacterNPR` LOD600 ForwardLit native696、parameter134（serialized slot3 / row174），PS SHA256 `4D824BF8B7339CC1D12449C4EA9CC52082A1B6AEBDCA948D467E0EA17D58D245`。反射直接沿同一 serialized 行链接，不由关键词相似度推断。
@@ -84,4 +90,4 @@ HairT 使用自己的已经 directional-strengthened scene R/role G，不能读 
 
 CharacterOutline 是反向 hull、FOV/投影宽度、可选 smooth normal/宽度-Z mask、alpha clip 的普通材质 pass，无须新 Feature；它不等于原内部深度边线或所有屏幕描边。
 
-Body、Face、Hair 按材质家族选择对应的局部公式。当前 18 个 Character 贴图槽包含 Silk 可选槽 T23、HairBrow 接收槽 T24 和 Clear Coat 遮罩 T25。历史公式的研究证据保留在归档。
+Body、Face、Hair 按材质家族选择对应的局部公式。当前 20 个 Character 贴图槽包含 Silk 可选槽 T23、HairBrow 接收槽 T24、Clear Coat 遮罩 T25 和服装特效 T26–T27。历史公式的研究证据保留在归档。

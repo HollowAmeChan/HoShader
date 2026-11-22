@@ -120,6 +120,9 @@ namespace HoShader.ZMDURP.Editor
             { "_EyeScatteringColor", new[] { "眼睛散射颜色", "Eye Scattering Color" } },
             { "_EyeScatteringStrength", new[] { "眼睛散射强度", "Eye Scattering Strength" } },
             { "_EmissionMap", new[] { "自发光贴图", "Emission Map" } },
+            { "_EnableCharacterVFX", new[] { "服装特效", "Cloth effect" } },
+            { "_VFXSpecialMainTex", new[] { "服装特效主图", "Cloth effect main" } },
+            { "_VFXSpecialBlendTex", new[] { "服装特效混合图", "Cloth effect blend" } },
             { "_EmissionColor", new[] { "自发光颜色", "Emission Color" } },
             { "_EmissionStrength", new[] { "自发光强度", "Emission Strength" } },
             { "_OutlineMask", new[] { "轮廓遮罩", "Outline Mask" } },
@@ -310,7 +313,15 @@ namespace HoShader.ZMDURP.Editor
             }, T("需要 Receiver、Overlay 组件及 Feature。Stencil 4/20 对应角色/虹膜；普通 Pass 的启停遵循原材质合同。",
                 "Requires Receiver / Overlay components and Features. Stencil 4/20 targets character/iris; preserve source disabled-pass state."));
             if (!IsOnlyType(5)) Section(11, "自发光", "Emission", false, () =>
-            { Texture("_EmissionMap", "_EmissionColor"); Property("_EmissionStrength"); });
+            {
+                Texture("_EmissionMap", "_EmissionColor"); Property("_EmissionStrength");
+                if (!IsType(1)) return;
+                Property("_EnableCharacterVFX");
+                if (!Enabled("_EnableCharacterVFX")) return;
+                Texture("_VFXSpecialMainTex", "_VFXColor"); Texture("_VFXSpecialBlendTex", "_VFXBlendTint");
+                Property("_VFXColorIntensity"); Property("_VFXColorAlpha"); Property("_SpecialDissolveScheduleOffset");
+                Property("_VFXFresnelColor"); Property("_VFXFresnelFlip"); Property("_VFXFresnelPower");
+            });
         }
 
         private void DrawPipelinePage()
@@ -379,7 +390,8 @@ namespace HoShader.ZMDURP.Editor
         {
             foreach (var pair in new[] { new[] { "_StrokeOn", "_STROKE_ON" }, new[] { "_SpecularLine", "_SPECULAR_LINE" },
                 new[] { "_UseEmotionMap", "_EMOTION_MAP" }, new[] { "_UseNativeHighlight", "_HIGHLIGHT_MAP" },
-                new[] { "_SilkStockings", "_SILK_STOCKINGS" }, new[] { "_ClearCoat", "_CLEARCOAT" } })
+                new[] { "_SilkStockings", "_SILK_STOCKINGS" }, new[] { "_ClearCoat", "_CLEARCOAT" },
+                new[] { "_EnableCharacterVFX", "_CHARACTER_VFX_SPECIAL" } })
                 if (material.HasProperty(pair[0]))
                 {
                     if (material.GetFloat(pair[0]) > .5f) material.EnableKeyword(pair[1]);

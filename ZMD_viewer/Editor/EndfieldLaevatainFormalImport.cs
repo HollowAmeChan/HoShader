@@ -498,6 +498,30 @@ namespace HoShader.ZMD.Viewer.Editor
             MapColor("_OutlineColor", "_OutlineColor");
             MapColor("_AnisotropyColor2", "_AnisotropyColor2");
             MapColor("_ColorAdjustmentColorBlend", "_ColorAdjustmentColorBlend");
+            bool clothEffect = type == 1 && source.keywords.Contains("_CHARACTER_VFX_SPECIAL");
+            if (clothEffect)
+            {
+                bool uv1 = SourceFloat("_VFXMainUVSet") == 1 && SourceFloat("_VFXBlendUVSet") == 0;
+                bool staticUV = !source.colors.TryGetValue("_VFXSpecialParam", out Color scroll)
+                    || ((Vector4)scroll).sqrMagnitude == 0;
+                bool emissionOnly = SourceFloat("_VFXAlphaAffectTotalMat") == 0;
+                if (uv1 && staticUV && emissionOnly && target.GetTexture("_VFXSpecialBlendTex") != null)
+                {
+                    consumedKeywords.Add("_CHARACTER_VFX_SPECIAL");
+                    foreach (string name in new[] { "_VFXMainUVSet", "_VFXBlendUVSet", "_VFXAlphaAffectTotalMat" })
+                        consumedFloats.Add(name);
+                    consumedColors.Add("_VFXSpecialParam");
+                    foreach (string name in new[] { "_VFXColor", "_VFXBlendTint", "_VFXFresnelColor" })
+                        MapColor(name, name);
+                    foreach (string name in new[] { "_VFXColorAlpha", "_VFXColorIntensity", "_VFXSpecialBlendTexRForDisturb",
+                        "_SpecialDissolveScheduleOffset", "_UseVFXMainTexAsAlpha", "_VFXFresnelBias", "_VFXFresnelPower",
+                        "_VFXFresnelFlip", "_VFXFresnelAffectOpacity", "_VFXFresnelUseNormalMap" })
+                        MapFloat(name, name);
+                    MapFloatValue("_EnableCharacterVFX", "_EnableCharacterVFX", 1);
+                    SetKeyword(target, "_CHARACTER_VFX_SPECIAL", true);
+                }
+                else unsupportedInputs.Add(source.name + ": cloth effect differs from the captured static UV1 emission mode");
+            }
             if (eyeMaterial)
             {
                 MapColor("_MatcapColor", "_EyeMatcapColor");
@@ -1185,6 +1209,7 @@ namespace HoShader.ZMD.Viewer.Editor
                 case "_DiffRampMap": case "_DiffuseRampMap": case "_RampMap": return "_DiffRampMap";
                 case "_SpecRampMap": case "_SpecularRampMap": return "_SpecRampMap";
                 case "_EmissionMap": return "_EmissionMap";
+                case "_VFXSpecialMainTex": case "_VFXSpecialBlendTex": return sourceSlot;
                 case "_SDFLightmap": case "_SDFMap": return "_SDFLightmap";
                 case "_SDFMask": case "_CustomMask": case "_EyeShadowMask": return "_SDFMask";
                 case "_EmotionMap": return "_EmotionMap";
@@ -1216,7 +1241,8 @@ namespace HoShader.ZMD.Viewer.Editor
         }
 
         static bool SupportsTextureTransform(string destination)
-            => destination == "_BaseMap" || destination == "_HairLineMap" || destination == "_HairStrokeMap";
+            => destination == "_BaseMap" || destination == "_HairLineMap" || destination == "_HairStrokeMap"
+                || destination == "_VFXSpecialMainTex" || destination == "_VFXSpecialBlendTex";
 
         static bool HasNonIdentityTransform(SourceTexture texture)
             => texture.scale != Vector2.one || texture.offset != Vector2.zero;

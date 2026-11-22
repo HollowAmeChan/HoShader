@@ -15,6 +15,7 @@ EndfieldVaryings EndfieldVertex(EndfieldAttributes input)
     output.normalWS = n.normalWS;
     output.tangentWS = half4(n.tangentWS, input.tangentOS.w * GetOddNegativeScale());
     output.uv = TRANSFORM_TEX(input.uv, _BaseMap);
+    output.uv1 = input.uv1;
     output.fog = ComputeFogFactor(p.positionCS.z);
     return output;
 }

@@ -4,7 +4,7 @@
 
 稳定槽 ID 与 Shader property 是长期维护键；文件名仅为来源信息，禁止按后缀猜测绑定。原始资源不随 UPM 分发。当前数据取自 build `20261016_66da2b09`，跨角色扩展必须重新核对原材质、选中变体与纹理 sidecar。
 
-`source-verified`：当前选中原程序的槽/通道消费已核对，不表示最终画面完全一致。`source-optional`：原始可选槽或独立 Pass，当前分支关闭或验证边界独立。当前保留 24 个有源数据消费者的槽；T16–T22 历史近似槽已退役，ID 不再复用。
+`source-verified`：当前选中原程序的槽/通道消费已核对，不表示最终画面完全一致。`source-optional`：原始可选槽或独立 Pass，当前分支关闭或验证边界独立。当前保留 26 个有源数据消费者的槽；T16–T22 历史近似槽已退役，ID 不再复用。
 
 ## 固定材质槽
 
@@ -28,6 +28,8 @@
 | T23 `_SilkStockingsMask`<br>丝织物遮罩 | `_SilkStockingsMask`<br>Cloth | Linear<br>source-optional<br>[01-SurfaceMaterials](TechnicalAudit/01-SurfaceMaterials.md) | R 丝光强度；G 映射到 −.95–.95 的各向异性方向；B 为湿润光滑度；A 为湿润厚度。Advance 关闭时四通道均不采样。 | 原生线性 Repeat + 捕获 SampleBias；只有 _SILK_STOCKINGS 且 Advance>.5 时采样。<br>赛希 Cloth03 Advance=0，原槽为空。当前预览干燥；雨雪表面生产者未绑定，不按贴图存在强开。 |
 | T24 `_HairBrowMask`<br>眉眼接收遮罩 | `_HairBrowMask`<br>Hair | Linear<br>source-optional<br>[01-SurfaceMaterials](TechnicalAudit/01-SurfaceMaterials.md) | R 与原 _HairBrowMaskThreshold 比较，小于阈值的片段被裁剪；GBA 当前不消费，保留原始数据。只影响 Receiver 身份/法线/深度和 Overlay 接收深度。 | 原 UV、线性 Clamp、隐式导数与 native SampleBias；无 ST，不用 Repeat 或固定 LOD0。由原 _DRAW_UNDER_BROW 决定启用。<br>赛希 Hair 开启、阈值 .5；HairT 保存同图但关键词关闭。原 PreGB 选择性 mask 片段接入 Unity live receiver adapter；Forward 不采样此槽。完整原 Stencil / 五 RT 输出与同帧图像仍需验证。 |
 | T25 `_ClearCoatMask`<br>涂层遮罩 | `_ClearCoatMask`<br>Cloth | Linear<br>source-optional<br>[01-SurfaceMaterials](TechnicalAudit/01-SurfaceMaterials.md) | R 为覆盖权重。 | 原 UV，线性 Repeat 和源 mip bias。<br>伊冯 Cloth03 干燥涂层，由原生角色光照路径消费。 |
+| T26 `_VFXSpecialMainTex`<br>服装特效主图 | `_VFXSpecialMainTex`<br>Cloth | Source<br>source-optional<br>[01-SurfaceMaterials](TechnicalAudit/01-SurfaceMaterials.md) | RGB 乘效果颜色，A 控制透明度。启用 Red as Alpha 时使用 R，RGB 取白色。 | 当前模式使用 UV1、ST、线性 Repeat 和 LOD0。混合图 R 扰动两轴。<br>莱万汀 Cloth02 与 Cloth05 使用原默认白图。 |
+| T27 `_VFXSpecialBlendTex`<br>服装特效混合图 | `_VFXSpecialBlendTex`<br>Cloth | Source<br>source-verified<br>[01-SurfaceMaterials](TechnicalAudit/01-SurfaceMaterials.md) | R 控制溶解和主图 UV 扰动，RGB 乘混合色，A 参与混合权重。 | 当前模式使用 UV1、ST、线性 Repeat 和 LOD0。<br>莱万汀两件服装使用各自的原贴图，效果叠加到发光。 |
 | E01 `_MainTex`<br>主效果纹理 | `_MainTex`<br>Effect | Source<br>source-verified<br>[04-StageGeometryAndMotion](TechnicalAudit/04-StageGeometryAndMotion.md) | 原 RGBA；可用 R 代替 A 并令 RGB=1。Tint×顶点色后参与遮罩、混合、溶解与预乘。 | 保留原 Filter/Wrap、sRGB 与全部 GPU mip；SampleBias=trunc(材质偏移)+捕获 GlobalMipBias。_MainTex_ST；速度和旋转，支持已观察的极坐标权重。<br>赛希五组原变体与女管理员新增精确变体共用同一 Shader；第二扰动、第四共享采样及独立 Soft/Fresnel/VertexOffset 分支按原程序审核。实际游戏纹理、挂接、时钟和最终画面另行验收；polar 的活动 ScreenUV 仍不支持。 |
 | E02 `_SampleTex0`<br>共享采样 0 | `_SampleTex0`<br>Effect | Source<br>source-verified<br>[04-StageGeometryAndMotion](TechnicalAudit/04-StageGeometryAndMotion.md) | 原 RGBA 或 R-as-alpha；按 Weight0/2/3/4/5 分配第一扰动、权重、遮罩、混合、溶解，具体可用项取决于精确变体。 | 保留原 Filter/Wrap、sRGB 与全部 GPU mip；SampleBias=trunc(材质偏移)+捕获 GlobalMipBias。由 Disturb1 / Weight / Mask / Blend / Dissolve 的 ST 加权，非 _SampleTex0_ST。<br>赛希五组原变体与女管理员新增精确变体共用同一 Shader；第二扰动、第四共享采样及独立 Soft/Fresnel/VertexOffset 分支按原程序审核。实际游戏纹理、挂接、时钟和最终画面另行验收；polar 的活动 ScreenUV 仍不支持。 |
 | E03 `_SampleTex1`<br>共享采样 1 | `_SampleTex1`<br>Effect | Source<br>source-verified<br>[04-StageGeometryAndMotion](TechnicalAudit/04-StageGeometryAndMotion.md) | 原 RGBA 或 R-as-alpha；按 Weight1 参与第二扰动，再累计权重、蒙版、混合和对应变体的溶解。 | 保留原 Filter/Wrap、sRGB 与完整 GPU mip；SampleBias=trunc(材质偏置)+GlobalMipBias。ST 包含 Disturb2 / Weight / Mask / Blend / Dissolve 的实际权重；polar 在像素阶段求 UV。<br>赛希五组原变体与女管理员新增精确变体共用同一 Shader；第二扰动、第四共享采样及独立 Soft/Fresnel/VertexOffset 分支按原程序审核。实际游戏纹理、挂接、时钟和最终画面另行验收；polar 的活动 ScreenUV 仍不支持。 |
