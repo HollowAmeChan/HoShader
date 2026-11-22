@@ -339,7 +339,7 @@ EndfieldIlluminationResult EndfieldEvaluateNativeMain(EndfieldSurface s,
             float3 coatNormal = EndfieldClearCoatNormal(s);
             float coatRoughness = 1.0 - _ClearCoatSmoothness;
             EndfieldEnvironmentSampleQuery coatQuery = EndfieldClothEnvironmentQuery(
-                coatNormal,s.view,coatRoughness,float2(0.0,1.0));
+                coatNormal,s.view,coatRoughness,cp.cp16.xy);
             float3 coatCubeRGB = SAMPLE_TEXTURECUBE_LOD(_EndfieldCharacterCubemap,sampler_LinearClamp,
                 coatQuery.direction,coatQuery.mip).rgb;
             postMainAdditive += s.clearCoatMask * EndfieldEvaluateClothEnvironment(

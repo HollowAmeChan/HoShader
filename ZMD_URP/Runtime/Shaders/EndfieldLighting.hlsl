@@ -172,7 +172,11 @@ half3 EndfieldSpecular(EndfieldSurface s, Light light, float castShadow,
         #endif
         half3 clothF0 = lerp(0.04h * s.reflectivity, s.albedo, s.metallic);
         half3 clothRamp = 1.0h.xxx;
-        if (_UseSpecRamp > 0.5h)
+        bool useBaseRamp = _UseSpecRamp > 0.5h;
+        #if defined(_CLEARCOAT)
+        useBaseRamp = useBaseRamp && !evaluateClearCoat;
+        #endif
+        if (useBaseRamp)
         {
             float2 clothRsUV = float2(clothNdf * (clothAlphaSq + 0.0001),
                 (1.0 - s.metallic) * perceptualRoughness);
@@ -204,7 +208,9 @@ half3 EndfieldSpecular(EndfieldSurface s, Light light, float castShadow,
             precise float coatNHSq = coatNH * coatNH;
             precise float coatDenominator = (1.0 - coatNHSq) + coatAlphaSq * coatNHSq;
             precise float coatDenominatorSq = coatDenominator * coatDenominator;
-            precise float coatNdf = coatAlphaSq / max(coatDenominatorSq, 1e-12);
+            precise float coatNdf = coatDenominatorSq == coatAlphaSq
+                ? 1.0
+                : coatAlphaSq / max(coatDenominatorSq, 1e-12);
             float coatVisibility = 0.5 / (coatNV * 2.0 + coatAlpha + 0.0001);
             float3 coveredBase = 1.0 - maskedFresnel;
             clothSpecular = clothSpecular * coveredBase * coveredBase
