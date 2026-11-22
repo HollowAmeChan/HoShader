@@ -74,12 +74,23 @@ EndfieldOutlineVaryings EndfieldOutlineVertex(EndfieldOutlineAttributes input)
 half4 EndfieldOutlineFragment(EndfieldOutlineVaryings input) : SV_Target
 {
     UNITY_SETUP_INSTANCE_ID(input);
+    #if defined(ENDFIELD_LATE_HAIR_OUTLINE)
+    bool nativeAlpha = _LateHairOutlineNativeAlpha > 0.5 && _Surface == 1.0;
+    float4 baseSample = nativeAlpha
+        ? ENDFIELD_SAMPLE_NATIVE_TEXTURE2D(_BaseMap, sampler_LinearRepeat, input.uv)
+        : SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv);
+    half4 base = baseSample * _BaseColor;
+    // The captured outline uses a saturated dot of two copies of BaseMap.a * BaseColor.a.
+    float alpha = nativeAlpha ? saturate(baseSample.a * _BaseColor.a * 2.0) : saturate(_OutlineStrength);
+    #else
     half4 base = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv) * _BaseColor;
+    half alpha = saturate(_OutlineStrength);
+    #endif
     if (_AlphaClip > 0.5h) clip(base.a - _Cutoff);
     half3 scaled = base.rgb * _OutlineColorBrightness;
     half luminance = dot(scaled, half3(0.2126729h, 0.7152h, 0.072175h));
     half3 outline = luminance.xxx + _OutlineColorSaturation * (scaled - luminance.xxx);
     outline *= _OutlineColor.rgb;
-    return half4(max(outline, 0), saturate(_OutlineStrength));
+    return half4(max(outline, 0), alpha);
 }
 #endif

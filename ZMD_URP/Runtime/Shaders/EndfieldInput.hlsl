@@ -81,6 +81,7 @@ CBUFFER_START(UnityPerMaterial)
     half4 _OutlineColor, _OutlineTintColor;
     half _OutlineStrength, _OutlineWidth, _OutlineOffsetZ, _OutlineAverageNormal, _OutlineMaskEnable;
     half _OutlineColorBrightness, _OutlineColorSaturation;
+    float _LateHairOutlineNativeAlpha;
     half _ExternalSelfShadow, _ExternalScreenRim, _ExternalHairShadow, _ExternalGI;
     half _AlphaClip, _Cutoff, _Cull, _Surface, _SrcBlend, _DstBlend, _ZWrite, _DebugMode;
     float _AtlasCasterCutout, _AtlasCasterDitherAlpha;

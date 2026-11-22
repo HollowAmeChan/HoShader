@@ -699,6 +699,8 @@ namespace HoShader.ZMD.Viewer.Editor
                 SetMaterialFloat("_NativeAlphaPremultiply", 1);
             }
             SetMaterialFloat("_AlphaClip", alphaClip ? 1 : 0);
+            if (source.name == "M_actor_laevat_hairt_01")
+                SetMaterialFloat("_LateHairOutlineNativeAlpha", SourceFloat("_SurfaceType") == 1 ? 1 : 0);
             if (HasSourceFloat("_AlphaClipThreshold")) MapFloat("_AlphaClipThreshold", "_Cutoff");
             else MapFloat("_Cutoff", "_Cutoff");
             if (HasSourceFloat("_AlphaClip")) consumedFloats.Add("_AlphaClip");

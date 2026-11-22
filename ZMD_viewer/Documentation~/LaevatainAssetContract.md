@@ -64,6 +64,14 @@ for the verified Viewer producers. Original auxiliary draw 77's
 metadata remains unresolved. The D3D11 hair-card toggle changes 2512
 pixels in `TestResults/material-laevatain-late-hair-overlay-gpu.log`.
 
+HairT outline draw 85 uses the captured global mip bias and writes
+`saturate(2 * BaseMap.a * BaseColor.a)` for the transparent surface.
+The D3D11 pass returns 0.4 and 1.0 for controlled alpha inputs 0.2
+and 0.5. The production material is enabled. The three saved-pose
+inspection angles produced no measurable outline-alpha difference.
+The native outline's shadow-dependent RGB remains open. See
+`TestResults/material-laevatain-outline-alpha-oracle.log`.
+
 The role atlas uses source draws 14–23. Cloth03 takes the dithered
 alpha caster, the other nine slots write ordinary depth, and HairT
 uses one receiver draw. Capture 2 has no cast-shadow punctual lamps.
