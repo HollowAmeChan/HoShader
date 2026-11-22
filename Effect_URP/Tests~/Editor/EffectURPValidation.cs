@@ -163,6 +163,7 @@ public static class EffectURPValidation
             variants.WarmUp();
             Require(variants.variantCount == 96 && variants.isWarmedUp,
                 "Warmup: 16 layer combinations x 4 MatCap/Rim combinations; outline and filtered ShadowCaster");
+            ValidateGDOutlineVariants();
 
             var gradient = new Texture2D(16,16,TextureFormat.RGBAFloat,false,true);
             gradient.wrapMode = TextureWrapMode.Repeat;
@@ -891,6 +892,32 @@ public static class EffectURPValidation
         }
     }
 
+    private static void ValidateGDOutlineVariants()
+    {
+        // ShaderVariantCollection cannot enumerate this vertex-only keyword with fragment-only layer keywords.
+        // Compile/bind the actual outline pass instead, while the GPU fixtures exercise its output.
+        var variant = new Material(shader);
+        try
+        {
+            variant.EnableKeyword("_HO_GD_OUTLINE");
+            int pass = variant.FindPass("OUTLINE");
+            Require(pass >= 0,"GD variant compilation targets the real outline pass");
+            for(int bits=0;bits<16;bits++)
+            {
+                for(int n=0;n<4;n++)
+                {
+                    string keyword = "_EFFECT_LAYER"+(n+2);
+                    if((bits&(1<<n))!=0)variant.EnableKeyword(keyword);
+                    else variant.DisableKeyword(keyword);
+                }
+                ShaderUtil.CompilePass(variant,pass,true);
+                Require(ShaderUtil.IsPassCompiled(variant,pass) && variant.SetPass(pass),
+                    "GD outline compiles and binds with layer combination "+bits);
+            }
+        }
+        finally { UnityEngine.Object.DestroyImmediate(variant); }
+    }
+
     private static void ValidateOutlineCorrection()
     {
         bool active=subject.activeSelf;
@@ -938,6 +965,11 @@ public static class EffectURPValidation
             mesh.colors=EnumerableColor(mesh.vertexCount,new Color(.5f,.2f,.8f,1));
             CompareOutlineFixture(cube,mesh,material,0,1,false,.5f,"Legacy vertex width channel stays compatible");
             CompareOutlineFixture(cube,mesh,material,0,0,false,1,"Outline width accepts values above the slider limit",.35f);
+            mesh.colors=EnumerableColor(mesh.vertexCount,new Color(.1f,.8f,.2f,0));
+            CompareOutlineFixture(cube,mesh,material,3,4,false,1,"GD without a provider falls back to mesh normals and full width");
+            Require(material.IsKeywordEnabled("_HO_GD_OUTLINE"),"Selecting GD enables its local vertex keyword");
+            material.SetFloat("_OutlineVertexColorMode",2);EffectMaterialUtility.Sync(material);
+            Require(!material.IsKeywordEnabled("_HO_GD_OUTLINE"),"Leaving GD disables its local vertex keyword");
         }
         finally
         {
@@ -964,6 +996,7 @@ public static class EffectURPValidation
     {
         var filter=cube.GetComponent<MeshFilter>();filter.sharedMesh=mesh;
         material.SetFloat("_OutlineVertexColorMode",mode);material.SetFloat("_OutlineVertexWidth",channel);
+        EffectMaterialUtility.Sync(material);
         material.SetFloat("_OutlineWidth",width);material.SetFloat("_OutlineDeleteZero",1);
         Render();Color[] actual=readback.GetPixels();
         var reference=UnityEngine.Object.Instantiate(mesh);

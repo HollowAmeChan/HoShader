@@ -262,7 +262,7 @@ Shader "HoShader/Effect/URP/Layered Toon"
         _OutlineTex ("描边颜色贴图", 2D) = "white" {}
         [HoEffectURPSoftRange] _OutlineWidth ("描边宽度 / 米", Range(0,0.2)) = 0.002
         _OutlineWidthMask ("宽度遮罩 R", 2D) = "white" {}
-        [Enum(MeshNormal,0,RGB,1,RGBA,2)] _OutlineVertexColorMode ("顶点色修正", Float) = 0
+        [Enum(MeshNormal,0,RGB,1,RGBA,2,GD,3)] _OutlineVertexColorMode ("方向 / 厚度修正", Float) = 0
         [Enum(None,0,R,1,G,2,B,3,A,4)] _OutlineVertexWidth ("顶点色厚度通道", Float) = 0
         [Toggle] _OutlineDeleteZero ("删除零厚度顶点", Float) = 1
         _OutlineFixedWidth ("固定屏幕宽度", Range(0,1)) = 0
@@ -359,6 +359,7 @@ Shader "HoShader/Effect/URP/Layered Toon"
             #pragma fragment EffectFrag
             #include_with_pragmas "effect_forward_variants.hlsl"
             #define EFFECT_OUTLINE 1
+            #pragma shader_feature_local_vertex _HO_GD_OUTLINE
             #include "effect_forward.hlsl"
             ENDHLSL
         }

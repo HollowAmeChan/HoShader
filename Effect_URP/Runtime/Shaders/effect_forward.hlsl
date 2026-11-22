@@ -29,12 +29,13 @@ EffectVaryings EffectVert(EffectAppData v)
     o.uv23 = float4(v.uv2,v.uv3);
     o.pos = TransformWorldToHClip(o.positionWS);
     #if defined(EFFECT_OUTLINE)
+        float correctionMode = EffectResolveOutlineCorrection(v);
         float2 uv = _OutlineUV < 0.5 ? v.uv0 : _OutlineUV < 1.5 ? v.uv1 : _OutlineUV < 2.5 ? v.uv2 : v.uv3;
         float width = _OutlineWidth * EFFECT_SAMPLE_LOD(_OutlineWidthMask, uv*_OutlineWidthMask_ST.xy+_OutlineWidthMask_ST.zw, 0).r;
-        if(_OutlineVertexColorMode > 1.5) width *= v.color.a;
-        else if(_OutlineVertexWidth > 0.5) width *= EffectChannel(v.color,_OutlineVertexWidth-1);
+        if(correctionMode > 1.5) width *= v.color.a;
+        else if(_OutlineVertexColorMode < 1.5 && _OutlineVertexWidth > 0.5) width *= EffectChannel(v.color,_OutlineVertexWidth-1);
         float distanceScale = lerp(1, max(abs(TransformWorldToView(o.positionWS).z),0.01), _OutlineFixedWidth);
-        float3 extruded = o.positionWS + EffectOutlineDirection(v,o.normalWS)*width*distanceScale;
+        float3 extruded = o.positionWS + EffectOutlineDirection(v,o.normalWS,correctionMode)*width*distanceScale;
         float3 viewPos = TransformWorldToView(extruded);
         float bias = EFFECT_SAMPLE_LOD(_OutlineZBiasMask, uv*_OutlineZBiasMask_ST.xy+_OutlineZBiasMask_ST.zw, 0).r * _OutlineZBias;
         viewPos.z -= bias;

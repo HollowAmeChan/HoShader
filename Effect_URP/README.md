@@ -8,7 +8,7 @@
 
 在 Package Manager 中选择 **Add package from disk**，打开 `Effect_URP/package.json`。
 已用 HoURP 替换 `com.unity.render-pipelines.universal` 的工程继续使用原有的管线包。
-材质无需 HoURP 专用 Pass、Renderer Feature、lilToon 或运行时脚本。
+基础材质无需 HoURP 专用 Pass、Renderer Feature、lilToon 或运行时脚本。可选 GD 描边模式使用现有 Ho-GeometryData 数据发布功能。
 
 已有 BIRP 材质可以先复制一份，再在 Inspector 将 Shader 换成 `HoShader/Effect/URP/Layered Toon`。
 属性名、默认值、纹理槽和局部关键字与 BIRP 版一致，切换时保留原材质的队列、混合、深度及模板参数。
@@ -112,7 +112,7 @@ VR 视差为 0 时使用双眼中心视线，为 1 时使用各眼视线；单�
 
 - 颜色和颜色贴图。
 - 宽度遮罩与可选顶点色宽度通道。
-- 顶点色修正：网格法线、RGB 方向、RGBA 方向 / 宽度三种模式。兼容 lilToon 与 HoUnityTools 的 FBX 描边后处理输出。
+- 方向 / 厚度修正：网格法线、RGB 方向、RGBA 方向 / 宽度、GD 方向 / 厚度四种模式。RGB / RGBA 兼容 lilToon 与 HoUnityTools 的 FBX 描边后处理输出。
 - 零厚度删除：剔除触及零厚度顶点的整片三角形，适合明确切断描边；边缘精度依赖网格密度。
 - Z 偏移与独立遮罩：正值沿视图深度远离相机，以米计。
 - “光照强度”：乘灯光颜色和环境光。
@@ -129,6 +129,22 @@ RGBA 模式将 A **原值**乘以宽度（例如 0.5 就是半宽），不会重
 只需要方向修复、希望不使用 A 控制厚度时，选择 RGB 模式，并将“宽度通道”设为 None。
 Blender 顶点组不会被这个修正模式读取。
 默认黑/白顶点色、零方向或退化切线会回退到网格法线；RGBA 模式下 A 仍参与宽度。
+
+### GD 方向 / 厚度
+
+与 lilToon 的 `GD (Direction + Width)` 使用相同的 Ho-GeometryData 数据：
+
+1. 工程安装 `lilToon-URP-Extensions`，在当前 Universal Renderer 中启用已有的 `Ho-GeometryData` Renderer Feature。
+2. 目标对象添加 `Ho-GeometryData OutlineCorrection`，指定目标 Renderer，点击“生成 / 更新描边修正”。支持 MeshRenderer 和 SkinnedMeshRenderer。
+3. 材质开启描边，在“描边 → 宽度”中把“方向 / 厚度修正”设为 **GD 方向 / 厚度**。双层描边时，两个材质和两个 Renderer 都需要相应配置。
+
+GD 通过 Renderer 的绑定槽和原始顶点编号读取方向 / 厚度，不占用网格顶点色或 UV。
+RGB 解码方向，A 原值乘以描边宽度；不做 Alpha 重映射，也不再乘顶点色厚度通道。
+宽度遮罩、固定屏幕宽度、Z 偏移和零厚度删除继续生效。
+未安装发布包、Feature 未启用、目标没有绑定或顶点数据无效时，回退到网格法线和未修正的宽度，不会把网格顶点色误当 GD 数据。
+与现有 GD 生产端一样，参与静态合批的对象不能按原始顶点索引读取修正数据，应关闭目标对象的 Batching Static。
+修正数据由原 Mesh 的切线空间编码，随后使用当前网格 / 蒙皮的法线和切线解码。
+包内只实现缓冲读取协议，没有增加 HoURP 专用 Pass 或强制依赖；普通 URP 可继续独立安装。
 
 ## 模板描边预设
 

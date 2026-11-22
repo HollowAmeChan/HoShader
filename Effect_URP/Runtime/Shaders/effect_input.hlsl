@@ -100,6 +100,9 @@ struct EffectAppData
     float2 uv2 : TEXCOORD2;
     float2 uv3 : TEXCOORD3;
     float4 color : COLOR;
+    #if defined(EFFECT_OUTLINE) && defined(_HO_GD_OUTLINE)
+        uint vertexID : SV_VertexID;
+    #endif
     UNITY_VERTEX_INPUT_INSTANCE_ID
 };
 struct EffectSurface

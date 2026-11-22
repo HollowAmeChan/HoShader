@@ -1,11 +1,31 @@
 #ifndef HO_EFFECT_OUTLINE_INCLUDED
 #define HO_EFFECT_OUTLINE_INCLUDED
 #if defined(EFFECT_OUTLINE)
+#if defined(_HO_GD_OUTLINE)
+    #include "effect_geometry_outline.hlsl"
+#endif
+
+// GD selects a renderer/vertex buffer instead of the mesh colour stream, as in lilToon.
+// Missing or invalid data must not accidentally decode the mesh colour or scale its width.
+float EffectResolveOutlineCorrection(inout EffectAppData vertex)
+{
+    if(_OutlineVertexColorMode < 2.5) return _OutlineVertexColorMode;
+    #if defined(_HO_GD_OUTLINE)
+        float4 correction;
+        if(EffectGDOutlineVertexColor(vertex.vertexID,correction))
+        {
+            vertex.color = correction;
+            return 2;
+        }
+    #endif
+    return 0;
+}
+
 // lilToon / HoUnityTools RGB: encoded tangent-space direction, A: width multiplier.
 // No gamma conversion, alpha remapping or normal-map texture is involved.
-float3 EffectOutlineDirection(EffectAppData vertex, float3 meshNormalWS)
+float3 EffectOutlineDirection(EffectAppData vertex, float3 meshNormalWS, float correctionMode)
 {
-    if(_OutlineVertexColorMode < 0.5) return meshNormalWS;
+    if(correctionMode < 0.5) return meshNormalWS;
     bool defaultBlack = all(vertex.color.rgb <= 0.0001);
     bool defaultWhite = all(vertex.color.rgb >= 0.9999);
     float3 encoded = vertex.color.rgb*2-1;

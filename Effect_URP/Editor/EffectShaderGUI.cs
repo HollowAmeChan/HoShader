@@ -52,6 +52,12 @@ namespace HoShader.EffectURP.Editor
             }
             SyncFeature(m,"_UseMatCap","_EFFECT_MATCAP");
             SyncFeature(m,"_UseRim","_EFFECT_RIM");
+            bool gdOutline = Mathf.RoundToInt(m.GetFloat("_OutlineVertexColorMode")) == 3;
+            if(m.IsKeywordEnabled("_HO_GD_OUTLINE") != gdOutline)
+            {
+                if(gdOutline)m.EnableKeyword("_HO_GD_OUTLINE");
+                else m.DisableKeyword("_HO_GD_OUTLINE");
+            }
             bool cast=m.GetFloat("_CastShadows") > 0.5f;
             if(m.GetShaderPassEnabled("ShadowCaster")!=cast)m.SetShaderPassEnabled("ShadowCaster",cast);
         }
@@ -418,8 +424,8 @@ namespace HoShader.EffectURP.Editor
                 DrawSection("outline.width","section.outline.width",delegate
                 {
                     DrawPopup("_OutlineVertexColorMode",IsEnglish?
-                        new[]{"Mesh Normal","RGB Direction","RGBA Direction + Width"}:
-                        new[]{"网格法线","RGB 方向","RGBA 方向 / 宽度"});
+                        new[]{"Mesh Normal","RGB Direction","RGBA Direction + Width","GD Direction + Width"}:
+                        new[]{"网格法线","RGB 方向","RGBA 方向 / 宽度","GD 方向 / 厚度"});
                     DrawTexture("_OutlineWidthMask","_OutlineWidth");
                     if(Value("_OutlineVertexColorMode")<1.5f||GetProperty("_OutlineVertexColorMode").hasMixedValue)DrawProperty("_OutlineVertexWidth");
                     DrawProperties("_OutlineDeleteZero","_OutlineFixedWidth");
