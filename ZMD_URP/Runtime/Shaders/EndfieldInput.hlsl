@@ -19,6 +19,7 @@ TEXTURE2D(_EyeMatcap);
 TEXTURE2D(_EmissionMap);
 TEXTURE2D(_OutlineMask); SAMPLER(sampler_OutlineMask);
 TEXTURE2D(_SilkStockingsMask);
+TEXTURE2D(_ClearCoatMask);
 TEXTURE2D(_HairBrowMask);
 // Reuse the authored clamp sampler for optional lookup maps so the complete
 // character variant stays within D3D11's 16 sampler-register limit.
@@ -57,6 +58,8 @@ CBUFFER_START(UnityPerMaterial)
     float4 _ColorAdjustmentColorBlend;
     half _SpecRampStrength;
     half _ClothRsStrength;
+    float4 _ClearCoatColor;
+    float _ClearCoat, _ClearCoatSmoothness, _ClearCoatMetallic, _ClearCoatNormalMode;
     float _SilkStockings;
     float4 _SilkStockingsDryColor, _SilkStockingsWetColor, _SilkStockingsColor;
     float _SilkStockingsMinAffect, _SilkStockingsMaxAffect, _SilkStockingsAnisoDirection;

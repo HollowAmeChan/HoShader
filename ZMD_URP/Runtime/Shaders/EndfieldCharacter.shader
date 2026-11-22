@@ -50,6 +50,12 @@ Shader "HoShader/Endfield/URP/Character"
         _FaceLipStrength("Face Highlight Strength", Range(0,10)) = 0
         _SpecularStrength("Specular Strength", Range(0,5)) = 1
         _ClothRsStrength("Cloth RS Strength", Range(0,2)) = 0.35
+        [Toggle(_CLEARCOAT)] _ClearCoat("Clear Coat", Float) = 0
+        [NoScaleOffset] _ClearCoatMask("Clear Coat Coverage (R)", 2D) = "white" {}
+        _ClearCoatSmoothness("Clear Coat Smoothness", Range(0,1)) = 0.95
+        _ClearCoatMetallic("Clear Coat Metallic", Range(0,1)) = 0
+        [Enum(Geometric,0,Mapped,1)] _ClearCoatNormalMode("Clear Coat Normal", Float) = 0
+        _ClearCoatColor("Clear Coat Color", Color) = (1,1,1,1)
         [Toggle(_SILK_STOCKINGS)] _SilkStockings("Silk Stockings", Float) = 0
         _SilkStockingsDryColor("Silk Dry Tint", Color) = (1,1,1,1)
         _SilkStockingsWetColor("Silk Wet Tint", Color) = (1,1,1,1)
@@ -170,6 +176,7 @@ Shader "HoShader/Endfield/URP/Character"
             #pragma shader_feature_local_fragment _EMOTION_MAP
             #pragma shader_feature_local_fragment _HIGHLIGHT_MAP
             #pragma shader_feature_local_fragment _SILK_STOCKINGS
+            #pragma shader_feature_local_fragment _CLEARCOAT
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP

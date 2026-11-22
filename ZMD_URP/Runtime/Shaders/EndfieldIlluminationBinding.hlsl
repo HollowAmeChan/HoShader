@@ -271,6 +271,7 @@ EndfieldIlluminationResult EndfieldEvaluateNativeMain(EndfieldSurface s,
     diagnostic.gates=float4(grade,gates.direct,castShadow,gates.fallback);
     authoredAdditive = 0.0.xxx;
     postMainAdditive = 0.0.xxx;
+    float3 clearCoatF0 = 0.0;
     if (skinFamily)
     {
         punctual.sourceMainSpecularColor=skin.specularF0;
@@ -319,17 +320,32 @@ EndfieldIlluminationResult EndfieldEvaluateNativeMain(EndfieldSurface s,
         // Selected dry Cloth applies source AlphaPremultiply to main
         // diffuse before S; its main specular is independent of that factor.
         result.diffuse *= lerp(1.0,s.alpha,_NativeAlphaPremultiply);
-        authoredAdditive = EndfieldSpecular(s,resolvedLight,castShadow,punctual.sourceMainSpecularColor)*cp.cp13.w*result.specularRadiance;
+        float3 diffuseTransmission;
+        authoredAdditive = EndfieldSpecular(s,resolvedLight,castShadow,true,punctual.sourceMainSpecularColor,
+            clearCoatF0,diffuseTransmission)*cp.cp13.w*result.specularRadiance;
+        result.diffuse *= diffuseTransmission;
     }
     if (!skinFamily && !hairFamily && !eyeFamily && _EndfieldCharacterCubemapValid > 0.5)
     {
         EndfieldEnvironmentSampleQuery query = EndfieldClothEnvironmentQuery(s.normal,s.view,s.roughness,cp.cp16.xy);
         float3 cubeRGB = SAMPLE_TEXTURECUBE_LOD(_EndfieldCharacterCubemap,sampler_LinearClamp,query.direction,query.mip).rgb;
-        // Four selected dry Cloth variants have SpecRampIridescentMode=0 and
-        // no ClearCoat consumer. Rain/snow upstream inputs remain unbound.
+        // The base reflection here uses the dry SpecRampIridescentMode=0 contract.
         float3 environmentF0 = lerp((0.03999999910593033*s.reflectivity).xxx,s.albedo,s.metallic);
         postMainAdditive += EndfieldEvaluateClothEnvironment(cp,environment,gates,castShadow,
             s.normal,s.view,s.roughness,environmentF0,cubeRGB);
+        #if defined(_CLEARCOAT)
+        if (s.clearCoatMask > 0.001)
+        {
+            float3 coatNormal = EndfieldClearCoatNormal(s);
+            float coatRoughness = 1.0 - _ClearCoatSmoothness;
+            EndfieldEnvironmentSampleQuery coatQuery = EndfieldClothEnvironmentQuery(
+                coatNormal,s.view,coatRoughness,float2(0.0,1.0));
+            float3 coatCubeRGB = SAMPLE_TEXTURECUBE_LOD(_EndfieldCharacterCubemap,sampler_LinearClamp,
+                coatQuery.direction,coatQuery.mip).rgb;
+            postMainAdditive += s.clearCoatMask * EndfieldEvaluateClothEnvironment(
+                cp,environment,gates,castShadow,coatNormal,s.view,coatRoughness,clearCoatF0,coatCubeRGB);
+        }
+        #endif
     }
     // These source additions occur AFTER the brightness-dependent main-color
     // saturation. Keep them separate even when the current CP state is zero.

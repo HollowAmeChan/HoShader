@@ -26,9 +26,15 @@
 
 实现：`EndfieldLighting.hlsl`、`EndfieldEnvironment.hlsl`。P.R/G/B/A 分别为 metallic/reflectivity/shadow/smoothness，启用 P 时不额外乘 inactive no-map scalar。RS 是二维线性图：U=`D_raw*(alpha²+.0001)`，V=`(1-metallic)*(1-smoothness)`；保留原半向量、NDF/visibility 与 CP 控制。
 
-当前四件女管 cloth 的 clear coat 都为 0，不能由其通过认定非零分层完成；无依据的通用清漆和额外 broad/aniso 波瓣已删除。Cloth03 alpha test 依真正 keyword，不以 `_AlphaClip` scalar 的历史值替代；Cloth04 发光使用原黄色 `(1,.8947368,0,1)`、brightness3。原 BC6H 反射、CP16 yaw/LOD/rational BRDF 独立于舞台反射。
+女管理员四件服装的涂层均关闭。Cloth03 的 alpha test 由源关键词决定，Cloth04 发光使用原黄色 `(1,.8947368,0,1)` 和亮度 3。原 BC6H 反射独立使用 CP16 yaw、LOD 和 rational BRDF。
 
 证据：[WholeClothDxbcParityAudit](../Archive/2026-11/WholeClothDxbcParityAudit.md)、[WholeClothCubemapDxbcParityAudit](../Archive/2026-11/WholeClothCubemapDxbcParityAudit.md)、[Cloth01SurfaceGeometry](../Archive/2026-11/Cloth01SurfaceGeometry.md)、[EnvironmentNativeAudit](../Archive/2026-11/EnvironmentNativeAudit.md)。部分历史 PS fixture 只用 black cube；真实 cubemap 的保真/采样与完整反射图像须分别读证。
+
+### Clear Coat
+
+伊冯 Cloth03 的 10 月 build 三次抓帧分别在 ForwardLit draw 105、100、99 使用 PS `9c7e7b7df24d3228`，原生条目 838、parameter 250。t15 为 RS，t16 为 512×512 BC7 线性遮罩，PS b6 的对应布局记录光滑度 .85、金属度 .517、映射法线和白色涂层。主颜色目标为 R11G11B10_FLOAT。
+
+T25 消费遮罩 R。现有实现按 7 月 build 的同材质变体接入干燥涂层主光，包含 RS、Schlick、高光和底层辐射透射，并接到已有角色 cubemap 生产者。涂层仅在原生角色光照可用时求值。10 月抓帧程序对照、角色光照发布、点光和湿表面仍待验收。
 
 ## Silk / 丝织物（SURF-021）
 
@@ -78,4 +84,4 @@ HairT 使用自己的已经 directional-strengthened scene R/role G，不能读 
 
 CharacterOutline 是反向 hull、FOV/投影宽度、可选 smooth normal/宽度-Z mask、alpha clip 的普通材质 pass，无须新 Feature；它不等于原内部深度边线或所有屏幕描边。
 
-材质无旧资产兼容负担：Body/Face/Hair 由材质家族固定选择原生局部公式，移除历史公式切换；历史角度 SDF、旧 Kajiya/第二发束高光、通用 MatCap/虹彩、艺术 SSS、额外几何 Rim、清漆近似及 LUT BRG/Y-flip 已从 Properties/CBUFFER/消费者删除，研究证据保留在归档。暗部底色亮度/饱和度、面部高光强度、虹膜与 Feature 输入仍有实际消费者，按所属正式分组维护。当前保留 17 个 Character 贴图槽（含原生 Silk 可选槽 T23 与 HairBrow 接收槽 T24），稳定 ID 不因删除而重排。
+Body、Face、Hair 按材质家族选择对应的局部公式。当前 18 个 Character 贴图槽包含 Silk 可选槽 T23、HairBrow 接收槽 T24 和 Clear Coat 遮罩 T25。历史公式的研究证据保留在归档。

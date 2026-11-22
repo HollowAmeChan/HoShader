@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "revision": "2026-11-16",
+  "revision": "2026-11-22",
   "shader": "HoShader/Endfield/URP/Character",
   "sourceBuild": "20261016_66da2b09",
   "families": [
@@ -549,6 +549,26 @@
       ],
       "notesZh": "赛希 Hair 开启、阈值 .5；HairT 保存同图但关键词关闭。原 PreGB 选择性 mask 片段接入 Unity live receiver adapter；Forward 不采样此槽。完整原 Stencil / 五 RT 输出与同帧图像仍需验证。",
       "notesEn": "Seraph Hair is enabled at threshold .5; HairT stores the same mask with its keyword disabled. Source PreGB selective-mask fragment adapted to the live Unity receiver; Forward never samples this slot. Full source stencil/five-RT outputs and same-frame images remain unverified.",
+      "scaleOffset": false,
+      "shader": "HoShader/Endfield/URP/Character"
+    },
+    {
+      "id": "T25",
+      "property": "_ClearCoatMask",
+      "labelZh": "涂层遮罩",
+      "labelEn": "Clear coat mask",
+      "families": [1],
+      "originalProperties": ["_ClearCoatMask"],
+      "colorSpace": "Linear",
+      "channelsZh": "R 为覆盖权重。",
+      "channelsEn": "R is the coverage weight.",
+      "samplingZh": "原 UV，线性 Repeat 和源 mip bias。",
+      "samplingEn": "Source UV, linear repeat and native mip bias.",
+      "status": "source-optional",
+      "evidence": ["TechnicalAudit/01-SurfaceMaterials.md"],
+      "consumers": ["EndfieldLighting.hlsl"],
+      "notesZh": "伊冯 Cloth03 干燥涂层，由原生角色光照路径消费。",
+      "notesEn": "Yvonne Cloth03 dry coat, consumed by the native character-lighting path.",
       "scaleOffset": false,
       "shader": "HoShader/Endfield/URP/Character"
     },

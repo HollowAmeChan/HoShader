@@ -31,6 +31,9 @@ struct EndfieldSurface
     float hairStrokeSample, hairLineSample;
     float3 silkShadowAlbedo, silkTangent;
     float silkAnisotropy, silkViewOpacity, silkSpecularIntensity, silkTangentSign;
+    #if defined(_CLEARCOAT)
+    float clearCoatMask;
+    #endif
     float2 uv;
 };
 #include "EndfieldHair.hlsl"
@@ -112,9 +115,20 @@ half3 EndfieldDiffuseResponse(EndfieldSurface s, half grade, half visibility)
     // luminance after it, otherwise low green values produce rust-red cloth.
     return max(tinted * clamp(targetLuma/max(tintLuma,0.001h),0.0h,1.5h),0.0h);
 }
-half3 EndfieldSpecular(EndfieldSurface s, Light light, float castShadow, out float3 sourceMainSpecularColor)
+#if defined(_CLEARCOAT)
+float3 EndfieldClearCoatNormal(EndfieldSurface surface)
+{
+    return lerp(surface.geometricNormal, surface.normal, _ClearCoatNormalMode);
+}
+#endif
+
+half3 EndfieldSpecular(EndfieldSurface s, Light light, float castShadow,
+    bool evaluateClearCoat, out float3 sourceMainSpecularColor,
+    out float3 clearCoatF0, out float3 clearCoatDiffuseTransmission)
 {
     sourceMainSpecularColor = 0.0;
+    clearCoatF0 = 0.0;
+    clearCoatDiffuseTransmission = 1.0;
     // The source Eye family also renders brows. Neither variant has the
     // generic cloth/body GGX lobe, even when iris geometry is disabled.
     if (_MaterialType > 3.5h && _MaterialType < 4.5h) return 0.0h.xxx;
@@ -168,6 +182,36 @@ half3 EndfieldSpecular(EndfieldSurface s, Light light, float castShadow, out flo
         }
         clothSpecular = clothF0 * clothRamp * (half)clothLobe;
         sourceMainSpecularColor = clothF0 * clothRamp;
+        #if defined(_CLEARCOAT)
+        // Dry CharacterNPR cloth_03 forward variant, build 20260711_22ed0593, entry 567.
+        if (evaluateClearCoat && s.clearCoatMask > 0.001)
+        {
+            float3 coatNormal = SafeNormalize(EndfieldClearCoatNormal(s));
+            float coatNV = saturate(dot(coatNormal, s.view));
+            float coatNH = clamp(dot(coatNormal, clothHalf), -1.0, 1.0);
+            clearCoatF0 = (0.04 + 0.96 * _ClearCoatMetallic) * _ClearCoatColor.rgb;
+            if (_UseSpecRamp > 0.5)
+                clearCoatF0 *= SAMPLE_TEXTURE2D_LOD(_SpecRampMap, sampler_LinearClamp,
+                    float2(coatNV * coatNV, 0.5), 0).rgb;
+
+            float grazing = 1.0 - saturate(dot(s.view, clothHalf));
+            float grazingSq = grazing * grazing;
+            float fresnelWeight = grazing * grazingSq * grazingSq;
+            float3 maskedFresnel = lerp(clearCoatF0, 1.0, fresnelWeight) * s.clearCoatMask;
+            float coatRoughness = 1.0 - _ClearCoatSmoothness;
+            float coatAlpha = max(coatRoughness * coatRoughness, 0.0078125);
+            float coatAlphaSq = coatAlpha * coatAlpha;
+            precise float coatNHSq = coatNH * coatNH;
+            precise float coatDenominator = (1.0 - coatNHSq) + coatAlphaSq * coatNHSq;
+            precise float coatDenominatorSq = coatDenominator * coatDenominator;
+            precise float coatNdf = coatAlphaSq / max(coatDenominatorSq, 1e-12);
+            float coatVisibility = 0.5 / (coatNV * 2.0 + coatAlpha + 0.0001);
+            float3 coveredBase = 1.0 - maskedFresnel;
+            clothSpecular = clothSpecular * coveredBase * coveredBase
+                + clamp(coatNdf * coatVisibility * maskedFresnel, 0.0, 20.0);
+            clearCoatDiffuseTransmission = 1.0 - s.clearCoatMask * maskedFresnel;
+        }
+        #endif
     }
     half3 spec = (clothNative ? clothSpecular : fresnel * lobe) * _SpecularStrength;
     if (_UseSpecRamp > 0.5h && !clothNative)
@@ -177,12 +221,7 @@ half3 EndfieldSpecular(EndfieldSurface s, Light light, float castShadow, out flo
     }
     return spec;
 }
-half3 EndfieldSpecular(EndfieldSurface s, Light light, float castShadow = 1.0)
-{
-    float3 unused;
-    return EndfieldSpecular(s,light,castShadow,unused);
-}
-void EndfieldEvaluateLight(EndfieldSurface s, Light light, half externalShadow, bool allowSkinHighlight,
+void EndfieldEvaluateLight(EndfieldSurface s, Light light, half externalShadow, bool mainLight,
     out half3 diffuse, out half3 specular)
 {
     half visibility = lerp(1.0h, light.shadowAttenuation, _ReceiveShadows) * externalShadow;
@@ -225,7 +264,7 @@ void EndfieldEvaluateLight(EndfieldSurface s, Light light, half externalShadow, 
         half attenuation = min(rampA,s.ao)*visibility;
         half ambientDiffuse = lerp(0.7h,1.0h,attenuation)*(attenuation*0.5h+0.5h);
         float3 nativeSpec = EndfieldNativeSkinSpecular(s,nativeSkin,light.direction,cameraBack,visibility);
-        float3 highlight = allowSkinHighlight && _MaterialType > 1.5h
+        float3 highlight = mainLight && _MaterialType > 1.5h
             ? s.skinHighlight*_FaceLipStrength : 0.0.xxx;
         specular = (nativeSpec*_SpecularStrength+highlight)*radiance*ambientDiffuse;
     }
@@ -239,7 +278,13 @@ void EndfieldEvaluateLight(EndfieldSurface s, Light light, half externalShadow, 
         // are not material values and remain a separate integration task.
         specular = hairSpecular * radiance * visibility * _SpecularStrength;
     }
-    else specular = EndfieldSpecular(s, light) * radiance * visibility;
+    else
+    {
+        float3 sourceF0, coatF0, diffuseTransmission;
+        specular = EndfieldSpecular(s, light, 1.0, false, sourceF0, coatF0, diffuseTransmission)
+            * radiance * visibility;
+        diffuse *= diffuseTransmission;
+    }
 }
 #include "EndfieldIlluminationBinding.hlsl"
 half4 EndfieldFragment(EndfieldVaryings input, FRONT_FACE_TYPE facing : FRONT_FACE_SEMANTIC) : SV_Target
@@ -312,6 +357,10 @@ half4 EndfieldFragment(EndfieldVaryings input, FRONT_FACE_TYPE facing : FRONT_FA
     s.hairAnisoMask = saturate(packed.g);
     s.hairAnisoIntensity = saturate(packed.a);
     s.diffuseNormal = s.normal;
+    #if defined(_CLEARCOAT)
+    if (nativeIllumination && _MaterialType > 0.5h && _MaterialType < 1.5h)
+        s.clearCoatMask = ENDFIELD_SAMPLE_NATIVE_TEXTURE2D(_ClearCoatMask, sampler_LinearRepeat, s.uv).r;
+    #endif
     #if defined(_SILK_STOCKINGS)
     if(_MaterialType>0.5h&&_MaterialType<1.5h)
     {

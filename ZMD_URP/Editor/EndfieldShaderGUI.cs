@@ -66,6 +66,12 @@ namespace HoShader.ZMDURP.Editor
             { "_UseSpecRamp", new[] { "使用高光色带", "Use Specular Ramp" } },
             { "_SpecularStrength", new[] { "高光强度", "Specular Strength" } },
             { "_ClothRsStrength", new[] { "服装 RS 强度", "Cloth RS Strength" } },
+            { "_ClearCoat", new[] { "涂层", "Clear coat" } },
+            { "_ClearCoatMask", new[] { "涂层遮罩", "Clear coat mask" } },
+            { "_ClearCoatColor", new[] { "涂层颜色", "Coat color" } },
+            { "_ClearCoatMetallic", new[] { "涂层金属度", "Coat metallic" } },
+            { "_ClearCoatSmoothness", new[] { "涂层光滑度", "Coat smoothness" } },
+            { "_ClearCoatNormalMode", new[] { "涂层法线", "Coat normal" } },
             { "_SilkStockings", new[] { "丝织物分支", "Silk branch" } },
             { "_SilkStockingsDryColor", new[] { "干燥底色乘数", "Dry tint" } },
             { "_SilkStockingsWetColor", new[] { "湿润底色乘数", "Wet tint" } },
@@ -231,7 +237,13 @@ namespace HoShader.ZMDURP.Editor
                 }
             });
             if (IsType(1)) Section(10, "服装高光", "Cloth Specular", true, () =>
-            { Property("_SpecularStrength"); Property("_ClothRsStrength"); });
+            {
+                Property("_SpecularStrength"); Property("_ClothRsStrength");
+                Property("_ClearCoat");
+                if (!Enabled("_ClearCoat")) return;
+                Texture("_ClearCoatMask"); Property("_ClearCoatColor");
+                Property("_ClearCoatMetallic"); Property("_ClearCoatSmoothness"); Property("_ClearCoatNormalMode");
+            });
             if (IsType(1)) Section(16, "丝织物", "Silk", true, () =>
             {
                 Property("_SilkStockings");
@@ -367,7 +379,7 @@ namespace HoShader.ZMDURP.Editor
         {
             foreach (var pair in new[] { new[] { "_StrokeOn", "_STROKE_ON" }, new[] { "_SpecularLine", "_SPECULAR_LINE" },
                 new[] { "_UseEmotionMap", "_EMOTION_MAP" }, new[] { "_UseNativeHighlight", "_HIGHLIGHT_MAP" },
-                new[] { "_SilkStockings", "_SILK_STOCKINGS" } })
+                new[] { "_SilkStockings", "_SILK_STOCKINGS" }, new[] { "_ClearCoat", "_CLEARCOAT" } })
                 if (material.HasProperty(pair[0]))
                 {
                     if (material.GetFloat(pair[0]) > .5f) material.EnableKeyword(pair[1]);
