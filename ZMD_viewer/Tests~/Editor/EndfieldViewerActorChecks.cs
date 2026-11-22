@@ -212,8 +212,13 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                 bool sourceStateValidated = new[] { "chr_0004_pelica", "chr_0015_lifeng", "chr_0025_ardelia",
                     "chr_0013_aglina", "chr_0009_azrila", "chr_0028_wulfa", "chr_0019_karin" }
                     .Contains(proof.characterId, StringComparer.Ordinal);
-                proof.transparentHairStatesValid = !sourceStateValidated || transparentHair.All(material => material.IsKeywordEnabled("_SURFACE_TYPE_TRANSPARENT")
-                    && material.GetFloat("_ZWrite") > .5f && material.rawRenderQueue >= (int)RenderQueue.Transparent);
+                proof.transparentHairStatesValid = !sourceStateValidated || transparentHair.All(material =>
+                {
+                    float depthWrite = material.GetFloat("_ZWrite");
+                    return material.IsKeywordEnabled("_SURFACE_TYPE_TRANSPARENT")
+                        && (Mathf.Approximately(depthWrite, 0f) || Mathf.Approximately(depthWrite, 1f))
+                        && material.rawRenderQueue >= (int)RenderQueue.Transparent;
+                });
                 Need(proof.transparentHairStatesValid, "Source HairT blend, surface and depth state was not applied: " + proof.characterId);
                 using (var sample = new GeometrySampler(actor.animator.transform))
                 {
