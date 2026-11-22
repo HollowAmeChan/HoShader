@@ -14,7 +14,7 @@ namespace HoShader.ZMD.Viewer.Editor
     internal sealed class EndfieldFormalActorImporter
     {
         const string ShaderName = "HoShader/Endfield/URP/Character";
-        readonly string assetName, displayName, characterId, workspaceId, textureDirectory;
+        readonly string assetName, displayName, characterId, workspaceId, motionToken, textureDirectory;
         readonly long exactPathId;
         readonly int expectedMaterialCount;
         readonly float height;
@@ -36,7 +36,8 @@ namespace HoShader.ZMD.Viewer.Editor
         string ExactRoot => characterId + "_uimodel";
 
         internal EndfieldFormalActorImporter(string assetName, string displayName, string characterId,
-            long exactPathId, int expectedMaterialCount, float height, string textureDirectory, bool useYvonneAliases = false)
+            long exactPathId, int expectedMaterialCount, float height, string textureDirectory,
+            bool useYvonneAliases = false, string workspaceIdOverride = null, string motionToken = null)
         {
             this.assetName = assetName;
             this.displayName = displayName;
@@ -46,7 +47,8 @@ namespace HoShader.ZMD.Viewer.Editor
             this.height = height;
             this.textureDirectory = textureDirectory;
             this.useYvonneAliases = useYvonneAliases;
-            workspaceId = assetName.ToLowerInvariant();
+            workspaceId = string.IsNullOrWhiteSpace(workspaceIdOverride) ? assetName.ToLowerInvariant() : workspaceIdOverride;
+            this.motionToken = string.IsNullOrWhiteSpace(motionToken) ? workspaceId : motionToken;
         }
 
         [Serializable] sealed class TextureSlot
@@ -757,7 +759,7 @@ namespace HoShader.ZMD.Viewer.Editor
         }
         static string Category(string name) { if (name.IndexOf("uiteam", StringComparison.OrdinalIgnoreCase) >= 0) return "Team"; if (name.IndexOf("gacha", StringComparison.OrdinalIgnoreCase) >= 0) return "Gacha"; if (name.IndexOf("relax", StringComparison.OrdinalIgnoreCase) >= 0) return "Relax"; if (name.IndexOf("skill", StringComparison.OrdinalIgnoreCase) >= 0) return "Skill"; if (name.IndexOf("weapon", StringComparison.OrdinalIgnoreCase) >= 0) return "Weapon"; if (name.IndexOf("equip", StringComparison.OrdinalIgnoreCase) >= 0) return "Equipment"; return "Overview"; }
         static bool IsLoop(string name) => name.IndexOf("loop", StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("idle", StringComparison.OrdinalIgnoreCase) >= 0;
-        string DisplayName(string name) => (name ?? assetName + " motion").Replace("A_actor_" + workspaceId + "_", "").Replace('_', ' ');
+        string DisplayName(string name) => (name ?? assetName + " motion").Replace("A_actor_" + motionToken + "_", "").Replace('_', ' ');
         static void EnsureDirectory(string path) { string dir = Path.GetDirectoryName(path)?.Replace('\\', '/'); if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir)) Directory.CreateDirectory(dir); }
     }
 }

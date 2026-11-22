@@ -1,6 +1,6 @@
 # 当前状态与验证入口
 
-更新于 2026-11-22。佩丽卡已接入唯一预览场景并通过独立 Windows Player 回归。艾尔黛拉已完成严格模型/贴图导入和场景保存重开，18 个身体动作与七角色场景截图通过 Editor 检查。
+更新于 2026-11-22。余烬已接入唯一预览场景，19 个身体动作和九个角色的实际渲染通过 D3D11 Editor 检查。佩丽卡另有独立 Windows Player 回归记录。
 
 ## 环境与范围
 
@@ -22,6 +22,7 @@
 | 佩丽卡 | 19 个正式动作、12 个 Renderer、14 个原始材质槽、38 张原始 GPU 贴图 | 捕获机位和灯光、Overlay/HairT 合成、角色及 Rim 阴影、AO/DoF、MC1、IK、特效待接入 |
 | 艾尔黛拉 | 18 个发布动作、15 个原生网格、18 个原始材质槽、65 张 GPU 贴图 | 两个 Funnel Point 配件动作保留源文件但未发布；fur 着色、相机和灯光、Overlay、角色及 Rim 阴影、AO/DoF、MC1、IK、特效待接入 |
 | 洁尔佩塔 | 20 个发布动作、10 个原生网格、14 个原始材质槽、39 张 GPU 贴图 | 8 个独立 VFX 材质槽未映射；VFX 挂接和时序、fur 差异、相机/灯光、Overlay、阴影、AO/DoF、MC1 和 IK 待接入 |
+| 余烬 | 19 个发布动作、12 个原生网格、14 个原始材质槽、40 张 GPU 贴图 | 两个独立 VFX 材质槽未映射；原游戏根轨迹、捕获机位与灯光、Overlay、阴影、AO/DoF、MC1、IK 与特效待对齐 |
 
 详细来源分别见[角色源库存](CharacterSourceInventory.md)、[莱万汀合同](LaevatainAssetContract.md)
 和[伊冯合同](YvonneAssetContract.md)。恢复时从实际 definition 读取动作清单。
@@ -44,6 +45,8 @@
 | `TestResults/ArdeliaIntegration/formal-import.json` 和 `scene-setup.json` | 艾尔黛拉 15 / 15 原生网格、18 / 18 材质、18 原始槽、65 张 GPU 贴图；场景保存重开通过 |
 | `TestResults/ArdeliaIntegration/unity-actor-check.log` 和 `TestResults/ViewerActors/natural-animator.json` | 六名已注册角色截图有效；艾尔黛拉 18 / 18 已发布动作通过自然播放和蒙皮检查 |
 | `TestResults/AglinaIntegration/formal-import.json`、`scene-setup.json` 和 `TestResults/GilbertaIntegration/unity-actor-check.log` | 洁尔佩塔 10 / 10 网格、14 / 14 材质、39 原始贴图、20 / 20 动作和场景保存重开通过；8 名已注册角色截图有效 |
+| `TestResults/AzrilaIntegration/formal-import.json` 和 `scene-setup.json` | 余烬 12 / 12 原生网格、14 / 14 材质、40 张原始 GPU 贴图、19 / 19 动作绑定，场景保存重开通过 |
+| `TestResults/EmberIntegration/natural-animator.json` 和 `chr_0009_azrila.png` | 余烬 19 / 19 动作通过自然播放与蒙皮检查，11 个网格和 13 个材质在 D3D11 场景可见，九角色截图检查通过 |
 | `TestResults/PlayerValidation-20261121d/viewer-validation.json` | 女管理员基线 Player 通过；24 个动作、UI、Generic loop、AO、DoF、Overlay、Role/Rim shadow 通过 |
 | `TestResults/Player/player-build.json` | 最新 Windows Player 构建成功；Unity `6000.3.15f1`，0 errors、4 warnings |
 

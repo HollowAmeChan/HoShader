@@ -23,7 +23,7 @@ namespace HoShader.ZMD.Viewer.Editor
         [MenuItem("HoShader/Endfield Viewer/Import Ember formal actor")]
         public static void ImportEmber() => new EndfieldFormalActorImporter(
             "Azrila", "\u4F59\u70EC / Ember", "chr_0009_azrila", 4184670875324146912L,
-            14, 1.7f, "SourceTextures").ImportBatch();
+            14, 1.7f, "SourceTextures", workspaceIdOverride: "ember", motionToken: "azrila").ImportBatch();
 
         [MenuItem("HoShader/Endfield Viewer/Register Ember material preview")]
         public static void RegisterEmber() => Register("chr_0009_azrila", "Azrila", "Ember");
