@@ -151,6 +151,7 @@ Shader "HoShader/Endfield/URP/Character"
         _ExternalGI("External GI Weight", Range(0,1)) = 0
         [ToggleUI] _AlphaClip("Alpha Clip", Float) = 0
         _Cutoff("Alpha Cutoff", Range(0,1)) = 0.5
+        [HideInInspector] _AtlasCasterCutout("Atlas Caster Cutout", Float) = 0
         [HideInInspector] _AtlasCasterDitherAlpha("Atlas Caster Dither Alpha", Float) = 0
         [Enum(UnityEngine.Rendering.CullMode)] _Cull("Cull", Float) = 2
         [Enum(Opaque,0,Transparent,1)] _Surface("Surface", Float) = 0

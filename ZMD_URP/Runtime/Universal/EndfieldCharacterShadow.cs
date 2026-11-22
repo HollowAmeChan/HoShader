@@ -30,6 +30,8 @@ namespace HoShader.ZMDURP.Universal
             public string evidence;
         }
         [SerializeField] CapturedPunctualContract[] capturedPunctualContracts=Array.Empty<CapturedPunctualContract>();
+        [Tooltip("Renderers absent only from the captured role atlas caster set.")]
+        public Renderer[] roleExcludedCasters = Array.Empty<Renderer>();
         public Renderer[] punctualExcludedCasters=Array.Empty<Renderer>();
         [Tooltip("Material slots absent from the captured role and punctual caster sets.")]
         public Material[] excludedCasterMaterials = Array.Empty<Material>();
@@ -183,7 +185,9 @@ namespace HoShader.ZMDURP.Universal
             }
             var punctualExcluded=new HashSet<Renderer>(punctualExcludedCasters??Array.Empty<Renderer>());
             var spotDraws=draws.FindAll(draw=>!punctualExcluded.Contains(draw.renderer));
-            frame = new Frame {source=this,draws=draws.ToArray(),hairTDraws=hairT.ToArray(),worldToShadow=worldToShadow,
+            var roleExcluded = new HashSet<Renderer>(roleExcludedCasters ?? Array.Empty<Renderer>());
+            var roleDraws = draws.FindAll(draw => !roleExcluded.Contains(draw.renderer));
+            frame = new Frame {source=this,draws=roleDraws.ToArray(),hairTDraws=hairT.ToArray(),worldToShadow=worldToShadow,
                 roleGpuVP=clipFromShadow*worldToShadow,roleLightRay=ray,roleBias=new Vector2(shadow[188*4],shadow[188*4+1]),
                 roleAtlasInfo=atlasInfo,roleAtlasWidth=atlasWidth,roleAtlasHeight=atlasHeight,
                 roleViewport=new Rect(tile.x*atlasWidth,tile.y*atlasHeight,tile.z*atlasWidth,tile.w*atlasHeight),

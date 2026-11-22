@@ -422,10 +422,17 @@ namespace HoShader.ZMD.Viewer.Editor
         void ApplyMaterial(MaterialRecord source, Material target, Report report,
             IReadOnlyDictionary<string, Texture2D> originalTextures, SourceRenderState renderState)
         {
-            bool retainYvonneLighting = useYvonneAliases && target.HasProperty("_NativeIllumination")
+            bool capturedLifeng = characterId == "chr_0015_lifeng";
+            bool retainNativeLighting = (useYvonneAliases || capturedLifeng) && target.HasProperty("_NativeIllumination")
                 && target.GetFloat("_NativeIllumination") > .5f;
             bool retainDitheredCaster = useYvonneAliases && source.name == "M_actor_yvonne_cloth_03"
                 && target.HasProperty("_AtlasCasterDitherAlpha") && target.GetFloat("_AtlasCasterDitherAlpha") > .5f;
+            bool retainLifengCutout = capturedLifeng && target.HasProperty("_AtlasCasterCutout")
+                && target.GetFloat("_AtlasCasterCutout") > .5f;
+            bool retainLifengOverlay = capturedLifeng && target.HasProperty("_OverlayNative")
+                && target.GetFloat("_OverlayNative") > .5f;
+            bool retainLifengHairT = capturedLifeng && source.name == "M_actor_lifeng_hairt_01"
+                && target.rawRenderQueue == 2985;
             // Reimports start from shader defaults so removed source values do
             // not survive in a previously saved material asset.
             var defaults = new Material(target.shader);
@@ -437,8 +444,9 @@ namespace HoShader.ZMD.Viewer.Editor
             SetFloat(target, "_MaterialType", type);
             SetFloat(target, "_IsFace", type == 2 ? 1 : 0);
             SetFloat(target, "_IsSkin", type == 0 || type == 2 ? 1 : 0);
-            SetFloat(target, "_NativeIllumination", retainYvonneLighting && type < 5 ? 1 : 0);
+            SetFloat(target, "_NativeIllumination", retainNativeLighting && type < 5 ? 1 : 0);
             SetFloat(target, "_AtlasCasterDitherAlpha", retainDitheredCaster ? 1 : 0);
+            SetFloat(target, "_AtlasCasterCutout", retainLifengCutout ? 1 : 0);
             SetFloat(target, "_OverlayNative", 0);
             SetFloat(target, "_ReceiveShadows", type == 5 ? 0 : 1);
 
@@ -771,7 +779,10 @@ namespace HoShader.ZMD.Viewer.Editor
                     target.renderQueue = renderState?.renderQueue ?? -1;
                     EndfieldYvonneSceneSetup.ConfigureNativeOverlayMaterial(target);
                 }
+                else if (retainLifengOverlay)
+                    EndfieldLifengCapturedOverlay.ConfigureOverlayMaterial(target, source.name);
             }
+            if (retainLifengHairT) EndfieldLifengCapturedOverlay.ConfigureHairTMaterial(target);
             mappedProperties.Add(source.name + ":render queue -> " + target.rawRenderQueue);
             report.mappedMaterialProperties = mappedProperties.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
             report.unmappedMaterialMappings = unmappedProperties.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
