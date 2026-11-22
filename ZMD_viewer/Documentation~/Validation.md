@@ -46,6 +46,7 @@
 | `TestResults/material-laevatain-late-hair-overlay-gpu.log` 和 `material-laevatain-role-lifeng-light-gpu.log` | 莱万汀按眼影、HairT、发影卡顺序合成，角色图集使用十个原始 caster。黎风十一盏灯发布通过 |
 | `TestResults/material-lifeng-shadow-overlay-gpu.log` | 黎风三张影卡实际改变画面，角色与 Rim 图集各六个 caster，保存回原场景 |
 | `TestResults/material-pelica-light-gpu.log` | 佩丽卡发布九盏局部灯，同机位开关对照差异 62,929 个 HDR 像素，保存回原场景 |
+| `TestResults/CapturedMaterialPose/pose.json` 与 `TestResults/material-captured-hair-pose-gpu.log` | 伊冯 8 个、莱万汀 11 个源网格与抓帧顶点、索引和蒙皮权重匹配。两件头发按原矩阵冻结后，以抓帧机位在原工程渲染，对保存姿态分别有 66,802 和 16,774 个 HDR 像素差异。测试的其它部件仍使用保存姿态 |
 | `TestResults/YvonneIntegration/render-check.json` | 伊冯当前 14 个材质、26 个动作和 3 个实际渲染采样通过；92 个贴图槽已映射，4 个明确未支持槽和 1 个缺失源文件单独记录 |
 | `TestResults/ViewerActors/natural-animator.json` | 四角色共 97 个动作，2768 个 PlayerLoop 帧，Avatar、动作、相机隔离和状态保持通过 |
 | `TestResults/PelicaIntegration/formal-import.json` 和 `scene-setup.json` | 佩丽卡 12 / 12 原生网格、14 个原始材质槽、38 张原始 GPU 贴图、19 个动作，正式场景保存重开通过 |
@@ -97,4 +98,4 @@ Unity 检查须先保存并关闭唯一工程与 Player。
 
 - 为伊冯接入已解包的 root-motion、Timeline、MC1 和 FinalIK 数据，再单独验收依赖这些运行时输入的动作。
 - 特效、IK / LookAt、表情、连续物理和后处理差异按角色登记。
-- 莱万汀、伊冯和黎风仍需做同机位、同姿态、同曝光的原帧像素对照。当前 HDR 对照验证各路径的实际画面贡献。
+- 莱万汀、伊冯和黎风仍需做同机位、同姿态、同曝光的原帧像素对照。伊冯和莱万汀第 2 帧已有姿态和机位证据，最终颜色附件只保留描述符。伊冯 Cloth01 和 Cloth03 还需要匹配对应抓帧的源网格。

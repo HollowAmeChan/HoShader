@@ -4,7 +4,7 @@
 使用 Unity `6000.3.15f1` 与工程保存的 D3D11。
 工程位于两个 UPM 根之外；不要在此目录重建工程或另建副本。
 
-本目录仅维护 `Editor` / `Runtime` 可复用测试源码；
+本目录维护 `Editor` / `Runtime` 可复用测试源码及离线姿态清单生成器；
 `Tools~/Viewer.ps1` 将其同步到唯一工程后执行。
 游戏资源、派生动作、MC1 SDK、捕获、Player 和报告均在本地忽略目录，
 不随 UPM 分发；Unity 加载包时跳过 `Tests~`。
@@ -35,3 +35,15 @@
 以 `HoShader.ZMD.Viewer.Tests.Editor.EndfieldPreviewCameraChecks.RunBatch` 验证普通相机保存的
 位置、朝向和视野角在启动及重置后保留，检查切入环绕时的视线，以及预览适配器的姿态和固定宽高比恢复。
 检查使用临时相机对象，结果写入 `TestResults/RigDiagnostics/preview-camera-check.txt`。
+
+## 抓帧材质姿态
+
+从仓库根执行 `python -B "ZMD_viewer/Tests~/prepare_captured_material_pose.py" --unpack-root D:/ZMD_unpack`。
+生成的 `TestResults/CapturedMaterialPose/pose.json` 按抓帧校验原顶点、索引、蒙皮权重、相机和骨骼矩阵，
+并标明没有匹配的网格。游戏抓帧和生成清单保留在本机。
+
+同步 Editor 测试脚本后，将 `ENDFIELD_CAPTURED_MATERIAL_POSES` 指向该清单，
+在唯一原工程以 D3D11 执行
+`HoShader.ZMD.Viewer.Tests.Editor.EndfieldCapturedMaterialPoseChecks.RunBatch`。
+检查使用抓帧相机和内存中的冻结头发网格，对比保存姿态与抓帧头发姿态的 HDR 输出。
+其它部件使用保存姿态。检查结果与预览 PNG 写入 `TestResults/CapturedMaterialPose`。
