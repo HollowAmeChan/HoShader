@@ -180,6 +180,12 @@ namespace HoShader.ZMD.Viewer.Editor
             if (characterId == "chr_0003_endminf") return "Endministrator";
             if (characterId == "chr_0004_pelica") return "Pelica";
             if (characterId == "chr_0011_seraph") return "Seraph";
+            if (characterId == "chr_0015_lifeng") return "Lifeng";
+            if (characterId == "chr_0025_ardelia") return "Ardelia";
+            if (characterId == "chr_0013_aglina") return "Gilberta";
+            if (characterId == "chr_0009_azrila") return "Ember";
+            if (characterId == "chr_0028_wulfa") return "Rossi";
+            if (characterId == "chr_0019_karin") return "Akekuri";
             if (characterId == "chr_0016_laevat") return "Laevatain";
             if (characterId == "chr_0017_yvonne") return "Yvonne";
             return string.IsNullOrWhiteSpace(displayName) ? characterId : displayName;

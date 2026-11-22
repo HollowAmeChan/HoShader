@@ -1,0 +1,24 @@
+{
+  "motions": [
+    { "id": "A_actor_wulfa_ui_overview_weapon_loop_01" },
+    { "id": "A_actor_wulfa_ui_overview_to_weapon_01" },
+    { "id": "A_actor_wulfa_ui_weapon_to_overview_01" },
+    { "id": "A_actor_wulfa_ui_weapon_to_equip_01" },
+    { "id": "A_actor_wulfa_ui_relax_react" },
+    { "id": "A_actor_wulfa_ui_relax_sp_02" },
+    { "id": "A_actor_wulfa_ui_idle_to_relax" },
+    { "id": "A_actor_wulfa_ui_relax_loop" },
+    { "id": "A_actor_wulfa_ui_overview_skill_loop_01" },
+    { "id": "A_actor_wulfa_ui_overview_to_skill_01" },
+    { "id": "A_actor_wulfa_ui_skill_to_overview_01" },
+    { "id": "A_actor_wulfa_ui_upgrade_to_overview_01" },
+    { "id": "A_actor_wulfa_ui_overview_to_upgrade_01" },
+    { "id": "A_actor_wulfa_ui_overview_upgrade_loop_01" },
+    { "id": "A_actor_wulfa_ui_relax_sp_01" },
+    { "id": "A_actor_wulfa_ui_equip_to_overview_01" },
+    { "id": "A_actor_wulfa_ui_overview_equip_loop_01" },
+    { "id": "A_actor_wulfa_ui_overview_to_equip_01" },
+    { "id": "A_actor_wulfa_ui_overview_loop_01" },
+    { "id": "A_actor_wulfa_ui_overview_start_01" }
+  ]
+}

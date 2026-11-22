@@ -25,7 +25,9 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
         static readonly Dictionary<string, int> ExpectedMotionCounts = new Dictionary<string, int>(StringComparer.Ordinal)
         {
             { "chr_0003_endminf", 24 }, { "chr_0011_seraph", 24 },
-            { "chr_0016_laevat", 23 }, { "chr_0017_yvonne", 26 }, { "chr_0004_pelica", 19 }
+            { "chr_0015_lifeng", 7 }, { "chr_0016_laevat", 23 }, { "chr_0017_yvonne", 26 }, { "chr_0004_pelica", 19 },
+            { "chr_0025_ardelia", 18 }, { "chr_0013_aglina", 20 }, { "chr_0009_azrila", 19 },
+            { "chr_0028_wulfa", 20 }, { "chr_0019_karin", 20 }
         };
 
         [Serializable] sealed class MotionProof
@@ -41,6 +43,9 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
             public string characterId, controller, avatar;
             public bool available, avatarValid, cameraIsolated;
             public int cameraInstanceId, publishedMotions;
+            public bool motionChecksSkipped;
+            public bool transparentHairStatesValid = true;
+            public int transparentHairMaterialCount;
             public EndfieldViewerActorPlayerProbe.ImageProof image;
             public List<MotionProof> motions = new List<MotionProof>();
         }
@@ -52,7 +57,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
         }
         [Serializable] sealed class Report
         {
-            public string schema = "zmd-viewer-natural-animator-check-v1", utc, unity, api, project, error;
+            public string schema = "zmd-viewer-natural-animator-check-v1", utc, unity, api, project, error, motionCheckCharacterId;
             public string execution = "Editor Play Mode, natural PlayerLoop and Animator graph, plus a Universal single-camera render request for each actor. No SampleAnimation or manual Animator.Update.";
             public string boundary = "Controller, pose, skin, camera isolation, actor state retention and visible material preview. Original feature parity and Windows Player delivery have separate checks.";
             public bool passed, sceneUnchanged, characterPickerPresent, characterPickerSwitched, returnedPausedTimeStable, returnedPlayingTimeAdvanced;
@@ -65,6 +70,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
         static Report report;
         static IEnumerator routine;
         static EndfieldViewerController viewer;
+        static string motionCheckCharacterId;
         static int lastFrame = -1;
         static bool logAttached;
 
@@ -74,7 +80,24 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
         }
 
         [MenuItem("HoShader/Endfield Viewer/Validate natural multi-actor playback")]
-        public static void Run()
+        public static void Run() => Begin(null);
+
+        [MenuItem("HoShader/Endfield Viewer/Validate Ardelia natural playback")]
+        public static void RunArdelia() => Begin("chr_0025_ardelia");
+
+        [MenuItem("HoShader/Endfield Viewer/Validate Gilberta natural playback")]
+        public static void RunGilberta() => Begin("chr_0013_aglina");
+
+        [MenuItem("HoShader/Endfield Viewer/Validate Ember natural playback")]
+        public static void RunEmber() => Begin("chr_0009_azrila");
+
+        [MenuItem("HoShader/Endfield Viewer/Validate Rossi natural playback")]
+        public static void RunRossi() => Begin("chr_0028_wulfa");
+
+        [MenuItem("HoShader/Endfield Viewer/Validate Akekuri natural playback")]
+        public static void RunAkekuri() => Begin("chr_0019_karin");
+
+        static void Begin(string onlyCharacterId)
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode) throw new InvalidOperationException("Start actor validation from saved Edit Mode.");
             for (int i = 0; i < UnityEngine.SceneManagement.SceneManager.sceneCount; i++)
@@ -87,7 +110,9 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
             SessionState.SetBool(Key + "Finishing", false);
             SessionState.SetBool(Key + "Pending", true);
             SessionState.SetFloat(Key + "Deadline", (float)EditorApplication.timeSinceStartup + 480f);
+            SessionState.SetString(Key + "MotionCharacterId", onlyCharacterId ?? string.Empty);
             report = null; routine = null; lastFrame = -1;
+            motionCheckCharacterId = onlyCharacterId;
             Attach();
             EditorApplication.EnterPlaymode();
         }
@@ -116,6 +141,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
             SessionState.SetBool(Key + "Entered", true);
             if (report == null)
             {
+                motionCheckCharacterId = SessionState.GetString(Key + "MotionCharacterId", string.Empty);
                 report = new Report { utc = DateTime.UtcNow.ToString("o"), unity = Application.unityVersion,
                     api = SystemInfo.graphicsDeviceType.ToString(), project = Path.GetFullPath(".") };
                 Application.logMessageReceived += OnLog; logAttached = true;
@@ -135,13 +161,21 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
             viewer = Object.FindFirstObjectByType<EndfieldViewerController>();
             Need(viewer != null && viewer.enabled && viewer.characters != null, "Saved viewer missing.");
             report.characterCount = viewer.characters.Length; report.initialSelection = viewer.selectedCharacter;
-            Need(report.characterCount == ExpectedMotionCounts.Count, "The saved scene must contain the audited character registrations.");
-            Need(viewer.characters.Select(c => c?.definition?.characterId).OrderBy(id => id)
-                .SequenceEqual(ExpectedMotionCounts.Keys.OrderBy(id => id)), "Saved actor IDs differ from the audited roster.");
+            report.motionCheckCharacterId = motionCheckCharacterId ?? "";
+            Need(string.IsNullOrEmpty(motionCheckCharacterId)
+                || viewer.characters.Any(actor => actor?.definition?.characterId == motionCheckCharacterId),
+                "Requested motion-check actor is not registered: " + motionCheckCharacterId);
+            string[] savedCharacterIds = viewer.characters.Select(c => c?.definition?.characterId).OrderBy(id => id).ToArray();
+            bool savedRosterValid = savedCharacterIds.All(ExpectedMotionCounts.ContainsKey)
+                && savedCharacterIds.Distinct(StringComparer.Ordinal).Count() == savedCharacterIds.Length
+                && (string.IsNullOrEmpty(motionCheckCharacterId)
+                    ? savedCharacterIds.SequenceEqual(ExpectedMotionCounts.Keys.OrderBy(id => id))
+                    : savedCharacterIds.Contains(motionCheckCharacterId, StringComparer.Ordinal));
+            Need(savedRosterValid, "Saved actor IDs differ from the expected registered actor roster.");
             Need(viewer.characters.All(c => c != null && c.IsAvailable), "A registered actor has an incomplete camera/feature contract.");
-            Need(viewer.characters.Select(c => c.controls.previewCamera).Distinct().Count() == ExpectedMotionCounts.Count, "Actors share a character-specific camera.");
+            Need(viewer.characters.Select(c => c.controls.previewCamera).Distinct().Count() == viewer.characters.Length, "Actors share a character-specific camera.");
             var picker = viewer.document?.rootVisualElement?.Q<DropdownField>("character-picker");
-            report.characterPickerPresent = picker != null && picker.choices.Count == ExpectedMotionCounts.Count;
+            report.characterPickerPresent = picker != null && picker.choices.Count == viewer.characters.Length;
             Need(report.characterPickerPresent, "Multi-actor runtime selector is absent or incomplete.");
             int viaUi = (viewer.selectedCharacter + 1) % viewer.characters.Length;
             picker.value = viewer.characters[viaUi].definition.displayName;
@@ -160,16 +194,33 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                     avatarValid = actor.animator.avatar != null && actor.animator.avatar.isValid,
                     cameraInstanceId = actor.controls.previewCamera.GetInstanceID(), cameraIsolated = CameraIsolation(actorIndex),
                     publishedMotions = actor.definition.motions.Count(m => m != null && m.IsPlayable) };
+                bool evaluateMotions = string.IsNullOrEmpty(motionCheckCharacterId)
+                    || proof.characterId == motionCheckCharacterId;
+                proof.motionChecksSkipped = !evaluateMotions;
                 report.actors.Add(proof);
                 Need(ExpectedMotionCounts.TryGetValue(proof.characterId, out int expectedMotions)
-                    && proof.publishedMotions == expectedMotions, "Published motion count is incomplete for " + proof.characterId + ".");
+                    && (proof.motionChecksSkipped || proof.publishedMotions == expectedMotions),
+                    "Published motion count is incomplete for " + proof.characterId + ".");
                 Need(proof.avatarValid && !string.IsNullOrEmpty(proof.controller), "Playable Animator avatar/controller missing: " + proof.characterId);
+                var transparentHair = actor.root.GetComponentsInChildren<Renderer>(true)
+                    .SelectMany(renderer => renderer.sharedMaterials ?? Array.Empty<Material>())
+                    .Where(material => material != null && material.HasProperty("_MaterialType")
+                        && Mathf.Abs(material.GetFloat("_MaterialType") - 3) < .1f
+                        && material.HasProperty("_Surface") && material.GetFloat("_Surface") > .5f)
+                    .Distinct().ToArray();
+                proof.transparentHairMaterialCount = transparentHair.Length;
+                bool sourceStateValidated = new[] { "chr_0004_pelica", "chr_0015_lifeng", "chr_0025_ardelia",
+                    "chr_0013_aglina", "chr_0009_azrila", "chr_0028_wulfa", "chr_0019_karin" }
+                    .Contains(proof.characterId, StringComparer.Ordinal);
+                proof.transparentHairStatesValid = !sourceStateValidated || transparentHair.All(material => material.IsKeywordEnabled("_SURFACE_TYPE_TRANSPARENT")
+                    && material.GetFloat("_ZWrite") > .5f && material.rawRenderQueue >= (int)RenderQueue.Transparent);
+                Need(proof.transparentHairStatesValid, "Source HairT blend, surface and depth state was not applied: " + proof.characterId);
                 using (var sample = new GeometrySampler(actor.animator.transform))
                 {
                     for (int motionIndex = 0; motionIndex < actor.definition.motions.Length; motionIndex++)
                     {
                         var motion = actor.definition.motions[motionIndex];
-                        if (motion == null || !motion.IsPlayable) continue;
+                        if (!evaluateMotions || motion == null || !motion.IsPlayable) continue;
                         var motionProof = new MotionProof { id = motion.id };
                         proof.motions.Add(motionProof);
                         motionProof.played = viewer.PlayMotion(motionIndex);
@@ -218,13 +269,16 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                 Need(proof.image.passed, "Actor render or material check failed: " + proof.characterId);
             }
 
-            Need(viewer.SelectCharacter(0), "State-retention setup failed.");
+            int retainedFirstIndex = string.IsNullOrEmpty(motionCheckCharacterId)
+                ? 0 : Array.FindIndex(viewer.characters, actor => actor?.definition?.characterId == motionCheckCharacterId);
+            int retainedSecondIndex = (retainedFirstIndex + 1) % viewer.characters.Length;
+            Need(viewer.SelectCharacter(retainedFirstIndex), "State-retention setup failed.");
             Need(viewer.PlayMotion(0), "State-retention motion missing.");
             viewer.SetSpeed(.75f); viewer.loop = !viewer.Motion.loop; viewer.Seek(.237f); viewer.SetPaused(true);
             viewer.Controls.SetView(2); viewer.SetFeature("AO", false);
             for (int i = 0; i < 3; i++) yield return null;
             var first = new Retained(viewer);
-            Need(viewer.SelectCharacter(1), "State-retention second actor failed.");
+            Need(viewer.SelectCharacter(retainedSecondIndex), "State-retention second actor failed.");
             int longest = Array.FindIndex(viewer.Character.definition.motions, m => m != null && m.IsPlayable
                 && m.clip.length == viewer.Character.definition.motions.Where(v => v != null && v.IsPlayable).Max(v => v.clip.length));
             Need(viewer.PlayMotion(longest), "Second state-retention motion missing.");
@@ -232,17 +286,19 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
             viewer.Controls.SetView(1); viewer.SetFeature("AO", true);
             for (int i = 0; i < 3; i++) yield return null;
             var second = new Retained(viewer);
-            Need(viewer.SelectCharacter(0), "Paused actor return failed.");
+            Need(viewer.SelectCharacter(retainedFirstIndex), "Paused actor return failed.");
             report.returns.Add(first.Compare(viewer));
             float pausedTime = viewer.NormalizedTime;
             for (int i = 0; i < 8; i++) yield return null;
             report.returnedPausedTimeStable = viewer.Controls.paused && Mathf.Abs(viewer.NormalizedTime - pausedTime) < .0002f;
-            Need(viewer.SelectCharacter(1), "Playing actor return failed.");
+            Need(viewer.SelectCharacter(retainedSecondIndex), "Playing actor return failed.");
             report.returns.Add(second.Compare(viewer));
             float playingTime = viewer.NormalizedTime;
             for (int i = 0; i < 8; i++) yield return null;
             report.returnedPlayingTimeAdvanced = !viewer.Controls.paused && viewer.NormalizedTime > playingTime + .0001f;
-            Need(report.actors.All(a => a.cameraIsolated && a.motions.Count == a.publishedMotions && a.motions.All(m => m.passed)), "One or more published motions failed natural Animator evaluation.");
+            Need(report.actors.All(a => a.cameraIsolated
+                && (a.motionChecksSkipped || (a.motions.Count == a.publishedMotions && a.motions.All(m => m.passed)))),
+                "One or more published motions failed natural Animator evaluation.");
             Need(report.returns.All(r => r.passed) && report.returnedPausedTimeStable && report.returnedPlayingTimeAdvanced,
                 "Per-actor motion/time/pause/speed/loop/camera/feature state was not retained.");
         }

@@ -82,7 +82,7 @@ namespace HoShader.ZMD.Viewer.Tests
         static readonly Dictionary<string, int> ExpectedMotionCounts = new Dictionary<string, int>(StringComparer.Ordinal)
         {
             { "chr_0003_endminf", 24 }, { "chr_0011_seraph", 24 },
-            { "chr_0016_laevat", 23 }, { "chr_0017_yvonne", 26 }, { "chr_0004_pelica", 19 }
+            { "chr_0015_lifeng", 7 }, { "chr_0016_laevat", 23 }, { "chr_0017_yvonne", 26 }, { "chr_0004_pelica", 19 },
         };
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]

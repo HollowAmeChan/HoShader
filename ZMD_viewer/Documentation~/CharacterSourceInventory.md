@@ -11,20 +11,39 @@ This inventory records local evidence for the next body-rendering integrations. 
 | Laevatain | `chr_0016_laevat` | Build-locked workspace `D:\ZMD_unpack\output\endfield\builds\20261016_66da2b09\character_workspaces\laevatain_v1` | Exact `chr_0016_laevat_uimodel` closure and workspace validation passed; formal import and skinning audit passed |
 | Yvonne | `chr_0017_yvonne` | `D:\BaiduNetdiskDownload\女管42和伊冯解包动画\YF\Animator\chr_0017_yvonne_uimodel` and audited `D:\ZMD_unpack\output\endfield\builds\20260711_22ed0593\character_workspaces\yvonne_v1` | Integrated and validated |
 | Perlica | `chr_0004_pelica` | Build `20261016_66da2b09`, workspace `pelica_v1`, seed `e696a7130c9cf6a1a26cc5ba.ab`, UI root PathID `-6727969293054765245` | Integrated with the formal model, original texture bytes and curated UI motions |
+| Lifeng | `chr_0015_lifeng` | Build `20261016_66da2b09`, workspace `lifeng_v1`, seed `15adc972d0f961a9a7f52d62.ab`, UI root PathID `1352880689557939516` | Imported, saved/reopened, seven motions and actual material-preview render validated |
+| Ardelia | `chr_0025_ardelia` | Build `20261016_66da2b09`, workspace `ardelia_v1`, seed `59410be96c22b129d2a2f53d.ab`, UI root PathID `-9154211406247000246` | Formal import, saved/reopened registration, 18 motions and seven scene images passed |
+| Gilberta | `chr_0013_aglina` | Build `20261016_66da2b09`, workspace `gilberta_v1`, seed `925582514de2d7c012205f3f.ab`, UI root PathID `8766523416076964802` | Strict source staged in the Viewer project; Unity import pending |
+| Ember | `chr_0009_azrila` | Build `20261016_66da2b09`, workspace `ember_v1`, seed `4c7624a87c4e544965ecc5d9.ab`, UI root PathID `4184670875324146912` | Strict source staged in the Viewer project; Unity import pending |
+| Rossi | `chr_0028_wulfa` | Build `20261016_66da2b09`, workspace `rossi_v1`, seed `09cb3197871a4462cc55b795.ab`, UI root PathID `3219298152177537347` | Strict source staged in the Viewer project; Unity import pending |
+| Akekuri | `chr_0019_karin` | Build `20261016_66da2b09`, workspace `akekuri_v1`, seed `311bab8c2576eda3d901334a.ab`, UI root PathID `-4367567866694065985` | Strict source staged in the Viewer project; Unity import pending |
 
-## Captured and awaiting integration
+## Captured frame sets
 
 The following three-frame EFMI sets are available under `D:\ZMD_unpack\work\live_capture_20261114\xxmi-launcher-staging\portable\EFMI`.
 
 | Display name | Candidate ID | Capture set |
 |---|---|---|
-| 洁尔佩塔 | unresolved | `025236`, `025457`, `025546` |
-| 洛茜 | unresolved | `025629`, `025700`, `025802` |
+| 洁尔佩塔 | `chr_0013_aglina` | `025236`, `025457`, `025546` |
+| 洛茜 | `chr_0028_wulfa` | `025629`, `025700`, `025802` |
 | 艾尔黛拉 | `chr_0025_ardelia` | `025910`, `025956`, `030028` |
 | 黎风 | `chr_0015_lifeng` | `030325`, `030421`, `030440` |
-| 余烬 | unresolved | `030809`, `030850`, `030911` |
-| 诀 | unresolved | `030955`, `031040`, `031108` |
-| 秋栗 | unresolved | `031543`, `031607`, `031629` |
+| 余烬 | `chr_0009_azrila` | `030809`, `030850`, `030911` |
+| 诀 | `chr_0032_lizhiyan` | `030955`, `031040`, `031108` |
+| 秋栗 | `chr_0019_karin` | `031543`, `031607`, `031629` |
+
+## Lifeng source evidence
+
+Lifeng's strict source audit covers 11 renderers, 74,007 vertices and 88,550 triangles. Blender bind-rest verification measured a maximum default deformation of `1.83e-6 m`. The source closure includes 12 materials, 39 original GPU textures and 28 finite, resolved body motions. The Viewer selection includes seven representative UI motions. The original eye-shadow and hair renderers have extra authored material slots sharing their final submesh. A two-channel source BlendShape group is omitted from the strict FBX and is recorded in the source workspace limitations. Captured lighting, camera transport, Overlay/HairT passes, role/Rim shadows, AO/DoF, weapon assembly, MC1, IK/LookAt, VFX timing and pixel parity remain pending.
+
+## Additional candidates
+
+- Ardelia `chr_0025_ardelia` matched its exact UI root across 101 model bundles. The strict audit covers 15 renderers and 74,575 vertices with a `1.29e-6 m` rest skin delta. Its source has 18 material records, 65 original GPU textures and 20 path-audited UI actions. Formal import restored all 15 mesh streams, 18 source slots and 65 native texture payloads. Save/reopen, 18 body motions and seven scene images passed. The report lists seven unsupported fur/VFX texture slots and zero missing textures. Two overview clips animate Funnel_Point_001 without a matching body path, so they remain staged but unpublished. Fur shading and the accessory mount require further review.
+- Gilberta `chr_0013_aglina` was identified from all enabled body meshes in isolated captures `025457` and `025546`. The strict FBX covers 10 meshes and 65,291 vertices with a `4.78e-7 m` rest skin error. Its source includes 14 materials, 39 original GPU textures and 20 path-audited UI actions.
+- Ember `chr_0009_azrila` was identified from 11 exact source meshes in captures `030850` and `030911`. The strict audit covers 12 renderers and 56,806 vertices. Its source includes 14 materials, 40 original GPU textures and 19 selected UI actions. `A_actor_azrila_ui_relax_react` needs Viewer trajectory validation.
+- Rossi `chr_0028_wulfa` was identified from 15 exact source meshes in captures `025700` and `025802`. Its strict source covers 16 meshes and 71,380 vertices, 16 materials, 48 original GPU textures and 20 UI actions.
+- Akekuri `chr_0019_karin` was identified from 10 meshes across 48 draws in each of three captures. Its strict source covers 10 meshes, 62,503 vertices and a `1.72e-6 m` rest skin delta. It has 13 materials, 32 original GPU textures and 20 UI actions. No exact overview-camera contract was included in the capture inventory.
+- Jue `chr_0032_lizhiyan` matched 12 meshes and 54 draws in capture `031108`. Workspace validation passes with 20 materials, 51 original GPU textures and 20 clean UI actions. Its strict FBX currently drops one of two duplicate `cloth_05` source triangles, so it remains out of Unity until the duplicate is preserved by the mesh import path.
 
 ## Perlica source evidence
 

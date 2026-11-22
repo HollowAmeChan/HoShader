@@ -1,0 +1,11 @@
+{
+  "motions": [
+    { "id": "A_actor_lifeng_ui_overview_loop" },
+    { "id": "A_actor_lifeng_ui_overview_start" },
+    { "id": "A_actor_lifeng_ui_overview_to_equip" },
+    { "id": "A_actor_lifeng_ui_overview_equip_loop" },
+    { "id": "A_actor_lifeng_ui_overview_skill_loop" },
+    { "id": "A_actor_lifeng_ui_upgrade_loop" },
+    { "id": "A_actor_lifeng_ui_overview_weapon_loop" }
+  ]
+}

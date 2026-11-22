@@ -14,7 +14,7 @@ namespace HoShader.ZMD.Viewer.Editor
     {
         [Serializable] sealed class Payload { public string path, sha256; public int count, components, bytes; }
         [Serializable] sealed class Uv { public int index; public Payload payload; }
-        [Serializable] sealed class SourceMesh { public string name, cab, pathId; public int vertexCount; public Payload positions, normals, packed, tangents, indices; public Uv[] uv; }
+        [Serializable] sealed class SourceMesh { public string name, cab, pathId, rendererPath; public int vertexCount; public Payload positions, normals, packed, tangents, indices; public Uv[] uv; }
         [Serializable] sealed class Document { public string schema; public SourceMesh[] meshes; }
         [Serializable] public sealed class Result
         {
@@ -34,7 +34,12 @@ namespace HoShader.ZMD.Viewer.Editor
             var results = new List<Result>();
             foreach (var renderer in actor.GetComponentsInChildren<SkinnedMeshRenderer>(true))
             {
-                var source = document.meshes.Single(m => m.name == renderer.name);
+                var rendererMatches = document.meshes.Where(m => m.name == renderer.name
+                    || (!string.IsNullOrEmpty(m.rendererPath)
+                        && m.rendererPath.EndsWith("/" + renderer.name, StringComparison.Ordinal))).ToArray();
+                if (rendererMatches.Length != 1)
+                    throw new InvalidDataException("Renderer does not map to exactly one audited source mesh: " + renderer.name);
+                var source = rendererMatches[0];
                 var mesh = renderer.sharedMesh;
                 var result = new Result { mesh = source.name, cab = source.cab, pathId = source.pathId,
                     sourceVertices = source.vertexCount, importedVertices = mesh.vertexCount,

@@ -1,0 +1,24 @@
+{
+  "motions": [
+    { "id": "A_actor_aglina_ui_weapon_to_equip_01" },
+    { "id": "A_actor_aglina_ui_relax_sp_02" },
+    { "id": "A_actor_aglina_ui_equip_to_overview" },
+    { "id": "A_actor_aglina_ui_equip_loop" },
+    { "id": "A_actor_aglina_ui_overview_to_equip" },
+    { "id": "A_actor_aglina_ui_overview_to_skill" },
+    { "id": "A_actor_aglina_ui_skill_to_overview" },
+    { "id": "A_actor_aglina_ui_skill_loop" },
+    { "id": "A_actor_aglina_ui_overview_loop" },
+    { "id": "A_actor_aglina_ui_overview_start" },
+    { "id": "A_actor_aglina_ui_relax_sp_01" },
+    { "id": "A_actor_aglina_ui_upgrade_to_overview" },
+    { "id": "A_actor_aglina_ui_overview_to_upgrade" },
+    { "id": "A_actor_aglina_ui_upgrade_loop" },
+    { "id": "A_actor_aglina_ui_idle_to_relax" },
+    { "id": "A_actor_aglina_ui_weapon_loop" },
+    { "id": "A_actor_aglina_ui_weapon_to_overview" },
+    { "id": "A_actor_aglina_ui_overview_to_weapon" },
+    { "id": "A_actor_aglina_ui_relax_react" },
+    { "id": "A_actor_aglina_ui_relax_loop" }
+  ]
+}

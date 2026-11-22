@@ -95,6 +95,10 @@ $modelReportJson = Read-JsonFile $(if (Test-Path -LiteralPath $modelExportReport
 $originalModel = Resolve-Source $model.fbx $workspace
 $sourceModel = $originalModel
 $sourceMaterials = Resolve-Source $model.material_properties $workspace
+$materialDocument = Read-JsonFile $sourceMaterials
+if ($materialDocument.schema -ne 'endfield-material-properties-v2' -or -not $materialDocument.materials) {
+    throw "Material property source is invalid: $sourceMaterials"
+}
 $sourceTextures = Split-Path -Parent $originalModel
 $strictReport = $null
 if (-not $StrictModelPath) { $StrictModelPath = $model.strict_bindrest_fbx }
@@ -333,7 +337,7 @@ Add-PlannedJson 'stage-contract.json' ([ordered]@{
     root = [string]$identity.model_root_name
     pathId = [long]$identity.model_path_id
     model = [ordered]@{ source = $sourceModel; sha256 = $modelHash; report = $modelReport; strictReport = $strictReport }
-    materialProperties = [ordered]@{ source = $sourceMaterials; materialCount = @($modelReportJson.materials).Count }
+    materialProperties = [ordered]@{ source = $sourceMaterials; materialCount = $materialDocument.materials.Count }
     textures = $textures.Count
     originalTextures = $originalTextureCount
     originalTextureMips = $mipCount

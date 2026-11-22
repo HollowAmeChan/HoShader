@@ -147,7 +147,7 @@ namespace HoShader.ZMD.Viewer.Editor
                 schema = "zmd-" + workspaceId + "-formal-import-v3",
                 utc = DateTime.UtcNow.ToString("o"), unity = Application.unityVersion,
                 project = Path.GetFullPath("."),
-                boundary = "Native camera, AO/DoF, overlay, role and rim shadows, MC1, IK/LookAt, VFX timing and pixel parity remain separate contracts."
+                boundary = "Material-preview camera/lighting and mapped body shading only. Native capture camera/light transport, fur-specific shading, accessory mounts, overlay draw order, role/Rim shadows, AO/DoF, MC1, IK/LookAt, VFX timing, unsupported source shader properties and pixel parity remain separate contracts."
             };
             GameObject actor = null;
             try
@@ -458,6 +458,28 @@ namespace HoShader.ZMD.Viewer.Editor
             MapFloat("_AlphaClipThreshold", "_Cutoff", SourceFloat("_AlphaClipThreshold", .5f));
             MapFloat("_EnableOutline", "_OutlineStrength", SourceFloat("_EnableOutline"));
             MapFloat("_EnableOutlineMask", "_OutlineMaskEnable", SourceFloat("_EnableOutlineMask"));
+
+            bool transparentSurface = SourceFloat("_SurfaceType") > .5f;
+            MapFloat("_SurfaceType", "_Surface", transparentSurface ? 1 : 0);
+            MapFloat("_Cull", "_Cull", SourceFloat("_Cull", 2));
+            MapFloat("_AlphaClip", "_AlphaClip", SourceFloat("_AlphaClip", SourceFloat("_EnableAlphaTest")));
+            MapFloat("_AlphaPremultiply", "_NativeAlphaPremultiply", SourceFloat("_AlphaPremultiply"));
+            MapFloat("_SrcBlend", "_SrcBlend", SourceFloat("_SrcBlend", 1));
+            MapFloat("_DstBlend", "_DstBlend", SourceFloat("_DstBlend", 0));
+            MapFloat("_AlphaSrcBlend", "_AlphaSrcBlend", SourceFloat("_AlphaSrcBlend", 1));
+            MapFloat("_AlphaDstBlend", "_AlphaDstBlend", SourceFloat("_AlphaDstBlend", 0));
+            MapFloat("_ZWrite", "_ZWrite", SourceFloat("_ZWrite", 1));
+            MapFloat("_ZTest", "_ZTest", SourceFloat("_ZTest", 4));
+            MapFloat("_UseGrayAsAlpha", "_UseGrayAsAlpha", SourceFloat("_UseGrayAsAlpha"));
+            MapFloat("_OverlayDisableDrawUnderHair", "_OverlayDisableDrawUnderHair", SourceFloat("_OverlayDisableDrawUnderHair"));
+            MapFloat("_EnablePreDepthPass", "_EnablePreDepthPass", SourceFloat("_EnablePreDepthPass"));
+            SetKeyword(target, "_SURFACE_TYPE_TRANSPARENT", transparentSurface);
+            if (transparentSurface)
+            {
+                SetFloat(target, "_RenderStateMode", 1);
+                target.renderQueue = Mathf.Clamp(3000 + Mathf.RoundToInt(SourceFloat("_QueueOffset")), 2501, 3999);
+                mappedProperties.Add(source.name + ":transparent render queue -> " + target.renderQueue);
+            }
 
             bool packed = SourceFloat("_UseMetallicGlossMap") > .5f && target.GetTexture("_PackedMap") != null;
             MapFloat("_UseMetallicGlossMap", "_UsePackedMap", packed ? 1 : 0);
