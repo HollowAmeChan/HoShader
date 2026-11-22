@@ -21,6 +21,7 @@
 | 伊冯 | 26 个正式动作、12 个 Renderer、14 个材质、Generic Avatar | 原生 root-motion、Timeline、MC1、IK/LookAt、特效和后处理仍未接入 |
 | 佩丽卡 | 19 个正式动作、12 个 Renderer、14 个原始材质槽、38 张原始 GPU 贴图 | 捕获机位和灯光、Overlay/HairT 合成、角色及 Rim 阴影、AO/DoF、MC1、IK、特效待接入 |
 | 艾尔黛拉 | 18 个发布动作、15 个原生网格、18 个原始材质槽、65 张 GPU 贴图 | 两个 Funnel Point 配件动作保留源文件但未发布；fur 着色、相机和灯光、Overlay、角色及 Rim 阴影、AO/DoF、MC1、IK、特效待接入 |
+| 洁尔佩塔 | 20 个发布动作、10 个原生网格、14 个原始材质槽、39 张 GPU 贴图 | 8 个独立 VFX 材质槽未映射；VFX 挂接和时序、fur 差异、相机/灯光、Overlay、阴影、AO/DoF、MC1 和 IK 待接入 |
 
 详细来源分别见[角色源库存](CharacterSourceInventory.md)、[莱万汀合同](LaevatainAssetContract.md)
 和[伊冯合同](YvonneAssetContract.md)。恢复时从实际 definition 读取动作清单。
@@ -42,6 +43,7 @@
 | `TestResults/PelicaIntegration/Player/chr_0004_pelica.png` | 1280 × 768 实际渲染，12 个可见网格、14 个有效材质槽，粉色像素比例为零 |
 | `TestResults/ArdeliaIntegration/formal-import.json` 和 `scene-setup.json` | 艾尔黛拉 15 / 15 原生网格、18 / 18 材质、18 原始槽、65 张 GPU 贴图；场景保存重开通过 |
 | `TestResults/ArdeliaIntegration/unity-actor-check.log` 和 `TestResults/ViewerActors/natural-animator.json` | 六名已注册角色截图有效；艾尔黛拉 18 / 18 已发布动作通过自然播放和蒙皮检查 |
+| `TestResults/AglinaIntegration/formal-import.json`、`scene-setup.json` 和 `TestResults/GilbertaIntegration/unity-actor-check.log` | 洁尔佩塔 10 / 10 网格、14 / 14 材质、39 原始贴图、20 / 20 动作和场景保存重开通过；8 名已注册角色截图有效 |
 | `TestResults/PlayerValidation-20261121d/viewer-validation.json` | 女管理员基线 Player 通过；24 个动作、UI、Generic loop、AO、DoF、Overlay、Role/Rim shadow 通过 |
 | `TestResults/Player/player-build.json` | 最新 Windows Player 构建成功；Unity `6000.3.15f1`，0 errors、4 warnings |
 
