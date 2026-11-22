@@ -17,9 +17,10 @@
 | --- | --- | --- |
 | 女管理员 | 历史 FBX 派生动作、材质与场景基线 | 原生动作、特效和连续物理仍有未完成项 |
 | 赛希 | 原生动作转换、材质、相机与 Feature 的历史验证记录 | 用当前源码和同姿态画面复核，作为后续角色对照 |
-| 莱万汀 | 23 个正式动作、13 个 Renderer、15 个材质、Generic Avatar | 原生特效、MC1、IK/LookAt、后处理和捕获灯光仍未接入 |
-| 伊冯 | 24 个可播 UI 动作、12 个 Renderer、14 个材质、Generic Avatar | 两条使用 Humanoid 肌肉曲线的非 UI 放松动作待烘焙；root-motion、Timeline、MC1、IK/LookAt、特效和后处理仍未接入 |
-| 佩丽卡 | 19 个正式动作、12 个 Renderer、14 个原始材质槽、38 张原始 GPU 贴图 | 捕获机位和灯光、Overlay/HairT 合成、角色及 Rim 阴影、AO/DoF、MC1、IK、特效待接入 |
+| 莱万汀 | 23 个正式动作、13 个 Renderer、15 个原始材质槽、50 张原始 GPU 贴图。第 2 帧灯光、衣料 LUT、透明发影顺序和角色阴影通过 D3D11 检查 | 默认机位、同姿态帧对照、HairT 描边光照、原生特效、MC1、IK/LookAt 和后处理 |
+| 伊冯 | 24 个可播 UI 动作、12 个 Renderer、14 个原始材质槽、37 张原始 GPU 贴图。第 2 帧灯光、三层 Overlay、清漆和角色及 Rim 阴影通过 D3D11 检查 | 同姿态帧对照、第 3 帧可见挂件、两条 Humanoid 放松动作、root-motion、Timeline、MC1、IK/LookAt、特效和后处理 |
+| 黎风 | 11 个 Renderer、13 个原始材质槽。第 2 帧十一盏局部灯、三层 Overlay、角色及 Rim 阴影通过 D3D11 检查 | 默认机位、同姿态帧对照、AO/DoF、原生特效和连续物理 |
+| 佩丽卡 | 19 个正式动作、12 个 Renderer、14 个原始材质槽、38 张原始 GPU 贴图。第 2 帧九盏局部灯、方向光和环境反射通过 D3D11 检查 | 捕获机位、Cloth01 裁切、Overlay/HairT 合成、角色阴影、AO/DoF、MC1、IK 和特效 |
 | 艾尔黛拉 | 18 个发布动作、15 个原生网格、18 个原始材质槽、65 张 GPU 贴图 | 两个 Funnel Point 配件动作保留源文件但未发布；fur 着色、相机和灯光、Overlay、角色及 Rim 阴影、AO/DoF、MC1、IK、特效待接入 |
 | 洁尔佩塔 | 20 个发布动作、10 个原生网格、14 个原始材质槽、39 张 GPU 贴图 | 8 个独立 VFX 材质槽未映射；VFX 挂接和时序、fur 差异、相机/灯光、Overlay、阴影、AO/DoF、MC1 和 IK 待接入 |
 | 余烬 | 19 个发布动作、12 个原生网格、14 个原始材质槽、40 张 GPU 贴图 | 两个独立 VFX 材质槽未映射；原生状态机混合和场景父节点摆位、捕获机位与灯光、Overlay、阴影、AO/DoF、MC1、IK 与特效待对齐 |
@@ -40,6 +41,11 @@
 | `TestResults/LaevatainIntegration/formal-import.json` | 15 / 15 材质、13 Renderer、23 / 23 动作、NativeMeshStreams 通过 |
 | `TestResults/YvonneIntegration/formal-import.json` | 14 / 14 材质、12 Renderer、26 / 26 动作、NativeMeshStreams 通过 |
 | `TestResults/LaevatainIntegration/scene-setup.json` 和 `YvonneIntegration/scene-setup.json` | 两角色正式场景保存重开、独立相机和 material-preview actor 通过 |
+| `TestResults/material-yvonne-overlay-lighting-gpu.log`、`material-yvonne-captured-body-shadow-gpu.log` | 伊冯三层 Overlay、九盏局部灯、8 个角色 caster、7 个 Rim caster 和一次 HairT 接收 |
+| `TestResults/material-captured-native-lighting-gpu-v2.log` | 莱万汀九盏灯与 Cloth01 阴影 LUT，伊冯 ClearCoat 的局部灯差分 |
+| `TestResults/material-laevatain-late-hair-overlay-gpu.log` 和 `material-laevatain-role-lifeng-light-gpu.log` | 莱万汀按眼影、HairT、发影卡顺序合成，角色图集使用十个原始 caster。黎风十一盏灯发布通过 |
+| `TestResults/material-lifeng-shadow-overlay-gpu.log` | 黎风三张影卡实际改变画面，角色与 Rim 图集各六个 caster，保存回原场景 |
+| `TestResults/material-pelica-light-gpu.log` | 佩丽卡发布九盏局部灯，同机位开关对照差异 62,929 个 HDR 像素，保存回原场景 |
 | `TestResults/YvonneIntegration/render-check.json` | 伊冯当前 14 个材质、26 个动作和 3 个实际渲染采样通过；92 个贴图槽已映射，4 个明确未支持槽和 1 个缺失源文件单独记录 |
 | `TestResults/ViewerActors/natural-animator.json` | 四角色共 97 个动作，2768 个 PlayerLoop 帧，Avatar、动作、相机隔离和状态保持通过 |
 | `TestResults/PelicaIntegration/formal-import.json` 和 `scene-setup.json` | 佩丽卡 12 / 12 原生网格、14 个原始材质槽、38 张原始 GPU 贴图、19 个动作，正式场景保存重开通过 |
@@ -91,4 +97,4 @@ Unity 检查须先保存并关闭唯一工程与 Player。
 
 - 为伊冯接入已解包的 root-motion、Timeline、MC1 和 FinalIK 数据，再单独验收依赖这些运行时输入的动作。
 - 特效、IK / LookAt、表情、连续物理和后处理差异按角色登记。
-- 莱万汀和伊冯与原始捕获帧的逐像素 parity、原生特效时序、连续物理和捕获灯光仍未声称完成。
+- 莱万汀、伊冯和黎风仍需做同机位、同姿态、同曝光的原帧像素对照。当前 HDR 对照验证各路径的实际画面贡献。
