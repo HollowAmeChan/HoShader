@@ -432,6 +432,8 @@ namespace HoShader.ZMD.Viewer.Editor
             var consumedColors = new HashSet<string>(StringComparer.Ordinal);
             var consumedInts = new HashSet<string>(StringComparer.Ordinal);
             var consumedKeywords = new HashSet<string>(StringComparer.Ordinal);
+            bool retainNativeIllumination = target.HasProperty("_NativeIllumination") && target.GetFloat("_NativeIllumination") > .5f;
+            bool retainNativeOverlay = target.HasProperty("_OverlayNative") && target.GetFloat("_OverlayNative") > .5f;
 
             var defaults = new Material(target.shader);
             target.CopyPropertiesFromMaterial(defaults);
@@ -445,7 +447,7 @@ namespace HoShader.ZMD.Viewer.Editor
             SetMaterialFloat("_MaterialType", type);
             SetMaterialFloat("_IsFace", type == 2 ? 1 : 0);
             SetMaterialFloat("_IsSkin", type == 0 || type == 2 ? 1 : 0);
-            SetMaterialFloat("_NativeIllumination", 0);
+            SetMaterialFloat("_NativeIllumination", retainNativeIllumination && type < 5 ? 1 : 0);
             SetMaterialFloat("_OverlayNative", 0);
             SetMaterialFloat("_ReceiveShadows", overlay ? 0 : 1);
 
@@ -710,6 +712,8 @@ namespace HoShader.ZMD.Viewer.Editor
 
             bool disableUnderHair = SourceFeature("DISABLE_DRAW_UNDER_HAIR", "_DisableDrawUnderHair");
             SetMaterialFloat("_OverlayDisableDrawUnderHair", disableUnderHair ? 1 : 0);
+            if (overlay && retainNativeOverlay)
+                EndfieldYvonneSceneSetup.ConfigureNativeOverlayMaterial(target);
             if (source.keywords.Contains("_SDFLIGHTMAP") && target.GetTexture("_SDFLightmap") != null)
             {
                 consumedKeywords.Add("_SDFLIGHTMAP");

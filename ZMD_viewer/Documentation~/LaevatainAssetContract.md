@@ -51,10 +51,15 @@ pixels when switching to captured illumination, and 15 changed pixels
 on the Cloth01 LUT toggle. See
 `TestResults/material-captured-native-lighting-gpu-v2.log`.
 
-The source transparent sequence places both eyes at 2900, HairT at
-2985, hair shadow PreDepth and multiply at 2990, and Cloth03 at 3000.
-This requires an insertion within the transparent draws. The current
-Overlay renderer schedules all helpers before the transparent draws.
+Eye Overlay draws 81 and 82 use stencil 4 and 20 at effective queue 2900.
+Both are installed in the Viewer before HairT. A frontal D3D11 check
+measured 188 and 585 changed pixels on the individual layer toggles.
+See `TestResults/material-laevatain-eye-overlay-gpu.log`.
+
+The remaining source sequence places HairT and its outline at 2985,
+hair shadow PreDepth and multiply at 2990, and Cloth03 at 3000. The
+hair shadow needs a transparent draw insertion and the updated depth
+and normal metadata from HairT.
 
 ## Historical widget staging
 

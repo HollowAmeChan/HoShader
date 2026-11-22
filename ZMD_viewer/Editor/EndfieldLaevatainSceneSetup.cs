@@ -3,9 +3,12 @@ using System.IO;
 using System.Linq;
 using HoShader.ZMD.Tests;
 using HoShader.ZMD.Viewer;
+using HoShader.ZMDURP;
+using HoShader.ZMDURP.Universal;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 using UnityEngine.Rendering.Universal;
 using Object = UnityEngine.Object;
@@ -40,6 +43,58 @@ namespace HoShader.ZMD.Viewer.Editor
             if (entry?.definition?.characterId != "chr_0016_laevat" || entry.root == null || entry.controls?.previewCamera == null)
                 throw new ArgumentException("The saved Laevatain actor and its preview camera are required.", nameof(entry));
             EndfieldLaevatainCapturedLighting.Configure(entry.root, entry.controls.previewCamera, captureDirectory);
+        }
+
+        public static void ApplyCapturedEyeOverlay(EndfieldViewerCharacter entry, string captureDirectory)
+        {
+            if (entry?.definition?.characterId != "chr_0016_laevat" || entry.root == null
+                || entry.controls?.previewCamera == null || string.IsNullOrWhiteSpace(captureDirectory))
+                throw new ArgumentException("Assign the saved Laevatain actor, its camera, and capture 2.");
+            var lighting = entry.root.GetComponent<EndfieldPunctualPublisher>();
+            if (lighting == null)
+                throw new InvalidDataException("Install Laevatain's captured illumination before the eye Overlay.");
+            string pool = Path.Combine(captureDirectory, "deduped", "2032999e.buf");
+            byte[] globals = EndfieldCapturedLightingInputs.ReadWindow(pool, 66048, 3328, "2c5e63adb1d129a170d23a901d8ededbff7d3089767ea545a12602fb83d3fea2");
+            byte[] direction = EndfieldCapturedLightingInputs.ReadWindow(pool, 21760, 33024, "8d5809c632d9c719174d3ec1e08e50e36c6c6ff6b000dca8004ba6381b87eb53");
+            var eye = entry.root.GetComponentsInChildren<SkinnedMeshRenderer>(true)
+                .Single(renderer => renderer.name == "S_actor_laevat_eyeshadow_01_lod0");
+            var materials = eye.sharedMaterials;
+            if (materials.Length != 2) throw new InvalidDataException("Expected two source eye Overlay slots.");
+            for (int i = 0; i < materials.Length; i++)
+            {
+                var material = materials[i];
+                string name = i == 0 ? "M_eyewhiteshadow_common_01" : "M_eyeshadow_common_02";
+                if (material == null || material.name != name || material.rawRenderQueue != -1
+                    || material.GetTexture("_BaseMap")?.name != "T_actor_common_eyeshadow_0" + (i + 1) + "_M"
+                    || material.GetFloat("_OverlayStencilRef") != (i == 0 ? 4 : 20)
+                    || material.GetFloat("_EnablePreDepthPass") != 0 || material.GetFloat("_UseGrayAsAlpha") != 1
+                    || material.FindPass("EndfieldOverlay") < 0)
+                    throw new InvalidDataException("Laevatain eye Overlay differs from captured slot " + i + ".");
+            }
+            var camera = entry.controls.previewCamera;
+            var receiver = camera.GetComponent<EndfieldCharacterReceiver>() ?? camera.gameObject.AddComponent<EndfieldCharacterReceiver>();
+            receiver.subject = entry.root.transform;
+            receiver.generateReceivers = true;
+            receiver.enabled = true;
+            var overlay = camera.GetComponent<EndfieldCharacterOverlay>() ?? camera.gameObject.AddComponent<EndfieldCharacterOverlay>();
+            overlay.subject = entry.root.transform;
+            overlay.sourceDirectionalLightX = BitConverter.ToSingle(direction, 0);
+            overlay.opaqueOcclusionTolerance = .0001f;
+            overlay.SetFogContract(globals, lighting.sourceToWorld, "Laevatain capture 2, multiply draws 81 and 82.");
+            overlay.visualEnabled = true;
+            overlay.enabled = true;
+            camera.allowMSAA = false;
+            foreach (var material in materials)
+            {
+                EndfieldYvonneSceneSetup.ConfigureNativeOverlayMaterial(material);
+                EditorUtility.SetDirty(material);
+            }
+            eye.shadowCastingMode = ShadowCastingMode.Off;
+            eye.receiveShadows = false;
+            PrefabUtility.RecordPrefabInstancePropertyModifications(eye);
+            EditorUtility.SetDirty(camera);
+            EditorUtility.SetDirty(receiver);
+            EditorUtility.SetDirty(overlay);
         }
 
         public static void SetupBatch()
