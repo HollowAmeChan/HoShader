@@ -24,6 +24,18 @@ but the exact `chr_0016_laevat_uimodel` dependency set remained `85/85`
 bundles; the workspace records the current fingerprint rather than silently
 mixing build revisions.
 
+## Material refresh
+
+The material-only refresh restores 15 ordered slots on 13 renderers. HairT and
+the second eye-shadow draw share their renderer's last submesh. The published
+materials preserve the source HairT queue `2985`, hair LineMap transform
+`(9.3, 1, -0.32, 0)`, iris MatCap, and cloth emission. Unity verified 50
+original Texture2D payloads and the saved bindings.
+
+Run `EndfieldLaevatainFormalImport.ImportMaterialsBatch` in the existing Viewer
+project with its source renderer-slot and texture manifests. See
+`TestResults/LaevatainIntegration/material-import.json` for target coverage.
+
 ## Historical widget staging
 
 - Staging root: `D:/ZMD_unpack/work/laevatain_20261116/viewer_stage`

@@ -15,6 +15,16 @@ not a claim of pixel parity with the original game.
 
 ## Material input inventory
 
+The material-only refresh reads 37 original Texture2D payloads with their
+authored mips and sampler settings. The source slot manifest restores 14
+ordered material slots on 12 renderers, including the second hair and
+eye-shadow draws. Hair and HairT use LineMap scale `(7.18, 1)`, offset
+`(-0.9, 0)`. The source HairT queue is `2985`.
+
+Run `EndfieldYvonneFormalImport.RefreshMaterials` in the existing Viewer
+project after staging. The saved-material report is
+`TestResults/YvonneIntegration/formal-import.materials.json`.
+
 The source records use these shader families:
 
 | Family | Records | Resolved source inputs |

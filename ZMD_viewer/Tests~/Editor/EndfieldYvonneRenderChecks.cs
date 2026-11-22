@@ -18,6 +18,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
         const string ScenePath = "Assets/EndfieldPreview/EndministratorPreview.unity";
         const string CharacterId = "chr_0017_yvonne";
         const string Output = "TestResults/YvonneIntegration";
+        const string MaterialRefreshReport = Output + "/formal-import.materials.json";
         const string FormalImportReport = Output + "/formal-import.json";
 
         [Serializable] sealed class MotionProof
@@ -145,13 +146,21 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                 RequireFloat("M_actor_yvonne_hair_01", "_AnisotropyEdgeFade", 2.4f);
                 RequireFloat("M_actor_yvonne_hair_01", "_AnisotropyIntensity", 1.7f);
                 RequireFloat("M_actor_yvonne_hair_01", "_HairDrawUnderBrow", .5f);
-                // The staged source publishes the transparent hair variant as
-                // an audited material asset, but this body revision does not
-                // bind that optional variant to a renderer. Validate its brow
-                // gate when it is present in the actor without rejecting a
-                // valid twelve-slot body that never references it.
-                if (materials.ContainsKey("M_actor_yvonne_hairt_01"))
-                    RequireFloatAtMost("M_actor_yvonne_hairt_01", "_HairDrawUnderBrow", .5f);
+                RequireFloatAtMost("M_actor_yvonne_hairt_01", "_HairDrawUnderBrow", .5f);
+                foreach (string name in new[] { "M_actor_yvonne_hair_01", "M_actor_yvonne_hairt_01" })
+                {
+                    if (!materials.TryGetValue(name, out var hair)
+                        || Vector2.Distance(hair.GetTextureScale("_HairLineMap"), new Vector2(7.18f, 1)) > .00001f
+                        || Vector2.Distance(hair.GetTextureOffset("_HairLineMap"), new Vector2(-.9f, 0)) > .00001f)
+                        materialFailures.Add(name + ": hair line ST differs from source");
+                }
+                if (!materials.TryGetValue("M_actor_yvonne_hairt_01", out var hairT) || hairT.renderQueue != 2985)
+                    materialFailures.Add("HairT source render queue 2985 is missing");
+                if (!materials.TryGetValue("M_eyeshadow_common_02", out var eyeShadow)
+                    || eyeShadow.GetTexture("_BaseMap")?.name != "T_actor_common_eyeshadow_02_M")
+                    materialFailures.Add("Second eye shadow layer is missing its source mask");
+                if (report.renderers != 12 || report.materialSlots != 14)
+                    materialFailures.Add("Scene contains a different renderer/material slot count from the source prefab");
                 RequireTexture("M_actor_yvonne_hair_01", "_BaseMap");
                 RequireTexture("M_actor_yvonne_hair_01", "_BumpMap");
                 RequireTexture("M_actor_yvonne_hair_01", "_PackedMap");
@@ -214,22 +223,22 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
 
         static void ValidateFormalImportEvidence(Report report)
         {
-            if (!File.Exists(FormalImportReport))
-                throw new InvalidDataException("Yvonne formal import evidence is missing: " + FormalImportReport);
-            var evidence = JsonUtility.FromJson<FormalImportEvidence>(File.ReadAllText(FormalImportReport));
+            string path = File.Exists(MaterialRefreshReport) ? MaterialRefreshReport : FormalImportReport;
+            if (!File.Exists(path))
+                throw new InvalidDataException("Yvonne formal import evidence is missing: " + path);
+            var evidence = JsonUtility.FromJson<FormalImportEvidence>(File.ReadAllText(path));
             report.formalImportValid = evidence != null
                 && evidence.schema == "zmd-yvonne-formal-import-v3"
                 && evidence.passed
                 && evidence.sourceMaterialCount == 14
                 && evidence.targetMaterialCount == 14
                 && evidence.materialBindings != null
-                && evidence.materialBindings.Length >= 12
+                && evidence.materialBindings.Length == 14
                 && evidence.mappedTextureSlots != null
                 && evidence.mappedTextureSlots.Length > 60
                 && evidence.unsupportedTextureSlots != null
-                && evidence.unsupportedTextureSlots.Length == 4
                 && evidence.missingTextureFiles != null
-                && evidence.missingTextureFiles.Length == 1
+                && evidence.missingTextureFiles.Length == 0
                 && evidence.optionalMotionBindingPaths != null;
             if (evidence != null)
             {

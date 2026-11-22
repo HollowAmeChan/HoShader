@@ -14,6 +14,14 @@ namespace HoShader.ZMD.Viewer.Editor
     internal sealed class EndfieldFormalActorImporter
     {
         const string ShaderName = "HoShader/Endfield/URP/Character";
+        static readonly HashSet<string> SupportedSourceKeywords = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "_DIFF_RAMP_ON", "_SPEC_RAMP_ON", "_NORMALMAP", "_SPECULAR_NORMALMAP",
+            "_METALLICSPECGLOSSMAP", "_OUTLINE_MASK", "_DRAW_UNDER_BROW", "_STROKE_ON",
+            "_SPECULAR_LINE", "_EMISSION", "_ALPHATEST_ON", "_ALPHABLEND_ON", "_MATCAP_ON", "_EYE_HIGHLIGHT",
+            "_SILK_STOCKINGS", "_EMOTION_MAP", "_HIGHLIGHT_MAP", "_SHADOW_LUT_TEX", "_SDFLIGHTMAP",
+            "DISABLE_DRAW_UNDER_HAIR", "_CLEARCOAT"
+        };
         readonly string assetName, displayName, characterId, workspaceId, motionToken, textureDirectory;
         readonly long exactPathId;
         readonly int expectedMaterialCount;
@@ -55,8 +63,27 @@ namespace HoShader.ZMD.Viewer.Editor
         [Serializable] sealed class TextureSlot
         {
             public string slot, texture_name;
+            public TextureTransformInput offset, scale;
             public TextureDefault default_texture;
             public ShaderProperty shader_property;
+        }
+
+        [Serializable] sealed class TextureTransformInput
+        {
+            public float X, Y;
+        }
+
+        [Serializable] sealed class SourceRenderState
+        {
+            public string name;
+            public int renderQueue;
+            public string[] valid_keywords;
+        }
+
+        [Serializable] sealed class SourceRenderStateDocument
+        {
+            public string sourceBuild;
+            public SourceRenderState[] materials;
         }
 
         [Serializable] sealed class ShaderProperty
@@ -89,6 +116,7 @@ namespace HoShader.ZMD.Viewer.Editor
         [Serializable] sealed class MaterialRecord
         {
             public string name, shader_name;
+            public string[] valid_keywords;
             public TextureSlot[] texture_slots;
             public ScalarInput[] floats;
             public ColorInput[] colors;
@@ -108,6 +136,8 @@ namespace HoShader.ZMD.Viewer.Editor
 
         [Serializable] sealed class RendererDocument
         {
+            public string characterId, sourceBuild, rootName, rootPathId;
+            public int rendererCount, slotCount;
             public RendererSlots[] renderers;
         }
 
@@ -145,11 +175,19 @@ namespace HoShader.ZMD.Viewer.Editor
             public string[] mappedTextureSlots = Array.Empty<string>();
             public string[] unsupportedTextureSlots = Array.Empty<string>();
             public string[] missingTextureFiles = Array.Empty<string>();
+            public string[] mappedTextureTransforms = Array.Empty<string>();
             public string[] mappedMaterialProperties = Array.Empty<string>();
+            public string[] unmappedSourceFloats = Array.Empty<string>();
+            public string[] unmappedSourceColors = Array.Empty<string>();
+            public string[] unmappedSourceKeywords = Array.Empty<string>();
+            public string[] unmappedMaterialMappings = Array.Empty<string>();
+            public string[] sourceKeywordMismatches = Array.Empty<string>();
+            public string[] missingFeatureInputs = Array.Empty<string>();
         }
 
-        internal void ImportBatch()
+        internal void ImportBatch(bool materialsOnly = false)
         {
+            string reportPath = materialsOnly ? Path.ChangeExtension(ReportPath, ".materials.json") : ReportPath;
             var report = new Report
             {
                 schema = "zmd-" + workspaceId + "-formal-import-v3",
@@ -163,8 +201,9 @@ namespace HoShader.ZMD.Viewer.Editor
                 AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
                 string buildId = EndfieldWorkspaceContract.Require(Root, workspaceId, ExactRoot, exactPathId);
                 report.workspaceContractValid = true;
-                string[] required = { ModelPath, MaterialPath, MotionManifestPath, NativeStreamsManifest };
-                if (!useYvonneAliases) required = required.Append(RendererSlotsManifest).ToArray();
+                string[] required = materialsOnly
+                    ? new[] { PrefabPath, MaterialPath, RendererSlotsManifest }
+                    : new[] { ModelPath, MaterialPath, MotionManifestPath, NativeStreamsManifest, RendererSlotsManifest };
                 report.missingFiles = required.Where(path => !File.Exists(path)).ToArray();
                 if (report.missingFiles.Length != 0)
                     throw new InvalidDataException("Formal source set is incomplete: " + string.Join(", ", report.missingFiles));
@@ -173,36 +212,23 @@ namespace HoShader.ZMD.Viewer.Editor
                 report.shaderAvailable = shader != null;
                 if (shader == null) throw new InvalidDataException("Target character shader is unavailable: " + ShaderName);
 
-                var importer = AssetImporter.GetAtPath(ModelPath) as ModelImporter;
-                if (importer == null) throw new InvalidDataException("Source FBX importer is unavailable: " + ModelPath);
-                // Match the validated Seraph source import exactly. The axis,
-                // hierarchy and optimization settings affect both bindposes and
-                // the authored hair/face vertex streams.
-                importer.globalScale = 1f;
-                importer.useFileScale = true;
-                importer.bakeAxisConversion = true;
-                importer.preserveHierarchy = true;
-                importer.animationType = ModelImporterAnimationType.Generic;
-                importer.importAnimation = false;
-                importer.isReadable = true;
-                importer.importNormals = ModelImporterNormals.Import;
-                importer.importTangents = ModelImporterTangents.Import;
-                importer.optimizeGameObjects = false;
-                importer.optimizeBones = false;
-                importer.weldVertices = false;
-                importer.meshCompression = ModelImporterMeshCompression.Off;
-                importer.SaveAndReimport();
-                var model = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath);
-                report.modelImported = model != null;
-                if (model == null) throw new InvalidDataException("Source FBX did not import: " + ModelPath);
-
                 var document = JsonUtility.FromJson<MaterialDocument>(File.ReadAllText(MaterialPath));
                 if (document == null || document.materials == null || document.materials.Length != expectedMaterialCount)
                     throw new InvalidDataException("Expected " + expectedMaterialCount + " audited material records.");
                 report.sourceMaterialCount = document.materials.Length;
 
-                var originalTextures = useYvonneAliases ? null : EndfieldCharacterTexturePayloads.Import(Root, buildId);
-                report.originalTextureCount = originalTextures?.Count ?? 0;
+                var originalTextures = EndfieldCharacterTexturePayloads.Import(Root, buildId);
+                report.originalTextureCount = originalTextures.Count;
+                string settingsPath = Root + "/OriginalTextures/unity_resource_settings.json";
+                var renderStates = new Dictionary<string, SourceRenderState>(StringComparer.Ordinal);
+                if (File.Exists(settingsPath))
+                {
+                    var settings = JsonUtility.FromJson<SourceRenderStateDocument>(File.ReadAllText(settingsPath));
+                    if (settings?.sourceBuild != buildId)
+                        throw new InvalidDataException("Material render states do not match the audited source build.");
+                    foreach (var state in settings.materials ?? Array.Empty<SourceRenderState>())
+                        renderStates.Add(state.name, state);
+                }
                 EnsureDirectory(TargetRoot + "/placeholder");
                 var materialMap = new Dictionary<string, Material>(StringComparer.OrdinalIgnoreCase);
                 foreach (var source in document.materials)
@@ -219,16 +245,33 @@ namespace HoShader.ZMD.Viewer.Editor
                         AssetDatabase.CreateAsset(target, path);
                     }
                     else target.shader = shader;
-                    ApplyMaterial(source, target, report, originalTextures);
+                    renderStates.TryGetValue(source.name, out var renderState);
+                    source.valid_keywords ??= renderState?.valid_keywords;
+                    ApplyMaterial(source, target, report, originalTextures, renderState);
                     EditorUtility.SetDirty(target);
                     materialMap[source.name] = target;
                 }
                 AssetDatabase.SaveAssets();
                 report.targetMaterialCount = materialMap.Count;
                 report.materialsPublished = report.targetMaterialCount == report.sourceMaterialCount;
-                if (!useYvonneAliases && report.missingTextureFiles.Length != 0)
+                if (report.missingTextureFiles.Length != 0)
                     throw new InvalidDataException("Source material textures are missing: " + string.Join(", ", report.missingTextureFiles));
 
+                if (materialsOnly)
+                {
+                    actor = PrefabUtility.LoadPrefabContents(PrefabPath);
+                    var materialBindings = new List<string>();
+                    BindSourceSlots(actor, materialMap, materialBindings, report, buildId);
+                    report.materialBindings = materialBindings.ToArray();
+                    report.rendererCount = actor.GetComponentsInChildren<Renderer>(true).Length;
+                    report.prefabPublished = PrefabUtility.SaveAsPrefabAsset(actor, PrefabPath) != null;
+                    report.passed = report.prefabPublished && report.materialsPublished
+                        && report.missingFeatureInputs.Length == 0 && report.unmappedMaterialMappings.Length == 0;
+                    return;
+                }
+
+                var model = ImportModel();
+                report.modelImported = true;
                 actor = NormalizeImportedRoot(Object.Instantiate(model));
                 if (!useYvonneAliases && actor.name.Replace("(Clone)", "").Trim() != ExactRoot)
                     throw new InvalidDataException("Imported FBX does not contain the audited display root " + ExactRoot);
@@ -240,7 +283,7 @@ namespace HoShader.ZMD.Viewer.Editor
                 report.nativeStreamsRestored = nativeStreams.Length == actor.GetComponentsInChildren<SkinnedMeshRenderer>(true).Length
                     && nativeStreams.All(result => result.completeOrientedTopology);
                 var bindingLog = new List<string>();
-                BindMaterials(actor, materialMap, bindingLog, report);
+                BindSourceSlots(actor, materialMap, bindingLog, report, buildId);
                 report.materialBindings = bindingLog.ToArray();
                 report.rendererCount = actor.GetComponentsInChildren<Renderer>(true).Length;
                 if (report.rendererCount == 0 || report.slotCount == 0)
@@ -329,6 +372,8 @@ namespace HoShader.ZMD.Viewer.Editor
                 AssetDatabase.SaveAssets();
                 report.profilePublished = true;
                 report.passed = report.modelImported && report.workspaceContractValid && report.shaderAvailable && report.materialsPublished
+                    && report.missingTextureFiles.Length == 0 && report.missingFeatureInputs.Length == 0
+                    && report.unmappedMaterialMappings.Length == 0
                     && report.prefabPublished && report.profilePublished && report.controllerPublished
                     && report.avatarValid && report.boundMotionCount > 0 && report.nativeStreamsRestored;
             }
@@ -339,15 +384,43 @@ namespace HoShader.ZMD.Viewer.Editor
             }
             finally
             {
-                if (actor != null) Object.DestroyImmediate(actor);
+                if (actor != null)
+                {
+                    if (materialsOnly) PrefabUtility.UnloadPrefabContents(actor);
+                    else Object.DestroyImmediate(actor);
+                }
+                Directory.CreateDirectory(Path.GetDirectoryName(reportPath));
+                File.WriteAllText(reportPath, JsonUtility.ToJson(report, true));
+                Debug.Log(characterId + " formal import " + (report.passed ? "passed" : "failed") + " | " + reportPath);
+                if (Application.isBatchMode) EditorApplication.Exit(report.passed ? 0 : 1);
             }
-            Directory.CreateDirectory(Path.GetDirectoryName(ReportPath));
-            File.WriteAllText(ReportPath, JsonUtility.ToJson(report, true));
-            Debug.Log(characterId + " formal import " + (report.passed ? "passed" : "failed") + " | " + ReportPath);
-            if (Application.isBatchMode) EditorApplication.Exit(report.passed ? 0 : 1);
         }
 
-        void ApplyMaterial(MaterialRecord source, Material target, Report report, IReadOnlyDictionary<string, Texture2D> originalTextures)
+        GameObject ImportModel()
+        {
+            var importer = AssetImporter.GetAtPath(ModelPath) as ModelImporter;
+            if (importer == null) throw new InvalidDataException("Source FBX importer is unavailable: " + ModelPath);
+            // Match the validated Seraph import so bindposes and authored vertex streams survive.
+            importer.globalScale = 1f;
+            importer.useFileScale = true;
+            importer.bakeAxisConversion = true;
+            importer.preserveHierarchy = true;
+            importer.animationType = ModelImporterAnimationType.Generic;
+            importer.importAnimation = false;
+            importer.isReadable = true;
+            importer.importNormals = ModelImporterNormals.Import;
+            importer.importTangents = ModelImporterTangents.Import;
+            importer.optimizeGameObjects = false;
+            importer.optimizeBones = false;
+            importer.weldVertices = false;
+            importer.meshCompression = ModelImporterMeshCompression.Off;
+            importer.SaveAndReimport();
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath);
+            return model != null ? model : throw new InvalidDataException("Source FBX did not import: " + ModelPath);
+        }
+
+        void ApplyMaterial(MaterialRecord source, Material target, Report report,
+            IReadOnlyDictionary<string, Texture2D> originalTextures, SourceRenderState renderState)
         {
             // Reimports start from shader defaults so removed source values do
             // not survive in a previously saved material asset.
@@ -367,6 +440,7 @@ namespace HoShader.ZMD.Viewer.Editor
             var mapped = new List<string>(report.mappedTextureSlots ?? Array.Empty<string>());
             var unsupported = new List<string>(report.unsupportedTextureSlots ?? Array.Empty<string>());
             var missing = new List<string>(report.missingTextureFiles ?? Array.Empty<string>());
+            var mappedTransforms = new List<string>(report.mappedTextureTransforms ?? Array.Empty<string>());
             // A material can carry both a real source slot and an empty alias
             // with a built-in default (for example _BaseMap plus _MainTex).
             // Resolve explicit source assets first so defaults never overwrite
@@ -377,6 +451,15 @@ namespace HoShader.ZMD.Viewer.Editor
                 if (candidate == null || string.IsNullOrWhiteSpace(candidate.texture_name)) continue;
                 string candidateDestination = DestinationForSlot(candidate.slot);
                 if (candidateDestination != null) explicitDestinations.Add(candidateDestination);
+            }
+            void ApplyTextureTransform(TextureSlot slot, string destination)
+            {
+                if (slot.offset == null && slot.scale == null) return;
+                if (slot.offset != null) target.SetTextureOffset(destination, new Vector2(slot.offset.X, slot.offset.Y));
+                if (slot.scale != null) target.SetTextureScale(destination, new Vector2(slot.scale.X, slot.scale.Y));
+                mappedTransforms.Add(source.name + ":" + slot.slot + " -> " + destination
+                    + " offset=" + (slot.offset == null ? "<source default>" : slot.offset.X + "," + slot.offset.Y)
+                    + " scale=" + (slot.scale == null ? "<source default>" : slot.scale.X + "," + slot.scale.Y));
             }
             foreach (var slot in source.texture_slots ?? Array.Empty<TextureSlot>())
             {
@@ -391,52 +474,102 @@ namespace HoShader.ZMD.Viewer.Editor
                         target.SetTexture(destination, fallback);
                         mapped.Add(source.name + ":" + slot.slot + "=<source default " + defaultName + "> -> " + destination);
                     }
+                    if (destination != null && target.HasProperty(destination) && !explicitDestinations.Contains(destination))
+                        ApplyTextureTransform(slot, destination);
                     continue;
                 }
-                Texture texture;
-                if (originalTextures == null)
+                string entry = source.name + ":" + slot.slot + "=" + slot.texture_name;
+                if (destination == null || !target.HasProperty(destination))
+                {
+                    unsupported.Add(entry);
+                    continue;
+                }
+                originalTextures.TryGetValue(slot.texture_name, out Texture2D originalTexture);
+                Texture texture = originalTexture;
+                if (texture == null && useYvonneAliases)
                 {
                     string path = FindTexture(slot.texture_name);
                     texture = path == null ? null : AssetDatabase.LoadAssetAtPath<Texture>(path);
                 }
-                else
-                {
-                    originalTextures.TryGetValue(slot.texture_name, out Texture2D originalTexture);
-                    texture = originalTexture;
-                }
-                string entry = source.name + ":" + slot.slot + "=" + slot.texture_name;
                 if (texture == null) { missing.Add(entry); continue; }
-                if (destination != null && target.HasProperty(destination))
-                {
-                    target.SetTexture(destination, texture);
-                    mapped.Add(entry + " -> " + destination);
-                }
-                else unsupported.Add(entry);
+                target.SetTexture(destination, texture);
+                ApplyTextureTransform(slot, destination);
+                mapped.Add(entry + " -> " + destination);
             }
             report.mappedTextureSlots = mapped.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
             report.unsupportedTextureSlots = unsupported.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
             report.missingTextureFiles = missing.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+            report.mappedTextureTransforms = mappedTransforms.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
 
             var mappedProperties = new List<string>(report.mappedMaterialProperties ?? Array.Empty<string>());
+            var unmappedProperties = new List<string>(report.unmappedMaterialMappings ?? Array.Empty<string>());
+            var keywordMismatches = new List<string>(report.sourceKeywordMismatches ?? Array.Empty<string>());
+            var missingFeatureInputs = new List<string>(report.missingFeatureInputs ?? Array.Empty<string>());
+            var consumedFloats = new HashSet<string>(StringComparer.Ordinal);
+            var consumedColors = new HashSet<string>(StringComparer.Ordinal);
             float SourceFloat(string name, float fallback = 0)
             {
                 var value = (source.floats ?? Array.Empty<ScalarInput>()).FirstOrDefault(x => x != null && x.name == name);
+                if (value != null) consumedFloats.Add(name);
                 return value == null ? fallback : value.value;
             }
-            bool HasSourceFloat(string name) => (source.floats ?? Array.Empty<ScalarInput>()).Any(x => x != null && x.name == name);
+            bool HasSourceFloat(string name)
+            {
+                bool found = (source.floats ?? Array.Empty<ScalarInput>()).Any(x => x != null && x.name == name);
+                if (found) consumedFloats.Add(name);
+                return found;
+            }
+            bool SourceFeature(string keyword, string scalar, float fallback = 0)
+            {
+                bool scalarEnabled = SourceFloat(scalar, fallback) > .5f;
+                if (source.valid_keywords == null) return scalarEnabled;
+                bool keywordEnabled = source.valid_keywords.Any(value =>
+                    string.Equals(value, keyword, StringComparison.OrdinalIgnoreCase));
+                if (source.shader_name?.EndsWith("_VFX", StringComparison.Ordinal) != true
+                    && HasSourceFloat(scalar) && keywordEnabled != scalarEnabled)
+                    keywordMismatches.Add(source.name + ":" + keyword + "=" + keywordEnabled + " conflicts with " + scalar + "=" + scalarEnabled);
+                return keywordEnabled;
+            }
             void MapFloat(string sourceName, string destination, float value)
             {
-                if (!target.HasProperty(destination)) return;
+                if (!target.HasProperty(destination))
+                {
+                    unmappedProperties.Add(source.name + ":" + sourceName + " -> missing target " + destination);
+                    return;
+                }
                 SetFloat(target, destination, value);
                 mappedProperties.Add(source.name + ":" + sourceName + " -> " + destination + "=" + value.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
             }
             void MapColor(string sourceName, string destination)
             {
                 var input = (source.colors ?? Array.Empty<ColorInput>()).FirstOrDefault(x => x != null && x.name == sourceName && x.value != null);
-                if (input == null || !target.HasProperty(destination)) return;
+                if (input == null) return;
+                consumedColors.Add(sourceName);
+                if (!target.HasProperty(destination))
+                {
+                    unmappedProperties.Add(source.name + ":" + sourceName + " -> missing target " + destination);
+                    return;
+                }
                 var c = input.value;
                 target.SetColor(destination, new Color(c.R, c.G, c.B, c.A));
                 mappedProperties.Add(source.name + ":" + sourceName + " -> " + destination);
+            }
+
+            foreach (var input in source.floats ?? Array.Empty<ScalarInput>())
+            {
+                if (input == null || !target.HasProperty(input.name)) continue;
+                target.SetFloat(input.name, input.value);
+                consumedFloats.Add(input.name);
+                mappedProperties.Add(source.name + ":" + input.name + " -> " + input.name + "="
+                    + input.value.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
+            }
+            foreach (var input in source.colors ?? Array.Empty<ColorInput>())
+            {
+                if (input?.value == null || input.name == "_HighlightMapVector" || !target.HasProperty(input.name)) continue;
+                var c = input.value;
+                target.SetColor(input.name, new Color(c.R, c.G, c.B, c.A));
+                consumedColors.Add(input.name);
+                mappedProperties.Add(source.name + ":" + input.name + " -> " + input.name);
             }
 
             MapColor("_BaseColor", "_BaseColor");
@@ -448,18 +581,20 @@ namespace HoShader.ZMD.Viewer.Editor
             MapColor("_MatcapColor", "_EyeMatcapColor");
             MapColor("_EyeHighLightColor", "_EyeHighlightColor");
             MapColor("_EyeScatteringColor", "_EyeScatteringColor");
-            MapColor("_HighlightMapVector", "_HighlightMapVector");
-
-            MapFloat("_BumpScale", "_BumpScale", SourceFloat("_BumpScale", target.GetTexture("_BumpMap") != null ? 1 : 0));
-            if (type != 3)
+            var highlightVector = (source.colors ?? Array.Empty<ColorInput>())
+                .FirstOrDefault(input => input?.name == "_HighlightMapVector")?.value;
+            if (highlightVector != null && target.HasProperty("_HighlightMapVector"))
             {
-                // Skin/cloth source variants use the normal keyword as the
-                // authoritative gate. In particular, Yvonne's face stores a
-                // nonzero BumpScale while _UseBumpMap is explicitly zero.
-                MapFloat("_UseBumpMap", "_BumpScale",
-                    SourceFloat("_UseBumpMap", target.GetTexture("_BumpMap") != null ? 1 : 0) > .5f
-                        ? SourceFloat("_BumpScale", 1) : 0);
+                target.SetVector("_HighlightMapVector", new Vector4(highlightVector.R, highlightVector.G, highlightVector.B, highlightVector.A));
+                consumedColors.Add("_HighlightMapVector");
+                mappedProperties.Add(source.name + ":_HighlightMapVector -> _HighlightMapVector");
             }
+
+            bool normalRequested = SourceFeature("_NORMALMAP", "_UseBumpMap", target.GetTexture("_BumpMap") != null ? 1 : 0);
+            bool normalMap = normalRequested && target.GetTexture("_BumpMap") != null;
+            if (normalRequested && !normalMap) missingFeatureInputs.Add(source.name + ":_NORMALMAP requires _BumpMap");
+            MapFloat("_BumpScale", "_BumpScale", normalMap ? SourceFloat("_BumpScale", 1) : 0);
+            MapFloat("_UseBumpMap", "_UseBumpMap", normalMap ? 1 : 0);
             MapFloat("_ShadowColorBrightness", "_ShadowColorBrightness", SourceFloat("_ShadowColorBrightness", 1));
             MapFloat("_ShadowColorSaturation", "_ShadowColorSaturation", SourceFloat("_ShadowColorSaturation", 1));
             MapFloat("_Specular", "_Reflectivity", SourceFloat("_Specular", .5f));
@@ -472,12 +607,24 @@ namespace HoShader.ZMD.Viewer.Editor
             MapFloat("_OutlineOffsetZ", "_OutlineOffsetZ", SourceFloat("_OutlineOffsetZ"));
             MapFloat("_AlphaClipThreshold", "_Cutoff", SourceFloat("_AlphaClipThreshold", .5f));
             MapFloat("_EnableOutline", "_OutlineStrength", SourceFloat("_EnableOutline"));
-            MapFloat("_EnableOutlineMask", "_OutlineMaskEnable", SourceFloat("_EnableOutlineMask"));
+            bool outlineMaskRequested = SourceFeature("_OUTLINE_MASK", "_EnableOutlineMask");
+            bool outlineMask = outlineMaskRequested && target.GetTexture("_OutlineMask") != null;
+            if (outlineMaskRequested && !outlineMask) missingFeatureInputs.Add(source.name + ":_OUTLINE_MASK requires _OutlineMask");
+            MapFloat("_EnableOutlineMask", "_OutlineMaskEnable", outlineMask ? 1 : 0);
 
             bool transparentSurface = SourceFloat("_SurfaceType") > .5f;
+            bool alphaClip;
+            if (source.valid_keywords == null)
+            {
+                alphaClip = SourceFloat("_AlphaClip") > .5f || SourceFloat("_EnableAlphaTest") > .5f;
+            }
+            else
+            {
+                alphaClip = SourceFeature("_ALPHATEST_ON", "_EnableAlphaTest", SourceFloat("_AlphaClip"));
+            }
             MapFloat("_SurfaceType", "_Surface", transparentSurface ? 1 : 0);
             MapFloat("_Cull", "_Cull", SourceFloat("_Cull", 2));
-            MapFloat("_AlphaClip", "_AlphaClip", SourceFloat("_AlphaClip", SourceFloat("_EnableAlphaTest")));
+            MapFloat("_AlphaClip", "_AlphaClip", alphaClip ? 1 : 0);
             MapFloat("_AlphaPremultiply", "_NativeAlphaPremultiply", SourceFloat("_AlphaPremultiply"));
             MapFloat("_SrcBlend", "_SrcBlend", SourceFloat("_SrcBlend", 1));
             MapFloat("_DstBlend", "_DstBlend", SourceFloat("_DstBlend", 0));
@@ -489,40 +636,55 @@ namespace HoShader.ZMD.Viewer.Editor
             MapFloat("_OverlayDisableDrawUnderHair", "_OverlayDisableDrawUnderHair", SourceFloat("_OverlayDisableDrawUnderHair"));
             MapFloat("_EnablePreDepthPass", "_EnablePreDepthPass", SourceFloat("_EnablePreDepthPass"));
             SetKeyword(target, "_SURFACE_TYPE_TRANSPARENT", transparentSurface);
-            if (transparentSurface)
-            {
-                SetFloat(target, "_RenderStateMode", 1);
-                target.renderQueue = Mathf.Clamp(3000 + Mathf.RoundToInt(SourceFloat("_QueueOffset")), 2501, 3999);
-                mappedProperties.Add(source.name + ":transparent render queue -> " + target.renderQueue);
-            }
+            SetFloat(target, "_RenderStateMode", 1);
+            int baseQueue = transparentSurface ? 3000 : alphaClip ? 2450 : 2000;
+            float queueOffset = SourceFloat("_QueueOffset");
+            target.renderQueue = renderState != null && renderState.renderQueue >= 0
+                ? renderState.renderQueue
+                : baseQueue + Mathf.RoundToInt(queueOffset);
+            mappedProperties.Add(source.name + ":render queue -> " + target.renderQueue);
 
-            bool packed = SourceFloat("_UseMetallicGlossMap") > .5f && target.GetTexture("_PackedMap") != null;
+            bool packedRequested = SourceFeature("_METALLICSPECGLOSSMAP", "_UseMetallicGlossMap");
+            bool packed = packedRequested && target.GetTexture("_PackedMap") != null;
+            if (packedRequested && !packed) missingFeatureInputs.Add(source.name + ":_METALLICSPECGLOSSMAP requires _PackedMap");
             MapFloat("_UseMetallicGlossMap", "_UsePackedMap", packed ? 1 : 0);
             if (packed)
             {
                 SetFloat(target, "_Metallic", 1);
                 SetFloat(target, "_Roughness", 1);
             }
-            bool diffRamp = SourceFloat("_UseDiffRampMap") > .5f && target.GetTexture("_DiffRampMap") != null;
-            bool specRamp = SourceFloat("_UseSpecRampMap") > .5f && target.GetTexture("_SpecRampMap") != null;
+            bool diffRampRequested = SourceFeature("_DIFF_RAMP_ON", "_UseDiffRampMap");
+            bool specRampRequested = SourceFeature("_SPEC_RAMP_ON", "_UseSpecRampMap");
+            bool diffRamp = diffRampRequested && target.GetTexture("_DiffRampMap") != null;
+            bool specRamp = specRampRequested && target.GetTexture("_SpecRampMap") != null;
+            if (diffRampRequested && !diffRamp) missingFeatureInputs.Add(source.name + ":_DIFF_RAMP_ON requires _DiffRampMap");
+            if (specRampRequested && !specRamp) missingFeatureInputs.Add(source.name + ":_SPEC_RAMP_ON requires _SpecRampMap");
             MapFloat("_UseDiffRampMap", "_UseDiffRamp", diffRamp ? 1 : 0);
             MapFloat("_UseSpecRampMap", "_UseSpecRamp", specRamp ? 1 : 0);
-            MapFloat("_UseBumpMap", "_UseBumpMap", SourceFloat("_UseBumpMap", target.GetTexture("_BumpMap") != null ? 1 : 0));
-            if (type != 3) SetFloat(target, "_UseSpecBumpMap", 0);
+            if (type == 3)
+            {
+                bool specNormalRequested = SourceFeature("_SPECULAR_NORMALMAP", "_UseSpecBumpMap");
+                bool specNormal = specNormalRequested && target.GetTexture("_BumpMap") != null;
+                if (specNormalRequested && !specNormal) missingFeatureInputs.Add(source.name + ":_SPECULAR_NORMALMAP requires _BumpMap");
+                MapFloat("_UseSpecBumpMap", "_UseSpecBumpMap", specNormal ? 1 : 0);
+            }
+            else SetFloat(target, "_UseSpecBumpMap", 0);
 
             // The source uses ShadowLutTex on body, cloth, hair and brow
             // variants. The reconstructed shader exposes one fixed LUT slot
             // and consumes it for every material family, so preserve the
             // source gate whenever the texture is available.
-            if (target.GetTexture("_SkinShadowLUT") != null)
-            {
-                bool skinLut = SourceFloat("_UseShadowLutTex") > .5f && target.GetTexture("_SkinShadowLUT") != null;
-                MapFloat("_UseShadowLutTex", "_SkinLutStrength", skinLut ? 1 : 0);
-            }
+            bool shadowLutRequested = SourceFeature("_SHADOW_LUT_TEX", "_UseShadowLutTex");
+            bool skinLut = shadowLutRequested && target.GetTexture("_SkinShadowLUT") != null;
+            MapFloat("_UseShadowLutTex", "_SkinLutStrength", skinLut ? 1 : 0);
             if (type == 0 || type == 2)
             {
-                bool emotion = SourceFloat("_UseEmotionMap") > .5f && target.GetTexture("_EmotionMap") != null;
-                bool highlight = SourceFloat("_FaceHighlightMap") > .5f && target.GetTexture("_FaceLipMap") != null;
+                bool emotionRequested = SourceFeature("_EMOTION_MAP", "_UseEmotionMap");
+                bool highlightRequested = SourceFeature("_HIGHLIGHT_MAP", "_FaceHighlightMap");
+                bool emotion = emotionRequested && target.GetTexture("_EmotionMap") != null;
+                bool highlight = highlightRequested && target.GetTexture("_FaceLipMap") != null;
+                if (emotionRequested && !emotion) missingFeatureInputs.Add(source.name + ":_EMOTION_MAP requires _EmotionMap");
+                if (highlightRequested && !highlight) missingFeatureInputs.Add(source.name + ":_HIGHLIGHT_MAP requires _FaceLipMap");
                 MapFloat("_UseEmotionMap", "_UseEmotionMap", emotion ? 1 : 0);
                 MapFloat("_FaceHighlightMap", "_FaceLipStrength", highlight ? 1 : 0);
                 MapFloat("_FaceHighlightMap", "_UseNativeHighlight", highlight ? 1 : 0);
@@ -533,8 +695,6 @@ namespace HoShader.ZMD.Viewer.Editor
             }
             if (type == 3)
             {
-                MapFloat("_UseBumpMap", "_UseBumpMap", SourceFloat("_UseBumpMap", target.GetTexture("_BumpMap") != null ? 1 : 0));
-                MapFloat("_UseSpecBumpMap", "_UseSpecBumpMap", SourceFloat("_UseSpecBumpMap", target.GetTexture("_BumpMap") != null ? 1 : 0));
                 MapFloat("_SpecBumpScale", "_SpecBumpScale", SourceFloat("_SpecBumpScale", 1));
                 // Hair's two native lobes are driven by authored source
                 // values. Leaving these at shader defaults makes Yvonne's
@@ -547,26 +707,80 @@ namespace HoShader.ZMD.Viewer.Editor
                 MapFloat("_AnisotropyIntensity", "_AnisotropyIntensity",
                     SourceFloat("_AnisotropyIntensity", 1) * SourceFloat("_Anisotropy", 1));
                 MapFloat("_HairBrowMaskThreshold", "_HairBrowMaskThreshold", SourceFloat("_HairBrowMaskThreshold", .5f));
-                MapFloat("_DrawUnderBrow", "_HairDrawUnderBrow", SourceFloat("_DrawUnderBrow"));
-                MapFloat("_StrokeOn", "_StrokeOn", SourceFloat("_StrokeOn"));
-                MapFloat("_SpecularLine", "_SpecularLine", SourceFloat("_SpecularLine"));
+                MapFloat("_DrawUnderBrow", "_HairDrawUnderBrow", SourceFeature("_DRAW_UNDER_BROW", "_DrawUnderBrow") ? 1 : 0);
+                bool strokeRequested = SourceFeature("_STROKE_ON", "_StrokeOn");
+                bool lineRequested = SourceFeature("_SPECULAR_LINE", "_SpecularLine");
+                bool stroke = strokeRequested && target.GetTexture("_HairStrokeMap") != null;
+                bool line = lineRequested && target.GetTexture("_HairLineMap") != null;
+                if (strokeRequested && !stroke) missingFeatureInputs.Add(source.name + ":_STROKE_ON requires _HairStrokeMap");
+                if (lineRequested && !line) missingFeatureInputs.Add(source.name + ":_SPECULAR_LINE requires _HairLineMap");
+                MapFloat("_StrokeOn", "_StrokeOn", stroke ? 1 : 0);
+                MapFloat("_SpecularLine", "_SpecularLine", line ? 1 : 0);
                 MapFloat("_UseLineMap", "_UseLineMap", SourceFloat("_UseLineMap", target.GetTexture("_HairLineMap") != null ? 1 : 0));
-                SetKeyword(target, "_STROKE_ON", SourceFloat("_StrokeOn") > .5f && target.GetTexture("_HairStrokeMap") != null);
-                SetKeyword(target, "_SPECULAR_LINE", SourceFloat("_SpecularLine") > .5f && target.GetTexture("_HairLineMap") != null);
+                foreach (string property in new[] { "_StrokeScale", "_LineAmount", "_LineValue", "_LineRange", "_LineIntensity", "_LineSaturation" })
+                    if (HasSourceFloat(property)) MapFloat(property, property, SourceFloat(property));
+                SetKeyword(target, "_STROKE_ON", stroke);
+                SetKeyword(target, "_SPECULAR_LINE", line);
             }
             if (type == 4)
             {
                 bool iris = source.name.IndexOf("iris", StringComparison.OrdinalIgnoreCase) >= 0;
-                bool native = iris && (SourceFloat("_UseMatcap") > .5f || SourceFloat("_EyeHighLight") > .5f);
+                bool matcapRequested = SourceFeature("_MATCAP_ON", "_UseMatcap");
+                bool eyeHighlightRequested = SourceFeature("_EYE_HIGHLIGHT", "_EyeHighLight");
+                bool native = iris && (matcapRequested || eyeHighlightRequested);
                 MapFloat("_EyeNative", "_EyeNative", native ? 1 : 0);
-                MapFloat("_UseMatcap", "_EyeMatcapStrength", native && target.GetTexture("_EyeMatcap") != null ? SourceFloat("_UseMatcap", 1) : 0);
+                bool matcap = matcapRequested && target.GetTexture("_EyeMatcap") != null;
+                if (matcapRequested && !matcap) missingFeatureInputs.Add(source.name + ":_MATCAP_ON requires _EyeMatcap");
+                MapFloat("_UseMatcap", "_EyeMatcapStrength", matcap ? 1 : 0);
                 MapFloat("_MatcapNormalScale", "_EyeMatcapNormalScale", SourceFloat("_MatcapNormalScale", 1));
-                MapFloat("_EyeHighLight", "_EyeHighlightStrength", native ? SourceFloat("_EyeHighLight") : 0);
+                MapFloat("_EyeHighLight", "_EyeHighlightStrength", eyeHighlightRequested ? 1 : 0);
+                if (iris && HasSourceFloat("_ParallaxScale"))
+                    MapFloat("_ParallaxScale", "_EyeParallax", SourceFloat("_ParallaxScale"));
                 SetFloat(target, "_EyeScatteringStrength", native ? 1 : 0);
             }
-            if (HasSourceFloat("_UseEmission"))
-                MapFloat("_UseEmission", "_EmissionStrength", SourceFloat("_UseEmission") > .5f ? SourceFloat("_EmissionBrightness", 1) : 0);
+            bool emissionRequested = SourceFeature("_EMISSION", "_UseEmission");
+            bool emission = emissionRequested && target.GetTexture("_EmissionMap") != null;
+            if (emissionRequested && !emission) missingFeatureInputs.Add(source.name + ":_EMISSION requires _EmissionMap");
+            if (HasSourceFloat("_UseEmission") || source.valid_keywords != null)
+                MapFloat("_UseEmission", "_EmissionStrength", emission ? SourceFloat("_EmissionBrightness", 1) : 0);
+            bool silk = SourceFeature("_SILK_STOCKINGS", "_SilkStockings");
+            MapFloat("_SilkStockings", "_SilkStockings", silk ? 1 : 0);
+            SetKeyword(target, "_SILK_STOCKINGS", silk);
+            bool clearCoat = type == 1 && SourceFeature("_CLEARCOAT", "_ClearCoat");
+            if (clearCoat && target.GetTexture("_ClearCoatMask") == null)
+                missingFeatureInputs.Add(source.name + ":_CLEARCOAT requires _ClearCoatMask");
+            MapFloat("_ClearCoat", "_ClearCoat", clearCoat ? 1 : 0);
+            SetKeyword(target, "_CLEARCOAT", clearCoat);
+            if (shadowLutRequested && target.GetTexture("_SkinShadowLUT") == null)
+                missingFeatureInputs.Add(source.name + ":_SHADOW_LUT_TEX requires _ShadowLutTex");
+            bool sdfLightmapRequested = (source.valid_keywords ?? Array.Empty<string>())
+                .Any(keyword => string.Equals(keyword, "_SDFLIGHTMAP", StringComparison.OrdinalIgnoreCase));
+            if (sdfLightmapRequested && target.GetTexture("_SDFLightmap") == null)
+                missingFeatureInputs.Add(source.name + ":_SDFLIGHTMAP requires _SDFLightmap");
+            if (type == 5)
+            {
+                bool overlayDisableDrawUnderHair = SourceFeature("DISABLE_DRAW_UNDER_HAIR", "_DisableDrawUnderHair");
+                MapFloat("DISABLE_DRAW_UNDER_HAIR", "_OverlayDisableDrawUnderHair", overlayDisableDrawUnderHair ? 1 : 0);
+            }
             report.mappedMaterialProperties = mappedProperties.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+            report.unmappedMaterialMappings = unmappedProperties.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+            report.sourceKeywordMismatches = keywordMismatches.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+            report.missingFeatureInputs = missingFeatureInputs.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+            report.unmappedSourceFloats = report.unmappedSourceFloats
+                .Concat((source.floats ?? Array.Empty<ScalarInput>())
+                    .Where(input => input != null && !consumedFloats.Contains(input.name))
+                    .Select(input => source.name + ":" + input.name + "=" + input.value.ToString("R", System.Globalization.CultureInfo.InvariantCulture)))
+                .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+            report.unmappedSourceColors = report.unmappedSourceColors
+                .Concat((source.colors ?? Array.Empty<ColorInput>())
+                    .Where(input => input?.value != null && !consumedColors.Contains(input.name))
+                    .Select(input => source.name + ":" + input.name + "=" + input.value.R + "," + input.value.G + "," + input.value.B + "," + input.value.A))
+                .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+            report.unmappedSourceKeywords = report.unmappedSourceKeywords
+                .Concat((source.valid_keywords ?? Array.Empty<string>())
+                    .Where(keyword => !SupportedSourceKeywords.Contains(keyword))
+                    .Select(keyword => source.name + ":" + keyword))
+                .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
         }
 
         // preserveHierarchy keeps the audited game root below Unity's FBX
@@ -601,43 +815,25 @@ namespace HoShader.ZMD.Viewer.Editor
                 case "_MetallicGlossMap": return "_PackedMap";
                 case "_OutlineMask": return "_OutlineMask";
                 case "_EmissionMap": return "_EmissionMap";
-                default: return null;
+                default: return source;
             }
         }
 
-        void BindMaterials(GameObject root, Dictionary<string, Material> materials, List<string> log, Report report)
-        {
-            if (!useYvonneAliases)
-            {
-                BindSourceSlots(root, materials, log, report);
-                return;
-            }
-            var unmatched = new List<string>();
-            foreach (var renderer in root.GetComponentsInChildren<Renderer>(true))
-            {
-                var slots = renderer.sharedMaterials ?? Array.Empty<Material>();
-                var replacement = new Material[slots.Length];
-                for (int i = 0; i < slots.Length; i++)
-                {
-                    string source = slots[i] == null ? "" : slots[i].name;
-                    string key = ResolveAlias(source, materials);
-                    if (key == null) unmatched.Add(renderer.name + "[" + i + "]=" + source);
-                    replacement[i] = key == null ? slots[i] : materials[key];
-                    log.Add(renderer.name + "[" + i + "]=" + (replacement[i] == null ? "<null>" : replacement[i].name));
-                }
-                renderer.sharedMaterials = replacement;
-                report.slotCount += replacement.Length;
-                if (sourceIsVfx(slots)) renderer.enabled = false;
-            }
-            report.unmatchedMaterialSlots = unmatched.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-        }
-
-        void BindSourceSlots(GameObject root, Dictionary<string, Material> materials, List<string> log, Report report)
+        void BindSourceSlots(GameObject root, Dictionary<string, Material> materials, List<string> log, Report report, string buildId)
         {
             var document = JsonUtility.FromJson<RendererDocument>(File.ReadAllText(RendererSlotsManifest));
             var renderers = root.GetComponentsInChildren<Renderer>(true);
             if (document?.renderers == null || document.renderers.Length != renderers.Length)
                 throw new InvalidDataException("Original and imported renderer counts differ.");
+            int sourceSlotCount = document.renderers.Sum(contract => contract.materials?.Length ?? 0);
+            if ((useYvonneAliases || document.rendererCount != 0) && document.rendererCount != document.renderers.Length
+                || (useYvonneAliases || document.slotCount != 0) && document.slotCount != sourceSlotCount)
+                throw new InvalidDataException("Renderer slot manifest counts do not match its source records.");
+            if (useYvonneAliases && (document.characterId != characterId
+                || document.sourceBuild != buildId
+                || document.rootName != ExactRoot
+                || document.rootPathId != exactPathId.ToString(System.Globalization.CultureInfo.InvariantCulture)))
+                throw new InvalidDataException("Yvonne renderer slot manifest does not match the audited source identity.");
             var contracts = document.renderers.ToDictionary(contract => contract.name, StringComparer.Ordinal);
             foreach (var renderer in renderers)
             {
@@ -661,32 +857,12 @@ namespace HoShader.ZMD.Viewer.Editor
                 renderer.gameObject.SetActive(contract.activeSelf);
                 report.slotCount += replacement.Length;
             }
+            if (contracts.Count != 0 || report.slotCount != sourceSlotCount)
+                throw new InvalidDataException("Source renderer material slots were not bound completely.");
         }
 
         static bool sourceIsVfx(Material[] slots) => slots.Any(m => m != null && m.name.IndexOf("_fx_", StringComparison.OrdinalIgnoreCase) >= 0);
 
-        string ResolveAlias(string source, Dictionary<string, Material> materials)
-        {
-            if (string.IsNullOrWhiteSpace(source)) return null;
-            string normalized = source.Split('.')[0];
-            if (!useYvonneAliases) return Find(materials, normalized);
-            if (normalized.StartsWith("M_eyewhiteshadow_common_", StringComparison.OrdinalIgnoreCase)) return Find(materials, "M_eyewhiteshadow_common_01");
-            if (normalized.StartsWith("M_eyeshadow_common_", StringComparison.OrdinalIgnoreCase)) return Find(materials, "M_eyeshadow_common_02");
-            if (normalized.StartsWith("M_hairshadow_common_", StringComparison.OrdinalIgnoreCase)) return Find(materials, "M_hairshadow_common_03");
-            if (normalized.StartsWith("M_fx_yvonne_", StringComparison.OrdinalIgnoreCase)) return Find(materials, "M_fx_yvonne_toppotential_01");
-            if (!normalized.StartsWith("M_actor_yvonne_", StringComparison.OrdinalIgnoreCase)) return null;
-            string semantic = normalized.Substring("M_actor_yvonne_".Length);
-            if (semantic.StartsWith("body_", StringComparison.OrdinalIgnoreCase)) return Find(materials, "M_actor_yvonne_body_01");
-            if (semantic.StartsWith("brow_", StringComparison.OrdinalIgnoreCase)) return Find(materials, "M_actor_yvonne_brow_01");
-            if (semantic.StartsWith("face_", StringComparison.OrdinalIgnoreCase)) return Find(materials, "M_actor_yvonne_face_01");
-            if (semantic.StartsWith("hairt_", StringComparison.OrdinalIgnoreCase)) return Find(materials, "M_actor_yvonne_hairt_01");
-            if (semantic.StartsWith("hair_", StringComparison.OrdinalIgnoreCase)) return Find(materials, "M_actor_yvonne_hair_01");
-            if (semantic.StartsWith("iris_", StringComparison.OrdinalIgnoreCase)) return Find(materials, "M_actor_yvonne_iris_01");
-            if (semantic.StartsWith("cloth_", StringComparison.OrdinalIgnoreCase)) return Find(materials, "M_actor_yvonne_" + semantic);
-            return null;
-        }
-
-        static string Find(Dictionary<string, Material> materials, string name) => materials.ContainsKey(name) ? name : null;
         static Texture BuiltinTexture(string name)
         {
             if (string.IsNullOrWhiteSpace(name)) return null;
