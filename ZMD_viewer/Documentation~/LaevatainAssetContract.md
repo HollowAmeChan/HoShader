@@ -36,6 +36,26 @@ Run `EndfieldLaevatainFormalImport.ImportMaterialsBatch` in the existing Viewer
 project with its source renderer-slot and texture manifests. See
 `TestResults/LaevatainIntegration/material-import.json` for target coverage.
 
+### Capture 2 rendering
+
+Capture 030231 supplies the CharacterParams, direction, exposure,
+reflection cube and all nine binned local lights. Hair67 PS b3 light 2
+is a tube of length 1. The other point-type records have their tube
+path disabled. The Viewer retains the six native reference bones for
+shader inputs separately from the imported mesh skinning.
+
+Cloth01 ForwardLit program `c0f7a88e2f1ea53a` samples the 1024 x 32
+shadow LUT in its dry-cloth variant. Native D3D11 inspection in the
+original scene verified nine published lights, 32038 changed HDR
+pixels when switching to captured illumination, and 15 changed pixels
+on the Cloth01 LUT toggle. See
+`TestResults/material-captured-native-lighting-gpu-v2.log`.
+
+The source transparent sequence places both eyes at 2900, HairT at
+2985, hair shadow PreDepth and multiply at 2990, and Cloth03 at 3000.
+This requires an insertion within the transparent draws. The current
+Overlay renderer schedules all helpers before the transparent draws.
+
 ## Historical widget staging
 
 - Staging root: `D:/ZMD_unpack/work/laevatain_20261116/viewer_stage`

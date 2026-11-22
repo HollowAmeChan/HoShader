@@ -214,6 +214,10 @@ EndfieldIlluminationResult EndfieldEvaluateNativeMain(EndfieldSurface s,
     material.shadowColor = EndfieldIlluminationSaturation(s.albedo*_ShadowColorBrightness,_ShadowColorSaturation)*energy;
     #if defined(_SILK_STOCKINGS)
     if(!skinFamily&&!hairFamily&&!eyeFamily)material.shadowColor=s.silkShadowAlbedo*energy;
+    #else
+    if (!skinFamily && !hairFamily && !eyeFamily && _SkinLutStrength > 0.5)
+        // Dry Cloth _SHADOW_LUT_TEX looks up the tinted base before diffuse energy scaling.
+        material.shadowColor = EndfieldClothShadowLookup(s.shadowLutAlbedo)*energy;
     #endif
     if (skinFamily)
     {
@@ -324,6 +328,20 @@ EndfieldIlluminationResult EndfieldEvaluateNativeMain(EndfieldSurface s,
         authoredAdditive = EndfieldSpecular(s,resolvedLight,castShadow,true,punctual.sourceMainSpecularColor,
             clearCoatF0,diffuseTransmission)*cp.cp13.w*result.specularRadiance;
         result.diffuse *= diffuseTransmission;
+        #if defined(_CLEARCOAT)
+        if (s.clearCoatMask > 0.001)
+        {
+            float3 coatNormal = EndfieldClearCoatNormal(s);
+            float coatNormalView = saturate(dot(coatNormal,s.view));
+            float coatRoughness = 1.0 - _ClearCoatSmoothness;
+            float coatAlpha = max(coatRoughness * coatRoughness, 0.0078125);
+            punctual.clearCoat.normal = coatNormal;
+            punctual.clearCoat.f0 = clearCoatF0;
+            punctual.clearCoat.alphaSq = coatAlpha * coatAlpha;
+            punctual.clearCoat.visibility = 0.5 / (mad(coatNormalView, 2.0, coatAlpha) + 0.0001);
+            punctual.clearCoat.mask = s.clearCoatMask;
+        }
+        #endif
     }
     if (!skinFamily && !hairFamily && !eyeFamily && _EndfieldCharacterCubemapValid > 0.5)
     {

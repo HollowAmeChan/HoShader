@@ -24,6 +24,15 @@ struct EndfieldPunctualHairSpecularQuery
     float strand;
 };
 
+struct EndfieldPunctualClearCoat
+{
+    float3 normal;
+    float3 f0;
+    float alphaSq;
+    float visibility;
+    float mask;
+};
+
 float EndfieldPunctualSmooth(float value)
 {
     return (value * value) * mad(value, -2.0, 3.0);
@@ -73,10 +82,27 @@ float EndfieldPunctualSkinClothLobe(float3 specularNormal, float3 viewDirection,
         + 0.00009999999747378752), -0.00006103515625), 0.0, 20.0);
 }
 
+float3 EndfieldPunctualClothClearCoatSpecular(EndfieldPunctualClearCoat coat,
+    float3 viewDirection, float3 lightDirection)
+{
+    // October CharacterNPR Cloth, ForwardLit entry 838: independent additive coat lobe.
+    float3 halfVector = viewDirection + lightDirection;
+    halfVector *= rsqrt(dot(halfVector, halfVector));
+    float normalHalf = dot(coat.normal, halfVector);
+    float denominator = mad(mad(normalHalf, coat.alphaSq, -normalHalf), normalHalf, 1.0);
+    float denominatorSq = denominator * denominator;
+    float ndf = denominatorSq == coat.alphaSq ? 1.0 : coat.alphaSq / denominatorSq;
+    float grazing = 1.0 - saturate(dot(viewDirection, halfVector));
+    float grazingSq = grazing * grazing;
+    float grazingFourth = grazingSq * grazingSq;
+    float3 fresnel = mad(coat.f0, mad(-grazingFourth, grazing, 1.0), grazing * grazingFourth);
+    return clamp(coat.visibility * (ndf * (coat.mask * fresnel)), 0.0, 20.0);
+}
+
 float3 EndfieldEvaluatePunctualSkinClothSpec(EndfieldPunctualLight light,
     float3 lightNormal, float3 specularNormal, float3 viewDirection,
     float saturatedNormalView, float roughness, float metallic,
-    float3 sourceMainSpecularColor)
+    float3 sourceMainSpecularColor, float3 coatSpecular = 0.0)
 {
     // Body/Cloth/Face NPR2 reuse the source main-material specular color/RS
     // cut point. They do not sample a new RS using this punctual half vector.
@@ -85,7 +111,8 @@ float3 EndfieldEvaluatePunctualSkinClothSpec(EndfieldPunctualLight light,
     float lobe = EndfieldPunctualSkinClothLobe(specularNormal, viewDirection,
         light.direction, saturatedNormalView, alpha, light.npr.y);
     float normalLight = saturate(dot(lightNormal, light.direction));
-    float3 specular = (mask * (lobe * sourceMainSpecularColor)) * light.specularMultiplier;
+    float3 specular = (mask * mad(lobe, sourceMainSpecularColor, coatSpecular))
+        * light.specularMultiplier;
     float3 radiance = EndfieldPunctualActiveAttenuation(light.attenuation) * light.color;
     // No CP13.w, radiance from the main light, or punctual-shadow multiplier.
     return normalLight * (specular * radiance);

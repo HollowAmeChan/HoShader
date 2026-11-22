@@ -45,6 +45,13 @@ The verified preview uses the Rim visibility override while role and
 Rim caster parity remain open. Render evidence is recorded locally in
 `TestResults/material-yvonne-overlay-lighting-gpu.log`.
 
+Cloth03 ForwardLit program `9c7e7b7df24d3228` adds a punctual
+clear-coat lobe to Default, Ramp and Spec local lights. The original
+scene's D3D11 comparison isolates the coat and punctual toggles and
+records 373 differential HDR pixels in
+`TestResults/material-captured-native-lighting-gpu-v2.log`. The captured
+rain and snow branches are inactive in this frame.
+
 The source records use these shader families:
 
 | Family | Records | Resolved source inputs |

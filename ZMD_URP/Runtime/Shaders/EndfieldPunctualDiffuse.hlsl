@@ -29,13 +29,13 @@ float3 EndfieldPunctualDefaultLightColor(EndfieldPunctualLight light,
 
 float3 EndfieldPunctualSkinClothUnmaskedSpecularColor(EndfieldPunctualLight light,
     float3 specularNormal, float3 viewDirection, float saturatedNormalView,
-    float roughness, float3 sourceMainSpecularColor)
+    float roughness, float3 sourceMainSpecularColor, float3 coatSpecular = 0.0)
 {
     // Default0 and Ramp1 have source mask=1, source roughnessBias=0.
     float alpha = max(roughness * roughness, 0.0078125);
     float lobe = EndfieldPunctualSkinClothLobe(specularNormal, viewDirection,
         light.direction, saturatedNormalView, alpha, 0.0);
-    return (lobe * sourceMainSpecularColor) * light.specularMultiplier;
+    return mad(lobe, sourceMainSpecularColor, coatSpecular) * light.specularMultiplier;
 }
 
 float3 EndfieldPunctualHairPrimarySpecularColor(EndfieldPunctualLight light,

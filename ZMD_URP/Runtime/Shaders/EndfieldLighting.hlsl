@@ -6,9 +6,8 @@
 #include "EndfieldNativeMainComposition.hlsl"
 half EndfieldPow5(half x) { half x2=x*x; return x2*x2*x; }
 // 32x32x32 RGB LUT in a 1024x32 strip; source channel order and orientation.
-half3 EndfieldSkinLookup(half3 linearColor)
+float3 EndfieldSampleShadowLut(float3 c)
 {
-    half3 c = saturate(LinearToSRGB(linearColor));
     float slice = c.b * 31.0;
     float lo = floor(slice), hi = min(lo+1.0,31.0);
     float y = c.g;
@@ -16,6 +15,22 @@ half3 EndfieldSkinLookup(half3 linearColor)
     float2 uv1 = float2((hi*32.0+c.r*31.0+0.5)/1024.0,uv0.y);
     return lerp(SAMPLE_TEXTURE2D_LOD(_SkinShadowLUT,sampler_LinearClamp,uv0,0).rgb,
         SAMPLE_TEXTURE2D_LOD(_SkinShadowLUT,sampler_LinearClamp,uv1,0).rgb,frac(slice));
+}
+
+half3 EndfieldSkinLookup(half3 linearColor)
+{
+    half3 c = saturate(LinearToSRGB(linearColor));
+    return EndfieldSampleShadowLut(c);
+}
+
+float3 EndfieldClothShadowLookup(float3 linearColor)
+{
+    float3 low = linearColor * 12.92;
+    float3 high = mad(exp2(log2(abs(linearColor)) * (1.0 / 2.4)), 1.055, -0.055);
+    float3 encoded = float3(linearColor.r <= 0.0031308 ? low.r : high.r,
+        linearColor.g <= 0.0031308 ? low.g : high.g,
+        linearColor.b <= 0.0031308 ? low.b : high.b);
+    return EndfieldSampleShadowLut(saturate(encoded));
 }
 
 struct EndfieldSurface
@@ -190,7 +205,7 @@ half3 EndfieldSpecular(EndfieldSurface s, Light light, float castShadow,
         // Dry CharacterNPR cloth_03 forward variant, build 20260711_22ed0593, entry 567.
         if (evaluateClearCoat && s.clearCoatMask > 0.001)
         {
-            float3 coatNormal = SafeNormalize(EndfieldClearCoatNormal(s));
+            float3 coatNormal = EndfieldClearCoatNormal(s);
             float coatNV = saturate(dot(coatNormal, s.view));
             float coatNH = clamp(dot(coatNormal, clothHalf), -1.0, 1.0);
             clearCoatF0 = (0.04 + 0.96 * _ClearCoatMetallic) * _ClearCoatColor.rgb;

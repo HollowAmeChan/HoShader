@@ -37,6 +37,9 @@ struct EndfieldPunctualMaterialContext
     float castShadow;
     // Body/Face omit this product in their source; those dispatches use 1.
     float alphaPremultiply;
+    #if defined(_CLEARCOAT)
+    EndfieldPunctualClearCoat clearCoat;
+    #endif
 
     float3 faceDefaultNormal;
     float faceCmmGreen;
@@ -191,6 +194,12 @@ bool EndfieldTryApplyPunctualMaterial(EndfieldPunctualLight light,
             rimGate, premultiply);
         return true;
     }
+    float3 coatSpecular = 0.0;
+    #if defined(_CLEARCOAT)
+    if (family == ENDFIELD_PUNCTUAL_FAMILY_CLOTH && material.clearCoat.mask > 0.001)
+        coatSpecular = EndfieldPunctualClothClearCoatSpecular(
+            material.clearCoat, material.viewDirection, light.direction);
+    #endif
     if (nprType == 2u)
     {
         if (eyeFamily)
@@ -205,7 +214,8 @@ bool EndfieldTryApplyPunctualMaterial(EndfieldPunctualLight light,
             accumulatedColor += EndfieldEvaluatePunctualSkinClothSpec(light,
                 material.lightNormal, material.specularNormal,
                 material.viewDirection, material.saturatedSpecularNormalView,
-                material.roughness, material.metallic, material.sourceMainSpecularColor);
+                material.roughness, material.metallic, material.sourceMainSpecularColor,
+                coatSpecular);
         return true;
     }
 
@@ -219,7 +229,7 @@ bool EndfieldTryApplyPunctualMaterial(EndfieldPunctualLight light,
         unmaskedSpecular = EndfieldPunctualSkinClothUnmaskedSpecularColor(light,
             material.specularNormal, material.viewDirection,
             material.saturatedSpecularNormalView, material.roughness,
-            material.sourceMainSpecularColor);
+            material.sourceMainSpecularColor, coatSpecular);
 
     float rawNormalLight = dot(material.lightNormal, light.direction);
     if (nprType == 0u)
