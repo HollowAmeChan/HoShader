@@ -17,19 +17,24 @@ This inventory records local evidence for the next body-rendering integrations. 
 | Ember | `chr_0009_azrila` | Build `20261016_66da2b09`, workspace `ember_v1`, seed `4c7624a87c4e544965ecc5d9.ab`, UI root PathID `4184670875324146912` | Formal import, scene save/reopen, 19 motions and D3D11 material preview passed |
 | Rossi | `chr_0028_wulfa` | Build `20261016_66da2b09`, workspace `rossi_v1`, seed `09cb3197871a4462cc55b795.ab`, UI root PathID `3219298152177537347` | Formal import, scene save/reopen, 20 motions and D3D11 material preview passed |
 | Akekuri | `chr_0019_karin` | Build `20261016_66da2b09`, workspace `akekuri_v1`, seed `311bab8c2576eda3d901334a.ab`, UI root PathID `-4367567866694065985` | Formal import, scene save/reopen, 20 motions and D3D11 material preview passed |
+| Jue | `chr_0032_lizhiyan` | Build `20261016_66da2b09`, workspace `jue_v1`, UI root PathID `5260910679671915083` | Formal import, scene save/reopen, 20 motions and D3D11 material preview passed |
 
 ## Captured frame sets
 
-The following three-frame EFMI sets are available under `D:\ZMD_unpack\work\live_capture_20261114\xxmi-launcher-staging\portable\EFMI`.
+The 33 named EFMI captures from 2026-11-16 are available under `D:\ZMD_unpack\work\live_capture_20261114\xxmi-launcher-staging\portable\EFMI`. All 11 named actors are registered in the Viewer. Endministrator is covered by the separate 2026-11-15 captures `014558`, `014649` and `061736`.
 
 | Display name | Candidate ID | Capture set |
 |---|---|---|
 | 洁尔佩塔 | `chr_0013_aglina` | `025236`, `025457`, `025546` |
 | 洛茜 | `chr_0028_wulfa` | `025629`, `025700`, `025802` |
 | 艾尔黛拉 | `chr_0025_ardelia` | `025910`, `025956`, `030028` |
+| 莱万汀 | `chr_0016_laevat` | `030116`, `030231`, `030251` |
 | 黎风 | `chr_0015_lifeng` | `030325`, `030421`, `030440` |
+| 佩丽卡 | `chr_0004_pelica` | `030510`, `030542`, `030602` |
+| 赛希 | `chr_0011_seraph` | `030625`, `030702`, `030723` |
 | 余烬 | `chr_0009_azrila` | `030809`, `030850`, `030911` |
 | 诀 | `chr_0032_lizhiyan` | `030955`, `031040`, `031108` |
+| 伊冯 | `chr_0017_yvonne` | `031317`, `031414`, `031455` |
 | 秋栗 | `chr_0019_karin` | `031543`, `031607`, `031629` |
 
 ## Lifeng source evidence
@@ -43,7 +48,7 @@ Lifeng's strict source audit covers 11 renderers, 74,007 vertices and 88,550 tri
 - Ember `chr_0009_azrila` was identified from 11 exact source meshes in captures `030850` and `030911`. The strict audit covers 12 renderers and 56,806 vertices, with a maximum bind-rest skin error of `4.81e-7 m`. The formal import restored 12 mesh streams, 14 material slots and 40 original GPU textures. All 19 body motions passed natural playback and skin sampling. In `A_actor_azrila_ui_relax_react`, 579 keys retain the same 0.117 m horizontal translation and approximately 101.88 degree turn in the `Root` Transform and Animator root channels. The native state-machine blend and scene-parent placement still need comparison. Two VFX texture slots remain unsupported, with zero missing textures.
 - Rossi `chr_0028_wulfa` was identified from 15 exact source meshes in captures `025700` and `025802`. Its strict source covers 16 meshes and 71,380 vertices, 16 materials, 48 original GPU textures and 20 UI actions. Formal import restored 16 mesh streams, 19 renderer material slots and all 48 texture payloads. Natural playback of all 20 actions passed with skin sampling. The `overview_start_01` clip has no external root-motion transform. Its large pose changes come from the authored `Root/Bip001` animation. Seven source shader slots remain unsupported and zero files are missing. HairT materials retain their individual source depth-write values.
 - Akekuri `chr_0019_karin` was identified from 10 meshes across 48 draws in each of three captures. Its strict source covers 10 meshes, 62,503 vertices and a `1.72e-6 m` rest skin delta. It has 13 materials, 32 original GPU textures and 20 UI actions. Formal import, scene save/reopen, natural playback of all 20 actions, and its D3D11 material-preview render passed. Four source shader slots remain unsupported and zero files are missing. No exact overview-camera contract was included in the capture inventory.
-- Jue `chr_0032_lizhiyan` matched 12 meshes and 54 draws in capture `031108`. Workspace validation passes with 20 materials, 51 original GPU textures and 20 clean UI actions. Its strict FBX currently drops one of two duplicate `cloth_05` source triangles, so it remains out of Unity until the duplicate is preserved by the mesh import path.
+- Jue `chr_0032_lizhiyan` matched 12 meshes and 54 draws in capture `031108`. The formal Unity import restored 18 native mesh streams, 20 materials across 22 renderer slots, 51 original GPU textures and 20 UI motions. Blender's FBX import yielded 3,181 `cloth_05` triangles. The source, Unity FBX import and saved Unity mesh each retained 3,182, including two occurrences of the same oriented index triple. The stream audit verifies that multiplicity before restoring vertex attributes. The material report lists 18 unsupported texture slots, including the cloth clear coat mask and effects inputs, with zero missing texture files.
 
 ## Perlica source evidence
 

@@ -186,6 +186,7 @@ namespace HoShader.ZMD.Viewer.Editor
             if (characterId == "chr_0009_azrila") return "Ember";
             if (characterId == "chr_0028_wulfa") return "Rossi";
             if (characterId == "chr_0019_karin") return "Akekuri";
+            if (characterId == "chr_0032_lizhiyan") return "Jue";
             if (characterId == "chr_0016_laevat") return "Laevatain";
             if (characterId == "chr_0017_yvonne") return "Yvonne";
             return string.IsNullOrWhiteSpace(displayName) ? characterId : displayName;

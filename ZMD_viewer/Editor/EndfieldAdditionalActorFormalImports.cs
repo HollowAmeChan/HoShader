@@ -44,6 +44,14 @@ namespace HoShader.ZMD.Viewer.Editor
         [MenuItem("HoShader/Endfield Viewer/Register Akekuri material preview")]
         public static void RegisterAkekuri() => Register("chr_0019_karin", "Akekuri", "Akekuri");
 
+        [MenuItem("HoShader/Endfield Viewer/Import Jue formal actor")]
+        public static void ImportJue() => new EndfieldFormalActorImporter(
+            "Jue", "\u8BC0 / Jue", "chr_0032_lizhiyan", 5260910679671915083L,
+            20, 1.7f, "SourceTextures", motionToken: "lizhiyan").ImportBatch();
+
+        [MenuItem("HoShader/Endfield Viewer/Register Jue material preview")]
+        public static void RegisterJue() => Register("chr_0032_lizhiyan", "Jue", "Jue");
+
         static void Register(string characterId, string assetName, string groupName) =>
             EndfieldMaterialPreviewSceneSetup.Setup(characterId, groupName,
                 "Assets/EndfieldLocal/" + assetName + "/" + assetName + "Formal.prefab",

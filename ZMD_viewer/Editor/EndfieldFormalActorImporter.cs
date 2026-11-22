@@ -130,6 +130,7 @@ namespace HoShader.ZMD.Viewer.Editor
             public bool nativeStreamsRestored;
             public int sourceMaterialCount, targetMaterialCount, rendererCount, slotCount;
             public int nativeStreamMeshCount, originalTextureCount;
+            public EndfieldOriginalMeshStreams.Result[] nativeMeshStreamResults = Array.Empty<EndfieldOriginalMeshStreams.Result>();
             public int boundMotionCount, totalMotionCount, optionalMotionBindingCount;
             public string[] missingFiles = Array.Empty<string>();
             public string[] unmatchedMaterialSlots = Array.Empty<string>();
@@ -230,6 +231,7 @@ namespace HoShader.ZMD.Viewer.Editor
                 actor.hideFlags = HideFlags.None;
                 var nativeStreams = EndfieldOriginalMeshStreams.Apply(actor, NativeStreamsManifest, NativeMeshes);
                 report.nativeStreamMeshCount = nativeStreams.Length;
+                report.nativeMeshStreamResults = nativeStreams;
                 report.nativeStreamsRestored = nativeStreams.Length == actor.GetComponentsInChildren<SkinnedMeshRenderer>(true).Length
                     && nativeStreams.All(result => result.completeOrientedTopology);
                 var bindingLog = new List<string>();

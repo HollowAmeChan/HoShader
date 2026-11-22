@@ -44,7 +44,7 @@ Unity / GPU 验证串行进行，采用 CLI/API，不接管桌面或操作游戏
 additive layer 在完整分层状态图实现前，不作为独立姿态加入动作列表。
 
 当前唯一场景注册女管理员、赛希、莱万汀、伊冯、黎风、佩丽卡、艾尔黛拉、洁尔佩塔、
-余烬、洛茜和秋栗，共 11 名角色。各角色使用自己的 Animator / controller 与独立相机，
+余烬、洛茜、秋栗和诀，共 12 名角色。各角色使用自己的 Animator / controller 与独立相机，
 逐角色动作数量和 D3D11 材质预览结果见[当前验收](Validation.md)。只有赛希当前登记了
 完整的捕获 Feature 合同。未取得同等级证据的角色明确保持 `materialPreviewOnly`，不把
 未验证的原生 Feature 输入写入角色定义。

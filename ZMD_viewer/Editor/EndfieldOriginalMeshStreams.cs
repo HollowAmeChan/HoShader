@@ -20,6 +20,7 @@ namespace HoShader.ZMD.Viewer.Editor
         {
             public string mesh, cab, pathId, asset, basis;
             public int sourceVertices, importedVertices, triangles, exactCorners;
+            public int sourceTriangleCount, importedTriangleCount, restoredTriangleCount;
             public int[] restoredUvDimensions;
             public float maximumNormalError;
             public bool completeOrientedTopology, packedTangentRestored;
@@ -47,6 +48,8 @@ namespace HoShader.ZMD.Viewer.Editor
                 var positions = Floats(source.positions); var normals = Floats(source.normals);
                 var uv0 = Floats(source.uv.Single(u => u.index == 0).payload);
                 var packedBytes = source.packed == null || string.IsNullOrEmpty(source.packed.path) ? null : Read(source.packed); var sourceIndices = Ints(source.indices);
+                if (sourceIndices.Length % 3 != 0) throw new InvalidDataException("Source index stream is not a triangle list: " + source.name);
+                result.sourceTriangleCount = sourceIndices.Length / 3;
                 bool hasPackedTangent = packedBytes != null;
                 if (source.positions.components != 3 || source.normals.components != 3
                     || (hasPackedTangent && packedBytes.Length != source.vertexCount * 4)
@@ -103,8 +106,11 @@ namespace HoShader.ZMD.Viewer.Editor
                 }
                 var mapping = Enumerable.Repeat(-1, mesh.vertexCount).ToArray();
                 // Do not arbitrarily choose a corner when identical position/UV0
-                // triangles carry different extra channels. Current Seraph has none.
-                if (originalTriangles.Any(t => t.Value.Count != 1))
+                // triangles carry different extra channels. Exact index duplicates
+                // have one unambiguous source channel assignment.
+                var repeatedTriangles = originalTriangles.Values.Where(triangles => triangles.Count > 1).ToArray();
+                if (repeatedTriangles.Length > 1 || repeatedTriangles.Any(triangles =>
+                    triangles.Count != 2 || !triangles[0].SequenceEqual(triangles[1])))
                     throw new InvalidDataException("Ambiguous original triangles require an explicit full-attribute correspondence: " + source.name);
                 var observed = new Dictionary<string, int>();
                 foreach (int submesh in Enumerable.Range(0, mesh.subMeshCount))
@@ -136,10 +142,16 @@ namespace HoShader.ZMD.Viewer.Editor
                         result.triangles++;
                     }
                 }
-                if (mapping.Any(v => v < 0) || originalTriangles.Count != observed.Count || originalTriangles.Any(t => !observed.TryGetValue(t.Key, out int n) || n != t.Value.Count))
+                result.importedTriangleCount = result.triangles;
+                if (mapping.Any(v => v < 0) || originalTriangles.Count != observed.Count
+                    || originalTriangles.Any(t => !observed.TryGetValue(t.Key, out int n) || n != t.Value.Count))
                     throw new InvalidDataException("Original/imported oriented topology differs: " + source.name);
-                result.completeOrientedTopology = true;
                 var clone = Object.Instantiate(mesh); clone.name = source.name + "_OriginalStreams";
+                result.restoredTriangleCount = Enumerable.Range(0, clone.subMeshCount)
+                    .Sum(submesh => (int)clone.GetIndexCount(submesh) / 3);
+                if (result.restoredTriangleCount != result.sourceTriangleCount)
+                    throw new InvalidDataException("Restored triangle count differs from source: " + source.name);
+                result.completeOrientedTopology = true;
                 if (hasPackedTangent)
                 {
                     clone.tangents = mapping.Select(v => DecodeTangent(nativePacked[v])).ToArray();

@@ -1,6 +1,6 @@
 # 当前状态与验证入口
 
-更新于 2026-11-22。余烬、洛茜和秋栗已接入唯一预览场景，各自动作和 11 个角色的 D3D11 Editor 材质预览检查通过。佩丽卡另有独立 Windows Player 回归记录。
+更新于 2026-11-22。唯一预览场景现有 12 个角色，共 240 个动作通过 D3D11 Windows Player 自然播放、蒙皮和渲染检查，零错误、零运行警告。余烬、洛茜、秋栗和诀另有逐角色 Editor 检查报告。
 
 ## 环境与范围
 
@@ -25,6 +25,7 @@
 | 余烬 | 19 个发布动作、12 个原生网格、14 个原始材质槽、40 张 GPU 贴图 | 两个独立 VFX 材质槽未映射；原生状态机混合和场景父节点摆位、捕获机位与灯光、Overlay、阴影、AO/DoF、MC1、IK 与特效待对齐 |
 | 洛茜 | 20 个发布动作、16 个原生网格、19 个原始材质槽、48 张 GPU 贴图 | 7 个独立源 shader 槽未映射；原生 VFX、捕获机位与灯光、Overlay、阴影、AO/DoF、MC1 和 IK 待对齐 |
 | 秋栗 | 20 个发布动作、10 个原生网格、13 个原始材质槽、32 张 GPU 贴图 | 4 个独立源 shader 槽未映射；没有精确 overview 相机合同，机位与灯光、VFX、Overlay、阴影、AO/DoF、MC1 和 IK 待对齐 |
+| 诀 | 20 个发布动作、18 个原生网格、22 个原始材质槽、51 张 GPU 贴图 | 18 个源贴图槽待映射，包含衣料清漆遮罩和特效贴图。原生相机与灯光、Overlay、阴影、AO/DoF、MC1 和 IK 待对齐 |
 
 详细来源分别见[角色源库存](CharacterSourceInventory.md)、[莱万汀合同](LaevatainAssetContract.md)
 和[伊冯合同](YvonneAssetContract.md)。恢复时从实际 definition 读取动作清单。
@@ -51,10 +52,15 @@
 | `TestResults/EmberIntegration/natural-animator.json` 和 `chr_0009_azrila.png` | 余烬 19 / 19 动作通过自然播放与蒙皮检查，11 个网格和 13 个材质在 D3D11 场景可见，九角色截图检查通过 |
 | `TestResults/WulfaIntegration/formal-import.json`、`scene-setup.json` 和 `TestResults/RossiIntegration/natural-animator.json` | 洛茜 16 / 16 mesh stream、16 材质、19 renderer slots、48 张原始贴图和 20 / 20 动作通过；D3D11 截图显示 15 个网格和 18 个材质 |
 | `TestResults/AkekuriIntegration/formal-import.json`、`scene-setup.json` 和 `natural-animator.json` | 秋栗 10 / 10 mesh stream、13 材质、32 张原始贴图、20 / 20 动作和场景保存重开通过；11 角色截图检查通过 |
+| `TestResults/JueIntegration/formal-import.json`、`scene-setup.json` 和 `natural-animator.json` | 诀 18 / 18 网格流、20 材质、22 个 Renderer 材质槽、51 张原始贴图，保存重开及 20 / 20 动作通过。D3D11 截图显示 13 个网格和 15 个材质 |
+| `TestResults/JueIntegration/Player/multi-actor-player.json` | 12 / 12 角色、240 / 240 动作、6908 帧自然播放，全部角色材质渲染和选择切换通过，D3D11，errors / warnings 为空 |
+| `TestResults/JueIntegration/Player/chr_0032_lizhiyan.png` | 1280 × 768 Windows Player 截图，诀的 13 个网格和 15 个活动材质可见，洋红像素比例为零 |
 | `TestResults/PlayerValidation-20261121d/viewer-validation.json` | 女管理员基线 Player 通过；24 个动作、UI、Generic loop、AO、DoF、Overlay、Role/Rim shadow 通过 |
 | `TestResults/Player/player-build.json` | 最新 Windows Player 构建成功；Unity `6000.3.15f1`，0 errors、4 warnings |
 
-洛茜有两种透明 HairT 材质，原始 `_ZWrite` 分别为 1 和 0。角色检查按材质保留的源值验证合法透明状态，不将深度写入强制统一。
+洛茜的两种透明 HairT 材质保留各自的原始 `_ZWrite` 值 1 和 0。运行检查验证透明关键字、渲染队列和深度写入值的合法性。
+
+诀的 `overview_to_weapon_01` 在验收采样区间内，源 `Root/Bip001` 旋转约 176°，角色 `Root` 保持恒定。发辫和武器挂点的源曲线解释了全骨架采样中的大位移。原游戏同一时段的画面仍待对照。
 
 静置姿态的材质槽和动作绑定已通过当前源码、资产和实际 Unity 场景检查。原生特效、物理、后处理和完整
 捕获帧 parity 仍须单独验收；历史数字与测试范围摘要保留在

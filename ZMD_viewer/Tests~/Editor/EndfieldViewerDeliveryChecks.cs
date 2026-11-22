@@ -17,7 +17,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
             { "chr_0003_endminf", 24 }, { "chr_0011_seraph", 24 },
             { "chr_0015_lifeng", 7 }, { "chr_0016_laevat", 23 }, { "chr_0017_yvonne", 26 }, { "chr_0004_pelica", 19 },
             { "chr_0025_ardelia", 18 }, { "chr_0013_aglina", 20 }, { "chr_0009_azrila", 19 },
-            { "chr_0028_wulfa", 20 }, { "chr_0019_karin", 20 }
+            { "chr_0028_wulfa", 20 }, { "chr_0019_karin", 20 }, { "chr_0032_lizhiyan", 20 }
         };
         [Serializable] sealed class Report
         {
