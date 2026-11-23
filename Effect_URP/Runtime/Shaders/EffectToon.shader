@@ -412,6 +412,102 @@ Shader "HoShader/Effect/URP/Layered Toon"
             #include "effect_depth.hlsl"
             ENDHLSL
         }
+        Pass
+        {
+            Name "HO_GEOMETRY_BUFFER"
+            Tags { "LightMode"="HoGeometryBuffer" }
+            Cull [_Cull]
+            ZWrite On
+            ZTest LEqual
+            Stencil
+            {
+                Ref [_StencilRef]
+                ReadMask [_StencilReadMask]
+                WriteMask [_StencilWriteMask]
+                Comp [_StencilComp]
+                Pass [_StencilPass]
+                Fail [_StencilFail]
+                ZFail [_StencilZFail]
+            }
+            HLSLPROGRAM
+            #pragma vertex EffectDepthVert
+            #pragma fragment EffectGeometryBufferFrag
+            #include "effect_ho_geometry.hlsl"
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "HO_OBJECT_BUFFER"
+            Tags { "LightMode"="HoObjectBuffer" }
+            Cull [_Cull]
+            ZWrite On
+            ZTest LEqual
+            Stencil
+            {
+                Ref [_StencilRef]
+                ReadMask [_StencilReadMask]
+                WriteMask [_StencilWriteMask]
+                Comp [_StencilComp]
+                Pass [_StencilPass]
+                Fail [_StencilFail]
+                ZFail [_StencilZFail]
+            }
+            HLSLPROGRAM
+            #pragma vertex EffectDepthVert
+            #pragma fragment EffectObjectBufferFrag
+            #pragma multi_compile _ _HO_OBJECT_BUFFER_MSAA
+            #pragma multi_compile _ _HO_OBJECT_BUFFER_SELECTION
+            #include "effect_ho_geometry.hlsl"
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "HO_SURFACE_BUFFER"
+            Tags { "LightMode"="HoSurfaceBuffer" }
+            Cull [_Cull]
+            ZWrite On
+            ZTest LEqual
+            Stencil
+            {
+                Ref [_StencilRef]
+                ReadMask [_StencilReadMask]
+                WriteMask [_StencilWriteMask]
+                Comp [_StencilComp]
+                Pass [_StencilPass]
+                Fail [_StencilFail]
+                ZFail [_StencilZFail]
+            }
+            HLSLPROGRAM
+            #pragma vertex EffectVert
+            #pragma fragment EffectSurfaceBufferFrag
+            #include "effect_ho_surface.hlsl"
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "HO_OUTLINE_NORMAL_DEPTH"
+            Tags { "LightMode"="HoGeometryBufferOutlineNormalDepth" }
+            Cull [_OutlineCull]
+            ZWrite [_OutlineZWrite]
+            ZTest [_OutlineZTest]
+            Stencil
+            {
+                Ref [_OutlineStencilRef]
+                ReadMask [_OutlineStencilReadMask]
+                WriteMask [_OutlineStencilWriteMask]
+                Comp [_OutlineStencilComp]
+                Pass [_OutlineStencilPass]
+                Fail [_OutlineStencilFail]
+                ZFail [_OutlineStencilZFail]
+            }
+            HLSLPROGRAM
+            #define EFFECT_OUTLINE 1
+            #pragma vertex EffectVert
+            #pragma fragment EffectOutlineNormalDepthFrag
+            #pragma shader_feature_local_vertex _HO_GD_OUTLINE
+            #include "effect_ho_outline.hlsl"
+            ENDHLSL
+        }
     }
     FallBack Off
     CustomEditor "HoShader.EffectURP.Editor.EffectShaderGUI"

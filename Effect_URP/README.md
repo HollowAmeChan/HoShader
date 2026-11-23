@@ -8,7 +8,7 @@
 
 在 Package Manager 中选择 **Add package from disk**，打开 `Effect_URP/package.json`。
 已用 HoURP 替换 `com.unity.render-pipelines.universal` 的工程继续使用原有的管线包。
-基础材质无需 HoURP 专用 Pass、Renderer Feature、lilToon 或运行时脚本。可选 GD 描边模式使用现有 Ho-GeometryData 数据发布功能。
+基础材质无需 HoURP Renderer Feature、lilToon 或运行时脚本。Shader 内置可选的 Ho-GeometryBuffer、Ho-ObjectBuffer、Ho-SurfaceBuffer 和描边几何 pass；没有安装对应 Feature 时这些 pass 不参与普通 URP 绘制。可选 GD 描边模式使用现有 Ho-GeometryData 数据发布功能。
 
 已有 BIRP 材质可以先复制一份，再在 Inspector 将 Shader 换成 `HoShader/Effect/URP/Layered Toon`。
 属性名、默认值、纹理槽和局部关键字与 BIRP 版一致，切换时保留原材质的队列、混合、深度及模板参数。
@@ -144,7 +144,7 @@ RGB 解码方向，A 原值乘以描边宽度；不做 Alpha 重映射，也不�
 未安装发布包、Feature 未启用、目标没有绑定或顶点数据无效时，回退到网格法线和未修正的宽度，不会把网格顶点色误当 GD 数据。
 与现有 GD 生产端一样，参与静态合批的对象不能按原始顶点索引读取修正数据，应关闭目标对象的 Batching Static。
 修正数据由原 Mesh 的切线空间编码，随后使用当前网格 / 蒙皮的法线和切线解码。
-包内只实现缓冲读取协议，没有增加 HoURP 专用 Pass 或强制依赖；普通 URP 可继续独立安装。
+包内的 Ho pass 只写通用几何、身份和表面数值协议，不强制依赖 HoURP 包；普通 URP 可继续独立安装。Effect 材质的 SSS 厚度默认为零，因此它可以作为 SSS 前景遮挡体而不会自行产生 SSS。
 
 ## 模板描边预设
 
