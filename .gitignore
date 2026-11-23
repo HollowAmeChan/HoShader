@@ -127,3 +127,5 @@ __pycache__/
 /Tests~/ZZZ_URP/UnityProject/
 # Local release installers
 /_dist/
+# HoZmdTextureResearch package documentation; research source stays in the repository.
+!HoZmdTextureResearch/Documentation~/

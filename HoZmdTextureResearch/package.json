@@ -1,0 +1,22 @@
+{
+  "name": "com.hoshader.zmd-texture-research",
+  "version": "0.1.0",
+  "displayName": "HoShader ZMD Texture Research",
+  "description": "Independent URP research shaders and preview samples for studying Endfield-inspired fabric materials. / 终末地风格布料材质的独立 URP 研究 Shader 与预览样例。",
+  "license": "Refer to LICENSE.md",
+  "unity": "6000.3",
+  "author": {
+    "name": "Hollow"
+  },
+  "keywords": [
+    "shader",
+    "fabric",
+    "cloth",
+    "silk",
+    "texture-research",
+    "urp"
+  ],
+  "dependencies": {
+    "com.unity.render-pipelines.universal": "17.3.0"
+  }
+}
