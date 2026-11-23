@@ -100,6 +100,8 @@ Build `20261016_66da2b09`，秋栗抓帧 `031607`。头发 draw 83/99 分别是 
 
 两张图以 BC7 Linear 保留源数据。方向图 t15（VS t1）为 512×512、10 mip；噪声图 t14 抓帧描述符为 32×32、6 mip，同名源资产为 128×128、8 mip。三份抓帧都没有该纹理字节，不能声称捕获字节相同。`EndfieldAkekuriFurMipSource` 为薄壳创建角色局部 `T_actor_karin_fur_01_M_Stream32_SourceMip2.asset`，从完整原载荷偏移 20,480 直接复制 mip 2–7，共 1,392 字节，不解压、重压缩或生成 mip；子链 SHA256 `7BE044A124B667CECCDEDD62CEFCD60102CAED180A319005CFABB0A5DFA322D1`。完整 128² 原图保留，派生图仅是 source-derived capture-size candidate。
 
+顶层来源现有进一步佐证：`fur_resident_hash_audit.py` 从三帧实际 `.dsc` 与绑定日志复算创建资源 hash，源 mip2 的32²顶层1,024字节与44字节 D3D11 描述符连接后的 CRC32C 为 `e7ee6624`，与031543/031607/031629的t14均吻合。独立正对照t15方向图=`af5bff70`、t19 BaseMap=`78b8b7d4`也全部匹配，共9/9；仅描述符或整条1,392字节链都不匹配，修改顶层一字节即失败。修改低mip仍得到相同hash，证明本方法不覆盖低mip。缓存XXMI源码支持DataHash→DescHash链，但缺具体函数体；当前缓存配置为texture_hash=0/track_texture_updates=0，也不能证明每帧历史配置。结论限于32位非加密创建hash对顶层来源的有力佐证，不能升级成完整捕获链或更新后GPU字节的SHA一致。逐项证据与负例见 `TestResults/AkekuriFurNative/fur-resident-hash-audit.json`。
+
 PS 的 `_GlobalMipBias` 是 `ShaderVariablesGlobal` b1 row26.x 动态输入，本帧为 −1，不能固化进可复用 Fur 核心。两个片元采样继续使用已有角色 profile → 相机 native override → fallback 的 native sampling transport；`EndfieldAkekuriCapturedLighting` 从校验过的抓帧窗口建立完整可发布 profile，传递该值。VS 方向图长度读取独立为 SampleLevel(0)。D3D11 当前场景验证读回毛壳 MPB 为 `(1,-1,0,0)`，完整 128² 与 32² resident slice 在同机位尾巴近景改变 29,314 个像素。原 `.rdc` 和同帧最终颜色仍缺失。
 
 生产路径为 `EndfieldFur.hlsl`、`EndfieldGeometry.hlsl`、`EndfieldIlluminationBinding.hlsl`，材质导入由 `EndfieldFormalActorImporter` 的原关键词控制。位移只改变光栅位置，光照和视向保留外推前的载体世界位置；边缘覆盖使用未再归一化、未翻面的插值法线。TT 在原生主光相机包裹和 CP grade 偏移之前执行 `clamp(dot(N,L)+layer×.166,−1,1)`，AO 继续传入 Cloth 主光 direct/fallback/specular gates。选中变体的 Fur Color、Dye、Noise、Sharpen 均关闭；未启用槽不能作为待补颜色图或自动开关的依据。

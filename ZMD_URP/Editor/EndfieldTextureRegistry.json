@@ -647,8 +647,8 @@
       "status": "source-verified",
       "evidence": ["TechnicalAudit/01-SurfaceMaterials.md"],
       "consumers": ["EndfieldFur.hlsl"],
-      "notesZh": "秋栗 ST 为 (100,100,0,0)。原 Texture2D 为 128×128 BC7 Linear、8 级 mip；角色局部 resident 图逐字节复制原 mip 2–7 为 32×32/6 mip source-derived 子链，不重新压缩，完整原图保留。抓帧只有描述符，无载荷，不能证明运行时字节相同。原 bias -1 由完整抓帧 profile 动态发布；关闭的 Fur Color/Dye/Noise/Sharpen 分支不因绑定该图而启用。",
-      "notesEn": "Akekuri ST is (100,100,0,0). A local resident asset preserves source mips 2–7 byte-for-byte as a 32×32/6-mip candidate without recompression; the full 128×128 source remains intact. Captures contain no payload, so runtime byte identity is unverified. The full captured profile publishes bias -1 dynamically; assigning this map does not enable source-disabled Color/Dye/Noise/Sharpen branches.",
+      "notesZh": "秋栗 ST 为 (100,100,0,0)。原图128×128/8 mip保留；resident图逐字节复制原BC7 mip2–7为32×32/6 mip，不重压缩。三帧顶层1024字节加实际desc的CRC32C均为e7ee6624，另两张独立BC7正对照也匹配，支撑顶层来源；低mip和更新后GPU字节仍未证明。原bias -1由profile动态发布；源关闭的Color/Dye/Noise/Sharpen不因绑定纹理而开启。",
+      "notesEn": "Akekuri ST is (100,100,0,0). Preserve the full128/8-mip source; the resident32/6-mip candidate copies BC7 mips2–7 without recompression. Its top1024 bytes plus actual descriptor produce capture CRC32C e7ee6624 in three frames, with two independent BC7 controls also matching. This corroborates the top mip, not lower mips or updated GPU bytes. Profile bias -1 remains dynamic; source-disabled Color/Dye/Noise/Sharpen stay disabled.",
       "scaleOffset": true,
       "shader": "HoShader/Endfield/URP/Character"
     },
