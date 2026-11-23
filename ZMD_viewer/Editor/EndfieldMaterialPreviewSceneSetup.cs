@@ -290,7 +290,7 @@ namespace HoShader.ZMD.Viewer.Editor
             float halfFov = Mathf.Max(1f, camera.fieldOfView) * Mathf.Deg2Rad * .5f;
             float distance = Mathf.Max(5f, height * .62f / Mathf.Max(.05f, Mathf.Tan(halfFov)));
             Vector3 target = subject.position + Vector3.up * (height * .5f);
-            camera.transform.position = target + subject.forward * distance + Vector3.up * (height * .12f);
+            camera.transform.position = target - subject.forward * distance + Vector3.up * (height * .12f);
             camera.transform.LookAt(target, Vector3.up);
             return camera;
         }

@@ -224,9 +224,7 @@ namespace HoShader.ZMD.Viewer.Editor
                 {
                     var actor = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
                     actor.name = "Yvonne material preview actor";
-                    // The strict FBX already carries the same front basis as
-                    // the successful Seraph import. Keep the actor root at
-                    // identity so the static preview is front-facing.
+                    // Preserve the formal import's local -Z front basis.
                     actor.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
                     var animator = actor.GetComponentInChildren<Animator>(true);
                     if (animator == null || animator.runtimeAnimatorController == null)
@@ -251,11 +249,7 @@ namespace HoShader.ZMD.Viewer.Editor
                         camera.farClipPlane = 100f;
                     }
                     camera.tag = "Untagged";
-                    // Match the narrow Endministrator lens while keeping the
-                    // complete 1.8 m character inside the frame.
-                    // Match the preserved Endministrator front-side camera.
-                    // Seraph's captured camera basis is a separate contract.
-                    camera.transform.position = new Vector3(0f, 1.05f, 5.0f);
+                    camera.transform.position = new Vector3(0f, 1.05f, -5.0f);
                     camera.transform.LookAt(new Vector3(0f, .85f, 0f), Vector3.up);
 
                     var controlsObject = new GameObject("Yvonne material preview controls");

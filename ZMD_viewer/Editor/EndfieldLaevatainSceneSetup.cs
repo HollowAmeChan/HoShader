@@ -286,10 +286,7 @@ namespace HoShader.ZMD.Viewer.Editor
                 {
                     var actor = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
                     actor.name = "Laevatain material preview actor";
-                    // The strict FBX already carries the same front basis as
-                    // the successful Seraph import. Keep the actor root at
-                    // identity; an extra half-turn shows the static actor's
-                    // back and makes the preview disagree with the source.
+                    // Preserve the formal import's local -Z front basis.
                     actor.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
                     // The formal FBX may keep its playable Animator below an
                     // imported wrapper root; retain that exact playback root.
@@ -315,13 +312,7 @@ namespace HoShader.ZMD.Viewer.Editor
                         camera.farClipPlane = 100f;
                     }
                     camera.tag = "Untagged";
-                    // Match the narrow Endministrator lens while keeping the
-                    // complete 1.8 m character inside the frame.
-                    // The preserved Endministrator stage looks toward +Z from
-                    // the front side. Keep this ordinary preview camera on the
-                    // same side; the captured Seraph camera uses a separate
-                    // source-basis contract and must not be copied here.
-                    camera.transform.position = new Vector3(0f, 1.05f, 5.0f);
+                    camera.transform.position = new Vector3(0f, 1.05f, -5.0f);
                     camera.transform.LookAt(new Vector3(0f, .85f, 0f), Vector3.up);
                     var controlsObject = new GameObject("Laevatain material preview controls");
                     SceneManager.MoveGameObjectToScene(controlsObject, scene);

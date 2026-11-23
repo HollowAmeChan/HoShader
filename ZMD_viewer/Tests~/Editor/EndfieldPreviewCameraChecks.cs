@@ -25,6 +25,8 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                     report.WriteLine("Entering orbit kept the viewing ray, and the portrait preset moved the camera.");
                     CheckSourceView();
                     report.WriteLine("An assigned overview still controlled the camera and restored its aspect and pose after a framing change.");
+                    CheckViewerSelectionAndReset();
+                    report.WriteLine("Viewer selection and reset faced formal preview actors on both old and new camera layouts.");
                     passed = true;
                 }
                 catch (Exception error)
@@ -104,6 +106,51 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                     throw new InvalidDataException("The overview aspect did not survive reset.");
             }
             finally { Object.DestroyImmediate(fixture); }
+        }
+
+        static void CheckViewerSelectionAndReset()
+        {
+            var fixture = new GameObject("Viewer camera test fixture");
+            var definition = ScriptableObject.CreateInstance<EndfieldCharacterDefinition>();
+            try
+            {
+                var viewer = fixture.AddComponent<EndfieldViewerController>();
+                viewer.characters = new EndfieldViewerCharacter[2];
+                for (int i = 0; i < viewer.characters.Length; i++)
+                {
+                    var actor = new GameObject($"Actor {i}");
+                    actor.transform.SetParent(fixture.transform, false);
+                    actor.transform.SetPositionAndRotation(new Vector3(3f * i, 0f, 2f), Quaternion.Euler(0f, 25f * i, 0f));
+                    var animator = actor.AddComponent<Animator>();
+                    var controls = actor.AddComponent<EndfieldPreviewControls>();
+                    var camera = NewCamera(fixture.transform);
+                    Vector3 aim = actor.transform.position + Vector3.up * .9f;
+                    camera.transform.position = aim + (i == 0 ? actor.transform.forward : -actor.transform.forward) * 4f;
+                    camera.transform.LookAt(aim, Vector3.up);
+                    controls.animator = animator;
+                    controls.previewCamera = camera;
+                    viewer.characters[i] = new EndfieldViewerCharacter { definition = definition, root = actor,
+                        animator = animator, controls = controls, materialPreviewOnly = true };
+                }
+
+                for (int i = 0; i < viewer.characters.Length; i++)
+                {
+                    if (!viewer.SelectCharacter(i)) throw new InvalidDataException("Viewer actor selection failed.");
+                    var actor = viewer.Character.root.transform;
+                    var camera = viewer.Controls.previewCamera;
+                    Vector3 expected = actor.position + Vector3.up * .9f - actor.forward * 4f;
+                    Quaternion rotation = Quaternion.LookRotation(actor.forward, Vector3.up);
+                    RequirePose(camera, expected, rotation, "viewer selection");
+                    camera.transform.RotateAround(actor.position, Vector3.up, 180f);
+                    viewer.ResetCamera();
+                    RequirePose(camera, expected, rotation, "viewer reset");
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(fixture);
+                Object.DestroyImmediate(definition);
+            }
         }
 
         static Camera NewCamera(Transform parent)

@@ -69,6 +69,27 @@ namespace HoShader.ZMD.Tests
 
         CameraBaseline initialCamera;
 
+        internal void InitializeViewerCamera(bool formalMaterialPreview)
+        {
+            // The formal imports use local -Z as their front. Some saved
+            // material preview cameras were placed on +Z. Correct the authored
+            // side once, before playback or orbit can change the baseline.
+            if (initialCamera == null && formalMaterialPreview && previewCamera != null && cameraTarget != null
+                && (!useSourceOverview || sourceOverview == null))
+            {
+                Transform view = previewCamera.transform;
+                Vector3 center = cameraTarget.position;
+                Vector3 front = Vector3.ProjectOnPlane(-cameraTarget.forward, Vector3.up);
+                Vector3 offset = view.position - center;
+                if (Vector3.Dot(front, offset) < 0f)
+                {
+                    var halfTurn = Quaternion.AngleAxis(180f, Vector3.up);
+                    view.SetPositionAndRotation(center + halfTurn * offset, halfTurn * view.rotation);
+                }
+            }
+            CaptureInitialCamera();
+        }
+
         void Start()
         {
             if (previewCamera == null) previewCamera = Camera.main;

@@ -120,6 +120,7 @@ namespace HoShader.ZMD.Viewer
                 controls.animator.enabled = !controls.UsesDirectTransformPlayback;
             controls.cameraTarget = actor.root.transform;
             controls.fullHeight = actor.definition.height;
+            controls.InitializeViewerCamera(actor.materialPreviewOnly);
             // Keep the definition index stable while tolerating an intentionally
             // unavailable motion entry in an imported character profile.
             controls.clips = actor.definition.motions.Select(m => m != null ? m.clip : null).ToArray();
