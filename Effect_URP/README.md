@@ -9,6 +9,7 @@
 在 Package Manager 中选择 **Add package from disk**，打开 `Effect_URP/package.json`。
 已用 HoURP 替换 `com.unity.render-pipelines.universal` 的工程继续使用原有的管线包。
 基础材质无需 HoURP Renderer Feature、lilToon 或运行时脚本。Shader 内置可选的 Ho-GeometryBuffer、Ho-ObjectBuffer、Ho-SurfaceBuffer 和描边几何 pass；没有安装对应 Feature 时这些 pass 不参与普通 URP 绘制。可选 GD 描边模式使用现有 Ho-GeometryData 数据发布功能。
+安装 `lilToon-URP-Extensions` 后，Effect 还会向 AC 的 `HoSurfaceSemantic` pass 写入表面语义 lane；lane 受 OB 部件标签门控。语义权重默认是 1，可用材质权重和 UV0 的 R 通道遮罩调整。
 
 已有 BIRP 材质可以先复制一份，再在 Inspector 将 Shader 换成 `HoShader/Effect/URP/Layered Toon`。
 两版共有属性的名字、默认值、纹理槽和局部关键字一致，切换时保留原材质的队列、混合、深度及模板参数。URP 另外提供图层 MatCap 采样与独立公转、自转参数；柔光统一使用标准算法。

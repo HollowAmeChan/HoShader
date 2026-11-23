@@ -153,6 +153,12 @@ namespace HoShader.EffectURP.Editor
                         DrawProperty("_SurfaceEnabled");DrawProperty("_CastShadows");
                         if(Value("_RenderMode")>.5f)DrawProperty("_Cutoff");
                         DrawProperty("_Opacity");DrawProperty("_Cull");
+                        DrawSection("surface.semantic","section.surface.semantic",delegate
+                        {
+                            DrawProperty("_HoSemanticWeight");
+                            DrawProperty("_HoSemanticMaskOn");
+                            if(Value("_HoSemanticMaskOn")>.5f)DrawTexture("_HoSemanticWeightTex");
+                        });
                         EditorGUI.BeginChangeCheck();
                         DrawProperty("_QueueOffset");
                         if(EditorGUI.EndChangeCheck())ForEach("Queue Offset",m=>

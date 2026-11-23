@@ -6,6 +6,7 @@
 // Import masks as linear data. Texture ST is explicit so masks keep independent UVs.
 TEXTURE2D(_MainTex);
 TEXTURE2D(_MainMask);
+TEXTURE2D(_HoSemanticWeightTex);
 TEXTURE2D(_Layer2Tex);
 TEXTURE2D(_Layer2Mask);
 TEXTURE2D(_Layer3Tex);
@@ -35,6 +36,7 @@ float4 _MainPosition, _MainEuler, _MainScale, _MainMaskUV;
 float _MainColorMode, _MainMapping, _MainSpace, _MainRotation, _MainAspect;
 float _MainSharpness, _MainAxis, _MainDecalDepth, _MainDecalFront;
 float _MainMaskMapping, _MainMaskChannel, _MainMaskInvert, _MainWeight, _MainBlend, _MainAlphaMode;
+float _HoSemanticWeight, _HoSemanticMaskOn;
 
 float4 _Layer2Color, _Layer2ColorB, _Layer2Ramp, _Layer2UV, _Layer2Scroll, _Layer2Pivot;
 float4 _Layer2Position, _Layer2Euler, _Layer2Scale, _Layer2MaskUV;

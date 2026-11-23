@@ -20,6 +20,9 @@ Shader "HoShader/Effect/URP/Layered Toon"
         [IntRange] _ColorMask ("颜色写入 RGBA 位", Range(0,15)) = 15
         [Toggle] _AlphaToMask ("Alpha To Coverage", Float) = 0
         _Opacity ("总透明度", Range(0,1)) = 1
+        _HoSemanticWeight ("语义权重（0~1）", Range(0,1)) = 1
+        [ToggleUI] _HoSemanticMaskOn ("使用语义遮罩", Float) = 0
+        [NoScaleOffset] _HoSemanticWeightTex ("语义遮罩（R 通道，UV0）", 2D) = "white" {}
         [Enum(Black,0,White,1)] _MainBlendBase ("底层混合基准", Float) = 1
         [MainTexture] _MainTex ("主色 1 贴图", 2D) = "white" {}
         [MainColor] [HDR] [HoEffectURPColor] _Color ("主色 1", Color) = (1,1,1,1)
@@ -515,6 +518,29 @@ Shader "HoShader/Effect/URP/Layered Toon"
             #pragma vertex EffectVert
             #pragma fragment EffectSurfaceBufferFrag
             #include "effect_ho_surface.hlsl"
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "HO_SURFACE_SEMANTIC"
+            Tags { "LightMode"="HoSurfaceSemantic" }
+            Cull [_Cull]
+            ZWrite On
+            ZTest LEqual
+            Stencil
+            {
+                Ref [_StencilRef]
+                ReadMask [_StencilReadMask]
+                WriteMask [_StencilWriteMask]
+                Comp [_StencilComp]
+                Pass [_StencilPass]
+                Fail [_StencilFail]
+                ZFail [_StencilZFail]
+            }
+            HLSLPROGRAM
+            #pragma vertex EffectVert
+            #pragma fragment EffectSurfaceSemanticFrag
+            #include "effect_ho_semantic.hlsl"
             ENDHLSL
         }
         Pass
