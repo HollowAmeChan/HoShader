@@ -87,3 +87,18 @@ Before staging, run the source-side read-only gate from `D:/ZMD_unpack`:
 This writes `reports/workspace_validation.json` and must report `passed=true`.
 It is evidence that the model contract, material/texture closure, and animation
 export belong to one build-locked workspace; it does not claim HGRP pixel parity.
+
+## Viewer acceptance
+
+- Record the build and prefab identity, renderer path, mesh identity, and material
+  slot together in the existing actor report. Track capture build identifiers
+  separately. A different build can reuse a mesh name with a different stream or
+  bind table, as observed with two Yvonne clothing meshes.
+- Open the saved scene. Select the actor and reset the camera via the Viewer.
+  Verify a frontal view, then render the default action and sample the reported
+  action at the visible failure time. Keep the camera and pose fixed when changing
+  one render state or feature for comparison.
+- Record what is present in the active camera's depth attachment before a color
+  pass that requires depth equality. Check whether auxiliary compositing materials
+  are drawn by their intended pass. A successful import or a nonempty GPU image
+  only verifies its own check.

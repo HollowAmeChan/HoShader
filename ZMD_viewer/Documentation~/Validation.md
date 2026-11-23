@@ -2,6 +2,18 @@
 
 更新于 2026-11-22。唯一预览场景的 12 个角色、238 条当前可播放动作通过 Unity Editor Play Mode 的自然 Animator 播放和单相机渲染检查，暂停与继续状态保留通过。十个非基准角色另有逐动作姿态采样及源 FBX 蒙皮数据对照，结果见[动画与蒙皮专项审计](AnimationSkinningAudit.md)。
 
+2026-11-23 在原场景检查了 12 个角色的选择和 Reset Camera，所有相机回到正面。
+伊冯和莱万汀的 17 个普通不透明槽已迁移为 `LessEqual`。两人的预览相机没有给
+普通前向绘制预填活动深度，原先的 `Equal` 会跳过几乎所有这些表面。
+从保存场景复核的同机位、同动作对照见 `TestResults/ViewerRenderRegressions` 和
+`TestResults/viewer-saved-render-regressions.log`，包括两人的 `equip_to_overview` 中点。
+佩丽卡、洁尔佩塔、艾尔黛拉、余烬、秋栗的未接入眼部辅助片不再进入普通表面绘制，
+对应角色的专用合成仍待配置。专用影卡不进入普通颜色与描边的 GPU 验证见
+`TestResults/OverlayRoutingChecks/material-checks.json`。黎风保存场景的同机位对照中，
+开关专用 Overlay 改变 243 个像素，单独关闭不透明描边改变 67 个像素。
+HairT 接回与抓帧一致的 Alpha 路径，在本帧对照中没有像素变化。发顶偏黑仍未解决；
+需在用户截图的近景机位复现，并继续核对原版不透明描边的绘制顺序、深度和模板状态。
+
 ## 环境与范围
 
 唯一预览工程为 `D:/Unity_Fork/HoShader/Tests~/ZMD_viewer/UnityProject`，
