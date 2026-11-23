@@ -1,6 +1,6 @@
 #ifndef HO_EFFECT_LAYERS_INCLUDED
 #define HO_EFFECT_LAYERS_INCLUDED
-#include "effect_input.hlsl"
+#include "effect_view.hlsl"
 #include "effect_color_hsv.hlsl"
 #include "effect_blend.hlsl"
 
@@ -27,13 +27,37 @@ float2 EffectTransformUV(float2 uv, float4 st, float2 scroll, float angle, float
 {
     return EffectRotate(uv * st.xy - pivot, angle) + pivot + st.zw + scroll * _Time.y;
 }
+// The new mode scales around its pivot, so shrinking a stamp does not shift its centre.
+// Orbit is expressed in unscaled MatCap UV units; self-spin cannot rotate the orbit.
+float2 EffectTransformMatCapUV(float2 uv, float4 st, float2 scroll, float angle, float2 pivot,
+    float4 orbit, float rotationSpeed)
+{
+    float sn, cs;
+    sincos(radians(orbit.w + orbit.z * _Time.y),sn,cs);
+    float2 offset = orbit.xy * float2(cs,sn);
+    uv = EffectRotate(uv-pivot-offset,-angle-rotationSpeed*_Time.y);
+    return uv * st.xy + pivot + st.zw + scroll * _Time.y;
+}
+#define EFFECT_MATCAP_PARAMS(P) P##MatCapBlendUV1.xy, float4(P##MatCapZRotCancel,P##MatCapPerspective,P##MatCapVRParallaxStrength,P##MatCapClamp), P##Orbit, P##RotationSpeed
 void EffectProject(EffectSurface s, float mode, float space, float4 st,
     float2 scroll, float angle, float2 pivot, float aspect, float3 origin, float3 euler,
-    float3 scale, float sharpness, float axis, float depth, float frontOnly, out EffectProjection o)
+    float3 scale, float sharpness, float axis, float depth, float frontOnly,
+    float2 matcapBlendUV1, float4 matcapControls, float4 orbit, float rotationSpeed, out EffectProjection o)
 {
     o = (EffectProjection)0;
     o.weights = float3(1,0,0);
     o.coverage = 1;
+    if(mode > 7.5 && mode < 8.5)
+    {
+        float2 matcap = EffectMatCapCoordinates(s,matcapBlendUV1,matcapControls.x,matcapControls.y,matcapControls.z)*0.5+0.5;
+        o.uvX = EffectTransformMatCapUV(matcap,st,scroll,angle,pivot,orbit,rotationSpeed);
+        o.uvY = o.uvX;
+        o.uvZ = o.uvX;
+        // Mask the stamp's finite footprint even though textures share a repeat sampler.
+        float inside = step(max(abs(o.uvX.x-0.5),abs(o.uvX.y-0.5)),0.5);
+        o.coverage = lerp(1,inside,saturate(matcapControls.w));
+        return;
+    }
     float2 uv = EffectUV(s, mode);
     if(mode > 3.5 && mode < 4.5)
     {
@@ -45,7 +69,7 @@ void EffectProject(EffectSurface s, float mode, float space, float4 st,
         #endif
         uv.x = lerp(uv.x, (uv.x-0.5) * eyeWidth / _ScreenParams.y + 0.5, aspect);
     }
-    if(mode > 4.5)
+    if(mode > 4.5 && mode < 7.5)
     {
         float3 p = space < 0.5 ? TransformWorldToObject(s.positionWS) : GetAbsolutePositionWS(s.positionWS);
         // World normal -> object normal uses transpose(objectToWorld), including nonuniform scale.
@@ -95,7 +119,8 @@ void EffectLayer1(EffectSurface s, inout float4 result)
     EffectProjection projection;
     EffectProject(s,_MainMapping,_MainSpace,_MainUV * float4(_MainTex_ST.xy,1,1) + float4(0,0,_MainTex_ST.zw),
         _MainScroll.xy,_MainRotation,_MainPivot.xy,_MainAspect,_MainPosition.xyz,
-        _MainEuler.xyz,_MainScale.xyz,_MainSharpness,_MainAxis,_MainDecalDepth,_MainDecalFront,projection);
+        _MainEuler.xyz,_MainScale.xyz,_MainSharpness,_MainAxis,_MainDecalDepth,_MainDecalFront,
+        EFFECT_MATCAP_PARAMS(_Main),projection);
     float4 texel = EFFECT_PROJECTED(_MainTex,projection);
     float4 layer = texel * _Color;
     if(_MainColorMode > 0.5)
@@ -133,7 +158,8 @@ void EffectLayer2(EffectSurface s, inout float4 result)
     EffectProjection projection;
     EffectProject(s,_Layer2Mapping,_Layer2Space,_Layer2UV,
         _Layer2Scroll.xy,_Layer2Rotation,_Layer2Pivot.xy,_Layer2Aspect,_Layer2Position.xyz,
-        _Layer2Euler.xyz,_Layer2Scale.xyz,_Layer2Sharpness,_Layer2Axis,_Layer2DecalDepth,_Layer2DecalFront,projection);
+        _Layer2Euler.xyz,_Layer2Scale.xyz,_Layer2Sharpness,_Layer2Axis,_Layer2DecalDepth,_Layer2DecalFront,
+        EFFECT_MATCAP_PARAMS(_Layer2),projection);
     float4 texel = EFFECT_PROJECTED(_Layer2Tex,projection);
     float4 layer = texel * _Layer2Color;
     if(_Layer2ColorMode > 0.5)
@@ -168,7 +194,8 @@ void EffectLayer3(EffectSurface s, inout float4 result)
     EffectProjection projection;
     EffectProject(s,_Layer3Mapping,_Layer3Space,_Layer3UV,
         _Layer3Scroll.xy,_Layer3Rotation,_Layer3Pivot.xy,_Layer3Aspect,_Layer3Position.xyz,
-        _Layer3Euler.xyz,_Layer3Scale.xyz,_Layer3Sharpness,_Layer3Axis,_Layer3DecalDepth,_Layer3DecalFront,projection);
+        _Layer3Euler.xyz,_Layer3Scale.xyz,_Layer3Sharpness,_Layer3Axis,_Layer3DecalDepth,_Layer3DecalFront,
+        EFFECT_MATCAP_PARAMS(_Layer3),projection);
     float4 texel = EFFECT_PROJECTED(_Layer3Tex,projection);
     float4 layer = texel * _Layer3Color;
     if(_Layer3ColorMode > 0.5)
@@ -203,7 +230,8 @@ void EffectLayer4(EffectSurface s, inout float4 result)
     EffectProjection projection;
     EffectProject(s,_Layer4Mapping,_Layer4Space,_Layer4UV,
         _Layer4Scroll.xy,_Layer4Rotation,_Layer4Pivot.xy,_Layer4Aspect,_Layer4Position.xyz,
-        _Layer4Euler.xyz,_Layer4Scale.xyz,_Layer4Sharpness,_Layer4Axis,_Layer4DecalDepth,_Layer4DecalFront,projection);
+        _Layer4Euler.xyz,_Layer4Scale.xyz,_Layer4Sharpness,_Layer4Axis,_Layer4DecalDepth,_Layer4DecalFront,
+        EFFECT_MATCAP_PARAMS(_Layer4),projection);
     float4 texel = EFFECT_PROJECTED(_Layer4Tex,projection);
     float4 layer = texel * _Layer4Color;
     if(_Layer4ColorMode > 0.5)
@@ -238,7 +266,8 @@ void EffectLayer5(EffectSurface s, inout float4 result)
     EffectProjection projection;
     EffectProject(s,_Layer5Mapping,_Layer5Space,_Layer5UV,
         _Layer5Scroll.xy,_Layer5Rotation,_Layer5Pivot.xy,_Layer5Aspect,_Layer5Position.xyz,
-        _Layer5Euler.xyz,_Layer5Scale.xyz,_Layer5Sharpness,_Layer5Axis,_Layer5DecalDepth,_Layer5DecalFront,projection);
+        _Layer5Euler.xyz,_Layer5Scale.xyz,_Layer5Sharpness,_Layer5Axis,_Layer5DecalDepth,_Layer5DecalFront,
+        EFFECT_MATCAP_PARAMS(_Layer5),projection);
     float4 texel = EFFECT_PROJECTED(_Layer5Tex,projection);
     float4 layer = texel * _Layer5Color;
     if(_Layer5ColorMode > 0.5)

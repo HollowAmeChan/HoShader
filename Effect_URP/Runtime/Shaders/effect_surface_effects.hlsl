@@ -1,33 +1,10 @@
 #ifndef HO_EFFECT_SURFACE_EFFECTS_INCLUDED
 #define HO_EFFECT_SURFACE_EFFECTS_INCLUDED
+#include "effect_view.hlsl"
 // Adapted from lilToon's lilCalcMatCapUV / lilGetMatCap / lilGetRim.
 // Copyright (c) 2020-2024 lilxyzw. MIT; see ThirdPartyNotices.md.
 
 #if (defined(_EFFECT_MATCAP) || defined(_EFFECT_RIM)) && !defined(EFFECT_OUTLINE)
-float3 EffectViewNormalize(float3 value, float3 fallback)
-{
-    return dot(value,value) > 0.00000001 ? normalize(value) : fallback;
-}
-float3 EffectCameraDirection()
-{
-    #if defined(USING_STEREO_MATRICES)
-        return EffectViewNormalize(unity_StereoMatrixV[0]._m20_m21_m22 + unity_StereoMatrixV[1]._m20_m21_m22,float3(0,0,-1));
-    #else
-        return UNITY_MATRIX_V._m20_m21_m22;
-    #endif
-}
-float3 EffectViewDirection(float3 positionWS, float parallax)
-{
-    float3 cameraDirection = EffectCameraDirection();
-    float3 view = EffectViewNormalize(_WorldSpaceCameraPos.xyz-positionWS,cameraDirection);
-    #if defined(USING_STEREO_MATRICES)
-        float3 center = (unity_StereoWorldSpaceCameraPos[0] + unity_StereoWorldSpaceCameraPos[1])*0.5;
-        float3 head = EffectViewNormalize(center-positionWS,cameraDirection);
-        return EffectViewNormalize(lerp(head,view,saturate(parallax)),cameraDirection);
-    #else
-        return view;
-    #endif
-}
 float EffectSurfaceShadowVisibility(EffectSurface s, float3 lightDir, float attenuation)
 {
     if(_UseShadow < 0.5) return 1;
@@ -52,20 +29,7 @@ void EffectBlendSurface(inout float3 color, float3 layer, float3 weight, float m
 #if defined(_EFFECT_MATCAP)
 float2 EffectMatCapUV(EffectSurface s)
 {
-    float3 view = EffectViewDirection(s.positionWS,_MatCapVRParallaxStrength);
-    view = unity_OrthoParams.w < 0.5 && _MatCapPerspective > 0.5 ? view : EffectCameraDirection();
-    float3 up = _MatCapZRotCancel > 0.5 ? float3(0,1,0) : UNITY_MATRIX_V._m10_m11_m12;
-    float3 bitangent = up-view*dot(view,up);
-    // Keep roll cancellation finite when the camera looks along world up.
-    if(dot(bitangent,bitangent) < 0.00000001)
-    {
-        up = abs(view.z) < 0.99 ? float3(0,0,1) : float3(1,0,0);
-        bitangent = up-view*dot(view,up);
-    }
-    bitangent = normalize(bitangent);
-    float3 tangent = cross(view,bitangent);
-    float2 uv = float2(dot(tangent,s.normalWS),dot(bitangent,s.normalWS));
-    uv = lerp(uv,saturate(s.uv01.zw)*2-1,saturate(_MatCapBlendUV1.xy));
+    float2 uv = EffectMatCapCoordinates(s,_MatCapBlendUV1.xy,_MatCapZRotCancel,_MatCapPerspective,_MatCapVRParallaxStrength);
     // lilToon applies ST in the centred [-1,1] coordinates.
     return (uv*_MatCapTex_ST.xy+_MatCapTex_ST.zw)*0.5+0.5;
 }

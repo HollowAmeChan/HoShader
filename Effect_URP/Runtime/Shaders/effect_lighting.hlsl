@@ -8,6 +8,18 @@ float EffectBand(float value, float border, float blur)
     float softness = max(blur*0.5, max(fwidth(value)*0.5,0.0001));
     return smoothstep(border-softness,border+softness,value);
 }
+float3 EffectShadowBlend(float3 baseColor, float3 shade)
+{
+    float3 blended = 0;
+    if((int)round(_ShadowBlend) == 10)
+    {
+        // Standard soft light operates on bounded colour; restore the shared HDR peak afterwards.
+        float peak = max(1,max(baseColor.r,max(baseColor.g,baseColor.b)));
+        blended = float3(SoftLight(baseColor/peak,shade))*peak;
+    }
+    else blended = ApplyLayerBlend(baseColor,shade,_ShadowBlend);
+    return blended;
+}
 float3 EffectToon(float3 baseColor, EffectSurface s, float3 lightDir, float shadow)
 {
     if(_UseShadow < 0.5) return baseColor;
@@ -30,9 +42,7 @@ float3 EffectToon(float3 baseColor, EffectSurface s, float3 lightDir, float shad
         shade = lerp(shade,thirdColor,(1-third)*saturate(_Shadow3Color.a));
     }
     float strength = saturate(_UseShadow*_ShadowStrength*EFFECT_SAMPLE_ST(_ShadowMask,uv).r);
-    float3 blended = ApplyLayerBlend(baseColor,shade,_ShadowBlend);
-    if(_ShadowSoftLightMode > 0.5 && (int)round(_ShadowBlend) == 10)
-        blended = baseColor*baseColor + 2*shade*baseColor*(1-baseColor);
+    float3 blended = EffectShadowBlend(baseColor,shade);
     float3 result = lerp(baseColor,blended,strength);
     float rawAO = EFFECT_SAMPLE_ST(_AOMap,uv).r;
     return result*lerp(1,rawAO,_AODarken*_UseShadow);

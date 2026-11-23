@@ -125,7 +125,6 @@ namespace HoShader.EffectURP.Editor
             { "_UseShadow", new[] { "启用阴影", "Enable Shadows" } },
             { "_ShadowStrength", new[] { "强度", "Strength" } },
             { "_ShadowBlend", new[] { "混合模式", "Blend Mode" } },
-            { "_ShadowSoftLightMode", new[] { "柔光算法", "Soft Light" } },
             { "_ShadowBorder", new[] { "分界", "Border" } },
             { "_Shadow2Border", new[] { "分界", "Border" } },
             { "_Shadow3Border", new[] { "分界", "Border" } },
@@ -185,6 +184,13 @@ namespace HoShader.EffectURP.Editor
             { "UV", new[] { "平铺与偏移", "Tiling & Offset" } },
             { "Scroll", new[] { "流动", "Scroll" } },
             { "Rotation", new[] { "旋转", "Rotation" } },
+            { "RotationSpeed", new[] { "自转速度 / 度每秒", "Spin Speed / deg/s" } },
+            { "Orbit", new[] { "公转", "Orbit" } },
+            { "MatCapBlendUV1", new[] { "UV1 混合", "UV1 Blend" } },
+            { "MatCapZRotCancel", new[] { "抵消滚转", "Cancel Roll" } },
+            { "MatCapPerspective", new[] { "透视修正", "Perspective" } },
+            { "MatCapVRParallaxStrength", new[] { "VR 视差", "VR Parallax" } },
+            { "MatCapClamp", new[] { "限制贴图范围", "Clip Outside Texture" } },
             { "Pivot", new[] { "旋转中心", "Pivot" } },
             { "Aspect", new[] { "宽高比校正", "Aspect Correction" } },
             { "Position", new[] { "位置", "Position" } },
@@ -291,6 +297,12 @@ namespace HoShader.EffectURP.Editor
             if(name=="_MatCapApplyTransparency"||name=="_RimApplyTransparency")
                 return IsEnglish ? "Also scale effect strength by surface alpha in transparent modes." : "在透明模式下，额外按表面透明度衰减效果强度。";
             string suffix=LayerSuffix(name);
+            if(suffix=="RotationSpeed")return IsEnglish ? "MatCap stamp spin in degrees per second, around its own centre. Independent of orbit." : "MatCap 图案绕自身中心的每秒旋转角度，与公转独立。";
+            if(suffix=="MatCapClamp")return IsEnglish ? "Keep one stamp by masking transformed UVs outside 0 to 1. Disable to repeat." : "屏蔽变换后 0～1 范围外的采样，保持单个图案；关闭后允许重复。";
+            if(suffix=="MatCapBlendUV1")return IsEnglish ? "Blend each normal-derived coordinate with the mesh's second UV set independently." : "将法线坐标的 X、Y 分别混入网格的第二套 UV。";
+            if(suffix=="MatCapZRotCancel")return IsEnglish ? "Use world up to cancel camera roll." : "使用世界上方向抵消相机滚转。";
+            if(suffix=="MatCapPerspective")return IsEnglish ? "Use the per-pixel view direction for perspective cameras; orthographic cameras use camera direction." : "透视相机使用逐像素视线校正，正交相机使用相机方向。";
+            if(suffix=="MatCapVRParallaxStrength")return IsEnglish ? "0 uses the eye centre; 1 uses each eye. No effect in mono rendering." : "0 使用双眼中心视线，1 使用各眼视线；单眼渲染时不生效。";
             if(suffix=="UseHSV")return IsEnglish ? "Adjust this layer after sampling and tinting, before blending; preserve alpha." : "调整本层采样与着色后的颜色，再参与层间混合；透明度不变。";
             if(suffix=="Hue")return IsEnglish ? "Hue offset from 0 to 1 for one full rotation; animatable." : "0～1 为一圈色相偏移，可独立打动画。";
             if(suffix=="Saturation")return IsEnglish ? "Saturation multiplier; 1 is unchanged. Preserve this layer's HDR peak." : "饱和度倍率，1 为原值，0 为灰度；保留本层 HDR 峰值。";

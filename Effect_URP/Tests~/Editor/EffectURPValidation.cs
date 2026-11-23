@@ -21,6 +21,7 @@ public static class EffectURPValidation
     private static Shader shader;
     private static UniversalRendererData rendererData;
     private static UniversalRenderPipelineAsset pipeline;
+    private const int MatCapLayerPropertyCount = 5 * 7;
 
     private readonly struct MaterialPropertySnapshot
     {
@@ -98,6 +99,7 @@ public static class EffectURPValidation
             ConfigurePipeline();
             shader = Shader.Find("HoShader/Effect/URP/Layered Toon");
             Require(shader != null, "Shader imported");
+            Require(shader.FindPropertyIndex("_ShadowSoftLightMode")<0,"Soft Light has no obsolete algorithm selector");
             ValidatePackageAssets();
             mat = new Material(shader);
             mat.SetFloat("_Lighting",0);
@@ -130,21 +132,7 @@ public static class EffectURPValidation
             light.transform.rotation = Quaternion.Euler(20,20,0);
             light.shadows = LightShadows.Hard;
 
-            mat.SetColor("_Color",new Color(.23f,.41f,.62f,1));
-            Color initial=Render();
-            File.WriteAllBytes(Path.Combine(Output,"base-colour.png"),readback.EncodeToPNG());
-            Require(Near(initial,new Color(.23f,.41f,.62f,1),.025f),"Base colour / unlit: "+initial.ToString("F4"));
-            ValidateLayerHSV();
-            for(int layer=2;layer<=5;layer++)
-            {
-                mat.SetFloat("_Layer"+layer+"Enabled",1);
-                mat.SetColor("_Layer"+layer+"Color",new Color(.3f,.6f,.15f,1));
-                EffectMaterialUtility.Sync(mat);
-                Require(Near(Render(),new Color(.3f,.6f,.15f,1),.025f),"Layer "+layer+" enabled and composited");
-                mat.SetFloat("_Layer"+layer+"Enabled",0);
-            }
-            for(int i=2;i<=5;i++) mat.SetFloat("_Layer"+i+"Enabled",1);
-            EffectMaterialUtility.Sync(mat);
+            // Warm variants before numerical checks, including the first use of each SRP batcher layout.
             var variants = new ShaderVariantCollection();
             for(int bits=0;bits<16;bits++)
             {
@@ -163,6 +151,24 @@ public static class EffectURPValidation
             variants.WarmUp();
             Require(variants.variantCount == 96 && variants.isWarmedUp,
                 "Warmup: 16 layer combinations x 4 MatCap/Rim combinations; outline and filtered ShadowCaster");
+
+            mat.SetColor("_Color",new Color(.23f,.41f,.62f,1));
+            Color initial=Render();
+            File.WriteAllBytes(Path.Combine(Output,"base-colour.png"),readback.EncodeToPNG());
+            Require(Near(initial,new Color(.23f,.41f,.62f,1),.025f),"Base colour / unlit: "+initial.ToString("F4"));
+            ValidateLayerHSV();
+            ValidateLayerMatCap();
+            ValidateShadowHDR();
+            for(int layer=2;layer<=5;layer++)
+            {
+                mat.SetFloat("_Layer"+layer+"Enabled",1);
+                mat.SetColor("_Layer"+layer+"Color",new Color(.3f,.6f,.15f,1));
+                EffectMaterialUtility.Sync(mat);
+                Require(Near(Render(),new Color(.3f,.6f,.15f,1),.025f),"Layer "+layer+" enabled and composited");
+                mat.SetFloat("_Layer"+layer+"Enabled",0);
+            }
+            for(int i=2;i<=5;i++) mat.SetFloat("_Layer"+i+"Enabled",1);
+            EffectMaterialUtility.Sync(mat);
             ValidateGDOutlineVariants();
 
             var gradient = new Texture2D(16,16,TextureFormat.RGBAFloat,false,true);
@@ -178,7 +184,7 @@ public static class EffectURPValidation
                 mat.SetColor(layer==1?"_Color":p+"Color",Color.white);
                 mat.SetFloat(p+"DecalFront",0);
                 EffectMaterialUtility.Sync(mat);
-                for(int mode=0;mode<8;mode++)
+                for(int mode=0;mode<9;mode++)
                 {
                     mat.SetFloat(p+"Mapping",mode);
                     Color c=Render();
@@ -233,9 +239,7 @@ public static class EffectURPValidation
             light.transform.rotation=Quaternion.identity;
             Require(Render().r>.95f,"Toon bright band");
             mat.SetColor("_Color",new Color(.25f,.4f,.65f,1));
-            mat.SetFloat("_ShadowBlend",10);mat.SetFloat("_ShadowSoftLightMode",1);
-            Require(Near(Render(),new Color(.4375f,.64f,.8775f,1),.025f),"Blender shadow Soft Light matches Mix Color");
-            mat.SetFloat("_ShadowSoftLightMode",0);
+            mat.SetFloat("_ShadowBlend",10);
             Require(Near(Render(),new Color(.5f,.6324555f,.8062258f,1),.025f),"Standard shadow Soft Light stays unchanged");
             mat.SetFloat("_ShadowBlend",2);mat.SetColor("_Color",Color.white);
             mat.SetColor("_BrightColor",new Color(.8f,.7f,.6f,1));
@@ -461,8 +465,9 @@ public static class EffectURPValidation
             copy.SetFloat("_DstBlend",(int)BlendMode.DstColor);
             copy.renderQueue = 2992;
             var sourceProperties = CaptureProperties(copy);
+            sourceProperties.Remove("_ShadowSoftLightMode"); // Removed URP selector; legacy serialized values are ignored.
             new EffectShaderGUI().AssignNewShaderToMaterial(copy, builtIn, shader);
-            bool allPropertiesMatch = sourceProperties.Count == copy.shader.GetPropertyCount();
+            bool allPropertiesMatch = sourceProperties.Count + MatCapLayerPropertyCount == copy.shader.GetPropertyCount();
             foreach(var property in sourceProperties)
             {
                 int index = copy.shader.FindPropertyIndex(property.Key);
@@ -471,17 +476,20 @@ public static class EffectURPValidation
             Require(copy.shader == shader && copy.rawRenderQueue == 2992 && copy.GetFloat("_RenderMode") == 5 &&
                 copy.GetFloat("_DstBlend") == (int)BlendMode.DstColor && copy.GetFloat("_OutlineStencilReadMask") == 1 && allPropertiesMatch &&
                 copy.GetTexture("_MainTex") == source.GetTexture("_MainTex") && copy.IsKeywordEnabled("_EFFECT_LAYER2"),
-                "BIRP shader switch preserves every material property, custom queue, state and local keyword");
+                "BIRP shader switch preserves every supported material property, custom queue, state and local keyword");
         }
         finally { UnityEngine.Object.DestroyImmediate(copy); }
     }
 
     private static void ValidateMaterialContract(Shader source, Shader target)
     {
-        bool matches = source.GetPropertyCount() == target.GetPropertyCount();
+        int sharedPropertyCount=source.GetPropertyCount()-(source.FindPropertyIndex("_ShadowSoftLightMode")>=0?1:0);
+        bool matches = sharedPropertyCount + MatCapLayerPropertyCount == target.GetPropertyCount();
         for (int index=0; index<source.GetPropertyCount() && matches; index++)
         {
-            int targetIndex = target.FindPropertyIndex(source.GetPropertyName(index));
+            string name=source.GetPropertyName(index);
+            if(name=="_ShadowSoftLightMode")continue;
+            int targetIndex = target.FindPropertyIndex(name);
             matches = targetIndex >= 0 &&
                 source.GetPropertyType(index) == target.GetPropertyType(targetIndex) &&
                 source.GetPropertyFlags(index) == target.GetPropertyFlags(targetIndex);
@@ -491,11 +499,14 @@ public static class EffectURPValidation
         var targetDefaults = new Material(target);
         try
         {
-            matches &= CaptureProperties(sourceDefaults).Count == CaptureProperties(targetDefaults).Count;
+            matches &= sharedPropertyCount + MatCapLayerPropertyCount == CaptureProperties(targetDefaults).Count;
             for (int index=0; index<source.GetPropertyCount() && matches; index++)
+            {
+                if(source.GetPropertyName(index)=="_ShadowSoftLightMode")continue;
                 matches = new MaterialPropertySnapshot(sourceDefaults,index)
                     .Matches(new MaterialPropertySnapshot(targetDefaults,target.FindPropertyIndex(source.GetPropertyName(index))));
-            Require(matches,$"BIRP and URP agree on all {source.GetPropertyCount()} property names, types, flags, textures, transforms and defaults");
+            }
+            Require(matches,$"BIRP and URP agree on all {sharedPropertyCount} shared property names, types, flags, textures, transforms and defaults");
         }
         finally
         {
@@ -701,7 +712,8 @@ public static class EffectURPValidation
                 EffectMaterialUtility.Sync(mat);
                 string label="Layer "+index+" HSV: ";
                 mat.SetFloat(p+"Hue",1f/3);mat.SetFloat(p+"Saturation",0);mat.SetFloat(p+"Value",0);
-                Require(Near(Render(),new Color(4,2,1,1),.025f),label+"disabled preserves HDR");
+                Color unadjusted=Render();
+                Require(Near(unadjusted,new Color(4,2,1,1),.025f),label+"disabled preserves HDR ("+unadjusted.ToString("F4")+")");
                 mat.SetFloat(p+"UseHSV",1);mat.SetFloat(p+"Hue",0);mat.SetFloat(p+"Saturation",1);mat.SetFloat(p+"Value",1);
                 Require(Near(Render(),new Color(4,2,1,1),.025f),label+"neutral preserves HDR");
                 mat.SetColor(color,new Color(-2,4,1,1));
@@ -1044,6 +1056,110 @@ public static class EffectURPValidation
             Require(pixels>500&&intrusions==0,$"Stencil inner mask suppresses intersecting internal hulls ({intrusions} of {pixels} body pixels changed)");
         }
         finally{subject.GetComponent<Renderer>().sharedMaterial=old;UnityEngine.Object.DestroyImmediate(other);UnityEngine.Object.DestroyImmediate(material);}
+    }
+
+    private static void ValidateLayerMatCap()
+    {
+        var original=mat;
+        var texture=new Texture2D(64,64,TextureFormat.RGBAFloat,false,true);
+        texture.wrapMode=TextureWrapMode.Repeat;texture.filterMode=FilterMode.Bilinear;
+        for(int y=0;y<64;y++)for(int x=0;x<64;x++)texture.SetPixel(x,y,new Color((x+.5f)/64,(y+.5f)/64,.2f,1));
+        texture.Apply();
+        try
+        {
+            for(int layer=1;layer<=5;layer++)
+            {
+                mat=new Material(shader);mat.SetFloat("_Lighting",0);mat.SetFloat("_UseShadow",0);
+                mat.SetFloat("_MainBlendBase",0);mat.SetColor("_Color",layer==1?Color.white:Color.black);
+                string p=layer==1?"_Main":"_Layer"+layer;
+                if(layer>1)mat.SetFloat(p+"Enabled",1);
+                mat.SetFloat(p+"Mapping",8);mat.SetTexture(p+"Tex",texture);
+                subject.GetComponent<Renderer>().sharedMaterial=mat;EffectMaterialUtility.Sync(mat);
+                string label="Layer "+layer+" MatCap: ";
+                Require(!mat.IsKeywordEnabled("_EFFECT_MATCAP")&&Near(Render(),new Color(.5f,.5f,.2f,1),.025f),label+"works with the separate MatCap effect disabled");
+                mat.SetVector(p+"MatCapBlendUV1",new Vector4(1,0,0,0));
+                Require(Near(Render(),new Color(.2f,.5f,.2f,1),.025f),label+"UV1 blend independently replaces X");
+                mat.SetVector(p+"MatCapBlendUV1",new Vector4(0,1,0,0));
+                Require(Near(Render(),new Color(.5f,.3f,.2f,1),.025f),label+"UV1 blend independently replaces Y");
+                mat.SetVector(p+"MatCapBlendUV1",Vector4.zero);
+                mat.SetVector(p+"Orbit",new Vector4(.15f,.1f,0,0));
+                Require(Near(Render(),new Color(.35f,.5f,.2f,1),.025f),label+"orbit moves the stamp centre before scaling");
+                mat.SetVector(p+"UV",new Vector4(2,2,0,0));
+                Require(Near(Render(),new Color(.2f,.5f,.2f,1),.025f),label+"tiling changes stamp size without shifting its orbit");
+                mat.SetVector(p+"UV",new Vector4(1,1,0,0));
+                mat.SetVector(p+"Orbit",new Vector4(.15f,.1f,0,90));
+                Require(Near(Render(),new Color(.5f,.4f,.2f,1),.025f),label+"independent orbit phase");
+                mat.SetFloat(p+"Rotation",90);
+                Require(Near(Render(),new Color(.4f,.5f,.2f,1),.025f),label+"self-spin changes orientation without rotating the orbit centre");
+                mat.SetFloat(p+"Rotation",0);mat.SetVector(p+"Orbit",Vector4.zero);
+                mat.SetVector(p+"UV",new Vector4(1,1,2,0));
+                Require(Near(Render(),Color.black,.025f),label+"finite stamp masks repeated texture outside its bounds");
+                mat.SetFloat(p+"MatCapClamp",0);
+                Require(Near(Render(),new Color(.5f,.5f,.2f,1),.025f),label+"repeat is available when clipping is disabled");
+                mat.SetFloat(p+"MatCapClamp",1);mat.SetVector(p+"UV",new Vector4(1,1,0,0));
+                mat.SetVector(p+"Orbit",new Vector4(.15f,.1f,0,0));
+                mat.SetTexture(p+"Mask",texture);mat.SetFloat(p+"MaskMapping",4);
+                Require(Near(Render(),new Color(.1225f,.175f,.07f,1),.025f),label+"follow-layer mask uses the same moving coordinates");
+                mat.SetTexture(p+"Mask",null);mat.SetVector(p+"Orbit",Vector4.zero);
+                mat.SetFloat("_UseMatCap",1);mat.SetFloat("_MatCapBlend",.1f);mat.SetColor("_MatCapColor",Color.red);
+                mat.SetFloat("_MatCapBlendMode",1);mat.SetFloat("_MatCapEnableLighting",0);
+                EffectMaterialUtility.Sync(mat);
+                Require(Near(Render(),new Color(.6f,.5f,.2f,1),.025f),label+"coexists with the separate MatCap effect");
+                mat.SetFloat("_UseMatCap",0);EffectMaterialUtility.Sync(mat);
+                mat.SetVector(p+"Orbit",new Vector4(.15f,.1f,23,37));mat.SetFloat(p+"Rotation",11);mat.SetFloat(p+"RotationSpeed",-31);
+                // URP sets _Time through a command buffer; Shader.GetGlobalVector does not expose that value.
+                float started=Time.realtimeSinceStartup;
+                Color animated=Render();float time=(started+Time.realtimeSinceStartup)*.5f;
+                float phase=(37+23*time)*Mathf.Deg2Rad,spin=(11-31*time)*Mathf.Deg2Rad;
+                Vector2 offset=new Vector2(-.15f*Mathf.Cos(phase),-.1f*Mathf.Sin(phase));
+                Vector2 expected=new Vector2(Mathf.Cos(spin)*offset.x+Mathf.Sin(spin)*offset.y,-Mathf.Sin(spin)*offset.x+Mathf.Cos(spin)*offset.y)+Vector2.one*.5f;
+                Require(Near(animated,new Color(expected.x,expected.y,.2f,1),.025f),label+"simultaneous orbit and spin use independent angular velocities");
+                UnityEngine.Object.DestroyImmediate(mat);mat=null;
+            }
+        }
+        finally
+        {
+            if(mat!=null&&mat!=original)UnityEngine.Object.DestroyImmediate(mat);
+            mat=original;subject.GetComponent<Renderer>().sharedMaterial=original;UnityEngine.Object.DestroyImmediate(texture);
+        }
+    }
+
+    private static void ValidateShadowHDR()
+    {
+        Material original=mat;
+        var material=new Material(shader);
+        try
+        {
+            mat=material;subject.GetComponent<Renderer>().sharedMaterial=material;
+            material.SetFloat("_Lighting",0);material.SetFloat("_ShadowBlend",10);
+            Color shade=new Color(.65f,.8f,.9f,1);
+            material.SetColor("_BrightColor",shade);material.SetColor("_ShadowColor",shade);material.SetColor("_Shadow2Color",shade);
+            EffectMaterialUtility.Sync(material);
+            foreach(Color input in new[]{new Color(.2f,.45f,.7f,1),new Color(1.8f,3,2.1f,1),new Color(60000,100000,70000,1)})
+            {
+                material.SetColor("_Color",input);
+                Color actual=Render();float peak=Mathf.Max(1,input.maxColorComponent);
+                Color expected=Color.black;
+                for(int channel=0;channel<3;channel++)
+                {
+                    float value=input[channel]/peak,tint=shade[channel];
+                    expected[channel]=(value+(2*tint-1)*(Mathf.Sqrt(value)-value))*peak;
+                }
+                Require(Finite(actual)&&actual.r>=0&&actual.g>=0&&actual.b>=0&&Near(actual/peak,expected/peak,.003f),
+                    "Standard shadow soft light preserves "+(peak==1?"LDR formula":"HDR energy and nonnegative channels")+" for "+input.ToString("F1")+" -> "+actual.ToString("F1"));
+            }
+            material.SetColor("_Color",new Color(.3f,.6f,.4f,1));
+            material.SetFloat("_Layer4Enabled",1);material.SetColor("_Layer4Color",new Color(1.8f,3,2.1f,1));material.SetFloat("_Layer4Blend",1);
+            EffectMaterialUtility.Sync(material);
+            Color layered=Render();
+            Require(Finite(layered)&&layered.g>layered.r&&layered.g>layered.b&&layered.r>0&&layered.b>0,
+                "Standard shadow soft light retains green HDR additive layer without purple inversion");
+            material.SetFloat("_Layer4Enabled",0);EffectMaterialUtility.Sync(material);
+        }
+        finally
+        {
+            mat=original;subject.GetComponent<Renderer>().sharedMaterial=original;UnityEngine.Object.DestroyImmediate(material);
+        }
     }
 
     private static Color Render()

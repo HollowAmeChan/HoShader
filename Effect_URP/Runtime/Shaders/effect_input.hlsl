@@ -76,7 +76,6 @@ float _RenderMode, _SurfaceEnabled, _CastShadows, _Cutoff, _ShadowClip, _Opacity
 float _Lighting, _LightMin, _LightMax, _AmbientStrength, _AdditionalLightStrength;
 float _UseShadow, _ShadowStrength, _ShadowBlend, _ShadowBorder, _ShadowBlur, _Shadow2Border, _Shadow2Blur;
 float _Shadow3Border, _Shadow3Blur, _Shadow3Receive;
-float _ShadowSoftLightMode;
 float _ShadowBorderMaskStrength, _AOStrength, _AODarken, _ReceiveShadow, _Shadow2Receive, _LightingUV;
 float _EnableOutline, _OutlineWidth, _OutlineVertexWidth, _OutlineDeleteZero, _OutlineFixedWidth;
 float _OutlineVertexColorMode;
@@ -88,6 +87,17 @@ float _MatCapEnableLighting, _MatCapShadowMask, _MatCapBackfaceMask, _MatCapAppl
 float _UseRim, _RimBlend, _RimUVMode, _RimBlendMode, _RimMainStrength, _RimBorder, _RimBlur, _RimFresnelPower;
 float _RimEnableLighting, _RimShadowMask, _RimBackfaceMask, _RimVRParallaxStrength, _RimApplyTransparency;
 float _RimDirStrength, _RimDirRange, _RimIndirRange, _RimIndirBorder, _RimIndirBlur;
+// Append URP-only layer controls after the existing material layout.
+float4 _Layer2MatCapBlendUV1, _Layer2Orbit;
+float4 _Layer3MatCapBlendUV1, _Layer3Orbit;
+float4 _Layer4MatCapBlendUV1, _Layer4Orbit;
+float4 _Layer5MatCapBlendUV1, _Layer5Orbit;
+float4 _MainMatCapBlendUV1, _MainOrbit;
+float _Layer2RotationSpeed, _Layer2MatCapZRotCancel, _Layer2MatCapPerspective, _Layer2MatCapVRParallaxStrength, _Layer2MatCapClamp;
+float _Layer3RotationSpeed, _Layer3MatCapZRotCancel, _Layer3MatCapPerspective, _Layer3MatCapVRParallaxStrength, _Layer3MatCapClamp;
+float _Layer4RotationSpeed, _Layer4MatCapZRotCancel, _Layer4MatCapPerspective, _Layer4MatCapVRParallaxStrength, _Layer4MatCapClamp;
+float _Layer5RotationSpeed, _Layer5MatCapZRotCancel, _Layer5MatCapPerspective, _Layer5MatCapVRParallaxStrength, _Layer5MatCapClamp;
+float _MainRotationSpeed, _MainMatCapZRotCancel, _MainMatCapPerspective, _MainMatCapVRParallaxStrength, _MainMatCapClamp;
 CBUFFER_END
 
 struct EffectAppData

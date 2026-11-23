@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 
 namespace HoShader.EffectURP.Editor
 {
-    public enum EffectSamplingMode { UV0, UV1, UV2, UV3, Window, Triplanar, Planar, Decal }
+    public enum EffectSamplingMode { UV0, UV1, UV2, UV3, Window, Triplanar, Planar, Decal, MatCap }
 
     public static class EffectMaterialUtility
     {
@@ -176,8 +176,6 @@ namespace HoShader.EffectURP.Editor
                     {
                         DrawProperty("_ShadowStrength");
                         DrawPopup("_ShadowBlend",BlendLabels);
-                        if(Mathf.RoundToInt(Value("_ShadowBlend"))==10)
-                            DrawPopup("_ShadowSoftLightMode",IsEnglish?new[]{"Standard","Blender"}:new[]{"标准","Blender"});
                         DrawProperty("_LightingUV");
                         DrawSection("shadow.bright","section.shadow.bright",delegate
                         {
@@ -270,7 +268,7 @@ namespace HoShader.EffectURP.Editor
                     "_Lighting","_LightMin","_LightMax","_AmbientStrength","_AdditionalLightStrength");
             components[6]=new ComponentDefinition("shadow","section.shadow","_UseShadow",null,
                 new ComponentControl("_UseShadow",1,ComponentControlKind.Toggle,1)).WithDefaults(
-                    "_UseShadow","_ShadowStrength","_ShadowBlend","_ShadowSoftLightMode","_ShadowBorder","_ShadowBlur","_Shadow2Border",
+                    "_UseShadow","_ShadowStrength","_ShadowBlend","_ShadowBorder","_ShadowBlur","_Shadow2Border",
                     "_Shadow2Blur","_ShadowColor","_Shadow2Color","_ShadowColorTex","_Shadow2ColorTex",
                     "_ShadowMask","_ShadowBorderMask","_ShadowBorderMaskStrength","_AOMap","_AOStrength",
                     "_AODarken","_ReceiveShadow","_Shadow2Receive","_LightingUV",
@@ -367,7 +365,8 @@ namespace HoShader.EffectURP.Editor
                 {
                     DrawSamplingMode(p+"Mapping");
                     float mode=Value(p+"Mapping");
-                    if(mode>4.5f)
+                    bool matcap=mode>7.5f&&mode<8.5f;
+                    if(mode>4.5f&&mode<7.5f)
                     {
                         DrawPopup(p+"Space",IsEnglish?new[]{"Object","World"}:new[]{"物体","世界"});
                         DrawVector3(p+"Position");DrawVector3(p+"Euler");DrawVector3(p+"Scale");
@@ -375,9 +374,19 @@ namespace HoShader.EffectURP.Editor
                         else DrawProperty(p+"Axis");
                         if(mode>6.5f)DrawProperties(p+"DecalDepth",p+"DecalFront");
                     }
+                    if(matcap)
+                    {
+                        DrawVector2(p+"MatCapBlendUV1",Label("UV1 混合","UV1 Blend"));
+                        DrawProperties(p+"MatCapZRotCancel",p+"MatCapPerspective",p+"MatCapVRParallaxStrength",p+"MatCapClamp");
+                    }
                     if(mode>3.5f&&mode<4.5f)DrawProperty(p+"Aspect");
                     DrawTransform(p+"UV");
                     DrawProperty(p+"Rotation");DrawVector2(p+"Pivot",Label("旋转中心","Pivot"));
+                    if(matcap)
+                    {
+                        DrawProperty(p+"RotationSpeed");
+                        DrawMatCapOrbit(p+"Orbit");
+                    }
                     DrawVector2(p+"Scroll",Label("流动速度","Scroll Speed"));
                 },true);
                 DrawSection(p+".mask","section.mask",delegate
@@ -465,8 +474,8 @@ namespace HoShader.EffectURP.Editor
         }
         private void DrawSamplingMode(string name)
         {
-            DrawPopup(name,IsEnglish?new[]{"UV0","UV1","UV2","UV3","Window","Triplanar","Planar","Decal"}:
-                new[]{"UV0","UV1","UV2","UV3","窗口","三平面","平面","贴花"});
+            DrawPopup(name,IsEnglish?new[]{"UV0","UV1","UV2","UV3","Window","Triplanar","Planar","Decal","MatCap"}:
+                new[]{"UV0","UV1","UV2","UV3","窗口","三平面","平面","贴花","MatCap"});
         }
         private void DrawPopup(string name,string[] labels,bool render=false)
         {
@@ -496,6 +505,21 @@ namespace HoShader.EffectURP.Editor
             Vector2 scale=EditorGUILayout.Vector2Field(Label("平铺","Tiling"),new Vector2(v.x,v.y));
             Vector2 offset=EditorGUILayout.Vector2Field(Label("偏移","Offset"),new Vector2(v.z,v.w));
             if(EditorGUI.EndChangeCheck()){MaterialEditor.RegisterPropertyChangeUndo("UV Transform");p.vectorValue=new Vector4(scale.x,scale.y,offset.x,offset.y);}
+            EditorGUI.showMixedValue=false;
+        }
+        private void DrawMatCapOrbit(string name)
+        {
+            var property=GetProperty(name);Vector4 value=property.vectorValue;
+            EditorGUI.showMixedValue=property.hasMixedValue;EditorGUI.BeginChangeCheck();
+            Vector2 radius=EditorGUILayout.Vector2Field(new GUIContent(Label("公转半径","Orbit Radius"),
+                Label("未缩放 MatCap UV 中的 XY 半径；相同数值形成圆形轨道。","XY radii in unscaled MatCap UVs; equal values give a circular orbit.")),new Vector2(value.x,value.y));
+            float speed=EditorGUILayout.FloatField(Label("公转速度 / 度每秒","Orbit Speed / deg/s"),value.z);
+            float phase=EditorGUILayout.FloatField(Label("公转相位 / 度","Orbit Phase / deg"),value.w);
+            if(EditorGUI.EndChangeCheck())
+            {
+                MaterialEditor.RegisterPropertyChangeUndo(Label("MatCap 公转","MatCap Orbit"));
+                property.vectorValue=new Vector4(radius.x,radius.y,speed,phase);
+            }
             EditorGUI.showMixedValue=false;
         }
         private void DrawRamp(string name)
