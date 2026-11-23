@@ -102,9 +102,25 @@ namespace HoShader.ZMD.Viewer.Editor
             material.renderQueue = 2985;
             material.SetFloat("_ZWrite", 1);
             material.SetFloat("_ZTest", (float)CompareFunction.Less);
+            // Lifeng draw 89 uses the same alpha program as Laevatain draw 85.
+            material.SetFloat("_LateHairOutlineNativeAlpha", 1);
             material.SetShaderPassEnabled("ShadowCaster", false);
             material.SetShaderPassEnabled("DepthOnly", false);
             material.SetShaderPassEnabled("DepthNormalsOnly", false);
+        }
+
+        [MenuItem("HoShader/Endfield Viewer/Repair Lifeng HairT outline alpha")]
+        public static void RepairHairTOutlineAlpha()
+        {
+            const string path = "Assets/EndfieldLocal/Lifeng/Materials/M_actor_lifeng_hairt_01.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null || material.shader == null || material.shader.name != CharacterShader
+                || material.GetFloat("_MaterialType") != 3 || material.GetFloat("_Surface") != 1)
+                throw new InvalidDataException("Lifeng's saved transparent hair material is unavailable.");
+            material.SetFloat("_LateHairOutlineNativeAlpha", 1);
+            EditorUtility.SetDirty(material);
+            AssetDatabase.SaveAssetIfDirty(material);
+            Debug.Log("ZMD_LIFENG_HAIRT_OUTLINE_ALPHA " + path);
         }
 
         internal static void ConfigureOverlayMaterial(Material material, string sourceName)
