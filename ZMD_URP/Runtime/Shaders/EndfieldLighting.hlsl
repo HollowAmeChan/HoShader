@@ -46,6 +46,9 @@ struct EndfieldSurface
     float hairStrokeSample, hairLineSample;
     float3 silkShadowAlbedo, silkTangent;
     float silkAnisotropy, silkViewOpacity, silkSpecularIntensity, silkTangentSign;
+    #if defined(_CHARACTER_FUR)
+    float furDiffuseLift;
+    #endif
     #if defined(_CLEARCOAT)
     float clearCoatMask;
     #endif
@@ -254,6 +257,9 @@ void EndfieldEvaluateLight(EndfieldSurface s, Light light, half externalShadow, 
     cameraFade = cameraFade*cameraFade*(3.0h-2.0h*cameraFade);
     half wrap = saturate(dot(cameraFlat,lightFlat))*cameraFade;
     half grade = saturate((nl+wrap*(0.5h-0.5h*nl*nl))*0.5h+0.5h);
+    #if defined(_CHARACTER_FUR)
+    if (mainLight) grade = saturate((nl + s.furDiffuseLift) * 0.5 + 0.5);
+    #endif
     if (_MaterialType > 3.5h && _MaterialType < 4.5h && _EyeNative > 0.5h)
         grade = saturate(dot(s.diffuseNormal,EndfieldEyePlanarLight(light.direction))*0.5h+0.5h);
     if (_MaterialType > 1.5h && _MaterialType < 2.5h)
@@ -364,6 +370,11 @@ half4 EndfieldFragment(EndfieldVaryings input, FRONT_FACE_TYPE facing : FRONT_FA
     half4 base = baseSample * _BaseColor;
     if (_AlphaClip > 0.5h) clip(base.a-_Cutoff);
     s.alpha = base.a;
+    #if defined(_CHARACTER_FUR)
+    s.alpha = EndfieldFurCoverage(s.uv, input.uv1.x, input.normalWS, s.view);
+    s.furDiffuseLift = input.uv1.x * _FurTTIntensity;
+    clip(s.alpha - 0.003);
+    #endif
     s.albedo = base.rgb;
     if (EndfieldIsNativeSkin()) s.albedo = EndfieldNativeSkinEmotionAlbedo(s.uv,s.albedo);
     s.shadowLutAlbedo = s.albedo;
@@ -390,6 +401,9 @@ half4 EndfieldFragment(EndfieldVaryings input, FRONT_FACE_TYPE facing : FRONT_FA
     if (!EndfieldIsNativeSkin() && !nativeIllumination) s.roughness = sqrt(saturate(s.roughness*s.roughness + min(variance*0.2,0.25)));
     s.reflectivity = lerp(_Reflectivity,packed.g,_UsePackedMap);
     s.ao = lerp(1.0h,lerp(1.0h,packed.b,_UsePackedMap),_OcclusionStrength);
+    #if defined(_CHARACTER_FUR)
+    s.ao *= lerp(_FurAO, 1.0, input.uv1.x);
+    #endif
     if (EndfieldIsNativeSkin())
     {
         // Selected native Body/Face read the original texture alpha for AO.

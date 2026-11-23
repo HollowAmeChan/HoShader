@@ -78,6 +78,18 @@ HairT 使用自己的已经 directional-strengthened scene R/role G，不能读 
 
 本机证据：`Tests~/ZMD_URP/Research/NativeSceneInputProducerV1_20261115/prepared-v4/shaders/draw49-ps.hlsl` 保留原 PS 算术（只改资源别名）；该研究目录根部的 `actual-config-bindings-v2.json` 记录 `_HairBrowMask` 资源身份。赛希当前开关来自其 `unity_material_inputs.json` 原材质 DTO，而不是由上述旧女管帧推断。后续需在原机位动作下分别验证开启/关闭的接收覆盖、Overlay 合成及 HairT 不被误裁剪。
 
+### 秋栗耳朵与尾巴薄壳（SURF-043）
+
+Build `20261016_66da2b09`，秋栗抓帧 `031607`。头发 draw 83/99 分别是 Hair/HairT，使用独立的 `HGRP/CharacterNPR_Hair`；薄壳 draw 102 是 `HGRP/CharacterNPR` 的 `_CHARACTER_FUR` ForwardLit，VS `1a35d3c7704c57ff`、PS `587dae3af5b76673`。原头发的有效队列为 2450/2985，HairT 不参与原普通 DepthOnly 和 ShadowCaster。原 HairT 描边 draw 100 仍需按单独调度和程序验收。
+
+`S_actor_karin_fur_01_lod0_20` 使用一个蒙皮 Renderer。材质槽 0 的 `fur_02` 是 520 顶点、2,862 索引的底面；槽 1 的 `fur_01` 是 19 层、9,880 顶点、54,378 索引的透明薄壳。每层以源 `TEXCOORD1.x` 的 `layer/19` 编码，底面为 0。draw 102 从索引 2,862 开始，只绘制一个实例；保留源壳网格，勿生成附加壳层。该 draw 使用背面剔除、深度比较 LEqual、写入深度以及 SrcAlpha/OneMinusSrcAlpha。
+
+原干燥分支以 T28 `_FurDirMap`.A 在顶点阶段按原 UV0 和 LOD0 控制外推长度。位移为 `0.01 × 2.34 × layer × A`，方向沿归一化世界法线弯向世界下方，重力强度 .45，弯折权重为 `0.5 × (1−N.y) × layer`。片元以方向图 RG 驱动流向，采样坐标为 `(UV0 − layer × .005 × (2 × RG − 1)) × 100`；方向图 B 与 T29 `_FurMap`.R 相乘作为覆盖噪声。覆盖阈值从 .05 到 .525 随层深变化，平滑区间是阈值 ±.25 并钳制到 [0,1]；覆盖乘 `dot(N,V) − .475 + 1 − layer³` 后饱和，Alpha 低于 .003 的片元被裁剪。原 Packed.B 乘 `lerp(.636,1,layer)`。这些数值来自原 draw 常量，避免使用取整后的材质表显示值。
+
+两张图以 BC7 Linear 导入并保留源 mip。方向图 t15（VS t1）为 512×512、10 mip；噪声图 t14 记录为 32×32、6 mip，同名源资产则是 128×128、8 mip，尚未证明两者的 mip 数据与流送对应关系。片元采样在此帧使用全局 mip bias −1。原 Forward 的绑定和参数由本机已导出的帧数据及对应 DXBC 核对；无 `.rdc` 或同帧最终颜色。
+
+当前用共享 Cloth 光照承载已恢复的薄壳位移、覆盖和 AO。位移只改变光栅位置，光照和视向保持薄壳外推前的世界位置。边缘覆盖使用未再归一化、未翻面的插值法线。原 TT 在主方向光漫反射查询前，向 `dot(N,L)` 加 `layer × .166`；Viewer 的 URP 主光适配已使用此式。原完整光照效果、draw 22 薄壳投影、抓帧角色灯光、HairT 后段与原画面对照仍单独验收。Viewer 实际出图范围见 [验证记录](../../../ZMD_viewer/Documentation~/Validation.md)。
+
 ## Iris / Brow（SURF-050）
 
 实现：`EndfieldEye.hlsl`。Iris 保留 UV 圆盘、视差 Y×.25、两套伪球 normal、RGBA MatCap 交叉混合、原 highlight 与 alpha scattering。Eye 家族不叠通用 GGX；Brow 是 Eye 家族但没有 iris/MatCap/highlight keyword，不是 Overlay，也不强制 alpha clip。
@@ -90,4 +102,4 @@ HairT 使用自己的已经 directional-strengthened scene R/role G，不能读 
 
 CharacterOutline 是反向 hull、FOV/投影宽度、可选 smooth normal/宽度-Z mask、alpha clip 的普通材质 pass，无须新 Feature；它不等于原内部深度边线或所有屏幕描边。
 
-Body、Face、Hair 按材质家族选择对应的局部公式。当前 20 个 Character 贴图槽包含 Silk 可选槽 T23、HairBrow 接收槽 T24、Clear Coat 遮罩 T25 和服装特效 T26–T27。历史公式的研究证据保留在归档。
+Body、Face、Hair 按材质家族选择对应的局部公式。Character 贴图槽以注册表为准，包括 Silk 可选槽 T23、HairBrow 接收槽 T24、Clear Coat 遮罩 T25、服装特效 T26–T27 和毛皮薄壳 T28–T29。历史公式的研究证据保留在归档。

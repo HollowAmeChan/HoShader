@@ -1,6 +1,7 @@
 #ifndef HOSHADER_ENDFIELD_GEOMETRY_INCLUDED
 #define HOSHADER_ENDFIELD_GEOMETRY_INCLUDED
 #include "EndfieldInput.hlsl"
+#include "EndfieldFur.hlsl"
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
 EndfieldVaryings EndfieldVertex(EndfieldAttributes input)
 {
@@ -10,6 +11,10 @@ EndfieldVaryings EndfieldVertex(EndfieldAttributes input)
     UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
     VertexPositionInputs p = GetVertexPositionInputs(input.positionOS.xyz);
     VertexNormalInputs n = GetVertexNormalInputs(input.normalOS, input.tangentOS);
+    #if defined(_CHARACTER_FUR)
+    // The captured raster position expands; lighting keeps the carrier position.
+    p.positionCS = TransformWorldToHClip(EndfieldFurExpand(p.positionWS, n.normalWS, input.uv, input.uv1.x));
+    #endif
     output.positionCS = p.positionCS;
     output.positionWS = p.positionWS;
     output.normalWS = n.normalWS;

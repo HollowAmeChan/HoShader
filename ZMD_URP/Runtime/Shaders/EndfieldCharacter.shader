@@ -69,6 +69,18 @@ Shader "HoShader/Endfield/URP/Character"
         _SilkStockingsSpecularValue("Silk View Shift", Range(-2,2)) = 2
         [ToggleUI] _SilkStockingsAdvance("Silk Advanced Mask", Float) = 0
         [NoScaleOffset] _SilkStockingsMask("Silk R Intensity G Direction B Wet Smoothness A Wet Opacity", 2D) = "white" {}
+        [Toggle(_CHARACTER_FUR)] _UseCharacterFur("Fur Shells", Float) = 0
+        [NoScaleOffset] _FurDirMap("Fur Direction / Density / Length", 2D) = "white" {}
+        _FurMap("Fur Noise", 2D) = "white" {}
+        [ToggleUI] _FurDirMapEnable("Use Fur Direction Map", Float) = 0
+        _FurLengthIntensity("Fur Length", Float) = 1
+        _FurGravityStrength("Fur Gravity", Range(0,1)) = 0
+        _FurFlowBaseStrength("Fur Flow", Float) = 0
+        _FurCutoffStart("Fur Root Cutoff", Range(0,1)) = 0
+        _FurCutoffEnd("Fur Tip Cutoff", Range(0,1)) = 0.5
+        _FurEdgeFade("Fur Edge Fade", Range(0,1)) = 0
+        _FurAO("Fur Root AO", Range(0,1)) = 1
+        _FurTTIntensity("Fur Diffuse Lift", Float) = 0
         [HideInInspector] _HairNativeReferenceFrameEnabled("Hair Reference Frame Enabled", Float) = 0
         [HideInInspector] _HairNativeReferenceFrameX("Hair Reference X WS", Vector) = (1,0,0,0)
         [HideInInspector] _HairNativeReferenceFrameY("Hair Reference Y WS", Vector) = (0,1,0,0)
@@ -195,6 +207,7 @@ Shader "HoShader/Endfield/URP/Character"
             #pragma shader_feature_local_fragment _EMOTION_MAP
             #pragma shader_feature_local_fragment _HIGHLIGHT_MAP
             #pragma shader_feature_local_fragment _SILK_STOCKINGS
+            #pragma shader_feature_local _CHARACTER_FUR
             #pragma shader_feature_local_fragment _CHARACTER_VFX_SPECIAL
             #pragma shader_feature_local_fragment _CLEARCOAT
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN

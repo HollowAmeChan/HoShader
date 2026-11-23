@@ -37,9 +37,14 @@ namespace HoShader.ZMD.Viewer.Editor
         public static void RegisterRossi() => Register("chr_0028_wulfa", "Wulfa", "Rossi");
 
         [MenuItem("HoShader/Endfield Viewer/Import Akekuri formal actor")]
-        public static void ImportAkekuri() => new EndfieldFormalActorImporter(
+        public static void ImportAkekuri() => AkekuriImporter().ImportBatch();
+
+        [MenuItem("HoShader/Endfield Viewer/Refresh Akekuri materials")]
+        public static void RefreshAkekuriMaterials() => AkekuriImporter().ImportBatch(materialsOnly: true);
+
+        static EndfieldFormalActorImporter AkekuriImporter() => new EndfieldFormalActorImporter(
             "Akekuri", "\u79CB\u6817 / Akekuri", "chr_0019_karin", -4367567866694065985L,
-            13, 1.7f, "SourceTextures", motionToken: "Karin").ImportBatch();
+            13, 1.7f, "SourceTextures", motionToken: "Karin");
 
         [MenuItem("HoShader/Endfield Viewer/Register Akekuri material preview")]
         public static void RegisterAkekuri() => Register("chr_0019_karin", "Akekuri", "Akekuri");

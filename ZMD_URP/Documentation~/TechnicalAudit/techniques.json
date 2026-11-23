@@ -102,6 +102,14 @@
       "nextValidation": "Compare selective Receiver/Overlay coverage across original-camera Seraph poses, including disabled HairT and threshold boundary cases."
     },
     {
+      "id": "SURF-043", "category": "hair", "name": "Character fur shells and source UV coverage",
+      "status": "partial",
+      "production": ["ZMD_URP/Runtime/Shaders/EndfieldFur.hlsl", "ZMD_URP/Runtime/Shaders/EndfieldCharacter.shader"],
+      "evidenceDocs": ["ZMD_URP/Documentation~/TechnicalAudit/01-SurfaceMaterials.md"],
+      "boundaries": ["Akekuri draw 102 uses baked shell geometry. The selected dry displacement, density, view fade and AO are carried by shared Cloth lighting.", "Fur noise runtime mip binding, native TT transmission, shell shadows and same-frame image parity are separate."],
+      "nextValidation": "Compare finished Akekuri preview near the ears and tail against the source frame, then validate native TT, shadow coverage and independently bound HairT outline."
+    },
+    {
       "id": "SURF-050", "category": "eye", "name": "Iris/Brow family",
       "status": "integrated-qualified",
       "production": ["ZMD_URP/Runtime/Shaders/EndfieldEye.hlsl"],

@@ -20,7 +20,7 @@ namespace HoShader.ZMD.Viewer.Editor
             "_METALLICSPECGLOSSMAP", "_OUTLINE_MASK", "_DRAW_UNDER_BROW", "_STROKE_ON",
             "_SPECULAR_LINE", "_EMISSION", "_ALPHATEST_ON", "_ALPHABLEND_ON", "_MATCAP_ON", "_EYE_HIGHLIGHT",
             "_SILK_STOCKINGS", "_EMOTION_MAP", "_HIGHLIGHT_MAP", "_SHADOW_LUT_TEX", "_SDFLIGHTMAP",
-            "DISABLE_DRAW_UNDER_HAIR", "_CLEARCOAT"
+            "DISABLE_DRAW_UNDER_HAIR", "_CLEARCOAT", "_CHARACTER_FUR"
         };
         readonly string assetName, displayName, characterId, workspaceId, motionToken, textureDirectory;
         readonly long exactPathId;
@@ -626,6 +626,17 @@ namespace HoShader.ZMD.Viewer.Editor
             MapFloat("_EnableOutlineMask", "_OutlineMaskEnable", outlineMask ? 1 : 0);
 
             bool transparentSurface = SourceFloat("_SurfaceType") > .5f;
+            bool fur = characterId == "chr_0019_karin" && type == 1 && SourceFeature("_CHARACTER_FUR", "_UseCharacterFur");
+            SetKeyword(target, "_CHARACTER_FUR", fur);
+            MapFloat("_UseCharacterFur", "_UseCharacterFur", fur ? 1 : 0);
+            if (fur)
+            {
+                if (!transparentSurface || target.GetTexture("_FurDirMap") == null || target.GetTexture("_FurMap") == null)
+                    throw new InvalidDataException(source.name + ": a fur shell needs the transparent source variant and its two original maps.");
+                foreach (string property in new[] { "_FurDirMapEnable", "_FurLengthIntensity", "_FurGravityStrength",
+                    "_FurFlowBaseStrength", "_FurCutoffStart", "_FurCutoffEnd", "_FurEdgeFade", "_FurAO", "_FurTTIntensity" })
+                    MapFloat(property, property, SourceFloat(property, target.GetFloat(property)));
+            }
             bool alphaClip;
             if (source.valid_keywords == null)
             {
@@ -783,6 +794,8 @@ namespace HoShader.ZMD.Viewer.Editor
                     EndfieldLifengCapturedOverlay.ConfigureOverlayMaterial(target, source.name);
             }
             if (retainLifengHairT) EndfieldLifengCapturedOverlay.ConfigureHairTMaterial(target);
+            if (characterId == "chr_0019_karin" && EndfieldAkekuriHairState.Apply(target))
+                mappedProperties.Add(source.name + ":capture Hair/HairT queue and pass state");
             if (EndfieldPreviewDepthState.UseForwardDepthTest(target))
                 mappedProperties.Add(source.name + ":_ZTest Equal -> LEqual for the preview camera without active-depth priming");
             mappedProperties.Add(source.name + ":render queue -> " + target.rawRenderQueue);
@@ -833,6 +846,8 @@ namespace HoShader.ZMD.Viewer.Editor
                 case "_HighlightMap": return "_FaceLipMap";
                 case "_EmotionMap": return "_EmotionMap";
                 case "_HairBrowMask": return "_HairBrowMask";
+                case "_FurDirMap": return "_FurDirMap";
+                case "_FurMap": return "_FurMap";
                 case "_MatcapTex": case "_MatCap": case "_EyeMatcap": return "_EyeMatcap";
                 case "_LineMap": return "_HairLineMap";
                 case "_StrokeMap": return "_HairStrokeMap";

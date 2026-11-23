@@ -260,6 +260,16 @@ namespace HoShader.ZMDURP.Editor
                 else Property("_SilkStockingsAnisoDirection");
             }, T("原 _SILK_STOCKINGS 分支；厚度来自 Base.A 与颜色 Alpha，切线针对法线图重新正交化。当前预览使用干燥状态；雨雪表面生产者尚未绑定。",
                 "Source _SILK_STOCKINGS branch. Opacity comes from Base.A and color alpha; tangent is re-orthogonalized against the mapped normal. The preview uses the dry state; rain/snow surface producers remain unbound."));
+            if (IsType(1)) Section(18, "毛壳", "Fur Shells", false, () =>
+            {
+                Property("_UseCharacterFur");
+                if (!Enabled("_UseCharacterFur")) return;
+                Texture("_FurDirMap", "_FurDirMapEnable"); Texture("_FurMap");
+                Property("_FurLengthIntensity"); Property("_FurGravityStrength"); Property("_FurFlowBaseStrength");
+                Property("_FurCutoffStart"); Property("_FurCutoffEnd"); Property("_FurEdgeFade");
+                Property("_FurAO"); Property("_FurTTIntensity");
+            }, T("使用蒙皮网格 UV1.x 上已保存的毛壳层号。底面保留普通服装分支。",
+                "Uses the authored shell level in skinned mesh UV1.x. The opaque root remains on the ordinary Cloth path."));
             if (IsType(3))
             {
                 Section(4, "头发高光", "Hair Specular", true, () =>
@@ -391,6 +401,7 @@ namespace HoShader.ZMDURP.Editor
             foreach (var pair in new[] { new[] { "_StrokeOn", "_STROKE_ON" }, new[] { "_SpecularLine", "_SPECULAR_LINE" },
                 new[] { "_UseEmotionMap", "_EMOTION_MAP" }, new[] { "_UseNativeHighlight", "_HIGHLIGHT_MAP" },
                 new[] { "_SilkStockings", "_SILK_STOCKINGS" }, new[] { "_ClearCoat", "_CLEARCOAT" },
+                new[] { "_UseCharacterFur", "_CHARACTER_FUR" },
                 new[] { "_EnableCharacterVFX", "_CHARACTER_VFX_SPECIAL" } })
                 if (material.HasProperty(pair[0]))
                 {

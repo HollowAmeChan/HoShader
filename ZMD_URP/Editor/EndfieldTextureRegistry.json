@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "revision": "2026-11-22",
+  "revision": "2026-11-23",
   "shader": "HoShader/Endfield/URP/Character",
   "sourceBuild": "20261016_66da2b09",
   "families": [
@@ -613,6 +613,46 @@
       "shader": "HoShader/Endfield/URP/Character"
     },
     {
+      "id": "T28",
+      "property": "_FurDirMap",
+      "labelZh": "毛皮方向 / 密度 / 长度",
+      "labelEn": "Fur direction / density / length",
+      "families": [1],
+      "originalProperties": ["_FurDirMap"],
+      "colorSpace": "Linear",
+      "channelsZh": "RG 解码为噪声图 UV 的流向，B 是覆盖密度乘数，A 控制顶点外推长度。",
+      "channelsEn": "RG encode flow for the noise UV, B multiplies coverage density, and A scales vertex extrusion length.",
+      "samplingZh": "使用原始 UV0 和线性 Repeat。顶点 A 固定 LOD0，片元 RGB 使用原 SampleBias。",
+      "samplingEn": "Raw UV0 with linear repeat. Vertex A uses LOD0; fragment RGB uses source SampleBias.",
+      "status": "source-verified",
+      "evidence": ["TechnicalAudit/01-SurfaceMaterials.md"],
+      "consumers": ["EndfieldFur.hlsl"],
+      "notesZh": "秋栗使用 512×512 BC7 Linear，10 级 mip；仅启用 _CHARACTER_FUR 的薄壳材质采样。",
+      "notesEn": "Akekuri uses 512×512 BC7 Linear with 10 mips. Only the shell material with _CHARACTER_FUR enabled samples it.",
+      "scaleOffset": false,
+      "shader": "HoShader/Endfield/URP/Character"
+    },
+    {
+      "id": "T29",
+      "property": "_FurMap",
+      "labelZh": "毛皮噪声",
+      "labelEn": "Fur coverage noise",
+      "families": [1],
+      "originalProperties": ["_FurMap"],
+      "colorSpace": "Linear",
+      "channelsZh": "R 与方向图 B 相乘，经过按壳层插值的阈值形成毛丝覆盖。",
+      "channelsEn": "R multiplies the direction map B and passes through the shell-dependent coverage thresholds.",
+      "samplingZh": "原始 UV0 先受方向和壳深扰动，再应用本槽 ST；线性 Repeat 和原 SampleBias。",
+      "samplingEn": "Direction and shell depth offset raw UV0 before this slot's ST. Linear repeat and source SampleBias.",
+      "status": "source-verified",
+      "evidence": ["TechnicalAudit/01-SurfaceMaterials.md"],
+      "consumers": ["EndfieldFur.hlsl"],
+      "notesZh": "秋栗 ST 为 (100,100,0,0)。原 Texture2D 为 128×128 BC7 Linear、8 级 mip；抓帧 t14 的绑定为 32×32、6 级 mip，记录为独立运行时输入差异。",
+      "notesEn": "Akekuri ST is (100,100,0,0). The source Texture2D is 128×128 BC7 Linear with 8 mips; capture t14 binds 32×32 with 6 mips, a separate runtime input difference.",
+      "scaleOffset": true,
+      "shader": "HoShader/Endfield/URP/Character"
+    },
+    {
       "id": "E01",
       "property": "_MainTex",
       "labelZh": "主效果纹理",
@@ -899,6 +939,30 @@
     }
   ],
   "sourceResources": [
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_actor_karin_fur_01_M",
+      "format": "BC7",
+      "width": 128,
+      "height": 128,
+      "mipCount": 8,
+      "sRGB": false,
+      "payloadSha256": "9EAB6076C307B4F2480715C77BBD600838B52BDE7DFD4D1F1FDD5EF92C822790",
+      "originalSlots": ["_FurMap"],
+      "originalMaterials": ["M_actor_karin_fur_01", "M_actor_karin_fur_02"]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_actor_karin_hair_01_M",
+      "format": "BC7",
+      "width": 512,
+      "height": 512,
+      "mipCount": 10,
+      "sRGB": false,
+      "payloadSha256": "A2C52A3882D4C0D8D6206B092CDEE24C9FE93C9D102634535593B7F18977E180",
+      "originalSlots": ["_FurDirMap"],
+      "originalMaterials": ["M_actor_karin_fur_01", "M_actor_karin_fur_02"]
+    },
     {
       "sourceBuild": "20261016_66da2b09",
       "name": "T_actor_common_body_01_RD",
