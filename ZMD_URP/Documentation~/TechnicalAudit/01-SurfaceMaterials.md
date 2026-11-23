@@ -120,6 +120,14 @@ PS 的 `_GlobalMipBias` 是 `ShaderVariablesGlobal` b1 row26.x 动态输入，�
 
 本机源证据：`D:/ZMD_unpack/work/perlica_lifeng_akekuri_capture_comparison.json` 及 `D:/ZMD_unpack/output/endfield/builds/20261016_66da2b09/work/shader_inline_recovery_v1/HGRP_CharacterNPR/0BCE34C4E2053E6AF71B348647C3129946CCC2FDFD254CCF71153FACC7B0E98E.dxbc`（native entry731、reflection entry168）。CPU 元数据、单一材质公式、当前场景 GPU A/B 与原整帧图像是独立证据。新增链的当前相机检查已通过，包括各阴影开关和 early PreDepth 主深度传递；状态仍为 partial：原帧颜色、原游戏动态光照/流送、非零 Noise/实例变体、HairT 后段描边颜色，以及更多姿态下的透明遮挡还需对齐。实际结果见[验证记录](../../../ZMD_viewer/Documentation~/Validation.md)。
 
+**后续活跃变体证据：艾尔黛拉。** `M_actor_ardelia_fur_02` 的三帧确实绑定 runtime PS `6c2a09200fc882b9`，对应 native769/ref198、DXBC SHA256 `871A71CA1C5B93F113083FCA06E91AFF1D177CC327B445E0891770AAC5197EE9`。三个实际 CB6 窗口均为 byte3674624/768、相同 SHA；Noise=1、DyeIntensity=.644、Sharpen=1，不能继续套秋栗的零分支。Dye 为独立 t15/s1 的 RGB SampleBias，恢复 UV0 后应用独立 DyeST；关键词 `_CHARACTER_FUR_DYE` 是编译门，所选 reflection 没有额外 `_FurDyeEnable` uniform。层染色后按原 MAD 顺序实现屏幕式融合，再构造暗部底色；A不消费且不改变原alpha。图为 `T_actor_ardelia_fur_01_D`、BC7 sRGB 2048²/12mip。其方向图 t16 也是 BC7 sRGB 512²/10mip，与秋栗 Linear 不同，须保留各自 sidecar，不能按槽名强制颜色空间。
+
+`fur_variant_source_audit.py` 可复跑源选择/窗口/描述符核查：Dye144组、432通道最大误差 `1.19e-7`，Noise TT648组最大 `4.60e-8`，输入纹理值为注入的已解码样本。Noise 不只改变层 hash 流向，也把 TT 按 camera/light 和 `smoothstep(0,.7,1−t14.R)` 向1.15调制；t14.R是毛噪声，不是AO。CPU sin不能作为GPU严格随机oracle。上述为原指令证据与下一批恢复入口；生产 Dye/Noise、真实 BC7 采样、非零实例效果、NormalMap/VFXSpecial 和艾尔黛拉整材质尚未因此完成。
+
+独立候选 `ZMD_viewer/Tests~/EndfieldFurDyeCandidate.hlsl` 保留染色前base与层tint两个操作数，不用已舍入的乘积重建 `1−B`。`EndfieldFurDyeCandidateChecks` 在唯一原工程 D3D11 的208项检查通过：60组原指令颜色、60组禁用关键词/alpha无差，60组原UV最大误差 `1.49e-8`；另28项核对实际Linear/sRGB解码、空间Repeat/线性过滤、最近mip与bias。RGBA32空间过滤以同GPU的Load解码作参考，使用8位定点精度；sRGB解码按微软D3D11.3规范3.2.3.7的编码侧半ULP核对，最大 `.3281` 个8位sRGB码值，不能与线性float误差混为一个数。7.18.16.2明确定点纹理过滤至少达到格式精度，不能要求同理想float32曲线完全一致。采样/解码证据来自合成RGBA32，不是实际BC7字节回放。入口 `HoShader.ZMD.Viewer.Tests.Editor.EndfieldFurDyeCandidateChecks.RunBatch`，默认读取 `TestResults/ArdeliaFurSource/fur-variant-source-audit.json`。该候选尚未接入生产或启用艾尔黛拉。
+
+`prepare_fur_noise_native_slice.py` 已为后续GPU核对准备原hash指令切片：从同一原PS的SHEX byte`0x4C1C..0x4D14`复制8条、248字节，逐字节SHA256 `987327a1c5ac429b7f1b85dc11006932a3205f8f89e2fb33d929f26397b41df2`；微软反汇编与容器离线校验通过。新wrapper只注入layer、flow、cb6并读出jitter/flow，明确 `originalWholeShaderUnchanged=false`，63组job仍是 `gpuExecuted=false`。不能把准备完成当作GPU随机一致、完整原PS或生产Noise恢复完成。
+
 ## Iris / Brow（SURF-050）
 
 实现：`EndfieldEye.hlsl`。Iris 保留 UV 圆盘、视差 Y×.25、两套伪球 normal、RGBA MatCap 交叉混合、原 highlight 与 alpha scattering。Eye 家族不叠通用 GGX；Brow 是 Eye 家族但没有 iris/MatCap/highlight keyword，不是 Overlay，也不强制 alpha clip。
@@ -131,5 +139,7 @@ PS 的 `_GlobalMipBias` 是 `ShaderVariablesGlobal` b1 row26.x 动态输入，�
 眼影/眼白影/影卡继续用上述 Character 材质的专用 passes，由专用 Feature 执行原乘法及 PreDepth，详见 [渲染阶段档案](03-RenderFeatures.md)。toppotential VFX 只有原输入闭包与诊断路径，不能把被禁用对象计作完整 VFX 已还原。
 
 CharacterOutline 是反向 hull、FOV/投影宽度、可选 smooth normal/宽度-Z mask、alpha clip 的普通材质 pass，无须新 Feature；它不等于原内部深度边线或所有屏幕描边。
+
+秋栗 draw100 的原 Outline VS 后蒙皮74条指令已另建 `outline_vertex_oracle.py`，保留 signed atan 多项式、mask之前的带符号最小屏宽、透视深度重投影与jitter移除。候选 `ZMD_viewer/Tests~/EndfieldOutlineGeometry.hlsl` 在唯一工程 D3D11 的33组VS读回中最大误差 `7.45e-9`；其中9组额外核对正投影Y、零mask/jitter、切线手性等边界。carrier/几何法线读回仅证明诊断wrapper不膨胀它们。当前普通Outline尚未接入此候选；真实mask、当前相机GPU矩阵/jitter、绘制调度、PS颜色/光照/四比较阴影和原MV输入仍需分别验收，不能把五个cutpoint的微测当生产描边完成。复现入口为 `HoShader.ZMD.Viewer.Tests.Editor.EndfieldOutlineGeometryChecks.RunBatch`，`ENDFIELD_OUTLINE_VERTEX_FIXTURES` 指向生成的 `outline-vertex-oracle.json`，三个helper文件需一同同步到唯一工程。
 
 Body、Face、Hair 按材质家族选择对应的局部公式。Character 贴图槽以注册表为准，包括 Silk 可选槽 T23、HairBrow 接收槽 T24、Clear Coat 遮罩 T25、服装特效 T26–T27 和毛皮薄壳 T28–T29。历史公式的研究证据保留在归档。
