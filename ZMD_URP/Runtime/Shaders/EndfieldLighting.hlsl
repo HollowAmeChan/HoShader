@@ -339,6 +339,7 @@ half4 EndfieldFragment(EndfieldVaryings input, FRONT_FACE_TYPE facing : FRONT_FA
 {
     UNITY_SETUP_INSTANCE_ID(input);
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+    EndfieldClipOverlayFromSurface();
     EndfieldSurface s = (EndfieldSurface)0;
     s.view = GetWorldSpaceNormalizeViewDir(input.positionWS);
     s.tangent = SafeNormalize(input.tangentWS.xyz);
@@ -560,7 +561,6 @@ half4 EndfieldFragment(EndfieldVaryings input, FRONT_FACE_TYPE facing : FRONT_FA
         color += _EyeHighlightColor.rgb * eyeHighlight + _EyeScatteringColor.rgb * eyeScatter;
         }
     }
-    if (_MaterialType > 4.5h) color = s.albedo;
     if (nativeIllumination) color = EndfieldApplyBoundPunctual(nativePunctual,input.positionWS,color);
     if (_DebugMode > 0.5h && _DebugMode < 1.5h) return half4(s.albedo,1);
     if (_DebugMode > 1.5h && _DebugMode < 2.5h) return half4(s.normal*0.5h+0.5h,1);

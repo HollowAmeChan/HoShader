@@ -103,6 +103,7 @@ namespace HoShader.ZMD.Tests
         static List<Light> priorLights;
         static bool oldAsync;
         static bool globalsCaptured;
+        static bool overlayRoutingOnly;
         static Frame lightsOff;
 
         [MenuItem("HoShader/Endfield/Run material GPU checks")]
@@ -111,9 +112,10 @@ namespace HoShader.ZMD.Tests
             try
             {
                 globalsCaptured = false;
+                overlayRoutingOnly = Environment.GetCommandLineArgs().Contains("--zmd-overlay-routing-only");
                 if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
                     throw new InvalidOperationException("Material checks require a real graphics device; do not pass -nographics.");
-                output = Path.GetFullPath("TestResults/MaterialChecks");
+                output = Path.GetFullPath(overlayRoutingOnly ? "TestResults/OverlayRoutingChecks" : "TestResults/MaterialChecks");
                 Directory.CreateDirectory(output);
                 report = new Report { unity = Application.unityVersion, device = SystemInfo.graphicsDeviceName,
                     api = SystemInfo.graphicsDeviceType.ToString(), colorSpace = QualitySettings.activeColorSpace.ToString() };
@@ -175,7 +177,12 @@ namespace HoShader.ZMD.Tests
             try
             {
                 if (++tick < 0) { EditorApplication.QueuePlayerLoopUpdate(); return; }
-                if (tick == 0) { CommonChecks(); RampChecks(); ClothSpecularChecks(); NativeHairChecks(); NativeEyeChecks(); NativeSkinChecks(); NativeSkinNormalChecks(); NativeSourceFrontBackChecks(); NativeIlluminationChecks(); PrepareAdditional(LightRenderingMode.PerVertex, RenderingMode.Forward); }
+                if (tick == 0)
+                {
+                    OverlayRoutingChecks();
+                    if (overlayRoutingOnly) { FinishMaterialChecks(); return; }
+                    CommonChecks(); RampChecks(); ClothSpecularChecks(); NativeHairChecks(); NativeEyeChecks(); NativeSkinChecks(); NativeSkinNormalChecks(); NativeSourceFrontBackChecks(); NativeIlluminationChecks(); PrepareAdditional(LightRenderingMode.PerVertex, RenderingMode.Forward);
+                }
                 if (tick == 3) { AdditionalCheck("PerVertex"); PrepareAdditional(LightRenderingMode.PerPixel, RenderingMode.Forward); }
                 if (tick == 6) { AdditionalCheck("PerPixel"); PrepareAdditional(LightRenderingMode.PerPixel, RenderingMode.ForwardPlus); }
                 if (tick == 9) { AdditionalCheck("ForwardPlus"); rendererData.renderingMode = RenderingMode.Forward; rendererData.SetDirty(); }
@@ -185,14 +192,19 @@ namespace HoShader.ZMD.Tests
                     AOChecks();
                     FaceChecks();
                     OutlineChecks();
-                    CheckThat("Zero renderer features", report.rendererFeatures == 0, report.rendererFeatures, "exactly 0");
-                    var errors = ShaderUtil.GetShaderMessages(material.shader).Where(m => m.severity.ToString() == "Error").ToArray();
-                    CheckThat("No shader compiler errors", errors.Length == 0, errors.Length, "exactly 0");
-                    Finish(null); return;
+                    FinishMaterialChecks(); return;
                 }
                 EditorApplication.QueuePlayerLoopUpdate();
             }
             catch (Exception e) { Finish(e); }
+        }
+
+        static void FinishMaterialChecks()
+        {
+            CheckThat("Zero renderer features", report.rendererFeatures == 0, report.rendererFeatures, "exactly 0");
+            var errors = ShaderUtil.GetShaderMessages(material.shader).Where(m => m.severity.ToString() == "Error").ToArray();
+            CheckThat("No shader compiler errors", errors.Length == 0, errors.Length, "exactly 0");
+            Finish(null);
         }
 
         static void Reset()
@@ -219,7 +231,7 @@ namespace HoShader.ZMD.Tests
 
         static void CommonChecks()
         {
-            Reset(); material.SetFloat("_MaterialType", 5);
+            Reset();
             material.SetTexture("_BaseMap", Solid(Color.red)); var red = Capture("01-base-red");
             material.SetTexture("_BaseMap", Solid(Color.blue)); var blue = Capture("02-base-blue");
             float baseDifference = Difference(red, blue);
@@ -1544,9 +1556,11 @@ namespace HoShader.ZMD.Tests
             // A flat quad has no projected normal at its silhouette. Use a closed
             // convex mesh and a larger image so a valid, thin inverted hull is
             // observed by the GPU instead of disappearing between sample points.
-            Reset(); material.SetFloat("_MaterialType", 5);
+            Reset();
             material.SetTexture("_BaseMap", Solid(Color.white));
             material.SetColor("_BaseColor", Color.white);
+            material.SetColor("_EmissionColor", Color.white);
+            material.SetFloat("_EmissionStrength", 1);
             material.SetColor("_OutlineColor", Color.red);
             material.SetFloat("_OutlineColorBrightness", 1);
             material.SetFloat("_OutlineColorSaturation", 1);
@@ -1617,6 +1631,41 @@ namespace HoShader.ZMD.Tests
                     "exactly 0 red hull pixels and maximum full-frame RGB channel < 0.005");
             }
             finally { filter.sharedMesh = originalMesh; Reset(); }
+        }
+
+        static void OverlayRoutingChecks()
+        {
+            Reset();
+            material.SetTexture("_BaseMap", Solid(Color.white));
+            material.SetColor("_EmissionColor", Color.white);
+            material.SetFloat("_EmissionStrength", 1);
+            material.SetColor("_OutlineColor", Color.red);
+            material.SetFloat("_OutlineColorBrightness", 1);
+            material.SetFloat("_OutlineColorSaturation", 1);
+            material.SetFloat("_OutlineStrength", 1);
+            material.SetFloat("_OutlineWidth", 2);
+            material.SetFloat("_OutlineAverageNormal", 0);
+            key.enabled = false;
+            var filter = surface.GetComponent<MeshFilter>();
+            var sphere = OutlineSphere();
+            disposable.Add(sphere);
+            filter.sharedMesh = sphere;
+            try
+            {
+                var opaque = Capture("overlay-routing-surface-control", 640);
+                int hullPixels = OutlinePixels(opaque);
+                CheckThat("An ordinary surface and its outline both render", opaque.Luma > .8f && hullPixels > 64,
+                    hullPixels, "center luminance > 0.8 and more than 64 red outline pixels");
+
+                material.SetFloat("_MaterialType", 5);
+                var overlay = Capture("overlay-routing-no-compositor", 640);
+                float overlayMaximum = overlay.fullPixels.Max(p => Mathf.Max(p.r, Mathf.Max(p.g, p.b)));
+                CheckThat("Overlay cannot draw ordinary surface color or outline without a compositor",
+                    overlayMaximum < .005f, overlayMaximum, "maximum full-frame RGB channel < 0.005");
+
+                // Positive composition is covered by EndfieldCapabilityPreviewChecks with real receiver depth and stencil.
+            }
+            finally { filter.sharedMesh = mesh; Reset(); }
         }
 
         static Frame Capture(string name, int resolution = Size)
@@ -1850,7 +1899,7 @@ namespace HoShader.ZMD.Tests
             report.passed = exception == null && report.checks.Count > 0 && report.checks.All(c => c.passed);
             try
             {
-                output = output ?? Path.GetFullPath("TestResults/MaterialChecks"); Directory.CreateDirectory(output);
+                output = output ?? Path.GetFullPath(overlayRoutingOnly ? "TestResults/OverlayRoutingChecks" : "TestResults/MaterialChecks"); Directory.CreateDirectory(output);
                 File.WriteAllText(Path.Combine(output,"material-checks.json"),JsonUtility.ToJson(report,true));
             }
             finally

@@ -74,6 +74,7 @@ EndfieldOutlineVaryings EndfieldOutlineVertex(EndfieldOutlineAttributes input)
 half4 EndfieldOutlineFragment(EndfieldOutlineVaryings input) : SV_Target
 {
     UNITY_SETUP_INSTANCE_ID(input);
+    EndfieldClipOverlayFromSurface();
     #if defined(ENDFIELD_LATE_HAIR_OUTLINE)
     bool nativeAlpha = _LateHairOutlineNativeAlpha > 0.5 && _Surface == 1.0;
     float4 baseSample = nativeAlpha

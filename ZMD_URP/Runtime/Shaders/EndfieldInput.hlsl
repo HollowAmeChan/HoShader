@@ -194,8 +194,15 @@ half3 EndfieldNormalWS(EndfieldVaryings input, float2 uv, float sourceFrontBackF
     half3 b = cross(n, t) * input.tangentWS.w;
     return NormalizeNormalPerPixel(TransformTangentToWorld(EndfieldNormalTS(uv), half3x3(t,b,n)));
 }
+void EndfieldClipOverlayFromSurface()
+{
+    // Overlay geometry contributes through the dedicated composition passes.
+    // Old or unconfigured materials can still have their surface passes enabled.
+    clip(4.5h - _MaterialType);
+}
 void EndfieldClip(float2 uv)
 {
+    EndfieldClipOverlayFromSurface();
     if (_AlphaClip > 0.5h) clip(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uv).a * _BaseColor.a - _Cutoff);
 }
 #endif
