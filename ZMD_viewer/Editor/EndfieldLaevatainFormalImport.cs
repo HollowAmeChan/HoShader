@@ -712,6 +712,8 @@ namespace HoShader.ZMD.Viewer.Editor
             target.SetShaderPassEnabled("DepthNormalsOnly", !disabledPasses.Contains("DepthOnly") && !overlay);
             target.SetShaderPassEnabled("ShadowCaster", !disabledPasses.Contains("ShadowCaster") && !overlay);
             target.SetShaderPassEnabled("CharacterOutline", !disabledPasses.Contains("CharacterOutline") && !overlay);
+            if (EndfieldPreviewDepthState.UseForwardDepthTest(target))
+                mappedProperties.Add(source.name + ":_ZTest Equal -> LEqual for the preview camera without active-depth priming");
             if (HasSourceFloat("_QueueOffset")) consumedFloats.Add("_QueueOffset");
             mappedProperties.Add(source.name + ":serialized custom render queue -> " + state.queue);
 

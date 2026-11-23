@@ -16,6 +16,42 @@ using Object = UnityEngine.Object;
 
 namespace HoShader.ZMD.Viewer.Editor
 {
+    internal static class EndfieldPreviewDepthState
+    {
+        internal static bool UseForwardDepthTest(Material material)
+        {
+            if (material == null || material.shader == null || material.shader.name != "HoShader/Endfield/URP/Character"
+                || material.renderQueue > (int)RenderQueue.GeometryLast || material.GetFloat("_Surface") >= .5f
+                || material.GetFloat("_MaterialType") >= 4.5f || material.GetFloat("_ZWrite") < .5f
+                || material.GetFloat("_ZTest") != (float)CompareFunction.Equal
+                || !material.GetShaderPassEnabled("UniversalForwardOnly") || !material.GetShaderPassEnabled("ForwardLit"))
+                return false;
+
+            // These preview cameras fill active depth during the opaque color
+            // pass. The separate character receiver cannot seed that buffer.
+            material.SetFloat("_ZTest", (float)CompareFunction.LessEqual);
+            return true;
+        }
+
+        [MenuItem("HoShader/Endfield Viewer/Repair registered opaque preview depth")]
+        public static void RepairImportedMaterials()
+        {
+            var folders = new[] { "Assets/EndfieldLocal/Yvonne/Materials", "Assets/EndfieldLocal/Laevatain/Materials" }
+                .Where(AssetDatabase.IsValidFolder).ToArray();
+            if (folders.Length == 0) return;
+
+            var repaired = AssetDatabase.FindAssets("t:Material", folders)
+                .Select(guid => AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath(guid)))
+                .Where(UseForwardDepthTest).ToArray();
+            foreach (var material in repaired)
+            {
+                EditorUtility.SetDirty(material);
+                AssetDatabase.SaveAssetIfDirty(material);
+            }
+            Debug.Log($"ZMD_PREVIEW_DEPTH_REPAIRED {repaired.Length} material(s): {string.Join(", ", repaired.Select(m => m.name))}");
+        }
+    }
+
     /// <summary>
     /// Registers the formal Yvonne body as a material-preview actor in the
     /// existing saved stage. Native capture features remain separate contracts.

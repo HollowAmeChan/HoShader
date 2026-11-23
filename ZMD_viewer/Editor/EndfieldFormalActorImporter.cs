@@ -783,6 +783,8 @@ namespace HoShader.ZMD.Viewer.Editor
                     EndfieldLifengCapturedOverlay.ConfigureOverlayMaterial(target, source.name);
             }
             if (retainLifengHairT) EndfieldLifengCapturedOverlay.ConfigureHairTMaterial(target);
+            if (EndfieldPreviewDepthState.UseForwardDepthTest(target))
+                mappedProperties.Add(source.name + ":_ZTest Equal -> LEqual for the preview camera without active-depth priming");
             mappedProperties.Add(source.name + ":render queue -> " + target.rawRenderQueue);
             report.mappedMaterialProperties = mappedProperties.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
             report.unmappedMaterialMappings = unmappedProperties.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
