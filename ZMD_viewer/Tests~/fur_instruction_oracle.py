@@ -52,7 +52,7 @@ def sat(value: float) -> float:
     return min(1.0, max(0.0, value))
 
 
-def disassemble(path: Path, expected_sha: str) -> list[str]:
+def disassemble(path: Path, expected_sha: str, flags: int = 0) -> list[str]:
     raw = path.read_bytes()
     if sha(raw) != expected_sha:
         raise ValueError(f"Original shader SHA mismatch: {path}")
@@ -62,7 +62,7 @@ def disassemble(path: Path, expected_sha: str) -> list[str]:
                        ctypes.c_char_p, ctypes.POINTER(ctypes.c_void_p)]
     method.restype = ctypes.c_long
     source, blob = ctypes.create_string_buffer(raw), ctypes.c_void_p()
-    result = method(source, len(raw), 0, None, ctypes.byref(blob))
+    result = method(source, len(raw), flags, None, ctypes.byref(blob))
     if result < 0:
         raise RuntimeError(f"D3DDisassemble failed: 0x{result & 0xffffffff:08x}")
     vtable = ctypes.cast(blob, ctypes.POINTER(ctypes.POINTER(ctypes.c_void_p))).contents
@@ -291,6 +291,17 @@ def run_audit(source_root: Path, capture: Path | None):
     displacement = source_slice(vs, "add r5.w, -r4.w, l(1.000000)", "mul r3.yzw, r1.zzzz, r3.yyzw")
     color = source_slice(ps, "mul r4.w, v1.z, cb6[14].w", "mul r3.yzw, r3.yyzw, r6.xxyz")
     cutoff = source_slice(ps, "add r6.w, -cb6[12].z, cb6[12].w", "mad r6.w, cb6[13].w, r8.x, r6.w")
+    # Flag0 rounds printed float literals to six decimal places. Retain the
+    # readable anchors above, but execute the exact original immediate bits.
+    ps_hex = disassemble(source_root / (PS_SHA.upper() + ".dxbc"), PS_SHA, 0x80)
+    vs_hex = disassemble(source_root / (VS_SHA.upper() + ".dxbc"), VS_SHA, 0x80)
+    if len(ps_hex) != len(ps) or len(vs_hex) != len(vs):
+        raise ValueError("Hex-literal and readable disassembly line layouts differ")
+    for selected, exact in [(coverage, ps_hex), (tt, ps_hex), (displacement, vs_hex), (color, ps_hex), (cutoff, ps_hex)]:
+        selected["instructions"] = [line.strip() for line in exact[
+            selected["firstDisassemblyLine"] - 1:selected["lastDisassemblyLine"]]]
+        selected["sha256"] = sha("\n".join(selected["instructions"]).encode())
+        selected["literalEncoding"] = "Original float32 immediate bits; D3DDisassemble PRINT_HEX_LITERALS=0x80"
     errors, count, max_alpha_error, max_uv_error = [], 0, 0.0, 0.0
     for layer in [0, 0.005, 0.01] + [i / 19 for i in range(1, 20)]:
         for noise in [0, 0.2, 0.5, 0.8, 1]:

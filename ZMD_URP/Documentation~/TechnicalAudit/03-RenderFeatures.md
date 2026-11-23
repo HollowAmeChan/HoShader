@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | PIPE-001 `CharacterReceiver` | 当前 Unity-skinned actor owner、geometric oct-normal/metadata、raw depth、DS；供 Overlay 与 role resolve | 单显示actor身份uint256，非捕获五actor registry；私有资源不替代URP GBuffer |
 | PIPE-010 `CharacterOverlay` | eye-white/iris/card 的原乘法、gray alpha、Stencil与PreDepth | 原 full-frame 调度尚未独立复原；当前私有DS及前景depth拒绝是显式集成 |
-| PIPE-020 `CharacterShadow` role | 当前caster→4096×2048 D16 role atlas→原 Gather16/raw opaque G 与独立HairT RG | 原捕获静态矩阵映射；live Unity皮肤变形；非通用动态投影更新 |
+| PIPE-020 `CharacterShadow` role | 当前caster→4096×2048 D16 role atlas→opaque Gather16/raw G、独立HairT RG、Fur原九比较tent直读 | 各消费者的过滤与强度合同分开；原捕获静态矩阵映射，非通用动态投影更新 |
 | PIPE-021 `CharacterShadow` punctual | 当前caster→6144×4096 D16 atlas，两1024²tile→5×5 tent/9 compare→稳定slice3/11 | 原bias/fade/strength；不恢复全部原灯/CSM/ASM/cloud producer |
 | PIPE-022 `StageShadow` | 当前角色剪影→独立depth atlas→真实MenuFloor PCF | 单独 live directional floor adapter，不是原角色atlas或Receiver105等价 |
 | PIPE-030 `GroundContactOcclusion` | 10个活动骨胶囊→原69 Log-SH→105 AB非线性与CapsuleAoColor→地板 | 每胶囊fullscreen替原sphere hull/stencil；仅真实平面floor receiver |
@@ -56,7 +56,7 @@ role使用原Gather16/nonlinear filtering；opaque R在当前forced-scene合同�
 
 ### 秋栗材质顺序与透明薄壳阴影
 
-以下为秋栗 build `20261016_66da2b09`、抓帧 `031607` 的独立合同，不套用上文女管理员的投射排除项。当前 D3D11 场景已验证原材质/源 mip 子链、Role9/Rim8×2 投射计数、两路透明接收、三张 Overlay 和一张 PreDepth。该检查覆盖当前生产路径，不代替原帧像素或逐式阴影 oracle。
+以下为秋栗 build `20261016_66da2b09`、抓帧 `031607` 的独立合同，不套用上文女管理员的投射排除项。当前 D3D11 场景已验证原材质/源 mip 子链、九槽角色/Rim八槽×2投射计数、一张 HairT RG 接收、Fur Forward 直接接收、三张 Overlay 和一张 PreDepth。当前场景与下文逐式核对相互补充，都不代替原帧像素验收。
 
 - `EndfieldAkekuriPassState` 应用源材质 `disabledPasses`，同时处理普通 Pass 名与 LightMode；不触碰专用 Receiver/Atlas。Cloth02 原 Forward PS `3de34f817ea737cb` 没有 discard，而 ShadowCaster `044b75548e7c9fd7` 有裁剪，故 `_ForwardAlphaClip=0` 与源 `_AlphaClip=1` 分开保留。投影阈值为 `.52`，不是默认 `.5`。
 - `EndfieldAkekuriCapturedOverlay` 使用现有普通 Overlay/Receiver Feature。draw94 白眼、95 虹膜在同一 Renderer 内按槽0/1稳定排序，有效队列2900；发影 PreDepth96/乘法97 为2910，全在普通 HairT99（2985）之前。两张眼片使用真实遮罩、gray-as-alpha、Stencil4/20，只有发影开 PreDepth。
@@ -65,7 +65,17 @@ role使用原Gather16/nonlinear filtering；opaque R在当前forced-scene合同�
 
 `EndfieldAkekuriCapturedShadows` 校验并设置 Role9 槽：iris、brow、body、cloth01、face、furBase、cloth02、furShell、hair；两组 Rim 各8槽，仅删除 furShell。`punctualExcludedCasterMaterials` 是材质槽级排除，不能改成整个 Fur Renderer 排除而丢失底面。Cloth02 投影为 `.52` cutout，Fur 壳投影为现有 `sqrt(BaseMap.a×BaseColor.a)` 随机覆盖；源投影 VS 不膨胀薄壳。Rim 灯索引2/5分别使用记录944/945和稳定 slice0/1。
 
-透明 Fur 的原 PS 不消费 opaque `_ScreenSpaceShadowMask`。角色阴影通过现有透明几何 RG 路径按当前 shell 覆盖单独解析；Forward 的两个 Spot 阴影则用载体世界坐标和归一化、VFACE 后的几何法线，直接调用共享 `EndfieldCharacterSpotShadowFilter.hlsl` 的九比较 5×5 tent PCF，不采样同像素背后的 opaque visibility。该共享函数也被 opaque `CharacterShadowUtility` 的重建包装层使用。透明采样的原生深度图集、矩阵、光位置、bias/fade 和 tile 按稳定 slice 在同一相机 RenderGraph pass 发布；有效位仍由现有相机生命周期清理，不能复用上一相机的全局资源。
+透明 Fur 的原 PS 不消费 opaque `_ScreenSpaceShadowMask`。此前借用 HairT 的 Gather16→RG8 角色接收不符合本变体，现由 `EndfieldCharacterFurRoleShadow.hlsl` 在 Forward 直接对原生 D16 图集执行九次硬件比较，重建原 5×5 tent，保留连续 float；Fur 不再进入 HairT RG8 接收集合。这里的“九比较”是过滤 tap 数，与上面的九个角色投射材质槽无关。opaque Gather16 与真正 HairT 的既有 RG 路径保持独立，不能据此宣称 HairT 原过滤也已验收。
+
+Fur 角色核对应原 PS `587dae3af5b76673` 的 t5/s2、反汇编698–724：未膨胀 carrier 世界坐标配合归一化且经过 VFACE 的几何法线，`grazing=1−clamp(dot(N,ray),0,.9)`，先沿 `−ray×grazing×bias.x`、再沿 `N×grazing×bias.y` 偏移。矩阵保留源 Y-mul→X-mad→Z-mad→translation-add 顺序，只取 xyz，不除 w；z 下限 .01，域外返回1。tile.zw 是尺寸。保留捕获 ray，不对 Fur 再归一化；本帧 bias 为 `(.0025589168071746826,.005117833614349365)`，role0 tile 为 `(0,0,.25,.5)`。九次采样的原累加次序、权重与偏移单独恢复，没有 Spot 的 normal-bias×5、距离或边缘 fade。角色 strength 仅应用一次，CP1.z 仍只控制 scene R，不重复作用于角色 G；次级 AutoRim 直接使用同一连续 G。
+
+Forward 的两个 Spot 阴影仍用 carrier 世界坐标和几何法线，调用共享 `EndfieldCharacterSpotShadowFilter.hlsl` 的九比较 5×5 tent PCF，不采样同像素背后的 opaque visibility。Spot 与 Fur role 只共享硬件比较思想，不混用 bias/fade。深度图集、各自矩阵、ray/光位置、bias 和 tile 在同一相机 RenderGraph 发布；普通透明消费全局纹理依赖，相机前后清理 Fur valid/诊断位，不能复用上一相机资源。
+
+`fur_role_tent_oracle.py` 从 SHA256 锁定的原 DXBC 以十六进制 float immediate 执行 bias/矩阵/tent 指令，角色动态索引仅专门化到已核实的 role0；比较指令被截获，由逐 tap basis response 提取权重，不在 CPU 仿造硬件 PCF。21 组输入包括 subtexel、边界、非单位 tile、斜坡 bias、面因子、不除 w 与三个捕获 role0 世界位置。`EndfieldFurRoleShadowChecks` 在唯一原工程 D3D11 将 SV_Depth 图案写入与生产相同的 D16/RawDepth/Point 图集，先核对物理0/1的比较方向和非恒定深度图，再让原 tap 参考与生产函数读取同一纹理；21组 raw/strengthened 最大误差0，若经过 RG8 则最大误差 `.00194545416`。valid=0白值负例通过。这证明所选输入上的算法与真实比较采样一致，不是原 caster 深度字节、完整 PS 或原帧画面等价。
+
+`akekuri-fur-role9-sm5-scene-gpu.log` 的当前原工程检查通过：耳/尾角色开关改变11,001/251,249像素，Rim改变214/3,562像素；Fur专用黑/白接收控制改变15,465/56,706像素，证明新分支参与实际Forward。九比较与旧Gather16连续float对照在耳部29像素存在大于1e-6的差异、最大HDR差 `.008911133`；尾部此机位无差异，不能把零差推广到其它姿态。两处恢复后重复差都为0，所有相机请求后Fur valid和诊断位清零。源薄壳分支及Gather诊断仅为 `_CHARACTER_FUR` 提升至target4.5，其它材质保留原目标；每次实际渲染均检查Shader编译错误，避免输出调色后的紫色错误材质漏过颜色阈值。结果另存 `ears/tail-role9-filter-contract.json`。
+
+复现：运行 `ZMD_viewer/Tests~/fur_role_tent_oracle.py --capture <031607原目录>`；将生成清单设为 `ENDFIELD_FUR_ROLE_FIXTURES`。同步两份 `EndfieldFurRoleShadowChecks` helper 后，在唯一工程D3D11执行 `HoShader.ZMD.Viewer.Tests.Editor.EndfieldFurRoleShadowChecks.RunSceneBatch`，串行检查硬件核与已保存场景；`RunBatch`只检查硬件核。
 
 源窗口为 `deduped/f599c23e.buf`：Globals byte66048/3328、LightData21760/33024、ShadowData151040/6400、实例矩阵131328/64；Rim 96字节记录在 `deduped/73106706.buf` 的268736/268832。安装器逐窗校验 SHA256。`akekuri-depth-transport-controls-gpu.log` 的原工程检查通过：耳/尾 Role 开关改变11,061/251,248像素，Rim 改变214/3,557像素，全部恢复后两处重复差均为0；源32²子链/128²改变29,313像素；Cloth02 Forward gate改变1,391像素；三张 Overlay 改变1,455像素。
 

@@ -60,6 +60,7 @@
 | R13 `_EndfieldScreenRimTexture` | External input API (optional adapter) | RGB generic extra screen rim; not source-native Rim occlusion master switch | [FeatureIntegration](FeatureIntegration.md) |
 | R14 `_EndfieldHairShadowTexture` | External input API (optional adapter) | R generic face hair-shadow adapter | [FeatureIntegration](FeatureIntegration.md) |
 | R15 `_EndfieldGITexture` | External input API (optional adapter) | RGB generic external GI adapter | [FeatureIntegration](FeatureIntegration.md) |
+| R16 `_EndfieldFurRoleDepthAtlas` | EndfieldCharacterShadowRendererFeature / current camera role0 casters | D16 raw atlas; Fur Forward performs original nine hardware comparisons and keeps continuous strengthened role G. Independent of HairT RG8, camera-valid only. | [03-RenderFeatures](TechnicalAudit/03-RenderFeatures.md) |
 
 ## 当前已登记的原始 Texture 库存
 

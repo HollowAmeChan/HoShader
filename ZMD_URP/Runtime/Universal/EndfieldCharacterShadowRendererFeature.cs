@@ -12,6 +12,7 @@ namespace HoShader.ZMDURP.Universal
     public sealed class EndfieldCharacterShadowProduct : ContextItem
     {
         public TextureHandle RoleAtlas { get; internal set; }
+        public TextureHandle RoleDepthAtlas { get; internal set; }
         public TextureHandle RoleMask { get; internal set; }
         public TextureHandle HairTMask { get; internal set; }
         public TextureHandle PunctualVisibility { get; internal set; }
@@ -20,7 +21,7 @@ namespace HoShader.ZMDURP.Universal
         public int CameraInstanceId { get; internal set; }
         public int ShadowedLightCount { get; internal set; }
         public override void Reset()
-        { RoleAtlas=RoleMask=HairTMask=PunctualVisibility=PunctualAtlas=PunctualDepthAtlas=TextureHandle.nullHandle;CameraInstanceId=ShadowedLightCount=0; }
+        { RoleAtlas=RoleDepthAtlas=RoleMask=HairTMask=PunctualVisibility=PunctualAtlas=PunctualDepthAtlas=TextureHandle.nullHandle;CameraInstanceId=ShadowedLightCount=0; }
     }
 
     public sealed class EndfieldCharacterShadowRendererFeature : ScriptableRendererFeature
@@ -106,6 +107,8 @@ namespace HoShader.ZMDURP.Universal
                     {
                         context.cmd.SetGlobalFloat(EndfieldExternalInputs.NativeShadowMaskValid,0);
                         context.cmd.SetGlobalFloat(EndfieldExternalInputs.HairTShadowInputsValid,0);
+                        context.cmd.SetGlobalFloat("_EndfieldFurRoleShadowValid",0);
+                        context.cmd.SetGlobalFloat("_EndfieldFurLegacyRoleForDiagnostics",0);
                         context.cmd.SetGlobalVector(EndfieldExternalInputs.PunctualResources,Vector4.zero);
                         context.cmd.SetGlobalVector("_EndfieldPunctualDepthZBufferParams",Vector4.zero);
                         context.cmd.SetGlobalVector("_EndfieldPunctualScreenParams",Vector4.zero);
@@ -130,7 +133,7 @@ namespace HoShader.ZMDURP.Universal
             }
             sealed class HairData
             {
-                public EndfieldCharacterShadow.Frame frame;public TextureHandle rawRole,atlas;
+                public EndfieldCharacterShadow.Frame frame;public TextureHandle rawRole,atlas,depthAtlas;
                 public Material utility;public int width,height;
             }
             sealed class PunctualData
@@ -208,8 +211,8 @@ namespace HoShader.ZMDURP.Universal
                             d.owner.LastStatus=d.frame.source.LastStatus="Recorded original Gather16 raw role resolve from current animated caster and shared native-layout receiver attachments.";
                         });
                     }
-                    product.RoleAtlas=roleAtlas;product.RoleMask=mask;
-                    product.HairTMask=RecordHairT(graph,frame,mask,roleAtlas,receivers.DepthStencil,width,height);
+                    product.RoleAtlas=roleAtlas;product.RoleDepthAtlas=roleDepth;product.RoleMask=mask;
+                    product.HairTMask=RecordHairT(graph,frame,mask,roleAtlas,roleDepth,receivers.DepthStencil,width,height);
                 }
                 if(frame.punctualLights.Length>0)
                 {
@@ -418,14 +421,16 @@ namespace HoShader.ZMDURP.Universal
                 }
                 return atlas;
             }
-            TextureHandle RecordHairT(RenderGraph graph,EndfieldCharacterShadow.Frame frame,TextureHandle rawRole,TextureHandle atlas,TextureHandle depthStencil,int width,int height)
+            TextureHandle RecordHairT(RenderGraph graph,EndfieldCharacterShadow.Frame frame,TextureHandle rawRole,TextureHandle atlas,TextureHandle depthAtlas,TextureHandle depthStencil,int width,int height)
             {
                 var target=graph.CreateTexture(new TextureDesc(width,height){name="Endfield current HairT strengthened role RG",format=GraphicsFormat.R8G8_UNorm,
                     filterMode=FilterMode.Point,clearBuffer=false,msaaSamples=MSAASamples.None});
                 using(var builder=graph.AddRasterRenderPass<HairData>("Endfield HairT independent role resolve at current geometry",out var data))
                 {
-                    data.frame=frame;data.rawRole=rawRole;data.atlas=atlas;data.utility=owner.utility;data.width=width;data.height=height;
+                    data.frame=frame;data.rawRole=rawRole;data.atlas=atlas;data.depthAtlas=depthAtlas;data.utility=owner.utility;data.width=width;data.height=height;
                     builder.UseTexture(rawRole,AccessFlags.Read);builder.UseTexture(atlas,AccessFlags.Read);builder.SetRenderAttachment(target,0,AccessFlags.Write);
+                    builder.UseTexture(depthAtlas,AccessFlags.Read);
+                    builder.SetGlobalTextureAfterPass(depthAtlas,Shader.PropertyToID("_EndfieldFurRoleDepthAtlas"));
                     builder.SetRenderAttachmentDepth(depthStencil,AccessFlags.Read);builder.SetGlobalTextureAfterPass(target,EndfieldExternalInputs.HairTShadowInputs);
                     builder.AllowPassCulling(false);builder.AllowGlobalStateModification(true);
                     builder.SetRenderFunc((HairData d,RasterGraphContext context)=>
@@ -439,6 +444,15 @@ namespace HoShader.ZMDURP.Universal
                         context.cmd.SetGlobalVector("_EndfieldCharacterRoleAtlasInfo",d.frame.roleAtlasInfo);
                         context.cmd.SetGlobalVector("_EndfieldCharacterRoleTile",new Vector4(d.frame.roleViewport.x/d.frame.roleAtlasWidth,d.frame.roleViewport.y/d.frame.roleAtlasHeight,
                             d.frame.roleViewport.width/d.frame.roleAtlasWidth,d.frame.roleViewport.height/d.frame.roleAtlasHeight));
+                        context.cmd.SetGlobalMatrix("_EndfieldFurRoleWorldToShadow",d.frame.worldToShadow);
+                        context.cmd.SetGlobalVector("_EndfieldFurRoleLightRay",new Vector4(d.frame.furRoleLightRay.x,d.frame.furRoleLightRay.y,d.frame.furRoleLightRay.z,0));
+                        context.cmd.SetGlobalVector("_EndfieldFurRoleBias",d.frame.roleBias);
+                        context.cmd.SetGlobalVector("_EndfieldFurRoleAtlasInfo",d.frame.roleAtlasInfo);
+                        context.cmd.SetGlobalVector("_EndfieldFurRoleTile",new Vector4(d.frame.roleViewport.x/d.frame.roleAtlasWidth,d.frame.roleViewport.y/d.frame.roleAtlasHeight,
+                            d.frame.roleViewport.width/d.frame.roleAtlasWidth,d.frame.roleViewport.height/d.frame.roleAtlasHeight));
+                        context.cmd.SetGlobalFloat("_EndfieldFurRoleStrength",d.frame.strength);
+                        context.cmd.SetGlobalFloat("_EndfieldFurLegacyRoleForDiagnostics",Mathf.Clamp(d.frame.source.furRoleFilterForDiagnostics,0,3));
+                        context.cmd.SetGlobalFloat("_EndfieldFurRoleShadowValid",1);
                         foreach(var draw in d.frame.hairTDraws)context.cmd.DrawRenderer(draw.renderer,draw.material,draw.submesh,draw.hairTPass);
                         context.cmd.SetGlobalFloat(EndfieldExternalInputs.HairTShadowInputsValid,1);
                         d.frame.source.LastHairTReceiverDrawCount=d.frame.hairTDraws.Length;

@@ -16,6 +16,8 @@ namespace HoShader.ZMDURP.Universal
         public EndfieldPunctualPublisher punctualPublisher;
         public bool enableRoleShadows = true;
         public bool enablePunctualShadows = true;
+        // 0 source Role9, 1 legacy Gather16, 2 black, 3 white. Never serialized.
+        [NonSerialized] public int furRoleFilterForDiagnostics;
         [Tooltip("Diagnostic A/B only. Default all original caster-enabled materials; no visor-name special case.")]
         public bool excludeConfiguredCastersForDiagnostics;
         public Renderer[] diagnosticExcludedCasters = Array.Empty<Renderer>();
@@ -89,7 +91,7 @@ namespace HoShader.ZMDURP.Universal
             public EndfieldCharacterShadow source;
             public Draw[] draws, hairTDraws,punctualDraws;
             public Matrix4x4 worldToShadow, roleGpuVP;
-            public Vector3 roleLightRay;
+            public Vector3 roleLightRay, furRoleLightRay;
             public Vector2 roleBias;
             public Vector4 roleAtlasInfo;
             public Rect roleViewport;
@@ -128,9 +130,9 @@ namespace HoShader.ZMDURP.Universal
                     var draw = new Draw {renderer=renderer, material=material, submesh=Mathf.Min(slot,renderer.sharedMesh.subMeshCount-1),
                         casterPass=casterPass, hairTPass=hairTPass};
                     bool hairFamily = material.GetFloat("_MaterialType") > 2.5f && material.GetFloat("_MaterialType") < 3.5f;
-                    bool furShell = material.IsKeywordEnabled("_CHARACTER_FUR") && material.HasProperty("_UseCharacterFur")
-                        && material.GetFloat("_UseCharacterFur") > .5f;
-                    if ((hairFamily || furShell) && material.GetFloat("_Surface") > .5f && hairTPass >= 0) hairT.Add(draw);
+                    // Fur resolves the original Role9 continuously in Forward,
+                    // rather than writing an opaque-filter result through RG8.
+                    if (hairFamily && material.GetFloat("_Surface") > .5f && hairTPass >= 0) hairT.Add(draw);
                     if (casterPass < 0 || !material.GetShaderPassEnabled("ShadowCaster") || !material.GetShaderPassEnabled("SHADOWCASTER")
                         || excludedMaterials.Contains(material)
                         || excludeConfiguredCastersForDiagnostics && excluded.Contains(renderer)) continue;
@@ -146,6 +148,7 @@ namespace HoShader.ZMDURP.Universal
             for (int column=0; column<4; column++) Put(shadow,128+column,worldToShadow.GetColumn(column));
             Vector3 ray = capturedSourceToWorld.MultiplyVector(Row(shadow,203));
             if (!Finite(ray) || ray.sqrMagnitude < 1e-8f) { reason = "Captured role light direction is invalid."; return false; }
+            Vector3 furRoleRay = ray; // Original Fur uses the captured ray without a second normalization.
             ray.Normalize(); Put(shadow,203,new Vector4(ray.x,ray.y,ray.z,0));
             // The shared receiver writer allocates exactly one displayed role,
             // owner packed=256. This is a current registry, not the capture's
@@ -193,7 +196,7 @@ namespace HoShader.ZMDURP.Universal
             var roleExcluded = new HashSet<Renderer>(roleExcludedCasters ?? Array.Empty<Renderer>());
             var roleDraws = draws.FindAll(draw => !roleExcluded.Contains(draw.renderer));
             frame = new Frame {source=this,draws=roleDraws.ToArray(),hairTDraws=hairT.ToArray(),worldToShadow=worldToShadow,
-                roleGpuVP=clipFromShadow*worldToShadow,roleLightRay=ray,roleBias=new Vector2(shadow[188*4],shadow[188*4+1]),
+                roleGpuVP=clipFromShadow*worldToShadow,roleLightRay=ray,furRoleLightRay=furRoleRay,roleBias=new Vector2(shadow[188*4],shadow[188*4+1]),
                 roleAtlasInfo=atlasInfo,roleAtlasWidth=atlasWidth,roleAtlasHeight=atlasHeight,
                 roleViewport=new Rect(tile.x*atlasWidth,tile.y*atlasHeight,tile.z*atlasWidth,tile.w*atlasHeight),
                 strength=shadow[34*4], transformConstants=transform,globalConstants=global,shadowConstants=shadow,punctualLights=lights,

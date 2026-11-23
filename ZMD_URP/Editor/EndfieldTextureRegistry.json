@@ -926,6 +926,13 @@
       "producer": "External input API (optional adapter)",
       "channels": "RGB generic external GI adapter",
       "evidence": "FeatureIntegration.md"
+    },
+    {
+      "id": "R16",
+      "property": "_EndfieldFurRoleDepthAtlas",
+      "producer": "EndfieldCharacterShadowRendererFeature / current camera role0 casters",
+      "channels": "D16 raw atlas; Fur Forward performs original nine hardware comparisons and keeps continuous strengthened role G. Independent of HairT RG8, camera-valid only.",
+      "evidence": "TechnicalAudit/03-RenderFeatures.md"
     }
   ],
   "shaders": [

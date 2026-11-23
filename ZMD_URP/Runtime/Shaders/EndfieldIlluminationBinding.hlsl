@@ -7,6 +7,7 @@
 #include "EndfieldNativeMainComposition.hlsl"
 #if defined(_CHARACTER_FUR)
 #include "EndfieldCharacterSpotShadowFilter.hlsl"
+#include "EndfieldCharacterFurRoleShadow.hlsl"
 float4x4 _EndfieldTransparentSpotWorldToShadow[ENDFIELD_MAX_PUNCTUAL_LIGHTS];
 float4 _EndfieldTransparentSpotPositionBias[ENDFIELD_MAX_PUNCTUAL_LIGHTS];
 float4 _EndfieldTransparentSpotBiasFade[ENDFIELD_MAX_PUNCTUAL_LIGHTS];
@@ -86,6 +87,11 @@ float3 EndfieldEvaluateBoundSecondarySpecular(EndfieldSurface s,EndfieldVaryings
     float eligibility=screenShadowG;
     if(transparentGeometryShadow)
     {
+        #if defined(_CHARACTER_FUR)
+        // The caller supplies the continuous, geometry-local original Role9.
+        // Never replace it with the opaque/HairT RG8 screen product.
+        eligibility=screenShadowG;
+        #else
         // The full HairT resolve already supplies source _3703 as its G.
         // Retain the legacy independent role-atlas endpoint when no full
         // HairT producer exists. Neither route aliases opaque raw screen G.
@@ -95,6 +101,7 @@ float3 EndfieldEvaluateBoundSecondarySpecular(EndfieldSurface s,EndfieldVaryings
             if(_EndfieldSecondaryCharacterShadowValid<0.5)return color;
             eligibility=SAMPLE_TEXTURE2D_X(_EndfieldSecondaryCharacterShadow,sampler_LinearClamp,screenUV).r;
         }
+        #endif
     }
     else if(hair&&_EndfieldPunctualResources.y<0.5)return color;
     float3 rimDirection=EndfieldSecondaryAutoRimDirection(cp.cp9.xy,cp.cp15.w,
@@ -159,6 +166,14 @@ EndfieldIlluminationResult EndfieldEvaluateNativeMain(EndfieldSurface s,
     float castShadow = EndfieldResolveIlluminationCastShadow(cp,scene,screenMask.r);
     if (transparentGeometryShadow)
     {
+        #if defined(_CHARACTER_FUR)
+        if (forcedScene)
+        {
+            screenMask.r=mad(scene.directionalShadowStrength,_EndfieldForcedSceneShadow.y-1.0,1.0);
+            castShadow=lerp(screenMask.r,1.0,cp.cp1.z);
+        }
+        screenMask.g=EndfieldFurRoleStrengthened(input.positionWS,s.geometricNormal,uint2(input.positionCS.xy));
+        #else
         if (_EndfieldHairTShadowInputsValid > 0.5)
         {
             // Original HairT 1502-1504: unlike opaque RG, BOTH resolved
@@ -186,6 +201,7 @@ EndfieldIlluminationResult EndfieldEvaluateNativeMain(EndfieldSurface s,
         }
         // Otherwise retain the declared URP scene/no-role-shadow adapter.
         // Missing original atlases are not evidence of native equivalence.
+        #endif
     }
     float3 cameraBackward = UNITY_MATRIX_V[2].xyz;
     float3 diffuseNormal = s.diffuseNormal;

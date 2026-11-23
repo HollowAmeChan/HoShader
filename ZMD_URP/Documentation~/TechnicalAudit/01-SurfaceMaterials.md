@@ -114,6 +114,8 @@ PS 的 `_GlobalMipBias` 是 `ShaderVariablesGlobal` b1 row26.x 动态输入，�
 
 另以 `EndfieldFurSamplingProbe` 在原工程 D3D11 直接调用生产方向图/噪声图采样函数，11项 mip 哨兵和空间色块检查通过，最大误差为零：角色 profile 优先于相机 native override，随后才回落 URP bias；正/负偏移不重复叠加；小数 LOD 选择单一最近 mip；越界 UV 按 Repeat 且在接缝线性插值。测试故意把纹理对象设为 Trilinear/Clamp 或 Point/Clamp，确认生产显式 sampler 不依赖这些对象设置。原 reflection168 的 `s_linear_repeat_sampler` binding=`0x0001ff03`、info=`0x00010001`，对应本变体的 VS s0/PS s1；实际纹理读取仍为原 SampleLevel(0)/SampleBias。`TestResults/AkekuriFurNative/fur-sampling-gpu.json` 记录逐项值。这补足采样语义检查，不证明合成哨兵与游戏 BC7 像素或流送内容相同。
 
+毛壳角色阴影另按原 PS t5/s2 恢复为九比较 5×5 tent，直接在 Forward 读取当前 D16，撤掉原来借用的 Gather16→HairT RG8；保留连续角色 G 给主光和 AutoRim。它不新增材质贴图槽，也不改变 T28/T29 的颜色空间或 mip。原 DXBC tap 参考与生产函数在同一实际 D16 图上的21组 D3D11对照最大误差0；仅表示这些角色核输入通过，完整原帧尚未验收。bias、几何法线、strength、相机生命周期与复现工具见[渲染阶段档案](03-RenderFeatures.md#秋栗材质顺序与透明薄壳阴影)。
+
 `EndfieldAkekuriCapturedLighting` 还保留 CP0–16、原方向光 globals、共享 BC6H cube 和 7 个有效局部灯，NPR kinds 为 `0/0/3/0/1/3/4`。灯的 binning 并集只有 `0x7f`，后续缓存记录不参与本帧。实例矩阵的原 4° 旋转与 `(-300,300,-300)` 平移保留在 `actor.localToWorld × diag(-1,1,-1) × draw.inverse` 中；各 Renderer 的骨骼参考帧单独设置，不能把耳尾 Fur 的 Spine 参考骨改成 Head_Local。影卡合成、九槽角色投影、两组各八槽 Rim 投影，以及透明毛壳自己的几何阴影解析见[渲染阶段档案](03-RenderFeatures.md#秋栗材质顺序与透明薄壳阴影)。
 
 本机源证据：`D:/ZMD_unpack/work/perlica_lifeng_akekuri_capture_comparison.json` 及 `D:/ZMD_unpack/output/endfield/builds/20261016_66da2b09/work/shader_inline_recovery_v1/HGRP_CharacterNPR/0BCE34C4E2053E6AF71B348647C3129946CCC2FDFD254CCF71153FACC7B0E98E.dxbc`（native entry731、reflection entry168）。CPU 元数据、单一材质公式、当前场景 GPU A/B 与原整帧图像是独立证据。新增链的当前相机检查已通过，包括各阴影开关和 early PreDepth 主深度传递；状态仍为 partial：原帧颜色、原游戏动态光照/流送、非零 Noise/实例变体、HairT 后段描边颜色，以及更多姿态下的透明遮挡还需对齐。实际结果见[验证记录](../../../ZMD_viewer/Documentation~/Validation.md)。

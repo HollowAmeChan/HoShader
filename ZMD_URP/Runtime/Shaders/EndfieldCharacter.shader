@@ -213,6 +213,9 @@ Shader "HoShader/Endfield/URP/Character"
             #pragma shader_feature_local_fragment _HIGHLIGHT_MAP
             #pragma shader_feature_local_fragment _SILK_STOCKINGS
             #pragma shader_feature_local _CHARACTER_FUR
+            // Fur's original SM5 path and its Gather diagnostic need more than
+            // ps_4_0. Do not raise the target of unrelated material variants.
+            #pragma target 4.5 _CHARACTER_FUR
             #pragma shader_feature_local_fragment _CHARACTER_VFX_SPECIAL
             #pragma shader_feature_local_fragment _CLEARCOAT
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
@@ -299,7 +302,6 @@ Shader "HoShader/Endfield/URP/Character"
             #pragma target 4.5
             #pragma vertex EndfieldVertex
             #pragma fragment EndfieldCharacterHairTShadowFragment
-            #pragma shader_feature_local _CHARACTER_FUR
             #include "EndfieldCharacterHairTShadow.hlsl"
             ENDHLSL
         }

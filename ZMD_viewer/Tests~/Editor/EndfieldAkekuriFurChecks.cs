@@ -87,6 +87,10 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                 Need(SystemInfo.graphicsDeviceType == GraphicsDeviceType.Direct3D11, "Run the saved Viewer scene on D3D11.");
                 ShaderUtil.allowAsyncCompilation = false;
                 Directory.CreateDirectory(Output);
+                var forward = AssetDatabase.LoadAssetAtPath<Material>("Assets/EndfieldLocal/Akekuri/Materials/M_actor_karin_fur_01.mat");
+                Need(forward != null, "The saved Fur material is unavailable.");
+                ShaderUtil.CompilePass(forward,forward.FindPass("ForwardLit"),true);
+                CheckShaderErrors(forward.shader);
                 if (!useOpenedScene) EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
                 var viewer = Object.FindFirstObjectByType<EndfieldViewerController>(FindObjectsInactive.Include);
                 if (viewer.document != null) viewer.document.enabled = false;
@@ -427,7 +431,17 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
             }
         }
 
-        static (int role, int punctual) Compare(Camera camera, SkinnedMeshRenderer renderer, Material[] original, Material control,
+        [Serializable] sealed class FurRoleFilterReport
+        {
+            public string view;
+            public int roleChangedPixels, punctualChangedPixels, legacyFilterChangedPixels, repeatChangedPixels;
+            public int blackWhiteControlChangedPixels, currentWhiteChangedPixels;
+            public float legacyFilterMaxHDRDelta;
+            public bool cameraGlobalsCleared;
+            public string scope = "Current saved Viewer scene, original nine-comparison role filter versus legacy Gather16 in continuous float; the legacy control deliberately does not reproduce the removed RG8 quantization. Not original-frame image parity.";
+        }
+
+        static (int role, int punctual, int filter) Compare(Camera camera, SkinnedMeshRenderer renderer, Material[] original, Material control,
             Bounds bounds, Vector3 direction, string view)
         {
             const float fov = 30f;
@@ -440,12 +454,21 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
             var shadow = camera.GetComponent<EndfieldCharacterShadow>();
             Need(shadow != null && shadow.LastRoleMaskValid && shadow.LastPunctualVisibilityValid
                 && shadow.LastRoleCasterDrawCount == 9 && shadow.LastPunctualCasterDrawCount == 16
-                && shadow.LastResolvedLights == 2 && shadow.LastHairTReceiverDrawCount == 2,
+                && shadow.LastResolvedLights == 2 && shadow.LastHairTReceiverDrawCount == 1,
                 "The source role/Rim caster and transparent receiver counts did not publish: " + shadow?.LastStatus);
             Debug.Log($"ZMD_AKEKURI_NATIVE_SHADOWS {view} role={shadow.LastRoleCasterDrawCount} punctual={shadow.LastPunctualCasterDrawCount} lights={shadow.LastResolvedLights} transparent={shadow.LastHairTReceiverDrawCount}");
-            int roleChanged, punctualChanged;
+            int roleChanged, punctualChanged, filterChanged;
             try
             {
+                shadow.furRoleFilterForDiagnostics = 1;
+                Color[] legacy = Render(camera, view + "-role-legacy-gather16-float.png");
+                shadow.furRoleFilterForDiagnostics = 2;
+                Color[] black = Render(camera, view + "-role-forced-black-control.png");
+                shadow.furRoleFilterForDiagnostics = 3;
+                Color[] white = Render(camera, view + "-role-forced-white-control.png");
+                int blackWhiteChanged = Changes(black,white), currentWhiteChanged = Changes(on,white);
+                Need(blackWhiteChanged > 0,"The actual Fur Forward did not consume the black/white role visibility positive control.");
+                shadow.furRoleFilterForDiagnostics = 0;
                 shadow.enableRoleShadows = false;
                 Color[] roleOff = Render(camera, view + "-role-shadow-off.png");
                 Need(!shadow.LastRoleMaskValid && shadow.LastRoleCasterDrawCount == 0,
@@ -458,10 +481,23 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                 Color[] repeated = Render(camera, view + "-all-shadows-repeat.png");
                 roleChanged = Changes(on, roleOff); punctualChanged = Changes(on, punctualOff);
                 int repeatedChanged = Changes(on, repeated);
-                Debug.Log($"ZMD_AKEKURI_SHADOW_AB {view} role={roleChanged} Rim={punctualChanged} repeat={repeatedChanged}");
+                filterChanged = 0; float filterMax = 0;
+                for (int i = 0; i < on.Length; i++)
+                {
+                    float delta = Mathf.Max(Mathf.Abs(on[i].r - legacy[i].r), Mathf.Abs(on[i].g - legacy[i].g), Mathf.Abs(on[i].b - legacy[i].b));
+                    filterMax = Mathf.Max(filterMax, delta);
+                    if (delta > 1e-6f) filterChanged++;
+                }
+                File.WriteAllText(Path.Combine(Output, view + "-role9-filter-contract.json"), JsonUtility.ToJson(new FurRoleFilterReport {
+                    view = view, roleChangedPixels = roleChanged, punctualChangedPixels = punctualChanged,
+                    legacyFilterChangedPixels = filterChanged, legacyFilterMaxHDRDelta = filterMax,
+                    blackWhiteControlChangedPixels = blackWhiteChanged, currentWhiteChangedPixels = currentWhiteChanged,
+                    repeatChangedPixels = repeatedChanged, cameraGlobalsCleared = true
+                }, true));
+                Debug.Log($"ZMD_AKEKURI_SHADOW_AB {view} role={roleChanged} Rim={punctualChanged} Role9vsGather16={filterChanged} maxHDR={filterMax:R} blackWhite={blackWhiteChanged} currentWhite={currentWhiteChanged} repeat={repeatedChanged}");
                 Need(repeatedChanged == 0, "Restoring the original shadow switches did not reproduce the same HDR pixels.");
             }
-            finally { shadow.enableRoleShadows = shadow.enablePunctualShadows = true; }
+            finally { shadow.enableRoleShadows = shadow.enablePunctualShadows = true; shadow.furRoleFilterForDiagnostics = 0; }
             Color[] off;
             using (new ShadowMaterialReferenceScope(camera, original[1], control))
             {
@@ -476,7 +512,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
             }
             Debug.Log($"ZMD_AKEKURI_FUR_VIEW {view} changedPixels={changed}/{on.Length}");
             Need(changed >= 100, "The saved fur branch did not visibly change " + view + ".");
-            return (roleChanged, punctualChanged);
+            return (roleChanged, punctualChanged, filterChanged);
 
             static int Changes(Color[] a, Color[] b) => a.Where((value, index) =>
                 Mathf.Max(Mathf.Abs(value.r - b[index].r), Mathf.Abs(value.g - b[index].g), Mathf.Abs(value.b - b[index].b)) > .003f).Count();
@@ -646,6 +682,10 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
             {
                 target.Create();
                 RenderPipeline.SubmitRenderRequest(camera, new UniversalRenderPipeline.SingleCameraRequest { destination = target });
+                CheckShaderErrors(Shader.Find("HoShader/Endfield/URP/Character"));
+                Need(Shader.GetGlobalFloat("_EndfieldFurRoleShadowValid") == 0
+                    && Shader.GetGlobalFloat("_EndfieldFurLegacyRoleForDiagnostics") == 0,
+                    "Fur role resources leaked beyond the current camera in " + path);
                 RenderTexture.active = target;
                 image.ReadPixels(new Rect(0, 0, Width, Height), 0, 0);
                 image.Apply();
@@ -678,6 +718,13 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
         static void Need(bool enabled, string message)
         {
             if (!enabled) throw new InvalidDataException(message);
+        }
+        static void CheckShaderErrors(Shader shader)
+        {
+            Need(shader != null,"Character shader is unavailable.");
+            var errors = ShaderUtil.GetShaderMessages(shader).Where(message => message.severity.ToString() == "Error")
+                .Select(message => message.file + ":" + message.line + ": " + message.message).ToArray();
+            Need(errors.Length == 0,"Character shader compilation failed: " + string.Join("\n",errors));
         }
     }
 }
