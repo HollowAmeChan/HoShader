@@ -38,6 +38,7 @@ CBUFFER_START(UnityPerMaterial)
     float _FurDirMapEnable, _FurLengthIntensity, _FurGravityStrength, _FurFlowBaseStrength;
     float _FurCutoffStart, _FurCutoffEnd, _FurEdgeFade, _FurAO, _FurTTIntensity;
     float _FurSharpen, _FurColorEnable;
+    float _HairNativeDepthEquality;
     float4 _FurColor;
     float4 _HairLineMap_ST;
     float4 _HairStrokeMap_ST;

@@ -161,6 +161,7 @@ Shader "HoShader/Endfield/URP/Character"
         _OutlineColorBrightness("Outline Color Brightness", Range(0,1)) = 0.5
         _OutlineColorSaturation("Outline Color Saturation", Range(0,2)) = 1.5
         [HideInInspector] _LateHairOutlineNativeAlpha("Captured HairT Outline Alpha", Float) = 0
+        [HideInInspector] _HairNativeDepthEquality("Captured Opaque Hair Receiver Equality", Float) = 0
         _ExternalSelfShadow("External Self Shadow Weight", Range(0,1)) = 0
         _ExternalScreenRim("External Screen Rim Weight", Range(0,3)) = 0
         _ExternalHairShadow("External Hair Shadow Weight", Range(0,1)) = 0

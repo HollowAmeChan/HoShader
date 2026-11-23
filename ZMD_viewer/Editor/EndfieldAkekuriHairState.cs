@@ -28,13 +28,16 @@ namespace HoShader.ZMD.Viewer.Editor
             material.SetFloat("_RenderStateMode", 1);
             material.SetFloat("_ZWrite", 1);
             material.SetFloat("_ZTest", (float)(transparent ? CompareFunction.Less : CompareFunction.LessEqual));
+            // The original opaque material is Equal (3), not LEqual (4).
+            // Its selected PreGB holes must survive the ordinary-forward adapter.
+            material.SetFloat("_HairNativeDepthEquality", !transparent && material.GetFloat("_NativeIllumination") > .5f ? 1 : 0);
             material.SetShaderPassEnabled("ForwardLit", true);
             material.SetShaderPassEnabled("UniversalForwardOnly", true);
             material.SetShaderPassEnabled("ShadowCaster", !transparent);
             material.SetShaderPassEnabled("DepthOnly", !transparent);
             material.SetShaderPassEnabled("DepthNormalsOnly", !transparent);
-            // Keep the ordinary preview outline until the camera publishes the
-            // ordered late HairT outline together with the eye and hair overlays.
+            // Keep the ordinary preview outline until the captured HairT
+            // outline's own color, lighting and stencil variant is recovered.
             return true;
         }
 

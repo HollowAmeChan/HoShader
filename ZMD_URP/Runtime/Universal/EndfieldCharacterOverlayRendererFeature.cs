@@ -83,6 +83,7 @@ namespace HoShader.ZMDURP.Universal
             public Vector4 cameraPosition,cameraBackward;
             public int camera,frame,priorDraws,priorIrisDraws,lateHairDraws;
             public bool late;
+            public int depthBridgeDraws;
         }
         sealed class OverlayPass : ScriptableRenderPass
         {
@@ -98,6 +99,7 @@ namespace HoShader.ZMDURP.Universal
                 var cameraData=frameData.Get<UniversalCameraData>(); var resources=frameData.Get<UniversalResourceData>();
                 var camera=cameraData.camera; var source=camera != null ? camera.GetComponent<EndfieldCharacterOverlay>() : null;
                 if (source == null) return;
+                source.LastDepthBridgeDrawCount = 0;
                 bool visuals = source.isActiveAndEnabled && source.visualEnabled;
                 bool late = source.TryGetLateHair(cameraData, out var hair, out int hairSlot);
                 if (!visuals && !late) return;
@@ -109,7 +111,7 @@ namespace HoShader.ZMDURP.Universal
                     || cameraData.xr!=null && cameraData.xr.enabled || camera.rect!=new Rect(0,0,1,1)
                     || cameraData.cameraTargetDescriptor.msaaSamples!=1 || resources.isActiveTargetBackBuffer
                     || !resources.activeColorTexture.IsValid() || !resources.cameraDepthTexture.IsValid()
-                    || late && !resources.activeDepthTexture.IsValid() || source.subject==null)
+                    || (late || source.PublishEarlyPreDepth) && !resources.activeDepthTexture.IsValid() || source.subject==null)
                 { Fail("Overlay requires a D3D11 reversed-Z non-MSAA non-XR full-viewport base Game camera, opaque depth, HDR and explicit actor.");return; }
                 var product=frameData.GetOrCreate<EndfieldCharacterReceiverProduct>();
                 int width=cameraData.cameraTargetDescriptor.width,height=cameraData.cameraTargetDescriptor.height;
@@ -156,8 +158,18 @@ namespace HoShader.ZMDURP.Universal
                 if(receivers.Count==0 || overlays.Count==0 && !late) { Fail("No eligible opaque receiver or enabled native Overlay helper.");return; }
                 Draw hairSurface = default;
                 int depthBridge = -1;
+                Material depthBridgeMaterial = null;
+                bool publishEarlyDepth = source.PublishEarlyPreDepth;
                 var early = overlays;
                 var lateCards = new List<Draw>();
+                if (publishEarlyDepth)
+                {
+                    depthBridgeMaterial = overlays.Find(draw => draw.pre >= 0).material;
+                    if (depthBridgeMaterial == null && overlays.Count > 0) depthBridgeMaterial = overlays[0].material;
+                    depthBridge = depthBridgeMaterial != null ? depthBridgeMaterial.FindPass("EndfieldOverlayDepthBridge") : -1;
+                    if (late || !source.HasEarlyPreDepthEvidence || depthBridge < 0)
+                    { Fail("Early PreDepth publication requires captured shared-depth evidence, an Overlay depth bridge and no late-Hair contract."); return; }
+                }
                 if (late)
                 {
                     Material material = hair.sharedMaterials[hairSlot];
@@ -184,6 +196,9 @@ namespace HoShader.ZMDURP.Universal
                     RecordDepthBridge(graph, resources.activeDepthTexture, depth, lateMetadata,
                         hairSurface.material, depthBridge, "Seed private HairT depth and scene veto");
                 }
+                else if (publishEarlyDepth)
+                    RecordDepthBridge(graph, resources.activeDepthTexture, depth, TextureHandle.nullHandle,
+                        depthBridgeMaterial, depthBridge, "Seed private early Overlay depth from the current scene");
                 using(var builder=graph.AddRasterRenderPass<ReceiverData>("Endfield Overlay private receiver depth and stencil",out var data))
                 {
                     data.draws=receivers.ToArray(); builder.SetRenderAttachmentDepth(depth,AccessFlags.ReadWrite);
@@ -195,6 +210,9 @@ namespace HoShader.ZMDURP.Universal
                 var scattering = owner.ImportScattering(graph, source.integratedLightScattering);
                 if (early.Count > 0)
                     RecordOverlay(early, product.Normals, false, 0, 0, 0);
+                if (publishEarlyDepth && !source.suppressEarlyDepthPublicationForDiagnostics)
+                    RecordDepthBridge(graph, depth, resources.activeDepthTexture, TextureHandle.nullHandle,
+                        depthBridgeMaterial, depthBridge, "Publish early card depth before ordinary transparents");
                 if (late)
                 {
                     RecordHairSurface(graph, resources, frameData, depth, hairSurface);
@@ -211,6 +229,7 @@ namespace HoShader.ZMDURP.Universal
                     data.owner=owner;data.source=source;data.draws=draws.ToArray();
                     data.metadata=metadata;data.actorDepth=product.RawDepth;data.sceneDepth=resources.cameraDepthTexture;
                     data.scattering=scattering;data.late=afterHair;
+                    data.depthBridgeDraws=late ? 2 : publishEarlyDepth ? (source.suppressEarlyDepthPublicationForDiagnostics ? 1 : 2) : 0;
                     data.priorDraws=priorDraws;data.priorIrisDraws=priorIrisDraws;data.lateHairDraws=hairDraws;
                     data.fog=fog;data.worldToSource=worldToSource;data.cameraPosition=sourceCamera;data.cameraBackward=sourceBackward;
                     data.camera=camera.GetInstanceID();data.frame=Time.frameCount;
@@ -242,6 +261,7 @@ namespace HoShader.ZMDURP.Universal
                         d.owner.LastExecutedDrawCount=d.source.LastExecutedDrawCount=d.priorDraws+d.draws.Length;
                         d.source.LastPreDepthDrawCount=pre;d.source.LastIrisStencilDrawCount=d.priorIrisDraws+iris;
                         d.source.LastLateHairDrawCount=d.lateHairDraws;
+                        d.source.LastDepthBridgeDrawCount=d.depthBridgeDraws;
                         d.owner.LastStatus=d.source.LastStatus=d.late
                             ? "HairT forward and outline precede late Overlay on private depth and stencil."
                             : "Original multiply/gray-alpha/VFX/fog with live Stencil4-or20, hair identity, explicit punctual adapter and actual opaque-scene visibility. Unity skinning/view adapter; no original-frame parity claim.";

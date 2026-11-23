@@ -67,6 +67,11 @@ namespace HoShader.ZMD.Viewer.Editor
                 || !illumination.targetRenderers.Contains(card))
                 throw new InvalidDataException("Install Akekuri's captured CP profile on both Overlay helpers before configuring composition.");
             RequireRendererFeatures(camera);
+            foreach (var material in hair.sharedMaterials)
+            {
+                EndfieldAkekuriHairState.Apply(material);
+                EditorUtility.SetDirty(material);
+            }
             var existingOverlay = camera.GetComponent<EndfieldCharacterOverlay>();
             if (existingOverlay != null && new SerializedObject(existingOverlay).FindProperty("lateHairRendererIndex").intValue >= 0)
                 throw new InvalidDataException("Akekuri's captured sequence uses the normal Overlay route, not a late-Hair contract.");
@@ -117,6 +122,8 @@ namespace HoShader.ZMD.Viewer.Editor
             overlay.sourceDirectionalLightX = BitConverter.ToSingle(lights, 0);
             overlay.opaqueOcclusionTolerance = .0001f;
             overlay.SetFogContract(globals, sourceToPreview, Evidence);
+            overlay.SetEarlyPreDepthContract(true, Evidence
+                + "; source draw93-100 share DSV c5057d7e without a clear/rebind: hair PreDepth96 remains visible to ordinary HairT99/outline100.");
             overlay.visualEnabled = true;
             overlay.enabled = true;
             camera.allowMSAA = false;

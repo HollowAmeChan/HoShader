@@ -60,13 +60,16 @@ role使用原Gather16/nonlinear filtering；opaque R在当前forced-scene合同�
 
 - `EndfieldAkekuriPassState` 应用源材质 `disabledPasses`，同时处理普通 Pass 名与 LightMode；不触碰专用 Receiver/Atlas。Cloth02 原 Forward PS `3de34f817ea737cb` 没有 discard，而 ShadowCaster `044b75548e7c9fd7` 有裁剪，故 `_ForwardAlphaClip=0` 与源 `_AlphaClip=1` 分开保留。投影阈值为 `.52`，不是默认 `.5`。
 - `EndfieldAkekuriCapturedOverlay` 使用现有普通 Overlay/Receiver Feature。draw94 白眼、95 虹膜在同一 Renderer 内按槽0/1稳定排序，有效队列2900；发影 PreDepth96/乘法97 为2910，全在普通 HairT99（2985）之前。两张眼片使用真实遮罩、gray-as-alpha、Stencil4/20，只有发影开 PreDepth。
+- source log draw93 绑定 DSV `c5057d7e` 后直至100没有深度清理或重绑。秋栗显式打开 early 共享深度合同：先将当前主深度 seed 到 private D32S8，重建 receiver stencil 并执行 PreDepth/乘法，再仅将 depth 回写主附件。Stencil 不回写，其它角色默认路径不变。验证中双方都 seed 相同内容，诊断开关仅控制 copyback，避免把 seed 导致的颜色变化误认为 HairT 遮挡已修复。
 - 秋栗发影原 `_BaseMap` 为 null、默认白图，并非缺失资源；其 `BaseColor=(.8399999,.756,.77839994,1)` 与非灰度乘法共同着色。Fog 合同保留原 globals 和源矩阵；第6号 Fog 灯由 `Akekuri Overlay Fog Publisher` 仅向两张 helper Renderer 发布，角色根的七灯 publisher 明确排除这些 helper，避免竞争覆盖同一 MPB。原 HairT 描边 draw100 的颜色、灯光与模板仍独立验收。
 
 `EndfieldAkekuriCapturedShadows` 校验并设置 Role9 槽：iris、brow、body、cloth01、face、furBase、cloth02、furShell、hair；两组 Rim 各8槽，仅删除 furShell。`punctualExcludedCasterMaterials` 是材质槽级排除，不能改成整个 Fur Renderer 排除而丢失底面。Cloth02 投影为 `.52` cutout，Fur 壳投影为现有 `sqrt(BaseMap.a×BaseColor.a)` 随机覆盖；源投影 VS 不膨胀薄壳。Rim 灯索引2/5分别使用记录944/945和稳定 slice0/1。
 
 透明 Fur 的原 PS 不消费 opaque `_ScreenSpaceShadowMask`。角色阴影通过现有透明几何 RG 路径按当前 shell 覆盖单独解析；Forward 的两个 Spot 阴影则用载体世界坐标和归一化、VFACE 后的几何法线，直接调用共享 `EndfieldCharacterSpotShadowFilter.hlsl` 的九比较 5×5 tent PCF，不采样同像素背后的 opaque visibility。该共享函数也被 opaque `CharacterShadowUtility` 的重建包装层使用。透明采样的原生深度图集、矩阵、光位置、bias/fade 和 tile 按稳定 slice 在同一相机 RenderGraph pass 发布；有效位仍由现有相机生命周期清理，不能复用上一相机的全局资源。
 
-源窗口为 `deduped/f599c23e.buf`：Globals byte66048/3328、LightData21760/33024、ShadowData151040/6400、实例矩阵131328/64；Rim 96字节记录在 `deduped/73106706.buf` 的268736/268832。安装器逐窗校验 SHA256。源 32² 子链与完整 mip 在尾巴近景改变29,314像素；Cloth02 零 Alpha 负例的 Forward gate0/1改变1,391像素，重复 gate0 无变化；Overlay 开关改变1,644像素。仍待保存重开后的完整链复验、阴影逐项开关、发影 PreDepth 向普通透明主深度回写、原 HairT 描边，以及原动态投影/流送与整帧图像对齐。
+源窗口为 `deduped/f599c23e.buf`：Globals byte66048/3328、LightData21760/33024、ShadowData151040/6400、实例矩阵131328/64；Rim 96字节记录在 `deduped/73106706.buf` 的268736/268832。安装器逐窗校验 SHA256。`akekuri-depth-transport-controls-gpu.log` 的原工程检查通过：耳/尾 Role 开关改变11,061/251,248像素，Rim 改变214/3,557像素，全部恢复后两处重复差均为0；源32²子链/128²改变29,313像素；Cloth02 Forward gate改变1,391像素；三张 Overlay 改变1,455像素。
+
+`overlay-depth-contract.json` 从普通透明之前的真实主深度读回：PreDepth copyback改变391像素，关闭PreDepth时深度/颜色差均为0。但此姿态下透明HairT及最终颜色差为0，报告明确 `hairTDependencyObserved=false`、`capturedHairTParityVerified=false`。这证明深度传输及负例，不证明原HairT遮挡画面已一致；原描边、其它动作/机位与原动态投影/整帧对照仍未验收。
 
 ## 地板AO与DoF
 

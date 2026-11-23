@@ -33,20 +33,40 @@ namespace HoShader.ZMDURP.Universal
     public sealed class EndfieldCharacterReceiverRendererFeature : ScriptableRendererFeature
     {
         ReceiverPass pass;
+        ResetPass begin, end;
         public int LastExecutedCameraInstanceId { get; private set; }
         public int LastExecutedDrawCount { get; private set; }
         public int LastExecutedIrisDrawCount { get; private set; }
         public int LastExecutedFrame { get; private set; } = -1;
         public string LastStatus { get; private set; } = "Not rendered.";
 
-        public override void Create() { pass = new ReceiverPass(this); }
+        public override void Create()
+        {
+            pass = new ReceiverPass(this);
+            begin = new ResetPass(RenderPassEvent.BeforeRendering);
+            end = new ResetPass(RenderPassEvent.AfterRendering);
+        }
         public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
         {
             if (pass == null) Create();
+            renderer.EnqueuePass(begin);
             var camera = renderingData.cameraData.camera;
             var source = camera != null ? camera.GetComponent<EndfieldCharacterReceiver>() : null;
             if (source != null && source.isActiveAndEnabled && source.generateReceivers)
                 renderer.EnqueuePass(pass);
+            renderer.EnqueuePass(end);
+        }
+        sealed class ResetPass : ScriptableRenderPass
+        {
+            sealed class Data { }
+            public ResetPass(RenderPassEvent when) { renderPassEvent = when; }
+            public override void RecordRenderGraph(RenderGraph graph, ContextContainer frameData)
+            {
+                using var builder = graph.AddRasterRenderPass<Data>("Endfield clear opaque Hair receiver input", out _);
+                builder.AllowPassCulling(false); builder.AllowGlobalStateModification(true);
+                builder.SetRenderFunc((Data _, RasterGraphContext context) =>
+                    context.cmd.SetGlobalFloat("_EndfieldOpaqueHairReceiverValid", 0));
+            }
         }
         sealed class ReceiverPass : ScriptableRenderPass
         {
@@ -107,6 +127,7 @@ namespace HoShader.ZMDURP.Universal
                     builder.SetRenderAttachment(product.Normals,1,AccessFlags.Write);
                     builder.SetRenderAttachment(product.RawDepth,2,AccessFlags.Write);
                     builder.SetRenderAttachmentDepth(product.DepthStencil,AccessFlags.ReadWrite);
+                    builder.SetGlobalTextureAfterPass(product.RawDepth, Shader.PropertyToID("_EndfieldOpaqueHairReceiverDepth"));
                     builder.AllowGlobalStateModification(true); builder.AllowPassCulling(false);
                     builder.SetRenderFunc((Data d,RasterGraphContext context) =>
                     {
@@ -118,6 +139,7 @@ namespace HoShader.ZMDURP.Universal
                             if (draw.iris) irisDraws++;
                         }
                         context.cmd.SetGlobalFloat("_EndfieldReceiverRolePacked",0);
+                        context.cmd.SetGlobalFloat("_EndfieldOpaqueHairReceiverValid",1);
                         d.owner.LastExecutedCameraInstanceId = d.camera; d.owner.LastExecutedFrame = d.frame;
                         d.owner.LastExecutedDrawCount = d.draws.Length; d.owner.LastExecutedIrisDrawCount = irisDraws;
                         d.owner.LastStatus = "Current skinned actor receiver owner/oct-normal/raw-depth/stencil4-or20 generated. No camera color/depth mutation.";

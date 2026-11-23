@@ -78,6 +78,8 @@ HairT 使用自己的已经 directional-strengthened scene R/role G，不能读 
 
 本机证据：`Tests~/ZMD_URP/Research/NativeSceneInputProducerV1_20261115/prepared-v4/shaders/draw49-ps.hlsl` 保留原 PS 算术（只改资源别名）；该研究目录根部的 `actual-config-bindings-v2.json` 记录 `_HairBrowMask` 资源身份。赛希当前开关来自其 `unity_material_inputs.json` 原材质 DTO，而不是由上述旧女管帧推断。后续需在原机位动作下分别验证开启/关闭的接收覆盖、Overlay 合成及 HairT 不被误裁剪。
 
+秋栗原 opaque Hair 的 `_ZTest=3`（Equal），HairT 为2（Less），二者 `_ZWrite=1` 且共用源 submesh0。普通预览硬件 LEqual 适配不能代替原选择性 PreGB Equal。已安装原生光照的秋栗 Hair 现用 `_HairNativeDepthEquality` 读取同相机 Receiver 的 R32 raw depth，以精确 `SV_Position.z == receiverDepth` 保留该依赖；HairT 不开此门，Forward 仍不新增 HairBrow 纹理采样。Receiver 和 Forward 共用 `EndfieldVertex`，图资源由 opaque pass 的全局纹理依赖声明消费，有效位在每个相机前后清除。原遮罩在当前前视姿态的 on/off 颜色差为0；实际网格换黑色 PreGB 遮罩并停绘 HairT 后，Equal/LEqual 控制改变39,839像素，确认门有效。此为当前 Unity receiver 的选择性深度适配，未恢复完整原生 PreGB/MRT/Stencil；仅在唯一 D3D11、单采样 Game 相机验收。保存该 hidden 门的材质依赖有效 Receiver，相机缺该产品、SceneView 或材质小球会裁掉 opaque Hair，不能当作独立预览已支持。
+
 ### 秋栗耳朵与尾巴薄壳（SURF-043）
 
 Build `20261016_66da2b09`，秋栗抓帧 `031607`。头发 draw 83/99 分别是 Hair/HairT，使用独立的 `HGRP/CharacterNPR_Hair`；薄壳 draw 102 是 `HGRP/CharacterNPR` 的 `_CHARACTER_FUR` ForwardLit，VS `1a35d3c7704c57ff`、PS `587dae3af5b76673`。原头发的有效队列为 2450/2985，HairT 不参与原普通 DepthOnly 和 ShadowCaster。原 HairT 描边 draw 100 仍需按单独调度和程序验收。
@@ -112,7 +114,7 @@ PS 的 `_GlobalMipBias` 是 `ShaderVariablesGlobal` b1 row26.x 动态输入，�
 
 `EndfieldAkekuriCapturedLighting` 还保留 CP0–16、原方向光 globals、共享 BC6H cube 和 7 个有效局部灯，NPR kinds 为 `0/0/3/0/1/3/4`。灯的 binning 并集只有 `0x7f`，后续缓存记录不参与本帧。实例矩阵的原 4° 旋转与 `(-300,300,-300)` 平移保留在 `actor.localToWorld × diag(-1,1,-1) × draw.inverse` 中；各 Renderer 的骨骼参考帧单独设置，不能把耳尾 Fur 的 Spine 参考骨改成 Head_Local。影卡合成、九槽角色投影、两组各八槽 Rim 投影，以及透明毛壳自己的几何阴影解析见[渲染阶段档案](03-RenderFeatures.md#秋栗材质顺序与透明薄壳阴影)。
 
-本机源证据：`D:/ZMD_unpack/work/perlica_lifeng_akekuri_capture_comparison.json` 及 `D:/ZMD_unpack/output/endfield/builds/20261016_66da2b09/work/shader_inline_recovery_v1/HGRP_CharacterNPR/0BCE34C4E2053E6AF71B348647C3129946CCC2FDFD254CCF71153FACC7B0E98E.dxbc`（native entry731、reflection entry168）。CPU 元数据、单一材质公式、当前场景 GPU A/B 与原整帧图像是独立证据。新增链的相机验证已通过，状态仍为 partial：原帧颜色、原游戏动态光照/流送、HairT 后段描边颜色，以及发影 PreDepth 向普通透明主深度的回写仍需对齐。实际结果见[验证记录](../../../ZMD_viewer/Documentation~/Validation.md)。
+本机源证据：`D:/ZMD_unpack/work/perlica_lifeng_akekuri_capture_comparison.json` 及 `D:/ZMD_unpack/output/endfield/builds/20261016_66da2b09/work/shader_inline_recovery_v1/HGRP_CharacterNPR/0BCE34C4E2053E6AF71B348647C3129946CCC2FDFD254CCF71153FACC7B0E98E.dxbc`（native entry731、reflection entry168）。CPU 元数据、单一材质公式、当前场景 GPU A/B 与原整帧图像是独立证据。新增链的当前相机检查已通过，包括各阴影开关和 early PreDepth 主深度传递；状态仍为 partial：原帧颜色、原游戏动态光照/流送、非零 Noise/实例变体、HairT 后段描边颜色，以及更多姿态下的透明遮挡还需对齐。实际结果见[验证记录](../../../ZMD_viewer/Documentation~/Validation.md)。
 
 ## Iris / Brow（SURF-050）
 

@@ -23,6 +23,8 @@ namespace HoShader.ZMDURP.Universal
         [SerializeField] int lateHairMaterialSlot = -1;
         [SerializeField] int lateHairRendererIndex = -1;
         [SerializeField, TextArea] string lateHairEvidence;
+        [SerializeField] bool publishEarlyPreDepth;
+        [SerializeField, TextArea] string earlyPreDepthEvidence;
         [Tooltip("Original _DirectionalLightDirection.x used by the Overlay view-X offset; not the transformed URP light direction.")]
         public float sourceDirectionalLightX;
 
@@ -32,7 +34,22 @@ namespace HoShader.ZMDURP.Universal
         public int LastPreDepthDrawCount { get; internal set; }
         public int LastIrisStencilDrawCount { get; internal set; }
         public int LastLateHairDrawCount { get; internal set; }
+        public int LastDepthBridgeDrawCount { get; internal set; }
         public string LastStatus { get; internal set; } = "Not rendered.";
+
+        public bool PublishEarlyPreDepth => publishEarlyPreDepth;
+        [NonSerialized] public bool suppressEarlyDepthPublicationForDiagnostics;
+        internal bool HasEarlyPreDepthEvidence => !string.IsNullOrWhiteSpace(earlyPreDepthEvidence);
+
+        /// <summary>Opt in only when captured early cards and later ordinary
+        /// transparents share depth. The private stencil remains isolated.</summary>
+        public void SetEarlyPreDepthContract(bool publish, string evidence)
+        {
+            if (publish && (HasLateHairContract || string.IsNullOrWhiteSpace(evidence)))
+                throw new ArgumentException("Early PreDepth publication requires shared source-depth evidence and no late-Hair contract.");
+            publishEarlyPreDepth = publish;
+            earlyPreDepthEvidence = evidence;
+        }
 
         public void SetLateHairContract(SkinnedMeshRenderer renderer, int materialSlot, int rendererIndex, string evidence)
         {

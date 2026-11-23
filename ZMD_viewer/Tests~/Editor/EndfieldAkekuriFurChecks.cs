@@ -30,6 +30,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
             {
                 string capture = Environment.GetEnvironmentVariable("ENDFIELD_AKEKURI_CAPTURE");
                 Need(!string.IsNullOrWhiteSpace(capture), "Set ENDFIELD_AKEKURI_CAPTURE to the original 031607 directory.");
+                EndfieldFurMaterialProbe.Run();
                 var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
                 var viewer = Object.FindFirstObjectByType<EndfieldViewerController>(FindObjectsInactive.Include);
                 int index = Array.FindIndex(viewer.characters, entry => entry?.definition?.characterId == Character);
@@ -117,13 +118,16 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                     Vector3 front = Vector3.ProjectOnPlane(oldPosition - actor.root.transform.position, Vector3.up).normalized;
                     Need(front.sqrMagnitude > .5f, "Preview camera has no horizontal front direction.");
                     Vector3 side = Vector3.Cross(Vector3.up, front);
-                    Compare(camera, fur, saved, withoutFur, ears, front + .35f * side + .12f * Vector3.up, "ears");
-                    Compare(camera, fur, saved, withoutFur, tail, -front + .7f * side + .2f * Vector3.up, "tail");
+                    var earsShadow = Compare(camera, fur, saved, withoutFur, ears, front + .35f * side + .12f * Vector3.up, "ears");
+                    var tailShadow = Compare(camera, fur, saved, withoutFur, tail, -front + .7f * side + .2f * Vector3.up, "tail");
+                    Need(earsShadow.role + tailShadow.role > 0 && earsShadow.punctual + tailShadow.punctual > 0,
+                        "Role and Rim source shadows must each change actual pixels across the two fur views.");
                     CompareNoiseMipVariants(camera, fur, saved, AssetDatabase.LoadAssetAtPath<Texture2D>(
                         "Assets/EndfieldLocal/Akekuri/SourceTextures/T_actor_karin_fur_01_M.asset"), tail);
                     CheckResidentMipBytes(saved[1]);
                     CheckCloth02ForwardAlphaClip(camera, renderers);
                     CompareNativeInputs(viewer, renderers, hair, camera);
+                    CompareOverlayDepth(hair, renderers, camera);
                 }
                 finally
                 {
@@ -148,6 +152,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
             camera.fieldOfView = 30f;
             Vector3 direction = Vector3.ProjectOnPlane(camera.transform.position - viewer.Character.root.transform.position, Vector3.up).normalized;
             camera.transform.SetPositionAndRotation(head + direction * 1.4f, Quaternion.LookRotation(-direction, Vector3.up));
+            CheckOpaqueHairDepthEquality(hair, camera);
             Color[] native = Render(camera, "head-native-inputs-overlay-on.png");
             var overlay = camera.GetComponent<EndfieldCharacterOverlay>();
             Need(overlay != null && overlay.visualEnabled, "Akekuri Overlay must be saved and enabled.");
@@ -174,6 +179,156 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
             Vector4 sampling = block.GetVector("_EndfieldNativeSurfaceSampling");
             Need(sampling.x == 1f && sampling.y == -1f, "The actual shell draw lost its source SampleBias publication.");
             Debug.Log("ZMD_AKEKURI_NATIVE_SAMPLING " + sampling);
+        }
+
+        static void CheckOpaqueHairDepthEquality(SkinnedMeshRenderer hair, Camera camera)
+        {
+            var saved = hair.sharedMaterials;
+            Need(saved[0].GetFloat("_HairNativeDepthEquality") == 1f
+                && saved[0].GetFloat("_HairDrawUnderBrow") == 1f,
+                "The captured opaque Hair must use its selective PreGB equality.");
+            var legacy = new Material(saved[0]) { hideFlags = HideFlags.HideAndDontSave };
+            var hiddenHairT = new Material(saved[1]) { hideFlags = HideFlags.HideAndDontSave };
+            foreach (string pass in new[] { "ForwardLit", "UniversalForwardOnly", "CharacterOutline", "SRPDefaultUnlit" })
+                hiddenHairT.SetShaderPassEnabled(pass, false);
+            legacy.SetFloat("_HairNativeDepthEquality", 0);
+            try
+            {
+                Color[] native = Render(camera, "head-hair-source-receiver-equal.png");
+                using (new ShadowMaterialReferenceScope(camera, saved[0], legacy))
+                {
+                    hair.sharedMaterials = new[] { legacy, saved[1] };
+                    Color[] old = Render(camera, "head-hair-legacy-opaque-lequal.png");
+                    int changed = native.Where((pixel, i) => Mathf.Max(Mathf.Abs(pixel.r - old[i].r),
+                        Mathf.Abs(pixel.g - old[i].g), Mathf.Abs(pixel.b - old[i].b)) > .003f).Count();
+                    Debug.Log("ZMD_AKEKURI_OPAQUE_HAIR_EQUAL changedPixels=" + changed);
+                }
+                // A source mask may retain every currently visible hair pixel.
+                // Force an empty PreGB hair mask on the actual source mesh to
+                // prove that equality really prevents its ordinary Forward.
+                using (new ShadowMaterialReferenceScope(camera, saved[0], legacy))
+                using (new ShadowMaterialReferenceScope(camera, saved[1], hiddenHairT))
+                {
+                    legacy.SetTexture("_HairBrowMask", Texture2D.blackTexture);
+                    hair.sharedMaterials = new[] { legacy, hiddenHairT };
+                    legacy.SetFloat("_HairNativeDepthEquality", 1);
+                    Color[] selective = Render(camera, "head-hair-black-predepth-mask-equal.png");
+                    legacy.SetFloat("_HairNativeDepthEquality", 0);
+                    Color[] bypass = Render(camera, "head-hair-black-predepth-mask-lequal.png");
+                    int controlled = selective.Where((pixel, i) => Mathf.Max(Mathf.Abs(pixel.r - bypass[i].r),
+                        Mathf.Abs(pixel.g - bypass[i].g), Mathf.Abs(pixel.b - bypass[i].b)) > .003f).Count();
+                    Debug.Log("ZMD_AKEKURI_OPAQUE_HAIR_EQUAL_BLACK_MASK changedPixels=" + controlled);
+                    Need(controlled > 100, "The selective Hair equality failed its black-PreGB-mask positive control.");
+                }
+            }
+            finally { hair.sharedMaterials = saved; Object.DestroyImmediate(legacy); Object.DestroyImmediate(hiddenHairT); }
+        }
+
+        [Serializable] sealed class OverlayDepthReport
+        {
+            public bool transportPassed, hairTDependencyObserved;
+            public bool capturedHairTParityVerified = false;
+            public int preDepthChangedPixels, preDepthChangedDepth, noPreDepthChangedPixels, noPreDepthChangedDepth;
+            public int noHairTChangedPixels, hairTDependentPixels;
+            public float preDepthMaxDepthDelta, noPreDepthMaxDepthDelta;
+            public string evidence;
+        }
+
+        static void CompareOverlayDepth(SkinnedMeshRenderer hair, SkinnedMeshRenderer[] renderers, Camera camera)
+        {
+            var overlay = camera.GetComponent<EndfieldCharacterOverlay>();
+            Need(overlay != null && overlay.visualEnabled && overlay.PublishEarlyPreDepth,
+                "Akekuri must retain the shared early PreDepth contract in its saved camera.");
+            string evidence = new SerializedObject(overlay).FindProperty("earlyPreDepthEvidence").stringValue;
+            var card = renderers.Single(value => value.name == "S_actor_karin_hairshadow_01_lod0").sharedMaterials.Single();
+            float originalPreDepth = card.GetFloat("_EnablePreDepthPass");
+            var savedHair = hair.sharedMaterials;
+            var hiddenHairT = new Material(savedHair[1]) { hideFlags = HideFlags.HideAndDontSave };
+            foreach (string pass in new[] { "ForwardLit", "UniversalForwardOnly", "CharacterOutline", "SRPDefaultUnlit" })
+                hiddenHairT.SetShaderPassEnabled(pass, false);
+            using var probe = EndfieldOverlayDepthProbe.Attach(camera);
+            try
+            {
+                card.SetFloat("_EnablePreDepthPass", 1);
+                overlay.suppressEarlyDepthPublicationForDiagnostics = true;
+                Color[] oldColor = Read("head-card-private-depth.png", out var oldDepth);
+                overlay.suppressEarlyDepthPublicationForDiagnostics = false;
+                Color[] sourceColor = Read("head-card-shared-depth.png", out var sourceDepth);
+                Need(overlay.LastDepthBridgeDrawCount == 2 && overlay.LastPreDepthDrawCount == 1,
+                    "The early sequence did not seed and publish its card depth exactly once.");
+
+                card.SetFloat("_EnablePreDepthPass", 0);
+                overlay.suppressEarlyDepthPublicationForDiagnostics = true;
+                Color[] noPreOld = Read("head-no-predepth-private.png", out var noPreOldDepth);
+                overlay.suppressEarlyDepthPublicationForDiagnostics = false;
+                Color[] noPreSource = Read("head-no-predepth-shared.png", out var noPreSourceDepth);
+                Need(overlay.LastPreDepthDrawCount == 0 && overlay.LastDepthBridgeDrawCount == 2,
+                    "The no-PreDepth negative control must still execute both depth bridges.");
+
+                card.SetFloat("_EnablePreDepthPass", 1);
+                Color[] noHairOld, noHairSource;
+                using (new ShadowMaterialReferenceScope(camera, savedHair[1], hiddenHairT))
+                {
+                    hair.sharedMaterials = new[] { savedHair[0], hiddenHairT };
+                    overlay.suppressEarlyDepthPublicationForDiagnostics = true;
+                    noHairOld = Render(camera, "head-card-private-depth-no-hairt.png");
+                    overlay.suppressEarlyDepthPublicationForDiagnostics = false;
+                    noHairSource = Render(camera, "head-card-shared-depth-no-hairt.png");
+                }
+                var report = new OverlayDepthReport {
+                    preDepthChangedPixels = Changed(oldColor, sourceColor),
+                    preDepthChangedDepth = ChangedDepth(oldDepth, sourceDepth, out float maxDepth),
+                    noPreDepthChangedPixels = Changed(noPreOld, noPreSource),
+                    noPreDepthChangedDepth = ChangedDepth(noPreOldDepth, noPreSourceDepth, out float maxNoPreDepth),
+                    noHairTChangedPixels = Changed(noHairOld, noHairSource),
+                    preDepthMaxDepthDelta = maxDepth, noPreDepthMaxDepthDelta = maxNoPreDepth,
+                    evidence = "Capture2 draw93-100 share DSV c5057d7e. Read back actual current-camera main depth before ordinary transparents; no-PreDepth bridge A/B is the negative control. Current Unity geometry/camera, not original-frame parity."
+                };
+                for (int i = 0; i < oldColor.Length; i++)
+                    if (Delta((sourceColor[i] - oldColor[i]) - (noHairSource[i] - noHairOld[i]), Color.clear) > .003f)
+                        report.hairTDependentPixels++;
+                report.hairTDependencyObserved = report.hairTDependentPixels > 0;
+                report.transportPassed = report.preDepthChangedDepth > 0
+                    && report.noPreDepthChangedDepth == 0 && report.noPreDepthChangedPixels == 0;
+                File.WriteAllText(Path.Combine(Output, "overlay-depth-contract.json"), JsonUtility.ToJson(report, true));
+                Debug.Log($"ZMD_AKEKURI_EARLY_DEPTH transportPassed={report.transportPassed} depth={report.preDepthChangedDepth} color={report.preDepthChangedPixels} HairT={report.hairTDependentPixels} noPreDepth={report.noPreDepthChangedDepth}/{report.noPreDepthChangedPixels}");
+                Need(report.transportPassed, "The shared early card main-depth transport or its negative control failed; inspect overlay-depth-contract.json. HairT image parity remains a separate unverified boundary.");
+            }
+            finally
+            {
+                card.SetFloat("_EnablePreDepthPass", originalPreDepth);
+                overlay.SetEarlyPreDepthContract(true, evidence);
+                overlay.suppressEarlyDepthPublicationForDiagnostics = false;
+                hair.sharedMaterials = savedHair;
+                Object.DestroyImmediate(hiddenHairT);
+            }
+
+            Color[] Read(string path, out float[] depth)
+            {
+                probe.Request();
+                Color[] color = Render(camera, path);
+                AsyncGPUReadback.WaitAllRequests();
+                var readback = probe.Latest;
+                Need(readback != null && readback.error == null && readback.cameraInstanceId == camera.GetInstanceID()
+                    && readback.width == Width && readback.height == Height && readback.data?.Length == Width * Height,
+                    "The actual main depth readback failed: " + readback?.error);
+                depth = readback.data;
+                return color;
+            }
+            static int Changed(Color[] a, Color[] b) => a.Where((color, index) => Delta(color, b[index]) > .003f).Count();
+            static float Delta(Color a, Color b) => Mathf.Max(Mathf.Abs(a.r - b.r), Mathf.Abs(a.g - b.g), Mathf.Abs(a.b - b.b));
+            static int ChangedDepth(float[] a, float[] b, out float max)
+            {
+                int count = 0; max = 0;
+                for (int i = 0; i < a.Length; i++)
+                {
+                    Need(float.IsFinite(a[i]) && float.IsFinite(b[i]), "Non-finite actual main depth.");
+                    float delta = Mathf.Abs(a[i] - b[i]);
+                    max = Mathf.Max(max, delta);
+                    if (delta > 1e-7f) count++;
+                }
+                return count;
+            }
         }
 
         static void CheckAssets(SkinnedMeshRenderer fur, SkinnedMeshRenderer hair, Material[] slots)
@@ -222,6 +377,8 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
             Need(head[0].renderQueue == 2450 && head[1].renderQueue == 2985
                 && head[1].GetFloat("_ZTest") == (float)CompareFunction.Less && head[1].GetFloat("_ZWrite") == 1f,
                 "Saved Hair/HairT queue or depth state differs from source.");
+            Need(head[0].GetFloat("_HairNativeDepthEquality") == 1f && head[1].GetFloat("_HairNativeDepthEquality") == 0f,
+                "Only the native opaque Hair must retain its source selective-PreGB depth equality.");
             Need(head[1].GetShaderPassEnabled("UniversalForwardOnly") && !head[1].GetShaderPassEnabled("ShadowCaster")
                 && !head[1].GetShaderPassEnabled("DepthOnly") && !head[1].GetShaderPassEnabled("DepthNormalsOnly"),
                 "HairT must keep Forward and exclude the generic depth and shadow routes.");
@@ -270,7 +427,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
             }
         }
 
-        static void Compare(Camera camera, SkinnedMeshRenderer renderer, Material[] original, Material control,
+        static (int role, int punctual) Compare(Camera camera, SkinnedMeshRenderer renderer, Material[] original, Material control,
             Bounds bounds, Vector3 direction, string view)
         {
             const float fov = 30f;
@@ -286,6 +443,25 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                 && shadow.LastResolvedLights == 2 && shadow.LastHairTReceiverDrawCount == 2,
                 "The source role/Rim caster and transparent receiver counts did not publish: " + shadow?.LastStatus);
             Debug.Log($"ZMD_AKEKURI_NATIVE_SHADOWS {view} role={shadow.LastRoleCasterDrawCount} punctual={shadow.LastPunctualCasterDrawCount} lights={shadow.LastResolvedLights} transparent={shadow.LastHairTReceiverDrawCount}");
+            int roleChanged, punctualChanged;
+            try
+            {
+                shadow.enableRoleShadows = false;
+                Color[] roleOff = Render(camera, view + "-role-shadow-off.png");
+                Need(!shadow.LastRoleMaskValid && shadow.LastRoleCasterDrawCount == 0,
+                    "Role-off control reused a previous role product.");
+                shadow.enableRoleShadows = true;
+                shadow.enablePunctualShadows = false;
+                Color[] punctualOff = Render(camera, view + "-rim-shadow-off.png");
+                Need(shadow.LastPunctualCasterDrawCount == 0, "Rim-off control still submitted source punctual casters.");
+                shadow.enablePunctualShadows = true;
+                Color[] repeated = Render(camera, view + "-all-shadows-repeat.png");
+                roleChanged = Changes(on, roleOff); punctualChanged = Changes(on, punctualOff);
+                int repeatedChanged = Changes(on, repeated);
+                Debug.Log($"ZMD_AKEKURI_SHADOW_AB {view} role={roleChanged} Rim={punctualChanged} repeat={repeatedChanged}");
+                Need(repeatedChanged == 0, "Restoring the original shadow switches did not reproduce the same HDR pixels.");
+            }
+            finally { shadow.enableRoleShadows = shadow.enablePunctualShadows = true; }
             Color[] off;
             using (new ShadowMaterialReferenceScope(camera, original[1], control))
             {
@@ -300,6 +476,10 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
             }
             Debug.Log($"ZMD_AKEKURI_FUR_VIEW {view} changedPixels={changed}/{on.Length}");
             Need(changed >= 100, "The saved fur branch did not visibly change " + view + ".");
+            return (roleChanged, punctualChanged);
+
+            static int Changes(Color[] a, Color[] b) => a.Where((value, index) =>
+                Mathf.Max(Mathf.Abs(value.r - b[index].r), Mathf.Abs(value.g - b[index].g), Mathf.Abs(value.b - b[index].b)) > .003f).Count();
         }
 
         static void CompareNoiseMipVariants(Camera camera, SkinnedMeshRenderer renderer, Material[] original,

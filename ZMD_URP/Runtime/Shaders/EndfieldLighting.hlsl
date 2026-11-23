@@ -341,11 +341,23 @@ float3 EndfieldClothEffect(EndfieldSurface surface, float2 uv1, float3 interpola
 }
 #endif
 
+TEXTURE2D_X_FLOAT(_EndfieldOpaqueHairReceiverDepth);
+float _EndfieldOpaqueHairReceiverValid;
+
 half4 EndfieldFragment(EndfieldVaryings input, FRONT_FACE_TYPE facing : FRONT_FACE_SEMANTIC) : SV_Target
 {
     UNITY_SETUP_INSTANCE_ID(input);
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
     EndfieldClipOverlayFromSurface();
+    if (_HairNativeDepthEquality > .5 && _MaterialType > 2.5 && _MaterialType < 3.5 && _Surface < .5)
+    {
+        // Source opaque Hair uses ZTest Equal against its selective PreGB.
+        // The ordinary preview depth test is LEqual; retain the source actor
+        // equality using this camera's already-generated receiver raw depth.
+        clip(_EndfieldOpaqueHairReceiverValid - .5);
+        float receiverDepth = LOAD_TEXTURE2D_X(_EndfieldOpaqueHairReceiverDepth, uint2(input.positionCS.xy)).r;
+        clip(input.positionCS.z == receiverDepth ? 1.0 : -1.0);
+    }
     EndfieldSurface s = (EndfieldSurface)0;
     s.view = GetWorldSpaceNormalizeViewDir(input.positionWS);
     s.tangent = SafeNormalize(input.tangentWS.xyz);
