@@ -102,6 +102,12 @@ PS 的 `_GlobalMipBias` 是 `ShaderVariablesGlobal` b1 row26.x 动态输入，�
 
 生产路径为 `EndfieldFur.hlsl`、`EndfieldGeometry.hlsl`、`EndfieldIlluminationBinding.hlsl`，材质导入由 `EndfieldFormalActorImporter` 的原关键词控制。位移只改变光栅位置，光照和视向保留外推前的载体世界位置；边缘覆盖使用未再归一化、未翻面的插值法线。TT 在原生主光相机包裹和 CP grade 偏移之前执行 `clamp(dot(N,L)+layer×.166,−1,1)`，AO 继续传入 Cloth 主光 direct/fallback/specular gates。选中变体的 Fur Color、Dye、Noise、Sharpen 均关闭；未启用槽不能作为待补颜色图或自动开关的依据。
 
+同一原 PS 内现已恢复三项材质参数语义：`_FurColorEnable` 与 `_FurColor.rgb` 以 `albedo *= lerp(1, color, saturate(layer×enable×.5))` 在暗部底色之前染色；`_FurSharpen` 将层阈值向其平方根插值后才执行原 ±.25 平滑；`_FurDirMapEnable` 只连续缩放 RG 流向，VS 始终取 A、PS 始终取 B，零值不关闭整张图。Importer 保留秋栗的 ColorEnable/Sharpen=0 与 DirEnable=1，Inspector 使用独立紧凑行和悬浮说明。
+
+`ZMD_viewer/Tests~/fur_instruction_oracle.py` 通过 `D3DDisassemble` 读取 SHA256 锁定的原 DXBC，执行原指令的寄存器写掩码与 swizzle，而不是把生产 HLSL 抄作参考。覆盖/流向基线1,320组、TT300组、位移240组，以及恢复变体的324组和染色25组均通过，最大覆盖误差 `1.42e-7`、UV误差 `5.59e-6`。15组从原指令生成的独立恒值纹理夹具在唯一工程 D3D11 调用生产 Fur 函数，最大覆盖误差 `2.99e-8`、位移误差 `7.46e-9`，阈值/染色无可测误差。结果分别为 `TestResults/AkekuriFurNative/fur-instruction-oracle.json`、`fur-material-gpu.json`；该验证不覆盖实际采样器、mip 选择、完整 PS 或原帧图像。
+
+上述简化的干燥公式还有明确实例边界：本帧 instance byte131328/256 的 row13 uint4 全零，SHA256 `e9dbd660606f0e06f3e17cf9cf422879e83537e2de6f3ed735ceb09bb9b925e4`；globals row120.x=0，因此不能误用 row120.y 的全局 packed65280。原程序另有实例雪/地面 mask、FurNoise 随机流向、重力和 TT 调制，当前并未恢复这些非零分支。它们在本帧退化，不构成本帧新增效果；后续非零变体必须带原实例输入单独恢复，不能静默沿用零 mask 简式。
+
 `EndfieldAkekuriCapturedLighting` 还保留 CP0–16、原方向光 globals、共享 BC6H cube 和 7 个有效局部灯，NPR kinds 为 `0/0/3/0/1/3/4`。灯的 binning 并集只有 `0x7f`，后续缓存记录不参与本帧。实例矩阵的原 4° 旋转与 `(-300,300,-300)` 平移保留在 `actor.localToWorld × diag(-1,1,-1) × draw.inverse` 中；各 Renderer 的骨骼参考帧单独设置，不能把耳尾 Fur 的 Spine 参考骨改成 Head_Local。影卡合成、九槽角色投影、两组各八槽 Rim 投影，以及透明毛壳自己的几何阴影解析见[渲染阶段档案](03-RenderFeatures.md#秋栗材质顺序与透明薄壳阴影)。
 
 本机源证据：`D:/ZMD_unpack/work/perlica_lifeng_akekuri_capture_comparison.json` 及 `D:/ZMD_unpack/output/endfield/builds/20261016_66da2b09/work/shader_inline_recovery_v1/HGRP_CharacterNPR/0BCE34C4E2053E6AF71B348647C3129946CCC2FDFD254CCF71153FACC7B0E98E.dxbc`（native entry731、reflection entry168）。CPU 元数据、单一材质公式、当前场景 GPU A/B 与原整帧图像是独立证据。新增链的相机验证已通过，状态仍为 partial：原帧颜色、原游戏动态光照/流送、HairT 后段描边颜色，以及发影 PreDepth 向普通透明主深度的回写仍需对齐。实际结果见[验证记录](../../../ZMD_viewer/Documentation~/Validation.md)。

@@ -85,6 +85,10 @@ namespace HoShader.ZMDURP.Editor
             { "_SilkStockingsSpecularValue", new[] { "视向高光位移", "View specular shift" } },
             { "_SilkStockingsAdvance", new[] { "高级遮罩", "Advanced mask" } },
             { "_SilkStockingsMask", new[] { "丝织物遮罩", "Silk mask" } },
+            { "_FurDirMapEnable", new[] { "流向强度", "Direction flow" } },
+            { "_FurSharpen", new[] { "覆盖阈值锐化", "Cutoff sharpening" } },
+            { "_FurColorEnable", new[] { "分层染色", "Layer tint" } },
+            { "_FurColor", new[] { "毛壳染色", "Layer color" } },
             { "_SpecBumpScale", new[] { "高光法线强度", "Specular Normal Scale" } },
             { "_UseBumpMap", new[] { "使用漫反射法线", "Use Diffuse Normal" } },
             { "_UseSpecBumpMap", new[] { "使用高光法线", "Use Specular Normal" } },
@@ -264,10 +268,12 @@ namespace HoShader.ZMDURP.Editor
             {
                 Property("_UseCharacterFur");
                 if (!Enabled("_UseCharacterFur")) return;
-                Texture("_FurDirMap", "_FurDirMapEnable"); Texture("_FurMap");
+                Texture("_FurDirMap"); Property("_FurDirMapEnable"); Texture("_FurMap");
                 Property("_FurLengthIntensity"); Property("_FurGravityStrength"); Property("_FurFlowBaseStrength");
-                Property("_FurCutoffStart"); Property("_FurCutoffEnd"); Property("_FurEdgeFade");
+                Property("_FurCutoffStart"); Property("_FurCutoffEnd"); Property("_FurSharpen"); Property("_FurEdgeFade");
                 Property("_FurAO"); Property("_FurTTIntensity");
+                Property("_FurColorEnable");
+                if (Enabled("_FurColorEnable")) Property("_FurColor");
             }, T("使用蒙皮网格 UV1.x 上已保存的毛壳层号。底面保留普通服装分支。",
                 "Uses the authored shell level in skinned mesh UV1.x. The opaque root remains on the ordinary Cloth path."));
             if (IsType(3))
@@ -480,6 +486,9 @@ namespace HoShader.ZMDURP.Editor
                 case "_SilkStockings": return T("同步 _SILK_STOCKINGS。角色原材质的关键词是是否启用的依据。", "Synchronizes _SILK_STOCKINGS. The source material keyword determines enablement.");
                 case "_SilkStockingsColor": return T("RGB 为丝织物色；Alpha 与 Base.A 共同控制视角颜色覆盖，不是表面透明度。", "RGB is the silk tint. Alpha and Base.A control view-dependent color coverage, not surface transparency.");
                 case "_SilkStockingsSpecularValue": return T("对原服装半向量加 View×此值后归一化，仅影响丝光各向异性瓣。", "Normalize the cloth half-vector plus View times this value; affects only the anisotropic silk lobe.");
+                case "_FurDirMapEnable": return T("只缩放方向图 RG 的流向偏移。B 密度与顶点 A 长度始终参与，不会随此值关闭。", "Scales only direction-map RG flow. Density B and vertex length A remain active at zero.");
+                case "_FurSharpen": return T("将各层覆盖阈值向其平方根混合，再执行原 ±.25 平滑区间。秋栗源值为 0。", "Blends each layer's cutoff toward its square root before the source ±.25 smooth interval. Akekuri's source value is zero.");
+                case "_FurColorEnable": case "_FurColor": return T("基础色乘按层深增长的染色，最外层权重为强度的一半；先于暗部底色计算。Alpha 不参与。秋栗原分支关闭。", "Multiplies base color by a layer-dependent tint before shadow albedo. At the tip, the weight is half the strength; color alpha is unused. Disabled in Akekuri's source material.");
                 case "_OverlayDisableDrawUnderHair": return T("眼部变体跳过 Hair 元数据测试，遵循原程序分支。", "The eye variant skips the hair metadata test, matching the source branch.");
                 case "_RenderStateMode": return T("Explicit 保留原混合、深度、队列与禁用 Pass；切换 SurfacePreset 会应用表面预设。", "Explicit preserves source blend, depth, queue and disabled passes. Switching to SurfacePreset applies conventional surface state.");
                 case "_ExternalSelfShadow": case "_ExternalScreenRim": case "_ExternalHairShadow": case "_ExternalGI":

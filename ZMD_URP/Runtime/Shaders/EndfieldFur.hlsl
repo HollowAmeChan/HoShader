@@ -19,20 +19,34 @@ float3 EndfieldFurExpand(float3 positionWS, float3 normalWS, float2 uv, float la
     float3 n = SafeNormalize(normalWS);
     float3 gravity = lerp(n, float3(0, -1, 0), _FurGravityStrength);
     float3 direction = lerp(n, gravity, 0.5 * (1.0 - n.y) * layer);
-    float lengthMap = _FurDirMapEnable > 0.5
-        ? SAMPLE_TEXTURE2D_LOD(_FurDirMap, sampler_LinearRepeat, uv, 0).a : 1.0;
+    // The source VS always consumes A. DirMapEnable scales only PS RG flow.
+    float lengthMap = SAMPLE_TEXTURE2D_LOD(_FurDirMap, sampler_LinearRepeat, uv, 0).a;
     return positionWS + direction * (0.01 * _FurLengthIntensity * layer * lengthMap);
+}
+
+float3 EndfieldFurColor(float3 albedo, float layer)
+{
+    // Original PS 587dae3af5b76673: tint before shadow-albedo construction.
+    float weight = saturate(layer * _FurColorEnable * 0.5);
+    return albedo * mad(weight, _FurColor.rgb - 1.0, 1.0);
+}
+
+float EndfieldFurCutoff(float layer)
+{
+    float cutoff = lerp(_FurCutoffStart, _FurCutoffEnd, layer);
+    return mad(_FurSharpen, sqrt(cutoff) - cutoff, cutoff);
 }
 
 float EndfieldFurCoverage(float2 baseUV, float layer, float3 normalWS, float3 viewWS)
 {
     float2 uv = (baseUV - _BaseMap_ST.zw) / max(abs(_BaseMap_ST.xy), 0.001);
-    float3 direction = _FurDirMapEnable > 0.5
-        ? EndfieldSampleFurDirection(uv).rgb : float3(0.5, 0.5, 1.0);
-    float2 noiseUV = (baseUV - layer * _FurFlowBaseStrength * (direction.rg * 2.0 - 1.0))
-        * _FurMap_ST.x + _FurMap_ST.zw;
+    // B remains the source density even with directional flow disabled.
+    float3 direction = EndfieldSampleFurDirection(uv).rgb;
+    float2 flow = (direction.rg * 2.0 - 1.0) * _FurFlowBaseStrength;
+    flow *= _FurDirMapEnable;
+    float2 noiseUV = mad(-flow, layer, baseUV) * _FurMap_ST.x + _FurMap_ST.zw;
     float noise = EndfieldSampleFurNoise(noiseUV).r;
-    float cutoff = lerp(_FurCutoffStart, _FurCutoffEnd, layer);
+    float cutoff = EndfieldFurCutoff(layer);
     float density = smoothstep(max(0.0, cutoff - 0.25), min(1.0, cutoff + 0.25), direction.b * noise);
     if (layer <= 0.01) density = 1.0;
     // Coverage uses the interpolated normal before pixel normalization and face flipping.
