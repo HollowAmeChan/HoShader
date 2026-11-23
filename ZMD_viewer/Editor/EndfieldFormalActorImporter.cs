@@ -423,16 +423,23 @@ namespace HoShader.ZMD.Viewer.Editor
             IReadOnlyDictionary<string, Texture2D> originalTextures, SourceRenderState renderState)
         {
             bool capturedLifeng = characterId == "chr_0015_lifeng";
-            bool retainNativeLighting = (useYvonneAliases || capturedLifeng) && target.HasProperty("_NativeIllumination")
+            bool capturedAkekuri = characterId == "chr_0019_karin";
+            bool retainNativeLighting = (useYvonneAliases || capturedLifeng || capturedAkekuri) && target.HasProperty("_NativeIllumination")
                 && target.GetFloat("_NativeIllumination") > .5f;
             bool retainDitheredCaster = useYvonneAliases && source.name == "M_actor_yvonne_cloth_03"
                 && target.HasProperty("_AtlasCasterDitherAlpha") && target.GetFloat("_AtlasCasterDitherAlpha") > .5f;
+            bool retainAkekuriDitheredCaster = capturedAkekuri && source.name == "M_actor_karin_fur_01"
+                && target.HasProperty("_AtlasCasterDitherAlpha") && target.GetFloat("_AtlasCasterDitherAlpha") > .5f;
+            bool retainAkekuriCutoutCaster = capturedAkekuri && source.name == "M_actor_karin_cloth_02"
+                && target.HasProperty("_AtlasCasterCutout") && target.GetFloat("_AtlasCasterCutout") > .5f;
             bool retainLifengCutout = capturedLifeng && target.HasProperty("_AtlasCasterCutout")
                 && target.GetFloat("_AtlasCasterCutout") > .5f;
             bool retainLifengOverlay = capturedLifeng && target.HasProperty("_OverlayNative")
                 && target.GetFloat("_OverlayNative") > .5f;
             bool retainLifengHairT = capturedLifeng && source.name == "M_actor_lifeng_hairt_01"
                 && target.rawRenderQueue == 2985;
+            bool retainAkekuriOverlay = capturedAkekuri && target.HasProperty("_OverlayNative")
+                && target.GetFloat("_OverlayNative") > .5f;
             // Reimports start from shader defaults so removed source values do
             // not survive in a previously saved material asset.
             var defaults = new Material(target.shader);
@@ -445,8 +452,8 @@ namespace HoShader.ZMD.Viewer.Editor
             SetFloat(target, "_IsFace", type == 2 ? 1 : 0);
             SetFloat(target, "_IsSkin", type == 0 || type == 2 ? 1 : 0);
             SetFloat(target, "_NativeIllumination", retainNativeLighting && type < 5 ? 1 : 0);
-            SetFloat(target, "_AtlasCasterDitherAlpha", retainDitheredCaster ? 1 : 0);
-            SetFloat(target, "_AtlasCasterCutout", retainLifengCutout ? 1 : 0);
+            SetFloat(target, "_AtlasCasterDitherAlpha", retainDitheredCaster || retainAkekuriDitheredCaster ? 1 : 0);
+            SetFloat(target, "_AtlasCasterCutout", retainLifengCutout || retainAkekuriCutoutCaster ? 1 : 0);
             SetFloat(target, "_OverlayNative", 0);
             SetFloat(target, "_ReceiveShadows", type == 5 ? 0 : 1);
 
@@ -633,6 +640,12 @@ namespace HoShader.ZMD.Viewer.Editor
             {
                 if (!transparentSurface || target.GetTexture("_FurDirMap") == null || target.GetTexture("_FurMap") == null)
                     throw new InvalidDataException(source.name + ": a fur shell needs the transparent source variant and its two original maps.");
+                if (source.name == "M_actor_karin_fur_01")
+                {
+                    target.SetTexture("_FurMap", EndfieldAkekuriFurMipSource.LoadOrCreate(
+                        Root, "20261016_66da2b09", originalTextures["T_actor_karin_fur_01_M"]));
+                    mappedProperties.Add(source.name + ":_FurMap -> source-derived 32x32 resident BC7 mip2-7 window; original128x128 preserved");
+                }
                 foreach (string property in new[] { "_FurDirMapEnable", "_FurLengthIntensity", "_FurGravityStrength",
                     "_FurFlowBaseStrength", "_FurCutoffStart", "_FurCutoffEnd", "_FurEdgeFade", "_FurAO", "_FurTTIntensity" })
                     MapFloat(property, property, SourceFloat(property, target.GetFloat(property)));
@@ -792,10 +805,14 @@ namespace HoShader.ZMD.Viewer.Editor
                 }
                 else if (retainLifengOverlay)
                     EndfieldLifengCapturedOverlay.ConfigureOverlayMaterial(target, source.name);
+                else if (retainAkekuriOverlay)
+                    EndfieldAkekuriCapturedOverlay.ConfigureMaterial(target);
             }
             if (retainLifengHairT) EndfieldLifengCapturedOverlay.ConfigureHairTMaterial(target);
             if (characterId == "chr_0019_karin" && EndfieldAkekuriHairState.Apply(target))
                 mappedProperties.Add(source.name + ":capture Hair/HairT queue and pass state");
+            if (characterId == "chr_0019_karin" && EndfieldAkekuriPassState.Apply(target))
+                mappedProperties.Add(source.name + ":capture ordinary disabled pass state and Forward clip gate");
             if (EndfieldPreviewDepthState.UseForwardDepthTest(target))
                 mappedProperties.Add(source.name + ":_ZTest Equal -> LEqual for the preview camera without active-depth priming");
             mappedProperties.Add(source.name + ":render queue -> " + target.rawRenderQueue);

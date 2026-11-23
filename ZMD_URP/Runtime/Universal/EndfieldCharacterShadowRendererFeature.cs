@@ -234,7 +234,11 @@ namespace HoShader.ZMDURP.Universal
                         data.zParams=depthValid?EndfieldPunctualVisibilityRendererFeature.DepthParameters(camera.nearClipPlane,camera.farClipPlane,true):Vector4.zero;
                         builder.UseTexture(visibility,AccessFlags.WriteAll);
                         if(spotAtlas.IsValid())builder.UseTexture(spotAtlas,AccessFlags.Read);
-                        if(spotDepth.IsValid())builder.UseTexture(spotDepth,AccessFlags.Read);
+                        if(spotDepth.IsValid())
+                        {
+                            builder.UseTexture(spotDepth,AccessFlags.Read);
+                            builder.SetGlobalTextureAfterPass(spotDepth,Shader.PropertyToID("_EndfieldSpotDepthAtlas"));
+                        }
                         builder.UseTexture(data.depth,AccessFlags.Read);builder.UseTexture(data.normals,AccessFlags.Read);builder.UseTexture(data.ownerTexture,AccessFlags.Read);
                         builder.UseTexture(data.depthStencil,AccessFlags.Read);
                         builder.SetGlobalTextureAfterPass(visibility,EndfieldExternalInputs.PunctualShadowVisibility);
@@ -247,10 +251,18 @@ namespace HoShader.ZMDURP.Universal
                             {cmd.SetRenderTarget(d.output,0,CubemapFace.Unknown,slice);cmd.ClearRenderTarget(false,true,Color.white);}
                             cmd.SetViewport(new Rect(0,0,d.width,d.height));
                             cmd.SetGlobalTexture("_EFRR_Depth",d.depth);cmd.SetGlobalTexture("_EFRR_Normal",d.normals);cmd.SetGlobalTexture("_EFRR_Owner",d.ownerTexture);
+                            var transparentMatrices=new Matrix4x4[EndfieldPunctualPublisher.MaximumLights];
+                            var transparentPositions=new Vector4[EndfieldPunctualPublisher.MaximumLights];
+                            var transparentBiases=new Vector4[EndfieldPunctualPublisher.MaximumLights];
+                            var transparentTiles=new Vector4[EndfieldPunctualPublisher.MaximumLights];
                             for(int i=0;i<d.atlases.Length;i++)
                             {
                                 var light=d.frame.punctualLights[i];
                                 var contract=d.frame.punctualContracts[i];
+                                transparentMatrices[light.slice]=d.spotMatrices[i];
+                                transparentPositions[light.slice]=new Vector4(light.position.x,light.position.y,light.position.z,contract.biasAndFade.x);
+                                transparentBiases[light.slice]=contract.biasAndFade;
+                                transparentTiles[light.slice]=contract.tileMinMax;
                                 cmd.SetGlobalTexture("_EFRR_Atlas",d.atlases[i]);cmd.SetGlobalMatrix("_EndfieldSpotWorldToShadow",d.spotMatrices[i]);
                                 cmd.SetGlobalTexture("_EndfieldSpotDepthAtlas",d.nativeDepthAtlas);
                                 cmd.SetGlobalVector("_EndfieldSpotPositionBias",new Vector4(light.position.x,light.position.y,light.position.z,contract.biasAndFade.x));
@@ -259,6 +271,10 @@ namespace HoShader.ZMDURP.Universal
                                 var color=new RenderTargetIdentifier(d.output,0,CubemapFace.Unknown,light.slice);
                                 cmd.SetRenderTarget(color,d.depthStencil);cmd.DrawProcedural(Matrix4x4.identity,d.owner.utility,1,MeshTopology.Triangles,3,1);
                             }
+                            cmd.SetGlobalMatrixArray("_EndfieldTransparentSpotWorldToShadow",transparentMatrices);
+                            cmd.SetGlobalVectorArray("_EndfieldTransparentSpotPositionBias",transparentPositions);
+                            cmd.SetGlobalVectorArray("_EndfieldTransparentSpotBiasFade",transparentBiases);
+                            cmd.SetGlobalVectorArray("_EndfieldTransparentSpotTile",transparentTiles);
                             cmd.SetGlobalVector("_EndfieldPunctualDepthZBufferParams",d.zParams);
                             cmd.SetGlobalVector("_EndfieldPunctualScreenParams",d.cameraDepthValid?new Vector4(d.width,d.height,1f+1f/d.width,1f+1f/d.height):Vector4.zero);
                             cmd.SetGlobalVector(EndfieldExternalInputs.PunctualResources,new Vector4(1,d.cameraDepthValid?1:0,EndfieldPunctualPublisher.MaximumLights,d.atlases.Length>0?1:0));

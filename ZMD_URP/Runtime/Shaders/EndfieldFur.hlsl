@@ -2,6 +2,18 @@
 #define HOSHADER_ENDFIELD_FUR_INCLUDED
 
 #if defined(_CHARACTER_FUR)
+// Capture 031607 pixel shader cb1[26].x supplies the source-global bias. The VS
+// direction-map length read is an independent explicit SampleLevel(0).
+float4 EndfieldSampleFurDirection(float2 uv)
+{
+    return ENDFIELD_SAMPLE_NATIVE_TEXTURE2D(_FurDirMap, sampler_LinearRepeat, uv);
+}
+
+float4 EndfieldSampleFurNoise(float2 uv)
+{
+    return ENDFIELD_SAMPLE_NATIVE_TEXTURE2D(_FurMap, sampler_LinearRepeat, uv);
+}
+
 float3 EndfieldFurExpand(float3 positionWS, float3 normalWS, float2 uv, float layer)
 {
     float3 n = SafeNormalize(normalWS);
@@ -16,10 +28,10 @@ float EndfieldFurCoverage(float2 baseUV, float layer, float3 normalWS, float3 vi
 {
     float2 uv = (baseUV - _BaseMap_ST.zw) / max(abs(_BaseMap_ST.xy), 0.001);
     float3 direction = _FurDirMapEnable > 0.5
-        ? ENDFIELD_SAMPLE_NATIVE_TEXTURE2D(_FurDirMap, sampler_LinearRepeat, uv).rgb : float3(0.5, 0.5, 1.0);
+        ? EndfieldSampleFurDirection(uv).rgb : float3(0.5, 0.5, 1.0);
     float2 noiseUV = (baseUV - layer * _FurFlowBaseStrength * (direction.rg * 2.0 - 1.0))
         * _FurMap_ST.x + _FurMap_ST.zw;
-    float noise = ENDFIELD_SAMPLE_NATIVE_TEXTURE2D(_FurMap, sampler_LinearRepeat, noiseUV).r;
+    float noise = EndfieldSampleFurNoise(noiseUV).r;
     float cutoff = lerp(_FurCutoffStart, _FurCutoffEnd, layer);
     float density = smoothstep(max(0.0, cutoff - 0.25), min(1.0, cutoff + 0.25), direction.b * noise);
     if (layer <= 0.01) density = 1.0;

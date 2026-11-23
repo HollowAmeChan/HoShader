@@ -82,13 +82,29 @@ HairT 使用自己的已经 directional-strengthened scene R/role G，不能读 
 
 Build `20261016_66da2b09`，秋栗抓帧 `031607`。头发 draw 83/99 分别是 Hair/HairT，使用独立的 `HGRP/CharacterNPR_Hair`；薄壳 draw 102 是 `HGRP/CharacterNPR` 的 `_CHARACTER_FUR` ForwardLit，VS `1a35d3c7704c57ff`、PS `587dae3af5b76673`。原头发的有效队列为 2450/2985，HairT 不参与原普通 DepthOnly 和 ShadowCaster。原 HairT 描边 draw 100 仍需按单独调度和程序验收。
 
+主体 Forward 的原 PS 静态采样清单如下。计数以 exact DXBC 中真正用于采样的 PerMaterial 寄存器为准，不把 DTO 非空槽直接算成运行消费者，也不证明动态分支逐像素都执行。
+
+| Draw | 原材质 | PerMaterial 采样绑定数 |
+| --- | --- | ---: |
+| 76 / 77 / 78 | Body / Iris / Brow | 4 / 3 / 3 |
+| 79 / 80 / 81 | Cloth01 / Face / Fur02 底面 | 6 / 7 / 4 |
+| 82 / 83 / 99 / 102 | Cloth02 / Hair / HairT / Fur01 薄壳 | 4 / 7 / 7 / 6 |
+
+十次绘制合计 51 个采样绑定，对应 28 个源纹理对象名、27 个 GPU hash（Body RD 与 Face RD 内容相同），而 DTO 的非空槽为 61 个。32 张原图中，两张 `common_eyeshadow` 是独立 Overlay 消费者，`karin_hair_01_ST` 属于独立 Outline，`common_hairst_01_ST` 的原 `_STROKE_ON` 关闭；不能为凑齐 Forward 槽而强开。Hair/HairT 七张实际材质图的格式、尺寸和 mip 均与本帧描述符吻合；Fur 的 D/P/RD/RS/Dir 也吻合，差异集中在下述 FurMap 驻留尺寸。索引链为 `original-shader-fnv64-index.json` → exact DXBC → `character-program-links.json` → 原 PerMaterial reflection。
+
 `S_actor_karin_fur_01_lod0_20` 使用一个蒙皮 Renderer。材质槽 0 的 `fur_02` 是 520 顶点、2,862 索引的底面；槽 1 的 `fur_01` 是 19 层、9,880 顶点、54,378 索引的透明薄壳。每层以源 `TEXCOORD1.x` 的 `layer/19` 编码，底面为 0。draw 102 从索引 2,862 开始，只绘制一个实例；保留源壳网格，勿生成附加壳层。该 draw 使用背面剔除、深度比较 LEqual、写入深度以及 SrcAlpha/OneMinusSrcAlpha。
 
-原干燥分支以 T28 `_FurDirMap`.A 在顶点阶段按原 UV0 和 LOD0 控制外推长度。位移为 `0.01 × 2.34 × layer × A`，方向沿归一化世界法线弯向世界下方，重力强度 .45，弯折权重为 `0.5 × (1−N.y) × layer`。片元以方向图 RG 驱动流向，采样坐标为 `(UV0 − layer × .005 × (2 × RG − 1)) × 100`；方向图 B 与 T29 `_FurMap`.R 相乘作为覆盖噪声。覆盖阈值从 .05 到 .525 随层深变化，平滑区间是阈值 ±.25 并钳制到 [0,1]；覆盖乘 `dot(N,V) − .475 + 1 − layer³` 后饱和，Alpha 低于 .003 的片元被裁剪。原 Packed.B 乘 `lerp(.636,1,layer)`。这些数值来自原 draw 常量，避免使用取整后的材质表显示值。
+原干燥分支以 T28 `_FurDirMap`.A 在顶点阶段按原 UV0 和 LOD0 控制外推长度。位移为 `0.01 × 2.34 × layer × A`，方向沿归一化世界法线弯向世界下方，重力强度 .45，弯折权重为 `0.5 × (1−N.y) × layer`。片元方向图按 BaseMap ST 的逆式取回 UV0；噪声图则保留原 VS 已应用 BaseMap ST 的 `baseUV`，以方向图 RG 驱动 `(baseUV − layer × .005 × (2×RG−1)) × FurMap_ST.x + FurMap_ST.zw`。原式不消费 ST.y；本材质 x=y=100。方向图 B 与 T29 `_FurMap`.R 相乘作为覆盖噪声。覆盖阈值从 .05 到 .525 随层深变化，平滑区间是阈值 ±.25 并钳制到 [0,1]；覆盖乘 `dot(N,V) − .475 + 1 − layer³` 后饱和，Alpha 低于 .003 的片元被裁剪。原 Packed.B 乘 `lerp(.636,1,layer)`。这些数值来自原 draw 常量，避免使用取整后的材质表显示值。
 
-两张图以 BC7 Linear 导入并保留源 mip。方向图 t15（VS t1）为 512×512、10 mip；噪声图 t14 记录为 32×32、6 mip，同名源资产则是 128×128、8 mip，尚未证明两者的 mip 数据与流送对应关系。片元采样在此帧使用全局 mip bias −1。原 Forward 的绑定和参数由本机已导出的帧数据及对应 DXBC 核对；无 `.rdc` 或同帧最终颜色。
+两张图以 BC7 Linear 保留源数据。方向图 t15（VS t1）为 512×512、10 mip；噪声图 t14 抓帧描述符为 32×32、6 mip，同名源资产为 128×128、8 mip。三份抓帧都没有该纹理字节，不能声称捕获字节相同。`EndfieldAkekuriFurMipSource` 为薄壳创建角色局部 `T_actor_karin_fur_01_M_Stream32_SourceMip2.asset`，从完整原载荷偏移 20,480 直接复制 mip 2–7，共 1,392 字节，不解压、重压缩或生成 mip；子链 SHA256 `7BE044A124B667CECCDEDD62CEFCD60102CAED180A319005CFABB0A5DFA322D1`。完整 128² 原图保留，派生图仅是 source-derived capture-size candidate。
 
-当前用共享 Cloth 光照承载已恢复的薄壳位移、覆盖和 AO。位移只改变光栅位置，光照和视向保持薄壳外推前的世界位置。边缘覆盖使用未再归一化、未翻面的插值法线。原 TT 在主方向光漫反射查询前，向 `dot(N,L)` 加 `layer × .166`；Viewer 的 URP 主光适配已使用此式。原完整光照效果、draw 22 薄壳投影、抓帧角色灯光、HairT 后段与原画面对照仍单独验收。Viewer 实际出图范围见 [验证记录](../../../ZMD_viewer/Documentation~/Validation.md)。
+PS 的 `_GlobalMipBias` 是 `ShaderVariablesGlobal` b1 row26.x 动态输入，本帧为 −1，不能固化进可复用 Fur 核心。两个片元采样继续使用已有角色 profile → 相机 native override → fallback 的 native sampling transport；`EndfieldAkekuriCapturedLighting` 从校验过的抓帧窗口建立完整可发布 profile，传递该值。VS 方向图长度读取独立为 SampleLevel(0)。D3D11 当前场景验证读回毛壳 MPB 为 `(1,-1,0,0)`，完整 128² 与 32² resident slice 在同机位尾巴近景改变 29,314 个像素。原 `.rdc` 和同帧最终颜色仍缺失。
+
+生产路径为 `EndfieldFur.hlsl`、`EndfieldGeometry.hlsl`、`EndfieldIlluminationBinding.hlsl`，材质导入由 `EndfieldFormalActorImporter` 的原关键词控制。位移只改变光栅位置，光照和视向保留外推前的载体世界位置；边缘覆盖使用未再归一化、未翻面的插值法线。TT 在原生主光相机包裹和 CP grade 偏移之前执行 `clamp(dot(N,L)+layer×.166,−1,1)`，AO 继续传入 Cloth 主光 direct/fallback/specular gates。选中变体的 Fur Color、Dye、Noise、Sharpen 均关闭；未启用槽不能作为待补颜色图或自动开关的依据。
+
+`EndfieldAkekuriCapturedLighting` 还保留 CP0–16、原方向光 globals、共享 BC6H cube 和 7 个有效局部灯，NPR kinds 为 `0/0/3/0/1/3/4`。灯的 binning 并集只有 `0x7f`，后续缓存记录不参与本帧。实例矩阵的原 4° 旋转与 `(-300,300,-300)` 平移保留在 `actor.localToWorld × diag(-1,1,-1) × draw.inverse` 中；各 Renderer 的骨骼参考帧单独设置，不能把耳尾 Fur 的 Spine 参考骨改成 Head_Local。影卡合成、九槽角色投影、两组各八槽 Rim 投影，以及透明毛壳自己的几何阴影解析见[渲染阶段档案](03-RenderFeatures.md#秋栗材质顺序与透明薄壳阴影)。
+
+本机源证据：`D:/ZMD_unpack/work/perlica_lifeng_akekuri_capture_comparison.json` 及 `D:/ZMD_unpack/output/endfield/builds/20261016_66da2b09/work/shader_inline_recovery_v1/HGRP_CharacterNPR/0BCE34C4E2053E6AF71B348647C3129946CCC2FDFD254CCF71153FACC7B0E98E.dxbc`（native entry731、reflection entry168）。CPU 元数据、单一材质公式、当前场景 GPU A/B 与原整帧图像是独立证据。新增链的相机验证已通过，状态仍为 partial：原帧颜色、原游戏动态光照/流送、HairT 后段描边颜色，以及发影 PreDepth 向普通透明主深度的回写仍需对齐。实际结果见[验证记录](../../../ZMD_viewer/Documentation~/Validation.md)。
 
 ## Iris / Brow（SURF-050）
 

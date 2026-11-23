@@ -215,8 +215,8 @@ float EndfieldIlluminationBodyRampU(EndfieldCharacterParams cp,
         + cp.cp11.w * cp.cp12.x, -1.0, 1.0) * 0.5 + 0.5;
 }
 
-float EndfieldIlluminationClothHairRampU(EndfieldCharacterParams cp,
-    float3 diffuseNormal, float3 lightDirection, float3 cameraBackward)
+float EndfieldIlluminationClothHairRampFromNoL(EndfieldCharacterParams cp,
+    float normalLight, float3 lightDirection, float3 cameraBackward)
 {
     float3 horizontalLight = EndfieldIlluminationHorizontalNormal(lightDirection);
     float2 horizontalCamera = cameraBackward.xz
@@ -224,13 +224,27 @@ float EndfieldIlluminationClothHairRampU(EndfieldCharacterParams cp,
     float cameraLight = saturate(-dot(horizontalLight.xz, horizontalCamera));
     float cameraFade = saturate(2.0 * (0.75 - abs(cameraBackward.y)));
     cameraFade = cameraFade * cameraFade * (3.0 - 2.0 * cameraFade);
-    float normalLight = dot(diffuseNormal, lightDirection);
     // The source MAD adds this increment to NoL; it is not a lerp endpoint.
     float wrappedIncrement = -normalLight * (normalLight * 0.5 - 1.0)
         - normalLight + 0.5;
     float wrapped = mad((1.0 - cp.cp12.x) * cameraLight * cameraFade,
         wrappedIncrement, normalLight);
     return clamp(wrapped + cp.cp11.w * cp.cp12.x, -1.0, 1.0) * 0.5 + 0.5;
+}
+
+float EndfieldIlluminationClothHairRampU(EndfieldCharacterParams cp,
+    float3 diffuseNormal, float3 lightDirection, float3 cameraBackward)
+{
+    return EndfieldIlluminationClothHairRampFromNoL(cp,
+        dot(diffuseNormal, lightDirection), lightDirection, cameraBackward);
+}
+
+float EndfieldIlluminationFurRampU(EndfieldCharacterParams cp,
+    float3 diffuseNormal, float3 lightDirection, float3 cameraBackward, float layerLift)
+{
+    // Native fur applies TT to NoL before camera-wrap, followed by CP grade shift.
+    return EndfieldIlluminationClothHairRampFromNoL(cp,
+        clamp(dot(diffuseNormal, lightDirection) + layerLift, -1.0, 1.0), lightDirection, cameraBackward);
 }
 
 float2 EndfieldIlluminationFaceSdfUV(float2 uv, float3 lightDirection,

@@ -54,6 +54,20 @@ role使用原Gather16/nonlinear filtering；opaque R在当前forced-scene合同�
 
 详见 [NativeCharacterShadowIntegration](../Archive/2026-11/NativeCharacterShadowIntegration.md)、[NativeRoleShadowResolve](../Archive/2026-11/NativeRoleShadowResolve.md)、[NativeRoleShadowFeature](../Archive/2026-11/NativeRoleShadowFeature.md)。
 
+### 秋栗材质顺序与透明薄壳阴影
+
+以下为秋栗 build `20261016_66da2b09`、抓帧 `031607` 的独立合同，不套用上文女管理员的投射排除项。当前 D3D11 场景已验证原材质/源 mip 子链、Role9/Rim8×2 投射计数、两路透明接收、三张 Overlay 和一张 PreDepth。该检查覆盖当前生产路径，不代替原帧像素或逐式阴影 oracle。
+
+- `EndfieldAkekuriPassState` 应用源材质 `disabledPasses`，同时处理普通 Pass 名与 LightMode；不触碰专用 Receiver/Atlas。Cloth02 原 Forward PS `3de34f817ea737cb` 没有 discard，而 ShadowCaster `044b75548e7c9fd7` 有裁剪，故 `_ForwardAlphaClip=0` 与源 `_AlphaClip=1` 分开保留。投影阈值为 `.52`，不是默认 `.5`。
+- `EndfieldAkekuriCapturedOverlay` 使用现有普通 Overlay/Receiver Feature。draw94 白眼、95 虹膜在同一 Renderer 内按槽0/1稳定排序，有效队列2900；发影 PreDepth96/乘法97 为2910，全在普通 HairT99（2985）之前。两张眼片使用真实遮罩、gray-as-alpha、Stencil4/20，只有发影开 PreDepth。
+- 秋栗发影原 `_BaseMap` 为 null、默认白图，并非缺失资源；其 `BaseColor=(.8399999,.756,.77839994,1)` 与非灰度乘法共同着色。Fog 合同保留原 globals 和源矩阵；第6号 Fog 灯由 `Akekuri Overlay Fog Publisher` 仅向两张 helper Renderer 发布，角色根的七灯 publisher 明确排除这些 helper，避免竞争覆盖同一 MPB。原 HairT 描边 draw100 的颜色、灯光与模板仍独立验收。
+
+`EndfieldAkekuriCapturedShadows` 校验并设置 Role9 槽：iris、brow、body、cloth01、face、furBase、cloth02、furShell、hair；两组 Rim 各8槽，仅删除 furShell。`punctualExcludedCasterMaterials` 是材质槽级排除，不能改成整个 Fur Renderer 排除而丢失底面。Cloth02 投影为 `.52` cutout，Fur 壳投影为现有 `sqrt(BaseMap.a×BaseColor.a)` 随机覆盖；源投影 VS 不膨胀薄壳。Rim 灯索引2/5分别使用记录944/945和稳定 slice0/1。
+
+透明 Fur 的原 PS 不消费 opaque `_ScreenSpaceShadowMask`。角色阴影通过现有透明几何 RG 路径按当前 shell 覆盖单独解析；Forward 的两个 Spot 阴影则用载体世界坐标和归一化、VFACE 后的几何法线，直接调用共享 `EndfieldCharacterSpotShadowFilter.hlsl` 的九比较 5×5 tent PCF，不采样同像素背后的 opaque visibility。该共享函数也被 opaque `CharacterShadowUtility` 的重建包装层使用。透明采样的原生深度图集、矩阵、光位置、bias/fade 和 tile 按稳定 slice 在同一相机 RenderGraph pass 发布；有效位仍由现有相机生命周期清理，不能复用上一相机的全局资源。
+
+源窗口为 `deduped/f599c23e.buf`：Globals byte66048/3328、LightData21760/33024、ShadowData151040/6400、实例矩阵131328/64；Rim 96字节记录在 `deduped/73106706.buf` 的268736/268832。安装器逐窗校验 SHA256。源 32² 子链与完整 mip 在尾巴近景改变29,314像素；Cloth02 零 Alpha 负例的 Forward gate0/1改变1,391像素，重复 gate0 无变化；Overlay 开关改变1,644像素。仍待保存重开后的完整链复验、阴影逐项开关、发影 PreDepth 向普通透明主深度回写、原 HairT 描边，以及原动态投影/流送与整帧图像对齐。
+
 ## 地板AO与DoF
 
 AO每帧由真实骨骼重建10胶囊，保留authored radius/height/intensity与diag(-1,1,-1)导出basis，使用原Log-SH LUT/69 integrator/105 AB/CapsuleAoColor。只对原MenuFloor做ZTestEqual乘法，正常输入是当前floor plane的oct xz/y，不冒充全场景normal。原directional term排除，以免与独立地板cast重复；URP SSAO关闭。

@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using HoShader.ZMDURP;
+using HoShader.ZMDURP.Universal;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -15,11 +17,43 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
     public static class EndfieldAkekuriFurChecks
     {
         const string ScenePath = "Assets/EndfieldPreview/EndministratorPreview.unity";
-        const string Output = "TestResults/AkekuriFur";
+        const string Output = "TestResults/AkekuriFurNative";
         const string Character = "chr_0019_karin";
         const string FurKeyword = "_CHARACTER_FUR";
         const int Width = 960;
         const int Height = 720;
+        static bool useOpenedScene;
+
+        public static void InstallCapturedInputsAndRunBatch()
+        {
+            try
+            {
+                string capture = Environment.GetEnvironmentVariable("ENDFIELD_AKEKURI_CAPTURE");
+                Need(!string.IsNullOrWhiteSpace(capture), "Set ENDFIELD_AKEKURI_CAPTURE to the original 031607 directory.");
+                var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+                var viewer = Object.FindFirstObjectByType<EndfieldViewerController>(FindObjectsInactive.Include);
+                int index = Array.FindIndex(viewer.characters, entry => entry?.definition?.characterId == Character);
+                Need(viewer.SelectCharacter(index), "The saved Akekuri actor is unavailable.");
+                HoShader.ZMD.Viewer.Editor.EndfieldAkekuriCapturedLighting.Configure(viewer.Character, capture);
+                HoShader.ZMD.Viewer.Editor.EndfieldAkekuriCapturedOverlay.Configure(viewer.Character, capture);
+                HoShader.ZMD.Viewer.Editor.EndfieldAkekuriCapturedShadows.Configure(viewer.Character, capture);
+                const string evidence = "Akekuri capture2: source CP0-16, seven active lamps, ordered three Overlay helpers, role9 and two Rim8 caster sets; transparent fur resolves role and Spot visibility at carrier geometry.";
+                if (!(viewer.Character.renderContractEvidence ?? "").Contains(evidence))
+                    viewer.Character.renderContractEvidence = (viewer.Character.renderContractEvidence + " " + evidence).Trim();
+                EditorUtility.SetDirty(viewer);
+                EditorSceneManager.MarkSceneDirty(scene);
+                Need(EditorSceneManager.SaveScene(scene), "Akekuri input configuration could not save its original scene.");
+                AssetDatabase.SaveAssets();
+                useOpenedScene = true;
+                RunBatch();
+            }
+            catch (Exception error)
+            {
+                Debug.LogException(error);
+                if (Application.isBatchMode) EditorApplication.Exit(1);
+            }
+            finally { useOpenedScene = false; }
+        }
 
         public static void CompileSavedForwardBatch()
         {
@@ -52,7 +86,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                 Need(SystemInfo.graphicsDeviceType == GraphicsDeviceType.Direct3D11, "Run the saved Viewer scene on D3D11.");
                 ShaderUtil.allowAsyncCompilation = false;
                 Directory.CreateDirectory(Output);
-                EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+                if (!useOpenedScene) EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
                 var viewer = Object.FindFirstObjectByType<EndfieldViewerController>(FindObjectsInactive.Include);
                 if (viewer.document != null) viewer.document.enabled = false;
                 int index = Array.FindIndex(viewer.characters, entry => entry?.definition?.characterId == Character);
@@ -65,6 +99,10 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                 var hair = renderers.Single(renderer => renderer.name == "S_actor_karin_hair_01_lod0");
                 Material[] saved = fur.sharedMaterials;
                 CheckAssets(fur, hair, saved);
+                var illumination = actor.root.GetComponent<EndfieldIlluminationPublisher>();
+                Need(illumination != null && illumination.profile != null && illumination.profile.nativeSurfaceMipBiasEnabled
+                    && illumination.profile.nativeSurfaceMipBias == -1f && saved[1].GetFloat("_NativeIllumination") == 1f,
+                    "The configured fur material requires its exact native illumination and sample bias profile.");
 
                 var camera = actor.controls.previewCamera;
                 Vector3 oldPosition = camera.transform.position;
@@ -81,6 +119,11 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                     Vector3 side = Vector3.Cross(Vector3.up, front);
                     Compare(camera, fur, saved, withoutFur, ears, front + .35f * side + .12f * Vector3.up, "ears");
                     Compare(camera, fur, saved, withoutFur, tail, -front + .7f * side + .2f * Vector3.up, "tail");
+                    CompareNoiseMipVariants(camera, fur, saved, AssetDatabase.LoadAssetAtPath<Texture2D>(
+                        "Assets/EndfieldLocal/Akekuri/SourceTextures/T_actor_karin_fur_01_M.asset"), tail);
+                    CheckResidentMipBytes(saved[1]);
+                    CheckCloth02ForwardAlphaClip(camera, renderers);
+                    CompareNativeInputs(viewer, renderers, hair, camera);
                 }
                 finally
                 {
@@ -95,6 +138,42 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
             catch (Exception error) { Debug.LogException(error); }
             finally { ShaderUtil.allowAsyncCompilation = oldAsync; }
             if (Application.isBatchMode) EditorApplication.Exit(result);
+        }
+
+        static void CompareNativeInputs(EndfieldViewerController viewer, SkinnedMeshRenderer[] renderers,
+            SkinnedMeshRenderer hair, Camera camera)
+        {
+            viewer.ResetCamera();
+            Vector3 head = hair.bounds.center;
+            camera.fieldOfView = 30f;
+            Vector3 direction = Vector3.ProjectOnPlane(camera.transform.position - viewer.Character.root.transform.position, Vector3.up).normalized;
+            camera.transform.SetPositionAndRotation(head + direction * 1.4f, Quaternion.LookRotation(-direction, Vector3.up));
+            Color[] native = Render(camera, "head-native-inputs-overlay-on.png");
+            var overlay = camera.GetComponent<EndfieldCharacterOverlay>();
+            Need(overlay != null && overlay.visualEnabled, "Akekuri Overlay must be saved and enabled.");
+            int nativeDraws = overlay.LastExecutedDrawCount;
+            int nativePreDepthDraws = overlay.LastPreDepthDrawCount;
+            bool enabled = overlay.visualEnabled;
+            try
+            {
+                overlay.visualEnabled = false;
+                Color[] off = Render(camera, "head-native-inputs-overlay-off.png");
+                int changed = 0;
+                for (int i = 0; i < native.Length; i++)
+                    if (Mathf.Max(Mathf.Abs(native[i].r - off[i].r), Mathf.Abs(native[i].g - off[i].g),
+                        Mathf.Abs(native[i].b - off[i].b)) > .003f) changed++;
+                Debug.Log($"ZMD_AKEKURI_NATIVE_OVERLAY changedPixels={changed}; draws={nativeDraws}; preDepth={nativePreDepthDraws}");
+                Need(changed > 50, "The saved Akekuri Overlay does not visibly compose the source helpers.");
+                Need(nativeDraws == 3 && nativePreDepthDraws == 1, "Akekuri Overlay must execute exactly three source color helpers and one PreDepth.");
+            }
+            finally { overlay.visualEnabled = enabled; }
+            var block = new MaterialPropertyBlock();
+            var fur = renderers.Single(renderer => renderer.name == "S_actor_karin_fur_01_lod0");
+            fur.GetPropertyBlock(block, 1);
+            if (block.isEmpty) fur.GetPropertyBlock(block);
+            Vector4 sampling = block.GetVector("_EndfieldNativeSurfaceSampling");
+            Need(sampling.x == 1f && sampling.y == -1f, "The actual shell draw lost its source SampleBias publication.");
+            Debug.Log("ZMD_AKEKURI_NATIVE_SAMPLING " + sampling);
         }
 
         static void CheckAssets(SkinnedMeshRenderer fur, SkinnedMeshRenderer hair, Material[] slots)
@@ -112,9 +191,13 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                 && slots[1].GetFloat("_DstBlend") == (float)BlendMode.OneMinusSrcAlpha, "Fur render state differs from source.");
             CheckTexture(slots[1], "_FurDirMap", "T_actor_karin_hair_01_M", 512, 10);
             var noise = slots[1].GetTexture("_FurMap") as Texture2D;
-            Need(noise != null && (noise.width == 128 || noise.width == 32), "Unexpected fur noise mip origin.");
-            CheckTexture(slots[1], "_FurMap", "T_actor_karin_fur_01_M", noise.width, noise.width == 128 ? 8 : 6);
+            Need(noise != null && noise.name == "T_actor_karin_fur_01_M_Stream32_SourceMip2", "The captured-size resident mip source is not bound to the shell.");
+            CheckTexture(slots[1], "_FurMap", "T_actor_karin_fur_01_M_Stream32_SourceMip2", 32, 6);
             Need(slots[1].GetTextureScale("_FurMap") == new Vector2(100f, 100f), "Fur noise tiling differs from source.");
+            var originalNoise = AssetDatabase.LoadAssetAtPath<Texture2D>(
+                "Assets/EndfieldLocal/Akekuri/SourceTextures/T_actor_karin_fur_01_M.asset");
+            Need(originalNoise != null && originalNoise.width == 128 && originalNoise.mipmapCount == 8,
+                "The complete original FurMap was not preserved beside its resident mip window.");
 
             var mesh = fur.sharedMesh;
             Need(mesh.vertexCount == 10400 && mesh.subMeshCount == 2 && mesh.GetIndexCount(0) == 2862
@@ -142,6 +225,15 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
             Need(head[1].GetShaderPassEnabled("UniversalForwardOnly") && !head[1].GetShaderPassEnabled("ShadowCaster")
                 && !head[1].GetShaderPassEnabled("DepthOnly") && !head[1].GetShaderPassEnabled("DepthNormalsOnly"),
                 "HairT must keep Forward and exclude the generic depth and shadow routes.");
+            var cloth02 = AssetDatabase.LoadAssetAtPath<Material>(
+                "Assets/EndfieldLocal/Akekuri/Materials/M_actor_karin_cloth_02.mat");
+            Need(cloth02 != null && cloth02.GetFloat("_AlphaClip") == 1f && cloth02.GetFloat("_ForwardAlphaClip") == 0f
+                && !cloth02.GetShaderPassEnabled("DepthOnly") && !cloth02.GetShaderPassEnabled("DepthNormalsOnly")
+                && !cloth02.GetShaderPassEnabled("CharacterOutline") && !cloth02.GetShaderPassEnabled("SRPDefaultUnlit"),
+                "Akekuri Cloth02 must preserve source cutout in shadow/depth routes while disabling the source-disabled Forward/outline clips.");
+            Need(!slots[1].GetShaderPassEnabled("DepthOnly") && !slots[1].GetShaderPassEnabled("DepthNormalsOnly")
+                && !slots[1].GetShaderPassEnabled("CharacterOutline") && !slots[1].GetShaderPassEnabled("SRPDefaultUnlit"),
+                "Akekuri fur shell must not draw source-disabled depth/outline routes.");
             Debug.Log($"ZMD_AKEKURI_FUR_ASSETS shells=19 vertices={mesh.vertexCount} dir=512/10 noise={noise.width}/{noise.mipmapCount} hairQueue=2450/2985");
         }
 
@@ -188,8 +280,18 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
             camera.transform.SetPositionAndRotation(position, Quaternion.LookRotation(bounds.center - position, Vector3.up));
             renderer.sharedMaterials = original;
             Color[] on = Render(camera, view + "-fur-on.png");
-            renderer.sharedMaterials = new[] { original[0], control };
-            Color[] off = Render(camera, view + "-fur-off.png");
+            var shadow = camera.GetComponent<EndfieldCharacterShadow>();
+            Need(shadow != null && shadow.LastRoleMaskValid && shadow.LastPunctualVisibilityValid
+                && shadow.LastRoleCasterDrawCount == 9 && shadow.LastPunctualCasterDrawCount == 16
+                && shadow.LastResolvedLights == 2 && shadow.LastHairTReceiverDrawCount == 2,
+                "The source role/Rim caster and transparent receiver counts did not publish: " + shadow?.LastStatus);
+            Debug.Log($"ZMD_AKEKURI_NATIVE_SHADOWS {view} role={shadow.LastRoleCasterDrawCount} punctual={shadow.LastPunctualCasterDrawCount} lights={shadow.LastResolvedLights} transparent={shadow.LastHairTReceiverDrawCount}");
+            Color[] off;
+            using (new ShadowMaterialReferenceScope(camera, original[1], control))
+            {
+                renderer.sharedMaterials = new[] { original[0], control };
+                off = Render(camera, view + "-fur-off.png");
+            }
             int changed = 0;
             for (int i = 0; i < on.Length; i++)
             {
@@ -198,6 +300,161 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
             }
             Debug.Log($"ZMD_AKEKURI_FUR_VIEW {view} changedPixels={changed}/{on.Length}");
             Need(changed >= 100, "The saved fur branch did not visibly change " + view + ".");
+        }
+
+        static void CompareNoiseMipVariants(Camera camera, SkinnedMeshRenderer renderer, Material[] original,
+            Texture2D full, Bounds tail)
+        {
+            Vector3 front = Vector3.ProjectOnPlane(camera.transform.position - tail.center, Vector3.up).normalized;
+            camera.fieldOfView = 30f;
+            float distance = Mathf.Max(.8f, (tail.extents.magnitude + .05f) / Mathf.Tan(15f * Mathf.Deg2Rad));
+            camera.transform.SetPositionAndRotation(tail.center + front * distance,
+                Quaternion.LookRotation(tail.center - (tail.center + front * distance), Vector3.up));
+            var resident = new Material(original[1]) { hideFlags = HideFlags.HideAndDontSave };
+            using var remap = new ShadowMaterialReferenceScope(camera, original[1], resident);
+            try
+            {
+                renderer.sharedMaterials = new[] { original[0], resident };
+                Color[] sliced = Render(camera, "tail-resident-source-mips-2-7.png");
+                resident.SetTexture("_FurMap", full);
+                Color[] fullMipChain = Render(camera, "tail-full-source-mip-chain.png");
+                int changed = 0;
+                for (int i = 0; i < sliced.Length; i++)
+                    if (Mathf.Max(Mathf.Abs(sliced[i].r - fullMipChain[i].r), Mathf.Abs(sliced[i].g - fullMipChain[i].g),
+                        Mathf.Abs(sliced[i].b - fullMipChain[i].b)) > .003f) changed++;
+                Debug.Log($"ZMD_AKEKURI_FUR_MIP_WINDOW changedPixels={changed}/{sliced.Length}; source mip slice bytes=1392 sha256=7BE044A124B667CECCDEDD62CEFCD60102CAED180A319005CFABB0A5DFA322D1");
+            }
+            finally
+            {
+                renderer.sharedMaterials = original;
+                Object.DestroyImmediate(resident);
+            }
+        }
+
+        sealed class ShadowMaterialReferenceScope : IDisposable
+        {
+            readonly EndfieldCharacterShadow shadow;
+            readonly Material[] excluded, punctual;
+            public ShadowMaterialReferenceScope(Camera camera, Material original, Material replacement)
+            {
+                shadow = camera.GetComponent<EndfieldCharacterShadow>();
+                if (shadow == null) return;
+                excluded = shadow.excludedCasterMaterials;
+                punctual = shadow.punctualExcludedCasterMaterials;
+                shadow.excludedCasterMaterials = Remap(excluded);
+                shadow.punctualExcludedCasterMaterials = Remap(punctual);
+                Material[] Remap(Material[] values) => values?.Select(material => material == original ? replacement : material).ToArray();
+            }
+            public void Dispose()
+            {
+                if (shadow == null) return;
+                shadow.excludedCasterMaterials = excluded;
+                shadow.punctualExcludedCasterMaterials = punctual;
+            }
+        }
+
+        static void CheckResidentMipBytes(Material shell)
+        {
+            const string originalPath = "Assets/EndfieldLocal/Akekuri/SourceTextures/T_actor_karin_fur_01_M.asset";
+            var original = AssetDatabase.LoadAssetAtPath<Texture2D>(originalPath);
+            var resident = shell.GetTexture("_FurMap") as Texture2D;
+            Need(original != null && resident != null && original.isReadable && resident.isReadable,
+                "The original and resident FurMap must remain readable for source byte verification.");
+            Need(original.width == 128 && original.height == 128 && original.mipmapCount == 8
+                && original.graphicsFormat == GraphicsFormat.RGBA_BC7_UNorm, "The original full BC7 FurMap was changed.");
+            Need(resident.width == 32 && resident.height == 32 && resident.mipmapCount == 6
+                && resident.graphicsFormat == GraphicsFormat.RGBA_BC7_UNorm, "The resident FurMap has the wrong dimensions or format.");
+            byte[] fullBytes = original.GetRawTextureData<byte>().ToArray();
+            byte[] slicedBytes = resident.GetRawTextureData<byte>().ToArray();
+            Need(fullBytes.Length == 21872 && slicedBytes.Length == 1392
+                && slicedBytes.SequenceEqual(fullBytes.Skip(20480)), "The saved resident FurMap is not a byte-preserved source mip 2–7 slice.");
+            string originalHash = Hash(fullBytes);
+            string residentHash = Hash(slicedBytes);
+            Need(originalHash == "9EAB6076C307B4F2480715C77BBD600838B52BDE7DFD4D1F1FDD5EF92C822790"
+                && residentHash == "7BE044A124B667CECCDEDD62CEFCD60102CAED180A319005CFABB0A5DFA322D1",
+                "The original or resident FurMap SHA-256 differs from the audited source chain.");
+            Debug.Log($"ZMD_AKEKURI_FUR_MIP_BYTES full={fullBytes.Length}/{originalHash} resident={slicedBytes.Length}/{residentHash}");
+
+            static string Hash(byte[] bytes)
+            {
+                using var hash = System.Security.Cryptography.SHA256.Create();
+                return BitConverter.ToString(hash.ComputeHash(bytes)).Replace("-", string.Empty);
+            }
+        }
+
+        static void CheckCloth02ForwardAlphaClip(Camera camera, SkinnedMeshRenderer[] actorRenderers)
+        {
+            const string materialName = "M_actor_karin_cloth_02";
+            var renderer = actorRenderers.Single(value => value.sharedMaterials.Any(material => material != null && material.name == materialName));
+            var savedMaterials = renderer.sharedMaterials;
+            Material source = savedMaterials.Single(material => material != null && material.name == materialName);
+            Need(source.GetFloat("_AlphaClip") == 1f && source.GetFloat("_ForwardAlphaClip") == 0f
+                && source.GetShaderPassEnabled("ShadowCaster"), "Cloth02 must retain source alpha test and shadow casting while bypassing Forward clipping.");
+            Vector3 position = camera.transform.position;
+            Quaternion rotation = camera.transform.rotation;
+            float fov = camera.fieldOfView;
+            var enabled = actorRenderers.Select(value => value.enabled).ToArray();
+            var probe = new Material(source) { hideFlags = HideFlags.HideAndDontSave };
+            var alphaZero = new Texture2D(2, 2, TextureFormat.RGBA32, false, true)
+            {
+                name = "Cloth02 synthetic zero-alpha Forward probe",
+                hideFlags = HideFlags.HideAndDontSave,
+                filterMode = FilterMode.Point,
+                wrapMode = TextureWrapMode.Clamp
+            };
+            var baked = new Mesh();
+            try
+            {
+                alphaZero.SetPixels(Enumerable.Repeat(new Color(1f, 1f, 1f, 0f), 4).ToArray());
+                alphaZero.Apply(false, false);
+                probe.SetTexture("_BaseMap", alphaZero);
+                probe.SetColor("_BaseColor", new Color(.1f, .85f, .2f, 1f));
+                probe.SetFloat("_DebugMode", 1f);
+                probe.SetFloat("_Cutoff", .5f);
+                probe.SetFloat("_ForwardAlphaClip", 0f);
+                Need(probe.GetFloat("_AlphaClip") == 1f && probe.GetShaderPassEnabled("ShadowCaster"),
+                    "The probe changed Cloth02's source alpha-test or shadow route.");
+                for (int i = 0; i < actorRenderers.Length; i++) actorRenderers[i].enabled = actorRenderers[i] == renderer;
+                renderer.sharedMaterials = savedMaterials.Select(material => material == source ? probe : material).ToArray();
+                renderer.BakeMesh(baked);
+                Vector3[] vertices = baked.vertices.Select(renderer.transform.TransformPoint).ToArray();
+                Need(vertices.Length > 0, "Cloth02 has no baked surface for the Forward clip probe.");
+                var bounds = new Bounds(vertices[0], Vector3.zero);
+                foreach (var vertex in vertices) bounds.Encapsulate(vertex);
+                Vector3 front = Vector3.ProjectOnPlane(position - bounds.center, Vector3.up).normalized;
+                Need(front.sqrMagnitude > .5f, "Cloth02 probe has no usable camera direction.");
+                camera.fieldOfView = 30f;
+                float distance = Mathf.Max(.8f, (bounds.extents.magnitude + .05f) / Mathf.Tan(15f * Mathf.Deg2Rad));
+                Vector3 probePosition = bounds.center + front * distance;
+                camera.transform.SetPositionAndRotation(probePosition, Quaternion.LookRotation(bounds.center - probePosition, Vector3.up));
+                Color[] unclipped = Render(camera, "cloth02-forward-gate0-alpha0.png");
+                probe.SetFloat("_ForwardAlphaClip", 1f);
+                Color[] clipped = Render(camera, "cloth02-forward-gate1-alpha0.png");
+                probe.SetFloat("_ForwardAlphaClip", 0f);
+                Color[] repeat = Render(camera, "cloth02-forward-gate0-alpha0-repeat.png");
+                int changed = 0, repeatChanged = 0;
+                for (int i = 0; i < unclipped.Length; i++)
+                {
+                    if (Difference(unclipped[i], clipped[i]) > .003f) changed++;
+                    if (Difference(unclipped[i], repeat[i]) > .003f) repeatChanged++;
+                }
+                Need(changed > 1000 && repeatChanged == 0, "Cloth02's Forward-only alpha gate did not independently control the zero-alpha surface.");
+                Need(source.GetFloat("_AlphaClip") == 1f && source.GetFloat("_ForwardAlphaClip") == 0f
+                    && source.GetShaderPassEnabled("ShadowCaster"), "The alpha probe modified the saved Cloth02 contract.");
+                Debug.Log($"ZMD_AKEKURI_CLOTH02_FORWARD_CLIP changedPixels={changed}/{unclipped.Length} repeatChanged={repeatChanged} sourceAlphaClip=1 sourceShadowCaster=true");
+            }
+            finally
+            {
+                renderer.sharedMaterials = savedMaterials;
+                for (int i = 0; i < actorRenderers.Length; i++) actorRenderers[i].enabled = enabled[i];
+                camera.fieldOfView = fov;
+                camera.transform.SetPositionAndRotation(position, rotation);
+                Object.DestroyImmediate(baked);
+                Object.DestroyImmediate(alphaZero);
+                Object.DestroyImmediate(probe);
+            }
+
+            static float Difference(Color a, Color b) => Mathf.Max(Mathf.Abs(a.r - b.r), Mathf.Abs(a.g - b.g), Mathf.Abs(a.b - b.b));
         }
 
         static Color[] Render(Camera camera, string path)

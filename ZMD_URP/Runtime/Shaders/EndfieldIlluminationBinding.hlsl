@@ -5,6 +5,13 @@
 #include "EndfieldPunctualBinding.hlsl"
 #include "EndfieldSecondarySpecular.hlsl"
 #include "EndfieldNativeMainComposition.hlsl"
+#if defined(_CHARACTER_FUR)
+#include "EndfieldCharacterSpotShadowFilter.hlsl"
+float4x4 _EndfieldTransparentSpotWorldToShadow[ENDFIELD_MAX_PUNCTUAL_LIGHTS];
+float4 _EndfieldTransparentSpotPositionBias[ENDFIELD_MAX_PUNCTUAL_LIGHTS];
+float4 _EndfieldTransparentSpotBiasFade[ENDFIELD_MAX_PUNCTUAL_LIGHTS];
+float4 _EndfieldTransparentSpotTile[ENDFIELD_MAX_PUNCTUAL_LIGHTS];
+#endif
 
 struct EndfieldIlluminationDiagnostics
 {
@@ -61,6 +68,10 @@ float3 EndfieldEvaluateBoundSecondarySpecular(EndfieldSurface s,EndfieldVaryings
     bool face=_MaterialType>1.5&&_MaterialType<2.5;
     bool hair=_MaterialType>2.5&&_MaterialType<3.5;
     bool hairT=hair&&_Surface>0.5;
+    bool transparentGeometryShadow=hairT;
+    #if defined(_CHARACTER_FUR)
+    transparentGeometryShadow=true;
+    #endif
     if(_MaterialType>3.5)return 0.0;
     float3 color=0.0;
     if(face&&any(cp.cp14.rgb!=0.0)&&cp.cp14.w!=0.0)
@@ -71,9 +82,9 @@ float3 EndfieldEvaluateBoundSecondarySpecular(EndfieldSurface s,EndfieldVaryings
     // Do not evaluate undefined zero-direction math for an authored disabled
     // term. Missing per-renderer palette/depth/shadow is not a white fallback.
     if(!any(cp.cp8.rgb!=0.0)||cp.cp8.w==0.0||_SkinNativeReferenceFrameEnabled<0.5)return color;
-    if(!hairT&&_EndfieldIlluminationScreenMaskValid<0.5)return color;
+    if(!transparentGeometryShadow&&_EndfieldIlluminationScreenMaskValid<0.5)return color;
     float eligibility=screenShadowG;
-    if(hairT)
+    if(transparentGeometryShadow)
     {
         // The full HairT resolve already supplies source _3703 as its G.
         // Retain the legacy independent role-atlas endpoint when no full
@@ -121,6 +132,10 @@ EndfieldIlluminationResult EndfieldEvaluateNativeMain(EndfieldSurface s,
     bool skinFamily = _MaterialType < 0.5 || isFace;
     bool hairFamily = _MaterialType > 2.5 && _MaterialType < 3.5;
     bool hairT = hairFamily && _Surface > 0.5;
+    bool transparentGeometryShadow = hairT;
+    #if defined(_CHARACTER_FUR)
+    transparentGeometryShadow = true;
+    #endif
     bool eyeFamily = _MaterialType > 3.5;
     bool irisFamily = eyeFamily && _EyeNative > 0.5;
     EndfieldCharacterParams cp = EndfieldBoundCharacterParams();
@@ -131,18 +146,18 @@ EndfieldIlluminationResult EndfieldEvaluateNativeMain(EndfieldSurface s,
     resolvedLight.color = mainLight.color*mainLight.intensity;
     float2 screenMask = float2(lerp(1.0,urpLight.shadowAttenuation,_ReceiveShadows)*externalShadow,1.0);
     bool forcedScene = _EndfieldForcedSceneShadow.x > 0.5;
-    if (!hairT && forcedScene)
+    if (!transparentGeometryShadow && forcedScene)
         // Source opaque Resolve's forced branch: min(Params2.z,1), then the
         // producer's strength. Forward deliberately applies strength again.
         // This replaces only the provisional URP R adapter, never role G.
         screenMask.r = mad(scene.directionalShadowStrength,
             min(_EndfieldForcedSceneShadow.y,1.0)-1.0,1.0);
-    if (!hairT && _EndfieldIlluminationScreenMaskValid > 0.5)
+    if (!transparentGeometryShadow && _EndfieldIlluminationScreenMaskValid > 0.5)
         // The native opaque consumers use Load at the current SV_Position,
         // not a normalized-UV filtered sample. Allocation may exceed viewport.
         screenMask = LOAD_TEXTURE2D_X(_EndfieldIlluminationScreenShadowMask,uint2(input.positionCS.xy)).rg;
     float castShadow = EndfieldResolveIlluminationCastShadow(cp,scene,screenMask.r);
-    if (hairT)
+    if (transparentGeometryShadow)
     {
         if (_EndfieldHairTShadowInputsValid > 0.5)
         {
@@ -184,6 +199,9 @@ EndfieldIlluminationResult EndfieldEvaluateNativeMain(EndfieldSurface s,
     float grade = hairFamily || !skinFamily && !eyeFamily
         ? EndfieldIlluminationClothHairRampU(cp,diffuseNormal,rampLight,cameraBackward)
         : EndfieldIlluminationBodyRampU(cp,diffuseNormal,rampLight);
+    #if defined(_CHARACTER_FUR)
+    grade = EndfieldIlluminationFurRampU(cp,diffuseNormal,rampLight,cameraBackward,s.furDiffuseLift);
+    #endif
     float faceMainDirectionSdfAlpha = 0.0;
     float faceMainDirectionSdfRedGreenSum = 0.0;
     if (isFace)
@@ -428,8 +446,19 @@ float3 EndfieldApplyBoundPunctual(EndfieldPunctualMaterialContext material,float
             // Missing producers are visible limitations, never an implicit
             // unshadowed Rim. The other ten source lamps remain available.
             if(_EndfieldPunctualResources.x<0.5||metadata.y<0.0||metadata.y>=_EndfieldPunctualResources.z)continue;
+            #if defined(_CHARACTER_FUR)
+            // Transparent fur evaluates visibility at its own carrier geometry,
+            // not at the opaque surface reconstructed behind that pixel.
+            uint slice=(uint)metadata.y;
+            if(_EndfieldPunctualResources.w>0.5)
+                shadow=EndfieldCurrentSpotVisibility(positionWS,material.geometricNormal,
+                    _EndfieldTransparentSpotWorldToShadow[slice],_EndfieldTransparentSpotPositionBias[slice],
+                    float4(1.0/6144.0,1.0/4096.0,6144.0,4096.0),
+                    _EndfieldTransparentSpotBiasFade[slice],_EndfieldTransparentSpotTile[slice]);
+            #else
             shadow=SAMPLE_TEXTURE2D_ARRAY_LOD(_EndfieldPunctualShadowVisibility,
                 sampler_LinearClamp,material.screenUV,metadata.y,0).r;
+            #endif
         }
         EndfieldPunctualLight light=EndfieldBindResolvedPunctualLight(packed,geometry,shadow);
         EndfieldPunctualMaterialQuery query;

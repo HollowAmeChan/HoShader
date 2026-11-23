@@ -104,10 +104,10 @@
     {
       "id": "SURF-043", "category": "hair", "name": "Character fur shells and source UV coverage",
       "status": "partial",
-      "production": ["ZMD_URP/Runtime/Shaders/EndfieldFur.hlsl", "ZMD_URP/Runtime/Shaders/EndfieldCharacter.shader"],
-      "evidenceDocs": ["ZMD_URP/Documentation~/TechnicalAudit/01-SurfaceMaterials.md"],
-      "boundaries": ["Akekuri draw 102 uses baked shell geometry. The selected dry displacement, density, view fade and AO are carried by shared Cloth lighting.", "Fur noise runtime mip binding, native TT transmission, shell shadows and same-frame image parity are separate."],
-      "nextValidation": "Compare finished Akekuri preview near the ears and tail against the source frame, then validate native TT, shadow coverage and independently bound HairT outline."
+      "production": ["ZMD_URP/Runtime/Shaders/EndfieldFur.hlsl", "ZMD_URP/Runtime/Shaders/EndfieldGeometry.hlsl", "ZMD_URP/Runtime/Shaders/EndfieldIlluminationBinding.hlsl", "ZMD_URP/Runtime/Shaders/EndfieldCharacterSpotShadowFilter.hlsl", "ZMD_viewer/Editor/EndfieldAkekuriFurMipSource.cs", "ZMD_viewer/Editor/EndfieldAkekuriPassState.cs", "ZMD_viewer/Editor/EndfieldAkekuriCapturedLighting.cs", "ZMD_viewer/Editor/EndfieldAkekuriCapturedOverlay.cs", "ZMD_viewer/Editor/EndfieldAkekuriCapturedShadows.cs"],
+      "evidenceDocs": ["ZMD_URP/Documentation~/TechnicalAudit/01-SurfaceMaterials.md", "ZMD_URP/Documentation~/TechnicalAudit/03-RenderFeatures.md"],
+      "boundaries": ["Selected Akekuri dry draw102 has baked shell layers, raster-only expansion, unexpanded carrier lighting, coverage/AO and TT before native camera wrap. Color/Dye/Noise/Sharpen remain source-disabled.", "The 32x32 resident FurMap is a byte-preserved source mip2-7 candidate. Captures contain descriptors but no texture payload or final color, so runtime byte and same-frame image identity are unproven.", "Current-scene D3D11 checks cover full profile/sampling publication, three-helper Overlay, role9/Rim8x2 counts, two transparent receivers, source mip-window A/B and isolated Forward alpha clipping. Independent shadow math/image parity, HairT outline and predepth-to-main-depth transport remain open."],
+      "nextValidation": "Reopen saved inputs, compare individual shadow and transparent depth routes, then verify selected fur geometry/coverage/TT against original shader operations and expand the HairT outline variant."
     },
     {
       "id": "SURF-050", "category": "eye", "name": "Iris/Brow family",
@@ -200,26 +200,26 @@
     {
       "id": "PIPE-010", "category": "overlay-scheduling", "name": "Private DS Overlay/PreDepth and foreground rejection",
       "status": "integrated-qualified",
-      "production": ["ZMD_URP/Runtime/Universal/EndfieldCharacterOverlayRendererFeature.cs"],
-      "evidenceDocs": ["ZMD_URP/Documentation~/Archive/2026-11/NativeOverlayIntegration.md"],
-      "boundaries": ["3 Overlay/1 PreDepth/1 iris draw; original full-frame scheduling and all dither variants remain unverified."],
-      "nextValidation": "Expanded motion, visor toggle, foreground/transparent ordering and saved references."
+      "production": ["ZMD_URP/Runtime/Universal/EndfieldCharacterOverlayRendererFeature.cs", "ZMD_viewer/Editor/EndfieldAkekuriCapturedOverlay.cs"],
+      "evidenceDocs": ["ZMD_URP/Documentation~/Archive/2026-11/NativeOverlayIntegration.md", "ZMD_URP/Documentation~/TechnicalAudit/03-RenderFeatures.md"],
+      "boundaries": ["3 Overlay/1 PreDepth/1 iris draw; original full-frame scheduling and all dither variants remain unverified.", "Akekuri source queues order white-eye/iris/hair before HairT; default-white tinted hair card and helper-only Fog6 input are implemented, with new integration GPU validation pending."],
+      "nextValidation": "Expanded motion, visor toggle, foreground/transparent ordering, saved references and Akekuri current-scene Overlay/Fog contribution."
     },
     {
       "id": "PIPE-020", "category": "role-shadow", "name": "Live role casters and original Gather16 resolve",
       "status": "integrated-qualified",
-      "production": ["ZMD_URP/Runtime/Universal/EndfieldCharacterShadowRendererFeature.cs", "ZMD_URP/Runtime/EndfieldNativeRoleShadowResolve.cs"],
-      "evidenceDocs": ["ZMD_URP/Documentation~/Archive/2026-11/NativeCharacterShadowIntegration.md", "ZMD_URP/Documentation~/Archive/2026-11/NativeRoleShadowResolve.md"],
-      "boundaries": ["Current geometry, captured static projection/anchor, original filtering; not generic dynamic native projection updates."],
-      "nextValidation": "Expanded-animation coverage and new actor source atlas/filter/caster contracts."
+      "production": ["ZMD_URP/Runtime/Universal/EndfieldCharacterShadowRendererFeature.cs", "ZMD_URP/Runtime/Universal/EndfieldCharacterShadow.cs", "ZMD_URP/Runtime/EndfieldNativeRoleShadowResolve.cs", "ZMD_URP/Runtime/Shaders/EndfieldCharacterHairTShadow.hlsl", "ZMD_viewer/Editor/EndfieldAkekuriCapturedShadows.cs"],
+      "evidenceDocs": ["ZMD_URP/Documentation~/Archive/2026-11/NativeCharacterShadowIntegration.md", "ZMD_URP/Documentation~/Archive/2026-11/NativeRoleShadowResolve.md", "ZMD_URP/Documentation~/TechnicalAudit/03-RenderFeatures.md"],
+      "boundaries": ["Current geometry, captured static projection/anchor, original filtering; not generic dynamic native projection updates.", "Akekuri role9 includes stochastic FurShell casting without source shadow-VS expansion. Transparent Fur uses its own covered geometry resolve rather than opaque RG; new GPU validation is pending."],
+      "nextValidation": "Expanded-animation coverage and source caster contracts; verify Akekuri role9 and HairT/Fur transparent receiver draws in the saved scene."
     },
     {
       "id": "PIPE-021", "category": "punctual-shadow", "name": "Live two-tile punctual shadow/Rim occlusion",
       "status": "integrated-qualified",
-      "production": ["ZMD_URP/Runtime/Universal/EndfieldCharacterShadowRendererFeature.cs", "ZMD_URP/Runtime/Shaders/EndfieldCharacterShadowFilter.hlsl"],
-      "evidenceDocs": ["ZMD_URP/Documentation~/Archive/2026-11/NativeCharacterShadowIntegration.md"],
-      "boundaries": ["Static source records944/945, slices3/11; no full CSM/ASM/cloud/light-update equivalence."],
-      "nextValidation": "Large followed-lamp motion needs original matrix update rules, not a hidden generic spot replacement."
+      "production": ["ZMD_URP/Runtime/Universal/EndfieldCharacterShadowRendererFeature.cs", "ZMD_URP/Runtime/Universal/EndfieldCharacterShadow.cs", "ZMD_URP/Runtime/Shaders/EndfieldCharacterShadowFilter.hlsl", "ZMD_URP/Runtime/Shaders/EndfieldCharacterSpotShadowFilter.hlsl", "ZMD_viewer/Editor/EndfieldAkekuriCapturedShadows.cs"],
+      "evidenceDocs": ["ZMD_URP/Documentation~/Archive/2026-11/NativeCharacterShadowIntegration.md", "ZMD_URP/Documentation~/TechnicalAudit/03-RenderFeatures.md"],
+      "boundaries": ["Static source records944/945 use actor-specific stable slices (Endministrator3/11, Akekuri0/1); no full CSM/ASM/cloud/light-update equivalence.", "Akekuri punctual8 excludes only FurShell material, preserving FurBase on the same Renderer. Transparent Fur samples shared nine-comparison PCF at its own carrier geometry; newly published depth atlas and slice arrays require current-camera GPU validation."],
+      "nextValidation": "Verify Akekuri8x2 caster counts, two stable slices and Fur direct-geometry shadow A/B. Large followed-lamp motion still needs original matrix update rules."
     },
     {
       "id": "PIPE-022", "category": "floor-shadow", "name": "Independent directional floor cast adapter",

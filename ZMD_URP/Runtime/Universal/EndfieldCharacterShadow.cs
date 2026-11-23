@@ -35,6 +35,8 @@ namespace HoShader.ZMDURP.Universal
         public Renderer[] punctualExcludedCasters=Array.Empty<Renderer>();
         [Tooltip("Material slots absent from the captured role and punctual caster sets.")]
         public Material[] excludedCasterMaterials = Array.Empty<Material>();
+        [Tooltip("Material slots absent only from the punctual atlas. Preserves other slots on the same Renderer.")]
+        public Material[] punctualExcludedCasterMaterials = Array.Empty<Material>();
 
         public void SetCapturedPunctualContract(int stableSlice,byte[] exact96Record,string evidence)
         {
@@ -125,8 +127,10 @@ namespace HoShader.ZMDURP.Universal
                     int hairTPass = material.FindPass("EndfieldCharacterHairTShadowResolve");
                     var draw = new Draw {renderer=renderer, material=material, submesh=Mathf.Min(slot,renderer.sharedMesh.subMeshCount-1),
                         casterPass=casterPass, hairTPass=hairTPass};
-                    if (material.GetFloat("_MaterialType") > 2.5f && material.GetFloat("_MaterialType") < 3.5f
-                        && material.GetFloat("_Surface") > .5f && hairTPass >= 0) hairT.Add(draw);
+                    bool hairFamily = material.GetFloat("_MaterialType") > 2.5f && material.GetFloat("_MaterialType") < 3.5f;
+                    bool furShell = material.IsKeywordEnabled("_CHARACTER_FUR") && material.HasProperty("_UseCharacterFur")
+                        && material.GetFloat("_UseCharacterFur") > .5f;
+                    if ((hairFamily || furShell) && material.GetFloat("_Surface") > .5f && hairTPass >= 0) hairT.Add(draw);
                     if (casterPass < 0 || !material.GetShaderPassEnabled("ShadowCaster") || !material.GetShaderPassEnabled("SHADOWCASTER")
                         || excludedMaterials.Contains(material)
                         || excludeConfiguredCastersForDiagnostics && excluded.Contains(renderer)) continue;
@@ -184,7 +188,8 @@ namespace HoShader.ZMDURP.Universal
                 }
             }
             var punctualExcluded=new HashSet<Renderer>(punctualExcludedCasters??Array.Empty<Renderer>());
-            var spotDraws=draws.FindAll(draw=>!punctualExcluded.Contains(draw.renderer));
+            var punctualMaterialExcluded=new HashSet<Material>(punctualExcludedCasterMaterials??Array.Empty<Material>());
+            var spotDraws=draws.FindAll(draw=>!punctualExcluded.Contains(draw.renderer)&&!punctualMaterialExcluded.Contains(draw.material));
             var roleExcluded = new HashSet<Renderer>(roleExcludedCasters ?? Array.Empty<Renderer>());
             var roleDraws = draws.FindAll(draw => !roleExcluded.Contains(draw.renderer));
             frame = new Frame {source=this,draws=roleDraws.ToArray(),hairTDraws=hairT.ToArray(),worldToShadow=worldToShadow,

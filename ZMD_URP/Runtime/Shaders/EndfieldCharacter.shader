@@ -163,6 +163,7 @@ Shader "HoShader/Endfield/URP/Character"
         _ExternalHairShadow("External Hair Shadow Weight", Range(0,1)) = 0
         _ExternalGI("External GI Weight", Range(0,1)) = 0
         [ToggleUI] _AlphaClip("Alpha Clip", Float) = 0
+        [HideInInspector] _ForwardAlphaClip("Forward Alpha Clip Gate", Float) = 1
         _Cutoff("Alpha Cutoff", Range(0,1)) = 0.5
         [HideInInspector] _AtlasCasterCutout("Atlas Caster Cutout", Float) = 0
         [HideInInspector] _AtlasCasterDitherAlpha("Atlas Caster Dither Alpha", Float) = 0
@@ -294,6 +295,7 @@ Shader "HoShader/Endfield/URP/Character"
             #pragma target 4.5
             #pragma vertex EndfieldVertex
             #pragma fragment EndfieldCharacterHairTShadowFragment
+            #pragma shader_feature_local _CHARACTER_FUR
             #include "EndfieldCharacterHairTShadow.hlsl"
             ENDHLSL
         }

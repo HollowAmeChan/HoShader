@@ -14,6 +14,10 @@
 HairT 接回与抓帧一致的 Alpha 路径，在本帧对照中没有像素变化。发顶偏黑仍未解决；
 需在用户截图的近景机位复现，并继续核对原版不透明描边的绘制顺序、深度和模板状态。
 
+随后秋栗接入了自己的原生 CP、七灯、Role/Rim 图集与三张 Overlay，并以原场景完成本轮 GPU 检查；
+其余上列未接入角色仍保持影卡隔离。秋栗薄壳使用保留原 BC7 mip2–7 字节的 32² 驻留候选，
+不替换完整原图，也不声称该候选与缺少载荷的原抓帧字节相同。
+
 ## 环境与范围
 
 唯一预览工程为 `D:/Unity_Fork/HoShader/Tests~/ZMD_viewer/UnityProject`，
@@ -37,7 +41,7 @@ HairT 接回与抓帧一致的 Alpha 路径，在本帧对照中没有像素变�
 | 洁尔佩塔 | 20 个发布动作、10 个原生网格、14 个原始材质槽、39 张 GPU 贴图 | 8 个独立 VFX 材质槽未映射；VFX 挂接和时序、fur 差异、相机/灯光、Overlay、阴影、AO/DoF、MC1 和 IK 待接入 |
 | 余烬 | 19 个发布动作、12 个原生网格、14 个原始材质槽、40 张 GPU 贴图 | 两个独立 VFX 材质槽未映射；原生状态机混合和场景父节点摆位、捕获机位与灯光、Overlay、阴影、AO/DoF、MC1、IK 与特效待对齐 |
 | 洛茜 | 20 个发布动作、16 个原生网格、19 个原始材质槽、48 张 GPU 贴图 | 7 个独立源 shader 槽未映射；原生 VFX、捕获机位与灯光、Overlay、阴影、AO/DoF、MC1 和 IK 待对齐 |
-| 秋栗 | 20 个发布动作、10 个原生网格、13 个原始材质槽、32 张 GPU 贴图。耳朵与尾巴的 19 层薄壳、两张原毛发纹理和 Hair/HairT 的队列已接入 | 抓帧噪声图流送 mip、薄壳投影、原版角色灯光和 HairT 后段合成待对齐；没有精确 overview 相机合同。VFX、AO/DoF、MC1 和 IK 另测 |
+| 秋栗 | 20 个发布动作、10 个原生网格、13 个原始材质槽、32 张 GPU 贴图。19 层薄壳、两张毛发图、Hair/HairT 队列、原 CP/七灯、Role9/Rim8×2、三张 Overlay 的当前相机检查通过 | 同帧图像、噪声流送字节、发影 PreDepth 主深度回写、HairT 后段描边待精确对齐。VFX、AO/DoF、MC1 和 IK 另测 |
 | 诀 | 20 个发布动作、18 个原生网格、22 个原始材质槽、51 张 GPU 贴图 | 18 个源贴图槽待映射，包含衣料清漆遮罩和特效贴图。原生相机与灯光、Overlay、阴影、AO/DoF、MC1 和 IK 待对齐 |
 
 详细来源分别见[角色源库存](CharacterSourceInventory.md)、[莱万汀合同](LaevatainAssetContract.md)
@@ -72,7 +76,8 @@ HairT 接回与抓帧一致的 Alpha 路径，在本帧对照中没有像素变�
 | `TestResults/WulfaIntegration/formal-import.json`、`scene-setup.json` 和 `TestResults/RossiIntegration/natural-animator.json` | 洛茜 16 / 16 mesh stream、16 材质、19 renderer slots、48 张原始贴图和 20 / 20 动作通过；D3D11 截图显示 15 个网格和 18 个材质 |
 | `TestResults/AkekuriIntegration/formal-import.json`、`scene-setup.json` 和 `natural-animator.json` | 秋栗 10 / 10 mesh stream、13 材质、32 张原始贴图、20 / 20 动作和场景保存重开通过；11 角色截图检查通过 |
 | `TestResults/AkekuriIntegration/formal-import.materials.json` | 秋栗从同一构建刷新 13 / 13 材质，保留 32 张原贴图，四个毛壳贴图引用均绑定，无缺失或未映射纹理槽 |
-| `TestResults/akekuri-fur-saved-gpu.log`、`TestResults/AkekuriFur` | D3D11 从保存场景核对 19 层 UV1、两张 BC7 贴图和 Hair/HairT 队列。耳、尾同机位薄壳开关分别改变 8,404 / 57,144 个像素，无非有限像素或错误材质色。最终边缘法线调整另通过 `akekuri-fur-forward-compile.log` 的 Forward 编译 |
+| `TestResults/akekuri-fur-saved-gpu.log`、`TestResults/AkekuriFur` | D3D11 从保存场景核对 19 层 UV1、两张 BC7 贴图和 Hair/HairT 队列。耳、尾同机位薄壳开关分别改变 8,404 / 57,144 个像素，无非有限像素或错误材质色。完整 128² FurMap 与 source-derived 32² 子链的相机/UV A/B 另行记录；最终边缘法线调整通过 `akekuri-fur-forward-compile.log` 的 Forward 编译 |
+| `TestResults/akekuri-native-material-inputs-gpu.log`、`TestResults/AkekuriFurNative` | 安装并保存秋栗原生 CP/七灯/角色和 Rim 图集/三张 Overlay 后，当前相机验证通过：Role9、punctual16、两盏 shadowed Rim、HairT+Fur 两路透明接收。耳/尾薄壳开关改变15,924/52,383像素；32²子链/128²原图改变29,314像素。三张 Overlay/一张 PreDepth 改变1,644像素；Cloth02 独立 Forward gate改变1,391像素且复测相同；MPB sampling=(1,-1,0,0)，完整/子链 BC7 SHA256 都吻合源载荷。此为当前链的检查，非原帧像素验收 |
 | `TestResults/JueIntegration/formal-import.json`、`scene-setup.json` 和 `natural-animator.json` | 诀 18 / 18 网格流、20 材质、22 个 Renderer 材质槽、51 张原始贴图，保存重开及 20 / 20 动作通过。D3D11 截图显示 13 个网格和 15 个材质 |
 | `TestResults/JueIntegration/Player/multi-actor-player.json` | 12 / 12 角色、240 / 240 动作、6908 帧自然播放，全部角色材质渲染和选择切换通过，D3D11，errors / warnings 为空 |
 | `TestResults/JueIntegration/Player/chr_0032_lizhiyan.png` | 1280 × 768 Windows Player 截图，诀的 13 个网格和 15 个活动材质可见，洋红像素比例为零 |

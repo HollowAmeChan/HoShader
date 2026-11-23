@@ -89,6 +89,7 @@ CBUFFER_START(UnityPerMaterial)
     float _LateHairOutlineNativeAlpha;
     half _ExternalSelfShadow, _ExternalScreenRim, _ExternalHairShadow, _ExternalGI;
     half _AlphaClip, _Cutoff, _Cull, _Surface, _SrcBlend, _DstBlend, _ZWrite, _DebugMode;
+    float _ForwardAlphaClip;
     float _AtlasCasterCutout, _AtlasCasterDitherAlpha;
 CBUFFER_END
 // Every supported Character family uses source surface sampling. Runtime

@@ -33,54 +33,14 @@ Shader "Hidden/HoShader/Endfield/CharacterShadowUtility"
             float4x4 _EndfieldSpotWorldToShadow;
             float4 _EndfieldSpotPositionBias, _EndfieldSpotAtlasInfo;
             float4 _EndfieldSpotBiasFade, _EndfieldSpotTile;
-            Texture2D<float> _EndfieldSpotDepthAtlas;
-            SamplerComparisonState sampler_LinearClampCompare;
-            // Original punctual 5x5 tent reconstruction: nine bilinear hardware
-            // comparisons. This is deliberately separate from role Gather16.
-            float SpotCompare(float2 uv,float depth)
-            {return _EndfieldSpotDepthAtlas.SampleCmpLevelZero(sampler_LinearClampCompare,uv,depth);}
+            #include "EndfieldCharacterSpotShadowFilter.hlsl"
             float SpotPS(float4 position:SV_Position):SV_Target
             {
                 uint2 pixel=uint2(position.xy);
                 precise float3 world=EFRR_WorldPosition(pixel);
                 precise float3 normal=EFRR_DecodeNormal(_EFRR_Normal.Load(int3(pixel,0)).xy);
-                precise float3 delta=world-_EndfieldSpotPositionBias.xyz;
-                precise float inverseDistance=rsqrt(max(dot(delta,delta),1.1754943508222875e-38));
-                world=mad(normal,_EndfieldSpotBiasFade.y*5.0,mad(-delta*inverseDistance,_EndfieldSpotBiasFade.x,world));
-                precise float4 projected=mul(_EndfieldSpotWorldToShadow,float4(world,1));
-                precise float3 shadow=projected.xyz/projected.w;
-                if(any(shadow<=0)||any(shadow>=1)||isnan(shadow.z))return 1;
-                precise float2 atlasUV=mad(shadow.xy,_EndfieldSpotTile.zw-_EndfieldSpotTile.xy,_EndfieldSpotTile.xy);
-                precise float2 center=floor(mad(atlasUV,_EndfieldSpotAtlasInfo.zw,.5));
-                precise float2 f=mad(atlasUV,_EndfieldSpotAtlasInfo.zw,-center);
-                precise float2 a=f+.5,b=f+1,inv=1-f,neg=min(f,0),pos=max(f,0);
-                precise float2 A=inv*.1599999964237213;
-                precise float2 B=(mad(-pos,pos,b)+1)*.1599999964237213;
-                precise float2 C=(a*a)*.07999999821186066;
-                precise float2 D=(mad(-neg,neg,inv)+1)*.1599999964237213;
-                precise float2 w2=C+b*.1599999964237213;
-                precise float2 w0=A+mad(a*a,.5,-f)*.1599999964237213;
-                precise float2 w1=B+D;
-                precise float2 o0=(A/w0-2.5)*_EndfieldSpotAtlasInfo.xy;
-                precise float2 o1=(B/w1-.5)*_EndfieldSpotAtlasInfo.xy;
-                precise float2 o2=(C/w2+1.5)*_EndfieldSpotAtlasInfo.xy;
-                precise float2 baseUV=center*_EndfieldSpotAtlasInfo.xy;
-                precise float s00=SpotCompare(baseUV+float2(o0.x,o0.y),shadow.z);
-                precise float s10=SpotCompare(baseUV+float2(o1.x,o0.y),shadow.z);
-                precise float s20=SpotCompare(baseUV+float2(o2.x,o0.y),shadow.z);
-                precise float s01=SpotCompare(baseUV+float2(o0.x,o1.y),shadow.z);
-                precise float s11=SpotCompare(baseUV+float2(o1.x,o1.y),shadow.z);
-                precise float s21=SpotCompare(baseUV+float2(o2.x,o1.y),shadow.z);
-                precise float s02=SpotCompare(baseUV+float2(o0.x,o2.y),shadow.z);
-                precise float s12=SpotCompare(baseUV+float2(o1.x,o2.y),shadow.z);
-                precise float s22=SpotCompare(baseUV+float2(o2.x,o2.y),shadow.z);
-                precise float firstSix=mad(w2.x*w1.y,s21,mad(w1.x*w1.y,s11,mad(w0.x*w1.y,s01,
-                    mad(w2.x*w0.y,s20,mad(w0.x*w0.y,s00,s10*(w1.x*w0.y))))));
-                precise float filtered=mad(w2.x*w2.y,s22,mad(w1.x*w2.y,s12,mad(w0.x*w2.y,s02,firstSix)));
-                precise float edge=min(min(shadow.y,1-shadow.y),min(shadow.x,1-shadow.x));
-                precise float fade=saturate(min((_EndfieldSpotBiasFade.z-projected.w)*.25,edge)*20);
-                precise float strength=min((fade*fade)*mad(fade,-2,3),_EndfieldSpotBiasFade.w);
-                return mad(strength,filtered-1,1);
+                return EndfieldCurrentSpotVisibility(world,normal,_EndfieldSpotWorldToShadow,
+                    _EndfieldSpotPositionBias,_EndfieldSpotAtlasInfo,_EndfieldSpotBiasFade,_EndfieldSpotTile);
             }
             ENDHLSL
         }
