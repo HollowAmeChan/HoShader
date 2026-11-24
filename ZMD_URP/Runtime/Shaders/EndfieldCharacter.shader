@@ -267,6 +267,21 @@ Shader "HoShader/Endfield/URP/Character"
         }
         Pass
         {
+            Name "EndfieldNativeOpaqueOutline"
+            Tags { "LightMode"="EndfieldNativeOpaqueOutline" }
+            Cull Front Blend One Zero ZWrite On ZTest Less
+            Stencil { Ref 16 ReadMask 16 WriteMask 255 Comp NotEqual Pass Keep Fail Keep ZFail Keep }
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma only_renderers d3d11
+            #pragma vertex EndfieldOutlineVertex
+            #pragma fragment EndfieldOutlineFragment
+            #define ENDFIELD_NATIVE_OPAQUE_OUTLINE
+            #include "EndfieldOutline.hlsl"
+            ENDHLSL
+        }
+        Pass
+        {
             Name "ShadowCaster"
             Tags { "LightMode"="ShadowCaster" }
             ZWrite On
@@ -322,7 +337,7 @@ Shader "HoShader/Endfield/URP/Character"
             HLSLPROGRAM
             #pragma target 4.5
             #pragma only_renderers d3d11
-            #pragma vertex EndfieldVertex
+            #pragma vertex EndfieldNativePreGBVertex
             #pragma fragment EndfieldNativePreGBFragment
             #include "EndfieldNativePreGB.hlsl"
             ENDHLSL

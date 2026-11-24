@@ -1,3 +1,7 @@
+#pragma warning disable CS0649 // Deserialized fixture DTOs.
+using Newtonsoft.Json.Serialization;
+using Newtonsoft.Json;
+using System.Reflection;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -21,8 +25,10 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
   public static void Run()
   {
    var report=new Report();var mats=new List<Material>();var meshes=new List<Mesh>();
-   RenderTexture normal=null,coverage=null,raw=null,depth=null;CommandBuffer cmd=null;Texture2D hn=null,brow=null,alphaMips=null;
+   RenderTexture normal=null,coverage=null,raw=null,depth=null,copiedDepth=null;CommandBuffer cmd=null;Texture2D hn=null,brow=null,alphaMips=null;
    bool old=ShaderUtil.allowAsyncCompilation;Vector4 oldActorBias=Shader.GetGlobalVector("_EndfieldActorSurfaceSampling");
+   Vector4 oldOwnedState=Shader.GetGlobalVector("_EndfieldOutlineMaterialNormalState");
+   Matrix4x4 oldOwnedVP=Shader.GetGlobalMatrix("_EndfieldOutlineMaterialNormalRasterVP");
    try
    {
     Need(SystemInfo.graphicsDeviceType==GraphicsDeviceType.Direct3D11,"Original Viewer D3D11 only.");ShaderUtil.allowAsyncCompilation=false;
@@ -36,10 +42,12 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
     ShaderUtil.CompilePass(hair,hair.FindPass("EndfieldNativePreGBNormal"),true);Check(shader);
     normal=RT(GraphicsFormat.A2B10G10R10_UNormPack32);coverage=RT(GraphicsFormat.R8_UNorm);raw=RT(GraphicsFormat.R32_SFloat);
     depth=new RenderTexture(new RenderTextureDescriptor(4,4){graphicsFormat=GraphicsFormat.None,depthStencilFormat=GraphicsFormat.D32_SFloat_S8_UInt,msaaSamples=1,volumeDepth=1,dimension=TextureDimension.Tex2D});Need(depth.Create(),"D32S8 allocation failed.");
+    copiedDepth=new RenderTexture(depth.descriptor);Need(copiedDepth.Create(),"Independent D32S8 clone allocation failed.");
     var eyeMesh=Mesh(.8f);var hairMesh=Mesh(.4f);var frontMesh=Mesh(.2f);cmd=new CommandBuffer{name="Native PreGB independent stencil and normal MRT"};
     Draw("audited-hair",new[]{(hairMesh,hair)},1,Depth(.4f),true);
     Draw("eye36-before-protected-control",new[]{(eyeMesh,eyeOff),(hairMesh,hair)},1,Depth(.4f),true);
     Draw("eye52-protects-over-nearer-hair",new[]{(eyeMesh,eye),(hairMesh,hair)},0,Depth(.8f),false);
+    Draw("native-D32S8-copy-preserves-Iris-bit16",new[]{(eyeMesh,eye),(hairMesh,hair)},0,Depth(.8f),false,3,-1,true);
 
     Draw("eye36-off-allows-nearer-hair",new[]{(eyeMesh,eyeOff),(hairMesh,hair)},1,Depth(.4f),true);
     Draw("unsupported-nearer-clears-validity",new[]{(hairMesh,hair),(frontMesh,unsupported)},0,Depth(.2f),false);
@@ -94,7 +102,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
      m.normals=Enumerable.Repeat(Vector3.forward,4).ToArray();m.tangents=Enumerable.Repeat(new Vector4(1,0,0,1),4).ToArray();
      m.uv=new[]{Vector2.zero,Vector2.up,Vector2.one,Vector2.right};m.triangles=new[]{0,1,2,0,2,3};meshes.Add(m);return m;
     }
-    void Draw(string name,(Mesh mesh,Material material)[] sequence,float expectedCoverage,float expectedDepth,bool expectNormal,uint expectedA=3,float nativeBias=-1)
+    void Draw(string name,(Mesh mesh,Material material)[] sequence,float expectedCoverage,float expectedDepth,bool expectNormal,uint expectedA=3,float nativeBias=-1,bool cloneStencil=false)
     {
      cmd.Clear();cmd.SetRenderTarget(new RenderTargetIdentifier[]{normal,coverage,raw},depth.depthBuffer);
      // Identity projection is a synthetic clip-depth domain; use far1 for its
@@ -102,7 +110,13 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
      // current-camera reversed-Z scene check.
      cmd.ClearRenderTarget(RTClearFlags.All,Color.clear,1,0);cmd.SetViewport(new Rect(0,0,4,4));cmd.SetViewProjectionMatrices(Matrix4x4.identity,Matrix4x4.identity);
      cmd.SetGlobalVector("_EndfieldActorSurfaceSampling",new Vector4(1,nativeBias,0,0));
-     foreach(var item in sequence)cmd.DrawMesh(item.mesh,Matrix4x4.identity,item.material,0,item.material.FindPass("EndfieldNativePreGBNormal"));
+     cmd.SetGlobalVector("_EndfieldOutlineMaterialNormalState",new Vector4(1,1,1,0));
+     cmd.SetGlobalMatrix("_EndfieldOutlineMaterialNormalRasterVP",GL.GetGPUProjectionMatrix(Matrix4x4.identity,false));
+     for(int i=0;i<sequence.Length;i++)
+     {
+      if(cloneStencil&&i==sequence.Length-1){cmd.CopyTexture(depth,copiedDepth);cmd.SetRenderTarget(new RenderTargetIdentifier[]{normal,coverage,raw},copiedDepth.depthBuffer);}
+      var item=sequence[i];cmd.DrawMesh(item.mesh,Matrix4x4.identity,item.material,0,item.material.FindPass("EndfieldNativePreGBNormal"));
+     }
      Graphics.ExecuteCommandBuffer(cmd);Check(shader);
      var nr=AsyncGPUReadback.Request(normal);var cv=AsyncGPUReadback.Request(coverage);var dr=AsyncGPUReadback.Request(raw);
      nr.WaitForCompletion();cv.WaitForCompletion();dr.WaitForCompletion();Need(!nr.hasError&&!cv.hasError&&!dr.hasError,"Native MRT readback failed.");
@@ -115,13 +129,23 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
    catch(Exception e){report.error=e.ToString();throw;}
    finally
    {
-    ShaderUtil.allowAsyncCompilation=old;Shader.SetGlobalVector("_EndfieldActorSurfaceSampling",oldActorBias);cmd?.Release();foreach(var m in mats)Object.DestroyImmediate(m);foreach(var m in meshes)Object.DestroyImmediate(m);
-    foreach(var rt in new[]{normal,coverage,raw,depth})if(rt!=null){rt.Release();Object.DestroyImmediate(rt);}if(hn!=null)Object.DestroyImmediate(hn);if(brow!=null)Object.DestroyImmediate(brow);if(alphaMips!=null)Object.DestroyImmediate(alphaMips);
-    Directory.CreateDirectory("TestResults/ArdeliaFurSource");File.WriteAllText("TestResults/ArdeliaFurSource/native-pregb-raster-gpu.json",JsonUtility.ToJson(report,true));
+    ShaderUtil.allowAsyncCompilation=old;Shader.SetGlobalVector("_EndfieldActorSurfaceSampling",oldActorBias);
+    Shader.SetGlobalVector("_EndfieldOutlineMaterialNormalState",oldOwnedState);Shader.SetGlobalMatrix("_EndfieldOutlineMaterialNormalRasterVP",oldOwnedVP);
+    cmd?.Release();foreach(var m in mats)Object.DestroyImmediate(m);foreach(var m in meshes)Object.DestroyImmediate(m);
+    foreach(var rt in new[]{normal,coverage,raw,depth,copiedDepth})if(rt!=null){rt.Release();Object.DestroyImmediate(rt);}if(hn!=null)Object.DestroyImmediate(hn);if(brow!=null)Object.DestroyImmediate(brow);if(alphaMips!=null)Object.DestroyImmediate(alphaMips);
+    Directory.CreateDirectory("TestResults/ArdeliaFurSource");File.WriteAllText("TestResults/ArdeliaFurSource/native-pregb-raster-gpu.json",SerializeReport(report));
    }
   }
   static RenderTexture RT(GraphicsFormat f){var rt=new RenderTexture(new RenderTextureDescriptor(4,4){graphicsFormat=f,depthStencilFormat=GraphicsFormat.None,msaaSamples=1,volumeDepth=1,dimension=TextureDimension.Tex2D});Need(rt.Create(),"MRT allocation failed.");return rt;}
   static void Check(Shader shader){var errors=ShaderUtil.GetShaderMessages(shader).Where(x=>x.severity.ToString()=="Error").ToArray();Need(errors.Length==0,string.Join("\n",errors.Select(x=>x.message)));}
   static void Need(bool value,string reason){if(!value)throw new Exception(reason);}
+        sealed class FieldsOnlyResolver : DefaultContractResolver
+        {
+            protected override List<MemberInfo> GetSerializableMembers(Type type)
+                => type.GetFields(BindingFlags.Public|BindingFlags.Instance).Cast<MemberInfo>().ToList();
+        }
+        static string SerializeReport(object value)=>JsonConvert.SerializeObject(value,Formatting.Indented,
+            new JsonSerializerSettings{ContractResolver=new FieldsOnlyResolver()});
+
  }
 }

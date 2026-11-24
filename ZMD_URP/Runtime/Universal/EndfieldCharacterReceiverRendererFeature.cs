@@ -34,6 +34,7 @@ namespace HoShader.ZMDURP.Universal
     {
         ReceiverPass pass;
         EndfieldNativePreGBPass nativePreGB;
+        EndfieldNativeOpaqueOutlinePass nativeOpaqueOutline;
         ResetPass begin, end;
         public int LastExecutedCameraInstanceId { get; private set; }
         public int LastExecutedDrawCount { get; private set; }
@@ -45,6 +46,7 @@ namespace HoShader.ZMDURP.Universal
         {
             pass = new ReceiverPass(this);
             nativePreGB = new EndfieldNativePreGBPass();
+            nativeOpaqueOutline = new EndfieldNativeOpaqueOutlinePass();
             begin = new ResetPass(RenderPassEvent.BeforeRendering);
             end = new ResetPass(RenderPassEvent.AfterRendering);
         }
@@ -58,6 +60,8 @@ namespace HoShader.ZMDURP.Universal
                 renderer.EnqueuePass(pass);
             var native = camera != null ? camera.GetComponent<EndfieldNativePreGB>() : null;
             if (native != null && native.isActiveAndEnabled) renderer.EnqueuePass(nativePreGB);
+            var outline = camera != null ? camera.GetComponent<EndfieldNativeOpaqueOutline>() : null;
+            if (outline != null && outline.isActiveAndEnabled) renderer.EnqueuePass(nativeOpaqueOutline);
             renderer.EnqueuePass(end);
         }
         sealed class ResetPass : ScriptableRenderPass

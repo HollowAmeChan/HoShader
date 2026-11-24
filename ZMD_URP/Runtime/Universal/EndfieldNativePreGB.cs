@@ -31,6 +31,26 @@ namespace HoShader.ZMDURP.Universal
         public int LastExecutedCameraInstanceId { get; internal set; }
         public int LastExecutedFrame { get; internal set; } = -1;
         public string LastStatus { get; internal set; } = "Not rendered.";
+        public EndfieldOutlineMaterialNormalInputs.Frame LastMaterialNormalFrame { get; internal set; }
+        public sealed class MatrixProbeReadback
+        {
+            public Vector4[] values;
+            public string error;
+            public EndfieldOutlineMaterialNormalInputs.Frame frame;
+        }
+        internal sealed class MatrixProbe
+        { internal Material material;internal Vector3 carrier;internal Action<MatrixProbeReadback> callback; }
+        MatrixProbe pendingMatrixProbe;
+        /// <summary>Optional next-producer observation. The diagnostic draw has
+        /// ColorMask0/ZWriteOff/StencilKeep and runs before owned inputs reset.</summary>
+        public void RequestMatrixProbe(Material probe,Vector3 carrier,Action<MatrixProbeReadback> callback)
+        {
+            if(probe==null||probe.shader==null||probe.shader.name!="Hidden/HoShader/Endfield/Tests/NativePreGBMatrixProbe"
+                ||callback==null||pendingMatrixProbe!=null)
+                throw new ArgumentException("Require one known non-writing matrix probe and callback.");
+            pendingMatrixProbe=new MatrixProbe{material=probe,carrier=carrier,callback=callback};
+        }
+        internal MatrixProbe TakeMatrixProbe(){var result=pendingMatrixProbe;pendingMatrixProbe=null;return result;}
         public sealed class Readback
         {
             public string label,error;

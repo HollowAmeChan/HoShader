@@ -16,6 +16,8 @@ namespace HoShader.ZMDURP.Universal
         public TextureHandle SelectedRawDepth { get; internal set; }
         public TextureHandle DepthStencil { get; internal set; }
         public EndfieldOutlineCameraInputs.Frame CameraInputs { get; internal set; }
+        public EndfieldOutlineMaterialNormalInputs.Publication MaterialNormalInputs { get; private set; }
+            = new EndfieldOutlineMaterialNormalInputs.Publication();
         public int CameraInstanceId { get; internal set; }
         public int FrameIndex { get; internal set; }
         public int SubjectInstanceId { get; internal set; }
@@ -29,6 +31,9 @@ namespace HoShader.ZMDURP.Universal
         {
             MaterialNormals=Coverage=SelectedRawDepth=DepthStencil=TextureHandle.nullHandle;
             CameraInputs=default;CameraInstanceId=FrameIndex=SubjectInstanceId=Width=Height=SourceDrawCount=AuditedNormalDrawCount=0;
+            // Allocate for this graph recording; a previously recorded pass
+            // must never observe a later camera's reset/publication object.
+            MaterialNormalInputs=new EndfieldOutlineMaterialNormalInputs.Publication();
         }
     }
 
@@ -39,12 +44,25 @@ namespace HoShader.ZMDURP.Universal
             public EndfieldNativePreGB source;
             public EndfieldNativePreGB.Draw[] draws;
             public int camera,frame,mapped;
+            public int subject;
+            public TextureHandle normals,coverage;
+            public EndfieldOutlineCameraInputs.Frame plan;
+            public EndfieldOutlineMaterialNormalInputs.Publication publication;
+            public EndfieldNativePreGB.MatrixProbe probe;
+            public BufferHandle probeBuffer;
         }
         sealed class ReadbackData
         {
             public TextureHandle[] textures;
             public int camera,frame,width,height;
             public System.Action<EndfieldNativePreGB.Readback> callback;
+        }
+        sealed class ProbeReadbackData
+        {
+            internal BufferHandle buffer;
+            internal EndfieldNativePreGB.MatrixProbe probe;
+            internal EndfieldOutlineMaterialNormalInputs.Publication publication;
+            internal int camera,frame,subject;
         }
         internal EndfieldNativePreGBPass()
         {renderPassEvent=(RenderPassEvent)((int)RenderPassEvent.AfterRenderingPrePasses+2);}
@@ -57,6 +75,7 @@ namespace HoShader.ZMDURP.Universal
             var source=camera!=null?camera.GetComponent<EndfieldNativePreGB>():null;
             if(source==null)return;
             source.LastExecutedDrawCount=source.LastMappedNormalDrawCount=0;
+            source.LastMaterialNormalFrame=default;
             if(SystemInfo.graphicsDeviceType!=GraphicsDeviceType.Direct3D11||!SystemInfo.usesReversedZBuffer
                 ||SystemInfo.supportedRenderTargetCount<3
                 // This pass writes the R10 attachment. Unity6000.3 reports
@@ -92,23 +111,72 @@ namespace HoShader.ZMDURP.Universal
             product.SubjectInstanceId=source.subject.GetInstanceID();product.Width=cameraInputs.Width;product.Height=cameraInputs.Height;
             product.SourceDrawCount=draws.Length;int mapped=0;foreach(var draw in draws)if(draw.normalMode>0)mapped++;
             product.AuditedNormalDrawCount=mapped;
+            var matrixProbe=source.TakeMatrixProbe();
+            var probeBuffer=matrixProbe!=null?graph.CreateBuffer(new BufferDesc(24,16)
+                {name="Endfield actual PreGB producer matrix observation"}):BufferHandle.nullHandle;
             using(var builder=graph.AddRasterRenderPass<Data>("Endfield original actor PreGB material-normal sequence",out var data))
             {
                 data.source=source;data.draws=draws;data.camera=product.CameraInstanceId;data.frame=product.FrameIndex;data.mapped=mapped;
+                data.subject=product.SubjectInstanceId;data.normals=product.MaterialNormals;data.coverage=product.Coverage;
+                data.plan=cameraInputs;data.publication=product.MaterialNormalInputs;
+                data.probe=matrixProbe;data.probeBuffer=probeBuffer;
+                if(matrixProbe!=null)builder.UseBufferRandomAccess(probeBuffer,3,AccessFlags.Write);
                 builder.SetRenderAttachment(product.MaterialNormals,0,AccessFlags.Write);
                 builder.SetRenderAttachment(product.Coverage,1,AccessFlags.Write);
                 builder.SetRenderAttachment(product.SelectedRawDepth,2,AccessFlags.Write);
                 builder.SetRenderAttachmentDepth(product.DepthStencil,AccessFlags.ReadWrite);
                 builder.AllowPassCulling(false);
+                builder.AllowGlobalStateModification(true);
                 builder.SetRenderFunc(static(Data d,RasterGraphContext context)=>
                 {
                     foreach(var draw in d.draws)
                         if(!draw.MatchesMaterial())
                         {d.source.LastStatus="PreGB material changed after recording; cleared native coverage is retained.";return;}
-                    foreach(var draw in d.draws)context.cmd.DrawRenderer(draw.renderer,draw.material,draw.submesh,draw.pass);
+                    if(!EndfieldOutlineMaterialNormalInputs.TryCreateAtProducer(in d.plan,d.subject,
+                        in d.normals,in d.coverage,in context,out var inputFrame,out var reason)
+                        ||!EndfieldOutlineMaterialNormalInputs.TryBindProducer(in inputFrame,d.camera,d.subject,
+                            in d.normals,in d.coverage,in context,out reason))
+                    {d.source.LastStatus=reason;return;}
+                    try
+                    {
+                        foreach(var draw in d.draws)context.cmd.DrawRenderer(draw.renderer,draw.material,draw.submesh,draw.pass);
+                        if(d.probe!=null)
+                        {
+                            context.cmd.SetGlobalBuffer("_EndfieldNativePreGBMatrixProbe",(GraphicsBuffer)d.probeBuffer);
+                            context.cmd.SetGlobalVector("_EndfieldNativePreGBProbeCarrier",d.probe.carrier);
+                            context.cmd.SetGlobalVector("_EndfieldNativePreGBProbePixel",Vector4.zero);
+                            context.cmd.DrawProcedural(Matrix4x4.identity,d.probe.material,0,MeshTopology.Triangles,3,1);
+                        }
+                        d.publication.Publish(in inputFrame);
+                        d.source.LastMaterialNormalFrame=inputFrame;
+                    }
+                    finally { EndfieldOutlineMaterialNormalInputs.Reset(context.cmd); }
                     d.source.LastExecutedCameraInstanceId=d.camera;d.source.LastExecutedFrame=d.frame;
                     d.source.LastExecutedDrawCount=d.draws.Length;d.source.LastMappedNormalDrawCount=d.mapped;
                     d.source.LastStatus="Original actor PreGB order/depth/stencil with audited mapped normals. Coverage0 marks unimplemented normals/background; no source full-frame claim.";
+                });
+            }
+            if(matrixProbe!=null)
+            {
+                using var builder=graph.AddUnsafePass<ProbeReadbackData>("Endfield same-producer matrix observation readback",out var data);
+                data.buffer=probeBuffer;data.probe=matrixProbe;data.publication=product.MaterialNormalInputs;
+                data.camera=product.CameraInstanceId;data.frame=product.FrameIndex;data.subject=product.SubjectInstanceId;
+                builder.UseBuffer(probeBuffer,AccessFlags.Read);builder.AllowPassCulling(false);
+                builder.SetRenderFunc(static(ProbeReadbackData d,UnsafeGraphContext context)=>
+                {
+                    var result=new EndfieldNativePreGB.MatrixProbeReadback();
+                    if(!d.publication.TryGet(d.camera,d.frame,d.subject,out var completed))
+                    {result.error="This graph's native producer did not complete; matrix probe is unavailable.";d.probe.callback(result);return;}
+                    result.frame=completed;
+                    // PassData is pooled after graph execution. Freeze the
+                    // delegate before an asynchronous callback can outlive it.
+                    var completion=d.probe.callback;
+                    CommandBufferHelpers.GetNativeCommandBuffer(context.cmd).RequestAsyncReadback((GraphicsBuffer)d.buffer,request=>
+                    {
+                        if(request.hasError)result.error="Actual producer matrix GPU readback failed.";
+                        else result.values=request.GetData<Vector4>().ToArray();
+                        completion(result);
+                    });
                 });
             }
             var callback=source.TakeReadback();

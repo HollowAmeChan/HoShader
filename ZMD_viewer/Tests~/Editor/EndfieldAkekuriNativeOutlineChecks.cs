@@ -2,6 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Serialization;
 using HoShader.ZMDURP;
 using HoShader.ZMDURP.Universal;
 using HoShader.ZMD.Viewer.Editor;
@@ -29,6 +32,148 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
             public bool passed,saved,wholeSourceFrameMatched,loadedSavedNativeDeployment,migrationFaultsExecuted;
             public int renders,overlayDraws,preDepthDraws,irisDraws,hairDraws,depthBridges,roleCasters,spotCasters;
             public List<Delta> comparisons=new List<Delta>();
+        }
+        [Serializable] sealed class LoadedReport
+        {
+            public string schema="endfield-akekuri-outline-loaded-fog-regression-v1";
+            public string scope="Two actual loaded-canonical-scene views of the saved native523 LateHair caller after shared fog transport changes. Eight renders: warm, beauty, actual OutlineStrength0, restored per view. Existing native deployment is mandatory; never Configure/OpenScene/Save/Exit. Source-order counters and bound native camera/Role/Spot/fog caller must remain active. Exact HDR/alpha restoration and a visible Outline contribution are required. This is transport/caller regression, not source fog framebuffer/atlas/animation parity or an independent fog-color oracle.";
+            public string error,sceneBefore,sceneAfter,graphicsApi,inputStatus;
+            public bool passed;public int renders,changedPixels,overlayDraws,preDepthDraws,irisDraws,hairDraws,depthBridges;
+            public List<Delta> comparisons=new List<Delta>();
+        }
+
+        /// <summary>Saved deployment regression for an existing resident editor.
+        /// The historical RunBatch installation/open/save path is unchanged.</summary>
+        public static void RunLoadedValidation()
+        {
+            var report=new LoadedReport{graphicsApi=SystemInfo.graphicsDeviceType.ToString()};
+            var capture=new Report();bool oldAsync=ShaderUtil.allowAsyncCompilation;
+            LoadedViewerState previous=null;Material material=null;float strength=0;bool materialDirty=false;
+            try
+            {
+                Need(SystemInfo.graphicsDeviceType==GraphicsDeviceType.Direct3D11,"Use the sole loaded Viewer on D3D11.");
+                Directory.CreateDirectory(Output);report.sceneBefore=SHA(Scene);ShaderUtil.allowAsyncCompilation=false;
+                var viewer=Object.FindFirstObjectByType<EndfieldViewerController>(FindObjectsInactive.Include);
+                Need(viewer!=null,"The canonical Viewer must already be loaded.");
+                int index=Array.FindIndex(viewer.characters,x=>x?.definition?.characterId==EndfieldAkekuriCapturedOutline.CharacterId);
+                Need(index>=0&&viewer.characters[index].IsAvailable,"Saved Akekuri actor unavailable.");
+                previous=new LoadedViewerState(viewer,index);
+                if(viewer.selectedCharacter!=index)Need(viewer.SelectCharacter(index),"Cannot select saved Akekuri.");
+                viewer.SetPaused(true);viewer.SetInterfaceVisible(false);if(viewer.document!=null)viewer.document.enabled=false;
+                var actor=viewer.Character;actor.controls.showControls=false;
+                var camera=actor.controls.previewCamera;
+                var hair=actor.root.GetComponentsInChildren<SkinnedMeshRenderer>(true).Single(x=>x.name=="S_actor_karin_hair_01_lod0");
+                Need(hair.sharedMaterials.Length>1,"Saved HairT material slot missing.");material=hair.sharedMaterials[1];
+                strength=material.GetFloat("_OutlineStrength");materialDirty=EditorUtility.IsDirty(material);
+                var overlay=camera.GetComponent<EndfieldCharacterOverlay>();
+                Need(overlay!=null&&!overlay.PublishEarlyPreDepth,"The saved LateHair schedule is required; no migration is performed.");
+                int storedIndex=new SerializedObject(overlay).FindProperty("lateHairRendererIndex").intValue;
+                var ordered=AssetDatabase.LoadAssetAtPath<UniversalRendererData>(EndfieldAkekuriCapturedOutline.OrderedRendererPath);
+                var pipeline=UniversalRenderPipeline.asset;
+                Need(storedIndex>=0&&ordered!=null&&storedIndex<pipeline.rendererDataList.Length&&pipeline.rendererDataList[storedIndex]==ordered
+                    &&ReferenceEquals(pipeline.GetRenderer(storedIndex),camera.GetUniversalAdditionalCameraData().scriptableRenderer),"The loaded camera does not use the saved ordered renderer; this entry never installs it.");
+                Need(material.GetFloat("_OutlineNative")==1&&material.GetShaderPassEnabled("EndfieldLateHairOutline")
+                    &&!material.GetShaderPassEnabled("CharacterOutline")&&!material.GetShaderPassEnabled("SRPDefaultUnlit")&&strength>0,"Saved native HairT pass routing/enable changed.");
+                ShaderUtil.CompilePass(material,material.FindPass("EndfieldLateHairOutline"),true);CheckShader(material.shader);
+                Vector3 originalPosition=camera.transform.position;Quaternion originalRotation=camera.transform.rotation;float originalFov=camera.fieldOfView;
+                Vector3 front=Vector3.ProjectOnPlane(originalPosition-actor.root.transform.position,Vector3.up);
+                Need(front.sqrMagnitude>1e-8f,"Saved camera cannot define a frontal HairT view.");front.Normalize();
+                Vector3 side=Vector3.Cross(Vector3.up,front);
+                camera.aspect=W/(float)H;
+                for(int view=0;view<2;view++)
+                {
+                    if(view==0){camera.fieldOfView=originalFov;camera.transform.SetPositionAndRotation(originalPosition,originalRotation);}
+                    else
+                    {
+                        var direction=(front+.5f*side+.08f*Vector3.up).normalized;var center=hair.bounds.center+Vector3.up*.08f;
+                        camera.fieldOfView=30;camera.transform.SetPositionAndRotation(center+direction*1.3f,Quaternion.LookRotation(-direction,Vector3.up));
+                    }
+                    string prefix="shared-fog-loaded-view"+view;
+                    Render(camera,null,capture);
+                    var baseline=Render(camera,prefix+"-native.png",capture);
+                    material.SetFloat("_OutlineStrength",0);
+                    var absent=Render(camera,prefix+"-outline-off.png",capture);
+                    material.SetFloat("_OutlineStrength",strength);
+                    var delta=Compare(prefix+" native Outline contribution",baseline,absent,capture);report.changedPixels+=delta.pixels;
+                    var repeat=Compare(prefix+" restored HDR and alpha",baseline,Render(camera,null,capture),capture);
+                    Need(repeat.maxRGB==0&&repeat.maxAlpha==0,"The shared-fog loaded caller failed an exact HDR/alpha repeat.");
+                    report.overlayDraws=overlay.LastExecutedDrawCount;report.preDepthDraws=overlay.LastPreDepthDrawCount;
+                    report.irisDraws=overlay.LastIrisStencilDrawCount;report.hairDraws=overlay.LastLateHairDrawCount;report.depthBridges=overlay.LastDepthBridgeDrawCount;
+                    Need(report.overlayDraws==3&&report.preDepthDraws==1&&report.irisDraws==1&&report.hairDraws==2&&report.depthBridges==2,"Saved native LateHair/iris/bridge source-order counts changed.");
+                    report.inputStatus=ordered.rendererFeatures.OfType<EndfieldCharacterOverlayRendererFeature>().Single().LastOutlineInputStatus;
+                    Need(report.inputStatus.StartsWith("Bound current-camera native Outline",StringComparison.Ordinal),"Native camera/Role/Spot/fog transport did not bind: "+report.inputStatus);
+                }
+                Need(capture.renders==8&&report.changedPixels>0,"The eight-render caller regression had no visible native Outline contribution.");
+                report.sceneAfter=SHA(Scene);Need(report.sceneAfter==report.sceneBefore,"Loaded validation changed the saved scene file.");
+                report.passed=true;Debug.Log("ZMD_AKEKURI_OUTLINE_LOADED_FOG_PASS renders="+capture.renders+" changed="+report.changedPixels);
+            }
+            catch(Exception error){report.error=error.ToString();throw;}
+            finally
+            {
+                if(material!=null){material.SetFloat("_OutlineStrength",strength);if(materialDirty)EditorUtility.SetDirty(material);else EditorUtility.ClearDirty(material);}
+                previous?.Restore();ShaderUtil.allowAsyncCompilation=oldAsync;
+                report.renders=capture.renders;report.comparisons=capture.comparisons;
+                if(File.Exists(Scene))report.sceneAfter=SHA(Scene);
+                Directory.CreateDirectory(Output);File.WriteAllText(Output+"/scene-shared-fog-loaded-gpu.json",JsonConvert.SerializeObject(report,Formatting.Indented,new JsonSerializerSettings{ContractResolver=new LoadedFieldsOnly()}));
+            }
+        }
+
+        sealed class LoadedFieldsOnly:DefaultContractResolver
+        {
+            protected override IList<JsonProperty> CreateProperties(Type type,MemberSerialization memberSerialization)
+                =>type.GetFields(BindingFlags.Public|BindingFlags.Instance).Select(field=>base.CreateProperty(field,MemberSerialization.Fields)).ToList();
+        }
+        sealed class LoadedViewerState
+        {
+            readonly EndfieldViewerController viewer;readonly int selection,motion;readonly float time;readonly bool paused,visible,document,loop;
+            readonly LoadedActorState[] actors;
+            internal LoadedViewerState(EndfieldViewerController value,int target)
+            {
+                viewer=value;selection=value.selectedCharacter;motion=value.SelectedMotion;time=value.NormalizedTime;paused=value.Controls!=null&&value.Controls.paused;
+                visible=value.interfaceVisible;document=value.document!=null&&value.document.enabled;loop=value.loop;
+                actors=value.characters.Select((actor,index)=>actor==null?null:new LoadedActorState(actor,index==target)).Where(x=>x!=null).ToArray();
+            }
+            internal void Restore()
+            {
+                if(viewer==null)return;
+                if(selection>=0&&selection<viewer.characters.Length&&viewer.characters[selection]?.IsAvailable==true)
+                {
+                    if(viewer.selectedCharacter!=selection)viewer.SelectCharacter(selection);
+                    if(motion>=0&&viewer.SelectedMotion!=motion)viewer.PlayMotion(motion);
+                    viewer.Seek(time);viewer.SetPaused(paused);
+                }
+                viewer.selectedCharacter=selection;viewer.loop=loop;
+                foreach(var actor in actors)actor.Restore();
+                viewer.SetInterfaceVisible(visible);if(viewer.document!=null)viewer.document.enabled=document;
+            }
+        }
+        sealed class LoadedActorState
+        {
+            readonly EndfieldViewerCharacter actor;readonly bool active,controlEnabled,show,external,paused,loop,animatorEnabled,restorePlayback;
+            readonly int motion;readonly float time,speed;readonly Camera camera;readonly Vector3 position;readonly Quaternion rotation;
+            readonly float fov,aspect;readonly RenderTexture target;readonly bool cameraEnabled;
+            internal LoadedActorState(EndfieldViewerCharacter value,bool playback)
+            {
+                actor=value;restorePlayback=playback;active=value.root!=null&&value.root.activeSelf;var controls=value.controls;
+                if(controls==null)return;
+                controlEnabled=controls.enabled;show=controls.showControls;external=controls.externalInterface;paused=controls.paused;loop=controls.loop;motion=controls.selectedClip;speed=controls.playbackSpeed;
+                animatorEnabled=controls.animator!=null&&controls.animator.enabled;
+                time=controls.UsesDirectTransformPlayback?controls.DirectNormalizedTime:controls.animator!=null?controls.animator.GetCurrentAnimatorStateInfo(0).normalizedTime:0;
+                camera=controls.previewCamera;
+                if(camera!=null){position=camera.transform.position;rotation=camera.transform.rotation;fov=camera.fieldOfView;aspect=camera.aspect;target=camera.targetTexture;cameraEnabled=camera.enabled;}
+            }
+            internal void Restore()
+            {
+                var controls=actor.controls;
+                if(controls!=null)
+                {
+                    if(restorePlayback){if(controls.selectedClip!=motion)controls.PlayClip(motion);controls.Scrub(time);}
+                    controls.enabled=controlEnabled;controls.showControls=show;controls.externalInterface=external;controls.paused=paused;controls.loop=loop;controls.playbackSpeed=speed;
+                    if(controls.animator!=null)controls.animator.enabled=animatorEnabled;
+                }
+                if(actor.root!=null)actor.root.SetActive(active);
+                if(camera!=null){camera.targetTexture=target;camera.fieldOfView=fov;camera.aspect=aspect;camera.enabled=cameraEnabled;camera.transform.SetPositionAndRotation(position,rotation);}
+            }
         }
         public static void RunBatch()
         {
@@ -68,7 +213,14 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                 }
                 else
                 {
-                    EndfieldAkekuriOutlineRollbackChecks.RunCoreFaultsLoadedScene();report.migrationFaultsExecuted=true;
+                    // Keep the loaded-scene checker independently compilable
+                    // through Pipeline. Fresh installation still requires the
+                    // actual staged rollback helper; never skip its checks.
+                    var faults=AppDomain.CurrentDomain.GetAssemblies()
+                        .Select(x=>x.GetType("HoShader.ZMD.Viewer.Tests.Editor.EndfieldAkekuriOutlineRollbackChecks"))
+                        .FirstOrDefault(x=>x!=null);
+                    Need(faults!=null,"Stage the original Akekuri rollback helper before a fresh installation.");
+                    faults.GetMethod("RunCoreFaultsLoadedScene").Invoke(null,null);report.migrationFaultsExecuted=true;
                     var deployment=EndfieldAkekuriCapturedOutline.Configure(actor,capture);
                     Need(deployment.SourceOrderReady&&deployment.NativeOutlineConsumerReady,"Native deployment did not become ready.");
                     ordered=deployment.OrderedRenderer;

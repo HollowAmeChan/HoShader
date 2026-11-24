@@ -1,7 +1,11 @@
 #ifndef HOSHADER_ENDFIELD_OUTLINE_INCLUDED
 #define HOSHADER_ENDFIELD_OUTLINE_INCLUDED
 #include "EndfieldInput.hlsl"
-#if defined(ENDFIELD_LATE_HAIR_OUTLINE)
+#if defined(ENDFIELD_NATIVE_OPAQUE_OUTLINE)
+#define ENDFIELD_SCHEDULED_NATIVE_OUTLINE
+#include "EndfieldOutlineOpaqueNative.hlsl"
+#elif defined(ENDFIELD_LATE_HAIR_OUTLINE)
+#define ENDFIELD_SCHEDULED_NATIVE_OUTLINE
 #include "EndfieldOutlineNative.hlsl"
 #endif
 
@@ -19,7 +23,7 @@ struct EndfieldOutlineVaryings
 {
     float4 positionCS : SV_POSITION;
     float2 uv : TEXCOORD0;
-    #if defined(ENDFIELD_LATE_HAIR_OUTLINE)
+    #if defined(ENDFIELD_SCHEDULED_NATIVE_OUTLINE)
     float3 carrierWS : TEXCOORD1;
     float3 rawVSNormalWS : TEXCOORD2;
     float4 carrierMainClip : TEXCOORD3;
@@ -37,8 +41,12 @@ EndfieldOutlineVaryings EndfieldOutlineVertex(EndfieldOutlineAttributes input)
 
     if (_OutlineNative > .5)
     {
-        #if defined(ENDFIELD_LATE_HAIR_OUTLINE)
+        #if defined(ENDFIELD_SCHEDULED_NATIVE_OUTLINE)
+        #if defined(ENDFIELD_NATIVE_OPAQUE_OUTLINE)
+        if (!EndfieldOutlineOpaqueInputsReady() || _OutlineStrength <= 0.0) return output;
+        #else
         if (!EndfieldOutlineNativeInputsReady() || _OutlineStrength <= 0.0) return output;
+        #endif
         output.carrierWS=TransformObjectToWorld(input.positionOS.xyz);
         float3 normalWS=TransformObjectToWorldNormal(input.normalOS,false);
         normalWS*=rsqrt(dot(normalWS,normalWS));
@@ -103,6 +111,11 @@ float4 EndfieldOutlineFragment(EndfieldOutlineVaryings input) : SV_Target
 {
     UNITY_SETUP_INSTANCE_ID(input);
     EndfieldClipOverlayFromSurface();
+    #if defined(ENDFIELD_NATIVE_OPAQUE_OUTLINE)
+    clip(_OutlineNative > .5 ? 1.0 : -1.0);
+    return EndfieldOutlineOpaqueNativeFragment(input.carrierWS,input.rawVSNormalWS,
+        input.carrierMainClip,input.uv,input.positionCS);
+    #endif
     if (_OutlineNative > .5)
     {
         #if defined(ENDFIELD_LATE_HAIR_OUTLINE)

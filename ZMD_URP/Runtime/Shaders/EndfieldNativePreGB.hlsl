@@ -3,6 +3,17 @@
 #include "EndfieldGeometry.hlsl"
 #include "EndfieldHairPreGBNormal.hlsl"
 #include "EndfieldSurfacePreGBNormal.hlsl"
+#include "EndfieldOutlineMaterialNormal.hlsl"
+
+EndfieldVaryings EndfieldNativePreGBVertex(EndfieldAttributes input)
+{
+    EndfieldVaryings output=EndfieldVertex(input);
+    // The published producer Frame owns the projection which actually draws
+    // this attachment. Late color orientation cannot change its lookup grid.
+    if(!EndfieldNativePreGBOwnedRasterPosition(output.positionWS,output.positionCS))
+        output.positionCS=0;
+    return output;
+}
 
 // Independent source-ordered raster sequence. This deliberately does not
 // reuse the geometric receiver's depth/stencil state or normal attachment.
