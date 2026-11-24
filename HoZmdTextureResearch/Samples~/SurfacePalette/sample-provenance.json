@@ -1,0 +1,172 @@
+{
+  "schema": "hozmd-fabric-lab-sample-v1",
+  "origin": "Original procedural fabric, generated curved grid, Unity built-in sphere/font. No Endfield assets.",
+  "shader": "HoShader/Research/Fabric Lab",
+  "files": [
+    {
+      "path": "Materials/Herringbone_Coated.mat",
+      "sha256": "03d45bf4a93dea259320f429eebedcc3afb9546ec3ccb43dcbaa37db78e2f0a4"
+    },
+    {
+      "path": "Materials/Herringbone_Normal.mat",
+      "sha256": "d033350f37a83afa84c6efcf3b9aa81b0842febd44f8da5beb69f26665ee52f6"
+    },
+    {
+      "path": "Materials/Herringbone_Silk.mat",
+      "sha256": "238965c39b4fce7ec6738bdc385d0090485a09371f7df7086c1e020b96771c5b"
+    },
+    {
+      "path": "Materials/RibKnit_Coated.mat",
+      "sha256": "fe8be7e25c39858f6db6bc657d6885abfe11533b1e400e50eeea967ead127f6e"
+    },
+    {
+      "path": "Materials/RibKnit_Normal.mat",
+      "sha256": "3e8483ef8b7abdd4cdaeaa64ea83b3319b940e25f71217d02a9102cf2df7a22f"
+    },
+    {
+      "path": "Materials/RibKnit_Silk.mat",
+      "sha256": "3b455aade2a495c9a6d14b4e1a844e7d6d7f17a4e0d3b02ec5dd835754070484"
+    },
+    {
+      "path": "Materials/Satin_Coated.mat",
+      "sha256": "3954a656d5f7d46e23a63af92c3802a066df8cc955cbac437a97b57e7ec7c898"
+    },
+    {
+      "path": "Materials/Satin_Normal.mat",
+      "sha256": "0a561b17904b0abdbca7e4fa9cb49f198ba5f2b4b33f341e41d97f63b1013a64"
+    },
+    {
+      "path": "Materials/Satin_Silk.mat",
+      "sha256": "8d6de4ce035671743cf594693c63eb629362958b09920c3f5c21af63d4cbdcda"
+    },
+    {
+      "path": "Materials/Twill_Coated.mat",
+      "sha256": "451ee438f1adbe887b2973b6e367f2ee58f7706c5227a4d3be43e209fb5048c8"
+    },
+    {
+      "path": "Materials/Twill_Normal.mat",
+      "sha256": "29504968425dd42cf71b2eb1940ab34d213636303c28d6f6f5c951ad8c5727e7"
+    },
+    {
+      "path": "Materials/Twill_Silk.mat",
+      "sha256": "ecad14eeb65f7cf7e34731f04a9c44b1239b0fbc62d4096f2723979c5b76175c"
+    },
+    {
+      "path": "Meshes/CurvedSwatch.asset",
+      "sha256": "20a1ef01f32db06615d08dcb5b25daf0026e6a11f902306ab3827c4dd9c86e0b"
+    },
+    {
+      "path": "README.md",
+      "sha256": "71e5fa4e3258a928324aa0f04d4b4913183d249fa0dc998b059dad8c75acc795"
+    },
+    {
+      "path": "Scenes/SurfacePalette.unity",
+      "sha256": "8f8b3afea7f20dc41d11126cf3dd61430ea06a2f3d740b6bf5219dfbc8030ff7"
+    },
+    {
+      "path": "Textures/Herringbone_BaseColor.png",
+      "sha256": "90b757744e87344a91b5bb0ef9c5f6158b6e645e624880849b59dde611eb069b"
+    },
+    {
+      "path": "Textures/Herringbone_Direction.png",
+      "sha256": "f8f77d26543c403aca90c445b630e01c08cc74d4622ca229f0b77a7aa87e4f89"
+    },
+    {
+      "path": "Textures/Herringbone_Height.png",
+      "sha256": "329416c71a9723687842bdbc424cef1d681ad1dcc579013099cc6e18da9c25bd"
+    },
+    {
+      "path": "Textures/Herringbone_Mask.png",
+      "sha256": "2d1b728cf0c281d70e933530045fa84972f157fe20719d221a7fee0024b4fa22"
+    },
+    {
+      "path": "Textures/Herringbone_Normal.png",
+      "sha256": "b5595861d3cda2abacdeda516ce627a173929d1b583290bf159138d6923cfc90"
+    },
+    {
+      "path": "Textures/Herringbone_Properties.png",
+      "sha256": "e4f5de0457e23719632048c259702093eca9f3de4bde76fe9646a1bf0678eae7"
+    },
+    {
+      "path": "Textures/RibKnit_BaseColor.png",
+      "sha256": "b0c79cf0dd94e3692731fc9687a32e6ed4b3848f66ed6782bcf453d1cf661553"
+    },
+    {
+      "path": "Textures/RibKnit_Direction.png",
+      "sha256": "a7d6513d9987926380457a1f61ab5375fa36059f343234b660da5498c46180e7"
+    },
+    {
+      "path": "Textures/RibKnit_Height.png",
+      "sha256": "763f49da190187ed1e759c9c39c88744533d56595cc57b4ebba44c996d2058f9"
+    },
+    {
+      "path": "Textures/RibKnit_Mask.png",
+      "sha256": "041ca1cd20fcbbd86c5abeb34a4ac9cb6801bc271bb0462efaae1a8e8e589401"
+    },
+    {
+      "path": "Textures/RibKnit_Normal.png",
+      "sha256": "ef62f403a62372d22772efa15c104f8564f70ea467858511c18767304f90dfd8"
+    },
+    {
+      "path": "Textures/RibKnit_Properties.png",
+      "sha256": "cb8011a2ecc446587db67690e1c664e164906ad3a6f7320da2c2cfb4cb7f391f"
+    },
+    {
+      "path": "Textures/Satin_BaseColor.png",
+      "sha256": "34f0eb763324ac38cca8fca7f1de8b63143c85679f451db98aec35d02e4ae42b"
+    },
+    {
+      "path": "Textures/Satin_Direction.png",
+      "sha256": "a7d6513d9987926380457a1f61ab5375fa36059f343234b660da5498c46180e7"
+    },
+    {
+      "path": "Textures/Satin_Height.png",
+      "sha256": "c5f350ea5941c2e166ee64ef7383d862b7171cd3e729a4777b5c436f1b39b050"
+    },
+    {
+      "path": "Textures/Satin_Mask.png",
+      "sha256": "9b8424f619b22beed121e66d92c0b616d618c83448242cda5b29eaaa73af3037"
+    },
+    {
+      "path": "Textures/Satin_Normal.png",
+      "sha256": "9f96a08aa0b54554f644702ad19b7f8202a2e1d19d960c32117d99e898fb626c"
+    },
+    {
+      "path": "Textures/Satin_Properties.png",
+      "sha256": "138c158dbaf954f1adeed01b9d69a4ec5d63c705f7bbde53633c2c567e2bb999"
+    },
+    {
+      "path": "Textures/surface-palette-contact.png",
+      "sha256": "f0543e0d6727bbec03ba7e048c277afe22a9c2cbfa43142b04bfe7065ad24a5a"
+    },
+    {
+      "path": "Textures/surface-palette-manifest.json",
+      "sha256": "bc955f1ce4cd455147ed2645d9c4b4740d7cfbfa0ee5f391367c34837a66904f"
+    },
+    {
+      "path": "Textures/Twill_BaseColor.png",
+      "sha256": "a2926bf5902534cd41f15e3461042679eefe989c185cbd20d145efd83f5fbc39"
+    },
+    {
+      "path": "Textures/Twill_Direction.png",
+      "sha256": "0bc9f16034883847164257c22a667ddbfe022bdd134cec3186efa9c119e6f75e"
+    },
+    {
+      "path": "Textures/Twill_Height.png",
+      "sha256": "2c8b8a32ba6f9a7109dfc8e6c4edbe26986699f052db2e8e06d078caf22c7712"
+    },
+    {
+      "path": "Textures/Twill_Mask.png",
+      "sha256": "f575006c9b7ed724880982c1fa3c6646a62f28291852c98f6665c3c26d503f60"
+    },
+    {
+      "path": "Textures/Twill_Normal.png",
+      "sha256": "cceccfcaa55d46b2ae7a55283c3efb2cf08eabddfe64034237013ccf0fcd8561"
+    },
+    {
+      "path": "Textures/Twill_Properties.png",
+      "sha256": "655529cfa766f7bfa8fa06581645569d137179f24f945cedd46461c2891c4962"
+    }
+  ],
+  "guidRemap": "Staging GUIDs translated to package-sample GUIDs; no Assets/HoZmdFabricLabStaging references remain."
+}

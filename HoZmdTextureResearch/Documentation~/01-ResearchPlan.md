@@ -6,6 +6,8 @@
 
 2026-11-24：用户已授权持续目标，包骨架已提交为 e1e928e。当前已经实现独立研究 Shader 与程序化素材管线，并取得三组服装共六块真实裁片。具体选区发现见 [05](05-ReferenceFindings.md)；下列阶段继续以实际产物和运行报告分别验收。
 
+同日扩展：干净平纹与网格/蜂窝母版见 [08](08-CleanPatternMasters.md)；新增六材质/17裁片的通道组合调查见 [09](09-SurfaceSourceSurvey.md)；法线驱动人字/斜纹的私有干净母版见 [10](10-NormalDrivenWeave.md)；四类原创结构与独立 Surface Palette 预览见 [11](11-SurfacePaletteAndControls.md)。
+
 ## 包与宿主架构
 
 UPM 包为 com.hoshader.zmd-texture-research，目标 Unity 6000.3 / URP 17.3.0。运行时只依赖 URP，不引用 ZMD_URP 或 ZMD_viewer。
@@ -46,8 +48,8 @@ UPM 包为 com.hoshader.zmd-texture-research，目标 Unity 6000.3 / URP 17.3.0�
 ## 阶段 C：分开交付参考与制作素材
 
 - Reference Crop：上述原始值裁片，留在包外私有目录，追溯完整来源。
-- Original Procedural Swatch：包内原创、固定 seed 的 512×512 平纹 Base/Normal/Properties。它展示经纬结构的制作方法，不是游戏裁图的去标识版本，也不继承游戏资源的来源声明。
-- Private Processed Study：三套 128×128/16 位 smoothness detail，来自上述 P.A，保留高通/周期化处理和来源记录；只用于私有绘制研究，不是原创可分发图。
+- Original Procedural Swatch：包内原创、无随机噪波的平纹，以及 Twill/Herringbone/RibKnit/Satin 四类新素材。它们展示规则几何与材质制作方法。
+- Private Processed Study：三套旧高通/混合 detail 保留为研究存档；当前绘制用的网格/蜂窝与人字/斜纹改用规则几何重建，来源和边界分别见08与10。
 
 程序化图已通过接缝、尺寸尺度和独立网格的受控 GPU 检查；私有 detail 也完成近、远粗糙度对照。结果见[06](06-FabricLabGuideAndValidation.md)，不外推为全平台时域稳定。
 

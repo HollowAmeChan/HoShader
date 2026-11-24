@@ -305,7 +305,9 @@ namespace HoShader.ZMDTextureResearch.Editor
                 if (probe != null) Object.DestroyImmediate(probe);
                 if (pipeline != null) Object.DestroyImmediate(pipeline);
                 if (rendererData != null) Object.DestroyImmediate(rendererData);
-                if (previousSetup.Length > 0 && previousSetup.All(s => !string.IsNullOrEmpty(s.path)))
+                if (previousSetup.Length > 0 && previousSetup.Any(s => s.isLoaded)
+                    && previousSetup.Count(s => s.isLoaded && s.isActive) == 1
+                    && previousSetup.All(s => !string.IsNullOrEmpty(s.path)))
                     EditorSceneManager.RestoreSceneManagerSetup(previousSetup);
                 File.WriteAllText(Path.Combine(output, "gpu-validation.json"), JsonUtility.ToJson(report, true));
             }

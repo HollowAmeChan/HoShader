@@ -15,6 +15,11 @@
       "displayName": "Fabric Lab",
       "description": "Asset-free controlled cloth, woven normal, dry silk and masked coat comparison scene.",
       "path": "Samples~/FabricLab"
+    },
+    {
+      "displayName": "Surface Palette",
+      "description": "Clean twill, herringbone, rib knit and satin studies with fiber-axis and smooth-coating comparisons.",
+      "path": "Samples~/SurfacePalette"
     }
   ]
 }

@@ -1,0 +1,1109 @@
+{
+  "schema": "hozmd-original-surface-palette-v1",
+  "generatorVersion": "1.0.0",
+  "generator": "Tools~/make_surface_palette.py",
+  "size": 512,
+  "assetOrigin": "Original analytic construction; no source-game pixels, source-derived parameter fitting or private study input",
+  "deterministic": true,
+  "randomNoise": false,
+  "fiberNoise": false,
+  "lowFrequencyGrain": false,
+  "creases": false,
+  "bakedLightingInBaseColor": false,
+  "unitCellPolicy": "Compute one repeat, quantize, then tile byte-identical cells; normal derivatives wrap periodically",
+  "directionEncoding": "Axial double angle in Unity tangent UV, RG=.5+.5*(cos2theta,sin2theta); theta=.5*atan2(2G-1,2R-1). U=0 degrees, V=90 degrees. Decoded vector magnitude is anisotropy coherence; attenuate anisotropy by coherence and set anisotropy to zero at magnitude <=.01. A +U fallback frame at zero coherence is only a debug basis, not a replacement physical anisotropy axis.",
+  "unityImport": "Default/data textures, direct RGB normal decoding, no NormalMap conversion; BaseColor only sRGB; Repeat, mipmaps, trilinear, aniso8, no NPOT scaling or compression",
+  "note": "Generic original study packing; no claim of source-game material or measured textile reconstruction",
+  "fabrics": {
+    "Twill": {
+      "geometry": "2/2 twill; warp over two then under two; offset one crossing per row",
+      "direction": "constant U yarn axis; distinct from the diagonal twill ridge",
+      "unitCellPixels": [
+        128,
+        128
+      ],
+      "unitCellUv": [
+        0.25,
+        0.25
+      ],
+      "repeatsPerUv": [
+        4,
+        4
+      ],
+      "heightScaleUv": 0.0075,
+      "heightStatus": "original authored analytic surface; not inferred, fitted or recovered",
+      "normalValidation": {
+        "maximumEncodedVsHeightAngleDegrees": 0.3324429940301333,
+        "rmsEncodedVsHeightAngleDegrees": 0.18341994556615338,
+        "maximumTiltDegrees": 17.563288035615475,
+        "rmsTiltDegrees": 10.76927642585761,
+        "minimumZ": 0.9533842140025568,
+        "positiveZ": true,
+        "convention": "N=normalize(-dH/dU,+dH/dPNG_row,1); Unity +V points up; +G used"
+      },
+      "resolutionValidation": {
+        "resolutions": [
+          512,
+          1024
+        ],
+        "passed": true,
+        "highResolutionSeamRepeatAndNormalCoherencePassed": true,
+        "rmsNormalAngleDegrees": 0.16732032903509408,
+        "maximumNormalAngleDegrees": 0.8138006142751608,
+        "method": "Compare 512 height-derived normals with normalized 2x2 mean of 1024 normals; UV height amplitude constant"
+      },
+      "crossingTopology": {
+        "warpOverRows": [
+          "1100",
+          "0110",
+          "0011",
+          "1001"
+        ],
+        "convention": "Rows follow PNG down; columns right; 1=warp above weft; original discrete crossing plan, smoothly interpolated for height"
+      }
+    },
+    "Herringbone": {
+      "geometry": "2/2 broken twill; mirrored four-column runs form a chevron",
+      "direction": "authored +45/-45 degree chevron finish axis, not the orthogonal yarn fiber axes",
+      "unitCellPixels": [
+        256,
+        128
+      ],
+      "unitCellUv": [
+        0.5,
+        0.25
+      ],
+      "repeatsPerUv": [
+        2,
+        4
+      ],
+      "heightScaleUv": 0.0075,
+      "heightStatus": "original authored analytic surface; not inferred, fitted or recovered",
+      "normalValidation": {
+        "maximumEncodedVsHeightAngleDegrees": 0.3397197969864392,
+        "rmsEncodedVsHeightAngleDegrees": 0.19212024309091164,
+        "maximumTiltDegrees": 17.708881273736317,
+        "rmsTiltDegrees": 10.81002810159545,
+        "minimumZ": 0.952614342413721,
+        "positiveZ": true,
+        "convention": "N=normalize(-dH/dU,+dH/dPNG_row,1); Unity +V points up; +G used"
+      },
+      "resolutionValidation": {
+        "resolutions": [
+          512,
+          1024
+        ],
+        "passed": true,
+        "highResolutionSeamRepeatAndNormalCoherencePassed": true,
+        "rmsNormalAngleDegrees": 0.16515158577853592,
+        "maximumNormalAngleDegrees": 0.8143827355718721,
+        "method": "Compare 512 height-derived normals with normalized 2x2 mean of 1024 normals; UV height amplitude constant"
+      },
+      "crossingTopology": {
+        "warpOverRows": [
+          "11000011",
+          "01100110",
+          "00111100",
+          "10011001"
+        ],
+        "convention": "Rows follow PNG down; columns right; 1=warp above weft; original discrete crossing plan, smoothly interpolated for height"
+      }
+    },
+    "RibKnit": {
+      "geometry": "regular longitudinal ribs with paired smooth periodic loop legs; stylized knit surface",
+      "direction": "constant V along the longitudinal ribs",
+      "unitCellPixels": [
+        128,
+        128
+      ],
+      "unitCellUv": [
+        0.25,
+        0.25
+      ],
+      "repeatsPerUv": [
+        4,
+        4
+      ],
+      "heightScaleUv": 0.01,
+      "heightStatus": "original authored analytic surface; not inferred, fitted or recovered",
+      "normalValidation": {
+        "maximumEncodedVsHeightAngleDegrees": 0.3401333978345078,
+        "rmsEncodedVsHeightAngleDegrees": 0.2047080397301249,
+        "maximumTiltDegrees": 23.930923511060822,
+        "rmsTiltDegrees": 11.169112762473784,
+        "minimumZ": 0.9140351602503535,
+        "positiveZ": true,
+        "convention": "N=normalize(-dH/dU,+dH/dPNG_row,1); Unity +V points up; +G used"
+      },
+      "resolutionValidation": {
+        "resolutions": [
+          512,
+          1024
+        ],
+        "passed": true,
+        "highResolutionSeamRepeatAndNormalCoherencePassed": true,
+        "rmsNormalAngleDegrees": 0.29077058962322,
+        "maximumNormalAngleDegrees": 3.359870616804004,
+        "method": "Compare 512 height-derived normals with normalized 2x2 mean of 1024 normals; UV height amplitude constant"
+      }
+    },
+    "Satin": {
+      "geometry": "8-harness warp-faced satin; seven-over one-under, binding step three",
+      "direction": "constant V along the seven-crossing warp floats",
+      "unitCellPixels": [
+        256,
+        256
+      ],
+      "unitCellUv": [
+        0.5,
+        0.5
+      ],
+      "repeatsPerUv": [
+        2,
+        2
+      ],
+      "heightScaleUv": 0.0045,
+      "heightStatus": "original authored analytic surface; not inferred, fitted or recovered",
+      "normalValidation": {
+        "maximumEncodedVsHeightAngleDegrees": 0.3269058909092238,
+        "rmsEncodedVsHeightAngleDegrees": 0.2130891722611127,
+        "maximumTiltDegrees": 10.281176586123564,
+        "rmsTiltDegrees": 6.454694180155211,
+        "minimumZ": 0.9839437268258121,
+        "positiveZ": true,
+        "convention": "N=normalize(-dH/dU,+dH/dPNG_row,1); Unity +V points up; +G used"
+      },
+      "resolutionValidation": {
+        "resolutions": [
+          512,
+          1024
+        ],
+        "passed": true,
+        "highResolutionSeamRepeatAndNormalCoherencePassed": true,
+        "rmsNormalAngleDegrees": 0.09220182931705681,
+        "maximumNormalAngleDegrees": 0.49702615291080904,
+        "method": "Compare 512 height-derived normals with normalized 2x2 mean of 1024 normals; UV height amplitude constant"
+      },
+      "crossingTopology": {
+        "warpOverRows": [
+          "01111111",
+          "11111011",
+          "11011111",
+          "11111110",
+          "11110111",
+          "10111111",
+          "11111101",
+          "11101111"
+        ],
+        "convention": "Rows follow PNG down; columns right; 1=warp above weft; original discrete crossing plan, smoothly interpolated for height"
+      }
+    }
+  },
+  "maps": {
+    "Twill_BaseColor.png": {
+      "sha256": "a2926bf5902534cd41f15e3461042679eefe989c185cbd20d145efd83f5fbc39",
+      "width": 512,
+      "height": 512,
+      "format": "PNG RGBA8",
+      "srgb": true,
+      "channels": {
+        "RGB": "uniform low-chroma yarn dye, sRGB; no illumination, crease or height shading",
+        "A": "1"
+      },
+      "validation": {
+        "unitCellMaximumCodeDifference": 0,
+        "wrapSeams": {
+          "u": {
+            "wrapMaximumCodeStep": 0,
+            "interiorMaximumCodeStep": 0,
+            "wrapMeanCodeStep": 0.0
+          },
+          "v": {
+            "wrapMaximumCodeStep": 0,
+            "interiorMaximumCodeStep": 0,
+            "wrapMeanCodeStep": 0.0
+          }
+        }
+      },
+      "minimumCode": [
+        132,
+        149,
+        158,
+        255
+      ],
+      "maximumCode": [
+        132,
+        149,
+        158,
+        255
+      ]
+    },
+    "Twill_Height.png": {
+      "sha256": "2c8b8a32ba6f9a7109dfc8e6c4edbe26986699f052db2e8e06d078caf22c7712",
+      "width": 512,
+      "height": 512,
+      "format": "PNG Gray16",
+      "srgb": false,
+      "channels": {
+        "R": "linear16 normalized analytic relief; actual height in UV units = R * heightScaleUv"
+      },
+      "validation": {
+        "unitCellMaximumCodeDifference": 0,
+        "wrapSeams": {
+          "u": {
+            "wrapMaximumCodeStep": 1276,
+            "interiorMaximumCodeStep": 5446,
+            "wrapMeanCodeStep": 330.25
+          },
+          "v": {
+            "wrapMaximumCodeStep": 1276,
+            "interiorMaximumCodeStep": 5446,
+            "wrapMeanCodeStep": 330.25
+          }
+        }
+      },
+      "minimumCode": [
+        2083
+      ],
+      "maximumCode": [
+        56674
+      ]
+    },
+    "Twill_Normal.png": {
+      "sha256": "cceccfcaa55d46b2ae7a55283c3efb2cf08eabddfe64034237013ccf0fcd8561",
+      "width": 512,
+      "height": 512,
+      "format": "PNG RGBA8",
+      "srgb": false,
+      "channels": {
+        "RGB": "positive-Z tangent normal encoded N*.5+.5; +G is Unity tangent +V",
+        "A": "1"
+      },
+      "validation": {
+        "unitCellMaximumCodeDifference": 0,
+        "wrapSeams": {
+          "u": {
+            "wrapMaximumCodeStep": 5,
+            "interiorMaximumCodeStep": 18,
+            "wrapMeanCodeStep": 0.2890625
+          },
+          "v": {
+            "wrapMaximumCodeStep": 5,
+            "interiorMaximumCodeStep": 18,
+            "wrapMeanCodeStep": 0.2890625
+          }
+        }
+      },
+      "minimumCode": [
+        89,
+        89,
+        249,
+        255
+      ],
+      "maximumCode": [
+        166,
+        166,
+        255,
+        255
+      ]
+    },
+    "Twill_Mask.png": {
+      "sha256": "f575006c9b7ed724880982c1fa3c6646a62f28291852c98f6665c3c26d503f60",
+      "width": 512,
+      "height": 512,
+      "format": "PNG RGBA8",
+      "srgb": false,
+      "channels": {
+        "RGB": "identical continuous linear relief/drawing mask; same analytic surface as Height; not binary crossing topology",
+        "A": "1"
+      },
+      "validation": {
+        "unitCellMaximumCodeDifference": 0,
+        "wrapSeams": {
+          "u": {
+            "wrapMaximumCodeStep": 5,
+            "interiorMaximumCodeStep": 22,
+            "wrapMeanCodeStep": 0.9375
+          },
+          "v": {
+            "wrapMaximumCodeStep": 5,
+            "interiorMaximumCodeStep": 22,
+            "wrapMeanCodeStep": 0.9375
+          }
+        }
+      },
+      "minimumCode": [
+        8,
+        8,
+        8,
+        255
+      ],
+      "maximumCode": [
+        221,
+        221,
+        221,
+        255
+      ]
+    },
+    "Twill_Properties.png": {
+      "sha256": "655529cfa766f7bfa8fa06581645569d137179f24f945cedd46461c2891c4962",
+      "width": 512,
+      "height": 512,
+      "format": "PNG RGBA8",
+      "srgb": false,
+      "channels": {
+        "R": "roughness multiplier",
+        "G": "anisotropy amount",
+        "B": "approximate ambient accessibility/AO",
+        "A": "silk weight"
+      },
+      "validation": {
+        "unitCellMaximumCodeDifference": 0,
+        "wrapSeams": {
+          "u": {
+            "wrapMaximumCodeStep": 0,
+            "interiorMaximumCodeStep": 3,
+            "wrapMeanCodeStep": 0.0
+          },
+          "v": {
+            "wrapMaximumCodeStep": 0,
+            "interiorMaximumCodeStep": 3,
+            "wrapMeanCodeStep": 0.0
+          }
+        }
+      },
+      "minimumCode": [
+        189,
+        119,
+        232,
+        87
+      ],
+      "maximumCode": [
+        189,
+        140,
+        255,
+        87
+      ]
+    },
+    "Twill_Direction.png": {
+      "sha256": "0bc9f16034883847164257c22a667ddbfe022bdd134cec3186efa9c119e6f75e",
+      "width": 512,
+      "height": 512,
+      "format": "PNG RGBA8",
+      "srgb": false,
+      "channels": {
+        "R": ".5+.5*cos(2*theta)",
+        "G": ".5+.5*sin(2*theta)",
+        "B": "0 (reserved)",
+        "A": "1"
+      },
+      "validation": {
+        "unitCellMaximumCodeDifference": 0,
+        "wrapSeams": {
+          "u": {
+            "wrapMaximumCodeStep": 0,
+            "interiorMaximumCodeStep": 0,
+            "wrapMeanCodeStep": 0.0
+          },
+          "v": {
+            "wrapMaximumCodeStep": 0,
+            "interiorMaximumCodeStep": 0,
+            "wrapMeanCodeStep": 0.0
+          }
+        }
+      },
+      "minimumCode": [
+        255,
+        128,
+        0,
+        255
+      ],
+      "maximumCode": [
+        255,
+        128,
+        0,
+        255
+      ]
+    },
+    "Herringbone_BaseColor.png": {
+      "sha256": "90b757744e87344a91b5bb0ef9c5f6158b6e645e624880849b59dde611eb069b",
+      "width": 512,
+      "height": 512,
+      "format": "PNG RGBA8",
+      "srgb": true,
+      "channels": {
+        "RGB": "uniform low-chroma yarn dye, sRGB; no illumination, crease or height shading",
+        "A": "1"
+      },
+      "validation": {
+        "unitCellMaximumCodeDifference": 0,
+        "wrapSeams": {
+          "u": {
+            "wrapMaximumCodeStep": 0,
+            "interiorMaximumCodeStep": 0,
+            "wrapMeanCodeStep": 0.0
+          },
+          "v": {
+            "wrapMaximumCodeStep": 0,
+            "interiorMaximumCodeStep": 0,
+            "wrapMeanCodeStep": 0.0
+          }
+        }
+      },
+      "minimumCode": [
+        151,
+        144,
+        132,
+        255
+      ],
+      "maximumCode": [
+        151,
+        144,
+        132,
+        255
+      ]
+    },
+    "Herringbone_Height.png": {
+      "sha256": "329416c71a9723687842bdbc424cef1d681ad1dcc579013099cc6e18da9c25bd",
+      "width": 512,
+      "height": 512,
+      "format": "PNG Gray16",
+      "srgb": false,
+      "channels": {
+        "R": "linear16 normalized analytic relief; actual height in UV units = R * heightScaleUv"
+      },
+      "validation": {
+        "unitCellMaximumCodeDifference": 0,
+        "wrapSeams": {
+          "u": {
+            "wrapMaximumCodeStep": 0,
+            "interiorMaximumCodeStep": 5446,
+            "wrapMeanCodeStep": 0.0
+          },
+          "v": {
+            "wrapMaximumCodeStep": 1277,
+            "interiorMaximumCodeStep": 5481,
+            "wrapMeanCodeStep": 330.1171875
+          }
+        }
+      },
+      "minimumCode": [
+        2083
+      ],
+      "maximumCode": [
+        56674
+      ]
+    },
+    "Herringbone_Normal.png": {
+      "sha256": "b5595861d3cda2abacdeda516ce627a173929d1b583290bf159138d6923cfc90",
+      "width": 512,
+      "height": 512,
+      "format": "PNG RGBA8",
+      "srgb": false,
+      "channels": {
+        "RGB": "positive-Z tangent normal encoded N*.5+.5; +G is Unity tangent +V",
+        "A": "1"
+      },
+      "validation": {
+        "unitCellMaximumCodeDifference": 0,
+        "wrapSeams": {
+          "u": {
+            "wrapMaximumCodeStep": 7,
+            "interiorMaximumCodeStep": 18,
+            "wrapMeanCodeStep": 0.28125
+          },
+          "v": {
+            "wrapMaximumCodeStep": 5,
+            "interiorMaximumCodeStep": 18,
+            "wrapMeanCodeStep": 0.291015625
+          }
+        }
+      },
+      "minimumCode": [
+        89,
+        89,
+        249,
+        255
+      ],
+      "maximumCode": [
+        166,
+        166,
+        255,
+        255
+      ]
+    },
+    "Herringbone_Mask.png": {
+      "sha256": "2d1b728cf0c281d70e933530045fa84972f157fe20719d221a7fee0024b4fa22",
+      "width": 512,
+      "height": 512,
+      "format": "PNG RGBA8",
+      "srgb": false,
+      "channels": {
+        "RGB": "identical continuous linear relief/drawing mask; same analytic surface as Height; not binary crossing topology",
+        "A": "1"
+      },
+      "validation": {
+        "unitCellMaximumCodeDifference": 0,
+        "wrapSeams": {
+          "u": {
+            "wrapMaximumCodeStep": 0,
+            "interiorMaximumCodeStep": 22,
+            "wrapMeanCodeStep": 0.0
+          },
+          "v": {
+            "wrapMaximumCodeStep": 5,
+            "interiorMaximumCodeStep": 22,
+            "wrapMeanCodeStep": 0.955078125
+          }
+        }
+      },
+      "minimumCode": [
+        8,
+        8,
+        8,
+        255
+      ],
+      "maximumCode": [
+        221,
+        221,
+        221,
+        255
+      ]
+    },
+    "Herringbone_Properties.png": {
+      "sha256": "e4f5de0457e23719632048c259702093eca9f3de4bde76fe9646a1bf0678eae7",
+      "width": 512,
+      "height": 512,
+      "format": "PNG RGBA8",
+      "srgb": false,
+      "channels": {
+        "R": "roughness multiplier",
+        "G": "anisotropy amount",
+        "B": "approximate ambient accessibility/AO",
+        "A": "silk weight"
+      },
+      "validation": {
+        "unitCellMaximumCodeDifference": 0,
+        "wrapSeams": {
+          "u": {
+            "wrapMaximumCodeStep": 0,
+            "interiorMaximumCodeStep": 3,
+            "wrapMeanCodeStep": 0.0
+          },
+          "v": {
+            "wrapMaximumCodeStep": 0,
+            "interiorMaximumCodeStep": 3,
+            "wrapMeanCodeStep": 0.0
+          }
+        }
+      },
+      "minimumCode": [
+        178,
+        139,
+        232,
+        107
+      ],
+      "maximumCode": [
+        178,
+        163,
+        255,
+        107
+      ]
+    },
+    "Herringbone_Direction.png": {
+      "sha256": "f8f77d26543c403aca90c445b630e01c08cc74d4622ca229f0b77a7aa87e4f89",
+      "width": 512,
+      "height": 512,
+      "format": "PNG RGBA8",
+      "srgb": false,
+      "channels": {
+        "R": ".5+.5*cos(2*theta)",
+        "G": ".5+.5*sin(2*theta)",
+        "B": "0 (reserved)",
+        "A": "1"
+      },
+      "validation": {
+        "unitCellMaximumCodeDifference": 0,
+        "wrapSeams": {
+          "u": {
+            "wrapMaximumCodeStep": 11,
+            "interiorMaximumCodeStep": 47,
+            "wrapMeanCodeStep": 2.75
+          },
+          "v": {
+            "wrapMaximumCodeStep": 0,
+            "interiorMaximumCodeStep": 0,
+            "wrapMeanCodeStep": 0.0
+          }
+        }
+      },
+      "minimumCode": [
+        128,
+        0,
+        0,
+        255
+      ],
+      "maximumCode": [
+        128,
+        255,
+        0,
+        255
+      ]
+    },
+    "RibKnit_BaseColor.png": {
+      "sha256": "b0c79cf0dd94e3692731fc9687a32e6ed4b3848f66ed6782bcf453d1cf661553",
+      "width": 512,
+      "height": 512,
+      "format": "PNG RGBA8",
+      "srgb": true,
+      "channels": {
+        "RGB": "uniform low-chroma yarn dye, sRGB; no illumination, crease or height shading",
+        "A": "1"
+      },
+      "validation": {
+        "unitCellMaximumCodeDifference": 0,
+        "wrapSeams": {
+          "u": {
+            "wrapMaximumCodeStep": 0,
+            "interiorMaximumCodeStep": 0,
+            "wrapMeanCodeStep": 0.0
+          },
+          "v": {
+            "wrapMaximumCodeStep": 0,
+            "interiorMaximumCodeStep": 0,
+            "wrapMeanCodeStep": 0.0
+          }
+        }
+      },
+      "minimumCode": [
+        155,
+        129,
+        129,
+        255
+      ],
+      "maximumCode": [
+        155,
+        129,
+        129,
+        255
+      ]
+    },
+    "RibKnit_Height.png": {
+      "sha256": "763f49da190187ed1e759c9c39c88744533d56595cc57b4ebba44c996d2058f9",
+      "width": 512,
+      "height": 512,
+      "format": "PNG Gray16",
+      "srgb": false,
+      "channels": {
+        "R": "linear16 normalized analytic relief; actual height in UV units = R * heightScaleUv"
+      },
+      "validation": {
+        "unitCellMaximumCodeDifference": 0,
+        "wrapSeams": {
+          "u": {
+            "wrapMaximumCodeStep": 0,
+            "interiorMaximumCodeStep": 5258,
+            "wrapMeanCodeStep": 0.0
+          },
+          "v": {
+            "wrapMaximumCodeStep": 0,
+            "interiorMaximumCodeStep": 2363,
+            "wrapMeanCodeStep": 0.0
+          }
+        }
+      },
+      "minimumCode": [
+        759
+      ],
+      "maximumCode": [
+        57361
+      ]
+    },
+    "RibKnit_Normal.png": {
+      "sha256": "ef62f403a62372d22772efa15c104f8564f70ea467858511c18767304f90dfd8",
+      "width": 512,
+      "height": 512,
+      "format": "PNG RGBA8",
+      "srgb": false,
+      "channels": {
+        "RGB": "positive-Z tangent normal encoded N*.5+.5; +G is Unity tangent +V",
+        "A": "1"
+      },
+      "validation": {
+        "unitCellMaximumCodeDifference": 0,
+        "wrapSeams": {
+          "u": {
+            "wrapMaximumCodeStep": 1,
+            "interiorMaximumCodeStep": 33,
+            "wrapMeanCodeStep": 0.25
+          },
+          "v": {
+            "wrapMaximumCodeStep": 3,
+            "interiorMaximumCodeStep": 9,
+            "wrapMeanCodeStep": 0.3359375
+          }
+        }
+      },
+      "minimumCode": [
+        80,
+        105,
+        244,
+        255
+      ],
+      "maximumCode": [
+        175,
+        150,
+        255,
+        255
+      ]
+    },
+    "RibKnit_Mask.png": {
+      "sha256": "041ca1cd20fcbbd86c5abeb34a4ac9cb6801bc271bb0462efaae1a8e8e589401",
+      "width": 512,
+      "height": 512,
+      "format": "PNG RGBA8",
+      "srgb": false,
+      "channels": {
+        "RGB": "identical continuous linear relief/drawing mask; same analytic surface as Height; not binary crossing topology",
+        "A": "1"
+      },
+      "validation": {
+        "unitCellMaximumCodeDifference": 0,
+        "wrapSeams": {
+          "u": {
+            "wrapMaximumCodeStep": 0,
+            "interiorMaximumCodeStep": 21,
+            "wrapMeanCodeStep": 0.0
+          },
+          "v": {
+            "wrapMaximumCodeStep": 0,
+            "interiorMaximumCodeStep": 10,
+            "wrapMeanCodeStep": 0.0
+          }
+        }
+      },
+      "minimumCode": [
+        3,
+        3,
+        3,
+        255
+      ],
+      "maximumCode": [
+        223,
+        223,
+        223,
+        255
+      ]
+    },
+    "RibKnit_Properties.png": {
+      "sha256": "cb8011a2ecc446587db67690e1c664e164906ad3a6f7320da2c2cfb4cb7f391f",
+      "width": 512,
+      "height": 512,
+      "format": "PNG RGBA8",
+      "srgb": false,
+      "channels": {
+        "R": "roughness multiplier",
+        "G": "anisotropy amount",
+        "B": "approximate ambient accessibility/AO",
+        "A": "silk weight"
+      },
+      "validation": {
+        "unitCellMaximumCodeDifference": 0,
+        "wrapSeams": {
+          "u": {
+            "wrapMaximumCodeStep": 0,
+            "interiorMaximumCodeStep": 3,
+            "wrapMeanCodeStep": 0.0
+          },
+          "v": {
+            "wrapMaximumCodeStep": 0,
+            "interiorMaximumCodeStep": 1,
+            "wrapMeanCodeStep": 0.0
+          }
+        }
+      },
+      "minimumCode": [
+        224,
+        83,
+        232,
+        51
+      ],
+      "maximumCode": [
+        224,
+        97,
+        255,
+        51
+      ]
+    },
+    "RibKnit_Direction.png": {
+      "sha256": "a7d6513d9987926380457a1f61ab5375fa36059f343234b660da5498c46180e7",
+      "width": 512,
+      "height": 512,
+      "format": "PNG RGBA8",
+      "srgb": false,
+      "channels": {
+        "R": ".5+.5*cos(2*theta)",
+        "G": ".5+.5*sin(2*theta)",
+        "B": "0 (reserved)",
+        "A": "1"
+      },
+      "validation": {
+        "unitCellMaximumCodeDifference": 0,
+        "wrapSeams": {
+          "u": {
+            "wrapMaximumCodeStep": 0,
+            "interiorMaximumCodeStep": 0,
+            "wrapMeanCodeStep": 0.0
+          },
+          "v": {
+            "wrapMaximumCodeStep": 0,
+            "interiorMaximumCodeStep": 0,
+            "wrapMeanCodeStep": 0.0
+          }
+        }
+      },
+      "minimumCode": [
+        0,
+        128,
+        0,
+        255
+      ],
+      "maximumCode": [
+        0,
+        128,
+        0,
+        255
+      ]
+    },
+    "Satin_BaseColor.png": {
+      "sha256": "34f0eb763324ac38cca8fca7f1de8b63143c85679f451db98aec35d02e4ae42b",
+      "width": 512,
+      "height": 512,
+      "format": "PNG RGBA8",
+      "srgb": true,
+      "channels": {
+        "RGB": "uniform low-chroma yarn dye, sRGB; no illumination, crease or height shading",
+        "A": "1"
+      },
+      "validation": {
+        "unitCellMaximumCodeDifference": 0,
+        "wrapSeams": {
+          "u": {
+            "wrapMaximumCodeStep": 0,
+            "interiorMaximumCodeStep": 0,
+            "wrapMeanCodeStep": 0.0
+          },
+          "v": {
+            "wrapMaximumCodeStep": 0,
+            "interiorMaximumCodeStep": 0,
+            "wrapMeanCodeStep": 0.0
+          }
+        }
+      },
+      "minimumCode": [
+        129,
+        142,
+        153,
+        255
+      ],
+      "maximumCode": [
+        129,
+        142,
+        153,
+        255
+      ]
+    },
+    "Satin_Height.png": {
+      "sha256": "c5f350ea5941c2e166ee64ef7383d862b7171cd3e729a4777b5c436f1b39b050",
+      "width": 512,
+      "height": 512,
+      "format": "PNG Gray16",
+      "srgb": false,
+      "channels": {
+        "R": "linear16 normalized analytic relief; actual height in UV units = R * heightScaleUv"
+      },
+      "validation": {
+        "unitCellMaximumCodeDifference": 0,
+        "wrapSeams": {
+          "u": {
+            "wrapMaximumCodeStep": 1275,
+            "interiorMaximumCodeStep": 5176,
+            "wrapMeanCodeStep": 164.65625
+          },
+          "v": {
+            "wrapMaximumCodeStep": 1276,
+            "interiorMaximumCodeStep": 4818,
+            "wrapMeanCodeStep": 177.046875
+          }
+        }
+      },
+      "minimumCode": [
+        2248
+      ],
+      "maximumCode": [
+        56695
+      ]
+    },
+    "Satin_Normal.png": {
+      "sha256": "9f96a08aa0b54554f644702ad19b7f8202a2e1d19d960c32117d99e898fb626c",
+      "width": 512,
+      "height": 512,
+      "format": "PNG RGBA8",
+      "srgb": false,
+      "channels": {
+        "RGB": "positive-Z tangent normal encoded N*.5+.5; +G is Unity tangent +V",
+        "A": "1"
+      },
+      "validation": {
+        "unitCellMaximumCodeDifference": 0,
+        "wrapSeams": {
+          "u": {
+            "wrapMaximumCodeStep": 7,
+            "interiorMaximumCodeStep": 10,
+            "wrapMeanCodeStep": 0.40234375
+          },
+          "v": {
+            "wrapMaximumCodeStep": 3,
+            "interiorMaximumCodeStep": 11,
+            "wrapMeanCodeStep": 0.09765625
+          }
+        }
+      },
+      "minimumCode": [
+        105,
+        106,
+        253,
+        255
+      ],
+      "maximumCode": [
+        150,
+        149,
+        255,
+        255
+      ]
+    },
+    "Satin_Mask.png": {
+      "sha256": "9b8424f619b22beed121e66d92c0b616d618c83448242cda5b29eaaa73af3037",
+      "width": 512,
+      "height": 512,
+      "format": "PNG RGBA8",
+      "srgb": false,
+      "channels": {
+        "RGB": "identical continuous linear relief/drawing mask; same analytic surface as Height; not binary crossing topology",
+        "A": "1"
+      },
+      "validation": {
+        "unitCellMaximumCodeDifference": 0,
+        "wrapSeams": {
+          "u": {
+            "wrapMaximumCodeStep": 5,
+            "interiorMaximumCodeStep": 21,
+            "wrapMeanCodeStep": 0.46875
+          },
+          "v": {
+            "wrapMaximumCodeStep": 5,
+            "interiorMaximumCodeStep": 19,
+            "wrapMeanCodeStep": 0.5625
+          }
+        }
+      },
+      "minimumCode": [
+        9,
+        9,
+        9,
+        255
+      ],
+      "maximumCode": [
+        221,
+        221,
+        221,
+        255
+      ]
+    },
+    "Satin_Properties.png": {
+      "sha256": "138c158dbaf954f1adeed01b9d69a4ec5d63c705f7bbde53633c2c567e2bb999",
+      "width": 512,
+      "height": 512,
+      "format": "PNG RGBA8",
+      "srgb": false,
+      "channels": {
+        "R": "roughness multiplier",
+        "G": "anisotropy amount",
+        "B": "approximate ambient accessibility/AO",
+        "A": "silk weight"
+      },
+      "validation": {
+        "unitCellMaximumCodeDifference": 0,
+        "wrapSeams": {
+          "u": {
+            "wrapMaximumCodeStep": 0,
+            "interiorMaximumCodeStep": 3,
+            "wrapMeanCodeStep": 0.0
+          },
+          "v": {
+            "wrapMaximumCodeStep": 0,
+            "interiorMaximumCodeStep": 4,
+            "wrapMeanCodeStep": 0.0
+          }
+        }
+      },
+      "minimumCode": [
+        122,
+        191,
+        232,
+        219
+      ],
+      "maximumCode": [
+        122,
+        224,
+        255,
+        219
+      ]
+    },
+    "Satin_Direction.png": {
+      "sha256": "a7d6513d9987926380457a1f61ab5375fa36059f343234b660da5498c46180e7",
+      "width": 512,
+      "height": 512,
+      "format": "PNG RGBA8",
+      "srgb": false,
+      "channels": {
+        "R": ".5+.5*cos(2*theta)",
+        "G": ".5+.5*sin(2*theta)",
+        "B": "0 (reserved)",
+        "A": "1"
+      },
+      "validation": {
+        "unitCellMaximumCodeDifference": 0,
+        "wrapSeams": {
+          "u": {
+            "wrapMaximumCodeStep": 0,
+            "interiorMaximumCodeStep": 0,
+            "wrapMeanCodeStep": 0.0
+          },
+          "v": {
+            "wrapMaximumCodeStep": 0,
+            "interiorMaximumCodeStep": 0,
+            "wrapMeanCodeStep": 0.0
+          }
+        }
+      },
+      "minimumCode": [
+        0,
+        128,
+        0,
+        255
+      ],
+      "maximumCode": [
+        0,
+        128,
+        0,
+        255
+      ]
+    }
+  },
+  "preview": {
+    "file": "surface-palette-contact.png",
+    "sha256": "f0543e0d6727bbec03ba7e048c277afe22a9c2cbfa43142b04bfe7065ad24a5a",
+    "purpose": "illustrative analytic light preview plus one-repeat data inspection; never a material input"
+  }
+}

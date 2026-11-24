@@ -1,0 +1,355 @@
+{
+  "schema": "hozmd-surface-studies-delivery-v1",
+  "date": "2026-11-24",
+  "passed": true,
+  "sourceSurvey": {
+    "report": "Tests~/HoZmdTextureResearch/LocalReports/SurfaceStudies-20261124/source-survey-final/survey-report.json",
+    "sha256": "8aca5ff9f052f11bd91f61c3870be715153952534117611ae413f38581258180",
+    "materials": 6,
+    "crops": 17,
+    "offlineMeshesComparedAgainstUnityExports": 5,
+    "textureSlotsCrossChecked": 24,
+    "boundary": "Imported local assets, exact UV/texture evidence; source Unity and original-game capture were not run. New positive cases are standard cloth, not proof of a new source satin-silk branch."
+  },
+  "originalPalette": {
+    "manifest": "Samples~/SurfacePalette/Textures/surface-palette-manifest.json",
+    "sha256": "bc955f1ce4cd455147ed2645d9c4b4740d7cfbfa0ee5f391367c34837a66904f",
+    "fabrics": [
+      "Twill",
+      "Herringbone",
+      "RibKnit",
+      "Satin"
+    ],
+    "maps": 24,
+    "randomNoise": false,
+    "sourcePixelsUsed": false,
+    "allUnitCellCodeDifferencesZero": true,
+    "normalCoherenceAndResolution": {
+      "Twill": {
+        "normal": {
+          "maximumEncodedVsHeightAngleDegrees": 0.3324429940301333,
+          "rmsEncodedVsHeightAngleDegrees": 0.18341994556615338,
+          "maximumTiltDegrees": 17.563288035615475,
+          "rmsTiltDegrees": 10.76927642585761,
+          "minimumZ": 0.9533842140025568,
+          "positiveZ": true,
+          "convention": "N=normalize(-dH/dU,+dH/dPNG_row,1); Unity +V points up; +G used"
+        },
+        "resolution": {
+          "resolutions": [
+            512,
+            1024
+          ],
+          "passed": true,
+          "highResolutionSeamRepeatAndNormalCoherencePassed": true,
+          "rmsNormalAngleDegrees": 0.16732032903509408,
+          "maximumNormalAngleDegrees": 0.8138006142751608,
+          "method": "Compare 512 height-derived normals with normalized 2x2 mean of 1024 normals; UV height amplitude constant"
+        }
+      },
+      "Herringbone": {
+        "normal": {
+          "maximumEncodedVsHeightAngleDegrees": 0.3397197969864392,
+          "rmsEncodedVsHeightAngleDegrees": 0.19212024309091164,
+          "maximumTiltDegrees": 17.708881273736317,
+          "rmsTiltDegrees": 10.81002810159545,
+          "minimumZ": 0.952614342413721,
+          "positiveZ": true,
+          "convention": "N=normalize(-dH/dU,+dH/dPNG_row,1); Unity +V points up; +G used"
+        },
+        "resolution": {
+          "resolutions": [
+            512,
+            1024
+          ],
+          "passed": true,
+          "highResolutionSeamRepeatAndNormalCoherencePassed": true,
+          "rmsNormalAngleDegrees": 0.16515158577853592,
+          "maximumNormalAngleDegrees": 0.8143827355718721,
+          "method": "Compare 512 height-derived normals with normalized 2x2 mean of 1024 normals; UV height amplitude constant"
+        }
+      },
+      "RibKnit": {
+        "normal": {
+          "maximumEncodedVsHeightAngleDegrees": 0.3401333978345078,
+          "rmsEncodedVsHeightAngleDegrees": 0.2047080397301249,
+          "maximumTiltDegrees": 23.930923511060822,
+          "rmsTiltDegrees": 11.169112762473784,
+          "minimumZ": 0.9140351602503535,
+          "positiveZ": true,
+          "convention": "N=normalize(-dH/dU,+dH/dPNG_row,1); Unity +V points up; +G used"
+        },
+        "resolution": {
+          "resolutions": [
+            512,
+            1024
+          ],
+          "passed": true,
+          "highResolutionSeamRepeatAndNormalCoherencePassed": true,
+          "rmsNormalAngleDegrees": 0.29077058962322,
+          "maximumNormalAngleDegrees": 3.359870616804004,
+          "method": "Compare 512 height-derived normals with normalized 2x2 mean of 1024 normals; UV height amplitude constant"
+        }
+      },
+      "Satin": {
+        "normal": {
+          "maximumEncodedVsHeightAngleDegrees": 0.3269058909092238,
+          "rmsEncodedVsHeightAngleDegrees": 0.2130891722611127,
+          "maximumTiltDegrees": 10.281176586123564,
+          "rmsTiltDegrees": 6.454694180155211,
+          "minimumZ": 0.9839437268258121,
+          "positiveZ": true,
+          "convention": "N=normalize(-dH/dU,+dH/dPNG_row,1); Unity +V points up; +G used"
+        },
+        "resolution": {
+          "resolutions": [
+            512,
+            1024
+          ],
+          "passed": true,
+          "highResolutionSeamRepeatAndNormalCoherencePassed": true,
+          "rmsNormalAngleDegrees": 0.09220182931705681,
+          "maximumNormalAngleDegrees": 0.49702615291080904,
+          "method": "Compare 512 height-derived normals with normalized 2x2 mean of 1024 normals; UV height amplitude constant"
+        }
+      }
+    }
+  },
+  "privateNormalStudies": {
+    "report": "Tests~/HoZmdTextureResearch/PrivateDerivatives/NormalWeaveStudies-20261124/normal-weave-report.json",
+    "sha256": "633335092e3dd062dfcf5b5cc8ca260ef610434e1f8523919d17ddb3cab111e8",
+    "sourceInputsUnchanged": true,
+    "referenceFilesRehashed": 21,
+    "verifiedSourceFiles": 17,
+    "regeneratedIdenticalFiles": 22,
+    "gpuNormalInputHashes": [
+      {
+        "studyId": "Herringbone_Subtle",
+        "path": "Herringbone/NormalRGB8_Subtle.png",
+        "sha256": "b92d15fa89be2f1c106325577b82011faaab12fd6b00a2fbd110be93f5e1f844",
+        "width": 512,
+        "height": 512
+      },
+      {
+        "studyId": "Herringbone_Standard",
+        "path": "Herringbone/NormalRGB8_Standard.png",
+        "sha256": "8aedcd12d688ee5302535b281ce3778096ca75e6cc9c8f21ad4a47d9be6325d2",
+        "width": 512,
+        "height": 512
+      },
+      {
+        "studyId": "Herringbone_Strong",
+        "path": "Herringbone/NormalRGB8_Strong.png",
+        "sha256": "3e76c429fb6516b993096527e9e8269166f3c3f85c1fb33fd0aaadd945619924",
+        "width": 512,
+        "height": 512
+      },
+      {
+        "studyId": "Twill_Subtle",
+        "path": "Twill/NormalRGB8_Subtle.png",
+        "sha256": "d7ef9bf870b6a3ecfe42d39130377239572b718220874f6801ade57e7c13b284",
+        "width": 512,
+        "height": 512
+      },
+      {
+        "studyId": "Twill_Standard",
+        "path": "Twill/NormalRGB8_Standard.png",
+        "sha256": "dbbfb7b6d1b9321416c4383b25104175172808c22c682203a7320819e1fccfd6",
+        "width": 512,
+        "height": 512
+      },
+      {
+        "studyId": "Twill_Strong",
+        "path": "Twill/NormalRGB8_Strong.png",
+        "sha256": "b4fdbaabdcd8ee7c2c46f36dd2e8546e8ff925b255715d0c6ee68bbd9f2f1e47",
+        "width": 512,
+        "height": 512
+      }
+    ],
+    "boundary": "Idealized geometric height based on measured morphology and period; not integrated/recovered physical source height."
+  },
+  "surfaceGpu": {
+    "report": "Tests~/HoZmdTextureResearch/LocalReports/SurfaceStudies-20261124/NativeSurfaceGPU-Final/gpu-validation.json",
+    "sha256": "400bf7eccd9c1f82e14f58162688c2feb43e97e271a37ef7f524f3441bb07094",
+    "nativeSampleImport": true,
+    "scene": "Assets/Samples/HoShader ZMD Texture Research/0.1.0/Surface Palette/Scenes/SurfacePalette.unity",
+    "checks": 36,
+    "shaderErrors": 0,
+    "nonFiniteValues": 0,
+    "unity": "6000.3.15f1",
+    "gpu": "NVIDIA GeForce RTX 4060",
+    "api": "Direct3D11",
+    "forcedApi": false,
+    "componentChecks": [
+      {
+        "name": "feature_free_urp",
+        "passed": true
+      },
+      {
+        "name": "shader_supported",
+        "passed": true
+      },
+      {
+        "name": "Twill_normal",
+        "passed": true
+      },
+      {
+        "name": "Twill_properties",
+        "passed": true
+      },
+      {
+        "name": "Twill_silk",
+        "passed": true
+      },
+      {
+        "name": "Herringbone_normal",
+        "passed": true
+      },
+      {
+        "name": "Herringbone_properties",
+        "passed": true
+      },
+      {
+        "name": "Herringbone_silk",
+        "passed": true
+      },
+      {
+        "name": "RibKnit_normal",
+        "passed": true
+      },
+      {
+        "name": "RibKnit_properties",
+        "passed": true
+      },
+      {
+        "name": "RibKnit_silk",
+        "passed": true
+      },
+      {
+        "name": "Satin_normal",
+        "passed": true
+      },
+      {
+        "name": "Satin_properties",
+        "passed": true
+      },
+      {
+        "name": "Satin_silk",
+        "passed": true
+      },
+      {
+        "name": "global_axis_rotation",
+        "passed": true
+      },
+      {
+        "name": "axial_180_degree_invariance",
+        "passed": true
+      },
+      {
+        "name": "negative_anisotropy_equals_axis_swap",
+        "passed": true
+      },
+      {
+        "name": "mapped_chevron_axis",
+        "passed": true
+      },
+      {
+        "name": "direction_map_independent_uv_offset",
+        "passed": true
+      },
+      {
+        "name": "conflicting_axis_mip_becomes_isotropic",
+        "passed": true
+      },
+      {
+        "name": "coat_micro_normal_influence",
+        "passed": true
+      },
+      {
+        "name": "coat_control_does_not_change_uncoated_base",
+        "passed": true
+      },
+      {
+        "name": "private_normal_Herringbone_Subtle_near",
+        "passed": true
+      },
+      {
+        "name": "private_normal_Herringbone_Subtle_far",
+        "passed": true
+      },
+      {
+        "name": "private_normal_Herringbone_Standard_near",
+        "passed": true
+      },
+      {
+        "name": "private_normal_Herringbone_Standard_far",
+        "passed": true
+      },
+      {
+        "name": "private_normal_Herringbone_Strong_near",
+        "passed": true
+      },
+      {
+        "name": "private_normal_Herringbone_Strong_far",
+        "passed": true
+      },
+      {
+        "name": "private_normal_Twill_Subtle_near",
+        "passed": true
+      },
+      {
+        "name": "private_normal_Twill_Subtle_far",
+        "passed": true
+      },
+      {
+        "name": "private_normal_Twill_Standard_near",
+        "passed": true
+      },
+      {
+        "name": "private_normal_Twill_Standard_far",
+        "passed": true
+      },
+      {
+        "name": "private_normal_Twill_Strong_near",
+        "passed": true
+      },
+      {
+        "name": "private_normal_Twill_Strong_far",
+        "passed": true
+      },
+      {
+        "name": "no_shader_errors",
+        "passed": true
+      },
+      {
+        "name": "all_float_readbacks_finite",
+        "passed": true
+      }
+    ]
+  },
+  "legacyGpu": {
+    "report": "Tests~/HoZmdTextureResearch/LocalReports/SurfaceStudies-20261124/LegacyFabricGPU-Final/gpu-validation.json",
+    "sha256": "8ca773abaaece8a7a3aff9537626c25c27bc71ebab18a828ad20b16b99dd466d",
+    "nativeSampleImport": true,
+    "checks": 23,
+    "shaderErrors": 0,
+    "nonFiniteValues": 0
+  },
+  "assetClosure": {
+    "registeredSamples": 2,
+    "packageGuidReferences": 168,
+    "surfaceGuidReferences": 122,
+    "surfaceMaterialTextureBindings": 60,
+    "surfaceImportedNonMetaFilesByteIdentical": 42,
+    "surfaceProvenanceEntriesMatched": 41,
+    "surfacePngImportContractsMatched": 24,
+    "grayscale16HeightPngs": 4,
+    "surfaceProvenanceSha256": "eff2df6e7e8f8b23f47ce2c4492e723fd64456383e7590f6502861bed45865d8"
+  },
+  "limitations": [
+    "Presets vary several parameters; attribution uses controlled A/B, not visual row comparison.",
+    "Properties A/B changes combined RGBA rather than isolating G/A contributions.",
+    "No original-game rendering parity, continuous-motion or all-platform stability claim."
+  ],
+  "retainedFailure": "NativeSurfaceGPU/unity.log records the initial empty SceneManagerSetup restoration exception. Only NativeSurfaceGPU-Final and LegacyFabricGPU-Final are authority."
+}

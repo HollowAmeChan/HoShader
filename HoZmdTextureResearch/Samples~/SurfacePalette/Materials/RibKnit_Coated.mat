@@ -1,0 +1,82 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: RibKnit_Coated
+  m_Shader: {fileID: 4800000, guid: 956e500d827743d8bd23ac75ecc9f2d5, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords:
+  - _ENABLECLEARCOAT_ON
+  - _USEDIRECTIONMAP_ON
+  - _USEPROPERTIESMAP_ON
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties:
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: 6deae7e83fac542ba549e619980971ca, type: 3}
+        m_Scale: {x: 2, y: 2}
+        m_Offset: {x: 0, y: 0}
+    - _CoatMask:
+        m_Texture: {fileID: 2800000, guid: 30268071ec8d5cf98e23fcf65fbc1e4f, type: 3}
+        m_Scale: {x: 2, y: 2}
+        m_Offset: {x: 0, y: 0}
+    - _DirectionMap:
+        m_Texture: {fileID: 2800000, guid: 2399ebc4f3a35bed9cc3f0dfcbd1a71b, type: 3}
+        m_Scale: {x: 2, y: 2}
+        m_Offset: {x: 0, y: 0}
+    - _NormalMap:
+        m_Texture: {fileID: 2800000, guid: 1b1cb1218c4455b7898d9da90ca63e1d, type: 3}
+        m_Scale: {x: 2, y: 2}
+        m_Offset: {x: 0, y: 0}
+    - _PropertiesMap:
+        m_Texture: {fileID: 2800000, guid: 018e715ab82e5564811fce213bbc32d9, type: 3}
+        m_Scale: {x: 2, y: 2}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _Anisotropy: 0.8
+    - _AnisotropyRotation: 0
+    - _CoatF0: 0.04
+    - _CoatNormalInfluence: 0
+    - _CoatRoughness: 0.17
+    - _CoatStrength: 1
+    - _DebugView: 0
+    - _EnableClearCoat: 1
+    - _EnableSilk: 0
+    - _Metallic: 0
+    - _NormalStrength: 0.7
+    - _Reflectivity: 0.6
+    - _Roughness: 0.78
+    - _SilkFresnelPower: 2.5
+    - _SilkIntensity: 1.1
+    - _SilkModel: 0
+    - _SilkSpecularFalloff: 1
+    - _SilkSpecularValue: 1.7
+    - _SilkTintStrength: 0
+    - _SilkViewOpacity: 1
+    - _UseCoatMask: 0
+    - _UseDirectionMap: 1
+    - _UsePropertiesMap: 1
+    - _WeaveCrossing: 0.35
+    - _WeaveScale: 80
+    - _WeaveStrength: 0
+    m_Colors:
+    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
+    - _SilkColor: {r: 1, g: 1, b: 1, a: 1}
+    - _SilkViewTint: {r: 0.68, g: 0.82, b: 1, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

@@ -31,6 +31,9 @@ Shader "HoShader/Research/Fabric Lab"
         _SilkFresnelPower ("Silk View Tint Power", Range(0.5, 8)) = 2.5
         _SilkIntensity ("Silk Lobe Intensity", Range(0, 8)) = 0.8
         _Anisotropy ("Anisotropy", Range(-0.85, 0.85)) = 0.55
+        _AnisotropyRotation ("Fiber Axis Rotation (Degrees)", Range(-180, 180)) = 0
+        [Toggle] _UseDirectionMap ("Use Fiber Axis Map", Float) = 0
+        _DirectionMap ("Linear Axis RG (cos 2a, sin 2a)", 2D) = "gray" {}
 
         [Header(Clear Coat)]
         [Toggle] _EnableClearCoat ("Enable Clear Coat", Float) = 0
@@ -39,6 +42,7 @@ Shader "HoShader/Research/Fabric Lab"
         _CoatStrength ("Coat Coverage", Range(0, 1)) = 1
         _CoatRoughness ("Coat Roughness", Range(0.04, 1)) = 0.18
         _CoatF0 ("Coat F0", Range(0.02, 0.16)) = 0.04
+        _CoatNormalInfluence ("Coat Micro Normal Influence", Range(0, 1)) = 1
 
         [Header(Research Views)]
         [Enum(Lit,0,Weave Normal,1,Anisotropy Direction,2,Coat Mask,3,Weave Height,4,Properties RGB,5,Properties Alpha,6)] _DebugView ("Debug View", Float) = 0
@@ -82,12 +86,15 @@ Shader "HoShader/Research/Fabric Lab"
             SAMPLER(sampler_PropertiesMap);
             TEXTURE2D(_CoatMask);
             SAMPLER(sampler_CoatMask);
+            TEXTURE2D(_DirectionMap);
+            SAMPLER(sampler_DirectionMap);
 
             CBUFFER_START(UnityPerMaterial)
                 float4 _BaseMap_ST;
                 float4 _NormalMap_ST;
                 float4 _PropertiesMap_ST;
                 float4 _CoatMask_ST;
+                float4 _DirectionMap_ST;
                 float4 _BaseColor;
                 float4 _SilkColor;
                 float4 _SilkViewTint;
@@ -108,11 +115,14 @@ Shader "HoShader/Research/Fabric Lab"
                 float _SilkTintStrength;
                 float _SilkFresnelPower;
                 float _Anisotropy;
+                float _AnisotropyRotation;
+                float _UseDirectionMap;
                 float _EnableClearCoat;
                 float _UseCoatMask;
                 float _CoatStrength;
                 float _CoatRoughness;
                 float _CoatF0;
+                float _CoatNormalInfluence;
                 float _DebugView;
             CBUFFER_END
 
@@ -137,6 +147,7 @@ Shader "HoShader/Research/Fabric Lab"
                 float2 normalUV : TEXCOORD6;
                 float2 coatUV : TEXCOORD7;
                 float4 screenShadowCoord : TEXCOORD8;
+                float2 directionUV : TEXCOORD9;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
                 UNITY_VERTEX_OUTPUT_STEREO
             };
@@ -158,6 +169,7 @@ Shader "HoShader/Research/Fabric Lab"
                 output.propertiesUV = TRANSFORM_TEX(input.uv, _PropertiesMap);
                 output.normalUV = TRANSFORM_TEX(input.uv, _NormalMap);
                 output.coatUV = TRANSFORM_TEX(input.uv, _CoatMask);
+                output.directionUV = TRANSFORM_TEX(input.uv, _DirectionMap);
                 output.screenShadowCoord = ComputeScreenPos(positionInputs.positionCS);
                 output.fogFactor = ComputeFogFactor(output.positionCS.z);
                 return output;
@@ -192,6 +204,29 @@ Shader "HoShader/Research/Fabric Lab"
                 float3 tangentNormal = FabricSafeNormalize(float3(xy, z), float3(0, 0, 1));
                 return FabricSafeNormalize(tangent * tangentNormal.x + bitangent * tangentNormal.y
                     + normalWS * tangentNormal.z, normalWS);
+            }
+
+            float FabricRotateFiberFrame(float2 uv, inout float3 tangent, inout float3 bitangent)
+            {
+                float angle = radians(_AnisotropyRotation);
+                float coherence = 1.0;
+                if (_UseDirectionMap > 0.5)
+                {
+                    // Anisotropy has an unoriented axis: a and a+PI are equal.
+                    // Averaging doubled angles avoids antipodal vector flips.
+                    float2 axial = SAMPLE_TEXTURE2D(_DirectionMap, sampler_DirectionMap, uv).rg * 2.0 - 1.0;
+                    float magnitude = length(axial);
+                    coherence = magnitude > 0.01 ? saturate(magnitude) : 0.0;
+                    angle += coherence > 0.0 ? 0.5 * atan2(axial.y, axial.x) : 0.0;
+                }
+                float sine, cosine;
+                sincos(angle, sine, cosine);
+                float3 oldTangent = tangent;
+                tangent = oldTangent * cosine + bitangent * sine;
+                bitangent = bitangent * cosine - oldTangent * sine;
+                // Conflicting axes average toward zero in mips: fade anisotropy
+                // rather than inventing a dominant direction at a coarse level.
+                return coherence;
             }
 
             float3 FabricApplyProceduralWeave(float3 normalWS, float3 tangent, float3 bitangent, float2 uv,
@@ -334,6 +369,7 @@ Shader "HoShader/Research/Fabric Lab"
                 float3 mappedBitangent;
                 FabricBuildFrame(normalWS, float4(tangent, input.tangentWS.w),
                     mappedTangent, mappedBitangent);
+                float directionCoherence = FabricRotateFiberFrame(input.directionUV, mappedTangent, mappedBitangent);
 
                 float coatMask = _UseCoatMask > 0.5
                     ? SAMPLE_TEXTURE2D(_CoatMask, sampler_CoatMask, input.coatUV).r
@@ -383,7 +419,7 @@ Shader "HoShader/Research/Fabric Lab"
                 float roughness = clamp(_Roughness, 0.04, 1.0) * roughnessMapWeight;
                 roughness = clamp(roughness, 0.04, 1.0);
                 float anisotropy = clamp(_Anisotropy, -0.85, 0.85) * anisotropyMapWeight;
-                anisotropy = clamp(anisotropy, -0.85, 0.85);
+                anisotropy = clamp(anisotropy, -0.85, 0.85) * directionCoherence;
                 float silkIntensity = clamp(_SilkIntensity, 0.0, 8.0) * silkSheenWeight;
                 float nl = saturate(dot(normalWS, lightDirection));
                 float nv = saturate(dot(normalWS, viewDirection));
@@ -421,17 +457,20 @@ Shader "HoShader/Research/Fabric Lab"
                 }
 
                 float3 coatSpecular = 0.0;
-                float3 coatNormal = normalWS;
+                float3 coatNormal = FabricSafeNormalize(lerp(geometricNormal, normalWS,
+                    saturate(_CoatNormalInfluence)), geometricNormal);
                 if (_EnableClearCoat > 0.5 && coatMask > 0.0)
                 {
+                    float3 coatTangent, coatBitangent;
+                    FabricBuildFrame(coatNormal, float4(tangent, input.tangentWS.w), coatTangent, coatBitangent);
                     float coatRoughness = clamp(_CoatRoughness, 0.04, 1.0);
                     float coatNdotV = max(dot(coatNormal, viewDirection), 1e-4);
                     float coatNdotL = max(dot(coatNormal, lightDirection), 0.0);
                     float coatNdotH = saturate(dot(coatNormal, halfDirection));
                     float coatD = FabricIsotropicDistribution(coatNdotH, coatRoughness);
-                    float coatG = rcp(1.0 + FabricSmithLambda(viewDirection, coatNormal, mappedTangent, mappedBitangent,
+                    float coatG = rcp(1.0 + FabricSmithLambda(viewDirection, coatNormal, coatTangent, coatBitangent,
                         max(coatRoughness * coatRoughness, 0.02), max(coatRoughness * coatRoughness, 0.02))
-                        + FabricSmithLambda(lightDirection, coatNormal, mappedTangent, mappedBitangent,
+                        + FabricSmithLambda(lightDirection, coatNormal, coatTangent, coatBitangent,
                         max(coatRoughness * coatRoughness, 0.02), max(coatRoughness * coatRoughness, 0.02)));
                     float3 coatF = FabricFresnelSchlick(_CoatF0.xxx, dot(viewDirection, halfDirection));
                     coatSpecular = coatF * (coatD * coatG / max(4.0 * coatNdotV * coatNdotL, 1e-4))

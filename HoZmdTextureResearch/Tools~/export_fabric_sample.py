@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Publish only procedural FabricLab staging assets into a self-contained UPM Sample.
+"""Publish procedural FabricLab or SurfacePalette staging assets into a UPM Sample.
 
 Unity must have built Assets/HoZmdFabricLabStaging first. GUIDs are remapped so
 staging and imported sample can coexist. No game asset directories are read.
@@ -28,18 +28,19 @@ def folder_meta(path: Path) -> None:
     meta = path.with_name(path.name + ".meta")
     if not meta.exists():
         value = uuid.uuid5(NAMESPACE, path.relative_to(PACKAGE).as_posix()).hex
-        meta.write_text(f"fileFormatVersion: 2\nguid: {value}\nfolderAsset: yes\nDefaultImporter:\n  externalObjects: {{}}\n", encoding="utf-8")
+        meta.write_text(f"fileFormatVersion: 2\nguid: {value}\nfolderAsset: yes\nDefaultImporter:\n  externalObjects: {{}}\n", encoding="utf-8", newline="\n")
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--staging", type=Path, default=PACKAGE.parent / "Tests~/HoZmdTextureResearch/UnityProject/Assets/HoZmdFabricLabStaging")
+    parser.add_argument("--sample", choices=("FabricLab", "SurfacePalette"), default="FabricLab")
+    parser.add_argument("--staging", type=Path, default=None)
     args = parser.parse_args()
-    staging = args.staging.resolve()
-    sample = PACKAGE / "Samples~/FabricLab"
+    staging = (args.staging or PACKAGE.parent / ("Tests~/HoZmdTextureResearch/UnityProject/Assets/HoZmd" + args.sample + "Staging")).resolve()
+    sample = PACKAGE / "Samples~" / args.sample
     allowed = {"Materials": {".mat"}, "Meshes": {".asset"}, "Scenes": {".unity"}, "Textures": {".png"}}
     files = [p for category, extensions in allowed.items() for p in sorted((staging / category).glob("*")) if p.suffix in extensions]
-    if len(list((staging / "Scenes").glob("FabricLab.unity"))) != 1 or len(files) < 10:
-        raise ValueError("Build the complete FabricLab staging scene before exporting.")
+    if len(list((staging / "Scenes").glob(args.sample + ".unity"))) != 1 or len(files) < 10:
+        raise ValueError("Build the complete " + args.sample + " staging scene before exporting.")
     if not all((p.with_name(p.name + ".meta")).is_file() for p in files):
         raise ValueError("Staging import metadata is incomplete.")
     mapping = {}
@@ -47,10 +48,11 @@ def main() -> int:
         relative = p.relative_to(staging)
         dest = sample / relative
         meta = dest.with_name(dest.name + ".meta")
-        if p.name in ("Woven_BaseColor.png", "Woven_Normal.png", "Woven_Properties.png"):
+        if p.name in ("Woven_BaseColor.png", "Woven_Normal.png", "Woven_Properties.png") or (args.sample == "SurfacePalette" and p.suffix == ".png"):
             if not dest.is_file() or sha(p) != sha(dest):
                 raise ValueError(f"Staging {p.name} differs from generator output. Rebuild staging first.")
-        mapping[guid(p.with_name(p.name + ".meta"))] = (guid(meta) if meta.exists() else uuid.uuid5(NAMESPACE, relative.as_posix()).hex)
+        seed = relative.as_posix() if args.sample == "FabricLab" else args.sample + "/" + relative.as_posix()
+        mapping[guid(p.with_name(p.name + ".meta"))] = (guid(meta) if meta.exists() else uuid.uuid5(NAMESPACE, seed).hex)
     for p in files:
         dest = sample / p.relative_to(staging)
         dest.parent.mkdir(parents=True, exist_ok=True)
@@ -72,7 +74,7 @@ def main() -> int:
         folder_meta(directory)
     provenance = {
         "schema": "hozmd-fabric-lab-sample-v1",
-        "origin": "Original procedural weave, generated curved grid, Unity built-in sphere/font. No Endfield assets.",
+        "origin": "Original procedural fabric, generated curved grid, Unity built-in sphere/font. No Endfield assets.",
         "shader": "HoShader/Research/Fabric Lab",
         "files": [{"path": p.relative_to(sample).as_posix(), "sha256": sha(p)} for p in sorted(sample.rglob("*")) if p.is_file() and p.suffix != ".meta" and p.name != "sample-provenance.json"],
         "guidRemap": "Staging GUIDs translated to package-sample GUIDs; no Assets/HoZmdFabricLabStaging references remain."

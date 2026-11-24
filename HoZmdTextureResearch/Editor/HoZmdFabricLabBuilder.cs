@@ -410,6 +410,9 @@ namespace HoShader.ZMDTextureResearch.Editor
             material.SetTextureOffset("_PropertiesMap", Vector2.zero);
             material.SetTextureScale("_CoatMask", Vector2.one);
             material.SetTextureOffset("_CoatMask", Vector2.zero);
+            material.SetFloat("_UseDirectionMap", 0f);
+            material.SetFloat("_AnisotropyRotation", 0f);
+            material.SetFloat("_CoatNormalInfluence", 1f);
             material.SetColor("_BaseColor", new Color(0.94f, 0.91f, 0.84f, 1f));
             material.SetColor("_SilkColor", new Color(1f, 0.86f, 0.68f, 1f));
             material.SetColor("_SilkViewTint", new Color(0.72f, 0.84f, 1f, 1f));

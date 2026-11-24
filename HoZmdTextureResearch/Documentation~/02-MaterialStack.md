@@ -61,6 +61,8 @@ T04/RD 的 A 在已审核的路径中有独立视角/辐射权重。衣料 P 图
 
 T23.G 在这里实际给出带符号的各向异性形状系数：符号改变切线/副切线两轴的偏好，绝对值影响瓣的伸展。它不是任意 0…360 度的纤维角度图，也不是二维 flow vector；纤维参考方向仍由 UV/mesh tangent 框架提供。自有 Shader 若需要任意流向，应另建清楚定义的角度或向量输入，不能直接把这一路 G 当旋转角。
 
+独立研究 Shader 现增加单独的 Direction Map 和全局 Fiber Axis Rotation。Direction.RG 使用线性双角轴编码，Properties.G 保持强度含义；粗 mip 中轴方向冲突会降低各向异性。Coat Micro Normal Influence 另控制表层膜是否跟随细法线。这些是自有研究扩展，不是新确认的原游戏纹理通道。定义和 A/B 见 [11](11-SurfacePaletteAndControls.md)。
+
 ## 普通布料与 Clear Coat
 
 衣料 P 图使 metallic/reflection/AO/smoothness 的区域变化进入常规 cloth BRDF。RD/RS 可另外塑造色彩响应。T25 ClearCoatMask 的 R 是涂层覆盖权重；伊冯 Cloth03 是有来源证据的涂层案例，Clear Coat 是独立高光瓣和底层能量减弱，不能混成“丝绸 mask”。

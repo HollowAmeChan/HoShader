@@ -19,6 +19,9 @@
 
 - [女管理员细织纹法线补样](07-EndministratorWovenNormal.md)：场景 override 绑定证据、两块常规衣料与法线绘制参考。
 - [干净纹样母版](08-CleanPatternMasters.md)：去掉随机颗粒、压缩残差和拼接明暗后，用于绘制的周期纹样与输出格式。
+- [新表面来源普查](09-SurfaceSourceSurvey.md)：弯曲光滑度条带、细胞状分区、斜交纹与平滑对照。
+- [法线驱动织纹](10-NormalDrivenWeave.md)：女管理员微法线的频率、坡度可积性与干净人字/斜纹母版。
+- [Surface Palette](11-SurfacePaletteAndControls.md)：四类原创结构、纤维轴图、涂层微法线控制和独立预览。
 
 ## 两个宿主的职责
 
