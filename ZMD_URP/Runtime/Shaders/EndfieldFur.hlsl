@@ -3,6 +3,7 @@
 
 #if defined(_CHARACTER_FUR)
 #include "EndfieldFurDye.hlsl"
+#include "EndfieldFurNoise.hlsl"
 // Capture 031607 pixel shader cb1[26].x supplies the source-global bias. The VS
 // direction-map length read is an independent explicit SampleLevel(0).
 float4 EndfieldSampleFurDirection(float2 uv)
@@ -40,21 +41,32 @@ float EndfieldFurCutoff(float layer)
     return mad(_FurSharpen, sqrt(cutoff) - cutoff, cutoff);
 }
 
-float EndfieldFurCoverage(float2 baseUV, float layer, float3 normalWS, float3 viewWS)
+float EndfieldFurCoverage(float2 baseUV, float layer, float3 normalWS, float3 viewWS,
+    out float noiseSampleR)
 {
     float2 uv = (baseUV - _BaseMap_ST.zw) / max(abs(_BaseMap_ST.xy), 0.001);
     // B remains the source density even with directional flow disabled.
     float3 direction = EndfieldSampleFurDirection(uv).rgb;
     float2 flow = (direction.rg * 2.0 - 1.0) * _FurFlowBaseStrength;
-    flow *= _FurDirMapEnable;
+    // Preserve the captured Noise=0 path; active Noise adds the same signed
+    // layer hash to RG AFTER direction strength/enable and BEFORE layer UV.
+    flow = _FurNoise == 0.0 ? flow * _FurDirMapEnable
+        : EndfieldFurNoiseFlow(flow, layer, _FurDirMapEnable, _FurNoise);
     float2 noiseUV = mad(-flow, layer, baseUV) * _FurMap_ST.x + _FurMap_ST.zw;
     float noise = EndfieldSampleFurNoise(noiseUV).r;
+    noiseSampleR = noise;
     float cutoff = EndfieldFurCutoff(layer);
     float density = smoothstep(max(0.0, cutoff - 0.25), min(1.0, cutoff + 0.25), direction.b * noise);
     if (layer <= 0.01) density = 1.0;
     // Coverage uses the interpolated normal before pixel normalization and face flipping.
     float edge = dot(normalWS, viewWS) - _FurEdgeFade + 1.0 - layer * layer * layer;
     return layer > 0.0 ? saturate(density * edge) : 1.0;
+}
+
+float EndfieldFurCoverage(float2 baseUV, float layer, float3 normalWS, float3 viewWS)
+{
+    float noiseSampleR;
+    return EndfieldFurCoverage(baseUV, layer, normalWS, viewWS, noiseSampleR);
 }
 #endif
 

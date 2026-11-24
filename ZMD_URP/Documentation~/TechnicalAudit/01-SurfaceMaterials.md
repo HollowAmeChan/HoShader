@@ -128,9 +128,13 @@ Dye 已由候选晋升正式 `EndfieldFurDye.hlsl`，接入生产 `EndfieldFur.h
 
 艾尔黛拉驻留另有独立 `fur-sampler-residency-audit.json`：三帧四图共12/12的实际描述符与源 mip0 尺寸/格式相符；t14 FurMap为512²/1mip Linear，t15 Dye为2048²/12mip sRGB，t16方向图及t20法线均512²/10mip sRGB。源顶层加描述符的创建CRC32C均匹配，分别为 `d45e5c03/71f76e51/abd764c3/05f2621c`。这支持全尺寸顶层来源，不继承秋栗32²/mip2子链；缺捕获像素载荷，仍不证明低mip、创建后更新或完整GPU字节一致。所选PS四图为原 SampleBias(−1)，VS方向图长度独立 SampleLevel(0)，显式sampler为 MinMagLinearMipPoint/Repeat。
 
-剩余活跃输入须逐项恢复：法线 t20 以 `(R*A,G)` 重建Z后缩放XY，再用未独立归一化的原始TBN组合；当前 Fur native normal 入口受光照开关限制，不能因 normal core 已存在就算接入。VFX 的 **t22=Main、t23=Blend**，真实offset `.6100000143`、阈值 `.2222000211`，不是恒零；Blend载荷有145,467个texel的理想线性R超过阈值，这只否定全局判零，不证明可见栅格贡献。MainUVSet=0使用BaseST后的UV0，Blend复用该UV；Main滚动 `(-.05,-.025)×_VFXParams0.w`，三帧w为368.7240/390.3584/403.0835。现有服装VFX路径固定UV1且缺该时间传输，不能直接套用；`VFXAlphaAffectTotalMat=0` 只关闭整体透明度乘子，不关闭独立颜色叠加。Noise、native normals、active VFX、Outline及原帧对照仍使SURF-043保持partial。
+剩余活跃输入须逐项恢复：法线 t20 以 `(R*A,G)` 重建Z后缩放XY，再用未独立归一化的原始TBN组合；当前 Fur native normal 入口受光照开关限制，不能因 normal core 已存在就算接入。VFX 的 **t22=Main、t23=Blend**，真实offset `.6100000143`、阈值 `.2222000211`，不是恒零；Blend载荷有145,467个texel的理想线性R超过阈值，这只否定全局判零，不证明可见栅格贡献。MainUVSet=0使用BaseST后的UV0，Blend复用该UV；Main滚动 `(-.05,-.025)×_VFXParams0.w`，三帧w为368.7240/390.3584/403.0835。现有服装VFX路径固定UV1且缺该时间传输，不能直接套用；`VFXAlphaAffectTotalMat=0` 只关闭整体透明度乘子，不关闭独立颜色叠加。native normals、active VFX、Outline及原帧对照仍使SURF-043保持partial；Noise本次仅闭合上述受控消费者，不等于完整Fur已完成。
 
-`prepare_fur_noise_native_slice.py` 已为后续GPU核对准备原hash指令切片：从同一原PS的SHEX byte`0x4C1C..0x4D14`复制8条、248字节，逐字节SHA256 `987327a1c5ac429b7f1b85dc11006932a3205f8f89e2fb33d929f26397b41df2`；微软反汇编与容器离线校验通过。新wrapper只注入layer、flow、cb6并读出jitter/flow，明确 `originalWholeShaderUnchanged=false`，63组job仍是 `gpuExecuted=false`。不能把准备完成当作GPU随机一致、完整原PS或生产Noise恢复完成。
+Noise 已接入正式 `EndfieldFurNoise.hlsl`、覆盖UV、原生主光与普通光照适配、Importer和Inspector。`_FurNoise=0` 保留秋栗原路径；非零时先在方向强度之后加入每层signed hash，再以同一次t14.R调制TT，最终按原MAD将coefficient×layer加到NoL，之后才camera-wrap。横向light保留2^-14的Y，相机仅按XZ归一化；不钳制Noise强度，也不以AO替代t14.R。完整艾尔黛拉Fur仍未自动放行，法线/VFX等活跃缺口另行恢复。 `fur-noise-akekuri-reimport.log` 的13/13材质、32张原图重导及 `fur-noise-saved-scene-gpu.log` 的保存场景回归均通过；尾部薄壳52,390像素、Role/Rim开关与Overlay/early-depth控制保持有效，复测差0。
+
+`prepare_fur_noise_native_slice.py` 从原SHEX byte`0x4C1C..0x4D14`逐字节复制8条/248字节，片段SHA256 `987327a1c5ac429b7f1b85dc11006932a3205f8f89e2fb33d929f26397b41df2`，受控I/O wrapper明确 `originalWholeShaderUnchanged=false`。原网格UV1 SHA256 `cf5aa2359dd4da6f7bc28c289c3498d603bf40f05f487bcdd422b1b93f5a113e` 的20个真实float32层号（每层476顶点）加原合成压力层，共123组同设备D3D11源指令GPU oracle与生产函数读回一致，最大误差0；不能拿秋栗i/18层号替代其真实i/19位值。另648组原12条TT指令、16组camera/light gate和246次真实Forward原生grade/空间流向/独立AO控制均最大误差0。报告见 `FurNoiseNativeSlice/fur-noise-{production,tt-production,forward}-gpu.json`。
+
+Forward的独立参考UV来自原指令GPU观测的flow，R取同GPU直接LinearRepeat采样后由原12条指令解释器计算TT。理想float双线性曾与实际Forward出现最大.00037563 grade差；改用同设备采样后误差0，避免将纹理过滤精度误判成hash或TT误差，也没有放宽容差掩盖问题。这些使用合成2×2 RGBAFloat，不证明源BC7、derivative/mip、完整原PS或最终画面。离线preparer的 `gpuExecuted=false` 只指准备阶段；实际执行证据在独立 `result-audit.json`，123/123通过。
 
 ## Iris / Brow（SURF-050）
 

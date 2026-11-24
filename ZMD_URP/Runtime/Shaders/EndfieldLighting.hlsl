@@ -47,7 +47,7 @@ struct EndfieldSurface
     float3 silkShadowAlbedo, silkTangent;
     float silkAnisotropy, silkViewOpacity, silkSpecularIntensity, silkTangentSign;
     #if defined(_CHARACTER_FUR)
-    float furDiffuseLift;
+    float furDiffuseLift, furLayer, furNoiseSampleR;
     #endif
     #if defined(_CLEARCOAT)
     float clearCoatMask;
@@ -251,7 +251,10 @@ void EndfieldEvaluateLight(EndfieldSurface s, Light light, half externalShadow, 
     half visibility = lerp(1.0h, light.shadowAttenuation, _ReceiveShadows) * externalShadow;
     half nl = dot(s.diffuseNormal,light.direction);
     #if defined(_CHARACTER_FUR)
-    if (mainLight) nl = clamp(nl + s.furDiffuseLift, -1.0, 1.0);
+    if (mainLight)
+        nl = _FurNoise == 0.0 ? clamp(nl + s.furDiffuseLift, -1.0, 1.0)
+            : EndfieldFurNoiseMainNoL(_FurTTIntensity, s.furNoiseSampleR, _FurNoise,
+                s.furLayer, s.diffuseNormal, light.direction, UNITY_MATRIX_V[2].xyz);
     #endif
     half3 cameraBack = SafeNormalize(UNITY_MATRIX_V[2].xyz);
     half3 cameraFlat = SafeNormalize(half3(cameraBack.x,0.000061035h,cameraBack.z));
@@ -386,7 +389,8 @@ half4 EndfieldFragment(EndfieldVaryings input, FRONT_FACE_TYPE facing : FRONT_FA
     if (_AlphaClip > 0.5h && _ForwardAlphaClip > 0.5) clip(base.a-_Cutoff);
     s.alpha = base.a;
     #if defined(_CHARACTER_FUR)
-    s.alpha = EndfieldFurCoverage(s.uv, input.uv1.x, input.normalWS, s.view);
+    s.alpha = EndfieldFurCoverage(s.uv, input.uv1.x, input.normalWS, s.view, s.furNoiseSampleR);
+    s.furLayer = input.uv1.x;
     s.furDiffuseLift = input.uv1.x * _FurTTIntensity;
     clip(s.alpha - 0.003);
     #endif

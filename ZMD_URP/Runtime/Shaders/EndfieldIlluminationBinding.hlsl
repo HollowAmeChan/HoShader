@@ -217,6 +217,14 @@ EndfieldIlluminationResult EndfieldEvaluateNativeMain(EndfieldSurface s,
         : EndfieldIlluminationBodyRampU(cp,diffuseNormal,rampLight);
     #if defined(_CHARACTER_FUR)
     grade = EndfieldIlluminationFurRampU(cp,diffuseNormal,rampLight,cameraBackward,s.furDiffuseLift);
+    if (_FurNoise != 0.0)
+    {
+        // Reuse coverage's t14.R; AO and a second UV/sample are not this input.
+        // The dry captured instance has no terrain/snow modification to TT.
+        float normalLight = EndfieldFurNoiseMainNoL(_FurTTIntensity,s.furNoiseSampleR,_FurNoise,
+            s.furLayer,diffuseNormal,rampLight,cameraBackward);
+        grade = EndfieldIlluminationClothHairRampFromNoL(cp,normalLight,rampLight,cameraBackward);
+    }
     #endif
     float faceMainDirectionSdfAlpha = 0.0;
     float faceMainDirectionSdfRedGreenSum = 0.0;

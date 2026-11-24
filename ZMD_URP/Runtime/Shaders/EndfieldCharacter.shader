@@ -82,6 +82,7 @@ Shader "HoShader/Endfield/URP/Character"
         _FurEdgeFade("Fur Edge Fade", Range(0,1)) = 0
         _FurAO("Fur Root AO", Range(0,1)) = 1
         _FurTTIntensity("Fur Diffuse Lift", Float) = 0
+        _FurNoise("Fur Layer Noise", Float) = 0
         [ToggleUI] _FurColorEnable("Fur Layer Tint", Float) = 0
         _FurColor("Fur Layer Color", Color) = (1,1,1,1)
         [Toggle(_CHARACTER_FUR_DYE)] _FurDyeEnable("Fur Dye", Float) = 0

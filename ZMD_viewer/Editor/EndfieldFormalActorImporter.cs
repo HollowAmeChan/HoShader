@@ -648,7 +648,7 @@ namespace HoShader.ZMD.Viewer.Editor
                 }
                 foreach (string property in new[] { "_FurDirMapEnable", "_FurLengthIntensity", "_FurGravityStrength",
                     "_FurFlowBaseStrength", "_FurCutoffStart", "_FurCutoffEnd", "_FurSharpen", "_FurEdgeFade",
-                    "_FurAO", "_FurTTIntensity", "_FurColorEnable" })
+                    "_FurAO", "_FurTTIntensity", "_FurColorEnable", "_FurNoise" })
                     MapFloat(property, property, SourceFloat(property, target.GetFloat(property)));
                 MapColor("_FurColor", "_FurColor");
             }

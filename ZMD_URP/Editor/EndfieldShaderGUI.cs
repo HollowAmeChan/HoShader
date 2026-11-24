@@ -92,6 +92,7 @@ namespace HoShader.ZMDURP.Editor
             { "_FurDyeEnable", new[] { "染色图", "Dye map" } },
             { "_FurDyeMap", new[] { "毛壳染色图", "Fur dye map" } },
             { "_FurDyeIntensity", new[] { "染色强度", "Dye intensity" } },
+            { "_FurNoise", new[] { "层随机噪声", "Layer noise" } },
             { "_SpecBumpScale", new[] { "高光法线强度", "Specular Normal Scale" } },
             { "_UseBumpMap", new[] { "使用漫反射法线", "Use Diffuse Normal" } },
             { "_UseSpecBumpMap", new[] { "使用高光法线", "Use Specular Normal" } },
@@ -275,6 +276,7 @@ namespace HoShader.ZMDURP.Editor
                 Property("_FurLengthIntensity"); Property("_FurGravityStrength"); Property("_FurFlowBaseStrength");
                 Property("_FurCutoffStart"); Property("_FurCutoffEnd"); Property("_FurSharpen"); Property("_FurEdgeFade");
                 Property("_FurAO"); Property("_FurTTIntensity");
+                Property("_FurNoise");
                 Property("_FurColorEnable");
                 if (Enabled("_FurColorEnable")) Property("_FurColor");
                 Property("_FurDyeEnable");
@@ -499,6 +501,7 @@ namespace HoShader.ZMDURP.Editor
                 case "_FurSharpen": return T("将各层覆盖阈值向其平方根混合，再执行原 ±.25 平滑区间。秋栗源值为 0。", "Blends each layer's cutoff toward its square root before the source ±.25 smooth interval. Akekuri's source value is zero.");
                 case "_FurColorEnable": case "_FurColor": return T("基础色乘按层深增长的染色，最外层权重为强度的一半；先于暗部底色计算。Alpha 不参与。秋栗原分支关闭。", "Multiplies base color by a layer-dependent tint before shadow albedo. At the tip, the weight is half the strength; color alpha is unused. Disabled in Akekuri's source material.");
                 case "_FurDyeEnable": return T("同步原 _CHARACTER_FUR_DYE 编译变体。绑定贴图不会自动开启；仅毛壳消费。秋栗原分支关闭。", "Selects the original _CHARACTER_FUR_DYE compile-time variant for Fur. Texture assignment never enables it. Disabled in the captured Akekuri material.");
+                case "_FurNoise": return T("原 _FurNoise 同时控制每层流向扰动与主光 TT 调制。复用毛噪声图 R，不是 AO；秋栗为 0，艾尔黛拉为 1，不按贴图存在自动开启。", "Source _FurNoise drives both layer-flow jitter and main-light TT modulation, reusing FurMap R rather than AO. Akekuri is 0 and Ardelia is 1; assigning a texture never enables it.");
                 case "_FurDyeMap": case "_FurDyeIntensity": return T("从 Base ST 逆变换恢复 UV0 后应用染色图自己的 ST，以原全局 mip bias 和线性 Repeat 采样 RGB，按原屏幕式融合；不裁切强度、不消费贴图 A、不改变原 Alpha。保留源 sRGB 和完整 mip。", "Recover UV0 from Base ST, apply the dye map's own ST, and sample RGB with source mip bias and linear repeat. Original screen-style blending; no intensity clamp, dye-alpha use or surface-alpha change. Preserve source sRGB and all mips.");
                 case "_OverlayDisableDrawUnderHair": return T("眼部变体跳过 Hair 元数据测试，遵循原程序分支。", "The eye variant skips the hair metadata test, matching the source branch.");
                 case "_RenderStateMode": return T("Explicit 保留原混合、深度、队列与禁用 Pass；切换 SurfacePreset 会应用表面预设。", "Explicit preserves source blend, depth, queue and disabled passes. Switching to SurfacePreset applies conventional surface state.");
