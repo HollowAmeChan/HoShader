@@ -68,8 +68,8 @@
       "colorSpace": "Source",
       "channelsZh": "身体/服装 XY=(R×A,G)×2−1，先重建 Z 再缩放 XY。头发 RG 为漫反射 XY，BA 为高光 XY；四通道全部保留。",
       "channelsEn": "Body/Cloth XY=(R×A,G)×2−1; reconstruct Z before scaling XY. Hair RG: diffuse XY; BA: specular XY; retain all four channels.",
-      "samplingZh": "原生：线性 Repeat + 捕获 SampleBias。所选面部变体不采样法线图。",
-      "samplingEn": "Native: linear repeat + captured SampleBias. Source face variant has no normal fetch.",
+      "samplingZh": "SourcePacked表面独立于光照profile解码；线性 Repeat + 捕获 SampleBias。所选面部变体不采样法线图。",
+      "samplingEn": "SourcePacked surface decode is independent of the illumination profile; linear repeat + captured SampleBias. Source face variant has no normal fetch.",
       "status": "source-verified",
       "evidence": [
         "Archive/2026-11/SurfaceChannelCoverage.md",
@@ -81,8 +81,8 @@
         "EndfieldInput.hlsl",
         "EndfieldHair.hlsl"
       ],
-      "notesZh": "使用 Default 保留对象源格式；通常为 Linear，但艾尔黛拉 Fur t20 是 BC7 sRGB 512²/10 mip，先作源 RGB 解码，A 不变。不可强制全槽 Linear。Unity NormalMap 或双通道重编码会破坏 HN.BA；源 BC5 隐式 A=1。",
-      "notesEn": "Use Default with each object's source format. Most normals are Linear, but Ardelia Fur t20 is BC7 sRGB512/10 mips: decode RGB as authored, retain alpha. Never force the whole slot Linear. Unity NormalMap/two-channel re-encoding destroys HN.BA; BC5 has implicit A=1.",
+      "notesZh": "使用 Default 保留对象源格式；通常为 Linear，但艾尔黛拉毛壳t20／不透明底层t16均为 BC7 sRGB 512²/10 mip，先作源 RGB 解码，A 不变。不可强制全槽 Linear。Unity NormalMap 或双通道重编码会破坏 HN.BA；源 BC5 隐式 A=1。",
+      "notesEn": "Use Default with each object's source format. Most normals are Linear, but Ardelia shell t20 and opaque base t16 are both BC7 sRGB512/10 mips: decode RGB as authored, retain alpha. Never force the whole slot Linear. Unity NormalMap/two-channel re-encoding destroys HN.BA; BC5 has implicit A=1.",
       "scaleOffset": false,
       "shader": "HoShader/Endfield/URP/Character"
     },

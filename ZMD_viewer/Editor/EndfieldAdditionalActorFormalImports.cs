@@ -5,9 +5,14 @@ namespace HoShader.ZMD.Viewer.Editor
     public static class EndfieldAdditionalActorFormalImports
     {
         [MenuItem("HoShader/Endfield Viewer/Import Ardelia formal actor")]
-        public static void ImportArdelia() => new EndfieldFormalActorImporter(
+        public static void ImportArdelia() => ArdeliaImporter().ImportBatch();
+
+        [MenuItem("HoShader/Endfield Viewer/Refresh Ardelia materials")]
+        public static void RefreshArdeliaMaterials() => ArdeliaImporter().ImportBatch(materialsOnly: true);
+
+        static EndfieldFormalActorImporter ArdeliaImporter() => new EndfieldFormalActorImporter(
             "Ardelia", "\u827E\u5C14\u9EDB\u62C9 / Ardelia", "chr_0025_ardelia", -9154211406247000246L,
-            18, 1.7f, "SourceTextures").ImportBatch();
+            18, 1.7f, "SourceTextures");
 
         [MenuItem("HoShader/Endfield Viewer/Register Ardelia material preview")]
         public static void RegisterArdelia() => Register("chr_0025_ardelia", "Ardelia", "Ardelia");

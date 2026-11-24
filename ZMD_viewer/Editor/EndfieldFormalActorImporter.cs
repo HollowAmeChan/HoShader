@@ -262,6 +262,7 @@ namespace HoShader.ZMD.Viewer.Editor
                     actor = PrefabUtility.LoadPrefabContents(PrefabPath);
                     var materialBindings = new List<string>();
                     BindSourceSlots(actor, materialMap, materialBindings, report, buildId);
+                    if (characterId == "chr_0025_ardelia") EndfieldArdeliaFurInputs.Configure(actor, Root);
                     report.materialBindings = materialBindings.ToArray();
                     report.rendererCount = actor.GetComponentsInChildren<Renderer>(true).Length;
                     report.prefabPublished = PrefabUtility.SaveAsPrefabAsset(actor, PrefabPath) != null;
@@ -349,6 +350,7 @@ namespace HoShader.ZMD.Viewer.Editor
                 animator.enabled = false;
                 nativePose.Restore();
 
+                if (characterId == "chr_0025_ardelia") EndfieldArdeliaFurInputs.Configure(actor, Root);
                 var savedPrefab = PrefabUtility.SaveAsPrefabAsset(actor, PrefabPath);
                 report.prefabPublished = savedPrefab != null
                     && savedPrefab.GetComponentInChildren<Animator>(true)?.avatar == avatar;
@@ -652,7 +654,24 @@ namespace HoShader.ZMD.Viewer.Editor
 
             bool transparentSurface = SourceFloat("_SurfaceType") > .5f;
             bool furRequested = type == 1 && SourceFeature("_CHARACTER_FUR", "_UseCharacterFur");
-            bool fur = characterId == "chr_0019_karin" && furRequested;
+            // Ardelia has an active Dye/Noise/normal/VFX Fur variant. Require
+            // its complete original texture set and hash-locked independent
+            // bias/time input contract before publishing the actual asset.
+            // Lighting remains an explicit URP preview adapter until its own
+            // native illumination profile is recovered.
+            bool ardeliaFur = characterId == "chr_0025_ardelia" && source.name == "M_actor_ardelia_fur_02"
+                && source.shader_name == "HGRP/CharacterNPR" && furRequested
+                && new[] {
+                    ("_BaseMap", "T_actor_ardelia_fur_02_D"), ("_BumpMap", "T_actor_ardelia_fur_04_D"),
+                    ("_DiffRampMap", "T_actor_ardelia_cloth_04_RD"), ("_FurMap", "T_actor_ardelia_fur_01_M"),
+                    ("_FurDyeMap", "T_actor_ardelia_fur_01_D"), ("_FurDirMap", "T_actor_ardelia_fur_03_D"),
+                    ("_VFXSpecialMainTex", "T_fx_lightning_302_02_M"), ("_VFXSpecialBlendTex", "T_fx_actor_ardelia_fur_02_D_M")
+                }.All(binding => originalTextures.TryGetValue(binding.Item2, out Texture2D texture)
+                    && texture != null && target.GetTexture(binding.Item1) == texture)
+                && EndfieldArdeliaFurInputs.TryLoad(Root, out _);
+            bool fur = furRequested && (characterId == "chr_0019_karin" || ardeliaFur);
+            if (furRequested && !fur)
+                missingFeatureInputs.Add(source.name + ":_CHARACTER_FUR requires its audited texture and captured surface-input contract.");
             SetKeyword(target, "_CHARACTER_FUR", fur);
             MapFloat("_UseCharacterFur", "_UseCharacterFur", fur ? 1 : 0);
             if (fur)

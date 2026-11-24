@@ -9,7 +9,7 @@
 - D/Base alpha 按家族参与 AO、散射、alpha clip 或透明，不能统一解释为不透明度。
 - Body/Cloth 法线 XY 为 `(R*A,G)*2-1`，先重建 Z，再缩放 XY。raw raster N/T 先组合再归一化，之后施加原 front/back factor；Face 选中无贴图的几何 normal 路径。
 - 表面 Base/Bump/Packed/Emotion/Highlight/Emission/MatCap 对应原 SampleBias；SDF/RD/RS/skin LUT 的所选分支使用 LOD0；HairLine 是不带两种 bias 的隐式 Sample。
-- 原生 actor profile → 相机 API → URP 的 mip bias 有独立优先级。当前捕获 -1 不写入 URP `_GlobalMipBias`，不用纹理 `mipMapBias` 冒充 runtime 原始输入。
+- 独立角色表面输入 → 原生 actor profile → 相机 API → URP 的 mip bias 有独立优先级。当前捕获 -1 不写入 URP `_GlobalMipBias`，不用纹理 `mipMapBias` 冒充 runtime 原始输入。
 - 显式静态 Repeat/Clamp sampler 保留原 MinMagLinearMipPoint；ForceEnable 各向异性对资产 sampler 的影响已有独立负例和修复，不能只看 `.meta` 的 FilterMode 下结论。
 
 证据：[SurfaceChannelCoverage](../Archive/2026-11/SurfaceChannelCoverage.md)、[NativeNormalAudit](../Archive/2026-11/NativeNormalAudit.md)、[NativeSurfaceMipBiasContract](../Archive/2026-11/NativeSurfaceMipBiasContract.md)、[WholePsSnapshotAudit](../Archive/2026-11/WholePsSnapshotAudit.md)。正常 decode 和原 block 保留不等于屏幕目标尺度下的全部 minification 已同帧对齐。
@@ -44,7 +44,7 @@ T25 消费遮罩 R。10 月变体将 RS 限定在涂层瓣，并把 CP16.xy 用�
 
 艾尔黛拉Fur02原PS SHA256 `871a71ca1c5b93f113083fca06e91aff1d177cc327b445e0891770aac5197ee9` 的三份CB/time窗口加控制，共36组原指令夹具。唯一原工程D3D11共117次生产函数/UV边界/时间API绘制通过：颜色与coverage/Fresnel误差0，UV最大1.90734863e-6；实际Character Forward的90次常量/空间RGBAFloat和actor/camera时间传递控制最大误差0。后者以已经独立核对的纯core、源参数与直接采样为参考，测试物料传递；不冒充原BC7、完整原PS或整帧。非平凡Fresnel在函数夹具覆盖，Forward控制用源Bias2/Flip1的Fresnel1分支。另7次实际native Forward绘制以非零普通发光底色、最终alpha=3/16及预乘0/.7/1核对源1276/1277/1440的完整输出与开关差分，最大误差0，可排除漏乘或双乘。
 
-真实FormalImporter的独立GPU检查另发现HDR颜色传递错误：源Fur02 `_VFXColor/_VFXBlendTint` 的非零捕获值遵循普通Color式上传合同；原ShaderLab flags仍未知。源G=.34117934应为CB .0953091383，BlendTint.R=5.992157应为51.3668633；直接赋给本包HDR属性会保留原值。仅对已证实的 `chr_0025_ardelia / M_actor_ardelia_fur_02 / HGRP/CharacterNPR` 两字段，在Linear项目从不可变源执行一次 `Color.linear`，保留A，不改变其它角色合同或Shader属性flags。真实私有ApplyMaterial应用两次、原Properties/CBUFFER探针共18次观察：修复前最大45.3747063，修复后0，原始输入/属性块hash都留在 `cloth-vfx-color-transport-gpu.json`。三帧全零的FresnelColor保持源值，仅作为零值保留控制，不外推其非零颜色传递规则。Importer另有5组UV边界/源关键词优先级控制，且真实未审计Ardelia的Fur/Dye/VFX均保持关闭；这些是发布门控检查，不是完整材质已发布。这是fresh内存材质检查；没有据此宣布保存的完整艾尔黛拉Fur或原帧已完成。 新能力接入后，`cloth-vfx-akekuri-reimport.log` 的13/13材质、32原图重导以及 `cloth-vfx-saved-scene-gpu.log` 的完整保存场景Fur/Role/Rim/Overlay/early-depth回归均通过；这同时回归了前述独立Fur no-map法线入口。
+真实FormalImporter的独立GPU检查另发现HDR颜色传递错误：源Fur02 `_VFXColor/_VFXBlendTint` 的非零捕获值遵循普通Color式上传合同；原ShaderLab flags仍未知。源G=.34117934应为CB .0953091383，BlendTint.R=5.992157应为51.3668633；直接赋给本包HDR属性会保留原值。仅对已证实的 `chr_0025_ardelia / M_actor_ardelia_fur_02 / HGRP/CharacterNPR` 两字段，在Linear项目从不可变源执行一次 `Color.linear`，保留A，不改变其它角色合同或Shader属性flags。真实私有ApplyMaterial应用两次、原Properties/CBUFFER探针共18次观察：修复前最大45.3747063，修复后0，原始输入/属性块hash都留在 `cloth-vfx-color-transport-gpu.json`。三帧全零的FresnelColor保持源值，仅作为零值保留控制，不外推其非零颜色传递规则。Importer另有5组UV边界/源关键词优先级控制，且缺少原始贴图字典与表面输入合同的Ardelia内存材质，其Fur/Dye/VFX均保持关闭；这些是未满足合同的发布门控检查，不是完整材质已发布。这是fresh内存材质检查；没有据此宣布保存的完整艾尔黛拉Fur或原帧已完成。 新能力接入后，`cloth-vfx-akekuri-reimport.log` 的13/13材质、32原图重导以及 `cloth-vfx-saved-scene-gpu.log` 的完整保存场景Fur/Role/Rim/Overlay/early-depth回归均通过；这同时回归了前述独立Fur no-map法线入口。
 
 ## Silk / 丝织物（SURF-021）
 
@@ -134,7 +134,7 @@ Dye 已由候选晋升正式 `EndfieldFurDye.hlsl`，接入生产 `EndfieldFur.h
 
 活跃法线 t20 已接入：Fur 内的 `_NORMALMAP` 现在独立于 native illumination 走 `(R*A,G)` 重建Z、重建Z后缩放XY与原始未归一化TBN；源无贴图分支在不采样已绑定默认纹理的前提下显式使用几何法线。144组原指令夹具×2个native-light状态、288次生产函数GPU读回最大误差1.19e-7；真实Forward再以15组mapped与1组no-map fixture在光照开关两态下32次验证，最大误差5.96e-8。图格式检查保留艾尔黛拉t20 BC7 sRGB512²/10mip；合成RGBAFloat值注入，未证明原BC7采样、任意插值TBN或最终帧。VFX 的 **t22=Main、t23=Blend**，真实offset `.6100000143`、阈值 `.2222000211`，不是恒零；Blend载荷有145,467个texel的理想线性R超过阈值，这只否定全局判零，不证明可见栅格贡献。MainUVSet=0使用BaseST后的UV0，Blend复用该UV；Main滚动 `(-.05,-.025)×_VFXParams0.w`，三帧w为368.7240/390.3584/403.0835。正式服装VFX现已支持该UV和时间输入，生产函数/Forward/颜色传递的核对范围见前节；`VFXAlphaAffectTotalMat=0` 只关闭整体透明度乘子，不关闭独立颜色叠加。完整材质实例、屏幕UV、Outline及原帧对照仍使SURF-043保持partial；Noise、normal与mesh-UV VFX仅闭合所述受控消费者，不等于完整艾尔黛拉Fur完成。
 
-Noise 已接入正式 `EndfieldFurNoise.hlsl`、覆盖UV、原生主光与普通光照适配、Importer和Inspector。`_FurNoise=0` 保留秋栗原路径；非零时先在方向强度之后加入每层signed hash，再以同一次t14.R调制TT，最终按原MAD将coefficient×layer加到NoL，之后才camera-wrap。横向light保留2^-14的Y，相机仅按XZ归一化；不钳制Noise强度，也不以AO替代t14.R。完整艾尔黛拉Fur仍未自动放行；已恢复的Noise、normal、mesh-UV VFX之外，其余源材质、场景输入与原帧验收继续独立推进。 `fur-noise-akekuri-reimport.log` 的13/13材质、32张原图重导及 `fur-noise-saved-scene-gpu.log` 的保存场景回归均通过；尾部薄壳52,390像素、Role/Rim开关与Overlay/early-depth控制保持有效，复测差0。
+Noise 已接入正式 `EndfieldFurNoise.hlsl`、覆盖UV、原生主光与普通光照适配、Importer和Inspector。`_FurNoise=0` 保留秋栗原路径；非零时先在方向强度之后加入每层signed hash，再以同一次t14.R调制TT，最终按原MAD将coefficient×layer加到NoL，之后才camera-wrap。横向light保留2^-14的Y，相机仅按XZ归一化；不钳制Noise强度，也不以AO替代t14.R。艾尔黛拉Fur02现仅在8张活跃原图身份完整、三份原始CB1窗口哈希及源material/texture manifest哈希均通过后受控发布；不按角色名盲目放行。已恢复的Noise、normal、mesh-UV VFX之外，其余源材质、场景输入与原帧验收继续独立推进。 `fur-noise-akekuri-reimport.log` 的13/13材质、32张原图重导及 `fur-noise-saved-scene-gpu.log` 的保存场景回归均通过；尾部薄壳52,390像素、Role/Rim开关与Overlay/early-depth控制保持有效，复测差0。
 
 `prepare_fur_noise_native_slice.py` 从原SHEX byte`0x4C1C..0x4D14`逐字节复制8条/248字节，片段SHA256 `987327a1c5ac429b7f1b85dc11006932a3205f8f89e2fb33d929f26397b41df2`，受控I/O wrapper明确 `originalWholeShaderUnchanged=false`。原网格UV1 SHA256 `cf5aa2359dd4da6f7bc28c289c3498d603bf40f05f487bcdd422b1b93f5a113e` 的20个真实float32层号（每层476顶点）加原合成压力层，共123组同设备D3D11源指令GPU oracle与生产函数读回一致，最大误差0；不能拿秋栗i/18层号替代其真实i/19位值。另648组原12条TT指令、16组camera/light gate和246次真实Forward原生grade/空间流向/独立AO控制均最大误差0。报告见 `FurNoiseNativeSlice/fur-noise-{production,tt-production,forward}-gpu.json`。
 
@@ -152,6 +152,15 @@ Forward的独立参考UV来自原指令GPU观测的flow，R取同GPU直接Linear
 
 CharacterOutline 是反向 hull、FOV/投影宽度、可选 smooth normal/宽度-Z mask、alpha clip 的普通材质 pass，无须新 Feature；它不等于原内部深度边线或所有屏幕描边。
 
+
+艾尔黛拉实物发布使用 `prepare_ardelia_fur_surface_inputs.py` 从三次抓帧的真实 CB1 binding 提取 byte66048/3328 窗口；三个SHA固定校验，并随原始资产保留。正式Importer再次核验窗口字节、源材质和贴图manifest，才激活Fur02的Fur/Dye/VFX，原始Packed虽已绑定但无关键词而休眠。`EndfieldArdeliaFurInputs` 将bias=-1与capture2绝对VFX时间390.3583984375发布到唯一两槽毛发SMR；选择固定相位便于重现，尚未恢复与动画的时间原点。Fur01继续作为不透明底层，不启用壳几何。其三帧draw86/84/86的原PS `a84606ad5ad04c1d`（native643/ref93、SHA `42749db70cefa084520d48d676491aede57d4bc98b785440229e7d0bb3f15f1d`）在t16读取相同sRGB法线，bias=-1、BumpScale=.54；22条decode/rawTBN/VFACE指令与壳层在180组原指令注入输入上相同。SourcePacked Cloth的表面法线现独立于native-light开关；UnityNormal编码0仍走原路径。唯一工程D3D11的360次生产normal函数读回、120次无Fur的真实Forward normal读回全部通过，最大误差1.19e-7；24次独立raw-interpolant探针验证非单位插值N/T，另有12组UnityNormal编码0旧路径对照。数据来自180组原指令fixture及真实恢复网格的N/T，贴图值注入为已解码RGBAFloat；不冒称原BC7过滤或完整原VS/蒙皮。报告 `opaque-fur-normal-gpu.json`。Inspector保留原格式说明，Normal Scale改为Float以容纳原始2.12而不被Range上限2约束。`_NativeIllumination=0` 的光照仍为URP预览适配，完整原光照、阴影/Outline及原帧精度继续开放；表面变体的发布不提升这些合同。
+
 秋栗 draw100 的原 Outline VS 后蒙皮74条指令已另建 `outline_vertex_oracle.py`，保留 signed atan 多项式、mask之前的带符号最小屏宽、透视深度重投影与jitter移除。候选 `ZMD_viewer/Tests~/EndfieldOutlineGeometry.hlsl` 在唯一工程 D3D11 的33组VS读回中最大误差 `7.45e-9`；其中9组额外核对正投影Y、零mask/jitter、切线手性等边界。carrier/几何法线读回仅证明诊断wrapper不膨胀它们。当前普通Outline尚未接入此候选；真实mask、当前相机GPU矩阵/jitter、绘制调度、PS颜色/光照/四比较阴影和原MV输入仍需分别验收，不能把五个cutpoint的微测当生产描边完成。复现入口为 `HoShader.ZMD.Viewer.Tests.Editor.EndfieldOutlineGeometryChecks.RunBatch`，`ENDFIELD_OUTLINE_VERTEX_FIXTURES` 指向生成的 `outline-vertex-oracle.json`，三个helper文件需一同同步到唯一工程。
 
 Body、Face、Hair 按材质家族选择对应的局部公式。Character 贴图槽以注册表为准，包括 Silk 可选槽 T23、HairBrow 接收槽 T24、Clear Coat 遮罩 T25、服装特效 T26–T27、毛皮薄壳 T28–T29 和染色图 T30。历史公式的研究证据保留在归档。
+
+秋栗Outline的后续只读审计还确认独立PS `5c9fcb65273d35f5`（SHA `A89F16C20162BA015417FC0F9902DE454D7366BC04B09B7370D2A9F9ECD048D5`）：BaseMap为t16/s1 SampleBias，LUT为t15/s0两次LOD0，RD为t14/s0 LOD0；角色深度t5/s2使用四个轴向±.707 texel的比较平均，不能套Fur Role9或Gather16。RGB先brightness/luminance/saturation，TintEnable时替换而非额外乘色；透明alpha为sat(2×sampleA×BaseColorA)。完整消费者还缺carrier/几何法线、actor-origin radial、原光照/probe/punctual/雾，以及EarlyPreDepth共享DSV之后draw99→100独立调度。现有late HairT接口与早深度互斥，不能直接套黎风流程；这些是已定位但尚未生产闭合的下一阶段项。
+
+艾尔黛拉capture2原生光照输入另由 `ardelia_captured_lighting_audit.py` 固定：13项物理binding、实际8灯bins、Rim index5的shadow944、共享BC6H CharInfo cube的48个face/mip切片和palette根都有来源。`native-lighting-source-audit.json` 明确为SOURCE_INPUTS_VERIFIED_FRAME_SCOPE_PARTIAL；Face/Head_Local与Fur/Pelvis的C=diag(−1,1,−1)骨架conjugation误差约6e-7，另4个renderer静置frame仍超2e-5、最大.00892951。完整15个frame没有通过，不把mesh-local导出轴误作骨架世界basis，也不省略捕获instance约2°Y旋转。这些是下一步Fur原生光照接线的源证据，没有据此安装profile或宣称GPU/BSDF/原帧通过。
+
+实物验收 `ardelia-fur-actual-scene-stabilized-gpu.log`：原工程23次绘制通过；9520顶点／20层、9个已绑定槽中8个活跃消费者、bias=-1及绝对time390.3583984375均核对。默认机位/正侧近景的Fur、Dye、Noise、normal、VFX控制均有非零画面差；正面分别35,252／34,673／85／31,607／2,142像素。材质对照前的稳定检查及三视角最终repeat共4次HDR最大差0。冷提交另保留且仍有13,114像素初始化差异；这不证明丝袜首帧问题已修复。完整源光照/阴影/Outline与原帧精度不在此普通光照预览验收中。

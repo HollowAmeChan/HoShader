@@ -127,9 +127,19 @@ Unity 检查须先保存并关闭唯一工程与 Player。
 通用蒙皮和机位检查入口见[测试说明](../Tests~/README.md)。完整历史命令、已知 warning、
 固定输出路径和逐轮报告见[整理前验证页](Archive/2026-11/Validation-20261119.md#复现-cli)。
 
-## 待办
+## 艾尔黛拉表面变体（2026-11-24）
+
+`ardelia-fur-surface-reimport.log` 在唯一原工程完成18/18材质、65张原始贴图的正式重导；角色输入missingFeatureInputs、missingTextureFiles和unmappedMaterialMappings均为空。外部 `M_fx_ardelia_toppotential_01` 另有两个未支持的特效槽，不据此宣布外部特效完成。Fur02只有原始8张活跃图和3份CB1窗口合同齐备才放行；第9个绑定槽Packed在原关键词关闭时保持休眠。
+
+`opaque-fur-normal-gpu.log`：360次函数、120次真实无Fur Forward、24次raw插值探针和12组编码0旧路径对照通过，最大误差1.19e-7。source普通Cloth法线独立于光照profile，源sRGB法线格式保留；注入控制本身不证明BC7采样或最终帧。
+
+首轮 `ardelia-fur-actual-scene-gpu.log` 的21次实际绘制因默认机位冷帧与重复帧不一致而失败，原报告保留为 `ArdeliaFurSource/actual-scene-fur-cold-initialization-failed.json`。差异主要在普通光照路径的丝袜材质，第二次submit起双腿稳定，两个Fur近景的HDR重复精确为0。尚未从这些证据确定唯一GI/reflection/SSAO初始化原因；后续把冷帧单独保留，并要求任何材质A/B前已有精确稳定的baseline，不降低重复阈值。
+
+复验 `ardelia-fur-actual-scene-stabilized-gpu.log` 已通过23次实际绘制：完整原始9520顶点／20层毛壳、8个活跃贴图消费者（9槽绑定）及独立bias/time均核对。前置稳定检查和三个视角最终repeat共4次，HDR最大差均为0。正面近景Fur／Dye／Noise／normal／VFX单项关闭分别改变35,252／34,673／85／31,607／2,142像素；侧面及默认机位各分支也都有非零变化。冷初始化本身仍改变13,114像素，单独记为初始化观察，不包装成已修复的运行时问题。当前仍为generic URP光照、固定捕获相位及预览机位，不宣称原光照/阴影/Outline/同帧像素通过。
 
 独立表面输入已通过 `actor-surface-inputs-gpu.log`：14次D3D11绘制、9项API断言与93项renderer/index MPB所有权及生命周期断言。明确验证角色采样bias不再依赖光照profile、相机Clear不覆盖角色、publisher禁用后恢复profile/camera/URP回退。合成mip哨兵和固定LOD控制仅验证传输与采样选择，不替代角色原纹理/原帧对照。
+
+## 待办
 
 - 为伊冯接入已解包的 root-motion、Timeline、MC1 和 FinalIK 数据，再单独验收依赖这些运行时输入的动作。
 - 特效、IK / LookAt、表情、连续物理和后处理差异按角色登记。
