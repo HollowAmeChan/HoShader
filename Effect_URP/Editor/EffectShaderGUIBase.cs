@@ -397,7 +397,7 @@ namespace HoShader.EffectURP.Editor
                 ? null
                 : GetProperty(extraPropertyName);
             GUIContent label = GetPropertyContent(texture);
-            bool noScaleOffset = (texture.flags & MaterialProperty.PropFlags.NoScaleOffset) != 0;
+            bool noScaleOffset = (texture.propertyFlags & UnityEngine.Rendering.ShaderPropertyFlags.NoScaleOffset) != 0;
             bool canDrawScaleOffset = drawScaleOffset && !noScaleOffset;
             string key = BuildStateKey("texture." + textureName);
             bool open = canDrawScaleOffset && SessionState.GetBool(key, false);

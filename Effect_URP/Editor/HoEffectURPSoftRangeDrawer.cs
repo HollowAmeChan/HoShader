@@ -8,7 +8,7 @@ namespace HoShader.EffectURP.Editor
     {
         public override void OnGUI(Rect position,MaterialProperty property,GUIContent label,MaterialEditor editor)
         {
-            if(property.type!=MaterialProperty.PropType.Range)
+            if(property.propertyType!=UnityEngine.Rendering.ShaderPropertyType.Range)
             {
                 editor.DefaultShaderProperty(position,property,label.text);
                 return;

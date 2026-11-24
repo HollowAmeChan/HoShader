@@ -34,7 +34,7 @@ namespace HoShader.EffectURP.Editor
                 Rect swatch = position;
                 if (showHex) swatch.width -= hexWidth + Spacing;
 
-                bool hdr = (property.flags & MaterialProperty.PropFlags.HDR) != 0;
+                bool hdr = (property.propertyFlags & UnityEngine.Rendering.ShaderPropertyFlags.HDR) != 0;
                 EditorGUI.showMixedValue = property.hasMixedValue;
                 EditorGUI.BeginChangeCheck();
                 Color color = EditorGUI.ColorField(swatch,
@@ -75,7 +75,7 @@ namespace HoShader.EffectURP.Editor
 
         internal static bool ApplyHex(MaterialProperty property, string text, MaterialEditor editor)
         {
-            if (property.type != MaterialProperty.PropType.Color || string.IsNullOrWhiteSpace(text)) return false;
+            if (property.propertyType != UnityEngine.Rendering.ShaderPropertyType.Color || string.IsNullOrWhiteSpace(text)) return false;
             string hex = text.Trim();
             if (hex.StartsWith("#", StringComparison.Ordinal)) hex = hex.Substring(1);
             if (hex.Length != 3 && hex.Length != 6) return false;
