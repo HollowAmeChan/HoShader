@@ -27,6 +27,8 @@ namespace HoShader.ZMDURP
         public static readonly int SecondaryCharacterShadowValid = Shader.PropertyToID("_EndfieldSecondaryCharacterShadowValid");
         public static readonly int NativeMipBias = Shader.PropertyToID("_EndfieldNativeMipBias");
         public static readonly int NativeSurfaceSampling = Shader.PropertyToID("_EndfieldNativeSurfaceSampling");
+        public static readonly int NativeVfxTime = Shader.PropertyToID("_EndfieldNativeVfxTime");
+        public static readonly int ActorVfxTime = Shader.PropertyToID("_EndfieldActorVfxTime");
 
         /// <summary>Call at the beginning/end of every camera, including cameras with no producer.</summary>
         public static void Clear(CommandBuffer command)
@@ -37,7 +39,25 @@ namespace HoShader.ZMDURP
             command.SetGlobalVector(PunctualResources, Vector4.zero);
             command.SetGlobalFloat(SecondaryCharacterShadowValid, 0);
             ClearNativeSurfaceMipBias(command);
+            ClearNativeVfxTime(command);
         }
+
+        /// <summary>Original _VFXParams0.w. Bind after Clear for the current camera.</summary>
+        public static void BindNativeVfxTime(CommandBuffer command, float sourceTime)
+        {
+            if (!EndfieldPropertyBlocks.Finite(sourceTime)) throw new System.ArgumentOutOfRangeException(nameof(sourceTime));
+            command.SetGlobalVector(NativeVfxTime, new Vector4(1, sourceTime, 0, 0));
+        }
+
+        /// <summary>Renderer/index MPB override, independent of any lighting profile.</summary>
+        public static void BindNativeVfxTime(MaterialPropertyBlock destination, float sourceTime)
+        {
+            if (!EndfieldPropertyBlocks.Finite(sourceTime)) throw new System.ArgumentOutOfRangeException(nameof(sourceTime));
+            destination.SetVector(ActorVfxTime, new Vector4(1, sourceTime, 0, 0));
+        }
+
+        public static void ClearNativeVfxTime(CommandBuffer command) => command.SetGlobalVector(NativeVfxTime, Vector4.zero);
+        public static void ClearNativeVfxTime(MaterialPropertyBlock destination) => destination.SetVector(ActorVfxTime, Vector4.zero);
 
         /// <summary>
         /// Explicit source-global bias for native surface SampleBias consumers.

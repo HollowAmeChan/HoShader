@@ -50,6 +50,8 @@ CBUFFER_START(UnityPerMaterial)
     float _EnableCharacterVFX, _VFXColorAlpha, _VFXColorIntensity, _SpecialDissolveScheduleOffset;
     float _VFXSpecialBlendTexRForDisturb, _UseVFXMainTexAsAlpha, _VFXFresnelBias, _VFXFresnelPower;
     float _VFXFresnelFlip, _VFXFresnelAffectOpacity, _VFXFresnelUseNormalMap;
+    float _VFXMainUVSet, _UseBlendUVSet, _VFXBlendUVSet, _VFXAlphaAffectTotalMat;
+    float4 _VFXSpecialParam;
     half4 _BaseColor, _EmissionColor;
     float4 _HeadForward, _HeadRight, _HeadUp;
     half _MaterialType, _BumpScale, _NormalEncoding, _UsePackedMap;

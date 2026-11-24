@@ -582,13 +582,13 @@
       "colorSpace": "Source",
       "channelsZh": "RGB 乘效果颜色，A 控制透明度。启用 Red as Alpha 时使用 R，RGB 取白色。",
       "channelsEn": "RGB multiplies the effect color and A controls opacity. Red as Alpha uses R and sets RGB to white.",
-      "samplingZh": "当前模式使用 UV1、ST、线性 Repeat 和 LOD0。混合图 R 扰动两轴。",
-      "samplingEn": "The supported mode uses UV1, ST, linear repeat and LOD0. Blend R offsets both axes.",
+      "samplingZh": "以 Base ST 后的 UV0 或 UV1 为主坐标；先加混合 R 扰动与 XY×源时间，再应用 Main ST。显式线性 Repeat / LOD0。",
+      "samplingEn": "Select Base-ST UV0 or UV1, add Blend-R disturbance and XY velocity times source time before Main ST. Explicit linear repeat / LOD0.",
       "status": "source-optional",
       "evidence": ["TechnicalAudit/01-SurfaceMaterials.md"],
-      "consumers": ["EndfieldLighting.hlsl"],
-      "notesZh": "莱万汀 Cloth02 与 Cloth05 使用原默认白图。",
-      "notesEn": "Laevatain Cloth02 and Cloth05 use the source default white texture.",
+      "consumers": ["EndfieldClothVfxBinding.hlsl"],
+      "notesZh": "艾尔黛拉 Fur02 原 t22=Main，BC7 sRGB512²/1 mip；t23 为 Blend。原时间是 _VFXParams0.w，独立角色 MPB 优先于相机 API，再退到 Unity 预览时间。屏幕/投影 UV 尚需坐标生产者。",
+      "notesEn": "Ardelia Fur02 t22 is Main, BC7 sRGB512/1 mip; t23 is Blend. Source time is _VFXParams0.w: actor MPB overrides camera API, then Unity preview time. Screen/projected UV producers remain open.",
       "scaleOffset": true,
       "shader": "HoShader/Endfield/URP/Character"
     },
@@ -602,13 +602,13 @@
       "colorSpace": "Source",
       "channelsZh": "R 控制溶解和主图 UV 扰动，RGB 乘混合色，A 参与混合权重。",
       "channelsEn": "R controls dissolve and main UV disturbance. RGB multiplies the blend tint and A contributes to blend weight.",
-      "samplingZh": "当前模式使用 UV1、ST、线性 Repeat 和 LOD0。",
-      "samplingEn": "The supported mode uses UV1, ST, linear repeat and LOD0.",
+      "samplingZh": "关闭独立混合 UV 时复用主坐标；否则选择 Base ST 后 UV0 或 UV1。先加 ZW×源时间，再应用 Blend ST，线性 Repeat / LOD0。",
+      "samplingEn": "Reuse Main UV unless independent selection is enabled; then select Base-ST UV0 or UV1. Apply ZW velocity times source time before Blend ST; linear repeat / LOD0.",
       "status": "source-verified",
       "evidence": ["TechnicalAudit/01-SurfaceMaterials.md"],
-      "consumers": ["EndfieldLighting.hlsl"],
-      "notesZh": "莱万汀两件服装使用各自的原贴图，效果叠加到发光。",
-      "notesEn": "The two Laevatain cloth materials use their own source texture and add the effect to emission.",
+      "consumers": ["EndfieldClothVfxBinding.hlsl"],
+      "notesZh": "艾尔黛拉 Fur02 原 t23=Blend，BC7 sRGB1024²/1 mip。R 同时参与扰动与溶解阈值，RGB/A 参与 HDR 混合；可选整体透明度乘子与颜色叠加独立。",
+      "notesEn": "Ardelia Fur02 t23 is Blend, BC7 sRGB1024/1 mip. R drives disturbance/dissolve; RGB/A contribute to HDR blending. Optional whole-material opacity is separate from color addition.",
       "scaleOffset": true,
       "shader": "HoShader/Endfield/URP/Character"
     },
@@ -966,6 +966,38 @@
     }
   ],
   "sourceResources": [
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_fx_lightning_302_02_M",
+      "format": "BC7",
+      "width": 512,
+      "height": 512,
+      "mipCount": 1,
+      "sRGB": true,
+      "payloadSha256": "B3D75FF87A9EF02E13D1F2C17EC3978B69392D3F9CD044824A3FF6D07C2D935C",
+      "originalSlots": [
+        "_VFXSpecialMainTex"
+      ],
+      "originalMaterials": [
+        "M_actor_ardelia_fur_02"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_fx_actor_ardelia_fur_02_D_M",
+      "format": "BC7",
+      "width": 1024,
+      "height": 1024,
+      "mipCount": 1,
+      "sRGB": true,
+      "payloadSha256": "4BE596665978944010BFB4674DF864CD2630F90A5CD5115552BEFC610BA68B00",
+      "originalSlots": [
+        "_VFXSpecialBlendTex"
+      ],
+      "originalMaterials": [
+        "M_actor_ardelia_fur_02"
+      ]
+    },
     {
       "sourceBuild": "20261016_66da2b09",
       "name": "T_actor_ardelia_fur_01_D",

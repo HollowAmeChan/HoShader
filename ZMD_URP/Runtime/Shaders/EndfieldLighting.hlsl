@@ -319,29 +319,7 @@ void EndfieldEvaluateLight(EndfieldSurface s, Light light, half externalShadow, 
 #include "EndfieldIlluminationBinding.hlsl"
 
 #if defined(_CHARACTER_VFX_SPECIAL)
-float3 EndfieldClothEffect(EndfieldSurface surface, float2 uv1, float3 interpolatedNormal)
-{
-    // The captured Cloth02 and Cloth05 use UV1 for both maps and zero scroll.
-    float4 blend = SAMPLE_TEXTURE2D_LOD(_VFXSpecialBlendTex, sampler_LinearRepeat,
-        TRANSFORM_TEX(uv1, _VFXSpecialBlendTex), 0);
-    float2 disturbedUV = uv1 + blend.r * _VFXSpecialBlendTexRForDisturb;
-    float4 main = SAMPLE_TEXTURE2D_LOD(_VFXSpecialMainTex, sampler_LinearRepeat,
-        TRANSFORM_TEX(disturbedUV, _VFXSpecialMainTex), 0);
-    main = lerp(main, float4(1.0, 1.0, 1.0, main.r), _UseVFXMainTexAsAlpha);
-
-    float dissolve = blend.r - (2.02 * _SpecialDissolveScheduleOffset - 1.01);
-    float alpha = main.a * _VFXColor.a * _VFXColorAlpha;
-    float edge = saturate(-dissolve);
-    float blendWeight = saturate((alpha + blend.a) * _VFXBlendTint.a);
-    float3 tint = main.rgb * _VFXColor.rgb * _VFXColorIntensity + blend.rgb * _VFXBlendTint.rgb * blendWeight;
-    tint = lerp(tint, edge * _VFXFresnelColor.rgb * _VFXColorIntensity, edge);
-
-    float3 normal = _VFXFresnelUseNormalMap > 0.5 ? surface.normal : interpolatedNormal;
-    float facing = pow(saturate(dot(surface.view, normal) + _VFXFresnelBias), _VFXFresnelPower);
-    float fresnel = lerp(1.0 - facing, facing, _VFXFresnelFlip);
-    tint = lerp(tint, _VFXFresnelColor.rgb, fresnel * _VFXFresnelColor.a);
-    return tint * saturate(saturate(dissolve) * alpha) * lerp(1.0, fresnel, _VFXFresnelAffectOpacity);
-}
+#include "EndfieldClothVfxBinding.hlsl"
 #endif
 
 TEXTURE2D_X_FLOAT(_EndfieldOpaqueHairReceiverDepth);
@@ -365,6 +343,10 @@ half4 EndfieldFragment(EndfieldVaryings input, FRONT_FACE_TYPE facing : FRONT_FA
     s.view = GetWorldSpaceNormalizeViewDir(input.positionWS);
     s.tangent = SafeNormalize(input.tangentWS.xyz);
     s.uv = input.uv;
+    #if defined(_CHARACTER_VFX_SPECIAL)
+    EndfieldClothVfxParameters vfxParams=EndfieldBoundClothVfxParameters();
+    EndfieldClothVfxSamples vfxSamples=EndfieldSampleClothVfx(input.uv,input.uv1,vfxParams,EndfieldClothVfxTime(_Time.y));
+    #endif
     s.geometricNormal=NormalizeNormalPerPixel(input.normalWS)*IS_FRONT_VFACE(facing,1.0,2.0*_BackFaceNormalFlip-1.0);
     s.diffuseTint = 1.0h.xxx;
     half3 eyeLightingNormal = 0, eyeMatcapNormal = 0;
@@ -392,7 +374,16 @@ half4 EndfieldFragment(EndfieldVaryings input, FRONT_FACE_TYPE facing : FRONT_FA
     s.alpha = EndfieldFurCoverage(s.uv, input.uv1.x, input.normalWS, s.view, s.furNoiseSampleR);
     s.furLayer = input.uv1.x;
     s.furDiffuseLift = input.uv1.x * _FurTTIntensity;
+    #if !defined(_CHARACTER_VFX_SPECIAL)
     clip(s.alpha - 0.003);
+    #endif
+    #endif
+    #if defined(_CHARACTER_VFX_SPECIAL)
+    if (_MaterialType > .5 && _MaterialType < 1.5 && vfxSamples.valid)
+        s.alpha *= EndfieldClothVfxTotalMaterialAlphaFactor(vfxSamples.rawCoverage,vfxParams);
+    #if defined(_CHARACTER_FUR)
+    clip(s.alpha - 0.003);
+    #endif
     #endif
     s.albedo = base.rgb;
     if (EndfieldIsNativeSkin()) s.albedo = EndfieldNativeSkinEmotionAlbedo(s.uv,s.albedo);
@@ -565,7 +556,7 @@ half4 EndfieldFragment(EndfieldVaryings input, FRONT_FACE_TYPE facing : FRONT_FA
     half3 emission = ENDFIELD_SAMPLE_SURFACE_TEXTURE2D(_EmissionMap,sampler_EmissionMap,s.uv,EndfieldNativeSurfaceSamplingEnabled()).rgb * _EmissionColor.rgb * _EmissionStrength;
     #if defined(_CHARACTER_VFX_SPECIAL)
     if (_MaterialType > 0.5h && _MaterialType < 1.5h)
-        emission += EndfieldClothEffect(s, input.uv1, input.normalWS);
+        emission += EndfieldClothVfxEmission(vfxSamples,vfxParams,input.normalWS,s.normal,s.view);
     #endif
     if(nativeIllumination&&_MaterialType>0.5h&&_MaterialType<1.5h)
         // Original dry Cloth emission follows S and shares diffuse's source

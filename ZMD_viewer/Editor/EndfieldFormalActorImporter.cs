@@ -20,7 +20,7 @@ namespace HoShader.ZMD.Viewer.Editor
             "_METALLICSPECGLOSSMAP", "_OUTLINE_MASK", "_DRAW_UNDER_BROW", "_STROKE_ON",
             "_SPECULAR_LINE", "_EMISSION", "_ALPHATEST_ON", "_ALPHABLEND_ON", "_MATCAP_ON", "_EYE_HIGHLIGHT",
             "_SILK_STOCKINGS", "_EMOTION_MAP", "_HIGHLIGHT_MAP", "_SHADOW_LUT_TEX", "_SDFLIGHTMAP",
-            "DISABLE_DRAW_UNDER_HAIR", "_CLEARCOAT", "_CHARACTER_FUR", "_CHARACTER_FUR_DYE"
+            "DISABLE_DRAW_UNDER_HAIR", "_CLEARCOAT", "_CHARACTER_FUR", "_CHARACTER_FUR_DYE", "_CHARACTER_VFX_SPECIAL"
         };
         readonly string assetName, displayName, characterId, workspaceId, motionToken, textureDirectory;
         readonly long exactPathId;
@@ -527,6 +527,24 @@ namespace HoShader.ZMD.Viewer.Editor
             var missingFeatureInputs = new List<string>(report.missingFeatureInputs ?? Array.Empty<string>());
             var consumedFloats = new HashSet<string>(StringComparer.Ordinal);
             var consumedColors = new HashSet<string>(StringComparer.Ordinal);
+            Color SourceColorForTarget(string property, SourceColor input)
+            {
+                Color authored = new Color(input.R, input.G, input.B, input.A);
+                // Three live CB6 windows prove ordinary source-color transport
+                // for this exact material/field set, while our target is HDR.
+                // Convert immutable source values once, including HDR >1 RGB;
+                // keep alpha and other families' captured conventions intact.
+                if (QualitySettings.activeColorSpace == ColorSpace.Linear
+                    && characterId == "chr_0025_ardelia" && source.name == "M_actor_ardelia_fur_02"
+                    && source.shader_name == "HGRP/CharacterNPR"
+                    && (property == "_VFXColor" || property == "_VFXBlendTint"))
+                {
+                    mappedProperties.Add(source.name + ":" + property
+                        + " -> capture-verified source Color.linear to target HDR; immutable source, alpha preserved");
+                    return authored.linear;
+                }
+                return authored;
+            }
             float SourceFloat(string name, float fallback = 0)
             {
                 var value = (source.floats ?? Array.Empty<ScalarInput>()).FirstOrDefault(x => x != null && x.name == name);
@@ -571,7 +589,7 @@ namespace HoShader.ZMD.Viewer.Editor
                     return;
                 }
                 var c = input.value;
-                target.SetColor(destination, new Color(c.R, c.G, c.B, c.A));
+                target.SetColor(destination, SourceColorForTarget(sourceName, c));
                 mappedProperties.Add(source.name + ":" + sourceName + " -> " + destination);
             }
 
@@ -587,7 +605,7 @@ namespace HoShader.ZMD.Viewer.Editor
             {
                 if (input?.value == null || input.name == "_HighlightMapVector" || !target.HasProperty(input.name)) continue;
                 var c = input.value;
-                target.SetColor(input.name, new Color(c.R, c.G, c.B, c.A));
+                target.SetColor(input.name, SourceColorForTarget(input.name, c));
                 consumedColors.Add(input.name);
                 mappedProperties.Add(source.name + ":" + input.name + " -> " + input.name);
             }
@@ -633,7 +651,8 @@ namespace HoShader.ZMD.Viewer.Editor
             MapFloat("_EnableOutlineMask", "_OutlineMaskEnable", outlineMask ? 1 : 0);
 
             bool transparentSurface = SourceFloat("_SurfaceType") > .5f;
-            bool fur = characterId == "chr_0019_karin" && type == 1 && SourceFeature("_CHARACTER_FUR", "_UseCharacterFur");
+            bool furRequested = type == 1 && SourceFeature("_CHARACTER_FUR", "_UseCharacterFur");
+            bool fur = characterId == "chr_0019_karin" && furRequested;
             SetKeyword(target, "_CHARACTER_FUR", fur);
             MapFloat("_UseCharacterFur", "_UseCharacterFur", fur ? 1 : 0);
             if (fur)
@@ -663,6 +682,18 @@ namespace HoShader.ZMD.Viewer.Editor
             MapFloat("_FurDyeEnable", "_FurDyeEnable", furDye ? 1 : 0);
             MapFloat("_FurDyeIntensity", "_FurDyeIntensity", SourceFloat("_FurDyeIntensity", 1));
             SetKeyword(target, "_CHARACTER_FUR_DYE", furDye);
+            bool vfxRequested = type == 1 && SourceFeature("_CHARACTER_VFX_SPECIAL", "_EnableCharacterVFX");
+            bool vfxMeshUv = SourceFloat("_VFXMainUVSet", 1) < 1.5f
+                && (SourceFloat("_UseBlendUVSet") <= .5f || SourceFloat("_VFXBlendUVSet", 1) < 1.5f);
+            bool vfx = vfxRequested && vfxMeshUv && (!furRequested || fur);
+            if (vfxRequested && !vfxMeshUv)
+                missingFeatureInputs.Add(source.name + ":_CHARACTER_VFX_SPECIAL screen/projection UV selectors require their source coordinate producer.");
+            if (vfxRequested && furRequested && !fur)
+                missingFeatureInputs.Add(source.name + ":_CHARACTER_VFX_SPECIAL requires the complete audited Fur material variant.");
+            if (vfx && (target.GetTexture("_VFXSpecialMainTex") == null || target.GetTexture("_VFXSpecialBlendTex") == null))
+                missingFeatureInputs.Add(source.name + ":_CHARACTER_VFX_SPECIAL requires both source Main and Blend textures/defaults.");
+            MapFloat("_EnableCharacterVFX", "_EnableCharacterVFX", vfx ? 1 : 0);
+            SetKeyword(target, "_CHARACTER_VFX_SPECIAL", vfx);
             bool alphaClip;
             if (source.valid_keywords == null)
             {

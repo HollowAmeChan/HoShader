@@ -155,6 +155,11 @@ Shader "HoShader/Endfield/URP/Character"
         _VFXFresnelFlip("Cloth Effect Fresnel Flip", Float) = 0
         _VFXFresnelAffectOpacity("Cloth Effect Fresnel Opacity", Float) = 0
         [ToggleUI] _VFXFresnelUseNormalMap("Cloth Effect Mapped Normal", Float) = 0
+        [Enum(UV0,0,UV1,1)] _VFXMainUVSet("Cloth Effect Main UV", Float) = 1
+        [ToggleUI] _UseBlendUVSet("Cloth Effect Independent Blend UV", Float) = 0
+        [Enum(UV0,0,UV1,1)] _VFXBlendUVSet("Cloth Effect Blend UV", Float) = 1
+        _VFXSpecialParam("Cloth Effect Main XY / Blend ZW Velocity", Vector) = (0,0,0,0)
+        [ToggleUI] _VFXAlphaAffectTotalMat("Cloth Effect Modulates Material Opacity", Float) = 0
         [NoScaleOffset] _OutlineMask("Outline Mask", 2D) = "white" {}
         [HDR] _OutlineColor("Outline Color Multiplier", Color) = (1,1,1,1)
         _OutlineStrength("Outline Strength", Range(0,1)) = 0

@@ -131,6 +131,11 @@ namespace HoShader.ZMDURP.Editor
             { "_EnableCharacterVFX", new[] { "服装特效", "Cloth effect" } },
             { "_VFXSpecialMainTex", new[] { "服装特效主图", "Cloth effect main" } },
             { "_VFXSpecialBlendTex", new[] { "服装特效混合图", "Cloth effect blend" } },
+            { "_VFXMainUVSet", new[] { "主图 UV", "Main UV" } },
+            { "_UseBlendUVSet", new[] { "独立混合 UV", "Independent blend UV" } },
+            { "_VFXBlendUVSet", new[] { "混合图 UV", "Blend UV" } },
+            { "_VFXSpecialParam", new[] { "UV 滚动速度", "UV velocity" } },
+            { "_VFXAlphaAffectTotalMat", new[] { "调制材质透明度", "Modulate material opacity" } },
             { "_EmissionColor", new[] { "自发光颜色", "Emission Color" } },
             { "_EmissionStrength", new[] { "自发光强度", "Emission Strength" } },
             { "_OutlineMask", new[] { "轮廓遮罩", "Outline Mask" } },
@@ -343,8 +348,13 @@ namespace HoShader.ZMDURP.Editor
                 Property("_EnableCharacterVFX");
                 if (!Enabled("_EnableCharacterVFX")) return;
                 Texture("_VFXSpecialMainTex", "_VFXColor"); Texture("_VFXSpecialBlendTex", "_VFXBlendTint");
+                Property("_VFXMainUVSet"); Property("_UseBlendUVSet");
+                using (new EditorGUI.DisabledScope(!Enabled("_UseBlendUVSet"))) Property("_VFXBlendUVSet");
+                Property("_VFXSpecialParam"); Property("_VFXSpecialBlendTexRForDisturb");
+                Property("_UseVFXMainTexAsAlpha"); Property("_VFXAlphaAffectTotalMat");
                 Property("_VFXColorIntensity"); Property("_VFXColorAlpha"); Property("_SpecialDissolveScheduleOffset");
-                Property("_VFXFresnelColor"); Property("_VFXFresnelFlip"); Property("_VFXFresnelPower");
+                Property("_VFXFresnelColor"); Property("_VFXFresnelBias"); Property("_VFXFresnelFlip"); Property("_VFXFresnelPower");
+                Property("_VFXFresnelAffectOpacity"); Property("_VFXFresnelUseNormalMap");
             });
         }
 
@@ -502,6 +512,9 @@ namespace HoShader.ZMDURP.Editor
                 case "_FurColorEnable": case "_FurColor": return T("基础色乘按层深增长的染色，最外层权重为强度的一半；先于暗部底色计算。Alpha 不参与。秋栗原分支关闭。", "Multiplies base color by a layer-dependent tint before shadow albedo. At the tip, the weight is half the strength; color alpha is unused. Disabled in Akekuri's source material.");
                 case "_FurDyeEnable": return T("同步原 _CHARACTER_FUR_DYE 编译变体。绑定贴图不会自动开启；仅毛壳消费。秋栗原分支关闭。", "Selects the original _CHARACTER_FUR_DYE compile-time variant for Fur. Texture assignment never enables it. Disabled in the captured Akekuri material.");
                 case "_FurNoise": return T("原 _FurNoise 同时控制每层流向扰动与主光 TT 调制。复用毛噪声图 R，不是 AO；秋栗为 0，艾尔黛拉为 1，不按贴图存在自动开启。", "Source _FurNoise drives both layer-flow jitter and main-light TT modulation, reusing FurMap R rather than AO. Akekuri is 0 and Ardelia is 1; assigning a texture never enables it.");
+                case "_VFXMainUVSet": case "_VFXBlendUVSet": case "_UseBlendUVSet": return T("UV0 是 Base ST 变换后的坐标；关闭独立混合 UV 时复用主图坐标。已核对网格 UV0/UV1；源屏幕/投影 UV 还需专用坐标输入。", "UV0 is already Base-ST transformed. Blend reuses main UV unless independent selection is enabled. Mesh UV0/UV1 are audited; source screen/projection coordinates still need their producer.");
+                case "_VFXSpecialParam": return T("XY 为主图、ZW 为混合图的每秒位移，滚动在各自 ST 前。原 _VFXParams0.w 可由独立角色 MPB 或相机 API 提供；缺省使用 Unity 预览时间。", "XY main and ZW blend velocity apply before their STs. Independent actor MPB/camera API supplies source _VFXParams0.w; the default is Unity preview time.");
+                case "_VFXAlphaAffectTotalMat": return T("独立于特效颜色叠加的原整体透明度乘子。捕获艾尔黛拉关闭；关闭不代表不渲染特效颜色。", "The source whole-material opacity multiplier is independent of additive VFX color. Captured Ardelia disables it while retaining color addition.");
                 case "_FurDyeMap": case "_FurDyeIntensity": return T("从 Base ST 逆变换恢复 UV0 后应用染色图自己的 ST，以原全局 mip bias 和线性 Repeat 采样 RGB，按原屏幕式融合；不裁切强度、不消费贴图 A、不改变原 Alpha。保留源 sRGB 和完整 mip。", "Recover UV0 from Base ST, apply the dye map's own ST, and sample RGB with source mip bias and linear repeat. Original screen-style blending; no intensity clamp, dye-alpha use or surface-alpha change. Preserve source sRGB and all mips.");
                 case "_OverlayDisableDrawUnderHair": return T("眼部变体跳过 Hair 元数据测试，遵循原程序分支。", "The eye variant skips the hair metadata test, matching the source branch.");
                 case "_RenderStateMode": return T("Explicit 保留原混合、深度、队列与禁用 Pass；切换 SurfacePreset 会应用表面预设。", "Explicit preserves source blend, depth, queue and disabled passes. Switching to SurfacePreset applies conventional surface state.");

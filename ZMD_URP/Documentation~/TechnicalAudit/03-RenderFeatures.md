@@ -20,6 +20,10 @@
 
 上述是职责关系，不是完整 RenderPassEvent 排序清单。每次改调度必须读实际生产代码和 RenderGraph accesses，不能按本表先后顺序直接安排。
 
+## 材质特效时间输入
+
+服装/Fur VFX 的原 `_VFXParams0.w` 通过 `EndfieldExternalInputs.BindNativeVfxTime` 独立传递：MaterialPropertyBlock overload写角色输入，CommandBuffer overload写相机输入，优先级为角色→相机→Unity预览时间。相机 `Clear` 清除相机覆盖；角色/材质索引MPB拥有者须显式Clear对应字段。此接口不依赖原生光照profile，也不自动构造特效Timeline或源全局时间。XY/ZW速度在Main/Blend各自ST前消费该时间。唯一原工程的四组实际C# API/GPU优先级控制通过，包含负时间。
+
 ## Receiver 与 Overlay
 
 receiver 用当前活动 opaque 几何、相同蒙皮/alpha，iris stencil20，其余参与角色stencil4；Hair metadata.W=1。Overlay采用当前actor的owner/depth/normal及私有重建DS，避免card PreDepth污染其它feature共享产品。
