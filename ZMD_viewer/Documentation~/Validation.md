@@ -129,6 +129,8 @@ Unity 检查须先保存并关闭唯一工程与 Player。
 
 ## 待办
 
+独立表面输入已通过 `actor-surface-inputs-gpu.log`：14次D3D11绘制、9项API断言与93项renderer/index MPB所有权及生命周期断言。明确验证角色采样bias不再依赖光照profile、相机Clear不覆盖角色、publisher禁用后恢复profile/camera/URP回退。合成mip哨兵和固定LOD控制仅验证传输与采样选择，不替代角色原纹理/原帧对照。
+
 - 为伊冯接入已解包的 root-motion、Timeline、MC1 和 FinalIK 数据，再单独验收依赖这些运行时输入的动作。
 - 特效、IK / LookAt、表情、连续物理和后处理差异按角色登记。
 - 莱万汀、伊冯和黎风仍需做同机位、同姿态、同曝光的原帧像素对照。伊冯和莱万汀第 2 帧已有姿态和机位证据，最终颜色附件只保留描述符。伊冯 Cloth01 和 Cloth03 还需要匹配对应抓帧的源网格。

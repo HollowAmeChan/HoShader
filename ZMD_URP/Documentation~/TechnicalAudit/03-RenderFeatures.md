@@ -24,6 +24,8 @@
 
 服装/Fur VFX 的原 `_VFXParams0.w` 通过 `EndfieldExternalInputs.BindNativeVfxTime` 独立传递：MaterialPropertyBlock overload写角色输入，CommandBuffer overload写相机输入，优先级为角色→相机→Unity预览时间。相机 `Clear` 清除相机覆盖；角色/材质索引MPB拥有者须显式Clear对应字段。此接口不依赖原生光照profile，也不自动构造特效Timeline或源全局时间。XY/ZW速度在Main/Blend各自ST前消费该时间。唯一原工程的四组实际C# API/GPU优先级控制通过，包含负时间。
 
+表面采样也可独立于光照发布：`BindNativeSurfaceMipBias(MaterialPropertyBlock,float)` 写 `_EndfieldActorSurfaceSampling`，优先级为独立角色→光照profile→相机→URP。相机Clear不清角色，光照发布器不拥有独立角色字段；fixed LOD和Hair LineMap的无偏移Sample不受影响。`EndfieldSurfaceInputsPublisher` 将有证据且有限的bias与固定绝对VFX时间分别发布到renderer和已存在的material-index MPB；移除目标、禁用或销毁时只清自己的字段，保留外来属性。它不推导动画时序，也不提供光照。唯一原工程D3D11的14次GPU绘制、9项API及93项MPB所有权/生命周期检查通过，覆盖有效和无效光照profile交错发布；报告为 `SurfaceInputs/actor-surface-inputs-gpu.json`。此哨兵测试不证明原BC7内容或最终帧。
+
 ## Receiver 与 Overlay
 
 receiver 用当前活动 opaque 几何、相同蒙皮/alpha，iris stencil20，其余参与角色stencil4；Hair metadata.W=1。Overlay采用当前actor的owner/depth/normal及私有重建DS，避免card PreDepth污染其它feature共享产品。

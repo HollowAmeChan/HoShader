@@ -5,6 +5,9 @@
 // it belongs to URP render scaling/TAA and may differ in the same camera.
 // x=explicit native override enabled, y=source ShaderVariablesGlobal mip bias.
 float4 _EndfieldNativeMipBias;
+// Independent actor surface input. It may be known before the lighting
+// profile and is not owned/cleared by the illumination publisher.
+float4 _EndfieldActorSurfaceSampling;
 // Captured actor-profile override, transported by renderer/index MPBs. Keeping
 // this separate lets a disabled actor override fall through to the camera API.
 float4 _EndfieldNativeSurfaceSampling;
@@ -13,6 +16,7 @@ float EndfieldNativeSamplingBias(float nativeSurface)
 {
     if (nativeSurface > 0.5)
     {
+        if (_EndfieldActorSurfaceSampling.x > 0.5) return _EndfieldActorSurfaceSampling.y;
         if (_EndfieldNativeSurfaceSampling.x > 0.5) return _EndfieldNativeSurfaceSampling.y;
         if (_EndfieldNativeMipBias.x > 0.5) return _EndfieldNativeMipBias.y;
     }

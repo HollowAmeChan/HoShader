@@ -27,6 +27,7 @@ namespace HoShader.ZMDURP
         public static readonly int SecondaryCharacterShadowValid = Shader.PropertyToID("_EndfieldSecondaryCharacterShadowValid");
         public static readonly int NativeMipBias = Shader.PropertyToID("_EndfieldNativeMipBias");
         public static readonly int NativeSurfaceSampling = Shader.PropertyToID("_EndfieldNativeSurfaceSampling");
+        public static readonly int ActorSurfaceSampling = Shader.PropertyToID("_EndfieldActorSurfaceSampling");
         public static readonly int NativeVfxTime = Shader.PropertyToID("_EndfieldNativeVfxTime");
         public static readonly int ActorVfxTime = Shader.PropertyToID("_EndfieldActorVfxTime");
 
@@ -76,6 +77,22 @@ namespace HoShader.ZMDURP
         /// <summary>Disable only the native bias override, preserving URP's own global.</summary>
         public static void ClearNativeSurfaceMipBias(CommandBuffer command)
             => command.SetGlobalVector(NativeMipBias, Vector4.zero);
+
+        /// <summary>
+        /// Explicit renderer/index surface override, independent of the illumination profile.
+        /// Precedence is this actor override, captured profile, camera, then URP.
+        /// The caller must preserve foreign MPB properties and update existing index blocks.
+        /// </summary>
+        public static void BindNativeSurfaceMipBias(MaterialPropertyBlock destination, float mipBias)
+        {
+            if (!EndfieldPropertyBlocks.Finite(mipBias))
+                throw new System.ArgumentOutOfRangeException(nameof(mipBias), "Native mip bias must be finite.");
+            destination.SetVector(ActorSurfaceSampling, new Vector4(1, mipBias, 0, 0));
+        }
+
+        /// <summary>Release only the independent actor override, preserving profile/camera/URP inputs.</summary>
+        public static void ClearNativeSurfaceMipBias(MaterialPropertyBlock destination)
+            => destination.SetVector(ActorSurfaceSampling, Vector4.zero);
 
         /// <summary>
         /// HairT AutoRim consumes the original character-atlas visibility after directional
