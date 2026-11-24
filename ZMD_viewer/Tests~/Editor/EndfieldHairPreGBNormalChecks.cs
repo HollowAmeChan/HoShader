@@ -43,9 +43,9 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
         [Serializable]sealed class Report
         {
             public string schema="endfield-hair-pregb-normal-candidate-gpu-v1";
-            public string scope="Tests-only Ardelia Hair PreGB native730/ref696 source arithmetic at explicitly injected decoded HN RGBA and raw interpolated N/T cutpoints. Five RGBAFloat outputs test RG tangent decode, raw TBN combination, first normalization/facing, second normalization, XZY oct and o3 BA0,1 against independently interpreted original PS instructions. A sixth physical A2B10G10R10_UNormPack32 target checks format transport with at most one ten-bit code-value tolerance, reporting actual errors. Constant linear RGBAFloat HN samples exercise SampleBias/RG swizzle but do not establish original BC7 texels, mip/filter precision or source Brow clip. No skinning/carrier, current-camera normal attachment, geometry, full PS or frame parity is claimed.";
-            public string unity,graphicsApi,fixtureSchema,fixtureSHA256,candidateSHA256,reusedHairCoreSHA256,error;
-            public bool passed,sourceCarrierProduced,sourceSamplerPixelsProven,materialNormalAttachmentProduced,wholeOpaqueOutlineReady;
+            public string scope="Tests-only Ardelia Hair PreGB native730/ref696 source arithmetic at explicitly injected decoded HN RGBA and raw interpolated N/T cutpoints. Five RGBAFloat outputs test RG tangent decode, raw TBN combination, first normalization/facing, second normalization, XZY oct and o3 BA0,1 against independently interpreted original PS instructions. A sixth physical A2B10G10R10_UNormPack32 target uses direct four-byte AsyncGPUReadback and explicit bit decoding to check format transport with at most one ten-bit code-value tolerance, reporting actual errors. Constant linear RGBAFloat HN samples exercise SampleBias/RG swizzle but do not establish original BC7 texels, mip/filter precision or source Brow clip. No skinning/carrier, current-camera normal attachment, geometry, full PS or frame parity is claimed.";
+            public string unity,graphicsApi,fixtureSchema,fixtureSHA256,candidateSHA256,reusedHairCoreSHA256,productionKernelSHA256,error;
+            public bool passed,productionKernelTested,sourceCarrierProduced,sourceSamplerPixelsProven,materialNormalAttachmentProduced,wholeOpaqueOutlineReady;
             public int fixtures,gpuDraws,expectedDraws;
             public float floatTolerance=FloatTolerance,packedTolerance=PackedTolerance,maxFloatError,maxPackedError;
             public List<Row> rows=new List<Row>();
@@ -54,12 +54,15 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
             "first normalization and authored facing factor","second material-normal normalization",
             "source XZY oct and o3 BA0,1","physical R10G10B10A2 transport"};
 
-        public static void Run()
+        public static void Run()=>RunKernel(false);
+        public static void RunProduction()=>RunKernel(true);
+        static void RunKernel(bool production)
         {
-            var report=new Report{unity=Application.unityVersion,graphicsApi=SystemInfo.graphicsDeviceType.ToString()};
+            var report=new Report{unity=Application.unityVersion,graphicsApi=SystemInfo.graphicsDeviceType.ToString(),productionKernelTested=production};
+            if(production)report.scope+=" Production mode directly includes the real Runtime EndfieldHairPreGBNormal module; it does not substitute the candidate implementation or publish scene-frame validity.";
             string input=Environment.GetEnvironmentVariable("ENDFIELD_HAIR_PREGB_NORMAL_FIXTURES");
             if(string.IsNullOrWhiteSpace(input))input="TestResults/ArdeliaFurSource/hair-pregb-normal-original-fixtures.json";
-            const string output="TestResults/ArdeliaFurSource/hair-pregb-normal-candidate-gpu.json";
+            string output="TestResults/ArdeliaFurSource/hair-pregb-normal-"+(production?"production":"candidate")+"-gpu.json";
             bool oldAsync=ShaderUtil.allowAsyncCompilation,oldSRGB=GL.sRGBWrite;var oldActive=RenderTexture.active;
             Material material=null;RenderTexture floatTarget=null,packedTarget=null;Texture2D readback=null,hn=null;CommandBuffer command=null;
             try
@@ -82,7 +85,14 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                 string kernel=package==null?null:Path.Combine(package.resolvedPath,"Runtime/Shaders/EndfieldHairCore.hlsl");
                 Need(kernel!=null&&File.Exists(kernel)&&SHA(kernel)==data.reusedHairCore.sha256,"Reused actual Hair RG core changed.");
                 report.candidateSHA256=SHA(candidate);report.reusedHairCoreSHA256=SHA(kernel);
-                material=new Material(shader){hideFlags=HideFlags.HideAndDontSave};ShaderUtil.CompilePass(material,0,true);CheckShader(shader);
+                if(production)
+                {
+                    string productionKernel=Path.Combine(package.resolvedPath,"Runtime/Shaders/EndfieldHairPreGBNormal.hlsl");
+                    Need(File.Exists(productionKernel),"Production Hair PreGB kernel is unavailable.");report.productionKernelSHA256=SHA(productionKernel);
+                }
+                material=new Material(shader){hideFlags=HideFlags.HideAndDontSave};
+                if(production)material.EnableKeyword("ENDFIELD_HAIR_PREGB_NORMAL_PRODUCTION");
+                ShaderUtil.CompilePass(material,0,true);CheckShader(shader);
                 floatTarget=new RenderTexture(1,1,0,RenderTextureFormat.ARGBFloat,RenderTextureReadWrite.Linear)
                     {hideFlags=HideFlags.HideAndDontSave,antiAliasing=1};
                 packedTarget=new RenderTexture(new RenderTextureDescriptor(1,1)
@@ -112,15 +122,22 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                     }
                 }
                 Need(report.gpuDraws==report.expectedDraws,"Some normal cutpoints were not executed.");report.passed=true;
-                Debug.Log("ZMD_HAIR_PREGB_NORMAL_CANDIDATE_PASS draws="+report.gpuDraws+" floatMax="+report.maxFloatError.ToString("R")+" packedMax="+report.maxPackedError.ToString("R"));
+                Debug.Log("ZMD_HAIR_PREGB_NORMAL_"+(production?"PRODUCTION":"CANDIDATE")+"_PASS draws="+report.gpuDraws+" floatMax="+report.maxFloatError.ToString("R")+" packedMax="+report.maxPackedError.ToString("R"));
 
                 Vector4 Draw(RenderTexture target)
                 {
                     command.Clear();command.SetRenderTarget(target);command.ClearRenderTarget(false,true,Color.clear);
                     command.SetViewport(new Rect(0,0,1,1));command.DrawProcedural(Matrix4x4.identity,material,0,MeshTopology.Triangles,3,1);
                     Graphics.ExecuteCommandBuffer(command);report.gpuDraws++;CheckShader(shader);
-                    RenderTexture.active=target;readback.ReadPixels(new Rect(0,0,1,1),0,0);readback.Apply(false,false);
-                    Color c=readback.GetPixel(0,0);return new Vector4(c.r,c.g,c.b,c.a);
+                    var request=AsyncGPUReadback.Request(target,0);request.WaitForCompletion();Need(!request.hasError,"Raw native normal target readback failed.");
+                    int bytes=request.GetData<byte>().Length;
+                    if(target==packedTarget)
+                    {
+                        Need(bytes==4,"R10G10B10A2 must be exactly four native bytes per pixel.");uint value=request.GetData<uint>()[0];
+                        return new Vector4((value&1023u)/1023f,((value>>10)&1023u)/1023f,((value>>20)&1023u)/1023f,(value>>30)/3f);
+                    }
+                    Need(bytes==16,"RGBAFloat must be exactly sixteen native bytes per pixel.");var rgba=request.GetData<float>();
+                    return new Vector4(rgba[0],rgba[1],rgba[2],rgba[3]);
                 }
                 void Check(string name,string phase,bool packed,Vector4 actual,Vector4 expected)
                 {

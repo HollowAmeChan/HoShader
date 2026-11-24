@@ -11,8 +11,16 @@ Shader "Hidden/HoShader/Endfield/Tests/HairPreGBNormal"
             #pragma only_renderers d3d11
             #pragma vertex Vertex
             #pragma fragment Fragment
+            #pragma multi_compile_local_fragment _ ENDFIELD_HAIR_PREGB_NORMAL_PRODUCTION
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #if defined(ENDFIELD_HAIR_PREGB_NORMAL_PRODUCTION)
+            #include "Packages/com.hoshader.zmd-urp/Runtime/Shaders/EndfieldHairPreGBNormal.hlsl"
+            #define EndfieldHairPreGBNormalCandidate EndfieldHairPreGBNormal
+            #define EndfieldHairPreGBSampleHNCandidate EndfieldHairPreGBSampleHN
+            #define EndfieldHairPreGBNormalEvaluateCandidate EndfieldHairPreGBNormalEvaluate
+            #else
             #include "EndfieldHairPreGBNormalCandidate.hlsl"
+            #endif
             Texture2D<float4> _ProbeHN;
             float4 _ProbeRawNormal,_ProbeRawTangent,_ProbeUV;
             float _ProbeScale,_ProbeFrontFace,_ProbeBackFlip,_ProbeBias,_ProbeMode;
