@@ -4,6 +4,8 @@
 #include "EndfieldHairPreGBNormal.hlsl"
 #include "EndfieldSurfacePreGBNormal.hlsl"
 #include "EndfieldOutlineMaterialNormal.hlsl"
+#include "EndfieldNativePreGBOwner.hlsl"
+uint _EndfieldNativePreGBOwnerPacked;
 
 EndfieldVaryings EndfieldNativePreGBVertex(EndfieldAttributes input)
 {
@@ -22,6 +24,7 @@ struct EndfieldNativePreGBOutput
     float4 normal : SV_Target0;
     float coverage : SV_Target1;
     float rawDepth : SV_Target2;
+    float4 owner : SV_Target3;
 };
 
 void EndfieldNativePreGBClip(float2 uv)
@@ -51,6 +54,7 @@ EndfieldNativePreGBOutput EndfieldNativePreGBFragment(EndfieldVaryings input,
     result.normal = 0;
     result.coverage = 0;
     result.rawDepth = input.positionCS.z;
+    result.owner = EndfieldNativePreGBOwnerEncode(_EndfieldNativePreGBOwnerPacked);
     if (_NativePreGBNormalMode == 1.0 && _MaterialType == 3.0 && _Surface == 0.0
         && _UseBumpMap == 1.0 && _UseSpecBumpMap == 1.0)
     {

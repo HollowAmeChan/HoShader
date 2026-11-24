@@ -14,8 +14,8 @@ Shader "Hidden/HoShader/Endfield/Tests/NativePreGBMatrixProbe"
             #pragma fragment Fragment
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.hoshader.zmd-urp/Runtime/Shaders/EndfieldOutlineMaterialNormal.hlsl"
-            // Producer has3 MRT slots; D3D11 pixel UAV begins at u3.
-            RWStructuredBuffer<float4> _EndfieldNativePreGBMatrixProbe : register(u3);
+            // Producer has4 MRT slots; D3D11 pixel UAV begins at u4.
+            RWStructuredBuffer<float4> _EndfieldNativePreGBMatrixProbe : register(u4);
             float4 _EndfieldNativePreGBProbeCarrier,_EndfieldNativePreGBProbePixel;
             float4 Vertex(uint id:SV_VertexID):SV_Position{return GetFullScreenTriangleVertexPosition(id);}
             float4 Fragment(float4 position:SV_Position):SV_Target

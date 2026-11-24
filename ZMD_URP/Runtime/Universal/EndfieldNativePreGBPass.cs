@@ -14,6 +14,7 @@ namespace HoShader.ZMDURP.Universal
         public TextureHandle MaterialNormals { get; internal set; }
         public TextureHandle Coverage { get; internal set; }
         public TextureHandle SelectedRawDepth { get; internal set; }
+        public TextureHandle Owner { get; internal set; }
         public TextureHandle DepthStencil { get; internal set; }
         public EndfieldOutlineCameraInputs.Frame CameraInputs { get; internal set; }
         public EndfieldOutlineMaterialNormalInputs.Publication MaterialNormalInputs { get; private set; }
@@ -25,11 +26,11 @@ namespace HoShader.ZMDURP.Universal
         public int Height { get; internal set; }
         public int SourceDrawCount { get; internal set; }
         public int AuditedNormalDrawCount { get; internal set; }
-        public bool IsValid => MaterialNormals.IsValid()&&Coverage.IsValid()&&SelectedRawDepth.IsValid()
+        public bool IsValid => MaterialNormals.IsValid()&&Coverage.IsValid()&&SelectedRawDepth.IsValid()&&Owner.IsValid()
             &&DepthStencil.IsValid()&&CameraInputs.IsValid;
         public override void Reset()
         {
-            MaterialNormals=Coverage=SelectedRawDepth=DepthStencil=TextureHandle.nullHandle;
+            MaterialNormals=Coverage=SelectedRawDepth=Owner=DepthStencil=TextureHandle.nullHandle;
             CameraInputs=default;CameraInstanceId=FrameIndex=SubjectInstanceId=Width=Height=SourceDrawCount=AuditedNormalDrawCount=0;
             // Allocate for this graph recording; a previously recorded pass
             // must never observe a later camera's reset/publication object.
@@ -77,14 +78,14 @@ namespace HoShader.ZMDURP.Universal
             source.LastExecutedDrawCount=source.LastMappedNormalDrawCount=0;
             source.LastMaterialNormalFrame=default;
             if(SystemInfo.graphicsDeviceType!=GraphicsDeviceType.Direct3D11||!SystemInfo.usesReversedZBuffer
-                ||SystemInfo.supportedRenderTargetCount<3
+                ||SystemInfo.supportedRenderTargetCount<4
                 // This pass writes the R10 attachment. Unity6000.3 reports
                 // Sample=false for this render-target format, while the native
                 // RT -> Texture2D.Load/Point probe preserves all RGBA channels.
                 // Require its actual writer usage; never swap to A2R10G10B10.
                 ||!SystemInfo.IsFormatSupported(GraphicsFormat.A2B10G10R10_UNormPack32,GraphicsFormatUsage.Render)
                 ||!Supported(GraphicsFormat.R8_UNorm)||!Supported(GraphicsFormat.R32_SFloat))
-            {source.LastStatus="Native PreGB requires the audited D3D11 reversed-Z three-MRT formats.";return;}
+            {source.LastStatus="Native PreGB requires the audited D3D11 reversed-Z four-MRT formats.";return;}
             if(!source.TryBuild(cameraData,out var draws,out var cameraInputs,out string reason))
             {source.LastStatus=reason;return;}
             var geometry=frameData.GetOrCreate<EndfieldCharacterReceiverProduct>();
@@ -102,6 +103,8 @@ namespace HoShader.ZMDURP.Universal
             product.Coverage=graph.CreateTexture(coverageDesc);
             var rawDesc=normalDesc;rawDesc.name="Endfield native PreGB selected raw depth";rawDesc.format=GraphicsFormat.R32_SFloat;
             product.SelectedRawDepth=graph.CreateTexture(rawDesc);
+            var ownerDesc=normalDesc;ownerDesc.name="Endfield source PreGB owner R10 word";
+            product.Owner=graph.CreateTexture(ownerDesc);
             var depthDesc=geometry.DepthStencil.GetDescriptor(graph);
             depthDesc.name="Endfield source-ordered PreGB independent D32S8";depthDesc.clearBuffer=true;
             // Source all three captures explicitly clear Depth0/Stencil0 just
@@ -120,10 +123,11 @@ namespace HoShader.ZMDURP.Universal
                 data.subject=product.SubjectInstanceId;data.normals=product.MaterialNormals;data.coverage=product.Coverage;
                 data.plan=cameraInputs;data.publication=product.MaterialNormalInputs;
                 data.probe=matrixProbe;data.probeBuffer=probeBuffer;
-                if(matrixProbe!=null)builder.UseBufferRandomAccess(probeBuffer,3,AccessFlags.Write);
+                if(matrixProbe!=null)builder.UseBufferRandomAccess(probeBuffer,4,AccessFlags.Write);
                 builder.SetRenderAttachment(product.MaterialNormals,0,AccessFlags.Write);
                 builder.SetRenderAttachment(product.Coverage,1,AccessFlags.Write);
                 builder.SetRenderAttachment(product.SelectedRawDepth,2,AccessFlags.Write);
+                builder.SetRenderAttachment(product.Owner,3,AccessFlags.Write);
                 builder.SetRenderAttachmentDepth(product.DepthStencil,AccessFlags.ReadWrite);
                 builder.AllowPassCulling(false);
                 builder.AllowGlobalStateModification(true);
@@ -139,7 +143,11 @@ namespace HoShader.ZMDURP.Universal
                     {d.source.LastStatus=reason;return;}
                     try
                     {
-                        foreach(var draw in d.draws)context.cmd.DrawRenderer(draw.renderer,draw.material,draw.submesh,draw.pass);
+                        foreach(var draw in d.draws)
+                        {
+                            context.cmd.SetGlobalInteger("_EndfieldNativePreGBOwnerPacked",unchecked((int)draw.packedOwner));
+                            context.cmd.DrawRenderer(draw.renderer,draw.material,draw.submesh,draw.pass);
+                        }
                         if(d.probe!=null)
                         {
                             context.cmd.SetGlobalBuffer("_EndfieldNativePreGBMatrixProbe",(GraphicsBuffer)d.probeBuffer);
@@ -150,7 +158,11 @@ namespace HoShader.ZMDURP.Universal
                         d.publication.Publish(in inputFrame);
                         d.source.LastMaterialNormalFrame=inputFrame;
                     }
-                    finally { EndfieldOutlineMaterialNormalInputs.Reset(context.cmd); }
+                    finally
+                    {
+                        context.cmd.SetGlobalInteger("_EndfieldNativePreGBOwnerPacked",0);
+                        EndfieldOutlineMaterialNormalInputs.Reset(context.cmd);
+                    }
                     d.source.LastExecutedCameraInstanceId=d.camera;d.source.LastExecutedFrame=d.frame;
                     d.source.LastExecutedDrawCount=d.draws.Length;d.source.LastMappedNormalDrawCount=d.mapped;
                     d.source.LastStatus="Original actor PreGB order/depth/stencil with audited mapped normals. Coverage0 marks unimplemented normals/background; no source full-frame claim.";

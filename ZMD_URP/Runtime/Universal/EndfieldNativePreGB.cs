@@ -19,6 +19,7 @@ namespace HoShader.ZMDURP.Universal
             public Material material;
             public int sourceEvent;
             public string sourceProgram;
+            public uint packedOwner;
             public int normalMode, clipMode, stencilRef, stencilReadMask = 255, stencilWriteMask = 255;
             public int cull = 2;
             public CompareFunction stencilCompare = CompareFunction.Always;
@@ -73,6 +74,7 @@ namespace HoShader.ZMDURP.Universal
             internal readonly SkinnedMeshRenderer renderer;
             internal readonly Material material;
             internal readonly int slot, submesh, pass, normalMode, clipMode, stencilRef, readMask, writeMask, compare, cull;
+            internal readonly uint packedOwner;
             readonly Mesh mesh;
             readonly Shader shader;
             readonly int layer;
@@ -195,6 +197,7 @@ namespace HoShader.ZMDURP.Universal
 
             internal Draw(Binding source)
             {
+                packedOwner=source.packedOwner;
                 renderer=source.renderer;material=source.material;slot=source.materialSlot;
                 mesh=renderer.sharedMesh;shader=material.shader;layer=renderer.gameObject.layer;
                 submesh=Mathf.Min(slot,mesh.subMeshCount-1);
