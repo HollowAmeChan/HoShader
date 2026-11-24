@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "revision": "2026-11-24",
+  "revision": "2026-11-25",
   "shader": "HoShader/Endfield/URP/Character",
   "sourceBuild": "20261016_66da2b09",
   "families": [
@@ -67,8 +67,8 @@
         "_SplitNormalMap"
       ],
       "colorSpace": "Source",
-      "channelsZh": "身体/服装 XY=(R×A,G)×2−1，先重建 Z 再缩放 XY。头发普通 N 用 RG；双法线 HN 的 RG 为漫反射、BA 为高光 XY。",
-      "channelsEn": "Body/Cloth XY=(R×A,G)×2−1; reconstruct Z before XY scaling. Ordinary Hair N uses RG; split HN uses RG diffuse and BA specular XY.",
+      "channelsZh": "身体/服装 XY=(R×A,G)×2−1，先重建 Z 再缩放 XY；已核 mapped 毛壳还用源 floor 后、缩放前 Z 生成分层 AO。头发普通 N 用 RG；双法线 HN 的 RG 为漫反射、BA 为高光 XY。",
+      "channelsEn": "Body/Cloth XY=(R×A,G)×2−1; reconstruct Z before XY scaling. Audited mapped Fur also derives layer AO from source-floored, pre-scale Z. Ordinary Hair N uses RG; split HN uses RG diffuse and BA specular XY.",
       "samplingZh": "线性 Repeat + 捕获 SampleBias；共用 BaseMapST UV，不读独立 Normal ST。源高光法线关键词选 HN，否则选普通 N，休眠槽不得覆盖活跃槽。所选面部不采样法线。",
       "samplingEn": "Linear Repeat + captured SampleBias on shared BaseMapST UV; independent normal ST is unused. Source spec-normal keyword selects HN, otherwise ordinary N; dormant aliases cannot override the active slot. Selected Face has no fetch.",
       "status": "source-verified",
@@ -81,10 +81,11 @@
       ],
       "consumers": [
         "EndfieldInput.hlsl",
-        "EndfieldHair.hlsl"
+        "EndfieldHair.hlsl",
+        "EndfieldNativePreGB.hlsl"
       ],
-      "notesZh": "使用 Default 保留对象源格式；通常为 Linear，但艾尔黛拉毛壳t20／不透明底层t16均为 BC7 sRGB 512²/10 mip，先作源 RGB 解码，A 不变。不可强制全槽 Linear。Unity NormalMap 或双通道重编码会破坏 HN.BA；源 BC5 隐式 A=1。",
-      "notesEn": "Use Default with each object's source format. Most normals are Linear, but Ardelia shell t20 and opaque base t16 are both BC7 sRGB512/10 mips: decode RGB as authored, retain alpha. Never force the whole slot Linear. Unity NormalMap/two-channel re-encoding destroys HN.BA; BC5 has implicit A=1.",
+      "notesZh": "使用 Default 保留对象源格式；通常为 Linear，但艾尔黛拉毛壳t20／不透明底层Forward t16／PreGB t1均为 BC7 sRGB 512²/10 mip，先作源 RGB 解码，A 不变。不可强制全槽 Linear。Unity NormalMap 或双通道重编码会破坏 HN.BA；源 BC5 隐式 A=1。",
+      "notesEn": "Use Default with each object's source format. Most normals are Linear, but Ardelia shell t20 and opaque base Forward t16 / PreGB t1 are both BC7 sRGB512/10 mips: decode RGB as authored, retain alpha. Never force the whole slot Linear. Unity NormalMap/two-channel re-encoding destroys HN.BA; BC5 has implicit A=1.",
       "scaleOffset": false,
       "shader": "HoShader/Endfield/URP/Character"
     },
@@ -546,17 +547,18 @@
       "colorSpace": "Source",
       "channelsZh": "R 与 _HairBrowMaskThreshold 比较，小于阈值裁剪，相等保留。GBA 不消费。Hair Forward 不读；PreGB 与部分 Outline 变体消费。",
       "channelsEn": "R below _HairBrowMaskThreshold discards; equality survives. GBA unused. Hair Forward has no fetch; PreGB and selected Outline variants consume it.",
-      "samplingZh": "PreGB：线性 Clamp／native SampleBias，由 _DRAW_UNDER_BROW 选择。已核不透明 Outline：线性 Repeat／native SampleBias。两者均共享 BaseMapST UV，无独立 ST。",
-      "samplingEn": "PreGB: linear Clamp/native SampleBias under _DRAW_UNDER_BROW. Audited opaque Outline: linear Repeat/native SampleBias. Both share BaseMapST UV with no independent ST.",
+      "samplingZh": "按变体保留：早期已核 PreGB draw49 为线性 Clamp；艾尔黛拉 Hair730 PreGB47 与 opaque Outline94 为线性 Repeat。均使用 native SampleBias、BaseMapST UV，无独立 ST。不能按 pass 名称统一采样器。",
+      "samplingEn": "Variant-specific: the earlier audited PreGB draw49 is linear Clamp; Ardelia Hair730 PreGB47 and opaque Outline94 are linear Repeat. All use native SampleBias and BaseMapST UV with no independent ST. Pass name alone does not select a sampler.",
       "status": "source-optional",
       "evidence": [
         "TechnicalAudit/01-SurfaceMaterials.md"
       ],
       "consumers": [
-        "EndfieldCharacterReceiver.hlsl"
+        "EndfieldCharacterReceiver.hlsl",
+        "EndfieldNativePreGB.hlsl"
       ],
-      "notesZh": "赛希 Hair 开启、阈值 .5，HairT 关键词关闭。当前仅 PreGB 片段接 Receiver；Outline 尚未接线。艾尔黛拉空槽／white 默认与实际 4² sRGB 描述符及双 hash 佐证为白图候选，无捕获 pixel/SHA；不可强制全槽 Linear。",
-      "notesEn": "Seraph Hair enables .5; HairT disables the keyword. Only PreGB is currently adapted to Receiver; Outline is pending. Ardelia null/white default plus actual4x4 sRGB descriptor and dual hashes corroborate a white candidate, not captured pixels/SHA. Never force the entire slot Linear.",
+      "notesZh": "赛希 Hair 开启、阈值 .5，HairT 关键词关闭。旧几何 Receiver 保留其 Clamp 适配；艾尔黛拉独立 native PreGB 使用已核 Repeat，Outline caller 尚待接线。艾尔黛拉空槽／white 默认与实际 4² sRGB 描述符及双 hash 佐证为白图候选，无捕获 pixel/SHA；不可强制全槽 Linear。",
+      "notesEn": "Seraph Hair enables .5; HairT disables the keyword. The legacy geometric receiver keeps its Clamp adapter; the independent Ardelia native PreGB uses audited Repeat, with the Outline caller still pending. Ardelia null/white default plus actual4x4 sRGB descriptor and dual hashes corroborate a white candidate, not captured pixels/SHA. Never force the entire slot Linear.",
       "scaleOffset": false,
       "shader": "HoShader/Endfield/URP/Character"
     },

@@ -361,7 +361,13 @@ half4 EndfieldFragment(EndfieldVaryings input, FRONT_FACE_TYPE facing : FRONT_FA
     s.albedo = base.rgb;
     if (EndfieldIsNativeSkin()) s.albedo = EndfieldNativeSkinEmotionAlbedo(s.uv,s.albedo);
     s.shadowLutAlbedo = s.albedo;
+    #if defined(_CHARACTER_FUR)
+    float sourceFurNormalZBeforeScale;
+    s.normal=EndfieldNormalWSWithFurInputs(input,s.uv,
+        IS_FRONT_VFACE(facing,1.0,2.0*_BackFaceNormalFlip-1.0),sourceFurNormalZBeforeScale);
+    #else
     s.normal = EndfieldNormalWS(input,s.uv,IS_FRONT_VFACE(facing,1.0,2.0*_BackFaceNormalFlip-1.0));
+    #endif
     if (_MaterialType > 3.5h && _MaterialType < 4.5h && _EyeNative > 0.5h)
     {
         s.normal = eyeLightingNormal;
@@ -385,7 +391,13 @@ half4 EndfieldFragment(EndfieldVaryings input, FRONT_FACE_TYPE facing : FRONT_FA
     s.reflectivity = lerp(_Reflectivity,packed.g,_UsePackedMap);
     s.ao = lerp(1.0h,lerp(1.0h,packed.b,_UsePackedMap),_OcclusionStrength);
     #if defined(_CHARACTER_FUR)
-    s.ao *= lerp(_FurAO, 1.0, input.uv1.x);
+    // Audited mapped Fur769 uses original tangent Z before BumpScale,
+    // not the density/noise map, normalized WS normal or packed AO.
+    // The selected source has no Packed-map AO and dormant terrain/snow blend.
+    if (_NormalEncoding > 0.5 && _UseBumpMap > 0.5 && _UsePackedMap < 0.5)
+        s.ao = EndfieldFurNormalOcclusion(sourceFurNormalZBeforeScale,_FurAO,input.uv1.x);
+    else
+        s.ao *= lerp(_FurAO,1.0,input.uv1.x);
     #endif
     if (EndfieldIsNativeSkin())
     {

@@ -80,9 +80,9 @@ HairT 使用自己的已经 directional-strengthened scene R/role G，不能读 
 
 ### HairBrow 选择性接收片段（SURF-042）
 
-固定槽 T24 `_HairBrowMask` 来自 Hair 的 `_DRAW_UNDER_BROW` PreGBuffer 分支，不是 Forward 漏用的颜色图。已定位的同 shader 族原 PreGB draw49 在 t2 上以 LinearClamp、原 SampleBias 采样 R，并执行 `discard(R−_HairBrowMaskThreshold<0)`；保留片段的 normal metadata.w 为 1。原 Hair/HairT Forward 的 exact-symbol PS 不声明或采样此图。赛希 Hair 原材质启用该关键词、阈值 .5；HairT 虽保存同图与阈值，但没有此关键词，不能因非空槽强开。
+固定槽 T24 `_HairBrowMask` 来自 Hair 的 `_DRAW_UNDER_BROW` PreGBuffer 分支，不是 Forward 漏用的颜色图。早期已定位的同 shader 族原 PreGB draw49 在 t2 上以 LinearClamp、原 SampleBias 采样 R，并执行 `discard(R−_HairBrowMaskThreshold<0)`；保留片段的 normal metadata.w 为 1。原 Hair/HairT Forward 的 exact-symbol PS 不声明或采样此图。赛希 Hair 原材质启用该关键词、阈值 .5；HairT 虽保存同图与阈值，但没有此关键词，不能因非空槽强开。
 
-`EndfieldCharacterReceiver.hlsl` 的 `EndfieldReceiverClip` 将这段选择性裁剪接入 Unity live receiver adapter，同时作用于 Receiver 身份/法线/深度与 Overlay 接收深度；采样保留原 UV、线性 Clamp 和 native mip bias，不增加 ST，也不改 Forward 颜色。Inspector 用独立紧凑折叠栏与一行遮罩/阈值维护原开关。此项为原 PreGB 选择性 mask 片段加 Unity 适配，尚不证明完整原 Stencil、五 RT 输出、原调度或赛希同帧 PreGB/图像一致，登记为 partial / source-optional。
+`EndfieldCharacterReceiver.hlsl` 的 `EndfieldReceiverClip` 将这段选择性裁剪接入 Unity live receiver adapter，同时作用于 Receiver 身份/法线/深度与 Overlay 接收深度；采样保留原 UV、线性 Clamp 和 native mip bias，不增加 ST，也不改 Forward 颜色。 这仅描述该旧适配：艾尔黛拉 Hair730 的实际 PreGB47 为 LinearRepeat，不能把 Clamp 推广到整个 PreGB 家族；独立 native PreGB 按其已核变体使用 Repeat。Inspector 用独立紧凑折叠栏与一行遮罩/阈值维护原开关。此项为原 PreGB 选择性 mask 片段加 Unity 适配，尚不证明完整原 Stencil、五 RT 输出、原调度或赛希同帧 PreGB/图像一致，登记为 partial / source-optional。
 
 本机证据：`Tests~/ZMD_URP/Research/NativeSceneInputProducerV1_20261115/prepared-v4/shaders/draw49-ps.hlsl` 保留原 PS 算术（只改资源别名）；该研究目录根部的 `actual-config-bindings-v2.json` 记录 `_HairBrowMask` 资源身份。赛希当前开关来自其 `unity_material_inputs.json` 原材质 DTO，而不是由上述旧女管帧推断。后续需在原机位动作下分别验证开启/关闭的接收覆盖、Overlay 合成及 HairT 不被误裁剪。
 
@@ -157,7 +157,7 @@ Forward的独立参考UV来自原指令GPU观测的flow，R取同GPU直接Linear
 CharacterOutline 是反向 hull、FOV/投影宽度、可选 smooth normal/宽度-Z mask、alpha clip 的普通材质 pass，无须新 Feature；它不等于原内部深度边线或所有屏幕描边。
 
 
-艾尔黛拉实物发布使用 `prepare_ardelia_fur_surface_inputs.py` 从三次抓帧的真实 CB1 binding 提取 byte66048/3328 窗口；三个SHA固定校验，并随原始资产保留。正式Importer再次核验窗口字节、源材质和贴图manifest，才激活Fur02的Fur/Dye/VFX，原始Packed虽已绑定但无关键词而休眠。`EndfieldArdeliaFurInputs` 将bias=-1与capture2绝对VFX时间390.3583984375发布到唯一两槽毛发SMR；选择固定相位便于重现，尚未恢复与动画的时间原点。Fur01继续作为不透明底层，不启用壳几何。其三帧draw86/84/86的原PS `a84606ad5ad04c1d`（native643/ref93、SHA `42749db70cefa084520d48d676491aede57d4bc98b785440229e7d0bb3f15f1d`）在t16读取相同sRGB法线，bias=-1、BumpScale=.54；22条decode/rawTBN/VFACE指令与壳层在180组原指令注入输入上相同。SourcePacked Cloth的表面法线现独立于native-light开关；UnityNormal编码0仍走原路径。唯一工程D3D11的360次生产normal函数读回、120次无Fur的真实Forward normal读回全部通过，最大误差1.19e-7；24次独立raw-interpolant探针验证非单位插值N/T，另有12组UnityNormal编码0旧路径对照。数据来自180组原指令fixture及真实恢复网格的N/T，贴图值注入为已解码RGBAFloat；不冒称原BC7过滤或完整原VS/蒙皮。报告 `opaque-fur-normal-gpu.json`。Inspector保留原格式说明，Normal Scale改为Float以容纳原始2.12而不被Range上限2约束。`_NativeIllumination=0` 的光照仍为URP预览适配，完整原光照、阴影/Outline及原帧精度继续开放；表面变体的发布不提升这些合同。
+艾尔黛拉实物发布使用 `prepare_ardelia_fur_surface_inputs.py` 从三次抓帧的真实 CB1 binding 提取 byte66048/3328 窗口；三个SHA固定校验，并随原始资产保留。正式Importer再次核验窗口字节、源材质和贴图manifest，才激活Fur02的Fur/Dye/VFX，原始Packed虽已绑定但无关键词而休眠。`EndfieldArdeliaFurInputs` 将bias=-1与capture2绝对VFX时间390.3583984375发布到唯一两槽毛发SMR；选择固定相位便于重现，尚未恢复与动画的时间原点。Fur01继续作为不透明底层，不启用壳几何。其三帧draw86/84/86的原PS `a84606ad5ad04c1d`（native643/ref93、SHA `42749db70cefa084520d48d676491aede57d4bc98b785440229e7d0bb3f15f1d`）在t16读取相同sRGB法线，bias=-1、BumpScale=.54；22条decode/rawTBN/VFACE指令与壳层在180组原指令注入输入上相同。SourcePacked Cloth的表面法线现独立于native-light开关；UnityNormal编码0仍走原路径。唯一工程D3D11的360次生产normal函数读回、120次无Fur的真实Forward normal读回全部通过，最大误差1.19e-7；24次独立raw-interpolant探针验证非单位插值N/T，另有12组UnityNormal编码0旧路径对照。数据来自180组原指令fixture及真实恢复网格的N/T，贴图值注入为已解码RGBAFloat；不冒称原BC7过滤或完整原VS/蒙皮。报告 `opaque-fur-normal-gpu.json`。Inspector保留原格式说明，Normal Scale改为Float以容纳原始2.12而不被Range上限2约束。这份早期表面检查使用 `_NativeIllumination=0` 的URP预览光照；当前保存材质已由下述capture2原生光照安装替代。旧表面结果本身不提升阴影／Outline或原帧合同。
 
 Body、Face、Hair 按材质家族选择对应的局部公式。Character 贴图槽以注册表为准，包括 Silk 可选槽 T23、HairBrow 接收槽 T24、Clear Coat 遮罩 T25、服装特效 T26–T27、毛皮薄壳 T28–T29 和染色图 T30。历史公式的研究证据保留在归档。
 
@@ -197,10 +197,39 @@ Role4直接读取本相机D16图集，raw ray、bias、offset／size和atlasInfo
 
 实际部署 `akekuri-native-outline-saved-scene-v2-gpu.log` 正常exit0，五个真实Core故障点均恢复旧状态（覆盖新资产保留但未注册），成功配置后25次渲染并保存原场景。三个视角的native描边开关分别改变2,217／4,467／5,824像素，真实OutlineMask开关改变3,541／14,007／18,908像素；各视角恢复和控件还原共6次HDR／alpha重复误差0。brightness／replacement Tint均有真实贡献，Tint不改变alpha；Overlay3／PreDepth1／IrisOverlay1／HairT+Outline2／bridge2、Role9／Spot16正确。实际Spot独立138draw通过，projection与逐tapUV误差0，最终visibility最大1.38e−6；Default／Ramp非零预乘的300次生产调用最大误差0。完整源图集像素、原动画／MRT／MV／draw98／Floor101仍未完成。
 
-下一条opaque材质normal输入由 `ardelia_outline_normal_producer_audit.py` 固定：源Hair PreGB native730/ref696实际读取HN.RG、BumpScale1、raw TBN、backface和再次normalize后XZY oct；normal目标含Hair1／Skin.4／Eye.7／Cloth0的A2类型值。当前Receiver的几何normal／统一非Hair类型不是这个产品，cameraNormals也不能因名称接近就替代。应保留已有消费者并为该源变体增加独立native材质normal attachment，同时核对source57合并链、背景／clear／环境遮挡和carrier查询；现在仍不放行艾尔黛拉opaque native Outline。
+独立 native PreGB 材质法线现由 `EndfieldNativePreGB`／`EndfieldNativePreGBPass` 和 `EndfieldArdeliaNativePreGB.Configure` 接线。旧 Receiver 继续提供其几何法线／身份／深度；新产品独立持有 R10G10B10A2 normal、R8 audited coverage、R32 selected depth 和 D32S8，coverage 不占用原 normal 的 BA。三帧源日志明确在首个Eye PreGB前清 Depth0／Stencil0；按40–49十次原索引／Cull／clip／stencil顺序绘制，不复制旧 Receiver 的DSV。缺少合格模式的片段只写无效normal／coverage0；不能回填几何normal或白图伪装源材质normal。当前仍不放行完整艾尔黛拉opaque native Outline。
+
+| 原 PreGB | 程序／模式 | 法线消费 | normal A literal → A2 |
+|---|---|---|---|
+| Iris40／Brow41 | e24a99a76178cdf5／2 | 无map，raw N几何分支 | .7 → 2/3 |
+| Body42 | 78015be8a27acd24／3 | t1 N.R×A／G | .4 → 1/3 |
+| Face43 | 69107d3c6860ba9a／2 | 无map，raw N几何分支 | .4 → 1/3 |
+| Cloth44–46 | 816908364e93e433／3 | t1 N.R×A／G | 0 |
+| Hair47 | 00cf31fc5c40c10d／1 | t1 split HN.RG | 1 |
+| Cloth48–49 | f3926abc95fa801a／3 | t1 N.R×A／G，Base alpha clip | 0 |
+
+几何分支首个normalize无floor；映射分支保留Z-before-XYscale、raw TBN及FLT_MIN floor，之后都乘facing、再次normalize并XZY oct。所有normal B为0。独立附属 `ardelia_pregb_other_normals_audit.py` 冻结十draw每项literal bits、物理CB窗口、target类型／开关、BaseST和实际原图GUID／payload。Eye／Face不读取默认法线图；源缺少UseSpec字段的事实保留，target0只是适配门。Fur01底层的PreGB t1是BC7 sRGB512²／10mip，不能跟其余BC5 Linear一起强制Linear；HN仍是BC7 Linear2048²／12mip。共享BaseST只应用一次，不读独立normal ST。
 
 
-持久化重开 `akekuri-native-outline-saved-reopen-gpu.log` 再通过25draw，直接使用保存后的native／layer／renderer／Overlay输入，不重配、不重存。三视角贡献和6次HDR／alpha恢复与首次部署完全一致，scene SHA保持f568650e…。下一条opaque法线链的copy已由 `ardelia_outline_copy_audit.py` 从manifest定向恢复单31,943字节bundle并匹配原PS369077d5c1ad162e／VS29650ea7d07a6c9a：srcPreGB MRT3→Blit57t0、Blit57o0→Outline94t13都是2560×1600 R10G10B10A2_UNORM／1mip／1sample；PointClamp／LOD0／RGBA原样，无swizzle或额外normal变换。viewport／scissor和clear仅有CPU指针，不能推断未导出数值。新attachment若同格式、同实际当前像素网格可直接消费，但覆盖／背景／当前无TAA与源非零jitter的适配仍须独立核对。
+持久化重开 `akekuri-native-outline-saved-reopen-gpu.log` 再通过25draw，直接使用保存后的native／layer／renderer／Overlay输入，不重配、不重存。三视角贡献和6次HDR／alpha恢复与首次部署完全一致，scene SHA保持f568650e…。下一条opaque法线链的copy已由 `ardelia_outline_copy_audit.py` 从manifest定向恢复单31,943字节bundle并匹配原PS369077d5c1ad162e／VS29650ea7d07a6c9a：srcPreGB MRT3→Blit57t0、Blit57o0→Outline94t13都是2560×1600 R10G10B10A2_UNORM／1mip／1sample；PointClamp／LOD0／RGBA原样，无swizzle或额外normal变换。viewport／scissor和normal颜色clear仅有CPU指针，不能推断未导出数值。独立深度日志另证三帧在首个Eye PreGB前显式ClearDepth0／Stencil0／Flags3，不能沿用此前DepthOnly的DSV内容。新attachment若同格式、同实际当前像素网格可直接消费，但覆盖／背景／当前无TAA与源非零jitter的适配仍须独立核对。
 
 
-下一阶段Hair PreGB算术候选已在唯一工程 `ardelia-hair-pregb-normal-kernel-gpu.log` 正常exit0：31组原指令夹具／186draw通过，float核最大误差2.39e−7，实际R10G10B10A2传输相对连续值最大.000488759（约半个10-bit码值，独立于float核阈值）。使用明确已解码HN RGBA和非单位插值N／T、正背面及BumpScale控制，保留两次normalize和源XZY oct。它只建立已知原程序的核与格式边界，不证明原BC7空间采样、实际当前camera attachment、Brow clip或完整opaque Outline；生产模块尚未放行该变体。
+Hair PreGB原算术候选已在唯一工程 `ardelia-hair-pregb-normal-kernel-gpu.log` 正常exit0：31组原指令夹具／186draw通过，float核最大误差2.39e−7，实际R10G10B10A2传输相对连续值最大.000488759（约半个10-bit码值，独立于float核阈值）。使用明确已解码HN RGBA和非单位插值N／T、正背面及BumpScale控制，保留两次normalize和源XZY oct。它只建立已知原程序的核与格式边界，不证明原BC7空间采样、实际当前camera attachment、Brow clip或完整opaque Outline；生产模块尚未放行该变体。
+
+源sampler另由 `native_surface_sampler_filter_audit.py` 独立核对十draw的13条native／reflection链，活跃Repeat均为static code1；stock Unity6000.3编译校准和唯一Viewer现存11项分数LOD／空间探针支持MinMagLinearMipPoint，而非trilinear。未取得游戏live D3D11_SAMPLER_DESC，不能把静态编译合同称为已抓到实时硬件descriptor。
+
+艾尔黛拉opaque Outline的源分支另由 `ardelia_outline_branch_audit.py` 固定：实际CP1.y=1、CP8.rgb=0，捕获分支可复用部分Main底层算术，但现Akekuri wrapper不能直接套用。它以material normal供光照，radial仅供资格，VS normal另供bias；shadow color先乘源亮度.55再用饱和度1.1，没有ShadowLUT采样。t5.RG在carrier像素读取，G不再乘方向强度；当前两盏活跃NPR3还要求opaque point-clamp depth gap gate，不能用透明view-width门代替。该消费者、source50–54后续深度和原环境背景仍待单独实现／验收。
+
+
+毛壳材质内部AO另有独立用途，不能把T02只归为normal方向。`fur_normal_occlusion_source_audit.py` 锁住原native769/ref198 PS6c2a09200fc882b9的t20解码及761–769：Z从R×A/G重建，经过原 `0x24e69595`（约1e−16）下限后、BumpScale前保留；`q=min(Z+Z,1)^2`，`AO=mad(layer,mad(-q,FurAO,1),q*FurAO)`。需保留两次MAD的原操作数，不能从已round的rootAO反减重写。三帧terrain/snow AO blend实读0，`.88` weather lift只作独立算术核，不冒称weather producer已还原。原decimal反汇编把tiny下限打印为0，早期文字据此误判；精确HEX与原指令fixtures一直是1e−16，以此为准。
+
+正式 `EndfieldFurNormalOcclusion.hlsl` 与Input复用同一次normal SampleBias，将Z旁路传到Surface AO切点；限定source-encoding／UseBump／no-Packed的已核mapped变体。秋栗no-map／Packed.B×scalar路径保持不变。原所有活跃Main／specular／IBL／Rim已消费s.ao，修复的是缺失的normal AO生成器。原图mip0的92432/262144 texels可使q<1，只是原图非平面的CPU范围证据；不能代替真实UV／mips／采样与画面贡献。
+
+`fur-normal-occlusion-production-gpu.json` 已通过219次Runtime纯核绘制：216原指令夹具＋3weather算术控制，最大误差9.71e−7，576次极端Z逐bits比较通过，288次tiny-positive AO的相对误差与ULP均0。`fur-normal-occlusion-forward-gpu.json` 另通过222次真正Character ForwardLit AO-debug绘制，最大3.11e−7；覆盖原216夹具的normal/scale/layer传递、3个no-map/Packed回归和3个native材质flag控制。后者未建立有效native灯光输入合同，证明surface合同独立，不是native最终RGB验证。原BC7／source bias／真实角色native-light可见消费由加载后场景报告另验。
+
+
+实际原Scene同次加载验收 `ardelia-material-normal-and-fur-ao-gpu.log` 的PreGB8draw与AO9draw均通过。十个normal源draw输出覆盖239,680像素，alpha类型直方图Cloth／Skin／Eye／Hair为120,838／26,391／2,452／89,999；Hair换flat HN改变89,834个packed normal，89,999个同深度几何重叠的RG码值最大差0，旧几何buffer重复完整相同。黑Brow使Hair覆盖0，回退出现的其它材质normal保留。所有HDR／alpha恢复差0。该coverage直方图按类型，不冒称每件材质各有可见像素。
+
+AO真实scene的native MPB为(1,2,1,0)：FurAO1／0改变28,806像素，原BC7 normal与flat Z1的AO-debug改变4,404像素；flat mapped AO1与no-map scalar AO1精确相同，warm／AO恢复／beauty恢复的HDR与alpha差均0。图与报告位于 `ArdeliaFurSource/NormalOcclusion`；当前机位和source profile不是原同帧图像一致证明。
+
+独立无状态改写部署后，`saved-deployment-source-audit.json` 已通过：原881个serialized对象保留，新增1个native组件，旧对象仅对应相机的component指针变化，0删除／0其它语义变化；10绑定／60材质标量与源模式逐项一致，保存scene SHA `9c2cda13f1c76a431913aa867a847b36992766ec0e121aac9eb591eda75ab4e0`。旧全组件JSON恢复路径已删除，Configure失败回滚只恢复typed subject／bindings／evidence／enabled。C#保存后观察器曾把既有fake-null与real-null比较为不同；独立YAML证明引用未变，比较器需按Unity null语义判断。这里是磁盘持久化检查，不冒称另一次保存重开GPU验收。

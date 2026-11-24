@@ -163,6 +163,12 @@ Shader "HoShader/Endfield/URP/Character"
         [NoScaleOffset] _OutlineMask("Outline Mask", 2D) = "white" {}
         [HideInInspector] _OutlineNative("Captured Native Outline", Float) = 0
         [HideInInspector] _PreZStencilRefOption("Source Eye Draw Over Hair", Float) = 36
+        [HideInInspector] _NativePreGBNormalMode("Verified Native PreGB Normal Variant", Float) = 0
+        [HideInInspector] _NativePreGBClipMode("Verified Native PreGB Clip Variant", Float) = 0
+        [HideInInspector] _NativePreGBStencilRef("Source PreGB Stencil Ref", Float) = 36
+        [HideInInspector] _NativePreGBStencilReadMask("Source PreGB Stencil Read Mask", Float) = 255
+        [HideInInspector] _NativePreGBStencilWriteMask("Source PreGB Stencil Write Mask", Float) = 255
+        [HideInInspector] _NativePreGBStencilComp("Source PreGB Stencil Compare", Float) = 8
         [HideInInspector] _OutlineTintEnable("Captured Outline Tint Replace", Float) = 0
         [HideInInspector][HDR] _OutlineTintColor("Captured Outline Tint", Color) = (0,0,0,0)
         [HDR] _OutlineColor("Outline Color Multiplier", Color) = (1,1,1,1)
@@ -305,6 +311,20 @@ Shader "HoShader/Endfield/URP/Character"
             #pragma vertex EndfieldVertex
             #pragma fragment EndfieldCharacterReceiverFragment
             #include "EndfieldCharacterReceiver.hlsl"
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "EndfieldNativePreGBNormal"
+            Tags { "LightMode"="EndfieldNativePreGBNormal" }
+            Cull [_Cull] ZWrite On ZTest LEqual Blend Off
+            Stencil { Ref [_NativePreGBStencilRef] ReadMask [_NativePreGBStencilReadMask] WriteMask [_NativePreGBStencilWriteMask] Comp [_NativePreGBStencilComp] Pass Replace Fail Keep ZFail Keep }
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma only_renderers d3d11
+            #pragma vertex EndfieldVertex
+            #pragma fragment EndfieldNativePreGBFragment
+            #include "EndfieldNativePreGB.hlsl"
             ENDHLSL
         }
         Pass

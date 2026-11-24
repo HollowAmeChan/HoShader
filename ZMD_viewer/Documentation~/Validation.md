@@ -151,16 +151,38 @@ Unity 检查须先保存并关闭唯一工程与 Player。
 
 首轮 `ardelia-fur-actual-scene-gpu.log` 的21次实际绘制因默认机位冷帧与重复帧不一致而失败，原报告保留为 `ArdeliaFurSource/actual-scene-fur-cold-initialization-failed.json`。差异主要在普通光照路径的丝袜材质，第二次submit起双腿稳定，两个Fur近景的HDR重复精确为0。尚未从这些证据确定唯一GI/reflection/SSAO初始化原因；后续把冷帧单独保留，并要求任何材质A/B前已有精确稳定的baseline，不降低重复阈值。
 
-复验 `ardelia-fur-actual-scene-stabilized-gpu.log` 已通过23次实际绘制：完整原始9520顶点／20层毛壳、8个活跃贴图消费者（9槽绑定）及独立bias/time均核对。前置稳定检查和三个视角最终repeat共4次，HDR最大差均为0。正面近景Fur／Dye／Noise／normal／VFX单项关闭分别改变35,252／34,673／85／31,607／2,142像素；侧面及默认机位各分支也都有非零变化。冷初始化本身仍改变13,114像素，单独记为初始化观察，不包装成已修复的运行时问题。当前仍为generic URP光照、固定捕获相位及预览机位，不宣称原光照/阴影/Outline/同帧像素通过。
+复验 `ardelia-fur-actual-scene-stabilized-gpu.log` 已通过23次实际绘制：完整原始9520顶点／20层毛壳、8个活跃贴图消费者（9槽绑定）及独立bias/time均核对。前置稳定检查和三个视角最终repeat共4次，HDR最大差均为0。正面近景Fur／Dye／Noise／normal／VFX单项关闭分别改变35,252／34,673／85／31,607／2,142像素；侧面及默认机位各分支也都有非零变化。冷初始化本身仍改变13,114像素，单独记为初始化观察，不包装成已修复的运行时问题。该早期表面报告使用generic URP光照；当前已由capture2 native光照替代，旧结果不据此升级为原帧通过。
 
 独立表面输入已通过 `actor-surface-inputs-gpu.log`：14次D3D11绘制、9项API断言与93项renderer/index MPB所有权及生命周期断言。明确验证角色采样bias不再依赖光照profile、相机Clear不覆盖角色、publisher禁用后恢复profile/camera/URP回退。合成mip哨兵和固定LOD控制仅验证传输与采样选择，不替代角色原纹理/原帧对照。
 
-## 后续 mapped PreGB normal 边界
+## 独立 native PreGB 材质法线
 
-`ardelia-hair-pregb-normal-kernel-gpu.log` / `ArdeliaFurSource/hair-pregb-normal-candidate-gpu.json`：31组／186draw，float最大2.39e−7，R10G10B10A2相对连续值最大.000488759；sourceCarrierProduced／materialNormalAttachmentProduced／wholeOpaqueOutlineReady仍为false。原PS的HN.RG、raw TBN、front/back、两次normalize和oct已建立独立算术依据，实际GBuffer producer与当前像素网格尚未接线。`ardelia-outline-copy-source-audit.json` 另锁源Blit为PointClamp／LOD0原样拷贝，相同2560×1600 R10G10B10A2资源指针链成立，viewport/clear数值未导出。
+源40–49十draw的顺序／索引／Cull／clip／stencil和Depth0／Stencil0初始clear已冻结；新产品独立于旧几何Receiver。normal模式为Hair RG、Eye／Face无map几何、Skin／Cloth R×A/G；normal BA保留源类型值，独立R8 coverage只表示已审材质normal。普通normal和HN的原格式／色彩空间保留，Fur01底层PreGB t1是sRGB，不能统一转Linear。
+
+`ardelia-native-pregb-all-normal-raw-gpu.log` 的前置微测已通过：Runtime Hair186draw／float最大2.39e−7，非Hair五PS570draw／最大1.20e−7；物理R10使用native4byte读回，packed RG最多一个10-bit码值，A2误差0。真实材质pass另有14组MRT／depth／stencil／clip控制通过（含显式null Brow的ShaderLab白默认及runtime输入快照），含源Base alpha bias−1拒绝与0保留。第一轮ReadPixels未证明packed格式，相关失败已归档；不通过提高容差掩盖。原Scene安装早期因未消费Eye Brow空槽的null／empty和JsonUtility将null class实例化为空对象而停下，均未保存；现在真实Unity材质／原图／CB检查先于Scene加载，10/10通过。R10的Sample查询false另造成一次门禁拒绝；实际RT→独立Load／Point误差0，writer已按Render用途检查，未换A2R布局。
+
+当前真实Scene附件验收另记 `ArdeliaFurSource/NativePreGB/scene-gpu.json`，不得用前述函数／合成网格代替。opaque Outline消费者、后续50–54深度／环境、原蒙皮与同帧最终像素仍独立开放。
+
+当前Ardelia native光照已有保存重开报告 `ArdeliaFurSource/actual-scene-native-lighting-gpu.json`：51draw／14个native材质、8灯和BC6H原cube通过控制；完整角色18件材质及全帧仍为false。早期generic表面结果不是当前材质状态。
+
+## 毛壳法线分层AO
+
+`fur-normal-occlusion-production-gpu.json`：219draw，最大9.71e−7；极端Z source-floored bits检查576次，tiny-positive AO检查288次且相对误差／ULP均0。精确原HEX floor为0x24e69595，不能将decimal打印0当零。`fur-normal-occlusion-forward-gpu.json`：222次实际ForwardLit AO debug输出，最大3.11e−7，包括no-map／Packed路径回归；不作为有效native灯光最终颜色验证。正式接线复用单次normal采样、传递原下限后／缩放前Z，限定已核mapped/no-Packed；weather producer仍不支持。
+
+真实已加载原Scene的可见消费另记 `ArdeliaFurSource/NormalOcclusion/scene-gpu.json`：同一次加载里检查原BC7法线AO与flat／no-map、原native beauty的FurAO控制及精确恢复，不新开工程或复制场景。
+
+## 本轮真实Scene与持久化边界
+
+`ardelia-material-normal-and-fur-ao-gpu.log` 正常exit0：PreGB8render与Fur AO9render均通过。normal覆盖239,680像素，Hair89,999；flat HN改变89,834个packed normal，在同深度几何对照中的RG码值最大差0；完整旧几何normal/depth重复相同。FurAO参数改变28,806个native-light像素，原BC7与flat normal的AO-debug改变4,404像素；flat／no-map、AO／beauty恢复差均0。
+
+随后独立保存审计发现，旧全组件EditorJsonUtility恢复把scene PPtr清零，旧 `viewerStateFullyRestored` 字段只代表JSON相等，不能作为保存正确证明。原场景已逐字节恢复到f568650e…，问题保存保留在TestResults，GPU断言位于该恢复之前。测试helper已去掉所有scene JSON往返和保存；`EndfieldNativePreGBDeploymentChecks` 仅在原Scene直接配置未激活的Ardelia，不切角色／移动相机／采样动作。其 `NativePreGB/scene-deployment.json` 与磁盘引用审计单独决定持久化是否通过。
+
+无状态改写部署的独立磁盘审计 `NativePreGB/saved-deployment-source-audit.json` 已PASS：881→882 serialized对象；仅新增1个native组件和旧camera的组件指针，0删除／0其它语义变更，10绑定与60材质标量正确，scene SHA9c2cda13…75ab4e0。known-broken保存文件另作负控被正确拒绝。C#保存后观察器的keyLight假空误报对应before／after ID均0，不能解释为非空引用丢失；磁盘所有旧引用的语义比较独立通过。没有另做保存重开GPU验证。
 
 ## 待办
 
 - 为伊冯接入已解包的 root-motion、Timeline、MC1 和 FinalIK 数据，再单独验收依赖这些运行时输入的动作。
 - 特效、IK / LookAt、表情、连续物理和后处理差异按角色登记。
 - 莱万汀、伊冯和黎风仍需做同机位、同姿态、同曝光的原帧像素对照。伊冯和莱万汀第 2 帧已有姿态和机位证据，最终颜色附件只保留描述符。伊冯 Cloth01 和 Cloth03 还需要匹配对应抓帧的源网格。
+
+本轮收尾：`reference-comparer.json` 的8个live/null/fake-null正反例通过；原始部署报告的假空误报保留，未事后改成通过。30个本轮临时staging文件移出Assets至TestResults；`native-material-normal-ao-clean-compile.log` 在唯一原工程D3D11／6000.3.15f1正常exit0，当前场景9c2cda13…的磁盘引用审计仍通过。没有新增工程副本。

@@ -95,6 +95,7 @@ CBUFFER_START(UnityPerMaterial)
     float _OutlineStrength, _OutlineWidth, _OutlineOffsetZ, _OutlineAverageNormal, _OutlineMaskEnable;
     float _OutlineColorBrightness, _OutlineColorSaturation, _OutlineNative, _OutlineTintEnable;
     float _LateHairOutlineNativeAlpha;
+    float _NativePreGBNormalMode, _NativePreGBClipMode;
     half _ExternalSelfShadow, _ExternalScreenRim, _ExternalHairShadow, _ExternalGI;
     half _AlphaClip, _Cutoff, _Cull, _Surface, _SrcBlend, _DstBlend, _ZWrite, _DebugMode;
     float _ForwardAlphaClip;
@@ -170,6 +171,7 @@ struct EndfieldVaryings
     UNITY_VERTEX_OUTPUT_STEREO
 };
 #include "EndfieldNativeNormalCore.hlsl"
+#include "EndfieldFurNormalOcclusion.hlsl"
 float3 EndfieldNormalTS(float2 uv)
 {
     half4 raw = SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, uv);
@@ -184,8 +186,10 @@ float3 EndfieldNormalTS(float2 uv)
     half2 xy = (raw.rg * 2.0h - 1.0h) * _BumpScale;
     return half3(xy, sqrt(saturate(1.0h - dot(xy, xy))));
 }
-half3 EndfieldNormalWS(EndfieldVaryings input, float2 uv, float sourceFrontBackFactor = 1.0)
+half3 EndfieldNormalWSWithFurInputs(EndfieldVaryings input, float2 uv, float sourceFrontBackFactor,
+    out float sourceFurNormalZBeforeScale)
 {
+    sourceFurNormalZBeforeScale=1.0;
     bool nativeSkin = (_MaterialType < 0.5
         || (_MaterialType > 1.5 && _MaterialType < 2.5));
     // Source-packed Cloth normals are a surface contract, independent of
@@ -210,6 +214,11 @@ half3 EndfieldNormalWS(EndfieldVaryings input, float2 uv, float sourceFrontBackF
     if (_NormalEncoding > 0.5 && (nativeSkin || nativeCloth || nativeFur))
     {
         float4 packed = ENDFIELD_SAMPLE_NATIVE_TEXTURE2D(_BumpMap, sampler_LinearRepeat, uv);
+        #if defined(_CHARACTER_FUR)
+        // Reuse this one original t20 sample. AO takes pre-scale Z after its original 1e-16 decode floor.
+        // The later WS-normal normalization floor is a separate operation.
+        sourceFurNormalZBeforeScale=EndfieldFurNormalZBeforeScale(packed);
+        #endif
         return EndfieldNativeNormalCoreMapped(input.normalWS, input.tangentWS,
             packed, _BumpScale, sourceFrontBackFactor);
     }
@@ -217,6 +226,11 @@ half3 EndfieldNormalWS(EndfieldVaryings input, float2 uv, float sourceFrontBackF
     half3 t = SafeNormalize(input.tangentWS.xyz);
     half3 b = cross(n, t) * input.tangentWS.w;
     return NormalizeNormalPerPixel(TransformTangentToWorld(EndfieldNormalTS(uv), half3x3(t,b,n)));
+}
+half3 EndfieldNormalWS(EndfieldVaryings input, float2 uv, float sourceFrontBackFactor = 1.0)
+{
+    float unusedFurZ;
+    return EndfieldNormalWSWithFurInputs(input,uv,sourceFrontBackFactor,unusedFurZ);
 }
 void EndfieldClipOverlayFromSurface()
 {
