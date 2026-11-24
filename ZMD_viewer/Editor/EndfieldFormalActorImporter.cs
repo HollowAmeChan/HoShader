@@ -185,7 +185,13 @@ namespace HoShader.ZMD.Viewer.Editor
             public string[] missingFeatureInputs = Array.Empty<string>();
         }
 
-        internal void ImportBatch(bool materialsOnly = false)
+        internal void ImportBatch(bool materialsOnly = false) => ImportCore(materialsOnly, exitEditor: true);
+
+        // Allows one original-scene install/refresh/validation session without
+        // reopening the project or terminating the caller between steps.
+        internal void ImportWithoutExit(bool materialsOnly = false) => ImportCore(materialsOnly, exitEditor: false);
+
+        void ImportCore(bool materialsOnly, bool exitEditor)
         {
             string reportPath = materialsOnly ? Path.ChangeExtension(ReportPath, ".materials.json") : ReportPath;
             var report = new Report
@@ -394,7 +400,7 @@ namespace HoShader.ZMD.Viewer.Editor
                 Directory.CreateDirectory(Path.GetDirectoryName(reportPath));
                 File.WriteAllText(reportPath, JsonUtility.ToJson(report, true));
                 Debug.Log(characterId + " formal import " + (report.passed ? "passed" : "failed") + " | " + reportPath);
-                if (Application.isBatchMode) EditorApplication.Exit(report.passed ? 0 : 1);
+                if (Application.isBatchMode && exitEditor) EditorApplication.Exit(report.passed ? 0 : 1);
             }
         }
 
@@ -426,7 +432,11 @@ namespace HoShader.ZMD.Viewer.Editor
         {
             bool capturedLifeng = characterId == "chr_0015_lifeng";
             bool capturedAkekuri = characterId == "chr_0019_karin";
-            bool retainNativeLighting = (useYvonneAliases || capturedLifeng || capturedAkekuri) && target.HasProperty("_NativeIllumination")
+            bool capturedArdelia = characterId == "chr_0025_ardelia"
+                && new[] { "HGRP/CharacterNPR", "HGRP/CharacterNPR_Skin", "HGRP/CharacterNPR_Hair", "HGRP/CharacterNPR_Eye" }.Contains(source.shader_name)
+                && EndfieldArdeliaCapturedLighting.HasCapturedMaterial(source.name)
+                && EndfieldArdeliaFurInputs.TryLoad(Root, out _);
+            bool retainNativeLighting = (useYvonneAliases || capturedLifeng || capturedAkekuri || capturedArdelia) && target.HasProperty("_NativeIllumination")
                 && target.GetFloat("_NativeIllumination") > .5f;
             bool retainDitheredCaster = useYvonneAliases && source.name == "M_actor_yvonne_cloth_03"
                 && target.HasProperty("_AtlasCasterDitherAlpha") && target.GetFloat("_AtlasCasterDitherAlpha") > .5f;
@@ -434,6 +444,12 @@ namespace HoShader.ZMD.Viewer.Editor
                 && target.HasProperty("_AtlasCasterDitherAlpha") && target.GetFloat("_AtlasCasterDitherAlpha") > .5f;
             bool retainAkekuriCutoutCaster = capturedAkekuri && source.name == "M_actor_karin_cloth_02"
                 && target.HasProperty("_AtlasCasterCutout") && target.GetFloat("_AtlasCasterCutout") > .5f;
+            bool retainArdeliaDitheredCaster = capturedArdelia
+                && (source.name == "M_actor_ardelia_cloth_05" || source.name == "M_actor_ardelia_fur_02")
+                && target.GetFloat("_AtlasCasterDitherAlpha") > .5f;
+            bool retainArdeliaCutoutCaster = capturedArdelia
+                && (source.name == "M_actor_ardelia_hair_02" || source.name == "M_actor_ardelia_cloth_02" || source.name == "M_actor_ardelia_cloth_03")
+                && target.GetFloat("_AtlasCasterCutout") > .5f;
             bool retainLifengCutout = capturedLifeng && target.HasProperty("_AtlasCasterCutout")
                 && target.GetFloat("_AtlasCasterCutout") > .5f;
             bool retainLifengOverlay = capturedLifeng && target.HasProperty("_OverlayNative")
@@ -454,8 +470,8 @@ namespace HoShader.ZMD.Viewer.Editor
             SetFloat(target, "_IsFace", type == 2 ? 1 : 0);
             SetFloat(target, "_IsSkin", type == 0 || type == 2 ? 1 : 0);
             SetFloat(target, "_NativeIllumination", retainNativeLighting && type < 5 ? 1 : 0);
-            SetFloat(target, "_AtlasCasterDitherAlpha", retainDitheredCaster || retainAkekuriDitheredCaster ? 1 : 0);
-            SetFloat(target, "_AtlasCasterCutout", retainLifengCutout || retainAkekuriCutoutCaster ? 1 : 0);
+            SetFloat(target, "_AtlasCasterDitherAlpha", retainDitheredCaster || retainAkekuriDitheredCaster || retainArdeliaDitheredCaster ? 1 : 0);
+            SetFloat(target, "_AtlasCasterCutout", retainLifengCutout || retainAkekuriCutoutCaster || retainArdeliaCutoutCaster ? 1 : 0);
             SetFloat(target, "_OverlayNative", 0);
             SetFloat(target, "_ReceiveShadows", type == 5 ? 0 : 1);
 

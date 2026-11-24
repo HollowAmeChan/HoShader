@@ -10,6 +10,8 @@ namespace HoShader.ZMD.Viewer.Editor
         [MenuItem("HoShader/Endfield Viewer/Refresh Ardelia materials")]
         public static void RefreshArdeliaMaterials() => ArdeliaImporter().ImportBatch(materialsOnly: true);
 
+        public static void RefreshArdeliaMaterialsWithoutExit() => ArdeliaImporter().ImportWithoutExit(materialsOnly: true);
+
         static EndfieldFormalActorImporter ArdeliaImporter() => new EndfieldFormalActorImporter(
             "Ardelia", "\u827E\u5C14\u9EDB\u62C9 / Ardelia", "chr_0025_ardelia", -9154211406247000246L,
             18, 1.7f, "SourceTextures");

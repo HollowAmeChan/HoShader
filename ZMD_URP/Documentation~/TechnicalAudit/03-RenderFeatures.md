@@ -9,7 +9,7 @@
 | PIPE-001 `CharacterReceiver` | 当前 Unity-skinned actor owner、geometric oct-normal/metadata、raw depth、DS；供 Overlay 与 role resolve | 单显示actor身份uint256，非捕获五actor registry；私有资源不替代URP GBuffer |
 | PIPE-010 `CharacterOverlay` | eye-white/iris/card 的原乘法、gray alpha、Stencil与PreDepth | 原 full-frame 调度尚未独立复原；当前私有DS及前景depth拒绝是显式集成 |
 | PIPE-020 `CharacterShadow` role | 当前caster→4096×2048 D16 role atlas→opaque Gather16/raw G、独立HairT RG、Fur原九比较tent直读 | 各消费者的过滤与强度合同分开；原捕获静态矩阵映射，非通用动态投影更新 |
-| PIPE-021 `CharacterShadow` punctual | 当前caster→6144×4096 D16 atlas，两1024²tile→5×5 tent/9 compare→稳定slice3/11 | 原bias/fade/strength；不恢复全部原灯/CSM/ASM/cloud producer |
+| PIPE-021 `CharacterShadow` punctual | 当前caster→6144×4096 D16 atlas，捕获的1024²tile→5×5 tent/9 compare→逐角色稳定slice | 原bias/fade/strength；不恢复全部原灯/CSM/ASM/cloud producer |
 | PIPE-022 `StageShadow` | 当前角色剪影→独立depth atlas→真实MenuFloor PCF | 单独 live directional floor adapter，不是原角色atlas或Receiver105等价 |
 | PIPE-030 `GroundContactOcclusion` | 10个活动骨胶囊→原69 Log-SH→105 AB非线性与CapsuleAoColor→地板 | 每胶囊fullscreen替原sphere hull/stencil；仅真实平面floor receiver |
 | PIPE-040 `TransparentDepth` | 正常透明颜色后补cloth02深度→DoF current raw depth | 三个post-depth pass适配，非原完整透明深度链；不改颜色/opacity |
@@ -131,3 +131,18 @@ finite / 当前相机检查；native2182 在 3.66666675 / 3.8 秒单材质关断
 每相机开始/结束清有效位与相机常量；screen资源不可跨camera/eye/slice或上帧复用。AO/DoF resize、profile或LUT变化后，旧whole-state等SRP end-context GPU marker完成再释放；one-pixel异步depth readback只作完成标志，不参与效果。请求失败保留并报告，不用固定几帧延迟碰运气。
 
 每个feature均看实际callback的CameraInstanceId/Frame/draw或dispatch数，再用固定pose开关A/B确认可见贡献。保存重开和Player必须独立检查。原Feature受控资源raw等价、正式当前帧A/B、整景同游戏视觉是三类证据，互不替代。
+
+
+## 艾尔黛拉 capture2 原始光照与投射输入
+
+`EndfieldArdeliaCapturedLighting` 使用025956 draw110自己的Globals/CP0–16、LightData、ShadowData、完整instance矩阵和8个实际bin内灯记录；不复用秋栗7灯。12个普通Surface SMR／14材质接入，独立源FX与两个Overlay renderer排除。9个源rootBone参考系按真实PPtr与C=diag(−1,1,−1)骨架共轭关联；Cloth01/05/renderer06的bind-derived rest与默认TRS有小旋转差，不据此校准动画。这三件Cloth关闭参考系，当前唯一相关auto-Rim消费者在CP8.rgb=0时提前退出；Silk/Clearcoat和其它Cloth主光不读该轴。CP11、灯顺序和scene→preview变换是冻结捕获输入，不宣称动态跟随、源cluster culling或所有动作原帧一致。
+
+角色投射审计逐IB匹配全部13个draw，投射VS不展开Fur。Cloth05/Fur02用原stochastic alpha，Hair02使用cutoff=.1、Cloth02/03使用.5，其余为空PS；alpha均为1，采样bias=-1。四个原shader家族的serialized ShadowCaster均为固定Cull Off、LEqual、ZWrite On、零raster bias，不能以材质_Cull代替。角色atlas4096×2048、role0的1024²tile、receiver bias和强度来自原ShadowData；这不证明原深度像素。
+
+Spot944的11次原绘制中，仅10个与艾尔黛拉当前角色索引匹配；另一个4043顶点/21303索引的实例尚未识别。它在三次展示状态里的位置和Role/Spot参与情况变化，Source BaseMap `1b47a43d`未匹配当前65图及resident子链，不认定为静态场景物、缓存或任何猜测角色。当前只安装10个已识别本角色Spot投射，明确不宣称完整原Spot图集。
+
+投射与接收矩阵分开保存：`SetCapturedPunctualContract`仍保留原96字节receiver record；`SetCapturedPunctualCasterProjection`可额外提供原VS四columns的64字节。Role反推与原VS相同；Spot从receiver record反推有1–3ULP误差，故艾尔黛拉直接使用原VS byte258816/64（SHA `a2042d3691ab356e29ca52096f434440519bbaca00f7a8dc24b29f47a3bc46dd`）。RenderGraph只将该独立投射输入交给caster；resolve继续读取原receiver矩阵、bias、tile。旧角色未提供独立矩阵时保持原两步反推。
+
+透明头发接收器为2个：Forward105的HairT01与111的Hair02。后者同时启用AlphaBlend和AlphaTest，但两个原PS均直接消费几何Role/CSM/ASM/Spot，无opaque ScreenSpaceShadowMask绑定；不能按名字把Hair02从该路由移除。
+
+源证据由 `ardelia_captured_lighting_audit.py` 和 `ardelia_shadow_caster_audit.py` 维护；原场景已保存配置并重导18/18材质、65原图；`ardelia-native-saved-scene-gpu.log` 重开通过51次实际绘制，Role13／actor Spot10／1盏shadow lamp／2透明Hair接收器、Role/Spot开关与毛壳黑白控制有效，6次稳定HDR/alpha复测差0。3个时刻42次骨骼参考系观察误差0，不能外推源动画精度。真实RenderGraph caster矩阵四像素读回与原VS×source-to-preview逆矩阵差0，receiver反推差1.5258789e−5；同一打开场景的秋栗旧fallback、Fur/Role/Rim/Overlay/early-depth回归通过。外部实例37、原始深度字节、完整BSDF和最终帧仍开放。

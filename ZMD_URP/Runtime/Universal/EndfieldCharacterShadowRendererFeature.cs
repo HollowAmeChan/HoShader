@@ -395,12 +395,11 @@ namespace HoShader.ZMDURP.Universal
                     {
                         var cmd=CommandBufferHelpers.GetNativeCommandBuffer(context.cmd);cmd.SetRenderTarget(d.depth);
                         cmd.ClearRenderTarget(RTClearFlags.Depth,Color.clear,1,0);cmd.SetGlobalDepthBias(0,0);
-                        var clipFromShadow=Matrix4x4.identity;clipFromShadow.m00=2;clipFromShadow.m03=-1;clipFromShadow.m11=-2;clipFromShadow.m13=1;
                         for(int i=0;i<d.frame.punctualLights.Length;i++)
                         {
                             var tile=d.frame.punctualContracts[i].tileMinMax;
                             cmd.SetViewport(new Rect(tile.x*6144,tile.y*4096,(tile.z-tile.x)*6144,(tile.w-tile.y)*4096));
-                            cmd.SetGlobalMatrix("_EndfieldCharacterAtlasGpuVP",clipFromShadow*d.frame.punctualMatrices[i]);
+                            cmd.SetGlobalMatrix("_EndfieldCharacterAtlasGpuVP",d.frame.punctualCasterGpuVPs[i]);
                             foreach(var draw in d.frame.punctualDraws)cmd.DrawRenderer(draw.renderer,draw.material,draw.submesh,draw.casterPass);
                         }
                         cmd.SetGlobalDepthBias(0,0);

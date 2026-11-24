@@ -78,6 +78,14 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
             if (Application.isBatchMode) EditorApplication.Exit(result);
         }
 
+        public static void RunInOpenedSceneBatch()
+        {
+            bool previous = useOpenedScene;
+            useOpenedScene = true;
+            try { RunBatch(); }
+            finally { useOpenedScene = previous; }
+        }
+
         public static void RunBatch()
         {
             bool oldAsync = ShaderUtil.allowAsyncCompilation;

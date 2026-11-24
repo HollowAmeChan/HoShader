@@ -30,6 +30,9 @@ namespace HoShader.ZMDURP.Universal
             public Matrix4x4 sourceWorldToShadow;
             public Vector4 biasAndFade, tileMinMax;
             public string evidence;
+            public bool hasCapturedCasterProjection;
+            public Matrix4x4 sourceCasterWorldToClip;
+            public string casterProjectionEvidence;
         }
         [SerializeField] CapturedPunctualContract[] capturedPunctualContracts=Array.Empty<CapturedPunctualContract>();
         [Tooltip("Renderers absent only from the captured role atlas caster set.")]
@@ -51,6 +54,28 @@ namespace HoShader.ZMDURP.Universal
                 biasAndFade=Row(values,4),tileMinMax=Row(values,5),evidence=evidence};
             var list=new List<CapturedPunctualContract>(capturedPunctualContracts??Array.Empty<CapturedPunctualContract>());
             list.RemoveAll(x=>x!=null&&x.visibilitySlice==stableSlice);list.Add(item);capturedPunctualContracts=list.ToArray();
+        }
+
+        /// <summary>Original caster VS columns, independent of the receiver record's rounded UV projection.</summary>
+        public void SetCapturedPunctualCasterProjection(int stableSlice, byte[] exact64Columns, string evidence)
+        {
+            if (exact64Columns == null || exact64Columns.Length != 64 || string.IsNullOrWhiteSpace(evidence))
+                throw new ArgumentException("Supply the exact four original caster matrix columns and provenance.");
+            CapturedPunctualContract contract = null;
+            foreach (var item in capturedPunctualContracts ?? Array.Empty<CapturedPunctualContract>())
+                if (item != null && item.visibilitySlice == stableSlice) contract = item;
+            if (contract == null) throw new ArgumentException("Install this stable slice's original receiver record first.");
+            Matrix4x4 matrix = Matrix4x4.zero;
+            for (int index = 0; index < 16; index++)
+            {
+                float value = BitConverter.ToSingle(exact64Columns, index * 4);
+                if (!float.IsFinite(value)) throw new ArgumentException("Captured caster projection must be finite.");
+                matrix[index] = value;
+            }
+            if (Mathf.Abs(matrix.determinant) < 1e-12f) throw new ArgumentException("Captured caster projection must be nonsingular.");
+            contract.hasCapturedCasterProjection = true;
+            contract.sourceCasterWorldToClip = matrix;
+            contract.casterProjectionEvidence = evidence;
         }
 
         public int LastExecutedCameraInstanceId { get; internal set; }
@@ -101,6 +126,7 @@ namespace HoShader.ZMDURP.Universal
             public EndfieldPunctualPublisher.ShadowLight[] punctualLights;
             public CapturedPunctualContract[] punctualContracts;
             public Matrix4x4[] punctualMatrices;
+            public Matrix4x4[] punctualCasterGpuVPs;
         }
 
         internal bool TryBuild(Camera camera, int width, int height, Matrix4x4 gpuProjection,
@@ -171,6 +197,7 @@ namespace HoShader.ZMDURP.Universal
             clipFromShadow.m11=-2; clipFromShadow.m13=1;
             var lights = Array.Empty<EndfieldPunctualPublisher.ShadowLight>();
             var contracts=new List<CapturedPunctualContract>();var spotMatrices=new List<Matrix4x4>();
+            var spotCasterMatrices=new List<Matrix4x4>();
             // The disabled cast policy still needs the same source lamps and
             // valid current-camera white visibility, rather than skipping Rim.
             {
@@ -187,7 +214,18 @@ namespace HoShader.ZMDURP.Universal
                         if(entry!=null&&entry.visibilitySlice==light.slice)contract=entry;
                     if(contract==null||string.IsNullOrWhiteSpace(contract.evidence))
                     {reason="Missing original punctual matrix/bias/tile record for stable source slice "+light.slice;return false;}
-                    contracts.Add(contract);spotMatrices.Add(contract.sourceWorldToShadow*capturedSourceToWorld.inverse);
+                    Matrix4x4 receiverMatrix = contract.sourceWorldToShadow * capturedSourceToWorld.inverse;
+                    Matrix4x4 casterMatrix = clipFromShadow * receiverMatrix;
+                    if (contract.hasCapturedCasterProjection)
+                    {
+                        if (string.IsNullOrWhiteSpace(contract.casterProjectionEvidence))
+                        { reason = "Missing source caster projection provenance for stable slice " + light.slice; return false; }
+                        for (int element = 0; element < 16; element++)
+                            if (!float.IsFinite(contract.sourceCasterWorldToClip[element]))
+                            { reason = "Nonfinite source caster projection for stable slice " + light.slice; return false; }
+                        casterMatrix = contract.sourceCasterWorldToClip * capturedSourceToWorld.inverse;
+                    }
+                    contracts.Add(contract);spotMatrices.Add(receiverMatrix);spotCasterMatrices.Add(casterMatrix);
                 }
             }
             var punctualExcluded=new HashSet<Renderer>(punctualExcludedCasters??Array.Empty<Renderer>());
@@ -200,7 +238,8 @@ namespace HoShader.ZMDURP.Universal
                 roleAtlasInfo=atlasInfo,roleAtlasWidth=atlasWidth,roleAtlasHeight=atlasHeight,
                 roleViewport=new Rect(tile.x*atlasWidth,tile.y*atlasHeight,tile.z*atlasWidth,tile.w*atlasHeight),
                 strength=shadow[34*4], transformConstants=transform,globalConstants=global,shadowConstants=shadow,punctualLights=lights,
-                punctualDraws=spotDraws.ToArray(),punctualContracts=contracts.ToArray(),punctualMatrices=spotMatrices.ToArray()};
+                punctualDraws=spotDraws.ToArray(),punctualContracts=contracts.ToArray(),punctualMatrices=spotMatrices.ToArray(),
+                punctualCasterGpuVPs=spotCasterMatrices.ToArray()};
             reason=null; return true;
         }
 
