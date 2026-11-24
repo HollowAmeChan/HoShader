@@ -173,6 +173,7 @@ namespace HoShader.ZMD.Viewer.Editor
             public string[] optionalMotionBindingPaths = Array.Empty<string>();
             public string[] materialBindings = Array.Empty<string>();
             public string[] mappedTextureSlots = Array.Empty<string>();
+            public string[] inactiveTextureSlots = Array.Empty<string>();
             public string[] unsupportedTextureSlots = Array.Empty<string>();
             public string[] missingTextureFiles = Array.Empty<string>();
             public string[] mappedTextureTransforms = Array.Empty<string>();
@@ -476,9 +477,20 @@ namespace HoShader.ZMD.Viewer.Editor
             SetFloat(target, "_ReceiveShadows", type == 5 ? 0 : 1);
 
             var mapped = new List<string>(report.mappedTextureSlots ?? Array.Empty<string>());
+            var inactive = new List<string>(report.inactiveTextureSlots ?? Array.Empty<string>());
             var unsupported = new List<string>(report.unsupportedTextureSlots ?? Array.Empty<string>());
             var missing = new List<string>(report.missingTextureFiles ?? Array.Empty<string>());
             var mappedTransforms = new List<string>(report.mappedTextureTransforms ?? Array.Empty<string>());
+            // Original Hair variants bind either ordinary N or split HN at
+            // the same GPU resource register. Authored dormant slots remain
+            // in the source material; their JSON order must not select it.
+            bool sourceHair = source.shader_name == "HGRP/CharacterNPR_Hair";
+            bool splitHairNormal = source.valid_keywords != null
+                ? source.valid_keywords.Any(keyword => string.Equals(keyword, "_SPECULAR_NORMALMAP", StringComparison.OrdinalIgnoreCase))
+                : (source.floats ?? Array.Empty<ScalarInput>()).Any(value => value != null && value.name == "_UseSpecBumpMap" && value.value > .5f);
+            string activeHairNormalSlot = splitHairNormal ? "_SplitNormalMap" : "_BumpMap";
+            bool InactiveHairNormal(TextureSlot slot) => sourceHair && slot != null
+                && (slot.slot == "_BumpMap" || slot.slot == "_SplitNormalMap") && slot.slot != activeHairNormalSlot;
             // A material can carry both a real source slot and an empty alias
             // with a built-in default (for example _BaseMap plus _MainTex).
             // Resolve explicit source assets first so defaults never overwrite
@@ -486,7 +498,7 @@ namespace HoShader.ZMD.Viewer.Editor
             var explicitDestinations = new HashSet<string>(StringComparer.Ordinal);
             foreach (var candidate in source.texture_slots ?? Array.Empty<TextureSlot>())
             {
-                if (candidate == null || string.IsNullOrWhiteSpace(candidate.texture_name)) continue;
+                if (candidate == null || InactiveHairNormal(candidate) || string.IsNullOrWhiteSpace(candidate.texture_name)) continue;
                 string candidateDestination = DestinationForSlot(candidate.slot);
                 if (candidateDestination != null) explicitDestinations.Add(candidateDestination);
             }
@@ -502,6 +514,12 @@ namespace HoShader.ZMD.Viewer.Editor
             foreach (var slot in source.texture_slots ?? Array.Empty<TextureSlot>())
             {
                 if (slot == null) continue;
+                if (InactiveHairNormal(slot))
+                {
+                    inactive.Add(source.name + ":" + slot.slot + "=" + (slot.texture_name ?? "<default>")
+                        + "; inactive source Hair normal variant, selected " + activeHairNormalSlot);
+                    continue;
+                }
                 string destination = DestinationForSlot(slot.slot);
                 if (string.IsNullOrWhiteSpace(slot.texture_name))
                 {
@@ -535,6 +553,7 @@ namespace HoShader.ZMD.Viewer.Editor
                 mapped.Add(entry + " -> " + destination);
             }
             report.mappedTextureSlots = mapped.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+            report.inactiveTextureSlots = inactive.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
             report.unsupportedTextureSlots = unsupported.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
             report.missingTextureFiles = missing.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
             report.mappedTextureTransforms = mappedTransforms.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();

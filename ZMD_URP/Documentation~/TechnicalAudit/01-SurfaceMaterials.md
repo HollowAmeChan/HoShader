@@ -74,6 +74,10 @@ HairT 使用自己的已经 directional-strengthened scene R/role G，不能读 
 
 证据：[HairCoreNativeAudit](../Archive/2026-11/HairCoreNativeAudit.md)、[WholeHairDxbcParityAudit](../Archive/2026-11/WholeHairDxbcParityAudit.md)、[WholeHairTDxbcParityAudit](../Archive/2026-11/WholeHairTDxbcParityAudit.md)、[HairTShadowInputsAudit](../Archive/2026-11/HairTShadowInputsAudit.md)。已知 dry 程序没有独立 height-darkening 证据，不能补自创高度渐变并称原生。原完整 pre-depth/眉眼穿发、所有材质 variant 和原 GPU palette 仍未整体复现。
 
+艾尔黛拉普通N／双法线HN变体另有 `hair_normal_variant_source_audit.py`：三捕获×Hair01/HairT/Hair02共9个实际绑定，原PS/VS、CB窗、sampler、每级mip SHA和源顶层创建CRC均核对。Hair02 draw111（PS `a413674795cbc539`、native228/ref51）在关闭 `_SPECULAR_NORMALMAP` 时读 `_BumpMap=T_actor_ardelia_hair_01_N`，BC5 Linear2048²/12mip，CRC `02feab47`；RA解码中A硬件为1，所以保留现有RG diffuse核即可，spec复用已翻面的diffuse。Hair01/HairT启用该关键词，使用BC7 Linear同尺寸/级数的 `_SplitNormalMap=...HN`，CRC `7e20b792`，RG/BA分别为diffuse/spec，spec不随背面翻转。三者均共用BaseMapST后的UV和bias−1，不读独立Bump/Split ST。
+
+原材质同时保存两个槽；Importer现在按源编译关键词选择，休眠项单列为 `inactiveTextureSlots`，不再由JSON后序覆盖。22个已保存Hair材质中只发现Hair02实际错绑异图；Wulfa的双槽同指一张BC5，不误报为错误。原工程 `hair-normal-selection-micro-v2-gpu.log` 通过9个真实ApplyMaterial场景（含正反槽序、两个scalar/keyword冲突和no-map政策控制）与90次正式HairSetup采样cutpoint绘制；真实原BC5/BC7全链payload SHA核对，独立期望纹理/偏差采样差0，法线最大差1.19e−7，脏独立normalST差0。此处未恢复或证明Hair02的原始no-map程序、完整Forward或最终帧，随后 `hair-normal-selection-saved-scene-gpu.log` 正式重导18/65并从唯一保存场景验证10次Forward：N对旧错误HN的全身/头部近景分别变化91/413像素，最大HDR差.0991211/.0698242，恢复HDR/alpha差0；Role13/Spot10/1灯/2透明Hair保持，scene文件SHA未变，同场景秋栗回归通过。
+
 ### HairBrow 选择性接收片段（SURF-042）
 
 固定槽 T24 `_HairBrowMask` 来自 Hair 的 `_DRAW_UNDER_BROW` PreGBuffer 分支，不是 Forward 漏用的颜色图。已定位的同 shader 族原 PreGB draw49 在 t2 上以 LinearClamp、原 SampleBias 采样 R，并执行 `discard(R−_HairBrowMaskThreshold<0)`；保留片段的 normal metadata.w 为 1。原 Hair/HairT Forward 的 exact-symbol PS 不声明或采样此图。赛希 Hair 原材质启用该关键词、阈值 .5；HairT 虽保存同图与阈值，但没有此关键词，不能因非空槽强开。
@@ -167,4 +171,12 @@ Body、Face、Hair 按材质家族选择对应的局部公式。Character 贴图
 
 描边相机源输入由 `outline_camera_source_audit.py` 独立复现：秋栗draw100的P.m11为−3.171594858，carrier/法线投影使用不含off-axis jitter的VP，最后一次施加(−2,+2)×w×jitterUV。去off-axis后矩阵最大差2.38e−7；直接使用带jitter的P会差2.93e−4。宽度输入为(width,height,1/width,1/height)，不是Unity `_ScreenParams.zw`。生产接线仍须在真实camera draw观察GPU矩阵；33组算术夹具的正Pyy边界不能证明Player路径可直接使用正Pyy，也不能对已jitter的VP重复补偿。
 
-原生光照实物验证 `ardelia-native-saved-scene-gpu.log` 已从保存场景重开通过：3视角合计51draw，CP主光/cube/8灯RGB归零、Fur/Dye/Noise/normal/VFX、Role/Spot和毛壳黑白阴影均有非零贡献；正面毛壳五项分别35,580／34,797／121／35,040／2,619像素。6次稳定HDR/alpha repeat最大差0；本次native条件3次冷提交也差0，不外推此前generic丝袜首帧问题。3个时刻42次参考系观察误差0，只验输入随既有骨架发布；原蒙皮/动作仍独立。Role13／actor Spot10／2透明Hair接收器、独立caster投影GPU误差0与旧秋栗回归均通过。外部Spot37、完整Outline/Overlay、动态cluster和原帧精度仍未完成；另已定位Hair02休眠HN覆盖普通N的源槽选择缺口，不能把14个native标志当成14件材质全部精确。
+原生光照实物验证 `ardelia-native-saved-scene-gpu.log` 已从保存场景重开通过：3视角合计51draw，CP主光/cube/8灯RGB归零、Fur/Dye/Noise/normal/VFX、Role/Spot和毛壳黑白阴影均有非零贡献；正面毛壳五项分别35,580／34,797／121／35,040／2,619像素。6次稳定HDR/alpha repeat最大差0；本次native条件3次冷提交也差0，不外推此前generic丝袜首帧问题。3个时刻42次参考系观察误差0，只验输入随既有骨架发布；原蒙皮/动作仍独立。Role13／actor Spot10／2透明Hair接收器、独立caster投影GPU误差0与旧秋栗回归均通过。外部Spot37、完整Outline/Overlay、动态cluster和原帧精度仍未完成；Hair02休眠HN覆盖普通N的源槽选择已另行修复并通过上述实际Forward控制，仍不能把14个native标志当成14件材质全部精确。
+
+`hair_ordinary_normal_format_audit.py` 补查22个inline-keyword和伊冯2个实际keyword-fallback材质，当前24个Hair中，普通N仅3材质/2图，均BC5 Linear2048²/12mip；原payload、逐mip SHA与实际asset typelessdata一致，mipsStripped=0。这只支持当前A=1的RA→RG等价；未来BC7/RGBA普通N仍须恢复R*A，不能泛化当前核。
+
+两件Fur的 `ardelia_fur_material_transport_audit.py` 另核6个真实CB6窗及20个源开关，未发现新离线候选不一致。Fur02非白BaseColor的author(.392,.36615384,.35323074)对应CB(.1273304075,.1103702262,.1024159938)，符合target普通Color惯例，不再手动linear。FurColor为白且ColorEnable0，无法判别非白上传；VFX两字段沿用先前限定HDR修复。未映射的VFXScreenUVUseDepth1在MainUVSet0时休眠，BaseMapUVSpeed为零。这里只做源值/已保存值和flags审核，没有新增target GPU颜色证据。
+
+原秋栗相机的 `outline-camera-inputs-gpu.json` 通过opaque前／transparent后两个实际draw的输入读取：Pyy=−5.10415411匹配同cameraData的GL(true)，VP=P×V及零depth-offset误差0，screen倒数误差5.22e−8；当前没有有效TAA jitter。history global在本次与独立no-jitter矩阵数值相符，不能泛化其ownership。测试临时feature不保存、不改rendererData，尚未执行候选几何/PS或真实mask，也未证明Player或非零jitter路径。
+
+`outline_material_inputs_audit.py` 固定秋栗三帧draw100的真实Hair透明Outline native523/ref453（共享VS不能用来选择opaque PS）：Mask为BC7 Linear512²/10mip，原／当前压缩全链一致，top＋descriptor CRC为5e39ccc8；VS t1/s0显式LOD0，共用BaseMapST后的UV，R为宽度、G为深度、BA不消费。三帧VSb3与PSb6均57088/512、相同SHA；相对208/212/216/220/224/236/240字节依次为Width.5／Offset0／Brightness.35／Sat1.2／Average1／TintEnable0／TintRGBA0。Tint为非零时替换pre-light RGB，当前映射乘数无法表达该变体；选中两件Tint均0，不能把启用变体说成已GPU恢复。原CB没有OutlineStrength，authoring/pass开关不等价于源width或alpha。秋栗HairT当前原生Outline alpha入口未接通，原PS应按SurfaceType1以SampleBias(−1)得到sat(2×Base.a×BaseColor.a)。艾尔黛拉draw94另有Outline专用BrowMask R／Repeat／SampleBias(−1)阈值裁剪，当前未实现；源slot空、捕获仅4²sRGB描述符而无pixel，不能猜默认白色或无影响。此审计明确wholeOutlineReady=false，仍待几何／PS／调度逐段恢复。

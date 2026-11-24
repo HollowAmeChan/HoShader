@@ -66,16 +66,17 @@
         "_SplitNormalMap"
       ],
       "colorSpace": "Source",
-      "channelsZh": "身体/服装 XY=(R×A,G)×2−1，先重建 Z 再缩放 XY。头发 RG 为漫反射 XY，BA 为高光 XY；四通道全部保留。",
-      "channelsEn": "Body/Cloth XY=(R×A,G)×2−1; reconstruct Z before scaling XY. Hair RG: diffuse XY; BA: specular XY; retain all four channels.",
-      "samplingZh": "SourcePacked表面独立于光照profile解码；线性 Repeat + 捕获 SampleBias。所选面部变体不采样法线图。",
-      "samplingEn": "SourcePacked surface decode is independent of the illumination profile; linear repeat + captured SampleBias. Source face variant has no normal fetch.",
+      "channelsZh": "身体/服装 XY=(R×A,G)×2−1，先重建 Z 再缩放 XY。头发普通 N 用 RG；双法线 HN 的 RG 为漫反射、BA 为高光 XY。",
+      "channelsEn": "Body/Cloth XY=(R×A,G)×2−1; reconstruct Z before XY scaling. Ordinary Hair N uses RG; split HN uses RG diffuse and BA specular XY.",
+      "samplingZh": "线性 Repeat + 捕获 SampleBias；共用 BaseMapST UV，不读独立 Normal ST。源高光法线关键词选 HN，否则选普通 N，休眠槽不得覆盖活跃槽。所选面部不采样法线。",
+      "samplingEn": "Linear Repeat + captured SampleBias on shared BaseMapST UV; independent normal ST is unused. Source spec-normal keyword selects HN, otherwise ordinary N; dormant aliases cannot override the active slot. Selected Face has no fetch.",
       "status": "source-verified",
       "evidence": [
         "Archive/2026-11/SurfaceChannelCoverage.md",
         "Archive/2026-11/NativeNormalAudit.md",
         "Archive/2026-11/HairCoreNativeAudit.md",
-        "Archive/2026-11/NativeSurfaceMipBiasContract.md"
+        "Archive/2026-11/NativeSurfaceMipBiasContract.md",
+        "TechnicalAudit/01-SurfaceMaterials.md"
       ],
       "consumers": [
         "EndfieldInput.hlsl",
@@ -1007,8 +1008,14 @@
       "mipCount": 12,
       "sRGB": true,
       "payloadSha256": "F2FAF778A2E800456B9E0BA814FF6BF7B1D2D2C3D58D45960E998E8BCAADBAC8",
-      "originalSlots": ["_BaseMap", "_FurDyeMap"],
-      "originalMaterials": ["M_actor_ardelia_fur_01", "M_actor_ardelia_fur_02"]
+      "originalSlots": [
+        "_BaseMap",
+        "_FurDyeMap"
+      ],
+      "originalMaterials": [
+        "M_actor_ardelia_fur_01",
+        "M_actor_ardelia_fur_02"
+      ]
     },
     {
       "sourceBuild": "20261016_66da2b09",
@@ -1019,8 +1026,13 @@
       "mipCount": 8,
       "sRGB": false,
       "payloadSha256": "9EAB6076C307B4F2480715C77BBD600838B52BDE7DFD4D1F1FDD5EF92C822790",
-      "originalSlots": ["_FurMap"],
-      "originalMaterials": ["M_actor_karin_fur_01", "M_actor_karin_fur_02"]
+      "originalSlots": [
+        "_FurMap"
+      ],
+      "originalMaterials": [
+        "M_actor_karin_fur_01",
+        "M_actor_karin_fur_02"
+      ]
     },
     {
       "sourceBuild": "20261016_66da2b09",
@@ -1031,8 +1043,13 @@
       "mipCount": 10,
       "sRGB": false,
       "payloadSha256": "A2C52A3882D4C0D8D6206B092CDEE24C9FE93C9D102634535593B7F18977E180",
-      "originalSlots": ["_FurDirMap"],
-      "originalMaterials": ["M_actor_karin_fur_01", "M_actor_karin_fur_02"]
+      "originalSlots": [
+        "_FurDirMap"
+      ],
+      "originalMaterials": [
+        "M_actor_karin_fur_01",
+        "M_actor_karin_fur_02"
+      ]
     },
     {
       "sourceBuild": "20261016_66da2b09",
@@ -13261,6 +13278,40 @@
       ],
       "consumerSlots": [
         "E01"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_actor_ardelia_hair_01_N",
+      "format": "BC5",
+      "width": 2048,
+      "height": 2048,
+      "mipCount": 12,
+      "sRGB": false,
+      "payloadSha256": "21D674E3B738950D49B327F98863CB402BE72801FA0AF225FB70F0F208AE4F1E",
+      "originalSlots": [
+        "_BumpMap"
+      ],
+      "originalMaterials": [
+        "M_actor_ardelia_hair_02"
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_actor_ardelia_hair_01_HN",
+      "format": "BC7",
+      "width": 2048,
+      "height": 2048,
+      "mipCount": 12,
+      "sRGB": false,
+      "payloadSha256": "28E930DF8F69F23655C922309E47A4B9107B31AF923AE0A5A6211C5F90C9F849",
+      "originalSlots": [
+        "_SplitNormalMap"
+      ],
+      "originalMaterials": [
+        "M_actor_ardelia_hair_01",
+        "M_actor_ardelia_hair_02",
+        "M_actor_ardelia_hairt_01"
       ]
     }
   ],
