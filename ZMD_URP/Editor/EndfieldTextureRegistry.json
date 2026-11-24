@@ -480,20 +480,21 @@
         "_OutlineMask"
       ],
       "colorSpace": "Linear",
-      "channelsZh": "当前 Outline 实现 R 为宽度遮罩，G 为深度偏移乘数；该实现不消费 BA。",
-      "channelsEn": "R: width mask; G: depth offset multiplier in current Outline implementation; BA not consumed there.",
-      "samplingZh": "当前 Outline 顶点 Pass 固定 LOD0，与选中 Forward 验收分开。",
-      "samplingEn": "Current Outline vertex pass: explicit LOD0; separate from selected Forward parity.",
+      "channelsZh": "源 VS：R 为扩边宽度遮罩，G 为深度偏移乘数；BA 不消费。",
+      "channelsEn": "Source VS R: expanded width; G: depth-offset multiplier; BA unused.",
+      "samplingZh": "共享 BaseMapST 后的 UV，显式 LOD0、线性 Repeat；独立 OutlineMask ST 不参与。",
+      "samplingEn": "Shared BaseMapST UV, explicit LOD0, linear Repeat; independent OutlineMask ST is unused.",
       "status": "source-optional",
       "evidence": [
         "Archive/2026-11/SurfaceChannelCoverage.md",
-        "FeatureIntegration.md"
+        "FeatureIntegration.md",
+        "TechnicalAudit/01-SurfaceMaterials.md"
       ],
       "consumers": [
         "EndfieldOutline.hlsl"
       ],
-      "notesZh": "完整源 Outline Pass 仍是独立审核边界，Forward 纹理槽覆盖不是 Outline 验证。",
-      "notesEn": "The full source Outline pass remains a separate audit boundary; a Forward slot-coverage count is not Outline validation.",
+      "notesZh": "秋栗三帧与艾尔黛拉已核源／当前 BC7 Linear 512²/10 mip 全字节；四比较阴影、原生颜色、透明度与调度另验，不能用 Forward 覆盖率代替完整 Outline 验收。",
+      "notesEn": "Akekuri three captures and Ardelia verify original/current BC7 Linear512/10-mip bytes. Role4, native color/alpha and scheduling remain separate; Forward coverage is not full Outline parity.",
       "scaleOffset": false,
       "shader": "HoShader/Endfield/URP/Character"
     },
@@ -536,11 +537,11 @@
       "originalProperties": [
         "_HairBrowMask"
       ],
-      "colorSpace": "Linear",
-      "channelsZh": "R 与原 _HairBrowMaskThreshold 比较，小于阈值的片段被裁剪；GBA 当前不消费，保留原始数据。只影响 Receiver 身份/法线/深度和 Overlay 接收深度。",
-      "channelsEn": "R: discard fragments below source _HairBrowMaskThreshold. GBA is not consumed here; retain the source bytes. Affects only Receiver identity/normal/depth and Overlay receiver depth.",
-      "samplingZh": "原 UV、线性 Clamp、隐式导数与 native SampleBias；无 ST，不用 Repeat 或固定 LOD0。由原 _DRAW_UNDER_BROW 决定启用。",
-      "samplingEn": "Source UV, linear clamp, implicit derivatives and native SampleBias; no ST, repeat or fixed LOD0. Source _DRAW_UNDER_BROW determines enablement.",
+      "colorSpace": "Source",
+      "channelsZh": "R 与 _HairBrowMaskThreshold 比较，小于阈值裁剪，相等保留。GBA 不消费。Hair Forward 不读；PreGB 与部分 Outline 变体消费。",
+      "channelsEn": "R below _HairBrowMaskThreshold discards; equality survives. GBA unused. Hair Forward has no fetch; PreGB and selected Outline variants consume it.",
+      "samplingZh": "PreGB：线性 Clamp／native SampleBias，由 _DRAW_UNDER_BROW 选择。已核不透明 Outline：线性 Repeat／native SampleBias。两者均共享 BaseMapST UV，无独立 ST。",
+      "samplingEn": "PreGB: linear Clamp/native SampleBias under _DRAW_UNDER_BROW. Audited opaque Outline: linear Repeat/native SampleBias. Both share BaseMapST UV with no independent ST.",
       "status": "source-optional",
       "evidence": [
         "TechnicalAudit/01-SurfaceMaterials.md"
@@ -548,8 +549,8 @@
       "consumers": [
         "EndfieldCharacterReceiver.hlsl"
       ],
-      "notesZh": "赛希 Hair 开启、阈值 .5；HairT 保存同图但关键词关闭。原 PreGB 选择性 mask 片段接入 Unity live receiver adapter；Forward 不采样此槽。完整原 Stencil / 五 RT 输出与同帧图像仍需验证。",
-      "notesEn": "Seraph Hair is enabled at threshold .5; HairT stores the same mask with its keyword disabled. Source PreGB selective-mask fragment adapted to the live Unity receiver; Forward never samples this slot. Full source stencil/five-RT outputs and same-frame images remain unverified.",
+      "notesZh": "赛希 Hair 开启、阈值 .5，HairT 关键词关闭。当前仅 PreGB 片段接 Receiver；Outline 尚未接线。艾尔黛拉空槽／white 默认与实际 4² sRGB 描述符及双 hash 佐证为白图候选，无捕获 pixel/SHA；不可强制全槽 Linear。",
+      "notesEn": "Seraph Hair enables .5; HairT disables the keyword. Only PreGB is currently adapted to Receiver; Outline is pending. Ardelia null/white default plus actual4x4 sRGB descriptor and dual hashes corroborate a white candidate, not captured pixels/SHA. Never force the entire slot Linear.",
       "scaleOffset": false,
       "shader": "HoShader/Endfield/URP/Character"
     },

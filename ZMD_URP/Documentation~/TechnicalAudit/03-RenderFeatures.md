@@ -146,3 +146,9 @@ Spot944的11次原绘制中，仅10个与艾尔黛拉当前角色索引匹配；
 透明头发接收器为2个：Forward105的HairT01与111的Hair02。后者同时启用AlphaBlend和AlphaTest，但两个原PS均直接消费几何Role/CSM/ASM/Spot，无opaque ScreenSpaceShadowMask绑定；不能按名字把Hair02从该路由移除。
 
 源证据由 `ardelia_captured_lighting_audit.py` 和 `ardelia_shadow_caster_audit.py` 维护；原场景已保存配置并重导18/18材质、65原图；`ardelia-native-saved-scene-gpu.log` 重开通过51次实际绘制，Role13／actor Spot10／1盏shadow lamp／2透明Hair接收器、Role/Spot开关与毛壳黑白控制有效，6次稳定HDR/alpha复测差0。3个时刻42次骨骼参考系观察误差0，不能外推源动画精度。真实RenderGraph caster矩阵四像素读回与原VS×source-to-preview逆矩阵差0，receiver反推差1.5258789e−5；同一打开场景的秋栗旧fallback、Fur/Role/Rim/Overlay/early-depth回归通过。外部实例37、原始深度字节、完整BSDF和最终帧仍开放。
+
+## 描边后续接线边界
+
+秋栗HairT99→Outline100共享41901索引与blend，93–102间保持同一源MRT/DSV。现有Late链可复用early cards→manual HairT/Outline→late cards→bridge，不需要同时开启互斥的旧Early主深度发布；普通透明层必须排除该renderer以防Forward重复，opaque与prepass层仍保留。原draw98未识别，Floor101未恢复，因此只属于限定有序适配。新 `EndfieldAkekuriCapturedOutline` 配置器尚未在原场景验证/保存；它可能创建专用renderer/layer并注册pipeline，“不调用SaveScene”不等于无资产副作用。迁移前必须完成异常rollback，且修正空late-cards覆盖早期PreDepth计数的诊断问题。
+
+当前URP17.3非compat路径中，某些deprecated public GPU/no-jitter getter只返回default，不能用于生产者。新 `EndfieldOutlineCameraInputs` 使用当前frame公共P/V并仅放行无TAA、非XR、非动态分辨率的base Game相机；执行期按同一声明的activeColor的公开UVOrigin复现URP flip，再生成P×V，清理前后valid并检查camera/frame。它不使用反射、Camera.projectionMatrix猜测或history global；已在唯一原场景 `outline-kernels-and-infrastructure-v2-gpu.log` 通过两个实际RasterGraph阶段／6draw：当前VP/Projection/Screen/owner、Reset及wrong-camera清理误差均0；一次独立初始化warm后renderer稳定。该次明确观察到pipeline由null创建、renderer cache重建，解释首个未预热探针失败。scene SHA和rendererData前后不变；生产Outline caller仍未接线。整套Y canonical转换另有66个原指令算术case误差0，P/VP整行、carrier/previous/jitter的Y共同转换并还原输出，不能用abs atan替代。TAA/STP/temporal-upscale仍保留显式nonjitter接口缺口。
