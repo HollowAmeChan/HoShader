@@ -1,0 +1,56 @@
+{
+  "schema": "hozmd-fabric-lab-sample-v1",
+  "origin": "Original procedural weave, generated curved grid, Unity built-in sphere/font. No Endfield assets.",
+  "shader": "HoShader/Research/Fabric Lab",
+  "files": [
+    {
+      "path": "Materials/01_BaseColorOnly.mat",
+      "sha256": "688b8e3131f31e364691c152b31992aac81619fce9eaed7ea16959fc5ee64471"
+    },
+    {
+      "path": "Materials/02_WovenNormal.mat",
+      "sha256": "737a21e96365816c138193f36966634952d7f10c15b9056b5ea3a601b3da7350"
+    },
+    {
+      "path": "Materials/03_DrySilk.mat",
+      "sha256": "f9e3257d2bfbd1d8f6d75eb4c391db804e2a415b6f08ec69d31a8f4f60bd7b9e"
+    },
+    {
+      "path": "Materials/04_MaskedClearCoat.mat",
+      "sha256": "48ab0c4ac8da2cf436109543207d90c5265f0d0b20900f0923da275b161f8864"
+    },
+    {
+      "path": "Meshes/CurvedWovenSwatch.asset",
+      "sha256": "bb18e0fde4942782896bb55efc1ebf8aa27c1674e1d07272b14b4ce8ff34ef73"
+    },
+    {
+      "path": "README.md",
+      "sha256": "0a7d91726750aa9b10f2827d1eb7fbe9273b0ed020f28f53f3a5631ab88f47de"
+    },
+    {
+      "path": "Scenes/FabricLab.unity",
+      "sha256": "5b0c246a2f9679ede19d6c85d4eb743efa2a920a27fc11b4414391a9c1bab5f4"
+    },
+    {
+      "path": "Textures/woven-swatch-manifest.json",
+      "sha256": "ef1f7735204349ec1367b51c34a3155c2c7a6506048996d244306433bc94eef0"
+    },
+    {
+      "path": "Textures/Woven_BaseColor.png",
+      "sha256": "dbef3e076ec4b026ce3cf1a63bab534898074c1e9de9be5fbd1699b9ee50d023"
+    },
+    {
+      "path": "Textures/Woven_CoatMask.png",
+      "sha256": "13c7fb03d806b4c22e93375c1d7a5cd6d5581af440af0d5823056f85572afa4f"
+    },
+    {
+      "path": "Textures/Woven_Normal.png",
+      "sha256": "adfe7f0161b73e0eb5b4ae20dec3a2a28dbf6d03a7538e26a23754b62eafe9bc"
+    },
+    {
+      "path": "Textures/Woven_Properties.png",
+      "sha256": "145f888e16688d640763d873459a1a49d5e0854a510dca91fd76e63da660bac3"
+    }
+  ],
+  "guidRemap": "Staging GUIDs translated to package-sample GUIDs; no Assets/HoZmdFabricLabStaging references remain."
+}

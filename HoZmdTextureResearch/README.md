@@ -2,15 +2,40 @@
 
 独立 UPM：com.hoshader.zmd-texture-research。Unity 6000.3 / URP 17.3.0。
 
-这个包用于把终末地服装渲染中的可迁移机制拆出来，在隔离 Shader 与材质预览场景中逐项对照。它只依赖 URP，不依赖正式 ZMD_URP 材质包或角色 ZMD_viewer，以便测试时不借用原角色材质实现。
+这个包把终末地服装渲染中可迁移的纹理信号和着色机制拆开研究。运行时 Shader 只依赖 URP，不引用 ZMD_URP 或 ZMD_viewer；原角色资源只用于包外的来源和 UV 对照。
 
-当前包是研究文档与 UPM 元数据骨架。专用 Shader、无游戏资产的 Fabric Lab 样例场景和测试尚未加入；样例完成后会通过 Package Manager 的 Samples 注册。原游戏贴图、裁图、模型与捕获数据不会进入公开/可分发包。
+## 当前内容
 
-在 Unity Package Manager 中选择 Add package from disk，然后选择本目录的 package.json。当前阶段可安装以检查包元数据和研究文档；完成 Samples 后，将其导入到现有唯一 Viewer 测试工程中的独立研究场景，不另建 Unity 工程副本。
+2026-11-24：用户已授权目标推进，包已从文档骨架进入实现阶段。
+
+- 独立 Shader：HoShader/Research/Fabric Lab。可单独控制 Base、切线法线、程序化织纹、Properties 图、丝光模型和局部 Clear Coat。
+- 两种丝光模型：Generic GGX 与 Source Dry Silk Study。后者研究原各向异性 NDF 的组织方式，使用标准 normalize(L+V) 近似半向量，不是整段原 PS 或游戏画面的还原。
+- 原创程序化素材：512×512 平纹 Base Color、Normal、Properties，以及固定 seed、生成器和 hash 侧车。
+- Fabric Lab Builder：生成四组布片/球体和材质的 staging 对照场景。静态 Sample 已导出，并通过独立宿主中的原生 UPM 导入与重开渲染检查。
+- 私有研究结果：Seraph、Yvonne 与女管理员三组共六块 UV 裁片，已建立实际绑定、payload 与 PNG 像素校验链。图像在包外保存，分析见 [首批裁片发现](Documentation~/05-ReferenceFindings.md)。
+
+## 安装与查看
+
+在 Unity Package Manager 选择 Add package from disk，打开本目录的 package.json。从包的 Samples 区导入 Fabric Lab，再打开其 Scenes/FabricLab.unity。Sample 使用自制/程序化素材；原游戏贴图与裁片不随包导入。
+
+本机独立验证宿主为 HoShader/Tests~/HoZmdTextureResearch/UnityProject，只安装研究包、URP 与必要 Unity 模块，不克隆原角色工程。原 Viewer 工程保留给只读来源 UV 导出。
+
+从 HoShader 仓库根目录执行：
+
+~~~powershell
+& .\HoZmdTextureResearch\Tools~\Initialize-FabricLab.ps1
+& .\HoZmdTextureResearch\Tools~\FabricLab.ps1 -Action Build
+& .\HoZmdTextureResearch\Tools~\FabricLab.ps1 -Action Validate
+~~~
+
+Build 写入独立宿主的 Assets/HoZmdFabricLabStaging；Validate 输出带时间戳的 GPU 报告与图像。请等相关宿主退出后再运行下一次 Unity 操作。SourceUvs 是另一条只读来源流程，使用原 Viewer，详见 [提取协议](Documentation~/03-SampleExtractionProtocol.md)。
 
 - [研究文档入口](Documentation~/README.md)
-- [当前技术结论](Documentation~/04-EvidenceLedger.md)
+- [当前证据台账](Documentation~/04-EvidenceLedger.md)
+- [真实裁片发现](Documentation~/05-ReferenceFindings.md)
+- [Fabric Lab 使用、素材与验证](Documentation~/06-FabricLabGuideAndValidation.md)
+- [女管理员细织纹法线补样](Documentation~/07-EndministratorWovenNormal.md)
 - [HoShader ZMD URP](../ZMD_URP/README.md)
 - [HoShader ZMD Viewer](../ZMD_viewer/README.md)
 
-研究流程依然处于审阅阶段。Shader、材质、场景与原创可复用贴图素材的生产工作，待用户审阅方案后再进入目标模式推进。
+独立宿主原生导入与 21 项 GPU 检查通过，编译错误和非有限值均为零；具体范围见[使用与验证](Documentation~/06-FabricLabGuideAndValidation.md)。它们不代表原游戏整景匹配。

@@ -1,38 +1,44 @@
 # 04 当前证据台账
 
-本页只登记已有源码、文档和本机资产目录支持的内容。发现资源存在不等于已经完成视觉裁切或在其它模型上验证。
+更新：2026-11-24。台账区分原角色证据、独立研究实现与最终安装/渲染验收。首批裁片的完整观察、数值和本机图入口见 [05-ReferenceFindings](05-ReferenceFindings.md)。
 
-## 候选素材与当前状态
+## 已有成果与证据边界
 
-| 编号 | 目标 | 已确认来源 | 目前能证明什么 | 下一阶段要做什么 |
-|---|---|---|---|---|
-| S1 | Seraph 干燥丝织物 | Viewer 唯一工程的 Seraph Textures / RawTextures / NativeTextures；TextureRegistry 列出 Seraph cloth D/E/N/P | 该角色 cloth Surface 有 D/N/P 等资源；SURF-021 的 silk shader 路径与三帧原 PS 身份经已有审核确认 | 逐项闭合目标 Material 到每张图，再选 UV 布片；检查 Base 细纹与 N 图方向是否对应。不能把当前观感归到 T23 |
-| S2 | Seraph 丝织物通道对照 | EndfieldSilk.hlsl、T23 注册表、赛希 Cloth03 参数记录 | Mask R/G/B/A 的消费语义明确；当前样本的 Advance=0、Mask 槽空，因此 mask 不参与该干燥实例 | 寻找确实绑定并启用 Advanced Mask 的其它材质/build，或在自有测试 shader 独立造四通道 A/B |
-| S3 | Yvonne Cloth03 涂层 | Viewer 内 M_actor_yvonne_cloth_03 的 Base/Bump/ClearCoat/P slots 通过 GUID 指向 T_actor_yvonne_cloth_01_D/N/M/P 原始资产，ClearCoatMask 对应 M 图；T25 R 定义为 coat coverage；原图在 Yvonne SourceTextures/OriginalTextures 可查 | 存在一项与丝织物不同的二层高光覆盖机制；SURF-020 记录了原程序与独立预制件测试范围 | 将该 Mask 与同一 UV 的 D/N/P 配对裁切，直观看它覆盖衣料哪些结构，并保留“涂层”命名 |
-| S4 | Endministrator 常规衣料 | Viewer 本机 Endministrator 资源及当前 build 导出目录；registry 列有 Cloth01、Cloth03、Cloth04 D/N/P 组合 | 可以用于对照一个普通 cloth 的布面细节、参数分区；Cloth04 额外有 E 发光图 | 选纹理频率清晰且 UV 对应可确认的一件；把 E 单独显示，避免发光误判为表面织纹 |
-| S5 | RD/RS 曲线 | Registry 中 Seraph/common Cloth 的 RD/RS 源资源 | 它们是 Linear 响应查找输入，不是 Base/Normal atlas 的局部布纹 | 建立放大/伪彩色 Ramp 可视图，列出 shader 查询坐标，只用来解释照明着色 |
+| 项目 | 当前证据 | 可以证明 | 不能据此推出 |
+|---|---|---|---|
+| 原角色 UV/绑定 | 只读 Unity 导出，4 个 mesh、2 个 Prefab；首批 Seraph Cloth03、Yvonne Cloth03 有实际 GUID/local file ID/Material slot 关联 | 所选面片与材质/贴图配对不是按名称猜测 | 全部角色、全部 build 都有相同配对 |
+| 私有参考裁片 | 2 个材质、4 块 UV 区域；Texture2D bytes → manifest/header/SHA → mip0 独立解码 → PNG 对应矩形像素 | 这四块 D/N/P/Coat 的原值与来源可追溯 | 原裁片可平铺、可再分发或已在自有角色上验证 |
+| 私有图像分析 | analysis PASS，重新核验 38 个来源文件及全部裁片/metadata，分析前后输入未变 | 选区中的颜色、法线、光滑度和遮罩频率分布 | 高频量大小就是各通道的渲染贡献 |
+| 原创程序化 swatch | 固定 seed 的 Base/Normal/Properties、hash 与 Unity 导入侧车 | 有一组无需游戏资产的织物研究输入 | 它等同于终末地原织物或任意真实织物扫描 |
+| 独立 Shader | 已写入 URP-only 实现，分项开关和调试视图 | 可以把多个着色层分开研究 | 所有分支最终安装/运行均已验收，或已恢复完整原 PS |
+| Fabric Lab | Builder 与检查入口已写入，四组 staging 布片/球体可生成；静态 Sample 与原生导入复验推进中 | 场景构建流程与测试输入已具体化 | Sample 登记即代表导入、保存重开和最终画面验证通过 |
 
-## 已证实的关键结论
+## 首批样本状态
 
-- HoShader 将服装分成 Base、Bump、Packed、Diff Ramp、Spec Ramp 等固定槽，并依据材质族与源关键词解释；可见的多张图各有职责，不可都称作纹理装饰。
-- Endfield 布料 P 图与毛发 P 图的通道含义不同；先确认材质族再解码。
-- 赛希 Silk 路径的基础干燥分支确实有 Base alpha / view tint 与专属各向异性瓣，但当前 Cloth03 的 T23 高级遮罩没有参与。
-- 高光强弱/方向并不只来自贴图：mapped normal、mesh tangent、各向异性参数、材质 Roughness、Spec Ramp、主光与环境反射一起决定结果。
-- Clear Coat 与 silk mask 是不同层次。Clear Coat mask 可限制第二层反射；丝织物 mask 可控制丝光瓣及 wetness 输入。
+| 对象 | 实际绑定与发现 | 保留边界 |
+|---|---|---|
+| Seraph Cloth03 ×2 | 实际绑定 Seraph cloth01 D/N/P；Base 有低对比细纹、P.A 有交叉格纹，N 以宽缓起伏为主 | 当前材质 Advance=0、Mask 空，不能把其干燥外观归因于 T23 |
+| Yvonne Cloth03 粉色片 | 实际绑定 Yvonne cloth01 D/N/P/M；N/P.A 主要体现褶皱，Coat.R=1 | 单片全覆盖不说明整张 mask 无区域变化 |
+| Yvonne Cloth03 黑色片 | 同材质另一 UV；P.A 有细蜂窝/环状图案，Coat.R=0 | 与粉色片组成涂层覆盖对照，mask 自身不承担这两片的微细图案 |
+| Endministrator 衣料 | 既有 registry 中有 Cloth01/03/04 D/N/P 库存 | Cloth01 已补两块真实裁片与场景 override 绑定，详见[07](07-EndministratorWovenNormal.md)；Cloth03/04 未纳入本批 |
+| RD/RS | 既有审核说明它们是 Linear 响应查找纹理 | 没有把它们裁作 UV 平铺织纹；独立研究 Shader 当前没有恢复整套原 Ramp 响应 |
 
-来源：[TextureRegistry](../../ZMD_URP/Documentation~/TextureRegistry.md)、[SURF-020/021](../../ZMD_URP/Documentation~/TechnicalAudit/01-SurfaceMaterials.md)、[EndfieldSilk](../../ZMD_URP/Runtime/Shaders/EndfieldSilk.hlsl)、[Yvonne Material Audit](../../ZMD_viewer/Documentation~/YvonneMaterialAudit.json)、本机忽略目录内的 Viewer 材质/纹理。
+私有结果位于仓库根 Tests~/HoZmdTextureResearch/ReferenceCrops/reference-crops-20261124-final；统计报告位于 Tests~/HoZmdTextureResearch/LocalReports/reference-crops-20261124-final-analysis.json。具体相对链接与冻结 SHA 见 [05](05-ReferenceFindings.md)。
 
-## 尚未关闭的问题
+## 源材质和研究材质不要混用语义
 
-1. **纹理与衣料面片关联**：当前 docs 提供纹理清单，但选取任意 atlas 方块前仍要由 Material/mesh UV 确定其所属布面；同名文件和材质实例要结合 GUID/source metadata。
-2. **实际织纹在哪个通道**：必须同时观察 D、N、P 与受控材质贡献；肉眼看到的条纹可能只出现在高光或 display transform。
-3. **T23 真实使用实例**：Shader 和 registry 的消费函数已明确，但当前记录的 Seraph 实例关闭 Advanced mask；需要另一个确实采样该资源的原材质来做真实样本。
-4. **导出颜色/解码**：原始 BC bytes 与 PNG 派生图的像素、颜色空间和 mip 不同。每个裁切都应附来源 SHA 与 decode metadata。
-5. **可平铺性**：角色 Atlas 的一块 UV patch 往往有绘图边界/阴影/徽记且未周期化；可复用版本需要后续独立处理，不可改名后视为通用纹理。
-6. **自有着色器翻译**：HoShader 的 RD/RS 与 silk NDF 不是通用 PBR 资产，需要在你的 renderer 内决定采用专属模型，还是把它们折算成各向异性/clearcoat/roughness 的简化参数。
+源 cloth P.R/G/B/A 分别是 metallic、reflectivity、shadow/AO、smoothness。研究包的 Properties.R/G/B/A 是 roughness multiplier、anisotropy weight、ambient AO、silk weight；它是新布局，不能把原 P 图直接拖进来宣称等价。转换原则和着色分支见 [02](02-MaterialStack.md)。
 
-## 证据限制
+独立研究 Shader 的 Source Dry Silk Study 使用原 NDF 组织方式作受控实验，半向量仍以标准 normalize(L+V) 近似。原角色 CP、相机、阴影、天气、Ramp 和环境反射输入不在本分支恢复范围。
 
-现有原程序审计可以支持着色器/通道结构，不能替代目标 UV 区域逐像素分析、完整游戏画面同帧比较，或在你自有模型和渲染器上的 A/B。现有 16,384-float silk kernel 对照是受控函数检查；它不证明 T23 在某一角色实例被采样，也不等于完整 Unity caller 的最终画面。审计范围与边界见 [证据标准](../../ZMD_URP/Documentation~/TechnicalAudit/00-EvidenceAndBaseline.md)。
+## 仍需跟进的研究边界
 
-源游戏资源不随 HoShader 源码许可证再分发。见 [ZMD Viewer License](../../ZMD_viewer/LICENSE.md)。
+1. 高级 T23：当前 Seraph 实例没有采样该图；需要实际开启高级遮罩的另一份源材质，才能做真实实例分析。
+2. 其它衣料：本轮不外推到全部角色、皮肤或版本。新增面料要独立核验实际绑定与 UV。
+3. 可复用制作：原裁片保持不可平铺；自制程序化素材的近中远尺度和着色贡献以实际场景报告为准。
+4. 自有管线翻译：smoothness/roughness、切线方向、颜色域和新 Properties 布局都需按目标 renderer 明确转换。
+5. 最终 Sample：静态资产导出、原生 UPM 导入与独立宿主渲染结果应写入单次验证报告，不用源码存在代替运行证据。
+
+源机制参考：[TextureRegistry](../../ZMD_URP/Documentation~/TextureRegistry.md)、[SURF-020/021](../../ZMD_URP/Documentation~/TechnicalAudit/01-SurfaceMaterials.md)、[EndfieldSilk](../../ZMD_URP/Runtime/Shaders/EndfieldSilk.hlsl)。研究资源边界见 [ZMD Viewer License](../../ZMD_viewer/LICENSE.md)。
+
+女管理员补样使用只读场景 YAML 精确核对 source renderer、mesh 与 material slot，源内部可读层级无法从 stripped 节点恢复，未虚构路径。六块裁片的两批分析与原始报告各自冻结，不把它们合成全角色覆盖率。

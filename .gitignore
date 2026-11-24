@@ -129,3 +129,5 @@ __pycache__/
 /_dist/
 # HoZmdTextureResearch package documentation; research source stays in the repository.
 !HoZmdTextureResearch/Documentation~/
+!HoZmdTextureResearch/Tools~/
+!HoZmdTextureResearch/Samples~/

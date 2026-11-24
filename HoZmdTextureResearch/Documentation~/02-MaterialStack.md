@@ -1,6 +1,6 @@
 # 02 布料材质叠层与通道语义
 
-本文只总结已存在于 HoShader 的衣料实现和材质审核。角色画面中看到的“织物感”并非单张材质贴图的同义词；它是纹理、BRDF 参数、着色分支、光照和环境反射叠加后的结果。
+本文先总结 HoShader 已有的原角色衣料实现和审核，再说明独立 Fabric Lab 研究 Shader 的实验合同。角色画面中看到的“织物感”并非单张材质贴图的同义词；它是纹理、BRDF 参数、着色分支、光照和环境反射叠加后的结果。
 
 相关现有证据：[纹理注册表](../../ZMD_URP/Documentation~/TextureRegistry.md)、[表面材质审核](../../ZMD_URP/Documentation~/TechnicalAudit/01-SurfaceMaterials.md)、[纹理工作流](../../ZMD_URP/Documentation~/TextureWorkflow.md)。关键源码：[EndfieldSilk.hlsl](../../ZMD_URP/Runtime/Shaders/EndfieldSilk.hlsl)、[EndfieldLighting.hlsl](../../ZMD_URP/Runtime/Shaders/EndfieldLighting.hlsl)、[EndfieldInput.hlsl](../../ZMD_URP/Runtime/Shaders/EndfieldInput.hlsl)。
 
@@ -59,6 +59,8 @@ T04/RD 的 A 在已审核的路径中有独立视角/辐射权重。衣料 P 图
 - T23 的四通道解释来自 shader 与 registry 的代码/文档证据，仍需找一份实际开启 Advanced Mask 的材质或在自有测试材质中做通道 A/B，才能说它参与了某张游戏服装画面；
 - 当前审核的雨雪生产者没有闭合，湿润分支不能用静态 mask 代替天气输入。
 
+T23.G 在这里实际给出带符号的各向异性形状系数：符号改变切线/副切线两轴的偏好，绝对值影响瓣的伸展。它不是任意 0…360 度的纤维角度图，也不是二维 flow vector；纤维参考方向仍由 UV/mesh tangent 框架提供。自有 Shader 若需要任意流向，应另建清楚定义的角度或向量输入，不能直接把这一路 G 当旋转角。
+
 ## 普通布料与 Clear Coat
 
 衣料 P 图使 metallic/reflection/AO/smoothness 的区域变化进入常规 cloth BRDF。RD/RS 可另外塑造色彩响应。T25 ClearCoatMask 的 R 是涂层覆盖权重；伊冯 Cloth03 是有来源证据的涂层案例，Clear Coat 是独立高光瓣和底层能量减弱，不能混成“丝绸 mask”。
@@ -78,3 +80,42 @@ T04/RD 的 A 在已审核的路径中有独立视角/辐射权重。衣料 P 图
 - 若目标 shader 不支持 RD/RS，Ramp 图需要以查表/颜色曲线方式重建；不能把它铺到 UV 上。
 - 将 T23 转成自有 shader 时可新建语义清楚的 R=spec strength、G=aniso direction、B=wet smoothness、A=thickness mask；需另外提供 wetness 参数和法线方向，否则这些通道没有同样的结果。
 - 高频织纹的尺度由 UV density、tile scale、mip 过滤和各向异性采样一起决定。把一张 2K atlas 按 0…1 填满到自己的袖口，空间频率可能完全错误；应通过参考模型宽度标定 texel density。
+
+
+## 独立 Fabric Lab：实验合同
+
+当前研究包的 [Fabric Lab Shader](../Runtime/Shaders/HoZmdResearchFabric.shader) 不包含 ZMD_URP include，也不引用原角色包。它用清晰的独立输入比较视觉机制，不把原图源布局伪装成通用 PBR 贴图。
+
+### 两种丝光模型
+
+- Generic GGX（默认）：在映射法线的正交切线框架下使用双轴 GGX 分布和 Smith 可见性，适合观察各向异性方向与粗糙度关系。
+- Source Dry Silk Study：研究原干燥丝光 NDF 的双轴组织。roughness² 下限为 1/128，轴宽受 1±anisotropy×falloff 控制，半向量再加 View×SpecularValue 偏移，并保留等值分支和 20 上限。
+
+Source 分支的 clothHalf 仍是标准 normalize(L+V) 近似；没有原 CP/相机修正、天气、原 view-opacity 推导、Ramp 或环境输入。因此它是局部 NDF 实验，不是完整原 PS 或最终游戏画面还原。若 ViewOpacity=1 且 SpecularFalloff=1，falloff=0，两轴会相同；要观察方向性应显式用较低 opacity 或 falloff，而不是误判各向异性开关无效。
+
+### 新 Properties 图布局
+
+研究包使用 Linear 数据图，启用开关为 Use Properties Map。RGBA 的意义如下：
+
+| 通道 | 独立 Shader 中的消费 |
+|---|---|
+| R | roughness 乘数：clamp(scalar roughness × R, 0.04, 1) |
+| G | scalar anisotropy 的权重；不负责旋转完整切线方向 |
+| B | ambient AO，仅乘环境 SH 项 |
+| A | silk intensity 的权重 |
+
+开关关闭时各权重视为 1；白图不会额外改变 scalar 行为。源 ZMD P.A 是 smoothness，不能直接作为本图 R；最小语义转换为 roughness=1−smoothness，再决定是否令 scalar roughness=1。源 P.G reflectivity 也不能直接当作本图 G anisotropy weight。
+
+### 纹理、切线和频率
+
+Base、Normal、Properties、Coat 各有自己的 ST/UV 语义；Normal 与 Coat 不再借用 Base ST。Normal 是 Default Linear RG 编码数据，Shader 自行 remap/reconstruct Z，不进行 Unity NormalMap 自动重排。最终映射法线下重新正交化的切线框架用于丝光、涂层 Smith 项与方向调试。
+
+analytic weave 是额外的程序化法线起伏，与导入的 Normal 是两层输入，比较时应分别关闭。其高度和梯度共用导数权重：
+
+weight = 1 − smoothstep(0.25, 0.5, max(fwidth(uv × weaveScale)))
+
+单位是 cycle/pixel：较低频保留，接近半周期/像素时渐隐。这用于限制程序化 sin 绕过纹理 mip 的高频贡献，不能代替近中远距离实际渲染复验。
+
+### 制作时优先分层
+
+首批真实裁片显示：至少这些选区的微细结构大量存在于 Base 与 P.A，而不是全部堆进细法线。可据此将绘制分成“低对比染色细纹”“宽缓褶皱法线”“细密光滑度变化”“区域涂层覆盖”四层，再分别在自有 Shader 里 A/B。对应图像观察、来源与统计边界见 [首批裁片发现](05-ReferenceFindings.md)。

@@ -1,0 +1,114 @@
+{
+  "schema": "hozmd-procedural-woven-swatch-v1",
+  "generator": "HoZmdTextureResearch/Tools~/make_woven_swatch.py",
+  "generatorVersion": "1.2.0",
+  "assetOrigin": "original procedural research asset; not derived from game textures",
+  "seed": 472901,
+  "size": 512,
+  "weave": {
+    "type": "plain/tabby weave with periodic yarn shoulders and longitudinal fiber harmonics",
+    "threadsPerUvEdge": 32,
+    "tilePeriod": "1 UV unit; integer harmonics and periodic finite-difference normal construction",
+    "palette": "cool flax-gray, neutral low-chroma dyed yarn",
+    "normalStrength": 7.0,
+    "normalDerivativeReferenceSize": 512,
+    "normalDerivativeScaling": "central difference multiplied by size/512 to retain UV-space relief across output resolutions",
+    "occlusionModel": "0.98 - 0.12 * warp_valley * weft_valley; a procedural approximation, not measured light transport"
+  },
+  "maps": {
+    "Woven_BaseColor.png": {
+      "width": 512,
+      "height": 512,
+      "format": "PNG RGBA8",
+      "sha256": "dbef3e076ec4b026ce3cf1a63bab534898074c1e9de9be5fbd1699b9ee50d023",
+      "seamMetrics": {
+        "u_seam_step_mean": 0.00023935355392156778,
+        "u_interior_step_mean": 0.0019787222466041213,
+        "u_seam_step_max": 0.0039215686274509665,
+        "u_boundary_curvature_error_mean": 0.0022585401348039274,
+        "u_seam_to_interior_ratio": 0.12096369479463122,
+        "v_seam_step_mean": 0.00018956801470588168,
+        "v_interior_step_mean": 0.0015634330572982615,
+        "v_seam_step_max": 0.0039215686274509665,
+        "v_boundary_curvature_error_mean": 0.0018765318627451,
+        "v_seam_to_interior_ratio": 0.12125112349451693
+      },
+      "tileValidation": {
+        "passed": true,
+        "criterion": "U and V wrap-boundary first differences are <= 2.25x mean interior first difference",
+        "maximumSeamToInteriorRatio": 0.12125112349451693
+      },
+      "srgb": true,
+      "channels": {
+        "R": "base color red, sRGB",
+        "G": "base color green, sRGB",
+        "B": "base color blue, sRGB",
+        "A": "opaque; 1.0"
+      },
+      "unityImport": "Default texture; sRGB on; Repeat; mipmaps on; trilinear; anisotropy 8"
+    },
+    "Woven_Normal.png": {
+      "width": 512,
+      "height": 512,
+      "format": "PNG RGBA8",
+      "sha256": "adfe7f0161b73e0eb5b4ae20dec3a2a28dbf6d03a7538e26a23754b62eafe9bc",
+      "seamMetrics": {
+        "u_seam_step_mean": 0.018617876838235285,
+        "u_interior_step_mean": 0.00940005764720272,
+        "u_seam_step_max": 0.09411764705882358,
+        "u_boundary_curvature_error_mean": 0.00649892769607842,
+        "u_seam_to_interior_ratio": 1.9806130490886589,
+        "v_seam_step_mean": 0.014070159313725494,
+        "v_interior_step_mean": 0.007340837662119642,
+        "v_seam_step_max": 0.07450980392156858,
+        "v_boundary_curvature_error_mean": 0.0042423023897058855,
+        "v_seam_to_interior_ratio": 1.9166966988427885
+      },
+      "tileValidation": {
+        "passed": true,
+        "criterion": "U and V wrap-boundary first differences are <= 2.25x mean interior first difference",
+        "maximumSeamToInteriorRatio": 1.9806130490886589
+      },
+      "srgb": false,
+      "channels": {
+        "R": "tangent-space normal X encoded 0..1",
+        "G": "tangent-space normal Y encoded 0..1",
+        "B": "tangent-space normal Z encoded 0..1",
+        "A": "opaque; 1.0"
+      },
+      "unityImport": "Default data texture, not Unity NormalMap conversion; sRGB off; Repeat; mipmaps on"
+    },
+    "Woven_Properties.png": {
+      "width": 512,
+      "height": 512,
+      "format": "PNG RGBA8",
+      "sha256": "145f888e16688d640763d873459a1a49d5e0854a510dca91fd76e63da660bac3",
+      "seamMetrics": {
+        "u_seam_step_mean": 0.0007640165441176443,
+        "u_interior_step_mean": 0.013548400417530023,
+        "u_seam_step_max": 0.0039215686274509665,
+        "u_boundary_curvature_error_mean": 0.015121400122549013,
+        "u_seam_to_interior_ratio": 0.05639164185973568,
+        "v_seam_step_mean": 0.00037913602941176336,
+        "v_interior_step_mean": 0.004312163649706455,
+        "v_seam_step_max": 0.0039215686274509665,
+        "v_boundary_curvature_error_mean": 0.004946001838235282,
+        "v_seam_to_interior_ratio": 0.08792245847106783
+      },
+      "tileValidation": {
+        "passed": true,
+        "criterion": "U and V wrap-boundary first differences are <= 2.25x mean interior first difference",
+        "maximumSeamToInteriorRatio": 0.08792245847106783
+      },
+      "srgb": false,
+      "channels": {
+        "R": "linear perceptual roughness, 0 smooth to 1 rough",
+        "G": "linear anisotropy amount, axis follows tangent +U",
+        "B": "linear ambient occlusion, 0 occluded to 1 open",
+        "A": "linear silk sheen-lobe coverage/weight"
+      },
+      "unityImport": "Default data texture; sRGB off; Repeat; mipmaps on"
+    }
+  },
+  "note": "HoZMD research properties packing is a new generic layout, not the source ZMD packed-map convention."
+}

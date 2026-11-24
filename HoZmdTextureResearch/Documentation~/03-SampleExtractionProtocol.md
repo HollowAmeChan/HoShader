@@ -1,11 +1,11 @@
 # 03 样本选择与贴图提取协议
 
-本页定义后续实际裁切时的可复核做法。研究文件夹可以存方法和 metadata；原图、完整 payload、抓帧及从原图直接裁出的 reference crop 必须留在本机忽略资源区。
+本页定义已实施的可复核提取流程。UPM 中只维护方法、源码和不含原始像素的文档；原图、完整 payload、抓帧、裁片和私有 metadata 必须留在包外的 HoShader/Tests~/HoZmdTextureResearch/ReferenceCrops 或 LocalReports。
 
 ## 输入来源顺序
 
 1. 先用现有材质审计、材质文件和 registry 确认角色、材质槽与贴图对象，不从截图里猜文件名。
-2. 优先从当前唯一 Viewer 工程或 ZMD_unpack 已导出的原始 payload 读取贴图身份、格式、颜色空间和 mip；查看图只能作为派生检查图。
+2. 优先从既有 Viewer 来源工程或 ZMD_unpack 已导出的原始 payload 读取贴图身份、格式、颜色空间和 mip；查看图只能作为派生检查图。
 3. 读取纹理文件/对象 SHA 与 mip 信息，选定 mip0 作为 UV 像素位置参考。若视觉目标是远距离微细结构，再单独比较 authored mips，不把它和 mip0 crop 混在一起。
 4. 保存源材质的 UV/ST、Filter/Wrap、关键字、参数和 mesh/子网格身份。必要时通过 UV 预览确认目标布片所在岛。
 
@@ -17,17 +17,23 @@
 
 原始 payload 保持不可变。PNG/EXR 是检查或制作图，不是 BC5/BC7 原始 block，也不代表完整 authored mip 链。详见 [纹理工作流](../../ZMD_URP/Documentation~/TextureWorkflow.md)。
 
+## 来源导出宿主准备
+
+SourceUvs 使用已有 Viewer 工程。第一次使用前，也应在该工程中从磁盘安装本研究包，使只读 Exporter 的 Editor 程序集可用；这只是编辑器工具安装，不把 Viewer 变成研究 Shader 的运行时依赖。最小 Fabric Lab 宿主不包含角色源资产，不能代替这一来源步骤。
+
+场景保存的是 Prefab override 时，先保留未知关联，再运行 [场景绑定核验](07-EndministratorWovenNormal.md)；没有精确 mesh/material ID 证据时不开始裁切。
+
 ## 选区
 
 ### 选区原则
 
-- 选择清晰归属目标布料、面积足够、没有 UV overlap 且没有明显图案/角色标识干扰的区域。
+- 选择清晰归属目标布料、面积足够、尽量没有重叠 UV 或明显角色标识干扰的区域；UV 覆盖本身不能证明没有重叠岛，侧车必须保留这一限制。
 - 为观察微结构，先用 mesh UV island 对应的三角形覆盖图确认位置；仅看 atlas 纹理不能知道某块区域实际用在什么衣服部位。
 - 记录 UV 矩形 u0,v0,u1,v1，再根据各贴图的真实宽高映射成像素矩形。Base/Normal/P 分辨率不同时使用同一归一化 UV 范围，不能直接复制同一像素坐标。
 - 图像数组的 V 原点和行方向要显式记录。UV 通常以模型坐标表达，PNG 通常以左上为原点；不要默认为一致。
 - 避开 seam、岛边、不同布料共用 atlas 的交界和非织物元素。若为了保留真实褶皱或衣料磨损而选择非周期区域，标记为 Reference Crop。
 
-### 计划输出
+### 输出类型
 
 | 资产 | 用途 | 编码约定 |
 |---|---|---|
@@ -52,7 +58,7 @@ T23 和 T25 的语义完全不同，不应仅为了方便塞成一张“万能�
 
 ## 建议的逐样本 metadata 字段
 
-后续在本机样本目录为每个区域保留一个 JSON sidecar，至少包含：
+每个本机样本区域保留 JSON sidecar，至少包含：
 
 - sampleId：稳定编号。
 - character、materialName、renderer、mesh、submesh。
@@ -81,4 +87,22 @@ character_material_slot_sampleNN_uv-rect_kind.ext
 5. 着色器贡献：在自有 renderer 的 A/B 材质中依次对比 Base、Normal、参数图和 anisotropic/coat 分支。
 6. 归因清楚：把更换灯光/曝光造成的变化与贴图差异分开登记。
 
-本轮只确定协议；没有运行新的解码、切片或素材生成工具。
+## 已实现的命令入口
+
+来源 UV 导出与独立渲染宿主分开。SourceUvs 使用既有 Viewer，读取已存在的角色资源；Build/Validate 使用不含角色资产的最小 Fabric Lab 工程。不要在相关工程被另一 Unity 实例使用时启动这些命令。
+
+从 HoShader 仓库根目录运行：
+
+~~~powershell
+& .\HoZmdTextureResearch\Tools~\FabricLab.ps1 -Action SourceUvs
+python .\HoZmdTextureResearch\Tools~\extract_reference_crops.py --bindings "<本次 source-uv-bindings.json>"
+python .\HoZmdTextureResearch\Tools~\analyze_reference_crops.py --input "<本次私有裁片目录>" --output "<Tests~/HoZmdTextureResearch/LocalReports 下的新 JSON>"
+~~~
+
+提取器省略 output 时写入包外 ReferenceCrops 的时间戳子目录。它只接受 ReferenceCrops 或 LocalReports 内的新输出位置；拒绝包内 derived_assets/local_reports。Unity 会扫描本地包中的普通文件夹，.gitignore 只影响 Git，不能当作 Unity 资产隔离机制。
+
+提取器验证实际 Renderer/Material/Texture 绑定、原 Texture2D payload 与 manifest/header/SHA，再由原始 BC mip0 独立解码核对 PNG 像素。未知关联、非单位 ST、来源冲突或不匹配像素均显式失败，不按文件名猜测。选区只使用确认 submesh 的 UV 覆盖，排除单边界并留保护带；UV 重叠仍需单独判断。
+
+首批真实输出已完成：两件材质共四块 D/N/P 裁片及 Yvonne Coat 同 UV 裁片。独立分析重新核验 38 个来源文件和裁片像素，输入未变；结果、选区和本机查看链接见 [05-ReferenceFindings](05-ReferenceFindings.md)。原样参考均为 tileable=false，没有通过重命名将其变成通用贴图。
+
+原创可平铺输入由 Tools~/make_woven_swatch.py 单独生成，输出至 Samples~/FabricLab/Textures；该生成器不读取游戏资源。其新 Properties RGBA 语义与原 P 图不同，见 [02](02-MaterialStack.md)。

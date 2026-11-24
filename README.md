@@ -10,7 +10,7 @@
 - **[Fur URP](Fur_URP/README.md)（开发中）**：程序化短绒毛、贴图与形态控制、材质面板、Bounds 扩展及对照场景。
 - **[ZMD URP](ZMD_URP/README.md)**：终末地角色材质与配套渲染能力；贴图合同和技术状态见 [文档导航](ZMD_URP/Documentation~/README.md)。
 - **[ZMD Viewer](ZMD_viewer/README.md)**：独立角色查看器包，提供预览交互、动作目录和本地资产接入。
-- **[ZMD Texture Research](HoZmdTextureResearch/README.md)（研究包骨架）**：独立的布料材质研究 UPM，计划承载专用 Shader、Fabric Lab 场景和可复核的贴图分析流程。
+- **[ZMD Texture Research](HoZmdTextureResearch/README.md)**：独立布料研究 Shader、Fabric Lab 对照场景、程序化素材与可复核的服装贴图分析流程。
 - **[WUWA URP](WUWA_URP/README.md)（骨架阶段）**：面向标准 Unity 6.3 / URP 17.3 的鸣潮角色渲染还原，已建立目录与研究流程。
 - **[ZZZ URP](ZZZ_URP/README.md)（骨架阶段）**：面向标准 Unity 6.3 / URP 17.3 的绝区零角色渲染还原，解包与 ZZMI 证据分析在独立工作区推进。
 - **材质编辑工具**：模块化参数面板、组分开关、预设与分项调试。

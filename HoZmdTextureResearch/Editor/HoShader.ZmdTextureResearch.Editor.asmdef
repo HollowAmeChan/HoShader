@@ -1,0 +1,7 @@
+{
+  "name": "HoShader.ZmdTextureResearch.Editor",
+  "rootNamespace": "HoShader.ZMDTextureResearch.Editor",
+  "references": ["Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime", "Unity.Collections"],
+  "includePlatforms": ["Editor"],
+  "autoReferenced": true
+}

@@ -1,0 +1,194 @@
+{
+  "schema": "hozmd-research-delivery-summary-v1",
+  "date": "2026-11-24",
+  "package": "com.hoshader.zmd-texture-research",
+  "version": "0.1.0",
+  "environment": {
+    "unityVersion": "6000.3.15f1",
+    "graphicsDevice": "NVIDIA GeForce RTX 4060",
+    "graphicsApi": "Direct3D11"
+  },
+  "hostBoundary": "Minimal URP-only host, no production ZMD packages or game assets. Native Package Manager Sample.Import and scene reopen. No graphics API override in final run.",
+  "gpu": {
+    "width": 1440,
+    "height": 810,
+    "nonFiniteValues": 0,
+    "shaderErrors": 0,
+    "passed": true,
+    "checks": [
+      {
+        "name": "png_top_row_maps_to_positive_texture_v",
+        "passed": true,
+        "changedPixels": 0,
+        "maximumDifference": 0.0
+      },
+      {
+        "name": "renderer_has_no_external_features",
+        "passed": true,
+        "changedPixels": 0,
+        "maximumDifference": 0.0
+      },
+      {
+        "name": "research_shader_is_supported",
+        "passed": true,
+        "changedPixels": 0,
+        "maximumDifference": 0.0
+      },
+      {
+        "name": "overview_has_surface_variation",
+        "passed": true,
+        "changedPixels": 0,
+        "maximumDifference": 0.0
+      },
+      {
+        "name": "normal_map_has_visible_contribution",
+        "passed": true,
+        "changedPixels": 245300,
+        "maximumDifference": 0.17419759929180145
+      },
+      {
+        "name": "procedural_weave_has_visible_contribution",
+        "passed": true,
+        "changedPixels": 241852,
+        "maximumDifference": 0.14472398161888123
+      },
+      {
+        "name": "properties_map_has_visible_contribution",
+        "passed": true,
+        "changedPixels": 252928,
+        "maximumDifference": 0.2768731713294983
+      },
+      {
+        "name": "generic_silk_has_visible_contribution",
+        "passed": true,
+        "changedPixels": 252928,
+        "maximumDifference": 0.7412439584732056
+      },
+      {
+        "name": "source_ndf_model_differs_from_generic",
+        "passed": true,
+        "changedPixels": 252924,
+        "maximumDifference": 6.480727195739746
+      },
+      {
+        "name": "source_anisotropy_axes_are_visible",
+        "passed": true,
+        "changedPixels": 248556,
+        "maximumDifference": 3.1515417098999023
+      },
+      {
+        "name": "masked_coat_has_visible_contribution",
+        "passed": true,
+        "changedPixels": 243612,
+        "maximumDifference": 12.393285751342773
+      },
+      {
+        "name": "coat_mask_changes_spatial_coverage",
+        "passed": true,
+        "changedPixels": 243212,
+        "maximumDifference": 9.575933456420898
+      },
+      {
+        "name": "subpixel_procedural_weave_fades_to_flat_height",
+        "passed": true,
+        "changedPixels": 0,
+        "maximumDifference": 0.0
+      },
+      {
+        "name": "private_roughness_Seraph_Grid_01_near",
+        "passed": true,
+        "changedPixels": 737497,
+        "maximumDifference": 0.015850067138671875
+      },
+      {
+        "name": "private_roughness_Seraph_Grid_01_far",
+        "passed": true,
+        "changedPixels": 27817,
+        "maximumDifference": 0.04440653324127197
+      },
+      {
+        "name": "private_roughness_Seraph_Grid_02_near",
+        "passed": true,
+        "changedPixels": 736421,
+        "maximumDifference": 0.01626741886138916
+      },
+      {
+        "name": "private_roughness_Seraph_Grid_02_far",
+        "passed": true,
+        "changedPixels": 27694,
+        "maximumDifference": 0.01867854595184326
+      },
+      {
+        "name": "private_roughness_Yvonne_Cellular_02_near",
+        "passed": true,
+        "changedPixels": 739014,
+        "maximumDifference": 0.01570075750350952
+      },
+      {
+        "name": "private_roughness_Yvonne_Cellular_02_far",
+        "passed": true,
+        "changedPixels": 27990,
+        "maximumDifference": 0.05442667007446289
+      },
+      {
+        "name": "shader_compiles_without_errors",
+        "passed": true,
+        "changedPixels": 0,
+        "maximumDifference": 0.0
+      },
+      {
+        "name": "all_rendered_float_values_are_finite",
+        "passed": true,
+        "changedPixels": 0,
+        "maximumDifference": 0.0
+      }
+    ]
+  },
+  "rawGpuReport": {
+    "path": "Tests~/HoZmdTextureResearch/LocalReports/Delivery-20261124/gpu-validation.json",
+    "sha256": "d3cb2bc90b23840447372969b7ba45151927ec6972cee1516a78e3dd3be8bc7d"
+  },
+  "referenceAnalysis": {
+    "sourceMeshes": 4,
+    "privateCrops": 4,
+    "verifiedSourceFiles": 38,
+    "analysisSha256": "6c4d5e397bc581f523df322e56508ff72d93d712d4c095b80e45a68816089e4e"
+  },
+  "privateDerivatives": {
+    "count": 3,
+    "format": "128x128 grayscale16 smoothness detail",
+    "reportSha256": "bce77264e5143adce9e4d7355c2d49a58b4f1426b3ed9e75dedc4e40b3fa6075",
+    "seamMeanRatios": [
+      1.296314124518448,
+      1.6100190945624369,
+      1.561793932141966
+    ]
+  },
+  "assets": {
+    "sampleMaterials": 4,
+    "sampleRenderers": 8,
+    "proceduralMaps": 3,
+    "shader": "HoShader/Research/Fabric Lab",
+    "shaderSha256": "13de9399f92af6540d4c27ed9757fc52287064f9a88655b53d316d4ecbea3b3b"
+  },
+  "boundaries": [
+    "Source NDF study uses a standard half-vector approximation; not whole original PS reconstruction.",
+    "Static near/far images and derivative seam gates do not prove all-platform temporal stability.",
+    "Game-derived crops/studies remain outside UPM; package sample assets are original procedural or Unity built-ins."
+  ],
+  "referenceSupplement": {
+    "character": "Endministrator",
+    "material": "M_actor_endminf_cloth_01_ZMD",
+    "crops": 2,
+    "cropSize": [
+      256,
+      256
+    ],
+    "sourceAssociation": "Exact serialized PrefabInstance overrides for mesh/material on class-137 renderer; source-internal hierarchy explicitly unavailable.",
+    "analysisSha256": "e285e070c5a796e20d87efe4d10174a7ebf3bf264cad0e40a2113ce31c0252cb",
+    "confirmedBindingsSha256": "f27c252746be35aa003d1451e6434ddc11f0987e492fb537262e68a91ca668bb",
+    "normalPaintingBrushes": 2,
+    "normalBrushProof": "Raw R/G bytes unchanged; positive Z reconstructed; no added GPU validation claim."
+  },
+  "totalReferenceCrops": 6
+}

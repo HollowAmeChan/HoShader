@@ -1,89 +1,76 @@
 # 01 研究计划与阶段门
 
-## 目标
+## 目标与当前状态
 
-把 ZMD 服装的表面表现拆成三类可以分别复用的东西：
+目标保持为三类可迁移成果：可见织纹/缝线/褶皱等空间信号；法线、粗糙度、AO、各向异性与涂层等属性信号；以及 Ramp、丝光瓣和光照响应等着色机制。不能只看一张渲染图或一张 Base 图来判断织物感来自哪一层。
 
-1. **可见纹理素材**：织纹、经纬细纹、缝线、褶皱、印花或磨损等空间变化。
-2. **材质属性信号**：法线起伏、粗糙/光滑、反射强度、AO、各向异性方向及涂层覆盖。
-3. **着色响应**：丝绸视角染色、各向异性高光、漫反射/高光 Ramp、反射环境和光照布置。
+2026-11-24：用户已授权持续目标，包骨架已提交为 e1e928e。当前已经实现独立研究 Shader 与程序化素材管线，并取得三组服装共六块真实裁片。具体选区发现见 [05](05-ReferenceFindings.md)；下列阶段继续以实际产物和运行报告分别验收。
 
-判断某项效果时必须把三类信号分开。比如，布料上能看见的细密线条可能绘制在 Base，也可能只存在于 Normal；法线又会改变高光方向。只看彩色渲染图不能判断来源，只看单张 Base 图也不能解释丝光。
+## 包与宿主架构
 
-## 本轮已完成的准备工作
+UPM 包为 com.hoshader.zmd-texture-research，目标 Unity 6000.3 / URP 17.3.0。运行时只依赖 URP，不引用 ZMD_URP 或 ZMD_viewer。
 
-- 复核 HoShader 现有 ZMD 材质文档和 Shader 源码，归纳衣料使用的固定贴图槽、通道含义与启用条件。
-- 确认本机唯一 Viewer 工程内有 Seraph 与 Yvonne 等角色的本地布料图和原始数据，可在后续阶段复用已导出的资源，不必重新发明 Bundle 解包流程。
-- 选出适合作对照的三组素材：Seraph/赛希丝织物路径、Yvonne Cloth03 涂层路径、女管理员 Endminf Cloth01/03/04 的基础 D/N/P 组。
-- 明确下一阶段应建立逐材质、逐贴图、逐 UV 区域的出处记录；本轮没有动原资源或生成贴图样本。
+| 位置 | 职责与当前状态 |
+|---|---|
+| Runtime/Shaders | 独立 Fabric Lab Shader，已实现 Base/Normal/Properties、analytic weave、两类丝光与 Clear Coat |
+| Editor | staging 场景 Builder、独立 URP GPU 检查、原角色只读 UV/绑定导出器 |
+| Tools~ | 原创 swatch 生成、静态 Sample 导出、私有裁片提取与频率分析 |
+| Samples~/FabricLab | 只含自制/程序化资产的静态样例，原生 UPM 导入与重开 GPU 复验通过 |
+| 仓库根 Tests~/HoZmdTextureResearch/UnityProject | 最小独立预览宿主；没有游戏资产或 ZMD 包，不复制角色工程 |
+| 仓库根 Tests~/ZMD_viewer/UnityProject | 既有角色来源宿主，只读导出原 mesh/material/texture 身份和 UV |
+| 仓库根 Tests~/HoZmdTextureResearch/ReferenceCrops、LocalReports | 私有裁片、分析与验收报告，不在 UPM 内 |
 
-## 独立 UPM 包架构
+这次将独立预览从共享 Viewer 改为最小 Fabric Lab 宿主，是为了验证 URP-only 依赖并避免并行研究争用同一 Unity 工程；原 Viewer 仍保持原角色场景职责。源码不因宿主变化而引用角色包。
 
-包名为 com.hoshader.zmd-texture-research，Unity 6000.3 / URP 17.3.0。它只依赖 URP，不引用 com.hoshader.zmd-urp 的运行时代码，也不依赖 com.hoshader.zmd-viewer。这样实验可验证抽离后的通用机制，不会因直接复用生产 Shader 而把依赖关系或验证结论绕成循环。
+## 阶段 A：闭合来源和实际绑定
 
-计划中的模块边界：
+已完成首批 Seraph Cloth03 与 Yvonne Cloth03 的来源核验：
 
-- Runtime/Shaders：独立研究 Shader。先以可解释、参数显式的机制做小实验，第一批预计比较织物法线/粗糙度、干燥丝光各向异性、Ramp 响应与局部 Clear Coat。它们是研究实现，不冒称原 Shader 源码，也不替换正式角色材质。
-- Editor：只提供实验材质/样例的检查器与构建帮助；运行时效果不能依赖 Editor 脚本。
-- Samples~/FabricLab：只含自制程序化 swatch、球/布片测试模型、灯光/相机和场景，用 Package Manager Samples 导入后打开。没有明确再分发权利的游戏模型、游戏贴图或裁切参考都不进入 sample。
-- Tests~：放材质输入/关键词/数学边界检查与场景验收脚本；普通消费项目不导入测试。
-- 本地原资源和参考 crop：留在现有忽略的 Viewer/ZMD_unpack 资源路径或研究包忽略目录；样本引用用 ID、GUID/SHA 和侧车 metadata 追溯，绝不复制进 UPM。
+- 精确 Prefab Renderer → mesh GUID/local file ID → Material slot/GUID → Texture GUID。
+- 绑定 Texture2D 的原始字节 SHA 与 payload manifest/header/SHA 一致。
+- 原始 BC5/BC7 mip0 独立解码后，与现有 PNG 语义通道逐字节一致；记录 Y 翻转。
+- 保存实际 build、ST、关键词、源材质主要 Silk/Coat 参数与图像颜色空间。
 
-预览宿主复用 HoShader/Tests~/ZMD_viewer/UnityProject 的唯一 Unity 工程，通过 Package Manager 从本地路径安装研究包，并将 FabricLab 场景作为单独 scene 导入。该工程已有 ZMD 包只代表测试宿主包含别的依赖；研究 Shader 自身必须独立编译，并使用 procedural 或自制测试输入。
+这只证明首批选择的资源和绑定。其它角色、其它 build 或高级丝织物遮罩仍需各自建立证据，不继承本轮结论。
 
-包 README 与 LICENSE 已为上述边界留好位置。当前只创建包元数据和研究文档；尚未创建 Shader、asmdef、Samples 注册项或测试场景，避免一个空壳 Sample 被误认为可用预览场景。实际样例完成后，再一起加入 samples 清单并通过 Unity 安装/导入/打开验证。
+## 阶段 B：选 UV 区域并建立通道表
 
-## 后续推进阶段
+已得到四块 128×128 的 D/N/P 私有参考裁片：Seraph 两块、Yvonne 两块；Yvonne 的同 UV Coat mask 为 32×32。每块有 UV/像素矩形、原始值裁图、P 四通道、通道表、UV 覆盖/选区图和 JSON 侧车。
 
-### 阶段 A：闭合来源和实际绑定
+已确认：Seraph 选区的微细条纹/格纹主要出现在 Base 与 P.A；Normal 更偏宽缓起伏。Yvonne 粉色区主要是褶皱，黑色区 P.A 有细图案；两块 Coat.R 分别全 1 与全 0。它们是有限选区观察，高通统计不等于各通道渲染贡献。
 
-对每一组样本记录 build、角色、Renderer/Material、Texture 对象身份、贴图槽、关键字、标量参数、ST、尺寸、格式、颜色空间、mip 数和 SHA。用材质文件或抓帧绑定确认通道归属；遇到同名或跨 build 资源时不能按名字猜。
+选区检查排除单侧 UV 边界及保护带，但 UV0 覆盖本身不能证明没有重叠岛或设计接缝。这些原样参考继续标为不可平铺。
 
-重点先回答：
+补样已按最初计划加入女管理员 Cloth01：两块 256×256 D/N/P、精确场景 Prefab override 关联和完整字节/像素链均通过，法线中具有清晰的细织纹。见[07](07-EndministratorWovenNormal.md)。
 
-- 哪一份 Base / Normal / P 或 Mask 真正绑定到目标布料？
-- 当前渲染使用的 UV 集、ST 与 mesh 子网格是什么？
-- 这件衣服的显眼织纹是否只在 Base 上出现，还是 Normal/P 也有同步结构？
-- 有丝织物关键词时，Advance 和 SilkStockingsMask 是否真启用？
+## 阶段 C：分开交付参考与制作素材
 
-### 阶段 B：选 UV 岛并建立通道对照图
+- Reference Crop：上述原始值裁片，留在包外私有目录，追溯完整来源。
+- Original Procedural Swatch：包内原创、固定 seed 的 512×512 平纹 Base/Normal/Properties。它展示经纬结构的制作方法，不是游戏裁图的去标识版本，也不继承游戏资源的来源声明。
+- Private Processed Study：三套 128×128/16 位 smoothness detail，来自上述 P.A，保留高通/周期化处理和来源记录；只用于私有绘制研究，不是原创可分发图。
 
-从能确定材质归属的布料区域选一块没有明显徽记、文字、饰边或 UV 接缝的区域。对同一归一化 UV 矩形输出 Base、Normal、P，以及存在时的丝织物/涂层遮罩。生成一张只用于检查的通道 Contact Sheet：每个图标明 sRGB 或 Linear、通道、数值是否反相以及 UV 原点。
+程序化图已通过接缝、尺寸尺度和独立网格的受控 GPU 检查；私有 detail 也完成近、远粗糙度对照。结果见[06](06-FabricLabGuideAndValidation.md)，不外推为全平台时域稳定。
 
-第一批优先做小而可读的样本，而不是全角色贴图汇总：
+## 阶段 D：独立着色与场景验证
 
-- **S1：Seraph 布料 D/N/P**，研究染色和细节法线，再结合现有干燥丝光着色分析。材质/纹理精确对应关系在裁切前逐项确认。
-- **S2：Yvonne Cloth03**，将 D/N/P 与 ClearCoatMask 配对，观察涂层瓣如何落在衣服 UV 区域。
-- **S3：Endministrator Cloth01 或 Cloth04**，选一组 Base/Normal/P 完整的常规衣料；Cloth04 另有发光图，但发光不计作织物微结构。
+Shader 当前提供普通 cloth lobe、Generic GGX 丝光、Source Dry Silk Study NDF、独立涂层以及多个数据调试视图。Source 分支用标准 normalize(L+V) 近似半向量，没有恢复原 CP/相机/天气/Ramp/环境输入，不能声称整段原 PS 还原。
 
-### 阶段 C：分成“原样参考”和“可复用制作资产”
+Fabric Lab Builder 已能生成四组布片/球体材质对照；静态 Sample 已完成导出、原生 UPM 导入和独立宿主 GPU 复验，报告见[06](06-FabricLabGuideAndValidation.md)。检查包括：
 
-每个源区域至少保留两类候选：
+1. Base、Normal、Properties、analytic weave、Silk、Coat 分项 A/B。
+2. 同材质下改变各向异性符号与观察/光照方向。
+3. 近、中、远尺度；检查 mip 与程序化高频是否稳定。
+4. 保存、重新导入和打开 Sample 后仍有完整资产引用。
+5. 源材质/mesh/importer 在来源导出和裁片分析前后保持不变。
 
-- **Reference Crop**：按 UV 原矩形裁出的原始内容解码图，仅供本机私人分析；保留源贴图、payload hash、UV/pixel rect 和解码方式。
-- **Reusable Derivative**：为自有模型重绘、去标识、周期化或程序化重建后的纹理。记录它和 Reference Crop 的差异，不将处理产物误称为游戏原贴图。
+## 交付门
 
-如果原贴图是角色专用的手绘大图，直接裁块通常不能平铺，也会带入衣服设计、印花或身体阴影。需要通用布料时，优先提取其**微观结构特征**，再重新绘制/生成无角色标识的 tileable 版本。
+| 成果 | 必须具备的证据 |
+|---|---|
+| 私有参考裁片 | 确认的实际绑定、payload/PNG 校验、UV/像素矩形与通道说明 |
+| 原创可复用素材 | 确定性生成、通道/颜色空间、接缝与目标尺度检查 |
+| 独立 Shader | URP-only 依赖、Unity 编译、有限值和可见分项贡献 |
+| 可导入 Sample | 静态场景/材质/mesh/纹理引用闭合、原生 UPM 导入复验 |
+| 技术结论 | 观察范围、来源和方法明确，不把图像频率等同于 BRDF 贡献或整景等价 |
 
-### 阶段 D：在自有渲染体系做受控验证
-
-用一块平面、球面或自己的衣服网格建立材质测试组。保持灯光、观察角、曝光与贴图尺寸一致，逐项开关 Base 细节、Normal、粗糙度、各向异性、Specular Ramp 与 Clear Coat。至少给出正视、掠射角和运动/旋转灯光三种观察；另做放大图检查纹理尺度与接缝。
-
-不能只用一张好看的静帧判定成功。要分别验证：贴图是否可读、平铺边界是否可用、近距离是否闪烁、远距离 mip 是否稳定、在不同衣服 UV 方向上高光是否仍沿织纹走向。
-
-## 通过标准
-
-一个样本可以交付给你复用时，应具备：
-
-- 原始来源与裁切坐标可追溯，通道/色彩空间明确；
-- Normal/P/Mask 与 Base 的区域配对关系经过 UV 或 Material 绑定证实；
-- 原始裁切和制作后的可平铺版本明确分开；
-- 可平铺版本经过四边接缝和 mip/minification 检查；
-- 在自有材质里至少有一个“关闭/打开该样本”的对照，知道贡献来自哪一张图、哪个通道或哪一个着色分支。
-
-## 审阅时最值得决定的两件事
-
-1. 第一批优先把**干燥丝绸/丝袜外观**做透，还是先挑一件有明确编织细节的常规布料？
-2. 你希望可复用输出更偏向**原图裁切的私人参考**，还是偏向**重新绘制/程序化的无角色标识 tileable 素材**？
-
-在你审阅后，再进入目标模式推进来源闭合、UV 选样、贴图裁切和自有材质 A/B；本目录当前稿不替你预先作出上述艺术取舍。
+首批研究交付已按上述门完成，详见公开验证摘要与本机原始报告；后续新衣料、新平台与原游戏同帧匹配另建证据，不改写本批来源。
