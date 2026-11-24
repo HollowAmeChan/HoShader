@@ -1,5 +1,7 @@
 using System;
 using UnityEditor.SceneManagement;
+using UnityEditor;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -29,6 +31,15 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
             const string path="Assets/EndfieldPreview/EndministratorPreview.unity";
             EditorSceneManager.OpenScene(path,OpenSceneMode.Single);
             return "Reopened saved canonical scene for readonly GPU validation; no save.";
+        }
+        public static string RefreshAndCheck()
+        {
+            AssetDatabase.Refresh();
+            var shader=Shader.Find("HoShader/Endfield/URP/Character");
+            if(shader==null)throw new InvalidOperationException("Production Character shader missing.");
+            var errors=ShaderUtil.GetShaderMessages(shader).Where(x=>x.severity.ToString()=="Error").ToArray();
+            if(errors.Length!=0)throw new InvalidOperationException(string.Join("\n",errors.Select(x=>x.message)));
+            return "Production scripts compiled; Character shader errors=0; diagnostic staging removed; no save.";
         }
     }
 }

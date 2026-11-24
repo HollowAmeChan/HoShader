@@ -171,9 +171,9 @@ Body、Face、Hair 按材质家族选择对应的局部公式。Character 贴图
 
 两件Fur的 `ardelia_fur_material_transport_audit.py` 另核6个真实CB6窗及20个源开关，未发现新离线候选不一致。Fur02非白BaseColor的author(.392,.36615384,.35323074)对应CB(.1273304075,.1103702262,.1024159938)，符合target普通Color惯例，不再手动linear。FurColor为白且ColorEnable0，无法判别非白上传；VFX两字段沿用先前限定HDR修复。未映射的VFXScreenUVUseDepth1在MainUVSet0时休眠，BaseMapUVSpeed为零。这里只做源值/已保存值和flags审核，没有新增target GPU颜色证据。
 
-### 原生描边：秋栗透明变体与其余边界
+### 原生描边：秋栗透明变体与艾尔黛拉 Hair01
 
-秋栗三帧 draw100 固定为 native523/ref453，独立 PS `5c9fcb65273d35f5`（SHA `A89F16C20162BA015417FC0F9902DE454D7366BC04B09B7370D2A9F9ECD048D5`）。共享 VS 不能用来选 opaque 变体。运行代码现在由 `EndfieldOutlineNative.hlsl` 调用独立 Geometry／Prelight／Lighting／Role4／Spot／Fog 核；隐藏 `_OutlineNative=1` 只为这件已审计 HairT 放行，普通 CharacterOutline 不再重复绘制它，其余角色继续使用既有路线。生产函数检查及唯一原场景25draw已通过并保存；这不提升为原游戏同帧像素一致。
+秋栗三帧 draw100 固定为 native523/ref453，独立 PS `5c9fcb65273d35f5`（SHA `A89F16C20162BA015417FC0F9902DE454D7366BC04B09B7370D2A9F9ECD048D5`）。共享 VS 不能用来选 opaque 变体。运行代码由 `EndfieldOutlineNative.hlsl` 调用独立 Geometry／Prelight／Lighting／Role4／Spot／Fog 核；隐藏 `_OutlineNative=1` 为这件已审计 HairT 放行，普通 CharacterOutline 不再重复绘制它。艾尔黛拉 Hair01 使用下述独立 opaque caller，其余变体继续使用既有路线。秋栗生产函数检查及唯一原场景25draw已通过并保存；这不提升为原游戏同帧像素一致。
 
 固定贴图槽 T15 `_OutlineMask` 保留 BC7 Linear512²／10mip，原／当前完整压缩链一致、top＋descriptor CRC为5e39ccc8。VS t1／Repeat／LOD0 共用 BaseMapST 后的 UV，R控制扩边、G控制深度偏移、BA不消费，独立 MaskST 不参与。Base 为 PS t16／Repeat／SampleBias(−1)，RD 为 t14／Clamp／LOD0，LUT 为 t15／Clamp 两次LOD0；RD不能沿用表面纹理的bias采样。三帧VSb3／PSb6均57088／512且同SHA；208／212／216／220／224／236／240字节依次是Width .5、Offset0、Brightness .35、Sat1.2、Average1、TintEnable0、TintRGBA0。TintEnable非零替换prelight RGB，alpha不乘Tint或OutlineStrength；透明度为sat(dot(Base.aa,Color.aa))且最终精确SurfaceType==1门。Importer已停止把TintColor别名到颜色乘数；非零源Tint的作者颜色上传惯例尚无这三帧的证据。
 
@@ -189,7 +189,7 @@ Role4直接读取本相机D16图集，raw ray、bias、offset／size和atlasInfo
 
 `EndfieldAkekuriCapturedOutline.Configure` 在既有唯一材质上切换到早cards→HairT99→Outline100→主深度回写路线，早深度单独publication与late模式保持互斥。事务快照包含材质Native／alpha／pass、Overlay、相机、层、renderer列表与mask及MPB，失败聚合恢复错误；失败后新建renderer资产保留为未注册文件，不暗中删除。原始draw98仍未知，Floor101未还原，原MRT／MV、动态cluster和整个原帧仍未闭合。
 
-艾尔黛拉的opaque Outline是另一条消费者：未扩边carrier投影处GBuffer1.RG解码normal承担probe／NoL／rim／局部光，palette径向只保留资格门，VS normal单独作bias。T24 BrowMask另用R／Repeat／SampleBias(−1)及等于阈值保留；当前生产caller仍未接此路线。三帧97／94／97默认Brow由runtime b7ff7a6e指向dedup03d46264；64字节FF＋44字节sRGB descriptor重现当前hash，16字节FF重现creation hash，并有独立BC7和变更负控。连同源slot null/default white支持受控白图候选；仍无捕获pixel／SHA与捕获DLL源码commit，不能升级为逐像素证明。
+艾尔黛拉的opaque Outline现限定 `chr_0025_ardelia` 的 `S_actor_ardelia_hair_01_lod0` slot0／`M_actor_ardelia_hair_01`（GUID `890313970b6012f4a8d4f17efdf9c121`），对应捕获2 draw94 PS `75576a00d3d97fdf`／native526/ref455；不是整个角色的opaque变体放行。`EndfieldOutlineOpaqueNative.hlsl` 由独立pass消费当前相机的材质normal产品：未扩边carrier投影处GBuffer1.RG解码normal承担probe／NoL／Rim／局部光，palette径向只作资格门，原VS插值normal归一化一次后单独供bias。T24 BrowMask用R／Repeat／SampleBias(−1)，等于阈值保留。三帧97／94／97默认Brow由runtime b7ff7a6e指向dedup03d46264；64字节FF＋44字节sRGB descriptor重现当前hash，16字节FF重现creation hash，并有独立BC7和变更负控。源slot null/default white支持受控白图候选；仍无捕获pixel／SHA与捕获DLL源码commit，不能升级为逐像素证明。
 
 
 眼部PreGB的Draw Over Hair状态由 `outline_stencil_state_audit.py` 另核：当前12角色共24份Eye源材质（Brow与Iris）均显式 `_PreZStencilRefOption=52`；源ShaderLab枚举Off36／On52，默认36。52分别按Overlay readMask20及Outline readMask16得到20与16，不能用Iris着色开关判断这个位。当前Receiver与private Overlay receiver改为按整个Eye家族选择Eye pass，并从同名隐藏源属性写stencil；其他表面继续固定4。Importer按源float导入，未来未覆盖值保持源默认36，不能将所有Eye强制20。源HairT99则StencilRef0／全Keep，不写16；Outline100 Ref16／NotEqual／全Keep，StencilWriteMask0与源255在这组全Keep行为等价。
@@ -197,7 +197,7 @@ Role4直接读取本相机D16图集，raw ray、bias、offset／size和atlasInfo
 
 实际部署 `akekuri-native-outline-saved-scene-v2-gpu.log` 正常exit0，五个真实Core故障点均恢复旧状态（覆盖新资产保留但未注册），成功配置后25次渲染并保存原场景。三个视角的native描边开关分别改变2,217／4,467／5,824像素，真实OutlineMask开关改变3,541／14,007／18,908像素；各视角恢复和控件还原共6次HDR／alpha重复误差0。brightness／replacement Tint均有真实贡献，Tint不改变alpha；Overlay3／PreDepth1／IrisOverlay1／HairT+Outline2／bridge2、Role9／Spot16正确。实际Spot独立138draw通过，projection与逐tapUV误差0，最终visibility最大1.38e−6；Default／Ramp非零预乘的300次生产调用最大误差0。完整源图集像素、原动画／MRT／MV／draw98／Floor101仍未完成。
 
-独立 native PreGB 材质法线现由 `EndfieldNativePreGB`／`EndfieldNativePreGBPass` 和 `EndfieldArdeliaNativePreGB.Configure` 接线。旧 Receiver 继续提供其几何法线／身份／深度；新产品独立持有 R10G10B10A2 normal、R8 audited coverage、R32 selected depth 和 D32S8，coverage 不占用原 normal 的 BA。三帧源日志明确在首个Eye PreGB前清 Depth0／Stencil0；按40–49十次原索引／Cull／clip／stencil顺序绘制，不复制旧 Receiver 的DSV。缺少合格模式的片段只写无效normal／coverage0；不能回填几何normal或白图伪装源材质normal。当前仍不放行完整艾尔黛拉opaque native Outline。
+独立 native PreGB 材质法线现由 `EndfieldNativePreGB`／`EndfieldNativePreGBPass` 和 `EndfieldArdeliaNativePreGB.Configure` 接线。旧 Receiver 继续提供其几何法线／身份／深度；新产品独立持有 R10G10B10A2 normal、R8 audited coverage、R32 selected depth 和 D32S8，coverage 不占用原 normal 的 BA。三帧源日志明确在首个Eye PreGB前清 Depth0／Stencil0；按40–49十次原索引／Cull／clip／stencil顺序绘制，不复制旧 Receiver 的DSV。缺少合格模式的片段只写无效normal／coverage0；不能回填几何normal或白图伪装源材质normal。当前只接通已审计的Hair01 opaque Outline消费者，完整角色仍未放行。
 
 | 原 PreGB | 程序／模式 | 法线消费 | normal A literal → A2 |
 |---|---|---|---|
@@ -214,11 +214,19 @@ Role4直接读取本相机D16图集，raw ray、bias、offset／size和atlasInfo
 持久化重开 `akekuri-native-outline-saved-reopen-gpu.log` 再通过25draw，直接使用保存后的native／layer／renderer／Overlay输入，不重配、不重存。三视角贡献和6次HDR／alpha恢复与首次部署完全一致，scene SHA保持f568650e…。下一条opaque法线链的copy已由 `ardelia_outline_copy_audit.py` 从manifest定向恢复单31,943字节bundle并匹配原PS369077d5c1ad162e／VS29650ea7d07a6c9a：srcPreGB MRT3→Blit57t0、Blit57o0→Outline94t13都是2560×1600 R10G10B10A2_UNORM／1mip／1sample；PointClamp／LOD0／RGBA原样，无swizzle或额外normal变换。viewport／scissor和normal颜色clear仅有CPU指针，不能推断未导出数值。独立深度日志另证三帧在首个Eye PreGB前显式ClearDepth0／Stencil0／Flags3，不能沿用此前DepthOnly的DSV内容。新attachment若同格式、同实际当前像素网格可直接消费，但覆盖／背景／当前无TAA与源非零jitter的适配仍须独立核对。
 
 
-Hair PreGB原算术候选已在唯一工程 `ardelia-hair-pregb-normal-kernel-gpu.log` 正常exit0：31组原指令夹具／186draw通过，float核最大误差2.39e−7，实际R10G10B10A2传输相对连续值最大.000488759（约半个10-bit码值，独立于float核阈值）。使用明确已解码HN RGBA和非单位插值N／T、正背面及BumpScale控制，保留两次normalize和源XZY oct。它只建立已知原程序的核与格式边界，不证明原BC7空间采样、实际当前camera attachment、Brow clip或完整opaque Outline；生产模块尚未放行该变体。
+Hair PreGB原算术核已在唯一工程 `ardelia-hair-pregb-normal-kernel-gpu.log` 正常exit0：31组原指令夹具／186draw通过，float核最大误差2.39e−7，实际R10G10B10A2传输相对连续值最大.000488759（约半个10-bit码值，独立于float核阈值）。使用明确已解码HN RGBA和非单位插值N／T、正背面及BumpScale控制，保留两次normalize和源XZY oct。该报告只建立已知原程序的核与格式边界；原BC7、实际当前camera attachment与Brow clip由后续独立场景检查覆盖，完整opaque Outline仍不能据此宣称完成。
 
 源sampler另由 `native_surface_sampler_filter_audit.py` 独立核对十draw的13条native／reflection链，活跃Repeat均为static code1；stock Unity6000.3编译校准和唯一Viewer现存11项分数LOD／空间探针支持MinMagLinearMipPoint，而非trilinear。未取得游戏live D3D11_SAMPLER_DESC，不能把静态编译合同称为已抓到实时硬件descriptor。
 
-艾尔黛拉opaque Outline的源分支另由 `ardelia_outline_branch_audit.py` 固定：实际CP1.y=1、CP8.rgb=0，捕获分支可复用部分Main底层算术，但现Akekuri wrapper不能直接套用。它以material normal供光照，radial仅供资格，VS normal另供bias；shadow color先乘源亮度.55再用饱和度1.1，没有ShadowLUT采样。t5.RG在carrier像素读取，G不再乘方向强度；当前两盏活跃NPR3还要求opaque point-clamp depth gap gate，不能用透明view-width门代替。该消费者、source50–54后续深度和原环境背景仍待单独实现／验收。
+艾尔黛拉opaque Main由 `EndfieldOutlineArdeliaLighting.hlsl` 实现 `ardelia_outline_branch_audit.py` 锁定的CP1.y=1／CP8.rgb=0分支。源shadow color先乘亮度.55再用饱和度1.1，没有ShadowLUT采样；t5.RG在carrier像素读取，Role G保留raw值，不再乘方向阴影强度。材质normal、palette资格向量与bias normal明确分开，不能套用秋栗以radial供Main的wrapper。29组原HEX夹具的326次Runtime绘制最大误差4.77e−7；夹具注入已解码normal、R／G和光照切点，不代替它们各自的producer验证。
+
+当前两盏活跃NPR3保留opaque point-clamp depth gap门、材质normal的View XY投影和原prelight `.96` MAD，不能替换为透明view-width门。`EndfieldOutlineOpaqueRim.hlsl` 的29组／203draw／812标量检查最大误差9.54e−7，linear-depth误差0；原始depth值在算术检查中注入，硬件采样由实际caller另验。D3D11的PS `SV_POSITION.w` 是插值后 `1/clipW` 的倒数，等于透视插值的clipW，不能再取倒数。与秋栗共用的Spot0九比较核另经28组原HEX逐切点对照，坐标／权重／visibility误差0；不据此推广Point／cube或证明源atlas texels。
+
+`EndfieldOutlineMaterialNormalInputs` 在同一producer pass内冻结camera／frame／subject、像素网格、View及专属GPU VP；消费者按carrier投影、ftou和单次RG Load解码XZY oct，coverage无效即拒绝native draw。独立56draw最大误差1.19e−7。实际原场景8render／3次同pass探针在Reset前读取矩阵，ownedVP／UNITY GPU VP／View及source-order投影误差均0；owned VS clip相对CPU最大1.19e−7。五份完整raw buffer（材质normal／coverage／selectedDepth及旧几何normal／depth）与HDR／alpha重复完全一致，不使用render结束后的旧global反推当前矩阵。当前仍限定无TAA／XR／动态分辨率的完整base Game camera。
+
+实际 `OpaqueOutline/scene-gpu.json` 的8render只执行这件Hair01 native描边：开关改变17,261像素、最大HDR差.8694458；减去Forward本身变化后的独立Rim贡献为2,510像素、最大.864135742。缺少材质normal producer时执行数0，与明确禁用caller的HDR／alpha完全相同；重复、producer恢复和全部输入恢复误差0。该报告未保存scene／asset，不是原同帧对齐证明。随后独立部署仅新增1个组件／相机指针，882→883对象、33,605处原PPtr无额外变化，Hair01仅native0→1，17行雾参数逐位核对通过；scene SHAacedc3af…c1f64bf4。`scene-saved-reopen-gpu.json` 再从磁盘重开、不Configure、不保存，又8render得到相同贡献与零恢复差。无Overlay的opaque caller直接持有源fog rows71–87共17行，通过 `EndfieldSourceFogInputs` 与既有Overlay共用有限值／刚性映射／无volume传输算法，取雾输入不再依赖Overlay组件。秋栗2机位／8render共享fog回归贡献仍2,217／4,467像素、恢复差0。实际D3D11 position-W探针的4组三角形／64像素也确认raw PS w等于透视插值clipW，差0。
+
+当前opaque pass复制native PreGB D32S8以保留Eye bit16，再仅用当前URP camera depth更新深度，描边后回写共享深度；这是预览深度适配，尚未重放原source50–58。Role RG上游仍为旧几何Receiver normal／depth驱动的屏幕shadow产品，也未换成新材质normal／selectedDepth，不能把raw G消费正确等同于源G生产精度。`outline-depth-producer-followup-source-audit.json` 已锁定53为SphereOutside、54为CharFloorEffect，实际VB／IB／transform及无discard／无SV_Depth均有源证据；58是已恢复的Hidden/HGRP/Blit PointClamp／LOD0直接深度复制。剩余工作是按源50–52扩边深度、53／54场景几何和58复制顺序部署并验收，不再是这些对象／程序身份未知。其它opaque变体、环境normal／背景、AutoIV／volume fog、动态cluster及完整源帧仍保持partial。
 
 
 毛壳材质内部AO另有独立用途，不能把T02只归为normal方向。`fur_normal_occlusion_source_audit.py` 锁住原native769/ref198 PS6c2a09200fc882b9的t20解码及761–769：Z从R×A/G重建，经过原 `0x24e69595`（约1e−16）下限后、BumpScale前保留；`q=min(Z+Z,1)^2`，`AO=mad(layer,mad(-q,FurAO,1),q*FurAO)`。需保留两次MAD的原操作数，不能从已round的rootAO反减重写。三帧terrain/snow AO blend实读0，`.88` weather lift只作独立算术核，不冒称weather producer已还原。原decimal反汇编把tiny下限打印为0，早期文字据此误判；精确HEX与原指令fixtures一直是1e−16，以此为准。

@@ -120,7 +120,7 @@ python ZMD_URP/Tools~/documentation.py --check
 python ZMD_URP/Tools~/texture_registry.py --check
 ```
 
-Unity 检查须先保存并关闭唯一工程与 Player。
+下列 Viewer.ps1 批处理入口须先保存并关闭唯一工程与 Player；Pipeline 检查复用唯一后台 Editor，不与批处理并发。
 
 ```powershell
 & ./ZMD_viewer/Tools~/Viewer.ps1 -Action InspectorAudit
@@ -161,7 +161,7 @@ Unity 检查须先保存并关闭唯一工程与 Player。
 
 `ardelia-native-pregb-all-normal-raw-gpu.log` 的前置微测已通过：Runtime Hair186draw／float最大2.39e−7，非Hair五PS570draw／最大1.20e−7；物理R10使用native4byte读回，packed RG最多一个10-bit码值，A2误差0。真实材质pass另有14组MRT／depth／stencil／clip控制通过（含显式null Brow的ShaderLab白默认及runtime输入快照），含源Base alpha bias−1拒绝与0保留。第一轮ReadPixels未证明packed格式，相关失败已归档；不通过提高容差掩盖。原Scene安装早期因未消费Eye Brow空槽的null／empty和JsonUtility将null class实例化为空对象而停下，均未保存；现在真实Unity材质／原图／CB检查先于Scene加载，10/10通过。R10的Sample查询false另造成一次门禁拒绝；实际RT→独立Load／Point误差0，writer已按Render用途检查，未换A2R布局。
 
-当前真实Scene附件验收另记 `ArdeliaFurSource/NativePreGB/scene-gpu.json`，不得用前述函数／合成网格代替。opaque Outline消费者、后续50–54深度／环境、原蒙皮与同帧最终像素仍独立开放。
+当时真实Scene附件验收另记 `ArdeliaFurSource/NativePreGB/scene-gpu.json`，不得用前述函数／合成网格代替。后续opaque Hair01消费者进展见下节；源50–54深度／环境、原蒙皮与同帧最终像素仍独立开放。
 
 当前Ardelia native光照已有保存重开报告 `ArdeliaFurSource/actual-scene-native-lighting-gpu.json`：51draw／14个native材质、8灯和BC6H原cube通过控制；完整角色18件材质及全帧仍为false。早期generic表面结果不是当前材质状态。
 
@@ -179,6 +179,24 @@ Unity 检查须先保存并关闭唯一工程与 Player。
 
 无状态改写部署的独立磁盘审计 `NativePreGB/saved-deployment-source-audit.json` 已PASS：881→882 serialized对象；仅新增1个native组件和旧camera的组件指针，0删除／0其它语义变更，10绑定与60材质标量正确，scene SHA9c2cda13…75ab4e0。known-broken保存文件另作负控被正确拒绝。C#保存后观察器的keyLight假空误报对应before／after ID均0，不能解释为非空引用丢失；磁盘所有旧引用的语义比较独立通过。没有另做保存重开GPU验证。
 
+## 艾尔黛拉 opaque Hair01 描边（2026-11-25）
+
+本轮仅安装原draw94、native526/ref455／PS75576a00d3d97fdf的Hair01程序，不放开全部opaque材质。`outline-main-production-gpu.json` 通过29组原HEX输入／326draw，最大4.77e−7；`outline-opaque-rim-production-gpu.json` 通过29组／203draw／812 scalar，最大9.54e−7、线性深度误差0。Main使用解码材质normal、非LUT阴影色、原始G；palette radial仅用于局部灯资格，PS归一化VS normal仅用于Spot bias。独立28组原HEX比较证明Arde Spot0可复用既有九tap核，所有中间截点及最终visibility差0。
+
+`OutlineNormalInputs/outline-normal-production-gpu.json` 通过56draw，最大1.20e−7，覆盖源顺序carrier重投影、ftou、XZY decode、非均匀图的真实RG Load、coverage／状态拒绝。源ftou负值到0与Viewer越界拒绝分别记录，不能混称同一行为。PreGB实际VS改用producer自己冻结的VP；consumer通过同graph Publication取得执行时的Frame，校验camera／frame／subject／资源实例／origin。`producer-scene-gpu.json` 的8render／3次真实同pass探针已通过：本机origin=BottomLeft，owned VP、实际UNITY VP／View、投影坐标差0，owned clip差1.20e−7；五附件及HDR的所有重复／移除探针对照差0。
+
+`native-pregb-raster-gpu.json` 本轮15项实际pass检查通过，新增D32S8复制后Iris bit16仍保护眼睛的负控；opaque描边使用该私有模板，不能假定URP Forward已有角色模板。Rim直接使用原PS position.w；原VS保留clipW及当前透视矩阵已和[微软D3D11.3 §16.3](https://microsoft.github.io/DirectX-Specs/d3d/archive/D3D11_3_FunctionalSpec.htm#PixelShaderInputs)交叉核实，不能再取倒数。53／54原球壳／地板的VB／IB／矩阵及无discard、58原PointClamp Blit也已找回，见 `outline-depth-producer-followup-source-audit.json`；这不等于当前已重放这些draw。
+
+`OpaqueOutline/scene-gpu.json` 的8次原场景实际渲染通过：native Hair01改变17,261像素，扣除Forward变化后的Rim控制影响2,510像素；重复、normal producer移除与显式禁用对照、所有输入恢复的HDR／alpha差均0。无Overlay的角色独立持有原CB1 fog71–87行，不通过空Overlay伪装输入；既有Overlay复用相同fog传输。当前Rim深度仍为真实URP相机深度适配，RoleRG上游仍为旧几何receiver；源50–58完整深度、原normal／atlas像素和原帧最终颜色继续开放。
+
+只在唯一原工程使用Pipeline后台D3D11编辑器串行执行，未新增工程。DTO检查器通过Newtonsoft读写公开字段：Pipeline临时程序集中的JsonUtility会漏掉嵌套fixture，不能用primitive header成功冒充完整输入。配置保存前重新载入原磁盘Scene，不保留测试Select／Reset／相机状态；独立磁盘审计决定部署持久化是否通过。
+
+`outline-position-w-raster-gpu.json` 另以实际D3D11三角形验证原PS输入语义：clipW为2／4／8的常量组和非均匀(2,4,8)组，共64像素，原始SV_Position.w与透视插值clipW差全0。这是实际PS输入读取，不只引用规范或VS矩阵。`AkekuriFurNative/NativeOutline/scene-shared-fog-loaded-gpu.json` 的2机位／8render回归也通过：秋栗原native描边贡献仍为2,217／4,467像素，恢复HDR／alpha差0、原LateHair调度计数不变。
+
+原Scene已保存后再次从磁盘载入；`OpaqueOutline/scene-saved-reopen-gpu.json` 读取现存组件、材质及17行雾数据，不调用Configure、不保存，又8render通过，17,261／2,510像素贡献和精确恢复与部署前一致。磁盘scene SHA为acedc3af…c1f64bf4；最终对象／引用与材质改动以 `OpaqueOutline/saved-deployment-source-audit.json` 为准。
+
+该独立磁盘审计已通过：882→883对象，仅新增opaque组件与原相机的一个组件指针；33,605处原PPtr检查无额外变化，无删除、无其它对象语义变化。Hair01材质只改 `_OutlineNative 0→1`；17行／68个雾float32逐位匹配原CB窗口，坐标映射与原publisher一致。
+
 ## 待办
 
 - 为伊冯接入已解包的 root-motion、Timeline、MC1 和 FinalIK 数据，再单独验收依赖这些运行时输入的动作。
@@ -186,3 +204,5 @@ Unity 检查须先保存并关闭唯一工程与 Player。
 - 莱万汀、伊冯和黎风仍需做同机位、同姿态、同曝光的原帧像素对照。伊冯和莱万汀第 2 帧已有姿态和机位证据，最终颜色附件只保留描述符。伊冯 Cloth01 和 Cloth03 还需要匹配对应抓帧的源网格。
 
 本轮收尾：`reference-comparer.json` 的8个live/null/fake-null正反例通过；原始部署报告的假空误报保留，未事后改成通过。30个本轮临时staging文件移出Assets至TestResults；`native-material-normal-ao-clean-compile.log` 在唯一原工程D3D11／6000.3.15f1正常exit0，当前场景9c2cda13…的磁盘引用审计仍通过。没有新增工程副本。
+
+本轮12个诊断staging文件已移出Assets至 `TestResults/NativeOpaqueOutlineHelpersArchive-20261125`，生产脚本编译通过、Character shader错误0；测试源码仅留在Tests~。

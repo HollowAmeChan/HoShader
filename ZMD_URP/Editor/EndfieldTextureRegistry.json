@@ -84,8 +84,8 @@
         "EndfieldHair.hlsl",
         "EndfieldNativePreGB.hlsl"
       ],
-      "notesZh": "使用 Default 保留对象源格式；通常为 Linear，但艾尔黛拉毛壳t20／不透明底层Forward t16／PreGB t1均为 BC7 sRGB 512²/10 mip，先作源 RGB 解码，A 不变。不可强制全槽 Linear。Unity NormalMap 或双通道重编码会破坏 HN.BA；源 BC5 隐式 A=1。",
-      "notesEn": "Use Default with each object's source format. Most normals are Linear, but Ardelia shell t20 and opaque base Forward t16 / PreGB t1 are both BC7 sRGB512/10 mips: decode RGB as authored, retain alpha. Never force the whole slot Linear. Unity NormalMap/two-channel re-encoding destroys HN.BA; BC5 has implicit A=1.",
+      "notesZh": "使用 Default 保留对象源格式；通常为 Linear，但艾尔黛拉毛壳t20／不透明底层Forward t16／PreGB t1均为 BC7 sRGB 512²/10 mip，先作源 RGB 解码，A 不变。不可强制全槽 Linear。Unity NormalMap 或双通道重编码会破坏 HN.BA；源 BC5 隐式 A=1。 艾尔黛拉原PreGB40–49将这些法线写入独立R10产品；opaque Hair01描边只重投影读取其RG，不再次采样_BumpMap或旋转normal。",
+      "notesEn": "Use Default with each object's source format. Most normals are Linear, but Ardelia shell t20 and opaque base Forward t16 / PreGB t1 are both BC7 sRGB512/10 mips: decode RGB as authored, retain alpha. Never force the whole slot Linear. Unity NormalMap/two-channel re-encoding destroys HN.BA; BC5 has implicit A=1. Ardelia PreGB40-49 writes these normals to its independent R10 product; opaque Hair01 Outline reprojects its RG, without another BumpMap fetch or basis rotation.",
       "scaleOffset": false,
       "shader": "HoShader/Endfield/URP/Character"
     },
@@ -143,16 +143,18 @@
       "evidence": [
         "Archive/2026-11/SurfaceChannelCoverage.md",
         "Archive/2026-11/NativeSurfaceMipBiasContract.md",
-        "Archive/2026-11/IlluminationNativeAudit.md"
+        "Archive/2026-11/IlluminationNativeAudit.md",
+        "TechnicalAudit/01-SurfaceMaterials.md"
       ],
       "consumers": [
         "EndfieldLighting.hlsl",
         "EndfieldEye.hlsl",
         "EndfieldIlluminationBinding.hlsl",
-        "EndfieldOutlineNative.hlsl"
+        "EndfieldOutlineNative.hlsl",
+        "EndfieldOutlineOpaqueNative.hlsl"
       ],
-      "notesZh": "Hair Forward存在独立view-grade alpha查询；秋栗native523 Outline只在grade U／.5采样一次RD，其view门为解析函数，不能套双采样。",
-      "notesEn": "Hair Forward has a separate view-grade alpha query. Akekuri native523 Outline samples RD once at grade U/.5 and uses an analytic view gate.",
+      "notesZh": "Hair Forward存在独立view-grade alpha查询；秋栗native523 Outline只在grade U／.5采样一次RD，其view门为解析函数，不能套双采样。 艾尔黛拉opaque Hair01 Outline94同样只采一次，但grade/view使用解码材质法线；秋栗透明Outline使用palette radial，不能混用。",
+      "notesEn": "Hair Forward has a separate view-grade alpha query. Akekuri native523 Outline samples RD once at grade U/.5 and uses an analytic view gate. Ardelia opaque Hair01 Outline94 also queries once, using decoded material-normal grade/view; transparent Akekuri uses palette radial. Keep their normal roles separate.",
       "scaleOffset": false,
       "shader": "HoShader/Endfield/URP/Character"
     },
@@ -1025,6 +1027,34 @@
       "producer": "EndfieldCharacterShadowProduct / scoped native Outline raster pass",
       "channels": "D16 current-camera raw punctual atlas. Inline Spot9 uses original receiver matrices and stable slices, source MAD tap coordinates, bias/fade; never opaque screen visibility or caster VP.",
       "evidence": "TechnicalAudit/03-RenderFeatures.md"
+    },
+    {
+      "id": "R19",
+      "property": "_EndfieldOutlineMaterialNormalTexture",
+      "producer": "EndfieldNativePreGBPass / producer-owned raster VP and execution publication",
+      "channels": "Independent R10G10B10A2 source-ordered mapped normal: RG preview-world XZY oct, BA source material metadata. Opaque Hair01 Outline reprojects interpolated carrier, integer Load RG once; current camera/frame/subject/resource/origin required.",
+      "evidence": "TechnicalAudit/01-SurfaceMaterials.md"
+    },
+    {
+      "id": "R20",
+      "property": "_EndfieldOutlineMaterialNormalCoverage",
+      "producer": "EndfieldNativePreGBPass",
+      "channels": "Independent R8 audited material-normal coverage; zero rejects unknown/background/outside source adapter. This validity product is not an original game GBuffer channel.",
+      "evidence": "TechnicalAudit/01-SurfaceMaterials.md"
+    },
+    {
+      "id": "R21",
+      "property": "_EndfieldOpaqueOutlineRimDepth",
+      "producer": "Scoped EndfieldNativeOpaqueOutlinePass / current URP camera depth adapter",
+      "channels": "PointClamp LOD0 raw current-camera depth for opaque Outline NPR3 offset query. Original MAD depth decode and raw PS position.w gap operand; source50-58 raster/copy is not replayed.",
+      "evidence": "TechnicalAudit/01-SurfaceMaterials.md"
+    },
+    {
+      "id": "R22",
+      "property": "_EndfieldOpaqueOutlineRoleRG",
+      "producer": "Scoped alias of EndfieldCharacterShadowProduct.RoleMask / R02",
+      "channels": "Current-camera opaque RG sampled at projected carrier pixel. G is raw without repeated directional strength; R retains source cast composition. Upstream geometry receiver is still an explicit adapter, independent from new mapped PreGB normal.",
+      "evidence": "TechnicalAudit/01-SurfaceMaterials.md"
     }
   ],
   "shaders": [
