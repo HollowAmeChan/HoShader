@@ -1,12 +1,15 @@
 #ifndef HOSHADER_ENDFIELD_OUTLINE_INCLUDED
 #define HOSHADER_ENDFIELD_OUTLINE_INCLUDED
 #include "EndfieldInput.hlsl"
+#if defined(ENDFIELD_LATE_HAIR_OUTLINE)
+#include "EndfieldOutlineNative.hlsl"
+#endif
 
 struct EndfieldOutlineAttributes
 {
     float4 positionOS : POSITION;
-    half3 normalOS : NORMAL;
-    half4 tangentOS : TANGENT;
+    float3 normalOS : NORMAL;
+    float4 tangentOS : TANGENT;
     float2 uv : TEXCOORD0;
     float2 smoothNormalTS : TEXCOORD2;
     UNITY_VERTEX_INPUT_INSTANCE_ID
@@ -16,6 +19,11 @@ struct EndfieldOutlineVaryings
 {
     float4 positionCS : SV_POSITION;
     float2 uv : TEXCOORD0;
+    #if defined(ENDFIELD_LATE_HAIR_OUTLINE)
+    float3 carrierWS : TEXCOORD1;
+    float3 rawVSNormalWS : TEXCOORD2;
+    float4 carrierMainClip : TEXCOORD3;
+    #endif
     UNITY_VERTEX_INPUT_INSTANCE_ID
     UNITY_VERTEX_OUTPUT_STEREO
 };
@@ -26,6 +34,26 @@ EndfieldOutlineVaryings EndfieldOutlineVertex(EndfieldOutlineAttributes input)
     UNITY_SETUP_INSTANCE_ID(input);
     UNITY_TRANSFER_INSTANCE_ID(input, output);
     UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
+
+    if (_OutlineNative > .5)
+    {
+        #if defined(ENDFIELD_LATE_HAIR_OUTLINE)
+        if (!EndfieldOutlineNativeInputsReady() || _OutlineStrength <= 0.0) return output;
+        output.carrierWS=TransformObjectToWorld(input.positionOS.xyz);
+        float3 normalWS=TransformObjectToWorldNormal(input.normalOS,false);
+        normalWS*=rsqrt(dot(normalWS,normalWS));
+        float3 tangentWS=TransformObjectToWorldDir(input.tangentOS.xyz,false);
+        tangentWS*=rsqrt(dot(tangentWS,tangentWS));
+        output.uv=TRANSFORM_TEX(input.uv,_BaseMap);
+        output.rawVSNormalWS=normalWS;
+        output.carrierMainClip=mul(_EndfieldOutlineCameraNoJitterVP,float4(output.carrierWS,1));
+        output.positionCS=EndfieldOutlineNativePosition(output.carrierWS,normalWS,
+            float4(tangentWS,input.tangentOS.w*GetOddNegativeScale()),input.smoothNormalTS,output.uv);
+        #endif
+        // Native geometry has one dedicated scheduled draw. The ordinary
+        // CharacterOutline pass cannot accidentally submit it a second time.
+        return output;
+    }
 
     VertexPositionInputs position = GetVertexPositionInputs(input.positionOS.xyz);
     VertexNormalInputs normal = GetVertexNormalInputs(input.normalOS, input.tangentOS);
@@ -71,10 +99,19 @@ EndfieldOutlineVaryings EndfieldOutlineVertex(EndfieldOutlineAttributes input)
     return output;
 }
 
-half4 EndfieldOutlineFragment(EndfieldOutlineVaryings input) : SV_Target
+float4 EndfieldOutlineFragment(EndfieldOutlineVaryings input) : SV_Target
 {
     UNITY_SETUP_INSTANCE_ID(input);
     EndfieldClipOverlayFromSurface();
+    if (_OutlineNative > .5)
+    {
+        #if defined(ENDFIELD_LATE_HAIR_OUTLINE)
+        return EndfieldOutlineNativeFragment(input.carrierWS,input.rawVSNormalWS,
+            input.carrierMainClip,input.uv,input.positionCS);
+        #else
+        clip(-1.0);
+        #endif
+    }
     #if defined(ENDFIELD_LATE_HAIR_OUTLINE)
     bool nativeAlpha = _LateHairOutlineNativeAlpha > 0.5 && _Surface == 1.0;
     float4 baseSample = nativeAlpha

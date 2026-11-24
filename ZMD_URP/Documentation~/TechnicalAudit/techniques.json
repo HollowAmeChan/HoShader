@@ -134,12 +134,37 @@
       "nextValidation": "Recover the enabled VFX shader/state/event producer rather than enabling unsupported helper renderers."
     },
     {
-      "id": "SURF-080", "category": "outline", "name": "Character inverted-hull outline",
-      "status": "integrated-qualified",
-      "production": ["ZMD_URP/Runtime/Shaders/EndfieldOutline.hlsl", "ZMD_URP/Runtime/Shaders/EndfieldCharacter.shader", "ZMD_URP/Runtime/Universal/EndfieldOutlineCameraInputs.cs"],
-      "evidenceDocs": ["ZMD_URP/Documentation~/Archive/2026-11/MaterialParityLedger.md", "ZMD_URP/Documentation~/TechnicalAudit/01-SurfaceMaterials.md", "ZMD_URP/Documentation~/TechnicalAudit/03-RenderFeatures.md"],
-      "boundaries": ["Ordinary material pass; not all original internal/screen depth edges.", "Akekuri draw100 original post-skin geometry has a 33-case GPU-qualified candidate, not a production caller. Source carrier VP excludes off-axis jitter and applies the single raster shift later; live Unity camera projection/Y convention, the original lit PS, four-comparison Role route and early-depth scheduling remain open.", "Source-specific prelight/alpha/Brow, bias-normal/view/NPR3/NPR4 and independent Role4 remain Tests-only candidates;637D3D11 draws pass with source-instruction fixtures, not full native Outline integration. CameraInputs is a runtime utility qualified by actual sole-Viewer two-stage/six-draw RasterGraph readback with exact transport/reset/wrong-owner controls after one explicit pipeline warm. This utility rejects TAA/XR/dynamic-resolution and does not rely on compatibility stubs or shader history."],
-      "nextValidation": "Wire Akekuri native523/ref453 through the existing single-material ordered private-depth HairT99/Outline100 route. Use explicit unexpanded carrier, source palette radial, one PS bias-normal normalization, native Role4 and inline Spot9, actual MPB CP/scene/light records and source global-fog inputs. Validate Main composition beyond the637candidate kernels, transactional scheduler deployment and same-scene controls before saving/activating. Ardelia GBuffer-normal/Brow route and full frame remain separate. Do not reuse sparse resolve CBs or substitute screen visibility."
+      "id": "SURF-080",
+      "category": "outline",
+      "name": "Character inverted-hull outline",
+      "status": "partial",
+      "production": [
+        "ZMD_URP/Runtime/Shaders/EndfieldOutline.hlsl",
+        "ZMD_URP/Runtime/Shaders/EndfieldOutlineNative.hlsl",
+        "ZMD_URP/Runtime/Shaders/EndfieldOutlineGeometry.hlsl",
+        "ZMD_URP/Runtime/Shaders/EndfieldOutlinePrelight.hlsl",
+        "ZMD_URP/Runtime/Shaders/EndfieldOutlineLighting.hlsl",
+        "ZMD_URP/Runtime/Shaders/EndfieldOutlineRole4.hlsl",
+        "ZMD_URP/Runtime/Shaders/EndfieldOutlineSpot.hlsl",
+        "ZMD_URP/Runtime/Shaders/EndfieldOutlineFogNoVolume.hlsl",
+        "ZMD_URP/Runtime/Shaders/EndfieldCharacter.shader",
+        "ZMD_URP/Runtime/Universal/EndfieldOutlineCameraInputs.cs",
+        "ZMD_URP/Runtime/Universal/EndfieldOutlineShadowInputs.cs",
+        "ZMD_URP/Runtime/Universal/EndfieldCharacterOverlayRendererFeature.cs",
+        "ZMD_viewer/Editor/EndfieldAkekuriCapturedOutline.cs"
+      ],
+      "evidenceDocs": [
+        "ZMD_URP/Documentation~/Archive/2026-11/MaterialParityLedger.md",
+        "ZMD_URP/Documentation~/TechnicalAudit/01-SurfaceMaterials.md",
+        "ZMD_URP/Documentation~/TechnicalAudit/03-RenderFeatures.md"
+      ],
+      "boundaries": [
+        "Akekuri native523/ref453 production modules now implement source geometry, prelight/source alpha, selected CustomTint Main, raw Role4, ordered native light dispatch, receiver Spot9 and no-volume global RGB fog. Hidden _OutlineNative opt-in is separate from generic Outline routes. Source Tint replaces prelight RGB; source alpha does not use OutlineStrength.",
+        "Actual Runtime arithmetic checks pass: Main624 max4.77e-7, Prelight368 max2.98e-8, Role4 126 with zero coordinate/visibility error, Geometry33 fixtures, Fog117 max2.03e-6. Injected decoded values/synthetic D16 do not prove original image/atlas sampling or full frame.",
+        "Camera utility has exact two-stage/six-draw RasterGraph transport/reset/wrong-owner proof after explicit pipeline warm. Reject TAA/XR/dynamic-resolution. Thin frozen shadow snapshot and scoped camera/shadow/fog bindings are wired into the existing late private-depth route; live scene deployment has its own report.",
+        "Ardelia opaque GBuffer-normal/Brow route, AutoIV, volume fog, dynamic cluster membership, source animation/MRT/MV, unidentified draw98 and Floor101 remain open. Other actors retain existing approximate Outline."
+      ],
+      "nextValidation": "Akekuri sole-scene deployment now passes25 renders,6 exact HDR/alpha restores, five actual Core rollback checkpoints and saves the original scene. Direct Spot138 and Default/Ramp300 production GPU draws pass. Next restore Ardelia mapped PreGB material-normal/GBuffer and Brow route, independently of the existing geometric receiver adapter; retain source57/background/occlusion, AutoIV/volume and full-frame boundaries."
     },
     {
       "id": "LIGHT-001", "category": "lighting-inputs", "name": "Source-static CharacterParams publication",

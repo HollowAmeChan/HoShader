@@ -28,8 +28,10 @@ float4 EndfieldReceiverDepthFragment(EndfieldVaryings input) : SV_Target
     return 0;
 }
 
-// Source PreGB stores the GEOMETRIC, front/back-adjusted normal, rather
-// than the forward material's normal-map perturbation. Source oct order XZY.
+// The existing receiver adapter publishes geometric front/back-adjusted
+// normals in XZY oct order. Original mapped PreGB variants additionally
+// consume their material normal maps and family-specific BA; this product
+// must not be aliased to the native opaque Outline GBuffer-normal input.
 float2 EndfieldReceiverOct(float3 normal)
 {
     normal = normalize(normal);

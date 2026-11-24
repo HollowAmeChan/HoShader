@@ -161,6 +161,10 @@ Shader "HoShader/Endfield/URP/Character"
         _VFXSpecialParam("Cloth Effect Main XY / Blend ZW Velocity", Vector) = (0,0,0,0)
         [ToggleUI] _VFXAlphaAffectTotalMat("Cloth Effect Modulates Material Opacity", Float) = 0
         [NoScaleOffset] _OutlineMask("Outline Mask", 2D) = "white" {}
+        [HideInInspector] _OutlineNative("Captured Native Outline", Float) = 0
+        [HideInInspector] _PreZStencilRefOption("Source Eye Draw Over Hair", Float) = 36
+        [HideInInspector] _OutlineTintEnable("Captured Outline Tint Replace", Float) = 0
+        [HideInInspector][HDR] _OutlineTintColor("Captured Outline Tint", Color) = (0,0,0,0)
         [HDR] _OutlineColor("Outline Color Multiplier", Color) = (1,1,1,1)
         _OutlineStrength("Outline Strength", Range(0,1)) = 0
         _OutlineWidth("Outline Width", Range(0,2)) = 0.5
@@ -296,7 +300,7 @@ Shader "HoShader/Endfield/URP/Character"
             Name "EndfieldCharacterReceiverIris"
             Tags { "LightMode"="EndfieldCharacterReceiverIris" }
             ZWrite On ZTest LEqual Blend Off
-            Stencil { Ref 20 ReadMask 255 WriteMask 255 Comp Always Pass Replace }
+            Stencil { Ref [_PreZStencilRefOption] ReadMask 255 WriteMask 255 Comp Always Pass Replace }
             HLSLPROGRAM
             #pragma vertex EndfieldVertex
             #pragma fragment EndfieldCharacterReceiverFragment
@@ -332,7 +336,7 @@ Shader "HoShader/Endfield/URP/Character"
             Name "EndfieldOverlayReceiverIrisDepth"
             Tags { "LightMode"="EndfieldOverlayReceiverIrisDepth" }
             ZWrite On ZTest LEqual Blend Off ColorMask 0
-            Stencil { Ref 20 ReadMask 255 WriteMask 255 Comp Always Pass Replace }
+            Stencil { Ref [_PreZStencilRefOption] ReadMask 255 WriteMask 255 Comp Always Pass Replace }
             HLSLPROGRAM
             #pragma vertex EndfieldVertex
             #pragma fragment EndfieldReceiverDepthFragment
@@ -349,6 +353,7 @@ Shader "HoShader/Endfield/URP/Character"
             ZTest Less
             Stencil { Ref 16 ReadMask 16 WriteMask 0 Comp NotEqual Pass Keep }
             HLSLPROGRAM
+            #pragma target 4.5
             #pragma vertex EndfieldOutlineVertex
             #pragma fragment EndfieldOutlineFragment
             #define ENDFIELD_LATE_HAIR_OUTLINE 1

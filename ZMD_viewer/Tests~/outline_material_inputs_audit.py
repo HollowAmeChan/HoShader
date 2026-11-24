@@ -198,6 +198,130 @@ def current_asset(actor, root, source_raw):
         "scope": "Saved YAML material binding and Texture2D compressed payload only; no live MPB/renderer override or actual GPU residency is asserted."}
 
 
+def capability_observations(paths, actors):
+    """Observe the current module/caller chain without treating a token in a
+    declaration, comment or resource-free helper as proof of a live consumer.
+    These are code observations only; source evidence remains independently
+    locked by the original program/CB/texture checks in run().
+    """
+    def clean(text):
+        return re.sub(r"//[^\n]*|/\*.*?\*/", "", text, flags=re.S)
+
+    code = {name: clean(path.read_text(encoding="utf-8-sig")) for name, path in paths.items()}
+    flat = {name: re.sub(r"\s+", "", text) for name, text in code.items()}
+    native, wrapper, prelight = flat["native"], flat["outline"], flat["prelight"]
+    shader, importer = code["shader"], flat["importer"]
+    native_include = '#include"EndfieldOutlineNative.hlsl"' in wrapper
+    module_includes = {name: '#include"' + filename + '"' in native
+        for name, filename in (("geometry", "EndfieldOutlineGeometry.hlsl"),
+                               ("lighting", "EndfieldOutlineLighting.hlsl"),
+                               ("role4", "EndfieldOutlineRole4.hlsl"),
+                               ("spot", "EndfieldOutlineSpot.hlsl"),
+                               ("fog", "EndfieldOutlineFog.hlsl"))}
+    module_includes["prelight"] = '#include"EndfieldOutlinePrelight.hlsl"' in flat["lighting"]
+    module_includes["fogNoVolume"] = '#include"EndfieldOutlineFogNoVolume.hlsl"' in flat["fog"]
+    dedicated_dispatch = (native_include and '#ifdefined(ENDFIELD_LATE_HAIR_OUTLINE)' in wrapper
+        and 'if(_OutlineNative>.5)' in wrapper
+        and 'returnEndfieldOutlineNativeFragment(' in wrapper)
+    shared_mask = ('output.uv=TRANSFORM_TEX(input.uv,_BaseMap);' in wrapper
+        and 'input.smoothNormalTS,output.uv)' in wrapper
+        and 'SAMPLE_TEXTURE2D_LOD(_OutlineMask,sampler_LinearRepeat,sharedUV,0).rg' in native)
+    native_base = 'baseSample=ENDFIELD_SAMPLE_NATIVE_TEXTURE2D(_BaseMap,sampler_LinearRepeat,uv)' in native
+    prelight_call = 'EndfieldOutlinePrelight(baseSample,_BaseColor,_OutlineColorBrightness,_OutlineColorSaturation,_OutlineTintEnable,_OutlineTintColor)' in native
+    tint_replace = 'outline=tintEnable!=0.0?tintColor.rgb:outline;' in prelight
+    final_alpha = ('EndfieldOutlineFinalAlpha(prelight.a,_Surface)' in native
+        and 'returnsurfaceType==1.0?sourceOpacity:1.0;' in prelight
+        and 'alpha=saturate(dot(baseSample.aa,baseColor.aa));' in prelight)
+    geometry_call = ('EndfieldOutlineNativeGeometry(' in native
+        and 'floatEndfieldOutlineNativeHalfFov(floatprojectionY)' in flat["geometry"]
+        and 'precisefloattangent=-1.0/projectionY;' in flat["geometry"])
+    role4_call = ('visibility.rawGeometryRole4=EndfieldOutlineRole4Raw(carrierWS,frame.sourceNormalizedBiasNormalWS);' in native
+        and 'result.roleG=mad(scene.directionalShadowStrength,visibility.rawGeometryRole4-1.0,1.0);' in flat["lighting"])
+    main_call = 'EndfieldOutlineAkeEvaluateMain(' in native
+    punctual_call = ('EndfieldOutlineNativePunctual(frame,cp,main,color)' in native
+        and 'EndfieldOutlineSpotVisibility(' in native
+        and 'EndfieldOutlineAkeApplyPunctual(' in native)
+    fog_call = ('EndfieldOutlineFog(sourcePosition,fog)' in native
+        and 'EndfieldOutlineFogRGBApply(color,fog)' in native)
+    # Definition-only Brow helpers are deliberately not searched here.
+    # Ardelia's opaque caller requires a real sampling/clip call site outside
+    # EndfieldOutlinePrelight.hlsl, plus its separate GBuffer/main pipeline.
+    brow_caller = ('EndfieldOutlineBrowSample(' in native + wrapper
+        or re.search(r"(?:SAMPLE_TEXTURE2D|\.SampleBias)[^;]*_HairBrowMask", code["native"] + code["outline"]) is not None)
+    opaque_gbuffer_caller = re.search(r"(?:SAMPLE_TEXTURE2D\w*|LOAD_TEXTURE2D\w*)\([^;]*_GBuffer|_GBuffer\w*\.Load\(", native + wrapper) is not None
+    ardelia_opaque_caller = bool(brow_caller and opaque_gbuffer_caller)
+    property_tint = re.search(r"\b_OutlineTintEnable\s*\(", shader) is not None
+    direct_tint = 'MapColor("_OutlineTintColor","_OutlineTintColor")' in importer
+    direct_enable = 'MapFloat("_OutlineTintEnable","_OutlineTintEnable",SourceFloat("_OutlineTintEnable"))' in importer
+    aliased_tint = 'MapColor("_OutlineTintColor","_OutlineColor")' in importer
+    installer_native = 'material.SetFloat("_OutlineNative",1);' in flat["akeInstaller"]
+    feature_bind = ('EndfieldOutlineCameraInputs.TryBind(' in flat["overlayFeature"]
+        and 'EndfieldOutlineShadowInputs.TryBind(' in flat["overlayFeature"]
+        and 'data.roleDepth=shadow.RoleDepthAtlas;' in flat["overlayFeature"]
+        and 'data.spotDepth=shadow.PunctualDepthAtlas;' in flat["overlayFeature"])
+    transparent_guard = '_MaterialType==3.0&&_Surface==1.0' in native
+    subset_gate = ('_EndfieldCharacterParams1.y>=.5' in native
+        and '!any(_EndfieldCharacterParams8.rgb!=0.0)' in native
+        and '_EnableVFXColorAdjustment==0.0' in native
+        and '_EndfieldForcedSceneShadow.x>.5' in native)
+    code_chain = all(module_includes.values()) and all((dedicated_dispatch, geometry_call,
+        shared_mask, native_base, prelight_call, tint_replace, final_alpha, role4_call,
+        main_call, punctual_call, fog_call, installer_native, feature_bind, transparent_guard, subset_gate))
+    capabilities = {
+        "observationScope": "Static current-module include/call-site and editor/feature wiring observations. Not HLSL execution, saved/live gate equality, shader readiness, actual raster or frame-parity validation.",
+        "trackedRuntimeModuleIncludes": module_includes,
+        "dedicatedNativeDispatchPresent": dedicated_dispatch,
+        "currentMaskUsesSharedBaseUVAndLOD0": shared_mask,
+        "nativeMaskUsesExplicitLinearRepeat": shared_mask,
+        "nativeGeometryModuleCalled": geometry_call,
+        "sourceTintEnableShaderPropertyPresent": property_tint,
+        "currentTintColorDeclaredButNotUsedByOutline": '_OutlineTintColor' in code["input"] and not prelight_call,
+        "importerAliasesTintToColorMultiplier": aliased_tint,
+        "importerDirectTintColorMapping": direct_tint,
+        "importerDirectTintEnableMapping": direct_enable,
+        "nativePrelightUsesNonzeroReplacementTint": prelight_call and tint_replace,
+        "nativePrelightAndExactSurfaceAlphaCalled": prelight_call and final_alpha,
+        "nativeLateHairAlphaAuthoringGate": '_LateHairOutlineNativeAlpha>0.5' in wrapper,
+        "legacyLateHairAlphaBranchPresent": '_LateHairOutlineNativeAlpha>0.5' in wrapper,
+        "nativeBaseSamplingOnlyInsideConditionalLateHairPath": '?ENDFIELD_SAMPLE_NATIVE_TEXTURE2D(_BaseMap' in wrapper and not native_base,
+        "nativeBaseSamplingIndependentOfLegacyAlpha": native_base,
+        "nativeRole4RawAndOneMainStrengthCallPresent": role4_call,
+        "nativeMainAndOrderedPunctualCallsPresent": main_call and punctual_call,
+        "nativeRGBOnlyFogCallPresent": fog_call,
+        "currentCameraRoleSpotProducerBindingPresent": feature_bind,
+        "akeInstallerWritesNativeGate": installer_native,
+        "akeNativeGuardedCodeChainPresent": code_chain,
+        "browLowLevelHelpersPresent": 'EndfieldOutlineBrowSample(' in prelight and 'EndfieldOutlineBrowSurvives(' in prelight,
+        "outlineFragmentBrowConsumerPresent": bool(brow_caller),
+        "opaqueGBufferSamplingCallerPresent": opaque_gbuffer_caller,
+        "ardeliaOpaqueNativeCallerInstalled": ardelia_opaque_caller,
+    }
+    support = {}
+    for actor in actors:
+        name = actor["actor"]
+        scalars = actor["currentSavedAsset"]["outlineScalars"]
+        support[name] = {
+            "sourceNativeEntries": ACTORS[0 if name == "Akekuri" else 1]["nativeEntries"],
+            "sourceSurfaceType": ACTORS[0 if name == "Akekuri" else 1]["surface"],
+            "savedNativeGate": scalars.get("_OutlineNative", 0.),
+            "savedLegacyLateHairAlphaGate": scalars.get("_LateHairOutlineNativeAlpha", 0.),
+            "gateDefaultQualification": "Missing saved scalar resolves to the current shader property default0. This reads disk YAML, not the live material/MPB or an in-flight scene configuration.",
+            "guardedNativeCodeSupported": bool(code_chain) if name == "Akekuri" else ardelia_opaque_caller,
+            "scope": ("Ake native523/ref453 transparent CustomTint subset: geometry/shared-UV mask, source prelight/Tint/Surface alpha, Role4/Main, ordered punctual/Spot and no-volume RGB fog are statically connected. AutoIV, nonzero AutoRim, material VFX color adjustment and unforced scene shadow/temporal camera producers remain separate guards. Code support does not imply the saved gate is enabled or that this offline audit rendered it."
+                if name == "Akekuri" else
+                "Ardelia selected draw94 is opaque and needs its GBuffer normal/main path and Brow sampling/clip caller. Shared geometry/prelight/Brow arithmetic helpers do not install that caller. The current transparent-only native input guard excludes this surface0 comparison."),
+            "actualRenderingValidatedByThisAudit": False,
+        }
+    brow_report = PROJECT / "TestResults/ArdeliaFurSource/brow-default-white-hash-audit.json"
+    if brow_report.exists():
+        evidence = read(brow_report)
+        support["Ardelia"]["defaultBrowCandidateEvidence"] = {"report": proof(brow_report),
+            "classification": evidence.get("classification"),
+            "capturedPixelPayloadPresent": evidence.get("conclusions", {}).get("capturedPixelPayloadPresent"),
+            "qualification": "Separate source-default/current-dump-hash corroboration strengthens the white candidate; it neither supplies captured pixels nor installs the missing opaque Brow consumer."}
+    return capabilities, support
+
+
 def run(capture_root):
     need(crc32c(b"123456789") == 0xE3069283, "CRC32C check vector failed")
     index, links = read(INDEX), read(LINKS)
@@ -279,35 +403,38 @@ def run(capture_root):
             "originalAlphaInstructions": instructions(ps_lines, lambda s: "dp2_sat" in s or "o0.w" in s or "cb6[2].x" in s),
             "originalBrowMaskInstructions": instructions(ps_lines, lambda s: ("t15.yxzw" in s or "cb6[12].x" in s or "discard_" in s)) if actor["actor"] == "Ardelia" else [],
             "captures": capture_rows, "currentSavedAsset": current_asset(actor, root, payload_raw)})
-    paths = {"outline": REPO / "ZMD_URP/Runtime/Shaders/EndfieldOutline.hlsl",
-             "input": REPO / "ZMD_URP/Runtime/Shaders/EndfieldInput.hlsl",
-             "shader": REPO / "ZMD_URP/Runtime/Shaders/EndfieldCharacter.shader",
-             "importer": REPO / "ZMD_viewer/Editor/EndfieldFormalActorImporter.cs"}
-    code = {k: p.read_text(encoding="utf-8-sig") for k, p in paths.items()}
+    paths = {name: REPO / "ZMD_URP/Runtime/Shaders" / filename for name, filename in (
+        ("outline", "EndfieldOutline.hlsl"), ("geometry", "EndfieldOutlineGeometry.hlsl"),
+        ("prelight", "EndfieldOutlinePrelight.hlsl"), ("lighting", "EndfieldOutlineLighting.hlsl"),
+        ("native", "EndfieldOutlineNative.hlsl"), ("role4", "EndfieldOutlineRole4.hlsl"),
+        ("spot", "EndfieldOutlineSpot.hlsl"), ("fog", "EndfieldOutlineFog.hlsl"),
+        ("fogNoVolume", "EndfieldOutlineFogNoVolume.hlsl"),
+        ("input", "EndfieldInput.hlsl"), ("shader", "EndfieldCharacter.shader"))}
+    paths.update({"importer": REPO / "ZMD_viewer/Editor/EndfieldFormalActorImporter.cs",
+        "akeInstaller": REPO / "ZMD_viewer/Editor/EndfieldAkekuriCapturedOutline.cs",
+        "overlayFeature": REPO / "ZMD_URP/Runtime/Universal/EndfieldCharacterOverlayRendererFeature.cs",
+        "cameraProducer": REPO / "ZMD_URP/Runtime/Universal/EndfieldOutlineCameraInputs.cs",
+        "shadowProducer": REPO / "ZMD_URP/Runtime/Universal/EndfieldOutlineShadowInputs.cs"})
     ini = capture_root / "d3dx.ini"
     settings = ini.read_text(encoding="utf-8-sig")
     need(re.search(r"(?m)^texture_hash\s*=\s*0\s*$", settings)
          and re.search(r"(?m)^track_texture_updates\s*=\s*0\s*$", settings), "Cached hash/update configuration changed")
-    capabilities = {
-        "currentMaskUsesSharedBaseUVAndLOD0": "TRANSFORM_TEX(input.uv, _BaseMap), 0).rg" in code["outline"],
-        "sourceTintEnableShaderPropertyPresent": re.search(r"\b_OutlineTintEnable\s*\(", code["shader"]) is not None,
-        "currentTintColorDeclaredButNotUsedByOutline": "_OutlineTintColor" in code["input"] and "_OutlineTintColor" not in code["outline"],
-        "importerAliasesTintToColorMultiplier": 'MapColor("_OutlineTintColor", "_OutlineColor")' in code["importer"],
-        "outlineFragmentBrowConsumerPresent": "_HairBrowMask" in code["outline"],
-        "nativeLateHairAlphaAuthoringGate": "_LateHairOutlineNativeAlpha > 0.5" in code["outline"],
-        "nativeBaseSamplingOnlyInsideConditionalLateHairPath": "? ENDFIELD_SAMPLE_NATIVE_TEXTURE2D(_BaseMap" in code["outline"],
-    }
+    capabilities, actor_support = capability_observations(paths, actors)
     gaps = []
-    if not capabilities["sourceTintEnableShaderPropertyPresent"] or capabilities["importerAliasesTintToColorMultiplier"]:
-        gaps.append("Source TintEnable is nonzero test and replaces pre-lighting outline RGB with TintColor; current importer maps TintColor to a post-color multiplier and has no matching switch. Both audited source CBs disable tint, so this is an unimplemented variant, not an observed active tint mismatch here.")
-    gaps.append("Source has no OutlineStrength CB scalar. _EnableOutline is authoring/pass state; current Strength also drives vertex suppression and alpha. Preserve source pass-enable, width and actual SurfaceType alpha as distinct interfaces; _Outline=0 in source materials is not a zero-width instruction input.")
-    ake_native_alpha = actors[0]["currentSavedAsset"]["outlineScalars"].get("_LateHairOutlineNativeAlpha", 0.)
-    if ake_native_alpha <= .5:
-        gaps.append("Akekuri selected HairT PS uses SampleBias(-1), then saturate(2*BaseMap.a*BaseColor.a) when captured SurfaceType equals1. Its saved current material has LateHairOutlineNativeAlpha=" + str(ake_native_alpha) + ", selecting current strength alpha and ordinary sampling. A correct mask asset does not close this PS transport gap.")
+    if not all((capabilities["sourceTintEnableShaderPropertyPresent"], capabilities["importerDirectTintColorMapping"],
+                capabilities["importerDirectTintEnableMapping"], capabilities["nativePrelightUsesNonzeroReplacementTint"])):
+        gaps.append("The current source TintEnable/TintColor property, direct importer mapping or native replacement-Tint caller chain is incomplete; inspect the per-module observations.")
+    gaps.append("Source has no OutlineStrength CB scalar. The connected native route keeps Strength as an authoring/draw gate and derives opacity from the exact source SurfaceType path; the non-native legacy fallback still uses Strength alpha. Source _Outline=0 does not disable actual draw100.")
+    if not capabilities["akeNativeGuardedCodeChainPresent"]:
+        gaps.append("The guarded Ake native523 include/call-site/editor/feature chain is not complete according to this static observation; this is separate from the locked source evidence.")
+    elif actor_support["Akekuri"]["savedNativeGate"] <= .5:
+        gaps.append("The Ake native523 guarded code chain is present, but the disk material snapshot still resolves _OutlineNative=0. This audit does not observe the in-flight/live configuration or mark deployment accepted; the native BaseMap SampleBias and exact Surface alpha no longer depend on the legacy LateHairAlpha switch.")
     if not capabilities["outlineFragmentBrowConsumerPresent"]:
-        gaps.append("Ardelia comparison is opaque Hair with _DRAW_UNDER_BROW: PS additionally samples HairBrowMask R with linear-repeat SampleBias(-1), clips against byte192 threshold, then samples BaseMap. Source authoring slot is null and captured t15 is only a4x4 sRGB descriptor, so its actual pixel value/coverage is not proved. Current Outline has no matching brow-mask consumer.")
+        gaps.append("Ardelia opaque draw94 remains open: low-level Brow sampling/coverage helpers exist, but no actual opaque Outline caller combines them with its GBuffer normal/main path. Source-default/current-dump-hash evidence supports a uniform-white Brow candidate; no captured pixel payload exists, and that candidate does not by itself install the missing consumer.")
     gaps.extend([
-        "Original Outline color continues through captured lighting/shadows/ramp/LUT/scene terms; current simple Outline fragment and the33 geometry fixtures do not prove that PS, same-frame coverage, scheduling or output parity.",
+        "Ake support is the current guarded transparent CustomTint/no-volume/forced-scene subset. Nonzero AutoRim, AutoIV, material VFX color adjustment and temporal camera producers are not implicitly supported by a module include or helper definition.",
+        "Replacement-Tint arithmetic and direct property mapping are present, but both locked captures have TintEnable0/TintColor0. This audit does not prove source-authored nonzero Tint color serialization, a captured enabled-Tint variant or its image parity.",
+        "This offline material-input audit does not execute the now-connected native geometry/prelight/Main/Role4/Spot/Fog caller. Actual complete deployment, raster coverage, repeated scene output and resource ownership require their own validation; source draw98/Floor101, original two-MRT sequencing and full-frame parity remain open.",
         "Creation CRC32C covers only source top mip plus creation descriptor and is non-cryptographic. Complete lower source mip hashes and current serialized bytes match their manifests, but capture descriptors do not expose lower/runtime-updated texture pixels."
     ])
     return {"schema": "endfield-outline-material-inputs-source-v1", "passed": True,
@@ -327,7 +454,13 @@ def run(capture_root):
             "sampler": "Original reflection names linear_repeat; VS s0 and PS surface sampler handles match within each draw. Captures contain handles, not a full independently dumped D3D sampler descriptor.",
             "depthScope": "All locked materials have OffsetZ=0, so source instruction reads prove G's semantic role, not a visible nonzero-depth effect in these snapshots."},
         "actors": actors, "currentProductionFiles": {k: proof(p) for k, p in paths.items()},
-        "currentCapabilityObservations": capabilities, "remainingGaps": gaps}
+        "currentCapabilityObservations": capabilities, "actorCapabilityScopes": actor_support,
+        "tintMappingObservation": {"currentDirectColorMapping": capabilities["importerDirectTintColorMapping"],
+            "currentDirectEnableMapping": capabilities["importerDirectTintEnableMapping"],
+            "oldColorMultiplierAliasPresent": capabilities["importerAliasesTintToColorMultiplier"],
+            "nativeReplacementSemanticsPresent": capabilities["nativePrelightUsesNonzeroReplacementTint"],
+            "capturedTintState": "Both locked captured material CBs have TintEnable0/TintColor0. Their saved material DTOs can omit these overrides; the Ake installer separately verifies the real captured CB and requires matching target zeros without inventing a DTO alias."},
+        "remainingGaps": gaps}
 
 
 def main():

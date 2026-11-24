@@ -88,7 +88,7 @@ HairT 接回与抓帧一致的 Alpha 路径，在本帧对照中没有像素变�
 | `cloth-vfx-forward-gpu.log`, `ArdeliaFurSource/cloth-vfx-{production,forward}-gpu.json` | 36组原指令/三捕获CB与时间夹具、UV边界与四个C#时间API控制共117draw通过，UV最大1.907e-6，coverage/Fresnel/HDR颜色误差0；实际Fur+VFX Forward的90个常量/空间纹理与actor/camera时间控制误差0，另7次native预乘绘制以alpha3/16、非零prior和flag0/.7/1核对完整输出及开关差分，误差0。mesh UV0/1、独立Blend UV、LOD0、滚动和整体透明度乘子已接生产；`cloth-vfx-akekuri-reimport.log` 的13/13材质/32原图及 `cloth-vfx-saved-scene-gpu.log` 的保存场景Fur/Role/Rim/Overlay/early-depth回归通过；不是原BC7、原全PS或整帧 |
 | `cloth-vfx-color-after-gpu.log`, `ArdeliaFurSource/cloth-vfx-color-transport-gpu.json` | 真实FormalImporter.ApplyMaterial与原Properties/CBUFFER探针，Fur02三字段×三CB窗×两次应用共18观察，max0；修复前max45.3747063。仅该角色/材质/源shader的两个非零捕获字段在Linear项目做一次Color.linear到目标HDR，A不变；全零FresnelColor保持源值；5组UV边界/源关键词门控和未审计完整Ardelia关闭断言通过，未更改保存场景的完整Ardelia Fur或泛化其它颜色合同 |
 | `TestResults/ArdeliaFurSource/fur-sampler-residency-audit.json` | 三帧四图共12/12描述符及源mip0创建CRC32C吻合：FurMap512²/1mip Linear，Dye2048²/12mip sRGB，FurDir/normal512²/10mip sRGB。全尺寸顶层有独立来源证据，不继承秋栗32²/mip2子链；未观察低mip、创建后更新或捕获GPU像素载荷 |
-| `TestResults/AkekuriFurNative/outline-geometry-gpu.json` | 原Outline后蒙皮74条指令的33组候选VS核对通过，最大误差7.45e-9；wrapper的carrier/normal保持检查不等于生产适配。当前生产描边几何/PS/调度尚未接入并验收 |
+| `TestResults/AkekuriFurNative/outline-geometry-gpu.json` | 原Outline后蒙皮74条指令的33组候选VS核对通过，最大误差7.45e-9；wrapper的carrier/normal保持检查不等于生产适配。随后已推广为受限秋栗原生Runtime核，实际场景接线另行验收 |
 | `TestResults/akekuri-fur-saved-gpu.log`、`TestResults/AkekuriFur` | D3D11 从保存场景核对 19 层 UV1、两张 BC7 贴图和 Hair/HairT 队列。耳、尾同机位薄壳开关分别改变 8,404 / 57,144 个像素，无非有限像素或错误材质色。完整 128² FurMap 与 source-derived 32² 子链的相机/UV A/B 另行记录；最终边缘法线调整通过 `akekuri-fur-forward-compile.log` 的 Forward 编译 |
 | `TestResults/akekuri-native-material-inputs-gpu.log`、`TestResults/AkekuriFurNative` | 安装并保存秋栗原生 CP/七灯/角色和 Rim 图集/三张 Overlay 后，当前相机验证通过：Role9、punctual16、两盏 shadowed Rim、HairT+Fur 两路透明接收。耳/尾薄壳开关改变15,924/52,383像素；32²子链/128²原图改变29,314像素。三张 Overlay/一张 PreDepth 改变1,644像素；Cloth02 独立 Forward gate改变1,391像素且复测相同；MPB sampling=(1,-1,0,0)，完整/子链 BC7 SHA256 都吻合源载荷。此为当前链的检查，非原帧像素验收 |
 | `TestResults/akekuri-fur-material-variants.log`、`TestResults/AkekuriFurNative/fur-instruction-oracle.json`、`fur-material-gpu.json` | SHA 锁定原 DXBC 的覆盖/流向1,320组、TT300组、位移240组、变体324组、染色25组通过。15组原指令生成夹具在原工程 D3D11 调用生产 Fur coverage/cutoff/color/expand，最大误差2.99e-8/0/0/7.46e-9；覆盖流向强度0/小数/1、锐化与染色、不同A/B。使用恒值 RGBAFloat 纹理，仅证明局部算术和零实例mask边界，不证明实际采样/mip或原帧一致 |
@@ -130,6 +130,16 @@ Unity 检查须先保存并关闭唯一工程与 Player。
 
 通用蒙皮和机位检查入口见[测试说明](../Tests~/README.md)。完整历史命令、已知 warning、
 固定输出路径和逐轮报告见[整理前验证页](Archive/2026-11/Validation-20261119.md#复现-cli)。
+
+## 秋栗原生描边（2026-11-24）
+
+源identity固定 native523/ref453，不把共享VS误当不透明材质。`native-outline-production-kernels-v2-gpu.log` 已通过真实运行模块：Main624draw／4.77e−7，Prelight368draw／2.98e−8，Role4三十组126draw的投影与可见度误差0，Geometry33组原VS截点，Fog117draw／2.03e−6。报告分别为 `AkekuriFurNative/outline-{main,prelight,role4,geometry,fog-rgb}-production-gpu.json`。注入texel／CB切点与合成D16证明各个核的边界，不等于实际骨架、当前场景或完整原帧。
+
+`native-outline-production-extended-gpu.log` 的实际Spot核已通过28组／138draw及19项策略门禁：source投影及逐tap UV最大差0，最终可见度最大1.38e−6。`outline-punctual-contribution-production-gpu.json` 另有300次真实Runtime Default／Ramp调用，最大误差0，并记录13组独立分步舍入反例；保留source最终MAD而不先乘alpha再加。
+
+`eye-stencil-source-publication-gpu.log` 正常exit0：全部24个正式Eye材质从独立源DTO发布同名PreZ标记并保存，再次dry-run无变化；实际Receiver／OverlayReceiver两种pass的27项D32S8检查验证36／52、Iris着色0／1与mask20／16／4，全部通过。首个纯算术脚手架使用identity clip时错误清深度0导致无几何，修为明确深度1并显式仅清Color；该控制不等于真实camera深度合同。另一轮GPU检查本身通过但在退出时遇到Burst缓存线程MonoManager崩溃，原日志保留，后续用进程级`--burst-disable-compilation`复核并正常退出，不混称前一进程成功。
+
+`EndfieldAkekuriNativeOutlineChecks.RunBatch` 只在原工程加载一次既有场景，测试事务Core五个故障点后，接线已有单材质的early cards→HairT99→Outline100→深度回写；通过真实贡献、恢复重复、Mask／brightness／Tint与计数后才保存。正式场景报告 `AkekuriFurNative/NativeOutline/scene-gpu.json` 已通过并保存：`akekuri-native-outline-saved-scene-v2-gpu.log` 正常exit0，25draw，3视角Outline改变2,217／4,467／5,824像素，Mask改变3,541／14,007／18,908像素；6次还原HDR／alpha最大差0。计数为Overlay3／PreDepth1／IrisOverlay1／HairT+Outline2／bridge2、Role9／Spot16。真实Core五故障点回滚通过，含新renderer资产保留但未注册。首轮未保存的失败来自PSSetShader前缀误配PSSetShaderResources，已按exact命令及draw前边界修复并完成全部12项离线来源条件复核。原draw98、Floor101、原atlas像素、动态cluster、MRT/MV和原动作仍分开验收。
 
 ## 艾尔黛拉表面变体（2026-11-24）
 

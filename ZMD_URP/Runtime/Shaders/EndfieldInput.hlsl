@@ -91,9 +91,9 @@ CBUFFER_START(UnityPerMaterial)
     float4 _SDFRimColor, _HighlightMapVector;
     float4 _SkinNativeReferenceFrameX, _SkinNativeReferenceFrameY, _SkinNativeReferenceFrameZ;
     float4 _SkinNativeReferenceFrameOrigin;
-    half4 _OutlineColor, _OutlineTintColor;
-    half _OutlineStrength, _OutlineWidth, _OutlineOffsetZ, _OutlineAverageNormal, _OutlineMaskEnable;
-    half _OutlineColorBrightness, _OutlineColorSaturation;
+    float4 _OutlineColor, _OutlineTintColor;
+    float _OutlineStrength, _OutlineWidth, _OutlineOffsetZ, _OutlineAverageNormal, _OutlineMaskEnable;
+    float _OutlineColorBrightness, _OutlineColorSaturation, _OutlineNative, _OutlineTintEnable;
     float _LateHairOutlineNativeAlpha;
     half _ExternalSelfShadow, _ExternalScreenRim, _ExternalHairShadow, _ExternalGI;
     half _AlphaClip, _Cutoff, _Cull, _Surface, _SrcBlend, _DstBlend, _ZWrite, _DebugMode;

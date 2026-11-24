@@ -651,7 +651,7 @@ namespace HoShader.ZMD.Viewer.Editor
             MapColor("_EmissionColor", "_EmissionColor");
             MapColor("_SDFRimColor", "_SDFRimColor");
             MapColor("_OutlineColor", "_OutlineColor");
-            MapColor("_OutlineTintColor", "_OutlineColor");
+            MapColor("_OutlineTintColor", "_OutlineTintColor");
             MapColor("_AnisotropyColor2", "_AnisotropyColor2");
             MapColor("_MatcapColor", "_EyeMatcapColor");
             MapColor("_EyeHighLightColor", "_EyeHighlightColor");
@@ -682,6 +682,9 @@ namespace HoShader.ZMD.Viewer.Editor
             MapFloat("_OutlineOffsetZ", "_OutlineOffsetZ", SourceFloat("_OutlineOffsetZ"));
             MapFloat("_AlphaClipThreshold", "_Cutoff", SourceFloat("_AlphaClipThreshold", .5f));
             MapFloat("_EnableOutline", "_OutlineStrength", SourceFloat("_EnableOutline"));
+            if (type == 4)
+                MapFloat("_PreZStencilRefOption", "_PreZStencilRefOption", SourceFloat("_PreZStencilRefOption", 36));
+            MapFloat("_OutlineTintEnable", "_OutlineTintEnable", SourceFloat("_OutlineTintEnable"));
             bool outlineMaskRequested = SourceFeature("_OUTLINE_MASK", "_EnableOutlineMask");
             bool outlineMask = outlineMaskRequested && target.GetTexture("_OutlineMask") != null;
             if (outlineMaskRequested && !outlineMask) missingFeatureInputs.Add(source.name + ":_OUTLINE_MASK requires _OutlineMask");

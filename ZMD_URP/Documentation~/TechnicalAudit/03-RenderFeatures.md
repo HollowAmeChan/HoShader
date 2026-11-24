@@ -147,8 +147,17 @@ Spot944的11次原绘制中，仅10个与艾尔黛拉当前角色索引匹配；
 
 源证据由 `ardelia_captured_lighting_audit.py` 和 `ardelia_shadow_caster_audit.py` 维护；原场景已保存配置并重导18/18材质、65原图；`ardelia-native-saved-scene-gpu.log` 重开通过51次实际绘制，Role13／actor Spot10／1盏shadow lamp／2透明Hair接收器、Role/Spot开关与毛壳黑白控制有效，6次稳定HDR/alpha复测差0。3个时刻42次骨骼参考系观察误差0，不能外推源动画精度。真实RenderGraph caster矩阵四像素读回与原VS×source-to-preview逆矩阵差0，receiver反推差1.5258789e−5；同一打开场景的秋栗旧fallback、Fur/Role/Rim/Overlay/early-depth回归通过。外部实例37、原始深度字节、完整BSDF和最终帧仍开放。
 
-## 描边后续接线边界
+## 原生描边接线与边界
 
-秋栗HairT99→Outline100共享41901索引与blend，93–102间保持同一源MRT/DSV。现有Late链可复用early cards→manual HairT/Outline→late cards→bridge，不需要同时开启互斥的旧Early主深度发布；普通透明层必须排除该renderer以防Forward重复，opaque与prepass层仍保留。原draw98未识别，Floor101未恢复，因此只属于限定有序适配。新 `EndfieldAkekuriCapturedOutline` 配置器尚未在原场景验证/保存；它可能创建专用renderer/layer并注册pipeline，“不调用SaveScene”不等于无资产副作用。迁移前必须完成异常rollback，且修正空late-cards覆盖早期PreDepth计数的诊断问题。
+秋栗HairT99→Outline100共享41901索引与blend，93–102间保持同一源MRT/DSV。现有Late链可复用early cards→manual HairT/Outline→late cards→bridge，不需要同时开启互斥的旧Early主深度发布；普通透明层必须排除该renderer以防Forward重复，opaque与prepass层仍保留。原draw98未识别，Floor101未恢复，因此只属于限定有序适配。`EndfieldAkekuriCapturedOutline` 现已实现异常事务快照／恢复：可能创建专用renderer/layer并注册pipeline，失败时恢复旧配置、保留未注册的新资产并明确报告，不把“不调用SaveScene”当成无副作用。空late-cards覆盖早期PreDepth计数的问题已改为每camera归零后分pass累加；实际事务与场景执行结果独立记录。
 
-当前URP17.3非compat路径中，某些deprecated public GPU/no-jitter getter只返回default，不能用于生产者。新 `EndfieldOutlineCameraInputs` 使用当前frame公共P/V并仅放行无TAA、非XR、非动态分辨率的base Game相机；执行期按同一声明的activeColor的公开UVOrigin复现URP flip，再生成P×V，清理前后valid并检查camera/frame。它不使用反射、Camera.projectionMatrix猜测或history global；已在唯一原场景 `outline-kernels-and-infrastructure-v2-gpu.log` 通过两个实际RasterGraph阶段／6draw：当前VP/Projection/Screen/owner、Reset及wrong-camera清理误差均0；一次独立初始化warm后renderer稳定。该次明确观察到pipeline由null创建、renderer cache重建，解释首个未预热探针失败。scene SHA和rendererData前后不变；生产Outline caller仍未接线。整套Y canonical转换另有66个原指令算术case误差0，P/VP整行、carrier/previous/jitter的Y共同转换并还原输出，不能用abs atan替代。TAA/STP/temporal-upscale仍保留显式nonjitter接口缺口。
+当前URP17.3非compat路径中，某些deprecated public GPU/no-jitter getter只返回default，不能用于生产者。新 `EndfieldOutlineCameraInputs` 使用当前frame公共P/V并仅放行无TAA、非XR、非动态分辨率的base Game相机；执行期按同一声明的activeColor的公开UVOrigin复现URP flip，再生成P×V，清理前后valid并检查camera/frame。它不使用反射、Camera.projectionMatrix猜测或history global；已在唯一原场景 `outline-kernels-and-infrastructure-v2-gpu.log` 通过两个实际RasterGraph阶段／6draw：当前VP/Projection/Screen/owner、Reset及wrong-camera清理误差均0；一次独立初始化warm后renderer稳定。该次明确观察到pipeline由null创建、renderer cache重建，解释首个未预热探针失败。scene SHA和rendererData前后不变；该工具现已接入秋栗专用native Outline caller；具体场景验收另查当前报告。整套Y canonical转换另有66个原指令算术case误差0，P/VP整行、carrier/previous/jitter的Y共同转换并还原输出，不能用abs atan替代。TAA/STP/temporal-upscale仍保留显式nonjitter接口缺口。
+
+
+`EndfieldOutlineShadowInputs` 从本相机成功TryBuild现场冻结owner／frame和明确Role／Spot政策，复制source receiver矩阵、raw Role ray及源atlas／bias／tile，不借用稀疏resolve CB。LateHair的native draw显式声明D16 RoleDepth和PunctualDepth读取，Forward仍消费自己已有的HairTMask／punctual屏幕输入；每draw独立bind／finally-reset自己的camera、shadow和fog有效标志，保留后续Fur所需的共享输入。Fog rows／worldToSource／相机向量同样在Record时冻结并重绑，不能依赖早期Overlay残留的globals。缺输入仅使native Outline裁剪，不破坏其他已存在的Forward或Fur生产者。当前consumer限秋栗透明CustomTint／零AutoRim／无volume fog／受限相机合同；艾尔黛拉opaque GBuffer正常图与Brow完整路线仍未接。
+
+
+Source Eye PreGB的StencilRef不能从`_EyeNative`推断：Iris着色与Draw Over Hair为独立选项。当前24个源Eye材质都为52（32|16|4），原默认Off36只保留32|4；旧private接收器把Brow写4而漏掉16。Eye两种receiver pass现直接用`_PreZStencilRefOption`，两个feature按Eye家族提交，不改非Eye固定4契约。Overlay使用20掩码、native Outline使用16掩码；source bit32的其他用途仍未研究。不要把HairT99的Keep状态改成猜测的Replace16。
+
+
+唯一原场景 `akekuri-native-outline-saved-scene-v2-gpu.log` 已通过并保存：25draw、3视角真实native贡献，6次恢复HDR／alpha误差0，Overlay3／PreDepth1／IrisOverlay1／HairT+Outline2／bridge2以及Role9／Spot16。实际Core五个故障点包括创建asset之后均成功回滚，保留的asset未注册；随后成功配置使用同一专用renderer。原scene SHA从4a1498c7…变为f568650e…；这是有意部署，不再是此前不改场景的输入工具探针。

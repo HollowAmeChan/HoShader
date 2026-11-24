@@ -1,6 +1,6 @@
 # 正式渲染链接入指南
 
-更新：2026-11-16。本页描述当前生产链；旧阶段、受控 oracle 和方案调研见[历史归档](Archive/README.md)。
+更新：2026-11-24。本页描述当前生产链；旧阶段、受控 oracle 和方案调研见[历史归档](Archive/README.md)。
 当前有效结果统一见[验收入口](../../ZMD_viewer/Documentation~/Validation.md)，
 技术公式和证据边界见[技术审核总档案](MaterialTechnicalArchive.md)。
 
@@ -10,7 +10,7 @@
 独立 `ZMD_viewer` 负责角色/动作目录与交互；raw-CB 原程序回放仅供研究，不是另一套交付材质。
 
 当前主要验证环境是 Unity `6000.3.15f1`、URP `17.3.0`、D3D11 reversed-Z，
-非 XR、非 MSAA、完整 viewport 的 base Game camera，已接入女管理员与赛希。
+非 XR、非 MSAA、完整 viewport 的 base Game camera；各角色当前接入范围以验收入口为准。
 Scene View、Inspector 材质小窗、D3D12、stacked camera 和其它未接入角色不由该结论自动覆盖。
 资源缺失或身份不匹配按合同拒绝；不能删 guard 后宣称扩大支持域。
 
@@ -35,10 +35,11 @@ Face 使用当前原生 Skin / CP 消费者；历史 GooAngle 和无用适配参
 | 内容 | 入口 / 消费者 | 当前边界 |
 | --- | --- | --- |
 | 不透明角色深度 | `EndfieldStageEffectsSetup.EnsureOpaqueCharacterDepth` | 只为可见 opaque Character 开 DepthOnly，不强制 HairT 写不透明深度 |
-| Receiver | `EndfieldCharacterReceiver` | 当前 Unity 蒙皮 owner / normal / depth / stencil；单 actor uint256 |
+| Receiver | `EndfieldCharacterReceiver` | 当前 Unity 蒙皮 owner / geometric-normal adapter / depth / stencil；单 actor uint256，不能冒充原 mapped PreGB normal |
 | 眼影 / 影卡 | `EndfieldCharacterOverlayRendererFeature` | 三材质、原乘法 / gray alpha / stencil、私有 DS 与影卡 PreDepth |
-| Role / HairT | `EndfieldCharacterShadowRendererFeature` | 各 actor 原 atlas / Gather16 合同；当前女管 9、赛希 11 caster，HairT 独立接收 |
+| Role / HairT | `EndfieldCharacterShadowRendererFeature` | 各 actor 原 atlas；opaque Gather16、Fur Role9、HairT与源Outline Role4分开，caster名单按角色审计 |
 | Punctual / Rim | 同上 → 材质 32-slice visibility | 各 actor 原 tile、bias / fade / strength；女管 2 灯 / 16 caster，赛希 1 灯 / 11 caster |
+| 秋栗原生描边 | 既有 Overlay Feature 的 ordered HairT99→Outline100 / `EndfieldOutlineNative` | 显式camera、Role4／Spot9、源palette／CP／有序灯／no-volume fog；其他opaque变体另验 |
 | 地面投影 | `EndfieldStageShadowRendererFeature` → MenuFloor | 独立 live directional floor adapter，不等于原 role atlas |
 | 脚边 AO | `EndfieldGroundContactOcclusionRendererFeature` | 10 个随骨胶囊、原 Log-SH / 105 AB，只收 MenuFloor 平面 |
 | 透明衣摆深度 | `EndfieldTransparentDepthRendererFeature` | 正常透明颜色之后补 cloth02 深度；排除 HairT / Overlay |
@@ -51,7 +52,7 @@ URP SSAO、旧 Gaussian DoF 与旧无遮挡 publisher 均不应覆盖当前链�
 
 ## Receiver、Overlay 与阴影合同
 
-Receiver 使用当前活动 opaque 几何及同一蒙皮 / alpha：iris stencil20，其余参与角色 stencil4。
+Receiver 使用当前活动 opaque 几何及同一蒙皮／alpha。Eye的Draw Over Hair独立于Iris着色：`_PreZStencilRefOption` 按源36（Off）／52（On）写入，Overlay读mask20、原生描边读mask16；非Eye继续stencil4。当前24个Eye源材质均为52，包含Brow，不能只给Iris写bit16。原PreGB的mapped材质normal产品仍须另行恢复，不能把本geometric-normal adapter当成完整原GBuffer。
 Overlay 使用当前 actor owner / depth / normal 与私有重建 DS，防止 PreDepth 污染共享产品。
 
 | 原材质 | Gray-as-alpha | Stencil ref / readmask | PreDepth |

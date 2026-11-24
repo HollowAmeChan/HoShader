@@ -103,7 +103,9 @@ namespace HoShader.ZMDURP.Universal
                         if (material == null || material.shader == null || material.shader.name != "HoShader/Endfield/URP/Character"
                             || material.GetFloat("_MaterialType") > 4.5f || material.GetFloat("_Surface") > .5f
                             || !material.GetShaderPassEnabled("ForwardLit")) continue;
-                        bool iris = material.GetFloat("_MaterialType") > 3.5f && material.GetFloat("_EyeNative") > .5f;
+                            // Eye PreGB's Draw Over Hair stencil is independent
+                            // of the Iris shading toggle: Brow consumes it too.
+                            bool iris = material.GetFloat("_MaterialType") > 3.5f;
                         int shaderPass = material.FindPass(iris ? "EndfieldCharacterReceiverIris" : "EndfieldCharacterReceiver");
                         if (shaderPass < 0) continue;
                         draws.Add(new Draw { renderer = renderer, material = material, submesh = Mathf.Min(slot,renderer.sharedMesh.subMeshCount-1), pass = shaderPass, iris = iris });

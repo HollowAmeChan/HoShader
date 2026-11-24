@@ -20,8 +20,9 @@ namespace HoShader.ZMDURP.Universal
         public TextureHandle PunctualDepthAtlas { get; internal set; }
         public int CameraInstanceId { get; internal set; }
         public int ShadowedLightCount { get; internal set; }
+        internal EndfieldOutlineShadowInputs.Snapshot NativeOutlineShadowInputs { get; set; }
         public override void Reset()
-        { RoleAtlas=RoleDepthAtlas=RoleMask=HairTMask=PunctualVisibility=PunctualAtlas=PunctualDepthAtlas=TextureHandle.nullHandle;CameraInstanceId=ShadowedLightCount=0; }
+        { RoleAtlas=RoleDepthAtlas=RoleMask=HairTMask=PunctualVisibility=PunctualAtlas=PunctualDepthAtlas=TextureHandle.nullHandle;CameraInstanceId=ShadowedLightCount=0;NativeOutlineShadowInputs=default; }
     }
 
     public sealed class EndfieldCharacterShadowRendererFeature : ScriptableRendererFeature
@@ -35,6 +36,7 @@ namespace HoShader.ZMDURP.Universal
         public int LastExecutedCameraInstanceId { get; private set; }
         public int LastExecutedFrame { get; private set; }=-1;
         public string LastStatus { get; private set; }="Not recorded.";
+        public string LastOutlineInputStatus { get; private set; }="Not recorded.";
         public sealed class DebugReadback
         {
             public string label, error;
@@ -162,6 +164,7 @@ namespace HoShader.ZMDURP.Universal
             public override void RecordRenderGraph(RenderGraph graph,ContextContainer frameData)
             {
                 var product=frameData.GetOrCreate<EndfieldCharacterShadowProduct>();product.Reset();
+                owner.LastOutlineInputStatus="No current-camera source Shadow Frame was built.";
                 var cameraData=frameData.Get<UniversalCameraData>();var camera=cameraData.camera;
                 var source=camera!=null?camera.GetComponent<EndfieldCharacterShadow>():null;
                 if(source==null||!source.isActiveAndEnabled)return;
@@ -182,7 +185,20 @@ namespace HoShader.ZMDURP.Universal
                 if(!source.TryBuild(camera,width,height,gpuProjection,cameraData.GetViewMatrix(),out var frame,out string reason))
                 {Reject(source,reason);return;}
                 product.CameraInstanceId=camera.GetInstanceID();
-                if(source.enableRoleShadows)
+                // Freeze the same policy used to create this graph's actual atlas handles.
+                bool roleCastingEnabled=source.enableRoleShadows;
+                bool punctualCastingEnabled=source.enablePunctualShadows;
+                bool outlineReady=EndfieldOutlineShadowInputs.TryBuild(camera,Time.frameCount,frame,
+                    roleCastingEnabled?EndfieldOutlineShadowInputs.CastPolicy.SourceEnabled:EndfieldOutlineShadowInputs.CastPolicy.ExplicitNoCast,
+                    punctualCastingEnabled?EndfieldOutlineShadowInputs.CastPolicy.SourceEnabled:EndfieldOutlineShadowInputs.CastPolicy.ExplicitNoCast,
+                    out var outlineInputs,out var outlineReason);
+                product.NativeOutlineShadowInputs=outlineReady?outlineInputs:default;
+                owner.LastOutlineInputStatus=outlineReady
+                    ?"Frozen current-camera raw Role4 and original stable-slice Spot receiver inputs."
+                    :outlineReason;
+                // A failed new Outline snapshot must not break the established HairT/Fur producers.
+                // Native Outline's own validity remains zero and its shader must clip, never fall back.
+                if(roleCastingEnabled)
                 {
                     var roleDepth=RecordAtlas(graph,frame,frame.roleGpuVP,frame.roleAtlasWidth,frame.roleAtlasHeight,frame.roleViewport,true,"role0");
                     var roleAtlas=RecordBridge(graph,roleDepth,frame.roleAtlasWidth,frame.roleAtlasHeight,"role0");
@@ -216,9 +232,9 @@ namespace HoShader.ZMDURP.Universal
                 }
                 if(frame.punctualLights.Length>0)
                 {
-                    var atlases=new TextureHandle[source.enablePunctualShadows?frame.punctualLights.Length:0];var matrices=new Matrix4x4[atlases.Length];
-                    var spotDepth=source.enablePunctualShadows?RecordPunctualAtlas(graph,frame):TextureHandle.nullHandle;
-                    var spotAtlas=source.enablePunctualShadows?RecordBridge(graph,spotDepth,6144,4096,"original punctual tiles"):TextureHandle.nullHandle;
+                    var atlases=new TextureHandle[punctualCastingEnabled?frame.punctualLights.Length:0];var matrices=new Matrix4x4[atlases.Length];
+                    var spotDepth=punctualCastingEnabled?RecordPunctualAtlas(graph,frame):TextureHandle.nullHandle;
+                    var spotAtlas=punctualCastingEnabled?RecordBridge(graph,spotDepth,6144,4096,"original punctual tiles"):TextureHandle.nullHandle;
                     for(int i=0;i<atlases.Length;i++)
                     {
                         atlases[i]=spotAtlas;matrices[i]=frame.punctualMatrices[i];
@@ -292,7 +308,7 @@ namespace HoShader.ZMDURP.Universal
                     }
                     var punctualProduct=frameData.GetOrCreate<EndfieldPunctualVisibilityProduct>();
                     punctualProduct.Visibility=visibility;punctualProduct.CameraDepth=depthValid?cameraDepth:TextureHandle.nullHandle;
-                    punctualProduct.CameraInstanceId=camera.GetInstanceID();punctualProduct.SliceCount=EndfieldPunctualPublisher.MaximumLights;punctualProduct.HasCastOcclusion=source.enablePunctualShadows;
+                    punctualProduct.CameraInstanceId=camera.GetInstanceID();punctualProduct.SliceCount=EndfieldPunctualPublisher.MaximumLights;punctualProduct.HasCastOcclusion=punctualCastingEnabled;
                     product.PunctualVisibility=visibility;product.ShadowedLightCount=atlases.Length;
                     product.PunctualAtlas=spotAtlas;
                     product.PunctualDepthAtlas=spotDepth;

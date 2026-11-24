@@ -21,6 +21,7 @@ namespace HoShader.ZMDURP.Universal
         public int LastExecutedDrawCount { get; private set; }
         public int LastExecutedFrame { get; private set; } = -1;
         public string LastStatus { get; private set; } = "Not rendered.";
+        public string LastOutlineInputStatus { get; private set; } = "No native Outline requested.";
         public override void Create() => pass = new OverlayPass(this);
         protected override void Dispose(bool disposing)
         {
@@ -71,6 +72,22 @@ namespace HoShader.ZMDURP.Universal
         }
         struct Draw { public SkinnedMeshRenderer renderer; public Material material; public int submesh, main, pre, order; public bool iris; }
         sealed class ReceiverData { public Draw[] draws; }
+        sealed class HairSurfaceData
+        {
+            public Draw surface;
+            public bool nativeOutline;
+            public int camera;
+            public string cameraBuildReason;
+            public TextureHandle color,roleDepth,spotDepth;
+            public EndfieldOutlineCameraInputs.Frame cameraInputs;
+            public EndfieldOutlineShadowInputs.Snapshot shadowInputs;
+            public Vector4[] fog;
+            public Matrix4x4 worldToSource;
+            public Vector4 sourceCamera,sourceBackward;
+            public int frame;
+            public bool orthographic;
+            public EndfieldCharacterOverlayRendererFeature owner;
+        }
         sealed class DepthBridgeData { public TextureHandle source; public Material material; public int pass; }
         sealed class OverlayData
         {
@@ -100,6 +117,8 @@ namespace HoShader.ZMDURP.Universal
                 var camera=cameraData.camera; var source=camera != null ? camera.GetComponent<EndfieldCharacterOverlay>() : null;
                 if (source == null) return;
                 source.LastDepthBridgeDrawCount = 0;
+                source.LastPreDepthDrawCount = 0;
+                owner.LastOutlineInputStatus = "No native Outline requested.";
                 bool visuals = source.isActiveAndEnabled && source.visualEnabled;
                 bool late = source.TryGetLateHair(cameraData, out var hair, out int hairSlot);
                 if (!visuals && !late) return;
@@ -132,7 +151,7 @@ namespace HoShader.ZMDURP.Universal
                         int mesh=Mathf.Min(slot,renderer.sharedMesh.subMeshCount-1);
                         if(material.GetFloat("_MaterialType")<4.5f && material.GetFloat("_Surface")<.5f && material.GetShaderPassEnabled("ForwardLit"))
                         {
-                            bool iris=material.GetFloat("_MaterialType")>3.5f && material.GetFloat("_EyeNative")>.5f;
+                            bool iris=material.GetFloat("_MaterialType")>3.5f;
                             int receiver=material.FindPass(iris?"EndfieldOverlayReceiverIrisDepth":"EndfieldOverlayReceiverDepth");
                             if(receiver>=0)receivers.Add(new Draw{renderer=renderer,material=material,submesh=mesh,main=receiver});
                         }
@@ -215,7 +234,8 @@ namespace HoShader.ZMDURP.Universal
                         depthBridgeMaterial, depthBridge, "Publish early card depth before ordinary transparents");
                 if (late)
                 {
-                    RecordHairSurface(graph, resources, frameData, depth, hairSurface);
+                    RecordHairSurface(graph, resources, frameData, depth, hairSurface, owner,
+                        fog,worldToSource,sourceCamera,sourceBackward);
                     RecordOverlay(lateCards, lateMetadata, true, early.Count, early.FindAll(draw => draw.iris).Count, 2);
                     RecordDepthBridge(graph, depth, resources.activeDepthTexture, TextureHandle.nullHandle,
                         hairSurface.material, depthBridge, "Publish HairT and card depth before ordinary transparents");
@@ -259,7 +279,7 @@ namespace HoShader.ZMDURP.Universal
                         d.owner.LastExecutedCameraInstanceId=d.source.LastExecutedCameraInstanceId=d.camera;
                         d.owner.LastExecutedFrame=d.source.LastExecutedFrame=d.frame;
                         d.owner.LastExecutedDrawCount=d.source.LastExecutedDrawCount=d.priorDraws+d.draws.Length;
-                        d.source.LastPreDepthDrawCount=pre;d.source.LastIrisStencilDrawCount=d.priorIrisDraws+iris;
+                        d.source.LastPreDepthDrawCount+=pre;d.source.LastIrisStencilDrawCount=d.priorIrisDraws+iris;
                         d.source.LastLateHairDrawCount=d.lateHairDraws;
                         d.source.LastDepthBridgeDrawCount=d.depthBridgeDraws;
                         d.owner.LastStatus=d.source.LastStatus=d.late
@@ -287,25 +307,86 @@ namespace HoShader.ZMDURP.Universal
             }
 
             static void RecordHairSurface(RenderGraph graph, UniversalResourceData resources, ContextContainer frameData,
-                TextureHandle depth, Draw surface)
+                TextureHandle depth, Draw surface, EndfieldCharacterOverlayRendererFeature owner,
+                Vector4[] fog,Matrix4x4 worldToSource,Vector4 sourceCamera,Vector4 sourceBackward)
             {
-                using var builder=graph.AddRasterRenderPass<ReceiverData>("Endfield captured HairT forward and outline",out var data);
-                data.draws = new[] { surface };
-                builder.SetRenderAttachment(resources.activeColorTexture, 0, AccessFlags.ReadWrite);
-                builder.SetRenderAttachmentDepth(depth, AccessFlags.ReadWrite);
-                if (resources.mainShadowsTexture.IsValid()) builder.UseTexture(resources.mainShadowsTexture);
-                if (resources.additionalShadowsTexture.IsValid()) builder.UseTexture(resources.additionalShadowsTexture);
-                if (resources.ssaoTexture.IsValid()) builder.UseTexture(resources.ssaoTexture);
-                var shadow = frameData.GetOrCreate<EndfieldCharacterShadowProduct>();
-                if (shadow.HairTMask.IsValid()) builder.UseTexture(shadow.HairTMask);
-                if (shadow.PunctualVisibility.IsValid()) builder.UseTexture(shadow.PunctualVisibility);
-                builder.UseTexture(resources.cameraDepthTexture);
-                builder.SetRenderFunc((ReceiverData d, RasterGraphContext context) => {
-                    var draw = d.draws[0];
+                const string NativeOutlineProperty="_OutlineNative";
+                bool native=surface.material.HasProperty(NativeOutlineProperty)
+                    &&surface.material.GetFloat(NativeOutlineProperty)>.5f;
+                var cameraData=frameData.Get<UniversalCameraData>();
+                var shadow=frameData.GetOrCreate<EndfieldCharacterShadowProduct>();
+                EndfieldOutlineCameraInputs.Frame cameraInputs=default;
+                string cameraReason=string.Empty;
+                if(native)EndfieldOutlineCameraInputs.TryBuild(cameraData,out cameraInputs,out cameraReason);
+                using var builder=graph.AddRasterRenderPass<HairSurfaceData>("Endfield captured HairT forward and outline",out var data);
+                data.surface=surface;data.nativeOutline=native;data.camera=cameraData.camera.GetInstanceID();
+                data.cameraBuildReason=cameraReason;data.color=resources.activeColorTexture;
+                data.roleDepth=shadow.RoleDepthAtlas;data.spotDepth=shadow.PunctualDepthAtlas;
+                data.cameraInputs=cameraInputs;
+                data.shadowInputs=shadow.CameraInstanceId==data.camera?shadow.NativeOutlineShadowInputs:default;
+                data.owner=owner;
+                if(native)
+                {
+                    // Freeze the already-validated current-camera source contract;
+                    // do not inherit the early Overlay pass's persistent globals.
+                    data.fog=(Vector4[])fog.Clone();data.worldToSource=worldToSource;
+                    data.sourceCamera=sourceCamera;data.sourceBackward=sourceBackward;
+                    data.frame=Time.frameCount;data.orthographic=cameraData.camera.orthographic;
+                }
+                builder.SetRenderAttachment(data.color,0,AccessFlags.ReadWrite);
+                builder.SetRenderAttachmentDepth(depth,AccessFlags.ReadWrite);
+                // Union of the established Forward screen inputs and native Outline direct-depth inputs.
+                if(resources.mainShadowsTexture.IsValid())builder.UseTexture(resources.mainShadowsTexture,AccessFlags.Read);
+                if(resources.additionalShadowsTexture.IsValid())builder.UseTexture(resources.additionalShadowsTexture,AccessFlags.Read);
+                if(resources.ssaoTexture.IsValid())builder.UseTexture(resources.ssaoTexture,AccessFlags.Read);
+                if(shadow.HairTMask.IsValid())builder.UseTexture(shadow.HairTMask,AccessFlags.Read);
+                if(shadow.PunctualVisibility.IsValid())builder.UseTexture(shadow.PunctualVisibility,AccessFlags.Read);
+                builder.UseTexture(resources.cameraDepthTexture,AccessFlags.Read);
+                if(native)
+                {
+                    if(data.roleDepth.IsValid())builder.UseTexture(data.roleDepth,AccessFlags.Read);
+                    if(data.spotDepth.IsValid())builder.UseTexture(data.spotDepth,AccessFlags.Read);
+                    builder.AllowGlobalStateModification(true);
+                }
+                builder.SetRenderFunc(static(HairSurfaceData d,RasterGraphContext context)=>
+                {
+                    var draw=d.surface;
+                    // Forward keeps its proven HairTMask + punctual screen-visibility contract.
                     context.cmd.DrawRenderer(draw.renderer,draw.material,draw.submesh,draw.main);
-                    context.cmd.DrawRenderer(draw.renderer,draw.material,draw.submesh,draw.pre);
+                    if(!d.nativeOutline)
+                    {
+                        context.cmd.DrawRenderer(draw.renderer,draw.material,draw.submesh,draw.pre);
+                        return;
+                    }
+                    try
+                    {
+                        context.cmd.SetGlobalVector("_EndfieldOutlineFogState",Vector4.zero);
+                        var cameraFrame=d.cameraInputs;var shadowFrame=d.shadowInputs;
+                        bool cameraBound=EndfieldOutlineCameraInputs.TryBind(in cameraFrame,d.camera,in d.color,in context,out var cameraReason);
+                        bool shadowBound=EndfieldOutlineShadowInputs.TryBind(in shadowFrame,d.camera,in d.roleDepth,in d.spotDepth,in context,out var shadowReason);
+                        d.owner.LastOutlineInputStatus=cameraBound&&shadowBound
+                            ?"Bound current-camera native Outline camera/Role4/Spot9 inputs; source MPB gates remain shader-validated."
+                            :!cameraBound?(string.IsNullOrEmpty(d.cameraBuildReason)?cameraReason:d.cameraBuildReason):shadowReason;
+                        context.cmd.SetGlobalVectorArray("_EndfieldOverlayFog",d.fog);
+                        context.cmd.SetGlobalMatrix("_EndfieldOverlayWorldToSource",d.worldToSource);
+                        context.cmd.SetGlobalVector("_EndfieldOverlaySourceCamera",d.sourceCamera);
+                        context.cmd.SetGlobalVector("_EndfieldOverlaySourceCameraBackward",d.sourceBackward);
+                        context.cmd.SetGlobalVector("_EndfieldOverlayFrame",new Vector4(d.frame,d.orthographic?1:0,0,0));
+                        context.cmd.SetGlobalVector("_EndfieldOutlineFogState",new Vector4(1,d.camera,d.frame,0));
+                        // The shader must require BOTH own valid states and exact source MPB gates.
+                        // Failed binding therefore clips this native draw, never the generic preview fallback.
+                        context.cmd.DrawRenderer(draw.renderer,draw.material,draw.submesh,draw.pre);
+                    }
+                    finally
+                    {
+                        context.cmd.SetGlobalVector("_EndfieldOutlineFogState",Vector4.zero);
+                        EndfieldOutlineShadowInputs.Reset(in context);
+                        EndfieldOutlineCameraInputs.Reset(in context);
+                        // Do not clear shared HairT/Punctual/Fur inputs: transparent Fur is still later.
+                    }
                 });
             }
+
         }
     }
 }
