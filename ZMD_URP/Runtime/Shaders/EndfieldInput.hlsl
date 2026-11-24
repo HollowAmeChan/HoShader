@@ -187,6 +187,14 @@ half3 EndfieldNormalWS(EndfieldVaryings input, float2 uv, float sourceFrontBackF
     bool nativeSkin = (_MaterialType < 0.5
         || (_MaterialType > 1.5 && _MaterialType < 2.5));
     bool nativeCloth = _NativeIllumination > 0.5 && _MaterialType > 0.5 && _MaterialType < 1.5;
+    bool nativeFur = false;
+    #if defined(_CHARACTER_FUR)
+    nativeFur = true;
+    // The selected Fur normal-map variant is independent of native light
+    // installation. The no-map source has no implicit default-bump fetch.
+    if (_UseBumpMap < 0.5)
+        return EndfieldNativeNormalCoreGeometric(input.normalWS, sourceFrontBackFactor);
+    #endif
     bool nativeBrow = _NativeIllumination > 0.5 && _MaterialType > 3.5
         && _MaterialType < 4.5 && _EyeNative < 0.5;
     // Selected Brow 346-350 has no normal-map consumer. Keep the source
@@ -195,7 +203,7 @@ half3 EndfieldNormalWS(EndfieldVaryings input, float2 uv, float sourceFrontBackF
         return EndfieldNativeNormalCoreGeometric(input.normalWS, sourceFrontBackFactor);
     if (nativeSkin && _MaterialType > 1.5 && _BumpScale == 0.0)
         return EndfieldNativeNormalCoreGeometric(input.normalWS, sourceFrontBackFactor);
-    if (_NormalEncoding > 0.5 && (nativeSkin || nativeCloth))
+    if (_NormalEncoding > 0.5 && (nativeSkin || nativeCloth || nativeFur))
     {
         float4 packed = ENDFIELD_SAMPLE_NATIVE_TEXTURE2D(_BumpMap, sampler_LinearRepeat, uv);
         return EndfieldNativeNormalCoreMapped(input.normalWS, input.tangentWS,

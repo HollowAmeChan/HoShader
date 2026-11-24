@@ -6,7 +6,7 @@
 float3 EndfieldNativeNormalCoreTangent(float4 packedNormal, float xyScale)
 {
     float2 xy = mad(float2(packedNormal.r * packedNormal.a, packedNormal.g), 2.0, -1.0);
-    float z = max(sqrt(1.0 - min(dot(xy, xy), 1.0)), 1.0000000168623835e-16);
+    float z = max(sqrt(1.0 - min(dot(xy, xy), 1.0)), asfloat(0x24e69595));
     return float3(xy * xyScale, z);
 }
 
@@ -24,7 +24,7 @@ float3 EndfieldNativeNormalCoreMapped(float3 rawNormal, float4 rawTangent,
 {
     float3 combined = EndfieldNativeNormalCoreCombine(rawNormal, rawTangent,
         EndfieldNativeNormalCoreTangent(packedNormal, xyScale));
-    float inverseLength = rsqrt(max(dot(combined, combined), 1.1754943508222875e-38));
+    float inverseLength = rsqrt(max(dot(combined, combined), asfloat(0x00800000)));
     return sourceFrontBackFactor * (inverseLength * combined);
 }
 
