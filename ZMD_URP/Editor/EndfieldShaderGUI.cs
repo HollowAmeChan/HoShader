@@ -495,7 +495,7 @@ namespace HoShader.ZMDURP.Editor
                 case "_Reflectivity": return T("未启用 P 贴图时使用；启用后读取 P.G。", "Used without the packed map; otherwise reflectivity comes from P.G.");
                 case "_Metallic": return T("服装 P.R 为金属度；头发 P.R 为切线框架混合。未启用 P 时使用此数值。", "Cloth P.R is metal; hair P.R blends tangent frames. Without P, this scalar supplies the value.");
                 case "_ShadowColorBrightness": case "_ShadowColorSaturation": return T("原生光照中生成暗部底色；皮肤启用 LUT 时按 LUT 权重混合。", "Builds native shadow albedo; skin blends it with its LUT according to LUT weight.");
-                case "_NormalEncoding": return T("原生数据选 RawRG，并以 Default 线性导入。Unity NormalMap 导入会重排通道、破坏头发 BA。", "Native data uses RawRG and Default linear import. Unity NormalMap import swizzles channels and destroys hair BA.");
+                case "_NormalEncoding": return T("原始数据选 SourcePacked，按材质族解码通道；保持原图的线性／sRGB属性。艾尔黛拉毛发法线即为sRGB。使用Default原始四通道，Unity NormalMap导入会重排通道并破坏头发BA。", "SourcePacked decodes channels by material family. Preserve the source Linear/sRGB flag: Ardelia fur normals are sRGB. Keep Default four-channel data; Unity NormalMap import swizzles channels and destroys hair BA.");
                 case "_EyeNative": return T("虹膜启用伪球面几何与视差；同属 Eye 的眉毛应关闭。", "Irises use sphere geometry and parallax; Eye-family brows disable this.");
                 case "_AnisotropyValue": case "_AnisotropyValue2": return T("原始 0–1 参数，公式内映射至 −1–1 位移。", "Source 0–1 value, remapped to a −1–1 shift in the shader.");
                 case "_StrokeOn": return T("同步 _STROKE_ON 关键词，贴图存在不会自动启用。", "Synchronizes _STROKE_ON; texture presence never enables it.");

@@ -188,7 +188,9 @@ half3 EndfieldNormalWS(EndfieldVaryings input, float2 uv, float sourceFrontBackF
 {
     bool nativeSkin = (_MaterialType < 0.5
         || (_MaterialType > 1.5 && _MaterialType < 2.5));
-    bool nativeCloth = _NativeIllumination > 0.5 && _MaterialType > 0.5 && _MaterialType < 1.5;
+    // Source-packed Cloth normals are a surface contract, independent of
+    // whether this actor has a recovered native illumination profile.
+    bool nativeCloth = _MaterialType > 0.5 && _MaterialType < 1.5;
     bool nativeFur = false;
     #if defined(_CHARACTER_FUR)
     nativeFur = true;

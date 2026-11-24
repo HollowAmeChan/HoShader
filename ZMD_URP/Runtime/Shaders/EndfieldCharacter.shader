@@ -9,8 +9,8 @@ Shader "HoShader/Endfield/URP/Character"
         [MainTexture] _BaseMap("Base Map", 2D) = "white" {}
         [MainColor] _BaseColor("Base Color", Color) = (1,1,1,1)
         [NoScaleOffset] _BumpMap("Normal Map", 2D) = "bump" {}
-        _BumpScale("Normal Scale", Range(0,2)) = 1
-        [Enum(UnityNormal,0,RawRG,1)] _NormalEncoding("Normal Encoding", Float) = 1
+        _BumpScale("Normal Scale", Float) = 1
+        [Enum(UnityNormal,0,SourcePacked,1)] _NormalEncoding("Normal Encoding", Float) = 1
         [NoScaleOffset] _PackedMap("Packed R Metal G Reflectivity B AO A Smoothness", 2D) = "white" {}
         [ToggleUI] _UsePackedMap("Use Packed Map", Float) = 0
         _Metallic("Metallic Scale", Range(0,1)) = 0
