@@ -20,7 +20,7 @@ namespace HoShader.ZMD.Viewer.Editor
             "_METALLICSPECGLOSSMAP", "_OUTLINE_MASK", "_DRAW_UNDER_BROW", "_STROKE_ON",
             "_SPECULAR_LINE", "_EMISSION", "_ALPHATEST_ON", "_ALPHABLEND_ON", "_MATCAP_ON", "_EYE_HIGHLIGHT",
             "_SILK_STOCKINGS", "_EMOTION_MAP", "_HIGHLIGHT_MAP", "_SHADOW_LUT_TEX", "_SDFLIGHTMAP",
-            "DISABLE_DRAW_UNDER_HAIR", "_CLEARCOAT", "_CHARACTER_FUR"
+            "DISABLE_DRAW_UNDER_HAIR", "_CLEARCOAT", "_CHARACTER_FUR", "_CHARACTER_FUR_DYE"
         };
         readonly string assetName, displayName, characterId, workspaceId, motionToken, textureDirectory;
         readonly long exactPathId;
@@ -652,6 +652,17 @@ namespace HoShader.ZMD.Viewer.Editor
                     MapFloat(property, property, SourceFloat(property, target.GetFloat(property)));
                 MapColor("_FurColor", "_FurColor");
             }
+            // Dye is a source compile-time variant, independent of whether a
+            // texture happens to be assigned. Do not enable it on unaudited Fur.
+            bool furDyeRequested = SourceFeature("_CHARACTER_FUR_DYE", "_FurDyeEnable");
+            bool furDye = fur && furDyeRequested;
+            if (furDyeRequested && !fur)
+                missingFeatureInputs.Add(source.name + ":_CHARACTER_FUR_DYE requires an audited active _CHARACTER_FUR variant.");
+            if (furDye && target.GetTexture("_FurDyeMap") == null)
+                missingFeatureInputs.Add(source.name + ":_CHARACTER_FUR_DYE requires _FurDyeMap.");
+            MapFloat("_FurDyeEnable", "_FurDyeEnable", furDye ? 1 : 0);
+            MapFloat("_FurDyeIntensity", "_FurDyeIntensity", SourceFloat("_FurDyeIntensity", 1));
+            SetKeyword(target, "_CHARACTER_FUR_DYE", furDye);
             bool alphaClip;
             if (source.valid_keywords == null)
             {
@@ -867,6 +878,7 @@ namespace HoShader.ZMD.Viewer.Editor
                 case "_HairBrowMask": return "_HairBrowMask";
                 case "_FurDirMap": return "_FurDirMap";
                 case "_FurMap": return "_FurMap";
+                case "_FurDyeMap": return "_FurDyeMap";
                 case "_MatcapTex": case "_MatCap": case "_EyeMatcap": return "_EyeMatcap";
                 case "_LineMap": return "_HairLineMap";
                 case "_StrokeMap": return "_HairStrokeMap";

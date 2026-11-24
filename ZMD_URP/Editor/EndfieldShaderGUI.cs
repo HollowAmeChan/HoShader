@@ -89,6 +89,9 @@ namespace HoShader.ZMDURP.Editor
             { "_FurSharpen", new[] { "覆盖阈值锐化", "Cutoff sharpening" } },
             { "_FurColorEnable", new[] { "分层染色", "Layer tint" } },
             { "_FurColor", new[] { "毛壳染色", "Layer color" } },
+            { "_FurDyeEnable", new[] { "染色图", "Dye map" } },
+            { "_FurDyeMap", new[] { "毛壳染色图", "Fur dye map" } },
+            { "_FurDyeIntensity", new[] { "染色强度", "Dye intensity" } },
             { "_SpecBumpScale", new[] { "高光法线强度", "Specular Normal Scale" } },
             { "_UseBumpMap", new[] { "使用漫反射法线", "Use Diffuse Normal" } },
             { "_UseSpecBumpMap", new[] { "使用高光法线", "Use Specular Normal" } },
@@ -274,6 +277,9 @@ namespace HoShader.ZMDURP.Editor
                 Property("_FurAO"); Property("_FurTTIntensity");
                 Property("_FurColorEnable");
                 if (Enabled("_FurColorEnable")) Property("_FurColor");
+                Property("_FurDyeEnable");
+                using (new EditorGUI.DisabledScope(!Enabled("_FurDyeEnable")))
+                    Texture("_FurDyeMap", "_FurDyeIntensity");
             }, T("使用蒙皮网格 UV1.x 上已保存的毛壳层号。底面保留普通服装分支。",
                 "Uses the authored shell level in skinned mesh UV1.x. The opaque root remains on the ordinary Cloth path."));
             if (IsType(3))
@@ -408,12 +414,15 @@ namespace HoShader.ZMDURP.Editor
                 new[] { "_UseEmotionMap", "_EMOTION_MAP" }, new[] { "_UseNativeHighlight", "_HIGHLIGHT_MAP" },
                 new[] { "_SilkStockings", "_SILK_STOCKINGS" }, new[] { "_ClearCoat", "_CLEARCOAT" },
                 new[] { "_UseCharacterFur", "_CHARACTER_FUR" },
+                new[] { "_FurDyeEnable", "_CHARACTER_FUR_DYE" },
                 new[] { "_EnableCharacterVFX", "_CHARACTER_VFX_SPECIAL" } })
                 if (material.HasProperty(pair[0]))
                 {
                     if (material.GetFloat(pair[0]) > .5f) material.EnableKeyword(pair[1]);
                     else material.DisableKeyword(pair[1]);
                 }
+            if (material.HasProperty("_UseCharacterFur") && material.GetFloat("_UseCharacterFur") <= .5f)
+                material.DisableKeyword("_CHARACTER_FUR_DYE");
         }
 
         private bool IsOnlyType(int value) => properties.TryGetValue("_MaterialType", out MaterialProperty type)
@@ -489,6 +498,8 @@ namespace HoShader.ZMDURP.Editor
                 case "_FurDirMapEnable": return T("只缩放方向图 RG 的流向偏移。B 密度与顶点 A 长度始终参与，不会随此值关闭。", "Scales only direction-map RG flow. Density B and vertex length A remain active at zero.");
                 case "_FurSharpen": return T("将各层覆盖阈值向其平方根混合，再执行原 ±.25 平滑区间。秋栗源值为 0。", "Blends each layer's cutoff toward its square root before the source ±.25 smooth interval. Akekuri's source value is zero.");
                 case "_FurColorEnable": case "_FurColor": return T("基础色乘按层深增长的染色，最外层权重为强度的一半；先于暗部底色计算。Alpha 不参与。秋栗原分支关闭。", "Multiplies base color by a layer-dependent tint before shadow albedo. At the tip, the weight is half the strength; color alpha is unused. Disabled in Akekuri's source material.");
+                case "_FurDyeEnable": return T("同步原 _CHARACTER_FUR_DYE 编译变体。绑定贴图不会自动开启；仅毛壳消费。秋栗原分支关闭。", "Selects the original _CHARACTER_FUR_DYE compile-time variant for Fur. Texture assignment never enables it. Disabled in the captured Akekuri material.");
+                case "_FurDyeMap": case "_FurDyeIntensity": return T("从 Base ST 逆变换恢复 UV0 后应用染色图自己的 ST，以原全局 mip bias 和线性 Repeat 采样 RGB，按原屏幕式融合；不裁切强度、不消费贴图 A、不改变原 Alpha。保留源 sRGB 和完整 mip。", "Recover UV0 from Base ST, apply the dye map's own ST, and sample RGB with source mip bias and linear repeat. Original screen-style blending; no intensity clamp, dye-alpha use or surface-alpha change. Preserve source sRGB and all mips.");
                 case "_OverlayDisableDrawUnderHair": return T("眼部变体跳过 Hair 元数据测试，遵循原程序分支。", "The eye variant skips the hair metadata test, matching the source branch.");
                 case "_RenderStateMode": return T("Explicit 保留原混合、深度、队列与禁用 Pass；切换 SurfacePreset 会应用表面预设。", "Explicit preserves source blend, depth, queue and disabled passes. Switching to SurfacePreset applies conventional surface state.");
                 case "_ExternalSelfShadow": case "_ExternalScreenRim": case "_ExternalHairShadow": case "_ExternalGI":

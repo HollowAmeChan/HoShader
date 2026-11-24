@@ -1,4 +1,4 @@
-Shader "Hidden/HoShader/Endfield/Tests/FurDyeCandidate"
+Shader "Hidden/HoShader/Endfield/Tests/FurDye"
 {
     SubShader
     {
@@ -13,9 +13,8 @@ Shader "Hidden/HoShader/Endfield/Tests/FurDyeCandidate"
             #pragma fragment Fragment
             #pragma multi_compile_local _ _CHARACTER_FUR_DYE
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-            // Copy this candidate beside this shader when staging the helper.
-            #include "EndfieldFurDyeCandidate.hlsl"
-            Texture2D<float4> _CandidateDyeTex;
+            #include "Packages/com.hoshader.zmd-urp/Runtime/Shaders/EndfieldFurDye.hlsl"
+            Texture2D<float4> _ProbeDyeTex;
             float4 _ProbeBase, _ProbeTint, _ProbeBaseUV, _ProbeBaseST, _ProbeDyeST, _ProbeUVScale;
             float _ProbeMode, _ProbeMipBias, _ProbeIntensity, _ProbeScreenUV;
             float4 Vertex(uint vertex : SV_VertexID) : SV_Position
@@ -24,14 +23,14 @@ Shader "Hidden/HoShader/Endfield/Tests/FurDyeCandidate"
             {
                 float2 baseUV = _ProbeBaseUV.xy;
                 if (_ProbeMode > 2.5)
-                    return _CandidateDyeTex.Load(int3(uint2(baseUV),0));
+                    return _ProbeDyeTex.Load(int3(uint2(baseUV),0));
                 if (_ProbeScreenUV > .5) baseUV += position.xy * _ProbeUVScale.xy;
                 if (_ProbeMode > 1.5)
-                    return EndfieldCandidateFurDyeSample(_CandidateDyeTex, sampler_LinearRepeat,
+                    return EndfieldFurDyeSample(_ProbeDyeTex, sampler_LinearRepeat,
                         baseUV, _ProbeBaseST, _ProbeDyeST, _ProbeMipBias);
                 if (_ProbeMode > .5)
-                    return float4(EndfieldCandidateFurDyeUV(baseUV, _ProbeBaseST, _ProbeDyeST),0,1);
-                return EndfieldCandidateFurDyeApply(_CandidateDyeTex, sampler_LinearRepeat,
+                    return float4(EndfieldFurDyeUV(baseUV, _ProbeBaseST, _ProbeDyeST),0,1);
+                return EndfieldFurDyeApply(_ProbeDyeTex, sampler_LinearRepeat,
                     _ProbeBase, _ProbeTint.rgb, baseUV, _ProbeBaseST, _ProbeDyeST,
                     _ProbeMipBias, _ProbeIntensity);
             }

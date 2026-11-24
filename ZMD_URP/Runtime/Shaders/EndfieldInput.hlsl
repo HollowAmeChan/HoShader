@@ -25,6 +25,7 @@ TEXTURE2D(_VFXSpecialBlendTex);
 TEXTURE2D(_HairBrowMask);
 TEXTURE2D(_FurDirMap);
 TEXTURE2D(_FurMap);
+TEXTURE2D(_FurDyeMap);
 // Reuse the authored clamp sampler for optional lookup maps so the complete
 // character variant stays within D3D11's 16 sampler-register limit.
 #define sampler_HairStrokeMap sampler_SpecRampMap
@@ -35,9 +36,11 @@ TEXTURE2D(_FurMap);
 CBUFFER_START(UnityPerMaterial)
     float4 _BaseMap_ST;
     float4 _FurMap_ST;
+    float4 _FurDyeMap_ST;
     float _FurDirMapEnable, _FurLengthIntensity, _FurGravityStrength, _FurFlowBaseStrength;
     float _FurCutoffStart, _FurCutoffEnd, _FurEdgeFade, _FurAO, _FurTTIntensity;
     float _FurSharpen, _FurColorEnable;
+    float _FurDyeIntensity;
     float _HairNativeDepthEquality;
     float4 _FurColor;
     float4 _HairLineMap_ST;

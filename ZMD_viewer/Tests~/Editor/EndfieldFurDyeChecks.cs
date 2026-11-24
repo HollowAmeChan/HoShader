@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Security.Cryptography;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Experimental.Rendering;
@@ -9,8 +10,8 @@ using Object = UnityEngine.Object;
 
 namespace HoShader.ZMD.Viewer.Tests.Editor
 {
-    // Isolated candidate validation. Nothing is installed on an actor or saved.
-    public static class EndfieldFurDyeCandidateChecks
+    // Production Dye functions, isolated from scene lighting and saved assets.
+    public static class EndfieldFurDyeChecks
     {
         [Serializable] sealed class Document
         {
@@ -35,15 +36,27 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
         {
             public bool passed, colorSpaceSeparationObserved;
             public string graphicsApi, colorSpace, sourcePS;
+            public string fixtureSchema, fixtureInputSHA256;
             public int decodedFixtureCount;
             public string precisionReference = "Microsoft D3D11.3 Functional Specification 3.2.3.7 (sRGB-side 0.5 ULP), 7.18.16.2 (fixed-point format filtering precision).";
-            public string scope = "Candidate only. Original-DXBC fixture expectations use injected, already-decoded RGB. Separate synthetic RGBA32 textures test actual Linear/sRGB decode, alpha, explicit linear-repeat/minmag-linear-mip-point sampling and explicit bias. No production import, captured BC7 byte replay, full PS, terrain/VFX branch or final-image parity.";
+            public string scope = "Production Dye functions versus original-DXBC fixtures with injected, already-decoded RGB. Separate synthetic RGBA32 textures test actual Linear/sRGB decode, alpha, explicit linear-repeat/minmag-linear-mip-point sampling and explicit bias. Does not cover the full Character Forward/importer, captured BC7 bytes, scene lighting, terrain/VFX branches or final-image parity.";
             public List<Row> rows = new List<Row>();
         }
 
         public static void RunBatch()
         {
             try { Run(); EditorApplication.Exit(0); }
+            catch (Exception e) { Debug.LogException(e); EditorApplication.Exit(1); }
+        }
+        public static void RunProductionBatch()
+        {
+            try
+            {
+                Run();
+                EndfieldFurDyeForwardChecks.Run();
+                EndfieldFurMaterialProbe.Run();
+                EditorApplication.Exit(0);
+            }
             catch (Exception e) { Debug.LogException(e); EditorApplication.Exit(1); }
         }
 
@@ -55,12 +68,12 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
             if (string.IsNullOrWhiteSpace(path)) path = "TestResults/ArdeliaFurSource/fur-variant-source-audit.json";
             Need(File.Exists(path), "Generate the source expectations with fur_variant_source_audit.py.");
             var fixtures = JsonUtility.FromJson<Document>(File.ReadAllText(path));
-            Need(fixtures != null && fixtures.passed && fixtures.schema == "endfield-fur-active-variant-source-audit-v1"
+            Need(fixtures != null && fixtures.passed && fixtures.schema == "endfield-fur-active-variant-source-audit-v2"
                 && fixtures.sourcePS == "871a71ca1c5b93f113083fca06e91aff1d177cc327b445e0891770aac5197ee9"
                 && fixtures.dyeGPUFixtures != null && fixtures.dyeGPUFixtures.Length >= 60,
                 "Require hash-locked original Dye fixture inputs, not candidate-generated expected values.");
-            var shader = Shader.Find("Hidden/HoShader/Endfield/Tests/FurDyeCandidate");
-            Need(shader != null && shader.isSupported, "Stage the candidate shader and include beside the helper.");
+            var shader = Shader.Find("Hidden/HoShader/Endfield/Tests/FurDye");
+            Need(shader != null && shader.isSupported, "Stage the production Dye checks shader.");
             var enabled = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
             var disabled = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
             enabled.EnableKeyword("_CHARACTER_FUR_DYE"); disabled.DisableKeyword("_CHARACTER_FUR_DYE");
@@ -72,10 +85,13 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
             var decoded = new Texture2D(1,1,TextureFormat.RGBAFloat,false,true)
             { filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp };
             var resources = new List<Texture2D> { decoded };
-            var command = new CommandBuffer { name="Original Fur Dye candidate fixture and sampler controls" };
+            var command = new CommandBuffer { name="Original Fur Dye production-function fixture and sampler controls" };
             var previous = RenderTexture.active;
             var report = new Report { graphicsApi=SystemInfo.graphicsDeviceType.ToString(),
                 colorSpace=QualitySettings.activeColorSpace.ToString(), sourcePS=fixtures.sourcePS };
+            report.fixtureSchema=fixtures.schema;
+            using(var sha=SHA256.Create())
+                report.fixtureInputSHA256=BitConverter.ToString(sha.ComputeHash(File.ReadAllBytes(path))).Replace("-","").ToLowerInvariant();
             try
             {
                 target.Create();
@@ -156,9 +172,9 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                 report.colorSpaceSeparationObserved=Mathf.Abs(sampleLinear.z-sampleSrgb.z)>.1f;
                 report.passed=report.colorSpaceSeparationObserved&&report.rows.TrueForAll(row=>row.maxError<=row.tolerance);
                 Directory.CreateDirectory("TestResults/ArdeliaFurSource");
-                File.WriteAllText("TestResults/ArdeliaFurSource/fur-dye-candidate-gpu.json",JsonUtility.ToJson(report,true));
-                Debug.Log($"ZMD_FUR_DYE_CANDIDATE passed={report.passed} sourceFixtures={report.decodedFixtureCount} rows={report.rows.Count} distinctDecode={report.colorSpaceSeparationObserved}");
-                Need(report.passed,"Candidate Dye contract failed; inspect fur-dye-candidate-gpu.json.");
+                File.WriteAllText("TestResults/ArdeliaFurSource/fur-dye-gpu.json",JsonUtility.ToJson(report,true));
+                Debug.Log($"ZMD_FUR_DYE passed={report.passed} sourceFixtures={report.decodedFixtureCount} rows={report.rows.Count} distinctDecode={report.colorSpaceSeparationObserved}");
+                Need(report.passed,"Production Dye functions differ from the source contract; inspect fur-dye-gpu.json.");
             }
             finally
             {
@@ -199,7 +215,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
 
         static void Reset(Material material,Texture texture)
         {
-            material.SetTexture("_CandidateDyeTex",texture);material.SetVector("_ProbeBase",Vector4.one);
+                material.SetTexture("_ProbeDyeTex",texture);material.SetVector("_ProbeBase",Vector4.one);
             material.SetVector("_ProbeTint",Vector4.one);material.SetVector("_ProbeBaseUV",Vector4.zero);
             material.SetVector("_ProbeBaseST",new Vector4(1,1,0,0));material.SetVector("_ProbeDyeST",new Vector4(1,1,0,0));
             material.SetFloat("_ProbeMode",0);material.SetFloat("_ProbeMipBias",0);material.SetFloat("_ProbeIntensity",1);

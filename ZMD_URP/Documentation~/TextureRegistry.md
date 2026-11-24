@@ -1,10 +1,10 @@
 # ZMD 材质纹理注册表
 
-更新：2026-11-23。由 `Editor/EndfieldTextureRegistry.json` 生成；请修改 JSON 后运行 `Tools~/texture_registry.py --write`。Inspector 贴图中控直接读取同一份 JSON。
+更新：2026-11-24。由 `Editor/EndfieldTextureRegistry.json` 生成；请修改 JSON 后运行 `Tools~/texture_registry.py --write`。Inspector 贴图中控直接读取同一份 JSON。
 
 稳定槽 ID 与 Shader property 是长期维护键；文件名仅为来源信息，禁止按后缀猜测绑定。原始资源不随 UPM 分发。当前数据取自 build `20261016_66da2b09`，跨角色扩展必须重新核对原材质、选中变体与纹理 sidecar。
 
-`source-verified`：当前选中原程序的槽/通道消费已核对，不表示最终画面完全一致。`source-optional`：原始可选槽或独立 Pass，当前分支关闭或验证边界独立。当前保留 28 个有源数据消费者的槽；T16–T22 历史近似槽已退役，ID 不再复用。
+`source-verified`：当前选中原程序的槽/通道消费已核对，不表示最终画面完全一致。`source-optional`：原始可选槽或独立 Pass，当前分支关闭或验证边界独立。当前保留 29 个有源数据消费者的槽；T16–T22 历史近似槽已退役，ID 不再复用。
 
 ## 固定材质槽
 
@@ -30,8 +30,9 @@
 | T25 `_ClearCoatMask`<br>涂层遮罩 | `_ClearCoatMask`<br>Cloth | Linear<br>source-optional<br>[01-SurfaceMaterials](TechnicalAudit/01-SurfaceMaterials.md) | R 为覆盖权重。 | 原 UV，线性 Repeat 和源 mip bias。<br>伊冯 Cloth03 干燥涂层，由原生角色光照路径消费。 |
 | T26 `_VFXSpecialMainTex`<br>服装特效主图 | `_VFXSpecialMainTex`<br>Cloth | Source<br>source-optional<br>[01-SurfaceMaterials](TechnicalAudit/01-SurfaceMaterials.md) | RGB 乘效果颜色，A 控制透明度。启用 Red as Alpha 时使用 R，RGB 取白色。 | 当前模式使用 UV1、ST、线性 Repeat 和 LOD0。混合图 R 扰动两轴。<br>莱万汀 Cloth02 与 Cloth05 使用原默认白图。 |
 | T27 `_VFXSpecialBlendTex`<br>服装特效混合图 | `_VFXSpecialBlendTex`<br>Cloth | Source<br>source-verified<br>[01-SurfaceMaterials](TechnicalAudit/01-SurfaceMaterials.md) | R 控制溶解和主图 UV 扰动，RGB 乘混合色，A 参与混合权重。 | 当前模式使用 UV1、ST、线性 Repeat 和 LOD0。<br>莱万汀两件服装使用各自的原贴图，效果叠加到发光。 |
-| T28 `_FurDirMap`<br>毛皮方向 / 密度 / 长度 | `_FurDirMap`<br>Cloth | Source<br>source-verified<br>[01-SurfaceMaterials](TechnicalAudit/01-SurfaceMaterials.md) | RG 解码为噪声图 UV 的流向，仅此偏移乘连续 _FurDirMapEnable；B 是覆盖密度乘数，A 控制顶点外推长度，B/A 不随流向强度关闭。 | 使用原始 UV0 和线性 Repeat。顶点 A 固定 LOD0；片元 RGB 通过 native sampling transport 消费动态源全局 bias，本帧值为 -1，不在 Fur 核心写死。<br>秋栗使用 512×512 BC7 Linear，10 级 mip；艾尔黛拉实际源 t16 为同尺寸/级数的 BC7 sRGB，RGB 应先按各自原格式解码，A 不作 sRGB 变换。保留对象 sidecar，不按槽名强制 Linear。后者的活跃 Noise/Dye/实例变体尚未在生产完整恢复。仅 _CHARACTER_FUR 薄壳采样。 |
+| T28 `_FurDirMap`<br>毛皮方向 / 密度 / 长度 | `_FurDirMap`<br>Cloth | Source<br>source-verified<br>[01-SurfaceMaterials](TechnicalAudit/01-SurfaceMaterials.md) | RG 解码为噪声图 UV 的流向，仅此偏移乘连续 _FurDirMapEnable；B 是覆盖密度乘数，A 控制顶点外推长度，B/A 不随流向强度关闭。 | 使用原始 UV0 和线性 Repeat。顶点 A 固定 LOD0；片元 RGB 通过 native sampling transport 消费动态源全局 bias，本帧值为 -1，不在 Fur 核心写死。<br>秋栗使用 512×512 BC7 Linear，10 级 mip；艾尔黛拉实际源 t16 为同尺寸/级数的 BC7 sRGB，RGB 应先按各自原格式解码，A 不作 sRGB 变换。保留对象 sidecar，不按槽名强制 Linear。后者的完整活跃变体仍单独验收。仅 _CHARACTER_FUR 薄壳采样。 |
 | T29 `_FurMap`<br>毛皮噪声 | `_FurMap`<br>Cloth | Linear<br>source-verified<br>[01-SurfaceMaterials](TechnicalAudit/01-SurfaceMaterials.md) | R 与方向图 B 相乘，经过按壳层插值的阈值形成毛丝覆盖；_FurSharpen 先将层阈值向平方根混合，不锐化纹理本身。 | 流向和壳深偏移从 BaseMap 已变换的 UV 起算，ST.x 同时缩放两轴、zw 为偏移；ST.y 不被原式消费。线性 Repeat 和动态源 SampleBias 使用既有角色 profile、相机 override、fallback 优先级。<br>秋栗 ST 为 (100,100,0,0)。原图128×128/8 mip保留；resident图逐字节复制原BC7 mip2–7为32×32/6 mip，不重压缩。三帧顶层1024字节加实际desc的CRC32C均为e7ee6624，另两张独立BC7正对照也匹配，支撑顶层来源；低mip和更新后GPU字节仍未证明。原bias -1由profile动态发布；源关闭的Color/Dye/Noise/Sharpen不因绑定纹理而开启。 |
+| T30 `_FurDyeMap`<br>毛皮染色图 | `_FurDyeMap`<br>Cloth | Source<br>source-verified<br>[01-SurfaceMaterials](TechnicalAudit/01-SurfaceMaterials.md) | RGB 在分层染色后执行原屏幕式染色融合；A 不被此分支消费，不改变 Base Alpha。强度由 _FurDyeIntensity 保留，不裁到 0–1。 | Base ST 逆变换恢复 UV0 后应用独立 _FurDyeMap_ST.xy/zw；线性 Repeat、原生动态 SampleBias，沿用角色/相机/fallback 优先级。<br>原 _CHARACTER_FUR_DYE 编译门决定是否采样，贴图绑定不自动开启。艾尔黛拉原 T_actor_ardelia_fur_01_D 为 2048² BC7 sRGB、12级完整 mip；秋栗此变体关闭。独立槽与完整角色画面对齐是两项验收。 |
 | E01 `_MainTex`<br>主效果纹理 | `_MainTex`<br>Effect | Source<br>source-verified<br>[04-StageGeometryAndMotion](TechnicalAudit/04-StageGeometryAndMotion.md) | 原 RGBA；可用 R 代替 A 并令 RGB=1。Tint×顶点色后参与遮罩、混合、溶解与预乘。 | 保留原 Filter/Wrap、sRGB 与全部 GPU mip；SampleBias=trunc(材质偏移)+捕获 GlobalMipBias。_MainTex_ST；速度和旋转，支持已观察的极坐标权重。<br>赛希五组原变体与女管理员新增精确变体共用同一 Shader；第二扰动、第四共享采样及独立 Soft/Fresnel/VertexOffset 分支按原程序审核。实际游戏纹理、挂接、时钟和最终画面另行验收；polar 的活动 ScreenUV 仍不支持。 |
 | E02 `_SampleTex0`<br>共享采样 0 | `_SampleTex0`<br>Effect | Source<br>source-verified<br>[04-StageGeometryAndMotion](TechnicalAudit/04-StageGeometryAndMotion.md) | 原 RGBA 或 R-as-alpha；按 Weight0/2/3/4/5 分配第一扰动、权重、遮罩、混合、溶解，具体可用项取决于精确变体。 | 保留原 Filter/Wrap、sRGB 与全部 GPU mip；SampleBias=trunc(材质偏移)+捕获 GlobalMipBias。由 Disturb1 / Weight / Mask / Blend / Dissolve 的 ST 加权，非 _SampleTex0_ST。<br>赛希五组原变体与女管理员新增精确变体共用同一 Shader；第二扰动、第四共享采样及独立 Soft/Fresnel/VertexOffset 分支按原程序审核。实际游戏纹理、挂接、时钟和最终画面另行验收；polar 的活动 ScreenUV 仍不支持。 |
 | E03 `_SampleTex1`<br>共享采样 1 | `_SampleTex1`<br>Effect | Source<br>source-verified<br>[04-StageGeometryAndMotion](TechnicalAudit/04-StageGeometryAndMotion.md) | 原 RGBA 或 R-as-alpha；按 Weight1 参与第二扰动，再累计权重、蒙版、混合和对应变体的溶解。 | 保留原 Filter/Wrap、sRGB 与完整 GPU mip；SampleBias=trunc(材质偏置)+GlobalMipBias。ST 包含 Disturb2 / Weight / Mask / Blend / Dissolve 的实际权重；polar 在像素阶段求 UV。<br>赛希五组原变体与女管理员新增精确变体共用同一 Shader；第二扰动、第四共享采样及独立 Soft/Fresnel/VertexOffset 分支按原程序审核。实际游戏纹理、挂接、时钟和最终画面另行验收；polar 的活动 ScreenUV 仍不支持。 |
@@ -68,6 +69,7 @@
 
 | 资源名称 | 原格式 / 色空间 / 尺寸 / mips | 原槽（含关闭/未实现分支） |
 |---|---|---|
+| `T_actor_ardelia_fur_01_D` | BC7 / sRGB / 2048×2048 / 12 | `_BaseMap`, `_FurDyeMap` |
 | `T_actor_karin_fur_01_M` | BC7 / Linear / 128×128 / 8 | `_FurMap` |
 | `T_actor_karin_hair_01_M` | BC7 / Linear / 512×512 / 10 | `_FurDirMap` |
 | `T_actor_common_body_01_RD` | RGBA32 / Linear / 256×1 / 1 | `_DiffRampMap` |

@@ -381,7 +381,7 @@ half4 EndfieldFragment(EndfieldVaryings input, FRONT_FACE_TYPE facing : FRONT_FA
     half4 baseSample = ENDFIELD_SAMPLE_SURFACE_TEXTURE2D(_BaseMap,sampler_BaseMap,s.uv,EndfieldNativeSurfaceSamplingEnabled());
     half4 base = baseSample * _BaseColor;
     #if defined(_CHARACTER_FUR)
-    base.rgb = EndfieldFurColor(base.rgb, input.uv1.x);
+    base = EndfieldFurColor(base, input.uv1.x, input.uv);
     #endif
     if (_AlphaClip > 0.5h && _ForwardAlphaClip > 0.5) clip(base.a-_Cutoff);
     s.alpha = base.a;

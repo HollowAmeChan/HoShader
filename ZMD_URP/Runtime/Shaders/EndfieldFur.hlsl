@@ -2,6 +2,7 @@
 #define HOSHADER_ENDFIELD_FUR_INCLUDED
 
 #if defined(_CHARACTER_FUR)
+#include "EndfieldFurDye.hlsl"
 // Capture 031607 pixel shader cb1[26].x supplies the source-global bias. The VS
 // direction-map length read is an independent explicit SampleLevel(0).
 float4 EndfieldSampleFurDirection(float2 uv)
@@ -24,11 +25,13 @@ float3 EndfieldFurExpand(float3 positionWS, float3 normalWS, float2 uv, float la
     return positionWS + direction * (0.01 * _FurLengthIntensity * layer * lengthMap);
 }
 
-float3 EndfieldFurColor(float3 albedo, float layer)
+float4 EndfieldFurColor(float4 albedo, float layer, float2 baseUV)
 {
     // Original PS 587dae3af5b76673: tint before shadow-albedo construction.
     float weight = saturate(layer * _FurColorEnable * 0.5);
-    return albedo * mad(weight, _FurColor.rgb - 1.0, 1.0);
+    float3 tint = mad(weight, _FurColor.rgb - 1.0, 1.0);
+    return EndfieldFurDyeApply(_FurDyeMap, sampler_LinearRepeat, albedo, tint,
+        baseUV, _BaseMap_ST, _FurDyeMap_ST, EndfieldNativeSamplingBias(1.0), _FurDyeIntensity);
 }
 
 float EndfieldFurCutoff(float layer)

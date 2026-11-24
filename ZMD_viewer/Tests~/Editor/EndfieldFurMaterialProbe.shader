@@ -26,7 +26,7 @@ Shader "Hidden/HoShader/Endfield/Tests/FurMaterialProbe"
                     return float4(EndfieldFurCoverage(_ProbeBaseUVLayer.xy, layer, _ProbeNormal.xyz, _ProbeView.xyz),
                         EndfieldFurCutoff(layer), 0, 1);
                 if (_ProbeMode < 1.5)
-                    return float4(EndfieldFurColor(_ProbeAlbedo.rgb, layer), 1);
+                    return EndfieldFurColor(float4(_ProbeAlbedo.rgb,1), layer, _ProbeBaseUVLayer.xy);
                 return float4(EndfieldFurExpand(_ProbePosition.xyz, _ProbeNormal.xyz, _ProbeBaseUVLayer.xy, layer), 1);
             }
             ENDHLSL

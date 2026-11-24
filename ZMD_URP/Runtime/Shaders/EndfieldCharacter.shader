@@ -84,6 +84,9 @@ Shader "HoShader/Endfield/URP/Character"
         _FurTTIntensity("Fur Diffuse Lift", Float) = 0
         [ToggleUI] _FurColorEnable("Fur Layer Tint", Float) = 0
         _FurColor("Fur Layer Color", Color) = (1,1,1,1)
+        [Toggle(_CHARACTER_FUR_DYE)] _FurDyeEnable("Fur Dye", Float) = 0
+        _FurDyeMap("Fur Dye RGB", 2D) = "white" {}
+        _FurDyeIntensity("Fur Dye Intensity", Float) = 1
         [HideInInspector] _HairNativeReferenceFrameEnabled("Hair Reference Frame Enabled", Float) = 0
         [HideInInspector] _HairNativeReferenceFrameX("Hair Reference X WS", Vector) = (1,0,0,0)
         [HideInInspector] _HairNativeReferenceFrameY("Hair Reference Y WS", Vector) = (0,1,0,0)
@@ -213,6 +216,7 @@ Shader "HoShader/Endfield/URP/Character"
             #pragma shader_feature_local_fragment _HIGHLIGHT_MAP
             #pragma shader_feature_local_fragment _SILK_STOCKINGS
             #pragma shader_feature_local _CHARACTER_FUR
+            #pragma shader_feature_local_fragment _CHARACTER_FUR_DYE
             // Fur's original SM5 path and its Gather diagnostic need more than
             // ps_4_0. Do not raise the target of unrelated material variants.
             #pragma target 4.5 _CHARACTER_FUR
