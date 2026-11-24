@@ -2,6 +2,8 @@
 
 更新：2026-11-24，研究包 0.1.0。独立 Shader、静态 Sample、首批参考裁片和可复用绘制输入已落地。这里把使用入口与已实际执行的检查放在一起；原图的具体通道发现见 [05](05-ReferenceFindings.md)。
 
+干净纹样更新：下文的三套旧 smoothness detail 保留为研究记录，包含拼接条带，不作为当前绘制母版。当前使用入口与本轮复验见 [08 干净纹样母版](08-CleanPatternMasters.md)。本页原有 21 项报告对应更新前素材，不能代替新纹理的验证。
+
 ![Fabric Lab 四组材质预览](Images/FabricLab.png)
 
 上图只使用程序化原创平纹图、自制弯曲网格和 Unity 球体。它为了读清各组分而放大了纱线起伏，是材质实验场景，不是原角色截图或原游戏画面对照。
@@ -17,17 +19,18 @@
 
 Silk Model 可切换 Generic GGX 与 Source Dry Silk Study。后者只研究原丝光双轴 NDF 结构，使用标准 normalize(L+V) 近似源半向量，未恢复原 CP、相机修正、ramp、天气或反射环境。Source Study View Opacity=1 且 Falloff=1 会让双轴等宽；观察各向异性时可先设 Opacity=0.5。
 
-## 两类素材不要混用
+## 素材入口
 
 | 类别 | 位置 | 如何使用 |
 |---|---|---|
 | 包内原创程序化纹理 | Samples~/FabricLab/Textures | Base/Normal/Properties 可直接用于本研究 Shader；可在授权的自有模型上继续制作 |
 | 原值参考裁片 | 仓库根 Tests~/HoZmdTextureResearch/ReferenceCrops/reference-crops-20261124-final | D/N/P/Coat 同 UV 区域及通道表；保留原值、来源与坐标，原样裁片不保证无缝 |
-| 私有处理后绘制输入 | 仓库根 Tests~/HoZmdTextureResearch/PrivateDerivatives/weave-studies-20261124 | 三套 128×128、16 位线性灰度 smoothness detail 与 3×3 预览；仍为游戏资源的私有派生参考 |
+| 私有干净纹样 | 仓库根 Tests~/HoZmdTextureResearch/PrivateDerivatives/CleanPatterns-20261124 | 网格/蜂窝的规则重建 Mask、16 位细节与平铺预览；使用见 [08](08-CleanPatternMasters.md) |
+| 旧处理后参考存档 | 仓库根 Tests~/HoZmdTextureResearch/PrivateDerivatives/weave-studies-20261124 | 三套 128×128 旧 detail；保留噪点和周期条带，供对照研究 |
 
 ### 原创平纹素材
 
-make_woven_swatch.py 以固定 seed=472901 生成 32 纱线/UV 的周期性纱线轮廓、交织起伏与整数谐波纤维扰动。Base 只叠加低对比染色变化；Normal 从同一高度场的周期中央差分生成；Properties 负责属性调制。
+make_woven_swatch.py 2.0 生成 32 纱线/UV 的规则纱线轮廓与交织起伏。它只计算一个两纱线周期，再逐字节复制到整张图，去掉旧版随机颗粒和细纤维谐波。Base 保留低对比染色变化；Normal 从同一高度场的周期中央差分生成，起伏强度从 7 降为 3；Properties 负责属性调制。新增 Woven_WeaveMask.png 为无染色、无光照的中性线性遮罩。
 
 | Properties 通道 | Shader 解释 |
 |---|---|
@@ -38,11 +41,11 @@ make_woven_swatch.py 以固定 seed=472901 生成 32 纱线/UV 的周期性纱�
 
 这是一份新布局，不能把原游戏 P 图直接拖入此槽：原 Cloth P.A 是 smoothness，P.R 是 metallic。需要从原数据实验时先显式转换，不能靠槽位名称猜测。
 
-Base 为 sRGB；Normal、Properties、CoatMask 为线性 Default 纹理。Shader 直接读取 Normal.RG 并重建正 Z，因此不要让 Unity NormalMap 导入器再重排数据。PNG 向下行与 Unity 正 V 的方向已用白顶行/黑底行正对照确认，生成器 1.2.0 按该契约生成正 V 法线。输出尺寸变化时还补偿中央差分幅度，避免 1K 图比 512 图的法线强度减半。
+Base 为 sRGB；Normal、Properties、CoatMask 和 WeaveMask 为线性 Default 纹理，研究素材采用 Uncompressed 导入，避免压缩块伪影。Shader 直接读取 Normal.RG 并重建正 Z，因此不要让 Unity NormalMap 导入器再重排数据。PNG 向下行与 Unity 正 V 的方向已用白顶行/黑底行正对照确认，生成器继续沿用该契约。输出尺寸变化时还补偿中央差分幅度，避免 1K 图比 512 图的法线强度减半。
 
 analytic weave 的相位为 uv×scale；幅度乘 1−smoothstep(0.25,0.5,max(fwidth(uv×scale)))。高度与梯度一起渐隐，防止超过像素采样频率的程序化 sin 绕过纹理 mip。此措施不等于所有相机运动与平台上的无闪烁保证。
 
-### 三套私有 smoothness detail
+### 三套旧私有 smoothness detail（研究存档）
 
 已经从确认的 P.A 制作 Seraph_Grid_01、Seraph_Grid_02、Yvonne_Cellular_02。步骤为 sigma=3 高斯低频剥离、X/Y 的 sin² 半块移位交叠、零均值与 0.5 中心归一化。原始裁片不改写，处理后单独保存侧车与 hash。
 

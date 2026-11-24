@@ -1,16 +1,20 @@
 {
   "schema": "hozmd-procedural-woven-swatch-v1",
   "generator": "HoZmdTextureResearch/Tools~/make_woven_swatch.py",
-  "generatorVersion": "1.2.0",
+  "generatorVersion": "2.0.0",
   "assetOrigin": "original procedural research asset; not derived from game textures",
-  "seed": 472901,
+  "seed": null,
+  "legacySeedArgument": "accepted for compatibility; clean geometry does not use randomness",
   "size": 512,
   "weave": {
-    "type": "plain/tabby weave with periodic yarn shoulders and longitudinal fiber harmonics",
+    "type": "clean plain/tabby weave; identical two-yarn unit cells",
     "threadsPerUvEdge": 32,
-    "tilePeriod": "1 UV unit; integer harmonics and periodic finite-difference normal construction",
+    "tilePeriod": "1/16 UV unit; byte-identical repeats and periodic finite-difference normals",
+    "randomNoise": false,
+    "fiberNoise": false,
+    "bakedLightingOrFolds": false,
     "palette": "cool flax-gray, neutral low-chroma dyed yarn",
-    "normalStrength": 7.0,
+    "normalStrength": 3.0,
     "normalDerivativeReferenceSize": 512,
     "normalDerivativeScaling": "central difference multiplied by size/512 to retain UV-space relief across output resolutions",
     "occlusionModel": "0.98 - 0.12 * warp_valley * weft_valley; a procedural approximation, not measured light transport"
@@ -20,23 +24,25 @@
       "width": 512,
       "height": 512,
       "format": "PNG RGBA8",
-      "sha256": "dbef3e076ec4b026ce3cf1a63bab534898074c1e9de9be5fbd1699b9ee50d023",
+      "sha256": "5cbb1690c78f0c212b5120e0f7138e9d212a54c91f8ae23accf7a28b7e8ccbe1",
       "seamMetrics": {
-        "u_seam_step_mean": 0.00023935355392156778,
-        "u_interior_step_mean": 0.0019787222466041213,
-        "u_seam_step_max": 0.0039215686274509665,
-        "u_boundary_curvature_error_mean": 0.0022585401348039274,
-        "u_seam_to_interior_ratio": 0.12096369479463122,
-        "v_seam_step_mean": 0.00018956801470588168,
-        "v_interior_step_mean": 0.0015634330572982615,
-        "v_seam_step_max": 0.0039215686274509665,
-        "v_boundary_curvature_error_mean": 0.0018765318627451,
-        "v_seam_to_interior_ratio": 0.12125112349451693
+        "u_seam_step_mean": 0.0,
+        "u_interior_step_mean": 0.0010283565480986917,
+        "u_seam_step_max": 0.0,
+        "u_boundary_curvature_error_mean": 0.0011642156862745074,
+        "u_seam_to_interior_ratio": 0.0,
+        "v_seam_step_mean": 0.0,
+        "v_interior_step_mean": 0.0008288246805571547,
+        "v_seam_step_max": 0.0,
+        "v_boundary_curvature_error_mean": 0.0011642156862745074,
+        "v_seam_to_interior_ratio": 0.0
       },
       "tileValidation": {
         "passed": true,
         "criterion": "U and V wrap-boundary first differences are <= 2.25x mean interior first difference",
-        "maximumSeamToInteriorRatio": 0.12125112349451693
+        "maximumSeamToInteriorRatio": 0.0,
+        "unitCellPixels": 32,
+        "unitCellMaximumByteDifference": 0
       },
       "srgb": true,
       "channels": {
@@ -51,23 +57,25 @@
       "width": 512,
       "height": 512,
       "format": "PNG RGBA8",
-      "sha256": "adfe7f0161b73e0eb5b4ae20dec3a2a28dbf6d03a7538e26a23754b62eafe9bc",
+      "sha256": "6528de0934ac3447bdef7785161dc8fcd2e4f7a4f069b8613e2a4082ccc13f68",
       "seamMetrics": {
-        "u_seam_step_mean": 0.018617876838235285,
-        "u_interior_step_mean": 0.00940005764720272,
-        "u_seam_step_max": 0.09411764705882358,
-        "u_boundary_curvature_error_mean": 0.00649892769607842,
-        "u_seam_to_interior_ratio": 1.9806130490886589,
-        "v_seam_step_mean": 0.014070159313725494,
-        "v_interior_step_mean": 0.007340837662119642,
-        "v_seam_step_max": 0.07450980392156858,
-        "v_boundary_curvature_error_mean": 0.0042423023897058855,
-        "v_seam_to_interior_ratio": 1.9166966988427885
+        "u_seam_step_mean": 0.008210784313725492,
+        "u_interior_step_mean": 0.0039668949771689485,
+        "u_seam_step_max": 0.0431372549019608,
+        "u_boundary_curvature_error_mean": 0.002205882352941184,
+        "u_seam_to_interior_ratio": 2.0698264917477847,
+        "v_seam_step_mean": 0.0064950980392156805,
+        "v_interior_step_mean": 0.0031030562910095536,
+        "v_seam_step_max": 0.035294117647058865,
+        "v_boundary_curvature_error_mean": 0.0020833333333333272,
+        "v_seam_to_interior_ratio": 2.0931292990184756
       },
       "tileValidation": {
         "passed": true,
         "criterion": "U and V wrap-boundary first differences are <= 2.25x mean interior first difference",
-        "maximumSeamToInteriorRatio": 1.9806130490886589
+        "maximumSeamToInteriorRatio": 2.0931292990184756,
+        "unitCellPixels": 32,
+        "unitCellMaximumByteDifference": 0
       },
       "srgb": false,
       "channels": {
@@ -82,23 +90,25 @@
       "width": 512,
       "height": 512,
       "format": "PNG RGBA8",
-      "sha256": "145f888e16688d640763d873459a1a49d5e0854a510dca91fd76e63da660bac3",
+      "sha256": "ce659cab05303cd90e67dfd161b6b87028032e4bbb5e8fb39bdd811d82e2d70f",
       "seamMetrics": {
-        "u_seam_step_mean": 0.0007640165441176443,
-        "u_interior_step_mean": 0.013548400417530023,
-        "u_seam_step_max": 0.0039215686274509665,
-        "u_boundary_curvature_error_mean": 0.015121400122549013,
-        "u_seam_to_interior_ratio": 0.05639164185973568,
-        "v_seam_step_mean": 0.00037913602941176336,
-        "v_interior_step_mean": 0.004312163649706455,
-        "v_seam_step_max": 0.0039215686274509665,
-        "v_boundary_curvature_error_mean": 0.004946001838235282,
-        "v_seam_to_interior_ratio": 0.08792245847106783
+        "u_seam_step_mean": 0.0,
+        "u_interior_step_mean": 0.013407006638271745,
+        "u_seam_step_max": 0.0,
+        "u_boundary_curvature_error_mean": 0.014093137254901958,
+        "u_seam_to_interior_ratio": 0.0,
+        "v_seam_step_mean": 0.0,
+        "v_interior_step_mean": 0.0042285407313610345,
+        "v_seam_step_max": 0.0,
+        "v_boundary_curvature_error_mean": 0.004350490196078421,
+        "v_seam_to_interior_ratio": 0.0
       },
       "tileValidation": {
         "passed": true,
         "criterion": "U and V wrap-boundary first differences are <= 2.25x mean interior first difference",
-        "maximumSeamToInteriorRatio": 0.08792245847106783
+        "maximumSeamToInteriorRatio": 0.0,
+        "unitCellPixels": 32,
+        "unitCellMaximumByteDifference": 0
       },
       "srgb": false,
       "channels": {
@@ -108,6 +118,38 @@
         "A": "linear silk sheen-lobe coverage/weight"
       },
       "unityImport": "Default data texture; sRGB off; Repeat; mipmaps on"
+    },
+    "Woven_WeaveMask.png": {
+      "width": 512,
+      "height": 512,
+      "format": "PNG RGBA8",
+      "sha256": "803f75f83a5478694bcd26985d6e55790cbd339325155b2cd84315240fb80c01",
+      "seamMetrics": {
+        "u_seam_step_mean": 0.0,
+        "u_interior_step_mean": 0.047887648209968915,
+        "u_seam_step_max": 0.0,
+        "u_boundary_curvature_error_mean": 0.05036764705882353,
+        "u_seam_to_interior_ratio": 0.0,
+        "v_seam_step_mean": 0.0,
+        "v_interior_step_mean": 0.037573385518591004,
+        "v_seam_step_max": 0.0,
+        "v_boundary_curvature_error_mean": 0.03933823529411765,
+        "v_seam_to_interior_ratio": 0.0
+      },
+      "tileValidation": {
+        "passed": true,
+        "criterion": "U and V wrap-boundary first differences are <= 2.25x mean interior first difference",
+        "maximumSeamToInteriorRatio": 0.0,
+        "unitCellPixels": 32,
+        "unitCellMaximumByteDifference": 0
+      },
+      "srgb": false,
+      "channels": {
+        "RGB": "identical linear 0..1 weave mask; white yarn / dark valley",
+        "A": "opaque; 1.0"
+      },
+      "unityImport": "Default data texture; sRGB off; Repeat; mipmaps on",
+      "usage": "Neutral drawing/overlay mask; not automatically assigned by FabricLab materials."
     }
   },
   "note": "HoZMD research properties packing is a new generic layout, not the source ZMD packed-map convention."

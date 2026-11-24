@@ -25,19 +25,19 @@
     },
     {
       "path": "README.md",
-      "sha256": "0a7d91726750aa9b10f2827d1eb7fbe9273b0ed020f28f53f3a5631ab88f47de"
+      "sha256": "a3953713515c871dee5888af11681e1a8cabd1b6e6b1b403090f739286259e09"
     },
     {
       "path": "Scenes/FabricLab.unity",
-      "sha256": "5b0c246a2f9679ede19d6c85d4eb743efa2a920a27fc11b4414391a9c1bab5f4"
+      "sha256": "a71c396cf8be5c7df194abcb7c3cdfa0b3877fa9ed7a7c355fc31f61ee33b702"
     },
     {
       "path": "Textures/woven-swatch-manifest.json",
-      "sha256": "ef1f7735204349ec1367b51c34a3155c2c7a6506048996d244306433bc94eef0"
+      "sha256": "457accc2240b702bfc621606ad3f8eb50bcd8381a08df031054174106c6b1356"
     },
     {
       "path": "Textures/Woven_BaseColor.png",
-      "sha256": "dbef3e076ec4b026ce3cf1a63bab534898074c1e9de9be5fbd1699b9ee50d023"
+      "sha256": "5cbb1690c78f0c212b5120e0f7138e9d212a54c91f8ae23accf7a28b7e8ccbe1"
     },
     {
       "path": "Textures/Woven_CoatMask.png",
@@ -45,11 +45,15 @@
     },
     {
       "path": "Textures/Woven_Normal.png",
-      "sha256": "adfe7f0161b73e0eb5b4ae20dec3a2a28dbf6d03a7538e26a23754b62eafe9bc"
+      "sha256": "6528de0934ac3447bdef7785161dc8fcd2e4f7a4f069b8613e2a4082ccc13f68"
     },
     {
       "path": "Textures/Woven_Properties.png",
-      "sha256": "145f888e16688d640763d873459a1a49d5e0854a510dca91fd76e63da660bac3"
+      "sha256": "ce659cab05303cd90e67dfd161b6b87028032e4bbb5e8fb39bdd811d82e2d70f"
+    },
+    {
+      "path": "Textures/Woven_WeaveMask.png",
+      "sha256": "803f75f83a5478694bcd26985d6e55790cbd339325155b2cd84315240fb80c01"
     }
   ],
   "guidRemap": "Staging GUIDs translated to package-sample GUIDs; no Assets/HoZmdFabricLabStaging references remain."

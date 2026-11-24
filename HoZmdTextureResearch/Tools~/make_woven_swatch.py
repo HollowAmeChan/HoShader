@@ -11,7 +11,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import math
 import uuid
 from pathlib import Path
 
@@ -19,16 +18,11 @@ import numpy as np
 from PIL import Image
 
 
-GENERATOR_VERSION = "1.2.0"
+GENERATOR_VERSION = "2.0.0"
 DEFAULT_SEED = 472901
 DEFAULT_SIZE = 512
 THREADS_PER_EDGE = 32
 UNITY_GUID_NAMESPACE = uuid.UUID("9495970f-a821-4e85-901d-cd952fb4cf75")
-
-
-def smoothstep(value: np.ndarray) -> np.ndarray:
-    value = np.clip(value, 0.0, 1.0)
-    return value * value * (3.0 - 2.0 * value)
 
 
 def to_u8(values: np.ndarray) -> np.ndarray:
@@ -42,85 +36,78 @@ def srgb_encode(linear: np.ndarray) -> np.ndarray:
 
 
 def make_fields(size: int, seed: int) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
-    """Return periodic weave relief, yarn body, interlace phase and fiber detail."""
-    rng = np.random.default_rng(seed)
-    axis = (np.arange(size, dtype=np.float64) + 0.5) / size
+    """Return clean relief/body/warp/weft; no stochastic or fiber-noise terms.
+
+    Evaluate one two-yarn repeat, then copy it exactly. This also avoids tiny
+    floating-point phase differences becoming different quantized pixels in
+    nominally identical cells. ``seed`` remains accepted for old command lines.
+    """
+    unit_size = size // (THREADS_PER_EDGE // 2)
+    axis = (np.arange(unit_size, dtype=np.float64) + 0.5) / unit_size
     u, v = np.meshgrid(axis, axis, indexing="xy")
 
-    phase_u = 2.0 * np.pi * THREADS_PER_EDGE * u
-    phase_v = 2.0 * np.pi * THREADS_PER_EDGE * v
-    # Rounded yarn profiles with a shallow center ridge and soft shoulders.
+    phase_u = 4.0 * np.pi * u
+    phase_v = 4.0 * np.pi * v
+    # Smooth yarn shoulders are intentional geometry, with no baked lighting.
     warp = np.maximum(0.0, 0.5 + 0.5 * np.cos(phase_u)) ** 1.8
     weft = np.maximum(0.0, 0.5 + 0.5 * np.cos(phase_v)) ** 1.8
 
     # Cell ids are centered on yarns; their parity changes at yarn valleys, where
     # both profiles approach zero. This keeps the over/under alternation seamless.
-    cell_u = np.floor(u * THREADS_PER_EDGE + 0.5)
-    cell_v = np.floor(v * THREADS_PER_EDGE + 0.5)
+    cell_u = np.floor(u * 2.0 + 0.5)
+    cell_v = np.floor(v * 2.0 + 0.5)
     over_under = np.where(((cell_u + cell_v).astype(np.int64) & 1) == 0, 1.0, -1.0)
     crossing = warp * weft
     body = 0.56 * warp + 0.44 * weft + 0.10 * over_under * crossing
 
-    # Fine, longitudinal fiber variation. Integer harmonics make both axes periodic.
-    fiber_u = np.sin(phase_u * 7.0 + 0.20 * np.sin(phase_v * 3.0) + rng.uniform(0, 2 * np.pi))
-    fiber_v = np.sin(phase_v * 7.0 + 0.20 * np.sin(phase_u * 3.0) + rng.uniform(0, 2 * np.pi))
-    grain = np.zeros((size, size), dtype=np.float64)
-    for harmonic in range(1, 7):
-        fu = int(rng.integers(1, 13))
-        fv = int(rng.integers(1, 13))
-        phase = rng.uniform(0.0, 2.0 * np.pi)
-        amplitude = 0.0015 / harmonic
-        grain += amplitude * np.cos(2.0 * np.pi * (fu * u + fv * v) + phase)
-
-    fiber = 0.022 * fiber_u * warp + 0.019 * fiber_v * weft + grain
-    relief = 0.60 * warp + 0.46 * weft + 0.18 * over_under * crossing + 0.035 * fiber
-    return relief, body, over_under, fiber
+    relief = 0.60 * warp + 0.46 * weft + 0.18 * over_under * crossing
+    repeats = THREADS_PER_EDGE // 2
+    return tuple(np.tile(field, (repeats, repeats)) for field in (relief, body, warp, weft))
 
 
 def make_maps(size: int, seed: int) -> dict[str, np.ndarray]:
-    relief, body, over_under, fiber = make_fields(size, seed)
+    relief, body, warp, weft = make_fields(size, seed)
 
     # A neutral, cool flax-gray dyed yarn. Values are authored as linear color,
     # then encoded for an sRGB Base Color texture.
-    luminance = 0.245 + 0.040 * body + 0.012 * fiber
+    luminance = 0.245 + 0.020 * body
     linear_rgb = np.stack((luminance * 0.91, luminance * 0.98, luminance * 1.06), axis=-1)
     base_rgb = srgb_encode(np.clip(linear_rgb, 0.0, 1.0))
     base = to_u8(np.concatenate((base_rgb, np.ones((size, size, 1))), axis=-1))
 
     # Tangent-space normal follows the same height field as the visible weave.
-    height = 0.18 * relief + 0.10 * body + 0.035 * fiber
+    height = 0.18 * relief + 0.10 * body
     # Keep the apparent relief fixed as image resolution changes. Central differences
     # are measured in UV units, normalized to the original 512px reference amplitude.
     derivative_scale = size / float(DEFAULT_SIZE)
     du = (np.roll(height, -1, axis=1) - np.roll(height, 1, axis=1)) * 0.5 * derivative_scale
     dv = (np.roll(height, -1, axis=0) - np.roll(height, 1, axis=0)) * 0.5 * derivative_scale
-    nx = -du * 7.0
+    nx = -du * 3.0
     # PNG rows increase downward; Unity's positive texture V points upward.
     # A white-top/black-bottom PNG import probe confirms this convention in
     # HoZmdFabricLabValidation. Therefore -dH/dV = +dH/d(image-row).
-    ny = dv * 7.0
+    ny = dv * 3.0
     normal_length = np.sqrt(nx * nx + ny * ny + 1.0)
     tangent_normal = np.stack((nx / normal_length, ny / normal_length,
                                np.ones_like(nx) / normal_length), axis=-1)
     normal = to_u8(np.concatenate((tangent_normal * 0.5 + 0.5,
                                   np.ones((size, size, 1))), axis=-1))
 
-    warp = np.maximum(0.0, 0.5 + 0.5 * np.cos(2.0 * np.pi * THREADS_PER_EDGE
-                                               * (np.arange(size) + 0.5) / size)) ** 1.8
-    warp = np.broadcast_to(warp[None, :], (size, size))
-    roughness = np.clip(0.67 - 0.045 * body + 0.018 * fiber, 0.56, 0.78)
-    anisotropy_strength = np.clip(0.42 + 0.28 * warp + 0.06 * np.abs(fiber), 0.0, 1.0)
+    roughness = np.clip(0.67 - 0.045 * body, 0.56, 0.78)
+    anisotropy_strength = 0.42 + 0.28 * warp
     # Valleys between both yarn families are slightly occluded. over_under is
     # signed parity (+/-1), so abs(over_under) cannot encode an occlusion mask.
-    weft = np.maximum(0.0, 0.5 + 0.5 * np.cos(2.0 * np.pi * THREADS_PER_EDGE
-                                               * (np.arange(size)[:, None] + 0.5) / size)) ** 1.8
     ao = np.clip(0.98 - 0.12 * (1.0 - warp) * (1.0 - weft), 0.80, 1.0)
     sheen_weight = np.clip(0.62 + 0.10 * body, 0.0, 1.0)
     properties = to_u8(np.stack((roughness, anisotropy_strength, ao, sheen_weight), axis=-1))
+    # Neutral reusable pattern mask: no dye color, directional light or folds.
+    mask = (body - body.min()) / (body.max() - body.min())
+    mask = to_u8(np.stack((mask, mask, mask, np.ones_like(mask)), axis=-1))
     return {
         "Woven_BaseColor.png": base,
         "Woven_Normal.png": normal,
         "Woven_Properties.png": properties,
+        "Woven_WeaveMask.png": mask,
     }
 
 
@@ -217,7 +204,20 @@ TextureImporter:
   ignorePngGamma: 1
   applyGammaDecoding: 0
   cookieMode: 0
-  platformSettings: []
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: {max(2048, size)}
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 100
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
   spriteSheet:
     serializedVersion: 2
     sprites: []
@@ -261,6 +261,11 @@ def write_swatch(output: Path, size: int, seed: int) -> dict[str, object]:
         seam_ratio = max(seam["u_seam_to_interior_ratio"], seam["v_seam_to_interior_ratio"])
         if seam_ratio > 2.25:
             raise RuntimeError(f"{name} failed the wrap-boundary continuity gate: ratio={seam_ratio:.3f}")
+        unit_size = size // (THREADS_PER_EDGE // 2)
+        repeat_error = max(int(np.max(np.abs(pixels.astype(np.int16) - np.roll(
+            pixels, unit_size, axis=axis).astype(np.int16)))) for axis in (0, 1))
+        if repeat_error:
+            raise RuntimeError(f"{name} has inconsistent repeated cells: {repeat_error}")
         file_info[name] = {
             "width": size,
             "height": size,
@@ -271,6 +276,8 @@ def write_swatch(output: Path, size: int, seed: int) -> dict[str, object]:
                 "passed": True,
                 "criterion": "U and V wrap-boundary first differences are <= 2.25x mean interior first difference",
                 "maximumSeamToInteriorRatio": seam_ratio,
+                "unitCellPixels": unit_size,
+                "unitCellMaximumByteDifference": repeat_error,
             },
         }
 
@@ -279,14 +286,18 @@ def write_swatch(output: Path, size: int, seed: int) -> dict[str, object]:
         "generator": "HoZmdTextureResearch/Tools~/make_woven_swatch.py",
         "generatorVersion": GENERATOR_VERSION,
         "assetOrigin": "original procedural research asset; not derived from game textures",
-        "seed": seed,
+        "seed": None,
+        "legacySeedArgument": "accepted for compatibility; clean geometry does not use randomness",
         "size": size,
         "weave": {
-            "type": "plain/tabby weave with periodic yarn shoulders and longitudinal fiber harmonics",
+            "type": "clean plain/tabby weave; identical two-yarn unit cells",
             "threadsPerUvEdge": THREADS_PER_EDGE,
-            "tilePeriod": "1 UV unit; integer harmonics and periodic finite-difference normal construction",
+            "tilePeriod": "1/16 UV unit; byte-identical repeats and periodic finite-difference normals",
+            "randomNoise": False,
+            "fiberNoise": False,
+            "bakedLightingOrFolds": False,
             "palette": "cool flax-gray, neutral low-chroma dyed yarn",
-            "normalStrength": 7.0,
+            "normalStrength": 3.0,
             "normalDerivativeReferenceSize": DEFAULT_SIZE,
             "normalDerivativeScaling": "central difference multiplied by size/512 to retain UV-space relief across output resolutions",
             "occlusionModel": "0.98 - 0.12 * warp_valley * weft_valley; a procedural approximation, not measured light transport",
@@ -317,6 +328,13 @@ def write_swatch(output: Path, size: int, seed: int) -> dict[str, object]:
                              "A": "linear silk sheen-lobe coverage/weight"},
                 "unityImport": "Default data texture; sRGB off; Repeat; mipmaps on",
             },
+            "Woven_WeaveMask.png": {
+                **file_info["Woven_WeaveMask.png"],
+                "srgb": False,
+                "channels": {"RGB": "identical linear 0..1 weave mask; white yarn / dark valley", "A": "opaque; 1.0"},
+                "unityImport": "Default data texture; sRGB off; Repeat; mipmaps on",
+                "usage": "Neutral drawing/overlay mask; not automatically assigned by FabricLab materials.",
+            },
         },
         "note": "HoZMD research properties packing is a new generic layout, not the source ZMD packed-map convention.",
     }
@@ -338,18 +356,18 @@ def write_swatch(output: Path, size: int, seed: int) -> dict[str, object]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--size", type=int, default=DEFAULT_SIZE)
-    parser.add_argument("--seed", type=int, default=DEFAULT_SEED)
+    parser.add_argument("--seed", type=int, default=DEFAULT_SEED, help="Legacy compatibility only; the clean pattern uses no randomness")
     parser.add_argument("--output", type=Path, default=None)
     args = parser.parse_args()
-    if args.size < 64 or args.size > 4096 or args.size & (args.size - 1):
-        parser.error("--size must be a power of two between 64 and 4096")
+    if args.size < 512 or args.size > 4096 or args.size & (args.size - 1):
+        parser.error("--size must be a power of two between 512 and 4096; lower sizes undersample the 32-yarn weave")
     output = args.output or Path(__file__).resolve().parent.parent / "Samples~" / "FabricLab" / "Textures"
     manifest = write_swatch(output.resolve(), args.size, args.seed)
     print(json.dumps({
         "status": "ok",
         "output": str(output.resolve()),
         "size": args.size,
-        "seed": args.seed,
+        "randomNoise": False,
         "files": list(manifest["maps"].keys()),
         "sha256": {name: info["sha256"] for name, info in manifest["maps"].items()},
     }, ensure_ascii=False, indent=2))

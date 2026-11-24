@@ -24,7 +24,7 @@ def main() -> int:
     for sample in manifest["samples"]:
         if not (PACKAGE / sample["path"] / "Scenes/FabricLab.unity").is_file():
             errors.append("Registered sample scene is missing.")
-    for name in ("derived_assets", "source_assets", "captures", "local_reports", "PrivateDerivatives", "ReferenceCrops"):
+    for name in ("derived_assets", "source_assets", "captures", "local_reports", "LocalReports", "PrivateDerivatives", "ReferenceCrops"):
         if (PACKAGE / name).exists(): errors.append("Private resource directory exists in UPM root: " + name)
     guids = {}
     for path in PACKAGE.rglob("*.meta"):

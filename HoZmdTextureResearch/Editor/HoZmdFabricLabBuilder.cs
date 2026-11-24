@@ -270,6 +270,11 @@ namespace HoShader.ZMDTextureResearch.Editor
                 throw new InvalidOperationException("Texture importer was unavailable for " + assetPath);
 
             bool changed = false;
+            if (importer.textureCompression != TextureImporterCompression.Uncompressed)
+            {
+                importer.textureCompression = TextureImporterCompression.Uncompressed;
+                changed = true;
+            }
             if (importer.textureType != TextureImporterType.Default)
             {
                 importer.textureType = TextureImporterType.Default;
@@ -313,7 +318,8 @@ namespace HoShader.ZMDTextureResearch.Editor
 
             TextureImporter verified = AssetImporter.GetAtPath(assetPath) as TextureImporter;
             if (verified == null || verified.sRGBTexture != srgb || verified.textureType != TextureImporterType.Default
-                || verified.wrapMode != TextureWrapMode.Repeat || !verified.mipmapEnabled)
+                || verified.wrapMode != TextureWrapMode.Repeat || !verified.mipmapEnabled
+                || verified.textureCompression != TextureImporterCompression.Uncompressed)
                 throw new InvalidDataException("Texture import contract did not stick for " + assetPath);
         }
 

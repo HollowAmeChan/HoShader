@@ -77,7 +77,7 @@ def main() -> int:
         "files": [{"path": p.relative_to(sample).as_posix(), "sha256": sha(p)} for p in sorted(sample.rglob("*")) if p.is_file() and p.suffix != ".meta" and p.name != "sample-provenance.json"],
         "guidRemap": "Staging GUIDs translated to package-sample GUIDs; no Assets/HoZmdFabricLabStaging references remain."
     }
-    (sample / "sample-provenance.json").write_text(json.dumps(provenance, indent=2) + "\n", encoding="utf-8")
+    (sample / "sample-provenance.json").write_text(json.dumps(provenance, indent=2) + "\n", encoding="utf-8", newline="\n")
     print(json.dumps({"status": "PASS", "assetCount": len(files), "sample": str(sample)}, indent=2))
     return 0
 

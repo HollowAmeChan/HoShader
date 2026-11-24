@@ -10,7 +10,7 @@
 
 - 独立 Shader：HoShader/Research/Fabric Lab。可单独控制 Base、切线法线、程序化织纹、Properties 图、丝光模型和局部 Clear Coat。
 - 两种丝光模型：Generic GGX 与 Source Dry Silk Study。后者研究原各向异性 NDF 的组织方式，使用标准 normalize(L+V) 近似半向量，不是整段原 PS 或游戏画面的还原。
-- 原创程序化素材：512×512 平纹 Base Color、Normal、Properties，以及固定 seed、生成器和 hash 侧车。
+- 原创程序化素材：512×512 干净平纹 Base Color、Normal、Properties 和中性绘制 Mask。生成器 2.0 不含随机颗粒或纤维噪波，按相同单元重复，带 hash 与逐单元一致性检查。
 - Fabric Lab Builder：生成四组布片/球体和材质的 staging 对照场景。静态 Sample 已导出，并通过独立宿主中的原生 UPM 导入与重开渲染检查。
 - 私有研究结果：Seraph、Yvonne 与女管理员三组共六块 UV 裁片，已建立实际绑定、payload 与 PNG 像素校验链。图像在包外保存，分析见 [首批裁片发现](Documentation~/05-ReferenceFindings.md)。
 
@@ -35,7 +35,8 @@ Build 写入独立宿主的 Assets/HoZmdFabricLabStaging；Validate 输出带时
 - [真实裁片发现](Documentation~/05-ReferenceFindings.md)
 - [Fabric Lab 使用、素材与验证](Documentation~/06-FabricLabGuideAndValidation.md)
 - [女管理员细织纹法线补样](Documentation~/07-EndministratorWovenNormal.md)
+- [干净纹样母版与使用方法](Documentation~/08-CleanPatternMasters.md)
 - [HoShader ZMD URP](../ZMD_URP/README.md)
 - [HoShader ZMD Viewer](../ZMD_viewer/README.md)
 
-独立宿主原生导入与 21 项 GPU 检查通过，编译错误和非有限值均为零；具体范围见[使用与验证](Documentation~/06-FabricLabGuideAndValidation.md)。它们不代表原游戏整景匹配。
+干净纹样更新已通过独立宿主原生导入与 23 项 GPU 检查，编译错误和非有限值均为零；素材入口和本轮范围见[干净纹样母版](Documentation~/08-CleanPatternMasters.md)。它们不代表原游戏整景匹配。

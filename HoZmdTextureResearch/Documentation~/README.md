@@ -6,6 +6,8 @@
 
 2026-11-24：用户已授权持续目标，骨架提交为 e1e928e。独立 Shader、程序化 swatch、场景 Builder、GPU 检查入口和原图裁片管线已写入。首批四块加女管理员补样两块，共六块私有裁片的绑定与像素链校验通过；静态 Sample 已完成原生 Package Manager 导入，独立宿主 21 项 GPU 检查通过。
 
+同日干净纹样更新：原创平纹移除随机噪波，网格与蜂窝另出规则重建母版；新素材通过 23 项 GPU 检查。当前素材入口见 [08](08-CleanPatternMasters.md)，原 21 项报告保留为更新前记录。
+
 ## 文档导航
 
 - [研究计划与阶段门](01-ResearchPlan.md)：各阶段已有结果、尚待验证内容与包结构。
@@ -16,6 +18,7 @@
 - [Fabric Lab 使用、素材与验证](06-FabricLabGuideAndValidation.md)：实际安装、三套私有绘制图、原创素材配方和 21 项 GPU 结果。
 
 - [女管理员细织纹法线补样](07-EndministratorWovenNormal.md)：场景 override 绑定证据、两块常规衣料与法线绘制参考。
+- [干净纹样母版](08-CleanPatternMasters.md)：去掉随机颗粒、压缩残差和拼接明暗后，用于绘制的周期纹样与输出格式。
 
 ## 两个宿主的职责
 

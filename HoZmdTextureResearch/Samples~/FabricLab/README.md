@@ -35,6 +35,12 @@ All assets here are original procedural studies or Unity built-ins. The small
 and relief strength for the physical size of your own garment. The atlas crops,
 their source payloads and private derivatives are kept outside this UPM package.
 
+Generator 2.0 uses clean, identical two-yarn cells, with no random grain or
+fiber-noise modulation. Woven_WeaveMask.png is a neutral linear RGB drawing mask
+(white yarn, dark valley), separate from lighting and material properties. It is
+not assigned by the sample materials. All study maps use uncompressed import to
+avoid block-compression artifacts; production compression can be chosen later.
+
 The shader is an opaque Forward study. Additional-light parity, weather, original
 environment reflections, source transparency and full game rendering are outside
 this sample. It has no custom renderer features or dependency on the ZMD packages.

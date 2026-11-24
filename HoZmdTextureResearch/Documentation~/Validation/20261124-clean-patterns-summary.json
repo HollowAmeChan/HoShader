@@ -1,0 +1,167 @@
+{
+  "schema": "hozmd-clean-pattern-delivery-v1",
+  "date": "2026-11-24",
+  "passed": true,
+  "publicMaps": {
+    "generatorVersion": "2.0.0",
+    "randomNoise": false,
+    "fileSha256": {
+      "Woven_BaseColor.png": "5cbb1690c78f0c212b5120e0f7138e9d212a54c91f8ae23accf7a28b7e8ccbe1",
+      "Woven_Normal.png": "6528de0934ac3447bdef7785161dc8fcd2e4f7a4f069b8613e2a4082ccc13f68",
+      "Woven_Properties.png": "ce659cab05303cd90e67dfd161b6b87028032e4bbb5e8fb39bdd811d82e2d70f",
+      "Woven_WeaveMask.png": "803f75f83a5478694bcd26985d6e55790cbd339325155b2cd84315240fb80c01"
+    },
+    "independentImageAudit": {
+      "maximumUnitCellByteDifference": 0,
+      "cellMeanRange": 0,
+      "maximumMatchedBoundaryStepError": 0,
+      "nonDcFrequencyAmplitudeBelow16CyclesPerImage": 0,
+      "normalXYRms512": 0.064883891,
+      "normalXYRms1024": 0.066637825,
+      "resolutionStrengthDifferencePercent": 2.7,
+      "normalSeamToInteriorRatioUV": [
+        2.069826492,
+        2.093129299
+      ],
+      "supportedOutputSizes": [
+        512,
+        1024,
+        2048,
+        4096
+      ]
+    }
+  },
+  "privateReconstruction": {
+    "reportPath": "Tests~/HoZmdTextureResearch/PrivateDerivatives/CleanPatterns-20261124/clean-patterns-report.json",
+    "reportSha256": "ff7409dedefd3130ea003d4a498eb8e4883db01b59ce9a82b75f56428c0bfe50",
+    "sourceInputsUnchanged": true,
+    "referenceFilesRehashed": 43,
+    "verifiedSourceFiles": 34,
+    "deterministicRegeneratedFileCount": 25,
+    "patterns": [
+      {
+        "patternId": "Seraph_Grid",
+        "metadataSha256": "eeaacc6e33025f4561d75197caee6cd5546aa779c8f01bce32ba027e34c9288b",
+        "masterPixelsXY": [
+          576,
+          456
+        ],
+        "unitCellPixelsXY": [
+          96,
+          76
+        ],
+        "maskQuality": {
+          "passed": true,
+          "unitCellByteReuseMaxError": 0,
+          "opposingEdgeMaxIntegerErrorU": 0,
+          "opposingEdgeMaxIntegerErrorV": 0,
+          "alignedCellMeanRangeIntegerUnits": 0.0,
+          "energyOutsideExactCellFrequencyLatticeFraction": 8.898851439665115e-33,
+          "boundaryMethod": "Even periodic geometry sampled at texel centres; no duplicated endpoint, edge blend or sin-squared window.",
+          "limitation": "Checks the stored periodic pattern, not source-byte fidelity or final shader mip response."
+        },
+        "variants": [
+          {
+            "name": "Subtle",
+            "sha256": "31ed4d99c3e2a8819930eda0a7af2974005c14a88f5224caa015d38d7283d010",
+            "quality": {
+              "passed": true,
+              "unitCellByteReuseMaxError": 0,
+              "opposingEdgeMaxIntegerErrorU": 0,
+              "opposingEdgeMaxIntegerErrorV": 0,
+              "alignedCellMeanRangeIntegerUnits": 0.0,
+              "energyOutsideExactCellFrequencyLatticeFraction": 9.814584921388172e-33,
+              "boundaryMethod": "Even periodic geometry sampled at texel centres; no duplicated endpoint, edge blend or sin-squared window.",
+              "limitation": "Checks the stored periodic pattern, not source-byte fidelity or final shader mip response."
+            }
+          },
+          {
+            "name": "Strong",
+            "sha256": "b242a1e8fa5abcc0159bbcda084ba9e7184ab13029237a8194f5fc856420e784",
+            "quality": {
+              "passed": true,
+              "unitCellByteReuseMaxError": 0,
+              "opposingEdgeMaxIntegerErrorU": 0,
+              "opposingEdgeMaxIntegerErrorV": 0,
+              "alignedCellMeanRangeIntegerUnits": 0.0,
+              "energyOutsideExactCellFrequencyLatticeFraction": 9.309221130793254e-33,
+              "boundaryMethod": "Even periodic geometry sampled at texel centres; no duplicated endpoint, edge blend or sin-squared window.",
+              "limitation": "Checks the stored periodic pattern, not source-byte fidelity or final shader mip response."
+            }
+          }
+        ]
+      },
+      {
+        "patternId": "Yvonne_Honeycomb",
+        "metadataSha256": "b3b39da50f58fca1005ed74a2b932b111c6af6441c456c51ed1395486251f15e",
+        "masterPixelsXY": [
+          640,
+          576
+        ],
+        "unitCellPixelsXY": [
+          160,
+          96
+        ],
+        "maskQuality": {
+          "passed": true,
+          "unitCellByteReuseMaxError": 0,
+          "opposingEdgeMaxIntegerErrorU": 0,
+          "opposingEdgeMaxIntegerErrorV": 0,
+          "alignedCellMeanRangeIntegerUnits": 0.0,
+          "energyOutsideExactCellFrequencyLatticeFraction": 1.9856506176420032e-32,
+          "boundaryMethod": "Even periodic geometry sampled at texel centres; no duplicated endpoint, edge blend or sin-squared window.",
+          "limitation": "Checks the stored periodic pattern, not source-byte fidelity or final shader mip response."
+        },
+        "variants": [
+          {
+            "name": "Subtle",
+            "sha256": "a06f54f2148e41852ad0f88bbe7e1f350a1a0896709b62498b6cd88c9b56ed9a",
+            "quality": {
+              "passed": true,
+              "unitCellByteReuseMaxError": 0,
+              "opposingEdgeMaxIntegerErrorU": 0,
+              "opposingEdgeMaxIntegerErrorV": 0,
+              "alignedCellMeanRangeIntegerUnits": 0.0,
+              "energyOutsideExactCellFrequencyLatticeFraction": 1.949633926440249e-32,
+              "boundaryMethod": "Even periodic geometry sampled at texel centres; no duplicated endpoint, edge blend or sin-squared window.",
+              "limitation": "Checks the stored periodic pattern, not source-byte fidelity or final shader mip response."
+            }
+          },
+          {
+            "name": "Strong",
+            "sha256": "1c8db13c63e225f3863cf12b84ad39a7d58ca005eaa9ba0b42480d42c7ea0d2d",
+            "quality": {
+              "passed": true,
+              "unitCellByteReuseMaxError": 0,
+              "opposingEdgeMaxIntegerErrorU": 0,
+              "opposingEdgeMaxIntegerErrorV": 0,
+              "alignedCellMeanRangeIntegerUnits": 0.0,
+              "energyOutsideExactCellFrequencyLatticeFraction": 1.322959579620791e-32,
+              "boundaryMethod": "Even periodic geometry sampled at texel centres; no duplicated endpoint, edge blend or sin-squared window.",
+              "limitation": "Checks the stored periodic pattern, not source-byte fidelity or final shader mip response."
+            }
+          }
+        ]
+      }
+    ],
+    "limitation": "Idealized measured-reference geometry; not recovered author source bytes. Seraph source-frequency ambiguity is recorded in private pattern metadata."
+  },
+  "gpu": {
+    "reportPath": "Tests~/HoZmdTextureResearch/LocalReports/CleanPatterns-20261124/NativeSampleGPU-Canonical/gpu-validation.json",
+    "reportSha256": "c2d475cf634e060e0d42fecda9abc6db6f079b67ef7973ce334f36dc6705d694",
+    "unityVersion": "6000.3.15f1",
+    "urpVersion": "17.3.0",
+    "device": "NVIDIA GeForce RTX 4060",
+    "api": "Direct3D11",
+    "forcedGraphicsApi": false,
+    "scene": "Assets/Samples/HoShader ZMD Texture Research/0.1.0/Fabric Lab/Scenes/FabricLab.unity",
+    "nativeSampleImport": true,
+    "checks": 23,
+    "passedChecks": 23,
+    "shaderErrors": 0,
+    "nonFiniteValues": 0,
+    "privateProbeEncoding": "R=round((1-D)*255); G=B=A=255; four immutable RGBA8 probes, near/far each.",
+    "limitation": "Controlled independent-URP study, not original-game render parity or all-platform temporal stability."
+  },
+  "sampleProvenanceSha256": "37df5b9d4b4b38c93256a1dfe22d1747c1c75e4a77eb8e4e36d994615e039554"
+}
