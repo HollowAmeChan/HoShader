@@ -24,21 +24,26 @@ struct EndfieldNativePreGBOutput
     float rawDepth : SV_Target2;
 };
 
-EndfieldNativePreGBOutput EndfieldNativePreGBFragment(EndfieldVaryings input,
-    FRONT_FACE_TYPE facing : FRONT_FACE_SEMANTIC)
+void EndfieldNativePreGBClip(float2 uv)
 {
-    UNITY_SETUP_INSTANCE_ID(input);
     if (_NativePreGBClipMode == 1.0)
     {
         // Source48/49 PreGB samples BaseMap with source linear-repeat and
         // cbGlobals[26].x bias before alpha*BaseColor.a-cutoff. Do not call
         // generic EndfieldClip: that path has a different sampling contract.
-        float sourceAlpha=ENDFIELD_SAMPLE_NATIVE_TEXTURE2D(_BaseMap,sampler_LinearRepeat,input.uv).a;
+        float sourceAlpha=ENDFIELD_SAMPLE_NATIVE_TEXTURE2D(_BaseMap,sampler_LinearRepeat,uv).a;
         clip(sourceAlpha*_BaseColor.a-_Cutoff);
     }
     else if (_NativePreGBClipMode == 2.0)
-        clip(ENDFIELD_SAMPLE_NATIVE_TEXTURE2D(_HairBrowMask,sampler_LinearRepeat,input.uv).r
+        clip(ENDFIELD_SAMPLE_NATIVE_TEXTURE2D(_HairBrowMask,sampler_LinearRepeat,uv).r
             - _HairBrowMaskThreshold);
+}
+
+EndfieldNativePreGBOutput EndfieldNativePreGBFragment(EndfieldVaryings input,
+    FRONT_FACE_TYPE facing : FRONT_FACE_SEMANTIC)
+{
+    UNITY_SETUP_INSTANCE_ID(input);
+    EndfieldNativePreGBClip(input.uv);
 
     EndfieldNativePreGBOutput result;
     // An unaudited normal does not become a geometric/white fallback. Its

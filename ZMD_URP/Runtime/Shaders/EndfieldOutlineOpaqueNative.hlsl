@@ -5,7 +5,7 @@
 #include "EndfieldOutlineArdeliaLighting.hlsl"
 #include "EndfieldOutlineOpaqueRim.hlsl"
 
-float4 _EndfieldOpaqueOutlineState; // enabled, current-preview depth adapter, source Hair01
+float4 _EndfieldOpaqueOutlineState; // enabled, depth kind(1=preview,2=source40..58), source Hair01
 Texture2D<float2> _EndfieldOpaqueOutlineRoleRG;
 Texture2D<float> _EndfieldOpaqueOutlineRimDepth;
 float4 _EndfieldOpaqueOutlineZBufferParams;
@@ -13,7 +13,8 @@ float4x4 _EndfieldOpaqueOutlineView;
 
 bool EndfieldOutlineOpaqueInputsReady()
 {
-    return all(_EndfieldOpaqueOutlineState.xyz==1.0)
+    return _EndfieldOpaqueOutlineState.x==1.0&&_EndfieldOpaqueOutlineState.z==1.0
+        &&(_EndfieldOpaqueOutlineState.y==1.0||_EndfieldOpaqueOutlineState.y==2.0)
         &&all(_EndfieldOutlineMaterialNormalState.xyz==1.0)
         &&_EndfieldOutlineCameraState.x==1.0&&_EndfieldOutlineFogState.x==1.0
         &&_EndfieldOutlineShadowState.x==1.0

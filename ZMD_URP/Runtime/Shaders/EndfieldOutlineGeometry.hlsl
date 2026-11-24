@@ -12,6 +12,14 @@ struct EndfieldOutlineGeometryResult
     float3 previousExpandedXYW;
 };
 
+float3 EndfieldOutlineNativeVertexNormalize(float3 direction)
+{
+    // Source Hair/Cloth VS pre-smooth N/T guard. Projected XY later has no
+    // floor in the original program and intentionally retains that behavior.
+    precise float inverseLength=rsqrt(max(dot(direction,direction),asfloat(0x00800000u)));
+    return direction*inverseLength;
+}
+
 float EndfieldOutlineNativeHalfFov(float projectionY)
 {
     precise float tangent = -1.0 / projectionY;

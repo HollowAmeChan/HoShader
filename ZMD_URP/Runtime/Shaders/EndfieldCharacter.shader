@@ -267,6 +267,61 @@ Shader "HoShader/Endfield/URP/Character"
         }
         Pass
         {
+            Name "EndfieldNativeRimDepthHull"
+            Tags { "LightMode"="EndfieldNativeRimDepthHull" }
+            Cull Front ZWrite On ZTest LEqual Blend Off ColorMask 0
+            Stencil { Ref [_NativePreGBStencilRef] ReadMask [_NativePreGBStencilReadMask] WriteMask [_NativePreGBStencilWriteMask] Comp [_NativePreGBStencilComp] Pass Replace Fail Keep ZFail Keep }
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma only_renderers d3d11
+            #pragma vertex EndfieldRimDepthHullVertex
+            #pragma fragment EndfieldRimDepthHullFragment
+            #include "EndfieldNativeRimDepth.hlsl"
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "EndfieldNativeRimDepthSphere"
+            Tags { "LightMode"="EndfieldNativeRimDepthSphere" }
+            Cull Off ZWrite On ZTest LEqual Blend Off ColorMask 0
+            Stencil { Ref 0 ReadMask 255 WriteMask 255 Comp Always Pass Replace Fail Keep ZFail Keep }
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma only_renderers d3d11
+            #pragma vertex EndfieldRimDepthStageVertex
+            #pragma fragment EndfieldRimDepthStageFragment
+            #include "EndfieldNativeRimDepth.hlsl"
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "EndfieldNativeRimDepthFloor"
+            Tags { "LightMode"="EndfieldNativeRimDepthFloor" }
+            Cull Back ZWrite On ZTest LEqual Blend Off ColorMask 0
+            Stencil { Ref 5 ReadMask 255 WriteMask 255 Comp Always Pass Replace Fail Keep ZFail Keep }
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma only_renderers d3d11
+            #pragma vertex EndfieldRimDepthStageVertex
+            #pragma fragment EndfieldRimDepthStageFragment
+            #include "EndfieldNativeRimDepth.hlsl"
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "EndfieldNativeRimDepthCopy"
+            Tags { "LightMode"="EndfieldNativeRimDepthCopy" }
+            Cull Off ZWrite Off ZTest Always Blend Off
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma only_renderers d3d11
+            #pragma vertex EndfieldRimDepthCopyVertex
+            #pragma fragment EndfieldRimDepthCopyFragment
+            #include "EndfieldNativeRimDepth.hlsl"
+            ENDHLSL
+        }
+        Pass
+        {
             Name "EndfieldNativeOpaqueOutline"
             Tags { "LightMode"="EndfieldNativeOpaqueOutline" }
             Cull Front Blend One Zero ZWrite On ZTest Less

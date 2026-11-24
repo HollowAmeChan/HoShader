@@ -49,9 +49,9 @@ EndfieldOutlineVaryings EndfieldOutlineVertex(EndfieldOutlineAttributes input)
         #endif
         output.carrierWS=TransformObjectToWorld(input.positionOS.xyz);
         float3 normalWS=TransformObjectToWorldNormal(input.normalOS,false);
-        normalWS*=rsqrt(dot(normalWS,normalWS));
+        normalWS=EndfieldOutlineNativeVertexNormalize(normalWS);
         float3 tangentWS=TransformObjectToWorldDir(input.tangentOS.xyz,false);
-        tangentWS*=rsqrt(dot(tangentWS,tangentWS));
+        tangentWS=EndfieldOutlineNativeVertexNormalize(tangentWS);
         output.uv=TRANSFORM_TEX(input.uv,_BaseMap);
         output.rawVSNormalWS=normalWS;
         output.carrierMainClip=mul(_EndfieldOutlineCameraNoJitterVP,float4(output.carrierWS,1));
