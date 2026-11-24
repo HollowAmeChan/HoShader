@@ -471,6 +471,10 @@ namespace HoShader.ZMD.Viewer.Editor
             SetFloat(target, "_IsFace", type == 2 ? 1 : 0);
             SetFloat(target, "_IsSkin", type == 0 || type == 2 ? 1 : 0);
             SetFloat(target, "_NativeIllumination", retainNativeLighting && type < 5 ? 1 : 0);
+            // Only the independently audited opaque Hair01 Forward program.
+            // Runtime additionally requires its completed source50..58 product.
+            SetFloat(target, "_NativeHairRimSource", capturedArdelia && source.name == "M_actor_ardelia_hair_01"
+                && source.shader_name == "HGRP/CharacterNPR_Hair" ? 1 : 0);
             SetFloat(target, "_AtlasCasterDitherAlpha", retainDitheredCaster || retainAkekuriDitheredCaster || retainArdeliaDitheredCaster ? 1 : 0);
             SetFloat(target, "_AtlasCasterCutout", retainLifengCutout || retainAkekuriCutoutCaster || retainArdeliaCutoutCaster ? 1 : 0);
             SetFloat(target, "_OverlayNative", 0);

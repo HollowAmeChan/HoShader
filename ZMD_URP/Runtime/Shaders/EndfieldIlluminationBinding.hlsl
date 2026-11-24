@@ -69,6 +69,7 @@ float3 EndfieldEvaluateBoundSecondarySpecular(EndfieldSurface s,EndfieldVaryings
     bool face=_MaterialType>1.5&&_MaterialType<2.5;
     bool hair=_MaterialType>2.5&&_MaterialType<3.5;
     bool hairT=hair&&_Surface>0.5;
+    bool sourceHair=hair&&!hairT&&_NativeHairRimSource>0.5;
     bool transparentGeometryShadow=hairT;
     #if defined(_CHARACTER_FUR)
     transparentGeometryShadow=true;
@@ -103,6 +104,10 @@ float3 EndfieldEvaluateBoundSecondarySpecular(EndfieldSurface s,EndfieldVaryings
         }
         #endif
     }
+    else if(sourceHair)
+    {
+        if(_EndfieldNativeHairRimValid<0.5||_EndfieldIlluminationState.z<0.5)return color;
+    }
     else if(hair&&_EndfieldPunctualResources.y<0.5)return color;
     float3 rimDirection=EndfieldSecondaryAutoRimDirection(cp.cp9.xy,cp.cp15.w,
         UNITY_MATRIX_V[0].xyz,UNITY_MATRIX_V[1].xyz,UNITY_MATRIX_V[2].xyz);
@@ -112,14 +117,28 @@ float3 EndfieldEvaluateBoundSecondarySpecular(EndfieldSurface s,EndfieldVaryings
     else if(hair&&!hairT)
     {
         float2 uv=EndfieldSecondaryHairAutoRimDepthUV(screenUV,mul((float3x3)UNITY_MATRIX_V,diffuseNormal).xy,
-            _EndfieldPunctualScreenParams,cp.cp9.w);
-        float depth=SAMPLE_TEXTURE2D_X_LOD(_EndfieldPunctualCameraDepth,sampler_PointClamp,uv,0).r;
-        gate=EndfieldSecondaryHairAutoRimDepthGate(LinearEyeDepth(depth,_EndfieldPunctualDepthZBufferParams),rcp(input.positionCS.w));
+            sourceHair?_EndfieldNativeHairRimScreen:_EndfieldPunctualScreenParams,cp.cp9.w);
+        if(sourceHair)
+        {
+            float depth=SAMPLE_TEXTURE2D_X_LOD(_EndfieldNativeHairRimDepth,sampler_PointClamp,uv,0).r;
+            // Current ordinary Forward adapter: -ViewZ is algebraically the
+            // source raw v0.w operand. Do not take another reciprocal.
+            gate=EndfieldForwardHairRimDepthGate(depth,_EndfieldNativeHairRimZBufferParams,
+                -TransformWorldToView(input.positionWS).z);
+        }
+        else
+        {
+            float depth=SAMPLE_TEXTURE2D_X_LOD(_EndfieldPunctualCameraDepth,sampler_PointClamp,uv,0).r;
+            gate=EndfieldSecondaryHairAutoRimDepthGate(LinearEyeDepth(depth,_EndfieldPunctualDepthZBufferParams),rcp(input.positionCS.w));
+        }
     }
     else gate=EndfieldSecondaryAutoRimViewGate(s.view,diffuseNormal,cp.cp9.w);
     float2 radialXZ=input.positionWS.xz-_SkinNativeReferenceFrameOrigin.xz;
     float3 radial=float3(radialXZ.x,0.00006103515625,radialXZ.y);
     radial*=rsqrt(dot(radial,radial));
+    if(sourceHair)radial=EndfieldForwardHairRimSourceRadial(input.positionWS,
+        _EndfieldIlluminationPaletteOrigin.xyz,(float3x3)_EndfieldNativeHairRimWorldToSource,
+        (float3x3)_EndfieldNativeHairRimSourceToWorld);
     if(face)color+=EndfieldSecondaryFaceAutoRimColor(cp.cp8,cp.cp9,cp.cp16.z,s.skinCmm.g,
         diffuseNormal,rimDirection,radial,s.ao,eligibility,gate,nativeDiffuseColor);
     else color+=EndfieldSecondaryAutoRimColor(cp.cp8,cp.cp9,diffuseNormal,rimDirection,
@@ -308,11 +327,19 @@ EndfieldIlluminationResult EndfieldEvaluateNativeMain(EndfieldSurface s,
     }
     punctual.screenUV=screenUV;
     punctual.nativeScreenParams=_EndfieldPunctualResources.y>0.5?_EndfieldPunctualScreenParams:_ScreenParams;
-    // The material consumer wants linear eye depth. Unity's translated
-    // SV_POSITION.w is not the raw DXBC reciprocal-w cut point (GPU readback
-    // observed 4.82 here, while rcp produced .207). Derive the same quantity
-    // from the interpolated world position rather than taking a second reciprocal.
+    // Ordinary Forward's -ViewZ is the algebraic adapter for the original
+    // raw v0.w. This is not evidence about a translated SV_Position value.
     punctual.fragmentLinearEyeDepth=-TransformWorldToView(input.positionWS).z;
+    punctual.hairSourceRim=hairFamily&&!hairT&&_NativeHairRimSource>0.5?1.0:0.0;
+    punctual.hairSourceInputsValid=punctual.hairSourceRim>0.5
+        &&_EndfieldNativeHairRimValid>0.5&&_EndfieldIlluminationState.z>0.5?1.0:0.0;
+    if(punctual.hairSourceInputsValid>0.5)
+    {
+        punctual.nativeScreenParams=_EndfieldNativeHairRimScreen;
+        punctual.hairSourceRadialWS=EndfieldForwardHairRimSourceRadial(input.positionWS,
+            _EndfieldIlluminationPaletteOrigin.xyz,(float3x3)_EndfieldNativeHairRimWorldToSource,
+            (float3x3)_EndfieldNativeHairRimSourceToWorld);
+    }
     diagnostic.probe=probe; diagnostic.ramp=ramp;
     diagnostic.gates=float4(grade,gates.direct,castShadow,gates.fallback);
     authoredAdditive = 0.0.xxx;
@@ -484,6 +511,9 @@ float3 EndfieldApplyBoundPunctual(EndfieldPunctualMaterialContext material,float
                 sampler_LinearClamp,material.screenUV,metadata.y,0).r;
             #endif
         }
+        else if(type==3u&&family==ENDFIELD_PUNCTUAL_FAMILY_HAIR
+            &&material.hairSourceInputsValid>0.5&&_EndfieldNativeHairRimRadialEnabled>0.5)
+            shadow=EndfieldForwardHairRimEligibility(material.hairSourceRadialWS,geometry.direction);
         EndfieldPunctualLight light=EndfieldBindResolvedPunctualLight(packed,geometry,shadow);
         EndfieldPunctualMaterialQuery query;
         if(!EndfieldQueryPunctualMaterial(light,type,family,material,query))continue;
@@ -493,11 +523,23 @@ float3 EndfieldApplyBoundPunctual(EndfieldPunctualMaterialContext material,float
             samples.hairSpecRampRGB=SAMPLE_TEXTURE2D_LOD(_SpecRampMap,sampler_LinearClamp,query.hairPrimary.rampUV,0).rgb;
             samples.validSamples|=ENDFIELD_PUNCTUAL_SAMPLE_HAIR_RS;
         }
-        if((query.requiredSamples&ENDFIELD_PUNCTUAL_SAMPLE_HAIR_DEPTH)!=0u&&_EndfieldPunctualResources.y>0.5)
+        if((query.requiredSamples&ENDFIELD_PUNCTUAL_SAMPLE_HAIR_DEPTH)!=0u)
         {
-            float rawDepth=SAMPLE_TEXTURE2D_X_LOD(_EndfieldPunctualCameraDepth,sampler_PointClamp,query.hairRimDepthUV,0).r;
-            samples.hairRimLinearEyeDepth=LinearEyeDepth(rawDepth,_EndfieldPunctualDepthZBufferParams);
-            samples.validSamples|=ENDFIELD_PUNCTUAL_SAMPLE_HAIR_DEPTH;
+            if(material.hairSourceRim>0.5)
+            {
+                if(material.hairSourceInputsValid>0.5)
+                {
+                    float rawDepth=SAMPLE_TEXTURE2D_X_LOD(_EndfieldNativeHairRimDepth,sampler_PointClamp,query.hairRimDepthUV,0).r;
+                    samples.hairRimLinearEyeDepth=rcp(mad(_EndfieldNativeHairRimZBufferParams.z,rawDepth,_EndfieldNativeHairRimZBufferParams.w));
+                    samples.validSamples|=ENDFIELD_PUNCTUAL_SAMPLE_HAIR_DEPTH;
+                }
+            }
+            else if(_EndfieldPunctualResources.y>0.5)
+            {
+                float rawDepth=SAMPLE_TEXTURE2D_X_LOD(_EndfieldPunctualCameraDepth,sampler_PointClamp,query.hairRimDepthUV,0).r;
+                samples.hairRimLinearEyeDepth=LinearEyeDepth(rawDepth,_EndfieldPunctualDepthZBufferParams);
+                samples.validSamples|=ENDFIELD_PUNCTUAL_SAMPLE_HAIR_DEPTH;
+            }
         }
         EndfieldTryApplyPunctualMaterial(light,type,family,material,samples,color);
     }

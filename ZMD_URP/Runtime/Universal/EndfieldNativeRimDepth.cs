@@ -31,6 +31,10 @@ namespace HoShader.ZMDURP.Universal
         public HullBinding[] hulls=Array.Empty<HullBinding>();
         public StageBinding[] stage=Array.Empty<StageBinding>();
         [TextArea] public string sourceEvidence;
+        // Transient A/B only: 0 source58, 1 URP depth, 2 no Forward inputs,
+        // 3 source58 without negative-shadow-index radial eligibility.
+        [NonSerialized] public int forwardHairRimForDiagnostics;
+        public string LastForwardHairRimStatus {get;internal set;}="Not rendered.";
         public int LastExecutedCameraInstanceId {get;internal set;}
         public int LastExecutedFrame {get;internal set;}=-1;
         public int LastExecutedHullDrawCount {get;internal set;}

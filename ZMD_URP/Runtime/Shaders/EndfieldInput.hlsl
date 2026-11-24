@@ -56,6 +56,7 @@ CBUFFER_START(UnityPerMaterial)
     float4 _HeadForward, _HeadRight, _HeadUp;
     half _MaterialType, _BumpScale, _NormalEncoding, _UsePackedMap;
     half _NativeIllumination, _NativeAlphaPremultiply;
+    float _NativeHairRimSource;
     half _Metallic, _Reflectivity, _Roughness, _OcclusionStrength, _UseDiffRamp, _RampRow, _UseSpecRamp;
     half _ReceiveShadows, _IndirectIntensity, _DirectIntensity;
     half _ShadowColorBrightness, _ShadowColorSaturation;
@@ -140,6 +141,12 @@ float4 _EndfieldPunctualResources; // current-camera final visibility array vali
 float4 _EndfieldPunctualDepthZBufferParams, _EndfieldPunctualScreenParams;
 TEXTURE2D_ARRAY(_EndfieldPunctualShadowVisibility);
 TEXTURE2D_X_FLOAT(_EndfieldPunctualCameraDepth);
+// Explicit Hair01 source58 consumer; never aliases the URP depth adapter.
+float _EndfieldNativeHairRimValid;
+float _EndfieldNativeHairRimRadialEnabled;
+float4 _EndfieldNativeHairRimScreen,_EndfieldNativeHairRimZBufferParams;
+float4x4 _EndfieldNativeHairRimSourceToWorld,_EndfieldNativeHairRimWorldToSource;
+TEXTURE2D_X_FLOAT(_EndfieldNativeHairRimDepth);
 float _EndfieldSecondaryCharacterShadowValid;
 TEXTURE2D_X(_EndfieldSecondaryCharacterShadow);
 // Opt-in producer contract. Never alias Ho buffers without an adapter: their identity/layout differ.

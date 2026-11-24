@@ -76,8 +76,12 @@ namespace HoShader.ZMDURP.Universal
             {
                 using var builder = graph.AddRasterRenderPass<Data>("Endfield clear opaque Hair receiver input", out _);
                 builder.AllowPassCulling(false); builder.AllowGlobalStateModification(true);
-                builder.SetRenderFunc((Data _, RasterGraphContext context) =>
-                    context.cmd.SetGlobalFloat("_EndfieldOpaqueHairReceiverValid", 0));
+                builder.SetRenderFunc(static(Data _, RasterGraphContext context) =>
+                {
+                    context.cmd.SetGlobalFloat("_EndfieldOpaqueHairReceiverValid", 0);
+                    context.cmd.SetGlobalFloat("_EndfieldNativeHairRimValid", 0);
+                    context.cmd.SetGlobalFloat("_EndfieldNativeHairRimRadialEnabled", 0);
+                });
             }
         }
         sealed class ReceiverPass : ScriptableRenderPass

@@ -84,6 +84,16 @@ namespace HoShader.ZMDURP.Universal
             internal EndfieldNativeRimDepthProduct.Completion completed;
             internal int camera,frame,width,height;
         }
+        sealed class ForwardData
+        {
+            internal EndfieldNativeRimDepth source;
+            internal EndfieldNativeRimDepthProduct.Completion completed;
+            internal EndfieldOutlineMaterialNormalInputs.Publication publication;
+            internal TextureHandle raw,normal,coverage,sampled;
+            internal int camera,frame,subject,width,height,diagnostic;
+            internal Matrix4x4 sourceToWorld;
+            internal Vector4 depthParameters;
+        }
         internal EndfieldNativeRimDepthPass()
         {renderPassEvent=(RenderPassEvent)((int)RenderPassEvent.AfterRenderingPrePasses+3);}
 
@@ -130,6 +140,7 @@ namespace HoShader.ZMDURP.Universal
             if(callback!=null)RecordCopy(afterHull,false,2);
             RecordReplay(true);
             RecordCopy(product.RawDepth,true,4);
+            RecordForwardBinding();
             if(callback!=null)
             {
                 using var builder=graph.AddUnsafePass<ReadbackData>("Endfield source depth cutpoint raw readback",out var data);
@@ -231,6 +242,51 @@ namespace HoShader.ZMDURP.Universal
                     d.completed.published=true;d.owner.LastExecutedCameraInstanceId=d.completed.frame.CameraId;
                     d.owner.LastExecutedFrame=d.completed.frame.FrameIndex;
                     d.owner.LastStatus="Native PreGB40-49 copy, original actor50-52 hulls, source Sphere53/Floor54 and raw point-copy58; current no-TAA skin/view adapter, not original captured pixels.";
+                });
+            }
+            void RecordForwardBinding()
+            {
+                using var builder=graph.AddRasterRenderPass<ForwardData>("Endfield source58 opaque Hair Forward inputs",out var data);
+                data.source=source;data.completed=product.execution;data.publication=normal.MaterialNormalInputs;
+                data.raw=product.RawDepth;data.normal=normal.MaterialNormals;data.coverage=normal.Coverage;
+                data.camera=product.CameraInstanceId;data.frame=product.FrameIndex;data.subject=product.SubjectInstanceId;
+                data.width=product.Width;data.height=product.Height;data.depthParameters=product.DepthParameters;
+                data.sourceToWorld=source.sourceToWorld;data.diagnostic=source.forwardHairRimForDiagnostics;
+                data.sampled=data.diagnostic==1?frameData.Get<UniversalResourceData>().cameraDepthTexture:data.raw;
+                builder.UseTexture(data.raw,AccessFlags.Read);builder.UseTexture(data.normal,AccessFlags.Read);builder.UseTexture(data.coverage,AccessFlags.Read);
+                if(data.sampled.IsValid())
+                {
+                    if(data.sampled!=data.raw)builder.UseTexture(data.sampled,AccessFlags.Read);
+                    builder.SetGlobalTextureAfterPass(data.sampled,Shader.PropertyToID("_EndfieldNativeHairRimDepth"));
+                }
+                builder.AllowPassCulling(false);builder.AllowGlobalStateModification(true);
+                builder.SetRenderFunc(static(ForwardData d,RasterGraphContext context)=>
+                {
+                    context.cmd.SetGlobalFloat("_EndfieldNativeHairRimValid",0);
+                    d.source.LastForwardHairRimStatus="Source Hair Forward input rejected.";
+                    if(d.diagnostic==2){d.source.LastForwardHairRimStatus="Forward source inputs explicitly disabled for diagnosis.";return;}
+                    if(!d.source.isActiveAndEnabled||d.source.subject==null||d.source.subject.GetInstanceID()!=d.subject
+                        ||d.source.sourceFrame==null||!d.source.sourceToWorld.Equals(d.sourceToWorld)
+                        ||!d.source.sourceFrame.sourceToWorld.Equals(d.sourceToWorld)||!d.sampled.IsValid()
+                        ||!d.publication.TryGet(d.camera,d.frame,d.subject,out var frame))return;
+                    if(!EndfieldNativeRimDepthProduct.Matches(d.completed,in frame,in d.raw,in context,out var reason))
+                    {d.source.LastForwardHairRimStatus=reason;return;}
+                    Texture sampled=d.sampled,normalTexture=d.normal,coverageTexture=d.coverage;
+                    if(sampled==null||sampled.width!=d.width||sampled.height!=d.height
+                        ||context.GetTextureUVOrigin(in d.sampled)!=frame.NormalOrigin
+                        ||normalTexture==null||normalTexture.GetInstanceID()!=frame.NormalTextureId
+                        ||coverageTexture==null||coverageTexture.GetInstanceID()!=frame.CoverageTextureId
+                        ||context.GetTextureUVOrigin(in d.normal)!=frame.NormalOrigin
+                        ||context.GetTextureUVOrigin(in d.coverage)!=frame.NormalOrigin)return;
+                    context.cmd.SetGlobalMatrix("_EndfieldNativeHairRimSourceToWorld",d.sourceToWorld);
+                    context.cmd.SetGlobalMatrix("_EndfieldNativeHairRimWorldToSource",d.sourceToWorld.inverse);
+                    context.cmd.SetGlobalVector("_EndfieldNativeHairRimScreen",new Vector4(d.width,d.height,1f+1f/d.width,1f+1f/d.height));
+                    context.cmd.SetGlobalVector("_EndfieldNativeHairRimZBufferParams",d.depthParameters);
+                    context.cmd.SetGlobalFloat("_EndfieldNativeHairRimRadialEnabled",d.diagnostic==3?0:1);
+                    context.cmd.SetGlobalFloat("_EndfieldNativeHairRimValid",1);
+                    d.source.LastForwardHairRimStatus=d.diagnostic==0
+                        ?"Same-graph source58 depth, native grid/map and palette-radial caller available."
+                        :"Transient Forward Hair source-input diagnostic active.";
                 });
             }
         }

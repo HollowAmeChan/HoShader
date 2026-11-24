@@ -1065,6 +1065,13 @@
       "producer": "EndfieldNativeRimDepthPass / independent source40-54 D32S8 continuation",
       "channels": "Depth plane of the private D32S8 clone after source actor hulls50-52 and original Sphere53/Floor54. Source Blit58 PointClamp/LOD0 copies raw R into R32 for R21; stencil remains separately preserved, never sampled as depth. Current owned noTAA full grid/origin, original PreGB DSV and normal products untouched.",
       "evidence": "TechnicalAudit/01-SurfaceMaterials.md"
+    },
+    {
+      "id": "R24",
+      "property": "_EndfieldNativeHairRimDepth",
+      "producer": "EndfieldNativeRimDepthPass / audited opaque Hair01 Forward caller",
+      "channels": "Same source58 raw R32 as R21, PointClamp LOD0. Separate from the legacy URP punctual-depth adapter. Only the audited material flag consumes it after completed same-graph native PreGB/source50-54/copy58, camera/subject/grid/origin/VP and rigid-map checks. Missing inputs skip the source Hair Rim term without substituting URP depth. Source-space palette radial eligibility applies to negative-shadow-index NPR3. Current noTAA/Unity skin/view adapter; shared-material multi-actor ownership and original-frame pixels remain unproved.",
+      "evidence": "TechnicalAudit/01-SurfaceMaterials.md"
     }
   ],
   "shaders": [

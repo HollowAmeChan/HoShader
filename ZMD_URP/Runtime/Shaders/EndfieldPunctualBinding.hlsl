@@ -3,6 +3,7 @@
 
 #include "EndfieldPunctualDiffuse.hlsl"
 #include "EndfieldPunctualAttenuation.hlsl"
+#include "EndfieldForwardHairRim.hlsl"
 
 // Material identities, not _MaterialType values or serialized lamp names.
 #define ENDFIELD_PUNCTUAL_FAMILY_BODY 0u
@@ -54,6 +55,9 @@ struct EndfieldPunctualMaterialContext
     float hairAnisotropyIntensity;
     // Original diffuse normal transformed into current-camera view XY.
     float2 hairRimDiffuseNormalViewXY;
+    float hairSourceRim;
+    float hairSourceInputsValid;
+    float3 hairSourceRadialWS;
     float2 screenUV;
     float4 nativeScreenParams;
     // Original 1/gl_FragCoord.w, in the same eye-depth units as the sample.

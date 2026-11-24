@@ -2,6 +2,8 @@
 
 更新于 2026-11-24。唯一预览场景的 12 个角色、238 条当前可播放动作通过 Unity Editor Play Mode 的自然 Animator 播放和单相机渲染检查，暂停与继续状态保留通过。十个非基准角色另有逐动作姿态采样及源 FBX 蒙皮数据对照，结果见[动画与蒙皮专项审计](AnimationSkinningAudit.md)。
 
+2026-11-25：艾尔黛拉Hair01 Forward独立接入源58深度和负shadow-index径向资格门，具体源程序、R24与边界见[表面技术档案](../../ZMD_URP/Documentation~/TechnicalAudit/01-SurfaceMaterials.md)。`ArdeliaFurSource/forward-hair01-rim-production-gpu.json` 的35原指令生产核draw通过，最大误差4.77e-7；`ForwardHairRim/scene-gpu.json` 和保存材质后重开 `scene-saved-reopen-gpu.json` 各13render通过。关闭native Outline后，源／URP深度差2,115像素；无Rim灯或未启用该材质时差0。当前径向实物差0，CP8 AutoRim非零、原帧与共享材质多角色范围未验。`saved-material-audit.json` 确认377材质仅Hair01该flag0→1、其它字段和scene不变。秋栗既有两机位8render原描边回归通过。
+
 2026-11-23 在原场景检查了 12 个角色的选择和 Reset Camera，所有相机回到正面。
 伊冯和莱万汀的 17 个普通不透明槽已迁移为 `LessEqual`。两人的预览相机没有给
 普通前向绘制预填活动深度，原先的 `Equal` 会跳过几乎所有这些表面。
