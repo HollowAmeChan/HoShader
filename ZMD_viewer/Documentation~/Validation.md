@@ -141,6 +141,8 @@ Unity 检查须先保存并关闭唯一工程与 Player。
 
 `EndfieldAkekuriNativeOutlineChecks.RunBatch` 只在原工程加载一次既有场景，测试事务Core五个故障点后，接线已有单材质的early cards→HairT99→Outline100→深度回写；通过真实贡献、恢复重复、Mask／brightness／Tint与计数后才保存。正式场景报告 `AkekuriFurNative/NativeOutline/scene-gpu.json` 已通过并保存：`akekuri-native-outline-saved-scene-v2-gpu.log` 正常exit0，25draw，3视角Outline改变2,217／4,467／5,824像素，Mask改变3,541／14,007／18,908像素；6次还原HDR／alpha最大差0。计数为Overlay3／PreDepth1／IrisOverlay1／HairT+Outline2／bridge2、Role9／Spot16。真实Core五故障点回滚通过，含新renderer资产保留但未注册。首轮未保存的失败来自PSSetShader前缀误配PSSetShaderResources，已按exact命令及draw前边界修复并完成全部12项离线来源条件复核。原draw98、Floor101、原atlas像素、动态cluster、MRT/MV和原动作仍分开验收。
 
+保存后的再次重开 `akekuri-native-outline-saved-reopen-gpu.log` 也正常exit0，报告 `NativeOutline/scene-saved-reopen-gpu.json` 确认loadedSavedNativeDeployment=true：未重配、未重存，scene SHA前后均f568650e…，又25draw的3视角贡献／6次恢复均与部署时相同。`saved-deployment-source-audit.json` 的实际YAML／GUID链亦核对hair layer10、camera／Late index3、renderer透明排除bit1024且opaque／prepass保留、native1和earlyfalse。
+
 ## 艾尔黛拉表面变体（2026-11-24）
 
 `ardelia-fur-surface-reimport.log` 在唯一原工程完成18/18材质、65张原始贴图的正式重导；角色输入missingFeatureInputs、missingTextureFiles和unmappedMaterialMappings均为空。外部 `M_fx_ardelia_toppotential_01` 另有两个未支持的特效槽，不据此宣布外部特效完成。Fur02只有原始8张活跃图和3份CB1窗口合同齐备才放行；第9个绑定槽Packed在原关键词关闭时保持休眠。
@@ -152,6 +154,10 @@ Unity 检查须先保存并关闭唯一工程与 Player。
 复验 `ardelia-fur-actual-scene-stabilized-gpu.log` 已通过23次实际绘制：完整原始9520顶点／20层毛壳、8个活跃贴图消费者（9槽绑定）及独立bias/time均核对。前置稳定检查和三个视角最终repeat共4次，HDR最大差均为0。正面近景Fur／Dye／Noise／normal／VFX单项关闭分别改变35,252／34,673／85／31,607／2,142像素；侧面及默认机位各分支也都有非零变化。冷初始化本身仍改变13,114像素，单独记为初始化观察，不包装成已修复的运行时问题。当前仍为generic URP光照、固定捕获相位及预览机位，不宣称原光照/阴影/Outline/同帧像素通过。
 
 独立表面输入已通过 `actor-surface-inputs-gpu.log`：14次D3D11绘制、9项API断言与93项renderer/index MPB所有权及生命周期断言。明确验证角色采样bias不再依赖光照profile、相机Clear不覆盖角色、publisher禁用后恢复profile/camera/URP回退。合成mip哨兵和固定LOD控制仅验证传输与采样选择，不替代角色原纹理/原帧对照。
+
+## 后续 mapped PreGB normal 边界
+
+`ardelia-hair-pregb-normal-kernel-gpu.log` / `ArdeliaFurSource/hair-pregb-normal-candidate-gpu.json`：31组／186draw，float最大2.39e−7，R10G10B10A2相对连续值最大.000488759；sourceCarrierProduced／materialNormalAttachmentProduced／wholeOpaqueOutlineReady仍为false。原PS的HN.RG、raw TBN、front/back、两次normalize和oct已建立独立算术依据，实际GBuffer producer与当前像素网格尚未接线。`ardelia-outline-copy-source-audit.json` 另锁源Blit为PointClamp／LOD0原样拷贝，相同2560×1600 R10G10B10A2资源指针链成立，viewport/clear数值未导出。
 
 ## 待办
 

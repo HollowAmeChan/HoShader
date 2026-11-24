@@ -51,7 +51,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                 var material=hair.sharedMaterials[1];
                 var originalPosition=camera.transform.position;var originalRotation=camera.transform.rotation;float originalFov=camera.fieldOfView;
                 // The first render establishes URP before renderer reconfiguration.
-                Render(camera,"before-migration.png",report);
+                Render(camera,"loaded-scene-warmup.png",report);
                 string capture=Environment.GetEnvironmentVariable("ENDFIELD_AKEKURI_CAPTURE");
                 Need(!string.IsNullOrWhiteSpace(capture),"Set the frozen Akekuri capture2 directory.");
                 var overlay=camera.GetComponent<EndfieldCharacterOverlay>();

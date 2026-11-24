@@ -198,3 +198,9 @@ Role4直接读取本相机D16图集，raw ray、bias、offset／size和atlasInfo
 实际部署 `akekuri-native-outline-saved-scene-v2-gpu.log` 正常exit0，五个真实Core故障点均恢复旧状态（覆盖新资产保留但未注册），成功配置后25次渲染并保存原场景。三个视角的native描边开关分别改变2,217／4,467／5,824像素，真实OutlineMask开关改变3,541／14,007／18,908像素；各视角恢复和控件还原共6次HDR／alpha重复误差0。brightness／replacement Tint均有真实贡献，Tint不改变alpha；Overlay3／PreDepth1／IrisOverlay1／HairT+Outline2／bridge2、Role9／Spot16正确。实际Spot独立138draw通过，projection与逐tapUV误差0，最终visibility最大1.38e−6；Default／Ramp非零预乘的300次生产调用最大误差0。完整源图集像素、原动画／MRT／MV／draw98／Floor101仍未完成。
 
 下一条opaque材质normal输入由 `ardelia_outline_normal_producer_audit.py` 固定：源Hair PreGB native730/ref696实际读取HN.RG、BumpScale1、raw TBN、backface和再次normalize后XZY oct；normal目标含Hair1／Skin.4／Eye.7／Cloth0的A2类型值。当前Receiver的几何normal／统一非Hair类型不是这个产品，cameraNormals也不能因名称接近就替代。应保留已有消费者并为该源变体增加独立native材质normal attachment，同时核对source57合并链、背景／clear／环境遮挡和carrier查询；现在仍不放行艾尔黛拉opaque native Outline。
+
+
+持久化重开 `akekuri-native-outline-saved-reopen-gpu.log` 再通过25draw，直接使用保存后的native／layer／renderer／Overlay输入，不重配、不重存。三视角贡献和6次HDR／alpha恢复与首次部署完全一致，scene SHA保持f568650e…。下一条opaque法线链的copy已由 `ardelia_outline_copy_audit.py` 从manifest定向恢复单31,943字节bundle并匹配原PS369077d5c1ad162e／VS29650ea7d07a6c9a：srcPreGB MRT3→Blit57t0、Blit57o0→Outline94t13都是2560×1600 R10G10B10A2_UNORM／1mip／1sample；PointClamp／LOD0／RGBA原样，无swizzle或额外normal变换。viewport／scissor和clear仅有CPU指针，不能推断未导出数值。新attachment若同格式、同实际当前像素网格可直接消费，但覆盖／背景／当前无TAA与源非零jitter的适配仍须独立核对。
+
+
+下一阶段Hair PreGB算术候选已在唯一工程 `ardelia-hair-pregb-normal-kernel-gpu.log` 正常exit0：31组原指令夹具／186draw通过，float核最大误差2.39e−7，实际R10G10B10A2传输相对连续值最大.000488759（约半个10-bit码值，独立于float核阈值）。使用明确已解码HN RGBA和非单位插值N／T、正背面及BumpScale控制，保留两次normalize和源XZY oct。它只建立已知原程序的核与格式边界，不证明原BC7空间采样、实际当前camera attachment、Brow clip或完整opaque Outline；生产模块尚未放行该变体。
