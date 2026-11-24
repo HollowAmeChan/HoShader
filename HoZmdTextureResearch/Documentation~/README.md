@@ -22,6 +22,8 @@
 - [新表面来源普查](09-SurfaceSourceSurvey.md)：弯曲光滑度条带、细胞状分区、斜交纹与平滑对照。
 - [法线驱动织纹](10-NormalDrivenWeave.md)：女管理员微法线的频率、坡度可积性与干净人字/斜纹母版。
 - [Surface Palette](11-SurfacePaletteAndControls.md)：四类原创结构、纤维轴图、涂层微法线控制和独立预览。
+- [实际贴图数值](12-PracticalMaterialValues.md)：指定区域的原始金属度、反射率、shadow/AO、光滑度与参数记录。
+- [原始数值语义](13-SourceValueSemantics.md)：原程序的通道消费者及材质分支，不做目标 Shader 适配。
 
 ## 两个宿主的职责
 

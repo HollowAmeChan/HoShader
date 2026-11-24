@@ -1,0 +1,273 @@
+{
+  "schema": "hozmd-source-material-values-summary-v1",
+  "date": "2026-11-24",
+  "status": "PASS",
+  "policy": "Raw decoded mip0 channels and explicitly labeled statistics only; unit0..1=code/255; no target shader conversion, no transformed replacement values.",
+  "verification": {
+    "sampleCount": 23,
+    "materialCount": 9,
+    "cropCount": 69,
+    "inputFileCount": 212,
+    "sourceRectanglePixelEquality": true,
+    "allInputFilesRehashedUnchanged": true
+  },
+  "measurementReport": {
+    "path": "Tests~/HoZmdTextureResearch/LocalReports/MaterialValues-20261124/final/measurements.json",
+    "sha256": "daebd92557641bd755b843029ae75b10b69d6f1f74a0c22ec6596fb0bbaf5f3f"
+  },
+  "uvReport": {
+    "path": "Tests~/HoZmdTextureResearch/LocalReports/MaterialValues-20261124/uv-survey/verified-all-bindings/uv-material-values.json",
+    "sha256": "07d9d685571fbc3196c593d32fd778111895796b58cb60656b14d03d8814875f",
+    "inputFilesUnchanged": 101,
+    "uniquePackedTextures": 8,
+    "rendererInventoryCount": 168,
+    "method": "All exact material mesh/slot bindings;3px single-sided boundary exclusion plus4px union erosion. Texel-space occupancy only."
+  },
+  "scripts": {
+    "measure_material_region_values.py": "66e71f84acacf55a6d9ed9d0be45315525fd8f5b4f847f0a01ffad3ba8563729",
+    "survey_uv_material_values.py": "10131b2892868bfdc7be9962644fb443d89061f2e5e9a02bd3225a5193660823"
+  },
+  "selectedSourceRegions": [
+    {
+      "sampleId": "M_actor_endminf_cloth_01_ZMD_sample01",
+      "smoothnessCode": {
+        "min": 0.0,
+        "max": 4.0,
+        "p10": 0.0,
+        "p50": 0.0,
+        "p90": 2.0
+      },
+      "smoothnessCodeDividedBy255": {
+        "p10": 0.0,
+        "p50": 0.0,
+        "p90": 0.00784313725490196
+      },
+      "metallicCodeRange": [
+        0.0,
+        0.0
+      ],
+      "reflectivityCodeRange": [
+        255.0,
+        255.0
+      ],
+      "shadowBMedian": 0.050980392156862744
+    },
+    {
+      "sampleId": "M_actor_endminf_cloth_01_ZMD_sample02",
+      "smoothnessCode": {
+        "min": 0.0,
+        "max": 24.0,
+        "p10": 0.0,
+        "p50": 7.0,
+        "p90": 16.0
+      },
+      "smoothnessCodeDividedBy255": {
+        "p10": 0.0,
+        "p50": 0.027450980392156862,
+        "p90": 0.06274509803921569
+      },
+      "metallicCodeRange": [
+        0.0,
+        1.0
+      ],
+      "reflectivityCodeRange": [
+        254.0,
+        255.0
+      ],
+      "shadowBMedian": 0.7647058823529411
+    },
+    {
+      "sampleId": "M_actor_seraph_cloth_03_sample01",
+      "smoothnessCode": {
+        "min": 40.0,
+        "max": 166.0,
+        "p10": 65.0,
+        "p50": 90.0,
+        "p90": 121.0
+      },
+      "smoothnessCodeDividedBy255": {
+        "p10": 0.2549019607843137,
+        "p50": 0.35294117647058826,
+        "p90": 0.4745098039215686
+      },
+      "metallicCodeRange": [
+        0.0,
+        1.0
+      ],
+      "reflectivityCodeRange": [
+        254.0,
+        255.0
+      ],
+      "shadowBMedian": 0.6901960784313725
+    },
+    {
+      "sampleId": "M_actor_seraph_cloth_03_sample02",
+      "smoothnessCode": {
+        "min": 44.0,
+        "max": 160.0,
+        "p10": 60.0,
+        "p50": 87.0,
+        "p90": 118.0
+      },
+      "smoothnessCodeDividedBy255": {
+        "p10": 0.23529411764705882,
+        "p50": 0.3411764705882353,
+        "p90": 0.4627450980392157
+      },
+      "metallicCodeRange": [
+        0.0,
+        1.0
+      ],
+      "reflectivityCodeRange": [
+        254.0,
+        255.0
+      ],
+      "shadowBMedian": 0.807843137254902
+    },
+    {
+      "sampleId": "M_actor_karin_cloth_01_sample01",
+      "smoothnessCode": {
+        "min": 60.0,
+        "max": 134.0,
+        "p10": 76.0,
+        "p50": 92.0,
+        "p90": 115.0
+      },
+      "smoothnessCodeDividedBy255": {
+        "p10": 0.2980392156862745,
+        "p50": 0.3607843137254902,
+        "p90": 0.45098039215686275
+      },
+      "metallicCodeRange": [
+        0.0,
+        1.0
+      ],
+      "reflectivityCodeRange": [
+        254.0,
+        255.0
+      ],
+      "shadowBMedian": 0.6392156862745098
+    },
+    {
+      "sampleId": "M_actor_lifeng_cloth_01_sample02",
+      "smoothnessCode": {
+        "min": 0.0,
+        "max": 178.0,
+        "p10": 58.0,
+        "p50": 81.0,
+        "p90": 167.0
+      },
+      "smoothnessCodeDividedBy255": {
+        "p10": 0.22745098039215686,
+        "p50": 0.3176470588235294,
+        "p90": 0.6549019607843137
+      },
+      "metallicCodeRange": [
+        0.0,
+        1.0
+      ],
+      "reflectivityCodeRange": [
+        254.0,
+        255.0
+      ],
+      "shadowBMedian": 0.9568627450980393
+    },
+    {
+      "sampleId": "M_actor_ardelia_cloth_02_sample03",
+      "smoothnessCode": {
+        "min": 8.0,
+        "max": 192.0,
+        "p10": 112.0,
+        "p50": 139.0,
+        "p90": 161.0
+      },
+      "smoothnessCodeDividedBy255": {
+        "p10": 0.4392156862745098,
+        "p50": 0.5450980392156862,
+        "p90": 0.6313725490196078
+      },
+      "metallicCodeRange": [
+        0.0,
+        1.0
+      ],
+      "reflectivityCodeRange": [
+        254.0,
+        255.0
+      ],
+      "shadowBMedian": 0.9882352941176471
+    },
+    {
+      "sampleId": "M_actor_yvonne_cloth_03_sample02",
+      "smoothnessCode": {
+        "min": 88.0,
+        "max": 178.0,
+        "p10": 107.0,
+        "p50": 138.0,
+        "p90": 164.0
+      },
+      "smoothnessCodeDividedBy255": {
+        "p10": 0.4196078431372549,
+        "p50": 0.5411764705882353,
+        "p90": 0.6431372549019608
+      },
+      "metallicCodeRange": [
+        0.0,
+        1.0
+      ],
+      "reflectivityCodeRange": [
+        254.0,
+        255.0
+      ],
+      "shadowBMedian": 0.9686274509803922
+    },
+    {
+      "sampleId": "M_actor_yvonne_cloth_03_sample01",
+      "smoothnessCode": {
+        "min": 104.0,
+        "max": 255.0,
+        "p10": 145.0,
+        "p50": 201.0,
+        "p90": 240.0
+      },
+      "smoothnessCodeDividedBy255": {
+        "p10": 0.5686274509803921,
+        "p50": 0.788235294117647,
+        "p90": 0.9411764705882353
+      },
+      "metallicCodeRange": [
+        0.0,
+        1.0
+      ],
+      "reflectivityCodeRange": [
+        254.0,
+        255.0
+      ],
+      "shadowBMedian": 0.7803921568627451
+    },
+    {
+      "sampleId": "M_actor_lifeng_cloth_02_sample01",
+      "smoothnessCode": {
+        "min": 238.0,
+        "max": 239.0,
+        "p10": 238.0,
+        "p50": 239.0,
+        "p90": 239.0
+      },
+      "smoothnessCodeDividedBy255": {
+        "p10": 0.9333333333333333,
+        "p50": 0.9372549019607843,
+        "p90": 0.9372549019607843
+      },
+      "metallicCodeRange": [
+        0.0,
+        0.0
+      ],
+      "reflectivityCodeRange": [
+        255.0,
+        255.0
+      ],
+      "shadowBMedian": 1.0
+    }
+  ],
+  "scope": "Specific verified UV regions, not whole-material fabric classification. Other report at MaterialValues root is superseded; final and verified-all-bindings are authoritative. No shader or source-asset edits; no Unity run."
+}

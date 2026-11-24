@@ -40,6 +40,7 @@ Build 写入独立宿主的 Assets/HoZmdFabricLabStaging；Validate 输出带时
 - [新表面来源普查](Documentation~/09-SurfaceSourceSurvey.md)
 - [法线驱动的人字纹与斜纹母版](Documentation~/10-NormalDrivenWeave.md)
 - [Surface Palette 与纤维轴、涂层控制](Documentation~/11-SurfacePaletteAndControls.md)
+- [服装区域的实际贴图数值](Documentation~/12-PracticalMaterialValues.md)
 - [HoShader ZMD URP](../ZMD_URP/README.md)
 - [HoShader ZMD Viewer](../ZMD_viewer/README.md)
 
