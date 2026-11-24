@@ -206,3 +206,20 @@ python ZMD_URP/Tools~/texture_registry.py --check
 本轮收尾：`reference-comparer.json` 的8个live/null/fake-null正反例通过；原始部署报告的假空误报保留，未事后改成通过。30个本轮临时staging文件移出Assets至TestResults；`native-material-normal-ao-clean-compile.log` 在唯一原工程D3D11／6000.3.15f1正常exit0，当前场景9c2cda13…的磁盘引用审计仍通过。没有新增工程副本。
 
 本轮12个诊断staging文件已移出Assets至 `TestResults/NativeOpaqueOutlineHelpersArchive-20261125`，生产脚本编译通过、Character shader错误0；测试源码仅留在Tests~。
+
+
+## 原始 Rim 深度序列（2026-11-25）
+
+`EndfieldNativeRimDepth` 复用source40–49私有D32S8的复制，续写原Hair50／Cloth51–52扩壳和SphereOutside53／CharFloorEffect54，再作58的PointClamp／LOD0原始R32快照。55只写buffer UAV，56是额外深度copy，57是normalcopy；源链已核到58→94无再次写入，不漏中间深度写入。原viewport／scissor值没有导出，当前明确是完整noTAA相机网格，不冒充原捕获网格。
+
+三件扩壳的Width为.5／.6／.6、Average为1／0／0、Mask为1／1／0；共用源BaseST，Hair取Brow.R，Cloth取BaseAlpha×BaseColor.a−Cutoff。源同名`_Outline=0`、`_AlphaClip=0`不是编译门，实际EnableOutline／EnableAlphaTest及native关键词必须分别核对。Stage复用既有两份source Mesh，未建新Mesh；SourceToWorld与指定actor Punctual引用逐float一致。DepthOnly actor N/T的原FLT_MIN下限已补；投影XY normalize原来没有floor，保持原式。
+
+`depth-only-outline-geometry-production-gpu.json`：102原VS夹具／408draw／1632scalar，最大7.46e−9。`outline-vertex-normalize-production-gpu.json`：54draw／216scalar，最大5.97e−8；zero精确0、tiny用相对／ULP阈值，不能以固定epsilon掩盖归零。`StageDepth/stage-production-kernel-gpu.json`：513原位置＋2个state0负控，共515draw／1545次原生float回读；relative、projection、实际StageVertex三个截点误差均0。捕获jitter单独冻结，预览noTAA的期望取独立pre-jitter bins。Capture别名的Windows link按实际读取字节核长度／SHA，避免拿link-entry长度误判原文件。
+
+`StageDepth/scene-gpu.json` 的9次真实渲染通过：3Hull＋2Stage实际执行，2,359,296字节的PreGB DSV PointCopy与独立selectedDepth MRT逐字节相同；旧五份normal／depth产品完整不变。Hull改变14,768个深度像素、Stage改变333,854个，替换预览Rim深度后实际opaque Outline改变505个HDR像素（最大.7911377）。所有重复、producer禁用与明确禁用caller对照、错误source-map拒绝及完整恢复的HDR／alpha差0。
+
+原Scene保存并重开后，`StageDepth/scene-saved-reopen-gpu.json` 再7render通过：不Configure、不保存，读取现存sourceFrame／hulls／stage／矩阵；同样逐byte深度copy、相同14,768／333,854深度变化及全部精确恢复。`saved-deployment-source-audit.json` 独立通过883→884对象，仅新增组件及原相机末尾指针，旧对象／PPtr无额外变化。快照内377材质、161 Mesh、18模型源及556个meta共1112文件集合与字节全部不变；不将此范围扩成纹理／Library／全资产断言。16个sourceMap和32个Stage矩阵float32逐位核原合同，保存scene SHA为aad3ba57…fea3f77f。
+
+有source-depth组件时，opaque caller必须取得同graph、camera／frame／subject、normal资源身份、VP／origin匹配的完成产品；producer禁用、未完成或map错误均退出，不能改用URP深度。无该显式配置的旧相机才保留前一阶段预览路径。此新深度当前只接opaque Outline；Forward Hair／RoleResolve输入仍待各自原程序合同恢复。94的raster scene-veto仍为URP bridge，RoleRG仍为旧geometry receiver；source蒙皮／相机、动态actor registry和最终原帧仍开放。
+
+本阶段6个shader staging文件已归档至 `TestResults/NativeRimDepthHelpersArchive-20261125`，真实源码保留Tests~；刷新后生产脚本正常编译，Character shader错误0。秋栗共享几何／雾回归的2机位8render仍通过，贡献与HDR恢复保持原结果。
