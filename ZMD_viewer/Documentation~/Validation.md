@@ -214,7 +214,9 @@ python ZMD_URP/Tools~/texture_registry.py --check
 
 ## 原始 Rim 深度序列（2026-11-25）
 
-`EndfieldNativeRimDepth` 复用source40–49私有D32S8的复制，续写原Hair50／Cloth51–52扩壳和SphereOutside53／CharFloorEffect54，再作58的PointClamp／LOD0原始R32快照。55只写buffer UAV，56是额外深度copy，57是normalcopy；源链已核到58→94无再次写入，不漏中间深度写入。原viewport／scissor值没有导出，当前明确是完整noTAA相机网格，不冒充原捕获网格。
+`EndfieldNativeRimDepth` 复用source40–49私有D32S8的复制，续写原Hair50／Cloth51–52扩壳和SphereOutside53／CharFloorEffect54，再作58的PointClamp／LOD0原始R32快照。55只写buffer UAV，56是额外深度copy，57是normalcopy；这项证明限于58的独立采样快照。**此前“58→94无再次写入”的记述不成立**：原finalDSV继续参与晚期draw，90–93描边的源状态会允许续写Depth／Stencil，详见下段定向audit。原viewport／scissor值没有导出，当前明确是完整noTAA相机网格，不冒充原捕获网格。
+
+`ardelia_outline_final_dsv_continuation_audit.py` 的 `outline-final-dsv-continuation-source-audit.json` 已通过：55–94共40次实际执行、22次finalDSV draw，15次角色draw的IB／原VS-PS／动态材质状态一致。90–93为CullFront／Less／ZWrite1／Stencil Replace36，不能直接克隆58作为94光栅终态。7份原DXBC、无discard／Depth／coverage／UAV写和A2C0证据支持后续专属DSV前缀；75–77、88–89仍保留写状态未知。该步骤只读离线，未改变场景／材质，未新增GPU验收结论。
 
 三件扩壳的Width为.5／.6／.6、Average为1／0／0、Mask为1／1／0；共用源BaseST，Hair取Brow.R，Cloth取BaseAlpha×BaseColor.a−Cutoff。源同名`_Outline=0`、`_AlphaClip=0`不是编译门，实际EnableOutline／EnableAlphaTest及native关键词必须分别核对。Stage复用既有两份source Mesh，未建新Mesh；SourceToWorld与指定actor Punctual引用逐float一致。DepthOnly actor N/T的原FLT_MIN下限已补；投影XY normalize原来没有floor，保持原式。
 
@@ -224,7 +226,7 @@ python ZMD_URP/Tools~/texture_registry.py --check
 
 原Scene保存并重开后，`StageDepth/scene-saved-reopen-gpu.json` 再7render通过：不Configure、不保存，读取现存sourceFrame／hulls／stage／矩阵；同样逐byte深度copy、相同14,768／333,854深度变化及全部精确恢复。`saved-deployment-source-audit.json` 独立通过883→884对象，仅新增组件及原相机末尾指针，旧对象／PPtr无额外变化。快照内377材质、161 Mesh、18模型源及556个meta共1112文件集合与字节全部不变；不将此范围扩成纹理／Library／全资产断言。16个sourceMap和32个Stage矩阵float32逐位核原合同，保存scene SHA为aad3ba57…fea3f77f。
 
-有source-depth组件时，opaque caller必须取得同graph、camera／frame／subject、normal资源身份、VP／origin匹配的完成产品；producer禁用、未完成或map错误均退出，不能改用URP深度。无该显式配置的旧相机才保留前一阶段预览路径。此新深度当前只接opaque Outline；Forward Hair／RoleResolve输入仍待各自原程序合同恢复。94的raster scene-veto仍为URP bridge，RoleRG仍为旧geometry receiver；source蒙皮／相机、动态actor registry和最终原帧仍开放。
+有source-depth组件时，opaque caller必须取得同graph、camera／frame／subject、normal资源身份、VP／origin匹配的完成产品；producer禁用、未完成或map错误均退出，不能改用URP深度。无该显式配置的旧相机才保留前一阶段预览路径。Forward Hair／Role74已分别接入所选source深度产品，后续独立验收见技术档案；94的raster scene-veto仍为URP bridge，source蒙皮／相机、动态actor registry和最终原帧仍开放。
 
 本阶段6个shader staging文件已归档至 `TestResults/NativeRimDepthHelpersArchive-20261125`，真实源码保留Tests~；刷新后生产脚本正常编译，Character shader错误0。秋栗共享几何／雾回归的2机位8render仍通过，贡献与HDR恢复保持原结果。
 

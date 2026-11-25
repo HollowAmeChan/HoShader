@@ -230,7 +230,16 @@ Hair PreGB原算术核已在唯一工程 `ardelia-hair-pregb-normal-kernel-gpu.l
 
 独立生产核检查通过：三源变体的102组／408draw几何最大误差7.45e−9；N／T原归一化54draw最大5.96e−8；Stage515draw覆盖全部513个原顶点的relative／pre-jitter clip／final clip三个切点，误差均0，另含两个状态负控。这些原指令夹具不证明原蒙皮或栅格像素。实际 `StageDepth/scene-gpu.json` 以9render通过3Hull＋2Stage：壳前Point copy与独立PreGB MRT depth逐byte相同，旧五份raw buffer完全不变；壳改变14,768个深度像素，Stage再改变333,854。用源顺序深度替换旧URP Rim采样改变505个HDR像素、最大.7911377，alpha差0；重复、producer禁用／缺失、错误source map拒绝及全部输入恢复的HDR／alpha差均0。本轮没有保存或重开验证，当前Unity蒙皮／无TAA相机与源viewport数值／原像素仍是适配范围。
 
-94实际光栅使用的private DSV仍复制原PreGB以保留Eye bit16，再由URP camera depth桥接scene veto，描边后回写共享深度；这个光栅适配与已经完成的源顺序Rim采样深度是两件产品。Role RG上游也仍用旧几何Receiver normal／depth，没有换成新材质normal／selectedDepth，不能把raw G消费正确等同于源G生产精度。53／54原几何和无discard／无SV_Depth、58直接copy的源身份已闭合，当前顺序producer也已验通；剩余工作是其保存／重开、94光栅scene veto及RoleG上游精度，而非再次寻找这些程序。其它opaque变体、环境normal／背景、AutoIV／volume fog、动态cluster及完整源帧仍保持partial。
+94实际光栅使用的private DSV仍复制原PreGB以保留Eye bit16，再由URP camera depth桥接scene veto，描边后回写共享深度；它与已闭合的source58 Rim采样快照是两件产品。Role74现已接入mapped normal／owner258／50–54 DSV，保存及重开结果见本节后段，不能再称其上游仍只有旧geometry。剩余94光栅依赖现由 `ardelia_outline_final_dsv_continuation_audit.py` 定向追踪：55–94的40次实际执行中，22次draw在同一finalDSV，15次角色draw按完整IB字节匹配原renderer／material及VS／PS pair。
+
+| 94入场前的原draw | 已解析的源深度／模板状态 | 当前恢复边界 |
+| --- | --- | --- |
+| 73–74 Resolve | 不写Depth／Stencil | 不把临时bind误算为写入 |
+| 78–87角色Forward | 源材质 `_ZWrite=1`、Equal，Stencil Keep | 相等测试限制写入；无像素载荷时不宣称逐byte幂等 |
+| 90 Body01、91 Face01、92 Cloth04、93 Cloth01描边 | CullFront、Less、`_ZWrite=1`；Stencil Replace36／WriteMask255，可清bit16 | 必须独立恢复这四次DSV续写；不能直接把58-cutpoint克隆成94入场终态 |
+| 75–77、88–89 | 实际draw绑定finalDSV，尚缺完整写状态认证 | 保留未知，不用draw名称推断没有写入 |
+
+该audit逐份核7个原DXBC的SHA／FNV。四次前缀的3个PS全程序无discard、Depth／coverage输出或UAV写，alphaToMask均为0；两组Skin／Cloth VS在规范材质CB布局后，完整319／324行反汇编分别一致。91／93用t1 RG、Repeat、LOD0，90／92不采mask。因此可研究专用无颜色DSV前缀，不应复用带PreGBClip的Hull fragment。这里证明实现依赖与可用切口，没有执行新GPU绘制，也没有证明哪些原像素实际改变。原viewport／scissor数值、实时D3D状态描述符及原DSV像素仍未导出。其它opaque变体、环境normal／背景、AutoIV／volume fog、动态cluster及完整源帧仍保持partial。
 
 
 毛壳材质内部AO另有独立用途，不能把T02只归为normal方向。`fur_normal_occlusion_source_audit.py` 锁住原native769/ref198 PS6c2a09200fc882b9的t20解码及761–769：Z从R×A/G重建，经过原 `0x24e69595`（约1e−16）下限后、BumpScale前保留；`q=min(Z+Z,1)^2`，`AO=mad(layer,mad(-q,FurAO,1),q*FurAO)`。需保留两次MAD的原操作数，不能从已round的rootAO反减重写。三帧terrain/snow AO blend实读0，`.88` weather lift只作独立算术核，不冒称weather producer已还原。原decimal反汇编把tiny下限打印为0，早期文字据此误判；精确HEX与原指令fixtures一直是1e−16，以此为准。
