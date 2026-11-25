@@ -1,0 +1,132 @@
+{
+  "schemaVersion": 1,
+  "status": "stage1-complete-contract-v1",
+  "date": "2026-11-26",
+  "unity": "6000.3",
+  "urp": "17.3.0",
+  "clothPackage": {
+    "directory": "Cloth_URP",
+    "id": "com.hoshader.cloth-urp",
+    "shader": "HoShader/Cloth URP"
+  },
+  "ui": {
+    "framework": "existing-ShaderGUI-IMGUI",
+    "languagePreference": "HoShader.GUI.Language.English",
+    "defaultLanguage": "zh-Hans",
+    "headerHeight": 32,
+    "sectionHeight": 28,
+    "relativeSectionOrder": [
+      "surface",
+      "surfaceInputs",
+      "ao",
+      "lighting",
+      "environment",
+      "shadow",
+      "specular",
+      "coat",
+      "matcap",
+      "backlight",
+      "rim",
+      "emission",
+      "tension",
+      "outline",
+      "hoIntegration",
+      "rendering"
+    ],
+    "unsupportedSections": "omit",
+    "disabledComponentParameters": "visible-readonly",
+    "passiveDrawMayWriteMaterial": false
+  },
+  "semantics": {
+    "metallic": {
+      "unit": "surface-metal-mixture",
+      "range": [
+        0,
+        1
+      ],
+      "defaultWithoutMap": 0,
+      "defaultMapMultiplier": 1
+    },
+    "dielectricF0": {
+      "unit": "absolute-linear-normal-incidence-reflectance",
+      "range": [
+        0,
+        1
+      ],
+      "default": 0.04,
+      "map": "linear-R-weight"
+    },
+    "smoothness": {
+      "unit": "perceptual-smoothness",
+      "range": [
+        0,
+        1
+      ],
+      "defaultWithoutMap": 0.5,
+      "defaultMapMultiplier": 1
+    },
+    "clothPacked": {
+      "colorSpace": "linear",
+      "rgba": [
+        "metallic",
+        "dielectricF0Weight",
+        "aoVisibility",
+        "smoothness"
+      ]
+    },
+    "hairPacked": {
+      "colorSpace": "linear",
+      "rgba": [
+        "strandDirectionX",
+        "strandDirectionY",
+        "highlightShift",
+        "secondaryLobeMask"
+      ]
+    },
+    "ao": {
+      "zero": "occluded",
+      "one": "unoccluded"
+    },
+    "directSpecularControlsEnvironment": false,
+    "outlineWidthRequiresUnit": true,
+    "legacyTensionPropertyPrefix": "_HoTesion",
+    "tensionKeyword": "_HO_GD_TENSION"
+  },
+  "hoLightModes": [
+    "HoGeometryBuffer",
+    "HoObjectBuffer",
+    "HoSurfaceBuffer",
+    "HoSurfaceSemantic",
+    "HoSurfaceCorrelatedV1",
+    "HoGeometryBufferOutlineNormalDepth",
+    "HoCharacterCapture",
+    "HoOIT"
+  ],
+  "legacyMaterialPackageToRetire": "jp.lilxyzw.liltoon",
+  "hoProducerPackageToKeep": "jp.lilxyzw.liltoon.urp.extensions",
+  "constraints": [
+    "no-liltoon-material-package-includes",
+    "no-lilToon.Editor-reference",
+    "no-unused-parameter-reservations",
+    "family-models-stay-family-owned",
+    "no-silent-material-appearance-upgrades",
+    "preserve-material-guids",
+    "no-cross-family-ui-dependency",
+    "contract-alignment-does-not-require-shared-code"
+  ],
+  "sharing": {
+    "ui": "contract-only",
+    "implementation": "package-owned",
+    "crossPackageUiDependency": false,
+    "runtime": "reuse-existing-provider-contracts-where-needed",
+    "newSharedUpmRequired": false
+  },
+  "familyRouting": {
+    "hair": "com.hoshader.hair-urp",
+    "skinAndEyes": "com.hoshader.skin-urp-stylized",
+    "clothingAndAccessories": "com.hoshader.cloth-urp",
+    "environmentObjects": "com.hoshader.environment-urp",
+    "transparency": "surface-mode-not-family",
+    "transparentHair": "com.hoshader.hair-urp"
+  }
+}

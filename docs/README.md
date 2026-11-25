@@ -1,5 +1,10 @@
 # HoShader 设计文档
 
+## 专职 UPM 平台与 Cloth 迁移
+
+- [联合契约与执行入口](material-platform/README.md)：UI 契约、专职包边界、Cloth 范围、BREAK_URP 迁移及 lilToon 退役。
+
+
 本目录保存研发计划与研究结论，不代表当前包已经实现的功能。包的安装、实现状态与发布说明仍以各包文档为准。
 
 ## ZMD 材质与查看器
