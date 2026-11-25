@@ -15,35 +15,29 @@ namespace HoShader.SkinStylizedURP.Editor
         private const string TensionProperty = "_HoTesionEnabled";
         private const string TensionMapsProperty = "_HoTesionMaps";
         private const string SssProfileProperty = "_HoSSSProfileId";
+        private const string LanguagePreference = "HoShader.GUI.Language.English";
+        private const string StatePrefix = "HoShader.SkinURP.";
 
         private static readonly Color SectionAccent = new Color(0.24f, 0.54f, 0.88f);
-        private static readonly GUIContent BaseMapLabel = new GUIContent("Base Map");
-        private static readonly GUIContent NormalMapLabel = new GUIContent("Normal Map");
-        private static readonly GUIContent OcclusionMapLabel = new GUIContent("AO Map", "Linear visibility in R.");
-        private static readonly GUIContent RampLabel = new GUIContent(
-            "Shadow Ramp", "Linear RGBA. RGB colors the transition and A controls direct light. An empty slot uses the analytic curve.");
-        private static readonly GUIContent FaceMapLabel = new GUIContent(
-            "Face SDF", "Linear RGBA. R and G provide the diffuse grade. B encodes the diffuse normal direction.");
-        private static readonly GUIContent ThicknessLabel = new GUIContent("Thickness Map", "Linear weight in R for Ho SSS.");
-        private static readonly GUIContent TensionBaseMapLabel = new GUIContent("Target Base Color");
-        private static readonly GUIContent TensionNormalMapLabel = new GUIContent("Target Normal Map");
+        private static readonly string[] OcclusionSourcesChinese = { "AO 贴图 R", "主色贴图 A" };
+        private static readonly string[] OcclusionSourcesEnglish = { "AO Map R", "Base Map Alpha" };
+        private static readonly string[] CullModesChinese = { "关闭", "正面", "背面" };
+        private static readonly string[] CullModesEnglish = { "Off", "Front", "Back" };
 
-        private bool showHo;
-        private bool showRendering;
+        private GUIStyle inspectorTitleStyle;
+        private GUIStyle sectionTitleStyle;
+        private bool isEnglish;
 
         public override void OnGUI(MaterialEditor editor, MaterialProperty[] properties)
         {
+            isEnglish = EditorPrefs.GetBool(LanguagePreference, false);
+            DrawInspectorHeader(editor);
             EditorGUI.BeginChangeCheck();
             DrawSurface(editor, properties);
             DrawLighting(editor, properties);
             DrawFace(editor, properties);
             DrawHo(editor, properties);
-
-            if (DrawFoldout(ref showRendering, "Rendering"))
-            {
-                DrawProperty(editor, properties, "_Cull");
-                editor.EnableInstancingField();
-            }
+            DrawRendering(editor, properties);
 
             if (EditorGUI.EndChangeCheck())
             {
@@ -96,74 +90,91 @@ namespace HoShader.SkinStylizedURP.Editor
 
         private void DrawSurface(MaterialEditor editor, MaterialProperty[] properties)
         {
+            EditorGUILayout.Space(4f);
             using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
             {
-                DrawSectionHeader("Surface");
+                if (!DrawSectionHeader("surface", true, "主色", "Main Color"))
+                    return;
+
                 MaterialProperty baseMap = FindProperty("_BaseMap", properties);
-                editor.TexturePropertySingleLine(BaseMapLabel, baseMap, FindProperty("_BaseColor", properties));
-                editor.TextureScaleOffsetProperty(baseMap);
-                editor.TexturePropertySingleLine(NormalMapLabel, FindProperty("_BumpMap", properties),
+                DrawTextureRow(editor, Label("主色贴图", "Base Map"), baseMap,
+                    FindProperty("_BaseColor", properties), showTransform: true);
+                editor.TexturePropertySingleLine(Label("法线贴图", "Normal Map"), FindProperty("_BumpMap", properties),
                     FindProperty("_BumpScale", properties));
 
                 MaterialProperty source = FindProperty("_OcclusionSource", properties);
-                editor.ShaderProperty(source, source.displayName);
+                DrawPopup(editor, source, Text("AO 来源", "AO Source"),
+                    isEnglish ? OcclusionSourcesEnglish : OcclusionSourcesChinese);
                 if (source.hasMixedValue || source.floatValue < 0.5f)
                 {
                     MaterialProperty occlusion = FindProperty("_OcclusionMap", properties);
-                    editor.TexturePropertySingleLine(OcclusionMapLabel, occlusion);
+                    editor.TexturePropertySingleLine(Label("AO 贴图", "AO Map", "线性 R 通道，白色为无遮蔽。",
+                        "Linear visibility in R. White is unoccluded."), occlusion);
                     if (HasSrgbTexture(occlusion))
-                        EditorGUILayout.HelpBox("AO Map uses linear data. Disable sRGB on the texture.", MessageType.Warning);
+                        EditorGUILayout.HelpBox(Text("AO 贴图是线性数据，请在纹理导入设置中关闭 sRGB。",
+                            "AO Map uses linear data. Disable sRGB on the texture."), MessageType.Warning);
                 }
-                DrawProperty(editor, properties, "_OcclusionStrength");
+                DrawProperty(editor, properties, "_OcclusionStrength", "AO 强度", "AO Strength");
             }
         }
 
         private void DrawLighting(MaterialEditor editor, MaterialProperty[] properties)
         {
-            EditorGUILayout.Space();
+            EditorGUILayout.Space(4f);
             using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
             {
-                DrawSectionHeader("Lighting");
+                if (!DrawSectionHeader("lighting", true, "灯光与阴影", "Lighting & Shadows"))
+                    return;
+
                 MaterialProperty ramp = FindProperty(RampProperty, properties);
-                editor.TexturePropertySingleLine(RampLabel, ramp);
+                editor.TexturePropertySingleLine(Label("阴影渐变", "Shadow Ramp",
+                    "线性 RGBA。RGB 决定过渡染色，A 控制直射光权重。空槽使用内置解析曲线。",
+                    "Linear RGBA. RGB colors the transition and A controls direct light. An empty slot uses the analytic curve."), ramp);
                 using (new EditorGUILayout.HorizontalScope())
                 {
-                    DrawRampButton(editor, ramp, "Neutral", "ShadowNeutral.png", EditorStyles.miniButtonLeft);
-                    DrawRampButton(editor, ramp, "Warm", "ShadowWarm.png", EditorStyles.miniButtonRight);
+                    DrawRampButton(editor, ramp, Text("中性", "Neutral"), "ShadowNeutral.png", EditorStyles.miniButtonLeft);
+                    DrawRampButton(editor, ramp, Text("暖色", "Warm"), "ShadowWarm.png", EditorStyles.miniButtonRight);
                 }
 
                 if (HasSrgbTexture(ramp))
-                    EditorGUILayout.HelpBox("Shadow Ramp uses linear RGBA data. Disable sRGB and retain input alpha.", MessageType.Warning);
+                    EditorGUILayout.HelpBox(Text("阴影渐变是线性 RGBA 数据，请关闭 sRGB 并保留源 Alpha。",
+                        "Shadow Ramp uses linear RGBA data. Disable sRGB and retain input alpha."), MessageType.Warning);
 
-                DrawProperty(editor, properties, "_ShadowTint");
-                DrawProperty(editor, properties, "_ReceiveShadows");
-                DrawProperty(editor, properties, "_MainLightStrength");
-                DrawProperty(editor, properties, "_IndirectStrength");
+                DrawProperty(editor, properties, "_ShadowTint", "阴影色", "Shadow Tint");
+                DrawProperty(editor, properties, "_ReceiveShadows", "接收阴影", "Receive Shadows");
+                DrawProperty(editor, properties, "_MainLightStrength", "主光强度", "Main Light Strength");
+                DrawProperty(editor, properties, "_IndirectStrength", "间接照明", "Indirect Lighting");
                 EditorGUILayout.Space(3f);
-                DrawProperty(editor, properties, "_Smoothness");
-                DrawProperty(editor, properties, "_SpecularStrength");
+                DrawProperty(editor, properties, "_Smoothness", "光滑度", "Smoothness");
+                DrawProperty(editor, properties, "_SpecularStrength", "高光强度", "Specular Strength");
             }
         }
 
         private void DrawFace(MaterialEditor editor, MaterialProperty[] properties)
         {
-            EditorGUILayout.Space();
+            EditorGUILayout.Space(4f);
             using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
             {
-                DrawSectionHeader("Face");
+                if (!DrawSectionHeader("face", true, "脸部 SDF", "Face SDF"))
+                    return;
+
                 MaterialProperty useFace = FindProperty(UseFaceProperty, properties);
-                editor.ShaderProperty(useFace, useFace.displayName);
+                editor.ShaderProperty(useFace, Label("启用脸部 SDF", "Enable Face SDF"));
                 if (!IsOnOrMixed(useFace))
                     return;
 
                 MaterialProperty faceMap = FindProperty(FaceMapProperty, properties);
-                editor.TexturePropertySingleLine(FaceMapLabel, faceMap);
-                DrawProperty(editor, properties, "_FaceGeometryBlend");
+                editor.TexturePropertySingleLine(Label("脸部 SDF 贴图", "Face SDF Map",
+                    "线性 RGBA。R、G 提供漫反射等级，B 编码漫反射法线方向。",
+                    "Linear RGBA. R and G provide the diffuse grade. B encodes the diffuse normal direction."), faceMap);
+                DrawProperty(editor, properties, "_FaceGeometryBlend", "几何明暗混合", "Blend With Geometry");
 
                 if (HasSrgbTexture(faceMap))
-                    EditorGUILayout.HelpBox("Face SDF uses linear RGBA data. Disable sRGB on the texture.", MessageType.Warning);
+                    EditorGUILayout.HelpBox(Text("脸部 SDF 是线性 RGBA 数据，请在纹理导入设置中关闭 sRGB。",
+                        "Face SDF uses linear RGBA data. Disable sRGB on the texture."), MessageType.Warning);
                 if (HasEnabledFaceWithoutMap(faceMap))
-                    EditorGUILayout.HelpBox("Face SDF uses geometry lighting until an SDF texture is assigned.", MessageType.Info);
+                    EditorGUILayout.HelpBox(Text("指定 SDF 贴图后使用脸部明暗。当前使用几何明暗。",
+                        "Face SDF uses geometry lighting until an SDF texture is assigned."), MessageType.Info);
             }
         }
 
@@ -173,52 +184,57 @@ namespace HoShader.SkinStylizedURP.Editor
             MaterialProperty profile = FindProperty(SssProfileProperty, properties, false);
             MaterialProperty semanticWeight = FindProperty("_HoSemanticWeight", properties, false);
             MaterialProperty castShadows = FindProperty(HoCastShadowsProperty, properties, false);
-            if ((tension == null && profile == null && semanticWeight == null && castShadows == null)
-                || !DrawFoldout(ref showHo, "Ho Integration"))
+            if (tension == null && profile == null && semanticWeight == null && castShadows == null)
                 return;
 
+            EditorGUILayout.Space(4f);
             using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
             {
+                if (!DrawSectionHeader("ho", false, "Ho 集成", "Ho Integration"))
+                    return;
+
                 if (castShadows != null)
-                    editor.ShaderProperty(castShadows, castShadows.displayName);
+                    editor.ShaderProperty(castShadows, Label("接收 Ho 阴影", "Ho Cast Shadows"));
 
                 if (tension != null)
                 {
-                    EditorGUILayout.LabelField("GeometryData Tension", EditorStyles.boldLabel);
-                    editor.ShaderProperty(tension, tension.displayName);
+                    EditorGUILayout.LabelField(Text("几何张力", "GeometryData Tension"), EditorStyles.boldLabel);
+                    editor.ShaderProperty(tension, Label("启用 Ho 张力", "Enable Ho Tension"));
                     if (IsOnOrMixed(tension))
                     {
-                        DrawProperty(editor, properties, "_HoTesionStrength");
-                        DrawTensionTarget(editor, properties, "Stretch", "_HoTesionStretch");
-                        DrawTensionTarget(editor, properties, "Compression", "_HoTesionCompression");
+                        DrawProperty(editor, properties, "_HoTesionStrength", "张力强度", "Tension Strength");
+                        DrawTensionTarget(editor, properties, Text("拉伸", "Stretch"), "_HoTesionStretch");
+                        DrawTensionTarget(editor, properties, Text("挤压", "Compression"), "_HoTesionCompression");
                     }
                 }
 
                 if (profile != null)
                 {
                     EditorGUILayout.Space();
-                    EditorGUILayout.LabelField("Subsurface Scattering", EditorStyles.boldLabel);
-                    editor.ShaderProperty(profile, profile.displayName);
-                    DrawProperty(editor, properties, "_HoSurfaceThickness");
+                    EditorGUILayout.LabelField(Text("次表面散射", "Subsurface Scattering"), EditorStyles.boldLabel);
+                    editor.ShaderProperty(profile, Label("SSS 配置 ID", "SSS Profile ID"));
+                    DrawProperty(editor, properties, "_HoSurfaceThickness", "SSS 薄度权重", "SSS Thinness Weight");
                     MaterialProperty map = FindProperty("_SSSThicknessMap", properties, false);
                     if (map != null)
                     {
                         MaterialProperty scale = FindProperty("_HoSSSThicknessScale", properties, false);
-                        editor.TexturePropertySingleLine(ThicknessLabel, map, scale);
+                        editor.TexturePropertySingleLine(Label("薄度贴图", "Thickness Map", "Ho SSS 使用线性 R 通道的薄度权重。",
+                            "Ho SSS uses a linear thinness weight in R."), map, scale);
                         if (HasSrgbTexture(map))
-                            EditorGUILayout.HelpBox("Thickness Map uses linear data. Disable sRGB on the texture.", MessageType.Warning);
+                            EditorGUILayout.HelpBox(Text("薄度贴图是线性数据，请在纹理导入设置中关闭 sRGB。",
+                                "Thickness Map uses linear data. Disable sRGB on the texture."), MessageType.Warning);
                     }
                 }
 
                 if (semanticWeight != null)
                 {
                     EditorGUILayout.Space();
-                    EditorGUILayout.LabelField("Surface Semantics", EditorStyles.boldLabel);
-                    editor.ShaderProperty(semanticWeight, semanticWeight.displayName);
+                    EditorGUILayout.LabelField(Text("表面语义", "Surface Semantics"), EditorStyles.boldLabel);
+                    editor.ShaderProperty(semanticWeight, Label("语义权重", "Semantic Weight"));
                     MaterialProperty mask = FindProperty("_HoSemanticMask", properties, false);
                     if (mask != null)
-                        editor.TexturePropertySingleLine(new GUIContent(mask.displayName), mask);
-                    DrawProperty(editor, properties, "_HoSurfaceMaterialClassId");
+                        editor.TexturePropertySingleLine(Label("语义遮罩 (R)", "Semantic Mask (R)"), mask);
+                    DrawProperty(editor, properties, "_HoSurfaceMaterialClassId", "材质分类 ID", "Material Class ID");
                 }
             }
         }
@@ -230,23 +246,89 @@ namespace HoShader.SkinStylizedURP.Editor
             MaterialProperty colorMap = FindProperty(prefix + "BaseColor", properties, false);
             MaterialProperty normalMap = FindProperty(prefix + "Normal", properties, false);
             if (colorMap != null)
-                editor.TexturePropertySingleLine(TensionBaseMapLabel, colorMap, FindProperty(prefix + "Color", properties, false));
+                DrawTextureRow(editor, Label("目标主色", "Target Base Color"), colorMap,
+                    FindProperty(prefix + "Color", properties, false),
+                    showTransform: HasTexture(colorMap) || (normalMap != null && HasTexture(normalMap)));
             if (normalMap != null)
-                editor.TexturePropertySingleLine(TensionNormalMapLabel, normalMap, FindProperty(prefix + "NormalScale", properties, false));
-            if (colorMap != null && (HasTexture(colorMap) || (normalMap != null && HasTexture(normalMap))))
-                editor.TextureScaleOffsetProperty(colorMap);
-            DrawProperty(editor, properties, prefix + "Range");
-            DrawProperty(editor, properties, prefix + "Strength");
+                editor.TexturePropertySingleLine(Label("目标法线", "Target Normal Map"), normalMap,
+                    FindProperty(prefix + "NormalScale", properties, false));
+            DrawProperty(editor, properties, prefix + "Range", "响应范围", "Response Range");
+            DrawProperty(editor, properties, prefix + "Strength", "混合强度", "Weight");
         }
 
-        private void DrawProperty(MaterialEditor editor, MaterialProperty[] properties, string name)
+        private void DrawRendering(MaterialEditor editor, MaterialProperty[] properties)
+        {
+            EditorGUILayout.Space(4f);
+            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+            {
+                if (!DrawSectionHeader("rendering", false, "高级渲染", "Advanced Rendering"))
+                    return;
+
+                DrawPopup(editor, FindProperty("_Cull", properties), Text("剔除模式", "Cull Mode"),
+                    isEnglish ? CullModesEnglish : CullModesChinese);
+                editor.EnableInstancingField();
+            }
+        }
+
+        private string Text(string chinese, string english) => isEnglish ? english : chinese;
+
+        private GUIContent Label(string chinese, string english, string chineseTooltip = "", string englishTooltip = "") =>
+            new GUIContent(Text(chinese, english), Text(chineseTooltip, englishTooltip));
+
+        private void DrawProperty(MaterialEditor editor, MaterialProperty[] properties, string name, string chinese, string english)
         {
             MaterialProperty property = FindProperty(name, properties, false);
             if (property != null)
-                editor.ShaderProperty(property, property.displayName);
+                editor.ShaderProperty(property, Label(chinese, english));
         }
 
-        private static void DrawRampButton(MaterialEditor editor, MaterialProperty ramp, string label, string fileName, GUIStyle style)
+        private static void DrawPopup(MaterialEditor editor, MaterialProperty property, string label, string[] options)
+        {
+            bool previousMixed = EditorGUI.showMixedValue;
+            EditorGUI.showMixedValue = property.hasMixedValue;
+            EditorGUI.BeginChangeCheck();
+            int index = EditorGUILayout.Popup(label, Mathf.RoundToInt(property.floatValue), options);
+            bool changed = EditorGUI.EndChangeCheck();
+            EditorGUI.showMixedValue = previousMixed;
+            if (changed)
+            {
+                editor.RegisterPropertyChangeUndo(label);
+                property.floatValue = index;
+            }
+        }
+
+        private void DrawTextureRow(MaterialEditor editor, GUIContent label, MaterialProperty texture,
+            MaterialProperty extra, bool showTransform)
+        {
+            if (!showTransform)
+            {
+                editor.TexturePropertySingleLine(label, texture, extra);
+                return;
+            }
+
+            string state = StatePrefix + "Texture." + texture.name;
+            bool open = SessionState.GetBool(state, false);
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                editor.TexturePropertySingleLine(label, texture, extra);
+                var toggleLabel = new GUIContent("T", open
+                    ? Text("隐藏平铺与偏移", "Hide Tiling & Offset")
+                    : Text("显示平铺与偏移", "Show Tiling & Offset"));
+                bool previousChanged = GUI.changed;
+                bool next = GUILayout.Toggle(open, toggleLabel, EditorStyles.miniButton,
+                    GUILayout.Width(24f), GUILayout.Height(EditorGUIUtility.singleLineHeight));
+                GUI.changed = previousChanged;
+                if (next != open)
+                {
+                    open = next;
+                    SessionState.SetBool(state, open);
+                }
+            }
+            if (open)
+                editor.TextureScaleOffsetProperty(texture);
+        }
+
+        private void DrawRampButton(MaterialEditor editor, MaterialProperty ramp, string label, string fileName, GUIStyle style)
         {
             if (!GUILayout.Button(label, style))
                 return;
@@ -255,7 +337,7 @@ namespace HoShader.SkinStylizedURP.Editor
             if (texture == null)
                 return;
 
-            editor.RegisterPropertyChangeUndo("Apply " + label + " Shadow Ramp");
+            editor.RegisterPropertyChangeUndo(Text("应用" + label + "阴影渐变", "Apply " + label + " Shadow Ramp"));
             ramp.textureValue = texture;
             foreach (Material material in editor.targets)
                 SyncMaterial(material);
@@ -302,23 +384,62 @@ namespace HoShader.SkinStylizedURP.Editor
                 material.SetKeyword(keyword, enabled);
         }
 
-        private static void DrawSectionHeader(string label)
+        private void DrawInspectorHeader(MaterialEditor editor)
         {
-            Rect header = EditorGUILayout.GetControlRect(false, 24f);
-            Color background = EditorGUIUtility.isProSkin ? new Color(0.17f, 0.18f, 0.20f) : new Color(0.82f, 0.83f, 0.85f);
-            EditorGUI.DrawRect(header, background);
-            EditorGUI.DrawRect(new Rect(header.x, header.y, 4f, header.height), SectionAccent);
-            header.xMin += 12f;
-            EditorGUI.LabelField(header, label, EditorStyles.boldLabel);
-            EditorGUILayout.Space(3f);
+            EditorGUILayout.Space(2f);
+            Rect rect = GUILayoutUtility.GetRect(0f, 32f, GUILayout.ExpandWidth(true));
+            DrawHeaderBackground(rect, EditorGUIUtility.isProSkin
+                ? new Color(0.12f, 0.14f, 0.17f) : new Color(0.86f, 0.88f, 0.90f));
+
+            Rect englishButton = new Rect(rect.xMax - 35f, rect.y + 4f, 28f, 24f);
+            Rect chineseButton = new Rect(englishButton.x - 30f, englishButton.y, 28f, englishButton.height);
+            Rect title = new Rect(rect.x + 13f, rect.y, Mathf.Max(0f, chineseButton.x - rect.x - 18f), rect.height);
+            inspectorTitleStyle ??= new GUIStyle(EditorStyles.boldLabel)
+            {
+                alignment = TextAnchor.MiddleLeft, clipping = TextClipping.Clip, fontSize = 13
+            };
+            GUI.Label(title, Text("皮肤 · URP", "Skin · URP"), inspectorTitleStyle);
+
+            bool previousChanged = GUI.changed;
+            bool chinese = GUI.Toggle(chineseButton, !isEnglish, "中", EditorStyles.toolbarButton);
+            bool english = GUI.Toggle(englishButton, isEnglish, "EN", EditorStyles.toolbarButton);
+            GUI.changed = previousChanged;
+            bool nextEnglish = isEnglish ? !chinese : english;
+            if (nextEnglish != isEnglish)
+            {
+                isEnglish = nextEnglish;
+                EditorPrefs.SetBool(LanguagePreference, isEnglish);
+                editor.Repaint();
+            }
         }
 
-        private static bool DrawFoldout(ref bool open, string label)
+        private bool DrawSectionHeader(string id, bool defaultOpen, string chinese, string english)
         {
-            EditorGUILayout.Space();
-            open = EditorGUILayout.BeginFoldoutHeaderGroup(open, label);
-            EditorGUILayout.EndFoldoutHeaderGroup();
-            return open;
+            Rect rect = GUILayoutUtility.GetRect(0f, 28f, GUILayout.ExpandWidth(true));
+            DrawHeaderBackground(rect, EditorGUIUtility.isProSkin
+                ? new Color(0.17f, 0.18f, 0.20f) : new Color(0.82f, 0.83f, 0.85f));
+            sectionTitleStyle ??= new GUIStyle(EditorStyles.foldout)
+            {
+                alignment = TextAnchor.MiddleLeft, clipping = TextClipping.Clip, fontStyle = FontStyle.Bold
+            };
+
+            string state = StatePrefix + "Section." + id;
+            bool open = SessionState.GetBool(state, defaultOpen);
+            Rect toggle = new Rect(rect.x + 12f, rect.y, Mathf.Max(0f, rect.width - 18f), rect.height);
+            bool previousChanged = GUI.changed;
+            bool next = EditorGUI.Foldout(toggle, open, Text(chinese, english), true, sectionTitleStyle);
+            GUI.changed = previousChanged;
+            if (next != open)
+                SessionState.SetBool(state, next);
+            if (next)
+                EditorGUILayout.Space(5f);
+            return next;
+        }
+
+        private static void DrawHeaderBackground(Rect rect, Color background)
+        {
+            EditorGUI.DrawRect(rect, background);
+            EditorGUI.DrawRect(new Rect(rect.x, rect.y, 4f, rect.height), SectionAccent);
         }
     }
 }
