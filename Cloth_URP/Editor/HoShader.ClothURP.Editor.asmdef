@@ -1,0 +1,7 @@
+{
+  "name": "HoShader.ClothURP.Editor",
+  "rootNamespace": "HoShader.ClothURP.Editor",
+  "references": [],
+  "includePlatforms": ["Editor"],
+  "autoReferenced": true
+}

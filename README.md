@@ -8,6 +8,7 @@
 - **[Effect BIRP](Effect_BIRP/README.md) / [Effect URP](Effect_URP/README.md)**：五层投射与混合、三段光影、MatCap、边缘光和模板描边；两版材质属性兼容。
 - **[Environment URP](Environment_URP/README.md)** 提供环境表面与天空材质，支持逐灯阴影、网格描边、烘焙光照与 Ho 渲染接入。
 - **[Hair URP](Hair_URP/README.md)** 提供不透明、裁切和半透明头发材质，包含双瓣发丝高光、阴影 Ramp、前发描边和 Ho 渲染集成。
+- **[Cloth URP](Cloth_URP/README.md)** 提供服装与布料的常驻 PBR、逐灯 GGX／丝向高光、Tension、像素描边，以及透明与 Ho 数据通道；独立包首版已完成隔离验证。
 - **[Skin URP](Skin_URP/README.md)** 提供风格化不透明皮肤、脸部 SDF、阴影 Ramp、单瓣高光及 Ho 渲染接入。
 - **[Skin URP Commercial](Skin_URP_Commercial/README.md)（开发中）**：两级 LUT 皮肤响应、阴影 / AO 输入、双瓣高光与环境反射，附曲线编辑、预设和对照场景。
 - **[Fur URP](Fur_URP/README.md)（开发中）**：程序化短绒毛、贴图与形态控制、材质面板、Bounds 扩展及对照场景。

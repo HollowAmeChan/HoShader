@@ -1,0 +1,35 @@
+{
+  "date": "2026-11-26",
+  "sources": [
+    {
+      "source": "D:\\Unity_Fork\\lilToon-URP-Extensions\\Runtime\\ShadowCast\\Shaders\\HoShadowCastSampling.hlsl",
+      "sourceSha256": "f44773f9c329eca3096022a1529828da3e89b1cca5ff17354d8a59f057e5195d",
+      "destination": "Runtime/Shaders/HoShadowReceiver/HoShadowCastSampling.hlsl",
+      "adaptations": "Local includes; guarded attenuation minima; omitted capacity pragma because Cloth uses a fixed High receiver ceiling for all producer tiers (array ABI is tier independent)."
+    },
+    {
+      "source": "D:\\Unity_Fork\\lilToon-URP-Extensions\\Runtime\\ShadowCast\\Shaders\\HoShadowCastShaderContract.hlsl",
+      "sourceSha256": "ba626cffa0a823d129e61b30626aa1b704e40e7c2ebc3048765961d00c9657b7",
+      "destination": "Runtime/Shaders/HoShadowReceiver/HoShadowCastShaderContract.hlsl",
+      "adaptations": "Local include paths; guarded per-material minimum attenuation defines only."
+    },
+    {
+      "source": "D:\\Unity_Fork\\lilToon-URP-Extensions\\Runtime\\CharacterShadow\\Shaders\\HoCharacterShadowSampling.hlsl",
+      "sourceSha256": "c9ca2cce1f4a7f4229115cb2c4bd24d7ab80033a9867f0f0b03ec3b104493cc2",
+      "destination": "Runtime/Shaders/HoShadowReceiver/HoCharacterShadowSampling.hlsl",
+      "adaptations": "Local include paths; guarded per-material minimum attenuation defines only."
+    },
+    {
+      "source": "D:\\Unity_Fork\\lilToon-URP-Extensions\\Runtime\\ObjectBuffer\\Shaders\\HoRendererIdentity.hlsl",
+      "sourceSha256": "96874a549ea0cd4282f72bd1e4db615310ec3b2fb0479b383620237bfa4eaf2a",
+      "destination": "Runtime/Shaders/HoShadowReceiver/HoRendererIdentity.hlsl",
+      "adaptations": "Local include paths; guarded per-material minimum attenuation defines only."
+    },
+    {
+      "source": "D:\\Unity_Fork\\lilToon-URP-Extensions\\Runtime\\RTShadow\\Shaders\\HoRTShadowSampling.hlsl",
+      "sourceSha256": "a8f7aea04d89b28c7a1d388ff75f8a3c9488b6ef86c233564768e3d5a4e319eb",
+      "destination": "Runtime/Shaders/HoShadowReceiver/HoRTShadowSampling.hlsl",
+      "adaptations": "Local include paths; guarded per-material minimum attenuation defines only."
+    }
+  ]
+}

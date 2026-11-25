@@ -5,7 +5,7 @@
 ## 当前阶段
 
 1. **联合 UPM 规范与现状审计：已完成。** 冻结共享边界、参数语义、UI 顺序、Ho 通道及迁移条件。
-2. Cloth_URP：按联合契约独立实现专用布料包及隔离验证，不增加共享 UI UPM。
+2. **Cloth_URP：已完成首版。** 独立布料包、描边／Tension／Ho 接口及隔离代表验证已落地；结果与限制见包内 `Documentation~/Validation.md`。
 3. 现有包对齐：按契约统一 UI／语义／排序，各包独立实现；逐项检查相同模块与 Ho 接收合同，升级发布包。
 4. BREAK_URP 迁移：逐 Renderer／材质槽分类，生成映射和预览，分批迁移。
 5. lilToon 材质包退役：移除活动依赖、完成无 lilToon 安装验证后，从工程卸载。
@@ -22,7 +22,7 @@
 
 ## 基线事实
 
-- HoShader 是一个 Git 仓库，Hair_URP、Skin_URP、Environment_URP 等是其中的独立 UPM 包目录。Cloth_URP 当前尚未创建，不再嵌套另一个 Git 仓库。
+- HoShader 是一个 Git 仓库，Hair_URP、Skin_URP、Cloth_URP、Environment_URP 等是其中的独立 UPM 包目录，不嵌套另一个 Git 仓库。
 - 当前 Unity 为 6000.3.15f1、HoURP 为 17.3。公共依赖按此版本线验收。
 - Hair、Skin、Environment 已参考 Effect 对齐中英界面，但控件和词条仍有多份实现。
 - BREAK_URP 安装的是商业 Skin 包 `com.hoshader.skin-urp`，不是新 Skin 的 `com.hoshader.skin-urp-stylized`；Hair 尚未出现在工程直接依赖中。

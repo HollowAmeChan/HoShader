@@ -138,3 +138,8 @@ __pycache__/
 !HoZmdTextureResearch/Documentation~/
 !HoZmdTextureResearch/Tools~/
 !HoZmdTextureResearch/Samples~/
+
+# Cloth package contract documentation and reproducible isolated checks.
+!Cloth_URP/Documentation~/
+!Cloth_URP/Tests~/
+!Cloth_URP/Tools~/

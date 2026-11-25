@@ -1,0 +1,13 @@
+{
+  "name": "com.hoshader.cloth-urp",
+  "version": "0.1.0",
+  "displayName": "HoShader Cloth URP",
+  "description": "Specialized character cloth, silk and clothing accessory materials for Unity URP and Ho rendering.",
+  "unity": "6000.3",
+  "license": "Refer to LICENSE.md",
+  "author": { "name": "Hollow" },
+  "keywords": ["shader", "cloth", "silk", "npr", "urp"],
+  "dependencies": {
+    "com.unity.render-pipelines.universal": "17.3.0"
+  }
+}
