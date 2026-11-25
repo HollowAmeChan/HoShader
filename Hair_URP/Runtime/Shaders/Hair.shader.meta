@@ -1,0 +1,10 @@
+fileFormatVersion: 2
+guid: ed7fb4d0beaf435398e43cb86c61cef5
+ShaderImporter:
+  externalObjects: {}
+  defaultTextures:
+  - _ShadowRamp: {fileID: 2800000, guid: a32f2e8dadb940e9bbc37fd8353d6bec, type: 3}
+  nonModifiableTextures: []
+  userData:
+  assetBundleName:
+  assetBundleVariant:

@@ -1,0 +1,7 @@
+{
+  "name": "HoShader.HairURP.Editor",
+  "rootNamespace": "HoShader.HairURP.Editor",
+  "includePlatforms": ["Editor"],
+  "references": [],
+  "autoReferenced": true
+}

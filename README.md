@@ -6,6 +6,7 @@
 
 - **[Gem BIRP](Gem_BIRP/README.md)**：Built-in 管线宝石材质，提供 Composite / Transparent 两种 Shader，支持折射、色散火彩、内部裂痕、杂质、厚度与视差。
 - **[Effect BIRP](Effect_BIRP/README.md) / [Effect URP](Effect_URP/README.md)**：五层投射与混合、三段光影、MatCap、边缘光和模板描边；两版材质属性兼容。
+- **[Hair URP](Hair_URP/README.md)** 提供不透明、裁切和半透明头发材质，包含双瓣发丝高光、阴影 Ramp、前发描边和 Ho 渲染集成。
 - **[Skin URP](Skin_URP_Commercial/README.md)（开发中）**：两级 LUT 皮肤响应、阴影 / AO 输入、双瓣高光与环境反射，附曲线编辑、预设和对照场景。
 - **[Fur URP](Fur_URP/README.md)（开发中）**：程序化短绒毛、贴图与形态控制、材质面板、Bounds 扩展及对照场景。
 - **[ZMD URP](ZMD_URP/README.md)**：终末地角色材质与配套渲染能力；贴图合同和技术状态见 [文档导航](ZMD_URP/Documentation~/README.md)。

@@ -13,6 +13,11 @@
 `Tests~/Archive~/ZmdProjects-20261119.zip`，清理范围和校验回执在
 `Tests~/Maintenance/2026-11-19/`；这些本地路径均不随 UPM 发布。
 
+## 独立 URP 头发材质研究
+
+- [Hair URP 开发基线](../Hair_URP/README.md) · [执行与验收](../Hair_URP/Documentation~/ExecutionPlan.md) · [实施方案](../Hair_URP/Documentation~/ImplementationPlan.md)
+- [研究边界与终末地 Rim 线索](hair-urp/01-研究边界与终末地Rim线索.md) · [前发与刘海描边](../Hair_URP/Documentation~/FringeOutline.md)
+
 ## 独立 URP 绒毛与动物体毛
 
 研究日期：2026-10-04。`Fur_URP` 已实现绒毛基础原型；通用毛发三模式与资产驱动类别仍在规划中。

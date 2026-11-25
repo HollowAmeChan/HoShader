@@ -1,0 +1,15 @@
+{
+  "name": "com.hoshader.hair-urp",
+  "version": "0.1.0",
+  "displayName": "HoShader Hair URP",
+  "description": "Standalone stylized hair material for Unity URP. / 面向 Unity URP 与 Ho 渲染体系的独立风格化头发材质。",
+  "unity": "6000.3",
+  "license": "Refer to LICENSE.md",
+  "author": {
+    "name": "Hollow"
+  },
+  "keywords": ["shader", "hair", "npr", "urp"],
+  "dependencies": {
+    "com.unity.render-pipelines.universal": "17.3.0"
+  }
+}
