@@ -170,6 +170,12 @@ namespace HoShader.ZMDURP.Editor
             { "_SceneDepthClipThreshold", new[] { "深度裁剪阈值", "Depth clip threshold" } },
             { "_EnableVFXColorAdjustment", new[] { "VFX 调色", "VFX color adjustment" } },
             { "_ColorAdjustmentColorBlend", new[] { "调色混合色", "Adjustment blend color" } },
+            { "_ColorAdjustmentBrightness", new[] { "调色亮度", "Adjustment brightness" } },
+            { "_ColorAdjustmentSaturation", new[] { "调色饱和度", "Adjustment saturation" } },
+            { "_ColorAdjustmentContrast", new[] { "调色对比度", "Adjustment contrast" } },
+            { "_ColorAdjustmentRimWidth", new[] { "调色边缘宽度", "Adjustment rim width" } },
+            { "_ColorAdjustmentRimIntensity", new[] { "调色边缘强度", "Adjustment rim intensity" } },
+            { "_ColorAdjustmentRimColor", new[] { "调色边缘颜色", "Adjustment rim color" } },
         };
 
         public override void OnGUI(MaterialEditor materialEditor, MaterialProperty[] materialProperties)
@@ -361,6 +367,17 @@ namespace HoShader.ZMDURP.Editor
                 Property("_VFXFresnelColor"); Property("_VFXFresnelBias"); Property("_VFXFresnelFlip"); Property("_VFXFresnelPower");
                 Property("_VFXFresnelAffectOpacity"); Property("_VFXFresnelUseNormalMap");
             });
+            if (!IsOnlyType(5)) Section(19, "材质末端调色", "Final Material Color", false, () =>
+            {
+                Property("_EnableVFXColorAdjustment");
+                using (new EditorGUI.DisabledScope(!Enabled("_EnableVFXColorAdjustment")))
+                {
+                    Property("_ColorAdjustmentBrightness"); Property("_ColorAdjustmentSaturation"); Property("_ColorAdjustmentContrast");
+                    Property("_ColorAdjustmentColorBlend"); Property("_ColorAdjustmentRimColor");
+                    Property("_ColorAdjustmentRimWidth"); Property("_ColorAdjustmentRimIntensity");
+                }
+            }, T("光照完成后、曝光前的原生调色与边缘加色。混合色 Alpha 为零仍保留边缘加色；不改变表面透明度。",
+                "Source color adjustment and rim addition after lighting, before exposure. Zero blend alpha retains the rim; surface opacity is unchanged."));
         }
 
         private void DrawPipelinePage()

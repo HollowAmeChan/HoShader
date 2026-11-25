@@ -253,3 +253,17 @@ Rim tint精度：`ArdeliaFurSource/RimTint` 的234原token GPU job、234 Runtime
 仅将源mode1与单位RS权重保存到现有Cloth03资产；`material-deployment-audit.json` 严格确认377材质仅这件的mode缺省→1、weight.35→1，其余目标字节、376材质、3场景与5206meta不变，主场景SHA仍2da0e8af…2d306b5e。未保存场景或全材质重序列化。保存重开后输入检查复现同样计数，秋栗2机位8render与艾尔黛拉2机位16render回归通过。T05补充查询／F0用途，并登记该Linear RGBA32源对象；29槽／27同帧输入／178资源静态检查通过。完整角色表现与毛壳总目标继续保持partial。
 
 本轮唯一诊断shader及meta已从Assets移至 `RossiSpecRamp/DiagnosticShaderArchive`，源文件留Tests~。`material-deployment-final-clean-audit.json` 以显式 `--allow-archived-probe` 仅接受该具名meta移位，并验证归档shader／meta原SHA；其余5205个meta、377材质的非授权内容及3场景仍逐byte一致。复跑核心检查需先将归档的shader及meta按原名暂存回Assets/Editor；C# helper通过Pipeline从Tests~执行，不长期留在Assets。
+
+## 莱万汀最终材质调色（SURF-022，2026-11-25）
+
+`LaevatainVfxColorAdjustment/source-audit.json` 以三捕获实际Cloth03 draw97／88／98的10,698个indices、原VS／PS pair及真实CB6窗口确认 `_EnableVFXColorAdjustment=1`。原PS `168c2bd7f2a0ccdb` 对应native675／ref117；row3／4／8／9提供BSC、width／intensity、blend及线性rim色。此尾核消费全部punctual之后、exposure之前的完整RGB与signed NoV，独立于Overlay blend／alpha分支；捕获BlendAlpha0不关闭rim。尾核不新增纹理slot，原有表面贴图与注册表不变。source审计内的production hashes保留修复前缺口快照，当前实现由生产报告另行锁定；源窗口与详细顺序见[表面档案](../../ZMD_URP/Documentation~/TechnicalAudit/01-SurfaceMaterials.md)。
+
+`NativeOracle/result-audit.json` 的44job与 `production-gpu.json` 的44次实际生产函数绘制，在同一D3D11 adapter上RGB逐float32 bits完全相同，生产alpha1独立逐位相同。原2254–2276的23条指令共756字节SHEX连续保留（含gate／endif及20条内核），无CPU颜色期望；wrapper／签名／MOV输入输出已改。case覆盖enable .5前后、BlendAlpha0／1、BSC、signed NoV、width阈值及0／1、intensity与源线性色。比较保留全部raw bits且未过滤非有限值；本批包括width0的实际RGB均finite，不据此声称不同NaN／Inf类型已被测试。
+
+`importer-checks.json` 另通过真实Laevatain专用 `ApplyMaterial` 的4个不保存clone控制。限定源RimColor从不可变作者值执行一次 `Color.linear`，传到目标HDR后对三捕获CB的实际最大误差0；同源重入不二次转换、disabled开关、非匹配第二材质不转换均通过。原内存材质与scope磁盘字节不变；generic Importer本轮未新增Laevatain转换。此报告仅验Importer传递，无GPU绘制，不升级为保存材质或Forward验收。
+
+`scene-gpu.json` 在实际Laevatain Cloth03 Forward的两个当前机位共14render通过。临时源参数下，BlendAlpha0的rim对照分别改变26,583／32,961个HDR像素，最大RGB差.4124756／.395751953；所有alpha差0，repeat、enable0忽略非零rim的控制及完整恢复均差0。原scene／material磁盘SHA相同；`transient-source-view0/1.png` 与 `transient-rim-off-view0/1.png` 已独立查看。
+
+`material-deployment.json` 已通过：在原Cloth03文本定点插入五项scalar及一行线性RimColor，再同步ImportAsset，不调用SaveAssets／SaveScene。377材质／3场景／5206meta严格diff仅这一个材质改变；删除六行即逐byte恢复原文，原enable／blend及其它字段不变。材质8055→8328字节，SHA be39f09f…fd1ec→ `e1785b5cedf27decf7d685b919dfd9f826d1fc7dfb0ce819af423254463703b4`，其它scope文件集合与字节全同。
+
+`scene-saved-reopen-gpu.json` 的savedMaterial=true，磁盘重开后不注入基线，逐位读取六项scalar及颜色RGBA，再14render得到相同26,583／32,961个HDR像素贡献与最大差；alpha、repeat、disabled及完整恢复仍差0。材质SHA e1785b5c…63703b4与scene SHA `050e73da97fc5acc710fa7e77da9a2cc671235f4de4de58cc698e2815f160be4` 前后不变。保存部署与只读重开已通过；selected-source函数与当前Forward贡献不提升原蒙皮／相机／上游光照、完整原PS或同帧图像资格，SURF-022及整体仍为partial。

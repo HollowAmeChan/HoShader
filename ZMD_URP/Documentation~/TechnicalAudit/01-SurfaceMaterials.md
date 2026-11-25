@@ -62,6 +62,20 @@ T25 消费遮罩 R。10 月变体将 RS 限定在涂层瓣，并把 CP16.xy 用�
 
 独立 D3D11 验证：`Tests~/ZMD_URP/Tools/verify_silk_kernel.py` 对照固定身份的 exact-symbol 原 PS 表达式切片，覆盖 1024 组厚度/干湿/高级遮罩/粗糙度/切线符号与 NDF 等值分支，共 16,384 个 float；最大绝对差 `1.1920929e−7`。这是自行编译的受控 compute 切片比较，并非原始完整 PS 字节码或 Unity caller 验收。原始数据及详细运行结果留在本机 `D:/ZMD_unpack/work/seraph_20261116/silk-kernel-v2/report.json`，不随包分发。
 
+## 最终材质调色（SURF-022）
+
+莱万汀 `M_actor_laevat_cloth_03` 的三捕获实际Forward draw97／88／98均绘制原Cloth03的10,698个indices，PS `168c2bd7f2a0ccdb` 精确链接 `HGRP/CharacterNPR` native675／ref117，原DXBC SHA256为 `135b25965ed786752775596a86f4069f58942eae340be4d143d291eea9429680`。PS CB6实际绑定firstConstant227472／32 constants，即物理pool byte3,639,552的512字节窗口；三帧窗口SHA均为 `115af0699656f84d89d6921ad47e953e77db1d37016678011d1b37511002c3ea`。row3=(enable,brightness,saturation,contrast)=(1,1,1,1)，row4.xy=(width,intensity)=(.7649999857,2.49000001)，row8为白色／alpha0，row9为线性红rim。源开关实际启用，不能由BlendAlpha0判为无贡献；Emission非零存储值对应的独立发光关键词仍关闭。
+
+`EndfieldVfxColorAdjustment.hlsl` 在全部punctual光累加后、exposure之前消费完整RGB与signed `dot(view,shadingNormal)`；按原顺序执行饱和度、对比度、亮度、颜色替换，再加rim。enable严格大于.5才入分支；BlendAlpha只控制颜色替换，不控制rim。原2254–2276含gate／endif共23条指令，内核2256–2275共20条，保留原DP3／ADD／MUL／6条MAD／DIV顺序，仅NoV与rim插值因子saturate，不额外钳制RGB、width或intensity。这是材质最终光照尾部，与 `EndfieldOverlayCore.hlsl` 原有独立blend／alpha分支及CP／NPR Rim tint分别认证。该核无纹理指令，无新增slot或注册表条目。
+
+捕获rim RGB为 `(.1953312904,.01820767857,.01820767857)`，对应作者色 `(.4792453,.14377354,.14377354)`。本轮Laevatain专用 `EndfieldLaevatainFormalImport.ApplyMaterial` 仅对选中 `M_actor_laevat_cloth_03 / HGRP/CharacterNPR / _ColorAdjustmentRimColor`，在Linear项目从不可变作者值执行一次 `Color.linear` 后赋给目标HDR属性，保留alpha；其它字段／材质及Overlay颜色合同不据此改变。`importer-checks.json` 的4个真实入口clone检查通过，作者色转换对三份捕获CB的实际最大误差0；同源重入不二次linear、禁用开关及另一真实材质身份均通过，原内存材质与scope磁盘字节不变。该项是Importer传递检查，无GPU绘制或保存；generic Importer本轮无新增Laevatain转换。`source-audit.json` 的production hashes冻结修复前缺口快照，不充当当前生产hash。
+
+`LaevatainVfxColorAdjustment/NativeOracle/result-audit.json` 的44个原token GPU job与 `production-gpu.json` 的44次生产纯函数绘制，RGB逐float32 bits相同；生产alpha=1另独立逐位核对，原oracle的A只是r13.w观察值。wrapper／签名／MOV切点已改，RGB／signedNoV是控制输入，不是完整原PS或原像素重放。禁用与.5阈值、BlendAlpha0／1、BSC、NoV／width阈值、width0／1及intensity等均覆盖；未过滤非有限值，但这44组的实际输出全为finite，不宣称已验证其它非有限类别。
+
+临时捕获参数的实际Forward两机位14render已通过：BlendAlpha0下rim分别改变26,583／32,961个HDR像素，最大差.4124756／.395751953，alpha差0；repeat、enable0对照和完整恢复差0，scene／material磁盘SHA不变。`material-deployment.json` 随后通过定点文本插入五项scalar与一行RimColor、同步ImportAsset完成部署，不调用SaveAssets／SaveScene；377材质、3场景及5206meta范围内仅Cloth03改变，原enable／blend及其它字节保留。该材质8055→8328字节，SHA be39f09f…fd1ec→e1785b5c…63703b4。
+
+`scene-saved-reopen-gpu.json` 已从磁盘重开，再两机位14render通过；六项scalar与颜色RGBA逐位读取保存值，不注入基线。rim贡献与上述计数、最大差相同，alpha及repeat／enable0控制／完整恢复仍差0；材质SHA e1785b5c…63703b4与scene SHA050e73da…160be4前后相同。保存部署及当前Forward贡献已限定通过；原变形、相机、上游光照、原纹理采样与整帧仍未闭合，SURF-022及整体保持partial。
+
 ## Face（SURF-030、031）
 
 Face 固定使用恢复的皮肤公式与原生 wrapped SDF；GooAngle 等历史解法及其选择参数已删除。SDF 从动画头部 frame 计算投影/左右镜像，保留 camera/light wrap、平均 RG 阈值和 CMM.G 与几何 NoL 的混合。不能用 SDF 来消除真实头发/面罩遮挡。

@@ -482,7 +482,7 @@ namespace HoShader.ZMD.Viewer.Editor
             {
                 if (!source.colors.TryGetValue(sourceName, out Color value) || !target.HasProperty(destination)) return;
                 consumedColors.Add(sourceName);
-                target.SetColor(destination, value);
+                target.SetColor(destination, SourceColorForTarget(source, sourceName, value));
                 mappedProperties.Add(source.name + ":" + sourceName + " -> " + destination);
             }
 
@@ -503,6 +503,7 @@ namespace HoShader.ZMD.Viewer.Editor
             MapColor("_OutlineColor", "_OutlineColor");
             MapColor("_AnisotropyColor2", "_AnisotropyColor2");
             MapColor("_ColorAdjustmentColorBlend", "_ColorAdjustmentColorBlend");
+            MapColor("_ColorAdjustmentRimColor", "_ColorAdjustmentRimColor");
             bool clothEffect = type == 1 && source.keywords.Contains("_CHARACTER_VFX_SPECIAL");
             if (clothEffect)
             {
@@ -607,6 +608,11 @@ namespace HoShader.ZMD.Viewer.Editor
             MapFloat("_EnableSceneDepthClip", "_EnableSceneDepthClip");
             MapFloat("_SceneDepthClipThreshold", "_SceneDepthClipThreshold");
             MapFloat("_EnableVFXColorAdjustment", "_EnableVFXColorAdjustment");
+            MapFloat("_ColorAdjustmentBrightness", "_ColorAdjustmentBrightness");
+            MapFloat("_ColorAdjustmentSaturation", "_ColorAdjustmentSaturation");
+            MapFloat("_ColorAdjustmentContrast", "_ColorAdjustmentContrast");
+            MapFloat("_ColorAdjustmentRimWidth", "_ColorAdjustmentRimWidth");
+            MapFloat("_ColorAdjustmentRimIntensity", "_ColorAdjustmentRimIntensity");
             MapFloat("_ShadowAngleRange", "_ShadowAngleRange");
             MapFloat("_ShadowOverIris", "_OverlayStencilRef");
             MapFloat("_Cull", "_Cull");
@@ -891,6 +897,22 @@ namespace HoShader.ZMD.Viewer.Editor
                     enabled => enabled ? SourceFloatValue(source, "_EmissionBrightness", 1) : 0);
                 VerifyFloat(source, target, "_EnableOutline", "_OutlineStrength", value => value, materialFailures);
                 VerifyFloat(source, target, "_UseLineMap", "_UseLineMap", value => value, materialFailures);
+                foreach (string property in new[] { "_EnableVFXColorAdjustment", "_ColorAdjustmentBrightness",
+                    "_ColorAdjustmentSaturation", "_ColorAdjustmentContrast", "_ColorAdjustmentRimWidth", "_ColorAdjustmentRimIntensity" })
+                {
+                    if (!source.floats.ContainsKey(property)) continue;
+                    if (!target.HasProperty(property)) materialFailures.Add(property + " target property is missing");
+                    if (!audit.mappedProperties.Any(value => value.StartsWith(source.name + ":" + property + " -> " + property + "=", StringComparison.Ordinal)))
+                        materialFailures.Add(property + " source scalar was not consumed");
+                    VerifyFloat(source, target, property, property, value => value, materialFailures);
+                }
+                if (source.colors.ContainsKey("_ColorAdjustmentRimColor"))
+                {
+                    if (!target.HasProperty("_ColorAdjustmentRimColor")) materialFailures.Add("_ColorAdjustmentRimColor target property is missing");
+                    if (!audit.mappedProperties.Contains(source.name + ":_ColorAdjustmentRimColor -> _ColorAdjustmentRimColor"))
+                        materialFailures.Add("_ColorAdjustmentRimColor source color was not consumed");
+                    VerifyColor(source, target, "_ColorAdjustmentRimColor", "_ColorAdjustmentRimColor", materialFailures);
+                }
                 if (type == 3 && target.HasProperty("_AnisotropyIntensity"))
                 {
                     float expectedIntensity = SourceFloatValue(source, "_Anisotropy", 1)
@@ -967,9 +989,22 @@ namespace HoShader.ZMD.Viewer.Editor
             string destination, List<string> failures)
         {
             if (!source.colors.TryGetValue(sourceName, out Color expected) || !target.HasProperty(destination)) return;
+            expected = SourceColorForTarget(source, sourceName, expected);
             Color actual = target.GetColor(destination);
             if (Vector4.Distance(expected, actual) > 0.00001f)
                 failures.Add(sourceName + " -> " + destination + " color differs");
+        }
+
+        static Color SourceColorForTarget(SourceMaterialData source, string property, Color authored)
+        {
+            // Cloth03's three physical CB6 windows prove ordinary source Color
+            // transport. Our RimColor property is HDR, so convert immutable
+            // author values once; the existing Overlay blend stays unchanged.
+            if (QualitySettings.activeColorSpace == ColorSpace.Linear
+                && source.name == "M_actor_laevat_cloth_03" && source.renderType == "HGRP/CharacterNPR"
+                && property == "_ColorAdjustmentRimColor")
+                return authored.linear;
+            return authored;
         }
 
         static void VerifyEyeBaseColor(SourceMaterialData source, Material target, List<string> failures)

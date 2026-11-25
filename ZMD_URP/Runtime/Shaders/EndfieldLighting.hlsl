@@ -4,6 +4,7 @@
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 #include "EndfieldEye.hlsl"
 #include "EndfieldNativeMainComposition.hlsl"
+#include "EndfieldVfxColorAdjustment.hlsl"
 half EndfieldPow5(half x) { half x2=x*x; return x2*x2*x; }
 #include "EndfieldShadowLut.hlsl"
 struct EndfieldSurface
@@ -581,6 +582,12 @@ half4 EndfieldFragment(EndfieldVaryings input, FRONT_FACE_TYPE facing : FRONT_FA
         }
     }
     if (nativeIllumination) color = EndfieldApplyBoundPunctual(nativePunctual,input.positionWS,color);
+    // Selected source tail2254..2276 follows every light/IBL/emission term.
+    // Overlay has its own factor/alpha composition in EndfieldOverlayCore.
+    if(_MaterialType<4.5h)
+        color=EndfieldVfxColorAdjustment(color,dot(s.view,s.normal),
+            float4(_EnableVFXColorAdjustment,_ColorAdjustmentBrightness,_ColorAdjustmentSaturation,_ColorAdjustmentContrast),
+            float2(_ColorAdjustmentRimWidth,_ColorAdjustmentRimIntensity),_ColorAdjustmentColorBlend,_ColorAdjustmentRimColor.rgb);
     if (_DebugMode > 0.5h && _DebugMode < 1.5h) return half4(s.albedo,1);
     if (_DebugMode > 1.5h && _DebugMode < 2.5h) return half4(s.normal*0.5h+0.5h,1);
     if (_DebugMode > 2.5h && _DebugMode < 3.5h) return half4(packed.rgb,1);

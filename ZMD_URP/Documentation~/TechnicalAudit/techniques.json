@@ -62,6 +62,20 @@
       "nextValidation": "Run native kernel comparisons, production caller, saved material keyword/linear color and Seraph multi-pose image regression."
     },
     {
+      "id": "SURF-022", "category": "material-final-color", "name": "Final material color adjustment",
+      "status": "partial",
+      "production": ["ZMD_URP/Runtime/Shaders/EndfieldVfxColorAdjustment.hlsl", "ZMD_URP/Runtime/Shaders/EndfieldLighting.hlsl", "ZMD_viewer/Editor/EndfieldLaevatainFormalImport.cs"],
+      "evidenceDocs": ["ZMD_URP/Documentation~/TechnicalAudit/01-SurfaceMaterials.md", "ZMD_viewer/Documentation~/Validation.md"],
+      "boundaries": [
+        "Selected Laevatain Cloth03 only: three actual draws97/88/98 share original PS168c2bd7f2a0ccdb native675/ref117 and the512-byte physical CB6 window at3639552 (firstConstant227472/count32). Enabled material final-color tail is independent of Overlay blend/alpha and CP/NPR Rim tint; captured blend alpha0 does not disable rim.",
+        "Original2254..2276 retains23 adjacent instructions/756 SHEX bytes, including the20-instruction core, after all punctual lighting and before exposure. Controlled pre-exposure RGB/signedNoV and modified signatures/wrapper/MOVs do not establish unchanged wholePS, source pixels or frame parity. No extra RGB/width/intensity clamp or width epsilon is introduced.",
+        "Legacy Laevatain ApplyMaterial RimColor author.linear conversion to target HDR is limited to the verified M_actor_laevat_cloth_03/HGRP/CharacterNPR field in Linear projects, preserving alpha. Four live non-saving clone controls pass with actual max source-CB error0, immutable reapply, disabled switch and another material identity; no generic-importer conversion was added. Other source colors and Overlay retain their own contracts. This texture-free tail adds no slots or registry changes. Source-audit production hashes retain the pre-gap snapshot.",
+        "44 native and44 production draws match every RGB float32 bit; production alpha1 is separately exact. Full bits are retained without nonfinite filtering, but all observed outputs including width0 are finite; different nonfinite classes were not exercised. Transient and saved-reopen actual Forward each pass14render at two current views: rim26583/32961 HDR pixels, max.4124756/.395751953, alpha0 difference; repeats/enable0 controls/restores are exact. Saved baseline reads six scalar and color RGBA values bit-exactly without injection.",
+        "material-deployment.json passes a text-only five-scalar/one-RimColor-line insertion plus ImportAsset, without SaveAssets/SaveScene. Exactly one of377 materials changes (8055 to8328 bytes, SHA be39f09f...fd1ec to e1785b5c...63703b4); every other material, all3 scenes and5206 metas remain byte-identical. Saved-reopen scene/material SHA050e73da...160be4/e1785b5c...63703b4 are unchanged."
+      ],
+      "nextValidation": "Scoped material deployment and saved-input read-only rerun are complete. Preserve selected-source qualification and overall partial status; original deformation/camera/upstream lighting/source texture sampling and same-frame comparison remain open."
+    },
+    {
       "id": "SURF-030", "category": "face", "name": "NativeWrapped SDF and CMM",
       "status": "integrated-qualified",
       "production": ["ZMD_URP/Runtime/Shaders/EndfieldLighting.hlsl", "ZMD_URP/Runtime/Shaders/EndfieldSkin.hlsl"],

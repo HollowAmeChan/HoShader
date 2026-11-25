@@ -78,6 +78,9 @@ CBUFFER_START(UnityPerMaterial)
     float _OverlayNative, _UseGrayAsAlpha, _OverlayDisableDrawUnderHair;
     float _EnableSceneDepthClip, _SceneDepthClipThreshold, _EnableVFXColorAdjustment, _ShadowAngleRange;
     float4 _ColorAdjustmentColorBlend;
+    float _ColorAdjustmentBrightness, _ColorAdjustmentSaturation, _ColorAdjustmentContrast;
+    float _ColorAdjustmentRimWidth, _ColorAdjustmentRimIntensity;
+    float4 _ColorAdjustmentRimColor;
     half _SpecRampStrength;
     float _SpecRampIridescentMode;
     half _ClothRsStrength;

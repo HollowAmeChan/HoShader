@@ -127,8 +127,14 @@ Shader "HoShader/Endfield/URP/Character"
         [ToggleUI] _EnablePreDepthPass("Overlay PreDepth Pass", Float) = 0
         [ToggleUI] _EnableSceneDepthClip("Overlay Scene Depth Clip", Float) = 0
         _SceneDepthClipThreshold("Overlay Scene Depth Clip Threshold", Float) = 0.12
-        [ToggleUI] _EnableVFXColorAdjustment("Overlay VFX Color Adjustment", Float) = 0
-        [HDR] _ColorAdjustmentColorBlend("Overlay Color Adjustment Blend", Color) = (1,1,1,0)
+        [ToggleUI] _EnableVFXColorAdjustment("VFX Color Adjustment", Float) = 0
+        [HDR] _ColorAdjustmentColorBlend("Color Adjustment Blend", Color) = (1,1,1,0)
+        _ColorAdjustmentBrightness("Color Adjustment Brightness", Float) = 1
+        _ColorAdjustmentSaturation("Color Adjustment Saturation", Float) = 1
+        _ColorAdjustmentContrast("Color Adjustment Contrast", Float) = 1
+        _ColorAdjustmentRimWidth("Color Adjustment Rim Width", Float) = 0.5
+        _ColorAdjustmentRimIntensity("Color Adjustment Rim Intensity", Float) = 0
+        [HDR] _ColorAdjustmentRimColor("Color Adjustment Rim Color", Color) = (1,1,1,1)
         _ShadowAngleRange("Overlay View-X Light Offset", Float) = 0
         [Enum(Character,4,Iris,20)] _OverlayStencilRef("Overlay Stencil Reference", Float) = 4
         [HDR] _EyeMatcapColor("Eye Matcap RGBA Blend", Color) = (0,0,0,1)
