@@ -804,6 +804,15 @@ namespace HoShader.ZMD.Viewer.Editor
             if (specRampRequested && !specRamp) missingFeatureInputs.Add(source.name + ":_SPEC_RAMP_ON requires _SpecRampMap");
             MapFloat("_UseDiffRampMap", "_UseDiffRamp", diffRamp ? 1 : 0);
             MapFloat("_UseSpecRampMap", "_UseSpecRamp", specRamp ? 1 : 0);
+            if (type == 1) MapFloat("_SpecRampIridescentMode", "_SpecRampIridescentMode", SourceFloat("_SpecRampIridescentMode"));
+            if (type == 1 && specRamp)
+            {
+                // The original RS sample has unit weight. These target-only
+                // artistic controls must not attenuate a formal source import.
+                SetFloat(target, "_SpecRampStrength", 1);
+                SetFloat(target, "_ClothRsStrength", 1);
+                mappedProperties.Add(source.name + ":source RS RGB -> unit target ramp weights");
+            }
             if (type == 3)
             {
                 bool specNormalRequested = SourceFeature("_SPECULAR_NORMALMAP", "_UseSpecBumpMap");

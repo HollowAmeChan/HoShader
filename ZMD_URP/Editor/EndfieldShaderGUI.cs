@@ -64,6 +64,7 @@ namespace HoShader.ZMDURP.Editor
             { "_FaceLipStrength", new[] { "高光强度", "Highlight strength" } },
             { "_SpecRampMap", new[] { "高光色带", "Specular Ramp" } },
             { "_UseSpecRamp", new[] { "使用高光色带", "Use Specular Ramp" } },
+            { "_SpecRampIridescentMode", new[] { "RS 视角色彩", "RS View Color" } },
             { "_SpecularStrength", new[] { "高光强度", "Specular Strength" } },
             { "_ClothRsStrength", new[] { "服装 RS 强度", "Cloth RS Strength" } },
             { "_ClearCoat", new[] { "涂层", "Clear coat" } },
@@ -236,7 +237,11 @@ namespace HoShader.ZMDURP.Editor
                 if (IsType(1) || IsType(3))
                 {
                     Texture("_SpecRampMap", "_UseSpecRamp");
-                    if (Enabled("_UseSpecRamp")) Property("_SpecRampStrength");
+                    if (Enabled("_UseSpecRamp"))
+                    {
+                        Property("_SpecRampStrength");
+                        if (IsType(1)) Property("_SpecRampIridescentMode");
+                    }
                 }
             }, T("角色 CP 光照依赖发布组件、骨骼参考帧与同帧 Feature 输入，请通过 Game 相机预览。",
                 "Character CP lighting requires publishers, reference frames and current-frame Feature inputs. Preview through the Game camera."));
@@ -505,6 +510,7 @@ namespace HoShader.ZMDURP.Editor
                 case "_UseEmotionMap": return T("同步 _EMOTION_MAP 关键词；使用原 2×2 图集与索引。", "Synchronizes _EMOTION_MAP; uses the source 2×2 atlas and index.");
                 case "_UseNativeHighlight": return T("同步 _HIGHLIGHT_MAP；高光图消费完整 RGB 与参考坐标偏移。", "Synchronizes _HIGHLIGHT_MAP; the highlight consumes full RGB and reference-frame UV offset.");
                 case "_SilkStockings": return T("同步 _SILK_STOCKINGS。角色原材质的关键词是是否启用的依据。", "Synchronizes _SILK_STOCKINGS. The source material keyword determines enablement.");
+                case "_SpecRampIridescentMode": return T("原模式值：0 使用服装 NDF 查询；1 使用 N·V 的平方，并将 RS 色彩送入环境反射。仅在高光色带启用时生效；源值不额外钳制。", "Source mode: 0 queries the cloth NDF; 1 queries squared N·V and colors the environment reflection with RS. Requires Specular Ramp; the source scalar is not additionally clamped.");
                 case "_SilkStockingsColor": return T("RGB 为丝织物色；Alpha 与 Base.A 共同控制视角颜色覆盖，不是表面透明度。", "RGB is the silk tint. Alpha and Base.A control view-dependent color coverage, not surface transparency.");
                 case "_SilkStockingsSpecularValue": return T("对原服装半向量加 View×此值后归一化，仅影响丝光各向异性瓣。", "Normalize the cloth half-vector plus View times this value; affects only the anisotropic silk lobe.");
                 case "_FurDirMapEnable": return T("只缩放方向图 RG 的流向偏移。B 密度与顶点 A 长度始终参与，不会随此值关闭。", "Scales only direction-map RG flow. Density B and vertex length A remain active at zero.");

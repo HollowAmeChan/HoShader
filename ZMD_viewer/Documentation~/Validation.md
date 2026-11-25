@@ -233,3 +233,13 @@ python ZMD_URP/Tools~/texture_registry.py --check
 2026-11-25源Role74：`ArdeliaFurSource/RoleReceiver/kernel-original14-gpu.json` 的37项原核／元数据／模板结果和14项API负控通过。实际 `scene-gpu.json` 16render、保存重开 `scene-saved-reopen-gpu.json` 15render通过；owner258覆盖253,090像素，Role G非白65,953像素。原mapped normal／最终58深度分别有独立可见贡献，旧HairT／Spot／geometry路径逐字节或SHA不变；缺Role时Outline绘制及后续深度发布都被拒绝，与明确禁用HDR／alpha差0。独立保存审计884→885，只新增组件与十个owner字段，1112个材质／网格／模型／meta文件不变，scene SHA2da0e8af…2d306b5e。当前skin／view／atlas等适配边界与[技术档案](../../ZMD_URP/Documentation~/TechnicalAudit/01-SurfaceMaterials.md)一致，不是原帧精度验收。
 
 Rim tint精度：`ArdeliaFurSource/RimTint` 的234原token GPU job、234 Runtime核心draw与479真正Forward切点draw逐float32 bits相同；无CPU期望替代。另216明确分步负控产生138行差异，原生金属越界值与端点不同，证明无clamp资格。原场景两视角各16render的当前最终ARGBHalf差0，重复／无NPR3／恢复差0；不宣称肉眼变化或非零AutoRim贡献。干净保存与同步重导入后再次16render通过，377材质仅Hair01/Fur02的 `_NativeRimTintSource` flag0→1，其他字段／377meta及scene字节不变。详见[表面档案](../../ZMD_URP/Documentation~/TechnicalAudit/01-SurfaceMaterials.md)及 `saved-material-source-audit.json`；原GPU是修改wrapper的MAD切片，不是完整原PS。
+
+## 洛茜服装 RS 模式（2026-11-25）
+
+`RossiSpecRamp/NativeOracle/result-audit.json` 的64输入／192原token GPU job完成；128次Runtime Query／environment F0与原RGBA32F逐bits全同。`actual-forward-gpu.json` 的140draw通过，128个direct／environment切点逐bits一致，另4空间色带／4末端Clamp区域／4禁用RS控制通过，最大颜色误差0；末端区域检查不宣称原UV恰好等于1。通过Metal1／Reflectivity0与raw颜色注入，显式隔离另一个F0前缀的舍入。原GPU wrapper／signature／MOV已修改，不是完整原PS原样运行。`importer-checks.json` 的4个真实ApplyMaterial案例覆盖源mode1、关闭关键词、Hair隔离与连续mode1.3；加载RS的262144字节SHA匹配原payload。
+
+`scene-inputs-gpu.json` 与磁盘重开后的 `scene-inputs-saved-reopen-gpu.json` 各32render只验输入传递：实际查询UV变化4,450像素，黑白RS的F0响应5,130像素，重复／禁用与完整恢复差0。**这两个机位的原图F0和beauty模式变化仍为0，不是外观验收通过。** 初始非零外观门失败保留在 `scene-gpu.json`／`scene-beauty-initially-no-contribution.json`；平均法线机位的 `view-probe.json` 也未获得非零模式颜色，不据此推广为原相机或原光照已对齐。单独scalar／UV probe确认实际参数和查询有变化，故不能归因于代码未读模式。当前Rossi的NativeIllumination仍0，原生IBL仅在受控Forward切点验证，后续继续源相机／法线／原图采样区域与照明链联合检查。
+
+仅将源mode1与单位RS权重保存到现有Cloth03资产；`material-deployment-audit.json` 严格确认377材质仅这件的mode缺省→1、weight.35→1，其余目标字节、376材质、3场景与5206meta不变，主场景SHA仍2da0e8af…2d306b5e。未保存场景或全材质重序列化。保存重开后输入检查复现同样计数，秋栗2机位8render与艾尔黛拉2机位16render回归通过。T05补充查询／F0用途，并登记该Linear RGBA32源对象；29槽／27同帧输入／178资源静态检查通过。完整角色表现与毛壳总目标继续保持partial。
+
+本轮唯一诊断shader及meta已从Assets移至 `RossiSpecRamp/DiagnosticShaderArchive`，源文件留Tests~。`material-deployment-final-clean-audit.json` 以显式 `--allow-archived-probe` 仅接受该具名meta移位，并验证归档shader／meta原SHA；其余5205个meta、377材质的非授权内容及3场景仍逐byte一致。复跑核心检查需先将归档的shader及meta按原名暂存回Assets/Editor；C# helper通过Pipeline从Tests~执行，不长期留在Assets。

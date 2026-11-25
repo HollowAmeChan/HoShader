@@ -24,11 +24,15 @@
 
 ## Cloth（SURF-020）
 
-实现：`EndfieldLighting.hlsl`、`EndfieldEnvironment.hlsl`。P.R/G/B/A 分别为 metallic/reflectivity/shadow/smoothness，启用 P 时不额外乘 inactive no-map scalar。RS 是二维线性图：U=`D_raw*(alpha²+.0001)`，V=`(1-metallic)*(1-smoothness)`；保留原半向量、NDF/visibility 与 CP 控制。
+实现：`EndfieldLighting.hlsl`、`EndfieldEnvironment.hlsl`、`EndfieldSpecRamp.hlsl`。P.R/G/B/A 分别为 metallic/reflectivity/shadow/smoothness，启用 P 时不额外乘 inactive no-map scalar。RS 是二维线性图，基础U保留原 `mad(alpha,alpha,.0001)` → `1/x` → `D_raw/x` 两次DIV；不可只用代数等价的乘法。V=`roughness*(1-metallic)`，模式选择U为 `mad(mode,mad(NoV,NoV,-baseU),baseU)`。保留原半向量、NDF/visibility 与 CP 控制。
 
 女管理员四件服装的涂层均关闭。Cloth03 的 alpha test 由源关键词决定，Cloth04 发光使用原黄色 `(1,.8947368,0,1)` 和亮度 3。原 BC6H 反射独立使用 CP16 yaw、LOD 和 rational BRDF。
 
 证据：[WholeClothDxbcParityAudit](../Archive/2026-11/WholeClothDxbcParityAudit.md)、[WholeClothCubemapDxbcParityAudit](../Archive/2026-11/WholeClothCubemapDxbcParityAudit.md)、[Cloth01SurfaceGeometry](../Archive/2026-11/Cloth01SurfaceGeometry.md)、[EnvironmentNativeAudit](../Archive/2026-11/EnvironmentNativeAudit.md)。部分历史 PS fixture 只用 black cube；真实 cubemap 的保真/采样与完整反射图像须分别读证。
+
+洛茜 `M_actor_wulfa_cloth_03` 的RS模式由 `rossi_iridescent_source_audit.py` 精确核定：三捕获draw95／97／96的888个indices匹配原renderer，PS `1c713293230ca0d6` 对应native664／ref111；`_SPEC_RAMP_ON` 开启、CB6 byte16的mode1，t12为Linear RGBA32 256²／1mip。RGB同次样本供主光／点光的F0×RS，环境另保留 `mad(mode,mad(F0,RS,-F0),F0)` 两MAD；Alpha不用，mode／F0不额外钳制。原RS权重为1，导入时不保留旧目标艺术权重.35；unit权重直接使用样本，避免 `(RS−1)+1` 舍入。隐藏或关闭关键词的槽不据此强开；艾尔黛拉Cloth05的休眠mode1是明确负例。ClearCoat仍独立使用自己的RS坐标与F0。
+
+`RossiSpecRamp/NativeOracle` 的64输入／192原GPU job保留8条UV指令、独立direct F0及相邻环境F0链；签名、wrapper与MOV已改，绝非完整原PS。Runtime的128次函数绘制逐RGBA float32 bits相同。真正Forward另140draw通过：128次direct／environment切点逐bits相同，4个空间色带、4个实际Clamp区域与4个禁用RS控制；以Metal1／Reflectivity0和raw颜色注入隔离上游F0作者值与舍入，不冒称完整材质前缀已验。当前洛茜保存材质仍用URP灯光适配，native环境F0只在上述受控caller验通；原RS payload与目标Texture2D资产字节相同，不等于捕获中的GPU资源字节已经导出或原同帧图像一致。实际视角与后续持久化检查见验证记录。
 
 ### Clear Coat
 

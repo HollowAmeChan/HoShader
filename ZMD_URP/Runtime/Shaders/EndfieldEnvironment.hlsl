@@ -81,8 +81,9 @@ float3 EndfieldClothEnvironmentReflectance(
     float3 effectiveEnvironmentF0, EndfieldEnvironmentBrdf brdf)
 {
     // The source IBL F0 cut point is lerp(F0, F0*RS, SpecRampIridescentMode).
-    // All four selected materials currently publish mode=0. Direct-specular
-    // F0*RS is not an interchangeable input. Neither input nor result clamps.
+    // Female Endministrator's selected materials publish mode=0; Rossi's
+    // qualified Cloth03 uses mode=1. Direct-specular F0*RS is not an
+    // interchangeable input for other mode values. No input/result clamps.
     float3 singleScatter = mad(effectiveEnvironmentF0, brdf.scale, brdf.bias);
     float missingEnergy = (1.0 - brdf.energy) / brdf.energy;
     return mad(missingEnergy * effectiveEnvironmentF0, singleScatter, singleScatter);

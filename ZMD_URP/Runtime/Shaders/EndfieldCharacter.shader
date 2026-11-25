@@ -25,6 +25,7 @@ Shader "HoShader/Endfield/URP/Character"
         [NoScaleOffset] _SpecRampMap("Specular Ramp", 2D) = "white" {}
         [ToggleUI] _UseSpecRamp("Use Specular Ramp", Float) = 0
         _SpecRampStrength("Specular Ramp Tint", Range(0,1)) = 1
+        _SpecRampIridescentMode("Specular Ramp Iridescent Mode", Float) = 0
         [NoScaleOffset] _SkinShadowLUT("Skin Color LUT (32 slices)", 2D) = "gray" {}
         _SDFRimColor("Skin Rim Albedo Color", Color) = (1,1,1,1)
         _SkinRimOffScale("Skin Rim Albedo Scale", Range(0,2)) = 0.7

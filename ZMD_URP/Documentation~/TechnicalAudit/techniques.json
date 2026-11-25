@@ -38,10 +38,10 @@
     {
       "id": "SURF-020", "category": "cloth", "name": "Native Cloth/Packed/RS/emission",
       "status": "integrated-qualified",
-      "production": ["ZMD_URP/Runtime/Shaders/EndfieldLighting.hlsl", "ZMD_URP/Runtime/Shaders/EndfieldEnvironment.hlsl"],
+      "production": ["ZMD_URP/Runtime/Shaders/EndfieldLighting.hlsl", "ZMD_URP/Runtime/Shaders/EndfieldEnvironment.hlsl", "ZMD_URP/Runtime/Shaders/EndfieldSpecRamp.hlsl"],
       "evidenceDocs": ["ZMD_URP/Documentation~/Archive/2026-11/WholeClothDxbcParityAudit.md", "ZMD_URP/Documentation~/Archive/2026-11/WholeClothCubemapDxbcParityAudit.md"],
       "boundaries": ["Target clear coat is zero; nonzero layering is not established.", "Historical black-cube fixtures do not establish nonzero cubemap integration."],
-      "nextValidation": "Audit nonzero layers/keywords only when an original enabled variant is available."
+      "nextValidation": "Rossi Cloth03 active mode1 now has three-capture IB/program/CB/RS-slot evidence,192 modified-original-token GPU jobs,128 bit-exact production-query/environment draws and140 actual Forward cutpoint/spatial/disabled controls. Unit source RS bypasses artistic lerp rounding; importer maps the continuous mode. Native environment F0 is qualified only in the controlled caller; the saved Rossi uses its existing URP light adapter. Four real-importer cases and loaded/saved32-render input checks pass: queryUV4450 pixels and black/whiteF05130, repeats/restores0;377-material/3-scene/5206-meta audit permits only source mode1 and unit weight in Cloth03. Actual source-texture F0/beauty mode differences remain0 in those views and the separate aligned-view probe still fails visible-contribution acceptance. Keep that gap open for source camera/normal/sampling/light validation; do not turn input acceptance or dormant selectors into beauty/frame claims."
     },
     {
       "id": "SURF-021",

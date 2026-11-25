@@ -19,6 +19,8 @@ struct EndfieldIlluminationDiagnostics
     float3 probe;
     float4 ramp;
     float4 gates; // rampU, direct, castShadow, fallback
+    float3 environmentF0;
+    float2 specRampUV;
 };
 
 bool EndfieldUsesNativeIllumination()
@@ -162,6 +164,7 @@ EndfieldIlluminationResult EndfieldEvaluateNativeMain(EndfieldSurface s,
     out EndfieldPunctualMaterialContext punctual)
 {
     punctual = (EndfieldPunctualMaterialContext)0;
+    diagnostic = (EndfieldIlluminationDiagnostics)0;
     bool isFace = _MaterialType > 1.5 && _MaterialType < 2.5;
     bool skinFamily = _MaterialType < 0.5 || isFace;
     bool hairFamily = _MaterialType > 2.5 && _MaterialType < 3.5;
@@ -419,6 +422,7 @@ EndfieldIlluminationResult EndfieldEvaluateNativeMain(EndfieldSurface s,
         result.diffuse *= lerp(1.0,s.alpha,_NativeAlphaPremultiply);
         float3 diffuseTransmission;
         authoredAdditive = EndfieldSpecular(s,resolvedLight,castShadow,true,punctual.sourceMainSpecularColor,
+            diagnostic.environmentF0,diagnostic.specRampUV,
             clearCoatF0,diffuseTransmission)*cp.cp13.w*result.specularRadiance;
         result.diffuse *= diffuseTransmission;
         #if defined(_CLEARCOAT)
@@ -440,8 +444,9 @@ EndfieldIlluminationResult EndfieldEvaluateNativeMain(EndfieldSurface s,
     {
         EndfieldEnvironmentSampleQuery query = EndfieldClothEnvironmentQuery(s.normal,s.view,s.roughness,cp.cp16.xy);
         float3 cubeRGB = SAMPLE_TEXTURECUBE_LOD(_EndfieldCharacterCubemap,sampler_LinearClamp,query.direction,query.mip).rgb;
-        // The base reflection here uses the dry SpecRampIridescentMode=0 contract.
-        float3 environmentF0 = lerp((0.03999999910593033*s.reflectivity).xxx,s.albedo,s.metallic);
+        // The direct cloth calculation retains the original sampled RS and
+        // the independent source mode for this environment F0 cutpoint.
+        float3 environmentF0 = diagnostic.environmentF0;
         postMainAdditive += EndfieldEvaluateClothEnvironment(cp,environment,gates,castShadow,
             s.normal,s.view,s.roughness,environmentF0,cubeRGB);
         #if defined(_CLEARCOAT)

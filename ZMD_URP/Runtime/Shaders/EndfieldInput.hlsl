@@ -79,6 +79,7 @@ CBUFFER_START(UnityPerMaterial)
     float _EnableSceneDepthClip, _SceneDepthClipThreshold, _EnableVFXColorAdjustment, _ShadowAngleRange;
     float4 _ColorAdjustmentColorBlend;
     half _SpecRampStrength;
+    float _SpecRampIridescentMode;
     half _ClothRsStrength;
     float4 _ClearCoatColor;
     float _ClearCoat, _ClearCoatSmoothness, _ClearCoatMetallic, _ClearCoatNormalMode;

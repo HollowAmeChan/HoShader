@@ -30,6 +30,7 @@ struct EndfieldSurface
 #include "EndfieldHair.hlsl"
 #include "EndfieldSkin.hlsl"
 #include "EndfieldSilk.hlsl"
+#include "EndfieldSpecRamp.hlsl"
 bool EndfieldIsNativeSkin()
 {
     return (_MaterialType < 0.5h || (_MaterialType > 1.5h && _MaterialType < 2.5h));
@@ -115,9 +116,12 @@ float3 EndfieldClearCoatNormal(EndfieldSurface surface)
 
 half3 EndfieldSpecular(EndfieldSurface s, Light light, float castShadow,
     bool evaluateClearCoat, out float3 sourceMainSpecularColor,
+    out float3 sourceEnvironmentF0, out float2 sourceSpecRampUV,
     out float3 clearCoatF0, out float3 clearCoatDiffuseTransmission)
 {
     sourceMainSpecularColor = 0.0;
+    sourceEnvironmentF0 = 0.0;
+    sourceSpecRampUV = 0.0;
     clearCoatF0 = 0.0;
     clearCoatDiffuseTransmission = 1.0;
     // The source Eye family also renders brows. Neither variant has the
@@ -162,6 +166,7 @@ half3 EndfieldSpecular(EndfieldSurface s, Light light, float castShadow,
             s.view,clothHalf,s.roughness,s.silkAnisotropy,s.silkViewOpacity,s.silkSpecularIntensity);
         #endif
         half3 clothF0 = lerp(0.04h * s.reflectivity, s.albedo, s.metallic);
+        sourceEnvironmentF0 = clothF0;
         half3 clothRamp = 1.0h.xxx;
         bool useBaseRamp = _UseSpecRamp > 0.5h;
         #if defined(_CLEARCOAT)
@@ -169,11 +174,15 @@ half3 EndfieldSpecular(EndfieldSurface s, Light light, float castShadow,
         #endif
         if (useBaseRamp)
         {
-            float2 clothRsUV = float2(clothNdf * (clothAlphaSq + 0.0001),
-                (1.0 - s.metallic) * perceptualRoughness);
+            float2 clothRsUV = EndfieldClothSpecRampQuery(clothNdf, clothAlpha,
+                perceptualRoughness, s.metallic, clothNV, _SpecRampIridescentMode);
+            sourceSpecRampUV = clothRsUV;
             half3 authoredRs = SAMPLE_TEXTURE2D_LOD(_SpecRampMap, sampler_LinearClamp, clothRsUV, 0).rgb;
             half rsWeight = saturate(_SpecRampStrength * _ClothRsStrength);
-            clothRamp = lerp(1.0h.xxx, authoredRs, rsWeight);
+            // Formal source materials use RS directly. A lerp evaluated at
+            // weight1 may round (RS-1)+1 before either original F0 consumer.
+            clothRamp = rsWeight == 1.0 ? authoredRs : lerp(1.0h.xxx, authoredRs, rsWeight);
+            sourceEnvironmentF0 = EndfieldClothSpecRampEnvironmentF0(clothF0, clothRamp, _SpecRampIridescentMode);
         }
         clothSpecular = clothF0 * clothRamp * (half)clothLobe;
         sourceMainSpecularColor = clothF0 * clothRamp;
@@ -283,8 +292,9 @@ void EndfieldEvaluateLight(EndfieldSurface s, Light light, half externalShadow, 
     }
     else
     {
-        float3 sourceF0, coatF0, diffuseTransmission;
-        specular = EndfieldSpecular(s, light, 1.0, false, sourceF0, coatF0, diffuseTransmission)
+        float3 sourceF0, environmentF0, coatF0, diffuseTransmission;
+        float2 specRampUV;
+        specular = EndfieldSpecular(s, light, 1.0, false, sourceF0, environmentF0, specRampUV, coatF0, diffuseTransmission)
             * radiance * visibility;
         diffuse *= diffuseTransmission;
     }
@@ -628,6 +638,24 @@ half4 EndfieldFragment(EndfieldVaryings input, FRONT_FACE_TYPE facing : FRONT_FA
         EndfieldNativeRimTintApply(nativePunctual.nativeAutoRimTintOffset,_EndfieldRimTintDebugStrength,0.25),1);
     if (_DebugMode > 28.5h && _DebugMode < 29.5h) return half4(
         nativePunctual.alphaPremultiply,s.alpha,nativePunctual.nativeRimTintEnabled,1);
+    if (_DebugMode > 29.5h && _DebugMode < 30.5h) return half4(nativeDiagnostic.environmentF0,1);
+    if (_DebugMode > 30.5h && _DebugMode < 31.5h) return half4(nativeDiagnostic.specRampUV,0,1);
+    if (_DebugMode > 31.5h && _DebugMode < 32.5h) return half4(nativePunctual.sourceMainSpecularColor,1);
+    if (_DebugMode > 32.5h && _DebugMode < 33.5h)
+    {
+        // Actual-mesh RS cutpoint, independent of the preview light's RGB.
+        float3 directF0, environmentF0, coatF0, transmission;float2 rsUV;
+        EndfieldSpecular(s,mainLight,1.0,false,directF0,environmentF0,rsUV,coatF0,transmission);
+        return half4(directF0,1);
+    }
+    if (_DebugMode > 33.5h && _DebugMode < 34.5h)
+        return half4(_SpecRampIridescentMode,_ClothRsStrength,_UseSpecRamp,1);
+    if (_DebugMode > 34.5h && _DebugMode < 35.5h)
+    {
+        float3 directF0, environmentF0, coatF0, transmission;float2 rsUV;
+        EndfieldSpecular(s,mainLight,1.0,false,directF0,environmentF0,rsUV,coatF0,transmission);
+        return half4(rsUV,.125,1);
+    }
     if (_DebugMode > 18.5h) return half4(nativeDiagnostic.probe*.5+.5,1);
     if (nativeIllumination) color *= _EndfieldSceneExposure.y;
     return half4(MixFog(color,input.fog),_Surface > 0.5h ? s.alpha : 1.0h);

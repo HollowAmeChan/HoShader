@@ -181,15 +181,16 @@
       "evidence": [
         "Archive/2026-11/SurfaceChannelCoverage.md",
         "Archive/2026-11/NativeSurfaceMipBiasContract.md",
-        "Archive/2026-11/SecondarySpecularNativeAudit.md"
+        "Archive/2026-11/SecondarySpecularNativeAudit.md",
+        "TechnicalAudit/01-SurfaceMaterials.md"
       ],
       "consumers": [
         "EndfieldHair.hlsl",
         "EndfieldLighting.hlsl",
         "EndfieldIlluminationBinding.hlsl"
       ],
-      "notesZh": "",
-      "notesEn": "",
+      "notesZh": "服装原模式0使用NDF与alpha构成的U；原两次DIV保留。模式1向饱和N·V平方切换（连续值不钳制），同次RGB供主光/点光F0；环境另作两次MAD选择基础F0或F0×RS。洛茜Cloth03三捕获mode1且槽开启；艾尔黛拉Cloth05虽存mode1但关键词关闭。原RS权重为1，直接取样本，避免额外lerp舍入。源RS A未参与。该槽合同不等于角色native光照/原帧对齐。",
+      "notesEn": "Cloth mode0 uses the NDF/alpha U query with the original two DIVs. Mode1 selects squared saturated N dot V through an unclamped continuous scalar. One RGB sample feeds main/punctual F0; two separate MADs select environment F0. Rossi Cloth03 has active mode1 in three captures; Ardelia Cloth05 stores1 but its RS keyword is disabled. Unit source weight takes the sample directly, avoiding an extra lerp rounding step. Source RS A is unused. This contract does not certify native character lighting or frame parity.",
       "scaleOffset": false,
       "shader": "HoShader/Endfield/URP/Character"
     },
@@ -13452,6 +13453,22 @@
         "M_actor_ardelia_hair_02",
         "M_actor_ardelia_hairt_01"
       ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "name": "T_actor_wulfa_cloth_03_RS",
+      "format": "RGBA32",
+      "width": 256,
+      "height": 256,
+      "mipCount": 1,
+      "sRGB": false,
+      "payloadSha256": "8E5C45196A01B785FC02897688F87028D20B15B082D2474DD95739BE127B9A69",
+      "originalSlots": [
+        "_SpecRampMap"
+      ],
+      "originalMaterials": [
+        "M_actor_wulfa_cloth_03"
+      ]
     }
   ],
   "sourceInventoryManifests": [
@@ -13540,6 +13557,25 @@
         {
           "name": "effect-material-contracts.json",
           "sha256": "82120d48057b4142de07c536413998ebf8dddd7ccd76fb8a5776d8f2827c6951"
+        }
+      ]
+    },
+    {
+      "sourceBuild": "20261016_66da2b09",
+      "source": "Rossi Cloth03 RS subset: source material, header and payload metadata only; one registered texture, no original-frame byte parity claim.",
+      "inputTextureCount": 1,
+      "files": [
+        {
+          "name": "unity_material_inputs.json",
+          "sha256": "47dcc76c32ea21d2f7e845452423f54171c51746d5590a9f3a2781c75df55a3c"
+        },
+        {
+          "name": "unity_resource_settings.json",
+          "sha256": "f2eaafab8743ff858b234251a12d1f1627e91ad5da53dfdb60e03ef1eab83eb0"
+        },
+        {
+          "name": "unity_texture_payloads.json",
+          "sha256": "985728352125216c836ff70073d3bc04178f4fb6bb8ad9e5dbe7bfb31d698b3b"
         }
       ]
     }
