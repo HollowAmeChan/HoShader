@@ -7,6 +7,7 @@ namespace HoShader.ZMDURP.Universal
 {
     internal sealed class EndfieldNativeOpaqueOutlinePass : ScriptableRenderPass
     {
+        sealed class Execution {internal bool complete;}
         sealed class Data
         {
             internal EndfieldNativeOpaqueOutline source;
@@ -21,9 +22,11 @@ namespace HoShader.ZMDURP.Universal
             internal Vector4 sourceCamera,sourceBackward,depthParams;
             internal bool sourceDepth;
             internal EndfieldNativeRimDepthProduct.Completion depthCompletion;
+            internal EndfieldNativeRoleReceiverInputs.Completion rolePublication;
+            internal Execution execution;
         }
         sealed class CopyData { internal TextureHandle source,destination; }
-        sealed class DepthBridgeData { internal TextureHandle source;internal Material material;internal int pass; }
+        sealed class DepthBridgeData { internal TextureHandle source;internal Material material;internal int pass;internal Execution required; }
         internal EndfieldNativeOpaqueOutlinePass()
         {
             renderPassEvent=(RenderPassEvent)((int)RenderPassEvent.BeforeRenderingTransparents-3);
@@ -80,6 +83,7 @@ namespace HoShader.ZMDURP.Universal
             }
             RecordDepthBridge(graph,resources.cameraDepthTexture,outlineDepth,draw.material,bridge,
                 "Endfield opaque Outline preview depth with preserved original actor stencil");
+            var execution=new Execution();
             using(var builder=graph.AddRasterRenderPass<Data>("Endfield original opaque Hair01 Outline94",out var data))
             {
             data.source=source;data.draw=draw;data.camera=camera.GetInstanceID();data.frame=Time.frameCount;
@@ -87,6 +91,8 @@ namespace HoShader.ZMDURP.Universal
             data.normal=normal.MaterialNormals;data.coverage=normal.Coverage;data.normalInputs=normal.MaterialNormalInputs;
             data.color=resources.activeColorTexture;data.depth=sourceDepth?rimDepth.RawDepth:resources.cameraDepthTexture;
             data.sourceDepth=sourceDepth;data.depthCompletion=sourceDepth?rimDepth.execution:null;
+            data.rolePublication=shadows.NativeRolePublication;
+            data.execution=execution;
             data.role=shadows.RoleMask;data.spot=shadows.PunctualDepthAtlas;data.shadowInputs=shadows.NativeOutlineShadowInputs;
             data.roleDepth=shadows.RoleDepthAtlas;
             data.fog=(Vector4[])fog.Clone();data.worldToSource=worldToSource;data.sourceCamera=sourceCamera;data.sourceBackward=sourceBackward;
@@ -105,6 +111,8 @@ namespace HoShader.ZMDURP.Universal
                 context.cmd.SetGlobalVector("_EndfieldOpaqueOutlineState",Vector4.zero);
                 try
                 {
+                    if(d.rolePublication!=null&&!d.rolePublication.complete)
+                    {d.source.LastStatus="The explicitly installed source74 Role receiver did not publish; no geometric fallback.";return;}
                     if(!d.draw.Matches()) {d.source.LastStatus="Opaque Outline material changed after graph recording.";return;}
                     if(!d.normalInputs.TryGet(d.camera,d.frame,d.subject,out var normalFrame))
                     {d.source.LastStatus="Native material-normal producer did not publish this graph's completed draws.";return;}
@@ -138,9 +146,11 @@ namespace HoShader.ZMDURP.Universal
                     context.cmd.SetGlobalVector("_EndfieldOutlineFogState",new Vector4(1,d.camera,d.frame,0));
                     context.cmd.SetGlobalVector("_EndfieldOpaqueOutlineState",new Vector4(1,d.sourceDepth?2:1,1,0));
                     context.cmd.DrawRenderer(d.draw.renderer,d.draw.material,d.draw.submesh,d.draw.pass);
+                    d.execution.complete=true;
                     d.source.LastExecutedCameraInstanceId=d.camera;d.source.LastExecutedFrame=d.frame;d.source.LastExecutedDrawCount=1;
                     d.source.LastStatus=d.sourceDepth
-                        ?"Opaque Hair01 Outline94 consumes the completed source40-54 actor/stage depth and point-copy58. Raster scene veto and geometric RoleRG remain preview adapters."
+                        ?"Opaque Hair01 Outline94 consumes the completed source40-54 actor/stage depth and point-copy58. "
+                            +(d.rolePublication!=null?"Completed source74 mapped-normal/owner258 RoleRG; raster scene veto remains a preview adapter.":"Raster scene veto and geometric RoleRG remain preview adapters.")
                         :"Opaque Hair01 Outline94 uses native material normals/RoleRG/Spot9 and current-preview point depth; source50..58 depth replay remains separate.";
                 }
                 finally
@@ -156,17 +166,19 @@ namespace HoShader.ZMDURP.Universal
             // recovered source50..58 depth raster/copy. Shared stencil remains
             // owned by URP; only the actual Outline depth is published.
             RecordDepthBridge(graph,outlineDepth,resources.activeDepthTexture,draw.material,bridge,
-                "Endfield publish opaque Outline depth before later cards and transparents");
+                "Endfield publish opaque Outline depth before later cards and transparents",execution);
         }
         static void RecordDepthBridge(RenderGraph graph,TextureHandle source,TextureHandle destination,
-            Material material,int pass,string label)
+            Material material,int pass,string label,Execution required=null)
         {
             using var builder=graph.AddRasterRenderPass<DepthBridgeData>(label,out var data);
             data.source=source;data.material=material;data.pass=pass;
+            data.required=required;
             builder.UseTexture(source,AccessFlags.Read);builder.SetRenderAttachmentDepth(destination,AccessFlags.ReadWrite);
             builder.AllowGlobalStateModification(true);builder.AllowPassCulling(false);
             builder.SetRenderFunc(static(DepthBridgeData d,RasterGraphContext context)=>
             {
+                if(d.required!=null&&!d.required.complete)return;
                 context.cmd.SetGlobalTexture("_EndfieldOverlayBridgeDepth",d.source);
                 context.cmd.DrawProcedural(Matrix4x4.identity,d.material,d.pass,MeshTopology.Triangles,3,1);
             });

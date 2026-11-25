@@ -1,0 +1,97 @@
+// Research transport and independent sampler comparison. No native DoF arithmetic.
+#pragma kernel UploadR10
+#pragma kernel UploadR11
+#pragma kernel NormalizeDepth
+#pragma kernel NormalizeMotion
+#pragma kernel SampleDepthPair
+#pragma kernel SampleMotionPair
+#pragma only_renderers d3d11
+
+int2 _Size;
+int2 _SampleSize;
+StructuredBuffer<uint> _Words;
+RWTexture2D<float4> _R10Target;
+RWTexture2D<float3> _R11Target;
+Texture2D<float4> _DepthNative;
+Texture2D<float4> _MotionNative;
+RWTexture2D<float4> _NormalizedTarget;
+Texture2D<float4> _Native;
+Texture2D<float4> _Normalized;
+SamplerState sampler_Native;
+SamplerState sampler_Normalized;
+RWTexture2D<float4> _NativeSample;
+RWTexture2D<float4> _NormalizedSample;
+
+float PackedFloat(uint value, uint mantissaBits)
+{
+    uint m = value & ((1u << mantissaBits) - 1u), e = value >> mantissaBits;
+    if (e == 0u) return float(m) * asfloat((127u - 14u - mantissaBits) << 23u);
+    if (e == 31u) return asfloat(0x7f800000u | (m << (23u - mantissaBits)));
+    return asfloat(((e + 112u) << 23u) | (m << (23u - mantissaBits)));
+}
+
+[numthreads(8,8,1)]
+void UploadR10(uint3 id : SV_DispatchThreadID)
+{
+    if (any(id.xy >= uint2(_Size))) return;
+    uint word = _Words[id.y * uint(_Size.x) + id.x];
+    _R10Target[id.xy] = float4(float(word & 1023u) / 1023.0f,
+        float((word >> 10u) & 1023u) / 1023.0f,
+        float((word >> 20u) & 1023u) / 1023.0f, float(word >> 30u) / 3.0f);
+}
+
+[numthreads(8,8,1)]
+void UploadR11(uint3 id : SV_DispatchThreadID)
+{
+    if (any(id.xy >= uint2(_Size))) return;
+    uint word = _Words[id.y * uint(_Size.x) + id.x];
+    _R11Target[id.xy] = float3(PackedFloat(word & 2047u, 6u),
+        PackedFloat((word >> 11u) & 2047u, 6u), PackedFloat((word >> 22u) & 1023u, 5u));
+}
+
+[numthreads(8,8,1)]
+void NormalizeDepth(uint3 id : SV_DispatchThreadID)
+{
+    if (any(id.xy >= uint2(_Size))) return;
+    _NormalizedTarget[id.xy] = float4(_DepthNative.Load(int3(id.xy, 0)).x, 0.0f, 0.0f, 1.0f);
+}
+
+[numthreads(8,8,1)]
+void NormalizeMotion(uint3 id : SV_DispatchThreadID)
+{
+    if (any(id.xy >= uint2(_Size))) return;
+    _NormalizedTarget[id.xy] = _MotionNative.Load(int3(id.xy, 0));
+}
+
+float2 SampleUV(uint2 id)
+{
+    uint sampleIndex = id.y * uint(_SampleSize.x) + id.x;
+    uint pixel = sampleIndex >> 2u;
+    float2 offset;
+    switch (sampleIndex & 3u)
+    {
+        case 0u: offset = float2(0.5f, 0.5f); break;
+        case 1u: offset = float2(0.125f, 0.875f); break;
+        case 2u: offset = float2(0.75f, 0.25f); break;
+        default: offset = float2(-0.25f, 1.25f); break;
+    }
+    return (float2(pixel % uint(_Size.x), pixel / uint(_Size.x)) + offset) / float2(_Size);
+}
+
+[numthreads(8,8,1)]
+void SampleDepthPair(uint3 id : SV_DispatchThreadID)
+{
+    if (any(id.xy >= uint2(_SampleSize))) return;
+    float2 uv = SampleUV(id.xy);
+    _NativeSample[id.xy] = float4(_Native.SampleLevel(sampler_Native, uv, 0.0f).x, 0.0f, 0.0f, 1.0f);
+    _NormalizedSample[id.xy] = float4(_Normalized.SampleLevel(sampler_Normalized, uv, 0.0f).x, 0.0f, 0.0f, 1.0f);
+}
+
+[numthreads(8,8,1)]
+void SampleMotionPair(uint3 id : SV_DispatchThreadID)
+{
+    if (any(id.xy >= uint2(_SampleSize))) return;
+    float2 uv = SampleUV(id.xy);
+    _NativeSample[id.xy] = _Native.SampleLevel(sampler_Native, uv, 0.0f);
+    _NormalizedSample[id.xy] = _Normalized.SampleLevel(sampler_Normalized, uv, 0.0f);
+}

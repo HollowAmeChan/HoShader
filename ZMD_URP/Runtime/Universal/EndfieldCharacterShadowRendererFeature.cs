@@ -21,8 +21,10 @@ namespace HoShader.ZMDURP.Universal
         public int CameraInstanceId { get; internal set; }
         public int ShadowedLightCount { get; internal set; }
         internal EndfieldOutlineShadowInputs.Snapshot NativeOutlineShadowInputs { get; set; }
+        internal EndfieldNativeRoleReceiverInputs.Completion NativeRolePublication {get;set;}
+        public TextureHandle GeometricRoleMask {get;internal set;}
         public override void Reset()
-        { RoleAtlas=RoleDepthAtlas=RoleMask=HairTMask=PunctualVisibility=PunctualAtlas=PunctualDepthAtlas=TextureHandle.nullHandle;CameraInstanceId=ShadowedLightCount=0;NativeOutlineShadowInputs=default; }
+            { RoleAtlas=RoleDepthAtlas=RoleMask=GeometricRoleMask=HairTMask=PunctualVisibility=PunctualAtlas=PunctualDepthAtlas=TextureHandle.nullHandle;CameraInstanceId=ShadowedLightCount=0;NativeOutlineShadowInputs=default;NativeRolePublication=null; }
     }
 
     public sealed class EndfieldCharacterShadowRendererFeature : ScriptableRendererFeature
@@ -132,6 +134,7 @@ namespace HoShader.ZMDURP.Universal
                 public EndfieldCharacterShadow.Frame frame;
                 public TextureHandle atlas,depth,normals,ownerTexture,depthStencil,output;
                 public int width,height,camera,frameNumber;
+                public bool publish;
             }
             sealed class HairData
             {
@@ -200,6 +203,7 @@ namespace HoShader.ZMDURP.Universal
                 // Native Outline's own validity remains zero and its shader must clip, never fall back.
                 if(roleCastingEnabled)
                 {
+                    var nativeRole=camera.GetComponent<EndfieldNativeRoleReceiver>();
                     var roleDepth=RecordAtlas(graph,frame,frame.roleGpuVP,frame.roleAtlasWidth,frame.roleAtlasHeight,frame.roleViewport,true,"role0");
                     var roleAtlas=RecordBridge(graph,roleDepth,frame.roleAtlasWidth,frame.roleAtlasHeight,"role0");
                     var mask=graph.CreateTexture(new TextureDesc(width,height){name="Endfield live opaque native role RG",format=GraphicsFormat.R8G8_UNorm,
@@ -209,26 +213,34 @@ namespace HoShader.ZMDURP.Universal
                         data.owner=owner;data.frame=frame;data.atlas=roleAtlas;data.depth=receivers.RawDepth;data.normals=receivers.Normals;
                         data.ownerTexture=receivers.Owner;data.depthStencil=receivers.DepthStencil;data.output=mask;data.width=width;data.height=height;
                         data.camera=camera.GetInstanceID();data.frameNumber=Time.frameCount;
+                        data.publish=nativeRole==null;
                         builder.UseTexture(roleAtlas,AccessFlags.Read);builder.UseTexture(data.depth,AccessFlags.Read);builder.UseTexture(data.normals,AccessFlags.Read);
                         builder.UseTexture(data.ownerTexture,AccessFlags.Read);builder.UseTexture(data.depthStencil,AccessFlags.Read);builder.UseTexture(mask,AccessFlags.WriteAll);
-                        builder.SetGlobalTextureAfterPass(mask,EndfieldExternalInputs.NativeShadowMask);
+                        if(data.publish)builder.SetGlobalTextureAfterPass(mask,EndfieldExternalInputs.NativeShadowMask);
                         builder.AllowPassCulling(false);builder.AllowGlobalStateModification(true);
-                        builder.SetRenderFunc((RoleData d,UnsafeGraphContext context)=>
+                        builder.SetRenderFunc(static(RoleData d,UnsafeGraphContext context)=>
                         {
                             var cmd=CommandBufferHelpers.GetNativeCommandBuffer(context.cmd);UploadConstants(cmd,d.frame,d.owner);
                             cmd.SetGlobalTexture("_EFRR_Depth",d.depth);cmd.SetGlobalTexture("_EFRR_Normal",d.normals);
                             cmd.SetGlobalTexture("_EFRR_Owner",d.ownerTexture);cmd.SetGlobalTexture("_EFRR_Atlas",d.atlas);
                             cmd.SetRenderTarget(d.output,d.depthStencil);cmd.SetViewport(new Rect(0,0,d.width,d.height));
                             cmd.ClearRenderTarget(false,true,Color.white);cmd.DrawProcedural(Matrix4x4.identity,d.owner.nativeResolve,1,MeshTopology.Triangles,3,1);
-                            cmd.SetGlobalFloat(EndfieldExternalInputs.NativeShadowMaskValid,1);
-                            d.frame.source.LastRoleMaskValid=true;d.frame.source.LastRoleCasterDrawCount=d.frame.draws.Length;
+                            if(d.publish)cmd.SetGlobalFloat(EndfieldExternalInputs.NativeShadowMaskValid,1);
+                            d.frame.source.LastRoleMaskValid=d.publish;d.frame.source.LastRoleCasterDrawCount=d.frame.draws.Length;
                             d.owner.LastExecutedCameraInstanceId=d.camera;d.owner.LastExecutedFrame=d.frameNumber;
                             d.frame.source.LastExecutedCameraInstanceId=d.camera;d.frame.source.LastExecutedFrame=d.frameNumber;
                             d.owner.LastStatus=d.frame.source.LastStatus="Recorded original Gather16 raw role resolve from current animated caster and shared native-layout receiver attachments.";
                         });
                     }
                     product.RoleAtlas=roleAtlas;product.RoleDepthAtlas=roleDepth;product.RoleMask=mask;
+                    product.GeometricRoleMask=mask;
                     product.HairTMask=RecordHairT(graph,frame,mask,roleAtlas,roleDepth,receivers.DepthStencil,width,height);
+                    if(nativeRole!=null)
+                    {
+                        product.RoleMask=EndfieldNativeRoleReceiverInputs.Record(graph,frameData,camera,nativeRole,frame,
+                            roleAtlas,receivers.Normals,width,height,owner.nativeResolve,owner.constants,out var publication);
+                        product.NativeRolePublication=publication;
+                    }
                 }
                 if(frame.punctualLights.Length>0)
                 {
@@ -329,6 +341,7 @@ namespace HoShader.ZMDURP.Universal
                 {if(!texture.IsValid())return;textures.Add(texture);labels.Add(label);widths.Add(width);heights.Add(height);formats.Add(format);slices.Add(slice);}
                 Add(product.RoleAtlas,"role-atlas",frame.roleAtlasWidth,frame.roleAtlasHeight,TextureFormat.RFloat);
                 Add(product.RoleMask,"role-mask",receivers.Width,receivers.Height,TextureFormat.RGBA32);
+                if(product.NativeRolePublication!=null)Add(product.GeometricRoleMask,"geometric-role-mask",receivers.Width,receivers.Height,TextureFormat.RGBA32);
                 Add(product.HairTMask,"hairt-mask",receivers.Width,receivers.Height,TextureFormat.RGBA32);
                 Add(product.PunctualAtlas,"punctual-atlas",6144,4096,TextureFormat.RFloat);
                 if(product.PunctualDepthAtlas.IsValid())

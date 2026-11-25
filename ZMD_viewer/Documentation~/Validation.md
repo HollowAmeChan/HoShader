@@ -227,3 +227,5 @@ python ZMD_URP/Tools~/texture_registry.py --check
 有source-depth组件时，opaque caller必须取得同graph、camera／frame／subject、normal资源身份、VP／origin匹配的完成产品；producer禁用、未完成或map错误均退出，不能改用URP深度。无该显式配置的旧相机才保留前一阶段预览路径。此新深度当前只接opaque Outline；Forward Hair／RoleResolve输入仍待各自原程序合同恢复。94的raster scene-veto仍为URP bridge，RoleRG仍为旧geometry receiver；source蒙皮／相机、动态actor registry和最终原帧仍开放。
 
 本阶段6个shader staging文件已归档至 `TestResults/NativeRimDepthHelpersArchive-20261125`，真实源码保留Tests~；刷新后生产脚本正常编译，Character shader错误0。秋栗共享几何／雾回归的2机位8render仍通过，贡献与HDR恢复保持原结果。
+
+2026-11-25源Role74：`ArdeliaFurSource/RoleReceiver/kernel-original14-gpu.json` 的37项原核／元数据／模板结果和14项API负控通过。实际 `scene-gpu.json` 16render、保存重开 `scene-saved-reopen-gpu.json` 15render通过；owner258覆盖253,090像素，Role G非白65,953像素。原mapped normal／最终58深度分别有独立可见贡献，旧HairT／Spot／geometry路径逐字节或SHA不变；缺Role时Outline绘制及后续深度发布都被拒绝，与明确禁用HDR／alpha差0。独立保存审计884→885，只新增组件与十个owner字段，1112个材质／网格／模型／meta文件不变，scene SHA2da0e8af…2d306b5e。当前skin／view／atlas等适配边界与[技术档案](../../ZMD_URP/Documentation~/TechnicalAudit/01-SurfaceMaterials.md)一致，不是原帧精度验收。

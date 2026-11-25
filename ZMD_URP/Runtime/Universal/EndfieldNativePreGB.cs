@@ -174,7 +174,7 @@ namespace HoShader.ZMDURP.Universal
                     int color=Shader.PropertyToID("_BaseColor");
                     return !hasBaseAlpha||!block.HasVector(color)||block.GetVector(color).w==baseAlpha;
                 }
-                internal bool Matches(Material material,SkinnedMeshRenderer renderer,int slot)
+                internal bool Matches(Material material,SkinnedMeshRenderer renderer,int slot,uint owner)
                 {
                     if(!valid||material==null)return false;
                     for(int i=0;i<floats.Length;i++)
@@ -189,7 +189,11 @@ namespace HoShader.ZMDURP.Universal
                     renderer.GetPropertyBlock(rendererValues);renderer.GetPropertyBlock(indexValues,slot);
                     // Bias is a supported dynamic input: capture its current
                     // values each graph, never force source capture's fixed -1.
-                    return OverridesMatch(rendererValues)&&OverridesMatch(indexValues)
+                    int ownerId=Shader.PropertyToID("_EndfieldNativePreGBOwnerPacked");
+                    bool OwnerMatches(MaterialPropertyBlock block)=>!block.HasProperty(ownerId)
+                        ||block.HasInteger(ownerId)&&unchecked((uint)block.GetInteger(ownerId))==owner;
+                    return OwnerMatches(rendererValues)&&OwnerMatches(indexValues)
+                        &&OverridesMatch(rendererValues)&&OverridesMatch(indexValues)
                         &&rendererBlock.Matches(rendererValues)&&indexBlock.Matches(indexValues);
                 }
                 static bool Finite(float value)=>!float.IsNaN(value)&&!float.IsInfinity(value);
@@ -217,7 +221,7 @@ namespace HoShader.ZMDURP.Universal
                     &&material.GetFloat("_NativePreGBNormalMode")==normalMode&&material.GetFloat("_NativePreGBClipMode")==clipMode
                     &&material.GetFloat("_NativePreGBStencilRef")==stencilRef&&material.GetFloat("_NativePreGBStencilReadMask")==readMask
                     &&material.GetFloat("_NativePreGBStencilWriteMask")==writeMask&&material.GetFloat("_NativePreGBStencilComp")==compare
-                    &&material.GetFloat("_Cull")==cull&&inputs.Matches(material,renderer,slot);
+                    &&material.GetFloat("_Cull")==cull&&inputs.Matches(material,renderer,slot,packedOwner);
             }
         }
 

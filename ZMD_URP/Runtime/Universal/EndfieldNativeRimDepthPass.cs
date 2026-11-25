@@ -22,8 +22,8 @@ namespace HoShader.ZMDURP.Universal
             internal bool hullsComplete,stagesComplete,published;
             internal int copyBits;
             internal EndfieldOutlineMaterialNormalInputs.Frame frame;
-            internal int rawTextureId;
-            internal TextureUVOrigin origin;
+            internal int rawTextureId,depthTextureId;
+            internal TextureUVOrigin origin,depthOrigin;
         }
         internal Completion execution=new Completion();
         public bool IsValid=>RawDepth.IsValid()&&DepthStencil.IsValid();
@@ -239,6 +239,7 @@ namespace HoShader.ZMDURP.Universal
                     d.completed.copyBits|=d.copyBit;
                     if(!d.publish)return;
                     d.completed.rawTextureId=output.GetInstanceID();d.completed.origin=context.GetTextureUVOrigin(in d.destination);
+                    d.completed.depthTextureId=sourceTexture.GetInstanceID();d.completed.depthOrigin=context.GetTextureUVOrigin(in d.source);
                     d.completed.published=true;d.owner.LastExecutedCameraInstanceId=d.completed.frame.CameraId;
                     d.owner.LastExecutedFrame=d.completed.frame.FrameIndex;
                     d.owner.LastStatus="Native PreGB40-49 copy, original actor50-52 hulls, source Sphere53/Floor54 and raw point-copy58; current no-TAA skin/view adapter, not original captured pixels.";

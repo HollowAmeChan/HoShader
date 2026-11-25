@@ -915,9 +915,9 @@
     {
       "id": "R02",
       "property": "_EndfieldIlluminationScreenShadowMask",
-      "producer": "Native character-shadow renderer integration",
-      "channels": "RG current-camera opaque scene directional / role visibility; source-specific strength stages, not per-punctual visibility.",
-      "evidence": "Archive/2026-11/NativeCharacterShadowIntegration.md"
+      "producer": "Native character-shadow renderer / explicitly qualified source74 receiver",
+      "channels": "RG current-camera opaque scene directional / role visibility. Ardelia source74 uses same-producer mapped normal/owner258 and final50-54 stencil/copy58 depth; an installed invalid profile publishes valid0 without geometric fallback. Other cameras retain the geometric receiver adapter. Source-specific strength stages, not per-punctual visibility; independent HairT/Fur/Spot paths are preserved.",
+      "evidence": "TechnicalAudit/01-SurfaceMaterials.md"
     },
     {
       "id": "R03",
@@ -1056,7 +1056,7 @@
       "id": "R22",
       "property": "_EndfieldOpaqueOutlineRoleRG",
       "producer": "Scoped alias of EndfieldCharacterShadowProduct.RoleMask / R02",
-      "channels": "Current-camera opaque RG sampled at projected carrier pixel. G is raw without repeated directional strength; R retains source cast composition. Upstream geometry receiver is still an explicit adapter, independent from new mapped PreGB normal.",
+      "channels": "Current-camera opaque RG sampled at projected carrier pixel. G is raw without repeated directional strength; R retains source cast composition. Qualified Ardelia uses completed source74 mapped-normal/owner258/final-DSV inputs; Outline draw and later depth publication both reject incomplete Role products. Other cameras retain their explicit geometric adapter.",
       "evidence": "TechnicalAudit/01-SurfaceMaterials.md"
     },
     {
@@ -1071,6 +1071,27 @@
       "property": "_EndfieldNativeHairRimDepth",
       "producer": "EndfieldNativeRimDepthPass / audited opaque Hair01 Forward caller",
       "channels": "Same source58 raw R32 as R21, PointClamp LOD0. Separate from the legacy URP punctual-depth adapter. Only the audited material flag consumes it after completed same-graph native PreGB/source50-54/copy58, camera/subject/grid/origin/VP and rigid-map checks. Missing inputs skip the source Hair Rim term without substituting URP depth. Source-space palette radial eligibility applies to negative-shadow-index NPR3. Current noTAA/Unity skin/view adapter; shared-material multi-actor ownership and original-frame pixels remain unproved.",
+      "evidence": "TechnicalAudit/01-SurfaceMaterials.md"
+    },
+    {
+      "id": "R25",
+      "property": "_EFRR_Owner",
+      "producer": "NativePreGB owner fourth MRT / qualified source74 input; legacy receiver on other cameras",
+      "channels": "R10G10B10A2 UNorm stores the original32-bit owner word split low10/next10/next10/high2. All ten qualified Ardelia draws write258 in the same raster/clip/stencil as mapped normal. Typed bytes02010000; original resolve reassembles the word and selects sole-role index0. Current registry count1 is proved equivalent to source5 only for this role0, not a general population reconstruction.",
+      "evidence": "TechnicalAudit/01-SurfaceMaterials.md"
+    },
+    {
+      "id": "R26",
+      "property": "_EFRR_Normal",
+      "producer": "NativePreGB mapped-normal MRT / qualified source74 input; legacy geometric normal on other cameras",
+      "channels": "Exact R10G10B10A2 attachment. Original source74 consumes RG oct-normal only; B/A metadata changes leave the resolve invariant. Identity, grid, origin and actual RasterVP are tied to the same PreGB owner publication. Current world/Unity-skin/noTAA mapping remains an explicit adapter.",
+      "evidence": "TechnicalAudit/01-SurfaceMaterials.md"
+    },
+    {
+      "id": "R27",
+      "property": "_EFRR_Depth",
+      "producer": "NativeRimDepth source58 R32 / qualified source74 input; legacy receiver depth on other cameras",
+      "channels": "Raw R32 snapshot after actor40-49, hull50-52 and Sphere53/Floor54. Resolve reconstructs preview absolute world using the actual producer RasterVP inverse and one integer-pixel-centre correction. The separately bound final D32S8 identity/origin must match the same copy58 completion, preserving source Ref4/Read7/Equal stencil rejection including FloorRef5.",
       "evidence": "TechnicalAudit/01-SurfaceMaterials.md"
     }
   ],

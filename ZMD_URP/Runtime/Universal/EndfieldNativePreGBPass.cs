@@ -15,6 +15,15 @@ namespace HoShader.ZMDURP.Universal
         public TextureHandle Coverage { get; internal set; }
         public TextureHandle SelectedRawDepth { get; internal set; }
         public TextureHandle Owner { get; internal set; }
+        internal sealed class OwnerPublication
+        {
+            internal bool complete;
+            internal EndfieldOutlineMaterialNormalInputs.Frame frame;
+            internal int textureId;
+            internal TextureUVOrigin origin;
+            internal uint[] words;
+        }
+        internal OwnerPublication OwnerInputs {get;private set;}=new OwnerPublication();
         public TextureHandle DepthStencil { get; internal set; }
         public EndfieldOutlineCameraInputs.Frame CameraInputs { get; internal set; }
         public EndfieldOutlineMaterialNormalInputs.Publication MaterialNormalInputs { get; private set; }
@@ -35,6 +44,7 @@ namespace HoShader.ZMDURP.Universal
             // Allocate for this graph recording; a previously recorded pass
             // must never observe a later camera's reset/publication object.
             MaterialNormalInputs=new EndfieldOutlineMaterialNormalInputs.Publication();
+            OwnerInputs=new OwnerPublication();
         }
     }
 
@@ -46,7 +56,8 @@ namespace HoShader.ZMDURP.Universal
             public EndfieldNativePreGB.Draw[] draws;
             public int camera,frame,mapped;
             public int subject;
-            public TextureHandle normals,coverage;
+            public TextureHandle normals,coverage,owner;
+            public EndfieldNativePreGBProduct.OwnerPublication ownerInputs;
             public EndfieldOutlineCameraInputs.Frame plan;
             public EndfieldOutlineMaterialNormalInputs.Publication publication;
             public EndfieldNativePreGB.MatrixProbe probe;
@@ -121,6 +132,7 @@ namespace HoShader.ZMDURP.Universal
             {
                 data.source=source;data.draws=draws;data.camera=product.CameraInstanceId;data.frame=product.FrameIndex;data.mapped=mapped;
                 data.subject=product.SubjectInstanceId;data.normals=product.MaterialNormals;data.coverage=product.Coverage;
+                data.owner=product.Owner;data.ownerInputs=product.OwnerInputs;
                 data.plan=cameraInputs;data.publication=product.MaterialNormalInputs;
                 data.probe=matrixProbe;data.probeBuffer=probeBuffer;
                 if(matrixProbe!=null)builder.UseBufferRandomAccess(probeBuffer,4,AccessFlags.Write);
@@ -156,6 +168,15 @@ namespace HoShader.ZMDURP.Universal
                             context.cmd.DrawProcedural(Matrix4x4.identity,d.probe.material,0,MeshTopology.Triangles,3,1);
                         }
                         d.publication.Publish(in inputFrame);
+                        Texture ownerTexture=d.owner;
+                        if(ownerTexture!=null&&ownerTexture.graphicsFormat==GraphicsFormat.A2B10G10R10_UNormPack32
+                            &&ownerTexture.width==inputFrame.Width&&ownerTexture.height==inputFrame.Height
+                            &&context.GetTextureUVOrigin(in d.owner)==inputFrame.NormalOrigin)
+                        {
+                            var words=new uint[d.draws.Length];for(int i=0;i<words.Length;i++)words[i]=d.draws[i].packedOwner;
+                            d.ownerInputs.frame=inputFrame;d.ownerInputs.textureId=ownerTexture.GetInstanceID();
+                            d.ownerInputs.origin=context.GetTextureUVOrigin(in d.owner);d.ownerInputs.words=words;d.ownerInputs.complete=true;
+                        }
                         d.source.LastMaterialNormalFrame=inputFrame;
                     }
                     finally

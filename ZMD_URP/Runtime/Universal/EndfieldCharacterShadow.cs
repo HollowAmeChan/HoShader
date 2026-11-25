@@ -24,6 +24,7 @@ namespace HoShader.ZMDURP.Universal
         [TextArea] public string capturedRoleEvidence;
         [SerializeField] float[] capturedShadowConstants;
         [SerializeField] Matrix4x4 capturedSourceToWorld = Matrix4x4.identity;
+        internal Matrix4x4 CapturedSourceToWorld=>capturedSourceToWorld;
         [Serializable] public sealed class CapturedPunctualContract
         {
             public int visibilitySlice;
