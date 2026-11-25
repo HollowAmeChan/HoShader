@@ -47,6 +47,7 @@ namespace HoShader.SkinStylizedURP.Editor
             DrawShadow(editor, properties);
             DrawSpecular(editor, properties);
             DrawFace(editor, properties);
+            DrawEmission(editor, properties);
             DrawTension(editor, properties);
             DrawOutline(editor, properties);
             DrawHo(editor, properties);
@@ -72,6 +73,30 @@ namespace HoShader.SkinStylizedURP.Editor
         {
             if (material == null)
                 return;
+
+            if (material.HasProperty("_AlphaClip"))
+            {
+                bool cutout = Enabled(material, "_AlphaClip");
+                SetLocalKeyword(material, "_ALPHATEST_ON", cutout);
+                string oldType = material.GetTag("RenderType", false);
+                string newType = cutout ? "TransparentCutout" : "Opaque";
+                if (oldType != newType)
+                {
+                    // Move only the prior mode's default queue; preserve authored queue overrides.
+                    int oldQueue = oldType == "TransparentCutout" ? (int)RenderQueue.AlphaTest : (int)RenderQueue.Geometry;
+                    bool defaultQueue = material.renderQueue < 0 || material.renderQueue == oldQueue;
+                    material.SetOverrideTag("RenderType", newType);
+                    if (defaultQueue)
+                        material.renderQueue = (int)(cutout ? RenderQueue.AlphaTest : RenderQueue.Geometry);
+                }
+            }
+
+            if (material.HasProperty("_UseSmoothnessMap"))
+            {
+                float assigned = HasTexture(material, "_SmoothnessMap") ? 1f : 0f;
+                if (material.GetFloat("_UseSmoothnessMap") != assigned)
+                    material.SetFloat("_UseSmoothnessMap", assigned);
+            }
 
             if (material.HasProperty(UseRampProperty) && material.HasProperty(RampProperty))
             {
@@ -122,6 +147,17 @@ namespace HoShader.SkinStylizedURP.Editor
                 MaterialProperty baseMap = FindProperty("_BaseMap", properties);
                 DrawTextureRow(editor, Label("主色贴图", "Base Map"), baseMap,
                     FindProperty("_BaseColor", properties), showTransform: true);
+                MaterialProperty clip = FindProperty("_AlphaClip", properties);
+                editor.ShaderProperty(clip, Label("启用裁切", "Enable Alpha Clip"));
+                using (new EditorGUI.DisabledScope(!IsOnOrMixed(clip)))
+                {
+                    var clipped = ApplicableProperties(clip, properties, material => Enabled(material, "_AlphaClip"));
+                    editor.TexturePropertySingleLine(Label("覆盖贴图（R）", "Coverage Map (R)",
+                        "线性 R 乘主色颜色 Alpha；共享主色 UV。主色贴图 Alpha 仍独立用于 AO。",
+                        "Linear R times base color alpha, using base map UV. Base map alpha remains independent AO."),
+                        FindProperty("_CoverageMap", clipped));
+                    DrawProperty(editor, clipped, "_Cutoff", "裁切阈值", "Alpha Cutoff");
+                }
             }
         }
 
@@ -135,7 +171,16 @@ namespace HoShader.SkinStylizedURP.Editor
 
                 editor.TexturePropertySingleLine(Label("法线贴图", "Normal Map"), FindProperty("_BumpMap", properties),
                     FindProperty("_BumpScale", properties));
-                DrawProperty(editor, properties, "_Smoothness", "光滑度", "Smoothness");
+                MaterialProperty smoothnessMap = FindProperty("_SmoothnessMap", properties);
+                DrawTextureRow(editor, Label("光滑度贴图（R）", "Smoothness Map (R)"), smoothnessMap, null, showTransform: true);
+                var withMap = smoothnessMap.targets.OfType<Material>().Where(material => HasTexture(material, "_SmoothnessMap")).ToArray();
+                if (withMap.Length != smoothnessMap.targets.Length)
+                    DrawProperty(editor, withMap.Length == 0 ? properties : MaterialEditor.GetMaterialProperties(
+                        smoothnessMap.targets.OfType<Material>().Where(material => !HasTexture(material, "_SmoothnessMap")).ToArray()),
+                        "_Smoothness", "光滑度", "Smoothness");
+                if (withMap.Length > 0)
+                    DrawProperty(editor, withMap.Length == smoothnessMap.targets.Length ? properties : MaterialEditor.GetMaterialProperties(withMap),
+                        "_SmoothnessMapScale", "贴图倍率", "Map Multiplier");
             }
         }
 
@@ -258,6 +303,27 @@ namespace HoShader.SkinStylizedURP.Editor
                 if (HasEnabledFaceWithoutMap(faceMap))
                     EditorGUILayout.HelpBox(Text("指定 SDF 贴图后使用脸部明暗。当前使用几何明暗。",
                         "Face SDF uses geometry lighting until an SDF texture is assigned."), MessageType.Info);
+            }
+        }
+
+        private void DrawEmission(MaterialEditor editor, MaterialProperty[] properties)
+        {
+            EditorGUILayout.Space(4f);
+            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+            {
+                if (!DrawSectionHeader("emission", false, "自发光", "Emission"))
+                    return;
+                MaterialProperty enabled = FindProperty("_UseEmission", properties);
+                editor.ShaderProperty(enabled, Label("启用自发光", "Enable Emission"));
+                using (new EditorGUI.DisabledScope(!IsOnOrMixed(enabled)))
+                {
+                    var emission = ApplicableProperties(enabled, properties, material => Enabled(material, "_UseEmission"));
+                    DrawTextureRow(editor, Label("自发光贴图（RGBA）", "Emission Map (RGBA)",
+                        "RGB 为辐射颜色；贴图 A 与颜色 A 共同控制权重。使用独立 UV0 缩放偏移。",
+                        "RGB is radiance; map A and color A multiply its weight. Uses its own UV0 tiling and offset."),
+                        FindProperty("_EmissionMap", emission), FindProperty("_EmissionColor", emission), showTransform: true);
+                    DrawProperty(editor, emission, "_EmissionMainStrength", "主色影响", "Albedo Influence");
+                }
             }
         }
 
@@ -392,6 +458,15 @@ namespace HoShader.SkinStylizedURP.Editor
 
                 DrawPopup(editor, FindProperty("_Cull", properties), Text("剔除模式", "Cull Mode"),
                     isEnglish ? CullModesEnglish : CullModesChinese);
+                EditorGUILayout.Space(3f);
+                EditorGUILayout.LabelField(Text("模板测试", "Stencil"), EditorStyles.boldLabel);
+                DrawProperty(editor, properties, "_StencilRef", "参考值", "Reference");
+                DrawProperty(editor, properties, "_StencilReadMask", "读取掩码", "Read Mask");
+                DrawProperty(editor, properties, "_StencilWriteMask", "写入掩码", "Write Mask");
+                DrawProperty(editor, properties, "_StencilComp", "比较", "Comparison");
+                DrawProperty(editor, properties, "_StencilPass", "通过操作", "Pass Operation");
+                DrawProperty(editor, properties, "_StencilFail", "失败操作", "Fail Operation");
+                DrawProperty(editor, properties, "_StencilZFail", "深度失败操作", "Depth Fail Operation");
                 editor.EnableInstancingField();
             }
         }

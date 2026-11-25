@@ -29,9 +29,9 @@
 
 ## 4. 先解除运行时依赖
 
-已确认的硬依赖包括 `HoRTGISecondaryMaterial.hlsl` 对 lilToon 的三处直接 include，`HoRTGISecondaryMaterials` 的名称识别，以及 `HoRTCutoutSupport` 的 lilToon 裁切假设。
+原硬依赖是 `HoRTGISecondaryMaterial.hlsl` 对 lilToon 的三处直接 include，及仅识别旧材质的次级表面／裁切假设。阶段四 A 已删除这些 HLSL include，增加 Cloth/Hair/Skin/Eye/Environment 的数值与覆盖适配；旧四种不透明／裁切名称识别仅作为迁移期输入保留，不要求安装旧材质包。
 
-需改为显式的专职材质适配与公共表面数据合同，补齐受支持族的 alpha／法线／PBR／发光求值和不支持回退。不能让所有新材质落入 unsupported opaque 后，仍宣称 RT 迁移成功。必要的 Shader.Find、验证夹具与默认生产工具也要改为现役材质。
+专职材质适配显式处理 alpha／法线／PBR／发光求值和不支持回退，已用无旧包的物理 D3D12 工程验证，详见 Ho 管线 `Documentation~/SpecializedMaterialConsumers.md`。不是让所有新材质落入 unsupported opaque。必要的 Shader.Find、验证夹具与默认生产工具仍须按其实际职责逐项改造，不能把隔离运行成功直接当成生产退役完成。
 
 Ho 管线内部仍叫 `Hidden/lilToon/URP/...` 的 Shader 或命名空间不自动构成材质包依赖；它们由 Ho 管线包自己持有，不在本任务中机械改名。
 
@@ -49,4 +49,4 @@ Ho 管线内部仍叫 `Hidden/lilToon/URP/...` 的 Shader 或命名空间不自�
 
 ## Skin 的迁移前补齐项
 
-阶段三已在同一 Skin UPM 内提供 `HoShader/Eye URP`，支持不透明、裁切和预乘透明，覆盖图 R 与底图 A 的 AO 分开；皮肤主 Shader 仍为不透明，并已补齐 px／m 倒壳及 Ho 描边附件。不创建 Eye_URP，不把头发透明发片转入 Cloth。迁移时仍须按实际资产识别身体独立遮罩裁切（如 Hiro Body）等需求，按消费者补齐主皮肤入口，不能把原来作为 AO 的底图 A 静默改成可见透明度。
+阶段三已在同一 Skin UPM 内提供 `HoShader/Eye URP`，支持不透明、裁切和预乘透明，覆盖图 R 与底图 A 的 AO 分开。阶段四 A 按 Hiro Body 等实际消费者给皮肤主 Shader 增加独立 R 裁切和光滑度图，给 Skin/Eye 增加最小 RGBA 发光与必要 Stencil。描边已有 px／m 与 Ho 附件。保留相应默认值，不能把原来作为 AO 的底图 A 静默改成可见透明度。原物体空间描边、MSAA alpha-to-coverage、F0 范围及旧光照风格仍需逐项映射／标明差异，不因新增输入就宣称生产材质已经等价转换。

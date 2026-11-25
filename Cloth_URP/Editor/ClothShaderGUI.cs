@@ -28,6 +28,8 @@ namespace HoShader.ClothURP.Editor
             { "_AlphaMaskMode", new[] { new[] { "关闭", "替换", "相乘", "相加", "相减" }, new[] { "Off", "Replace", "Multiply", "Add", "Subtract" } } },
             { "_MatCapBlend", new[] { new[] { "相加", "相乘" }, new[] { "Add", "Multiply" } } },
             { "_Cull", new[] { new[] { "双面", "剔除正面", "剔除背面" }, new[] { "Off", "Front", "Back" } } },
+            { "_OutlineWidthMode", new[] { new[] { "屏幕像素", "物体空间（每单位 0.01）" }, new[] { "Screen Pixels", "Object (0.01 units)" } } },
+            { "_OutlineVertexR2Width", new[] { new[] { "网格法线", "顶点 R 宽度", "顶点 RGB 方向 / A 宽度", "GeometryData 方向 / 宽度" }, new[] { "Mesh Normal", "Vertex R Width", "Vertex RGB Direction / A Width", "GeometryData Direction / Width" } } },
             { "_QueueControl", new[] { new[] { "自动", "手动" }, new[] { "Automatic", "Manual" } } }
         };
         private readonly Dictionary<string, MaterialProperty> _properties = new Dictionary<string, MaterialProperty>();
@@ -108,7 +110,7 @@ namespace HoShader.ClothURP.Editor
             if (id == "surfaceInputs") { DrawPbr(); return; }
             foreach (string name in ClothPropertyLabels.Groups[id])
             {
-                if (name == switchName || !Visible(name)) continue;
+                if (name == switchName || name.StartsWith("_Stencil") || name.StartsWith("_OutlineStencil") || !Visible(name)) continue;
                 string parent = ParentSwitch(name);
                 using var nested = new EditorGUI.DisabledScope(parent != null && IsOff(parent) || name.StartsWith("_PlanarReflection") && IsOff("_EnvironmentReflections"));
                 DrawProperty(name);
@@ -117,13 +119,30 @@ namespace HoShader.ClothURP.Editor
             {
                 using (new EditorGUI.DisabledScope(!Property("_QueueControl").hasMixedValue && Property("_QueueControl").floatValue < .5f))
                     _editor.RenderQueueField();
+                DrawStencil("_Stencil", Text("表面模板", "Surface Stencil"));
+                DrawStencil("_OutlineStencil", Text("描边模板", "Outline Stencil"));
                 _editor.EnableInstancingField();
                 _editor.DoubleSidedGIField();
             }
         }
 
+        private void DrawStencil(string prefix, string title)
+        {
+            string key = StatePrefix + ((Material)_editor.target).shader.name + prefix;
+            bool open = SessionState.GetBool(key, false);
+            bool changed = GUI.changed;
+            bool next = EditorGUILayout.Foldout(open, title, true);
+            GUI.changed = changed;
+            if (next != open) SessionState.SetBool(key, next);
+            if (next)
+                foreach (string suffix in new[] { "Ref", "ReadMask", "WriteMask", "Comp", "Pass", "Fail", "ZFail" }) DrawProperty(prefix + suffix);
+        }
+
         private bool Visible(string name)
         {
+            bool objectWidth = Property("_OutlineWidthMode").hasMixedValue || Property("_OutlineWidthMode").floatValue > .5f;
+            if (name == "_OutlineFixWidth" || name == "_OutlineWidthMask" || name == "_OutlineZBias" || name == "_OutlineZBiasMask") return objectWidth;
+            if (name == "_OutlineDepthBias" || name == "_OutlineMask" || name == "_OutlineMaskStrength") return Property("_OutlineWidthMode").hasMixedValue || !objectWidth;
             if (name == "_Cutoff") return Property("_SurfaceMode").hasMixedValue || Property("_SurfaceMode").floatValue > .5f;
             if (name == "_AlphaMask" || name == "_AlphaMaskScale" || name == "_AlphaMaskValue") return !IsOff("_AlphaMaskMode");
             if (name == "_TransparentHoCoverage" || name == "_UseHoOIT") return Property("_SurfaceMode").hasMixedValue || Property("_SurfaceMode").floatValue > 1.5f;
@@ -235,7 +254,12 @@ namespace HoShader.ClothURP.Editor
                 case "_PBRMap": return Text("线性数据：RGBA = 金属度 / F0 权重 / AO / 光滑度。", "Linear data: RGBA = metallic / dielectric F0 weight / AO / smoothness.");
                 case "_SpecularStrength": return Text("只缩放直接高光，不控制环境反射。", "Scales direct specular only; environment reflection is independent.");
                 case "_UseSilk": return Text("需要有效网格切线；丝向直接高光与基础 GGX 可叠加。", "Requires a valid mesh tangent frame; adds directional direct highlights alongside optional GGX.");
-                case "_OutlineWidth": return Text("屏幕像素；不能直接复制世界单位宽度。", "Screen pixels; world-space widths require conversion.");
+                case "_OutlineWidth": return Text("像素模式为屏幕像素；物体模式每单位为 0.01 物体单位，可原值迁移旧描边。", "Pixels in screen mode; each saved unit is 0.01 object units in object mode, preserving source widths.");
+                case "_OutlineFixWidth": return Text("物体模式：乘以 lerp(1, saturate(相机距离), 补偿)。", "Object mode: multiply by lerp(1, saturate(camera distance), compensation).");
+                case "_OutlineZBias": return Text("物体单位；沿物体空间视线远离相机偏移。", "Object units, displaced away from the camera along the object-space view direction.");
+                case "_OutlineWidthMask": case "_OutlineZBiasMask": return Text("线性 R；使用主色的 UV0 平铺和偏移，固定线性重复采样。", "Linear R; uses Base Map transformed UV0 and linear-repeat sampling.");
+                case "_OutlineVertexR2Width": return Text("RGBA：RGB 为切线空间方向，A 为宽度；GD 不可用时回退网格法线和完整宽度。", "RGBA uses tangent-space RGB direction and A width. Unavailable GeometryData falls back to mesh normal and full width.");
+                case "_OutlineDeleteMesh": return Text("裁掉插值宽度为零的描边片元；不生成无效顶点。", "Discards zero interpolated-width outline fragments without generating invalid vertices.");
                 case "_TransparentHoCoverage": return Text("发布透明前层几何与身份，不代表光学不透明度。", "Publishes front-layer geometry and identity, not optical opacity.");
                 default: return string.Empty;
             }
@@ -259,6 +283,7 @@ namespace HoShader.ClothURP.Editor
             bool transparent = material.GetFloat("_SurfaceMode") >= 1.5f;
             Keyword(material, "_ALPHATEST_ON", cutout);
             Keyword(material, "_SURFACE_TYPE_TRANSPARENT", transparent);
+            Keyword(material, "_HO_GD_OUTLINE", material.GetFloat("_OutlineVertexR2Width") > 2.5f);
             Keyword(material, "_HO_GD_TENSION", material.GetFloat("_HoTesionEnabled") > .5f);
             Keyword(material, "_CLOTH_HO_SHADOWS", material.GetFloat("_UseHoShadowCast") > .5f);
             SetFloat(material, "_SrcBlend", (float)BlendMode.One);

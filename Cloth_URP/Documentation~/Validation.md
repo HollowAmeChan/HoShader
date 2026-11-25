@@ -8,7 +8,7 @@
 
 | 范围 | 证据 |
 | --- | --- |
-| UPM / C# / 元数据 | 包解析、独立 Editor 程序集、112 个属性登记、14 个 Pass；新增 GUID 无碰撞；没有 lilToon 材质包 include 或 Editor 引用 |
+| UPM / C# / 元数据 | 包解析、独立 Editor 程序集、首版 112 个属性登记（新增项见当前机器合同）、14 个 Pass；新增 GUID 无碰撞；没有 lilToon 材质包 include 或 Editor 引用 |
 | Shader | 14 个基础 Pass，加裁切／Tension／Ho 阴影、Forward+、APV L1/L2、透明／OIT，共 24 个代表编译配置 |
 | 高功能组合 | Linear Forward+、APV L2、Ho 阴影、Tension、Ho Rim、Layers、Cookies、Probe Atlas 同时启用，编译通过 |
 | 表面七 MRT | 缺图标量回退；默认贴图倍率 1；独立／打包输入等价；金属度、感知粗糙度、F0 权重与 Owner 字节正确 |
@@ -27,7 +27,11 @@
 
 - APV、探针与 Ho 阴影生产者在 BREAK_URP 实际场景中的烘焙、遮挡和相机组合。代表编译与缓冲夹具不等于这些生产者的整体验收。
 - 全变体、所有图形 API、实例化／XR／MSAA 的穷举性能和视觉测试。相关 ABI 分支已保留，未据此宣称全部通过。
-- 旧多段阴影、TwoPassTransparent、米制描边、旧 PLR 调节等资产的逐项等价迁移；头发及皮肤／眼部不归入 Cloth。
+- 旧多段阴影、TwoPassTransparent、透明描边与旧描边颜色／照明、旧 PLR 调节等资产的逐项等价迁移；头发及皮肤／眼部不归入 Cloth。
 - 涂层、POM／高度、绒毛专用模型。本版不预铺这些功能。
 
 后续先完成跨包契约对齐、Skin 眼部覆盖和 Ho 次级材质／裁切适配，再执行工程迁移与 lilToon 材质包卸载。
+
+## 2026-11-26 描边迁移补齐
+
+标准 URP、无 lilToon 的 D3D11 / D3D12 几何与 Stencil GPU 读回均通过，详细输入、证据和未决资产见 [描边兼容记录](OutlineCompatibility.md)。本轮没有修改 BREAK_URP 材质。

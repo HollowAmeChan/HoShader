@@ -277,16 +277,42 @@ namespace HoShader.HairURP.Editor
                 return;
 
             using var modeDisabled = new EditorGUI.DisabledScope(!AnySelected(surface, material => !IsTransparent(material)));
+            DrawEnum(editor, FindProperty("_OutlineWidthMode", properties), HairShaderLanguage.OutlineSpaceOptions(_english));
             DrawProperty(editor, properties, "_OutlineWidth");
             using var widthDisabled = new EditorGUI.DisabledScope(!AnySelected(surface, HasOutline));
             DrawProperty(editor, properties, "_OutlineColor");
-            DrawProperty(editor, properties, "_OutlineDepthBias");
             DrawProperty(editor, properties, "_OutlineBaseColorWeight");
             DrawProperty(editor, properties, "_OutlineUseSmoothNormals");
-            DrawProperty(editor, properties, "_OutlineMaskStrength");
-            using (new EditorGUI.DisabledScope(!AnySelected(surface,
-                material => HasOutline(material) && material.GetFloat("_OutlineMaskStrength") > 0f)))
-                DrawTextureInput(editor, FindProperty("_OutlineMask", properties));
+            MaterialProperty widthMode = FindProperty("_OutlineWidthMode", properties);
+            DrawSyncedOutlineCorrection(editor, properties);
+            DrawProperty(editor, properties, "_OutlineDeleteMesh");
+            if (widthMode.hasMixedValue || widthMode.floatValue > .5f)
+            {
+                DrawProperty(editor, properties, "_OutlineFixWidth");
+                DrawTextureInput(editor, FindProperty("_OutlineWidthMask", properties));
+                DrawProperty(editor, properties, "_OutlineZBias");
+                DrawTextureInput(editor, FindProperty("_OutlineZBiasMask", properties));
+            }
+            if (widthMode.hasMixedValue || widthMode.floatValue < .5f)
+            {
+                DrawProperty(editor, properties, "_OutlineDepthBias");
+                DrawProperty(editor, properties, "_OutlineMaskStrength");
+                using (new EditorGUI.DisabledScope(!AnySelected(surface,
+                    material => HasOutline(material) && material.GetFloat("_OutlineMaskStrength") > 0f)))
+                    DrawTextureInput(editor, FindProperty("_OutlineMask", properties));
+            }
+        }
+
+        private void DrawSyncedOutlineCorrection(MaterialEditor editor, MaterialProperty[] properties)
+        {
+            DrawEnum(editor, FindProperty("_OutlineVertexR2Width", properties), HairShaderLanguage.OutlineCorrectionOptions(_english));
+        }
+
+        private void DrawStencil(MaterialEditor editor, MaterialProperty[] properties, string prefix, string title)
+        {
+            if (!DrawOptionalHeader(prefix, title)) return;
+            foreach (string suffix in new[] { "Ref", "ReadMask", "WriteMask", "Comp", "Pass", "Fail", "ZFail" })
+                DrawProperty(editor, properties, prefix + suffix);
         }
 
         private void DrawHoPanel(MaterialEditor editor, MaterialProperty[] properties)
@@ -314,6 +340,8 @@ namespace HoShader.HairURP.Editor
             if (AnySelected(surface, IsTransparent))
                 DrawSyncedProperty(editor, FindProperty(UseHoOitProperty, properties));
 
+            DrawStencil(editor, properties, "_Stencil", Text("表面模板", "Surface Stencil"));
+            DrawStencil(editor, properties, "_OutlineStencil", Text("描边模板", "Outline Stencil"));
             editor.EnableInstancingField();
             EditorGUI.BeginChangeCheck();
             editor.RenderQueueField();
@@ -531,6 +559,7 @@ namespace HoShader.HairURP.Editor
             bool transparent = mode == SurfaceMode.Transparent;
             SetKeywordIfChanged(material, AlphaClipKeyword, cutout);
             SetKeywordIfChanged(material, TransparentKeyword, transparent);
+            SetKeywordIfChanged(material, "_HO_GD_OUTLINE", material.GetFloat("_OutlineVertexR2Width") > 2.5f);
 
             SetFloatIfChanged(material, "_SrcBlend", (float)(transparent ? BlendMode.SrcAlpha : BlendMode.One));
             SetFloatIfChanged(material, "_DstBlend", (float)(transparent ? BlendMode.OneMinusSrcAlpha : BlendMode.Zero));

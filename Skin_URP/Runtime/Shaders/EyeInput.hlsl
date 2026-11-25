@@ -8,6 +8,8 @@ TEXTURE2D(_BaseMap);
 SAMPLER(sampler_BaseMap);
 TEXTURE2D(_CoverageMap);
 SAMPLER(sampler_CoverageMap);
+TEXTURE2D(_EmissionMap);
+SAMPLER(sampler_EmissionMap);
 TEXTURE2D(_BumpMap);
 SAMPLER(sampler_BumpMap);
 TEXTURE2D(_OcclusionMap);
@@ -16,6 +18,10 @@ SAMPLER(sampler_OcclusionMap);
 CBUFFER_START(UnityPerMaterial)
     float4 _BaseMap_ST;
     float4 _BaseColor;
+    float4 _EmissionMap_ST;
+    float4 _EmissionColor;
+    float _UseEmission;
+    float _EmissionMainStrength;
     float4 _ShadowTint;
     float _SurfaceMode;
     float _Cutoff;
@@ -61,6 +67,7 @@ struct EyeVaryings
     half3 vertexLights : TEXCOORD4;
 #endif
     half fogFactor : TEXCOORD5;
+    float2 rawUV : TEXCOORD6;
     UNITY_VERTEX_INPUT_INSTANCE_ID
     UNITY_VERTEX_OUTPUT_STEREO
 };
@@ -77,6 +84,7 @@ EyeVaryings EyeVertex(EyeAttributes input)
     output.positionWS = position.positionWS;
     output.normalWS = frame.normalWS;
     output.tangentWS = half4(frame.tangentWS, input.tangentOS.w * GetOddNegativeScale());
+    output.rawUV = input.uv;
     output.uv = TRANSFORM_TEX(input.uv, _BaseMap);
     return output;
 }
@@ -125,6 +133,13 @@ half3 EyeNormalWS(EyeVaryings input, half3 geometricNormalWS)
     half3 bitangentWS = cross(geometricNormalWS, tangentWS) * input.tangentWS.w;
     half3 normalTS = UnpackNormalScale(SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, input.uv), _BumpScale);
     return NormalizeNormalPerPixel(mul(normalTS, half3x3(tangentWS, bitangentWS, geometricNormalWS)));
+}
+
+float3 EyeEmission(float2 rawUV,float3 albedo)
+{
+    if (_UseEmission < 0.5) return 0.0;
+    float4 value=SAMPLE_TEXTURE2D(_EmissionMap, sampler_EmissionMap, TRANSFORM_TEX(rawUV,_EmissionMap))*_EmissionColor;
+    return value.rgb*value.a*lerp(1.0,albedo,saturate(_EmissionMainStrength));
 }
 
 #endif

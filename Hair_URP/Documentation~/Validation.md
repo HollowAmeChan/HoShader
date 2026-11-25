@@ -20,3 +20,7 @@ Hair 自有 benchmark 和可复制的编辑器夹具见 [Tests](../Tests~/README
 项目接入需确认实际 1× 的 Object Buffer 策略。当前 Ho 的 1× 由上游不透明回退提供覆盖。半透明的 Ho OIT 需要可用的不透明深度和正确的阶段顺序。DXR 命中适配为独立的 HoRTGI 接入项。
 
 Ho 渲染包需使用包含当前 `HoOIT`、专用 Rim 相机绑定和语义 MRT 清屏修正的版本。D3D12 在修正之前可于 Alpha 孔洞读到上一帧常规语义 lane，按稀疏写入配置附件后，两种 API 的孔洞读回都通过。
+
+## 2026-11-26 描边迁移补齐
+
+标准 URP、无 lilToon 的 D3D11 / D3D12 几何与 Stencil GPU 读回均通过，详细输入、证据和未决资产见 [描边兼容记录](OutlineCompatibility.md)。本轮没有修改 BREAK_URP 材质。

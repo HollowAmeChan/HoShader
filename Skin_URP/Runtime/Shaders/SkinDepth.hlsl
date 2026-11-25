@@ -7,6 +7,7 @@ float3 _LightPosition;
 struct SkinDepthVaryings
 {
     float4 positionCS : SV_POSITION;
+    float2 uv : TEXCOORD0;
     UNITY_VERTEX_OUTPUT_STEREO
 };
 
@@ -16,6 +17,7 @@ SkinDepthVaryings SkinDepthVertex(SkinAttributes input)
     UNITY_SETUP_INSTANCE_ID(input);
     UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
     output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
+    output.uv = input.uv;
     return output;
 }
 
@@ -32,11 +34,13 @@ SkinDepthVaryings SkinShadowVertex(SkinAttributes input)
     lightWS = SafeNormalize(_LightPosition - positionWS);
 #endif
     output.positionCS = ApplyShadowClamping(TransformWorldToHClip(ApplyShadowBias(positionWS, normalWS, lightWS)));
+    output.uv = input.uv;
     return output;
 }
 
 half SkinDepthFragment(SkinDepthVaryings input) : SV_Target
 {
+    SkinClipCoverage(input.uv);
     return input.positionCS.z;
 }
 
@@ -49,6 +53,7 @@ void SkinDepthNormalsFragment(SkinVaryings input, FRONT_FACE_TYPE face : FRONT_F
 {
     UNITY_SETUP_INSTANCE_ID(input);
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+    SkinClipCoverage(input.uv);
     half3 normalWS = SkinNormalWS(input, NormalizeNormalPerPixel(input.normalWS)) * IS_FRONT_VFACE(face, 1.0h, -1.0h);
 #if defined(_GBUFFER_NORMALS_OCT)
     float2 oct = PackNormalOctQuadEncode(normalWS);

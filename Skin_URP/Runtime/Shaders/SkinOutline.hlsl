@@ -181,6 +181,7 @@ SkinOutlineVaryings SkinOutlineVertex(SkinOutlineAttributes input)
 half4 SkinOutlineFragment(SkinOutlineVaryings input) : SV_Target
 {
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+    SkinClipCoverage(input.uv);
     half3 tint = 1.0h;
     UNITY_BRANCH if (_OutlineBaseColorWeight > 0.0)
     {
@@ -203,6 +204,7 @@ struct SkinOutlineGeometryOutput
 SkinOutlineGeometryOutput SkinOutlineGeometryFragment(SkinOutlineVaryings input)
 {
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+    SkinClipCoverage(input.uv);
     float2 owner = float2(input.owner >> 8u, input.owner & 0xFFu) / 255.0;
     float mask = SAMPLE_TEXTURE2D(_HoSemanticMask, sampler_HoSemanticMask, TRANSFORM_TEX(input.uv, _BaseMap)).r;
     SkinOutlineGeometryOutput output;

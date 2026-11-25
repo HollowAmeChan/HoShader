@@ -12,7 +12,7 @@ Lighting 中可选择 Soft／Hard／Cool Ramp，分别设置主光、附加光�
 
 ## 发束和发片
 
-有厚度的发束可开启 Hair Outline，宽度按当前渲染目标像素设置。宽度／深度 Mask 共用主色 UV，R 控宽度，G 控深度偏移。启用 Smooth Normals 时从 UV2（第三组 UV）读取有符号切线空间 XY。裁切或半透明发片可以在 Card Line 中接一张原创 R 遮罩，只在现有覆盖范围内混合暗线，适合只由 Alpha 切出的尖端与孔隙。 [前发与刘海描边](Documentation~/FringeOutline.md)
+有厚度的发束可开启 Hair Outline，宽度默认按当前渲染目标像素设置；迁移旧描边可显式选择物体空间，保留宽度原值及近距补偿。宽度／深度 Mask 共用主色 UV，R 控宽度，G 控深度偏移。启用 Smooth Normals 时从 UV2（第三组 UV）读取有符号切线空间 XY。裁切或半透明发片可以在 Card Line 中接一张原创 R 遮罩，只在现有覆盖范围内混合暗线，适合只由 Alpha 切出的尖端与孔隙。 [前发与刘海描边](Documentation~/FringeOutline.md) · [物体描边、GD 与 Stencil 兼容](Documentation~/OutlineCompatibility.md)
 
 ## Ho 渲染
 

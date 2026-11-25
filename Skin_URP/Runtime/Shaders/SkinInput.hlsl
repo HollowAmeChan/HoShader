@@ -6,6 +6,12 @@
 
 TEXTURE2D(_BaseMap);
 SAMPLER(sampler_BaseMap);
+TEXTURE2D(_CoverageMap);
+SAMPLER(sampler_CoverageMap);
+TEXTURE2D(_SmoothnessMap);
+SAMPLER(sampler_SmoothnessMap);
+TEXTURE2D(_EmissionMap);
+SAMPLER(sampler_EmissionMap);
 TEXTURE2D(_BumpMap);
 SAMPLER(sampler_BumpMap);
 TEXTURE2D(_OcclusionMap);
@@ -30,6 +36,15 @@ SAMPLER(sampler_OutlineMask);
 CBUFFER_START(UnityPerMaterial)
     float4 _BaseMap_ST;
     float4 _BaseColor;
+    float _AlphaClip;
+    float _Cutoff;
+    float4 _SmoothnessMap_ST;
+    float _SmoothnessMapScale;
+    float _UseSmoothnessMap;
+    float4 _EmissionMap_ST;
+    float4 _EmissionColor;
+    float _UseEmission;
+    float _EmissionMainStrength;
     float4 _ShadowTint;
     float _BumpScale;
     float _OcclusionStrength;
@@ -78,5 +93,23 @@ CBUFFER_START(UnityPerMaterial)
     float _OutlineMaskStrength;
     float _OutlineNormalSource;
 CBUFFER_END
+
+// Coverage is independent of the base texture alpha, which may carry AO.
+float SkinCoverage(float2 rawUV)
+{
+    return saturate(SAMPLE_TEXTURE2D(_CoverageMap, sampler_CoverageMap, TRANSFORM_TEX(rawUV,_BaseMap)).r * _BaseColor.a);
+}
+void SkinClipCoverage(float2 rawUV)
+{
+#if defined(_ALPHATEST_ON)
+    clip(SkinCoverage(rawUV)-_Cutoff);
+#endif
+}
+float3 SkinEmission(float2 rawUV,float3 albedo)
+{
+    if (_UseEmission < 0.5) return 0.0;
+    float4 value=SAMPLE_TEXTURE2D(_EmissionMap, sampler_EmissionMap, TRANSFORM_TEX(rawUV,_EmissionMap))*_EmissionColor;
+    return value.rgb*value.a*lerp(1.0,albedo,saturate(_EmissionMainStrength));
+}
 
 #endif

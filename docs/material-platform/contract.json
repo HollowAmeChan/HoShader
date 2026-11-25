@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "status": "stage3-complete-contract-v1",
+  "status": "stage4a-material-consumer-contract-v1",
   "date": "2026-11-26",
   "unity": "6000.3",
   "urp": "17.3.0",
@@ -90,7 +90,32 @@
     "directSpecularControlsEnvironment": false,
     "outlineWidthRequiresUnit": true,
     "legacyTensionPropertyPrefix": "_HoTesion",
-    "tensionKeyword": "_HO_GD_TENSION"
+    "tensionKeyword": "_HO_GD_TENSION",
+    "cameraStencil": {
+      "properties": [
+        "_StencilRef",
+        "_StencilReadMask",
+        "_StencilWriteMask",
+        "_StencilComp",
+        "_StencilPass",
+        "_StencilFail",
+        "_StencilZFail"
+      ],
+      "defaults": [
+        0,
+        255,
+        255,
+        8,
+        0,
+        0,
+        0
+      ],
+      "excludes": [
+        "ShadowCaster",
+        "Meta"
+      ],
+      "outline": "independent where implemented; never inherits surface stencil"
+    }
   },
   "hoLightModes": [
     "HoGeometryBuffer",

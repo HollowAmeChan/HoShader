@@ -106,7 +106,7 @@ half3 EyeShade(EyeVaryings input, half facing)
         half fresnel = Pow4(1.0h - saturate(dot(normalWS, viewWS)));
         environment += reflection * EnvironmentBRDFSpecular(brdf, fresnel) * _EnvironmentReflection;
     }
-    return MixFog(direct + environment * ao, input.fogFactor);
+    return MixFog(direct + environment * ao + EyeEmission(input.rawUV,albedo), input.fogFactor);
 }
 
 half4 EyeForwardFragment(EyeVaryings input, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : SV_Target

@@ -4,6 +4,9 @@ Shader "HoShader/Skin URP"
     {
         [MainTexture] _BaseMap("Base Map", 2D) = "white" {}
         [MainColor] _BaseColor("Base Color", Color) = (1, 1, 1, 1)
+        [ToggleUI] _AlphaClip("Alpha Clip", Float) = 0
+        [NoScaleOffset] _CoverageMap("Coverage Map (R)", 2D) = "white" {}
+        _Cutoff("Alpha Cutoff", Range(0,1)) = 0.5
         [Normal] [NoScaleOffset] _BumpMap("Normal Map", 2D) = "bump" {}
         _BumpScale("Normal Strength", Range(0, 2)) = 1
         [Enum(Texture R,0,Base Map Alpha,1)] _OcclusionSource("AO Source", Float) = 0
@@ -17,13 +20,21 @@ Shader "HoShader/Skin URP"
         _EnvironmentDiffuseStrength("Environment Diffuse", Range(0, 2)) = 1
         _EnvironmentReflectionStrength("Environment Reflection", Range(0, 2)) = 1
         _ReceiveShadows("Receive Shadows", Range(0, 1)) = 1
-        _Smoothness("Smoothness", Range(0, 1)) = 0.42
+        _Smoothness("Smoothness Without Map", Range(0, 1)) = 0.42
+        _SmoothnessMap("Smoothness Map (R)", 2D) = "white" {}
+        _SmoothnessMapScale("Smoothness Map Multiplier", Range(0,1)) = 1
+        [HideInInspector] _UseSmoothnessMap("Assigned Smoothness Map", Float) = 0
         _SpecularStrength("Dielectric F0 Weight", Range(0, 2)) = 0.8
         _DirectSpecularStrength("Direct Specular Strength", Range(0, 2)) = 1
         [ToggleUI] _UseFaceSdf("Face SDF", Float) = 0
         [NoScaleOffset] _FaceSdfMap("Face SDF (RGBA)", 2D) = "gray" {}
         _FaceGeometryBlend("Blend With Geometry", Range(0, 1)) = 0
         [ToggleUI] _UseHoCastShadows("Ho Cast Shadows", Float) = 0
+
+        [ToggleUI] _UseEmission("Emission", Float) = 0
+        _EmissionMap("Emission Map (RGBA)", 2D) = "white" {}
+        [HDR] _EmissionColor("Emission Color (RGB), Weight (A)", Color) = (0,0,0,1)
+        _EmissionMainStrength("Emission Albedo Influence", Range(0,1)) = 0
 
         [ToggleUI] _HoTesionEnabled("Ho Tension", Float) = 0
         _HoTesionStrength("Tension Strength", Range(0, 2)) = 1
@@ -61,6 +72,13 @@ Shader "HoShader/Skin URP"
         [HideInInspector] _HoSurfaceTransmittanceHint("Surface Transmittance Hint", Float) = 0
         [NoScaleOffset] _HoSemanticMask("Semantic Mask (R)", 2D) = "white" {}
         _HoSemanticWeight("Semantic Weight", Range(0, 1)) = 1
+        [IntRange] _StencilRef("Stencil Reference", Range(0,255)) = 0
+        [IntRange] _StencilReadMask("Stencil Read Mask", Range(0,255)) = 255
+        [IntRange] _StencilWriteMask("Stencil Write Mask", Range(0,255)) = 255
+        [Enum(UnityEngine.Rendering.CompareFunction)] _StencilComp("Stencil Comparison", Float) = 8
+        [Enum(UnityEngine.Rendering.StencilOp)] _StencilPass("Stencil Pass", Float) = 0
+        [Enum(UnityEngine.Rendering.StencilOp)] _StencilFail("Stencil Fail", Float) = 0
+        [Enum(UnityEngine.Rendering.StencilOp)] _StencilZFail("Stencil Depth Fail", Float) = 0
         [Enum(UnityEngine.Rendering.CullMode)] _Cull("Cull", Float) = 2
     }
 
@@ -74,8 +92,19 @@ Shader "HoShader/Skin URP"
         {
             Name "Forward"
             Tags { "LightMode" = "UniversalForwardOnly" }
+            Stencil
+            {
+                Ref [_StencilRef]
+                ReadMask [_StencilReadMask]
+                WriteMask [_StencilWriteMask]
+                Comp [_StencilComp]
+                Pass [_StencilPass]
+                Fail [_StencilFail]
+                ZFail [_StencilZFail]
+            }
 
             HLSLPROGRAM
+            #pragma shader_feature_local_fragment _ALPHATEST_ON
             #pragma target 3.5
             #pragma vertex SkinForwardVertex
             #pragma fragment SkinForwardFragment
@@ -91,6 +120,7 @@ Shader "HoShader/Skin URP"
             Cull Front
 
             HLSLPROGRAM
+            #pragma shader_feature_local_fragment _ALPHATEST_ON
             #pragma target 3.5
             #pragma target 4.5 _HO_GD_OUTLINE _HO_GD_TENSION
             #pragma vertex SkinOutlineVertex
@@ -110,6 +140,7 @@ Shader "HoShader/Skin URP"
             ColorMask 0
 
             HLSLPROGRAM
+            #pragma shader_feature_local_fragment _ALPHATEST_ON
             #pragma target 3.5
             #pragma vertex SkinShadowVertex
             #pragma fragment SkinDepthFragment
@@ -123,9 +154,20 @@ Shader "HoShader/Skin URP"
         {
             Name "DepthOnly"
             Tags { "LightMode" = "DepthOnly" }
+            Stencil
+            {
+                Ref [_StencilRef]
+                ReadMask [_StencilReadMask]
+                WriteMask [_StencilWriteMask]
+                Comp [_StencilComp]
+                Pass [_StencilPass]
+                Fail [_StencilFail]
+                ZFail [_StencilZFail]
+            }
             ColorMask R
 
             HLSLPROGRAM
+            #pragma shader_feature_local_fragment _ALPHATEST_ON
             #pragma target 3.5
             #pragma vertex SkinDepthVertex
             #pragma fragment SkinDepthFragment
@@ -138,8 +180,19 @@ Shader "HoShader/Skin URP"
         {
             Name "DepthNormals"
             Tags { "LightMode" = "DepthNormalsOnly" }
+            Stencil
+            {
+                Ref [_StencilRef]
+                ReadMask [_StencilReadMask]
+                WriteMask [_StencilWriteMask]
+                Comp [_StencilComp]
+                Pass [_StencilPass]
+                Fail [_StencilFail]
+                ZFail [_StencilZFail]
+            }
 
             HLSLPROGRAM
+            #pragma shader_feature_local_fragment _ALPHATEST_ON
             #pragma target 3.5
             #pragma target 4.5 _HO_GD_TENSION
             #pragma vertex SkinVertex
@@ -157,8 +210,19 @@ Shader "HoShader/Skin URP"
         {
             Name "HO_GEOMETRY_BUFFER"
             Tags { "LightMode" = "HoGeometryBuffer" }
+            Stencil
+            {
+                Ref [_StencilRef]
+                ReadMask [_StencilReadMask]
+                WriteMask [_StencilWriteMask]
+                Comp [_StencilComp]
+                Pass [_StencilPass]
+                Fail [_StencilFail]
+                ZFail [_StencilZFail]
+            }
 
             HLSLPROGRAM
+            #pragma shader_feature_local_fragment _ALPHATEST_ON
             #pragma target 4.5
             #pragma vertex SkinVertex
             #pragma fragment SkinHoGeometryFragment
@@ -174,8 +238,19 @@ Shader "HoShader/Skin URP"
         {
             Name "HO_OBJECT_BUFFER"
             Tags { "LightMode" = "HoObjectBuffer" }
+            Stencil
+            {
+                Ref [_StencilRef]
+                ReadMask [_StencilReadMask]
+                WriteMask [_StencilWriteMask]
+                Comp [_StencilComp]
+                Pass [_StencilPass]
+                Fail [_StencilFail]
+                ZFail [_StencilZFail]
+            }
 
             HLSLPROGRAM
+            #pragma shader_feature_local_fragment _ALPHATEST_ON
             #pragma target 4.5
             #pragma vertex SkinHoIdentityVertex
             #pragma fragment SkinHoObjectFragment
@@ -192,8 +267,19 @@ Shader "HoShader/Skin URP"
         {
             Name "HO_SURFACE_BUFFER"
             Tags { "LightMode" = "HoSurfaceBuffer" }
+            Stencil
+            {
+                Ref [_StencilRef]
+                ReadMask [_StencilReadMask]
+                WriteMask [_StencilWriteMask]
+                Comp [_StencilComp]
+                Pass [_StencilPass]
+                Fail [_StencilFail]
+                ZFail [_StencilZFail]
+            }
 
             HLSLPROGRAM
+            #pragma shader_feature_local_fragment _ALPHATEST_ON
             #pragma target 4.5
             #pragma vertex SkinVertex
             #pragma fragment SkinHoSurfaceFragment
@@ -209,8 +295,19 @@ Shader "HoShader/Skin URP"
         {
             Name "HO_SURFACE_SEMANTIC"
             Tags { "LightMode" = "HoSurfaceSemantic" }
+            Stencil
+            {
+                Ref [_StencilRef]
+                ReadMask [_StencilReadMask]
+                WriteMask [_StencilWriteMask]
+                Comp [_StencilComp]
+                Pass [_StencilPass]
+                Fail [_StencilFail]
+                ZFail [_StencilZFail]
+            }
 
             HLSLPROGRAM
+            #pragma shader_feature_local_fragment _ALPHATEST_ON
             #pragma target 4.5
             #pragma vertex SkinHoIdentityVertex
             #pragma fragment SkinHoSemanticFragment
@@ -225,8 +322,19 @@ Shader "HoShader/Skin URP"
         {
             Name "HO_SURFACE_CORRELATED_V1"
             Tags { "LightMode" = "HoSurfaceCorrelatedV1" }
+            Stencil
+            {
+                Ref [_StencilRef]
+                ReadMask [_StencilReadMask]
+                WriteMask [_StencilWriteMask]
+                Comp [_StencilComp]
+                Pass [_StencilPass]
+                Fail [_StencilFail]
+                ZFail [_StencilZFail]
+            }
 
             HLSLPROGRAM
+            #pragma shader_feature_local_fragment _ALPHATEST_ON
             #pragma target 5.0
             #pragma only_renderers d3d11
             #pragma vertex SkinHoIdentityVertex
@@ -245,6 +353,7 @@ Shader "HoShader/Skin URP"
             Cull Front
 
             HLSLPROGRAM
+            #pragma shader_feature_local_fragment _ALPHATEST_ON
             #pragma target 4.5
             #pragma vertex SkinOutlineVertex
             #pragma fragment SkinOutlineGeometryFragment
@@ -259,9 +368,20 @@ Shader "HoShader/Skin URP"
         {
             Name "HO_CHARACTER_CAPTURE"
             Tags { "LightMode" = "HoCharacterCapture" }
+            Stencil
+            {
+                Ref [_StencilRef]
+                ReadMask [_StencilReadMask]
+                WriteMask [_StencilWriteMask]
+                Comp [_StencilComp]
+                Pass [_StencilPass]
+                Fail [_StencilFail]
+                ZFail [_StencilZFail]
+            }
             Blend One OneMinusSrcAlpha
 
             HLSLPROGRAM
+            #pragma shader_feature_local_fragment _ALPHATEST_ON
             #pragma target 4.5
             #pragma vertex SkinForwardVertex
             #pragma fragment SkinHoCaptureFragment

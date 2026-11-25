@@ -12,5 +12,6 @@
 
 - [输入、Pass、透明与迁移合同](Documentation~/MaterialContract.md)
 - [机器可读参数登记](Documentation~/MaterialContract.json)
+- [物体描边、GD 与 Stencil 兼容](Documentation~/OutlineCompatibility.md)
 - [验证范围和实际结果](Documentation~/Validation.md)
 - [可复现的隔离检查](Tests~/README.md)

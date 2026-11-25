@@ -58,6 +58,25 @@ namespace HoShader.SkinStylizedURP.Editor
             });
             DrawSection("shadow", "阴影响应", "Shadow Response", false, () => Row("_ShadowTint", "阴影颜色", "Shadow Tint"));
             DrawSection("specular", "高光", "Specular", false, () => Row("_SpecularStrength", "直接高光强度", "Direct Specular Strength"));
+            DrawSection("emission", "自发光", "Emission", false, () =>
+            {
+                Row("_UseEmission", "启用自发光", "Enable Emission");
+                DrawApplicable(editor, properties, material => material.GetFloat("_UseEmission") > 0.5f, source =>
+                {
+                    var map = FindProperty("_EmissionMap", source);
+                    using (new EditorGUILayout.HorizontalScope())
+                    {
+                        editor.TexturePropertySingleLine(Label("自发光贴图（RGBA）", "Emission Map (RGBA)",
+                            "RGB 为辐射颜色；贴图 A 与颜色 A 共同控制权重。使用独立 UV0 缩放偏移。",
+                            "RGB is radiance; map A and color A multiply its weight. Uses its own UV0 tiling and offset."),
+                            map, FindProperty("_EmissionColor", source));
+                        DrawTextureTransformButton("emissionMapST");
+                    }
+                    if (SessionState.GetBool(StatePrefix + "emissionMapST", false))
+                        editor.TextureScaleOffsetProperty(map);
+                    editor.ShaderProperty(FindProperty("_EmissionMainStrength", source), Label("主色影响", "Albedo Influence"));
+                });
+            });
             DrawSection("hoIntegration", "Ho 集成", "Ho Integration", false, () =>
             {
                 Row("_UseHoCastShadows", "接收 Ho 阴影", "Ho Cast Shadows");
@@ -70,6 +89,15 @@ namespace HoShader.SkinStylizedURP.Editor
                 DrawApplicable(editor, properties, material => material.GetFloat("_SurfaceMode") < 1.5f, source =>
                     editor.ShaderProperty(FindProperty("_CastShadows", source), Label("投射阴影", "Cast Shadows")));
                 Row("_QueueOffset", "渲染队列偏移", "Queue Offset");
+                EditorGUILayout.Space(3f);
+                EditorGUILayout.LabelField(Text("模板测试", "Stencil"), EditorStyles.boldLabel);
+                Row("_StencilRef", "参考值", "Reference");
+                Row("_StencilReadMask", "读取掩码", "Read Mask");
+                Row("_StencilWriteMask", "写入掩码", "Write Mask");
+                Row("_StencilComp", "比较", "Comparison");
+                Row("_StencilPass", "通过操作", "Pass Operation");
+                Row("_StencilFail", "失败操作", "Fail Operation");
+                Row("_StencilZFail", "深度失败操作", "Depth Fail Operation");
                 editor.EnableInstancingField();
             });
 
@@ -160,11 +188,11 @@ namespace HoShader.SkinStylizedURP.Editor
                 draw();
         }
 
-        private void DrawTextureTransformButton()
+        private void DrawTextureTransformButton(string id = "baseMapST")
         {
-            const string key = StatePrefix + "baseMapST";
+            string key = StatePrefix + id;
             bool changed = GUI.changed;
-            if (GUILayout.Button(Label("T", "T", "显示主色贴图缩放与偏移", "Show base map tiling and offset"),
+            if (GUILayout.Button(Label("T", "T", "显示贴图缩放与偏移", "Show texture tiling and offset"),
                 EditorStyles.miniButton, GUILayout.Width(23f)))
                 SessionState.SetBool(key, !SessionState.GetBool(key, false));
             GUI.changed = changed;

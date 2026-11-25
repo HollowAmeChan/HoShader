@@ -50,6 +50,11 @@ CBUFFER_START(UnityPerMaterial)
     half _HoSemanticWeight;
     half4 _OutlineColor;
     float _OutlineWidth;
+    float _OutlineWidthMode;
+    float _OutlineFixWidth;
+    float _OutlineVertexR2Width;
+    float _OutlineDeleteMesh;
+    float _OutlineZBias;
     float _OutlineDepthBias;
     half _OutlineMaskStrength;
     half _OutlineBaseColorWeight;
@@ -68,6 +73,20 @@ CBUFFER_START(UnityPerMaterial)
     half _SrcBlend;
     half _DstBlend;
     half _DepthWrite;
+    float _StencilRef;
+    float _StencilReadMask;
+    float _StencilWriteMask;
+    float _StencilComp;
+    float _StencilPass;
+    float _StencilFail;
+    float _StencilZFail;
+    float _OutlineStencilRef;
+    float _OutlineStencilReadMask;
+    float _OutlineStencilWriteMask;
+    float _OutlineStencilComp;
+    float _OutlineStencilPass;
+    float _OutlineStencilFail;
+    float _OutlineStencilZFail;
 CBUFFER_END
 
 half4 SampleHairBase(float2 uv)

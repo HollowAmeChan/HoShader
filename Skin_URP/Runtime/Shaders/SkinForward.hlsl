@@ -149,7 +149,7 @@ half4 SkinForwardFragment(SkinVaryings input, FRONT_FACE_TYPE face : FRONT_FACE_
         indirect += reflection * EnvironmentBRDFSpecular(brdf, fresnel) * _EnvironmentReflectionStrength;
     }
 
-    return half4(MixFog(direct + indirect * (ao * _IndirectStrength), input.fogFactor), 1.0h);
+    return half4(MixFog(direct + indirect * (ao * _IndirectStrength) + surface.emission, input.fogFactor), 1.0h);
 }
 
 #endif

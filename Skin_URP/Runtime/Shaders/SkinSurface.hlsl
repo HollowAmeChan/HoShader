@@ -57,6 +57,7 @@ SkinVaryings SkinVertex(SkinAttributes input)
 struct SkinSurface
 {
     float3 albedo;
+    float3 emission;
     half3 normalWS;
     half3 geometricNormalWS;
     half smoothness;
@@ -84,6 +85,7 @@ half3 SkinNormalWS(SkinVaryings input, half3 geometricNormalWS)
 
 SkinSurface SkinEvaluateSurface(SkinVaryings input, half facing)
 {
+    SkinClipCoverage(input.uv);
     SkinSurface surface;
     float2 surfaceUV = TRANSFORM_TEX(input.uv, _BaseMap);
     half4 baseSample = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, surfaceUV);
@@ -94,7 +96,10 @@ SkinSurface SkinEvaluateSurface(SkinVaryings input, half facing)
     half3 meshNormal = NormalizeNormalPerPixel(input.normalWS);
     surface.geometricNormalWS = meshNormal * facing;
     surface.normalWS = SkinNormalWS(input, meshNormal) * facing;
-    surface.smoothness = saturate(_Smoothness);
+    surface.smoothness = _UseSmoothnessMap > 0.5
+        ? saturate(_SmoothnessMapScale*SAMPLE_TEXTURE2D(_SmoothnessMap, sampler_SmoothnessMap, TRANSFORM_TEX(input.uv,_SmoothnessMap)).r)
+        : saturate(_Smoothness);
+    surface.emission = SkinEmission(input.uv,surface.albedo);
     surface.reflectance = 0.04h * clamp(_SpecularStrength, 0.0h, 2.0h);
     half ao = _OcclusionSource > 0.5 ? baseSample.a : SAMPLE_TEXTURE2D(_OcclusionMap,
         sampler_OcclusionMap, surfaceUV).r;

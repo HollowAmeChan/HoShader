@@ -3,13 +3,45 @@
 
 #include "HairInput.hlsl"
 
-TEXTURE2D(_OutlineMask);
-SAMPLER(sampler_OutlineMask);
-TEXTURE2D(_HoSemanticMask);
-SAMPLER(sampler_HoSemanticMask);
+TEXTURE2D(_OutlineMask); SAMPLER(sampler_OutlineMask);
+TEXTURE2D(_OutlineWidthMask); SAMPLER(sampler_OutlineWidthMask);
+TEXTURE2D(_OutlineZBiasMask); SAMPLER(sampler_OutlineZBiasMask);
+TEXTURE2D(_HoSemanticMask); SAMPLER(sampler_HoSemanticMask);
+
+
+
+
+// GeometryData transport is a package-local implementation of the Ho ABI.
+// The material package remains usable without any GeometryData producer.
+#if defined(_HO_GD_OUTLINE)
+struct HairOutlineEntry { uint offset; uint count; uint valid; uint reserved; };
+StructuredBuffer<HairOutlineEntry> _HoGDOutlineEntries;
+StructuredBuffer<float4> _HoGDOutlineValues;
+uint _HoGDOutlineEntryCount;
+float _HoGDOutlineAvailable;
+#endif
+SAMPLER(sampler_OutlineLinearRepeat);
+
+bool HairReadOutlineCorrection(uint vertexId, out float4 correction)
+{
+    correction = 0.0;
+#if defined(_HO_GD_OUTLINE) && !(defined(UNITY_INSTANCING_ENABLED) && !defined(UNITY_USE_RENDERINGLAYER_ARRAY))
+    if (_HoGDOutlineAvailable < 0.5) return false;
+    uint slot = unity_RendererUserValue >> 16u;
+    if (slot == 0u || slot >= _HoGDOutlineEntryCount) return false;
+    HairOutlineEntry entry = _HoGDOutlineEntries[slot];
+    if (entry.valid == 0u || vertexId >= entry.count) return false;
+    correction = _HoGDOutlineValues[entry.offset + vertexId];
+    return true;
+#else
+    return false;
+#endif
+}
 
 struct HairOutlineAttributes
 {
+    uint vertexId : SV_VertexID;
+    float4 color : COLOR;
     float3 positionOS : POSITION;
     float3 normalOS : NORMAL;
     float4 tangentOS : TANGENT;
@@ -25,12 +57,13 @@ struct HairOutlineVaryings
     float3 normalWS : TEXCOORD1;
     float eyeDepth : TEXCOORD2;
     nointerpolation uint owner : TEXCOORD3;
+    float outlineWidth : TEXCOORD4;
     UNITY_VERTEX_OUTPUT_STEREO
 };
 
-float3 GetHairOutlineNormalWS(HairOutlineAttributes input)
+float3 GetHairOutlineNormalOS(HairOutlineAttributes input, out float widthWeight)
 {
-    float3 normalOS = SafeNormalize(input.normalOS);
+    float3 normalOS = _OutlineWidthMode > 0.5 ? input.normalOS : SafeNormalize(input.normalOS);
     if (_OutlineUseSmoothNormals > 0.5h)
     {
         float3 tangentOS = input.tangentOS.xyz - normalOS * dot(normalOS, input.tangentOS.xyz);
@@ -46,7 +79,30 @@ float3 GetHairOutlineNormalWS(HairOutlineAttributes input)
         }
     }
 
-    return TransformObjectToWorldNormal(normalOS, false);
+    widthWeight = 1.0;
+    float4 correction = input.color;
+    uint source = (uint)round(_OutlineVertexR2Width);
+    if (source == 3u)
+    {
+        bool hasCorrection = HairReadOutlineCorrection(input.vertexId, correction);
+        source = hasCorrection ? 2u : 0u;
+        if (!hasCorrection) normalOS = input.normalOS;
+    }
+    if (source == 1u) widthWeight = correction.r;
+    if (source == 2u)
+    {
+        widthWeight = correction.a;
+        // Default black/white vertex colors contain no encoded direction.
+        if (!all(correction.rgb <= 0.0001) && !all(correction.rgb >= 0.9999))
+        {
+            float3 bitangentOS = SafeNormalize(cross(input.normalOS, input.tangentOS.xyz))
+                * (input.tangentOS.w * length(input.normalOS));
+            float3 decoded = correction.rgb * 2.0 - 1.0;
+            normalOS = decoded.x * input.tangentOS.xyz + decoded.y * bitangentOS + decoded.z * input.normalOS;
+        }
+        else normalOS = input.normalOS;
+    }
+    return normalOS;
 }
 
 HairOutlineVaryings HairOutlineVertex(HairOutlineAttributes input)
@@ -61,7 +117,26 @@ HairOutlineVaryings HairOutlineVertex(HairOutlineAttributes input)
         return output;
     }
 
-    float3 positionVS = TransformWorldToView(TransformObjectToWorld(input.positionOS));
+    float widthWeight;
+    float3 expansionNormalOS = GetHairOutlineNormalOS(input, widthWeight);
+    float3 positionOS = input.positionOS;
+    output.outlineWidth = _OutlineWidth * widthWeight;
+    if (_OutlineWidthMode > 0.5)
+    {
+        // Source values are hundredths of an object unit, never a px conversion.
+        float2 sourceUV = TRANSFORM_TEX(input.uv, _BaseMap);
+        float widthMask = SAMPLE_TEXTURE2D_LOD(_OutlineWidthMask, sampler_OutlineLinearRepeat, sourceUV, 0).r;
+        output.outlineWidth *= widthMask;
+        float cameraDistance = length(_WorldSpaceCameraPos.xyz - TransformObjectToWorld(positionOS));
+        float widthOS = output.outlineWidth * 0.01 * lerp(1.0, saturate(cameraDistance), _OutlineFixWidth);
+        positionOS += expansionNormalOS * widthOS;
+        float biasMask = SAMPLE_TEXTURE2D_LOD(_OutlineZBiasMask, sampler_OutlineLinearRepeat, sourceUV, 0).r;
+        float3 viewOS = unity_OrthoParams.w == 0.0
+            ? TransformWorldToObject(_WorldSpaceCameraPos.xyz) - positionOS
+            : mul((float3x3)UNITY_MATRIX_I_M, UNITY_MATRIX_V._m20_m21_m22);
+        positionOS -= SafeNormalize(viewOS) * (_OutlineZBias * biasMask);
+    }
+    float3 positionVS = TransformWorldToView(TransformObjectToWorld(positionOS));
     float4 positionCS = mul(UNITY_MATRIX_P, float4(positionVS, 1.0));
     output.positionCS = positionCS;
     output.uv = input.uv;
@@ -73,6 +148,8 @@ HairOutlineVaryings HairOutlineVertex(HairOutlineAttributes input)
     if (positionCS.w <= 1e-5 || output.eyeDepth < _ProjectionParams.y)
         return output;
 
+    if (_OutlineWidthMode > 0.5) return output;
+
     float2 mask = 1.0;
     if (_OutlineMaskStrength > 0.0h)
     {
@@ -81,14 +158,15 @@ HairOutlineVaryings HairOutlineVertex(HairOutlineAttributes input)
         mask = lerp(mask, saturate(sampledMask), saturate(_OutlineMaskStrength));
     }
 
-    float3 expansionNormalVS = TransformWorldToViewDir(GetHairOutlineNormalWS(input), false);
+    float3 expansionNormalVS = TransformWorldToViewDir(TransformObjectToWorldNormal(expansionNormalOS, false), false);
     float4 directionCS = mul(UNITY_MATRIX_P, float4(expansionNormalVS, 0.0));
     float2 positionNDC = positionCS.xy / positionCS.w;
     float2 renderSize = max(GetScaledScreenParams().xy, 1.0);
     // Differentiate the perspective divide, then normalize in pixel coordinates.
     float2 directionPixels = (directionCS.xy - positionNDC * directionCS.w) * renderSize;
     float2 unitDirectionPixels = directionPixels * rsqrt(max(dot(directionPixels, directionPixels), 1e-8));
-    float widthPixels = _OutlineWidth * mask.r;
+    float widthPixels = output.outlineWidth * mask.r;
+    output.outlineWidth = widthPixels;
     float2 expansionNDC = unitDirectionPixels * (2.0 * widthPixels / renderSize);
 
     // Bias depth in view units, away from the camera when positive, while
@@ -110,6 +188,7 @@ HairOutlineVaryings HairOutlineVertex(HairOutlineAttributes input)
 half4 HairOutlineFragment(HairOutlineVaryings input) : SV_Target
 {
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+    if (_OutlineDeleteMesh > 0.5) clip(abs(input.outlineWidth) - 1e-6);
 
     half4 baseSample = SampleHairBase(input.uv);
     ClipHairAlpha(baseSample.a);
@@ -126,6 +205,7 @@ struct HairOutlineGeometryOutput
 HairOutlineGeometryOutput HairOutlineGeometryBufferFragment(HairOutlineVaryings input)
 {
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+    if (_OutlineDeleteMesh > 0.5) clip(abs(input.outlineWidth) - 1e-6);
 #if defined(_ALPHATEST_ON)
     ClipHairAlpha(SampleHairBase(input.uv).a);
 #endif

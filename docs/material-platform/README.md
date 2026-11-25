@@ -7,7 +7,7 @@
 1. **联合 UPM 规范与现状审计：已完成。** 冻结共享边界、参数语义、UI 顺序、Ho 通道及迁移条件。
 2. **Cloth_URP：已完成首版。** 独立布料包、描边／Tension／Ho 接口及隔离代表验证已落地；结果与限制见包内 `Documentation~/Validation.md`。
 3. **现有包对齐：已完成实现与定向验证。** 七包契约核查、独立 UI、Skin 眼部／描边补齐和发布清单已落地；见 [阶段三结果](05-contract-alignment-results.md)。生产工程锁定包尚未升级。
-4. BREAK_URP 迁移：逐 Renderer／材质槽分类，生成映射和预览，分批迁移。
+4. **BREAK_URP 迁移前置已完成。** 原始备份、文本／Unity 原生引用图、专职输入补齐、RT 去硬依赖和 PMX 专职入口已验证；见 [阶段四 A 结果](06-migration-preflight-results.md)。生产材质预览、逐槽应用及卸载是下一阶段。
 5. lilToon 材质包退役：移除活动依赖、完成无 lilToon 安装验证后，从工程卸载。
 
 各阶段单独进入目标模式。阶段完成必须报告实际产物和验证范围，不把计划、静态检查或局部编译算成整套渲染通过。
@@ -20,6 +20,7 @@
 - [当前能力与包级复核](04-current-capabilities.md)
 - [机器可读规范](contract.json)
 - [跨包对齐结果与复测](05-contract-alignment-results.md)
+- [迁移前置结果与后续入口](06-migration-preflight-results.md)
 
 ## 基线事实
 
@@ -30,7 +31,7 @@
 - Environment 在 BREAK_URP 中锁定的是本地发布 tgz，修改源码不代表工程已经升级。
 - 只读扫描发现 1,415 个 `.mat`，其中 167 个引用当前八种 lilToon Shader：Opaque 31、Outline 95、Transparent 14、TransparentOutline 18、Cutout 5、CutoutOutline 3、TwoPassTransparent 1。包含头发、皮肤、眼部、配件与测试资产，不能全部转入 Cloth。用户已明确：头发迁往 Hair_URP，皮肤和眼部迁往新 Skin_URP，其余透明衣料／配件与环境物件按用途进入 Cloth／Environment；透明发片仍属于 Hair。
 - 原始保存项含退役参数和关闭组分的残值，不能只凭字段非零恢复旧功能。迁移前必须按现役 Shader 的声明、默认值和有效开关解析。
-- `Runtime/RTGI/Shaders/HoRTGISecondaryMaterial.hlsl` 仍直接包含 lilToon HLSL；RT 裁切和次级材质还识别 lilToon 名称。仅清空 `.mat` 引用并不足以卸载 lilToon。
+- 阶段四 A 已移除 `Runtime/RTGI/Shaders/HoRTGISecondaryMaterial.hlsl` 对 lilToon 材质包的直接 HLSL 引用；RT 裁切和次级材质显式适配五种专职 Shader。迁移期仍可识别旧材质名称；仅清空 `.mat` 引用并不足以卸载旧包。
 
 盘点证据：`D:/Temp/ho-specialized-upm-stage1-20261126/material-inventory.json`。这是文本资产扫描，不包含 FBX 内嵌材质、材质继承、运行时动态创建及实际渲染结论。
 

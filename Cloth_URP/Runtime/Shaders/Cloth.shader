@@ -95,12 +95,19 @@ Shader "HoShader/Cloth URP"
          _HoTesionCompressionStrength ("Compression Weight", Range(0,1)) = 1
         [ToggleUI] _OutlineEnabled ("Outline", Float) = 0
          _OutlineColor ("Outline Color", Color) = (0.12,0.12,0.15,1)
-         _OutlineWidth ("Outline Width (px)", Range(0,8)) = 1
+        [Enum(Pixels,0,Object,1)] _OutlineWidthMode ("Outline Width Space", Float) = 0
+         _OutlineWidth ("Outline Width", Float) = 1
+         _OutlineFixWidth ("Outline Near Distance Compensation", Range(0,1)) = 0
+        [NoScaleOffset] _OutlineWidthMask ("Outline Object Width Mask (R)", 2D) = "white" {}
+        [Enum(None,0,VertexRed,1,VertexRGBA,2,GeometryData,3)] _OutlineVertexR2Width ("Outline Vertex Correction", Float) = 0
+        [ToggleUI] _OutlineDeleteMesh ("Discard Zero Width Outline", Float) = 0
+         _OutlineZBias ("Outline Object View Bias", Float) = 0
+        [NoScaleOffset] _OutlineZBiasMask ("Outline Object Bias Mask (R)", 2D) = "white" {}
          _OutlineDepthBias ("Outline Depth Bias (m)", Range(-0.05,0.05)) = 0
-         _OutlineBaseColorWeight ("Outline Base Color Influence", Range(0,1)) = 0
-         _OutlineMask ("Outline Width and Depth (RG)", 2D) = "white" {}
+         _OutlineBaseColorWeight ("Base Color Influence", Range(0,1)) = 0
+         _OutlineMask ("Outline Width / Depth Mask (RG)", 2D) = "white" {}
          _OutlineMaskStrength ("Outline Mask Influence", Range(0,1)) = 0
-        [ToggleUI] _OutlineUseSmoothNormals ("Smooth Outline Normals (UV2)", Float) = 0
+        [ToggleUI] _OutlineUseSmoothNormals ("Outline Smooth Normals (UV2)", Float) = 0
          _HoSemanticWeight ("Semantic Weight", Range(0,1)) = 1
          _HoSemanticMask ("Semantic Mask (R)", 2D) = "white" {}
         [ToggleUI] _CastShadows ("Cast Shadows", Float) = 1
@@ -114,6 +121,20 @@ Shader "HoShader/Cloth URP"
         [HideInInspector] _ZWrite ("Depth Write", Float) = 1
         [HideInInspector] _HoOITMaterialQueue ("Ho OIT Queue", Float) = 2000
         [HideInInspector] _ClothMaterialVersion ("Cloth Material Version", Float) = 0
+        [IntRange] _StencilRef("Surface Stencil Ref", Range(0,255)) = 0
+        [IntRange] _StencilReadMask("Surface Stencil Read Mask", Range(0,255)) = 255
+        [IntRange] _StencilWriteMask("Surface Stencil Write Mask", Range(0,255)) = 255
+        [Enum(UnityEngine.Rendering.CompareFunction)] _StencilComp("Surface Stencil Comparison", Float) = 8
+        [Enum(UnityEngine.Rendering.StencilOp)] _StencilPass("Surface Stencil Pass", Float) = 0
+        [Enum(UnityEngine.Rendering.StencilOp)] _StencilFail("Surface Stencil Fail", Float) = 0
+        [Enum(UnityEngine.Rendering.StencilOp)] _StencilZFail("Surface Stencil Depth Fail", Float) = 0
+        [IntRange] _OutlineStencilRef("Outline Stencil Ref", Range(0,255)) = 0
+        [IntRange] _OutlineStencilReadMask("Outline Stencil Read Mask", Range(0,255)) = 255
+        [IntRange] _OutlineStencilWriteMask("Outline Stencil Write Mask", Range(0,255)) = 255
+        [Enum(UnityEngine.Rendering.CompareFunction)] _OutlineStencilComp("Outline Stencil Comparison", Float) = 8
+        [Enum(UnityEngine.Rendering.StencilOp)] _OutlineStencilPass("Outline Stencil Pass", Float) = 0
+        [Enum(UnityEngine.Rendering.StencilOp)] _OutlineStencilFail("Outline Stencil Fail", Float) = 0
+        [Enum(UnityEngine.Rendering.StencilOp)] _OutlineStencilZFail("Outline Stencil Depth Fail", Float) = 0
     }
     SubShader
     {
@@ -123,6 +144,16 @@ Shader "HoShader/Cloth URP"
         {
             Name "Forward"
             Tags { "LightMode" = "UniversalForwardOnly" }
+            Stencil
+            {
+                Ref [_StencilRef]
+                ReadMask [_StencilReadMask]
+                WriteMask [_StencilWriteMask]
+                Comp [_StencilComp]
+                Pass [_StencilPass]
+                Fail [_StencilFail]
+                ZFail [_StencilZFail]
+            }
             Blend [_SrcBlend] [_DstBlend], One OneMinusSrcAlpha
             ZWrite [_ZWrite]
 
@@ -164,6 +195,16 @@ Shader "HoShader/Cloth URP"
         {
             Name "HO_OIT"
             Tags { "LightMode" = "HoOIT" }
+            Stencil
+            {
+                Ref [_StencilRef]
+                ReadMask [_StencilReadMask]
+                WriteMask [_StencilWriteMask]
+                Comp [_StencilComp]
+                Pass [_StencilPass]
+                Fail [_StencilFail]
+                ZFail [_StencilZFail]
+            }
             ZWrite Off
             ZTest LEqual
             Blend 0 One One
@@ -205,11 +246,23 @@ Shader "HoShader/Cloth URP"
         {
             Name "Outline"
             Tags { "LightMode" = "SRPDefaultUnlit" }
+            Stencil
+            {
+                Ref [_OutlineStencilRef]
+                ReadMask [_OutlineStencilReadMask]
+                WriteMask [_OutlineStencilWriteMask]
+                Comp [_OutlineStencilComp]
+                Pass [_OutlineStencilPass]
+                Fail [_OutlineStencilFail]
+                ZFail [_OutlineStencilZFail]
+            }
             Cull Front
             ZWrite On
 
             HLSLPROGRAM
             #pragma target 3.5
+            #pragma shader_feature_local_vertex _HO_GD_OUTLINE
+            #pragma target 4.5 _HO_GD_OUTLINE
             #pragma vertex ClothOutlineVertex
             #pragma fragment ClothOutlineFragment
             #pragma multi_compile_instancing
@@ -242,6 +295,16 @@ Shader "HoShader/Cloth URP"
         {
             Name "DepthOnly"
             Tags { "LightMode" = "DepthOnly" }
+            Stencil
+            {
+                Ref [_StencilRef]
+                ReadMask [_StencilReadMask]
+                WriteMask [_StencilWriteMask]
+                Comp [_StencilComp]
+                Pass [_StencilPass]
+                Fail [_StencilFail]
+                ZFail [_StencilZFail]
+            }
             ZWrite On
             ColorMask R
 
@@ -260,6 +323,16 @@ Shader "HoShader/Cloth URP"
         {
             Name "DepthNormals"
             Tags { "LightMode" = "DepthNormalsOnly" }
+            Stencil
+            {
+                Ref [_StencilRef]
+                ReadMask [_StencilReadMask]
+                WriteMask [_StencilWriteMask]
+                Comp [_StencilComp]
+                Pass [_StencilPass]
+                Fail [_StencilFail]
+                ZFail [_StencilZFail]
+            }
             ZWrite On
 
             HLSLPROGRAM
@@ -281,6 +354,16 @@ Shader "HoShader/Cloth URP"
         {
             Name "HO_GEOMETRY_BUFFER"
             Tags { "LightMode" = "HoGeometryBuffer" }
+            Stencil
+            {
+                Ref [_StencilRef]
+                ReadMask [_StencilReadMask]
+                WriteMask [_StencilWriteMask]
+                Comp [_StencilComp]
+                Pass [_StencilPass]
+                Fail [_StencilFail]
+                ZFail [_StencilZFail]
+            }
             ZWrite On
 
             HLSLPROGRAM
@@ -300,6 +383,16 @@ Shader "HoShader/Cloth URP"
         {
             Name "HO_OBJECT_BUFFER"
             Tags { "LightMode" = "HoObjectBuffer" }
+            Stencil
+            {
+                Ref [_StencilRef]
+                ReadMask [_StencilReadMask]
+                WriteMask [_StencilWriteMask]
+                Comp [_StencilComp]
+                Pass [_StencilPass]
+                Fail [_StencilFail]
+                ZFail [_StencilZFail]
+            }
             ZWrite On
 
             HLSLPROGRAM
@@ -319,6 +412,16 @@ Shader "HoShader/Cloth URP"
         {
             Name "HO_SURFACE_BUFFER"
             Tags { "LightMode" = "HoSurfaceBuffer" }
+            Stencil
+            {
+                Ref [_StencilRef]
+                ReadMask [_StencilReadMask]
+                WriteMask [_StencilWriteMask]
+                Comp [_StencilComp]
+                Pass [_StencilPass]
+                Fail [_StencilFail]
+                ZFail [_StencilZFail]
+            }
             ZWrite Off
             ZTest Equal
 
@@ -340,6 +443,16 @@ Shader "HoShader/Cloth URP"
         {
             Name "HO_SURFACE_SEMANTIC"
             Tags { "LightMode" = "HoSurfaceSemantic" }
+            Stencil
+            {
+                Ref [_StencilRef]
+                ReadMask [_StencilReadMask]
+                WriteMask [_StencilWriteMask]
+                Comp [_StencilComp]
+                Pass [_StencilPass]
+                Fail [_StencilFail]
+                ZFail [_StencilZFail]
+            }
             ZWrite On
 
             HLSLPROGRAM
@@ -357,6 +470,16 @@ Shader "HoShader/Cloth URP"
         {
             Name "HO_SURFACE_CORRELATED_V1"
             Tags { "LightMode" = "HoSurfaceCorrelatedV1" }
+            Stencil
+            {
+                Ref [_StencilRef]
+                ReadMask [_StencilReadMask]
+                WriteMask [_StencilWriteMask]
+                Comp [_StencilComp]
+                Pass [_StencilPass]
+                Fail [_StencilFail]
+                ZFail [_StencilZFail]
+            }
             ZWrite On
 
             HLSLPROGRAM
@@ -376,11 +499,23 @@ Shader "HoShader/Cloth URP"
         {
             Name "HO_OUTLINE_NORMAL_DEPTH"
             Tags { "LightMode" = "HoGeometryBufferOutlineNormalDepth" }
+            Stencil
+            {
+                Ref [_OutlineStencilRef]
+                ReadMask [_OutlineStencilReadMask]
+                WriteMask [_OutlineStencilWriteMask]
+                Comp [_OutlineStencilComp]
+                Pass [_OutlineStencilPass]
+                Fail [_OutlineStencilFail]
+                ZFail [_OutlineStencilZFail]
+            }
             Cull Front
             ZWrite On
 
             HLSLPROGRAM
             #pragma target 4.5
+            #pragma shader_feature_local_vertex _HO_GD_OUTLINE
+            #pragma target 4.5 _HO_GD_OUTLINE
             #pragma vertex ClothOutlineVertex
             #pragma fragment ClothOutlineGeometryBufferFragment
             #pragma multi_compile_instancing
@@ -394,6 +529,16 @@ Shader "HoShader/Cloth URP"
         {
             Name "MotionVectors"
             Tags { "LightMode" = "MotionVectors" }
+            Stencil
+            {
+                Ref [_StencilRef]
+                ReadMask [_StencilReadMask]
+                WriteMask [_StencilWriteMask]
+                Comp [_StencilComp]
+                Pass [_StencilPass]
+                Fail [_StencilFail]
+                ZFail [_StencilZFail]
+            }
             ZWrite On
             ColorMask RG
 

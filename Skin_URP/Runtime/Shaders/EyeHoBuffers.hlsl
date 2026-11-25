@@ -92,7 +92,7 @@ EyeHoSurfaceOutput EyeHoSurfaceFragment(EyeVaryings input, FRONT_FACE_TYPE face 
     output.material = float4(1.0 - saturate(_Smoothness), 0.0, 0.0, 1.0);
     output.reflection.r = 0.04;
     output.owner.rg = EyeHoOwnerBytes(EyeHoOwner());
-    output.emission.a = 1.0;
+    output.emission = float4(EyeEmission(input.rawUV,output.color.rgb),1.0);
     return output;
 }
 #endif

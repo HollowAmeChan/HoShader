@@ -64,6 +64,10 @@ def check_package(root, directory, package_id, baseline):
     if language not in editor_text:
         errors.append(f"{directory}: declared language key absent from Editor sources")
     shader_text = "\n".join(s for p, s in texts.items() if p.suffix == ".shader")
+    if directory in ("Cloth_URP", "Hair_URP", "Skin_URP"):
+        for source, content in texts.items():
+            if source.suffix == ".shader":
+                errors.extend(check_camera_stencil(content, f"{directory}/{source.name}"))
     declared_shaders = declaration.get("shaders", [declaration.get("shader")])
     for shader in declared_shaders:
         name = shader.get("name", shader.get("shader")) if isinstance(shader, dict) else shader
@@ -115,6 +119,49 @@ def check_package(root, directory, package_id, baseline):
             for reference in json.loads(content).get("references", []):
                 if reference.startswith("HoShader.") and reference not in local_assemblies:
                     errors.append(f"{directory}: cross-package assembly reference: {reference}")
+    return errors
+
+
+def check_camera_stencil(source, label):
+    """Independent implementations must keep the same authored render-state ABI."""
+    errors = []
+    defaults = {"Ref": 0, "ReadMask": 255, "WriteMask": 255, "Comp": 8,
+                "Pass": 0, "Fail": 0, "ZFail": 0}
+    for prefix in ("_Stencil", "_OutlineStencil"):
+        if prefix == "_OutlineStencil" and not re.search(prefix + r"Ref\s*\(", source):
+            continue
+        for suffix, expected in defaults.items():
+            declaration = re.search(re.escape(prefix + suffix) + r'\s*\([^\n]*\)\s*=\s*([0-9.]+)', source)
+            if not declaration or float(declaration[1]) != expected:
+                errors.append(f"{label}: {prefix + suffix} must default to {expected}")
+    camera_modes = {"UniversalForward", "UniversalForwardOnly", "HoOIT", "DepthOnly", "DepthNormals",
+                    "DepthNormalsOnly", "MotionVectors", "HoGeometryBuffer", "HoObjectBuffer",
+                    "HoSurfaceBuffer", "HoSurfaceSemantic", "HoSurfaceCorrelatedV1", "HoCharacterCapture"}
+    # Remove comments/strings only when matching braces, retaining source positions.
+    structural = re.sub(r'//[^\n]*|/\*[\s\S]*?\*/|"(?:\\.|[^"\\])*"',
+                        lambda match: " " * len(match[0]), source)
+    for match in re.finditer(r'\bPass\s*\{', structural):
+        start = structural.index("{", match.start())
+        depth, end = 1, start + 1
+        while end < len(structural) and depth:
+            depth += (structural[end] == "{") - (structural[end] == "}")
+            end += 1
+        body = source[start:end]
+        mode = re.search(r'"LightMode"\s*=\s*"([^"]+)"', body)
+        if not mode:
+            continue
+        mode = mode[1]
+        stencil = re.search(r'\bStencil\s*\{([^}]+)\}', body)
+        outline = mode in ("SRPDefaultUnlit", "HoGeometryBufferOutlineNormalDepth")
+        prefix = "_OutlineStencil" if outline else "_Stencil"
+        required = mode in camera_modes or outline and "_OutlineStencilRef" in source
+        if required:
+            for suffix in defaults:
+                if not stencil or not re.search(r'\b' + suffix + r'\s*\[\s*' + prefix + suffix + r'\s*\]', stencil[1]):
+                    errors.append(f"{label}: {mode} must bind {prefix + suffix}")
+        elif mode in ("ShadowCaster", "Meta") or outline:
+            if stencil:
+                errors.append(f"{label}: {mode} must not inherit surface stencil")
     return errors
 
 

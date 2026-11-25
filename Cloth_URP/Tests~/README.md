@@ -21,3 +21,7 @@ unity run D:/Temp/ClothChecks/Project --editor-path 'C:/Program Files/Unity/Hub/
 每组均有 `CLOTH_*_OK` 标志，完整入口最终输出 `CLOTH_VALIDATION_OK`。可按类单独运行受修改影响的检查；不需要重复进行全变体编译。
 
 这是程序生成的少量代表夹具，不代表 BREAK_URP 已迁移、旧材质逐个视觉等价、所有平台／所有变体通过。实际结果与版本见 `Documentation~/Validation.md`。
+
+## 物体描边与 Stencil
+
+复制 `Editor/ClothOutlineCompatibilityChecks.cs` 到私有标准 URP 工程，以 `-executeMethod ClothOutlineCompatibilityChecks.Run` 在 D3D11 或 D3D12 运行。夹具自行建立相机与目标，验证物体宽度、近距因子、顶点／GD 修正和安全回退、可见／Ho 壳覆盖一致，以及真实 DepthOnly 写入、Forward／Geometry 比较与独立 Outline Stencil。结果与未决项见 [兼容记录](../Documentation~/OutlineCompatibility.md)。

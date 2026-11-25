@@ -851,9 +851,9 @@
     {
       "property": "_OutlineWidth",
       "group": "outline",
-      "chinese": "描边宽度（px）",
-      "english": "Outline Width (px)",
-      "type": "Range(0,8)",
+      "chinese": "描边宽度",
+      "english": "Outline Width",
+      "type": "Float",
       "default": "1",
       "derived": false
     },
@@ -870,7 +870,7 @@
       "property": "_OutlineBaseColorWeight",
       "group": "outline",
       "chinese": "主色影响",
-      "english": "Outline Base Color Influence",
+      "english": "Base Color Influence",
       "type": "Range(0,1)",
       "default": "0",
       "derived": false
@@ -879,7 +879,7 @@
       "property": "_OutlineMask",
       "group": "outline",
       "chinese": "描边宽度／深度遮罩 RG",
-      "english": "Outline Width and Depth (RG)",
+      "english": "Outline Width / Depth Mask (RG)",
       "type": "2D",
       "default": "\"white\" {}",
       "derived": false
@@ -897,7 +897,7 @@
       "property": "_OutlineUseSmoothNormals",
       "group": "outline",
       "chinese": "描边平滑法线（UV2）",
-      "english": "Smooth Outline Normals (UV2)",
+      "english": "Outline Smooth Normals (UV2)",
       "type": "Float",
       "default": "0",
       "derived": false
@@ -1018,6 +1018,195 @@
       "type": "Float",
       "default": "0",
       "derived": true
+    },
+    {
+      "property": "_OutlineWidthMode",
+      "group": "outline",
+      "chinese": "描边宽度空间",
+      "english": "Outline Width Space",
+      "type": "Float",
+      "default": "0",
+      "derived": false
+    },
+    {
+      "property": "_OutlineFixWidth",
+      "group": "outline",
+      "chinese": "描边近距离补偿",
+      "english": "Outline Near Distance Compensation",
+      "type": "Range(0,1)",
+      "default": "0",
+      "derived": false
+    },
+    {
+      "property": "_OutlineWidthMask",
+      "group": "outline",
+      "chinese": "物体描边宽度遮罩 R",
+      "english": "Outline Object Width Mask (R)",
+      "type": "2D",
+      "default": "\"white\" {}",
+      "derived": false
+    },
+    {
+      "property": "_OutlineVertexR2Width",
+      "group": "outline",
+      "chinese": "描边顶点修正",
+      "english": "Outline Vertex Correction",
+      "type": "Float",
+      "default": "0",
+      "derived": false
+    },
+    {
+      "property": "_OutlineDeleteMesh",
+      "group": "outline",
+      "chinese": "裁掉零宽描边",
+      "english": "Discard Zero Width Outline",
+      "type": "Float",
+      "default": "0",
+      "derived": false
+    },
+    {
+      "property": "_OutlineZBias",
+      "group": "outline",
+      "chinese": "物体描边视线偏移",
+      "english": "Outline Object View Bias",
+      "type": "Float",
+      "default": "0",
+      "derived": false
+    },
+    {
+      "property": "_OutlineZBiasMask",
+      "group": "outline",
+      "chinese": "物体描边偏移遮罩 R",
+      "english": "Outline Object Bias Mask (R)",
+      "type": "2D",
+      "default": "\"white\" {}",
+      "derived": false
+    },
+    {
+      "property": "_StencilRef",
+      "group": "rendering",
+      "chinese": "表面模板参考值",
+      "english": "Surface Stencil Ref",
+      "type": "Range(0,255)",
+      "default": "0",
+      "derived": false
+    },
+    {
+      "property": "_StencilReadMask",
+      "group": "rendering",
+      "chinese": "表面模板读取掩码",
+      "english": "Surface Stencil Read Mask",
+      "type": "Range(0,255)",
+      "default": "255",
+      "derived": false
+    },
+    {
+      "property": "_StencilWriteMask",
+      "group": "rendering",
+      "chinese": "表面模板写入掩码",
+      "english": "Surface Stencil Write Mask",
+      "type": "Range(0,255)",
+      "default": "255",
+      "derived": false
+    },
+    {
+      "property": "_StencilComp",
+      "group": "rendering",
+      "chinese": "表面模板比较",
+      "english": "Surface Stencil Comparison",
+      "type": "Float",
+      "default": "8",
+      "derived": false
+    },
+    {
+      "property": "_StencilPass",
+      "group": "rendering",
+      "chinese": "表面模板通过操作",
+      "english": "Surface Stencil Pass",
+      "type": "Float",
+      "default": "0",
+      "derived": false
+    },
+    {
+      "property": "_StencilFail",
+      "group": "rendering",
+      "chinese": "表面模板失败操作",
+      "english": "Surface Stencil Fail",
+      "type": "Float",
+      "default": "0",
+      "derived": false
+    },
+    {
+      "property": "_StencilZFail",
+      "group": "rendering",
+      "chinese": "表面模板深度失败操作",
+      "english": "Surface Stencil Depth Fail",
+      "type": "Float",
+      "default": "0",
+      "derived": false
+    },
+    {
+      "property": "_OutlineStencilRef",
+      "group": "rendering",
+      "chinese": "描边模板参考值",
+      "english": "Outline Stencil Ref",
+      "type": "Range(0,255)",
+      "default": "0",
+      "derived": false
+    },
+    {
+      "property": "_OutlineStencilReadMask",
+      "group": "rendering",
+      "chinese": "描边模板读取掩码",
+      "english": "Outline Stencil Read Mask",
+      "type": "Range(0,255)",
+      "default": "255",
+      "derived": false
+    },
+    {
+      "property": "_OutlineStencilWriteMask",
+      "group": "rendering",
+      "chinese": "描边模板写入掩码",
+      "english": "Outline Stencil Write Mask",
+      "type": "Range(0,255)",
+      "default": "255",
+      "derived": false
+    },
+    {
+      "property": "_OutlineStencilComp",
+      "group": "rendering",
+      "chinese": "描边模板比较",
+      "english": "Outline Stencil Comparison",
+      "type": "Float",
+      "default": "8",
+      "derived": false
+    },
+    {
+      "property": "_OutlineStencilPass",
+      "group": "rendering",
+      "chinese": "描边模板通过操作",
+      "english": "Outline Stencil Pass",
+      "type": "Float",
+      "default": "0",
+      "derived": false
+    },
+    {
+      "property": "_OutlineStencilFail",
+      "group": "rendering",
+      "chinese": "描边模板失败操作",
+      "english": "Outline Stencil Fail",
+      "type": "Float",
+      "default": "0",
+      "derived": false
+    },
+    {
+      "property": "_OutlineStencilZFail",
+      "group": "rendering",
+      "chinese": "描边模板深度失败操作",
+      "english": "Outline Stencil Depth Fail",
+      "type": "Float",
+      "default": "0",
+      "derived": false
     }
   ],
   "semantics": {
@@ -1065,7 +1254,45 @@
       "width": "_OutlineWidth",
       "unit": "screen pixels",
       "depthBias": "_OutlineDepthBias",
-      "depthUnit": "view-space meters"
+      "depthUnit": "view-space meters",
+      "widthMode": "_OutlineWidthMode",
+      "unitAppliesTo": "widthMode=0; widthMode=1 uses 0.01 object units per saved width",
+      "objectWidth": {
+        "width": "_OutlineWidth",
+        "scale": 0.01,
+        "distanceCompensation": "_OutlineFixWidth",
+        "widthMask": "_OutlineWidthMask",
+        "uv": "BaseMap transformed UV0",
+        "vertexCorrection": "_OutlineVertexR2Width",
+        "objectViewBias": "_OutlineZBias",
+        "objectViewBiasMask": "_OutlineZBiasMask"
+      },
+      "geometryData": {
+        "keyword": "_HO_GD_OUTLINE",
+        "missingProducer": "mesh normal and full width",
+        "rendererSlot": "unity_RendererUserValue high 16 bits",
+        "entryStrideBytes": 16,
+        "valueStrideBytes": 16
+      }
+    },
+    "stencil": {
+      "surfacePrefix": "_Stencil",
+      "outlinePrefix": "_OutlineStencil",
+      "fields": [
+        "Ref",
+        "ReadMask",
+        "WriteMask",
+        "Comp",
+        "Pass",
+        "Fail",
+        "ZFail"
+      ],
+      "defaults": "Always / Keep; read and write mask 255",
+      "excludedPasses": [
+        "ShadowCaster",
+        "Meta"
+      ],
+      "scope": "All camera base passes use surface state; visible Outline and Ho outline use independent outline state"
     }
   },
   "passes": [

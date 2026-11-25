@@ -28,3 +28,7 @@ unity run '<验证项目路径>' --editor-version 6000.3.15f1 --log-file '<日�
 验证 Windows Player 时，将 `Player/` 内的文件按目录复制到验证项目的 `Assets/`。执行 `HairPlayerBuild.Run`，再用 `-batchmode -force-d3d11` 或 `-batchmode -force-d3d12` 启动验证项目 `Temp/HairPlayer` 下的 Player。成功时日志包含 `HAIR_PLAYER_PIXELS_OK`。
 
 [当前验证边界](../Documentation~/Validation.md)
+
+## 物体描边与 Stencil
+
+复制 `Editor/HairOutlineCompatibilityChecks.cs` 到私有标准 URP 工程，以 `-executeMethod HairOutlineCompatibilityChecks.Run` 在 D3D11 或 D3D12 运行。夹具自行建立相机与目标，验证物体宽度、近距因子、顶点／GD 修正和安全回退、可见／Ho 壳覆盖一致，以及真实 DepthOnly 写入、Forward／Geometry 比较与独立 Outline Stencil。结果与未决项见 [兼容记录](../Documentation~/OutlineCompatibility.md)。

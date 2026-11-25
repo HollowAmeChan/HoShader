@@ -32,6 +32,16 @@ class ContractBoundaries(unittest.TestCase):
         self.assertEqual([], contracts.check_source_order(source, ["surface", "lighting"], settings, "fixture"))
         self.assertTrue(contracts.check_source_order(source, ["lighting", "surface"], settings, "fixture"))
 
+    def test_stencil_state_cannot_leak_into_shadow_or_outline(self):
+        defaults = {"Ref": 0, "ReadMask": 255, "WriteMask": 255, "Comp": 8, "Pass": 0, "Fail": 0, "ZFail": 0}
+        properties = "\n".join(f'_Stencil{k}("{k}", Float) = {v}' for k, v in defaults.items())
+        state = "Stencil { " + " ".join(f'{k} [_Stencil{k}]' for k in defaults) + " }"
+        source = properties + ' Pass { Tags { "LightMode"="UniversalForward" } ' + state + ' } Pass { Tags { "LightMode"="ShadowCaster" } }'
+        self.assertEqual([], contracts.check_camera_stencil(source, "fixture"))
+        self.assertTrue(contracts.check_camera_stencil(source.replace('"ShadowCaster" }', '"ShadowCaster" } ' + state), "fixture"))
+        self.assertTrue(contracts.check_camera_stencil(source.replace('"ShadowCaster" }', '"SRPDefaultUnlit" } ' + state), "fixture"))
+        self.assertTrue(contracts.check_camera_stencil(source.replace('_StencilComp("Comp", Float) = 8', '_StencilComp("Comp", Float) = 3'), "fixture"))
+
 
 if __name__ == "__main__":
     unittest.main()

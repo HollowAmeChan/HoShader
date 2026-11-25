@@ -35,7 +35,7 @@ struct SkinHoIdentityVaryings
     float4 positionCS : SV_POSITION;
 #if defined(HOSHADER_SKIN_HO_CORRELATED)
     sample float2 uv : TEXCOORD0;
-#elif defined(HOSHADER_SKIN_HO_SEMANTIC)
+#else
     float2 uv : TEXCOORD0;
 #endif
     nointerpolation uint owner : TEXCOORD1;
@@ -48,9 +48,7 @@ SkinHoIdentityVaryings SkinHoIdentityVertex(SkinHoIdentityAttributes input)
     UNITY_SETUP_INSTANCE_ID(input);
     UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
     output.positionCS = TransformObjectToHClip(input.positionOS);
-#if defined(HOSHADER_SKIN_HO_SEMANTIC) || defined(HOSHADER_SKIN_HO_CORRELATED)
     output.uv = input.uv;
-#endif
     output.owner = SkinHoRendererOwner();
     return output;
 }
@@ -109,6 +107,7 @@ float4 SkinHoGeometryFragment(SkinVaryings input, FRONT_FACE_TYPE face : FRONT_F
 {
     UNITY_SETUP_INSTANCE_ID(input);
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+    SkinClipCoverage(input.uv);
     half3 normalWS = SkinNormalWS(input, NormalizeNormalPerPixel(input.normalWS)) * IS_FRONT_VFACE(face, 1.0h, -1.0h);
     // View-space Z gives the eye depth for perspective and orthographic cameras.
     float eyeDepth = -TransformWorldToView(input.positionWS).z;
@@ -138,6 +137,7 @@ struct SkinHoObjectOutput
 SkinHoObjectOutput SkinHoObjectFragment(SkinHoIdentityVaryings input)
 {
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+    SkinClipCoverage(input.uv);
     // Owner zero must leave the identity buffer and its depth untouched.
     clip((float)input.owner - 0.5);
     SkinHoObjectOutput output = (SkinHoObjectOutput)0;
@@ -197,7 +197,7 @@ SkinHoSurfaceOutput SkinHoSurfaceFragment(SkinVaryings input, FRONT_FACE_TYPE fa
         SkinHoEncodeByte(_HoSurfaceMaterialClassId));
     output.owner = float4(SkinHoOwnerBytes(SkinHoRendererOwner()), 0.0, 0.0);
     // Alpha identifies a surface writer, including a renderer with owner zero.
-    output.emission = float4(0.0, 0.0, 0.0, 1.0);
+    output.emission = float4(surface.emission, 1.0);
     return output;
 }
 #endif
@@ -215,6 +215,7 @@ float4 SkinHoCorrelatedFragment(SkinHoIdentityVaryings input, uint sampleIndex :
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
     clip((float)input.owner - 0.5);
     float2 uv = EvaluateAttributeAtSample(input.uv, sampleIndex);
+    SkinClipCoverage(uv);
     // The reduction pass correlates owner high/low, weight and write flag with OB coverage.
     return float4(SkinHoOwnerBytes(input.owner), SkinHoSemanticWeight(uv), 1.0);
 }
@@ -254,6 +255,7 @@ struct SkinHoSemanticOutput
 SkinHoSemanticOutput SkinHoSemanticFragment(SkinHoIdentityVaryings input)
 {
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+    SkinClipCoverage(input.uv);
     uint tags = SkinHoPartTags(input.owner);
     float weight = tags != 0u ? SkinHoSemanticWeight(input.uv) : 0.0;
     SkinHoSemanticOutput output;

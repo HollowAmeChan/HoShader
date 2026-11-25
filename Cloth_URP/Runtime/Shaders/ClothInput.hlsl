@@ -97,6 +97,11 @@ CBUFFER_START(UnityPerMaterial)
     float _OutlineEnabled;
     float4 _OutlineColor;
     float _OutlineWidth;
+    float _OutlineWidthMode;
+    float _OutlineFixWidth;
+    float _OutlineVertexR2Width;
+    float _OutlineDeleteMesh;
+    float _OutlineZBias;
     float _OutlineDepthBias;
     float _OutlineBaseColorWeight;
     float4 _OutlineMask_ST;
@@ -115,6 +120,20 @@ CBUFFER_START(UnityPerMaterial)
     float _ZWrite;
     float _HoOITMaterialQueue;
     float _ClothMaterialVersion;
+    float _StencilRef;
+    float _StencilReadMask;
+    float _StencilWriteMask;
+    float _StencilComp;
+    float _StencilPass;
+    float _StencilFail;
+    float _StencilZFail;
+    float _OutlineStencilRef;
+    float _OutlineStencilReadMask;
+    float _OutlineStencilWriteMask;
+    float _OutlineStencilComp;
+    float _OutlineStencilPass;
+    float _OutlineStencilFail;
+    float _OutlineStencilZFail;
 CBUFFER_END
 
 TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
@@ -133,6 +152,8 @@ TEXTURE2D(_HoTesionStretchNormal); SAMPLER(sampler_HoTesionStretchNormal);
 TEXTURE2D(_HoTesionCompressionBaseColor); SAMPLER(sampler_HoTesionCompressionBaseColor);
 TEXTURE2D(_HoTesionCompressionNormal); SAMPLER(sampler_HoTesionCompressionNormal);
 TEXTURE2D(_OutlineMask); SAMPLER(sampler_OutlineMask);
+TEXTURE2D(_OutlineWidthMask); SAMPLER(sampler_OutlineWidthMask);
+TEXTURE2D(_OutlineZBiasMask); SAMPLER(sampler_OutlineZBiasMask);
 TEXTURE2D(_HoSemanticMask); SAMPLER(sampler_HoSemanticMask);
 
 bool ClothIsTransparent() { return _SurfaceMode > 1.5; }

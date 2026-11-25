@@ -22,9 +22,20 @@ Shader "HoShader/Eye URP"
         _EnvironmentReflection("Environment Reflection", Range(0,2)) = 1
         _ShadowTint("Shadow Tint", Color) = (0.70,0.70,0.75,1)
         _SpecularStrength("Direct Specular Strength", Range(0,2)) = 0.8
+        [ToggleUI] _UseEmission("Emission", Float) = 0
+        _EmissionMap("Emission Map (RGBA)", 2D) = "white" {}
+        [HDR] _EmissionColor("Emission Color (RGB), Weight (A)", Color) = (0,0,0,1)
+        _EmissionMainStrength("Emission Albedo Influence", Range(0,1)) = 0
         [ToggleUI] _UseHoCastShadows("Ho Cast Shadows", Float) = 0
         _HoCharacterCaptureOpacity("Ho Eye Capture Opacity", Range(0,1)) = 1
         [ToggleUI] _CastShadows("Cast Shadows", Float) = 1
+        [IntRange] _StencilRef("Stencil Reference", Range(0,255)) = 0
+        [IntRange] _StencilReadMask("Stencil Read Mask", Range(0,255)) = 255
+        [IntRange] _StencilWriteMask("Stencil Write Mask", Range(0,255)) = 255
+        [Enum(UnityEngine.Rendering.CompareFunction)] _StencilComp("Stencil Comparison", Float) = 8
+        [Enum(UnityEngine.Rendering.StencilOp)] _StencilPass("Stencil Pass", Float) = 0
+        [Enum(UnityEngine.Rendering.StencilOp)] _StencilFail("Stencil Fail", Float) = 0
+        [Enum(UnityEngine.Rendering.StencilOp)] _StencilZFail("Stencil Depth Fail", Float) = 0
         _Cull("Cull", Float) = 2
         _QueueOffset("Queue Offset", Range(-50,50)) = 0
         [HideInInspector] _DstBlend("Destination Blend", Float) = 0
@@ -42,6 +53,16 @@ Shader "HoShader/Eye URP"
         {
             Name "Forward"
             Tags { "LightMode" = "UniversalForwardOnly" }
+            Stencil
+            {
+                Ref [_StencilRef]
+                ReadMask [_StencilReadMask]
+                WriteMask [_StencilWriteMask]
+                Comp [_StencilComp]
+                Pass [_StencilPass]
+                Fail [_StencilFail]
+                ZFail [_StencilZFail]
+            }
             Blend One [_DstBlend]
             ZWrite [_ZWrite]
             AlphaToMask [_AlphaToMask]
@@ -75,6 +96,16 @@ Shader "HoShader/Eye URP"
         {
             Name "DepthOnly"
             Tags { "LightMode" = "DepthOnly" }
+            Stencil
+            {
+                Ref [_StencilRef]
+                ReadMask [_StencilReadMask]
+                WriteMask [_StencilWriteMask]
+                Comp [_StencilComp]
+                Pass [_StencilPass]
+                Fail [_StencilFail]
+                ZFail [_StencilZFail]
+            }
             ColorMask R
 
             HLSLPROGRAM
@@ -90,6 +121,16 @@ Shader "HoShader/Eye URP"
         {
             Name "DepthNormals"
             Tags { "LightMode" = "DepthNormalsOnly" }
+            Stencil
+            {
+                Ref [_StencilRef]
+                ReadMask [_StencilReadMask]
+                WriteMask [_StencilWriteMask]
+                Comp [_StencilComp]
+                Pass [_StencilPass]
+                Fail [_StencilFail]
+                ZFail [_StencilZFail]
+            }
 
             HLSLPROGRAM
             #pragma target 3.5
@@ -107,6 +148,16 @@ Shader "HoShader/Eye URP"
         {
             Name "HO_GEOMETRY_BUFFER"
             Tags { "LightMode" = "HoGeometryBuffer" }
+            Stencil
+            {
+                Ref [_StencilRef]
+                ReadMask [_StencilReadMask]
+                WriteMask [_StencilWriteMask]
+                Comp [_StencilComp]
+                Pass [_StencilPass]
+                Fail [_StencilFail]
+                ZFail [_StencilZFail]
+            }
 
             HLSLPROGRAM
             #pragma target 4.5
@@ -123,6 +174,16 @@ Shader "HoShader/Eye URP"
         {
             Name "HO_OBJECT_BUFFER"
             Tags { "LightMode" = "HoObjectBuffer" }
+            Stencil
+            {
+                Ref [_StencilRef]
+                ReadMask [_StencilReadMask]
+                WriteMask [_StencilWriteMask]
+                Comp [_StencilComp]
+                Pass [_StencilPass]
+                Fail [_StencilFail]
+                ZFail [_StencilZFail]
+            }
 
             HLSLPROGRAM
             #pragma target 4.5
@@ -141,6 +202,16 @@ Shader "HoShader/Eye URP"
         {
             Name "HO_SURFACE_BUFFER"
             Tags { "LightMode" = "HoSurfaceBuffer" }
+            Stencil
+            {
+                Ref [_StencilRef]
+                ReadMask [_StencilReadMask]
+                WriteMask [_StencilWriteMask]
+                Comp [_StencilComp]
+                Pass [_StencilPass]
+                Fail [_StencilFail]
+                ZFail [_StencilZFail]
+            }
 
             HLSLPROGRAM
             #pragma target 4.5
@@ -157,6 +228,16 @@ Shader "HoShader/Eye URP"
         {
             Name "HO_CHARACTER_CAPTURE"
             Tags { "LightMode" = "HoCharacterCapture" }
+            Stencil
+            {
+                Ref [_StencilRef]
+                ReadMask [_StencilReadMask]
+                WriteMask [_StencilWriteMask]
+                Comp [_StencilComp]
+                Pass [_StencilPass]
+                Fail [_StencilFail]
+                ZFail [_StencilZFail]
+            }
             Blend One OneMinusSrcAlpha
             ZWrite On
 

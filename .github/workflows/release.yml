@@ -38,6 +38,7 @@ jobs:
         run: |
           python3 docs/material-platform/check_material_contracts.py
           python3 -m unittest discover -s docs/material-platform/tests -v
+          python3 -m unittest discover -s Cloth_URP/Tests~ -v
 
       - name: Build date-stamped Unity installers
         id: build

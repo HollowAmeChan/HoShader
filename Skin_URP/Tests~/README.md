@@ -25,6 +25,8 @@ unity run 'D:/Temp/HoSkinCompileBench' --editor-version 6000.3.15f1 --timeout 14
 
 | 入口 | 环境与覆盖 |
 | --- | --- |
+| `SkinMigrationSurfaceChecks.Run` | Linear 标准 URP。复制此脚本、`SkinHoBufferReadback.cs` 和 `SkinMigrationDepthProbe.shader`。真实 RendererList 检查 Skin 独立 R 裁切在所有相关 Pass/倒壳中的一致性、ShadowCaster 原生深度、光滑度贴图标量与独立 ST、Skin/Eye 自发光 RGBA 权重和主色影响、Forward/Ho Surface/Capture 数值，以及默认值与公开同步入口。 |
+| `SkinStencilChecks.Run` | 复制此脚本与 `SkinStencilProbe.shader`。使用真实 RendererList 与 D24S8 附件验证 Skin/Eye 原生 Pass 的模板写入/排除、Hiro 42→Invert213 合成、Alue51，以及比较、读写掩码、Fail/ZFail。 |
 | `SkinMaterialChecks.Run` | 标准 URP。检查 Ramp 真实导入、Face／Tension／Ho 阴影开关与多材质 Undo/Redo。 |
 | `SkinFaceRenderChecks.Run` | 标准 URP。读回 SDF 左右镜像、头部旋转、R/G 交换、B 漫反射方向和回退。 |
 | `SkinHoBufferReadback.Run` | 标准 URP 的真实 RendererList 与受控资源。读回几何、身份、表面 MRT、薄度、Profile、张力槽和缺资源回退。 |
@@ -44,3 +46,10 @@ Unity 6000.3.15f1、RTX 4060，标准 URP 与 HoURP 使用相同的 Skin 依赖�
 ## 2026-11-26 定向回归
 
 Unity 6000.3.15f1、RTX 4060、D3D11。标准 URP 验证 Eye 三种表面模式、透明深度及 Ho Eye／Face 捕获，读回 Skin 倒壳和描边 AOV，并通过 45 组阴影、12 组 AO 相机对照。HoURP 通过原生 Tension、SSS 相机读回。小 benchmark 编译了 Eye 的 8 个 Pass 与 Skin 的 5 个描边样本，包含 GeometryData、Tension 和组合关键字。
+
+
+## 2026-11-26 实际材质入口补齐
+
+Unity 6000.3.15f1、RTX 4060、Linear 标准 URP、无 lilToon 依赖的隔离工程。新 `SkinMigrationSurfaceChecks` 在 D3D11 通过 216 项检查，在 D3D12 通过 214 项检查（D3D11 专用 correlated pass 不在 D3D12 编译）。覆盖独立 R 裁切及原生 ShadowCaster 深度、各 Ho 通道与倒壳、光滑度图倍率/移除/独立 ST，以及 Skin/Eye 自发光 RGBA 权重、动态主色影响、独立 ST、Forward/Surface/Capture 一致性。D3D11 另通过原有材质默认/Undo、Eye 透明与捕获、Skin 描边检查，并编译五组裁切叠加 Tension/Face/Ho 阴影/Forward+ 的相关变体。
+
+D3D12 的原有 Eye 透明及 Forward 检查通过，但旧 `EyeRenderChecks` 在“不匹配标签时辅助捕获目标应清零”断言读到前次 Eye 辅助值。将 Eye 四个 Shader 文件恢复至基线 `4e2f0a8` 后独立复测得到相同失败，因此这不是本次发光/裁切改动引入的回归；该既存 D3D12 MRT 清理路径仍需独立定位。不得把该整套 D3D12 捕获检查报告为通过。

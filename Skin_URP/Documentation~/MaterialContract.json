@@ -13,6 +13,7 @@
       "shadow",
       "specular",
       "family.faceSdf",
+      "emission",
       "tension",
       "outline",
       "hoIntegration",
@@ -31,6 +32,7 @@
         "DrawShadow(editor, properties);",
         "DrawSpecular(editor, properties);",
         "DrawFace(editor, properties);",
+        "DrawEmission(editor, properties);",
         "DrawTension(editor, properties);",
         "DrawOutline(editor, properties);",
         "DrawHo(editor, properties);",
@@ -40,9 +42,19 @@
   },
   "semantics": {
     "surface": {
-      "coverage": "opaque",
+      "coverage": "opaque by default; independent linear CoverageMap R times BaseColor.a when _AlphaClip = 1",
       "baseMapAlpha": "optional AO visibility",
-      "defaultOutlineEnabled": false
+      "defaultOutlineEnabled": false,
+      "alphaClipProperty": "_AlphaClip",
+      "alphaClipDefault": 0,
+      "coverageProperty": "_CoverageMap",
+      "coverageUV": "_BaseMap_ST on raw UV0",
+      "cutoffProperty": "_Cutoff",
+      "cutoffDefault": 0.5,
+      "keyword": "_ALPHATEST_ON",
+      "sync": "SkinShaderGUI.SyncMaterial synchronizes alpha keyword, RenderType and the prior default queue only; custom queue is preserved",
+      "baseColorTransfer": "Non-HDR Color property: authored GetColor RGB is converted to linear by Unity in a Linear project. EmissionColor is HDR and already linear.",
+      "alphaToCoverage": "binary cutout only; legacy alpha-to-mask MSAA smoothing is not reproduced"
     },
     "ao": {
       "property": "_OcclusionStrength",
@@ -66,7 +78,14 @@
         0,
         1
       ],
-      "default": 0.42
+      "default": 0.42,
+      "mapProperty": "_SmoothnessMap",
+      "assignedMapFlag": "_UseSmoothnessMap",
+      "mapMultiplierProperty": "_SmoothnessMapScale",
+      "mapMultiplierDefault": 1,
+      "mapUV": "own _SmoothnessMap_ST on raw UV0",
+      "formula": "assigned map: saturate(map.r * _SmoothnessMapScale); unassigned: saturate(_Smoothness)",
+      "migration": "With an active legacy smoothness map set map multiplier to old _Smoothness, including zero. Otherwise copy the scalar. Compose legacy chained main and map ST into raw UV0 ST."
     },
     "dielectricF0Weight": {
       "property": "_SpecularStrength",
@@ -210,7 +229,7 @@
       },
       "geometryDataKeyword": "_HO_GD_OUTLINE",
       "fallback": "mesh normal and unit vertex width when data is unavailable, mesh normal with authored width for black or white direction sentinels",
-      "coverage": "opaque shell, Cull Front and depth write on, no transparent outline"
+      "coverage": "opaque shell or matching CoverageMap R cutout, Cull Front and depth write on; no transparent outline"
     },
     "sssThinness": {
       "property": "_HoSurfaceThickness",
@@ -226,90 +245,200 @@
         "_HoSSSProfileId"
       ],
       "consumer": "Ho SurfaceBuffer and Ho SSS"
+    },
+    "emission": {
+      "enabledBy": "_UseEmission",
+      "default": 0,
+      "mapProperty": "_EmissionMap",
+      "colorProperty": "_EmissionColor",
+      "albedoInfluenceProperty": "_EmissionMainStrength",
+      "albedoInfluenceDefault": 0,
+      "mapUV": "own _EmissionMap_ST on raw UV0",
+      "channels": [
+        "RGB linear HDR radiance",
+        "A multiplies radiance, together with _EmissionColor.a"
+      ],
+      "formula": "e = map * color; radiance = e.rgb * e.a * lerp(1, evaluatedAlbedo, saturate(_EmissionMainStrength))",
+      "consumers": [
+        "Forward, added outside lighting and AO multipliers before fog",
+        "HoSurfaceBuffer emission RGB with writer validity A=1",
+        "HoCharacterCapture via shaded Forward"
+      ],
+      "migration": "Static UV0 additive emission only. Bake legacy blend mask RGBA into emission map RGBA when compatible ST and no relevant animation or script override. Do not bake the dynamic evaluated-albedo influence into the texture; copy _EmissionMainStrength. Non-additive, animated and alternate-UV sources require explicit unsupported/bake-required review."
+    },
+    "stencil": {
+      "properties": [
+        "_StencilRef",
+        "_StencilReadMask",
+        "_StencilWriteMask",
+        "_StencilComp",
+        "_StencilPass",
+        "_StencilFail",
+        "_StencilZFail"
+      ],
+      "defaults": [
+        0,
+        255,
+        255,
+        8,
+        0,
+        0,
+        0
+      ],
+      "units": [
+        "uint8 reference",
+        "uint8 read bit mask",
+        "uint8 write bit mask",
+        "Unity CompareFunction",
+        "Unity StencilOp on pass",
+        "Unity StencilOp on stencil failure",
+        "Unity StencilOp on depth failure"
+      ],
+      "ui": "advanced rendering settings; no enable toggle, Always/Keep defaults are neutral",
+      "appliesTo": [
+        "Forward",
+        "DepthOnly",
+        "DepthNormals",
+        "HO_OBJECT_BUFFER",
+        "HO_SURFACE_BUFFER",
+        "HO_SURFACE_SEMANTIC",
+        "HO_SURFACE_CORRELATED_V1",
+        "HO_GEOMETRY_BUFFER",
+        "HO_CHARACTER_CAPTURE"
+      ],
+      "excluded": [
+        "ShadowCaster",
+        "Outline",
+        "HO_OUTLINE_NORMAL_DEPTH"
+      ],
+      "migration": "Copy the seven active base stencil values exactly. Legacy OutlineStencil is independent and all current Skin/Eye candidates use its neutral defaults; do not inherit base stencil on outlines. Actual Hiro face42 Replace, eyebrow42 Invert and Alue face51 Replace are retained. Source lts_o.shader Forward436/Depth604/Normals646/Object688/Surface737/Semantic780/Correlated824/Geometry870/Capture916 use base stencil; Shadow575/Meta1009 have none and Outline505/HoOutline1036 use OutlineStencil."
     }
   },
   "passes": [
     {
       "name": "Forward",
       "lightMode": "UniversalForwardOnly",
-      "coverage": "opaque"
+      "coverage": "opaque; matching independent CoverageMap R alpha clip when enabled",
+      "keywords": [
+        "_ALPHATEST_ON"
+      ],
+      "stencil": "base material stencil state"
     },
     {
       "name": "Outline",
       "lightMode": "SRPDefaultUnlit",
-      "coverage": "opaque shell when enabled",
+      "coverage": "opaque shell when enabled; matching independent CoverageMap R alpha clip when enabled",
       "keywords": [
         "_HO_GD_OUTLINE",
-        "_HO_GD_TENSION"
-      ]
+        "_HO_GD_TENSION",
+        "_ALPHATEST_ON"
+      ],
+      "stencil": "independent neutral outline defaults; does not inherit base stencil"
     },
     {
       "name": "ShadowCaster",
       "lightMode": "ShadowCaster",
-      "coverage": "base mesh"
+      "coverage": "base mesh; matching independent CoverageMap R alpha clip when enabled",
+      "keywords": [
+        "_ALPHATEST_ON"
+      ],
+      "stencil": "none"
     },
     {
       "name": "DepthOnly",
       "lightMode": "DepthOnly",
-      "coverage": "base mesh"
+      "coverage": "base mesh; matching independent CoverageMap R alpha clip when enabled",
+      "keywords": [
+        "_ALPHATEST_ON"
+      ],
+      "stencil": "base material stencil state"
     },
     {
       "name": "DepthNormals",
       "lightMode": "DepthNormalsOnly",
-      "coverage": "base mesh",
+      "coverage": "base mesh; matching independent CoverageMap R alpha clip when enabled",
       "keywords": [
-        "_HO_GD_TENSION"
-      ]
+        "_HO_GD_TENSION",
+        "_ALPHATEST_ON"
+      ],
+      "stencil": "base material stencil state"
     },
     {
       "name": "HO_GEOMETRY_BUFFER",
       "lightMode": "HoGeometryBuffer",
       "output": "encoded mapped world normal and linear eye depth",
       "keywords": [
-        "_HO_GD_TENSION"
-      ]
+        "_HO_GD_TENSION",
+        "_ALPHATEST_ON"
+      ],
+      "coverage": "matching independent CoverageMap R alpha clip when enabled",
+      "stencil": "base material stencil state"
     },
     {
       "name": "HO_OBJECT_BUFFER",
       "lightMode": "HoObjectBuffer",
-      "output": "nonzero low-16-bit owner and binary coverage, normalized uint16 owner in MSAA"
+      "output": "nonzero low-16-bit owner and binary coverage, normalized uint16 owner in MSAA",
+      "coverage": "matching independent CoverageMap R alpha clip when enabled",
+      "keywords": [
+        "_ALPHATEST_ON"
+      ],
+      "stencil": "base material stencil state"
     },
     {
       "name": "HO_SURFACE_BUFFER",
       "lightMode": "HoSurfaceBuffer",
       "output": "color, oct normals, material factors, reflection, classification, owner, emission/validity",
       "keywords": [
-        "_HO_GD_TENSION"
-      ]
+        "_HO_GD_TENSION",
+        "_ALPHATEST_ON"
+      ],
+      "coverage": "matching independent CoverageMap R alpha clip when enabled",
+      "stencil": "base material stencil state"
     },
     {
       "name": "HO_SURFACE_SEMANTIC",
       "lightMode": "HoSurfaceSemantic",
-      "output": "owner bytes and 8 packed semantic lanes"
+      "output": "owner bytes and 8 packed semantic lanes",
+      "coverage": "matching independent CoverageMap R alpha clip when enabled",
+      "keywords": [
+        "_ALPHATEST_ON"
+      ],
+      "stencil": "base material stencil state"
     },
     {
       "name": "HO_SURFACE_CORRELATED_V1",
       "lightMode": "HoSurfaceCorrelatedV1",
       "output": "per-sample owner, semantic weight and validity",
-      "availability": "D3D11"
+      "availability": "D3D11",
+      "coverage": "matching independent CoverageMap R alpha clip when enabled",
+      "keywords": [
+        "_ALPHATEST_ON"
+      ],
+      "stencil": "base material stencil state"
     },
     {
       "name": "HO_OUTLINE_NORMAL_DEPTH",
       "lightMode": "HoGeometryBufferOutlineNormalDepth",
-      "coverage": "matches visible shell",
+      "coverage": "matches visible shell; matching independent CoverageMap R alpha clip when enabled",
       "output": [
         "geometric world normal and linear eye depth",
         "owner high/low bytes, semantic weight, 1"
       ],
       "keywords": [
-        "_HO_GD_OUTLINE"
-      ]
+        "_HO_GD_OUTLINE",
+        "_ALPHATEST_ON"
+      ],
+      "stencil": "independent neutral outline defaults; does not inherit base stencil"
     },
     {
       "name": "HO_CHARACTER_CAPTURE",
       "lightMode": "HoCharacterCapture",
-      "coverage": "registered Face in Face mode",
-      "output": "shaded face RGB with alpha 1, auxiliary MRT zero"
+      "coverage": "registered Face in Face mode; matching independent CoverageMap R alpha clip when enabled",
+      "output": "shaded face RGB with alpha 1, auxiliary MRT zero",
+      "keywords": [
+        "_ALPHATEST_ON"
+      ],
+      "stencil": "base material stencil state"
     }
   ],
   "eye": {
@@ -324,6 +453,7 @@
         "environment",
         "shadow",
         "specular",
+        "emission",
         "hoIntegration",
         "rendering"
       ],
@@ -339,6 +469,7 @@
           "DrawSection(\"environment\"",
           "DrawSection(\"shadow\"",
           "DrawSection(\"specular\"",
+          "DrawSection(\"emission\"",
           "DrawSection(\"hoIntegration\"",
           "DrawSection(\"rendering\""
         ]
@@ -364,7 +495,8 @@
         ],
         "default": "white",
         "uv": "_BaseMap_ST",
-        "baseMapAlpha": "optional AO only"
+        "baseMapAlpha": "optional AO only",
+        "baseColorTransfer": "Non-HDR Color property; Unity converts RGB to linear in Linear projects, alpha is unchanged."
       },
       "ao": {
         "property": "_OcclusionStrength",
@@ -462,46 +594,116 @@
           2450,
           3000
         ]
+      },
+      "emission": {
+        "enabledBy": "_UseEmission",
+        "default": 0,
+        "mapProperty": "_EmissionMap",
+        "colorProperty": "_EmissionColor",
+        "albedoInfluenceProperty": "_EmissionMainStrength",
+        "albedoInfluenceDefault": 0,
+        "mapUV": "own _EmissionMap_ST on raw UV0",
+        "channels": [
+          "RGB linear HDR radiance",
+          "A multiplies radiance, together with _EmissionColor.a"
+        ],
+        "formula": "e = map * color; radiance = e.rgb * e.a * lerp(1, evaluatedAlbedo, saturate(_EmissionMainStrength))",
+        "consumers": [
+          "Forward, added outside lighting and AO multipliers before fog",
+          "HoSurfaceBuffer emission RGB with writer validity A=1",
+          "HoCharacterCapture via shaded Forward"
+        ],
+        "migration": "Static UV0 additive emission only. Bake legacy blend mask RGBA into emission map RGBA when compatible ST and no relevant animation or script override. Do not bake the dynamic evaluated-albedo influence into the texture; copy _EmissionMainStrength. Non-additive, animated and alternate-UV sources require explicit unsupported/bake-required review."
+      },
+      "stencil": {
+        "properties": [
+          "_StencilRef",
+          "_StencilReadMask",
+          "_StencilWriteMask",
+          "_StencilComp",
+          "_StencilPass",
+          "_StencilFail",
+          "_StencilZFail"
+        ],
+        "defaults": [
+          0,
+          255,
+          255,
+          8,
+          0,
+          0,
+          0
+        ],
+        "units": [
+          "uint8 reference",
+          "uint8 read bit mask",
+          "uint8 write bit mask",
+          "Unity CompareFunction",
+          "Unity StencilOp on pass",
+          "Unity StencilOp on stencil failure",
+          "Unity StencilOp on depth failure"
+        ],
+        "ui": "advanced rendering settings; no enable toggle, Always/Keep defaults are neutral",
+        "appliesTo": [
+          "Forward",
+          "DepthOnly",
+          "DepthNormals",
+          "HO_OBJECT_BUFFER",
+          "HO_SURFACE_BUFFER",
+          "HO_GEOMETRY_BUFFER",
+          "HO_CHARACTER_CAPTURE"
+        ],
+        "excluded": [
+          "ShadowCaster"
+        ],
+        "migration": "Copy the seven active base stencil values exactly. Legacy OutlineStencil is independent and all current Skin/Eye candidates use its neutral defaults; do not inherit base stencil on outlines. Actual Hiro face42 Replace, eyebrow42 Invert and Alue face51 Replace are retained. Source lts_o.shader Forward436/Depth604/Normals646/Object688/Surface737/Semantic780/Correlated824/Geometry870/Capture916 use base stencil; Shadow575/Meta1009 have none and Outline505/HoOutline1036 use OutlineStencil."
       }
     },
     "passes": [
       {
         "name": "Forward",
         "lightMode": "UniversalForwardOnly",
-        "coverage": "opaque, binary cutout or premultiplied transparent"
+        "coverage": "opaque, binary cutout or premultiplied transparent",
+        "stencil": "base material stencil state"
       },
       {
         "name": "ShadowCaster",
         "lightMode": "ShadowCaster",
-        "coverage": "opaque and binary cutout when casting is enabled"
+        "coverage": "opaque and binary cutout when casting is enabled",
+        "stencil": "none"
       },
       {
         "name": "DepthOnly",
         "lightMode": "DepthOnly",
-        "coverage": "opaque and binary cutout"
+        "coverage": "opaque and binary cutout",
+        "stencil": "base material stencil state"
       },
       {
         "name": "DepthNormals",
         "lightMode": "DepthNormalsOnly",
-        "coverage": "opaque and binary cutout"
+        "coverage": "opaque and binary cutout",
+        "stencil": "base material stencil state"
       },
       {
         "name": "HO_GEOMETRY_BUFFER",
         "lightMode": "HoGeometryBuffer",
         "coverage": "opaque and binary cutout",
-        "output": "encoded mapped world normal and linear eye depth"
+        "output": "encoded mapped world normal and linear eye depth",
+        "stencil": "base material stencil state"
       },
       {
         "name": "HO_OBJECT_BUFFER",
         "lightMode": "HoObjectBuffer",
         "coverage": "opaque and binary cutout",
-        "output": "nonzero low-16-bit owner and binary coverage, normalized uint16 owner in MSAA"
+        "output": "nonzero low-16-bit owner and binary coverage, normalized uint16 owner in MSAA",
+        "stencil": "base material stencil state"
       },
       {
         "name": "HO_SURFACE_BUFFER",
         "lightMode": "HoSurfaceBuffer",
         "coverage": "opaque and binary cutout",
-        "output": "seven Ho MRTs, F0 0.04, zero SSS and PLR"
+        "output": "seven Ho MRTs, F0 0.04, zero SSS and PLR",
+        "stencil": "base material stencil state"
       },
       {
         "name": "HO_CHARACTER_CAPTURE",
@@ -511,7 +713,8 @@
         "output": [
           "shaded color premultiplied by independent Eye capture opacity, or alpha 1 for Face",
           "Eye: capture opacity, eye depth times opacity, owner group / 255 times opacity, opacity. Face: zero."
-        ]
+        ],
+        "stencil": "base material stencil state"
       }
     ]
   },

@@ -12,6 +12,8 @@ namespace HoShader.HairURP.Editor
         private static readonly GUIContent[][] Pbr = Options("独立贴图", "Independent", "打包贴图", "Packed");
         private static readonly GUIContent[][] Ao = Options("关闭", "Off", "烘焙", "Baked", "实时", "Realtime", "混合", "Mixed");
         private static readonly GUIContent[][] MatCap = Options("相加", "Add", "相乘", "Multiply");
+        private static readonly GUIContent[][] OutlineSpace = Options("屏幕像素", "Screen Pixels", "物体空间（每单位 0.01）", "Object (0.01 units)");
+        private static readonly GUIContent[][] OutlineCorrection = Options("网格法线", "Mesh Normal", "顶点 R 宽度", "Vertex R Width", "顶点 RGB 方向 / A 宽度", "Vertex RGB Direction / A Width", "GeometryData 方向 / 宽度", "GeometryData Direction / Width");
         private static readonly GUIContent[][] Cull = Options("双面", "Off", "剔除正面", "Front", "剔除背面", "Back");
 
         private static readonly Dictionary<string, (GUIContent Chinese, GUIContent English)> Labels = new()
@@ -84,8 +86,29 @@ namespace HoShader.HairURP.Editor
             ["_HoSemanticWeight"] = Label("语义权重", "Semantic Weight"),
             ["_HoSemanticMask"] = Label("语义遮罩 R", "Semantic Mask (R)",
                 "使用网格 UV0 的 R 通道线性权重，控制 Ho 角色效果的覆盖。", "Linear coverage weight in R for Ho character effects, using mesh UV0."),
-            ["_OutlineWidth"] = Label("描边宽度（px）", "Outline Width (px)",
-                "设为 0 关闭倒壳描边。", "Set the width to zero to disable the outline."),
+            ["_OutlineWidth"] = Label("描边宽度", "Outline Width",
+                "设为 0 关闭。像素模式为 px；物体模式每单位 0.01 物体单位。", "Zero disables the outline. Pixels in screen mode; 0.01 object units per saved unit in object mode."),
+            ["_OutlineWidthMode"] = Label("描边宽度空间", "Outline Width Space"),
+            ["_OutlineFixWidth"] = Label("描边近距离补偿", "Outline Near Distance Compensation"),
+            ["_OutlineWidthMask"] = Label("物体描边宽度遮罩 R", "Outline Object Width Mask (R)"),
+            ["_OutlineVertexR2Width"] = Label("描边顶点修正", "Outline Vertex Correction"),
+            ["_OutlineDeleteMesh"] = Label("裁掉零宽描边", "Discard Zero Width Outline"),
+            ["_OutlineZBias"] = Label("物体描边视线偏移", "Outline Object View Bias"),
+            ["_OutlineZBiasMask"] = Label("物体描边偏移遮罩 R", "Outline Object Bias Mask (R)"),
+            ["_StencilRef"] = Label("表面模板参考值", "Surface Stencil Ref"),
+            ["_StencilReadMask"] = Label("表面模板读取掩码", "Surface Stencil Read Mask"),
+            ["_StencilWriteMask"] = Label("表面模板写入掩码", "Surface Stencil Write Mask"),
+            ["_StencilComp"] = Label("表面模板比较", "Surface Stencil Comparison"),
+            ["_StencilPass"] = Label("表面模板通过操作", "Surface Stencil Pass"),
+            ["_StencilFail"] = Label("表面模板失败操作", "Surface Stencil Fail"),
+            ["_StencilZFail"] = Label("表面模板深度失败操作", "Surface Stencil Depth Fail"),
+            ["_OutlineStencilRef"] = Label("描边模板参考值", "Outline Stencil Ref"),
+            ["_OutlineStencilReadMask"] = Label("描边模板读取掩码", "Outline Stencil Read Mask"),
+            ["_OutlineStencilWriteMask"] = Label("描边模板写入掩码", "Outline Stencil Write Mask"),
+            ["_OutlineStencilComp"] = Label("描边模板比较", "Outline Stencil Comparison"),
+            ["_OutlineStencilPass"] = Label("描边模板通过操作", "Outline Stencil Pass"),
+            ["_OutlineStencilFail"] = Label("描边模板失败操作", "Outline Stencil Fail"),
+            ["_OutlineStencilZFail"] = Label("描边模板深度失败操作", "Outline Stencil Depth Fail"),
             ["_OutlineColor"] = Label("描边颜色", "Outline Color"),
             ["_OutlineBaseColorWeight"] = Label("主色影响", "Base Color Influence"),
             ["_OutlineMask"] = Label("描边宽度／深度遮罩 RG", "Outline Width / Depth Mask (RG)",
@@ -106,6 +129,8 @@ namespace HoShader.HairURP.Editor
         internal static GUIContent[] PbrOptions(bool english) => Pbr[english ? 1 : 0];
         internal static GUIContent[] AoOptions(bool english) => Ao[english ? 1 : 0];
         internal static GUIContent[] MatCapOptions(bool english) => MatCap[english ? 1 : 0];
+        internal static GUIContent[] OutlineSpaceOptions(bool english) => OutlineSpace[english ? 1 : 0];
+        internal static GUIContent[] OutlineCorrectionOptions(bool english) => OutlineCorrection[english ? 1 : 0];
         internal static GUIContent[] CullOptions(bool english) => Cull[english ? 1 : 0];
 
         internal static GUIContent Property(MaterialProperty property, bool english)
