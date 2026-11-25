@@ -574,6 +574,18 @@ namespace HoShader.ZMD.Viewer.Editor
             Color SourceColorForTarget(string property, SourceColor input)
             {
                 Color authored = new Color(input.R, input.G, input.B, input.A);
+                // Active Akekuri Cloth01 and Pelica Cloth02 CB6 windows prove
+                // ordinary source Color transport for EmissionColor. The target
+                // is HDR; retain source alpha and convert immutable RGB once.
+                if (QualitySettings.activeColorSpace == ColorSpace.Linear
+                    && ((characterId == "chr_0019_karin" && source.name == "M_actor_karin_cloth_01")
+                        || (characterId == "chr_0004_pelica" && source.name == "M_actor_pelica_cloth_02"))
+                    && source.shader_name == "HGRP/CharacterNPR" && property == "_EmissionColor")
+                {
+                    mappedProperties.Add(source.name + ":" + property
+                        + " -> three-capture verified source Color.linear to target HDR; alpha preserved");
+                    return authored.linear;
+                }
                 // Three live CB6 windows prove ordinary source-color transport
                 // for this exact material/field set, while our target is HDR.
                 // Convert immutable source values once, including HDR >1 RGB;

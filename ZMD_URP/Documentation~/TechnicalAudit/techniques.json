@@ -28,6 +28,19 @@
       "nextValidation": "Preserve independent mip and anisotropy controls when adding texture consumers."
     },
     {
+      "id": "SURF-003", "category": "material-color-transport", "name": "Source Color to HDR uniform transport",
+      "status": "integrated-qualified",
+      "production": ["ZMD_viewer/Editor/EndfieldFormalActorImporter.cs", "ZMD_URP/Runtime/Shaders/EndfieldInput.hlsl", "ZMD_URP/Runtime/Shaders/EndfieldLighting.hlsl"],
+      "evidenceDocs": ["ZMD_URP/Documentation~/TechnicalAudit/01-SurfaceMaterials.md", "ZMD_viewer/Documentation~/Validation.md", "ZMD_URP/Documentation~/TextureRegistry.md"],
+      "boundaries": [
+        "Selected EmissionColor inputs only:12 actual draws (Akekuri3/Pelica3/Lifeng6) use original PS c459aece0e923e44 native667/ref114. Source ordinary Color flags0 and physical CB6 color@112/brightness@28 distinguish author values from shader-linear data. Lifeng white is an identity control, not qualification for other nonwhite colors.",
+        "Generic ApplyMaterial converts immutable source EmissionColor once in Linear projects only for chr_0019_karin/M_actor_karin_cloth_01 and chr_0004_pelica/M_actor_pelica_cloth_02 under HGRP/CharacterNPR, preserving alpha. Eight real importer clones and eight same-HDR/production-EndfieldInput GPU uniform probes match physical source RGBA float32 bits, including reentry/disabled/other-identity controls. This is uniform transport, not a wholePS or sampler oracle.",
+        "Transient and saved-reopen actual scenes each pass28render: Akekuri12/6 HDR pixels max.0078125/.0023651123; Pelica221/36 max.288085938/.116210938. Repeat/emission0/restoration RGB and alpha differences are0. Deployment changes exactly one EmissionColor line in each of two existing mats; all other bytes among377 mats/3 unity/5206 metas remain identical, without SaveAssets/SaveScene. Saved baselines are read without injection.",
+        "T14 texture sRGB/payload/SampleBias and the independent source Color uniform conversion remain separate contracts; no texture slots, source maps, sampling, brightness or keywords are changed. Complete materials, original deformation/camera/upstream lighting and same-frame image parity remain partial."
+      ],
+      "nextValidation": "Audit actual original programs and physical nonzero CB colors before extending source-identity conversion to any additional material/field; retain existing inactive and white identity controls."
+    },
+    {
       "id": "SURF-010", "category": "body", "name": "Native Skin/Body material math",
       "status": "integrated-qualified",
       "production": ["ZMD_URP/Runtime/Shaders/EndfieldSkin.hlsl", "ZMD_URP/Runtime/Shaders/EndfieldLighting.hlsl"],

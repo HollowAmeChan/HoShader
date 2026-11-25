@@ -465,13 +465,14 @@
       "evidence": [
         "Archive/2026-11/SurfaceChannelCoverage.md",
         "Archive/2026-11/NativeSurfaceMipBiasContract.md",
-        "Archive/2026-11/ColorTransportAudit.md"
+        "Archive/2026-11/ColorTransportAudit.md",
+        "TechnicalAudit/01-SurfaceMaterials.md"
       ],
       "consumers": [
         "EndfieldLighting.hlsl"
       ],
-      "notesZh": "所选 Cloth04 启用发光；Iris 虽保存非零颜色，源 UseEmission=0，不能因有图/颜色就开启。",
-      "notesEn": "Selected Cloth04 enables emission. Iris source UseEmission=0 despite nonzero stored color; never enable by texture/color presence alone.",
+      "notesZh": "所选 Cloth04 启用发光；Iris 虽保存非零颜色，源 UseEmission=0，不能因有图/颜色就开启。秋栗Cloth01／佩丽卡Cloth02的非白EmissionColor分别经三捕获CB、真实Importer与生产uniform逐位认证，仅这两件精确源身份执行一次作者Color.linear到目标HDR转换并保存重开；黎风白色只作identity控制。贴图sRGB解码与独立颜色uniform转换分别认证，原图payload、采样及slot不变；不等于完整材质或同帧图像通过。",
+      "notesEn": "Selected Cloth04 enables emission. Iris source UseEmission=0 despite nonzero stored color; never enable by texture/color presence alone. Nonwhite EmissionColor for Akekuri Cloth01/Pelica Cloth02 is qualified by three captured CBs each, real importer and exact-bit production uniform probes; one author Color.linear conversion into target HDR and saved reopen are scoped to these two source identities. Lifeng white is an identity control. Texture sRGB decoding is independent of color-uniform transport; original payloads, sampling and slots are unchanged. Complete material/frame parity remains open.",
       "scaleOffset": false,
       "shader": "HoShader/Endfield/URP/Character"
     },

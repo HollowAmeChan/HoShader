@@ -14,6 +14,21 @@
 
 证据：[SurfaceChannelCoverage](../Archive/2026-11/SurfaceChannelCoverage.md)、[NativeNormalAudit](../Archive/2026-11/NativeNormalAudit.md)、[NativeSurfaceMipBiasContract](../Archive/2026-11/NativeSurfaceMipBiasContract.md)、[WholePsSnapshotAudit](../Archive/2026-11/WholePsSnapshotAudit.md)。正常 decode 和原 block 保留不等于屏幕目标尺度下的全部 minification 已同帧对齐。
 
+## 源颜色属性传递（SURF-003）
+
+`EmissionColorTransport/source-audit.json` 的12次真实执行覆盖秋栗Cloth01三次、佩丽卡Cloth02三次及黎风Cloth02六次；均选PS `c459aece0e923e44`，精确链接 `HGRP/CharacterNPR` native667／ref114。源 `_EmissionColor` 是普通Color（原属性flags0），捕获CB6 byte112存其线性RGBA，byte28是独立亮度；原t19发光图按SampleBias取RGB，再乘该颜色及亮度。目标属性为HDR，直接保存非白作者色会改变实际uniform。
+
+| 选中材质 | 作者RGB → 原CB线性RGB | EmissionStrength |
+| --- | --- | --- |
+| 秋栗 `M_actor_karin_cloth_01` | `(1,.9254902,0)` → `(1,.838799119,0)` | 2 |
+| 佩丽卡 `M_actor_pelica_cloth_02` | `(1,.86019504,.40566033)` → `(1,.710930109,.136869937)` | 8 |
+
+generic `EndfieldFormalActorImporter.ApplyMaterial` 仅对 `chr_0019_karin / M_actor_karin_cloth_01` 与 `chr_0004_pelica / M_actor_pelica_cloth_02` 的 `HGRP/CharacterNPR / _EmissionColor`，在Linear项目从不可变源作者值执行一次 `Color.linear`，保留alpha。8个真实Importer clone的源值、同源重入、disabled及另一材质身份控制通过；8次相同HDR属性、直接include生产 `EndfieldInput.hlsl` 的RGBAFloat uniform probe与物理源CB逐float32 bits相同，不以CPU公式充当颜色期望。黎风白色只作identity控制，不据此推广其它非白颜色。
+
+`scene-gpu.json` 与 `scene-saved-reopen-gpu.json` 各28render通过，使用实际原图与原renderer；秋栗两机位分别改变12／6个HDR像素、最大差.0078125／.0023651123，佩丽卡为221／36像素、最大差.288085938／.116210938。repeat、emission0忽略颜色及完整恢复的RGB／alpha差均0。`material-deployment.json` 仅对两件原mat各替换一行EmissionColor，不调用SaveAssets／SaveScene；5586份Assets范围文件（377mat／3unity／5206meta）严格diff仅这两个目标，其它字节全同。保存后只读重开不注入基线，再现同样贡献与零恢复；scene SHA050e73da…160be4不变。
+
+T14既有发光图的sRGB解码与独立Color uniform转换分别认证；纹理payload、采样合同、亮度、关键词及slot不变。这里闭合两个选中源颜色输入及当前Forward贡献，完整材质、原相机／变形／上游光照及同帧图像仍保持partial。
+
 ## Body / Skin（SURF-010）
 
 实现：`EndfieldSkin.hlsl`、`EndfieldLighting.hlsl`、`EndfieldIllumination.hlsl`。女管 Body 不启用 P 图，使用原 body D/N、face RD、skin LUT 以及原始 scalar Specular/Smoothness。

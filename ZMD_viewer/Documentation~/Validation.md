@@ -267,3 +267,11 @@ Rim tint精度：`ArdeliaFurSource/RimTint` 的234原token GPU job、234 Runtime
 `material-deployment.json` 已通过：在原Cloth03文本定点插入五项scalar及一行线性RimColor，再同步ImportAsset，不调用SaveAssets／SaveScene。377材质／3场景／5206meta严格diff仅这一个材质改变；删除六行即逐byte恢复原文，原enable／blend及其它字段不变。材质8055→8328字节，SHA be39f09f…fd1ec→ `e1785b5cedf27decf7d685b919dfd9f826d1fc7dfb0ce819af423254463703b4`，其它scope文件集合与字节全同。
 
 `scene-saved-reopen-gpu.json` 的savedMaterial=true，磁盘重开后不注入基线，逐位读取六项scalar及颜色RGBA，再14render得到相同26,583／32,961个HDR像素贡献与最大差；alpha、repeat、disabled及完整恢复仍差0。材质SHA e1785b5c…63703b4与scene SHA `050e73da97fc5acc710fa7e77da9a2cc671235f4de4de58cc698e2815f160be4` 前后不变。保存部署与只读重开已通过；selected-source函数与当前Forward贡献不提升原蒙皮／相机／上游光照、完整原PS或同帧图像资格，SURF-022及整体仍为partial。
+
+## 发光颜色属性传递（SURF-003，2026-11-25）
+
+`EmissionColorTransport/source-audit.json`（SHA68443415…c39f816）锁12个实际draw：秋栗3、佩丽卡3、黎风6，PS `c459aece0e923e44` 精确对应native667／ref114及已启用 `_EMISSION`。源普通Color与真实CB6证明两件非白颜色需要独立的作者值到线性uniform转换：秋栗Cloth01 `(1,.9254902,0)` → `(1,.838799119,0)`、亮度2；佩丽卡Cloth02 `(1,.86019504,.40566033)` → `(1,.710930109,.136869937)`、亮度8。黎风白色仅为identity控制，不推广其它颜色。T14发光图的sRGB、payload及原SampleBias合同与该颜色uniform转换分开，未新增slot或重写源图。
+
+`importer-checks.json` 的8个真实generic ApplyMaterial clone通过；限定两件精确源身份执行一次 `Color.linear`，同源重入不二次转换、disabled及另一真实材质身份均受控。`gpu-probe.json` 的8次相同HDR属性、直接include `EndfieldInput.hlsl` 的uniform绘制，RGBA逐float32 bits等于物理源CB；不是原PS或纹理采样oracle。最初门控误用 `FileInfo.Length` 读取EFMI alias元数据，已改为真实 `ReadAllBytes` 长度及SHA，源bytes未变。
+
+临时 `scene-gpu.json` 与保存后不注入基线的 `scene-saved-reopen-gpu.json` 各28render通过。实际秋栗两机位改变12／6个HDR像素、最大.0078125／.0023651123；佩丽卡改变221／36像素、最大.288085938／.116210938。repeat、emission0颜色负控及完整恢复的RGB／alpha差全部0，使用现有原图与原renderer。`material-deployment.json` 通过两行定点文本修改（两件原mat各一行），无SaveAssets／SaveScene；5586文件范围内377mat／3unity／5206meta严格diff仅两目标改变，其它集合与字节全同。保存材质SHA分别为秋栗 `7ba7faa31f5e616f8950e3ab71447622d45d7fc007f6f4f88b9bbd04f0efe524`、佩丽卡 `d855ba80b3d22a440f427803288403f6c3e080e2c4632942893dcf90b19e9304`；只读重开前后材质及scene SHA050e73da…160be4不变。证据只限定源颜色传递、持久化与当前Forward贡献，完整材质、原相机／变形／照明和同帧图像仍partial。
