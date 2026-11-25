@@ -1,0 +1,9 @@
+/.vscode/
+/.idea/
+/Library/
+/Temp/
+/Logs/
+/Obj/
+/Build/
+/ValidationResults/
+/*.tgz

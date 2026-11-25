@@ -1,0 +1,313 @@
+#ifndef HO_ENVIRONMENT_FORWARD_INCLUDED
+#define HO_ENVIRONMENT_FORWARD_INCLUDED
+
+#include "EnvironmentBRDF.hlsl"
+#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+#include "EnvironmentLightingHooks.hlsl"
+#if defined(_ENVIRONMENT_BACKLIGHT)
+#include "EnvironmentBacklight.hlsl"
+#endif
+#if defined(_ENVIRONMENT_RIM)
+#include "EnvironmentRim.hlsl"
+#endif
+
+#if defined(LOD_FADE_CROSSFADE)
+#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/LODCrossFade.hlsl"
+#endif
+
+#if defined(_ENVIRONMENT_DIFFUSE_LIMIT) || defined(_ENVIRONMENT_DIFFUSE_AO)
+#define ENVIRONMENT_SPLIT_DIFFUSE
+#endif
+
+struct EnvironmentForwardAttributes
+{
+    float3 positionOS : POSITION;
+    float3 normalOS : NORMAL;
+    float4 tangentOS : TANGENT;
+    float2 uv : TEXCOORD0;
+    float2 staticLightmapUV : TEXCOORD1;
+    float2 dynamicLightmapUV : TEXCOORD2;
+    UNITY_VERTEX_INPUT_INSTANCE_ID
+};
+
+struct EnvironmentForwardVaryings
+{
+    float4 positionCS : SV_POSITION;
+    float2 uv : TEXCOORD0;
+    float3 positionWS : TEXCOORD1;
+    half3 normalWS : TEXCOORD2;
+#if defined(_NORMALMAP)
+    half4 tangentWS : TEXCOORD3;
+#endif
+    half4 fogAndVertexLight : TEXCOORD4;
+#if defined(REQUIRES_VERTEX_SHADOW_COORD_INTERPOLATOR)
+    float4 shadowCoord : TEXCOORD5;
+#endif
+    DECLARE_LIGHTMAP_OR_SH(staticLightmapUV, vertexSH, 6);
+#if defined(DYNAMICLIGHTMAP_ON)
+    float2 dynamicLightmapUV : TEXCOORD7;
+#endif
+#if defined(USE_APV_PROBE_OCCLUSION)
+    float4 probeOcclusion : TEXCOORD8;
+#endif
+    UNITY_VERTEX_INPUT_INSTANCE_ID
+    UNITY_VERTEX_OUTPUT_STEREO
+};
+
+EnvironmentForwardVaryings EnvironmentForwardVertex(EnvironmentForwardAttributes input)
+{
+    EnvironmentForwardVaryings output = (EnvironmentForwardVaryings)0;
+    UNITY_SETUP_INSTANCE_ID(input);
+    UNITY_TRANSFER_INSTANCE_ID(input, output);
+    UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
+
+    VertexPositionInputs position = GetVertexPositionInputs(input.positionOS);
+    VertexNormalInputs normal = GetVertexNormalInputs(input.normalOS, input.tangentOS);
+    output.positionCS = position.positionCS;
+    output.positionWS = position.positionWS;
+    output.normalWS = normal.normalWS;
+    output.uv = input.uv;
+
+#if defined(_NORMALMAP)
+    output.tangentWS = half4(normal.tangentWS, input.tangentOS.w * GetOddNegativeScale());
+#endif
+#if !defined(_FOG_FRAGMENT)
+    output.fogAndVertexLight.x = ComputeFogFactor(position.positionCS.z);
+#endif
+#if defined(_ADDITIONAL_LIGHTS_VERTEX)
+    output.fogAndVertexLight.yzw = VertexLighting(position.positionWS, normal.normalWS);
+#endif
+#if defined(REQUIRES_VERTEX_SHADOW_COORD_INTERPOLATOR)
+    output.shadowCoord = GetShadowCoord(position);
+#endif
+
+    OUTPUT_LIGHTMAP_UV(input.staticLightmapUV, unity_LightmapST, output.staticLightmapUV);
+#if defined(DYNAMICLIGHTMAP_ON)
+    output.dynamicLightmapUV = input.dynamicLightmapUV * unity_DynamicLightmapST.xy + unity_DynamicLightmapST.zw;
+#endif
+    OUTPUT_SH4(position.positionWS, normal.normalWS, GetWorldSpaceNormalizeViewDir(position.positionWS),
+        output.vertexSH, output.probeOcclusion);
+    return output;
+}
+
+InputData MakeEnvironmentInputData(EnvironmentForwardVaryings input, half3 normalTS, half faceSign)
+{
+    InputData data = (InputData)0;
+    data.positionWS = input.positionWS;
+    data.positionCS = input.positionCS;
+    half4 tangentWS = 0.0h;
+#if defined(_NORMALMAP)
+    tangentWS = input.tangentWS;
+    data.tangentToWorld = half3x3(tangentWS.xyz, tangentWS.w * cross(input.normalWS, tangentWS.xyz), input.normalWS);
+#endif
+    data.normalWS = GetEnvironmentNormalWS(input.normalWS, tangentWS, normalTS, faceSign);
+    data.viewDirectionWS = GetWorldSpaceNormalizeViewDir(input.positionWS);
+    data.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(input.positionCS);
+    data.fogCoord = InitializeInputDataFog(float4(input.positionWS, 1.0), input.fogAndVertexLight.x);
+    data.vertexLighting = input.fogAndVertexLight.yzw;
+
+#if defined(REQUIRES_VERTEX_SHADOW_COORD_INTERPOLATOR)
+    data.shadowCoord = input.shadowCoord;
+#elif defined(MAIN_LIGHT_CALCULATE_SHADOWS)
+    data.shadowCoord = TransformWorldToShadowCoord(data.positionWS);
+#endif
+
+#if defined(_SCREEN_SPACE_IRRADIANCE)
+    data.bakedGI = SAMPLE_GI(_ScreenSpaceIrradiance, input.positionCS.xy);
+#elif defined(DYNAMICLIGHTMAP_ON)
+    data.bakedGI = SAMPLE_GI(input.staticLightmapUV, input.dynamicLightmapUV, input.vertexSH, data.normalWS);
+    data.shadowMask = SAMPLE_SHADOWMASK(input.staticLightmapUV);
+#elif !defined(LIGHTMAP_ON) && (defined(PROBE_VOLUMES_L1) || defined(PROBE_VOLUMES_L2))
+    data.bakedGI = SAMPLE_GI(input.vertexSH, GetAbsolutePositionWS(data.positionWS), data.normalWS,
+        data.viewDirectionWS, input.positionCS.xy, input.probeOcclusion, data.shadowMask);
+#else
+    data.bakedGI = SAMPLE_GI(input.staticLightmapUV, input.vertexSH, data.normalWS);
+    data.shadowMask = SAMPLE_SHADOWMASK(input.staticLightmapUV);
+#endif
+
+#if defined(DEBUG_DISPLAY)
+    #if defined(DYNAMICLIGHTMAP_ON)
+    data.dynamicLightmapUV = input.dynamicLightmapUV;
+    #endif
+    #if defined(LIGHTMAP_ON)
+    data.staticLightmapUV = input.staticLightmapUV;
+    #else
+    data.vertexSH = input.vertexSH;
+    #endif
+    #if defined(USE_APV_PROBE_OCCLUSION)
+    data.probeOcclusion = input.probeOcclusion;
+    #endif
+    SETUP_DEBUG_TEXTURE_DATA(data, input.uv);
+#endif
+    return data;
+}
+
+half3 EvaluateEnvironmentDirect(BRDFData brdf, Light light, InputData inputData, uint meshRenderingLayers,
+    inout half3 diffuse)
+{
+#if defined(_LIGHT_LAYERS)
+    if (!IsMatchingLightLayer(light.layerMask, meshRenderingLayers))
+        return 0.0h;
+#endif
+#if defined(ENVIRONMENT_SPLIT_DIFFUSE)
+    half nDotL = saturate(dot(inputData.normalWS, light.direction));
+    half3 radiance = light.color * (light.distanceAttenuation * light.shadowAttenuation * nDotL);
+    diffuse += brdf.diffuse * radiance;
+    [branch] if (_SpecularHighlights >= 0.5h)
+        return brdf.specular * DirectBRDFSpecular(brdf, inputData.normalWS, light.direction, inputData.viewDirectionWS) * radiance;
+    return 0.0h;
+#else
+    return LightingPhysicallyBased(brdf, light, inputData.normalWS, inputData.viewDirectionWS, _SpecularHighlights < 0.5h);
+#endif
+}
+
+half3 EvaluateEnvironmentAdditional(uint lightIndex, BRDFData brdf, InputData inputData, half4 shadowMask,
+    AmbientOcclusionFactor ao, uint meshRenderingLayers, inout half3 diffuse)
+{
+    Light light = GetAdditionalLight(lightIndex, inputData, shadowMask, ao);
+    EnvironmentAdjustAdditionalLight(lightIndex, inputData, shadowMask, light);
+    light.shadowAttenuation = lerp(1.0h, light.shadowAttenuation, saturate(_AdditionalLightShadowStrength));
+    return EvaluateEnvironmentDirect(brdf, light, inputData, meshRenderingLayers, diffuse);
+}
+
+half3 EvaluateEnvironmentIndirect(BRDFData brdf, EnvironmentSurface surface, InputData inputData,
+    AmbientOcclusionFactor ao, inout half3 diffuse)
+{
+    half3 diffuseIrradiance = inputData.bakedGI;
+    half3 specularRadiance = 0.0h;
+    bool reflectionsEnabled = _EnvironmentReflections > 0.5h && _EnvironmentReflectionStrength > 0.0h;
+    [branch] if (reflectionsEnabled && _ProbeReflections > 0.5h)
+    {
+        half3 reflectDirection = reflect(-inputData.viewDirectionWS, inputData.normalWS);
+        specularRadiance = GlossyEnvironmentReflection(reflectDirection, inputData.positionWS,
+            brdf.perceptualRoughness, 1.0h, inputData.normalizedScreenSpaceUV);
+    }
+
+    half3 occlusion = min(surface.occlusion, ao.indirectAmbientOcclusion);
+    EnvironmentAdjustIndirect(inputData, surface, brdf, diffuseIrradiance, specularRadiance, occlusion);
+    diffuseIrradiance *= _EnvironmentDiffuseStrength;
+    specularRadiance *= reflectionsEnabled ? _EnvironmentReflectionStrength : 0.0h;
+    half fresnel = Pow4(1.0h - saturate(dot(inputData.normalWS, inputData.viewDirectionWS)));
+    if (IsOnlyAOLightingFeatureEnabled())
+        return occlusion;
+#if defined(ENVIRONMENT_SPLIT_DIFFUSE)
+    diffuse = diffuseIrradiance * brdf.diffuse * occlusion;
+    return specularRadiance * EnvironmentBRDFSpecular(brdf, fresnel) * occlusion;
+#else
+    half3 indirect = EnvironmentBRDF(brdf, diffuseIrradiance, specularRadiance, fresnel);
+    return indirect * occlusion;
+#endif
+}
+
+half4 ShadeEnvironment(InputData inputData, EnvironmentSurface surface, float3 meshNormalWS, half faceSign, float2 uv)
+{
+    BRDFData brdf = InitializeEnvironmentBRDF(surface);
+#if defined(DEBUG_DISPLAY)
+    surface.material.occlusion = Luminance(surface.occlusion);
+    half4 debugColor;
+    if (CanDebugOverrideOutputColor(inputData, surface.material, brdf, debugColor))
+        return debugColor;
+#endif
+
+    half4 shadowMask = CalculateShadowMask(inputData);
+    AmbientOcclusionFactor ao = GetScreenSpaceAmbientOcclusion(inputData.normalizedScreenSpaceUV);
+    uint meshRenderingLayers = GetMeshRenderingLayer();
+    Light mainLight = GetMainLight(inputData, shadowMask, ao);
+    MixRealtimeAndBakedGI(mainLight, inputData.normalWS, inputData.bakedGI);
+    mainLight.shadowAttenuation = lerp(1.0h, mainLight.shadowAttenuation, saturate(_MainLightShadowStrength));
+
+    LightingData lighting = CreateLightingData(inputData, surface.material);
+    LightingData diffuseLighting = (LightingData)0;
+    lighting.giColor = EvaluateEnvironmentIndirect(brdf, surface, inputData, ao, diffuseLighting.giColor);
+    lighting.mainLightColor = EvaluateEnvironmentDirect(brdf, mainLight, inputData, meshRenderingLayers, diffuseLighting.mainLightColor);
+#if defined(_ENVIRONMENT_BACKLIGHT)
+    lighting.mainLightColor += EvaluateEnvironmentBacklight(mainLight, inputData, meshNormalWS, faceSign,
+        uv, surface.material.albedo, meshRenderingLayers);
+#endif
+#if defined(_ENVIRONMENT_RIM)
+    lighting.mainLightColor += EvaluateEnvironmentRim(mainLight, inputData, surface, meshNormalWS, faceSign,
+        uv, meshRenderingLayers);
+#endif
+
+#if defined(_ADDITIONAL_LIGHTS)
+    [branch] if (_AdditionalLightIntensity > 0.0h)
+    {
+        half3 additional = 0.0h;
+        #if USE_CLUSTER_LIGHT_LOOP
+        [loop] for (uint lightIndex = 0; lightIndex < min(URP_FP_DIRECTIONAL_LIGHTS_COUNT, MAX_VISIBLE_LIGHTS); ++lightIndex)
+        {
+            CLUSTER_LIGHT_LOOP_SUBTRACTIVE_LIGHT_CHECK
+            additional += EvaluateEnvironmentAdditional(lightIndex, brdf, inputData, shadowMask, ao, meshRenderingLayers,
+                diffuseLighting.additionalLightsColor);
+        }
+        #endif
+
+        uint additionalCount = GetAdditionalLightsCount();
+        LIGHT_LOOP_BEGIN(additionalCount)
+            additional += EvaluateEnvironmentAdditional(lightIndex, brdf, inputData, shadowMask, ao, meshRenderingLayers,
+                diffuseLighting.additionalLightsColor);
+        LIGHT_LOOP_END
+        lighting.additionalLightsColor = additional * _AdditionalLightIntensity;
+        diffuseLighting.additionalLightsColor *= _AdditionalLightIntensity;
+    }
+#endif
+#if defined(_ADDITIONAL_LIGHTS_VERTEX)
+    #if defined(ENVIRONMENT_SPLIT_DIFFUSE)
+    diffuseLighting.vertexLightingColor = inputData.vertexLighting * brdf.diffuse * _AdditionalLightIntensity;
+    #else
+    lighting.vertexLightingColor = inputData.vertexLighting * brdf.diffuse * _AdditionalLightIntensity;
+    #endif
+#endif
+
+    half4 color = CalculateFinalColor(lighting, surface.material.alpha);
+#if defined(ENVIRONMENT_SPLIT_DIFFUSE)
+    half3 diffuse = CalculateLightingColor(diffuseLighting, 1.0h);
+    #if defined(_ENVIRONMENT_DIFFUSE_LIMIT)
+    half3 ceiling = surface.material.albedo * _DiffuseLightLimit;
+        #if defined(_ALPHAPREMULTIPLY_ON)
+    // URP already premultiplied brdf.diffuse. Apply alpha only to the ceiling here.
+    ceiling *= surface.material.alpha;
+        #endif
+    diffuse = _DiffuseLightLimit > 0.0 ? min(diffuse, ceiling) : diffuse;
+    #endif
+    #if defined(_ENVIRONMENT_DIFFUSE_AO)
+    diffuse *= EnvironmentDiffuseAODarkening(inputData);
+    #endif
+    color.rgb += diffuse;
+#endif
+#if REAL_IS_HALF
+    color = min(color, HALF_MAX);
+#endif
+    return color;
+}
+
+void EnvironmentForwardFragment(EnvironmentForwardVaryings input, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC,
+    out half4 outColor : SV_Target0
+#if defined(_WRITE_RENDERING_LAYERS)
+    , out uint outRenderingLayers : SV_Target1
+#endif
+)
+{
+    UNITY_SETUP_INSTANCE_ID(input);
+    UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+#if defined(LOD_FADE_CROSSFADE)
+    LODFadeCrossFade(input.positionCS);
+#endif
+    EnvironmentSurface surface = SampleEnvironmentSurface(input.uv, true);
+    half faceSign = IS_FRONT_VFACE(face, 1.0h, -1.0h);
+    InputData inputData = MakeEnvironmentInputData(input, surface.material.normalTS, faceSign);
+    half4 color = ShadeEnvironment(inputData, surface, input.normalWS, faceSign, input.uv);
+
+#if defined(_ALPHAPREMULTIPLY_ON)
+    color.rgb = MixFogColor(color.rgb, unity_FogColor.rgb * color.a, inputData.fogCoord);
+#else
+    color.rgb = MixFog(color.rgb, inputData.fogCoord);
+#endif
+    color.a = OutputAlpha(color.a, IsSurfaceTypeTransparent(_Surface));
+    outColor = color;
+#if defined(_WRITE_RENDERING_LAYERS)
+    outRenderingLayers = EncodeMeshRenderingLayer();
+#endif
+}
+
+#endif

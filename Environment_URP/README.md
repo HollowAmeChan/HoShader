@@ -1,0 +1,35 @@
+# HoShader Environment URP
+
+Ho 渲染体系的环境材质包，面向 Unity 6.3 和 URP 17.3.0。
+
+## 创建材质
+
+在 Unity Package Manager 用 **Install package from tarball** 安装对应日期的 HoShader Environment URP 安装包。开发 Shader 时可通过 **Install package from disk** 安装本目录的 `package.json`。Ho 渲版本信息窗口会显示安装包的日期版本。
+
+创建材质，选择 `HoShader/Environment URP`，再选 **不透明**、**透明裁切**或**透明**。裁切使用主色贴图的 Alpha 乘主色透明度。双面模型可单独启用背面法线翻转。相机使用 MSAA 时可启用 Alpha 转覆盖率。
+
+环境表面和四种天空材质都可在 Inspector 顶部切换「中 / EN」，语言偏好与 Effect URP 共用。贴图行右侧的按钮可展开平铺和偏移。
+
+PBR 默认使用独立贴图。Packed 图按 Linear 数据导入，R 是金属度权重，G 是线性介电 F0 权重，B 是烘焙 AO，A 是光滑度权重。法线和自发光各有自己的贴图槽。F0 标量默认是 0.04，图通道对该值做乘法。
+
+在 **Outline** 开启倒壳描边，宽度以渲染目标像素为单位。Width Mask 的 R 通道缩放宽度。已烘焙切线空间平滑法线的网格可以从第三组 UV 读取法线。描边只渲染颜色，原始表面负责深度、投影和烘焙。
+
+## 灯光与反射
+
+主光和附加灯沿用 URP 的逐灯阴影、Mixed Lighting、Light Layers 和 Cookies。场景照明从光照贴图和探针取得。接收阴影、投射阴影和直接高光可分别控制。
+
+安装并启用 Ho 渲染功能后，材质在绑定有效 Ho GTAO 或平面反射源时读取它们。直接光高光、探针／天空反射和平面反射分别控制。平面反射有独立权重和最低光滑度。**Darken Accumulated Diffuse with Realtime AO** 可用 Ho GTAO 对实时和间接漫反射一起着色，并调整强度、对比度、明暗偏移和色调。
+
+接收阴影的材质可分别设置主光与附加灯的阴影强度。启用 Ho 附加灯阴影后，由 Ho ShadowCast 提供附加灯实时可见度。无法取得有效 Ho 阴影时，材质使用 URP 阴影。已有后向光风格的环境表面可在 **Lighting & Shadows** 中设置 Backlight。
+
+**Diffuse Light Limit** 限制实时与烘焙光的漫反射总量。设为 0 使用原生 URP 响应。该上限与高光、反射和自发光分别计算。迁移时读取旧材质的漫反射上限。
+
+透明表面可选择写入 **Ho Geometry Buffer** 供景深等效果使用。这里沿用前向裁切阈值区分有效覆盖，普通透明混合、相机深度和投影各自使用其材质设置。
+
+## 天空
+
+Cubemap Sky、6 Sided Sky 和 Gradient Sky 用于场景天空。Sky Sphere 用于包住场景的网格。迁移沿用天空贴图、旋转、曝光和颜色参数。
+
+## BREAK_URP 迁移
+
+转换先生成只读清单，再在 Unity 中预览或应用指定批次。转换以现有材质文件为单位写入，保留其 GUID，并将原文件与校验信息存入项目外的备份目录。参见 [迁移工作流](Documentation~/Migration.md)。

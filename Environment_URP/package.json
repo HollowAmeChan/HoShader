@@ -1,0 +1,18 @@
+{
+  "name": "com.hoshader.environment-urp",
+  "version": "0.1.1",
+  "displayName": "HoShader Environment URP",
+  "description": "Environment materials for Unity URP, with per-light shading, shadows, and mesh outlines.",
+  "unity": "6000.3",
+  "license": "Refer to LICENSE.md",
+  "author": { "name": "Hollow" },
+  "keywords": ["shader", "environment", "lighting", "urp"],
+  "files": [
+    "Editor", "Editor.meta", "Runtime", "Runtime.meta", "Documentation~",
+    "README.md.meta", "LICENSE.md.meta", "THIRD-PARTY-NOTICES.md", "THIRD-PARTY-NOTICES.md.meta",
+    "package.json.meta", "version_info.json", "version_info.json.meta"
+  ],
+  "dependencies": {
+    "com.unity.render-pipelines.universal": "17.3.0"
+  }
+}
