@@ -54,6 +54,8 @@ Desktop.ini
 !Fur_URP/Documentation~/
 !Hair_URP/Documentation~/
 !Hair_URP/Tests~/
+!/Skin_URP/Tests~/
+!/Skin_URP/Documentation~/
 !Effect_URP/Tests~/
 !Effect_URP/Tools~/
 _Release/skin-lut-*.log

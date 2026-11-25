@@ -1,0 +1,227 @@
+Shader "HoShader/Skin URP"
+{
+    Properties
+    {
+        [MainTexture] _BaseMap("Base Map", 2D) = "white" {}
+        [MainColor] _BaseColor("Base Color", Color) = (1, 1, 1, 1)
+        [Normal] [NoScaleOffset] _BumpMap("Normal Map", 2D) = "bump" {}
+        _BumpScale("Normal Strength", Range(0, 2)) = 1
+        [Enum(Texture R,0,Base Map Alpha,1)] _OcclusionSource("AO Source", Float) = 0
+        [NoScaleOffset] _OcclusionMap("Ambient Occlusion (R)", 2D) = "white" {}
+        _OcclusionStrength("AO Strength", Range(0, 1)) = 1
+        [NoScaleOffset] _RampMap("Shadow Ramp (RGBA)", 2D) = "white" {}
+        [HideInInspector] _UseRamp("Use Assigned Ramp", Float) = 0
+        _ShadowTint("Shadow Tint", Color) = (0.78, 0.67, 0.64, 1)
+        _MainLightStrength("Main Light", Range(0, 2)) = 1
+        _IndirectStrength("Indirect Lighting", Range(0, 2)) = 1
+        _ReceiveShadows("Receive Shadows", Range(0, 1)) = 1
+        _Smoothness("Smoothness", Range(0, 1)) = 0.42
+        _SpecularStrength("Specular Strength", Range(0, 2)) = 0.8
+        [ToggleUI] _UseFaceSdf("Face SDF", Float) = 0
+        [NoScaleOffset] _FaceSdfMap("Face SDF (RGBA)", 2D) = "gray" {}
+        _FaceGeometryBlend("Blend With Geometry", Range(0, 1)) = 0
+        [ToggleUI] _UseHoCastShadows("Ho Cast Shadows", Float) = 0
+
+        [ToggleUI] _HoTesionEnabled("Ho Tension", Float) = 0
+        _HoTesionStrength("Tension Strength", Range(0, 2)) = 1
+        [HideInInspector] _HoTesionMaps("Assigned Tension Maps", Vector) = (0, 0, 0, 0)
+        _HoTesionStretchBaseColor("Stretch Base Color", 2D) = "white" {}
+        _HoTesionStretchColor("Stretch Tint", Color) = (1, 1, 1, 1)
+        [Normal] [NoScaleOffset] _HoTesionStretchNormal("Stretch Normal", 2D) = "bump" {}
+        _HoTesionStretchNormalScale("Stretch Normal Strength", Range(0, 2)) = 1
+        _HoTesionStretchRange("Stretch Response Range", Vector) = (0.02, 0.2, 0, 0)
+        _HoTesionStretchStrength("Stretch Weight", Range(0, 1)) = 1
+        _HoTesionCompressionBaseColor("Compression Base Color", 2D) = "white" {}
+        _HoTesionCompressionColor("Compression Tint", Color) = (1, 1, 1, 1)
+        [Normal] [NoScaleOffset] _HoTesionCompressionNormal("Compression Normal", 2D) = "bump" {}
+        _HoTesionCompressionNormalScale("Compression Normal Strength", Range(0, 2)) = 1
+        _HoTesionCompressionRange("Compression Response Range", Vector) = (0.02, 0.2, 0, 0)
+        _HoTesionCompressionStrength("Compression Weight", Range(0, 1)) = 1
+
+        [IntRange] _HoSSSProfileId("SSS Profile ID", Range(0, 255)) = 0
+        _HoSurfaceThickness("SSS Thinness Weight", Range(0, 1)) = 0
+        [NoScaleOffset] _SSSThicknessMap("SSS Thinness (R)", 2D) = "white" {}
+        _HoSSSThicknessScale("SSS Thinness Scale", Range(0, 4)) = 1
+        [IntRange] _HoSurfaceMaterialClassId("Material Class ID", Range(0, 255)) = 0
+        [HideInInspector] _HoSurfaceCurvature("Surface Curvature Hint", Float) = 0
+        [HideInInspector] _HoSurfaceTransmittanceHint("Surface Transmittance Hint", Float) = 0
+        [NoScaleOffset] _HoSemanticMask("Semantic Mask (R)", 2D) = "white" {}
+        _HoSemanticWeight("Semantic Weight", Range(0, 1)) = 1
+        [Enum(UnityEngine.Rendering.CullMode)] _Cull("Cull", Float) = 2
+    }
+
+    SubShader
+    {
+        Tags { "RenderPipeline" = "UniversalPipeline" "RenderType" = "Opaque" "Queue" = "Geometry" }
+        Cull [_Cull]
+        ZWrite On
+
+        Pass
+        {
+            Name "Forward"
+            Tags { "LightMode" = "UniversalForwardOnly" }
+
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex SkinForwardVertex
+            #pragma fragment SkinForwardFragment
+            #include_with_pragmas "SkinForwardVariants.hlsl"
+            #include "SkinForward.hlsl"
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "ShadowCaster"
+            Tags { "LightMode" = "ShadowCaster" }
+            ColorMask 0
+
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex SkinShadowVertex
+            #pragma fragment SkinDepthFragment
+            #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
+            #pragma multi_compile_instancing
+            #include "SkinDepth.hlsl"
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthOnly"
+            Tags { "LightMode" = "DepthOnly" }
+            ColorMask R
+
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex SkinDepthVertex
+            #pragma fragment SkinDepthFragment
+            #pragma multi_compile_instancing
+            #include "SkinDepth.hlsl"
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthNormals"
+            Tags { "LightMode" = "DepthNormalsOnly" }
+
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma target 4.5 _HO_GD_TENSION
+            #pragma vertex SkinVertex
+            #pragma fragment SkinDepthNormalsFragment
+            #pragma shader_feature_local _HO_GD_TENSION
+            #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
+            #pragma multi_compile_instancing
+            #pragma instancing_options renderinglayer
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/RenderingLayers.hlsl"
+            #include "SkinDepth.hlsl"
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "HO_GEOMETRY_BUFFER"
+            Tags { "LightMode" = "HoGeometryBuffer" }
+
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma vertex SkinVertex
+            #pragma fragment SkinHoGeometryFragment
+            #pragma shader_feature_local _HO_GD_TENSION
+            #pragma multi_compile_instancing
+            #pragma instancing_options renderinglayer
+            #define HOSHADER_SKIN_HO_GEOMETRY 1
+            #include "SkinHoBuffers.hlsl"
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "HO_OBJECT_BUFFER"
+            Tags { "LightMode" = "HoObjectBuffer" }
+
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma vertex SkinHoIdentityVertex
+            #pragma fragment SkinHoObjectFragment
+            #pragma multi_compile_instancing
+            #pragma instancing_options renderinglayer
+            #pragma multi_compile _ _HO_OBJECT_BUFFER_MSAA
+            #pragma multi_compile _ _HO_OBJECT_BUFFER_SELECTION
+            #define HOSHADER_SKIN_HO_OBJECT 1
+            #include "SkinHoBuffers.hlsl"
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "HO_SURFACE_BUFFER"
+            Tags { "LightMode" = "HoSurfaceBuffer" }
+
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma vertex SkinVertex
+            #pragma fragment SkinHoSurfaceFragment
+            #pragma shader_feature_local _HO_GD_TENSION
+            #pragma multi_compile_instancing
+            #pragma instancing_options renderinglayer
+            #define HOSHADER_SKIN_HO_SURFACE 1
+            #include "SkinHoBuffers.hlsl"
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "HO_SURFACE_SEMANTIC"
+            Tags { "LightMode" = "HoSurfaceSemantic" }
+
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma vertex SkinHoIdentityVertex
+            #pragma fragment SkinHoSemanticFragment
+            #pragma multi_compile_instancing
+            #pragma instancing_options renderinglayer
+            #define HOSHADER_SKIN_HO_SEMANTIC 1
+            #include "SkinHoBuffers.hlsl"
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "HO_SURFACE_CORRELATED_V1"
+            Tags { "LightMode" = "HoSurfaceCorrelatedV1" }
+
+            HLSLPROGRAM
+            #pragma target 5.0
+            #pragma only_renderers d3d11
+            #pragma vertex SkinHoIdentityVertex
+            #pragma fragment SkinHoCorrelatedFragment
+            #pragma multi_compile_instancing
+            #pragma instancing_options renderinglayer
+            #define HOSHADER_SKIN_HO_CORRELATED 1
+            #include "SkinHoBuffers.hlsl"
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "HO_CHARACTER_CAPTURE"
+            Tags { "LightMode" = "HoCharacterCapture" }
+            Blend One OneMinusSrcAlpha
+
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma vertex SkinForwardVertex
+            #pragma fragment SkinHoCaptureFragment
+            #include_with_pragmas "SkinForwardVariants.hlsl"
+            #define HOSHADER_SKIN_HO_CAPTURE 1
+            #include "SkinHoBuffers.hlsl"
+            ENDHLSL
+        }
+    }
+
+    CustomEditor "HoShader.SkinStylizedURP.Editor.SkinShaderGUI"
+    Fallback Off
+}

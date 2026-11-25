@@ -1,0 +1,7 @@
+{
+  "name": "HoShader.SkinStylizedURP.Editor",
+  "rootNamespace": "HoShader.SkinStylizedURP.Editor",
+  "includePlatforms": ["Editor"],
+  "references": [],
+  "autoReferenced": true
+}

@@ -1,0 +1,36 @@
+# Third-party notices
+
+The Ho shadow receiver HLSL in `Runtime/Shaders/HoShadowReceiver` comes from the MIT-licensed `HollowAmeChan/lilToon-URP-Extensions` repository.
+The upstream revision is `4c854829f32bd5c25752f763f2ea4a3d969859c1`.
+
+| Upstream file | SHA-256 of upstream Git blob contents |
+| --- | --- |
+| `Runtime/ShadowCast/Shaders/HoShadowCastSampling.hlsl` | `bc258a88a7046e6ff1bc48294e46ee3cf1d7f84aa965d2bebf6045ead119ac8b` |
+| `Runtime/ShadowCast/Shaders/HoShadowCastShaderContract.hlsl` | `811a21b68606d103f9e5a13c7d8a91294253e0a0b74c64c34083b53e81cb89b1` |
+| `Runtime/CharacterShadow/Shaders/HoCharacterShadowSampling.hlsl` | `b1e75060ccb97ca7c8f0b012d28a0ec0b69754779059472f9f2a842f10a126f7` |
+| `Runtime/RTShadow/Shaders/HoRTShadowSampling.hlsl` | `c8e1bebef3da445482fa6400924bf3e57c843bbbb7cc4237ea7be14fa11bb8ae` |
+| `Runtime/ObjectBuffer/Shaders/HoRendererIdentity.hlsl` | `96874a549ea0cd4282f72bd1e4db615310ec3b2fb0479b383620237bfa4eaf2a` |
+
+The local copies rebase two includes to the bundled files. The Cast receiver uses the highest compile-time capacity with the actual light count published by Ho. The Ho producer still limits the lights collected for the configured camera tier.
+
+MIT License
+
+Copyright (c) 2026 lilToon URP Extensions contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

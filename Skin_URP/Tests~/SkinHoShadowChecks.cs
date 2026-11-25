@@ -1,0 +1,423 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using Object = UnityEngine.Object;
+
+public static class SkinHoShadowChecks
+{
+    private const string ShaderPath = "Packages/com.hoshader.skin-urp-stylized/Runtime/Shaders/Skin.shader";
+    private const string ShadowKeyword = "_SKIN_HO_CAST_SHADOWS";
+    private const uint Receiver = 0x0101u;
+    private const int ImageSize = 32;
+    private const int AtlasSize = 8;
+    private const float Tolerance = 0.004f;
+
+    public static void Run() => RunChecks(false);
+
+    public static void RunAo() => RunChecks(true);
+
+    private static void RunChecks(bool aoOnly)
+    {
+        string[] args = Environment.GetCommandLineArgs();
+        int index = Array.IndexOf(args, "-skinHoShadowOutput");
+        string output = index >= 0 && index + 1 < args.Length ? args[index + 1] : "SkinHoShadowChecks.json";
+        var report = new Report
+        {
+            unity = Application.unityVersion,
+            api = SystemInfo.graphicsDeviceType.ToString(),
+            device = SystemInfo.graphicsDeviceName,
+            shaderDependencyHash = AssetDatabase.GetAssetDependencyHash(ShaderPath).ToString()
+        };
+        bool previousAsync = ShaderUtil.allowAsyncCompilation;
+        try
+        {
+            Require(Application.isBatchMode && SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null
+                && QualitySettings.activeColorSpace == ColorSpace.Linear, "Use an isolated Linear batch project with a graphics device.");
+            ShaderUtil.allowAsyncCompilation = false;
+            var shader = AssetDatabase.LoadAssetAtPath<Shader>(ShaderPath);
+            Require(shader != null && !ShaderUtil.ShaderHasError(shader), "The Skin production shader must compile.");
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            foreach (RenderingMode mode in new[] { RenderingMode.Forward, RenderingMode.ForwardPlus })
+            {
+                if (aoOnly)
+                {
+                    using var fixture = new Fixture(shader, mode, report);
+                    CheckHoAmbientOcclusion(fixture);
+                }
+                else
+                {
+                    CheckRendering(shader, mode, report);
+                }
+            }
+            Require(!ShaderUtil.ShaderHasError(shader), "There are no errors after rendering the Ho shadow variants.");
+            report.passed = true;
+            string marker = aoOnly ? "SKIN_HO_AO_CHECKS_OK " : "SKIN_HO_SHADOW_CHECKS_OK ";
+            Debug.Log(marker + report.api + " captures=" + report.samples.Count);
+        }
+        catch (Exception error)
+        {
+            report.error = error.ToString();
+            throw;
+        }
+        finally
+        {
+            ShaderUtil.allowAsyncCompilation = previousAsync;
+            File.WriteAllText(Path.GetFullPath(output), JsonUtility.ToJson(report, true));
+        }
+    }
+
+    private static void CheckRendering(Shader shader, RenderingMode mode, Report report)
+    {
+        using var fixture = new Fixture(shader, mode, report);
+        float lit = fixture.Draw("main native");
+        Require(lit > 0.25f, "The directional light must visibly light Skin.");
+
+        fixture.Material.EnableKeyword(ShadowKeyword);
+        RequireSame(fixture.Draw("main Ho unavailable"), lit, "Missing Ho resources leave main lighting unchanged.");
+        PublishCharacterAtlas(fixture.Atlas);
+        float shadowed = fixture.Draw("main matching character");
+        Require(shadowed < lit * 0.35f, "A published atlas must darken the matching Skin receiver.");
+
+        fixture.Renderer.SetShaderUserValue(0x0102u);
+        RequireSame(fixture.Draw("main wrong receiver slot"), lit, "A different slot falls back to native lighting.");
+        fixture.Renderer.SetShaderUserValue(0x0201u);
+        RequireSame(fixture.Draw("main wrong receiver group"), lit, "A different group falls back to native lighting.");
+        fixture.Renderer.SetShaderUserValue(0xBEEF0000u | Receiver);
+        RequireSame(fixture.Draw("main matching low bits"), shadowed, "GeometryData bits must not change the receiver identity.");
+
+        fixture.Material.SetFloat("_ReceiveShadows", 0f);
+        RequireSame(fixture.Draw("main receive zero"), lit, "ReceiveShadows zero restores native unshadowed light.");
+        fixture.Material.SetFloat("_ReceiveShadows", 1f);
+        fixture.Material.DisableKeyword(ShadowKeyword);
+        RequireSame(fixture.Draw("main keyword disabled"), lit, "Disabled keyword ignores live Ho data.");
+
+        Shader.SetGlobalFloat("_HoCSActive", 0f);
+        fixture.Material.SetFloat("_MainLightStrength", 0f);
+        fixture.Additional.enabled = true;
+        float additionalLit = fixture.Draw("spot native");
+        Require(additionalLit > 0.05f, "The spot light must visibly light Skin through the additional-light loop.");
+        fixture.Material.EnableKeyword(ShadowKeyword);
+        RequireSame(fixture.Draw("spot Ho unavailable"), additionalLit, "Missing Ho resources leave spot lighting unchanged.");
+
+        PublishSpotAtlas(fixture.Atlas);
+        RequireSame(fixture.Draw("spot matched source index"), additionalLit * 0.35f,
+            "The matching source index replaces native visibility with the Cast floor.");
+        fixture.Material.SetFloat("_ReceiveShadows", 0.5f);
+        RequireSame(fixture.Draw("spot receive half"), additionalLit * 0.675f, "ReceiveShadows blends the matched result once.");
+        fixture.Material.SetFloat("_ReceiveShadows", 0f);
+        RequireSame(fixture.Draw("spot receive zero"), additionalLit, "ReceiveShadows zero disables the matched spot shadow.");
+        fixture.Material.SetFloat("_ReceiveShadows", 1f);
+
+        PublishSpotMap(1);
+        RequireSame(fixture.Draw("spot wrong source index"), additionalLit, "Unmatched URP light index preserves native visibility.");
+        PublishSpotMap(0);
+        fixture.Material.DisableKeyword(ShadowKeyword);
+        RequireSame(fixture.Draw("spot keyword disabled"), additionalLit, "Disabled keyword ignores matching spot data.");
+
+        if (mode == RenderingMode.ForwardPlus)
+            CheckClusteredLights(fixture, additionalLit);
+        CheckHoAmbientOcclusion(fixture);
+    }
+
+    private static void CheckClusteredLights(Fixture fixture, float spotLit)
+    {
+        var directional = fixture.AddSecondDirectional();
+        float bothLit = fixture.Draw("clustered directional and spot native");
+        Require(bothLit > spotLit + 0.15f, "The additional directional must visibly add to the clustered spot.");
+
+        PublishSecondDirectionalAtlas(fixture.Atlas);
+        fixture.Material.EnableKeyword(ShadowKeyword);
+        RequireSame(fixture.Draw("clustered directional and spot matched"), bothLit * 0.35f,
+            "Both light types must apply their Ho shadow through the same clustered loop.");
+        SetVectorRow("_HoShadowCastAdditionalLightMap", 256, 1, new Vector4(1f, 0f, 0f, 0f));
+        RequireSame(fixture.Draw("clustered directional unmapped"), bothLit - spotLit + spotLit * 0.35f,
+            "Removing the first entry restores only the additional directional's native light.");
+        directional.enabled = false;
+        fixture.Material.DisableKeyword(ShadowKeyword);
+    }
+
+    private static void CheckHoAmbientOcclusion(Fixture fixture)
+    {
+        fixture.Additional.enabled = false;
+        fixture.Material.SetFloat("_MainLightStrength", 0f);
+        fixture.Material.SetFloat("_IndirectStrength", 1f);
+        fixture.SetAmbientProbe();
+        Shader.SetGlobalTexture("_HoAOTexture", fixture.CreateScalarTexture(0.25f));
+        Shader.SetGlobalFloat("_HoAOAvailable", 0f);
+        float indirect = fixture.Draw("Ho AO unavailable");
+        Require(indirect > 0.15f, "The fixture must receive unoccluded ambient light.");
+
+        Shader.SetGlobalFloat("_HoAOAvailable", 1f);
+        RequireSame(fixture.Draw("Ho AO matched ambient"), indirect * 0.25f, "Ho AO attenuates indirect light.");
+        fixture.Material.SetTexture("_OcclusionMap", fixture.CreateScalarTexture(0.5f));
+        RequireSame(fixture.Draw("Ho AO with authored AO"), indirect * 0.25f, "The two AO sources combine by minimum.");
+        Shader.SetGlobalFloat("_HoAOAvailable", 0f);
+        RequireSame(fixture.Draw("authored AO without Ho"), indirect * 0.5f, "Unpublished Ho AO leaves material AO intact.");
+
+        fixture.Material.SetFloat("_IndirectStrength", 0f);
+        fixture.Material.SetFloat("_MainLightStrength", 1f);
+        float direct = fixture.Draw("direct without Ho AO");
+        Require(direct > 0.25f, "The main light must still illuminate the fixture.");
+        Shader.SetGlobalFloat("_HoAOAvailable", 1f);
+        RequireSame(fixture.Draw("direct with Ho AO"), direct, "Ho AO must not attenuate direct light.");
+    }
+
+    private static Matrix4x4 WorldToAtlas()
+    {
+        return Matrix4x4.TRS(new Vector3(0.5f, 0.5f, 0.5f), Quaternion.identity, Vector3.one * 0.25f);
+    }
+
+    private static void PublishCharacterAtlas(Texture2D atlas)
+    {
+        // Group and part 1 select published slice 0. All other table rows stay unassigned.
+        SetVectorRow("_HoCSGroupSlices", 64, 0, new Vector4(0f, 1f, 0f, 0f));
+        SetVectorRow("_HoCSPartMasks", 16 * 64, 0, new Vector4(0f, 1f, 0f, 0f));
+        SetMatrixRow("_HoCSWorldToShadow", 16, WorldToAtlas());
+        SetMatrixRow("_HoCSWorldToBounds", 16, Matrix4x4.identity);
+        SetVectorRow("_HoCSTileRects", 16, 0, new Vector4(0f, 0f, 1f, 1f));
+        SetVectorRow("_HoCSParameters", 16, 0, new Vector4(0f, 1f, 1f, 0.125f));
+        SetVectorRow("_HoCSDepthParameters", 16, 0, Vector4.one);
+        Shader.SetGlobalVector("_HoCSAtlasSize", new Vector4(1f / AtlasSize, 1f / AtlasSize, AtlasSize, AtlasSize));
+        Shader.SetGlobalVector("_HoCSPcssParams", Vector4.zero);
+        Shader.SetGlobalVector("_HoCSPcssParams2", new Vector4(0f, 0f, 1f, 0f));
+        Shader.SetGlobalTexture("_HoCSAtlas", atlas);
+        Shader.SetGlobalInt("_HoCSCount", 1);
+        Shader.SetGlobalFloat("_HoCSActive", 1f);
+    }
+
+    private static void PublishSpotAtlas(Texture2D atlas)
+    {
+        Matrix4x4 worldToAtlas = WorldToAtlas();
+        for (int row = 0; row < 4; row++)
+            SetVectorRow("_HoShadowCastWorldToShadowRow" + row, 128, 0, worldToAtlas.GetRow(row));
+        SetVectorRow("_HoShadowCastLightData0", 48, 0, new Vector4(1f, 0f, 1f, 1f));
+        SetVectorRow("_HoShadowCastLightData1", 48, 0, new Vector4(0f, 0f, -2f, 8f));
+        SetVectorRow("_HoShadowCastLightData2", 48, 0, new Vector4(0f, 0f, 1f, 0f));
+        SetVectorRow("_HoShadowCastLightAttenuation", 48, 0, new Vector4(0f, 1f, 0f, 1f));
+        SetVectorRow("_HoShadowCastLightColor", 48, 0, Vector4.zero);
+        SetVectorRow("_HoShadowCastSliceData", 128, 0, new Vector4(0f, 0f, 1f, 0f));
+        PublishSpotMap(0);
+        Shader.SetGlobalVector("_HoShadowCastAtlasSize", new Vector4(AtlasSize, AtlasSize, 1f / AtlasSize, 1f / AtlasSize));
+        Shader.SetGlobalVector("_HoShadowCastPcssParams", Vector4.zero);
+        Shader.SetGlobalVector("_HoShadowCastPcssParams2", Vector4.zero);
+        Shader.SetGlobalTexture("_HoShadowCastAtlas", atlas);
+        Shader.SetGlobalInt("_HoShadowCastLightCount", 1);
+        Shader.SetGlobalInt("_HoShadowCastSliceCount", 1);
+        Shader.SetGlobalFloat("_HoShadowCastActive", 1f);
+    }
+
+    private static void PublishSpotMap(int index)
+    {
+        SetVectorRow("_HoShadowCastAdditionalLightMap", 256, index, new Vector4(1f, 0f, 0f, 0f));
+    }
+
+    private static void PublishSecondDirectionalAtlas(Texture2D atlas)
+    {
+        Matrix4x4 worldToAtlas = WorldToAtlas();
+        for (int row = 0; row < 4; row++)
+            SetVectorRow("_HoShadowCastSecondDirectionalWorldToShadowRow" + row, 16, 0, worldToAtlas.GetRow(row));
+        SetVectorRow("_HoShadowCastSecondDirectionalLightData", 4, 0, new Vector4(0f, 1f, 1f, 0f));
+        SetVectorRow("_HoShadowCastSecondDirectionalSliceData", 16, 0, new Vector4(0f, 0f, 1f, 100f));
+        var sourceMap = new Vector4[256];
+        sourceMap[0].y = 1f;
+        sourceMap[1].x = 1f;
+        Shader.SetGlobalVectorArray("_HoShadowCastAdditionalLightMap", sourceMap);
+        Shader.SetGlobalVector("_HoShadowCastSecondDirectionalParams", new Vector4(1f, 1f, 1f, 0f));
+        Shader.SetGlobalVector("_HoShadowCastSecondDirectionalCameraPosition", new Vector4(0f, 0f, -4f, 0f));
+        Shader.SetGlobalVector("_HoShadowCastSecondDirectionalPcssParams", Vector4.zero);
+        Shader.SetGlobalVector("_HoShadowCastSecondDirectionalAtlasSize", new Vector4(AtlasSize, AtlasSize, 1f / AtlasSize, 1f / AtlasSize));
+        Shader.SetGlobalTexture("_HoShadowCastSecondDirectionalAtlas", atlas);
+    }
+
+    private static void SetVectorRow(string property, int count, int index, Vector4 value)
+    {
+        var values = new Vector4[count];
+        values[index] = value;
+        Shader.SetGlobalVectorArray(property, values);
+    }
+
+    private static void SetMatrixRow(string property, int count, Matrix4x4 value)
+    {
+        var values = new Matrix4x4[count];
+        values[0] = value;
+        Shader.SetGlobalMatrixArray(property, values);
+    }
+
+    private static void RequireSame(float actual, float expected, string check)
+    {
+        Require(Mathf.Abs(actual - expected) <= Tolerance, $"{check} Expected {expected}, received {actual}.");
+    }
+
+    private static void Require(bool condition, string check)
+    {
+        if (!condition)
+            throw new InvalidOperationException(check);
+    }
+
+    private sealed class Fixture : IDisposable
+    {
+        public readonly Material Material;
+        public readonly MeshRenderer Renderer;
+        public readonly Light Additional;
+        public readonly Texture2D Atlas;
+
+        private readonly List<Object> owned = new();
+        private readonly RenderPipelineAsset previousDefault = GraphicsSettings.defaultRenderPipeline;
+        private readonly RenderPipelineAsset previousQuality = QualitySettings.renderPipeline;
+        private readonly RenderingMode mode;
+        private readonly Report report;
+        private readonly Camera camera;
+        private readonly RenderTexture target;
+        private readonly Texture2D readback;
+
+        public Fixture(Shader shader, RenderingMode mode, Report report)
+        {
+            this.mode = mode;
+            this.report = report;
+            var renderer = Own(ScriptableObject.CreateInstance<UniversalRendererData>());
+            renderer.renderingMode = mode;
+            var pipeline = Own(UniversalRenderPipelineAsset.Create(renderer));
+            using var pipelineProperties = new SerializedObject(pipeline);
+            pipelineProperties.FindProperty("m_AdditionalLightsRenderingMode").intValue = (int)LightRenderingMode.PerPixel;
+            pipelineProperties.ApplyModifiedPropertiesWithoutUndo();
+            GraphicsSettings.defaultRenderPipeline = pipeline;
+            QualitySettings.renderPipeline = pipeline;
+            RenderSettings.fog = false;
+
+            Material = Own(new Material(shader));
+            Material.SetFloat("_SpecularStrength", 0f);
+            Material.SetFloat("_IndirectStrength", 0f);
+            Material.SetColor("_ShadowTint", Color.black);
+            Material.SetFloat("_Cull", (float)CullMode.Off);
+            Renderer = Own(GameObject.CreatePrimitive(PrimitiveType.Quad)).GetComponent<MeshRenderer>();
+            Renderer.sharedMaterial = Material;
+            Renderer.SetShaderUserValue(Receiver);
+
+            var sun = Own(new GameObject("Shadow Fixture Sun")).AddComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.shadows = LightShadows.None;
+            sun.intensity = 1f;
+            RenderSettings.sun = sun;
+
+            Additional = Own(new GameObject("Shadow Fixture Spot")).AddComponent<Light>();
+            Additional.type = LightType.Spot;
+            Additional.transform.position = new Vector3(0f, 0f, -2f);
+            Additional.spotAngle = 90f;
+            Additional.range = 8f;
+            Additional.intensity = 2f;
+            Additional.shadows = LightShadows.None;
+            Additional.enabled = false;
+
+            camera = Own(new GameObject("Shadow Fixture Camera")).AddComponent<Camera>();
+            camera.transform.position = new Vector3(0f, 0f, -4f);
+            camera.orthographic = true;
+            camera.orthographicSize = 0.5f;
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = Color.clear;
+            camera.allowHDR = true;
+            camera.GetUniversalAdditionalCameraData().renderPostProcessing = false;
+
+            target = Own(new RenderTexture(ImageSize, ImageSize, 24, RenderTextureFormat.ARGBFloat, RenderTextureReadWrite.Linear));
+            Require(target.Create(), "Could not allocate the linear HDR target.");
+            readback = Own(new Texture2D(ImageSize, ImageSize, TextureFormat.RGBAFloat, false, true));
+            Atlas = Own(new Texture2D(AtlasSize, AtlasSize, TextureFormat.RFloat, false, true));
+            Atlas.filterMode = FilterMode.Point;
+            Atlas.wrapMode = TextureWrapMode.Clamp;
+            var atlasDepth = new float[AtlasSize * AtlasSize];
+            Array.Fill(atlasDepth, SystemInfo.usesReversedZBuffer ? 0.75f : 0.25f);
+            Atlas.SetPixelData(atlasDepth, 0);
+            Atlas.Apply(false);
+        }
+
+        public float Draw(string name)
+        {
+            var request = new UniversalRenderPipeline.SingleCameraRequest { destination = target };
+            Require(RenderPipeline.SupportsRenderRequest(camera, request), "The camera render request must be supported.");
+            RenderPipeline.SubmitRenderRequest(camera, request);
+            var previous = RenderTexture.active;
+            try
+            {
+                RenderTexture.active = target;
+                readback.ReadPixels(new Rect(0f, 0f, ImageSize, ImageSize), 0, 0, false);
+                Color pixel = readback.GetPixel(ImageSize / 2, ImageSize / 2);
+                Require(Mathf.Abs(pixel.a - 1f) <= Tolerance, "The Skin quad must cover the probe pixel: " + name);
+                report.samples.Add(new Sample { renderer = mode.ToString(), name = name, rgba = pixel });
+                return (pixel.r + pixel.g + pixel.b) / 3f;
+            }
+            finally
+            {
+                RenderTexture.active = previous;
+            }
+        }
+
+        public Light AddSecondDirectional()
+        {
+            var directional = Own(new GameObject("Shadow Fixture Additional Directional")).AddComponent<Light>();
+            directional.type = LightType.Directional;
+            directional.intensity = 0.5f;
+            directional.shadows = LightShadows.None;
+            return directional;
+        }
+
+        public Texture2D CreateScalarTexture(float value)
+        {
+            var texture = Own(new Texture2D(1, 1, TextureFormat.RFloat, false, true));
+            texture.SetPixelData(new[] { value }, 0);
+            texture.Apply(false);
+            return texture;
+        }
+
+        public void SetAmbientProbe()
+        {
+            var ambient = new SphericalHarmonicsL2();
+            ambient.AddAmbientLight(new Color(0.4f, 0.4f, 0.4f, 1f));
+            Renderer.lightProbeUsage = LightProbeUsage.CustomProvided;
+            var block = new MaterialPropertyBlock();
+            block.CopySHCoefficientArraysFrom(new[] { ambient });
+            Renderer.SetPropertyBlock(block);
+        }
+
+        private T Own<T>(T value) where T : Object
+        {
+            owned.Add(value);
+            return value;
+        }
+
+        public void Dispose()
+        {
+            Shader.SetGlobalFloat("_HoCSActive", 0f);
+            Shader.SetGlobalFloat("_HoShadowCastActive", 0f);
+            Shader.SetGlobalVector("_HoShadowCastSecondDirectionalParams", Vector4.zero);
+            Shader.SetGlobalFloat("_HoAOAvailable", 0f);
+            GraphicsSettings.defaultRenderPipeline = previousDefault;
+            QualitySettings.renderPipeline = previousQuality;
+            for (int i = owned.Count - 1; i >= 0; i--)
+                Object.DestroyImmediate(owned[i]);
+        }
+    }
+
+    [Serializable]
+    private sealed class Sample
+    {
+        public string renderer;
+        public string name;
+        public Color rgba;
+    }
+
+    [Serializable]
+    private sealed class Report
+    {
+        public string unity;
+        public string api;
+        public string device;
+        public string shaderDependencyHash;
+        public bool passed;
+        public string error;
+        public List<Sample> samples = new();
+    }
+}

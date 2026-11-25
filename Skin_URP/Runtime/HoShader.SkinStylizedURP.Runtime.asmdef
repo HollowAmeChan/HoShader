@@ -1,0 +1,6 @@
+{
+  "name": "HoShader.SkinStylizedURP.Runtime",
+  "rootNamespace": "HoShader.SkinStylizedURP",
+  "references": [],
+  "autoReferenced": true
+}
