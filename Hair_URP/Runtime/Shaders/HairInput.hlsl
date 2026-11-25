@@ -49,6 +49,7 @@ CBUFFER_START(UnityPerMaterial)
     half _SecondaryHighlightShift;
     half _HoSemanticWeight;
     half4 _OutlineColor;
+    float4 _OutlineColorMap_ST;
     float _OutlineWidth;
     float _OutlineWidthMode;
     float _OutlineFixWidth;

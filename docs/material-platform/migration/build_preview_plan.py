@@ -188,6 +188,31 @@ def fork_path(material, family):
     return str(path.with_name(path.stem + "__Ho" + family + "_" + material["guid"][:8] + ".mat"))
 
 
+def model_owner_evidence(native, actions):
+    """Snapshot evidence only: no guessed renderer -> importer-key assignment."""
+    groups = defaultdict(list)
+    for action in actions:
+        if action["kind"] == "model-remap-review":
+            groups[(action["containerPath"], action["expectedMaterialGuid"], action["expectedMaterialLocalId"])].append(action)
+    evidence = []
+    for (path, guid, local_id), intents in sorted(groups.items()):
+        keys = [dict(sourceType=r["sourceType"], sourceName=r["sourceName"],
+                     expectedMaterialGuid=guid, expectedMaterialLocalId=local_id)
+                for r in native.get("importerRemaps", [])
+                if r["model"] == path and r.get("target") and r["target"].get("guid") == guid and r["target"].get("localId") == local_id]
+        families = sorted({a["targetFamily"] for a in intents})
+        evidence.append(dict(modelPath=path, expectedMaterialGuid=guid, expectedMaterialLocalId=local_id,
+                             keyEvidence="native GetExternalObjectMap; v2 did not record unmapped sourceMaterials",
+                             sourceKeys=sorted(keys, key=lambda k: (k["sourceType"], k["sourceName"])),
+                             requestedFamilies=families, expandedIntentCount=len(intents),
+                             ambiguousPerSlotSourceKey=len(keys) != 1,
+                             mixedRendererFamilies=len(families) > 1,
+                             requiresNativeOwnerResolution=True,
+                             modelDefaultPolicy="UndecidedByGenerator",
+                             wrapperMayBeRequired=len(families) > 1))
+    return evidence
+
+
 class ContainerStamps:
     def __init__(self, project_root, native):
         self.project = Path(project_root).resolve()
@@ -221,7 +246,10 @@ class ContainerStamps:
 
 def build_plan(inventory, native, role_review, *, project_root, batch_id,
                inventory_path, inventory_sha, native_path, native_sha,
-               include_guids=None, stamp_container=None):
+               include_guids=None, stamp_container=None,
+               resolve_reference_owners=False, retain_mixed_model_anchors=False):
+    if retain_mixed_model_anchors and not resolve_reference_owners:
+        raise ValueError("Model anchor policy requires explicit native reference-owner resolution.")
     materials = inventory["materials"]
     if any(not m["path"].startswith("Assets/") or m.get("fileID") != 2100000 for m in materials):
         raise ValueError("Only external Assets .mat rows with local ID 2100000 are supported.")
@@ -258,6 +286,8 @@ def build_plan(inventory, native, role_review, *, project_root, batch_id,
         else:
             decisions[guid] = ("Cloth", True, ["PROVISIONAL CLOTH FALLBACK: no native slot and no unique referenced texture-peer family. This is not a confirmed clothing role; keep the original GUID and review dynamic use."])
     plan = dict(schemaVersion=1, projectRoot=str(project_root), batchId=batch_id,
+                resolveReferenceOwners=resolve_reference_owners,
+                retainMixedModelAnchors=retain_mixed_model_anchors,
                 sourceInventoryPath=str(inventory_path), sourceInventorySha256=inventory_sha,
                 nativeAuditPath=str(native_path), nativeAuditSha256=native_sha,
                 globalRetirementNotes=[
@@ -284,6 +314,7 @@ def build_plan(inventory, native, role_review, *, project_root, batch_id,
                    sourceShaderGuid=shader["guid"], sourceShaderPath=shader["path"],
                    sourceShaderSha256=material["sourceSha256"], targetFamily=family,
                    reviewed=False, acceptFamilyModelChanges=False, acceptedDifferences=[],
+                   modelDecisions=[],
                    provisional=provisional, requiresSlotFork=has_forks, rationale=rationale,
                    proposedDifferences=proposed_differences(material, family, has_forks),
                    sourceSurfaceMode=surface_mode(material), nativeReferenceCount=len(slots[guid]),
@@ -313,6 +344,7 @@ def build_plan(inventory, native, role_review, *, project_root, batch_id,
             elif slot.get("correspondingPrefab"):
                 action["rationale"].append("Inherited prefab object. Decide source versus instance override before any rebinding.")
             plan["slotActions"].append(action)
+    plan["modelOwnerEvidence"] = model_owner_evidence(native, plan["slotActions"])
     return plan
 
 
@@ -324,7 +356,13 @@ def main(argv=None):
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--batch-id", required=True)
     parser.add_argument("--include-guid", nargs="+", action="extend", default=[])
+    parser.add_argument("--resolve-reference-owners", action="store_true",
+                        help="Require Unity native authoring-owner resolution before apply.")
+    parser.add_argument("--retain-mixed-model-anchors", action="store_true",
+                        help="Explicitly keep mixed imported-model defaults on the original-GUID family; native report lists unsatisfied subdivisions/wrappers.")
     args = parser.parse_args(argv)
+    if args.retain_mixed_model_anchors and not args.resolve_reference_owners:
+        parser.error("--retain-mixed-model-anchors requires --resolve-reference-owners.")
     inventory, native, roles = map(read_json, (args.inventory, args.native_audit, args.role_review))
     inventory_sha, native_sha = sha256(args.inventory), sha256(args.native_audit)
     if native.get("errors"):
@@ -351,7 +389,9 @@ def main(argv=None):
     plan = build_plan(inventory, native, roles, project_root=project.as_posix(), batch_id=args.batch_id,
                       inventory_path=args.inventory.resolve().as_posix(), inventory_sha=inventory_sha,
                       native_path=args.native_audit.resolve().as_posix(), native_sha=native_sha,
-                      include_guids=included, stamp_container=stamps)
+                      include_guids=included, stamp_container=stamps,
+                      resolve_reference_owners=args.resolve_reference_owners,
+                      retain_mixed_model_anchors=args.retain_mixed_model_anchors)
     plan["roleReviewPath"] = args.role_review.resolve().as_posix()
     plan["roleReviewSha256"] = sha256(args.role_review)
     plan["plannerPath"] = Path(__file__).resolve().as_posix()

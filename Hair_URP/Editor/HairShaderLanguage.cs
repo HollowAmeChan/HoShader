@@ -110,6 +110,7 @@ namespace HoShader.HairURP.Editor
             ["_OutlineStencilFail"] = Label("描边模板失败操作", "Outline Stencil Fail"),
             ["_OutlineStencilZFail"] = Label("描边模板深度失败操作", "Outline Stencil Depth Fail"),
             ["_OutlineColor"] = Label("描边颜色", "Outline Color"),
+            ["_OutlineColorMap"] = Label("描边颜色贴图（RGB）", "Outline Color Map (RGB)"),
             ["_OutlineBaseColorWeight"] = Label("主色影响", "Base Color Influence"),
             ["_OutlineMask"] = Label("描边宽度／深度遮罩 RG", "Outline Width / Depth Mask (RG)",
                 "线性数据。R 控制宽度，G 控制深度偏移，使用主色贴图的平铺与偏移。",

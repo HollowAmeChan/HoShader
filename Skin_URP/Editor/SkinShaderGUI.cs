@@ -25,10 +25,12 @@ namespace HoShader.SkinStylizedURP.Editor
         private static readonly string[] OcclusionSourcesEnglish = { "AO Map R", "Base Map Alpha" };
         private static readonly string[] CullModesChinese = { "关闭", "正面", "背面" };
         private static readonly string[] CullModesEnglish = { "Off", "Front", "Back" };
-        private static readonly string[] OutlineUnitsChinese = { "像素（px）", "世界米（m）" };
-        private static readonly string[] OutlineUnitsEnglish = { "Pixels (px)", "World Meters (m)" };
+        private static readonly string[] OutlineUnitsChinese = { "像素（px）", "世界米（m）", "物体单位（×0.01）" };
+        private static readonly string[] OutlineUnitsEnglish = { "Pixels (px)", "World Meters (m)", "Object Units (x0.01)" };
         private static readonly string[] OutlineNormalsChinese = { "网格法线", "UV2 平滑法线", "Ho GeometryData" };
         private static readonly string[] OutlineNormalsEnglish = { "Mesh Normal", "UV2 Smooth Normal", "Ho GeometryData" };
+        private static readonly string[] OutlineCorrectionChinese = { "网格法线", "顶点 R 宽度", "顶点 RGB 方向与 A 宽度", "Ho GeometryData" };
+        private static readonly string[] OutlineCorrectionEnglish = { "Mesh Normal", "Vertex R Width", "Vertex RGB Direction and A Width", "Ho GeometryData" };
 
         private GUIStyle inspectorTitleStyle;
         private GUIStyle sectionTitleStyle;
@@ -117,9 +119,12 @@ namespace HoShader.SkinStylizedURP.Editor
             if (material.HasProperty("_OutlineEnabled"))
             {
                 bool outline = Enabled(material, "_OutlineEnabled");
-                bool worldWidth = Enabled(material, "_OutlineWidthMode");
-                outline &= material.GetFloat(worldWidth ? "_OutlineWidthMeters" : "_OutlineWidth") > 0f;
-                SetLocalKeyword(material, "_HO_GD_OUTLINE", outline && material.GetFloat("_OutlineNormalSource") > 1.5f);
+                int unit = Mathf.RoundToInt(material.GetFloat("_OutlineWidthMode"));
+                bool objectWidth = unit == 2;
+                bool biasOnly = objectWidth && !Enabled(material, "_OutlineDeleteMesh") && material.GetFloat("_OutlineZBias") != 0f;
+                outline &= material.GetFloat(unit == 1 ? "_OutlineWidthMeters" : "_OutlineWidth") > 0f || biasOnly;
+                bool geometryData = objectWidth ? material.GetFloat("_OutlineVertexR2Width") > 2.5f : material.GetFloat("_OutlineNormalSource") > 1.5f;
+                SetLocalKeyword(material, "_HO_GD_OUTLINE", outline && geometryData);
                 SetPass(material, "SRPDefaultUnlit", outline);
                 SetPass(material, "HoGeometryBufferOutlineNormalDepth", outline);
             }
@@ -365,19 +370,40 @@ namespace HoShader.SkinStylizedURP.Editor
                     if (unit.hasMixedValue || unit.floatValue < 0.5f)
                         DrawProperty(editor, ApplicableProperties(unit, outlineProperties,
                             material => !Enabled(material, "_OutlineWidthMode")), "_OutlineWidth", "宽度（px）", "Width (px)");
-                    if (unit.hasMixedValue || unit.floatValue > 0.5f)
+                    if (unit.hasMixedValue || unit.floatValue > 0.5f && unit.floatValue < 1.5f)
                         DrawProperty(editor, ApplicableProperties(unit, outlineProperties,
-                            material => Enabled(material, "_OutlineWidthMode")), "_OutlineWidthMeters", "宽度（m）", "Width (m)");
-                    editor.ShaderProperty(FindProperty("_OutlineDepthBias", outlineProperties), Label("深度偏移（m）", "Depth Bias (m)",
-                        "正值沿视线推远壳面。", "Positive values move the shell away from the camera."));
+                            material => Mathf.RoundToInt(material.GetFloat("_OutlineWidthMode")) == 1), "_OutlineWidthMeters", "宽度（m）", "Width (m)");
+                    if (unit.hasMixedValue || unit.floatValue > 1.5f)
+                    {
+                        var objectProperties = ApplicableProperties(unit, outlineProperties,
+                            material => Mathf.RoundToInt(material.GetFloat("_OutlineWidthMode")) == 2);
+                        DrawProperty(editor, objectProperties, "_OutlineWidth", "宽度（物体单位 ×0.01）", "Width (Object Units x0.01)");
+                        DrawProperty(editor, objectProperties, "_OutlineFixWidth", "相机距离影响", "Camera Distance Influence");
+                        DrawPopup(editor, FindProperty("_OutlineVertexR2Width", objectProperties), Text("方向与宽度修正", "Direction and Width Correction"),
+                            isEnglish ? OutlineCorrectionEnglish : OutlineCorrectionChinese);
+                        DrawTextureRow(editor, Label("宽度遮罩（R）", "Width Mask (R)",
+                            "使用主色 UV，线性重复采样。", "Uses base UV with linear repeat sampling."), FindProperty("_OutlineWidthMask", objectProperties), null, false);
+                        DrawProperty(editor, objectProperties, "_OutlineZBias", "视线偏移（物体单位）", "View Bias (Object Units)");
+                        DrawTextureRow(editor, Label("偏移遮罩（R）", "Bias Mask (R)"), FindProperty("_OutlineZBiasMask", objectProperties), null, false);
+                        DrawProperty(editor, objectProperties, "_OutlineDeleteMesh", "裁剪零宽度壳面", "Clip Zero Width Shell");
+                    }
                     DrawProperty(editor, outlineProperties, "_OutlineColor", "描边颜色", "Outline Color");
+                    DrawTextureRow(editor, Label("描边颜色贴图（RGB）", "Outline Color Map (RGB)"),
+                        FindProperty("_OutlineColorMap", outlineProperties), null, true);
                     DrawProperty(editor, outlineProperties, "_OutlineBaseColorWeight", "主色混合", "Base Color Influence");
-                    DrawTextureRow(editor, Label("宽度与深度遮罩（RG）", "Width and Depth Mask (RG)",
-                        "线性数据。R 乘宽度，G 乘深度偏移。",
-                        "Linear data. R multiplies width and G multiplies depth bias."),
-                        FindProperty("_OutlineMask", outlineProperties), FindProperty("_OutlineMaskStrength", outlineProperties), showTransform: true);
-                    DrawPopup(editor, FindProperty("_OutlineNormalSource", outlineProperties), Text("法线来源", "Normal Source"),
-                        isEnglish ? OutlineNormalsEnglish : OutlineNormalsChinese);
+                    if (unit.hasMixedValue || unit.floatValue < 1.5f)
+                    {
+                        var projectedProperties = ApplicableProperties(unit, outlineProperties,
+                            material => material.GetFloat("_OutlineWidthMode") < 1.5f);
+                        editor.ShaderProperty(FindProperty("_OutlineDepthBias", projectedProperties), Label("深度偏移（m）", "Depth Bias (m)",
+                            "正值沿视线推远壳面。", "Positive values move the shell away from the camera."));
+                        DrawTextureRow(editor, Label("宽度与深度遮罩（RG）", "Width and Depth Mask (RG)",
+                            "线性数据。R 乘宽度，G 乘深度偏移。",
+                            "Linear data. R multiplies width and G multiplies depth bias."),
+                            FindProperty("_OutlineMask", projectedProperties), FindProperty("_OutlineMaskStrength", projectedProperties), showTransform: true);
+                        DrawPopup(editor, FindProperty("_OutlineNormalSource", projectedProperties), Text("法线来源", "Normal Source"),
+                            isEnglish ? OutlineNormalsEnglish : OutlineNormalsChinese);
+                    }
                 }
             }
         }

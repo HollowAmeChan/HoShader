@@ -46,6 +46,7 @@ Shader "HoShader/Hair URP"
         _HoSemanticWeight("Semantic Weight", Range(0, 1)) = 1
         [NoScaleOffset] _HoSemanticMask("Semantic Mask (R)", 2D) = "white" {}
         _OutlineColor("Outline Color", Color) = (0.13, 0.12, 0.15, 1)
+        _OutlineColorMap("Outline Color Map (RGB)", 2D) = "white" {}
         [Enum(Pixels,0,Object,1)] _OutlineWidthMode("Outline Width Space", Float) = 0
         _OutlineWidth("Outline Width", Float) = 0
         _OutlineFixWidth("Outline Near Distance Compensation", Range(0,1)) = 0

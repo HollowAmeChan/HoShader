@@ -99,7 +99,13 @@
 2. 打开 **Enable Outline** 并先试 **Width (px)** `2` 或 **Width (m)** `0.002`。R 乘所选单位的宽度，G 乘带符号的 **Depth Bias (m)**。偏移正值推远壳面，负值拉近壳面。G 只控制倍率，`0.5` 表示保留一半偏移。遮罩强度为 `0` 时沿用全白倍率，为 `1` 时完全使用图中数据。
 3. **Normal Source** 默认用 **Mesh Normal**。有烘好的平滑方向时可选 **UV2 Smooth Normal**，从 `TEXCOORD2` 读切线空间有符号 XY。也可以选 **Ho GeometryData**，从已绑定的描边数据读方向及宽度权重。缺失有效切线或 Ho 数据时回到网格法线，未写入的 UV2 值 `(0,0)` 也对应网格法线。
 
-固定参考相机对照脸颊、下颌和遮挡边缘。屏幕像素宽度在缩放时保持目标像素数，世界米宽度随投影改变。旧材质的描边值要先按原相机和模型尺度校准。 [Skin 描边采样与投影](../Runtime/Shaders/SkinOutline.hlsl)
+固定参考相机对照脸颊、下颌和遮挡边缘。屏幕像素宽度在缩放时保持目标像素数，世界米宽度随投影改变。
+
+旧物体描边可显式选择 **Object Units (x0.01)**。此时 `_OutlineWidth` 的保存值每单位代表 `0.01` 物体单位，沿物体法线扩张后再变换到世界；不要把旧数值当作米或固定像素。此模式单独使用主色 UV 的宽度 R／偏移 R 图、相机近距因子、顶点 R 宽度或 RGB 方向＋A 宽度，以及 GeometryData。像素／米模式原有的 RG 遮罩、视深偏移和 Normal Source 保持各自语义。零宽壳可显式裁切；未裁切且存在物体视线偏移时仍能形成壳面。
+
+**Outline Color Map (RGB)** 使用自己的 Tiling／Offset，并与描边颜色及可选主色影响相乘，默认白图。A 不控制覆盖；Skin 的覆盖仍由独立 Coverage R 定义。采用原生无光照壳着色，旧描边受光／阴影混合属于明确的新模型差异。
+
+GeometryData 是显式 Ho 接口模式。无有效条目的回退要求接口仍绑定中性 Entries／Values SRV；D3D12 对完全未绑定 SRV 的变体会在执行 Shader 分支前跳过 draw。独立普通材质用默认 Mesh Normal；启用 Ho 数据来源时由 Ho Feature 绑定接口资源。[Skin 描边采样与投影](../Runtime/Shaders/SkinOutline.hlsl)
 
 ## AO 与 Ho SSS 薄度
 

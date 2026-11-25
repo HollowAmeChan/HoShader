@@ -95,6 +95,7 @@ Shader "HoShader/Cloth URP"
          _HoTesionCompressionStrength ("Compression Weight", Range(0,1)) = 1
         [ToggleUI] _OutlineEnabled ("Outline", Float) = 0
          _OutlineColor ("Outline Color", Color) = (0.12,0.12,0.15,1)
+         _OutlineColorMap ("Outline Color Map (RGB)", 2D) = "white" {}
         [Enum(Pixels,0,Object,1)] _OutlineWidthMode ("Outline Width Space", Float) = 0
          _OutlineWidth ("Outline Width", Float) = 1
          _OutlineFixWidth ("Outline Near Distance Compensation", Range(0,1)) = 0

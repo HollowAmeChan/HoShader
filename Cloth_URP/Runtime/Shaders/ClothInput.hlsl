@@ -96,6 +96,7 @@ CBUFFER_START(UnityPerMaterial)
     float _HoTesionCompressionStrength;
     float _OutlineEnabled;
     float4 _OutlineColor;
+    float4 _OutlineColorMap_ST;
     float _OutlineWidth;
     float _OutlineWidthMode;
     float _OutlineFixWidth;
@@ -152,6 +153,7 @@ TEXTURE2D(_HoTesionStretchNormal); SAMPLER(sampler_HoTesionStretchNormal);
 TEXTURE2D(_HoTesionCompressionBaseColor); SAMPLER(sampler_HoTesionCompressionBaseColor);
 TEXTURE2D(_HoTesionCompressionNormal); SAMPLER(sampler_HoTesionCompressionNormal);
 TEXTURE2D(_OutlineMask); SAMPLER(sampler_OutlineMask);
+TEXTURE2D(_OutlineColorMap); SAMPLER(sampler_OutlineColorMap);
 TEXTURE2D(_OutlineWidthMask); SAMPLER(sampler_OutlineWidthMask);
 TEXTURE2D(_OutlineZBiasMask); SAMPLER(sampler_OutlineZBiasMask);
 TEXTURE2D(_HoSemanticMask); SAMPLER(sampler_HoSemanticMask);

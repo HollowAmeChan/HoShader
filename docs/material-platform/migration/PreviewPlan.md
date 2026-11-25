@@ -1,4 +1,4 @@
-# B1 材质预览计划
+# 材质预览计划与 B2 引用所有者
 
 `build_preview_plan.py` 读取原始文本清单、原生 v2 审计及其角色复核，生成 JsonUtility 可读取的 `{ rows: [], slotActions: [] }` 计划。不启动 Unity，不修改生产资产、UPM 或原始备份。
 
@@ -12,6 +12,14 @@ python -X utf8 docs/material-platform/migration/build_preview_plan.py `
 ```
 
 `--include-guid GUID1 GUID2` 可生成小批次，也支持重复参数或逗号分隔。输入必须是原始 167 个外部 Assets 材质中的 GUID。HoURP 默认材质不进入原地应用行。生成前核对全部原始材质、meta 和源 Shader 字节哈希；原生角色报告必须绑定对应 v2 审计及文本清单的哈希。输出只能是生产工程外的独立 JSON。
+
+B2 共享槽计划须显式增加 `--resolve-reference-owners --retain-mixed-model-anchors`，并使用新的输出文件与 batch ID。这两个策略默认均关闭；第二项不能单独启用。生成器只保存全部展开意图和原生 v2 的 `GetExternalObjectMap` 键证据，不在 Python 中凭名称折叠继承对象。`modelOwnerEvidence` 保留每个类型／源名称键与混合家族要求；唯一键也不能把同一模型的 Skin／Eye 等不同槽全局分开。v2 没有未显式映射的 `ModelImporter.sourceMaterials`，这一点不作推断。
+
+Unity 中的 `HoMigrationReferenceOwners.Resolve` 读取真实 prefab 继承链与逐槽 override，折叠到已计划的相同目标所有者；相反的 retain-anchor 意图保留为精确场景／prefab override。每条展开意图、容器 asset/meta 哈希、策略与 plan fingerprint 均进入报告。Apply 前重算，写入后逐条验证；被折叠的只读容器同样受 Restore 哈希保护。
+
+FBX／OBJ 导入键来自完整 `SourceAssetIdentifier(type,name)`，显式项取 `GetExternalObjectMap`；未显式项仅在可用的 `ModelImporter.sourceMaterials` 与原嵌入材质 GUID/localID 唯一对应时使用。多个键指向同一外部材质时不任选其一。PMX 可通过可选 importer 的权威 report index/identifier、持久 mesh GUID/localID 及实际 Renderer 单槽对应来区分。持久报告不使用 instanceID。
+
+混合模型默认策略明确保留原 GUID 的 anchor，全部旧 shader 仍需退役；无法在导入器中证明逐槽细分时，报告记录每条未满足家族要求及待建 wrapper。`NotCreated` 的 wrapper 是后续工作，不能计作已完成。首个可写 prefab／scene 的家族仍按精确意图执行；这项模型默认例外不能吞掉 retain-anchor 或场景覆盖。精确 remap 事务仅备份／写入 importer meta，重导入并验证全部实际槽；原始模型字节作为只读依赖。
 
 ## 分配依据
 
@@ -38,4 +46,4 @@ python -X utf8 docs/material-platform/migration/build_preview_plan.py `
 python -X utf8 -m unittest discover -s docs/material-platform/migration -p test_build_preview_plan.py -v
 ```
 
-11 项边界检查覆盖原 GUID anchor、四家族原型分流、UV7 的暂定耳部选择、模型所有权、未来 fork 路径复用、沙发／发圈纠错、词名与退役旗标不作证据、当前丝光门控、贴图 GUID 佐证与歧义回退、小批次及原始容器哈希。
+14 项边界检查覆盖原 GUID anchor、四家族原型分流、UV7 的暂定耳部选择、模型键完整性／混合意图、显式 owner 策略、未来 fork 路径复用、沙发／发圈纠错、词名与退役旗标不作证据、当前丝光门控、贴图 GUID 佐证与歧义回退、小批次及原始容器哈希。

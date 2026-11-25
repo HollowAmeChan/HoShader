@@ -62,6 +62,44 @@ public static class SkinOutlineChecks
         Require(world.Count > narrow.Count && Mathf.Abs(wide.Right - world.Right) <= 1,
             $"Matched pixel and meter widths project equally in the reference view ({wide} versus {world})");
 
+        fixture.Material.SetFloat("_OutlineWidthMode", 2f);
+        fixture.Material.SetFloat("_OutlineWidth", metersForFourPixels * 100f);
+        fixture.Material.SetFloat("_OutlineFixWidth", 0f);
+        Sample objectUnits = fixture.ReadOutlineBuffer();
+        Require(objectUnits.Count == world.Count && objectUnits.Right == world.Right,
+            $"Object width uses hundredths of an object unit ({objectUnits} versus {world})");
+        Sample objectVisible = fixture.ReadVisibleOutline();
+        Require(objectVisible.Count == objectUnits.Count && objectVisible.Right == objectUnits.Right,
+            "Object-unit visible shell and Ho shell share geometry");
+        fixture.ScaleMesh(new Vector3(1.5f, 1f, 1f));
+        Sample scaledObject = fixture.ReadOutlineBuffer();
+        fixture.Material.SetFloat("_OutlineWidthMode", 1f);
+        Sample scaledWorld = fixture.ReadOutlineBuffer();
+        Require(scaledObject.Right > scaledWorld.Right,
+            $"Object width scales with the object transform while meters remain world units ({scaledObject} versus {scaledWorld})");
+        fixture.ScaleMesh(Vector3.one);
+        fixture.Material.SetFloat("_OutlineWidthMode", 2f);
+        fixture.SetVertexColors(new Color(0.25f, 1f, 1f, 1f));
+        fixture.Material.SetFloat("_OutlineVertexR2Width", 1f);
+        Sample vertexRed = fixture.ReadOutlineBuffer();
+        fixture.Material.SetFloat("_OutlineVertexR2Width", 3f);
+        Sample objectGd = fixture.ReadCorrectedOutline(new Vector4(0.5f, 0.5f, 1f, 0.25f));
+        Require(vertexRed.Count == objectGd.Count && vertexRed.Right == objectGd.Right && objectGd.Right < objectUnits.Right,
+            "Object-unit Vertex R and GeometryData A both scale width without changing direction");
+        fixture.Material.SetFloat("_OutlineVertexR2Width", 0f);
+        fixture.CheckColorMap();
+        fixture.Material.SetFloat("_OutlineWidth", 0f);
+        fixture.Material.SetFloat("_OutlineZBias", 0.02f);
+        fixture.Material.SetFloat("_OutlineDeleteMesh", 0f);
+        Require(fixture.ReadOutlineBuffer().Count > 0, "Zero-width object shell still honors nonzero view bias");
+        fixture.Material.SetFloat("_OutlineDeleteMesh", 1f);
+        Require(fixture.ReadOutlineBuffer().Count == 0 && fixture.ReadVisibleOutline().Count == 0,
+            "Zero-width clipping agrees between the visible and Ho shells");
+        fixture.Material.SetFloat("_OutlineZBias", 0f);
+        fixture.Material.SetFloat("_OutlineDeleteMesh", 0f);
+        fixture.Material.SetFloat("_OutlineWidth", 4f);
+        fixture.Material.SetFloat("_OutlineWidthMode", 1f);
+
         fixture.Camera.orthographicSize *= 2f;
         Sample zoomedWorld = fixture.ReadOutlineBuffer();
         fixture.Material.SetFloat("_OutlineWidthMode", 0f);
@@ -77,7 +115,8 @@ public static class SkinOutlineChecks
 
         Debug.Log($"SKIN_OUTLINE_GPU_OK {SystemInfo.graphicsDeviceType} px1={narrow} px4={wide} "
             + $"meters4={world} zoomedMeters={zoomedWorld} zoomedPx={zoomedPixels} "
-            + $"gdFallback={fallback} gdCorrected={corrected} owner=ABCD semantic={ExpectedSemantic:F2}");
+            + $"gdFallback={fallback} gdCorrected={corrected} object={objectUnits} objectScaled={scaledObject} "
+            + $"objectVertex={vertexRed} objectGD={objectGd} owner=ABCD semantic={ExpectedSemantic:F2}");
     }
 
     private static void Require(bool condition, string description)
@@ -111,11 +150,13 @@ public static class SkinOutlineChecks
         private readonly RenderPipelineAsset oldDefaultPipeline;
         private readonly RenderPipelineAsset oldQualityPipeline;
         private readonly GameObject sphere;
+        private readonly Mesh mesh;
         private readonly Texture2D semanticMask;
         private readonly RenderTexture depth;
         private readonly RenderTexture destination;
         private readonly RenderTexture colorOrNormalDepth;
         private readonly RenderTexture ownerWeightCoverage;
+        private readonly GraphicsBuffer neutralEntries, neutralValues;
 
         public Fixture(Shader shader)
         {
@@ -144,6 +185,8 @@ public static class SkinOutlineChecks
             sphere = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             sphere.name = "Skin outline sphere";
             sphere.layer = TestLayer;
+            mesh = Object.Instantiate(sphere.GetComponent<MeshFilter>().sharedMesh);
+            sphere.GetComponent<MeshFilter>().sharedMesh = mesh;
             var renderer = sphere.GetComponent<MeshRenderer>();
             renderer.SetShaderUserValue(0x00010000u | Owner);
             renderer.sharedMaterial = Material;
@@ -162,6 +205,63 @@ public static class SkinOutlineChecks
             destination = CreateTarget(24, RenderTextureFormat.ARGBFloat);
             colorOrNormalDepth = CreateTarget(0, RenderTextureFormat.ARGBFloat);
             ownerWeightCoverage = CreateTarget(0, RenderTextureFormat.ARGBFloat);
+            // The Ho ABI binds neutral SRVs when no source is published. D3D12
+            // rejects a draw with completely unbound declared SRVs before the
+            // shader's _HoGDOutlineAvailable branch can execute.
+            neutralEntries = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 2, 16);
+            neutralValues = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 1, 16);
+            neutralEntries.SetData(new GeometryDataEntry[2]);neutralValues.SetData(new[] {Vector4.zero});
+            BindNeutralOutlineData();
+        }
+
+        private void BindNeutralOutlineData()
+        {
+            Shader.SetGlobalBuffer("_HoGDOutlineEntries", neutralEntries);
+            Shader.SetGlobalBuffer("_HoGDOutlineValues", neutralValues);
+            Shader.SetGlobalFloat("_HoGDOutlineAvailable", 0f);
+            Shader.SetGlobalInt("_HoGDOutlineEntryCount", 0);
+        }
+
+        public void ScaleMesh(Vector3 scale) => sphere.transform.localScale = scale;
+        public void SetVertexColors(Color color)
+        {
+            var colors = new Color[mesh.vertexCount];
+            Array.Fill(colors, color);
+            mesh.colors = colors;
+        }
+        public void CheckColorMap()
+        {
+            var map = new Texture2D(2, 1, TextureFormat.RGBAFloat, false, true) { filterMode = FilterMode.Point };
+            map.SetPixels(new[] { Color.red, Color.blue });map.Apply();
+            var oldBaseScale = Material.GetTextureScale("_BaseMap");
+            try
+            {
+                Material.SetColor("_OutlineColor", Color.white);
+                Material.SetTexture("_OutlineColorMap", map);
+                Material.SetTextureScale("_OutlineColorMap", Vector2.zero);
+                Material.SetTextureScale("_BaseMap", new Vector2(7f, 3f));
+                foreach (float u in new[] { 0.25f, 0.75f })
+                {
+                    Material.SetTextureOffset("_OutlineColorMap", new Vector2(u, 0f));
+                    Render(OutlineMode, "Outline", colorOrNormalDepth);
+                    var colors = Read(colorOrNormalDepth).GetData<Color>();
+                    int covered = 0;
+                    foreach (var color in colors)
+                    {
+                        if (color.a < 0.5f) continue;
+                        Require(u < 0.5f ? color.r > 0.99f && color.b < 0.01f : color.b > 0.99f && color.r < 0.01f,
+                            "Outline color map uses its own ST, independent of BaseMap ST: " + color);
+                        covered++;
+                    }
+                    Require(covered > 0, "Outline color map draw produced covered pixels");
+                }
+            }
+            finally
+            {
+                Material.SetColor("_OutlineColor", Color.red);Material.SetTexture("_OutlineColorMap", null);
+                Material.SetTextureScale("_OutlineColorMap", Vector2.one);Material.SetTextureOffset("_OutlineColorMap", Vector2.zero);
+                Material.SetTextureScale("_BaseMap", oldBaseScale);Object.DestroyImmediate(map);
+            }
         }
 
         private static RenderTexture CreateTarget(int depthBits, RenderTextureFormat format)
@@ -234,8 +334,7 @@ public static class SkinOutlineChecks
             }
             finally
             {
-                Shader.SetGlobalFloat("_HoGDOutlineAvailable", 0f);
-                Shader.SetGlobalInt("_HoGDOutlineEntryCount", 0);
+                BindNeutralOutlineData();
             }
         }
 
@@ -309,11 +408,13 @@ public static class SkinOutlineChecks
 
         public void Dispose()
         {
+            Shader.SetGlobalFloat("_HoGDOutlineAvailable", 0f);Shader.SetGlobalInt("_HoGDOutlineEntryCount", 0);
+            neutralEntries.Dispose();neutralValues.Dispose();
             GraphicsSettings.defaultRenderPipeline = oldDefaultPipeline;
             QualitySettings.renderPipeline = oldQualityPipeline;
             foreach (Object created in new Object[]
             {
-                Camera.gameObject, sphere, Material, semanticMask, depth, destination, colorOrNormalDepth,
+                Camera.gameObject, sphere, mesh, Material, semanticMask, depth, destination, colorOrNormalDepth,
                 ownerWeightCoverage, pipeline, feature, rendererData
             })
                 Object.DestroyImmediate(created);

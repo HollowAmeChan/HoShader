@@ -281,6 +281,7 @@ namespace HoShader.HairURP.Editor
             DrawProperty(editor, properties, "_OutlineWidth");
             using var widthDisabled = new EditorGUI.DisabledScope(!AnySelected(surface, HasOutline));
             DrawProperty(editor, properties, "_OutlineColor");
+            DrawTextureInput(editor, FindProperty("_OutlineColorMap", properties));
             DrawProperty(editor, properties, "_OutlineBaseColorWeight");
             DrawProperty(editor, properties, "_OutlineUseSmoothNormals");
             MaterialProperty widthMode = FindProperty("_OutlineWidthMode", properties);

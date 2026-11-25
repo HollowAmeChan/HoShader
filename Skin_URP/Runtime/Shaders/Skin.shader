@@ -53,15 +53,22 @@ Shader "HoShader/Skin URP"
         _HoTesionCompressionStrength("Compression Weight", Range(0, 1)) = 1
 
         [ToggleUI] _OutlineEnabled("Outline", Float) = 0
-        [Enum(Pixels,0,Meters,1)] _OutlineWidthMode("Outline Width Unit", Float) = 0
+        [Enum(Pixels,0,Meters,1,Object Units x0.01,2)] _OutlineWidthMode("Outline Width Unit", Float) = 0
         _OutlineWidth("Outline Width (px)", Range(0, 8)) = 1
         _OutlineWidthMeters("Outline Width (m)", Range(0, 0.05)) = 0.001
         _OutlineDepthBias("Outline Depth Bias (m)", Range(-0.05, 0.05)) = 0
         _OutlineColor("Outline Color", Color) = (0.12, 0.12, 0.15, 1)
+        _OutlineColorMap("Outline Color Map (RGB)", 2D) = "white" {}
         _OutlineBaseColorWeight("Outline Base Color Influence", Range(0, 1)) = 0
         _OutlineMask("Outline Width and Depth (RG)", 2D) = "white" {}
         _OutlineMaskStrength("Outline Mask Influence", Range(0, 1)) = 0
         [Enum(Mesh Normal,0,Smooth Normal UV2,1,Ho GeometryData,2)] _OutlineNormalSource("Outline Normal Source", Float) = 0
+        _OutlineFixWidth("Object Width Distance Influence", Range(0,1)) = 1
+        [Enum(Mesh Normal,0,Vertex R Width,1,Vertex RGBA,2,Ho GeometryData,3)] _OutlineVertexR2Width("Object Outline Correction", Float) = 0
+        [ToggleUI] _OutlineDeleteMesh("Clip Zero Width Object Shell", Float) = 0
+        [NoScaleOffset] _OutlineWidthMask("Object Outline Width (R)", 2D) = "white" {}
+        _OutlineZBias("Object Outline View Bias", Float) = 0
+        [NoScaleOffset] _OutlineZBiasMask("Object Outline Bias (R)", 2D) = "white" {}
 
         [IntRange] _HoSSSProfileId("SSS Profile ID", Range(0, 255)) = 0
         _HoSurfaceThickness("SSS Thinness Weight", Range(0, 1)) = 0

@@ -32,6 +32,10 @@ TEXTURE2D(_HoSemanticMask);
 SAMPLER(sampler_HoSemanticMask);
 TEXTURE2D(_OutlineMask);
 SAMPLER(sampler_OutlineMask);
+TEXTURE2D(_OutlineColorMap);
+SAMPLER(sampler_OutlineColorMap);
+TEXTURE2D(_OutlineWidthMask);
+TEXTURE2D(_OutlineZBiasMask);
 
 CBUFFER_START(UnityPerMaterial)
     float4 _BaseMap_ST;
@@ -84,6 +88,7 @@ CBUFFER_START(UnityPerMaterial)
     float _HoSemanticWeight;
     float4 _OutlineMask_ST;
     float4 _OutlineColor;
+    float4 _OutlineColorMap_ST;
     float _OutlineEnabled;
     float _OutlineWidthMode;
     float _OutlineWidth;
@@ -92,6 +97,10 @@ CBUFFER_START(UnityPerMaterial)
     float _OutlineBaseColorWeight;
     float _OutlineMaskStrength;
     float _OutlineNormalSource;
+    float _OutlineFixWidth;
+    float _OutlineVertexR2Width;
+    float _OutlineDeleteMesh;
+    float _OutlineZBias;
 CBUFFER_END
 
 // Coverage is independent of the base texture alpha, which may carry AO.

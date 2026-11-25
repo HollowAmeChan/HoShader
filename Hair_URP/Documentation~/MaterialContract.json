@@ -537,6 +537,15 @@
       "derived": false
     },
     {
+      "property": "_OutlineColorMap",
+      "group": "outline",
+      "chinese": "描边颜色贴图（RGB）",
+      "english": "Outline Color Map (RGB)",
+      "type": "Texture",
+      "default": "white",
+      "derived": false
+    },
+    {
       "property": "_OutlineBaseColorWeight",
       "group": "outline",
       "chinese": "主色影响",
@@ -1117,6 +1126,14 @@
         "rendererSlot": "unity_RendererUserValue high 16 bits",
         "entryStrideBytes": 16,
         "valueStrideBytes": 16
+      },
+      "colorMap": {
+        "property": "_OutlineColorMap",
+        "channels": "RGB color; alpha ignored",
+        "uv": "raw UV0 transformed by its own ST",
+        "default": "white",
+        "response": "unlit ColorMap RGB * OutlineColor RGB * optional BaseColor influence",
+        "migration": "Legacy outline lit/shadow response is replaced by this native unlit shell model; color texture is preserved separately from coverage."
       }
     },
     "hoIntegration": {
@@ -1369,7 +1386,7 @@
     "The card-line subsection is part of surface authoring and is available with Cutout and Transparent.",
     "The physical surface buffer exports neutral rough, nonmetal values. Shading normal and mesh normal have separate channels.",
     "Transparent Ho coverage is opt-in front-surface data. Surface numerics and semantic passes accept Opaque and Cutout.",
-    "Tension and GD outline inputs are absent. Outline smoothing reads TEXCOORD2.",
+    "Tension inputs are absent. Outline smoothing reads TEXCOORD2; GeometryData outline follows the local Ho ABI with mesh-normal fallback.",
     "Face and eye capture and DXR material hit adaptation are outside the current Hair package."
   ]
 }

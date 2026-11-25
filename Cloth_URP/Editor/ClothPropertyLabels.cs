@@ -120,6 +120,7 @@ namespace HoShader.ClothURP.Editor
             { "_OutlineStencilZFail", "描边模板深度失败操作" },
             { "_OutlineEnabled", "描边" },
             { "_OutlineColor", "描边颜色" },
+            { "_OutlineColorMap", "描边颜色贴图（RGB）" },
             { "_OutlineWidth", "描边宽度" },
             { "_OutlineDepthBias", "描边深度偏移（m）" },
             { "_OutlineBaseColorWeight", "主色影响" },
@@ -155,7 +156,7 @@ namespace HoShader.ClothURP.Editor
             { "rim", new[] { "_UseRim", "_RimColor", "_RimStrength", "_RimWidth", "_RimSoftness", "_RimDirectionStrength", "_UseLightRim", "_LightRimStrength" } },
             { "emission", new[] { "_UseEmission", "_EmissionMap", "_EmissionColor" } },
             { "tension", new[] { "_HoTesionEnabled", "_HoTesionStrength", "_HoTesionStretchBaseColor", "_HoTesionStretchColor", "_HoTesionStretchNormal", "_HoTesionStretchNormalScale", "_HoTesionStretchRange", "_HoTesionStretchStrength", "_HoTesionCompressionBaseColor", "_HoTesionCompressionColor", "_HoTesionCompressionNormal", "_HoTesionCompressionNormalScale", "_HoTesionCompressionRange", "_HoTesionCompressionStrength" } },
-            { "outline", new[] { "_OutlineEnabled", "_OutlineColor", "_OutlineWidthMode", "_OutlineWidth", "_OutlineFixWidth", "_OutlineWidthMask", "_OutlineVertexR2Width", "_OutlineDeleteMesh", "_OutlineZBias", "_OutlineZBiasMask", "_OutlineDepthBias", "_OutlineBaseColorWeight", "_OutlineMask", "_OutlineMaskStrength", "_OutlineUseSmoothNormals" } },
+            { "outline", new[] { "_OutlineEnabled", "_OutlineColor", "_OutlineColorMap", "_OutlineWidthMode", "_OutlineWidth", "_OutlineFixWidth", "_OutlineWidthMask", "_OutlineVertexR2Width", "_OutlineDeleteMesh", "_OutlineZBias", "_OutlineZBiasMask", "_OutlineDepthBias", "_OutlineBaseColorWeight", "_OutlineMask", "_OutlineMaskStrength", "_OutlineUseSmoothNormals" } },
             { "hoIntegration", new[] { "_HoSemanticWeight", "_HoSemanticMask" } },
             { "rendering", new[] { "_CastShadows", "_TransparentHoCoverage", "_UseHoOIT", "_Cull", "_QueueOffset", "_QueueControl", "_StencilRef", "_StencilReadMask", "_StencilWriteMask", "_StencilComp", "_StencilPass", "_StencilFail", "_StencilZFail", "_OutlineStencilRef", "_OutlineStencilReadMask", "_OutlineStencilWriteMask", "_OutlineStencilComp", "_OutlineStencilPass", "_OutlineStencilFail", "_OutlineStencilZFail" } },
         };

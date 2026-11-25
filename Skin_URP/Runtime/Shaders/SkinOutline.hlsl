@@ -3,6 +3,7 @@
 
 #include "SkinInput.hlsl"
 #include "SkinHoTension.hlsl"
+SAMPLER(sampler_OutlineLinearRepeat);
 
 #if defined(_HO_GD_OUTLINE)
 // GeometryData owns the high bits of RendererUserValue. The low bits remain the Ho owner.
@@ -41,6 +42,7 @@ bool SkinReadOutlineCorrection(uint vertexId, out float4 correction)
 
 struct SkinOutlineAttributes
 {
+    float4 color : COLOR;
     float3 positionOS : POSITION;
     float3 normalOS : NORMAL;
     float4 tangentOS : TANGENT;
@@ -59,11 +61,43 @@ struct SkinOutlineVaryings
     float3 normalWS : TEXCOORD1;
     float eyeDepth : TEXCOORD2;
     nointerpolation uint owner : TEXCOORD3;
+    float outlineWidth : TEXCOORD5;
 #if defined(_HO_GD_TENSION)
     float4 tension : TEXCOORD4;
 #endif
     UNITY_VERTEX_OUTPUT_STEREO
 };
+
+// Object-unit mode shares the material contract with Cloth/Hair, while keeping
+// its implementation local and preserving Skin's existing pixel/meter modes.
+float3 SkinObjectOutlineDirectionOS(SkinOutlineAttributes input, out float weight)
+{
+    float3 normalOS = input.normalOS;
+    float4 correction = input.color;
+    uint source = (uint)round(_OutlineVertexR2Width);
+    weight = 1.0;
+    if (source == 3u)
+    {
+#if defined(_HO_GD_OUTLINE)
+        source = SkinReadOutlineCorrection(input.vertexId, correction) ? 2u : 0u;
+#else
+        source = 0u;
+#endif
+    }
+    if (source == 1u) weight = correction.r;
+    if (source == 2u)
+    {
+        weight = correction.a;
+        if (!all(correction.rgb <= 0.0001) && !all(correction.rgb >= 0.9999))
+        {
+            float3 bitangentOS = SafeNormalize(cross(input.normalOS, input.tangentOS.xyz))
+                * (input.tangentOS.w * length(input.normalOS));
+            float3 decoded = correction.rgb * 2.0 - 1.0;
+            normalOS = decoded.x * input.tangentOS.xyz + decoded.y * bitangentOS + decoded.z * input.normalOS;
+        }
+    }
+    return normalOS;
+}
 
 float3 SkinOutlineDirectionOS(SkinOutlineAttributes input, out float widthScale)
 {
@@ -112,15 +146,33 @@ SkinOutlineVaryings SkinOutlineVertex(SkinOutlineAttributes input)
     UNITY_SETUP_INSTANCE_ID(input);
     UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
 
-    bool worldWidth = _OutlineWidthMode > 0.5;
+    bool objectWidth = _OutlineWidthMode > 1.5;
+    bool worldWidth = _OutlineWidthMode > 0.5 && !objectWidth;
     float width = worldWidth ? _OutlineWidthMeters : _OutlineWidth;
-    if (_OutlineEnabled < 0.5 || width <= 0.0)
+    bool biasOnly = objectWidth && _OutlineDeleteMesh < 0.5 && _OutlineZBias != 0.0;
+    if (_OutlineEnabled < 0.5 || (width <= 0.0 && !biasOnly))
     {
         output.positionCS = float4(0.0, 0.0, 2.0, 1.0);
         return output;
     }
 
-    float3 positionVS = TransformWorldToView(TransformObjectToWorld(input.positionOS));
+    float3 positionOS = input.positionOS;
+    output.outlineWidth = width;
+    if (objectWidth)
+    {
+        float weight;
+        float3 directionOS = SkinObjectOutlineDirectionOS(input, weight);
+        float2 sourceUV = TRANSFORM_TEX(input.uv, _BaseMap);
+        output.outlineWidth *= weight * SAMPLE_TEXTURE2D_LOD(_OutlineWidthMask, sampler_OutlineLinearRepeat, sourceUV, 0).r;
+        float distanceToCamera = length(_WorldSpaceCameraPos.xyz - TransformObjectToWorld(positionOS));
+        positionOS += directionOS * (output.outlineWidth * 0.01 * lerp(1.0, saturate(distanceToCamera), _OutlineFixWidth));
+        float biasMask = SAMPLE_TEXTURE2D_LOD(_OutlineZBiasMask, sampler_OutlineLinearRepeat, sourceUV, 0).r;
+        float3 viewOS = unity_OrthoParams.w == 0.0
+            ? TransformWorldToObject(_WorldSpaceCameraPos.xyz) - positionOS
+            : mul((float3x3)UNITY_MATRIX_I_M, UNITY_MATRIX_V._m20_m21_m22);
+        positionOS -= SafeNormalize(viewOS) * (_OutlineZBias * biasMask);
+    }
+    float3 positionVS = TransformWorldToView(TransformObjectToWorld(positionOS));
     float4 positionCS = mul(UNITY_MATRIX_P, float4(positionVS, 1.0));
     output.positionCS = positionCS;
     output.uv = input.uv;
@@ -133,6 +185,7 @@ SkinOutlineVaryings SkinOutlineVertex(SkinOutlineAttributes input)
 #endif
     if (positionCS.w <= 1e-5 || output.eyeDepth < _ProjectionParams.y)
         return output;
+    if (objectWidth) return output;
 
     float2 mask = 1.0;
     if (_OutlineMaskStrength > 0.0)
@@ -181,6 +234,7 @@ SkinOutlineVaryings SkinOutlineVertex(SkinOutlineAttributes input)
 half4 SkinOutlineFragment(SkinOutlineVaryings input) : SV_Target
 {
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+    if (_OutlineWidthMode > 1.5 && _OutlineDeleteMesh > 0.5) clip(abs(input.outlineWidth) - 1e-6);
     SkinClipCoverage(input.uv);
     half3 tint = 1.0h;
     UNITY_BRANCH if (_OutlineBaseColorWeight > 0.0)
@@ -192,7 +246,8 @@ half4 SkinOutlineFragment(SkinOutlineVaryings input) : SV_Target
 #endif
         tint = lerp(tint, albedo, saturate(_OutlineBaseColorWeight));
     }
-    return half4(_OutlineColor.rgb * tint, 1.0h);
+    half3 colorMap = SAMPLE_TEXTURE2D(_OutlineColorMap, sampler_OutlineColorMap, TRANSFORM_TEX(input.uv, _OutlineColorMap)).rgb;
+    return half4(_OutlineColor.rgb * colorMap * tint, 1.0h);
 }
 
 struct SkinOutlineGeometryOutput
@@ -204,6 +259,7 @@ struct SkinOutlineGeometryOutput
 SkinOutlineGeometryOutput SkinOutlineGeometryFragment(SkinOutlineVaryings input)
 {
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+    if (_OutlineWidthMode > 1.5 && _OutlineDeleteMesh > 0.5) clip(abs(input.outlineWidth) - 1e-6);
     SkinClipCoverage(input.uv);
     float2 owner = float2(input.owner >> 8u, input.owner & 0xFFu) / 255.0;
     float mask = SAMPLE_TEXTURE2D(_HoSemanticMask, sampler_HoSemanticMask, TRANSFORM_TEX(input.uv, _BaseMap)).r;

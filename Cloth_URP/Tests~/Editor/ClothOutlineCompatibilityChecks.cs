@@ -46,7 +46,7 @@ public static class ClothOutlineCompatibilityChecks
         values.SetData(Enumerable.Repeat(new Vector4(.5f,.5f,1,0),mesh.vertexCount).ToArray());
         Shader.SetGlobalBuffer("_HoGDOutlineEntries",entries); Shader.SetGlobalBuffer("_HoGDOutlineValues",values);
         Shader.SetGlobalInt("_HoGDOutlineEntryCount",2); Shader.SetGlobalFloat("_HoGDOutlineAvailable",0);
-        int Sample(int kind=0)
+        int Sample(int kind=0, int colorChannel=1)
         {
             ClothShaderGUI.SyncMaterial(material);
             foreach(string passName in new[] {"Forward","Outline","HO_OUTLINE_NORMAL_DEPTH","HO_GEOMETRY_BUFFER","DepthOnly"})
@@ -66,13 +66,30 @@ public static class ClothOutlineCompatibilityChecks
             var read=AsyncGPUReadback.Request(targets[kind==0?1:0]); read.WaitForCompletion(); Require(!read.hasError,"GPU readback");
             var pixels=read.GetData<Color>(); int count=0;
             foreach(var p in pixels)
-                if(kind==1?p.g>.5f:p.a>.5f) {if(kind==0) Require(Mathf.Abs(p.r-0xAB/255f)<.002f && Mathf.Abs(p.g-0xCD/255f)<.002f,"owner ABI");count++;}
+                if(kind==1?p[colorChannel]>.5f:p.a>.5f) {if(kind==0) Require(Mathf.Abs(p.r-0xAB/255f)<.002f && Mathf.Abs(p.g-0xCD/255f)<.002f,"owner ABI");count++;}
             return count;
         }
         try
         {
             int full=Sample(); Require(full>0,"object width expands shell");
             Require(Sample(1)==full,"visible outline and Ho outline have identical coverage");
+            var colorMap = new Texture2D(2,1,TextureFormat.RGBAFloat,false,true) {filterMode=FilterMode.Point};
+            try
+            {
+                colorMap.SetPixels(new[] {Color.green,Color.red});colorMap.Apply();
+                material.SetColor("_OutlineColor",Color.white);material.SetTexture("_OutlineColorMap",colorMap);
+                material.SetTextureScale("_OutlineColorMap",Vector2.zero);material.SetTextureScale("_BaseMap",new Vector2(7,3));
+                material.SetTextureOffset("_OutlineColorMap",new Vector2(.25f,0));
+                Require(Sample(1,1)==full,"OutlineColorMap own ST selects green independently of BaseMap ST");
+                material.SetTextureOffset("_OutlineColorMap",new Vector2(.75f,0));
+                Require(Sample(1,0)==full&&Sample(1,1)==0,"OutlineColorMap own offset selects red without changing shell coverage");
+            }
+            finally
+            {
+                material.SetTexture("_OutlineColorMap",null);material.SetColor("_OutlineColor",Color.green);
+                material.SetTextureScale("_OutlineColorMap",Vector2.one);material.SetTextureOffset("_OutlineColorMap",Vector2.zero);
+                material.SetTextureScale("_BaseMap",Vector2.one);Object.DestroyImmediate(colorMap);
+            }
             camera.transform.position=new Vector3(0,0,-6); int far=Sample();
             Require(Math.Abs(full-far)<=8,"uncompensated object width is distance independent under orthographic projection");
             material.SetFloat("_OutlineWidth",5); camera.transform.position=new Vector3(0,0,-.6f); int nearUncompensated=Sample();

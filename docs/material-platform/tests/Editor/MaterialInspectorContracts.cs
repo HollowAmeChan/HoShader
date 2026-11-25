@@ -46,6 +46,10 @@ public sealed class MaterialInspectorContracts : EditorWindow
         Shader shader=Shader.Find(entry[0]); Require(shader!=null,"shader "+entry[0]);
         var first=new Material(shader); var second=new Material(shader);
         second.SetFloat(entry[4],1-first.GetFloat(entry[4]));
+        bool skin=entry[0]=="HoShader/Skin URP";
+        string outlineSection="HoShader.SkinURP.Skin.Section.outline";
+        bool oldOutlineOpen=SessionState.GetBool(outlineSection,false);
+        if(skin) {SessionState.SetBool(outlineSection,true);first.SetFloat("_OutlineEnabled",1);second.SetFloat("_OutlineEnabled",1);}
         var window=CreateInstance<MaterialInspectorContracts>();
         try
         {
@@ -53,7 +57,9 @@ public sealed class MaterialInspectorContracts : EditorWindow
             window.position=new Rect(0,0,520,900);window.ShowUtility();
             foreach(bool en in new[]{false,true})
             foreach(bool mixed in new[]{false,true})
+            foreach(int unit in skin?new[]{0,1,2}:new[]{0})
             {
+                if(skin) {first.SetFloat("_OutlineWidthMode",unit);second.SetFloat("_OutlineWidthMode",(unit+1)%3);}
                 if(window._editor!=null) DestroyImmediate(window._editor);
                 window._editor=(MaterialEditor)Editor.CreateEditor(mixed?new Object[]{first,second}:new Object[]{first},typeof(MaterialEditor));
                 EditorPrefs.SetBool("HoShader.GUI.Language.English",en);
@@ -91,6 +97,7 @@ public sealed class MaterialInspectorContracts : EditorWindow
         finally
         {
             if(window._editor!=null) DestroyImmediate(window._editor);
+            if(skin)SessionState.SetBool(outlineSection,oldOutlineOpen);
             window.Close();DestroyImmediate(first);DestroyImmediate(second);
         }
     }

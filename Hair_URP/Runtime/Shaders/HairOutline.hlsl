@@ -4,6 +4,7 @@
 #include "HairInput.hlsl"
 
 TEXTURE2D(_OutlineMask); SAMPLER(sampler_OutlineMask);
+TEXTURE2D(_OutlineColorMap); SAMPLER(sampler_OutlineColorMap);
 TEXTURE2D(_OutlineWidthMask); SAMPLER(sampler_OutlineWidthMask);
 TEXTURE2D(_OutlineZBiasMask); SAMPLER(sampler_OutlineZBiasMask);
 TEXTURE2D(_HoSemanticMask); SAMPLER(sampler_HoSemanticMask);
@@ -193,7 +194,8 @@ half4 HairOutlineFragment(HairOutlineVaryings input) : SV_Target
     half4 baseSample = SampleHairBase(input.uv);
     ClipHairAlpha(baseSample.a);
     half3 tint = lerp(1.0h, baseSample.rgb * _BaseColor.rgb, saturate(_OutlineBaseColorWeight));
-    return half4(_OutlineColor.rgb * tint, 1.0h);
+    half3 colorMap = SAMPLE_TEXTURE2D(_OutlineColorMap, sampler_OutlineColorMap, TRANSFORM_TEX(input.uv, _OutlineColorMap)).rgb;
+    return half4(_OutlineColor.rgb * colorMap * tint, 1.0h);
 }
 
 struct HairOutlineGeometryOutput

@@ -229,7 +229,34 @@
       },
       "geometryDataKeyword": "_HO_GD_OUTLINE",
       "fallback": "mesh normal and unit vertex width when data is unavailable, mesh normal with authored width for black or white direction sentinels",
-      "coverage": "opaque shell or matching CoverageMap R cutout, Cull Front and depth write on; no transparent outline"
+      "coverage": "opaque shell or matching CoverageMap R cutout, Cull Front and depth write on; no transparent outline",
+      "widthMode": {
+        "property": "_OutlineWidthMode",
+        "values": {
+          "0": "pixels",
+          "1": "world meters",
+          "2": "0.01 object units per saved _OutlineWidth"
+        }
+      },
+      "objectWidth": {
+        "width": "_OutlineWidth",
+        "scale": 0.01,
+        "distanceCompensation": "_OutlineFixWidth",
+        "widthMask": "_OutlineWidthMask",
+        "uv": "BaseMap transformed UV0; linear repeat LOD0",
+        "vertexCorrection": "_OutlineVertexR2Width: 0 mesh normal, 1 vertex R width, 2 RGB direction and A width, 3 GeometryData",
+        "zeroWidthClip": "_OutlineDeleteMesh: fragment clipping in visible and Ho shells",
+        "objectViewBias": "_OutlineZBias",
+        "objectViewBiasMask": "_OutlineZBiasMask",
+        "missingProducer": "mesh normal and full width; existing pixel/meter NormalSource is independent"
+      },
+      "colorMap": {
+        "property": "_OutlineColorMap",
+        "channels": "RGB color; alpha ignored",
+        "uv": "raw UV0 transformed by its own ST",
+        "default": "white",
+        "response": "unlit ColorMap RGB * OutlineColor RGB * optional BaseColor influence"
+      }
     },
     "sssThinness": {
       "property": "_HoSurfaceThickness",

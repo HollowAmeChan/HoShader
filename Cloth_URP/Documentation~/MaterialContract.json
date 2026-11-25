@@ -849,6 +849,15 @@
       "derived": false
     },
     {
+      "property": "_OutlineColorMap",
+      "group": "outline",
+      "chinese": "描边颜色贴图（RGB）",
+      "english": "Outline Color Map (RGB)",
+      "type": "Texture",
+      "default": "white",
+      "derived": false
+    },
+    {
       "property": "_OutlineWidth",
       "group": "outline",
       "chinese": "描边宽度",
@@ -1273,6 +1282,14 @@
         "rendererSlot": "unity_RendererUserValue high 16 bits",
         "entryStrideBytes": 16,
         "valueStrideBytes": 16
+      },
+      "colorMap": {
+        "property": "_OutlineColorMap",
+        "channels": "RGB color; alpha ignored",
+        "uv": "raw UV0 transformed by its own ST",
+        "default": "white",
+        "response": "unlit ColorMap RGB * OutlineColor RGB * optional BaseColor influence",
+        "migration": "Legacy outline lit/shadow response is replaced by this native unlit shell model; color texture is preserved separately from coverage."
       }
     },
     "stencil": {

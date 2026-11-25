@@ -3,7 +3,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from build_preview_plan import ContainerStamps, active_silk, active_sss, build_plan, sha256
+from build_preview_plan import ContainerStamps, active_silk, active_sss, build_plan, model_owner_evidence, sha256
 
 
 SHADER_GUID = "f" * 32
@@ -24,15 +24,26 @@ def slot(material, role, container="Assets/a.prefab", slot_index=0):
                 correspondingPrefab="", material=dict(guid=material["guid"], localId=2100000))
 
 
-def plan(materials, slots, include=None):
+def plan(materials, slots, include=None, **options):
     native = dict(rendererSlots=slots, packages=[], materials=[dict(legacy=True,
                   asset=dict(guid=m["guid"]), shader=dict(guid=SHADER_GUID, path="Packages/jp.lilxyzw.liltoon/Shader/lts_o.shader")) for m in materials])
     return build_plan(dict(materials=materials), native, dict(materials=[]), project_root="D:/private",
                       batch_id="test", inventory_path="inventory.json", inventory_sha="a", native_path="native-v2.json", native_sha="b",
-                      include_guids=include, stamp_container=lambda _: dict(containerGuid="e" * 32, containerSha256="d" * 64, containerMetaSha256="e" * 64))
+                      include_guids=include, stamp_container=lambda _: dict(containerGuid="e" * 32, containerSha256="d" * 64, containerMetaSha256="e" * 64), **options)
 
 
 class PreviewPlanBoundaries(unittest.TestCase):
+    def test_owner_policy_is_explicit_and_requires_native_resolution(self):
+        m = material("1" * 32)
+        ordinary = plan([m], [])
+        self.assertFalse(ordinary["resolveReferenceOwners"])
+        self.assertFalse(ordinary["retainMixedModelAnchors"])
+        with self.assertRaises(ValueError):
+            plan([m], [], retain_mixed_model_anchors=True)
+        native = plan([m], [], resolve_reference_owners=True, retain_mixed_model_anchors=True)
+        self.assertTrue(native["resolveReferenceOwners"])
+        self.assertTrue(native["retainMixedModelAnchors"])
+
     def test_shared_head_preserves_skin_guid_and_reuses_one_eye_fork(self):
         m = material("e5eebdfd8bd023d41b37d771d4580311", "head", "Skin_URP")
         result = plan([m], [slot(m, "Body"), slot(m, "瞳孔"), slot(m, "睫毛上")])
@@ -48,6 +59,7 @@ class PreviewPlanBoundaries(unittest.TestCase):
         self.assertFalse(row["reviewed"])
         self.assertFalse(row["acceptFamilyModelChanges"])
         self.assertEqual(row["acceptedDifferences"], [])
+        self.assertEqual(row["modelDecisions"], [])
         self.assertTrue(row["sourceShaderPath"].startswith("Packages/"))
 
     def test_uv7_ear_fork_is_explicitly_provisional_and_model_owner_is_not_mutated(self):
@@ -143,6 +155,30 @@ class PreviewPlanBoundaries(unittest.TestCase):
             self.assertEqual(result["containerGuid"], "3" * 32)
             with self.assertRaises(ValueError):
                 stamp.resolve("Assets/../outside")
+
+    def test_model_snapshot_keeps_all_source_keys_and_mixed_family_intents(self):
+        m = material("1" * 32)
+        actions = [dict(kind="model-remap-review", containerPath="Assets/a.fbx", expectedMaterialGuid=m["guid"],
+                        expectedMaterialLocalId=2100000, targetFamily=family) for family in ("Skin", "Eye")]
+        native = dict(importerRemaps=[dict(model="Assets/a.fbx", sourceType="UnityEngine.Material", sourceName=name,
+                      target=dict(guid=m["guid"], localId=2100000)) for name in ("M_1", "M_2")])
+        report = model_owner_evidence(native, actions)
+        self.assertEqual(len(report), 1)
+        self.assertEqual([k["sourceName"] for k in report[0]["sourceKeys"]], ["M_1", "M_2"])
+        self.assertTrue(report[0]["ambiguousPerSlotSourceKey"])
+        self.assertTrue(report[0]["mixedRendererFamilies"])
+        self.assertEqual(report[0]["expandedIntentCount"], 2)
+        self.assertEqual(report[0]["modelDefaultPolicy"], "UndecidedByGenerator")
+
+    def test_unique_model_key_does_not_make_mixed_roles_globally_remappable(self):
+        actions = [dict(kind="model-remap-review", containerPath="Assets/a.fbx", expectedMaterialGuid="1" * 32,
+                        expectedMaterialLocalId=2100000, targetFamily=family) for family in ("Skin", "Eye")]
+        native = dict(importerRemaps=[dict(model="Assets/a.fbx", sourceType="UnityEngine.Material", sourceName="Head",
+                      target=dict(guid="1" * 32, localId=2100000))])
+        result = model_owner_evidence(native, actions)[0]
+        self.assertFalse(result["ambiguousPerSlotSourceKey"])
+        self.assertTrue(result["wrapperMayBeRequired"])
+        self.assertTrue(result["requiresNativeOwnerResolution"])
 
 
 if __name__ == "__main__":

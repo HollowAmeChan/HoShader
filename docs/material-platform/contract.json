@@ -115,6 +115,27 @@
         "Meta"
       ],
       "outline": "independent where implemented; never inherits surface stencil"
+    },
+    "outlineColorMap": {
+      "property": "_OutlineColorMap",
+      "families": [
+        "Cloth",
+        "Hair",
+        "Skin"
+      ],
+      "channels": "RGB multiplied by outline tint; alpha does not define coverage",
+      "uv": "raw UV0 with the color map own ST",
+      "default": "white"
+    },
+    "objectOutlineWidth": {
+      "scale": 0.01,
+      "geometry": "object-space extrusion; camera near-distance influence and object-view bias",
+      "modes": {
+        "Cloth": 1,
+        "Hair": 1,
+        "Skin": 2
+      },
+      "ownership": "local implementations; property semantics are shared by contract only"
     }
   },
   "hoLightModes": [
