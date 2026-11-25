@@ -24,6 +24,10 @@ namespace HoShader.ZMDURP.Universal
             internal EndfieldOutlineMaterialNormalInputs.Frame frame;
             internal int rawTextureId,depthTextureId;
             internal TextureUVOrigin origin,depthOrigin;
+            internal int sourceId,sourceFrameId,subjectId;
+            internal Matrix4x4 sourceToWorld;
+            internal Mesh floorMesh;
+            internal Matrix4x4 floorObjectToSource;
         }
         internal Completion execution=new Completion();
         public bool IsValid=>RawDepth.IsValid()&&DepthStencil.IsValid();
@@ -34,8 +38,10 @@ namespace HoShader.ZMDURP.Universal
             DepthParameters=Vector4.zero;
         }
         internal static bool Matches(Completion completed,in EndfieldOutlineMaterialNormalInputs.Frame normal,
-            in TextureHandle raw,in RasterGraphContext context,out string reason)
+            in TextureHandle raw,in TextureHandle stencil,EndfieldNativeRimDepth source,
+            in RasterGraphContext context,out string reason)
         {
+            if(!MatchesOwner(completed,source,out reason))return false;
             if(completed==null||!completed.published||!completed.hullsComplete||!completed.stagesComplete||!normal.IsValid||!raw.IsValid()
                 ||normal.FrameIndex!=Time.frameCount||completed.frame.CameraId!=normal.CameraId
                 ||completed.frame.FrameIndex!=normal.FrameIndex||completed.frame.SubjectId!=normal.SubjectId
@@ -44,9 +50,28 @@ namespace HoShader.ZMDURP.Universal
             {reason="This graph's source-depth sequence/copy is incomplete or belongs to a different normal producer.";return false;}
             Texture texture=raw;
             if(texture==null||texture.GetInstanceID()!=completed.rawTextureId||texture.width!=normal.Width||texture.height!=normal.Height
-                ||texture.graphicsFormat!=GraphicsFormat.R32_SFloat||context.GetTextureUVOrigin(in raw)!=completed.origin
+                ||texture.dimension!=TextureDimension.Tex2D||texture.graphicsFormat!=GraphicsFormat.R32_SFloat
+                ||texture is RenderTexture rawTarget&&rawTarget.antiAliasing!=1||context.GetTextureUVOrigin(in raw)!=completed.origin
                 ||completed.origin!=normal.NormalOrigin)
             {reason="Source-depth resource/grid/origin differs from its completed native producer.";return false;}
+            if(!stencil.IsValid()){reason="Source final D32S8 handle is missing.";return false;}
+            Texture depth=stencil;
+            if(!(depth is RenderTexture target)||target.GetInstanceID()!=completed.depthTextureId
+                ||target.depthStencilFormat!=GraphicsFormat.D32_SFloat_S8_UInt||target.antiAliasing!=1
+                ||target.dimension!=TextureDimension.Tex2D||target.width!=normal.Width||target.height!=normal.Height
+                ||context.GetTextureUVOrigin(in stencil)!=completed.depthOrigin||completed.depthOrigin!=normal.NormalOrigin)
+            {reason="Source final D32S8 identity/format/grid/origin differs from its completed copy58 pair.";return false;}
+            reason=string.Empty;return true;
+        }
+        internal static bool MatchesOwner(Completion completed,EndfieldNativeRimDepth source,out string reason)
+        {
+            if(completed==null||source==null||!source.isActiveAndEnabled||source.GetInstanceID()!=completed.sourceId
+                ||source.subject==null||source.subject.GetInstanceID()!=completed.subjectId
+                ||source.sourceFrame==null||source.sourceFrame.GetInstanceID()!=completed.sourceFrameId
+                ||!source.sourceToWorld.Equals(completed.sourceToWorld)||!source.sourceFrame.sourceToWorld.Equals(completed.sourceToWorld)
+                ||source.stage?.Length!=2||source.stage[1]==null||source.stage[1].mesh!=completed.floorMesh
+                ||!source.stage[1].sourceObjectToWorld.Equals(completed.floorObjectToSource))
+            {reason="Source-depth owner/frame/map changed after its graph was recorded.";return false;}
             reason=string.Empty;return true;
         }
     }
@@ -89,7 +114,7 @@ namespace HoShader.ZMDURP.Universal
             internal EndfieldNativeRimDepth source;
             internal EndfieldNativeRimDepthProduct.Completion completed;
             internal EndfieldOutlineMaterialNormalInputs.Publication publication;
-            internal TextureHandle raw,normal,coverage,sampled;
+            internal TextureHandle raw,stencil,normal,coverage,sampled;
             internal int camera,frame,subject,width,height,diagnostic;
             internal Matrix4x4 sourceToWorld;
             internal Vector4 depthParameters;
@@ -112,6 +137,10 @@ namespace HoShader.ZMDURP.Universal
             var original=camera.GetComponent<EndfieldNativePreGB>();
             if(!source.TryBuild(original,out var hulls,out var stages,out var utility,out string reason))
             {source.LastStatus=reason;return;}
+            product.execution.sourceId=source.GetInstanceID();product.execution.sourceFrameId=source.sourceFrame.GetInstanceID();
+            product.execution.subjectId=source.subject.GetInstanceID();
+            product.execution.sourceToWorld=source.sourceToWorld;
+            product.execution.floorMesh=stages[1].mesh;product.execution.floorObjectToSource=stages[1].objectToSource;
             product.CameraInstanceId=normal.CameraInstanceId;product.FrameIndex=normal.FrameIndex;
             product.SubjectInstanceId=normal.SubjectInstanceId;product.Width=normal.Width;product.Height=normal.Height;
             product.DepthParameters=EndfieldPunctualVisibilityRendererFeature.DepthParameters(normal.CameraInputs.NearPlane,normal.CameraInputs.FarPlane,true);
@@ -179,6 +208,8 @@ namespace HoShader.ZMDURP.Universal
                     context.cmd.SetGlobalVector("_EndfieldRimDepthStageState",Vector4.zero);
                     try
                     {
+                        if(!EndfieldNativeRimDepthProduct.MatchesOwner(d.completed,d.source,out var ownerReason))
+                        {d.source.LastStatus=ownerReason;return;}
                         foreach(var hull in d.hulls)if(!hull.Matches()){d.source.LastStatus="Source hull inputs changed after recording.";return;}
                         foreach(var stage in d.stages)if(!stage.Matches()){d.source.LastStatus="Source stage inputs changed after recording.";return;}
                         if(!d.normalsPublication.TryGet(d.camera,d.frame,d.subject,out var frame))
@@ -229,7 +260,8 @@ namespace HoShader.ZMDURP.Universal
                 builder.AllowGlobalStateModification(true);builder.AllowPassCulling(false);
                 builder.SetRenderFunc(static(CopyData d,RasterGraphContext context)=>
                 {
-                    if(d.publish&&!d.completed.stagesComplete){d.owner.LastStatus="Source58 cannot publish an incomplete50-54 sequence.";return;}
+                    if(d.publish&&(!d.completed.stagesComplete||!EndfieldNativeRimDepthProduct.MatchesOwner(d.completed,d.owner,out _)))
+                    {d.owner.LastStatus="Source58 cannot publish an incomplete or changed50-54 owner/frame/map sequence.";return;}
                     Texture sourceTexture=d.source,output=d.destination;
                     if(sourceTexture==null||output==null||sourceTexture.width!=d.width||sourceTexture.height!=d.height
                         ||output.width!=d.width||output.height!=d.height||context.GetTextureUVOrigin(in d.source)!=context.GetTextureUVOrigin(in d.destination))
@@ -249,12 +281,12 @@ namespace HoShader.ZMDURP.Universal
             {
                 using var builder=graph.AddRasterRenderPass<ForwardData>("Endfield source58 opaque Hair Forward inputs",out var data);
                 data.source=source;data.completed=product.execution;data.publication=normal.MaterialNormalInputs;
-                data.raw=product.RawDepth;data.normal=normal.MaterialNormals;data.coverage=normal.Coverage;
+                data.raw=product.RawDepth;data.stencil=product.DepthStencil;data.normal=normal.MaterialNormals;data.coverage=normal.Coverage;
                 data.camera=product.CameraInstanceId;data.frame=product.FrameIndex;data.subject=product.SubjectInstanceId;
                 data.width=product.Width;data.height=product.Height;data.depthParameters=product.DepthParameters;
                 data.sourceToWorld=source.sourceToWorld;data.diagnostic=source.forwardHairRimForDiagnostics;
                 data.sampled=data.diagnostic==1?frameData.Get<UniversalResourceData>().cameraDepthTexture:data.raw;
-                builder.UseTexture(data.raw,AccessFlags.Read);builder.UseTexture(data.normal,AccessFlags.Read);builder.UseTexture(data.coverage,AccessFlags.Read);
+                builder.UseTexture(data.raw,AccessFlags.Read);builder.UseTexture(data.stencil,AccessFlags.Read);builder.UseTexture(data.normal,AccessFlags.Read);builder.UseTexture(data.coverage,AccessFlags.Read);
                 if(data.sampled.IsValid())
                 {
                     if(data.sampled!=data.raw)builder.UseTexture(data.sampled,AccessFlags.Read);
@@ -270,7 +302,7 @@ namespace HoShader.ZMDURP.Universal
                         ||d.source.sourceFrame==null||!d.source.sourceToWorld.Equals(d.sourceToWorld)
                         ||!d.source.sourceFrame.sourceToWorld.Equals(d.sourceToWorld)||!d.sampled.IsValid()
                         ||!d.publication.TryGet(d.camera,d.frame,d.subject,out var frame))return;
-                    if(!EndfieldNativeRimDepthProduct.Matches(d.completed,in frame,in d.raw,in context,out var reason))
+                    if(!EndfieldNativeRimDepthProduct.Matches(d.completed,in frame,in d.raw,in d.stencil,d.source,in context,out var reason))
                     {d.source.LastForwardHairRimStatus=reason;return;}
                     Texture sampled=d.sampled,normalTexture=d.normal,coverageTexture=d.coverage;
                     if(sampled==null||sampled.width!=d.width||sampled.height!=d.height

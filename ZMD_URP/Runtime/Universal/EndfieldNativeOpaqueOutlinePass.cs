@@ -13,7 +13,12 @@ namespace HoShader.ZMDURP.Universal
             internal EndfieldNativeOpaqueOutline source;
             internal EndfieldNativeOpaqueOutline.Draw draw;
             internal int camera,frame,subject;
-            internal TextureHandle color,normal,coverage,role,roleDepth,spot,depth;
+            internal TextureHandle color,normal,coverage,role,roleDepth,spot,depth,sourceStencil;
+            internal EndfieldNativeRimDepth depthSource;
+            internal EndfieldNativeOutlineEntry entrySource;
+            internal EndfieldNativeOutlineEntryProduct.Completion entryPublication;
+            internal EndfieldNativePreGBProduct.OwnerPublication ownerPublication;
+            internal TextureHandle rasterDepth;
             internal EndfieldOutlineCameraInputs.Frame cameraPlan;
             internal EndfieldOutlineMaterialNormalInputs.Publication normalInputs;
             internal EndfieldOutlineShadowInputs.Snapshot shadowInputs;
@@ -44,6 +49,11 @@ namespace HoShader.ZMDURP.Universal
             var resources=frameData.Get<UniversalResourceData>();
             var normal=frameData.GetOrCreate<EndfieldNativePreGBProduct>();
             var rimDepth=frameData.GetOrCreate<EndfieldNativeRimDepthProduct>();
+            var entry=frameData.GetOrCreate<EndfieldNativeOutlineEntryProduct>();
+            var entrySource=camera.GetComponent<EndfieldNativeOutlineEntry>();
+            if(entrySource!=null&&!entrySource.isActiveAndEnabled)
+            {source.LastStatus="The installed source88-93 entry is disabled; diagnostic preview fallback is not permitted.";return;}
+            bool sourceEntry=entrySource!=null&&!entrySource.previewRasterDepthForDiagnostics;
             bool sourceDepth=camera.GetComponent<EndfieldNativeRimDepth>()!=null;
             var shadows=frameData.GetOrCreate<EndfieldCharacterShadowProduct>();
             var shadowSource=camera.GetComponent<EndfieldCharacterShadow>();
@@ -60,6 +70,8 @@ namespace HoShader.ZMDURP.Universal
                 ||rimDepth.FrameIndex!=Time.frameCount||rimDepth.SubjectInstanceId!=source.subject.GetInstanceID()
                 ||rimDepth.Width!=normal.Width||rimDepth.Height!=normal.Height))
             {source.LastStatus="The installed source50-58 depth producer is unavailable; native Outline does not substitute preview depth.";return;}
+            if(sourceEntry&&(!sourceDepth||!entrySource.isActiveAndEnabled||entrySource.subject!=source.subject||!entry.IsValid))
+            {source.LastStatus="The installed source88-93 raster entry is unavailable; no preview-raster fallback.";return;}
             if(!source.TryGetFog(camera,out var fog,out var worldToSource,out var sourceCamera,out var sourceBackward,out reason))
             {source.LastStatus=reason;return;}
             if(!EndfieldOutlineCameraInputs.TryBuild(cameraData,out var cameraPlan,out reason))
@@ -70,9 +82,13 @@ namespace HoShader.ZMDURP.Universal
             // Preserve the source40..49 stencil, including the Iris bit16.
             // URP Forward does not produce this classification. Never assume
             // the shared camera DSV contains native actor stencil identities.
+            TextureHandle outlineDepth;
+            if(sourceEntry)outlineDepth=entry.DepthStencil;
+            else
+            {
             var dsDesc=normal.DepthStencil.GetDescriptor(graph);dsDesc.clearBuffer=false;
             dsDesc.name="Endfield opaque Outline private source stencil and preview depth";
-            var outlineDepth=graph.CreateTexture(dsDesc);
+            outlineDepth=graph.CreateTexture(dsDesc);
             using(var copy=graph.AddUnsafePass<CopyData>("Endfield copy original actor D32S8 for opaque Outline",out var copyData))
             {
                 copyData.source=normal.DepthStencil;copyData.destination=outlineDepth;
@@ -83,6 +99,7 @@ namespace HoShader.ZMDURP.Universal
             }
             RecordDepthBridge(graph,resources.cameraDepthTexture,outlineDepth,draw.material,bridge,
                 "Endfield opaque Outline preview depth with preserved original actor stencil");
+            }
             var execution=new Execution();
             using(var builder=graph.AddRasterRenderPass<Data>("Endfield original opaque Hair01 Outline94",out var data))
             {
@@ -90,6 +107,9 @@ namespace HoShader.ZMDURP.Universal
             data.subject=source.subject.GetInstanceID();data.cameraPlan=cameraPlan;
             data.normal=normal.MaterialNormals;data.coverage=normal.Coverage;data.normalInputs=normal.MaterialNormalInputs;
             data.color=resources.activeColorTexture;data.depth=sourceDepth?rimDepth.RawDepth:resources.cameraDepthTexture;
+            data.sourceStencil=sourceDepth?rimDepth.DepthStencil:TextureHandle.nullHandle;data.depthSource=camera.GetComponent<EndfieldNativeRimDepth>();
+            data.entrySource=sourceEntry?entrySource:null;data.entryPublication=sourceEntry?entry.execution:null;
+            data.ownerPublication=normal.OwnerInputs;data.rasterDepth=outlineDepth;
             data.sourceDepth=sourceDepth;data.depthCompletion=sourceDepth?rimDepth.execution:null;
             data.rolePublication=shadows.NativeRolePublication;
             data.execution=execution;
@@ -101,6 +121,7 @@ namespace HoShader.ZMDURP.Universal
             builder.SetRenderAttachmentDepth(outlineDepth,AccessFlags.ReadWrite);
             builder.UseTexture(data.normal,AccessFlags.Read);builder.UseTexture(data.coverage,AccessFlags.Read);
             builder.UseTexture(data.role,AccessFlags.Read);builder.UseTexture(data.depth,AccessFlags.Read);
+            if(sourceDepth)builder.UseTexture(data.sourceStencil,AccessFlags.Read);
             if(data.spot.IsValid())builder.UseTexture(data.spot,AccessFlags.Read);
             // Shadow binder validates both handles. Opaque Main uses RoleRG;
             // only Spot9 is queried directly by its NPR1/3 branches.
@@ -111,13 +132,18 @@ namespace HoShader.ZMDURP.Universal
                 context.cmd.SetGlobalVector("_EndfieldOpaqueOutlineState",Vector4.zero);
                 try
                 {
+                    if(!d.source.isActiveAndEnabled||d.source.subject==null||d.source.subject.GetInstanceID()!=d.subject)
+                    {d.source.LastStatus="Opaque Outline owner changed after recording.";return;}
                     if(d.rolePublication!=null&&!d.rolePublication.complete)
                     {d.source.LastStatus="The explicitly installed source74 Role receiver did not publish; no geometric fallback.";return;}
                     if(!d.draw.Matches()) {d.source.LastStatus="Opaque Outline material changed after graph recording.";return;}
                     if(!d.normalInputs.TryGet(d.camera,d.frame,d.subject,out var normalFrame))
                     {d.source.LastStatus="Native material-normal producer did not publish this graph's completed draws.";return;}
-                    if(d.sourceDepth&&!EndfieldNativeRimDepthProduct.Matches(d.depthCompletion,in normalFrame,in d.depth,in context,out var depthReason))
+                    if(d.sourceDepth&&!EndfieldNativeRimDepthProduct.Matches(d.depthCompletion,in normalFrame,in d.depth,in d.sourceStencil,d.depthSource,in context,out var depthReason))
                     {d.source.LastStatus=depthReason;return;}
+                    if(d.entrySource!=null&&!EndfieldNativeOutlineEntryProduct.Matches(d.entryPublication,d.entrySource,in normalFrame,
+                        d.ownerPublication,d.depthCompletion,d.rolePublication,in d.rasterDepth,in d.depth,in d.sourceStencil,in context,out var entryReason))
+                    {d.source.LastStatus=entryReason;return;}
                     if(!EndfieldOutlineMaterialNormalInputs.TryBindConsumer(in normalFrame,d.camera,d.subject,
                         in d.normal,in d.coverage,in context,out var bindReason))
                     {d.source.LastStatus=bindReason;return;}
@@ -148,7 +174,9 @@ namespace HoShader.ZMDURP.Universal
                     context.cmd.DrawRenderer(d.draw.renderer,d.draw.material,d.draw.submesh,d.draw.pass);
                     d.execution.complete=true;
                     d.source.LastExecutedCameraInstanceId=d.camera;d.source.LastExecutedFrame=d.frame;d.source.LastExecutedDrawCount=1;
-                    d.source.LastStatus=d.sourceDepth
+                    d.source.LastStatus=d.entrySource!=null
+                        ?"Opaque Hair01 Outline94 consumes completed original88-93 raster D32S8 and source58 Rim sampling with same-graph native Role; current skin/noTAA/grid adapter."
+                        :d.sourceDepth
                         ?"Opaque Hair01 Outline94 consumes the completed source40-54 actor/stage depth and point-copy58. "
                             +(d.rolePublication!=null?"Completed source74 mapped-normal/owner258 RoleRG; raster scene veto remains a preview adapter.":"Raster scene veto and geometric RoleRG remain preview adapters.")
                         :"Opaque Hair01 Outline94 uses native material normals/RoleRG/Spot9 and current-preview point depth; source50..58 depth replay remains separate.";

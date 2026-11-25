@@ -191,7 +191,7 @@ python ZMD_URP/Tools~/texture_registry.py --check
 
 `native-pregb-raster-gpu.json` 本轮15项实际pass检查通过，新增D32S8复制后Iris bit16仍保护眼睛的负控；opaque描边使用该私有模板，不能假定URP Forward已有角色模板。Rim直接使用原PS position.w；原VS保留clipW及当前透视矩阵已和[微软D3D11.3 §16.3](https://microsoft.github.io/DirectX-Specs/d3d/archive/D3D11_3_FunctionalSpec.htm#PixelShaderInputs)交叉核实，不能再取倒数。53／54原球壳／地板的VB／IB／矩阵及无discard、58原PointClamp Blit也已找回，见 `outline-depth-producer-followup-source-audit.json`；这不等于当前已重放这些draw。
 
-`OpaqueOutline/scene-gpu.json` 的8次原场景实际渲染通过：native Hair01改变17,261像素，扣除Forward变化后的Rim控制影响2,510像素；重复、normal producer移除与显式禁用对照、所有输入恢复的HDR／alpha差均0。无Overlay的角色独立持有原CB1 fog71–87行，不通过空Overlay伪装输入；既有Overlay复用相同fog传输。当前Rim深度仍为真实URP相机深度适配，RoleRG上游仍为旧几何receiver；源50–58完整深度、原normal／atlas像素和原帧最终颜色继续开放。
+`OpaqueOutline/scene-gpu.json` 的8次原场景实际渲染通过：native Hair01改变17,261像素，扣除Forward变化后的Rim控制影响2,510像素；重复、normal producer移除与显式禁用对照、所有输入恢复的HDR／alpha差均0。无Overlay的角色独立持有原CB1 fog71–87行，不通过空Overlay伪装输入；既有Overlay复用相同fog传输。该早期报告当时使用URP Rim深度与旧几何Role receiver；后续source40–58、source74及source88–93入场产品分别见下段独立验收，原normal／atlas像素和原帧最终颜色仍开放。
 
 只在唯一原工程使用Pipeline后台D3D11编辑器串行执行，未新增工程。DTO检查器通过Newtonsoft读写公开字段：Pipeline临时程序集中的JsonUtility会漏掉嵌套fixture，不能用primitive header成功冒充完整输入。配置保存前重新载入原磁盘Scene，不保留测试Select／Reset／相机状态；独立磁盘审计决定部署持久化是否通过。
 
@@ -216,7 +216,7 @@ python ZMD_URP/Tools~/texture_registry.py --check
 
 `EndfieldNativeRimDepth` 复用source40–49私有D32S8的复制，续写原Hair50／Cloth51–52扩壳和SphereOutside53／CharFloorEffect54，再作58的PointClamp／LOD0原始R32快照。55只写buffer UAV，56是额外深度copy，57是normalcopy；这项证明限于58的独立采样快照。**此前“58→94无再次写入”的记述不成立**：原finalDSV继续参与晚期draw，90–93描边的源状态会允许续写Depth／Stencil，详见下段定向audit。原viewport／scissor值没有导出，当前明确是完整noTAA相机网格，不冒充原捕获网格。
 
-`ardelia_outline_final_dsv_continuation_audit.py` 的 `outline-final-dsv-continuation-source-audit.json` 已通过：55–94共40次实际执行、22次finalDSV draw，15次角色draw的IB／原VS-PS／动态材质状态一致。90–93为CullFront／Less／ZWrite1／Stencil Replace36，不能直接克隆58作为94光栅终态。7份原DXBC、无discard／Depth／coverage／UAV写和A2C0证据支持后续专属DSV前缀；75–77、88–89仍保留写状态未知。该步骤只读离线，未改变场景／材质，未新增GPU验收结论。
+`ardelia_outline_final_dsv_continuation_audit.py` 的 `outline-final-dsv-continuation-source-audit.json` 已闭合55–94：40次实际执行、22次finalDSV draw，15次角色draw的IB／原VS-PS／动态材质状态一致，无未解析写状态。73–77不写DSV；78–87为Equal／Stencil Keep。88为独立GeoSphere001 Wall深度writer，实际CB仍启用约.001 camera径向offset；89必须显式重放source54 Floor几何／矩阵及Ref0／WriteMask32模板写。90–93为CullFront／Less／ZWrite1／Stencil Replace36；91／93的Mask R调width、G调Z，Repeat／LOD0共用BaseST，90／92不采Mask。不能直接克隆58作为94入场终态；原viewport／scissor数值和完整原DSV像素仍未导出。
 
 三件扩壳的Width为.5／.6／.6、Average为1／0／0、Mask为1／1／0；共用源BaseST，Hair取Brow.R，Cloth取BaseAlpha×BaseColor.a−Cutoff。源同名`_Outline=0`、`_AlphaClip=0`不是编译门，实际EnableOutline／EnableAlphaTest及native关键词必须分别核对。Stage复用既有两份source Mesh，未建新Mesh；SourceToWorld与指定actor Punctual引用逐float一致。DepthOnly actor N/T的原FLT_MIN下限已补；投影XY normalize原来没有floor，保持原式。
 
@@ -226,9 +226,19 @@ python ZMD_URP/Tools~/texture_registry.py --check
 
 原Scene保存并重开后，`StageDepth/scene-saved-reopen-gpu.json` 再7render通过：不Configure、不保存，读取现存sourceFrame／hulls／stage／矩阵；同样逐byte深度copy、相同14,768／333,854深度变化及全部精确恢复。`saved-deployment-source-audit.json` 独立通过883→884对象，仅新增组件及原相机末尾指针，旧对象／PPtr无额外变化。快照内377材质、161 Mesh、18模型源及556个meta共1112文件集合与字节全部不变；不将此范围扩成纹理／Library／全资产断言。16个sourceMap和32个Stage矩阵float32逐位核原合同，保存scene SHA为aad3ba57…fea3f77f。
 
-有source-depth组件时，opaque caller必须取得同graph、camera／frame／subject、normal资源身份、VP／origin匹配的完成产品；producer禁用、未完成或map错误均退出，不能改用URP深度。无该显式配置的旧相机才保留前一阶段预览路径。Forward Hair／Role74已分别接入所选source深度产品，后续独立验收见技术档案；94的raster scene-veto仍为URP bridge，source蒙皮／相机、动态actor registry和最终原帧仍开放。
+有source-depth组件时，opaque caller必须取得同graph、camera／frame／subject、normal资源身份、VP／origin匹配的完成产品；producer禁用、未完成或map错误均退出，不能改用URP深度。Forward Hair／Role74已分别接入所选source深度产品。当前显式 `EndfieldNativeOutlineEntry` 另从58切点D32S8复制，依序生产88 Wall＋89 Floor＋90–93 actor的94入场DSV，并取消这条源路径的旧URP深度桥；58的R32采样快照不变。source蒙皮／相机、noTAA网格、动态actor registry和最终原帧仍开放。
 
-本阶段6个shader staging文件已归档至 `TestResults/NativeRimDepthHelpersArchive-20261125`，真实源码保留Tests~；刷新后生产脚本正常编译，Character shader错误0。秋栗共享几何／雾回归的2机位8render仍通过，贡献与HDR恢复保持原结果。
+`OpaqueOutlinePrefix/Wall88/wall-production-kernel-gpu.json` 通过1,033个point的生产顶点切点：relative与pre-jitter clip误差0，radial offset最大2.328e−10。参考为实际CB上的CPU原VS指令，pre-jitter直接取168–171；不是原GPU oracle，也不验证Depth／Stencil状态或原栅格覆盖。
+
+`ArdeliaFurSource/OutlineEntry/scene-gpu.json` 在原加载场景19render通过，六个生产DSV-only draw＋Native94正常执行；source58→entry改变285,376个深度像素，旧adapter→源entry改变4,983个HDR像素、最大.532959，alpha差0。90／93省略对照分别改变315／651个HDR像素；近景94贡献18,892像素、最大.7180481。重复、错误slot／Mask、缺Role与禁用entry拒绝、完整恢复均精确；共享PreGB五份／Rim三份产品不变。Floor89零深度差不许可省略其模板续写。首次报告为临时配置，后续保存重开另见下段；不能把该场景结果写成原Stencil像素或完整源帧验收。
+
+`ArdeliaFurSource/OutlineEntry/State/state-gpu.json` 的12case另已通过，直接绘制生产Wall／Floor／Actor三Pass至D32S8，以八次硬件Stencil Equal位测试观察完整模板字节52／20／36，并精确读深度。Floor的LEqual在equal深度将52清bit32为20；Actor的strict Less在equal深度保52，近处写36。Cull／拒绝门／ColorMask0及透明／AlphaClip输入无clip均通过。夹具已修正ClearRenderTarget逻辑深度转换、ShaderLab探针float属性和直出RT绕序，未改生产。该报告限当前受控D3D11状态；原viewport／scissor、原DSV像素与完整源帧仍未验收。
+
+新entry持久化已独立闭合：`OutlineEntry/Deployment/scene-deployment.json` 与 `saved-reopen-audit.json` 通过，原885→886只新增组件及camera pointer；885旧文档除该pointer字节不变，33,638处PPtr核对通过。保存前原10,769内存对象／106,093处PPtr保持相同；5,898份scope资产字节全同。该scope仅Assets内既有mat／meta／prefab／unity／controller／overrideController、模型源及非Texture2D serialized asset，排除Texture2D payload asset、animation clips、脚本／shader和Library，不写成所有工程文件均不变。首次SaveScene flush三份旧diagnostic材质cache／defaults，被严格门拦截，记录在 `scene-deployment-first-save-rejected.json`；冻结证据逐SHA恢复三mat及原scene后重开重试通过，未保留意外参数。保存scene SHA为 `050e73da97fc5acc710fa7e77da9a2cc671235f4de4de58cc698e2815f160be4`。
+
+只读typed重开后，`OutlineEntry/scene-saved-reopen-gpu.json` 的RunSavedLoaded不Configure／不Save再19render通过，贡献与恢复保持前述结果、共享产品不变。健康帧紧接disable且preview flag为true仍拒绝；wrong-slot预期error读回单次清队列。`saved-fullbody-source-entry.png`、`saved-fullbody-previous-preview-adapter.png`、`saved-closeup-source-entry.png`、`saved-closeup-native94-off.png` 四图在OutlineEntry目录。保存重开通过不提升当前camera／Unity skin／noTAA、原viewport未知与完整源帧partial边界。
+
+本阶段6个shader staging文件已归档至 `TestResults/NativeRimDepthHelpersArchive-20261125`，真实源码保留Tests~；刷新后生产脚本正常编译，Character shader错误0。秋栗 `AkekuriFurNative/NativeOutline/scene-shared-fog-loaded-gpu.json` 的2机位8render仍通过，贡献2,217／4,467、合计6,684像素，HDR／alpha恢复精确，scene SHA保持2da0e8af…2d306b5e；艾尔黛拉新entry另已通过上段独立保存重开报告。
 
 2026-11-25源Role74：`ArdeliaFurSource/RoleReceiver/kernel-original14-gpu.json` 的37项原核／元数据／模板结果和14项API负控通过。实际 `scene-gpu.json` 16render、保存重开 `scene-saved-reopen-gpu.json` 15render通过；owner258覆盖253,090像素，Role G非白65,953像素。原mapped normal／最终58深度分别有独立可见贡献，旧HairT／Spot／geometry路径逐字节或SHA不变；缺Role时Outline绘制及后续深度发布都被拒绝，与明确禁用HDR／alpha差0。独立保存审计884→885，只新增组件与十个owner字段，1112个材质／网格／模型／meta文件不变，scene SHA2da0e8af…2d306b5e。当前skin／view／atlas等适配边界与[技术档案](../../ZMD_URP/Documentation~/TechnicalAudit/01-SurfaceMaterials.md)一致，不是原帧精度验收。
 

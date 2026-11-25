@@ -92,7 +92,7 @@ namespace HoShader.ZMDURP.Universal
                     if(!d.source.TryBuild(d.nativeSource,d.depthSource,d.shadow,out result.reason))return;
                     if(!d.normals.TryGet(d.camera,d.frame,d.subject,out var normal))
                     {result.reason="Native Role requires this graph's completed mapped-normal producer.";return;}
-                    if(!EndfieldNativeRimDepthProduct.Matches(d.depthInputs,in normal,in d.raw,in context,out result.reason))return;
+                    if(!EndfieldNativeRimDepthProduct.Matches(d.depthInputs,in normal,in d.raw,in d.stencil,d.depthSource,in context,out result.reason))return;
                     var owner=d.ownerInputs;
                     if(owner==null||!owner.complete||owner.words?.Length!=10||owner.frame.CameraId!=normal.CameraId
                         ||owner.frame.FrameIndex!=normal.FrameIndex||owner.frame.SubjectId!=normal.SubjectId

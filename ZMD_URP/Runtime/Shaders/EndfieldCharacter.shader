@@ -325,6 +325,48 @@ Shader "HoShader/Endfield/URP/Character"
         }
         Pass
         {
+            Name "EndfieldNativeOutlineEntryWall"
+            Tags { "LightMode"="EndfieldNativeOutlineEntryWall" }
+            Cull Front ZWrite On ZTest LEqual Blend Off ColorMask 0
+            Stencil { Ref 0 ReadMask 255 WriteMask 255 Comp Always Pass Keep Fail Keep ZFail Keep }
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma only_renderers d3d11
+            #pragma vertex EndfieldOutlineEntryWallVertex
+            #pragma fragment EndfieldOutlineEntryDepthFragment
+            #include "EndfieldNativeOutlineEntry.hlsl"
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "EndfieldNativeOutlineEntryFloor"
+            Tags { "LightMode"="EndfieldNativeOutlineEntryFloor" }
+            Cull Back ZWrite On ZTest LEqual Blend Off ColorMask 0
+            Stencil { Ref 0 ReadMask 255 WriteMask 32 Comp Always Pass Replace Fail Keep ZFail Keep }
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma only_renderers d3d11
+            #pragma vertex EndfieldOutlineEntryFloorVertex
+            #pragma fragment EndfieldOutlineEntryDepthFragment
+            #include "EndfieldNativeOutlineEntry.hlsl"
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "EndfieldNativeOutlineEntryActor"
+            Tags { "LightMode"="EndfieldNativeOutlineEntryActor" }
+            Cull Front ZWrite On ZTest Less Blend Off ColorMask 0
+            Stencil { Ref 36 ReadMask 255 WriteMask 255 Comp Always Pass Replace Fail Keep ZFail Keep }
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma only_renderers d3d11
+            #pragma vertex EndfieldOutlineEntryActorVertex
+            #pragma fragment EndfieldOutlineEntryDepthFragment
+            #include "EndfieldNativeOutlineEntry.hlsl"
+            ENDHLSL
+        }
+        Pass
+        {
             Name "EndfieldNativeOpaqueOutline"
             Tags { "LightMode"="EndfieldNativeOpaqueOutline" }
             Cull Front Blend One Zero ZWrite On ZTest Less

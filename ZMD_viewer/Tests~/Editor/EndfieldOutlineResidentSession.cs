@@ -41,5 +41,19 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
             if(errors.Length!=0)throw new InvalidOperationException(string.Join("\n",errors.Select(x=>x.message)));
             return "Production scripts compiled; Character shader errors=0; no save.";
         }
+        public static string ValidateOutlineEntryInputs()
+        {
+            var viewer=UnityEngine.Object.FindFirstObjectByType<EndfieldViewerController>(FindObjectsInactive.Include);
+            if(viewer==null)throw new InvalidOperationException("Canonical Viewer missing.");
+            int previous=viewer.selectedCharacter;
+            try
+            {
+                int index=Array.FindIndex(viewer.characters,x=>x?.definition?.characterId==HoShader.ZMD.Viewer.Editor.EndfieldArdeliaNativePreGB.CharacterId);
+                if(index<0||!viewer.SelectCharacter(index))throw new InvalidOperationException("Ardelia unavailable.");
+                HoShader.ZMD.Viewer.Editor.EndfieldArdeliaNativeOutlineEntry.Validate(viewer.Character);
+                return "Source88..93 entry source/asset/owner/Role/fog preflight passed; no install/render/save.";
+            }
+            finally{if(previous>=0&&viewer.selectedCharacter!=previous)viewer.SelectCharacter(previous);}
+        }
     }
 }

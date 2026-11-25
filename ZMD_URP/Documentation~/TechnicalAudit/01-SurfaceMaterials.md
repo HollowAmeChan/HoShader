@@ -232,18 +232,27 @@ Hair PreGB原算术核已在唯一工程 `ardelia-hair-pregb-normal-kernel-gpu.l
 
 此前Hair01报告使用URP Rim采样深度；现由 `EndfieldNativeRimDepth`／`EndfieldNativeRimDepthPass`／`EndfieldNativeRimDepth.hlsl` 独立生产源顺序深度。`EndfieldArdeliaNativeRimDepth.Configure` 先只读核对三个完整SHA合同、原VS／PS／CB、当前47–49材质与normal输入、原贴图及既有Sphere／Floor Mesh GUID和payload，才安装typed组件；不重导、不改材质或ActorPrefab。原40–49 D32S8复制后按50–52三件扩边壳、SphereOutside53、CharFloorEffect54续写，再按58的PointClamp／LOD0快照为R32，保留原PreGB五份normal／coverage／depth产品。原55只写Buffer，56是另一份深度copy，57是normal copy，58前没有遗漏的DSV写入。产品冻结同graph camera／frame／subject／grid／origin和owned VP，采用当前near／far与jitter0；安装后缺失、未完成或坐标图不匹配时opaque caller拒绝，不回退URP Rim采样深度。
 
-独立生产核检查通过：三源变体的102组／408draw几何最大误差7.45e−9；N／T原归一化54draw最大5.96e−8；Stage515draw覆盖全部513个原顶点的relative／pre-jitter clip／final clip三个切点，误差均0，另含两个状态负控。这些原指令夹具不证明原蒙皮或栅格像素。实际 `StageDepth/scene-gpu.json` 以9render通过3Hull＋2Stage：壳前Point copy与独立PreGB MRT depth逐byte相同，旧五份raw buffer完全不变；壳改变14,768个深度像素，Stage再改变333,854。用源顺序深度替换旧URP Rim采样改变505个HDR像素、最大.7911377，alpha差0；重复、producer禁用／缺失、错误source map拒绝及全部输入恢复的HDR／alpha差均0。本轮没有保存或重开验证，当前Unity蒙皮／无TAA相机与源viewport数值／原像素仍是适配范围。
+独立生产核检查通过：三源变体的102组／408draw几何最大误差7.45e−9；N／T原归一化54draw最大5.96e−8；Stage515draw覆盖全部513个原顶点的relative／pre-jitter clip／final clip三个切点，误差均0，另含两个状态负控。这些原指令夹具不证明原蒙皮或栅格像素。实际 `StageDepth/scene-gpu.json` 以9render通过3Hull＋2Stage：壳前Point copy与独立PreGB MRT depth逐byte相同，旧五份raw buffer完全不变；壳改变14,768个深度像素，Stage再改变333,854。用源顺序深度替换旧URP Rim采样改变505个HDR像素、最大.7911377，alpha差0；重复、producer禁用／缺失、错误source map拒绝及全部输入恢复的HDR／alpha差均0。该首次加载报告未做保存或重开，后续持久化结果另列；当前Unity蒙皮／无TAA相机与源viewport数值／原像素仍是适配范围。
 
-94实际光栅使用的private DSV仍复制原PreGB以保留Eye bit16，再由URP camera depth桥接scene veto，描边后回写共享深度；它与已闭合的source58 Rim采样快照是两件产品。Role74现已接入mapped normal／owner258／50–54 DSV，保存及重开结果见本节后段，不能再称其上游仍只有旧geometry。剩余94光栅依赖现由 `ardelia_outline_final_dsv_continuation_audit.py` 定向追踪：55–94的40次实际执行中，22次draw在同一finalDSV，15次角色draw按完整IB字节匹配原renderer／material及VS／PS pair。
+94的旧private DSV曾复制原PreGB模板，再以URP camera depth桥接scene veto并回写共享深度。当前显式配置由 `EndfieldNativeOutlineEntry`／`EndfieldNativeOutlineEntryPass` 独立复制source58切点的D32S8，依序重放88 Wall、89 Floor和90–93四件actor Outline，形成94入场产品；这条源路径取消旧URP深度桥，source58 R32 Rim采样快照仍保持独立。Role74继续使用mapped normal／owner258／50–54 DSV和58快照。`ardelia_outline_final_dsv_continuation_audit.py` 已闭合55–94实际API链：40次执行、22次finalDSV draw，15次角色draw按完整IB字节匹配原renderer／material及VS／PS pair；没有未解析写状态的draw。
 
 | 94入场前的原draw | 已解析的源深度／模板状态 | 当前恢复边界 |
 | --- | --- | --- |
-| 73–74 Resolve | 不写Depth／Stencil | 不把临时bind误算为写入 |
+| 73–77 Resolve／Deferred | 不写Depth／Stencil | 以实际draw状态及原pass认证，不把临时bind误算为写入 |
 | 78–87角色Forward | 源材质 `_ZWrite=1`、Equal，Stencil Keep | 相等测试限制写入；无像素载荷时不宣称逐byte幂等 |
-| 90 Body01、91 Face01、92 Cloth04、93 Cloth01描边 | CullFront、Less、`_ZWrite=1`；Stencil Replace36／WriteMask255，可清bit16 | 必须独立恢复这四次DSV续写；不能直接把58-cutpoint克隆成94入场终态 |
-| 75–77、88–89 | 实际draw绑定finalDSV，尚缺完整写状态认证 | 保留未知，不用draw名称推断没有写入 |
+| 88 GeoSphere001／M_charInfo_wall | CullFront／LEqual／ZWrite1，Stencil Always／Keep；独立于53 SphereOutside | 重用原Mesh和矩阵；保留活跃 `0x3a83126f`（约.001）camera径向offset |
+| 89 CharFloorEffect | CullBack／LEqual／ZWrite1；Stencil Ref0／WriteMask32／Always Replace | 明确重放冻结source54 Mesh／矩阵；即使该机位深度差0，也不能省掉bit32续写 |
+| 90 Body01、91 Face01、92 Cloth04、93 Cloth01描边 | CullFront、Less、`_ZWrite=1`；Stencil Replace36／WriteMask255，可清bit16 | 已按原顺序恢复四次DSV续写；58-cutpoint本身仍不是94入场终态 |
 
-该audit逐份核7个原DXBC的SHA／FNV。四次前缀的3个PS全程序无discard、Depth／coverage输出或UAV写，alphaToMask均为0；两组Skin／Cloth VS在规范材质CB布局后，完整319／324行反汇编分别一致。91／93用t1 RG、Repeat、LOD0，90／92不采mask。因此可研究专用无颜色DSV前缀，不应复用带PreGBClip的Hull fragment。这里证明实现依赖与可用切口，没有执行新GPU绘制，也没有证明哪些原像素实际改变。原viewport／scissor数值、实时D3D状态描述符及原DSV像素仍未导出。其它opaque变体、环境normal／背景、AutoIV／volume fog、动态cluster及完整源帧仍保持partial。
+该audit逐份核7个actor原DXBC的SHA／FNV。四次前缀的3个PS全程序无discard、Depth／coverage输出或UAV写，alphaToMask均为0；两组Skin／Cloth VS在规范材质CB布局后，完整319／324行反汇编分别一致。91／93用t1 RG、Repeat、LOD0：R乘扩边宽度、G乘Z偏移，UV共用BaseMapST，不消费独立MaskST；90／92不采mask。四件当前材质的Width／Offset／Average／Mask及BaseST逐float32核对，两张Mask完整压缩链和原t1资源hash匹配。专属无颜色fragment不复用带PreGBClip的Hull fragment。Wall88原PS也无discard／自定义Depth／coverage；实际CB证明static POSITION、无屏幕warp，但camera offset仍为.001，不能简化成纯ObjectToWorld。其径向方向保留源绝对world-add的运算顺序，投影另用相对translation。
+
+`OpaqueOutlinePrefix/Wall88/wall-production-kernel-gpu.json` 通过1,033个point（全部1,028个原位置＋5个源顶点spot control）：生产relative／pre-jitter clip最大误差0，radial offset为2.328e−10。期望来自实际88 CB上的CPU原指令切点，pre-jitter直接取原168–171，未由final clip反减jitter；这不是原GPU oracle或状态／栅格证明。
+
+`OutlineEntry/scene-gpu.json` 在原加载场景19render通过，实际六次DSV-only前缀＋一次94消费；source58→独立entry改变285,376个深度像素，旧URP raster适配→源entry改变4,983个HDR像素、最大.532959，alpha差0。省略90／93分别影响315／651个HDR像素；近景94实际贡献18,892像素、最大.7180481。重复、错误slot／Mask、缺Role、禁用entry的拒绝及完整恢复均精确，原PreGB五份与Rim三份共享产品不变。89零深度／HDR差不构成省略许可。首次报告为临时配置；后续保存重开另见下段。原viewport／scissor数值、完整D3D状态描述符和原DSV像素仍未导出。当前camera／skin／noTAA适配、其它opaque变体、环境normal／背景、AutoIV／volume fog、动态cluster与完整源帧继续保持partial。
+
+`OutlineEntry/State/state-gpu.json` 另通过12个受控case，直接将生产Wall／Floor／Actor三Pass画入D32S8，以八次硬件Stencil Equal位测试读全8bit模板，确认52／20／36及精确深度。Floor在equal深度按LEqual将52清bit32为20；Actor按strict Less在equal深度保留52，近处替换36。Cull、拒绝门、ColorMask0和透明／AlphaClip材质输入不触发clip均通过。夹具修正了ClearRenderTarget逻辑深度转换、ShaderLab探针float属性和直出RT绕序，未修改生产实现；该状态验证不等于原DSV像素或viewport覆盖验收。秋栗 `AkekuriFurNative/NativeOutline/scene-shared-fog-loaded-gpu.json` 两机位8render回归贡献2,217／4,467、合计6,684像素，HDR／alpha恢复精确且scene SHA保持2da0e8af…2d306b5e；新entry的独立保存重开证据见下段。
+
+`OutlineEntry/Deployment/scene-deployment.json`、`saved-reopen-audit.json` 与 `OutlineEntry/scene-saved-reopen-gpu.json` 现分别通过typed部署、只读重开及不Configure／不Save的19render。scene SHA为 `050e73da97fc5acc710fa7e77da9a2cc671235f4de4de58cc698e2815f160be4`；885→886只新增entry组件及其camera pointer，旧885个文档除该pointer字节不变，核33,638处PPtr。保存前原10,769个内存对象／106,093处PPtr不变；5,898份scope资产字节不变，范围仅Assets内既有mat／meta／prefab／unity／controller／overrideController、模型源及非Texture2D的serialized asset，排除Texture2D payload asset、animation clips、脚本／shader与Library。首次SaveScene意外flush三份旧诊断材质cache／defaults，严格资产门已拒绝；冻结证据逐SHA恢复三材质与原scene、重开后重试通过，未保留意外参数，失败报告保留。重开GPU再次得到相同贡献与精确恢复；健康帧后立即disable、即使preview flag为true仍拒绝，wrong-slot预期error读回单次清队列。四张saved PNG位于OutlineEntry目录；这些持久化与当前D3D11验收不提升原帧partial边界。
 
 
 毛壳材质内部AO另有独立用途，不能把T02只归为normal方向。`fur_normal_occlusion_source_audit.py` 锁住原native769/ref198 PS6c2a09200fc882b9的t20解码及761–769：Z从R×A/G重建，经过原 `0x24e69595`（约1e−16）下限后、BumpScale前保留；`q=min(Z+Z,1)^2`，`AO=mad(layer,mad(-q,FurAO,1),q*FurAO)`。需保留两次MAD的原操作数，不能从已round的rootAO反减重写。三帧terrain/snow AO blend实读0，`.88` weather lift只作独立算术核，不冒称weather producer已还原。原decimal反汇编把tiny下限打印为0，早期文字据此误判；精确HEX与原指令fixtures一直是1e−16，以此为准。
@@ -259,7 +268,7 @@ AO真实scene的native MPB为(1,2,1,0)：FurAO1／0改变28,806像素，原BC7 n
 
 独立无状态改写部署后，`saved-deployment-source-audit.json` 已通过：原881个serialized对象保留，新增1个native组件，旧对象仅对应相机的component指针变化，0删除／0其它语义变化；10绑定／60材质标量与源模式逐项一致，保存scene SHA `9c2cda13f1c76a431913aa867a847b36992766ec0e121aac9eb591eda75ab4e0`。旧全组件JSON恢复路径已删除，Configure失败回滚只恢复typed subject／bindings／evidence／enabled。C#保存后观察器曾把既有fake-null与real-null比较为不同；独立YAML证明引用未变，比较器需按Unity null语义判断。这里是磁盘持久化检查，不冒称另一次保存重开GPU验收。
 
-本轮source-depth另已保存并重开：`StageDepth/scene-saved-reopen-gpu.json` 不重配又7render通过，深度变化与完整HDR／buffer恢复完全一致；独立YAML审计883→884、只加组件／相机指针，原对象和PPtr无其它变化。快照内377材质／161 Mesh／18模型源／556meta共1112文件字节均未变；16个sourceMap和32个Stage矩阵float32逐位核源，scene SHAaad3ba57…fea3f77f。这里闭合当前noTAA网格的源顺序Rim产品和opaque Outline消费；Forward Hair另见下段，RoleResolve的后续独立验收见本节末，94 raster scene-veto仍保留当前适配边界。
+本轮source-depth另已保存并重开：`StageDepth/scene-saved-reopen-gpu.json` 不重配又7render通过，深度变化与完整HDR／buffer恢复完全一致；独立YAML审计883→884、只加组件／相机指针，原对象和PPtr无其它变化。快照内377材质／161 Mesh／18模型源／556meta共1112文件字节均未变；16个sourceMap和32个Stage矩阵float32逐位核源，scene SHAaad3ba57…fea3f77f。这里闭合当时当前noTAA网格的源顺序Rim产品和opaque Outline消费；Forward Hair和RoleResolve另有后续验收。94 raster scene-veto的旧URP桥现已由前述source88–93生产入场替换，专属状态GPU和885→886保存重开已另行通过。
 
 Hair01原Forward draw85（PS `3d2d6ee19fc7732f`，native220/ref46）也在t3/s0读取同一58 R32／PointClamp，而此前Forward仍采URP深度。现仅该已审材质启用隐藏 `_NativeHairRimSource`，以R24独立接入完成的同graph源深度，不改其它族的旧深度路径。`EndfieldForwardHairRim` 保留原source世界XZ径向、Y=2^-14再归一化后刚性映到preview的资格门，负shadow-index NPR3使用 `saturate(dot(radial,lightDirection)+1)`；原阴影灯继续自身visibility。原深度门是linearized sample减raw PS W；当前普通Forward保留代数等价的-ViewZ，不再声称旧translated-W观察能证明该语义。source AutoRim也采用这个等价输入，但本帧CP8.rgb=0，不能冒称其非零颜色已验。默认材质flag0保留原路径；失效源产品会跳过该材质Rim而非回退URP。当前全局valid加特定材质／已证palette publisher的范围，不是任意共享材质多角色owner API。
 
@@ -275,7 +284,7 @@ Role重建使用生产者实际RasterVP.inverse，并保留一次原integer-pixe
 
 实际 `RoleReceiver/scene-gpu.json` 的16render通过：253,090像素写入实际owner258，65,953像素Role G非白。源输入替换旧geometry使mask变化40,206像素、当前Forward HDR变化28,819（max .498535156）；单独mapped-normal控制为36,308／28,610像素，58对40–49深度控制为6,132／239像素。这里是消费与贡献证据，不是原同帧误差。旧五份PreGB／geometry buffer、旧geometry Role、HairT、Role／Spot图集和各Spot visibility读回保持完整字节／SHA一致；重复、owner／map／subject拒绝及恢复差0。其中3render确认native Outline实际贡献17,155像素、缺native Role与明确关Outline差0。
 
-独立部署审计 `RoleReceiver/saved-deployment-source-audit.json` 确认884→885，只新增1个typed组件／相机指针及十个packedOwner0→258，旧对象／PPtr无其它语义变化；377材质、161 Mesh、18模型源及556meta共1112文件字节不变。scene SHA `2da0e8af6dcf70c5bfccc9016aef901a013d33bfce63a8e75627df5e2d306b5e`。从保存场景重开、不Configure的15render同样通过，相同owner／G覆盖及零恢复差；秋栗两机位8render回归通过。注册表新增R25–R27低层owner／normal／depth合同。仍不提升原蒙皮／动画、源viewport／jitter、caster／atlas／environment、94 raster-veto或完整原帧边界；prelight→Rim tint首个MAD的后续闭合见下段，94 raster-veto仍保留适配边界。
+独立部署审计 `RoleReceiver/saved-deployment-source-audit.json` 确认884→885，只新增1个typed组件／相机指针及十个packedOwner0→258，旧对象／PPtr无其它语义变化；377材质、161 Mesh、18模型源及556meta共1112文件字节不变。scene SHA `2da0e8af6dcf70c5bfccc9016aef901a013d33bfce63a8e75627df5e2d306b5e`。从保存场景重开、不Configure的15render同样通过，相同owner／G覆盖及零恢复差；秋栗两机位8render回归通过。注册表新增R25–R27低层owner／normal／depth合同。仍不提升原蒙皮／动画、源viewport／jitter、caster／atlas／environment或完整原帧边界；prelight→Rim tint首个MAD见下段，94 raster入场另有前述source88–93生产、12case状态及885→886独立保存重开资格，不借用本段Role结论。
 
 原Rim tint的浮点切点现已闭合所选dry Hair01／Fur02。Hair PS3d2d6ee19fc7732f的r9是decoded Base×BaseColor，Fur PS6c2a09200fc882b9的r5再包含层色／Dye；两者天气／snow均关闭，独立VFX加色不改该寄存器，Alpha也到最终NPR3贡献才应用。首MAD不能用已舍入的diffuse减.5或.25替代。`EndfieldNativeRimTint` 保留Fur原753 `mad(-rawMetal,.96,.96)`、首MAD(prelight,energy,-midpoint)、次MAD(strength,offset,midpoint)。只对隐藏 `_NativeRimTintSource` 指定的Hair01 opaque／Fur02 noPacked生效，Fur读取raw `_Metallic`，不经过通用surface的saturate；其它材质默认0保留原路径。共享energy也进入合格Fur主光diffuse／shadow等消费者，不能描述成永远只改Rim；当前捕获metal0使这部分差0。Auto tint算术已覆盖，但本帧CP8.rgb0，不宣称其非零颜色已验。
 

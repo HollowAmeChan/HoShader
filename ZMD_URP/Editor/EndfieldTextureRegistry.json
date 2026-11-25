@@ -503,10 +503,10 @@
       ],
       "consumers": [
         "EndfieldOutline.hlsl",
-        "EndfieldOutlineNative.hlsl"
+        "EndfieldOutlineNativeVertex.hlsl"
       ],
-      "notesZh": "秋栗及艾尔黛拉Hair01／Cloth02已核源与当前BC7 Linear512²／10mip全字节。opaque Hair01描边和source50/51扩壳深度均已接真实Mask；source52 Cloth03无此采样。R调宽／G调Z偏移，source实值OffsetZ0不代表G语义退役。原蒙皮／相机／完整原帧仍单独验收。",
-      "notesEn": "Original/current BC7 Linear512/10-mip payloads qualify Akekuri and Ardelia Hair01/Cloth02. Opaque Hair01 Outline and source50/51 hull depth consume the real mask; Cloth03 source52 has no fetch. R scales width, G scales depth offset; captured OffsetZ0 does not retire G semantics. Source skin/view/frame parity remains separate.",
+      "notesZh": "秋栗及艾尔黛拉Hair01／Cloth02已核BC7 Linear512²／10mip完整字节。94入场的source91 Face使用T_actor_common_female_face_01_ST（128²／8mip），93 Cloth01使用T_actor_ardelia_cloth_01_ST（512²／10mip），均已核完整payload／GUID／原VS。source52、90、92无Mask采样。共用原VS核覆盖opaque94、扩壳50/51和入场91/93；R调width，G调Z偏移，BaseST及标量逐float32核对。源蒙皮／相机／viewport和完整原帧仍单独验收。",
+      "notesEn": "Full BC7 Linear512/10-mip bytes qualify Akekuri and Ardelia Hair01/Cloth02. Entry91 Face uses common female ST128/8; entry93 Cloth01 uses Ardelia Cloth01 ST512/10, with full payload/GUID/original-VS proof. Source52/90/92 do not sample this mask. The shared native VS kernel serves opaque94, hull50/51 and entry91/93; R scales width and G depth offset with exact source BaseST/scalars. Source skin/view/viewport/frame parity remains separate.",
       "scaleOffset": false,
       "shader": "HoShader/Endfield/URP/Character"
     },
