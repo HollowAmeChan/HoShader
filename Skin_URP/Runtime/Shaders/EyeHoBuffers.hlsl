@@ -89,7 +89,7 @@ EyeHoSurfaceOutput EyeHoSurfaceFragment(EyeVaryings input, FRONT_FACE_TYPE face 
     output.color = float4(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv).rgb * _BaseColor.rgb, 1.0);
     output.normal = float4(PackNormalOctQuadEncode(mappedNormal * facing),
         PackNormalOctQuadEncode(meshNormal * facing)) * 0.5 + 0.5;
-    output.material = float4(1.0 - saturate(_Smoothness), 0.0, 0.0, 1.0);
+    output.material = float4(1.0 - EyeSmoothness(input.rawUV), 0.0, 0.0, 1.0);
     output.reflection.r = 0.04;
     output.owner.rg = EyeHoOwnerBytes(EyeHoOwner());
     output.emission = float4(EyeEmission(input.rawUV,output.color.rgb),1.0);

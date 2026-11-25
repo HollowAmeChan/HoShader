@@ -53,7 +53,7 @@ public static class ClothOutlineReadback
             int narrow=Sample(); material.SetFloat("_OutlineWidth",4); int wide=Sample();
             Require(narrow>0&&wide>narrow,"pixel width increases shell coverage "+narrow+" / "+wide);
             material.SetFloat("_OutlineEnabled",0); Require(Sample()==0,"disabled outline AOV neutral");
-            material.SetFloat("_OutlineEnabled",1); material.SetFloat("_SurfaceMode",2); Require(Sample()==0,"transparent hull suppressed");
+            material.SetFloat("_OutlineEnabled",1); material.SetFloat("_SurfaceMode",2); Require(Sample()==0,"transparent Ho outline remains opt-in");
             Debug.Log("CLOTH_OUTLINE_GPU_OK px1="+narrow+" px4="+wide+" owner=ABCD");
         }
         finally

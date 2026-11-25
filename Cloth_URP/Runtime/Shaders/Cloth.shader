@@ -30,6 +30,7 @@ Shader "HoShader/Cloth URP"
          _AOMap ("Baked AO (RGB)", 2D) = "white" {}
          _AOStrength ("Baked AO Strength", Range(0,1)) = 1
          _RealtimeAOStrength ("Realtime AO Strength", Range(0,1)) = 1
+        [NoScaleOffset] _RealtimeAOMask ("Realtime AO Mask (R)", 2D) = "white" {}
         [ToggleUI] _UseAODarkening ("AO Darkening", Float) = 0
          _AODarkColor ("AO Dark Color", Color) = (0.3,0.3,0.3,1)
          _AODarkStrength ("AO Darkening Strength", Range(0,1)) = 1
@@ -96,6 +97,9 @@ Shader "HoShader/Cloth URP"
         [ToggleUI] _OutlineEnabled ("Outline", Float) = 0
          _OutlineColor ("Outline Color", Color) = (0.12,0.12,0.15,1)
          _OutlineColorMap ("Outline Color Map (RGB)", 2D) = "white" {}
+         _OutlineCoverageMap ("Outline Coverage Map (R)", 2D) = "white" {}
+         _OutlineCutoff ("Outline Alpha Cutoff", Range(0,1)) = 0.001
+        [HideInInspector] _UseOutlineCoverageMap ("Outline Coverage Assigned", Float) = 0
         [Enum(Pixels,0,Object,1)] _OutlineWidthMode ("Outline Width Space", Float) = 0
          _OutlineWidth ("Outline Width", Float) = 1
          _OutlineFixWidth ("Outline Near Distance Compensation", Range(0,1)) = 0
@@ -258,7 +262,8 @@ Shader "HoShader/Cloth URP"
                 ZFail [_OutlineStencilZFail]
             }
             Cull Front
-            ZWrite On
+            ZWrite [_ZWrite]
+            Blend One OneMinusSrcAlpha
 
             HLSLPROGRAM
             #pragma target 3.5

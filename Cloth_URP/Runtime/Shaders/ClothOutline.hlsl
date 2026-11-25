@@ -106,7 +106,7 @@ ClothOutlineVaryings ClothOutlineVertex(ClothOutlineAttributes input)
     UNITY_SETUP_INSTANCE_ID(input);
     UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
 
-    if (_OutlineEnabled < 0.5 || _OutlineWidth <= 0.0 || ClothIsTransparent())
+    if (_OutlineEnabled < 0.5 || _OutlineWidth <= 0.0)
     {
         output.positionCS = float4(0.0, 0.0, 2.0, 1.0);
         return output;
@@ -180,16 +180,36 @@ ClothOutlineVaryings ClothOutlineVertex(ClothOutlineAttributes input)
     return output;
 }
 
+// An assigned R map is the complete shell coverage before OutlineColor.a;
+// it never inherits BaseMap ST or its alpha-mask domain.
+float ClothOutlineCoverage(float2 uv)
+{
+    float coverage = _UseOutlineCoverageMap > 0.5
+        ? SAMPLE_TEXTURE2D(_OutlineCoverageMap, sampler_OutlineCoverageMap, TRANSFORM_TEX(uv, _OutlineCoverageMap)).r
+        : ClothAlpha(uv, ClothSampleBase(uv).a);
+    return saturate(coverage * saturate(_OutlineColor.a));
+}
+
+void ClothClipOutlineCoverage(float alpha)
+{
+    if (ClothIsTransparent()) clip(alpha - max(_OutlineCutoff, 0.001));
+#if defined(_ALPHATEST_ON)
+    else clip(alpha - (_UseOutlineCoverageMap > 0.5 ? _OutlineCutoff : _Cutoff));
+#endif
+}
+
 half4 ClothOutlineFragment(ClothOutlineVaryings input) : SV_Target
 {
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
     if (_OutlineDeleteMesh > 0.5) clip(abs(input.outlineWidth) - 1e-6);
 
     half4 baseSample = ClothSampleBase(input.uv);
-    ClothClipAlpha(ClothAlpha(input.uv,baseSample.a));
+    float coverage = ClothOutlineCoverage(input.uv);
+    ClothClipOutlineCoverage(coverage);
     half3 tint = lerp(1.0h, baseSample.rgb * _BaseColor.rgb, saturate(_OutlineBaseColorWeight));
     half3 colorMap = SAMPLE_TEXTURE2D(_OutlineColorMap, sampler_OutlineColorMap, TRANSFORM_TEX(input.uv, _OutlineColorMap)).rgb;
-    return half4(_OutlineColor.rgb * colorMap * tint, 1.0h);
+    half alpha = ClothIsTransparent() ? coverage : 1.0h;
+    return half4(_OutlineColor.rgb * colorMap * tint * alpha, alpha);
 }
 
 struct ClothOutlineGeometryOutput
@@ -202,9 +222,8 @@ ClothOutlineGeometryOutput ClothOutlineGeometryBufferFragment(ClothOutlineVaryin
 {
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
     if (_OutlineDeleteMesh > 0.5) clip(abs(input.outlineWidth) - 1e-6);
-#if defined(_ALPHATEST_ON)
-    ClothClipAlpha(ClothAlpha(input.uv,ClothSampleBase(input.uv).a));
-#endif
+    if (ClothIsTransparent()) clip(_TransparentHoCoverage - 0.5);
+    ClothClipOutlineCoverage(ClothOutlineCoverage(input.uv));
 
     float3 normalWS = SafeNormalize(input.normalWS);
     float2 owner = float2(input.owner >> 8u, input.owner & 0xFFu) / 255.0;

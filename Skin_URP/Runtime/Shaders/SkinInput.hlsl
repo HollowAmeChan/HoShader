@@ -16,6 +16,8 @@ TEXTURE2D(_BumpMap);
 SAMPLER(sampler_BumpMap);
 TEXTURE2D(_OcclusionMap);
 SAMPLER(sampler_OcclusionMap);
+TEXTURE2D(_RealtimeAOMask);
+SAMPLER(sampler_RealtimeAOMask);
 TEXTURE2D(_RampMap);
 TEXTURE2D(_FaceSdfMap);
 TEXTURE2D(_HoTesionStretchBaseColor);
@@ -53,6 +55,9 @@ CBUFFER_START(UnityPerMaterial)
     float _BumpScale;
     float _OcclusionStrength;
     float _OcclusionSource;
+    float _RealtimeAOStrength;
+    float _RealtimeAOContrast;
+    float _RealtimeAOLevel;
     float _Smoothness;
     float _SpecularStrength;
     float _DirectSpecularStrength;

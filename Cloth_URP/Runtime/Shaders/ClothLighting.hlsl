@@ -16,7 +16,7 @@ float _HoAOAvailable;
 TEXTURE2D(_LILPBRPlanarReflectionTexture);
 float4 _LILPBRPlanarReflectionParams;
 
-float3 ClothAO(ClothSurface surface,InputData data)
+float3 ClothAO(ClothSurface surface,InputData data,float2 rawUV)
 {
     float3 visibility = 1.0;
     if (_AOSource > 0.5 && (_AOSource < 1.5 || _AOSource > 2.5))
@@ -25,7 +25,9 @@ float3 ClothAO(ClothSurface surface,InputData data)
     {
         float realAO = SAMPLE_TEXTURE2D_X(_HoAOTexture,sampler_LinearClamp,
             UnityStereoTransformScreenSpaceTex(data.normalizedScreenSpaceUV)).r;
-        visibility = min(visibility,lerp(1.0,saturate(realAO),saturate(_RealtimeAOStrength)));
+        float weight = saturate(_RealtimeAOStrength) * SAMPLE_TEXTURE2D(_RealtimeAOMask,
+            sampler_RealtimeAOMask, TRANSFORM_TEX(rawUV,_BaseMap)).r;
+        visibility = min(visibility,lerp(1.0,saturate(realAO),saturate(weight)));
     }
     return visibility;
 }
@@ -148,7 +150,7 @@ float3 ClothShade(ClothVaryings input,ClothSurface surface,InputData inputData)
     float visibility = ClothResolveMainVisibility(inputData,shadowMask,mainLight);
     mainLight.shadowAttenuation = visibility;
     MixRealtimeAndBakedGI(mainLight,inputData.normalWS,inputData.bakedGI);
-    float3 ao = min(ClothAO(surface,inputData),screenAO.indirectAmbientOcclusion.xxx);
+    float3 ao = min(ClothAO(surface,inputData,input.uv),screenAO.indirectAmbientOcclusion.xxx);
     float3 aoDark = _UseAODarkening > 0.5 ? lerp(1.0,_AODarkColor.rgb,(1.0-ao)*saturate(_AODarkStrength)) : 1.0;
     float3 color = ClothIndirect(surface,inputData,ao);
     float3 direct = ClothDirectLight(surface,inputData,mainLight,visibility,aoDark) * max(_MainLightStrength,0.0);

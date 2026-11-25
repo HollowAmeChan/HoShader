@@ -1,4 +1,4 @@
-# 材质预览计划与 B2 引用所有者
+# 材质预览计划与引用所有者
 
 `build_preview_plan.py` 读取原始文本清单、原生 v2 审计及其角色复核，生成 JsonUtility 可读取的 `{ rows: [], slotActions: [] }` 计划。不启动 Unity，不修改生产资产、UPM 或原始备份。
 
@@ -14,6 +14,8 @@ python -X utf8 docs/material-platform/migration/build_preview_plan.py `
 `--include-guid GUID1 GUID2` 可生成小批次，也支持重复参数或逗号分隔。输入必须是原始 167 个外部 Assets 材质中的 GUID。HoURP 默认材质不进入原地应用行。生成前核对全部原始材质、meta 和源 Shader 字节哈希；原生角色报告必须绑定对应 v2 审计及文本清单的哈希。输出只能是生产工程外的独立 JSON。
 
 B2 共享槽计划须显式增加 `--resolve-reference-owners --retain-mixed-model-anchors`，并使用新的输出文件与 batch ID。这两个策略默认均关闭；第二项不能单独启用。生成器只保存全部展开意图和原生 v2 的 `GetExternalObjectMap` 键证据，不在 Python 中凭名称折叠继承对象。`modelOwnerEvidence` 保留每个类型／源名称键与混合家族要求；唯一键也不能把同一模型的 Skin／Eye 等不同槽全局分开。v2 没有未显式映射的 `ModelImporter.sourceMaterials`，这一点不作推断。
+
+B3a 可另加 `--create-model-wrappers`，要求上述两个 owner 策略同时开启。此项默认关闭；开启后 Unity Preview 冻结模型结构和逐槽绑定 recipe，Apply 创建连接源模型的 Prefab Variant，复核全部家族分流并将新资产纳入 journal。原模型与 meta 保持只读，既有场景不会自动改为引用 wrapper。`NotCreated` 与实际生成并验证的 wrapper 必须分别计数。
 
 Unity 中的 `HoMigrationReferenceOwners.Resolve` 读取真实 prefab 继承链与逐槽 override，折叠到已计划的相同目标所有者；相反的 retain-anchor 意图保留为精确场景／prefab override。每条展开意图、容器 asset/meta 哈希、策略与 plan fingerprint 均进入报告。Apply 前重算，写入后逐条验证；被折叠的只读容器同样受 Restore 哈希保护。
 
@@ -46,4 +48,4 @@ FBX／OBJ 导入键来自完整 `SourceAssetIdentifier(type,name)`，显式项�
 python -X utf8 -m unittest discover -s docs/material-platform/migration -p test_build_preview_plan.py -v
 ```
 
-14 项边界检查覆盖原 GUID anchor、四家族原型分流、UV7 的暂定耳部选择、模型键完整性／混合意图、显式 owner 策略、未来 fork 路径复用、沙发／发圈纠错、词名与退役旗标不作证据、当前丝光门控、贴图 GUID 佐证与歧义回退、小批次及原始容器哈希。
+边界检查覆盖原 GUID anchor、四家族原型分流、UV7 的暂定耳部选择、模型键完整性／混合意图、显式 owner／wrapper 策略、未来 fork 路径复用、沙发／发圈纠错、词名与退役旗标不作证据、当前丝光门控、贴图 GUID 佐证与歧义回退、小批次及原始容器哈希。

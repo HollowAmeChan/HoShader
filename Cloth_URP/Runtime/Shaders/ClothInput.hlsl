@@ -97,6 +97,9 @@ CBUFFER_START(UnityPerMaterial)
     float _OutlineEnabled;
     float4 _OutlineColor;
     float4 _OutlineColorMap_ST;
+    float4 _OutlineCoverageMap_ST;
+    float _UseOutlineCoverageMap;
+    float _OutlineCutoff;
     float _OutlineWidth;
     float _OutlineWidthMode;
     float _OutlineFixWidth;
@@ -145,6 +148,7 @@ TEXTURE2D(_MetallicGlossMap); SAMPLER(sampler_MetallicGlossMap);
 TEXTURE2D(_ReflectanceTex); SAMPLER(sampler_ReflectanceTex);
 TEXTURE2D(_SmoothnessTex); SAMPLER(sampler_SmoothnessTex);
 TEXTURE2D(_AOMap); SAMPLER(sampler_AOMap);
+TEXTURE2D(_RealtimeAOMask); SAMPLER(sampler_RealtimeAOMask);
 TEXTURE2D(_ShadowRamp); SAMPLER(sampler_ShadowRamp);
 TEXTURE2D(_MatCapMap); SAMPLER(sampler_MatCapMap);
 TEXTURE2D(_EmissionMap); SAMPLER(sampler_EmissionMap);
@@ -154,6 +158,7 @@ TEXTURE2D(_HoTesionCompressionBaseColor); SAMPLER(sampler_HoTesionCompressionBas
 TEXTURE2D(_HoTesionCompressionNormal); SAMPLER(sampler_HoTesionCompressionNormal);
 TEXTURE2D(_OutlineMask); SAMPLER(sampler_OutlineMask);
 TEXTURE2D(_OutlineColorMap); SAMPLER(sampler_OutlineColorMap);
+TEXTURE2D(_OutlineCoverageMap); SAMPLER(sampler_OutlineCoverageMap);
 TEXTURE2D(_OutlineWidthMask); SAMPLER(sampler_OutlineWidthMask);
 TEXTURE2D(_OutlineZBiasMask); SAMPLER(sampler_OutlineZBiasMask);
 TEXTURE2D(_HoSemanticMask); SAMPLER(sampler_HoSemanticMask);

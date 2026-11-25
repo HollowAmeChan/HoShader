@@ -43,6 +43,13 @@ class PreviewPlanBoundaries(unittest.TestCase):
         native = plan([m], [], resolve_reference_owners=True, retain_mixed_model_anchors=True)
         self.assertTrue(native["resolveReferenceOwners"])
         self.assertTrue(native["retainMixedModelAnchors"])
+        self.assertFalse(native["createModelWrappers"])
+        with self.assertRaises(ValueError):
+            plan([m], [], create_model_wrappers=True)
+        with self.assertRaises(ValueError):
+            plan([m], [], resolve_reference_owners=True, create_model_wrappers=True)
+        wrappers = plan([m], [], resolve_reference_owners=True, retain_mixed_model_anchors=True, create_model_wrappers=True)
+        self.assertTrue(wrappers["createModelWrappers"])
 
     def test_shared_head_preserves_skin_guid_and_reuses_one_eye_fork(self):
         m = material("e5eebdfd8bd023d41b37d771d4580311", "head", "Skin_URP")

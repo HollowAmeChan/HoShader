@@ -47,6 +47,9 @@ Shader "HoShader/Hair URP"
         [NoScaleOffset] _HoSemanticMask("Semantic Mask (R)", 2D) = "white" {}
         _OutlineColor("Outline Color", Color) = (0.13, 0.12, 0.15, 1)
         _OutlineColorMap("Outline Color Map (RGB)", 2D) = "white" {}
+        _OutlineCoverageMap("Outline Coverage Map (R)", 2D) = "white" {}
+        _OutlineCutoff("Outline Alpha Cutoff", Range(0,1)) = 0.001
+        [HideInInspector] _UseOutlineCoverageMap("Outline Coverage Assigned", Float) = 0
         [Enum(Pixels,0,Object,1)] _OutlineWidthMode("Outline Width Space", Float) = 0
         _OutlineWidth("Outline Width", Float) = 0
         _OutlineFixWidth("Outline Near Distance Compensation", Range(0,1)) = 0
@@ -181,7 +184,8 @@ Shader "HoShader/Hair URP"
                 ZFail [_OutlineStencilZFail]
             }
             Cull Front
-            ZWrite On
+            ZWrite [_DepthWrite]
+            Blend One OneMinusSrcAlpha
             ZTest LEqual
 
             HLSLPROGRAM

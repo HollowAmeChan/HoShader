@@ -144,6 +144,9 @@ namespace HoShader.ClothURP.Editor
             if (name == "_OutlineFixWidth" || name == "_OutlineWidthMask" || name == "_OutlineZBias" || name == "_OutlineZBiasMask") return objectWidth;
             if (name == "_OutlineDepthBias" || name == "_OutlineMask" || name == "_OutlineMaskStrength") return Property("_OutlineWidthMode").hasMixedValue || !objectWidth;
             if (name == "_Cutoff") return Property("_SurfaceMode").hasMixedValue || Property("_SurfaceMode").floatValue > .5f;
+            if (name == "_OutlineCoverageMap") return Property("_SurfaceMode").hasMixedValue || Property("_SurfaceMode").floatValue > .5f;
+            if (name == "_OutlineCutoff") return Property("_SurfaceMode").hasMixedValue || Property("_SurfaceMode").floatValue > 1.5f
+                || Property("_SurfaceMode").floatValue > .5f && (Property("_OutlineCoverageMap").hasMixedValue || Property("_OutlineCoverageMap").textureValue != null);
             if (name == "_AlphaMask" || name == "_AlphaMaskScale" || name == "_AlphaMaskValue") return !IsOff("_AlphaMaskMode");
             if (name == "_TransparentHoCoverage" || name == "_UseHoOIT") return Property("_SurfaceMode").hasMixedValue || Property("_SurfaceMode").floatValue > 1.5f;
             return true;
@@ -260,6 +263,9 @@ namespace HoShader.ClothURP.Editor
                 case "_OutlineWidthMask": case "_OutlineZBiasMask": return Text("线性 R；使用主色的 UV0 平铺和偏移，固定线性重复采样。", "Linear R; uses Base Map transformed UV0 and linear-repeat sampling.");
                 case "_OutlineVertexR2Width": return Text("RGBA：RGB 为切线空间方向，A 为宽度；GD 不可用时回退网格法线和完整宽度。", "RGBA uses tangent-space RGB direction and A width. Unavailable GeometryData falls back to mesh normal and full width.");
                 case "_OutlineDeleteMesh": return Text("裁掉插值宽度为零的描边片元；不生成无效顶点。", "Discards zero interpolated-width outline fragments without generating invalid vertices.");
+                case "_OutlineCoverageMap": return Text("线性 R，独立 UV0 平铺与偏移。绑定后替代表面覆盖，仍乘描边颜色 A；未绑定时使用表面覆盖。", "Linear R with its own UV0 transform. Replaces surface coverage when assigned, then multiplies Outline Color alpha; otherwise uses surface coverage.");
+                case "_OutlineCutoff": return Text("透明壳至少裁掉低于 0.001 的覆盖；绑定独立覆盖图时也用于裁切壳。", "Transparent shells use a minimum 0.001 cutoff; also controls cutout shells with an assigned coverage map.");
+                case "_RealtimeAOMask": return Text("线性 R；使用主色变换后的 UV0，只调制实时 AO 权重。", "Linear R at Base Map transformed UV0; affects realtime AO weight only.");
                 case "_TransparentHoCoverage": return Text("发布透明前层几何与身份，不代表光学不透明度。", "Publishes front-layer geometry and identity, not optical opacity.");
                 default: return string.Empty;
             }
@@ -279,6 +285,7 @@ namespace HoShader.ClothURP.Editor
             float Flag(string name) => HasTexture(material, name) ? 1f : 0f;
             SetVector(material, "_PBRMapFlags", new Vector4(Flag("_PBRMap"), Flag("_MetallicGlossMap"), Flag("_ReflectanceTex"), Flag("_SmoothnessTex")));
             SetVector(material, "_HoTesionMaps", new Vector4(Flag("_HoTesionStretchBaseColor"), Flag("_HoTesionCompressionBaseColor"), Flag("_HoTesionStretchNormal"), Flag("_HoTesionCompressionNormal")));
+            SetFloat(material, "_UseOutlineCoverageMap", Flag("_OutlineCoverageMap"));
             bool cutout = material.GetFloat("_SurfaceMode") > .5f && material.GetFloat("_SurfaceMode") < 1.5f;
             bool transparent = material.GetFloat("_SurfaceMode") >= 1.5f;
             Keyword(material, "_ALPHATEST_ON", cutout);
@@ -305,9 +312,9 @@ namespace HoShader.ClothURP.Editor
             Pass(material, "HoSurfaceBuffer", !transparent);
             Pass(material, "HoSurfaceSemantic", !transparent);
             Pass(material, "HoSurfaceCorrelatedV1", !transparent);
-            bool outline = !transparent && material.GetFloat("_OutlineEnabled") > .5f;
+            bool outline = material.GetFloat("_OutlineEnabled") > .5f;
             Pass(material, "SRPDefaultUnlit", outline);
-            Pass(material, "HoGeometryBufferOutlineNormalDepth", outline);
+            Pass(material, "HoGeometryBufferOutlineNormalDepth", outline && (!transparent || material.GetFloat("_TransparentHoCoverage") > .5f));
             SetFloat(material, "_ClothMaterialVersion", 1f);
         }
 

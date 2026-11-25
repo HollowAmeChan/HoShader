@@ -5,6 +5,9 @@
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 #include "SkinHoLighting.hlsl"
 
+TEXTURE2D_X(_HoAOTexture);
+float _HoAOAvailable;
+
 EyeVaryings EyeForwardVertex(EyeAttributes input)
 {
     EyeVaryings output = EyeVertex(input);
@@ -48,7 +51,7 @@ half3 EyeShade(EyeVaryings input, half facing)
     half alpha = 1.0h;
     BRDFData brdf;
     InitializeBRDFDataDirect(albedo, albedo * 0.96h, half3(0.04h, 0.04h, 0.04h),
-        0.04h, 0.96h, _Smoothness, alpha, brdf);
+        0.04h, 0.96h, EyeSmoothness(input.rawUV), alpha, brdf);
 
     float4 shadowCoord = 0.0;
 #if defined(_MAIN_LIGHT_SHADOWS_SCREEN) && !defined(_SURFACE_TYPE_TRANSPARENT)
@@ -97,6 +100,18 @@ half3 EyeShade(EyeVaryings input, half facing)
 #elif defined(_ADDITIONAL_LIGHTS_VERTEX)
     direct += input.vertexLights * brdf.diffuse;
 #endif
+
+    // Ho screen-space visibility affects this native indirect response only.
+    // Missing HoAO is neutral even with non-default remap controls.
+    UNITY_BRANCH if (_HoAOAvailable > 0.5)
+    {
+        float visibility = SAMPLE_TEXTURE2D_X(_HoAOTexture, sampler_LinearClamp,
+            UnityStereoTransformScreenSpaceTex(screenUV)).r;
+        float contrast = _RealtimeAOContrast > 0.0 ? _RealtimeAOContrast : 1.0;
+        visibility = saturate((visibility - 0.5) * contrast + 0.5 - _RealtimeAOLevel);
+        float weight = saturate(_RealtimeAOStrength) * SAMPLE_TEXTURE2D(_RealtimeAOMask, sampler_RealtimeAOMask, input.uv).r;
+        ao = min(ao, lerp(1.0, visibility, weight));
+    }
 
     half3 environment = max(SampleSH(normalWS), 0.0h) * brdf.diffuse * _EnvironmentDiffuse;
     UNITY_BRANCH if (_EnvironmentReflection > 0.0h)

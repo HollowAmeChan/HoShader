@@ -276,12 +276,15 @@ namespace HoShader.HairURP.Editor
             if (!DrawPanelHeader("outline", Text("描边", "Outline"), RenderingAccent))
                 return;
 
-            using var modeDisabled = new EditorGUI.DisabledScope(!AnySelected(surface, material => !IsTransparent(material)));
             DrawEnum(editor, FindProperty("_OutlineWidthMode", properties), HairShaderLanguage.OutlineSpaceOptions(_english));
             DrawProperty(editor, properties, "_OutlineWidth");
             using var widthDisabled = new EditorGUI.DisabledScope(!AnySelected(surface, HasOutline));
             DrawProperty(editor, properties, "_OutlineColor");
             DrawTextureInput(editor, FindProperty("_OutlineColorMap", properties));
+            if (AnySelected(surface, material => MaterialSurfaceMode(material) != SurfaceMode.Opaque))
+                DrawTextureInput(editor, FindProperty("_OutlineCoverageMap", properties));
+            if (AnySelected(surface, material => IsTransparent(material) || MaterialSurfaceMode(material) == SurfaceMode.Cutout && material.GetTexture("_OutlineCoverageMap") != null))
+                DrawProperty(editor, properties, "_OutlineCutoff");
             DrawProperty(editor, properties, "_OutlineBaseColorWeight");
             DrawProperty(editor, properties, "_OutlineUseSmoothNormals");
             MaterialProperty widthMode = FindProperty("_OutlineWidthMode", properties);
@@ -497,7 +500,7 @@ namespace HoShader.HairURP.Editor
                 && (material.GetFloat(TransparentShadowsProperty) > 0.5f
                     || material.GetFloat(TransparentHoCoverageProperty) > 0.5f));
 
-        private static bool HasOutline(Material material) => !IsTransparent(material) && material.GetFloat("_OutlineWidth") > 0f;
+        private static bool HasOutline(Material material) => material.GetFloat("_OutlineWidth") > 0f;
 
         private static bool HasAoSource(Material material) => material.GetFloat(AoSourceProperty) >= 0.5f;
 
@@ -565,6 +568,11 @@ namespace HoShader.HairURP.Editor
             SetFloatIfChanged(material, "_SrcBlend", (float)(transparent ? BlendMode.SrcAlpha : BlendMode.One));
             SetFloatIfChanged(material, "_DstBlend", (float)(transparent ? BlendMode.OneMinusSrcAlpha : BlendMode.Zero));
             SetFloatIfChanged(material, "_DepthWrite", transparent ? 0 : 1);
+            SetFloatIfChanged(material, "_UseOutlineCoverageMap", material.GetTexture("_OutlineCoverageMap") != null ? 1 : 0);
+            // Width is evaluated in the vertex shader, including runtime width
+            // animation from zero. It must not become a baked pass-disable state.
+            SetPassIfChanged(material, "SRPDefaultUnlit", true);
+            SetPassIfChanged(material, "HoGeometryBufferOutlineNormalDepth", !transparent || material.GetFloat(TransparentHoCoverageProperty) > .5f);
             SetPassIfChanged(material, "ShadowCaster", !transparent || material.GetFloat(TransparentShadowsProperty) > 0.5f);
             SetPassIfChanged(material, "HoOIT", transparent && material.GetFloat(UseHoOitProperty) > 0.5f);
 

@@ -247,9 +247,11 @@ class ContainerStamps:
 def build_plan(inventory, native, role_review, *, project_root, batch_id,
                inventory_path, inventory_sha, native_path, native_sha,
                include_guids=None, stamp_container=None,
-               resolve_reference_owners=False, retain_mixed_model_anchors=False):
+               resolve_reference_owners=False, retain_mixed_model_anchors=False, create_model_wrappers=False):
     if retain_mixed_model_anchors and not resolve_reference_owners:
         raise ValueError("Model anchor policy requires explicit native reference-owner resolution.")
+    if create_model_wrappers and not (resolve_reference_owners and retain_mixed_model_anchors):
+        raise ValueError("Model wrappers require explicit reference owners and retained model anchors.")
     materials = inventory["materials"]
     if any(not m["path"].startswith("Assets/") or m.get("fileID") != 2100000 for m in materials):
         raise ValueError("Only external Assets .mat rows with local ID 2100000 are supported.")
@@ -288,6 +290,7 @@ def build_plan(inventory, native, role_review, *, project_root, batch_id,
     plan = dict(schemaVersion=1, projectRoot=str(project_root), batchId=batch_id,
                 resolveReferenceOwners=resolve_reference_owners,
                 retainMixedModelAnchors=retain_mixed_model_anchors,
+                createModelWrappers=create_model_wrappers,
                 sourceInventoryPath=str(inventory_path), sourceInventorySha256=inventory_sha,
                 nativeAuditPath=str(native_path), nativeAuditSha256=native_sha,
                 globalRetirementNotes=[
@@ -360,9 +363,12 @@ def main(argv=None):
                         help="Require Unity native authoring-owner resolution before apply.")
     parser.add_argument("--retain-mixed-model-anchors", action="store_true",
                         help="Explicitly keep mixed imported-model defaults on the original-GUID family; native report lists unsatisfied subdivisions/wrappers.")
+    parser.add_argument("--create-model-wrappers", action="store_true", help="Prepare explicit specialized prefab variants for all mixed-model subdivisions; requires both owner flags.")
     args = parser.parse_args(argv)
     if args.retain_mixed_model_anchors and not args.resolve_reference_owners:
         parser.error("--retain-mixed-model-anchors requires --resolve-reference-owners.")
+    if args.create_model_wrappers and not (args.resolve_reference_owners and args.retain_mixed_model_anchors):
+        parser.error("--create-model-wrappers requires both reference-owner flags.")
     inventory, native, roles = map(read_json, (args.inventory, args.native_audit, args.role_review))
     inventory_sha, native_sha = sha256(args.inventory), sha256(args.native_audit)
     if native.get("errors"):
@@ -391,7 +397,8 @@ def main(argv=None):
                       native_path=args.native_audit.resolve().as_posix(), native_sha=native_sha,
                       include_guids=included, stamp_container=stamps,
                       resolve_reference_owners=args.resolve_reference_owners,
-                      retain_mixed_model_anchors=args.retain_mixed_model_anchors)
+                      retain_mixed_model_anchors=args.retain_mixed_model_anchors,
+                      create_model_wrappers=args.create_model_wrappers)
     plan["roleReviewPath"] = args.role_review.resolve().as_posix()
     plan["roleReviewSha256"] = sha256(args.role_review)
     plan["plannerPath"] = Path(__file__).resolve().as_posix()

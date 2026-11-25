@@ -136,6 +136,21 @@
         "Skin": 2
       },
       "ownership": "local implementations; property semantics are shared by contract only"
+    },
+    "hoRealtimeAO": {
+      "mask": "_RealtimeAOMask: linear R at BaseMap UV, white participates",
+      "families": [
+        "Cloth",
+        "Skin",
+        "Eye"
+      ],
+      "scope": "only Ho realtime AO; does not redefine baked/RT AO or pipeline SSAO",
+      "contrastLevelFamilies": [
+        "Skin",
+        "Eye"
+      ],
+      "unavailable": "neutral before remap",
+      "ownership": "local implementations, no shared material assembly"
     }
   },
   "hoLightModes": [

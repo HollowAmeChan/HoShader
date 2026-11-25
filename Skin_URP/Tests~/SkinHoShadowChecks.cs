@@ -156,6 +156,35 @@ public static class SkinHoShadowChecks
 
         Shader.SetGlobalFloat("_HoAOAvailable", 1f);
         RequireSame(fixture.Draw("Ho AO matched ambient"), indirect * 0.25f, "Ho AO attenuates indirect light.");
+        fixture.Material.SetTexture("_RealtimeAOMask", fixture.CreateScalarTexture(0f));
+        RequireSame(fixture.Draw("Ho AO black mask"), indirect, "A black realtime mask excludes Ho AO.");
+        fixture.Material.SetTexture("_RealtimeAOMask", fixture.CreateScalarTexture(0.5f));
+        fixture.Material.SetFloat("_RealtimeAOStrength", 0.5f);
+        RequireSame(fixture.Draw("Ho AO weighted mask"), indirect * 0.8125f, "Mask and strength multiply the realtime influence once.");
+        fixture.Material.SetFloat("_RealtimeAOStrength", 0f);
+        fixture.Material.SetFloat("_RealtimeAOLevel", 1f);
+        RequireSame(fixture.Draw("Ho AO disabled before remap"), indirect, "Zero strength is neutral even with a nonzero level.");
+        fixture.Material.SetFloat("_RealtimeAOStrength", 1f);
+        fixture.Material.SetTexture("_RealtimeAOMask", null);
+        fixture.Material.SetFloat("_RealtimeAOLevel", 0f);
+        fixture.Material.SetFloat("_RealtimeAOContrast", 2f);
+        RequireSame(fixture.Draw("Ho AO center contrast"), 0f, "Realtime contrast is a gain about 0.5, not a power.");
+        fixture.Material.SetFloat("_RealtimeAOContrast", 0f);
+        fixture.Material.SetFloat("_RealtimeAOLevel", -0.1f);
+        RequireSame(fixture.Draw("Ho AO identity contrast fallback"), indirect * 0.35f, "Nonpositive contrast is identity and negative level reduces occlusion.");
+        Shader.SetGlobalFloat("_HoAOAvailable", 0f);
+        fixture.Material.SetFloat("_RealtimeAOLevel", 1f);
+        RequireSame(fixture.Draw("Ho AO unavailable with remap"), indirect, "Unavailable Ho AO is neutral before remapping.");
+        fixture.Material.SetFloat("_RealtimeAOContrast", 1f);fixture.Material.SetFloat("_RealtimeAOLevel", 0f);
+        Shader.SetGlobalFloat("_HoAOAvailable", 1f);
+        fixture.Material.SetTexture("_RealtimeAOMask", fixture.CreateSplitMask());
+        fixture.Material.SetTextureScale("_BaseMap", Vector2.zero);
+        fixture.Material.SetTextureOffset("_BaseMap", new Vector2(0.25f, 0f));
+        RequireSame(fixture.Draw("Ho AO base UV black region"), indirect, "Realtime mask follows BaseMap transformed UV.");
+        fixture.Material.SetTextureOffset("_BaseMap", new Vector2(0.75f, 0f));
+        RequireSame(fixture.Draw("Ho AO base UV white region"), indirect * 0.25f, "BaseMap offset selects the other realtime mask region.");
+        fixture.Material.SetTextureScale("_BaseMap", Vector2.one);fixture.Material.SetTextureOffset("_BaseMap", Vector2.zero);
+        fixture.Material.SetTexture("_RealtimeAOMask", null);
         fixture.Material.SetTexture("_OcclusionMap", fixture.CreateScalarTexture(0.5f));
         RequireSame(fixture.Draw("Ho AO with authored AO"), indirect * 0.25f, "The two AO sources combine by minimum.");
         Shader.SetGlobalFloat("_HoAOAvailable", 0f);
@@ -356,6 +385,13 @@ public static class SkinHoShadowChecks
             texture.SetPixelData(depth, 0);
             texture.Apply(false);
             return texture;
+        }
+
+        public Texture2D CreateSplitMask()
+        {
+            var texture = Own(new Texture2D(2, 1, TextureFormat.RGBAFloat, false, true));
+            texture.filterMode = FilterMode.Point;texture.wrapMode = TextureWrapMode.Clamp;
+            texture.SetPixels(new[] {Color.black, Color.white});texture.Apply(false);return texture;
         }
 
         public float Draw(string name)

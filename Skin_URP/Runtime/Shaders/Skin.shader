@@ -12,6 +12,10 @@ Shader "HoShader/Skin URP"
         [Enum(Texture R,0,Base Map Alpha,1)] _OcclusionSource("AO Source", Float) = 0
         [NoScaleOffset] _OcclusionMap("Ambient Occlusion (R)", 2D) = "white" {}
         _OcclusionStrength("AO Strength", Range(0, 1)) = 1
+        _RealtimeAOStrength("Ho Realtime AO Strength", Range(0,1)) = 1
+        [NoScaleOffset] _RealtimeAOMask("Ho Realtime AO Mask (R)", 2D) = "white" {}
+        _RealtimeAOContrast("Ho Realtime AO Contrast", Range(0,4)) = 1
+        _RealtimeAOLevel("Ho Realtime AO Level", Range(-1,1)) = 0
         [NoScaleOffset] _RampMap("Shadow Ramp (RGBA)", 2D) = "white" {}
         [HideInInspector] _UseRamp("Use Assigned Ramp", Float) = 0
         _ShadowTint("Shadow Tint", Color) = (0.78, 0.67, 0.64, 1)

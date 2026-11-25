@@ -211,6 +211,18 @@ namespace HoShader.SkinStylizedURP.Editor
                             "AO Map uses linear data. Disable sRGB on the texture."), MessageType.Warning);
                 }
                 DrawProperty(editor, properties, "_OcclusionStrength", "AO 强度", "AO Strength");
+                MaterialProperty realtimeStrength = FindProperty("_RealtimeAOStrength", properties);
+                editor.ShaderProperty(realtimeStrength, Label("Ho 实时 AO 强度", "Ho Realtime AO Strength"));
+                using (new EditorGUI.DisabledScope(!realtimeStrength.hasMixedValue && realtimeStrength.floatValue <= 0f))
+                {
+                    var realtime = ApplicableProperties(realtimeStrength, properties, material => material.GetFloat("_RealtimeAOStrength") > 0f);
+                    DrawTextureRow(editor, Label("Ho 实时 AO 遮罩（R）", "Ho Realtime AO Mask (R)",
+                        "使用主色 UV。白色参与，黑色不参与；不改变烘焙 AO 或管线 SSAO。",
+                        "Uses base UV. White participates and black excludes; baked AO and pipeline SSAO are independent."),
+                        FindProperty("_RealtimeAOMask", realtime), null, false);
+                    DrawProperty(editor, realtime, "_RealtimeAOContrast", "Ho 实时 AO 对比度", "Ho Realtime AO Contrast");
+                    DrawProperty(editor, realtime, "_RealtimeAOLevel", "Ho 实时 AO 等级", "Ho Realtime AO Level");
+                }
             }
         }
 

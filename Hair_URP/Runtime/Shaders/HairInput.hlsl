@@ -50,6 +50,9 @@ CBUFFER_START(UnityPerMaterial)
     half _HoSemanticWeight;
     half4 _OutlineColor;
     float4 _OutlineColorMap_ST;
+    float4 _OutlineCoverageMap_ST;
+    float _UseOutlineCoverageMap;
+    float _OutlineCutoff;
     float _OutlineWidth;
     float _OutlineWidthMode;
     float _OutlineFixWidth;

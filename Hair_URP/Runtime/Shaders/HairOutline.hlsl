@@ -5,6 +5,7 @@
 
 TEXTURE2D(_OutlineMask); SAMPLER(sampler_OutlineMask);
 TEXTURE2D(_OutlineColorMap); SAMPLER(sampler_OutlineColorMap);
+TEXTURE2D(_OutlineCoverageMap); SAMPLER(sampler_OutlineCoverageMap);
 TEXTURE2D(_OutlineWidthMask); SAMPLER(sampler_OutlineWidthMask);
 TEXTURE2D(_OutlineZBiasMask); SAMPLER(sampler_OutlineZBiasMask);
 TEXTURE2D(_HoSemanticMask); SAMPLER(sampler_HoSemanticMask);
@@ -112,7 +113,7 @@ HairOutlineVaryings HairOutlineVertex(HairOutlineAttributes input)
     UNITY_SETUP_INSTANCE_ID(input);
     UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
 
-    if (_OutlineWidth <= 0.0 || HairIsTransparent())
+    if (_OutlineWidth <= 0.0)
     {
         output.positionCS = float4(0.0, 0.0, 2.0, 1.0);
         return output;
@@ -186,16 +187,35 @@ HairOutlineVaryings HairOutlineVertex(HairOutlineAttributes input)
     return output;
 }
 
+// Assigned shell coverage is independent of BaseMap UV/alpha/Opacity.
+float HairOutlineCoverage(float2 uv)
+{
+    float coverage = _UseOutlineCoverageMap > 0.5
+        ? SAMPLE_TEXTURE2D(_OutlineCoverageMap, sampler_OutlineCoverageMap, TRANSFORM_TEX(uv, _OutlineCoverageMap)).r
+        : (HairIsTransparent() ? HairOpacity(SampleHairBase(uv).a) : SampleHairBase(uv).a);
+    return saturate(coverage * saturate(_OutlineColor.a));
+}
+
+void HairClipOutlineCoverage(float alpha)
+{
+    if (HairIsTransparent()) clip(alpha - max(_OutlineCutoff, 0.001));
+#if defined(_ALPHATEST_ON)
+    else clip(alpha - (_UseOutlineCoverageMap > 0.5 ? _OutlineCutoff : _Cutoff));
+#endif
+}
+
 half4 HairOutlineFragment(HairOutlineVaryings input) : SV_Target
 {
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
     if (_OutlineDeleteMesh > 0.5) clip(abs(input.outlineWidth) - 1e-6);
 
     half4 baseSample = SampleHairBase(input.uv);
-    ClipHairAlpha(baseSample.a);
+    float coverage = HairOutlineCoverage(input.uv);
+    HairClipOutlineCoverage(coverage);
     half3 tint = lerp(1.0h, baseSample.rgb * _BaseColor.rgb, saturate(_OutlineBaseColorWeight));
     half3 colorMap = SAMPLE_TEXTURE2D(_OutlineColorMap, sampler_OutlineColorMap, TRANSFORM_TEX(input.uv, _OutlineColorMap)).rgb;
-    return half4(_OutlineColor.rgb * colorMap * tint, 1.0h);
+    half alpha = HairIsTransparent() ? coverage : 1.0h;
+    return half4(_OutlineColor.rgb * colorMap * tint * alpha, alpha);
 }
 
 struct HairOutlineGeometryOutput
@@ -208,9 +228,8 @@ HairOutlineGeometryOutput HairOutlineGeometryBufferFragment(HairOutlineVaryings 
 {
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
     if (_OutlineDeleteMesh > 0.5) clip(abs(input.outlineWidth) - 1e-6);
-#if defined(_ALPHATEST_ON)
-    ClipHairAlpha(SampleHairBase(input.uv).a);
-#endif
+    if (HairIsTransparent()) clip(_TransparentHoCoverage - 0.5);
+    HairClipOutlineCoverage(HairOutlineCoverage(input.uv));
 
     float3 normalWS = SafeNormalize(input.normalWS);
     float2 owner = float2(input.owner >> 8u, input.owner & 0xFFu) / 255.0;

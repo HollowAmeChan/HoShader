@@ -339,6 +339,21 @@
         "HO_OUTLINE_NORMAL_DEPTH"
       ],
       "migration": "Copy the seven active base stencil values exactly. Legacy OutlineStencil is independent and all current Skin/Eye candidates use its neutral defaults; do not inherit base stencil on outlines. Actual Hiro face42 Replace, eyebrow42 Invert and Alue face51 Replace are retained. Source lts_o.shader Forward436/Depth604/Normals646/Object688/Surface737/Semantic780/Correlated824/Geometry870/Capture916 use base stencil; Shadow575/Meta1009 have none and Outline505/HoOutline1036 use OutlineStencil."
+    },
+    "hoRealtimeAO": {
+      "strength": "_RealtimeAOStrength",
+      "mask": "_RealtimeAOMask",
+      "maskData": "linear R at BaseMap transformed UV0, no own ST",
+      "contrast": "_RealtimeAOContrast",
+      "level": "_RealtimeAOLevel",
+      "defaults": {
+        "strength": 1,
+        "mask": "white",
+        "contrast": 1,
+        "level": 0
+      },
+      "formula": "contrast<=0 uses 1; remapped=sat((HoAO-.5)*contrast+.5-level); visibility=min(bakedAO,lerp(1,remapped,sat(strength)*maskR))",
+      "scope": "Ho screen-space AO only; unavailable is neutral before remap; independent of baked AO/SSAO and numeric HoSurface/RT AO"
     }
   },
   "passes": [
@@ -684,6 +699,32 @@
           "ShadowCaster"
         ],
         "migration": "Copy the seven active base stencil values exactly. Legacy OutlineStencil is independent and all current Skin/Eye candidates use its neutral defaults; do not inherit base stencil on outlines. Actual Hiro face42 Replace, eyebrow42 Invert and Alue face51 Replace are retained. Source lts_o.shader Forward436/Depth604/Normals646/Object688/Surface737/Semantic780/Correlated824/Geometry870/Capture916 use base stencil; Shadow575/Meta1009 have none and Outline505/HoOutline1036 use OutlineStencil."
+      },
+      "hoRealtimeAO": {
+        "strength": "_RealtimeAOStrength",
+        "mask": "_RealtimeAOMask",
+        "maskData": "linear R at BaseMap transformed UV0, no own ST",
+        "contrast": "_RealtimeAOContrast",
+        "level": "_RealtimeAOLevel",
+        "defaults": {
+          "strength": 1,
+          "mask": "white",
+          "contrast": 1,
+          "level": 0
+        },
+        "formula": "contrast<=0 uses 1; remapped=sat((HoAO-.5)*contrast+.5-level); visibility=min(bakedAO,lerp(1,remapped,sat(strength)*maskR))",
+        "scope": "Ho screen-space AO only; unavailable is neutral before remap; independent of baked AO/SSAO and numeric HoSurface/RT AO"
+      },
+      "smoothnessMap": {
+        "map": "_SmoothnessMap",
+        "channel": "R",
+        "uv": "raw UV0 transformed by own ST",
+        "multiplier": "_SmoothnessMapScale",
+        "defaultMultiplier": 1,
+        "assigned": "_UseSmoothnessMap derived by public SyncMaterial",
+        "withMap": "saturate(mapR*multiplier)",
+        "withoutMap": "saturate(_Smoothness), original default .65",
+        "scope": "Forward/Capture/HoSurface/RT use the same scalar definition"
       }
     },
     "passes": [

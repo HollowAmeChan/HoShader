@@ -136,9 +136,16 @@ half4 SkinForwardFragment(SkinVaryings input, FRONT_FACE_TYPE face : FRONT_FACE_
     ao = min(ao, screenAO.indirectAmbientOcclusion);
     direct *= screenAO.directAmbientOcclusion;
 #endif
-    UNITY_BRANCH if (_HoAOAvailable > 0.5)
-        ao = min(ao, SAMPLE_TEXTURE2D_X(_HoAOTexture, sampler_LinearClamp,
-            UnityStereoTransformScreenSpaceTex(screenUV)).r);
+    UNITY_BRANCH if (_HoAOAvailable > 0.5 && _RealtimeAOStrength > 0.0)
+    {
+        half realtime = SAMPLE_TEXTURE2D_X(_HoAOTexture, sampler_LinearClamp,
+            UnityStereoTransformScreenSpaceTex(screenUV)).r;
+        half contrast = _RealtimeAOContrast > 0.0 ? _RealtimeAOContrast : 1.0;
+        realtime = saturate((realtime - 0.5h) * contrast + 0.5h - _RealtimeAOLevel);
+        half weight = saturate(_RealtimeAOStrength) * SAMPLE_TEXTURE2D(_RealtimeAOMask,
+            sampler_RealtimeAOMask, TRANSFORM_TEX(input.uv, _BaseMap)).r;
+        ao = min(ao, lerp(1.0h, realtime, saturate(weight)));
+    }
 
     half3 indirect = max(SampleSH(diffuseNormalWS), 0.0h) * brdf.diffuse * _EnvironmentDiffuseStrength;
     UNITY_BRANCH if (surface.reflectance > 0.0h && _EnvironmentReflectionStrength > 0.0)

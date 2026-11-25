@@ -264,6 +264,15 @@
       "derived": false
     },
     {
+      "property": "_RealtimeAOMask",
+      "group": "ao",
+      "chinese": "实时 AO 遮罩（R）",
+      "english": "Realtime AO Mask (R)",
+      "type": "2D",
+      "default": "\"white\" {}",
+      "derived": false
+    },
+    {
       "property": "_UseAODarkening",
       "group": "ao",
       "chinese": "AO 暗化",
@@ -858,6 +867,33 @@
       "derived": false
     },
     {
+      "property": "_OutlineCoverageMap",
+      "group": "outline",
+      "chinese": "描边覆盖贴图（R）",
+      "english": "Outline Coverage Map (R)",
+      "type": "2D",
+      "default": "\"white\" {}",
+      "derived": false
+    },
+    {
+      "property": "_OutlineCutoff",
+      "group": "outline",
+      "chinese": "描边裁切阈值",
+      "english": "Outline Alpha Cutoff",
+      "type": "Range",
+      "default": "0.001",
+      "derived": false
+    },
+    {
+      "property": "_UseOutlineCoverageMap",
+      "group": "hidden",
+      "chinese": "描边覆盖绑定状态",
+      "english": "Outline Coverage Assigned",
+      "type": "Float",
+      "default": "0",
+      "derived": true
+    },
+    {
       "property": "_OutlineWidth",
       "group": "outline",
       "chinese": "描边宽度",
@@ -1290,6 +1326,24 @@
         "default": "white",
         "response": "unlit ColorMap RGB * OutlineColor RGB * optional BaseColor influence",
         "migration": "Legacy outline lit/shadow response is replaced by this native unlit shell model; color texture is preserved separately from coverage."
+      },
+      "modes": [
+        "Opaque",
+        "Cutout",
+        "Transparent"
+      ],
+      "coverage": {
+        "property": "_OutlineCoverageMap",
+        "channel": "linear R",
+        "uv": "raw UV0 transformed by its own ST",
+        "assignedFlag": "_UseOutlineCoverageMap; derived from actual texture assignment",
+        "fallback": "existing family surface coverage",
+        "alpha": "saturate(coverage * OutlineColor.a); opaque shells output 1",
+        "cutoff": "Transparent max(OutlineCutoff,0.001); cutout uses OutlineCutoff when independently mapped, otherwise surface Cutoff",
+        "transparentOutput": "single-pass premultiplied RGB*alpha, alpha; One/OneMinusSrcAlpha",
+        "visibleDepthWrite": "Off for Transparent, On otherwise; derived from surface mode",
+        "hoFrontCoverage": "TransparentHoCoverage opt-in; same clipping and geometry; publishes validity=1, not optical alpha",
+        "migration": "Legacy alpha-squared visible blend and legacy transparent depth state are explicit native-model differences. Bake the complete legacy shell alpha to R and set target OutlineColor.a=1."
       }
     },
     "stencil": {
@@ -1323,7 +1377,13 @@
     },
     {
       "name": "Outline",
-      "lightMode": "SRPDefaultUnlit"
+      "lightMode": "SRPDefaultUnlit",
+      "modes": [
+        "Opaque",
+        "Cutout",
+        "Transparent"
+      ],
+      "transparentCondition": "enabled outline"
     },
     {
       "name": "ShadowCaster",
@@ -1359,7 +1419,13 @@
     },
     {
       "name": "HO_OUTLINE_NORMAL_DEPTH",
-      "lightMode": "HoGeometryBufferOutlineNormalDepth"
+      "lightMode": "HoGeometryBufferOutlineNormalDepth",
+      "modes": [
+        "Opaque",
+        "Cutout",
+        "Transparent"
+      ],
+      "transparentCondition": "enabled outline and TransparentHoCoverage"
     },
     {
       "name": "MotionVectors",

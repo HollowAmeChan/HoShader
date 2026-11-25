@@ -12,6 +12,8 @@
 
 阶段四 B1 已实现外部材质 Preview/Apply/Restore，并通过真实三材质克隆的跨进程应用／恢复；详见 [转换器结果](07-material-converter-results.md)。生产批次仍按实际 blocker 与继承所有者推进。
 
+阶段四 B2／B3a 已补齐真实消费者需要的最小输入与模型分流事务。全量 167 个旧源对应 173 个家族提案，隔离预览已无转换阻断；生产资产尚未替换。见 [批次与所有者](08-full-preview-owner-results.md) 与 [原生输入收口](09-native-migration-closure.md)。
+
 各阶段单独进入目标模式。阶段完成必须报告实际产物和验证范围，不把计划、静态检查或局部编译算成整套渲染通过。
 
 ## 文档
@@ -24,6 +26,8 @@
 - [跨包对齐结果与复测](05-contract-alignment-results.md)
 - [迁移前置结果与后续入口](06-migration-preflight-results.md)
 - [外部材质转换器结果](07-material-converter-results.md)
+- [批次与引用所有者](08-full-preview-owner-results.md)
+- [原生输入与共享模型收口](09-native-migration-closure.md)
 
 ## 基线事实
 

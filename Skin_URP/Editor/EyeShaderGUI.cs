@@ -37,7 +37,19 @@ namespace HoShader.SkinStylizedURP.Editor
             DrawSection("surfaceInputs", "表面输入", "Surface Inputs", true, () =>
             {
                 editor.TexturePropertySingleLine(Label("法线贴图", "Normal Map"), Property("_BumpMap"), Property("_BumpScale"));
-                Row("_Smoothness", "光滑度", "Smoothness");
+                var smoothnessMap=Property("_SmoothnessMap");
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    editor.TexturePropertySingleLine(Label("光滑度贴图（R）", "Smoothness Map (R)",
+                        "贴图 R 乘独立倍率；未指定贴图时使用标量光滑度。使用独立 UV0 缩放偏移。",
+                        "Map R times its multiplier; an unassigned map uses scalar smoothness. Uses its own UV0 tiling and offset."), smoothnessMap);
+                    DrawTextureTransformButton("smoothnessMapST");
+                }
+                if (SessionState.GetBool(StatePrefix + "smoothnessMapST", false))editor.TextureScaleOffsetProperty(smoothnessMap);
+                DrawApplicable(editor,properties,material=>material.GetTexture("_SmoothnessMap")==null,source=>
+                    editor.ShaderProperty(FindProperty("_Smoothness",source),Label("光滑度", "Smoothness")));
+                DrawApplicable(editor,properties,material=>material.GetTexture("_SmoothnessMap")!=null,source=>
+                    editor.ShaderProperty(FindProperty("_SmoothnessMapScale",source),Label("贴图倍率", "Map Multiplier")));
             });
             DrawSection("ao", "环境遮挡（AO）", "Ambient Occlusion (AO)", true, () =>
             {
@@ -45,6 +57,14 @@ namespace HoShader.SkinStylizedURP.Editor
                 DrawApplicable(editor, properties, material => material.GetFloat("_OcclusionSource") < 0.5f, source =>
                     editor.TexturePropertySingleLine(Label("AO 贴图（R）", "AO Map (R)"), FindProperty("_OcclusionMap", source)));
                 Row("_OcclusionStrength", "AO 强度", "AO Strength");
+                EditorGUILayout.Space(3);
+                EditorGUILayout.LabelField(Label("Ho 实时 AO", "Ho Realtime AO"),EditorStyles.boldLabel);
+                editor.TexturePropertySingleLine(Label("实时遮挡遮罩（R）", "Realtime AO Mask (R)",
+                    "线性 R 控制 Ho 实时遮挡权重，使用主色 UV；仅影响环境照明。HoAO 不可用时为中性。",
+                    "Linear R weights Ho realtime occlusion using BaseMap UV; affects environment lighting only. Neutral when HoAO is unavailable."),Property("_RealtimeAOMask"));
+                Row("_RealtimeAOStrength", "实时 AO 强度", "Realtime AO Strength");
+                Row("_RealtimeAOContrast", "实时 AO 对比度", "Realtime AO Contrast");
+                Row("_RealtimeAOLevel", "实时 AO 偏移", "Realtime AO Level");
             });
             DrawSection("lighting", "灯光与阴影", "Lighting & Shadows", true, () =>
             {
@@ -237,6 +257,7 @@ namespace HoShader.SkinStylizedURP.Editor
             if (material == null || material.shader == null || material.shader.name != ShaderName)
                 return;
 
+            SetFloat(material,"_UseSmoothnessMap",material.GetTexture("_SmoothnessMap")!=null?1f:0f);
             float mode = material.GetFloat("_SurfaceMode");
             bool transparent = mode >= 1.5f;
             bool cutout = IsCutout(mode);

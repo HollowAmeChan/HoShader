@@ -14,6 +14,10 @@ TEXTURE2D(_BumpMap);
 SAMPLER(sampler_BumpMap);
 TEXTURE2D(_OcclusionMap);
 SAMPLER(sampler_OcclusionMap);
+TEXTURE2D(_SmoothnessMap);
+SAMPLER(sampler_SmoothnessMap);
+TEXTURE2D(_RealtimeAOMask);
+SAMPLER(sampler_RealtimeAOMask);
 
 CBUFFER_START(UnityPerMaterial)
     float4 _BaseMap_ST;
@@ -29,8 +33,14 @@ CBUFFER_START(UnityPerMaterial)
     float _AlphaToMask;
     float _BumpScale;
     float _Smoothness;
+    float4 _SmoothnessMap_ST;
+    float _SmoothnessMapScale;
+    float _UseSmoothnessMap;
     float _OcclusionSource;
     float _OcclusionStrength;
+    float _RealtimeAOStrength;
+    float _RealtimeAOContrast;
+    float _RealtimeAOLevel;
     float _MainLightStrength;
     float _ReceiveShadows;
     float _EnvironmentDiffuse;
@@ -133,6 +143,13 @@ half3 EyeNormalWS(EyeVaryings input, half3 geometricNormalWS)
     half3 bitangentWS = cross(geometricNormalWS, tangentWS) * input.tangentWS.w;
     half3 normalTS = UnpackNormalScale(SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, input.uv), _BumpScale);
     return NormalizeNormalPerPixel(mul(normalTS, half3x3(tangentWS, bitangentWS, geometricNormalWS)));
+}
+
+float EyeSmoothness(float2 rawUV)
+{
+    return _UseSmoothnessMap > 0.5
+        ? saturate(_SmoothnessMapScale * SAMPLE_TEXTURE2D(_SmoothnessMap, sampler_SmoothnessMap, TRANSFORM_TEX(rawUV,_SmoothnessMap)).r)
+        : saturate(_Smoothness);
 }
 
 float3 EyeEmission(float2 rawUV,float3 albedo)

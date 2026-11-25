@@ -134,7 +134,8 @@ public static class ClothOutlineCompatibilityChecks
             Require(Sample()>0,"outline uses its independent reference outside written surface");
             material.SetFloat("_OutlineStencilRef",42); Require(Sample()==0,"outline tests same written stencil target");
             feature.DepthMaterial=null; material.SetFloat("_StencilComp",8); material.SetFloat("_OutlineStencilComp",8);
-            material.SetFloat("_SurfaceMode",2); Require(Sample()==0,"transparent hull remains explicitly unsupported");
+            material.SetFloat("_SurfaceMode",2); Require(Sample()==0,"transparent Ho outline remains opt-in");
+            Require(material.GetShaderPassEnabled("SRPDefaultUnlit"),"transparent visible outline remains enabled");
             Debug.Log("Cloth_OUTLINE_COMPATIBILITY_OK full="+full+" half="+half+" vertexHalf="+vertexHalf+" noProducer="+noProducer);
         }
         finally
