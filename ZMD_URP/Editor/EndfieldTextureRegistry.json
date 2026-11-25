@@ -583,8 +583,8 @@
       "colorSpace": "Linear",
       "channelsZh": "R 为覆盖权重。",
       "channelsEn": "R is the coverage weight.",
-      "samplingZh": "原 UV，线性 Repeat 和源 mip bias。",
-      "samplingEn": "Source UV, linear repeat and native mip bias.",
+      "samplingZh": "共享BaseMapST后的UV，显式LinearRepeat／SampleBias（捕获−1）；不读独立ClearCoatMask ST。",
+      "samplingEn": "Shared BaseMapST UV; explicit LinearRepeat SampleBias (captured -1), with no independent ClearCoatMask ST.",
       "status": "source-optional",
       "evidence": [
         "TechnicalAudit/01-SurfaceMaterials.md"
@@ -592,8 +592,8 @@
       "consumers": [
         "EndfieldLighting.hlsl"
       ],
-      "notesZh": "伊冯 Cloth03 干燥涂层，由原生角色光照路径消费。",
-      "notesEn": "Yvonne Cloth03 dry coat, consumed by the native character-lighting path.",
+      "notesZh": "伊冯Cloth03实际t16只读R、mask>.001激活，GBA不消费。512² BC7 Linear／10mip完整源与目标payload逐字节一致；捕获仅descriptor和顶层CRC佐证，没有原GPU完整mip字节。14render及只读重开14render确认真实输入贡献，不代表旧／新NDF最终HDR差、7月生产几何已对齐10月源或完整原帧。",
+      "notesEn": "Yvonne Cloth03 t16 reads R and activates at mask>.001; GBA is unused. Complete source/target512-square BC7 Linear10-mip payloads match byte-for-byte; capture evidence is limited to descriptors/top-mip CRC, not complete captured GPU mip bytes.14 loaded and14 read-only reopen renders qualify real input contribution, not old/new-NDF final HDR difference, July-production/October-source geometry alignment or full-frame parity.",
       "scaleOffset": false,
       "shader": "HoShader/Endfield/URP/Character"
     },

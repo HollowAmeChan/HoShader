@@ -32,6 +32,7 @@ struct EndfieldSurface
 #include "EndfieldSkin.hlsl"
 #include "EndfieldSilk.hlsl"
 #include "EndfieldSpecRamp.hlsl"
+#include "EndfieldClearCoatCore.hlsl"
 bool EndfieldIsNativeSkin()
 {
     return (_MaterialType < 0.5h || (_MaterialType > 1.5h && _MaterialType < 2.5h));
@@ -193,7 +194,7 @@ half3 EndfieldSpecular(EndfieldSurface s, Light light, float castShadow,
         {
             float3 coatNormal = EndfieldClearCoatNormal(s);
             float coatNV = saturate(dot(coatNormal, s.view));
-            float coatNH = clamp(dot(coatNormal, clothHalf), -1.0, 1.0);
+            float coatNH = dot(coatNormal, clothHalf);
             clearCoatF0 = (0.04 + 0.96 * _ClearCoatMetallic) * _ClearCoatColor.rgb;
             if (_UseSpecRamp > 0.5)
                 clearCoatF0 *= SAMPLE_TEXTURE2D_LOD(_SpecRampMap, sampler_LinearClamp,
@@ -203,15 +204,9 @@ half3 EndfieldSpecular(EndfieldSurface s, Light light, float castShadow,
             float grazingSq = grazing * grazing;
             float fresnelWeight = grazing * grazingSq * grazingSq;
             float3 maskedFresnel = lerp(clearCoatF0, 1.0, fresnelWeight) * s.clearCoatMask;
-            float coatRoughness = 1.0 - _ClearCoatSmoothness;
-            float coatAlpha = max(coatRoughness * coatRoughness, 0.0078125);
+            float coatAlpha = EndfieldClearCoatAlpha(_ClearCoatSmoothness);
             float coatAlphaSq = coatAlpha * coatAlpha;
-            precise float coatNHSq = coatNH * coatNH;
-            precise float coatDenominator = (1.0 - coatNHSq) + coatAlphaSq * coatNHSq;
-            precise float coatDenominatorSq = coatDenominator * coatDenominator;
-            precise float coatNdf = coatDenominatorSq == coatAlphaSq
-                ? 1.0
-                : coatAlphaSq / max(coatDenominatorSq, 1e-12);
+            float coatNdf = EndfieldClearCoatNdf(coatNH,coatAlphaSq);
             float coatVisibility = 0.5 / (coatNV * 2.0 + coatAlpha + 0.0001);
             float3 coveredBase = 1.0 - maskedFresnel;
             clothSpecular = clothSpecular * coveredBase * coveredBase

@@ -106,6 +106,12 @@ HairT 接回与抓帧一致的 Alpha 路径，在本帧对照中没有像素变�
 | `TestResults/PlayerValidation-20261121d/viewer-validation.json` | 女管理员基线 Player 通过；24 个动作、UI、Generic loop、AO、DoF、Overlay、Role/Rim shadow 通过 |
 | `TestResults/Player/player-build.json` | 最新 Windows Player 构建成功；Unity `6000.3.15f1`，0 errors、4 warnings |
 
+伊冯ClearCoat新增证据独立于上述历史局部灯检查：`YvonneClearCoat/source-audit.json` 将三捕获105／100／99的PS9c7e7b7df24d3228（native838／ref250）、真实CB及T25绑定闭合，8,622 indices／1,871 positions匹配10月源；当前saved prefab仍是7月几何，不能把源身份一致写成生产mesh／skin／pose对齐。
+
+`YvonneClearCoat/production-gpu.json` 对生产 `EndfieldClearCoatCore.hlsl` 的55个正常、同适配器原token重放逐RGBA float32 bits零差；另1个serializer失败后的+Inf raw诊断也一致，但没有completed replay／adapter／实际上传报告，不取得同一oracle资格。共56生产draw及56旧式诊断draw，mismatch0，旧式NDF不同19行；`formalNativeOracleAccepted=false`、`formalNativeReplaySuitePassed=false`原样保留。主光恢复原两MAD／平方／DIV／等值1，去除NoH clamp和epsilon；点光原链正确，本轮未改。smoothness .85的6个有界NoH例中旧式不同3例，NoH1源1975.52417（44f6f0c6）对旧1975.30969（44f6e9e9），紧邻1下方源1974.59448对旧1974.38025；NoH−1.25等越界控制不当实景输入证据。
+
+`YvonneClearCoat/scene-gpu.json` 两机位14render通过：source Mask对black为86,989／64,578像素，white对black为157,050／131,171，smoothness为86,947／64,685；alpha差0，repeat／restore差0，scene与材质磁盘hash不变。范围仅真实Forward涂层输入／激活与响应，不是旧／新NDF的最终HDR差或完整原PS／原帧验收。随后 `YvonneClearCoat/scene-saved-reopen-gpu.json` 的RunSavedLoaded从保存mat／scene读baseline，不Configure、不注入，又14render通过，贡献与首轮一致，repeat／restore的RGB／alpha差0，scene／mat SHA前后不变；仅Shader代码修复，没有mat／scene保存。当前7月geometry、skin／camera和源viewport等边界继续保留。
+
 洛茜的两种透明 HairT 材质保留各自的原始 `_ZWrite` 值 1 和 0。运行检查验证透明关键字、渲染队列和深度写入值的合法性。
 
 诀的 `overview_to_weapon_01` 在验收采样区间内，源 `Root/Bip001` 旋转约 176°，角色 `Root` 保持恒定。发辫和武器挂点的源曲线解释了全骨架采样中的大位移。原游戏同一时段的画面仍待对照。

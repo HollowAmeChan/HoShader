@@ -39,9 +39,9 @@ T14既有发光图的sRGB解码与独立Color uniform转换分别认证；纹理
 
 ## Cloth（SURF-020）
 
-实现：`EndfieldLighting.hlsl`、`EndfieldEnvironment.hlsl`、`EndfieldSpecRamp.hlsl`。P.R/G/B/A 分别为 metallic/reflectivity/shadow/smoothness，启用 P 时不额外乘 inactive no-map scalar。RS 是二维线性图，基础U保留原 `mad(alpha,alpha,.0001)` → `1/x` → `D_raw/x` 两次DIV；不可只用代数等价的乘法。V=`roughness*(1-metallic)`，模式选择U为 `mad(mode,mad(NoV,NoV,-baseU),baseU)`。保留原半向量、NDF/visibility 与 CP 控制。
+实现：`EndfieldLighting.hlsl`、`EndfieldEnvironment.hlsl`、`EndfieldSpecRamp.hlsl`、`EndfieldClearCoatCore.hlsl`。P.R/G/B/A 分别为 metallic/reflectivity/shadow/smoothness，启用 P 时不额外乘 inactive no-map scalar。RS 是二维线性图，基础U保留原 `mad(alpha,alpha,.0001)` → `1/x` → `D_raw/x` 两次DIV；不可只用代数等价的乘法。V=`roughness*(1-metallic)`，模式选择U为 `mad(mode,mad(NoV,NoV,-baseU),baseU)`。保留原半向量、NDF/visibility 与 CP 控制。
 
-女管理员四件服装的涂层均关闭。Cloth03 的 alpha test 由源关键词决定，Cloth04 发光使用原黄色 `(1,.8947368,0,1)` 和亮度 3。原 BC6H 反射独立使用 CP16 yaw、LOD 和 rational BRDF。
+历史女管理员四件服装的涂层均关闭，这只限定这些选中材质及其 whole-PS fixture，不能概括伊冯的活跃涂层。Cloth03 的 alpha test 由源关键词决定，Cloth04 发光使用原黄色 `(1,.8947368,0,1)` 和亮度 3。原 BC6H 反射独立使用 CP16 yaw、LOD 和 rational BRDF。
 
 证据：[WholeClothDxbcParityAudit](../Archive/2026-11/WholeClothDxbcParityAudit.md)、[WholeClothCubemapDxbcParityAudit](../Archive/2026-11/WholeClothCubemapDxbcParityAudit.md)、[Cloth01SurfaceGeometry](../Archive/2026-11/Cloth01SurfaceGeometry.md)、[EnvironmentNativeAudit](../Archive/2026-11/EnvironmentNativeAudit.md)。部分历史 PS fixture 只用 black cube；真实 cubemap 的保真/采样与完整反射图像须分别读证。
 
@@ -51,9 +51,15 @@ T14既有发光图的sRGB解码与独立Color uniform转换分别认证；纹理
 
 ### Clear Coat
 
-伊冯 Cloth03 的 10 月 build 三次抓帧分别在 ForwardLit draw 105、100、99 使用 PS `9c7e7b7df24d3228`，原生条目 838、parameter 250。t15 为 RS，t16 为 512×512 BC7 线性遮罩，PS b6 的对应布局记录光滑度 .85、金属度 .517、映射法线和白色涂层。主颜色目标为 R11G11B10_FLOAT。
+`YvonneClearCoat/source-audit.json` 核定10月build的Cloth03三捕获：ForwardLit105／100／99使用PS `9c7e7b7df24d3228`，native838／parameter250；8,622个indices及1,871个位置逐字节匹配10月源网格。当前保存预制件仍用7月几何，该源身份检查不表示生产mesh／skin／pose已对齐。CB6为smoothness .85、metallic .517、NormalMode1和白色CoatColor；t16的T25为512² BC7 Linear／10mip，t15为RS。源与当前Mask／RS完整payload和各mip一致，捕获侧descriptor／顶层CRC佐证不等于导出了GPU完整mip载荷或原像素覆盖。
 
-T25 消费遮罩 R。10 月变体将 RS 限定在涂层瓣，并把 CP16.xy 用于两层的环境反射旋转。干燥主光路径保留 Schlick、底层透射和 NDF 等值分支。原工程的独立预制件测试使用抓帧 2 的 CP、主光常量及原公共 cubemap，开关涂层改变 3,383 个 HDR 像素，非有限值为零。主场景光照发布、点光涂层瓣、湿表面及同帧成像仍待验收。
+T25只读R，使用共享BaseMapST UV、显式LinearRepeat与SampleBias（捕获−1），不消费独立Mask ST，严格mask>.001才进涂层瓣。Coat法线保留连续几何／mapped混合，F0为 `mad(metallic,.96,.04)*CoatColor.rgb`，再乘 `(sat(N·V)^2,.5)` 的RS／Clamp／LOD0。主光底层specular乘 `(1-mask*Fresnel)^2`，漫反射透射为 `1-mask²*Fresnel`；点光独立加coat瓣，环境为base IBL加mask×独立coat IBL，两层沿用CP16 yaw。这些源消费与历史女管whole-PS验收分别成立。
+
+生产主光现直接调用 `EndfieldClearCoatCore.hlsl`：alpha=max((1−smoothness)²,1/128)，NDF保留两次MAD、随后平方／DIV与等值返回1；删除旧NoH钳制和denominator epsilon。点光NDF原已保留该链，本轮未改。`YvonneClearCoat/production-gpu.json` 的55个正常同适配器modified-original-token对照逐RGBA float32 bits零差；另1个+Inf raw serializer diagnostic也逐位一致，但缺completed replay、adapter与实际CB上传报告，不提升为第56个同适配器oracle。生产draw56＋旧式诊断draw56的raw比较全匹配，旧式NDF在19行不同；`formalNativeOracleAccepted` 与 `formalNativeReplaySuitePassed` 仍为false，不写成完整NativeOracle或whole-PS通过。
+
+捕获smoothness .85的6个有界NoH控制中，3个能区分旧式舍入：NoH1时源D=1975.52417（`44f6f0c6`）、旧式1975.30969（`44f6e9e9`）；紧邻1下方为1974.59448与1974.38025。额外NoH−1.25等越界反例仅说明算术合同，不能当作实际源栅格输入或实景贡献证据。
+
+`YvonneClearCoat/scene-gpu.json` 的当前保存角色两机位14render通过：原Mask对black改变86,989／64,578像素，white对black改变157,050／131,171，smoothness改变86,947／64,685；alpha差0，repeat／restore精确，scene及材质磁盘字节不变。这验证真实Forward涂层输入与激活，不是旧／新NDF最终HDR差、原主光完整瓣或同帧图像对比。随后 `scene-saved-reopen-gpu.json` 从原保存mat／scene只读重开，不Configure、不注入baseline又14render通过，贡献相同、repeat／restore的RGB／alpha差0，scene／mat SHA前后不变；本轮仅Shader代码修复，不保存mat／scene。湿表面、原几何／蒙皮／相机及完整原帧保持partial。早期独立预制件3,383像素结果保留为历史范围。
 
 ### 服装特效发光
 
