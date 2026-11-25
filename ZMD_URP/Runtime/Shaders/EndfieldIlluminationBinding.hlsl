@@ -64,7 +64,8 @@ EndfieldIlluminationScene EndfieldBoundIlluminationScene(Light urpLight)
 
 float3 EndfieldEvaluateBoundSecondarySpecular(EndfieldSurface s,EndfieldVaryings input,
     EndfieldCharacterParams cp,float3 diffuseNormal,float3 nativeDiffuseColor,
-    float2 screenUV,float screenShadowG,float faceMainSdfRedGreenSum)
+    float2 screenUV,float screenShadowG,float faceMainSdfRedGreenSum,
+    float sourceRimTintEnabled,float3 sourceAutoRimOffset)
 {
     bool face=_MaterialType>1.5&&_MaterialType<2.5;
     bool hair=_MaterialType>2.5&&_MaterialType<3.5;
@@ -141,6 +142,13 @@ float3 EndfieldEvaluateBoundSecondarySpecular(EndfieldSurface s,EndfieldVaryings
         (float3x3)_EndfieldNativeHairRimSourceToWorld);
     if(face)color+=EndfieldSecondaryFaceAutoRimColor(cp.cp8,cp.cp9,cp.cp16.z,s.skinCmm.g,
         diffuseNormal,rimDirection,radial,s.ao,eligibility,gate,nativeDiffuseColor);
+    else if(sourceRimTintEnabled>0.5)
+    {
+        float sourceEligibility=min(eligibility,min(s.ao,saturate(dot(radial,rimDirection)+1.0)));
+        float normalLight=saturate(dot(rimDirection,diffuseNormal));
+        float3 tint=EndfieldNativeRimTintApply(sourceAutoRimOffset,cp.cp9.z,0.25);
+        color+=(sourceEligibility*((gate*cp.cp8.rgb)*cp.cp8.w))*(normalLight*tint);
+    }
     else color+=EndfieldSecondaryAutoRimColor(cp.cp8,cp.cp9,diffuseNormal,rimDirection,
         radial,s.ao,eligibility,gate,nativeDiffuseColor);
     return color;
@@ -270,7 +278,19 @@ EndfieldIlluminationResult EndfieldEvaluateNativeMain(EndfieldSurface s,
     else gates = EndfieldIlluminationClothHairGates(s.ao,screenMask.g,ramp.a,viewRampAlpha);
     EndfieldIlluminationMaterial material;
     EndfieldNativeSkinData skin = (EndfieldNativeSkinData)0;
+    bool sourceRimTint=_NativeRimTintSource>0.5&&hairFamily&&!hairT;
+    #if defined(_CHARACTER_FUR)
+    // This selected original program has no active Packed input. Its raw
+    // authored metallic scalar is not the generic surface's saturated value.
+    sourceRimTint=_NativeRimTintSource>0.5&&_UsePackedMap<0.5;
+    #endif
     float energy = hairFamily ? 0.9599999785423279 : 0.9599999785423279*(1.0-s.metallic);
+    #if defined(_CHARACTER_FUR)
+    if(sourceRimTint)energy=EndfieldNativeRimTintEnergy(_Metallic);
+    #endif
+    float3 prelight=s.albedo*s.diffuseTint;
+    float3 sourceNprOffset=sourceRimTint?EndfieldNativeRimTintOffset(prelight,energy,0.5):0.0;
+    float3 sourceAutoOffset=sourceRimTint?EndfieldNativeRimTintOffset(prelight,energy,0.25):0.0;
     material.diffuseColor = s.albedo*s.diffuseTint*energy;
     material.shadowColor = EndfieldIlluminationSaturation(s.albedo*_ShadowColorBrightness,_ShadowColorSaturation)*energy;
     #if defined(_SILK_STOCKINGS)
@@ -310,6 +330,10 @@ EndfieldIlluminationResult EndfieldEvaluateNativeMain(EndfieldSurface s,
     punctual.cameraBackward=cameraBackward;
     punctual.sourceMainDiffuseColor=result.diffuseColor;
     punctual.nativeDiffuseColor=material.diffuseColor;
+    punctual.nativeRimTintEnabled=sourceRimTint?1.0:0.0;
+    punctual.nativeRimTintPrelight=prelight;punctual.nativeRimTintEnergy=energy;
+    punctual.nativeRimTintOffset=sourceRimTint?sourceNprOffset:material.diffuseColor-0.5;
+    punctual.nativeAutoRimTintOffset=sourceRimTint?sourceAutoOffset:material.diffuseColor-0.25;
     punctual.nativeShadowColor=material.shadowColor;
     punctual.saturatedSpecularNormalView=saturate(dot(s.normal,s.view));
     punctual.roughness=s.roughness;
@@ -437,7 +461,8 @@ EndfieldIlluminationResult EndfieldEvaluateNativeMain(EndfieldSurface s,
     // These source additions occur AFTER the brightness-dependent main-color
     // saturation. Keep them separate even when the current CP state is zero.
     postMainAdditive += EndfieldEvaluateBoundSecondarySpecular(s,input,cp,diffuseNormal,
-        material.diffuseColor,screenUV,screenMask.g,faceMainDirectionSdfRedGreenSum);
+        material.diffuseColor,screenUV,screenMask.g,faceMainDirectionSdfRedGreenSum,
+        sourceRimTint?1.0:0.0,sourceAutoOffset);
     if (!isFace && cp.cp1.y >= 0.5)
     {
         // Source default rim is after main-color composition. Eye uses its

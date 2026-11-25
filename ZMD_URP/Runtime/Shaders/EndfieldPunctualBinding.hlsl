@@ -4,6 +4,7 @@
 #include "EndfieldPunctualDiffuse.hlsl"
 #include "EndfieldPunctualAttenuation.hlsl"
 #include "EndfieldForwardHairRim.hlsl"
+#include "EndfieldNativeRimTint.hlsl"
 
 // Material identities, not _MaterialType values or serialized lamp names.
 #define ENDFIELD_PUNCTUAL_FAMILY_BODY 0u
@@ -30,6 +31,11 @@ struct EndfieldPunctualMaterialContext
     float3 cameraBackward;
     float3 sourceMainDiffuseColor;
     float3 nativeDiffuseColor;
+    float nativeRimTintEnabled;
+    float nativeRimTintEnergy;
+    float3 nativeRimTintPrelight;
+    float3 nativeRimTintOffset;
+    float3 nativeAutoRimTintOffset;
     float3 nativeShadowColor;
     float3 sourceMainSpecularColor;
     float saturatedSpecularNormalView;
@@ -193,9 +199,14 @@ bool EndfieldTryApplyPunctualMaterial(EndfieldPunctualLight light,
             // HairT follows Body/Cloth; never issue opaque Hair's depth query.
             rimGate = EndfieldPunctualBodyClothRimGate(material.viewDirection,
                 material.rimNormal, light.npr.x);
-        accumulatedColor += EndfieldEvaluatePunctualRim(light,
-            material.rimNormal, projectedDirection, material.nativeDiffuseColor,
-            rimGate, premultiply);
+        if(material.nativeRimTintEnabled>0.5)
+            accumulatedColor += EndfieldEvaluatePunctualRimFromTint(light,
+                material.rimNormal,projectedDirection,
+                EndfieldNativeRimTintApply(material.nativeRimTintOffset,light.npr.y,0.5),rimGate,premultiply);
+        else
+            accumulatedColor += EndfieldEvaluatePunctualRim(light,
+                material.rimNormal, projectedDirection, material.nativeDiffuseColor,
+                rimGate, premultiply);
         return true;
     }
     float3 coatSpecular = 0.0;

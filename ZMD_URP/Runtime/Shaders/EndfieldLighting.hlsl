@@ -616,6 +616,18 @@ half4 EndfieldFragment(EndfieldVaryings input, FRONT_FACE_TYPE facing : FRONT_FA
         }
         return half4(gates,0,1);
     }
+    // Internal source cutpoints, before color adjustment/exposure/fog. Real
+    // Forward tests bind the ordinary native-light caller and raw uniforms.
+    if (_DebugMode > 22.5h && _DebugMode < 23.5h) return half4(nativePunctual.nativeRimTintPrelight,1);
+    if (_DebugMode > 23.5h && _DebugMode < 24.5h) return half4(nativePunctual.nativeRimTintOffset,1);
+    if (_DebugMode > 24.5h && _DebugMode < 25.5h) return half4(
+        EndfieldNativeRimTintApply(nativePunctual.nativeRimTintOffset,_EndfieldRimTintDebugStrength,0.5),1);
+    if (_DebugMode > 25.5h && _DebugMode < 26.5h) return half4(nativePunctual.nativeRimTintEnergy.xxx,1);
+    if (_DebugMode > 26.5h && _DebugMode < 27.5h) return half4(nativePunctual.nativeAutoRimTintOffset,1);
+    if (_DebugMode > 27.5h && _DebugMode < 28.5h) return half4(
+        EndfieldNativeRimTintApply(nativePunctual.nativeAutoRimTintOffset,_EndfieldRimTintDebugStrength,0.25),1);
+    if (_DebugMode > 28.5h && _DebugMode < 29.5h) return half4(
+        nativePunctual.alphaPremultiply,s.alpha,nativePunctual.nativeRimTintEnabled,1);
     if (_DebugMode > 18.5h) return half4(nativeDiagnostic.probe*.5+.5,1);
     if (nativeIllumination) color *= _EndfieldSceneExposure.y;
     return half4(MixFog(color,input.fog),_Surface > 0.5h ? s.alpha : 1.0h);

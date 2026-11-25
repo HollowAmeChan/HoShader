@@ -4,6 +4,7 @@ Shader "HoShader/Endfield/URP/Character"
     {
         [ToggleUI] _NativeIllumination("Native CP Illumination (Requires Publisher)", Float) = 0
         [HideInInspector] _NativeHairRimSource("Audited Hair Forward Source Depth", Float) = 0
+        [HideInInspector] _NativeRimTintSource("Audited Forward Rim Tint Operands", Float) = 0
         _NativeAlphaPremultiply("Native Alpha Premultiply", Range(0,1)) = 0
         [HideInInspector] _BackFaceNormalFlip("Native Back Face Normal Flip", Float) = 0
         [Enum(Body,0,Cloth,1,Face,2,Hair,3,Eye,4,Overlay,5)] _MaterialType("Material Type", Float) = 1

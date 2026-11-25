@@ -57,6 +57,7 @@ CBUFFER_START(UnityPerMaterial)
     half _MaterialType, _BumpScale, _NormalEncoding, _UsePackedMap;
     half _NativeIllumination, _NativeAlphaPremultiply;
     float _NativeHairRimSource;
+    float _NativeRimTintSource;
     half _Metallic, _Reflectivity, _Roughness, _OcclusionStrength, _UseDiffRamp, _RampRow, _UseSpecRamp;
     half _ReceiveShadows, _IndirectIntensity, _DirectIntensity;
     half _ShadowColorBrightness, _ShadowColorSaturation;
@@ -143,6 +144,8 @@ TEXTURE2D_ARRAY(_EndfieldPunctualShadowVisibility);
 TEXTURE2D_X_FLOAT(_EndfieldPunctualCameraDepth);
 // Explicit Hair01 source58 consumer; never aliases the URP depth adapter.
 float _EndfieldNativeHairRimValid;
+// Transient Forward cutpoint probe only; not a material authoring parameter.
+float _EndfieldRimTintDebugStrength;
 float _EndfieldNativeHairRimRadialEnabled;
 float4 _EndfieldNativeHairRimScreen,_EndfieldNativeHairRimZBufferParams;
 float4x4 _EndfieldNativeHairRimSourceToWorld,_EndfieldNativeHairRimWorldToSource;

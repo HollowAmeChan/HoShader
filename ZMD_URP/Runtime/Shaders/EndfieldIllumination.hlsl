@@ -66,8 +66,9 @@ struct EndfieldIlluminationGates
 
 struct EndfieldIlluminationMaterial
 {
-    // Native diffuse energy is already applied, exactly once: Skin/Cloth
-    // .96*(1-metallic), including Eye; Hair uses .96 with its fixed dielectric.
+    // Native diffuse energy is already applied, exactly once. The qualified
+    // no-Packed Fur profile retains original MAD(-rawMetal,.96,.96); other
+    // adapters use .96*(1-metallic). Hair has fixed dielectric energy .96.
     float3 diffuseColor;
     // Likewise energy-scaled ShadowLUT/ShadowColor result, before CP0.z.
     float3 shadowColor;

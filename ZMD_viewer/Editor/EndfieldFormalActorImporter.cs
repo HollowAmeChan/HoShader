@@ -475,6 +475,9 @@ namespace HoShader.ZMD.Viewer.Editor
             // Runtime additionally requires its completed source50..58 product.
             SetFloat(target, "_NativeHairRimSource", capturedArdelia && source.name == "M_actor_ardelia_hair_01"
                 && source.shader_name == "HGRP/CharacterNPR_Hair" ? 1 : 0);
+            SetFloat(target, "_NativeRimTintSource", capturedArdelia
+                && (source.name=="M_actor_ardelia_hair_01"&&source.shader_name=="HGRP/CharacterNPR_Hair"
+                    ||source.name=="M_actor_ardelia_fur_02"&&source.shader_name=="HGRP/CharacterNPR") ? 1 : 0);
             SetFloat(target, "_AtlasCasterDitherAlpha", retainDitheredCaster || retainAkekuriDitheredCaster || retainArdeliaDitheredCaster ? 1 : 0);
             SetFloat(target, "_AtlasCasterCutout", retainLifengCutout || retainAkekuriCutoutCaster || retainArdeliaCutoutCaster ? 1 : 0);
             SetFloat(target, "_OverlayNative", 0);

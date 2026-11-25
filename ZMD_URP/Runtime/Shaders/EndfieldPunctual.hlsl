@@ -188,6 +188,15 @@ float3 EndfieldEvaluatePunctualRim(EndfieldPunctualLight light,
     return (attenuation * light.color) * (normalLight * materialColor) * alphaPremultiply;
 }
 
+float3 EndfieldEvaluatePunctualRimFromTint(EndfieldPunctualLight light,
+    float3 rimNormal,float3 projectedRimDirection,float3 sourceTint,
+    float familyRimGate,float alphaPremultiply)
+{
+    float attenuation=EndfieldPunctualActiveAttenuation(light.attenuation)*(light.shadow*familyRimGate);
+    float normalLight=saturate(dot(rimNormal,projectedRimDirection));
+    return (attenuation*light.color)*(normalLight*sourceTint)*alphaPremultiply;
+}
+
 EndfieldPunctualHairSpecularQuery EndfieldPunctualHairSpecQuery(
     float3 shiftedPrimaryTangent, float3 viewDirection, float3 lightDirection,
     float reflectivity, float nativeEdgeFade)

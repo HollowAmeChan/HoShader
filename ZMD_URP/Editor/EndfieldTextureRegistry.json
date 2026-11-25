@@ -49,8 +49,8 @@
         "EndfieldNativePreGB.hlsl",
         "EndfieldNativeRimDepth.hlsl"
       ],
-      "notesZh": "角色色图为 sRGB；当前眼影遮罩为 Linear。颜色空间以精确 sidecar 为准，不按属性名字猜。 艾尔黛拉Cloth02/03源DepthOnlyOutline51/52也用Base alpha×BaseColor.a−Cutoff，按真实_EnableAlphaTest/编译关键词启用，不能误读源同名_AlphaClip=0。",
-      "notesEn": "Actor color is sRGB; selected eye-shadow masks are linear. Use the exact source sidecar, not the property name, to select color space. Ardelia Cloth02/03 DepthOnlyOutline51/52 clips Base alpha*BaseColor.a-Cutoff from the actual EnableAlphaTest/native keyword; the dormant source AlphaClip=0 alias does not disable it.",
+      "notesZh": "角色色图为 sRGB；当前眼影遮罩为 Linear。颜色空间以精确 sidecar 为准，不按属性名字猜。 艾尔黛拉Cloth02/03源DepthOnlyOutline51/52也用Base alpha×BaseColor.a−Cutoff，按真实_EnableAlphaTest/编译关键词启用，不能误读源同名_AlphaClip=0。 已审Hair01/Fur02的Rim tint使用能量缩放前的RGB（Fur含层色/Dye），不含独立VFX加色或Alpha预乘；保留原MAD操作数，不能从已舍入diffuse反推。",
+      "notesEn": "Actor color is sRGB; selected eye-shadow masks are linear. Use the exact source sidecar, not the property name, to select color space. Ardelia Cloth02/03 DepthOnlyOutline51/52 clips Base alpha*BaseColor.a-Cutoff from the actual EnableAlphaTest/native keyword; the dormant source AlphaClip=0 alias does not disable it. Qualified Hair01/Fur02 Rim tint uses pre-energy RGB (including Fur layer/Dye), excluding independent VFX addition and alpha premultiply. Preserve original MAD operands rather than reconstructing from rounded diffuse.",
       "scaleOffset": true,
       "shader": "HoShader/Endfield/URP/Character"
     },
@@ -730,8 +730,8 @@
       "consumers": [
         "EndfieldFur.hlsl"
       ],
-      "notesZh": "原 _CHARACTER_FUR_DYE 编译门决定是否采样，贴图绑定不自动开启。艾尔黛拉原 T_actor_ardelia_fur_01_D 为 2048² BC7 sRGB、12级完整 mip；秋栗此变体关闭。独立槽与完整角色画面对齐是两项验收。",
-      "notesEn": "The original _CHARACTER_FUR_DYE compile-time keyword selects this consumer; texture assignment never enables it. Ardelia's T_actor_ardelia_fur_01_D is BC7 sRGB 2048x2048 with 12 authored mips. Disabled in captured Akekuri. Slot implementation does not prove complete character-image parity.",
+      "notesZh": "原 _CHARACTER_FUR_DYE 编译门决定是否采样，贴图绑定不自动开启。艾尔黛拉原 T_actor_ardelia_fur_01_D 为 2048² BC7 sRGB、12级完整 mip；秋栗此变体关闭。独立槽与完整角色画面对齐是两项验收。 已审Hair01/Fur02的Rim tint使用能量缩放前的RGB（Fur含层色/Dye），不含独立VFX加色或Alpha预乘；保留原MAD操作数，不能从已舍入diffuse反推。",
+      "notesEn": "The original _CHARACTER_FUR_DYE compile-time keyword selects this consumer; texture assignment never enables it. Ardelia's T_actor_ardelia_fur_01_D is BC7 sRGB 2048x2048 with 12 authored mips. Disabled in captured Akekuri. Slot implementation does not prove complete character-image parity. Qualified Hair01/Fur02 Rim tint uses pre-energy RGB (including Fur layer/Dye), excluding independent VFX addition and alpha premultiply. Preserve original MAD operands rather than reconstructing from rounded diffuse.",
       "scaleOffset": true,
       "shader": "HoShader/Endfield/URP/Character"
     },
