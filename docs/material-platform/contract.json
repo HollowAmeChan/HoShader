@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "status": "stage1-complete-contract-v1",
+  "status": "stage3-complete-contract-v1",
   "date": "2026-11-26",
   "unity": "6000.3",
   "urp": "17.3.0",
@@ -128,5 +128,14 @@
     "environmentObjects": "com.hoshader.environment-urp",
     "transparency": "surface-mode-not-family",
     "transparentHair": "com.hoshader.hair-urp"
-  }
+  },
+  "registeredPackages": [
+    "Cloth_URP",
+    "Hair_URP",
+    "Skin_URP",
+    "Environment_URP",
+    "Effect_URP",
+    "Fur_URP",
+    "Skin_URP_Commercial"
+  ]
 }

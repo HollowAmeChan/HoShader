@@ -14,9 +14,12 @@ Shader "HoShader/Skin URP"
         _ShadowTint("Shadow Tint", Color) = (0.78, 0.67, 0.64, 1)
         _MainLightStrength("Main Light", Range(0, 2)) = 1
         _IndirectStrength("Indirect Lighting", Range(0, 2)) = 1
+        _EnvironmentDiffuseStrength("Environment Diffuse", Range(0, 2)) = 1
+        _EnvironmentReflectionStrength("Environment Reflection", Range(0, 2)) = 1
         _ReceiveShadows("Receive Shadows", Range(0, 1)) = 1
         _Smoothness("Smoothness", Range(0, 1)) = 0.42
-        _SpecularStrength("Specular Strength", Range(0, 2)) = 0.8
+        _SpecularStrength("Dielectric F0 Weight", Range(0, 2)) = 0.8
+        _DirectSpecularStrength("Direct Specular Strength", Range(0, 2)) = 1
         [ToggleUI] _UseFaceSdf("Face SDF", Float) = 0
         [NoScaleOffset] _FaceSdfMap("Face SDF (RGBA)", 2D) = "gray" {}
         _FaceGeometryBlend("Blend With Geometry", Range(0, 1)) = 0
@@ -37,6 +40,17 @@ Shader "HoShader/Skin URP"
         _HoTesionCompressionNormalScale("Compression Normal Strength", Range(0, 2)) = 1
         _HoTesionCompressionRange("Compression Response Range", Vector) = (0.02, 0.2, 0, 0)
         _HoTesionCompressionStrength("Compression Weight", Range(0, 1)) = 1
+
+        [ToggleUI] _OutlineEnabled("Outline", Float) = 0
+        [Enum(Pixels,0,Meters,1)] _OutlineWidthMode("Outline Width Unit", Float) = 0
+        _OutlineWidth("Outline Width (px)", Range(0, 8)) = 1
+        _OutlineWidthMeters("Outline Width (m)", Range(0, 0.05)) = 0.001
+        _OutlineDepthBias("Outline Depth Bias (m)", Range(-0.05, 0.05)) = 0
+        _OutlineColor("Outline Color", Color) = (0.12, 0.12, 0.15, 1)
+        _OutlineBaseColorWeight("Outline Base Color Influence", Range(0, 1)) = 0
+        _OutlineMask("Outline Width and Depth (RG)", 2D) = "white" {}
+        _OutlineMaskStrength("Outline Mask Influence", Range(0, 1)) = 0
+        [Enum(Mesh Normal,0,Smooth Normal UV2,1,Ho GeometryData,2)] _OutlineNormalSource("Outline Normal Source", Float) = 0
 
         [IntRange] _HoSSSProfileId("SSS Profile ID", Range(0, 255)) = 0
         _HoSurfaceThickness("SSS Thinness Weight", Range(0, 1)) = 0
@@ -67,6 +81,25 @@ Shader "HoShader/Skin URP"
             #pragma fragment SkinForwardFragment
             #include_with_pragmas "SkinForwardVariants.hlsl"
             #include "SkinForward.hlsl"
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "Outline"
+            Tags { "LightMode" = "SRPDefaultUnlit" }
+            Cull Front
+
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma target 4.5 _HO_GD_OUTLINE _HO_GD_TENSION
+            #pragma vertex SkinOutlineVertex
+            #pragma fragment SkinOutlineFragment
+            #pragma shader_feature_local_vertex _HO_GD_OUTLINE
+            #pragma shader_feature_local _HO_GD_TENSION
+            #pragma multi_compile_instancing
+            #pragma instancing_options renderinglayer
+            #include "SkinOutline.hlsl"
             ENDHLSL
         }
 
@@ -202,6 +235,23 @@ Shader "HoShader/Skin URP"
             #pragma instancing_options renderinglayer
             #define HOSHADER_SKIN_HO_CORRELATED 1
             #include "SkinHoBuffers.hlsl"
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "HO_OUTLINE_NORMAL_DEPTH"
+            Tags { "LightMode" = "HoGeometryBufferOutlineNormalDepth" }
+            Cull Front
+
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma vertex SkinOutlineVertex
+            #pragma fragment SkinOutlineGeometryFragment
+            #pragma shader_feature_local_vertex _HO_GD_OUTLINE
+            #pragma multi_compile_instancing
+            #pragma instancing_options renderinglayer
+            #include "SkinOutline.hlsl"
             ENDHLSL
         }
 

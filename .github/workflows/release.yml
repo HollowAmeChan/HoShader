@@ -34,6 +34,11 @@ jobs:
       - name: Verify installer contracts
         run: python3 -m unittest discover -s .github/tests -v
 
+      - name: Verify material package contracts
+        run: |
+          python3 docs/material-platform/check_material_contracts.py
+          python3 -m unittest discover -s docs/material-platform/tests -v
+
       - name: Build date-stamped Unity installers
         id: build
         run: python3 .github/scripts/build_release.py

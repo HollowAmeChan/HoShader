@@ -9,123 +9,135 @@ namespace HoShader.EnvironmentURP.Editor
     {
         public const string ShaderName = "HoShader/Environment URP";
 
-        private static readonly string[] SurfaceChinese = { "不透明", "透明裁切", "透明" };
+        private static readonly string[] SurfaceChinese = { "不透明", "裁切", "透明" };
         private static readonly string[] SurfaceEnglish = { "Opaque", "Cutout", "Transparent" };
         private static readonly string[] QueueChinese = { "自动", "手动" };
-        private static readonly string[] QueueEnglish = { "Automatic", "Override" };
+        private static readonly string[] QueueEnglish = { "Automatic", "Manual" };
         private static readonly string[] BlendChinese = { "Alpha 混合", "预乘 Alpha" };
         private static readonly string[] BlendEnglish = { "Alpha", "Premultiply" };
         private static readonly string[] CullChinese = { "双面", "剔除正面", "剔除背面" };
         private static readonly string[] CullEnglish = { "Off", "Front", "Back" };
-        private static readonly string[] PbrChinese = { "独立贴图", "通道打包" };
-        private static readonly string[] PbrEnglish = { "Separate", "Packed" };
-
-        private bool showSurface = true;
-        private bool showPbr = true;
-        private bool showLighting = true;
-        private bool showAo;
-        private bool showBacklight;
-        private bool showRim;
-        private bool showReflections;
-        private bool showOutline;
-        private bool showRendering;
+        private static readonly string[] PbrChinese = { "独立贴图", "打包贴图" };
+        private static readonly string[] PbrEnglish = { "Independent", "Packed" };
 
         public override void OnGUI(MaterialEditor editor, MaterialProperty[] properties)
         {
-            DrawHeader("环境 · URP", "Environment · URP");
+            DrawHeader(editor, "环境 · URP", "Environment · URP");
             EditorGUI.BeginChangeCheck();
 
-            DrawPanel(ref showSurface, "表面", "Surface", MaterialAccent, () =>
+            DrawPanel(editor, "surface", "主色与表面", "Surface", MaterialAccent, () =>
             {
                 DrawSurfaceType(editor, properties);
+                DrawTexture(editor, properties, "_BaseMap", "主色贴图", "Base Map", "_BaseColor");
                 DrawProperty(editor, properties, "_Cutoff", "裁切阈值", require: "_AlphaClip");
-                if (IsVisible(properties, "_Surface"))
+                if (IsEnabledOnAny(properties, "_Surface"))
                 {
+                    using var transparent = new EditorGUI.DisabledScope(IsReadOnly(properties, "_Surface"));
                     DrawPopup(FindProperty("_Blend", properties), "混合模式", "Blend Mode", BlendChinese, BlendEnglish);
                     DrawProperty(editor, properties, "_SubpassCutoff", "深度与投影裁切阈值", require: "_AlphaClip",
                         tooltip: Text("设为 -1 时继承表面裁切阈值。", "-1 inherits the surface cutoff."));
-                    DrawProperty(editor, properties, "_TransparentHoCoverage", "写入 Ho 几何缓冲");
                 }
                 DrawPopup(FindProperty("_Cull", properties), "剔除模式", "Cull Mode", CullChinese, CullEnglish);
-                DrawProperty(editor, properties, "_FlipNormal", "翻转背面法线");
-            });
+            }, expandedByDefault: true);
 
-            DrawPanel(ref showPbr, "主色与 PBR", "Main Color & PBR", MaterialAccent, () =>
+            DrawPanel(editor, "surfaceInputs", "PBR", "PBR", MaterialAccent, () =>
             {
-                DrawTexture(editor, properties, "_BaseMap", "主色", "Base Color", "_BaseColor");
                 DrawTexture(editor, properties, "_BumpMap", "法线贴图", "Normal Map", "_BumpScale");
+                DrawProperty(editor, properties, "_FlipNormal", "翻转背面法线");
                 MaterialProperty input = FindProperty("_PBRInputMode", properties);
-                DrawPopup(input, "PBR 贴图模式", "PBR Input", PbrChinese, PbrEnglish);
+                DrawPopup(input, "PBR 输入模式", "PBR Input Mode", PbrChinese, PbrEnglish);
                 bool packed = input.floatValue > 0.5f;
                 if (packed || input.hasMixedValue)
-                    DrawTexture(editor, properties, "_PBRMap", "PBR 打包贴图", "Packed PBR",
-                        tooltip: Text("使用线性贴图。R 金属度，G 介电 F0 权重，B 烘焙 AO，A 光滑度。",
-                            "Use a linear texture: R metallic, G dielectric F0 weight, B baked AO, A smoothness."));
+                    DrawTexture(editor, properties, "_PBRMap", "PBR 打包图（M/F0/AO/S）", "Packed PBR (M/F0/AO/S)",
+                        tooltip: Text("线性数据，RGBA 依次是金属度、非金属 F0 权重、烘焙 AO、光滑度。",
+                            "Linear data. RGBA are metallic, dielectric F0 weight, baked AO, and smoothness."),
+                        readOnly: input.hasMixedValue);
                 if (!packed || input.hasMixedValue)
                 {
-                    DrawTexture(editor, properties, "_MetallicGlossMap", "金属度贴图", "Metallic Map");
-                    DrawTexture(editor, properties, "_ReflectanceTex", "介电 F0 权重贴图", "Reflectance Map");
-                    DrawTexture(editor, properties, "_AOMap", "烘焙 AO 贴图", "Baked AO Map");
-                    DrawTexture(editor, properties, "_SmoothnessTex", "光滑度贴图", "Smoothness Map");
+                    DrawTexture(editor, properties, "_MetallicGlossMap", "金属度图 R", "Metallic Map (R)",
+                        readOnly: input.hasMixedValue);
+                    DrawTexture(editor, properties, "_ReflectanceTex", "非金属 F0 权重图 R", "Dielectric F0 Weight Map (R)",
+                        readOnly: input.hasMixedValue);
+                    DrawTexture(editor, properties, "_SmoothnessTex", "光滑度图 R", "Smoothness Map (R)",
+                        readOnly: input.hasMixedValue);
                 }
 
-                DrawProperty(editor, properties, "_Metallic", "金属度");
-                DrawProperty(editor, properties, "_Reflectance", "介电 F0（线性）");
-                DrawProperty(editor, properties, "_AOStrength", "烘焙 AO 强度");
-                DrawProperty(editor, properties, "_Smoothness", "光滑度");
-                DrawTexture(editor, properties, "_EmissionMap", "自发光", "Emission", "_EmissionColor");
-                editor.LightmapEmissionProperty(0);
+                DrawProperty(editor, properties, "_Metallic", "金属度",
+                    tooltip: Text("有贴图时与贴图权重相乘。", "Multiplies the map weight when a texture is present."));
+                DrawProperty(editor, properties, "_Reflectance", "非金属 F0（线性绝对值）",
+                    tooltip: Text("线性正入射反射率。有贴图时乘以 F0 权重。", "Linear reflectance at normal incidence, multiplied by the F0 map weight."),
+                    english: "Dielectric F0 (Absolute Linear)");
+                DrawProperty(editor, properties, "_Smoothness", "光滑度",
+                    tooltip: Text("有贴图时相乘。感知粗糙度等于 1 减光滑度。", "Multiplies the map value. Perceptual roughness is 1 minus smoothness."));
+            }, expandedByDefault: true);
+
+            DrawPanel(editor, "ao", "AO", "AO", MaterialAccent, () =>
+            {
+                MaterialProperty input = FindProperty("_PBRInputMode", properties);
+                if (input.floatValue <= 0.5f || input.hasMixedValue)
+                    DrawTexture(editor, properties, "_AOMap", "烘焙 AO（RGB）", "Baked AO (RGB)",
+                        readOnly: input.hasMixedValue);
+                DrawProperty(editor, properties, "_AOStrength", "烘焙 AO 强度", english: "Baked AO Strength");
+                DrawProperty(editor, properties, "_UseRealtimeAO", "启用实时 AO");
+                using var realtime = new EditorGUI.DisabledScope(IsReadOnly(properties, "_UseRealtimeAO"));
+                DrawProperty(editor, properties, "_RealtimeAOStrength", "实时 AO 强度");
+                DrawProperty(editor, properties, "_RealtimeAODiffuse", "压暗实时与间接漫反射");
+                DrawProperty(editor, properties, "_RealtimeAOContrast", "实时 AO 对比度", require: "_RealtimeAODiffuse");
+                DrawProperty(editor, properties, "_RealtimeAOLevel", "实时 AO 明暗偏移", require: "_RealtimeAODiffuse");
+                DrawProperty(editor, properties, "_RealtimeAOTint", "实时 AO 压暗色调", require: "_RealtimeAODiffuse");
             });
 
-            DrawPanel(ref showLighting, "灯光与阴影", "Lighting & Shadows", LightingAccent, () =>
+            DrawPanel(editor, "lighting", "照明设置", "Lighting", LightingAccent, () =>
+            {
+                DrawProperty(editor, properties, "_AdditionalLightIntensity", "附加光强度");
+                DrawProperty(editor, properties, "_DiffuseLightLimit", "漫反射亮度上限", tooltip:
+                    Text("设为 0 时关闭上限。高光、反射和发光各自计算。", "0 disables the limit. Specular, reflections, and emission are independent."));
+            }, expandedByDefault: true);
+
+            DrawPanel(editor, "environment", "环境照明", "Environment Lighting", LightingAccent, () =>
+            {
+                DrawProperty(editor, properties, "_EnvironmentDiffuseStrength", "环境漫反射强度",
+                    english: "Environment Diffuse Strength");
+                DrawProperty(editor, properties, "_EnvironmentReflections", "环境反射");
+                using var reflections = new EditorGUI.DisabledScope(IsReadOnly(properties, "_EnvironmentReflections"));
+                DrawProperty(editor, properties, "_EnvironmentReflectionStrength", "环境反射强度",
+                    english: "Environment Reflection Strength");
+                DrawProperty(editor, properties, "_ProbeReflections", "探针与天空反射");
+                DrawProperty(editor, properties, "_UsePlanarReflection", "平面反射");
+                using var planar = new EditorGUI.DisabledScope(IsReadOnly(properties, "_UsePlanarReflection"));
+                DrawProperty(editor, properties, "_PlanarReflectionStrength", "平面反射强度");
+                DrawProperty(editor, properties, "_PlanarReflectionMinSmoothness", "平面反射最小光滑度");
+                DrawProperty(editor, properties, "_PlanarReflectionTint", "平面反射色调");
+                DrawProperty(editor, properties, "_PlanarReflectionEdgeFade", "屏幕边缘淡出");
+                DrawProperty(editor, properties, "_PlanarReflectionFadeStart", "距离淡出起点（世界单位）",
+                    english: "Planar Fade Start (World Units)");
+                DrawProperty(editor, properties, "_PlanarReflectionFadeEnd", "距离淡出终点（世界单位）",
+                    english: "Planar Fade End (World Units)");
+                DrawProperty(editor, properties, "_PlanarReflectionFlipY", "垂直翻转");
+            });
+
+            DrawPanel(editor, "shadow", "阴影响应", "Shadow Response", LightingAccent, () =>
             {
                 DrawProperty(editor, properties, "_ReceiveShadows", "接收阴影");
                 DrawProperty(editor, properties, "_CastShadows", "投射阴影");
-                DrawProperty(editor, properties, "_UseHoShadowCast", "接收 Ho 附加灯阴影", require: "_ReceiveShadows");
                 DrawProperty(editor, properties, "_MainLightShadowStrength", "主光阴影强度", require: "_ReceiveShadows");
-                DrawProperty(editor, properties, "_AdditionalLightIntensity", "附加灯强度");
-                DrawProperty(editor, properties, "_AdditionalLightShadowStrength", "附加灯阴影强度", require: "_ReceiveShadows");
-                DrawProperty(editor, properties, "_EnvironmentDiffuseStrength", "间接漫反射强度");
-                DrawProperty(editor, properties, "_DiffuseLightLimit", "漫反射亮度上限", tooltip:
-                    Text("设为 0 时关闭上限。高光、反射和自发光独立计算。", "0 disables the limit. Specular, reflections, and emission are independent."));
-                DrawProperty(editor, properties, "_SpecularHighlights", "直接光高光");
+                DrawProperty(editor, properties, "_AdditionalLightShadowStrength", "附加光阴影强度", require: "_ReceiveShadows");
+            }, expandedByDefault: true);
+
+            DrawPanel(editor, "specular", "高光", "Specular", LightingAccent, () =>
+            {
+                DrawProperty(editor, properties, "_SpecularHighlights", "直接高光",
+                    tooltip: Text("只控制直接光的高光，环境反射和漫反射独立。", "Controls direct specular only. Environment reflections and diffuse lighting are independent."),
+                    english: "Direct Specular");
             });
 
-            DrawPanel(ref showAo, "实时 AO", "Realtime AO", LightingAccent, () =>
+            DrawPanel(editor, "backlight", "背光", "Backlight", LightingAccent, () =>
             {
-                DrawProperty(editor, properties, "_UseRealtimeAO", "启用实时 AO");
-                if (!IsVisible(properties, "_UseRealtimeAO"))
-                    return;
-                DrawProperty(editor, properties, "_RealtimeAOStrength", "强度");
-                DrawProperty(editor, properties, "_RealtimeAODiffuse", "压暗实时与间接漫反射");
-                DrawProperty(editor, properties, "_RealtimeAOContrast", "对比度", require: "_RealtimeAODiffuse");
-                DrawProperty(editor, properties, "_RealtimeAOLevel", "明暗偏移", require: "_RealtimeAODiffuse");
-                DrawProperty(editor, properties, "_RealtimeAOTint", "压暗色调", require: "_RealtimeAODiffuse");
-            });
-
-            DrawPanel(ref showReflections, "环境反射", "Environment Reflections", LightingAccent, () =>
-            {
-                DrawProperty(editor, properties, "_EnvironmentReflections", "启用环境反射");
-                if (!IsVisible(properties, "_EnvironmentReflections"))
-                    return;
-                DrawProperty(editor, properties, "_EnvironmentReflectionStrength", "反射强度");
-                DrawProperty(editor, properties, "_ProbeReflections", "反射探针与天空");
-                DrawProperty(editor, properties, "_UsePlanarReflection", "启用平面反射");
-                DrawProperty(editor, properties, "_PlanarReflectionStrength", "平面反射强度", require: "_UsePlanarReflection");
-                DrawProperty(editor, properties, "_PlanarReflectionMinSmoothness", "最低光滑度", require: "_UsePlanarReflection");
-                DrawProperty(editor, properties, "_PlanarReflectionTint", "平面反射色调", require: "_UsePlanarReflection");
-                DrawProperty(editor, properties, "_PlanarReflectionEdgeFade", "屏幕边缘淡出", require: "_UsePlanarReflection");
-                DrawProperty(editor, properties, "_PlanarReflectionFadeStart", "距离淡出起点", require: "_UsePlanarReflection");
-                DrawProperty(editor, properties, "_PlanarReflectionFadeEnd", "距离淡出终点", require: "_UsePlanarReflection");
-                DrawProperty(editor, properties, "_PlanarReflectionFlipY", "垂直翻转", require: "_UsePlanarReflection");
-            });
-
-            DrawPanel(ref showBacklight, "背光", "Backlight", LightingAccent, () =>
-            {
-                DrawProperty(editor, properties, "_UseBacklight", "启用背光");
-                if (!IsVisible(properties, "_UseBacklight"))
-                    return;
-                DrawTexture(editor, properties, "_BacklightColorTex", "背光颜色", "Backlight Tint", "_BacklightColor");
+                DrawProperty(editor, properties, "_UseBacklight", "背光");
+                bool readOnly = IsReadOnly(properties, "_UseBacklight");
+                DrawTexture(editor, properties, "_BacklightColorTex", "背光颜色", "Backlight Tint", "_BacklightColor",
+                    readOnly: readOnly);
+                using var backlight = new EditorGUI.DisabledScope(readOnly);
                 DrawProperty(editor, properties, "_BacklightMainStrength", "主色权重");
                 DrawProperty(editor, properties, "_BacklightNormalStrength", "法线贴图权重");
                 DrawProperty(editor, properties, "_BacklightBorder", "边界");
@@ -136,12 +148,13 @@ namespace HoShader.EnvironmentURP.Editor
                 DrawProperty(editor, properties, "_BacklightBackfaceMask", "屏蔽背面");
             });
 
-            DrawPanel(ref showRim, "边缘光", "Rim Light", LightingAccent, () =>
+            DrawPanel(editor, "rim", "边缘光", "Rim", LightingAccent, () =>
             {
-                DrawProperty(editor, properties, "_UseRim", "启用边缘光");
-                if (!IsVisible(properties, "_UseRim"))
-                    return;
-                DrawTexture(editor, properties, "_RimColorTex", "边缘光颜色与遮罩", "Rim Tint and Mask", "_RimColor");
+                DrawProperty(editor, properties, "_UseRim", "边缘光", english: "Rim");
+                bool readOnly = IsReadOnly(properties, "_UseRim");
+                DrawTexture(editor, properties, "_RimColorTex", "边缘光颜色与遮罩", "Rim Tint and Mask", "_RimColor",
+                    readOnly: readOnly);
+                using var rim = new EditorGUI.DisabledScope(readOnly);
                 DrawProperty(editor, properties, "_RimStrength", "强度");
                 DrawProperty(editor, properties, "_RimWidth", "宽度");
                 DrawProperty(editor, properties, "_RimSoftness", "柔和度");
@@ -153,25 +166,51 @@ namespace HoShader.EnvironmentURP.Editor
                 DrawProperty(editor, properties, "_RimBackfaceMask", "屏蔽背面");
             });
 
-            DrawPanel(ref showOutline, "描边", "Outline", RenderingAccent, () =>
+            DrawPanel(editor, "emission", "发光", "Emission", LightingAccent, () =>
             {
-                DrawProperty(editor, properties, "_OutlineEnabled", "启用描边");
-                if (!IsVisible(properties, "_OutlineEnabled"))
-                    return;
-                DrawProperty(editor, properties, "_OutlineColor", "颜色");
-                DrawProperty(editor, properties, "_OutlineWidth", "宽度（像素）");
-                DrawTexture(editor, properties, "_OutlineWidthMask", "宽度遮罩（R）", "Width Mask (R)");
-                DrawProperty(editor, properties, "_OutlineUseSmoothNormals", "使用平滑法线（第三组 UV）");
+                DrawTexture(editor, properties, "_EmissionMap", "发光贴图", "Emission Map", "_EmissionColor");
+                editor.LightmapEmissionProperty(0);
             });
 
-            DrawPanel(ref showRendering, "高级渲染", "Advanced Rendering", RenderingAccent, () =>
+            DrawPanel(editor, "outline", "描边", "Outline", RenderingAccent, () =>
+            {
+                DrawProperty(editor, properties, "_OutlineEnabled", "描边");
+                bool readOnly = IsReadOnly(properties, "_OutlineEnabled");
+                DrawTexture(editor, properties, "_OutlineWidthMask", "描边宽度遮罩 R", "Outline Width Mask (R)",
+                    readOnly: readOnly);
+                using var outline = new EditorGUI.DisabledScope(readOnly);
+                DrawProperty(editor, properties, "_OutlineColor", "描边颜色");
+                DrawProperty(editor, properties, "_OutlineWidth", "描边宽度（px）",
+                    tooltip: Text("以渲染目标像素计量。", "Measured in render-target pixels."),
+                    english: "Outline Width (px)");
+                DrawProperty(editor, properties, "_OutlineUseSmoothNormals", "描边平滑法线（UV2）");
+            });
+
+            DrawPanel(editor, "hoIntegration", "Ho 集成", "Ho Integration", RenderingAccent, () =>
+            {
+                DrawProperty(editor, properties, "_UseHoShadowCast", "Ho 阴影接收", require: "_ReceiveShadows",
+                    tooltip: Text("匹配的附加光优先使用 Ho ShadowCast，缺少有效数据时沿用 URP 阴影。",
+                        "Uses Ho ShadowCast for matching additional lights, with URP shadows as the fallback."));
+                if (IsEnabledOnAny(properties, "_Surface"))
+                    DrawProperty(editor, properties, "_TransparentHoCoverage", "透明表面写入 Ho 几何缓冲", require: "_Surface",
+                        tooltip: Text("供 Ho 景深等效果读取，沿用前向裁切阈值。",
+                            "Feeds effects such as Ho depth of field with the forward cutoff."));
+            });
+
+            DrawPanel(editor, "rendering", "高级渲染", "Rendering", RenderingAccent, () =>
             {
                 MaterialProperty queueControl = FindProperty("_QueueControl", properties);
                 DrawQueueControl(editor, queueControl);
-                if (queueControl.floatValue > 0.5f && !queueControl.hasMixedValue)
+                if (queueControl.floatValue > 0.5f || queueControl.hasMixedValue)
+                {
+                    using var manual = new EditorGUI.DisabledScope(queueControl.hasMixedValue);
                     editor.RenderQueueField();
-                else
+                }
+                if (queueControl.floatValue <= 0.5f || queueControl.hasMixedValue)
+                {
+                    using var automatic = new EditorGUI.DisabledScope(queueControl.hasMixedValue);
                     DrawProperty(editor, properties, "_QueueOffset", "队列偏移");
+                }
 
                 DrawProperty(editor, properties, "_ZWrite", "写入深度");
                 DrawProperty(editor, properties, "_AlphaToMask", "Alpha 转覆盖率", require: "_AlphaClip");
@@ -252,13 +291,15 @@ namespace HoShader.EnvironmentURP.Editor
         {
             MaterialProperty surface = FindProperty("_Surface", properties);
             MaterialProperty clip = FindProperty("_AlphaClip", properties);
-            int index = surface.floatValue > 0.5f ? 2 : clip.floatValue > 0.5f ? 1 : 0;
-            string label = Text("表面类型", "Surface Type");
-            using (new EditorGUI.MixedValueScope(surface.hasMixedValue || clip.hasMixedValue))
+            bool transparent = surface.floatValue > 0.5f;
+            bool mixedMode = surface.hasMixedValue || (!transparent && clip.hasMixedValue);
+            int index = mixedMode ? -1 : transparent ? 2 : clip.floatValue > 0.5f ? 1 : 0;
+            string label = Text("表面模式", "Surface Mode");
+            using (new EditorGUI.MixedValueScope(mixedMode))
             {
                 EditorGUI.BeginChangeCheck();
                 int selection = EditorGUILayout.Popup(label, index, IsEnglish ? SurfaceEnglish : SurfaceChinese);
-                if (EditorGUI.EndChangeCheck())
+                if (EditorGUI.EndChangeCheck() && selection >= 0)
                 {
                     editor.RegisterPropertyChangeUndo(label);
                     foreach (Object target in editor.targets)
@@ -275,7 +316,10 @@ namespace HoShader.EnvironmentURP.Editor
             }
 
             if (surface.hasMixedValue || surface.floatValue > 0.5f)
-                editor.ShaderProperty(clip, Text("启用透明裁切", clip.displayName));
+            {
+                using var transparentOnly = new EditorGUI.DisabledScope(surface.hasMixedValue);
+                editor.ShaderProperty(clip, Text("启用透明裁切", "Transparent Alpha Clipping"));
+            }
         }
 
         private static void DrawQueueControl(MaterialEditor editor, MaterialProperty property)
@@ -284,9 +328,9 @@ namespace HoShader.EnvironmentURP.Editor
             using (new EditorGUI.MixedValueScope(property.hasMixedValue))
             {
                 EditorGUI.BeginChangeCheck();
-                int selected = EditorGUILayout.Popup(label, property.floatValue > 0.5f ? 1 : 0,
+                int selected = EditorGUILayout.Popup(label, property.hasMixedValue ? -1 : property.floatValue > 0.5f ? 1 : 0,
                     IsEnglish ? QueueEnglish : QueueChinese);
-                if (EditorGUI.EndChangeCheck())
+                if (EditorGUI.EndChangeCheck() && selected >= 0)
                 {
                     editor.RegisterPropertyChangeUndo(label);
                     if (selected == 1)
@@ -309,10 +353,12 @@ namespace HoShader.EnvironmentURP.Editor
             MaterialEditor.BeginProperty(rect, property);
             try
             {
+                using var mixed = new EditorGUI.MixedValueScope(property.hasMixedValue);
                 EditorGUI.BeginChangeCheck();
-                int selected = EditorGUI.Popup(rect, Text(chinese, english), Mathf.RoundToInt(property.floatValue),
+                int selected = EditorGUI.Popup(rect, Text(chinese, english),
+                    property.hasMixedValue ? -1 : Mathf.RoundToInt(property.floatValue),
                     IsEnglish ? englishOptions : chineseOptions);
-                if (EditorGUI.EndChangeCheck())
+                if (EditorGUI.EndChangeCheck() && selected >= 0)
                     property.floatValue = selected;
             }
             finally
@@ -322,32 +368,36 @@ namespace HoShader.EnvironmentURP.Editor
         }
 
         private static void DrawProperty(MaterialEditor editor, MaterialProperty[] properties, string name,
-            string chinese, string require = null, string tooltip = null)
+            string chinese, string require = null, string tooltip = null, string english = null)
         {
-            if (!IsVisible(properties, require))
-                return;
-
             MaterialProperty property = FindProperty(name, properties, false);
             if (property != null)
-                editor.ShaderProperty(property, new GUIContent(Text(chinese, property.displayName), tooltip));
+            {
+                using var disabled = new EditorGUI.DisabledScope(require != null && IsReadOnly(properties, require));
+                editor.ShaderProperty(property, new GUIContent(Text(chinese, english ?? property.displayName), tooltip));
+            }
         }
 
         private static void DrawTexture(MaterialEditor editor, MaterialProperty[] properties, string name,
-            string chinese, string english, string extra = null, string tooltip = null)
+            string chinese, string english, string extra = null, string tooltip = null, bool readOnly = false)
         {
             MaterialProperty texture = FindProperty(name, properties, false);
             if (texture != null)
                 EnvironmentInspectorUI.DrawTexture(editor, texture, new GUIContent(Text(chinese, english), tooltip),
-                    extra == null ? null : FindProperty(extra, properties, false), textureTransform: true);
+                    extra == null ? null : FindProperty(extra, properties, false), textureTransform: true, readOnly: readOnly);
         }
 
-        private static bool IsVisible(MaterialProperty[] properties, string name)
+        private static bool IsEnabledOnAny(MaterialProperty[] properties, string name)
         {
-            if (name == null)
-                return true;
+            MaterialProperty toggle = FindProperty(name, properties);
+            return toggle.hasMixedValue || toggle.floatValue > 0.5f;
+        }
 
-            MaterialProperty toggle = FindProperty(name, properties, false);
-            return toggle != null && (toggle.hasMixedValue || toggle.floatValue > 0.5f);
+        private static bool IsReadOnly(MaterialProperty[] properties, string name)
+        {
+            // A single MaterialProperty edit applies to the whole selection.
+            MaterialProperty toggle = FindProperty(name, properties);
+            return toggle.hasMixedValue || toggle.floatValue <= 0.5f;
         }
 
         private static bool IsEnabled(Material material, string name)

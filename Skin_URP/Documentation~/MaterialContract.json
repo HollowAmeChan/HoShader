@@ -1,0 +1,522 @@
+{
+  "version": 1,
+  "package": "com.hoshader.skin-urp-stylized",
+  "shader": "HoShader/Skin URP",
+  "ui": {
+    "languagePreference": "HoShader.GUI.Language.English",
+    "sectionOrder": [
+      "surface",
+      "surfaceInputs",
+      "ao",
+      "lighting",
+      "environment",
+      "shadow",
+      "specular",
+      "family.faceSdf",
+      "tension",
+      "outline",
+      "hoIntegration",
+      "rendering"
+    ],
+    "source": "Editor/SkinShaderGUI.cs",
+    "orderSource": {
+      "path": "Editor/SkinShaderGUI.cs",
+      "kind": "anchors",
+      "anchors": [
+        "DrawSurface(editor, properties);",
+        "DrawSurfaceInputs(editor, properties);",
+        "DrawOcclusion(editor, properties);",
+        "DrawLighting(editor, properties);",
+        "DrawEnvironment(editor, properties);",
+        "DrawShadow(editor, properties);",
+        "DrawSpecular(editor, properties);",
+        "DrawFace(editor, properties);",
+        "DrawTension(editor, properties);",
+        "DrawOutline(editor, properties);",
+        "DrawHo(editor, properties);",
+        "DrawRendering(editor, properties);"
+      ]
+    }
+  },
+  "semantics": {
+    "surface": {
+      "coverage": "opaque",
+      "baseMapAlpha": "optional AO visibility",
+      "defaultOutlineEnabled": false
+    },
+    "ao": {
+      "property": "_OcclusionStrength",
+      "unit": "visibility blend weight",
+      "range": [
+        0,
+        1
+      ],
+      "default": 1,
+      "sourceProperty": "_OcclusionSource",
+      "sources": [
+        "linear _OcclusionMap.r",
+        "_BaseMap.a"
+      ],
+      "consumer": "indirect lighting"
+    },
+    "smoothness": {
+      "property": "_Smoothness",
+      "unit": "perceptual smoothness",
+      "range": [
+        0,
+        1
+      ],
+      "default": 0.42
+    },
+    "dielectricF0Weight": {
+      "property": "_SpecularStrength",
+      "unit": "multiplier of absolute linear F0 0.04",
+      "range": [
+        0,
+        2
+      ],
+      "default": 0.8,
+      "consumer": "surface BRDF and published Ho reflectance"
+    },
+    "directSpecularStrength": {
+      "property": "_DirectSpecularStrength",
+      "unit": "direct GGX contribution multiplier",
+      "range": [
+        0,
+        2
+      ],
+      "default": 1
+    },
+    "environmentDiffuse": {
+      "property": "_EnvironmentDiffuseStrength",
+      "unit": "ambient diffuse multiplier",
+      "range": [
+        0,
+        2
+      ],
+      "default": 1
+    },
+    "environmentReflection": {
+      "property": "_EnvironmentReflectionStrength",
+      "unit": "environment specular multiplier",
+      "range": [
+        0,
+        2
+      ],
+      "default": 1
+    },
+    "legacyEnvironmentMultiplier": {
+      "property": "_IndirectStrength",
+      "unit": "combined indirect lighting multiplier",
+      "range": [
+        0,
+        2
+      ],
+      "default": 1
+    },
+    "shadowRamp": {
+      "property": "_RampMap",
+      "unit": "linear RGBA lookup",
+      "channels": [
+        "RGB shadow tint weights",
+        "A direct-light blend weight"
+      ],
+      "fallback": "analytic ramp when unassigned"
+    },
+    "faceSdf": {
+      "property": "_FaceSdfMap",
+      "unit": "linear RGBA data",
+      "enabledBy": "_UseFaceSdf",
+      "channels": [
+        "mean of R and G for diffuse threshold",
+        "B diffuse normal direction",
+        "A reserved"
+      ],
+      "fallback": "geometric diffuse without a valid texture and head frame"
+    },
+    "tension": {
+      "property": "_HoTesionEnabled",
+      "unit": "toggle",
+      "default": 0,
+      "propertyPrefix": "_HoTesion",
+      "keyword": "_HO_GD_TENSION",
+      "vertexIndex": "SV_VertexID",
+      "rendererUserValue": "high 16 bits are the GeometryData slot, low 16 bits are Ho owner",
+      "channels": [
+        "stretch",
+        "compression",
+        "angular (not consumed)",
+        "validity"
+      ],
+      "consumers": [
+        "Forward",
+        "DepthNormals",
+        "HO_GEOMETRY_BUFFER",
+        "HO_SURFACE_BUFFER",
+        "HO_CHARACTER_CAPTURE",
+        "Outline base color tint when enabled"
+      ],
+      "fallback": "base albedo and normal"
+    },
+    "outlineWidthPixels": {
+      "property": "_OutlineWidth",
+      "unit": "px",
+      "range": [
+        0,
+        8
+      ],
+      "default": 1,
+      "enabledWhen": "_OutlineWidthMode = 0"
+    },
+    "outlineWidthMeters": {
+      "property": "_OutlineWidthMeters",
+      "unit": "m",
+      "range": [
+        0,
+        0.05
+      ],
+      "default": 0.001,
+      "enabledWhen": "_OutlineWidthMode = 1"
+    },
+    "outlineDepthBias": {
+      "property": "_OutlineDepthBias",
+      "unit": "m along view Z, positive away from camera",
+      "range": [
+        -0.05,
+        0.05
+      ],
+      "default": 0
+    },
+    "outline": {
+      "property": "_OutlineEnabled",
+      "unit": "toggle",
+      "default": 0,
+      "mask": {
+        "property": "_OutlineMask",
+        "unit": "linear RG multipliers",
+        "channels": [
+          "R width",
+          "G view-depth bias"
+        ]
+      },
+      "normalSource": {
+        "property": "_OutlineNormalSource",
+        "unit": "enum",
+        "values": [
+          "mesh normal",
+          "signed tangent-space XY in UV2",
+          "Ho GeometryData RGB direction and A width"
+        ]
+      },
+      "geometryDataKeyword": "_HO_GD_OUTLINE",
+      "fallback": "mesh normal and unit vertex width when data is unavailable, mesh normal with authored width for black or white direction sentinels",
+      "coverage": "opaque shell, Cull Front and depth write on, no transparent outline"
+    },
+    "sssThinness": {
+      "property": "_HoSurfaceThickness",
+      "unit": "dimensionless thinness weight",
+      "range": [
+        0,
+        1
+      ],
+      "default": 0,
+      "inputs": [
+        "_SSSThicknessMap.r (linear)",
+        "_HoSSSThicknessScale",
+        "_HoSSSProfileId"
+      ],
+      "consumer": "Ho SurfaceBuffer and Ho SSS"
+    }
+  },
+  "passes": [
+    {
+      "name": "Forward",
+      "lightMode": "UniversalForwardOnly",
+      "coverage": "opaque"
+    },
+    {
+      "name": "Outline",
+      "lightMode": "SRPDefaultUnlit",
+      "coverage": "opaque shell when enabled",
+      "keywords": [
+        "_HO_GD_OUTLINE",
+        "_HO_GD_TENSION"
+      ]
+    },
+    {
+      "name": "ShadowCaster",
+      "lightMode": "ShadowCaster",
+      "coverage": "base mesh"
+    },
+    {
+      "name": "DepthOnly",
+      "lightMode": "DepthOnly",
+      "coverage": "base mesh"
+    },
+    {
+      "name": "DepthNormals",
+      "lightMode": "DepthNormalsOnly",
+      "coverage": "base mesh",
+      "keywords": [
+        "_HO_GD_TENSION"
+      ]
+    },
+    {
+      "name": "HO_GEOMETRY_BUFFER",
+      "lightMode": "HoGeometryBuffer",
+      "output": "encoded mapped world normal and linear eye depth",
+      "keywords": [
+        "_HO_GD_TENSION"
+      ]
+    },
+    {
+      "name": "HO_OBJECT_BUFFER",
+      "lightMode": "HoObjectBuffer",
+      "output": "nonzero low-16-bit owner and binary coverage, normalized uint16 owner in MSAA"
+    },
+    {
+      "name": "HO_SURFACE_BUFFER",
+      "lightMode": "HoSurfaceBuffer",
+      "output": "color, oct normals, material factors, reflection, classification, owner, emission/validity",
+      "keywords": [
+        "_HO_GD_TENSION"
+      ]
+    },
+    {
+      "name": "HO_SURFACE_SEMANTIC",
+      "lightMode": "HoSurfaceSemantic",
+      "output": "owner bytes and 8 packed semantic lanes"
+    },
+    {
+      "name": "HO_SURFACE_CORRELATED_V1",
+      "lightMode": "HoSurfaceCorrelatedV1",
+      "output": "per-sample owner, semantic weight and validity",
+      "availability": "D3D11"
+    },
+    {
+      "name": "HO_OUTLINE_NORMAL_DEPTH",
+      "lightMode": "HoGeometryBufferOutlineNormalDepth",
+      "coverage": "matches visible shell",
+      "output": [
+        "geometric world normal and linear eye depth",
+        "owner high/low bytes, semantic weight, 1"
+      ],
+      "keywords": [
+        "_HO_GD_OUTLINE"
+      ]
+    },
+    {
+      "name": "HO_CHARACTER_CAPTURE",
+      "lightMode": "HoCharacterCapture",
+      "coverage": "registered Face in Face mode",
+      "output": "shaded face RGB with alpha 1, auxiliary MRT zero"
+    }
+  ],
+  "eye": {
+    "shader": "HoShader/Eye URP",
+    "ui": {
+      "languagePreference": "HoShader.GUI.Language.English",
+      "sectionOrder": [
+        "surface",
+        "surfaceInputs",
+        "ao",
+        "lighting",
+        "environment",
+        "shadow",
+        "specular",
+        "hoIntegration",
+        "rendering"
+      ],
+      "source": "Editor/EyeShaderGUI.cs",
+      "orderSource": {
+        "path": "Editor/EyeShaderGUI.cs",
+        "kind": "anchors",
+        "anchors": [
+          "DrawSection(\"surface\"",
+          "DrawSection(\"surfaceInputs\"",
+          "DrawSection(\"ao\"",
+          "DrawSection(\"lighting\"",
+          "DrawSection(\"environment\"",
+          "DrawSection(\"shadow\"",
+          "DrawSection(\"specular\"",
+          "DrawSection(\"hoIntegration\"",
+          "DrawSection(\"rendering\""
+        ]
+      }
+    },
+    "semantics": {
+      "surfaceMode": {
+        "property": "_SurfaceMode",
+        "unit": "enum",
+        "values": [
+          "Opaque",
+          "Cutout",
+          "Transparent"
+        ],
+        "default": 0
+      },
+      "coverage": {
+        "property": "_CoverageMap",
+        "unit": "linear R coverage times _BaseColor.a",
+        "range": [
+          0,
+          1
+        ],
+        "default": "white",
+        "uv": "_BaseMap_ST",
+        "baseMapAlpha": "optional AO only"
+      },
+      "ao": {
+        "property": "_OcclusionStrength",
+        "unit": "visibility blend weight",
+        "range": [
+          0,
+          1
+        ],
+        "default": 1,
+        "sourceProperty": "_OcclusionSource",
+        "sources": [
+          "linear _OcclusionMap.r",
+          "_BaseMap.a"
+        ]
+      },
+      "smoothness": {
+        "property": "_Smoothness",
+        "unit": "perceptual smoothness",
+        "range": [
+          0,
+          1
+        ],
+        "default": 0.65
+      },
+      "directSpecularStrength": {
+        "property": "_SpecularStrength",
+        "unit": "direct GGX contribution multiplier",
+        "range": [
+          0,
+          2
+        ],
+        "default": 0.8
+      },
+      "environmentDiffuse": {
+        "property": "_EnvironmentDiffuse",
+        "unit": "ambient diffuse multiplier",
+        "range": [
+          0,
+          2
+        ],
+        "default": 1
+      },
+      "environmentReflection": {
+        "property": "_EnvironmentReflection",
+        "unit": "environment specular multiplier",
+        "range": [
+          0,
+          2
+        ],
+        "default": 1
+      },
+      "cutout": {
+        "property": "_Cutoff",
+        "unit": "coverage threshold",
+        "range": [
+          0,
+          1
+        ],
+        "default": 0.5,
+        "alphaToCoverageProperty": "_AlphaToCoverage",
+        "alphaToCoverage": "optional Forward MSAA only"
+      },
+      "transparent": {
+        "property": "_TransparentAlphaFloor",
+        "unit": "opacity threshold",
+        "range": [
+          0,
+          0.1
+        ],
+        "default": 0.001,
+        "blend": "premultiplied One OneMinusSrcAlpha",
+        "depthWriteProperty": "_TransparentZWrite",
+        "defaultDepthWrite": false
+      },
+      "eyeCaptureOpacity": {
+        "property": "_HoCharacterCaptureOpacity",
+        "unit": "Ho Eye capture compositing opacity",
+        "range": [
+          0,
+          1
+        ],
+        "default": 1,
+        "consumer": "Eye mode of HoCharacterCapture after display-coverage clipping"
+      },
+      "queue": {
+        "property": "_QueueOffset",
+        "unit": "render queue units",
+        "range": [
+          -50,
+          50
+        ],
+        "default": 0,
+        "baseQueues": [
+          2000,
+          2450,
+          3000
+        ]
+      }
+    },
+    "passes": [
+      {
+        "name": "Forward",
+        "lightMode": "UniversalForwardOnly",
+        "coverage": "opaque, binary cutout or premultiplied transparent"
+      },
+      {
+        "name": "ShadowCaster",
+        "lightMode": "ShadowCaster",
+        "coverage": "opaque and binary cutout when casting is enabled"
+      },
+      {
+        "name": "DepthOnly",
+        "lightMode": "DepthOnly",
+        "coverage": "opaque and binary cutout"
+      },
+      {
+        "name": "DepthNormals",
+        "lightMode": "DepthNormalsOnly",
+        "coverage": "opaque and binary cutout"
+      },
+      {
+        "name": "HO_GEOMETRY_BUFFER",
+        "lightMode": "HoGeometryBuffer",
+        "coverage": "opaque and binary cutout",
+        "output": "encoded mapped world normal and linear eye depth"
+      },
+      {
+        "name": "HO_OBJECT_BUFFER",
+        "lightMode": "HoObjectBuffer",
+        "coverage": "opaque and binary cutout",
+        "output": "nonzero low-16-bit owner and binary coverage, normalized uint16 owner in MSAA"
+      },
+      {
+        "name": "HO_SURFACE_BUFFER",
+        "lightMode": "HoSurfaceBuffer",
+        "coverage": "opaque and binary cutout",
+        "output": "seven Ho MRTs, F0 0.04, zero SSS and PLR"
+      },
+      {
+        "name": "HO_CHARACTER_CAPTURE",
+        "lightMode": "HoCharacterCapture",
+        "coverage": "registered Eye or Face in corresponding capture mode, clipped by display coverage",
+        "depthWrite": "on to the private capture depth in all surface modes",
+        "output": [
+          "shaded color premultiplied by independent Eye capture opacity, or alpha 1 for Face",
+          "Eye: capture opacity, eye depth times opacity, owner group / 255 times opacity, opacity. Face: zero."
+        ]
+      }
+    ]
+  },
+  "shaders": [
+    "HoShader/Skin URP",
+    "HoShader/Eye URP"
+  ]
+}

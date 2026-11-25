@@ -89,3 +89,5 @@ OIT 只在材质选择、相机能力、队列与图层均满足时接管；否�
 - 只验证受变更影响的合同：公共 GUI 的双语／多选／Undo／被动重绘，PBR 的输入单位，Ho 的数据与覆盖。额外性能结论要求真实测量。
 - 构建检查禁止专职材质包包含 `Packages/jp.lilxyzw.liltoon/` 或引用 `lilToon.Editor`。
 - 契约变更先在 Cloth 实际落地，再按各包能力对齐；不先铺无消费者参数或框架。
+
+可执行入口为 `python docs/material-platform/check_material_contracts.py`，每包在 `Documentation~/MaterialContract.json` 登记契约版本、真实 UI 源文件及顺序、字段绑定、单位与能力例外。检查包身份、发布清单、声明与源码绑定、共同顺序和跨包依赖；有固定分组数组或源码锚点时，额外比较实际顺序。它不替代 Inspector 事件、Undo 和 GPU 验证，也不会使材质包依赖检查工具或其它包的 UI 代码。

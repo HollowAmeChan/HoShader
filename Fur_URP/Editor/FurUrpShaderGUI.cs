@@ -38,7 +38,6 @@ namespace HoShader.FurURP.Editor
             editor = materialEditor;
             properties.Clear();
             foreach (MaterialProperty property in materialProperties) properties[property.name] = property;
-            foreach (UnityEngine.Object target in editor.targets) FurMaterialUtility.Validate(target as Material);
             bool wide = EditorGUIUtility.wideMode;
             int indent = EditorGUI.indentLevel;
             EditorGUIUtility.wideMode = true;
@@ -51,7 +50,6 @@ namespace HoShader.FurURP.Editor
                     Texture("_BaseMap", "_BaseColor");
                     Texture("_NormalMap", "_NormalScale");
                     Property("_TipColor"); Property("_TipColorStrength");
-                    if (properties.TryGetValue("_BaseMap", out MaterialProperty map)) editor.TextureScaleOffsetProperty(map);
                 }, true);
                 Section("shape", "绒毛形态", "Fuzz Shape", () =>
                 {
@@ -87,24 +85,31 @@ namespace HoShader.FurURP.Editor
 
         private void DrawHeader()
         {
-            Rect rect = EditorGUILayout.GetControlRect(false, 30);
+            Rect rect = EditorGUILayout.GetControlRect(false, 32);
             EditorGUI.DrawRect(rect, EditorGUIUtility.isProSkin ? new Color(0.12f, 0.14f, 0.17f) : new Color(0.86f, 0.88f, 0.9f));
             EditorGUI.DrawRect(new Rect(rect.x, rect.y, 4, rect.height), new Color(0.24f, 0.54f, 0.88f));
             GUI.Label(new Rect(rect.x + 12, rect.y + 6, rect.width - 92, 20), T("HoShader 绒毛 URP", "HoShader Fuzz URP"), EditorStyles.boldLabel);
+            bool beforeLanguage = GUI.changed;
             if (GUI.Button(new Rect(rect.xMax - 67, rect.y + 4, 62, 22), English ? "EN / 中" : "中 / EN", EditorStyles.miniButton))
+            {
                 EditorPrefs.SetBool(LanguageKey, !English);
+                editor.Repaint();
+            }
+            GUI.changed = beforeLanguage;
         }
 
         private void Section(string id, string zh, string en, Action draw, bool defaultOpen = false, string toggleName = null)
         {
-            string state = "HoShader.FurGUI." + id;
+            string state = "HoShader.FurGUI." + ((Material)editor.target).shader.name + "." + id;
             bool open = SessionState.GetBool(state, defaultOpen);
             properties.TryGetValue(toggleName ?? "", out MaterialProperty toggle);
             EditorGUILayout.Space(3);
-            Rect rect = EditorGUILayout.GetControlRect(false, 24);
+            Rect rect = EditorGUILayout.GetControlRect(false, 28);
             EditorGUI.DrawRect(rect, EditorGUIUtility.isProSkin ? new Color(0.235f, 0.235f, 0.235f) : new Color(0.86f, 0.86f, 0.86f));
             Rect arrow = new Rect(rect.x + 3, rect.y + 3, 16, 18);
+            bool beforeFoldout = GUI.changed;
             bool nextOpen = EditorGUI.Foldout(arrow, open, GUIContent.none, true);
+            GUI.changed = beforeFoldout;
             float labelX = rect.x + 23;
             Rect toggleRect = new Rect(labelX, rect.y + 3, 17, 18);
             bool enabled = toggle == null || toggle.floatValue > 0.5f;
@@ -125,7 +130,10 @@ namespace HoShader.FurURP.Editor
             }
             Rect menuRect = new Rect(rect.xMax - 25, rect.y + 3, 22, 18);
             GUI.Label(new Rect(labelX, rect.y + 3, menuRect.x - labelX - 3, 18), T(zh, en), EditorStyles.boldLabel);
-            if (GUI.Button(menuRect, "⋮", EditorStyles.miniButton))
+            bool beforeMenu = GUI.changed;
+            bool openMenu = GUI.Button(menuRect, "⋮", EditorStyles.miniButton);
+            GUI.changed = beforeMenu;
+            if (openMenu)
             {
                 GenericMenu menu = new GenericMenu();
                 menu.AddItem(new GUIContent(T("重置本组", "Reset section")), false, () => ResetGroup(id));
@@ -155,12 +163,24 @@ namespace HoShader.FurURP.Editor
         {
             if (!properties.TryGetValue(name, out MaterialProperty map)) return;
             properties.TryGetValue(extra, out MaterialProperty property);
-            if (property != null && (property.propertyType == ShaderPropertyType.Float || property.propertyType == ShaderPropertyType.Range))
+            bool scalar = property != null && (property.propertyType == ShaderPropertyType.Float || property.propertyType == ShaderPropertyType.Range);
+            bool canScale = (map.propertyFlags & ShaderPropertyFlags.NoScaleOffset) == 0;
+            string key = "HoShader.FurGUI.Texture." + ((Material)editor.target).shader.name + "." + name;
+            bool open = canScale && SessionState.GetBool(key, false);
+            using (new EditorGUILayout.HorizontalScope())
             {
-                editor.TexturePropertySingleLine(new GUIContent(Label(map)), map);
-                Property(extra);
+                if (scalar) editor.TexturePropertySingleLine(new GUIContent(Label(map)), map);
+                else editor.TexturePropertySingleLine(new GUIContent(Label(map), Hint(extra)), map, property);
+                if (canScale)
+                {
+                    bool changed = GUI.changed;
+                    bool next = GUILayout.Toggle(open, "ST", EditorStyles.miniButton, GUILayout.Width(24f), GUILayout.Height(18f));
+                    GUI.changed = changed;
+                    if (next != open) { open = next; SessionState.SetBool(key, open); }
+                }
             }
-            else editor.TexturePropertySingleLine(new GUIContent(Label(map), Hint(extra)), map, property);
+            if (scalar) Property(extra);
+            if (open) editor.TextureScaleOffsetProperty(map);
         }
         // These ranges guide dragging only. The adjacent numeric field stays extensible.
         private static bool TrySoftRange(string name, out Vector2 range)

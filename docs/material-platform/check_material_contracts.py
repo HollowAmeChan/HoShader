@@ -1,0 +1,179 @@
+"""Check contract declarations against package sources without sharing runtime/UI code."""
+import argparse
+import json
+from pathlib import Path
+import re
+import sys
+
+PARTICIPANTS = {
+    "Cloth_URP": "com.hoshader.cloth-urp",
+    "Hair_URP": "com.hoshader.hair-urp",
+    "Skin_URP": "com.hoshader.skin-urp-stylized",
+    "Environment_URP": "com.hoshader.environment-urp",
+    "Effect_URP": "com.hoshader.effect-urp",
+    "Fur_URP": "com.hoshader.fur-urp",
+    "Skin_URP_Commercial": "com.hoshader.skin-urp",
+}
+
+
+def read_json(path):
+    return json.loads(path.read_text(encoding="utf-8-sig"))
+
+
+def check_package(root, directory, package_id, baseline):
+    errors = []
+    package_root = root / directory
+    path = package_root / "Documentation~/MaterialContract.json"
+    if not path.is_file():
+        return [f"{directory}: missing MaterialContract.json"]
+    declaration = read_json(path)
+    manifest = read_json(package_root / "package.json")
+    if declaration.get("package") != package_id or manifest.get("name") != package_id:
+        errors.append(f"{directory}: package identity drift")
+    if declaration.get("contractVersion", declaration.get("version")) != baseline["schemaVersion"]:
+        errors.append(f"{directory}: contract version is missing or outdated")
+    ui = declaration.get("ui", {})
+    language = ui.get("languagePreference", declaration.get("languagePreference"))
+    if language != baseline["ui"]["languagePreference"]:
+        errors.append(f"{directory}: language preference drift")
+    order = ui.get("sectionOrder", [])
+    if not order:
+        errors.append(f"{directory}: missing UI section order")
+    errors.extend(check_order(order, baseline["ui"]["relativeSectionOrder"], directory))
+    source_order = ui.get("orderSource")
+    if source_order:
+        source = (package_root / source_order["path"]).read_text(encoding="utf-8-sig")
+        errors.extend(check_source_order(source, order, source_order, directory))
+    if ui.get("skyOrderSource"):
+        sky = ui["skyOrderSource"]
+        errors.extend(check_source_order((package_root / sky["path"]).read_text(encoding="utf-8-sig"), ui["skySectionOrder"], sky, directory + " skies"))
+    for variant_name in ("eye",):
+        variant_ui = declaration.get(variant_name, {}).get("ui", {})
+        if variant_ui:
+            variant_order = variant_ui["sectionOrder"]
+            errors.extend(check_order(variant_order, baseline["ui"]["relativeSectionOrder"], directory + " " + variant_name))
+            variant_source = variant_ui.get("orderSource")
+            if variant_source:
+                errors.extend(check_source_order((package_root / variant_source["path"]).read_text(encoding="utf-8-sig"), variant_order, variant_source, directory + " " + variant_name))
+
+    sources = [p for folder in ("Editor", "Runtime") if (package_root / folder).exists()
+               for p in (package_root / folder).rglob("*")
+               if p.is_file() and p.suffix in (".cs", ".shader", ".hlsl", ".asmdef")]
+    texts = {p: p.read_text(encoding="utf-8-sig") for p in sources}
+    editor_text = "\n".join(s for p, s in texts.items() if p.suffix == ".cs" and "Editor" in p.parts)
+    if language not in editor_text:
+        errors.append(f"{directory}: declared language key absent from Editor sources")
+    shader_text = "\n".join(s for p, s in texts.items() if p.suffix == ".shader")
+    declared_shaders = declaration.get("shaders", [declaration.get("shader")])
+    for shader in declared_shaders:
+        name = shader.get("name", shader.get("shader")) if isinstance(shader, dict) else shader
+        if not name or not re.search(r'\bShader\s+"' + re.escape(name) + r'"', shader_text):
+            errors.append(f"{directory}: declared shader missing: {name}")
+    for source in ui.get("sources", [ui.get("source")]):
+        if source and not (package_root / source).is_file():
+            errors.append(f"{directory}: missing declared UI source: {source}")
+
+    semantics = declaration.get("semantics", {})
+    for semantic_id, binding in semantics.items():
+        if not isinstance(binding, dict):
+            continue
+        for key in ("property", "value", "map", "texture", "mapMultiplier", "weightMap", "width", "depthBias"):
+            prop = binding.get(key)
+            if prop and isinstance(prop, str) and prop.startswith("_") and not re.search(r'\b' + re.escape(prop) + r'\s*\(', shader_text):
+                errors.append(f"{directory}: {semantic_id} binds missing property {prop}")
+        unit = binding.get("unit")
+        declares_width = "width" in binding or str(binding.get("property", "")).endswith("Width")
+        if semantic_id == "outline" and declares_width and unit not in ("screen pixels", "view-space meters", "world meters", "px", "m"):
+            errors.append(f"{directory}: outline width must declare px or meters")
+        if semantic_id == "dielectricF0" and unit != "absolute linear reflectance":
+            errors.append(f"{directory}: dielectric F0 must be absolute and linear")
+        for label in binding.get("labels", {}).values():
+            if label and not any(label in content for content in texts.values()):
+                errors.append(f"{directory}: declared semantic label absent from sources: {label}")
+
+    for pass_info in declaration.get("passes", []):
+        mode = pass_info.get("lightMode") if isinstance(pass_info, dict) else pass_info
+        if mode and not re.search(r'"LightMode"\s*=\s*"' + re.escape(mode) + '"', shader_text):
+            errors.append(f"{directory}: declared LightMode missing: {mode}")
+    material_ids = set(PARTICIPANTS.values())
+    for dependency in manifest.get("dependencies", {}):
+        if dependency in material_ids or "common" in dependency.lower() and dependency.startswith("com.hoshader"):
+            errors.append(f"{directory}: cross-family/common package dependency: {dependency}")
+    local_assemblies = {json.loads(s)["name"] for p, s in texts.items() if p.suffix == ".asmdef"}
+    for source, content in texts.items():
+        if re.search(r'#include[^\n]*Packages/jp\.lilxyzw\.liltoon/', content) or "lilToon.Editor" in content:
+            errors.append(f"{directory}: lilToon material dependency in {source.name}")
+        if source.suffix in (".shader", ".hlsl"):
+            for included in re.findall(r'#include(?:_with_pragmas)?\s+"([^"]+)"', content):
+                if included.startswith("Packages/"):
+                    included_id = included.split("/")[1]
+                    if included_id in material_ids and included_id != package_id:
+                        errors.append(f"{directory}: cross-family shader include: {included}")
+                elif not (source.parent / included).resolve().is_relative_to(package_root.resolve()):
+                    errors.append(f"{directory}: include escapes package: {included}")
+        if source.suffix == ".asmdef":
+            for reference in json.loads(content).get("references", []):
+                if reference.startswith("HoShader.") and reference not in local_assemblies:
+                    errors.append(f"{directory}: cross-package assembly reference: {reference}")
+    return errors
+
+
+def check_source_order(source, order, spec, label):
+    if spec["kind"] == "string-array":
+        match = re.search(r'\b' + re.escape(spec["member"]) + r'\s*=\s*\{([^}]+)\}', source, re.S)
+        actual = re.findall(r'"([^"\n]+)"', match.group(1)) if match else []
+        return [] if actual == order else [f"{label}: source section array differs from contract"]
+    anchors = spec.get("anchors", [])
+    if len(anchors) != len(order):
+        return [f"{label}: source anchor count differs from section order"]
+    positions = [source.find(anchor) for anchor in anchors]
+    if any(position < 0 for position in positions) or positions != sorted(set(positions)):
+        return [f"{label}: actual source section anchors moved or disappeared"]
+    return []
+
+
+def check_order(order, expected, label):
+    errors = []
+    known = [name for name in order if not name.startswith("family.")]
+    if len(known) != len(set(known)) or any(name not in expected for name in known):
+        errors.append(f"{label}: duplicate or unknown common section ID")
+    else:
+        positions = [expected.index(name) for name in known]
+        if positions != sorted(positions):
+            errors.append(f"{label}: common section order drift")
+    if "lighting" in known and "environment" in known and known.index("environment") != known.index("lighting") + 1:
+        errors.append(f"{label}: environment must immediately follow lighting")
+    return errors
+
+
+def check(root, directories=None):
+    baseline = read_json(root / "docs/material-platform/contract.json")
+    errors = []
+    selected = directories or list(PARTICIPANTS)
+    for directory in selected:
+        errors.extend(check_package(root, directory, PARTICIPANTS[directory], baseline))
+    released = {entry["path"] for entry in read_json(root / ".github/release-config.json")["packages"]}
+    for directory in selected:
+        if directory not in released:
+            errors.append(f"{directory}: absent from release package list")
+        if not (root / directory / "version_info.json.meta").is_file():
+            errors.append(f"{directory}: missing tracked release metadata GUID")
+    return errors
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[2])
+    parser.add_argument("--package", action="append", choices=PARTICIPANTS)
+    args = parser.parse_args()
+    errors = check(args.root.resolve(), args.package)
+    for error in errors:
+        print(error, file=sys.stderr)
+    if errors:
+        return 1
+    print("MATERIAL_CONTRACTS_OK " + ", ".join(args.package or PARTICIPANTS))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

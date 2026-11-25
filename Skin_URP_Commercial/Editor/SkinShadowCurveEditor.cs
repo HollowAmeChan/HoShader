@@ -18,7 +18,7 @@ namespace HoShader.SkinURP.Editor
         internal static void DrawInMaterial(MaterialEditor editor)
         {
             var materials = editor.targets.OfType<Material>().ToArray();
-            var profiles = materials.Select(SkinLutAssets.MaterialCurve).ToArray();
+            var profiles = materials.Select(SkinLutAssets.FindMaterialCurve).ToArray();
             var first = profiles.FirstOrDefault(p => p != null);
             if (first == null) return;
             var authored = first.Gradient;

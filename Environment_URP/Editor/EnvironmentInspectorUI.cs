@@ -8,7 +8,7 @@ namespace HoShader.EnvironmentURP.Editor
     internal static class EnvironmentInspectorUI
     {
         private const string LanguagePreference = "HoShader.GUI.Language.English";
-        private const string TextureState = "HoShader.EnvironmentURP.Texture.";
+        private const string StatePrefix = "HoShader.EnvironmentURP.GUI.";
 
         internal static readonly Color MaterialAccent = new Color(.24f, .54f, .88f);
         internal static readonly Color LightingAccent = new Color(.86f, .54f, .20f);
@@ -22,7 +22,7 @@ namespace HoShader.EnvironmentURP.Editor
 
         internal static string Text(string chinese, string english) => IsEnglish ? english : chinese;
 
-        internal static void DrawHeader(string chinese, string english)
+        internal static void DrawHeader(MaterialEditor editor, string chinese, string english)
         {
             EditorGUILayout.Space(2);
             Rect header = GUILayoutUtility.GetRect(0, 32, GUILayout.ExpandWidth(true));
@@ -40,16 +40,22 @@ namespace HoShader.EnvironmentURP.Editor
             GUI.Label(title, Text(chinese, english), headerStyle);
 
             bool useEnglish = IsEnglish;
+            bool materialChanged = GUI.changed;
             bool chineseSelected = GUI.Toggle(chineseButton, !useEnglish, "中", EditorStyles.toolbarButton);
             bool englishSelected = GUI.Toggle(englishButton, useEnglish, "EN", EditorStyles.toolbarButton);
-            if (useEnglish && chineseSelected)
-                EditorPrefs.SetBool(LanguagePreference, false);
-            else if (!useEnglish && englishSelected)
-                EditorPrefs.SetBool(LanguagePreference, true);
+            GUI.changed = materialChanged;
+            if (useEnglish ? chineseSelected : englishSelected)
+            {
+                EditorPrefs.SetBool(LanguagePreference, !useEnglish);
+                editor.Repaint();
+            }
         }
 
-        internal static void DrawPanel(ref bool expanded, string chinese, string english, Color accent, Action content)
+        internal static void DrawPanel(MaterialEditor editor, string id, string chinese, string english, Color accent,
+            Action content, bool expandedByDefault = false)
         {
+            string stateKey = StateKey(editor, "section", id);
+            bool expanded = SessionState.GetBool(stateKey, expandedByDefault);
             EditorGUILayout.Space(4);
             using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
             {
@@ -59,9 +65,11 @@ namespace HoShader.EnvironmentURP.Editor
                 panelStyle ??= new GUIStyle(EditorStyles.foldout) { fontStyle = FontStyle.Bold };
 
                 bool materialChanged = GUI.changed;
-                expanded = EditorGUI.Foldout(header, expanded, Text(chinese, english), true, panelStyle);
+                bool next = EditorGUI.Foldout(header, expanded, Text(chinese, english), true, panelStyle);
                 GUI.changed = materialChanged;
-                if (!expanded)
+                if (next != expanded)
+                    SessionState.SetBool(stateKey, next);
+                if (!next)
                     return;
 
                 EditorGUILayout.Space(5);
@@ -71,14 +79,15 @@ namespace HoShader.EnvironmentURP.Editor
         }
 
         internal static void DrawTexture(MaterialEditor editor, MaterialProperty texture, GUIContent label,
-            MaterialProperty extra = null, bool textureTransform = false)
+            MaterialProperty extra = null, bool textureTransform = false, bool readOnly = false)
         {
             bool showControl = textureTransform && (texture.propertyFlags & ShaderPropertyFlags.NoScaleOffset) == 0;
-            string stateKey = showControl ? TextureState + texture.name : null;
+            string stateKey = showControl ? StateKey(editor, "texture", texture.name) : null;
             bool expanded = showControl && SessionState.GetBool(stateKey, false);
             using (new EditorGUILayout.HorizontalScope())
             {
-                editor.TexturePropertySingleLine(label, texture, extra);
+                using (new EditorGUI.DisabledScope(readOnly))
+                    editor.TexturePropertySingleLine(label, texture, extra);
                 if (showControl)
                 {
                     transformIcon ??= EditorGUIUtility.IconContent("RectTool").image;
@@ -98,8 +107,15 @@ namespace HoShader.EnvironmentURP.Editor
             if (expanded)
             {
                 using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+                using (new EditorGUI.DisabledScope(readOnly))
                     editor.TextureScaleOffsetProperty(texture);
             }
+        }
+
+        private static string StateKey(MaterialEditor editor, string control, string id)
+        {
+            var material = (Material)editor.target;
+            return StatePrefix + material.shader.name + "." + control + "." + id;
         }
 
         private static void DrawBar(Rect rect, Color accent, Color dark, Color light)

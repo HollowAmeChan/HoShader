@@ -36,6 +36,15 @@ namespace HoShader.SkinURP.Editor
                 .FirstOrDefault(curve => curve.LookupTexture == texture);
         }
 
+        // Inspector reads never create or repair material subassets.
+        public static SkinShadowCurve FindMaterialCurve(Material material)
+        {
+            if (material == null) return null;
+            string path = AssetDatabase.GetAssetPath(material);
+            if (string.IsNullOrEmpty(path) || !path.EndsWith(".mat", StringComparison.OrdinalIgnoreCase)) return null;
+            return AssetDatabase.LoadAllAssetsAtPath(path).OfType<SkinShadowCurve>().FirstOrDefault();
+        }
+
         public static SkinShadowCurve MaterialCurve(Material material)
         {
             if (material == null || material.shader == null || material.shader.name != "HoShader/Skin/URP/Skin") return null;

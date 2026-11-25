@@ -2,11 +2,11 @@
   "name": "com.hoshader.skin-urp-stylized",
   "version": "0.1.0",
   "displayName": "HoShader Skin URP",
-  "description": "Standalone stylized character skin material for Unity URP and Ho rendering.",
+  "description": "Standalone stylized character skin and eye materials for Unity URP and Ho rendering.",
   "unity": "6000.3",
   "license": "Refer to LICENSE.md",
   "author": { "name": "Hollow" },
-  "keywords": ["shader", "skin", "npr", "urp"],
+  "keywords": ["shader", "skin", "eye", "npr", "urp"],
   "dependencies": {
     "com.unity.render-pipelines.universal": "17.3.0"
   }

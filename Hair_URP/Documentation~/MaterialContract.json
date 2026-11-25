@@ -1,0 +1,1148 @@
+{
+  "version": 1,
+  "package": "com.hoshader.hair-urp",
+  "shader": "HoShader/Hair URP",
+  "ui": {
+    "languagePreference": "HoShader.GUI.Language.English",
+    "defaultLanguage": "zh-Hans",
+    "headerHeight": 32,
+    "sectionHeight": 28,
+    "sectionOrder": [
+      "surface",
+      "surfaceInputs",
+      "ao",
+      "lighting",
+      "environment",
+      "shadow",
+      "specular",
+      "matcap",
+      "rim",
+      "outline",
+      "hoIntegration",
+      "rendering"
+    ],
+    "subsectionOrder": {
+      "surface": [
+        "cardLine"
+      ]
+    },
+    "source": "Editor/HairShaderGUI.cs",
+    "languageSource": "Editor/HairShaderLanguage.cs",
+    "sectionFoldoutKey": "HoShader.HairURP.GUI.<shader name>.<id>",
+    "textureTransformFoldoutKey": "HoShader.HairURP.GUI.Texture.<property>",
+    "textureTransformInspectableWhenDisabled": true,
+    "unsupportedSections": "omit",
+    "disabledComponentParameters": "visible-readonly",
+    "passiveDrawMayWriteMaterial": false,
+    "mixedValues": {
+      "preserve": true,
+      "surfaceBranches": "show controls used by any selected surface mode",
+      "pbrBranches": "show both texture branches when the mode is mixed",
+      "dependentControls": "use selection-wide applicability or keep enabled for mixed controlling strength"
+    },
+    "disabledRules": {
+      "surface": {
+        "cutoff": "requires Cutout or Transparent with cutout shadows or Ho front coverage",
+        "cardLineParameters": "require Cutout or Transparent with positive card line strength"
+      },
+      "ao": {
+        "darkeningStrength": "requires a non-Off AO source",
+        "darkeningColor": "requires a non-Off AO source and positive darkening strength",
+        "bakedMap": "requires Baked or Mixed AO and positive darkening strength"
+      },
+      "specular": {
+        "lobeParameters": "require positive or mixed strength for that lobe",
+        "normalInfluence": "requires either lobe active or mixed"
+      },
+      "matcap": "texture, tint and blend require positive or mixed MatCap strength",
+      "rim": "color, width, softness and direction require positive or mixed Rim strength",
+      "outline": {
+        "width": "requires an Opaque or Cutout selection",
+        "shellParameters": "require Opaque or Cutout with positive outline width",
+        "mask": "requires an active shell and positive outline mask influence"
+      },
+      "hoIntegration": "semantic mask requires positive or mixed semantic weight"
+    },
+    "orderSource": {
+      "path": "Editor/HairShaderGUI.cs",
+      "kind": "anchors",
+      "anchors": [
+        "DrawMainColor(editor, properties, surface);",
+        "DrawPbrPanel(editor, properties);",
+        "DrawAoPanel(editor, properties);",
+        "DrawLightingPanel(editor, properties);",
+        "DrawEnvironmentPanel(editor, properties);",
+        "DrawShadowPanel(editor, properties);",
+        "DrawHighlightPanel(editor, properties);",
+        "DrawMatCapPanel(editor, properties);",
+        "DrawRimPanel(editor, properties);",
+        "DrawOutlinePanel(editor, properties, surface);",
+        "DrawHoPanel(editor, properties);",
+        "DrawRenderingPanel(editor, properties, surface);"
+      ]
+    }
+  },
+  "properties": [
+    {
+      "property": "_SurfaceMode",
+      "group": "surface",
+      "chinese": "表面模式",
+      "english": "Surface Mode",
+      "type": "Float",
+      "default": "0",
+      "derived": false
+    },
+    {
+      "property": "_BaseMap",
+      "group": "surface",
+      "chinese": "主色贴图",
+      "english": "Base Map",
+      "type": "2D",
+      "default": "\"white\" {}",
+      "derived": false
+    },
+    {
+      "property": "_BaseColor",
+      "group": "surface",
+      "chinese": "主颜色",
+      "english": "Base Color",
+      "type": "Color",
+      "default": "(1, 1, 1, 1)",
+      "derived": false
+    },
+    {
+      "property": "_Cutoff",
+      "group": "surface",
+      "chinese": "裁切阈值",
+      "english": "Alpha Cutoff",
+      "type": "Range(0,1)",
+      "default": "0.5",
+      "derived": false
+    },
+    {
+      "property": "_Opacity",
+      "group": "surface",
+      "chinese": "不透明度",
+      "english": "Opacity",
+      "type": "Range(0,1)",
+      "default": "1",
+      "derived": false
+    },
+    {
+      "property": "_TransparentShadows",
+      "group": "surface",
+      "chinese": "投射裁切阴影",
+      "english": "Cast Cutout Shadows",
+      "type": "Float",
+      "default": "0",
+      "derived": false
+    },
+    {
+      "property": "_TransparentHoCoverage",
+      "group": "surface",
+      "chinese": "透明 Ho 前层覆盖",
+      "english": "Transparent Ho Front Coverage",
+      "type": "Float",
+      "default": "0",
+      "derived": false
+    },
+    {
+      "property": "_CardLineMap",
+      "group": "surface",
+      "chinese": "发片内线遮罩",
+      "english": "Card Line Mask",
+      "type": "2D",
+      "default": "\"black\" {}",
+      "derived": false,
+      "subsection": "cardLine"
+    },
+    {
+      "property": "_CardLineColor",
+      "group": "surface",
+      "chinese": "颜色",
+      "english": "Color",
+      "type": "Color",
+      "default": "(0.13, 0.12, 0.15, 1)",
+      "derived": false,
+      "subsection": "cardLine"
+    },
+    {
+      "property": "_CardLineStrength",
+      "group": "surface",
+      "chinese": "强度",
+      "english": "Strength",
+      "type": "Range(0,1)",
+      "default": "0",
+      "derived": false,
+      "subsection": "cardLine"
+    },
+    {
+      "property": "_BumpMap",
+      "group": "surfaceInputs",
+      "chinese": "法线贴图",
+      "english": "Normal Map",
+      "type": "2D",
+      "default": "\"bump\" {}",
+      "derived": false
+    },
+    {
+      "property": "_BumpScale",
+      "group": "surfaceInputs",
+      "chinese": "法线强度",
+      "english": "Normal Strength",
+      "type": "Range(0,2)",
+      "default": "1",
+      "derived": false
+    },
+    {
+      "property": "_HairInputMode",
+      "group": "surfaceInputs",
+      "chinese": "PBR 输入模式",
+      "english": "PBR Input Mode",
+      "type": "Float",
+      "default": "0",
+      "derived": false
+    },
+    {
+      "property": "_HairFlowMap",
+      "group": "surfaceInputs",
+      "chinese": "发丝方向图",
+      "english": "Flow Map",
+      "type": "2D",
+      "default": "\"gray\" {}",
+      "derived": false
+    },
+    {
+      "property": "_HairShiftMap",
+      "group": "surfaceInputs",
+      "chinese": "高光偏移图",
+      "english": "Shift Map",
+      "type": "2D",
+      "default": "\"gray\" {}",
+      "derived": false
+    },
+    {
+      "property": "_HairSecondaryMask",
+      "group": "surfaceInputs",
+      "chinese": "次瓣遮罩",
+      "english": "Secondary Mask",
+      "type": "2D",
+      "default": "\"white\" {}",
+      "derived": false
+    },
+    {
+      "property": "_HairPackedMap",
+      "group": "surfaceInputs",
+      "chinese": "发丝打包贴图",
+      "english": "Packed Strand Map",
+      "type": "2D",
+      "default": "\"white\" {}",
+      "derived": false
+    },
+    {
+      "property": "_StrandAxis",
+      "group": "surfaceInputs",
+      "chinese": "发丝轴",
+      "english": "Strand Axis",
+      "type": "Float",
+      "default": "1",
+      "derived": false
+    },
+    {
+      "property": "_HairFlowStrength",
+      "group": "surfaceInputs",
+      "chinese": "方向图影响",
+      "english": "Direction Map Influence",
+      "type": "Range(0,1)",
+      "default": "1",
+      "derived": false
+    },
+    {
+      "property": "_HairShiftStrength",
+      "group": "surfaceInputs",
+      "chinese": "偏移图强度",
+      "english": "Shift Map Amount",
+      "type": "Range(0,1)",
+      "default": "0.25",
+      "derived": false
+    },
+    {
+      "property": "_AOInput",
+      "group": "ao",
+      "chinese": "AO 来源",
+      "english": "AO Source",
+      "type": "Float",
+      "default": "0",
+      "derived": false
+    },
+    {
+      "property": "_AOMap",
+      "group": "ao",
+      "chinese": "烘焙 AO（R）",
+      "english": "Baked AO (R)",
+      "type": "2D",
+      "default": "\"white\" {}",
+      "derived": false
+    },
+    {
+      "property": "_AODarkColor",
+      "group": "ao",
+      "chinese": "AO 暗色",
+      "english": "AO Darkening Color",
+      "type": "Color",
+      "default": "(0.4, 0.4, 0.4, 1)",
+      "derived": false
+    },
+    {
+      "property": "_AODarkStrength",
+      "group": "ao",
+      "chinese": "AO 暗化强度",
+      "english": "AO Darkening Strength",
+      "type": "Range(0,1)",
+      "default": "1",
+      "derived": false
+    },
+    {
+      "property": "_MainLightStrength",
+      "group": "lighting",
+      "chinese": "主光强度",
+      "english": "Main Light Strength",
+      "type": "Range(0,2)",
+      "default": "1",
+      "derived": false
+    },
+    {
+      "property": "_AdditionalLightStrength",
+      "group": "lighting",
+      "chinese": "附加光强度",
+      "english": "Additional Light Strength",
+      "type": "Range(0,2)",
+      "default": "1",
+      "derived": false
+    },
+    {
+      "property": "_ReceiveShadowStrength",
+      "group": "lighting",
+      "chinese": "阴影接收强度",
+      "english": "Shadow Reception Strength",
+      "type": "Range(0,1)",
+      "default": "1",
+      "derived": false
+    },
+    {
+      "property": "_EnvironmentStrength",
+      "group": "environment",
+      "chinese": "环境漫反射强度",
+      "english": "Environment Diffuse Strength",
+      "type": "Range(0,2)",
+      "default": "1",
+      "derived": false
+    },
+    {
+      "property": "_ShadowRamp",
+      "group": "shadow",
+      "chinese": "阴影 Ramp（RGBA）",
+      "english": "Shadow Ramp (RGBA)",
+      "type": "2D",
+      "default": "\"white\" {}",
+      "derived": false
+    },
+    {
+      "property": "_ShadowFloor",
+      "group": "shadow",
+      "chinese": "阴影底色亮度",
+      "english": "Shadow Floor",
+      "type": "Range(0,1)",
+      "default": "0.35",
+      "derived": false
+    },
+    {
+      "property": "_SpecularNormalStrength",
+      "group": "specular",
+      "chinese": "高光法线细节",
+      "english": "Detail Normal Influence",
+      "type": "Range(0,1)",
+      "default": "0.3",
+      "derived": false
+    },
+    {
+      "property": "_PrimaryHighlightColor",
+      "group": "specular",
+      "chinese": "颜色",
+      "english": "Color",
+      "type": "Color",
+      "default": "(1, 1, 1, 1)",
+      "derived": false
+    },
+    {
+      "property": "_PrimaryHighlightStrength",
+      "group": "specular",
+      "chinese": "强度",
+      "english": "Strength",
+      "type": "Range(0,2)",
+      "default": "0.24",
+      "derived": false
+    },
+    {
+      "property": "_PrimaryHighlightWidth",
+      "group": "specular",
+      "chinese": "宽度",
+      "english": "Width",
+      "type": "Range(0.02,0.6)",
+      "default": "0.17",
+      "derived": false
+    },
+    {
+      "property": "_PrimaryHighlightShift",
+      "group": "specular",
+      "chinese": "偏移",
+      "english": "Shift",
+      "type": "Range(-1,1)",
+      "default": "-0.14",
+      "derived": false
+    },
+    {
+      "property": "_SecondaryHighlightColor",
+      "group": "specular",
+      "chinese": "颜色",
+      "english": "Color",
+      "type": "Color",
+      "default": "(0.75, 0.85, 1, 1)",
+      "derived": false
+    },
+    {
+      "property": "_SecondaryHighlightStrength",
+      "group": "specular",
+      "chinese": "强度",
+      "english": "Strength",
+      "type": "Range(0,2)",
+      "default": "0.1",
+      "derived": false
+    },
+    {
+      "property": "_SecondaryHighlightWidth",
+      "group": "specular",
+      "chinese": "宽度",
+      "english": "Width",
+      "type": "Range(0.02,0.6)",
+      "default": "0.26",
+      "derived": false
+    },
+    {
+      "property": "_SecondaryHighlightShift",
+      "group": "specular",
+      "chinese": "偏移",
+      "english": "Shift",
+      "type": "Range(-1,1)",
+      "default": "0.18",
+      "derived": false
+    },
+    {
+      "property": "_MatCapMap",
+      "group": "matcap",
+      "chinese": "MatCap 贴图",
+      "english": "MatCap Map",
+      "type": "2D",
+      "default": "\"gray\" {}",
+      "derived": false
+    },
+    {
+      "property": "_MatCapColor",
+      "group": "matcap",
+      "chinese": "MatCap 颜色",
+      "english": "MatCap Color",
+      "type": "Color",
+      "default": "(1, 1, 1, 1)",
+      "derived": false
+    },
+    {
+      "property": "_MatCapStrength",
+      "group": "matcap",
+      "chinese": "MatCap 强度",
+      "english": "MatCap Strength",
+      "type": "Range(0,2)",
+      "default": "0",
+      "derived": false
+    },
+    {
+      "property": "_MatCapBlend",
+      "group": "matcap",
+      "chinese": "MatCap 混合",
+      "english": "MatCap Blend",
+      "type": "Float",
+      "default": "0",
+      "derived": false
+    },
+    {
+      "property": "_RimColor",
+      "group": "rim",
+      "chinese": "边缘光颜色",
+      "english": "Rim Color",
+      "type": "Color",
+      "default": "(1, 1, 1, 1)",
+      "derived": false
+    },
+    {
+      "property": "_RimStrength",
+      "group": "rim",
+      "chinese": "边缘光强度",
+      "english": "Rim Strength",
+      "type": "Range(0,2)",
+      "default": "0",
+      "derived": false
+    },
+    {
+      "property": "_RimWidth",
+      "group": "rim",
+      "chinese": "边缘光宽度",
+      "english": "Rim Width",
+      "type": "Range(0.01,1)",
+      "default": "0.35",
+      "derived": false
+    },
+    {
+      "property": "_RimSoftness",
+      "group": "rim",
+      "chinese": "边缘光柔化",
+      "english": "Rim Softness",
+      "type": "Range(0,1)",
+      "default": "0.5",
+      "derived": false
+    },
+    {
+      "property": "_RimDirectionStrength",
+      "group": "rim",
+      "chinese": "灯光方向影响",
+      "english": "Light Direction Influence",
+      "type": "Range(0,1)",
+      "default": "0",
+      "derived": false
+    },
+    {
+      "property": "_OutlineWidth",
+      "group": "outline",
+      "chinese": "描边宽度（px）",
+      "english": "Outline Width (px)",
+      "type": "Range(0,8)",
+      "default": "0",
+      "derived": false
+    },
+    {
+      "property": "_OutlineColor",
+      "group": "outline",
+      "chinese": "描边颜色",
+      "english": "Outline Color",
+      "type": "Color",
+      "default": "(0.13, 0.12, 0.15, 1)",
+      "derived": false
+    },
+    {
+      "property": "_OutlineBaseColorWeight",
+      "group": "outline",
+      "chinese": "主色影响",
+      "english": "Base Color Influence",
+      "type": "Range(0,1)",
+      "default": "0",
+      "derived": false
+    },
+    {
+      "property": "_OutlineMask",
+      "group": "outline",
+      "chinese": "描边宽度／深度遮罩 RG",
+      "english": "Outline Width / Depth Mask (RG)",
+      "type": "2D",
+      "default": "\"white\" {}",
+      "derived": false
+    },
+    {
+      "property": "_OutlineMaskStrength",
+      "group": "outline",
+      "chinese": "描边遮罩影响",
+      "english": "Outline Mask Influence",
+      "type": "Range(0,1)",
+      "default": "0",
+      "derived": false
+    },
+    {
+      "property": "_OutlineDepthBias",
+      "group": "outline",
+      "chinese": "描边深度偏移（m）",
+      "english": "Outline Depth Bias (m)",
+      "type": "Range(-0.05,0.05)",
+      "default": "0",
+      "derived": false
+    },
+    {
+      "property": "_OutlineUseSmoothNormals",
+      "group": "outline",
+      "chinese": "描边平滑法线（UV2）",
+      "english": "Outline Smooth Normals (UV2)",
+      "type": "Float",
+      "default": "0",
+      "derived": false
+    },
+    {
+      "property": "_HoSemanticWeight",
+      "group": "hoIntegration",
+      "chinese": "语义权重",
+      "english": "Semantic Weight",
+      "type": "Range(0,1)",
+      "default": "1",
+      "derived": false
+    },
+    {
+      "property": "_HoSemanticMask",
+      "group": "hoIntegration",
+      "chinese": "语义遮罩 R",
+      "english": "Semantic Mask (R)",
+      "type": "2D",
+      "default": "\"white\" {}",
+      "derived": false
+    },
+    {
+      "property": "_HoRimStrength",
+      "group": "hoIntegration",
+      "chinese": "Ho 边缘光强度",
+      "english": "Ho Rim Strength",
+      "type": "Range(0,2)",
+      "default": "0",
+      "derived": false
+    },
+    {
+      "property": "_Cull",
+      "group": "rendering",
+      "chinese": "剔除",
+      "english": "Cull",
+      "type": "Float",
+      "default": "2",
+      "derived": false
+    },
+    {
+      "property": "_UseHoOIT",
+      "group": "rendering",
+      "chinese": "Ho OIT",
+      "english": "Ho OIT",
+      "type": "Float",
+      "default": "0",
+      "derived": false
+    },
+    {
+      "property": "_AlphaClip",
+      "group": "hidden",
+      "chinese": "旧版裁切开关",
+      "english": "Previous Alpha Clipping",
+      "type": "Float",
+      "default": "0",
+      "derived": false,
+      "legacy": true
+    },
+    {
+      "property": "_HoOITMaterialQueue",
+      "group": "hidden",
+      "chinese": "Ho OIT 同步队列",
+      "english": "Ho OIT Material Queue",
+      "type": "Float",
+      "default": "2000",
+      "derived": true
+    },
+    {
+      "property": "_SrcBlend",
+      "group": "hidden",
+      "chinese": "源混合因子",
+      "english": "Source Blend",
+      "type": "Float",
+      "default": "1",
+      "derived": true
+    },
+    {
+      "property": "_DstBlend",
+      "group": "hidden",
+      "chinese": "目标混合因子",
+      "english": "Destination Blend",
+      "type": "Float",
+      "default": "0",
+      "derived": true
+    },
+    {
+      "property": "_DepthWrite",
+      "group": "hidden",
+      "chinese": "深度写入",
+      "english": "Depth Write",
+      "type": "Float",
+      "default": "1",
+      "derived": true
+    }
+  ],
+  "semantics": {
+    "surface": {
+      "mode": "_SurfaceMode",
+      "values": {
+        "Opaque": 0,
+        "Cutout": 1,
+        "Transparent": 2
+      },
+      "default": "Opaque",
+      "baseMap": "_BaseMap",
+      "baseMapChannels": {
+        "RGB": "base color",
+        "A": "coverage or opacity source"
+      },
+      "baseTint": "_BaseColor",
+      "baseTintChannels": "RGB",
+      "alphaCutoff": "_Cutoff",
+      "alphaCutoffUnit": "coverage fraction",
+      "alphaCutoffDefault": 0.5,
+      "opacity": "_Opacity",
+      "opacityDefault": 1,
+      "transparentAlpha": "saturate(BaseMap.a * Opacity)",
+      "transparentShadowOptIn": "_TransparentShadows",
+      "transparentHoFrontCoverageOptIn": "_TransparentHoCoverage",
+      "transparentCoverageThreshold": "max(Cutoff, 0.001)",
+      "legacyFields": {
+        "_AlphaClip": "Explicit synchronization upgrades a legacy enabled clip on an Opaque material to Cutout and clears the flag."
+      },
+      "source": "Runtime/Shaders/HairInput.hlsl"
+    },
+    "cardLine": {
+      "section": "surface",
+      "modes": [
+        "Cutout",
+        "Transparent"
+      ],
+      "texture": "_CardLineMap",
+      "channel": "linear R",
+      "tint": "_CardLineColor",
+      "strength": "_CardLineStrength",
+      "strengthDefault": 0,
+      "affects": "final shaded RGB inside existing card coverage",
+      "source": "Runtime/Shaders/HairEffects.hlsl"
+    },
+    "normal": {
+      "texture": "_BumpMap",
+      "strength": "_BumpScale",
+      "strengthRange": [
+        0,
+        2
+      ],
+      "strengthDefault": 1,
+      "importType": "normal map",
+      "source": "Runtime/Shaders/HairSurface.hlsl"
+    },
+    "hairPacked": {
+      "inputMode": "_HairInputMode",
+      "modeValues": {
+        "Independent": 0,
+        "Packed": 1
+      },
+      "texture": "_HairPackedMap",
+      "colorSpace": "linear",
+      "channels": [
+        "strandDirectionX",
+        "strandDirectionY",
+        "highlightShift",
+        "secondaryLobeMask"
+      ],
+      "neutralSample": [
+        0.5,
+        0.5,
+        0.5,
+        1
+      ],
+      "defaultWhiteUsesNeutralSample": true,
+      "independentMaps": {
+        "_HairFlowMap": "RG direction",
+        "_HairShiftMap": "R signed shift",
+        "_HairSecondaryMask": "R secondary lobe mask"
+      },
+      "directionSpace": "mesh U/V tangent frame",
+      "signedInputRanges": {
+        "encoded": [
+          0,
+          1
+        ],
+        "decoded": [
+          -1,
+          1
+        ]
+      },
+      "strandAxis": "_StrandAxis",
+      "strandAxisDefault": "V",
+      "strengthFields": {
+        "direction": "_HairFlowStrength",
+        "highlightShift": "_HairShiftStrength"
+      },
+      "source": "Runtime/Shaders/HairPbr.hlsl"
+    },
+    "ao": {
+      "sourceField": "_AOInput",
+      "values": {
+        "Off": 0,
+        "Baked": 1,
+        "Realtime": 2,
+        "Mixed": 3
+      },
+      "default": "Off",
+      "bakedMap": "_AOMap",
+      "bakedChannel": "linear R",
+      "realtime": "_HoAOTexture.r",
+      "realtimeAvailability": "_HoAOAvailable",
+      "mixedVisibility": "baked multiplied by realtime",
+      "zero": "occluded",
+      "one": "unoccluded",
+      "missingRealtimeVisibility": 1,
+      "color": "_AODarkColor",
+      "strength": "_AODarkStrength",
+      "affects": "post-lighting RGB darkening before MatCap and Rim",
+      "source": "Runtime/Shaders/HairEffects.hlsl"
+    },
+    "lighting": {
+      "mainLightStrength": "_MainLightStrength",
+      "mainLightConsumers": [
+        "direct diffuse",
+        "dual-lobe highlights"
+      ],
+      "additionalLightStrength": "_AdditionalLightStrength",
+      "additionalLightConsumer": "direct diffuse",
+      "shadowReception": "_ReceiveShadowStrength",
+      "source": "Runtime/Shaders/HairLighting.hlsl"
+    },
+    "environmentDiffuse": {
+      "property": "_EnvironmentStrength",
+      "consumer": "URP SampleSH diffuse contribution",
+      "unit": "multiplier",
+      "range": [
+        0,
+        2
+      ],
+      "default": 1,
+      "source": "Runtime/Shaders/HairForward.hlsl"
+    },
+    "shadowRamp": {
+      "texture": "_ShadowRamp",
+      "colorSpace": "linear",
+      "channels": {
+        "RGB": "shadow tint",
+        "A": "lit response weighting"
+      },
+      "coordinate": "saturate(NdotL * 0.5 + 0.5)",
+      "shadowFloor": "_ShadowFloor",
+      "shadowFloorDefault": 0.35,
+      "litResponseConsumer": "main light ramp diffuse response",
+      "source": "Runtime/Shaders/HairLighting.hlsl"
+    },
+    "hairHighlights": {
+      "section": "specular",
+      "type": "direct anisotropic dual-lobe response",
+      "normalInfluence": "_SpecularNormalStrength",
+      "primary": [
+        "_PrimaryHighlightColor",
+        "_PrimaryHighlightStrength",
+        "_PrimaryHighlightWidth",
+        "_PrimaryHighlightShift"
+      ],
+      "secondary": [
+        "_SecondaryHighlightColor",
+        "_SecondaryHighlightStrength",
+        "_SecondaryHighlightWidth",
+        "_SecondaryHighlightShift"
+      ],
+      "widthUnit": "absolute strand and half-vector dot product at half intensity",
+      "widthRange": [
+        0.02,
+        0.6
+      ],
+      "shiftUnit": "dimensionless strand direction offset along shading normal",
+      "shiftRange": [
+        -1,
+        1
+      ],
+      "secondaryMask": "authored secondary weight scaled down by the primary lobe weight",
+      "source": "Runtime/Shaders/HairLighting.hlsl"
+    },
+    "matCap": {
+      "texture": "_MatCapMap",
+      "blendMode": "_MatCapBlend",
+      "modeValues": {
+        "Add": 0,
+        "Multiply": 1
+      },
+      "color": "_MatCapColor",
+      "strength": "_MatCapStrength",
+      "strengthDefault": 0,
+      "coordinate": "view-space normal XY mapped to 0–1",
+      "effectiveStrength": "texture alpha multiplied by tint alpha and strength",
+      "source": "Runtime/Shaders/HairEffects.hlsl"
+    },
+    "rim": {
+      "color": "_RimColor",
+      "strength": "_RimStrength",
+      "strengthDefault": 0,
+      "width": "_RimWidth",
+      "widthUnit": "dimensionless facing-response threshold",
+      "softness": "_RimSoftness",
+      "projectedMainLightInfluence": "_RimDirectionStrength",
+      "source": "Runtime/Shaders/HairEffects.hlsl"
+    },
+    "outline": {
+      "width": "_OutlineWidth",
+      "unit": "screen pixels",
+      "widthRange": [
+        0,
+        8
+      ],
+      "widthDefault": 0,
+      "depthBias": "_OutlineDepthBias",
+      "depthUnit": "view-space meters",
+      "positiveDepthBias": "away from camera",
+      "mask": "_OutlineMask",
+      "maskChannels": {
+        "R": "width",
+        "G": "depth bias"
+      },
+      "maskColorSpace": "linear",
+      "maskUv": "Base Map tiling and offset",
+      "smoothNormalInput": "signed tangent-space XY in TEXCOORD2",
+      "modes": [
+        "Opaque",
+        "Cutout"
+      ],
+      "source": "Runtime/Shaders/HairOutline.hlsl",
+      "smoothNormalMeshField": "Mesh.uv3",
+      "unitSymbol": "px",
+      "depthUnitSymbol": "m"
+    },
+    "hoIntegration": {
+      "semanticWeight": "_HoSemanticWeight",
+      "semanticMask": "_HoSemanticMask",
+      "semanticMaskChannel": "linear R",
+      "semanticMaskUv": "mesh UV0",
+      "ownership": "low 16 bits of Renderer User Value",
+      "dedicatedRimStrength": "_HoRimStrength",
+      "dedicatedRimDefault": 0,
+      "dedicatedRimKeyword": "_HO_HAIR_RIM_AVAILABLE",
+      "materialLabelsSource": "Editor/HairShaderLanguage.cs"
+    },
+    "hoOit": {
+      "optIn": "_UseHoOIT",
+      "optInDefault": 0,
+      "synchronizedQueue": "_HoOITMaterialQueue",
+      "modes": [
+        "Transparent"
+      ],
+      "lightMode": "HoOIT",
+      "fallback": "standard Alpha Blend",
+      "source": "Runtime/Shaders/HairForward.hlsl"
+    }
+  },
+  "passes": [
+    {
+      "name": "Forward",
+      "lightMode": "UniversalForwardOnly",
+      "modes": [
+        "Opaque",
+        "Cutout",
+        "Transparent"
+      ],
+      "keywords": [
+        "_ALPHATEST_ON",
+        "_SURFACE_TYPE_TRANSPARENT",
+        "_HO_HAIR_RIM_AVAILABLE"
+      ],
+      "output": "camera color"
+    },
+    {
+      "name": "HO_OIT",
+      "lightMode": "HoOIT",
+      "modes": [
+        "Transparent"
+      ],
+      "keywords": [
+        "_HO_HAIR_RIM_AVAILABLE"
+      ],
+      "output": [
+        "weighted accumulation",
+        "revealage"
+      ],
+      "availability": "compatible active Ho OIT camera and material opt-in"
+    },
+    {
+      "name": "Outline",
+      "lightMode": "SRPDefaultUnlit",
+      "modes": [
+        "Opaque",
+        "Cutout"
+      ],
+      "keywords": [
+        "_ALPHATEST_ON"
+      ],
+      "output": "visible inverted hull color"
+    },
+    {
+      "name": "ShadowCaster",
+      "lightMode": "ShadowCaster",
+      "modes": [
+        "Opaque",
+        "Cutout",
+        "Transparent"
+      ],
+      "keywords": [
+        "_ALPHATEST_ON",
+        "_CASTING_PUNCTUAL_LIGHT_SHADOW"
+      ],
+      "output": "shadow depth",
+      "transparentCoverage": "separate material opt-in with cutout threshold"
+    },
+    {
+      "name": "DepthOnly",
+      "lightMode": "DepthOnly",
+      "modes": [
+        "Opaque",
+        "Cutout"
+      ],
+      "keywords": [
+        "_ALPHATEST_ON"
+      ],
+      "output": "camera depth"
+    },
+    {
+      "name": "DepthNormals",
+      "lightMode": "DepthNormalsOnly",
+      "modes": [
+        "Opaque",
+        "Cutout"
+      ],
+      "keywords": [
+        "_ALPHATEST_ON",
+        "_GBUFFER_NORMALS_OCT",
+        "_WRITE_RENDERING_LAYERS"
+      ],
+      "output": [
+        "world-space normal and depth coverage",
+        "rendering layers when requested"
+      ]
+    },
+    {
+      "name": "HO_GEOMETRY_BUFFER",
+      "lightMode": "HoGeometryBuffer",
+      "modes": [
+        "Opaque",
+        "Cutout",
+        "Transparent"
+      ],
+      "keywords": [
+        "_ALPHATEST_ON"
+      ],
+      "output": "encoded world normal RGB and linear eye depth A",
+      "transparentCoverage": "opt-in front surface"
+    },
+    {
+      "name": "HO_OBJECT_BUFFER",
+      "lightMode": "HoObjectBuffer",
+      "modes": [
+        "Opaque",
+        "Cutout",
+        "Transparent"
+      ],
+      "keywords": [
+        "_ALPHATEST_ON",
+        "_HO_OBJECT_BUFFER_MSAA",
+        "_HO_OBJECT_BUFFER_SELECTION"
+      ],
+      "output": "OB owner and coverage layout for actual attachments",
+      "availability": "native RenderGraph writer requires actual 2× or 4× OB MSAA",
+      "transparentCoverage": "opt-in front surface"
+    },
+    {
+      "name": "HO_SURFACE_BUFFER",
+      "lightMode": "HoSurfaceBuffer",
+      "modes": [
+        "Opaque",
+        "Cutout"
+      ],
+      "keywords": [
+        "_ALPHATEST_ON"
+      ],
+      "output": [
+        "base color",
+        "octahedral shading and mesh normals",
+        "surface material",
+        "reflection",
+        "classification",
+        "owner",
+        "emission and writer validity"
+      ]
+    },
+    {
+      "name": "HO_SURFACE_SEMANTIC",
+      "lightMode": "HoSurfaceSemantic",
+      "modes": [
+        "Opaque",
+        "Cutout"
+      ],
+      "keywords": [
+        "_ALPHATEST_ON"
+      ],
+      "output": "owner and eight semantic ID/weight lanes gated by OB tags"
+    },
+    {
+      "name": "HO_SURFACE_CORRELATED_V1",
+      "lightMode": "HoSurfaceCorrelatedV1",
+      "modes": [
+        "Opaque",
+        "Cutout"
+      ],
+      "keywords": [
+        "_ALPHATEST_ON"
+      ],
+      "output": "per-sample owner, scalar weight and writer validity",
+      "availability": "matching actual OB sample domain and supported Direct3D producer"
+    },
+    {
+      "name": "HO_OUTLINE_NORMAL_DEPTH",
+      "lightMode": "HoGeometryBufferOutlineNormalDepth",
+      "modes": [
+        "Opaque",
+        "Cutout"
+      ],
+      "keywords": [
+        "_ALPHATEST_ON"
+      ],
+      "output": [
+        "encoded shell normal and linear eye depth",
+        "shell owner, semantic weight and validity"
+      ]
+    },
+    {
+      "name": "MotionVectors",
+      "lightMode": "MotionVectors",
+      "modes": [
+        "Opaque",
+        "Cutout"
+      ],
+      "keywords": [
+        "_ALPHATEST_ON"
+      ],
+      "output": "opaque and cutout motion vectors"
+    },
+    {
+      "name": "Meta",
+      "lightMode": "Meta",
+      "modes": [
+        "Opaque",
+        "Cutout"
+      ],
+      "keywords": [
+        "_ALPHATEST_ON"
+      ],
+      "output": "bake albedo with material coverage"
+    }
+  ],
+  "exceptions": [
+    "Hair uses packed strand data and an anisotropic material response. Environment strength controls SH diffuse only.",
+    "The card-line subsection is part of surface authoring and is available with Cutout and Transparent.",
+    "The physical surface buffer exports neutral rough, nonmetal values. Shading normal and mesh normal have separate channels.",
+    "Transparent Ho coverage is opt-in front-surface data. Surface numerics and semantic passes accept Opaque and Cutout.",
+    "Tension and GD outline inputs are absent. Outline smoothing reads TEXCOORD2.",
+    "Face and eye capture and DXR material hit adaptation are outside the current Hair package."
+  ]
+}

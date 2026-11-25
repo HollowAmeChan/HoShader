@@ -1,0 +1,130 @@
+#ifndef HOSHADER_EYE_INPUT_INCLUDED
+#define HOSHADER_EYE_INPUT_INCLUDED
+
+#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+#include "Packages/com.unity.render-pipelines.core/ShaderLibrary/CommonMaterial.hlsl"
+
+TEXTURE2D(_BaseMap);
+SAMPLER(sampler_BaseMap);
+TEXTURE2D(_CoverageMap);
+SAMPLER(sampler_CoverageMap);
+TEXTURE2D(_BumpMap);
+SAMPLER(sampler_BumpMap);
+TEXTURE2D(_OcclusionMap);
+SAMPLER(sampler_OcclusionMap);
+
+CBUFFER_START(UnityPerMaterial)
+    float4 _BaseMap_ST;
+    float4 _BaseColor;
+    float4 _ShadowTint;
+    float _SurfaceMode;
+    float _Cutoff;
+    float _TransparentAlphaFloor;
+    float _AlphaToMask;
+    float _BumpScale;
+    float _Smoothness;
+    float _OcclusionSource;
+    float _OcclusionStrength;
+    float _MainLightStrength;
+    float _ReceiveShadows;
+    float _EnvironmentDiffuse;
+    float _EnvironmentReflection;
+    float _SpecularStrength;
+    float _AlphaToCoverage;
+    float _TransparentZWrite;
+    float _UseHoCastShadows;
+    float _HoCharacterCaptureOpacity;
+    float _CastShadows;
+    float _Cull;
+    float _QueueOffset;
+    float _DstBlend;
+    float _ZWrite;
+CBUFFER_END
+
+struct EyeAttributes
+{
+    float4 positionOS : POSITION;
+    float3 normalOS : NORMAL;
+    float4 tangentOS : TANGENT;
+    float2 uv : TEXCOORD0;
+    UNITY_VERTEX_INPUT_INSTANCE_ID
+};
+
+struct EyeVaryings
+{
+    float4 positionCS : SV_POSITION;
+    float3 positionWS : TEXCOORD0;
+    half3 normalWS : TEXCOORD1;
+    half4 tangentWS : TEXCOORD2;
+    float2 uv : TEXCOORD3;
+#if defined(_ADDITIONAL_LIGHTS_VERTEX)
+    half3 vertexLights : TEXCOORD4;
+#endif
+    half fogFactor : TEXCOORD5;
+    UNITY_VERTEX_INPUT_INSTANCE_ID
+    UNITY_VERTEX_OUTPUT_STEREO
+};
+
+EyeVaryings EyeVertex(EyeAttributes input)
+{
+    EyeVaryings output = (EyeVaryings)0;
+    UNITY_SETUP_INSTANCE_ID(input);
+    UNITY_TRANSFER_INSTANCE_ID(input, output);
+    UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
+    VertexPositionInputs position = GetVertexPositionInputs(input.positionOS.xyz);
+    VertexNormalInputs frame = GetVertexNormalInputs(input.normalOS, input.tangentOS);
+    output.positionCS = position.positionCS;
+    output.positionWS = position.positionWS;
+    output.normalWS = frame.normalWS;
+    output.tangentWS = half4(frame.tangentWS, input.tangentOS.w * GetOddNegativeScale());
+    output.uv = TRANSFORM_TEX(input.uv, _BaseMap);
+    return output;
+}
+
+half EyeCoverage(float2 uv)
+{
+    return saturate(SAMPLE_TEXTURE2D(_CoverageMap, sampler_CoverageMap, uv).r * _BaseColor.a);
+}
+
+void EyeClipSolidCoverage(float2 uv)
+{
+    // Solid passes do not publish optical transparency as geometry or object coverage.
+    if (_SurfaceMode >= 1.5)
+        clip(-1.0);
+    if (_SurfaceMode >= 0.5)
+        clip(EyeCoverage(uv) - _Cutoff);
+}
+
+half EyeDisplayAlpha(float2 uv, bool alphaToCoverage)
+{
+    if (_SurfaceMode < 0.5)
+        return 1.0h;
+
+    half coverage = EyeCoverage(uv);
+    if (_SurfaceMode >= 1.5)
+    {
+        clip(coverage - max(_TransparentAlphaFloor, 0.0001));
+        return coverage;
+    }
+
+    clip(coverage - _Cutoff);
+    if (alphaToCoverage && _AlphaToMask > 0.5)
+        return saturate((coverage - _Cutoff) / max(fwidth(coverage), 0.001h) + 0.5h);
+    return 1.0h;
+}
+
+half3 EyeNormalWS(EyeVaryings input, half3 geometricNormalWS)
+{
+    half3 tangentWS = input.tangentWS.xyz;
+    tangentWS -= geometricNormalWS * dot(tangentWS, geometricNormalWS);
+    float lengthSquared = dot(tangentWS, tangentWS);
+    if (lengthSquared < 1e-6)
+        return geometricNormalWS;
+
+    tangentWS *= rsqrt(lengthSquared);
+    half3 bitangentWS = cross(geometricNormalWS, tangentWS) * input.tangentWS.w;
+    half3 normalTS = UnpackNormalScale(SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, input.uv), _BumpScale);
+    return NormalizeNormalPerPixel(mul(normalTS, half3x3(tangentWS, bitangentWS, geometricNormalWS)));
+}
+
+#endif

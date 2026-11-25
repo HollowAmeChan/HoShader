@@ -1,0 +1,2359 @@
+{
+  "contractVersion": 1,
+  "package": "com.hoshader.environment-urp",
+  "shader": "HoShader/Environment URP",
+  "uiImplementation": "package-local",
+  "languagePreference": "HoShader.GUI.Language.English",
+  "compatibility": {
+    "unity": "6000.3",
+    "requiredPackages": {
+      "com.unity.render-pipelines.universal": "17.3.0"
+    },
+    "optionalProvider": "jp.lilxyzw.liltoon.urp.extensions",
+    "materialFamilyDependencies": [],
+    "standalone": "Standard URP lighting, shadows, probes, sky and transparency work without the Ho provider."
+  },
+  "shaders": [
+    {
+      "role": "surface",
+      "source": "Runtime/Shaders/Environment.shader",
+      "guid": "5ea23785c5b5b7548993ba4fe47eaaa6",
+      "editor": "Editor/EnvironmentShaderGUI.cs",
+      "surfaceTag": "HoEnvironmentSurface=1",
+      "name": "HoShader/Environment URP"
+    },
+    {
+      "role": "sky",
+      "profile": "gradient",
+      "source": "Runtime/Sky/EnvironmentGradientSky.shader",
+      "guid": "0b44931c5ae7e0043bb9a4e88a0d3751",
+      "usage": "render-settings-skybox",
+      "editor": "Editor/EnvironmentSkyShaderGUI.cs",
+      "legacyShader": {
+        "shader": "Ho/MMD Stage Gradient Sky",
+        "guid": "64b7d223ae0706843b709155ddf221e7",
+        "fileId": 4800000
+      },
+      "passNames": [
+        "GradientSky"
+      ],
+      "properties": [
+        {
+          "property": "_Top",
+          "english": "Sky Top Colour",
+          "type": "Color",
+          "default": "(0.015,0.02,0.06,1)",
+          "group": "appearance",
+          "semanticId": "sky.topColor",
+          "chinese": "天空顶部颜色",
+          "unit": "linear-rgb",
+          "derived": false,
+          "enabledWhen": "always",
+          "consumers": [
+            "GradientSky"
+          ],
+          "legacyMapping": "_Top"
+        },
+        {
+          "property": "_Bottom",
+          "english": "Sky Bottom Colour",
+          "type": "Color",
+          "default": "(0.07,0.08,0.16,1)",
+          "group": "appearance",
+          "semanticId": "sky.bottomColor",
+          "chinese": "天空底部颜色",
+          "unit": "linear-rgb",
+          "derived": false,
+          "enabledWhen": "always",
+          "consumers": [
+            "GradientSky"
+          ],
+          "legacyMapping": "_Bottom"
+        },
+        {
+          "property": "_Exposure",
+          "english": "Exposure",
+          "type": "Float",
+          "default": "1",
+          "group": "appearance",
+          "semanticId": "sky.gradientExposure",
+          "chinese": "曝光",
+          "unit": "unitless-linear-radiance-multiplier",
+          "derived": false,
+          "enabledWhen": "always",
+          "consumers": [
+            "GradientSky"
+          ],
+          "legacyMapping": "_Exposure"
+        }
+      ],
+      "name": "HoShader/Environment Gradient Sky"
+    },
+    {
+      "role": "sky",
+      "profile": "sphere",
+      "source": "Runtime/Sky/EnvironmentSkySphere.shader",
+      "guid": "2a36b145d003dba4b8a2001e4bebd255",
+      "usage": "mesh-backdrop",
+      "editor": "Editor/EnvironmentSkyShaderGUI.cs",
+      "legacyShader": {
+        "shader": "Ho/MMD Stage Sky Sphere",
+        "guid": "8f010d0c968d7524e95365998a06165f",
+        "fileId": 4800000
+      },
+      "passNames": [
+        "SkySphere"
+      ],
+      "properties": [
+        {
+          "property": "_Top",
+          "english": "Zenith Colour",
+          "type": "Color",
+          "default": "(0.02,0.03,0.08,1)",
+          "group": "appearance",
+          "semanticId": "sky.zenithColor",
+          "chinese": "天顶颜色",
+          "unit": "linear-rgb",
+          "derived": false,
+          "enabledWhen": "_UseHdr == 0",
+          "consumers": [
+            "SkySphere"
+          ],
+          "legacyMapping": "_Top"
+        },
+        {
+          "property": "_Horizon",
+          "english": "Horizon Colour",
+          "type": "Color",
+          "default": "(0.1,0.12,0.2,1)",
+          "group": "appearance",
+          "semanticId": "sky.horizonColor",
+          "chinese": "地平线颜色",
+          "unit": "linear-rgb",
+          "derived": false,
+          "enabledWhen": "_UseHdr == 0",
+          "consumers": [
+            "SkySphere"
+          ],
+          "legacyMapping": "_Horizon"
+        },
+        {
+          "property": "_SunSize",
+          "english": "Disc Radius",
+          "type": "Float",
+          "default": "0.01",
+          "group": "appearance",
+          "semanticId": "sky.discRadius",
+          "chinese": "日月半径",
+          "unit": "radians",
+          "derived": false,
+          "enabledWhen": "_UseHdr == 0",
+          "consumers": [
+            "SkySphere"
+          ],
+          "legacyMapping": "_SunSize"
+        },
+        {
+          "property": "_HdrTex",
+          "english": "HDR Cubemap",
+          "type": "Cube",
+          "default": "\"\" {}",
+          "group": "appearance",
+          "semanticId": "sky.sphereHdrCubemap",
+          "chinese": "HDR 立方体贴图",
+          "unit": "HDR-cubemap",
+          "derived": false,
+          "enabledWhen": "_UseHdr == 1",
+          "consumers": [
+            "SkySphere"
+          ],
+          "legacyMapping": "_HdrTex",
+          "colorSpace": "Unity HDR texture decoding",
+          "channels": {
+            "rgb": "radiance encoding",
+            "a": "HDR decode metadata when present"
+          }
+        },
+        {
+          "property": "_UseHdr",
+          "english": "Use HDR Sky",
+          "type": "Float",
+          "default": "0",
+          "group": "appearance",
+          "semanticId": "sky.sphereHdrEnabled",
+          "chinese": "使用 HDR 天空",
+          "unit": "boolean",
+          "derived": false,
+          "enabledWhen": "always",
+          "consumers": [
+            "SkySphere"
+          ],
+          "legacyMapping": "_UseHdr",
+          "range": [
+            0,
+            1
+          ]
+        },
+        {
+          "property": "_HdrExposure",
+          "english": "HDR Exposure",
+          "type": "Float",
+          "default": "1",
+          "group": "appearance",
+          "semanticId": "sky.sphereHdrExposure",
+          "chinese": "HDR 曝光",
+          "unit": "unitless-linear-radiance-multiplier",
+          "derived": false,
+          "enabledWhen": "_UseHdr == 1",
+          "consumers": [
+            "SkySphere"
+          ],
+          "legacyMapping": "_HdrExposure"
+        },
+        {
+          "property": "_HdrRotation",
+          "english": "HDR Rotation (Degrees)",
+          "type": "Float",
+          "default": "0",
+          "group": "appearance",
+          "semanticId": "sky.sphereHdrYaw",
+          "chinese": "HDR 旋转（度）",
+          "unit": "degrees",
+          "derived": false,
+          "enabledWhen": "_UseHdr == 1",
+          "consumers": [
+            "SkySphere"
+          ],
+          "legacyMapping": "_HdrRotation"
+        }
+      ],
+      "name": "HoShader/Environment Sky Sphere"
+    },
+    {
+      "role": "sky",
+      "profile": "cubemap",
+      "source": "Runtime/Sky/EnvironmentCubemapSky.shader",
+      "guid": "949b23253dc088246b2954873ef7e8e2",
+      "usage": "render-settings-skybox",
+      "editor": "Editor/EnvironmentSkyShaderGUI.cs",
+      "legacyShader": {
+        "shader": "Skybox/Cubemap",
+        "guid": "0000000000000000f000000000000000",
+        "fileId": 103
+      },
+      "passNames": [
+        "CubemapSky"
+      ],
+      "properties": [
+        {
+          "property": "_Exposure",
+          "english": "Exposure",
+          "type": "Range(0,8)",
+          "default": "1",
+          "range": [
+            0,
+            8
+          ],
+          "group": "appearance",
+          "semanticId": "sky.nativeExposure",
+          "chinese": "曝光",
+          "unit": "Unity-skybox-exposure-multiplier",
+          "derived": false,
+          "enabledWhen": "always",
+          "consumers": [
+            "CubemapSky"
+          ],
+          "legacyMapping": "_Exposure"
+        },
+        {
+          "property": "_Rotation",
+          "english": "Rotation (Degrees)",
+          "type": "Range(0,360)",
+          "default": "0",
+          "range": [
+            0,
+            360
+          ],
+          "group": "appearance",
+          "semanticId": "sky.nativeYaw",
+          "chinese": "旋转（度）",
+          "unit": "degrees",
+          "derived": false,
+          "enabledWhen": "always",
+          "consumers": [
+            "CubemapSky"
+          ],
+          "legacyMapping": "_Rotation"
+        },
+        {
+          "property": "_Tex",
+          "english": "HDR Cubemap",
+          "type": "Cube",
+          "default": "\"grey\" {}",
+          "scaleOffset": false,
+          "group": "appearance",
+          "semanticId": "sky.nativeCubemap",
+          "chinese": "HDR 立方体贴图",
+          "unit": "HDR-cubemap",
+          "derived": false,
+          "enabledWhen": "always",
+          "consumers": [
+            "CubemapSky"
+          ],
+          "legacyMapping": "_Tex",
+          "colorSpace": "Unity HDR texture decoding",
+          "channels": {
+            "rgb": "radiance encoding",
+            "a": "HDR decode metadata when present"
+          }
+        }
+      ],
+      "name": "HoShader/Environment Cubemap Sky"
+    },
+    {
+      "role": "sky",
+      "profile": "sixSided",
+      "source": "Runtime/Sky/EnvironmentSixSidedSky.shader",
+      "guid": "0aa95d0ce9cd4c018ee6aadee301f2a8",
+      "usage": "render-settings-skybox",
+      "editor": "Editor/EnvironmentSkyShaderGUI.cs",
+      "legacyShader": {
+        "shader": "Skybox/6 Sided",
+        "guid": "0000000000000000f000000000000000",
+        "fileId": 104
+      },
+      "passNames": [
+        "Front",
+        "Back",
+        "Left",
+        "Right",
+        "Up",
+        "Down"
+      ],
+      "properties": [
+        {
+          "property": "_Exposure",
+          "english": "Exposure",
+          "type": "Range(0,8)",
+          "default": "1",
+          "range": [
+            0,
+            8
+          ],
+          "group": "appearance",
+          "semanticId": "sky.nativeExposure",
+          "chinese": "曝光",
+          "unit": "Unity-skybox-exposure-multiplier",
+          "derived": false,
+          "enabledWhen": "always",
+          "consumers": [
+            "Front",
+            "Back",
+            "Left",
+            "Right",
+            "Up",
+            "Down"
+          ],
+          "legacyMapping": "_Exposure"
+        },
+        {
+          "property": "_Rotation",
+          "english": "Rotation (Degrees)",
+          "type": "Range(0,360)",
+          "default": "0",
+          "range": [
+            0,
+            360
+          ],
+          "group": "appearance",
+          "semanticId": "sky.nativeYaw",
+          "chinese": "旋转（度）",
+          "unit": "degrees",
+          "derived": false,
+          "enabledWhen": "always",
+          "consumers": [
+            "Front",
+            "Back",
+            "Left",
+            "Right",
+            "Up",
+            "Down"
+          ],
+          "legacyMapping": "_Rotation"
+        },
+        {
+          "property": "_FrontTex",
+          "english": "Front (+Z)",
+          "type": "2D",
+          "default": "\"grey\" {}",
+          "scaleOffset": false,
+          "group": "appearance",
+          "semanticId": "sky.faceTexture.positiveZ",
+          "chinese": "前方（+Z）",
+          "unit": "HDR-face-texture",
+          "derived": false,
+          "enabledWhen": "always",
+          "consumers": [
+            "Front",
+            "Back",
+            "Left",
+            "Right",
+            "Up",
+            "Down"
+          ],
+          "legacyMapping": "_FrontTex",
+          "colorSpace": "Unity HDR texture decoding",
+          "channels": {
+            "rgb": "radiance encoding",
+            "a": "HDR decode metadata when present"
+          }
+        },
+        {
+          "property": "_BackTex",
+          "english": "Back (−Z)",
+          "type": "2D",
+          "default": "\"grey\" {}",
+          "scaleOffset": false,
+          "group": "appearance",
+          "semanticId": "sky.faceTexture.negativeZ",
+          "chinese": "后方（−Z）",
+          "unit": "HDR-face-texture",
+          "derived": false,
+          "enabledWhen": "always",
+          "consumers": [
+            "Front",
+            "Back",
+            "Left",
+            "Right",
+            "Up",
+            "Down"
+          ],
+          "legacyMapping": "_BackTex",
+          "colorSpace": "Unity HDR texture decoding",
+          "channels": {
+            "rgb": "radiance encoding",
+            "a": "HDR decode metadata when present"
+          }
+        },
+        {
+          "property": "_LeftTex",
+          "english": "Left (+X)",
+          "type": "2D",
+          "default": "\"grey\" {}",
+          "scaleOffset": false,
+          "group": "appearance",
+          "semanticId": "sky.faceTexture.positiveX",
+          "chinese": "左侧（+X）",
+          "unit": "HDR-face-texture",
+          "derived": false,
+          "enabledWhen": "always",
+          "consumers": [
+            "Front",
+            "Back",
+            "Left",
+            "Right",
+            "Up",
+            "Down"
+          ],
+          "legacyMapping": "_LeftTex",
+          "colorSpace": "Unity HDR texture decoding",
+          "channels": {
+            "rgb": "radiance encoding",
+            "a": "HDR decode metadata when present"
+          }
+        },
+        {
+          "property": "_RightTex",
+          "english": "Right (−X)",
+          "type": "2D",
+          "default": "\"grey\" {}",
+          "scaleOffset": false,
+          "group": "appearance",
+          "semanticId": "sky.faceTexture.negativeX",
+          "chinese": "右侧（−X）",
+          "unit": "HDR-face-texture",
+          "derived": false,
+          "enabledWhen": "always",
+          "consumers": [
+            "Front",
+            "Back",
+            "Left",
+            "Right",
+            "Up",
+            "Down"
+          ],
+          "legacyMapping": "_RightTex",
+          "colorSpace": "Unity HDR texture decoding",
+          "channels": {
+            "rgb": "radiance encoding",
+            "a": "HDR decode metadata when present"
+          }
+        },
+        {
+          "property": "_UpTex",
+          "english": "Up (+Y)",
+          "type": "2D",
+          "default": "\"grey\" {}",
+          "scaleOffset": false,
+          "group": "appearance",
+          "semanticId": "sky.faceTexture.positiveY",
+          "chinese": "上方（+Y）",
+          "unit": "HDR-face-texture",
+          "derived": false,
+          "enabledWhen": "always",
+          "consumers": [
+            "Front",
+            "Back",
+            "Left",
+            "Right",
+            "Up",
+            "Down"
+          ],
+          "legacyMapping": "_UpTex",
+          "colorSpace": "Unity HDR texture decoding",
+          "channels": {
+            "rgb": "radiance encoding",
+            "a": "HDR decode metadata when present"
+          }
+        },
+        {
+          "property": "_DownTex",
+          "english": "Down (−Y)",
+          "type": "2D",
+          "default": "\"grey\" {}",
+          "scaleOffset": false,
+          "group": "appearance",
+          "semanticId": "sky.faceTexture.negativeY",
+          "chinese": "下方（−Y）",
+          "unit": "HDR-face-texture",
+          "derived": false,
+          "enabledWhen": "always",
+          "consumers": [
+            "Front",
+            "Back",
+            "Left",
+            "Right",
+            "Up",
+            "Down"
+          ],
+          "legacyMapping": "_DownTex",
+          "colorSpace": "Unity HDR texture decoding",
+          "channels": {
+            "rgb": "radiance encoding",
+            "a": "HDR decode metadata when present"
+          }
+        }
+      ],
+      "name": "HoShader/Environment 6 Sided Sky"
+    }
+  ],
+  "ui": {
+    "framework": "existing-ShaderGUI-IMGUI",
+    "defaultLanguage": "zh-Hans",
+    "languagePreference": "HoShader.GUI.Language.English",
+    "headerHeight": 32,
+    "sectionHeight": 28,
+    "sections": [
+      {
+        "id": "surface",
+        "chinese": "主色与表面",
+        "english": "Surface"
+      },
+      {
+        "id": "surfaceInputs",
+        "chinese": "PBR",
+        "english": "PBR"
+      },
+      {
+        "id": "ao",
+        "chinese": "AO",
+        "english": "AO"
+      },
+      {
+        "id": "lighting",
+        "chinese": "照明设置",
+        "english": "Lighting"
+      },
+      {
+        "id": "environment",
+        "chinese": "环境照明",
+        "english": "Environment Lighting"
+      },
+      {
+        "id": "shadow",
+        "chinese": "阴影响应",
+        "english": "Shadow Response"
+      },
+      {
+        "id": "specular",
+        "chinese": "高光",
+        "english": "Specular"
+      },
+      {
+        "id": "backlight",
+        "chinese": "背光",
+        "english": "Backlight"
+      },
+      {
+        "id": "rim",
+        "chinese": "边缘光",
+        "english": "Rim"
+      },
+      {
+        "id": "emission",
+        "chinese": "发光",
+        "english": "Emission"
+      },
+      {
+        "id": "outline",
+        "chinese": "描边",
+        "english": "Outline"
+      },
+      {
+        "id": "hoIntegration",
+        "chinese": "Ho 集成",
+        "english": "Ho Integration"
+      },
+      {
+        "id": "rendering",
+        "chinese": "高级渲染",
+        "english": "Rendering"
+      }
+    ],
+    "skySectionOrder": [
+      "appearance",
+      "rendering"
+    ],
+    "skySections": [
+      {
+        "id": "appearance",
+        "chinese": "外观",
+        "english": "Appearance"
+      },
+      {
+        "id": "rendering",
+        "chinese": "高级渲染",
+        "english": "Advanced Rendering"
+      }
+    ],
+    "foldoutScope": [
+      "package",
+      "shader",
+      "sectionId"
+    ],
+    "unsupportedSections": "omit",
+    "disabledComponentParameters": "visible-readonly",
+    "passiveDrawMayWriteMaterial": false,
+    "mixedSelection": {
+      "preserveMixedValues": true,
+      "showApplicableBranches": true,
+      "mixedPbrInput": "Show both map branches read-only with shared PBR parameters still editable.",
+      "mixedPrerequisites": "Keep dependent controls visible read-only."
+    },
+    "syncMethod": "HoShader.EnvironmentURP.Editor.EnvironmentShaderGUI.SyncMaterial(UnityEngine.Material)",
+    "syncTriggers": [
+      "explicit property edit",
+      "shader assignment",
+      "explicit migration or upgrade"
+    ],
+    "sectionOrder": [
+      "surface",
+      "surfaceInputs",
+      "ao",
+      "lighting",
+      "environment",
+      "shadow",
+      "specular",
+      "backlight",
+      "rim",
+      "emission",
+      "outline",
+      "hoIntegration",
+      "rendering"
+    ],
+    "sources": [
+      "Editor/EnvironmentShaderGUI.cs",
+      "Editor/EnvironmentInspectorUI.cs",
+      "Editor/EnvironmentSkyShaderGUI.cs"
+    ],
+    "orderSource": {
+      "path": "Editor/EnvironmentShaderGUI.cs",
+      "kind": "anchors",
+      "anchors": [
+        "DrawPanel(editor, \"surface\"",
+        "DrawPanel(editor, \"surfaceInputs\"",
+        "DrawPanel(editor, \"ao\"",
+        "DrawPanel(editor, \"lighting\"",
+        "DrawPanel(editor, \"environment\"",
+        "DrawPanel(editor, \"shadow\"",
+        "DrawPanel(editor, \"specular\"",
+        "DrawPanel(editor, \"backlight\"",
+        "DrawPanel(editor, \"rim\"",
+        "DrawPanel(editor, \"emission\"",
+        "DrawPanel(editor, \"outline\"",
+        "DrawPanel(editor, \"hoIntegration\"",
+        "DrawPanel(editor, \"rendering\""
+      ]
+    },
+    "skyOrderSource": {
+      "path": "Editor/EnvironmentSkyShaderGUI.cs",
+      "kind": "anchors",
+      "anchors": [
+        "DrawPanel(editor, \"appearance\"",
+        "DrawPanel(editor, \"rendering\""
+      ]
+    }
+  },
+  "properties": [
+    {
+      "property": "_Surface",
+      "group": "surface",
+      "semanticId": "surface.mode",
+      "chinese": "表面模式",
+      "english": "Surface",
+      "type": "Float",
+      "default": "0",
+      "unit": "enum",
+      "derived": false,
+      "enabledWhen": "always",
+      "consumers": [
+        "forward",
+        "standardSubpasses",
+        "hoBuffers",
+        "editorSync"
+      ],
+      "legacyMapping": "Legacy shader identity selects opaque, cutout or transparent.",
+      "values": {
+        "0": "opaque or cutout",
+        "1": "transparent"
+      }
+    },
+    {
+      "property": "_BaseMap",
+      "group": "surface",
+      "semanticId": "surface.baseColorMap",
+      "chinese": "主色贴图",
+      "english": "Base Map",
+      "type": "2D",
+      "default": "\"white\" {}",
+      "unit": "texture",
+      "derived": false,
+      "enabledWhen": "always",
+      "consumers": [
+        "forward",
+        "outline",
+        "standardSubpasses",
+        "hoBuffers",
+        "meta",
+        "dxrCutout",
+        "dxrSecondary"
+      ],
+      "colorSpace": "sRGB RGB and linear alpha",
+      "channels": {
+        "rgb": "base color",
+        "a": "coverage or optical alpha"
+      },
+      "legacyMapping": "_MainTex and its ST"
+    },
+    {
+      "property": "_BaseColor",
+      "group": "surface",
+      "semanticId": "surface.baseColor",
+      "chinese": "主色",
+      "english": "Base Color",
+      "type": "Color",
+      "default": "(1,1,1,1)",
+      "hdr": true,
+      "unit": "linear-rgb-and-alpha",
+      "derived": false,
+      "enabledWhen": "always",
+      "consumers": [
+        "forward",
+        "outline",
+        "standardSubpasses",
+        "hoBuffers",
+        "meta",
+        "dxrCutout",
+        "dxrSecondary"
+      ],
+      "legacyMapping": "_Color multiplies _BaseMap"
+    },
+    {
+      "property": "_Blend",
+      "group": "surface",
+      "semanticId": "surface.transparentBlend",
+      "chinese": "混合模式",
+      "english": "Transparent Blend",
+      "type": "Float",
+      "default": "0",
+      "unit": "enum",
+      "derived": false,
+      "enabledWhen": "_Surface == 1",
+      "consumers": [
+        "forward",
+        "editorSync"
+      ],
+      "legacyMapping": "Source BlendMode.One selects premultiply for migrated transparent materials.",
+      "values": {
+        "0": "alpha",
+        "1": "premultiply"
+      }
+    },
+    {
+      "property": "_AlphaClip",
+      "group": "surface",
+      "semanticId": "surface.alphaClip",
+      "chinese": "启用 Alpha 裁切",
+      "english": "Alpha Clipping",
+      "type": "Float",
+      "default": "0",
+      "unit": "boolean",
+      "derived": false,
+      "enabledWhen": "always",
+      "consumers": [
+        "forward",
+        "outline",
+        "standardSubpasses",
+        "hoBuffers",
+        "meta",
+        "dxrCutout",
+        "editorSync"
+      ],
+      "range": [
+        0,
+        1
+      ],
+      "legacyMapping": "Migrated cutout and transparent modes enable alpha clipping."
+    },
+    {
+      "property": "_Cutoff",
+      "group": "surface",
+      "semanticId": "surface.alphaCutoff",
+      "chinese": "裁切阈值",
+      "english": "Alpha Cutoff",
+      "type": "Range(0,1)",
+      "default": "0.5",
+      "range": [
+        0,
+        1
+      ],
+      "unit": "linear-alpha",
+      "derived": false,
+      "enabledWhen": "_AlphaClip == 1 or transparent Ho geometry coverage",
+      "consumers": [
+        "forward",
+        "outline",
+        "standardSubpasses",
+        "hoBuffers",
+        "meta",
+        "dxrCutout"
+      ],
+      "legacyMapping": "_Cutoff"
+    },
+    {
+      "property": "_SubpassCutoff",
+      "group": "surface",
+      "semanticId": "environment.transparentSubpassAlphaCutoff",
+      "chinese": "深度与投影裁切阈值",
+      "english": "Transparent Depth and Shadow Cutoff (-1 Inherits)",
+      "type": "Range(-1,1)",
+      "default": "-1",
+      "range": [
+        -1,
+        1
+      ],
+      "unit": "linear-alpha-or-minus-one",
+      "derived": false,
+      "enabledWhen": "_Surface == 1 && _AlphaClip == 1",
+      "consumers": [
+        "shadowCaster",
+        "depthOnly",
+        "depthNormals",
+        "motionVectors"
+      ],
+      "legacyMapping": "Transparent migration uses max(legacy _Cutoff, legacy _SubpassCutoff). Static clip approximates old dither.",
+      "values": {
+        "-1": "inherit _Cutoff"
+      }
+    },
+    {
+      "property": "_Cull",
+      "group": "surface",
+      "semanticId": "surface.cull",
+      "chinese": "剔除模式",
+      "english": "Cull Mode",
+      "type": "Float",
+      "default": "2",
+      "unit": "UnityEngine.Rendering.CullMode",
+      "derived": false,
+      "enabledWhen": "always",
+      "consumers": [
+        "forward",
+        "standardSubpasses",
+        "hoBuffers"
+      ],
+      "legacyMapping": "_Cull",
+      "values": {
+        "0": "off",
+        "1": "front",
+        "2": "back"
+      }
+    },
+    {
+      "property": "_FlipNormal",
+      "group": "surfaceInputs",
+      "semanticId": "surface.flipBackfaceNormals",
+      "chinese": "翻转背面法线",
+      "english": "Flip Backface Normals",
+      "type": "Float",
+      "default": "0",
+      "unit": "boolean",
+      "derived": false,
+      "enabledWhen": "always",
+      "consumers": [
+        "forward",
+        "depthNormals",
+        "geometryBuffer",
+        "surfaceBuffer"
+      ],
+      "range": [
+        0,
+        1
+      ],
+      "legacyMapping": "_FlipNormal"
+    },
+    {
+      "property": "_BumpMap",
+      "group": "surfaceInputs",
+      "semanticId": "surface.tangentNormalMap",
+      "chinese": "法线贴图",
+      "english": "Normal Map",
+      "type": "2D",
+      "default": "\"bump\" {}",
+      "unit": "texture",
+      "derived": false,
+      "enabledWhen": "always",
+      "consumers": [
+        "forward",
+        "depthNormals",
+        "geometryBuffer",
+        "surfaceBuffer",
+        "dxrSecondary"
+      ],
+      "colorSpace": "Unity normal map import",
+      "channels": {
+        "rgb": "tangent-space normal via Unity decoding"
+      },
+      "legacyMapping": "_UseBumpMap gates _BumpMap. Compose base ST and map ST."
+    },
+    {
+      "property": "_BumpScale",
+      "group": "surfaceInputs",
+      "semanticId": "surface.tangentNormalStrength",
+      "chinese": "法线强度",
+      "english": "Normal Strength",
+      "type": "Range(0,2)",
+      "default": "1",
+      "range": [
+        0,
+        2
+      ],
+      "unit": "unitless-multiplier",
+      "derived": false,
+      "enabledWhen": "a normal map is assigned",
+      "consumers": [
+        "forward",
+        "depthNormals",
+        "geometryBuffer",
+        "surfaceBuffer",
+        "dxrSecondary"
+      ],
+      "legacyMapping": "_BumpScale"
+    },
+    {
+      "property": "_PBRInputMode",
+      "group": "surfaceInputs",
+      "semanticId": "environment.pbrInputMode",
+      "chinese": "PBR 输入模式",
+      "english": "PBR Input Mode",
+      "type": "Float",
+      "default": "0",
+      "unit": "enum",
+      "derived": false,
+      "enabledWhen": "always",
+      "consumers": [
+        "forward",
+        "surfaceBuffer",
+        "meta",
+        "dxrSecondary",
+        "inspector"
+      ],
+      "legacyMapping": "_PBRInputMode",
+      "values": {
+        "0": "separate",
+        "1": "packed"
+      }
+    },
+    {
+      "property": "_PBRMap",
+      "group": "surfaceInputs",
+      "semanticId": "pbr.packedMetallicF0OcclusionSmoothness",
+      "chinese": "PBR 打包图（M/F0/AO/S）",
+      "english": "Packed PBR (M/F0/AO/S)",
+      "type": "2D",
+      "default": "\"white\" {}",
+      "unit": "texture",
+      "derived": false,
+      "enabledWhen": "_PBRInputMode == 1",
+      "consumers": [
+        "forward",
+        "surfaceBuffer",
+        "meta",
+        "dxrSecondary"
+      ],
+      "colorSpace": "linear",
+      "channels": {
+        "r": "metallic",
+        "g": "dielectric F0 weight",
+        "b": "AO visibility",
+        "a": "perceptual smoothness"
+      },
+      "legacyMapping": "Compose base ST and _PBRMap ST."
+    },
+    {
+      "property": "_MetallicGlossMap",
+      "group": "surfaceInputs",
+      "semanticId": "pbr.metallicWeightMap",
+      "chinese": "金属度图 R",
+      "english": "Metallic Map (R)",
+      "type": "2D",
+      "default": "\"white\" {}",
+      "unit": "texture",
+      "derived": false,
+      "enabledWhen": "_PBRInputMode == 0",
+      "consumers": [
+        "forward",
+        "surfaceBuffer",
+        "meta",
+        "dxrSecondary"
+      ],
+      "colorSpace": "linear",
+      "channels": {
+        "r": "metallic weight"
+      },
+      "legacyMapping": "Compose base ST and _MetallicGlossMap ST."
+    },
+    {
+      "property": "_Metallic",
+      "group": "surfaceInputs",
+      "semanticId": "pbr.metallic",
+      "chinese": "金属度",
+      "english": "Metallic",
+      "type": "Range(0,1)",
+      "default": "0",
+      "range": [
+        0,
+        1
+      ],
+      "unit": "surface-metal-mixture",
+      "derived": false,
+      "enabledWhen": "always",
+      "consumers": [
+        "forward",
+        "surfaceBuffer",
+        "meta",
+        "dxrSecondary"
+      ],
+      "legacyMapping": "_Metallic values are retained including 0."
+    },
+    {
+      "property": "_ReflectanceTex",
+      "group": "surfaceInputs",
+      "semanticId": "pbr.dielectricF0WeightMap",
+      "chinese": "非金属 F0 权重图 R",
+      "english": "Dielectric F0 Weight Map (R)",
+      "type": "2D",
+      "default": "\"white\" {}",
+      "unit": "texture",
+      "derived": false,
+      "enabledWhen": "_PBRInputMode == 0",
+      "consumers": [
+        "forward",
+        "surfaceBuffer",
+        "meta",
+        "dxrSecondary"
+      ],
+      "colorSpace": "linear",
+      "channels": {
+        "r": "dielectric F0 weight"
+      },
+      "legacyMapping": "Compose base ST and _ReflectanceTex ST."
+    },
+    {
+      "property": "_Reflectance",
+      "group": "surfaceInputs",
+      "semanticId": "pbr.dielectricF0",
+      "chinese": "非金属 F0（线性绝对值）",
+      "english": "Dielectric F0 (Absolute Linear)",
+      "type": "Range(0,1)",
+      "default": "0.04",
+      "range": [
+        0,
+        1
+      ],
+      "unit": "absolute-linear-normal-incidence-reflectance",
+      "derived": false,
+      "enabledWhen": "always",
+      "consumers": [
+        "forward",
+        "surfaceBuffer",
+        "meta",
+        "dxrSecondary"
+      ],
+      "legacyMapping": "_Reflectance is retained independently from the direct specular switch."
+    },
+    {
+      "property": "_SmoothnessTex",
+      "group": "surfaceInputs",
+      "semanticId": "pbr.smoothnessWeightMap",
+      "chinese": "光滑度图 R",
+      "english": "Smoothness Map (R)",
+      "type": "2D",
+      "default": "\"white\" {}",
+      "unit": "texture",
+      "derived": false,
+      "enabledWhen": "_PBRInputMode == 0",
+      "consumers": [
+        "forward",
+        "surfaceBuffer",
+        "meta",
+        "dxrSecondary"
+      ],
+      "colorSpace": "linear",
+      "channels": {
+        "r": "perceptual smoothness weight"
+      },
+      "legacyMapping": "Compose base ST and _SmoothnessTex ST."
+    },
+    {
+      "property": "_Smoothness",
+      "group": "surfaceInputs",
+      "semanticId": "pbr.smoothness",
+      "chinese": "光滑度",
+      "english": "Smoothness",
+      "type": "Range(0,1)",
+      "default": "0.5",
+      "range": [
+        0,
+        1
+      ],
+      "unit": "perceptual-smoothness",
+      "derived": false,
+      "enabledWhen": "always",
+      "consumers": [
+        "forward",
+        "surfaceBuffer",
+        "meta",
+        "dxrSecondary"
+      ],
+      "legacyMapping": "_Smoothness"
+    },
+    {
+      "property": "_AOMap",
+      "group": "ao",
+      "semanticId": "environment.bakedAOVisibilityRGB",
+      "chinese": "烘焙 AO（RGB）",
+      "english": "Baked AO (RGB)",
+      "type": "2D",
+      "default": "\"white\" {}",
+      "unit": "texture",
+      "derived": false,
+      "enabledWhen": "_PBRInputMode == 0",
+      "consumers": [
+        "forward"
+      ],
+      "colorSpace": "linear",
+      "channels": {
+        "rgb": "per-channel visibility"
+      },
+      "legacyMapping": "_AOMap with base ST"
+    },
+    {
+      "property": "_AOStrength",
+      "group": "ao",
+      "semanticId": "ao.bakedStrength",
+      "chinese": "烘焙 AO 强度",
+      "english": "Baked AO Strength",
+      "type": "Range(0,1)",
+      "default": "1",
+      "range": [
+        0,
+        1
+      ],
+      "unit": "unitless-blend-weight",
+      "derived": false,
+      "enabledWhen": "always",
+      "consumers": [
+        "forward"
+      ],
+      "legacyMapping": "_AODarkStrength for enabled baked AO from _UseAODarkening and _AOSource."
+    },
+    {
+      "property": "_UseRealtimeAO",
+      "group": "ao",
+      "semanticId": "ao.useRealtime",
+      "chinese": "启用实时 AO",
+      "english": "Use Realtime AO",
+      "type": "Float",
+      "default": "1",
+      "unit": "boolean",
+      "derived": false,
+      "enabledWhen": "always",
+      "consumers": [
+        "forward",
+        "editorSync"
+      ],
+      "range": [
+        0,
+        1
+      ],
+      "legacyMapping": "Realtime AO branch of _UseAODarkening and _AOSource."
+    },
+    {
+      "property": "_RealtimeAOStrength",
+      "group": "ao",
+      "semanticId": "ao.realtimeStrength",
+      "chinese": "实时 AO 强度",
+      "english": "Realtime AO Strength",
+      "type": "Range(0,1)",
+      "default": "1",
+      "range": [
+        0,
+        1
+      ],
+      "unit": "unitless-blend-weight",
+      "derived": false,
+      "enabledWhen": "_UseRealtimeAO == 1",
+      "consumers": [
+        "forward",
+        "editorSync"
+      ],
+      "legacyMapping": "_AODarkStrength multiplied by _AORealtimeWeight in combined mode."
+    },
+    {
+      "property": "_RealtimeAODiffuse",
+      "group": "ao",
+      "semanticId": "environment.realtimeDiffuseAO",
+      "chinese": "压暗实时与间接漫反射",
+      "english": "Darken Accumulated Diffuse with Realtime AO",
+      "type": "Float",
+      "default": "0",
+      "unit": "boolean",
+      "derived": false,
+      "enabledWhen": "_UseRealtimeAO == 1",
+      "consumers": [
+        "forward",
+        "editorSync"
+      ],
+      "range": [
+        0,
+        1
+      ],
+      "legacyMapping": "Enabled for positive realtime AO migration if there is no authored _AOMask."
+    },
+    {
+      "property": "_AdditionalLightIntensity",
+      "group": "lighting",
+      "semanticId": "lighting.additionalLightIntensity",
+      "chinese": "附加光强度",
+      "english": "Additional Light Intensity",
+      "type": "Range(0,4)",
+      "default": "1",
+      "range": [
+        0,
+        4
+      ],
+      "unit": "unitless-radiance-multiplier",
+      "derived": false,
+      "enabledWhen": "always",
+      "consumers": [
+        "forward"
+      ],
+      "legacyMapping": "_HoAdditionalLightIntensity"
+    },
+    {
+      "property": "_DiffuseLightLimit",
+      "group": "lighting",
+      "semanticId": "environment.diffuseLightLimit",
+      "chinese": "漫反射亮度上限",
+      "english": "Diffuse Light Limit (0 = Off)",
+      "type": "Float",
+      "default": "0",
+      "unit": "albedo-relative-linear-radiance-cap",
+      "derived": false,
+      "enabledWhen": "always",
+      "consumers": [
+        "forward",
+        "editorSync"
+      ],
+      "legacyMapping": "_LightMaxLimit",
+      "values": {
+        "<= 0": "off"
+      }
+    },
+    {
+      "property": "_EnvironmentDiffuseStrength",
+      "group": "environment",
+      "semanticId": "lighting.indirectDiffuseStrength",
+      "chinese": "环境漫反射强度",
+      "english": "Environment Diffuse Strength",
+      "type": "Range(0,4)",
+      "default": "1",
+      "range": [
+        0,
+        4
+      ],
+      "unit": "unitless-radiance-multiplier",
+      "derived": false,
+      "enabledWhen": "always",
+      "consumers": [
+        "forward"
+      ],
+      "legacyMapping": "_EnvironmentDiffuseStrength when _UseEnvironmentLighting is enabled, otherwise 0."
+    },
+    {
+      "property": "_EnvironmentReflections",
+      "group": "environment",
+      "semanticId": "reflection.environmentEnabled",
+      "chinese": "环境反射",
+      "english": "Environment Reflections",
+      "type": "Float",
+      "default": "1",
+      "unit": "boolean",
+      "derived": false,
+      "enabledWhen": "always",
+      "consumers": [
+        "forward"
+      ],
+      "range": [
+        0,
+        1
+      ],
+      "legacyMapping": "_UseEnvironmentLighting"
+    },
+    {
+      "property": "_EnvironmentReflectionStrength",
+      "group": "environment",
+      "semanticId": "reflection.environmentStrength",
+      "chinese": "环境反射强度",
+      "english": "Environment Reflection Strength",
+      "type": "Range(0,2)",
+      "default": "1",
+      "range": [
+        0,
+        2
+      ],
+      "unit": "unitless-radiance-multiplier",
+      "derived": false,
+      "enabledWhen": "_EnvironmentReflections == 1",
+      "consumers": [
+        "forward"
+      ],
+      "legacyMapping": "_EnvironmentReflectionStrength"
+    },
+    {
+      "property": "_ProbeReflections",
+      "group": "environment",
+      "semanticId": "reflection.probeAndSkyEnabled",
+      "chinese": "探针与天空反射",
+      "english": "Reflection Probes and Sky",
+      "type": "Float",
+      "default": "1",
+      "unit": "boolean",
+      "derived": false,
+      "enabledWhen": "_EnvironmentReflections == 1",
+      "consumers": [
+        "forward"
+      ],
+      "range": [
+        0,
+        1
+      ],
+      "legacyMapping": "_ApplyReflection"
+    },
+    {
+      "property": "_UsePlanarReflection",
+      "group": "environment",
+      "semanticId": "reflection.planarEnabled",
+      "chinese": "平面反射",
+      "english": "Use Planar Reflection",
+      "type": "Float",
+      "default": "0",
+      "unit": "boolean",
+      "derived": false,
+      "enabledWhen": "_EnvironmentReflections == 1",
+      "consumers": [
+        "forward"
+      ],
+      "range": [
+        0,
+        1
+      ],
+      "legacyMapping": "_UsePlanarReflection"
+    },
+    {
+      "property": "_PlanarReflectionStrength",
+      "group": "environment",
+      "semanticId": "reflection.planarStrength",
+      "chinese": "平面反射强度",
+      "english": "Planar Reflection Strength",
+      "type": "Range(0,2)",
+      "default": "1",
+      "range": [
+        0,
+        2
+      ],
+      "unit": "unitless-weight-multiplier",
+      "derived": false,
+      "enabledWhen": "_EnvironmentReflections == 1 && _UsePlanarReflection == 1",
+      "consumers": [
+        "forward"
+      ],
+      "legacyMapping": "_PlanarReflectionStrength"
+    },
+    {
+      "property": "_PlanarReflectionMinSmoothness",
+      "group": "environment",
+      "semanticId": "reflection.planarMinimumSmoothness",
+      "chinese": "平面反射最小光滑度",
+      "english": "Planar Reflection Min Smoothness",
+      "type": "Range(0,1)",
+      "default": "0",
+      "range": [
+        0,
+        1
+      ],
+      "unit": "perceptual-smoothness",
+      "derived": false,
+      "enabledWhen": "_EnvironmentReflections == 1 && _UsePlanarReflection == 1",
+      "consumers": [
+        "forward"
+      ],
+      "legacyMapping": "_PlanarReflectionMinSmoothness"
+    },
+    {
+      "property": "_PlanarReflectionTint",
+      "group": "environment",
+      "semanticId": "reflection.planarTint",
+      "chinese": "平面反射色调",
+      "english": "Planar Reflection Tint",
+      "type": "Color",
+      "default": "(1,1,1,1)",
+      "hdr": true,
+      "unit": "linear-rgb-and-weight",
+      "derived": false,
+      "enabledWhen": "_EnvironmentReflections == 1 && _UsePlanarReflection == 1",
+      "consumers": [
+        "forward"
+      ],
+      "legacyMapping": "_PlanarReflectionTint"
+    },
+    {
+      "property": "_PlanarReflectionEdgeFade",
+      "group": "environment",
+      "semanticId": "reflection.planarEdgeFade",
+      "chinese": "屏幕边缘淡出",
+      "english": "Planar Reflection Edge Fade",
+      "type": "Range(0,32)",
+      "default": "0",
+      "range": [
+        0,
+        32
+      ],
+      "unit": "inverse-normalized-screen-uv",
+      "derived": false,
+      "enabledWhen": "_EnvironmentReflections == 1 && _UsePlanarReflection == 1",
+      "consumers": [
+        "forward"
+      ],
+      "legacyMapping": "_PlanarReflectionEdgeFade",
+      "values": {
+        "0": "off"
+      }
+    },
+    {
+      "property": "_PlanarReflectionFadeStart",
+      "group": "environment",
+      "semanticId": "reflection.planarDistanceFadeStart",
+      "chinese": "距离淡出起点（世界单位）",
+      "english": "Planar Fade Start (World Units)",
+      "type": "Float",
+      "default": "0",
+      "unit": "Unity-world-units",
+      "derived": false,
+      "enabledWhen": "_EnvironmentReflections == 1 && _UsePlanarReflection == 1",
+      "consumers": [
+        "forward"
+      ],
+      "legacyMapping": "_PlanarReflectionFadeStart"
+    },
+    {
+      "property": "_PlanarReflectionFadeEnd",
+      "group": "environment",
+      "semanticId": "reflection.planarDistanceFadeEnd",
+      "chinese": "距离淡出终点（世界单位）",
+      "english": "Planar Fade End (World Units)",
+      "type": "Float",
+      "default": "0",
+      "unit": "Unity-world-units",
+      "derived": false,
+      "enabledWhen": "_EnvironmentReflections == 1 && _UsePlanarReflection == 1",
+      "consumers": [
+        "forward"
+      ],
+      "legacyMapping": "_PlanarReflectionFadeEnd"
+    },
+    {
+      "property": "_ReceiveShadows",
+      "group": "shadow",
+      "semanticId": "shadow.receive",
+      "chinese": "接收阴影",
+      "english": "Receive Shadows",
+      "type": "Float",
+      "default": "1",
+      "unit": "boolean",
+      "derived": false,
+      "enabledWhen": "always",
+      "consumers": [
+        "forward",
+        "editorSync"
+      ],
+      "range": [
+        0,
+        1
+      ],
+      "legacyMapping": "_UseShadow && _ShadowReceive > 0"
+    },
+    {
+      "property": "_CastShadows",
+      "group": "shadow",
+      "semanticId": "shadow.cast",
+      "chinese": "投射阴影",
+      "english": "Cast Shadows",
+      "type": "Float",
+      "default": "1",
+      "unit": "boolean",
+      "derived": false,
+      "enabledWhen": "always",
+      "consumers": [
+        "shadowCaster",
+        "editorSync"
+      ],
+      "range": [
+        0,
+        1
+      ],
+      "legacyMapping": "Preserve ShadowCaster pass enabled state and renderer casting mode."
+    },
+    {
+      "property": "_MainLightShadowStrength",
+      "group": "shadow",
+      "semanticId": "shadow.mainLightStrength",
+      "chinese": "主光阴影强度",
+      "english": "Main Light Shadow Strength",
+      "type": "Range(0,1)",
+      "default": "1",
+      "range": [
+        0,
+        1
+      ],
+      "unit": "unitless-attenuation-blend-weight",
+      "derived": false,
+      "enabledWhen": "_ReceiveShadows == 1",
+      "consumers": [
+        "forward"
+      ],
+      "legacyMapping": "_ShadowReceive if enabled, otherwise 0."
+    },
+    {
+      "property": "_AdditionalLightShadowStrength",
+      "group": "shadow",
+      "semanticId": "shadow.additionalLightStrength",
+      "chinese": "附加光阴影强度",
+      "english": "Additional Light Shadow Strength",
+      "type": "Range(0,1)",
+      "default": "1",
+      "range": [
+        0,
+        1
+      ],
+      "unit": "unitless-attenuation-blend-weight",
+      "derived": false,
+      "enabledWhen": "_ReceiveShadows == 1",
+      "consumers": [
+        "forward"
+      ],
+      "legacyMapping": "_HoAdditionalLightShadowStrength"
+    },
+    {
+      "property": "_SpecularHighlights",
+      "group": "specular",
+      "semanticId": "environment.directSpecularEnabled",
+      "chinese": "直接高光",
+      "english": "Direct Specular",
+      "type": "Float",
+      "default": "1",
+      "unit": "boolean",
+      "derived": false,
+      "enabledWhen": "always",
+      "consumers": [
+        "forward"
+      ],
+      "range": [
+        0,
+        1
+      ],
+      "legacyMapping": "_UseReflection && _ApplySpecular && _SpecularStrength > 0. The old scalar reduces to its enabled state."
+    },
+    {
+      "property": "_UseBacklight",
+      "group": "backlight",
+      "semanticId": "backlight.enabled",
+      "chinese": "背光",
+      "english": "Backlight",
+      "type": "Float",
+      "default": "0",
+      "unit": "boolean",
+      "derived": false,
+      "enabledWhen": "always",
+      "consumers": [
+        "forward",
+        "editorSync"
+      ],
+      "range": [
+        0,
+        1
+      ],
+      "legacyMapping": "_UseBacklight"
+    },
+    {
+      "property": "_BacklightColorTex",
+      "group": "backlight",
+      "semanticId": "backlight.colorMap",
+      "chinese": "背光颜色",
+      "english": "Backlight Tint",
+      "type": "2D",
+      "default": "\"white\" {}",
+      "unit": "texture",
+      "derived": false,
+      "enabledWhen": "_UseBacklight == 1",
+      "consumers": [
+        "forward"
+      ],
+      "colorSpace": "sRGB RGB and linear alpha",
+      "channels": {
+        "rgb": "backlight tint",
+        "a": "backlight weight"
+      },
+      "legacyMapping": "Compose base ST and _BacklightColorTex ST."
+    },
+    {
+      "property": "_UseRim",
+      "group": "rim",
+      "semanticId": "rim.enabled",
+      "chinese": "边缘光",
+      "english": "Rim",
+      "type": "Float",
+      "default": "0",
+      "unit": "boolean",
+      "derived": false,
+      "enabledWhen": "always",
+      "consumers": [
+        "forward",
+        "editorSync"
+      ],
+      "range": [
+        0,
+        1
+      ],
+      "legacyMapping": "_UseRim"
+    },
+    {
+      "property": "_RimColorTex",
+      "group": "rim",
+      "semanticId": "rim.colorAndMaskMap",
+      "chinese": "边缘光颜色与遮罩",
+      "english": "Rim Tint and Mask",
+      "type": "2D",
+      "default": "\"white\" {}",
+      "unit": "texture",
+      "derived": false,
+      "enabledWhen": "_UseRim == 1",
+      "consumers": [
+        "forward"
+      ],
+      "colorSpace": "sRGB RGB and linear alpha",
+      "channels": {
+        "rgb": "rim tint",
+        "a": "rim mask"
+      },
+      "legacyMapping": "Compose base ST and _RimColorTex ST."
+    },
+    {
+      "property": "_EmissionMap",
+      "group": "emission",
+      "semanticId": "emission.map",
+      "chinese": "发光贴图",
+      "english": "Emission Map",
+      "type": "2D",
+      "default": "\"white\" {}",
+      "unit": "texture",
+      "derived": false,
+      "enabledWhen": "any _EmissionColor RGB component > 0",
+      "consumers": [
+        "forward",
+        "surfaceBuffer",
+        "meta",
+        "dxrSecondary"
+      ],
+      "colorSpace": "sRGB",
+      "channels": {
+        "rgb": "emission color weight"
+      },
+      "legacyMapping": "_UseEmission gates _EmissionMap. Keep its own ST."
+    },
+    {
+      "property": "_EmissionColor",
+      "group": "emission",
+      "semanticId": "emission.color",
+      "chinese": "发光颜色",
+      "english": "Emission Color",
+      "type": "Color",
+      "default": "(0,0,0,0)",
+      "hdr": true,
+      "unit": "linear-rgb-radiance",
+      "derived": false,
+      "enabledWhen": "always",
+      "consumers": [
+        "forward",
+        "surfaceBuffer",
+        "meta",
+        "dxrSecondary",
+        "editorSync"
+      ],
+      "legacyMapping": "Bake legacy _EmissionColor alpha and _EmissionBlend into RGB when _UseEmission is enabled."
+    },
+    {
+      "property": "_OutlineEnabled",
+      "group": "outline",
+      "semanticId": "outline.enabled",
+      "chinese": "描边",
+      "english": "Outline",
+      "type": "Float",
+      "default": "0",
+      "unit": "boolean",
+      "derived": false,
+      "enabledWhen": "always",
+      "consumers": [
+        "outline",
+        "outlineNormalDepth",
+        "editorSync"
+      ],
+      "range": [
+        0,
+        1
+      ],
+      "legacyMapping": "Legacy Outline shader variant."
+    },
+    {
+      "property": "_OutlineColor",
+      "group": "outline",
+      "semanticId": "outline.color",
+      "chinese": "描边颜色",
+      "english": "Outline Color",
+      "type": "Color",
+      "default": "(0,0,0,1)",
+      "hdr": true,
+      "unit": "linear-rgb-and-alpha",
+      "derived": false,
+      "enabledWhen": "_OutlineEnabled == 1",
+      "consumers": [
+        "outline",
+        "outlineNormalDepth"
+      ],
+      "legacyMapping": "_OutlineColor"
+    },
+    {
+      "property": "_OutlineWidth",
+      "group": "outline",
+      "semanticId": "environment.outlineWidthPixels",
+      "chinese": "描边宽度（px）",
+      "english": "Outline Width (px)",
+      "type": "Range(0,16)",
+      "default": "1",
+      "range": [
+        0,
+        16
+      ],
+      "unit": "render-target-pixels",
+      "derived": false,
+      "enabledWhen": "_OutlineEnabled == 1",
+      "consumers": [
+        "outline",
+        "outlineNormalDepth"
+      ],
+      "legacyMapping": "clamp(old _OutlineWidth / 0.08, 0, 16) seeds a pixel width for visual review."
+    },
+    {
+      "property": "_OutlineWidthMask",
+      "group": "outline",
+      "semanticId": "outline.widthWeightMap",
+      "chinese": "描边宽度遮罩 R",
+      "english": "Outline Width Mask (R)",
+      "type": "2D",
+      "default": "\"white\" {}",
+      "unit": "texture",
+      "derived": false,
+      "enabledWhen": "_OutlineEnabled == 1",
+      "consumers": [
+        "outline",
+        "outlineNormalDepth"
+      ],
+      "colorSpace": "linear",
+      "channels": {
+        "r": "width weight"
+      },
+      "legacyMapping": "_OutlineWidthMask with base ST"
+    },
+    {
+      "property": "_OutlineUseSmoothNormals",
+      "group": "outline",
+      "semanticId": "environment.outlineSmoothNormalsUV2",
+      "chinese": "描边平滑法线（UV2）",
+      "english": "Use Smooth Normals (UV2)",
+      "type": "Float",
+      "default": "0",
+      "unit": "boolean",
+      "derived": false,
+      "enabledWhen": "_OutlineEnabled == 1",
+      "consumers": [
+        "outline",
+        "outlineNormalDepth"
+      ],
+      "range": [
+        0,
+        1
+      ]
+    },
+    {
+      "property": "_UseHoShadowCast",
+      "group": "hoIntegration",
+      "semanticId": "ho.receiveAdditionalLightShadowCast",
+      "chinese": "Ho 阴影接收",
+      "english": "Receive Ho ShadowCast",
+      "type": "Float",
+      "default": "0",
+      "unit": "boolean",
+      "derived": false,
+      "enabledWhen": "_ReceiveShadows == 1",
+      "consumers": [
+        "forward",
+        "editorSync"
+      ],
+      "range": [
+        0,
+        1
+      ],
+      "legacyMapping": "_HoRPShadowMode >= 1.5 && _HoAdditionalLightShadowStrength > 0"
+    },
+    {
+      "property": "_TransparentHoCoverage",
+      "group": "hoIntegration",
+      "semanticId": "ho.transparentGeometryCoverage",
+      "chinese": "透明表面写入 Ho 几何缓冲",
+      "english": "Include in Ho Geometry Buffer",
+      "type": "Float",
+      "default": "0",
+      "unit": "boolean",
+      "derived": false,
+      "enabledWhen": "_Surface == 1",
+      "consumers": [
+        "geometryBuffer",
+        "editorSync"
+      ],
+      "range": [
+        0,
+        1
+      ],
+      "legacyMapping": "Preserve the approved plan or legacy pass coverage decision."
+    },
+    {
+      "property": "_QueueControl",
+      "group": "rendering",
+      "semanticId": "rendering.queueControl",
+      "chinese": "队列控制",
+      "english": "Queue Control",
+      "type": "Float",
+      "default": "0",
+      "unit": "enum",
+      "derived": false,
+      "enabledWhen": "always",
+      "consumers": [
+        "editorSync",
+        "inspector"
+      ],
+      "legacyMapping": "Preserve custom raw render queue as fixed. Resolve inherited queues from mode.",
+      "values": {
+        "0": "automatic",
+        "1": "fixed"
+      }
+    },
+    {
+      "property": "_QueueOffset",
+      "group": "rendering",
+      "semanticId": "rendering.queueOffset",
+      "chinese": "队列偏移",
+      "english": "Queue Offset",
+      "type": "Range(-50,50)",
+      "default": "0",
+      "range": [
+        -50,
+        50
+      ],
+      "unit": "queue-indices",
+      "derived": false,
+      "enabledWhen": "_QueueControl == 0",
+      "consumers": [
+        "editorSync",
+        "inspector"
+      ]
+    },
+    {
+      "property": "_ZWrite",
+      "group": "rendering",
+      "semanticId": "rendering.depthWrite",
+      "chinese": "写入深度",
+      "english": "ZWrite",
+      "type": "Float",
+      "default": "1",
+      "unit": "boolean",
+      "derived": false,
+      "enabledWhen": "always",
+      "consumers": [
+        "forward"
+      ],
+      "range": [
+        0,
+        1
+      ],
+      "legacyMapping": "_ZWrite or shader-mode default."
+    },
+    {
+      "property": "_AlphaToMask",
+      "group": "rendering",
+      "semanticId": "rendering.alphaToCoverage",
+      "chinese": "Alpha 转覆盖率",
+      "english": "Alpha to Coverage",
+      "type": "Float",
+      "default": "0",
+      "unit": "boolean",
+      "derived": false,
+      "enabledWhen": "_AlphaClip == 1 and MSAA target",
+      "consumers": [
+        "forward"
+      ],
+      "range": [
+        0,
+        1
+      ],
+      "legacyMapping": "_AlphaToMask"
+    },
+    {
+      "property": "_SrcBlend",
+      "group": "rendering",
+      "semanticId": "rendering.sourceRgbBlend",
+      "chinese": "颜色源混合因子",
+      "english": "Source Blend",
+      "type": "Float",
+      "default": "1",
+      "unit": "UnityEngine.Rendering.BlendMode",
+      "derived": true,
+      "enabledWhen": "always",
+      "consumers": [
+        "forward",
+        "editorSync"
+      ]
+    },
+    {
+      "property": "_DstBlend",
+      "group": "rendering",
+      "semanticId": "rendering.destinationRgbBlend",
+      "chinese": "颜色目标混合因子",
+      "english": "Destination Blend",
+      "type": "Float",
+      "default": "0",
+      "unit": "UnityEngine.Rendering.BlendMode",
+      "derived": true,
+      "enabledWhen": "always",
+      "consumers": [
+        "forward",
+        "editorSync"
+      ]
+    },
+    {
+      "property": "_SrcBlendAlpha",
+      "group": "rendering",
+      "semanticId": "rendering.sourceAlphaBlend",
+      "chinese": "Alpha 源混合因子",
+      "english": "Source Alpha Blend",
+      "type": "Float",
+      "default": "1",
+      "unit": "UnityEngine.Rendering.BlendMode",
+      "derived": true,
+      "enabledWhen": "always",
+      "consumers": [
+        "forward",
+        "editorSync"
+      ]
+    },
+    {
+      "property": "_DstBlendAlpha",
+      "group": "rendering",
+      "semanticId": "rendering.destinationAlphaBlend",
+      "chinese": "Alpha 目标混合因子",
+      "english": "Destination Alpha Blend",
+      "type": "Float",
+      "default": "0",
+      "unit": "UnityEngine.Rendering.BlendMode",
+      "derived": true,
+      "enabledWhen": "always",
+      "consumers": [
+        "forward",
+        "editorSync"
+      ]
+    }
+  ],
+  "semantics": {
+    "surface": {
+      "coverage": "_BaseMap.a * _BaseColor.a",
+      "opaque": "Opaque forward writes full alpha. Cutout clips coverage at _Cutoff.",
+      "transparent": "Forward Alpha or Premultiply, with optional alpha clip and authored depth write.",
+      "cutoffScope": "Forward, outline and Ho buffer coverage use _Cutoff. Transparent ShadowCaster, DepthOnly, DepthNormals and MotionVectors can override it with _SubpassCutoff when alpha clip is enabled.",
+      "transparentHoCoverage": "Positive alpha at or above _Cutoff writes binary nearest-layer normals and depth, including when alpha clip is disabled.",
+      "forwardBlend": {
+        "alpha": {
+          "rgb": [
+            "SrcAlpha",
+            "OneMinusSrcAlpha"
+          ],
+          "alpha": [
+            "One",
+            "OneMinusSrcAlpha"
+          ]
+        },
+        "premultiply": {
+          "rgb": [
+            "One",
+            "OneMinusSrcAlpha"
+          ],
+          "alpha": [
+            "One",
+            "OneMinusSrcAlpha"
+          ]
+        }
+      }
+    },
+    "metallic": {
+      "unit": "surface-metal-mixture",
+      "range": [
+        0,
+        1
+      ],
+      "defaultWithoutMap": 0,
+      "defaultMapMultiplier": 0,
+      "mapped": "saturate(_Metallic * mapWeight)",
+      "property": "_Metallic",
+      "weightMap": "_MetallicGlossMap"
+    },
+    "dielectricF0": {
+      "unit": "absolute linear reflectance",
+      "range": [
+        0,
+        1
+      ],
+      "default": 0.04,
+      "map": "linear-R-weight",
+      "packedWeightChannel": "g",
+      "mapped": "saturate(_Reflectance * mapWeight)",
+      "property": "_Reflectance",
+      "weightMap": "_ReflectanceTex"
+    },
+    "smoothness": {
+      "unit": "perceptual-smoothness",
+      "range": [
+        0,
+        1
+      ],
+      "defaultWithoutMap": 0.5,
+      "defaultMapMultiplier": 0.5,
+      "mapped": "saturate(_Smoothness * mapWeight)",
+      "perceptualRoughness": "1 - smoothness",
+      "property": "_Smoothness",
+      "weightMap": "_SmoothnessTex"
+    },
+    "packedPbr": {
+      "colorSpace": "linear",
+      "rgba": [
+        "metallic",
+        "dielectricF0Weight",
+        "aoVisibility",
+        "smoothness"
+      ]
+    },
+    "textureUV": "Surface textures use raw mesh UV0 with independent ST. Migration composes the legacy main and texture transforms where declared.",
+    "ao": {
+      "zero": "occluded",
+      "one": "unoccluded",
+      "bakedVisibility": "lerp(1, bakedVisibilityTexture, _AOStrength). Separate samples RGB and packed replicates B to RGB.",
+      "indirectMode": "Per-channel minimum of baked, native URP indirect and weighted Ho realtime visibility affects indirect diffuse and specular.",
+      "diffuseMode": "Contrast, level and tint affect a single multiply of accumulated direct and indirect diffuse. Specular, reflections and emission bypass the multiply.",
+      "providerInput": {
+        "texture": "_HoAOTexture",
+        "channel": "r",
+        "availability": "_HoAOAvailable"
+      }
+    },
+    "directSpecularControlsEnvironment": false,
+    "indirect": {
+      "diffuse": "_EnvironmentDiffuseStrength independently scales diffuse irradiance from baked GI.",
+      "specular": "_EnvironmentReflections and _EnvironmentReflectionStrength control combined Forward probe/sky and planar radiance. _ProbeReflections gates probe/sky only.",
+      "planar": "The Forward pass adds provider radiance tinted by RGB and weighted by strength, tint alpha, smoothness, edge and distance fade. Distance fade enables when End > Start.",
+      "planarProviderInput": [
+        "_LILPBRPlanarReflectionTexture",
+        "_LILPBRPlanarReflectionParams"
+      ],
+      "planarSurfaceBufferCompositeWeight": 0
+    },
+    "outline": {
+      "widthUnit": "render-target-pixels",
+      "widthMaskChannel": "r",
+      "smoothNormalInput": "Tangent-space XY in UV2, the third UV set.",
+      "coverage": "An expanded shell culls front faces. Forward shell opacity uses _OutlineColor.a and multiplies by surface alpha on transparent materials.",
+      "unit": "screen pixels",
+      "width": "_OutlineWidth",
+      "weightMap": "_OutlineWidthMask"
+    },
+    "hoShadowCast": "Optional additional-light shadow receiver uses existing provider data when the material receives shadows and the light is supported. Native URP is the fallback.",
+    "sky": "Gradient and Sphere use their own authored appearance. Cubemap and 6 Sided retain Unity skybox sampling, exposure and degree yaw."
+  },
+  "passes": [
+    {
+      "name": "ForwardLit",
+      "lightMode": "UniversalForwardOnly",
+      "availability": "standard URP",
+      "coverage": [
+        "opaque",
+        "cutout",
+        "transparent alpha",
+        "transparent premultiply"
+      ]
+    },
+    {
+      "name": "Outline",
+      "lightMode": "SRPDefaultUnlit",
+      "availability": "_OutlineEnabled",
+      "coverage": [
+        "opaque",
+        "cutout",
+        "transparent alpha-weighted shell"
+      ]
+    },
+    {
+      "name": "ShadowCaster",
+      "lightMode": "ShadowCaster",
+      "availability": "_CastShadows and renderer casting",
+      "coverage": "standard subpass alpha"
+    },
+    {
+      "name": "DepthOnly",
+      "lightMode": "DepthOnly",
+      "availability": "when requested by URP",
+      "coverage": "standard subpass alpha"
+    },
+    {
+      "name": "DepthNormals",
+      "lightMode": "DepthNormalsOnly",
+      "availability": "when requested by URP",
+      "coverage": "standard subpass alpha"
+    },
+    {
+      "name": "HO_GEOMETRY_BUFFER",
+      "lightMode": "HoGeometryBuffer",
+      "availability": "Ho renderer feature, shader target 4.5",
+      "coverage": [
+        "opaque",
+        "cutout",
+        "transparent binary opt-in"
+      ],
+      "keywords": [
+        "_NORMALMAP",
+        "_ALPHATEST_ON"
+      ],
+      "outputs": {
+        "target0": {
+          "rgb": "world shading normal mapped to [0,1]",
+          "a": "linear eye depth"
+        }
+      }
+    },
+    {
+      "name": "HO_OBJECT_BUFFER",
+      "lightMode": "HoObjectBuffer",
+      "availability": "Ho renderer feature, shader target 4.5",
+      "coverage": [
+        "opaque with owner",
+        "cutout with owner"
+      ],
+      "keywords": [
+        "_ALPHATEST_ON",
+        "_HO_OBJECT_BUFFER_MSAA",
+        "_HO_OBJECT_BUFFER_SELECTION"
+      ],
+      "owner": "Low 16 bits of unity_RendererUserValue. Zero is reserved and discarded.",
+      "outputs": {
+        "target0": "Owner high and low bytes divided by 255 in RG.",
+        "target1": "Zero reserved ID lanes.",
+        "target2": "Binary coverage in R.",
+        "target3": "Zero optional selection."
+      },
+      "msaaOutputs": {
+        "target0": "Per-sample owner divided by 65535.",
+        "target1": "Zero optional selection."
+      }
+    },
+    {
+      "name": "HO_SURFACE_BUFFER",
+      "lightMode": "HoSurfaceBuffer",
+      "availability": "Ho renderer feature, shader target 4.5",
+      "coverage": [
+        "opaque",
+        "cutout"
+      ],
+      "keywords": [
+        "_NORMALMAP",
+        "_ALPHATEST_ON",
+        "_EMISSION"
+      ],
+      "outputs": {
+        "target0": "Base color RGB, A=1.",
+        "target1": "Oct-encoded shading normal RG and mesh normal BA.",
+        "target2": "R=perceptual roughness, G=metallic, B=0, A=1.",
+        "target3": "R=linear dielectric F0, GBA=0.",
+        "target4": "Zero classification.",
+        "target5": "Owner high and low bytes divided by 255 in RG.",
+        "target6": "Emission RGB, A=1."
+      }
+    },
+    {
+      "name": "HO_OUTLINE_NORMAL_DEPTH",
+      "lightMode": "HoGeometryBufferOutlineNormalDepth",
+      "availability": "Ho renderer feature, shader target 4.5",
+      "coverage": [
+        "opaque shell",
+        "cutout shell"
+      ],
+      "requirement": "_OutlineEnabled",
+      "keywords": [
+        "_ALPHATEST_ON"
+      ],
+      "outputs": {
+        "target0": "World mesh normal mapped to [0,1] in RGB and linear eye depth in A.",
+        "target1": "Owner high and low bytes divided by 255 in RG, B=1 and shell opacity coverage in A."
+      }
+    },
+    {
+      "name": "Meta",
+      "lightMode": "Meta",
+      "availability": "standard URP lightmap baking",
+      "coverage": "surface alpha clip"
+    },
+    {
+      "name": "MotionVectors",
+      "lightMode": "MotionVectors",
+      "availability": "when requested by URP",
+      "coverage": "standard subpass alpha"
+    }
+  ],
+  "extensions": {
+    "activeHoLightModes": [
+      "HoGeometryBuffer",
+      "HoObjectBuffer",
+      "HoSurfaceBuffer",
+      "HoGeometryBufferOutlineNormalDepth"
+    ],
+    "unimplementedHoLightModes": [
+      "HoSurfaceSemantic",
+      "HoSurfaceCorrelatedV1",
+      "HoCharacterCapture",
+      "HoOIT"
+    ],
+    "oit": {
+      "supported": false,
+      "fallback": "standard alpha or premultiplied alpha",
+      "legacyAliases": []
+    },
+    "tensionSupported": false,
+    "dxr": {
+      "ownership": "optional Ho provider adapter",
+      "visibilityCoverage": [
+        "opaque",
+        "cutout"
+      ],
+      "secondaryAppearance": [
+        "base color",
+        "metallic",
+        "linear dielectric F0",
+        "smoothness",
+        "tangent normal",
+        "emission"
+      ]
+    }
+  },
+  "exceptions": [
+    {
+      "id": "retained-environment-pbr-multipliers",
+      "detail": "Shared metallic and smoothness scalars multiply bound maps and keep serialized defaults of 0 and 0.5. Unbound maps contribute neutral white."
+    },
+    {
+      "id": "direct-specular-toggle",
+      "detail": "The direct GGX control is a binary switch. Probe/sky, planar reflection and BRDF inputs have independent controls."
+    },
+    {
+      "id": "screen-space-outline",
+      "detail": "Migration seeds a render-target pixel width from legacy values for visual review."
+    },
+    {
+      "id": "transparent-ho-prepass",
+      "detail": "Transparent Ho coverage writes geometry normal/depth only. Object, Surface and outline geometry attachments use opaque/cutout coverage."
+    },
+    {
+      "id": "transparent-compositing",
+      "detail": "Transparent materials use ForwardLit blending. HoOIT and LILTOON_OIT are absent. Static subpass clipping approximates old transparent dither."
+    },
+    {
+      "id": "forward-owned-planar-reflections",
+      "detail": "SurfaceBuffer publishes linear dielectric F0 and zero fullscreen planar composite weight. Forward applies planar reflection."
+    },
+    {
+      "id": "built-in-procedural-sky-sentinel",
+      "detail": "Unity's procedural sky sentinel file ID 10304 has no migratable material asset."
+    }
+  ],
+  "migration": {
+    "source": "Editor/Migration/EnvironmentMaterialMapping.cs",
+    "preserveMaterialGuids": true,
+    "explicitApply": true,
+    "preserveMaterialVariants": true,
+    "skyMatchingFields": "Preserve property names and values, including texture ST where serialized."
+  }
+}

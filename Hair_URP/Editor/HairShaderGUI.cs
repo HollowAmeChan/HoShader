@@ -1,3 +1,4 @@
+using System;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -15,12 +16,15 @@ namespace HoShader.HairURP.Editor
         private const string TransparentShadowsProperty = "_TransparentShadows";
         private const string TransparentHoCoverageProperty = "_TransparentHoCoverage";
         private const string UseHoOitProperty = "_UseHoOIT";
+        private const string AoSourceProperty = "_AOInput";
+        private const string AoDarkStrengthProperty = "_AODarkStrength";
         private const string RenderTypeTag = "RenderType";
         private const string OpaqueTag = "Opaque";
         private const string CutoutTag = "TransparentCutout";
         private const string TransparentTag = "Transparent";
         private const string RampAssetFolder = "Packages/com.hoshader.hair-urp/Runtime/Textures/";
 
+        private const string SectionStatePrefix = "HoShader.HairURP.GUI.";
         private const string TextureStatePrefix = "HoShader.HairURP.GUI.Texture.";
 
         private static readonly Color SurfaceAccent = new Color(0.24f, 0.54f, 0.88f);
@@ -30,16 +34,7 @@ namespace HoShader.HairURP.Editor
         private static readonly GUIContent[] StrandAxes = { new GUIContent("U"), new GUIContent("V") };
 
         private bool _english;
-        private bool _showMainColor = true;
-        private bool _showPbr = true;
-        private bool _showLighting = true;
-        private bool _showCardLine;
-        private bool _showAo;
-        private bool _showMatCap;
-        private bool _showRim;
-        private bool _showHoRp;
-        private bool _showOutline;
-        private bool _showRendering;
+        private string _sectionStatePrefix;
         private GUIStyle _titleStyle;
         private GUIStyle _panelStyle;
         private GUIContent _textureTransformToggle;
@@ -51,13 +46,23 @@ namespace HoShader.HairURP.Editor
             EditorGUIUtility.wideMode = true;
             EditorGUI.indentLevel = 0;
             _english = HairShaderLanguage.IsEnglish;
+            _sectionStatePrefix = SectionStatePrefix + ((Material)editor.target).shader.name + ".";
             try
             {
+                MaterialProperty surface = FindProperty(SurfaceModeProperty, properties);
                 DrawInspectorHeader(editor);
-                SurfaceMode? surfaceMode = DrawMainColor(editor, properties);
+                DrawMainColor(editor, properties, surface);
                 DrawPbrPanel(editor, properties);
+                DrawAoPanel(editor, properties);
                 DrawLightingPanel(editor, properties);
-                DrawRenderingPanels(editor, properties, surfaceMode);
+                DrawEnvironmentPanel(editor, properties);
+                DrawShadowPanel(editor, properties);
+                DrawHighlightPanel(editor, properties);
+                DrawMatCapPanel(editor, properties);
+                DrawRimPanel(editor, properties);
+                DrawOutlinePanel(editor, properties, surface);
+                DrawHoPanel(editor, properties);
+                DrawRenderingPanel(editor, properties, surface);
             }
             finally
             {
@@ -99,7 +104,7 @@ namespace HoShader.HairURP.Editor
             }
         }
 
-        private bool DrawPanelHeader(ref bool open, string title, Color accent)
+        private bool DrawPanelHeader(string id, string title, Color accent, bool defaultOpen = false)
         {
             _panelStyle ??= new GUIStyle(EditorStyles.foldout)
             {
@@ -113,36 +118,38 @@ namespace HoShader.HairURP.Editor
                 ? new Color(0.17f, 0.18f, 0.20f) : new Color(0.82f, 0.83f, 0.85f));
             EditorGUI.DrawRect(new Rect(header.x, header.y, 4f, header.height), accent);
             header.xMin += 12f;
+            string stateKey = _sectionStatePrefix + id;
+            bool open = SessionState.GetBool(stateKey, defaultOpen);
             bool previousChanged = GUI.changed;
-            open = EditorGUI.Foldout(header, open, title, true, _panelStyle);
+            bool next = EditorGUI.Foldout(header, open, title, true, _panelStyle);
             GUI.changed = previousChanged;
-            if (open)
+            if (next != open)
+                SessionState.SetBool(stateKey, next);
+            if (next)
                 GUILayout.Space(5f);
-            return open;
+            return next;
         }
 
-        private SurfaceMode? DrawMainColor(MaterialEditor editor, MaterialProperty[] properties)
+        private void DrawMainColor(MaterialEditor editor, MaterialProperty[] properties, MaterialProperty surface)
         {
-            MaterialProperty surface = FindProperty(SurfaceModeProperty, properties);
-            SurfaceMode? mode = surface.hasMixedValue ? null : DecodeSurfaceMode(surface.floatValue);
             EditorGUILayout.Space(4f);
             using var panel = new EditorGUILayout.VerticalScope(EditorStyles.helpBox);
-            if (!DrawPanelHeader(ref _showMainColor, Text("主色", "Main Color"), SurfaceAccent))
-                return mode;
+            if (!DrawPanelHeader("surface", Text("主色与表面", "Surface"), SurfaceAccent, defaultOpen: true))
+                return;
 
-            mode = DrawSurfaceMode(editor, surface);
+            DrawSurfaceMode(editor, surface);
             DrawTextureInput(editor, FindProperty("_BaseMap", properties));
             DrawBaseColor(editor, FindProperty("_BaseColor", properties));
-            if (mode.HasValue && mode.Value != SurfaceMode.Opaque)
-                DrawAlphaOptions(editor, properties, mode.Value);
-            return mode;
+            bool transparent = AnySelected(surface, IsTransparent);
+            if (transparent || AnySelected(surface, material => MaterialSurfaceMode(material) == SurfaceMode.Cutout))
+                DrawAlphaOptions(editor, properties, surface, transparent);
         }
 
         private void DrawPbrPanel(MaterialEditor editor, MaterialProperty[] properties)
         {
             EditorGUILayout.Space(4f);
             using var panel = new EditorGUILayout.VerticalScope(EditorStyles.helpBox);
-            if (!DrawPanelHeader(ref _showPbr, "PBR", SurfaceAccent))
+            if (!DrawPanelHeader("surfaceInputs", "PBR", SurfaceAccent, defaultOpen: true))
                 return;
 
             DrawTextureInput(editor, FindProperty("_BumpMap", properties), FindProperty("_BumpScale", properties));
@@ -150,33 +157,62 @@ namespace HoShader.HairURP.Editor
             EditorGUILayout.Space();
             MaterialProperty inputMode = FindProperty("_HairInputMode", properties);
             DrawEnum(editor, inputMode, HairShaderLanguage.PbrOptions(_english));
-            if (!inputMode.hasMixedValue)
+            if (inputMode.hasMixedValue || inputMode.floatValue > 0.5f)
+                DrawTextureInput(editor, FindProperty("_HairPackedMap", properties));
+            if (inputMode.hasMixedValue || inputMode.floatValue <= 0.5f)
             {
-                if (inputMode.floatValue > 0.5f)
-                {
-                    DrawTextureInput(editor, FindProperty("_HairPackedMap", properties));
-                }
-                else
-                {
-                    DrawTextureInput(editor, FindProperty("_HairFlowMap", properties));
-                    DrawTextureInput(editor, FindProperty("_HairShiftMap", properties));
-                    DrawTextureInput(editor, FindProperty("_HairSecondaryMask", properties));
-                }
+                DrawTextureInput(editor, FindProperty("_HairFlowMap", properties));
+                DrawTextureInput(editor, FindProperty("_HairShiftMap", properties));
+                DrawTextureInput(editor, FindProperty("_HairSecondaryMask", properties));
             }
 
             DrawEnum(editor, FindProperty("_StrandAxis", properties), StrandAxes);
             DrawProperty(editor, properties, "_HairFlowStrength");
             DrawProperty(editor, properties, "_HairShiftStrength");
-            DrawProperty(editor, properties, "_SpecularNormalStrength");
-            DrawHighlightLobe(editor, properties, Text("主瓣高光", "Primary Highlight"), "_PrimaryHighlight");
-            DrawHighlightLobe(editor, properties, Text("次瓣高光", "Secondary Highlight"), "_SecondaryHighlight");
+        }
+
+        private void DrawAoPanel(MaterialEditor editor, MaterialProperty[] properties)
+        {
+            EditorGUILayout.Space(4f);
+            using var panel = new EditorGUILayout.VerticalScope(EditorStyles.helpBox);
+            if (!DrawPanelHeader("ao", "AO", SurfaceAccent, defaultOpen: true))
+                return;
+
+            MaterialProperty source = FindProperty(AoSourceProperty, properties);
+            DrawEnum(editor, source, HairShaderLanguage.AoOptions(_english));
+            using var aoDisabled = new EditorGUI.DisabledScope(!AnySelected(source, HasAoSource));
+            DrawProperty(editor, properties, AoDarkStrengthProperty);
+            using (new EditorGUI.DisabledScope(!AnySelected(source, UsesBakedAo)))
+                DrawTextureInput(editor, FindProperty("_AOMap", properties));
+            using (new EditorGUI.DisabledScope(!AnySelected(source, HasAoDarkening)))
+                DrawProperty(editor, properties, "_AODarkColor");
         }
 
         private void DrawLightingPanel(MaterialEditor editor, MaterialProperty[] properties)
         {
             EditorGUILayout.Space(4f);
             using var panel = new EditorGUILayout.VerticalScope(EditorStyles.helpBox);
-            if (!DrawPanelHeader(ref _showLighting, Text("灯光与阴影", "Lighting & Shadows"), LightingAccent))
+            if (!DrawPanelHeader("lighting", Text("照明设置", "Lighting"), LightingAccent, defaultOpen: true))
+                return;
+
+            DrawProperty(editor, properties, "_MainLightStrength");
+            DrawProperty(editor, properties, "_AdditionalLightStrength");
+            DrawProperty(editor, properties, "_ReceiveShadowStrength");
+        }
+
+        private void DrawEnvironmentPanel(MaterialEditor editor, MaterialProperty[] properties)
+        {
+            EditorGUILayout.Space(4f);
+            using var panel = new EditorGUILayout.VerticalScope(EditorStyles.helpBox);
+            if (DrawPanelHeader("environment", Text("环境照明", "Environment Lighting"), LightingAccent, defaultOpen: true))
+                DrawProperty(editor, properties, "_EnvironmentStrength");
+        }
+
+        private void DrawShadowPanel(MaterialEditor editor, MaterialProperty[] properties)
+        {
+            EditorGUILayout.Space(4f);
+            using var panel = new EditorGUILayout.VerticalScope(EditorStyles.helpBox);
+            if (!DrawPanelHeader("shadow", Text("阴影响应", "Shadow Response"), LightingAccent))
                 return;
 
             MaterialProperty ramp = FindProperty("_ShadowRamp", properties);
@@ -188,128 +224,140 @@ namespace HoShader.HairURP.Editor
                 ApplyRampPresetButton(editor, ramp, Text("冷阴影", "Cool"), "ShadowCool.png", EditorStyles.miniButtonRight);
             }
             DrawProperty(editor, properties, "_ShadowFloor");
-            DrawProperty(editor, properties, "_ReceiveShadowStrength");
-            DrawProperty(editor, properties, "_MainLightStrength");
-            DrawProperty(editor, properties, "_AdditionalLightStrength");
-            DrawProperty(editor, properties, "_EnvironmentStrength");
+        }
 
-            if (DrawOptionalHeader(ref _showAo, "AO"))
+        private void DrawHighlightPanel(MaterialEditor editor, MaterialProperty[] properties)
+        {
+            EditorGUILayout.Space(4f);
+            using var panel = new EditorGUILayout.VerticalScope(EditorStyles.helpBox);
+            if (!DrawPanelHeader("specular", Text("头发高光", "Hair Highlights"), LightingAccent))
+                return;
+
+            bool primaryActive = DrawHighlightLobe(editor, properties, Text("主瓣高光", "Primary Highlight"), "_PrimaryHighlight");
+            bool secondaryActive = DrawHighlightLobe(editor, properties, Text("次瓣高光", "Secondary Highlight"), "_SecondaryHighlight");
+            using (new EditorGUI.DisabledScope(!primaryActive && !secondaryActive))
+                DrawProperty(editor, properties, "_SpecularNormalStrength");
+        }
+
+        private void DrawMatCapPanel(MaterialEditor editor, MaterialProperty[] properties)
+        {
+            EditorGUILayout.Space(4f);
+            using var panel = new EditorGUILayout.VerticalScope(EditorStyles.helpBox);
+            if (!DrawPanelHeader("matcap", "MatCap", LightingAccent))
+                return;
+
+            MaterialProperty strength = FindProperty("_MatCapStrength", properties);
+            DrawProperty(editor, strength);
+            using var disabled = new EditorGUI.DisabledScope(!IsPositive(strength));
+            DrawTextureInput(editor, FindProperty("_MatCapMap", properties), FindProperty("_MatCapColor", properties));
+            DrawEnum(editor, FindProperty("_MatCapBlend", properties), HairShaderLanguage.MatCapOptions(_english));
+        }
+
+        private void DrawRimPanel(MaterialEditor editor, MaterialProperty[] properties)
+        {
+            EditorGUILayout.Space(4f);
+            using var panel = new EditorGUILayout.VerticalScope(EditorStyles.helpBox);
+            if (!DrawPanelHeader("rim", Text("边缘光", "Rim"), LightingAccent))
+                return;
+
+            MaterialProperty strength = FindProperty("_RimStrength", properties);
+            DrawProperty(editor, strength);
+            using var disabled = new EditorGUI.DisabledScope(!IsPositive(strength));
+            DrawProperty(editor, properties, "_RimColor");
+            DrawProperty(editor, properties, "_RimWidth");
+            DrawProperty(editor, properties, "_RimSoftness");
+            DrawProperty(editor, properties, "_RimDirectionStrength");
+        }
+
+        private void DrawOutlinePanel(MaterialEditor editor, MaterialProperty[] properties, MaterialProperty surface)
+        {
+            EditorGUILayout.Space(4f);
+            using var panel = new EditorGUILayout.VerticalScope(EditorStyles.helpBox);
+            if (!DrawPanelHeader("outline", Text("描边", "Outline"), RenderingAccent))
+                return;
+
+            using var modeDisabled = new EditorGUI.DisabledScope(!AnySelected(surface, material => !IsTransparent(material)));
+            DrawProperty(editor, properties, "_OutlineWidth");
+            using var widthDisabled = new EditorGUI.DisabledScope(!AnySelected(surface, HasOutline));
+            DrawProperty(editor, properties, "_OutlineColor");
+            DrawProperty(editor, properties, "_OutlineDepthBias");
+            DrawProperty(editor, properties, "_OutlineBaseColorWeight");
+            DrawProperty(editor, properties, "_OutlineUseSmoothNormals");
+            DrawProperty(editor, properties, "_OutlineMaskStrength");
+            using (new EditorGUI.DisabledScope(!AnySelected(surface,
+                material => HasOutline(material) && material.GetFloat("_OutlineMaskStrength") > 0f)))
+                DrawTextureInput(editor, FindProperty("_OutlineMask", properties));
+        }
+
+        private void DrawHoPanel(MaterialEditor editor, MaterialProperty[] properties)
+        {
+            EditorGUILayout.Space(4f);
+            using var panel = new EditorGUILayout.VerticalScope(EditorStyles.helpBox);
+            if (!DrawPanelHeader("hoIntegration", Text("Ho 集成", "Ho Integration"), RenderingAccent))
+                return;
+
+            MaterialProperty weight = FindProperty("_HoSemanticWeight", properties);
+            DrawProperty(editor, weight);
+            using (new EditorGUI.DisabledScope(!IsPositive(weight)))
+                DrawTextureInput(editor, FindProperty("_HoSemanticMask", properties));
+            DrawProperty(editor, properties, "_HoRimStrength");
+        }
+
+        private void DrawRenderingPanel(MaterialEditor editor, MaterialProperty[] properties, MaterialProperty surface)
+        {
+            EditorGUILayout.Space(4f);
+            using var panel = new EditorGUILayout.VerticalScope(EditorStyles.helpBox);
+            if (!DrawPanelHeader("rendering", Text("高级渲染", "Rendering"), RenderingAccent))
+                return;
+
+            DrawEnum(editor, FindProperty("_Cull", properties), HairShaderLanguage.CullOptions(_english));
+            if (AnySelected(surface, IsTransparent))
+                DrawSyncedProperty(editor, FindProperty(UseHoOitProperty, properties));
+
+            editor.EnableInstancingField();
+            EditorGUI.BeginChangeCheck();
+            editor.RenderQueueField();
+            if (EditorGUI.EndChangeCheck())
             {
-                MaterialProperty source = FindProperty("_AOInput", properties);
-                DrawEnum(editor, source, HairShaderLanguage.AoOptions(_english));
-                int mode = Mathf.RoundToInt(source.floatValue);
-                if (source.hasMixedValue || mode == 1 || mode == 3)
-                    DrawTextureInput(editor, FindProperty("_AOMap", properties));
-
-                if (source.hasMixedValue || mode != 0)
-                {
-                    DrawProperty(editor, properties, "_AODarkColor");
-                    DrawProperty(editor, properties, "_AODarkStrength");
-                }
-            }
-
-            if (DrawOptionalHeader(ref _showMatCap, "MatCap"))
-            {
-                DrawTextureInput(editor, FindProperty("_MatCapMap", properties), FindProperty("_MatCapColor", properties));
-                DrawProperty(editor, properties, "_MatCapStrength");
-                DrawEnum(editor, FindProperty("_MatCapBlend", properties), HairShaderLanguage.MatCapOptions(_english));
-            }
-
-            if (DrawOptionalHeader(ref _showRim, Text("边缘光", "Rim Light")))
-            {
-                DrawProperty(editor, properties, "_RimColor");
-                DrawProperty(editor, properties, "_RimStrength");
-                DrawProperty(editor, properties, "_RimWidth");
-                DrawProperty(editor, properties, "_RimSoftness");
-                DrawProperty(editor, properties, "_RimDirectionStrength");
-                DrawProperty(editor, properties, "_HoRimStrength");
+                foreach (Material material in editor.targets)
+                    SyncSurfaceMode(material);
             }
         }
 
-        private void DrawRenderingPanels(MaterialEditor editor, MaterialProperty[] properties, SurfaceMode? mode)
+        private void DrawAlphaOptions(MaterialEditor editor, MaterialProperty[] properties, MaterialProperty surface, bool transparent)
         {
-            EditorGUILayout.Space(4f);
-            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
-            {
-                if (DrawPanelHeader(ref _showHoRp, "HoRP", RenderingAccent))
-                {
-                    DrawProperty(editor, properties, "_HoSemanticWeight");
-                    DrawTextureInput(editor, FindProperty("_HoSemanticMask", properties));
-                }
-            }
-
-            EditorGUILayout.Space(4f);
-            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
-            {
-                if (DrawPanelHeader(ref _showOutline, Text("描边", "Outline"), RenderingAccent))
-                {
-                    DrawProperty(editor, properties, "_OutlineWidth");
-                    DrawProperty(editor, properties, "_OutlineColor");
-                    DrawProperty(editor, properties, "_OutlineBaseColorWeight");
-                    DrawTextureInput(editor, FindProperty("_OutlineMask", properties));
-                    DrawProperty(editor, properties, "_OutlineMaskStrength");
-                    DrawProperty(editor, properties, "_OutlineDepthBias");
-                    DrawProperty(editor, properties, "_OutlineUseSmoothNormals");
-                }
-            }
-
-            EditorGUILayout.Space(4f);
-            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
-            {
-                if (DrawPanelHeader(ref _showRendering, Text("高级渲染", "Advanced Rendering"), RenderingAccent))
-                {
-                    DrawEnum(editor, FindProperty("_Cull", properties), HairShaderLanguage.CullOptions(_english));
-                    if (mode == SurfaceMode.Transparent)
-                        DrawSyncedProperty(editor, FindProperty(UseHoOitProperty, properties));
-
-                    editor.EnableInstancingField();
-                    EditorGUI.BeginChangeCheck();
-                    editor.RenderQueueField();
-                    if (EditorGUI.EndChangeCheck())
-                    {
-                        foreach (Material material in editor.targets)
-                            SyncSurfaceMode(material);
-                    }
-                }
-            }
-        }
-
-        private void DrawAlphaOptions(MaterialEditor editor, MaterialProperty[] properties, SurfaceMode mode)
-        {
-            if (mode == SurfaceMode.Transparent)
+            if (transparent)
             {
                 DrawProperty(editor, properties, "_Opacity");
-                MaterialProperty shadows = FindProperty(TransparentShadowsProperty, properties);
-                MaterialProperty coverage = FindProperty(TransparentHoCoverageProperty, properties);
-                DrawSyncedProperty(editor, shadows);
-                editor.ShaderProperty(coverage, Label(coverage));
-                if (shadows.hasMixedValue || shadows.floatValue > 0.5f || coverage.hasMixedValue || coverage.floatValue > 0.5f)
-                    DrawProperty(editor, properties, "_Cutoff");
-            }
-            else
-            {
-                DrawProperty(editor, properties, "_Cutoff");
+                DrawSyncedProperty(editor, FindProperty(TransparentShadowsProperty, properties));
+                DrawProperty(editor, properties, TransparentHoCoverageProperty);
             }
 
-            if (DrawOptionalHeader(ref _showCardLine, Text("发片内线", "Card Line")))
-            {
-                MaterialProperty strength = FindProperty("_CardLineStrength", properties);
-                editor.ShaderProperty(strength, Label(strength));
-                if (strength.hasMixedValue || strength.floatValue > 0f)
-                {
-                    DrawTextureInput(editor, FindProperty("_CardLineMap", properties));
-                    DrawProperty(editor, properties, "_CardLineColor");
-                }
-            }
+            using (new EditorGUI.DisabledScope(!AnySelected(surface, UsesAlphaCutoff)))
+                DrawProperty(editor, properties, "_Cutoff");
+
+            if (!DrawOptionalHeader("cardLine", Text("发片内线", "Card Line")))
+                return;
+
+            MaterialProperty strength = FindProperty("_CardLineStrength", properties);
+            DrawProperty(editor, strength);
+            using var disabled = new EditorGUI.DisabledScope(!AnySelected(surface, material =>
+                MaterialSurfaceMode(material) != SurfaceMode.Opaque && material.GetFloat("_CardLineStrength") > 0f));
+            DrawTextureInput(editor, FindProperty("_CardLineMap", properties));
+            DrawProperty(editor, properties, "_CardLineColor");
         }
 
-        private static bool DrawOptionalHeader(ref bool open, string label)
+        private bool DrawOptionalHeader(string id, string label)
         {
             EditorGUILayout.Space(3f);
+            string stateKey = _sectionStatePrefix + id;
+            bool open = SessionState.GetBool(stateKey, false);
             bool previousChanged = GUI.changed;
-            open = EditorGUILayout.Foldout(open, label, true);
+            bool next = EditorGUILayout.Foldout(open, label, true);
             GUI.changed = previousChanged;
-            return open;
+            if (next != open)
+                SessionState.SetBool(stateKey, next);
+            return next;
         }
 
         private void DrawTextureInput(MaterialEditor editor, MaterialProperty map, MaterialProperty extra = null)
@@ -330,10 +378,21 @@ namespace HoShader.HairURP.Editor
                     _textureTransformToggle.tooltip = open ? Text("隐藏平铺与偏移", "Hide Tiling & Offset")
                         : Text("显示平铺与偏移", "Show Tiling & Offset");
 
+                    // Tiling and offset can still be inspected when the material fields are disabled.
+                    bool previousEnabled = GUI.enabled;
                     bool previousChanged = GUI.changed;
-                    bool next = GUILayout.Toggle(open, _textureTransformToggle, EditorStyles.miniButton,
-                        GUILayout.Width(22f), GUILayout.Height(18f));
-                    GUI.changed = previousChanged;
+                    bool next;
+                    try
+                    {
+                        GUI.enabled = true;
+                        next = GUILayout.Toggle(open, _textureTransformToggle, EditorStyles.miniButton,
+                            GUILayout.Width(22f), GUILayout.Height(18f));
+                    }
+                    finally
+                    {
+                        GUI.enabled = previousEnabled;
+                        GUI.changed = previousChanged;
+                    }
                     if (next != open)
                     {
                         open = next;
@@ -355,15 +414,19 @@ namespace HoShader.HairURP.Editor
             return icon != null ? new GUIContent(icon) : new GUIContent("T");
         }
 
-        private void DrawHighlightLobe(MaterialEditor editor, MaterialProperty[] properties, string heading, string prefix)
+        private bool DrawHighlightLobe(MaterialEditor editor, MaterialProperty[] properties, string heading, string prefix)
         {
             EditorGUILayout.Space();
             EditorGUILayout.LabelField(heading, EditorStyles.boldLabel);
             using var indent = new EditorGUI.IndentLevelScope();
+            MaterialProperty strength = FindProperty(prefix + "Strength", properties);
+            DrawProperty(editor, strength);
+            bool active = IsPositive(strength);
+            using var disabled = new EditorGUI.DisabledScope(!active);
             DrawProperty(editor, properties, prefix + "Color");
-            DrawProperty(editor, properties, prefix + "Strength");
             DrawProperty(editor, properties, prefix + "Width");
             DrawProperty(editor, properties, prefix + "Shift");
+            return active;
         }
 
         private void ApplyRampPresetButton(MaterialEditor editor, MaterialProperty ramp, string label, string fileName, GUIStyle style)
@@ -379,10 +442,43 @@ namespace HoShader.HairURP.Editor
             ramp.textureValue = texture;
         }
 
-        private void DrawProperty(MaterialEditor editor, MaterialProperty[] properties, string name)
-        {
-            MaterialProperty property = FindProperty(name, properties);
+        private void DrawProperty(MaterialEditor editor, MaterialProperty[] properties, string name) =>
+            DrawProperty(editor, FindProperty(name, properties));
+
+        private void DrawProperty(MaterialEditor editor, MaterialProperty property) =>
             editor.ShaderProperty(property, Label(property));
+
+        private static bool IsPositive(MaterialProperty property) => property.hasMixedValue || property.floatValue > 0f;
+
+        private static bool AnySelected(MaterialProperty property, Predicate<Material> match)
+        {
+            foreach (Material material in property.targets)
+                if (match(material))
+                    return true;
+            return false;
+        }
+
+        private static SurfaceMode MaterialSurfaceMode(Material material) =>
+            DecodeSurfaceMode(material.GetFloat(SurfaceModeProperty));
+
+        private static bool IsTransparent(Material material) => MaterialSurfaceMode(material) == SurfaceMode.Transparent;
+
+        private static bool UsesAlphaCutoff(Material material) =>
+            MaterialSurfaceMode(material) == SurfaceMode.Cutout || (IsTransparent(material)
+                && (material.GetFloat(TransparentShadowsProperty) > 0.5f
+                    || material.GetFloat(TransparentHoCoverageProperty) > 0.5f));
+
+        private static bool HasOutline(Material material) => !IsTransparent(material) && material.GetFloat("_OutlineWidth") > 0f;
+
+        private static bool HasAoSource(Material material) => material.GetFloat(AoSourceProperty) >= 0.5f;
+
+        private static bool HasAoDarkening(Material material) => HasAoSource(material)
+            && material.GetFloat(AoDarkStrengthProperty) > 0f;
+
+        private static bool UsesBakedAo(Material material)
+        {
+            float source = material.GetFloat(AoSourceProperty);
+            return (source < 1.5f || source > 2.5f) && HasAoDarkening(material);
         }
 
         private void DrawEnum(MaterialEditor editor, MaterialProperty property, GUIContent[] options)
@@ -516,22 +612,33 @@ namespace HoShader.HairURP.Editor
                 if (EditorGUI.EndChangeCheck())
                 {
                     materialEditor.RegisterPropertyChangeUndo(label.text);
-                    next.a = current.a;
-                    property.colorValue = next;
+                    if (property.targets.Length == 1)
+                    {
+                        next.a = current.a;
+                        property.colorValue = next;
+                    }
+                    else
+                    {
+                        // Each target keeps its own hidden alpha when the RGB is edited together.
+                        foreach (Material material in property.targets)
+                        {
+                            next.a = material.GetColor(property.name).a;
+                            material.SetColor(property.name, next);
+                        }
+                    }
                 }
             }
             MaterialEditor.EndProperty();
         }
 
-        private SurfaceMode? DrawSurfaceMode(MaterialEditor editor, MaterialProperty property)
+        private void DrawSurfaceMode(MaterialEditor editor, MaterialProperty property)
         {
             Rect rect = EditorGUILayout.GetControlRect();
-            SurfaceMode? mode = property.hasMixedValue ? null : DecodeSurfaceMode(property.floatValue);
             MaterialEditor.BeginProperty(rect, property);
             using (new EditorGUI.MixedValueScope(property.hasMixedValue))
             {
                 EditorGUI.BeginChangeCheck();
-                int selectedIndex = mode.HasValue ? (int)mode.Value : -1;
+                int selectedIndex = property.hasMixedValue ? -1 : (int)DecodeSurfaceMode(property.floatValue);
                 GUIContent label = Label(property);
                 int selected = EditorGUI.Popup(rect, label, selectedIndex, HairShaderLanguage.SurfaceOptions(_english));
                 if (EditorGUI.EndChangeCheck() && selected >= 0)
@@ -543,12 +650,9 @@ namespace HoShader.HairURP.Editor
                     property.floatValue = (float)selected;
                     foreach (Material material in property.targets)
                         SyncSurfaceMode(material);
-
-                    mode = (SurfaceMode)selected;
                 }
             }
             MaterialEditor.EndProperty();
-            return mode;
         }
 
         private void DrawSyncedProperty(MaterialEditor editor, MaterialProperty property)

@@ -1125,5 +1125,32 @@
       "name": "Meta",
       "lightMode": "Meta"
     }
-  ]
+  ],
+  "contractVersion": 1,
+  "ui": {
+    "languagePreference": "HoShader.GUI.Language.English",
+    "sectionOrder": [
+      "surface",
+      "surfaceInputs",
+      "ao",
+      "lighting",
+      "environment",
+      "shadow",
+      "specular",
+      "matcap",
+      "backlight",
+      "rim",
+      "emission",
+      "tension",
+      "outline",
+      "hoIntegration",
+      "rendering"
+    ],
+    "source": "Editor/ClothShaderGUI.cs",
+    "orderSource": {
+      "path": "Editor/ClothShaderGUI.cs",
+      "kind": "string-array",
+      "member": "GroupIds"
+    }
+  }
 }

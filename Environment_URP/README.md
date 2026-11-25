@@ -6,13 +6,13 @@ Ho 渲染体系的环境材质包，面向 Unity 6.3 和 URP 17.3.0。
 
 在 Unity Package Manager 用 **Install package from tarball** 安装对应日期的 HoShader Environment URP 安装包。开发 Shader 时可通过 **Install package from disk** 安装本目录的 `package.json`。Ho 渲版本信息窗口会显示安装包的日期版本。
 
-创建材质，选择 `HoShader/Environment URP`，再选 **不透明**、**透明裁切**或**透明**。裁切使用主色贴图的 Alpha 乘主色透明度。双面模型可单独启用背面法线翻转。相机使用 MSAA 时可启用 Alpha 转覆盖率。
+创建材质，选择 `HoShader/Environment URP`，再选 **不透明**、**裁切**或**透明**。裁切使用主色贴图的 Alpha 乘主色透明度。双面模型可单独启用背面法线翻转。相机使用 MSAA 时可启用 Alpha 转覆盖率。
 
-环境表面和四种天空材质都可在 Inspector 顶部切换「中 / EN」，语言偏好与 Effect URP 共用。贴图行右侧的按钮可展开平铺和偏移。
+环境表面和四种天空材质都可在 Inspector 顶部切换「中 / EN」，语言偏好与 Effect URP 共用。贴图行右侧的按钮可展开平铺和偏移。展开关闭的组件可查看其已存参数。参见 [材质契约](Documentation~/MaterialContract.json)。
 
 PBR 默认使用独立贴图。Packed 图按 Linear 数据导入，R 是金属度权重，G 是线性介电 F0 权重，B 是烘焙 AO，A 是光滑度权重。法线和自发光各有自己的贴图槽。F0 标量默认是 0.04，图通道对该值做乘法。
 
-在 **Outline** 开启倒壳描边，宽度以渲染目标像素为单位。Width Mask 的 R 通道缩放宽度。已烘焙切线空间平滑法线的网格可以从第三组 UV 读取法线。描边只渲染颜色，原始表面负责深度、投影和烘焙。
+在 **描边** 开启倒壳描边，宽度以渲染目标像素为单位。宽度遮罩的 R 通道缩放宽度。已烘焙切线空间平滑法线的网格可以从第三组 UV 读取法线。描边渲染颜色，并为不透明和裁切材质单独写入 Ho 描边附件。原始表面负责常规深度、投影和烘焙。
 
 ## 灯光与反射
 
@@ -20,7 +20,7 @@ PBR 默认使用独立贴图。Packed 图按 Linear 数据导入，R 是金属�
 
 安装并启用 Ho 渲染功能后，材质在绑定有效 Ho GTAO 或平面反射源时读取它们。直接光高光、探针／天空反射和平面反射分别控制。平面反射有独立权重和最低光滑度。**Darken Accumulated Diffuse with Realtime AO** 可用 Ho GTAO 对实时和间接漫反射一起着色，并调整强度、对比度、明暗偏移和色调。
 
-接收阴影的材质可分别设置主光与附加灯的阴影强度。启用 Ho 附加灯阴影后，由 Ho ShadowCast 提供附加灯实时可见度。无法取得有效 Ho 阴影时，材质使用 URP 阴影。已有后向光风格的环境表面可在 **Lighting & Shadows** 中设置 Backlight。
+接收阴影的材质可分别设置主光与附加灯的阴影强度。在 **Ho 集成** 启用 Ho 阴影接收后，由 Ho ShadowCast 提供匹配附加灯的实时可见度。无法取得有效 Ho 阴影时，材质使用 URP 阴影。后向光在 **背光** 分组中设置。
 
 **Diffuse Light Limit** 限制实时与烘焙光的漫反射总量。设为 0 使用原生 URP 响应。该上限与高光、反射和自发光分别计算。迁移时读取旧材质的漫反射上限。
 

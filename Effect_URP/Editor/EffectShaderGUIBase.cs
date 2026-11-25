@@ -264,6 +264,7 @@ namespace HoShader.EffectURP.Editor
                 T(titleKey),
                 InspectorHeaderTitleStyle);
 
+            bool previousLanguageChanged = GUI.changed;
             bool english = IsEnglish;
             bool englishSelected = english;
             bool languageChanged = false;
@@ -279,7 +280,7 @@ namespace HoShader.EffectURP.Editor
                         ? true
                         : (chineseRect.Contains(Event.current.mousePosition) ? false : englishSelected);
                     EffectShaderLanguage.SetEnglish(nextEnglish);
-                    GUI.changed = true;
+                    GUI.changed = previousLanguageChanged;
                 }
             }
             else
@@ -287,6 +288,7 @@ namespace HoShader.EffectURP.Editor
                 GUI.Label(chineseRect, "中", EditorStyles.toolbarButton);
                 GUI.Label(englishRect, "EN", EditorStyles.toolbarButton);
             }
+            GUI.changed = previousLanguageChanged;
 
             if (EditorGUI.DropdownButton(
                 presetRect,
@@ -425,7 +427,9 @@ namespace HoShader.EffectURP.Editor
                         SmallIconButtonStyle,
                         GUILayout.Width(SmallButtonWidth),
                         GUILayout.Height(SmallButtonHeight));
+                    bool beforeTransformToggle = GUI.changed;
                     bool nextOpen = DrawSmallIconToggle(buttonRect, open, scaleOffsetContent);
+                    GUI.changed = beforeTransformToggle;
                     if (nextOpen != open)
                     {
                         open = nextOpen;
@@ -642,9 +646,11 @@ namespace HoShader.EffectURP.Editor
 
                 float x = Mathf.Max(headerRect.x + 4f, indentedRect.xMin);
                 Rect foldoutRect = new Rect(x, headerRect.y, 16f, headerRect.height);
+                bool beforeFoldout = GUI.changed;
                 bool nextOpen = CanBeginControlInteraction()
                     ? EditorGUI.Foldout(foldoutRect, open, GUIContent.none, true)
                     : open;
+                GUI.changed = beforeFoldout;
                 x += 18f;
 
                 if (hasToggle)

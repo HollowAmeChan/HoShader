@@ -1,17 +1,19 @@
 # Third-party notices
 
 The Ho shadow receiver HLSL in `Runtime/Shaders/HoShadowReceiver` comes from the MIT-licensed `HollowAmeChan/lilToon-URP-Extensions` repository.
-The upstream revision is `4c854829f32bd5c25752f763f2ea4a3d969859c1`.
+The upstream revision is `4c854829f32bd5c25752f763f2ea4a3d969859c1`. The Cast sampling copy includes the slice-local bounds fix from `76a4c63d40293439780d757a60fd39c00f883d7b`.
 
 | Upstream file | SHA-256 of upstream Git blob contents |
 | --- | --- |
-| `Runtime/ShadowCast/Shaders/HoShadowCastSampling.hlsl` | `bc258a88a7046e6ff1bc48294e46ee3cf1d7f84aa965d2bebf6045ead119ac8b` |
+| `Runtime/ShadowCast/Shaders/HoShadowCastSampling.hlsl` (patched revision) | `a69b83154343e4e95654cd14f86781c64d1cd06892a666fe0b461239b0c31a5a` |
 | `Runtime/ShadowCast/Shaders/HoShadowCastShaderContract.hlsl` | `811a21b68606d103f9e5a13c7d8a91294253e0a0b74c64c34083b53e81cb89b1` |
 | `Runtime/CharacterShadow/Shaders/HoCharacterShadowSampling.hlsl` | `b1e75060ccb97ca7c8f0b012d28a0ec0b69754779059472f9f2a842f10a126f7` |
 | `Runtime/RTShadow/Shaders/HoRTShadowSampling.hlsl` | `c8e1bebef3da445482fa6400924bf3e57c843bbbb7cc4237ea7be14fa11bb8ae` |
 | `Runtime/ObjectBuffer/Shaders/HoRendererIdentity.hlsl` | `96874a549ea0cd4282f72bd1e4db615310ec3b2fb0479b383620237bfa4eaf2a` |
 
 The local copies rebase two includes to the bundled files. The Cast receiver uses the highest compile-time capacity with the actual light count published by Ho. The Ho producer still limits the lights collected for the configured camera tier.
+
+The optional GeometryData outline reader in `Runtime/Shaders/SkinOutline.hlsl` follows `Runtime/GeometryData/Shaders/HoGeometryOutline.hlsl` from the same repository.
 
 MIT License
 

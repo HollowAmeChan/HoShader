@@ -6,7 +6,7 @@
 
 1. **联合 UPM 规范与现状审计：已完成。** 冻结共享边界、参数语义、UI 顺序、Ho 通道及迁移条件。
 2. **Cloth_URP：已完成首版。** 独立布料包、描边／Tension／Ho 接口及隔离代表验证已落地；结果与限制见包内 `Documentation~/Validation.md`。
-3. 现有包对齐：按契约统一 UI／语义／排序，各包独立实现；逐项检查相同模块与 Ho 接收合同，升级发布包。
+3. **现有包对齐：已完成实现与定向验证。** 七包契约核查、独立 UI、Skin 眼部／描边补齐和发布清单已落地；见 [阶段三结果](05-contract-alignment-results.md)。生产工程锁定包尚未升级。
 4. BREAK_URP 迁移：逐 Renderer／材质槽分类，生成映射和预览，分批迁移。
 5. lilToon 材质包退役：移除活动依赖、完成无 lilToon 安装验证后，从工程卸载。
 
@@ -19,6 +19,7 @@
 - [工程迁移与退役条件](03-migration-retirement.md)
 - [当前能力与包级复核](04-current-capabilities.md)
 - [机器可读规范](contract.json)
+- [跨包对齐结果与复测](05-contract-alignment-results.md)
 
 ## 基线事实
 

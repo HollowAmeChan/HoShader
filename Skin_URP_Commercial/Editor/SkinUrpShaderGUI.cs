@@ -23,10 +23,10 @@ namespace HoShader.SkinURP.Editor
 
         public override void OnGUI(MaterialEditor materialEditor, MaterialProperty[] properties)
         {
-            foreach (Object target in materialEditor.targets) SkinMaterialUtility.ValidateMaterial(target as Material);
             BeginInspector(materialEditor, properties);
 
             DrawInspectorHeader("header.skin");
+            EditorGUI.BeginChangeCheck();
 
             DrawPanel("panel.surface", SurfaceAccent, delegate
             {
@@ -54,19 +54,6 @@ namespace HoShader.SkinURP.Editor
                 });
             });
 
-            DrawPanel("panel.specular", SurfaceAccent, delegate
-            {
-                DrawTexture("_SmoothnessMap", "_Smoothness");
-                DrawTexture("_OilMap", "_OilWeight");
-                DrawProperty("_OilSharpness");
-                showSpecularAdvanced = EditorGUILayout.Foldout(showSpecularAdvanced, T("section.advanced"), true);
-                if (showSpecularAdvanced)
-                {
-                    DrawProperty("_SpecularStrength");
-                    DrawProperty("_SpecularAA");
-                }
-            });
-
             DrawPanel("panel.shadow", LightingAccent, delegate
             {
                 SkinShadowCurveEditor.DrawInMaterial(materialEditor);
@@ -76,8 +63,10 @@ namespace HoShader.SkinURP.Editor
                 DrawProperty("_ReceiveShadows");
                 using (new EditorGUILayout.HorizontalScope())
                 {
-                    showShadowAdvanced = EditorGUILayout.Foldout(showShadowAdvanced, T("section.advanced"), true);
+                    showShadowAdvanced = ViewFoldout(showShadowAdvanced, T("section.advanced"), true);
+                    bool beforeResources = GUI.changed;
                     if (GUILayout.Button(T("shadow.resources"), EditorStyles.miniButton, GUILayout.Width(52))) showShadowResources = !showShadowResources;
+                    GUI.changed = beforeResources;
                 }
                 if (showShadowAdvanced)
                 {
@@ -93,6 +82,19 @@ namespace HoShader.SkinURP.Editor
                 }
             });
 
+            DrawPanel("panel.specular", SurfaceAccent, delegate
+            {
+                DrawTexture("_SmoothnessMap", "_Smoothness");
+                DrawTexture("_OilMap", "_OilWeight");
+                DrawProperty("_OilSharpness");
+                showSpecularAdvanced = ViewFoldout(showSpecularAdvanced, T("section.advanced"), true);
+                if (showSpecularAdvanced)
+                {
+                    DrawProperty("_SpecularStrength");
+                    DrawProperty("_SpecularAA");
+                }
+            });
+
             DrawPanel("panel.edge", LightingAccent, delegate
             {
                 DrawComponentSection("rim", "component.rim", "_EnableRim", "_SKIN_RIM", delegate
@@ -101,7 +103,7 @@ namespace HoShader.SkinURP.Editor
                     DrawProperty("_RimColor");
                     DrawProperty("_RimBorder");
                     DrawProperty("_RimBlur");
-                    showRimAdvanced = EditorGUILayout.Foldout(showRimAdvanced, T("section.advanced"), true);
+                    showRimAdvanced = ViewFoldout(showRimAdvanced, T("section.advanced"), true);
                     if (showRimAdvanced)
                     {
                         DrawProperties("_RimPower", "_RimNormalStrength", "_RimLighting", "_RimDirectionStrength", "_RimDirectionRange", "_RimShadowInfluence", "_RimAlbedoMix");
@@ -114,7 +116,7 @@ namespace HoShader.SkinURP.Editor
                     DrawProperty("_RimShadeColor");
                     DrawProperty("_RimShadeBorder");
                     DrawProperty("_RimShadeBlur");
-                    showRimShadeAdvanced = EditorGUILayout.Foldout(showRimShadeAdvanced, T("section.advanced"), true);
+                    showRimShadeAdvanced = ViewFoldout(showRimShadeAdvanced, T("section.advanced"), true);
                     if (showRimShadeAdvanced) DrawProperties("_RimShadePower", "_RimShadeNormalStrength", "_RimShadeThicknessInfluence");
                 });
             });
@@ -125,8 +127,17 @@ namespace HoShader.SkinURP.Editor
                 DrawStandardMaterialSettings();
             });
 
-            foreach (Object target in materialEditor.targets) SkinMaterialUtility.ValidateMaterial(target as Material);
+            if (EditorGUI.EndChangeCheck())
+                foreach (Object target in materialEditor.targets) SkinMaterialUtility.ValidateMaterial(target as Material);
             EndInspector();
+        }
+
+        private static bool ViewFoldout(bool open, string label, bool toggleOnLabelClick)
+        {
+            bool changed = GUI.changed;
+            bool next = EditorGUILayout.Foldout(open, label, toggleOnLabelClick);
+            GUI.changed = changed;
+            return next;
         }
 
         private void DrawPalettePreset()

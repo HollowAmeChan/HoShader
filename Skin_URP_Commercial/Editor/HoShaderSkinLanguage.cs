@@ -84,7 +84,7 @@ namespace HoShader.SkinURP.Editor
                 { "property.skinResponseWeight", new TextEntry("冷暖配色", "Cool ↔ Warm") },
                 { "property.diffuseNormalStrength", new TextEntry("漫反射法线强度", "Diffuse Normal Strength") },
                 { "property.skinDebugMode", new TextEntry("分项调试", "Debug View") },
-                { "header.skin", new TextEntry("皮肤 · URP", "Skin · URP") },
+                { "header.skin", new TextEntry("皮肤 · Commercial", "Skin · Commercial") },
 
                 { "panel.surface", new TextEntry("表面", "Surface") },
                 { "panel.lighting", new TextEntry("光照", "Lighting") },

@@ -15,6 +15,8 @@ public static class SkinHoShadowChecks
     private const uint Receiver = 0x0101u;
     private const int ImageSize = 32;
     private const int AtlasSize = 8;
+    private const int TileOrigin = 6;
+    private const int TileSize = 2;
     private const float Tolerance = 0.004f;
 
     public static void Run() => RunChecks(false);
@@ -104,9 +106,9 @@ public static class SkinHoShadowChecks
         fixture.Material.EnableKeyword(ShadowKeyword);
         RequireSame(fixture.Draw("spot Ho unavailable"), additionalLit, "Missing Ho resources leave spot lighting unchanged.");
 
-        PublishSpotAtlas(fixture.Atlas);
+        PublishSpotAtlas(fixture.ShadowCastAtlas);
         RequireSame(fixture.Draw("spot matched source index"), additionalLit * 0.35f,
-            "The matching source index replaces native visibility with the Cast floor.");
+            "The matching source index samples its packed tile and replaces native visibility with the Cast floor.");
         fixture.Material.SetFloat("_ReceiveShadows", 0.5f);
         RequireSame(fixture.Draw("spot receive half"), additionalLit * 0.675f, "ReceiveShadows blends the matched result once.");
         fixture.Material.SetFloat("_ReceiveShadows", 0f);
@@ -130,7 +132,7 @@ public static class SkinHoShadowChecks
         float bothLit = fixture.Draw("clustered directional and spot native");
         Require(bothLit > spotLit + 0.15f, "The additional directional must visibly add to the clustered spot.");
 
-        PublishSecondDirectionalAtlas(fixture.Atlas);
+        PublishSecondDirectionalAtlas(fixture.ShadowCastAtlas);
         fixture.Material.EnableKeyword(ShadowKeyword);
         RequireSame(fixture.Draw("clustered directional and spot matched"), bothLit * 0.35f,
             "Both light types must apply their Ho shadow through the same clustered loop.");
@@ -167,9 +169,15 @@ public static class SkinHoShadowChecks
         RequireSame(fixture.Draw("direct with Ho AO"), direct, "Ho AO must not attenuate direct light.");
     }
 
-    private static Matrix4x4 WorldToAtlas()
+    private static Matrix4x4 WorldToSlice()
     {
         return Matrix4x4.TRS(new Vector3(0.5f, 0.5f, 0.5f), Quaternion.identity, Vector3.one * 0.25f);
+    }
+
+    private static Vector4 PackedTile(float extra)
+    {
+        return new Vector4((float)TileOrigin / AtlasSize, (float)TileOrigin / AtlasSize,
+            (float)TileSize / AtlasSize, extra);
     }
 
     private static void PublishCharacterAtlas(Texture2D atlas)
@@ -177,7 +185,7 @@ public static class SkinHoShadowChecks
         // Group and part 1 select published slice 0. All other table rows stay unassigned.
         SetVectorRow("_HoCSGroupSlices", 64, 0, new Vector4(0f, 1f, 0f, 0f));
         SetVectorRow("_HoCSPartMasks", 16 * 64, 0, new Vector4(0f, 1f, 0f, 0f));
-        SetMatrixRow("_HoCSWorldToShadow", 16, WorldToAtlas());
+        SetMatrixRow("_HoCSWorldToShadow", 16, WorldToSlice());
         SetMatrixRow("_HoCSWorldToBounds", 16, Matrix4x4.identity);
         SetVectorRow("_HoCSTileRects", 16, 0, new Vector4(0f, 0f, 1f, 1f));
         SetVectorRow("_HoCSParameters", 16, 0, new Vector4(0f, 1f, 1f, 0.125f));
@@ -192,15 +200,15 @@ public static class SkinHoShadowChecks
 
     private static void PublishSpotAtlas(Texture2D atlas)
     {
-        Matrix4x4 worldToAtlas = WorldToAtlas();
+        Matrix4x4 worldToSlice = WorldToSlice();
         for (int row = 0; row < 4; row++)
-            SetVectorRow("_HoShadowCastWorldToShadowRow" + row, 128, 0, worldToAtlas.GetRow(row));
+            SetVectorRow("_HoShadowCastWorldToShadowRow" + row, 128, 0, worldToSlice.GetRow(row));
         SetVectorRow("_HoShadowCastLightData0", 48, 0, new Vector4(1f, 0f, 1f, 1f));
         SetVectorRow("_HoShadowCastLightData1", 48, 0, new Vector4(0f, 0f, -2f, 8f));
         SetVectorRow("_HoShadowCastLightData2", 48, 0, new Vector4(0f, 0f, 1f, 0f));
         SetVectorRow("_HoShadowCastLightAttenuation", 48, 0, new Vector4(0f, 1f, 0f, 1f));
         SetVectorRow("_HoShadowCastLightColor", 48, 0, Vector4.zero);
-        SetVectorRow("_HoShadowCastSliceData", 128, 0, new Vector4(0f, 0f, 1f, 0f));
+        SetVectorRow("_HoShadowCastSliceData", 128, 0, PackedTile(0f));
         PublishSpotMap(0);
         Shader.SetGlobalVector("_HoShadowCastAtlasSize", new Vector4(AtlasSize, AtlasSize, 1f / AtlasSize, 1f / AtlasSize));
         Shader.SetGlobalVector("_HoShadowCastPcssParams", Vector4.zero);
@@ -218,11 +226,11 @@ public static class SkinHoShadowChecks
 
     private static void PublishSecondDirectionalAtlas(Texture2D atlas)
     {
-        Matrix4x4 worldToAtlas = WorldToAtlas();
+        Matrix4x4 worldToSlice = WorldToSlice();
         for (int row = 0; row < 4; row++)
-            SetVectorRow("_HoShadowCastSecondDirectionalWorldToShadowRow" + row, 16, 0, worldToAtlas.GetRow(row));
+            SetVectorRow("_HoShadowCastSecondDirectionalWorldToShadowRow" + row, 16, 0, worldToSlice.GetRow(row));
         SetVectorRow("_HoShadowCastSecondDirectionalLightData", 4, 0, new Vector4(0f, 1f, 1f, 0f));
-        SetVectorRow("_HoShadowCastSecondDirectionalSliceData", 16, 0, new Vector4(0f, 0f, 1f, 100f));
+        SetVectorRow("_HoShadowCastSecondDirectionalSliceData", 16, 0, PackedTile(100f));
         var sourceMap = new Vector4[256];
         sourceMap[0].y = 1f;
         sourceMap[1].x = 1f;
@@ -265,6 +273,7 @@ public static class SkinHoShadowChecks
         public readonly MeshRenderer Renderer;
         public readonly Light Additional;
         public readonly Texture2D Atlas;
+        public readonly Texture2D ShadowCastAtlas;
 
         private readonly List<Object> owned = new();
         private readonly RenderPipelineAsset previousDefault = GraphicsSettings.defaultRenderPipeline;
@@ -325,13 +334,28 @@ public static class SkinHoShadowChecks
             target = Own(new RenderTexture(ImageSize, ImageSize, 24, RenderTextureFormat.ARGBFloat, RenderTextureReadWrite.Linear));
             Require(target.Create(), "Could not allocate the linear HDR target.");
             readback = Own(new Texture2D(ImageSize, ImageSize, TextureFormat.RGBAFloat, false, true));
-            Atlas = Own(new Texture2D(AtlasSize, AtlasSize, TextureFormat.RFloat, false, true));
-            Atlas.filterMode = FilterMode.Point;
-            Atlas.wrapMode = TextureWrapMode.Clamp;
+            float blockerDepth = SystemInfo.usesReversedZBuffer ? 0.75f : 0.25f;
             var atlasDepth = new float[AtlasSize * AtlasSize];
-            Array.Fill(atlasDepth, SystemInfo.usesReversedZBuffer ? 0.75f : 0.25f);
-            Atlas.SetPixelData(atlasDepth, 0);
-            Atlas.Apply(false);
+            Array.Fill(atlasDepth, blockerDepth);
+            Atlas = CreateDepthAtlas(atlasDepth);
+
+            // Only the nonzero-offset tile contains a blocker. The slice-local center is outside
+            // its packed rectangle, and treating local UV as atlas UV samples a lit neighbor.
+            Array.Fill(atlasDepth, 1f - blockerDepth);
+            for (int y = TileOrigin; y < TileOrigin + TileSize; y++)
+            for (int x = TileOrigin; x < TileOrigin + TileSize; x++)
+                atlasDepth[y * AtlasSize + x] = blockerDepth;
+            ShadowCastAtlas = CreateDepthAtlas(atlasDepth);
+        }
+
+        private Texture2D CreateDepthAtlas(float[] depth)
+        {
+            var texture = Own(new Texture2D(AtlasSize, AtlasSize, TextureFormat.RFloat, false, true));
+            texture.filterMode = FilterMode.Point;
+            texture.wrapMode = TextureWrapMode.Clamp;
+            texture.SetPixelData(depth, 0);
+            texture.Apply(false);
+            return texture;
         }
 
         public float Draw(string name)

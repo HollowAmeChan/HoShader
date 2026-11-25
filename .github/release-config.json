@@ -30,6 +30,15 @@
     },
     {
       "path": "ZZZ_URP"
+    },
+    {
+      "path": "Cloth_URP"
+    },
+    {
+      "path": "Hair_URP"
+    },
+    {
+      "path": "Skin_URP"
     }
   ]
 }

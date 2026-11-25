@@ -6,15 +6,12 @@ namespace HoShader.EnvironmentURP.Editor
 {
     public sealed class EnvironmentSkyShaderGUI : ShaderGUI
     {
-        private bool appearanceExpanded = true;
-        private bool renderingExpanded;
-
         public override void OnGUI(MaterialEditor editor, MaterialProperty[] properties)
         {
-            DrawHeader("环境 · 天空", "Environment · Sky");
-            DrawPanel(ref appearanceExpanded, "外观", "Appearance", MaterialAccent,
-                () => DrawAppearance(editor, properties));
-            DrawPanel(ref renderingExpanded, "高级渲染", "Advanced Rendering", RenderingAccent, () =>
+            DrawHeader(editor, "环境 · 天空", "Environment · Sky");
+            DrawPanel(editor, "appearance", "外观", "Appearance", MaterialAccent,
+                () => DrawAppearance(editor, properties), expandedByDefault: true);
+            DrawPanel(editor, "rendering", "高级渲染", "Advanced Rendering", RenderingAccent, () =>
             {
                 editor.RenderQueueField();
                 editor.EnableInstancingField();

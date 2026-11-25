@@ -1,14 +1,14 @@
 # Skin_URP 贴图制作指南
 
-从一张底色图开始准备皮肤材质。法线和 AO 按模型需要添加，阴影可以使用 Ramp 预设。脸部 SDF、Tension 和 Ho SSS 只有在相应功能启用时才需要准备专用贴图或材质参数。
+从一张底色图开始准备不透明的 **HoShader/Skin URP** 材质。法线和 AO 按模型需要添加，阴影可用 Ramp 预设。眼球、眉睫和带软边的眼部叠层使用同包的 **HoShader/Eye URP**，根据实际覆盖选择表面模式。
 
 本页的 PNG 都是原创制作示例，可以下载查看原始通道。脸和关节使用示意 UV，给自己的角色制作时要换成该模型的 UV。
 
 ## 第一次配置材质
 
 1. [从磁盘安装 Skin_URP](../README.md)，新建材质并选择 **HoShader/Skin URP**。
-2. 在 **Surface** 指定 **Base Map** 和 **Normal Map**。底图的 Tiling／Offset 同时应用于基础法线和 AO。AO 可从独立 **AO Map** 的 R 或底图 A 读取。
-3. 在 **Lighting** 选 **Neutral** 或 **Warm** 作为阴影 Ramp 起点，使用 **Shadow Tint** 调暗部综合色，使用 **Smoothness** 和 **Specular Strength** 调光泽。清空 **Shadow Ramp** 时使用内置解析过渡。
+2. 在 **Main Color** 指定 **Base Map**，在 **Surface Inputs** 指定 **Normal Map** 和 **Smoothness**。底图的 Tiling／Offset 同时应用于基础法线和 AO。在 **Ambient Occlusion** 选择独立 AO 图的 R 或底图的 A。
+3. 在 **Shadow Response** 选 **Neutral** 或 **Warm** 作为 Ramp 起点，用 **Shadow Tint** 调暗部综合色。清空 **Shadow Ramp** 时使用内置解析过渡。**Skin Specular** 的 **Dielectric F0 Weight** 同时影响直接高光和环境反射，**Direct Specular Strength** 单独调整直射高光。
 
 ## Unity 导入设置
 
@@ -18,8 +18,27 @@
 | 基础法线、Tension 目标法线 | `Normal map` | 使用已烘好的切线空间法线图，关闭 `Create from Grayscale`。凹凸方向接反时，用固定侧光检查 `Flip Green Channel`。 |
 | 阴影 Ramp、脸部 SDF | `Default` | 关闭 sRGB。`Alpha Source = Input Texture Alpha`，关闭 `Alpha Is Transparency`。先用 `Clamp`、`Bilinear`、无 Mip Maps、`Compression = None`，Max Size 至少等于原图长边。 |
 | 独立 AO、Ho SSS 薄度 | `Default` | 关闭 sRGB。保存为灰度图或把灰度写在 R。首次检查使用无压缩，确认采样方向后再评估压缩。 |
+| Eye 覆盖图、Skin 描边遮罩 | `Default` | 关闭 sRGB，首次检查使用无压缩。Eye 用 R，Skin 描边用 R、G。关闭 `Alpha Is Transparency`。 |
 
 把数据贴图的通道作为单独的灰度层编辑，最后合成 RGBA PNG。导出后重新打开看通道，尤其检查 A 为零的 texel 是否仍保有原来的 RGB。`Alpha Is Transparency` 会扩展颜色，数据图应关闭这个选项。非二次幂贴图需要保留原像素布局时，把 `Non Power of 2` 设为 `None`。 [Unity Default 导入设置](https://docs.unity.com/en-us/engine/6000.3/manual/materials-and-shaders/textures/textures-reference/texture-type-default) · [Unity Normal Map 导入](https://docs.unity.com/en-us/engine/6000.3/manual/materials-and-shaders/built-in/shader-built-in-configure-properties/standard-shader-texture-maps/material-parameter-normal-map/import)
+
+## Eye 覆盖贴图
+
+![原创眼部覆盖 R 通道示例](Images/eye-coverage-example.png)
+
+[下载 256×128 Eye 覆盖示例](Images/eye-coverage-example.png)。白色是完全覆盖，黑色是空白，灰色是软边。示例把灰度复制到 RGB 便于查看，Shader 读取 R。
+
+在模型 UV0 上从黑底开始，画出睫毛、眉毛或眼妆的可见范围，再沿轮廓留出窄灰边。把图放入 **HoShader/Eye URP → Main Color → Coverage Map (R)**。它跟随 **Base Map** 的 Tiling／Offset，覆盖值为 `Coverage Map.R × Base Color.a`。如果 AO 选择 **Base Map Alpha**，底图 A 仍单独保存 AO。
+
+| 表面模式 | 用法 |
+| --- | --- |
+| **Opaque** | 适用于全覆盖的眼球或眼白，覆盖图在此模式下闲置。 |
+| **Cutout** | 适用于硬边眉睫和眼片。先用默认 **Alpha Cutoff** `0.5`，确有边缘锯齿时，再在开启 MSAA 的相机上尝试 **Alpha to Coverage**。此选项默认关闭，只影响前向裁切边缘。 |
+| **Transparent** | 适用于半透明眼部叠层。Shader 根据保留下来的覆盖值输出预乘颜色，底图 RGB 照常制作。**Transparent Alpha Floor** 默认 `0.001`，用于剔除低覆盖片元。**Transparent Depth Write** 默认关闭，确有叠层深度排序需求时开启，并与头、眼球和前发一起检查。 |
+
+可见倒壳描边由不透明 Skin 材质提供。Eye 的覆盖贴图用于眼部表面。
+
+角色使用 Ho Eye 捕获时，可在 **Ho Integration** 设置 **Eye Capture Opacity** 来调捕获合成权重。覆盖贴图仍决定捕获中哪些区域被裁掉。Ho Face 捕获对通过裁切的区域使用完全覆盖。
 
 ## 阴影 Ramp
 
@@ -55,7 +74,7 @@
 
 先在模型上用 UV 棋盘标出头部左右，确认 `U → 1 − U` 能访问预期一侧。左右根据头部坐标和主光方向决定。遇到左右重叠 UV 或脸部岛不在预期镜像位置，先确认 UV 适配方式，再绘阈值。SDF 使用 `Default` 纹理类型，B 是一路局部方向数据。测试时每次只改阈值、B 或头部朝向中的一项。 [SDF 采样和方向解码参考](../../ZMD_URP/Runtime/Shaders/EndfieldIllumination.hlsl)
 
-在材质的 **Face** 区开启 **Face SDF** 并指定贴图。给角色添加 `SkinFaceFrame`，把 **Head** 指向头骨、把脸部 Renderer 加到 **Target Renderers**，按骨骼轴向调整 **Local Forward** 和 **Local Up**。**Blend With Geometry** 从 0 到 1，1 使用几何明暗。缺有效头部参考系时自动回退。头部坐标使用 Renderer 的 Material Property Block，测批处理时应分别记录脸和身体。
+在材质的 **Face SDF** 区打开 **Enable Face SDF** 并指定贴图。给角色添加 `SkinFaceFrame`，把 **Head** 指向头骨、把脸部 Renderer 加到 **Target Renderers**，按骨骼轴向调整 **Local Forward** 和 **Local Up**。**Blend With Geometry** 从 0 到 1，1 使用几何明暗。缺有效头部参考系时自动回退。头部坐标使用 Renderer 的 Material Property Block，测批处理时应分别记录脸和身体。
 
 ## Ho Tension 目标贴图
 
@@ -68,7 +87,19 @@
 3. 制作目标法线时，保留基础法线已有的细节，在关节弯曲处加入柔和皱褶。基础法线为空时可从近似 `(128,128,255)` 起步。示例的挤压法线用 `Normal map` 类型导入后，可以用侧光检查褶皱方向。
 4. 将原姿势、明显拉伸和明显挤压各留一帧。先只加一张目标图，确认方向正确后再加第二路。颜色槽或法线槽留空时，该项沿用基础表面。 [Ho GeometryData 与张力贴图约定](../../../lilToon-URP-Extensions/Documentation~/Ho-GeometryData.md)
 
-使用 Ho 渲染时，在 Renderer Data 添加 `HoGeometryDataRendererFeature`，给目标 `SkinnedMeshRenderer` 添加 `HoGeometryDataTension` 并准备参考状态。在材质 **Ho Integration** 打开 **Ho Tension**，按 Stretch／Compression 分别设置贴图和响应范围。需要关闭该对象的张力数据生产时停用组件。材质开关控制消费。
+使用 Ho 渲染时，在 Renderer Data 添加 `HoGeometryDataRendererFeature`，给目标 `SkinnedMeshRenderer` 添加 `HoGeometryDataTension` 并准备参考状态。在材质 **Tension** 打开 **Enable Ho Tension**，按 Stretch／Compression 分别设置贴图和响应范围。需要关闭该对象的张力数据生产时停用组件。材质开关控制消费。
+
+## Skin 描边遮罩
+
+![原创描边遮罩，绿色区域削弱宽度、红色区域削弱深度偏移](Images/skin-outline-mask-example.png)
+
+[下载 256×128 Skin 描边 RG 示例](Images/skin-outline-mask-example.png)。示例 B 为 0、A 为 255，R 和 G 都覆盖 0–255。
+
+1. 按皮肤 UV0 分别画两张线性灰度图。从白色起步，沿需要减细的轮廓压低 R，在需要减弱壳面深度偏移的区域压低 G。合成时保持归一化范围 `0–1`，填入 **Outline → Width and Depth Mask (RG)**，用该贴图自己的 Tiling／Offset 对齐 UV。
+2. 打开 **Enable Outline** 并先试 **Width (px)** `2` 或 **Width (m)** `0.002`。R 乘所选单位的宽度，G 乘带符号的 **Depth Bias (m)**。偏移正值推远壳面，负值拉近壳面。G 只控制倍率，`0.5` 表示保留一半偏移。遮罩强度为 `0` 时沿用全白倍率，为 `1` 时完全使用图中数据。
+3. **Normal Source** 默认用 **Mesh Normal**。有烘好的平滑方向时可选 **UV2 Smooth Normal**，从 `TEXCOORD2` 读切线空间有符号 XY。也可以选 **Ho GeometryData**，从已绑定的描边数据读方向及宽度权重。缺失有效切线或 Ho 数据时回到网格法线，未写入的 UV2 值 `(0,0)` 也对应网格法线。
+
+固定参考相机对照脸颊、下颌和遮挡边缘。屏幕像素宽度在缩放时保持目标像素数，世界米宽度随投影改变。旧材质的描边值要先按原相机和模型尺度校准。 [Skin 描边采样与投影](../Runtime/Shaders/SkinOutline.hlsl)
 
 ## AO 与 Ho SSS 薄度
 

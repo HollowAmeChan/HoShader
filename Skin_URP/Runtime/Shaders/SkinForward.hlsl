@@ -37,7 +37,8 @@ half3 SkinDirectSpecular(SkinSurface surface, BRDFData brdf, Light light, half3 
     if (visibility <= 0.0h || surface.reflectance <= 0.0h)
         return 0.0h;
 
-    return brdf.specular * DirectBRDFSpecular(brdf, surface.normalWS, light.direction, viewWS) * visibility;
+    return brdf.specular * DirectBRDFSpecular(brdf, surface.normalWS, light.direction, viewWS)
+        * visibility * _DirectSpecularStrength;
 }
 
 half3 SkinPunctual(SkinSurface surface, BRDFData brdf, Light light, half3 viewWS,
@@ -139,13 +140,13 @@ half4 SkinForwardFragment(SkinVaryings input, FRONT_FACE_TYPE face : FRONT_FACE_
         ao = min(ao, SAMPLE_TEXTURE2D_X(_HoAOTexture, sampler_LinearClamp,
             UnityStereoTransformScreenSpaceTex(screenUV)).r);
 
-    half3 indirect = max(SampleSH(diffuseNormalWS), 0.0h) * brdf.diffuse;
-    UNITY_BRANCH if (surface.reflectance > 0.0h)
+    half3 indirect = max(SampleSH(diffuseNormalWS), 0.0h) * brdf.diffuse * _EnvironmentDiffuseStrength;
+    UNITY_BRANCH if (surface.reflectance > 0.0h && _EnvironmentReflectionStrength > 0.0)
     {
         half3 reflection = GlossyEnvironmentReflection(reflect(-viewWS, surface.normalWS),
             input.positionWS, brdf.perceptualRoughness, 1.0h, screenUV);
         half fresnel = Pow4(1.0h - saturate(dot(surface.normalWS, viewWS)));
-        indirect += reflection * EnvironmentBRDFSpecular(brdf, fresnel);
+        indirect += reflection * EnvironmentBRDFSpecular(brdf, fresnel) * _EnvironmentReflectionStrength;
     }
 
     return half4(MixFog(direct + indirect * (ao * _IndirectStrength), input.fogFactor), 1.0h);

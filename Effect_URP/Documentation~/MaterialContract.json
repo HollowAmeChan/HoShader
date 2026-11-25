@@ -1,0 +1,54 @@
+{
+  "contractVersion": 1,
+  "package": "com.hoshader.effect-urp",
+  "shader": "HoShader/Effect/URP/Layered Toon",
+  "ui": {
+    "implementation": "package-owned",
+    "languagePreference": "HoShader.GUI.Language.English",
+    "sectionOrder": [
+      "surface",
+      "family.layers",
+      "lighting",
+      "shadow",
+      "family.shadowAO",
+      "matcap",
+      "rim",
+      "outline",
+      "hoIntegration",
+      "rendering"
+    ],
+    "source": "Editor/EffectShaderGUI.cs",
+    "orderSource": {
+      "path": "Editor/EffectShaderGUI.cs",
+      "kind": "anchors",
+      "anchors": [
+        "DrawPanel(\"panel.surface\"",
+        "DrawPanel(\"panel.colors\"",
+        "DrawComponentSection(components[5]",
+        "DrawComponentSection(components[6]",
+        "DrawSection(\"shadow.ao\"",
+        "DrawComponentSection(components[8]",
+        "DrawComponentSection(components[9]",
+        "DrawComponentSection(components[7]",
+        "DrawSection(\"surface.semantic\"",
+        "DrawSection(\"stencil\""
+      ]
+    }
+  },
+  "semantics": {
+    "outline": {
+      "property": "_OutlineWidth",
+      "unit": "world meters",
+      "map": "_OutlineWidthMask"
+    },
+    "family.shadowAO": {
+      "property": "_AOStrength",
+      "map": "_AOMap",
+      "unit": "artist weight",
+      "consumer": "Shadow grading, not a PBR/IBL occlusion model"
+    }
+  },
+  "exceptions": [
+    "Effect layered sampling remains family-owned. No physical PBR or standalone environment module is declared."
+  ]
+}

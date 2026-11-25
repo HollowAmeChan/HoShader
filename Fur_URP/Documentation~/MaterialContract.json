@@ -1,0 +1,43 @@
+{
+  "contractVersion": 1,
+  "package": "com.hoshader.fur-urp",
+  "shader": "HoShader/Fur/URP/Fuzz",
+  "ui": {
+    "implementation": "package-owned",
+    "languagePreference": "HoShader.GUI.Language.English",
+    "sectionOrder": [
+      "surface",
+      "family.shape",
+      "family.flow",
+      "lighting",
+      "rendering"
+    ],
+    "source": "Editor/FurUrpShaderGUI.cs",
+    "orderSource": {
+      "path": "Editor/FurUrpShaderGUI.cs",
+      "kind": "anchors",
+      "anchors": [
+        "Section(\"surface\"",
+        "Section(\"shape\"",
+        "Section(\"flow\"",
+        "Section(\"lighting\"",
+        "Section(\"render\""
+      ]
+    }
+  },
+  "semantics": {
+    "family.roughness": {
+      "property": "_Roughness",
+      "map": "_RoughnessMap",
+      "unit": "perceptual roughness"
+    },
+    "family.fiberLength": {
+      "property": "_FurLength",
+      "map": "_LengthMap",
+      "unit": "world meters"
+    }
+  },
+  "exceptions": [
+    "Fuzz shape, flow, roughness, sheen and transmission remain family-owned. No unused PBR/environment/outline controls are added."
+  ]
+}

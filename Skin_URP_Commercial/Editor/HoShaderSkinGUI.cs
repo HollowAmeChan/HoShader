@@ -126,6 +126,7 @@ namespace HoShader.SkinURP.Editor
                 T(titleKey),
                 InspectorHeaderTitleStyle);
 
+            bool previousLanguageChanged = GUI.changed;
             bool english = IsEnglish;
             EditorGUI.BeginChangeCheck();
             GUI.Toggle(chineseRect, !english, "中", EditorStyles.toolbarButton);
@@ -136,8 +137,9 @@ namespace HoShader.SkinURP.Editor
                     ? true
                     : (chineseRect.Contains(Event.current.mousePosition) ? false : englishSelected);
                 HoShaderSkinLanguage.SetEnglish(nextEnglish);
-                GUI.changed = true;
+                GUI.changed = previousLanguageChanged;
             }
+            GUI.changed = previousLanguageChanged;
         }
 
         protected void DrawPanel(string titleKey, Color accent, Action drawContent)
@@ -207,22 +209,22 @@ namespace HoShader.SkinURP.Editor
                 : GetProperty(extraPropertyName);
             GUIContent label = new GUIContent(GetPropertyDisplayName(texture));
 
-            if (extra != null)
+            bool canScale = (texture.propertyFlags & UnityEngine.Rendering.ShaderPropertyFlags.NoScaleOffset) == 0;
+            string key = BuildStateKey("texture." + textureName);
+            bool open = canScale && SessionState.GetBool(key, false);
+            using (new EditorGUILayout.HorizontalScope())
             {
-                materialEditor.TexturePropertySingleLine(label, texture, extra);
+                if (extra != null) materialEditor.TexturePropertySingleLine(label, texture, extra);
+                else materialEditor.TexturePropertySingleLine(label, texture);
+                if (canScale)
+                {
+                    bool changed = GUI.changed;
+                    bool next = GUILayout.Toggle(open, "ST", EditorStyles.miniButton, GUILayout.Width(24f), GUILayout.Height(18f));
+                    GUI.changed = changed;
+                    if (next != open) { open = next; SessionState.SetBool(key, open); }
+                }
             }
-            else
-            {
-                materialEditor.TexturePropertySingleLine(label, texture);
-            }
-
-            bool noScaleOffset = (texture.propertyFlags & UnityEngine.Rendering.ShaderPropertyFlags.NoScaleOffset) != 0;
-            if (!noScaleOffset)
-            {
-                EditorGUI.indentLevel += 2;
-                materialEditor.TextureScaleOffsetProperty(texture);
-                EditorGUI.indentLevel -= 2;
-            }
+            if (open) materialEditor.TextureScaleOffsetProperty(texture);
         }
 
         protected void DrawStandardMaterialSettings()
@@ -291,7 +293,9 @@ namespace HoShader.SkinURP.Editor
 
             float x = Mathf.Max(headerRect.x + 4f, indentedRect.xMin);
             Rect foldoutRect = new Rect(x, headerRect.y, 16f, headerRect.height);
+            bool beforeFoldout = GUI.changed;
             bool nextOpen = EditorGUI.Foldout(foldoutRect, open, GUIContent.none, true);
+            GUI.changed = beforeFoldout;
             x += 18f;
 
             Rect toggleRect = new Rect(x, headerRect.y, 0f, headerRect.height);

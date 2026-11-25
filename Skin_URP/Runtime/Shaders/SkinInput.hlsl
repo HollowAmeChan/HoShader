@@ -24,6 +24,8 @@ TEXTURE2D(_SSSThicknessMap);
 SAMPLER(sampler_SSSThicknessMap);
 TEXTURE2D(_HoSemanticMask);
 SAMPLER(sampler_HoSemanticMask);
+TEXTURE2D(_OutlineMask);
+SAMPLER(sampler_OutlineMask);
 
 CBUFFER_START(UnityPerMaterial)
     float4 _BaseMap_ST;
@@ -34,9 +36,12 @@ CBUFFER_START(UnityPerMaterial)
     float _OcclusionSource;
     float _Smoothness;
     float _SpecularStrength;
+    float _DirectSpecularStrength;
     float _UseRamp;
     float _MainLightStrength;
     float _IndirectStrength;
+    float _EnvironmentDiffuseStrength;
+    float _EnvironmentReflectionStrength;
     float _ReceiveShadows;
     float _UseFaceSdf;
     float _FaceGeometryBlend;
@@ -62,6 +67,16 @@ CBUFFER_START(UnityPerMaterial)
     float _HoSurfaceCurvature;
     float _HoSurfaceTransmittanceHint;
     float _HoSemanticWeight;
+    float4 _OutlineMask_ST;
+    float4 _OutlineColor;
+    float _OutlineEnabled;
+    float _OutlineWidthMode;
+    float _OutlineWidth;
+    float _OutlineWidthMeters;
+    float _OutlineDepthBias;
+    float _OutlineBaseColorWeight;
+    float _OutlineMaskStrength;
+    float _OutlineNormalSource;
 CBUFFER_END
 
 #endif
