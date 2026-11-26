@@ -24,10 +24,10 @@ HairSurfaceBufferOutput HairSurfaceBufferFragment(
     half4 baseSample = SampleHairBase(input.uv);
     ClipHairAlpha(baseSample.a);
     HairSurfaceFrame surface = GetHairSurfaceFrame(input, IS_FRONT_VFACE(face, 1.0h, -1.0h));
-    float2 shadingNormal = PackNormalOctQuadEncode(surface.normalWS) * 0.5 + 0.5;
-    float2 meshNormal = PackNormalOctQuadEncode(surface.meshNormalWS) * 0.5 + 0.5;
+    float2 shadingNormal = HoBufferNormalOctEncode(surface.normalWS);
+    float2 meshNormal = HoBufferNormalOctEncode(surface.meshNormalWS);
     uint identity = unity_RendererUserValue & 0xFFFFu;
-    float2 owner = float2(identity >> 8u, identity & 0xFFu) / 255.0;
+    float2 owner = HoSurfaceOwnerEncode(identity);
 
     HairSurfaceBufferOutput output = (HairSurfaceBufferOutput)0;
     output.color = float4((float3)baseSample.rgb * _BaseColor.rgb, 1.0);

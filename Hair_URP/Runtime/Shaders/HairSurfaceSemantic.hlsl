@@ -38,7 +38,7 @@ HairSemanticVaryings HairSemanticVertex(HairSemanticAttributes input)
 
 float2 EncodeHairSemanticOwner(uint owner)
 {
-    return float2(owner >> 8u, owner & 0xFFu) / 255.0;
+    return HoSurfaceOwnerEncode(owner);
 }
 
 float GetHairSemanticWeight(float2 uv)
@@ -115,18 +115,12 @@ uint GetHairSemanticPartTags(uint owner)
 
 float2 EncodeHairSemanticLane(float semanticId, float tagMask, uint partTags, float weight)
 {
-    uint mask = (uint)round(max(tagMask, 0.0));
-    if ((partTags & mask) == 0u)
-        return 0.0;
-
-    // A declared semantic with weight zero is still an explicit write.
-    return float2(round(clamp(semanticId, 0.0, 255.0)) / 255.0, weight);
+    return HoBufferSemanticLaneEncode(semanticId,tagMask,partTags,weight);
 }
 
 float4 EncodeHairSemanticPair(float2 semanticIds, float2 tagMasks, uint partTags, float weight)
 {
-    return float4(EncodeHairSemanticLane(semanticIds.x, tagMasks.x, partTags, weight),
-                  EncodeHairSemanticLane(semanticIds.y, tagMasks.y, partTags, weight));
+    return HoBufferSemanticPairEncode(semanticIds,tagMasks,partTags,weight);
 }
 
 struct HairSemanticOutput

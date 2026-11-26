@@ -1,5 +1,6 @@
 #ifndef HOSHADER_HAIR_INPUT_INCLUDED
 #define HOSHADER_HAIR_INPUT_INCLUDED
+#include "../../ShaderLibrary/HoPass/Encoding/HoBufferEncoding.hlsl"
 
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 

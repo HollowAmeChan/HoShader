@@ -5,18 +5,12 @@
 
 float2 EffectHoSurfaceOctEncode(float3 normalWS)
 {
-    normalWS /= max(1.0e-6, abs(normalWS.x) + abs(normalWS.y) + abs(normalWS.z));
-    float2 encoded = normalWS.xy;
-    if (normalWS.z < 0.0)
-    {
-        encoded = (1.0 - abs(normalWS.yx)) * float2(normalWS.x >= 0.0 ? 1.0 : -1.0, normalWS.y >= 0.0 ? 1.0 : -1.0);
-    }
-    return encoded * 0.5 + 0.5;
+    return HoSurfaceOctEncode(normalWS);
 }
 
 float2 EffectHoSurfaceOwnerEncode(uint partId)
 {
-    return float2((float)((partId >> 8u) & 0xFFu) / 255.0, (float)(partId & 0xFFu) / 255.0);
+    return HoSurfaceOwnerEncode(partId);
 }
 
 struct EffectHoSurfaceBufferOutput

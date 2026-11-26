@@ -11,7 +11,7 @@ struct EffectHoOutlineOutput
 
 float2 EffectHoOutlineOwnerEncode(uint partId)
 {
-    return float2((float)((partId >> 8u) & 0xFFu) / 255.0, (float)(partId & 0xFFu) / 255.0);
+    return HoSurfaceOwnerEncode(partId);
 }
 
 EffectHoOutlineOutput EffectOutlineNormalDepthFrag(EffectVaryings input, FRONT_FACE_TYPE facing : FRONT_FACE_SEMANTIC)
@@ -35,7 +35,7 @@ EffectHoOutlineOutput EffectOutlineNormalDepthFrag(EffectVaryings input, FRONT_F
     uint partId = unity_RendererUserValue & 0xFFFFu;
     float2 encodedOwner = EffectHoOutlineOwnerEncode(partId);
     EffectHoOutlineOutput output;
-    output.normalDepth = half4(surface.normalWS * 0.5 + 0.5, LinearEyeDepth(input.pos.z, _ZBufferParams));
+    output.normalDepth = half4(HoBufferNormalRGBEncode(surface.normalWS), LinearEyeDepth(input.pos.z, _ZBufferParams));
     output.ownerWeightCoverage = half4(encodedOwner, 1.0h, 1.0h);
     return output;
 }

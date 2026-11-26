@@ -1,5 +1,6 @@
 #ifndef HOSHADER_CLOTH_INPUT_INCLUDED
 #define HOSHADER_CLOTH_INPUT_INCLUDED
+#include "../../ShaderLibrary/HoPass/Encoding/HoBufferEncoding.hlsl"
 
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/CommonMaterial.hlsl"
@@ -168,7 +169,9 @@ TEXTURE2D(_OutlineZBiasMask); SAMPLER(sampler_OutlineZBiasMask);
 TEXTURE2D(_HoSemanticMask); SAMPLER(sampler_HoSemanticMask);
 
 bool ClothIsTransparent() { return _SurfaceMode > 1.5; }
-float2 ClothOwnerBytes(uint owner) { return float2((owner >> 8u) & 255u, owner & 255u) / 255.0; }
+float2 ClothOwnerBytes(uint owner) {
+    return HoSurfaceOwnerEncode(owner);
+}
 float3 ClothSafeDirection(float3 direction, float3 fallback)
 {
     float lengthSquared = dot(direction,direction);

@@ -19,7 +19,7 @@ Shader "Hidden/HoShader/Environment Ho Shadow Readback"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #define HO_SHADOW_CAST_CAPACITY_HIGH 1
             #define HO_SHADOW_CAST_MIN_ATTENUATION 0.0
-            #include "Packages/com.hoshader.environment-urp/Runtime/Shaders/HoShadowReceiver/HoShadowCastSampling.hlsl"
+            #include "Packages/com.hoshader.environment-urp/ShaderLibrary/Shadow/Receiver/HoShadowCastSampling.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
                 float _SourceIndex;

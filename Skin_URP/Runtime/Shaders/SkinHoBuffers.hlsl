@@ -1,5 +1,6 @@
 #ifndef HOSHADER_SKIN_HO_BUFFERS_INCLUDED
 #define HOSHADER_SKIN_HO_BUFFERS_INCLUDED
+#include "../../ShaderLibrary/HoPass/Encoding/HoBufferEncoding.hlsl"
 
 #include "SkinInput.hlsl"
 
@@ -18,7 +19,7 @@ uint SkinHoRendererOwner()
 
 float2 SkinHoOwnerBytes(uint owner)
 {
-    return float2(owner >> 8u, owner & 0xFFu) / 255.0;
+    return HoSurfaceOwnerEncode(owner);
 }
 #endif
 
@@ -111,7 +112,7 @@ float4 SkinHoGeometryFragment(SkinVaryings input, FRONT_FACE_TYPE face : FRONT_F
     half3 normalWS = SkinNormalWS(input, NormalizeNormalPerPixel(input.normalWS)) * IS_FRONT_VFACE(face, 1.0h, -1.0h);
     // View-space Z gives the eye depth for perspective and orthographic cameras.
     float eyeDepth = -TransformWorldToView(input.positionWS).z;
-    return float4(normalWS * 0.5 + 0.5, eyeDepth);
+    return float4(HoBufferNormalRGBEncode(normalWS), eyeDepth);
 }
 #endif
 
@@ -142,7 +143,7 @@ SkinHoObjectOutput SkinHoObjectFragment(SkinHoIdentityVaryings input)
     clip((float)input.owner - 0.5);
     SkinHoObjectOutput output = (SkinHoObjectOutput)0;
 #if defined(_HO_OBJECT_BUFFER_MSAA)
-    output.sampleId = (float)input.owner / 65535.0;
+    output.sampleId = HoBufferOwnerSampleEncode(input.owner);
 #else
     output.id0.rg = SkinHoOwnerBytes(input.owner);
     output.coverage.r = 1.0;
@@ -154,7 +155,7 @@ SkinHoObjectOutput SkinHoObjectFragment(SkinHoIdentityVaryings input)
 #if defined(HOSHADER_SKIN_HO_SURFACE) || defined(HOSHADER_SKIN_HO_SEMANTIC)
 float SkinHoEncodeByte(float value)
 {
-    return round(clamp(value, 0.0, 255.0)) / 255.0;
+    return HoBufferByteEncode(value);
 }
 #endif
 
@@ -176,8 +177,8 @@ SkinHoSurfaceOutput SkinHoSurfaceFragment(SkinVaryings input, FRONT_FACE_TYPE fa
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
 
     SkinSurface surface = SkinEvaluateSurface(input, IS_FRONT_VFACE(face, 1.0h, -1.0h));
-    float2 mappedNormal = PackNormalOctQuadEncode(surface.normalWS) * 0.5 + 0.5;
-    float2 meshNormal = PackNormalOctQuadEncode(surface.geometricNormalWS) * 0.5 + 0.5;
+    float2 mappedNormal = HoBufferNormalOctEncode(surface.normalWS);
+    float2 meshNormal = HoBufferNormalOctEncode(surface.geometricNormalWS);
 
     // Ho's thickness field is a dimensionless thinness weight. Zero keeps SSS off.
     float thickness = 0.0;
@@ -229,18 +230,12 @@ float4 _HoSemanticLaneTagMasks1;
 
 float2 SkinHoSemanticLane(float semanticId, float tagMask, uint partTags, float weight)
 {
-    uint mask = (uint)round(max(tagMask, 0.0));
-    if ((partTags & mask) == 0u)
-        return 0.0;
-
-    // A matched lane with a weight of zero is still an explicit override.
-    return float2(SkinHoEncodeByte(semanticId), weight);
+    return HoBufferSemanticLaneEncode(semanticId,tagMask,partTags,weight);
 }
 
 float4 SkinHoSemanticPair(float2 semanticIds, float2 tagMasks, uint partTags, float weight)
 {
-    return float4(SkinHoSemanticLane(semanticIds.x, tagMasks.x, partTags, weight),
-        SkinHoSemanticLane(semanticIds.y, tagMasks.y, partTags, weight));
+    return HoBufferSemanticPairEncode(semanticIds,tagMasks,partTags,weight);
 }
 
 struct SkinHoSemanticOutput

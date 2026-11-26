@@ -8,8 +8,8 @@
 // The coloured response replaces black occlusion with an authored shade.
 // Retain the old PBR safety floor only while the component is disabled.
 #define HO_SHADOW_CAST_MIN_RECEIVER_ATTENUATION (_UseShadow > 0.5 ? 0.0 : 0.15)
-#include "HoShadowReceiver/HoShadowCastSampling.hlsl"
-#include "HoShadowReceiver/HoCharacterShadowSampling.hlsl"
+#include "../../ShaderLibrary/Shadow/Receiver/HoShadowCastSampling.hlsl"
+#include "../../ShaderLibrary/Shadow/Receiver/HoCharacterShadowSampling.hlsl"
 #undef HO_SHADOW_CAST_MIN_ATTENUATION
 #undef HO_SHADOW_CAST_MIN_RECEIVER_ATTENUATION
 #undef HO_SHADOW_CAST_CAPACITY_HIGH

@@ -1,5 +1,6 @@
 #ifndef HO_ENVIRONMENT_INPUT_INCLUDED
 #define HO_ENVIRONMENT_INPUT_INCLUDED
+#include "../../ShaderLibrary/HoPass/Encoding/HoBufferEncoding.hlsl"
 
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/SurfaceInput.hlsl"
 
@@ -152,7 +153,7 @@ half3 GetEnvironmentNormalWS(half3 normalWS, half4 tangentWS, half3 normalTS, ha
 
 float2 EncodeEnvironmentOwner(uint owner)
 {
-    return float2((owner >> 8u) & 0xFFu, owner & 0xFFu) / 255.0;
+    return HoSurfaceOwnerEncode(owner);
 }
 
 EnvironmentSurface SampleEnvironmentSurface(float2 uv, bool allowCoverage)

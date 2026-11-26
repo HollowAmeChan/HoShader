@@ -1,5 +1,6 @@
 #ifndef HOSHADER_EYE_HO_BUFFERS_INCLUDED
 #define HOSHADER_EYE_HO_BUFFERS_INCLUDED
+#include "../../ShaderLibrary/HoPass/Encoding/HoBufferEncoding.hlsl"
 
 #include "EyeInput.hlsl"
 #if defined(HOSHADER_EYE_HO_CAPTURE)
@@ -15,7 +16,7 @@ uint EyeHoOwner()
 
 float2 EyeHoOwnerBytes(uint owner)
 {
-    return float2(owner >> 8u, owner & 0xFFu) / 255.0;
+    return HoSurfaceOwnerEncode(owner);
 }
 
 #if defined(HOSHADER_EYE_HO_GEOMETRY)
@@ -25,7 +26,7 @@ float4 EyeHoGeometryFragment(EyeVaryings input, FRONT_FACE_TYPE face : FRONT_FAC
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
     EyeClipSolidCoverage(input.uv);
     half3 normal = EyeNormalWS(input, NormalizeNormalPerPixel(input.normalWS)) * IS_FRONT_VFACE(face, 1.0h, -1.0h);
-    return float4(normal * 0.5 + 0.5, -TransformWorldToView(input.positionWS).z);
+    return float4(HoBufferNormalRGBEncode(normal), -TransformWorldToView(input.positionWS).z);
 }
 #endif
 
@@ -56,7 +57,7 @@ EyeHoObjectOutput EyeHoObjectFragment(EyeDepthVaryings input)
     clip((float)owner - 0.5);
     EyeHoObjectOutput output = (EyeHoObjectOutput)0;
 #if defined(_HO_OBJECT_BUFFER_MSAA)
-    output.sampleId = (float)owner / 65535.0;
+    output.sampleId = HoBufferOwnerSampleEncode(owner);
 #else
     output.id0.rg = EyeHoOwnerBytes(owner);
     output.coverage.r = 1.0;
@@ -87,8 +88,8 @@ EyeHoSurfaceOutput EyeHoSurfaceFragment(EyeVaryings input, FRONT_FACE_TYPE face 
     half3 mappedNormal = EyeNormalWS(input, meshNormal);
     EyeHoSurfaceOutput output = (EyeHoSurfaceOutput)0;
     output.color = float4(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv).rgb * _BaseColor.rgb, 1.0);
-    output.normal = float4(PackNormalOctQuadEncode(mappedNormal * facing),
-        PackNormalOctQuadEncode(meshNormal * facing)) * 0.5 + 0.5;
+    output.normal = float4(HoBufferNormalOctEncode(mappedNormal * facing),
+        HoBufferNormalOctEncode(meshNormal * facing));
     output.material = float4(1.0 - EyeSmoothness(input.rawUV), 0.0, 0.0, 1.0);
     output.reflection.r = 0.04;
     output.owner.rg = EyeHoOwnerBytes(EyeHoOwner());

@@ -12,7 +12,7 @@ half4 EffectGeometryBufferFrag(EffectDepthVaryings input, FRONT_FACE_TYPE facing
     float3 normalWS = normalize(input.normalWS) * IS_FRONT_VFACE(facing, 1.0, -1.0);
     EffectClipDepth(input, normalWS);
     float linearDepth = LinearEyeDepth(input.pos.z, _ZBufferParams);
-    return half4(normalWS * 0.5 + 0.5, linearDepth);
+    return half4(HoBufferNormalRGBEncode(normalWS), linearDepth);
 }
 
 #if defined(_HO_OBJECT_BUFFER_MSAA)
@@ -42,11 +42,7 @@ uint EffectObjectBufferPartId()
 
 float4 EffectObjectBufferPackIdRow(uint partIdA, uint partIdB)
 {
-    return float4(
-        (float)((partIdA >> 8u) & 0xFFu) / 255.0,
-        (float)(partIdA & 0xFFu) / 255.0,
-        (float)((partIdB >> 8u) & 0xFFu) / 255.0,
-        (float)(partIdB & 0xFFu) / 255.0);
+    return HoBufferOwnerPairEncode(partIdA,partIdB);
 }
 
 EffectObjectBufferOutput EffectObjectBufferFrag(EffectDepthVaryings input, FRONT_FACE_TYPE facing : FRONT_FACE_SEMANTIC)
@@ -63,7 +59,7 @@ EffectObjectBufferOutput EffectObjectBufferFrag(EffectDepthVaryings input, FRONT
 
     EffectObjectBufferOutput output;
     #if defined(_HO_OBJECT_BUFFER_MSAA)
-        output.sampleId = (float)partId / 65535.0;
+        output.sampleId = HoBufferOwnerSampleEncode(partId);
         #if defined(_HO_OBJECT_BUFFER_SELECTION)
         output.selection0 = float4(0.0, 0.0, 0.0, 0.0);
         #endif

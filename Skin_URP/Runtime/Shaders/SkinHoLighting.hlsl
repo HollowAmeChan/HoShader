@@ -9,11 +9,11 @@
 // so fully occluded lights can reach the independently received darker bands.
 #define HO_SHADOW_CAST_MIN_ATTENUATION ((_ShadowMode > 0.5 && _UseShadow > 0.5) ? 0.0 : 0.35)
 #define HO_SHADOW_CAST_MIN_RECEIVER_ATTENUATION ((_ShadowMode > 0.5 && _UseShadow > 0.5) ? 0.0 : 0.15)
-#include "HoShadowReceiver/HoShadowCastSampling.hlsl"
+#include "../../ShaderLibrary/Shadow/Receiver/HoShadowCastSampling.hlsl"
 #undef HO_SHADOW_CAST_MIN_ATTENUATION
 #undef HO_SHADOW_CAST_MIN_RECEIVER_ATTENUATION
 #undef HO_SHADOW_CAST_CAPACITY_HIGH
-#include "HoShadowReceiver/HoCharacterShadowSampling.hlsl"
+#include "../../ShaderLibrary/Shadow/Receiver/HoCharacterShadowSampling.hlsl"
 
 float SkinHoResolveShadowResponseMainShadow(float3 positionWS, float nativeVisibility)
 {

@@ -226,12 +226,12 @@ ClothOutlineGeometryOutput ClothOutlineGeometryBufferFragment(ClothOutlineVaryin
     ClothClipOutlineCoverage(ClothOutlineCoverage(input.uv));
 
     float3 normalWS = SafeNormalize(input.normalWS);
-    float2 owner = float2(input.owner >> 8u, input.owner & 0xFFu) / 255.0;
+    float2 owner = HoSurfaceOwnerEncode(input.owner);
     float semanticMask = SAMPLE_TEXTURE2D(_HoSemanticMask, sampler_HoSemanticMask, TRANSFORM_TEX(input.uv,_HoSemanticMask)).r;
     float semanticWeight = saturate(_HoSemanticWeight) * saturate(semanticMask);
 
     ClothOutlineGeometryOutput output;
-    output.normalDepth = float4(normalWS * 0.5 + 0.5, input.eyeDepth);
+    output.normalDepth = float4(HoBufferNormalRGBEncode(normalWS), input.eyeDepth);
     output.ownerWeightCoverage = float4(owner, semanticWeight, 1.0);
     return output;
 }

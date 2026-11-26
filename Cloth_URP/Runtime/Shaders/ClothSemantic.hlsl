@@ -37,7 +37,7 @@ ClothSemanticVaryings ClothSemanticVertex(ClothSemanticAttributes input)
 
 float2 EncodeClothSemanticOwner(uint owner)
 {
-    return float2(owner >> 8u, owner & 0xFFu) / 255.0;
+    return HoSurfaceOwnerEncode(owner);
 }
 
 float GetClothSemanticWeight(float2 uv)
@@ -114,18 +114,12 @@ uint GetClothSemanticPartTags(uint owner)
 
 float2 EncodeClothSemanticLane(float semanticId, float tagMask, uint partTags, float weight)
 {
-    uint mask = (uint)round(max(tagMask, 0.0));
-    if ((partTags & mask) == 0u)
-        return 0.0;
-
-    // A declared semantic with weight zero is still an explicit write.
-    return float2(round(clamp(semanticId, 0.0, 255.0)) / 255.0, weight);
+    return HoBufferSemanticLaneEncode(semanticId,tagMask,partTags,weight);
 }
 
 float4 EncodeClothSemanticPair(float2 semanticIds, float2 tagMasks, uint partTags, float weight)
 {
-    return float4(EncodeClothSemanticLane(semanticIds.x, tagMasks.x, partTags, weight),
-                  EncodeClothSemanticLane(semanticIds.y, tagMasks.y, partTags, weight));
+    return HoBufferSemanticPairEncode(semanticIds,tagMasks,partTags,weight);
 }
 
 struct ClothSemanticOutput

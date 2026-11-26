@@ -1,5 +1,6 @@
 #ifndef HOSHADER_SKIN_OUTLINE_INCLUDED
 #define HOSHADER_SKIN_OUTLINE_INCLUDED
+#include "../../ShaderLibrary/HoPass/Encoding/HoBufferEncoding.hlsl"
 
 #include "SkinInput.hlsl"
 #include "SkinHoTension.hlsl"
@@ -261,10 +262,10 @@ SkinOutlineGeometryOutput SkinOutlineGeometryFragment(SkinOutlineVaryings input)
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
     if (_OutlineWidthMode > 1.5 && _OutlineDeleteMesh > 0.5) clip(abs(input.outlineWidth) - 1e-6);
     SkinClipCoverage(input.uv);
-    float2 owner = float2(input.owner >> 8u, input.owner & 0xFFu) / 255.0;
+    float2 owner = HoSurfaceOwnerEncode(input.owner);
     float mask = SAMPLE_TEXTURE2D(_HoSemanticMask, sampler_HoSemanticMask, TRANSFORM_TEX(input.uv, _BaseMap)).r;
     SkinOutlineGeometryOutput output;
-    output.normalDepth = float4(SafeNormalize(input.normalWS) * 0.5 + 0.5, input.eyeDepth);
+    output.normalDepth = float4(HoBufferNormalRGBEncode(SafeNormalize(input.normalWS)), input.eyeDepth);
     output.ownerWeightCoverage = float4(owner, saturate(_HoSemanticWeight) * saturate(mask), 1.0);
     return output;
 }

@@ -57,9 +57,9 @@ HairObjectBufferOutput HairObjectBufferFragment(HairObjectBufferVaryings input)
 
     HairObjectBufferOutput output = (HairObjectBufferOutput)0;
 #if defined(_HO_OBJECT_BUFFER_MSAA)
-    output.sampleId = (float)input.owner / 65535.0;
+    output.sampleId = HoBufferOwnerSampleEncode(input.owner);
 #else
-    output.id0.rg = float2(input.owner >> 8u, input.owner & 0xFFu) / 255.0;
+    output.id0.rg = HoSurfaceOwnerEncode(input.owner);
     output.coverage.r = 1.0;
 #endif
     // The native material writer leaves the legacy Selection attachment cleared.

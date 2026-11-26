@@ -1,6 +1,6 @@
 # Third-party notices
 
-The Ho shadow receiver HLSL in `Runtime/Shaders/HoShadowReceiver` comes from the MIT-licensed `HollowAmeChan/lilToon-URP-Extensions` repository.
+The Ho shadow receiver HLSL in `ShaderLibrary/Shadow/Receiver` comes from the MIT-licensed `HollowAmeChan/lilToon-URP-Extensions` repository.
 The upstream revision is `4c854829f32bd5c25752f763f2ea4a3d969859c1`. The Cast sampling copy includes the slice-local bounds fix from `76a4c63d40293439780d757a60fd39c00f883d7b`.
 
 | Upstream file | SHA-256 of upstream Git blob contents |

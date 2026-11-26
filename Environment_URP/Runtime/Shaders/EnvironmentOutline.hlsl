@@ -119,7 +119,7 @@ EnvironmentOutlineBufferOutput EnvironmentOutlineBufferFragment(EnvironmentOutli
 
     EnvironmentOutlineBufferOutput output;
     float eyeDepth = -TransformWorldToView(input.positionWS).z;
-    output.normalDepth = float4(NormalizeNormalPerPixel(input.meshNormalWS) * 0.5 + 0.5, eyeDepth);
+    output.normalDepth = float4(HoBufferNormalRGBEncode(NormalizeNormalPerPixel(input.meshNormalWS)), eyeDepth);
     output.ownerWeightCoverage = float4(EncodeEnvironmentOwner(input.owner), 1.0, opacity);
     return output;
 }

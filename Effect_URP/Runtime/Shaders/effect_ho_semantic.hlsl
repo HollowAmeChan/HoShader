@@ -3,7 +3,6 @@
 
 #include "effect_forward.hlsl"
 #include "Packages/jp.lilxyzw.liltoon.urp.extensions/Runtime/ObjectBuffer/Shaders/HoObjectBufferPalette.hlsl"
-#include "Packages/jp.lilxyzw.liltoon.urp.extensions/Runtime/SurfaceBuffer/Shaders/HoSurfaceBufferCommon.hlsl"
 
 float4 _HoSemanticLaneIds0;
 float4 _HoSemanticLaneIds1;
@@ -33,14 +32,8 @@ float EffectSemanticLaneTagMask(uint laneIndex)
 
 float2 EffectSemanticLane(uint laneIndex, uint partTags, float weight)
 {
-    uint tagMask = (uint)round(max(0.0, EffectSemanticLaneTagMask(laneIndex)));
-    if (tagMask == 0u || (partTags & tagMask) == 0u)
-    {
-        return float2(0.0, 0.0);
-    }
-
-    uint semanticId = (uint)round(clamp(EffectSemanticLaneId(laneIndex), 0.0, 255.0));
-    return float2((float)semanticId / 255.0, saturate(weight));
+    return HoBufferSemanticLaneEncode(EffectSemanticLaneId(laneIndex),
+        EffectSemanticLaneTagMask(laneIndex),partTags,saturate(weight));
 }
 
 float4 EffectSemanticPackRow(uint laneIndexA, uint laneIndexB, uint partTags, float weight)

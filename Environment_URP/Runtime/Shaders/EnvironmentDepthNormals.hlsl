@@ -88,7 +88,7 @@ float4 EnvironmentGeometryBufferFragment(EnvironmentDepthNormalsVaryings input, 
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
     float3 normalWS = SampleEnvironmentDepthNormal(input, IS_FRONT_VFACE(face, 1.0h, -1.0h));
     float eyeDepth = -TransformWorldToView(input.positionWS).z;
-    return float4(normalWS * 0.5 + 0.5, eyeDepth);
+    return float4(HoBufferNormalRGBEncode(normalWS), eyeDepth);
 }
 #else
 void EnvironmentDepthNormalsFragment(EnvironmentDepthNormalsVaryings input, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC,

@@ -21,6 +21,21 @@ The default is read-only checking. Edit the authority, then explicitly write its
 
 manifest.json registers exact package IDs, source paths, mirror paths and existing asset GUIDs. All entries are validated before writes. The writer changes only registered code, keeps existing .meta bytes, and restores missing metadata using registered GUIDs. Paths cannot leave the repository or package library; metadata drift fails instead of assigning new asset identities.
 
-The ownership registry is inventory only. Receiver variants, RTGI, Ho pass encoding and family adapters are never copied automatically. Their current differences and owners are documented in docs/material-platform/16-shader-function-library.md; adding any to executable entries requires an explicit contract review.
+The ownership registry records family-owned variants and external origins; only executable entries are synchronized. Three-band math/parameters, three receiver protocol headers and pure HoPass encoding have executable entries. Material adapters and receiver sampling variants keep their documented differences. The pipeline-local HoPass mirror uses a separate read-only checker, so synchronization still cannot write outside this repository.
 
 Authority shader files require canonical LF newlines before either check or write. This matches the repository *.hlsl text eol=lf rule, so Windows working-tree validation and Linux release checkout use the same byte hashes. CRLF authorities are rejected even when every mirror matches them.
+
+Shadow receivers also live at each participating package's ShaderLibrary/Shadow/Receiver/. Three identical protocol headers are mirrored from the root authority; HoShadowCastSampling and HoCharacterShadowSampling remain family-owned library implementations at that same path. Their attenuation-floor and PCF compile policies must not be overwritten by generic synchronization.
+
+## HoPass encoding
+
+ShaderLibrary~/HoPass/Encoding/HoBufferEncoding.hlsl is the pure wire-encoding authority. Cloth, Hair, Skin (including Eye), Environment and Effect URP each ship an independent ShaderLibrary/HoPass/Encoding mirror. Their Runtime/Shaders adapters retain sampling, alpha/coverage, material evaluation and each pass output signature. Families without a HoPass do not receive unused copies.
+
+The Ho pipeline ships a sixth local copy and keeps Runtime/SurfaceBuffer/Shaders/HoSurfaceBufferCommon.hlsl as a compatible include entry. The external mirror is checked only:
+
+~~~sh
+python Tools~/ShaderLibrary/check_ho_pass_encoding.py
+python Tools~/ShaderLibrary/check_ho_pass_encoding.py --pipeline-root D:/Unity_Fork/lilToon-URP-Extensions
+~~~
+
+The checker reads package identity, code bytes and the registered file GUID; it never writes to either checkout. See docs/material-platform/17-ho-pass-encoding.md for ABI scope and the standalone GPU regression.

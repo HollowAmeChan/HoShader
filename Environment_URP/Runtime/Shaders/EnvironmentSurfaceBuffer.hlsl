@@ -29,8 +29,8 @@ EnvironmentSurfaceBufferOutput EnvironmentSurfaceBufferFragment(EnvironmentDepth
 #endif
     float3 shadingNormalWS = GetEnvironmentNormalWS(input.normalWS, tangentWS, surface.material.normalTS, faceSign);
     float3 meshNormalWS = NormalizeNormalPerPixel(input.normalWS) * (_FlipNormal > 0.5h ? faceSign : 1.0h);
-    float2 shadingNormal = PackNormalOctQuadEncode(shadingNormalWS) * 0.5 + 0.5;
-    float2 meshNormal = PackNormalOctQuadEncode(meshNormalWS) * 0.5 + 0.5;
+    float2 shadingNormal = HoBufferNormalOctEncode(shadingNormalWS);
+    float2 meshNormal = HoBufferNormalOctEncode(meshNormalWS);
 
     EnvironmentSurfaceBufferOutput output = (EnvironmentSurfaceBufferOutput)0;
     output.color = float4(surface.material.albedo, 1.0);

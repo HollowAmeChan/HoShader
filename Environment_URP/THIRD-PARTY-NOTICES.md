@@ -4,8 +4,8 @@ The [Unity skybox notice](Runtime/Sky/Unity-Skybox-LICENSE.md) covers the Cubema
 
 ## Ho ShadowCast receiver
 
-`Runtime/Shaders/HoShadowReceiver/HoShadowCastSampling.hlsl` and
-`Runtime/Shaders/HoShadowReceiver/HoShadowCastShaderContract.hlsl` are sourced from
+`ShaderLibrary/Shadow/Receiver/HoShadowCastSampling.hlsl` and
+`ShaderLibrary/Shadow/Receiver/HoShadowCastShaderContract.hlsl` are sourced from
 lilToon URP Extensions commit `995742bbb347f71cde07374ce8e190fb0116cb2d`.
 The environment copy selects a fixed upper bound for the published arrays and
 allows the caller to set the minimum per-light visibility. Both receiver copies

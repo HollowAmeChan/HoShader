@@ -53,7 +53,7 @@ ClothObjectOutput ClothObjectFragment(ClothObjectVaryings input)
     }
     ClothObjectOutput output = (ClothObjectOutput)0;
 #if defined(_HO_OBJECT_BUFFER_MSAA)
-    output.sampleId = (float)input.owner/65535.0;
+    output.sampleId = HoBufferOwnerSampleEncode(input.owner);
 #else
     output.id0.rg = ClothOwnerBytes(input.owner);
     output.coverage.r = 1.0;

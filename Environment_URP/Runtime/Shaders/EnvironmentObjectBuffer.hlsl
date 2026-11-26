@@ -62,7 +62,7 @@ EnvironmentObjectBufferOutput EnvironmentObjectBufferFragment(EnvironmentObjectB
 
     EnvironmentObjectBufferOutput output = (EnvironmentObjectBufferOutput)0;
 #if defined(_HO_OBJECT_BUFFER_MSAA)
-    output.sampleId = (float)input.owner / 65535.0;
+    output.sampleId = HoBufferOwnerSampleEncode(input.owner);
 #else
     output.id0.rg = EncodeEnvironmentOwner(input.owner);
     output.coverage.r = 1.0;

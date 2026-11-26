@@ -41,7 +41,7 @@ float4 ClothGeometryFragment(ClothVaryings input,FRONT_FACE_TYPE face : FRONT_FA
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
     ClothSurface surface = ClothEvaluateSurface(input,IS_FRONT_VFACE(face,1.0,-1.0));
     ClothGeometryCoverage(surface.alpha);
-    return float4(surface.normalWS*0.5+0.5,-TransformWorldToView(input.positionWS).z);
+    return float4(HoBufferNormalRGBEncode(surface.normalWS),-TransformWorldToView(input.positionWS).z);
 }
 
 struct ClothSurfaceBufferOutput
@@ -62,8 +62,8 @@ ClothSurfaceBufferOutput ClothSurfaceBufferFragment(ClothVaryings input,FRONT_FA
     ClothSurface surface = ClothEvaluateSurface(input,IS_FRONT_VFACE(face,1.0,-1.0));
     ClothSurfaceBufferOutput output = (ClothSurfaceBufferOutput)0;
     output.color = float4(surface.albedo,1.0);
-    output.normal = float4(PackNormalOctQuadEncode(surface.normalWS)*0.5+0.5,
-        PackNormalOctQuadEncode(surface.geometricNormalWS)*0.5+0.5);
+    output.normal = float4(HoBufferNormalOctEncode(surface.normalWS),
+        HoBufferNormalOctEncode(surface.geometricNormalWS));
     output.material = float4(surface.perceptualRoughness,surface.metallic,0.0,1.0);
     // Forward owns PLR. Keep fullscreen receive zero to prevent a second contribution.
     output.reflection.r = surface.dielectricF0;

@@ -1,5 +1,6 @@
 #ifndef HO_EFFECT_INPUT_INCLUDED
 #define HO_EFFECT_INPUT_INCLUDED
+#include "../../ShaderLibrary/HoPass/Encoding/HoBufferEncoding.hlsl"
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
 // One shared repeat sampler avoids D3D11's 16-sampler limit with five layers.

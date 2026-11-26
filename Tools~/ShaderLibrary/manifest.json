@@ -104,108 +104,230 @@
           "guid": "5e52a03c71904b4cb0fd6d172b51793a"
         }
       ]
+    },
+    {
+      "id": "shadow.receiver.contract",
+      "source": "ShaderLibrary~/Shadow/Receiver/HoShadowCastShaderContract.hlsl",
+      "policy": "byte-identical",
+      "mirrors": [
+        {
+          "package": "Cloth_URP",
+          "path": "ShaderLibrary/Shadow/Receiver/HoShadowCastShaderContract.hlsl",
+          "guid": "11c4300d2b8048dfb31daa7279230dd4"
+        },
+        {
+          "package": "Skin_URP",
+          "path": "ShaderLibrary/Shadow/Receiver/HoShadowCastShaderContract.hlsl",
+          "guid": "1f9dd614e7f89684698685d1ab761ea1"
+        },
+        {
+          "package": "Environment_URP",
+          "path": "ShaderLibrary/Shadow/Receiver/HoShadowCastShaderContract.hlsl",
+          "guid": "abfd530e4d589074cbb57708be3b7d4d"
+        }
+      ]
+    },
+    {
+      "id": "shadow.receiver.rt-shadow",
+      "source": "ShaderLibrary~/Shadow/Receiver/HoRTShadowSampling.hlsl",
+      "policy": "byte-identical",
+      "mirrors": [
+        {
+          "package": "Cloth_URP",
+          "path": "ShaderLibrary/Shadow/Receiver/HoRTShadowSampling.hlsl",
+          "guid": "77fb1446c2534c898f1d4e6489b00a0f"
+        },
+        {
+          "package": "Skin_URP",
+          "path": "ShaderLibrary/Shadow/Receiver/HoRTShadowSampling.hlsl",
+          "guid": "5ceb6f834960b694090ba233df270543"
+        },
+        {
+          "package": "Environment_URP",
+          "path": "ShaderLibrary/Shadow/Receiver/HoRTShadowSampling.hlsl",
+          "guid": "dab68e825ab640a79cf09763c58c1285"
+        }
+      ]
+    },
+    {
+      "id": "shadow.receiver.renderer-identity",
+      "source": "ShaderLibrary~/Shadow/Receiver/HoRendererIdentity.hlsl",
+      "policy": "byte-identical",
+      "mirrors": [
+        {
+          "package": "Cloth_URP",
+          "path": "ShaderLibrary/Shadow/Receiver/HoRendererIdentity.hlsl",
+          "guid": "97c4e344ef164b93aa4839e013ea108a"
+        },
+        {
+          "package": "Skin_URP",
+          "path": "ShaderLibrary/Shadow/Receiver/HoRendererIdentity.hlsl",
+          "guid": "a9c16794fbbfb3a44b4481240700d9d7"
+        },
+        {
+          "package": "Environment_URP",
+          "path": "ShaderLibrary/Shadow/Receiver/HoRendererIdentity.hlsl",
+          "guid": "749c9c5069bc4762b014e93f72cf3559"
+        }
+      ]
+    },
+    {
+      "id": "ho-pass.encoding",
+      "source": "ShaderLibrary~/HoPass/Encoding/HoBufferEncoding.hlsl",
+      "policy": "byte-identical",
+      "mirrors": [
+        {
+          "package": "Cloth_URP",
+          "path": "ShaderLibrary/HoPass/Encoding/HoBufferEncoding.hlsl",
+          "guid": "72255f34fb4246a4bb6870855d5213b4"
+        },
+        {
+          "package": "Hair_URP",
+          "path": "ShaderLibrary/HoPass/Encoding/HoBufferEncoding.hlsl",
+          "guid": "9ff34c38942640c7a1d8c05377f5eb85"
+        },
+        {
+          "package": "Skin_URP",
+          "path": "ShaderLibrary/HoPass/Encoding/HoBufferEncoding.hlsl",
+          "guid": "f843b6908e824d9494e1de6f52b90fa0"
+        },
+        {
+          "package": "Environment_URP",
+          "path": "ShaderLibrary/HoPass/Encoding/HoBufferEncoding.hlsl",
+          "guid": "a7bf9d4216be467f8af0e13d3947b4f9"
+        },
+        {
+          "package": "Effect_URP",
+          "path": "ShaderLibrary/HoPass/Encoding/HoBufferEncoding.hlsl",
+          "guid": "2b4211970d3d48ad8555e981a8d02be0"
+        }
+      ]
     }
   ],
   "ownershipRecords": [
     {
       "id": "pipeline.shadow.HoShadowCastShaderContract",
-      "status": "inventory-only",
+      "status": "canonical-mirror",
       "owner": "Ho pipeline",
       "originRepository": "../lilToon-URP-Extensions",
-      "origin": "Runtime/ShadowCast/Shaders/HoShadowCastShaderContract.hlsl",
+      "origin": "ShaderLibrary/Shadow/Receiver/HoShadowCastShaderContract.hlsl",
       "currentCopies": [
-        "Cloth_URP/Runtime/Shaders/HoShadowReceiver/HoShadowCastShaderContract.hlsl",
-        "Skin_URP/Runtime/Shaders/HoShadowReceiver/HoShadowCastShaderContract.hlsl",
-        "Environment_URP/Runtime/Shaders/HoShadowReceiver/HoShadowCastShaderContract.hlsl"
+        "Cloth_URP/ShaderLibrary/Shadow/Receiver/HoShadowCastShaderContract.hlsl",
+        "Skin_URP/ShaderLibrary/Shadow/Receiver/HoShadowCastShaderContract.hlsl",
+        "Environment_URP/ShaderLibrary/Shadow/Receiver/HoShadowCastShaderContract.hlsl"
       ],
-      "notes": "Copies differ only in physical newline encoding; logical source matches the pipeline contract.",
+      "notes": "Pipeline ABI distributed from one HoShader ShaderLibrary~/Shadow/Receiver authority to three independently installable package mirrors. Registered executable entries validate byte equality; origin remains attribution, not a cross-package runtime include.",
       "automaticSync": false
     },
     {
       "id": "pipeline.shadow.HoShadowCastSampling",
-      "status": "inventory-only",
+      "status": "family-owned-library",
       "owner": "Ho pipeline",
       "originRepository": "../lilToon-URP-Extensions",
-      "origin": "Runtime/ShadowCast/Shaders/HoShadowCastSampling.hlsl",
+      "origin": "ShaderLibrary/Shadow/Receiver/HoShadowCastSampling.hlsl",
       "currentCopies": [
-        "Cloth_URP/Runtime/Shaders/HoShadowReceiver/HoShadowCastSampling.hlsl",
-        "Skin_URP/Runtime/Shaders/HoShadowReceiver/HoShadowCastSampling.hlsl",
-        "Environment_URP/Runtime/Shaders/HoShadowReceiver/HoShadowCastSampling.hlsl"
+        "Cloth_URP/ShaderLibrary/Shadow/Receiver/HoShadowCastSampling.hlsl",
+        "Skin_URP/ShaderLibrary/Shadow/Receiver/HoShadowCastSampling.hlsl",
+        "Environment_URP/ShaderLibrary/Shadow/Receiver/HoShadowCastSampling.hlsl"
       ],
-      "notes": "Receiver policy is family-owned: Cloth uses raw 0/0 floors; Skin Native retains 0.35/0.15 but active ThreeBand uses 0/0; Environment Native retains receiver floor 0.15 and active ThreeBand uses raw 0. Override guards preserve these adapters; do not byte-sync variants.",
+      "notes": "Actual library files under ShaderLibrary/Shadow/Receiver retain family policies: Cloth raw 0/0; Skin Native 0.35/0.15, active ThreeBand raw 0/0; Environment Native receiver floor 0.15, active ThreeBand raw 0. Caller macros and local override guards are preserved. Do not byte-sync variants.",
       "automaticSync": false
     },
     {
       "id": "pipeline.shadow.HoRTShadowSampling",
-      "status": "inventory-only",
+      "status": "canonical-mirror",
       "owner": "Ho pipeline",
       "originRepository": "../lilToon-URP-Extensions",
-      "origin": "Runtime/RTShadow/Shaders/HoRTShadowSampling.hlsl",
+      "origin": "ShaderLibrary/Shadow/Receiver/HoRTShadowSampling.hlsl",
       "currentCopies": [
-        "Cloth_URP/Runtime/Shaders/HoShadowReceiver/HoRTShadowSampling.hlsl",
-        "Skin_URP/Runtime/Shaders/HoShadowReceiver/HoRTShadowSampling.hlsl",
-        "Environment_URP/Runtime/Shaders/HoShadowReceiver/HoRTShadowSampling.hlsl"
+        "Cloth_URP/ShaderLibrary/Shadow/Receiver/HoRTShadowSampling.hlsl",
+        "Skin_URP/ShaderLibrary/Shadow/Receiver/HoRTShadowSampling.hlsl",
+        "Environment_URP/ShaderLibrary/Shadow/Receiver/HoRTShadowSampling.hlsl"
       ],
-      "notes": "Copies differ only in physical newline encoding; logical source matches the pipeline contract.",
+      "notes": "Pipeline ABI distributed from one HoShader ShaderLibrary~/Shadow/Receiver authority to three independently installable package mirrors. Registered executable entries validate byte equality; origin remains attribution, not a cross-package runtime include.",
       "automaticSync": false
     },
     {
       "id": "pipeline.shadow.HoRendererIdentity",
-      "status": "inventory-only",
+      "status": "canonical-mirror",
       "owner": "Ho pipeline",
       "originRepository": "../lilToon-URP-Extensions",
-      "origin": "Runtime/ObjectBuffer/Shaders/HoRendererIdentity.hlsl",
+      "origin": "ShaderLibrary/Shadow/Receiver/HoRendererIdentity.hlsl",
       "currentCopies": [
-        "Cloth_URP/Runtime/Shaders/HoShadowReceiver/HoRendererIdentity.hlsl",
-        "Skin_URP/Runtime/Shaders/HoShadowReceiver/HoRendererIdentity.hlsl",
-        "Environment_URP/Runtime/Shaders/HoShadowReceiver/HoRendererIdentity.hlsl"
+        "Cloth_URP/ShaderLibrary/Shadow/Receiver/HoRendererIdentity.hlsl",
+        "Skin_URP/ShaderLibrary/Shadow/Receiver/HoRendererIdentity.hlsl",
+        "Environment_URP/ShaderLibrary/Shadow/Receiver/HoRendererIdentity.hlsl"
       ],
-      "notes": "Copies differ only in physical newline encoding; logical source matches the pipeline contract.",
+      "notes": "Pipeline ABI distributed from one HoShader ShaderLibrary~/Shadow/Receiver authority to three independently installable package mirrors. Registered executable entries validate byte equality; origin remains attribution, not a cross-package runtime include.",
       "automaticSync": false
     },
     {
       "id": "pipeline.shadow.HoCharacterShadowSampling",
-      "status": "inventory-only",
+      "status": "family-owned-library",
       "owner": "Ho pipeline",
       "originRepository": "../lilToon-URP-Extensions",
-      "origin": "Runtime/CharacterShadow/Shaders/HoCharacterShadowSampling.hlsl",
+      "origin": "ShaderLibrary/Shadow/Receiver/HoCharacterShadowSampling.hlsl",
       "currentCopies": [
-        "Cloth_URP/Runtime/Shaders/HoShadowReceiver/HoCharacterShadowSampling.hlsl",
-        "Skin_URP/Runtime/Shaders/HoShadowReceiver/HoCharacterShadowSampling.hlsl",
-        "Environment_URP/Runtime/Shaders/HoShadowReceiver/HoCharacterShadowSampling.hlsl"
+        "Cloth_URP/ShaderLibrary/Shadow/Receiver/HoCharacterShadowSampling.hlsl",
+        "Skin_URP/ShaderLibrary/Shadow/Receiver/HoCharacterShadowSampling.hlsl",
+        "Environment_URP/ShaderLibrary/Shadow/Receiver/HoCharacterShadowSampling.hlsl"
       ],
-      "notes": "Skin unrolls 4x4 PCF loops; Cloth and Environment use rolled loops to bound FXC compilation cost.",
+      "notes": "Actual library files under the same ShaderLibrary/Shadow/Receiver path. Skin retains unrolled 4x4 PCF; Cloth and Environment retain rolled loops. Dependencies use local sibling library headers; do not byte-sync different compile policies.",
       "automaticSync": false
     },
     {
       "id": "pipeline.rtgi",
-      "status": "pipeline-owned",
+      "status": "pipeline-owned-library",
       "owner": "Ho pipeline",
       "originRepository": "../lilToon-URP-Extensions",
       "origins": [
-        "Runtime/RTGI/Shaders/HoRTGIApplicationBridge.hlsl",
-        "Runtime/RTGI/Shaders/HoRTGISecondarySurface.hlsl",
-        "Runtime/RTGI/Shaders/HoRTGISecondaryData.hlsl",
-        "Runtime/RTGI/Shaders/HoRTGISecondaryMaterial.hlsl",
+        "ShaderLibrary/RTGI/HoRTGIApplicationBridge.hlsl",
+        "ShaderLibrary/RTGI/HoRTGIGrid.hlsl",
+        "ShaderLibrary/RTGI/HoRTGINativeSceneQuery.hlsl",
+        "ShaderLibrary/RTGI/HoRTGINrdSignal.hlsl",
+        "ShaderLibrary/RTGI/HoRTGIResampling.hlsl",
+        "ShaderLibrary/RTGI/HoRTGISecondaryData.hlsl",
+        "ShaderLibrary/RTGI/HoRTGISecondaryInputs.hlsl",
+        "ShaderLibrary/RTGI/HoRTGISecondaryMaterial.hlsl",
+        "ShaderLibrary/RTGI/HoRTGISecondaryNormals.hlsl",
+        "ShaderLibrary/RTGI/HoRTGISecondarySurface.hlsl",
+        "ShaderLibrary/RTGI/HoRTGISecondaryTension.hlsl",
+        "ShaderLibrary/RTGI/HoRTGIShadingCommon.hlsl",
         "Runtime/RT/HoRTMaterialFamilies.cs"
       ],
-      "futureLibraryArea": "ShaderLibrary/RTGI",
-      "notes": "Solver, ray scene query and material classification remain pipeline-owned; no mirror into raster material packages. Current pipeline WIP is untouched.",
-      "automaticSync": false
+      "notes": "Twelve HLSL implementations actually moved into the pipeline local library with stable asset identities; Runtime/RTGI/Shaders retains shader/compute entries and host scheduling. Ray scene queries, resampling, solver and material classification remain pipeline-owned; no solver copies in raster material UPMs. Shared library layout does not imply uniform byte synchronization.",
+      "automaticSync": false,
+      "currentLibraryArea": "ShaderLibrary/RTGI"
     },
     {
       "id": "pipeline.ho-pass-wire-abi",
-      "status": "inventory-only",
-      "owner": "Ho pipeline producer",
+      "status": "canonical-library-with-read-only-external-mirror",
+      "owner": "HoShader pure encoding authority; Ho pipeline wire ABI",
       "originRepository": "../lilToon-URP-Extensions",
       "origins": [
         "Runtime/SurfaceBuffer/Shaders/HoSurfaceBufferCommon.hlsl",
         "Runtime/ObjectBuffer/Shaders/HoObjectBufferPalette.hlsl",
         "Runtime/ObjectBuffer/Shaders/HoRendererIdentity.hlsl"
       ],
-      "futureLibraryArea": "ShaderLibrary/HoPass/Encoding",
-      "notes": "Octa normals and 16-bit owner encoding are wire contracts. Extract only after ABI review; keep material-specific UV/alpha/normal/PBR evaluation in family adapters.",
-      "automaticSync": false
+      "notes": "Pure owner16, MSAA sample, byte/semantic, surface oct and geometry RGB encoders are extracted and consumed. Material inputs, resource tables, coverage and MRT layouts remain adapters. Pipeline local mirror is checked without granting sync.py any outside-repository write path.",
+      "automaticSync": false,
+      "source": "ShaderLibrary~/HoPass/Encoding/HoBufferEncoding.hlsl",
+      "currentCopies": [
+        "Cloth_URP/ShaderLibrary/HoPass/Encoding/HoBufferEncoding.hlsl",
+        "Hair_URP/ShaderLibrary/HoPass/Encoding/HoBufferEncoding.hlsl",
+        "Skin_URP/ShaderLibrary/HoPass/Encoding/HoBufferEncoding.hlsl",
+        "Environment_URP/ShaderLibrary/HoPass/Encoding/HoBufferEncoding.hlsl",
+        "Effect_URP/ShaderLibrary/HoPass/Encoding/HoBufferEncoding.hlsl"
+      ],
+      "externalMirror": {
+        "repository": "../lilToon-URP-Extensions",
+        "package": "jp.lilxyzw.liltoon.urp.extensions",
+        "path": "ShaderLibrary/HoPass/Encoding/HoBufferEncoding.hlsl",
+        "guid": "7cbf6f34ec9b48cea0fddadfc4b651f2"
+      },
+      "readOnlyCheck": "python Tools~/ShaderLibrary/check_ho_pass_encoding.py",
+      "origin": "ShaderLibrary/HoPass/Encoding/HoBufferEncoding.hlsl",
+      "compatibilityEntry": "Runtime/SurfaceBuffer/Shaders/HoSurfaceBufferCommon.hlsl"
     },
     {
       "id": "material.ho-pass-adapters",

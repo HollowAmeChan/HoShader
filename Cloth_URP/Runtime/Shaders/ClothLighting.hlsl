@@ -8,8 +8,8 @@
 #define HO_SHADOW_CAST_CAPACITY_HIGH 1
 #define HO_SHADOW_CAST_MIN_ATTENUATION 0.0
 #define HO_SHADOW_CAST_MIN_RECEIVER_ATTENUATION 0.0
-#include "HoShadowReceiver/HoShadowCastSampling.hlsl"
-#include "HoShadowReceiver/HoCharacterShadowSampling.hlsl"
+#include "../../ShaderLibrary/Shadow/Receiver/HoShadowCastSampling.hlsl"
+#include "../../ShaderLibrary/Shadow/Receiver/HoCharacterShadowSampling.hlsl"
 
 TEXTURE2D_X(_HoAOTexture);
 float _HoAOAvailable;
