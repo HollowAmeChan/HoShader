@@ -257,7 +257,7 @@ struct FiberRay
 struct GemComponents
 {
     half3 fieldGlow;
-    half3 matCap;
+    half4 matCap;
     half3 dynamicFibers;
     half3 caustics;
     half3 fire;
@@ -702,11 +702,11 @@ GemSurface GemResolveSurface(GemVaryings input, half4 mainTex)
     return surface;
 }
 
-half3 CrystalMatCap(GemVaryings input, GemSurface surface)
+half4 CrystalMatCap(GemVaryings input, GemSurface surface)
 {
     if (_MatCapStrength <= 0.0h)
     {
-        return half3(0.0h, 0.0h, 0.0h);
+        return 0.0h;
     }
 
     half mask = GEM_SAMPLE_MASK_TEXTURE(
@@ -714,18 +714,18 @@ half3 CrystalMatCap(GemVaryings input, GemSurface surface)
         input.uv * _MatCapStrengthMask_ST.xy + _MatCapStrengthMask_ST.zw).r;
     if (mask <= 0.0h)
     {
-        return half3(0.0h, 0.0h, 0.0h);
+        return 0.0h;
     }
 
     float2 matcapUV = mul((float3x3)UNITY_MATRIX_V, normalize(surface.normalWS)).xy * 0.5 + 0.5;
     matcapUV = matcapUV * _MatCapTex_ST.xy + _MatCapTex_ST.zw;
     half3 matcap = tex2D(_MatCapTex, matcapUV).rgb * _MatCapColor.rgb;
-    return matcap * saturate(mask);
+    return half4(matcap, saturate(mask));
 }
 
-half3 CrystalApplyMatCapBlend(half3 color, half3 matcap)
+half3 CrystalApplyMatCapBlend(half3 color, half4 matcap)
 {
-    half strength = GemClamp(_MatCapStrength, 0.0h, 4.0h);
+    half strength = GemClamp(_MatCapStrength, 0.0h, 4.0h) * matcap.a;
     if (strength <= 0.0h)
     {
         return color;
@@ -734,11 +734,11 @@ half3 CrystalApplyMatCapBlend(half3 color, half3 matcap)
     half mode = floor(GemClamp(_MatCapBlendMode, 0.0h, 2.0h) + 0.5h);
     if (mode < 0.5h)
     {
-        return color + matcap * strength;
+        return color + matcap.rgb * strength;
     }
 
     half weight = saturate(strength);
-    half3 blendColor = saturate(matcap);
+    half3 blendColor = saturate(matcap.rgb);
 
     if (mode < 1.5h)
     {
@@ -1959,7 +1959,7 @@ GemComponents CrystalGemResolveComponents(GemVaryings input, GemSurface surface)
         components.fieldGlow = max(fieldGlow.field + fieldGlow.glow, half3(0.0h, 0.0h, 0.0h));
     #endif
     #if defined(_GEM_MATCAP)
-        components.matCap = max(CrystalMatCap(input, surface), half3(0.0h, 0.0h, 0.0h));
+        components.matCap = max(CrystalMatCap(input, surface), 0.0h);
     #endif
     #if defined(_GEM_INCLUSIONS)
         components.dynamicFibers = max(CrystalDynamicFibers(input, surface), half3(0.0h, 0.0h, 0.0h));

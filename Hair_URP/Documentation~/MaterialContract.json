@@ -291,7 +291,7 @@
     {
       "property": "_AOMap",
       "group": "ao",
-      "chinese": "烘焙 AO（R）",
+      "chinese": "烘焙 AO (R)",
       "english": "Baked AO (R)",
       "type": "2D",
       "default": "\"white\" {}",
@@ -300,7 +300,7 @@
     {
       "property": "_AODarkColor",
       "group": "ao",
-      "chinese": "AO 暗色",
+      "chinese": "AO 额外压暗颜色",
       "english": "AO Darkening Color",
       "type": "Color",
       "default": "(0.4, 0.4, 0.4, 1)",
@@ -372,7 +372,7 @@
     {
       "property": "_ShadowAOInfluence",
       "group": "shadow",
-      "chinese": "AO 影响阴影",
+      "chinese": "AO 阴影影响",
       "english": "AO Shadow Influence",
       "type": "Range(0, 1)",
       "default": "1",
@@ -691,6 +691,15 @@
       "english": "MatCap Map",
       "type": "2D",
       "default": "\"gray\" {}",
+      "derived": false
+    },
+    {
+      "property": "_MatCapMask",
+      "group": "matcap",
+      "chinese": "MatCap 遮罩（R）",
+      "english": "MatCap Mask (R)",
+      "type": "2D",
+      "default": "\"white\" {}",
       "derived": false
     },
     {
@@ -1341,7 +1350,9 @@
       "additionalLightStrength": "_AdditionalLightStrength",
       "additionalLightConsumer": "direct diffuse",
       "shadowReception": "_ReceiveShadowStrength",
-      "source": "Runtime/Shaders/HairLighting.hlsl"
+      "source": "Runtime/Shaders/HairLighting.hlsl",
+      "engineInputs": "Rendering Layers filter all lobes; main light uses position-aware shadow fade and probe occlusion; main/additional cookies follow URP",
+      "fog": "URP fragment fog on the final straight RGB before Forward alpha blend or OIT accumulation"
     },
     "environmentDiffuse": {
       "property": "_EnvironmentStrength",
@@ -1404,9 +1415,16 @@
       "strength": "_MatCapStrength",
       "strengthDefault": 0,
       "coordinate": "view-space normal XY mapped to 0–1",
-      "effectiveStrength": "texture alpha multiplied by tint alpha and strength",
+      "effectiveStrength": "MatCap texture alpha * tint alpha * strength * mask R",
       "source": "Runtime/Shaders/HairEffects.hlsl",
-      "enabled": "_UseMatCap"
+      "enabled": "_UseMatCap",
+      "mask": {
+        "property": "_MatCapMask",
+        "channel": "linear R",
+        "uv": "raw UV0 with independent ST",
+        "default": "white",
+        "scope": "weights the blend contribution in Add and Multiply; black preserves input lighting"
+      }
     },
     "rim": {
       "color": "_RimColor",
@@ -1488,7 +1506,7 @@
         "migration": "Legacy alpha-squared visible blend and legacy transparent depth state are explicit native-model differences. Bake the complete legacy shell alpha to R and set target OutlineColor.a=1."
       },
       "enabled": "_OutlineEnabled",
-      "runtimeToggle": "material and MaterialPropertyBlock toggle gates visible and Ho outline without changing authored width or baking pass state"
+      "runtimeToggle": "Visible and Ho outline are gated in HLSL by _OutlineEnabled; editor keeps passes available for runtime/MPB and width animation"
     },
     "hoIntegration": {
       "semanticWeight": "_HoSemanticWeight",

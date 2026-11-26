@@ -29,7 +29,7 @@ half3 ApplyHairAO(half3 color, float visibility)
     return lerp(color,color * _AODarkColor.rgb,saturate((1.0 - visibility) * _AODarkStrength));
 }
 
-half3 ApplyHairMatCap(half3 color, half3 normalWS)
+half3 ApplyHairMatCap(half3 color, half3 normalWS, float2 rawUV)
 {
     [branch] if (_UseMatCap < 0.5h || _MatCapStrength <= 0.0h)
         return color;
@@ -37,7 +37,7 @@ half3 ApplyHairMatCap(half3 color, half3 normalWS)
     float2 uv = TransformWorldToViewDir(normalWS).xy * 0.5 + 0.5;
     half4 sampleValue = SAMPLE_TEXTURE2D(_MatCapMap, sampler_LinearClamp, uv);
     half3 matCap = sampleValue.rgb * _MatCapColor.rgb;
-    half strength = sampleValue.a * _MatCapColor.a * _MatCapStrength;
+    half strength = sampleValue.a * _MatCapColor.a * _MatCapStrength * saturate(SAMPLE_TEXTURE2D(_MatCapMask, sampler_MatCapMask, TRANSFORM_TEX(rawUV, _MatCapMask)).r);
     if (_MatCapBlend > 0.5h)
         return lerp(color, color * matCap, saturate(strength));
     return color + matCap * strength;

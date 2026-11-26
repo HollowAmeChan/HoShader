@@ -204,7 +204,7 @@ float3 ClothShade(ClothVaryings input,ClothSurface surface,InputData inputData,f
     {
         float2 uv = TransformWorldToViewDir(surface.normalWS,true).xy*0.5+0.5;
         float4 matcap = SAMPLE_TEXTURE2D(_MatCapMap,sampler_LinearClamp,uv) * _MatCapColor;
-        float weight = matcap.a * _MatCapStrength;
+        float weight = matcap.a * _MatCapStrength * saturate(SAMPLE_TEXTURE2D(_MatCapMask, sampler_MatCapMask, TRANSFORM_TEX(input.uv, _MatCapMask)).r);
         color = _MatCapBlend < 0.5 ? color+matcap.rgb*weight : color*lerp(1.0,matcap.rgb,saturate(weight));
     }
     [branch] if (_UseRim > 0.5 && _RimStrength > 0.0)

@@ -238,7 +238,7 @@
     {
       "property": "_AOMap",
       "group": "ao",
-      "chinese": "烘焙 AO（RGB）",
+      "chinese": "烘焙 AO (RGB)",
       "english": "Baked AO (RGB)",
       "type": "2D",
       "default": "\"white\" {}",
@@ -247,7 +247,7 @@
     {
       "property": "_AOStrength",
       "group": "ao",
-      "chinese": "烘焙 AO 强度",
+      "chinese": "烘焙 AO 输入强度",
       "english": "Baked AO Strength",
       "type": "Range(0,1)",
       "default": "1",
@@ -256,7 +256,7 @@
     {
       "property": "_RealtimeAOStrength",
       "group": "ao",
-      "chinese": "实时 AO 强度",
+      "chinese": "实时 AO 输入强度",
       "english": "Realtime AO Strength",
       "type": "Range(0,1)",
       "default": "1",
@@ -274,7 +274,7 @@
     {
       "property": "_UseAODarkening",
       "group": "ao",
-      "chinese": "AO 暗化",
+      "chinese": "AO 额外压暗",
       "english": "AO Darkening",
       "type": "Float",
       "default": "0",
@@ -283,7 +283,7 @@
     {
       "property": "_AODarkColor",
       "group": "ao",
-      "chinese": "AO 暗色",
+      "chinese": "AO 额外压暗颜色",
       "english": "AO Dark Color",
       "type": "Color",
       "default": "(0.3,0.3,0.3,1)",
@@ -292,7 +292,7 @@
     {
       "property": "_AODarkStrength",
       "group": "ao",
-      "chinese": "AO 暗化强度",
+      "chinese": "AO 额外压暗强度",
       "english": "AO Darkening Strength",
       "type": "Range(0,1)",
       "default": "1",
@@ -454,7 +454,7 @@
     {
       "property": "_ShadowAOInfluence",
       "group": "shadow",
-      "chinese": "AO 影响阴影",
+      "chinese": "AO 阴影影响",
       "english": "AO Shadow Influence",
       "type": "Range(0, 1)",
       "default": "1",
@@ -764,6 +764,15 @@
       "english": "MatCap Map",
       "type": "2D",
       "default": "\"gray\" {}",
+      "derived": false
+    },
+    {
+      "property": "_MatCapMask",
+      "group": "matcap",
+      "chinese": "MatCap 遮罩（R）",
+      "english": "MatCap Mask (R)",
+      "type": "2D",
+      "default": "\"white\" {}",
       "derived": false
     },
     {
@@ -1568,7 +1577,8 @@
         "visibleDepthWrite": "Off for Transparent, On otherwise; derived from surface mode",
         "hoFrontCoverage": "TransparentHoCoverage opt-in; same clipping and geometry; publishes validity=1, not optical alpha",
         "migration": "Legacy alpha-squared visible blend and legacy transparent depth state are explicit native-model differences. Bake the complete legacy shell alpha to R and set target OutlineColor.a=1."
-      }
+      },
+      "runtimeToggle": "Visible and Ho outline are gated in HLSL by _OutlineEnabled; editor keeps passes available for runtime/MPB and width animation"
     },
     "stencil": {
       "surfacePrefix": "_Stencil",
@@ -1588,6 +1598,13 @@
         "Meta"
       ],
       "scope": "All camera base passes use surface state; visible Outline and Ho outline use independent outline state"
+    },
+    "matCapMask": {
+      "property": "_MatCapMask",
+      "channel": "linear R",
+      "uv": "raw UV0 with independent ST",
+      "default": "white",
+      "scope": "weights Add and Multiply contributions"
     }
   },
   "passes": [

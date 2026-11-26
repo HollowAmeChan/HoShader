@@ -113,6 +113,7 @@ EnvironmentOutlineBufferOutput EnvironmentOutlineBufferFragment(EnvironmentOutli
 {
     UNITY_SETUP_INSTANCE_ID(input);
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+    clip(_OutlineEnabled - 0.5h);
     clip(0.5h - _Surface);
     half opacity = SampleEnvironmentOutlineOpacity(input);
     clip(opacity - 1e-5h);
@@ -128,6 +129,7 @@ half4 EnvironmentOutlineFragment(EnvironmentOutlineVaryings input) : SV_Target
 {
     UNITY_SETUP_INSTANCE_ID(input);
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+    clip(_OutlineEnabled - 0.5h);
     half opacity = SampleEnvironmentOutlineOpacity(input);
     half fog = InitializeInputDataFog(float4(input.positionWS, 1.0), input.fogFactor);
     return half4(MixFog(_OutlineColor.rgb, fog), opacity);

@@ -15,3 +15,11 @@ External providers own their curve schema and bake. They register IShadowRampSou
 `LocalizationChecks.cs` verifies fork 1.41.3 presentation in a disposable Unity host with local Cloth and Effect URP packages. Copy it to `Assets/Editor` and run `LocalizationChecks.Run`; set `HO_LOCALIZATION_REPORT` to a fresh external JSON path. It checks the default Chinese preference, both-language catalogs (including English overrides for Chinese ShaderLab source), immutable cached menu/enum contents, native rendering enum identifiers, nested shader scopes, real mixed-material Inspector drawing, actual toolbar clicks, `GUI.changed` / dirty / property / keyword / foldout preservation, and bilingual metadata search. It restores the original language preference and creates no production asset or persistent menu command.
 
 `ShadowRampEditabilityChecks.cs` and `ShadowRampEditabilityFixture.shader` exercise the actual read-only Edit button: cancel, explicit editable-copy creation, immediate editor opening, change-event rebaking, Save/Undo/Redo, original source/preset preservation, and conservative handle reduction at both texel sampling conventions. Copy the script to a disposable host `Assets/Editor` and shader to `Assets/ShadowRampEditabilityFixture.shader`; set `HO_SHADOW_RAMP_EDITABILITY_REPORT` to a fresh external JSON file and run `ShadowRampEditabilityChecks.Run`.
+
+## Clipboard state regression
+
+Copy `ClipboardStateChecks.cs` and `ClipboardStateProbe.shader` to `Assets/Editor` in a disposable `D:/Temp/` host that installs Cloth, Hair, Skin and this LWGUI fork. Set `HO_LWGUI_CLIPBOARD_REPORT` to a fresh absolute JSON path outside Assets and run `ClipboardStateChecks.Run` through Unity CLI.
+
+The fixture covers component transfer across different Shader layouts, compatible single-row transfer, exact integer storage, texture dimensions, texture ST copying/reset/modified detection, values-only paste, multi-material derived map flags, Undo/Redo, and new versus legacy preset ST. It creates no asset or scene files.
+
+Unity 6000.3.15f1 integration run passed 42 assertions; report: `D:/Temp/ho-review-fixes-20261126/clipboard-v1.json`.

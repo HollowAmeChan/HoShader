@@ -34,7 +34,7 @@ half3 ShadeHair(HairSurfaceVaryings input, half3 baseSample, half faceSign)
     shadowCoord = TransformWorldToShadowCoord(input.positionWS);
 #endif
 
-    Light mainLight = GetMainLight(shadowCoord);
+    Light mainLight = GetMainLight(shadowCoord, input.positionWS, unity_ProbesOcclusion);
     half3 baseColor = baseSample * _BaseColor.rgb;
     half3 ambient = 0;
     [branch] if (_UseEnvironmentLighting > 0.5h && _EnvironmentStrength > 0.0h)
@@ -49,14 +49,14 @@ half3 ShadeHair(HairSurfaceVaryings input, half3 baseSample, half faceSign)
         highlights = EvaluateHairHighlights(surface, SampleHairPbr(input.uv), mainLight, viewDirection);
     half3 otherLighting = additional + baseColor * ambient + highlights;
     half3 color = ApplyHairAO(mainDiffuse + otherLighting,aoVisibility);
-    color = ApplyHairMatCap(color, surface.normalWS);
+    color = ApplyHairMatCap(color, surface.normalWS, input.uv);
     color += EvaluateHairRim(surface.meshNormalWS, viewDirection, mainLight.direction);
 #if defined(_HO_HAIR_RIM_AVAILABLE)
     [branch] if (_UseLightRim > 0.5h && _HoRimStrength > 0.0h)
         color += EvaluateHairHoRim(input.positionWS, surface.meshNormalWS, viewDirection,
                                   unity_RendererUserValue & 0xFFFFu) * _HoRimStrength;
 #endif
-    return ApplyHairCardLine(color, input.uv);
+    return MixFog(ApplyHairCardLine(color, input.uv), InitializeInputDataFog(float4(input.positionWS, 1.0), 0.0));
 }
 
 half4 HairForwardFragment(HairSurfaceVaryings input, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : SV_Target

@@ -61,6 +61,7 @@ struct SkinOutlineVaryings
     float2 uv : TEXCOORD0;
     float3 normalWS : TEXCOORD1;
     float eyeDepth : TEXCOORD2;
+    float3 fogPositionWS : TEXCOORD6;
     nointerpolation uint owner : TEXCOORD3;
     float outlineWidth : TEXCOORD5;
 #if defined(_HO_GD_TENSION)
@@ -179,6 +180,7 @@ SkinOutlineVaryings SkinOutlineVertex(SkinOutlineAttributes input)
     output.uv = input.uv;
     output.normalWS = TransformObjectToWorldNormal(input.normalOS, false);
     output.eyeDepth = -positionVS.z;
+    output.fogPositionWS = mul(UNITY_MATRIX_I_V, float4(positionVS, 1.0)).xyz;
     output.owner = unity_RendererUserValue & 0xFFFFu;
 #if defined(_HO_GD_TENSION)
     if (_OutlineBaseColorWeight > 0.0)
@@ -208,6 +210,7 @@ SkinOutlineVaryings SkinOutlineVertex(SkinOutlineAttributes input)
         positionCS = mul(UNITY_MATRIX_P, float4(positionVS, 1.0));
         output.positionCS = positionCS;
         output.eyeDepth = -positionVS.z;
+        output.fogPositionWS = mul(UNITY_MATRIX_I_V, float4(positionVS, 1.0)).xyz;
         if (positionCS.w <= 1e-5 || output.eyeDepth < _ProjectionParams.y)
             return output;
     }
@@ -229,12 +232,14 @@ SkinOutlineVaryings SkinOutlineVertex(SkinOutlineAttributes input)
     positionCS.xy = positionNDC * positionCS.w;
     output.positionCS = positionCS;
     output.eyeDepth = -positionVS.z;
+    output.fogPositionWS = mul(UNITY_MATRIX_I_V, float4(positionVS, 1.0)).xyz;
     return output;
 }
 
 half4 SkinOutlineFragment(SkinOutlineVaryings input) : SV_Target
 {
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+    clip(_OutlineEnabled - 0.5h);
     if (_OutlineWidthMode > 1.5 && _OutlineDeleteMesh > 0.5) clip(abs(input.outlineWidth) - 1e-6);
     SkinClipCoverage(input.uv);
     half3 tint = 1.0h;
@@ -248,7 +253,7 @@ half4 SkinOutlineFragment(SkinOutlineVaryings input) : SV_Target
         tint = lerp(tint, albedo, saturate(_OutlineBaseColorWeight));
     }
     half3 colorMap = SAMPLE_TEXTURE2D(_OutlineColorMap, sampler_OutlineColorMap, TRANSFORM_TEX(input.uv, _OutlineColorMap)).rgb;
-    return half4(_OutlineColor.rgb * colorMap * tint, 1.0h);
+    return half4(MixFog(_OutlineColor.rgb * colorMap * tint, InitializeInputDataFog(float4(input.fogPositionWS, 1.0), 0.0)), 1.0h);
 }
 
 struct SkinOutlineGeometryOutput
@@ -260,6 +265,7 @@ struct SkinOutlineGeometryOutput
 SkinOutlineGeometryOutput SkinOutlineGeometryFragment(SkinOutlineVaryings input)
 {
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+    clip(_OutlineEnabled - 0.5h);
     if (_OutlineWidthMode > 1.5 && _OutlineDeleteMesh > 0.5) clip(abs(input.outlineWidth) - 1e-6);
     SkinClipCoverage(input.uv);
     float2 owner = HoSurfaceOwnerEncode(input.owner);

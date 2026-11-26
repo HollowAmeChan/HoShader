@@ -7,7 +7,10 @@
 TEXTURE2D(_BaseMap);
 SAMPLER(sampler_BaseMap);
 
+TEXTURE2D(_MatCapMask); SAMPLER(sampler_MatCapMask);
+
 CBUFFER_START(UnityPerMaterial)
+    float4 _MatCapMask_ST;
     float4 _BaseMap_ST;
     float4 _BumpMap_ST;
     float4 _HairFlowMap_ST;

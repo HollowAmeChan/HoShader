@@ -80,6 +80,7 @@ Shader "Ho/Hair/URP/Hair"
         [Sub(GMatCap)] _MatCapStrength ("MatCap Strength", Range(0, 2)) = 0
         [Tex(GMatCap, _MatCapColor)] [NoScaleOffset] _MatCapMap ("MatCap", 2D) = "gray" {}
         [Hidden] [Sub(GMatCap)] [HDR] _MatCapColor ("MatCap Color", Color) = (1, 1, 1, 1)
+        [Sub(GMatCap)] _MatCapMask ("MatCap Mask (R)", 2D) = "white" {}
         [SubEnum(GMatCap, Add,0,Multiply,1)] _MatCapBlend ("MatCap Blend", Float) = 0
         [Main(GRim, _, off, on)] _UseRim ("Rim", Float) = 1
         [Sub(GRim)] _RimStrength ("Rim Strength", Range(0, 2)) = 0
@@ -169,6 +170,11 @@ Shader "Ho/Hair/URP/Hair"
             #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
             #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
+            #pragma multi_compile _ _LIGHT_LAYERS
+            #pragma multi_compile_fragment _ _LIGHT_COOKIES
+            #pragma multi_compile _ LIGHTMAP_SHADOW_MIXING
+            #pragma multi_compile _ SHADOWS_SHADOWMASK
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
             #pragma multi_compile_fragment _ _HO_HAIR_RIM_AVAILABLE
             #pragma multi_compile_instancing
             #pragma instancing_options renderinglayer
@@ -204,6 +210,11 @@ Shader "Ho/Hair/URP/Hair"
             #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
             #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
+            #pragma multi_compile _ _LIGHT_LAYERS
+            #pragma multi_compile_fragment _ _LIGHT_COOKIES
+            #pragma multi_compile _ LIGHTMAP_SHADOW_MIXING
+            #pragma multi_compile _ SHADOWS_SHADOWMASK
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
             #pragma multi_compile_fragment _ _HO_HAIR_RIM_AVAILABLE
             #pragma multi_compile_instancing
             #pragma instancing_options renderinglayer
@@ -237,6 +248,7 @@ Shader "Ho/Hair/URP/Hair"
             #pragma target 4.5 _HO_GD_OUTLINE
             #pragma vertex HairOutlineVertex
             #pragma fragment HairOutlineFragment
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
             #pragma shader_feature_local_fragment _ALPHATEST_ON
             #pragma multi_compile_instancing
             #pragma instancing_options renderinglayer

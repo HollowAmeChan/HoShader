@@ -18,3 +18,14 @@ The retired imported-weight response and its marker/persistence fixtures were re
 ## Static and distribution checks
 
 Release CI runs `check_material_contracts.py`, `check_localization.py`, `check_three_band_contracts.py` and `Tools~/ShaderLibrary/sync.py --check`, plus their regression tests. Uniform names, original defaults, portable math, local include paths and mirror bytes are checked together. Material packages remain independently installable.
+
+## Rendering integration regressions
+
+- `HairLightingIntegrationChecks.Run`: set `HO_HAIR_LIGHTING_REPORT`. Real camera positive/negative controls for Hair main diffuse/specular/additional rendering layers, main/spot cookies, fog, and Cloth/Hair MatCap Add/Multiply masks including independent ST and white fallback.
+- `OutlineRuntimeChecks.Run`: set `HO_OUTLINE_RUNTIME_REPORT`. Four families retain callable visible/Ho outline passes after disabled-state synchronization; material/MPB enable, zero width and disabled controls compare actual sphere pixels and both Ho MRT attachments. Includes visible fog checks.
+
+- `MaterialComponentSwitchChecks.Run`: copy `LegacyEmissionNoFlag.shader` with the script and set `HO_MATERIAL_COMPONENT_REPORT`. Camera controls cover Skin/Eye/Environment ambient switches, Skin/Eye/Commercial direct highlights and Environment emission, retained F0/strength/keywords, Meta/Ho Surface compilation, and actual RTGI adapter emission including legacy sources without the new flag.
+
+- `MaterialComponentSwitchChecks.Run`: set `HO_MATERIAL_COMPONENT_REPORT` and copy `LegacyEmissionNoFlag.shader` alongside the fixture. Default-on environment/direct-specular/emission switches preserve strengths, F0 and existing keyword policy; camera pixels compare OFF against zero-strength references. The actual RTGI secondary adapter retains missing-flag compatibility.
+
+Unity 6000.3.15f1 / D3D12 verification for the review fixes: Hair lighting and masks 86 assertions, outline runtime/MPB and fog 205, material component switches/RTGI adapter 113. New component flags are uniforms; engine cookies, light layers and shadow mixing use URP variants.

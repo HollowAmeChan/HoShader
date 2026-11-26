@@ -146,7 +146,7 @@
     },
     {
       "source": "AO Darkening",
-      "translation": "AO 压暗"
+      "translation": "AO 额外压暗"
     },
     {
       "source": "Baked AO (R)",
@@ -154,7 +154,7 @@
     },
     {
       "source": "AO Color",
-      "translation": "AO 颜色"
+      "translation": "AO 额外压暗颜色"
     },
     {
       "source": "Lighting",
@@ -482,7 +482,7 @@
     },
     {
       "source": "AO Shadow Influence",
-      "translation": "AO 影响阴影"
+      "translation": "AO 阴影影响"
     },
     {
       "source": "Shadow Strength Mask (R)",
@@ -591,6 +591,10 @@
     {
       "source": "Ho Rim Strength",
       "translation": "Ho 边缘光强度"
+    },
+    {
+      "source": "MatCap Mask (R)",
+      "translation": "MatCap 遮罩（R）"
     }
   ]
 }

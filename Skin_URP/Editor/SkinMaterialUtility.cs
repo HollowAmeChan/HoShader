@@ -64,15 +64,13 @@ namespace HoShader.SkinStylizedURP.Editor
 
             if (material.HasProperty("_OutlineEnabled"))
             {
-                bool outline = Enabled(material, "_OutlineEnabled");
                 int unit = Mathf.RoundToInt(material.GetFloat("_OutlineWidthMode"));
                 bool objectWidth = unit == 2;
-                bool biasOnly = objectWidth && !Enabled(material, "_OutlineDeleteMesh") && material.GetFloat("_OutlineZBias") != 0f;
-                outline &= material.GetFloat(unit == 1 ? "_OutlineWidthMeters" : "_OutlineWidth") > 0f || biasOnly;
                 bool geometryData = objectWidth ? material.GetFloat("_OutlineVertexR2Width") > 2.5f : material.GetFloat("_OutlineNormalSource") > 1.5f;
-                SetLocalKeyword(material, "_HO_GD_OUTLINE", outline && geometryData);
-                SetPass(material, "SRPDefaultUnlit", outline);
-                SetPass(material, "HoGeometryBufferOutlineNormalDepth", outline);
+                SetLocalKeyword(material, "_HO_GD_OUTLINE", geometryData);
+                // Width and enable can be animated or overridden through an MPB.
+                SetPass(material, "SRPDefaultUnlit", true);
+                SetPass(material, "HoGeometryBufferOutlineNormalDepth", true);
             }
 
             if (material.HasProperty(TensionMapsProperty))

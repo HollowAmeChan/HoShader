@@ -16,7 +16,6 @@ namespace HoShader.EnvironmentURP.Editor
             bool transparent = IsEnabled(material, "_Surface");
             bool clipped = IsEnabled(material, "_AlphaClip");
             bool premultiplied = transparent && IsEnabled(material, "_Blend");
-            bool outlined = IsEnabled(material, "_OutlineEnabled");
             SetKeyword(material, "_SURFACE_TYPE_TRANSPARENT", transparent);
             SetKeyword(material, "_ALPHATEST_ON", clipped);
             SetKeyword(material, "_ALPHAPREMULTIPLY_ON", premultiplied);
@@ -57,9 +56,11 @@ namespace HoShader.EnvironmentURP.Editor
             }
 
             SetPass(material, "ShadowCaster", IsEnabled(material, "_CastShadows"));
+            SetPass(material, "MotionVectors", !transparent);
             SetPass(material, "HoGeometryBuffer", !transparent || IsEnabled(material, "_TransparentHoCoverage"));
-            SetPass(material, "SRPDefaultUnlit", outlined);
-            SetPass(material, "HoGeometryBufferOutlineNormalDepth", outlined && !transparent);
+            // HLSL owns outline toggles, including runtime/MPB changes.
+            SetPass(material, "SRPDefaultUnlit", true);
+            SetPass(material, "HoGeometryBufferOutlineNormalDepth", !transparent);
         }
 
         // Original Inspector surface-change defaults. Explicit utility callers retain authored depth/caster values.

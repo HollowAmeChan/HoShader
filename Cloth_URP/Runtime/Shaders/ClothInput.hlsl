@@ -7,7 +7,10 @@
 #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Packing.hlsl"
 #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
 
+TEXTURE2D(_MatCapMask); SAMPLER(sampler_MatCapMask);
+
 CBUFFER_START(UnityPerMaterial)
+    float4 _MatCapMask_ST;
     float _SurfaceMode;
     float4 _BaseMap_ST;
     float4 _BaseColor;

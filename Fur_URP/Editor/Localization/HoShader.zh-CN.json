@@ -241,7 +241,7 @@
     },
     {
       "source": "AO Shadow Influence",
-      "translation": "AO 影响阴影"
+      "translation": "AO 阴影影响"
     },
     {
       "source": "Shadow Strength Mask (R)",
@@ -353,11 +353,11 @@
     },
     {
       "source": "Baked AO Strength",
-      "translation": "烘焙 AO 强度"
+      "translation": "烘焙 AO 输入强度"
     },
     {
       "source": "AO Darkening Strength",
-      "translation": "AO 压暗强度"
+      "translation": "AO 额外压暗强度"
     },
     {
       "source": "Shadow Mode",

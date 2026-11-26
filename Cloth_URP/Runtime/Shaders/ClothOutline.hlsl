@@ -51,6 +51,7 @@ struct ClothOutlineVaryings
     float2 uv : TEXCOORD0;
     float3 normalWS : TEXCOORD1;
     float eyeDepth : TEXCOORD2;
+    float3 fogPositionWS : TEXCOORD6;
     nointerpolation uint owner : TEXCOORD3;
     float outlineWidth : TEXCOORD4;
     UNITY_VERTEX_OUTPUT_STEREO
@@ -137,6 +138,7 @@ ClothOutlineVaryings ClothOutlineVertex(ClothOutlineAttributes input)
     output.uv = input.uv;
     output.normalWS = TransformObjectToWorldNormal(input.normalOS, false);
     output.eyeDepth = -positionVS.z;
+    output.fogPositionWS = mul(UNITY_MATRIX_I_V, float4(positionVS, 1.0)).xyz;
     output.owner = unity_RendererUserValue & 0xFFFFu;
 
     // Keep raster clipping intact for vertices nearer than the near plane.
@@ -173,6 +175,7 @@ ClothOutlineVaryings ClothOutlineVertex(ClothOutlineAttributes input)
         positionVS.z = min(positionVS.z - depthBias, -_ProjectionParams.y);
         positionCS = mul(UNITY_MATRIX_P, float4(positionVS, 1.0));
         output.eyeDepth = -positionVS.z;
+        output.fogPositionWS = mul(UNITY_MATRIX_I_V, float4(positionVS, 1.0)).xyz;
     }
 
     positionCS.xy = (positionNDC + expansionNDC) * positionCS.w;
@@ -201,6 +204,7 @@ void ClothClipOutlineCoverage(float alpha)
 half4 ClothOutlineFragment(ClothOutlineVaryings input) : SV_Target
 {
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+    clip(_OutlineEnabled - 0.5h);
     if (_OutlineDeleteMesh > 0.5) clip(abs(input.outlineWidth) - 1e-6);
 
     half4 baseSample = ClothSampleBase(input.uv);
@@ -209,7 +213,7 @@ half4 ClothOutlineFragment(ClothOutlineVaryings input) : SV_Target
     half3 tint = lerp(1.0h, baseSample.rgb * _BaseColor.rgb, saturate(_OutlineBaseColorWeight));
     half3 colorMap = SAMPLE_TEXTURE2D(_OutlineColorMap, sampler_OutlineColorMap, TRANSFORM_TEX(input.uv, _OutlineColorMap)).rgb;
     half alpha = ClothIsTransparent() ? coverage : 1.0h;
-    return half4(_OutlineColor.rgb * colorMap * tint * alpha, alpha);
+    return half4(MixFog(_OutlineColor.rgb * colorMap * tint, InitializeInputDataFog(float4(input.fogPositionWS, 1.0), 0.0)) * alpha, alpha);
 }
 
 struct ClothOutlineGeometryOutput
@@ -221,6 +225,7 @@ struct ClothOutlineGeometryOutput
 ClothOutlineGeometryOutput ClothOutlineGeometryBufferFragment(ClothOutlineVaryings input)
 {
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+    clip(_OutlineEnabled - 0.5h);
     if (_OutlineDeleteMesh > 0.5) clip(abs(input.outlineWidth) - 1e-6);
     if (ClothIsTransparent()) clip(_TransparentHoCoverage - 0.5);
     ClothClipOutlineCoverage(ClothOutlineCoverage(input.uv));

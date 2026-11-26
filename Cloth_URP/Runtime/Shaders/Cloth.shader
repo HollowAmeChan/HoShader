@@ -93,6 +93,7 @@ Shader "Ho/Cloth/URP/Cloth"
         [Tex(GMatCap, _MatCapColor)] [NoScaleOffset] _MatCapMap ("MatCap Map", 2D) = "gray" {}
         [Hidden] [Sub(GMatCap)] [HDR] _MatCapColor ("MatCap Color", Color) = (1,1,1,1)
         [Sub(GMatCap)] _MatCapStrength ("MatCap Strength", Range(0,2)) = 1
+        [Sub(GMatCap)] _MatCapMask ("MatCap Mask (R)", 2D) = "white" {}
         [SubEnum(GMatCap, Add,0,Multiply,1)] _MatCapBlend ("MatCap Blend", Float) = 0
         [Main(GBacklight, _, off, on)] _UseBacklight ("Thin Cloth Backlight", Float) = 0
         [Sub(GBacklight)] [HDR] _BacklightColor ("Backlight Color", Color) = (1,1,1,1)
@@ -306,6 +307,7 @@ Shader "Ho/Cloth/URP/Cloth"
             #pragma target 4.5 _HO_GD_OUTLINE
             #pragma vertex ClothOutlineVertex
             #pragma fragment ClothOutlineFragment
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
             #pragma multi_compile_instancing
             #pragma instancing_options renderinglayer
             #pragma shader_feature_local_fragment _ALPHATEST_ON

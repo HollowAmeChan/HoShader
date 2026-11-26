@@ -198,11 +198,11 @@
     },
     {
       "source": "Baked AO Strength",
-      "translation": "烘焙 AO 强度"
+      "translation": "烘焙 AO 输入强度"
     },
     {
       "source": "Realtime AO Strength",
-      "translation": "实时 AO 强度"
+      "translation": "实时 AO 输入强度"
     },
     {
       "source": "Realtime AO Mask (R)",
@@ -210,15 +210,15 @@
     },
     {
       "source": "AO Darkening",
-      "translation": "AO 压暗"
+      "translation": "AO 额外压暗"
     },
     {
       "source": "AO Dark Color",
-      "translation": "AO 压暗颜色"
+      "translation": "AO 额外压暗颜色"
     },
     {
       "source": "AO Darkening Strength",
-      "translation": "AO 压暗强度"
+      "translation": "AO 额外压暗强度"
     },
     {
       "source": "Lighting",
@@ -718,7 +718,7 @@
     },
     {
       "source": "AO Shadow Influence",
-      "translation": "AO 影响阴影"
+      "translation": "AO 阴影影响"
     },
     {
       "source": "Shadow Strength Mask (R)",
@@ -819,6 +819,10 @@
     {
       "source": "Force Backface Shadow",
       "translation": "背面强制阴影"
+    },
+    {
+      "source": "MatCap Mask (R)",
+      "translation": "MatCap 遮罩（R）"
     }
   ]
 }

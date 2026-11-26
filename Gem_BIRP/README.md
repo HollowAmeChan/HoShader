@@ -35,3 +35,5 @@ HoShader Gem BIRP 是面向 Unity Built-in Render Pipeline 的透明宝石 Shade
 完整用户手册位于 [`Documentation~/Gem_BIRP.md`](Documentation~/Gem_BIRP.md)
 
 Package Manager 同时提供 **Gem Preset Showcase** 示例场景，其中包含包内的全部宝石预设。
+
+MatCap 强度遮罩的 R 通道控制混合贡献，Add／Multiply／Screen 均以黑色为无贡献、白色为完整原效果，支持独立 ST。隔离 GPU 回归见 `Tests~/GemMatCapMaskChecks.cs`（6000.3.15f1／D3D12，30 项断言）。

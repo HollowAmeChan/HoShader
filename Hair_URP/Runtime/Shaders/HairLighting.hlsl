@@ -10,6 +10,9 @@
 half3 EvaluateHairDirectDiffuse(HairSurfaceFrame surface, Light light, half3 baseColor,
     float aoVisibility, float2 rawUV, float faceSign, half3 ambient)
 {
+#if defined(_LIGHT_LAYERS)
+    if (!IsMatchingLightLayer(light.layerMask, GetMeshRenderingLayer())) return 0.0h;
+#endif
     if (_UseShadow < 0.5)
     {
         half visibility = lerp(1.0h, light.shadowAttenuation, _ReceiveShadowStrength);
@@ -39,6 +42,9 @@ float EvaluateHairLobe(float3 direction, float3 normal, float3 halfDirection, fl
 
 half3 EvaluateHairHighlights(HairSurfaceFrame surface, HairPbrData data, Light light, float3 viewDirection)
 {
+#if defined(_LIGHT_LAYERS)
+    if (!IsMatchingLightLayer(light.layerMask, GetMeshRenderingLayer())) return 0.0h;
+#endif
     float3 normal = SafeNormalize(lerp(surface.meshNormalWS, surface.normalWS, _SpecularNormalStrength));
     float3 strand = surface.tangentWS * data.direction.x + surface.bitangentWS * data.direction.y;
     strand -= normal * dot(strand, normal);
@@ -68,27 +74,33 @@ half3 EvaluateHairAdditionalLights(HairSurfaceVaryings surface, HairSurfaceFrame
         InputData inputData = (InputData)0;
         inputData.positionWS = surface.positionWS;
         inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(surface.positionCS);
-        half4 noBakedShadow = 1.0h;
+        half4 shadowMask = unity_ProbesOcclusion;
         #if USE_CLUSTER_LIGHT_LOOP
         UNITY_LOOP for (uint lightIndex = 0; lightIndex < min(URP_FP_DIRECTIONAL_LIGHTS_COUNT, MAX_VISIBLE_LIGHTS); ++lightIndex)
         {
             CLUSTER_LIGHT_LOOP_SUBTRACTIVE_LIGHT_CHECK
-            Light light = GetAdditionalLight(lightIndex, surface.positionWS, noBakedShadow);
+            Light light = GetAdditionalLight(lightIndex, surface.positionWS, shadowMask);
             result += EvaluateHairDirectDiffuse(frame,light,baseColor,aoVisibility,surface.uv,faceSign,ambient);
         }
         #endif
         uint lightCount = GetAdditionalLightsCount();
         LIGHT_LOOP_BEGIN(lightCount)
-            Light light = GetAdditionalLight(lightIndex, surface.positionWS, noBakedShadow);
+            Light light = GetAdditionalLight(lightIndex, surface.positionWS, shadowMask);
             result += EvaluateHairDirectDiffuse(frame,light,baseColor,aoVisibility,surface.uv,faceSign,ambient);
         LIGHT_LOOP_END
     }
 #elif defined(_ADDITIONAL_LIGHTS_VERTEX)
-    if (_UseShadow > 0.5h)
+    // Cookies need per-pixel coordinates even when the renderer selects vertex lights.
+#if defined(_LIGHT_COOKIES)
+    const bool pixelLighting = true;
+#else
+    bool pixelLighting = _UseShadow > 0.5h;
+#endif
+    if (pixelLighting)
     {
         uint lightCount = GetAdditionalLightsCount();
         for (uint lightIndex=0; lightIndex<lightCount; ++lightIndex)
-            result += EvaluateHairDirectDiffuse(frame,GetAdditionalLight(lightIndex,surface.positionWS,half4(1,1,1,1)),
+            result += EvaluateHairDirectDiffuse(frame,GetAdditionalLight(lightIndex,surface.positionWS,unity_ProbesOcclusion),
                 baseColor,aoVisibility,surface.uv,faceSign,ambient);
     }
     else result = baseColor * surface.vertexLights;

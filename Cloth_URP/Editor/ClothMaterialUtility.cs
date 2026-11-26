@@ -40,9 +40,9 @@ namespace HoShader.ClothURP.Editor
             Pass(material, "HoSurfaceBuffer", !transparent);
             Pass(material, "HoSurfaceSemantic", !transparent);
             Pass(material, "HoSurfaceCorrelatedV1", !transparent);
-            bool outline = material.GetFloat("_OutlineEnabled") > .5f;
-            Pass(material, "SRPDefaultUnlit", outline);
-            Pass(material, "HoGeometryBufferOutlineNormalDepth", outline && (!transparent || material.GetFloat("_TransparentHoCoverage") > .5f));
+            // Runtime material/MPB toggles are evaluated by both outline fragments.
+            Pass(material, "SRPDefaultUnlit", true);
+            Pass(material, "HoGeometryBufferOutlineNormalDepth", !transparent || material.GetFloat("_TransparentHoCoverage") > .5f);
             SetFloat(material, "_ClothMaterialVersion", 1f);
         }
 
