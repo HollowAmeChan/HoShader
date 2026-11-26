@@ -141,16 +141,132 @@
       "translation": "阴影响应"
     },
     {
+      "source": "Shadow Mode",
+      "translation": "阴影模式"
+    },
+    {
+      "source": "Native",
+      "translation": "原生"
+    },
+    {
+      "source": "ThreeBand",
+      "translation": "三段"
+    },
+    {
+      "source": "Shadow Strength",
+      "translation": "阴影强度"
+    },
+    {
+      "source": "AO Shadow Influence",
+      "translation": "AO 影响阴影"
+    },
+    {
+      "source": "Shadow Strength Mask (R)",
+      "translation": "阴影强度遮罩 (R)"
+    },
+    {
+      "source": "Shadow Receive Mask (R)",
+      "translation": "阴影接收遮罩 (R)"
+    },
+    {
+      "source": "1 Color",
+      "translation": "1 阶颜色"
+    },
+    {
+      "source": "1 Color Map",
+      "translation": "1 阶颜色贴图"
+    },
+    {
+      "source": "1 Border",
+      "translation": "1 阶分界"
+    },
+    {
+      "source": "1 Blur",
+      "translation": "1 阶柔化"
+    },
+    {
+      "source": "1 Normal Influence",
+      "translation": "1 阶法线影响"
+    },
+    {
+      "source": "1 Shadow Reception",
+      "translation": "1 阶阴影接收"
+    },
+    {
+      "source": "2 Color",
+      "translation": "2 阶颜色"
+    },
+    {
+      "source": "2 Color Map",
+      "translation": "2 阶颜色贴图"
+    },
+    {
+      "source": "2 Border",
+      "translation": "2 阶分界"
+    },
+    {
+      "source": "2 Blur",
+      "translation": "2 阶柔化"
+    },
+    {
+      "source": "2 Normal Influence",
+      "translation": "2 阶法线影响"
+    },
+    {
+      "source": "2 Shadow Reception",
+      "translation": "2 阶阴影接收"
+    },
+    {
+      "source": "3 Color",
+      "translation": "3 阶颜色"
+    },
+    {
+      "source": "3 Color Map",
+      "translation": "3 阶颜色贴图"
+    },
+    {
+      "source": "3 Border",
+      "translation": "3 阶分界"
+    },
+    {
+      "source": "3 Blur",
+      "translation": "3 阶柔化"
+    },
+    {
+      "source": "3 Normal Influence",
+      "translation": "3 阶法线影响"
+    },
+    {
+      "source": "3 Shadow Reception",
+      "translation": "3 阶阴影接收"
+    },
+    {
+      "source": "Border Color",
+      "translation": "边界颜色"
+    },
+    {
+      "source": "Border Range",
+      "translation": "边界范围"
+    },
+    {
+      "source": "Shadow Albedo Multiply",
+      "translation": "阴影叠乘底色"
+    },
+    {
+      "source": "Environment Influence on Shadow",
+      "translation": "阴影环境影响"
+    },
+    {
+      "source": "Force Backface Shadow",
+      "translation": "背面强制阴影"
+    },
+    {
       "source": "Receive Cast Shadows",
       "translation": "接收投影"
     },
     {
-      "source": "Cast Shadow Mask (R)",
-      "translation": "投影接收遮罩（R）"
-    },
-    {
-      "source": "Main light realtime shadows in the diffuse response including native and Ho Cast when available",
-      "translation": "仅作用于主光漫反射的阴影响应，包含可用的原生实时阴影和 Ho Cast。"
+      "source": "Realtime cast in the diffuse shadow response for the main light in Native and for each light in ThreeBand",
+      "translation": "控制漫反射是否接收实时投影。原生模式作用于主光，三段模式作用于各盏灯。"
     },
     {
       "source": "Linear R in Base Map UV white receives and black bypasses",
@@ -163,14 +279,6 @@
     {
       "source": "Shadow Tint",
       "translation": "阴影染色"
-    },
-    {
-      "source": "Response Enabled",
-      "translation": "启用响应"
-    },
-    {
-      "source": "Enables the imported or edited response weights without changing the native lighting settings",
-      "translation": "启用导入或编辑后的响应权重，保留材质原有的光照设置。"
     },
     {
       "source": "Specular",

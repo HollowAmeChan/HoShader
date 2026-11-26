@@ -20,6 +20,12 @@ TEXTURE2D(_RimShadeMask); SAMPLER(sampler_RimShadeMask);
 TEXTURE2D(_ShadowCurveLUT);
 TEXTURE2D(_SkinResponseLUT);
 
+TEXTURE2D(_ShadowStrengthMask);
+TEXTURE2D(_ShadowReceiveMask);
+TEXTURE2D(_ShadowColorTex);
+TEXTURE2D(_Shadow2ndColorTex);
+TEXTURE2D(_Shadow3rdColorTex);
+
 // SRP Batcher 要求所有材质属性都声明在 UnityPerMaterial 中，
 // 且声明顺序与内容在全部 Pass 中必须完全一致。
 // 非纹理属性一个都不能漏，否则 SRP Batcher 会判定该 Shader 不兼容。
@@ -73,6 +79,8 @@ CBUFFER_START(UnityPerMaterial)
     half   _RimShadeBlur;
     half   _RimShadeNormalStrength;
     half   _RimShadeThicknessInfluence;
+    float _ShadowMode;
+    #include "../../ShaderLibrary/Shadow/HoThreeBandShadowParameters.hlsl"
 CBUFFER_END
 
 half4 SampleAlbedoAlpha(float2 uv)

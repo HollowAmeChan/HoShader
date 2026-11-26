@@ -8,13 +8,17 @@ namespace HoShader.SkinURP.Editor
         public static void ValidateMaterial(Material material)
         {
             if (material == null || material.shader == null || material.shader.name != "Ho/Skin/URP/Commercial") return;
-            // ShaderGUI validation also runs in import workers, where adding subassets is forbidden.
-            // The main editor's delayed material postprocessor establishes resource ownership.
-            if (!AssetDatabase.IsAssetImportWorkerProcess()) SkinLutAssets.MaterialCurve(material);
-            var response = material.GetTexture("_SkinResponseLUT");
-            bool custom = material.GetFloat("_ShadowPaletteCustom") > 0.5f;
-            if ((!custom && response == null) || AssetDatabase.GetAssetPath(response) == SkinLutAssets.LegacyResponsePath)
-                material.SetTexture("_SkinResponseLUT", AssetDatabase.LoadAssetAtPath<Texture2D>(SkinLutAssets.DefaultResponsePath));
+            // ThreeBand mode must not create unused native curves or assign a palette.
+            // Existing native references survive switching and remain readable below.
+            if (material.GetFloat("_ShadowMode") < 0.5f)
+            {
+                // Import workers cannot add subassets; the main editor establishes ownership.
+                if (!AssetDatabase.IsAssetImportWorkerProcess()) SkinLutAssets.MaterialCurve(material);
+                var response = material.GetTexture("_SkinResponseLUT");
+                bool custom = material.GetFloat("_ShadowPaletteCustom") > 0.5f;
+                if ((!custom && response == null) || AssetDatabase.GetAssetPath(response) == SkinLutAssets.LegacyResponsePath)
+                    material.SetTexture("_SkinResponseLUT", AssetDatabase.LoadAssetAtPath<Texture2D>(SkinLutAssets.DefaultResponsePath));
+            }
             SetFlag(material, "_HasShadowCurveLUT", material.GetTexture("_ShadowCurveLUT") != null);
             SetFlag(material, "_HasSkinResponseLUT", material.GetTexture("_SkinResponseLUT") != null);
             SetPaletteEncoding(material);

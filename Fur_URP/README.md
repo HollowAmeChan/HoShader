@@ -60,3 +60,7 @@ Targets Unity 6000.3 and stock URP 17.3.0. A procedural short-fuzz prototype and
 The planned texture-driven Fur has Shell, Fin and Hybrid modes with a default Fin image. Curve/groom workflows are a separate asset-driven category. Parallax fur is excluded.
 
 LWGUI is maintained in this repository: [fork, local installation and release packages](../LWGUI/FORK.md).
+
+## 阴影响应
+
+新增独立三段阴影参数，默认关闭。关闭时保留原有 Lambert/圆柱纤维漫反射；启用后仅替换基础漫反射，保持纤维高光、Sheen、透射和环境光。三段形状使用实时计算，不烘焙 LUT；公共根部遮蔽与屏幕 AO 可驱动分区，Cast 接收分别控制。所有默认颜色、分界、柔化和接收权重与共同三段契约一致。

@@ -5,10 +5,9 @@
 // Copyright (c) 2020-2024 lilxyzw. MIT; see ThirdPartyNotices.md.
 
 #if (defined(_EFFECT_MATCAP) || defined(_EFFECT_RIM)) && !defined(EFFECT_OUTLINE)
-float EffectSurfaceShadowVisibility(EffectSurface s, float3 lightDir, float attenuation)
+float EffectSurfaceShadowVisibility(EffectSurface s, float3 lightDir, float castVisibility, float faceSign)
 {
-    if(_ShadowStrength <= 0) return 1;
-    return saturate(EffectShadowResponse(EffectShadowCoordinate(s,lightDir,attenuation)).a);
+    return EffectFirstBandVisibility(s,lightDir,castVisibility,faceSign);
 }
 float EffectSurfaceTooning(float value, float border, float blur)
 {
@@ -75,11 +74,11 @@ void EffectApplySurfaceEffects(inout float3 color, float3 albedo, float alpha, E
 {
     float shadowVisibility = 1;
     #if defined(_EFFECT_MATCAP)
-        if(_MatCapShadowMask > 0) shadowVisibility = EffectSurfaceShadowVisibility(s,lightDir,attenuation);
+        if(_MatCapShadowMask > 0) shadowVisibility = EffectSurfaceShadowVisibility(s,lightDir,attenuation,facing);
         EffectApplyMatCap(color,albedo,alpha,s,lightColor,shadowVisibility,facing);
     #endif
     #if defined(_EFFECT_RIM)
-        if(_RimShadowMask > 0) shadowVisibility = EffectSurfaceShadowVisibility(s,lightDir,attenuation);
+        if(_RimShadowMask > 0) shadowVisibility = EffectSurfaceShadowVisibility(s,lightDir,attenuation,facing);
         EffectApplyRim(color,albedo,alpha,s,lightDir,lightColor,shadowVisibility,facing);
     #endif
 }

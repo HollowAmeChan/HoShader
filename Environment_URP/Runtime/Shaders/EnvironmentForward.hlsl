@@ -4,7 +4,7 @@
 #include "EnvironmentBRDF.hlsl"
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 #include "EnvironmentLightingHooks.hlsl"
-#include "HoShadowResponse.hlsl"
+#include "../../ShaderLibrary/Shadow/HoThreeBandShadow.hlsl"
 #if defined(_ENVIRONMENT_BACKLIGHT)
 #include "EnvironmentBacklight.hlsl"
 #endif
@@ -162,55 +162,84 @@ half3 EvaluateEnvironmentDirect(BRDFData brdf, Light light, InputData inputData,
 #endif
 }
 
-half3 EvaluateEnvironmentAdditional(uint lightIndex, BRDFData brdf, InputData inputData, half4 shadowMask,
-    AmbientOcclusionFactor ao, uint meshRenderingLayers, inout half3 diffuse)
+// Samples are material data, shared by all lights in this fragment.
+struct EnvironmentShadowInputs
 {
-    Light light = GetAdditionalLight(lightIndex, inputData, shadowMask, ao);
-    EnvironmentAdjustAdditionalLight(lightIndex, inputData, shadowMask, light);
-    light.shadowAttenuation = lerp(1.0h, light.shadowAttenuation, saturate(_AdditionalLightShadowStrength));
-    return EvaluateEnvironmentDirect(brdf, light, inputData, meshRenderingLayers, diffuse);
+    float3 originalNormal;
+    float3 ao;
+    float faceSign;
+    float strengthMask;
+    float receiveMask;
+    float4 color1;
+    float4 color2;
+    float4 color3;
+};
+
+EnvironmentShadowInputs BuildEnvironmentShadowInputs(EnvironmentSurface surface, InputData data,
+    float3 meshNormal, float faceSign, float2 rawUV, AmbientOcclusionFactor ao)
+{
+    EnvironmentShadowInputs result = (EnvironmentShadowInputs)0;
+    if (_UseShadow < 0.5) return result;
+    float2 uv = TRANSFORM_TEX(rawUV, _BaseMap);
+    result.originalNormal = NormalizeNormalPerPixel(meshNormal) * (_FlipNormal > 0.5 ? faceSign : 1.0);
+    result.faceSign = faceSign;
+    result.ao = min(surface.occlusion, ao.indirectAmbientOcclusion.xxx);
+    if (_UseRealtimeAO > 0.5 && _HoAOAvailable > 0.5)
+    {
+        float visibility = SAMPLE_TEXTURE2D_X(_HoAOTexture, sampler_LinearClamp,
+            UnityStereoTransformScreenSpaceTex(data.normalizedScreenSpaceUV)).r;
+        if (_RealtimeAODiffuse > 0.5)
+            visibility = saturate((visibility - 0.5) * (_RealtimeAOContrast > 0 ? _RealtimeAOContrast : 1) + 0.5 - _RealtimeAOLevel);
+        result.ao = min(result.ao, lerp(1.0, visibility, saturate(_RealtimeAOStrength)));
+    }
+    result.strengthMask = SAMPLE_TEXTURE2D(_ShadowStrengthMask,sampler_BaseMap,uv).r;
+    result.receiveMask = SAMPLE_TEXTURE2D(_ShadowReceiveMask,sampler_BaseMap,uv).r;
+    result.color1 = SAMPLE_TEXTURE2D(_ShadowColorTex,sampler_BaseMap,uv);
+    result.color2 = SAMPLE_TEXTURE2D(_Shadow2ndColorTex,sampler_BaseMap,uv);
+    result.color3 = SAMPLE_TEXTURE2D(_Shadow3rdColorTex,sampler_BaseMap,uv);
+    return result;
 }
 
-half3 EvaluateEnvironmentMain(BRDFData brdf, EnvironmentSurface surface, Light light, InputData inputData,
-    uint meshRenderingLayers, float3 meshNormalWS, float faceSign, float2 rawUV, float baseAlpha,
-    float rawVisibility,inout half3 diffuse)
+half3 EvaluateEnvironmentShadowLight(BRDFData brdf, EnvironmentSurface surface, Light light,
+    InputData data, uint meshRenderingLayers, EnvironmentShadowInputs shadow, bool diffuseOnly, inout half3 diffuse)
 {
-    if (_ShadowResponseMode < 0.5)
-        return EvaluateEnvironmentDirect(brdf,light,inputData,meshRenderingLayers,diffuse);
+    if (_UseShadow < 0.5)
+        return EvaluateEnvironmentDirect(brdf,light,data,meshRenderingLayers,diffuse);
 #if defined(_LIGHT_LAYERS)
     if (!IsMatchingLightLayer(light.layerMask,meshRenderingLayers)) return 0.0h;
 #endif
-    float2 uv = TRANSFORM_TEX(rawUV,_BaseMap);
-    float rawRealtimeAO = 1.0;
-    if (_HoAOAvailable > 0.5)
-        rawRealtimeAO = SAMPLE_TEXTURE2D_X(_HoAOTexture,sampler_LinearClamp,
-            UnityStereoTransformScreenSpaceTex(inputData.normalizedScreenSpaceUV)).r;
-    float3 shadowAO = HoShadowResponseAO(sampler_BaseMap,uv,_HoAOAvailable,rawRealtimeAO);
-    float3 originalN = NormalizeNormalPerPixel(meshNormalWS) * (_FlipNormal > 0.5 ? faceSign : 1.0);
-    float3 response = HoShadowResponseEvaluate(TEXTURE2D_ARGS(_ShadowRamp,sampler_LinearClamp),
-        _ShadowRamp_TexelSize,sampler_BaseMap,uv,surface.material.albedo,
-        originalN,inputData.normalWS,light.direction,rawVisibility,shadowAO,
-        light.color,max(inputData.bakedGI,0.0)*_EnvironmentDiffuseStrength,faceSign);
+    float3 coordinates = HoThreeBandCoordinates(shadow.originalNormal,data.normalWS,light.direction);
+    float3 response = HoEvaluateThreeBandShadow(surface.material.albedo,coordinates,light.shadowAttenuation,
+        shadow.ao,light.color,max(data.bakedGI,0.0)*_EnvironmentDiffuseStrength,shadow.faceSign,
+        shadow.strengthMask,shadow.receiveMask,shadow.color1,shadow.color2,shadow.color3);
     response *= (1.0-surface.dielectricF0)*(1.0-surface.material.metallic)*light.distanceAttenuation;
 #if defined(_ALPHAPREMULTIPLY_ON)
-    response *= baseAlpha;
+    response *= surface.material.alpha;
 #endif
-
-    // Only main diffuse changes encoding. Specular and all additional lights
-    // retain the family's ordinary PBR visibility and NdotL response.
     half3 specular = 0.0h;
-    if (_SpecularHighlights >= 0.5h)
+    if (!diffuseOnly && _SpecularHighlights >= 0.5h)
     {
-        half nDotL = saturate(dot(inputData.normalWS,light.direction));
-        specular = brdf.specular * DirectBRDFSpecular(brdf,inputData.normalWS,light.direction,inputData.viewDirectionWS)
+        half nDotL = saturate(dot(data.normalWS,light.direction));
+        specular = brdf.specular * DirectBRDFSpecular(brdf,data.normalWS,light.direction,data.viewDirectionWS)
             * light.color * (light.distanceAttenuation*light.shadowAttenuation*nDotL);
     }
 #if defined(ENVIRONMENT_SPLIT_DIFFUSE)
     diffuse += response;
     return specular;
 #else
-    return response+specular;
+    return response + specular;
 #endif
+}
+
+half3 EvaluateEnvironmentAdditional(uint lightIndex, BRDFData brdf, EnvironmentSurface surface,
+    InputData inputData, half4 shadowMask, AmbientOcclusionFactor ao, uint meshRenderingLayers,
+    EnvironmentShadowInputs shadow, bool diffuseOnly, inout half3 diffuse)
+{
+    Light light = GetAdditionalLight(lightIndex,inputData,shadowMask,ao);
+    EnvironmentAdjustAdditionalLight(lightIndex,inputData,shadowMask,light);
+    light.shadowAttenuation = _ReceiveShadows > 0.5
+        ? lerp(1.0h,light.shadowAttenuation,saturate(_AdditionalLightShadowStrength)) : 1.0h;
+    return EvaluateEnvironmentShadowLight(brdf,surface,light,inputData,meshRenderingLayers,shadow,diffuseOnly,diffuse);
 }
 
 half3 EvaluateEnvironmentIndirect(BRDFData brdf, EnvironmentSurface surface, InputData inputData,
@@ -257,16 +286,18 @@ half4 ShadeEnvironment(InputData inputData, EnvironmentSurface surface, float3 m
     AmbientOcclusionFactor ao = GetScreenSpaceAmbientOcclusion(inputData.normalizedScreenSpaceUV);
     uint meshRenderingLayers = GetMeshRenderingLayer();
     Light mainLight = GetMainLight(inputData, shadowMask, ao);
-    float rawVisibility = _ShadowResponseMode > 0.5
-        ? EnvironmentShadowResponseVisibility(inputData,shadowMask) : mainLight.shadowAttenuation;
+    if (_UseHoShadowCast > 0.5 && _ReceiveShadows > 0.5)
+        mainLight.shadowAttenuation = EnvironmentShadowResponseVisibility(inputData,shadowMask);
     MixRealtimeAndBakedGI(mainLight, inputData.normalWS, inputData.bakedGI);
-    mainLight.shadowAttenuation = lerp(1.0h, mainLight.shadowAttenuation, saturate(_MainLightShadowStrength));
+    mainLight.shadowAttenuation = _ReceiveShadows > 0.5
+        ? lerp(1.0h,mainLight.shadowAttenuation,saturate(_MainLightShadowStrength)) : 1.0h;
+    EnvironmentShadowInputs shadow = BuildEnvironmentShadowInputs(surface,inputData,meshNormalWS,faceSign,uv,ao);
 
     LightingData lighting = CreateLightingData(inputData, surface.material);
     LightingData diffuseLighting = (LightingData)0;
     lighting.giColor = EvaluateEnvironmentIndirect(brdf, surface, inputData, ao, diffuseLighting.giColor);
-    lighting.mainLightColor = EvaluateEnvironmentMain(brdf,surface,mainLight,inputData,meshRenderingLayers,
-        meshNormalWS,faceSign,uv,baseAlpha,rawVisibility,diffuseLighting.mainLightColor);
+    lighting.mainLightColor = EvaluateEnvironmentShadowLight(brdf,surface,mainLight,inputData,meshRenderingLayers,
+        shadow,false,diffuseLighting.mainLightColor);
 #if defined(_ENVIRONMENT_BACKLIGHT)
     lighting.mainLightColor += EvaluateEnvironmentBacklight(mainLight, inputData, meshNormalWS, faceSign,
         uv, surface.material.albedo, meshRenderingLayers);
@@ -276,34 +307,47 @@ half4 ShadeEnvironment(InputData inputData, EnvironmentSurface surface, float3 m
         uv, meshRenderingLayers);
 #endif
 
-#if defined(_ADDITIONAL_LIGHTS)
-    [branch] if (_AdditionalLightIntensity > 0.0h)
+#if defined(_ADDITIONAL_LIGHTS) || defined(_ADDITIONAL_LIGHTS_VERTEX)
+    [branch] if (_AdditionalLightIntensity > 0.0h
+#if defined(_ADDITIONAL_LIGHTS_VERTEX)
+        && _UseShadow > 0.5
+#endif
+        )
     {
+        // Native vertex lighting supplies diffuse only; restoring bands must not add specular.
+        #if defined(_ADDITIONAL_LIGHTS_VERTEX)
+        const bool additionalDiffuseOnly = true;
+        #else
+        const bool additionalDiffuseOnly = false;
+        #endif
         half3 additional = 0.0h;
         #if USE_CLUSTER_LIGHT_LOOP
         [loop] for (uint lightIndex = 0; lightIndex < min(URP_FP_DIRECTIONAL_LIGHTS_COUNT, MAX_VISIBLE_LIGHTS); ++lightIndex)
         {
             CLUSTER_LIGHT_LOOP_SUBTRACTIVE_LIGHT_CHECK
-            additional += EvaluateEnvironmentAdditional(lightIndex, brdf, inputData, shadowMask, ao, meshRenderingLayers,
-                diffuseLighting.additionalLightsColor);
+            additional += EvaluateEnvironmentAdditional(lightIndex,brdf,surface,inputData,shadowMask,ao,meshRenderingLayers,
+                shadow,additionalDiffuseOnly,diffuseLighting.additionalLightsColor);
         }
         #endif
 
         uint additionalCount = GetAdditionalLightsCount();
         LIGHT_LOOP_BEGIN(additionalCount)
-            additional += EvaluateEnvironmentAdditional(lightIndex, brdf, inputData, shadowMask, ao, meshRenderingLayers,
-                diffuseLighting.additionalLightsColor);
+            additional += EvaluateEnvironmentAdditional(lightIndex,brdf,surface,inputData,shadowMask,ao,meshRenderingLayers,
+                shadow,additionalDiffuseOnly,diffuseLighting.additionalLightsColor);
         LIGHT_LOOP_END
         lighting.additionalLightsColor = additional * _AdditionalLightIntensity;
         diffuseLighting.additionalLightsColor *= _AdditionalLightIntensity;
     }
 #endif
 #if defined(_ADDITIONAL_LIGHTS_VERTEX)
+    if (_UseShadow < 0.5)
+    {
     #if defined(ENVIRONMENT_SPLIT_DIFFUSE)
     diffuseLighting.vertexLightingColor = inputData.vertexLighting * brdf.diffuse * _AdditionalLightIntensity;
     #else
     lighting.vertexLightingColor = inputData.vertexLighting * brdf.diffuse * _AdditionalLightIntensity;
     #endif
+    }
 #endif
 
     half4 color = CalculateFinalColor(lighting, surface.material.alpha);

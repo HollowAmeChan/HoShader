@@ -1,0 +1,218 @@
+{
+  "contractVersion": 1,
+  "package": "com.hoshader.effect-birp",
+  "shader": "Ho/Effect/BIRP/Layered Toon",
+  "ui": {
+    "implementation": "upstream-LWGUI-optional",
+    "framework": "LWGUI 1.x HoShader fork",
+    "optionalPackage": "com.jasonma.lwgui",
+    "testedVersion": "1.41.4",
+    "layout": "upstream-default",
+    "fallback": "native flat properties; material validation remains active",
+    "defaultFoldoutState": "closed",
+    "localization": {
+      "defaultLanguage": "zh-CN",
+      "supportedLanguages": [
+        "zh-CN",
+        "en"
+      ],
+      "preference": "HoShader.GUI.Language.English",
+      "catalog": "Editor/Localization/HoShader.zh-CN.json",
+      "switchWritesMaterials": false,
+      "headerIdentity": "repository-shader name, untranslated",
+      "renderStateTerms": "preserve standard English rendering terminology"
+    },
+    "sectionOrder": [
+      "surface",
+      "family.layers",
+      "ao",
+      "lighting",
+      "shadow",
+      "matcap",
+      "rim",
+      "outline",
+      "rendering"
+    ],
+    "source": "Runtime/Shaders/EffectToon.shader",
+    "orderSource": {
+      "path": "Runtime/Shaders/EffectToon.shader",
+      "kind": "anchors",
+      "anchors": [
+        "[Main(Surface,",
+        "[Main(Layer1,",
+        "[Main(AO,",
+        "[Main(Lighting,",
+        "[Main(Shadow,",
+        "[Main(MatCap,",
+        "[Main(Rim,",
+        "[Main(Outline,",
+        "[Main(Stencil,"
+      ]
+    }
+  },
+  "semantics": {
+    "ao": {
+      "property": "_AOStrength",
+      "map": "_AOMap",
+      "unit": "artist weight",
+      "consumer": "public AO visibility feeds three-band grading; _AODarken is a separate optional color darkening"
+    },
+    "outline": {
+      "property": "_OutlineWidth",
+      "unit": "world meters",
+      "map": "_OutlineWidthMask"
+    }
+  },
+  "threeBandShadow": {
+    "model": "trimmed-liltoon-three-band",
+    "kernel": "ShaderLibrary/Shadow/HoThreeBandShadow.hlsl",
+    "scope": "diffuse only; raw cast and public AO visibility grade each band; specular and environment reflection remain independent",
+    "properties": {
+      "_UseShadow": {
+        "type": "Int",
+        "default": 0.0
+      },
+      "_ShadowStrength": {
+        "type": "Range(0, 1)",
+        "default": 1.0
+      },
+      "_ShadowAOInfluence": {
+        "type": "Range(0, 1)",
+        "default": 1.0
+      },
+      "_ShadowStrengthMask": {
+        "type": "2D",
+        "default": "white"
+      },
+      "_ShadowReceiveMask": {
+        "type": "2D",
+        "default": "white"
+      },
+      "_ShadowColor": {
+        "type": "Color",
+        "default": [
+          0.82,
+          0.76,
+          0.85,
+          1.0
+        ]
+      },
+      "_ShadowColorTex": {
+        "type": "2D",
+        "default": "black"
+      },
+      "_ShadowBorder": {
+        "type": "Range(0, 1)",
+        "default": 0.5
+      },
+      "_ShadowBlur": {
+        "type": "Range(0, 1)",
+        "default": 0.1
+      },
+      "_ShadowNormalStrength": {
+        "type": "Range(0, 1)",
+        "default": 1.0
+      },
+      "_ShadowReceive": {
+        "type": "Range(0, 1)",
+        "default": 0.0
+      },
+      "_Shadow2ndColor": {
+        "type": "Color",
+        "default": [
+          0.68,
+          0.66,
+          0.79,
+          1.0
+        ]
+      },
+      "_Shadow2ndColorTex": {
+        "type": "2D",
+        "default": "black"
+      },
+      "_Shadow2ndBorder": {
+        "type": "Range(0, 1)",
+        "default": 0.15
+      },
+      "_Shadow2ndBlur": {
+        "type": "Range(0, 1)",
+        "default": 0.1
+      },
+      "_Shadow2ndNormalStrength": {
+        "type": "Range(0, 1)",
+        "default": 1.0
+      },
+      "_Shadow2ndReceive": {
+        "type": "Range(0, 1)",
+        "default": 0.0
+      },
+      "_Shadow3rdColor": {
+        "type": "Color",
+        "default": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "_Shadow3rdColorTex": {
+        "type": "2D",
+        "default": "black"
+      },
+      "_Shadow3rdBorder": {
+        "type": "Range(0, 1)",
+        "default": 0.25
+      },
+      "_Shadow3rdBlur": {
+        "type": "Range(0, 1)",
+        "default": 0.1
+      },
+      "_Shadow3rdNormalStrength": {
+        "type": "Range(0, 1)",
+        "default": 1.0
+      },
+      "_Shadow3rdReceive": {
+        "type": "Range(0, 1)",
+        "default": 0.0
+      },
+      "_ShadowBorderColor": {
+        "type": "Color",
+        "default": [
+          1.0,
+          0.1,
+          0.0,
+          1.0
+        ]
+      },
+      "_ShadowBorderRange": {
+        "type": "Range(0, 1)",
+        "default": 0.08
+      },
+      "_ShadowMainStrength": {
+        "type": "Range(0, 1)",
+        "default": 0.0
+      },
+      "_ShadowEnvStrength": {
+        "type": "Range(0, 1)",
+        "default": 0.0
+      },
+      "_BackfaceForceShadow": {
+        "type": "Range(0,1)",
+        "default": 0.0
+      }
+    },
+    "removedGenericFeatures": [
+      "shadow LUT encoding",
+      "ColorType",
+      "MaskType",
+      "Flat",
+      "SDF",
+      "LODs",
+      "BlurMask"
+    ]
+  },
+  "exceptions": [
+    "Built-in ForwardBase/ForwardAdd/outline rendering is package-owned; no URP/Ho buffer passes or stand-alone environment reflection model are declared.",
+    "Base light composition keeps the existing ambient/main/vertex color clamp; additional lights separate raw shadow visibility from distance and cookies."
+  ]
+}

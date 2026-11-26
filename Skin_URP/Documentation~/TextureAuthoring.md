@@ -40,13 +40,19 @@
 
 角色使用 Ho Eye 捕获时，可在 **Ho Integration** 设置 **Eye Capture Opacity** 来调捕获合成权重。覆盖贴图仍决定捕获中哪些区域被裁掉。Ho Face 捕获对通过裁切的区域使用完全覆盖。
 
-## 阴影 Ramp
+## 阴影模式
 
-在 **阴影响应 → 接收投影** 控制主光的投影是否进入皮肤漫反射。**投影接收遮罩（R）** 使用主色贴图的 UV0 和 Tiling／Offset。关闭 sRGB，在线性 R 里用白色保留接收、黑色跳过接收、灰色按比例接收。留空按全白处理。旧材质已有的接收遮罩仍用同一个槽位。分层响应沿用原有各层接收权重和 Flat 回退规则。Ho 集成中的 **接收 Ho ShadowCast** 控制常规光照是否读取可用的 Ho 阴影源。导入分层保留原有的主光 Ho 读取路径，由这里的 **接收投影** 控制是否用于阴影响应。
+**Shadow Mode** 默认选 **Native**。Skin 在此模式使用阴影 Ramp 和独立脸部 SDF，Eye 使用原生解析阴影。选择 **ThreeBand** 后，开启组内的 **Shadow Response** 开关，即可分别调整三段的颜色、贴图、分界、过渡、法线权重和投影接收。默认沿用旧材质参数，三段开关默认关闭。
+
+在 Skin 的 **阴影响应 → 接收投影** 控制投影是否进入漫反射。Native 下只控制主光 Ramp。ThreeBand 下，主光和附加灯逐灯计算三段，遮罩与各段的 **Shadow Reception** 相乘。Skin 和 Eye 的 **投影接收遮罩（R）** 都使用主色贴图的 UV0 和 Tiling／Offset。关闭 sRGB。白色保留接收、黑色跳过接收、灰色按比例接收，留空按白色处理。
 
 ![左黑、中灰、右白的投影接收遮罩示例](Images/cast-shadow-mask-example.png)
 
 [下载投影接收遮罩示例](Images/cast-shadow-mask-example.png)。可先把图临时贴到平面上照一次主光投影，对照左右两端确认通道方向。
+
+**Shadow Strength Mask (R)** 也可从这张灰度示例开始。白色保留三段效果，黑色减去效果。三张分段颜色图使用 RGB 调色、A 控制该图替换主色的程度。第二、三段独立色块的 A 控制整段参与程度。**AO Shadow Influence** 调整材质 AO 与 Ho 实时 AO 推动阴影分界的幅度。
+
+### Skin 原生 Ramp
 
 ![阴影 Ramp 的 RGB 和 A 分通道预览](Images/skin-ramp-channels.png)
 

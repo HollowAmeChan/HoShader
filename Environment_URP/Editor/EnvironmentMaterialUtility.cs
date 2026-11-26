@@ -13,9 +13,6 @@ namespace HoShader.EnvironmentURP.Editor
             if (material == null || material.shader == null || material.shader.name != ShaderName)
                 return;
 
-            Texture shadowResponse = material.GetTexture("_ShadowRamp");
-            SetFloat(material, "_ShadowResponseMode", shadowResponse != null && shadowResponse.name == "HoShadowResponse.Weights" ? 1f : 0f);
-
             bool transparent = IsEnabled(material, "_Surface");
             bool clipped = IsEnabled(material, "_AlphaClip");
             bool premultiplied = transparent && IsEnabled(material, "_Blend");

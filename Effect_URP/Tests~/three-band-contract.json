@@ -1,0 +1,267 @@
+{
+  "schema": 1,
+  "properties": [
+    {
+      "name": "_UseShadow",
+      "type": "Int",
+      "default": 0.0,
+      "shaderDefault": "0",
+      "english": "Shadow Response",
+      "chinese": "阴影响应"
+    },
+    {
+      "name": "_ShadowStrength",
+      "type": "Range(0, 1)",
+      "default": 1.0,
+      "shaderDefault": "1",
+      "english": "Shadow Strength",
+      "chinese": "阴影强度"
+    },
+    {
+      "name": "_ShadowAOInfluence",
+      "type": "Range(0, 1)",
+      "default": 1.0,
+      "shaderDefault": "1",
+      "english": "AO Shadow Influence",
+      "chinese": "AO 影响阴影"
+    },
+    {
+      "name": "_ShadowStrengthMask",
+      "type": "2D",
+      "default": "white",
+      "shaderDefault": "\"white\" {}",
+      "english": "Shadow Strength Mask (R)",
+      "chinese": "阴影强度遮罩 (R)"
+    },
+    {
+      "name": "_ShadowReceiveMask",
+      "type": "2D",
+      "default": "white",
+      "shaderDefault": "\"white\" {}",
+      "english": "Shadow Receive Mask (R)",
+      "chinese": "阴影接收遮罩 (R)"
+    },
+    {
+      "name": "_ShadowColor",
+      "type": "Color",
+      "default": [
+        0.82,
+        0.76,
+        0.85,
+        1.0
+      ],
+      "shaderDefault": "(0.82,0.76,0.85,1.0)",
+      "english": "1 Color",
+      "chinese": "1 阶颜色"
+    },
+    {
+      "name": "_ShadowColorTex",
+      "type": "2D",
+      "default": "black",
+      "shaderDefault": "\"black\" {}",
+      "english": "1 Color Map",
+      "chinese": "1 阶颜色贴图"
+    },
+    {
+      "name": "_ShadowBorder",
+      "type": "Range(0, 1)",
+      "default": 0.5,
+      "shaderDefault": "0.5",
+      "english": "1 Border",
+      "chinese": "1 阶分界"
+    },
+    {
+      "name": "_ShadowBlur",
+      "type": "Range(0, 1)",
+      "default": 0.1,
+      "shaderDefault": "0.1",
+      "english": "1 Blur",
+      "chinese": "1 阶柔化"
+    },
+    {
+      "name": "_ShadowNormalStrength",
+      "type": "Range(0, 1)",
+      "default": 1.0,
+      "shaderDefault": "1.0",
+      "english": "1 Normal Influence",
+      "chinese": "1 阶法线影响"
+    },
+    {
+      "name": "_ShadowReceive",
+      "type": "Range(0, 1)",
+      "default": 0.0,
+      "shaderDefault": "0",
+      "english": "1 Shadow Reception",
+      "chinese": "1 阶阴影接收"
+    },
+    {
+      "name": "_Shadow2ndColor",
+      "type": "Color",
+      "default": [
+        0.68,
+        0.66,
+        0.79,
+        1.0
+      ],
+      "shaderDefault": "(0.68,0.66,0.79,1)",
+      "english": "2 Color",
+      "chinese": "2 阶颜色"
+    },
+    {
+      "name": "_Shadow2ndColorTex",
+      "type": "2D",
+      "default": "black",
+      "shaderDefault": "\"black\" {}",
+      "english": "2 Color Map",
+      "chinese": "2 阶颜色贴图"
+    },
+    {
+      "name": "_Shadow2ndBorder",
+      "type": "Range(0, 1)",
+      "default": 0.15,
+      "shaderDefault": "0.15",
+      "english": "2 Border",
+      "chinese": "2 阶分界"
+    },
+    {
+      "name": "_Shadow2ndBlur",
+      "type": "Range(0, 1)",
+      "default": 0.1,
+      "shaderDefault": "0.1",
+      "english": "2 Blur",
+      "chinese": "2 阶柔化"
+    },
+    {
+      "name": "_Shadow2ndNormalStrength",
+      "type": "Range(0, 1)",
+      "default": 1.0,
+      "shaderDefault": "1.0",
+      "english": "2 Normal Influence",
+      "chinese": "2 阶法线影响"
+    },
+    {
+      "name": "_Shadow2ndReceive",
+      "type": "Range(0, 1)",
+      "default": 0.0,
+      "shaderDefault": "0",
+      "english": "2 Shadow Reception",
+      "chinese": "2 阶阴影接收"
+    },
+    {
+      "name": "_Shadow3rdColor",
+      "type": "Color",
+      "default": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "shaderDefault": "(0,0,0,0)",
+      "english": "3 Color",
+      "chinese": "3 阶颜色"
+    },
+    {
+      "name": "_Shadow3rdColorTex",
+      "type": "2D",
+      "default": "black",
+      "shaderDefault": "\"black\" {}",
+      "english": "3 Color Map",
+      "chinese": "3 阶颜色贴图"
+    },
+    {
+      "name": "_Shadow3rdBorder",
+      "type": "Range(0, 1)",
+      "default": 0.25,
+      "shaderDefault": "0.25",
+      "english": "3 Border",
+      "chinese": "3 阶分界"
+    },
+    {
+      "name": "_Shadow3rdBlur",
+      "type": "Range(0, 1)",
+      "default": 0.1,
+      "shaderDefault": "0.1",
+      "english": "3 Blur",
+      "chinese": "3 阶柔化"
+    },
+    {
+      "name": "_Shadow3rdNormalStrength",
+      "type": "Range(0, 1)",
+      "default": 1.0,
+      "shaderDefault": "1.0",
+      "english": "3 Normal Influence",
+      "chinese": "3 阶法线影响"
+    },
+    {
+      "name": "_Shadow3rdReceive",
+      "type": "Range(0, 1)",
+      "default": 0.0,
+      "shaderDefault": "0",
+      "english": "3 Shadow Reception",
+      "chinese": "3 阶阴影接收"
+    },
+    {
+      "name": "_ShadowBorderColor",
+      "type": "Color",
+      "default": [
+        1.0,
+        0.1,
+        0.0,
+        1.0
+      ],
+      "shaderDefault": "(1,0.1,0,1)",
+      "english": "Border Color",
+      "chinese": "边界颜色"
+    },
+    {
+      "name": "_ShadowBorderRange",
+      "type": "Range(0, 1)",
+      "default": 0.08,
+      "shaderDefault": "0.08",
+      "english": "Border Range",
+      "chinese": "边界范围"
+    },
+    {
+      "name": "_ShadowMainStrength",
+      "type": "Range(0, 1)",
+      "default": 0.0,
+      "shaderDefault": "0",
+      "english": "Shadow Albedo Multiply",
+      "chinese": "阴影叠乘底色"
+    },
+    {
+      "name": "_ShadowEnvStrength",
+      "type": "Range(0, 1)",
+      "default": 0.0,
+      "shaderDefault": "0",
+      "english": "Environment Influence on Shadow",
+      "chinese": "阴影环境影响"
+    },
+    {
+      "name": "_BackfaceForceShadow",
+      "type": "Range(0,1)",
+      "default": 0.0,
+      "shaderDefault": "0",
+      "english": "Force Backface Shadow",
+      "chinese": "背面强制阴影"
+    }
+  ],
+  "aliases": {
+    "_AOStrength": "_ShadowAOInfluence"
+  },
+  "uv": "all five textures sample material base UV; no texture ST fields",
+  "retired": [
+    "_ShadowColorType",
+    "_ShadowMaskType",
+    "_ShadowFlatBorder",
+    "_ShadowFlatBlur",
+    "_ShadowStrengthMaskLOD",
+    "_ShadowBlurMask",
+    "_ShadowBlurMaskLOD",
+    "_ShadowResponse*",
+    "_ShadowRamp",
+    "_ShadowTint",
+    "_ShadowRampStrength",
+    "_ShadowFloor"
+  ]
+}

@@ -3,6 +3,7 @@
 
 #include "skin_urp_specular.hlsl"
 #include "skin_urp_rim.hlsl"
+#include "../../ShaderLibrary/Shadow/HoThreeBandShadow.hlsl"
 
 // Shadow module: X selects shade, Y selects cool/warm palette. No diffusion or blur in Y.
 float2 SkinLutUV(float2 coordinate, float4 texelSize)
@@ -50,10 +51,28 @@ struct SkinLightResult
 };
 
 SkinLightResult EvaluateSkinLight(SkinSpecularData specular, InputData inputData, half3 diffuseNormal,
-    Light light, half aoForGrade)
+    Light light, half aoForGrade, float2 uv, half3 geometricNormal, half3 albedo, half publicAO)
 {
     SkinLightResult result = (SkinLightResult)0;
     result.shadow = lerp(1.0h, saturate(light.shadowAttenuation), saturate(_ReceiveShadows));
+    if (_ShadowMode > 0.5h)
+    {
+        float3 coordinates = HoThreeBandCoordinates(geometricNormal,inputData.normalWS,light.direction);
+        float receiveMask = SAMPLE_TEXTURE2D(_ShadowReceiveMask,sampler_LinearRepeat,uv).r;
+        result.rawGrade = coordinates.x * lerp(1.0,result.shadow,_ShadowReceive * receiveMask)
+            * lerp(1.0,publicAO,_ShadowAOInfluence);
+        result.curveGrade = HoThreeBandToon(result.rawGrade,_ShadowBorder,_ShadowBlur,0.0);
+        result.response = HoEvaluateThreeBandShadow(albedo,coordinates,result.shadow,
+            publicAO.xxx,light.color,inputData.bakedGI,1.0,
+            SAMPLE_TEXTURE2D(_ShadowStrengthMask,sampler_LinearRepeat,uv).r,receiveMask,
+            SAMPLE_TEXTURE2D(_ShadowColorTex,sampler_LinearRepeat,uv),
+            SAMPLE_TEXTURE2D(_Shadow2ndColorTex,sampler_LinearRepeat,uv),
+            SAMPLE_TEXTURE2D(_Shadow3rdColorTex,sampler_LinearRepeat,uv));
+        result.diffuse = result.response * (1.0h-specular.wide.reflectivity) * light.distanceAttenuation;
+        // Native specular, reflection, thickness and Rim paths do not become toon lobes.
+        result.specular = SkinDirectSpecular(specular,inputData,light,result.shadow);
+        return result;
+    }
     half h = saturate(dot(diffuseNormal, light.direction) * 0.5h + 0.5h);
     result.rawGrade = saturate(h * result.shadow * aoForGrade);
     result.curveGrade = SkinCurve(result.rawGrade);
@@ -85,7 +104,7 @@ half4 SkinFragmentLighting(InputData inputData, SurfaceData surfaceData, half3 d
     // Match Mixed Lighting's baked/realtime subtraction before accumulating diffuse.
     MixRealtimeAndBakedGI(mainLight, inputData.normalWS, inputData.bakedGI);
     uint meshLayers = GetMeshRenderingLayer();
-    SkinLightResult mainResult = EvaluateSkinLight(specular, inputData, diffuseNormal, mainLight, gradeAO);
+    SkinLightResult mainResult = EvaluateSkinLight(specular,inputData,diffuseNormal,mainLight,gradeAO,uv,geometricNormal,surfaceData.albedo,ao.indirectAmbientOcclusion);
     half3 directDiffuse = 0.0h;
     half3 directSpecular = 0.0h;
 #ifdef _LIGHT_LAYERS
@@ -110,7 +129,7 @@ half4 SkinFragmentLighting(InputData inputData, SurfaceData surfaceData, half3 d
         if (IsMatchingLightLayer(light.layerMask, meshLayers))
         #endif
         {
-            SkinLightResult extra = EvaluateSkinLight(specular, inputData, diffuseNormal, light, gradeAO);
+            SkinLightResult extra = EvaluateSkinLight(specular,inputData,diffuseNormal,light,gradeAO,uv,geometricNormal,surfaceData.albedo,ao.indirectAmbientOcclusion);
             directDiffuse += extra.diffuse;
             directSpecular += extra.specular;
             #if defined(_SKIN_RIM)
@@ -125,7 +144,7 @@ half4 SkinFragmentLighting(InputData inputData, SurfaceData surfaceData, half3 d
         if (IsMatchingLightLayer(light.layerMask, meshLayers))
         #endif
         {
-            SkinLightResult extra = EvaluateSkinLight(specular, inputData, diffuseNormal, light, gradeAO);
+            SkinLightResult extra = EvaluateSkinLight(specular,inputData,diffuseNormal,light,gradeAO,uv,geometricNormal,surfaceData.albedo,ao.indirectAmbientOcclusion);
             directDiffuse += extra.diffuse;
             directSpecular += extra.specular;
             #if defined(_SKIN_RIM)
@@ -135,9 +154,26 @@ half4 SkinFragmentLighting(InputData inputData, SurfaceData surfaceData, half3 d
     LIGHT_LOOP_END
 #endif
 #if defined(_ADDITIONAL_LIGHTS_VERTEX)
-    directDiffuse += inputData.vertexLighting * brdf.diffuse;
+    if (_ShadowMode > 0.5h && _UseShadow > 0.5h)
+    {
+        // Preserve the native vertex path when disabled. The banded variant needs
+        // each light direction before aggregation and still contributes diffuse only.
+        uint vertexLightCount = GetAdditionalLightsCount();
+        LIGHT_LOOP_BEGIN(vertexLightCount)
+            Light light = GetAdditionalLight(lightIndex, inputData, shadowMask, ao);
+            #ifdef _LIGHT_LAYERS
+            if (IsMatchingLightLayer(light.layerMask, meshLayers))
+            #endif
+            {
+                SkinLightResult extra = EvaluateSkinLight(specular,inputData,diffuseNormal,light,gradeAO,uv,geometricNormal,surfaceData.albedo,ao.indirectAmbientOcclusion);
+                directDiffuse += extra.diffuse;
+            }
+        LIGHT_LOOP_END
+    }
+    else
+        directDiffuse += inputData.vertexLighting * brdf.diffuse;
 #endif
-    half3 ambientTint = SkinResponse(SkinCurve(gradeAO));
+    half3 ambientTint = _ShadowMode > 0.5h ? half3(1,1,1) : SkinResponse(SkinCurve(gradeAO));
     half3 indirectDiffuse = inputData.bakedGI * brdf.diffuse * ao.indirectAmbientOcclusion * ambientTint;
     half3 indirectSpecular = SkinIndirectSpecular(specular, inputData, ao.indirectAmbientOcclusion);
 

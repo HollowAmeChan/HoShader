@@ -1,0 +1,261 @@
+{
+  "schema": 1,
+  "packages": {
+    "Cloth_URP": "com.hoshader.cloth-urp",
+    "Hair_URP": "com.hoshader.hair-urp",
+    "Skin_URP": "com.hoshader.skin-urp-stylized",
+    "Skin_URP_Commercial": "com.hoshader.skin-urp",
+    "Environment_URP": "com.hoshader.environment-urp",
+    "Effect_URP": "com.hoshader.effect-urp",
+    "Effect_BIRP": "com.hoshader.effect-birp",
+    "Fur_URP": "com.hoshader.fur-urp"
+  },
+  "entries": [
+    {
+      "id": "shadow.three-band",
+      "source": "ShaderLibrary~/Shadow/HoThreeBandShadow.hlsl",
+      "policy": "byte-identical",
+      "mirrors": [
+        {
+          "package": "Cloth_URP",
+          "path": "ShaderLibrary/Shadow/HoThreeBandShadow.hlsl",
+          "guid": "c021572b7d2a408fa7fa027af36f36c3"
+        },
+        {
+          "package": "Hair_URP",
+          "path": "ShaderLibrary/Shadow/HoThreeBandShadow.hlsl",
+          "guid": "8bd0be75abb6415ea98fe3fd9e4a93e0"
+        },
+        {
+          "package": "Skin_URP",
+          "path": "ShaderLibrary/Shadow/HoThreeBandShadow.hlsl",
+          "guid": "0cf4592ae04e048f3a53570b1840e431"
+        },
+        {
+          "package": "Skin_URP_Commercial",
+          "path": "ShaderLibrary/Shadow/HoThreeBandShadow.hlsl",
+          "guid": "5a604b4f279c43a382d52c8f949e9774"
+        },
+        {
+          "package": "Environment_URP",
+          "path": "ShaderLibrary/Shadow/HoThreeBandShadow.hlsl",
+          "guid": "e4e5ab845136414b96d2c5996c72b9bf"
+        },
+        {
+          "package": "Effect_URP",
+          "path": "ShaderLibrary/Shadow/HoThreeBandShadow.hlsl",
+          "guid": "e50c2c54fd154a35b94a4673d220f6c6"
+        },
+        {
+          "package": "Effect_BIRP",
+          "path": "ShaderLibrary/Shadow/HoThreeBandShadow.hlsl",
+          "guid": "08d71fbe077145fe87bb1e163372ece0"
+        },
+        {
+          "package": "Fur_URP",
+          "path": "ShaderLibrary/Shadow/HoThreeBandShadow.hlsl",
+          "guid": "1c74b7a8fe9d44f5b13b9fe9cb6e8735"
+        }
+      ]
+    },
+    {
+      "id": "shadow.three-band.parameters",
+      "source": "ShaderLibrary~/Shadow/HoThreeBandShadowParameters.hlsl",
+      "policy": "byte-identical",
+      "mirrors": [
+        {
+          "package": "Cloth_URP",
+          "path": "ShaderLibrary/Shadow/HoThreeBandShadowParameters.hlsl",
+          "guid": "a893123140514a4ab5def62c7e747db3"
+        },
+        {
+          "package": "Hair_URP",
+          "path": "ShaderLibrary/Shadow/HoThreeBandShadowParameters.hlsl",
+          "guid": "da3a5b555f4f4bccb8f16e95adc877cb"
+        },
+        {
+          "package": "Skin_URP",
+          "path": "ShaderLibrary/Shadow/HoThreeBandShadowParameters.hlsl",
+          "guid": "1949f0eb04684cd2b97054de23be42df"
+        },
+        {
+          "package": "Skin_URP_Commercial",
+          "path": "ShaderLibrary/Shadow/HoThreeBandShadowParameters.hlsl",
+          "guid": "8ab255508eb14c7bade52a9b7e6863f1"
+        },
+        {
+          "package": "Environment_URP",
+          "path": "ShaderLibrary/Shadow/HoThreeBandShadowParameters.hlsl",
+          "guid": "885da45de7e24b40bcb1c43227b8863b"
+        },
+        {
+          "package": "Effect_URP",
+          "path": "ShaderLibrary/Shadow/HoThreeBandShadowParameters.hlsl",
+          "guid": "debe572e009b4f6592dd1b1070435a46"
+        },
+        {
+          "package": "Effect_BIRP",
+          "path": "ShaderLibrary/Shadow/HoThreeBandShadowParameters.hlsl",
+          "guid": "d0cce6daf9114a8dbdabe4724c66b7ca"
+        },
+        {
+          "package": "Fur_URP",
+          "path": "ShaderLibrary/Shadow/HoThreeBandShadowParameters.hlsl",
+          "guid": "5e52a03c71904b4cb0fd6d172b51793a"
+        }
+      ]
+    }
+  ],
+  "ownershipRecords": [
+    {
+      "id": "pipeline.shadow.HoShadowCastShaderContract",
+      "status": "inventory-only",
+      "owner": "Ho pipeline",
+      "originRepository": "../lilToon-URP-Extensions",
+      "origin": "Runtime/ShadowCast/Shaders/HoShadowCastShaderContract.hlsl",
+      "currentCopies": [
+        "Cloth_URP/Runtime/Shaders/HoShadowReceiver/HoShadowCastShaderContract.hlsl",
+        "Skin_URP/Runtime/Shaders/HoShadowReceiver/HoShadowCastShaderContract.hlsl",
+        "Environment_URP/Runtime/Shaders/HoShadowReceiver/HoShadowCastShaderContract.hlsl"
+      ],
+      "notes": "Copies differ only in physical newline encoding; logical source matches the pipeline contract.",
+      "automaticSync": false
+    },
+    {
+      "id": "pipeline.shadow.HoShadowCastSampling",
+      "status": "inventory-only",
+      "owner": "Ho pipeline",
+      "originRepository": "../lilToon-URP-Extensions",
+      "origin": "Runtime/ShadowCast/Shaders/HoShadowCastSampling.hlsl",
+      "currentCopies": [
+        "Cloth_URP/Runtime/Shaders/HoShadowReceiver/HoShadowCastSampling.hlsl",
+        "Skin_URP/Runtime/Shaders/HoShadowReceiver/HoShadowCastSampling.hlsl",
+        "Environment_URP/Runtime/Shaders/HoShadowReceiver/HoShadowCastSampling.hlsl"
+      ],
+      "notes": "Receiver policy is family-owned: Cloth uses raw 0/0 floors; Skin Native retains 0.35/0.15 but active ThreeBand uses 0/0; Environment Native retains receiver floor 0.15 and active ThreeBand uses raw 0. Override guards preserve these adapters; do not byte-sync variants.",
+      "automaticSync": false
+    },
+    {
+      "id": "pipeline.shadow.HoRTShadowSampling",
+      "status": "inventory-only",
+      "owner": "Ho pipeline",
+      "originRepository": "../lilToon-URP-Extensions",
+      "origin": "Runtime/RTShadow/Shaders/HoRTShadowSampling.hlsl",
+      "currentCopies": [
+        "Cloth_URP/Runtime/Shaders/HoShadowReceiver/HoRTShadowSampling.hlsl",
+        "Skin_URP/Runtime/Shaders/HoShadowReceiver/HoRTShadowSampling.hlsl",
+        "Environment_URP/Runtime/Shaders/HoShadowReceiver/HoRTShadowSampling.hlsl"
+      ],
+      "notes": "Copies differ only in physical newline encoding; logical source matches the pipeline contract.",
+      "automaticSync": false
+    },
+    {
+      "id": "pipeline.shadow.HoRendererIdentity",
+      "status": "inventory-only",
+      "owner": "Ho pipeline",
+      "originRepository": "../lilToon-URP-Extensions",
+      "origin": "Runtime/ObjectBuffer/Shaders/HoRendererIdentity.hlsl",
+      "currentCopies": [
+        "Cloth_URP/Runtime/Shaders/HoShadowReceiver/HoRendererIdentity.hlsl",
+        "Skin_URP/Runtime/Shaders/HoShadowReceiver/HoRendererIdentity.hlsl",
+        "Environment_URP/Runtime/Shaders/HoShadowReceiver/HoRendererIdentity.hlsl"
+      ],
+      "notes": "Copies differ only in physical newline encoding; logical source matches the pipeline contract.",
+      "automaticSync": false
+    },
+    {
+      "id": "pipeline.shadow.HoCharacterShadowSampling",
+      "status": "inventory-only",
+      "owner": "Ho pipeline",
+      "originRepository": "../lilToon-URP-Extensions",
+      "origin": "Runtime/CharacterShadow/Shaders/HoCharacterShadowSampling.hlsl",
+      "currentCopies": [
+        "Cloth_URP/Runtime/Shaders/HoShadowReceiver/HoCharacterShadowSampling.hlsl",
+        "Skin_URP/Runtime/Shaders/HoShadowReceiver/HoCharacterShadowSampling.hlsl",
+        "Environment_URP/Runtime/Shaders/HoShadowReceiver/HoCharacterShadowSampling.hlsl"
+      ],
+      "notes": "Skin unrolls 4x4 PCF loops; Cloth and Environment use rolled loops to bound FXC compilation cost.",
+      "automaticSync": false
+    },
+    {
+      "id": "pipeline.rtgi",
+      "status": "pipeline-owned",
+      "owner": "Ho pipeline",
+      "originRepository": "../lilToon-URP-Extensions",
+      "origins": [
+        "Runtime/RTGI/Shaders/HoRTGIApplicationBridge.hlsl",
+        "Runtime/RTGI/Shaders/HoRTGISecondarySurface.hlsl",
+        "Runtime/RTGI/Shaders/HoRTGISecondaryData.hlsl",
+        "Runtime/RTGI/Shaders/HoRTGISecondaryMaterial.hlsl",
+        "Runtime/RT/HoRTMaterialFamilies.cs"
+      ],
+      "futureLibraryArea": "ShaderLibrary/RTGI",
+      "notes": "Solver, ray scene query and material classification remain pipeline-owned; no mirror into raster material packages. Current pipeline WIP is untouched.",
+      "automaticSync": false
+    },
+    {
+      "id": "pipeline.ho-pass-wire-abi",
+      "status": "inventory-only",
+      "owner": "Ho pipeline producer",
+      "originRepository": "../lilToon-URP-Extensions",
+      "origins": [
+        "Runtime/SurfaceBuffer/Shaders/HoSurfaceBufferCommon.hlsl",
+        "Runtime/ObjectBuffer/Shaders/HoObjectBufferPalette.hlsl",
+        "Runtime/ObjectBuffer/Shaders/HoRendererIdentity.hlsl"
+      ],
+      "futureLibraryArea": "ShaderLibrary/HoPass/Encoding",
+      "notes": "Octa normals and 16-bit owner encoding are wire contracts. Extract only after ABI review; keep material-specific UV/alpha/normal/PBR evaluation in family adapters.",
+      "automaticSync": false
+    },
+    {
+      "id": "material.ho-pass-adapters",
+      "status": "family-owned",
+      "owner": "each material package",
+      "currentFiles": [
+        "Cloth_URP/Runtime/Shaders/ClothHoBuffers.hlsl",
+        "Cloth_URP/Runtime/Shaders/ClothObjectBuffer.hlsl",
+        "Hair_URP/Runtime/Shaders/HairGeometryBuffer.hlsl",
+        "Hair_URP/Runtime/Shaders/HairObjectBuffer.hlsl",
+        "Hair_URP/Runtime/Shaders/HairSurfaceBuffer.hlsl",
+        "Hair_URP/Runtime/Shaders/HairSurfaceSemantic.hlsl",
+        "Skin_URP/Runtime/Shaders/EyeHoBuffers.hlsl",
+        "Skin_URP/Runtime/Shaders/SkinHoBuffers.hlsl",
+        "Environment_URP/Runtime/Shaders/EnvironmentObjectBuffer.hlsl",
+        "Environment_URP/Runtime/Shaders/EnvironmentSurfaceBuffer.hlsl",
+        "Effect_URP/Runtime/Shaders/effect_ho_geometry.hlsl",
+        "Effect_URP/Runtime/Shaders/effect_ho_outline.hlsl",
+        "Effect_URP/Runtime/Shaders/effect_ho_semantic.hlsl",
+        "Effect_URP/Runtime/Shaders/effect_ho_surface.hlsl"
+      ],
+      "futureLibraryArea": "Runtime/Shaders/Adapters/HoPass",
+      "notes": "Do not byte-sync whole passes with different coverage, geometry and material inputs.",
+      "automaticSync": false
+    },
+    {
+      "id": "material.rim-pure-candidate",
+      "status": "inventory-only",
+      "owner": "HoShader consumer math and pipeline wire ABI",
+      "currentFiles": [
+        "Cloth_URP/Runtime/Shaders/ClothHoRim.hlsl",
+        "Hair_URP/Runtime/Shaders/HairHoRim.hlsl"
+      ],
+      "futureLibraryArea": "ShaderLibrary/Rim",
+      "notes": "Equal after family-prefix/comment/whitespace removal, but exported names and producer layouts need an explicit extraction before mirroring.",
+      "automaticSync": false
+    },
+    {
+      "id": "material.tension-adapters",
+      "status": "family-owned",
+      "owner": "Ho pipeline buffer ABI plus family material evaluation",
+      "originRepository": "../lilToon-URP-Extensions",
+      "origin": "Runtime/GeometryData/Shaders/HoGeometryTension.hlsl",
+      "currentFiles": [
+        "Cloth_URP/Runtime/Shaders/ClothTension.hlsl",
+        "Skin_URP/Runtime/Shaders/SkinHoTension.hlsl"
+      ],
+      "futureLibraryArea": "ShaderLibrary/GeometryData",
+      "notes": "Family files are not equivalent after prefix normalization; retain albedo/normal/tension mapping differences.",
+      "automaticSync": false
+    }
+  ]
+}

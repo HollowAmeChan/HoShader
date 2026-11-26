@@ -1,6 +1,6 @@
 # HoShader Skin URP
 
-Inspector now uses the optional **HoShader LWGUI 1.41.0** package. Install once in the Unity project through Package Manager > Add package from disk (select HoShader/LWGUI/package.json), or Client.Add with:
+Inspector now uses the optional **HoShader LWGUI 1.41.4** package. Install once in the Unity project through Package Manager > Add package from disk (select HoShader/LWGUI/package.json), or Client.Add with:
 
 ```text
 file:D:/Unity_Fork/HoShader/LWGUI
@@ -40,3 +40,15 @@ See [usage and current implementation](Documentation~/Skin_URP.md), [changelog](
 LWGUI is maintained in this repository: [fork, local installation and release packages](../LWGUI/FORK.md).
 
 The second-stage palette field now shows the full 2D lookup and opens LWGUI's stock Ramp Selector with all nine existing palette textures. Selecting a stock palette uses its original 16-bit PNG and encoding; a custom texture or None remains an explicit custom choice. This selector does not convert the 256×64 palette into an editable 1D ramp. Without LWGUI, the native texture and Custom Palette fields remain editable.
+
+## Shadow mode / 阴影模式
+
+`Native = 0` remains the default and retains the existing editable skin curve and fixed palette. `ThreeBand = 1` selects the common direct three-band parameters for diffuse shading. It does not reinterpret those native textures as generic ramps or replace specular/IBL/Rim/thickness.
+
+原生模式继续编辑现有皮肤曲线与冷暖配色；三段模式直接调节各阶颜色、颜色贴图、分界、柔化、法线影响和 Cast 接收，公共 AO 图在两种模式均可使用。切换仅选择渲染模型，不重建或删除原有曲线、配色或材质子资产。
+
+## Native 资源生命周期回归
+
+将 `Tests~/ThreeBandNativeLifecycleChecks.cs` 复制到独立 `D:/Temp/` Unity 宿主的 `Assets/Editor`，设置 `HO_SKIN_NATIVE_LIFECYCLE_REPORT` 为不存在的外部 JSON 文件，运行 `ThreeBandNativeLifecycleChecks.Run`。宿主需安装本包与其正常 URP 依赖，不需要 LWGUI。
+
+该检查先以 ThreeBand 模式和空原生纹理槽保存材质，确认校验不创建曲线或 LUT；切到 Native 后确认正常初始化，再切回 ThreeBand，检查材质 GUID、所有子资产 localID、曲线内容、LUT 像素和纹理引用均保留。只删除测试自行创建的随机私有目录；拒绝在生产工程运行。

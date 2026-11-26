@@ -11,20 +11,22 @@ TEXTURE2D(_MatCapMap);
 TEXTURE2D(_CardLineMap);
 SAMPLER(sampler_CardLineMap);
 
-half3 ApplyHairAO(half3 color, float2 uv, float4 positionCS)
+float HairAOVisibility(float2 uv, float4 positionCS)
 {
-    [branch] if (_AOInput < 0.5h || _AODarkStrength <= 0.0h)
-        return color;
-
-    half visibility = 1.0h;
+    if (_AOInput < 0.5h) return 1.0;
+    float visibility = 1.0;
     if (_AOInput < 1.5h || _AOInput > 2.5h)
-        visibility = SAMPLE_TEXTURE2D(_AOMap, sampler_AOMap, TRANSFORM_TEX(uv, _AOMap)).r;
-    [branch] if (_AOInput > 1.5h && _HoAOAvailable > 0.5)
-    {
-        float2 screenUv = UnityStereoTransformScreenSpaceTex(GetNormalizedScreenSpaceUV(positionCS));
-        visibility *= SAMPLE_TEXTURE2D_X(_HoAOTexture, sampler_LinearClamp, screenUv).r;
-    }
-    return lerp(color, color * _AODarkColor.rgb, saturate((1.0h - visibility) * _AODarkStrength));
+        visibility = SAMPLE_TEXTURE2D(_AOMap,sampler_AOMap,TRANSFORM_TEX(uv,_AOMap)).r;
+    if (_AOInput > 1.5h && _HoAOAvailable > 0.5)
+        visibility *= SAMPLE_TEXTURE2D_X(_HoAOTexture,sampler_LinearClamp,
+            UnityStereoTransformScreenSpaceTex(GetNormalizedScreenSpaceUV(positionCS))).r;
+    return visibility;
+}
+
+half3 ApplyHairAO(half3 color, float visibility)
+{
+    if (_AOInput < 0.5h || _AODarkStrength <= 0.0h) return color;
+    return lerp(color,color * _AODarkColor.rgb,saturate((1.0 - visibility) * _AODarkStrength));
 }
 
 half3 ApplyHairMatCap(half3 color, half3 normalWS)

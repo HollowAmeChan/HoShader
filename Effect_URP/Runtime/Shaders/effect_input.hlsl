@@ -15,9 +15,6 @@ TEXTURE2D(_Layer4Tex);
 TEXTURE2D(_Layer4Mask);
 TEXTURE2D(_Layer5Tex);
 TEXTURE2D(_Layer5Mask);
-TEXTURE2D(_ShadowResponseLUT);
-TEXTURE2D(_ShadowMask);
-TEXTURE2D(_ShadowBorderMask);
 TEXTURE2D(_AOMap);
 TEXTURE2D(_OutlineTex);
 TEXTURE2D(_OutlineWidthMask);
@@ -26,6 +23,12 @@ TEXTURE2D(_MatCapTex);
 TEXTURE2D(_MatCapBlendMask);
 TEXTURE2D(_RimColorTex);
 TEXTURE2D(_RimBlendMask);
+
+TEXTURE2D(_ShadowStrengthMask);
+TEXTURE2D(_ShadowReceiveMask);
+TEXTURE2D(_ShadowColorTex);
+TEXTURE2D(_Shadow2ndColorTex);
+TEXTURE2D(_Shadow3rdColorTex);
 
 CBUFFER_START(UnityPerMaterial)
 float4 _Color, _MainColorB, _MainRamp, _MainUV, _MainScroll, _MainPivot;
@@ -66,15 +69,13 @@ float _Layer4UseHSV, _Layer4Hue, _Layer4Saturation, _Layer4Value, _Layer4HueSpee
 float _Layer5UseHSV, _Layer5Hue, _Layer5Saturation, _Layer5Value, _Layer5HueSpeed;
 float4 _MainTex_ST;
 float _MainBlendBase;
-float4 _ShadowResponseLUT_TexelSize;
-float4 _ShadowMask_ST, _ShadowBorderMask_ST, _AOMap_ST;
+float4 _AOMap_ST;
 float4 _OutlineTex_ST, _OutlineWidthMask_ST, _OutlineZBiasMask_ST;
 float4 _MatCapTex_ST, _MatCapBlendMask_ST, _RimColorTex_ST, _RimBlendMask_ST;
 float4 _OutlineColor;
 float _RenderMode, _SurfaceEnabled, _CastShadows, _Cutoff, _ShadowClip, _Opacity, _ZWrite;
 float _Lighting, _LightMin, _LightMax, _AmbientStrength, _AdditionalLightStrength;
-float _ShadowStrength, _ShadowBlend, _HasShadowResponseLUT;
-float _ShadowBorderMaskStrength, _AOStrength, _AODarken, _ReceiveShadow, _LightingUV;
+float _AOStrength, _AODarken, _LightingUV;
 float _EnableOutline, _OutlineWidth, _OutlineVertexWidth, _OutlineDeleteZero, _OutlineFixedWidth;
 float _OutlineVertexColorMode;
 float _OutlineZBias, _OutlineUV, _OutlineLighting, _OutlineShadow;
@@ -96,6 +97,7 @@ float _Layer3RotationSpeed, _Layer3MatCapZRotCancel, _Layer3MatCapPerspective, _
 float _Layer4RotationSpeed, _Layer4MatCapZRotCancel, _Layer4MatCapPerspective, _Layer4MatCapVRParallaxStrength, _Layer4MatCapClamp;
 float _Layer5RotationSpeed, _Layer5MatCapZRotCancel, _Layer5MatCapPerspective, _Layer5MatCapVRParallaxStrength, _Layer5MatCapClamp;
 float _MainRotationSpeed, _MainMatCapZRotCancel, _MainMatCapPerspective, _MainMatCapVRParallaxStrength, _MainMatCapClamp;
+    #include "../../ShaderLibrary/Shadow/HoThreeBandShadowParameters.hlsl"
 CBUFFER_END
 
 struct EffectAppData

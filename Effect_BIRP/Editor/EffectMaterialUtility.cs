@@ -77,11 +77,6 @@ namespace HoShader.EffectBIRP.Editor
         public static void Sync(Material m)
         {
             if (m == null || m.shader == null || (m.shader.name != ShaderName && m.shader.name != BuiltInShaderName)) return;
-            if (m.HasProperty("_HasShadowResponseLUT"))
-            {
-                float assigned = m.GetTexture("_ShadowResponseLUT") != null ? 1f : 0f;
-                if (m.GetFloat("_HasShadowResponseLUT") != assigned) m.SetFloat("_HasShadowResponseLUT", assigned);
-            }
             for (int i = 2; i <= 5; i++)
             {
                 string keyword = "_EFFECT_LAYER" + i;

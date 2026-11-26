@@ -20,3 +20,5 @@
 - [可复现的隔离检查](Tests~/README.md)
 
 LWGUI is maintained in this repository: [fork, local installation and release packages](../LWGUI/FORK.md).
+
+阴影响应使用包内 HoThreeBandShadow.hlsl 契约副本，共 28 项运行时输入。_ShadowAOInfluence 只影响阴影等级，原生 AO 输入和额外压暗保持独立。第二、三阶颜色 Alpha 是层强度；颜色贴图 Alpha 在底色与贴图颜色间混合。移除颜色 LUT、SDF/平面遮罩、柔化遮罩与采样 LOD，不新增材质关键词。顶点附加光模式在三阶开启时逐光重算，关闭时保留原生顶点照明。

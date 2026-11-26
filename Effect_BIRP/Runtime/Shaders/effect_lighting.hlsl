@@ -2,37 +2,46 @@
 #define HO_EFFECT_LIGHTING_INCLUDED
 #include "effect_layers.hlsl"
 
-// RGBA response contract: linear RGB shade, A lit/visibility mask. No band thresholds at runtime.
-float EffectShadowCoordinate(EffectSurface s, float3 lightDir, float shadow)
+#include "../../ShaderLibrary/Shadow/HoThreeBandShadow.hlsl"
+
+float EffectAOVisibility(EffectSurface s)
+{
+    return lerp(1.0, saturate(EFFECT_SAMPLE_ST(_AOMap,EffectUV(s,_LightingUV)).r), saturate(_AOStrength));
+}
+float3 EffectThreeBand(float3 albedo, EffectSurface s, float3 lightDir, float castVisibility,
+    float3 lightColor, float faceSign)
 {
     float2 uv = EffectUV(s,_LightingUV);
-    float ao = lerp(1,EFFECT_SAMPLE_ST(_AOMap,uv).r,saturate(_AOStrength));
-    float offset = (EFFECT_SAMPLE_ST(_ShadowBorderMask,uv).r-0.5)*_ShadowBorderMaskStrength;
-    float halfLambert = saturate(dot(normalize(s.normalWS),lightDir)*0.5+0.5);
-    return saturate(halfLambert*ao*lerp(1,shadow,saturate(_ReceiveShadow))-offset);
+    float3 coordinates = HoThreeBandCoordinates(s.normalWS,s.normalWS,lightDir);
+    float3 indirect = 0.0;
+    // The public lighting composition remains outside this shadow module. Only the
+    // explicit shadow environment control needs an independent ambient colour.
+    if (_ShadowEnvStrength > 0.0) indirect = max(ShadeSH9(float4(normalize(s.normalWS),1)),0.0) * _AmbientStrength;
+    return HoEvaluateThreeBandShadow(albedo,coordinates,castVisibility,
+        EffectAOVisibility(s).xxx,lightColor,indirect,faceSign,
+        _ShadowStrengthMask.Sample(sampler_LinearRepeat,uv).r,_ShadowReceiveMask.Sample(sampler_LinearRepeat,uv).r,
+        _ShadowColorTex.Sample(sampler_LinearRepeat,uv),_Shadow2ndColorTex.Sample(sampler_LinearRepeat,uv),_Shadow3rdColorTex.Sample(sampler_LinearRepeat,uv));
 }
-float4 EffectShadowResponse(float coordinate)
+float3 EffectToon(float3 albedo, EffectSurface s, float3 lightDir, float castVisibility, float faceSign)
 {
-    coordinate = saturate(coordinate);
-    if(_HasShadowResponseLUT < 0.5) return float4(lerp(0.5,1.0,coordinate).xxx,coordinate);
-    float width = max(_ShadowResponseLUT_TexelSize.z,1.0);
-    float2 uv = float2((0.5+coordinate*(width-1.0))/width,0.5);
-    return _ShadowResponseLUT.SampleLevel(sampler_LinearClamp,uv,0);
+    float3 shaded = EffectThreeBand(albedo,s,lightDir,castVisibility,1.0,faceSign);
+    return shaded * lerp(1.0,EffectAOVisibility(s),saturate(_AODarken));
 }
-float3 EffectToon(float3 baseColor, EffectSurface s, float3 lightDir, float shadow)
+// MatCap/Rim shadow masks consume the first-band visibility, not a removed LUT alpha.
+float EffectFirstBandVisibility(EffectSurface s, float3 lightDir, float castVisibility, float faceSign)
 {
+    if (_UseShadow < 0.5) return 1.0;
     float2 uv = EffectUV(s,_LightingUV);
-    float strength = saturate(_ShadowStrength*EFFECT_SAMPLE_ST(_ShadowMask,uv).r);
-    float3 result = baseColor;
-    if(strength > 0)
-    {
-        float3 shade = EffectShadowResponse(EffectShadowCoordinate(s,lightDir,shadow)).rgb;
-        float3 blended = ApplyLayerBlend(baseColor,shade,_ShadowBlend);
-        if(_ShadowSoftLightMode > 0.5 && (int)round(_ShadowBlend) == 10)
-            blended = baseColor*baseColor + 2*shade*baseColor*(1-baseColor);
-        result = lerp(baseColor,blended,strength);
-    }
-    return result*lerp(1,EFFECT_SAMPLE_ST(_AOMap,uv).r,saturate(_AODarken));
+    float coordinate = HoThreeBandCoordinates(s.normalWS,s.normalWS,lightDir).x;
+    coordinate *= lerp(1.0,saturate(castVisibility),_ShadowReceive * _ShadowReceiveMask.Sample(sampler_LinearRepeat,uv).r);
+    coordinate *= lerp(1.0,EffectAOVisibility(s),_ShadowAOInfluence);
+    float visibility = HoThreeBandToon(coordinate,_ShadowBorder,_ShadowBlur,0.0);
+    visibility *= faceSign < 0.0 ? 1.0-_BackfaceForceShadow : 1.0;
+    float strength = _ShadowStrength;
+#if defined(UNITY_COLORSPACE_GAMMA) || defined(LIL_COLORSPACE_GAMMA)
+    strength = strength * (strength * (strength * 0.305306011 + 0.682171111) + 0.012522878);
+#endif
+    return lerp(1.0,visibility,strength * _ShadowStrengthMask.Sample(sampler_LinearRepeat,uv).r);
 }
 
 float3 EffectLightDirection(EffectSurface s)

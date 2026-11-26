@@ -21,7 +21,7 @@
       "anchors": [
         "_BaseMap (",
         "_NormalMap (",
-        "_OcclusionStrength (",
+        "[Main(AO,",
         "[Main(Shadow,",
         "[Main(Specular,",
         "[Main(Rim,",
@@ -61,8 +61,164 @@
     }
   },
   "exceptions": [
-    "Commercial LUT skin keeps its own lighting response; it is distinct from new stylized Skin and has no Cloth dielectric F0 control.",
+    "Commercial Native mode retains its skin palette, curve and dedicated lighting. ThreeBand mode uses the common three-band diffuse response; both retain native specular, IBL, Rim and thickness support.",
     "Embedded LUT initialization is performed by explicit validation/import; Inspector reads existing curves without creating subassets."
   ],
-  "uiImplementation": "upstream-LWGUI-optional"
+  "uiImplementation": "upstream-LWGUI-optional",
+  "threeBandShadow": {
+    "model": "trimmed-liltoon-three-band",
+    "kernel": "ShaderLibrary/Shadow/HoThreeBandShadow.hlsl",
+    "scope": "diffuse only; raw cast and public AO visibility grade each band; specular and environment reflection remain independent",
+    "properties": {
+      "_UseShadow": {
+        "type": "Int",
+        "default": 0.0
+      },
+      "_ShadowStrength": {
+        "type": "Range(0, 1)",
+        "default": 1.0
+      },
+      "_ShadowAOInfluence": {
+        "type": "Range(0, 1)",
+        "default": 1.0
+      },
+      "_ShadowStrengthMask": {
+        "type": "2D",
+        "default": "white"
+      },
+      "_ShadowReceiveMask": {
+        "type": "2D",
+        "default": "white"
+      },
+      "_ShadowColor": {
+        "type": "Color",
+        "default": [
+          0.82,
+          0.76,
+          0.85,
+          1.0
+        ]
+      },
+      "_ShadowColorTex": {
+        "type": "2D",
+        "default": "black"
+      },
+      "_ShadowBorder": {
+        "type": "Range(0, 1)",
+        "default": 0.5
+      },
+      "_ShadowBlur": {
+        "type": "Range(0, 1)",
+        "default": 0.1
+      },
+      "_ShadowNormalStrength": {
+        "type": "Range(0, 1)",
+        "default": 1.0
+      },
+      "_ShadowReceive": {
+        "type": "Range(0, 1)",
+        "default": 0.0
+      },
+      "_Shadow2ndColor": {
+        "type": "Color",
+        "default": [
+          0.68,
+          0.66,
+          0.79,
+          1.0
+        ]
+      },
+      "_Shadow2ndColorTex": {
+        "type": "2D",
+        "default": "black"
+      },
+      "_Shadow2ndBorder": {
+        "type": "Range(0, 1)",
+        "default": 0.15
+      },
+      "_Shadow2ndBlur": {
+        "type": "Range(0, 1)",
+        "default": 0.1
+      },
+      "_Shadow2ndNormalStrength": {
+        "type": "Range(0, 1)",
+        "default": 1.0
+      },
+      "_Shadow2ndReceive": {
+        "type": "Range(0, 1)",
+        "default": 0.0
+      },
+      "_Shadow3rdColor": {
+        "type": "Color",
+        "default": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "_Shadow3rdColorTex": {
+        "type": "2D",
+        "default": "black"
+      },
+      "_Shadow3rdBorder": {
+        "type": "Range(0, 1)",
+        "default": 0.25
+      },
+      "_Shadow3rdBlur": {
+        "type": "Range(0, 1)",
+        "default": 0.1
+      },
+      "_Shadow3rdNormalStrength": {
+        "type": "Range(0, 1)",
+        "default": 1.0
+      },
+      "_Shadow3rdReceive": {
+        "type": "Range(0, 1)",
+        "default": 0.0
+      },
+      "_ShadowBorderColor": {
+        "type": "Color",
+        "default": [
+          1.0,
+          0.1,
+          0.0,
+          1.0
+        ]
+      },
+      "_ShadowBorderRange": {
+        "type": "Range(0, 1)",
+        "default": 0.08
+      },
+      "_ShadowMainStrength": {
+        "type": "Range(0, 1)",
+        "default": 0.0
+      },
+      "_ShadowEnvStrength": {
+        "type": "Range(0, 1)",
+        "default": 0.0
+      },
+      "_BackfaceForceShadow": {
+        "type": "Range(0,1)",
+        "default": 0.0
+      }
+    },
+    "modes": {
+      "Native": 0,
+      "ThreeBand": 1
+    },
+    "defaultMode": 0,
+    "property": "_ShadowMode",
+    "nativeCurve": "_ShadowCurveLUT",
+    "nativePalette": "_SkinResponseLUT",
+    "removedGenericFeatures": [
+      "shadow LUT encoding",
+      "ColorType",
+      "MaskType",
+      "Flat",
+      "SDF",
+      "LODs",
+      "BlurMask"
+    ]
+  }
 }

@@ -1,29 +1,17 @@
-# Shadow Ramp 资产与编辑
+# Native Ramp 与历史资产
 
-ShadowRamp 使用 LWGUI 的预览、选择、Create、Clone、Edit、Save 和 Discard。新建曲线为四条 Unity AnimationCurve，烘焙为线性 RGBAHalf Texture2D 子资产；材质只引用纹理。编辑、保存和 Undo 保持同一个纹理 GUID/localID，不转存为 PNG8。
+公共阴影响应已恢复为原 lilToon 的三段参数，现行输入、默认值和数学模型见 [三段阴影契约](15-three-band-shadow.md)。Cloth、Hair、Environment、Effect 和 Fur 不再通过颜色 Ramp 或迁移权重纹理决定三段颜色；Skin/Eye/Commercial 的 ThreeBand 分支也没有此依赖。
 
-## 格式
+## 仍在使用的 Native 资源
 
-- Color：各 Shader 原生颜色/可见度 Ramp。原生 Cloth、Hair、Skin 的采样约定保留。
-- Weights：R/G/B 为三路受光权重，A 为边界权重。独立法线、Receive、AO 和空间贴图决定各路坐标，颜色继续由材质输入组合。没有旧的三段 border/blur 面板。
-- Commercial Skin：二维颜色 Palette 与材质自有的 RHalf 标量曲线。二维色板不能当作一维曲线处理。
+Stylized Skin 的 Native Ramp、面部 SDF，以及 Commercial Skin 的标量曲线和二维配色 Palette 属于各自专用模型。它们由 Native 模式使用，不能作为公共三段输入。Eye 的 Native 模型保留自身配色，不额外增加 Ramp 槽位。
 
-Weights 使用端点烘焙和采样，Clone 保持格式；Create 默认原生 Color。Response Enabled 只在权重模式出现，不增加 Shader keyword。关闭的中性响应可在编辑后显式启用。
+LWGUI 继续提供 Native 曲线预览、选择、Create、Clone、Edit、Save 和 Discard。曲线使用 Unity AnimationCurve；保存保持纹理子资产的 GUID/localID。包内预设保持只读，编辑前显式复制到可写的 Assets 目录。共享一个资源的材质会共同响应其编辑，复制资源后可独立调整。Commercial 的二维 Palette 不作为一维曲线编辑。
 
-纹理内部的 `HoShadowResponse.Weights` 是跨包格式标记；可移动或重命名曲线的外层资产，不修改内部纹理标记。包内 PNG 预设保持只读，克隆到 Assets 后编辑。
+## 已迁移资源
 
-## 目录与共享
+之前的权重 Ramp、Effect RGB 曲线和来源 recipe 作为创作来源保留，三段响应改为材质上的显式参数，不再按纹理名称自动切换兼容分支。恢复优先使用当前保存的材质值与曲线编辑；只有与现有曲线相符的原始配方才用于还原分界、柔化等参数。
 
-选择器收录家族预设目录和当前 Ramp 所在目录，包括已注册提供器的曲线子资产。Clone 默认放在当前可写资源旁，保存对话框允许选择其他 Assets 目录。
+已关闭且没有创作数据的中性预设恢复原始三段阈值，保持关闭；不会把常白权重烘成以后无法正常调节的全零分界。普通三段模型不能完整表达任意 RGB 曲线、SoftLight 混合及被删除的通用 SDF/Flat/BlurMask/LOD 分支，迁移报告必须列出这些变化。
 
-角色专用曲线位于原 Tex/TEX/Textures 归属下的 ShadowRamps，相同形状在同一归属下共享。旁边的 `.asset.recipe.json` 记录初始来源与使用者；后续编辑以曲线资产为准。空间颜色、SDF 和遮罩继续引用原文件及原导入编码。
-
-已有 66 份角色曲线、3 份共享中性预设和 17 份 Effect 曲线。Effect 位于 `Assets/HoShadowCurves/Effect/Tex`。Hair 三张、Skin 两张原生 Ramp 与 Commercial Skin 九张色板继续保留。
-
-## 持久依赖
-
-LWGUI 的原生曲线资产/存储和 HoUnityTools 的 HoShadowResponseAsset、Baker、资产 Inspector 及可选提供器仍是日常编辑功能。Effect 既有资产引用这些脚本 GUID，不能随一次性工具一起删除。没有 GUI 框架时，原生 Texture2D 子资产仍供材质渲染。
-
-旧材质换代与 Ramp 恢复已经完成。专用执行器、计划生成、批次切换与历史数据恢复测试已删除；旧代码保存在 Git 历史，工程曲线、来源配方和外部备份保留。
-
-极窄过渡和硬阶跃受双线性 LUT 分辨率限制。曲线保存原始关键点，有限纹理采样的局部边界误差不等于整个旧照明管线逐像素等价。
+一次性清单、恢复和批量迁移脚本不作为 UPM 功能。原材质、纹理、曲线及 recipe 在工程外备份，验证材质 GUID、继承关系、独立 AO 输入和无关值后再应用。现有曲线资产及其序列化脚本不能在仍有引用时删除；Native Skin/Commercial 资源继续正常使用。

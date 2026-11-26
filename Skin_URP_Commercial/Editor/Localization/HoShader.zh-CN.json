@@ -365,6 +365,142 @@
     {
       "source": "No palette",
       "translation": "无配色"
+    },
+    {
+      "source": "Shadow Response",
+      "translation": "阴影响应"
+    },
+    {
+      "source": "Shadow Strength",
+      "translation": "阴影强度"
+    },
+    {
+      "source": "AO Shadow Influence",
+      "translation": "AO 影响阴影"
+    },
+    {
+      "source": "Shadow Strength Mask (R)",
+      "translation": "阴影强度遮罩 (R)"
+    },
+    {
+      "source": "Shadow Receive Mask (R)",
+      "translation": "阴影接收遮罩 (R)"
+    },
+    {
+      "source": "1 Color",
+      "translation": "1 阶颜色"
+    },
+    {
+      "source": "1 Color Map",
+      "translation": "1 阶颜色贴图"
+    },
+    {
+      "source": "1 Border",
+      "translation": "1 阶分界"
+    },
+    {
+      "source": "1 Blur",
+      "translation": "1 阶柔化"
+    },
+    {
+      "source": "1 Normal Influence",
+      "translation": "1 阶法线影响"
+    },
+    {
+      "source": "1 Shadow Reception",
+      "translation": "1 阶阴影接收"
+    },
+    {
+      "source": "2 Color",
+      "translation": "2 阶颜色"
+    },
+    {
+      "source": "2 Color Map",
+      "translation": "2 阶颜色贴图"
+    },
+    {
+      "source": "2 Border",
+      "translation": "2 阶分界"
+    },
+    {
+      "source": "2 Blur",
+      "translation": "2 阶柔化"
+    },
+    {
+      "source": "2 Normal Influence",
+      "translation": "2 阶法线影响"
+    },
+    {
+      "source": "2 Shadow Reception",
+      "translation": "2 阶阴影接收"
+    },
+    {
+      "source": "3 Color",
+      "translation": "3 阶颜色"
+    },
+    {
+      "source": "3 Color Map",
+      "translation": "3 阶颜色贴图"
+    },
+    {
+      "source": "3 Border",
+      "translation": "3 阶分界"
+    },
+    {
+      "source": "3 Blur",
+      "translation": "3 阶柔化"
+    },
+    {
+      "source": "3 Normal Influence",
+      "translation": "3 阶法线影响"
+    },
+    {
+      "source": "3 Shadow Reception",
+      "translation": "3 阶阴影接收"
+    },
+    {
+      "source": "Border Color",
+      "translation": "边界颜色"
+    },
+    {
+      "source": "Border Range",
+      "translation": "边界范围"
+    },
+    {
+      "source": "Shadow Albedo Multiply",
+      "translation": "阴影叠乘底色"
+    },
+    {
+      "source": "Environment Influence on Shadow",
+      "translation": "阴影环境影响"
+    },
+    {
+      "source": "Force Backface Shadow",
+      "translation": "背面强制阴影"
+    },
+    {
+      "source": "Baked AO (R)",
+      "translation": "烘焙 AO (R)"
+    },
+    {
+      "source": "Baked AO Strength",
+      "translation": "烘焙 AO 强度"
+    },
+    {
+      "source": "AO Darkening Strength",
+      "translation": "AO 压暗强度"
+    },
+    {
+      "source": "Shadow Mode",
+      "translation": "阴影模式"
+    },
+    {
+      "source": "Native",
+      "translation": "原生皮肤"
+    },
+    {
+      "source": "ThreeBand",
+      "translation": "三段阴影"
     }
   ]
 }

@@ -37,8 +37,6 @@ namespace HoShader.HairURP.Editor
                 return;
 
             SurfaceMode mode = DecodeSurfaceMode(material.GetFloat(SurfaceModeProperty));
-            Texture response = material.GetTexture("_ShadowRamp");
-            SetFloatIfChanged(material, "_ShadowResponseMode", response != null && response.name == "HoShadowResponse.Weights" ? 1 : 0);
             if (ClearLegacyAlphaClip(material) && mode == SurfaceMode.Opaque)
             {
                 mode = SurfaceMode.Cutout;

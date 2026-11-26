@@ -39,6 +39,36 @@ Shader "Ho/Fur/URP/Fuzz"
         [Sub(Lighting)] _RootOcclusion ("根部遮蔽", Range(0, 1)) = 0.3
         [Sub(Lighting)] _ReceiveShadows ("接收阴影", Range(0, 1)) = 1
 
+        [Main(Shadow, _, off, off)] _GUI_Shadow ("Shadow Response", Float) = 1
+        [SubToggle(Shadow, _)] _UseShadow ("Shadow Response", Int) = 0
+        [Sub(Shadow)] _ShadowStrength ("Shadow Strength", Range(0, 1)) = 1
+        [Sub(Shadow)] _ShadowAOInfluence ("AO Shadow Influence", Range(0, 1)) = 1
+        [Sub(Shadow)] [NoScaleOffset] _ShadowStrengthMask ("Shadow Strength Mask (R)", 2D) = "white" {}
+        [Sub(Shadow)] [NoScaleOffset] _ShadowReceiveMask ("Shadow Receive Mask (R)", 2D) = "white" {}
+        [Sub(Shadow)] _ShadowColor ("1 Color", Color) = (0.82,0.76,0.85,1.0)
+        [Sub(Shadow)] [NoScaleOffset] _ShadowColorTex ("1 Color Map", 2D) = "black" {}
+        [Sub(Shadow)] _ShadowBorder ("1 Border", Range(0, 1)) = 0.5
+        [Sub(Shadow)] _ShadowBlur ("1 Blur", Range(0, 1)) = 0.1
+        [Sub(Shadow)] _ShadowNormalStrength ("1 Normal Influence", Range(0, 1)) = 1.0
+        [Sub(Shadow)] _ShadowReceive ("1 Shadow Reception", Range(0, 1)) = 0
+        [Sub(Shadow)] _Shadow2ndColor ("2 Color", Color) = (0.68,0.66,0.79,1)
+        [Sub(Shadow)] [NoScaleOffset] _Shadow2ndColorTex ("2 Color Map", 2D) = "black" {}
+        [Sub(Shadow)] _Shadow2ndBorder ("2 Border", Range(0, 1)) = 0.15
+        [Sub(Shadow)] _Shadow2ndBlur ("2 Blur", Range(0, 1)) = 0.1
+        [Sub(Shadow)] _Shadow2ndNormalStrength ("2 Normal Influence", Range(0, 1)) = 1.0
+        [Sub(Shadow)] _Shadow2ndReceive ("2 Shadow Reception", Range(0, 1)) = 0
+        [Sub(Shadow)] _Shadow3rdColor ("3 Color", Color) = (0,0,0,0)
+        [Sub(Shadow)] [NoScaleOffset] _Shadow3rdColorTex ("3 Color Map", 2D) = "black" {}
+        [Sub(Shadow)] _Shadow3rdBorder ("3 Border", Range(0, 1)) = 0.25
+        [Sub(Shadow)] _Shadow3rdBlur ("3 Blur", Range(0, 1)) = 0.1
+        [Sub(Shadow)] _Shadow3rdNormalStrength ("3 Normal Influence", Range(0, 1)) = 1.0
+        [Sub(Shadow)] _Shadow3rdReceive ("3 Shadow Reception", Range(0, 1)) = 0
+        [Sub(Shadow)] _ShadowBorderColor ("Border Color", Color) = (1,0.1,0,1)
+        [Sub(Shadow)] _ShadowBorderRange ("Border Range", Range(0, 1)) = 0.08
+        [Sub(Shadow)] _ShadowMainStrength ("Shadow Albedo Multiply", Range(0, 1)) = 0
+        [Sub(Shadow)] _ShadowEnvStrength ("Environment Influence on Shadow", Range(0, 1)) = 0
+        [Sub(Shadow)] _BackfaceForceShadow ("Force Backface Shadow", Range(0,1)) = 0
+
         [Main(Rendering, _, off, off)] _GUI_Rendering ("Rendering", Float) = 1
         [Sub(Rendering)] _LayerCount ("Shell Layers", Float) = 20
         [Sub(Rendering)] _CoverageCutoff ("覆盖裁剪", Range(0.01, 0.9)) = 0.1

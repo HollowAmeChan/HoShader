@@ -38,10 +38,15 @@ jobs:
         run: |
           python3 docs/material-platform/check_material_contracts.py
           python3 docs/material-platform/check_localization.py
+          python3 docs/material-platform/check_three_band_contracts.py
+          python3 Tools~/ShaderLibrary/sync.py --check
           python3 -m unittest discover -s docs/material-platform/tests -v
+          python3 -m unittest discover -s Tools~/ShaderLibrary/tests -v
           python3 docs/shader-menu/check_shader_menu.py
           python3 -m unittest discover -s docs/shader-menu -p 'test_shader_menu_contract.py' -v
           python3 -m unittest discover -s Cloth_URP/Tests~ -v
+          python3 -m unittest discover -s Hair_URP/Tests~ -v
+          python3 -m unittest discover -s Effect_URP/Tests~ -v
 
       - name: Build date-stamped Unity installers
         id: build

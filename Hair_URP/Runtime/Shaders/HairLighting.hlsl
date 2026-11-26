@@ -5,17 +5,26 @@
 #include "HairPbr.hlsl"
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
-TEXTURE2D(_ShadowRamp);
-SAMPLER(sampler_ShadowRamp);
-float4 _ShadowRamp_TexelSize;
+#include "../../ShaderLibrary/Shadow/HoThreeBandShadow.hlsl"
 
-half3 EvaluateHairDirectDiffuse(half normalDotLight, Light light)
+half3 EvaluateHairDirectDiffuse(HairSurfaceFrame surface, Light light, half3 baseColor,
+    float aoVisibility, float2 rawUV, float faceSign, half3 ambient)
 {
-    half coordinate = saturate(normalDotLight * 0.5h + 0.5h);
-    half4 ramp = SAMPLE_TEXTURE2D_LOD(_ShadowRamp, sampler_ShadowRamp, float2(coordinate, 0.5), 0.0);
-    half lightWeight = saturate(ramp.a * lerp(1.0h, light.shadowAttenuation, _ReceiveShadowStrength));
-    half3 diffuse = lerp(ramp.rgb * _ShadowFloor, 1.0h, lightWeight);
-    return diffuse * light.color * (light.distanceAttenuation * _MainLightStrength);
+    if (_UseShadow < 0.5)
+    {
+        half visibility = lerp(1.0h, light.shadowAttenuation, _ReceiveShadowStrength);
+        return baseColor * light.color * (saturate(dot(surface.normalWS,light.direction))
+            * visibility * light.distanceAttenuation);
+    }
+    float2 uv = TRANSFORM_TEX(rawUV,_BaseMap);
+    return HoEvaluateThreeBandShadow(baseColor,
+        HoThreeBandCoordinates(surface.meshNormalWS,surface.normalWS,light.direction),
+        lerp(1.0h,light.shadowAttenuation,saturate(_ReceiveShadowStrength)),aoVisibility.xxx,light.color,ambient,faceSign,
+        SAMPLE_TEXTURE2D(_ShadowStrengthMask,sampler_LinearRepeat,uv).r,
+        SAMPLE_TEXTURE2D(_ShadowReceiveMask,sampler_BaseMap,uv).r,
+        SAMPLE_TEXTURE2D(_ShadowColorTex,sampler_BaseMap,uv),
+        SAMPLE_TEXTURE2D(_Shadow2ndColorTex,sampler_BaseMap,uv),
+        SAMPLE_TEXTURE2D(_Shadow3rdColorTex,sampler_BaseMap,uv)) * light.distanceAttenuation;
 }
 
 float EvaluateHairLobe(float3 direction, float3 normal, float3 halfDirection, float shift, float width)
@@ -48,14 +57,8 @@ half3 EvaluateHairHighlights(HairSurfaceFrame surface, HairPbrData data, Light l
     return highlights * light.color * (visibility * light.distanceAttenuation * _MainLightStrength);
 }
 
-half3 EvaluateHairAdditionalLight(float3 normal, Light light)
-{
-    half diffuse = saturate(dot(normal, light.direction));
-    half visibility = lerp(1.0h, light.shadowAttenuation, _ReceiveShadowStrength);
-    return light.color * (diffuse * visibility * light.distanceAttenuation);
-}
-
-half3 EvaluateHairAdditionalLights(HairSurfaceVaryings surface, float3 normal)
+half3 EvaluateHairAdditionalLights(HairSurfaceVaryings surface, HairSurfaceFrame frame, half3 baseColor,
+    float aoVisibility, half3 ambient, float faceSign)
 {
     half3 result = 0;
 #if defined(_ADDITIONAL_LIGHTS)
@@ -71,17 +74,24 @@ half3 EvaluateHairAdditionalLights(HairSurfaceVaryings surface, float3 normal)
         {
             CLUSTER_LIGHT_LOOP_SUBTRACTIVE_LIGHT_CHECK
             Light light = GetAdditionalLight(lightIndex, surface.positionWS, noBakedShadow);
-            result += EvaluateHairAdditionalLight(normal, light);
+            result += EvaluateHairDirectDiffuse(frame,light,baseColor,aoVisibility,surface.uv,faceSign,ambient);
         }
         #endif
         uint lightCount = GetAdditionalLightsCount();
         LIGHT_LOOP_BEGIN(lightCount)
             Light light = GetAdditionalLight(lightIndex, surface.positionWS, noBakedShadow);
-            result += EvaluateHairAdditionalLight(normal, light);
+            result += EvaluateHairDirectDiffuse(frame,light,baseColor,aoVisibility,surface.uv,faceSign,ambient);
         LIGHT_LOOP_END
     }
 #elif defined(_ADDITIONAL_LIGHTS_VERTEX)
-    result = surface.vertexLights;
+    if (_UseShadow > 0.5h)
+    {
+        uint lightCount = GetAdditionalLightsCount();
+        for (uint lightIndex=0; lightIndex<lightCount; ++lightIndex)
+            result += EvaluateHairDirectDiffuse(frame,GetAdditionalLight(lightIndex,surface.positionWS,half4(1,1,1,1)),
+                baseColor,aoVisibility,surface.uv,faceSign,ambient);
+    }
+    else result = baseColor * surface.vertexLights;
 #endif
     return result * _AdditionalLightStrength;
 }

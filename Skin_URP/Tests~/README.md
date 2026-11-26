@@ -30,7 +30,7 @@ unity run 'D:/Temp/HoSkinCompileBench' --editor-version 6000.3.15f1 --timeout 14
 | `SkinMaterialChecks.Run` | 标准 URP。检查 Ramp 真实导入、Face／Tension／Ho 阴影开关与多材质 Undo/Redo。 |
 | `SkinFaceRenderChecks.Run` | 标准 URP。读回 SDF 左右镜像、头部旋转、R/G 交换、B 漫反射方向和回退。 |
 | `SkinHoBufferReadback.Run` | 标准 URP 的真实 RendererList 与受控资源。读回几何、身份、表面 MRT、薄度、Profile、张力槽和缺资源回退。 |
-| `SkinHoShadowChecks.Run` | Linear 标准 URP 的 Forward 和 Forward+。检查灯光切片局部边界、非零 atlas 偏移、对象与灯光索引、强度和回退。 |
+| `SkinHoShadowChecks.Run` | Linear 标准 URP 的 Forward 和 Forward+。检查灯光切片局部边界、非零 atlas 偏移、对象与灯光索引、强度和回退。另验证 ThreeBand 的逐段接收和共享遮罩，以及全局接收设为 `0` 时附加聚光灯恢复无投影的响应。 |
 | `SkinHoFeatureChecks.Run` | HoURP 与 `lilToon-URP-Extensions`。实际 GeometryData、Ho 缓冲与 SSS Feature，从蒙皮顶点到相机颜色进行读回。 |
 | `SkinOutlineChecks.Run` | 标准 URP。读回可见倒壳和 Ho AOV，检查像素／米制宽度、owner、语义及 GeometryData 有效数据与回退。 |
 | `EyeRenderChecks.Run` | Linear 标准 URP。检查三种表面模式、覆盖与 AO 分离、预乘混合和透明深度写入。定向编译 Forward 和 Ho Capture 的透明＋屏幕阴影组合。通过 RendererList 读回 Ho Eye／Face 捕获的颜色、辅助 MRT 和私有深度。另检查 A2C 的材质状态。 |

@@ -11,7 +11,7 @@
 
 在 PBR 中选发丝轴，默认 V。一张标准法线用于漫反射和高光，高光的法线细节可独立减弱。独立模式可直接设置发丝方向、局部偏移和次瓣遮罩。打包模式使用 Linear RGBA 图，RG 为有符号 U／V 方向，B 为局部偏移，A 为次瓣权重。方向中灰回退选定轴，偏移中灰保持材质原值，次瓣遮罩白色保持材质强度。
 
-Shadow Response 中可设置 Ramp 纹理；内置 Soft／Hard／Cool Ramp 位于包的 Runtime/Textures。Lighting 分别设置主光、附加光、阴影接收，Environment Lighting 设置 SH 环境光。AO、MatCap、普通 Rim 及 Ho Rim 接收在各自折叠区。烘焙 AO 与描边遮罩按线性数据导入。
+Shadow Response 使用原 lilToon 的三阶颜色、分界、柔化、独立法线影响和接收阴影参数；不再采样 Ramp 或隐藏的迁移权重。关闭时使用 Lambert 直接漫反射，保留 SH 环境光和头发高光。Lighting 的阴影接收强度先控制全局可见度，再由各阶接收参数控制漫反射；高光沿用自身路径。AO、MatCap、普通 Rim 及 Ho Rim 接收保留各自作用。
 
 ## 发束和发片
 
@@ -26,3 +26,5 @@ Shadow Response 中可设置 Ramp 纹理；内置 Soft／Hard／Cool Ramp 位于
 [执行与验收](Documentation~/ExecutionPlan.md) · [验证记录](Documentation~/Validation.md) · [Hair 自有 benchmark](Tests~/README.md)
 
 LWGUI is maintained in this repository: [fork, local installation and release packages](../LWGUI/FORK.md).
+
+阴影响应使用包内 HoThreeBandShadow.hlsl 契约副本，共 28 项运行时输入。_ShadowAOInfluence 只影响阴影等级，原生 AO 输入和额外压暗保持独立。第二、三阶颜色 Alpha 是层强度；颜色贴图 Alpha 在底色与贴图颜色间混合。移除颜色 LUT、SDF/平面遮罩、柔化遮罩与采样 LOD，不新增材质关键词。顶点附加光模式在三阶开启时逐光重算，关闭时保留原生顶点照明。

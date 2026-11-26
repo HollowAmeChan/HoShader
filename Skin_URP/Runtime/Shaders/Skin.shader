@@ -37,38 +37,48 @@ Shader "Ho/Skin/URP/Stylized"
         [Sub(SkinEnvironment)] _EnvironmentReflectionStrength("Environment Reflection", Range(0, 2)) = 1
 
         [Main(SkinShadow, _, off, off)] _GUI_SkinShadow("Shadow Response", Float) = 0
-        [Tooltip(Linear RGBAHalf shadow response texture subasset RGB shade and A visibility)]
+        [SubEnum(SkinShadow, Native,0,ThreeBand,1)] _ShadowMode("Shadow Mode", Float) = 0
+        [ShowIf(_ShadowMode, Less, 0.5)] [Tooltip(Linear RGBAHalf shadow response texture subasset RGB shade and A visibility)]
         [ShadowRamp(SkinShadow, RGBA, Centers, Skin)] [NoScaleOffset] _RampMap("Shadow Ramp (RGBA)", 2D) = "white" {}
-        [Sub(SkinShadow)] _ShadowTint("Shadow Tint", Color) = (0.78, 0.67, 0.64, 1)
-        [Tooltip(Main light realtime shadows in the diffuse response including native and Ho Cast when available)]
+        [ShowIf(_ShadowMode, Less, 0.5)] [Sub(SkinShadow)] _ShadowTint("Shadow Tint", Color) = (0.78, 0.67, 0.64, 1)
+        [Tooltip(Realtime cast in the diffuse shadow response for the main light in Native and for each light in ThreeBand)]
         [SubToggle(SkinShadow, _)] _ReceiveCastShadows("Receive Cast Shadows", Float) = 1
-        [Tooltip(Linear R in Base Map UV white receives and black bypasses)]
-        [Tex(SkinShadow)] [NoScaleOffset] _ShadowResponseReceiveMask("Cast Shadow Mask (R)", 2D) = "white" {}
-        [HideInInspector] _ShadowResponseMode ("Shadow Response Encoding", Float) = 0
-        [ShowIf(_ShadowResponseMode, Greater, 0.5)] [Tooltip(Enables the imported or edited response weights without changing the native lighting settings)] [SubToggle(SkinShadow, _)] _ShadowResponseEnabled ("Response Enabled", Float) = 1
-        [HideInInspector] _ShadowResponseNormal ("Imported Normal Weights", Vector) = (1,1,1,0)
-        [HideInInspector] _ShadowResponseReceive ("Imported Shadow Reception", Vector) = (1,1,1,0)
-        [HideInInspector] _ShadowResponseParams ("Imported Strength Main Environment Backface", Vector) = (1,0,0,0)
-        [HideInInspector] _ShadowResponseMaskParams ("Imported Mask Type Border Blur AO", Vector) = (0,1,1,1)
-        [HideInInspector] _ShadowResponseAOParams ("Imported AO Source Weight Level Contrast", Vector) = (3,1,0,1)
-        [HideInInspector] _ShadowResponseColor1 ("Imported Shadow Color 1", Color) = (0.82,0.76,0.85,1)
-        [HideInInspector] _ShadowResponseColor2 ("Imported Shadow Color 2", Color) = (0.68,0.66,0.79,0)
-        [HideInInspector] _ShadowResponseColor3 ("Imported Shadow Color 3", Color) = (0.5,0.5,0.5,0)
-        [HideInInspector] _ShadowResponseBorderColor ("Imported Shadow Border Color", Color) = (1,0.1,0,1)
-        [HideInInspector] [NoScaleOffset] _ShadowResponseStrengthMask ("Imported Strength Mask", 2D) = "white" {}
-        [HideInInspector] [NoScaleOffset] _ShadowResponseColorTex1 ("Imported Shadow Color Map 1", 2D) = "black" {}
-        [HideInInspector] [NoScaleOffset] _ShadowResponseColorTex2 ("Imported Shadow Color Map 2", 2D) = "black" {}
-        [HideInInspector] [NoScaleOffset] _ShadowResponseColorTex3 ("Imported Shadow Color Map 3", 2D) = "black" {}
-        [HideInInspector] [NoScaleOffset] _ShadowResponseAOMap ("Imported AO Map", 2D) = "white" {}
-        [HideInInspector] [NoScaleOffset] _ShadowResponseAOMask ("Imported AO Mask", 2D) = "white" {}
+        [ShowIf(_ShadowMode, Greater, 0.5)] [SubToggle(SkinShadow, _)] _UseShadow ("Shadow Response", Int) = 0
+        [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(SkinShadow)] _ShadowStrength ("Shadow Strength", Range(0, 1)) = 1
+        [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(SkinShadow)] _ShadowAOInfluence ("AO Shadow Influence", Range(0, 1)) = 1
+        [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(SkinShadow)] [NoScaleOffset] _ShadowStrengthMask ("Shadow Strength Mask (R)", 2D) = "white" {}
+        [Tooltip(Linear R in Base Map UV white receives and black bypasses)] [Sub(SkinShadow)] [NoScaleOffset] _ShadowReceiveMask ("Shadow Receive Mask (R)", 2D) = "white" {}
+        [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(SkinShadow)] _ShadowColor ("1 Color", Color) = (0.82,0.76,0.85,1.0)
+        [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(SkinShadow)] [NoScaleOffset] _ShadowColorTex ("1 Color Map", 2D) = "black" {}
+        [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(SkinShadow)] _ShadowBorder ("1 Border", Range(0, 1)) = 0.5
+        [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(SkinShadow)] _ShadowBlur ("1 Blur", Range(0, 1)) = 0.1
+        [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(SkinShadow)] _ShadowNormalStrength ("1 Normal Influence", Range(0, 1)) = 1.0
+        [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(SkinShadow)] _ShadowReceive ("1 Shadow Reception", Range(0, 1)) = 0
+        [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(SkinShadow)] _Shadow2ndColor ("2 Color", Color) = (0.68,0.66,0.79,1)
+        [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(SkinShadow)] [NoScaleOffset] _Shadow2ndColorTex ("2 Color Map", 2D) = "black" {}
+        [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(SkinShadow)] _Shadow2ndBorder ("2 Border", Range(0, 1)) = 0.15
+        [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(SkinShadow)] _Shadow2ndBlur ("2 Blur", Range(0, 1)) = 0.1
+        [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(SkinShadow)] _Shadow2ndNormalStrength ("2 Normal Influence", Range(0, 1)) = 1.0
+        [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(SkinShadow)] _Shadow2ndReceive ("2 Shadow Reception", Range(0, 1)) = 0
+        [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(SkinShadow)] _Shadow3rdColor ("3 Color", Color) = (0,0,0,0)
+        [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(SkinShadow)] [NoScaleOffset] _Shadow3rdColorTex ("3 Color Map", 2D) = "black" {}
+        [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(SkinShadow)] _Shadow3rdBorder ("3 Border", Range(0, 1)) = 0.25
+        [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(SkinShadow)] _Shadow3rdBlur ("3 Blur", Range(0, 1)) = 0.1
+        [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(SkinShadow)] _Shadow3rdNormalStrength ("3 Normal Influence", Range(0, 1)) = 1.0
+        [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(SkinShadow)] _Shadow3rdReceive ("3 Shadow Reception", Range(0, 1)) = 0
+        [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(SkinShadow)] _ShadowBorderColor ("Border Color", Color) = (1,0.1,0,1)
+        [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(SkinShadow)] _ShadowBorderRange ("Border Range", Range(0, 1)) = 0.08
+        [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(SkinShadow)] _ShadowMainStrength ("Shadow Albedo Multiply", Range(0, 1)) = 0
+        [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(SkinShadow)] _ShadowEnvStrength ("Environment Influence on Shadow", Range(0, 1)) = 0
+        [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(SkinShadow)] _BackfaceForceShadow ("Force Backface Shadow", Range(0,1)) = 0
 
         [Main(SkinSpecular, _, off, off)] _GUI_SkinSpecular("Specular", Float) = 0
         [Sub(SkinSpecular)] _SpecularStrength("Dielectric F0 Weight", Range(0, 2)) = 0.8
         [Sub(SkinSpecular)] _DirectSpecularStrength("Direct Specular Strength", Range(0, 2)) = 1
 
-        [Main(SkinFamilyfacesdf, _, off, on)] _UseFaceSdf("Face SDF", Float) = 0
-        [Tex(SkinFamilyfacesdf)] [NoScaleOffset] _FaceSdfMap("Face SDF (RGBA)", 2D) = "gray" {}
-        [Sub(SkinFamilyfacesdf)] _FaceGeometryBlend("Blend With Geometry", Range(0, 1)) = 0
+        [ShowIf(_ShadowMode, Less, 0.5)] [Main(SkinFamilyfacesdf, _, off, on)] _UseFaceSdf("Face SDF", Float) = 0
+        [ShowIf(_ShadowMode, Less, 0.5)] [Tex(SkinFamilyfacesdf)] [NoScaleOffset] _FaceSdfMap("Face SDF (RGBA)", 2D) = "gray" {}
+        [ShowIf(_ShadowMode, Less, 0.5)] [Sub(SkinFamilyfacesdf)] _FaceGeometryBlend("Blend With Geometry", Range(0, 1)) = 0
 
         [Main(SkinEmission, _, off, on)] _UseEmission("Emission", Float) = 0
         [Sub(SkinEmission)] _EmissionMap("Emission Map (RGBA)", 2D) = "white" {}

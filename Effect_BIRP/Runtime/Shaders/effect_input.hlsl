@@ -55,11 +55,6 @@ float _Layer5UseHSV, _Layer5Hue, _Layer5Saturation, _Layer5Value, _Layer5HueSpee
 float4 _MainTex_ST;
 float _MainBlendBase;
 #define EFFECT_MAP(T) UNITY_DECLARE_TEX2D_NOSAMPLER(T); float4 T##_ST;
-UNITY_DECLARE_TEX2D_NOSAMPLER(_ShadowResponseLUT);
-SamplerState sampler_LinearClamp;
-float4 _ShadowResponseLUT_TexelSize;
-EFFECT_MAP(_ShadowMask)
-EFFECT_MAP(_ShadowBorderMask)
 EFFECT_MAP(_AOMap)
 EFFECT_MAP(_OutlineTex)
 EFFECT_MAP(_OutlineWidthMask)
@@ -72,9 +67,7 @@ EFFECT_MAP(_RimBlendMask)
 float4 _OutlineColor;
 float _RenderMode, _SurfaceEnabled, _CastShadows, _Cutoff, _ShadowClip, _Opacity;
 float _Lighting, _LightMin, _LightMax, _AmbientStrength, _AdditionalLightStrength;
-float _ShadowStrength, _ShadowBlend, _HasShadowResponseLUT;
-float _ShadowSoftLightMode;
-float _ShadowBorderMaskStrength, _AOStrength, _AODarken, _ReceiveShadow, _LightingUV;
+float _AOStrength, _AODarken, _LightingUV;
 float _EnableOutline, _OutlineWidth, _OutlineVertexWidth, _OutlineDeleteZero, _OutlineFixedWidth;
 float _OutlineVertexColorMode;
 float _OutlineZBias, _OutlineUV, _OutlineLighting, _OutlineShadow;
@@ -85,6 +78,13 @@ float _MatCapEnableLighting, _MatCapShadowMask, _MatCapBackfaceMask, _MatCapAppl
 float _UseRim, _RimBlend, _RimUVMode, _RimBlendMode, _RimMainStrength, _RimBorder, _RimBlur, _RimFresnelPower;
 float _RimEnableLighting, _RimShadowMask, _RimBackfaceMask, _RimVRParallaxStrength, _RimApplyTransparency;
 float _RimDirStrength, _RimDirRange, _RimIndirRange, _RimIndirBorder, _RimIndirBlur;
+UNITY_DECLARE_TEX2D_NOSAMPLER(_ShadowStrengthMask);
+UNITY_DECLARE_TEX2D_NOSAMPLER(_ShadowReceiveMask);
+UNITY_DECLARE_TEX2D_NOSAMPLER(_ShadowColorTex);
+UNITY_DECLARE_TEX2D_NOSAMPLER(_Shadow2ndColorTex);
+UNITY_DECLARE_TEX2D_NOSAMPLER(_Shadow3rdColorTex);
+    #include "../../ShaderLibrary/Shadow/HoThreeBandShadowParameters.hlsl"
+
 struct EffectAppData
 {
     float4 vertex : POSITION;

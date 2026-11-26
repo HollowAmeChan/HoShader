@@ -2350,5 +2350,21 @@
     "explicitApply": true,
     "preserveMaterialVariants": true,
     "skyMatchingFields": "Preserve property names and values, including texture ST where serialized."
+  },
+  "threeBandShadow": {
+    "contract": "ho-three-band-shadow/1",
+    "runtime": "ShaderLibrary/Shadow/HoThreeBandShadow.hlsl",
+    "disabled": "native PBR diffuse",
+    "enabled": "three-band diffuse for main and additional lights; specular and GI remain independent",
+    "ao": "public baked AO plus URP SSAO and enabled Ho AO; ShadowAOInfluence drives bands independently of additional AO darkening",
+    "cast": "global reception and per-light strength are applied once before per-band reception; Ho reception covers main and additional lights",
+    "removed": [
+      "shadow response weight LUT",
+      "colour LUT type",
+      "mask type",
+      "Flat/SDF common branches",
+      "mask LOD",
+      "blur mask"
+    ]
   }
 }

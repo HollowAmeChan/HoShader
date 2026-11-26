@@ -9,6 +9,7 @@
       "family.shape",
       "family.flow",
       "lighting",
+      "shadow",
       "rendering"
     ],
     "source": "Runtime/Shaders/FuzzUrp.shader",
@@ -20,6 +21,7 @@
         "[Main(Shape, _, off, on)] _EnableFuzz (\"绒毛形态 / Fuzz Shape\", Float) = 1",
         "[Main(Flow, _, off, off)] _GUI_Flow (\"毛流 / Flow\", Float) = 1",
         "[Main(Lighting, _, off, on)] _EnableFuzzLighting (\"光照 / Lighting\", Float) = 1",
+        "[Main(Shadow,",
         "[Main(Rendering, _, off, off)] _GUI_Rendering (\"Rendering\", Float) = 1"
       ]
     },
@@ -57,5 +59,154 @@
   "exceptions": [
     "Fuzz shape, flow, roughness, sheen and transmission remain family-owned. No unused PBR/environment/outline controls are added."
   ],
-  "uiImplementation": "upstream-LWGUI-optional"
+  "uiImplementation": "upstream-LWGUI-optional",
+  "threeBandShadow": {
+    "model": "trimmed-liltoon-three-band",
+    "kernel": "ShaderLibrary/Shadow/HoThreeBandShadow.hlsl",
+    "scope": "diffuse only; raw cast and public AO visibility grade each band; specular and environment reflection remain independent",
+    "properties": {
+      "_UseShadow": {
+        "type": "Int",
+        "default": 0.0
+      },
+      "_ShadowStrength": {
+        "type": "Range(0, 1)",
+        "default": 1.0
+      },
+      "_ShadowAOInfluence": {
+        "type": "Range(0, 1)",
+        "default": 1.0
+      },
+      "_ShadowStrengthMask": {
+        "type": "2D",
+        "default": "white"
+      },
+      "_ShadowReceiveMask": {
+        "type": "2D",
+        "default": "white"
+      },
+      "_ShadowColor": {
+        "type": "Color",
+        "default": [
+          0.82,
+          0.76,
+          0.85,
+          1.0
+        ]
+      },
+      "_ShadowColorTex": {
+        "type": "2D",
+        "default": "black"
+      },
+      "_ShadowBorder": {
+        "type": "Range(0, 1)",
+        "default": 0.5
+      },
+      "_ShadowBlur": {
+        "type": "Range(0, 1)",
+        "default": 0.1
+      },
+      "_ShadowNormalStrength": {
+        "type": "Range(0, 1)",
+        "default": 1.0
+      },
+      "_ShadowReceive": {
+        "type": "Range(0, 1)",
+        "default": 0.0
+      },
+      "_Shadow2ndColor": {
+        "type": "Color",
+        "default": [
+          0.68,
+          0.66,
+          0.79,
+          1.0
+        ]
+      },
+      "_Shadow2ndColorTex": {
+        "type": "2D",
+        "default": "black"
+      },
+      "_Shadow2ndBorder": {
+        "type": "Range(0, 1)",
+        "default": 0.15
+      },
+      "_Shadow2ndBlur": {
+        "type": "Range(0, 1)",
+        "default": 0.1
+      },
+      "_Shadow2ndNormalStrength": {
+        "type": "Range(0, 1)",
+        "default": 1.0
+      },
+      "_Shadow2ndReceive": {
+        "type": "Range(0, 1)",
+        "default": 0.0
+      },
+      "_Shadow3rdColor": {
+        "type": "Color",
+        "default": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "_Shadow3rdColorTex": {
+        "type": "2D",
+        "default": "black"
+      },
+      "_Shadow3rdBorder": {
+        "type": "Range(0, 1)",
+        "default": 0.25
+      },
+      "_Shadow3rdBlur": {
+        "type": "Range(0, 1)",
+        "default": 0.1
+      },
+      "_Shadow3rdNormalStrength": {
+        "type": "Range(0, 1)",
+        "default": 1.0
+      },
+      "_Shadow3rdReceive": {
+        "type": "Range(0, 1)",
+        "default": 0.0
+      },
+      "_ShadowBorderColor": {
+        "type": "Color",
+        "default": [
+          1.0,
+          0.1,
+          0.0,
+          1.0
+        ]
+      },
+      "_ShadowBorderRange": {
+        "type": "Range(0, 1)",
+        "default": 0.08
+      },
+      "_ShadowMainStrength": {
+        "type": "Range(0, 1)",
+        "default": 0.0
+      },
+      "_ShadowEnvStrength": {
+        "type": "Range(0, 1)",
+        "default": 0.0
+      },
+      "_BackfaceForceShadow": {
+        "type": "Range(0,1)",
+        "default": 0.0
+      }
+    },
+    "disabledBehavior": "native Lambert/cylinder diffuse preserved when _UseShadow=0; fiber specular/sheen/transmission preserved in both cases",
+    "removedGenericFeatures": [
+      "shadow LUT encoding",
+      "ColorType",
+      "MaskType",
+      "Flat",
+      "SDF",
+      "LODs",
+      "BlurMask"
+    ]
+  }
 }

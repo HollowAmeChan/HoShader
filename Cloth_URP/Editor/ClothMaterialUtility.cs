@@ -10,8 +10,6 @@ namespace HoShader.ClothURP.Editor
         public static void SyncMaterial(Material material)
         {
             if (material == null || material.shader == null || material.shader.name != "Ho/Cloth/URP/Cloth") return;
-            Texture shadowResponse = material.GetTexture("_ShadowRamp");
-            SetFloat(material, "_ShadowResponseMode", shadowResponse != null && shadowResponse.name == "HoShadowResponse.Weights" ? 1f : 0f);
             float Flag(string name) => HasTexture(material, name) ? 1f : 0f;
             SetVector(material, "_PBRMapFlags", new Vector4(Flag("_PBRMap"), Flag("_MetallicGlossMap"), Flag("_ReflectanceTex"), Flag("_SmoothnessTex")));
             SetVector(material, "_HoTesionMaps", new Vector4(Flag("_HoTesionStretchBaseColor"), Flag("_HoTesionCompressionBaseColor"), Flag("_HoTesionStretchNormal"), Flag("_HoTesionCompressionNormal")));

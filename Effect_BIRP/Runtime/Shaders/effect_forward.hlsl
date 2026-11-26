@@ -3,6 +3,27 @@
 #include "effect_surface_effects.hlsl"
 #include "effect_outline.hlsl"
 
+// AutoLight.cginc distance/cookie factors without shadow multiplication.
+// Do not divide combined attenuation by visibility: fully shadowed coloured bands need distance too.
+float EffectBuiltinDistanceAttenuation(float3 positionWS)
+{
+#if defined(POINT)
+    float3 lightCoord = mul(unity_WorldToLight,float4(positionWS,1)).xyz;
+    return tex2D(_LightTexture0,dot(lightCoord,lightCoord).rr).r;
+#elif defined(SPOT)
+    float4 lightCoord = mul(unity_WorldToLight,float4(positionWS,1));
+    return (lightCoord.z > 0) * UnitySpotCookie(lightCoord) * UnitySpotAttenuate(lightCoord.xyz);
+#elif defined(POINT_COOKIE)
+    float3 lightCoord = mul(unity_WorldToLight,float4(positionWS,1)).xyz;
+    return tex2D(_LightTextureB0,dot(lightCoord,lightCoord).rr).r * texCUBE(_LightTexture0,lightCoord).w;
+#elif defined(DIRECTIONAL_COOKIE)
+    float2 lightCoord = mul(unity_WorldToLight,float4(positionWS,1)).xy;
+    return tex2D(_LightTexture0,lightCoord).w;
+#else
+    return 1.0;
+#endif
+}
+
 struct EffectVaryings
 {
     float4 pos : SV_POSITION;
@@ -77,7 +98,7 @@ float4 EffectFrag(EffectVaryings i, float facing : VFACE) : SV_Target
         col = EffectEvaluateLayers(s);
     #endif
     EffectClip(col.a);
-    UNITY_LIGHT_ATTENUATION(attenuation,i,s.positionWS);
+    float attenuation = UNITY_SHADOW_ATTENUATION(i,s.positionWS);
     float3 lightDir = EffectLightDirection(s);
     #if defined(EFFECT_OUTLINE)
         clip(_EnableOutline-0.5);
@@ -85,12 +106,16 @@ float4 EffectFrag(EffectVaryings i, float facing : VFACE) : SV_Target
         float4 outline = EFFECT_SAMPLE_ST(_OutlineTex,outlineUV)*_OutlineColor;
         col.a *= outline.a;
         col.rgb = outline.rgb;
-        if(_OutlineShadow > 0) col.rgb = lerp(outline.rgb,EffectToon(outline.rgb,s,lightDir,attenuation),_OutlineShadow);
+        if(_OutlineShadow > 0) col.rgb = lerp(outline.rgb,EffectToon(outline.rgb,s,lightDir,attenuation,1.0),_OutlineShadow);
         if(_OutlineLighting > 0) col.rgb *= lerp(1,EffectLightColor(s,i.vertexLight),_OutlineLighting);
     #elif defined(EFFECT_ADD)
         clip(_SurfaceEnabled-0.5);
-        float lambert = saturate(dot(s.normalWS,lightDir));
-        col.rgb *= _LightColor0.rgb*attenuation*lambert*_Lighting*_AdditionalLightStrength;
+        float distanceAttenuation = EffectBuiltinDistanceAttenuation(s.positionWS);
+        if (_UseShadow > 0.5)
+            col.rgb = EffectThreeBand(col.rgb,s,lightDir,attenuation,_LightColor0.rgb,facing >= 0 ? 1.0 : -1.0) * distanceAttenuation;
+        else
+            col.rgb *= _LightColor0.rgb * attenuation * saturate(dot(s.normalWS,lightDir)) * distanceAttenuation;
+        col.rgb *= _Lighting * _AdditionalLightStrength;
         // Transparent/additive material add lights must follow surface coverage too.
         if(_RenderMode > 1.5 && _RenderMode < 4.5) col.rgb *= col.a;
         col.a = 0;
@@ -99,7 +124,7 @@ float4 EffectFrag(EffectVaryings i, float facing : VFACE) : SV_Target
     #else
         clip(_SurfaceEnabled-0.5);
         float3 albedo = col.rgb;
-        col.rgb = EffectToon(col.rgb,s,lightDir,attenuation);
+        col.rgb = EffectToon(col.rgb,s,lightDir,attenuation,facing >= 0 ? 1.0 : -1.0);
         col.rgb *= lerp(1,EffectLightColor(s,i.vertexLight),_Lighting);
         #if defined(_EFFECT_MATCAP) || defined(_EFFECT_RIM)
             EffectApplySurfaceEffects(col.rgb,albedo,col.a,s,lightDir,attenuation,i.vertexLight,facing);

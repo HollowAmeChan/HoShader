@@ -12,7 +12,9 @@
 #ifndef HO_SHADOW_CAST_MIN_ATTENUATION
 #define HO_SHADOW_CAST_MIN_ATTENUATION 0.35
 #endif
+#ifndef HO_SHADOW_CAST_MIN_RECEIVER_ATTENUATION
 #define HO_SHADOW_CAST_MIN_RECEIVER_ATTENUATION 0.15
+#endif
 
 float _HoShadowCastActive;
 int _HoShadowCastLightCount;

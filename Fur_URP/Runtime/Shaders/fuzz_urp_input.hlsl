@@ -11,6 +11,12 @@ TEXTURE2D(_DirectionMap); SAMPLER(sampler_DirectionMap);
 TEXTURE2D(_RoughnessMap); SAMPLER(sampler_RoughnessMap);
 TEXTURE2D(_TransmissionMap); SAMPLER(sampler_TransmissionMap);
 
+TEXTURE2D(_ShadowStrengthMask);
+TEXTURE2D(_ShadowReceiveMask);
+TEXTURE2D(_ShadowColorTex);
+TEXTURE2D(_Shadow2ndColorTex);
+TEXTURE2D(_Shadow3rdColorTex);
+
 // Fixed layout shared by every pass and every local keyword variant.
 CBUFFER_START(UnityPerMaterial)
 float4 _BaseMap_ST;
@@ -43,6 +49,7 @@ half _CoverageCutoff;
 half _AlphaToCoverage;
 half _Cull;
 half _DebugMode;
+    #include "../../ShaderLibrary/Shadow/HoThreeBandShadowParameters.hlsl"
 CBUFFER_END
 
 float2 FuzzUV(float2 uv) { return uv * _BaseMap_ST.xy + _BaseMap_ST.zw; }

@@ -7,9 +7,9 @@
     "sectionOrder": [
       "surface",
       "family.layers",
+      "ao",
       "lighting",
       "shadow",
-      "family.shadowAO",
       "matcap",
       "rim",
       "outline",
@@ -23,9 +23,9 @@
       "anchors": [
         "[Main(Surface,",
         "[Main(Layer1,",
+        "[Main(AO,",
         "[Main(Lighting,",
         "[Main(Shadow,",
-        "_AOMap (",
         "[Main(MatCap,",
         "[Main(Rim,",
         "[Main(Outline,",
@@ -844,15 +844,163 @@
       "unit": "world meters",
       "map": "_OutlineWidthMask"
     },
-    "family.shadowAO": {
+    "ao": {
       "property": "_AOStrength",
       "map": "_AOMap",
       "unit": "artist weight",
-      "consumer": "Shadow grading, not a PBR/IBL occlusion model"
+      "consumer": "public AO visibility feeds three-band grading; _AODarken is a separate optional color darkening"
     }
   },
   "exceptions": [
     "Effect layered sampling remains family-owned. No physical PBR or standalone environment module is declared."
   ],
-  "uiImplementation": "upstream-LWGUI-optional"
+  "uiImplementation": "upstream-LWGUI-optional",
+  "threeBandShadow": {
+    "model": "trimmed-liltoon-three-band",
+    "kernel": "ShaderLibrary/Shadow/HoThreeBandShadow.hlsl",
+    "scope": "diffuse only; raw cast and public AO visibility grade each band; specular and environment reflection remain independent",
+    "properties": {
+      "_UseShadow": {
+        "type": "Int",
+        "default": 0.0
+      },
+      "_ShadowStrength": {
+        "type": "Range(0, 1)",
+        "default": 1.0
+      },
+      "_ShadowAOInfluence": {
+        "type": "Range(0, 1)",
+        "default": 1.0
+      },
+      "_ShadowStrengthMask": {
+        "type": "2D",
+        "default": "white"
+      },
+      "_ShadowReceiveMask": {
+        "type": "2D",
+        "default": "white"
+      },
+      "_ShadowColor": {
+        "type": "Color",
+        "default": [
+          0.82,
+          0.76,
+          0.85,
+          1.0
+        ]
+      },
+      "_ShadowColorTex": {
+        "type": "2D",
+        "default": "black"
+      },
+      "_ShadowBorder": {
+        "type": "Range(0, 1)",
+        "default": 0.5
+      },
+      "_ShadowBlur": {
+        "type": "Range(0, 1)",
+        "default": 0.1
+      },
+      "_ShadowNormalStrength": {
+        "type": "Range(0, 1)",
+        "default": 1.0
+      },
+      "_ShadowReceive": {
+        "type": "Range(0, 1)",
+        "default": 0.0
+      },
+      "_Shadow2ndColor": {
+        "type": "Color",
+        "default": [
+          0.68,
+          0.66,
+          0.79,
+          1.0
+        ]
+      },
+      "_Shadow2ndColorTex": {
+        "type": "2D",
+        "default": "black"
+      },
+      "_Shadow2ndBorder": {
+        "type": "Range(0, 1)",
+        "default": 0.15
+      },
+      "_Shadow2ndBlur": {
+        "type": "Range(0, 1)",
+        "default": 0.1
+      },
+      "_Shadow2ndNormalStrength": {
+        "type": "Range(0, 1)",
+        "default": 1.0
+      },
+      "_Shadow2ndReceive": {
+        "type": "Range(0, 1)",
+        "default": 0.0
+      },
+      "_Shadow3rdColor": {
+        "type": "Color",
+        "default": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "_Shadow3rdColorTex": {
+        "type": "2D",
+        "default": "black"
+      },
+      "_Shadow3rdBorder": {
+        "type": "Range(0, 1)",
+        "default": 0.25
+      },
+      "_Shadow3rdBlur": {
+        "type": "Range(0, 1)",
+        "default": 0.1
+      },
+      "_Shadow3rdNormalStrength": {
+        "type": "Range(0, 1)",
+        "default": 1.0
+      },
+      "_Shadow3rdReceive": {
+        "type": "Range(0, 1)",
+        "default": 0.0
+      },
+      "_ShadowBorderColor": {
+        "type": "Color",
+        "default": [
+          1.0,
+          0.1,
+          0.0,
+          1.0
+        ]
+      },
+      "_ShadowBorderRange": {
+        "type": "Range(0, 1)",
+        "default": 0.08
+      },
+      "_ShadowMainStrength": {
+        "type": "Range(0, 1)",
+        "default": 0.0
+      },
+      "_ShadowEnvStrength": {
+        "type": "Range(0, 1)",
+        "default": 0.0
+      },
+      "_BackfaceForceShadow": {
+        "type": "Range(0,1)",
+        "default": 0.0
+      }
+    },
+    "removedGenericFeatures": [
+      "shadow LUT encoding",
+      "ColorType",
+      "MaskType",
+      "Flat",
+      "SDF",
+      "LODs",
+      "BlurMask"
+    ]
+  }
 }

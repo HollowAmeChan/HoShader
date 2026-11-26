@@ -38,7 +38,7 @@
         "[Main(GAO, _, off, off)] _GUI_ao (\"AO\", Float) = 1",
         "[Main(GLighting, _, off, off)] _GUI_lighting (\"Lighting\", Float) = 1",
         "[Main(GEnvironment, _, off, off)] _GUI_environment (\"Environment Lighting\", Float) = 1",
-        "[Main(GShadow, _, off, off)] _GUI_shadow (\"Shadow Response\", Float) = 1",
+        "[Main(GShadow, _, off, on)] _UseShadow (\"Shadow Response\", Int) = 0",
         "[Main(GSpecular, _, off, off)] _GUI_specular (\"Specular\", Float) = 1",
         "[Main(GMatCap, _, off, off)] _GUI_matcap (\"MatCap\", Float) = 1",
         "[Main(GRim, _, off, off)] _GUI_rim (\"Rim\", Float) = 1",
@@ -321,21 +321,255 @@
       "derived": false
     },
     {
-      "property": "_ShadowRamp",
+      "property": "_UseShadow",
       "group": "shadow",
-      "chinese": "阴影 Ramp（RGBA）",
-      "english": "Shadow Ramp (RGBA)",
+      "chinese": "阴影响应",
+      "english": "Shadow Response",
+      "type": "Int",
+      "default": "0",
+      "derived": false
+    },
+    {
+      "property": "_ShadowStrength",
+      "group": "shadow",
+      "chinese": "阴影强度",
+      "english": "Shadow Strength",
+      "type": "Range(0, 1)",
+      "default": "1",
+      "derived": false
+    },
+    {
+      "property": "_ShadowAOInfluence",
+      "group": "shadow",
+      "chinese": "AO 影响阴影",
+      "english": "AO Shadow Influence",
+      "type": "Range(0, 1)",
+      "default": "1",
+      "derived": false
+    },
+    {
+      "property": "_ShadowStrengthMask",
+      "group": "shadow",
+      "chinese": "阴影强度遮罩 (R)",
+      "english": "Shadow Strength Mask (R)",
       "type": "2D",
       "default": "\"white\" {}",
       "derived": false
     },
     {
-      "property": "_ShadowFloor",
+      "property": "_ShadowReceiveMask",
       "group": "shadow",
-      "chinese": "阴影底色亮度",
-      "english": "Shadow Floor",
+      "chinese": "阴影接收遮罩 (R)",
+      "english": "Shadow Receive Mask (R)",
+      "type": "2D",
+      "default": "\"white\" {}",
+      "derived": false
+    },
+    {
+      "property": "_ShadowColor",
+      "group": "shadow",
+      "chinese": "1 阶颜色",
+      "english": "1 Color",
+      "type": "Color",
+      "default": "(0.82,0.76,0.85,1.0)",
+      "derived": false
+    },
+    {
+      "property": "_ShadowColorTex",
+      "group": "shadow",
+      "chinese": "1 阶颜色贴图",
+      "english": "1 Color Map",
+      "type": "2D",
+      "default": "\"black\" {}",
+      "derived": false
+    },
+    {
+      "property": "_ShadowBorder",
+      "group": "shadow",
+      "chinese": "1 阶分界",
+      "english": "1 Border",
+      "type": "Range(0, 1)",
+      "default": "0.5",
+      "derived": false
+    },
+    {
+      "property": "_ShadowBlur",
+      "group": "shadow",
+      "chinese": "1 阶柔化",
+      "english": "1 Blur",
+      "type": "Range(0, 1)",
+      "default": "0.1",
+      "derived": false
+    },
+    {
+      "property": "_ShadowNormalStrength",
+      "group": "shadow",
+      "chinese": "1 阶法线影响",
+      "english": "1 Normal Influence",
+      "type": "Range(0, 1)",
+      "default": "1.0",
+      "derived": false
+    },
+    {
+      "property": "_ShadowReceive",
+      "group": "shadow",
+      "chinese": "1 阶阴影接收",
+      "english": "1 Shadow Reception",
+      "type": "Range(0, 1)",
+      "default": "0",
+      "derived": false
+    },
+    {
+      "property": "_Shadow2ndColor",
+      "group": "shadow",
+      "chinese": "2 阶颜色",
+      "english": "2 Color",
+      "type": "Color",
+      "default": "(0.68,0.66,0.79,1)",
+      "derived": false
+    },
+    {
+      "property": "_Shadow2ndColorTex",
+      "group": "shadow",
+      "chinese": "2 阶颜色贴图",
+      "english": "2 Color Map",
+      "type": "2D",
+      "default": "\"black\" {}",
+      "derived": false
+    },
+    {
+      "property": "_Shadow2ndBorder",
+      "group": "shadow",
+      "chinese": "2 阶分界",
+      "english": "2 Border",
+      "type": "Range(0, 1)",
+      "default": "0.15",
+      "derived": false
+    },
+    {
+      "property": "_Shadow2ndBlur",
+      "group": "shadow",
+      "chinese": "2 阶柔化",
+      "english": "2 Blur",
+      "type": "Range(0, 1)",
+      "default": "0.1",
+      "derived": false
+    },
+    {
+      "property": "_Shadow2ndNormalStrength",
+      "group": "shadow",
+      "chinese": "2 阶法线影响",
+      "english": "2 Normal Influence",
+      "type": "Range(0, 1)",
+      "default": "1.0",
+      "derived": false
+    },
+    {
+      "property": "_Shadow2ndReceive",
+      "group": "shadow",
+      "chinese": "2 阶阴影接收",
+      "english": "2 Shadow Reception",
+      "type": "Range(0, 1)",
+      "default": "0",
+      "derived": false
+    },
+    {
+      "property": "_Shadow3rdColor",
+      "group": "shadow",
+      "chinese": "3 阶颜色",
+      "english": "3 Color",
+      "type": "Color",
+      "default": "(0,0,0,0)",
+      "derived": false
+    },
+    {
+      "property": "_Shadow3rdColorTex",
+      "group": "shadow",
+      "chinese": "3 阶颜色贴图",
+      "english": "3 Color Map",
+      "type": "2D",
+      "default": "\"black\" {}",
+      "derived": false
+    },
+    {
+      "property": "_Shadow3rdBorder",
+      "group": "shadow",
+      "chinese": "3 阶分界",
+      "english": "3 Border",
+      "type": "Range(0, 1)",
+      "default": "0.25",
+      "derived": false
+    },
+    {
+      "property": "_Shadow3rdBlur",
+      "group": "shadow",
+      "chinese": "3 阶柔化",
+      "english": "3 Blur",
+      "type": "Range(0, 1)",
+      "default": "0.1",
+      "derived": false
+    },
+    {
+      "property": "_Shadow3rdNormalStrength",
+      "group": "shadow",
+      "chinese": "3 阶法线影响",
+      "english": "3 Normal Influence",
+      "type": "Range(0, 1)",
+      "default": "1.0",
+      "derived": false
+    },
+    {
+      "property": "_Shadow3rdReceive",
+      "group": "shadow",
+      "chinese": "3 阶阴影接收",
+      "english": "3 Shadow Reception",
+      "type": "Range(0, 1)",
+      "default": "0",
+      "derived": false
+    },
+    {
+      "property": "_ShadowBorderColor",
+      "group": "shadow",
+      "chinese": "边界颜色",
+      "english": "Border Color",
+      "type": "Color",
+      "default": "(1,0.1,0,1)",
+      "derived": false
+    },
+    {
+      "property": "_ShadowBorderRange",
+      "group": "shadow",
+      "chinese": "边界范围",
+      "english": "Border Range",
+      "type": "Range(0, 1)",
+      "default": "0.08",
+      "derived": false
+    },
+    {
+      "property": "_ShadowMainStrength",
+      "group": "shadow",
+      "chinese": "阴影叠乘底色",
+      "english": "Shadow Albedo Multiply",
+      "type": "Range(0, 1)",
+      "default": "0",
+      "derived": false
+    },
+    {
+      "property": "_ShadowEnvStrength",
+      "group": "shadow",
+      "chinese": "阴影环境影响",
+      "english": "Environment Influence on Shadow",
+      "type": "Range(0, 1)",
+      "default": "0",
+      "derived": false
+    },
+    {
+      "property": "_BackfaceForceShadow",
+      "group": "shadow",
+      "chinese": "背面强制阴影",
+      "english": "Force Backface Shadow",
       "type": "Range(0,1)",
-      "default": "0.35",
+      "default": "0",
       "derived": false
     },
     {
@@ -1025,17 +1259,11 @@
       "source": "Runtime/Shaders/HairForward.hlsl"
     },
     "shadowRamp": {
-      "texture": "_ShadowRamp",
-      "colorSpace": "linear",
-      "channels": {
-        "RGB": "shadow tint",
-        "A": "lit response weighting"
-      },
-      "coordinate": "saturate(NdotL * 0.5 + 0.5)",
-      "shadowFloor": "_ShadowFloor",
-      "shadowFloorDefault": 0.35,
-      "litResponseConsumer": "main light ramp diffuse response",
-      "source": "Runtime/Shaders/HairLighting.hlsl"
+      "model": "three-band",
+      "enabled": "_UseShadow",
+      "aoInfluence": "_ShadowAOInfluence",
+      "nativeWhenDisabled": "Lambert diffuse",
+      "runtime": "ShaderLibrary/Shadow/HoThreeBandShadow.hlsl"
     },
     "hairHighlights": {
       "section": "specular",
@@ -1416,5 +1644,43 @@
     "Tension inputs are absent. Outline smoothing reads TEXCOORD2; GeometryData outline follows the local Ho ABI with mesh-normal fallback.",
     "Face and eye capture and DXR material hit adaptation are outside the current Hair package."
   ],
-  "uiImplementation": "upstream-LWGUI-optional"
+  "uiImplementation": "upstream-LWGUI-optional",
+  "threeBandShadow": {
+    "contract": "ho-three-band-28-v1",
+    "fields": [
+      "_UseShadow",
+      "_ShadowStrength",
+      "_ShadowAOInfluence",
+      "_ShadowStrengthMask",
+      "_ShadowReceiveMask",
+      "_ShadowColor",
+      "_ShadowColorTex",
+      "_ShadowBorder",
+      "_ShadowBlur",
+      "_ShadowNormalStrength",
+      "_ShadowReceive",
+      "_Shadow2ndColor",
+      "_Shadow2ndColorTex",
+      "_Shadow2ndBorder",
+      "_Shadow2ndBlur",
+      "_Shadow2ndNormalStrength",
+      "_Shadow2ndReceive",
+      "_Shadow3rdColor",
+      "_Shadow3rdColorTex",
+      "_Shadow3rdBorder",
+      "_Shadow3rdBlur",
+      "_Shadow3rdNormalStrength",
+      "_Shadow3rdReceive",
+      "_ShadowBorderColor",
+      "_ShadowBorderRange",
+      "_ShadowMainStrength",
+      "_ShadowEnvStrength",
+      "_BackfaceForceShadow"
+    ],
+    "normalInterpolation": "not normalized",
+    "colorTextureAlpha": "blend against albedo before color tint",
+    "colorAlpha": "second and third band intensity; first and border alpha unused",
+    "casting": "per-band reception affects diffuse; native specular reception remains independent",
+    "vertexAdditional": "when enabled evaluate per light in fragment; disabled retains native vertex aggregate"
+  }
 }

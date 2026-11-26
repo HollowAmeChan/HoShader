@@ -13,8 +13,6 @@ namespace HoShader.SkinStylizedURP.Editor
                 return;
 
             SetFloat(material,"_UseSmoothnessMap",material.GetTexture("_SmoothnessMap")!=null?1f:0f);
-            Texture response = material.GetTexture("_ShadowRamp");
-            SetFloat(material, "_ShadowResponseMode", response != null && response.name == "HoShadowResponse.Weights" ? 1f : 0f);
             float mode = material.GetFloat("_SurfaceMode");
             bool transparent = mode >= 1.5f;
             bool cutout = IsCutout(mode);

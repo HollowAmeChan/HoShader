@@ -19,7 +19,7 @@ CBUFFER_START(UnityPerMaterial)
     half4 _PrimaryHighlightColor;
     half4 _SecondaryHighlightColor;
     half _BumpScale;
-    half _ShadowFloor;
+    #include "../../ShaderLibrary/Shadow/HoThreeBandShadowParameters.hlsl"
     half _MainLightStrength;
     half _AdditionalLightStrength;
     half _ReceiveShadowStrength;
@@ -91,18 +91,13 @@ CBUFFER_START(UnityPerMaterial)
     float _OutlineStencilPass;
     float _OutlineStencilFail;
     float _OutlineStencilZFail;
-    float _ShadowResponseMode;
-    float _ShadowResponseEnabled;
-    float4 _ShadowResponseNormal;
-    float4 _ShadowResponseReceive;
-    float4 _ShadowResponseParams;
-    float4 _ShadowResponseMaskParams;
-    float4 _ShadowResponseAOParams;
-    float4 _ShadowResponseColor1;
-    float4 _ShadowResponseColor2;
-    float4 _ShadowResponseColor3;
-    float4 _ShadowResponseBorderColor;
 CBUFFER_END
+
+TEXTURE2D(_ShadowStrengthMask);
+TEXTURE2D(_ShadowReceiveMask);
+TEXTURE2D(_ShadowColorTex);
+TEXTURE2D(_Shadow2ndColorTex);
+TEXTURE2D(_Shadow3rdColorTex);
 
 half4 SampleHairBase(float2 uv)
 {

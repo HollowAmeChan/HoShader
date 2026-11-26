@@ -96,14 +96,14 @@ public sealed class LwguiInspectorContracts : EditorWindow
         New("Ho/Skin/URP/Stylized", "HoShader.SkinStylizedURP.Editor.SkinShaderGUI", "_AlphaClip", 1, "_ALPHATEST_ON", "_BaseMap", "_BaseColor", "_AlphaClip"),
         New("Ho/Skin/URP/Eye", "HoShader.SkinStylizedURP.Editor.EyeShaderGUI", "_SurfaceMode", 2, "_SURFACE_TYPE_TRANSPARENT", "_BaseMap", "_BaseColor", "_SurfaceMode"),
         New("Ho/Environment/URP/Lit", "HoShader.EnvironmentURP.Editor.EnvironmentShaderGUI", "_Surface", 1, "_SURFACE_TYPE_TRANSPARENT", "_BaseMap", "_BaseColor", "_Surface", "_Blend", "_QueueControl"),
-        New("Ho/Effect/URP/Layered Toon", "HoShader.EffectURP.Editor.EffectShaderGUI", "_Layer2Enabled", 1, "_EFFECT_LAYER2", "_MainTex", "_Color", "_RenderMode", "_ShadowResponseLUT"),
+        New("Ho/Effect/URP/Layered Toon", "HoShader.EffectURP.Editor.EffectShaderGUI", "_Layer2Enabled", 1, "_EFFECT_LAYER2", "_MainTex", "_Color", "_RenderMode", "_UseShadow"),
         New("Ho/Fur/URP/Fuzz", "HoShader.FurURP.Editor.FurUrpShaderGUI", "_EnableFuzz", 0, "_FUZZ_SHELLS_OFF", "_BaseMap", "_BaseColor", "_EnableFuzz"),
         New("Ho/Skin/URP/Commercial", "HoShader.SkinURP.Editor.SkinUrpShaderGUI", "_AlphaClip", 1, "_ALPHATEST_ON", "_BaseMap", "_BaseColor", "_AlphaClip"),
         New("Ho/Environment/URP/Sky/Sphere", "HoShader.EnvironmentURP.Editor.EnvironmentSkyShaderGUI", "_HdrExposure", 2, null, "_HdrTex", "_HdrExposure", "_Top", "_UseHdr"),
         New("Ho/Environment/URP/Sky/Gradient", "HoShader.EnvironmentURP.Editor.EnvironmentSkyShaderGUI", "_Exposure", 2, null, "_Top", "_Bottom", "_Exposure"),
         New("Ho/Environment/URP/Sky/Cubemap", "HoShader.EnvironmentURP.Editor.EnvironmentSkyShaderGUI", "_Exposure", 2, null, "_Tex", "_Tint", "_Exposure"),
         New("Ho/Environment/URP/Sky/6 Sided", "HoShader.EnvironmentURP.Editor.EnvironmentSkyShaderGUI", "_Exposure", 2, null, "_FrontTex", "_BackTex", "_Tint", "_Exposure"),
-        New("Ho/Effect/BIRP/Layered Toon", "HoShader.EffectBIRP.Editor.EffectShaderGUI", "_Layer2Enabled", 1, "_EFFECT_LAYER2", "_MainTex", "_Color", "_RenderMode", "_ShadowResponseLUT")
+        New("Ho/Effect/BIRP/Layered Toon", "HoShader.EffectBIRP.Editor.EffectShaderGUI", "_Layer2Enabled", 1, "_EFFECT_LAYER2", "_MainTex", "_Color", "_RenderMode", "_UseShadow")
     };
 
     private static Case New(string shader, string gui, string edited, float value, string keyword, params string[] required) =>

@@ -86,20 +86,27 @@ float4 EffectFrag(EffectVaryings i, FRONT_FACE_TYPE facing : FRONT_FACE_SEMANTIC
         float4 outline = EFFECT_SAMPLE_ST(_OutlineTex,EffectUV(s,_OutlineUV))*_OutlineColor;
         col.a *= outline.a;
         col.rgb = outline.rgb;
-        if(_OutlineShadow > 0) col.rgb = lerp(outline.rgb,EffectToon(outline.rgb,s,lightDir,shadow),_OutlineShadow);
+        if(_OutlineShadow > 0) col.rgb = lerp(outline.rgb,EffectToon(outline.rgb,s,lightDir,shadow,1.0),_OutlineShadow);
         if(_OutlineLighting > 0)
             col.rgb *= lerp(1,EffectLightColor(s,i.pos.xy,mainLight,vertexLight),_OutlineLighting);
     #else
         float3 albedo = col.rgb;
-        float3 lightColor = EffectLightColor(s,i.pos.xy,mainLight,vertexLight);
-        col.rgb = EffectToon(albedo,s,lightDir,shadow)*lerp(1,lightColor,_Lighting);
+        // A vertex-light aggregate cannot be shaped by the main light's bands.
+        // Keep the native composition when disabled; band each additional light below.
+        float3 lightColor = EffectLightColor(s,i.pos.xy,mainLight,_UseShadow > 0.5 ? float3(0,0,0) : vertexLight);
+        col.rgb = EffectToon(albedo,s,lightDir,shadow,faceSign)*lerp(1,lightColor,_Lighting);
         #if defined(_EFFECT_MATCAP) || defined(_EFFECT_RIM)
             EffectApplySurfaceEffects(col.rgb,albedo,col.a,s,lightDir,shadow,lightColor,faceSign);
         #endif
-        #if defined(_ADDITIONAL_LIGHTS)
-            // Apply pixel lights to the layered albedo, outside the Toon and MatCap/Rim blends.
+        #if defined(_ADDITIONAL_LIGHTS) || defined(_ADDITIONAL_LIGHTS_VERTEX)
+            // Apply each light to the layered albedo outside the main-light bands.
             if(_Lighting > 0 && _AdditionalLightStrength > 0)
-                col.rgb += albedo*EffectAdditionalPixelLights(s,GetNormalizedScreenSpaceUV(i.pos))*(_Lighting*_AdditionalLightStrength);
+            {
+                #if defined(_ADDITIONAL_LIGHTS_VERTEX)
+                if(_UseShadow > 0.5)
+                #endif
+                    col.rgb += EffectAdditionalPixelLights(s,GetNormalizedScreenSpaceUV(i.pos),albedo,faceSign)*(_Lighting*_AdditionalLightStrength);
+            }
         #endif
     #endif
 

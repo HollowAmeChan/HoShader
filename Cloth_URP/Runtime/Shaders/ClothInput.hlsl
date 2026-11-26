@@ -53,19 +53,7 @@ CBUFFER_START(UnityPerMaterial)
     float _PlanarReflectionStrength;
     float _PlanarReflectionMinSmoothness;
     float4 _PlanarReflectionTint;
-    float4 _ShadowTint;
-    float _ShadowRampStrength;
-    float _ShadowResponseMode;
-    float _ShadowResponseEnabled;
-    float4 _ShadowResponseNormal;
-    float4 _ShadowResponseReceive;
-    float4 _ShadowResponseParams;
-    float4 _ShadowResponseMaskParams;
-    float4 _ShadowResponseAOParams;
-    float4 _ShadowResponseColor1;
-    float4 _ShadowResponseColor2;
-    float4 _ShadowResponseColor3;
-    float4 _ShadowResponseBorderColor;
+    #include "../../ShaderLibrary/Shadow/HoThreeBandShadowParameters.hlsl"
     float _UseSpecular;
     float _SpecularStrength;
     float _ApplySpecular;
@@ -151,6 +139,12 @@ CBUFFER_START(UnityPerMaterial)
     float _OutlineStencilZFail;
 CBUFFER_END
 
+TEXTURE2D(_ShadowStrengthMask);
+TEXTURE2D(_ShadowReceiveMask);
+TEXTURE2D(_ShadowColorTex);
+TEXTURE2D(_Shadow2ndColorTex);
+TEXTURE2D(_Shadow3rdColorTex);
+
 TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
 TEXTURE2D(_AlphaMask); SAMPLER(sampler_AlphaMask);
 TEXTURE2D(_BumpMap); SAMPLER(sampler_BumpMap);
@@ -160,8 +154,6 @@ TEXTURE2D(_ReflectanceTex); SAMPLER(sampler_ReflectanceTex);
 TEXTURE2D(_SmoothnessTex); SAMPLER(sampler_SmoothnessTex);
 TEXTURE2D(_AOMap); SAMPLER(sampler_AOMap);
 TEXTURE2D(_RealtimeAOMask); SAMPLER(sampler_RealtimeAOMask);
-TEXTURE2D(_ShadowRamp); SAMPLER(sampler_ShadowRamp);
-float4 _ShadowRamp_TexelSize;
 TEXTURE2D(_MatCapMap); SAMPLER(sampler_MatCapMap);
 TEXTURE2D(_EmissionMap); SAMPLER(sampler_EmissionMap);
 TEXTURE2D(_HoTesionStretchBaseColor); SAMPLER(sampler_HoTesionStretchBaseColor);

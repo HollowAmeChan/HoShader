@@ -38,17 +38,7 @@ CBUFFER_START(UnityPerMaterial)
     half _EnvironmentReflectionStrength;
     half _EnvironmentDiffuseStrength;
     float _DiffuseLightLimit;
-    float _ShadowResponseMode;
-    float _ShadowResponseEnabled;
-    float4 _ShadowResponseNormal;
-    float4 _ShadowResponseReceive;
-    float4 _ShadowResponseParams;
-    float4 _ShadowResponseMaskParams;
-    float4 _ShadowResponseAOParams;
-    float4 _ShadowResponseColor1;
-    float4 _ShadowResponseColor2;
-    float4 _ShadowResponseColor3;
-    float4 _ShadowResponseBorderColor;
+    #include "../../ShaderLibrary/Shadow/HoThreeBandShadowParameters.hlsl"
     half _MainLightShadowStrength;
     half _AdditionalLightIntensity;
     half _AdditionalLightShadowStrength;
@@ -108,8 +98,11 @@ TEXTURE2D(_MetallicGlossMap); SAMPLER(sampler_MetallicGlossMap);
 TEXTURE2D(_ReflectanceTex); SAMPLER(sampler_ReflectanceTex);
 TEXTURE2D(_SmoothnessTex); SAMPLER(sampler_SmoothnessTex);
 TEXTURE2D(_AOMap); SAMPLER(sampler_AOMap);
-TEXTURE2D(_ShadowRamp); SAMPLER(sampler_ShadowRamp);
-float4 _ShadowRamp_TexelSize;
+TEXTURE2D(_ShadowStrengthMask);
+TEXTURE2D(_ShadowReceiveMask);
+TEXTURE2D(_ShadowColorTex);
+TEXTURE2D(_Shadow2ndColorTex);
+TEXTURE2D(_Shadow3rdColorTex);
 TEXTURE2D(_OutlineWidthMask); SAMPLER(sampler_OutlineWidthMask);
 
 struct EnvironmentSurface

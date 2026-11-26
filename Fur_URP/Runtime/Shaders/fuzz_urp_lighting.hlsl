@@ -2,6 +2,7 @@
 #define HOSHADER_FUZZ_LIGHTING_INCLUDED
 #include "fuzz_urp_geometry.hlsl"
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+#include "../../ShaderLibrary/Shadow/HoThreeBandShadow.hlsl"
 
 half3 FuzzNormal(FuzzVaryings input)
 {
@@ -12,8 +13,25 @@ half3 FuzzNormal(FuzzVaryings input)
     return NormalizeNormalPerPixel(TransformTangentToWorld(normalTS, half3x3(tangent, bitangent, normal)));
 }
 
+half3 FuzzThreeBandDiffuse(BRDFData brdf, InputData inputData, Light light, float2 uv,
+    float3 geometricNormal, float faceSign, half publicAO, half3 albedo)
+{
+    half shadow = lerp(1.0h, saturate(light.shadowAttenuation), saturate(_ReceiveShadows));
+    float3 coordinates = HoThreeBandCoordinates(geometricNormal,inputData.normalWS,light.direction);
+    float3 shaded = HoEvaluateThreeBandShadow(albedo,coordinates,shadow,
+        publicAO.xxx,light.color,inputData.bakedGI,faceSign,
+        SAMPLE_TEXTURE2D(_ShadowStrengthMask,sampler_LinearRepeat,uv).r,
+        SAMPLE_TEXTURE2D(_ShadowReceiveMask,sampler_LinearRepeat,uv).r,
+        SAMPLE_TEXTURE2D(_ShadowColorTex,sampler_LinearRepeat,uv),
+        SAMPLE_TEXTURE2D(_Shadow2ndColorTex,sampler_LinearRepeat,uv),
+        SAMPLE_TEXTURE2D(_Shadow3rdColorTex,sampler_LinearRepeat,uv));
+    // The kernel already contains the coloured shadow: distance and dielectric
+    // diffuse energy apply once; neither NdotL nor cast visibility is repeated.
+    return shaded * (1.0h-brdf.reflectivity) * light.distanceAttenuation;
+}
+
 half3 FuzzDirect(BRDFData brdf, InputData inputData, Light light, half3 fiber,
-    half fuzzWeight, half transmission)
+    half fuzzWeight, half transmission, float2 uv, float3 geometricNormal, float faceSign, half publicAO, half3 albedo)
 {
     half3 n = inputData.normalWS;
     half3 v = inputData.viewDirectionWS;
@@ -38,11 +56,17 @@ half3 FuzzDirect(BRDFData brdf, InputData inputData, Light light, half3 fiber,
     sheen = _SheenStrength * fuzzWeight * Pow4(1.0h - saturate(dot(n, v))) * wrapped;
     through = transmission * fuzzWeight * Pow4(saturate(dot(-l, v))) * cylinder;
 #endif
-    half3 reflected = brdf.diffuse * diffuse + brdf.specular * (specular * _SpecularStrength);
-    return (reflected + brdf.diffuse * (sheen + through)) * light.color * attenuation;
+    // Native Lambert/cylinder diffuse survives when the component is disabled.
+    half3 diffuseRadiance = brdf.diffuse * diffuse * light.color * attenuation;
+    if (_UseShadow > 0.5)
+    {
+        diffuseRadiance = FuzzThreeBandDiffuse(brdf,inputData,light,uv,geometricNormal,faceSign,publicAO,albedo);
+    }
+    half3 otherLobes = brdf.specular * (specular * _SpecularStrength) + brdf.diffuse * (sheen + through);
+    return diffuseRadiance + otherLobes * light.color * attenuation;
 }
 
-half4 FuzzFragment(FuzzVaryings input) : SV_Target
+half4 FuzzFragment(FuzzVaryings input, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : SV_Target
 {
     UNITY_SETUP_INSTANCE_ID(input);
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
@@ -50,6 +74,8 @@ half4 FuzzFragment(FuzzVaryings input) : SV_Target
     half coverage = fuzz.coverage;
     clip(coverage - max(_CoverageCutoff, 0.001h));
     half3 n = FuzzNormal(input);
+    half faceSign = IS_FRONT_VFACE(face,1.0h,-1.0h);
+    half3 geometricNormal = NormalizeNormalPerPixel(input.normalWS);
     half3 fiber = SafeNormalize(input.fiberWS);
     // The procedural centerline tilt also drives shading, not just the coverage pattern.
     float2 uvDx = ddx(input.uv), uvDy = ddy(input.uv);
@@ -103,7 +129,7 @@ half4 FuzzFragment(FuzzVaryings input) : SV_Target
 #ifdef _LIGHT_LAYERS
     if (IsMatchingLightLayer(mainLight.layerMask, layers))
 #endif
-        direct += FuzzDirect(brdf, inputData, mainLight, fiber, fuzzWeight, transmission);
+        direct += FuzzDirect(brdf,inputData,mainLight,fiber,fuzzWeight,transmission,input.uv,geometricNormal,faceSign,ao.indirectAmbientOcclusion,albedo);
 #if defined(_ADDITIONAL_LIGHTS)
     uint pixelLightCount = GetAdditionalLightsCount();
     #if USE_CLUSTER_LIGHT_LOOP
@@ -114,7 +140,7 @@ half4 FuzzFragment(FuzzVaryings input) : SV_Target
         #ifdef _LIGHT_LAYERS
         if (IsMatchingLightLayer(light.layerMask, layers))
         #endif
-            direct += FuzzDirect(brdf, inputData, light, fiber, fuzzWeight, transmission);
+            direct += FuzzDirect(brdf,inputData,light,fiber,fuzzWeight,transmission,input.uv,geometricNormal,faceSign,ao.indirectAmbientOcclusion,albedo);
     }
     #endif
     LIGHT_LOOP_BEGIN(pixelLightCount)
@@ -122,10 +148,24 @@ half4 FuzzFragment(FuzzVaryings input) : SV_Target
         #ifdef _LIGHT_LAYERS
         if (IsMatchingLightLayer(light.layerMask, layers))
         #endif
-            direct += FuzzDirect(brdf, inputData, light, fiber, fuzzWeight, transmission);
+            direct += FuzzDirect(brdf,inputData,light,fiber,fuzzWeight,transmission,input.uv,geometricNormal,faceSign,ao.indirectAmbientOcclusion,albedo);
     LIGHT_LOOP_END
 #elif defined(_ADDITIONAL_LIGHTS_VERTEX)
-    direct += VertexLighting(input.positionWS, n) * brdf.diffuse;
+    if (_UseShadow > 0.5)
+    {
+        // Aggregated vertex Lambert light has lost the individual band coordinates.
+        // Replace only its diffuse contribution; this path never supplied fiber lobes.
+        uint vertexLightCount = GetAdditionalLightsCount();
+        LIGHT_LOOP_BEGIN(vertexLightCount)
+            Light light = GetAdditionalLight(lightIndex, inputData, shadowMask, ao);
+            #ifdef _LIGHT_LAYERS
+            if (IsMatchingLightLayer(light.layerMask, layers))
+            #endif
+                direct += FuzzThreeBandDiffuse(brdf,inputData,light,input.uv,geometricNormal,faceSign,ao.indirectAmbientOcclusion,albedo);
+        LIGHT_LOOP_END
+    }
+    else
+        direct += VertexLighting(input.positionWS, n) * brdf.diffuse;
 #endif
     // Root darkening is an explicit artistic occlusion control, not simulated self-scattering.
     direct *= rootAO;

@@ -148,5 +148,13 @@ __pycache__/
 
 # Cloth package contract documentation and reproducible isolated checks.
 !Cloth_URP/Documentation~/
+
+# Development authorities and checks for independent package shader libraries.
+!/ShaderLibrary~/
+!/ShaderLibrary~/**
+!/Tools~/
+!/Tools~/ShaderLibrary/
+!/Tools~/ShaderLibrary/**
+/Tools~/ShaderLibrary/**/__pycache__/
 !Cloth_URP/Tests~/
 !Cloth_URP/Tools~/

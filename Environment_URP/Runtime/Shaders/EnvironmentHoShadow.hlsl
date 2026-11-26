@@ -1,13 +1,17 @@
 #ifndef HO_ENVIRONMENT_URP_HO_SHADOW_INCLUDED
 #define HO_ENVIRONMENT_URP_HO_SHADOW_INCLUDED
 
-// Main imported response lanes have their own reception values. The provider is
-// available independently of the native PBR reception keyword.
+// Raw main visibility is resolved once. Global reception gates the provider;
+// each artistic band then applies its own receiver weight.
 #define HO_SHADOW_CAST_CAPACITY_HIGH 1
 #define HO_SHADOW_CAST_MIN_ATTENUATION 0.0
+// The coloured response replaces black occlusion with an authored shade.
+// Retain the old PBR safety floor only while the component is disabled.
+#define HO_SHADOW_CAST_MIN_RECEIVER_ATTENUATION (_UseShadow > 0.5 ? 0.0 : 0.15)
 #include "HoShadowReceiver/HoShadowCastSampling.hlsl"
 #include "HoShadowReceiver/HoCharacterShadowSampling.hlsl"
 #undef HO_SHADOW_CAST_MIN_ATTENUATION
+#undef HO_SHADOW_CAST_MIN_RECEIVER_ATTENUATION
 #undef HO_SHADOW_CAST_CAPACITY_HIGH
 
 float EnvironmentShadowResponseVisibility(InputData data,half4 shadowMask)
@@ -15,8 +19,8 @@ float EnvironmentShadowResponseVisibility(InputData data,half4 shadowMask)
     half4 parameters = GetMainLightShadowParams();
     float realtime = 1.0;
     float fade = 1.0;
-    // _RECEIVE_SHADOWS_OFF belongs to native PBR and may be enabled when only a
-    // later imported lane receives shadows. Sample the pipeline texture directly.
+    // Use the pipeline texture so the caller can apply global and per-band
+    // reception in a defined order without multiplying visibility twice.
 #if defined(_MAIN_LIGHT_SHADOWS) || defined(_MAIN_LIGHT_SHADOWS_CASCADE) || defined(_MAIN_LIGHT_SHADOWS_SCREEN)
     float4 shadowCoord = TransformWorldToShadowCoord(data.positionWS);
     #if defined(_MAIN_LIGHT_SHADOWS_SCREEN) && !defined(_SURFACE_TYPE_TRANSPARENT)

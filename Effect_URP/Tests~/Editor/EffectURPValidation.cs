@@ -21,7 +21,7 @@ public static class EffectURPValidation
     private static Shader shader;
     private static UniversalRendererData rendererData;
     private static UniversalRenderPipelineAsset pipeline;
-    private const int MatCapLayerPropertyCount = 5 * 7;
+    private const int UrpOnlyPropertyCount = 5 * 7 + 4; // Layer MatCap controls plus actual Ho semantic inputs and heading.
 
     private readonly struct MaterialPropertySnapshot
     {
@@ -158,7 +158,6 @@ public static class EffectURPValidation
             Require(Near(initial,new Color(.23f,.41f,.62f,1),.025f),"Base colour / unlit: "+initial.ToString("F4"));
             ValidateLayerHSV();
             ValidateLayerMatCap();
-            ValidateShadowHDR();
             for(int layer=2;layer<=5;layer++)
             {
                 mat.SetFloat("_Layer"+layer+"Enabled",1);
@@ -230,75 +229,33 @@ public static class EffectURPValidation
             }
             mat.SetFloat("_Opacity",1);
             mat.SetFloat("_UseShadow",1);
-            mat.SetFloat("_ShadowBorder",.75f);mat.SetFloat("_Shadow2Border",.45f);mat.SetFloat("_Shadow3Border",.15f);
-            mat.SetFloat("_ShadowBlur",.01f);mat.SetFloat("_Shadow2Blur",.01f);mat.SetFloat("_Shadow3Blur",.01f);
-            mat.SetColor("_Color",Color.white);
-            mat.SetColor("_ShadowColor",new Color(.5f,.5f,.5f,1));
-            mat.SetColor("_Shadow2Color",new Color(.2f,.2f,.2f,1));
+            mat.SetFloat("_ShadowStrength",1);mat.SetFloat("_ShadowAOInfluence",0);
+            mat.SetFloat("_ShadowBorder",.75f);mat.SetFloat("_Shadow2ndBorder",.45f);mat.SetFloat("_Shadow3rdBorder",.15f);
+            mat.SetFloat("_ShadowBlur",.01f);mat.SetFloat("_Shadow2ndBlur",.01f);mat.SetFloat("_Shadow3rdBlur",.01f);
+            mat.SetColor("_Color",Color.white);mat.SetColor("_ShadowColor",new Color(.5f,.5f,.5f,1));
+            mat.SetColor("_Shadow2ndColor",new Color(.2f,.2f,.2f,1));mat.SetColor("_Shadow3rdColor",new Color(.1f,.1f,.1f,0));
+            foreach(string name in new[]{"_ShadowColorTex","_Shadow2ndColorTex","_Shadow3rdColorTex"})mat.SetTexture(name,Texture2D.whiteTexture);
+            mat.SetFloat("_ShadowReceive",1);mat.SetFloat("_Shadow2ndReceive",1);mat.SetFloat("_Shadow3rdReceive",1);
             EffectMaterialUtility.ApplyRenderMode(mat,0);
-            light.transform.rotation=Quaternion.identity;
-            Require(Render().r>.95f,"Toon bright band");
-            mat.SetColor("_Color",new Color(.25f,.4f,.65f,1));
-            mat.SetFloat("_ShadowBlend",10);
-            Require(Near(Render(),new Color(.5f,.6324555f,.8062258f,1),.025f),"Standard shadow Soft Light stays unchanged");
-            mat.SetFloat("_ShadowBlend",2);mat.SetColor("_Color",Color.white);
-            mat.SetColor("_BrightColor",new Color(.8f,.7f,.6f,1));
-            Require(Near(Render(),new Color(.8f,.7f,.6f,1),.025f),"Lit colour slot tints the bright band");
-            mat.SetColor("_BrightColor",Color.white);
-            mat.SetTexture("_BrightColorTex",Texture2D.blackTexture);
-            Require(Render().r<.025f,"Lit texture slot affects the bright band");
-            mat.SetTexture("_BrightColorTex",null);
-            light.transform.rotation=Quaternion.Euler(0,90,0);
-            Require(Mathf.Abs(Render().r-.5f)<.06f,"Toon first shadow band");
-            mat.SetColor("_ShadowColor",new Color(.5f,.5f,.5f,0));
-            Require(Render().r>.95f,"First shadow alpha controls its strength");
-            mat.SetColor("_ShadowColor",new Color(.5f,.5f,.5f,1));
-            light.transform.rotation=Quaternion.Euler(0,120,0);
-            Require(Mathf.Abs(Render().r-.2f)<.06f,"Toon second shadow band");
-            mat.SetColor("_Shadow2Color",new Color(.2f,.2f,.2f,0));
-            Require(Mathf.Abs(Render().r-.5f)<.06f,"Second shadow alpha controls its strength");
-            mat.SetColor("_Shadow2Color",new Color(.2f,.2f,.2f,1));
-            light.transform.rotation=Quaternion.Euler(0,180,0);
-            Require(Mathf.Abs(Render().r-.2f)<.06f,"Third shadow defaults to zero strength");
-            mat.SetColor("_Shadow3Color",new Color(.1f,.1f,.1f,1));
-            Require(Mathf.Abs(Render().r-.1f)<.025f,"Toon third shadow band");
-            mat.SetTexture("_Shadow3ColorTex",Texture2D.blackTexture);
-            Require(Render().r<.025f,"Third shadow samples its own colour texture");
-            mat.SetTexture("_Shadow3ColorTex",null);
-            mat.SetTexture("_AOMap",Texture2D.blackTexture);
-            light.transform.rotation=Quaternion.identity;
-            Require(Mathf.Abs(Render().r-.1f)<.025f,"AO reaches the third shadow band");
-            mat.SetColor("_Shadow3Color",new Color(.1f,.1f,.1f,0));
-            Require(Mathf.Abs(Render().r-.2f)<.06f,"AO moves bright surface into dark band");
-            mat.SetTexture("_AOMap",null);
-            mat.SetFloat("_UseShadow",0);
-
-            // ShadowCaster and screen-space receive must agree for a real directional cast.
-            mat.SetFloat("_UseShadow",1);
+            // Keep actual caster/pass coverage; model-specific math is covered by the shared three-band suite.
+            light.shadows=LightShadows.Hard;
+            QualitySettings.shadows=ShadowQuality.All;QualitySettings.shadowDistance=20;QualitySettings.shadowResolution=ShadowResolution.High;
             light.transform.rotation=Quaternion.Euler(0,35,0);
             var blocker=GameObject.CreatePrimitive(PrimitiveType.Cube);
-            blocker.transform.position=new Vector3(-.35f,0,-.5f);
-            blocker.transform.localScale=Vector3.one*.3f;
-            var blockerMaterial=new Material(mat);
-            blocker.GetComponent<Renderer>().sharedMaterial=blockerMaterial;
+            blocker.transform.position=new Vector3(-.35f,0,-.5f);blocker.transform.localScale=Vector3.one*.3f;
+            var blockerMaterial=new Material(mat);blocker.GetComponent<Renderer>().sharedMaterial=blockerMaterial;
             blocker.GetComponent<Renderer>().shadowCastingMode=ShadowCastingMode.ShadowsOnly;
-            Render();
-            float shadowed=Render().r;
-            mat.SetFloat("_ReceiveShadow",0);mat.SetFloat("_Shadow2Receive",0);
-            float unshadowed=Render().r;
-            Require(unshadowed-shadowed>.2f,"Directional ShadowCaster darkens receiver through Toon bands");
-            mat.SetColor("_Shadow3Color",new Color(.1f,.1f,.1f,1));
-            float thirdShadowed=Render().r;
-            mat.SetFloat("_Shadow3Receive",0);
-            Require(Render().r-thirdShadowed>.2f,"Third shadow receives realtime casts independently");
-            mat.SetColor("_Shadow3Color",new Color(.1f,.1f,.1f,0));
-            mat.SetFloat("_Shadow3Receive",1);
-            mat.SetFloat("_ReceiveShadow",1);mat.SetFloat("_Shadow2Receive",1);
-            blockerMaterial.SetFloat("_CastShadows",0);
-            EffectMaterialUtility.Sync(blockerMaterial);
-            Render();
-            Require(Render().r-shadowed>.2f,"Disabling cast removes actual directional shadow");
-            UnityEngine.Object.DestroyImmediate(blocker);
+            Render();float shadowed=Render().r;
+            mat.SetFloat("_ShadowReceive",0);mat.SetFloat("_Shadow2ndReceive",0);mat.SetFloat("_Shadow3rdReceive",0);
+            Require(Render().r-shadowed>.2f,"Directional ShadowCaster changes the three-band receiver");
+            mat.SetFloat("_ShadowReceive",1);mat.SetFloat("_Shadow2ndReceive",1);mat.SetFloat("_Shadow3rdReceive",1);
+            mat.SetColor("_Shadow3rdColor",new Color(.1f,.1f,.1f,1));float thirdShadowed=Render().r;
+            mat.SetFloat("_Shadow3rdReceive",0);
+            Require(Render().r-thirdShadowed>.06f,"Third band cast reception changes only its dark-layer mix");
+            mat.SetColor("_Shadow3rdColor",new Color(.1f,.1f,.1f,0));mat.SetFloat("_Shadow3rdReceive",1);
+            blockerMaterial.SetFloat("_CastShadows",0);EffectMaterialUtility.Sync(blockerMaterial);Render();
+            Require(Render().r-shadowed>.2f,"Disabling Cast removes the directional shadow");
+            UnityEngine.Object.DestroyImmediate(blocker);UnityEngine.Object.DestroyImmediate(blockerMaterial);
             mat.SetFloat("_UseShadow",0);
 
             // Projection coverage and independently sampled blend masks.
@@ -465,9 +422,8 @@ public static class EffectURPValidation
             copy.SetFloat("_DstBlend",(int)BlendMode.DstColor);
             copy.renderQueue = 2992;
             var sourceProperties = CaptureProperties(copy);
-            sourceProperties.Remove("_ShadowSoftLightMode"); // Removed URP selector; legacy serialized values are ignored.
             new EffectShaderGUI().AssignNewShaderToMaterial(copy, builtIn, shader);
-            bool allPropertiesMatch = sourceProperties.Count + MatCapLayerPropertyCount == copy.shader.GetPropertyCount();
+            bool allPropertiesMatch = sourceProperties.Count + UrpOnlyPropertyCount == copy.shader.GetPropertyCount();
             foreach(var property in sourceProperties)
             {
                 int index = copy.shader.FindPropertyIndex(property.Key);
@@ -483,12 +439,11 @@ public static class EffectURPValidation
 
     private static void ValidateMaterialContract(Shader source, Shader target)
     {
-        int sharedPropertyCount=source.GetPropertyCount()-(source.FindPropertyIndex("_ShadowSoftLightMode")>=0?1:0);
-        bool matches = sharedPropertyCount + MatCapLayerPropertyCount == target.GetPropertyCount();
+        int sharedPropertyCount=source.GetPropertyCount();
+        bool matches = sharedPropertyCount + UrpOnlyPropertyCount == target.GetPropertyCount();
         for (int index=0; index<source.GetPropertyCount() && matches; index++)
         {
             string name=source.GetPropertyName(index);
-            if(name=="_ShadowSoftLightMode")continue;
             int targetIndex = target.FindPropertyIndex(name);
             matches = targetIndex >= 0 &&
                 source.GetPropertyType(index) == target.GetPropertyType(targetIndex) &&
@@ -499,10 +454,9 @@ public static class EffectURPValidation
         var targetDefaults = new Material(target);
         try
         {
-            matches &= sharedPropertyCount + MatCapLayerPropertyCount == CaptureProperties(targetDefaults).Count;
+            matches &= sharedPropertyCount + UrpOnlyPropertyCount == CaptureProperties(targetDefaults).Count;
             for (int index=0; index<source.GetPropertyCount() && matches; index++)
             {
-                if(source.GetPropertyName(index)=="_ShadowSoftLightMode")continue;
                 matches = new MaterialPropertySnapshot(sourceDefaults,index)
                     .Matches(new MaterialPropertySnapshot(targetDefaults,target.FindPropertyIndex(source.GetPropertyName(index))));
             }
@@ -1124,43 +1078,7 @@ public static class EffectURPValidation
         }
     }
 
-    private static void ValidateShadowHDR()
-    {
-        Material original=mat;
-        var material=new Material(shader);
-        try
-        {
-            mat=material;subject.GetComponent<Renderer>().sharedMaterial=material;
-            material.SetFloat("_Lighting",0);material.SetFloat("_ShadowBlend",10);
-            Color shade=new Color(.65f,.8f,.9f,1);
-            material.SetColor("_BrightColor",shade);material.SetColor("_ShadowColor",shade);material.SetColor("_Shadow2Color",shade);
-            EffectMaterialUtility.Sync(material);
-            foreach(Color input in new[]{new Color(.2f,.45f,.7f,1),new Color(1.8f,3,2.1f,1),new Color(60000,100000,70000,1)})
-            {
-                material.SetColor("_Color",input);
-                Color actual=Render();float peak=Mathf.Max(1,input.maxColorComponent);
-                Color expected=Color.black;
-                for(int channel=0;channel<3;channel++)
-                {
-                    float value=input[channel]/peak,tint=shade[channel];
-                    expected[channel]=(value+(2*tint-1)*(Mathf.Sqrt(value)-value))*peak;
-                }
-                Require(Finite(actual)&&actual.r>=0&&actual.g>=0&&actual.b>=0&&Near(actual/peak,expected/peak,.003f),
-                    "Standard shadow soft light preserves "+(peak==1?"LDR formula":"HDR energy and nonnegative channels")+" for "+input.ToString("F1")+" -> "+actual.ToString("F1"));
-            }
-            material.SetColor("_Color",new Color(.3f,.6f,.4f,1));
-            material.SetFloat("_Layer4Enabled",1);material.SetColor("_Layer4Color",new Color(1.8f,3,2.1f,1));material.SetFloat("_Layer4Blend",1);
-            EffectMaterialUtility.Sync(material);
-            Color layered=Render();
-            Require(Finite(layered)&&layered.g>layered.r&&layered.g>layered.b&&layered.r>0&&layered.b>0,
-                "Standard shadow soft light retains green HDR additive layer without purple inversion");
-            material.SetFloat("_Layer4Enabled",0);EffectMaterialUtility.Sync(material);
-        }
-        finally
-        {
-            mat=original;subject.GetComponent<Renderer>().sharedMaterial=original;UnityEngine.Object.DestroyImmediate(material);
-        }
-    }
+
 
     private static Color Render()
     {

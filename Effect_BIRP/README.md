@@ -1,6 +1,6 @@
 # HoShader Effect BIRP
 
-Inspector now uses the optional **HoShader LWGUI 1.41.0** package. Install once in the Unity project through Package Manager > Add package from disk (select HoShader/LWGUI/package.json), or Client.Add with:
+Inspector now uses the optional **HoShader LWGUI 1.41.4** package. Install once in the Unity project through Package Manager > Add package from disk (select HoShader/LWGUI/package.json), or Client.Add with:
 
 ```text
 file:D:/Unity_Fork/HoShader/LWGUI
@@ -70,17 +70,13 @@ VRC 动画需要预先启用对应层，通过“强度”实现显隐；单独�
 
 ## 三段光影
 
-亮面加一阶、二阶、三阶阴影，共四个颜色槽。亮面颜色与贴图默认均为白色。
-每阶阴影都有独立颜色、颜色贴图、分界、柔化和实时阴影接收权重。
-每阶的“强度”与颜色 Alpha 同步；第三阶默认强度为 0，与 lilToon 一样按需启用。
-分界使用半 Lambert：
-`saturate(N·L × 0.5 + 0.5)`。从原始 N·L 分界迁移时，使用 `border × 0.5 + 0.5`。
+阴影直接使用裁剪后的旧 lilToon 三段参数，不读取阴影 LUT。亮部沿用合成主色；三阶各自保留颜色、颜色图、半 Lambert 分界、柔化、法线影响和 Cast 接收权重。
 
-AO 和实时阴影在分段前参与；三阶各有独立实时阴影接收权重。
-支持独立阴影颜色贴图、阴影强度遮罩、分界偏移遮罩、AO 分区影响与额外压暗。
-阴影混合也使用同一套 24 模式，因此可以复现“飞碟眼睛”的 Soft Light。
-柔光模式下可选择“标准”或“Blender”算法；Blender 选项使用其 Mix Color 节点的柔光公式。
-分界在 shader 中按一阶 ≥ 二阶 ≥ 三阶约束，避免色区颠倒。
+`_UseShadow` 默认 0；强度 1，第一阶颜色 `(0.82,0.76,0.85,1)`、分界 0.5、柔化 0.1；第二阶颜色 `(0.68,0.66,0.79,1)`、分界 0.15、柔化 0.1；第三阶颜色 `(0,0,0,0)`、分界 0.25、柔化 0.1。三阶法线影响默认 1，Cast 接收默认 0，背面强制阴影默认 0。
+
+第一阶颜色 A 不充当独立强度；第二、三阶颜色 A 控制该层混合。颜色图 RGB 是替换色、A 为替换权重。公共 AO 可影响明暗分区；额外 AO 压暗独立控制，默认 0。强度遮罩、接收遮罩、边界颜色/范围、主色相乘和环境影响保留。
+
+移除阴影混合模式、分界偏移遮罩和烘焙响应解码。图层、MatCap、Rim 的 24 种混合模式仍独立存在。三阶分界保持各自输入，不强制重新排序。颜色阴影结果只乘一次灯光颜色与距离衰减，不再叠乘一次 NdotL/Cast。
 
 “光照强度”影响环境光/光照探针、主光源颜色和附加灯光；
 三段阴影独立控制。ForwardAdd 处理像素点光/聚光，Vertex Lights 作为补光。
@@ -175,7 +171,7 @@ Android Avatar 限制见 [VRChat 官方文档](https://creators.vrchat.com/platf
 - 主色 1：窗口采样，平铺 3.16，旋转 16.3°，旋转中心 (0,0)；贴图已烘焙为橄榄绿/白。
 - 主色 2：绿色，UV0 遮罩槽，等待你重新展开 UV 并烘焙最终空间遮罩。
 - 主色 3：窗口采样，平铺 0.5，旋转 29.9°，旋转中心 (0,0)；黄色按窗口遮罩混合。
-- 阴影：Soft Light；分界由原始 N·L 的 0.54 / 0.01 转换为 0.77 / 0.505。
+- 阴影：直接三段参数；参考分界为 0.77 / 0.505，阴影不再使用通用 Soft Light 混合。
 
 当前已保存的眼睛网格不存在“渐变”Attribute，UV 的 V≈1。
 导出工具只在副本上自动展开 UV，验证遮罩不会还原尚未提供的绿色分区。

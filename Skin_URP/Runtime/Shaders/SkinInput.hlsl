@@ -19,7 +19,11 @@ SAMPLER(sampler_OcclusionMap);
 TEXTURE2D(_RealtimeAOMask);
 SAMPLER(sampler_RealtimeAOMask);
 TEXTURE2D(_RampMap);
-float4 _RampMap_TexelSize;
+TEXTURE2D(_ShadowStrengthMask);
+TEXTURE2D(_ShadowReceiveMask);
+TEXTURE2D(_ShadowColorTex);
+TEXTURE2D(_Shadow2ndColorTex);
+TEXTURE2D(_Shadow3rdColorTex);
 TEXTURE2D(_FaceSdfMap);
 TEXTURE2D(_HoTesionStretchBaseColor);
 SAMPLER(sampler_HoTesionStretchBaseColor);
@@ -108,17 +112,8 @@ CBUFFER_START(UnityPerMaterial)
     float _OutlineVertexR2Width;
     float _OutlineDeleteMesh;
     float _OutlineZBias;
-    float _ShadowResponseMode;
-    float _ShadowResponseEnabled;
-    float4 _ShadowResponseNormal;
-    float4 _ShadowResponseReceive;
-    float4 _ShadowResponseParams;
-    float4 _ShadowResponseMaskParams;
-    float4 _ShadowResponseAOParams;
-    float4 _ShadowResponseColor1;
-    float4 _ShadowResponseColor2;
-    float4 _ShadowResponseColor3;
-    float4 _ShadowResponseBorderColor;
+    float _ShadowMode;
+    #include "../../ShaderLibrary/Shadow/HoThreeBandShadowParameters.hlsl"
 CBUFFER_END
 
 // Coverage is independent of the base texture alpha, which may carry AO.

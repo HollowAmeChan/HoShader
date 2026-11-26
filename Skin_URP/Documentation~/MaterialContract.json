@@ -191,21 +191,35 @@
       ],
       "default": 1
     },
+    "shadowMode": {
+      "property": "_ShadowMode",
+      "unit": "enum",
+      "values": ["Native", "ThreeBand"],
+      "default": 0,
+      "native": "Skin color ramp or analytic fallback and independent Face SDF",
+      "threeBand": "legacy three-band parameters without a weight lookup, Flat, or general SDF mask",
+      "threeBandOff": "unshaded main diffuse; _UseShadow defaults to 0",
+      "additionalLights": "ThreeBand evaluates the same diffuse response per light when enabled, including vertex-configured lights evaluated in the fragment. Native and the disabled fallback retain their original lighting.",
+      "math": "ShaderLibrary/Shadow/HoThreeBandShadow.hlsl",
+      "parameters": "Runtime/Shaders/HoThreeBandShadowCBUFFER.hlsl",
+      "ao": "authored AO visibility times remapped Ho realtime AO; _ShadowAOInfluence weights the coordinate input"
+    },
     "castShadowReception": {
       "property": "_ReceiveCastShadows",
-      "unit": "main diffuse response toggle",
+      "unit": "diffuse shadow response toggle",
       "default": 1,
-      "maskProperty": "_ShadowResponseReceiveMask",
+      "maskProperty": "_ShadowReceiveMask",
       "maskChannel": "linear R; 0 skips reception and 1 fully applies authored reception",
       "maskDefault": "white",
       "maskUV": "_BaseMap_ST on raw UV0",
-      "legacyMaskProperty": "_ShadowReceiveMask",
-      "consumers": ["native skin ramp", "layered response lanes"],
-      "scope": "main-light cast visibility before the diffuse shadow response; legacy Flat fallback, direct specular and per-light additional shading retain their own rules"
+      "migrationMaskProperty": "_ShadowResponseReceiveMask",
+      "consumers": ["native skin ramp", "three-band diffuse response"],
+      "scope": "Native applies to the main diffuse light. ThreeBand applies to each diffuse light with one shared mask and separate authored reception per band. Direct specular retains its own reception."
     },
     "shadowRamp": {
       "property": "_RampMap",
       "unit": "linear RGBA lookup",
+      "enabledWhen": "_ShadowMode = 0",
       "channels": [
         "RGB shadow tint weights",
         "A direct-light blend weight"
@@ -216,6 +230,7 @@
       "property": "_FaceSdfMap",
       "unit": "linear RGBA data",
       "enabledBy": "_UseFaceSdf",
+      "enabledWhen": "_ShadowMode = 0",
       "channels": [
         "mean of R and G for diffuse threshold",
         "B diffuse normal direction",
@@ -606,6 +621,23 @@
       }
     },
     "semantics": {
+      "shadowMode": {
+        "property": "_ShadowMode",
+        "unit": "enum",
+        "values": ["Native", "ThreeBand"],
+        "default": 0,
+        "native": "Eye analytic tint response",
+        "threeBand": "same independent Ho main-light diffuse response and authored bands as Skin",
+        "threeBandOff": "unshaded main diffuse; _UseShadow defaults to 0",
+        "additionalLights": "ThreeBand evaluates the same diffuse response per light when enabled, including vertex-configured lights evaluated in the fragment. Native and the disabled fallback retain their original lighting.",
+        "ao": "authored AO visibility times remapped Ho realtime AO; _ShadowAOInfluence weights the coordinate input"
+      },
+      "castShadowReception": {
+        "property": "_ShadowReceiveMask",
+        "unit": "linear R reception weight in Base Map UV",
+        "default": "white",
+        "consumer": "per-light three-band diffuse response with a separate reception weight for each band"
+      },
       "surfaceMode": {
         "property": "_SurfaceMode",
         "unit": "enum",

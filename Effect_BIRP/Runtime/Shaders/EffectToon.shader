@@ -182,6 +182,11 @@ Shader "Ho/Effect/BIRP/Layered Toon"
         [SubEnum(Layer5, HoShader.EffectBIRP.Editor.EffectLayerBlend)] _Layer5Blend ("混合模式", Float) = 0
         [SubEnum(Layer5, Preserve,0,Over,1,Multiply,2)] _Layer5AlphaMode ("透明度混合", Float) = 0
 
+        [Main(AO, _, off, off)] _GUI_AO ("AO", Float) = 1
+        [Sub(AO)] _AOMap ("Baked AO (R)", 2D) = "white" {}
+        [Sub(AO)] _AOStrength ("Baked AO Strength", Range(0,1)) = 1
+        [Sub(AO)] _AODarken ("AO Darkening Strength", Range(0,1)) = 0
+
         [Main(Lighting, _, off, off)] _GUI_Lighting ("照明 / Lighting", Float) = 1
         [Sub(Lighting)] _Lighting ("启用照明", Range(0,1)) = 1
         [Sub(Lighting)] _LightMin ("最暗亮度", Range(0,1)) = 0.1
@@ -189,19 +194,35 @@ Shader "Ho/Effect/BIRP/Layered Toon"
         [Sub(Lighting)] _AmbientStrength ("环境光", Range(0,2)) = 1
         [Sub(Lighting)] _AdditionalLightStrength ("附加光", Range(0,2)) = 1
 
-        [Main(Shadow, _, off, off)] _GUI_Shadow ("阴影响应 / Shadow Response", Float) = 1
-        [ShadowRamp(Shadow, RGBA, Endpoints, Effect)] [NoScaleOffset] _ShadowResponseLUT ("阴影响应 LUT (RGBA)", 2D) = "white" {}
-        [Sub(Shadow)] _ShadowStrength ("阴影强度", Range(0,1)) = 1
-        [Sub(Shadow)] _ReceiveShadow ("接收实时阴影 / Cast", Range(0,1)) = 1
-        [SubEnum(Shadow, HoShader.EffectBIRP.Editor.EffectLayerBlend)] _ShadowBlend ("阴影混合模式", Float) = 2
-        [SubEnum(Shadow, UV0,0,UV1,1,UV2,2,UV3,3)] _LightingUV ("光影贴图 UV", Float) = 0
-        [Sub(Shadow)] _ShadowMask ("阴影强度遮罩 R", 2D) = "white" {}
-        [Sub(Shadow)] _ShadowBorderMask ("分界偏移遮罩 R (0.5 中性)", 2D) = "gray" {}
-        [Sub(Shadow)] _ShadowBorderMaskStrength ("分界遮罩强度", Range(0,1)) = 0
-        [Sub(Shadow)] _AOMap ("AO R", 2D) = "white" {}
-        [Sub(Shadow)] _AOStrength ("AO 影响明暗分区", Range(0,1)) = 1
-        [Sub(Shadow)] _AODarken ("AO 额外压暗", Range(0,1)) = 0
-        [SubEnum(Shadow, Standard,0,Blender,1)] _ShadowSoftLightMode ("柔光算法", Float) = 0
+        [Main(Shadow, _, off, off)] _GUI_Shadow ("Shadow Response", Float) = 1
+        [SubToggle(Shadow, _)] _UseShadow ("Shadow Response", Int) = 0
+        [Sub(Shadow)] _ShadowStrength ("Shadow Strength", Range(0, 1)) = 1
+        [Sub(Shadow)] _ShadowAOInfluence ("AO Shadow Influence", Range(0, 1)) = 1
+        [Sub(Shadow)] [NoScaleOffset] _ShadowStrengthMask ("Shadow Strength Mask (R)", 2D) = "white" {}
+        [Sub(Shadow)] [NoScaleOffset] _ShadowReceiveMask ("Shadow Receive Mask (R)", 2D) = "white" {}
+        [Sub(Shadow)] _ShadowColor ("1 Color", Color) = (0.82,0.76,0.85,1.0)
+        [Sub(Shadow)] [NoScaleOffset] _ShadowColorTex ("1 Color Map", 2D) = "black" {}
+        [Sub(Shadow)] _ShadowBorder ("1 Border", Range(0, 1)) = 0.5
+        [Sub(Shadow)] _ShadowBlur ("1 Blur", Range(0, 1)) = 0.1
+        [Sub(Shadow)] _ShadowNormalStrength ("1 Normal Influence", Range(0, 1)) = 1.0
+        [Sub(Shadow)] _ShadowReceive ("1 Shadow Reception", Range(0, 1)) = 0
+        [Sub(Shadow)] _Shadow2ndColor ("2 Color", Color) = (0.68,0.66,0.79,1)
+        [Sub(Shadow)] [NoScaleOffset] _Shadow2ndColorTex ("2 Color Map", 2D) = "black" {}
+        [Sub(Shadow)] _Shadow2ndBorder ("2 Border", Range(0, 1)) = 0.15
+        [Sub(Shadow)] _Shadow2ndBlur ("2 Blur", Range(0, 1)) = 0.1
+        [Sub(Shadow)] _Shadow2ndNormalStrength ("2 Normal Influence", Range(0, 1)) = 1.0
+        [Sub(Shadow)] _Shadow2ndReceive ("2 Shadow Reception", Range(0, 1)) = 0
+        [Sub(Shadow)] _Shadow3rdColor ("3 Color", Color) = (0,0,0,0)
+        [Sub(Shadow)] [NoScaleOffset] _Shadow3rdColorTex ("3 Color Map", 2D) = "black" {}
+        [Sub(Shadow)] _Shadow3rdBorder ("3 Border", Range(0, 1)) = 0.25
+        [Sub(Shadow)] _Shadow3rdBlur ("3 Blur", Range(0, 1)) = 0.1
+        [Sub(Shadow)] _Shadow3rdNormalStrength ("3 Normal Influence", Range(0, 1)) = 1.0
+        [Sub(Shadow)] _Shadow3rdReceive ("3 Shadow Reception", Range(0, 1)) = 0
+        [Sub(Shadow)] _ShadowBorderColor ("Border Color", Color) = (1,0.1,0,1)
+        [Sub(Shadow)] _ShadowBorderRange ("Border Range", Range(0, 1)) = 0.08
+        [Sub(Shadow)] _ShadowMainStrength ("Shadow Albedo Multiply", Range(0, 1)) = 0
+        [Sub(Shadow)] _ShadowEnvStrength ("Environment Influence on Shadow", Range(0, 1)) = 0
+        [Sub(Shadow)] _BackfaceForceShadow ("Force Backface Shadow", Range(0,1)) = 0
 
         [Main(MatCap, _, off, on)] _UseMatCap ("MatCap", Float) = 0
         [Sub(MatCap)] [HDR] _MatCapColor ("颜色", Color) = (1,1,1,1)
@@ -262,7 +283,6 @@ Shader "Ho/Effect/BIRP/Layered Toon"
         [SubToggle(Outline, _)] _OutlineZWrite ("描边写深度", Float) = 1
         [SubEnum(Outline, UnityEngine.Rendering.CompareFunction)] _OutlineZTest ("描边深度测试", Float) = 4
 
-        [Main(Ho, _, off, off)] _GUI_Ho ("Ho Integration", Float) = 1
 
         [Main(Stencil, _, off, off)] _GUI_Stencil ("Stencil", Float) = 1
         [SubIntRange(Stencil)] _StencilRef ("Stencil Ref", Range(0,255)) = 0
@@ -294,25 +314,7 @@ Shader "Ho/Effect/BIRP/Layered Toon"
         [SubIntRange(Rendering)] _ColorMask ("Color Mask", Range(0,15)) = 15
         [SubToggle(Rendering, _)] _AlphaToMask ("Alpha To Mask", Float) = 0
 
-        [HideInInspector] _HasShadowResponseLUT ("Assigned Response LUT", Float) = 0
-        [HideInInspector] _ShadowResponseVersion ("Shadow Response Version", Float) = 1
-        [Toggle] [HideInInspector] _UseShadow ("三段阴影", Float) = 1
-        [HDR] [HideInInspector] _BrightColor ("亮面颜色", Color) = (1,1,1,1)
-        [HideInInspector] _BrightColorTex ("亮面颜色贴图", 2D) = "white" {}
-        [HideInInspector] _ShadowBorder ("一阶分界", Range(0,1)) = 0.5
-        [HideInInspector] _ShadowBlur ("一阶柔化", Range(0,1)) = 0.05
-        [HideInInspector] _Shadow2Border ("二阶分界", Range(0,1)) = 0.15
-        [HideInInspector] _Shadow2Blur ("二阶柔化", Range(0,1)) = 0.05
-        [HideInInspector] _Shadow3Border ("三阶分界", Range(0,1)) = 0.05
-        [HideInInspector] _Shadow3Blur ("三阶柔化", Range(0,1)) = 0.05
-        [HDR] [HideInInspector] _ShadowColor ("一阶阴影颜色", Color) = (0.65,0.65,0.75,1)
-        [HDR] [HideInInspector] _Shadow2Color ("二阶阴影颜色", Color) = (0.4,0.4,0.55,1)
-        [HDR] [HideInInspector] _Shadow3Color ("三阶阴影颜色", Color) = (0.2,0.2,0.3,0)
-        [HideInInspector] _ShadowColorTex ("一阶颜色贴图", 2D) = "white" {}
-        [HideInInspector] _Shadow2ColorTex ("二阶颜色贴图", 2D) = "white" {}
-        [HideInInspector] _Shadow3ColorTex ("三阶颜色贴图", 2D) = "white" {}
-        [HideInInspector] _Shadow2Receive ("二阶接收实时阴影", Range(0,1)) = 1
-        [HideInInspector] _Shadow3Receive ("三阶接收实时阴影", Range(0,1)) = 1
+
     }
     SubShader
     {

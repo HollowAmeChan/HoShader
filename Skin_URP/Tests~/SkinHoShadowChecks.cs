@@ -117,6 +117,8 @@ public static class SkinHoShadowChecks
         RequireSame(fixture.Draw("spot receive zero"), additionalLit, "ReceiveShadows zero disables the matched spot shadow.");
         fixture.Material.SetFloat("_ReceiveShadows", 1f);
 
+        CheckThreeBandAdditionalCast(fixture, additionalLit * 0.35f);
+
         PublishSpotMap(1);
         RequireSame(fixture.Draw("spot wrong source index"), additionalLit, "Unmatched URP light index preserves native visibility.");
         PublishSpotMap(0);
@@ -131,7 +133,7 @@ public static class SkinHoShadowChecks
     private static void CheckCastResponseControls(Fixture fixture, float lit, float shadowed)
     {
         const string toggle = "_ReceiveCastShadows";
-        const string mask = "_ShadowResponseReceiveMask";
+        const string mask = "_ShadowReceiveMask";
         Material material = fixture.Material;
         Texture2D zero = fixture.CreateScalarTexture(0f);
         Texture2D half = fixture.CreateScalarTexture(0.5f);
@@ -146,31 +148,89 @@ public static class SkinHoShadowChecks
         material.SetFloat(toggle, 0f);
         RequireSame(fixture.Draw("cast response disabled"), lit, "The Cast response toggle removes native ramp reception.");
 
-        material.SetFloat("_ShadowResponseMode", 1f);
-        material.SetTexture("_RampMap", fixture.CreateLinearResponse());
-        material.SetVector("_ShadowResponseReceive", new Vector4(1f, 0f, 0f, 0f));
-        material.SetColor("_ShadowResponseColor1", Color.black);
-        material.SetColor("_ShadowResponseBorderColor", Color.black);
-        float layeredLit = fixture.Draw("layered cast response disabled");
+        Require(material.GetFloat("_ShadowMode") == 0f && material.GetInt("_UseShadow") == 0,
+            "Skin defaults to Native and ThreeBand retains the legacy off default.");
+        material.SetFloat("_ShadowMode", 1f);
+        RequireSame(fixture.Draw("three-band response off"), lit, "Turning off ThreeBand leaves the main diffuse unshaded.");
+        material.SetInt("_UseShadow", 1);
+        material.SetFloat("_ShadowBorder", 0.5f);
+        material.SetFloat("_ShadowBlur", 1f);
+        material.SetFloat("_ShadowReceive", 1f);
+        material.SetColor("_ShadowColor", Color.black);
+        material.SetColor("_Shadow2ndColor", Color.clear);
+        material.SetColor("_ShadowBorderColor", Color.black);
+        float layeredLit = fixture.Draw("three-band cast response disabled");
         material.SetFloat(toggle, 1f);
-        float layeredShadow = fixture.Draw("layered cast response white");
+        float layeredShadow = fixture.Draw("three-band cast response white");
         Require(layeredShadow < layeredLit * 0.35f, "Layered response receives the same published main shadow.");
         material.SetTexture(mask, zero);
-        RequireSame(fixture.Draw("layered cast response black"), layeredLit, "Black mask removes reception from the layered ramp.");
+        RequireSame(fixture.Draw("three-band cast response black"), layeredLit, "Black mask removes band reception.");
         material.SetTexture(mask, half);
-        RequireSame(fixture.Draw("layered cast response half"), (layeredLit + layeredShadow) * 0.5f,
-            "Layered response applies its existing receive mask exactly once.");
+        RequireSame(fixture.Draw("three-band cast response half"), (layeredLit + layeredShadow) * 0.5f,
+            "ThreeBand applies the receive mask exactly once.");
 
         material.SetTexture(mask, null);
         material.DisableKeyword(ShadowKeyword);
-        RequireSame(fixture.Draw("layered standalone cast on"), layeredShadow, "Legacy layered reception still uses its own Ho source.");
+        RequireSame(fixture.Draw("three-band standalone cast on"), layeredShadow, "ThreeBand uses its own Ho source.");
         material.SetFloat(toggle, 0f);
-        RequireSame(fixture.Draw("layered standalone cast off"), layeredLit,
-            "The Cast response toggle also disables the independent layered Ho source.");
+        RequireSame(fixture.Draw("three-band standalone cast off"), layeredLit,
+            "The Cast response toggle also disables the independent ThreeBand Ho source.");
         material.SetFloat(toggle, 1f);
         material.EnableKeyword(ShadowKeyword);
-        material.SetTexture("_RampMap", null);
-        material.SetFloat("_ShadowResponseMode", 0f);
+
+        material.SetColor("_Shadow2ndColor", Color.white);
+        material.SetTexture("_Shadow2ndColorTex", Texture2D.whiteTexture);
+        float noSecondReception = fixture.Draw("three-band second reception off");
+        material.SetFloat("_Shadow2ndReceive", 1f);
+        Require(fixture.Draw("three-band second reception on") > noSecondReception + 0.2f,
+            "The second shade contribution has its own cast reception control.");
+
+        material.SetFloat("_ShadowMode", 0f);
+    }
+
+    private static void CheckThreeBandAdditionalCast(Fixture fixture, float nativeShadowed)
+    {
+        Material material = fixture.Material;
+        material.SetFloat("_ShadowMode", 1f);
+        material.SetInt("_UseShadow", 0);
+        RequireSame(fixture.Draw("three-band spot response off"), nativeShadowed,
+            "With ThreeBand off, added lights retain their Native response.");
+
+        material.SetInt("_UseShadow", 1);
+        material.SetFloat("_ShadowBorder", 0.5f);
+        material.SetFloat("_ShadowBlur", 1f);
+        material.SetFloat("_ShadowReceive", 1f);
+        material.SetColor("_ShadowColor", Color.black);
+        material.SetColor("_Shadow2ndColor", Color.clear);
+        material.SetColor("_ShadowBorderColor", Color.black);
+
+        material.SetFloat("_ReceiveCastShadows", 0f);
+        float lit = fixture.Draw("three-band spot cast off");
+        material.SetFloat("_ReceiveCastShadows", 1f);
+        float shadowed = fixture.Draw("three-band spot cast on");
+        Require(shadowed < lit * 0.4f, "The first band receives the additional light's published cast shadow.");
+
+        material.SetFloat("_ReceiveShadows", 0f);
+        RequireSame(fixture.Draw("three-band spot ordinary receive off"), lit,
+            "Global shadow reception zero restores the unoccluded ThreeBand spot response.");
+        material.SetFloat("_ReceiveShadows", 1f);
+        material.SetTexture("_ShadowReceiveMask", fixture.CreateScalarTexture(0.5f));
+        RequireSame(fixture.Draw("three-band spot receive mask half"), (lit + shadowed) * 0.5f,
+            "The additional light uses the shared mask exactly once.");
+        material.SetTexture("_ShadowReceiveMask", null);
+
+        material.SetColor("_Shadow2ndColor", Color.white);
+        material.SetTexture("_Shadow2ndColorTex", Texture2D.whiteTexture);
+        material.SetFloat("_Shadow2ndBorder", 0.7f);
+        material.SetFloat("_Shadow2ndReceive", 0f);
+        RequireSame(fixture.Draw("three-band spot second receive off"), shadowed,
+            "The second band can independently opt out of the same light's cast shadow.");
+        material.SetFloat("_Shadow2ndReceive", 1f);
+        RequireSame(fixture.Draw("three-band spot second receive on"), lit,
+            "The second band's shadow color appears when its cast reception is enabled.");
+
+        material.SetFloat("_ShadowMode", 0f);
+        material.SetInt("_UseShadow", 0);
     }
 
     private static void CheckClusteredLights(Fixture fixture, float spotLit)
@@ -469,16 +529,6 @@ public static class SkinHoShadowChecks
             directional.intensity = 0.5f;
             directional.shadows = LightShadows.None;
             return directional;
-        }
-
-        public Texture2D CreateLinearResponse()
-        {
-            var texture = Own(new Texture2D(2, 1, TextureFormat.RGBAFloat, false, true));
-            texture.filterMode = FilterMode.Bilinear;
-            texture.wrapMode = TextureWrapMode.Clamp;
-            texture.SetPixels(new[] { Color.clear, Color.red });
-            texture.Apply(false);
-            return texture;
         }
 
         public Texture2D CreateScalarTexture(float value)

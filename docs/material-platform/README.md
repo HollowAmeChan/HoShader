@@ -6,7 +6,10 @@
 - [Cloth 范围](02-cloth-scope.md)
 - [材质职责](04-current-capabilities.md)
 - [LWGUI 安装与回退](11-lwgui-adoption.md)
-- [Shadow Ramp 资产与编辑](12-shadow-ramp-recovery.md)
+- [三段阴影响应与默认值](15-three-band-shadow.md)
+- [Shader 函数库与同步规则](16-shader-function-library.md)
+- [Native Ramp 与历史资产](12-shadow-ramp-recovery.md)
+- [表面与着色参数审查](14-surface-shading-parameter-review.md)
 - [公开 Shader 菜单契约](../shader-menu/README.md)
 
 Shader 入口统一收录在 `Ho/`，按材质家族、管线与 Shader 分层；Eye 与 Skin 同组，天空属于 Environment。菜单路径只影响选择和名称查找，材质继续以原 Shader GUID 引用。
@@ -19,7 +22,10 @@ Shader 入口统一收录在 `Ho/`，按材质家族、管线与 Shader 分层�
 
 ```text
 python docs/material-platform/check_material_contracts.py
+python docs/material-platform/check_localization.py
+python docs/material-platform/check_three_band_contracts.py
+python Tools~/ShaderLibrary/sync.py --check
 python -m unittest discover -s docs/material-platform/tests
 ```
 
-Shader、Editor、数据契约与回归夹具同步更新；相同功能采用契约共享，不建立材质族之间的公共代码依赖。
+Shader、Editor、数据契约与回归夹具同步更新。UI 采用契约共享；纯算法使用权威函数库及包内镜像，不建立材质族之间的运行依赖。
