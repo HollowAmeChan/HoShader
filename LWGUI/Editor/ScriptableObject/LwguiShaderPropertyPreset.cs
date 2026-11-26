@@ -37,6 +37,9 @@ namespace LWGUI
 			public Color        colorValue;
 			public Vector4      vectorValue;
 			public Texture      textureValue;
+            // Older preset assets contain no ST: leave their target UVs unchanged.
+            public bool hasTextureScaleAndOffset;
+            public Vector4 textureScaleAndOffset = new Vector4(1, 1, 0, 0);
 
 			private int propertyNameID = -1;
 
@@ -64,6 +67,11 @@ namespace LWGUI
 							break;
 						case PropertyType.Texture:
 							material.SetTexture(propertyNameID, textureValue);
+                            if (hasTextureScaleAndOffset)
+                            {
+                                material.SetTextureScale(propertyName, new Vector2(textureScaleAndOffset.x, textureScaleAndOffset.y));
+                                material.SetTextureOffset(propertyName, new Vector2(textureScaleAndOffset.z, textureScaleAndOffset.w));
+                            }
 							break;
 					}
 
@@ -92,6 +100,7 @@ namespace LWGUI
 							break;
 						case PropertyType.Texture:
 							prop.textureValue = textureValue;
+                            if (hasTextureScaleAndOffset) prop.textureScaleAndOffset = textureScaleAndOffset;
 							break;
 					}
 
@@ -127,6 +136,8 @@ namespace LWGUI
 					case ShaderPropertyType.Texture: 
 						propertyType = PropertyType.Texture;
 						textureValue = prop.textureValue;
+                        hasTextureScaleAndOffset = true;
+                        textureScaleAndOffset = prop.textureScaleAndOffset;
 						break;
 				}
 			}

@@ -49,11 +49,17 @@ namespace LWGUI
 
 		public static void SetPropertyToDefault(MaterialProperty defaultProp, MaterialProperty prop)
 		{
-			prop.vectorValue = defaultProp.vectorValue;
-			prop.colorValue = defaultProp.colorValue;
-			prop.floatValue = defaultProp.floatValue;
-			prop.textureValue = defaultProp.textureValue;
-			prop.intValue = defaultProp.intValue;
+            switch (prop.GetPropertyType())
+            {
+                case ShaderPropertyType.Texture:
+                    prop.textureValue = defaultProp.textureValue;
+                    prop.textureScaleAndOffset = defaultProp.textureScaleAndOffset;
+                    break;
+                case ShaderPropertyType.Color: prop.colorValue = defaultProp.colorValue; break;
+                case ShaderPropertyType.Vector: prop.vectorValue = defaultProp.vectorValue; break;
+                case ShaderPropertyType.Int: prop.intValue = defaultProp.intValue; break;
+                default: prop.floatValue = defaultProp.floatValue; break;
+            }
 		}
 
 		public static string GetPropertyDefaultValueText(MaterialProperty defaultProp)

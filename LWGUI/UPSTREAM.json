@@ -83,7 +83,9 @@
     "UnityEditorExtension/LwguiGradientEditor/LwguiGradientEditor.cs",
     "UnityEditorExtension/LwguiGradientEditor/LwguiGradientWindow.cs",
     "Editor/ScriptableObject/LwguiRampAtlas.cs",
-    "Editor/ShaderDrawers/ExtraDrawers/Ramp/RampAtlasDrawer.cs"
+    "Editor/ShaderDrawers/ExtraDrawers/Ramp/RampAtlasDrawer.cs",
+    "Editor/Helper/RevertableHelper.cs",
+    "Editor/ScriptableObject/LwguiShaderPropertyPreset.cs"
   ],
   "originalFileSha256": {
     "Editor.meta": "970210bb3fc994082d4dcdeaa48ce4cfe925df2632346164febf94e4dfb1ebc0",
@@ -437,6 +439,7 @@
   "forkChanges": [
     "Native linear RGBAHalf ShadowRamp authoring and source-provider API; existing PNG Ramp behavior retained.",
     "Copy gradient curves with wrap modes and guard self-copy.",
-    "Independent PackedVector channel UI with per-material component edits, mixed values and Undo; original Vector storage retained."
+    "Independent PackedVector channel UI with per-material component edits, mixed values and Undo; original Vector storage retained.",
+    "Clipboard component transfer matches shared property IDs and compatible storage/texture dimensions; individual rows retain compatible cross-name paste. Texture ST participates in copying, reset, modified detection and newly captured presets. Menu paste validates target ShaderGUI state and supports Undo."
   ]
 }

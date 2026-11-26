@@ -164,15 +164,17 @@ namespace LWGUI
 		
 		public static bool PropertyValueEquals(MaterialProperty prop1, MaterialProperty prop2)
 		{
-			if (prop1.textureValue == prop2.textureValue
-			    && prop1.vectorValue == prop2.vectorValue
-			    && prop1.colorValue == prop2.colorValue
-			    && Approximately(prop1.floatValue, prop2.floatValue)
-			    && prop1.intValue == prop2.intValue
-			   )
-				return true;
-			else
-				return false;
+            if (prop1.GetPropertyType() != prop2.GetPropertyType()) return false;
+            switch (prop1.GetPropertyType())
+            {
+                case ShaderPropertyType.Texture:
+                    return prop1.textureValue == prop2.textureValue
+                        && prop1.textureScaleAndOffset == prop2.textureScaleAndOffset;
+                case ShaderPropertyType.Color: return prop1.colorValue == prop2.colorValue;
+                case ShaderPropertyType.Vector: return prop1.vectorValue == prop2.vectorValue;
+                case ShaderPropertyType.Int: return prop1.intValue == prop2.intValue;
+                default: return Approximately(prop1.floatValue, prop2.floatValue);
+            }
 		}
 
 		public static float PowPreserveSign(float f, float p)

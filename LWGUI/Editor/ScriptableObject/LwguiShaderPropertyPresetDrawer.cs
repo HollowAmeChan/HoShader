@@ -65,6 +65,19 @@ namespace LWGUI
 				case LwguiShaderPropertyPreset.PropertyType.Texture:
 					Rect textureRect = new Rect(position.x, y, position.width, lineHeight);
 					EditorGUI.PropertyField(textureRect, textureValueProp, Localization.Content("Texture Value"));
+                    y += lineHeight + spacing;
+                    var hasSt = property.FindPropertyRelative("hasTextureScaleAndOffset");
+                    EditorGUI.PropertyField(new Rect(position.x, y, position.width, lineHeight), hasSt, Localization.Content("Include Texture ST"));
+                    if (hasSt.boolValue)
+                    {
+                        y += lineHeight + spacing;
+                        var st = property.FindPropertyRelative("textureScaleAndOffset");
+                        Vector4 value = st.vector4Value;
+                        Vector2 scale = EditorGUI.Vector2Field(new Rect(position.x, y, position.width, lineHeight), Localization.Content("Tiling"), new Vector2(value.x, value.y));
+                        y += lineHeight + spacing;
+                        Vector2 offset = EditorGUI.Vector2Field(new Rect(position.x, y, position.width, lineHeight), Localization.Content("Offset"), new Vector2(value.z, value.w));
+                        st.vector4Value = new Vector4(scale.x, scale.y, offset.x, offset.y);
+                    }
 					break;
 			}
 
@@ -79,6 +92,8 @@ namespace LWGUI
 			float spacing = EditorGUIUtility.standardVerticalSpacing;
 
 			int lines = 4;
+            if ((LwguiShaderPropertyPreset.PropertyType)property.FindPropertyRelative("propertyType").enumValueIndex == LwguiShaderPropertyPreset.PropertyType.Texture)
+                lines += property.FindPropertyRelative("hasTextureScaleAndOffset").boolValue ? 3 : 1;
 			return lines * lineHeight + (lines - 1) * spacing;
 		}
 	}

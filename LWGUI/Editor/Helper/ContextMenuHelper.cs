@@ -39,98 +39,159 @@ namespace LWGUI
 	    
 		#region Copy and Paste
 		
-		private static Material     _copiedMaterial;
-		private static List<string> _copiedProps = new();
+        private static Material _copiedMaterial;
+        private static readonly List<string> _copiedProps = new();
+        private static bool _copiedPropertyIsGroup;
 
-		public static void CopyMaterial(Material mat)
-		{
-			_copiedMaterial = Object.Instantiate(mat);
-		}
-		
-		public static void PastePropertiesToMaterials(LWGUIMetaDatas metaDatas, uint valueMask)
-		{
-			if (!_copiedMaterial)
-			{
-				Debug.LogError("LWGUI: Please copy Material Properties first!");
-				return;
-			}
+        public static void CopyMaterial(Material material)
+        {
+            if (_copiedMaterial) Object.DestroyImmediate(_copiedMaterial);
+            _copiedMaterial = material ? Object.Instantiate(material) : null;
+            _copiedProps.Clear();
+            _copiedPropertyIsGroup = false;
+        }
 
-			var targetMaterials = metaDatas.GetMaterialEditor().targets;
-			if (!VersionControlHelper.Checkout(targetMaterials))
-			{
-				Debug.LogError("LWGUI: One or more materials unable to write!");
-				return;
-			}
+        // Shared by the actual context menu and integration checks. ShowIf controls
+        // visibility only: hidden members still belong to the copied component.
+        public static void CopyProperty(Material material, PropertyStaticData property)
+        {
+            CopyMaterial(material);
+            CollectPropertyScope(property, _copiedProps);
+            _copiedPropertyIsGroup = IsPropertyGroup(property);
+        }
 
-			Undo.RecordObjects(targetMaterials, "LWGUI: Paste Material Properties");
-			foreach (Material material in targetMaterials)
-			{
-				PastePropertiesToMaterial(material, valueMask);
-			}
-		}
+        private static bool IsPropertyGroup(PropertyStaticData property)
+            => property.isMain || property.isAdvancedHeaderProperty || property.children.Count > 0;
 
-		public static void PastePropertiesToMaterial(Material target, uint valueMask = ToolbarHelper.CopyMaterialValueMaskAll)
-		{
-			if (!_copiedMaterial)
-			{
-				Debug.LogError("LWGUI: Please copy Material Properties first!");
-				return;
-			}
-			if (!VersionControlHelper.Checkout(target))
-			{
-				Debug.LogError("LWGUI: Unable to write material!");
-				return;
-			}
-			Undo.RecordObject(target, "LWGUI: Paste Material Properties");
-			for (int i = 0; i < _copiedMaterial.shader.GetPropertyCount(); i++)
-			{
-				var name = _copiedMaterial.shader.GetPropertyName(i);
-				var type = _copiedMaterial.shader.GetPropertyType(i);
-				PastePropertyValueToMaterial(target, name, name, type, valueMask);
-			}
-			if ((valueMask & (uint)ToolbarHelper.CopyMaterialValueMask.Keyword) != 0)
-				target.shaderKeywords = _copiedMaterial.shaderKeywords;
-			if ((valueMask & (uint)ToolbarHelper.CopyMaterialValueMask.RenderQueue) != 0)
-				target.renderQueue = _copiedMaterial.renderQueue;
-		}
+        private static void CollectPropertyScope(PropertyStaticData property, List<string> names)
+        {
+            if (!names.Contains(property.name)) names.Add(property.name);
+            foreach (string extra in property.extraPropNames)
+                if (!names.Contains(extra)) names.Add(extra);
+            foreach (var child in property.children) CollectPropertyScope(child, names);
+        }
 
-		private static void PastePropertyValueToMaterial(Material material, string srcName, string dstName)
-		{
-			for (int i = 0; i < _copiedMaterial.shader.GetPropertyCount(); i++)
-			{
-				var name = _copiedMaterial.shader.GetPropertyName(i);
-				if (name == srcName)
-				{
-					var type = _copiedMaterial.shader.GetPropertyType(i);
-					PastePropertyValueToMaterial(material, srcName, dstName, type);
-					return;
-				}
-			}
-		}
+        public static void PastePropertiesToMaterials(LWGUIMetaDatas metaDatas, uint valueMask)
+        {
+            if (!_copiedMaterial)
+            {
+                Debug.LogError("LWGUI: Please copy Material Properties first!");
+                return;
+            }
+            var editor = metaDatas.GetMaterialEditor();
+            var targets = editor.targets;
+            if (!VersionControlHelper.Checkout(targets)) return;
+            Undo.RecordObjects(targets, "LWGUI: Paste Material Properties");
+            foreach (Material material in targets) PastePropertiesToMaterial(material, valueMask);
+            ValidatePastedMaterials(editor);
+        }
 
-		private static void PastePropertyValueToMaterial(Material material, string srcName, string dstName, ShaderPropertyType type, uint valueMask = (uint)ToolbarHelper.CopyMaterialValueMask.All)
-		{
-			switch (type)
-			{
-				case ShaderPropertyType.Color:
-					if ((valueMask & (uint)ToolbarHelper.CopyMaterialValueMask.Vector) != 0)
-						material.SetColor(dstName, _copiedMaterial.GetColor(srcName));
-					break;
-				case ShaderPropertyType.Vector:
-					if ((valueMask & (uint)ToolbarHelper.CopyMaterialValueMask.Vector) != 0)
-						material.SetVector(dstName, _copiedMaterial.GetVector(srcName));
-					break;
-				case ShaderPropertyType.Texture:
-					if ((valueMask & (uint)ToolbarHelper.CopyMaterialValueMask.Texture) != 0)
-						material.SetTexture(dstName, _copiedMaterial.GetTexture(srcName));
-					break;
-				// Float
-				default:
-					if ((valueMask & (uint)ToolbarHelper.CopyMaterialValueMask.Float) != 0)
-						material.SetFloat(dstName, _copiedMaterial.GetFloat(srcName));
-					break;
-			}
-		}
+        public static void PastePropertiesToMaterial(Material target, uint valueMask = ToolbarHelper.CopyMaterialValueMaskAll)
+        {
+            if (!_copiedMaterial)
+            {
+                Debug.LogError("LWGUI: Please copy Material Properties first!");
+                return;
+            }
+            if (!target || !VersionControlHelper.Checkout(target)) return;
+            Undo.RecordObject(target, "LWGUI: Paste Material Properties");
+            for (int i = 0; i < _copiedMaterial.shader.GetPropertyCount(); i++)
+            {
+                string name = _copiedMaterial.shader.GetPropertyName(i);
+                PastePropertyValueToMaterial(target, name, name, valueMask);
+            }
+            if ((valueMask & (uint)ToolbarHelper.CopyMaterialValueMask.Keyword) != 0)
+                target.shaderKeywords = _copiedMaterial.shaderKeywords;
+            if ((valueMask & (uint)ToolbarHelper.CopyMaterialValueMask.RenderQueue) != 0)
+                target.renderQueue = _copiedMaterial.renderQueue;
+            EditorUtility.SetDirty(target);
+        }
+
+        public static void PastePropertyToMaterials(MaterialEditor editor, PropertyStaticData property,
+            uint valueMask = ToolbarHelper.CopyMaterialValueMaskAll)
+        {
+            if (!_copiedMaterial || _copiedProps.Count == 0 || !editor) return;
+            if (!VersionControlHelper.Checkout(editor.targets)) return;
+            var targetNames = new List<string>();
+            CollectPropertyScope(property, targetNames);
+            bool matchNames = _copiedPropertyIsGroup || IsPropertyGroup(property);
+            Undo.RecordObjects(editor.targets, "LWGUI: Paste Material Properties");
+            foreach (Material material in editor.targets)
+            {
+                if (matchNames)
+                {
+                    // Components can contain family-specific controls in any order.
+                    // Copy only the common IDs, never map a different field by index.
+                    foreach (string name in targetNames)
+                        if (_copiedProps.Contains(name))
+                            PastePropertyValueToMaterial(material, name, name, valueMask);
+                }
+                else
+                {
+                    // A single row may intentionally be pasted into a differently
+                    // named row (for example a second tint); retain that workflow.
+                    for (int i = 0; i < targetNames.Count && i < _copiedProps.Count; i++)
+                        PastePropertyValueToMaterial(material, _copiedProps[i], targetNames[i], valueMask);
+                }
+            }
+            ValidatePastedMaterials(editor);
+        }
+
+        private static void ValidatePastedMaterials(MaterialEditor editor)
+        {
+            // Menu callbacks execute outside the Inspector's Begin/EndChangeCheck.
+            // Re-evaluate texture flags, keywords and pass state explicitly.
+            UnityEditorExtension.ApplyMaterialPropertyAndDecoratorDrawers(editor.targets);
+            foreach (Material material in editor.targets)
+            {
+                editor.customShaderGUI?.ValidateMaterial(material);
+                EditorUtility.SetDirty(material);
+                MetaDataHelper.ForceUpdateMaterialMetadataCache(material);
+            }
+            editor.PropertiesChanged();
+        }
+
+        private static void PastePropertyValueToMaterial(Material target, string sourceName, string targetName,
+            uint valueMask = ToolbarHelper.CopyMaterialValueMaskAll)
+        {
+            int sourceIndex = _copiedMaterial.shader.FindPropertyIndex(sourceName);
+            int targetIndex = target.shader.FindPropertyIndex(targetName);
+            if (sourceIndex < 0 || targetIndex < 0) return;
+            var type = _copiedMaterial.shader.GetPropertyType(sourceIndex);
+            var targetType = target.shader.GetPropertyType(targetIndex);
+            bool scalar = type == ShaderPropertyType.Float || type == ShaderPropertyType.Range;
+            bool targetScalar = targetType == ShaderPropertyType.Float || targetType == ShaderPropertyType.Range;
+            if (type != targetType && !(scalar && targetScalar)) return;
+            switch (type)
+            {
+                case ShaderPropertyType.Color:
+                    if ((valueMask & (uint)ToolbarHelper.CopyMaterialValueMask.Vector) != 0)
+                        target.SetColor(targetName, _copiedMaterial.GetColor(sourceName));
+                    break;
+                case ShaderPropertyType.Vector:
+                    if ((valueMask & (uint)ToolbarHelper.CopyMaterialValueMask.Vector) != 0)
+                        target.SetVector(targetName, _copiedMaterial.GetVector(sourceName));
+                    break;
+                case ShaderPropertyType.Texture:
+                    if ((valueMask & (uint)ToolbarHelper.CopyMaterialValueMask.Texture) != 0
+                        && _copiedMaterial.shader.GetPropertyTextureDimension(sourceIndex) == target.shader.GetPropertyTextureDimension(targetIndex))
+                    {
+                        target.SetTexture(targetName, _copiedMaterial.GetTexture(sourceName));
+                        target.SetTextureScale(targetName, _copiedMaterial.GetTextureScale(sourceName));
+                        target.SetTextureOffset(targetName, _copiedMaterial.GetTextureOffset(sourceName));
+                    }
+                    break;
+                case ShaderPropertyType.Int:
+                    if ((valueMask & (uint)ToolbarHelper.CopyMaterialValueMask.Float) != 0)
+                        target.SetInteger(targetName, _copiedMaterial.GetInteger(sourceName));
+                    break;
+                case ShaderPropertyType.Float:
+                case ShaderPropertyType.Range:
+                    if ((valueMask & (uint)ToolbarHelper.CopyMaterialValueMask.Float) != 0)
+                        target.SetFloat(targetName, _copiedMaterial.GetFloat(sourceName));
+                    break;
+            }
+        }
 
 		#endregion
 		
@@ -173,84 +234,11 @@ namespace LWGUI
 			ReflectionHelper.HandleApplyRevert(menu, prop);
 #endif
 
-			// Copy
-			menu.AddItem(Localization.Content("Copy"), false, () =>
-			{
-				_copiedMaterial = UnityEngine.Object.Instantiate(metaDatas.GetMaterial());
-				_copiedProps.Clear();
-				_copiedProps.Add(prop.name);
-				foreach (var extraPropName in propStaticData.extraPropNames)
-				{
-					_copiedProps.Add(extraPropName);
-				}
-
-				// Copy Children
-				foreach (var childPropStaticData in propStaticData.children)
-				{
-					_copiedProps.Add(childPropStaticData.name);
-					foreach (var extraPropName in childPropStaticData.extraPropNames)
-					{
-						_copiedProps.Add(extraPropName);
-					}
-
-					foreach (var childChildPropStaticData in childPropStaticData.children)
-					{
-						_copiedProps.Add(childChildPropStaticData.name);
-						foreach (var extraPropName in childChildPropStaticData.extraPropNames)
-						{
-							_copiedProps.Add(extraPropName);
-						}
-					}
-				}
-			});
-
-			// Paste
-			GenericMenu.MenuFunction pasteAction = () =>
-			{
-				if (!VersionControlHelper.Checkout(prop.targets))
-				{
-					Debug.LogError("LWGUI: One or more materials unable to write!");
-					return;
-				}
-
-				Undo.RecordObjects(prop.targets, "LWGUI: Paste Material Properties");
-
-				foreach (Material material in prop.targets)
-				{
-					var index = 0;
-
-					PastePropertyValueToMaterial(material, _copiedProps[index++], prop.name);
-					foreach (var extraPropName in propStaticData.extraPropNames)
-					{
-						if (index == _copiedProps.Count) break;
-						PastePropertyValueToMaterial(material, _copiedProps[index++], extraPropName);
-					}
-
-					// Paste Children
-					foreach (var childPropStaticData in propStaticData.children)
-					{
-						if (index == _copiedProps.Count) break;
-						PastePropertyValueToMaterial(material, _copiedProps[index++], childPropStaticData.name);
-						foreach (var extraPropName in childPropStaticData.extraPropNames)
-						{
-							if (index == _copiedProps.Count) break;
-							PastePropertyValueToMaterial(material, _copiedProps[index++], extraPropName);
-						}
-
-						foreach (var childChildPropStaticData in childPropStaticData.children)
-						{
-							if (index == _copiedProps.Count) break;
-							PastePropertyValueToMaterial(material, _copiedProps[index++], childChildPropStaticData.name);
-							foreach (var extraPropName in childChildPropStaticData.extraPropNames)
-							{
-								if (index == _copiedProps.Count) break;
-								PastePropertyValueToMaterial(material, _copiedProps[index++], extraPropName);
-							}
-						}
-					}
-					MetaDataHelper.ForceUpdateMaterialMetadataCache(material);
-				}
-			};
+            // The menu and non-GUI callers use the same validated clipboard path.
+            menu.AddItem(Localization.Content("Copy"), false,
+                () => CopyProperty(metaDatas.GetMaterial(), propStaticData));
+            GenericMenu.MenuFunction pasteAction = () =>
+                PastePropertyToMaterials(metaDatas.GetMaterialEditor(), propStaticData);
 
 			if (_copiedMaterial != null && _copiedProps.Count > 0 && GUI.enabled)
 				menu.AddItem(Localization.Content("Paste"), false, pasteAction);
