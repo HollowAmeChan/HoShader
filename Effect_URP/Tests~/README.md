@@ -1,5 +1,11 @@
 # Effect URP GPU validation
 
+## Render-pass regressions
+
+Copy `Editor/EffectPassRegressionChecks.cs` to a disposable `D:/Temp/` Unity 6000.3 / URP 17.3 host with both Effect packages installed. Set `HO_EFFECT_PASS_REPORT` to a fresh absolute JSON path outside Assets and invoke `EffectPassRegressionChecks.Run` with a D3D11 or D3D12 graphics device. It saves no assets or scenes.
+
+The fixture draws the production passes to verify premultiplied/additive fog coverage in both pipelines, all 24 MatCap blends with black/white masks and independent mask ST, perspective/orthographic Ho eye depth, and visible/Ho Decal Front Only outline coverage. The outline depth control includes extrusion and depth bias. It also compiles every pass with one and five layers, including the new URP motion pass. Actual frame-history velocity is covered by the shared material motion regression.
+
 Use a disposable Unity 6000.3 project with URP 17.3 and this package installed. Copy
 `Editor/EffectURPValidation.cs` into that project's `Assets/Editor` and run it with a graphics device.
 The runner creates and assigns a Universal Renderer and pipeline asset, then writes the demo scene

@@ -480,6 +480,32 @@ Shader "Ho/Effect/URP/Layered Toon"
         }
         Pass
         {
+            Name "MotionVectors"
+            Tags { "LightMode"="MotionVectors" }
+            Cull [_Cull]
+            ZWrite On
+            ZTest [_ZTest]
+            Offset [_OffsetFactor], [_OffsetUnits]
+            ColorMask RG
+            Stencil
+            {
+                Ref [_StencilRef]
+                ReadMask [_StencilReadMask]
+                WriteMask [_StencilWriteMask]
+                Comp [_StencilComp]
+                Pass [_StencilPass]
+                Fail [_StencilFail]
+                ZFail [_StencilZFail]
+            }
+            HLSLPROGRAM
+            #define EFFECT_MOTION 1
+            #pragma vertex EffectDepthVert
+            #pragma fragment EffectMotionFrag
+            #include "effect_motion.hlsl"
+            ENDHLSL
+        }
+        Pass
+        {
             Name "HO_GEOMETRY_BUFFER"
             Tags { "LightMode"="HoGeometryBuffer" }
             Cull [_Cull]

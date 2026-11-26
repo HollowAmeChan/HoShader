@@ -13,6 +13,8 @@ Without a compatible LWGUI package, the Inspector falls back to Unity native fla
 包名 `com.hoshader.effect-urp`，Shader 菜单为 `Ho/Effect/URP/Layered Toon`。
 基线为 Unity 6000.3 与 URP 17.3，标准 URP 和同版本 HoURP 均可用。
 
+不透明与镂空材质提供 MotionVectors Pass，使用物体及骨骼动画的上一帧位置；镂空覆盖复用本体的全部图层、投射和遮罩。透明及 Custom 模式不写入物体运动向量。主色图案的 UV／颜色动画只改变当前覆盖，不作为网格运动计算。
+
 ## 安装
 
 在 Package Manager 中选择 **Add package from disk**，打开 `Effect_URP/package.json`。

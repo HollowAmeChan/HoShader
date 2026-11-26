@@ -10,6 +10,7 @@ struct EffectVaryings
     float4 uv01 : TEXCOORD2;
     float4 uv23 : TEXCOORD3;
     float4 screenPos : TEXCOORD4;
+    float eyeDepth : TEXCOORD6;
     #if defined(_ADDITIONAL_LIGHTS_VERTEX)
         float3 vertexLight : TEXCOORD5;
     #endif
@@ -28,6 +29,7 @@ EffectVaryings EffectVert(EffectAppData v)
     o.uv01 = float4(v.uv0,v.uv1);
     o.uv23 = float4(v.uv2,v.uv3);
     o.pos = TransformWorldToHClip(o.positionWS);
+    o.eyeDepth = -TransformWorldToView(o.positionWS).z;
     #if defined(EFFECT_OUTLINE)
         float correctionMode = EffectResolveOutlineCorrection(v);
         float2 uv = _OutlineUV < 0.5 ? v.uv0 : _OutlineUV < 1.5 ? v.uv1 : _OutlineUV < 2.5 ? v.uv2 : v.uv3;
@@ -40,6 +42,7 @@ EffectVaryings EffectVert(EffectAppData v)
         float bias = EFFECT_SAMPLE_LOD(_OutlineZBiasMask, uv*_OutlineZBiasMask_ST.xy+_OutlineZBiasMask_ST.zw, 0).r * _OutlineZBias;
         viewPos.z -= bias;
         o.pos = mul(GetViewToHClipMatrix(),float4(viewPos,1));
+        o.eyeDepth = -viewPos.z;
         // Reject triangles that touch a zero-width vertex, as in the BIRP outline.
         if(_EnableOutline < 0.5 || (_OutlineDeleteZero > 0.5 && width <= 0.0000001))
             o.pos = asfloat(0x7fc00000u).xxxx;
@@ -111,8 +114,11 @@ float4 EffectFrag(EffectVaryings i, FRONT_FACE_TYPE facing : FRONT_FACE_SEMANTIC
     #endif
 
     if(_RenderMode < 1.5) col.a = 1;
-    // Premultiplied and Additive presets use One as source factor.
+    float fog = InitializeInputDataFog(float4(s.positionWS,1),0);
+    // Additive light fades towards black; ordinary fog must be applied before
+    // premultiplication so zero coverage cannot reintroduce the fog colour.
+    col.rgb = _RenderMode > 3.5 && _RenderMode < 4.5
+        ? MixFogColor(col.rgb,float3(0,0,0),fog) : MixFog(col.rgb,fog);
     if(_RenderMode > 2.5 && _RenderMode < 4.5) col.rgb *= col.a;
-    col.rgb = MixFog(col.rgb,InitializeInputDataFog(float4(s.positionWS,1),0));
     return col;
 }

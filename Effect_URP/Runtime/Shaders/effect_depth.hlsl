@@ -14,6 +14,10 @@ struct EffectDepthVaryings
     float4 uv01 : TEXCOORD2;
     float4 uv23 : TEXCOORD3;
     float4 screenPos : TEXCOORD4;
+    #if defined(EFFECT_MOTION)
+        float4 positionNow : TEXCOORD5;
+        float4 positionPrevious : TEXCOORD6;
+    #endif
     UNITY_VERTEX_INPUT_INSTANCE_ID
     UNITY_VERTEX_OUTPUT_STEREO
 };
@@ -39,6 +43,12 @@ EffectDepthVaryings EffectDepthVert(EffectAppData v)
         o.pos = TransformWorldToHClip(o.positionWS);
     #endif
     o.screenPos = ComputeScreenPos(o.pos);
+    #if defined(EFFECT_MOTION)
+        float4 previous = unity_MotionVectorsParams.x > 0.5
+            ? float4(v.previousPositionOS,1.0) : v.vertex;
+        o.positionNow = mul(_NonJitteredViewProjMatrix,mul(UNITY_MATRIX_M,v.vertex));
+        o.positionPrevious = mul(_PrevViewProjMatrix,mul(UNITY_PREV_MATRIX_M,previous));
+    #endif
     return o;
 }
 

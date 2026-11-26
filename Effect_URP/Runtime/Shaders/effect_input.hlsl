@@ -111,6 +111,9 @@ struct EffectAppData
     float2 uv2 : TEXCOORD2;
     float2 uv3 : TEXCOORD3;
     float4 color : COLOR;
+    #if defined(EFFECT_MOTION)
+        float3 previousPositionOS : TEXCOORD4;
+    #endif
     #if defined(EFFECT_OUTLINE) && defined(_HO_GD_OUTLINE)
         uint vertexID : SV_VertexID;
     #endif

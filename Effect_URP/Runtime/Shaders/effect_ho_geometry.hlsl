@@ -11,7 +11,7 @@ half4 EffectGeometryBufferFrag(EffectDepthVaryings input, FRONT_FACE_TYPE facing
 
     float3 normalWS = normalize(input.normalWS) * IS_FRONT_VFACE(facing, 1.0, -1.0);
     EffectClipDepth(input, normalWS);
-    float linearDepth = LinearEyeDepth(input.pos.z, _ZBufferParams);
+    float linearDepth = -TransformWorldToView(input.positionWS).z;
     return half4(HoBufferNormalRGBEncode(normalWS), linearDepth);
 }
 

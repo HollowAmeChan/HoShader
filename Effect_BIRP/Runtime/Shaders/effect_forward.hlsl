@@ -131,8 +131,16 @@ float4 EffectFrag(EffectVaryings i, float facing : VFACE) : SV_Target
         #endif
     #endif
     if(_RenderMode < 1.5) col.a = 1;
-    // Premultiplied and Additive presets use One as source factor.
+    // Additive light fades towards black. Fog precedes premultiplication so
+    // a transparent fragment cannot add the fog colour to the background.
+    if(_RenderMode > 3.5 && _RenderMode < 4.5)
+    {
+        UNITY_APPLY_FOG_COLOR(i.fogCoord,col,float4(0,0,0,0));
+    }
+    else
+    {
+        UNITY_APPLY_FOG(i.fogCoord,col);
+    }
     if(_RenderMode > 2.5 && _RenderMode < 4.5) col.rgb *= col.a;
-    UNITY_APPLY_FOG(i.fogCoord,col);
     return col;
 }

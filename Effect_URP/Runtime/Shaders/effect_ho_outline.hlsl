@@ -23,7 +23,9 @@ EffectHoOutlineOutput EffectOutlineNormalDepthFrag(EffectVaryings input, FRONT_F
     float faceSign = IS_FRONT_VFACE(facing, 1.0, -1.0);
     EffectSurface surface;
     surface.positionWS = input.positionWS;
-    surface.normalWS = normalize(input.normalWS) * faceSign;
+    // The visible shell samples its layers with the body's outward normal.
+    // Keep that coverage frame even when its attachment normal faces the camera.
+    surface.normalWS = normalize(input.normalWS);
     surface.uv01 = input.uv01;
     surface.uv23 = input.uv23;
     surface.screenPos = input.screenPos;
@@ -35,7 +37,7 @@ EffectHoOutlineOutput EffectOutlineNormalDepthFrag(EffectVaryings input, FRONT_F
     uint partId = unity_RendererUserValue & 0xFFFFu;
     float2 encodedOwner = EffectHoOutlineOwnerEncode(partId);
     EffectHoOutlineOutput output;
-    output.normalDepth = half4(HoBufferNormalRGBEncode(surface.normalWS), LinearEyeDepth(input.pos.z, _ZBufferParams));
+    output.normalDepth = half4(HoBufferNormalRGBEncode(surface.normalWS * faceSign), input.eyeDepth);
     output.ownerWeightCoverage = half4(encodedOwner, 1.0h, 1.0h);
     return output;
 }
