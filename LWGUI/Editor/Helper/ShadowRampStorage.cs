@@ -244,9 +244,22 @@ namespace LWGUI
             var result = new LwguiGradient();
             for (int c = 0; c < 4; ++c)
             {
-                var keys = new Keyframe[texture.width];
-                for (int x = 0; x < keys.Length; ++x)
-                    keys[x] = new Keyframe(mode == ShadowRampSampling.Centers ? (x + .5f) / keys.Length : x / (float)(keys.Length - 1), values[x][c]);
+                // Retain every non-collinear texel, but do not turn a constant or exactly
+                // linear LUT into hundreds of redundant editing handles. Double products
+                // compare the original float samples without an approximation threshold.
+                var indices = new List<int> { 0 };
+                int anchor = 0;
+                for (int x = 1; x < texture.width - 1; ++x)
+                {
+                    double left = (double)values[x][c] - values[anchor][c];
+                    double right = (double)values[x + 1][c] - values[anchor][c];
+                    if (left * (x + 1 - anchor) == right * (x - anchor)) continue;
+                    indices.Add(x);
+                    anchor = x;
+                }
+                indices.Add(texture.width - 1);
+                var keys = indices.Select(x => new Keyframe(mode == ShadowRampSampling.Centers
+                    ? (x + .5f) / texture.width : x / (float)(texture.width - 1), values[x][c])).ToArray();
                 var curve = new AnimationCurve(keys) { preWrapMode = WrapMode.ClampForever, postWrapMode = WrapMode.ClampForever };
                 for (int x = 0; x < keys.Length; ++x) { AnimationUtility.SetKeyLeftTangentMode(curve, x, AnimationUtility.TangentMode.Linear); AnimationUtility.SetKeyRightTangentMode(curve, x, AnimationUtility.TangentMode.Linear); }
                 result.rawCurves[c] = curve;

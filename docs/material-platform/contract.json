@@ -12,7 +12,7 @@
   "ui": {
     "framework": "LWGUI 1.x HoShader fork",
     "package": "com.jasonma.lwgui",
-    "testedVersion": "1.41.3",
+    "testedVersion": "1.41.4",
     "versionRange": "[1.41.3,2.0.0)",
     "optional": true,
     "installation": "project-level optional HoShader/LWGUI UPM; local package, release tarball or pinned HoShader Git subpackage",

@@ -125,6 +125,8 @@ namespace LWGUI
 		protected virtual bool RequiresGradientMetadata => true;
 		protected virtual bool CanEditGradient(MaterialProperty prop) => true;
 		protected virtual bool CanPersistGradient(MaterialProperty prop) => true;
+        protected virtual bool PrepareRampEdit(MaterialProperty prop, MaterialEditor editor) => true;
+        protected virtual GUIContent GetEditButtonContent(MaterialProperty prop) => null;
 
 		protected virtual void EditWhenNoRampMap(MaterialProperty prop, MaterialEditor editor)
 		{
@@ -309,7 +311,8 @@ namespace LWGUI
 					out bool doCreate, 
 					out bool doSaveGradient, 
 					out bool doDiscardGradient,
-					OnGradientEditorChange, CanEditGradient(prop), CanPersistGradient(prop));
+					OnGradientEditorChange, CanEditGradient(prop), CanPersistGradient(prop),
+                    () => PrepareRampEdit(prop, editor), GetEditButtonContent(prop));
 				
 				// Edit When No Gradient
 				if (doEditWhenNoGradient)

@@ -49,7 +49,8 @@ namespace LWGUI
 
         public void Bake()
         {
-            if (!AssetDatabase.Contains(this)) return;
+            // Package presets are immutable sources, including import and unrelated Undo.
+            if (!AssetDatabase.Contains(this) || !ShadowRampStorage.CanWrite(this)) return;
             string path = AssetDatabase.GetAssetPath(this);
             string textureName = responseEncoding == ShadowRampResponseEncoding.Weights ? WeightTextureName : TextureName;
             string fingerprint = ShadowRampStorage.Fingerprint(gradient) + "/" + resolution + "/" + sampling + "/" + responseEncoding;
@@ -99,11 +100,34 @@ namespace LWGUI
     {
         public override void OnInspectorGUI()
         {
-            serializedObject.Update();
-            EditorGUILayout.PropertyField(serializedObject.FindProperty("gradient"), Localization.Content("Gradient"), true);
-            if (serializedObject.ApplyModifiedProperties()) ((LwguiShadowRampAsset)target).Bake();
             var asset = (LwguiShadowRampAsset)target;
+            bool writable = ShadowRampStorage.CanWrite(asset);
+            serializedObject.Update();
+            EditorGUILayout.LabelField(Localization.Content("Ramp Encoding"), Localization.Content(
+                asset.ResponseEncoding == ShadowRampResponseEncoding.Weights ? "Legacy Weights" : "Color Ramp"));
+            using (new EditorGUI.DisabledScope(!writable))
+            {
+                EditorGUILayout.PropertyField(serializedObject.FindProperty("gradient"), Localization.Content("Gradient"), true);
+                if (serializedObject.ApplyModifiedProperties() && writable) asset.Bake();
+            }
             using (new EditorGUI.DisabledScope(true)) EditorGUILayout.ObjectField("LUT", asset.LookupTexture, typeof(Texture2D), false);
+            if (!writable)
+            {
+                EditorGUILayout.HelpBox(Localization.Translate("This preset is read-only. Create an editable copy to change its curve without modifying the source."), MessageType.Info);
+                using (new EditorGUI.DisabledScope(!asset.LookupTexture))
+                    if (GUILayout.Button(Localization.Translate("Create Editable Copy")))
+                    {
+                        string path = EditorUtility.SaveFilePanelInProject(Localization.Translate("Create Shadow Ramp"), asset.name + " Copy", "asset",
+                            Localization.Translate("Save an editable linear HDR ramp asset."), "Assets");
+                        if (!string.IsNullOrEmpty(path))
+                        {
+                            var copy = ShadowRampStorage.Clone(asset.LookupTexture, path, asset.Sampling);
+                            EditorGUIUtility.PingObject(copy);
+                            EditorUtility.OpenPropertyEditor(copy);
+                        }
+                    }
+            }
+            using (new EditorGUI.DisabledScope(!writable))
             using (new EditorGUILayout.HorizontalScope())
             {
                 if (GUILayout.Button(Localization.Translate("Save"))) ShadowRampStorage.Save(asset.LookupTexture);

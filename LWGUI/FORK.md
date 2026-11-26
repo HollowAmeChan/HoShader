@@ -38,3 +38,6 @@ ShadowRamp 属性：`[ShadowRamp(group, RGB, Centers, LibraryKey)]`；R/RGB/RGBA
 1.41.2 增加 `PackedVector`，为同一 Vector 中含义独立的分量提供具名滑条与数值输入，例如 `[PackedVector(GSurface, Hue, Neg1, 1, Saturation, 0, 2, Value, 0, 2, Gamma, 0.01, 3)]`。参数依次为组名及一至四组标签／建议最小／建议最大；标签下划线显示为空格。ShaderLab 属性不接受负数字面量，因此负边界写成 `Neg1` 或 `Neg0_5`。相同上下界仅显示数值框；标签 `_` 跳过该分量。数值输入允许超过滑条区间，绘制不修改原值；多选编辑只更新各自目标的一个分量，保留其他分量并支持 Undo。原 Vector 属性、默认值、CBUFFER 与资产无需迁移；缺少框架时使用原生 Vector 控件。
 
 1.41.3 增加材质 Inspector 的「中 / EN」即时切换，默认中文，沿用 `HoShader.GUI.Language.English` 偏好，与既有 Gem / ZMD Inspector 同步。材质包在 `Editor/Localization/HoShader.zh-CN.json` 自持词表，格式为 `{"entries":[{"source":"Base Map","translation":"主贴图"}]}`；原始显示名为中文时附加 `english` 字段。框架按 Shader 所属目录加载最近的词表并缓存，项目导入变化时清理缓存，不在每次绘制扫描或读取文件。未知文本回退到原文。UI 在解析既有 ShaderLab 显示名、提示与按钮命令之后翻译，属性名、选项数值、Keywords 和曲线数据保持原样。中英文均可搜索；切换不重建材质 metadata，不改变组分展开状态，不触发材质 ChangeCheck。顶层仓库—Shader 标题保持原文；UnityEngine.Rendering 的原生枚举符号以及 Unity 自带 RenderQueue / GPU Instancing / GI 控件保持原生行为。
+
+1.41.4 为只读预设及普通一维贴图提供明确的「编辑副本」入口：仅在显式点击并选定新 Assets 路径后创建可写曲线资产、赋给当前材质并打开编辑器。取消不改变绑定；源资源始终保留。Save/Discard 只作用于有可写曲线 owner 的资产。旧版响应权重明确标注为旧权重；通用 Clone 保留编码，不把三段权重误当最终 RGB。裸纹理重建曲线仅移除严格共线的采样点，保留非线性及各通道、中心/端点采样。
+只读曲线资产的独立 Inspector 也禁用曲线及 Save/Discard，并提供显式创建副本入口；编码名称区分颜色渐变和旧版响应权重。包内曲线在导入及全局 Undo 时不执行 Bake。

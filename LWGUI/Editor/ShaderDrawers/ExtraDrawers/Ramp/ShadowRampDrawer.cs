@@ -10,7 +10,7 @@ namespace LWGUI
 {
     // Same LWGUI ramp editor, with native HDR authoring and read-only legacy texture inputs.
     [LwguiDrawerCategory("Ramp", -9)]
-    public sealed class ShadowRampDrawer : RampDrawer
+    public class ShadowRampDrawer : RampDrawer
     {
         private readonly ShadowRampSampling sampling;
         private readonly string library;
@@ -33,8 +33,32 @@ namespace LWGUI
             nativeChannels = viewChannelMask;
         }
         protected override bool RequiresGradientMetadata => false;
-        protected override bool CanEditGradient(MaterialProperty prop) => !prop.hasMixedValue && ShadowRampStorage.CanEdit(prop.textureValue as Texture2D);
-        protected override bool CanPersistGradient(MaterialProperty prop) => CanEditGradient(prop);
+        protected override bool CanEditGradient(MaterialProperty prop) => !prop.hasMixedValue
+            && (!prop.textureValue || ShadowRampStorage.ReadForDisplay(prop.textureValue as Texture2D, sampling) != null);
+        protected override bool CanPersistGradient(MaterialProperty prop) => !prop.hasMixedValue
+            && ShadowRampStorage.CanEdit(prop.textureValue as Texture2D);
+        protected override GUIContent GetEditButtonContent(MaterialProperty prop) => new GUIContent(
+            EditorGUIUtility.IconContent("editicon.sml").image,
+            prop.textureValue && !CanPersistGradient(prop) ? "Edit a Copy" : "Edit");
+        protected override bool PrepareRampEdit(MaterialProperty prop, MaterialEditor editor)
+        {
+            if (CanPersistGradient(prop)) return true;
+            var previous = prop.textureValue;
+            CloneRampMap(prop, editor, ShadowRampStorage.Read(previous as Texture2D, sampling));
+            return prop.textureValue != previous && CanPersistGradient(prop);
+        }
+        public override void DrawProp(Rect position, MaterialProperty prop, GUIContent label, MaterialEditor editor)
+        {
+            var content = new GUIContent(label);
+            if (!prop.hasMixedValue && ShadowRampStorage.GetEncoding(prop.textureValue as Texture2D) == ShadowRampResponseEncoding.Weights)
+            {
+                content.text += " (" + Localization.Translate("Legacy Weights") + ")";
+                content.tooltip += "\n" + Localization.Translate("Legacy response weights: RGB control imported shadow transitions, A controls the border response. Shadow colours remain separate material inputs.");
+            }
+            if (prop.textureValue && !prop.hasMixedValue && !CanPersistGradient(prop))
+                content.tooltip += "\n" + Localization.Translate("Editing creates a writable copy in Assets and assigns it to this material. The source preset or texture stays unchanged.");
+            base.DrawProp(position, prop, content, editor);
+        }
         protected override LwguiGradient GetLwguiGradient(MaterialProperty prop, out bool isDirty)
         {
             viewChannelMask = ShadowRampStorage.GetEncoding(prop.textureValue as Texture2D) == ShadowRampResponseEncoding.Weights
@@ -57,6 +81,7 @@ namespace LWGUI
             string path = PickPath(source.name + " Ramp", prop);
             if (string.IsNullOrEmpty(path)) return;
             var clone = ShadowRampStorage.Clone(source, path, sampling);
+            Undo.RecordObjects(prop.targets, "Use Editable Shadow Ramp");
             SwitchRampMap(prop, clone.LookupTexture, 0);
             EditorGUIUtility.PingObject(clone);
         }
@@ -75,7 +100,7 @@ namespace LWGUI
             string folder = Path.GetDirectoryName(path)?.Replace('\\', '/');
             return AssetDatabase.IsValidFolder(folder) ? folder : null;
         }
-        private string PickPath(string name, MaterialProperty prop)
+        protected virtual string PickPath(string name, MaterialProperty prop)
         {
             var folder = AssetFolder(prop.textureValue)
                 ?? ShadowRampStorage.LibraryRoots(library).FirstOrDefault(p => p.StartsWith("Assets/", StringComparison.Ordinal))

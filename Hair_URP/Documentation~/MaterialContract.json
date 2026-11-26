@@ -48,7 +48,7 @@
       ]
     },
     "implementation": "upstream-LWGUI-optional",
-    "testedVersion": "1.41.3",
+    "testedVersion": "1.41.4",
     "layout": "upstream-default",
     "defaultFoldoutState": "closed",
     "localization": {

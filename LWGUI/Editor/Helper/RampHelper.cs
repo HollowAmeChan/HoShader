@@ -36,7 +36,9 @@ namespace LWGUI
 			out bool doDiscard,
 			LwguiGradientWindow.ChangeGradientCallback onChangeGradient = null,
 			bool canEdit = true,
-			bool canPersist = true
+			bool canPersist = true,
+            System.Func<bool> prepareEdit = null,
+            GUIContent editContent = null
 			)
 		{
 			var hasNoGradient = gradient == null;
@@ -53,9 +55,11 @@ namespace LWGUI
 			hasChange = false;
 			{
 				bool previouslyEnabled = GUI.enabled;
+                bool previouslyChanged = GUI.changed;
+                bool editCancelled = false;
 				GUI.enabled = previouslyEnabled && canEdit;
 				EditorGUI.BeginChangeCheck();
-				LwguiGradientEditorHelper.GradientEditButton(editRect, Localization.Content(_iconEdit), gradient, colorSpace, viewChannelMask, timeRange, () =>
+				LwguiGradientEditorHelper.GradientEditButton(editRect, Localization.Content(editContent ?? _iconEdit), gradient, colorSpace, viewChannelMask, timeRange, () =>
 				{
 					// if the current edited texture is null, create new one
 					if (hasNoGradient)
@@ -66,11 +70,12 @@ namespace LWGUI
 					}
 					else
 					{
+                        if (prepareEdit != null && !prepareEdit()) { editCancelled = true; return false; }
 						doOpenWindow = true;
 						return true;
 					}
 				}, onChangeGradient);
-				if (EditorGUI.EndChangeCheck())
+				if (EditorGUI.EndChangeCheck() && !editCancelled)
 				{
 					hasChange = true;
 					if (LwguiGradientWindow.instance)
@@ -79,6 +84,7 @@ namespace LWGUI
 					}
 				}
 
+                if (editCancelled) GUI.changed = previouslyChanged;
 				doRegisterUndo = doOpenWindow;
 				GUI.enabled = previouslyEnabled;
 			}
