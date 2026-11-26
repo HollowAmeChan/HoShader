@@ -81,14 +81,20 @@ namespace LWGUI
 				var description = bitDescriptions != null && bitDescriptions.Count > i ? bitDescriptions[i] : string.Empty;
 				buttonLables.Add(new GUIContent(
 					string.IsNullOrEmpty(description) ? i.ToString()			: i + "\n" + description));
-				buttonWidths.Add(Mathf.Max(_minButtonWidth, EditorStyles.miniButton.CalcSize(buttonLables[i]).x));
+				buttonWidths.Add(_minButtonWidth);
 
 				if (!string.IsNullOrEmpty(description))
 					maxHeight = EditorGUIUtility.singleLineHeight * 3;
 			}
 
+		}
+
+		private void InitializeStyles()
+		{
+			if (buttonStyles.Count != 0) return;
 			for (int i = 0; i < bitCount; i++)
 			{
+				buttonWidths[i] = Mathf.Max(_minButtonWidth, EditorStyles.miniButton.CalcSize(buttonLables[i]).x);
 				if (i == 0)
 					buttonStyles.Add(new GUIStyle(EditorStyles.miniButtonRight));
 				else if (i == bitCount - 1)
@@ -112,9 +118,11 @@ namespace LWGUI
 
 		public override void DrawProp(Rect position, MaterialProperty prop, GUIContent label, MaterialEditor editor)
 		{
+			// MaterialPropertyDrawer constructors also run outside OnGUI during import/reset.
+			InitializeStyles();
 			bool hasLabel = !string.IsNullOrEmpty(label.text);
 			if (hasLabel)
-				label.tooltip += $"\nCurrent Value: { prop.GetNumericValue() }";
+				label = new GUIContent(label.text + (prop.hasMixedValue ? " [—]" : $" [{prop.GetNumericValue()}]"), label.tooltip);
 			
 			int controlId = GUIUtility.GetControlID(_hint, FocusType.Keyboard, position);
 			var fieldRect = EditorGUI.PrefixLabel(position, controlId, label);

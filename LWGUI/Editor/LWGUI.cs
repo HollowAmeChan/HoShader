@@ -160,13 +160,20 @@ namespace LWGUI
 			var rect = EditorGUILayout.GetControlRect();
 			var revertButtonRect = RevertableHelper.SplitRevertButtonRect(ref rect);
 			var label = Localization.Translate(string.IsNullOrEmpty(propStaticData.advancedHeaderString) ? "Advanced" : propStaticData.advancedHeaderString);
+			DrawGroupMenu(ref rect, prop);
 			
-			propStaticData.isExpanding = EditorGUI.Foldout(rect, propStaticData.isExpanding, label, EditorStyles.foldoutHeader);
-			if (Event.current.type == EventType.MouseDown && Event.current.button == 0 && rect.Contains(Event.current.mousePosition))
-				propStaticData.isExpanding = !propStaticData.isExpanding;
+			propStaticData.isExpanding = EditorGUI.Foldout(rect, propStaticData.isExpanding, label, true, EditorStyles.foldoutHeader);
 			
 			RevertableHelper.DrawRevertableProperty(revertButtonRect, prop, metaDatas, true);
 			ContextMenuHelper.DoPropertyContextMenus(rect, prop, metaDatas);
+		}
+
+		private void DrawGroupMenu(ref Rect rect, MaterialProperty prop)
+		{
+			var menuRect = new Rect(rect.xMax - 18f, rect.y, 18f, EditorGUIUtility.singleLineHeight);
+			rect.xMax -= 22f;
+			if (GUI.Button(menuRect, EditorGUIUtility.IconContent("_Popup"), EditorStyles.iconButton))
+				ContextMenuHelper.ShowPropertyContextMenu(menuRect, prop, metaDatas);
 		}
 
 		private void DrawProperty(MaterialProperty prop)
@@ -183,6 +190,8 @@ namespace LWGUI
 			var height = metaDatas.perInspectorData.materialEditor.GetPropertyHeight(prop, label.text);
 			var rect = EditorGUILayout.GetControlRect(true, height, EditorStyles.layerMaskField);
 			var revertButtonRect = RevertableHelper.SplitRevertButtonRect(ref rect);
+			if (propStaticData.isMain || propStaticData.isAdvancedHeaderProperty)
+				DrawGroupMenu(ref rect, prop);
 
 			var enabled = GUI.enabled;
 			if (propStaticData.isReadOnly || !propDynamicData.isActive) 

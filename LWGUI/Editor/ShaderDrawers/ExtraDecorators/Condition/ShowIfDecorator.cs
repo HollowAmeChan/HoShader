@@ -144,9 +144,25 @@ namespace LWGUI
 		
 		public static float GetTargetValue(ShowIfData showIfData, Material material)
 		{
-			if (material.HasProperty(showIfData.targetPropertyNameOrKeyword))
-				return material.GetFloat(showIfData.targetPropertyNameOrKeyword);
-			return material.IsKeywordEnabled(showIfData.targetPropertyNameOrKeyword) ? 1f : 0f;
+			string name = showIfData.targetPropertyNameOrKeyword;
+			if (TryGetChannel(name, out string propertyName, out int channel) && material.HasProperty(propertyName))
+				return material.GetVector(propertyName)[channel];
+			if (material.HasProperty(name)) return material.GetFloat(name);
+			return material.IsKeywordEnabled(name) ? 1f : 0f;
+		}
+
+		// Channel predicates share one implementation in metadata, presets and material validation.
+		// ShaderLab usage: [ShowIf(_Shadow2ndColor.a, Greater, 0)].
+		private static bool TryGetChannel(string name, out string propertyName, out int channel)
+		{
+			propertyName = name;
+			channel = -1;
+			if (name.Length < 3 || name[name.Length - 2] != '.') return false;
+			channel = "rgba".IndexOf(char.ToLowerInvariant(name[name.Length - 1]));
+			if (channel < 0) channel = "xyzw".IndexOf(char.ToLowerInvariant(name[name.Length - 1]));
+			if (channel < 0) return false;
+			propertyName = name.Substring(0, name.Length - 2);
+			return true;
 		}
 
 		public static bool GetShowIfResultFromMaterial(List<ShowIfData> showIfDatas, Material material)
@@ -166,7 +182,11 @@ namespace LWGUI
 			foreach (var showIfData in propStaticData.showIfDatas)
 			{
 				float targetValue;
-				if (perMaterialData.propDynamicDatas.TryGetValue(showIfData.targetPropertyNameOrKeyword, out var targetPropDynamicData))
+				if (TryGetChannel(showIfData.targetPropertyNameOrKeyword, out string name, out int channel)
+					&& perMaterialData.propDynamicDatas.TryGetValue(name, out var channelProp))
+					targetValue = channelProp.property.GetPropertyType() == ShaderPropertyType.Color
+						? channelProp.property.colorValue[channel] : channelProp.property.vectorValue[channel];
+				else if (perMaterialData.propDynamicDatas.TryGetValue(showIfData.targetPropertyNameOrKeyword, out var targetPropDynamicData))
 					targetValue = targetPropDynamicData.property.floatValue;
 				else
 					targetValue = perMaterialData.material.IsKeywordEnabled(showIfData.targetPropertyNameOrKeyword) ? 1f : 0f;

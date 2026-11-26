@@ -42,6 +42,7 @@ namespace LWGUI
         private static Material _copiedMaterial;
         private static readonly List<string> _copiedProps = new();
         private static bool _copiedPropertyIsGroup;
+        private static uint _copiedValueMask = ToolbarHelper.CopyMaterialValueMaskAll;
 
         public static void CopyMaterial(Material material)
         {
@@ -49,6 +50,7 @@ namespace LWGUI
             _copiedMaterial = material ? Object.Instantiate(material) : null;
             _copiedProps.Clear();
             _copiedPropertyIsGroup = false;
+            _copiedValueMask = ToolbarHelper.CopyMaterialValueMaskAll;
         }
 
         // Shared by the actual context menu and integration checks. ShowIf controls
@@ -60,8 +62,14 @@ namespace LWGUI
             _copiedPropertyIsGroup = IsPropertyGroup(property);
         }
 
+        public static void CopyPropertyValues(Material material, PropertyStaticData property)
+        {
+            CopyProperty(material, property);
+            _copiedValueMask &= ~(uint)ToolbarHelper.CopyMaterialValueMask.Texture;
+        }
+
         private static bool IsPropertyGroup(PropertyStaticData property)
-            => property.isMain || property.isAdvancedHeaderProperty || property.children.Count > 0;
+            => property.isMain || property.isAdvancedHeader || property.isAdvancedHeaderProperty || property.children.Count > 0;
 
         private static void CollectPropertyScope(PropertyStaticData property, List<string> names)
         {
@@ -88,6 +96,7 @@ namespace LWGUI
 
         public static void PastePropertiesToMaterial(Material target, uint valueMask = ToolbarHelper.CopyMaterialValueMaskAll)
         {
+            valueMask &= _copiedValueMask;
             if (!_copiedMaterial)
             {
                 Debug.LogError("LWGUI: Please copy Material Properties first!");
@@ -110,6 +119,7 @@ namespace LWGUI
         public static void PastePropertyToMaterials(MaterialEditor editor, PropertyStaticData property,
             uint valueMask = ToolbarHelper.CopyMaterialValueMaskAll)
         {
+            valueMask &= _copiedValueMask;
             if (!_copiedMaterial || _copiedProps.Count == 0 || !editor) return;
             if (!VersionControlHelper.Checkout(editor.targets)) return;
             var targetNames = new List<string>();
@@ -222,6 +232,11 @@ namespace LWGUI
 		public static void DoPropertyContextMenus(Rect rect, MaterialProperty prop, LWGUIMetaDatas metaDatas)
 		{
 			if (Event.current.type != EventType.ContextClick || !rect.Contains(Event.current.mousePosition)) return;
+			ShowPropertyContextMenu(rect, prop, metaDatas);
+		}
+
+		public static void ShowPropertyContextMenu(Rect rect, MaterialProperty prop, LWGUIMetaDatas metaDatas)
+		{
 
 			Event.current.Use();
 
@@ -235,8 +250,10 @@ namespace LWGUI
 #endif
 
             // The menu and non-GUI callers use the same validated clipboard path.
-            menu.AddItem(Localization.Content("Copy"), false,
+            menu.AddItem(Localization.Content("Copy Including Textures"), false,
                 () => CopyProperty(metaDatas.GetMaterial(), propStaticData));
+            menu.AddItem(Localization.Content("Copy Values Only"), false,
+                () => CopyPropertyValues(metaDatas.GetMaterial(), propStaticData));
             GenericMenu.MenuFunction pasteAction = () =>
                 PastePropertyToMaterials(metaDatas.GetMaterialEditor(), propStaticData);
 

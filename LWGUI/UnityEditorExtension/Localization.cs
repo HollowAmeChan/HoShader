@@ -43,6 +43,8 @@ namespace LWGUI
             ["Copy"] = "复制",
             ["Paste"] = "粘贴",
             ["Copy Display Name"] = "复制显示名称",
+            ["Copy Including Textures"] = "复制（包含贴图）",
+            ["Copy Values Only"] = "复制数值",
             ["Copy Property Names"] = "复制属性名",
             ["Copy Material Properties"] = "复制材质属性",
             ["Paste Material Properties\n\nRight-click to paste values by type."] = "粘贴材质属性\n\n右键可按类型粘贴。",
