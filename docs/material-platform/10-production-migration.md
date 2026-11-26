@@ -34,6 +34,10 @@
 
 派生纹理约 1.2 GiB mip 数据，对应 Unity hex 序列化工作文件约 2.4 GiB；这些像素资产按专用目录规则纳入已有 Git LFS，普通材质、配置和 meta 继续文本管理。没有把大块像素内容当成可读配置 diff。
 
+提交审查还闭合了 HEAD 与工作树的差异：补入迁移直接依赖的 23 张原始输入图及 meta、必要父目录 meta；将工作树在本轮开始前已删除的旧导出测试及唯一引用场景纳入退役提交，清除其中 43 个旧 Shader 材质。未按相似文件内容猜测 GUID 搬迁。提交索引的 1429 个 `.mat` 再次扫描，旧包 8 个真实 Shader GUID 引用为 0；其余原有并行修改继续保留。
+
+BREAK_URP 迁移提交为 `3a46a8b`，HoUnityTools 工具为 `c2bb5fd`，HoURP 默认材质为 `bcc15df`；管线的 Eye 数值输入提交为 `89563aa2`，材质 UPM 的 B3a 输入收口为 `6600122`。完整恢复证据保存在工程外，不包含在临时预览目录中。
+
 验证的是数据、引用、采样、事务恢复与无旧包编译。新家族模型的视觉差异已逐材质记录，最终美术表现由用户在工程中验收；不宣称 167 个材质逐像素复刻旧 toon。
 
 执行证据根目录：`D:/Temp/ho-specialized-upm-stage4c-20261126/`。主要文件为 `production-preview-review.json`、`production-vs-validated-clone.json`、`reload-validation.json`、`pmx-backup/`、`urp-default-migration.json`、`retained-rehearsal-integrity.json`、`retained-inputs.json`、`remove-legacy-v2.json` 及其 fresh sidecars、`final-native-audit.json`、`final-summary.json`。最终原生审计 SHA256：`e0a12f5c121338e490a5bc9ed543a300fb36c367d018141d661588f29b84de43`。
