@@ -46,6 +46,15 @@
       "switchWritesMaterials": false,
       "headerIdentity": "repository-shader name, untranslated",
       "renderStateTerms": "preserve standard English rendering terminology"
+    },
+    "componentSwitches": {
+      "directSpecular": "_UseSpecular"
+    },
+    "componentSwitchPolicy": {
+      "default": 1,
+      "keywords": "none; runtime uniforms",
+      "preserveAuthoredValues": true,
+      "scope": "direct specular excludes dielectric F0 and IBL; material environment excludes renderer RTGI composite"
     }
   },
   "semantics": {
@@ -58,6 +67,12 @@
       "property": "_OilWeight",
       "map": "_OilMap",
       "unit": "artist weight"
+    },
+    "directSpecularComponent": {
+      "enabledBy": "_UseSpecular",
+      "default": 1,
+      "affects": "direct wide and narrow GGX lobes only",
+      "preserves": "surface BRDF, environment reflection, authored SpecularStrength and oil response"
     }
   },
   "exceptions": [

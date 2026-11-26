@@ -37,3 +37,5 @@ Cubemap Sky、6 Sided Sky 和 Gradient Sky 用于场景天空。Sky Sphere 用�
 转换先生成只读清单，再在 Unity 中预览或应用指定批次。转换以现有材质文件为单位写入，保留其 GUID，并将原文件与校验信息存入项目外的备份目录。参见 [迁移工作流](Documentation~/Migration.md)。
 
 LWGUI is maintained in this repository: [fork, local installation and release packages](../LWGUI/FORK.md).
+
+环境照明与发光标题提供默认启用的组分开关，关闭不重置参数或新增 keyword。环境开关控制材质的烘焙／APV／SH 漫反射、Probe／Sky 反射、平面反射和阴影环境补偿；F0／金属度保持表面定义，渲染器 RTGI 另行控制。发光开关同时控制 Forward、Meta、Ho Surface Buffer 和 RTGI 次级表面的发光；_EMISSION 仍只由原有颜色策略决定。已有原生 Environment 资产若保留旧 lilToon 的 _UseEmission=0，需一次性设为 1 才能保留添加新开关之前的外观；运行时不会自动覆盖该开关。

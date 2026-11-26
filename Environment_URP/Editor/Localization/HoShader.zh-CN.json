@@ -114,11 +114,11 @@
     },
     {
       "source": "Occlusion Map (RGB)",
-      "translation": "AO 贴图 (RGB)"
+      "translation": "烘焙 AO (RGB)"
     },
     {
       "source": "Occlusion Strength",
-      "translation": "AO 强度"
+      "translation": "烘焙 AO 输入强度"
     },
     {
       "source": "Use Realtime AO",
@@ -126,11 +126,11 @@
     },
     {
       "source": "Realtime AO Strength",
-      "translation": "实时 AO 强度"
+      "translation": "实时 AO 输入强度"
     },
     {
       "source": "Darken Accumulated Diffuse with Realtime AO",
-      "translation": "实时 AO 压暗累计漫反射"
+      "translation": "实时 AO 额外压暗累计漫反射"
     },
     {
       "source": "Realtime AO Contrast",
@@ -142,7 +142,7 @@
     },
     {
       "source": "Realtime AO Tint",
-      "translation": "实时 AO 染色"
+      "translation": "实时 AO 额外压暗颜色"
     },
     {
       "source": "Lighting",
@@ -518,7 +518,7 @@
     },
     {
       "source": "AO Shadow Influence",
-      "translation": "AO 影响阴影"
+      "translation": "AO 阴影影响"
     },
     {
       "source": "Shadow Strength Mask (R)",
@@ -619,6 +619,14 @@
     {
       "source": "Force Backface Shadow",
       "translation": "背面强制阴影"
+    },
+    {
+      "source": "Material environment lighting only renderer RTGI is controlled separately",
+      "translation": "控制材质环境照明；渲染器 RTGI 单独控制"
+    },
+    {
+      "source": "Material emission in Forward Meta Ho Surface Buffer and secondary GI",
+      "translation": "控制 Forward、Meta、Ho Surface Buffer 及次级 GI 中的材质发光"
     }
   ]
 }

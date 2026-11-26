@@ -94,7 +94,7 @@
     },
     {
       "source": "AO Strength",
-      "translation": "AO 强度"
+      "translation": "AO 输入强度"
     },
     {
       "source": "Ho Realtime AO Mask (R)",
@@ -102,7 +102,7 @@
     },
     {
       "source": "Ho Realtime AO Strength",
-      "translation": "Ho 实时 AO 强度"
+      "translation": "实时 AO 输入强度"
     },
     {
       "source": "Ho Realtime AO Contrast",
@@ -158,7 +158,7 @@
     },
     {
       "source": "AO Shadow Influence",
-      "translation": "AO 影响阴影"
+      "translation": "AO 阴影影响"
     },
     {
       "source": "Shadow Strength Mask (R)",
@@ -607,6 +607,14 @@
     {
       "source": "Linear RGBAHalf shadow response texture subasset RGB shade and A visibility",
       "translation": "线性 RGBAHalf 阴影响应子资产；RGB 为阴影颜色，A 为受光可见度。"
+    },
+    {
+      "source": "Direct highlights only dielectric F0 and environment reflection are independent",
+      "translation": "只控制直接高光；介质 F0 与环境反射独立"
+    },
+    {
+      "source": "Material environment lighting only renderer RTGI is controlled separately",
+      "translation": "控制材质环境照明；渲染器 RTGI 单独控制"
     }
   ]
 }

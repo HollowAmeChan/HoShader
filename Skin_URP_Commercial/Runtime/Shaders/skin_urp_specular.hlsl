@@ -31,6 +31,7 @@ SkinSpecularData InitializeSkinSpecular(SurfaceData surface, InputData inputData
 
 half3 SkinDirectSpecular(SkinSpecularData specular, InputData inputData, Light light, half shadow)
 {
+    if (_UseSpecular < 0.5) return 0.0h;
     half nl = saturate(dot(inputData.normalWS, light.direction));
     half wide = DirectBRDFSpecular(specular.wide, inputData.normalWS, light.direction, inputData.viewDirectionWS);
     half narrow = DirectBRDFSpecular(specular.narrow, inputData.normalWS, light.direction, inputData.viewDirectionWS);

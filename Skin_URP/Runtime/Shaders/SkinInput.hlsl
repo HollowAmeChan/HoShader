@@ -45,6 +45,8 @@ TEXTURE2D(_OutlineWidthMask);
 TEXTURE2D(_OutlineZBiasMask);
 
 CBUFFER_START(UnityPerMaterial)
+    float _UseEnvironmentLighting;
+    float _UseSpecular;
     float4 _BaseMap_ST;
     float4 _BaseColor;
     float _AlphaClip;

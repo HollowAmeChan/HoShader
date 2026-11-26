@@ -12,3 +12,6 @@
 #pragma multi_compile_instancing
 #pragma instancing_options renderinglayer
 #pragma multi_compile_fog
+#pragma multi_compile_fragment _ _LIGHT_COOKIES
+#pragma multi_compile _ LIGHTMAP_SHADOW_MIXING
+#pragma multi_compile _ SHADOWS_SHADOWMASK

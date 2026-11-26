@@ -34,7 +34,7 @@ Shader "Ho/Skin/URP/Eye"
         [Sub(EyeLighting)] _MainLightStrength("Main Light Strength", Range(0,2)) = 1
         [Sub(EyeLighting)] _ReceiveShadows("Shadow Influence", Range(0,1)) = 1
 
-        [Main(EyeEnvironment, _, off, off)] _GUI_EyeEnvironment("Environment Lighting", Float) = 0
+        [Tooltip(Material environment lighting only renderer RTGI is controlled separately)] [Main(EyeEnvironment, _, off, on)] _UseEnvironmentLighting("Environment Lighting", Float) = 1
         [Sub(EyeEnvironment)] _EnvironmentDiffuse("Environment Diffuse", Range(0,2)) = 1
         [Sub(EyeEnvironment)] _EnvironmentReflection("Environment Reflection", Range(0,2)) = 1
 
@@ -70,7 +70,7 @@ Shader "Ho/Skin/URP/Eye"
         [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(EyeShadow)] _ShadowEnvStrength ("Environment Influence on Shadow", Range(0, 1)) = 0
         [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(EyeShadow)] _BackfaceForceShadow ("Force Backface Shadow", Range(0,1)) = 0
 
-        [Main(EyeSpecular, _, off, off)] _GUI_EyeSpecular("Specular", Float) = 0
+        [Tooltip(Direct highlights only dielectric F0 and environment reflection are independent)] [Main(EyeSpecular, _, off, on)] _UseSpecular("Specular", Float) = 1
         [Sub(EyeSpecular)] _SpecularStrength("Direct Specular Strength", Range(0,2)) = 0.8
 
         [Main(EyeEmission, _, off, on)] _UseEmission("Emission", Float) = 0

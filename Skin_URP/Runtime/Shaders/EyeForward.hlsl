@@ -22,6 +22,7 @@ EyeVaryings EyeForwardVertex(EyeAttributes input)
 
 half3 EyeDirectSpecular(BRDFData brdf, Light light, half3 normalWS, half3 viewWS, half visibility)
 {
+    if (_UseSpecular < 0.5) return 0.0h;
     half ndotl = saturate(dot(normalWS, light.direction));
     return brdf.specular * DirectBRDFSpecular(brdf, normalWS, light.direction, viewWS)
         * (ndotl * visibility * _SpecularStrength);
@@ -100,7 +101,7 @@ half3 EyeShade(EyeVaryings input, half facing)
 #elif defined(MAIN_LIGHT_CALCULATE_SHADOWS)
     shadowCoord = TransformWorldToShadowCoord(input.positionWS);
 #endif
-    Light mainLight = GetMainLight(shadowCoord);
+    Light mainLight = GetMainLight(shadowCoord, input.positionWS, unity_ProbesOcclusion);
     float2 screenUV = GetNormalizedScreenSpaceUV(input.positionCS);
     // Share the screen sample while keeping the authored/real-time combination
     // distinct for shadow coordinates and the native indirect response.
@@ -117,7 +118,7 @@ half3 EyeShade(EyeVaryings input, half facing)
         indirectAO = min(ao, realtimeAO);
     }
 
-    half3 environmentSH = max(SampleSH(normalWS), 0.0h);
+    half3 environmentSH = _UseEnvironmentLighting > 0.5 ? max(SampleSH(normalWS), 0.0h) : 0.0h;
     EyeThreeBandInputs threeBand = (EyeThreeBandInputs)0;
     threeBand.enabled = _ShadowMode > 0.5 && _UseShadow > 0.5;
     UNITY_BRANCH if (threeBand.enabled)
@@ -172,7 +173,7 @@ half3 EyeShade(EyeVaryings input, half facing)
         InputData inputData = (InputData)0;
         inputData.positionWS = input.positionWS;
         inputData.normalizedScreenSpaceUV = screenUV;
-        half4 shadowMask = 1.0h;
+        half4 shadowMask = unity_ProbesOcclusion;
         #if USE_CLUSTER_LIGHT_LOOP
         UNITY_LOOP for (uint lightIndex = 0; lightIndex < min(URP_FP_DIRECTIONAL_LIGHTS_COUNT, MAX_VISIBLE_LIGHTS); ++lightIndex)
         {
@@ -195,7 +196,7 @@ half3 EyeShade(EyeVaryings input, half facing)
 #endif
 
     half3 environment = environmentSH * brdf.diffuse * _EnvironmentDiffuse;
-    UNITY_BRANCH if (_EnvironmentReflection > 0.0h)
+    UNITY_BRANCH if (_UseEnvironmentLighting > 0.5 && _EnvironmentReflection > 0.0h)
     {
         half3 reflection = GlossyEnvironmentReflection(reflect(-viewWS, normalWS), input.positionWS,
             brdf.perceptualRoughness, 1.0h, screenUV);

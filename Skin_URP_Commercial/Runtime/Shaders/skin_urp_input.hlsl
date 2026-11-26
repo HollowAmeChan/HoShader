@@ -30,6 +30,7 @@ TEXTURE2D(_Shadow3rdColorTex);
 // 且声明顺序与内容在全部 Pass 中必须完全一致。
 // 非纹理属性一个都不能漏，否则 SRP Batcher 会判定该 Shader 不兼容。
 CBUFFER_START(UnityPerMaterial)
+    half _UseSpecular;
     float4 _BaseMap_ST;
     half4  _BaseColor;
     half   _AlphaClip;

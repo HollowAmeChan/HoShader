@@ -41,7 +41,7 @@ Shader "Ho/Environment/URP/Lit"
         [Sub(EnvironmentLighting)] _DiffuseLightLimit("Diffuse Light Limit (0 = Off)", Float) = 0
         [Sub(EnvironmentLighting)] _AdditionalLightIntensity("Additional Light Intensity", Range(0, 4)) = 1
 
-        [Main(EnvironmentEnvironment, _, off, off)] _GUI_EnvironmentEnvironment("Environment Lighting", Float) = 0
+        [Tooltip(Material environment lighting only renderer RTGI is controlled separately)] [Main(EnvironmentEnvironment, _, off, on)] _UseEnvironmentLighting("Environment Lighting", Float) = 1
         [SubToggle(EnvironmentEnvironment, _)] _EnvironmentReflections("Environment Reflections", Float) = 1
         [SubToggle(EnvironmentEnvironment, _)] _ProbeReflections("Reflection Probes and Sky", Float) = 1
         [Sub(EnvironmentEnvironment)] _EnvironmentReflectionStrength("Reflection Strength", Range(0, 2)) = 1
@@ -117,7 +117,7 @@ Shader "Ho/Environment/URP/Lit"
         [Sub(EnvironmentRim)] _RimShadowMask("Rim Main Light Shadow Weight", Range(0, 1)) = 0.5
         [SubToggle(EnvironmentRim, _)] _RimBackfaceMask("Hide Rim on Backfaces", Float) = 1
 
-        [Main(EnvironmentEmission, _, off, off)] _GUI_EnvironmentEmission("Emission", Float) = 0
+        [Tooltip(Material emission in Forward Meta Ho Surface Buffer and secondary GI)] [Main(EnvironmentEmission, _, off, on)] _UseEmission("Emission", Float) = 1
         [Sub(EnvironmentEmission)] _EmissionMap("Emission Map", 2D) = "white" {}
         [Sub(EnvironmentEmission)] [HDR] _EmissionColor("Emission Color", Color) = (0, 0, 0, 0)
 

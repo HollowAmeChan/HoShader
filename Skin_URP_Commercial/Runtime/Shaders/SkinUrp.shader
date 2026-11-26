@@ -55,7 +55,7 @@ Shader "Ho/Skin/URP/Commercial"
         [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(Shadow)] _ShadowEnvStrength ("Environment Influence on Shadow", Range(0, 1)) = 0
         [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(Shadow)] _BackfaceForceShadow ("Force Backface Shadow", Range(0,1)) = 0
 
-        [Main(Specular, _, off, off)] _GUI_Specular ("高光 / Specular", Float) = 1
+        [Tooltip(Direct highlights only dielectric F0 and environment reflection are independent)] [Main(Specular, _, off, on)] _UseSpecular ("高光 / Specular", Float) = 1
         [Tex(Specular, _Smoothness)] [NoScaleOffset] _SmoothnessMap ("皮肤光滑度贴图", 2D) = "white" {}
         [Hidden] [Sub(Specular)] _Smoothness ("皮肤光滑度", Range(0.0, 1.0)) = 0.5
         [Tex(Specular, _OilWeight)] [NoScaleOffset] _OilMap ("油脂遮罩", 2D) = "white" {}

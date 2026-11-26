@@ -11,3 +11,5 @@
 - [编译 benchmark](Tests~/README.md)
 
 LWGUI is maintained in this repository: [fork, local installation and release packages](../LWGUI/FORK.md).
+
+环境照明与直接高光均有默认启用的组分开关。关闭环境照明时停止材质 SH 漫反射、探头反射及阴影中的环境补偿；关闭高光只停止直接 GGX，保留表面 F0 和 IBL 定义。开关不修改原强度，也不增加 keyword。渲染器 RTGI 另行控制。Skin 与 Eye 的主灯和附加灯接收 Cookie，并使用位置感知的阴影渐隐与 Probe Occlusion。

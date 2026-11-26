@@ -49,6 +49,7 @@ half3 SkinDiffuse(half grade, half shadow)
 
 half3 SkinDirectSpecular(SkinSurface surface, BRDFData brdf, Light light, half3 viewWS, half shadow)
 {
+    if (_UseSpecular < 0.5) return 0.0h;
     half visibility = saturate(dot(surface.normalWS, light.direction)) * shadow;
     if (visibility <= 0.0h || surface.reflectance <= 0.0h)
         return 0.0h;
@@ -114,7 +115,7 @@ half3 SkinAdditionalLights(SkinVaryings input, SkinSurface surface, BRDFData brd
     InputData inputData = (InputData)0;
     inputData.positionWS = input.positionWS;
     inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(input.positionCS);
-    half4 shadowMask = 1.0h;
+    half4 shadowMask = unity_ProbesOcclusion;
     #if USE_CLUSTER_LIGHT_LOOP
     UNITY_LOOP for (uint lightIndex = 0; lightIndex < min(URP_FP_DIRECTIONAL_LIGHTS_COUNT, MAX_VISIBLE_LIGHTS); ++lightIndex)
     {
@@ -155,7 +156,7 @@ half4 SkinForwardFragment(SkinVaryings input, FRONT_FACE_TYPE face : FRONT_FACE_
 #elif defined(MAIN_LIGHT_CALCULATE_SHADOWS)
     shadowCoord = TransformWorldToShadowCoord(input.positionWS);
 #endif
-    Light mainLight = GetMainLight(shadowCoord);
+    Light mainLight = GetMainLight(shadowCoord, input.positionWS, unity_ProbesOcclusion);
     half visibility = SkinHoResolveMainShadow(input.positionWS, mainLight.shadowAttenuation);
     half shadow = lerp(1.0h, visibility, _ReceiveShadows);
     half grade = saturate(dot(surface.normalWS, mainLight.direction) * 0.5h + 0.5h);
@@ -180,7 +181,8 @@ half4 SkinForwardFragment(SkinVaryings input, FRONT_FACE_TYPE face : FRONT_FACE_
     UNITY_BRANCH if (band.enabled)
     {
         band.ao = surface.ao * realtimeAO;
-        band.environment = max(SampleSH(diffuseNormalWS), 0.0h) * (_EnvironmentDiffuseStrength * _IndirectStrength);
+        band.environment = _UseEnvironmentLighting > 0.5
+            ? max(SampleSH(diffuseNormalWS), 0.0h) * (_EnvironmentDiffuseStrength * _IndirectStrength) : 0.0;
         band.faceSign = faceSign;
         band.strengthMask = SAMPLE_TEXTURE2D(_ShadowStrengthMask, sampler_LinearRepeat, surfaceUV).r;
         band.receiveMask = SAMPLE_TEXTURE2D(_ShadowReceiveMask, sampler_BaseMap, surfaceUV).r;
@@ -228,8 +230,9 @@ half4 SkinForwardFragment(SkinVaryings input, FRONT_FACE_TYPE face : FRONT_FACE_
 #endif
     ao = min(ao, realtimeAO);
 
-    half3 indirect = max(SampleSH(diffuseNormalWS), 0.0h) * brdf.diffuse * _EnvironmentDiffuseStrength;
-    UNITY_BRANCH if (surface.reflectance > 0.0h && _EnvironmentReflectionStrength > 0.0)
+    half3 indirect = _UseEnvironmentLighting > 0.5
+        ? max(SampleSH(diffuseNormalWS), 0.0h) * brdf.diffuse * _EnvironmentDiffuseStrength : 0.0h;
+    UNITY_BRANCH if (_UseEnvironmentLighting > 0.5 && surface.reflectance > 0.0h && _EnvironmentReflectionStrength > 0.0)
     {
         half3 reflection = GlossyEnvironmentReflection(reflect(-viewWS, surface.normalWS),
             input.positionWS, brdf.perceptualRoughness, 1.0h, screenUV);

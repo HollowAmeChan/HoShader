@@ -667,12 +667,12 @@
         "[Main(EnvironmentPbr, _, off, off)] _GUI_EnvironmentPbr(\"PBR\", Float) = 0",
         "[Main(EnvironmentAo, _, off, off)] _GUI_EnvironmentAo(\"AO\", Float) = 0",
         "[Main(EnvironmentLighting, _, off, off)] _GUI_EnvironmentLighting(\"Lighting\", Float) = 0",
-        "[Main(EnvironmentEnvironment, _, off, off)] _GUI_EnvironmentEnvironment(\"Environment Lighting\", Float) = 0",
+        "[Main(EnvironmentEnvironment, _, off, on)] _UseEnvironmentLighting(\"Environment Lighting\", Float) = 1",
         "[Main(EnvironmentShadow, _, off, off)] _GUI_EnvironmentShadow(\"Shadow Response\", Float) = 0",
         "[Main(EnvironmentSpecular, _, off, off)] _GUI_EnvironmentSpecular(\"Specular\", Float) = 0",
         "[Main(EnvironmentBacklight, _, off, on)] _UseBacklight(\"Backlight\", Float) = 0",
         "[Main(EnvironmentRim, _, off, on)] _UseRim(\"Rim\", Float) = 0",
-        "[Main(EnvironmentEmission, _, off, off)] _GUI_EnvironmentEmission(\"Emission\", Float) = 0",
+        "[Main(EnvironmentEmission, _, off, on)] _UseEmission(\"Emission\", Float) = 1",
         "[Main(EnvironmentOutline, _, off, on)] _OutlineEnabled(\"Outline\", Float) = 0",
         "[Main(EnvironmentHointegration, _, off, off)] _GUI_EnvironmentHointegration(\"Ho Integration\", Float) = 0",
         "[Main(EnvironmentRendering, _, off, off)] _GUI_EnvironmentRendering(\"Advanced Rendering\", Float) = 0"
@@ -697,6 +697,16 @@
       "switchWritesMaterials": false,
       "headerIdentity": "repository-shader name, untranslated",
       "renderStateTerms": "preserve standard English rendering terminology"
+    },
+    "componentSwitches": {
+      "environment": "_UseEnvironmentLighting",
+      "emission": "_UseEmission"
+    },
+    "componentSwitchPolicy": {
+      "default": 1,
+      "keywords": "none; runtime uniforms",
+      "preserveAuthoredValues": true,
+      "scope": "environment includes baked/APV/SH diffuse, probe/sky and planar reflection; renderer RTGI composite remains independent"
     }
   },
   "properties": [
@@ -1157,7 +1167,7 @@
       "property": "_AOMap",
       "group": "ao",
       "semanticId": "environment.bakedAOVisibilityRGB",
-      "chinese": "烘焙 AO（RGB）",
+      "chinese": "烘焙 AO (RGB)",
       "english": "Baked AO (RGB)",
       "type": "2D",
       "default": "\"white\" {}",
@@ -1177,7 +1187,7 @@
       "property": "_AOStrength",
       "group": "ao",
       "semanticId": "ao.bakedStrength",
-      "chinese": "烘焙 AO 强度",
+      "chinese": "烘焙 AO 输入强度",
       "english": "Baked AO Strength",
       "type": "Range(0,1)",
       "default": "1",
@@ -1218,7 +1228,7 @@
       "property": "_RealtimeAOStrength",
       "group": "ao",
       "semanticId": "ao.realtimeStrength",
-      "chinese": "实时 AO 强度",
+      "chinese": "实时 AO 输入强度",
       "english": "Realtime AO Strength",
       "type": "Range(0,1)",
       "default": "1",
@@ -1239,7 +1249,7 @@
       "property": "_RealtimeAODiffuse",
       "group": "ao",
       "semanticId": "environment.realtimeDiffuseAO",
-      "chinese": "压暗实时与间接漫反射",
+      "chinese": "实时 AO 额外压暗累计漫反射",
       "english": "Darken Accumulated Diffuse with Realtime AO",
       "type": "Float",
       "default": "0",
@@ -2026,6 +2036,41 @@
         "forward",
         "editorSync"
       ]
+    },
+    {
+      "property": "_UseEnvironmentLighting",
+      "group": "environment",
+      "semanticId": "environment.enabled",
+      "chinese": "环境照明",
+      "english": "Environment Lighting",
+      "type": "Float",
+      "default": "1",
+      "unit": "boolean",
+      "derived": false,
+      "enabledWhen": "always",
+      "consumers": [
+        "forward"
+      ],
+      "legacyMapping": "new native switch preserves prior contribution; orphaned legacy flags require the documented one-time normalization"
+    },
+    {
+      "property": "_UseEmission",
+      "group": "emission",
+      "semanticId": "emission.enabled",
+      "chinese": "发光",
+      "english": "Emission",
+      "type": "Float",
+      "default": "1",
+      "unit": "boolean",
+      "derived": false,
+      "enabledWhen": "always",
+      "consumers": [
+        "forward",
+        "hoBuffers",
+        "meta",
+        "dxrSecondary"
+      ],
+      "legacyMapping": "new native switch preserves prior contribution; orphaned legacy flags require the documented one-time normalization"
     }
   ],
   "semantics": {
@@ -2139,7 +2184,30 @@
       "weightMap": "_OutlineWidthMask"
     },
     "hoShadowCast": "Optional additional-light shadow receiver uses existing provider data when the material receives shadows and the light is supported. Native URP is the fallback.",
-    "sky": "Gradient and Sphere use their own authored appearance. Cubemap and 6 Sided retain Unity skybox sampling, exposure and degree yaw."
+    "sky": "Gradient and Sphere use their own authored appearance. Cubemap and 6 Sided retain Unity skybox sampling, exposure and degree yaw.",
+    "environmentComponent": {
+      "enabledBy": "_UseEnvironmentLighting",
+      "default": 1,
+      "affects": [
+        "baked/APV/SH diffuse",
+        "probe/sky reflection",
+        "material planar reflection",
+        "environment influence supplied to ThreeBand shadow"
+      ],
+      "preserves": "surface dielectric F0 and metallic definitions"
+    },
+    "emission": {
+      "enabledBy": "_UseEmission",
+      "default": 1,
+      "consumers": [
+        "Forward",
+        "Meta",
+        "Ho Surface Buffer",
+        "RTGI secondary material adapter"
+      ],
+      "keywordPolicy": "_EMISSION follows authored color only; the component uniform does not alter keywords",
+      "legacyFlagMigration": "existing native Environment materials with an orphaned legacy _UseEmission=0 must set it to 1 once to preserve their pre-switch emission behavior"
+    }
   },
   "passes": [
     {

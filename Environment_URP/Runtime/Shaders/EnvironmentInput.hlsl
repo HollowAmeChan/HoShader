@@ -5,6 +5,8 @@
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/SurfaceInput.hlsl"
 
 CBUFFER_START(UnityPerMaterial)
+    half _UseEnvironmentLighting;
+    half _UseEmission;
     float4 _BaseMap_ST;
     float4 _BumpMap_ST;
     float4 _EmissionMap_ST;
@@ -187,8 +189,10 @@ EnvironmentSurface SampleEnvironmentSurface(float2 uv, bool allowCoverage)
     surface.material.metallic = saturate(_Metallic * metallic);
     surface.material.smoothness = saturate(_Smoothness * smoothness);
     surface.material.normalTS = SampleEnvironmentNormal(uv);
-    surface.material.emission = SampleEmission(TRANSFORM_TEX(uv, _EmissionMap), _EmissionColor.rgb,
-        TEXTURE2D_ARGS(_EmissionMap, sampler_EmissionMap));
+    surface.material.emission = 0.0h;
+    UNITY_BRANCH if (_UseEmission > 0.5)
+        surface.material.emission = SampleEmission(TRANSFORM_TEX(uv, _EmissionMap), _EmissionColor.rgb,
+            TEXTURE2D_ARGS(_EmissionMap, sampler_EmissionMap));
     surface.occlusion = lerp(1.0h, saturate(occlusion), saturate(_AOStrength));
 
     // Color AO is applied in the indirect lighting stage. Keep native screen-space AO independent.

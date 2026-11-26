@@ -27,9 +27,9 @@
         "[Main(SkinPbr, _, off, off)] _GUI_SkinPbr(\"PBR\", Float) = 0",
         "[Main(SkinAo, _, off, off)] _GUI_SkinAo(\"AO\", Float) = 0",
         "[Main(SkinLighting, _, off, off)] _GUI_SkinLighting(\"Lighting\", Float) = 0",
-        "[Main(SkinEnvironment, _, off, off)] _GUI_SkinEnvironment(\"Environment Lighting\", Float) = 0",
+        "[Main(SkinEnvironment, _, off, on)] _UseEnvironmentLighting(\"Environment Lighting\", Float) = 1",
         "[Main(SkinShadow, _, off, off)] _GUI_SkinShadow(\"Shadow Response\", Float) = 0",
-        "[Main(SkinSpecular, _, off, off)] _GUI_SkinSpecular(\"Specular\", Float) = 0",
+        "[Main(SkinSpecular, _, off, on)] _UseSpecular(\"Specular\", Float) = 1",
         "[Main(SkinFamilyfacesdf, _, off, on)] _UseFaceSdf(\"Face SDF\", Float) = 0",
         "[Main(SkinEmission, _, off, on)] _UseEmission(\"Emission\", Float) = 0",
         "[Main(SkinTension, _, off, on)] _HoTesionEnabled(\"Ho Tension\", Float) = 0",
@@ -96,6 +96,16 @@
       "switchWritesMaterials": false,
       "headerIdentity": "repository-shader name, untranslated",
       "renderStateTerms": "preserve standard English rendering terminology"
+    },
+    "componentSwitches": {
+      "environment": "_UseEnvironmentLighting",
+      "directSpecular": "_UseSpecular"
+    },
+    "componentSwitchPolicy": {
+      "default": 1,
+      "keywords": "none; runtime uniforms",
+      "preserveAuthoredValues": true,
+      "scope": "direct specular excludes dielectric F0 and IBL; material environment excludes renderer RTGI composite"
     }
   },
   "semantics": {
@@ -445,6 +455,22 @@
       },
       "formula": "contrast<=0 uses 1; remapped=sat((HoAO-.5)*contrast+.5-level); visibility=min(bakedAO,lerp(1,remapped,sat(strength)*maskR))",
       "scope": "Ho screen-space AO only; unavailable is neutral before remap; independent of baked AO/SSAO and numeric HoSurface/RT AO"
+    },
+    "environmentComponent": {
+      "enabledBy": "_UseEnvironmentLighting",
+      "default": 1,
+      "affects": [
+        "SH diffuse",
+        "probe reflection",
+        "environment influence supplied to ThreeBand shadow"
+      ],
+      "rendererRTGI": "independent fullscreen renderer feature"
+    },
+    "directSpecularComponent": {
+      "enabledBy": "_UseSpecular",
+      "default": 1,
+      "affects": "all direct GGX lobes only",
+      "preserves": "authored F0, environment reflection and all strength inputs"
     }
   },
   "passes": [
@@ -604,9 +630,9 @@
           "[Main(EyePbr, _, off, off)] _GUI_EyePbr(\"PBR\", Float) = 0",
           "[Main(EyeAo, _, off, off)] _GUI_EyeAo(\"AO\", Float) = 0",
           "[Main(EyeLighting, _, off, off)] _GUI_EyeLighting(\"Lighting\", Float) = 0",
-          "[Main(EyeEnvironment, _, off, off)] _GUI_EyeEnvironment(\"Environment Lighting\", Float) = 0",
+          "[Main(EyeEnvironment, _, off, on)] _UseEnvironmentLighting(\"Environment Lighting\", Float) = 1",
           "[Main(EyeShadow, _, off, off)] _GUI_EyeShadow(\"Shadow Response\", Float) = 0",
-          "[Main(EyeSpecular, _, off, off)] _GUI_EyeSpecular(\"Specular\", Float) = 0",
+          "[Main(EyeSpecular, _, off, on)] _UseSpecular(\"Specular\", Float) = 1",
           "[Main(EyeEmission, _, off, on)] _UseEmission(\"Emission\", Float) = 0",
           "[Main(EyeHointegration, _, off, off)] _GUI_EyeHointegration(\"Ho Integration\", Float) = 0",
           "[Main(EyeRendering, _, off, off)] _GUI_EyeRendering(\"Advanced Rendering\", Float) = 0"
@@ -630,6 +656,16 @@
         "switchWritesMaterials": false,
         "headerIdentity": "repository-shader name, untranslated",
         "renderStateTerms": "preserve standard English rendering terminology"
+      },
+      "componentSwitches": {
+        "environment": "_UseEnvironmentLighting",
+        "directSpecular": "_UseSpecular"
+      },
+      "componentSwitchPolicy": {
+        "default": 1,
+        "keywords": "none; runtime uniforms",
+        "preserveAuthoredValues": true,
+        "scope": "direct specular excludes dielectric F0 and IBL; material environment excludes renderer RTGI composite"
       }
     },
     "semantics": {
@@ -860,6 +896,22 @@
         "withMap": "saturate(mapR*multiplier)",
         "withoutMap": "saturate(_Smoothness), original default .65",
         "scope": "Forward/Capture/HoSurface/RT use the same scalar definition"
+      },
+      "environmentComponent": {
+        "enabledBy": "_UseEnvironmentLighting",
+        "default": 1,
+        "affects": [
+          "SH diffuse",
+          "probe reflection",
+          "environment influence supplied to ThreeBand shadow"
+        ],
+        "rendererRTGI": "independent fullscreen renderer feature"
+      },
+      "directSpecularComponent": {
+        "enabledBy": "_UseSpecular",
+        "default": 1,
+        "affects": "all direct GGX lobes only",
+        "preserves": "authored F0, environment reflection and all strength inputs"
       }
     },
     "passes": [

@@ -210,7 +210,7 @@ half3 EvaluateEnvironmentShadowLight(BRDFData brdf, EnvironmentSurface surface, 
 #endif
     float3 coordinates = HoThreeBandCoordinates(shadow.originalNormal,data.normalWS,light.direction);
     float3 response = HoEvaluateThreeBandShadow(surface.material.albedo,coordinates,light.shadowAttenuation,
-        shadow.ao,light.color,max(data.bakedGI,0.0)*_EnvironmentDiffuseStrength,shadow.faceSign,
+        shadow.ao,light.color,max(data.bakedGI,0.0)*_EnvironmentDiffuseStrength*(_UseEnvironmentLighting > 0.5 ? 1.0 : 0.0),shadow.faceSign,
         shadow.strengthMask,shadow.receiveMask,shadow.color1,shadow.color2,shadow.color3);
     response *= (1.0-surface.dielectricF0)*(1.0-surface.material.metallic)*light.distanceAttenuation;
 #if defined(_ALPHAPREMULTIPLY_ON)
@@ -245,6 +245,11 @@ half3 EvaluateEnvironmentAdditional(uint lightIndex, BRDFData brdf, EnvironmentS
 half3 EvaluateEnvironmentIndirect(BRDFData brdf, EnvironmentSurface surface, InputData inputData,
     AmbientOcclusionFactor ao, inout half3 diffuse)
 {
+    if (_UseEnvironmentLighting < 0.5)
+    {
+        diffuse = 0.0h;
+        return 0.0h;
+    }
     half3 diffuseIrradiance = inputData.bakedGI;
     half3 specularRadiance = 0.0h;
     bool reflectionsEnabled = _EnvironmentReflections > 0.5h && _EnvironmentReflectionStrength > 0.0h;

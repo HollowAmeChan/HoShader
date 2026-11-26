@@ -25,6 +25,8 @@ TEXTURE2D(_Shadow2ndColorTex);
 TEXTURE2D(_Shadow3rdColorTex);
 
 CBUFFER_START(UnityPerMaterial)
+    float _UseEnvironmentLighting;
+    float _UseSpecular;
     float4 _BaseMap_ST;
     float4 _BaseColor;
     float4 _EmissionMap_ST;
