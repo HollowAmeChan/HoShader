@@ -1,7 +1,7 @@
 {
   "version": 1,
   "package": "com.hoshader.skin-urp-stylized",
-  "shader": "HoShader/Skin URP",
+  "shader": "Ho/Skin/URP/Stylized",
   "ui": {
     "sectionOrder": [
       "surface",
@@ -41,10 +41,50 @@
     "implementation": "upstream-LWGUI-optional",
     "framework": "LWGUI 1.x HoShader fork",
     "optionalPackage": "com.jasonma.lwgui",
-    "testedVersion": "1.41.1",
+    "testedVersion": "1.41.2",
     "layout": "upstream-default",
     "fallback": "native flat properties; material validation remains active",
-    "defaultFoldoutState": "closed"
+    "defaultFoldoutState": "closed",
+    "packedVectors": {
+      "_HoTesionStretchRange": {
+        "channels": [
+          {
+            "name": "Stretch Start",
+            "slider": [
+              0,
+              1
+            ]
+          },
+          {
+            "name": "Stretch Full",
+            "slider": [
+              0,
+              1
+            ]
+          }
+        ],
+        "rangeSource": "SkinTensionResponse uses nonnegative strain thresholds and an ordered effective end; numeric input has no maximum."
+      },
+      "_HoTesionCompressionRange": {
+        "channels": [
+          {
+            "name": "Compression Start",
+            "slider": [
+              0,
+              1
+            ]
+          },
+          {
+            "name": "Compression Full",
+            "slider": [
+              0,
+              1
+            ]
+          }
+        ],
+        "rangeSource": "SkinTensionResponse uses nonnegative strain thresholds and an ordered effective end; numeric input has no maximum."
+      }
+    }
   },
   "semantics": {
     "surface": {
@@ -490,7 +530,7 @@
     }
   ],
   "eye": {
-    "shader": "HoShader/Eye URP",
+    "shader": "Ho/Skin/URP/Eye",
     "ui": {
       "sectionOrder": [
         "surface",
@@ -524,7 +564,7 @@
       "implementation": "upstream-LWGUI-optional",
       "framework": "LWGUI 1.x HoShader fork",
       "optionalPackage": "com.jasonma.lwgui",
-      "testedVersion": "1.41.1",
+      "testedVersion": "1.41.2",
       "layout": "upstream-default",
       "fallback": "native flat properties; material validation remains active",
       "defaultFoldoutState": "closed"
@@ -799,8 +839,8 @@
     ]
   },
   "shaders": [
-    "HoShader/Skin URP",
-    "HoShader/Eye URP"
+    "Ho/Skin/URP/Stylized",
+    "Ho/Skin/URP/Eye"
   ],
   "uiImplementation": "upstream-LWGUI-optional"
 }

@@ -65,7 +65,7 @@ namespace HoShader.ZMDURP.Universal
             frame = null;
             if (!isActiveAndEnabled || camera == null || GetComponent<Camera>() != camera || subject == null || floor == null)
             { reason = "Require an enabled current-camera StageShadow component, character root and original floor renderer."; return false; }
-            if (floor.sharedMaterial == null || floor.sharedMaterial.shader == null || floor.sharedMaterial.shader.name != "HoShader/Endfield/URP/MenuFloor")
+            if (floor.sharedMaterial == null || floor.sharedMaterial.shader == null || floor.sharedMaterial.shader.name != "Ho/Endfield/URP/MenuFloor")
             { reason = "Only the formal MenuFloor material can receive the dedicated stage shadow."; return false; }
             Vector3 direction;
             if (sourceSun != null)
@@ -104,7 +104,7 @@ namespace HoShader.ZMDURP.Universal
                 for (int submesh = 0; submesh < renderer.sharedMesh.subMeshCount && submesh < materials.Length; submesh++)
                 {
                     var material = materials[submesh];
-                    if (material == null || material.shader == null || material.shader.name != "HoShader/Endfield/URP/Character"
+                    if (material == null || material.shader == null || material.shader.name != "Ho/Endfield/URP/Character"
                         || !material.GetShaderPassEnabled("ShadowCaster")) continue;
                     int pass = material.FindPass("ShadowCaster");
                     if (pass < 0) continue;

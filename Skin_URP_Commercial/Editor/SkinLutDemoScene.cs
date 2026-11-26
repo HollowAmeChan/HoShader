@@ -55,7 +55,7 @@ namespace HoShader.SkinURP.Editor
                 for (int warm = 0; warm < 2; warm++)
                 {
                     string name = SkinLutAssets.PaletteNames[i] + (warm == 0 ? " Cool" : " Warm");
-                    var material = new Material(Shader.Find("HoShader/Skin/URP/Skin")) { name = name };
+                    var material = new Material(Shader.Find("Ho/Skin/URP/Commercial")) { name = name };
                     material.SetTexture("_SkinResponseLUT", AssetDatabase.LoadAssetAtPath<Texture2D>(SkinLutAssets.PalettePath(i)));
                     material.SetFloat("_SkinResponseWeight", warm);
                     material.SetColor("_BaseColor", new Color(0.72f, 0.62f, 0.58f, 1));
@@ -121,7 +121,7 @@ namespace HoShader.SkinURP.Editor
                 (specularComparison ? new[] { "Wide Only", "Balanced", "Oily" } : new[] { "Natural Warm", "Natural Cool", "Soft Warm" });
             for (int i = 0; i < names.Length; i++)
             {
-                var material = new Material(Shader.Find("HoShader/Skin/URP/Skin")) { name = names[i] };
+                var material = new Material(Shader.Find("Ho/Skin/URP/Commercial")) { name = names[i] };
                 material.SetTexture("_SkinResponseLUT", AssetDatabase.LoadAssetAtPath<Texture2D>(SkinLutAssets.PalettePath(!specularComparison && !rimComparison && i == 2 ? 1 : 0)));
                 material.SetColor("_BaseColor", new Color(0.76f, 0.48f, 0.34f, 1));
                 material.SetFloat("_Smoothness", specularComparison ? 0.4f : 0.35f);

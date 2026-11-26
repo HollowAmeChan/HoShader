@@ -17,7 +17,7 @@ public sealed class ClothInspectorChecks : EditorWindow
         try
         {
             window.position = new Rect(0,0,510,900); window.ShowUtility();
-            var shader = Shader.Find("HoShader/Cloth URP");
+            var shader = Shader.Find("Ho/Cloth/URP/Cloth");
             window._first = new Material(shader); window._second = new Material(shader);
             window._first.SetFloat("_SurfaceMode",1); window._second.SetFloat("_SurfaceMode",2);
             window._second.SetFloat("_PBRInputMode",1); window._second.SetFloat("_QueueControl",1);
@@ -69,7 +69,7 @@ public sealed class ClothInspectorChecks : EditorWindow
         {
             Resources.UnloadAsset(saved);
             var loaded=AssetDatabase.LoadAssetAtPath<Material>(path);
-            Require(loaded!=null&&loaded.shader.name=="HoShader/Cloth URP","saved shader reference");
+            Require(loaded!=null&&loaded.shader.name=="Ho/Cloth/URP/Cloth","saved shader reference");
             Require(loaded.renderQueue==3127&&loaded.IsKeywordEnabled("_SURFACE_TYPE_TRANSPARENT")&&loaded.IsKeywordEnabled("_HO_GD_TENSION"),"saved queue and keywords");
             Require(loaded.GetVector("_PBRMapFlags").y==1&&loaded.GetTexture("_MetallicGlossMap")!=null,"saved texture assignment and derived flag");
         }

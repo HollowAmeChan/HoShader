@@ -16,7 +16,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
     /// or change scenes. The standalone batch Run entry opens the saved fixture.</summary>
     public static class EndfieldViewerInspectorAudit
     {
-        const string ShaderName = "HoShader/Endfield/URP/Character";
+        const string ShaderName = "Ho/Endfield/URP/Character";
         const string RegistryPath = "Packages/com.hoshader.zmd-urp/Editor/EndfieldTextureRegistry.json";
         const string MaterialRoot = "Assets/EndfieldPreview/Materials";
         const string PreviewScene = "Assets/EndfieldPreview/EndministratorPreview.unity";

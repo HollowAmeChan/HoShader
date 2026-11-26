@@ -1,4 +1,4 @@
-Shader "HoShader/Environment URP"
+Shader "Ho/Environment/URP/Lit"
 {
     Properties
     {

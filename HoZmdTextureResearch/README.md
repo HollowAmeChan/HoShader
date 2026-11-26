@@ -8,7 +8,7 @@
 
 2026-11-24：用户已授权目标推进，包已从文档骨架进入实现阶段。
 
-- 独立 Shader：HoShader/Research/Fabric Lab。可单独控制 Base、切线法线、程序化织纹、Properties 图、丝光模型和局部 Clear Coat。
+- 独立 Shader：Ho/Research/URP/Fabric Lab。可单独控制 Base、切线法线、程序化织纹、Properties 图、丝光模型和局部 Clear Coat。
 - 两种丝光模型：Generic GGX 与 Source Dry Silk Study。后者研究原各向异性 NDF 的组织方式，使用标准 normalize(L+V) 近似半向量，不是整段原 PS 或游戏画面的还原。
 - 原创程序化素材：512×512 干净平纹 Base Color、Normal、Properties 和中性绘制 Mask。生成器 2.0 不含随机颗粒或纤维噪波，按相同单元重复，带 hash 与逐单元一致性检查。
 - Fabric Lab Builder：生成四组布片/球体和材质的 staging 对照场景。静态 Sample 已导出，并通过独立宿主中的原生 UPM 导入与重开渲染检查。

@@ -90,7 +90,7 @@ namespace HoShader.ZMD.Tests
         }
         static void PublicationChecks(EndfieldIlluminationProfile profile)
         {
-            var shader=Shader.Find("HoShader/Endfield/URP/Character");
+            var shader=Shader.Find("Ho/Endfield/URP/Character");
             if(shader==null)throw new InvalidOperationException("Production Endfield shader missing.");
             var material=Keep(new Material(shader));
             var owner=NewObject("Publication contract fixture");var targetObject=NewObject("Three material renderer");targetObject.transform.SetParent(owner.transform,false);
@@ -223,7 +223,7 @@ namespace HoShader.ZMD.Tests
         static void PassReplayChecks(string output)
         {
             EndfieldOriginalMaterials.BeginImport(Path.Combine(output,"OriginalInputs"));
-            var shader=Shader.Find("HoShader/Endfield/URP/Character");if(shader==null)throw new InvalidOperationException("Production shader missing for pass replay.");
+            var shader=Shader.Find("Ho/Endfield/URP/Character");if(shader==null)throw new InvalidOperationException("Production shader missing for pass replay.");
             var cloth=Keep(new Material(shader));cloth.SetFloat("_Surface",1);EndfieldMaterialUtility.Validate(cloth,true);cloth.SetShaderPassEnabled("ShadowCaster",false);
             EndfieldOriginalMaterials.ApplyRenderState(cloth,"M_actor_endminf_cloth_02");
             That("Actual Cloth02 DTO restores enabled ShadowCaster",cloth.GetShaderPassEnabled("ShadowCaster"));

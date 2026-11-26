@@ -32,7 +32,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
    try
    {
     Need(SystemInfo.graphicsDeviceType==GraphicsDeviceType.Direct3D11,"Original Viewer D3D11 only.");ShaderUtil.allowAsyncCompilation=false;
-    var shader=Shader.Find("HoShader/Endfield/URP/Character");Need(shader!=null,"Character shader missing.");
+    var shader=Shader.Find("Ho/Endfield/URP/Character");Need(shader!=null,"Character shader missing.");
     hn=new Texture2D(1,1,TextureFormat.RGBAFloat,false,true);hn.SetPixel(0,0,new Color(.7f,.6f,.05f,.95f));hn.Apply();
     brow=new Texture2D(1,1,TextureFormat.RGBAFloat,false,true);brow.SetPixel(0,0,Color.white);brow.Apply();
     var eye=Mat(0,0,52,255,255,CompareFunction.Always);

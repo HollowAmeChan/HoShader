@@ -341,7 +341,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
             try
             {
                 target.Create();RenderPipeline.SubmitRenderRequest(camera,new UniversalRenderPipeline.SingleCameraRequest{destination=target});
-                CheckShaderErrors(Shader.Find("HoShader/Endfield/URP/Character"));
+                CheckShaderErrors(Shader.Find("Ho/Endfield/URP/Character"));
                 RenderTexture.active=target;image.ReadPixels(new Rect(0,0,Width,Height),0,0);image.Apply(false,false);
                 Color[] pixels=image.GetPixels();
                 foreach(var pixel in pixels)Need(float.IsFinite(pixel.r)&&float.IsFinite(pixel.g)&&float.IsFinite(pixel.b)&&float.IsFinite(pixel.a),

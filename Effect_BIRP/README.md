@@ -10,7 +10,7 @@ Without a compatible LWGUI package, the Inspector falls back to Unity native fla
 
 
 面向 Unity Built-in Render Pipeline / VRChat PC 的五层特效 Toon Shader。
-Shader 菜单：`HoShader/Effect/BIRP/Layered Toon`。基线 Unity 2022.3。
+Shader 菜单：`Ho/Effect/BIRP/Layered Toon`。基线 Unity 2022.3。
 
 ## 安装
 

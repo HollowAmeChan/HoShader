@@ -12,7 +12,7 @@ namespace HoShader.ZMD.Viewer.Editor
     {
         const string CharacterId = "chr_0015_lifeng";
         const string CaptureEvidence = "Lifeng capture 2 (030421), Hair72 ForwardLit and character shadow resolve61";
-        const string CharacterShader = "HoShader/Endfield/URP/Character";
+        const string CharacterShader = "Ho/Endfield/URP/Character";
         const string ProfilePath = "Assets/EndfieldLocal/Lifeng/CapturedIllumination.asset";
         const string CubemapPath = "Assets/EndfieldLocal/CharInfoCubemap/T_hdri_reflection_char_01.asset";
         const string Pelvis = "Root/Bip001/Bip001_Pelvis";

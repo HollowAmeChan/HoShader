@@ -11,7 +11,7 @@ namespace HoShader.EffectBIRP.Editor
         {
             get
             {
-                string path=AssetDatabase.GetAssetPath(Shader.Find("HoShader/Effect/BIRP/Layered Toon"));
+                string path=AssetDatabase.GetAssetPath(Shader.Find("Ho/Effect/BIRP/Layered Toon"));
                 int index=path.IndexOf("/Runtime/Shaders/",System.StringComparison.Ordinal);
                 return (index>=0?path.Substring(0,index):"Packages/com.hoshader.effect-birp")+"/Samples/CosmicCat";
             }
@@ -100,7 +100,7 @@ namespace HoShader.EffectBIRP.Editor
         {
             Directory.CreateDirectory(DemoPath);
             AssetDatabase.Refresh();
-            var shader = Shader.Find("HoShader/Effect/BIRP/Layered Toon");
+            var shader = Shader.Find("Ho/Effect/BIRP/Layered Toon");
             var eye = GetMaterial("CosmicCat_Eye",shader);
             ConfigureCosmicCat(eye);
             EffectMaterialUtility.InnerOutline(eye);

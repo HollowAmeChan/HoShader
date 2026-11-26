@@ -6,7 +6,7 @@ Ho 渲染体系的环境材质包，面向 Unity 6.3 和 URP 17.3.0。
 
 在 Unity Package Manager 用 **Install package from tarball** 安装对应日期的 HoShader Environment URP 安装包。开发 Shader 时可通过 **Install package from disk** 安装本目录的 `package.json`。Ho 渲版本信息窗口会显示安装包的日期版本。
 
-创建材质，选择 `HoShader/Environment URP`，再选 **不透明**、**裁切**或**透明**。裁切使用主色贴图的 Alpha 乘主色透明度。双面模型可单独启用背面法线翻转。相机使用 MSAA 时可启用 Alpha 转覆盖率。
+创建材质，选择 `Ho/Environment/URP/Lit`，再选 **不透明**、**裁切**或**透明**。裁切使用主色贴图的 Alpha 乘主色透明度。双面模型可单独启用背面法线翻转。相机使用 MSAA 时可启用 Alpha 转覆盖率。
 
 环境表面和四种天空材质在安装本仓 `LWGUI` 包（保留 `com.jasonma.lwgui` 1.41.0 身份，兼容 1.x）后直接使用上游 LWGUI Inspector；未安装兼容版本时使用 Unity 原生材质字段。需要 UV 平铺与偏移的贴图保留原生纹理框与 ST。脚本和迁移工具赋值后调用常驻 `HoShader.EnvironmentURP.Editor` 程序集中的 `EnvironmentMaterialUtility.SyncMaterial`，使关键字、Pass、混合与队列设置保持一致。参见 [材质契约](Documentation~/MaterialContract.json)。
 

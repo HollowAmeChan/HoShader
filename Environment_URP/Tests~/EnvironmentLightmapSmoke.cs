@@ -64,7 +64,7 @@ public static class EnvironmentLightmapSmoke
         Lightmapping.lightingSettings = lighting;
         EditorUtility.SetDirty(lighting);
 
-        Shader shader = Shader.Find("HoShader/Environment URP");
+        Shader shader = Shader.Find("Ho/Environment/URP/Lit");
         Require(shader != null && shader.isSupported, "Environment shader is loaded.");
         var material = AssetDatabase.LoadAssetAtPath<Material>(Folder + "/Opaque.mat");
         if (material == null)

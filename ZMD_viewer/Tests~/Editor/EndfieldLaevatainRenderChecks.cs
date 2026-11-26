@@ -60,7 +60,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                 report.shaderNames = renderers.SelectMany(r => r.sharedMaterials ?? Array.Empty<Material>())
                     .Where(m => m != null).Select(m => m.shader != null ? m.shader.name : "<null>")
                     .Distinct().OrderBy(x => x, StringComparer.Ordinal).ToArray();
-                report.shaderAvailable = report.shaderNames.Contains("HoShader/Endfield/URP/Character", StringComparer.Ordinal);
+                report.shaderAvailable = report.shaderNames.Contains("Ho/Endfield/URP/Character", StringComparer.Ordinal);
                 if (!report.actorAvailable || !report.cameraIndependent || report.renderers == 0 || report.materialSlots == 0 || !report.shaderAvailable)
                     throw new InvalidDataException("Laevatain material-preview contract is incomplete.");
                 var skinning = EndfieldSkinningAudit.Inspect(actor.root);

@@ -24,11 +24,11 @@ BUILTIN_SKIES = {103: "CubemapSky", 104: "SixSidedSky"}
 SKIES = {"GradientSky", "SkySphere", *BUILTIN_SKIES.values()}
 GENERIC = {"Opaque", "Cutout", "Transparent", "Outline", "CutoutOutline", "TransparentOutline"}
 DESTINATIONS = {
-    "HoShader/Environment URP": "EnvironmentSurface",
-    "HoShader/Environment Gradient Sky": "EnvironmentGradientSky",
-    "HoShader/Environment Sky Sphere": "EnvironmentSkySphere",
-    "HoShader/Environment Cubemap Sky": "EnvironmentCubemapSky",
-    "HoShader/Environment 6 Sided Sky": "EnvironmentSixSidedSky",
+    "Ho/Environment/URP/Lit": "EnvironmentSurface",
+    "Ho/Environment/URP/Sky/Gradient": "EnvironmentGradientSky",
+    "Ho/Environment/URP/Sky/Sphere": "EnvironmentSkySphere",
+    "Ho/Environment/URP/Sky/Cubemap": "EnvironmentCubemapSky",
+    "Ho/Environment/URP/Sky/6 Sided": "EnvironmentSixSidedSky",
 }
 STAGE_DIRECTORIES = {"MMD场景", "MMD动画场景", "HO静帧场景"}
 PILOT_DIRECTORY = "花吐电気通用动画"

@@ -112,7 +112,7 @@ namespace HoShader.ZMD.Tests
                     "slot0 opaque Hair and slot1 independent HairT", opaque.name + " / " + transparent.name);
                 Require(report, EditorUtility.IsPersistent(transparent) && AssetDatabase.GetAssetPath(transparent) == MaterialPath,
                     "HairT is the saved independent material asset", AssetDatabase.GetAssetPath(transparent));
-                Require(report, transparent.shader != null && transparent.shader.name == "HoShader/Endfield/URP/Character", "HairT uses production Character shader");
+                Require(report, transparent.shader != null && transparent.shader.name == "Ho/Endfield/URP/Character", "HairT uses production Character shader");
                 Track(report, MaterialPath); Track(report, AssetDatabase.GetAssetPath(opaque));
                 var uses = renderers.SelectMany(renderer => renderer.sharedMaterials.Select((material, slot) => new { renderer, material, slot }))
                     .Where(use => use.material == transparent).ToArray();
@@ -134,7 +134,7 @@ namespace HoShader.ZMD.Tests
                 Require(report, true, "both materials necessarily share the same SMR mesh, bones, rootBone and animation");
                 if (!string.IsNullOrEmpty(report.mesh)) Track(report, report.mesh);
                 var primary = renderers.SelectMany(renderer => renderer.sharedMaterials).Where(material => material != null
-                    && material.shader != null && material.shader.name == "HoShader/Endfield/URP/Character"
+                    && material.shader != null && material.shader.name == "Ho/Endfield/URP/Character"
                     && material.HasProperty("_MaterialType") && material.GetFloat("_MaterialType") < 4.5f).Distinct().ToArray();
                 report.primaryMaterialCount = primary.Length; report.primaryMaterials = primary.Select(material => material.name).OrderBy(name => name, StringComparer.Ordinal).ToArray();
                 Require(report, primary.Length == 10 && primary.Contains(transparent), "HairT is the tenth independent ordinary character material", string.Join(", ", report.primaryMaterials));

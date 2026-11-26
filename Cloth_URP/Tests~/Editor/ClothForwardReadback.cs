@@ -15,7 +15,7 @@ public static class ClothForwardReadback
         var data = ScriptableObject.CreateInstance<UniversalRendererData>();
         var pipeline = UniversalRenderPipelineAsset.Create(data);
         GraphicsSettings.defaultRenderPipeline = pipeline; QualitySettings.renderPipeline = pipeline;
-        var shader = Shader.Find("HoShader/Cloth URP");
+        var shader = Shader.Find("Ho/Cloth/URP/Cloth");
         var material = new Material(shader);
         material.SetFloat("_Cull",0); material.SetFloat("_UseEnvironmentLighting",0); material.SetFloat("_ShadowRampStrength",0);
         material.SetColor("_BaseColor",Color.black); material.SetFloat("_Smoothness",.4f);

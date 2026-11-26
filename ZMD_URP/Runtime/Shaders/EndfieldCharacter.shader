@@ -1,4 +1,4 @@
-Shader "HoShader/Endfield/URP/Character"
+Shader "Ho/Endfield/URP/Character"
 {
     Properties
     {
@@ -167,7 +167,7 @@ Shader "HoShader/Endfield/URP/Character"
         [Enum(UV0,0,UV1,1)] _VFXMainUVSet("Cloth Effect Main UV", Float) = 1
         [ToggleUI] _UseBlendUVSet("Cloth Effect Independent Blend UV", Float) = 0
         [Enum(UV0,0,UV1,1)] _VFXBlendUVSet("Cloth Effect Blend UV", Float) = 1
-        _VFXSpecialParam("Cloth Effect Main XY / Blend ZW Velocity", Vector) = (0,0,0,0)
+        [EndfieldPackedChannels(Main_U_Speed,Neg2,2,Main_V_Speed,Neg2,2,Blend_U_Speed,Neg2,2,Blend_V_Speed,Neg2,2)] _VFXSpecialParam("Cloth Effect Main XY / Blend ZW Velocity", Vector) = (0,0,0,0)
         [ToggleUI] _VFXAlphaAffectTotalMat("Cloth Effect Modulates Material Opacity", Float) = 0
         [NoScaleOffset] _OutlineMask("Outline Mask", 2D) = "white" {}
         [HideInInspector] _OutlineNative("Captured Native Outline", Float) = 0

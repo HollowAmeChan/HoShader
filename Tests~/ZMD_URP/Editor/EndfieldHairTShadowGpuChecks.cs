@@ -77,7 +77,7 @@ namespace HoShader.ZMD.Tests
                 var data=camera.GetUniversalAdditionalCameraData();data.renderPostProcessing=false;data.antialiasing=AntialiasingMode.None;data.dithering=false;
                 var quad=new GameObject("HairT ForwardLit fixture");quad.layer=30;filter=quad.AddComponent<MeshFilter>();surface=quad.AddComponent<MeshRenderer>();
                 front=Quad(false);back=Quad(true);disposable.Add(front);disposable.Add(back);filter.sharedMesh=front;
-                material=new Material(Shader.Find("HoShader/Endfield/URP/Character"));disposable.Add(material);surface.sharedMaterial=material;
+                material=new Material(Shader.Find("Ho/Endfield/URP/Character"));disposable.Add(material);surface.sharedMaterial=material;
                 material.SetFloat("_MaterialType",3);material.SetFloat("_NativeIllumination",1);material.SetFloat("_HairNative",1);
                 material.SetFloat("_SkinNative",0);material.SetFloat("_Cull",0);material.SetFloat("_AlphaClip",0);
                 material.SetFloat("_UsePackedMap",1);material.SetFloat("_UseDiffRamp",1);material.SetFloat("_UseBumpMap",1);material.SetFloat("_UseSpecBumpMap",1);

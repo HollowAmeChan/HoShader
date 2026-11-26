@@ -108,7 +108,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                 Material Clone(string name)
                 {
                     string path = ActorRoot + "/Materials/" + name + ".mat"; var saved = AssetDatabase.LoadAssetAtPath<Material>(path);
-                    Need(saved != null && saved.shader != null && saved.shader.name == "HoShader/Endfield/URP/Character", "Missing saved original material: " + path);
+                    Need(saved != null && saved.shader != null && saved.shader.name == "Ho/Endfield/URP/Character", "Missing saved original material: " + path);
                     if (!real.ContainsKey(saved)) { real.Add(saved, EditorJsonUtility.ToJson(saved, false)); dirty.Add(saved, EditorUtility.IsDirty(saved)); Snapshot(path); Snapshot(path + ".meta"); }
                     var clone = new Material(saved) { hideFlags = HideFlags.HideAndDontSave }; clones.Add(clone); return clone;
                 }

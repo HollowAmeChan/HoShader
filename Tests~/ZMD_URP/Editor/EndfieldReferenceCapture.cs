@@ -120,7 +120,7 @@ namespace HoShader.ZMD.Tests
             {
                 renderer.sharedMaterials=renderer.sharedMaterials.Select(source=>
                 {
-                    if(source==null||source.shader.name!="HoShader/Endfield/URP/Character")return source;
+                    if(source==null||source.shader.name!="Ho/Endfield/URP/Character")return source;
                     if(references.TryGetValue(source,out var cached))return cached;
                     int type=Mathf.RoundToInt(source.GetFloat("_MaterialType"));
                     if(type==5)return source;

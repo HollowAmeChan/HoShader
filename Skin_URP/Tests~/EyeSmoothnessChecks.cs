@@ -17,7 +17,7 @@ public static class EyeSmoothnessChecks
         Require(Application.isBatchMode&&QualitySettings.activeColorSpace==ColorSpace.Linear,"isolated Linear GPU host");
         bool priorAsync=ShaderUtil.allowAsyncCompilation;Light priorSun=RenderSettings.sun;
         Type type=typeof(SkinMigrationSurfaceChecks).GetNestedType("Fixture",BindingFlags.NonPublic);
-        var fixture=(IDisposable)Activator.CreateInstance(type,new object[]{"HoShader/Eye URP"});
+        var fixture=(IDisposable)Activator.CreateInstance(type,new object[]{"Ho/Skin/URP/Eye"});
         var m=(Material)type.GetField("Material").GetValue(fixture);
         var map=(Texture2D)type.GetField("Smoothness").GetValue(fixture);
         var emission=(Texture2D)type.GetField("Emission").GetValue(fixture);

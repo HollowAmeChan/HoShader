@@ -13,7 +13,7 @@ namespace HoShader.ZMD.Viewer.Editor
     /// <summary>Publishes the audited body, fixed character materials and staged Transform clips.</summary>
     internal sealed class EndfieldFormalActorImporter
     {
-        const string ShaderName = "HoShader/Endfield/URP/Character";
+        const string ShaderName = "Ho/Endfield/URP/Character";
         static readonly HashSet<string> SupportedSourceKeywords = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             "_DIFF_RAMP_ON", "_SPEC_RAMP_ON", "_NORMALMAP", "_SPECULAR_NORMALMAP",

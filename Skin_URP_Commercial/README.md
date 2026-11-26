@@ -9,7 +9,7 @@ file:D:/Unity_Fork/HoShader/LWGUI
 Without a compatible LWGUI package, the Inspector falls back to Unity native flat properties. Material validation remains in the package's core Editor assembly in both modes. Grouping and controls are declared in ShaderLab; no custom HEX/ST/clipboard framework is included in this first pass. See [the repository adoption record](../docs/material-platform/11-lwgui-adoption.md).
 
 
-Author: Hollow · Package: `com.hoshader.skin-urp` · Shader: `HoShader/Skin/URP/Skin`
+Author: Hollow · Package: `com.hoshader.skin-urp` · Shader: `Ho/Skin/URP/Commercial`
 
 Requires Unity 6000.3 and **standard URP 17.3.0**. Install this folder's `package.json` using Package Manager → Add package from disk.
 
@@ -25,7 +25,7 @@ See [usage and current implementation](Documentation~/Skin_URP.md), [changelog](
 
 # HoShader Skin URP（中文）
 
-作者：Hollow · 包名：`com.hoshader.skin-urp` · Shader：`HoShader/Skin/URP/Skin`
+作者：Hollow · 包名：`com.hoshader.skin-urp` · Shader：`Ho/Skin/URP/Commercial`
 
 目标 Unity 6000.3 / **标准 URP 17.3.0**。在 Package Manager 中使用 Add package from disk 安装本目录 `package.json`。
 

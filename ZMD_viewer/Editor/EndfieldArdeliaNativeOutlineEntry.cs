@@ -29,7 +29,7 @@ namespace HoShader.ZMD.Viewer.Editor
         public const string WallContract = "TestResults/ArdeliaFurSource/OpaqueOutlinePrefix/Wall88/wall88-depth-source-contract.json";
         public const string WallSHA256 = "9964cb5948c60abc473f67c250c9aa26610cf36e865175cd4adca319d73f043a";
         const string FormalPrefab = "Assets/EndfieldLocal/Ardelia/ArdeliaFormal.prefab";
-        const string CharacterShader = "HoShader/Endfield/URP/Character";
+        const string CharacterShader = "Ho/Endfield/URP/Character";
         static readonly string[] RendererNames = { "S_actor_ardelia_body_01_lod0", "S_actor_ardelia_face_01_lod0", "S_actor_ardelia_cloth_06_lod0", "S_actor_ardelia_cloth_01_lod0" };
         static readonly string[] MaterialGUIDs = { "57105e90b691dee43beabf33e0eb6ea1", "13736679c9ee5b64b981447e4b210d17", "cb9197012e57f7c499e456eecfbaff86", "4ae4fe9c38d7f354095ccf6fb56f96b6" };
         static readonly string[] VertexPrograms = { "784f11ae11c97112", "ea3b0461ae572be3", "303f45d5266d0369", "1041f0408b0e4fc3" };

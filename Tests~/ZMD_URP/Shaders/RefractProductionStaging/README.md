@@ -4,7 +4,7 @@
 
 ## 范围与合同
 
-- Shader：`HoShader/Endfield/URP/Refract`，独立于原 VFXBaseV2 材质族。原 family 是 `HGRP/Effect/VFXRefract`。
+- Shader：`Ho/Endfield/URP/Refract`，独立于原 VFXBaseV2 材质族。原 family 是 `HGRP/Effect/VFXRefract`。
 - 精确程序：189 / 288 的 `_USE_DISSOLVE` → `_ENDFIELD_REFRACT_DISSOLVE`；205 / 304 的 `_USE_BLEND + _USE_RBOFFSET + _USE_RGBOFFSET` → `_ENDFIELD_REFRACT_BLEND_RGB`。两条独立 `shader_feature_local` 保留四种关键词组合；`_EffectNativeProgram` 必须与选中分支匹配，无关键词、两个关键词或未知程序均由 Core discard。
 - `_EffectContractValid` 和 `_EffectNativeProgram` 缺省为 0；新建材质不会未经源合同验证便绘制。Importer 仍需核对源关键词、实际读取的参数、原纹理与固定功能状态。
 - 两个 custom LightMode：`EndfieldRefractBeforeDOF`、`EndfieldRefractAfterDOF`。没有 URP 常规透明 forward fallback，不会因常规透明列表重复绘制。

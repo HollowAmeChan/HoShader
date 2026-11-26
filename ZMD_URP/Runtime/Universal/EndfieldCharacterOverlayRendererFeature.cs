@@ -147,7 +147,7 @@ namespace HoShader.ZMDURP.Universal
                     for(int slot=0;slot<materials.Length;slot++)
                     {
                         var material=materials[slot];
-                        if(material==null || material.shader==null || material.shader.name!="HoShader/Endfield/URP/Character")continue;
+                        if(material==null || material.shader==null || material.shader.name!="Ho/Endfield/URP/Character")continue;
                         int mesh=Mathf.Min(slot,renderer.sharedMesh.subMeshCount-1);
                         if(material.GetFloat("_MaterialType")<4.5f && material.GetFloat("_Surface")<.5f && material.GetShaderPassEnabled("ForwardLit"))
                         {

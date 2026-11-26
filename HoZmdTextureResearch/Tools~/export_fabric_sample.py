@@ -75,7 +75,7 @@ def main() -> int:
     provenance = {
         "schema": "hozmd-fabric-lab-sample-v1",
         "origin": "Original procedural fabric, generated curved grid, Unity built-in sphere/font. No Endfield assets.",
-        "shader": "HoShader/Research/Fabric Lab",
+        "shader": "Ho/Research/URP/Fabric Lab",
         "files": [{"path": p.relative_to(sample).as_posix(), "sha256": sha(p)} for p in sorted(sample.rglob("*")) if p.is_file() and p.suffix != ".meta" and p.name != "sample-provenance.json"],
         "guidRemap": "Staging GUIDs translated to package-sample GUIDs; no Assets/HoZmdFabricLabStaging references remain."
     }

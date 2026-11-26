@@ -1,4 +1,4 @@
-Shader "HoShader/WutheringWaves/URP/Character/ForwardRecovered"
+Shader "Ho/WutheringWaves/URP/Character/ForwardRecovered"
 {
     Properties
     {

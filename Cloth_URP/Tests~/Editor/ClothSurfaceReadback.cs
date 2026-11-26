@@ -23,7 +23,7 @@ public static class ClothSurfaceReadback
         data.rendererFeatures.Add(feature);
         var pipeline = UniversalRenderPipelineAsset.Create(data);
         GraphicsSettings.defaultRenderPipeline = pipeline; QualitySettings.renderPipeline = pipeline;
-        var shader = Shader.Find("HoShader/Cloth URP");
+        var shader = Shader.Find("Ho/Cloth/URP/Cloth");
         var material = new Material(shader);
         material.SetFloat("_Cull", 0); material.SetColor("_BaseColor", new Color(.2f, .4f, .6f, 1));
         var mesh = new Mesh

@@ -7,7 +7,7 @@ namespace HoShader.SkinURP.Editor
     {
         public static void ValidateMaterial(Material material)
         {
-            if (material == null || material.shader == null || material.shader.name != "HoShader/Skin/URP/Skin") return;
+            if (material == null || material.shader == null || material.shader.name != "Ho/Skin/URP/Commercial") return;
             // ShaderGUI validation also runs in import workers, where adding subassets is forbidden.
             // The main editor's delayed material postprocessor establishes resource ownership.
             if (!AssetDatabase.IsAssetImportWorkerProcess()) SkinLutAssets.MaterialCurve(material);

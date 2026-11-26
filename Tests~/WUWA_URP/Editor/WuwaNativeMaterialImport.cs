@@ -61,7 +61,7 @@ public static class WuwaNativeMaterialImport
     {
         Directory.CreateDirectory(Root + "/Materials/Forward");
         var sources = DiagnosticMaterials();
-        var shader = Shader.Find("HoShader/WutheringWaves/URP/Character/ForwardRecovered");
+        var shader = Shader.Find("Ho/WutheringWaves/URP/Character/ForwardRecovered");
         if (!shader) throw new InvalidDataException("Native recovered shader is missing.");
         return Parts.Select((part, index) =>
         {

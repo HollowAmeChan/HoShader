@@ -10,7 +10,7 @@ namespace HoShader.FurURP.Editor
         [MenuItem("Tools/HoShader/Fur/Create Fuzz Comparison Scene")]
         public static void Create()
         {
-            Shader shader = Shader.Find("HoShader/Fur/URP/Fuzz");
+            Shader shader = Shader.Find("Ho/Fur/URP/Fuzz");
             if (!shader) throw new System.InvalidOperationException("Fuzz shader has not been imported.");
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             if (!AssetDatabase.IsValidFolder("Assets/HoShaderFuzzDemo")) AssetDatabase.CreateFolder("Assets", "HoShaderFuzzDemo");

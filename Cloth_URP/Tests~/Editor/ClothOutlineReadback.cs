@@ -14,7 +14,7 @@ public static class ClothOutlineReadback
         var data=ScriptableObject.CreateInstance<UniversalRendererData>();
         var feature=ScriptableObject.CreateInstance<ClothSurfaceReadbackFeature>(); data.rendererFeatures.Add(feature);
         var pipeline=UniversalRenderPipelineAsset.Create(data); GraphicsSettings.defaultRenderPipeline=pipeline; QualitySettings.renderPipeline=pipeline;
-        var material=new Material(Shader.Find("HoShader/Cloth URP"));
+        var material=new Material(Shader.Find("Ho/Cloth/URP/Cloth"));
         material.SetFloat("_OutlineEnabled",1); material.SetFloat("_OutlineWidth",1);
         var sphere=GameObject.CreatePrimitive(PrimitiveType.Sphere);
         sphere.GetComponent<MeshRenderer>().sharedMaterial=material; sphere.GetComponent<MeshRenderer>().SetShaderUserValue(0xABCD);

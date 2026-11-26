@@ -13,7 +13,7 @@ namespace HoShader.ZMD.Viewer.Editor
     public static class EndfieldAkekuriCapturedOverlay
     {
         const string CharacterId = "chr_0019_karin";
-        const string CharacterShader = "HoShader/Endfield/URP/Character";
+        const string CharacterShader = "Ho/Endfield/URP/Character";
         const string FogPublisherName = "Akekuri Overlay Fog Publisher";
         const string Evidence = "Akekuri capture 2 (031607), white-eye94, iris95, hair PreDepth96/multiply97, before HairT99; PSb1 fog and VSb3 direction; Fog light6";
         static readonly Matrix4x4 NativeToImported = Matrix4x4.Scale(new Vector3(-1, 1, -1));

@@ -35,7 +35,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
         public static string RefreshAndCheck()
         {
             AssetDatabase.Refresh();
-            var shader=Shader.Find("HoShader/Endfield/URP/Character");
+            var shader=Shader.Find("Ho/Endfield/URP/Character");
             if(shader==null)throw new InvalidOperationException("Production Character shader missing.");
             var errors=ShaderUtil.GetShaderMessages(shader).Where(x=>x.severity.ToString()=="Error").ToArray();
             if(errors.Length!=0)throw new InvalidOperationException(string.Join("\n",errors.Select(x=>x.message)));

@@ -54,7 +54,7 @@ public static class EnvironmentHoShadowSmoke
         QualitySettings.renderPipeline = pipeline;
         try
         {
-            var shader = Shader.Find("HoShader/Environment URP");
+            var shader = Shader.Find("Ho/Environment/URP/Lit");
             Require(shader != null && shader.isSupported, "Environment shader is available.");
             bool punctual = CheckCase(feature, shader, evidence, "point", false, false);
             bool directional = CheckCase(feature, shader, evidence, "second-directional", true, false);

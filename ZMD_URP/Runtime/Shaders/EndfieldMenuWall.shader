@@ -1,4 +1,4 @@
-Shader "HoShader/Endfield/URP/MenuWall"
+Shader "Ho/Endfield/URP/MenuWall"
 {
     Properties
     {

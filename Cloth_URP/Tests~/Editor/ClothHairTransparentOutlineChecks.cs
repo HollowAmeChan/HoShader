@@ -44,7 +44,7 @@ public static class ClothHairTransparentOutlineChecks
         {
             foreach(string family in new[]{"Cloth","Hair"})
             {
-                var material = new Material(Shader.Find("HoShader/"+family+" URP"));
+                var material = new Material(Shader.Find("Ho/"+family+"/URP/"+family));
                 Material writer = null;
                 void Sync(){if(family=="Cloth")ClothShaderGUI.SyncMaterial(material);else HairShaderGUI.SyncSurfaceMode(material);}
                 Color[] Sample(bool ho=false,Color? background=null)

@@ -1,4 +1,4 @@
-Shader "HoShader/Endfield/URP/Effect"
+Shader "Ho/Endfield/URP/Effect"
 {
     Properties
     {
@@ -11,9 +11,9 @@ Shader "HoShader/Endfield/URP/Effect"
         _OffsetTex("Vertex Offset", 2D) = "white" {}
         _SampleTex3MipmapBias("Sample 3 Mipmap Bias", Float) = 0
         _UseSampleTex3AsAlpha("Sample 3 Red As Alpha", Float) = 1
-        _SampleTex3UVSpeed("Sample 3 UV Speed", Vector) = (0,0,0,0)
+        [EndfieldPackedChannels(U_Speed,Neg2,2,V_Speed,Neg2,2,Particle_U,Neg2,2,Particle_V,Neg2,2)] _SampleTex3UVSpeed("Sample 3 UV Speed", Vector) = (0,0,0,0)
         _SampleTex3UVRotateMat("Sample 3 UV Rotation", Vector) = (1,0,0,1)
-        _SampleTex3UVWeights("Sample 3 UV Weights", Vector) = (1,0,0,0)
+        [EndfieldPackedChannels(Primary_UV_Weight,0,1,Secondary_UV_Weight,0,1)] _SampleTex3UVWeights("Sample 3 UV Weights", Vector) = (1,0,0,0)
         _SampleTex3UseDisturb("Sample 3 Disturb Weight", Float) = 0
         _SampleTex3UseWeight3("Sample 3 Mask Weight", Float) = 0
         _SampleTex3UseWeight4("Sample 3 Blend Weight", Float) = 0
@@ -28,8 +28,8 @@ Shader "HoShader/Endfield/URP/Effect"
         _FresnelPower("Fresnel Power", Float) = 1
         _FresnelFlip("Fresnel Flip", Float) = 0
         _FresnelAffectOpacity("Fresnel Affect Opacity", Float) = 0
-        _OffsetSpeed("Offset UV Speed", Vector) = (0,0,0,0)
-        _OffsetDir("Offset Direction / Particle Intensity", Vector) = (0,0,0,0)
+        [EndfieldPackedChannels(U_Speed,Neg2,2,V_Speed,Neg2,2,Particle_U,Neg2,2,Particle_V,Neg2,2)] _OffsetSpeed("Offset UV Speed", Vector) = (0,0,0,0)
+        [EndfieldPackedChannels(Direction_X,Neg1,1,Direction_Y,Neg1,1,Direction_Z,Neg1,1,Particle_Intensity,Neg2,2)] _OffsetDir("Offset Direction / Particle Intensity", Vector) = (0,0,0,0)
         _OffsetUVSet("Offset UV Set", Float) = 0
         _Bi_Offset("Bidirectional Offset", Float) = 0
         _OffsetIntensity("Offset Intensity", Float) = 0
@@ -52,18 +52,18 @@ Shader "HoShader/Endfield/URP/Effect"
         _SampleTex2MipmapBias("Sample 2 Mipmap Bias", Float) = 0
         _UseSampleTex1AsAlpha("Sample 1 Red As Alpha", Float) = 1
         _UseSampleTex2AsAlpha("Sample 2 Red As Alpha", Float) = 1
-        _MainTexUVSpeed("Main UV Speed", Vector) = (0,0,0,0)
+        [EndfieldPackedChannels(U_Speed,Neg2,2,V_Speed,Neg2,2,Particle_U,Neg2,2,Particle_V,Neg2,2)] _MainTexUVSpeed("Main UV Speed", Vector) = (0,0,0,0)
         _MainTexUVRotateMat("Main UV Rotation", Vector) = (1,0,0,1)
-        _MainTexUVWeights("Main UV Weights", Vector) = (1,0,0,0)
-        _SampleTex0UVSpeed("Sample 0 UV Speed", Vector) = (0,0,0,0)
+        [EndfieldPackedChannels(Primary_UV_Weight,0,1,Secondary_UV_Weight,0,1)] _MainTexUVWeights("Main UV Weights", Vector) = (1,0,0,0)
+        [EndfieldPackedChannels(U_Speed,Neg2,2,V_Speed,Neg2,2,Particle_U,Neg2,2,Particle_V,Neg2,2)] _SampleTex0UVSpeed("Sample 0 UV Speed", Vector) = (0,0,0,0)
         _SampleTex0UVRotateMat("Sample 0 UV Rotation", Vector) = (1,0,0,1)
-        _SampleTex0UVWeights("Sample 0 UV Weights", Vector) = (1,0,0,0)
-        _SampleTex1UVSpeed("Sample 1 UV Speed", Vector) = (0,0,0,0)
+        [EndfieldPackedChannels(Primary_UV_Weight,0,1,Secondary_UV_Weight,0,1)] _SampleTex0UVWeights("Sample 0 UV Weights", Vector) = (1,0,0,0)
+        [EndfieldPackedChannels(U_Speed,Neg2,2,V_Speed,Neg2,2,Particle_U,Neg2,2,Particle_V,Neg2,2)] _SampleTex1UVSpeed("Sample 1 UV Speed", Vector) = (0,0,0,0)
         _SampleTex1UVRotateMat("Sample 1 UV Rotation", Vector) = (1,0,0,1)
-        _SampleTex1UVWeights("Sample 1 UV Weights", Vector) = (1,0,0,0)
-        _SampleTex2UVSpeed("Sample 2 UV Speed", Vector) = (0,0,0,0)
+        [EndfieldPackedChannels(Primary_UV_Weight,0,1,Secondary_UV_Weight,0,1)] _SampleTex1UVWeights("Sample 1 UV Weights", Vector) = (1,0,0,0)
+        [EndfieldPackedChannels(U_Speed,Neg2,2,V_Speed,Neg2,2,Particle_U,Neg2,2,Particle_V,Neg2,2)] _SampleTex2UVSpeed("Sample 2 UV Speed", Vector) = (0,0,0,0)
         _SampleTex2UVRotateMat("Sample 2 UV Rotation", Vector) = (1,0,0,1)
-        _SampleTex2UVWeights("Sample 2 UV Weights", Vector) = (1,0,0,0)
+        [EndfieldPackedChannels(Primary_UV_Weight,0,1,Secondary_UV_Weight,0,1)] _SampleTex2UVWeights("Sample 2 UV Weights", Vector) = (1,0,0,0)
         _UseMask("Use Mask", Float) = 0
         _UseWeightTex("Use Weight", Float) = 0
         _WeightTexIntensity("Weight Intensity", Float) = 1

@@ -14,7 +14,7 @@ namespace HoShader.ZMD.Viewer.Editor
     {
         const string CharacterId = "chr_0019_karin";
         const string ScenePath = "Assets/EndfieldPreview/EndministratorPreview.unity";
-        const string CharacterShader = "HoShader/Endfield/URP/Character";
+        const string CharacterShader = "Ho/Endfield/URP/Character";
         const string ProfilePath = "Assets/EndfieldLocal/Akekuri/CapturedIllumination.asset";
         const string CubemapPath = "Assets/EndfieldLocal/CharInfoCubemap/T_hdri_reflection_char_01.asset";
         const string Evidence = "Akekuri capture 2 (031607), fur ForwardLit draw102; PS b1 Globals, PS b3 LightData, PS b5 ShadowData";

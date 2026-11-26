@@ -343,7 +343,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                 RenderPipeline.SubmitRenderRequest(camera,new UniversalRenderPipeline.SingleCameraRequest{destination=destination});
                 report.cameraRenders++;report.warmRenders++;
                 report.pipelineAfterWarm=RenderPipelineManager.currentPipeline?.GetType().FullName??"null";
-                CheckShaderErrors(Shader.Find("HoShader/Endfield/URP/Character"));
+                CheckShaderErrors(Shader.Find("Ho/Endfield/URP/Character"));
                 var rendererAfterWarm=data.scriptableRenderer;
                 report.rendererAfterWarmIdentity=EndfieldOutlineInfrastructureProbe.ReferenceIdentity(rendererAfterWarm);
                 report.rendererRecreatedDuringWarm=!ReferenceEquals(rendererBeforeWarm,rendererAfterWarm);
@@ -362,7 +362,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                         RenderPipeline.SubmitRenderRequest(camera,new UniversalRenderPipeline.SingleCameraRequest{destination=destination});
                         report.cameraRenders++;report.measuredRenders++;
                         CheckShaderErrors(Shader.Find(EndfieldOutlineInfrastructureProbe.ShaderName));
-                        CheckShaderErrors(Shader.Find("HoShader/Endfield/URP/Character"));
+                        CheckShaderErrors(Shader.Find("Ho/Endfield/URP/Character"));
                         report.afterRequest=probe.CaptureDiagnostics();report.stages=probe.SnapshotStages();
                         report.rendererStableAfterWarm=report.afterRequest.rendererMatchesAttachment&&report.afterRequest.featurePresentInCurrentList;
                         Need(report.rendererStableAfterWarm,"The renderer cache changed again after the explicit warm; measured feature ownership failed: "+JsonUtility.ToJson(report.afterRequest));

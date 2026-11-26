@@ -11,7 +11,7 @@ namespace HoShader.ZMDURP.Editor
     /// <summary>Imports locally recovered GridFar inputs; source game assets are never part of the UPM.</summary>
     public static class EndfieldGridFarAssetImporter
     {
-        public const string ShaderName = "HoShader/Endfield/URP/GridFar";
+        public const string ShaderName = "Ho/Endfield/URP/GridFar";
         public const string MeshSha256 = "F1E31FA8C4EE4B710BDB384FC0A75D3ECC1688BA7D46A607C2E0BB6F3F928A8C";
         public const string TextureSha256 = "8BAC75798191D32946F9467D8C3B4BE46A2A83E6D6E25F75DAFB84E35D2352DC";
 

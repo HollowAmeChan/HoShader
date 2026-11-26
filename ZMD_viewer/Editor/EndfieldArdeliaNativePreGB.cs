@@ -27,7 +27,7 @@ namespace HoShader.ZMD.Viewer.Editor
         public const string NormalManifestSHA256 = "8142d577c827337dfc553f12bbe2fcb51d0ad02fc1b413cc107e02ec5527e832";
         const string ActorRoot = "Assets/EndfieldLocal/Ardelia";
         const string PrefabPath = ActorRoot + "/ArdeliaFormal.prefab";
-        const string CharacterShader = "HoShader/Endfield/URP/Character";
+        const string CharacterShader = "Ho/Endfield/URP/Character";
         const string EvidencePrefix = "Ardelia capture2 025956 actor PreGB40..49";
         public const string Scope = "Independent source-cleared actor PreGB40..49 raster adapter: exact Hair RG, Eye/Face geometric and Skin/Cloth R*A source variants. "
             + "All ten slots are qualified by original programs, physical inputs and texture payloads; installation is not GPU output acceptance. "

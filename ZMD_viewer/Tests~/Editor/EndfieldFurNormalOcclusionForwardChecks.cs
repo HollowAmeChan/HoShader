@@ -30,7 +30,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
     string path="TestResults/ArdeliaFurSource/fur-normal-occlusion-source-audit.json";byte[] raw=File.ReadAllBytes(path);var data=JsonUtility.FromJson<Document>(System.Text.Encoding.UTF8.GetString(raw));
     using(var sha=SHA256.Create())report.fixtureSHA256=BitConverter.ToString(sha.ComputeHash(raw)).Replace("-","").ToLowerInvariant();
     Need(data.schema=="endfield-fur-normal-occlusion-source-v1"&&data.passed&&data.fixtureCount==216&&data.fixtures.Length==216,"Original Fur AO fixture contract changed.");
-    var shader=Shader.Find("HoShader/Endfield/URP/Character");Need(shader!=null,"Character shader missing.");material=new Material(shader){hideFlags=HideFlags.HideAndDontSave};
+    var shader=Shader.Find("Ho/Endfield/URP/Character");Need(shader!=null,"Character shader missing.");material=new Material(shader){hideFlags=HideFlags.HideAndDontSave};
     material.EnableKeyword("_CHARACTER_FUR");material.DisableKeyword("_CHARACTER_FUR_DYE");material.DisableKeyword("_CHARACTER_VFX_SPECIAL");
     normal=Tex(new Color(.5f,.5f,0,1));white=Tex(Color.white);packed=Tex(new Color(.2f,.3f,.37f,.5f));
     material.SetTexture("_BumpMap",normal);material.SetTexture("_BaseMap",white);material.SetTexture("_FurMap",white);material.SetTexture("_FurDirMap",white);material.SetTexture("_PackedMap",packed);

@@ -50,8 +50,8 @@ public static class EnvironmentSkyParity
             VerifyCubemap(camera, target, readback, cube);
             VerifySixSided(camera, target, readback);
 
-            var legacyGradient = Shader.Find("Ho/MMD Stage Gradient Sky");
-            var legacySphere = Shader.Find("Ho/MMD Stage Sky Sphere");
+            var legacyGradient = Shader.Find("Ho/MMD/Stage/Gradient Sky");
+            var legacySphere = Shader.Find("Ho/MMD/Stage/Sky Sphere");
             bool requireLegacy = Array.IndexOf(System.Environment.GetCommandLineArgs(), "-environmentRequireStageSkyReferences") >= 0;
             Require(!requireLegacy || (legacyGradient != null && legacySphere != null), "Missing original project-authored sky shader.");
             if (legacyGradient != null)
@@ -78,7 +78,7 @@ public static class EnvironmentSkyParity
 
     private static void VerifyCubemap(Camera camera, RenderTexture target, Texture2D readback, Cubemap cube)
     {
-        WithMaterials(FindShader("Skybox/Cubemap"), FindShader("HoShader/Environment Cubemap Sky"), (legacy, current) =>
+        WithMaterials(FindShader("Skybox/Cubemap"), FindShader("Ho/Environment/URP/Sky/Cubemap"), (legacy, current) =>
         {
             foreach (Material material in new[] { legacy, current })
             {
@@ -103,7 +103,7 @@ public static class EnvironmentSkyParity
                 textures[face].Apply();
             }
 
-            WithMaterials(FindShader("Skybox/6 Sided"), FindShader("HoShader/Environment 6 Sided Sky"), (legacy, current) =>
+            WithMaterials(FindShader("Skybox/6 Sided"), FindShader("Ho/Environment/URP/Sky/6 Sided"), (legacy, current) =>
             {
                 Require(legacy.passCount == 6 && current.passCount == 6, "Six face passes are required.");
                 foreach (Material material in new[] { legacy, current })
@@ -142,7 +142,7 @@ public static class EnvironmentSkyParity
 
     private static void VerifyGradient(Camera camera, RenderTexture target, Texture2D readback, Shader legacyShader)
     {
-        WithMaterials(legacyShader, FindShader("HoShader/Environment Gradient Sky"), (legacy, current) =>
+        WithMaterials(legacyShader, FindShader("Ho/Environment/URP/Sky/Gradient"), (legacy, current) =>
         {
             foreach (Material material in new[] { legacy, current })
             {
@@ -165,7 +165,7 @@ public static class EnvironmentSkyParity
         camera.transform.rotation = Quaternion.Euler(-18, 32, 14);
         try
         {
-            WithMaterials(legacyShader, FindShader("HoShader/Environment Sky Sphere"), (legacy, current) =>
+            WithMaterials(legacyShader, FindShader("Ho/Environment/URP/Sky/Sphere"), (legacy, current) =>
             {
                 foreach (Material material in new[] { legacy, current })
                 {

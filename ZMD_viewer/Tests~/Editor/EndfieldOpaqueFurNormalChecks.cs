@@ -77,7 +77,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
             Need(report.maxReferenceKernelFixtureError<=Tolerance,"Independent scalar reference disagrees with original instruction fixtures.");
 
             Shader probeShader=Shader.Find("Hidden/HoShader/Endfield/Tests/OpaqueFurNormal");
-            Shader characterShader=Shader.Find("HoShader/Endfield/URP/Character");
+            Shader characterShader=Shader.Find("Ho/Endfield/URP/Character");
             Need(probeShader!=null&&probeShader.isSupported&&characterShader!=null&&characterShader.isSupported,"Production/probe shader missing.");
             var probe=new Material(probeShader){hideFlags=HideFlags.HideAndDontSave};
             var material=new Material(characterShader){hideFlags=HideFlags.HideAndDontSave};

@@ -159,7 +159,7 @@ namespace HoShader.ZMDURP.Universal
                     if (w < 1 || h < 1) throw new ArgumentException("Contact SH requires positive full camera dimensions.");
                     source.GetFloor(out var mesh, out var normal);
                     if (source.floor.sharedMaterial == null || source.floor.sharedMaterial.shader == null
-                        || source.floor.sharedMaterial.shader.name != "HoShader/Endfield/URP/MenuFloor")
+                        || source.floor.sharedMaterial.shader.name != "Ho/Endfield/URP/MenuFloor")
                         throw new ArgumentException("The Equal-depth receiver is calibrated to the current MenuFloor vertex path only.");
                     byte[] material = source.receiverMaterial64 != null ? source.receiverMaterial64.bytes : null;
                     if (material == null || material.Length != 64) throw new ArgumentException("Require original receiver material64 for CapsuleAoColor.");

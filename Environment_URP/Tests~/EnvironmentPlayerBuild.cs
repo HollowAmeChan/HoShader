@@ -85,7 +85,7 @@ public static class EnvironmentPlayerBuild
         point.shadows = LightShadows.Hard;
         point.transform.position = new Vector3(0, 2, -2);
 
-        Shader shader = Shader.Find("HoShader/Environment URP");
+        Shader shader = Shader.Find("Ho/Environment/URP/Lit");
         if (shader == null || ShaderUtil.ShaderHasError(shader))
             throw new InvalidOperationException("Environment shader must import without errors before building.");
 

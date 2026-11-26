@@ -69,8 +69,8 @@ public static class ClothShadowResponseChecks
             Check(new Source { realtime=.37f,aoLevel=-.14f,aoContrast=1.41f,aoMask=.62f,aoWeight=.7f,bakedAO=new(.48f,.71f,.92f,1) },"mixed AO is masked per input then multiplied");
             Check(new Source { realtime=.05f,realtimeAvailable=0,aoLevel=.8f },"unavailable realtime AO is neutral before remap");
             Check(new Source { enabled=false,visibility=0,realtime=0 },"disabled source shadows remain unshaded");
-            CompileFamily("HoShader/Cloth URP",ClothMaterialUtility.SyncMaterial);
-            CompileFamily("HoShader/Environment URP",EnvironmentMaterialUtility.SyncMaterial);
+            CompileFamily("Ho/Cloth/URP/Cloth",ClothMaterialUtility.SyncMaterial);
+            CompileFamily("Ho/Environment/URP/Lit",EnvironmentMaterialUtility.SyncMaterial);
 
             var report = new Report { success=true,unity=Application.unityVersion,device=SystemInfo.graphicsDeviceType.ToString(),
                 maxReferenceError=maxError,narrowBandMaxError=Quantization(.49995f,.0001f),stepMaxError=Quantization(.5f,0),

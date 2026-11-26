@@ -1,4 +1,4 @@
-Shader "HoShader/WutheringWaves/URP/Environment/PreviewFloor"
+Shader "Ho/WutheringWaves/URP/Environment/PreviewFloor"
 {
     Properties
     {

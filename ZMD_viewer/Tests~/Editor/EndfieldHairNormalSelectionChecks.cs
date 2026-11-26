@@ -86,7 +86,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
             Need(ordinary.isReadable&&split.isReadable&&HashBytes(ordinary.GetRawTextureData())=="21d674e3b738950d49b327f98863cb402be72801fa0af225fb70f0f208ae4f1e"&&HashBytes(split.GetRawTextureData())=="28e930df8f69f23655c922309e47a4b9107b31af923ae0a5a6211c5f90c9f849","Loaded original texture payload hashes differ from source audit.");
             var instance=Activator.CreateInstance(importer,BindingFlags.Instance|BindingFlags.NonPublic,null,new object[]{"Ardelia","Ardelia","chr_0025_ardelia",-9154211406247000246L,18,1.7f,"SourceTextures",false,null,null},null);
             var apply=importer.GetMethod("ApplyMaterial",BindingFlags.Instance|BindingFlags.NonPublic);Need(apply!=null,"Real ApplyMaterial missing.");
-            Shader character=Shader.Find("HoShader/Endfield/URP/Character"),probeShader=Shader.Find("Hidden/HoShader/Endfield/Tests/HairNormalSelection");
+            Shader character=Shader.Find("Ho/Endfield/URP/Character"),probeShader=Shader.Find("Hidden/HoShader/Endfield/Tests/HairNormalSelection");
             Need(character!=null&&probeShader!=null&&probeShader.isSupported,"Production/probe shader unavailable.");
             var target=new Material(character){hideFlags=HideFlags.HideAndDontSave};var probe=new Material(probeShader){hideFlags=HideFlags.HideAndDontSave};
             var rt=new RenderTexture(Size,Size,0,RenderTextureFormat.ARGBFloat,RenderTextureReadWrite.Linear){hideFlags=HideFlags.HideAndDontSave,filterMode=FilterMode.Point};

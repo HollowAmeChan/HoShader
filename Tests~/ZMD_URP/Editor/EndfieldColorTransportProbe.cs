@@ -39,13 +39,13 @@ namespace HoShader.ZMD.Tests
                 if(!Application.isBatchMode)throw new InvalidOperationException("Use isolated batchmode Unity.");
                 if(SystemInfo.graphicsDeviceType!=GraphicsDeviceType.Direct3D11)throw new InvalidOperationException("Probe requires D3D11.");
                 temp=AssetDatabase.GenerateUniqueAssetPath("Assets/__EndfieldColorTransportProbe");Directory.CreateDirectory(temp);
-                string production=AssetDatabase.GetAssetPath(Shader.Find("HoShader/Endfield/URP/Character"));
+                string production=AssetDatabase.GetAssetPath(Shader.Find("Ho/Endfield/URP/Character"));
                 var package=UnityEditor.PackageManager.PackageInfo.FindForAssetPath(production);
                 string resolved=package==null?Path.GetFullPath(production):Path.Combine(package.resolvedPath,production.Substring(package.assetPath.Length).TrimStart('/','\\'));
                 foreach(string source in Directory.GetFiles(Path.GetDirectoryName(resolved)).Where(x=>x.EndsWith(".hlsl")||x.EndsWith(".shader")))
                     File.Copy(source,Path.Combine(temp,Path.GetFileName(source)));
                 string shader=Path.Combine(temp,Path.GetFileName(resolved));
-                string text=File.ReadAllText(shader).Replace("Shader \"HoShader/Endfield/URP/Character\"","Shader \"Hidden/HoShader/Endfield/RawColorTransportProbe\"");
+                string text=File.ReadAllText(shader).Replace("Shader \"Ho/Endfield/URP/Character\"","Shader \"Hidden/HoShader/Endfield/RawColorTransportProbe\"");
                 File.WriteAllText(shader,text);
                 string lighting=Path.Combine(temp,"EndfieldLighting.hlsl");text=File.ReadAllText(lighting);
                 const string original="return half4(MixFog(color,input.fog),_Surface > 0.5h ? s.alpha : 1.0h);";

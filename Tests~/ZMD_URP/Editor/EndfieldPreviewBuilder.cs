@@ -316,7 +316,7 @@ namespace HoShader.ZMD.Tests
         static Material ConvertMaterial(Material source)
         {
             string name=source!=null?source.name:"Unknown";
-            var m=new Material(Shader.Find("HoShader/Endfield/URP/Character")){name=name+"_ZMD"};
+            var m=new Material(Shader.Find("Ho/Endfield/URP/Character")){name=name+"_ZMD"};
             foreach(var map in new[]{new[]{"_BaseMap","_BaseMap"},new[]{"_NormalMap","_BumpMap"},new[]{"_MetallicGlossMap","_PackedMap"},
                 new[]{"_DiffuseRampTex","_DiffRampMap"},new[]{"_SpecularRampTex","_SpecRampMap"},new[]{"_SpecRampTex","_SpecRampMap"},
                 new[]{"_SDFLightmap","_SDFLightmap"},new[]{"_SDFMask","_SDFMask"},new[]{"_SDFMask","_FaceColorMask"},new[]{"_HairLineTex","_HairLineMap"},
@@ -462,7 +462,7 @@ namespace HoShader.ZMD.Tests
                 // repeats the last submesh for the extra material, preserving
                 // one skin, one mesh and the original material-slot structure.
                 // Import by exact identity, without opaque/legacy heuristics.
-                var hairT=new Material(Shader.Find("HoShader/Endfield/URP/Character")){name=hairTName+"_ZMD"};
+                var hairT=new Material(Shader.Find("Ho/Endfield/URP/Character")){name=hairTName+"_ZMD"};
                 Check(EndfieldOriginalMaterials.Apply(hairT,hairTName,results),"Original independent HairT material inputs imported");
                 EndfieldMaterialUtility.Validate(hairT,false);
                 EndfieldOriginalMaterials.ApplyRenderState(hairT,hairTName);

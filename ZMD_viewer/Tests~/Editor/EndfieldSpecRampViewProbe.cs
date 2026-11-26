@@ -49,7 +49,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                 Need(SystemInfo.graphicsDeviceType == GraphicsDeviceType.Direct3D11, "Require the sole original D3D11 Viewer.");
                 Directory.CreateDirectory(Output); ShaderUtil.allowAsyncCompilation = false;
                 material = AssetDatabase.LoadAssetAtPath<Material>(MaterialPath);
-                Need(material != null && material.shader.name == "HoShader/Endfield/URP/Character", "Original Rossi material missing.");
+                Need(material != null && material.shader.name == "Ho/Endfield/URP/Character", "Original Rossi material missing.");
                 foreach (string name in new[] { "_SpecRampIridescentMode", "_ClothRsStrength", "_SpecRampStrength", "_UseSpecRamp", "_DebugMode" }) oldFloats[name] = material.GetFloat(name);
                 oldRamp = material.GetTexture("_SpecRampMap"); materialCaptured = true; Need(oldRamp != null, "Original source RS missing.");
                 viewer = Object.FindFirstObjectByType<EndfieldViewerController>(FindObjectsInactive.Include); Need(viewer != null, "Viewer missing.");

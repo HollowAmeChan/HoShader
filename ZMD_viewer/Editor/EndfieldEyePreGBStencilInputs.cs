@@ -17,7 +17,7 @@ namespace HoShader.ZMD.Viewer.Editor
         public const string PropertyName = "_PreZStencilRefOption";
         public const float SourceDefault = 36f;
         const string SourceShader = "HGRP/CharacterNPR_Eye";
-        const string TargetShader = "HoShader/Endfield/URP/Character";
+        const string TargetShader = "Ho/Endfield/URP/Character";
         // This bounded roster is the 24-source inventory in outline-stencil-source-audit.json.
         // A new actor must be audited before it is added here; source values are never forced to 52.
         static readonly string[] Actors = { "Aglina", "Akekuri", "Ardelia", "Azrila", "Jue", "Laevatain",

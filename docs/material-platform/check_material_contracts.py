@@ -72,6 +72,7 @@ def check_package(root, directory, package_id, baseline):
     editor_text = "\n".join(s for p, s in texts.items() if p.suffix == ".cs" and "Editor" in p.parts)
     errors.extend(check_optional_inspector(package_root, baseline["ui"], directory))
     shader_text = "\n".join(s for p, s in texts.items() if p.suffix == ".shader")
+    errors.extend(check_packed_vectors(shader_text, ui.get("packedVectors", {}), directory))
     for source, content in texts.items():
         if source.suffix != ".shader":
             continue
@@ -146,6 +147,39 @@ def check_foldout_defaults(source, label):
         # The short upstream constructors already default to a closed foldout.
         if len(arguments) >= 3 and arguments[2].lower() != "off":
             errors.append(f"{label}: {arguments[0]} must default to a closed foldout")
+    return errors
+
+
+def check_packed_vectors(source, declarations, label):
+    """Packed scalar presentation must preserve its one Vector storage property."""
+    errors, actual = [], {}
+    groups = set(re.findall(r'\[Main\(\s*([^,\s)]+)', source))
+    for line in source.splitlines():
+        drawer = re.search(r'\[PackedVector\(([^\]\r\n]+)\)\]', line)
+        if not drawer:
+            continue
+        prop = re.search(r'\b(_\w+)\s*\(\s*"[^"]*"\s*,\s*Vector\s*\)', line)
+        if not prop:
+            errors.append(f"{label}: PackedVector must annotate a Vector property")
+            continue
+        args = [arg.strip() for arg in drawer[1].split(",")]
+        if args[0] not in groups:
+            errors.append(f"{label}: {prop[1]} PackedVector group is missing")
+        if (len(args) - 1) % 3 or not 4 <= len(args) <= 13:
+            errors.append(f"{label}: {prop[1]} PackedVector expects label/min/max triples")
+            continue
+        try:
+            limit = lambda token: -float(token[3:].replace("_", ".")) if token.startswith("Neg") else float(token)
+            actual[prop[1]] = [{"name": args[i].replace("_", " "), "slider": [limit(args[i + 1]), limit(args[i + 2])]}
+                               for i in range(1, len(args), 3)]
+        except ValueError:
+            errors.append(f"{label}: {prop[1]} PackedVector has nonnumeric limits")
+    if set(actual) != set(declarations):
+        errors.append(f"{label}: PackedVector property declarations drift")
+    for name, channels in actual.items():
+        expected = [{"name": c["name"], "slider": c["slider"]} for c in declarations.get(name, {}).get("channels", [])]
+        if channels != expected:
+            errors.append(f"{label}: {name} packed channel labels/ranges differ from contract")
     return errors
 
 
@@ -266,6 +300,12 @@ def check(root, directories=None):
         # The Built-in companion shares the same Inspector policy without pretending
         # to be one of the seven URP material-family contract participants.
         errors.extend(check_optional_inspector(root / "Effect_BIRP", baseline["ui"], "Effect_BIRP"))
+        birp = "\n".join(p.read_text(encoding="utf-8-sig") for p in (root / "Effect_BIRP/Runtime").rglob("*.shader"))
+        effect = read_json(root / "Effect_URP/Documentation~/MaterialContract.json")["ui"].get("packedVectors", {})
+        # The companion keeps the same controls for the Vector inputs that it implements.
+        birp_fields = {name: spec for name, spec in effect.items()
+                       if re.search(re.escape(name) + r'\s*\(\s*"[^"]*"\s*,\s*Vector\s*\)', birp)}
+        errors.extend(check_packed_vectors(birp, birp_fields, "Effect_BIRP"))
         for source in (root / "Effect_BIRP/Runtime").rglob("*.shader"):
             errors.extend(check_foldout_defaults(source.read_text(encoding="utf-8-sig"),
                                                  "Effect_BIRP/" + source.name))

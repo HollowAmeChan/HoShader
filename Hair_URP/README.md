@@ -7,7 +7,7 @@
 
 ## 安装与材质
 
-在 Package Manager 选择 **Install package from disk**，指向本目录的 `package.json`。创建材质并选择 `HoShader/Hair URP`，在 Surface 选择 **Opaque**、**Cutout** 或 **Transparent**。裁切从主色图 A 取覆盖。半透明在此基础上乘 Opacity，并提供独立的投影阴影与 Ho 前表面覆盖开关。
+在 Package Manager 选择 **Install package from disk**，指向本目录的 `package.json`。创建材质并选择 `Ho/Hair/URP/Hair`，在 Surface 选择 **Opaque**、**Cutout** 或 **Transparent**。裁切从主色图 A 取覆盖。半透明在此基础上乘 Opacity，并提供独立的投影阴影与 Ho 前表面覆盖开关。
 
 在 PBR 中选发丝轴，默认 V。一张标准法线用于漫反射和高光，高光的法线细节可独立减弱。独立模式可直接设置发丝方向、局部偏移和次瓣遮罩。打包模式使用 Linear RGBA 图，RG 为有符号 U／V 方向，B 为局部偏移，A 为次瓣权重。方向中灰回退选定轴，偏移中灰保持材质原值，次瓣遮罩白色保持材质强度。
 

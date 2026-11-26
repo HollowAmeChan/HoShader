@@ -371,7 +371,7 @@ namespace HoShader.ZMD.Tests
                 var value = input?.floats?.FirstOrDefault(x => x.name == property);
                 if (value != null) Set(target, property, value.value);
             }
-            if (target.shader.name == "HoShader/Endfield/URP/Character")
+            if (target.shader.name == "Ho/Endfield/URP/Character")
             {
                 Set(target, "_RenderStateMode", 1);
                 // The Hair + ALPHABLEND variant has its own transparent-depth
@@ -400,7 +400,7 @@ namespace HoShader.ZMD.Tests
                 target.SetShaderPassEnabled(PassName(target, pass), false);
             // Reference materials have their own pass set; they must not rewrite
             // the primary package import's coverage accounting.
-            if (target.shader.name != "HoShader/Endfield/URP/Character") return;
+            if (target.shader.name != "Ho/Endfield/URP/Character") return;
             var report = audit.materials.FirstOrDefault(x => x.name == originalName);
             if (report == null) return;
             report.fields.RemoveAll(x => x.kind == "render-state");

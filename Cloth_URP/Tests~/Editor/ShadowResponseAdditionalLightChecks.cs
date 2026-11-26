@@ -103,7 +103,7 @@ public static class ShadowResponseAdditionalLightChecks
                 GraphicsSettings.defaultRenderPipeline=pipeline;QualitySettings.renderPipeline=pipeline;
                 foreach(string family in new[]{"Cloth","Hair"})
                 {
-                    Shader shader=Shader.Find("HoShader/"+family+" URP");
+                    Shader shader=Shader.Find("Ho/"+family+"/URP/"+family);
                     Check(shader!=null,family+" shader exists");
                     var material=Own(new Material(shader));meshRenderer.sharedMaterial=material;
                     void Set(string property,float value){if(material.HasProperty(property))material.SetFloat(property,value);}

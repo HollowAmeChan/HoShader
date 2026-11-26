@@ -12,7 +12,7 @@ namespace HoShader.ZMD.Viewer.Editor
     internal static class EndfieldYvonneCapturedLighting
     {
         const string CaptureEvidence = "Yvonne capture 2 (031414), opaque Hair79 ForwardLit and character shadow resolve67";
-        const string CharacterShader = "HoShader/Endfield/URP/Character";
+        const string CharacterShader = "Ho/Endfield/URP/Character";
         const string ProfilePath = "Assets/EndfieldLocal/Yvonne/CapturedIllumination.asset";
         const string CubemapPath = "Assets/EndfieldLocal/CharInfoCubemap/T_hdri_reflection_char_01.asset";
         const string PelvisPath = "Root/Bip001/Bip001_Pelvis";

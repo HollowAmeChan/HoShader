@@ -1,4 +1,4 @@
-Shader "HoShader/ZZZ/URP/Character"
+Shader "Ho/ZZZ/URP/Character"
 {
     Properties
     {
@@ -101,7 +101,7 @@ Shader "HoShader/ZZZ/URP/Character"
         _Emission ("Native Emission", Float) = 0
         _UseMatCapMask ("Native UseMatCapMask", Float) = 0
         _Override ("Native Override", Float) = 0
-        _DecolorizationContrast ("Native Decolorization Contrast", Vector) = (1,1,0,0)
+        [ZzzPackedChannels(Saturation,0,2,Contrast,0,2)] _DecolorizationContrast ("Native Decolorization Contrast", Vector) = (1,1,0,0)
         [HDR] _OverrideColor ("Native Override Color", Color) = (1,1,1,1)
         [HDR] _EmissionColor ("Native EmissionColor", Color) = (0,0,0,1)
         [HDR] _EmissionColor2 ("Native EmissionColor2", Color) = (0,0,0,1)

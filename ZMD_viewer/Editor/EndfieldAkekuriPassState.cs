@@ -11,7 +11,7 @@ namespace HoShader.ZMD.Viewer.Editor
         const string ActorRoot = "Assets/EndfieldLocal/Akekuri/";
         const string SettingsPath = ActorRoot + "OriginalTextures/unity_resource_settings.json";
         const string Build = "20261016_66da2b09";
-        const string CharacterShader = "HoShader/Endfield/URP/Character";
+        const string CharacterShader = "Ho/Endfield/URP/Character";
         const string Cloth02 = "M_actor_karin_cloth_02";
 
         static readonly string[] Names =

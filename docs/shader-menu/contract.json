@@ -1,0 +1,313 @@
+{
+  "schemaVersion": 1,
+  "menuRoot": "Ho/",
+  "scope": "Public ShaderLab and ShaderGraph menu entries; excludes Hidden shaders and vendored references. Previous names are audit data and never create aliases.",
+  "excludedParts": [
+    "LWGUI",
+    "research~",
+    "Archive",
+    "Archive~",
+    "Library",
+    ".git"
+  ],
+  "retiredPaths": [
+    "docs/material-platform/migration/",
+    "Editor/MaterialMigration/",
+    "Tests~/MaterialMigration/"
+  ],
+  "retiredFiles": [
+    "HoPmxSpecializedMigration.cs",
+    "HoPmxEnvironmentCutover.cs",
+    "HoEffectShadowLutMigration.cs",
+    "HoShadowRampRecovery.cs"
+  ],
+  "shaders": [
+    {
+      "name": "Ho/Cloth/URP/Cloth",
+      "previousName": "HoShader/Cloth URP",
+      "declarations": [
+        {
+          "path": "Cloth_URP/Runtime/Shaders/Cloth.shader",
+          "guid": "4acceec14bc941e1b5d1e7b533de44a4"
+        }
+      ]
+    },
+    {
+      "name": "Ho/Effect/BIRP/Layered Toon",
+      "previousName": "HoShader/Effect/BIRP/Layered Toon",
+      "declarations": [
+        {
+          "path": "Effect_BIRP/Runtime/Shaders/EffectToon.shader",
+          "guid": "7d3b8123c35543a4ab942cac4c28b0ff"
+        }
+      ]
+    },
+    {
+      "name": "Ho/Effect/URP/Layered Toon",
+      "previousName": "HoShader/Effect/URP/Layered Toon",
+      "declarations": [
+        {
+          "path": "Effect_URP/Runtime/Shaders/EffectToon.shader",
+          "guid": "aa80d2a8ac61490f89470451905f9a7b"
+        }
+      ]
+    },
+    {
+      "name": "Ho/Endfield/URP/Character",
+      "previousName": "HoShader/Endfield/URP/Character",
+      "declarations": [
+        {
+          "path": "ZMD_URP/Runtime/Shaders/EndfieldCharacter.shader",
+          "guid": "b64cd7dbd0f224c4d95428eb3d3e7139"
+        }
+      ]
+    },
+    {
+      "name": "Ho/Endfield/URP/Effect",
+      "previousName": "HoShader/Endfield/URP/Effect",
+      "declarations": [
+        {
+          "path": "ZMD_URP/Runtime/Shaders/EndfieldEffect.shader",
+          "guid": "bf985ebbdef0ac54cb826500f539e559"
+        }
+      ]
+    },
+    {
+      "name": "Ho/Endfield/URP/GridFar",
+      "previousName": "HoShader/Endfield/URP/GridFar",
+      "declarations": [
+        {
+          "path": "ZMD_URP/Runtime/Shaders/EndfieldGridFar.shader",
+          "guid": "51665972133d4a038ffe22c588cf9aab"
+        }
+      ]
+    },
+    {
+      "name": "Ho/Endfield/URP/MenuFloor",
+      "previousName": "HoShader/Endfield/URP/MenuFloor",
+      "declarations": [
+        {
+          "path": "ZMD_URP/Runtime/Shaders/EndfieldMenuFloor.shader",
+          "guid": "a43b2c9e262940f0b10ede2f1a1f739a"
+        }
+      ]
+    },
+    {
+      "name": "Ho/Endfield/URP/MenuWall",
+      "previousName": "HoShader/Endfield/URP/MenuWall",
+      "declarations": [
+        {
+          "path": "ZMD_URP/Runtime/Shaders/EndfieldMenuWall.shader",
+          "guid": "16f28d8d9d7a4b0fb496c3b304daef7e"
+        }
+      ]
+    },
+    {
+      "name": "Ho/Endfield/URP/Refract",
+      "previousName": "HoShader/Endfield/URP/Refract",
+      "declarations": [
+        {
+          "path": "ZMD_URP/Runtime/Shaders/EndfieldRefract.shader",
+          "guid": "174a2cb63122044419271269f2577798"
+        }
+      ],
+      "fixtureDeclarations": [
+        "Tests~/ZMD_URP/Shaders/RefractProductionStaging/EndfieldRefract.shader"
+      ]
+    },
+    {
+      "name": "Ho/Environment/URP/Lit",
+      "previousName": "HoShader/Environment URP",
+      "declarations": [
+        {
+          "path": "Environment_URP/Runtime/Shaders/Environment.shader",
+          "guid": "5ea23785c5b5b7548993ba4fe47eaaa6"
+        }
+      ]
+    },
+    {
+      "name": "Ho/Environment/URP/Sky/6 Sided",
+      "previousName": "HoShader/Environment 6 Sided Sky",
+      "declarations": [
+        {
+          "path": "Environment_URP/Runtime/Sky/EnvironmentSixSidedSky.shader",
+          "guid": "0aa95d0ce9cd4c018ee6aadee301f2a8"
+        }
+      ]
+    },
+    {
+      "name": "Ho/Environment/URP/Sky/Cubemap",
+      "previousName": "HoShader/Environment Cubemap Sky",
+      "declarations": [
+        {
+          "path": "Environment_URP/Runtime/Sky/EnvironmentCubemapSky.shader",
+          "guid": "949b23253dc088246b2954873ef7e8e2"
+        }
+      ]
+    },
+    {
+      "name": "Ho/Environment/URP/Sky/Gradient",
+      "previousName": "HoShader/Environment Gradient Sky",
+      "declarations": [
+        {
+          "path": "Environment_URP/Runtime/Sky/EnvironmentGradientSky.shader",
+          "guid": "0b44931c5ae7e0043bb9a4e88a0d3751"
+        }
+      ]
+    },
+    {
+      "name": "Ho/Environment/URP/Sky/Sphere",
+      "previousName": "HoShader/Environment Sky Sphere",
+      "declarations": [
+        {
+          "path": "Environment_URP/Runtime/Sky/EnvironmentSkySphere.shader",
+          "guid": "2a36b145d003dba4b8a2001e4bebd255"
+        }
+      ]
+    },
+    {
+      "name": "Ho/Fur/URP/Fuzz",
+      "previousName": "HoShader/Fur/URP/Fuzz",
+      "declarations": [
+        {
+          "path": "Fur_URP/Runtime/Shaders/FuzzUrp.shader",
+          "guid": "0ce65bc2459645dc96841dbe357d8bea"
+        }
+      ]
+    },
+    {
+      "name": "Ho/Gem/BIRP/Crystal Gem Transparent",
+      "previousName": "HoShader/Gem/BIRP/Crystal Gem Transparent",
+      "declarations": [
+        {
+          "path": "Gem_BIRP/Runtime/Shaders/CrystalGemTransparent.shader",
+          "guid": "6f5f6f9a2b554198a9d07d0be8c0bb41"
+        }
+      ]
+    },
+    {
+      "name": "Ho/Hair/URP/Hair",
+      "previousName": "HoShader/Hair URP",
+      "declarations": [
+        {
+          "path": "Hair_URP/Runtime/Shaders/Hair.shader",
+          "guid": "ed7fb4d0beaf435398e43cb86c61cef5"
+        }
+      ]
+    },
+    {
+      "name": "Ho/Research/URP/Fabric Lab",
+      "previousName": "HoShader/Research/Fabric Lab",
+      "declarations": [
+        {
+          "path": "HoZmdTextureResearch/Runtime/Shaders/HoZmdResearchFabric.shader",
+          "guid": "956e500d827743d8bd23ac75ecc9f2d5"
+        }
+      ]
+    },
+    {
+      "name": "Ho/Skin/URP/Commercial",
+      "previousName": "HoShader/Skin/URP/Skin",
+      "declarations": [
+        {
+          "path": "Skin_URP_Commercial/Runtime/Shaders/SkinUrp.shader",
+          "guid": "2b613da7dc7d45f89d21466c67cba886"
+        }
+      ]
+    },
+    {
+      "name": "Ho/Skin/URP/Eye",
+      "previousName": "HoShader/Eye URP",
+      "declarations": [
+        {
+          "path": "Skin_URP/Runtime/Shaders/Eye.shader",
+          "guid": "e6d5f860f7ec4ba6a31136e19565a1a9"
+        }
+      ]
+    },
+    {
+      "name": "Ho/Skin/URP/Stylized",
+      "previousName": "HoShader/Skin URP",
+      "declarations": [
+        {
+          "path": "Skin_URP/Runtime/Shaders/Skin.shader",
+          "guid": "67ea9499da1240338afff47f85a2f854"
+        }
+      ]
+    },
+    {
+      "name": "Ho/WutheringWaves/URP/Character/ForwardRecovered",
+      "previousName": "HoShader/WutheringWaves/URP/Character/ForwardRecovered",
+      "declarations": [
+        {
+          "path": "WUWA_URP/Runtime/Shaders/Character/WuwaCharacterURP.shader",
+          "guid": "37d7f82f5fd44a8e87ad9f02c4e76a22"
+        }
+      ]
+    },
+    {
+      "name": "Ho/WutheringWaves/URP/Diagnostics/SurfaceInputs",
+      "previousName": "HoShader/WutheringWaves/URP/Diagnostics/SurfaceInputs",
+      "declarations": [
+        {
+          "path": "WUWA_URP/Runtime/Shaders/Character/WuwaSurfaceInputs.shader",
+          "guid": "2556f356251e48238d836395c3244c91"
+        }
+      ]
+    },
+    {
+      "name": "Ho/WutheringWaves/URP/Environment/PreviewFloor",
+      "previousName": "HoShader/WutheringWaves/URP/Environment/PreviewFloor",
+      "declarations": [
+        {
+          "path": "WUWA_URP/Runtime/Shaders/Environment/WuwaPreviewFloor.shader",
+          "guid": "6c8fba8f2a4f4f1b9a5c5c4f3b6a7d03"
+        }
+      ]
+    },
+    {
+      "name": "Ho/WutheringWaves/URP/Environment/PreviewMilkyWay",
+      "previousName": "HoShader/WutheringWaves/URP/Environment/PreviewMilkyWay",
+      "declarations": [
+        {
+          "path": "WUWA_URP/Runtime/Shaders/Environment/WuwaPreviewMilkyWay.shader",
+          "guid": "6c8fba8f2a4f4f1b9a5c5c4f3b6a7d02"
+        }
+      ]
+    },
+    {
+      "name": "Ho/WutheringWaves/URP/Environment/PreviewSky",
+      "previousName": "HoShader/WutheringWaves/URP/Environment/PreviewSky",
+      "declarations": [
+        {
+          "path": "WUWA_URP/Runtime/Shaders/Environment/WuwaPreviewSky.shader",
+          "guid": "6c8fba8f2a4f4f1b9a5c5c4f3b6a7d01"
+        }
+      ]
+    },
+    {
+      "name": "Ho/ZZZ/URP/Character",
+      "previousName": "HoShader/ZZZ/URP/Character",
+      "declarations": [
+        {
+          "path": "ZZZ_URP/Runtime/Shaders/Character/ZZZCharacter.shader",
+          "guid": "54e83b8226604f4e9fb95bced3bc89d5"
+        }
+      ]
+    }
+  ],
+  "externalMmdShaders": [
+    {
+      "name": "Ho/MMD/Stage/Sky Sphere",
+      "previousName": "Ho/MMD Stage Sky Sphere",
+      "path": "Runtime/HoMmdSkySphere.shader",
+      "guid": "8f010d0c968d7524e95365998a06165f"
+    },
+    {
+      "name": "Ho/MMD/Stage/Gradient Sky",
+      "previousName": "Ho/MMD Stage Gradient Sky",
+      "path": "Runtime/HoMmdGradientSky.shader",
+      "guid": "64b7d223ae0706843b709155ddf221e7"
+    }
+  ]
+}

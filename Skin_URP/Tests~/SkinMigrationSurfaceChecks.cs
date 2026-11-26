@@ -22,19 +22,19 @@ public static class SkinMigrationSurfaceChecks
         Require(SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null, "GPU host");
         ShaderUtil.allowAsyncCompilation = false;
         CheckMaterialState();
-        using (var fixture = new Fixture("HoShader/Skin URP"))
+        using (var fixture = new Fixture("Ho/Skin/URP/Stylized"))
         {
             CheckCutout(fixture);
             CheckEmissionAndSmoothness(fixture, true);
         }
-        using (var fixture = new Fixture("HoShader/Eye URP"))
+        using (var fixture = new Fixture("Ho/Skin/URP/Eye"))
             CheckEmissionAndSmoothness(fixture, false);
         Debug.Log($"SKIN_MIGRATION_SURFACE_OK {SystemInfo.graphicsDeviceType} checks={checks}");
     }
 
     private static void CheckMaterialState()
     {
-        using var fixture = new Fixture("HoShader/Skin URP");
+        using var fixture = new Fixture("Ho/Skin/URP/Stylized");
         Material m = fixture.Material;
         SkinShaderGUI.SyncMaterial(m);
         Require(m.GetFloat("_AlphaClip") == 0 && !m.IsKeywordEnabled("_ALPHATEST_ON"), "opaque baseline");

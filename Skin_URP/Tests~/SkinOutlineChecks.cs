@@ -23,7 +23,7 @@ public static class SkinOutlineChecks
         if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
             throw new InvalidOperationException("Skin outline checks need an active graphics device.");
 
-        Shader shader = Shader.Find("HoShader/Skin URP");
+        Shader shader = Shader.Find("Ho/Skin/URP/Stylized");
         Require(shader != null && shader.isSupported, "Skin shader is available");
 
         using var fixture = new Fixture(shader);

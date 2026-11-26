@@ -1,4 +1,4 @@
-Shader "HoShader/Cloth URP"
+Shader "Ho/Cloth/URP/Cloth"
 {
     Properties
     {
@@ -8,7 +8,7 @@ Shader "HoShader/Cloth URP"
         [SubEnum(GSurface, Opaque,0,Cutout,1,Transparent,2)] _SurfaceMode ("Surface Mode", Float) = 0
         [Sub(GSurface)] [MainTexture] _BaseMap ("Base Map", 2D) = "white" {}
         [Sub(GSurface)] [MainColor] [HDR] _BaseColor ("Base Color", Color) = (1,1,1,1)
-        [Sub(GSurface)] _ColorAdjustment ("Hue Saturation Value Gamma", Vector) = (0,1,1,1)
+        [PackedVector(GSurface, Hue, Neg1, 1, Saturation, 0, 2, Value, 0, 2, Gamma, 0.01, 3)] _ColorAdjustment ("Hue Saturation Value Gamma", Vector) = (0,1,1,1)
         [ShowIf(_SurfaceMode, Greater, 0.5)] [Sub(GSurface)] _Cutoff ("Alpha Cutoff", Range(0,1)) = 0.5
         [SubEnum(GSurface, Off,0,Replace,1,Multiply,2,Add,3,Subtract,4)] _AlphaMaskMode ("Alpha Mask", Float) = 0
         [ShowIf(_AlphaMaskMode, Greater, 0.5)] [Sub(GSurface)] _AlphaMask ("Alpha Mask (R)", 2D) = "white" {}
@@ -109,13 +109,13 @@ Shader "HoShader/Cloth URP"
         [Sub(GTension)] _HoTesionStretchColor ("Stretch Tint", Color) = (1,1,1,1)
         [Tex(GTension, _HoTesionStretchNormalScale)] [Normal] [NoScaleOffset] _HoTesionStretchNormal ("Stretch Normal", 2D) = "bump" {}
         [Hidden] [Sub(GTension)] _HoTesionStretchNormalScale ("Stretch Normal Strength", Range(0,2)) = 1
-        [Sub(GTension)] _HoTesionStretchRange ("Stretch Response Range", Vector) = (0.02,0.2,0,0)
+        [PackedVector(GTension, Stretch_Start, 0, 1, Stretch_Full, 0, 1)] _HoTesionStretchRange ("Stretch Response Range", Vector) = (0.02,0.2,0,0)
         [Sub(GTension)] _HoTesionStretchStrength ("Stretch Weight", Range(0,1)) = 1
         [Sub(GTension)] _HoTesionCompressionBaseColor ("Compression Base Color", 2D) = "white" {}
         [Sub(GTension)] _HoTesionCompressionColor ("Compression Tint", Color) = (1,1,1,1)
         [Tex(GTension, _HoTesionCompressionNormalScale)] [Normal] [NoScaleOffset] _HoTesionCompressionNormal ("Compression Normal", 2D) = "bump" {}
         [Hidden] [Sub(GTension)] _HoTesionCompressionNormalScale ("Compression Normal Strength", Range(0,2)) = 1
-        [Sub(GTension)] _HoTesionCompressionRange ("Compression Response Range", Vector) = (0.02,0.2,0,0)
+        [PackedVector(GTension, Compression_Start, 0, 1, Compression_Full, 0, 1)] _HoTesionCompressionRange ("Compression Response Range", Vector) = (0.02,0.2,0,0)
         [Sub(GTension)] _HoTesionCompressionStrength ("Compression Weight", Range(0,1)) = 1
         [Main(GOutline, _, off, on)] _OutlineEnabled ("Outline", Float) = 0
         [Sub(GOutline)] _OutlineColor ("Outline Color", Color) = (0.12,0.12,0.15,1)

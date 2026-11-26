@@ -184,7 +184,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                 // Capture comparison uses1.6 only for its render. Persist the
                 // same16:9 interactive preview and the selected Seraph actor.
                 overview.Apply(16f / 9f);
-                var shader = Shader.Find("HoShader/Endfield/URP/Character");
+                var shader = Shader.Find("Ho/Endfield/URP/Character");
                 report.shaderMessages = ShaderUtil.GetShaderMessages(shader).Select(m => m.severity + ": " + m.message).ToArray();
                 if (ShaderUtil.ShaderHasError(shader)) throw new InvalidDataException("Character shader compile errors: " + string.Join("; ", report.shaderMessages));
                 report.actors = viewer.characters.Length; report.motions = definition.motions.Count(m => m.IsPlayable);
@@ -273,7 +273,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                     string name = binding.materials[slot], path = Source + "/Materials/" + name + ".mat";
                     var material = AssetDatabase.LoadAssetAtPath<Material>(path);
                     var dto = source.materials.Single(m => m.name == name);
-                    if (material == null || material.shader == null || material.shader.name != "HoShader/Endfield/URP/Character")
+                    if (material == null || material.shader == null || material.shader.name != "Ho/Endfield/URP/Character")
                         throw new InvalidDataException("Missing formal source material: " + path);
                     materials[slot] = material;
                     if (dto.shader == "HGRP/CharacterNPR_Eye")

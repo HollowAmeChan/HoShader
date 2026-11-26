@@ -40,7 +40,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
             Need(source!=null,"Exact source material missing.");
             var instance=Activator.CreateInstance(importer,BindingFlags.Instance|BindingFlags.NonPublic,null,new object[]{"Ardelia","Ardelia","chr_0025_ardelia",-9154211406247000246L,18,1.7f,"SourceTextures",false,null,null},null);
             var apply=importer.GetMethod("ApplyMaterial",BindingFlags.Instance|BindingFlags.NonPublic);Need(apply!=null,"Real ApplyMaterial method missing.");
-            var target=new Material(Shader.Find("HoShader/Endfield/URP/Character")){hideFlags=HideFlags.HideAndDontSave};
+            var target=new Material(Shader.Find("Ho/Endfield/URP/Character")){hideFlags=HideFlags.HideAndDontSave};
             const string probePath="Assets/Editor/__EndfieldClothVfxColorProbe.shader";Need(!File.Exists(probePath),"Do not overwrite another probe.");
             string production=File.ReadAllText("Packages/com.hoshader.zmd-urp/Runtime/Shaders/EndfieldCharacter.shader");
             int start=production.IndexOf("Properties",StringComparison.Ordinal),brace=production.IndexOf('{',start),depth=1,end=brace+1;

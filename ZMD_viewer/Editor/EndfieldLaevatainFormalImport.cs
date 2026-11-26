@@ -37,7 +37,7 @@ namespace HoShader.ZMD.Viewer.Editor
         const string ProfilePath = "Assets/EndfieldPreview/Viewer/Laevatain.asset";
         const string ControllerPath = Root + "/Laevatain.controller";
         const string ReportPath = "TestResults/LaevatainIntegration/formal-import.json";
-        const string ShaderName = "HoShader/Endfield/URP/Character";
+        const string ShaderName = "Ho/Endfield/URP/Character";
         const string ExactRoot = "chr_0016_laevat_uimodel";
         const long ExactPathId = 2646101520071399814L;
 

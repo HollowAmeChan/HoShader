@@ -20,7 +20,7 @@ namespace HoShader.ZMD.Viewer.Editor
     {
         internal static bool UseForwardDepthTest(Material material)
         {
-            if (material == null || material.shader == null || material.shader.name != "HoShader/Endfield/URP/Character"
+            if (material == null || material.shader == null || material.shader.name != "Ho/Endfield/URP/Character"
                 || material.renderQueue > (int)RenderQueue.GeometryLast || material.GetFloat("_Surface") >= .5f
                 || material.GetFloat("_MaterialType") >= 4.5f || material.GetFloat("_ZWrite") < .5f
                 || material.GetFloat("_ZTest") != (float)CompareFunction.Equal

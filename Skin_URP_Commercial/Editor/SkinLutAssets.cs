@@ -47,7 +47,7 @@ namespace HoShader.SkinURP.Editor
 
         public static SkinShadowCurve MaterialCurve(Material material)
         {
-            if (material == null || material.shader == null || material.shader.name != "HoShader/Skin/URP/Skin") return null;
+            if (material == null || material.shader == null || material.shader.name != "Ho/Skin/URP/Commercial") return null;
             string path = AssetDatabase.GetAssetPath(material);
             if (string.IsNullOrEmpty(path) || !path.EndsWith(".mat", StringComparison.OrdinalIgnoreCase)
                 || !AssetDatabase.IsMainAsset(material)) return null;

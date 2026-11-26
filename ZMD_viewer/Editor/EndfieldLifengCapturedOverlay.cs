@@ -13,7 +13,7 @@ namespace HoShader.ZMD.Viewer.Editor
     public static class EndfieldLifengCapturedOverlay
     {
         const string CharacterId = "chr_0015_lifeng";
-        const string CharacterShader = "HoShader/Endfield/URP/Character";
+        const string CharacterShader = "Ho/Endfield/URP/Character";
         const string RendererPath = "Assets/EndfieldPreview/Viewer/LifengRenderer.asset";
         const string HairLayer = "Endfield Lifeng Late Hair";
         const string Evidence = "Lifeng capture 2 (030421), eye Overlay draws 85-86, HairT forward and outline 88-89, "

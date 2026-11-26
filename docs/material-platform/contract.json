@@ -7,13 +7,13 @@
   "clothPackage": {
     "directory": "Cloth_URP",
     "id": "com.hoshader.cloth-urp",
-    "shader": "HoShader/Cloth URP"
+    "shader": "Ho/Cloth/URP/Cloth"
   },
   "ui": {
     "framework": "LWGUI 1.x HoShader fork",
     "package": "com.jasonma.lwgui",
-    "testedVersion": "1.41.1",
-    "versionRange": "[1.41.1,2.0.0)",
+    "testedVersion": "1.41.2",
+    "versionRange": "[1.41.2,2.0.0)",
     "optional": true,
     "installation": "project-level optional HoShader/LWGUI UPM; local package, release tarball or pinned HoShader Git subpackage",
     "fallback": "Unity native flat DefaultShaderProperty list; no LWGUI reference in active fallback assembly",
@@ -42,6 +42,14 @@
     "passiveDrawMayWriteMaterial": false,
     "textureST": "use native Sub texture control where ST is authored; Tex for NoScaleOffset texture plus companion value",
     "pairedValues": "LWGUI Hidden decorator only; native fallback keeps companion colors and strengths editable",
+    "packedVectors": {
+      "drawer": "PackedVector",
+      "arguments": "group followed by one to four label/min/max triples; Neg1 spells a negative bound because ShaderLab attributes reject unary minus",
+      "range": "sliders show recommended extents; numeric input can exceed them; passive drawing never clamps stored data",
+      "storage": "one original Vector property; edit only the chosen component in each selected material, preserve all sibling and unused components, support Undo",
+      "scope": "independent HSVG, strain response thresholds, layer luminance ramp controls, orbit parameters, UV1 blend weights and manual XY-scale/ZW-offset inputs; preserve real position/direction vectors and native texture ST controls",
+      "fallback": "native Vector control with identical stored values"
+    },
     "groupKeywords": "Main and SubToggle use explicit existing keywords or _; UI-only headers never introduce variants",
     "deferredCustomization": [
       "HEX beside color",

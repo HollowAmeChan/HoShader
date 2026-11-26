@@ -17,7 +17,7 @@ namespace HoShader.ZMD.Viewer.Tests
     /// This importer creates neither hierarchy, animation nor renderer acceptance evidence.</summary>
     public static class EndfieldEndministratorEffectMaterials
     {
-        public const string ShaderName = "HoShader/Endfield/URP/Effect";
+        public const string ShaderName = "Ho/Endfield/URP/Effect";
         public const string SourceShader = "HGRP/Effect/VFXBaseV2";
         public const string SourceBuild = "20261016_66da2b09";
         const string SourceShaderIdentity = "CAB-9fe1ba4f3ce8edb2f54eb3e35709a336:-1430105248647086886";

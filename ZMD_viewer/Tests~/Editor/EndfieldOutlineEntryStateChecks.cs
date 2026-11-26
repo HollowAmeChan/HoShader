@@ -62,7 +62,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                 Directory.CreateDirectory(report.output); ShaderUtil.allowAsyncCompilation = false;
                 var shader = AssetDatabase.LoadAssetAtPath<Shader>(Production);
                 var observer = AssetDatabase.LoadAssetAtPath<Shader>(Observer);
-                Need(shader != null && shader.name == "HoShader/Endfield/URP/Character" && observer != null && observer.name == "Hidden/HoShader/Endfield/OutlineEntryStateProbe", "Load the production Character and stage the observation-only shader first.");
+                Need(shader != null && shader.name == "Ho/Endfield/URP/Character" && observer != null && observer.name == "Hidden/HoShader/Endfield/OutlineEntryStateProbe", "Load the production Character and stage the observation-only shader first.");
                 string repo = Path.GetFullPath(Path.Combine(Application.dataPath, "../../../.."));
                 Need(File.ReadAllBytes(Observer).SequenceEqual(File.ReadAllBytes(Path.Combine(repo, "ZMD_viewer/Tests~/Editor/EndfieldOutlineEntryStateChecks.shader"))), "Staged observer differs from this helper.");
                 report.productionSHA256 = Hash(File.ReadAllBytes(Path.Combine(repo, "ZMD_URP/Runtime/Shaders/EndfieldCharacter.shader"))); report.observerSHA256 = Hash(File.ReadAllBytes(Observer));

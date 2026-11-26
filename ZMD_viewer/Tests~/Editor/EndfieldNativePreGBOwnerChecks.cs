@@ -97,7 +97,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                 }
                 if(integration)
                 {
-                    var character=Shader.Find("HoShader/Endfield/URP/Character");Need(character!=null,"Character shader absent.");actual=new Material(character){hideFlags=HideFlags.HideAndDontSave};
+                    var character=Shader.Find("Ho/Endfield/URP/Character");Need(character!=null,"Character shader absent.");actual=new Material(character){hideFlags=HideFlags.HideAndDontSave};
                     Set("_MaterialType",2);Set("_Surface",0);Set("_Cull",0);Set("_UseBumpMap",0);Set("_UseSpecBumpMap",0);Set("_BackFaceNormalFlip",1);
                     Set("_NativePreGBNormalMode",2);Set("_NativePreGBClipMode",0);Set("_NativePreGBStencilRef",4);Set("_NativePreGBStencilReadMask",255);Set("_NativePreGBStencilWriteMask",255);Set("_NativePreGBStencilComp",(int)CompareFunction.Always);
                     int pass=actual.FindPass("EndfieldNativePreGBNormal");Need(pass>=0,"Actual PreGB pass missing.");ShaderUtil.CompilePass(actual,pass,true);Check(character);

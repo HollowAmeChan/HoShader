@@ -45,6 +45,6 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
   }
   static void Need(bool b,string message){if(!b)throw new InvalidDataException(message);}
   static bool Finite(Color c)=>float.IsFinite(c.r)&&float.IsFinite(c.g)&&float.IsFinite(c.b)&&float.IsFinite(c.a);
-  static void Check(){var shader=Shader.Find("HoShader/Endfield/URP/Character");Need(shader!=null,"Character shader missing.");var e=ShaderUtil.GetShaderMessages(shader).Where(x=>x.severity.ToString()=="Error").ToArray();Need(e.Length==0,string.Join("\n",e.Select(x=>x.message)));}
+  static void Check(){var shader=Shader.Find("Ho/Endfield/URP/Character");Need(shader!=null,"Character shader missing.");var e=ShaderUtil.GetShaderMessages(shader).Where(x=>x.severity.ToString()=="Error").ToArray();Need(e.Length==0,string.Join("\n",e.Select(x=>x.message)));}
  }
 }

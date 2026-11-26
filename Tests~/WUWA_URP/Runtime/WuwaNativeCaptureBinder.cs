@@ -40,7 +40,7 @@ namespace HoShader.WUWA.Viewer
             for (int i = 0; i < materials.Length; i++)
             {
                 var material = materials[i];
-                if (!material || material.shader.name != "HoShader/WutheringWaves/URP/Character/ForwardRecovered") continue;
+                if (!material || material.shader.name != "Ho/WutheringWaves/URP/Character/ForwardRecovered") continue;
                 var source = referencePrimitives[i];
                 var p = primitives[i];
                 Vector3 Rotate(float x, float y, float z) => Native(delta * UnityDirection(new Vector3(x, y, z)));

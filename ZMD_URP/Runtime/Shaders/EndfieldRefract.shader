@@ -1,4 +1,4 @@
-Shader "HoShader/Endfield/URP/Refract"
+Shader "Ho/Endfield/URP/Refract"
 {
     Properties
     {
@@ -9,7 +9,7 @@ Shader "HoShader/Endfield/URP/Refract"
         _Bi_Refract("Signed Refraction", Float) = 0
         _RefractIsNormal("Normal Encoding Mix", Float) = 1
         _RefractDir("Refraction Direction XY", Vector) = (1,1,0,0)
-        _RefractUVSpeed("UV Speed XY / Particle Phase ZW", Vector) = (0,0,0,0)
+        [EndfieldPackedChannels(U_Speed,Neg2,2,V_Speed,Neg2,2,Particle_U,Neg2,2,Particle_V,Neg2,2)] _RefractUVSpeed("UV Speed XY / Particle Phase ZW", Vector) = (0,0,0,0)
         _RefractTexUVRotate("Refraction UV Rotation", Float) = 0
         _DisableParticleInstanceColor("Ignore Source Instance Alpha Subtraction", Float) = 0
         [Header(Dissolve Variant)]
@@ -21,7 +21,7 @@ Shader "HoShader/Endfield/URP/Refract"
         _DissolveAffectBlend("Dissolve Coverage Mix", Float) = 0
         [Header(Blend RGB Variant)]
         _BlendTex("Blend Texture", 2D) = "white" {}
-        _BlendTexUVSpeed("Blend UV Speed XY / Particle Phase ZW", Vector) = (0,0,0,0)
+        [EndfieldPackedChannels(U_Speed,Neg2,2,V_Speed,Neg2,2,Particle_U,Neg2,2,Particle_V,Neg2,2)] _BlendTexUVSpeed("Blend UV Speed XY / Particle Phase ZW", Vector) = (0,0,0,0)
         _BlendTexUVRotate("Blend UV Rotation", Float) = 0
         _BlendTexUseRefract("Blend UV Refraction Mix", Float) = 0
         _UseMainTexAsMask("Main Refraction Mask Mix", Float) = 0

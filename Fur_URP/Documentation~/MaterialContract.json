@@ -1,7 +1,7 @@
 {
   "contractVersion": 1,
   "package": "com.hoshader.fur-urp",
-  "shader": "HoShader/Fur/URP/Fuzz",
+  "shader": "Ho/Fur/URP/Fuzz",
   "ui": {
     "implementation": "upstream-LWGUI-optional",
     "sectionOrder": [
@@ -25,7 +25,7 @@
     },
     "framework": "LWGUI 1.x HoShader fork",
     "optionalPackage": "com.jasonma.lwgui",
-    "testedVersion": "1.41.1",
+    "testedVersion": "1.41.2",
     "layout": "upstream-default",
     "fallback": "native flat properties; material validation remains active",
     "defaultFoldoutState": "closed"

@@ -15,7 +15,7 @@ Without a compatible LWGUI package, the Inspector falls back to Unity native fla
 
 基础产品分为“绒毛 / 通用毛发”，共享简洁材质面板。通用毛发计划输入普通网格与简单贴图，提供 Shell / Fin / 混合三种模式；混合为内部 Shell、边缘 Fin，计划提供默认 Fin 图片。曲线/groom/逐束造型对接单列为资产驱动类型。视差毛发排除。
 
-当前已实现 **绒毛基础原型** `HoShader/Fur/URP/Fuzz`：程序化短毛 Shell、基础贴图与形态/光照控制、共享材质面板，以及对照场景生成菜单。使用见 [绒毛原型](Documentation~/Fuzz_URP.md)。通用毛发 Fin/混合和资产驱动类型仍在规划中。
+当前已实现 **绒毛基础原型** `Ho/Fur/URP/Fuzz`：程序化短毛 Shell、基础贴图与形态/光照控制、共享材质面板，以及对照场景生成菜单。使用见 [绒毛原型](Documentation~/Fuzz_URP.md)。通用毛发 Fin/混合和资产驱动类型仍在规划中。
 
 ## 安装
 

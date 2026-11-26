@@ -690,7 +690,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
             {
                 target.Create();
                 RenderPipeline.SubmitRenderRequest(camera, new UniversalRenderPipeline.SingleCameraRequest { destination = target });
-                CheckShaderErrors(Shader.Find("HoShader/Endfield/URP/Character"));
+                CheckShaderErrors(Shader.Find("Ho/Endfield/URP/Character"));
                 Need(Shader.GetGlobalFloat("_EndfieldFurRoleShadowValid") == 0
                     && Shader.GetGlobalFloat("_EndfieldFurLegacyRoleForDiagnostics") == 0,
                     "Fur role resources leaked beyond the current camera in " + path);

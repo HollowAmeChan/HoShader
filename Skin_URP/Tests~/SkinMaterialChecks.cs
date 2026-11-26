@@ -20,7 +20,7 @@ public static class SkinMaterialChecks
     {
         Shader shader = AssetDatabase.LoadAssetAtPath<Shader>(Package + "Runtime/Shaders/Skin.shader");
         Require(shader != null, "Skin shader must be loaded through its package path");
-        Require(shader.name == "HoShader/Skin URP", "Skin shader has its own menu name");
+        Require(shader.name == "Ho/Skin/URP/Stylized", "Skin shader has its own menu name");
 
         var inspector = new SkinShaderGUI();
         LocalKeyword face = shader.keywordSpace.FindKeyword("_SKIN_FACE_SDF");

@@ -25,7 +25,7 @@ namespace HoShader.ZZZPreview
         private const string ScenePath = AssetRoot + "/Scenes/XiaoZhaoPreview.unity";
         private const string PipelinePath = AssetRoot + "/Settings/ZZZPreviewURP.asset";
         private const string RendererPath = AssetRoot + "/Settings/ZZZPreviewRenderer.asset";
-        private const string ShaderName = "HoShader/ZZZ/URP/Character";
+        private const string ShaderName = "Ho/ZZZ/URP/Character";
         private const string MainClipPrefix = "Avatar_Female_Size00_XiaoZhao_Ani_UI_MainPage_01";
 
         [Serializable] private sealed class InputManifest

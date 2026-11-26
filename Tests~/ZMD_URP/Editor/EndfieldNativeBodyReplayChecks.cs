@@ -337,7 +337,7 @@ namespace HoShader.ZMD.Tests
                 observation.passed&=observation.rawVaryingCalibrationPassed;
                 if(IsDefaultVarying(row.varyings))
                 {
-                    var unmodified=new Material(Shader.Find("HoShader/Endfield/URP/Character"));unmodified.CopyPropertiesFromMaterial(material);
+                    var unmodified=new Material(Shader.Find("Ho/Endfield/URP/Character"));unmodified.CopyPropertiesFromMaterial(material);
                     unmodified.shaderKeywords=material.shaderKeywords;disposable.Add(unmodified);
                     observation.unmodifiedVertexActual=Capture(unmodified,unmodified.FindPass("ForwardLit"),row.name+"-unmodified-vertex",out int finite);
                     observation.unmodifiedVertexChecked=true;observation.unmodifiedVertexDraws=1;observation.nonfiniteComponents+=finite;
@@ -392,7 +392,7 @@ namespace HoShader.ZMD.Tests
 
         static Material Configure(NativeInput input,Row row,Observation observation,NativeReport originalReport)
         {
-            var m=new Material(HasVaryings(row)?controlledVaryingsShader:Shader.Find("HoShader/Endfield/URP/Character"));
+            var m=new Material(HasVaryings(row)?controlledVaryingsShader:Shader.Find("Ho/Endfield/URP/Character"));
             bool hairTShadow=row.hairTResolvedShadow?.calibration!=null&&!string.IsNullOrEmpty(row.hairTResolvedShadow.calibration.inputPath);
             bool hairTSurface=row.materialType==3&&(row.materialScalars??Array.Empty<ScalarBinding>()).Any(x=>x.name=="_Surface"&&x.value>0.5f);
             if(hairTShadow!=hairTSurface)throw new InvalidDataException("HairT surface and explicit resolved-shadow calibration must be declared together.");
@@ -702,7 +702,7 @@ namespace HoShader.ZMD.Tests
 
         static void PrepareNegativeControl()
         {
-            string shaderPath=AssetDatabase.GetAssetPath(Shader.Find("HoShader/Endfield/URP/Character"));
+            string shaderPath=AssetDatabase.GetAssetPath(Shader.Find("Ho/Endfield/URP/Character"));
             var package=UnityEditor.PackageManager.PackageInfo.FindForAssetPath(shaderPath);
             string resolved=package==null?Path.GetFullPath(shaderPath):Path.Combine(package.resolvedPath,shaderPath.Substring(package.assetPath.Length).TrimStart('/','\\'));
             string[] sources=Directory.GetFiles(Path.GetDirectoryName(resolved))
@@ -734,7 +734,7 @@ namespace HoShader.ZMD.Tests
                 File.WriteAllText(changed,text.Replace(original,replacement));
             }
             string shader=Path.Combine(target,shaderFile);text=File.ReadAllText(shader);
-            const string shaderName="Shader \"HoShader/Endfield/URP/Character\"";
+            const string shaderName="Shader \"Ho/Endfield/URP/Character\"";
             if(text.Split(new[]{shaderName},StringSplitOptions.None).Length!=2)throw new InvalidDataException("Production shader name is not unique.");
             File.WriteAllText(shader,text.Replace(shaderName,"Shader \"Hidden/HoShader/Endfield/"+name+"\""));
             if(hasRawVaryings)AddControlledVaryings(target,shader);

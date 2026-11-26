@@ -18,7 +18,7 @@ namespace HoShader.ZMD.Viewer.Tests
     public static class EndfieldEndministratorRefractMaterials
     {
         const string Local = "Assets/EndfieldLocal/Endministrator/Effects";
-        const string ShaderName = "HoShader/Endfield/URP/Refract";
+        const string ShaderName = "Ho/Endfield/URP/Refract";
         const string SourceShader = "HGRP/Effect/VFXRefract";
         const string SourceBuild = "20261016_66da2b09";
         const string ShaderIdentity = "CAB-2e04428f53aa90c5ba670338c86ab22b:7766268189260370413";

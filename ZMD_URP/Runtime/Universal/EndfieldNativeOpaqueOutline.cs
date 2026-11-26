@@ -85,7 +85,7 @@ namespace HoShader.ZMDURP.Universal
                 ||sourceProgram!=Program||string.IsNullOrWhiteSpace(sourceEvidence)
                 ||sourceRenderer.sharedMesh==null||sourceRenderer.sharedMesh.subMeshCount==0
                 ||materialSlot<0||materialSlot>=sourceRenderer.sharedMaterials.Length
-                ||sourceMaterial.shader==null||sourceMaterial.shader.name!="HoShader/Endfield/URP/Character"
+                ||sourceMaterial.shader==null||sourceMaterial.shader.name!="Ho/Endfield/URP/Character"
                 ||(cameraData.camera.cullingMask&(1<<sourceRenderer.gameObject.layer))==0)
             {reason="Require the explicit audited original opaque Hair01 renderer/material/subject/camera caller.";return false;}
             draw=new Draw(this);

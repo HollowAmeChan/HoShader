@@ -80,7 +80,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
             }
             Need(selected.Count > 0, "No source fixtures match the actual Forward mesh frame.");
 
-            Shader shader = Shader.Find("HoShader/Endfield/URP/Character");
+            Shader shader = Shader.Find("Ho/Endfield/URP/Character");
             Need(shader != null && shader.isSupported, "The production Character shader is unavailable.");
             var material = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
             var mesh = CreateMesh();

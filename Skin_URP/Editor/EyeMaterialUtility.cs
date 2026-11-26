@@ -5,7 +5,7 @@ namespace HoShader.SkinStylizedURP.Editor
 {
     public static class EyeMaterialUtility
     {
-        public const string ShaderName = "HoShader/Eye URP";
+        public const string ShaderName = "Ho/Skin/URP/Eye";
 
         public static void SyncMaterial(Material material)
         {

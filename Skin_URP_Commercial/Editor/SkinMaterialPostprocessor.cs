@@ -27,7 +27,7 @@ namespace HoShader.SkinURP.Editor
             foreach (string path in paths)
             {
                 var material = AssetDatabase.LoadAssetAtPath<Material>(path);
-                if (material == null || material.shader == null || material.shader.name != "HoShader/Skin/URP/Skin") continue;
+                if (material == null || material.shader == null || material.shader.name != "Ho/Skin/URP/Commercial") continue;
                 // Imported materials also need encoding/size/keyword migration when the shader
                 // adds hidden state, even when their existing curve resources are already valid.
                 SkinMaterialUtility.ValidateMaterial(material);

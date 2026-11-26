@@ -25,7 +25,7 @@ public static class EyeRenderChecks
         Require(Application.isBatchMode && SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null
             && QualitySettings.activeColorSpace == ColorSpace.Linear, "Use an isolated Linear batch project with a graphics device.");
         var shader = AssetDatabase.LoadAssetAtPath<Shader>(ShaderPath);
-        Require(shader != null && shader.name == "HoShader/Eye URP" && shader.isSupported, "Eye package shader is available.");
+        Require(shader != null && shader.name == "Ho/Skin/URP/Eye" && shader.isSupported, "Eye package shader is available.");
         bool previousAsync = ShaderUtil.allowAsyncCompilation;
         try
         {

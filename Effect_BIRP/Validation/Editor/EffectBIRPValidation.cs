@@ -26,7 +26,7 @@ public static class EffectBIRPValidation
         {
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             ShaderUtil.allowAsyncCompilation = false;
-            shader = Shader.Find("HoShader/Effect/BIRP/Layered Toon");
+            shader = Shader.Find("Ho/Effect/BIRP/Layered Toon");
             Require(shader != null, "Shader imported");
             mat = new Material(shader);
             mat.SetFloat("_Lighting",0);

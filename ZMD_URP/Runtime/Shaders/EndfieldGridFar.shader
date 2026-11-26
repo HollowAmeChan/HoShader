@@ -1,4 +1,4 @@
-Shader "HoShader/Endfield/URP/GridFar"
+Shader "Ho/Endfield/URP/GridFar"
 {
     Properties
     {

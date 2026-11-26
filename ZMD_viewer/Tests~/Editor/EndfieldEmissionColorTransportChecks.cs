@@ -23,7 +23,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
         const string SourceAuditSHA = "68443415ad6a7048570a516d65850d9118c1301228afbacc4766b29eec39f816";
         const string ProbeName = "Hidden/HoShader/Endfield/Tests/EmissionColorTransport";
         const string Property = "_EmissionColor";
-        const string ProductionName = "HoShader/Endfield/URP/Character";
+        const string ProductionName = "Ho/Endfield/URP/Character";
         const string InputPath = "Packages/com.hoshader.zmd-urp/Runtime/Shaders/EndfieldInput.hlsl";
         const BindingFlags InstanceFields = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
         const BindingFlags StaticMethods = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static;

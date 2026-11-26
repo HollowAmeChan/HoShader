@@ -1,4 +1,4 @@
-Shader "HoShader/Skin URP"
+Shader "Ho/Skin/URP/Stylized"
 {
     Properties
     {
@@ -78,13 +78,13 @@ Shader "HoShader/Skin URP"
         [Sub(SkinTension)] _HoTesionStretchColor("Stretch Tint", Color) = (1, 1, 1, 1)
         [Tex(SkinTension, _HoTesionStretchNormalScale)] [Normal] [NoScaleOffset] _HoTesionStretchNormal("Stretch Normal", 2D) = "bump" {}
         [Hidden] _HoTesionStretchNormalScale("Stretch Normal Strength", Range(0, 2)) = 1
-        [Sub(SkinTension)] _HoTesionStretchRange("Stretch Response Range", Vector) = (0.02, 0.2, 0, 0)
+        [PackedVector(SkinTension, Stretch_Start, 0, 1, Stretch_Full, 0, 1)] _HoTesionStretchRange("Stretch Response Range", Vector) = (0.02, 0.2, 0, 0)
         [Sub(SkinTension)] _HoTesionStretchStrength("Stretch Weight", Range(0, 1)) = 1
         [Sub(SkinTension)] _HoTesionCompressionBaseColor("Compression Base Color", 2D) = "white" {}
         [Sub(SkinTension)] _HoTesionCompressionColor("Compression Tint", Color) = (1, 1, 1, 1)
         [Tex(SkinTension, _HoTesionCompressionNormalScale)] [Normal] [NoScaleOffset] _HoTesionCompressionNormal("Compression Normal", 2D) = "bump" {}
         [Hidden] _HoTesionCompressionNormalScale("Compression Normal Strength", Range(0, 2)) = 1
-        [Sub(SkinTension)] _HoTesionCompressionRange("Compression Response Range", Vector) = (0.02, 0.2, 0, 0)
+        [PackedVector(SkinTension, Compression_Start, 0, 1, Compression_Full, 0, 1)] _HoTesionCompressionRange("Compression Response Range", Vector) = (0.02, 0.2, 0, 0)
         [Sub(SkinTension)] _HoTesionCompressionStrength("Compression Weight", Range(0, 1)) = 1
 
         [Main(SkinOutline, _, off, on)] _OutlineEnabled("Outline", Float) = 0

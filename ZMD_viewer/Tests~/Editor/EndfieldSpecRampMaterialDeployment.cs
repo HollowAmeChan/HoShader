@@ -35,7 +35,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                 &&!UnityEngine.Experimental.Rendering.GraphicsFormatUtility.IsSRGBFormat(rs.graphicsFormat),"Loaded RS must retain original RGBA32 Linear256-square/one-mip format.");
             var instance=Activator.CreateInstance(importer,BindingFlags.Instance|BindingFlags.NonPublic,null,new object[]{"Wulfa","Rossi","chr_0028_wulfa",3219298152177537347L,20,1.6f,"SourceTextures",false,null,null},null);
             var apply=importer.GetMethod("ApplyMaterial",BindingFlags.Instance|BindingFlags.NonPublic);Need(apply!=null,"Real ApplyMaterial missing.");
-            var shader=Shader.Find("HoShader/Endfield/URP/Character");Need(shader!=null,"Character shader missing.");
+            var shader=Shader.Find("Ho/Endfield/URP/Character");Need(shader!=null,"Character shader missing.");
             var rows=new JArray();
             for(int index=0;index<4;index++)
             {

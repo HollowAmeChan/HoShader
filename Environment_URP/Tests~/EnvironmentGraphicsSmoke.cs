@@ -15,7 +15,7 @@ public static class EnvironmentGraphicsSmoke
 {
     const int Size = 160;
     const int Center = (Size / 2) * Size + Size / 2;
-    const string ShaderName = "HoShader/Environment URP";
+    const string ShaderName = "Ho/Environment/URP/Lit";
     static readonly Color Blue = new(0, 0, 1, 1);
     static readonly Color Green = new(0, 1, 0, 1);
 

@@ -1,4 +1,4 @@
-Shader "HoShader/Eye URP"
+Shader "Ho/Skin/URP/Eye"
 {
     Properties
     {

@@ -107,7 +107,7 @@ namespace HoShader.ZMDURP.Universal
                         var material = materials[slot];
                         // Limit this adapter to the source transparent cloth. HairT,
                         // overlays and any material already writing depth are excluded.
-                        if (material == null || material.shader == null || material.shader.name != "HoShader/Endfield/URP/Character"
+                        if (material == null || material.shader == null || material.shader.name != "Ho/Endfield/URP/Character"
                             || material.GetFloat("_Surface") < .5f || material.GetFloat("_ZWrite") > .5f
                             || Mathf.Abs(material.GetFloat("_MaterialType") - 1) > .25f
                             || !material.GetShaderPassEnabled("ForwardLit") || !material.GetShaderPassEnabled(passName)) continue;

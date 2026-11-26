@@ -21,7 +21,7 @@ namespace HoShader.ZMD.Viewer.Editor
         public const string OrderedRendererPath = "Assets/EndfieldPreview/Viewer/AkekuriRenderer.asset";
         public const string SourceLogSHA256 = "087046698775880256393f28a66f69881841e9913d9ef2abe948d06449695a18";
         const string DefaultRendererPath = "Assets/EndfieldPreview/PreviewRenderer.asset";
-        const string CharacterShader = "HoShader/Endfield/URP/Character";
+        const string CharacterShader = "Ho/Endfield/URP/Character";
         const string HairLayer = "Endfield Akekuri Late Hair";
         const int HairTSlot = 1;
         const string Evidence = "Akekuri capture2 031607: cards94/95, hair PreDepth96/multiply97, HairT99 PSaffb068246254faa, "

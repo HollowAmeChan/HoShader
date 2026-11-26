@@ -1,4 +1,4 @@
-Shader "HoShader/Gem/BIRP/Crystal Gem Transparent"
+Shader "Ho/Gem/BIRP/Crystal Gem Transparent"
 {
     Properties
     {

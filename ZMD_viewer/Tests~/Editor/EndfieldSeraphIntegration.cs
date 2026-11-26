@@ -113,7 +113,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                         var material = AssetDatabase.LoadAssetAtPath<Material>(path);
                         if (material == null)
                         {
-                            material = new Material(Shader.Find("HoShader/Endfield/URP/Character")) { name = name };
+                            material = new Material(Shader.Find("Ho/Endfield/URP/Character")) { name = name };
                             AssetDatabase.CreateAsset(material, path);
                         }
                         if (!EndfieldOriginalMaterials.Apply(material, name, Output))

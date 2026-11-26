@@ -54,7 +54,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                 var observed=((JArray)audit["rows"]).ToDictionary(x=>x.Value<string>("id"));
                 var profile=AssetDatabase.LoadAssetAtPath<EndfieldIlluminationProfile>("Assets/EndfieldLocal/Ardelia/CapturedIllumination.asset");
                 Need(profile!=null&&profile.characterParams?.Length==17,"Use the existing captured profile for valid native-light inputs.");
-                var shader=Shader.Find("HoShader/Endfield/URP/Character");Need(shader!=null&&shader.isSupported,"Production Character shader missing.");
+                var shader=Shader.Find("Ho/Endfield/URP/Character");Need(shader!=null&&shader.isSupported,"Production Character shader missing.");
                 material=new Material(shader){hideFlags=HideFlags.HideAndDontSave};int pass=material.FindPass("ForwardLit");Need(pass>=0,"Actual Forward pass missing.");
                 mesh=new Mesh{hideFlags=HideFlags.HideAndDontSave,name="Transient source Rim tint Forward triangle"};
                 mesh.vertices=new[]{new Vector3(-1,-1,0),new Vector3(3,-1,0),new Vector3(-1,3,0)};

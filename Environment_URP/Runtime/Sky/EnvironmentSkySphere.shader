@@ -1,4 +1,4 @@
-Shader "HoShader/Environment Sky Sphere"
+Shader "Ho/Environment/URP/Sky/Sphere"
 {
     Properties
     {

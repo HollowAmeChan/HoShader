@@ -24,7 +24,7 @@ public static class ClothOutlineCompatibilityChecks
         var pipeline = UniversalRenderPipelineAsset.Create(data);
         var oldGraphics = GraphicsSettings.defaultRenderPipeline; var oldQuality = QualitySettings.renderPipeline;
         GraphicsSettings.defaultRenderPipeline = pipeline; QualitySettings.renderPipeline = pipeline;
-        var material = new Material(Shader.Find("HoShader/Cloth URP"));
+        var material = new Material(Shader.Find("Ho/Cloth/URP/Cloth"));
         CheckInspectorLabels(material);
         material.SetFloat("_OutlineEnabled",1);
         material.SetFloat("_OutlineWidth", 10); material.SetFloat("_OutlineWidthMode", 1);

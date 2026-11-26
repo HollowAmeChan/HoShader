@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "revision": "2026-11-25",
-  "shader": "HoShader/Endfield/URP/Character",
+  "shader": "Ho/Endfield/URP/Character",
   "sourceBuild": "20261016_66da2b09",
   "families": [
     "Body",
@@ -52,7 +52,7 @@
       "notesZh": "角色色图为 sRGB；当前眼影遮罩为 Linear。颜色空间以精确 sidecar 为准，不按属性名字猜。 艾尔黛拉Cloth02/03源DepthOnlyOutline51/52也用Base alpha×BaseColor.a−Cutoff，按真实_EnableAlphaTest/编译关键词启用，不能误读源同名_AlphaClip=0。 已审Hair01/Fur02的Rim tint使用能量缩放前的RGB（Fur含层色/Dye），不含独立VFX加色或Alpha预乘；保留原MAD操作数，不能从已舍入diffuse反推。",
       "notesEn": "Actor color is sRGB; selected eye-shadow masks are linear. Use the exact source sidecar, not the property name, to select color space. Ardelia Cloth02/03 DepthOnlyOutline51/52 clips Base alpha*BaseColor.a-Cutoff from the actual EnableAlphaTest/native keyword; the dormant source AlphaClip=0 alias does not disable it. Qualified Hair01/Fur02 Rim tint uses pre-energy RGB (including Fur layer/Dye), excluding independent VFX addition and alpha premultiply. Preserve original MAD operands rather than reconstructing from rounded diffuse.",
       "scaleOffset": true,
-      "shader": "HoShader/Endfield/URP/Character"
+      "shader": "Ho/Endfield/URP/Character"
     },
     {
       "id": "T02",
@@ -89,7 +89,7 @@
       "notesZh": "使用 Default 保留对象源格式；通常为 Linear，但艾尔黛拉毛壳t20／不透明底层Forward t16／PreGB t1均为 BC7 sRGB 512²/10 mip，先作源 RGB 解码，A 不变。不可强制全槽 Linear。Unity NormalMap 或双通道重编码会破坏 HN.BA；源 BC5 隐式 A=1。 艾尔黛拉原PreGB40–49将这些法线写入独立R10产品；opaque Hair01描边只重投影读取其RG，不再次采样_BumpMap或旋转normal。",
       "notesEn": "Use Default with each object's source format. Most normals are Linear, but Ardelia shell t20 and opaque base Forward t16 / PreGB t1 are both BC7 sRGB512/10 mips: decode RGB as authored, retain alpha. Never force the whole slot Linear. Unity NormalMap/two-channel re-encoding destroys HN.BA; BC5 has implicit A=1. Ardelia PreGB40-49 writes these normals to its independent R10 product; opaque Hair01 Outline reprojects its RG, without another BumpMap fetch or basis rotation.",
       "scaleOffset": false,
-      "shader": "HoShader/Endfield/URP/Character"
+      "shader": "Ho/Endfield/URP/Character"
     },
     {
       "id": "T03",
@@ -119,7 +119,7 @@
       "notesZh": "",
       "notesEn": "",
       "scaleOffset": false,
-      "shader": "HoShader/Endfield/URP/Character"
+      "shader": "Ho/Endfield/URP/Character"
     },
     {
       "id": "T04",
@@ -158,7 +158,7 @@
       "notesZh": "Hair Forward存在独立view-grade alpha查询；秋栗native523 Outline只在grade U／.5采样一次RD，其view门为解析函数，不能套双采样。 艾尔黛拉opaque Hair01 Outline94同样只采一次，但grade/view使用解码材质法线；秋栗透明Outline使用palette radial，不能混用。",
       "notesEn": "Hair Forward has a separate view-grade alpha query. Akekuri native523 Outline samples RD once at grade U/.5 and uses an analytic view gate. Ardelia opaque Hair01 Outline94 also queries once, using decoded material-normal grade/view; transparent Akekuri uses palette radial. Keep their normal roles separate.",
       "scaleOffset": false,
-      "shader": "HoShader/Endfield/URP/Character"
+      "shader": "Ho/Endfield/URP/Character"
     },
     {
       "id": "T05",
@@ -192,7 +192,7 @@
       "notesZh": "服装原模式0使用NDF与alpha构成的U；原两次DIV保留。模式1向饱和N·V平方切换（连续值不钳制），同次RGB供主光/点光F0；环境另作两次MAD选择基础F0或F0×RS。洛茜Cloth03三捕获mode1且槽开启；艾尔黛拉Cloth05虽存mode1但关键词关闭。原RS权重为1，直接取样本，避免额外lerp舍入。源RS A未参与。该槽合同不等于角色native光照/原帧对齐。",
       "notesEn": "Cloth mode0 uses the NDF/alpha U query with the original two DIVs. Mode1 selects squared saturated N dot V through an unclamped continuous scalar. One RGB sample feeds main/punctual F0; two separate MADs select environment F0. Rossi Cloth03 has active mode1 in three captures; Ardelia Cloth05 stores1 but its RS keyword is disabled. Unit source weight takes the sample directly, avoiding an extra lerp rounding step. Source RS A is unused. This contract does not certify native character lighting or frame parity.",
       "scaleOffset": false,
-      "shader": "HoShader/Endfield/URP/Character"
+      "shader": "Ho/Endfield/URP/Character"
     },
     {
       "id": "T06",
@@ -226,7 +226,7 @@
       "notesZh": "所选皮肤 LUT 是 BC7 sRGB；后处理 log LUT 则是 RGBA16F Linear，不能套用“LUT 一律线性”。",
       "notesEn": "The selected skin LUT is source BC7 sRGB. This is different from the post-process RGBA16F linear log LUT; never apply a universal “LUT is linear” rule.",
       "scaleOffset": false,
-      "shader": "HoShader/Endfield/URP/Character"
+      "shader": "Ho/Endfield/URP/Character"
     },
     {
       "id": "T07",
@@ -257,7 +257,7 @@
       "notesZh": "原生 CMM 唯一主槽。当前源为 BC7 Linear、256×256、9 级 authored mip。",
       "notesEn": "The native CMM slot. Current source: BC7 Linear, 256×256, 9 authored mips.",
       "scaleOffset": false,
-      "shader": "HoShader/Endfield/URP/Character"
+      "shader": "Ho/Endfield/URP/Character"
     },
     {
       "id": "T08",
@@ -288,7 +288,7 @@
       "notesZh": "RGBA 都是数据，不可只保留一个 SDF 通道。",
       "notesEn": "All RGBA are data; do not store only one SDF channel.",
       "scaleOffset": false,
-      "shader": "HoShader/Endfield/URP/Character"
+      "shader": "Ho/Endfield/URP/Character"
     },
     {
       "id": "T09",
@@ -318,7 +318,7 @@
       "notesZh": "完整 RGB 数据，不是单通道唇部遮罩；不要转灰度。",
       "notesEn": "Full RGB data, not a single-channel lip mask; do not convert to grayscale.",
       "scaleOffset": false,
-      "shader": "HoShader/Endfield/URP/Character"
+      "shader": "Ho/Endfield/URP/Character"
     },
     {
       "id": "T10",
@@ -348,7 +348,7 @@
       "notesZh": "所选女管 keyword 启用但 Blend=0，不能因有图就硬设为 1。",
       "notesEn": "Selected Endminf has keyword enabled but Blend=0. Do not force Blend=1 simply because a texture exists.",
       "scaleOffset": false,
-      "shader": "HoShader/Endfield/URP/Character"
+      "shader": "Ho/Endfield/URP/Character"
     },
     {
       "id": "T11",
@@ -377,7 +377,7 @@
       "notesZh": "可选原槽不表示所有关闭的 Stroke 变体已独立验证。",
       "notesEn": "Optional-source status does not claim all disabled Stroke variants are independently verified.",
       "scaleOffset": true,
-      "shader": "HoShader/Endfield/URP/Character"
+      "shader": "Ho/Endfield/URP/Character"
     },
     {
       "id": "T12",
@@ -407,7 +407,7 @@
       "notesZh": "当前女管 scale=(6,1)、offset=(1,0)，不能推广为所有角色的通用 ST。",
       "notesEn": "Selected Endminf scale=(6,1), offset=(1,0); do not generalize that ST to every character.",
       "scaleOffset": true,
-      "shader": "HoShader/Endfield/URP/Character"
+      "shader": "Ho/Endfield/URP/Character"
     },
     {
       "id": "T13",
@@ -439,7 +439,7 @@
       "notesZh": "",
       "notesEn": "",
       "scaleOffset": false,
-      "shader": "HoShader/Endfield/URP/Character"
+      "shader": "Ho/Endfield/URP/Character"
     },
     {
       "id": "T14",
@@ -474,7 +474,7 @@
       "notesZh": "所选 Cloth04 启用发光；Iris 虽保存非零颜色，源 UseEmission=0，不能因有图/颜色就开启。秋栗Cloth01／佩丽卡Cloth02的非白EmissionColor分别经三捕获CB、真实Importer与生产uniform逐位认证，仅这两件精确源身份执行一次作者Color.linear到目标HDR转换并保存重开；黎风白色只作identity控制。贴图sRGB解码与独立颜色uniform转换分别认证，原图payload、采样及slot不变；不等于完整材质或同帧图像通过。",
       "notesEn": "Selected Cloth04 enables emission. Iris source UseEmission=0 despite nonzero stored color; never enable by texture/color presence alone. Nonwhite EmissionColor for Akekuri Cloth01/Pelica Cloth02 is qualified by three captured CBs each, real importer and exact-bit production uniform probes; one author Color.linear conversion into target HDR and saved reopen are scoped to these two source identities. Lifeng white is an identity control. Texture sRGB decoding is independent of color-uniform transport; original payloads, sampling and slots are unchanged. Complete material/frame parity remains open.",
       "scaleOffset": false,
-      "shader": "HoShader/Endfield/URP/Character"
+      "shader": "Ho/Endfield/URP/Character"
     },
     {
       "id": "T15",
@@ -509,7 +509,7 @@
       "notesZh": "秋栗及艾尔黛拉Hair01／Cloth02已核BC7 Linear512²／10mip完整字节。94入场的source91 Face使用T_actor_common_female_face_01_ST（128²／8mip），93 Cloth01使用T_actor_ardelia_cloth_01_ST（512²／10mip），均已核完整payload／GUID／原VS。source52、90、92无Mask采样。共用原VS核覆盖opaque94、扩壳50/51和入场91/93；R调width，G调Z偏移，BaseST及标量逐float32核对。源蒙皮／相机／viewport和完整原帧仍单独验收。",
       "notesEn": "Full BC7 Linear512/10-mip bytes qualify Akekuri and Ardelia Hair01/Cloth02. Entry91 Face uses common female ST128/8; entry93 Cloth01 uses Ardelia Cloth01 ST512/10, with full payload/GUID/original-VS proof. Source52/90/92 do not sample this mask. The shared native VS kernel serves opaque94, hull50/51 and entry91/93; R scales width and G depth offset with exact source BaseST/scalars. Source skin/view/viewport/frame parity remains separate.",
       "scaleOffset": false,
-      "shader": "HoShader/Endfield/URP/Character"
+      "shader": "Ho/Endfield/URP/Character"
     },
     {
       "id": "T23",
@@ -537,7 +537,7 @@
       "notesZh": "赛希 Cloth03 Advance=0，原槽为空。当前预览干燥；雨雪表面生产者未绑定，不按贴图存在强开。",
       "notesEn": "Seraph Cloth03 has Advance=0 and an empty original slot. The preview is dry; rain/snow producers are unbound. Texture presence never enables the branch.",
       "scaleOffset": false,
-      "shader": "HoShader/Endfield/URP/Character"
+      "shader": "Ho/Endfield/URP/Character"
     },
     {
       "id": "T24",
@@ -567,7 +567,7 @@
       "notesZh": "赛希 Hair 开启、阈值 .5，HairT 关键词关闭。旧几何 Receiver 保留其 Clamp 适配；艾尔黛拉独立 native PreGB 使用已核 Repeat，source50扩壳深度与opaque94描边也已接线。艾尔黛拉空槽／white 默认与实际 4² sRGB 描述符及双 hash 佐证为白图候选，无捕获 pixel/SHA；不可强制全槽 Linear。",
       "notesEn": "Seraph Hair enables .5; HairT disables the keyword. The legacy geometric receiver keeps its Clamp adapter; the independent Ardelia native PreGB uses audited Repeat, with source50 hull depth and opaque94 Outline also wired. Ardelia null/white default plus actual4x4 sRGB descriptor and dual hashes corroborate a white candidate, not captured pixels/SHA. Never force the entire slot Linear.",
       "scaleOffset": false,
-      "shader": "HoShader/Endfield/URP/Character"
+      "shader": "Ho/Endfield/URP/Character"
     },
     {
       "id": "T25",
@@ -595,7 +595,7 @@
       "notesZh": "伊冯Cloth03实际t16只读R、mask>.001激活，GBA不消费。512² BC7 Linear／10mip完整源与目标payload逐字节一致；捕获仅descriptor和顶层CRC佐证，没有原GPU完整mip字节。14render及只读重开14render确认真实输入贡献，不代表旧／新NDF最终HDR差、7月生产几何已对齐10月源或完整原帧。",
       "notesEn": "Yvonne Cloth03 t16 reads R and activates at mask>.001; GBA is unused. Complete source/target512-square BC7 Linear10-mip payloads match byte-for-byte; capture evidence is limited to descriptors/top-mip CRC, not complete captured GPU mip bytes.14 loaded and14 read-only reopen renders qualify real input contribution, not old/new-NDF final HDR difference, July-production/October-source geometry alignment or full-frame parity.",
       "scaleOffset": false,
-      "shader": "HoShader/Endfield/URP/Character"
+      "shader": "Ho/Endfield/URP/Character"
     },
     {
       "id": "T26",
@@ -623,7 +623,7 @@
       "notesZh": "艾尔黛拉 Fur02 原 t22=Main，BC7 sRGB512²/1 mip；t23 为 Blend。原时间是 _VFXParams0.w，独立角色 MPB 优先于相机 API，再退到 Unity 预览时间。屏幕/投影 UV 尚需坐标生产者。",
       "notesEn": "Ardelia Fur02 t22 is Main, BC7 sRGB512/1 mip; t23 is Blend. Source time is _VFXParams0.w: actor MPB overrides camera API, then Unity preview time. Screen/projected UV producers remain open.",
       "scaleOffset": true,
-      "shader": "HoShader/Endfield/URP/Character"
+      "shader": "Ho/Endfield/URP/Character"
     },
     {
       "id": "T27",
@@ -651,7 +651,7 @@
       "notesZh": "艾尔黛拉 Fur02 原 t23=Blend，BC7 sRGB1024²/1 mip。R 同时参与扰动与溶解阈值，RGB/A 参与 HDR 混合；可选整体透明度乘子与颜色叠加独立。",
       "notesEn": "Ardelia Fur02 t23 is Blend, BC7 sRGB1024/1 mip. R drives disturbance/dissolve; RGB/A contribute to HDR blending. Optional whole-material opacity is separate from color addition.",
       "scaleOffset": true,
-      "shader": "HoShader/Endfield/URP/Character"
+      "shader": "Ho/Endfield/URP/Character"
     },
     {
       "id": "T28",
@@ -679,7 +679,7 @@
       "notesZh": "秋栗使用 512×512 BC7 Linear，10 级 mip；艾尔黛拉实际源 t16 为同尺寸/级数的 BC7 sRGB，RGB 应先按各自原格式解码，A 不作 sRGB 变换。保留对象 sidecar，不按槽名强制 Linear。后者的完整活跃变体仍单独验收。仅 _CHARACTER_FUR 薄壳采样。",
       "notesEn": "Akekuri uses BC7 Linear 512x512/10 mips; live Ardelia t16 uses BC7 sRGB at the same dimensions. Preserve each object's sidecar and native RGB decode; alpha is not sRGB transformed. Do not force Linear by slot name. The complete active Ardelia variant remains separately qualified. Only _CHARACTER_FUR shells sample this slot.",
       "scaleOffset": false,
-      "shader": "HoShader/Endfield/URP/Character"
+      "shader": "Ho/Endfield/URP/Character"
     },
     {
       "id": "T29",
@@ -707,7 +707,7 @@
       "notesZh": "秋栗 ST 为 (100,100,0,0)。原图128×128/8 mip保留；resident图逐字节复制原BC7 mip2–7为32×32/6 mip，不重压缩。三帧顶层1024字节加实际desc的CRC32C均为e7ee6624，另两张独立BC7正对照也匹配，支撑顶层来源；低mip和更新后GPU字节仍未证明。原bias -1由profile动态发布；源关闭的Color/Dye/Noise/Sharpen不因绑定纹理而开启。",
       "notesEn": "Akekuri ST is (100,100,0,0). Preserve the full128/8-mip source; the resident32/6-mip candidate copies BC7 mips2–7 without recompression. Its top1024 bytes plus actual descriptor produce capture CRC32C e7ee6624 in three frames, with two independent BC7 controls also matching. This corroborates the top mip, not lower mips or updated GPU bytes. Profile bias -1 remains dynamic; source-disabled Color/Dye/Noise/Sharpen stay disabled.",
       "scaleOffset": true,
-      "shader": "HoShader/Endfield/URP/Character"
+      "shader": "Ho/Endfield/URP/Character"
     },
     {
       "id": "T30",
@@ -735,7 +735,7 @@
       "notesZh": "原 _CHARACTER_FUR_DYE 编译门决定是否采样，贴图绑定不自动开启。艾尔黛拉原 T_actor_ardelia_fur_01_D 为 2048² BC7 sRGB、12级完整 mip；秋栗此变体关闭。独立槽与完整角色画面对齐是两项验收。 已审Hair01/Fur02的Rim tint使用能量缩放前的RGB（Fur含层色/Dye），不含独立VFX加色或Alpha预乘；保留原MAD操作数，不能从已舍入diffuse反推。",
       "notesEn": "The original _CHARACTER_FUR_DYE compile-time keyword selects this consumer; texture assignment never enables it. Ardelia's T_actor_ardelia_fur_01_D is BC7 sRGB 2048x2048 with 12 authored mips. Disabled in captured Akekuri. Slot implementation does not prove complete character-image parity. Qualified Hair01/Fur02 Rim tint uses pre-energy RGB (including Fur layer/Dye), excluding independent VFX addition and alpha premultiply. Preserve original MAD operands rather than reconstructing from rounded diffuse.",
       "scaleOffset": true,
-      "shader": "HoShader/Endfield/URP/Character"
+      "shader": "Ho/Endfield/URP/Character"
     },
     {
       "id": "E01",
@@ -745,7 +745,7 @@
       "families": [
         6
       ],
-      "shader": "HoShader/Endfield/URP/Effect",
+      "shader": "Ho/Endfield/URP/Effect",
       "originalProperties": [
         "_MainTex"
       ],
@@ -773,7 +773,7 @@
       "families": [
         6
       ],
-      "shader": "HoShader/Endfield/URP/Effect",
+      "shader": "Ho/Endfield/URP/Effect",
       "originalProperties": [
         "_SampleTex0"
       ],
@@ -801,7 +801,7 @@
       "families": [
         6
       ],
-      "shader": "HoShader/Endfield/URP/Effect",
+      "shader": "Ho/Endfield/URP/Effect",
       "originalProperties": [
         "_SampleTex1"
       ],
@@ -829,7 +829,7 @@
       "families": [
         6
       ],
-      "shader": "HoShader/Endfield/URP/Effect",
+      "shader": "Ho/Endfield/URP/Effect",
       "originalProperties": [
         "_SampleTex2"
       ],
@@ -857,7 +857,7 @@
       "families": [
         6
       ],
-      "shader": "HoShader/Endfield/URP/Effect",
+      "shader": "Ho/Endfield/URP/Effect",
       "originalProperties": [
         "_SampleTex3"
       ],
@@ -885,7 +885,7 @@
       "families": [
         6
       ],
-      "shader": "HoShader/Endfield/URP/Effect",
+      "shader": "Ho/Endfield/URP/Effect",
       "originalProperties": [
         "_OffsetTex"
       ],
@@ -1099,11 +1099,11 @@
   ],
   "shaders": [
     {
-      "name": "HoShader/Endfield/URP/Character",
+      "name": "Ho/Endfield/URP/Character",
       "path": "Runtime/Shaders/EndfieldCharacter.shader"
     },
     {
-      "name": "HoShader/Endfield/URP/Effect",
+      "name": "Ho/Endfield/URP/Effect",
       "path": "Runtime/Shaders/EndfieldEffect.shader"
     }
   ],

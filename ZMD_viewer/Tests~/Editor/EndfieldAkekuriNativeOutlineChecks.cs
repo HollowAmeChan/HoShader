@@ -311,7 +311,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
             try
             {
                 Need(target.Create(),"Cannot allocate original Viewer render target.");camera.targetTexture=target;camera.Render();report.renders++;
-                CheckShader(Shader.Find("HoShader/Endfield/URP/Character"));RenderTexture.active=target;
+                CheckShader(Shader.Find("Ho/Endfield/URP/Character"));RenderTexture.active=target;
                 image.ReadPixels(new Rect(0,0,W,H),0,0);image.Apply();var colors=image.GetPixels();
                 Need(colors.All(c=>float.IsFinite(c.r)&&float.IsFinite(c.g)&&float.IsFinite(c.b)&&float.IsFinite(c.a)),"Nonfinite native scene output.");
                 if(file!=null)

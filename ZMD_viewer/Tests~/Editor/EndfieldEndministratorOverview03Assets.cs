@@ -304,7 +304,7 @@ namespace HoShader.ZMD.Viewer.Tests
             bool normal = false, offset = false;
             foreach (var material in renderer.sharedMaterials)
             {
-                Require(material != null && material.shader != null && (material.shader.name == EndfieldEndministratorEffectMaterials.ShaderName || material.shader.name == "HoShader/Endfield/URP/Refract") && material.HasProperty("_EffectContractValid") && material.GetFloat("_EffectContractValid") == 1,
+                Require(material != null && material.shader != null && (material.shader.name == EndfieldEndministratorEffectMaterials.ShaderName || material.shader.name == "Ho/Endfield/URP/Refract") && material.HasProperty("_EffectContractValid") && material.GetFloat("_EffectContractValid") == 1,
                     "Renderer cannot use an uncertified material input contract.");
                 // Several source billboards have _InParticle=1 with ordinary streams.
                 // Preserve their authored packing; do not invent Custom1 data or

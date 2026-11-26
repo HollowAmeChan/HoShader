@@ -1,4 +1,4 @@
-Shader "HoShader/Hair URP"
+Shader "Ho/Hair/URP/Hair"
 {
     Properties
     {

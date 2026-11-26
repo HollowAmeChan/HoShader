@@ -87,14 +87,14 @@ namespace HoShader.ZMD.Tests
             Texture2D baseTexture = ImportTexture(floor.textures[1].payload, 2048, 2048, 12, false, folder + "/T_D_CharFloor.asset");
             Texture2D wallTexture = ImportTexture(wall.texture, 2048, 2048, 12, true, folder + "/T_D_CharWall.asset");
             string floorMaterialPath = folder + "/M_CharInfoFloor.mat", wallMaterialPath = folder + "/M_charInfo_wall.mat";
-            var floorMaterial = Material(floorMaterialPath, "HoShader/Endfield/URP/MenuFloor");
+            var floorMaterial = Material(floorMaterialPath, "Ho/Endfield/URP/MenuFloor");
             floorMaterial.SetTexture("_BaseTex", baseTexture); floorMaterial.SetTexture("_BlendSDFTex", sdfTexture);
             SetST(floorMaterial, "_BaseTex", Vector(floorMaterialBytes, 6)); SetST(floorMaterial, "_BlendSDFTex", Vector(floorMaterialBytes, 5));
             floorMaterial.SetVector("_TintColor", Vector(floorMaterialBytes, 3)); floorMaterial.SetVector("_BlendTint", Vector(floorMaterialBytes, 4));
             floorMaterial.SetFloat("_TintColorIntensity", Float(floorMaterialBytes, 0, 2)); floorMaterial.SetFloat("_TintColorAlpha", Float(floorMaterialBytes, 1, 1));
             floorMaterial.SetFloat("_SDFSwitchStart", Float(floorMaterialBytes, 2, 0)); floorMaterial.SetFloat("_SDFSwitchEnd", Float(floorMaterialBytes, 2, 1));
             floorMaterial.SetFloat("_EndfieldStageMipBias", Float(floorGlobals, 26, 0)); floorMaterial.renderQueue = 2000;
-            var wallMaterial = Material(wallMaterialPath, "HoShader/Endfield/URP/MenuWall");
+            var wallMaterial = Material(wallMaterialPath, "Ho/Endfield/URP/MenuWall");
             wallMaterial.SetTexture("_MainTex", wallTexture); SetST(wallMaterial, "_MainTex", Vector(wallMaterialBytes, 9));
             wallMaterial.SetVector("_TintColor", Vector(wallMaterialBytes, 4)); wallMaterial.SetFloat("_TintColorIntensity", Float(wallMaterialBytes, 1, 2));
             wallMaterial.SetFloat("_TintColorAlpha", Float(wallMaterialBytes, 1, 3)); wallMaterial.SetFloat("_UseMainTexAsAlpha", Float(wallMaterialBytes, 5, 1));

@@ -34,7 +34,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
             EditorSceneManager.OpenScene(Scene,OpenSceneMode.Single);
             string materialPath=AssetDatabase.GUIDToAssetPath("890313970b6012f4a8d4f17efdf9c121");
             var material=AssetDatabase.LoadAssetAtPath<Material>(materialPath);
-            Need(material!=null&&material.name=="M_actor_ardelia_hair_01"&&material.shader.name=="HoShader/Endfield/URP/Character"
+            Need(material!=null&&material.name=="M_actor_ardelia_hair_01"&&material.shader.name=="Ho/Endfield/URP/Character"
                 &&material.GetFloat("_MaterialType")==3&&material.GetFloat("_Surface")==0&&material.GetFloat("_NativeIllumination")==1,
                 "Require original audited opaque native Hair01 material.");
             Need(material.GetFloat("_NativeHairRimSource")==0,"Source consumer already enabled or changed.");

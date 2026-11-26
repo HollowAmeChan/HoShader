@@ -97,7 +97,7 @@ public static class EffectURPValidation
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             ShaderUtil.allowAsyncCompilation = false;
             ConfigurePipeline();
-            shader = Shader.Find("HoShader/Effect/URP/Layered Toon");
+            shader = Shader.Find("Ho/Effect/URP/Layered Toon");
             Require(shader != null, "Shader imported");
             Require(shader.FindPropertyIndex("_ShadowSoftLightMode")<0,"Soft Light has no obsolete algorithm selector");
             ValidatePackageAssets();
@@ -452,7 +452,7 @@ public static class EffectURPValidation
                 preset.GetTexture("_Layer3Mask") != null, name + " preset resolves its URP shader and sample textures");
         }
 
-        var builtIn = Shader.Find("HoShader/Effect/BIRP/Layered Toon");
+        var builtIn = Shader.Find("Ho/Effect/BIRP/Layered Toon");
         if (builtIn == null) return; // The packages can also be loaded independently.
         ValidateMaterialContract(builtIn,shader);
         var source = AssetDatabase.LoadAssetAtPath<Material>("Packages/com.hoshader.effect-birp/Presets/CosmicCat_OuterOutline.mat");

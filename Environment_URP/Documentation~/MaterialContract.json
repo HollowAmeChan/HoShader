@@ -1,7 +1,7 @@
 {
   "contractVersion": 1,
   "package": "com.hoshader.environment-urp",
-  "shader": "HoShader/Environment URP",
+  "shader": "Ho/Environment/URP/Lit",
   "uiImplementation": "upstream-LWGUI-optional",
   "compatibility": {
     "unity": "6000.3",
@@ -19,7 +19,7 @@
       "guid": "5ea23785c5b5b7548993ba4fe47eaaa6",
       "editor": "Editor/LWGUI/EnvironmentShaderGUI.cs",
       "surfaceTag": "HoEnvironmentSurface=1",
-      "name": "HoShader/Environment URP"
+      "name": "Ho/Environment/URP/Lit"
     },
     {
       "role": "sky",
@@ -29,7 +29,7 @@
       "usage": "render-settings-skybox",
       "editor": "Editor/LWGUI/EnvironmentSkyShaderGUI.cs",
       "legacyShader": {
-        "shader": "Ho/MMD Stage Gradient Sky",
+        "shader": "Ho/MMD/Stage/Gradient Sky",
         "guid": "64b7d223ae0706843b709155ddf221e7",
         "fileId": 4800000
       },
@@ -86,7 +86,7 @@
           "legacyMapping": "_Exposure"
         }
       ],
-      "name": "HoShader/Environment Gradient Sky"
+      "name": "Ho/Environment/URP/Sky/Gradient"
     },
     {
       "role": "sky",
@@ -96,7 +96,7 @@
       "usage": "mesh-backdrop",
       "editor": "Editor/LWGUI/EnvironmentSkyShaderGUI.cs",
       "legacyShader": {
-        "shader": "Ho/MMD Stage Sky Sphere",
+        "shader": "Ho/MMD/Stage/Sky Sphere",
         "guid": "8f010d0c968d7524e95365998a06165f",
         "fileId": 4800000
       },
@@ -226,7 +226,7 @@
           "legacyMapping": "_HdrRotation"
         }
       ],
-      "name": "HoShader/Environment Sky Sphere"
+      "name": "Ho/Environment/URP/Sky/Sphere"
     },
     {
       "role": "sky",
@@ -307,7 +307,7 @@
           }
         }
       ],
-      "name": "HoShader/Environment Cubemap Sky"
+      "name": "Ho/Environment/URP/Sky/Cubemap"
     },
     {
       "role": "sky",
@@ -543,7 +543,7 @@
           }
         }
       ],
-      "name": "HoShader/Environment 6 Sided Sky"
+      "name": "Ho/Environment/URP/Sky/6 Sided"
     }
   ],
   "ui": {
@@ -680,7 +680,7 @@
     },
     "implementation": "upstream-LWGUI-optional",
     "optionalPackage": "com.jasonma.lwgui",
-    "testedVersion": "1.41.1",
+    "testedVersion": "1.41.2",
     "source": "Runtime/Shaders/Environment.shader",
     "layout": "upstream-default",
     "fallback": "native flat properties; material validation remains active",

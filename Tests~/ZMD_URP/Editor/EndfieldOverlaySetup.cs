@@ -35,7 +35,7 @@ namespace HoShader.ZMD.Tests
             var settings=JsonUtility.FromJson<EndfieldOriginalMaterials.ResourceDocument>(File.ReadAllText(Original+"unity_resource_settings.json"));
             if(source?.schema!="endfield-unity-material-inputs-v1" || source.materials==null || settings?.materials==null)
                 throw new InvalidDataException("Original material DTO/settings are missing or invalid.");
-            var shader=Shader.Find("HoShader/Endfield/URP/Character");
+            var shader=Shader.Find("Ho/Endfield/URP/Character");
             if(shader==null)throw new InvalidOperationException("The formal Character shader must import first.");
             var renderers=subject.GetComponentsInChildren<SkinnedMeshRenderer>(true);
             var eye=renderers.Single(r=>r.name=="S_actor_endminf_eyeshadow_01_lod0");

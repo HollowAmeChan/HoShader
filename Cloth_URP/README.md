@@ -1,6 +1,6 @@
 # HoShader Cloth URP
 
-专职角色布料、丝绸和服装配件材质。UPM：`com.hoshader.cloth-urp`；Shader：`HoShader/Cloth URP`。
+专职角色布料、丝绸和服装配件材质。UPM：`com.hoshader.cloth-urp`；Shader：`Ho/Cloth/URP/Cloth`。
 
 材质面板使用未经修改的 LWGUI 1.x（当前固定验证基线为 1.41.0）。通过 Package Manager 的 Git URL 安装 `file:D:/Unity_Fork/HoShader/LWGUI`；工程只需安装一份。未安装或版本不在 `[1.41.0,2.0.0)` 时，回退到 Unity 原生平铺属性，材质状态校验继续工作。有 ST 的贴图保留原生纹理与 ST 控件；无 ST 的贴图可使用 LWGUI 的 Tex 同行附属参数。
 

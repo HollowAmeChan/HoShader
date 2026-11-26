@@ -1,4 +1,4 @@
-Shader "HoShader/Environment Gradient Sky"
+Shader "Ho/Environment/URP/Sky/Gradient"
 {
     Properties
     {

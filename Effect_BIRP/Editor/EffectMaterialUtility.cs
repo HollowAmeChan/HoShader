@@ -16,7 +16,7 @@ namespace HoShader.EffectBIRP.Editor
 
     public static class EffectMaterialUtility
     {
-        public const string ShaderName = "HoShader/Effect/BIRP/Layered Toon";
+        public const string ShaderName = "Ho/Effect/BIRP/Layered Toon";
         public const string BuiltInShaderName = ShaderName;
         public static readonly string[] BlendNames =
         {

@@ -157,7 +157,7 @@ namespace HoShader.ZMD.Tests
                 var quad = new GameObject("Procedural quad"); quad.layer = 30; quad.transform.position = Origin;
                 mesh = Quad(); disposable.Add(mesh); quad.AddComponent<MeshFilter>().sharedMesh = mesh;
                 surface = quad.AddComponent<MeshRenderer>();
-                material = new Material(Shader.Find("HoShader/Endfield/URP/Character")); disposable.Add(material);
+                material = new Material(Shader.Find("Ho/Endfield/URP/Character")); disposable.Add(material);
                 surface.sharedMaterial = material;
                 key = new GameObject("Directional key").AddComponent<Light>(); key.type = LightType.Directional; key.intensity = 1;
                 key.cullingMask = 1 << 30; key.shadows = LightShadows.None; RenderSettings.sun = key;

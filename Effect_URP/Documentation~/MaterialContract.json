@@ -1,7 +1,7 @@
 {
   "contractVersion": 1,
   "package": "com.hoshader.effect-urp",
-  "shader": "HoShader/Effect/URP/Layered Toon",
+  "shader": "Ho/Effect/URP/Layered Toon",
   "ui": {
     "implementation": "upstream-LWGUI-optional",
     "sectionOrder": [
@@ -35,10 +35,796 @@
     },
     "framework": "LWGUI 1.x HoShader fork",
     "optionalPackage": "com.jasonma.lwgui",
-    "testedVersion": "1.41.1",
+    "testedVersion": "1.41.2",
     "layout": "upstream-default",
     "fallback": "native flat properties; material validation remains active",
-    "defaultFoldoutState": "closed"
+    "defaultFoldoutState": "closed",
+    "packedVectors": {
+      "_MainRamp": {
+        "channels": [
+          {
+            "name": "Ramp Min",
+            "slider": [
+              0,
+              1
+            ]
+          },
+          {
+            "name": "Ramp Max",
+            "slider": [
+              0,
+              1
+            ]
+          },
+          {
+            "name": "Invert",
+            "slider": [
+              0,
+              1
+            ]
+          },
+          {
+            "name": "Exponent",
+            "slider": [
+              0.1,
+              4
+            ]
+          }
+        ],
+        "rangeSource": "effect_layers.hlsl normalizes luminance between min/max, blends its inverse and applies a positive exponent; sliders are recommended extents."
+      },
+      "_MainOrbit": {
+        "channels": [
+          {
+            "name": "Orbit Radius U",
+            "slider": [
+              -1,
+              1
+            ]
+          },
+          {
+            "name": "Orbit Radius V",
+            "slider": [
+              -1,
+              1
+            ]
+          },
+          {
+            "name": "Orbit Speed",
+            "unit": "deg/s",
+            "slider": [
+              -360,
+              360
+            ]
+          },
+          {
+            "name": "Orbit Phase",
+            "unit": "deg",
+            "slider": [
+              -180,
+              180
+            ]
+          }
+        ],
+        "rangeSource": "EffectTransformMatCapUV consumes XY UV radii, Z degrees per second and W degrees; numeric inputs remain unbounded."
+      },
+      "_MainMatCapBlendUV1": {
+        "channels": [
+          {
+            "name": "UV1 Weight U",
+            "slider": [
+              0,
+              1
+            ]
+          },
+          {
+            "name": "UV1 Weight V",
+            "slider": [
+              0,
+              1
+            ]
+          }
+        ],
+        "rangeSource": "EffectMatCapCoordinates uses independent UV1 blend weights for U and V."
+      },
+      "_MatCapBlendUV1": {
+        "channels": [
+          {
+            "name": "UV1 Weight U",
+            "slider": [
+              0,
+              1
+            ]
+          },
+          {
+            "name": "UV1 Weight V",
+            "slider": [
+              0,
+              1
+            ]
+          }
+        ],
+        "rangeSource": "EffectMatCapCoordinates uses independent UV1 blend weights for U and V."
+      },
+      "_Layer2Ramp": {
+        "channels": [
+          {
+            "name": "Ramp Min",
+            "slider": [
+              0,
+              1
+            ]
+          },
+          {
+            "name": "Ramp Max",
+            "slider": [
+              0,
+              1
+            ]
+          },
+          {
+            "name": "Invert",
+            "slider": [
+              0,
+              1
+            ]
+          },
+          {
+            "name": "Exponent",
+            "slider": [
+              0.1,
+              4
+            ]
+          }
+        ],
+        "rangeSource": "effect_layers.hlsl normalizes luminance between min/max, blends its inverse and applies a positive exponent; sliders are recommended extents."
+      },
+      "_Layer2Orbit": {
+        "channels": [
+          {
+            "name": "Orbit Radius U",
+            "slider": [
+              -1,
+              1
+            ]
+          },
+          {
+            "name": "Orbit Radius V",
+            "slider": [
+              -1,
+              1
+            ]
+          },
+          {
+            "name": "Orbit Speed",
+            "unit": "deg/s",
+            "slider": [
+              -360,
+              360
+            ]
+          },
+          {
+            "name": "Orbit Phase",
+            "unit": "deg",
+            "slider": [
+              -180,
+              180
+            ]
+          }
+        ],
+        "rangeSource": "EffectTransformMatCapUV consumes XY UV radii, Z degrees per second and W degrees; numeric inputs remain unbounded."
+      },
+      "_Layer2MatCapBlendUV1": {
+        "channels": [
+          {
+            "name": "UV1 Weight U",
+            "slider": [
+              0,
+              1
+            ]
+          },
+          {
+            "name": "UV1 Weight V",
+            "slider": [
+              0,
+              1
+            ]
+          }
+        ],
+        "rangeSource": "EffectMatCapCoordinates uses independent UV1 blend weights for U and V."
+      },
+      "_Layer3Ramp": {
+        "channels": [
+          {
+            "name": "Ramp Min",
+            "slider": [
+              0,
+              1
+            ]
+          },
+          {
+            "name": "Ramp Max",
+            "slider": [
+              0,
+              1
+            ]
+          },
+          {
+            "name": "Invert",
+            "slider": [
+              0,
+              1
+            ]
+          },
+          {
+            "name": "Exponent",
+            "slider": [
+              0.1,
+              4
+            ]
+          }
+        ],
+        "rangeSource": "effect_layers.hlsl normalizes luminance between min/max, blends its inverse and applies a positive exponent; sliders are recommended extents."
+      },
+      "_Layer3Orbit": {
+        "channels": [
+          {
+            "name": "Orbit Radius U",
+            "slider": [
+              -1,
+              1
+            ]
+          },
+          {
+            "name": "Orbit Radius V",
+            "slider": [
+              -1,
+              1
+            ]
+          },
+          {
+            "name": "Orbit Speed",
+            "unit": "deg/s",
+            "slider": [
+              -360,
+              360
+            ]
+          },
+          {
+            "name": "Orbit Phase",
+            "unit": "deg",
+            "slider": [
+              -180,
+              180
+            ]
+          }
+        ],
+        "rangeSource": "EffectTransformMatCapUV consumes XY UV radii, Z degrees per second and W degrees; numeric inputs remain unbounded."
+      },
+      "_Layer3MatCapBlendUV1": {
+        "channels": [
+          {
+            "name": "UV1 Weight U",
+            "slider": [
+              0,
+              1
+            ]
+          },
+          {
+            "name": "UV1 Weight V",
+            "slider": [
+              0,
+              1
+            ]
+          }
+        ],
+        "rangeSource": "EffectMatCapCoordinates uses independent UV1 blend weights for U and V."
+      },
+      "_Layer4Ramp": {
+        "channels": [
+          {
+            "name": "Ramp Min",
+            "slider": [
+              0,
+              1
+            ]
+          },
+          {
+            "name": "Ramp Max",
+            "slider": [
+              0,
+              1
+            ]
+          },
+          {
+            "name": "Invert",
+            "slider": [
+              0,
+              1
+            ]
+          },
+          {
+            "name": "Exponent",
+            "slider": [
+              0.1,
+              4
+            ]
+          }
+        ],
+        "rangeSource": "effect_layers.hlsl normalizes luminance between min/max, blends its inverse and applies a positive exponent; sliders are recommended extents."
+      },
+      "_Layer4Orbit": {
+        "channels": [
+          {
+            "name": "Orbit Radius U",
+            "slider": [
+              -1,
+              1
+            ]
+          },
+          {
+            "name": "Orbit Radius V",
+            "slider": [
+              -1,
+              1
+            ]
+          },
+          {
+            "name": "Orbit Speed",
+            "unit": "deg/s",
+            "slider": [
+              -360,
+              360
+            ]
+          },
+          {
+            "name": "Orbit Phase",
+            "unit": "deg",
+            "slider": [
+              -180,
+              180
+            ]
+          }
+        ],
+        "rangeSource": "EffectTransformMatCapUV consumes XY UV radii, Z degrees per second and W degrees; numeric inputs remain unbounded."
+      },
+      "_Layer4MatCapBlendUV1": {
+        "channels": [
+          {
+            "name": "UV1 Weight U",
+            "slider": [
+              0,
+              1
+            ]
+          },
+          {
+            "name": "UV1 Weight V",
+            "slider": [
+              0,
+              1
+            ]
+          }
+        ],
+        "rangeSource": "EffectMatCapCoordinates uses independent UV1 blend weights for U and V."
+      },
+      "_Layer5Ramp": {
+        "channels": [
+          {
+            "name": "Ramp Min",
+            "slider": [
+              0,
+              1
+            ]
+          },
+          {
+            "name": "Ramp Max",
+            "slider": [
+              0,
+              1
+            ]
+          },
+          {
+            "name": "Invert",
+            "slider": [
+              0,
+              1
+            ]
+          },
+          {
+            "name": "Exponent",
+            "slider": [
+              0.1,
+              4
+            ]
+          }
+        ],
+        "rangeSource": "effect_layers.hlsl normalizes luminance between min/max, blends its inverse and applies a positive exponent; sliders are recommended extents."
+      },
+      "_Layer5Orbit": {
+        "channels": [
+          {
+            "name": "Orbit Radius U",
+            "slider": [
+              -1,
+              1
+            ]
+          },
+          {
+            "name": "Orbit Radius V",
+            "slider": [
+              -1,
+              1
+            ]
+          },
+          {
+            "name": "Orbit Speed",
+            "unit": "deg/s",
+            "slider": [
+              -360,
+              360
+            ]
+          },
+          {
+            "name": "Orbit Phase",
+            "unit": "deg",
+            "slider": [
+              -180,
+              180
+            ]
+          }
+        ],
+        "rangeSource": "EffectTransformMatCapUV consumes XY UV radii, Z degrees per second and W degrees; numeric inputs remain unbounded."
+      },
+      "_Layer5MatCapBlendUV1": {
+        "channels": [
+          {
+            "name": "UV1 Weight U",
+            "slider": [
+              0,
+              1
+            ]
+          },
+          {
+            "name": "UV1 Weight V",
+            "slider": [
+              0,
+              1
+            ]
+          }
+        ],
+        "rangeSource": "EffectMatCapCoordinates uses independent UV1 blend weights for U and V."
+      },
+      "_MainUV": {
+        "channels": [
+          {
+            "name": "Scale U",
+            "slider": [
+              -4,
+              4
+            ]
+          },
+          {
+            "name": "Scale V",
+            "slider": [
+              -4,
+              4
+            ]
+          },
+          {
+            "name": "Offset U",
+            "slider": [
+              -1,
+              1
+            ]
+          },
+          {
+            "name": "Offset V",
+            "slider": [
+              -1,
+              1
+            ]
+          }
+        ],
+        "rangeSource": "EffectTransformUV / EffectTransformMatCapUV use XY scale and ZW offset; negative scales flip UV and numeric input remains unbounded."
+      },
+      "_MainMaskUV": {
+        "channels": [
+          {
+            "name": "Mask Scale U",
+            "slider": [
+              -4,
+              4
+            ]
+          },
+          {
+            "name": "Mask Scale V",
+            "slider": [
+              -4,
+              4
+            ]
+          },
+          {
+            "name": "Mask Offset U",
+            "slider": [
+              -1,
+              1
+            ]
+          },
+          {
+            "name": "Mask Offset V",
+            "slider": [
+              -1,
+              1
+            ]
+          }
+        ],
+        "rangeSource": "EffectTransformUV / EffectTransformMatCapUV use XY scale and ZW offset; negative scales flip UV and numeric input remains unbounded."
+      },
+      "_Layer2UV": {
+        "channels": [
+          {
+            "name": "Scale U",
+            "slider": [
+              -4,
+              4
+            ]
+          },
+          {
+            "name": "Scale V",
+            "slider": [
+              -4,
+              4
+            ]
+          },
+          {
+            "name": "Offset U",
+            "slider": [
+              -1,
+              1
+            ]
+          },
+          {
+            "name": "Offset V",
+            "slider": [
+              -1,
+              1
+            ]
+          }
+        ],
+        "rangeSource": "EffectTransformUV / EffectTransformMatCapUV use XY scale and ZW offset; negative scales flip UV and numeric input remains unbounded."
+      },
+      "_Layer2MaskUV": {
+        "channels": [
+          {
+            "name": "Mask Scale U",
+            "slider": [
+              -4,
+              4
+            ]
+          },
+          {
+            "name": "Mask Scale V",
+            "slider": [
+              -4,
+              4
+            ]
+          },
+          {
+            "name": "Mask Offset U",
+            "slider": [
+              -1,
+              1
+            ]
+          },
+          {
+            "name": "Mask Offset V",
+            "slider": [
+              -1,
+              1
+            ]
+          }
+        ],
+        "rangeSource": "EffectTransformUV / EffectTransformMatCapUV use XY scale and ZW offset; negative scales flip UV and numeric input remains unbounded."
+      },
+      "_Layer3UV": {
+        "channels": [
+          {
+            "name": "Scale U",
+            "slider": [
+              -4,
+              4
+            ]
+          },
+          {
+            "name": "Scale V",
+            "slider": [
+              -4,
+              4
+            ]
+          },
+          {
+            "name": "Offset U",
+            "slider": [
+              -1,
+              1
+            ]
+          },
+          {
+            "name": "Offset V",
+            "slider": [
+              -1,
+              1
+            ]
+          }
+        ],
+        "rangeSource": "EffectTransformUV / EffectTransformMatCapUV use XY scale and ZW offset; negative scales flip UV and numeric input remains unbounded."
+      },
+      "_Layer3MaskUV": {
+        "channels": [
+          {
+            "name": "Mask Scale U",
+            "slider": [
+              -4,
+              4
+            ]
+          },
+          {
+            "name": "Mask Scale V",
+            "slider": [
+              -4,
+              4
+            ]
+          },
+          {
+            "name": "Mask Offset U",
+            "slider": [
+              -1,
+              1
+            ]
+          },
+          {
+            "name": "Mask Offset V",
+            "slider": [
+              -1,
+              1
+            ]
+          }
+        ],
+        "rangeSource": "EffectTransformUV / EffectTransformMatCapUV use XY scale and ZW offset; negative scales flip UV and numeric input remains unbounded."
+      },
+      "_Layer4UV": {
+        "channels": [
+          {
+            "name": "Scale U",
+            "slider": [
+              -4,
+              4
+            ]
+          },
+          {
+            "name": "Scale V",
+            "slider": [
+              -4,
+              4
+            ]
+          },
+          {
+            "name": "Offset U",
+            "slider": [
+              -1,
+              1
+            ]
+          },
+          {
+            "name": "Offset V",
+            "slider": [
+              -1,
+              1
+            ]
+          }
+        ],
+        "rangeSource": "EffectTransformUV / EffectTransformMatCapUV use XY scale and ZW offset; negative scales flip UV and numeric input remains unbounded."
+      },
+      "_Layer4MaskUV": {
+        "channels": [
+          {
+            "name": "Mask Scale U",
+            "slider": [
+              -4,
+              4
+            ]
+          },
+          {
+            "name": "Mask Scale V",
+            "slider": [
+              -4,
+              4
+            ]
+          },
+          {
+            "name": "Mask Offset U",
+            "slider": [
+              -1,
+              1
+            ]
+          },
+          {
+            "name": "Mask Offset V",
+            "slider": [
+              -1,
+              1
+            ]
+          }
+        ],
+        "rangeSource": "EffectTransformUV / EffectTransformMatCapUV use XY scale and ZW offset; negative scales flip UV and numeric input remains unbounded."
+      },
+      "_Layer5UV": {
+        "channels": [
+          {
+            "name": "Scale U",
+            "slider": [
+              -4,
+              4
+            ]
+          },
+          {
+            "name": "Scale V",
+            "slider": [
+              -4,
+              4
+            ]
+          },
+          {
+            "name": "Offset U",
+            "slider": [
+              -1,
+              1
+            ]
+          },
+          {
+            "name": "Offset V",
+            "slider": [
+              -1,
+              1
+            ]
+          }
+        ],
+        "rangeSource": "EffectTransformUV / EffectTransformMatCapUV use XY scale and ZW offset; negative scales flip UV and numeric input remains unbounded."
+      },
+      "_Layer5MaskUV": {
+        "channels": [
+          {
+            "name": "Mask Scale U",
+            "slider": [
+              -4,
+              4
+            ]
+          },
+          {
+            "name": "Mask Scale V",
+            "slider": [
+              -4,
+              4
+            ]
+          },
+          {
+            "name": "Mask Offset U",
+            "slider": [
+              -1,
+              1
+            ]
+          },
+          {
+            "name": "Mask Offset V",
+            "slider": [
+              -1,
+              1
+            ]
+          }
+        ],
+        "rangeSource": "EffectTransformUV / EffectTransformMatCapUV use XY scale and ZW offset; negative scales flip UV and numeric input remains unbounded."
+      }
+    }
   },
   "semantics": {
     "outline": {

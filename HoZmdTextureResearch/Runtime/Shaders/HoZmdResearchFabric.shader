@@ -1,4 +1,4 @@
-Shader "HoShader/Research/Fabric Lab"
+Shader "Ho/Research/URP/Fabric Lab"
 {
     Properties
     {

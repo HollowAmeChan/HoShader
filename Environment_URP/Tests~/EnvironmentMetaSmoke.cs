@@ -19,7 +19,7 @@ public static class EnvironmentMetaSmoke
         var pipeline = UniversalRenderPipelineAsset.Create(renderer);
         GraphicsSettings.defaultRenderPipeline = pipeline;
         QualitySettings.renderPipeline = pipeline;
-        Shader shader = Shader.Find("HoShader/Environment URP");
+        Shader shader = Shader.Find("Ho/Environment/URP/Lit");
         Require(shader != null && shader.isSupported, "Shader is installed.");
 
         var material = new Material(shader);

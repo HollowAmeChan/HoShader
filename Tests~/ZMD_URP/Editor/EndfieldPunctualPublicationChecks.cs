@@ -151,7 +151,7 @@ namespace HoShader.ZMD.Tests
             GameObject owner = null; Material material = null;
             try
             {
-                var shader = Shader.Find("HoShader/Endfield/URP/Character"); Require(shader != null, "Production shader missing.");
+                var shader = Shader.Find("Ho/Endfield/URP/Character"); Require(shader != null, "Production shader missing.");
                 material = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
                 owner = new GameObject("Punctual minimal CPU bit probe") { hideFlags = HideFlags.HideAndDontSave };
                 var renderer = owner.AddComponent<MeshRenderer>(); renderer.sharedMaterials = new[] { material, material };
@@ -407,7 +407,7 @@ namespace HoShader.ZMD.Tests
 
         static void SyntheticChecks()
         {
-            var shader = Shader.Find("HoShader/Endfield/URP/Character"); Require(shader != null, "Production shader missing.");
+            var shader = Shader.Find("Ho/Endfield/URP/Character"); Require(shader != null, "Production shader missing.");
             var material = Keep(new Material(shader));
             var owner = NewObject("Punctual lifecycle fixture");
             var target = NewObject("Punctual three-slot fixture").AddComponent<MeshRenderer>(); target.sharedMaterials = new[] { material, material, material };

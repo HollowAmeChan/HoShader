@@ -38,7 +38,7 @@ public static class EffectURPGeometryDataValidation
             ShaderUtil.allowAsyncCompilation = false;
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
             ConfigurePipeline();
-            var shader = Shader.Find("HoShader/Effect/URP/Layered Toon");
+            var shader = Shader.Find("Ho/Effect/URP/Layered Toon");
             Require(shader != null && shader.keywordSpace.FindKeyword("_HO_GD_OUTLINE").isValid,
                 "Effect URP exposes the local GD outline keyword");
             material = new Material(shader);

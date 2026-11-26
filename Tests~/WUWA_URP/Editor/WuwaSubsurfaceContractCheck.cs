@@ -22,7 +22,7 @@ public static class WuwaSubsurfaceContractCheck
         const string output = "D:/WUWA_unpack/work/viewer-validation/subsurface-contract.json";
         try
         {
-            var shader = Shader.Find("HoShader/WutheringWaves/URP/Character/ForwardRecovered");
+            var shader = Shader.Find("Ho/WutheringWaves/URP/Character/ForwardRecovered");
             if (!shader || ShaderUtil.ShaderHasError(shader)) throw new InvalidOperationException("ForwardRecovered shader has an error.");
             var compute = AssetDatabase.LoadAssetAtPath<ComputeShader>("Assets/WuwaPreview/Editor/Validation/WuwaSubsurfaceContract.compute");
             if (!compute) throw new InvalidOperationException("Subsurface contract compute fixture is missing.");

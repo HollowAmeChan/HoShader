@@ -22,7 +22,7 @@ namespace HoShader.ZMD.Viewer.Editor
         public const string CapturedSourceEvidencePrefix = "Ardelia capture2 025956";
         const string PrefabPath = ActorRoot + "/ArdeliaFormal.prefab";
         const string CubemapPath = "Assets/EndfieldLocal/CharInfoCubemap/T_hdri_reflection_char_01.asset";
-        const string CharacterShader = "HoShader/Endfield/URP/Character";
+        const string CharacterShader = "Ho/Endfield/URP/Character";
         const string Evidence = "Ardelia capture2 025956 Fur draw110 PS6c2a09200fc882b9; own physical CB windows, eight binned native lights and CharInfo reflection.";
         static readonly Matrix4x4 NativeToImported = Matrix4x4.Scale(new Vector3(-1, 1, -1));
         static readonly string[] SurfaceMaterialNames = {

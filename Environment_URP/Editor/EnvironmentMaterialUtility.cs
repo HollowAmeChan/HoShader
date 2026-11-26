@@ -6,7 +6,7 @@ namespace HoShader.EnvironmentURP.Editor
 {
     public static class EnvironmentMaterialUtility
     {
-        public const string ShaderName = "HoShader/Environment URP";
+        public const string ShaderName = "Ho/Environment/URP/Lit";
 
         public static void SyncMaterial(Material material)
         {

@@ -16,7 +16,7 @@ namespace HoShader.ZMDTextureResearch.Editor
     public static class HoZmdSurfacePalette
     {
         const string Stage = "Assets/HoZmdSurfacePaletteStaging";
-        const string ShaderName = "HoShader/Research/Fabric Lab";
+        const string ShaderName = "Ho/Research/URP/Fabric Lab";
         static readonly string[] Types = { "Twill", "Herringbone", "RibKnit", "Satin" };
         static readonly string[] Maps = { "BaseColor", "Normal", "Properties", "Mask", "Direction" };
         static readonly float[] Columns = { -3.15f, -1.05f, 1.05f, 3.15f };

@@ -1,4 +1,4 @@
-Shader "HoShader/Fur/URP/Fuzz"
+Shader "Ho/Fur/URP/Fuzz"
 {
     Properties
     {

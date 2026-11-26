@@ -6,7 +6,7 @@
 
 本机通过 Unity Package Manager 的 **Add package from disk** 选择本目录的 `package.json`；也可用 `Client.Add("file:D:/Unity_Fork/HoShader/LWGUI")`。BREAK_URP 与私有预览工程采用这一本机路径。
 
-发布后从同一 HoShader Release 下载 `com.jasonma.lwgui-日期号.tgz`，通过 **Add package from tarball** 安装。Release 的日期号记录在 `version_info.json`，`package.json.version` 保留兼容的 SemVer。当前为 `1.41.1`；后续自定义按兼容性增加 SemVer，不用日期号替代 API 版本。
+发布后从同一 HoShader Release 下载 `com.jasonma.lwgui-日期号.tgz`，通过 **Add package from tarball** 安装。Release 的日期号记录在 `version_info.json`，`package.json.version` 保留兼容的 SemVer。当前为 `1.41.2`；后续自定义按兼容性增加 SemVer，不用日期号替代 API 版本。
 
 提交并发布本分支后，也可以使用 HoShader Git 子包 URL：
 
@@ -34,3 +34,5 @@ Cloth、Hair、Skin/Eye、Environment/Sky、Effect、Fur 与 Commercial Skin 采
 ShadowRamp 属性：`[ShadowRamp(group, RGB, Centers, LibraryKey)]`；R/RGB/RGBA 控制可见通道，Centers 用于直接 UV 采样，Endpoints 用于 Shader 显式中心 UV 映射。原 PNG Ramp 工作流保留。未带曲线 metadata 的旧 1D 纹理只预览/选择，Clone 后才编辑，不能覆盖原图；新资产保存 RGBAHalf 纹理子资源。自有资产 Save/Discard 保存两份曲线，外部 owner provider 的 Save/Discard 只保证当前 Editor 会话恢复基线，其 Baker 如已自动保存则编辑也已落盘。
 
 导入的响应权重使用 `ShadowRampStorage.CreateWeighted(path, gradient, width)`，公开 `ResponseEncoding` 为 Weights，纹理名固定 `HoShadowResponse.Weights`，始终按 Endpoints 烘焙和编辑四个通道。Clone 继承该语义；普通 Create 为 Color。外部 provider 可选实现 `IShadowRampEncodingSource` 提供语义，以及 `IShadowRampUndoSource` 只重烘撤销后的数据、保留原作者数据的权威状态。选择器只搜索已注册族目录与当前纹理的 Assets 目录；Clone/Create 优先保留当前资源所在目录。
+
+1.41.2 增加 `PackedVector`，为同一 Vector 中含义独立的分量提供具名滑条与数值输入，例如 `[PackedVector(GSurface, Hue, Neg1, 1, Saturation, 0, 2, Value, 0, 2, Gamma, 0.01, 3)]`。参数依次为组名及一至四组标签／建议最小／建议最大；标签下划线显示为空格。ShaderLab 属性不接受负数字面量，因此负边界写成 `Neg1` 或 `Neg0_5`。相同上下界仅显示数值框；标签 `_` 跳过该分量。数值输入允许超过滑条区间，绘制不修改原值；多选编辑只更新各自目标的一个分量，保留其他分量并支持 Undo。原 Vector 属性、默认值、CBUFFER 与资产无需迁移；缺少框架时使用原生 Vector 控件。

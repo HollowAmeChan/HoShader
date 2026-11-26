@@ -16,7 +16,7 @@ from pathlib import Path
 BUILD = "20261016_66da2b09"
 SHADER = "HGRP/Effect/VFXRefract"
 SHADER_ID = "CAB-2e04428f53aa90c5ba670338c86ab22b:7766268189260370413"
-LOCAL_SHADER = "HoShader/Endfield/URP/Refract"
+LOCAL_SHADER = "Ho/Endfield/URP/Refract"
 SCHEMA = "endfield-refract-material-contracts-v1"
 SUPPORTED = {"_USE_DISSOLVE": "dissolve", "_USE_BLEND": "blend-rgb"}
 PROGRAMS = {189: (12, "dissolve"), 288: (99, "dissolve"), 205: (26, "blend-rgb"), 304: (113, "blend-rgb")}

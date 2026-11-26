@@ -109,7 +109,7 @@ namespace HoShader.ZMDURP.Universal.Editor
         {
             var changed = subject.GetComponentsInChildren<Renderer>(true)
                 .SelectMany(r => r.sharedMaterials).Where(m => m != null && m.shader != null
-                    && m.shader.name == "HoShader/Endfield/URP/Character"
+                    && m.shader.name == "Ho/Endfield/URP/Character"
                     && m.HasProperty("_Surface") && m.GetFloat("_Surface") < .5f
                     && !m.GetShaderPassEnabled("DepthOnly")).Distinct().ToArray();
             foreach (var material in changed)

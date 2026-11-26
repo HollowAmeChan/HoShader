@@ -53,7 +53,7 @@ namespace HoShader.ZMDURP.Universal.Editor
             {
                 var candidates = UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None)
                     .Where(r => r.gameObject.scene == camera.gameObject.scene && r.sharedMaterial != null && r.sharedMaterial.shader != null
-                        && r.sharedMaterial.shader.name == "HoShader/Endfield/URP/MenuFloor").ToArray();
+                        && r.sharedMaterial.shader.name == "Ho/Endfield/URP/MenuFloor").ToArray();
                 if (candidates.Length != 1) throw new InvalidOperationException("Select one original MenuFloor through this camera's EndfieldStageShadow.floor.");
                 floor = candidates[0];
             }

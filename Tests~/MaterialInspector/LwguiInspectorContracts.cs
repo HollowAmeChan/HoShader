@@ -91,19 +91,19 @@ public sealed class LwguiInspectorContracts : EditorWindow
 
     private static Case[] Cases() => new[]
     {
-        New("HoShader/Cloth URP", "HoShader.ClothURP.Editor.ClothShaderGUI", "_SurfaceMode", 2, "_SURFACE_TYPE_TRANSPARENT", "_BaseMap", "_BaseColor", "_Metallic", "_Smoothness", "_SurfaceMode"),
-        New("HoShader/Hair URP", "HoShader.HairURP.Editor.HairShaderGUI", "_SurfaceMode", 2, "_SURFACE_TYPE_TRANSPARENT", "_BaseMap", "_BaseColor", "_SurfaceMode"),
-        New("HoShader/Skin URP", "HoShader.SkinStylizedURP.Editor.SkinShaderGUI", "_AlphaClip", 1, "_ALPHATEST_ON", "_BaseMap", "_BaseColor", "_AlphaClip"),
-        New("HoShader/Eye URP", "HoShader.SkinStylizedURP.Editor.EyeShaderGUI", "_SurfaceMode", 2, "_SURFACE_TYPE_TRANSPARENT", "_BaseMap", "_BaseColor", "_SurfaceMode"),
-        New("HoShader/Environment URP", "HoShader.EnvironmentURP.Editor.EnvironmentShaderGUI", "_Surface", 1, "_SURFACE_TYPE_TRANSPARENT", "_BaseMap", "_BaseColor", "_Surface", "_Blend", "_QueueControl"),
-        New("HoShader/Effect/URP/Layered Toon", "HoShader.EffectURP.Editor.EffectShaderGUI", "_Layer2Enabled", 1, "_EFFECT_LAYER2", "_MainTex", "_Color", "_RenderMode", "_ShadowResponseLUT"),
-        New("HoShader/Fur/URP/Fuzz", "HoShader.FurURP.Editor.FurUrpShaderGUI", "_EnableFuzz", 0, "_FUZZ_SHELLS_OFF", "_BaseMap", "_BaseColor", "_EnableFuzz"),
-        New("HoShader/Skin/URP/Skin", "HoShader.SkinURP.Editor.SkinUrpShaderGUI", "_AlphaClip", 1, "_ALPHATEST_ON", "_BaseMap", "_BaseColor", "_AlphaClip"),
-        New("HoShader/Environment Sky Sphere", "HoShader.EnvironmentURP.Editor.EnvironmentSkyShaderGUI", "_HdrExposure", 2, null, "_HdrTex", "_HdrExposure", "_Top", "_UseHdr"),
-        New("HoShader/Environment Gradient Sky", "HoShader.EnvironmentURP.Editor.EnvironmentSkyShaderGUI", "_Exposure", 2, null, "_Top", "_Bottom", "_Exposure"),
-        New("HoShader/Environment Cubemap Sky", "HoShader.EnvironmentURP.Editor.EnvironmentSkyShaderGUI", "_Exposure", 2, null, "_Tex", "_Tint", "_Exposure"),
-        New("HoShader/Environment 6 Sided Sky", "HoShader.EnvironmentURP.Editor.EnvironmentSkyShaderGUI", "_Exposure", 2, null, "_FrontTex", "_BackTex", "_Tint", "_Exposure"),
-        New("HoShader/Effect/BIRP/Layered Toon", "HoShader.EffectBIRP.Editor.EffectShaderGUI", "_Layer2Enabled", 1, "_EFFECT_LAYER2", "_MainTex", "_Color", "_RenderMode", "_ShadowResponseLUT")
+        New("Ho/Cloth/URP/Cloth", "HoShader.ClothURP.Editor.ClothShaderGUI", "_SurfaceMode", 2, "_SURFACE_TYPE_TRANSPARENT", "_BaseMap", "_BaseColor", "_Metallic", "_Smoothness", "_SurfaceMode"),
+        New("Ho/Hair/URP/Hair", "HoShader.HairURP.Editor.HairShaderGUI", "_SurfaceMode", 2, "_SURFACE_TYPE_TRANSPARENT", "_BaseMap", "_BaseColor", "_SurfaceMode"),
+        New("Ho/Skin/URP/Stylized", "HoShader.SkinStylizedURP.Editor.SkinShaderGUI", "_AlphaClip", 1, "_ALPHATEST_ON", "_BaseMap", "_BaseColor", "_AlphaClip"),
+        New("Ho/Skin/URP/Eye", "HoShader.SkinStylizedURP.Editor.EyeShaderGUI", "_SurfaceMode", 2, "_SURFACE_TYPE_TRANSPARENT", "_BaseMap", "_BaseColor", "_SurfaceMode"),
+        New("Ho/Environment/URP/Lit", "HoShader.EnvironmentURP.Editor.EnvironmentShaderGUI", "_Surface", 1, "_SURFACE_TYPE_TRANSPARENT", "_BaseMap", "_BaseColor", "_Surface", "_Blend", "_QueueControl"),
+        New("Ho/Effect/URP/Layered Toon", "HoShader.EffectURP.Editor.EffectShaderGUI", "_Layer2Enabled", 1, "_EFFECT_LAYER2", "_MainTex", "_Color", "_RenderMode", "_ShadowResponseLUT"),
+        New("Ho/Fur/URP/Fuzz", "HoShader.FurURP.Editor.FurUrpShaderGUI", "_EnableFuzz", 0, "_FUZZ_SHELLS_OFF", "_BaseMap", "_BaseColor", "_EnableFuzz"),
+        New("Ho/Skin/URP/Commercial", "HoShader.SkinURP.Editor.SkinUrpShaderGUI", "_AlphaClip", 1, "_ALPHATEST_ON", "_BaseMap", "_BaseColor", "_AlphaClip"),
+        New("Ho/Environment/URP/Sky/Sphere", "HoShader.EnvironmentURP.Editor.EnvironmentSkyShaderGUI", "_HdrExposure", 2, null, "_HdrTex", "_HdrExposure", "_Top", "_UseHdr"),
+        New("Ho/Environment/URP/Sky/Gradient", "HoShader.EnvironmentURP.Editor.EnvironmentSkyShaderGUI", "_Exposure", 2, null, "_Top", "_Bottom", "_Exposure"),
+        New("Ho/Environment/URP/Sky/Cubemap", "HoShader.EnvironmentURP.Editor.EnvironmentSkyShaderGUI", "_Exposure", 2, null, "_Tex", "_Tint", "_Exposure"),
+        New("Ho/Environment/URP/Sky/6 Sided", "HoShader.EnvironmentURP.Editor.EnvironmentSkyShaderGUI", "_Exposure", 2, null, "_FrontTex", "_BackTex", "_Tint", "_Exposure"),
+        New("Ho/Effect/BIRP/Layered Toon", "HoShader.EffectBIRP.Editor.EffectShaderGUI", "_Layer2Enabled", 1, "_EFFECT_LAYER2", "_MainTex", "_Color", "_RenderMode", "_ShadowResponseLUT")
     };
 
     private static Case New(string shader, string gui, string edited, float value, string keyword, params string[] required) =>
@@ -300,19 +300,19 @@ public sealed class LwguiInspectorContracts : EditorWindow
     private static bool Contains(object values, string name) => ((IEnumerable)values).Cast<object>().Any(value => (string)value == name);
     private static string ShaderPath(string shader) => shader switch
     {
-        "HoShader/Cloth URP" => "Packages/com.hoshader.cloth-urp/Runtime/Shaders/Cloth.shader",
-        "HoShader/Hair URP" => "Packages/com.hoshader.hair-urp/Runtime/Shaders/Hair.shader",
-        "HoShader/Skin URP" => "Packages/com.hoshader.skin-urp-stylized/Runtime/Shaders/Skin.shader",
-        "HoShader/Eye URP" => "Packages/com.hoshader.skin-urp-stylized/Runtime/Shaders/Eye.shader",
-        "HoShader/Environment URP" => "Packages/com.hoshader.environment-urp/Runtime/Shaders/Environment.shader",
-        "HoShader/Effect/URP/Layered Toon" => "Packages/com.hoshader.effect-urp/Runtime/Shaders/EffectToon.shader",
-        "HoShader/Fur/URP/Fuzz" => "Packages/com.hoshader.fur-urp/Runtime/Shaders/FuzzUrp.shader",
-        "HoShader/Skin/URP/Skin" => "Packages/com.hoshader.skin-urp/Runtime/Shaders/SkinUrp.shader",
-        "HoShader/Environment Sky Sphere" => "Packages/com.hoshader.environment-urp/Runtime/Sky/EnvironmentSkySphere.shader",
-        "HoShader/Environment Gradient Sky" => "Packages/com.hoshader.environment-urp/Runtime/Sky/EnvironmentGradientSky.shader",
-        "HoShader/Environment Cubemap Sky" => "Packages/com.hoshader.environment-urp/Runtime/Sky/EnvironmentCubemapSky.shader",
-        "HoShader/Environment 6 Sided Sky" => "Packages/com.hoshader.environment-urp/Runtime/Sky/EnvironmentSixSidedSky.shader",
-        "HoShader/Effect/BIRP/Layered Toon" => "Packages/com.hoshader.effect-birp/Runtime/Shaders/EffectToon.shader",
+        "Ho/Cloth/URP/Cloth" => "Packages/com.hoshader.cloth-urp/Runtime/Shaders/Cloth.shader",
+        "Ho/Hair/URP/Hair" => "Packages/com.hoshader.hair-urp/Runtime/Shaders/Hair.shader",
+        "Ho/Skin/URP/Stylized" => "Packages/com.hoshader.skin-urp-stylized/Runtime/Shaders/Skin.shader",
+        "Ho/Skin/URP/Eye" => "Packages/com.hoshader.skin-urp-stylized/Runtime/Shaders/Eye.shader",
+        "Ho/Environment/URP/Lit" => "Packages/com.hoshader.environment-urp/Runtime/Shaders/Environment.shader",
+        "Ho/Effect/URP/Layered Toon" => "Packages/com.hoshader.effect-urp/Runtime/Shaders/EffectToon.shader",
+        "Ho/Fur/URP/Fuzz" => "Packages/com.hoshader.fur-urp/Runtime/Shaders/FuzzUrp.shader",
+        "Ho/Skin/URP/Commercial" => "Packages/com.hoshader.skin-urp/Runtime/Shaders/SkinUrp.shader",
+        "Ho/Environment/URP/Sky/Sphere" => "Packages/com.hoshader.environment-urp/Runtime/Sky/EnvironmentSkySphere.shader",
+        "Ho/Environment/URP/Sky/Gradient" => "Packages/com.hoshader.environment-urp/Runtime/Sky/EnvironmentGradientSky.shader",
+        "Ho/Environment/URP/Sky/Cubemap" => "Packages/com.hoshader.environment-urp/Runtime/Sky/EnvironmentCubemapSky.shader",
+        "Ho/Environment/URP/Sky/6 Sided" => "Packages/com.hoshader.environment-urp/Runtime/Sky/EnvironmentSixSidedSky.shader",
+        "Ho/Effect/BIRP/Layered Toon" => "Packages/com.hoshader.effect-birp/Runtime/Shaders/EffectToon.shader",
         _ => throw new ArgumentException("Unknown shader fixture " + shader)
     };
     private static bool IsLwgui(Type type) { for (; type != null; type = type.BaseType) if (type.FullName == "LWGUI.LWGUI") return true; return false; }

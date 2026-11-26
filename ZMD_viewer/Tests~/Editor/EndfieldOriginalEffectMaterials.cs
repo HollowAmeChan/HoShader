@@ -15,7 +15,7 @@ namespace HoShader.ZMD.Viewer.Tests
     /// Native input coverage is separate from rendering/particle acceptance.</summary>
     public static class EndfieldOriginalEffectMaterials
     {
-        public const string ShaderName = "HoShader/Endfield/URP/Effect";
+        public const string ShaderName = "Ho/Endfield/URP/Effect";
         [Serializable] sealed class Proof { public string path, sha256; }
         [Serializable] sealed class Stage { public string runtimeHash, sha256, path; }
         [Serializable] sealed class Pair { public Stage pixel, vertex; }

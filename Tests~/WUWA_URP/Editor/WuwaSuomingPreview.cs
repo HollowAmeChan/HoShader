@@ -210,7 +210,7 @@ public static class WuwaSuomingPreview
         audit.blinkAtFrame72 = smr.GetBlendShapeWeight(smr.sharedMesh.GetBlendShapeIndex("E_Close")); audit.normalizedTime = animator.GetCurrentAnimatorStateInfo(0).normalizedTime;
         audit.rootEuler = actor.transform.eulerAngles.ToString("R");
         var region = (TextureImporter)AssetImporter.GetAtPath(Root + "/External/Textures/T_R2T1SuomingMd10011Up_RGID.png"); audit.regionFilter = region.filterMode.ToString(); audit.regionWrap = region.wrapModeU.ToString();
-        audit.shaderHasError = ShaderUtil.ShaderHasError(Shader.Find("HoShader/WutheringWaves/URP/Diagnostics/SurfaceInputs"));
+        audit.shaderHasError = ShaderUtil.ShaderHasError(Shader.Find("Ho/WutheringWaves/URP/Diagnostics/SurfaceInputs"));
         audit.passed = audit.controllerAssigned && audit.defaultStateIsStand1 && Mathf.Abs(audit.blinkAtFrame72-100)<.01f && actor.transform.eulerAngles.sqrMagnitude<1e-8f && !audit.shaderHasError && region.filterMode == FilterMode.Point;
         File.WriteAllText(ReportRoot + "/saved-animator-validation.json", JsonUtility.ToJson(audit, true));
         Debug.Log("WUWA saved animator verification: " + audit.passed + ", blink=" + audit.blinkAtFrame72);
@@ -309,7 +309,7 @@ public static class WuwaSuomingPreview
         if (renderers.Length != 1) throw new InvalidOperationException("Expected one complete skinned renderer, found " + renderers.Length);
         var smr = renderers[0]; var fbxSplitCount = smr.sharedMesh.vertexCount;
         var mesh = CanonicalMesh(smr, out var canonicalBones); smr.sharedMesh = mesh; smr.bones = canonicalBones; smr.localBounds = mesh.bounds;
-        var shader = Shader.Find("HoShader/WutheringWaves/URP/Diagnostics/SurfaceInputs");
+        var shader = Shader.Find("Ho/WutheringWaves/URP/Diagnostics/SurfaceInputs");
         if (!shader || ShaderUtil.ShaderHasError(shader)) throw new InvalidOperationException("Input diagnostic shader is missing or has errors.");
         var materials = new List<Material>();
         foreach (var part in Parts)

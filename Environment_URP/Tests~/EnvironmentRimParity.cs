@@ -40,7 +40,7 @@ public static class EnvironmentRimParity
         light.transform.rotation = Quaternion.LookRotation(Vector3.back);
         RenderSettings.sun = light;
 
-        Shader shader = Shader.Find("HoShader/Environment URP");
+        Shader shader = Shader.Find("Ho/Environment/URP/Lit");
         if (shader == null || !shader.isSupported)
             throw new InvalidOperationException("Environment shader unavailable.");
         var material = new Material(shader);

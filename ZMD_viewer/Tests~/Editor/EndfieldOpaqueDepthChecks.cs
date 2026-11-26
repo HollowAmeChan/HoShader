@@ -16,7 +16,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
     {
         const string ScenePath = "Assets/EndfieldPreview/EndministratorPreview.unity";
         const string Output = "TestResults/ViewerRenderRegressions";
-        const string CharacterShader = "HoShader/Endfield/URP/Character";
+        const string CharacterShader = "Ho/Endfield/URP/Character";
         const string DepthTest = "_ZTest";
         const int Width = 960;
         const int Height = 540;

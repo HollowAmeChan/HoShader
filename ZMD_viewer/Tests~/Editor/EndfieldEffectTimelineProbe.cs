@@ -54,7 +54,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                 animator.Rebind(); animator.Update(0);
                 container = NewObject("Explicit stationary effect owner");
                 root = NewObject("Isolated source effect"); root.transform.SetParent(container.transform, false);
-                var shader = Shader.Find("HoShader/Endfield/URP/Effect");
+                var shader = Shader.Find("Ho/Endfield/URP/Effect");
                 Require(shader != null, "The formal Effect shader is required for the _EffectTime contract.");
                 material = new Material(shader);
                 emitter = Particle("Emitter", root.transform, material, 12345);

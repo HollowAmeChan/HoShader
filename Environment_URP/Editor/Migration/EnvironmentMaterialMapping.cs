@@ -49,10 +49,10 @@ namespace HoShader.EnvironmentURP.Editor
             ["Outline"] = new("Hidden/lilToonOutline", "efa77a80ca0344749b4f19fdd5891cbe", outline: true),
             ["CutoutOutline"] = new("Hidden/lilToonCutoutOutline", "3b4aa19949601f046a20ca8bdaee929f", cutout: true, outline: true),
             ["TransparentOutline"] = new("Hidden/lilToonTransparentOutline", "3c79b10c7e0b2784aaa4c2f8dd17d55e", transparent: true, outline: true),
-            ["GradientSky"] = new("Ho/MMD Stage Gradient Sky", "64b7d223ae0706843b709155ddf221e7", skyDestination: "HoShader/Environment Gradient Sky"),
-            ["SkySphere"] = new("Ho/MMD Stage Sky Sphere", "8f010d0c968d7524e95365998a06165f", skyDestination: "HoShader/Environment Sky Sphere"),
-            ["CubemapSky"] = new("Skybox/Cubemap", BuiltInGuid, skyDestination: "HoShader/Environment Cubemap Sky", builtInFileId: 103),
-            ["SixSidedSky"] = new("Skybox/6 Sided", BuiltInGuid, skyDestination: "HoShader/Environment 6 Sided Sky", builtInFileId: 104),
+            ["GradientSky"] = new("Ho/MMD/Stage/Gradient Sky", "64b7d223ae0706843b709155ddf221e7", skyDestination: "Ho/Environment/URP/Sky/Gradient"),
+            ["SkySphere"] = new("Ho/MMD/Stage/Sky Sphere", "8f010d0c968d7524e95365998a06165f", skyDestination: "Ho/Environment/URP/Sky/Sphere"),
+            ["CubemapSky"] = new("Skybox/Cubemap", BuiltInGuid, skyDestination: "Ho/Environment/URP/Sky/Cubemap", builtInFileId: 103),
+            ["SixSidedSky"] = new("Skybox/6 Sided", BuiltInGuid, skyDestination: "Ho/Environment/URP/Sky/6 Sided", builtInFileId: 104),
         };
 
         private sealed class LegacyValues

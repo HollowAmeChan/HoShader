@@ -1,7 +1,7 @@
 {
   "version": 1,
   "package": "com.hoshader.cloth-urp",
-  "shader": "HoShader/Cloth URP",
+  "shader": "Ho/Cloth/URP/Cloth",
   "uiImplementation": "upstream-LWGUI-optional",
   "familyRouting": {
     "hair": "com.hoshader.hair-urp",
@@ -1439,7 +1439,7 @@
   "ui": {
     "framework": "LWGUI 1.x HoShader fork",
     "optionalPackage": "com.jasonma.lwgui",
-    "supportedVersion": "[1.41.1,2.0.0)",
+    "supportedVersion": "[1.41.2,2.0.0)",
     "sectionOrder": [
       "surface",
       "surfaceInputs",
@@ -1488,8 +1488,81 @@
       ]
     },
     "implementation": "upstream-LWGUI-optional",
-    "testedVersion": "1.41.1",
+    "testedVersion": "1.41.2",
     "layout": "upstream-default",
-    "defaultFoldoutState": "closed"
+    "defaultFoldoutState": "closed",
+    "packedVectors": {
+      "_ColorAdjustment": {
+        "channels": [
+          {
+            "name": "Hue",
+            "slider": [
+              -1,
+              1
+            ]
+          },
+          {
+            "name": "Saturation",
+            "slider": [
+              0,
+              2
+            ]
+          },
+          {
+            "name": "Value",
+            "slider": [
+              0,
+              2
+            ]
+          },
+          {
+            "name": "Gamma",
+            "slider": [
+              0.01,
+              3
+            ]
+          }
+        ],
+        "rangeSource": "ClothSurface.hlsl wraps hue, scales saturation/value and uses reciprocal gamma; slider extents are editing recommendations."
+      },
+      "_HoTesionStretchRange": {
+        "channels": [
+          {
+            "name": "Stretch Start",
+            "slider": [
+              0,
+              1
+            ]
+          },
+          {
+            "name": "Stretch Full",
+            "slider": [
+              0,
+              1
+            ]
+          }
+        ],
+        "rangeSource": "ClothTensionResponse uses nonnegative strain thresholds and an ordered effective end; numeric input has no maximum."
+      },
+      "_HoTesionCompressionRange": {
+        "channels": [
+          {
+            "name": "Compression Start",
+            "slider": [
+              0,
+              1
+            ]
+          },
+          {
+            "name": "Compression Full",
+            "slider": [
+              0,
+              1
+            ]
+          }
+        ],
+        "rangeSource": "ClothTensionResponse uses nonnegative strain thresholds and an ordered effective end; numeric input has no maximum."
+      }
+    }
   }
 }

@@ -64,7 +64,7 @@ namespace HoShader.ZMD.Tests
                 Require(report, prior.IsValid() && prior.isLoaded, "original active scene is loaded");
                 report.priorScene = prior.path;
                 Require(report, !prior.isDirty, "original active scene initially clean", prior.path);
-                Shader shader = Shader.Find("HoShader/Endfield/URP/Character");
+                Shader shader = Shader.Find("Ho/Endfield/URP/Character");
                 Require(report, shader != null, "production Character shader is available");
                 report.shader = shader.name;
                 geometryMaterial = new Material(shader) { name = "PreviewControls transient type1", hideFlags = HideFlags.HideAndDontSave };

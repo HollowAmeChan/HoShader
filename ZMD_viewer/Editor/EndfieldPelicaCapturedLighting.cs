@@ -11,7 +11,7 @@ namespace HoShader.ZMD.Viewer.Editor
     {
         const string CharacterId = "chr_0004_pelica";
         const string CaptureEvidence = "Pelica capture 2 (030542), Hair68 ForwardLit and character shadow resolve56";
-        const string CharacterShader = "HoShader/Endfield/URP/Character";
+        const string CharacterShader = "Ho/Endfield/URP/Character";
         const string ProfilePath = "Assets/EndfieldLocal/Pelica/CapturedIllumination.asset";
         const string CubemapPath = "Assets/EndfieldLocal/CharInfoCubemap/T_hdri_reflection_char_01.asset";
         const string Pelvis = "Root/Bip001/Bip001_Pelvis";

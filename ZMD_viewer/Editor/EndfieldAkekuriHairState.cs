@@ -8,7 +8,7 @@ namespace HoShader.ZMD.Viewer.Editor
     internal static class EndfieldAkekuriHairState
     {
         const string ActorMaterials = "Assets/EndfieldLocal/Akekuri/Materials/";
-        const string CharacterShader = "HoShader/Endfield/URP/Character";
+        const string CharacterShader = "Ho/Endfield/URP/Character";
         const string Hair = "M_actor_karin_hair_01";
         const string HairT = "M_actor_karin_hairt_01";
 

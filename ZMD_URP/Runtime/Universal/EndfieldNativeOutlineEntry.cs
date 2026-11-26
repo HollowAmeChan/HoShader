@@ -132,7 +132,7 @@ namespace HoShader.ZMDURP.Universal
                     ||item.renderer==null||item.material==null||!item.renderer.transform.IsChildOf(subject)
                     ||item.renderer.sharedMesh==null||item.renderer.sharedMesh.subMeshCount==0||item.materialSlot<0
                     ||item.materialSlot>=item.renderer.sharedMaterials.Length||item.material.shader==null
-                    ||item.material.shader.name!="HoShader/Endfield/URP/Character")return Fail("Original actor outline identity/order changed.",out reason);
+                    ||item.material.shader.name!="Ho/Endfield/URP/Character")return Fail("Original actor outline identity/order changed.",out reason);
                 bool inNormal=false;
                 foreach(var binding in normal.bindings)if(binding.renderer==item.renderer&&binding.material==item.material&&binding.materialSlot==item.materialSlot){inNormal=true;break;}
                 if(!inNormal)return Fail("Each source outline must reuse its actual native actor/material slot.",out reason);

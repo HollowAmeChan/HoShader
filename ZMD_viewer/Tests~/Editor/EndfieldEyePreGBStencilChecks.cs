@@ -24,7 +24,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
    try
    {
     Need(SystemInfo.graphicsDeviceType==GraphicsDeviceType.Direct3D11,"D3D11 required.");ShaderUtil.allowAsyncCompilation=false;
-    receiver=new Material(Shader.Find("HoShader/Endfield/URP/Character")){hideFlags=HideFlags.HideAndDontSave};
+    receiver=new Material(Shader.Find("Ho/Endfield/URP/Character")){hideFlags=HideFlags.HideAndDontSave};
     read=new Material(Shader.Find("Hidden/HoShader/Endfield/Tests/EyePreGBStencil")){hideFlags=HideFlags.HideAndDontSave};
     receiver.SetFloat("_MaterialType",4);receiver.SetFloat("_Cull",0);receiver.SetFloat("_AlphaClip",0);
     foreach(string pass in new[]{"EndfieldCharacterReceiverIris","EndfieldOverlayReceiverIrisDepth","EndfieldCharacterReceiver"})

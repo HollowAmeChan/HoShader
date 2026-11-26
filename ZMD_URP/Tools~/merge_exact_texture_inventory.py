@@ -26,7 +26,7 @@ import sys
 
 PACKAGE = Path(__file__).resolve().parents[1]
 REGISTRY = PACKAGE / "Editor/EndfieldTextureRegistry.json"
-EFFECT_SHADER = "HoShader/Endfield/URP/Effect"
+EFFECT_SHADER = "Ho/Endfield/URP/Effect"
 
 
 def require(condition: bool, message: str) -> None:

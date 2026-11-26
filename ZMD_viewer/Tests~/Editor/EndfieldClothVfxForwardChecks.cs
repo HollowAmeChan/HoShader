@@ -42,7 +42,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
             const string path="TestResults/ArdeliaFurSource/fur-vfx-fixtures.json";var data=JsonUtility.FromJson<Document>(File.ReadAllText(path));
             Need(data.passed&&data.schema=="endfield-fur-vfx-source-v1"&&data.fixtures?.Length==36
                 &&data.sourcePS_SHA256=="871a71ca1c5b93f113083fca06e91aff1d177cc327b445e0891770aac5197ee9","Original VFX fixtures missing.");
-            var shader=Shader.Find("HoShader/Endfield/URP/Character");var referenceShader=Shader.Find("Hidden/HoShader/Endfield/Tests/ClothVfx");
+            var shader=Shader.Find("Ho/Endfield/URP/Character");var referenceShader=Shader.Find("Hidden/HoShader/Endfield/Tests/ClothVfx");
             Need(shader!=null&&shader.isSupported&&referenceShader!=null&&referenceShader.isSupported,"Stage Character and source-reference shaders.");
             var material=new Material(shader){hideFlags=HideFlags.HideAndDontSave};var reference=new Material(referenceShader){hideFlags=HideFlags.HideAndDontSave};
             var mesh=new Mesh{hideFlags=HideFlags.HideAndDontSave};mesh.vertices=new[]{new Vector3(-1,-1,0),new Vector3(3,-1,0),new Vector3(-1,3,0)};

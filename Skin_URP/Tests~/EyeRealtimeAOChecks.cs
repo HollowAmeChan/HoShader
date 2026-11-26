@@ -15,7 +15,7 @@ public static class EyeRealtimeAOChecks
     {
         Require(Application.isBatchMode&&QualitySettings.activeColorSpace==ColorSpace.Linear,"isolated Linear GPU host");
         Type type=typeof(EyeRenderChecks).GetNestedType("Fixture",BindingFlags.NonPublic);
-        var fixture=(IDisposable)Activator.CreateInstance(type,new object[]{Shader.Find("HoShader/Eye URP")});
+        var fixture=(IDisposable)Activator.CreateInstance(type,new object[]{Shader.Find("Ho/Skin/URP/Eye")});
         var m=(Material)type.GetField("Eye").GetValue(fixture);var owned=new List<Object>();
         float priorAvailable=Shader.GetGlobalFloat("_HoAOAvailable");Texture priorAO=Shader.GetGlobalTexture("_HoAOTexture");Light priorSun=RenderSettings.sun;
         var lightObject=new GameObject("Eye AO controlled direct light");owned.Add(lightObject);var light=lightObject.AddComponent<Light>();light.type=LightType.Directional;light.shadows=LightShadows.None;RenderSettings.sun=light;

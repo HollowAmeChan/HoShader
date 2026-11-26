@@ -1,4 +1,4 @@
-Shader "HoShader/Effect/BIRP/Layered Toon"
+Shader "Ho/Effect/BIRP/Layered Toon"
 {
     Properties
     {
@@ -22,10 +22,10 @@ Shader "HoShader/Effect/BIRP/Layered Toon"
         [Sub(Layer1)] _MainHueSpeed ("流动速度", Float) = 0
         [Sub(Layer1)] [HDR] _MainColorB ("渐变亮端", Color) = (1,1,1,1)
         [SubEnum(Layer1, Texture,0,TwoColorRamp,1)] _MainColorMode ("着色方式", Float) = 0
-        [Sub(Layer1)] _MainRamp ("渐变范围 Min Max / 反转 / 曲线", Vector) = (0,1,0,1)
+        [PackedVector(Layer1, Ramp_Min, 0, 1, Ramp_Max, 0, 1, Invert, 0, 1, Exponent, 0.1, 4)] _MainRamp ("渐变范围 Min Max / 反转 / 曲线", Vector) = (0,1,0,1)
         [SubEnum(Layer1, HoShader.EffectBIRP.Editor.EffectSamplingMode)] _MainMapping ("采样模式", Float) = 0
         [SubEnum(Layer1, Object,0,World,1)] _MainSpace ("投射空间", Float) = 0
-        [Sub(Layer1)] _MainUV ("缩放 XY / 偏移 ZW", Vector) = (1,1,0,0)
+        [PackedVector(Layer1, Scale_U, Neg4, 4, Scale_V, Neg4, 4, Offset_U, Neg1, 1, Offset_V, Neg1, 1)] _MainUV ("缩放 XY / 偏移 ZW", Vector) = (1,1,0,0)
         [Sub(Layer1)] _MainScroll ("流动速度 XY", Vector) = (0,0,0,0)
         [Sub(Layer1)] _MainRotation ("UV 旋转 / 度", Float) = 0
         [Sub(Layer1)] _MainPivot ("UV 旋转中心 XY", Vector) = (0.5,0.5,0,0)
@@ -39,7 +39,7 @@ Shader "HoShader/Effect/BIRP/Layered Toon"
         [SubToggle(Layer1, _)] _MainDecalFront ("贴花背面剔除", Float) = 1
         [Tex(Layer1)] [NoScaleOffset] _MainMask ("混合遮罩", 2D) = "white" {}
         [SubEnum(Layer1, UV0,0,UV1,1,UV2,2,UV3,3,Layer,4)] _MainMaskMapping ("遮罩坐标", Float) = 0
-        [Sub(Layer1)] _MainMaskUV ("遮罩缩放 XY / 偏移 ZW", Vector) = (1,1,0,0)
+        [PackedVector(Layer1, Mask_Scale_U, Neg4, 4, Mask_Scale_V, Neg4, 4, Mask_Offset_U, Neg1, 1, Mask_Offset_V, Neg1, 1)] _MainMaskUV ("遮罩缩放 XY / 偏移 ZW", Vector) = (1,1,0,0)
         [SubEnum(Layer1, R,0,G,1,B,2,A,3,Luminance,4)] _MainMaskChannel ("遮罩通道", Float) = 0
         [SubToggle(Layer1, _)] _MainMaskInvert ("反转遮罩", Float) = 0
         [Sub(Layer1)] _MainWeight ("混合强度", Range(0,1)) = 1
@@ -56,10 +56,10 @@ Shader "HoShader/Effect/BIRP/Layered Toon"
         [Sub(Layer2)] _Layer2HueSpeed ("流动速度", Float) = 0
         [Sub(Layer2)] [HDR] _Layer2ColorB ("渐变亮端", Color) = (1,1,1,1)
         [SubEnum(Layer2, Texture,0,TwoColorRamp,1)] _Layer2ColorMode ("着色方式", Float) = 0
-        [Sub(Layer2)] _Layer2Ramp ("渐变范围 Min Max / 反转 / 曲线", Vector) = (0,1,0,1)
+        [PackedVector(Layer2, Ramp_Min, 0, 1, Ramp_Max, 0, 1, Invert, 0, 1, Exponent, 0.1, 4)] _Layer2Ramp ("渐变范围 Min Max / 反转 / 曲线", Vector) = (0,1,0,1)
         [SubEnum(Layer2, HoShader.EffectBIRP.Editor.EffectSamplingMode)] _Layer2Mapping ("采样模式", Float) = 0
         [SubEnum(Layer2, Object,0,World,1)] _Layer2Space ("投射空间", Float) = 0
-        [Sub(Layer2)] _Layer2UV ("缩放 XY / 偏移 ZW", Vector) = (1,1,0,0)
+        [PackedVector(Layer2, Scale_U, Neg4, 4, Scale_V, Neg4, 4, Offset_U, Neg1, 1, Offset_V, Neg1, 1)] _Layer2UV ("缩放 XY / 偏移 ZW", Vector) = (1,1,0,0)
         [Sub(Layer2)] _Layer2Scroll ("流动速度 XY", Vector) = (0,0,0,0)
         [Sub(Layer2)] _Layer2Rotation ("UV 旋转 / 度", Float) = 0
         [Sub(Layer2)] _Layer2Pivot ("UV 旋转中心 XY", Vector) = (0.5,0.5,0,0)
@@ -73,7 +73,7 @@ Shader "HoShader/Effect/BIRP/Layered Toon"
         [SubToggle(Layer2, _)] _Layer2DecalFront ("贴花背面剔除", Float) = 1
         [Tex(Layer2)] [NoScaleOffset] _Layer2Mask ("混合遮罩", 2D) = "white" {}
         [SubEnum(Layer2, UV0,0,UV1,1,UV2,2,UV3,3,Layer,4)] _Layer2MaskMapping ("遮罩坐标", Float) = 0
-        [Sub(Layer2)] _Layer2MaskUV ("遮罩缩放 XY / 偏移 ZW", Vector) = (1,1,0,0)
+        [PackedVector(Layer2, Mask_Scale_U, Neg4, 4, Mask_Scale_V, Neg4, 4, Mask_Offset_U, Neg1, 1, Mask_Offset_V, Neg1, 1)] _Layer2MaskUV ("遮罩缩放 XY / 偏移 ZW", Vector) = (1,1,0,0)
         [SubEnum(Layer2, R,0,G,1,B,2,A,3,Luminance,4)] _Layer2MaskChannel ("遮罩通道", Float) = 0
         [SubToggle(Layer2, _)] _Layer2MaskInvert ("反转遮罩", Float) = 0
         [Sub(Layer2)] _Layer2Weight ("混合强度", Range(0,1)) = 1
@@ -90,10 +90,10 @@ Shader "HoShader/Effect/BIRP/Layered Toon"
         [Sub(Layer3)] _Layer3HueSpeed ("流动速度", Float) = 0
         [Sub(Layer3)] [HDR] _Layer3ColorB ("渐变亮端", Color) = (1,1,1,1)
         [SubEnum(Layer3, Texture,0,TwoColorRamp,1)] _Layer3ColorMode ("着色方式", Float) = 0
-        [Sub(Layer3)] _Layer3Ramp ("渐变范围 Min Max / 反转 / 曲线", Vector) = (0,1,0,1)
+        [PackedVector(Layer3, Ramp_Min, 0, 1, Ramp_Max, 0, 1, Invert, 0, 1, Exponent, 0.1, 4)] _Layer3Ramp ("渐变范围 Min Max / 反转 / 曲线", Vector) = (0,1,0,1)
         [SubEnum(Layer3, HoShader.EffectBIRP.Editor.EffectSamplingMode)] _Layer3Mapping ("采样模式", Float) = 0
         [SubEnum(Layer3, Object,0,World,1)] _Layer3Space ("投射空间", Float) = 0
-        [Sub(Layer3)] _Layer3UV ("缩放 XY / 偏移 ZW", Vector) = (1,1,0,0)
+        [PackedVector(Layer3, Scale_U, Neg4, 4, Scale_V, Neg4, 4, Offset_U, Neg1, 1, Offset_V, Neg1, 1)] _Layer3UV ("缩放 XY / 偏移 ZW", Vector) = (1,1,0,0)
         [Sub(Layer3)] _Layer3Scroll ("流动速度 XY", Vector) = (0,0,0,0)
         [Sub(Layer3)] _Layer3Rotation ("UV 旋转 / 度", Float) = 0
         [Sub(Layer3)] _Layer3Pivot ("UV 旋转中心 XY", Vector) = (0.5,0.5,0,0)
@@ -107,7 +107,7 @@ Shader "HoShader/Effect/BIRP/Layered Toon"
         [SubToggle(Layer3, _)] _Layer3DecalFront ("贴花背面剔除", Float) = 1
         [Tex(Layer3)] [NoScaleOffset] _Layer3Mask ("混合遮罩", 2D) = "white" {}
         [SubEnum(Layer3, UV0,0,UV1,1,UV2,2,UV3,3,Layer,4)] _Layer3MaskMapping ("遮罩坐标", Float) = 0
-        [Sub(Layer3)] _Layer3MaskUV ("遮罩缩放 XY / 偏移 ZW", Vector) = (1,1,0,0)
+        [PackedVector(Layer3, Mask_Scale_U, Neg4, 4, Mask_Scale_V, Neg4, 4, Mask_Offset_U, Neg1, 1, Mask_Offset_V, Neg1, 1)] _Layer3MaskUV ("遮罩缩放 XY / 偏移 ZW", Vector) = (1,1,0,0)
         [SubEnum(Layer3, R,0,G,1,B,2,A,3,Luminance,4)] _Layer3MaskChannel ("遮罩通道", Float) = 0
         [SubToggle(Layer3, _)] _Layer3MaskInvert ("反转遮罩", Float) = 0
         [Sub(Layer3)] _Layer3Weight ("混合强度", Range(0,1)) = 1
@@ -124,10 +124,10 @@ Shader "HoShader/Effect/BIRP/Layered Toon"
         [Sub(Layer4)] _Layer4HueSpeed ("流动速度", Float) = 0
         [Sub(Layer4)] [HDR] _Layer4ColorB ("渐变亮端", Color) = (1,1,1,1)
         [SubEnum(Layer4, Texture,0,TwoColorRamp,1)] _Layer4ColorMode ("着色方式", Float) = 0
-        [Sub(Layer4)] _Layer4Ramp ("渐变范围 Min Max / 反转 / 曲线", Vector) = (0,1,0,1)
+        [PackedVector(Layer4, Ramp_Min, 0, 1, Ramp_Max, 0, 1, Invert, 0, 1, Exponent, 0.1, 4)] _Layer4Ramp ("渐变范围 Min Max / 反转 / 曲线", Vector) = (0,1,0,1)
         [SubEnum(Layer4, HoShader.EffectBIRP.Editor.EffectSamplingMode)] _Layer4Mapping ("采样模式", Float) = 0
         [SubEnum(Layer4, Object,0,World,1)] _Layer4Space ("投射空间", Float) = 0
-        [Sub(Layer4)] _Layer4UV ("缩放 XY / 偏移 ZW", Vector) = (1,1,0,0)
+        [PackedVector(Layer4, Scale_U, Neg4, 4, Scale_V, Neg4, 4, Offset_U, Neg1, 1, Offset_V, Neg1, 1)] _Layer4UV ("缩放 XY / 偏移 ZW", Vector) = (1,1,0,0)
         [Sub(Layer4)] _Layer4Scroll ("流动速度 XY", Vector) = (0,0,0,0)
         [Sub(Layer4)] _Layer4Rotation ("UV 旋转 / 度", Float) = 0
         [Sub(Layer4)] _Layer4Pivot ("UV 旋转中心 XY", Vector) = (0.5,0.5,0,0)
@@ -141,7 +141,7 @@ Shader "HoShader/Effect/BIRP/Layered Toon"
         [SubToggle(Layer4, _)] _Layer4DecalFront ("贴花背面剔除", Float) = 1
         [Tex(Layer4)] [NoScaleOffset] _Layer4Mask ("混合遮罩", 2D) = "white" {}
         [SubEnum(Layer4, UV0,0,UV1,1,UV2,2,UV3,3,Layer,4)] _Layer4MaskMapping ("遮罩坐标", Float) = 0
-        [Sub(Layer4)] _Layer4MaskUV ("遮罩缩放 XY / 偏移 ZW", Vector) = (1,1,0,0)
+        [PackedVector(Layer4, Mask_Scale_U, Neg4, 4, Mask_Scale_V, Neg4, 4, Mask_Offset_U, Neg1, 1, Mask_Offset_V, Neg1, 1)] _Layer4MaskUV ("遮罩缩放 XY / 偏移 ZW", Vector) = (1,1,0,0)
         [SubEnum(Layer4, R,0,G,1,B,2,A,3,Luminance,4)] _Layer4MaskChannel ("遮罩通道", Float) = 0
         [SubToggle(Layer4, _)] _Layer4MaskInvert ("反转遮罩", Float) = 0
         [Sub(Layer4)] _Layer4Weight ("混合强度", Range(0,1)) = 1
@@ -158,10 +158,10 @@ Shader "HoShader/Effect/BIRP/Layered Toon"
         [Sub(Layer5)] _Layer5HueSpeed ("流动速度", Float) = 0
         [Sub(Layer5)] [HDR] _Layer5ColorB ("渐变亮端", Color) = (1,1,1,1)
         [SubEnum(Layer5, Texture,0,TwoColorRamp,1)] _Layer5ColorMode ("着色方式", Float) = 0
-        [Sub(Layer5)] _Layer5Ramp ("渐变范围 Min Max / 反转 / 曲线", Vector) = (0,1,0,1)
+        [PackedVector(Layer5, Ramp_Min, 0, 1, Ramp_Max, 0, 1, Invert, 0, 1, Exponent, 0.1, 4)] _Layer5Ramp ("渐变范围 Min Max / 反转 / 曲线", Vector) = (0,1,0,1)
         [SubEnum(Layer5, HoShader.EffectBIRP.Editor.EffectSamplingMode)] _Layer5Mapping ("采样模式", Float) = 0
         [SubEnum(Layer5, Object,0,World,1)] _Layer5Space ("投射空间", Float) = 0
-        [Sub(Layer5)] _Layer5UV ("缩放 XY / 偏移 ZW", Vector) = (1,1,0,0)
+        [PackedVector(Layer5, Scale_U, Neg4, 4, Scale_V, Neg4, 4, Offset_U, Neg1, 1, Offset_V, Neg1, 1)] _Layer5UV ("缩放 XY / 偏移 ZW", Vector) = (1,1,0,0)
         [Sub(Layer5)] _Layer5Scroll ("流动速度 XY", Vector) = (0,0,0,0)
         [Sub(Layer5)] _Layer5Rotation ("UV 旋转 / 度", Float) = 0
         [Sub(Layer5)] _Layer5Pivot ("UV 旋转中心 XY", Vector) = (0.5,0.5,0,0)
@@ -175,7 +175,7 @@ Shader "HoShader/Effect/BIRP/Layered Toon"
         [SubToggle(Layer5, _)] _Layer5DecalFront ("贴花背面剔除", Float) = 1
         [Tex(Layer5)] [NoScaleOffset] _Layer5Mask ("混合遮罩", 2D) = "white" {}
         [SubEnum(Layer5, UV0,0,UV1,1,UV2,2,UV3,3,Layer,4)] _Layer5MaskMapping ("遮罩坐标", Float) = 0
-        [Sub(Layer5)] _Layer5MaskUV ("遮罩缩放 XY / 偏移 ZW", Vector) = (1,1,0,0)
+        [PackedVector(Layer5, Mask_Scale_U, Neg4, 4, Mask_Scale_V, Neg4, 4, Mask_Offset_U, Neg1, 1, Mask_Offset_V, Neg1, 1)] _Layer5MaskUV ("遮罩缩放 XY / 偏移 ZW", Vector) = (1,1,0,0)
         [SubEnum(Layer5, R,0,G,1,B,2,A,3,Luminance,4)] _Layer5MaskChannel ("遮罩通道", Float) = 0
         [SubToggle(Layer5, _)] _Layer5MaskInvert ("反转遮罩", Float) = 0
         [Sub(Layer5)] _Layer5Weight ("混合强度", Range(0,1)) = 1
@@ -211,7 +211,7 @@ Shader "HoShader/Effect/BIRP/Layered Toon"
         [SubEnum(MatCap, UV0,0,UV1,1,UV2,2,UV3,3)] _MatCapMaskUVMode ("UV", Float) = 0
         [SubEnum(MatCap, HoShader.EffectBIRP.Editor.EffectLayerBlend)] _MatCapBlendMode ("混合模式", Float) = 1
         [Sub(MatCap)] _MatCapMainStrength ("主色混合", Range(0,1)) = 0
-        [Sub(MatCap)] _MatCapBlendUV1 ("UV1 混合", Vector) = (0,0,0,0)
+        [PackedVector(MatCap, UV1_Weight_U, 0, 1, UV1_Weight_V, 0, 1)] _MatCapBlendUV1 ("UV1 混合", Vector) = (0,0,0,0)
         [SubToggle(MatCap, _)] _MatCapZRotCancel ("抵消滚转", Float) = 1
         [SubToggle(MatCap, _)] _MatCapPerspective ("透视修正", Float) = 1
         [Sub(MatCap)] _MatCapVRParallaxStrength ("VR 视差", Range(0,1)) = 1

@@ -1,11 +1,11 @@
 {
   "version": 1,
   "package": "com.hoshader.hair-urp",
-  "shader": "HoShader/Hair URP",
+  "shader": "Ho/Hair/URP/Hair",
   "ui": {
     "framework": "LWGUI 1.x HoShader fork",
     "optionalPackage": "com.jasonma.lwgui",
-    "supportedVersion": "[1.41.1,2.0.0)",
+    "supportedVersion": "[1.41.2,2.0.0)",
     "sectionOrder": [
       "surface",
       "surfaceInputs",
@@ -48,7 +48,7 @@
       ]
     },
     "implementation": "upstream-LWGUI-optional",
-    "testedVersion": "1.41.1",
+    "testedVersion": "1.41.2",
     "layout": "upstream-default",
     "defaultFoldoutState": "closed"
   },

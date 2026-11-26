@@ -507,7 +507,7 @@ namespace HoShader.ZMDURP.Editor
             if (properties.TryGetValue(name, out MaterialProperty p) && p.propertyType == ShaderPropertyType.Texture)
                 try
                 {
-                    var slot = EndfieldTextureRegistry.Read().slots.FirstOrDefault(s => s.property == name && s.shader == "HoShader/Endfield/URP/Character");
+                    var slot = EndfieldTextureRegistry.Read().slots.FirstOrDefault(s => s.property == name && s.shader == "Ho/Endfield/URP/Character");
                     if (slot != null) return slot.Channels(English) + "\n" + slot.Sampling(English) + "\n" + slot.Notes(English);
                 }
                 catch (Exception) { /* The Texture Control tab reports registry errors; keep material editing available. */ }

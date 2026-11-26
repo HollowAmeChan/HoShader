@@ -17,7 +17,7 @@ namespace HoShader.ZMDTextureResearch.Editor
     /// </summary>
     public static class HoZmdFabricLabBuilder
     {
-        const string ShaderName = "HoShader/Research/Fabric Lab";
+        const string ShaderName = "Ho/Research/URP/Fabric Lab";
         const string StagingRoot = "Assets/HoZmdFabricLabStaging";
         const string SampleRelativePath = "Samples~/FabricLab/Textures";
         const int MeshColumns = 41;

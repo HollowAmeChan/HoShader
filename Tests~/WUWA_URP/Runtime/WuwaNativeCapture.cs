@@ -53,7 +53,7 @@ namespace HoShader.WUWA.Viewer
 
         public void Apply(Material material, int slot)
         {
-            if (!material || material.shader.name != "HoShader/WutheringWaves/URP/Character/ForwardRecovered") return;
+            if (!material || material.shader.name != "Ho/WutheringWaves/URP/Character/ForwardRecovered") return;
             if (slot < 0 || slot >= slots.Length || slots[slot].material.Length != 192)
                 throw new InvalidOperationException("Missing native WUWA constant buffer for slot " + slot);
             material.SetVectorArray("_WuwaNativeMaterial", slots[slot].material);

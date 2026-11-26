@@ -12,7 +12,7 @@ public static class EnvironmentTransparentHoCoverage
     {
         if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
             throw new InvalidOperationException("The coverage test requires a GPU.");
-        Shader shader = Shader.Find("HoShader/Environment URP");
+        Shader shader = Shader.Find("Ho/Environment/URP/Lit");
         if (shader == null || !shader.isSupported)
             throw new InvalidOperationException("Environment shader unavailable.");
 

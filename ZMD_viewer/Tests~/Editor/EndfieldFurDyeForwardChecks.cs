@@ -17,7 +17,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
     /// </summary>
     public static class EndfieldFurDyeForwardChecks
     {
-        const string ShaderName = "HoShader/Endfield/URP/Character";
+        const string ShaderName = "Ho/Endfield/URP/Character";
         const string DyeKeyword = "_CHARACTER_FUR_DYE";
         const string FurKeyword = "_CHARACTER_FUR";
 

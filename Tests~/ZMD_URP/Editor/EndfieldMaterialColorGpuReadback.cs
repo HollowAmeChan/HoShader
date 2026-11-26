@@ -75,7 +75,7 @@ namespace HoShader.ZMD.Tests
                 report.capturedSemantics = Proof(semantics);
                 var captures = JsonUtility.FromJson<CaptureDocument>(File.ReadAllText(semantics));
                 Require(captures.schema == "endfield-live-character-cb-semantics-v1", "Unexpected captured semantic schema.");
-                var production = Shader.Find("HoShader/Endfield/URP/Character");
+                var production = Shader.Find("Ho/Endfield/URP/Character");
                 Require(production != null, "Production shader missing.");
                 string asset = AssetDatabase.GetAssetPath(production), source = Resolve(asset);
                 report.productionShader = Proof(source);

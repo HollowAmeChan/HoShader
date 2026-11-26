@@ -1,4 +1,4 @@
-Shader "HoShader/Skin/URP/Skin"
+Shader "Ho/Skin/URP/Commercial"
 {
     Properties
     {

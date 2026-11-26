@@ -135,7 +135,7 @@ namespace HoShader.ZMDTextureResearch.Editor
                 cameraData.SetRenderer(0);
                 cameraData.requiresColorOption = CameraOverrideOption.Off;
                 cameraData.requiresDepthOption = CameraOverrideOption.Off;
-                var shader = Shader.Find("HoShader/Research/Fabric Lab");
+                var shader = Shader.Find("Ho/Research/URP/Fabric Lab");
                 if (shader == null) throw new InvalidDataException("Research shader not imported.");
                 AddCheck("research_shader_is_supported", shader.isSupported);
                 var targets = Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None)

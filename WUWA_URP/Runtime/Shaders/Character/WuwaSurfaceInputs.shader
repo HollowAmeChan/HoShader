@@ -1,4 +1,4 @@
-Shader "HoShader/WutheringWaves/URP/Diagnostics/SurfaceInputs"
+Shader "Ho/WutheringWaves/URP/Diagnostics/SurfaceInputs"
 {
     Properties
     {

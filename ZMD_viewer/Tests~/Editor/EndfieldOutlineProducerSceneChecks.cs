@@ -139,7 +139,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                     });
                     if(observe)native.RequestMatrixProbe(probe,carrier,value=>matrix=value);
                     var row=new RenderRow{name=name,probe=observe,camera=camera.GetInstanceID(),frame=expectedFrame};report.rows.Add(row);
-                    camera.Render();report.renders++;CheckShaders(shader,Shader.Find("HoShader/Endfield/URP/Character"));
+                    camera.Render();report.renders++;CheckShaders(shader,Shader.Find("Ho/Endfield/URP/Character"));
                     AsyncGPUReadback.WaitAllRequests();
                     Need(native.LastExecutedCameraInstanceId==camera.GetInstanceID()&&native.LastExecutedFrame==expectedFrame,"Producer did not execute for this camera/frame: "+native.LastStatus);
                     row.status=native.LastStatus;row.sourceDraws=native.LastExecutedDrawCount;row.mappedDraws=native.LastMappedNormalDrawCount;

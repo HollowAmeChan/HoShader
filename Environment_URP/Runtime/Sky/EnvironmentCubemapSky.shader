@@ -1,5 +1,5 @@
 // Adapted from Unity's 6000.3.15f1 built-in Skybox/Cubemap. See Unity-Skybox-LICENSE.md.
-Shader "HoShader/Environment Cubemap Sky"
+Shader "Ho/Environment/URP/Sky/Cubemap"
 {
     Properties
     {

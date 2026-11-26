@@ -100,7 +100,7 @@ public static class SkinStencilChecks
         private readonly GraphicsBuffer parts,groups;
         public Fixture()
         {
-            Skin=Create("HoShader/Skin URP");Eye=Create("HoShader/Eye URP");probe=Create("Hidden/HoShader/SkinStencilProbe");
+            Skin=Create("Ho/Skin/URP/Stylized");Eye=Create("Ho/Skin/URP/Eye");probe=Create("Hidden/HoShader/SkinStencilProbe");
             foreach(var material in new[]{Skin,Eye})
             {
                 material.SetFloat("_Cull",2);material.SetFloat("_UseEmission",1);material.SetColor("_EmissionColor",Color.red);

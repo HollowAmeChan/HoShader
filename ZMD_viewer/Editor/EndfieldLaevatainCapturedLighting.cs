@@ -62,7 +62,7 @@ namespace HoShader.ZMD.Viewer.Editor
                     ?? throw new InvalidDataException("Missing Laevatain source reference bone " + binding.bone));
             }).ToArray();
             var materials = meshes.SelectMany(mesh => mesh.sharedMaterials)
-                .Where(material => material != null && material.shader.name == "HoShader/Endfield/URP/Character"
+                .Where(material => material != null && material.shader.name == "Ho/Endfield/URP/Character"
                     && material.HasProperty("_NativeIllumination") && material.GetFloat("_MaterialType") < 4.5f
                     && !material.name.StartsWith("M_fx_", StringComparison.Ordinal)).Distinct().ToArray();
             if (materials.Length != 11)

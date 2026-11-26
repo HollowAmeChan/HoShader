@@ -29,7 +29,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
             string[] names={"M_actor_ardelia_hair_01","M_actor_ardelia_fur_02"};
             var paths=names.Select(x=>"Assets/EndfieldLocal/Ardelia/Materials/"+x+".mat").ToArray();
             var materials=paths.Select(AssetDatabase.LoadAssetAtPath<Material>).ToArray();
-            Need(materials.All(x=>x!=null&&x.shader.name=="HoShader/Endfield/URP/Character"&&x.GetFloat("_NativeIllumination")==1&&x.GetFloat("_NativeRimTintSource")==0),"Require original unmodified source tint materials.");
+            Need(materials.All(x=>x!=null&&x.shader.name=="Ho/Endfield/URP/Character"&&x.GetFloat("_NativeIllumination")==1&&x.GetFloat("_NativeRimTintSource")==0),"Require original unmodified source tint materials.");
             Need(materials[0].GetFloat("_MaterialType")==3&&materials[0].GetFloat("_Surface")==0&&materials[1].IsKeywordEnabled("_CHARACTER_FUR")&&materials[1].GetFloat("_UsePackedMap")==0&&materials[1].GetFloat("_Metallic")==0,"Changed source material variants.");
             Directory.CreateDirectory(Output);var inventory=Directory.GetFiles("Assets","*.mat",SearchOption.AllDirectories).SelectMany(x=>new[]{x,x+".meta"}).ToDictionary(x=>x,x=>Hash(File.ReadAllBytes(x)));
             File.WriteAllText(Output+"/materials-before-sha.json",JsonConvert.SerializeObject(inventory,Formatting.Indented));

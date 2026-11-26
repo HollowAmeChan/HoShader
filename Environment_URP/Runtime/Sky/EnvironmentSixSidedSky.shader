@@ -1,5 +1,5 @@
 // Adapted from Unity's 6000.3.15f1 built-in Skybox/6 Sided. See Unity-Skybox-LICENSE.md.
-Shader "HoShader/Environment 6 Sided Sky"
+Shader "Ho/Environment/URP/Sky/6 Sided"
 {
     Properties
     {

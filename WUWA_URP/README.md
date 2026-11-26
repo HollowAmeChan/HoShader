@@ -18,12 +18,12 @@ Shadow atlas、screen AO、SSR、曝光、湿润/FX 和完整整帧后处理仍�
 
 ## 当前材质范围
 
-`HoShader/WutheringWaves/URP/Diagnostics/SurfaceInputs` 提供底色、类型遮罩、
+`Ho/WutheringWaves/URP/Diagnostics/SurfaceInputs` 提供底色、类型遮罩、
 原始法线打包图、区域索引、顶点色与四组 UV 的输入检查。
 `_ViewMode` 0–8 对应上述原始输入，9 是 Body 法线解码，10 是 Body 区域选择结果。
 后两项只适用于对应 Body 输入合同，不能套到 Hair/Face 的不同图槽上。
 
-`HoShader/WutheringWaves/URP/Character/ForwardRecovered` 按 Hair/Bangs、Face、Body、Eye
+`Ho/WutheringWaves/URP/Character/ForwardRecovered` 按 Hair/Bangs、Face、Body、Eye
 分支消费原生材质合同，并使用 draw197 toon-12 的可移植角色合成；
 `Includes/WuwaSurfaceDecode.hlsl` 保留底层输入诊断和 hash 记录。
 原始 PS 输出七个 MRT；屏幕空间和后处理阶段仍按技术文档单独推进。

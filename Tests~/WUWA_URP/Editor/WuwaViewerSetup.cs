@@ -196,7 +196,7 @@ public static class WuwaViewerSetup
         ConfigureEnvironmentTexture("T_Wenli_40023", false);
         ConfigureEnvironmentTexture("T_Trail_15001", true);
 
-        var skyMaterial = EnvironmentMaterial("Sky", "HoShader/WutheringWaves/URP/Environment/PreviewSky");
+        var skyMaterial = EnvironmentMaterial("Sky", "Ho/WutheringWaves/URP/Environment/PreviewSky");
         skyMaterial.SetTexture("_StarTex", EnvironmentTexture("T_Wenli_40012"));
         skyMaterial.SetTexture("_StarMask", EnvironmentTexture("T_Wenli_40023"));
         skyMaterial.SetTexture("_CloudTex", EnvironmentTexture("T_CloudNoise_Curl"));
@@ -212,7 +212,7 @@ public static class WuwaViewerSetup
         skyMaterial.SetFloat("_CloudStrength", .2f);
         EditorUtility.SetDirty(skyMaterial);
 
-        var milkyMaterial = EnvironmentMaterial("MilkyWay", "HoShader/WutheringWaves/URP/Environment/PreviewMilkyWay");
+        var milkyMaterial = EnvironmentMaterial("MilkyWay", "Ho/WutheringWaves/URP/Environment/PreviewMilkyWay");
         milkyMaterial.SetTexture("_MilkyWayTex", EnvironmentTexture("T_MilkyWay"));
         milkyMaterial.SetTexture("_MaskTex", EnvironmentTexture("T_MilkyWayMask"));
         milkyMaterial.SetTexture("_NoiseTex", EnvironmentTexture("T_CloudNoise_Curl"));
@@ -221,7 +221,7 @@ public static class WuwaViewerSetup
         milkyMaterial.SetFloat("_Opacity", 1);
         EditorUtility.SetDirty(milkyMaterial);
 
-        var floorMaterial = EnvironmentMaterial("Floor", "HoShader/WutheringWaves/URP/Environment/PreviewFloor");
+        var floorMaterial = EnvironmentMaterial("Floor", "Ho/WutheringWaves/URP/Environment/PreviewFloor");
         floorMaterial.SetTexture("_FloorMap", EnvironmentTexture("T_FloorMap"));
         floorMaterial.SetColor("_UpperLightColor", new Color(.927085f, .953758f, 1, 1));
         floorMaterial.SetColor("_BaseColor", new Color(.32f, .46f, .58f, 1));
@@ -413,7 +413,7 @@ public static class WuwaViewerSetup
             File.WriteAllBytes(path, image.EncodeToPNG());
             renderer.sharedMaterials = saved; EditorSceneManager.SaveScene(scene, ViewerScene);
             RenderTexture.active = previous; UnityEngine.Object.DestroyImmediate(image); target.Release(); UnityEngine.Object.DestroyImmediate(target);
-            File.WriteAllText(Reports + "/forward-material-view.json", "{\"passed\":true,\"image\":\"" + path + "\",\"shader\":\"HoShader/WutheringWaves/URP/Character/ForwardRecovered\"}");
+            File.WriteAllText(Reports + "/forward-material-view.json", "{\"passed\":true,\"image\":\"" + path + "\",\"shader\":\"Ho/WutheringWaves/URP/Character/ForwardRecovered\"}");
             if (Application.isBatchMode) EditorApplication.Exit(0);
         }
         catch (Exception error) { Fail(error); }
@@ -455,7 +455,7 @@ public static class WuwaViewerSetup
             {
                 Assert(viewer.useForwardMaterials, "Viewer defaults to the Forward recovered material mode");
                 Assert(viewer.skinnedRenderer.sharedMaterials.All(material => material != null && material.shader != null
-                    && material.shader.name == "HoShader/WutheringWaves/URP/Character/ForwardRecovered"),
+                    && material.shader.name == "Ho/WutheringWaves/URP/Character/ForwardRecovered"),
                     "Runtime character materials use the Forward recovered shader");
                 Assert(viewer.motions.Length == 21, "21 motion references survive scene reload");
                 Assert(viewer.document && viewer.document.rootVisualElement.childCount > 0, "Runtime UI Toolkit panel populated");

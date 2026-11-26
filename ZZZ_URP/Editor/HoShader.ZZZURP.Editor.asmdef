@@ -1,0 +1,7 @@
+{
+  "name": "HoShader.ZZZURP.Editor",
+  "rootNamespace": "HoShader.ZZZURP.Editor",
+  "references": [],
+  "includePlatforms": ["Editor"],
+  "autoReferenced": true
+}

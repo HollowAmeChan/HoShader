@@ -13,7 +13,7 @@ namespace HoShader.EnvironmentURP.Editor
 {
     public static class EnvironmentMaterialMigration
     {
-        internal const string Destination = "HoShader/Environment URP";
+        internal const string Destination = "Ho/Environment/URP/Lit";
         private const string Menu = "Tools/HoShader/Environment URP/Migration/";
 
         [Serializable]

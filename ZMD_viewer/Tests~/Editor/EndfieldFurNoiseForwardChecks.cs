@@ -39,7 +39,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                 &&data.sourcePS_SHA256=="871a71ca1c5b93f113083fca06e91aff1d177cc327b445e0891770aac5197ee9"
                 &&data.slices?.tt?.sha256=="29d5aeae16db528f9b58179a8806563f97bdf690d70fa7b1c8eaa71c51f30f9b"
                 &&data.nativeObservationSHA256==Hash(root+"result-audit.json"),"Original source fixtures are not current.");
-            var shader=Shader.Find("HoShader/Endfield/URP/Character");Need(shader!=null&&shader.isSupported,"Character shader missing.");
+            var shader=Shader.Find("Ho/Endfield/URP/Character");Need(shader!=null&&shader.isSupported,"Character shader missing.");
             var material=new Material(shader){hideFlags=HideFlags.HideAndDontSave};
             var referenceShader=Shader.Find("Hidden/HoShader/Endfield/Tests/FurNoise");
             Need(referenceShader!=null&&referenceShader.isSupported,"Stage the direct sampler reference shader.");

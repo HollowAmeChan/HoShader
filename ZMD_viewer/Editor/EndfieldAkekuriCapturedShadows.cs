@@ -13,7 +13,7 @@ namespace HoShader.ZMD.Viewer.Editor
     public static class EndfieldAkekuriCapturedShadows
     {
         const string CharacterId = "chr_0019_karin";
-        const string CharacterShader = "HoShader/Endfield/URP/Character";
+        const string CharacterShader = "Ho/Endfield/URP/Character";
         const string Evidence = "Akekuri capture 2 (031607), role atlas14555788 draws15-23 and punctual atlas971957c7 draws25-32/34-41";
         static readonly string[] RoleCasterNames =
         {

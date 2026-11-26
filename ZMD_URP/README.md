@@ -4,7 +4,7 @@
 目标环境为 Unity `6000.3.15f1` / URP `17.3.0`，当前接入角色为女管理员与赛希。
 模型、贴图、动画、MC1 SDK、抓帧和测试输出均为本机资源，不随包分发。
 
-截至 **2026-11-16**，正式链保持一套 `HoShader/Endfield/URP/Character` 材质；
+截至 **2026-11-16**，正式链保持一套 `Ho/Endfield/URP/Character` 材质；
 查看器交互由独立的 [ZMD_viewer](../ZMD_viewer/README.md) 提供。
 v13 已通过 Build、Viewer 控制与采样画面、既有渲染和五组 MC1 回归。
 完整范围及未执行项以[当前验收](../ZMD_viewer/Documentation~/Validation.md)为准，

@@ -232,7 +232,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
 
         static int CompileEffectVariants()
         {
-            var shader = Shader.Find("HoShader/Endfield/URP/Effect");
+            var shader = Shader.Find("Ho/Endfield/URP/Effect");
             if (shader == null || shader.passCount != 2) throw new InvalidDataException("The two source-qualified effect passes are missing.");
             string[][] variants = {
                 Array.Empty<string>(), new[] { "_ENDFIELD_EFFECT_SAMPLE0" }, new[] { "_ENDFIELD_EFFECT_SAMPLE01" },

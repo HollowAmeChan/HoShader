@@ -40,7 +40,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                 Need(SystemInfo.graphicsDeviceType==GraphicsDeviceType.Direct3D11,"Require sole original D3D11 Viewer.");
                 ShaderUtil.allowAsyncCompilation=false;Directory.CreateDirectory(Output);
                 material=AssetDatabase.LoadAssetAtPath<Material>(MaterialPath);
-                Need(material!=null&&material.shader.name=="HoShader/Endfield/URP/Character"&&material.GetFloat("_UseSpecRamp")==1&&material.GetTexture("_SpecRampMap")!=null,"Saved source RS material missing.");
+                Need(material!=null&&material.shader.name=="Ho/Endfield/URP/Character"&&material.GetFloat("_UseSpecRamp")==1&&material.GetTexture("_SpecRampMap")!=null,"Saved source RS material missing.");
                 oldMode=material.GetFloat("_SpecRampIridescentMode");oldWeight=material.GetFloat("_ClothRsStrength");oldUse=material.GetFloat("_UseSpecRamp");
                 oldDebug=material.GetFloat("_DebugMode");oldRamp=material.GetTexture("_SpecRampMap");
                 black=new Texture2D(1,1,TextureFormat.RGBAFloat,false,true);black.SetPixel(0,0,Color.black);black.Apply();

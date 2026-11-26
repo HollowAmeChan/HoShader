@@ -9,7 +9,7 @@ Author: `Hollow`
 - Package: `com.hoshader.gem-birp`
 - Version: `0.10.0`
 - Minimum Unity: `2021.3.18f1`
-- Shader: `HoShader/Gem/BIRP/Crystal Gem Transparent`
+- Shader: `Ho/Gem/BIRP/Crystal Gem Transparent`
 
 Install it from Unity Package Manager with **Add package from disk...**, then select this folder's `package.json`.
 
@@ -28,7 +28,7 @@ HoShader Gem BIRP 是面向 Unity Built-in Render Pipeline 的透明宝石 Shade
 - 包名：`com.hoshader.gem-birp`
 - 版本：`0.10.0`
 - 最低 Unity：`2021.3.18f1`
-- Shader：`HoShader/Gem/BIRP/Crystal Gem Transparent`
+- Shader：`Ho/Gem/BIRP/Crystal Gem Transparent`
 
 在 Unity Package Manager 中选择 **Add package from disk...**，然后选择本目录的 `package.json` 即可安装。
 

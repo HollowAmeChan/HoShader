@@ -82,7 +82,7 @@ namespace HoShader.ZMD.Viewer.Editor
             foreach (string name in RoleNames)
             {
                 Material material = byName[name];
-                Require(material.shader?.name == "HoShader/Endfield/URP/Character"
+                Require(material.shader?.name == "Ho/Endfield/URP/Character"
                     && material.GetShaderPassEnabled("ShadowCaster") && material.GetShaderPassEnabled("SHADOWCASTER")
                     && material.FindPass("EndfieldCharacterAtlasCaster") >= 0,
                     "An identified source caster is not enabled on its actual material: " + name);

@@ -43,7 +43,7 @@ public static class HairPlayerBuild
         camera.backgroundColor = Color.black;
         camera.allowHDR = true;
         camera.gameObject.AddComponent<HairPlayerPixels>();
-        var shader = Shader.Find("HoShader/Hair URP");
+        var shader = Shader.Find("Ho/Hair/URP/Hair");
         if (shader == null)
             throw new InvalidOperationException("Hair shader not installed");
 

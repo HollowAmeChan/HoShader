@@ -172,7 +172,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
   static bool FiniteUnitDepth(float value)=>!float.IsNaN(value)&&!float.IsInfinity(value)&&value>=0&&value<=1;
   static void NeedGeometrySame(string label,Capture source,Capture candidate){Need(source.geom.SequenceEqual(candidate.geom)&&source.geomDepth.SequenceEqual(candidate.geomDepth),label+" changed the complete geometric normal/depth buffers.");}
   static void CompareHDR(Row row,Color[] a,Color[] b){for(int p=0;p<a.Length;p++){row.hdrMax=Mathf.Max(row.hdrMax,Mathf.Abs(a[p].r-b[p].r),Mathf.Abs(a[p].g-b[p].g),Mathf.Abs(a[p].b-b[p].b));row.alphaMax=Mathf.Max(row.alphaMax,Mathf.Abs(a[p].a-b[p].a));}}
-  static void CheckShader(){var shader=Shader.Find("HoShader/Endfield/URP/Character");Need(shader!=null,"Character shader absent.");var errors=ShaderUtil.GetShaderMessages(shader).Where(x=>x.severity.ToString()=="Error").ToArray();Need(errors.Length==0,string.Join("\n",errors.Select(x=>x.message)));}
+  static void CheckShader(){var shader=Shader.Find("Ho/Endfield/URP/Character");Need(shader!=null,"Character shader absent.");var errors=ShaderUtil.GetShaderMessages(shader).Where(x=>x.severity.ToString()=="Error").ToArray();Need(errors.Length==0,string.Join("\n",errors.Select(x=>x.message)));}
   static void Need(bool value,string reason){if(!value)throw new Exception(reason);}
  }
 }

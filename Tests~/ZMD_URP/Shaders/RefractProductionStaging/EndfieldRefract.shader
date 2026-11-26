@@ -1,4 +1,4 @@
-Shader "HoShader/Endfield/URP/Refract"
+Shader "Ho/Endfield/URP/Refract"
 {
     Properties
     {

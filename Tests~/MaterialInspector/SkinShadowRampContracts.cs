@@ -26,7 +26,7 @@ public static class SkinShadowRampContracts
         AssetDatabase.CreateFolder("Assets", Path.GetFileName(folder));
         string[] palettePaths = SkinLutAssets.PaletteNames.Select((_, i) => SkinLutAssets.PalettePath(i)).ToArray();
         string[] paletteHashes = palettePaths.Select(p => Stamp(p)).ToArray();
-        var material = new Material(Shader.Find("HoShader/Skin/URP/Skin"));
+        var material = new Material(Shader.Find("Ho/Skin/URP/Commercial"));
         AssetDatabase.CreateAsset(material, folder + "/Base.mat");
         SkinMaterialUtility.ValidateMaterial(material);
         var owner = SkinLutAssets.MaterialCurve(material);

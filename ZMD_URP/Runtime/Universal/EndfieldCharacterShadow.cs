@@ -150,7 +150,7 @@ namespace HoShader.ZMDURP.Universal
                 for (int slot=0; slot<materials.Length; slot++)
                 {
                     var material = materials[slot];
-                    if (material == null || material.shader == null || material.shader.name != "HoShader/Endfield/URP/Character"
+                    if (material == null || material.shader == null || material.shader.name != "Ho/Endfield/URP/Character"
                         || material.GetFloat("_MaterialType") > 4.5f) continue;
                     int casterPass = material.FindPass("EndfieldCharacterAtlasCaster");
                     int hairTPass = material.FindPass("EndfieldCharacterHairTShadowResolve");

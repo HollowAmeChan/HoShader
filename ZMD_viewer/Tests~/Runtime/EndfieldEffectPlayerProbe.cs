@@ -224,7 +224,7 @@ namespace HoShader.ZMD.Viewer.Tests
                 && !ps.useAutoRandomSeed && ps.randomSeed == 5834u
                 && renderer.renderMode == ParticleSystemRenderMode.Mesh && renderer.mesh.normals.Length == 300
                 && cue.root.GetComponentsInChildren<Renderer>(true).All(r => r.sharedMaterials.All(m => m != null
-                    && m.shader != null && m.shader.name == "HoShader/Endfield/URP/Effect" && m.GetFloat("_EffectContractValid") > .5f));
+                    && m.shader != null && m.shader.name == "Ho/Endfield/URP/Effect" && m.GetFloat("_EffectContractValid") > .5f));
         }
         public static bool Overview03SourceInputs(EndfieldEffectTimeline timeline)
         {

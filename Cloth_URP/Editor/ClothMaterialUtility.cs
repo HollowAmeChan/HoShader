@@ -9,7 +9,7 @@ namespace HoShader.ClothURP.Editor
         // Explicit authoring/import/migration entry point; never called by a passive repaint.
         public static void SyncMaterial(Material material)
         {
-            if (material == null || material.shader == null || material.shader.name != "HoShader/Cloth URP") return;
+            if (material == null || material.shader == null || material.shader.name != "Ho/Cloth/URP/Cloth") return;
             Texture shadowResponse = material.GetTexture("_ShadowRamp");
             SetFloat(material, "_ShadowResponseMode", shadowResponse != null && shadowResponse.name == "HoShadowResponse.Weights" ? 1f : 0f);
             float Flag(string name) => HasTexture(material, name) ? 1f : 0f;

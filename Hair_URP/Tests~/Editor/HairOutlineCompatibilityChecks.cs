@@ -24,7 +24,7 @@ public static class HairOutlineCompatibilityChecks
         var pipeline = UniversalRenderPipelineAsset.Create(data);
         var oldGraphics = GraphicsSettings.defaultRenderPipeline; var oldQuality = QualitySettings.renderPipeline;
         GraphicsSettings.defaultRenderPipeline = pipeline; QualitySettings.renderPipeline = pipeline;
-        var material = new Material(Shader.Find("HoShader/Hair URP"));
+        var material = new Material(Shader.Find("Ho/Hair/URP/Hair"));
         CheckInspectorLabels(material);
         
         material.SetFloat("_OutlineWidth", 10); material.SetFloat("_OutlineWidthMode", 1);

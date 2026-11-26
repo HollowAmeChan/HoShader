@@ -143,7 +143,7 @@ namespace HoShader.ZMD.Tests
                     .Where(x=>x!=null).Distinct().OrderBy(PathOf,StringComparer.Ordinal).ToArray();
                 if(poseTransforms.Length==0)throw new InvalidOperationException("Saved scene has no skinned pose.");
                 report.savedPoseSha256=PoseHash();report.allPosesUnchanged=true;
-                string shader=AssetDatabase.GetAssetPath(Shader.Find("HoShader/Endfield/URP/Character"));
+                string shader=AssetDatabase.GetAssetPath(Shader.Find("Ho/Endfield/URP/Character"));
                 var package=PackageInfo.FindForAssetPath(shader);
                 sourceDirectory=Path.GetDirectoryName(package==null?Path.GetFullPath(shader):Path.Combine(package.resolvedPath,shader.Substring(package.assetPath.Length).TrimStart('/','\\')));
                 foreach(string file in Directory.GetFiles(sourceDirectory).Where(x=>x.EndsWith(".hlsl",StringComparison.OrdinalIgnoreCase)||x.EndsWith(".shader",StringComparison.OrdinalIgnoreCase)))Preserve(file);

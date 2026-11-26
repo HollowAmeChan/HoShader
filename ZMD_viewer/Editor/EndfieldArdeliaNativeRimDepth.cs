@@ -29,7 +29,7 @@ namespace HoShader.ZMD.Viewer.Editor
         public const string StageContractSHA256 = "642c31672f942115409ae1dbe8c00b20f3b4d5b0ecb15223f5c0cfdb9ded8dfe";
         public const string CopyContract = "TestResults/ArdeliaFurSource/outline-scene-depth-copy-source-audit.json";
         public const string CopyContractSHA256 = "b12b74701e9a8afd4d0459db4d696a6740670f4a6ce06a39cba4e99bbef2df8c";
-        const string CharacterShader = "HoShader/Endfield/URP/Character";
+        const string CharacterShader = "Ho/Endfield/URP/Character";
         const string Prefab = "Assets/EndfieldLocal/Ardelia/ArdeliaFormal.prefab";
         static readonly string[] HullNames = { "S_actor_ardelia_hair_01_lod0", "S_actor_ardelia_cloth_02_lod0", "S_actor_ardelia_cloth_03_lod0" };
         static readonly string[] MaterialGUIDs = { "890313970b6012f4a8d4f17efdf9c121", "3d9d283765130ac49971c306d3295fe2", "5302624bdbfc41246b8e2f37da33361b" };

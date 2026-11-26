@@ -12,7 +12,7 @@ public static class ClothAdvancedChecks
         PlayerSettings.colorSpace=ColorSpace.Linear;
         var data=ScriptableObject.CreateInstance<UniversalRendererData>();
         GraphicsSettings.defaultRenderPipeline=UniversalRenderPipelineAsset.Create(data); QualitySettings.renderPipeline=GraphicsSettings.defaultRenderPipeline;
-        var shader=Shader.Find("HoShader/Cloth URP"); var material=new Material(shader);
+        var shader=Shader.Find("Ho/Cloth/URP/Cloth"); var material=new Material(shader);
         material.SetFloat("_HoTesionEnabled",1); material.SetFloat("_UseHoShadowCast",1); ClothShaderGUI.SyncMaterial(material);
         string[] keywords={"_CLUSTER_LIGHT_LOOP","_MAIN_LIGHT_SHADOWS_CASCADE","_ADDITIONAL_LIGHT_SHADOWS","_SHADOWS_SOFT_HIGH","_HO_HAIR_RIM_AVAILABLE","_LIGHT_COOKIES","_LIGHT_LAYERS","_WRITE_RENDERING_LAYERS","_REFLECTION_PROBE_ATLAS","PROBE_VOLUMES_L2"};
         try

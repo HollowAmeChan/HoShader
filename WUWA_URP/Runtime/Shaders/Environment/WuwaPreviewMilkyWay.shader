@@ -1,4 +1,4 @@
-Shader "HoShader/WutheringWaves/URP/Environment/PreviewMilkyWay"
+Shader "Ho/WutheringWaves/URP/Environment/PreviewMilkyWay"
 {
     Properties
     {
