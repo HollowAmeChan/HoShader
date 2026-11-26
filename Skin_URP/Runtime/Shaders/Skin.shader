@@ -192,6 +192,7 @@ Shader "Ho/Skin/URP/Stylized"
             #pragma shader_feature_local _HO_GD_TENSION
             #pragma multi_compile_instancing
             #pragma instancing_options renderinglayer
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
             #include "SkinOutline.hlsl"
             ENDHLSL
         }
@@ -266,6 +267,33 @@ Shader "Ho/Skin/URP/Stylized"
             #pragma instancing_options renderinglayer
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/RenderingLayers.hlsl"
             #include "SkinDepth.hlsl"
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "MotionVectors"
+            Tags { "LightMode" = "MotionVectors" }
+            ZWrite On
+            ColorMask RG
+            Stencil
+            {
+                Ref [_StencilRef]
+                ReadMask [_StencilReadMask]
+                WriteMask [_StencilWriteMask]
+                Comp [_StencilComp]
+                Pass [_StencilPass]
+                Fail [_StencilFail]
+                ZFail [_StencilZFail]
+            }
+
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex SkinMotionVertex
+            #pragma fragment SkinMotionFragment
+            #pragma multi_compile_instancing
+            #pragma shader_feature_local_fragment _ALPHATEST_ON
+            #include "SkinMotion.hlsl"
             ENDHLSL
         }
 

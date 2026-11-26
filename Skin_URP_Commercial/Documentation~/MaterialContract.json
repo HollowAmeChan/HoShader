@@ -220,5 +220,13 @@
       "LODs",
       "BlurMask"
     ]
-  }
+  },
+  "passes": [
+    {
+      "name": "MotionVectors",
+      "lightMode": "MotionVectors",
+      "coverage": "same base RGBA alpha clip and LOD crossfade as depth",
+      "motion": "current/previous nonjittered camera matrices, previous object matrix and skinned TEXCOORD4 old positions"
+    }
+  ]
 }

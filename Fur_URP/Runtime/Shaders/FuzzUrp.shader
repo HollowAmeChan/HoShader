@@ -184,6 +184,27 @@ Shader "Ho/Fur/URP/Fuzz"
         }
         Pass
         {
+            Name "MotionVectors"
+            Tags { "LightMode"="MotionVectors" }
+            ColorMask RG
+            AlphaToMask [_AlphaToCoverage]
+            HLSLPROGRAM
+            #pragma vertex FuzzVertex
+            #pragma geometry FuzzGeometry
+            #pragma fragment FuzzMotionFragment
+            #define FUZZ_MOTION_PASS 1
+            #include "fuzz_urp_geometry.hlsl"
+            float4 FuzzMotionFragment(FuzzVaryings input) : SV_Target
+            {
+                UNITY_SETUP_INSTANCE_ID(input);
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+                half coverage = FuzzClip(input.uv, input.height);
+                return float4(CalcNdcMotionVectorFromCsPositions(input.positionNow, input.positionPrevious), 0.0, coverage);
+            }
+            ENDHLSL
+        }
+        Pass
+        {
             Name "Meta"
             Tags { "LightMode"="Meta" }
             Cull Off

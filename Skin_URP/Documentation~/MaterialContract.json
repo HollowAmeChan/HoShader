@@ -194,7 +194,10 @@
     "shadowMode": {
       "property": "_ShadowMode",
       "unit": "enum",
-      "values": ["Native", "ThreeBand"],
+      "values": [
+        "Native",
+        "ThreeBand"
+      ],
       "default": 0,
       "native": "Skin color ramp or analytic fallback and independent Face SDF",
       "threeBand": "legacy three-band parameters without a weight lookup, Flat, or general SDF mask",
@@ -213,7 +216,10 @@
       "maskDefault": "white",
       "maskUV": "_BaseMap_ST on raw UV0",
       "migrationMaskProperty": "_ShadowResponseReceiveMask",
-      "consumers": ["native skin ramp", "three-band diffuse response"],
+      "consumers": [
+        "native skin ramp",
+        "three-band diffuse response"
+      ],
       "scope": "Native applies to the main diffuse light. ThreeBand applies to each diffuse light with one shared mask and separate authored reception per band. Direct specular retains its own reception."
     },
     "shadowRamp": {
@@ -566,6 +572,12 @@
         "_ALPHATEST_ON"
       ],
       "stencil": "base material stencil state"
+    },
+    {
+      "name": "MotionVectors",
+      "lightMode": "MotionVectors",
+      "coverage": "same opaque/cutout coverage as depth; transparent Eye excluded",
+      "motion": "current/previous nonjittered camera matrices, previous object matrix and skinned TEXCOORD4 old positions"
     }
   ],
   "eye": {
@@ -624,7 +636,10 @@
       "shadowMode": {
         "property": "_ShadowMode",
         "unit": "enum",
-        "values": ["Native", "ThreeBand"],
+        "values": [
+          "Native",
+          "ThreeBand"
+        ],
         "default": 0,
         "native": "Eye analytic tint response",
         "threeBand": "same independent Ho main-light diffuse response and authored bands as Skin",
@@ -903,6 +918,12 @@
           "Eye: capture opacity, eye depth times opacity, owner group / 255 times opacity, opacity. Face: zero."
         ],
         "stencil": "base material stencil state"
+      },
+      {
+        "name": "MotionVectors",
+        "lightMode": "MotionVectors",
+        "coverage": "same opaque/cutout coverage as depth; transparent Eye excluded",
+        "motion": "current/previous nonjittered camera matrices, previous object matrix and skinned TEXCOORD4 old positions"
       }
     ]
   },

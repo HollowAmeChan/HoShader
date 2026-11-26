@@ -53,3 +53,11 @@ Unity 6000.3.15f1、RTX 4060、D3D11。标准 URP 验证 Eye 三种表面模式�
 Unity 6000.3.15f1、RTX 4060、Linear 标准 URP、无 lilToon 依赖的隔离工程。新 `SkinMigrationSurfaceChecks` 在 D3D11 通过 216 项检查，在 D3D12 通过 214 项检查（D3D11 专用 correlated pass 不在 D3D12 编译）。覆盖独立 R 裁切及原生 ShadowCaster 深度、各 Ho 通道与倒壳、光滑度图倍率/移除/独立 ST，以及 Skin/Eye 自发光 RGBA 权重、动态主色影响、独立 ST、Forward/Surface/Capture 一致性。D3D11 另通过原有材质默认/Undo、Eye 透明与捕获、Skin 描边检查，并编译五组裁切叠加 Tension/Face/Ho 阴影/Forward+ 的相关变体。
 
 D3D12 的原有 Eye 透明及 Forward 检查通过，但旧 `EyeRenderChecks` 在“不匹配标签时辅助捕获目标应清零”断言读到前次 Eye 辅助值。将 Eye 四个 Shader 文件恢复至基线 `4e2f0a8` 后独立复测得到相同失败，因此这不是本次发光/裁切改动引入的回归；该既存 D3D12 MRT 清理路径仍需独立定位。不得把该整套 D3D12 捕获检查报告为通过。
+
+## 专用材质 MotionVectors 回归
+
+将 `SpecializedMotionChecks.cs` 与 `SpecializedMotionProbes.shader` 复制到安装 Skin（含 Eye）、Commercial、Fur、Effect URP 的私有 `D:/Temp/` 工程 `Assets/Editor`。设置 `HO_SPECIALIZED_MOTION_REPORT` 为 Assets 外尚不存在的绝对 JSON 路径，通过 Unity CLI 的 `-executeMethod SpecializedMotionChecks.Run` 运行，保留 D3D11 或 D3D12 图形设备。
+
+使用实际 RendererList 验证各材质 MotionVectors 的静止零值、受控前帧相机运动、独立覆盖裁切和 Eye／Effect 透明排除；Fur 额外在根网格轮廓之外验证真实毛壳输出，并用关闭毛壳作负向对照。测试 Shader 直接包含产品 Motion 头，仅替换前后帧相机矩阵和引擎旧顶点流选择，用 GPU 检查 TEXCOORD4 的启用／停用及 Fur 前帧壳方向旋转。夹具不保存材质或场景。
+
+2026-11-26 实测：Unity 6000.3.15f1／D3D12，统一夹具通过 56 项断言；五个实际材质的 RendererList、四个产品头的旧位置流、Fur 壳层独立覆盖和旧方向旋转均通过。Fur 针对固定形态参数；一般非刚性蒙皮的前帧平滑法线／切线由旧三角形帧近似，材质参数或贴图的运行时动画不含前帧历史。

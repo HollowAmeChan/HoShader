@@ -203,6 +203,33 @@ Shader "Ho/Skin/URP/Eye"
 
         Pass
         {
+            Name "MotionVectors"
+            Tags { "LightMode" = "MotionVectors" }
+            ZWrite On
+            ColorMask RG
+            Stencil
+            {
+                Ref [_StencilRef]
+                ReadMask [_StencilReadMask]
+                WriteMask [_StencilWriteMask]
+                Comp [_StencilComp]
+                Pass [_StencilPass]
+                Fail [_StencilFail]
+                ZFail [_StencilZFail]
+            }
+
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex SkinMotionVertex
+            #pragma fragment SkinMotionFragment
+            #pragma multi_compile_instancing
+            #define HOSHADER_EYE_MOTION 1
+            #include "SkinMotion.hlsl"
+            ENDHLSL
+        }
+
+        Pass
+        {
             Name "HO_GEOMETRY_BUFFER"
             Tags { "LightMode" = "HoGeometryBuffer" }
             Stencil

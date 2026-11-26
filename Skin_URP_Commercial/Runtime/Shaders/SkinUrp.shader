@@ -423,6 +423,26 @@ Shader "Ho/Skin/URP/Commercial"
         // ------------------------------------------------------------------
         Pass
         {
+            Name "MotionVectors"
+            Tags { "LightMode" = "MotionVectors" }
+            ZWrite On
+            ZTest LEqual
+            Cull Back
+            ColorMask RG
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex SkinMotionVertex
+            #pragma fragment SkinMotionFragment
+            #pragma shader_feature_local_fragment _ALPHATEST_ON
+            #pragma multi_compile _ LOD_FADE_CROSSFADE
+            #pragma multi_compile_instancing
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
+            #include "skin_urp_motion.hlsl"
+            ENDHLSL
+        }
+
+        Pass
+        {
             Name "Meta"
             Tags { "LightMode" = "Meta" }
 

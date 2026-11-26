@@ -208,5 +208,14 @@
       "LODs",
       "BlurMask"
     ]
-  }
+  },
+  "passes": [
+    {
+      "name": "MotionVectors",
+      "lightMode": "MotionVectors",
+      "coverage": "same procedural shells and FuzzClip as visible/depth passes",
+      "motion": "previous object/frame matrices and skinned TEXCOORD4 root positions; prior shell reevaluation with triangle-transported frame",
+      "historyLimit": "fixed material shape inputs; smooth skinning normals approximated from prior triangle frame because Unity old-position stream has no previous normals/tangents"
+    }
+  ]
 }
