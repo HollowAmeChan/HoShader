@@ -14,7 +14,6 @@ class OutlineContract(unittest.TestCase):
             root = ROOT / f"{family}_URP"
             shader = (root / f"Runtime/Shaders/{family}.shader").read_text(encoding="utf-8")
             props = json.loads((root / "Documentation~/MaterialContract.json").read_text(encoding="utf-8"))["properties"]
-            local_labels = (root / "Editor/HairShaderLanguage.cs").read_text(encoding="utf-8") if family == "Hair" else ""
             for row in props:
                 name = row["property"]
                 if not name.startswith(("_Outline", "_Stencil")):
@@ -24,13 +23,9 @@ class OutlineContract(unittest.TestCase):
                 description = re.search(r'\b' + re.escape(name) + r'\s*\(\s*"([^"]+)"', shader).group(1)
                 self.assertEqual(description, row["english"], (family, name))
                 if family == "Hair":
-                    label = re.search(r'\["' + re.escape(name) + r'"\]\s*=\s*Label\("([^"]*)",\s*"([^"]*)"', local_labels)
-                    self.assertIsNotNone(label, name)
-                    self.assertEqual(label.group(1), row["chinese"], name)
-                    self.assertEqual(label.group(2), row["english"], name)
-                    self.assertEqual(expected[name], (row["chinese"], row["english"]), name)
+                    self.assertEqual(expected[name], row["english"], name)
                 else:
-                    expected[name] = (row["chinese"], row["english"])
+                    expected[name] = row["english"]
 
     def test_camera_passes_use_the_correct_stencil_state(self):
         for family in ("Cloth", "Hair"):

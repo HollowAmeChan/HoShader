@@ -3,6 +3,11 @@ using UnityEngine;
 
 namespace HoShader.FurURP.Editor
 {
+    public enum FuzzDebugView
+    {
+        Off, Density, Length, Flow, LayerHeight, Roughness, Transmission, Direct, Indirect
+    }
+
     public static class FurMaterialUtility
     {
         public static void Validate(Material material)

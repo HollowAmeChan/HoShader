@@ -2,6 +2,9 @@
   "repository": "HollowAmeChan/HoShader",
   "packages": [
     {
+      "path": "LWGUI"
+    },
+    {
       "path": "Effect_BIRP"
     },
     {

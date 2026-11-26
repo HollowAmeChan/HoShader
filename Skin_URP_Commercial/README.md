@@ -1,5 +1,14 @@
 # HoShader Skin URP
 
+Inspector now uses the optional **HoShader LWGUI 1.41.0** package. Install once in the Unity project through Package Manager > Add package from disk (select HoShader/LWGUI/package.json), or Client.Add with:
+
+```text
+file:D:/Unity_Fork/HoShader/LWGUI
+```
+
+Without a compatible LWGUI package, the Inspector falls back to Unity native flat properties. Material validation remains in the package's core Editor assembly in both modes. Grouping and controls are declared in ShaderLab; no custom HEX/ST/clipboard framework is included in this first pass. See [the repository adoption record](../docs/material-platform/11-lwgui-adoption.md).
+
+
 Author: Hollow · Package: `com.hoshader.skin-urp` · Shader: `HoShader/Skin/URP/Skin`
 
 Requires Unity 6000.3 and **standard URP 17.3.0**. Install this folder's `package.json` using Package Manager → Add package from disk.
@@ -27,3 +36,5 @@ See [usage and current implementation](Documentation~/Skin_URP.md), [changelog](
 双瓣高光与对应环境反射已实现；Rim 与 RimShade 使用独立编译开关，默认均关闭。厚度透射、毛孔、运动矢量和 APV 仍待后续阶段；本原型不代表商用品质成品或物理次表面扩散。
 
 使用、输入契约和当前限制见 [包文档](Documentation~/Skin_URP.md)。
+
+LWGUI is maintained in this repository: [fork, local installation and release packages](../LWGUI/FORK.md).

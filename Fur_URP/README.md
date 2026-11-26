@@ -1,5 +1,14 @@
 # HoShader Fur URP
 
+Inspector now uses the optional **HoShader LWGUI 1.41.0** package. Install once in the Unity project through Package Manager > Add package from disk (select HoShader/LWGUI/package.json), or Client.Add with:
+
+```text
+file:D:/Unity_Fork/HoShader/LWGUI
+```
+
+Without a compatible LWGUI package, the Inspector falls back to Unity native flat properties. Material validation remains in the package's core Editor assembly in both modes. Grouping and controls are declared in ShaderLab; no custom HEX/ST/clipboard framework is included in this first pass. See [the repository adoption record](../docs/material-platform/11-lwgui-adoption.md).
+
+
 作者：Hollow · 包名：`com.hoshader.fur-urp` · 版本：`0.1.0`
 
 目标 **Unity 6000.3 / 标准 URP 17.3.0**。优先开发绒毛与动物体毛，当前以画质和可控性为主，性能优化留待效果方案验证后进行。
@@ -49,3 +58,5 @@ Fur_URP/
 Targets Unity 6000.3 and stock URP 17.3.0. A procedural short-fuzz prototype and shared inspector are implemented. It currently requires desktop geometry shader support. Install this folder's `package.json` through Package Manager → Add package from disk. Fin/Hybrid Fur and groom workflows are still planned.
 
 The planned texture-driven Fur has Shell, Fin and Hybrid modes with a default Fin image. Curve/groom workflows are a separate asset-driven category. Parallax fur is excluded.
+
+LWGUI is maintained in this repository: [fork, local installation and release packages](../LWGUI/FORK.md).

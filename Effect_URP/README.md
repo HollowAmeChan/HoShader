@@ -1,5 +1,14 @@
 # HoShader Effect URP
 
+Inspector now uses the optional **HoShader LWGUI 1.41.0** package. Install once in the Unity project through Package Manager > Add package from disk (select HoShader/LWGUI/package.json), or Client.Add with:
+
+```text
+file:D:/Unity_Fork/HoShader/LWGUI
+```
+
+Without a compatible LWGUI package, the Inspector falls back to Unity native flat properties. Material validation remains in the package's core Editor assembly in both modes. Grouping and controls are declared in ShaderLab; no custom HEX/ST/clipboard framework is included in this first pass. See [the repository adoption record](../docs/material-platform/11-lwgui-adoption.md).
+
+
 面向 Unity Universal Render Pipeline 的五层特效 Toon Shader。
 包名 `com.hoshader.effect-urp`，Shader 菜单为 `HoShader/Effect/URP/Layered Toon`。
 基线为 Unity 6000.3 与 URP 17.3，标准 URP 和同版本 HoURP 均可用。
@@ -221,3 +230,5 @@ URP 把逐像素附加灯光合并进本体再进行混合；自定义 Blend 状
 ## 验证
 
 验证入口与复跑方式见 [Tests~/README.md](Tests~/README.md)。
+
+LWGUI is maintained in this repository: [fork, local installation and release packages](../LWGUI/FORK.md).

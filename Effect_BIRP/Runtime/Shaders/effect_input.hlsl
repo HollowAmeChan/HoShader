@@ -55,10 +55,9 @@ float _Layer5UseHSV, _Layer5Hue, _Layer5Saturation, _Layer5Value, _Layer5HueSpee
 float4 _MainTex_ST;
 float _MainBlendBase;
 #define EFFECT_MAP(T) UNITY_DECLARE_TEX2D_NOSAMPLER(T); float4 T##_ST;
-EFFECT_MAP(_ShadowColorTex)
-EFFECT_MAP(_Shadow2ColorTex)
-EFFECT_MAP(_BrightColorTex)
-EFFECT_MAP(_Shadow3ColorTex)
+UNITY_DECLARE_TEX2D_NOSAMPLER(_ShadowResponseLUT);
+SamplerState sampler_LinearClamp;
+float4 _ShadowResponseLUT_TexelSize;
 EFFECT_MAP(_ShadowMask)
 EFFECT_MAP(_ShadowBorderMask)
 EFFECT_MAP(_AOMap)
@@ -70,13 +69,12 @@ EFFECT_MAP(_MatCapBlendMask)
 EFFECT_MAP(_RimColorTex)
 EFFECT_MAP(_RimBlendMask)
 #undef EFFECT_MAP
-float4 _BrightColor, _ShadowColor, _Shadow2Color, _Shadow3Color, _OutlineColor;
+float4 _OutlineColor;
 float _RenderMode, _SurfaceEnabled, _CastShadows, _Cutoff, _ShadowClip, _Opacity;
 float _Lighting, _LightMin, _LightMax, _AmbientStrength, _AdditionalLightStrength;
-float _UseShadow, _ShadowStrength, _ShadowBlend, _ShadowBorder, _ShadowBlur, _Shadow2Border, _Shadow2Blur;
-float _Shadow3Border, _Shadow3Blur, _Shadow3Receive;
+float _ShadowStrength, _ShadowBlend, _HasShadowResponseLUT;
 float _ShadowSoftLightMode;
-float _ShadowBorderMaskStrength, _AOStrength, _AODarken, _ReceiveShadow, _Shadow2Receive, _LightingUV;
+float _ShadowBorderMaskStrength, _AOStrength, _AODarken, _ReceiveShadow, _LightingUV;
 float _EnableOutline, _OutlineWidth, _OutlineVertexWidth, _OutlineDeleteZero, _OutlineFixedWidth;
 float _OutlineVertexColorMode;
 float _OutlineZBias, _OutlineUV, _OutlineLighting, _OutlineShadow;

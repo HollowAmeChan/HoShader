@@ -3,7 +3,6 @@
   "package": "com.hoshader.skin-urp-stylized",
   "shader": "HoShader/Skin URP",
   "ui": {
-    "languagePreference": "HoShader.GUI.Language.English",
     "sectionOrder": [
       "surface",
       "surfaceInputs",
@@ -19,26 +18,32 @@
       "hoIntegration",
       "rendering"
     ],
-    "source": "Editor/SkinShaderGUI.cs",
+    "source": "Runtime/Shaders/Skin.shader",
     "orderSource": {
-      "path": "Editor/SkinShaderGUI.cs",
+      "path": "Runtime/Shaders/Skin.shader",
       "kind": "anchors",
       "anchors": [
-        "DrawSurface(editor, properties);",
-        "DrawSurfaceInputs(editor, properties);",
-        "DrawOcclusion(editor, properties);",
-        "DrawLighting(editor, properties);",
-        "DrawEnvironment(editor, properties);",
-        "DrawShadow(editor, properties);",
-        "DrawSpecular(editor, properties);",
-        "DrawFace(editor, properties);",
-        "DrawEmission(editor, properties);",
-        "DrawTension(editor, properties);",
-        "DrawOutline(editor, properties);",
-        "DrawHo(editor, properties);",
-        "DrawRendering(editor, properties);"
+        "[Main(SkinSurface, _, on, off)] _GUI_SkinSurface(\"Surface\", Float) = 0",
+        "[Main(SkinPbr, _, on, off)] _GUI_SkinPbr(\"PBR\", Float) = 0",
+        "[Main(SkinAo, _, off, off)] _GUI_SkinAo(\"AO\", Float) = 0",
+        "[Main(SkinLighting, _, on, off)] _GUI_SkinLighting(\"Lighting\", Float) = 0",
+        "[Main(SkinEnvironment, _, off, off)] _GUI_SkinEnvironment(\"Environment Lighting\", Float) = 0",
+        "[Main(SkinShadow, _, on, off)] _GUI_SkinShadow(\"Shadow Response\", Float) = 0",
+        "[Main(SkinSpecular, _, off, off)] _GUI_SkinSpecular(\"Specular\", Float) = 0",
+        "[Main(SkinFamilyfacesdf, _, off, on)] _UseFaceSdf(\"Face SDF\", Float) = 0",
+        "[Main(SkinEmission, _, off, on)] _UseEmission(\"Emission\", Float) = 0",
+        "[Main(SkinTension, _, off, on)] _HoTesionEnabled(\"Ho Tension\", Float) = 0",
+        "[Main(SkinOutline, _, off, on)] _OutlineEnabled(\"Outline\", Float) = 0",
+        "[Main(SkinHointegration, _, off, off)] _GUI_SkinHointegration(\"Ho Integration\", Float) = 0",
+        "[Main(SkinRendering, _, off, off)] _GUI_SkinRendering(\"Advanced Rendering\", Float) = 0"
       ]
-    }
+    },
+    "implementation": "upstream-LWGUI-optional",
+    "framework": "LWGUI 1.x HoShader fork",
+    "optionalPackage": "com.jasonma.lwgui",
+    "testedVersion": "1.41.0",
+    "layout": "upstream-default",
+    "fallback": "native flat properties; material validation remains active"
   },
   "semantics": {
     "surface": {
@@ -52,7 +57,7 @@
       "cutoffProperty": "_Cutoff",
       "cutoffDefault": 0.5,
       "keyword": "_ALPHATEST_ON",
-      "sync": "SkinShaderGUI.SyncMaterial synchronizes alpha keyword, RenderType and the prior default queue only; custom queue is preserved",
+      "sync": "SkinMaterialUtility.SyncMaterial synchronizes alpha keyword, RenderType and the prior default queue only; custom queue is preserved",
       "baseColorTransfer": "Non-HDR Color property: authored GetColor RGB is converted to linear by Unity in a Linear project. EmissionColor is HDR and already linear.",
       "alphaToCoverage": "binary cutout only; legacy alpha-to-mask MSAA smoothing is not reproduced"
     },
@@ -486,7 +491,6 @@
   "eye": {
     "shader": "HoShader/Eye URP",
     "ui": {
-      "languagePreference": "HoShader.GUI.Language.English",
       "sectionOrder": [
         "surface",
         "surfaceInputs",
@@ -499,23 +503,29 @@
         "hoIntegration",
         "rendering"
       ],
-      "source": "Editor/EyeShaderGUI.cs",
+      "source": "Runtime/Shaders/Eye.shader",
       "orderSource": {
-        "path": "Editor/EyeShaderGUI.cs",
+        "path": "Runtime/Shaders/Eye.shader",
         "kind": "anchors",
         "anchors": [
-          "DrawSection(\"surface\"",
-          "DrawSection(\"surfaceInputs\"",
-          "DrawSection(\"ao\"",
-          "DrawSection(\"lighting\"",
-          "DrawSection(\"environment\"",
-          "DrawSection(\"shadow\"",
-          "DrawSection(\"specular\"",
-          "DrawSection(\"emission\"",
-          "DrawSection(\"hoIntegration\"",
-          "DrawSection(\"rendering\""
+          "[Main(EyeSurface, _, on, off)] _GUI_EyeSurface(\"Surface\", Float) = 0",
+          "[Main(EyePbr, _, on, off)] _GUI_EyePbr(\"PBR\", Float) = 0",
+          "[Main(EyeAo, _, off, off)] _GUI_EyeAo(\"AO\", Float) = 0",
+          "[Main(EyeLighting, _, on, off)] _GUI_EyeLighting(\"Lighting\", Float) = 0",
+          "[Main(EyeEnvironment, _, off, off)] _GUI_EyeEnvironment(\"Environment Lighting\", Float) = 0",
+          "[Main(EyeShadow, _, on, off)] _GUI_EyeShadow(\"Shadow Response\", Float) = 0",
+          "[Main(EyeSpecular, _, off, off)] _GUI_EyeSpecular(\"Specular\", Float) = 0",
+          "[Main(EyeEmission, _, off, on)] _UseEmission(\"Emission\", Float) = 0",
+          "[Main(EyeHointegration, _, off, off)] _GUI_EyeHointegration(\"Ho Integration\", Float) = 0",
+          "[Main(EyeRendering, _, off, off)] _GUI_EyeRendering(\"Advanced Rendering\", Float) = 0"
         ]
-      }
+      },
+      "implementation": "upstream-LWGUI-optional",
+      "framework": "LWGUI 1.x HoShader fork",
+      "optionalPackage": "com.jasonma.lwgui",
+      "testedVersion": "1.41.0",
+      "layout": "upstream-default",
+      "fallback": "native flat properties; material validation remains active"
     },
     "semantics": {
       "surfaceMode": {
@@ -789,5 +799,6 @@
   "shaders": [
     "HoShader/Skin URP",
     "HoShader/Eye URP"
-  ]
+  ],
+  "uiImplementation": "upstream-LWGUI-optional"
 }

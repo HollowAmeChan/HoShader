@@ -8,7 +8,7 @@ Ho 渲染体系的环境材质包，面向 Unity 6.3 和 URP 17.3.0。
 
 创建材质，选择 `HoShader/Environment URP`，再选 **不透明**、**裁切**或**透明**。裁切使用主色贴图的 Alpha 乘主色透明度。双面模型可单独启用背面法线翻转。相机使用 MSAA 时可启用 Alpha 转覆盖率。
 
-环境表面和四种天空材质都可在 Inspector 顶部切换「中 / EN」，语言偏好与 Effect URP 共用。贴图行右侧的按钮可展开平铺和偏移。展开关闭的组件可查看其已存参数。参见 [材质契约](Documentation~/MaterialContract.json)。
+环境表面和四种天空材质在安装本仓 `LWGUI` 包（保留 `com.jasonma.lwgui` 1.41.0 身份，兼容 1.x）后直接使用上游 LWGUI Inspector；未安装兼容版本时使用 Unity 原生材质字段。需要 UV 平铺与偏移的贴图保留原生纹理框与 ST。脚本和迁移工具赋值后调用常驻 `HoShader.EnvironmentURP.Editor` 程序集中的 `EnvironmentMaterialUtility.SyncMaterial`，使关键字、Pass、混合与队列设置保持一致。参见 [材质契约](Documentation~/MaterialContract.json)。
 
 PBR 默认使用独立贴图。Packed 图按 Linear 数据导入，R 是金属度权重，G 是线性介电 F0 权重，B 是烘焙 AO，A 是光滑度权重。法线和自发光各有自己的贴图槽。F0 标量默认是 0.04，图通道对该值做乘法。
 
@@ -33,3 +33,5 @@ Cubemap Sky、6 Sided Sky 和 Gradient Sky 用于场景天空。Sky Sphere 用�
 ## BREAK_URP 迁移
 
 转换先生成只读清单，再在 Unity 中预览或应用指定批次。转换以现有材质文件为单位写入，保留其 GUID，并将原文件与校验信息存入项目外的备份目录。参见 [迁移工作流](Documentation~/Migration.md)。
+
+LWGUI is maintained in this repository: [fork, local installation and release packages](../LWGUI/FORK.md).

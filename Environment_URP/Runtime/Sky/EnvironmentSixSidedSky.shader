@@ -3,15 +3,18 @@ Shader "HoShader/Environment 6 Sided Sky"
 {
     Properties
     {
-        _Tint("Tint Color", Color) = (0.5, 0.5, 0.5, 0.5)
-        [Gamma] _Exposure("Exposure", Range(0, 8)) = 1
-        _Rotation("Rotation", Range(0, 360)) = 0
-        [NoScaleOffset] _FrontTex("Front [+Z] (HDR)", 2D) = "grey" {}
-        [NoScaleOffset] _BackTex("Back [-Z] (HDR)", 2D) = "grey" {}
-        [NoScaleOffset] _LeftTex("Left [+X] (HDR)", 2D) = "grey" {}
-        [NoScaleOffset] _RightTex("Right [-X] (HDR)", 2D) = "grey" {}
-        [NoScaleOffset] _UpTex("Up [+Y] (HDR)", 2D) = "grey" {}
-        [NoScaleOffset] _DownTex("Down [-Y] (HDR)", 2D) = "grey" {}
+        [Title(Environment_URP Six Sided Sky)]
+        [Main(SkySixSidedSkyAppearance, _, on, off)] _GUI_SkySixSidedSkyAppearance("Appearance", Float) = 0
+        [Sub(SkySixSidedSkyAppearance)] _Tint("Tint Color", Color) = (0.5, 0.5, 0.5, 0.5)
+        [Sub(SkySixSidedSkyAppearance)] [Gamma] _Exposure("Exposure", Range(0, 8)) = 1
+        [Sub(SkySixSidedSkyAppearance)] _Rotation("Rotation", Range(0, 360)) = 0
+        [Tex(SkySixSidedSkyAppearance)] [NoScaleOffset] _FrontTex("Front (HDR)", 2D) = "grey" {}
+        [Tex(SkySixSidedSkyAppearance)] [NoScaleOffset] _BackTex("Back (HDR)", 2D) = "grey" {}
+        [Tex(SkySixSidedSkyAppearance)] [NoScaleOffset] _LeftTex("Left (HDR)", 2D) = "grey" {}
+        [Tex(SkySixSidedSkyAppearance)] [NoScaleOffset] _RightTex("Right (HDR)", 2D) = "grey" {}
+        [Tex(SkySixSidedSkyAppearance)] [NoScaleOffset] _UpTex("Up (HDR)", 2D) = "grey" {}
+        [Tex(SkySixSidedSkyAppearance)] [NoScaleOffset] _DownTex("Down (HDR)", 2D) = "grey" {}
+
     }
 
     SubShader

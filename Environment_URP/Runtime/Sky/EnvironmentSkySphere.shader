@@ -2,16 +2,19 @@ Shader "HoShader/Environment Sky Sphere"
 {
     Properties
     {
-        _Top("Zenith", Color) = (0.02, 0.03, 0.08, 1)
-        _Horizon("Horizon", Color) = (0.1, 0.12, 0.2, 1)
-        [HDR] _SunColor("Sun or Moon Color", Color) = (1, 1, 1, 1)
-        _SunDirection("Sun or Moon Direction", Vector) = (0, 1, 0, 0)
-        _SunSize("Disc Radius", Float) = 0.01
-        _Stars("Stars", Range(0, 1)) = 1
-        _HdrTex("HDR Sky", Cube) = "" {}
-        [ToggleUI] _UseHdr("Use HDR Sky", Float) = 0
-        _HdrExposure("HDR Exposure", Float) = 1
-        _HdrRotation("HDR Rotation", Float) = 0
+        [Title(Environment_URP Sky Sphere)]
+        [Main(SkySkySphereAppearance, _, on, off)] _GUI_SkySkySphereAppearance("Appearance", Float) = 0
+        [Sub(SkySkySphereAppearance)] _Top("Zenith", Color) = (0.02, 0.03, 0.08, 1)
+        [Sub(SkySkySphereAppearance)] _Horizon("Horizon", Color) = (0.1, 0.12, 0.2, 1)
+        [Sub(SkySkySphereAppearance)] [HDR] _SunColor("Sun or Moon Color", Color) = (1, 1, 1, 1)
+        [Sub(SkySkySphereAppearance)] _SunDirection("Sun or Moon Direction", Vector) = (0, 1, 0, 0)
+        [Sub(SkySkySphereAppearance)] _SunSize("Disc Radius", Float) = 0.01
+        [Sub(SkySkySphereAppearance)] _Stars("Stars", Range(0, 1)) = 1
+        [Sub(SkySkySphereAppearance)] _HdrTex("HDR Sky", Cube) = "" {}
+        [SubToggle(SkySkySphereAppearance, _)] _UseHdr("Use HDR Sky", Float) = 0
+        [Sub(SkySkySphereAppearance)] _HdrExposure("HDR Exposure", Float) = 1
+        [Sub(SkySkySphereAppearance)] _HdrRotation("HDR Rotation", Float) = 0
+
     }
 
     SubShader

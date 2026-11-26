@@ -2,75 +2,75 @@ Shader "HoShader/Skin/URP/Skin"
 {
     Properties
     {
-        [MainTexture] _BaseMap("基础贴图", 2D) = "white" {}
-        [MainColor] _BaseColor("基础颜色", Color) = (1, 1, 1, 1)
+        [Main(Surface, _, on, off)] _GUI_Surface ("表面 / Surface", Float) = 1
+        [Sub(Surface)] [MainTexture] _BaseMap ("基础贴图", 2D) = "white" {}
+        [Sub(Surface)] [MainColor] _BaseColor ("基础颜色", Color) = (1, 1, 1, 1)
+        [Tex(Surface, _NormalScale)] [NoScaleOffset] _NormalMap ("法线贴图", 2D) = "bump" {}
+        [Hidden] [Sub(Surface)] _NormalScale ("法线强度", Range(0.0, 2.0)) = 1.0
+        [Sub(Surface)] _OcclusionStrength ("遮蔽强度", Range(0.0, 1.0)) = 1.0
+        [SubToggle(Surface, _)] _AlphaClip ("启用 Alpha 裁剪", Float) = 0.0
+        [Sub(Surface)] _Cutoff ("Alpha 裁剪阈值", Range(0.0, 1.0)) = 0.5
 
-        [NoScaleOffset] _NormalMap("法线贴图", 2D) = "bump" {}
-        _NormalScale("法线强度", Range(0.0, 2.0)) = 1.0
+        [Main(Shadow, _, on, off)] _GUI_Shadow ("阴影响应 / Shadow Response", Float) = 1
+        [ReadOnly] [Tex(Shadow)] [NoScaleOffset] _ShadowCurveLUT ("阴影曲线 LUT", 2D) = "white" {}
+        [Tex(Shadow)] [NoScaleOffset] _SkinResponseLUT ("皮肤响应 LUT", 2D) = "white" {}
+        [Sub(Shadow)] _ShadowPaletteCustom ("Custom Palette", Float) = 0
+        [Sub(Shadow)] _SkinResponseWeight ("冷暖配色", Range(0, 1)) = 0.75
+        [Tex(Shadow, _AOToShadowStrength)] [NoScaleOffset] _OcclusionMap ("遮蔽贴图", 2D) = "white" {}
+        [Hidden] [Sub(Shadow)] _AOToShadowStrength ("AO 推动阴影", Range(0, 1)) = 1
+        [Sub(Shadow)] _ReceiveShadows ("接收阴影", Range(0, 1)) = 1
+        [Sub(Shadow)] _DiffuseNormalStrength ("漫反射法线强度", Range(0, 1)) = 0.65
+        [Sub(Shadow)] _SSAOToShadowStrength ("SSAO 推动阴影", Range(0, 1)) = 0
+        [Button(Shadow)] _GUI_EditCurve ("Edit Shadow Curve@C#:HoShader.SkinURP.Editor.SkinUrpShaderGUI.EditCurve()", Float) = 0
 
-        [NoScaleOffset] _OcclusionMap("遮蔽贴图", 2D) = "white" {}
-        _OcclusionStrength("遮蔽强度", Range(0.0, 1.0)) = 1.0
+        [Main(Specular, _, on, off)] _GUI_Specular ("高光 / Specular", Float) = 1
+        [Tex(Specular, _Smoothness)] [NoScaleOffset] _SmoothnessMap ("皮肤光滑度贴图", 2D) = "white" {}
+        [Hidden] [Sub(Specular)] _Smoothness ("皮肤光滑度", Range(0.0, 1.0)) = 0.5
+        [Tex(Specular, _OilWeight)] [NoScaleOffset] _OilMap ("油脂遮罩", 2D) = "white" {}
+        [Hidden] [Sub(Specular)] _OilWeight ("油脂量", Range(0, 1)) = 0.2
+        [Sub(Specular)] _OilSharpness ("油脂锐度", Range(0, 1)) = 0.45
+        [Sub(Specular)] _SpecularStrength ("高光强度", Range(0, 2)) = 1
+        [Sub(Specular)] _SpecularAA ("高光抗锯齿", Range(0, 1)) = 0.5
 
-        [NoScaleOffset] _SmoothnessMap("皮肤光滑度贴图", 2D) = "white" {}
-        _Smoothness("皮肤光滑度", Range(0.0, 1.0)) = 0.5
-        [NoScaleOffset] _OilMap("油脂遮罩", 2D) = "white" {}
-        _OilWeight("油脂量", Range(0, 1)) = 0.2
-        _OilSharpness("油脂锐度", Range(0, 1)) = 0.45
-        _SpecularStrength("高光强度", Range(0, 2)) = 1
-        _SpecularAA("高光抗锯齿", Range(0, 1)) = 0.5
+        [Main(Rim, _, off, on)] _EnableRim ("边缘光 / Rim", Float) = 0.0
+        [Sub(Rim)] [HDR] _RimColor ("边缘光颜色", Color) = (1.0, 0.85, 0.8, 1.0)
+        [Sub(Rim)] _RimPower ("边缘光聚集", Range(0.5, 16.0)) = 4.0
+        [Hidden] [Sub(Rim)] _RimIntensity ("边缘光强度", Range(0.0, 8.0)) = 1.0
+        [Tex(Rim, _RimIntensity)] [NoScaleOffset] _RimMask ("边缘光遮罩", 2D) = "white" {}
+        [Sub(Rim)] _RimBorder ("边缘光范围", Range(0, 1)) = 0.5
+        [Sub(Rim)] _RimBlur ("边缘光柔化", Range(0, 1)) = 0.35
+        [Sub(Rim)] _RimNormalStrength ("边缘光法线", Range(0, 1)) = 1
+        [Sub(Rim)] _RimLighting ("边缘光受光", Range(0, 1)) = 1
+        [Sub(Rim)] _RimDirectionStrength ("光向影响", Range(0, 1)) = 0.8
+        [Sub(Rim)] _RimDirectionRange ("受光侧范围", Range(-0.99, 1)) = 0
+        [Sub(Rim)] _RimShadowInfluence ("边缘光阴影", Range(0, 1)) = 1
+        [Sub(Rim)] _RimAlbedoMix ("边缘光肤色混合", Range(0, 1)) = 0.2
+        [Sub(Rim)] [HDR] _RimBackColor ("背光颜色", Color) = (1, 0.3, 0.15, 1)
+        [Sub(Rim)] _RimBackIntensity ("背光强度", Range(0, 2)) = 0
+        [Sub(Rim)] _RimBackBorder ("背光范围", Range(0, 1)) = 0.4
+        [Sub(Rim)] _RimBackBlur ("背光柔化", Range(0, 1)) = 0.5
+        [Sub(Rim)] _RimBackRange ("背光方向范围", Range(-0.99, 1)) = 0
+        [Sub(Rim)] _RimThicknessInfluence ("薄度影响", Range(0, 1)) = 0
 
-        [Toggle(_ALPHATEST_ON)] _AlphaClip("启用 Alpha 裁剪", Float) = 0.0
-        _Cutoff("Alpha 裁剪阈值", Range(0.0, 1.0)) = 0.5
+        [Main(EdgeShade, _, off, on)] _EnableRimShade ("暗边 / Rim Shade", Float) = 0
+        [Sub(EdgeShade)] _RimShadeColor ("暗边颜色", Color) = (0.5, 0.4, 0.45, 1)
+        [Tex(EdgeShade, _RimShadeIntensity)] [NoScaleOffset] _RimShadeMask ("暗边遮罩", 2D) = "white" {}
+        [Hidden] [Sub(EdgeShade)] _RimShadeIntensity ("暗边强度", Range(0, 1)) = 1
+        [Sub(EdgeShade)] _RimShadePower ("暗边聚集", Range(0.01, 16)) = 1
+        [Sub(EdgeShade)] _RimShadeBorder ("暗边范围", Range(0, 1)) = 0.5
+        [Sub(EdgeShade)] _RimShadeBlur ("暗边柔化", Range(0, 1)) = 0.65
+        [Sub(EdgeShade)] _RimShadeNormalStrength ("暗边法线", Range(0, 1)) = 1
+        [Sub(EdgeShade)] _RimShadeThicknessInfluence ("暗边薄度影响", Range(0, 1)) = 0
 
-        [HideInInspector][NoScaleOffset] _ShadowCurveLUT("阴影曲线 LUT", 2D) = "white" {}
-        [NoScaleOffset] _SkinResponseLUT("皮肤响应 LUT", 2D) = "white" {}
-        [HideInInspector] _ShadowCurveLutSize("Curve Lookup Size", Vector) = (0.0039215686, 1, 255, 1)
-        [HideInInspector] _SkinResponseLutSize("Response Lookup Size", Vector) = (0.00390625, 0.015625, 256, 64)
-        [HideInInspector] _HasShadowCurveLUT("Has Curve LUT", Float) = 0
-        [HideInInspector] _ShadowPaletteCustom("Custom Palette", Float) = 0
-        [HideInInspector] _HasSkinResponseLUT("Has Skin LUT", Float) = 0
-        [HideInInspector] _SkinResponseManualSRGB("Decode Palette sRGB", Float) = 1
-        _ReceiveShadows("接收阴影", Range(0, 1)) = 1
-        _AOToShadowStrength("AO 推动阴影", Range(0, 1)) = 1
-        _SSAOToShadowStrength("SSAO 推动阴影", Range(0, 1)) = 0
-        _SkinResponseWeight("冷暖配色", Range(0, 1)) = 0.75
-        _DiffuseNormalStrength("漫反射法线强度", Range(0, 1)) = 0.65
-        [Enum(HoShader.SkinURP.SkinDebugView)]
-        _SkinDebugMode("分项调试", Float) = 0
+        [Main(Rendering, _, on, off)] _GUI_Rendering ("Rendering", Float) = 1
+        [SubEnum(Rendering, HoShader.SkinURP.SkinDebugView)] _SkinDebugMode ("分项调试", Float) = 0
 
-        // Independent optional rim components. Both default to compile-off.
-        [Toggle(_SKIN_RIM)] _EnableRim("启用边缘光", Float) = 0.0
-        [HDR] _RimColor("边缘光颜色", Color) = (1.0, 0.85, 0.8, 1.0)
-        _RimPower("边缘光聚集", Range(0.5, 16.0)) = 4.0
-        _RimIntensity("边缘光强度", Range(0.0, 8.0)) = 1.0
-        [NoScaleOffset] _RimMask("边缘光遮罩", 2D) = "white" {}
-        _RimBorder("边缘光范围", Range(0, 1)) = 0.5
-        _RimBlur("边缘光柔化", Range(0, 1)) = 0.35
-        _RimNormalStrength("边缘光法线", Range(0, 1)) = 1
-        _RimLighting("边缘光受光", Range(0, 1)) = 1
-        _RimDirectionStrength("光向影响", Range(0, 1)) = 0.8
-        _RimDirectionRange("受光侧范围", Range(-0.99, 1)) = 0
-        _RimShadowInfluence("边缘光阴影", Range(0, 1)) = 1
-        _RimAlbedoMix("边缘光肤色混合", Range(0, 1)) = 0.2
-        [HDR] _RimBackColor("背光颜色", Color) = (1, 0.3, 0.15, 1)
-        _RimBackIntensity("背光强度", Range(0, 2)) = 0
-        _RimBackBorder("背光范围", Range(0, 1)) = 0.4
-        _RimBackBlur("背光柔化", Range(0, 1)) = 0.5
-        _RimBackRange("背光方向范围", Range(-0.99, 1)) = 0
-        _RimThicknessInfluence("薄度影响", Range(0, 1)) = 0
-
-        [Toggle(_SKIN_RIMSHADE)] _EnableRimShade("启用暗边", Float) = 0
-        _RimShadeColor("暗边颜色", Color) = (0.5, 0.4, 0.45, 1)
-        [NoScaleOffset] _RimShadeMask("暗边遮罩", 2D) = "white" {}
-        _RimShadeIntensity("暗边强度", Range(0, 1)) = 1
-        _RimShadePower("暗边聚集", Range(0.01, 16)) = 1
-        _RimShadeBorder("暗边范围", Range(0, 1)) = 0.5
-        _RimShadeBlur("暗边柔化", Range(0, 1)) = 0.65
-        _RimShadeNormalStrength("暗边法线", Range(0, 1)) = 1
-        _RimShadeThicknessInfluence("暗边薄度影响", Range(0, 1)) = 0
-
+        [HideInInspector] _ShadowCurveLutSize ("Curve Lookup Size", Vector) = (0.0039215686, 1, 255, 1)
+        [HideInInspector] _SkinResponseLutSize ("Response Lookup Size", Vector) = (0.00390625, 0.015625, 256, 64)
+        [HideInInspector] _HasShadowCurveLUT ("Has Curve LUT", Float) = 0
+        [HideInInspector] _HasSkinResponseLUT ("Has Skin LUT", Float) = 0
+        [HideInInspector] _SkinResponseManualSRGB ("Decode Palette sRGB", Float) = 1
     }
-
     SubShader
     {
         Tags

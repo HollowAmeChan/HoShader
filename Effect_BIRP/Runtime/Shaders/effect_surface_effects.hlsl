@@ -30,13 +30,8 @@ float3 EffectViewDirection(float3 positionWS, float parallax)
 }
 float EffectSurfaceShadowVisibility(EffectSurface s, float3 lightDir, float attenuation)
 {
-    if(_UseShadow < 0.5) return 1;
-    float2 uv = EffectUV(s,_LightingUV);
-    float ao = lerp(1,EFFECT_SAMPLE_ST(_AOMap,uv).r,_AOStrength);
-    float offset = (EFFECT_SAMPLE_ST(_ShadowBorderMask,uv).r-0.5)*_ShadowBorderMaskStrength;
-    float halfLambert = saturate(dot(s.normalWS,lightDir)*0.5+0.5);
-    // lilToon's shadowmix is the first shading band, before colour/strength mixing.
-    return EffectBand(halfLambert*ao*lerp(1,attenuation,_ReceiveShadow),_ShadowBorder+offset,_ShadowBlur);
+    if(_ShadowStrength <= 0) return 1;
+    return saturate(EffectShadowResponse(EffectShadowCoordinate(s,lightDir,attenuation)).a);
 }
 float EffectSurfaceTooning(float value, float border, float blur)
 {

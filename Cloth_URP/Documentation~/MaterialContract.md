@@ -1,6 +1,6 @@
 # Cloth URP 材质合同 v1
 
-Cloth 独立实现 HoShader 联合 Inspector 契约。不引用其它材质包或共享 GUI 程序集。实现入口是 `ClothShaderGUI.SyncMaterial`；脚本创建、导入和迁移工具分配贴图后，应显式调用此方法派生贴图标志、关键字、队列和 Pass 状态。
+Cloth 使用原版 LWGUI 1.x 绘制材质面板，ShaderLab 内声明分组、条件显示和提示。LWGUI 是可选编辑器包；缺失或版本不匹配时仅绘制 Unity 原生平铺属性，仍保留材质校验。稳定入口是 `ClothMaterialUtility.SyncMaterial`；脚本创建、导入和迁移工具分配贴图后，应显式调用此方法派生贴图标志、关键字、队列和 Pass 状态。
 
 ## 输入与着色
 

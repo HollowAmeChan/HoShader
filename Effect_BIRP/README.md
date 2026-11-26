@@ -1,5 +1,14 @@
 # HoShader Effect BIRP
 
+Inspector now uses the optional **HoShader LWGUI 1.41.0** package. Install once in the Unity project through Package Manager > Add package from disk (select HoShader/LWGUI/package.json), or Client.Add with:
+
+```text
+file:D:/Unity_Fork/HoShader/LWGUI
+```
+
+Without a compatible LWGUI package, the Inspector falls back to Unity native flat properties. Material validation remains in the package's core Editor assembly in both modes. Grouping and controls are declared in ShaderLab; no custom HEX/ST/clipboard framework is included in this first pass. See [the repository adoption record](../docs/material-platform/11-lwgui-adoption.md).
+
+
 面向 Unity Built-in Render Pipeline / VRChat PC 的五层特效 Toon Shader。
 Shader 菜单：`HoShader/Effect/BIRP/Layered Toon`。基线 Unity 2022.3。
 
@@ -185,3 +194,5 @@ Android Avatar 限制见 [VRChat 官方文档](https://creators.vrchat.com/platf
 贴花范围、遮罩反转、MatCap 坐标/滚转/mip 模糊、Rim 菲涅尔/受光背光方向、两项的遮罩/透明度/阴影/光照、双圈模板及零厚度删除。
 测试图像与报告默认输出到
 `D:/runtime_scratch/effect-validation`，可通过 `HO_EFFECT_VALIDATION_OUTPUT` 覆盖。
+
+LWGUI is maintained in this repository: [fork, local installation and release packages](../LWGUI/FORK.md).

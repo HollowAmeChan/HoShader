@@ -20,6 +20,7 @@ namespace HoShader.EffectURP.Editor
         // Blender stores scene-linear colours; Unity material colour properties are authored in sRGB.
         public static void ConfigureCosmicCat(Material m)
         {
+            ConfigureNativeShadow(m);
             m.SetFloat("_UseMatCap",0);
             m.SetFloat("_UseRim",0);
             m.SetTexture("_MainTex",AssetDatabase.LoadAssetAtPath<Texture2D>(SamplePath+"/Eye_WindowBase.png"));
@@ -44,26 +45,47 @@ namespace HoShader.EffectURP.Editor
             m.SetTexture("_Layer3Mask",AssetDatabase.LoadAssetAtPath<Texture2D>(SamplePath+"/Eye_WindowAccentMask.png"));
             m.SetFloat("_Layer3MaskMapping",4);
             m.SetFloat("_ShadowBlend",10);
-            m.SetColor("_BrightColor",Color.white);
-            m.SetTexture("_BrightColorTex",null);
-            m.SetColor("_ShadowColor",new Color(.51770115f,.62941158f,.58982527f,1).gamma);
-            m.SetColor("_Shadow2Color",new Color(.89303470f,.92440164f,1,1).gamma);
-            // The Blender reference uses a lit colour plus two shadows; keep the optional third shadow off.
-            m.SetColor("_Shadow3Color",new Color(.2f,.2f,.3f,0).gamma);
-            m.SetTexture("_Shadow3ColorTex",null);
-            m.SetFloat("_Shadow3Border",.05f);
-            m.SetFloat("_Shadow3Blur",.05f);
-            m.SetFloat("_Shadow3Receive",1);
-            // Blender's ramp thresholds operate on N.L; this shader operates on half Lambert.
-            m.SetFloat("_ShadowBorder",.77f);
-            m.SetFloat("_Shadow2Border",.505f);
-            m.SetFloat("_ShadowBlur",.04f);
-            m.SetFloat("_Shadow2Blur",.2f);
             m.SetFloat("_Lighting",1);
             m.SetFloat("_LightMin",.1f);
             m.SetFloat("_EnableOutline",1);
             m.SetFloat("_OutlineWidth",.002f);
             EffectMaterialUtility.ApplyRenderMode(m,0);
+        }
+
+        private static System.Type AuthoringType(string name)
+        {
+            foreach (var assembly in System.AppDomain.CurrentDomain.GetAssemblies())
+            {
+                var type = assembly.GetType(name, false);
+                if (type != null) return type;
+            }
+            throw new System.InvalidOperationException("Creating this reference demo requires the HoUnityTools shadow curve authoring tools. The Effect shader itself accepts independent linear RGBA textures.");
+        }
+
+        private static void ConfigureNativeShadow(Material material)
+        {
+            var assetType = AuthoringType("Hollow.HoUnityTools.Editor.ShadowResponse.HoShadowResponseAsset");
+            var bakerType = AuthoringType("Hollow.HoUnityTools.Editor.ShadowResponse.HoShadowResponseBaker");
+            string materialPath = AssetDatabase.GetAssetPath(material);
+            if (string.IsNullOrEmpty(materialPath) || !materialPath.StartsWith("Assets/",System.StringComparison.Ordinal))
+                throw new System.InvalidOperationException("Save the demo material in Assets before creating its editable response curves.");
+            string parent = System.IO.Path.GetDirectoryName(materialPath).Replace('\\','/');
+            string folder = parent + "/ShadowCurves";
+            if (!AssetDatabase.IsValidFolder(folder)) AssetDatabase.CreateFolder(parent,"ShadowCurves");
+            string path = folder + "/" + System.IO.Path.GetFileNameWithoutExtension(materialPath) + "_Response.asset";
+            var profile = AssetDatabase.LoadMainAssetAtPath(path) as ScriptableObject;
+            if (profile != null && !assetType.IsInstanceOfType(profile)) throw new System.InvalidOperationException("A different asset occupies the demo response path: " + path);
+            if (profile == null) { profile = ScriptableObject.CreateInstance(assetType); AssetDatabase.CreateAsset(profile,path); }
+            Color middle = new Color(.51770115f,.62941158f,.58982527f,1).gamma;
+            // Native editable response keys describe the reference's light/colour shape.
+            AnimationCurve Channel(float value) => new AnimationCurve(new Keyframe(0,1),new Keyframe(.405f,1),new Keyframe(.605f,value),new Keyframe(.75f,value),new Keyframe(.79f,1),new Keyframe(1,1));
+            AnimationCurve alpha = new AnimationCurve(new Keyframe(0,0),new Keyframe(.75f,0),new Keyframe(.79f,1),new Keyframe(1,1));
+            assetType.GetMethod("SetCurves").Invoke(profile,new object[] { Channel(middle.r),Channel(middle.g),Channel(middle.b),alpha });
+            bakerType.GetMethod("Bake").Invoke(null,new object[] { profile,false });
+            var texture = assetType.GetProperty("LookupTexture").GetValue(profile) as Texture2D;
+            if (texture == null) throw new System.InvalidOperationException("The response authoring tools did not produce a LUT.");
+            material.SetTexture("_ShadowResponseLUT",texture);material.SetFloat("_HasShadowResponseLUT",1);material.SetFloat("_ShadowResponseVersion",1);
+            material.SetFloat("_ShadowStrength",1);material.SetFloat("_ReceiveShadow",1);material.SetFloat("_AODarken",0);
         }
 
         [MenuItem("HoShader/Effect URP/创建五层与飞碟眼睛演示")]

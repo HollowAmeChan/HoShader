@@ -1,0 +1,22 @@
+{
+  "name": "HoShader.EffectURP.Editor.LWGUI",
+  "rootNamespace": "HoShader.EffectURP.Editor",
+  "references": [
+    "HoShader.EffectURP.Editor",
+    "LWGUI"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "autoReferenced": true,
+  "defineConstraints": [
+    "HO_HAS_LWGUI"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.jasonma.lwgui",
+      "expression": "[1.41.0,2.0.0)",
+      "define": "HO_HAS_LWGUI"
+    }
+  ]
+}

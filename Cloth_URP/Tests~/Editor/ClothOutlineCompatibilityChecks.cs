@@ -153,15 +153,12 @@ public static class ClothOutlineCompatibilityChecks
         var package=UnityEditor.PackageManager.PackageInfo.FindForAssetPath(AssetDatabase.GetAssetPath(material.shader));
         var contract=JsonUtility.FromJson<LabelContract>(File.ReadAllText(Path.Combine(package.resolvedPath,"Documentation~/MaterialContract.json")));
         var properties=MaterialEditor.GetMaterialProperties(new Object[] {material});
-        var languageType=typeof(ClothShaderGUI).Assembly.GetType("HoShader.ClothURP.Editor.ClothPropertyLabels");
         int count=0;
         foreach(var entry in contract.properties)
         {
             if(!entry.property.StartsWith("_Outline")&&!entry.property.StartsWith("_Stencil")) continue;
             var property=properties.Single(p=>p.name==entry.property);
-            var labels=(Dictionary<string,string>)languageType.GetField("Chinese",BindingFlags.NonPublic|BindingFlags.Static).GetValue(null);
-            string chinese=labels[entry.property], english=property.displayName;
-            Require(english==entry.english && chinese==entry.chinese,"Inspector label contract "+entry.property+" actual="+chinese+" / "+english);
+            Require(property.displayName==entry.english,"ShaderLab label contract "+entry.property+" actual="+property.displayName);
             count++;
         }
         Debug.Log("Cloth_OUTLINE_LABELS_OK "+count);

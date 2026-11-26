@@ -2,13 +2,16 @@
 
 面向 Ho 渲染体系的独立头发材质包，使用 Unity 6.3 和 URP 17.3.0。
 
+材质面板使用未经修改的 LWGUI 1.x（当前固定验证基线为 1.41.0）。通过 Package Manager 的 Git URL 安装 `file:D:/Unity_Fork/HoShader/LWGUI`；工程只需安装一份。未安装或版本不在 `[1.41.0,2.0.0)` 时，回退到 Unity 原生平铺属性，材质状态校验继续工作。有 ST 的贴图保留原生纹理与 ST 控件；无 ST 的贴图可使用 LWGUI 的 Tex 同行附属参数。
+
+
 ## 安装与材质
 
 在 Package Manager 选择 **Install package from disk**，指向本目录的 `package.json`。创建材质并选择 `HoShader/Hair URP`，在 Surface 选择 **Opaque**、**Cutout** 或 **Transparent**。裁切从主色图 A 取覆盖。半透明在此基础上乘 Opacity，并提供独立的投影阴影与 Ho 前表面覆盖开关。
 
 在 PBR 中选发丝轴，默认 V。一张标准法线用于漫反射和高光，高光的法线细节可独立减弱。独立模式可直接设置发丝方向、局部偏移和次瓣遮罩。打包模式使用 Linear RGBA 图，RG 为有符号 U／V 方向，B 为局部偏移，A 为次瓣权重。方向中灰回退选定轴，偏移中灰保持材质原值，次瓣遮罩白色保持材质强度。
 
-Lighting 中可选择 Soft／Hard／Cool Ramp，分别设置主光、附加光、阴影接收和 SH 环境光。AO、MatCap、普通 Rim 及 Ho Rim 接收在各自折叠区。烘焙 AO 与描边遮罩按线性数据导入。
+Shadow Response 中可设置 Ramp 纹理；内置 Soft／Hard／Cool Ramp 位于包的 Runtime/Textures。Lighting 分别设置主光、附加光、阴影接收，Environment Lighting 设置 SH 环境光。AO、MatCap、普通 Rim 及 Ho Rim 接收在各自折叠区。烘焙 AO 与描边遮罩按线性数据导入。
 
 ## 发束和发片
 
@@ -18,6 +21,8 @@ Lighting 中可选择 Soft／Hard／Cool Ramp，分别设置主光、附加光�
 
 不透明和裁切材质可写 Ho Geometry、Object、Surface、语义及轮廓数据。前发标签来自 Ho 的 Renderer 注册组件。实时 AO 和专用 Rim 由各自 Feature 提供。
 
-半透明材质可在 Rendering 中启用 **Use Ho OIT**，需搭配支持 `HoOIT` 的 Ho Weighted OIT Feature。Feature 及当前相机的深度、层和队列兼容时启用加权累积，其余情况使用标准 Alpha Blend。自定义队列可通过材质面板编辑，或由编辑器脚本在设置后调用 `HairShaderGUI.SyncSurfaceMode` 同步模式和队列。
+半透明材质可在 Rendering 中启用 **Use Ho OIT**，需搭配支持 `HoOIT` 的 Ho Weighted OIT Feature。Feature 及当前相机的深度、层和队列兼容时启用加权累积，其余情况使用标准 Alpha Blend。自定义队列可通过材质面板编辑，或由编辑器脚本在设置后调用 `HairMaterialUtility.SyncSurfaceMode` 同步模式和队列。
 
 [执行与验收](Documentation~/ExecutionPlan.md) · [验证记录](Documentation~/Validation.md) · [Hair 自有 benchmark](Tests~/README.md)
+
+LWGUI is maintained in this repository: [fork, local installation and release packages](../LWGUI/FORK.md).

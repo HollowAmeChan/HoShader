@@ -33,9 +33,10 @@ def check_package(root, directory, package_id, baseline):
     if declaration.get("contractVersion", declaration.get("version")) != baseline["schemaVersion"]:
         errors.append(f"{directory}: contract version is missing or outdated")
     ui = declaration.get("ui", {})
-    language = ui.get("languagePreference", declaration.get("languagePreference"))
-    if language != baseline["ui"]["languagePreference"]:
-        errors.append(f"{directory}: language preference drift")
+    if ui.get("framework") != baseline["ui"]["framework"]:
+        errors.append(f"{directory}: Inspector framework drift")
+    if ui.get("optionalPackage") != baseline["ui"]["package"]:
+        errors.append(f"{directory}: missing optional LWGUI declaration")
     order = ui.get("sectionOrder", [])
     if not order:
         errors.append(f"{directory}: missing UI section order")
@@ -61,9 +62,15 @@ def check_package(root, directory, package_id, baseline):
                if p.is_file() and p.suffix in (".cs", ".shader", ".hlsl", ".asmdef")]
     texts = {p: p.read_text(encoding="utf-8-sig") for p in sources}
     editor_text = "\n".join(s for p, s in texts.items() if p.suffix == ".cs" and "Editor" in p.parts)
-    if language not in editor_text:
-        errors.append(f"{directory}: declared language key absent from Editor sources")
+    errors.extend(check_optional_inspector(package_root, baseline["ui"], directory))
     shader_text = "\n".join(s for p, s in texts.items() if p.suffix == ".shader")
+    for source, content in texts.items():
+        if source.suffix != ".shader":
+            continue
+        groups = re.findall(r'\[Main\(\s*([^,\s)]+)', content)
+        for index, group in enumerate(groups):
+            if any(other.startswith(group) or group.startswith(other) for other in groups[index + 1:]):
+                errors.append(f"{directory}/{source.name}: LWGUI group prefix collision: {group}")
     if directory in ("Cloth_URP", "Hair_URP", "Skin_URP"):
         for source, content in texts.items():
             if source.suffix == ".shader":
@@ -119,6 +126,39 @@ def check_package(root, directory, package_id, baseline):
             for reference in json.loads(content).get("references", []):
                 if reference.startswith("HoShader.") and reference not in local_assemblies:
                     errors.append(f"{directory}: cross-package assembly reference: {reference}")
+    return errors
+
+
+def check_optional_inspector(package_root, policy, label):
+    """Check both compiled variants, and keep LWGUI out of the always-on core."""
+    errors = []
+    editor_root = package_root / "Editor"
+    for kind, constraint in (("Fallback", "!HO_HAS_LWGUI"), ("LWGUI", "HO_HAS_LWGUI")):
+        folder = editor_root / kind
+        definitions = list(folder.glob("*.asmdef"))
+        if len(definitions) != 1:
+            errors.append(f"{label}: {kind} must have one isolated Editor assembly")
+            continue
+        definition = read_json(definitions[0])
+        if constraint not in definition.get("defineConstraints", []):
+            errors.append(f"{label}: {kind} optional constraint missing")
+        rules = definition.get("versionDefines", [])
+        if not any(rule.get("name") == policy["package"] and rule.get("expression") == policy["versionRange"]
+                   and rule.get("define") == "HO_HAS_LWGUI" for rule in rules):
+            errors.append(f"{label}: {kind} package version guard drift")
+        refs = definition.get("references", [])
+        if ("LWGUI" in refs) != (kind == "LWGUI"):
+            errors.append(f"{label}: {kind} LWGUI assembly reference drift")
+        text = "\n".join(path.read_text(encoding="utf-8-sig") for path in folder.glob("*.cs"))
+        if kind == "LWGUI" and ": LWGUI.LWGUI" not in text:
+            errors.append(f"{label}: installed Inspector must inherit upstream LWGUI")
+        if kind == "Fallback" and "DefaultShaderProperty" not in text:
+            errors.append(f"{label}: fallback must draw native properties without package drawers")
+        if "ValidateMaterial" not in text or "AssignNewShaderToMaterial" not in text:
+            errors.append(f"{label}: {kind} lost material validation callbacks")
+    for path in editor_root.glob("*.asmdef"):
+        if "LWGUI" in read_json(path).get("references", []):
+            errors.append(f"{label}: optional framework referenced from always-on core")
     return errors
 
 

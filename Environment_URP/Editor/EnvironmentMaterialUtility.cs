@@ -1,0 +1,98 @@
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace HoShader.EnvironmentURP.Editor
+{
+    public static class EnvironmentMaterialUtility
+    {
+        public const string ShaderName = "HoShader/Environment URP";
+
+        public static void SyncMaterial(Material material)
+        {
+            if (material == null || material.shader == null || material.shader.name != ShaderName)
+                return;
+
+            bool transparent = IsEnabled(material, "_Surface");
+            bool clipped = IsEnabled(material, "_AlphaClip");
+            bool premultiplied = transparent && IsEnabled(material, "_Blend");
+            bool outlined = IsEnabled(material, "_OutlineEnabled");
+            SetKeyword(material, "_SURFACE_TYPE_TRANSPARENT", transparent);
+            SetKeyword(material, "_ALPHATEST_ON", clipped);
+            SetKeyword(material, "_ALPHAPREMULTIPLY_ON", premultiplied);
+            bool receivesShadows = IsEnabled(material, "_ReceiveShadows");
+            SetKeyword(material, "_RECEIVE_SHADOWS_OFF", !receivesShadows);
+            SetKeyword(material, "_ENVIRONMENT_HO_SHADOWS", receivesShadows && IsEnabled(material, "_UseHoShadowCast"));
+            SetKeyword(material, "_ENVIRONMENT_BACKLIGHT", IsEnabled(material, "_UseBacklight"));
+            SetKeyword(material, "_ENVIRONMENT_RIM", IsEnabled(material, "_UseRim"));
+            SetKeyword(material, "_ENVIRONMENT_DIFFUSE_LIMIT",
+                material.HasProperty("_DiffuseLightLimit") && material.GetFloat("_DiffuseLightLimit") > 0);
+            SetKeyword(material, "_ENVIRONMENT_DIFFUSE_AO", IsEnabled(material, "_UseRealtimeAO") &&
+                IsEnabled(material, "_RealtimeAODiffuse") && material.GetFloat("_RealtimeAOStrength") > 0);
+            SetKeyword(material, "_NORMALMAP", material.GetTexture("_BumpMap") != null);
+            MaterialEditor.FixupEmissiveFlag(material);
+            Color emission = material.GetColor("_EmissionColor");
+            bool emissive = Mathf.Max(emission.r, Mathf.Max(emission.g, emission.b)) > 0;
+            SetKeyword(material, "_EMISSION", emissive);
+
+            BlendMode source = transparent && !premultiplied ? BlendMode.SrcAlpha : BlendMode.One;
+            BlendMode destination = transparent ? BlendMode.OneMinusSrcAlpha : BlendMode.Zero;
+            SetFloat(material, "_SrcBlend", (float)source);
+            SetFloat(material, "_DstBlend", (float)destination);
+            SetFloat(material, "_SrcBlendAlpha", (float)BlendMode.One);
+            SetFloat(material, "_DstBlendAlpha", (float)destination);
+
+            string renderType = transparent ? "Transparent" : clipped ? "TransparentCutout" : "Opaque";
+            if (material.GetTag("RenderType", false) != renderType)
+                material.SetOverrideTag("RenderType", renderType == "Opaque" ? string.Empty : renderType);
+
+            if (!IsEnabled(material, "_QueueControl"))
+            {
+                int baseQueue = (int)(transparent ? RenderQueue.Transparent : clipped ? RenderQueue.AlphaTest : RenderQueue.Geometry);
+                int offset = Mathf.RoundToInt(material.GetFloat("_QueueOffset"));
+                int targetQueue = Mathf.Clamp(baseQueue + offset, 0, 5000);
+                int rawQueue = targetQueue == material.shader.renderQueue ? -1 : targetQueue;
+                if (material.rawRenderQueue != rawQueue)
+                    material.renderQueue = rawQueue;
+            }
+
+            SetPass(material, "ShadowCaster", IsEnabled(material, "_CastShadows"));
+            SetPass(material, "HoGeometryBuffer", !transparent || IsEnabled(material, "_TransparentHoCoverage"));
+            SetPass(material, "SRPDefaultUnlit", outlined);
+            SetPass(material, "HoGeometryBufferOutlineNormalDepth", outlined && !transparent);
+        }
+
+        // Original Inspector surface-change defaults. Explicit utility callers retain authored depth/caster values.
+        public static void ApplySurfaceTransition(Material material, bool wasTransparent)
+        {
+            bool transparent = IsEnabled(material, "_Surface");
+            if (transparent == wasTransparent) return;
+            SetFloat(material, "_ZWrite", transparent ? 0 : 1);
+            SetFloat(material, "_CastShadows", transparent ? 0 : 1);
+        }
+
+        private static bool IsEnabled(Material material, string name)
+        {
+            return material.HasProperty(name) && material.GetFloat(name) > 0.5f;
+        }
+
+        private static void SetFloat(Material material, string name, float value)
+        {
+            if (material.HasProperty(name) && material.GetFloat(name) != value)
+                material.SetFloat(name, value);
+        }
+
+        private static void SetKeyword(Material material, string name, bool enabled)
+        {
+            LocalKeyword keyword = material.shader.keywordSpace.FindKeyword(name);
+            if (keyword.isValid && material.IsKeywordEnabled(keyword) != enabled)
+                material.SetKeyword(keyword, enabled);
+        }
+
+        private static void SetPass(Material material, string name, bool enabled)
+        {
+            if (material.GetShaderPassEnabled(name) != enabled)
+                material.SetShaderPassEnabled(name, enabled);
+        }
+    }
+}

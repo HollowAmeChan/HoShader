@@ -2,7 +2,7 @@
 
 Eye keeps a single dielectric model. `_SmoothnessMap` supplies R using its own raw UV0 scale/offset and sampler; `_SmoothnessMapScale` defaults to 1. With an assigned map, smoothness is `saturate(sample.r * multiplier)`. Without a map it remains `saturate(_Smoothness)`, whose existing default is .65. The scalar and multiplier are separate alternatives: assigning a map does not multiply by or erase the saved scalar.
 
-`EyeShaderGUI.SyncMaterial(Material)` derives hidden `_UseSmoothnessMap` from the actual texture binding. Scripts and migration tools must call this public method after assigning/removing the map. This adds no map shader keyword or new specular model. In mixed selection, scalar and map-multiplier edits apply only to their applicable materials. The texture's T button exposes its independent tiling/offset.
+`EyeMaterialUtility.SyncMaterial(Material)` derives hidden `_UseSmoothnessMap` from the actual texture binding. Scripts and migration tools must call this public method after assigning/removing the map. This adds no map shader keyword or new specular model. The Inspector keeps both stored controls available. The map uses the native texture field with its independent tiling/offset.
 
 Forward and Ho character capture call the same `EyeSmoothness(rawUV)` as HoSurfaceBuffer. HoSurface material R remains perceptual roughness `1-smoothness`; metallic remains 0 and F0 remains .04. Coverage/BaseMap alpha, emission and all surface-mode rules remain independent.
 

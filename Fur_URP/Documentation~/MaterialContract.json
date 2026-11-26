@@ -3,8 +3,7 @@
   "package": "com.hoshader.fur-urp",
   "shader": "HoShader/Fur/URP/Fuzz",
   "ui": {
-    "implementation": "package-owned",
-    "languagePreference": "HoShader.GUI.Language.English",
+    "implementation": "upstream-LWGUI-optional",
     "sectionOrder": [
       "surface",
       "family.shape",
@@ -12,18 +11,23 @@
       "lighting",
       "rendering"
     ],
-    "source": "Editor/FurUrpShaderGUI.cs",
+    "source": "Runtime/Shaders/FuzzUrp.shader",
     "orderSource": {
-      "path": "Editor/FurUrpShaderGUI.cs",
+      "path": "Runtime/Shaders/FuzzUrp.shader",
       "kind": "anchors",
       "anchors": [
-        "Section(\"surface\"",
-        "Section(\"shape\"",
-        "Section(\"flow\"",
-        "Section(\"lighting\"",
-        "Section(\"render\""
+        "[Main(Surface, _, on, off)] _GUI_Surface (\"表面 / Surface\", Float) = 1",
+        "[Main(Shape, _, off, on)] _EnableFuzz (\"绒毛形态 / Fuzz Shape\", Float) = 1",
+        "[Main(Flow, _, on, off)] _GUI_Flow (\"毛流 / Flow\", Float) = 1",
+        "[Main(Lighting, _, off, on)] _EnableFuzzLighting (\"光照 / Lighting\", Float) = 1",
+        "[Main(Rendering, _, on, off)] _GUI_Rendering (\"Rendering\", Float) = 1"
       ]
-    }
+    },
+    "framework": "LWGUI 1.x HoShader fork",
+    "optionalPackage": "com.jasonma.lwgui",
+    "testedVersion": "1.41.0",
+    "layout": "upstream-default",
+    "fallback": "native flat properties; material validation remains active"
   },
   "semantics": {
     "family.roughness": {
@@ -39,5 +43,6 @@
   },
   "exceptions": [
     "Fuzz shape, flow, roughness, sheen and transmission remain family-owned. No unused PBR/environment/outline controls are added."
-  ]
+  ],
+  "uiImplementation": "upstream-LWGUI-optional"
 }

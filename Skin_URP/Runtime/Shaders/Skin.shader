@@ -2,95 +2,116 @@ Shader "HoShader/Skin URP"
 {
     Properties
     {
-        [MainTexture] _BaseMap("Base Map", 2D) = "white" {}
-        [MainColor] _BaseColor("Base Color", Color) = (1, 1, 1, 1)
-        [ToggleUI] _AlphaClip("Alpha Clip", Float) = 0
-        [NoScaleOffset] _CoverageMap("Coverage Map (R)", 2D) = "white" {}
-        _Cutoff("Alpha Cutoff", Range(0,1)) = 0.5
-        [Normal] [NoScaleOffset] _BumpMap("Normal Map", 2D) = "bump" {}
-        _BumpScale("Normal Strength", Range(0, 2)) = 1
-        [Enum(Texture R,0,Base Map Alpha,1)] _OcclusionSource("AO Source", Float) = 0
-        [NoScaleOffset] _OcclusionMap("Ambient Occlusion (R)", 2D) = "white" {}
-        _OcclusionStrength("AO Strength", Range(0, 1)) = 1
-        _RealtimeAOStrength("Ho Realtime AO Strength", Range(0,1)) = 1
-        [NoScaleOffset] _RealtimeAOMask("Ho Realtime AO Mask (R)", 2D) = "white" {}
-        _RealtimeAOContrast("Ho Realtime AO Contrast", Range(0,4)) = 1
-        _RealtimeAOLevel("Ho Realtime AO Level", Range(-1,1)) = 0
-        [NoScaleOffset] _RampMap("Shadow Ramp (RGBA)", 2D) = "white" {}
+        [Title(Skin_URP Skin)]
+        [Main(SkinSurface, _, on, off)] _GUI_SkinSurface("Surface", Float) = 0
+        [Sub(SkinSurface)] [MainTexture] _BaseMap("Base Map", 2D) = "white" {}
+        [Sub(SkinSurface)] [MainColor] _BaseColor("Base Color", Color) = (1, 1, 1, 1)
+        [SubToggle(SkinSurface, _)] _AlphaClip("Alpha Clip", Float) = 0
+        [Tex(SkinSurface)] [NoScaleOffset] _CoverageMap("Coverage Map (R)", 2D) = "white" {}
+        [Sub(SkinSurface)] _Cutoff("Alpha Cutoff", Range(0,1)) = 0.5
+
+        [Main(SkinPbr, _, on, off)] _GUI_SkinPbr("PBR", Float) = 0
+        [Tex(SkinPbr, _BumpScale)] [Normal] [NoScaleOffset] _BumpMap("Normal Map", 2D) = "bump" {}
+        [Hidden] _BumpScale("Normal Strength", Range(0, 2)) = 1
+        [Sub(SkinPbr)] _Smoothness("Smoothness Without Map", Range(0, 1)) = 0.42
+        [Tooltip(Linear R times map multiplier own UV0 transform)]
+        [Sub(SkinPbr)] _SmoothnessMap("Smoothness Map (R)", 2D) = "white" {}
+        [Sub(SkinPbr)] _SmoothnessMapScale("Smoothness Map Multiplier", Range(0,1)) = 1
+
+        [Main(SkinAo, _, off, off)] _GUI_SkinAo("AO", Float) = 0
+        [SubEnum(SkinAo, Texture R,0,Base Map Alpha,1)] _OcclusionSource("AO Source", Float) = 0
+        [Tex(SkinAo)] [NoScaleOffset] _OcclusionMap("Ambient Occlusion (R)", 2D) = "white" {}
+        [Sub(SkinAo)] _OcclusionStrength("AO Strength", Range(0, 1)) = 1
+        [Sub(SkinAo)] _RealtimeAOStrength("Ho Realtime AO Strength", Range(0,1)) = 1
+        [Tex(SkinAo)] [NoScaleOffset] _RealtimeAOMask("Ho Realtime AO Mask (R)", 2D) = "white" {}
+        [Sub(SkinAo)] _RealtimeAOContrast("Ho Realtime AO Contrast", Range(0,4)) = 1
+        [Sub(SkinAo)] _RealtimeAOLevel("Ho Realtime AO Level", Range(-1,1)) = 0
+
+        [Main(SkinLighting, _, on, off)] _GUI_SkinLighting("Lighting", Float) = 0
+        [Sub(SkinLighting)] _MainLightStrength("Main Light", Range(0, 2)) = 1
+        [Sub(SkinLighting)] _ReceiveShadows("Receive Shadows", Range(0, 1)) = 1
+
+        [Main(SkinEnvironment, _, off, off)] _GUI_SkinEnvironment("Environment Lighting", Float) = 0
+        [Sub(SkinEnvironment)] _IndirectStrength("Indirect Lighting", Range(0, 2)) = 1
+        [Sub(SkinEnvironment)] _EnvironmentDiffuseStrength("Environment Diffuse", Range(0, 2)) = 1
+        [Sub(SkinEnvironment)] _EnvironmentReflectionStrength("Environment Reflection", Range(0, 2)) = 1
+
+        [Main(SkinShadow, _, on, off)] _GUI_SkinShadow("Shadow Response", Float) = 0
+        [Tooltip(Linear RGBAHalf shadow response texture subasset RGB shade and A visibility)]
+        [Tex(SkinShadow)] [NoScaleOffset] _RampMap("Shadow Ramp (RGBA)", 2D) = "white" {}
+        [Sub(SkinShadow)] _ShadowTint("Shadow Tint", Color) = (0.78, 0.67, 0.64, 1)
+
+        [Main(SkinSpecular, _, off, off)] _GUI_SkinSpecular("Specular", Float) = 0
+        [Sub(SkinSpecular)] _SpecularStrength("Dielectric F0 Weight", Range(0, 2)) = 0.8
+        [Sub(SkinSpecular)] _DirectSpecularStrength("Direct Specular Strength", Range(0, 2)) = 1
+
+        [Main(SkinFamilyfacesdf, _, off, on)] _UseFaceSdf("Face SDF", Float) = 0
+        [Tex(SkinFamilyfacesdf)] [NoScaleOffset] _FaceSdfMap("Face SDF (RGBA)", 2D) = "gray" {}
+        [Sub(SkinFamilyfacesdf)] _FaceGeometryBlend("Blend With Geometry", Range(0, 1)) = 0
+
+        [Main(SkinEmission, _, off, on)] _UseEmission("Emission", Float) = 0
+        [Sub(SkinEmission)] _EmissionMap("Emission Map (RGBA)", 2D) = "white" {}
+        [Sub(SkinEmission)] [HDR] _EmissionColor("Emission Color (RGB), Weight (A)", Color) = (0,0,0,1)
+        [Sub(SkinEmission)] _EmissionMainStrength("Emission Albedo Influence", Range(0,1)) = 0
+
+        [Main(SkinTension, _, off, on)] _HoTesionEnabled("Ho Tension", Float) = 0
+        [Sub(SkinTension)] _HoTesionStrength("Tension Strength", Range(0, 2)) = 1
+        [Sub(SkinTension)] _HoTesionStretchBaseColor("Stretch Base Color", 2D) = "white" {}
+        [Sub(SkinTension)] _HoTesionStretchColor("Stretch Tint", Color) = (1, 1, 1, 1)
+        [Tex(SkinTension, _HoTesionStretchNormalScale)] [Normal] [NoScaleOffset] _HoTesionStretchNormal("Stretch Normal", 2D) = "bump" {}
+        [Hidden] _HoTesionStretchNormalScale("Stretch Normal Strength", Range(0, 2)) = 1
+        [Sub(SkinTension)] _HoTesionStretchRange("Stretch Response Range", Vector) = (0.02, 0.2, 0, 0)
+        [Sub(SkinTension)] _HoTesionStretchStrength("Stretch Weight", Range(0, 1)) = 1
+        [Sub(SkinTension)] _HoTesionCompressionBaseColor("Compression Base Color", 2D) = "white" {}
+        [Sub(SkinTension)] _HoTesionCompressionColor("Compression Tint", Color) = (1, 1, 1, 1)
+        [Tex(SkinTension, _HoTesionCompressionNormalScale)] [Normal] [NoScaleOffset] _HoTesionCompressionNormal("Compression Normal", 2D) = "bump" {}
+        [Hidden] _HoTesionCompressionNormalScale("Compression Normal Strength", Range(0, 2)) = 1
+        [Sub(SkinTension)] _HoTesionCompressionRange("Compression Response Range", Vector) = (0.02, 0.2, 0, 0)
+        [Sub(SkinTension)] _HoTesionCompressionStrength("Compression Weight", Range(0, 1)) = 1
+
+        [Main(SkinOutline, _, off, on)] _OutlineEnabled("Outline", Float) = 0
+        [SubEnum(SkinOutline, Pixels,0,Meters,1,Object Units x0.01,2)] _OutlineWidthMode("Outline Width Unit", Float) = 0
+        [Sub(SkinOutline)] _OutlineWidth("Outline Width (px)", Range(0, 8)) = 1
+        [Sub(SkinOutline)] _OutlineWidthMeters("Outline Width (m)", Range(0, 0.05)) = 0.001
+        [Sub(SkinOutline)] _OutlineDepthBias("Outline Depth Bias (m)", Range(-0.05, 0.05)) = 0
+        [Sub(SkinOutline)] _OutlineColor("Outline Color", Color) = (0.12, 0.12, 0.15, 1)
+        [Sub(SkinOutline)] _OutlineColorMap("Outline Color Map (RGB)", 2D) = "white" {}
+        [Sub(SkinOutline)] _OutlineBaseColorWeight("Outline Base Color Influence", Range(0, 1)) = 0
+        [Sub(SkinOutline)] _OutlineMask("Outline Width and Depth (RG)", 2D) = "white" {}
+        [Sub(SkinOutline)] _OutlineMaskStrength("Outline Mask Influence", Range(0, 1)) = 0
+        [SubEnum(SkinOutline, Mesh Normal,0,Smooth Normal UV2,1,Ho GeometryData,2)] _OutlineNormalSource("Outline Normal Source", Float) = 0
+        [Sub(SkinOutline)] _OutlineFixWidth("Object Width Distance Influence", Range(0,1)) = 1
+        [SubEnum(SkinOutline, Mesh Normal,0,Vertex R Width,1,Vertex RGBA,2,Ho GeometryData,3)] _OutlineVertexR2Width("Object Outline Correction", Float) = 0
+        [SubToggle(SkinOutline, _)] _OutlineDeleteMesh("Clip Zero Width Object Shell", Float) = 0
+        [Tex(SkinOutline)] [NoScaleOffset] _OutlineWidthMask("Object Outline Width (R)", 2D) = "white" {}
+        [Sub(SkinOutline)] _OutlineZBias("Object Outline View Bias", Float) = 0
+        [Tex(SkinOutline)] [NoScaleOffset] _OutlineZBiasMask("Object Outline Bias (R)", 2D) = "white" {}
+
+        [Main(SkinHointegration, _, off, off)] _GUI_SkinHointegration("Ho Integration", Float) = 0
+        [SubToggle(SkinHointegration, _)] _UseHoCastShadows("Ho Cast Shadows", Float) = 0
+        [SubIntRange(SkinHointegration)] _HoSSSProfileId("SSS Profile ID", Range(0, 255)) = 0
+        [Sub(SkinHointegration)] _HoSurfaceThickness("SSS Thinness Weight", Range(0, 1)) = 0
+        [Tex(SkinHointegration, _HoSSSThicknessScale)] [NoScaleOffset] _SSSThicknessMap("SSS Thinness (R)", 2D) = "white" {}
+        [Hidden] _HoSSSThicknessScale("SSS Thinness Scale", Range(0, 4)) = 1
+        [SubIntRange(SkinHointegration)] _HoSurfaceMaterialClassId("Material Class ID", Range(0, 255)) = 0
+        [Tex(SkinHointegration)] [NoScaleOffset] _HoSemanticMask("Semantic Mask (R)", 2D) = "white" {}
+        [Sub(SkinHointegration)] _HoSemanticWeight("Semantic Weight", Range(0, 1)) = 1
+
+        [Main(SkinRendering, _, off, off)] _GUI_SkinRendering("Advanced Rendering", Float) = 0
+        [SubIntRange(SkinRendering)] _StencilRef("Stencil Reference", Range(0,255)) = 0
+        [SubIntRange(SkinRendering)] _StencilReadMask("Stencil Read Mask", Range(0,255)) = 255
+        [SubIntRange(SkinRendering)] _StencilWriteMask("Stencil Write Mask", Range(0,255)) = 255
+        [SubEnum(SkinRendering, UnityEngine.Rendering.CompareFunction)] _StencilComp("Stencil Comparison", Float) = 8
+        [SubEnum(SkinRendering, UnityEngine.Rendering.StencilOp)] _StencilPass("Stencil Pass", Float) = 0
+        [SubEnum(SkinRendering, UnityEngine.Rendering.StencilOp)] _StencilFail("Stencil Fail", Float) = 0
+        [SubEnum(SkinRendering, UnityEngine.Rendering.StencilOp)] _StencilZFail("Stencil Depth Fail", Float) = 0
+        [SubEnum(SkinRendering, UnityEngine.Rendering.CullMode)] _Cull("Cull", Float) = 2
+
         [HideInInspector] _UseRamp("Use Assigned Ramp", Float) = 0
-        _ShadowTint("Shadow Tint", Color) = (0.78, 0.67, 0.64, 1)
-        _MainLightStrength("Main Light", Range(0, 2)) = 1
-        _IndirectStrength("Indirect Lighting", Range(0, 2)) = 1
-        _EnvironmentDiffuseStrength("Environment Diffuse", Range(0, 2)) = 1
-        _EnvironmentReflectionStrength("Environment Reflection", Range(0, 2)) = 1
-        _ReceiveShadows("Receive Shadows", Range(0, 1)) = 1
-        _Smoothness("Smoothness Without Map", Range(0, 1)) = 0.42
-        _SmoothnessMap("Smoothness Map (R)", 2D) = "white" {}
-        _SmoothnessMapScale("Smoothness Map Multiplier", Range(0,1)) = 1
         [HideInInspector] _UseSmoothnessMap("Assigned Smoothness Map", Float) = 0
-        _SpecularStrength("Dielectric F0 Weight", Range(0, 2)) = 0.8
-        _DirectSpecularStrength("Direct Specular Strength", Range(0, 2)) = 1
-        [ToggleUI] _UseFaceSdf("Face SDF", Float) = 0
-        [NoScaleOffset] _FaceSdfMap("Face SDF (RGBA)", 2D) = "gray" {}
-        _FaceGeometryBlend("Blend With Geometry", Range(0, 1)) = 0
-        [ToggleUI] _UseHoCastShadows("Ho Cast Shadows", Float) = 0
-
-        [ToggleUI] _UseEmission("Emission", Float) = 0
-        _EmissionMap("Emission Map (RGBA)", 2D) = "white" {}
-        [HDR] _EmissionColor("Emission Color (RGB), Weight (A)", Color) = (0,0,0,1)
-        _EmissionMainStrength("Emission Albedo Influence", Range(0,1)) = 0
-
-        [ToggleUI] _HoTesionEnabled("Ho Tension", Float) = 0
-        _HoTesionStrength("Tension Strength", Range(0, 2)) = 1
         [HideInInspector] _HoTesionMaps("Assigned Tension Maps", Vector) = (0, 0, 0, 0)
-        _HoTesionStretchBaseColor("Stretch Base Color", 2D) = "white" {}
-        _HoTesionStretchColor("Stretch Tint", Color) = (1, 1, 1, 1)
-        [Normal] [NoScaleOffset] _HoTesionStretchNormal("Stretch Normal", 2D) = "bump" {}
-        _HoTesionStretchNormalScale("Stretch Normal Strength", Range(0, 2)) = 1
-        _HoTesionStretchRange("Stretch Response Range", Vector) = (0.02, 0.2, 0, 0)
-        _HoTesionStretchStrength("Stretch Weight", Range(0, 1)) = 1
-        _HoTesionCompressionBaseColor("Compression Base Color", 2D) = "white" {}
-        _HoTesionCompressionColor("Compression Tint", Color) = (1, 1, 1, 1)
-        [Normal] [NoScaleOffset] _HoTesionCompressionNormal("Compression Normal", 2D) = "bump" {}
-        _HoTesionCompressionNormalScale("Compression Normal Strength", Range(0, 2)) = 1
-        _HoTesionCompressionRange("Compression Response Range", Vector) = (0.02, 0.2, 0, 0)
-        _HoTesionCompressionStrength("Compression Weight", Range(0, 1)) = 1
-
-        [ToggleUI] _OutlineEnabled("Outline", Float) = 0
-        [Enum(Pixels,0,Meters,1,Object Units x0.01,2)] _OutlineWidthMode("Outline Width Unit", Float) = 0
-        _OutlineWidth("Outline Width (px)", Range(0, 8)) = 1
-        _OutlineWidthMeters("Outline Width (m)", Range(0, 0.05)) = 0.001
-        _OutlineDepthBias("Outline Depth Bias (m)", Range(-0.05, 0.05)) = 0
-        _OutlineColor("Outline Color", Color) = (0.12, 0.12, 0.15, 1)
-        _OutlineColorMap("Outline Color Map (RGB)", 2D) = "white" {}
-        _OutlineBaseColorWeight("Outline Base Color Influence", Range(0, 1)) = 0
-        _OutlineMask("Outline Width and Depth (RG)", 2D) = "white" {}
-        _OutlineMaskStrength("Outline Mask Influence", Range(0, 1)) = 0
-        [Enum(Mesh Normal,0,Smooth Normal UV2,1,Ho GeometryData,2)] _OutlineNormalSource("Outline Normal Source", Float) = 0
-        _OutlineFixWidth("Object Width Distance Influence", Range(0,1)) = 1
-        [Enum(Mesh Normal,0,Vertex R Width,1,Vertex RGBA,2,Ho GeometryData,3)] _OutlineVertexR2Width("Object Outline Correction", Float) = 0
-        [ToggleUI] _OutlineDeleteMesh("Clip Zero Width Object Shell", Float) = 0
-        [NoScaleOffset] _OutlineWidthMask("Object Outline Width (R)", 2D) = "white" {}
-        _OutlineZBias("Object Outline View Bias", Float) = 0
-        [NoScaleOffset] _OutlineZBiasMask("Object Outline Bias (R)", 2D) = "white" {}
-
-        [IntRange] _HoSSSProfileId("SSS Profile ID", Range(0, 255)) = 0
-        _HoSurfaceThickness("SSS Thinness Weight", Range(0, 1)) = 0
-        [NoScaleOffset] _SSSThicknessMap("SSS Thinness (R)", 2D) = "white" {}
-        _HoSSSThicknessScale("SSS Thinness Scale", Range(0, 4)) = 1
-        [IntRange] _HoSurfaceMaterialClassId("Material Class ID", Range(0, 255)) = 0
         [HideInInspector] _HoSurfaceCurvature("Surface Curvature Hint", Float) = 0
         [HideInInspector] _HoSurfaceTransmittanceHint("Surface Transmittance Hint", Float) = 0
-        [NoScaleOffset] _HoSemanticMask("Semantic Mask (R)", 2D) = "white" {}
-        _HoSemanticWeight("Semantic Weight", Range(0, 1)) = 1
-        [IntRange] _StencilRef("Stencil Reference", Range(0,255)) = 0
-        [IntRange] _StencilReadMask("Stencil Read Mask", Range(0,255)) = 255
-        [IntRange] _StencilWriteMask("Stencil Write Mask", Range(0,255)) = 255
-        [Enum(UnityEngine.Rendering.CompareFunction)] _StencilComp("Stencil Comparison", Float) = 8
-        [Enum(UnityEngine.Rendering.StencilOp)] _StencilPass("Stencil Pass", Float) = 0
-        [Enum(UnityEngine.Rendering.StencilOp)] _StencilFail("Stencil Fail", Float) = 0
-        [Enum(UnityEngine.Rendering.StencilOp)] _StencilZFail("Stencil Depth Fail", Float) = 0
-        [Enum(UnityEngine.Rendering.CullMode)] _Cull("Cull", Float) = 2
     }
 
     SubShader

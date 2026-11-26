@@ -2,8 +2,7 @@
   "contractVersion": 1,
   "package": "com.hoshader.environment-urp",
   "shader": "HoShader/Environment URP",
-  "uiImplementation": "package-local",
-  "languagePreference": "HoShader.GUI.Language.English",
+  "uiImplementation": "upstream-LWGUI-optional",
   "compatibility": {
     "unity": "6000.3",
     "requiredPackages": {
@@ -18,7 +17,7 @@
       "role": "surface",
       "source": "Runtime/Shaders/Environment.shader",
       "guid": "5ea23785c5b5b7548993ba4fe47eaaa6",
-      "editor": "Editor/EnvironmentShaderGUI.cs",
+      "editor": "Editor/LWGUI/EnvironmentShaderGUI.cs",
       "surfaceTag": "HoEnvironmentSurface=1",
       "name": "HoShader/Environment URP"
     },
@@ -28,7 +27,7 @@
       "source": "Runtime/Sky/EnvironmentGradientSky.shader",
       "guid": "0b44931c5ae7e0043bb9a4e88a0d3751",
       "usage": "render-settings-skybox",
-      "editor": "Editor/EnvironmentSkyShaderGUI.cs",
+      "editor": "Editor/LWGUI/EnvironmentSkyShaderGUI.cs",
       "legacyShader": {
         "shader": "Ho/MMD Stage Gradient Sky",
         "guid": "64b7d223ae0706843b709155ddf221e7",
@@ -95,7 +94,7 @@
       "source": "Runtime/Sky/EnvironmentSkySphere.shader",
       "guid": "2a36b145d003dba4b8a2001e4bebd255",
       "usage": "mesh-backdrop",
-      "editor": "Editor/EnvironmentSkyShaderGUI.cs",
+      "editor": "Editor/LWGUI/EnvironmentSkyShaderGUI.cs",
       "legacyShader": {
         "shader": "Ho/MMD Stage Sky Sphere",
         "guid": "8f010d0c968d7524e95365998a06165f",
@@ -235,7 +234,7 @@
       "source": "Runtime/Sky/EnvironmentCubemapSky.shader",
       "guid": "949b23253dc088246b2954873ef7e8e2",
       "usage": "render-settings-skybox",
-      "editor": "Editor/EnvironmentSkyShaderGUI.cs",
+      "editor": "Editor/LWGUI/EnvironmentSkyShaderGUI.cs",
       "legacyShader": {
         "shader": "Skybox/Cubemap",
         "guid": "0000000000000000f000000000000000",
@@ -316,7 +315,7 @@
       "source": "Runtime/Sky/EnvironmentSixSidedSky.shader",
       "guid": "0aa95d0ce9cd4c018ee6aadee301f2a8",
       "usage": "render-settings-skybox",
-      "editor": "Editor/EnvironmentSkyShaderGUI.cs",
+      "editor": "Editor/LWGUI/EnvironmentSkyShaderGUI.cs",
       "legacyShader": {
         "shader": "Skybox/6 Sided",
         "guid": "0000000000000000f000000000000000",
@@ -548,11 +547,7 @@
     }
   ],
   "ui": {
-    "framework": "existing-ShaderGUI-IMGUI",
-    "defaultLanguage": "zh-Hans",
-    "languagePreference": "HoShader.GUI.Language.English",
-    "headerHeight": 32,
-    "sectionHeight": 28,
+    "framework": "LWGUI 1.x HoShader fork",
     "sections": [
       {
         "id": "surface",
@@ -621,8 +616,7 @@
       }
     ],
     "skySectionOrder": [
-      "appearance",
-      "rendering"
+      "family.appearance"
     ],
     "skySections": [
       {
@@ -636,21 +630,9 @@
         "english": "Advanced Rendering"
       }
     ],
-    "foldoutScope": [
-      "package",
-      "shader",
-      "sectionId"
-    ],
     "unsupportedSections": "omit",
-    "disabledComponentParameters": "visible-readonly",
     "passiveDrawMayWriteMaterial": false,
-    "mixedSelection": {
-      "preserveMixedValues": true,
-      "showApplicableBranches": true,
-      "mixedPbrInput": "Show both map branches read-only with shared PBR parameters still editable.",
-      "mixedPrerequisites": "Keep dependent controls visible read-only."
-    },
-    "syncMethod": "HoShader.EnvironmentURP.Editor.EnvironmentShaderGUI.SyncMaterial(UnityEngine.Material)",
+    "syncMethod": "HoShader.EnvironmentURP.Editor.EnvironmentMaterialUtility.SyncMaterial(UnityEngine.Material)",
     "syncTriggers": [
       "explicit property edit",
       "shader assignment",
@@ -672,37 +654,37 @@
       "rendering"
     ],
     "sources": [
-      "Editor/EnvironmentShaderGUI.cs",
-      "Editor/EnvironmentInspectorUI.cs",
-      "Editor/EnvironmentSkyShaderGUI.cs"
+      "Editor/LWGUI/EnvironmentShaderGUI.cs",
+      "Editor/LWGUI/EnvironmentSkyShaderGUI.cs",
+      "Editor/Fallback/EnvironmentShaderGUI.cs",
+      "Editor/Fallback/EnvironmentSkyShaderGUI.cs"
     ],
     "orderSource": {
-      "path": "Editor/EnvironmentShaderGUI.cs",
+      "path": "Runtime/Shaders/Environment.shader",
       "kind": "anchors",
       "anchors": [
-        "DrawPanel(editor, \"surface\"",
-        "DrawPanel(editor, \"surfaceInputs\"",
-        "DrawPanel(editor, \"ao\"",
-        "DrawPanel(editor, \"lighting\"",
-        "DrawPanel(editor, \"environment\"",
-        "DrawPanel(editor, \"shadow\"",
-        "DrawPanel(editor, \"specular\"",
-        "DrawPanel(editor, \"backlight\"",
-        "DrawPanel(editor, \"rim\"",
-        "DrawPanel(editor, \"emission\"",
-        "DrawPanel(editor, \"outline\"",
-        "DrawPanel(editor, \"hoIntegration\"",
-        "DrawPanel(editor, \"rendering\""
+        "[Main(EnvironmentSurface, _, on, off)] _GUI_EnvironmentSurface(\"Surface\", Float) = 0",
+        "[Main(EnvironmentPbr, _, on, off)] _GUI_EnvironmentPbr(\"PBR\", Float) = 0",
+        "[Main(EnvironmentAo, _, off, off)] _GUI_EnvironmentAo(\"AO\", Float) = 0",
+        "[Main(EnvironmentLighting, _, on, off)] _GUI_EnvironmentLighting(\"Lighting\", Float) = 0",
+        "[Main(EnvironmentEnvironment, _, off, off)] _GUI_EnvironmentEnvironment(\"Environment Lighting\", Float) = 0",
+        "[Main(EnvironmentShadow, _, on, off)] _GUI_EnvironmentShadow(\"Shadow Response\", Float) = 0",
+        "[Main(EnvironmentSpecular, _, off, off)] _GUI_EnvironmentSpecular(\"Specular\", Float) = 0",
+        "[Main(EnvironmentBacklight, _, off, on)] _UseBacklight(\"Backlight\", Float) = 0",
+        "[Main(EnvironmentRim, _, off, on)] _UseRim(\"Rim\", Float) = 0",
+        "[Main(EnvironmentEmission, _, off, off)] _GUI_EnvironmentEmission(\"Emission\", Float) = 0",
+        "[Main(EnvironmentOutline, _, off, on)] _OutlineEnabled(\"Outline\", Float) = 0",
+        "[Main(EnvironmentHointegration, _, off, off)] _GUI_EnvironmentHointegration(\"Ho Integration\", Float) = 0",
+        "[Main(EnvironmentRendering, _, off, off)] _GUI_EnvironmentRendering(\"Advanced Rendering\", Float) = 0"
       ]
     },
-    "skyOrderSource": {
-      "path": "Editor/EnvironmentSkyShaderGUI.cs",
-      "kind": "anchors",
-      "anchors": [
-        "DrawPanel(editor, \"appearance\"",
-        "DrawPanel(editor, \"rendering\""
-      ]
-    }
+    "implementation": "upstream-LWGUI-optional",
+    "optionalPackage": "com.jasonma.lwgui",
+    "testedVersion": "1.41.0",
+    "source": "Runtime/Shaders/Environment.shader",
+    "layout": "upstream-default",
+    "fallback": "native flat properties; material validation remains active",
+    "skyRenderingFooter": "upstream default rendering fields"
   },
   "properties": [
     {

@@ -3,8 +3,7 @@
   "package": "com.hoshader.effect-urp",
   "shader": "HoShader/Effect/URP/Layered Toon",
   "ui": {
-    "implementation": "package-owned",
-    "languagePreference": "HoShader.GUI.Language.English",
+    "implementation": "upstream-LWGUI-optional",
     "sectionOrder": [
       "surface",
       "family.layers",
@@ -17,23 +16,28 @@
       "hoIntegration",
       "rendering"
     ],
-    "source": "Editor/EffectShaderGUI.cs",
+    "source": "Runtime/Shaders/EffectToon.shader",
     "orderSource": {
-      "path": "Editor/EffectShaderGUI.cs",
+      "path": "Runtime/Shaders/EffectToon.shader",
       "kind": "anchors",
       "anchors": [
-        "DrawPanel(\"panel.surface\"",
-        "DrawPanel(\"panel.colors\"",
-        "DrawComponentSection(components[5]",
-        "DrawComponentSection(components[6]",
-        "DrawSection(\"shadow.ao\"",
-        "DrawComponentSection(components[8]",
-        "DrawComponentSection(components[9]",
-        "DrawComponentSection(components[7]",
-        "DrawSection(\"surface.semantic\"",
-        "DrawSection(\"stencil\""
+        "[Main(Surface,",
+        "[Main(Layer1,",
+        "[Main(Lighting,",
+        "[Main(Shadow,",
+        "_AOMap (",
+        "[Main(MatCap,",
+        "[Main(Rim,",
+        "[Main(Outline,",
+        "[Main(Ho,",
+        "[Main(Stencil,"
       ]
-    }
+    },
+    "framework": "LWGUI 1.x HoShader fork",
+    "optionalPackage": "com.jasonma.lwgui",
+    "testedVersion": "1.41.0",
+    "layout": "upstream-default",
+    "fallback": "native flat properties; material validation remains active"
   },
   "semantics": {
     "outline": {
@@ -50,5 +54,6 @@
   },
   "exceptions": [
     "Effect layered sampling remains family-owned. No physical PBR or standalone environment module is declared."
-  ]
+  ],
+  "uiImplementation": "upstream-LWGUI-optional"
 }

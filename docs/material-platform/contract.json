@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "status": "stage4a-material-consumer-contract-v1",
+  "status": "hoshader-lwgui-fork-v4",
   "date": "2026-11-26",
   "unity": "6000.3",
   "urp": "17.3.0",
@@ -10,11 +10,16 @@
     "shader": "HoShader/Cloth URP"
   },
   "ui": {
-    "framework": "existing-ShaderGUI-IMGUI",
-    "languagePreference": "HoShader.GUI.Language.English",
-    "defaultLanguage": "zh-Hans",
-    "headerHeight": 32,
-    "sectionHeight": 28,
+    "framework": "LWGUI 1.x HoShader fork",
+    "package": "com.jasonma.lwgui",
+    "testedVersion": "1.41.0",
+    "versionRange": "[1.41.0,2.0.0)",
+    "optional": true,
+    "installation": "project-level optional HoShader/LWGUI UPM; local package, release tarball or pinned HoShader Git subpackage",
+    "fallback": "Unity native flat DefaultShaderProperty list; no LWGUI reference in active fallback assembly",
+    "materialValidation": "stable package-owned core utilities in both modes; explicit edits, validation and shader assignment",
+    "layout": "upstream default Main/Sub/Tex/Toolbar/Ramp controls; no framework fork or bespoke appearance requirements",
+    "labels": "ShaderLab display names and native Tooltip decorators; no custom localization framework",
     "relativeSectionOrder": [
       "surface",
       "surfaceInputs",
@@ -34,8 +39,18 @@
       "rendering"
     ],
     "unsupportedSections": "omit",
-    "disabledComponentParameters": "visible-readonly",
-    "passiveDrawMayWriteMaterial": false
+    "passiveDrawMayWriteMaterial": false,
+    "textureST": "use native Sub texture control where ST is authored; Tex for NoScaleOffset texture plus companion value",
+    "pairedValues": "LWGUI Hidden decorator only; native fallback keeps companion colors and strengths editable",
+    "groupKeywords": "Main and SubToggle use explicit existing keywords or _; UI-only headers never introduce variants",
+    "deferredCustomization": [
+      "HEX beside color",
+      "ST on one compact row",
+      "gear with values-only vs include-textures copy",
+      "custom title and visual theme"
+    ],
+    "forkPath": "LWGUI",
+    "upstreamCommit": "0acba799ec7d582ebb667ea6db0aefd32fd8c2ef"
   },
   "semantics": {
     "metallic": {
@@ -151,6 +166,14 @@
       ],
       "unavailable": "neutral before remap",
       "ownership": "local implementations, no shared material assembly"
+    },
+    "shadowCurveAsset": {
+      "authoring": "Unity AnimationCurve channels",
+      "runtime": "linear Texture2D subasset named HoShadowResponseLUT",
+      "ownership": "curve main asset owns LUT and material stores persistent subasset reference",
+      "editorDependency": "native Object/Texture asset convention; no material-family GUI assembly reference",
+      "familySemantics": "each family declares RGB/A and lighting coordinate; common storage does not imply interchangeable shading",
+      "effectMigration": "remove runtime three-band; explicit sampled curve conversion; derivative AA is a new model policy"
     }
   },
   "hoLightModes": [

@@ -3,8 +3,7 @@
   "package": "com.hoshader.skin-urp",
   "shader": "HoShader/Skin/URP/Skin",
   "ui": {
-    "implementation": "package-owned",
-    "languagePreference": "HoShader.GUI.Language.English",
+    "implementation": "upstream-LWGUI-optional",
     "sectionOrder": [
       "surface",
       "surfaceInputs",
@@ -12,22 +11,29 @@
       "shadow",
       "specular",
       "rim",
+      "family.rimShade",
       "rendering"
     ],
-    "source": "Editor/SkinUrpShaderGUI.cs",
+    "source": "Runtime/Shaders/SkinUrp.shader",
     "orderSource": {
-      "path": "Editor/SkinUrpShaderGUI.cs",
+      "path": "Runtime/Shaders/SkinUrp.shader",
       "kind": "anchors",
       "anchors": [
-        "DrawSection(\"base\"",
-        "DrawSection(\"normal\"",
-        "DrawSection(\"occlusion\"",
-        "DrawPanel(\"panel.shadow\"",
-        "DrawPanel(\"panel.specular\"",
-        "DrawPanel(\"panel.edge\"",
-        "DrawPanel(\"panel.rendering\""
+        "_BaseMap (",
+        "_NormalMap (",
+        "_OcclusionStrength (",
+        "[Main(Shadow,",
+        "[Main(Specular,",
+        "[Main(Rim,",
+        "[Main(EdgeShade,",
+        "[Main(Rendering,"
       ]
-    }
+    },
+    "framework": "LWGUI 1.x HoShader fork",
+    "optionalPackage": "com.jasonma.lwgui",
+    "testedVersion": "1.41.0",
+    "layout": "upstream-default",
+    "fallback": "native flat properties; material validation remains active"
   },
   "semantics": {
     "family.smoothness": {
@@ -44,5 +50,6 @@
   "exceptions": [
     "Commercial LUT skin keeps its own lighting response; it is distinct from new stylized Skin and has no Cloth dielectric F0 control.",
     "Embedded LUT initialization is performed by explicit validation/import; Inspector reads existing curves without creating subassets."
-  ]
+  ],
+  "uiImplementation": "upstream-LWGUI-optional"
 }

@@ -2,49 +2,70 @@ Shader "HoShader/Eye URP"
 {
     Properties
     {
-        _SurfaceMode("Surface Mode", Float) = 0
-        [MainTexture] _BaseMap("Base Map", 2D) = "white" {}
-        [MainColor] _BaseColor("Base Color", Color) = (1,1,1,1)
-        [NoScaleOffset] _CoverageMap("Coverage Map (R)", 2D) = "white" {}
-        _Cutoff("Alpha Cutoff", Range(0,1)) = 0.5
-        [ToggleUI] _AlphaToCoverage("Alpha to Coverage", Float) = 0
-        _TransparentAlphaFloor("Transparent Alpha Floor", Range(0,0.1)) = 0.001
-        [ToggleUI] _TransparentZWrite("Transparent Depth Write", Float) = 0
-        [Normal] [NoScaleOffset] _BumpMap("Normal Map", 2D) = "bump" {}
-        _BumpScale("Normal Strength", Range(0,2)) = 1
-        _Smoothness("Smoothness Without Map", Range(0,1)) = 0.65
-        _SmoothnessMap("Smoothness Map (R)", 2D) = "white" {}
-        _SmoothnessMapScale("Smoothness Map Multiplier", Range(0,1)) = 1
+        [Title(Skin_URP Eye)]
+        [Main(EyeSurface, _, on, off)] _GUI_EyeSurface("Surface", Float) = 0
+        [SubEnum(EyeSurface, Opaque, 0, Cutout, 1, Transparent, 2)] _SurfaceMode("Surface Mode", Float) = 0
+        [Sub(EyeSurface)] [MainTexture] _BaseMap("Base Map", 2D) = "white" {}
+        [Sub(EyeSurface)] [MainColor] _BaseColor("Base Color", Color) = (1,1,1,1)
+        [Tex(EyeSurface)] [NoScaleOffset] _CoverageMap("Coverage Map (R)", 2D) = "white" {}
+        [Sub(EyeSurface)] _Cutoff("Alpha Cutoff", Range(0,1)) = 0.5
+        [SubToggle(EyeSurface, _)] _AlphaToCoverage("Alpha to Coverage", Float) = 0
+        [Sub(EyeSurface)] _TransparentAlphaFloor("Transparent Alpha Floor", Range(0,0.1)) = 0.001
+        [SubToggle(EyeSurface, _)] _TransparentZWrite("Transparent Depth Write", Float) = 0
+
+        [Main(EyePbr, _, on, off)] _GUI_EyePbr("PBR", Float) = 0
+        [Tex(EyePbr, _BumpScale)] [Normal] [NoScaleOffset] _BumpMap("Normal Map", 2D) = "bump" {}
+        [Hidden] _BumpScale("Normal Strength", Range(0,2)) = 1
+        [Sub(EyePbr)] _Smoothness("Smoothness Without Map", Range(0,1)) = 0.65
+        [Tooltip(Linear R times map multiplier own UV0 transform)]
+        [Sub(EyePbr)] _SmoothnessMap("Smoothness Map (R)", 2D) = "white" {}
+        [Sub(EyePbr)] _SmoothnessMapScale("Smoothness Map Multiplier", Range(0,1)) = 1
+
+        [Main(EyeAo, _, off, off)] _GUI_EyeAo("AO", Float) = 0
+        [SubEnum(EyeAo, AO Map R, 0, Base Map Alpha, 1)] _OcclusionSource("AO Source", Float) = 0
+        [Tex(EyeAo)] [NoScaleOffset] _OcclusionMap("AO Map (R)", 2D) = "white" {}
+        [Sub(EyeAo)] _OcclusionStrength("AO Strength", Range(0,1)) = 1
+        [Tex(EyeAo)] [NoScaleOffset] _RealtimeAOMask("Ho Realtime AO Mask (R)", 2D) = "white" {}
+        [Sub(EyeAo)] _RealtimeAOStrength("Ho Realtime AO Strength", Range(0,1)) = 1
+        [Sub(EyeAo)] _RealtimeAOContrast("Ho Realtime AO Contrast", Range(0,4)) = 1
+        [Sub(EyeAo)] _RealtimeAOLevel("Ho Realtime AO Level", Range(-1,1)) = 0
+
+        [Main(EyeLighting, _, on, off)] _GUI_EyeLighting("Lighting", Float) = 0
+        [Sub(EyeLighting)] _MainLightStrength("Main Light Strength", Range(0,2)) = 1
+        [Sub(EyeLighting)] _ReceiveShadows("Shadow Influence", Range(0,1)) = 1
+
+        [Main(EyeEnvironment, _, off, off)] _GUI_EyeEnvironment("Environment Lighting", Float) = 0
+        [Sub(EyeEnvironment)] _EnvironmentDiffuse("Environment Diffuse", Range(0,2)) = 1
+        [Sub(EyeEnvironment)] _EnvironmentReflection("Environment Reflection", Range(0,2)) = 1
+
+        [Main(EyeShadow, _, on, off)] _GUI_EyeShadow("Shadow Response", Float) = 0
+        [Sub(EyeShadow)] _ShadowTint("Shadow Tint", Color) = (0.70,0.70,0.75,1)
+
+        [Main(EyeSpecular, _, off, off)] _GUI_EyeSpecular("Specular", Float) = 0
+        [Sub(EyeSpecular)] _SpecularStrength("Direct Specular Strength", Range(0,2)) = 0.8
+
+        [Main(EyeEmission, _, off, on)] _UseEmission("Emission", Float) = 0
+        [Sub(EyeEmission)] _EmissionMap("Emission Map (RGBA)", 2D) = "white" {}
+        [Sub(EyeEmission)] [HDR] _EmissionColor("Emission Color (RGB), Weight (A)", Color) = (0,0,0,1)
+        [Sub(EyeEmission)] _EmissionMainStrength("Emission Albedo Influence", Range(0,1)) = 0
+
+        [Main(EyeHointegration, _, off, off)] _GUI_EyeHointegration("Ho Integration", Float) = 0
+        [SubToggle(EyeHointegration, _)] _UseHoCastShadows("Ho Cast Shadows", Float) = 0
+        [Sub(EyeHointegration)] _HoCharacterCaptureOpacity("Ho Eye Capture Opacity", Range(0,1)) = 1
+
+        [Main(EyeRendering, _, off, off)] _GUI_EyeRendering("Advanced Rendering", Float) = 0
+        [SubToggle(EyeRendering, _)] _CastShadows("Cast Shadows", Float) = 1
+        [SubIntRange(EyeRendering)] _StencilRef("Stencil Reference", Range(0,255)) = 0
+        [SubIntRange(EyeRendering)] _StencilReadMask("Stencil Read Mask", Range(0,255)) = 255
+        [SubIntRange(EyeRendering)] _StencilWriteMask("Stencil Write Mask", Range(0,255)) = 255
+        [SubEnum(EyeRendering, UnityEngine.Rendering.CompareFunction)] _StencilComp("Stencil Comparison", Float) = 8
+        [SubEnum(EyeRendering, UnityEngine.Rendering.StencilOp)] _StencilPass("Stencil Pass", Float) = 0
+        [SubEnum(EyeRendering, UnityEngine.Rendering.StencilOp)] _StencilFail("Stencil Fail", Float) = 0
+        [SubEnum(EyeRendering, UnityEngine.Rendering.StencilOp)] _StencilZFail("Stencil Depth Fail", Float) = 0
+        [SubEnum(EyeRendering, UnityEngine.Rendering.CullMode)] _Cull("Cull", Float) = 2
+        [Sub(EyeRendering)] _QueueOffset("Queue Offset", Range(-50,50)) = 0
+
         [HideInInspector] _UseSmoothnessMap("Assigned Smoothness Map", Float) = 0
-        _OcclusionSource("AO Source", Float) = 0
-        [NoScaleOffset] _OcclusionMap("AO Map (R)", 2D) = "white" {}
-        _OcclusionStrength("AO Strength", Range(0,1)) = 1
-        [NoScaleOffset] _RealtimeAOMask("Ho Realtime AO Mask (R)", 2D) = "white" {}
-        _RealtimeAOStrength("Ho Realtime AO Strength", Range(0,1)) = 1
-        _RealtimeAOContrast("Ho Realtime AO Contrast", Range(0,4)) = 1
-        _RealtimeAOLevel("Ho Realtime AO Level", Range(-1,1)) = 0
-        _MainLightStrength("Main Light Strength", Range(0,2)) = 1
-        _ReceiveShadows("Shadow Influence", Range(0,1)) = 1
-        _EnvironmentDiffuse("Environment Diffuse", Range(0,2)) = 1
-        _EnvironmentReflection("Environment Reflection", Range(0,2)) = 1
-        _ShadowTint("Shadow Tint", Color) = (0.70,0.70,0.75,1)
-        _SpecularStrength("Direct Specular Strength", Range(0,2)) = 0.8
-        [ToggleUI] _UseEmission("Emission", Float) = 0
-        _EmissionMap("Emission Map (RGBA)", 2D) = "white" {}
-        [HDR] _EmissionColor("Emission Color (RGB), Weight (A)", Color) = (0,0,0,1)
-        _EmissionMainStrength("Emission Albedo Influence", Range(0,1)) = 0
-        [ToggleUI] _UseHoCastShadows("Ho Cast Shadows", Float) = 0
-        _HoCharacterCaptureOpacity("Ho Eye Capture Opacity", Range(0,1)) = 1
-        [ToggleUI] _CastShadows("Cast Shadows", Float) = 1
-        [IntRange] _StencilRef("Stencil Reference", Range(0,255)) = 0
-        [IntRange] _StencilReadMask("Stencil Read Mask", Range(0,255)) = 255
-        [IntRange] _StencilWriteMask("Stencil Write Mask", Range(0,255)) = 255
-        [Enum(UnityEngine.Rendering.CompareFunction)] _StencilComp("Stencil Comparison", Float) = 8
-        [Enum(UnityEngine.Rendering.StencilOp)] _StencilPass("Stencil Pass", Float) = 0
-        [Enum(UnityEngine.Rendering.StencilOp)] _StencilFail("Stencil Fail", Float) = 0
-        [Enum(UnityEngine.Rendering.StencilOp)] _StencilZFail("Stencil Depth Fail", Float) = 0
-        _Cull("Cull", Float) = 2
-        _QueueOffset("Queue Offset", Range(-50,50)) = 0
         [HideInInspector] _DstBlend("Destination Blend", Float) = 0
         [HideInInspector] _ZWrite("Depth Write", Float) = 1
         [HideInInspector] _AlphaToMask("Forward Alpha to Mask", Float) = 0

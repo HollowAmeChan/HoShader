@@ -26,6 +26,7 @@ _Release/_UnityTest/
 *.booproj
 *.svd
 *.pdb
+
 *.opendb
 
 # Operating system files
@@ -97,6 +98,11 @@ __pycache__/
 
 # Root-level local validation logs are disposable and never package evidence.
 /TestResults/
+
+# Forked LWGUI documentation images are part of the upstream package.
+# Keep these exceptions after the general *~ exclusion above.
+!/LWGUI/assets~/
+!/LWGUI/assets~/**
 
 # Wuthering Waves package sources and isolated preview project.
 !WUWA_URP/Documentation~/

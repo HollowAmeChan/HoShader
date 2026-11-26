@@ -1,5 +1,4 @@
 using System;
-using System.Reflection;
 using HoShader.ClothURP.Editor;
 using UnityEditor;
 using UnityEngine;
@@ -7,7 +6,6 @@ using Object = UnityEngine.Object;
 
 public sealed class ClothInspectorChecks : EditorWindow
 {
-    private readonly ClothShaderGUI _gui = new ClothShaderGUI();
     private Material _first, _second;
     private MaterialEditor _editor;
     private int _layouts, _paints;
@@ -15,8 +13,6 @@ public sealed class ClothInspectorChecks : EditorWindow
 
     public static void Run()
     {
-        bool had = EditorPrefs.HasKey(ClothShaderGUI.LanguagePreference);
-        bool language = EditorPrefs.GetBool(ClothShaderGUI.LanguagePreference, false);
         var window = CreateInstance<ClothInspectorChecks>();
         try
         {
@@ -26,14 +22,12 @@ public sealed class ClothInspectorChecks : EditorWindow
             window._first.SetFloat("_SurfaceMode",1); window._second.SetFloat("_SurfaceMode",2);
             window._second.SetFloat("_PBRInputMode",1); window._second.SetFloat("_QueueControl",1);
             window._second.renderQueue = 3127; window._second.SetFloat("_Metallic",.7f);
-            string[] ids = (string[])typeof(ClothShaderGUI).GetField("GroupIds",BindingFlags.NonPublic|BindingFlags.Static).GetValue(null);
-            foreach (string id in ids) SessionState.SetBool("HoShader.ClothURP.GUI."+shader.name+"."+id,true);
-            foreach (bool english in new[] {false,true})
+            ClothMaterialUtility.SyncMaterial(window._first);
+            ClothMaterialUtility.SyncMaterial(window._second);
             foreach (bool mixed in new[] {false,true})
             {
                 if(window._editor != null) DestroyImmediate(window._editor);
                 window._editor = (MaterialEditor)Editor.CreateEditor(mixed ? new Object[] {window._first,window._second} : new Object[] {window._first},typeof(MaterialEditor));
-                EditorPrefs.SetBool(ClothShaderGUI.LanguagePreference,english);
                 string beforeA=EditorJsonUtility.ToJson(window._first), beforeB=EditorJsonUtility.ToJson(window._second);
                 int dirtyA=EditorUtility.GetDirtyCount(window._first),dirtyB=EditorUtility.GetDirtyCount(window._second);
                 window._layouts=window._paints=0;
@@ -43,18 +37,17 @@ public sealed class ClothInspectorChecks : EditorWindow
                 Require(dirtyA==EditorUtility.GetDirtyCount(window._first) && dirtyB==EditorUtility.GetDirtyCount(window._second),"passive GUI leaves dirty state untouched");
             }
             // Explicit edits register one undo before synchronizing all derived state.
-            ClothShaderGUI.SyncMaterial(window._first);
+            ClothMaterialUtility.SyncMaterial(window._first);
             string before=EditorJsonUtility.ToJson(window._first);
             Undo.RecordObject(window._first,"Cloth surface edit");
             window._first.SetFloat("_SurfaceMode",2); window._first.SetFloat("_UseHoOIT",1);
-            ClothShaderGUI.SyncMaterial(window._first); Undo.FlushUndoRecordObjects(); Undo.PerformUndo();
+            ClothMaterialUtility.SyncMaterial(window._first); Undo.FlushUndoRecordObjects(); Undo.PerformUndo();
             Require(before==EditorJsonUtility.ToJson(window._first),"Undo restores surface and derived states");
             CheckSaveReload(window._second);
-            Debug.Log("CLOTH_INSPECTOR_CHECKS_OK bilingual/mixed passive paint + explicit edit Undo + save/reload");
+            Debug.Log("CLOTH_INSPECTOR_CHECKS_OK active framework/mixed passive paint + explicit edit Undo + save/reload");
         }
         finally
         {
-            if(had) EditorPrefs.SetBool(ClothShaderGUI.LanguagePreference,language); else EditorPrefs.DeleteKey(ClothShaderGUI.LanguagePreference);
             if(window._editor!=null) DestroyImmediate(window._editor);
             if(window._first!=null) DestroyImmediate(window._first);
             if(window._second!=null) DestroyImmediate(window._second);
@@ -70,7 +63,7 @@ public sealed class ClothInspectorChecks : EditorWindow
         AssetDatabase.CreateAsset(texture,texturePath);
         var saved=new Material(source);
         saved.SetTexture("_MetallicGlossMap",texture); saved.SetFloat("_HoTesionEnabled",1);
-        ClothShaderGUI.SyncMaterial(saved);
+        ClothMaterialUtility.SyncMaterial(saved);
         AssetDatabase.CreateAsset(saved,path); AssetDatabase.SaveAssets();
         try
         {
@@ -88,7 +81,7 @@ public sealed class ClothInspectorChecks : EditorWindow
         using var scroll = new EditorGUILayout.ScrollViewScope(_scroll);
         _scroll = scroll.scrollPosition;
         EventType type=Event.current.type;
-        _gui.OnGUI(_editor,MaterialEditor.GetMaterialProperties(_editor.targets));
+        _editor.OnInspectorGUI();
         if(type==EventType.Layout) _layouts++;
         if(type==EventType.Repaint) _paints++;
     }

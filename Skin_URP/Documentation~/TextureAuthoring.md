@@ -121,7 +121,7 @@ Ho SSS 需要 Renderer 中的 Geometry Buffer、Object Buffer、Surface Buffer�
 
 ## 裁切、光滑度贴图与自发光
 
-Skin 默认仍为不透明，光滑度无图默认 0.42，自发光关闭。启用 `_AlphaClip` 后，线性 `_CoverageMap.r * _BaseColor.a` 在 Forward、Shadow、Depth、DepthNormals、所有 Ho 通道和倒壳中共同裁切。Coverage 共享 BaseMap 的 UV0/ST；BaseMap A 仍可独立存放 AO。`SkinShaderGUI.SyncMaterial` 是脚本赋值后的公共同步入口，负责裁切关键字、RenderType、默认渲染队列及贴图指派标记；原有自定义队列保留。
+Skin 默认仍为不透明，光滑度无图默认 0.42，自发光关闭。启用 `_AlphaClip` 后，线性 `_CoverageMap.r * _BaseColor.a` 在 Forward、Shadow、Depth、DepthNormals、所有 Ho 通道和倒壳中共同裁切。Coverage 共享 BaseMap 的 UV0/ST；BaseMap A 仍可独立存放 AO。`SkinMaterialUtility.SyncMaterial` 是脚本赋值后的公共同步入口，负责裁切关键字、RenderType、默认渲染队列及贴图指派标记；原有自定义队列保留。
 
 Skin `_SmoothnessMap` 为线性 R，使用独立原始 UV0/ST。指定贴图时使用 `saturate(R * _SmoothnessMapScale)`，倍率默认 1；清空贴图恢复 `_Smoothness` 标量，原标量值不会被改写。迁移 lilToon 时，有图把旧 `_Smoothness` 复制到新贴图倍率（包括旧值 0），无图复制标量。旧的主色 ST 与贴图 ST 串联，需要合成为新贴图 ST：`newScale = mainScale * mapScale`、`newOffset = mainOffset * mapScale + mapOffset`。Hiro Body、WTD Head/HeadAddons、Alue FACE1/FACE_2p 使用此路径。
 

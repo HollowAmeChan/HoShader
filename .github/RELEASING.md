@@ -23,6 +23,19 @@ HoShader 的各模块分别打包，按项目使用的渲染管线选装。先�
 lilToon 与 lilToon-Ho 额外提供 `.unitypackage`，适合 Assets 导入。
 同一个包只选一种安装方式；两份 lilToon 包名与 GUID 相同，只能安装其中一个。
 
+LWGUI fork 以独立的 `com.jasonma.lwgui-日期号.tgz` 随 HoShader Release 发布。
+需要材质面板时先安装它，再安装所需材质包；没有安装时，支持它的材质包使用 Unity
+原生平铺面板，必要材质校验仍有效。源码保留上游包名、程序集名和 GUID，显示名为
+**HoShader LWGUI**，因此与 Jason Ma 上游版本是替换关系，同一个工程只保留一份。
+已经安装上游时，通过 Package Manager 选择本仓 tarball 或本地 `LWGUI/package.json`
+替换来源，不要同时复制一份到 Assets。Git 安装入口为
+`https://github.com/HollowAmeChan/HoShader.git?path=/LWGUI#v日期号`。
+
+LWGUI 的 `LICENSE`、`UPSTREAM.json`、Editor／Runtime／UnityEditorExtension 资源及其
+原始 `.meta` 随包保留；上游 `.git`、`.github`、IDE／代理配置不进入安装包。后续魔改记录
+在包内维护，日期号仍写入独立的 `version_info.json`，不以日期号覆盖 `package.json` 的
+`1.41.0` SemVer，以保留现有可选程序集版本判断。
+
 ## 查看和对齐版本
 
 每个包根目录的 `version_info.json` 记录日期发布号、Git 标签、源提交、仓库与原始包版本。

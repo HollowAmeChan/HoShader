@@ -4,6 +4,8 @@
 
 ## 功能
 
+- **[HoShader LWGUI](LWGUI/FORK.md)**：仓库内维护的 LWGUI 1.41.0 分支，独立 UPM 发布；统一材质 Inspector 的默认框架与后续定制入口。
+
 - **[Gem BIRP](Gem_BIRP/README.md)**：Built-in 管线宝石材质，提供 Composite / Transparent 两种 Shader，支持折射、色散火彩、内部裂痕、杂质、厚度与视差。
 - **[Effect BIRP](Effect_BIRP/README.md) / [Effect URP](Effect_URP/README.md)**：五层投射与混合、三段光影、MatCap、边缘光和模板描边；两版材质属性兼容。
 - **[Environment URP](Environment_URP/README.md)** 提供环境表面与天空材质，支持逐灯阴影、网格描边、烘焙光照与 Ho 渲染接入。

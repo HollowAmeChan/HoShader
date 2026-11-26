@@ -2,98 +2,117 @@ Shader "HoShader/Environment URP"
 {
     Properties
     {
-        [MainTexture] _BaseMap("Base Map", 2D) = "white" {}
-        [HDR] [MainColor] _BaseColor("Base Color", Color) = (1, 1, 1, 1)
-        [Normal] _BumpMap("Normal Map", 2D) = "bump" {}
-        _BumpScale("Normal Strength", Range(0, 2)) = 1
-        [ToggleUI] _FlipNormal("Flip Backface Normals", Float) = 0
+        [Title(Environment_URP Environment)]
+        [Main(EnvironmentSurface, _, on, off)] _GUI_EnvironmentSurface("Surface", Float) = 0
+        [Sub(EnvironmentSurface)] [MainTexture] _BaseMap("Base Map", 2D) = "white" {}
+        [Sub(EnvironmentSurface)] [HDR] [MainColor] _BaseColor("Base Color", Color) = (1, 1, 1, 1)
+        [SubEnum(EnvironmentSurface, Opaque, 0, Transparent, 1)] _Surface("Surface", Float) = 0
+        [SubEnum(EnvironmentSurface, Alpha, 0, Premultiply, 1)] _Blend("Transparent Blend", Float) = 0
+        [SubToggle(EnvironmentSurface, _)] _AlphaClip("Alpha Clipping", Float) = 0
+        [Sub(EnvironmentSurface)] _Cutoff("Alpha Cutoff", Range(0, 1)) = 0.5
+        [Sub(EnvironmentSurface)] _SubpassCutoff("Transparent Depth and Shadow Cutoff (-1 Inherits)", Range(-1, 1)) = -1
+        [SubEnum(EnvironmentSurface, UnityEngine.Rendering.CullMode)] _Cull("Cull Mode", Float) = 2
 
-        [Enum(Separate,0,Packed,1)] _PBRInputMode("PBR Input", Float) = 0
-        _PBRMap("PBR Map (Metallic, F0 Weight, AO, Smoothness)", 2D) = "white" {}
-        _MetallicGlossMap("Metallic Map (R)", 2D) = "white" {}
-        _Metallic("Metallic", Range(0, 1)) = 0
-        _ReflectanceTex("Dielectric F0 Weight (R)", 2D) = "white" {}
-        _Reflectance("Dielectric F0 (Linear)", Range(0, 1)) = 0.04
-        _SmoothnessTex("Smoothness Map (R)", 2D) = "white" {}
-        _Smoothness("Smoothness", Range(0, 1)) = 0.5
-        _AOMap("Occlusion Map (RGB)", 2D) = "white" {}
-        _AOStrength("Occlusion Strength", Range(0, 1)) = 1
-        _EmissionMap("Emission Map", 2D) = "white" {}
-        [HDR] _EmissionColor("Emission Color", Color) = (0, 0, 0, 0)
+        [Main(EnvironmentPbr, _, on, off)] _GUI_EnvironmentPbr("PBR", Float) = 0
+        [Sub(EnvironmentPbr)] [Normal] _BumpMap("Normal Map", 2D) = "bump" {}
+        [Sub(EnvironmentPbr)] _BumpScale("Normal Strength", Range(0, 2)) = 1
+        [SubToggle(EnvironmentPbr, _)] _FlipNormal("Flip Backface Normals", Float) = 0
+        [SubEnum(EnvironmentPbr, Separate,0,Packed,1)] _PBRInputMode("PBR Input", Float) = 0
+        [Tooltip(Linear RGBA metallic dielectric F0 weight baked AO smoothness)]
+        [Sub(EnvironmentPbr)] _PBRMap("PBR Map (Metallic, F0 Weight, AO, Smoothness)", 2D) = "white" {}
+        [Sub(EnvironmentPbr)] _MetallicGlossMap("Metallic Map (R)", 2D) = "white" {}
+        [Sub(EnvironmentPbr)] _Metallic("Metallic", Range(0, 1)) = 0
+        [Sub(EnvironmentPbr)] _ReflectanceTex("Dielectric F0 Weight (R)", 2D) = "white" {}
+        [Sub(EnvironmentPbr)] _Reflectance("Dielectric F0 (Linear)", Range(0, 1)) = 0.04
+        [Sub(EnvironmentPbr)] _SmoothnessTex("Smoothness Map (R)", 2D) = "white" {}
+        [Sub(EnvironmentPbr)] _Smoothness("Smoothness", Range(0, 1)) = 0.5
 
-        [ToggleUI] _ReceiveShadows("Receive Shadows", Float) = 1
-        [ToggleUI] _CastShadows("Cast Shadows", Float) = 1
-        [ToggleUI] _UseHoShadowCast("Receive Ho ShadowCast", Float) = 0
-        [ToggleUI] _SpecularHighlights("Specular Highlights", Float) = 1
-        [ToggleUI] _EnvironmentReflections("Environment Reflections", Float) = 1
-        [ToggleUI] _ProbeReflections("Reflection Probes and Sky", Float) = 1
-        _EnvironmentReflectionStrength("Reflection Strength", Range(0, 2)) = 1
-        _EnvironmentDiffuseStrength("Indirect Diffuse Strength", Range(0, 4)) = 1
-        _DiffuseLightLimit("Diffuse Light Limit (0 = Off)", Float) = 0
-        _MainLightShadowStrength("Main Light Shadow Strength", Range(0, 1)) = 1
-        _AdditionalLightIntensity("Additional Light Intensity", Range(0, 4)) = 1
-        _AdditionalLightShadowStrength("Additional Light Shadow Strength", Range(0, 1)) = 1
-        [ToggleUI] _UseRealtimeAO("Use Realtime AO", Float) = 1
-        _RealtimeAOStrength("Realtime AO Strength", Range(0, 1)) = 1
-        [ToggleUI] _RealtimeAODiffuse("Darken Accumulated Diffuse with Realtime AO", Float) = 0
-        _RealtimeAOContrast("Realtime AO Contrast", Float) = 1
-        _RealtimeAOLevel("Realtime AO Level", Range(-1, 1)) = 0
-        _RealtimeAOTint("Realtime AO Tint", Color) = (0, 0, 0, 1)
-        [ToggleUI] _UsePlanarReflection("Use Planar Reflection", Float) = 0
-        _PlanarReflectionStrength("Planar Reflection Strength", Range(0, 2)) = 1
-        _PlanarReflectionMinSmoothness("Planar Reflection Min Smoothness", Range(0, 1)) = 0
-        [HDR] _PlanarReflectionTint("Planar Reflection Tint", Color) = (1, 1, 1, 1)
-        _PlanarReflectionEdgeFade("Planar Reflection Edge Fade", Range(0, 32)) = 0
-        _PlanarReflectionFadeStart("Planar Reflection Fade Start", Float) = 0
-        _PlanarReflectionFadeEnd("Planar Reflection Fade End", Float) = 0
-        [ToggleUI] _PlanarReflectionFlipY("Flip Planar Reflection Y", Float) = 0
+        [Main(EnvironmentAo, _, off, off)] _GUI_EnvironmentAo("AO", Float) = 0
+        [Sub(EnvironmentAo)] _AOMap("Occlusion Map (RGB)", 2D) = "white" {}
+        [Sub(EnvironmentAo)] _AOStrength("Occlusion Strength", Range(0, 1)) = 1
+        [SubToggle(EnvironmentAo, _)] _UseRealtimeAO("Use Realtime AO", Float) = 1
+        [Sub(EnvironmentAo)] _RealtimeAOStrength("Realtime AO Strength", Range(0, 1)) = 1
+        [SubToggle(EnvironmentAo, _)] _RealtimeAODiffuse("Darken Accumulated Diffuse with Realtime AO", Float) = 0
+        [Sub(EnvironmentAo)] _RealtimeAOContrast("Realtime AO Contrast", Float) = 1
+        [Sub(EnvironmentAo)] _RealtimeAOLevel("Realtime AO Level", Range(-1, 1)) = 0
+        [Sub(EnvironmentAo)] _RealtimeAOTint("Realtime AO Tint", Color) = (0, 0, 0, 1)
 
-        [ToggleUI] _UseBacklight("Backlight", Float) = 0
-        [HDR] _BacklightColor("Backlight Color", Color) = (0.85, 0.8, 0.7, 1)
-        _BacklightColorTex("Backlight Color Map", 2D) = "white" {}
-        _BacklightMainStrength("Backlight Base Color Weight", Range(0, 1)) = 0
-        _BacklightNormalStrength("Backlight Normal Map Weight", Range(0, 1)) = 1
-        _BacklightBorder("Backlight Border", Range(0, 1)) = 0.35
-        _BacklightBlur("Backlight Blur", Range(0, 1)) = 0.05
-        _BacklightDirectivity("Backlight Directivity", Float) = 5
-        _BacklightViewStrength("Backlight View Strength", Range(0, 1)) = 1
-        [ToggleUI] _BacklightReceiveShadow("Backlight Receives Shadows", Float) = 1
-        [ToggleUI] _BacklightBackfaceMask("Hide Backlight on Backfaces", Float) = 1
+        [Main(EnvironmentLighting, _, on, off)] _GUI_EnvironmentLighting("Lighting", Float) = 0
+        [Sub(EnvironmentLighting)] _DiffuseLightLimit("Diffuse Light Limit (0 = Off)", Float) = 0
+        [Sub(EnvironmentLighting)] _AdditionalLightIntensity("Additional Light Intensity", Range(0, 4)) = 1
 
-        [ToggleUI] _UseRim("Rim", Float) = 0
-        [HDR] _RimColor("Rim Color", Color) = (0.66, 0.5, 0.48, 1)
-        _RimColorTex("Rim Color and Mask", 2D) = "white" {}
-        _RimStrength("Rim Strength", Float) = 1
-        _RimWidth("Rim Width", Range(0, 1)) = 0.35
-        _RimSoftness("Rim Softness", Range(0, 1)) = 0.65
-        _RimMainStrength("Rim Base Color Weight", Range(0, 1)) = 0
-        _RimNormalStrength("Rim Normal Map Weight", Range(0, 1)) = 1
-        _RimDirStrength("Rim Main Light Direction Weight", Range(0, 1)) = 0
-        _RimEnableLighting("Rim Main Light Color Weight", Range(0, 1)) = 1
-        _RimShadowMask("Rim Main Light Shadow Weight", Range(0, 1)) = 0.5
-        [ToggleUI] _RimBackfaceMask("Hide Rim on Backfaces", Float) = 1
+        [Main(EnvironmentEnvironment, _, off, off)] _GUI_EnvironmentEnvironment("Environment Lighting", Float) = 0
+        [SubToggle(EnvironmentEnvironment, _)] _EnvironmentReflections("Environment Reflections", Float) = 1
+        [SubToggle(EnvironmentEnvironment, _)] _ProbeReflections("Reflection Probes and Sky", Float) = 1
+        [Sub(EnvironmentEnvironment)] _EnvironmentReflectionStrength("Reflection Strength", Range(0, 2)) = 1
+        [Sub(EnvironmentEnvironment)] _EnvironmentDiffuseStrength("Indirect Diffuse Strength", Range(0, 4)) = 1
+        [SubToggle(EnvironmentEnvironment, _)] _UsePlanarReflection("Use Planar Reflection", Float) = 0
+        [Sub(EnvironmentEnvironment)] _PlanarReflectionStrength("Planar Reflection Strength", Range(0, 2)) = 1
+        [Sub(EnvironmentEnvironment)] _PlanarReflectionMinSmoothness("Planar Reflection Min Smoothness", Range(0, 1)) = 0
+        [Sub(EnvironmentEnvironment)] [HDR] _PlanarReflectionTint("Planar Reflection Tint", Color) = (1, 1, 1, 1)
+        [Sub(EnvironmentEnvironment)] _PlanarReflectionEdgeFade("Planar Reflection Edge Fade", Range(0, 32)) = 0
+        [Sub(EnvironmentEnvironment)] _PlanarReflectionFadeStart("Planar Reflection Fade Start", Float) = 0
+        [Sub(EnvironmentEnvironment)] _PlanarReflectionFadeEnd("Planar Reflection Fade End", Float) = 0
+        [SubToggle(EnvironmentEnvironment, _)] _PlanarReflectionFlipY("Flip Planar Reflection Y", Float) = 0
 
-        [ToggleUI] _OutlineEnabled("Outline", Float) = 0
-        _OutlineWidth("Outline Width (Pixels)", Range(0, 16)) = 1
-        [HDR] _OutlineColor("Outline Color", Color) = (0, 0, 0, 1)
-        _OutlineWidthMask("Outline Width Mask (R)", 2D) = "white" {}
-        [ToggleUI] _OutlineUseSmoothNormals("Use Smooth Normals (UV2)", Float) = 0
+        [Main(EnvironmentShadow, _, on, off)] _GUI_EnvironmentShadow("Shadow Response", Float) = 0
+        [SubToggle(EnvironmentShadow, _)] _ReceiveShadows("Receive Shadows", Float) = 1
+        [SubToggle(EnvironmentShadow, _)] _CastShadows("Cast Shadows", Float) = 1
+        [Sub(EnvironmentShadow)] _MainLightShadowStrength("Main Light Shadow Strength", Range(0, 1)) = 1
+        [Sub(EnvironmentShadow)] _AdditionalLightShadowStrength("Additional Light Shadow Strength", Range(0, 1)) = 1
 
-        [HideInInspector] _Surface("Surface", Float) = 0
-        [HideInInspector] _Blend("Transparent Blend", Float) = 0
-        [ToggleUI] _AlphaClip("Alpha Clipping", Float) = 0
-        _Cutoff("Alpha Cutoff", Range(0, 1)) = 0.5
-        _SubpassCutoff("Transparent Depth and Shadow Cutoff (-1 Inherits)", Range(-1, 1)) = -1
-        [ToggleUI] _TransparentHoCoverage("Include in Ho Geometry Buffer", Float) = 0
-        [ToggleUI] _AlphaToMask("Alpha to Coverage", Float) = 0
-        [Enum(UnityEngine.Rendering.CullMode)] _Cull("Cull Mode", Float) = 2
-        [HideInInspector] _ZWrite("ZWrite", Float) = 1
+        [Main(EnvironmentSpecular, _, off, off)] _GUI_EnvironmentSpecular("Specular", Float) = 0
+        [SubToggle(EnvironmentSpecular, _)] _SpecularHighlights("Specular Highlights", Float) = 1
+
+        [Main(EnvironmentBacklight, _, off, on)] _UseBacklight("Backlight", Float) = 0
+        [Sub(EnvironmentBacklight)] [HDR] _BacklightColor("Backlight Color", Color) = (0.85, 0.8, 0.7, 1)
+        [Sub(EnvironmentBacklight)] _BacklightColorTex("Backlight Color Map", 2D) = "white" {}
+        [Sub(EnvironmentBacklight)] _BacklightMainStrength("Backlight Base Color Weight", Range(0, 1)) = 0
+        [Sub(EnvironmentBacklight)] _BacklightNormalStrength("Backlight Normal Map Weight", Range(0, 1)) = 1
+        [Sub(EnvironmentBacklight)] _BacklightBorder("Backlight Border", Range(0, 1)) = 0.35
+        [Sub(EnvironmentBacklight)] _BacklightBlur("Backlight Blur", Range(0, 1)) = 0.05
+        [Sub(EnvironmentBacklight)] _BacklightDirectivity("Backlight Directivity", Float) = 5
+        [Sub(EnvironmentBacklight)] _BacklightViewStrength("Backlight View Strength", Range(0, 1)) = 1
+        [SubToggle(EnvironmentBacklight, _)] _BacklightReceiveShadow("Backlight Receives Shadows", Float) = 1
+        [SubToggle(EnvironmentBacklight, _)] _BacklightBackfaceMask("Hide Backlight on Backfaces", Float) = 1
+
+        [Main(EnvironmentRim, _, off, on)] _UseRim("Rim", Float) = 0
+        [Sub(EnvironmentRim)] [HDR] _RimColor("Rim Color", Color) = (0.66, 0.5, 0.48, 1)
+        [Sub(EnvironmentRim)] _RimColorTex("Rim Color and Mask", 2D) = "white" {}
+        [Sub(EnvironmentRim)] _RimStrength("Rim Strength", Float) = 1
+        [Sub(EnvironmentRim)] _RimWidth("Rim Width", Range(0, 1)) = 0.35
+        [Sub(EnvironmentRim)] _RimSoftness("Rim Softness", Range(0, 1)) = 0.65
+        [Sub(EnvironmentRim)] _RimMainStrength("Rim Base Color Weight", Range(0, 1)) = 0
+        [Sub(EnvironmentRim)] _RimNormalStrength("Rim Normal Map Weight", Range(0, 1)) = 1
+        [Sub(EnvironmentRim)] _RimDirStrength("Rim Main Light Direction Weight", Range(0, 1)) = 0
+        [Sub(EnvironmentRim)] _RimEnableLighting("Rim Main Light Color Weight", Range(0, 1)) = 1
+        [Sub(EnvironmentRim)] _RimShadowMask("Rim Main Light Shadow Weight", Range(0, 1)) = 0.5
+        [SubToggle(EnvironmentRim, _)] _RimBackfaceMask("Hide Rim on Backfaces", Float) = 1
+
+        [Main(EnvironmentEmission, _, off, off)] _GUI_EnvironmentEmission("Emission", Float) = 0
+        [Sub(EnvironmentEmission)] _EmissionMap("Emission Map", 2D) = "white" {}
+        [Sub(EnvironmentEmission)] [HDR] _EmissionColor("Emission Color", Color) = (0, 0, 0, 0)
+
+        [Main(EnvironmentOutline, _, off, on)] _OutlineEnabled("Outline", Float) = 0
+        [Sub(EnvironmentOutline)] _OutlineWidth("Outline Width (Pixels)", Range(0, 16)) = 1
+        [Sub(EnvironmentOutline)] [HDR] _OutlineColor("Outline Color", Color) = (0, 0, 0, 1)
+        [Sub(EnvironmentOutline)] _OutlineWidthMask("Outline Width Mask (R)", 2D) = "white" {}
+        [SubToggle(EnvironmentOutline, _)] _OutlineUseSmoothNormals("Use Smooth Normals (UV2)", Float) = 0
+
+        [Main(EnvironmentHointegration, _, off, off)] _GUI_EnvironmentHointegration("Ho Integration", Float) = 0
+        [SubToggle(EnvironmentHointegration, _)] _UseHoShadowCast("Receive Ho ShadowCast", Float) = 0
+        [SubToggle(EnvironmentHointegration, _)] _TransparentHoCoverage("Include in Ho Geometry Buffer", Float) = 0
+
+        [Main(EnvironmentRendering, _, off, off)] _GUI_EnvironmentRendering("Advanced Rendering", Float) = 0
+        [SubToggle(EnvironmentRendering, _)] _AlphaToMask("Alpha to Coverage", Float) = 0
+        [Sub(EnvironmentRendering)] _ZWrite("ZWrite", Float) = 1
+        [SubEnum(EnvironmentRendering, Automatic, 0, Manual, 1)] _QueueControl("Queue Control", Float) = 0
+        [Sub(EnvironmentRendering)] _QueueOffset("Queue Offset", Range(-50, 50)) = 0
+
         [HideInInspector] _SrcBlend("Source Blend", Float) = 1
         [HideInInspector] _DstBlend("Destination Blend", Float) = 0
         [HideInInspector] _SrcBlendAlpha("Source Alpha Blend", Float) = 1
         [HideInInspector] _DstBlendAlpha("Destination Alpha Blend", Float) = 0
-        [HideInInspector] _QueueControl("Queue Control", Float) = 0
-        _QueueOffset("Queue Offset", Range(-50, 50)) = 0
     }
 
     SubShader

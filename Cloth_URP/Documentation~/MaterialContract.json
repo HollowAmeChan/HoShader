@@ -2,8 +2,7 @@
   "version": 1,
   "package": "com.hoshader.cloth-urp",
   "shader": "HoShader/Cloth URP",
-  "uiImplementation": "package-local",
-  "languagePreference": "HoShader.GUI.Language.English",
+  "uiImplementation": "upstream-LWGUI-optional",
   "familyRouting": {
     "hair": "com.hoshader.hair-urp",
     "skinAndEyes": "com.hoshader.skin-urp-stylized",
@@ -1438,7 +1437,9 @@
   ],
   "contractVersion": 1,
   "ui": {
-    "languagePreference": "HoShader.GUI.Language.English",
+    "framework": "LWGUI 1.x HoShader fork",
+    "optionalPackage": "com.jasonma.lwgui",
+    "supportedVersion": "[1.41.0,2.0.0)",
     "sectionOrder": [
       "surface",
       "surfaceInputs",
@@ -1456,11 +1457,38 @@
       "hoIntegration",
       "rendering"
     ],
-    "source": "Editor/ClothShaderGUI.cs",
+    "source": "Runtime/Shaders/Cloth.shader",
+    "inspectorSource": "Editor/LWGUI/ClothShaderGUI.cs",
+    "fallbackSource": "Editor/Fallback/ClothShaderGUI.cs",
+    "fallback": "native flat properties; material validation remains active",
+    "materialUtility": "HoShader.ClothURP.Editor.ClothMaterialUtility",
+    "materialUtilitySource": "Editor/ClothMaterialUtility.cs",
+    "passiveDrawMayWriteMaterial": false,
+    "mixedValues": "upstream LWGUI MaterialProperty behavior",
+    "textureTransforms": "Sub/default fields retain editable ST; Tex is used only for NoScaleOffset maps",
     "orderSource": {
-      "path": "Editor/ClothShaderGUI.cs",
-      "kind": "string-array",
-      "member": "GroupIds"
-    }
+      "path": "Runtime/Shaders/Cloth.shader",
+      "kind": "anchors",
+      "anchors": [
+        "[Main(GSurface, _, on, off)] _GUI_surface (\"Surface\", Float) = 1",
+        "[Main(GPBR, _, on, off)] _GUI_surfaceInputs (\"PBR\", Float) = 1",
+        "[Main(GAO, _, on, off)] _GUI_ao (\"AO\", Float) = 1",
+        "[Main(GLighting, _, on, off)] _GUI_lighting (\"Lighting\", Float) = 1",
+        "[Main(GEnvironment, _, on, on)] _UseEnvironmentLighting (\"Environment Lighting\", Float) = 1",
+        "[Main(GShadow, _, on, off)] _GUI_shadow (\"Shadow Response\", Float) = 1",
+        "[Main(GSpecular, _, on, on)] _UseSpecular (\"Direct Specular\", Float) = 1",
+        "[Main(GMatCap, _, on, on)] _UseMatCap (\"MatCap\", Float) = 0",
+        "[Main(GBacklight, _, on, on)] _UseBacklight (\"Thin Cloth Backlight\", Float) = 0",
+        "[Main(GRim, _, on, on)] _UseRim (\"Rim\", Float) = 0",
+        "[Main(GEmission, _, on, on)] _UseEmission (\"Emission\", Float) = 0",
+        "[Main(GTension, _, on, on)] _HoTesionEnabled (\"Tension\", Float) = 0",
+        "[Main(GOutline, _, on, on)] _OutlineEnabled (\"Outline\", Float) = 0",
+        "[Main(GIntegration, _, on, off)] _GUI_hoIntegration (\"Ho Integration\", Float) = 1",
+        "[Main(GRendering, _, on, off)] _GUI_rendering (\"Rendering\", Float) = 1"
+      ]
+    },
+    "implementation": "upstream-LWGUI-optional",
+    "testedVersion": "1.41.0",
+    "layout": "upstream-default"
   }
 }

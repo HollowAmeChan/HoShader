@@ -2,42 +2,51 @@ Shader "HoShader/Fur/URP/Fuzz"
 {
     Properties
     {
-        [MainTexture] _BaseMap("颜色贴图", 2D) = "white" {}
-        [MainColor] _BaseColor("颜色", Color) = (0.72, 0.60, 0.45, 1)
-        [NoScaleOffset][Normal] _NormalMap("基底法线", 2D) = "bump" {}
-        _NormalScale("法线强度", Float) = 1
-        [ToggleOff(_FUZZ_SHELLS_OFF)] _EnableFuzz("绒毛", Float) = 1
-        [NoScaleOffset] _DensityMap("疏密贴图", 2D) = "white" {}
-        _FurDensity("疏密", Float) = 0.8
-        [NoScaleOffset] _LengthMap("长度贴图", 2D) = "white" {}
-        _FurLength("毛长（米）", Float) = 0.004
-        _LayerCount("Shell 层数", Float) = 20
-        _FurTiling("毛根频率", Float) = 180
-        _FurWidth("毛丝粗细", Float) = 0.32
-        _LengthVariation("长度随机", Range(0, 1)) = 0.35
-        _TipTaper("毛尖收细", Float) = 0.65
-        _Seed("随机种子", Float) = 0
-        [NoScaleOffset][Normal] _DirectionMap("方向贴图", 2D) = "bump" {}
-        _DirectionStrength("方向图强度", Float) = 1
-        _DirectionRandom("朝向随机", Float) = 0.35
-        _FurDirection("切线空间方向", Vector) = (0, 0, 1, 0)
-        _Bend("弯曲", Float) = 0.35
-        _Gravity("下垂", Float) = 0.15
-        _TipColor("毛尖颜色", Color) = (1, 1, 1, 1)
-        _TipColorStrength("根尖变化", Range(0, 1)) = 0.35
-        [ToggleOff(_FUZZ_LIGHTING_OFF)] _EnableFuzzLighting("绒毛光照", Float) = 1
-        [NoScaleOffset] _RoughnessMap("粗糙度贴图", 2D) = "white" {}
-        _Roughness("粗糙度", Range(0.08, 1)) = 0.7
-        _SpecularStrength("高光强度", Float) = 0.7
-        _SheenStrength("柔和绒光", Float) = 0.3
-        [NoScaleOffset] _TransmissionMap("透光度贴图", 2D) = "white" {}
-        _Transmission("透光度", Range(0, 1)) = 0.3
-        _RootOcclusion("根部遮蔽", Range(0, 1)) = 0.3
-        _ReceiveShadows("接收阴影", Range(0, 1)) = 1
-        _CoverageCutoff("覆盖裁剪", Range(0.01, 0.9)) = 0.1
-        [ToggleUI] _AlphaToCoverage("多采样覆盖", Float) = 1
-        [Enum(UnityEngine.Rendering.CullMode)] _Cull("剔除", Float) = 2
-        [Enum(Off,0,Density,1,Length,2,Flow,3,LayerHeight,4,Roughness,5,Transmission,6,Direct,7,Indirect,8)] _DebugMode("调试", Float) = 0
+        [Main(Surface, _, on, off)] _GUI_Surface ("表面 / Surface", Float) = 1
+        [Sub(Surface)] [MainTexture] _BaseMap ("颜色贴图", 2D) = "white" {}
+        [Sub(Surface)] [MainColor] _BaseColor ("颜色", Color) = (0.72, 0.60, 0.45, 1)
+        [Tex(Surface, _NormalScale)] [NoScaleOffset] [Normal] _NormalMap ("基底法线", 2D) = "bump" {}
+        [Hidden] [Sub(Surface)] _NormalScale ("法线强度", Float) = 1
+        [Sub(Surface)] _TipColor ("毛尖颜色", Color) = (1, 1, 1, 1)
+        [Sub(Surface)] _TipColorStrength ("根尖变化", Range(0, 1)) = 0.35
+
+        [Main(Shape, _, off, on)] _EnableFuzz ("绒毛形态 / Fuzz Shape", Float) = 1
+        [Tex(Shape, _FurDensity)] [NoScaleOffset] _DensityMap ("疏密贴图", 2D) = "white" {}
+        [Hidden] [Sub(Shape)] _FurDensity ("疏密", Float) = 0.8
+        [Tex(Shape, _FurLength)] [NoScaleOffset] _LengthMap ("长度贴图", 2D) = "white" {}
+        [Hidden] [Sub(Shape)] _FurLength ("毛长（米）", Float) = 0.004
+        [Sub(Shape)] _FurTiling ("毛根频率", Float) = 180
+        [Sub(Shape)] _FurWidth ("毛丝粗细", Float) = 0.32
+        [Sub(Shape)] _LengthVariation ("长度随机", Range(0, 1)) = 0.35
+        [Sub(Shape)] _TipTaper ("毛尖收细", Float) = 0.65
+        [Sub(Shape)] _Seed ("随机种子", Float) = 0
+
+        [Main(Flow, _, on, off)] _GUI_Flow ("毛流 / Flow", Float) = 1
+        [Tex(Flow, _DirectionStrength)] [NoScaleOffset] [Normal] _DirectionMap ("方向贴图", 2D) = "bump" {}
+        [Hidden] [Sub(Flow)] _DirectionStrength ("方向图强度", Float) = 1
+        [Sub(Flow)] _FurDirection ("切线空间方向", Vector) = (0, 0, 1, 0)
+        [Sub(Flow)] _DirectionRandom ("朝向随机", Float) = 0.35
+        [Sub(Flow)] _Bend ("弯曲", Float) = 0.35
+        [Sub(Flow)] _Gravity ("下垂", Float) = 0.15
+
+        [Main(Lighting, _, off, on)] _EnableFuzzLighting ("光照 / Lighting", Float) = 1
+        [Tex(Lighting, _Roughness)] [NoScaleOffset] _RoughnessMap ("粗糙度贴图", 2D) = "white" {}
+        [Hidden] [Sub(Lighting)] _Roughness ("粗糙度", Range(0.08, 1)) = 0.7
+        [Sub(Lighting)] _SpecularStrength ("高光强度", Float) = 0.7
+        [Sub(Lighting)] _SheenStrength ("柔和绒光", Float) = 0.3
+        [Tex(Lighting, _Transmission)] [NoScaleOffset] _TransmissionMap ("透光度贴图", 2D) = "white" {}
+        [Hidden] [Sub(Lighting)] _Transmission ("透光度", Range(0, 1)) = 0.3
+        [Sub(Lighting)] _RootOcclusion ("根部遮蔽", Range(0, 1)) = 0.3
+        [Sub(Lighting)] _ReceiveShadows ("接收阴影", Range(0, 1)) = 1
+
+        [Main(Rendering, _, on, off)] _GUI_Rendering ("Rendering", Float) = 1
+        [Sub(Rendering)] _LayerCount ("Shell Layers", Float) = 20
+        [Sub(Rendering)] _CoverageCutoff ("覆盖裁剪", Range(0.01, 0.9)) = 0.1
+        [SubToggle(Rendering, _)] _AlphaToCoverage ("Alpha To Coverage", Float) = 1
+        [SubEnum(Rendering, UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2
+        [SubEnum(Rendering, HoShader.FurURP.Editor.FuzzDebugView)] _DebugMode ("调试", Float) = 0
+        [Button(Rendering)] _GUI_PadBounds ("Expand Selected Bounds@C#:HoShader.FurURP.Editor.FurUrpShaderGUI.PadBounds()", Float) = 0
+
     }
     SubShader
     {

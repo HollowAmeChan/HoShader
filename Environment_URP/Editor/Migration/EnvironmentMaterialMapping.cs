@@ -354,7 +354,7 @@ namespace HoShader.EnvironmentURP.Editor
                     CopyTexture(source, target, "_OutlineWidthMask", "_OutlineWidthMask", LegacyUV.MainOnly);
                 }
 
-                EnvironmentShaderGUI.SyncMaterial(target);
+                EnvironmentMaterialUtility.SyncMaterial(target);
             }
             finally
             {

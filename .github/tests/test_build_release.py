@@ -4,7 +4,8 @@ from datetime import datetime, timezone
 import hashlib
 import importlib.util
 import json
-from pathlib import Path
+from pathlib import Path, PurePosixPath
+import shutil
 import subprocess
 import tarfile
 import tempfile
@@ -137,6 +138,69 @@ class ReleaseTests(unittest.TestCase):
         for package in manifest["packages"]:
             with tarfile.open(self.root / "dist" / package["artifacts"][0]["file"]) as archive:
                 self.assertEqual(archive.extractfile("package/Runtime/own.txt").read().decode(), package["path"])
+
+    def test_lwgui_fork_release_keeps_identity_license_and_editor_resources(self):
+        repository = Path(__file__).resolve().parents[2]
+        config = json.loads((repository / ".github/release-config.json").read_text(encoding="utf-8"))
+        self.assertEqual(sum(package["path"] == "LWGUI" for package in config["packages"]), 1)
+        source = repository / "LWGUI"
+        visible = subprocess.check_output([
+            "git", "-C", str(repository), "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "LWGUI",
+        ]).decode("utf-8").rstrip("\0").split("\0")
+        actual_files = release.collect_package(repository, "LWGUI", visible, worktree=True)
+        # The monorepo's broad *~ ignore must not silently drop upstream documentation images.
+        source_images = {path.relative_to(source).as_posix() for path in (source / "assets~").rglob("*.png")}
+        self.assertTrue(source_images)
+        self.assertTrue(source_images.issubset(actual_files), sorted(source_images - actual_files.keys()))
+        shutil.copytree(source, self.root / "LWGUI")
+        self.config["repository"] = config["repository"]
+        self.config["packages"] = [{"path": "LWGUI"}]
+        self.save_config()
+        self.track()
+        manifest = self.build()
+        package = manifest["packages"][0]
+        original = json.loads((source / "package.json").read_text(encoding="utf-8-sig"))
+        self.assertEqual(package["name"], "com.jasonma.lwgui")
+        self.assertEqual(package["package_version"], original["version"])
+        self.assertEqual(package["path"], "LWGUI")
+        self.assertEqual(len(package["artifacts"]), 1)
+        installer = self.root / "dist" / package["artifacts"][0]["file"]
+        required = (
+            "package.json", "LICENSE", "LICENSE.meta", "UPSTREAM.json", "UPSTREAM.json.meta",
+            "Editor/LWGUI.cs", "Editor/LWGUI.cs.meta", "Editor/LWGUI.asmdef",
+            "Editor/Icon/Logo2.png", "Editor/Icon/Logo2.png.meta",
+            "Runtime/LWGUI.Runtime.asmdef", "Runtime/LwguiGradient/LwguiGradient.cs",
+            "UnityEditorExtension/UnityEditorExtension.cs",
+            "UnityEditorExtension/Unity.InternalAPIEditorBridge.020.asmdef",
+        )
+        with tarfile.open(installer) as archive:
+            names = archive.getnames()
+            for relative in required:
+                self.assertEqual(archive.extractfile("package/" + relative).read(), (source / relative).read_bytes())
+            self.assertTrue(all(not release.is_excluded(PurePosixPath(name).relative_to("package")) for name in names))
+            self.assertTrue(any(name.startswith("package/assets~/") for name in names))
+            license_text = archive.extractfile("package/LICENSE").read().decode("utf-8-sig")
+            self.assertIn("MIT License", license_text)
+            self.assertIn("Jason Ma", license_text)
+            metadata = json.load(archive.extractfile("package/version_info.json"))
+            self.assertEqual(metadata["package_name"], "com.jasonma.lwgui")
+            self.assertEqual(metadata["package_version"], original["version"])
+            self.assertEqual(metadata["version"], VERSION)
+            self.assertEqual(metadata["repository"], "HollowAmeChan/HoShader")
+            provenance = json.load(archive.extractfile("package/UPSTREAM.json"))
+            self.assertEqual(provenance["upstreamRepository"], "https://github.com/JasonMa0012/LWGUI")
+            self.assertEqual(provenance["upstreamCommit"], "0acba799ec7d582ebb667ea6db0aefd32fd8c2ef")
+        self.assertEqual(json.loads((source / "version_info.json").read_text(encoding="utf-8-sig"))["channel"], "dev")
+        self.assertIn("com.jasonma.lwgui", (self.root / "dist/RELEASE_NOTES.md").read_text(encoding="utf-8"))
+
+    def test_lwgui_repo_and_ide_files_never_enter_installer(self):
+        self.put("LWGUI/package.json", '{"name":"com.jasonma.lwgui","version":"1.41.0"}')
+        tracked = [
+            "LWGUI/package.json", "LWGUI/.git/config", "LWGUI/.github/workflows/upstream.yml",
+            "LWGUI/.trae/rules/private.md", "LWGUI/.gitignore",
+        ]
+        files = release.collect_package(self.root, "LWGUI", tracked)
+        self.assertEqual(set(files), {"package.json"})
 
     def test_unitypackage_preserves_guids_and_asset_paths(self):
         files = {

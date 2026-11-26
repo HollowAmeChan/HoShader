@@ -155,16 +155,12 @@ public static class HairOutlineCompatibilityChecks
         var package=UnityEditor.PackageManager.PackageInfo.FindForAssetPath(AssetDatabase.GetAssetPath(material.shader));
         var contract=JsonUtility.FromJson<LabelContract>(File.ReadAllText(Path.Combine(package.resolvedPath,"Documentation~/MaterialContract.json")));
         var properties=MaterialEditor.GetMaterialProperties(new Object[] {material});
-        var languageType=typeof(HairShaderGUI).Assembly.GetType("HoShader.HairURP.Editor.HairShaderLanguage");
         int count=0;
         foreach(var entry in contract.properties)
         {
             if(!entry.property.StartsWith("_Outline")&&!entry.property.StartsWith("_Stencil")) continue;
             var property=properties.Single(p=>p.name==entry.property);
-            var labelMethod=languageType.GetMethod("Property",BindingFlags.NonPublic|BindingFlags.Static);
-            string chinese=((GUIContent)labelMethod.Invoke(null,new object[] {property,false})).text;
-            string english=((GUIContent)labelMethod.Invoke(null,new object[] {property,true})).text;
-            Require(english==entry.english && chinese==entry.chinese,"Inspector label contract "+entry.property+" actual="+chinese+" / "+english);
+            Require(property.displayName==entry.english,"ShaderLab label contract "+entry.property+" actual="+property.displayName);
             count++;
         }
         Debug.Log("Hair_OUTLINE_LABELS_OK "+count);

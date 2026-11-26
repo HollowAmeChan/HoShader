@@ -3,10 +3,9 @@
   "package": "com.hoshader.hair-urp",
   "shader": "HoShader/Hair URP",
   "ui": {
-    "languagePreference": "HoShader.GUI.Language.English",
-    "defaultLanguage": "zh-Hans",
-    "headerHeight": 32,
-    "sectionHeight": 28,
+    "framework": "LWGUI 1.x HoShader fork",
+    "optionalPackage": "com.jasonma.lwgui",
+    "supportedVersion": "[1.41.0,2.0.0)",
     "sectionOrder": [
       "surface",
       "surfaceInputs",
@@ -21,66 +20,36 @@
       "hoIntegration",
       "rendering"
     ],
-    "subsectionOrder": {
-      "surface": [
-        "cardLine"
-      ]
-    },
-    "source": "Editor/HairShaderGUI.cs",
-    "languageSource": "Editor/HairShaderLanguage.cs",
-    "sectionFoldoutKey": "HoShader.HairURP.GUI.<shader name>.<id>",
-    "textureTransformFoldoutKey": "HoShader.HairURP.GUI.Texture.<property>",
-    "textureTransformInspectableWhenDisabled": true,
-    "unsupportedSections": "omit",
-    "disabledComponentParameters": "visible-readonly",
+    "source": "Runtime/Shaders/Hair.shader",
+    "inspectorSource": "Editor/LWGUI/HairShaderGUI.cs",
+    "fallbackSource": "Editor/Fallback/HairShaderGUI.cs",
+    "fallback": "native flat properties; material validation remains active",
+    "materialUtility": "HoShader.HairURP.Editor.HairMaterialUtility",
+    "materialUtilitySource": "Editor/HairMaterialUtility.cs",
     "passiveDrawMayWriteMaterial": false,
-    "mixedValues": {
-      "preserve": true,
-      "surfaceBranches": "show controls used by any selected surface mode",
-      "pbrBranches": "show both texture branches when the mode is mixed",
-      "dependentControls": "use selection-wide applicability or keep enabled for mixed controlling strength"
-    },
-    "disabledRules": {
-      "surface": {
-        "cutoff": "requires Cutout or Transparent with cutout shadows or Ho front coverage",
-        "cardLineParameters": "require Cutout or Transparent with positive card line strength"
-      },
-      "ao": {
-        "darkeningStrength": "requires a non-Off AO source",
-        "darkeningColor": "requires a non-Off AO source and positive darkening strength",
-        "bakedMap": "requires Baked or Mixed AO and positive darkening strength"
-      },
-      "specular": {
-        "lobeParameters": "require positive or mixed strength for that lobe",
-        "normalInfluence": "requires either lobe active or mixed"
-      },
-      "matcap": "texture, tint and blend require positive or mixed MatCap strength",
-      "rim": "color, width, softness and direction require positive or mixed Rim strength",
-      "outline": {
-        "width": "requires an Opaque or Cutout selection",
-        "shellParameters": "require Opaque or Cutout with positive outline width",
-        "mask": "requires an active shell and positive outline mask influence"
-      },
-      "hoIntegration": "semantic mask requires positive or mixed semantic weight"
-    },
+    "mixedValues": "upstream LWGUI MaterialProperty behavior",
+    "textureTransforms": "Sub/default fields retain editable ST; Tex is used only for NoScaleOffset maps",
     "orderSource": {
-      "path": "Editor/HairShaderGUI.cs",
+      "path": "Runtime/Shaders/Hair.shader",
       "kind": "anchors",
       "anchors": [
-        "DrawMainColor(editor, properties, surface);",
-        "DrawPbrPanel(editor, properties);",
-        "DrawAoPanel(editor, properties);",
-        "DrawLightingPanel(editor, properties);",
-        "DrawEnvironmentPanel(editor, properties);",
-        "DrawShadowPanel(editor, properties);",
-        "DrawHighlightPanel(editor, properties);",
-        "DrawMatCapPanel(editor, properties);",
-        "DrawRimPanel(editor, properties);",
-        "DrawOutlinePanel(editor, properties, surface);",
-        "DrawHoPanel(editor, properties);",
-        "DrawRenderingPanel(editor, properties, surface);"
+        "[Main(GSurface, _, on, off)] _GUI_surface (\"Surface\", Float) = 1",
+        "[Main(GPBR, _, on, off)] _GUI_surfaceInputs (\"PBR\", Float) = 1",
+        "[Main(GAO, _, on, off)] _GUI_ao (\"AO\", Float) = 1",
+        "[Main(GLighting, _, on, off)] _GUI_lighting (\"Lighting\", Float) = 1",
+        "[Main(GEnvironment, _, on, off)] _GUI_environment (\"Environment Lighting\", Float) = 1",
+        "[Main(GShadow, _, on, off)] _GUI_shadow (\"Shadow Response\", Float) = 1",
+        "[Main(GSpecular, _, on, off)] _GUI_specular (\"Specular\", Float) = 1",
+        "[Main(GMatCap, _, on, off)] _GUI_matcap (\"MatCap\", Float) = 1",
+        "[Main(GRim, _, on, off)] _GUI_rim (\"Rim\", Float) = 1",
+        "[Main(GOutline, _, on, off)] _GUI_outline (\"Outline\", Float) = 1",
+        "[Main(GIntegration, _, on, off)] _GUI_hoIntegration (\"Ho Integration\", Float) = 1",
+        "[Main(GRendering, _, on, off)] _GUI_rendering (\"Rendering\", Float) = 1"
       ]
-    }
+    },
+    "implementation": "upstream-LWGUI-optional",
+    "testedVersion": "1.41.0",
+    "layout": "upstream-default"
   },
   "properties": [
     {
@@ -1186,7 +1155,7 @@
       "dedicatedRimStrength": "_HoRimStrength",
       "dedicatedRimDefault": 0,
       "dedicatedRimKeyword": "_HO_HAIR_RIM_AVAILABLE",
-      "materialLabelsSource": "Editor/HairShaderLanguage.cs"
+      "materialLabelsSource": "Runtime/Shaders/Hair.shader"
     },
     "hoOit": {
       "optIn": "_UseHoOIT",
@@ -1433,5 +1402,6 @@
     "Transparent Ho coverage is opt-in front-surface data. Surface numerics and semantic passes accept Opaque and Cutout.",
     "Tension inputs are absent. Outline smoothing reads TEXCOORD2; GeometryData outline follows the local Ho ABI with mesh-normal fallback.",
     "Face and eye capture and DXR material hit adaptation are outside the current Hair package."
-  ]
+  ],
+  "uiImplementation": "upstream-LWGUI-optional"
 }

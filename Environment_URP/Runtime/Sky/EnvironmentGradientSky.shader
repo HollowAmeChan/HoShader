@@ -2,9 +2,12 @@ Shader "HoShader/Environment Gradient Sky"
 {
     Properties
     {
-        _Top("Sky Top", Color) = (0.015, 0.02, 0.06, 1)
-        _Bottom("Sky Bottom", Color) = (0.07, 0.08, 0.16, 1)
-        _Exposure("Exposure", Float) = 1
+        [Title(Environment_URP Gradient Sky)]
+        [Main(SkyGradientSkyAppearance, _, on, off)] _GUI_SkyGradientSkyAppearance("Appearance", Float) = 0
+        [Sub(SkyGradientSkyAppearance)] _Top("Sky Top", Color) = (0.015, 0.02, 0.06, 1)
+        [Sub(SkyGradientSkyAppearance)] _Bottom("Sky Bottom", Color) = (0.07, 0.08, 0.16, 1)
+        [Sub(SkyGradientSkyAppearance)] _Exposure("Exposure", Float) = 1
+
     }
 
     SubShader

@@ -3,10 +3,13 @@ Shader "HoShader/Environment Cubemap Sky"
 {
     Properties
     {
-        _Tint("Tint Color", Color) = (0.5, 0.5, 0.5, 0.5)
-        [Gamma] _Exposure("Exposure", Range(0, 8)) = 1
-        _Rotation("Rotation", Range(0, 360)) = 0
-        [NoScaleOffset] _Tex("Cubemap (HDR)", Cube) = "grey" {}
+        [Title(Environment_URP Cubemap Sky)]
+        [Main(SkyCubemapSkyAppearance, _, on, off)] _GUI_SkyCubemapSkyAppearance("Appearance", Float) = 0
+        [Sub(SkyCubemapSkyAppearance)] _Tint("Tint Color", Color) = (0.5, 0.5, 0.5, 0.5)
+        [Sub(SkyCubemapSkyAppearance)] [Gamma] _Exposure("Exposure", Range(0, 8)) = 1
+        [Sub(SkyCubemapSkyAppearance)] _Rotation("Rotation", Range(0, 360)) = 0
+        [Tex(SkyCubemapSkyAppearance)] [NoScaleOffset] _Tex("Cubemap (HDR)", Cube) = "grey" {}
+
     }
 
     SubShader

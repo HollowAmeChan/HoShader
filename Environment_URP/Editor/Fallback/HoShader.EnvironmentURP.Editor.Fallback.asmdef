@@ -1,0 +1,20 @@
+{
+  "name": "HoShader.EnvironmentURP.Editor.Fallback",
+  "references": [
+    "HoShader.EnvironmentURP.Editor"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "autoReferenced": true,
+  "defineConstraints": [
+    "!HO_HAS_LWGUI"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.jasonma.lwgui",
+      "expression": "[1.41.0,2.0.0)",
+      "define": "HO_HAS_LWGUI"
+    }
+  ]
+}
