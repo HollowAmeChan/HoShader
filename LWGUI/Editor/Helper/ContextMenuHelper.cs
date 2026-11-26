@@ -174,7 +174,7 @@ namespace LWGUI
 #endif
 
 			// Copy
-			menu.AddItem(new GUIContent("Copy"), false, () =>
+			menu.AddItem(Localization.Content("Copy"), false, () =>
 			{
 				_copiedMaterial = UnityEngine.Object.Instantiate(metaDatas.GetMaterial());
 				_copiedProps.Clear();
@@ -253,20 +253,20 @@ namespace LWGUI
 			};
 
 			if (_copiedMaterial != null && _copiedProps.Count > 0 && GUI.enabled)
-				menu.AddItem(new GUIContent("Paste"), false, pasteAction);
+				menu.AddItem(Localization.Content("Paste"), false, pasteAction);
 			else
-				menu.AddDisabledItem(new GUIContent("Paste"));
+				menu.AddDisabledItem(Localization.Content("Paste"));
 
 			menu.AddSeparator("");
 
 			// Copy Display Name
-			menu.AddItem(new GUIContent("Copy Display Name"), false, () =>
+			menu.AddItem(Localization.Content("Copy Display Name"), false, () =>
 			{
-				EditorGUIUtility.systemCopyBuffer = propStaticData.displayName;
+				EditorGUIUtility.systemCopyBuffer = Localization.Translate(propStaticData.displayName);
 			});
 
 			// Copy Property Names
-			menu.AddItem(new GUIContent("Copy Property Names"), false, () =>
+			menu.AddItem(Localization.Content("Copy Property Names"), false, () =>
 			{
 				EditorGUIUtility.systemCopyBuffer = prop.name;
 				foreach (var extraPropName in propStaticData.extraPropNames)
@@ -299,22 +299,22 @@ namespace LWGUI
 					var activePreset = activePresetData.preset;
 					var (presetPropStaticData, presetPropDynamicData) = metaDatas.GetPropDatas(activePresetData.property);
 					var presetAsset = presetPropStaticData.propertyPresetAsset;
-					var presetPropDisplayName = presetPropStaticData.displayName;
+					var presetPropDisplayName = Localization.Translate(presetPropStaticData.displayName);
 					
 					// Cull invisible presets
 					if (!presetPropDynamicData.isShowing) continue;
 
 					if (activePreset.GetPropertyValue(prop.name) != null)
 					{
-						menu.AddItem(new GUIContent("Update to Preset/" + presetPropDisplayName + "/" + "All"), false, () => EditPresetEvent("Update", presetAsset, presetAsset.GetPresets(), prop, metaDatas));
-						menu.AddItem(new GUIContent("Update to Preset/" + presetPropDisplayName + "/" + activePreset.presetName), false, () => EditPresetEvent("Update", presetAsset, new List<LwguiShaderPropertyPreset.Preset>(){activePreset}, prop, metaDatas));
-						menu.AddItem(new GUIContent("Remove from Preset/" + presetPropDisplayName + "/" + "All"), false, () => EditPresetEvent("Remove", presetAsset, presetAsset.GetPresets(), prop, metaDatas));
-						menu.AddItem(new GUIContent("Remove from Preset/" + presetPropDisplayName + "/" + activePreset.presetName), false, () => EditPresetEvent("Remove", presetAsset, new List<LwguiShaderPropertyPreset.Preset>(){activePreset}, prop, metaDatas));
+						menu.AddItem(new GUIContent(Localization.Translate("Update to Preset") + "/" + presetPropDisplayName + "/" + Localization.Translate("All")), false, () => EditPresetEvent("Update", presetAsset, presetAsset.GetPresets(), prop, metaDatas));
+						menu.AddItem(new GUIContent(Localization.Translate("Update to Preset") + "/" + presetPropDisplayName + "/" + activePreset.presetName), false, () => EditPresetEvent("Update", presetAsset, new List<LwguiShaderPropertyPreset.Preset>(){activePreset}, prop, metaDatas));
+						menu.AddItem(new GUIContent(Localization.Translate("Remove from Preset") + "/" + presetPropDisplayName + "/" + Localization.Translate("All")), false, () => EditPresetEvent("Remove", presetAsset, presetAsset.GetPresets(), prop, metaDatas));
+						menu.AddItem(new GUIContent(Localization.Translate("Remove from Preset") + "/" + presetPropDisplayName + "/" + activePreset.presetName), false, () => EditPresetEvent("Remove", presetAsset, new List<LwguiShaderPropertyPreset.Preset>(){activePreset}, prop, metaDatas));
 					}
 					else
 					{
-						menu.AddItem(new GUIContent("Add to Preset/" + presetPropDisplayName + "/" + "All"), false, () => EditPresetEvent("Add", presetAsset, presetAsset.GetPresets(), prop, metaDatas));
-						menu.AddItem(new GUIContent("Add to Preset/" + presetPropDisplayName + "/" + activePreset.presetName), false, () => EditPresetEvent("Add", presetAsset, new List<LwguiShaderPropertyPreset.Preset>(){activePreset}, prop, metaDatas));
+						menu.AddItem(new GUIContent(Localization.Translate("Add to Preset") + "/" + presetPropDisplayName + "/" + Localization.Translate("All")), false, () => EditPresetEvent("Add", presetAsset, presetAsset.GetPresets(), prop, metaDatas));
+						menu.AddItem(new GUIContent(Localization.Translate("Add to Preset") + "/" + presetPropDisplayName + "/" + activePreset.presetName), false, () => EditPresetEvent("Add", presetAsset, new List<LwguiShaderPropertyPreset.Preset>(){activePreset}, prop, metaDatas));
 					}
 				}
 			}

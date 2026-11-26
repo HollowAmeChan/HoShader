@@ -1,0 +1,716 @@
+{
+  "entries": [
+    {
+      "source": "Surface",
+      "translation": "主色与表面"
+    },
+    {
+      "source": "Surface Mode",
+      "translation": "表面模式"
+    },
+    {
+      "source": "Opaque",
+      "translation": "不透明"
+    },
+    {
+      "source": "Cutout",
+      "translation": "镂空"
+    },
+    {
+      "source": "Transparent",
+      "translation": "透明"
+    },
+    {
+      "source": "Base Map",
+      "translation": "主贴图"
+    },
+    {
+      "source": "Base Color",
+      "translation": "主色"
+    },
+    {
+      "source": "Hue Saturation Value Gamma",
+      "translation": "色相 / 饱和度 / 明度 / 伽马"
+    },
+    {
+      "source": "Hue",
+      "translation": "色相"
+    },
+    {
+      "source": "Saturation",
+      "translation": "饱和度"
+    },
+    {
+      "source": "Value",
+      "translation": "明度"
+    },
+    {
+      "source": "Gamma",
+      "translation": "伽马"
+    },
+    {
+      "source": "Alpha Cutoff",
+      "translation": "Alpha 裁剪阈值"
+    },
+    {
+      "source": "Alpha Mask",
+      "translation": "Alpha 遮罩"
+    },
+    {
+      "source": "Off",
+      "translation": "关闭"
+    },
+    {
+      "source": "Replace",
+      "translation": "替换"
+    },
+    {
+      "source": "Multiply",
+      "translation": "正片叠底"
+    },
+    {
+      "source": "Add",
+      "translation": "相加"
+    },
+    {
+      "source": "Subtract",
+      "translation": "减去"
+    },
+    {
+      "source": "Alpha Mask (R)",
+      "translation": "Alpha 遮罩 (R)"
+    },
+    {
+      "source": "Alpha Mask Scale",
+      "translation": "Alpha 遮罩强度"
+    },
+    {
+      "source": "Alpha Mask Offset",
+      "translation": "Alpha 遮罩偏移"
+    },
+    {
+      "source": "PBR",
+      "translation": "PBR"
+    },
+    {
+      "source": "Normal Map",
+      "translation": "法线贴图"
+    },
+    {
+      "source": "Normal Strength",
+      "translation": "法线强度"
+    },
+    {
+      "source": "Flip Backface Normals",
+      "translation": "翻转背面法线"
+    },
+    {
+      "source": "PBR Input",
+      "translation": "PBR 输入"
+    },
+    {
+      "source": "Independent",
+      "translation": "独立贴图"
+    },
+    {
+      "source": "Packed",
+      "translation": "打包贴图"
+    },
+    {
+      "source": "Packed PBR (M F0 AO S)",
+      "translation": "PBR 打包图 (金属度 / F0 / AO / 光滑度)"
+    },
+    {
+      "source": "Linear data RGBA metallic dielectric F0 weight AO smoothness",
+      "translation": "线性数据：RGBA 分别为金属度、非金属 F0 权重、AO、光滑度。"
+    },
+    {
+      "source": "Metallic Map (R)",
+      "translation": "金属度贴图 (R)"
+    },
+    {
+      "source": "Metallic Without Map",
+      "translation": "金属度（无贴图）"
+    },
+    {
+      "source": "Metallic Map Multiplier",
+      "translation": "金属度贴图强度"
+    },
+    {
+      "source": "Multiplies the assigned metallic map the no map metallic value is independent",
+      "translation": "乘以指定的金属度贴图；未指定贴图时使用独立的金属度数值。"
+    },
+    {
+      "source": "Dielectric F0 Weight (R)",
+      "translation": "非金属 F0 权重 (R)"
+    },
+    {
+      "source": "Dielectric F0 (Linear)",
+      "translation": "非金属 F0（线性）"
+    },
+    {
+      "source": "Absolute linear dielectric reflectance at normal incidence multiplied by the R weight map Typical four percent",
+      "translation": "非金属表面正视时的线性反射率，乘以 R 通道权重贴图；常用值为 0.04。"
+    },
+    {
+      "source": "Smoothness Map (R)",
+      "translation": "光滑度贴图 (R)"
+    },
+    {
+      "source": "Smoothness Without Map",
+      "translation": "光滑度（无贴图）"
+    },
+    {
+      "source": "Smoothness Map Multiplier",
+      "translation": "光滑度贴图强度"
+    },
+    {
+      "source": "Multiplies the assigned smoothness map the no map smoothness value is independent",
+      "translation": "乘以指定的光滑度贴图；未指定贴图时使用独立的光滑度数值。"
+    },
+    {
+      "source": "Normal Variance Filtering",
+      "translation": "法线高光抗锯齿"
+    },
+    {
+      "source": "AO",
+      "translation": "AO"
+    },
+    {
+      "source": "AO Source",
+      "translation": "AO 来源"
+    },
+    {
+      "source": "Baked",
+      "translation": "烘焙"
+    },
+    {
+      "source": "Realtime",
+      "translation": "实时"
+    },
+    {
+      "source": "Mixed",
+      "translation": "混合"
+    },
+    {
+      "source": "Baked AO (RGB)",
+      "translation": "烘焙 AO (RGB)"
+    },
+    {
+      "source": "Baked AO Strength",
+      "translation": "烘焙 AO 强度"
+    },
+    {
+      "source": "Realtime AO Strength",
+      "translation": "实时 AO 强度"
+    },
+    {
+      "source": "Realtime AO Mask (R)",
+      "translation": "实时 AO 遮罩 (R)"
+    },
+    {
+      "source": "AO Darkening",
+      "translation": "AO 压暗"
+    },
+    {
+      "source": "AO Dark Color",
+      "translation": "AO 压暗颜色"
+    },
+    {
+      "source": "AO Darkening Strength",
+      "translation": "AO 压暗强度"
+    },
+    {
+      "source": "Lighting",
+      "translation": "照明设置"
+    },
+    {
+      "source": "Main Light Strength",
+      "translation": "主光强度"
+    },
+    {
+      "source": "Additional Light Strength",
+      "translation": "附加光强度"
+    },
+    {
+      "source": "Receive Shadows",
+      "translation": "接收阴影"
+    },
+    {
+      "source": "Main Shadow Strength",
+      "translation": "主光阴影强度"
+    },
+    {
+      "source": "Additional Shadow Strength",
+      "translation": "附加光阴影强度"
+    },
+    {
+      "source": "Ho Shadow Reception",
+      "translation": "接收 Ho 阴影"
+    },
+    {
+      "source": "Environment Lighting",
+      "translation": "环境照明"
+    },
+    {
+      "source": "Environment Diffuse Strength",
+      "translation": "环境漫反射强度"
+    },
+    {
+      "source": "Environment Reflections",
+      "translation": "环境反射"
+    },
+    {
+      "source": "Probe and Sky Reflection",
+      "translation": "探针与天空反射"
+    },
+    {
+      "source": "Environment Reflection Strength",
+      "translation": "环境反射强度"
+    },
+    {
+      "source": "Planar Reflection",
+      "translation": "平面反射"
+    },
+    {
+      "source": "Planar Reflection Strength",
+      "translation": "平面反射强度"
+    },
+    {
+      "source": "Planar Minimum Smoothness",
+      "translation": "平面反射最低光滑度"
+    },
+    {
+      "source": "Planar Reflection Tint",
+      "translation": "平面反射染色"
+    },
+    {
+      "source": "Shadow Response",
+      "translation": "阴影响应"
+    },
+    {
+      "source": "Shadow Ramp (RGB)",
+      "translation": "阴影渐变 (RGB)"
+    },
+    {
+      "source": "RGB is the shadow response sampled before Shadow Tint this family does not use the alpha channel",
+      "translation": "RGB 为阴影染色前采样的阴影响应；此材质不使用 Alpha 通道。"
+    },
+    {
+      "source": "Shadow Tint",
+      "translation": "阴影染色"
+    },
+    {
+      "source": "Ramp Influence",
+      "translation": "渐变影响"
+    },
+    {
+      "source": "Response Enabled",
+      "translation": "启用响应"
+    },
+    {
+      "source": "Enables imported or edited response weights without changing native lighting settings",
+      "translation": "启用导入或编辑后的响应权重，保留材质原有的光照设置。"
+    },
+    {
+      "source": "Direct Specular",
+      "translation": "高光"
+    },
+    {
+      "source": "Direct Specular Strength",
+      "translation": "直接光高光强度"
+    },
+    {
+      "source": "Scales direct specular only environment reflection is independent",
+      "translation": "只调整直接光高光强度；环境反射强度单独控制。"
+    },
+    {
+      "source": "Base Specular",
+      "translation": "基础高光"
+    },
+    {
+      "source": "Silk Specular",
+      "translation": "丝绸高光"
+    },
+    {
+      "source": "Requires a valid mesh tangent frame adds directional direct highlights alongside optional GGX",
+      "translation": "需要有效的模型切线；加入有方向性的直接光高光，可与 GGX 高光叠加。"
+    },
+    {
+      "source": "Silk Strength",
+      "translation": "丝绸高光强度"
+    },
+    {
+      "source": "Silk Anisotropy",
+      "translation": "丝绸各向异性"
+    },
+    {
+      "source": "Silk View Shift",
+      "translation": "丝绸视角偏移"
+    },
+    {
+      "source": "MatCap",
+      "translation": "MatCap"
+    },
+    {
+      "source": "MatCap Map",
+      "translation": "MatCap 贴图"
+    },
+    {
+      "source": "MatCap Color",
+      "translation": "MatCap 颜色"
+    },
+    {
+      "source": "MatCap Strength",
+      "translation": "MatCap 强度"
+    },
+    {
+      "source": "MatCap Blend",
+      "translation": "MatCap 混合"
+    },
+    {
+      "source": "Thin Cloth Backlight",
+      "translation": "薄布背光"
+    },
+    {
+      "source": "Backlight Color",
+      "translation": "背光颜色"
+    },
+    {
+      "source": "Backlight Strength",
+      "translation": "背光强度"
+    },
+    {
+      "source": "Backlight Width",
+      "translation": "背光范围"
+    },
+    {
+      "source": "Rim",
+      "translation": "边缘光"
+    },
+    {
+      "source": "Rim Color",
+      "translation": "边缘光颜色"
+    },
+    {
+      "source": "Rim Strength",
+      "translation": "边缘光强度"
+    },
+    {
+      "source": "Rim Width",
+      "translation": "边缘光范围"
+    },
+    {
+      "source": "Rim Softness",
+      "translation": "边缘光柔化"
+    },
+    {
+      "source": "Rim Direction Influence",
+      "translation": "边缘光方向影响"
+    },
+    {
+      "source": "Ho Rim Reception",
+      "translation": "接收 Ho 边缘光"
+    },
+    {
+      "source": "Ho Rim Strength",
+      "translation": "Ho 边缘光强度"
+    },
+    {
+      "source": "Emission",
+      "translation": "发光"
+    },
+    {
+      "source": "Emission Map",
+      "translation": "发光贴图"
+    },
+    {
+      "source": "Emission Color",
+      "translation": "发光颜色"
+    },
+    {
+      "source": "Tension",
+      "translation": "张力"
+    },
+    {
+      "source": "Tension Strength",
+      "translation": "张力强度"
+    },
+    {
+      "source": "Stretch Base Color",
+      "translation": "拉伸主贴图"
+    },
+    {
+      "source": "Stretch Tint",
+      "translation": "拉伸染色"
+    },
+    {
+      "source": "Stretch Normal",
+      "translation": "拉伸法线"
+    },
+    {
+      "source": "Stretch Normal Strength",
+      "translation": "拉伸法线强度"
+    },
+    {
+      "source": "Stretch Response Range",
+      "translation": "拉伸响应范围"
+    },
+    {
+      "source": "Stretch Start",
+      "translation": "拉伸起点"
+    },
+    {
+      "source": "Stretch Full",
+      "translation": "拉伸终点"
+    },
+    {
+      "source": "Stretch Weight",
+      "translation": "拉伸权重"
+    },
+    {
+      "source": "Compression Base Color",
+      "translation": "压缩主贴图"
+    },
+    {
+      "source": "Compression Tint",
+      "translation": "压缩染色"
+    },
+    {
+      "source": "Compression Normal",
+      "translation": "压缩法线"
+    },
+    {
+      "source": "Compression Normal Strength",
+      "translation": "压缩法线强度"
+    },
+    {
+      "source": "Compression Response Range",
+      "translation": "压缩响应范围"
+    },
+    {
+      "source": "Compression Start",
+      "translation": "压缩起点"
+    },
+    {
+      "source": "Compression Full",
+      "translation": "压缩终点"
+    },
+    {
+      "source": "Compression Weight",
+      "translation": "压缩权重"
+    },
+    {
+      "source": "Outline",
+      "translation": "描边"
+    },
+    {
+      "source": "Outline Color",
+      "translation": "描边颜色"
+    },
+    {
+      "source": "Outline Color Map (RGB)",
+      "translation": "描边颜色贴图 (RGB)"
+    },
+    {
+      "source": "Outline Coverage Map (R)",
+      "translation": "描边覆盖贴图 (R)"
+    },
+    {
+      "source": "Outline Alpha Cutoff",
+      "translation": "描边 Alpha 裁剪阈值"
+    },
+    {
+      "source": "Outline Width Space",
+      "translation": "描边宽度空间"
+    },
+    {
+      "source": "Pixels",
+      "translation": "像素"
+    },
+    {
+      "source": "Object",
+      "translation": "物体"
+    },
+    {
+      "source": "Outline Width",
+      "translation": "描边宽度"
+    },
+    {
+      "source": "Pixels in screen mode each saved unit is one hundredth object units in object mode",
+      "translation": "屏幕模式使用像素；物体模式中每个保存单位为物体空间单位的 0.01 倍。"
+    },
+    {
+      "source": "Outline Near Distance Compensation",
+      "translation": "描边近距离补偿"
+    },
+    {
+      "source": "Outline Object Width Mask (R)",
+      "translation": "物体描边宽度遮罩 (R)"
+    },
+    {
+      "source": "Outline Vertex Correction",
+      "translation": "描边顶点修正"
+    },
+    {
+      "source": "None",
+      "translation": "无"
+    },
+    {
+      "source": "VertexRed",
+      "translation": "顶点色 R"
+    },
+    {
+      "source": "VertexRGBA",
+      "translation": "顶点色 RGBA"
+    },
+    {
+      "source": "GeometryData",
+      "translation": "Ho 几何数据"
+    },
+    {
+      "source": "Discard Zero Width Outline",
+      "translation": "裁除零宽度描边"
+    },
+    {
+      "source": "Outline Object View Bias",
+      "translation": "物体描边视角偏移"
+    },
+    {
+      "source": "Outline Object Bias Mask (R)",
+      "translation": "物体描边偏移遮罩 (R)"
+    },
+    {
+      "source": "Outline Depth Bias (m)",
+      "translation": "描边深度偏移（米）"
+    },
+    {
+      "source": "Base Color Influence",
+      "translation": "主色影响"
+    },
+    {
+      "source": "Outline Width / Depth Mask (RG)",
+      "translation": "描边宽度 / 深度遮罩 (RG)"
+    },
+    {
+      "source": "Outline Mask Influence",
+      "translation": "描边遮罩影响"
+    },
+    {
+      "source": "Outline Smooth Normals (UV2)",
+      "translation": "描边平滑法线 (UV2)"
+    },
+    {
+      "source": "Ho Integration",
+      "translation": "Ho 集成"
+    },
+    {
+      "source": "Semantic Weight",
+      "translation": "语义权重"
+    },
+    {
+      "source": "Semantic Mask (R)",
+      "translation": "语义遮罩 (R)"
+    },
+    {
+      "source": "Rendering",
+      "translation": "高级渲染"
+    },
+    {
+      "source": "Cast Shadows",
+      "translation": "投射阴影"
+    },
+    {
+      "source": "Transparent Ho Front Coverage",
+      "translation": "透明 Ho 前层覆盖"
+    },
+    {
+      "source": "Ho OIT",
+      "translation": "Ho OIT"
+    },
+    {
+      "source": "Cull",
+      "translation": "Cull"
+    },
+    {
+      "source": "Front",
+      "translation": "Front"
+    },
+    {
+      "source": "Back",
+      "translation": "Back"
+    },
+    {
+      "source": "Render Queue Offset",
+      "translation": "Render Queue 偏移"
+    },
+    {
+      "source": "Render Queue Mode",
+      "translation": "Render Queue 模式"
+    },
+    {
+      "source": "Auto",
+      "translation": "自动"
+    },
+    {
+      "source": "Manual",
+      "translation": "手动"
+    },
+    {
+      "source": "Surface Stencil Ref",
+      "translation": "本体 Stencil Ref"
+    },
+    {
+      "source": "Surface Stencil Read Mask",
+      "translation": "本体 Stencil ReadMask"
+    },
+    {
+      "source": "Surface Stencil Write Mask",
+      "translation": "本体 Stencil WriteMask"
+    },
+    {
+      "source": "Surface Stencil Comparison",
+      "translation": "本体 Stencil Comp"
+    },
+    {
+      "source": "Surface Stencil Pass",
+      "translation": "本体 Stencil Pass"
+    },
+    {
+      "source": "Surface Stencil Fail",
+      "translation": "本体 Stencil Fail"
+    },
+    {
+      "source": "Surface Stencil Depth Fail",
+      "translation": "本体 Stencil ZFail"
+    },
+    {
+      "source": "Outline Stencil Ref",
+      "translation": "描边 Stencil Ref"
+    },
+    {
+      "source": "Outline Stencil Read Mask",
+      "translation": "描边 Stencil ReadMask"
+    },
+    {
+      "source": "Outline Stencil Write Mask",
+      "translation": "描边 Stencil WriteMask"
+    },
+    {
+      "source": "Outline Stencil Comparison",
+      "translation": "描边 Stencil Comp"
+    },
+    {
+      "source": "Outline Stencil Pass",
+      "translation": "描边 Stencil Pass"
+    },
+    {
+      "source": "Outline Stencil Fail",
+      "translation": "描边 Stencil Fail"
+    },
+    {
+      "source": "Outline Stencil Depth Fail",
+      "translation": "描边 Stencil ZFail"
+    }
+  ]
+}

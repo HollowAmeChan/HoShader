@@ -80,7 +80,7 @@ namespace LWGUI
             var folder = AssetFolder(prop.textureValue)
                 ?? ShadowRampStorage.LibraryRoots(library).FirstOrDefault(p => p.StartsWith("Assets/", StringComparison.Ordinal))
                 ?? prop.targets.Select(AssetFolder).FirstOrDefault(p => p != null) ?? "Assets";
-            return EditorUtility.SaveFilePanelInProject("Create Shadow Ramp", name, "asset", "Save an editable linear HDR ramp asset.", folder);
+            return EditorUtility.SaveFilePanelInProject(Localization.Translate("Create Shadow Ramp"), name, "asset", Localization.Translate("Save an editable linear HDR ramp asset."), folder);
         }
         protected override void SwitchRampMap(MaterialProperty prop, Texture2D next, int index)
         {

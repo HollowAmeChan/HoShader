@@ -87,7 +87,7 @@ namespace LWGUI
             var buttonRectOffset = toolBarRect.height + 2;
             var buttonRect = new Rect(toolBarRect.x, toolBarRect.y, toolBarRect.height, toolBarRect.height);
             toolBarRect.xMin += buttonRectOffset;
-            if (GUI.Button(buttonRect, _guiContentCopy, GUIStyles.iconButton))
+            if (GUI.Button(buttonRect, Localization.Content(_guiContentCopy), GUIStyles.iconButton))
             {
                 ContextMenuHelper.CopyMaterial(metaDatas.GetMaterial());
             }
@@ -101,12 +101,12 @@ namespace LWGUI
                 && Event.current.button == 1
                 && buttonRect.Contains(Event.current.mousePosition))
             {
-                EditorUtility.DisplayCustomMenu(new Rect(Event.current.mousePosition.x, Event.current.mousePosition.y, 0, 0), _pasteMaterialMenus, -1,
+                EditorUtility.DisplayCustomMenu(new Rect(Event.current.mousePosition.x, Event.current.mousePosition.y, 0, 0), Localization.Contents(_pasteMaterialMenus), -1,
                     (data, options, selected) => { ContextMenuHelper.PastePropertiesToMaterials(metaDatas, _pasteMaterialMenuValueMasks[selected]); }, null);
                 Event.current.Use();
             }
             // Left Click
-            if (GUI.Button(buttonRect, _guiContentPaste, GUIStyles.iconButton))
+            if (GUI.Button(buttonRect, Localization.Content(_guiContentPaste), GUIStyles.iconButton))
             {
                 ContextMenuHelper.PastePropertiesToMaterials(metaDatas, (uint)CopyMaterialValueMask.All);
             }
@@ -115,7 +115,7 @@ namespace LWGUI
             // Select Material Asset, jump from a Runtime Material Instance to a Material Asset
             buttonRect.x += buttonRectOffset;
             toolBarRect.xMin += buttonRectOffset;
-            if (GUI.Button(buttonRect, _guiContentSelect, GUIStyles.iconButton))
+            if (GUI.Button(buttonRect, Localization.Content(_guiContentSelect), GUIStyles.iconButton))
             {
                 var material = metaDatas.GetMaterial();
 
@@ -137,7 +137,7 @@ namespace LWGUI
             // Expand
             buttonRect.x += buttonRectOffset;
             toolBarRect.xMin += buttonRectOffset;
-            if (GUI.Button(buttonRect, _guiContentExpand, GUIStyles.iconButton))
+            if (GUI.Button(buttonRect, Localization.Content(_guiContentExpand), GUIStyles.iconButton))
             {
                 foreach (var propStaticDataKVPair in perShaderData.propStaticDatas)
                 {
@@ -150,7 +150,7 @@ namespace LWGUI
             // Collapse
             buttonRect.x += buttonRectOffset;
             toolBarRect.xMin += buttonRectOffset;
-            if (GUI.Button(buttonRect, _guiContentCollapse, GUIStyles.iconButton))
+            if (GUI.Button(buttonRect, Localization.Content(_guiContentCollapse), GUIStyles.iconButton))
             {
                 foreach (var propStaticDataKVPair in perShaderData.propStaticDatas)
                 {
@@ -168,7 +168,7 @@ namespace LWGUI
                 if (IsDisplayShaderPerfStatsEnabled(metaDatas.GetShaderUID()))
                     GUI.color = Color.yellow;
 
-                if (GUI.Button(buttonRect, _guiContentStats, GUIStyles.iconButton))
+                if (GUI.Button(buttonRect, Localization.Content(_guiContentStats), GUIStyles.iconButton))
                     SwitchDisplayShaderPerfStatsEnabled(shader, metaDatas.GetShaderUID());
 
                 GUI.color = color;
@@ -183,13 +183,13 @@ namespace LWGUI
                 var displayModeData = perShaderData.displayModeData;
                 if (!displayModeData.IsDefaultDisplayMode())
                     GUI.color = Color.yellow;
-                if (GUI.Button(buttonRect, _guiContentVisibility, GUIStyles.iconButton))
+                if (GUI.Button(buttonRect, Localization.Content(_guiContentVisibility), GUIStyles.iconButton))
                 {
                     var menu = new GenericMenu();
-                    menu.AddItem(new GUIContent($"Show All Advanced Properties\t\t({displayModeData.advancedCount} - {perShaderData.propStaticDatas.Count})"),            displayModeData.showAllAdvancedProperties,   OnSwitchDisplayMode, 0);
-                    menu.AddItem(new GUIContent($"Show All Hidden Properties\t\t({displayModeData.hiddenCount} - {perShaderData.propStaticDatas.Count})"),                displayModeData.showAllHiddenProperties,     OnSwitchDisplayMode, 1);
-                    menu.AddItem(new GUIContent($"Show Only Modified Properties\t\t({perMaterialData.modifiedCount} - {perShaderData.propStaticDatas.Count})"),           displayModeData.showOnlyModifiedProperties,  OnSwitchDisplayMode, 2);
-                    menu.AddItem(new GUIContent($"Show Only Modified Properties by Group\t({perMaterialData.modifiedCount} - {perShaderData.propStaticDatas.Count})"),    displayModeData.showOnlyModifiedGroups,      OnSwitchDisplayMode, 3);
+                    menu.AddItem(new GUIContent($"{Localization.Translate("Show All Advanced Properties")}\t\t({displayModeData.advancedCount} - {perShaderData.propStaticDatas.Count})"),            displayModeData.showAllAdvancedProperties,   OnSwitchDisplayMode, 0);
+                    menu.AddItem(new GUIContent($"{Localization.Translate("Show All Hidden Properties")}\t\t({displayModeData.hiddenCount} - {perShaderData.propStaticDatas.Count})"),                displayModeData.showAllHiddenProperties,     OnSwitchDisplayMode, 1);
+                    menu.AddItem(new GUIContent($"{Localization.Translate("Show Only Modified Properties")}\t\t({perMaterialData.modifiedCount} - {perShaderData.propStaticDatas.Count})"),           displayModeData.showOnlyModifiedProperties,  OnSwitchDisplayMode, 2);
+                    menu.AddItem(new GUIContent($"{Localization.Translate("Show Only Modified Properties by Group")}\t({perMaterialData.modifiedCount} - {perShaderData.propStaticDatas.Count})"),    displayModeData.showOnlyModifiedGroups,      OnSwitchDisplayMode, 3);
                     
                     menu.AddSeparator("");
 
@@ -197,7 +197,7 @@ namespace LWGUI
                     for (int i = 0; i <= 8; i++)
                     {
                         float pct = 0.30f + i * 0.05f;
-                        string label = Mathf.Approximately(pct, Helper.DefaultLabelWidthPercentage) ? $"Label Width/{pct * 100:00}% (Default)" : $"Label Width/{pct * 100:00}%";
+                        string label = Mathf.Approximately(pct, Helper.DefaultLabelWidthPercentage) ? $"{Localization.Translate("Label Width")}/{pct * 100:00}% ({Localization.Translate("Default")})" : $"{Localization.Translate("Label Width")}/{pct * 100:00}%";
                         menu.AddItem(new GUIContent(label), Mathf.Approximately(displayModeData.labelWidthPercentage, pct), () =>
                         {
                             displayModeData.labelWidthPercentage = pct;
@@ -304,7 +304,7 @@ namespace LWGUI
             modeRect.width = 20f;
             if (Event.current.type == UnityEngine.EventType.MouseDown && modeRect.Contains(Event.current.mousePosition))
             {
-                EditorUtility.DisplayCustomMenu(rect, _searchModeMenus, (int)perShaderData.searchMode,
+                EditorUtility.DisplayCustomMenu(rect, Localization.Contents(_searchModeMenus), (int)perShaderData.searchMode,
                     (data, options, selected) =>
                     {
                         perShaderData.searchMode = (SearchMode)selected;
@@ -341,7 +341,7 @@ namespace LWGUI
                     disableTextRect = GUIStyles.toolbarSearchTextFieldPopup.padding.Remove(disableTextRect);
                     int fontSize = EditorStyles.label.fontSize;
                     EditorStyles.label.fontSize = GUIStyles.toolbarSearchTextFieldPopup.fontSize;
-                    EditorStyles.label.Draw(disableTextRect, new GUIContent(perShaderData.searchMode.ToString()), false, false, false, false);
+                    EditorStyles.label.Draw(disableTextRect, Localization.Content(perShaderData.searchMode.ToString()), false, false, false, false);
                     EditorStyles.label.fontSize = fontSize;
                 }
             }
@@ -404,14 +404,14 @@ namespace LWGUI
             var showKeywordOverrides = IsShowKeywordOverridesEnabled(shaderUID);
 
             EditorGUI.indentLevel++;
-            var newShowKeywordOverrides = EditorGUILayout.Foldout(showKeywordOverrides, "Keyword Overrides");
+            var newShowKeywordOverrides = EditorGUILayout.Foldout(showKeywordOverrides, Localization.Translate("Keyword Overrides"));
             if (newShowKeywordOverrides != showKeywordOverrides)
                 SetShowKeywordOverridesEnabled(shaderUID, newShowKeywordOverrides);
             if (newShowKeywordOverrides)
             {
                 EditorGUILayout.BeginHorizontal();
-                EditorGUILayout.LabelField("Enabled");
-                EditorGUILayout.LabelField("    Override");
+                EditorGUILayout.LabelField(Localization.Translate("Enabled"));
+                EditorGUILayout.LabelField(Localization.Translate("Override"));
                 EditorGUILayout.EndHorizontal();
 
                 var activeKeywords = metaDatas.perMaterialData.activeKeywords;
@@ -425,7 +425,7 @@ namespace LWGUI
                     {
                         Event.current.Use();
                         var menu = new GenericMenu();
-                        menu.AddItem(new GUIContent("Copy Keyword"), false, () =>
+                        menu.AddItem(Localization.Content("Copy Keyword"), false, () =>
                         {
                             EditorGUIUtility.systemCopyBuffer = keyword;
                         });
@@ -472,16 +472,16 @@ namespace LWGUI
             var showCompilerSettings = IsShowCompilerSettingsEnabled(shaderUID);
 
             EditorGUI.indentLevel++;
-            var newShowCompilerSettings = EditorGUILayout.Foldout(showCompilerSettings, "Compiler Settings");
+            var newShowCompilerSettings = EditorGUILayout.Foldout(showCompilerSettings, Localization.Translate("Compiler Settings"));
             if (newShowCompilerSettings != showCompilerSettings)
                 SetShowCompilerSettingsEnabled(shaderUID, newShowCompilerSettings);
             if (newShowCompilerSettings)
             {
-                if (GUILayout.Button("Install FXC (Windows SDK)", GUILayout.ExpandWidth(false)))
+                if (GUILayout.Button(Localization.Translate("Install FXC (Windows SDK)"), GUILayout.ExpandWidth(false)))
                 {
                     Application.OpenURL("https://developer.microsoft.com/en-us/windows/downloads/windows-sdk/");
                 }
-                if (GUILayout.Button("Install Mali Offline Compiler", GUILayout.ExpandWidth(false)))
+                if (GUILayout.Button(Localization.Translate("Install Mali Offline Compiler"), GUILayout.ExpandWidth(false)))
                 {
                     Application.OpenURL("https://developer.arm.com/documentation/101863/8-8/Using-Mali-Offline-Compiler/Install-Mali-Offline-Compiler");
                 }
@@ -523,9 +523,9 @@ namespace LWGUI
 
             var compiler = ShaderPerfMonitor.GetActiveCompiler();
             if (compiler != null)
-                EditorGUILayout.LabelField($"Shader Performance Stats (Compiler: {compiler?.compilerName ?? "NULL"}, API: {compiler.api}, Target: {compiler.target})", GUIStyles.title);
+                EditorGUILayout.LabelField($"{Localization.Translate("Shader Performance Stats")} ({Localization.Translate("Compiler")}: {compiler?.compilerName ?? "NULL"}, API: {compiler.api}, Target: {compiler.target})", GUIStyles.title);
             else
-                EditorGUILayout.LabelField($"Shader Performance Stats (Compiler: NULL)", GUIStyles.title);
+                EditorGUILayout.LabelField($"{Localization.Translate("Shader Performance Stats")} ({Localization.Translate("Compiler")}: NULL)", GUIStyles.title);
 
             if (compiler != null)
             {
@@ -552,7 +552,7 @@ namespace LWGUI
             else
             {
                 DrawCompilerSettings(metaDatas);
-                EditorGUILayout.HelpBox("No shader compiler is available. Please install FXC (Windows SDK) or Mali Offline Compiler to view shader performance stats.", MessageType.Warning);
+                EditorGUILayout.HelpBox(Localization.Translate("No shader compiler is available. Please install FXC (Windows SDK) or Mali Offline Compiler to view shader performance stats."), MessageType.Warning);
             }
 
             EditorGUIUtility.fieldWidth = fieldWidth;
@@ -563,7 +563,7 @@ namespace LWGUI
 
         public static void DrawShaderPerformanceStatsLineButtons(ShaderPerfData shaderPerfData)
         {
-            if (GUILayout.Button("Find", GUILayout.MaxWidth(40)))
+            if (GUILayout.Button(Localization.Translate("Find"), GUILayout.MaxWidth(40)))
                 EditorUtility.RevealInFinder(shaderPerfData.compiledShaderPath);
             // if (GUILayout.Button("Open", GUILayout.MaxWidth(40)))
             // 	IOHelper.OpenFile(shaderPerfData.compiledShaderPath);

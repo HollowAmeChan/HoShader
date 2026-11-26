@@ -64,6 +64,7 @@ namespace LWGUI
 			Init(group, names, keyWords, values);
 		}
 
+		protected bool preserveOptionIdentifiers;
 		protected void Init(string group, string[] names, string[] keyWords, float[] values)
 		{
 			this.group = group;
@@ -121,7 +122,7 @@ namespace LWGUI
 				return;
 			}
 
-			int newIndex = EditorGUI.Popup(position, label, index, _names);
+			int newIndex = EditorGUI.Popup(position, label, index, preserveOptionIdentifiers ? _names : Localization.Contents(_names, true));
 			EditorGUI.showMixedValue = false;
 			if (Helper.EndChangeCheck(metaDatas, prop))
 			{

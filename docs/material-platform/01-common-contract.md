@@ -8,7 +8,11 @@
 
 ## Inspector
 
-工程统一安装可选的本仓 LWGUI 1.x fork；目前要求兼容的 1.41.2 或更高版本。每包保留常驻材质校验核心、可选 LWGUI 接入和原生平铺回退，CustomEditor 全名保持稳定。缺少兼容框架时不引用其类型，不执行自定义 drawer。
+工程统一安装可选的本仓 LWGUI 1.x fork；目前要求兼容的 1.41.3 或更高版本。每包保留常驻材质校验核心、可选 LWGUI 接入和原生平铺回退，CustomEditor 全名保持稳定。缺少兼容框架时不引用其类型，不执行自定义 drawer。
+
+界面默认中文，使用同一个 EditorPrefs 键 `HoShader.GUI.Language.English` 切换中英。切换只刷新显示，不记录材质 Undo、不校验或保存材质；各材质 Inspector 与现有 ZMD/Gem 界面共享语言选择。
+
+各包在 `Editor/Localization/HoShader.zh-CN.json` 持有自己的文字表；LWGUI 只提供缓存、切换和控件翻译能力。条目使用 `source` 和中文 `translation`，原文已为中文时另写 `english`。参数名、组 ID、命令、枚举数值和 keyword 均不参与翻译。新增可见参数、说明、下拉项和分通道标签时需同步文字表，并通过翻译覆盖检查。
 
 标题使用仓库和 Shader 名称。Main 折叠默认关闭，折叠状态不控制材质功能。Main/SubToggle 仅使用现有 Shader keyword 或 UI 占位符，不因布局增加变体。技术术语保留英文，长说明放 Tooltip。
 

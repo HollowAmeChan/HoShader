@@ -96,7 +96,7 @@ namespace LWGUI
 				var command = buttonCommands[i];
 				rect.xMax = rect.xMin + displayNameRelativeWidth + spaceWidth;
 
-				if (GUI.Button(rect, new GUIContent(displayName, command)))
+				if (GUI.Button(rect, new GUIContent(Localization.Translate(displayName), command)))
 				{
 					if (command.StartsWith(_urlPrefix))
 					{

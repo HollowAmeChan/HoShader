@@ -142,7 +142,7 @@ Shader "Ho/Cloth/URP/Cloth"
         [SubToggle(GRendering, _)] _CastShadows ("Cast Shadows", Float) = 1
         [ShowIf(_SurfaceMode, Greater, 1.5)] [SubToggle(GRendering, _)] _TransparentHoCoverage ("Transparent Ho Front Coverage", Float) = 0
         [ShowIf(_SurfaceMode, Greater, 1.5)] [SubToggle(GRendering, _)] _UseHoOIT ("Ho OIT", Float) = 0
-        [SubEnum(GRendering, Off,0,Front,1,Back,2)] _Cull ("Cull", Float) = 2
+        [SubEnum(GRendering, UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2
         [Sub(GRendering)] _QueueOffset ("Render Queue Offset", Range(-50,50)) = 0
         [SubEnum(GRendering, Auto,0,Manual,1)] _QueueControl ("Render Queue Mode", Float) = 0
         [SubIntRange(GRendering)] _StencilRef ("Surface Stencil Ref", Range(0,255)) = 0

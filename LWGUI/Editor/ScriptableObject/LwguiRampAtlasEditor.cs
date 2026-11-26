@@ -21,14 +21,13 @@ namespace LWGUI
 			if (rampAtlas.TotalRowCount > rampAtlas.rampAtlasHeight)
 			{
 				EditorGUILayout.HelpBox(
-					$"Atlas height ({rampAtlas.rampAtlasHeight}) is less than total row count ({rampAtlas.TotalRowCount}). " +
-					"Please increase the height before saving.",
+					string.Format(Localization.Translate("Atlas height ({0}) is less than total row count ({1}). Please increase the height before saving."), rampAtlas.rampAtlasHeight, rampAtlas.TotalRowCount),
 					MessageType.Warning);
 			}
 
 			using (new EditorGUI.DisabledScope(!AssetDatabase.Contains(rampAtlas)))
 			{
-				if (GUILayout.Button("Save Ramp Atlas Texture", GUILayout.Height(30)))
+				if (GUILayout.Button(Localization.Translate("Save Ramp Atlas Texture"), GUILayout.Height(30)))
 				{
 					rampAtlas.SaveTextureWithCheckout();
 				}

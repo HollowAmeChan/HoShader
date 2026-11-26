@@ -274,7 +274,7 @@ namespace LWGUI
 
 		public static void DrawHelpbox(PropertyStaticData propertyStaticData, PropertyDynamicData propertyDynamicData)
 		{
-			var helpboxStr = propertyStaticData.helpboxMessages;
+			var helpboxStr = Localization.Translate(propertyStaticData.helpboxMessages);
 			if (!string.IsNullOrEmpty(helpboxStr))
 			{
 				// Automatically calculate the Rect required for text
@@ -304,7 +304,7 @@ namespace LWGUI
 			logoRect.xMin += w * 0.5f - _logo.width * 0.5f;
 			logoRect.xMax -= w * 0.5f - _logo.width * 0.5f;
 
-			if (EditorGUIUtility.currentViewWidth >= logoRect.width && GUI.Button(logoRect, _logoGuiContent, GUIStyles.iconButton))
+			if (EditorGUIUtility.currentViewWidth >= logoRect.width && GUI.Button(logoRect, Localization.Content(_logoGuiContent), GUIStyles.iconButton))
 			{
 				Application.OpenURL("https://github.com/JasonMa0012/LWGUI");
 			}

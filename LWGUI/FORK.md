@@ -6,7 +6,7 @@
 
 本机通过 Unity Package Manager 的 **Add package from disk** 选择本目录的 `package.json`；也可用 `Client.Add("file:D:/Unity_Fork/HoShader/LWGUI")`。BREAK_URP 与私有预览工程采用这一本机路径。
 
-发布后从同一 HoShader Release 下载 `com.jasonma.lwgui-日期号.tgz`，通过 **Add package from tarball** 安装。Release 的日期号记录在 `version_info.json`，`package.json.version` 保留兼容的 SemVer。当前为 `1.41.2`；后续自定义按兼容性增加 SemVer，不用日期号替代 API 版本。
+发布后从同一 HoShader Release 下载 `com.jasonma.lwgui-日期号.tgz`，通过 **Add package from tarball** 安装。Release 的日期号记录在 `version_info.json`，`package.json.version` 保留兼容的 SemVer。当前为 `1.41.3`；后续自定义按兼容性增加 SemVer，不用日期号替代 API 版本。
 
 提交并发布本分支后，也可以使用 HoShader Git 子包 URL：
 
@@ -36,3 +36,5 @@ ShadowRamp 属性：`[ShadowRamp(group, RGB, Centers, LibraryKey)]`；R/RGB/RGBA
 导入的响应权重使用 `ShadowRampStorage.CreateWeighted(path, gradient, width)`，公开 `ResponseEncoding` 为 Weights，纹理名固定 `HoShadowResponse.Weights`，始终按 Endpoints 烘焙和编辑四个通道。Clone 继承该语义；普通 Create 为 Color。外部 provider 可选实现 `IShadowRampEncodingSource` 提供语义，以及 `IShadowRampUndoSource` 只重烘撤销后的数据、保留原作者数据的权威状态。选择器只搜索已注册族目录与当前纹理的 Assets 目录；Clone/Create 优先保留当前资源所在目录。
 
 1.41.2 增加 `PackedVector`，为同一 Vector 中含义独立的分量提供具名滑条与数值输入，例如 `[PackedVector(GSurface, Hue, Neg1, 1, Saturation, 0, 2, Value, 0, 2, Gamma, 0.01, 3)]`。参数依次为组名及一至四组标签／建议最小／建议最大；标签下划线显示为空格。ShaderLab 属性不接受负数字面量，因此负边界写成 `Neg1` 或 `Neg0_5`。相同上下界仅显示数值框；标签 `_` 跳过该分量。数值输入允许超过滑条区间，绘制不修改原值；多选编辑只更新各自目标的一个分量，保留其他分量并支持 Undo。原 Vector 属性、默认值、CBUFFER 与资产无需迁移；缺少框架时使用原生 Vector 控件。
+
+1.41.3 增加材质 Inspector 的「中 / EN」即时切换，默认中文，沿用 `HoShader.GUI.Language.English` 偏好，与既有 Gem / ZMD Inspector 同步。材质包在 `Editor/Localization/HoShader.zh-CN.json` 自持词表，格式为 `{"entries":[{"source":"Base Map","translation":"主贴图"}]}`；原始显示名为中文时附加 `english` 字段。框架按 Shader 所属目录加载最近的词表并缓存，项目导入变化时清理缓存，不在每次绘制扫描或读取文件。未知文本回退到原文。UI 在解析既有 ShaderLab 显示名、提示与按钮命令之后翻译，属性名、选项数值、Keywords 和曲线数据保持原样。中英文均可搜索；切换不重建材质 metadata，不改变组分展开状态，不触发材质 ChangeCheck。顶层仓库—Shader 标题保持原文；UnityEngine.Rendering 的原生枚举符号以及 Unity 自带 RenderQueue / GPU Instancing / GI 控件保持原生行为。

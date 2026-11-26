@@ -28,7 +28,12 @@ namespace LWGUI
 		/// Called every frame when the content is updated, such as the mouse moving in the material editor
 		/// </summary>
 		public override void OnGUI(MaterialEditor editor, MaterialProperty[] props)
-		{
+        {
+            using (Localization.Use((editor.target as Material)?.shader)) DrawInspector(editor, props);
+        }
+
+        private void DrawInspector(MaterialEditor editor, MaterialProperty[] props)
+        {
 			//-----------------------------------------------------------------------------
 			// Init Datas
 			var material = editor.target as Material;
@@ -53,6 +58,7 @@ namespace LWGUI
 				var toolBarRect = EditorGUILayout.GetControlRect();
 				toolBarRect.xMin = 2;
 
+				Localization.DrawLanguageToolbar(ref toolBarRect);
 				onDrawToolbarLeft?.Invoke(this, ref toolBarRect);
 				ToolbarHelper.DrawToolbarButtons(ref toolBarRect, metaDatas);
 				onDrawToolbarRight?.Invoke(this, ref toolBarRect);
@@ -153,7 +159,7 @@ namespace LWGUI
 			
 			var rect = EditorGUILayout.GetControlRect();
 			var revertButtonRect = RevertableHelper.SplitRevertButtonRect(ref rect);
-			var label = string.IsNullOrEmpty(propStaticData.advancedHeaderString) ? "Advanced" : propStaticData.advancedHeaderString;
+			var label = Localization.Translate(string.IsNullOrEmpty(propStaticData.advancedHeaderString) ? "Advanced" : propStaticData.advancedHeaderString);
 			
 			propStaticData.isExpanding = EditorGUI.Foldout(rect, propStaticData.isExpanding, label, EditorStyles.foldoutHeader);
 			if (Event.current.type == EventType.MouseDown && Event.current.button == 0 && rect.Contains(Event.current.mousePosition))
@@ -173,7 +179,7 @@ namespace LWGUI
 
 			Helper.DrawHelpbox(propStaticData, propDynamicData);
 
-			var label = new GUIContent(propStaticData.displayName, MetaDataHelper.GetPropertyTooltip(propStaticData, propDynamicData));
+			var label = new GUIContent(Localization.Translate(propStaticData.displayName), MetaDataHelper.GetPropertyTooltip(propStaticData, propDynamicData));
 			var height = metaDatas.perInspectorData.materialEditor.GetPropertyHeight(prop, label.text);
 			var rect = EditorGUILayout.GetControlRect(true, height, EditorStyles.layerMaskField);
 			var revertButtonRect = RevertableHelper.SplitRevertButtonRect(ref rect);

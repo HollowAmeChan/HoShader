@@ -289,7 +289,7 @@ namespace LWGUI.LwguiGradientEditor
             // Add Key button (left side)
             {
                 var btnRect = new Rect(_editFieldRect.x, _editFieldRect.y, addKeyButtonWidth, _editFieldRect.height);
-                if (GUI.Button(btnRect, "Add Key"))
+                if (GUI.Button(btnRect, LocalizationCore.Translate("Add Key")))
                 {
                     PopupWindow.Show(btnRect, new AddKeyPopupContent(this, gradientTimeRange));
                 }
@@ -302,7 +302,7 @@ namespace LWGUI.LwguiGradientEditor
                 var labelWidth = EditorGUIUtility.labelWidth;
                 EditorGUIUtility.labelWidth = colorSpaceTextWidth;
                 EditorGUI.BeginChangeCheck();
-                colorSpace = EditorGUI.Toggle(rect, "sRGB Preview", colorSpace == ColorSpace.Gamma) ? ColorSpace.Gamma : ColorSpace.Linear;
+                colorSpace = EditorGUI.Toggle(rect, LocalizationCore.Translate("sRGB Preview"), colorSpace == ColorSpace.Gamma) ? ColorSpace.Gamma : ColorSpace.Linear;
                 if (EditorGUI.EndChangeCheck())
                 {
                     _viewSettingschanged = true;
@@ -318,7 +318,7 @@ namespace LWGUI.LwguiGradientEditor
                 var labelWidth = EditorGUIUtility.labelWidth;
                 EditorGUIUtility.labelWidth = channelsTextWidth;
                 EditorGUI.BeginChangeCheck();
-                viewChannelMask = (LwguiGradient.ChannelMask)EditorGUI.EnumFlagsField(rect, "Channels", viewChannelMask);
+                viewChannelMask = (LwguiGradient.ChannelMask)EditorGUI.EnumFlagsField(rect, LocalizationCore.Translate("Channels"), viewChannelMask);
                 if (EditorGUI.EndChangeCheck())
                 {
                     // TODO: Close the pop-up window immediately after modification to avoid inconsistent with the displayed value and the actual value.
@@ -340,7 +340,7 @@ namespace LWGUI.LwguiGradientEditor
                 EditorGUIUtility.labelWidth = timeRangeTextWidth;
                 EditorGUI.BeginChangeCheck();
                 
-                gradientTimeRange = timeRangeMenuValues[EditorGUI.Popup(rect, "Time Range", timeRangeMenuValues.IndexOf(gradientTimeRange), timeRangeMenuNames)];
+                gradientTimeRange = timeRangeMenuValues[EditorGUI.Popup(rect, LocalizationCore.Translate("Time Range"), timeRangeMenuValues.IndexOf(gradientTimeRange), timeRangeMenuNames)];
                 if (EditorGUI.EndChangeCheck())
                 {
                     _viewSettingschanged = true;
@@ -373,7 +373,7 @@ namespace LWGUI.LwguiGradientEditor
                     EditorGUI.showMixedValue = selectionInfo.hasMixedTime;
                     
                     EditorGUI.BeginChangeCheck();
-                    var newTime = EditorGUI.FloatField(rect, "Time", selectionInfo.selectedTime * (int)gradientTimeRange) / (int)gradientTimeRange;
+                    var newTime = EditorGUI.FloatField(rect, LocalizationCore.Translate("Time"), selectionInfo.selectedTime * (int)gradientTimeRange) / (int)gradientTimeRange;
                     // When two keys have the same time, they will be merged, so avoid modifying the time in real time and only apply the changes at the end of the change
                     var hasChange = EditorGUI.EndChangeCheck();
                     
@@ -449,7 +449,7 @@ namespace LWGUI.LwguiGradientEditor
                     {
                         EditorGUI.showMixedValue = selectionInfo.hasMixedColorValue;
                         var newColorValue = new Vector4(selectionInfo.selectedVectorValue.x, selectionInfo.selectedVectorValue.y, selectionInfo.selectedVectorValue.z, 1);
-                        newColorValue = EditorGUI.ColorField(rect, new GUIContent("Value"), newColorValue, true, false, colorSpace == ColorSpace.Linear);
+                        newColorValue = EditorGUI.ColorField(rect, new GUIContent(LocalizationCore.Translate("Value")), newColorValue, true, false, colorSpace == ColorSpace.Linear);
                         newColorValue.w = selectionInfo.selectedVectorValue.w;
                         if (EditorGUI.EndChangeCheck())
                         {
@@ -474,7 +474,7 @@ namespace LWGUI.LwguiGradientEditor
                     else
                     {
                         EditorGUI.showMixedValue = selectionInfo.hasMixedFloatValue;
-                        var newValue = EditorGUI.IntSlider(rect, "Value", (int)(selectionInfo.selectedFloatValue * 255), 0, 255) / 255f;
+                        var newValue = EditorGUI.IntSlider(rect, LocalizationCore.Translate("Value"), (int)(selectionInfo.selectedFloatValue * 255), 0, 255) / 255f;
                         if (EditorGUI.EndChangeCheck())
                         {
                             _changed = true;
@@ -558,8 +558,8 @@ namespace LWGUI.LwguiGradientEditor
 		        var offsetedNewKeyTime = outOffsetedNewKeyTime;
 		        if (nearbyKeyTimes.Any(time => Mathf.Abs(offsetedNewKeyTime - time) < MinimumInterval))
 		        {
-			        EditorUtility.DisplayDialog("LWGUI Gradient Editor",
-				        "Time conflicts of Keys were detected! \nPlease avoid the time when inputting too close to existing Keys!", "OK");
+			        EditorUtility.DisplayDialog(LocalizationCore.Translate("LWGUI Gradient Editor"),
+				        LocalizationCore.Translate("Time conflicts of Keys were detected! \nPlease avoid the time when inputting too close to existing Keys!"), LocalizationCore.Translate("OK"));
 			        return false;
 		        }
 	        }
@@ -1027,17 +1027,17 @@ namespace LWGUI.LwguiGradientEditor
 
             bool timeFieldEnterPressed = Event.current.type == EventType.KeyDown
                 && Event.current.keyCode is KeyCode.Return or KeyCode.KeypadEnter;
-            _time = EditorGUILayout.FloatField("Time", _time);
+            _time = EditorGUILayout.FloatField(LocalizationCore.Translate("Time"), _time);
 
             EditorGUILayout.BeginHorizontal();
-            EditorGUILayout.PrefixLabel("Channel");
+            EditorGUILayout.PrefixLabel(LocalizationCore.Translate("Channel"));
             _r = DrawChannelToggle("R", _r, PrefKeyR);
             _g = DrawChannelToggle("G", _g, PrefKeyG);
             _b = DrawChannelToggle("B", _b, PrefKeyB);
             _a = DrawChannelToggle("A", _a, PrefKeyA);
             EditorGUILayout.EndHorizontal();
 
-            if (GUILayout.Button("Add") || timeFieldEnterPressed)
+            if (GUILayout.Button(LocalizationCore.Translate("Add")) || timeFieldEnterPressed)
             {
                 TryAddKey();
             }

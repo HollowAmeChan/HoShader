@@ -88,7 +88,7 @@ namespace LWGUI
 
 			EditorGUI.showMixedValue = prop.hasMixedValue;
 			var index = GetChannelIndex(prop);
-			int num = EditorGUI.IntPopup(position, label, index, _names, _intValues);
+			int num = EditorGUI.IntPopup(position, label, index, Localization.Contents(_names), _intValues);
 			EditorGUI.showMixedValue = false;
 			if (Helper.EndChangeCheck(metaDatas, prop))
 			{

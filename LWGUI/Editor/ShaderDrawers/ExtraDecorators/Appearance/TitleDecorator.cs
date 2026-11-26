@@ -20,6 +20,7 @@ namespace LWGUI
 	public class TitleDecorator : SubDrawer
 	{
 		private string _header;
+        protected virtual string DisplayHeader => _header;
 		private float  _height;
 
 		public static readonly float DefaultHeight = EditorGUIUtility.singleLineHeight + 6f;
@@ -44,7 +45,7 @@ namespace LWGUI
 		public override void DrawProp(Rect position, MaterialProperty prop, GUIContent label, MaterialEditor editor)
 		{
 			position = EditorGUI.IndentedRect(position);
-			GUI.Label(position, _header, GUIStyles.title);
+			GUI.Label(position, DisplayHeader, GUIStyles.title);
 		}
 	}
 }

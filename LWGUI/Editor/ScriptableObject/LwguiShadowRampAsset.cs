@@ -100,14 +100,14 @@ namespace LWGUI
         public override void OnInspectorGUI()
         {
             serializedObject.Update();
-            EditorGUILayout.PropertyField(serializedObject.FindProperty("gradient"), true);
+            EditorGUILayout.PropertyField(serializedObject.FindProperty("gradient"), Localization.Content("Gradient"), true);
             if (serializedObject.ApplyModifiedProperties()) ((LwguiShadowRampAsset)target).Bake();
             var asset = (LwguiShadowRampAsset)target;
             using (new EditorGUI.DisabledScope(true)) EditorGUILayout.ObjectField("LUT", asset.LookupTexture, typeof(Texture2D), false);
             using (new EditorGUILayout.HorizontalScope())
             {
-                if (GUILayout.Button("Save")) ShadowRampStorage.Save(asset.LookupTexture);
-                if (GUILayout.Button("Discard")) ShadowRampStorage.Discard(asset.LookupTexture);
+                if (GUILayout.Button(Localization.Translate("Save"))) ShadowRampStorage.Save(asset.LookupTexture);
+                if (GUILayout.Button(Localization.Translate("Discard"))) ShadowRampStorage.Discard(asset.LookupTexture);
             }
         }
     }

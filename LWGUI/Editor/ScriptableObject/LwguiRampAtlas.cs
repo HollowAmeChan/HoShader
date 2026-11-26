@@ -499,7 +499,7 @@ namespace LWGUI
 			string createdFileRelativePath = string.Empty;
 			while (true)
 			{
-				var absPath = IOHelper.SaveFilePanel("Create a Ramp Atlas SO", rootPath, defaultFileName, "asset");
+				var absPath = IOHelper.SaveFilePanel(Localization.Translate("Create a Ramp Atlas SO"), rootPath, defaultFileName, "asset");
 				if (absPath.StartsWith(IOHelper.ProjectPath))
 				{
 					createdFileRelativePath = IOHelper.GetRelativePath(absPath);
@@ -507,7 +507,7 @@ namespace LWGUI
 				}
 				else if (absPath != string.Empty)
 				{
-					var retry = EditorUtility.DisplayDialog("Invalid Path", $"Please select the subdirectory of '{IOHelper.ProjectPath}'", "Retry", "Cancel");
+					var retry = EditorUtility.DisplayDialog(Localization.Translate("Invalid Path"), string.Format(Localization.Translate("Please select a subdirectory of '{0}'"), IOHelper.ProjectPath), Localization.Translate("Retry"), Localization.Translate("Cancel"));
 					if (!retry) break;
 				}
 				else

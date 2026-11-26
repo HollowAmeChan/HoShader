@@ -140,7 +140,7 @@ namespace LWGUI.LwguiGradientEditor
             LwguiGradientHelper.ClearRampPreviewCaches();
         }
         
-        private static LwguiGradientWindow GetWindow(bool focus = true) => (LwguiGradientWindow)GetWindow(typeof(LwguiGradientWindow), true, "LWGUI Gradient Editor", focus);
+        private static LwguiGradientWindow GetWindow(bool focus = true) => (LwguiGradientWindow)GetWindow(typeof(LwguiGradientWindow), true, LocalizationCore.Translate("LWGUI Gradient Editor"), focus);
 
         internal static void Show(LwguiGradient gradient, ColorSpace colorSpace = ColorSpace.Gamma, LwguiGradient.ChannelMask viewChannelMask = LwguiGradient.ChannelMask.All, LwguiGradient.GradientTimeRange timeRange = LwguiGradient.GradientTimeRange.One, GUIView viewToUpdate = null, ChangeGradientCallback onChange = null)
         {
@@ -208,6 +208,7 @@ namespace LWGUI.LwguiGradientEditor
                 return;
             
             Init(false);
+            titleContent = LocalizationCore.Content("LWGUI Gradient Editor");
             
             // Separator
             EditorGUI.DrawRect(new Rect(_presetLibraryRect.x, _presetLibraryRect.y - 1, _presetLibraryRect.width, 1), new Color(0, 0, 0, 0.3f));

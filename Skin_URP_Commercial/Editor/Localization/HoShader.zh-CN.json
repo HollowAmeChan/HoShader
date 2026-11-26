@@ -1,0 +1,370 @@
+{
+  "entries": [
+    {
+      "source": "表面 / Surface",
+      "translation": "主色与表面",
+      "english": "Surface"
+    },
+    {
+      "source": "基础贴图",
+      "translation": "主贴图",
+      "english": "Base Map"
+    },
+    {
+      "source": "基础颜色",
+      "translation": "主色",
+      "english": "Base Color"
+    },
+    {
+      "source": "法线贴图",
+      "translation": "法线贴图",
+      "english": "Normal Map"
+    },
+    {
+      "source": "法线强度",
+      "translation": "法线强度",
+      "english": "Normal Strength"
+    },
+    {
+      "source": "遮蔽强度",
+      "translation": "AO 强度",
+      "english": "AO Strength"
+    },
+    {
+      "source": "启用 Alpha 裁剪",
+      "translation": "启用 Alpha 裁剪",
+      "english": "Alpha Clip"
+    },
+    {
+      "source": "Alpha 裁剪阈值",
+      "translation": "Alpha 裁剪阈值",
+      "english": "Alpha Cutoff"
+    },
+    {
+      "source": "阴影响应 / Shadow Response",
+      "translation": "阴影响应",
+      "english": "Shadow Response"
+    },
+    {
+      "source": "阴影曲线 LUT",
+      "translation": "阴影曲线 LUT",
+      "english": "Shadow Curve LUT"
+    },
+    {
+      "source": "皮肤响应 LUT",
+      "translation": "皮肤响应 LUT",
+      "english": "Skin Response LUT"
+    },
+    {
+      "source": "冷暖配色",
+      "translation": "冷暖配色",
+      "english": "Cool / Warm Palette Weight"
+    },
+    {
+      "source": "遮蔽贴图",
+      "translation": "AO 贴图",
+      "english": "AO Map"
+    },
+    {
+      "source": "AO 推动阴影",
+      "translation": "AO 推动阴影",
+      "english": "AO Shadow Influence"
+    },
+    {
+      "source": "接收阴影",
+      "translation": "接收阴影",
+      "english": "Receive Shadows"
+    },
+    {
+      "source": "漫反射法线强度",
+      "translation": "漫反射法线强度",
+      "english": "Diffuse Normal Strength"
+    },
+    {
+      "source": "SSAO 推动阴影",
+      "translation": "SSAO 推动阴影",
+      "english": "SSAO Shadow Influence"
+    },
+    {
+      "source": "Edit Shadow Curve",
+      "translation": "编辑阴影曲线"
+    },
+    {
+      "source": "高光 / Specular",
+      "translation": "高光",
+      "english": "Specular"
+    },
+    {
+      "source": "皮肤光滑度贴图",
+      "translation": "皮肤光滑度贴图",
+      "english": "Skin Smoothness Map"
+    },
+    {
+      "source": "皮肤光滑度",
+      "translation": "皮肤光滑度",
+      "english": "Skin Smoothness"
+    },
+    {
+      "source": "油脂遮罩",
+      "translation": "油脂遮罩",
+      "english": "Oil Mask"
+    },
+    {
+      "source": "油脂量",
+      "translation": "油脂量",
+      "english": "Oil Weight"
+    },
+    {
+      "source": "油脂锐度",
+      "translation": "油脂锐度",
+      "english": "Oil Sharpness"
+    },
+    {
+      "source": "高光强度",
+      "translation": "高光强度",
+      "english": "Specular Strength"
+    },
+    {
+      "source": "高光抗锯齿",
+      "translation": "高光抗锯齿",
+      "english": "Specular Antialiasing"
+    },
+    {
+      "source": "边缘光 / Rim",
+      "translation": "边缘光",
+      "english": "Rim"
+    },
+    {
+      "source": "边缘光颜色",
+      "translation": "边缘光颜色",
+      "english": "Rim Color"
+    },
+    {
+      "source": "边缘光聚集",
+      "translation": "边缘光聚集",
+      "english": "Rim Focus"
+    },
+    {
+      "source": "边缘光强度",
+      "translation": "边缘光强度",
+      "english": "Rim Strength"
+    },
+    {
+      "source": "边缘光遮罩",
+      "translation": "边缘光遮罩",
+      "english": "Rim Mask"
+    },
+    {
+      "source": "边缘光范围",
+      "translation": "边缘光范围",
+      "english": "Rim Width"
+    },
+    {
+      "source": "边缘光柔化",
+      "translation": "边缘光柔化",
+      "english": "Rim Softness"
+    },
+    {
+      "source": "边缘光法线",
+      "translation": "边缘光法线",
+      "english": "Rim Normal Influence"
+    },
+    {
+      "source": "边缘光受光",
+      "translation": "边缘光受光",
+      "english": "Rim Lighting"
+    },
+    {
+      "source": "光向影响",
+      "translation": "光向影响",
+      "english": "Light Direction Influence"
+    },
+    {
+      "source": "受光侧范围",
+      "translation": "受光侧范围",
+      "english": "Lit Side Range"
+    },
+    {
+      "source": "边缘光阴影",
+      "translation": "边缘光阴影",
+      "english": "Rim Shadow Influence"
+    },
+    {
+      "source": "边缘光肤色混合",
+      "translation": "边缘光肤色混合",
+      "english": "Rim Albedo Blend"
+    },
+    {
+      "source": "背光颜色",
+      "translation": "背光颜色",
+      "english": "Backlight Color"
+    },
+    {
+      "source": "背光强度",
+      "translation": "背光强度",
+      "english": "Backlight Strength"
+    },
+    {
+      "source": "背光范围",
+      "translation": "背光范围",
+      "english": "Backlight Range"
+    },
+    {
+      "source": "背光柔化",
+      "translation": "背光柔化",
+      "english": "Backlight Softness"
+    },
+    {
+      "source": "背光方向范围",
+      "translation": "背光方向范围",
+      "english": "Backlight Direction Range"
+    },
+    {
+      "source": "薄度影响",
+      "translation": "薄度影响",
+      "english": "Thinness Influence"
+    },
+    {
+      "source": "暗边 / Rim Shade",
+      "translation": "暗边",
+      "english": "Rim Shade"
+    },
+    {
+      "source": "暗边颜色",
+      "translation": "暗边颜色",
+      "english": "Rim Shade Color"
+    },
+    {
+      "source": "暗边遮罩",
+      "translation": "暗边遮罩",
+      "english": "Rim Shade Mask"
+    },
+    {
+      "source": "暗边强度",
+      "translation": "暗边强度",
+      "english": "Rim Shade Strength"
+    },
+    {
+      "source": "暗边聚集",
+      "translation": "暗边聚集",
+      "english": "Rim Shade Focus"
+    },
+    {
+      "source": "暗边范围",
+      "translation": "暗边范围",
+      "english": "Rim Shade Width"
+    },
+    {
+      "source": "暗边柔化",
+      "translation": "暗边柔化",
+      "english": "Rim Shade Softness"
+    },
+    {
+      "source": "暗边法线",
+      "translation": "暗边法线",
+      "english": "Rim Shade Normal Influence"
+    },
+    {
+      "source": "暗边薄度影响",
+      "translation": "暗边薄度影响",
+      "english": "Rim Shade Thinness Influence"
+    },
+    {
+      "source": "Rendering",
+      "translation": "高级渲染"
+    },
+    {
+      "source": "分项调试",
+      "translation": "分项调试",
+      "english": "Debug View"
+    },
+    {
+      "source": "Lit",
+      "translation": "最终着色"
+    },
+    {
+      "source": "AO",
+      "translation": "AO"
+    },
+    {
+      "source": "Shadow",
+      "translation": "阴影"
+    },
+    {
+      "source": "Input",
+      "translation": "输入"
+    },
+    {
+      "source": "Curve",
+      "translation": "曲线"
+    },
+    {
+      "source": "Response",
+      "translation": "响应"
+    },
+    {
+      "source": "DirectDiffuse",
+      "translation": "直接漫反射"
+    },
+    {
+      "source": "IndirectDiffuse",
+      "translation": "环境漫反射"
+    },
+    {
+      "source": "Specular",
+      "translation": "高光"
+    },
+    {
+      "source": "DirectSpecular",
+      "translation": "直接光高光"
+    },
+    {
+      "source": "IndirectSpecular",
+      "translation": "环境高光"
+    },
+    {
+      "source": "OilMask",
+      "translation": "油脂遮罩"
+    },
+    {
+      "source": "Roughness",
+      "translation": "粗糙度"
+    },
+    {
+      "source": "Rim",
+      "translation": "边缘光"
+    },
+    {
+      "source": "RimShadeMask",
+      "translation": "暗边遮罩"
+    },
+    {
+      "source": "Presets",
+      "translation": "预设"
+    },
+    {
+      "source": "Choose one of the nine fixed skin palettes.",
+      "translation": "选择九种固定皮肤配色之一。"
+    },
+    {
+      "source": "None",
+      "translation": "无"
+    },
+    {
+      "source": "Use the custom fallback with no palette texture.",
+      "translation": "不指定配色贴图时，使用自定义回退配色。"
+    },
+    {
+      "source": "X: shadow grade. Y: cool/warm palette weight. The original 16-bit texture and encoding remain unchanged.",
+      "translation": "X 为阴影阶调，Y 为冷暖配色权重；保留原始 16 位贴图及其编码。"
+    },
+    {
+      "source": "Mixed palettes",
+      "translation": "混合配色"
+    },
+    {
+      "source": "No palette",
+      "translation": "无配色"
+    }
+  ]
+}

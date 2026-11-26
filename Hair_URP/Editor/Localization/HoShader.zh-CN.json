@@ -1,0 +1,480 @@
+{
+  "entries": [
+    {
+      "source": "Surface",
+      "translation": "主色与表面"
+    },
+    {
+      "source": "Surface Mode",
+      "translation": "表面模式"
+    },
+    {
+      "source": "Opaque",
+      "translation": "不透明"
+    },
+    {
+      "source": "Cutout",
+      "translation": "镂空"
+    },
+    {
+      "source": "Transparent",
+      "translation": "透明"
+    },
+    {
+      "source": "Base Map",
+      "translation": "主贴图"
+    },
+    {
+      "source": "Base Color",
+      "translation": "主色"
+    },
+    {
+      "source": "Opacity",
+      "translation": "透明度"
+    },
+    {
+      "source": "Alpha Cutoff",
+      "translation": "Alpha 裁剪阈值"
+    },
+    {
+      "source": "Cast Transparent Shadows",
+      "translation": "投射透明阴影"
+    },
+    {
+      "source": "Write Ho Front Coverage",
+      "translation": "写入 Ho 前层覆盖"
+    },
+    {
+      "source": "Hair Card Line Mask (R)",
+      "translation": "发片线条遮罩 (R)"
+    },
+    {
+      "source": "Hair Card Line Strength",
+      "translation": "发片线条强度"
+    },
+    {
+      "source": "Hair Card Line Color",
+      "translation": "发片线条颜色"
+    },
+    {
+      "source": "PBR",
+      "translation": "PBR"
+    },
+    {
+      "source": "Normal Map",
+      "translation": "法线贴图"
+    },
+    {
+      "source": "Normal Strength",
+      "translation": "法线强度"
+    },
+    {
+      "source": "PBR Input",
+      "translation": "PBR 输入"
+    },
+    {
+      "source": "Independent",
+      "translation": "独立贴图"
+    },
+    {
+      "source": "Packed",
+      "translation": "打包贴图"
+    },
+    {
+      "source": "Packed Hair Data (RGBA)",
+      "translation": "毛发打包图 (RGBA)"
+    },
+    {
+      "source": "Linear RGBA direction RG highlight shift B secondary highlight mask A",
+      "translation": "线性数据：RG 为发丝方向，B 为高光偏移，A 为第二层高光遮罩。"
+    },
+    {
+      "source": "Strand Direction (RG)",
+      "translation": "发丝方向 (RG)"
+    },
+    {
+      "source": "Highlight Shift (R)",
+      "translation": "高光偏移 (R)"
+    },
+    {
+      "source": "Secondary Mask (R)",
+      "translation": "第二层高光遮罩 (R)"
+    },
+    {
+      "source": "Strand Axis",
+      "translation": "发丝轴向"
+    },
+    {
+      "source": "U",
+      "translation": "U"
+    },
+    {
+      "source": "V",
+      "translation": "V"
+    },
+    {
+      "source": "Direction Map Influence",
+      "translation": "方向贴图影响"
+    },
+    {
+      "source": "Shift Map Amount",
+      "translation": "偏移贴图强度"
+    },
+    {
+      "source": "AO",
+      "translation": "AO"
+    },
+    {
+      "source": "AO Source",
+      "translation": "AO 来源"
+    },
+    {
+      "source": "Off",
+      "translation": "关闭"
+    },
+    {
+      "source": "Baked",
+      "translation": "烘焙"
+    },
+    {
+      "source": "Realtime",
+      "translation": "实时"
+    },
+    {
+      "source": "Mixed",
+      "translation": "混合"
+    },
+    {
+      "source": "AO Darkening",
+      "translation": "AO 压暗"
+    },
+    {
+      "source": "Baked AO (R)",
+      "translation": "烘焙 AO (R)"
+    },
+    {
+      "source": "AO Color",
+      "translation": "AO 颜色"
+    },
+    {
+      "source": "Lighting",
+      "translation": "照明设置"
+    },
+    {
+      "source": "Main Light Strength",
+      "translation": "主光强度"
+    },
+    {
+      "source": "Additional Light Strength",
+      "translation": "附加光强度"
+    },
+    {
+      "source": "Shadow Reception",
+      "translation": "接收阴影"
+    },
+    {
+      "source": "Environment Lighting",
+      "translation": "环境照明"
+    },
+    {
+      "source": "Environment Strength",
+      "translation": "环境光强度"
+    },
+    {
+      "source": "Shadow Response",
+      "translation": "阴影响应"
+    },
+    {
+      "source": "Shadow Ramp",
+      "translation": "阴影渐变"
+    },
+    {
+      "source": "RGB supplies the shadow shade alpha supplies lit visibility Alpha is multiplied by cast shadow visibility",
+      "translation": "RGB 提供阴影颜色，Alpha 提供受光可见度；Alpha 会乘以投射阴影的可见度。"
+    },
+    {
+      "source": "Shadow Intensity",
+      "translation": "阴影强度"
+    },
+    {
+      "source": "Response Enabled",
+      "translation": "启用响应"
+    },
+    {
+      "source": "Enables the imported or edited response weights without changing the native lighting settings",
+      "translation": "启用导入或编辑后的响应权重，保留材质原有的光照设置。"
+    },
+    {
+      "source": "Specular",
+      "translation": "高光"
+    },
+    {
+      "source": "Primary Strength",
+      "translation": "第一层高光强度"
+    },
+    {
+      "source": "Primary Color",
+      "translation": "第一层高光颜色"
+    },
+    {
+      "source": "Primary Width",
+      "translation": "第一层高光宽度"
+    },
+    {
+      "source": "Primary Shift",
+      "translation": "第一层高光偏移"
+    },
+    {
+      "source": "Secondary Strength",
+      "translation": "第二层高光强度"
+    },
+    {
+      "source": "Secondary Color",
+      "translation": "第二层高光颜色"
+    },
+    {
+      "source": "Secondary Width",
+      "translation": "第二层高光宽度"
+    },
+    {
+      "source": "Secondary Shift",
+      "translation": "第二层高光偏移"
+    },
+    {
+      "source": "Detail Normal Influence",
+      "translation": "细节法线影响"
+    },
+    {
+      "source": "MatCap",
+      "translation": "MatCap"
+    },
+    {
+      "source": "MatCap Strength",
+      "translation": "MatCap 强度"
+    },
+    {
+      "source": "MatCap Color",
+      "translation": "MatCap 颜色"
+    },
+    {
+      "source": "MatCap Blend",
+      "translation": "MatCap 混合"
+    },
+    {
+      "source": "Add",
+      "translation": "相加"
+    },
+    {
+      "source": "Multiply",
+      "translation": "正片叠底"
+    },
+    {
+      "source": "Rim",
+      "translation": "边缘光"
+    },
+    {
+      "source": "Rim Strength",
+      "translation": "边缘光强度"
+    },
+    {
+      "source": "Rim Color",
+      "translation": "边缘光颜色"
+    },
+    {
+      "source": "Rim Width",
+      "translation": "边缘光范围"
+    },
+    {
+      "source": "Rim Softness",
+      "translation": "边缘光柔化"
+    },
+    {
+      "source": "Rim Light Direction Influence",
+      "translation": "边缘光方向影响"
+    },
+    {
+      "source": "Outline",
+      "translation": "描边"
+    },
+    {
+      "source": "Outline Width Space",
+      "translation": "描边宽度空间"
+    },
+    {
+      "source": "Pixels",
+      "translation": "像素"
+    },
+    {
+      "source": "Object",
+      "translation": "物体"
+    },
+    {
+      "source": "Outline Width",
+      "translation": "描边宽度"
+    },
+    {
+      "source": "Pixels in screen mode each saved unit is one hundredth object units in object mode",
+      "translation": "屏幕模式使用像素；物体模式中每个保存单位为物体空间单位的 0.01 倍。"
+    },
+    {
+      "source": "Outline Color Map (RGB)",
+      "translation": "描边颜色贴图 (RGB)"
+    },
+    {
+      "source": "Outline Color",
+      "translation": "描边颜色"
+    },
+    {
+      "source": "Outline Coverage Map (R)",
+      "translation": "描边覆盖贴图 (R)"
+    },
+    {
+      "source": "Outline Alpha Cutoff",
+      "translation": "描边 Alpha 裁剪阈值"
+    },
+    {
+      "source": "Base Color Influence",
+      "translation": "主色影响"
+    },
+    {
+      "source": "Outline Smooth Normals (UV2)",
+      "translation": "描边平滑法线 (UV2)"
+    },
+    {
+      "source": "Outline Vertex Correction",
+      "translation": "描边顶点修正"
+    },
+    {
+      "source": "None",
+      "translation": "无"
+    },
+    {
+      "source": "VertexRed",
+      "translation": "顶点色 R"
+    },
+    {
+      "source": "VertexRGBA",
+      "translation": "顶点色 RGBA"
+    },
+    {
+      "source": "GeometryData",
+      "translation": "Ho 几何数据"
+    },
+    {
+      "source": "Discard Zero Width Outline",
+      "translation": "裁除零宽度描边"
+    },
+    {
+      "source": "Outline Near Distance Compensation",
+      "translation": "描边近距离补偿"
+    },
+    {
+      "source": "Outline Object Width Mask (R)",
+      "translation": "物体描边宽度遮罩 (R)"
+    },
+    {
+      "source": "Outline Object View Bias",
+      "translation": "物体描边视角偏移"
+    },
+    {
+      "source": "Outline Object Bias Mask (R)",
+      "translation": "物体描边偏移遮罩 (R)"
+    },
+    {
+      "source": "Outline Depth Bias (m)",
+      "translation": "描边深度偏移（米）"
+    },
+    {
+      "source": "Outline Mask Influence",
+      "translation": "描边遮罩影响"
+    },
+    {
+      "source": "Outline Width / Depth Mask (RG)",
+      "translation": "描边宽度 / 深度遮罩 (RG)"
+    },
+    {
+      "source": "Ho Integration",
+      "translation": "Ho 集成"
+    },
+    {
+      "source": "Semantic Weight",
+      "translation": "语义权重"
+    },
+    {
+      "source": "Semantic Mask (R)",
+      "translation": "语义遮罩 (R)"
+    },
+    {
+      "source": "Ho Rim Reception",
+      "translation": "接收 Ho 边缘光"
+    },
+    {
+      "source": "Rendering",
+      "translation": "高级渲染"
+    },
+    {
+      "source": "Cull",
+      "translation": "Cull"
+    },
+    {
+      "source": "Use Ho OIT",
+      "translation": "启用 Ho OIT"
+    },
+    {
+      "source": "Surface Stencil Ref",
+      "translation": "本体 Stencil Ref"
+    },
+    {
+      "source": "Surface Stencil Read Mask",
+      "translation": "本体 Stencil ReadMask"
+    },
+    {
+      "source": "Surface Stencil Write Mask",
+      "translation": "本体 Stencil WriteMask"
+    },
+    {
+      "source": "Surface Stencil Comparison",
+      "translation": "本体 Stencil Comp"
+    },
+    {
+      "source": "Surface Stencil Pass",
+      "translation": "本体 Stencil Pass"
+    },
+    {
+      "source": "Surface Stencil Fail",
+      "translation": "本体 Stencil Fail"
+    },
+    {
+      "source": "Surface Stencil Depth Fail",
+      "translation": "本体 Stencil ZFail"
+    },
+    {
+      "source": "Outline Stencil Ref",
+      "translation": "描边 Stencil Ref"
+    },
+    {
+      "source": "Outline Stencil Read Mask",
+      "translation": "描边 Stencil ReadMask"
+    },
+    {
+      "source": "Outline Stencil Write Mask",
+      "translation": "描边 Stencil WriteMask"
+    },
+    {
+      "source": "Outline Stencil Comparison",
+      "translation": "描边 Stencil Comp"
+    },
+    {
+      "source": "Outline Stencil Pass",
+      "translation": "描边 Stencil Pass"
+    },
+    {
+      "source": "Outline Stencil Fail",
+      "translation": "描边 Stencil Fail"
+    },
+    {
+      "source": "Outline Stencil Depth Fail",
+      "translation": "描边 Stencil ZFail"
+    }
+  ]
+}

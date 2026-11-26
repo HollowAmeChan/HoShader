@@ -14,7 +14,7 @@ namespace LWGUI
 
 		private const string _iconCloneGUID = "9cdef444d18d2ce4abb6bbc4fed4d109";
 
-		private static readonly GUIContent _iconAdd     = new (EditorGUIUtility.IconContent("d_Toolbar Plus").image, "Add"),
+		private static readonly GUIContent _iconAdd     = new (EditorGUIUtility.IconContent("d_Toolbar Plus").image, "Create Ramp"),
 										   _iconClone   = new (EditorGUIUtility.IconContent("AnimatorController Icon").image, "Clone"),
 										   _iconEdit    = new (EditorGUIUtility.IconContent("editicon.sml").image, "Edit"),
 										   _iconDiscard = new (EditorGUIUtility.IconContent("d_TreeEditor.Refresh").image, "Discard"),
@@ -55,7 +55,7 @@ namespace LWGUI
 				bool previouslyEnabled = GUI.enabled;
 				GUI.enabled = previouslyEnabled && canEdit;
 				EditorGUI.BeginChangeCheck();
-				LwguiGradientEditorHelper.GradientEditButton(editRect, _iconEdit, gradient, colorSpace, viewChannelMask, timeRange, () =>
+				LwguiGradientEditorHelper.GradientEditButton(editRect, Localization.Content(_iconEdit), gradient, colorSpace, viewChannelMask, timeRange, () =>
 				{
 					// if the current edited texture is null, create new one
 					if (hasNoGradient)
@@ -85,10 +85,10 @@ namespace LWGUI
 			doEditWhenNoGradient = _doEditWhenNoGradient;
 
 			// Clone button
-			doClone = GUI.Button(cloneRect, _iconClone);
+			doClone = GUI.Button(cloneRect, Localization.Content(_iconClone));
 			
 			// Create button
-			doCreate = GUI.Button(addRect, _iconAdd);
+			doCreate = GUI.Button(addRect, Localization.Content(_iconAdd));
 
 			// Save button
 			{
@@ -96,7 +96,7 @@ namespace LWGUI
 				bool previouslyEnabled = GUI.enabled;
 				GUI.enabled = previouslyEnabled && canPersist;
 				if (isDirty) GUI.color = Color.yellow;
-				doSave = GUI.Button(saveRect, _iconSave);
+				doSave = GUI.Button(saveRect, Localization.Content(_iconSave));
 				GUI.color = color;
 				GUI.enabled = previouslyEnabled;
 			}
@@ -104,7 +104,7 @@ namespace LWGUI
 			// Discard button
 			bool discardEnabled = GUI.enabled;
 			GUI.enabled = discardEnabled && canPersist;
-			doDiscard = GUI.Button(discardRect, _iconDiscard);
+			doDiscard = GUI.Button(discardRect, Localization.Content(_iconDiscard));
 			GUI.enabled = discardEnabled;
 		}
 
@@ -298,7 +298,7 @@ namespace LWGUI
 		{
 			LwguiGradientWindow.CloseWindow();
 			var window = CreateInstance<RampSelectorWindow>();
-			window.titleContent = new GUIContent("Ramp Selector (Atlas)");
+			window.titleContent = Localization.Content("Ramp Selector (Atlas)");
 			window.minSize = new Vector2(400, 500);
 			window._rampAtlas = rampAtlas;
 			window._prop = prop;
@@ -310,7 +310,7 @@ namespace LWGUI
 		{
 			LwguiGradientWindow.CloseWindow();
 			var window = CreateInstance<RampSelectorWindow>();
-			window.titleContent = new GUIContent("Ramp Selector");
+			window.titleContent = Localization.Content("Ramp Selector");
 			window.minSize = new Vector2(400, 500);
 			window._rampMaps = rampMaps;
 			window._prop = prop;
@@ -325,7 +325,7 @@ namespace LWGUI
 			else if (_rampMaps != null)
 				DrawRampMapSelector();
 			else
-				EditorGUILayout.HelpBox("No Ramp data available", MessageType.Error);
+				EditorGUILayout.HelpBox(Localization.Translate("No Ramp data available"), MessageType.Error);
 		}
 
 		private void DrawRampAtlasSelector()

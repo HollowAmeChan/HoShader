@@ -9,6 +9,7 @@ namespace HoShader.ZZZURP.Editor
     // Package-owned native drawer: independent semantic channels, original Vector storage.
     public sealed class ZzzPackedChannelsDrawer : MaterialPropertyDrawer
     {
+        private const string LanguagePreferenceKey = "HoShader.GUI.Language.English";
         private readonly string[] names;
         private readonly Vector2[] ranges;
         public ZzzPackedChannelsDrawer(string a,object a0,object a1,string b,object b0,object b1)
@@ -34,17 +35,30 @@ namespace HoShader.ZZZURP.Editor
                 if (ranges[i].y <= ranges[i].x) throw new ArgumentException("Slider maximum must exceed minimum.");
             }
         }
+        // Only presentation follows the shared Ho editor preference; Vector storage stays unchanged.
+        internal static string Localize(string source, bool english)
+        {
+            if (english) return source;
+            switch (source)
+            {
+                case "Saturation": return "饱和度";
+                case "Contrast": return "对比度";
+                case "Native Decolorization Contrast": return "原生去色与对比度";
+                default: return source;
+            }
+        }
         public override float GetPropertyHeight(MaterialProperty property, string label, MaterialEditor editor)
             => (names.Length + 1) * EditorGUIUtility.singleLineHeight + names.Length * EditorGUIUtility.standardVerticalSpacing;
         public override void OnGUI(Rect position, MaterialProperty property, GUIContent label, MaterialEditor editor)
         {
+            bool english = EditorPrefs.GetBool(LanguagePreferenceKey, false);
             if (property.type != MaterialProperty.PropType.Vector)
             {
-                EditorGUI.LabelField(position, label.text, "Expected Vector");
+                EditorGUI.LabelField(position, Localize(label.text, english), english ? "Expected Vector" : "需要 Vector 属性");
                 return;
             }
             var row = new Rect(position.x, position.y, position.width, EditorGUIUtility.singleLineHeight);
-            EditorGUI.LabelField(row, label);
+            EditorGUI.LabelField(row, new GUIContent(Localize(label.text, english), label.tooltip));
             bool originalMixed = EditorGUI.showMixedValue;
             try
             {
@@ -53,7 +67,9 @@ namespace HoShader.ZZZURP.Editor
                     row.y += EditorGUIUtility.singleLineHeight + EditorGUIUtility.standardVerticalSpacing;
                     float current = property.vectorValue[channel];
                     EditorGUI.showMixedValue = ChannelIsMixed(property, channel);
-                    var content = new GUIContent(names[channel], "The slider covers a suggested range. The numeric field preserves unrestricted values.");
+                    var content = new GUIContent(Localize(names[channel], english), english
+                        ? "The slider covers a suggested range. The numeric field preserves unrestricted values."
+                        : "滑条显示建议范围；数值输入不受此范围限制。");
                     Rect field = EditorGUI.PrefixLabel(row, content);
                     float numberWidth = Mathf.Min(72, field.width * .35f);
                     var slider = new Rect(field.x, field.y, Mathf.Max(0, field.width - numberWidth - 6), field.height);

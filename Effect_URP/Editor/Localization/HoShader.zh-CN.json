@@ -1,0 +1,1044 @@
+{
+  "entries": [
+    {
+      "source": "表面 / Surface",
+      "translation": "主色与表面",
+      "english": "Surface"
+    },
+    {
+      "source": "Surface",
+      "translation": "表面模式"
+    },
+    {
+      "source": "Opaque",
+      "translation": "不透明"
+    },
+    {
+      "source": "Cutout",
+      "translation": "镂空"
+    },
+    {
+      "source": "Transparent",
+      "translation": "透明"
+    },
+    {
+      "source": "Premultiplied",
+      "translation": "预乘透明"
+    },
+    {
+      "source": "Additive",
+      "translation": "相加"
+    },
+    {
+      "source": "Custom",
+      "translation": "自定义"
+    },
+    {
+      "source": "Queue Offset",
+      "translation": "Render Queue 偏移"
+    },
+    {
+      "source": "绘制本体",
+      "translation": "绘制本体",
+      "english": "Draw Surface"
+    },
+    {
+      "source": "投射阴影",
+      "translation": "投射阴影",
+      "english": "Cast Shadows"
+    },
+    {
+      "source": "透明裁切",
+      "translation": "Alpha 裁剪阈值",
+      "english": "Alpha Cutoff"
+    },
+    {
+      "source": "总透明度",
+      "translation": "总透明度",
+      "english": "Opacity"
+    },
+    {
+      "source": "Cull",
+      "translation": "Cull"
+    },
+    {
+      "source": "主色 1 / Layer 1",
+      "translation": "主色 1",
+      "english": "Layer 1"
+    },
+    {
+      "source": "底层混合基准",
+      "translation": "底层混合基准",
+      "english": "Base Blend Color"
+    },
+    {
+      "source": "Black",
+      "translation": "黑色"
+    },
+    {
+      "source": "White",
+      "translation": "白色"
+    },
+    {
+      "source": "主色 1 贴图",
+      "translation": "主色 1 贴图",
+      "english": "Layer 1 Map"
+    },
+    {
+      "source": "主色 1",
+      "translation": "主色 1",
+      "english": "Layer 1 Color"
+    },
+    {
+      "source": "启用",
+      "translation": "启用",
+      "english": "Enable"
+    },
+    {
+      "source": "色相",
+      "translation": "色相",
+      "english": "Hue"
+    },
+    {
+      "source": "饱和度",
+      "translation": "饱和度",
+      "english": "Saturation"
+    },
+    {
+      "source": "明度",
+      "translation": "明度",
+      "english": "Value"
+    },
+    {
+      "source": "流动速度",
+      "translation": "色相流动速度",
+      "english": "Hue Animation Speed"
+    },
+    {
+      "source": "渐变亮端",
+      "translation": "渐变亮端",
+      "english": "Ramp Light Color"
+    },
+    {
+      "source": "着色方式",
+      "translation": "着色方式",
+      "english": "Color Mode"
+    },
+    {
+      "source": "Texture",
+      "translation": "贴图"
+    },
+    {
+      "source": "TwoColorRamp",
+      "translation": "双色渐变"
+    },
+    {
+      "source": "渐变范围 Min Max / 反转 / 曲线",
+      "translation": "渐变响应",
+      "english": "Ramp Min / Max / Invert / Curve"
+    },
+    {
+      "source": "Ramp Min",
+      "translation": "渐变起点"
+    },
+    {
+      "source": "Ramp Max",
+      "translation": "渐变终点"
+    },
+    {
+      "source": "Invert",
+      "translation": "反转"
+    },
+    {
+      "source": "Exponent",
+      "translation": "曲线指数"
+    },
+    {
+      "source": "采样模式",
+      "translation": "采样模式",
+      "english": "Sampling Mode"
+    },
+    {
+      "source": "投射空间",
+      "translation": "投射空间",
+      "english": "Projection Space"
+    },
+    {
+      "source": "Object",
+      "translation": "物体"
+    },
+    {
+      "source": "World",
+      "translation": "世界"
+    },
+    {
+      "source": "缩放 XY / 偏移 ZW",
+      "translation": "UV 缩放 / 偏移",
+      "english": "Scale XY / Offset ZW"
+    },
+    {
+      "source": "Scale U",
+      "translation": "U 缩放"
+    },
+    {
+      "source": "Scale V",
+      "translation": "V 缩放"
+    },
+    {
+      "source": "Offset U",
+      "translation": "U 偏移"
+    },
+    {
+      "source": "Offset V",
+      "translation": "V 偏移"
+    },
+    {
+      "source": "流动速度 XY",
+      "translation": "UV 流动速度 XY",
+      "english": "UV Scroll XY"
+    },
+    {
+      "source": "UV 旋转 / 度",
+      "translation": "UV 旋转（度）",
+      "english": "UV Rotation (Degrees)"
+    },
+    {
+      "source": "UV 旋转中心 XY",
+      "translation": "UV 旋转中心 XY",
+      "english": "UV Rotation Pivot XY"
+    },
+    {
+      "source": "MatCap 自转速度 / 度每秒",
+      "translation": "MatCap 自转速度（度/秒）",
+      "english": "MatCap Rotation Speed (Degrees/s)"
+    },
+    {
+      "source": "MatCap 公转半径 XY / 速度 / 相位",
+      "translation": "MatCap 公转",
+      "english": "MatCap Orbit Radius / Speed / Phase"
+    },
+    {
+      "source": "Orbit radii are UV units speed is degrees per second phase is degrees",
+      "translation": "公转半径使用 UV 单位，速度使用度/秒，相位使用度。"
+    },
+    {
+      "source": "Orbit Radius U",
+      "translation": "U 公转半径"
+    },
+    {
+      "source": "Orbit Radius V",
+      "translation": "V 公转半径"
+    },
+    {
+      "source": "Orbit Speed",
+      "translation": "公转速度"
+    },
+    {
+      "source": "Orbit Phase",
+      "translation": "公转相位"
+    },
+    {
+      "source": "MatCap UV1 混合 XY",
+      "translation": "MatCap UV1 混合 XY",
+      "english": "MatCap UV1 Blend XY"
+    },
+    {
+      "source": "UV1 Weight U",
+      "translation": "UV1 U 权重"
+    },
+    {
+      "source": "UV1 Weight V",
+      "translation": "UV1 V 权重"
+    },
+    {
+      "source": "MatCap 抵消滚转",
+      "translation": "MatCap 抵消滚转",
+      "english": "MatCap Roll Cancellation"
+    },
+    {
+      "source": "MatCap 透视修正",
+      "translation": "MatCap 透视修正",
+      "english": "MatCap Perspective Correction"
+    },
+    {
+      "source": "MatCap VR 视差",
+      "translation": "MatCap VR 视差",
+      "english": "MatCap VR Parallax"
+    },
+    {
+      "source": "MatCap 限制贴图范围",
+      "translation": "MatCap 限制贴图范围",
+      "english": "Clamp MatCap Texture"
+    },
+    {
+      "source": "窗口宽高比校正",
+      "translation": "窗口宽高比校正",
+      "english": "Window Aspect Correction"
+    },
+    {
+      "source": "投射原点 XYZ",
+      "translation": "投射原点 XYZ",
+      "english": "Projection Origin XYZ"
+    },
+    {
+      "source": "投射旋转 XYZ / 度",
+      "translation": "投射旋转 XYZ（度）",
+      "english": "Projection Rotation XYZ (Degrees)"
+    },
+    {
+      "source": "投射尺寸 XYZ",
+      "translation": "投射尺寸 XYZ",
+      "english": "Projection Scale XYZ"
+    },
+    {
+      "source": "三平面混合锐度",
+      "translation": "三平面混合锐度",
+      "english": "Triplanar Blend Sharpness"
+    },
+    {
+      "source": "投射平面",
+      "translation": "投射平面",
+      "english": "Projection Plane"
+    },
+    {
+      "source": "XY",
+      "translation": "XY"
+    },
+    {
+      "source": "XZ",
+      "translation": "XZ"
+    },
+    {
+      "source": "YZ",
+      "translation": "YZ"
+    },
+    {
+      "source": "贴花深度",
+      "translation": "贴花深度",
+      "english": "Decal Depth"
+    },
+    {
+      "source": "贴花背面剔除",
+      "translation": "贴花背面剔除",
+      "english": "Decal Backface Cull"
+    },
+    {
+      "source": "混合遮罩",
+      "translation": "混合遮罩",
+      "english": "Blend Mask"
+    },
+    {
+      "source": "遮罩坐标",
+      "translation": "遮罩坐标",
+      "english": "Mask Coordinates"
+    },
+    {
+      "source": "UV0",
+      "translation": "UV0"
+    },
+    {
+      "source": "UV1",
+      "translation": "UV1"
+    },
+    {
+      "source": "UV2",
+      "translation": "UV2"
+    },
+    {
+      "source": "UV3",
+      "translation": "UV3"
+    },
+    {
+      "source": "Layer",
+      "translation": "当前图层"
+    },
+    {
+      "source": "遮罩缩放 XY / 偏移 ZW",
+      "translation": "遮罩 UV 缩放 / 偏移",
+      "english": "Mask Scale XY / Offset ZW"
+    },
+    {
+      "source": "Mask Scale U",
+      "translation": "遮罩 U 缩放"
+    },
+    {
+      "source": "Mask Scale V",
+      "translation": "遮罩 V 缩放"
+    },
+    {
+      "source": "Mask Offset U",
+      "translation": "遮罩 U 偏移"
+    },
+    {
+      "source": "Mask Offset V",
+      "translation": "遮罩 V 偏移"
+    },
+    {
+      "source": "遮罩通道",
+      "translation": "遮罩通道",
+      "english": "Mask Channel"
+    },
+    {
+      "source": "R",
+      "translation": "R"
+    },
+    {
+      "source": "G",
+      "translation": "G"
+    },
+    {
+      "source": "B",
+      "translation": "B"
+    },
+    {
+      "source": "A",
+      "translation": "A"
+    },
+    {
+      "source": "Luminance",
+      "translation": "亮度"
+    },
+    {
+      "source": "反转遮罩",
+      "translation": "反转遮罩",
+      "english": "Invert Mask"
+    },
+    {
+      "source": "混合强度",
+      "translation": "混合强度",
+      "english": "Blend Strength"
+    },
+    {
+      "source": "混合模式",
+      "translation": "混合模式",
+      "english": "Blend Mode"
+    },
+    {
+      "source": "透明度混合",
+      "translation": "透明度混合",
+      "english": "Alpha Blend Mode"
+    },
+    {
+      "source": "Preserve",
+      "translation": "保持"
+    },
+    {
+      "source": "Over",
+      "translation": "覆盖"
+    },
+    {
+      "source": "Multiply",
+      "translation": "正片叠底"
+    },
+    {
+      "source": "主色 2 / Layer 2",
+      "translation": "主色 2",
+      "english": "Layer 2"
+    },
+    {
+      "source": "主色 2 贴图",
+      "translation": "主色 2 贴图",
+      "english": "Layer 2 Map"
+    },
+    {
+      "source": "主色 2",
+      "translation": "主色 2",
+      "english": "Layer 2 Color"
+    },
+    {
+      "source": "主色 3 / Layer 3",
+      "translation": "主色 3",
+      "english": "Layer 3"
+    },
+    {
+      "source": "主色 3 贴图",
+      "translation": "主色 3 贴图",
+      "english": "Layer 3 Map"
+    },
+    {
+      "source": "主色 3",
+      "translation": "主色 3",
+      "english": "Layer 3 Color"
+    },
+    {
+      "source": "主色 4 / Layer 4",
+      "translation": "主色 4",
+      "english": "Layer 4"
+    },
+    {
+      "source": "主色 4 贴图",
+      "translation": "主色 4 贴图",
+      "english": "Layer 4 Map"
+    },
+    {
+      "source": "主色 4",
+      "translation": "主色 4",
+      "english": "Layer 4 Color"
+    },
+    {
+      "source": "主色 5 / Layer 5",
+      "translation": "主色 5",
+      "english": "Layer 5"
+    },
+    {
+      "source": "主色 5 贴图",
+      "translation": "主色 5 贴图",
+      "english": "Layer 5 Map"
+    },
+    {
+      "source": "主色 5",
+      "translation": "主色 5",
+      "english": "Layer 5 Color"
+    },
+    {
+      "source": "照明 / Lighting",
+      "translation": "照明设置",
+      "english": "Lighting"
+    },
+    {
+      "source": "启用照明",
+      "translation": "启用照明",
+      "english": "Enable Lighting"
+    },
+    {
+      "source": "最暗亮度",
+      "translation": "最暗亮度",
+      "english": "Minimum Brightness"
+    },
+    {
+      "source": "最大亮度",
+      "translation": "最大亮度",
+      "english": "Maximum Brightness"
+    },
+    {
+      "source": "环境光",
+      "translation": "环境照明",
+      "english": "Environment Lighting"
+    },
+    {
+      "source": "附加光",
+      "translation": "附加光",
+      "english": "Additional Lights"
+    },
+    {
+      "source": "阴影响应 / Shadow Response",
+      "translation": "阴影响应",
+      "english": "Shadow Response"
+    },
+    {
+      "source": "阴影响应 LUT (RGBA)",
+      "translation": "阴影响应 LUT (RGBA)",
+      "english": "Shadow Response LUT (RGBA)"
+    },
+    {
+      "source": "阴影强度",
+      "translation": "阴影强度",
+      "english": "Shadow Strength"
+    },
+    {
+      "source": "接收实时阴影 / Cast",
+      "translation": "接收实时阴影",
+      "english": "Receive Realtime Shadows"
+    },
+    {
+      "source": "阴影混合模式",
+      "translation": "阴影混合模式",
+      "english": "Shadow Blend Mode"
+    },
+    {
+      "source": "光影贴图 UV",
+      "translation": "光影贴图 UV",
+      "english": "Lighting Map UV"
+    },
+    {
+      "source": "阴影强度遮罩 R",
+      "translation": "阴影强度遮罩 R",
+      "english": "Shadow Strength Mask R"
+    },
+    {
+      "source": "分界偏移遮罩 R (0.5 中性)",
+      "translation": "分界偏移遮罩 R（0.5 中性）",
+      "english": "Shadow Border Offset Mask R (0.5 Neutral)"
+    },
+    {
+      "source": "分界遮罩强度",
+      "translation": "分界遮罩强度",
+      "english": "Shadow Border Mask Strength"
+    },
+    {
+      "source": "AO R",
+      "translation": "AO (R)"
+    },
+    {
+      "source": "AO 影响明暗分区",
+      "translation": "AO 影响明暗分区",
+      "english": "AO Shadow Border Influence"
+    },
+    {
+      "source": "AO 额外压暗",
+      "translation": "AO 额外压暗",
+      "english": "Additional AO Darkening"
+    },
+    {
+      "source": "MatCap",
+      "translation": "MatCap"
+    },
+    {
+      "source": "颜色",
+      "translation": "颜色",
+      "english": "Color"
+    },
+    {
+      "source": "强度",
+      "translation": "强度",
+      "english": "Strength"
+    },
+    {
+      "source": "遮罩",
+      "translation": "遮罩",
+      "english": "Mask"
+    },
+    {
+      "source": "UV",
+      "translation": "UV"
+    },
+    {
+      "source": "主色混合",
+      "translation": "主色混合",
+      "english": "Base Color Blend"
+    },
+    {
+      "source": "UV1 混合",
+      "translation": "UV1 混合",
+      "english": "UV1 Blend"
+    },
+    {
+      "source": "抵消滚转",
+      "translation": "抵消滚转",
+      "english": "Roll Cancellation"
+    },
+    {
+      "source": "透视修正",
+      "translation": "透视修正",
+      "english": "Perspective Correction"
+    },
+    {
+      "source": "VR 视差",
+      "translation": "VR 视差",
+      "english": "VR Parallax"
+    },
+    {
+      "source": "模糊",
+      "translation": "模糊",
+      "english": "Blur"
+    },
+    {
+      "source": "光照强度",
+      "translation": "光照强度",
+      "english": "Lighting Strength"
+    },
+    {
+      "source": "阴影遮蔽",
+      "translation": "阴影遮蔽",
+      "english": "Shadow Occlusion"
+    },
+    {
+      "source": "屏蔽背面",
+      "translation": "屏蔽背面",
+      "english": "Hide on Backfaces"
+    },
+    {
+      "source": "跟随透明度",
+      "translation": "跟随透明度",
+      "english": "Follow Opacity"
+    },
+    {
+      "source": "边缘光 / Rim",
+      "translation": "边缘光",
+      "english": "Rim"
+    },
+    {
+      "source": "分界",
+      "translation": "分界",
+      "english": "Border"
+    },
+    {
+      "source": "柔化",
+      "translation": "柔化",
+      "english": "Softness"
+    },
+    {
+      "source": "菲涅尔",
+      "translation": "菲涅尔",
+      "english": "Fresnel"
+    },
+    {
+      "source": "方向性",
+      "translation": "方向性",
+      "english": "Directionality"
+    },
+    {
+      "source": "受光范围",
+      "translation": "受光范围",
+      "english": "Lit Side Range"
+    },
+    {
+      "source": "背光范围",
+      "translation": "背光范围",
+      "english": "Backlight Range"
+    },
+    {
+      "source": "背光颜色",
+      "translation": "背光颜色",
+      "english": "Backlight Color"
+    },
+    {
+      "source": "描边 / Outline",
+      "translation": "描边",
+      "english": "Outline"
+    },
+    {
+      "source": "描边颜色",
+      "translation": "描边颜色",
+      "english": "Outline Color"
+    },
+    {
+      "source": "描边颜色贴图",
+      "translation": "描边颜色贴图",
+      "english": "Outline Color Map"
+    },
+    {
+      "source": "描边宽度 / 米",
+      "translation": "描边宽度（米）",
+      "english": "Outline Width (m)"
+    },
+    {
+      "source": "宽度遮罩 R",
+      "translation": "宽度遮罩 R",
+      "english": "Width Mask R"
+    },
+    {
+      "source": "方向 / 厚度修正",
+      "translation": "方向 / 宽度修正",
+      "english": "Direction / Width Correction"
+    },
+    {
+      "source": "MeshNormal",
+      "translation": "模型法线"
+    },
+    {
+      "source": "RGB",
+      "translation": "RGB"
+    },
+    {
+      "source": "RGBA",
+      "translation": "RGBA"
+    },
+    {
+      "source": "GD",
+      "translation": "Ho 几何数据"
+    },
+    {
+      "source": "顶点色厚度通道",
+      "translation": "顶点色宽度通道",
+      "english": "Vertex Width Channel"
+    },
+    {
+      "source": "None",
+      "translation": "无"
+    },
+    {
+      "source": "删除零厚度顶点",
+      "translation": "裁除零宽度顶点",
+      "english": "Discard Zero Width Vertices"
+    },
+    {
+      "source": "固定屏幕宽度",
+      "translation": "固定屏幕宽度",
+      "english": "Fixed Screen Width"
+    },
+    {
+      "source": "描边 Z 偏移 / 米 (正值远离镜头)",
+      "translation": "描边 Z 偏移（米，正值远离镜头）",
+      "english": "Outline Z Offset (m; Positive Away from Camera)"
+    },
+    {
+      "source": "Z 偏移遮罩 R",
+      "translation": "Z 偏移遮罩 R",
+      "english": "Z Offset Mask R"
+    },
+    {
+      "source": "描边贴图 UV",
+      "translation": "描边贴图 UV",
+      "english": "Outline Map UV"
+    },
+    {
+      "source": "应用本体阴影响应 / AO / Cast",
+      "translation": "应用本体阴影 / AO",
+      "english": "Apply Surface Shadow Response / AO / Cast Shadows"
+    },
+    {
+      "source": "描边剔除",
+      "translation": "描边 Cull",
+      "english": "Outline Cull"
+    },
+    {
+      "source": "描边写深度",
+      "translation": "描边 ZWrite",
+      "english": "Outline ZWrite"
+    },
+    {
+      "source": "描边深度测试",
+      "translation": "描边 ZTest",
+      "english": "Outline ZTest"
+    },
+    {
+      "source": "Ho Integration",
+      "translation": "Ho 集成"
+    },
+    {
+      "source": "语义权重（0~1）",
+      "translation": "语义权重",
+      "english": "Semantic Weight (0–1)"
+    },
+    {
+      "source": "使用语义遮罩",
+      "translation": "使用语义遮罩",
+      "english": "Use Semantic Mask"
+    },
+    {
+      "source": "语义遮罩（R 通道，UV0）",
+      "translation": "语义遮罩 (R, UV0)",
+      "english": "Semantic Mask (R, UV0)"
+    },
+    {
+      "source": "Stencil",
+      "translation": "Stencil"
+    },
+    {
+      "source": "Stencil Ref",
+      "translation": "Stencil Ref"
+    },
+    {
+      "source": "Stencil Read Mask",
+      "translation": "Stencil ReadMask"
+    },
+    {
+      "source": "Stencil Write Mask",
+      "translation": "Stencil WriteMask"
+    },
+    {
+      "source": "Stencil Comp",
+      "translation": "Stencil Comp"
+    },
+    {
+      "source": "Stencil Pass",
+      "translation": "Stencil Pass"
+    },
+    {
+      "source": "Stencil Fail",
+      "translation": "Stencil Fail"
+    },
+    {
+      "source": "Stencil Z Fail",
+      "translation": "Stencil ZFail"
+    },
+    {
+      "source": "Outline Stencil Ref",
+      "translation": "描边 Stencil Ref"
+    },
+    {
+      "source": "Outline Stencil Read Mask",
+      "translation": "描边 Stencil ReadMask"
+    },
+    {
+      "source": "Outline Stencil Write Mask",
+      "translation": "描边 Stencil WriteMask"
+    },
+    {
+      "source": "Outline Stencil Comp",
+      "translation": "描边 Stencil Comp"
+    },
+    {
+      "source": "Outline Stencil Pass",
+      "translation": "描边 Stencil Pass"
+    },
+    {
+      "source": "Outline Stencil Fail",
+      "translation": "描边 Stencil Fail"
+    },
+    {
+      "source": "Outline Stencil Z Fail",
+      "translation": "描边 Stencil ZFail"
+    },
+    {
+      "source": "Inner",
+      "translation": "内层"
+    },
+    {
+      "source": "Outer",
+      "translation": "外层"
+    },
+    {
+      "source": "Reset",
+      "translation": "重置"
+    },
+    {
+      "source": "Rendering",
+      "translation": "高级渲染"
+    },
+    {
+      "source": "透明模式裁切投影",
+      "translation": "透明模式裁切投影",
+      "english": "Clip Shadows in Transparent Mode"
+    },
+    {
+      "source": "Shadow Cull",
+      "translation": "阴影 Cull"
+    },
+    {
+      "source": "Src Blend",
+      "translation": "SrcBlend"
+    },
+    {
+      "source": "Dst Blend",
+      "translation": "DstBlend"
+    },
+    {
+      "source": "Blend Op",
+      "translation": "BlendOp"
+    },
+    {
+      "source": "ZWrite",
+      "translation": "ZWrite"
+    },
+    {
+      "source": "ZTest",
+      "translation": "ZTest"
+    },
+    {
+      "source": "Offset Factor",
+      "translation": "Offset Factor"
+    },
+    {
+      "source": "Offset Units",
+      "translation": "Offset Units"
+    },
+    {
+      "source": "Color Mask",
+      "translation": "ColorMask"
+    },
+    {
+      "source": "Alpha To Mask",
+      "translation": "AlphaToMask"
+    },
+    {
+      "source": "Normal",
+      "translation": "正常"
+    },
+    {
+      "source": "Add",
+      "translation": "相加"
+    },
+    {
+      "source": "Screen",
+      "translation": "滤色"
+    },
+    {
+      "source": "Darken",
+      "translation": "变暗"
+    },
+    {
+      "source": "ColorBurn",
+      "translation": "颜色加深"
+    },
+    {
+      "source": "LinearBurn",
+      "translation": "线性加深"
+    },
+    {
+      "source": "Lighten",
+      "translation": "变亮"
+    },
+    {
+      "source": "ColorDodge",
+      "translation": "颜色减淡"
+    },
+    {
+      "source": "Overlay",
+      "translation": "叠加"
+    },
+    {
+      "source": "SoftLight",
+      "translation": "柔光"
+    },
+    {
+      "source": "HardLight",
+      "translation": "强光"
+    },
+    {
+      "source": "VividLight",
+      "translation": "亮光"
+    },
+    {
+      "source": "LinearLight",
+      "translation": "线性光"
+    },
+    {
+      "source": "PinLight",
+      "translation": "点光"
+    },
+    {
+      "source": "HardMix",
+      "translation": "实色混合"
+    },
+    {
+      "source": "Difference",
+      "translation": "差值"
+    },
+    {
+      "source": "Exclusion",
+      "translation": "排除"
+    },
+    {
+      "source": "Subtract",
+      "translation": "减去"
+    },
+    {
+      "source": "Divide",
+      "translation": "划分"
+    },
+    {
+      "source": "Hue",
+      "translation": "色相"
+    },
+    {
+      "source": "Saturation",
+      "translation": "饱和度"
+    },
+    {
+      "source": "Color",
+      "translation": "颜色"
+    },
+    {
+      "source": "Luminosity",
+      "translation": "明度"
+    },
+    {
+      "source": "Window",
+      "translation": "窗口"
+    },
+    {
+      "source": "Triplanar",
+      "translation": "三平面"
+    },
+    {
+      "source": "Planar",
+      "translation": "平面"
+    },
+    {
+      "source": "Decal",
+      "translation": "贴花"
+    }
+  ]
+}

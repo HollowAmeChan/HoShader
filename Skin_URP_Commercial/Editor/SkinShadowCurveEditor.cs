@@ -11,7 +11,7 @@ namespace HoShader.SkinURP.Editor
         {
             serializedObject.Update();
             bool curveMode = serializedObject.FindProperty("useCurve").boolValue;
-            EditorGUILayout.PropertyField(serializedObject.FindProperty(curveMode ? "curve" : "gradient"), new GUIContent("Shadow Curve"));
+            EditorGUILayout.PropertyField(serializedObject.FindProperty(curveMode ? "curve" : "gradient"), new GUIContent(EditorPrefs.GetBool("HoShader.GUI.Language.English", false) ? "Shadow Curve" : "阴影曲线"));
             if (serializedObject.ApplyModifiedProperties()) SkinLutAssets.BakeCurve((SkinShadowCurve)target);
         }
 

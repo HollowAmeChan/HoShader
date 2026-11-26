@@ -95,9 +95,9 @@ namespace LWGUI
                     var row = new Rect(position.x, position.y + visible++ * (EditorGUIUtility.singleLineHeight
                         + EditorGUIUtility.standardVerticalSpacing), position.width, EditorGUIUtility.singleLineHeight);
                     string tooltip = label.text + (string.IsNullOrEmpty(label.tooltip) ? "" : "\n" + label.tooltip);
-                    if (channel.slider) tooltip += "\nSlider " + channel.min.ToString(CultureInfo.InvariantCulture)
-                        + " to " + channel.max.ToString(CultureInfo.InvariantCulture) + "; numeric input may exceed this range.";
-                    EditorGUI.PrefixLabel(row, new GUIContent(channel.name, tooltip));
+                    if (channel.slider) tooltip += "\n" + Localization.Translate("Slider") + " " + channel.min.ToString(CultureInfo.InvariantCulture)
+                        + " " + Localization.Translate("to") + " " + channel.max.ToString(CultureInfo.InvariantCulture) + "; " + Localization.Translate("numeric input may exceed this range.");
+                    EditorGUI.PrefixLabel(row, new GUIContent(Localization.Translate(channel.name), tooltip));
                     var input = MaterialEditor.GetRectAfterLabelWidth(row);
                     float value = ReadChannel(prop, component, out bool mixed);
                     EditorGUI.showMixedValue = mixed;

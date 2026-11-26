@@ -15,6 +15,7 @@ namespace LWGUI
 	[LwguiDrawerParameterFloat("height", 24f, "22")]
 	public class SubTitleDecorator : TitleDecorator
 	{
+        protected override string DisplayHeader => Localization.Translate(base.DisplayHeader);
 		public SubTitleDecorator(string group, string header) : base(group, header, DefaultHeight) { }
 
 		public SubTitleDecorator(string group, string header, float height) : base(group, header, height) { }

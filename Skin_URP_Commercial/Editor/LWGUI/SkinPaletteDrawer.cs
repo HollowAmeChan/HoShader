@@ -43,17 +43,17 @@ namespace HoShader.SkinURP.Editor
                 if (prop.textureValue != null && !prop.hasMixedValue)
                     EditorGUI.DrawPreviewTexture(preview, prop.textureValue, null, ScaleMode.ScaleToFit);
                 else
-                    GUI.Label(preview, prop.hasMixedValue ? "Mixed palettes" : "No palette", EditorStyles.centeredGreyMiniLabel);
-                GUI.Label(preview, PreviewLabel);
+                    GUI.Label(preview, LWGUI.Localization.Translate(prop.hasMixedValue ? "Mixed palettes" : "No palette"), EditorStyles.centeredGreyMiniLabel);
+                GUI.Label(preview, LWGUI.Localization.Content(PreviewLabel));
 
                 Rect buttons = new Rect(position.x, preview.yMax + Spacing, position.width, EditorGUIUtility.singleLineHeight);
                 Rect presetButton = new Rect(buttons.x, buttons.y, Mathf.Max(0f, buttons.width - 58f), buttons.height);
                 bool changed = GUI.changed;
-                if (GUI.Button(presetButton, PresetsLabel, EditorStyles.miniButtonLeft))
+                if (GUI.Button(presetButton, LWGUI.Localization.Content(PresetsLabel), EditorStyles.miniButtonLeft))
                     LWGUI.RampSelectorWindow.ShowWindow(prop, LoadPalettes(), (property, texture, index) => ApplySelection(property, editor, texture, true));
                 GUI.changed = changed;
                 Rect noneButton = new Rect(presetButton.xMax, buttons.y, 58f, buttons.height);
-                if (GUI.Button(noneButton, NoneLabel, EditorStyles.miniButtonRight)) ApplySelection(prop, editor, null, false);
+                if (GUI.Button(noneButton, LWGUI.Localization.Content(NoneLabel), EditorStyles.miniButtonRight)) ApplySelection(prop, editor, null, false);
             }
             finally
             {

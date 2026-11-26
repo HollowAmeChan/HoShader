@@ -1,0 +1,516 @@
+{
+  "entries": [
+    {
+      "source": "Surface",
+      "translation": "主色与表面"
+    },
+    {
+      "source": "Base Map",
+      "translation": "主贴图"
+    },
+    {
+      "source": "Base Color",
+      "translation": "主色"
+    },
+    {
+      "source": "Surface Mode",
+      "translation": "表面模式"
+    },
+    {
+      "source": "Opaque",
+      "translation": "不透明"
+    },
+    {
+      "source": "Transparent",
+      "translation": "透明"
+    },
+    {
+      "source": "Transparent Blend",
+      "translation": "透明混合"
+    },
+    {
+      "source": "Alpha",
+      "translation": "Alpha"
+    },
+    {
+      "source": "Premultiply",
+      "translation": "预乘"
+    },
+    {
+      "source": "Alpha Clipping",
+      "translation": "Alpha 裁剪"
+    },
+    {
+      "source": "Alpha Cutoff",
+      "translation": "Alpha 裁剪阈值"
+    },
+    {
+      "source": "Transparent Depth and Shadow Cutoff (-1 Inherits)",
+      "translation": "透明深度 / 阴影阈值（-1 继承）"
+    },
+    {
+      "source": "Cull Mode",
+      "translation": "Cull"
+    },
+    {
+      "source": "PBR",
+      "translation": "PBR"
+    },
+    {
+      "source": "Normal Map",
+      "translation": "法线贴图"
+    },
+    {
+      "source": "Normal Strength",
+      "translation": "法线强度"
+    },
+    {
+      "source": "Flip Backface Normals",
+      "translation": "翻转背面法线"
+    },
+    {
+      "source": "PBR Input",
+      "translation": "PBR 输入"
+    },
+    {
+      "source": "Separate",
+      "translation": "独立贴图"
+    },
+    {
+      "source": "Packed",
+      "translation": "打包贴图"
+    },
+    {
+      "source": "PBR Map (Metallic, F0 Weight, AO, Smoothness)",
+      "translation": "PBR 打包图（金属度 / F0 / AO / 光滑度）"
+    },
+    {
+      "source": "Metallic Map (R)",
+      "translation": "金属度贴图 (R)"
+    },
+    {
+      "source": "Metallic",
+      "translation": "金属度"
+    },
+    {
+      "source": "Dielectric F0 Weight (R)",
+      "translation": "非金属 F0 权重 (R)"
+    },
+    {
+      "source": "Dielectric F0 (Linear)",
+      "translation": "非金属 F0（线性）"
+    },
+    {
+      "source": "Smoothness Map (R)",
+      "translation": "光滑度贴图 (R)"
+    },
+    {
+      "source": "Smoothness",
+      "translation": "光滑度"
+    },
+    {
+      "source": "AO",
+      "translation": "AO"
+    },
+    {
+      "source": "Occlusion Map (RGB)",
+      "translation": "AO 贴图 (RGB)"
+    },
+    {
+      "source": "Occlusion Strength",
+      "translation": "AO 强度"
+    },
+    {
+      "source": "Use Realtime AO",
+      "translation": "启用实时 AO"
+    },
+    {
+      "source": "Realtime AO Strength",
+      "translation": "实时 AO 强度"
+    },
+    {
+      "source": "Darken Accumulated Diffuse with Realtime AO",
+      "translation": "实时 AO 压暗累计漫反射"
+    },
+    {
+      "source": "Realtime AO Contrast",
+      "translation": "实时 AO 对比度"
+    },
+    {
+      "source": "Realtime AO Level",
+      "translation": "实时 AO 偏移"
+    },
+    {
+      "source": "Realtime AO Tint",
+      "translation": "实时 AO 染色"
+    },
+    {
+      "source": "Lighting",
+      "translation": "照明设置"
+    },
+    {
+      "source": "Diffuse Light Limit (0 = Off)",
+      "translation": "漫反射亮度上限（0 关闭）"
+    },
+    {
+      "source": "Additional Light Intensity",
+      "translation": "附加光强度"
+    },
+    {
+      "source": "Environment Lighting",
+      "translation": "环境照明"
+    },
+    {
+      "source": "Environment Reflections",
+      "translation": "环境反射"
+    },
+    {
+      "source": "Reflection Probes and Sky",
+      "translation": "反射探针与天空"
+    },
+    {
+      "source": "Reflection Strength",
+      "translation": "反射强度"
+    },
+    {
+      "source": "Indirect Diffuse Strength",
+      "translation": "环境漫反射强度"
+    },
+    {
+      "source": "Use Planar Reflection",
+      "translation": "启用平面反射"
+    },
+    {
+      "source": "Planar Reflection Strength",
+      "translation": "平面反射强度"
+    },
+    {
+      "source": "Planar Reflection Min Smoothness",
+      "translation": "平面反射最低光滑度"
+    },
+    {
+      "source": "Planar Reflection Tint",
+      "translation": "平面反射染色"
+    },
+    {
+      "source": "Planar Reflection Edge Fade",
+      "translation": "平面反射边缘衰减"
+    },
+    {
+      "source": "Planar Reflection Fade Start",
+      "translation": "平面反射衰减起点"
+    },
+    {
+      "source": "Planar Reflection Fade End",
+      "translation": "平面反射衰减终点"
+    },
+    {
+      "source": "Flip Planar Reflection Y",
+      "translation": "翻转平面反射 Y"
+    },
+    {
+      "source": "Shadow Response",
+      "translation": "阴影响应"
+    },
+    {
+      "source": "Shadow Ramp",
+      "translation": "阴影渐变"
+    },
+    {
+      "source": "Response Enabled",
+      "translation": "启用响应"
+    },
+    {
+      "source": "Enables imported or edited response weights without changing native lighting settings",
+      "translation": "启用导入或编辑后的响应权重，保留材质原有的光照设置。"
+    },
+    {
+      "source": "Receive Shadows",
+      "translation": "接收阴影"
+    },
+    {
+      "source": "Cast Shadows",
+      "translation": "投射阴影"
+    },
+    {
+      "source": "Main Light Shadow Strength",
+      "translation": "主光阴影强度"
+    },
+    {
+      "source": "Additional Light Shadow Strength",
+      "translation": "附加光阴影强度"
+    },
+    {
+      "source": "Specular",
+      "translation": "高光"
+    },
+    {
+      "source": "Specular Highlights",
+      "translation": "直接光高光"
+    },
+    {
+      "source": "Backlight",
+      "translation": "背光"
+    },
+    {
+      "source": "Backlight Color",
+      "translation": "背光颜色"
+    },
+    {
+      "source": "Backlight Color Map",
+      "translation": "背光颜色贴图"
+    },
+    {
+      "source": "Backlight Base Color Weight",
+      "translation": "背光主色影响"
+    },
+    {
+      "source": "Backlight Normal Map Weight",
+      "translation": "背光法线影响"
+    },
+    {
+      "source": "Backlight Border",
+      "translation": "背光范围"
+    },
+    {
+      "source": "Backlight Blur",
+      "translation": "背光柔化"
+    },
+    {
+      "source": "Backlight Directivity",
+      "translation": "背光方向性"
+    },
+    {
+      "source": "Backlight View Strength",
+      "translation": "背光视角强度"
+    },
+    {
+      "source": "Backlight Receives Shadows",
+      "translation": "背光接收阴影"
+    },
+    {
+      "source": "Hide Backlight on Backfaces",
+      "translation": "背面隐藏背光"
+    },
+    {
+      "source": "Rim",
+      "translation": "边缘光"
+    },
+    {
+      "source": "Rim Color",
+      "translation": "边缘光颜色"
+    },
+    {
+      "source": "Rim Color and Mask",
+      "translation": "边缘光颜色 / 遮罩"
+    },
+    {
+      "source": "Rim Strength",
+      "translation": "边缘光强度"
+    },
+    {
+      "source": "Rim Width",
+      "translation": "边缘光范围"
+    },
+    {
+      "source": "Rim Softness",
+      "translation": "边缘光柔化"
+    },
+    {
+      "source": "Rim Base Color Weight",
+      "translation": "边缘光主色影响"
+    },
+    {
+      "source": "Rim Normal Map Weight",
+      "translation": "边缘光法线影响"
+    },
+    {
+      "source": "Rim Main Light Direction Weight",
+      "translation": "边缘光主光方向影响"
+    },
+    {
+      "source": "Rim Main Light Color Weight",
+      "translation": "边缘光主光颜色影响"
+    },
+    {
+      "source": "Rim Main Light Shadow Weight",
+      "translation": "边缘光主光阴影影响"
+    },
+    {
+      "source": "Hide Rim on Backfaces",
+      "translation": "背面隐藏边缘光"
+    },
+    {
+      "source": "Emission",
+      "translation": "发光"
+    },
+    {
+      "source": "Emission Map",
+      "translation": "发光贴图"
+    },
+    {
+      "source": "Emission Color",
+      "translation": "发光颜色"
+    },
+    {
+      "source": "Outline",
+      "translation": "描边"
+    },
+    {
+      "source": "Outline Width (Pixels)",
+      "translation": "描边宽度（像素）"
+    },
+    {
+      "source": "Outline Color",
+      "translation": "描边颜色"
+    },
+    {
+      "source": "Outline Width Mask (R)",
+      "translation": "描边宽度遮罩 (R)"
+    },
+    {
+      "source": "Use Smooth Normals (UV2)",
+      "translation": "使用平滑法线 (UV2)"
+    },
+    {
+      "source": "Ho Integration",
+      "translation": "Ho 集成"
+    },
+    {
+      "source": "Receive Ho ShadowCast",
+      "translation": "接收 Ho ShadowCast"
+    },
+    {
+      "source": "Include in Ho Geometry Buffer",
+      "translation": "写入 Ho 几何缓冲"
+    },
+    {
+      "source": "Advanced Rendering",
+      "translation": "高级渲染"
+    },
+    {
+      "source": "Alpha to Coverage",
+      "translation": "AlphaToCoverage"
+    },
+    {
+      "source": "ZWrite",
+      "translation": "ZWrite"
+    },
+    {
+      "source": "Queue Control",
+      "translation": "Render Queue 控制"
+    },
+    {
+      "source": "Automatic",
+      "translation": "自动"
+    },
+    {
+      "source": "Manual",
+      "translation": "手动"
+    },
+    {
+      "source": "Queue Offset",
+      "translation": "Render Queue 偏移"
+    },
+    {
+      "source": "Appearance",
+      "translation": "外观"
+    },
+    {
+      "source": "Tint Color",
+      "translation": "染色"
+    },
+    {
+      "source": "Exposure",
+      "translation": "曝光"
+    },
+    {
+      "source": "Rotation",
+      "translation": "旋转"
+    },
+    {
+      "source": "Cubemap (HDR)",
+      "translation": "立方体贴图 (HDR)"
+    },
+    {
+      "source": "Sky Top",
+      "translation": "天空顶部"
+    },
+    {
+      "source": "Sky Bottom",
+      "translation": "天空底部"
+    },
+    {
+      "source": "Front (HDR)",
+      "translation": "前方 (HDR)"
+    },
+    {
+      "source": "Back (HDR)",
+      "translation": "后方 (HDR)"
+    },
+    {
+      "source": "Left (HDR)",
+      "translation": "左侧 (HDR)"
+    },
+    {
+      "source": "Right (HDR)",
+      "translation": "右侧 (HDR)"
+    },
+    {
+      "source": "Up (HDR)",
+      "translation": "上方 (HDR)"
+    },
+    {
+      "source": "Down (HDR)",
+      "translation": "下方 (HDR)"
+    },
+    {
+      "source": "Zenith",
+      "translation": "天顶"
+    },
+    {
+      "source": "Horizon",
+      "translation": "地平线"
+    },
+    {
+      "source": "Sun or Moon Color",
+      "translation": "日月颜色"
+    },
+    {
+      "source": "Sun or Moon Direction",
+      "translation": "日月方向"
+    },
+    {
+      "source": "Disc Radius",
+      "translation": "日月半径"
+    },
+    {
+      "source": "Stars",
+      "translation": "星空"
+    },
+    {
+      "source": "HDR Sky",
+      "translation": "HDR 天空"
+    },
+    {
+      "source": "Use HDR Sky",
+      "translation": "启用 HDR 天空"
+    },
+    {
+      "source": "HDR Exposure",
+      "translation": "HDR 曝光"
+    },
+    {
+      "source": "HDR Rotation",
+      "translation": "HDR 旋转"
+    },
+    {
+      "source": "Linear RGBA metallic dielectric F0 weight baked AO smoothness",
+      "translation": "线性数据：RGBA 分别为金属度、非金属 F0 权重、烘焙 AO、光滑度。"
+    },
+    {
+      "source": "Editable imported response weights ordinary color ramps restore native PBR shading",
+      "translation": "可编辑导入的阴影响应权重；普通颜色渐变使用材质原有的 PBR 着色。"
+    }
+  ]
+}

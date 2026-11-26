@@ -43,6 +43,8 @@ def check_package(root, directory, package_id, baseline):
         errors.append(f"{directory}: LWGUI supported range drift")
     if ui.get("defaultFoldoutState") != baseline["ui"]["defaultFoldoutState"]:
         errors.append(f"{directory}: default foldout state drift")
+    if ui.get("localization") != baseline["ui"].get("localization"):
+        errors.append(f"{directory}: Inspector language contract drift")
     order = ui.get("sectionOrder", [])
     if not order:
         errors.append(f"{directory}: missing UI section order")
@@ -57,6 +59,8 @@ def check_package(root, directory, package_id, baseline):
     for variant_name in ("eye",):
         variant_ui = declaration.get(variant_name, {}).get("ui", {})
         if variant_ui:
+            if variant_ui.get("localization") != baseline["ui"].get("localization"):
+                errors.append(f"{directory} {variant_name}: Inspector language contract drift")
             if variant_ui.get("testedVersion") != baseline["ui"]["testedVersion"]:
                 errors.append(f"{directory} {variant_name}: LWGUI tested version drift")
             variant_order = variant_ui["sectionOrder"]

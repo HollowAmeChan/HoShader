@@ -92,7 +92,7 @@ namespace LWGUI
 		public override void GetCustomContextMenus(GenericMenu menu, Rect rect, MaterialProperty prop, LWGUIMetaDatas metaDatas)
 		{
 			menu.AddSeparator("");
-			menu.AddItem(new GUIContent("Create Ramp Atlas"), false, () =>
+			menu.AddItem(Localization.Content("Create Ramp Atlas"), false, () =>
 			{
 				_rampAtlasSO = LwguiRampAtlas.CreateRampAtlasSO(prop, metaDatas, rampAtlasType);
 				if (_rampAtlasSO)
@@ -104,7 +104,7 @@ namespace LWGUI
 
 			if (_rampAtlasSO)
 			{
-				menu.AddItem(new GUIContent("Clone Ramp Atlas"), false, () =>
+				menu.AddItem(Localization.Content("Clone Ramp Atlas"), false, () =>
 				{
 					var newRampAtlasSO = LwguiRampAtlas.CloneRampAtlasSO(_rampAtlasSO, rampAtlasType);
 					if (newRampAtlasSO)

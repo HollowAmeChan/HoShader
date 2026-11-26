@@ -42,6 +42,7 @@ namespace LWGUI
 				for (int index = 0; index < valuesArray.Length; ++index)
 					values[index] = (int)valuesArray.GetValue(index);
 				Init(group, names, null, values);
+                preserveOptionIdentifiers = enumType.Namespace == "UnityEngine.Rendering";
 			}
 			catch (Exception ex)
 			{

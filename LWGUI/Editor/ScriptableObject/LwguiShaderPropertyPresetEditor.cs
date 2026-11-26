@@ -18,7 +18,7 @@ namespace LWGUI
 		{
 			serializedObject.Update();
 
-			EditorGUILayout.PropertyField(_presetsProp, GUILayout.ExpandHeight(true));
+			EditorGUILayout.PropertyField(_presetsProp, Localization.Content("Presets"), GUILayout.ExpandHeight(true));
 
 			serializedObject.ApplyModifiedProperties();
 		}

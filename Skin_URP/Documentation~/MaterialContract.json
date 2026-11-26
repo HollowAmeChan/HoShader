@@ -41,7 +41,7 @@
     "implementation": "upstream-LWGUI-optional",
     "framework": "LWGUI 1.x HoShader fork",
     "optionalPackage": "com.jasonma.lwgui",
-    "testedVersion": "1.41.2",
+    "testedVersion": "1.41.3",
     "layout": "upstream-default",
     "fallback": "native flat properties; material validation remains active",
     "defaultFoldoutState": "closed",
@@ -84,6 +84,18 @@
         ],
         "rangeSource": "SkinTensionResponse uses nonnegative strain thresholds and an ordered effective end; numeric input has no maximum."
       }
+    },
+    "localization": {
+      "defaultLanguage": "zh-CN",
+      "supportedLanguages": [
+        "zh-CN",
+        "en"
+      ],
+      "preference": "HoShader.GUI.Language.English",
+      "catalog": "Editor/Localization/HoShader.zh-CN.json",
+      "switchWritesMaterials": false,
+      "headerIdentity": "repository-shader name, untranslated",
+      "renderStateTerms": "preserve standard English rendering terminology"
     }
   },
   "semantics": {
@@ -564,10 +576,22 @@
       "implementation": "upstream-LWGUI-optional",
       "framework": "LWGUI 1.x HoShader fork",
       "optionalPackage": "com.jasonma.lwgui",
-      "testedVersion": "1.41.2",
+      "testedVersion": "1.41.3",
       "layout": "upstream-default",
       "fallback": "native flat properties; material validation remains active",
-      "defaultFoldoutState": "closed"
+      "defaultFoldoutState": "closed",
+      "localization": {
+        "defaultLanguage": "zh-CN",
+        "supportedLanguages": [
+          "zh-CN",
+          "en"
+        ],
+        "preference": "HoShader.GUI.Language.English",
+        "catalog": "Editor/Localization/HoShader.zh-CN.json",
+        "switchWritesMaterials": false,
+        "headerIdentity": "repository-shader name, untranslated",
+        "renderStateTerms": "preserve standard English rendering terminology"
+      }
     },
     "semantics": {
       "surfaceMode": {

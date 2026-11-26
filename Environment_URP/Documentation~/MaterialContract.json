@@ -680,12 +680,24 @@
     },
     "implementation": "upstream-LWGUI-optional",
     "optionalPackage": "com.jasonma.lwgui",
-    "testedVersion": "1.41.2",
+    "testedVersion": "1.41.3",
     "source": "Runtime/Shaders/Environment.shader",
     "layout": "upstream-default",
     "fallback": "native flat properties; material validation remains active",
     "skyRenderingFooter": "upstream default rendering fields",
-    "defaultFoldoutState": "closed"
+    "defaultFoldoutState": "closed",
+    "localization": {
+      "defaultLanguage": "zh-CN",
+      "supportedLanguages": [
+        "zh-CN",
+        "en"
+      ],
+      "preference": "HoShader.GUI.Language.English",
+      "catalog": "Editor/Localization/HoShader.zh-CN.json",
+      "switchWritesMaterials": false,
+      "headerIdentity": "repository-shader name, untranslated",
+      "renderStateTerms": "preserve standard English rendering terminology"
+    }
   },
   "properties": [
     {

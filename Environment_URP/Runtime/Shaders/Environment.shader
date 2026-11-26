@@ -6,7 +6,7 @@ Shader "Ho/Environment/URP/Lit"
         [Main(EnvironmentSurface, _, off, off)] _GUI_EnvironmentSurface("Surface", Float) = 0
         [Sub(EnvironmentSurface)] [MainTexture] _BaseMap("Base Map", 2D) = "white" {}
         [Sub(EnvironmentSurface)] [HDR] [MainColor] _BaseColor("Base Color", Color) = (1, 1, 1, 1)
-        [SubEnum(EnvironmentSurface, Opaque, 0, Transparent, 1)] _Surface("Surface", Float) = 0
+        [SubEnum(EnvironmentSurface, Opaque, 0, Transparent, 1)] _Surface("Surface Mode", Float) = 0
         [SubEnum(EnvironmentSurface, Alpha, 0, Premultiply, 1)] _Blend("Transparent Blend", Float) = 0
         [SubToggle(EnvironmentSurface, _)] _AlphaClip("Alpha Clipping", Float) = 0
         [Sub(EnvironmentSurface)] _Cutoff("Alpha Cutoff", Range(0, 1)) = 0.5

@@ -71,13 +71,13 @@ namespace LWGUI
 			var presetFile = PresetHelper.GetPresetAsset(presetFileName);
 			if (!presetFile || presetFile.GetPresetCount() == 0)
 			{
-				Helper.DrawShaderPropertyWithErrorLabel(position, prop, label, editor, $"Invalid Preset File: {presetFileName}. Try reimporting LWGUI.");
+				Helper.DrawShaderPropertyWithErrorLabel(position, prop, label, editor, string.Format(Localization.Translate("Invalid Preset File: {0}. Try reimporting LWGUI."), presetFileName));
 				return;
 			}
 
 			if (index < presetFile.GetPresetCount())
 			{
-				var presetNames = presetFile.GetPresets().Select((inPreset) => new GUIContent(inPreset.presetName)).ToArray();
+				var presetNames = presetFile.GetPresets().Select((inPreset) => Localization.Content(inPreset.presetName)).ToArray();
 				if (EditorGUI.showMixedValue)
 					index = -1;
 				int newIndex = EditorGUI.Popup(position, label, index, presetNames);
@@ -90,7 +90,7 @@ namespace LWGUI
 			}
 			else
 			{
-				Helper.DrawShaderPropertyWithErrorLabel(position, prop, label, editor, $"Out of Index Range");
+				Helper.DrawShaderPropertyWithErrorLabel(position, prop, label, editor, Localization.Translate("Out of Index Range"));
 				Debug.LogError($"LWGUI: { prop.name } out of Preset index range!");
 			}
 		}

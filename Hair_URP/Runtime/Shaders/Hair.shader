@@ -5,7 +5,7 @@ Shader "Ho/Hair/URP/Hair"
         // Inspector layout is declared with unmodified LWGUI 1.x drawers.
         [Title(Hair_URP Hair)]
         [Main(GSurface, _, off, off)] _GUI_surface ("Surface", Float) = 1
-        [SubEnum(GSurface, Opaque,0,Cutout,1,Transparent,2)] _SurfaceMode ("Surface", Float) = 0
+        [SubEnum(GSurface, Opaque,0,Cutout,1,Transparent,2)] _SurfaceMode ("Surface Mode", Float) = 0
         [Sub(GSurface)] [MainTexture] _BaseMap ("Base Map", 2D) = "white" {}
         [Sub(GSurface)] [MainColor] _BaseColor ("Base Color", Color) = (1, 1, 1, 1)
         [ShowIf(_SurfaceMode, Greater, 1.5)] [Sub(GSurface)] _Opacity ("Opacity", Range(0, 1)) = 1

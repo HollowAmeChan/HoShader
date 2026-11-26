@@ -159,9 +159,10 @@ namespace LWGUI
 
 		public static string GetPropertyTooltip(PropertyStaticData propertyStaticData, PropertyDynamicData propertyDynamicData)
 		{
-			var str = propertyStaticData.tooltipMessages;
+			var str = Localization.Translate(propertyStaticData.tooltipMessages);
 			var lineEnd = string.IsNullOrEmpty(str) ? string.Empty : "\n\n";
-			str += $"{lineEnd}Property Name: {propertyDynamicData.property.name}\nDefault Value: {propertyDynamicData.defaultValueDescription}";
+			str += lineEnd + Localization.Translate("Property Name") + ": " + propertyDynamicData.property.name + "\n"
+                + Localization.Translate("Default Value") + ": " + Localization.Translate(propertyDynamicData.defaultValueDescription);
 			return str;
 		}
 

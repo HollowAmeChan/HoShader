@@ -322,7 +322,7 @@ namespace LWGUI
             {
                 propStaticDataKWPair.Value.isSearchMatched = isSearchStringEmpty
                     ? true
-                    : IsWholeWordMatch(propStaticDataKWPair.Value.displayName, propStaticDataKWPair.Value.name, searchKeywords);
+                    : IsWholeWordMatch(Localization.SearchText(propStaticDataKWPair.Value.displayName, shader), propStaticDataKWPair.Value.name, searchKeywords);
             }
 
             // Further adjust visibility

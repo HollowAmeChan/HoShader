@@ -1,0 +1,235 @@
+{
+  "entries": [
+    {
+      "source": "表面 / Surface",
+      "translation": "主色与表面",
+      "english": "Surface"
+    },
+    {
+      "source": "颜色贴图",
+      "translation": "颜色贴图",
+      "english": "Color Map"
+    },
+    {
+      "source": "颜色",
+      "translation": "颜色",
+      "english": "Color"
+    },
+    {
+      "source": "基底法线",
+      "translation": "基底法线",
+      "english": "Base Normal Map"
+    },
+    {
+      "source": "法线强度",
+      "translation": "法线强度",
+      "english": "Normal Strength"
+    },
+    {
+      "source": "毛尖颜色",
+      "translation": "毛尖颜色",
+      "english": "Tip Color"
+    },
+    {
+      "source": "根尖变化",
+      "translation": "根尖变化",
+      "english": "Root to Tip Color Weight"
+    },
+    {
+      "source": "绒毛形态 / Fuzz Shape",
+      "translation": "绒毛形态",
+      "english": "Fuzz Shape"
+    },
+    {
+      "source": "疏密贴图",
+      "translation": "疏密贴图",
+      "english": "Density Map"
+    },
+    {
+      "source": "疏密",
+      "translation": "疏密",
+      "english": "Density"
+    },
+    {
+      "source": "长度贴图",
+      "translation": "长度贴图",
+      "english": "Length Map"
+    },
+    {
+      "source": "毛长（米）",
+      "translation": "毛长（米）",
+      "english": "Fur Length (m)"
+    },
+    {
+      "source": "毛根频率",
+      "translation": "毛根频率",
+      "english": "Root Frequency"
+    },
+    {
+      "source": "毛丝粗细",
+      "translation": "毛丝粗细",
+      "english": "Strand Width"
+    },
+    {
+      "source": "长度随机",
+      "translation": "长度随机",
+      "english": "Length Variation"
+    },
+    {
+      "source": "毛尖收细",
+      "translation": "毛尖收细",
+      "english": "Tip Taper"
+    },
+    {
+      "source": "随机种子",
+      "translation": "随机种子",
+      "english": "Random Seed"
+    },
+    {
+      "source": "毛流 / Flow",
+      "translation": "毛流",
+      "english": "Flow"
+    },
+    {
+      "source": "方向贴图",
+      "translation": "方向贴图",
+      "english": "Direction Map"
+    },
+    {
+      "source": "方向图强度",
+      "translation": "方向图强度",
+      "english": "Direction Map Strength"
+    },
+    {
+      "source": "切线空间方向",
+      "translation": "切线空间方向",
+      "english": "Tangent Space Direction"
+    },
+    {
+      "source": "朝向随机",
+      "translation": "朝向随机",
+      "english": "Direction Variation"
+    },
+    {
+      "source": "弯曲",
+      "translation": "弯曲",
+      "english": "Bend"
+    },
+    {
+      "source": "下垂",
+      "translation": "下垂",
+      "english": "Gravity"
+    },
+    {
+      "source": "光照 / Lighting",
+      "translation": "照明设置",
+      "english": "Lighting"
+    },
+    {
+      "source": "粗糙度贴图",
+      "translation": "粗糙度贴图",
+      "english": "Roughness Map"
+    },
+    {
+      "source": "粗糙度",
+      "translation": "粗糙度",
+      "english": "Roughness"
+    },
+    {
+      "source": "高光强度",
+      "translation": "高光强度",
+      "english": "Specular Strength"
+    },
+    {
+      "source": "柔和绒光",
+      "translation": "柔和绒光",
+      "english": "Sheen Strength"
+    },
+    {
+      "source": "透光度贴图",
+      "translation": "透光度贴图",
+      "english": "Transmission Map"
+    },
+    {
+      "source": "透光度",
+      "translation": "透光度",
+      "english": "Transmission"
+    },
+    {
+      "source": "根部遮蔽",
+      "translation": "根部遮蔽",
+      "english": "Root Occlusion"
+    },
+    {
+      "source": "接收阴影",
+      "translation": "接收阴影",
+      "english": "Receive Shadows"
+    },
+    {
+      "source": "Rendering",
+      "translation": "高级渲染"
+    },
+    {
+      "source": "Shell Layers",
+      "translation": "绒毛层数"
+    },
+    {
+      "source": "覆盖裁剪",
+      "translation": "覆盖裁剪",
+      "english": "Coverage Cutoff"
+    },
+    {
+      "source": "Alpha To Coverage",
+      "translation": "AlphaToCoverage"
+    },
+    {
+      "source": "Cull",
+      "translation": "Cull"
+    },
+    {
+      "source": "调试",
+      "translation": "调试",
+      "english": "Debug View"
+    },
+    {
+      "source": "Expand Selected Bounds",
+      "translation": "扩展选中物体包围盒"
+    },
+    {
+      "source": "Off",
+      "translation": "关闭"
+    },
+    {
+      "source": "Density",
+      "translation": "密度"
+    },
+    {
+      "source": "Length",
+      "translation": "长度"
+    },
+    {
+      "source": "Flow",
+      "translation": "毛流"
+    },
+    {
+      "source": "LayerHeight",
+      "translation": "绒毛层高"
+    },
+    {
+      "source": "Roughness",
+      "translation": "粗糙度"
+    },
+    {
+      "source": "Transmission",
+      "translation": "透光度"
+    },
+    {
+      "source": "Direct",
+      "translation": "直接光"
+    },
+    {
+      "source": "Indirect",
+      "translation": "环境光"
+    }
+  ]
+}

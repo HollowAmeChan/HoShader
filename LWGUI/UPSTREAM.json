@@ -63,7 +63,27 @@
     "README_CN.md",
     "Editor/Helper/RampHelper.cs",
     "Editor/ShaderDrawers/ExtraDrawers/Ramp/RampDrawer.cs",
-    "Runtime/LwguiGradient/LwguiGradient.cs"
+    "Runtime/LwguiGradient/LwguiGradient.cs",
+    "Editor/LWGUI.cs",
+    "Editor/Helper/ContextMenuHelper.cs",
+    "Editor/Helper/Helper.cs",
+    "Editor/Helper/MetaDataHelper.cs",
+    "Editor/Helper/ToolbarHelper.cs",
+    "Editor/MetaData/PerShaderData.cs",
+    "Editor/ScriptableObject/LwguiRampAtlasEditor.cs",
+    "Editor/ScriptableObject/LwguiShaderPropertyPresetDrawer.cs",
+    "Editor/ScriptableObject/LwguiShaderPropertyPresetEditor.cs",
+    "Editor/ShaderDrawers/ExtraDecorators/Appearance/TitleDecorator.cs",
+    "Editor/ShaderDrawers/ExtraDecorators/Appearance/SubTitleDecorator.cs",
+    "Editor/ShaderDrawers/ExtraDrawers/Enum/KWEnumDrawer.cs",
+    "Editor/ShaderDrawers/ExtraDrawers/Enum/PresetDrawer.cs",
+    "Editor/ShaderDrawers/ExtraDrawers/Enum/SubEnumDrawer.cs",
+    "Editor/ShaderDrawers/ExtraDrawers/Other/ButtonDrawer.cs",
+    "Editor/ShaderDrawers/ExtraDrawers/Vector/ChannelDrawer.cs",
+    "UnityEditorExtension/LwguiGradientEditor/LwguiGradientEditor.cs",
+    "UnityEditorExtension/LwguiGradientEditor/LwguiGradientWindow.cs",
+    "Editor/ScriptableObject/LwguiRampAtlas.cs",
+    "Editor/ShaderDrawers/ExtraDrawers/Ramp/RampAtlasDrawer.cs"
   ],
   "originalFileSha256": {
     "Editor.meta": "970210bb3fc994082d4dcdeaa48ce4cfe925df2632346164febf94e4dfb1ebc0",
@@ -413,7 +433,7 @@
     "package.json.meta": "552a651805458700129af7b76a682b1bdd4f1c3eee3d3d7e6ba9fd8cd7f0f5d2"
   },
   "hashFormat": "SHA-256 of original upstream Git blob bytes at upstreamCommit; independent of local checkout CRLF conversion.",
-  "forkVersion": "1.41.2",
+  "forkVersion": "1.41.3",
   "forkChanges": [
     "Native linear RGBAHalf ShadowRamp authoring and source-provider API; existing PNG Ramp behavior retained.",
     "Copy gradient curves with wrap modes and guard self-copy.",

@@ -30,11 +30,11 @@ namespace LWGUI
 			EditorGUI.indentLevel++;
 
 			Rect propertyNameRect = new Rect(position.x, y, position.width, lineHeight);
-			EditorGUI.PropertyField(propertyNameRect, propertyNameProp);
+			EditorGUI.PropertyField(propertyNameRect, propertyNameProp, Localization.Content("Property Name"));
 			y += lineHeight + spacing;
 
 			Rect propertyTypeRect = new Rect(position.x, y, position.width, lineHeight);
-			EditorGUI.PropertyField(propertyTypeRect, propertyTypeProp);
+			EditorGUI.PropertyField(propertyTypeRect, propertyTypeProp, Localization.Content("Property Type"));
 			y += lineHeight + spacing;
 
 			var propertyType = (LwguiShaderPropertyPreset.PropertyType)propertyTypeProp.enumValueIndex;
@@ -43,28 +43,28 @@ namespace LWGUI
 			{
 				case LwguiShaderPropertyPreset.PropertyType.Color:
 					Rect colorRect = new Rect(position.x, y, position.width, lineHeight);
-					EditorGUI.PropertyField(colorRect, colorValueProp);
+					EditorGUI.PropertyField(colorRect, colorValueProp, Localization.Content("Color Value"));
 					break;
 
 				case LwguiShaderPropertyPreset.PropertyType.Vector:
 				Rect vectorRect = new Rect(position.x, y, position.width, lineHeight);
-				vectorValueProp.vector4Value = EditorGUI.Vector4Field(vectorRect, "Vector Value", vectorValueProp.vector4Value);
+				vectorValueProp.vector4Value = EditorGUI.Vector4Field(vectorRect, Localization.Translate("Vector Value"), vectorValueProp.vector4Value);
 				break;
 
 				case LwguiShaderPropertyPreset.PropertyType.Float:
 				case LwguiShaderPropertyPreset.PropertyType.Range:
 					Rect floatRect = new Rect(position.x, y, position.width, lineHeight);
-					EditorGUI.PropertyField(floatRect, floatValueProp);
+					EditorGUI.PropertyField(floatRect, floatValueProp, Localization.Content("Float Value"));
 					break;
 
 				case LwguiShaderPropertyPreset.PropertyType.Integer:
 					Rect intRect = new Rect(position.x, y, position.width, lineHeight);
-					EditorGUI.PropertyField(intRect, intValueProp);
+					EditorGUI.PropertyField(intRect, intValueProp, Localization.Content("Int Value"));
 					break;
 
 				case LwguiShaderPropertyPreset.PropertyType.Texture:
 					Rect textureRect = new Rect(position.x, y, position.width, lineHeight);
-					EditorGUI.PropertyField(textureRect, textureValueProp);
+					EditorGUI.PropertyField(textureRect, textureValueProp, Localization.Content("Texture Value"));
 					break;
 			}
 

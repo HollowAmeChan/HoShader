@@ -169,7 +169,7 @@ namespace LWGUI
 
 			while (true)
 			{
-				var absPath = IOHelper.SaveFilePanel(saveFilePanelTitle, dialogDirectory, dialogFileName, fileExtension);
+				var absPath = IOHelper.SaveFilePanel(Localization.Translate(saveFilePanelTitle), dialogDirectory, dialogFileName, fileExtension);
 				if (absPath.StartsWith(absRootPath))
 				{
 					createdFileRelativePath = IOHelper.GetRelativePath(absPath);
@@ -177,7 +177,7 @@ namespace LWGUI
 				}
 				else if (absPath != string.Empty)
 				{
-					var retry = EditorUtility.DisplayDialog("Invalid Path", $"Please select the subdirectory of '{absRootPath}'", "Retry", "Cancel");
+					var retry = EditorUtility.DisplayDialog(Localization.Translate("Invalid Path"), string.Format(Localization.Translate("Please select a subdirectory of '{0}'"), absRootPath), Localization.Translate("Retry"), Localization.Translate("Cancel"));
 					if (!retry) break;
 				}
 				else
@@ -238,7 +238,7 @@ namespace LWGUI
 			{
 				var texturePath = AssetDatabase.GetAssetPath(newManualSelectedTexture);
 				if (newManualSelectedTexture && !texturePath.StartsWith(rootPath) && !texturePath.StartsWith("Packages/"))
-					EditorUtility.DisplayDialog("Invalid Path", "Please select the subdirectory of '" + rootPath + "' or a Package asset", "OK");
+					EditorUtility.DisplayDialog(Localization.Translate("Invalid Path"), string.Format(Localization.Translate("Please select a subdirectory of '{0}' or a Package asset"), rootPath), Localization.Translate("OK"));
 				else
 					SwitchRampMap(prop, newManualSelectedTexture, 0);
 			}
@@ -296,7 +296,7 @@ namespace LWGUI
 
 			if (gradientErrorMessage != null)
 			{
-				EditorGUI.HelpBox(buttonRect, gradientErrorMessage, MessageType.Error);
+				EditorGUI.HelpBox(buttonRect, Localization.Translate(gradientErrorMessage), MessageType.Error);
 			}
 			else
 			{

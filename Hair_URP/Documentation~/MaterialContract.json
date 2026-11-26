@@ -5,7 +5,7 @@
   "ui": {
     "framework": "LWGUI 1.x HoShader fork",
     "optionalPackage": "com.jasonma.lwgui",
-    "supportedVersion": "[1.41.2,2.0.0)",
+    "supportedVersion": "[1.41.3,2.0.0)",
     "sectionOrder": [
       "surface",
       "surfaceInputs",
@@ -48,9 +48,21 @@
       ]
     },
     "implementation": "upstream-LWGUI-optional",
-    "testedVersion": "1.41.2",
+    "testedVersion": "1.41.3",
     "layout": "upstream-default",
-    "defaultFoldoutState": "closed"
+    "defaultFoldoutState": "closed",
+    "localization": {
+      "defaultLanguage": "zh-CN",
+      "supportedLanguages": [
+        "zh-CN",
+        "en"
+      ],
+      "preference": "HoShader.GUI.Language.English",
+      "catalog": "Editor/Localization/HoShader.zh-CN.json",
+      "switchWritesMaterials": false,
+      "headerIdentity": "repository-shader name, untranslated",
+      "renderStateTerms": "preserve standard English rendering terminology"
+    }
   },
   "properties": [
     {
