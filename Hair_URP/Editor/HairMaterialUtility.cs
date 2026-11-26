@@ -53,8 +53,8 @@ namespace HoShader.HairURP.Editor
             SetFloatIfChanged(material, "_DstBlend", (float)(transparent ? BlendMode.OneMinusSrcAlpha : BlendMode.Zero));
             SetFloatIfChanged(material, "_DepthWrite", transparent ? 0 : 1);
             SetFloatIfChanged(material, "_UseOutlineCoverageMap", material.GetTexture("_OutlineCoverageMap") != null ? 1 : 0);
-            // Width is evaluated in the vertex shader, including runtime width
-            // animation from zero. It must not become a baked pass-disable state.
+            // The component toggle and width are evaluated in HLSL, including
+            // runtime/MPB animation. They must not become a baked pass-disable state.
             SetPassIfChanged(material, "SRPDefaultUnlit", true);
             SetPassIfChanged(material, "HoGeometryBufferOutlineNormalDepth", !transparent || material.GetFloat(TransparentHoCoverageProperty) > .5f);
             SetPassIfChanged(material, "ShadowCaster", !transparent || material.GetFloat(TransparentShadowsProperty) > 0.5f);

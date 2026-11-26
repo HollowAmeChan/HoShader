@@ -92,7 +92,7 @@ public sealed class LwguiInspectorContracts : EditorWindow
     private static Case[] Cases() => new[]
     {
         New("Ho/Cloth/URP/Cloth", "HoShader.ClothURP.Editor.ClothShaderGUI", "_SurfaceMode", 2, "_SURFACE_TYPE_TRANSPARENT", "_BaseMap", "_BaseColor", "_Metallic", "_Smoothness", "_SurfaceMode"),
-        New("Ho/Hair/URP/Hair", "HoShader.HairURP.Editor.HairShaderGUI", "_SurfaceMode", 2, "_SURFACE_TYPE_TRANSPARENT", "_BaseMap", "_BaseColor", "_SurfaceMode"),
+        New("Ho/Hair/URP/Hair", "HoShader.HairURP.Editor.HairShaderGUI", "_SurfaceMode", 2, "_SURFACE_TYPE_TRANSPARENT", "_BaseMap", "_BaseColor", "_SurfaceMode", "_UseEnvironmentLighting", "_UseSpecular", "_UseMatCap", "_UseRim", "_OutlineEnabled", "_UseAODarkening", "_UseLightRim"),
         New("Ho/Skin/URP/Stylized", "HoShader.SkinStylizedURP.Editor.SkinShaderGUI", "_AlphaClip", 1, "_ALPHATEST_ON", "_BaseMap", "_BaseColor", "_AlphaClip"),
         New("Ho/Skin/URP/Eye", "HoShader.SkinStylizedURP.Editor.EyeShaderGUI", "_SurfaceMode", 2, "_SURFACE_TYPE_TRANSPARENT", "_BaseMap", "_BaseColor", "_SurfaceMode"),
         New("Ho/Environment/URP/Lit", "HoShader.EnvironmentURP.Editor.EnvironmentShaderGUI", "_Surface", 1, "_SURFACE_TYPE_TRANSPARENT", "_BaseMap", "_BaseColor", "_Surface", "_Blend", "_QueueControl"),

@@ -36,21 +36,23 @@ half3 ShadeHair(HairSurfaceVaryings input, half3 baseSample, half faceSign)
 
     Light mainLight = GetMainLight(shadowCoord);
     half3 baseColor = baseSample * _BaseColor.rgb;
-    half3 ambient = SampleSH(surface.normalWS) * _EnvironmentStrength;
+    half3 ambient = 0;
+    [branch] if (_UseEnvironmentLighting > 0.5h && _EnvironmentStrength > 0.0h)
+        ambient = SampleSH(surface.normalWS) * _EnvironmentStrength;
     float aoVisibility = HairAOVisibility(input.uv,input.positionCS);
     half3 mainDiffuse = EvaluateHairDirectDiffuse(surface,mainLight,baseColor,aoVisibility,input.uv,faceSign,ambient)
         * _MainLightStrength;
     half3 additional = EvaluateHairAdditionalLights(input,surface,baseColor,aoVisibility,ambient,faceSign);
     float3 viewDirection = GetWorldSpaceNormalizeViewDir(input.positionWS);
     half3 highlights = 0;
-    [branch] if (_PrimaryHighlightStrength > 0.0h || _SecondaryHighlightStrength > 0.0h)
+    [branch] if (_UseSpecular > 0.5h && (_PrimaryHighlightStrength > 0.0h || _SecondaryHighlightStrength > 0.0h))
         highlights = EvaluateHairHighlights(surface, SampleHairPbr(input.uv), mainLight, viewDirection);
     half3 otherLighting = additional + baseColor * ambient + highlights;
     half3 color = ApplyHairAO(mainDiffuse + otherLighting,aoVisibility);
     color = ApplyHairMatCap(color, surface.normalWS);
     color += EvaluateHairRim(surface.meshNormalWS, viewDirection, mainLight.direction);
 #if defined(_HO_HAIR_RIM_AVAILABLE)
-    [branch] if (_HoRimStrength > 0.0h)
+    [branch] if (_UseLightRim > 0.5h && _HoRimStrength > 0.0h)
         color += EvaluateHairHoRim(input.positionWS, surface.meshNormalWS, viewDirection,
                                   unity_RendererUserValue & 0xFFFFu) * _HoRimStrength;
 #endif

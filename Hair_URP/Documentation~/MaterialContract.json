@@ -37,12 +37,12 @@
         "[Main(GPBR, _, off, off)] _GUI_surfaceInputs (\"PBR\", Float) = 1",
         "[Main(GAO, _, off, off)] _GUI_ao (\"AO\", Float) = 1",
         "[Main(GLighting, _, off, off)] _GUI_lighting (\"Lighting\", Float) = 1",
-        "[Main(GEnvironment, _, off, off)] _GUI_environment (\"Environment Lighting\", Float) = 1",
+        "[Main(GEnvironment, _, off, on)] _UseEnvironmentLighting (\"Environment Lighting\", Float) = 1",
         "[Main(GShadow, _, off, on)] _UseShadow (\"Shadow Response\", Int) = 0",
-        "[Main(GSpecular, _, off, off)] _GUI_specular (\"Specular\", Float) = 1",
-        "[Main(GMatCap, _, off, off)] _GUI_matcap (\"MatCap\", Float) = 1",
-        "[Main(GRim, _, off, off)] _GUI_rim (\"Rim\", Float) = 1",
-        "[Main(GOutline, _, off, off)] _GUI_outline (\"Outline\", Float) = 1",
+        "[Main(GSpecular, _, off, on)] _UseSpecular (\"Specular\", Float) = 1",
+        "[Main(GMatCap, _, off, on)] _UseMatCap (\"MatCap\", Float) = 1",
+        "[Main(GRim, _, off, on)] _UseRim (\"Rim\", Float) = 1",
+        "[Main(GOutline, _, off, on)] _OutlineEnabled (\"Outline\", Float) = 1",
         "[Main(GIntegration, _, off, off)] _GUI_hoIntegration (\"Ho Integration\", Float) = 1",
         "[Main(GRendering, _, off, off)] _GUI_rendering (\"Rendering\", Float) = 1"
       ]
@@ -62,6 +62,37 @@
       "switchWritesMaterials": false,
       "headerIdentity": "repository-shader name, untranslated",
       "renderStateTerms": "preserve standard English rendering terminology"
+    },
+    "componentSwitches": {
+      "environment": "_UseEnvironmentLighting",
+      "specular": "_UseSpecular",
+      "matcap": "_UseMatCap",
+      "rim": "_UseRim",
+      "outline": "_OutlineEnabled",
+      "ao": "_UseAODarkening",
+      "hoIntegration": "_UseLightRim"
+    },
+    "componentSwitchPolicy": {
+      "default": 1,
+      "keywords": "none; runtime uniform branches",
+      "preserveAuthoredValues": true,
+      "outline": "HLSL gates visible and Ho outline; passes stay available for runtime/MPB animation",
+      "alwaysAvailableSections": [
+        "surface",
+        "surfaceInputs",
+        "lighting",
+        "hoIntegration",
+        "rendering"
+      ]
+    },
+    "componentSwitchLocations": {
+      "environment": "header",
+      "specular": "header",
+      "matcap": "header",
+      "rim": "header",
+      "outline": "header",
+      "ao": "extra darkening only; AO source selector remains independent",
+      "hoIntegration": "Ho Rim reception only; required Ho passes remain available"
     }
   },
   "properties": [
@@ -278,7 +309,7 @@
     {
       "property": "_AODarkStrength",
       "group": "ao",
-      "chinese": "AO 暗化强度",
+      "chinese": "AO 额外压暗强度",
       "english": "AO Darkening Strength",
       "type": "Range(0,1)",
       "default": "1",
@@ -1112,6 +1143,69 @@
       "type": "Float",
       "default": "0",
       "derived": false
+    },
+    {
+      "property": "_UseEnvironmentLighting",
+      "group": "environment",
+      "chinese": "环境照明",
+      "english": "Environment Lighting",
+      "type": "Float",
+      "default": "1",
+      "derived": false
+    },
+    {
+      "property": "_UseSpecular",
+      "group": "specular",
+      "chinese": "高光",
+      "english": "Specular",
+      "type": "Float",
+      "default": "1",
+      "derived": false
+    },
+    {
+      "property": "_UseMatCap",
+      "group": "matcap",
+      "chinese": "MatCap",
+      "english": "MatCap",
+      "type": "Float",
+      "default": "1",
+      "derived": false
+    },
+    {
+      "property": "_UseRim",
+      "group": "rim",
+      "chinese": "边缘光",
+      "english": "Rim",
+      "type": "Float",
+      "default": "1",
+      "derived": false
+    },
+    {
+      "property": "_OutlineEnabled",
+      "group": "outline",
+      "chinese": "描边",
+      "english": "Outline",
+      "type": "Float",
+      "default": "1",
+      "derived": false
+    },
+    {
+      "property": "_UseAODarkening",
+      "group": "ao",
+      "chinese": "AO 额外压暗",
+      "english": "AO Darkening",
+      "type": "Float",
+      "default": "1",
+      "derived": false
+    },
+    {
+      "property": "_UseLightRim",
+      "group": "hoIntegration",
+      "chinese": "Ho 边缘光接收",
+      "english": "Ho Rim Reception",
+      "type": "Float",
+      "default": "1",
+      "derived": false
     }
   ],
   "semantics": {
@@ -1234,7 +1328,9 @@
       "color": "_AODarkColor",
       "strength": "_AODarkStrength",
       "affects": "post-lighting RGB darkening before MatCap and Rim",
-      "source": "Runtime/Shaders/HairEffects.hlsl"
+      "source": "Runtime/Shaders/HairEffects.hlsl",
+      "darkeningEnabled": "_UseAODarkening",
+      "inputScope": "AO source selection independently supplies visibility to ShadowAOInfluence; disabling extra darkening does not disable this input"
     },
     "lighting": {
       "mainLightStrength": "_MainLightStrength",
@@ -1256,7 +1352,9 @@
         2
       ],
       "default": 1,
-      "source": "Runtime/Shaders/HairForward.hlsl"
+      "source": "Runtime/Shaders/HairForward.hlsl",
+      "enabled": "_UseEnvironmentLighting",
+      "shadowEnvironment": "disabled flag also supplies zero ambient to Shadow Environment Influence"
     },
     "shadowRamp": {
       "model": "three-band",
@@ -1292,7 +1390,8 @@
         1
       ],
       "secondaryMask": "authored secondary weight scaled down by the primary lobe weight",
-      "source": "Runtime/Shaders/HairLighting.hlsl"
+      "source": "Runtime/Shaders/HairLighting.hlsl",
+      "enabled": "_UseSpecular"
     },
     "matCap": {
       "texture": "_MatCapMap",
@@ -1306,7 +1405,8 @@
       "strengthDefault": 0,
       "coordinate": "view-space normal XY mapped to 0–1",
       "effectiveStrength": "texture alpha multiplied by tint alpha and strength",
-      "source": "Runtime/Shaders/HairEffects.hlsl"
+      "source": "Runtime/Shaders/HairEffects.hlsl",
+      "enabled": "_UseMatCap"
     },
     "rim": {
       "color": "_RimColor",
@@ -1316,7 +1416,8 @@
       "widthUnit": "dimensionless facing-response threshold",
       "softness": "_RimSoftness",
       "projectedMainLightInfluence": "_RimDirectionStrength",
-      "source": "Runtime/Shaders/HairEffects.hlsl"
+      "source": "Runtime/Shaders/HairEffects.hlsl",
+      "enabled": "_UseRim"
     },
     "outline": {
       "width": "_OutlineWidth",
@@ -1385,7 +1486,9 @@
         "visibleDepthWrite": "Off for Transparent, On otherwise; derived from surface mode",
         "hoFrontCoverage": "TransparentHoCoverage opt-in; same clipping and geometry; publishes validity=1, not optical alpha",
         "migration": "Legacy alpha-squared visible blend and legacy transparent depth state are explicit native-model differences. Bake the complete legacy shell alpha to R and set target OutlineColor.a=1."
-      }
+      },
+      "enabled": "_OutlineEnabled",
+      "runtimeToggle": "material and MaterialPropertyBlock toggle gates visible and Ho outline without changing authored width or baking pass state"
     },
     "hoIntegration": {
       "semanticWeight": "_HoSemanticWeight",
@@ -1396,7 +1499,8 @@
       "dedicatedRimStrength": "_HoRimStrength",
       "dedicatedRimDefault": 0,
       "dedicatedRimKeyword": "_HO_HAIR_RIM_AVAILABLE",
-      "materialLabelsSource": "Runtime/Shaders/Hair.shader"
+      "materialLabelsSource": "Runtime/Shaders/Hair.shader",
+      "dedicatedRimEnabled": "_UseLightRim"
     },
     "hoOit": {
       "optIn": "_UseHoOIT",

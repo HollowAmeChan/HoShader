@@ -25,6 +25,13 @@ CBUFFER_START(UnityPerMaterial)
     half _AdditionalLightStrength;
     half _ReceiveShadowStrength;
     half _EnvironmentStrength;
+    half _UseEnvironmentLighting;
+    half _UseSpecular;
+    half _UseMatCap;
+    half _UseRim;
+    half _OutlineEnabled;
+    half _UseAODarkening;
+    half _UseLightRim;
     half _AOInput;
     half4 _AODarkColor;
     half _AODarkStrength;

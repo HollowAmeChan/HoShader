@@ -25,13 +25,13 @@ float HairAOVisibility(float2 uv, float4 positionCS)
 
 half3 ApplyHairAO(half3 color, float visibility)
 {
-    if (_AOInput < 0.5h || _AODarkStrength <= 0.0h) return color;
+    if (_UseAODarkening < 0.5h || _AOInput < 0.5h || _AODarkStrength <= 0.0h) return color;
     return lerp(color,color * _AODarkColor.rgb,saturate((1.0 - visibility) * _AODarkStrength));
 }
 
 half3 ApplyHairMatCap(half3 color, half3 normalWS)
 {
-    [branch] if (_MatCapStrength <= 0.0h)
+    [branch] if (_UseMatCap < 0.5h || _MatCapStrength <= 0.0h)
         return color;
 
     float2 uv = TransformWorldToViewDir(normalWS).xy * 0.5 + 0.5;
@@ -45,6 +45,7 @@ half3 ApplyHairMatCap(half3 color, half3 normalWS)
 
 half3 EvaluateHairRim(half3 normalWS, float3 viewDirection, float3 mainLightDirection)
 {
+    [branch] if (_UseRim < 0.5h || _RimStrength <= 0.0h) return 0.0h;
     half edge = 1.0h - saturate(abs(dot(normalWS, viewDirection)));
     half threshold = 1.0h - _RimWidth;
     half transition = max(fwidth(edge), _RimWidth * _RimSoftness * 0.5h);

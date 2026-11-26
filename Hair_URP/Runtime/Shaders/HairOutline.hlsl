@@ -113,7 +113,7 @@ HairOutlineVaryings HairOutlineVertex(HairOutlineAttributes input)
     UNITY_SETUP_INSTANCE_ID(input);
     UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
 
-    if (_OutlineWidth <= 0.0)
+    if (_OutlineEnabled < 0.5h || _OutlineWidth <= 0.0)
     {
         output.positionCS = float4(0.0, 0.0, 2.0, 1.0);
         return output;
@@ -207,6 +207,7 @@ void HairClipOutlineCoverage(float alpha)
 half4 HairOutlineFragment(HairOutlineVaryings input) : SV_Target
 {
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+    clip(_OutlineEnabled - 0.5h);
     if (_OutlineDeleteMesh > 0.5) clip(abs(input.outlineWidth) - 1e-6);
 
     half4 baseSample = SampleHairBase(input.uv);
@@ -227,6 +228,7 @@ struct HairOutlineGeometryOutput
 HairOutlineGeometryOutput HairOutlineGeometryBufferFragment(HairOutlineVaryings input)
 {
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+    clip(_OutlineEnabled - 0.5h);
     if (_OutlineDeleteMesh > 0.5) clip(abs(input.outlineWidth) - 1e-6);
     if (HairIsTransparent()) clip(_TransparentHoCoverage - 0.5);
     HairClipOutlineCoverage(HairOutlineCoverage(input.uv));

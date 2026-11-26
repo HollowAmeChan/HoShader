@@ -583,6 +583,14 @@
     {
       "source": "Force Backface Shadow",
       "translation": "背面强制阴影"
+    },
+    {
+      "source": "AO Darkening Strength",
+      "translation": "AO 额外压暗强度"
+    },
+    {
+      "source": "Ho Rim Strength",
+      "translation": "Ho 边缘光强度"
     }
   ]
 }
