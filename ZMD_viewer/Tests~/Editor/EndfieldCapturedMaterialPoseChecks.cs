@@ -20,7 +20,7 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
         [Serializable] sealed class CaptureSet { public string schema; public Character[] characters; }
         [Serializable] sealed class Character
         {
-            public string characterId, sourceMeshManifest;
+            public string characterId, sourceMeshManifest, sourceMeshManifestSha256;
             public CaptureCamera camera;
             public CapturedRenderer[] renderers;
         }
@@ -53,20 +53,23 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
         [Serializable] sealed class Payload { public string path, sha256; public int count, components, bytes; }
         [Serializable] sealed class UvChannel { public int index; public Payload payload; }
 
-        public static void RunBatch()
+        public static void RunBatch() => Run(false);
+        public static void RunMatchedMeshesBatch() => Run(true);
+
+        static void Run(bool allMatchedMeshes)
         {
             try
             {
                 ShaderUtil.allowAsyncCompilation = false;
                 string manifest = Environment.GetEnvironmentVariable("ENDFIELD_CAPTURED_MATERIAL_POSES");
                 if (string.IsNullOrWhiteSpace(manifest)) throw new ArgumentException("Set ENDFIELD_CAPTURED_MATERIAL_POSES.");
+                manifest = Path.GetFullPath(manifest);
                 var captures = JsonUtility.FromJson<CaptureSet>(File.ReadAllText(manifest));
                 if (captures?.schema != "endfield-captured-material-poses-v1" || captures.characters == null)
                     throw new InvalidDataException("Invalid captured-pose manifest.");
                 EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
                 var viewer = Object.FindFirstObjectByType<EndfieldViewerController>(FindObjectsInactive.Include);
-                string output = "TestResults/CapturedMaterialPose";
-                Directory.CreateDirectory(output);
+                string output = Path.GetDirectoryName(manifest);
                 foreach (var capture in captures.characters)
                 {
                     var actor = viewer.characters.Single(entry => entry?.definition?.characterId == capture.characterId);
@@ -87,30 +90,47 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                     camera.farClipPlane = sourceCamera.far;
                     camera.GetUniversalAdditionalCameraData().renderPostProcessing = false;
                     int width = sourceCamera.width, height = sourceCamera.height;
-                    string prefix = Path.Combine(output, capture.characterId);
-                    Render(camera, width, height);
-                    var before = Render(camera, width, height, prefix + "-saved-pose.png");
-
-                    var source = JsonUtility.FromJson<MeshSet>(File.ReadAllText(capture.sourceMeshManifest));
+                    byte[] sourceBytes = File.ReadAllBytes(capture.sourceMeshManifest);
+                    ValidateHash(sourceBytes, capture.sourceMeshManifestSha256, capture.sourceMeshManifest);
+                    var source = JsonUtility.FromJson<MeshSet>(System.Text.Encoding.UTF8.GetString(sourceBytes));
                     if (source?.schema != "endfield-original-mesh-streams-v1")
                         throw new InvalidDataException("Invalid source mesh manifest.");
-                    var hair = capture.renderers.Single(record => record.sourceMeshName.Contains("_hair_01_"));
-                    var hairRenderer = actor.root.GetComponentsInChildren<SkinnedMeshRenderer>(true)
-                        .Single(renderer => renderer.name == hair.sourceMeshName);
-                    var hairSource = source.meshes.Single(record => record.cab == hair.sourceCab
-                        && record.pathId == hair.sourcePathId && record.name == hair.sourceMeshName);
-                    var savedMesh = hairRenderer.sharedMesh;
-                    var savedBones = hairRenderer.bones;
-                    var savedRoot = hairRenderer.rootBone;
-                    var savedBounds = hairRenderer.localBounds;
-                    var frozen = RebuildFrozenMesh(hair, hairSource, hairRenderer.transform.worldToLocalMatrix * sourceToWorld);
+                    var selected = allMatchedMeshes ? capture.renderers
+                        : new[] { capture.renderers.Single(record => record.sourceMeshName.Contains("_hair_01_")) };
+                    var renderers = actor.root.GetComponentsInChildren<SkinnedMeshRenderer>(true).ToDictionary(renderer => renderer.name);
+                    var savedVisibility = renderers.Values.ToDictionary(renderer => renderer, renderer => renderer.enabled);
+                    var bindings = selected.Select(record =>
+                    {
+                        var renderer = renderers[record.sourceMeshName];
+                        var mesh = source.meshes.Single(mesh => mesh.cab == record.sourceCab
+                            && mesh.pathId == record.sourcePathId && mesh.name == record.sourceMeshName);
+                        return (record, renderer, mesh, savedMesh: renderer.sharedMesh, bones: renderer.bones,
+                            root: renderer.rootBone, bounds: renderer.localBounds, frozen: (Mesh)null);
+                    }).ToArray();
+                    string prefix = Path.Combine(output, capture.characterId + (allMatchedMeshes ? "-matched-meshes" : ""));
                     try
                     {
-                        hairRenderer.sharedMesh = frozen;
-                        hairRenderer.bones = new[] { hairRenderer.transform };
-                        hairRenderer.rootBone = hairRenderer.transform;
-                        hairRenderer.localBounds = frozen.bounds;
-                        var after = Render(camera, width, height, prefix + "-captured-hair-pose.png");
+                        if (allMatchedMeshes)
+                        {
+                            var matched = selected.Select(record => record.sourceMeshName).ToHashSet(StringComparer.Ordinal);
+                            foreach (var renderer in renderers.Values)
+                                if (!matched.Contains(renderer.name)) renderer.enabled = false;
+                        }
+                        Render(camera, width, height);
+                        var before = Render(camera, width, height, prefix + "-saved-pose.png");
+                        for (int i = 0; i < bindings.Length; i++)
+                        {
+                            var renderer = bindings[i].renderer;
+                            var frozen = RebuildFrozenMesh(bindings[i].record, bindings[i].mesh,
+                                renderer.transform.worldToLocalMatrix * sourceToWorld);
+                            bindings[i].frozen = frozen;
+                            renderer.sharedMesh = frozen;
+                            renderer.bones = new[] { renderer.transform };
+                            renderer.rootBone = renderer.transform;
+                            renderer.localBounds = frozen.bounds;
+                        }
+                        var phase = allMatchedMeshes ? "-captured-pose.png" : "-captured-hair-pose.png";
+                        var after = Render(camera, width, height, prefix + phase);
                         int changed = 0;
                         for (int i = 0; i < before.Length; i++)
                         {
@@ -119,17 +139,23 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                                 throw new InvalidDataException("Nonfinite color in captured pose render.");
                             if (Mathf.Abs(delta.r) + Mathf.Abs(delta.g) + Mathf.Abs(delta.b) > .001f) changed++;
                         }
-                        if (changed == 0) throw new InvalidDataException("Frozen hair does not affect the render.");
-                        Debug.Log("CAPTURED_HAIR_POSE_GPU_OK " + capture.characterId + " draw=" + hair.draw
-                            + " vertices=" + hair.vertexCount + " pixels=" + changed);
+                        if (changed == 0) throw new InvalidDataException("The captured pose does not affect the render.");
+                        Debug.Log((allMatchedMeshes ? "CAPTURED_MATCHED_MESH_POSE_GPU_OK " : "CAPTURED_HAIR_POSE_GPU_OK ")
+                            + capture.characterId + " meshes=" + selected.Length
+                            + " vertices=" + selected.Sum(record => record.vertexCount) + " pixels=" + changed);
                     }
                     finally
                     {
-                        hairRenderer.sharedMesh = savedMesh;
-                        hairRenderer.bones = savedBones;
-                        hairRenderer.rootBone = savedRoot;
-                        hairRenderer.localBounds = savedBounds;
-                        Object.DestroyImmediate(frozen);
+                        foreach (var binding in bindings)
+                        {
+                            if (binding.frozen == null) continue;
+                            binding.renderer.sharedMesh = binding.savedMesh;
+                            binding.renderer.bones = binding.bones;
+                            binding.renderer.rootBone = binding.root;
+                            binding.renderer.localBounds = binding.bounds;
+                            Object.DestroyImmediate(binding.frozen);
+                        }
+                        foreach (var pair in savedVisibility) pair.Key.enabled = pair.Value;
                     }
                 }
                 EditorApplication.Exit(0);
@@ -147,10 +173,12 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
             byte[] tangents = source.packed?.bytes > 0 ? Read(source.packed) : Read(source.tangents);
             var stream = capture.captureSkinStream;
             byte[] skin = ReadWindow(stream.path, stream.byteOffset, stream.byteLength, stream.sha256);
+            bool singleInfluence = capture.influenceCount == 1 && stream.layout == "uint8x4_first" && stream.stride >= 4;
+            bool fourInfluences = capture.influenceCount == 4 && stream.layout == "unorm16x4_uint8x4" && stream.stride == 12;
             if (source.vertexCount != capture.vertexCount || capture.skinRows.Length != 12 * capture.boneCount
                 || indices.Length != capture.indexCount * 4 || skin.Length != capture.vertexCount * stream.stride
-                || capture.influenceCount != 4 || stream.layout != "unorm16x4_uint8x4" || stream.stride != 12)
-                throw new InvalidDataException("The frozen hair probe requires the audited four-influence source layout.");
+                || !(singleInfluence || fourInfluences))
+                throw new InvalidDataException("Unsupported frozen mesh layout for " + capture.sourceMeshName);
             Matrix4x4 toLocal = previewToRenderer * Matrix(capture.sourceObjectToWorldColumns);
             var boneRows = new Matrix4x4[capture.boneCount];
             for (int bone = 0; bone < boneRows.Length; bone++)
@@ -174,11 +202,11 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
                         F(tangents, vertex * 16 + 8), F(tangents, vertex * 16 + 12));
                 Vector3 transformedTangent = Vector3.zero;
                 int offset = vertex * stream.stride;
-                for (int i = 0; i < 4; i++)
+                for (int i = 0; i < capture.influenceCount; i++)
                 {
-                    float weight = BitConverter.ToUInt16(skin, offset + i * 2) / 65535f;
+                    float weight = singleInfluence ? 1 : BitConverter.ToUInt16(skin, offset + i * 2) / 65535f;
                     if (weight == 0) continue;
-                    var affine = boneRows[skin[offset + 8 + i]];
+                    var affine = boneRows[skin[offset + (singleInfluence ? 0 : 8 + i)]];
                     vertices[vertex] += affine.MultiplyPoint3x4(position) * weight;
                     normal[vertex] += affine.MultiplyVector(direction) * weight;
                     transformedTangent += affine.MultiplyVector(t) * weight;
@@ -285,11 +313,17 @@ namespace HoShader.ZMD.Viewer.Tests.Editor
             using var reader = new BinaryReader(File.OpenRead(path));
             reader.BaseStream.Position = offset;
             byte[] data = reader.ReadBytes(count);
+            if (data.Length != count) throw new InvalidDataException("Short capture input: " + path + " offset " + offset);
+            ValidateHash(data, sha256, path + " offset " + offset);
+            return data;
+        }
+
+        static void ValidateHash(byte[] data, string sha256, string label)
+        {
             using var sha = SHA256.Create();
             string actual = BitConverter.ToString(sha.ComputeHash(data)).Replace("-", "");
-            if (data.Length != count || !actual.Equals(sha256, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidDataException("Captured input hash differs: " + path + " offset " + offset);
-            return data;
+            if (!actual.Equals(sha256, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException("Captured input hash differs: " + label);
         }
     }
 }

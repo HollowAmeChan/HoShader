@@ -55,6 +55,16 @@ the captured widget and the two auxiliary spot instances shows their
 projected geometry misses all atlas sample centers in capture 2.
 Capture 3 has a visible widget and requires its own material check.
 
+The capture 2 Cloth01 and Cloth03 mesh data was identified in build
+`20261016_66da2b09`. Both native streams match the corresponding draw
+77 and 100 positions, triangle indices, and active skin weights.
+Cloth01 has 35754 vertices, 123678 indices and 120 binding slots.
+Slot 60 adds the existing `Bip001_R_UpperArm_tz_minus` bone. Cloth03
+retains 1871 vertices, 8622 indices and 36 binding slots with source
+position and topology changes. Both use their October bindposes.
+The capture probe reads these from the local combined source manifest.
+The Viewer production prefab still uses its saved geometry.
+
 Cloth03 ForwardLit program `9c7e7b7df24d3228` adds a punctual
 clear-coat lobe to Default, Ramp and Spec local lights. The original
 scene's D3D11 comparison isolates the coat and punctual toggles and

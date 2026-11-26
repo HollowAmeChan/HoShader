@@ -47,3 +47,7 @@
 `HoShader.ZMD.Viewer.Tests.Editor.EndfieldCapturedMaterialPoseChecks.RunBatch`。
 检查使用抓帧相机和内存中的冻结头发网格，对比保存姿态与抓帧头发姿态的 HDR 输出。
 其它部件使用保存姿态。检查结果与预览 PNG 写入 `TestResults/CapturedMaterialPose`。
+
+`RunMatchedMeshesBatch` 同时冻结清单里的所有已匹配网格，并在对照的两张图里隐藏其余网格。
+伊冯可用 `--yvonne-source-meshes` 指定包含两件 10 月衣料的本地合并源清单，
+配合 `--output` 写入独立的验证清单。

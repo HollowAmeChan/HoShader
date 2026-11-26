@@ -182,10 +182,14 @@ def inspect_skin(action, files, mesh, layout):
                                   "stride": stride, "layout": vb2, "sha256": sha256(skin_bytes).hexdigest()}}
 
 
-def export_character(root, captures, parse_actions, profile):
+def export_character(root, captures, parse_actions, profile, yvonne_source_meshes=None):
     character_id, prefix, folder, stamp, camera_draw, renderers, exclusions = profile
     capture, = captures.glob(f"FrameAnalysis-*-{stamp}-*")
     manifest = root / "work" / f"{folder}_20261118/native-mesh-streams/mesh-streams.json"
+    if prefix == "yvonne" and yvonne_source_meshes is not None:
+        manifest = yvonne_source_meshes
+        renderers = {**renderers, "cloth_01": (77,), "cloth_03": (100,)}
+        exclusions = {event: reason for event, reason in exclusions.items() if event not in (77, 100)}
     manifest_bytes = manifest.read_bytes()
     source = json.loads(manifest_bytes)
     check(source["schema"] == "endfield-original-mesh-streams-v1", f"Unexpected source mesh manifest: {manifest}")
@@ -231,6 +235,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--unpack-root", type=Path, required=True)
     parser.add_argument("--output", type=Path, default=VIEWER_RESULTS / "CapturedMaterialPose/pose.json")
+    parser.add_argument("--yvonne-source-meshes", type=Path,
+                        help="Combined Yvonne test manifest containing the matched October Cloth01 and Cloth03 streams")
     args = parser.parse_args()
     root, output = args.unpack_root.resolve(strict=True), args.output.resolve()
     check(output.is_relative_to(VIEWER_RESULTS.resolve()), "Write capture validation data only in Viewer TestResults")
@@ -238,7 +244,8 @@ def main():
     from extract_frame_analysis_cb_windows import parse_actions
 
     captures = root / "work/live_capture_20261114/xxmi-launcher-staging/portable/EFMI"
-    characters = [export_character(root, captures, parse_actions, profile) for profile in PROFILES]
+    yvonne_meshes = args.yvonne_source_meshes.resolve(strict=True) if args.yvonne_source_meshes else None
+    characters = [export_character(root, captures, parse_actions, profile, yvonne_meshes) for profile in PROFILES]
     report = {"schema": "endfield-captured-material-poses-v1", "characters": characters,
               "basis": "Raw source Mesh and capture POSITION are byte-identical. Skin rows map source local into draw local.",
               "evidence": "Used skin indices and quantized weights match source per vertex. Captured palette contains combined matrices, so only the source bindpose count can be cross-checked."}
