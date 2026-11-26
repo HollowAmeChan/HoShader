@@ -3,7 +3,7 @@ Shader "HoShader/Environment Sky Sphere"
     Properties
     {
         [Title(Environment_URP Sky Sphere)]
-        [Main(SkySkySphereAppearance, _, on, off)] _GUI_SkySkySphereAppearance("Appearance", Float) = 0
+        [Main(SkySkySphereAppearance, _, off, off)] _GUI_SkySkySphereAppearance("Appearance", Float) = 0
         [Sub(SkySkySphereAppearance)] _Top("Zenith", Color) = (0.02, 0.03, 0.08, 1)
         [Sub(SkySkySphereAppearance)] _Horizon("Horizon", Color) = (0.1, 0.12, 0.2, 1)
         [Sub(SkySkySphereAppearance)] [HDR] _SunColor("Sun or Moon Color", Color) = (1, 1, 1, 1)

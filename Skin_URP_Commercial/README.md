@@ -38,3 +38,5 @@ See [usage and current implementation](Documentation~/Skin_URP.md), [changelog](
 使用、输入契约和当前限制见 [包文档](Documentation~/Skin_URP.md)。
 
 LWGUI is maintained in this repository: [fork, local installation and release packages](../LWGUI/FORK.md).
+
+The second-stage palette field now shows the full 2D lookup and opens LWGUI's stock Ramp Selector with all nine existing palette textures. Selecting a stock palette uses its original 16-bit PNG and encoding; a custom texture or None remains an explicit custom choice. This selector does not convert the 256×64 palette into an editable 1D ramp. Without LWGUI, the native texture and Custom Palette fields remain editable.

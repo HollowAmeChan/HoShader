@@ -1,6 +1,7 @@
 #include "HairLighting.hlsl"
 #include "HairEffects.hlsl"
 #include "HairHoRim.hlsl"
+#include "HoShadowResponse.hlsl"
 
 float _HoOITActive;
 float _HoOITWeight;
@@ -35,15 +36,31 @@ half3 ShadeHair(HairSurfaceVaryings input, half3 baseSample, half faceSign)
 #endif
 
     Light mainLight = GetMainLight(shadowCoord);
-    half3 direct = EvaluateHairDirectDiffuse(dot(surface.normalWS, mainLight.direction), mainLight);
-    direct += EvaluateHairAdditionalLights(input, surface.normalWS);
+    half3 baseColor = baseSample * _BaseColor.rgb;
+    half3 mainDiffuse = baseColor * EvaluateHairDirectDiffuse(dot(surface.normalWS, mainLight.direction), mainLight);
     half3 ambient = SampleSH(surface.normalWS) * _EnvironmentStrength;
+    [branch] if (_ShadowResponseMode > 0.5)
+    {
+        float rawAO = 1.0;
+        [branch] if (_HoAOAvailable > 0.5)
+            rawAO = SAMPLE_TEXTURE2D_X(_HoAOTexture, sampler_LinearClamp,
+                UnityStereoTransformScreenSpaceTex(GetNormalizedScreenSpaceUV(input.positionCS))).r;
+        float2 surfaceUV = TRANSFORM_TEX(input.uv, _BaseMap);
+        float3 responseAO = HoShadowResponseAO(sampler_BaseMap, surfaceUV, _HoAOAvailable, rawAO);
+        mainDiffuse = HoShadowResponseEvaluate(TEXTURE2D_ARGS(_ShadowRamp, sampler_ShadowRamp), _ShadowRamp_TexelSize,
+            sampler_BaseMap, surfaceUV, baseColor, surface.meshNormalWS, surface.normalWS,
+            mainLight.direction, mainLight.shadowAttenuation, responseAO, mainLight.color, ambient, faceSign)
+            * (mainLight.distanceAttenuation * _MainLightStrength);
+    }
+    half3 additional = baseColor * EvaluateHairAdditionalLights(input, surface.normalWS);
     float3 viewDirection = GetWorldSpaceNormalizeViewDir(input.positionWS);
     half3 highlights = 0;
     [branch] if (_PrimaryHighlightStrength > 0.0h || _SecondaryHighlightStrength > 0.0h)
         highlights = EvaluateHairHighlights(surface, SampleHairPbr(input.uv), mainLight, viewDirection);
-    half3 baseColor = baseSample * _BaseColor.rgb;
-    half3 color = ApplyHairAO(baseColor * (direct + ambient) + highlights, input.uv, input.positionCS);
+    half3 otherLighting = additional + baseColor * ambient + highlights;
+    half3 color = _ShadowResponseMode > 0.5
+        ? mainDiffuse + ApplyHairAO(otherLighting, input.uv, input.positionCS)
+        : ApplyHairAO(mainDiffuse + otherLighting, input.uv, input.positionCS);
     color = ApplyHairMatCap(color, surface.normalWS);
     color += EvaluateHairRim(surface.meshNormalWS, viewDirection, mainLight.direction);
 #if defined(_HO_HAIR_RIM_AVAILABLE)

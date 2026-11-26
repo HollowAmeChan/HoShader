@@ -31,9 +31,10 @@
     },
     "framework": "LWGUI 1.x HoShader fork",
     "optionalPackage": "com.jasonma.lwgui",
-    "testedVersion": "1.41.0",
+    "testedVersion": "1.41.1",
     "layout": "upstream-default",
-    "fallback": "native flat properties; material validation remains active"
+    "fallback": "native flat properties; material validation remains active",
+    "defaultFoldoutState": "closed"
   },
   "semantics": {
     "family.smoothness": {

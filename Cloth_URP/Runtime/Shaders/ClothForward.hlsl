@@ -24,7 +24,7 @@ void ClothForwardFragment(ClothVaryings input,FRONT_FACE_TYPE face : FRONT_FACE_
     clip(ClothUsesOIT() ? -1.0 : 1.0);
     ClothSurface surface = ClothEvaluateSurface(input,IS_FRONT_VFACE(face,1.0,-1.0));
     InputData data = ClothInputData(input,surface);
-    float3 color = MixFog(ClothShade(input,surface,data),data.fogCoord);
+    float3 color = MixFog(ClothShade(input,surface,data,IS_FRONT_VFACE(face,1.0,-1.0)),data.fogCoord);
     float alpha = ClothIsTransparent() ? surface.alpha : 1.0;
     outColor = float4(color*alpha,alpha);
 #if defined(_WRITE_RENDERING_LAYERS)
@@ -41,7 +41,7 @@ ClothWeightedOutput ClothWeightedFragment(ClothVaryings input,FRONT_FACE_TYPE fa
     ClothSurface surface = ClothEvaluateSurface(input,IS_FRONT_VFACE(face,1.0,-1.0));
     clip(surface.alpha-_HoOITAlphaClipThreshold);
     InputData data = ClothInputData(input,surface);
-    float3 color = MixFog(ClothShade(input,surface,data),data.fogCoord);
+    float3 color = MixFog(ClothShade(input,surface,data,IS_FRONT_VFACE(face,1.0,-1.0)),data.fogCoord);
     float eyeDepth = -TransformWorldToView(input.positionWS).z;
     float nearToFar = saturate((_ProjectionParams.z-eyeDepth)/max(_ProjectionParams.z-_ProjectionParams.y,1e-4));
     float weight = max(1e-3,surface.alpha*_HoOITWeight*max(0.01,nearToFar*nearToFar));

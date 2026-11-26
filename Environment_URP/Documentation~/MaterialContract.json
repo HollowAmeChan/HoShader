@@ -663,12 +663,12 @@
       "path": "Runtime/Shaders/Environment.shader",
       "kind": "anchors",
       "anchors": [
-        "[Main(EnvironmentSurface, _, on, off)] _GUI_EnvironmentSurface(\"Surface\", Float) = 0",
-        "[Main(EnvironmentPbr, _, on, off)] _GUI_EnvironmentPbr(\"PBR\", Float) = 0",
+        "[Main(EnvironmentSurface, _, off, off)] _GUI_EnvironmentSurface(\"Surface\", Float) = 0",
+        "[Main(EnvironmentPbr, _, off, off)] _GUI_EnvironmentPbr(\"PBR\", Float) = 0",
         "[Main(EnvironmentAo, _, off, off)] _GUI_EnvironmentAo(\"AO\", Float) = 0",
-        "[Main(EnvironmentLighting, _, on, off)] _GUI_EnvironmentLighting(\"Lighting\", Float) = 0",
+        "[Main(EnvironmentLighting, _, off, off)] _GUI_EnvironmentLighting(\"Lighting\", Float) = 0",
         "[Main(EnvironmentEnvironment, _, off, off)] _GUI_EnvironmentEnvironment(\"Environment Lighting\", Float) = 0",
-        "[Main(EnvironmentShadow, _, on, off)] _GUI_EnvironmentShadow(\"Shadow Response\", Float) = 0",
+        "[Main(EnvironmentShadow, _, off, off)] _GUI_EnvironmentShadow(\"Shadow Response\", Float) = 0",
         "[Main(EnvironmentSpecular, _, off, off)] _GUI_EnvironmentSpecular(\"Specular\", Float) = 0",
         "[Main(EnvironmentBacklight, _, off, on)] _UseBacklight(\"Backlight\", Float) = 0",
         "[Main(EnvironmentRim, _, off, on)] _UseRim(\"Rim\", Float) = 0",
@@ -680,11 +680,12 @@
     },
     "implementation": "upstream-LWGUI-optional",
     "optionalPackage": "com.jasonma.lwgui",
-    "testedVersion": "1.41.0",
+    "testedVersion": "1.41.1",
     "source": "Runtime/Shaders/Environment.shader",
     "layout": "upstream-default",
     "fallback": "native flat properties; material validation remains active",
-    "skyRenderingFooter": "upstream default rendering fields"
+    "skyRenderingFooter": "upstream default rendering fields",
+    "defaultFoldoutState": "closed"
   },
   "properties": [
     {

@@ -4,6 +4,7 @@
 #include "EnvironmentBRDF.hlsl"
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 #include "EnvironmentLightingHooks.hlsl"
+#include "HoShadowResponse.hlsl"
 #if defined(_ENVIRONMENT_BACKLIGHT)
 #include "EnvironmentBacklight.hlsl"
 #endif
@@ -170,6 +171,48 @@ half3 EvaluateEnvironmentAdditional(uint lightIndex, BRDFData brdf, InputData in
     return EvaluateEnvironmentDirect(brdf, light, inputData, meshRenderingLayers, diffuse);
 }
 
+half3 EvaluateEnvironmentMain(BRDFData brdf, EnvironmentSurface surface, Light light, InputData inputData,
+    uint meshRenderingLayers, float3 meshNormalWS, float faceSign, float2 rawUV, float baseAlpha,
+    float rawVisibility,inout half3 diffuse)
+{
+    if (_ShadowResponseMode < 0.5)
+        return EvaluateEnvironmentDirect(brdf,light,inputData,meshRenderingLayers,diffuse);
+#if defined(_LIGHT_LAYERS)
+    if (!IsMatchingLightLayer(light.layerMask,meshRenderingLayers)) return 0.0h;
+#endif
+    float2 uv = TRANSFORM_TEX(rawUV,_BaseMap);
+    float rawRealtimeAO = 1.0;
+    if (_HoAOAvailable > 0.5)
+        rawRealtimeAO = SAMPLE_TEXTURE2D_X(_HoAOTexture,sampler_LinearClamp,
+            UnityStereoTransformScreenSpaceTex(inputData.normalizedScreenSpaceUV)).r;
+    float3 shadowAO = HoShadowResponseAO(sampler_BaseMap,uv,_HoAOAvailable,rawRealtimeAO);
+    float3 originalN = NormalizeNormalPerPixel(meshNormalWS) * (_FlipNormal > 0.5 ? faceSign : 1.0);
+    float3 response = HoShadowResponseEvaluate(TEXTURE2D_ARGS(_ShadowRamp,sampler_LinearClamp),
+        _ShadowRamp_TexelSize,sampler_BaseMap,uv,surface.material.albedo,
+        originalN,inputData.normalWS,light.direction,rawVisibility,shadowAO,
+        light.color,max(inputData.bakedGI,0.0)*_EnvironmentDiffuseStrength,faceSign);
+    response *= (1.0-surface.dielectricF0)*(1.0-surface.material.metallic)*light.distanceAttenuation;
+#if defined(_ALPHAPREMULTIPLY_ON)
+    response *= baseAlpha;
+#endif
+
+    // Only main diffuse changes encoding. Specular and all additional lights
+    // retain the family's ordinary PBR visibility and NdotL response.
+    half3 specular = 0.0h;
+    if (_SpecularHighlights >= 0.5h)
+    {
+        half nDotL = saturate(dot(inputData.normalWS,light.direction));
+        specular = brdf.specular * DirectBRDFSpecular(brdf,inputData.normalWS,light.direction,inputData.viewDirectionWS)
+            * light.color * (light.distanceAttenuation*light.shadowAttenuation*nDotL);
+    }
+#if defined(ENVIRONMENT_SPLIT_DIFFUSE)
+    diffuse += response;
+    return specular;
+#else
+    return response+specular;
+#endif
+}
+
 half3 EvaluateEnvironmentIndirect(BRDFData brdf, EnvironmentSurface surface, InputData inputData,
     AmbientOcclusionFactor ao, inout half3 diffuse)
 {
@@ -201,6 +244,7 @@ half3 EvaluateEnvironmentIndirect(BRDFData brdf, EnvironmentSurface surface, Inp
 
 half4 ShadeEnvironment(InputData inputData, EnvironmentSurface surface, float3 meshNormalWS, half faceSign, float2 uv)
 {
+    float baseAlpha = surface.material.alpha;
     BRDFData brdf = InitializeEnvironmentBRDF(surface);
 #if defined(DEBUG_DISPLAY)
     surface.material.occlusion = Luminance(surface.occlusion);
@@ -213,13 +257,16 @@ half4 ShadeEnvironment(InputData inputData, EnvironmentSurface surface, float3 m
     AmbientOcclusionFactor ao = GetScreenSpaceAmbientOcclusion(inputData.normalizedScreenSpaceUV);
     uint meshRenderingLayers = GetMeshRenderingLayer();
     Light mainLight = GetMainLight(inputData, shadowMask, ao);
+    float rawVisibility = _ShadowResponseMode > 0.5
+        ? EnvironmentShadowResponseVisibility(inputData,shadowMask) : mainLight.shadowAttenuation;
     MixRealtimeAndBakedGI(mainLight, inputData.normalWS, inputData.bakedGI);
     mainLight.shadowAttenuation = lerp(1.0h, mainLight.shadowAttenuation, saturate(_MainLightShadowStrength));
 
     LightingData lighting = CreateLightingData(inputData, surface.material);
     LightingData diffuseLighting = (LightingData)0;
     lighting.giColor = EvaluateEnvironmentIndirect(brdf, surface, inputData, ao, diffuseLighting.giColor);
-    lighting.mainLightColor = EvaluateEnvironmentDirect(brdf, mainLight, inputData, meshRenderingLayers, diffuseLighting.mainLightColor);
+    lighting.mainLightColor = EvaluateEnvironmentMain(brdf,surface,mainLight,inputData,meshRenderingLayers,
+        meshNormalWS,faceSign,uv,baseAlpha,rawVisibility,diffuseLighting.mainLightColor);
 #if defined(_ENVIRONMENT_BACKLIGHT)
     lighting.mainLightColor += EvaluateEnvironmentBacklight(mainLight, inputData, meshNormalWS, faceSign,
         uv, surface.material.albedo, meshRenderingLayers);

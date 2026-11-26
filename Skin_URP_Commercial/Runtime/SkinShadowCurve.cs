@@ -14,9 +14,17 @@ namespace HoShader.SkinURP
 
         [SerializeField] private AnimationCurve curve = AnimationCurve.Linear(0f, 0f, 1f, 1f);
         [SerializeField] private Gradient gradient;
+        [SerializeField, HideInInspector] private bool useCurve;
         [SerializeField, HideInInspector] private Texture2D lookupTexture;
 
         public AnimationCurve Curve { get { return curve; } set { curve = value; } }
+        public bool UseCurve { get { return useCurve; } set { useCurve = value; } }
+        public float Evaluate(float time)
+        {
+            if (useCurve) return Mathf.Clamp01(curve == null ? time : curve.Evaluate(time));
+            Color color = Gradient.Evaluate(time);
+            return Mathf.Clamp01(color.r * 0.2126f + color.g * 0.7152f + color.b * 0.0722f);
+        }
         public Gradient Gradient
         {
             get

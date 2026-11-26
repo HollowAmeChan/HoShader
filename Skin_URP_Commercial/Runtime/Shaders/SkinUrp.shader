@@ -2,7 +2,7 @@ Shader "HoShader/Skin/URP/Skin"
 {
     Properties
     {
-        [Main(Surface, _, on, off)] _GUI_Surface ("表面 / Surface", Float) = 1
+        [Main(Surface, _, off, off)] _GUI_Surface ("表面 / Surface", Float) = 1
         [Sub(Surface)] [MainTexture] _BaseMap ("基础贴图", 2D) = "white" {}
         [Sub(Surface)] [MainColor] _BaseColor ("基础颜色", Color) = (1, 1, 1, 1)
         [Tex(Surface, _NormalScale)] [NoScaleOffset] _NormalMap ("法线贴图", 2D) = "bump" {}
@@ -11,10 +11,10 @@ Shader "HoShader/Skin/URP/Skin"
         [SubToggle(Surface, _)] _AlphaClip ("启用 Alpha 裁剪", Float) = 0.0
         [Sub(Surface)] _Cutoff ("Alpha 裁剪阈值", Range(0.0, 1.0)) = 0.5
 
-        [Main(Shadow, _, on, off)] _GUI_Shadow ("阴影响应 / Shadow Response", Float) = 1
-        [ReadOnly] [Tex(Shadow)] [NoScaleOffset] _ShadowCurveLUT ("阴影曲线 LUT", 2D) = "white" {}
-        [Tex(Shadow)] [NoScaleOffset] _SkinResponseLUT ("皮肤响应 LUT", 2D) = "white" {}
-        [Sub(Shadow)] _ShadowPaletteCustom ("Custom Palette", Float) = 0
+        [Main(Shadow, _, off, off)] _GUI_Shadow ("阴影响应 / Shadow Response", Float) = 1
+        [ShadowRamp(Shadow, R, Endpoints, SkinCurve)] [NoScaleOffset] _ShadowCurveLUT ("阴影曲线 LUT", 2D) = "white" {}
+        [SkinPalette(Shadow)] [NoScaleOffset] _SkinResponseLUT ("皮肤响应 LUT", 2D) = "white" {}
+        [Hidden] [SubToggle(Shadow, _)] _ShadowPaletteCustom ("Custom Palette", Float) = 0
         [Sub(Shadow)] _SkinResponseWeight ("冷暖配色", Range(0, 1)) = 0.75
         [Tex(Shadow, _AOToShadowStrength)] [NoScaleOffset] _OcclusionMap ("遮蔽贴图", 2D) = "white" {}
         [Hidden] [Sub(Shadow)] _AOToShadowStrength ("AO 推动阴影", Range(0, 1)) = 1
@@ -23,7 +23,7 @@ Shader "HoShader/Skin/URP/Skin"
         [Sub(Shadow)] _SSAOToShadowStrength ("SSAO 推动阴影", Range(0, 1)) = 0
         [Button(Shadow)] _GUI_EditCurve ("Edit Shadow Curve@C#:HoShader.SkinURP.Editor.SkinUrpShaderGUI.EditCurve()", Float) = 0
 
-        [Main(Specular, _, on, off)] _GUI_Specular ("高光 / Specular", Float) = 1
+        [Main(Specular, _, off, off)] _GUI_Specular ("高光 / Specular", Float) = 1
         [Tex(Specular, _Smoothness)] [NoScaleOffset] _SmoothnessMap ("皮肤光滑度贴图", 2D) = "white" {}
         [Hidden] [Sub(Specular)] _Smoothness ("皮肤光滑度", Range(0.0, 1.0)) = 0.5
         [Tex(Specular, _OilWeight)] [NoScaleOffset] _OilMap ("油脂遮罩", 2D) = "white" {}
@@ -62,7 +62,7 @@ Shader "HoShader/Skin/URP/Skin"
         [Sub(EdgeShade)] _RimShadeNormalStrength ("暗边法线", Range(0, 1)) = 1
         [Sub(EdgeShade)] _RimShadeThicknessInfluence ("暗边薄度影响", Range(0, 1)) = 0
 
-        [Main(Rendering, _, on, off)] _GUI_Rendering ("Rendering", Float) = 1
+        [Main(Rendering, _, off, off)] _GUI_Rendering ("Rendering", Float) = 1
         [SubEnum(Rendering, HoShader.SkinURP.SkinDebugView)] _SkinDebugMode ("分项调试", Float) = 0
 
         [HideInInspector] _ShadowCurveLutSize ("Curve Lookup Size", Vector) = (0.0039215686, 1, 255, 1)

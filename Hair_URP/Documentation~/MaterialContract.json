@@ -5,7 +5,7 @@
   "ui": {
     "framework": "LWGUI 1.x HoShader fork",
     "optionalPackage": "com.jasonma.lwgui",
-    "supportedVersion": "[1.41.0,2.0.0)",
+    "supportedVersion": "[1.41.1,2.0.0)",
     "sectionOrder": [
       "surface",
       "surfaceInputs",
@@ -33,23 +33,24 @@
       "path": "Runtime/Shaders/Hair.shader",
       "kind": "anchors",
       "anchors": [
-        "[Main(GSurface, _, on, off)] _GUI_surface (\"Surface\", Float) = 1",
-        "[Main(GPBR, _, on, off)] _GUI_surfaceInputs (\"PBR\", Float) = 1",
-        "[Main(GAO, _, on, off)] _GUI_ao (\"AO\", Float) = 1",
-        "[Main(GLighting, _, on, off)] _GUI_lighting (\"Lighting\", Float) = 1",
-        "[Main(GEnvironment, _, on, off)] _GUI_environment (\"Environment Lighting\", Float) = 1",
-        "[Main(GShadow, _, on, off)] _GUI_shadow (\"Shadow Response\", Float) = 1",
-        "[Main(GSpecular, _, on, off)] _GUI_specular (\"Specular\", Float) = 1",
-        "[Main(GMatCap, _, on, off)] _GUI_matcap (\"MatCap\", Float) = 1",
-        "[Main(GRim, _, on, off)] _GUI_rim (\"Rim\", Float) = 1",
-        "[Main(GOutline, _, on, off)] _GUI_outline (\"Outline\", Float) = 1",
-        "[Main(GIntegration, _, on, off)] _GUI_hoIntegration (\"Ho Integration\", Float) = 1",
-        "[Main(GRendering, _, on, off)] _GUI_rendering (\"Rendering\", Float) = 1"
+        "[Main(GSurface, _, off, off)] _GUI_surface (\"Surface\", Float) = 1",
+        "[Main(GPBR, _, off, off)] _GUI_surfaceInputs (\"PBR\", Float) = 1",
+        "[Main(GAO, _, off, off)] _GUI_ao (\"AO\", Float) = 1",
+        "[Main(GLighting, _, off, off)] _GUI_lighting (\"Lighting\", Float) = 1",
+        "[Main(GEnvironment, _, off, off)] _GUI_environment (\"Environment Lighting\", Float) = 1",
+        "[Main(GShadow, _, off, off)] _GUI_shadow (\"Shadow Response\", Float) = 1",
+        "[Main(GSpecular, _, off, off)] _GUI_specular (\"Specular\", Float) = 1",
+        "[Main(GMatCap, _, off, off)] _GUI_matcap (\"MatCap\", Float) = 1",
+        "[Main(GRim, _, off, off)] _GUI_rim (\"Rim\", Float) = 1",
+        "[Main(GOutline, _, off, off)] _GUI_outline (\"Outline\", Float) = 1",
+        "[Main(GIntegration, _, off, off)] _GUI_hoIntegration (\"Ho Integration\", Float) = 1",
+        "[Main(GRendering, _, off, off)] _GUI_rendering (\"Rendering\", Float) = 1"
       ]
     },
     "implementation": "upstream-LWGUI-optional",
-    "testedVersion": "1.41.0",
-    "layout": "upstream-default"
+    "testedVersion": "1.41.1",
+    "layout": "upstream-default",
+    "defaultFoldoutState": "closed"
   },
   "properties": [
     {

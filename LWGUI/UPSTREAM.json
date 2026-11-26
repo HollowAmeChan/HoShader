@@ -60,7 +60,10 @@
   "modifiedUpstreamFiles": [
     "package.json",
     "README.md",
-    "README_CN.md"
+    "README_CN.md",
+    "Editor/Helper/RampHelper.cs",
+    "Editor/ShaderDrawers/ExtraDrawers/Ramp/RampDrawer.cs",
+    "Runtime/LwguiGradient/LwguiGradient.cs"
   ],
   "originalFileSha256": {
     "Editor.meta": "970210bb3fc994082d4dcdeaa48ce4cfe925df2632346164febf94e4dfb1ebc0",
@@ -409,5 +412,10 @@
     "package.json": "530b96ad8b8e2bccdbbe8d17c626544fe32153d8c2b4eb176c287b3560229624",
     "package.json.meta": "552a651805458700129af7b76a682b1bdd4f1c3eee3d3d7e6ba9fd8cd7f0f5d2"
   },
-  "hashFormat": "SHA-256 of original upstream Git blob bytes at upstreamCommit; independent of local checkout CRLF conversion."
+  "hashFormat": "SHA-256 of original upstream Git blob bytes at upstreamCommit; independent of local checkout CRLF conversion.",
+  "forkVersion": "1.41.1",
+  "forkChanges": [
+    "Native linear RGBAHalf ShadowRamp authoring and source-provider API; existing PNG Ramp behavior retained.",
+    "Copy gradient curves with wrap modes and guard self-copy."
+  ]
 }

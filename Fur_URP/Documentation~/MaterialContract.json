@@ -16,18 +16,19 @@
       "path": "Runtime/Shaders/FuzzUrp.shader",
       "kind": "anchors",
       "anchors": [
-        "[Main(Surface, _, on, off)] _GUI_Surface (\"表面 / Surface\", Float) = 1",
+        "[Main(Surface, _, off, off)] _GUI_Surface (\"表面 / Surface\", Float) = 1",
         "[Main(Shape, _, off, on)] _EnableFuzz (\"绒毛形态 / Fuzz Shape\", Float) = 1",
-        "[Main(Flow, _, on, off)] _GUI_Flow (\"毛流 / Flow\", Float) = 1",
+        "[Main(Flow, _, off, off)] _GUI_Flow (\"毛流 / Flow\", Float) = 1",
         "[Main(Lighting, _, off, on)] _EnableFuzzLighting (\"光照 / Lighting\", Float) = 1",
-        "[Main(Rendering, _, on, off)] _GUI_Rendering (\"Rendering\", Float) = 1"
+        "[Main(Rendering, _, off, off)] _GUI_Rendering (\"Rendering\", Float) = 1"
       ]
     },
     "framework": "LWGUI 1.x HoShader fork",
     "optionalPackage": "com.jasonma.lwgui",
-    "testedVersion": "1.41.0",
+    "testedVersion": "1.41.1",
     "layout": "upstream-default",
-    "fallback": "native flat properties; material validation remains active"
+    "fallback": "native flat properties; material validation remains active",
+    "defaultFoldoutState": "closed"
   },
   "semantics": {
     "family.roughness": {

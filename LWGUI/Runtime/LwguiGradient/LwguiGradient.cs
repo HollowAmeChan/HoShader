@@ -219,6 +219,7 @@ namespace LWGUI.Runtime.LwguiGradient
         
         public void DeepCopyFrom(LwguiGradient src)
         {
+            if (ReferenceEquals(this, src)) return;
             _curves ??= new List<AnimationCurve>();
             for (int c = 0; c < (int)Channel.Num; c++)
             {
@@ -230,6 +231,8 @@ namespace LWGUI.Runtime.LwguiGradient
 
             for (int c = 0; c < src._curves.Count; c++)
             {
+                _curves[c].preWrapMode = src._curves[c].preWrapMode;
+                _curves[c].postWrapMode = src._curves[c].postWrapMode;
                 var keys = src._curves[c].keys;
                 for (int k = 0; k < keys.Length; k++)
                 {

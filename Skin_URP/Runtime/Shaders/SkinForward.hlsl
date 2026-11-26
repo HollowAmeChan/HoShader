@@ -4,6 +4,7 @@
 #include "SkinSurface.hlsl"
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 #include "SkinHoLighting.hlsl"
+#include "HoShadowResponse.hlsl"
 
 #if defined(_SKIN_FACE_SDF)
 #include "SkinFace.hlsl"
@@ -124,9 +125,27 @@ half4 SkinForwardFragment(SkinVaryings input, FRONT_FACE_TYPE face : FRONT_FACE_
     if (IsMatchingLightLayer(mainLight.layerMask, GetMeshRenderingLayer()))
 #endif
     {
-        direct = brdf.diffuse * SkinDiffuse(grade, shadow)
-            + SkinDirectSpecular(surface, brdf, mainLight, viewWS, shadow);
-        direct *= mainLight.color * (mainLight.distanceAttenuation * _MainLightStrength);
+        half3 mainDiffuse = brdf.diffuse * SkinDiffuse(grade, shadow) * mainLight.color;
+        UNITY_BRANCH if (_ShadowResponseMode > 0.5)
+        {
+            float rawAO = 1.0;
+            UNITY_BRANCH if (_HoAOAvailable > 0.5)
+                rawAO = SAMPLE_TEXTURE2D_X(_HoAOTexture, sampler_LinearClamp,
+                    UnityStereoTransformScreenSpaceTex(screenUV)).r;
+            float2 surfaceUV = TRANSFORM_TEX(input.uv, _BaseMap);
+            float3 responseAO = HoShadowResponseAO(sampler_BaseMap, surfaceUV, _HoAOAvailable, rawAO);
+            float responseVisibility = visibility;
+#if !defined(_SKIN_HO_CAST_SHADOWS)
+            responseVisibility = SkinHoResolveShadowResponseMainShadow(input.positionWS, mainLight.shadowAttenuation);
+#endif
+            mainDiffuse = HoShadowResponseEvaluate(TEXTURE2D_ARGS(_RampMap, sampler_LinearClamp), _RampMap_TexelSize,
+                sampler_BaseMap, surfaceUV, surface.albedo, surface.geometricNormalWS, surface.normalWS,
+                mainLight.direction, responseVisibility, responseAO, mainLight.color,
+                max(SampleSH(diffuseNormalWS), 0.0h) * (_EnvironmentDiffuseStrength * _IndirectStrength),
+                IS_FRONT_VFACE(face, 1.0h, -1.0h)) * remaining;
+        }
+        direct = (mainDiffuse + SkinDirectSpecular(surface, brdf, mainLight, viewWS, shadow) * mainLight.color)
+            * (mainLight.distanceAttenuation * _MainLightStrength);
     }
     direct += SkinAdditionalLights(input, surface, brdf, viewWS, diffuseNormalWS);
 

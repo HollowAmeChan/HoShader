@@ -3,7 +3,7 @@ Shader "HoShader/Environment URP"
     Properties
     {
         [Title(Environment_URP Environment)]
-        [Main(EnvironmentSurface, _, on, off)] _GUI_EnvironmentSurface("Surface", Float) = 0
+        [Main(EnvironmentSurface, _, off, off)] _GUI_EnvironmentSurface("Surface", Float) = 0
         [Sub(EnvironmentSurface)] [MainTexture] _BaseMap("Base Map", 2D) = "white" {}
         [Sub(EnvironmentSurface)] [HDR] [MainColor] _BaseColor("Base Color", Color) = (1, 1, 1, 1)
         [SubEnum(EnvironmentSurface, Opaque, 0, Transparent, 1)] _Surface("Surface", Float) = 0
@@ -13,7 +13,7 @@ Shader "HoShader/Environment URP"
         [Sub(EnvironmentSurface)] _SubpassCutoff("Transparent Depth and Shadow Cutoff (-1 Inherits)", Range(-1, 1)) = -1
         [SubEnum(EnvironmentSurface, UnityEngine.Rendering.CullMode)] _Cull("Cull Mode", Float) = 2
 
-        [Main(EnvironmentPbr, _, on, off)] _GUI_EnvironmentPbr("PBR", Float) = 0
+        [Main(EnvironmentPbr, _, off, off)] _GUI_EnvironmentPbr("PBR", Float) = 0
         [Sub(EnvironmentPbr)] [Normal] _BumpMap("Normal Map", 2D) = "bump" {}
         [Sub(EnvironmentPbr)] _BumpScale("Normal Strength", Range(0, 2)) = 1
         [SubToggle(EnvironmentPbr, _)] _FlipNormal("Flip Backface Normals", Float) = 0
@@ -37,7 +37,7 @@ Shader "HoShader/Environment URP"
         [Sub(EnvironmentAo)] _RealtimeAOLevel("Realtime AO Level", Range(-1, 1)) = 0
         [Sub(EnvironmentAo)] _RealtimeAOTint("Realtime AO Tint", Color) = (0, 0, 0, 1)
 
-        [Main(EnvironmentLighting, _, on, off)] _GUI_EnvironmentLighting("Lighting", Float) = 0
+        [Main(EnvironmentLighting, _, off, off)] _GUI_EnvironmentLighting("Lighting", Float) = 0
         [Sub(EnvironmentLighting)] _DiffuseLightLimit("Diffuse Light Limit (0 = Off)", Float) = 0
         [Sub(EnvironmentLighting)] _AdditionalLightIntensity("Additional Light Intensity", Range(0, 4)) = 1
 
@@ -55,7 +55,27 @@ Shader "HoShader/Environment URP"
         [Sub(EnvironmentEnvironment)] _PlanarReflectionFadeEnd("Planar Reflection Fade End", Float) = 0
         [SubToggle(EnvironmentEnvironment, _)] _PlanarReflectionFlipY("Flip Planar Reflection Y", Float) = 0
 
-        [Main(EnvironmentShadow, _, on, off)] _GUI_EnvironmentShadow("Shadow Response", Float) = 0
+        [Main(EnvironmentShadow, _, off, off)] _GUI_EnvironmentShadow("Shadow Response", Float) = 0
+        [Tooltip(Editable imported response weights ordinary color ramps restore native PBR shading)]
+        [ShadowRamp(EnvironmentShadow, RGBA, Endpoints, Environment)] [NoScaleOffset] _ShadowRamp("Shadow Ramp", 2D) = "white" {}
+        [HideInInspector] _ShadowResponseMode ("Shadow Response Encoding", Float) = 0
+        [ShowIf(_ShadowResponseMode, Greater, 0.5)] [Tooltip(Enables imported or edited response weights without changing native lighting settings)] [SubToggle(EnvironmentShadow, _)] _ShadowResponseEnabled ("Response Enabled", Float) = 1
+        [HideInInspector] _ShadowResponseNormal ("Imported Normal Weights", Vector) = (1,1,1,0)
+        [HideInInspector] _ShadowResponseReceive ("Imported Shadow Reception", Vector) = (1,1,1,0)
+        [HideInInspector] _ShadowResponseParams ("Imported Strength Main Environment Backface", Vector) = (1,0,0,0)
+        [HideInInspector] _ShadowResponseMaskParams ("Imported Mask Type Border Blur AO", Vector) = (0,1,1,1)
+        [HideInInspector] _ShadowResponseAOParams ("Imported AO Source Weight Level Contrast", Vector) = (3,1,0,1)
+        [HideInInspector] _ShadowResponseColor1 ("Imported Shadow Color 1", Color) = (0.82,0.76,0.85,1)
+        [HideInInspector] _ShadowResponseColor2 ("Imported Shadow Color 2", Color) = (0.68,0.66,0.79,0)
+        [HideInInspector] _ShadowResponseColor3 ("Imported Shadow Color 3", Color) = (0.5,0.5,0.5,0)
+        [HideInInspector] _ShadowResponseBorderColor ("Imported Shadow Border Color", Color) = (1,0.1,0,1)
+        [HideInInspector] [NoScaleOffset] _ShadowResponseStrengthMask ("Imported Strength Mask", 2D) = "white" {}
+        [HideInInspector] [NoScaleOffset] _ShadowResponseReceiveMask ("Imported Receive Mask", 2D) = "white" {}
+        [HideInInspector] [NoScaleOffset] _ShadowResponseColorTex1 ("Imported Shadow Color Map 1", 2D) = "black" {}
+        [HideInInspector] [NoScaleOffset] _ShadowResponseColorTex2 ("Imported Shadow Color Map 2", 2D) = "black" {}
+        [HideInInspector] [NoScaleOffset] _ShadowResponseColorTex3 ("Imported Shadow Color Map 3", 2D) = "black" {}
+        [HideInInspector] [NoScaleOffset] _ShadowResponseAOMap ("Imported AO Map", 2D) = "white" {}
+        [HideInInspector] [NoScaleOffset] _ShadowResponseAOMask ("Imported AO Mask", 2D) = "white" {}
         [SubToggle(EnvironmentShadow, _)] _ReceiveShadows("Receive Shadows", Float) = 1
         [SubToggle(EnvironmentShadow, _)] _CastShadows("Cast Shadows", Float) = 1
         [Sub(EnvironmentShadow)] _MainLightShadowStrength("Main Light Shadow Strength", Range(0, 1)) = 1

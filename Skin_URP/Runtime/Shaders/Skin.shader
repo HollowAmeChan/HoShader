@@ -3,14 +3,14 @@ Shader "HoShader/Skin URP"
     Properties
     {
         [Title(Skin_URP Skin)]
-        [Main(SkinSurface, _, on, off)] _GUI_SkinSurface("Surface", Float) = 0
+        [Main(SkinSurface, _, off, off)] _GUI_SkinSurface("Surface", Float) = 0
         [Sub(SkinSurface)] [MainTexture] _BaseMap("Base Map", 2D) = "white" {}
         [Sub(SkinSurface)] [MainColor] _BaseColor("Base Color", Color) = (1, 1, 1, 1)
         [SubToggle(SkinSurface, _)] _AlphaClip("Alpha Clip", Float) = 0
         [Tex(SkinSurface)] [NoScaleOffset] _CoverageMap("Coverage Map (R)", 2D) = "white" {}
         [Sub(SkinSurface)] _Cutoff("Alpha Cutoff", Range(0,1)) = 0.5
 
-        [Main(SkinPbr, _, on, off)] _GUI_SkinPbr("PBR", Float) = 0
+        [Main(SkinPbr, _, off, off)] _GUI_SkinPbr("PBR", Float) = 0
         [Tex(SkinPbr, _BumpScale)] [Normal] [NoScaleOffset] _BumpMap("Normal Map", 2D) = "bump" {}
         [Hidden] _BumpScale("Normal Strength", Range(0, 2)) = 1
         [Sub(SkinPbr)] _Smoothness("Smoothness Without Map", Range(0, 1)) = 0.42
@@ -27,7 +27,7 @@ Shader "HoShader/Skin URP"
         [Sub(SkinAo)] _RealtimeAOContrast("Ho Realtime AO Contrast", Range(0,4)) = 1
         [Sub(SkinAo)] _RealtimeAOLevel("Ho Realtime AO Level", Range(-1,1)) = 0
 
-        [Main(SkinLighting, _, on, off)] _GUI_SkinLighting("Lighting", Float) = 0
+        [Main(SkinLighting, _, off, off)] _GUI_SkinLighting("Lighting", Float) = 0
         [Sub(SkinLighting)] _MainLightStrength("Main Light", Range(0, 2)) = 1
         [Sub(SkinLighting)] _ReceiveShadows("Receive Shadows", Range(0, 1)) = 1
 
@@ -36,10 +36,28 @@ Shader "HoShader/Skin URP"
         [Sub(SkinEnvironment)] _EnvironmentDiffuseStrength("Environment Diffuse", Range(0, 2)) = 1
         [Sub(SkinEnvironment)] _EnvironmentReflectionStrength("Environment Reflection", Range(0, 2)) = 1
 
-        [Main(SkinShadow, _, on, off)] _GUI_SkinShadow("Shadow Response", Float) = 0
+        [Main(SkinShadow, _, off, off)] _GUI_SkinShadow("Shadow Response", Float) = 0
         [Tooltip(Linear RGBAHalf shadow response texture subasset RGB shade and A visibility)]
-        [Tex(SkinShadow)] [NoScaleOffset] _RampMap("Shadow Ramp (RGBA)", 2D) = "white" {}
+        [ShadowRamp(SkinShadow, RGBA, Centers, Skin)] [NoScaleOffset] _RampMap("Shadow Ramp (RGBA)", 2D) = "white" {}
         [Sub(SkinShadow)] _ShadowTint("Shadow Tint", Color) = (0.78, 0.67, 0.64, 1)
+        [HideInInspector] _ShadowResponseMode ("Shadow Response Encoding", Float) = 0
+        [ShowIf(_ShadowResponseMode, Greater, 0.5)] [Tooltip(Enables the imported or edited response weights without changing the native lighting settings)] [SubToggle(SkinShadow, _)] _ShadowResponseEnabled ("Response Enabled", Float) = 1
+        [HideInInspector] _ShadowResponseNormal ("Imported Normal Weights", Vector) = (1,1,1,0)
+        [HideInInspector] _ShadowResponseReceive ("Imported Shadow Reception", Vector) = (1,1,1,0)
+        [HideInInspector] _ShadowResponseParams ("Imported Strength Main Environment Backface", Vector) = (1,0,0,0)
+        [HideInInspector] _ShadowResponseMaskParams ("Imported Mask Type Border Blur AO", Vector) = (0,1,1,1)
+        [HideInInspector] _ShadowResponseAOParams ("Imported AO Source Weight Level Contrast", Vector) = (3,1,0,1)
+        [HideInInspector] _ShadowResponseColor1 ("Imported Shadow Color 1", Color) = (0.82,0.76,0.85,1)
+        [HideInInspector] _ShadowResponseColor2 ("Imported Shadow Color 2", Color) = (0.68,0.66,0.79,0)
+        [HideInInspector] _ShadowResponseColor3 ("Imported Shadow Color 3", Color) = (0.5,0.5,0.5,0)
+        [HideInInspector] _ShadowResponseBorderColor ("Imported Shadow Border Color", Color) = (1,0.1,0,1)
+        [HideInInspector] [NoScaleOffset] _ShadowResponseStrengthMask ("Imported Strength Mask", 2D) = "white" {}
+        [HideInInspector] [NoScaleOffset] _ShadowResponseReceiveMask ("Imported Receive Mask", 2D) = "white" {}
+        [HideInInspector] [NoScaleOffset] _ShadowResponseColorTex1 ("Imported Shadow Color Map 1", 2D) = "black" {}
+        [HideInInspector] [NoScaleOffset] _ShadowResponseColorTex2 ("Imported Shadow Color Map 2", 2D) = "black" {}
+        [HideInInspector] [NoScaleOffset] _ShadowResponseColorTex3 ("Imported Shadow Color Map 3", 2D) = "black" {}
+        [HideInInspector] [NoScaleOffset] _ShadowResponseAOMap ("Imported AO Map", 2D) = "white" {}
+        [HideInInspector] [NoScaleOffset] _ShadowResponseAOMask ("Imported AO Mask", 2D) = "white" {}
 
         [Main(SkinSpecular, _, off, off)] _GUI_SkinSpecular("Specular", Float) = 0
         [Sub(SkinSpecular)] _SpecularStrength("Dielectric F0 Weight", Range(0, 2)) = 0.8

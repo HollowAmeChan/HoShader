@@ -4,7 +4,7 @@ Shader "HoShader/Environment Cubemap Sky"
     Properties
     {
         [Title(Environment_URP Cubemap Sky)]
-        [Main(SkyCubemapSkyAppearance, _, on, off)] _GUI_SkyCubemapSkyAppearance("Appearance", Float) = 0
+        [Main(SkyCubemapSkyAppearance, _, off, off)] _GUI_SkyCubemapSkyAppearance("Appearance", Float) = 0
         [Sub(SkyCubemapSkyAppearance)] _Tint("Tint Color", Color) = (0.5, 0.5, 0.5, 0.5)
         [Sub(SkyCubemapSkyAppearance)] [Gamma] _Exposure("Exposure", Range(0, 8)) = 1
         [Sub(SkyCubemapSkyAppearance)] _Rotation("Rotation", Range(0, 360)) = 0

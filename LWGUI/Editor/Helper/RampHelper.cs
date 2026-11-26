@@ -34,7 +34,9 @@ namespace LWGUI
 			out bool doCreate,
 			out bool doSave,
 			out bool doDiscard,
-			LwguiGradientWindow.ChangeGradientCallback onChangeGradient = null
+			LwguiGradientWindow.ChangeGradientCallback onChangeGradient = null,
+			bool canEdit = true,
+			bool canPersist = true
 			)
 		{
 			var hasNoGradient = gradient == null;
@@ -50,6 +52,8 @@ namespace LWGUI
 			// Edit button event
 			hasChange = false;
 			{
+				bool previouslyEnabled = GUI.enabled;
+				GUI.enabled = previouslyEnabled && canEdit;
 				EditorGUI.BeginChangeCheck();
 				LwguiGradientEditorHelper.GradientEditButton(editRect, _iconEdit, gradient, colorSpace, viewChannelMask, timeRange, () =>
 				{
@@ -76,6 +80,7 @@ namespace LWGUI
 				}
 
 				doRegisterUndo = doOpenWindow;
+				GUI.enabled = previouslyEnabled;
 			}
 			doEditWhenNoGradient = _doEditWhenNoGradient;
 
@@ -88,13 +93,19 @@ namespace LWGUI
 			// Save button
 			{
 				var color = GUI.color;
+				bool previouslyEnabled = GUI.enabled;
+				GUI.enabled = previouslyEnabled && canPersist;
 				if (isDirty) GUI.color = Color.yellow;
 				doSave = GUI.Button(saveRect, _iconSave);
 				GUI.color = color;
+				GUI.enabled = previouslyEnabled;
 			}
 			
 			// Discard button
+			bool discardEnabled = GUI.enabled;
+			GUI.enabled = discardEnabled && canPersist;
 			doDiscard = GUI.Button(discardRect, _iconDiscard);
+			GUI.enabled = discardEnabled;
 		}
 
 		public static bool HasGradient(AssetImporter assetImporter) { return assetImporter.userData.Contains("#");}

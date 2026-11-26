@@ -2,7 +2,7 @@ Shader "HoShader/Effect/BIRP/Layered Toon"
 {
     Properties
     {
-        [Main(Surface, _, on, off)] _GUI_Surface ("表面 / Surface", Float) = 1
+        [Main(Surface, _, off, off)] _GUI_Surface ("表面 / Surface", Float) = 1
         [SubEnum(Surface, Opaque,0,Cutout,1,Transparent,2,Premultiplied,3,Additive,4,Custom,5)] _RenderMode ("Surface", Float) = 0
         [Sub(Surface)] _QueueOffset ("Queue Offset", Float) = 0
         [SubToggle(Surface, _)] _SurfaceEnabled ("绘制本体", Float) = 1
@@ -11,7 +11,7 @@ Shader "HoShader/Effect/BIRP/Layered Toon"
         [Sub(Surface)] _Opacity ("总透明度", Range(0,1)) = 1
         [SubEnum(Surface, UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2
 
-        [Main(Layer1, _, on, off)] _GUI_Layer1 ("主色 1 / Layer 1", Float) = 1
+        [Main(Layer1, _, off, off)] _GUI_Layer1 ("主色 1 / Layer 1", Float) = 1
         [SubEnum(Layer1, Black,0,White,1)] _MainBlendBase ("底层混合基准", Float) = 1
         [Sub(Layer1)] [MainTexture] _MainTex ("主色 1 贴图", 2D) = "white" {}
         [Sub(Layer1)] [MainColor] [HDR] _Color ("主色 1", Color) = (1,1,1,1)
@@ -182,15 +182,15 @@ Shader "HoShader/Effect/BIRP/Layered Toon"
         [SubEnum(Layer5, HoShader.EffectBIRP.Editor.EffectLayerBlend)] _Layer5Blend ("混合模式", Float) = 0
         [SubEnum(Layer5, Preserve,0,Over,1,Multiply,2)] _Layer5AlphaMode ("透明度混合", Float) = 0
 
-        [Main(Lighting, _, on, off)] _GUI_Lighting ("照明 / Lighting", Float) = 1
+        [Main(Lighting, _, off, off)] _GUI_Lighting ("照明 / Lighting", Float) = 1
         [Sub(Lighting)] _Lighting ("启用照明", Range(0,1)) = 1
         [Sub(Lighting)] _LightMin ("最暗亮度", Range(0,1)) = 0.1
         [Sub(Lighting)] _LightMax ("最大亮度", Range(1,10)) = 1
         [Sub(Lighting)] _AmbientStrength ("环境光", Range(0,2)) = 1
         [Sub(Lighting)] _AdditionalLightStrength ("附加光", Range(0,2)) = 1
 
-        [Main(Shadow, _, on, off)] _GUI_Shadow ("阴影响应 / Shadow Response", Float) = 1
-        [Tex(Shadow)] [NoScaleOffset] _ShadowResponseLUT ("阴影响应 LUT (RGBA)", 2D) = "white" {}
+        [Main(Shadow, _, off, off)] _GUI_Shadow ("阴影响应 / Shadow Response", Float) = 1
+        [ShadowRamp(Shadow, RGBA, Endpoints, Effect)] [NoScaleOffset] _ShadowResponseLUT ("阴影响应 LUT (RGBA)", 2D) = "white" {}
         [Sub(Shadow)] _ShadowStrength ("阴影强度", Range(0,1)) = 1
         [Sub(Shadow)] _ReceiveShadow ("接收实时阴影 / Cast", Range(0,1)) = 1
         [SubEnum(Shadow, HoShader.EffectBIRP.Editor.EffectLayerBlend)] _ShadowBlend ("阴影混合模式", Float) = 2
@@ -262,9 +262,9 @@ Shader "HoShader/Effect/BIRP/Layered Toon"
         [SubToggle(Outline, _)] _OutlineZWrite ("描边写深度", Float) = 1
         [SubEnum(Outline, UnityEngine.Rendering.CompareFunction)] _OutlineZTest ("描边深度测试", Float) = 4
 
-        [Main(Ho, _, on, off)] _GUI_Ho ("Ho Integration", Float) = 1
+        [Main(Ho, _, off, off)] _GUI_Ho ("Ho Integration", Float) = 1
 
-        [Main(Stencil, _, on, off)] _GUI_Stencil ("Stencil", Float) = 1
+        [Main(Stencil, _, off, off)] _GUI_Stencil ("Stencil", Float) = 1
         [SubIntRange(Stencil)] _StencilRef ("Stencil Ref", Range(0,255)) = 0
         [SubIntRange(Stencil)] _StencilReadMask ("Stencil Read Mask", Range(0,255)) = 255
         [SubIntRange(Stencil)] _StencilWriteMask ("Stencil Write Mask", Range(0,255)) = 255
@@ -281,7 +281,7 @@ Shader "HoShader/Effect/BIRP/Layered Toon"
         [SubEnum(Stencil, UnityEngine.Rendering.StencilOp)] _OutlineStencilZFail ("Outline Stencil Z Fail", Float) = 0
         [Button(Stencil)] _GUI_StencilPresets ("Inner@C#:HoShader.EffectBIRP.Editor.EffectShaderGUI.StencilPreset(Inner)@Outer@C#:HoShader.EffectBIRP.Editor.EffectShaderGUI.StencilPreset(Outer)@Reset@C#:HoShader.EffectBIRP.Editor.EffectShaderGUI.StencilPreset(Reset)", Float) = 0
 
-        [Main(Rendering, _, on, off)] _GUI_Rendering ("Rendering", Float) = 1
+        [Main(Rendering, _, off, off)] _GUI_Rendering ("Rendering", Float) = 1
         [SubToggle(Rendering, _)] _ShadowClip ("透明模式裁切投影", Float) = 1
         [SubEnum(Rendering, UnityEngine.Rendering.CullMode)] _ShadowCull ("Shadow Cull", Float) = 2
         [SubEnum(Rendering, UnityEngine.Rendering.BlendMode)] _SrcBlend ("Src Blend", Float) = 1

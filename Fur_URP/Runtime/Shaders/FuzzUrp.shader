@@ -2,7 +2,7 @@ Shader "HoShader/Fur/URP/Fuzz"
 {
     Properties
     {
-        [Main(Surface, _, on, off)] _GUI_Surface ("表面 / Surface", Float) = 1
+        [Main(Surface, _, off, off)] _GUI_Surface ("表面 / Surface", Float) = 1
         [Sub(Surface)] [MainTexture] _BaseMap ("颜色贴图", 2D) = "white" {}
         [Sub(Surface)] [MainColor] _BaseColor ("颜色", Color) = (0.72, 0.60, 0.45, 1)
         [Tex(Surface, _NormalScale)] [NoScaleOffset] [Normal] _NormalMap ("基底法线", 2D) = "bump" {}
@@ -21,7 +21,7 @@ Shader "HoShader/Fur/URP/Fuzz"
         [Sub(Shape)] _TipTaper ("毛尖收细", Float) = 0.65
         [Sub(Shape)] _Seed ("随机种子", Float) = 0
 
-        [Main(Flow, _, on, off)] _GUI_Flow ("毛流 / Flow", Float) = 1
+        [Main(Flow, _, off, off)] _GUI_Flow ("毛流 / Flow", Float) = 1
         [Tex(Flow, _DirectionStrength)] [NoScaleOffset] [Normal] _DirectionMap ("方向贴图", 2D) = "bump" {}
         [Hidden] [Sub(Flow)] _DirectionStrength ("方向图强度", Float) = 1
         [Sub(Flow)] _FurDirection ("切线空间方向", Vector) = (0, 0, 1, 0)
@@ -39,7 +39,7 @@ Shader "HoShader/Fur/URP/Fuzz"
         [Sub(Lighting)] _RootOcclusion ("根部遮蔽", Range(0, 1)) = 0.3
         [Sub(Lighting)] _ReceiveShadows ("接收阴影", Range(0, 1)) = 1
 
-        [Main(Rendering, _, on, off)] _GUI_Rendering ("Rendering", Float) = 1
+        [Main(Rendering, _, off, off)] _GUI_Rendering ("Rendering", Float) = 1
         [Sub(Rendering)] _LayerCount ("Shell Layers", Float) = 20
         [Sub(Rendering)] _CoverageCutoff ("覆盖裁剪", Range(0.01, 0.9)) = 0.1
         [SubToggle(Rendering, _)] _AlphaToCoverage ("Alpha To Coverage", Float) = 1

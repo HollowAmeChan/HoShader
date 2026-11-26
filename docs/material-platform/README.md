@@ -2,7 +2,7 @@
 
 更新：2026-11-26。依据当前源码和 BREAK_URP 的只读资产盘点制定；旧研究文档不作为恢复功能的清单。
 
-当前 Inspector 已切换到本仓维护的可选 LWGUI 1.41.0；此前定制面板规则由 [LWGUI 接入记录](11-lwgui-adoption.md) 替代。阴影曲线的生产迁移仍暂停。
+当前 Inspector 使用本仓维护的可选 LWGUI 1.41.1；默认关闭折叠栏与曲线编辑入口见 [Shadow Ramp 与旧材质恢复](12-shadow-ramp-recovery.md)。缺包或安装旧版时使用 Unity 原生平铺属性。此前定制面板规则由 [LWGUI 接入记录](11-lwgui-adoption.md) 替代。
 
 ## 当前阶段
 

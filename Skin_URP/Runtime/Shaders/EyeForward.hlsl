@@ -4,6 +4,7 @@
 #include "EyeInput.hlsl"
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 #include "SkinHoLighting.hlsl"
+#include "HoShadowResponse.hlsl"
 
 TEXTURE2D_X(_HoAOTexture);
 float _HoAOAvailable;
@@ -60,20 +61,37 @@ half3 EyeShade(EyeVaryings input, half facing)
     shadowCoord = TransformWorldToShadowCoord(input.positionWS);
 #endif
     Light mainLight = GetMainLight(shadowCoord);
+    float2 screenUV = GetNormalizedScreenSpaceUV(input.positionCS);
     half3 direct = 0.0h;
 #if defined(_LIGHT_LAYERS)
     if (IsMatchingLightLayer(mainLight.layerMask, GetMeshRenderingLayer()))
 #endif
     {
         half visibility = SkinHoResolveMainShadow(input.positionWS, mainLight.shadowAttenuation);
-        visibility = lerp(1.0h, visibility, _ReceiveShadows);
+        half specularVisibility = lerp(1.0h, visibility, _ReceiveShadows);
         half grade = dot(normalWS, mainLight.direction) * 0.5h + 0.5h;
-        half3 diffuseTint = lerp(_ShadowTint.rgb, 1.0h, smoothstep(0.36h, 0.68h, grade) * visibility);
-        direct = (brdf.diffuse * diffuseTint + EyeDirectSpecular(brdf, mainLight, normalWS, viewWS, visibility))
-            * (mainLight.color * mainLight.distanceAttenuation * _MainLightStrength);
+        half3 diffuseTint = lerp(_ShadowTint.rgb, 1.0h, smoothstep(0.36h, 0.68h, grade) * specularVisibility);
+        half3 mainDiffuse = brdf.diffuse * diffuseTint * mainLight.color;
+        UNITY_BRANCH if (_ShadowResponseMode > 0.5)
+        {
+            float rawAO = 1.0;
+            UNITY_BRANCH if (_HoAOAvailable > 0.5)
+                rawAO = SAMPLE_TEXTURE2D_X(_HoAOTexture, sampler_LinearClamp,
+                    UnityStereoTransformScreenSpaceTex(screenUV)).r;
+            float3 responseAO = HoShadowResponseAO(sampler_BaseMap, input.uv, _HoAOAvailable, rawAO);
+            float responseVisibility = visibility;
+#if !defined(_SKIN_HO_CAST_SHADOWS)
+            responseVisibility = SkinHoResolveShadowResponseMainShadow(input.positionWS, mainLight.shadowAttenuation);
+#endif
+            mainDiffuse = HoShadowResponseEvaluate(TEXTURE2D_ARGS(_ShadowRamp, sampler_LinearClamp), _ShadowRamp_TexelSize,
+                sampler_BaseMap, input.uv, albedo, NormalizeNormalPerPixel(input.normalWS) * facing, normalWS,
+                mainLight.direction, responseVisibility, responseAO, mainLight.color,
+                max(SampleSH(normalWS), 0.0h) * _EnvironmentDiffuse, facing) * 0.96h;
+        }
+        direct = (mainDiffuse + EyeDirectSpecular(brdf, mainLight, normalWS, viewWS, specularVisibility) * mainLight.color)
+            * (mainLight.distanceAttenuation * _MainLightStrength);
     }
 
-    float2 screenUV = GetNormalizedScreenSpaceUV(input.positionCS);
 #if defined(_ADDITIONAL_LIGHTS)
     InputData inputData = (InputData)0;
     inputData.positionWS = input.positionWS;

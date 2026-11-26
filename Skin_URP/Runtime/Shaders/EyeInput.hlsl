@@ -18,6 +18,8 @@ TEXTURE2D(_SmoothnessMap);
 SAMPLER(sampler_SmoothnessMap);
 TEXTURE2D(_RealtimeAOMask);
 SAMPLER(sampler_RealtimeAOMask);
+TEXTURE2D(_ShadowRamp);
+float4 _ShadowRamp_TexelSize;
 
 CBUFFER_START(UnityPerMaterial)
     float4 _BaseMap_ST;
@@ -55,6 +57,17 @@ CBUFFER_START(UnityPerMaterial)
     float _QueueOffset;
     float _DstBlend;
     float _ZWrite;
+    float _ShadowResponseMode;
+    float _ShadowResponseEnabled;
+    float4 _ShadowResponseNormal;
+    float4 _ShadowResponseReceive;
+    float4 _ShadowResponseParams;
+    float4 _ShadowResponseMaskParams;
+    float4 _ShadowResponseAOParams;
+    float4 _ShadowResponseColor1;
+    float4 _ShadowResponseColor2;
+    float4 _ShadowResponseColor3;
+    float4 _ShadowResponseBorderColor;
 CBUFFER_END
 
 struct EyeAttributes

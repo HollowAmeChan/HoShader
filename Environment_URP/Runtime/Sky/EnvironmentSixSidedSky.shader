@@ -4,7 +4,7 @@ Shader "HoShader/Environment 6 Sided Sky"
     Properties
     {
         [Title(Environment_URP Six Sided Sky)]
-        [Main(SkySixSidedSkyAppearance, _, on, off)] _GUI_SkySixSidedSkyAppearance("Appearance", Float) = 0
+        [Main(SkySixSidedSkyAppearance, _, off, off)] _GUI_SkySixSidedSkyAppearance("Appearance", Float) = 0
         [Sub(SkySixSidedSkyAppearance)] _Tint("Tint Color", Color) = (0.5, 0.5, 0.5, 0.5)
         [Sub(SkySixSidedSkyAppearance)] [Gamma] _Exposure("Exposure", Range(0, 8)) = 1
         [Sub(SkySixSidedSkyAppearance)] _Rotation("Rotation", Range(0, 360)) = 0

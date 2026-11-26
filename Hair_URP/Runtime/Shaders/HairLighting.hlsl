@@ -7,6 +7,7 @@
 
 TEXTURE2D(_ShadowRamp);
 SAMPLER(sampler_ShadowRamp);
+float4 _ShadowRamp_TexelSize;
 
 half3 EvaluateHairDirectDiffuse(half normalDotLight, Light light)
 {

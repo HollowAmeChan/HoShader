@@ -1439,7 +1439,7 @@
   "ui": {
     "framework": "LWGUI 1.x HoShader fork",
     "optionalPackage": "com.jasonma.lwgui",
-    "supportedVersion": "[1.41.0,2.0.0)",
+    "supportedVersion": "[1.41.1,2.0.0)",
     "sectionOrder": [
       "surface",
       "surfaceInputs",
@@ -1470,25 +1470,26 @@
       "path": "Runtime/Shaders/Cloth.shader",
       "kind": "anchors",
       "anchors": [
-        "[Main(GSurface, _, on, off)] _GUI_surface (\"Surface\", Float) = 1",
-        "[Main(GPBR, _, on, off)] _GUI_surfaceInputs (\"PBR\", Float) = 1",
-        "[Main(GAO, _, on, off)] _GUI_ao (\"AO\", Float) = 1",
-        "[Main(GLighting, _, on, off)] _GUI_lighting (\"Lighting\", Float) = 1",
-        "[Main(GEnvironment, _, on, on)] _UseEnvironmentLighting (\"Environment Lighting\", Float) = 1",
-        "[Main(GShadow, _, on, off)] _GUI_shadow (\"Shadow Response\", Float) = 1",
-        "[Main(GSpecular, _, on, on)] _UseSpecular (\"Direct Specular\", Float) = 1",
-        "[Main(GMatCap, _, on, on)] _UseMatCap (\"MatCap\", Float) = 0",
-        "[Main(GBacklight, _, on, on)] _UseBacklight (\"Thin Cloth Backlight\", Float) = 0",
-        "[Main(GRim, _, on, on)] _UseRim (\"Rim\", Float) = 0",
-        "[Main(GEmission, _, on, on)] _UseEmission (\"Emission\", Float) = 0",
-        "[Main(GTension, _, on, on)] _HoTesionEnabled (\"Tension\", Float) = 0",
-        "[Main(GOutline, _, on, on)] _OutlineEnabled (\"Outline\", Float) = 0",
-        "[Main(GIntegration, _, on, off)] _GUI_hoIntegration (\"Ho Integration\", Float) = 1",
-        "[Main(GRendering, _, on, off)] _GUI_rendering (\"Rendering\", Float) = 1"
+        "[Main(GSurface, _, off, off)] _GUI_surface (\"Surface\", Float) = 1",
+        "[Main(GPBR, _, off, off)] _GUI_surfaceInputs (\"PBR\", Float) = 1",
+        "[Main(GAO, _, off, off)] _GUI_ao (\"AO\", Float) = 1",
+        "[Main(GLighting, _, off, off)] _GUI_lighting (\"Lighting\", Float) = 1",
+        "[Main(GEnvironment, _, off, on)] _UseEnvironmentLighting (\"Environment Lighting\", Float) = 1",
+        "[Main(GShadow, _, off, off)] _GUI_shadow (\"Shadow Response\", Float) = 1",
+        "[Main(GSpecular, _, off, on)] _UseSpecular (\"Direct Specular\", Float) = 1",
+        "[Main(GMatCap, _, off, on)] _UseMatCap (\"MatCap\", Float) = 0",
+        "[Main(GBacklight, _, off, on)] _UseBacklight (\"Thin Cloth Backlight\", Float) = 0",
+        "[Main(GRim, _, off, on)] _UseRim (\"Rim\", Float) = 0",
+        "[Main(GEmission, _, off, on)] _UseEmission (\"Emission\", Float) = 0",
+        "[Main(GTension, _, off, on)] _HoTesionEnabled (\"Tension\", Float) = 0",
+        "[Main(GOutline, _, off, on)] _OutlineEnabled (\"Outline\", Float) = 0",
+        "[Main(GIntegration, _, off, off)] _GUI_hoIntegration (\"Ho Integration\", Float) = 1",
+        "[Main(GRendering, _, off, off)] _GUI_rendering (\"Rendering\", Float) = 1"
       ]
     },
     "implementation": "upstream-LWGUI-optional",
-    "testedVersion": "1.41.0",
-    "layout": "upstream-default"
+    "testedVersion": "1.41.1",
+    "layout": "upstream-default",
+    "defaultFoldoutState": "closed"
   }
 }

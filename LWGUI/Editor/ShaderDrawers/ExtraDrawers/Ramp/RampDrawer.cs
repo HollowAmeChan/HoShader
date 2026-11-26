@@ -121,6 +121,11 @@ namespace LWGUI
 			return RampHelper.GetGradientFromTexture(prop.textureValue, out isDirty, false, doRegisterUndo);
 		}
 
+		// Native asset-backed ramps reuse this layout without inheriting PNG importer storage.
+		protected virtual bool RequiresGradientMetadata => true;
+		protected virtual bool CanEditGradient(MaterialProperty prop) => true;
+		protected virtual bool CanPersistGradient(MaterialProperty prop) => true;
+
 		protected virtual void EditWhenNoRampMap(MaterialProperty prop, MaterialEditor editor)
 		{
 			LwguiGradientWindow.CloseWindow();
@@ -267,7 +272,7 @@ namespace LWGUI
 				Debug.LogError("LWGUI: Failed to parse gradient from '" + prop.displayName + "': " + e.Message);
 			}
 
-			if (gradient == null && gradientErrorMessage == null
+			if (RequiresGradientMetadata && gradient == null && gradientErrorMessage == null
 				&& prop.GetPropertyType() == ShaderPropertyType.Texture && prop.textureValue != null)
 			{
 				gradientErrorMessage = "Ramp data missing or corrupted! Check Console for details.";
@@ -304,7 +309,7 @@ namespace LWGUI
 					out bool doCreate, 
 					out bool doSaveGradient, 
 					out bool doDiscardGradient,
-					OnGradientEditorChange);
+					OnGradientEditorChange, CanEditGradient(prop), CanPersistGradient(prop));
 				
 				// Edit When No Gradient
 				if (doEditWhenNoGradient)

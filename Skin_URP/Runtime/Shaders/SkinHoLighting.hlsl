@@ -1,20 +1,24 @@
 #ifndef HOSHADER_SKIN_HO_LIGHTING_INCLUDED
 #define HOSHADER_SKIN_HO_LIGHTING_INCLUDED
 
-#if defined(_SKIN_HO_CAST_SHADOWS)
 // Ho publishes fixed array sizes and applies its per-camera tier before uploading the light count.
 // The highest bound accepts every valid publication without adding global capacity variants.
+// Imported response lanes may receive shadows independently while the native material toggle is off.
 #define HO_SHADOW_CAST_CAPACITY_HIGH 1
 #include "HoShadowReceiver/HoShadowCastSampling.hlsl"
 #undef HO_SHADOW_CAST_CAPACITY_HIGH
 #include "HoShadowReceiver/HoCharacterShadowSampling.hlsl"
-#endif
+
+float SkinHoResolveShadowResponseMainShadow(float3 positionWS, float nativeVisibility)
+{
+    float sceneOrCharacter = HoCSResolveMainCast(positionWS, nativeVisibility);
+    return sceneOrCharacter * HoShadowCastMainAttenuation(positionWS);
+}
 
 float SkinHoResolveMainShadow(float3 positionWS, float nativeVisibility)
 {
 #if defined(_SKIN_HO_CAST_SHADOWS)
-    float sceneOrCharacter = HoCSResolveMainCast(positionWS, nativeVisibility);
-    return sceneOrCharacter * HoShadowCastMainAttenuation(positionWS);
+    return SkinHoResolveShadowResponseMainShadow(positionWS, nativeVisibility);
 #else
     return nativeVisibility;
 #endif

@@ -44,6 +44,10 @@ namespace HoShader.SkinStylizedURP.Editor
 
             if (material.HasProperty(UseRampProperty) && material.HasProperty(RampProperty))
             {
+                Texture response = material.GetTexture(RampProperty);
+                float responseMode = response != null && response.name == "HoShadowResponse.Weights" ? 1f : 0f;
+                if (material.HasProperty("_ShadowResponseMode") && material.GetFloat("_ShadowResponseMode") != responseMode)
+                    material.SetFloat("_ShadowResponseMode", responseMode);
                 float useRamp = HasTexture(material, RampProperty) ? 1f : 0f;
                 if (material.GetFloat(UseRampProperty) != useRamp)
                     material.SetFloat(UseRampProperty, useRamp);

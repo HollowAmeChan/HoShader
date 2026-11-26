@@ -10,7 +10,8 @@ namespace HoShader.SkinURP.Editor
         public override void OnInspectorGUI()
         {
             serializedObject.Update();
-            EditorGUILayout.PropertyField(serializedObject.FindProperty("gradient"), new GUIContent("Shadow Curve"));
+            bool curveMode = serializedObject.FindProperty("useCurve").boolValue;
+            EditorGUILayout.PropertyField(serializedObject.FindProperty(curveMode ? "curve" : "gradient"), new GUIContent("Shadow Curve"));
             if (serializedObject.ApplyModifiedProperties()) SkinLutAssets.BakeCurve((SkinShadowCurve)target);
         }
 

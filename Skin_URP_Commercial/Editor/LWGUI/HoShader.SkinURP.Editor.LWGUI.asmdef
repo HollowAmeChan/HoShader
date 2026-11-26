@@ -3,7 +3,9 @@
   "rootNamespace": "HoShader.SkinURP.Editor",
   "references": [
     "HoShader.SkinURP.Editor",
-    "LWGUI"
+    "LWGUI",
+    "LWGUI.Runtime",
+    "HoShader.SkinURP.Runtime"
   ],
   "includePlatforms": [
     "Editor"
@@ -15,8 +17,13 @@
   "versionDefines": [
     {
       "name": "com.jasonma.lwgui",
-      "expression": "[1.41.0,2.0.0)",
+      "expression": "[1.41.1,2.0.0)",
       "define": "HO_HAS_LWGUI"
+    },
+    {
+      "name": "com.jasonma.lwgui",
+      "expression": "[1.41.1,2.0.0)",
+      "define": "HO_HAS_SHADOW_RAMP"
     }
   ]
 }

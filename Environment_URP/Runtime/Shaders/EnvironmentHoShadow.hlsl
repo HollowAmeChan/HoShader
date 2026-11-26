@@ -1,13 +1,39 @@
 #ifndef HO_ENVIRONMENT_URP_HO_SHADOW_INCLUDED
 #define HO_ENVIRONMENT_URP_HO_SHADOW_INCLUDED
 
-#if defined(_ENVIRONMENT_HO_SHADOWS) && defined(ADDITIONAL_LIGHT_CALCULATE_SHADOWS)
+// Main imported response lanes have their own reception values. The provider is
+// available independently of the native PBR reception keyword.
 #define HO_SHADOW_CAST_CAPACITY_HIGH 1
 #define HO_SHADOW_CAST_MIN_ATTENUATION 0.0
 #include "HoShadowReceiver/HoShadowCastSampling.hlsl"
+#include "HoShadowReceiver/HoCharacterShadowSampling.hlsl"
 #undef HO_SHADOW_CAST_MIN_ATTENUATION
 #undef HO_SHADOW_CAST_CAPACITY_HIGH
+
+float EnvironmentShadowResponseVisibility(InputData data,half4 shadowMask)
+{
+    half4 parameters = GetMainLightShadowParams();
+    float realtime = 1.0;
+    float fade = 1.0;
+    // _RECEIVE_SHADOWS_OFF belongs to native PBR and may be enabled when only a
+    // later imported lane receives shadows. Sample the pipeline texture directly.
+#if defined(_MAIN_LIGHT_SHADOWS) || defined(_MAIN_LIGHT_SHADOWS_CASCADE) || defined(_MAIN_LIGHT_SHADOWS_SCREEN)
+    float4 shadowCoord = TransformWorldToShadowCoord(data.positionWS);
+    #if defined(_MAIN_LIGHT_SHADOWS_SCREEN) && !defined(_SURFACE_TYPE_TRANSPARENT)
+    realtime = SampleScreenSpaceShadowmap(shadowCoord);
+    #else
+    realtime = SampleShadowmap(TEXTURE2D_ARGS(_MainLightShadowmapTexture,sampler_LinearClampCompare),
+        shadowCoord,GetMainLightShadowSamplingData(),parameters,false);
+    #endif
+    fade = GetMainLightShadowFade(data.positionWS);
 #endif
+    float baked = 1.0;
+#if defined(CALCULATE_BAKED_SHADOWS)
+    baked = BakedShadow(shadowMask,_MainLightOcclusionProbes,parameters);
+#endif
+    float visibility = MixRealtimeAndBakedShadows(realtime,baked,fade);
+    return saturate(HoCSResolveMainCast(data.positionWS,visibility)*HoShadowCastMainAttenuation(data.positionWS));
+}
 
 void EnvironmentResolveHoAdditionalShadow(uint loopIndex, InputData inputData, half4 shadowMask, inout Light light)
 {

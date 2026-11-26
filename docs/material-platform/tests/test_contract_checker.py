@@ -9,6 +9,16 @@ spec.loader.exec_module(contracts)
 
 
 class ContractBoundaries(unittest.TestCase):
+    def test_foldout_defaults_do_not_disable_enabled_material_components(self):
+        source = ('[Main(Surface, _, off, off)] _GUI_Surface("Surface", Float) = 1\n'
+                  '[Main(Specular, _EXISTING_KEYWORD, off, on)] _UseSpecular("Specular", Float) = 1')
+        self.assertEqual([], contracts.check_foldout_defaults(source, "fixture"))
+        opened = source.replace("Surface, _, off, off", "Surface, _, on, off")
+        self.assertTrue(contracts.check_foldout_defaults(opened, "fixture"))
+        # Short upstream constructors are closed; fourth-argument toggle visibility
+        # and the authored material value of 1 do not make a header open.
+        self.assertEqual([], contracts.check_foldout_defaults('[Main(Implicit, _)] _Enabled("Enabled", Float) = 1', "fixture"))
+
     def test_environment_cannot_move_past_shadow(self):
         order = ["lighting", "environment", "shadow", "specular"]
         self.assertEqual([], contracts.check_order(order, order, "fixture"))

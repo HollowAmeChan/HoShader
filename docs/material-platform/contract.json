@@ -12,13 +12,13 @@
   "ui": {
     "framework": "LWGUI 1.x HoShader fork",
     "package": "com.jasonma.lwgui",
-    "testedVersion": "1.41.0",
-    "versionRange": "[1.41.0,2.0.0)",
+    "testedVersion": "1.41.1",
+    "versionRange": "[1.41.1,2.0.0)",
     "optional": true,
     "installation": "project-level optional HoShader/LWGUI UPM; local package, release tarball or pinned HoShader Git subpackage",
     "fallback": "Unity native flat DefaultShaderProperty list; no LWGUI reference in active fallback assembly",
     "materialValidation": "stable package-owned core utilities in both modes; explicit edits, validation and shader assignment",
-    "layout": "upstream default Main/Sub/Tex/Toolbar/Ramp controls; no framework fork or bespoke appearance requirements",
+    "layout": "upstream Main/Sub/Tex/Toolbar controls with HoShader ShadowRamp backend; no bespoke appearance requirements",
     "labels": "ShaderLab display names and native Tooltip decorators; no custom localization framework",
     "relativeSectionOrder": [
       "surface",
@@ -50,7 +50,8 @@
       "custom title and visual theme"
     ],
     "forkPath": "LWGUI",
-    "upstreamCommit": "0acba799ec7d582ebb667ea6db0aefd32fd8c2ef"
+    "upstreamCommit": "0acba799ec7d582ebb667ea6db0aefd32fd8c2ef",
+    "defaultFoldoutState": "closed"
   },
   "semantics": {
     "metallic": {

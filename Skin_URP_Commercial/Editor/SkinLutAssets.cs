@@ -64,6 +64,12 @@ namespace HoShader.SkinURP.Editor
                     var gradient = new Gradient { mode = source.Gradient.mode };
                     gradient.SetKeys(source.Gradient.colorKeys, source.Gradient.alphaKeys);
                     embedded.Gradient = gradient;
+                    embedded.Curve = new AnimationCurve(source.Curve.keys)
+                    {
+                        preWrapMode = source.Curve.preWrapMode,
+                        postWrapMode = source.Curve.postWrapMode
+                    };
+                    embedded.UseCurve = source.UseCurve;
                 }
                 AssetDatabase.AddObjectToAsset(embedded, material);
                 AssetDatabase.SetMainObject(material, path);
@@ -98,12 +104,10 @@ namespace HoShader.SkinURP.Editor
             texture.filterMode = FilterMode.Bilinear;
             texture.anisoLevel = 0;
             var pixels = new Color[SkinShadowCurve.Resolution];
-            Gradient gradient = profile.Gradient;
             for (int i = 0; i < pixels.Length; i++)
             {
-                Color color = gradient.Evaluate(i / (float)(pixels.Length - 1));
                 // First-stage input is a brightness remap; the PNG supplies final shadow color.
-                float value = Mathf.Clamp01(color.r * 0.2126f + color.g * 0.7152f + color.b * 0.0722f);
+                float value = profile.Evaluate(i / (float)(pixels.Length - 1));
                 pixels[i] = new Color(value, 0, 0, 1);
             }
             texture.SetPixels(pixels);

@@ -37,6 +37,12 @@ def check_package(root, directory, package_id, baseline):
         errors.append(f"{directory}: Inspector framework drift")
     if ui.get("optionalPackage") != baseline["ui"]["package"]:
         errors.append(f"{directory}: missing optional LWGUI declaration")
+    if ui.get("testedVersion") != baseline["ui"]["testedVersion"]:
+        errors.append(f"{directory}: LWGUI tested version drift")
+    if ui.get("supportedVersion", baseline["ui"]["versionRange"]) != baseline["ui"]["versionRange"]:
+        errors.append(f"{directory}: LWGUI supported range drift")
+    if ui.get("defaultFoldoutState") != baseline["ui"]["defaultFoldoutState"]:
+        errors.append(f"{directory}: default foldout state drift")
     order = ui.get("sectionOrder", [])
     if not order:
         errors.append(f"{directory}: missing UI section order")
@@ -51,6 +57,8 @@ def check_package(root, directory, package_id, baseline):
     for variant_name in ("eye",):
         variant_ui = declaration.get(variant_name, {}).get("ui", {})
         if variant_ui:
+            if variant_ui.get("testedVersion") != baseline["ui"]["testedVersion"]:
+                errors.append(f"{directory} {variant_name}: LWGUI tested version drift")
             variant_order = variant_ui["sectionOrder"]
             errors.extend(check_order(variant_order, baseline["ui"]["relativeSectionOrder"], directory + " " + variant_name))
             variant_source = variant_ui.get("orderSource")
@@ -67,6 +75,7 @@ def check_package(root, directory, package_id, baseline):
     for source, content in texts.items():
         if source.suffix != ".shader":
             continue
+        errors.extend(check_foldout_defaults(content, f"{directory}/{source.name}"))
         groups = re.findall(r'\[Main\(\s*([^,\s)]+)', content)
         for index, group in enumerate(groups):
             if any(other.startswith(group) or group.startswith(other) for other in groups[index + 1:]):
@@ -129,6 +138,17 @@ def check_package(root, directory, package_id, baseline):
     return errors
 
 
+def check_foldout_defaults(source, label):
+    """Foldout presentation must not be inferred from its runtime toggle value."""
+    errors = []
+    for match in re.finditer(r'\[Main\(([^\]\r\n]*)\)\]', source):
+        arguments = [value.strip().strip('"') for value in match[1].split(",")]
+        # The short upstream constructors already default to a closed foldout.
+        if len(arguments) >= 3 and arguments[2].lower() != "off":
+            errors.append(f"{label}: {arguments[0]} must default to a closed foldout")
+    return errors
+
+
 def check_optional_inspector(package_root, policy, label):
     """Check both compiled variants, and keep LWGUI out of the always-on core."""
     errors = []
@@ -143,8 +163,8 @@ def check_optional_inspector(package_root, policy, label):
         if constraint not in definition.get("defineConstraints", []):
             errors.append(f"{label}: {kind} optional constraint missing")
         rules = definition.get("versionDefines", [])
-        if not any(rule.get("name") == policy["package"] and rule.get("expression") == policy["versionRange"]
-                   and rule.get("define") == "HO_HAS_LWGUI" for rule in rules):
+        guards = [rule for rule in rules if rule.get("define") == "HO_HAS_LWGUI"]
+        if len(guards) != 1 or guards[0].get("name") != policy["package"] or guards[0].get("expression") != policy["versionRange"]:
             errors.append(f"{label}: {kind} package version guard drift")
         refs = definition.get("references", [])
         if ("LWGUI" in refs) != (kind == "LWGUI"):
@@ -236,9 +256,19 @@ def check_order(order, expected, label):
 def check(root, directories=None):
     baseline = read_json(root / "docs/material-platform/contract.json")
     errors = []
+    fork = read_json(root / "LWGUI/package.json")
+    if fork.get("name") != baseline["ui"]["package"] or fork.get("version") != baseline["ui"]["testedVersion"]:
+        errors.append("LWGUI: fork identity/version differs from the tested Inspector contract")
     selected = directories or list(PARTICIPANTS)
     for directory in selected:
         errors.extend(check_package(root, directory, PARTICIPANTS[directory], baseline))
+    if directories is None:
+        # The Built-in companion shares the same Inspector policy without pretending
+        # to be one of the seven URP material-family contract participants.
+        errors.extend(check_optional_inspector(root / "Effect_BIRP", baseline["ui"], "Effect_BIRP"))
+        for source in (root / "Effect_BIRP/Runtime").rglob("*.shader"):
+            errors.extend(check_foldout_defaults(source.read_text(encoding="utf-8-sig"),
+                                                 "Effect_BIRP/" + source.name))
     released = {entry["path"] for entry in read_json(root / ".github/release-config.json")["packages"]}
     for directory in selected:
         if directory not in released:

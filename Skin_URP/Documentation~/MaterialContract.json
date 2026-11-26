@@ -23,12 +23,12 @@
       "path": "Runtime/Shaders/Skin.shader",
       "kind": "anchors",
       "anchors": [
-        "[Main(SkinSurface, _, on, off)] _GUI_SkinSurface(\"Surface\", Float) = 0",
-        "[Main(SkinPbr, _, on, off)] _GUI_SkinPbr(\"PBR\", Float) = 0",
+        "[Main(SkinSurface, _, off, off)] _GUI_SkinSurface(\"Surface\", Float) = 0",
+        "[Main(SkinPbr, _, off, off)] _GUI_SkinPbr(\"PBR\", Float) = 0",
         "[Main(SkinAo, _, off, off)] _GUI_SkinAo(\"AO\", Float) = 0",
-        "[Main(SkinLighting, _, on, off)] _GUI_SkinLighting(\"Lighting\", Float) = 0",
+        "[Main(SkinLighting, _, off, off)] _GUI_SkinLighting(\"Lighting\", Float) = 0",
         "[Main(SkinEnvironment, _, off, off)] _GUI_SkinEnvironment(\"Environment Lighting\", Float) = 0",
-        "[Main(SkinShadow, _, on, off)] _GUI_SkinShadow(\"Shadow Response\", Float) = 0",
+        "[Main(SkinShadow, _, off, off)] _GUI_SkinShadow(\"Shadow Response\", Float) = 0",
         "[Main(SkinSpecular, _, off, off)] _GUI_SkinSpecular(\"Specular\", Float) = 0",
         "[Main(SkinFamilyfacesdf, _, off, on)] _UseFaceSdf(\"Face SDF\", Float) = 0",
         "[Main(SkinEmission, _, off, on)] _UseEmission(\"Emission\", Float) = 0",
@@ -41,9 +41,10 @@
     "implementation": "upstream-LWGUI-optional",
     "framework": "LWGUI 1.x HoShader fork",
     "optionalPackage": "com.jasonma.lwgui",
-    "testedVersion": "1.41.0",
+    "testedVersion": "1.41.1",
     "layout": "upstream-default",
-    "fallback": "native flat properties; material validation remains active"
+    "fallback": "native flat properties; material validation remains active",
+    "defaultFoldoutState": "closed"
   },
   "semantics": {
     "surface": {
@@ -508,12 +509,12 @@
         "path": "Runtime/Shaders/Eye.shader",
         "kind": "anchors",
         "anchors": [
-          "[Main(EyeSurface, _, on, off)] _GUI_EyeSurface(\"Surface\", Float) = 0",
-          "[Main(EyePbr, _, on, off)] _GUI_EyePbr(\"PBR\", Float) = 0",
+          "[Main(EyeSurface, _, off, off)] _GUI_EyeSurface(\"Surface\", Float) = 0",
+          "[Main(EyePbr, _, off, off)] _GUI_EyePbr(\"PBR\", Float) = 0",
           "[Main(EyeAo, _, off, off)] _GUI_EyeAo(\"AO\", Float) = 0",
-          "[Main(EyeLighting, _, on, off)] _GUI_EyeLighting(\"Lighting\", Float) = 0",
+          "[Main(EyeLighting, _, off, off)] _GUI_EyeLighting(\"Lighting\", Float) = 0",
           "[Main(EyeEnvironment, _, off, off)] _GUI_EyeEnvironment(\"Environment Lighting\", Float) = 0",
-          "[Main(EyeShadow, _, on, off)] _GUI_EyeShadow(\"Shadow Response\", Float) = 0",
+          "[Main(EyeShadow, _, off, off)] _GUI_EyeShadow(\"Shadow Response\", Float) = 0",
           "[Main(EyeSpecular, _, off, off)] _GUI_EyeSpecular(\"Specular\", Float) = 0",
           "[Main(EyeEmission, _, off, on)] _UseEmission(\"Emission\", Float) = 0",
           "[Main(EyeHointegration, _, off, off)] _GUI_EyeHointegration(\"Ho Integration\", Float) = 0",
@@ -523,9 +524,10 @@
       "implementation": "upstream-LWGUI-optional",
       "framework": "LWGUI 1.x HoShader fork",
       "optionalPackage": "com.jasonma.lwgui",
-      "testedVersion": "1.41.0",
+      "testedVersion": "1.41.1",
       "layout": "upstream-default",
-      "fallback": "native flat properties; material validation remains active"
+      "fallback": "native flat properties; material validation remains active",
+      "defaultFoldoutState": "closed"
     },
     "semantics": {
       "surfaceMode": {
