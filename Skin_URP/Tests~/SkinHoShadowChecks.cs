@@ -92,6 +92,8 @@ public static class SkinHoShadowChecks
         fixture.Renderer.SetShaderUserValue(0xBEEF0000u | Receiver);
         RequireSame(fixture.Draw("main matching low bits"), shadowed, "GeometryData bits must not change the receiver identity.");
 
+        CheckCastResponseControls(fixture, lit, shadowed);
+
         fixture.Material.SetFloat("_ReceiveShadows", 0f);
         RequireSame(fixture.Draw("main receive zero"), lit, "ReceiveShadows zero restores native unshadowed light.");
         fixture.Material.SetFloat("_ReceiveShadows", 1f);
@@ -124,6 +126,51 @@ public static class SkinHoShadowChecks
         if (mode == RenderingMode.ForwardPlus)
             CheckClusteredLights(fixture, additionalLit);
         CheckHoAmbientOcclusion(fixture);
+    }
+
+    private static void CheckCastResponseControls(Fixture fixture, float lit, float shadowed)
+    {
+        const string toggle = "_ReceiveCastShadows";
+        const string mask = "_ShadowResponseReceiveMask";
+        Material material = fixture.Material;
+        Texture2D zero = fixture.CreateScalarTexture(0f);
+        Texture2D half = fixture.CreateScalarTexture(0.5f);
+        Require(material.GetFloat(toggle) == 1f, "Cast reception is enabled by default for existing Skin materials.");
+
+        material.SetTexture(mask, zero);
+        RequireSame(fixture.Draw("cast response mask black"), lit, "Black receive mask removes cast shading from the native ramp.");
+        material.SetTexture(mask, half);
+        RequireSame(fixture.Draw("cast response mask half"), (lit + shadowed) * 0.5f,
+            "Native cast visibility is weighted by the mask once.");
+        material.SetTexture(mask, null);
+        material.SetFloat(toggle, 0f);
+        RequireSame(fixture.Draw("cast response disabled"), lit, "The Cast response toggle removes native ramp reception.");
+
+        material.SetFloat("_ShadowResponseMode", 1f);
+        material.SetTexture("_RampMap", fixture.CreateLinearResponse());
+        material.SetVector("_ShadowResponseReceive", new Vector4(1f, 0f, 0f, 0f));
+        material.SetColor("_ShadowResponseColor1", Color.black);
+        material.SetColor("_ShadowResponseBorderColor", Color.black);
+        float layeredLit = fixture.Draw("layered cast response disabled");
+        material.SetFloat(toggle, 1f);
+        float layeredShadow = fixture.Draw("layered cast response white");
+        Require(layeredShadow < layeredLit * 0.35f, "Layered response receives the same published main shadow.");
+        material.SetTexture(mask, zero);
+        RequireSame(fixture.Draw("layered cast response black"), layeredLit, "Black mask removes reception from the layered ramp.");
+        material.SetTexture(mask, half);
+        RequireSame(fixture.Draw("layered cast response half"), (layeredLit + layeredShadow) * 0.5f,
+            "Layered response applies its existing receive mask exactly once.");
+
+        material.SetTexture(mask, null);
+        material.DisableKeyword(ShadowKeyword);
+        RequireSame(fixture.Draw("layered standalone cast on"), layeredShadow, "Legacy layered reception still uses its own Ho source.");
+        material.SetFloat(toggle, 0f);
+        RequireSame(fixture.Draw("layered standalone cast off"), layeredLit,
+            "The Cast response toggle also disables the independent layered Ho source.");
+        material.SetFloat(toggle, 1f);
+        material.EnableKeyword(ShadowKeyword);
+        material.SetTexture("_RampMap", null);
+        material.SetFloat("_ShadowResponseMode", 0f);
     }
 
     private static void CheckClusteredLights(Fixture fixture, float spotLit)
@@ -422,6 +469,16 @@ public static class SkinHoShadowChecks
             directional.intensity = 0.5f;
             directional.shadows = LightShadows.None;
             return directional;
+        }
+
+        public Texture2D CreateLinearResponse()
+        {
+            var texture = Own(new Texture2D(2, 1, TextureFormat.RGBAFloat, false, true));
+            texture.filterMode = FilterMode.Bilinear;
+            texture.wrapMode = TextureWrapMode.Clamp;
+            texture.SetPixels(new[] { Color.clear, Color.red });
+            texture.Apply(false);
+            return texture;
         }
 
         public Texture2D CreateScalarTexture(float value)

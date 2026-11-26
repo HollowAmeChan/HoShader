@@ -68,6 +68,7 @@ CBUFFER_START(UnityPerMaterial)
     float _EnvironmentDiffuseStrength;
     float _EnvironmentReflectionStrength;
     float _ReceiveShadows;
+    float _ReceiveCastShadows;
     float _UseFaceSdf;
     float _FaceGeometryBlend;
     float _Cull;

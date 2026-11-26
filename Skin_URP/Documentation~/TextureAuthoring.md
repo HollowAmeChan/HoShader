@@ -42,6 +42,12 @@
 
 ## 阴影 Ramp
 
+在 **阴影响应 → 接收投影** 控制主光的投影是否进入皮肤漫反射。**投影接收遮罩（R）** 使用主色贴图的 UV0 和 Tiling／Offset。关闭 sRGB，在线性 R 里用白色保留接收、黑色跳过接收、灰色按比例接收。留空按全白处理。旧材质已有的接收遮罩仍用同一个槽位。分层响应沿用原有各层接收权重和 Flat 回退规则。Ho 集成中的 **接收 Ho ShadowCast** 控制常规光照是否读取可用的 Ho 阴影源。导入分层保留原有的主光 Ho 读取路径，由这里的 **接收投影** 控制是否用于阴影响应。
+
+![左黑、中灰、右白的投影接收遮罩示例](Images/cast-shadow-mask-example.png)
+
+[下载投影接收遮罩示例](Images/cast-shadow-mask-example.png)。可先把图临时贴到平面上照一次主光投影，对照左右两端确认通道方向。
+
 ![阴影 Ramp 的 RGB 和 A 分通道预览](Images/skin-ramp-channels.png)
 
 [下载 256×1 RGBA Ramp 示例](Images/skin-ramp-example.png)
@@ -116,7 +122,7 @@ GeometryData 是显式 Ho 接口模式。无有效条目的回退要求接口仍
 
 需要用底图 A 保存 AO 时，先确认原文件的 A 已被保留，再显式选择该来源。首版皮肤为不透明，AO 的 A 与可见覆盖独立。SSS 首次检查用同一 Profile 对比全黑与局部亮灰，先确认薄耳和厚颊的贡献方向。 [Ho Surface Buffer 字段](../../../lilToon-URP-Extensions/Documentation~/Ho-SurfaceBuffer.md) · [Ho SSS 薄度权重实现](../../../lilToon-URP-Extensions/Runtime/SubsurfaceScattering/HoSubsurfaceScattering.shader)
 
-Ho SSS 需要 Renderer 中的 Geometry Buffer、Object Buffer、Surface Buffer、Attribute Composite 与 Ho SSS，角色需要在 Object Buffer 登记部件。材质 **Ho Integration → Subsurface Scattering** 的 **SSS Profile ID** 对应 Ho SSS 的配置 ID。**SSS Thinness Weight** 与贴图 R、**SSS Thinness Scale** 相乘。默认权重为 0，需要 SSS 时先提到一个可见的数值再调图。需要 Ho 的角色阴影、Cast 或 RT 主光阴影时，在同面板启用 **Ho Cast Shadows** 并配置对应 Feature。
+Ho SSS 需要 Renderer 中的 Geometry Buffer、Object Buffer、Surface Buffer、Attribute Composite 与 Ho SSS，角色需要在 Object Buffer 登记部件。材质 **Ho Integration → Subsurface Scattering** 的 **SSS Profile ID** 对应 Ho SSS 的配置 ID。**SSS Thinness Weight** 与贴图 R、**SSS Thinness Scale** 相乘。默认权重为 0，需要 SSS 时先提到一个可见的数值再调图。需要 Ho 的角色阴影、Cast 或 RT 主光阴影时，在同面板启用 **Receive Ho ShadowCast** 并配置对应 Feature。
 
 
 ## 裁切、光滑度贴图与自发光

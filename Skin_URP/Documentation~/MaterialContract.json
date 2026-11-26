@@ -191,6 +191,18 @@
       ],
       "default": 1
     },
+    "castShadowReception": {
+      "property": "_ReceiveCastShadows",
+      "unit": "main diffuse response toggle",
+      "default": 1,
+      "maskProperty": "_ShadowResponseReceiveMask",
+      "maskChannel": "linear R; 0 skips reception and 1 fully applies authored reception",
+      "maskDefault": "white",
+      "maskUV": "_BaseMap_ST on raw UV0",
+      "legacyMaskProperty": "_ShadowReceiveMask",
+      "consumers": ["native skin ramp", "layered response lanes"],
+      "scope": "main-light cast visibility before the diffuse shadow response; legacy Flat fallback, direct specular and per-light additional shading retain their own rules"
+    },
     "shadowRamp": {
       "property": "_RampMap",
       "unit": "linear RGBA lookup",

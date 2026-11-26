@@ -69,7 +69,7 @@ Shader "Ho/Skin/URP/Eye"
         [Sub(EyeEmission)] _EmissionMainStrength("Emission Albedo Influence", Range(0,1)) = 0
 
         [Main(EyeHointegration, _, off, off)] _GUI_EyeHointegration("Ho Integration", Float) = 0
-        [SubToggle(EyeHointegration, _)] _UseHoCastShadows("Ho Cast Shadows", Float) = 0
+        [SubToggle(EyeHointegration, _)] _UseHoCastShadows("Receive Ho ShadowCast", Float) = 0
         [Sub(EyeHointegration)] _HoCharacterCaptureOpacity("Ho Eye Capture Opacity", Range(0,1)) = 1
 
         [Main(EyeRendering, _, off, off)] _GUI_EyeRendering("Advanced Rendering", Float) = 0

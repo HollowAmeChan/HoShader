@@ -125,24 +125,41 @@ half4 SkinForwardFragment(SkinVaryings input, FRONT_FACE_TYPE face : FRONT_FACE_
     if (IsMatchingLightLayer(mainLight.layerMask, GetMeshRenderingLayer()))
 #endif
     {
-        half3 mainDiffuse = brdf.diffuse * SkinDiffuse(grade, shadow) * mainLight.color;
+        float2 surfaceUV = TRANSFORM_TEX(input.uv, _BaseMap);
+        bool receiveCast = _ReceiveCastShadows > 0.5;
+        half3 mainDiffuse;
         UNITY_BRANCH if (_ShadowResponseMode > 0.5)
         {
             float rawAO = 1.0;
             UNITY_BRANCH if (_HoAOAvailable > 0.5)
                 rawAO = SAMPLE_TEXTURE2D_X(_HoAOTexture, sampler_LinearClamp,
                     UnityStereoTransformScreenSpaceTex(screenUV)).r;
-            float2 surfaceUV = TRANSFORM_TEX(input.uv, _BaseMap);
             float3 responseAO = HoShadowResponseAO(sampler_BaseMap, surfaceUV, _HoAOAvailable, rawAO);
-            float responseVisibility = visibility;
-#if !defined(_SKIN_HO_CAST_SHADOWS)
-            responseVisibility = SkinHoResolveShadowResponseMainShadow(input.positionWS, mainLight.shadowAttenuation);
+            float responseVisibility = 1.0;
+            UNITY_BRANCH if (receiveCast)
+            {
+#if defined(_SKIN_HO_CAST_SHADOWS)
+                responseVisibility = visibility;
+#else
+                responseVisibility = SkinHoResolveShadowResponseMainShadow(input.positionWS, mainLight.shadowAttenuation);
 #endif
+            }
+            // The layered response samples the migrated receive mask once, per lane.
             mainDiffuse = HoShadowResponseEvaluate(TEXTURE2D_ARGS(_RampMap, sampler_LinearClamp), _RampMap_TexelSize,
                 sampler_BaseMap, surfaceUV, surface.albedo, surface.geometricNormalWS, surface.normalWS,
                 mainLight.direction, responseVisibility, responseAO, mainLight.color,
                 max(SampleSH(diffuseNormalWS), 0.0h) * (_EnvironmentDiffuseStrength * _IndirectStrength),
                 IS_FRONT_VFACE(face, 1.0h, -1.0h)) * remaining;
+        }
+        else
+        {
+            half rampVisibility = 1.0h;
+            UNITY_BRANCH if (receiveCast)
+            {
+                half receiveMask = saturate(SAMPLE_TEXTURE2D(_ShadowResponseReceiveMask, sampler_BaseMap, surfaceUV).r);
+                rampVisibility = lerp(1.0h, shadow, receiveMask);
+            }
+            mainDiffuse = brdf.diffuse * SkinDiffuse(grade, rampVisibility) * mainLight.color;
         }
         direct = (mainDiffuse + SkinDirectSpecular(surface, brdf, mainLight, viewWS, shadow) * mainLight.color)
             * (mainLight.distanceAttenuation * _MainLightStrength);

@@ -40,6 +40,10 @@ Shader "Ho/Skin/URP/Stylized"
         [Tooltip(Linear RGBAHalf shadow response texture subasset RGB shade and A visibility)]
         [ShadowRamp(SkinShadow, RGBA, Centers, Skin)] [NoScaleOffset] _RampMap("Shadow Ramp (RGBA)", 2D) = "white" {}
         [Sub(SkinShadow)] _ShadowTint("Shadow Tint", Color) = (0.78, 0.67, 0.64, 1)
+        [Tooltip(Main light realtime shadows in the diffuse response including native and Ho Cast when available)]
+        [SubToggle(SkinShadow, _)] _ReceiveCastShadows("Receive Cast Shadows", Float) = 1
+        [Tooltip(Linear R in Base Map UV white receives and black bypasses)]
+        [Tex(SkinShadow)] [NoScaleOffset] _ShadowResponseReceiveMask("Cast Shadow Mask (R)", 2D) = "white" {}
         [HideInInspector] _ShadowResponseMode ("Shadow Response Encoding", Float) = 0
         [ShowIf(_ShadowResponseMode, Greater, 0.5)] [Tooltip(Enables the imported or edited response weights without changing the native lighting settings)] [SubToggle(SkinShadow, _)] _ShadowResponseEnabled ("Response Enabled", Float) = 1
         [HideInInspector] _ShadowResponseNormal ("Imported Normal Weights", Vector) = (1,1,1,0)
@@ -52,7 +56,6 @@ Shader "Ho/Skin/URP/Stylized"
         [HideInInspector] _ShadowResponseColor3 ("Imported Shadow Color 3", Color) = (0.5,0.5,0.5,0)
         [HideInInspector] _ShadowResponseBorderColor ("Imported Shadow Border Color", Color) = (1,0.1,0,1)
         [HideInInspector] [NoScaleOffset] _ShadowResponseStrengthMask ("Imported Strength Mask", 2D) = "white" {}
-        [HideInInspector] [NoScaleOffset] _ShadowResponseReceiveMask ("Imported Receive Mask", 2D) = "white" {}
         [HideInInspector] [NoScaleOffset] _ShadowResponseColorTex1 ("Imported Shadow Color Map 1", 2D) = "black" {}
         [HideInInspector] [NoScaleOffset] _ShadowResponseColorTex2 ("Imported Shadow Color Map 2", 2D) = "black" {}
         [HideInInspector] [NoScaleOffset] _ShadowResponseColorTex3 ("Imported Shadow Color Map 3", 2D) = "black" {}
@@ -106,7 +109,7 @@ Shader "Ho/Skin/URP/Stylized"
         [Tex(SkinOutline)] [NoScaleOffset] _OutlineZBiasMask("Object Outline Bias (R)", 2D) = "white" {}
 
         [Main(SkinHointegration, _, off, off)] _GUI_SkinHointegration("Ho Integration", Float) = 0
-        [SubToggle(SkinHointegration, _)] _UseHoCastShadows("Ho Cast Shadows", Float) = 0
+        [SubToggle(SkinHointegration, _)] _UseHoCastShadows("Receive Ho ShadowCast", Float) = 0
         [SubIntRange(SkinHointegration)] _HoSSSProfileId("SSS Profile ID", Range(0, 255)) = 0
         [Sub(SkinHointegration)] _HoSurfaceThickness("SSS Thinness Weight", Range(0, 1)) = 0
         [Tex(SkinHointegration, _HoSSSThicknessScale)] [NoScaleOffset] _SSSThicknessMap("SSS Thinness (R)", 2D) = "white" {}

@@ -141,6 +141,22 @@
       "translation": "阴影响应"
     },
     {
+      "source": "Receive Cast Shadows",
+      "translation": "接收投影"
+    },
+    {
+      "source": "Cast Shadow Mask (R)",
+      "translation": "投影接收遮罩（R）"
+    },
+    {
+      "source": "Main light realtime shadows in the diffuse response including native and Ho Cast when available",
+      "translation": "仅作用于主光漫反射的阴影响应，包含可用的原生实时阴影和 Ho Cast。"
+    },
+    {
+      "source": "Linear R in Base Map UV white receives and black bypasses",
+      "translation": "按主色贴图的 UV 读取线性 R。白色接收投影，黑色跳过。"
+    },
+    {
       "source": "Shadow Ramp (RGBA)",
       "translation": "阴影渐变 (RGBA)"
     },
@@ -185,8 +201,8 @@
       "translation": "Ho 集成"
     },
     {
-      "source": "Ho Cast Shadows",
-      "translation": "Ho 投射阴影"
+      "source": "Receive Ho ShadowCast",
+      "translation": "接收 Ho ShadowCast"
     },
     {
       "source": "Ho Eye Capture Opacity",
