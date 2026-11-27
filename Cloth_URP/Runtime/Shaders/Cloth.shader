@@ -213,6 +213,7 @@ Shader "Ho/Cloth/URP/Cloth"
             #pragma target 4.5 _HO_GD_TENSION
             #pragma shader_feature_local _SURFACE_TYPE_TRANSPARENT
             #pragma shader_feature_local_fragment _ _HO_SHADOWS_SCREEN_PREVIEW
+            #pragma shader_feature_local_fragment _ _CLOTH_TRANSPARENT_SCREEN_SHADOW_SURFACE _CLOTH_EARLY_TRANSPARENT_SCREEN_SHADOW_SURFACE
             #pragma multi_compile _ _HO_HAIR_RIM_AVAILABLE
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
@@ -232,6 +233,7 @@ Shader "Ho/Cloth/URP/Cloth"
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/ProbeVolumeVariants.hlsl"
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/RenderingLayers.hlsl"
+            #define HO_CLOTH_FORWARD_SCREEN_RECEIVER
             #include "ClothForward.hlsl"
             ENDHLSL
         }
@@ -637,6 +639,51 @@ Shader "Ho/Cloth/URP/Cloth"
             #pragma shader_feature_local_fragment _ _HO_SHADOWS_SCREEN_PREVIEW
             #define _SURFACE_TYPE_TRANSPARENT 1
             #include "ClothOITShadowReceiver.hlsl"
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "HO_TRANSPARENT_SHADOW_RECEIVER"
+            Tags { "LightMode" = "HoTransparentShadowReceiver" }
+            ZWrite On
+            ZTest LEqual
+
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma vertex ClothVertex
+            #pragma fragment ClothTransparentShadowReceiverFragment
+            #pragma multi_compile_instancing
+            #pragma instancing_options renderinglayer
+            #pragma shader_feature_local _HO_GD_TENSION
+            #pragma shader_feature_local_fragment _ALPHATEST_ON
+            #pragma shader_feature_local_fragment _ _HO_SHADOWS_SCREEN_PREVIEW
+            #pragma shader_feature_local_fragment _ _CLOTH_TRANSPARENT_SCREEN_SHADOW_SURFACE
+            #define _SURFACE_TYPE_TRANSPARENT 1
+            #include "ClothTransparentShadowReceiver.hlsl"
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "HO_EARLY_TRANSPARENT_SHADOW_RECEIVER"
+            Tags { "LightMode" = "HoEarlyTransparentShadowReceiver" }
+            ZWrite On
+            ZTest LEqual
+
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma vertex ClothVertex
+            #pragma fragment ClothTransparentShadowReceiverFragment
+            #pragma multi_compile_instancing
+            #pragma instancing_options renderinglayer
+            #pragma shader_feature_local _HO_GD_TENSION
+            #pragma shader_feature_local_fragment _ALPHATEST_ON
+            #pragma shader_feature_local_fragment _ _HO_SHADOWS_SCREEN_PREVIEW
+            #pragma shader_feature_local_fragment _ _CLOTH_EARLY_TRANSPARENT_SCREEN_SHADOW_SURFACE
+            #define _SURFACE_TYPE_TRANSPARENT 1
+            #define HO_EARLY_TRANSPARENT_SHADOW_RECEIVER
+            #include "ClothTransparentShadowReceiver.hlsl"
             ENDHLSL
         }
     }

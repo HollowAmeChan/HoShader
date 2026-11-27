@@ -6,6 +6,18 @@ namespace HoShader.ClothURP.Editor
     // Stable editor entry point, independent of the installed Inspector framework.
     public static class ClothMaterialUtility
     {
+        public const string ScreenShadowPreviewKeyword = "_HO_SHADOWS_SCREEN_PREVIEW";
+        private const string ShaderName = "Ho/Cloth/URP/Cloth";
+        private const string TransparentScreenShadowKeyword = "_CLOTH_TRANSPARENT_SCREEN_SHADOW_SURFACE";
+        private const string EarlyTransparentScreenShadowKeyword = "_CLOTH_EARLY_TRANSPARENT_SCREEN_SHADOW_SURFACE";
+
+        public static void SetScreenShadowPreview(Material material, bool enabled)
+        {
+            if (material == null || material.shader == null || material.shader.name != ShaderName) return;
+            Keyword(material, ScreenShadowPreviewKeyword, enabled);
+            SyncTransparentScreenShadowSurface(material);
+        }
+
         // Explicit authoring/import/migration entry point; never called by a passive repaint.
         public static void SyncMaterial(Material material)
         {
@@ -15,7 +27,7 @@ namespace HoShader.ClothURP.Editor
                 float assigned = material.GetTexture("_EnvironmentCube") != null ? 1f : 0f;
                 if (material.GetFloat("_HasEnvironmentCube") != assigned) material.SetFloat("_HasEnvironmentCube", assigned);
             }
-            if (material == null || material.shader == null || material.shader.name != "Ho/Cloth/URP/Cloth") return;
+            if (material == null || material.shader == null || material.shader.name != ShaderName) return;
             float Flag(string name) => HasTexture(material, name) ? 1f : 0f;
             SetVector(material, "_PBRMapFlags", new Vector4(Flag("_PBRMap"), Flag("_MetallicGlossMap"), Flag("_ReflectanceTex"), Flag("_SmoothnessTex")));
             SetVector(material, "_HoTesionMaps", new Vector4(Flag("_HoTesionStretchBaseColor"), Flag("_HoTesionCompressionBaseColor"), Flag("_HoTesionStretchNormal"), Flag("_HoTesionCompressionNormal")));
@@ -37,6 +49,7 @@ namespace HoShader.ClothURP.Editor
                 if (material.renderQueue != queue) material.renderQueue = queue;
             }
             SetFloat(material, "_HoOITMaterialQueue", material.renderQueue);
+            SyncTransparentScreenShadowSurface(material);
             Pass(material, "ShadowCaster", material.GetFloat("_CastShadows") > .5f);
             Pass(material, "HoOIT", transparent && material.GetFloat("_UseHoOIT") > .5f);
             Pass(material, "DepthOnly", !transparent);
@@ -49,6 +62,21 @@ namespace HoShader.ClothURP.Editor
             Pass(material, "SRPDefaultUnlit", true);
             Pass(material, "HoGeometryBufferOutlineNormalDepth", !transparent || material.GetFloat("_TransparentHoCoverage") > .5f);
             SetFloat(material, "_ClothMaterialVersion", 1f);
+        }
+
+        private static void SyncTransparentScreenShadowSurface(Material material)
+        {
+            int queue = material.renderQueue;
+            bool eligible = material.IsKeywordEnabled(ScreenShadowPreviewKeyword)
+                && material.GetFloat("_SurfaceMode") > 1.5f
+                && material.GetFloat("_UseHoOIT") <= .5f
+                && material.GetFloat("_StencilComp") == (float)CompareFunction.Always;
+            var lateRange = RenderQueueRange.transparent;
+            var earlyRange = RenderQueueRange.opaque;
+            Keyword(material, TransparentScreenShadowKeyword,
+                eligible && queue >= lateRange.lowerBound && queue <= lateRange.upperBound);
+            Keyword(material, EarlyTransparentScreenShadowKeyword,
+                eligible && queue >= earlyRange.lowerBound && queue <= earlyRange.upperBound && material.GetFloat("_ZWrite") == 0f);
         }
 
         private static bool HasTexture(Material material, string name) => material.GetTexture(name) != null;

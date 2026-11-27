@@ -5,11 +5,22 @@
 #include "../../ShaderLibrary/Environment/HoEnvironmentReflection.hlsl"
 #include "ClothHoRim.hlsl"
 #include "../../ShaderLibrary/Shadow/HoThreeBandShadow.hlsl"
-#if defined(_HO_SHADOWS_SCREEN_PREVIEW) && (!defined(_SURFACE_TYPE_TRANSPARENT) || defined(HO_CLOTH_OIT_SHADOW_RECEIVER))
-#define HO_CLOTH_SCREEN_SHADOW_PREVIEW
-#include "../../ShaderLibrary/Shadow/Receiver/HoShadowsScreenReceiver.hlsl"
 #if defined(HO_CLOTH_OIT_SHADOW_RECEIVER)
+#define HO_CLOTH_LAYERED_SCREEN_SHADOW
+#elif defined(HO_CLOTH_FORWARD_SCREEN_RECEIVER) && defined(_SURFACE_TYPE_TRANSPARENT) \
+    && (defined(_CLOTH_TRANSPARENT_SCREEN_SHADOW_SURFACE) || defined(_CLOTH_EARLY_TRANSPARENT_SCREEN_SHADOW_SURFACE))
+#define HO_CLOTH_LAYERED_SCREEN_SHADOW
+#if defined(_CLOTH_EARLY_TRANSPARENT_SCREEN_SHADOW_SURFACE)
+#define HO_EARLY_TRANSPARENT_SHADOW_RECEIVER
+#endif
+#endif
+
+#if defined(_HO_SHADOWS_SCREEN_PREVIEW) && (!defined(_SURFACE_TYPE_TRANSPARENT) || defined(HO_CLOTH_LAYERED_SCREEN_SHADOW))
+#define HO_CLOTH_SCREEN_SHADOW_PREVIEW
+#if defined(HO_CLOTH_LAYERED_SCREEN_SHADOW)
 #include "../../ShaderLibrary/Shadow/Receiver/HoShadowsLayeredReceiver.hlsl"
+#else
+#include "../../ShaderLibrary/Shadow/Receiver/HoShadowsScreenReceiver.hlsl"
 #endif
 #else
 // Global reception gates the provider once; each diffuse band then applies its own receive weight.
@@ -46,7 +57,7 @@ float ClothResolveMainVisibility(InputData data,Light light,half4 shadowMask)
     if (_UseShadow < 0.5) return 1.0;
     if (_ReceiveShadows < 0.5) return 1.0;
 #if defined(HO_CLOTH_SCREEN_SHADOW_PREVIEW)
-    #if defined(HO_CLOTH_OIT_SHADOW_RECEIVER)
+    #if defined(HO_CLOTH_LAYERED_SCREEN_SHADOW)
     HoShadowsMainSample source = HoShadowsLoadLayerMain(data.positionCS);
     float visibility = HoShadowsMixCharacterMain(source, HoShadowsMixBakedMain(source, data.positionWS, shadowMask));
     #else
@@ -108,7 +119,7 @@ float3 ClothAdditionalLight(uint index,ClothSurface surface,InputData data,half4
     AmbientOcclusionFactor ao,float3 aoDark,float3 aoVisibility,float2 rawUV,float faceSign,bool diffuseOnly,int screenLayer)
 {
 #if defined(HO_CLOTH_SCREEN_SHADOW_PREVIEW)
-    #if defined(HO_CLOTH_OIT_SHADOW_RECEIVER)
+    #if defined(HO_CLOTH_LAYERED_SCREEN_SHADOW)
     int sourceIndex = HoShadowsAdditionalShaderIndex(index);
     half realtime = HoShadowsLoadLayerAdditional(sourceIndex, (uint2)data.positionCS.xy, screenLayer);
     Light light = HoShadowsEvaluateAdditionalLight(sourceIndex, data.positionWS, shadowMask, realtime);
@@ -204,7 +215,7 @@ float3 ClothShade(ClothVaryings input,ClothSurface surface,InputData inputData,f
     int screenLayer = -1;
 #if defined(HO_CLOTH_SCREEN_SHADOW_PREVIEW) && (defined(_ADDITIONAL_LIGHTS) || defined(_ADDITIONAL_LIGHTS_VERTEX))
     bool receiveAdditional = _UseShadow > 0.5 && _ReceiveShadows > 0.5 && _HoRPShadowMode >= 1.5;
-    #if defined(HO_CLOTH_OIT_SHADOW_RECEIVER)
+    #if defined(HO_CLOTH_LAYERED_SCREEN_SHADOW)
     screenLayer = receiveAdditional && HoShadowsHaveLayerAdditional() ? HoShadowsFindLayer(inputData.positionCS) : -1;
     #else
     screenLayer = HoShadowsAcceptAdditionalSurface(inputData.positionCS, receiveAdditional) ? 0 : -1;
