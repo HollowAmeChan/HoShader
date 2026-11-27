@@ -11,6 +11,9 @@ struct EffectVaryings
     float4 uv23 : TEXCOORD3;
     float4 screenPos : TEXCOORD4;
     float eyeDepth : TEXCOORD6;
+#if defined(EFFECT_FORWARD_VIEW_UV_OFFSET)
+    float4 tangentWS : TEXCOORD7;
+#endif
     #if defined(_ADDITIONAL_LIGHTS_VERTEX)
         float3 vertexLight : TEXCOORD5;
     #endif
@@ -26,6 +29,9 @@ EffectVaryings EffectVert(EffectAppData v)
     UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
     o.positionWS = TransformObjectToWorld(v.vertex.xyz);
     o.normalWS = TransformObjectToWorldNormal(v.normal);
+#if defined(EFFECT_FORWARD_VIEW_UV_OFFSET)
+    o.tangentWS = float4(TransformObjectToWorldDir(v.tangent.xyz, false), v.tangent.w * GetOddNegativeScale());
+#endif
     o.uv01 = float4(v.uv0,v.uv1);
     o.uv23 = float4(v.uv2,v.uv3);
     o.pos = TransformWorldToHClip(o.positionWS);
@@ -73,7 +79,12 @@ float4 EffectFrag(EffectVaryings i, FRONT_FACE_TYPE facing : FRONT_FACE_SEMANTIC
     #else
         clip(_SurfaceEnabled-0.5);
         s.normalWS *= faceSign;
-        float4 col = EffectEvaluateLayers(s);
+        float2 layer2ViewUvOffset = 0.0;
+#if defined(EFFECT_FORWARD_VIEW_UV_OFFSET) && defined(_EFFECT_LAYER2)
+        UNITY_BRANCH if (_Layer2Mapping < 0.5 && _RenderMode > 1.5 && any(_Layer2ViewOffset.xy != 0.0))
+            layer2ViewUvOffset = EffectViewUvOffset(s.positionWS, normalize(i.normalWS), i.tangentWS, _Layer2ViewOffset.xy);
+#endif
+        float4 col = EffectEvaluateLayers(s, layer2ViewUvOffset);
     #endif
     EffectClip(col.a);
 

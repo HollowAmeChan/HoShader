@@ -198,6 +198,18 @@
       "english": "UV Scroll XY"
     },
     {
+      "source": "UV0 View Offset",
+      "translation": "UV0 视角偏移"
+    },
+    {
+      "source": "View Offset U",
+      "translation": "视角偏移 U"
+    },
+    {
+      "source": "View Offset V",
+      "translation": "视角偏移 V"
+    },
+    {
       "source": "UV 旋转 / 度",
       "translation": "UV 旋转（度）",
       "english": "UV Rotation (Degrees)"

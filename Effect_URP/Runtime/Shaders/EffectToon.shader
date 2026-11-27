@@ -66,6 +66,7 @@ Shader "Ho/Effect/URP/Layered Toon"
         [Advanced(Coordinates)] [SubEnum(Layer2, Object,0,World,1)] _Layer2Space ("投射空间", Float) = 0
         [Advanced(Coordinates)] [PackedVector(Layer2, Scale_U, Neg4, 4, Scale_V, Neg4, 4, Offset_U, Neg1, 1, Offset_V, Neg1, 1)] _Layer2UV ("缩放 XY / 偏移 ZW", Vector) = (1,1,0,0)
         [Advanced(Coordinates)] [Sub(Layer2)] _Layer2Scroll ("流动速度 XY", Vector) = (0,0,0,0)
+        [Advanced(Coordinates)] [ShowIf(_Layer2Mapping, Equal, 0)] [PackedVector(Layer2, View_Offset_U, Neg1, 1, View_Offset_V, Neg1, 1)] _Layer2ViewOffset ("UV0 View Offset", Vector) = (0,0,0,0)
         [Advanced(Coordinates)] [Sub(Layer2)] _Layer2Rotation ("UV 旋转 / 度", Float) = 0
         [Advanced(Coordinates)] [Sub(Layer2)] _Layer2Pivot ("UV 旋转中心 XY", Vector) = (0.5,0.5,0,0)
         [Advanced(Coordinates)] [Sub(Layer2)] _Layer2RotationSpeed ("MatCap 自转速度 / 度每秒", Float) = 0
@@ -391,6 +392,7 @@ Shader "Ho/Effect/URP/Layered Toon"
             #pragma shader_feature_local_fragment _ _EFFECT_MATCAP
             #pragma shader_feature_local_fragment _ _EFFECT_RIM
             #pragma shader_feature_local_fragment _ _EFFECT_SCREEN_SHADOW_SURFACE
+            #define EFFECT_FORWARD_VIEW_UV_OFFSET 1
             #include_with_pragmas "effect_forward_variants.hlsl"
             #include "effect_forward.hlsl"
             ENDHLSL

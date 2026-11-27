@@ -27,6 +27,18 @@ float3 EffectViewDirection(float3 positionWS, float parallax)
         return view;
     #endif
 }
+// The deformed tangent carries UV orientation through skinning and mirroring.
+float2 EffectViewUvOffset(float3 positionWS, float3 normalWS, float4 tangentWS, float2 amount)
+{
+    float3 tangent = tangentWS.xyz - normalWS * dot(tangentWS.xyz, normalWS);
+    float lengthSquared = dot(tangent, tangent);
+    if (lengthSquared <= 1e-8 || abs(tangentWS.w) < 0.5) return 0.0;
+    tangent *= rsqrt(lengthSquared);
+    float3 bitangent = cross(normalWS, tangent) * tangentWS.w;
+    float3 view = unity_OrthoParams.w > 0.5 ? EffectCameraDirection() : EffectViewDirection(positionWS, 0.0);
+    return amount * float2(dot(view, tangent), dot(view, bitangent));
+}
+
 // Centred [-1,1] coordinates, before a texture's independent transform.
 float2 EffectMatCapCoordinates(EffectSurface s, float2 blendUV1, float cancelRoll, float perspective, float parallax)
 {

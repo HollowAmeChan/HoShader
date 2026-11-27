@@ -153,10 +153,12 @@ void EffectLayer1(EffectSurface s, inout float4 result)
 
 
 #if defined(_EFFECT_LAYER2)
-void EffectLayer2(EffectSurface s, inout float4 result)
+void EffectLayer2(EffectSurface s, float2 viewUvOffset, inout float4 result)
 {
     EffectProjection projection;
-    EffectProject(s,_Layer2Mapping,_Layer2Space,_Layer2UV,
+    EffectSurface layerSurface = s;
+    layerSurface.uv01.xy += viewUvOffset;
+    EffectProject(layerSurface,_Layer2Mapping,_Layer2Space,_Layer2UV,
         _Layer2Scroll.xy,_Layer2Rotation,_Layer2Pivot.xy,_Layer2Aspect,_Layer2Position.xyz,
         _Layer2Euler.xyz,_Layer2Scale.xyz,_Layer2Sharpness,_Layer2Axis,_Layer2DecalDepth,_Layer2DecalFront,
         EFFECT_MATCAP_PARAMS(_Layer2),projection);
@@ -295,12 +297,12 @@ void EffectLayer5(EffectSurface s, inout float4 result)
 }
 #endif
 
-float4 EffectEvaluateLayers(EffectSurface s)
+float4 EffectEvaluateLayers(EffectSurface s, float2 layer2ViewUvOffset)
 {
     float4 result = 0;
     EffectLayer1(s,result);
     #if defined(_EFFECT_LAYER2)
-        if(_Layer2Weight > 0) EffectLayer2(s,result);
+        if(_Layer2Weight > 0) EffectLayer2(s, layer2ViewUvOffset, result);
     #endif
     #if defined(_EFFECT_LAYER3)
         if(_Layer3Weight > 0) EffectLayer3(s,result);
@@ -318,4 +320,9 @@ void EffectClip(float alpha)
 {
     if(_RenderMode > 0.5 && _RenderMode < 1.5) clip(alpha-_Cutoff);
 }
+float4 EffectEvaluateLayers(EffectSurface s)
+{
+    return EffectEvaluateLayers(s, 0.0);
+}
+
 #endif

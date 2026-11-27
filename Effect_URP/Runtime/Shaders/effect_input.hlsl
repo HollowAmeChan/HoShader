@@ -43,7 +43,7 @@ float _MainMaskMapping, _MainMaskChannel, _MainMaskInvert, _MainWeight, _MainBle
 float _HoSemanticWeight, _HoSemanticMaskOn;
 
 float4 _Layer2Color, _Layer2ColorB, _Layer2Ramp, _Layer2UV, _Layer2Scroll, _Layer2Pivot;
-float4 _Layer2Position, _Layer2Euler, _Layer2Scale, _Layer2MaskUV;
+float4 _Layer2Position, _Layer2Euler, _Layer2Scale, _Layer2MaskUV, _Layer2ViewOffset;
 float _Layer2ColorMode, _Layer2Mapping, _Layer2Space, _Layer2Rotation, _Layer2Aspect;
 float _Layer2Sharpness, _Layer2Axis, _Layer2DecalDepth, _Layer2DecalFront;
 float _Layer2MaskMapping, _Layer2MaskChannel, _Layer2MaskInvert, _Layer2Weight, _Layer2Blend, _Layer2AlphaMode;
