@@ -28,10 +28,38 @@ namespace HoShader.HairURP.Editor
 
             ClearLegacyAlphaClip(material);
             material.SetFloat(SurfaceModeProperty, (float)mode);
-            SyncSurfaceMode(material);
+            SyncSurfaceMode(material, surfaceModeEdited: true);
         }
 
-        public static void SyncSurfaceMode(Material material)
+        public static float[] CaptureSurfaceModes(Object[] targets)
+        {
+            var modes = new float[targets.Length];
+            for (int i = 0; i < targets.Length; i++)
+                if (targets[i] is Material material)
+                    modes[i] = material.GetFloat(SurfaceModeProperty);
+            return modes;
+        }
+
+        public static void SyncInspectorChanges(Object[] targets, float[] previousModes, bool inspectorChanged)
+        {
+            for (int i = 0; i < targets.Length; i++)
+            {
+                if (targets[i] is not Material material)
+                    continue;
+
+                // An enum selection can arrive as an IMGUI command. Read each actual
+                // value so synchronization does not depend on the final GUI.changed.
+                bool surfaceModeEdited = material.GetFloat(SurfaceModeProperty) != previousModes[i];
+                if (surfaceModeEdited)
+                    ClearLegacyAlphaClip(material);
+                if (surfaceModeEdited || inspectorChanged)
+                    SyncSurfaceMode(material, surfaceModeEdited);
+            }
+        }
+
+        public static void SyncSurfaceMode(Material material) => SyncSurfaceMode(material, surfaceModeEdited: false);
+
+        private static void SyncSurfaceMode(Material material, bool surfaceModeEdited)
         {
             if (material == null || !material.HasProperty(SurfaceModeProperty))
                 return;
@@ -63,17 +91,24 @@ namespace HoShader.HairURP.Editor
 
             string previousType = material.GetTag(RenderTypeTag, false);
             string renderType = transparent ? TransparentTag : cutout ? CutoutTag : OpaqueTag;
-            if (previousType != renderType)
-            {
-                // Shift the automatic queue on a surface change. Keep an explicit queue override.
-                int previousQueue = material.rawRenderQueue;
-                int defaultQueue = QueueForRenderType(previousType);
-                bool usedDefaultQueue = previousQueue == -1 || previousQueue == defaultQueue
-                    || (defaultQueue == -1 && previousQueue == material.shader.renderQueue);
+            bool renderTypeChanged = previousType != renderType;
+            int previousQueue = material.rawRenderQueue;
+            int nextQueue = QueueForRenderType(renderType);
+            if (renderTypeChanged)
                 material.SetOverrideTag(RenderTypeTag, mode == SurfaceMode.Opaque ? string.Empty : renderType);
-                if (usedDefaultQueue)
-                    material.renderQueue = QueueForRenderType(renderType);
-            }
+
+            // The shader itself defaults to Geometry. Resetting a cutout or blended
+            // material to From Shader therefore needs the queue for its surface mode.
+            bool usedShaderQueue = previousQueue == -1;
+            int previousDefaultQueue = QueueForRenderType(previousType);
+            bool usedPreviousDefault = renderTypeChanged &&
+                (previousQueue == previousDefaultQueue ||
+                 (previousDefaultQueue == -1 && previousQueue == material.shader.renderQueue));
+            bool recoverStandardQueue = surfaceModeEdited &&
+                (previousQueue == material.shader.renderQueue ||
+                 previousQueue == (int)RenderQueue.AlphaTest || previousQueue == (int)RenderQueue.Transparent);
+            if (previousQueue != nextQueue && (usedShaderQueue || usedPreviousDefault || recoverStandardQueue))
+                material.renderQueue = nextQueue;
 
             SetFloatIfChanged(material, "_HoOITMaterialQueue", material.renderQueue);
         }

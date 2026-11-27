@@ -14,11 +14,11 @@ namespace HoShader.HairURP.Editor
 
         public override void OnGUI(MaterialEditor editor, MaterialProperty[] properties)
         {
+            Object[] targets = editor.targets;
+            float[] previousModes = HairMaterialUtility.CaptureSurfaceModes(targets);
             EditorGUI.BeginChangeCheck();
             base.OnGUI(editor, properties);
-            if (EditorGUI.EndChangeCheck())
-                foreach (Object target in editor.targets)
-                    HairMaterialUtility.SyncSurfaceMode(target as Material);
+            HairMaterialUtility.SyncInspectorChanges(targets, previousModes, EditorGUI.EndChangeCheck());
         }
 
         public override void ValidateMaterial(Material material)

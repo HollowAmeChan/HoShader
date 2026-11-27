@@ -30,6 +30,12 @@ public static class HairSurfaceModeSmoke
             Require(material.FindPass("HoOIT") >= 0 || material.FindPass("HO_OIT") >= 0, "Ho OIT shader pass exists");
             Require(material.GetShaderPassEnabled("Forward"), "Forward remains enabled with Ho OIT");
 
+            material.renderQueue = -1;
+            HairShaderGUI.SyncSurfaceMode(material);
+            State(material, Mode.Transparent, "Transparent", 3000, BlendMode.SrcAlpha, BlendMode.OneMinusSrcAlpha, false, true, true);
+
+            CheckMixedInspectorEdit(material);
+
             material.renderQueue = 3115;
             Set(material, Mode.Opaque);
             State(material, Mode.Opaque, "Opaque", 3115, BlendMode.One, BlendMode.Zero, true, true, false);
@@ -69,6 +75,39 @@ public static class HairSurfaceModeSmoke
     }
 
     private static void Set(Material material, Mode mode) => HairShaderGUI.SetSurfaceMode(material, mode);
+
+    private static void CheckMixedInspectorEdit(Material material)
+    {
+        var custom = new Material(material.shader) { renderQueue = 3115 };
+        try
+        {
+            // One target has a standard queue left over from another mode.
+            material.renderQueue = (int)RenderQueue.AlphaTest;
+            var targets = new UnityEngine.Object[] { material, custom };
+            float[] previousModes = HairMaterialUtility.CaptureSurfaceModes(targets);
+            MaterialProperty mode = MaterialEditor.GetMaterialProperty(targets, "_SurfaceMode");
+            Require(mode.hasMixedValue, "two different surface modes before selection");
+            mode.floatValue = (float)Mode.Cutout;
+            HairMaterialUtility.SyncInspectorChanges(targets, previousModes, inspectorChanged: false);
+            State(material, Mode.Cutout, "TransparentCutout", 2450, BlendMode.One, BlendMode.Zero, true, true, false);
+            State(custom, Mode.Cutout, "TransparentCutout", 3115, BlendMode.One, BlendMode.Zero, true, true, false);
+
+            previousModes = HairMaterialUtility.CaptureSurfaceModes(targets);
+            material.renderQueue = (int)RenderQueue.Transparent;
+            mode = MaterialEditor.GetMaterialProperty(targets, "_SurfaceMode");
+            mode.floatValue = (float)Mode.Opaque;
+            HairMaterialUtility.SyncInspectorChanges(targets, previousModes, inspectorChanged: false);
+            State(material, Mode.Opaque, "Opaque", -1, BlendMode.One, BlendMode.Zero, true, true, false);
+            State(custom, Mode.Opaque, "Opaque", 3115, BlendMode.One, BlendMode.Zero, true, true, false);
+
+            Set(material, Mode.Transparent);
+            State(material, Mode.Transparent, "Transparent", 3000, BlendMode.SrcAlpha, BlendMode.OneMinusSrcAlpha, false, true, true);
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(custom);
+        }
+    }
 
     private static void State(Material material, Mode mode, string tag, int queue, BlendMode source, BlendMode destination,
         bool depthWrite, bool shadow, bool oit)

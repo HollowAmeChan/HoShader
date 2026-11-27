@@ -15,6 +15,8 @@ namespace HoShader.HairURP.Editor
         public override void OnGUI(MaterialEditor editor, MaterialProperty[] properties)
         {
             // Bypass package drawers: the fallback also works with an unsupported LWGUI version.
+            Object[] targets = editor.targets;
+            float[] previousModes = HairMaterialUtility.CaptureSurfaceModes(targets);
             EditorGUI.BeginChangeCheck();
             foreach (MaterialProperty property in properties)
             {
@@ -25,9 +27,7 @@ namespace HoShader.HairURP.Editor
             editor.RenderQueueField();
             editor.EnableInstancingField();
             editor.DoubleSidedGIField();
-            if (EditorGUI.EndChangeCheck())
-                foreach (Object target in editor.targets)
-                    HairMaterialUtility.SyncSurfaceMode(target as Material);
+            HairMaterialUtility.SyncInspectorChanges(targets, previousModes, EditorGUI.EndChangeCheck());
         }
 
         public override void ValidateMaterial(Material material)
