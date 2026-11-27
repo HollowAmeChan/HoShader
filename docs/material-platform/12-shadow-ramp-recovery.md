@@ -4,7 +4,7 @@
 
 ## 仍在使用的 Native 资源
 
-Stylized Skin 的 Native Ramp、面部 SDF，以及 Commercial Skin 的标量曲线和二维配色 Palette 属于各自专用模型。它们由 Native 模式使用，不能作为公共三段输入。Eye 的 Native 模型保留自身配色，不额外增加 Ramp 槽位。
+Stylized Skin 的 Native Ramp 和 Commercial Skin 的标量曲线、二维配色 Palette 由各自的 Native 模式使用。Stylized Skin 的面部 SDF 提供主光明暗坐标，可搭配 Native 或 ThreeBand。Eye 的 Native 模型保留自身配色，不额外增加 Ramp 槽位。
 
 LWGUI 继续提供 Native 曲线预览、选择、Create、Clone、Edit、Save 和 Discard。曲线使用 Unity AnimationCurve；保存保持纹理子资产的 GUID/localID。包内预设保持只读，编辑前显式复制到可写的 Assets 目录。共享一个资源的材质会共同响应其编辑，复制资源后可独立调整。Commercial 的二维 Palette 不作为一维曲线编辑。
 

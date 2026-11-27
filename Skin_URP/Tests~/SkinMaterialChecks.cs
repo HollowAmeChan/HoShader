@@ -10,7 +10,7 @@ public static class SkinMaterialChecks
     private const string Package = "Packages/com.hoshader.skin-urp-stylized/";
     private const string RampMap = "_RampMap";
     private const string UseRamp = "_UseRamp";
-    private const string FaceToggle = "_UseFaceSdf";
+    private const string LightingModel = "_UseFaceSdf";
     private const string FaceMap = "_FaceSdfMap";
     private const string HoShadowMode = "_HoRPShadowMode";
     private const string TensionToggle = "_HoTesionEnabled";
@@ -77,7 +77,7 @@ public static class SkinMaterialChecks
         inspector.ValidateMaterial(material);
         Require(material.GetTexture(RampMap) == null && material.GetFloat(UseRamp) == 0f,
             "Fresh materials select the analytic ramp without an assigned texture");
-        Require(material.GetFloat(FaceToggle) == 0f && !material.IsKeywordEnabled(face), "Fresh materials use geometric diffuse");
+        Require(material.GetFloat(LightingModel) == 0f && !material.IsKeywordEnabled(face), "Fresh materials use geometric diffuse");
         Require(material.GetFloat(TensionToggle) == 0f && !material.IsKeywordEnabled(tension)
             && material.GetVector(TensionMaps) == Vector4.zero, "Fresh materials have neutral Tension state");
         Require(material.GetFloat("_HoSSSProfileId") == 0f && material.GetFloat("_HoSurfaceThickness") == 0f,
@@ -97,25 +97,31 @@ public static class SkinMaterialChecks
 
     private static void CheckFace(SkinShaderGUI inspector, Material material, Texture2D map, LocalKeyword keyword)
     {
-        material.SetFloat(FaceToggle, 1f);
+        material.SetFloat(LightingModel, 1f);
         inspector.ValidateMaterial(material);
-        Require(!material.IsKeywordEnabled(keyword) && material.GetFloat(FaceToggle) == 1f,
-            "Turning on Face without a map retains the control value and uses geometry");
+        Require(!material.IsKeywordEnabled(keyword) && material.GetFloat(LightingModel) == 1f,
+            "Selecting SDF without a map retains the model choice and uses geometry");
 
         material.SetTexture(FaceMap, map);
         inspector.ValidateMaterial(material);
         Require(material.IsKeywordEnabled(keyword), "An enabled Face with a map selects the SDF variant");
 
+        material.SetFloat("_ShadowMode", 1f);
+        inspector.ValidateMaterial(material);
+        Require(material.IsKeywordEnabled(keyword) && material.GetFloat(LightingModel) == 1f,
+            "Switching to ThreeBand retains the SDF lighting model and variant");
+
         material.SetTexture(FaceMap, null);
         inspector.ValidateMaterial(material);
-        Require(!material.IsKeywordEnabled(keyword) && material.GetFloat(FaceToggle) == 1f,
+        Require(!material.IsKeywordEnabled(keyword) && material.GetFloat(LightingModel) == 1f,
             "Removing the map restores geometry while preserving user intent");
 
         material.SetTexture(FaceMap, map);
-        material.SetFloat(FaceToggle, 0f);
+        material.SetFloat(LightingModel, 0f);
         inspector.ValidateMaterial(material);
         Require(!material.IsKeywordEnabled(keyword) && material.GetTexture(FaceMap) == map,
-            "Disabling Face leaves its texture assigned");
+            "Selecting Default leaves the SDF texture assigned");
+        material.SetFloat("_ShadowMode", 0f);
     }
 
     private static void CheckTension(SkinShaderGUI inspector, Material material, Texture2D map, LocalKeyword keyword)

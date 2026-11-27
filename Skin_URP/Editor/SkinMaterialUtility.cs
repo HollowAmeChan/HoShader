@@ -7,7 +7,7 @@ namespace HoShader.SkinStylizedURP.Editor
     {
         private const string RampProperty = "_RampMap";
         private const string UseRampProperty = "_UseRamp";
-        private const string UseFaceProperty = "_UseFaceSdf";
+        private const string LightingModelProperty = "_UseFaceSdf";
         private const string FaceMapProperty = "_FaceSdfMap";
         private const string TensionProperty = "_HoTesionEnabled";
         private const string TensionMapsProperty = "_HoTesionMaps";
@@ -54,12 +54,9 @@ namespace HoShader.SkinStylizedURP.Editor
                     material.SetFloat(UseRampProperty, useRamp);
             }
 
-            if (material.HasProperty(UseFaceProperty))
-            {
-                bool nativeShadow = !material.HasProperty("_ShadowMode") || material.GetFloat("_ShadowMode") <= 0.5f;
+            if (material.HasProperty(LightingModelProperty))
                 SetLocalKeyword(material, "_SKIN_FACE_SDF",
-                    nativeShadow && Enabled(material, UseFaceProperty) && HasTexture(material, FaceMapProperty));
-            }
+                    material.GetFloat(LightingModelProperty) == 1f && HasTexture(material, FaceMapProperty));
 
             if (material.HasProperty(TensionProperty))
                 SetLocalKeyword(material, "_HO_GD_TENSION", Enabled(material, TensionProperty));

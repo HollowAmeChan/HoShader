@@ -11,7 +11,6 @@
       "environment",
       "shadow",
       "specular",
-      "family.faceSdf",
       "emission",
       "tension",
       "outline",
@@ -30,7 +29,6 @@
         "[Tooltip(Material environment lighting only renderer RTGI is controlled separately)] [Main(SkinEnvironment, _, off, on)] _UseEnvironmentLighting(\"Environment Lighting\", Float) = 1",
         "[Main(SkinShadow, _, off, on)] _UseShadow (\"Shadow\", Int) = 0",
         "[Tooltip(Direct highlights only dielectric F0 and environment reflection are independent)] [Main(SkinSpecular, _, off, on)] _UseSpecular(\"Specular\", Float) = 1",
-        "[ShowIf(_ShadowMode, Less, 0.5)] [Main(SkinFamilyfacesdf, _, off, on)] _UseFaceSdf(\"Face SDF\", Float) = 0",
         "[Main(SkinEmission, _, off, on)] _UseEmission(\"Emission\", Float) = 0",
         "[Main(SkinTension, _, off, on)] _HoTesionEnabled(\"Ho Tension\", Float) = 0",
         "[Main(SkinOutline, _, off, on)] _OutlineEnabled(\"Outline\", Float) = 0",
@@ -209,7 +207,7 @@
         "ThreeBand"
       ],
       "default": 0,
-      "native": "Skin color ramp or analytic fallback and independent Face SDF",
+      "native": "Skin color ramp or analytic fallback",
       "threeBand": "legacy three-band parameters without a weight lookup, Flat, or general SDF mask",
       "threeBandOff": "unshaded main diffuse; _UseShadow defaults to 0",
       "additionalLights": "ThreeBand evaluates the same diffuse response per light when enabled, including vertex-configured lights evaluated in the fragment. Native and the disabled fallback retain their original lighting.",
@@ -242,17 +240,24 @@
       ],
       "fallback": "analytic ramp when unassigned"
     },
+    "lightingModel": {
+      "property": "_UseFaceSdf",
+      "unit": "enum",
+      "values": ["Default", "SDF"],
+      "default": 0,
+      "scope": "source of main-light diffuse grading, shared by Native and ThreeBand"
+    },
     "faceSdf": {
       "property": "_FaceSdfMap",
-      "unit": "linear RGBA data",
-      "enabledBy": "_UseFaceSdf",
-      "enabledWhen": "_ShadowMode = 0",
+      "unit": "linear RGB data",
+      "enabledWhen": "_UseFaceSdf = 1 and _UseShadow = 1",
+      "geometryBlendProperty": "_FaceGeometryBlend",
+      "threeBandCoordinates": "each geometric band coordinate is blended from the main-light SDF grade; the ThreeBand kernel applies cast, AO and band shaping",
       "channels": [
         "mean of R and G for diffuse threshold",
-        "B diffuse normal direction",
-        "A reserved"
+        "B diffuse normal direction"
       ],
-      "fallback": "geometric diffuse without a valid texture and head frame"
+      "fallback": "geometric diffuse without a valid texture, head frame or horizontal light projection"
     },
     "tension": {
       "property": "_HoTesionEnabled",

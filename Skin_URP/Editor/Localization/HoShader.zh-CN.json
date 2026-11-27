@@ -391,12 +391,24 @@
       "translation": "非金属 F0 权重"
     },
     {
-      "source": "Face SDF",
+      "source": "SDF",
       "translation": "面部 SDF"
     },
     {
-      "source": "Face SDF (RGBA)",
-      "translation": "面部 SDF (RGBA)"
+      "source": "Lighting Model",
+      "translation": "光照模型"
+    },
+    {
+      "source": "Selects the main light grading source for Native and ThreeBand shadows",
+      "translation": "选择主光明暗等级的来源，原生和三段阴影均可使用。"
+    },
+    {
+      "source": "Default",
+      "translation": "默认"
+    },
+    {
+      "source": "Face SDF (RGB)",
+      "translation": "面部 SDF (RGB)"
     },
     {
       "source": "Blend With Geometry",

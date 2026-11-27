@@ -43,8 +43,13 @@ Shader "Ho/Skin/URP/Stylized"
         [HideInInspector] _HasEnvironmentCube ("Custom Cubemap Assigned", Float) = 0
 
         [Main(SkinShadow, _, off, on)] _UseShadow ("Shadow", Int) = 0
-        [Tooltip(Controls Ho screen shadows Main receives the main light Full also receives matched additional lights Standard URP uses native shadows)] [SubEnum(SkinShadow, Main,1,Full,2)] _HoRPShadowMode ("Cast Scope", Float) = 1
+        // Keep the serialized property ID so existing Face SDF settings map to Lighting Model 1.
+        [Tooltip(Selects the main light grading source for Native and ThreeBand shadows)]
+        [SubEnum(SkinShadow, Default,0,SDF,1)] _UseFaceSdf("Lighting Model", Float) = 0
         [SubEnum(SkinShadow, Native,0,ThreeBand,1)] _ShadowMode("Shadow Mode", Float) = 0
+        [ShowIf(_UseFaceSdf, Equal, 1)] [Tex(SkinShadow)] [NoScaleOffset] _FaceSdfMap("Face SDF (RGB)", 2D) = "gray" {}
+        [ShowIf(_UseFaceSdf, Equal, 1)] [Sub(SkinShadow)] _FaceGeometryBlend("Blend With Geometry", Range(0, 1)) = 0
+        [Tooltip(Controls Ho screen shadows Main receives the main light Full also receives matched additional lights Standard URP uses native shadows)] [SubEnum(SkinShadow, Main,1,Full,2)] _HoRPShadowMode ("Cast Scope", Float) = 1
         [ShowIf(_ShadowMode, Less, 0.5)] [Tooltip(Linear RGBAHalf shadow response texture subasset RGB shade and A visibility)]
         [ShadowRamp(SkinShadow, RGBA, Centers, Skin)] [NoScaleOffset] _RampMap("Shadow Ramp (RGBA)", 2D) = "white" {}
         [ShowIf(_ShadowMode, Less, 0.5)] [Sub(SkinShadow)] _ShadowTint("Shadow Tint", Color) = (0.78, 0.67, 0.64, 1)
@@ -80,10 +85,6 @@ Shader "Ho/Skin/URP/Stylized"
 
         [Tooltip(Direct highlights only dielectric F0 and environment reflection are independent)] [Main(SkinSpecular, _, off, on)] _UseSpecular("Specular", Float) = 1
         [Sub(SkinSpecular)] _DirectSpecularStrength("Strength", Range(0, 2)) = 1
-
-        [ShowIf(_ShadowMode, Less, 0.5)] [Main(SkinFamilyfacesdf, _, off, on)] _UseFaceSdf("Face SDF", Float) = 0
-        [ShowIf(_ShadowMode, Less, 0.5)] [Tex(SkinFamilyfacesdf)] [NoScaleOffset] _FaceSdfMap("Face SDF (RGBA)", 2D) = "gray" {}
-        [ShowIf(_ShadowMode, Less, 0.5)] [Sub(SkinFamilyfacesdf)] _FaceGeometryBlend("Blend With Geometry", Range(0, 1)) = 0
 
         [Main(SkinEmission, _, off, on)] _UseEmission("Emission", Float) = 0
         [Sub(SkinEmission)] _EmissionMap("Map", 2D) = "white" {}

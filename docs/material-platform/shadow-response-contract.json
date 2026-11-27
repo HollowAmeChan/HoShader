@@ -419,7 +419,7 @@
   },
   "aliasPolicy": "Only the legacy lilToon shadow-model _AOStrength aliases to _ShadowAOInfluence; native material AO input strengths must never be renamed or overwritten.",
   "functionLibraryManifest": "Tools~/ShaderLibrary/manifest.json",
-  "nativeFaceSDFPolicy": "Stylized Skin face SDF is Native-only; ThreeBand uses actual normal-derived coordinates.",
+  "faceSdfPolicy": "Stylized Skin may blend the main-light face SDF grade with each normal-derived coordinate before the ThreeBand kernel. Additional lights use their own normal-derived coordinates.",
   "sourceEncoding": "UTF-8, canonical LF newlines; authority and all mirrors match repository checkout bytes.",
   "additionalUniforms": [
     "_HoRPShadowMode"

@@ -16,11 +16,12 @@
 | --- | --- | --- |
 | 底色、Tension 目标底色 | `Default` | 勾选 `sRGB (Color Texture)`，颜色放 RGB。底色 A 如用于 AO，显式保留源 A，关闭 `Alpha Is Transparency`。 |
 | 基础法线、Tension 目标法线 | `Normal map` | 使用已烘好的切线空间法线图，关闭 `Create from Grayscale`。凹凸方向接反时，用固定侧光检查 `Flip Green Channel`。 |
-| 阴影 Ramp、脸部 SDF | `Default` | 关闭 sRGB。`Alpha Source = Input Texture Alpha`，关闭 `Alpha Is Transparency`。先用 `Clamp`、`Bilinear`、无 Mip Maps、`Compression = None`，Max Size 至少等于原图长边。 |
+| 阴影 Ramp | `Default` | 关闭 sRGB。`Alpha Source = Input Texture Alpha`，关闭 `Alpha Is Transparency`。先用 `Clamp`、`Bilinear`、无 Mip Maps、`Compression = None`，Max Size 至少等于原图长边。 |
+| 脸部 SDF | `Default` | 导出 RGB PNG，关闭 sRGB，设置 `Alpha Source = None`。使用 `Clamp`、`Bilinear`、无 Mip Maps、`Compression = None`，Max Size 至少等于原图长边。 |
 | 独立 AO、Ho SSS 薄度 | `Default` | 关闭 sRGB。保存为灰度图或把灰度写在 R。首次检查使用无压缩，确认采样方向后再评估压缩。 |
 | Eye 覆盖图、Skin 描边遮罩 | `Default` | 关闭 sRGB，首次检查使用无压缩。Eye 用 R，Skin 描边用 R、G。关闭 `Alpha Is Transparency`。 |
 
-把数据贴图的通道作为单独的灰度层编辑，最后合成 RGBA PNG。导出后重新打开看通道，尤其检查 A 为零的 texel 是否仍保有原来的 RGB。`Alpha Is Transparency` 会扩展颜色，数据图应关闭这个选项。非二次幂贴图需要保留原像素布局时，把 `Non Power of 2` 设为 `None`。 [Unity Default 导入设置](https://docs.unity.com/en-us/engine/6000.3/manual/materials-and-shaders/textures/textures-reference/texture-type-default) · [Unity Normal Map 导入](https://docs.unity.com/en-us/engine/6000.3/manual/materials-and-shaders/built-in/shader-built-in-configure-properties/standard-shader-texture-maps/material-parameter-normal-map/import)
+把数据贴图的通道作为单独的灰度层编辑，按表中的通道用途导出 PNG。对使用 A 的数据图，导出后检查 A 为零的 texel 是否仍保有原来的 RGB。`Alpha Is Transparency` 会扩展颜色，数据图应关闭这个选项。非二次幂贴图需要保留原像素布局时，把 `Non Power of 2` 设为 `None`。 [Unity Default 导入设置](https://docs.unity.com/en-us/engine/6000.3/manual/materials-and-shaders/textures/textures-reference/texture-type-default) · [Unity Normal Map 导入](https://docs.unity.com/en-us/engine/6000.3/manual/materials-and-shaders/built-in/shader-built-in-configure-properties/standard-shader-texture-maps/material-parameter-normal-map/import)
 
 ## Eye 覆盖贴图
 
@@ -42,7 +43,7 @@
 
 ## 阴影模式
 
-**Shadow Mode** 默认选 **Native**。Skin 在此模式使用阴影 Ramp 和独立脸部 SDF，Eye 使用原生解析阴影。选择 **ThreeBand** 后，开启组内的 **Shadow Response** 开关，即可分别调整三段的颜色、贴图、分界、过渡、法线权重和投影接收。默认沿用旧材质参数，三段开关默认关闭。
+在 Skin 的 **阴影响应** 组，**光照模型** 决定主光的明暗等级来自表面法线还是面部 SDF。**阴影模式** 决定如何把该等级转成颜色。默认的 **原生** 模式使用阴影 Ramp，**三段** 模式提供三段的颜色、贴图、分界、过渡、法线权重和投影接收。两种模式都可以搭配面部 SDF。Eye 的原生模式使用解析阴影。
 
 在 Skin 的 **阴影响应 → 接收投影** 控制投影是否进入漫反射。Native 下只控制主光 Ramp。ThreeBand 下，主光和附加灯逐灯计算三段，遮罩与各段的 **Shadow Reception** 相乘。Skin 和 Eye 的 **投影接收遮罩（R）** 都使用主色贴图的 UV0 和 Tiling／Offset。关闭 sRGB。白色保留接收、黑色跳过接收、灰色按比例接收，留空按白色处理。
 
@@ -72,21 +73,20 @@
 
 ## 脸部 SDF
 
-在本地研究工作区，可以打开 `D:/ZMD_unpack/work/skin_urp_authoring/ZmdFaceSdfReference.md`，直接对照终末地原图的 RGBA、R/G 平均值与 A 通道放大图。下面的原创图适合用来试画和检查导入。
+在本地研究工作区，可以打开 `D:/ZMD_unpack/work/skin_urp_authoring/ZmdFaceSdfReference.md` 对照终末地原图和各通道。Skin 材质使用线性 RGB，下面的原创图可用于试画和检查导入。
 
-![原创脸部 SDF 的 R G B A 四通道示意](Images/face-sdf-channels.png)
+![原创脸部 SDF 的 R、G、B 通道和 RG 均值示意](Images/face-sdf-channels.png)
 
-[下载 512×512 RGBA 脸部 SDF 示例](Images/face-sdf-example.png)
+[下载 512×512 RGB 脸部 SDF 示例](Images/face-sdf-example.png)
 
 | 通道 | 手工制作方式 | 检查方法 |
 | --- | --- | --- |
 | R、G | 在 UV 上画一张灰度阈值图，先用同一张图填 R 和 G。沿着鼻梁、两颊和下颌安排连续的明暗过渡。需要进一步塑形时再拆开画两张。着色用两者平均值，下载示例用两条不同的等值线展示这一做法。 | 从头部正前、左侧、右侧和背面依次照亮。观察明暗分界经过鼻子和两颊的顺序。交换 R、G 后应得到相同结果。 |
 | B | 先填约 `0.5`，8 位 PNG 可填 128，作为接近头部前向的中性值。需要鼻侧或颊部方向偏转时，从 `112–144` 试起。参考解码中，高于中性值朝主光所在侧偏，低于中性值朝相反侧偏。 | 打开间接照明或加入一盏逐像素附加光后检查方向。几何混合设成全几何时，B 的变化应消失。示例为便于观察加大了 B 对比。 |
-| A | 先整张填白 `255`，导出时保留该通道。将来使用适配的 Ramp 附加灯时，才在 A 上绘制低值局部门控。 | 基础光照可沿用全白 A。只在具备该灯光门控时比较全白图和局部低值图。 |
 
 先在模型上用 UV 棋盘标出头部左右，确认 `U → 1 − U` 能访问预期一侧。左右根据头部坐标和主光方向决定。遇到左右重叠 UV 或脸部岛不在预期镜像位置，先确认 UV 适配方式，再绘阈值。SDF 使用 `Default` 纹理类型，B 是一路局部方向数据。测试时每次只改阈值、B 或头部朝向中的一项。 [SDF 采样和方向解码参考](../../ZMD_URP/Runtime/Shaders/EndfieldIllumination.hlsl)
 
-在材质的 **Face SDF** 区打开 **Enable Face SDF** 并指定贴图。给角色添加 `SkinFaceFrame`，把 **Head** 指向头骨、把脸部 Renderer 加到 **Target Renderers**，按骨骼轴向调整 **Local Forward** 和 **Local Up**。**Blend With Geometry** 从 0 到 1，1 使用几何明暗。缺有效头部参考系时自动回退。头部坐标使用 Renderer 的 Material Property Block，测批处理时应分别记录脸和身体。
+开启 **阴影响应**，将 **光照模型** 设为 **面部 SDF**，再指定贴图。给角色添加 `SkinFaceFrame`，把 **Head** 指向头骨、把脸部 Renderer 加到 **Target Renderers**，按骨骼轴向调整 **Local Forward** 和 **Local Up**。**与几何阴影混合** 为 0 时主光采用 SDF，为 1 时采用几何明暗。在三段模式下，各段的法线权重决定各自的几何端，分界、柔化、投影和 AO 继续作用于混合后的坐标。三段附加灯使用其各自的法线明暗。缺贴图、有效头部参考系或光线在头部水平面上的投影时，自动使用几何明暗。头部坐标使用 Renderer 的 Material Property Block，测批处理时应分别记录脸和身体。
 
 ## Ho Tension 目标贴图
 

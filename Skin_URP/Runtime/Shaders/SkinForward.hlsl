@@ -72,9 +72,9 @@ struct SkinThreeBandInputs
     float4 color3;
 };
 
-half3 SkinThreeBandDiffuse(SkinSurface surface, Light light, float visibility, SkinThreeBandInputs band)
+half3 SkinThreeBandDiffuse(SkinSurface surface, Light light, float visibility, SkinThreeBandInputs band,
+    float3 coordinates)
 {
-    float3 coordinates = HoThreeBandCoordinates(surface.geometricNormalWS, surface.normalWS, light.direction);
     float castVisibility = _ReceiveCastShadows > 0.5
         ? lerp(1.0, saturate(visibility), saturate(_ReceiveShadows)) : 1.0;
     return HoEvaluateThreeBandShadow(surface.albedo, coordinates, castVisibility,
@@ -96,8 +96,11 @@ half3 SkinPunctual(SkinSurface surface, BRDFData brdf, Light light, half3 viewWS
     specular = SkinDirectSpecular(surface, brdf, light, viewWS, shadow);
 #endif
     UNITY_BRANCH if (band.enabled)
-        return (SkinThreeBandDiffuse(surface, light, visibility, band) + specular * light.color)
+    {
+        float3 coordinates = HoThreeBandCoordinates(surface.geometricNormalWS, surface.normalWS, light.direction);
+        return (SkinThreeBandDiffuse(surface, light, visibility, band, coordinates) + specular * light.color)
             * light.distanceAttenuation;
+    }
 
     half diffuse = _UseShadow > 0.5 ? saturate(dot(diffuseNormalWS, light.direction)) * shadow : 1.0h;
     return (brdf.diffuse * diffuse + specular) * light.color * light.distanceAttenuation;
@@ -165,9 +168,11 @@ half4 SkinForwardFragment(SkinVaryings input, FRONT_FACE_TYPE face : FRONT_FACE_
     half grade = saturate(dot(surface.normalWS, mainLight.direction) * 0.5h + 0.5h);
     half3 diffuseNormalWS = surface.normalWS;
 #if defined(_SKIN_FACE_SDF)
-    UNITY_BRANCH if (nativeShadow && _UseShadow > 0.5)
+    SkinFaceLighting faceLighting = (SkinFaceLighting)0;
+    faceLighting.geometryBlend = 1.0;
+    UNITY_BRANCH if (_UseShadow > 0.5 && _UseFaceSdf == 1.0)
     {
-        SkinFaceLighting faceLighting = SkinEvaluateFace(input.uv, surface.normalWS, mainLight.direction, viewWS);
+        faceLighting = SkinEvaluateFace(input.uv, surface.normalWS, mainLight.direction, viewWS);
         grade = faceLighting.grade;
         diffuseNormalWS = faceLighting.diffuseNormalWS;
     }
@@ -213,8 +218,11 @@ half4 SkinForwardFragment(SkinVaryings input, FRONT_FACE_TYPE face : FRONT_FACE_
         }
         else if (band.enabled)
         {
-            float responseVisibility = visibility;
-            mainDiffuse = SkinThreeBandDiffuse(surface, mainLight, responseVisibility, band);
+            float3 coordinates = HoThreeBandCoordinates(surface.geometricNormalWS, surface.normalWS, mainLight.direction);
+#if defined(_SKIN_FACE_SDF)
+            coordinates = lerp(faceLighting.sdfGrade.xxx, coordinates, faceLighting.geometryBlend);
+#endif
+            mainDiffuse = SkinThreeBandDiffuse(surface, mainLight, visibility, band, coordinates);
         }
         direct = (mainDiffuse + SkinDirectSpecular(surface, brdf, mainLight, viewWS, shadow) * mainLight.color)
             * (mainLight.distanceAttenuation * _MainLightStrength);

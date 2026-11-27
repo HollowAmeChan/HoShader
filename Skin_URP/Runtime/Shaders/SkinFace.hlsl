@@ -4,6 +4,8 @@
 struct SkinFaceLighting
 {
     float grade;
+    float sdfGrade;
+    float geometryBlend;
     float3 diffuseNormalWS;
 };
 
@@ -17,8 +19,9 @@ UNITY_INSTANCING_BUFFER_END(SkinFaceFrame)
 
 SkinFaceLighting SkinEvaluateFace(float2 rawUv, float3 normalWS, float3 lightWS, float3 viewWS)
 {
-    SkinFaceLighting result;
+    SkinFaceLighting result = (SkinFaceLighting)0;
     result.grade = saturate(dot(normalWS, lightWS) * 0.5 + 0.5);
+    result.geometryBlend = 1.0;
     result.diffuseNormalWS = normalWS;
 
 #if defined(_SKIN_FACE_SDF)
@@ -51,6 +54,8 @@ SkinFaceLighting SkinEvaluateFace(float2 rawUv, float3 normalWS, float3 lightWS,
     float sdfGrade = t * t * (3.0 - 2.0 * t) + max(0.5 * wrappedFront, 0.0);
     float geometryBlend = saturate(_FaceGeometryBlend);
     result.grade = saturate(lerp(sdfGrade, result.grade, geometryBlend));
+    result.sdfGrade = saturate(sdfGrade);
+    result.geometryBlend = geometryBlend;
 
     float lateralNormal = (useOriginalU ? 1.0 : -1.0) * (2.0 * sdf.b - 1.0);
     float3 sdfNormalWS = normalize(headRight * lateralNormal + headUp * epsilon

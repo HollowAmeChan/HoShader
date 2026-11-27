@@ -27,8 +27,8 @@ unity run 'D:/Temp/HoSkinCompileBench' --editor-version 6000.3.15f1 --timeout 14
 | --- | --- |
 | `SkinMigrationSurfaceChecks.Run` | Linear 标准 URP。复制此脚本、`SkinHoBufferReadback.cs` 和 `SkinMigrationDepthProbe.shader`。真实 RendererList 检查 Skin 独立 R 裁切在所有相关 Pass/倒壳中的一致性、ShadowCaster 原生深度、光滑度贴图标量与独立 ST、Skin/Eye 自发光 RGBA 权重和主色影响、Forward/Ho Surface/Capture 数值，以及默认值与公开同步入口。 |
 | `SkinStencilChecks.Run` | 复制此脚本与 `SkinStencilProbe.shader`。使用真实 RendererList 与 D24S8 附件验证 Skin/Eye 原生 Pass 的模板写入/排除、Hiro 42→Invert213 合成、Alue51，以及比较、读写掩码、Fail/ZFail。 |
-| `SkinMaterialChecks.Run` | 标准 URP。检查 Ramp 真实导入、Face／Tension 开关、Ho Main／Full 模式与多材质 Undo/Redo。 |
-| `SkinFaceRenderChecks.Run` | 标准 URP。读回 SDF 左右镜像、头部旋转、R/G 交换、B 漫反射方向和回退。 |
+| `SkinMaterialChecks.Run` | 标准 URP。检查 Ramp 导入、原生／三段切换后的 SDF 关键字、Tension、Ho Main／Full 模式与多材质 Undo/Redo。 |
+| `SkinFaceRenderChecks.Run` | 标准 URP。读回原生与三段的几何／SDF 响应，以及左右镜像、头部旋转、RGB 通道语义、第三段颜色和几何回退。 |
 | `SkinHoBufferReadback.Run` | 标准 URP 的真实 RendererList 与受控资源。读回几何、身份、表面 MRT、薄度、Profile、张力槽和缺资源回退。 |
 | `SkinHoFeatureChecks.Run` | HoURP 与 `lilToon-URP-Extensions`。实际 GeometryData、Ho 缓冲与 SSS Feature，从蒙皮顶点到相机颜色进行读回。 |
 | `SkinOutlineChecks.Run` | 标准 URP。读回可见倒壳和 Ho AOV，检查像素／米制宽度、owner、语义及 GeometryData 有效数据与回退。 |

@@ -77,7 +77,7 @@ public static class SkinFaceRenderChecks
 
         fixture.SetMap(new Color(0.3f, 0.1f, 0.5f, 0.2f), new Color(0.85f, 0.95f, 0.5f, 1.0f));
         Sample alphaOnly = fixture.Render("A changed", report);
-        RequireSame(alphaOnly, swapped, "A is idle in the first-version URP shader");
+        RequireSame(alphaOnly, swapped, "Skin Face SDF reads RGB only");
 
         fixture.SetLightDirection(Vector3.left);
         Sample left = fixture.Render("negative head X", report);
@@ -115,7 +115,56 @@ public static class SkinFaceRenderChecks
         fixture.Material.DisableKeyword(FaceKeyword);
         Sample noFaceAmbient = fixture.Render("SDF disabled with asymmetric ambient probe", report);
         RequireSame(geometryBlend, noFaceAmbient, "full geometry weight gives the original ambient normal");
+
+        CheckThreeBand(fixture, report);
         Require(!ShaderUtil.ShaderHasError(shader), "Skin shader has no errors after drawing its Face variant");
+    }
+
+    private static void CheckThreeBand(Fixture fixture, Report report)
+    {
+        Material material = fixture.Material;
+        material.SetFloat("_ShadowMode", 1.0f);
+        material.SetFloat("_MainLightStrength", 1.0f);
+        material.SetFloat("_IndirectStrength", 0.0f);
+        material.SetFloat("_FaceGeometryBlend", 0.0f);
+        material.SetColor("_ShadowBorderColor", Color.black);
+        material.SetColor("_ShadowColor", new Color(0.4f, 0.4f, 0.4f, 1.0f));
+        material.SetColor("_Shadow2ndColor", new Color(0.1f, 0.1f, 0.1f, 1.0f));
+        material.SetFloat("_Shadow2ndBorder", 0.4f);
+        fixture.SetMap(new Color(0.0f, 0.1f, 0.5f, 0.2f), new Color(0.9f, 1.0f, 0.5f, 1.0f));
+        fixture.SetLightDirection(Vector3.right);
+        Sample geometric = fixture.Render("ThreeBand Default", report);
+        RequireSame(geometric.left, geometric.right, "default ThreeBand is uniform on the quad");
+
+        material.EnableKeyword(FaceKeyword);
+        Sample sdf = fixture.Render("ThreeBand SDF", report);
+        Require(Rgb(sdf.right) - Rgb(sdf.left) > 0.4f, "SDF grades enter the ThreeBand kernel");
+        material.SetColor("_Shadow3rdColor", new Color(0.0f, 0.8f, 0.0f, 1.0f));
+        Sample thirdBand = fixture.Render("ThreeBand SDF with third band", report);
+        Require(thirdBand.left.g - sdf.left.g > 0.2f, "the darkest SDF grade responds to third-band color");
+        RequireSame(thirdBand.right, sdf.right, "third-band color leaves the SDF lit side alone");
+        material.SetColor("_Shadow3rdColor", Color.clear);
+
+        fixture.SetLightDirection(Vector3.left);
+        Sample mirrored = fixture.Render("ThreeBand SDF mirrored", report);
+        RequireSame(mirrored.left, sdf.right, "ThreeBand mirrors the SDF on the left");
+        RequireSame(mirrored.right, sdf.left, "ThreeBand mirrors the SDF on the right");
+        fixture.SetLightDirection(Vector3.right);
+
+        material.SetFloat("_FaceGeometryBlend", 1.0f);
+        RequireSame(fixture.Render("ThreeBand fully geometric", report), geometric, "ThreeBand uses its geometric coordinates at blend one");
+        material.SetFloat("_FaceGeometryBlend", 0.0f);
+        fixture.Binder.enabled = false;
+        RequireSame(fixture.Render("ThreeBand missing head", report), geometric, "ThreeBand falls back with no head frame");
+        fixture.Binder.enabled = true;
+
+        material.SetFloat("_UseFaceSdf", 0.0f);
+        RequireSame(fixture.Render("ThreeBand Default with active variant", report), geometric, "the serialized lighting model controls SDF even with a retained variant");
+        material.SetFloat("_UseFaceSdf", 1.0f);
+        material.SetFloat("_UseShadow", 0.0f);
+        Sample shadowsOff = fixture.Render("ThreeBand SDF with shadows off", report);
+        material.DisableKeyword(FaceKeyword);
+        RequireSame(shadowsOff, fixture.Render("ThreeBand Default with shadows off", report), "SDF is bypassed with shadows off");
     }
 
     private static float Rgb(Color value) => (value.r + value.g + value.b) / 3.0f;
@@ -172,6 +221,7 @@ public static class SkinFaceRenderChecks
             Material.SetFloat("_IndirectStrength", 0.0f);
             Material.SetFloat("_SpecularStrength", 0.0f);
             Material.SetFloat("_UseFaceSdf", 1.0f);
+            Material.SetFloat("_UseShadow", 1.0f);
             Material.SetColor("_ShadowTint", new Color(0.12f, 0.12f, 0.12f, 1.0f));
 
             map = new Texture2D(2, 1, TextureFormat.RGBAFloat, false, true)
