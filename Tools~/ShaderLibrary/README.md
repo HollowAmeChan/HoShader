@@ -25,7 +25,7 @@ The ownership registry records family-owned variants and external origins; only 
 
 Authority shader files require canonical LF newlines before either check or write. This matches the repository *.hlsl text eol=lf rule, so Windows working-tree validation and Linux release checkout use the same byte hashes. CRLF authorities are rejected even when every mirror matches them.
 
-Shadow receivers also live at each participating package's ShaderLibrary/Shadow/Receiver/. Three identical protocol headers are mirrored from the root authority; HoShadowCastSampling and HoCharacterShadowSampling remain family-owned library implementations at that same path. Their attenuation-floor and PCF compile policies must not be overwritten by generic synchronization.
+The root authority mirrors renderer identity and the opaque screen receiver to Cloth, Hair, Skin, Environment and Effect URP. The layered screen receiver is mirrored to Cloth, Hair and Skin. Each participating UPM ships its copy under ShaderLibrary/Shadow/Receiver/. HoURP exposes the screen-shadow ABI and the renderer publishes the phase-specific visibility. Stock URP materials use native lighting.
 
 ## HoPass encoding
 

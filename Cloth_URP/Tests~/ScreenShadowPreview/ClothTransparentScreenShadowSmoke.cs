@@ -62,15 +62,14 @@ public static class ClothTransparentScreenShadowSmoke
             ShaderUtil.allowAsyncCompilation = asyncCompilation;
             File.WriteAllText(Path.Combine(output, "report.json"), JsonUtility.ToJson(report, true));
         }
-        Debug.Log("HO_CLOTH_TRANSPARENT_PREVIEW_OK");
+        Debug.Log("HO_CLOTH_TRANSPARENT_SCREEN_SHADOW_OK");
     }
 
     static void CheckBindings(Shader shader, Report report)
     {
         var sub = ShaderUtil.GetShaderData(shader).GetSubshader(0);
         var passes = Enumerable.Range(0, sub.PassCount).Select(sub.GetPass).ToDictionary(pass => pass.Name);
-        const string preview = ClothMaterialUtility.ScreenShadowPreviewKeyword;
-        string[] lights = { preview, "_MAIN_LIGHT_SHADOWS", "_ADDITIONAL_LIGHTS", "_ADDITIONAL_LIGHT_SHADOWS" };
+        string[] lights = { "_MAIN_LIGHT_SHADOWS", "_ADDITIONAL_LIGHTS", "_ADDITIONAL_LIGHT_SHADOWS" };
 
         HashSet<string> Fragment(string pass, string[] keys)
         {
@@ -91,13 +90,22 @@ public static class ClothTransparentScreenShadowSmoke
             report.compiled.Add(pass + " uses " + prefix);
         }
 
+        foreach (var keywords in new[] { lights, lights.Append("_ALPHATEST_ON").ToArray() })
+        {
+            var bindings = Fragment("Forward", keywords);
+            Require(bindings.Contains("_HoShadowsMainVisibility") && bindings.Contains("_HoShadowsAdditionalVisibility")
+                && !bindings.Any(name => name.EndsWith("ShadowmapTexture", StringComparison.Ordinal)
+                    || name.StartsWith("_HoShadowCast", StringComparison.Ordinal) || name == "_HoCSAtlas"),
+                "Opaque and cutout Forward must use the managed receiver without a material preview keyword.");
+        }
+
         string[] standard = lights.Append("_SURFACE_TYPE_TRANSPARENT").ToArray();
         Screen("Forward", standard.Append(Early).ToArray(), "_HoShadowsEarlyLayer", "_HoShadowsLayer", "_HoShadowsOit");
         Screen("Forward", standard.Append(Late).ToArray(), "_HoShadowsLayer", "_HoShadowsEarlyLayer", "_HoShadowsOit");
         Screen("HO_OIT", lights, "_HoShadowsOit", "_HoShadowsEarlyLayer", "_HoShadowsLayer");
         foreach (var (pass, keyword) in new[] { ("HO_EARLY_TRANSPARENT_SHADOW_RECEIVER", Early), ("HO_TRANSPARENT_SHADOW_RECEIVER", Late) })
         {
-            Require(Fragment(pass, new[] { preview, keyword }).Contains("_HoShadowReceiverOpaqueDepth"), pass + " must read opaque depth.");
+            Require(Fragment(pass, new[] { keyword }).Contains("_HoShadowReceiverOpaqueDepth"), pass + " must read opaque depth.");
             report.compiled.Add(pass + " uses opaque depth");
         }
     }
@@ -148,11 +156,9 @@ public static class ClothTransparentScreenShadowSmoke
                 material.SetColor("_ShadowColor", new Color(.05f, .05f, .05f, 1));
                 material.SetColor("_Shadow2ndColor", Color.clear);
                 ClothMaterialUtility.SyncMaterial(material);
-                Require(!material.IsKeywordEnabled(ClothMaterialUtility.ScreenShadowPreviewKeyword), "The request is opt-in.");
-                ClothMaterialUtility.SetScreenShadowPreview(material, true);
                 Require(material.renderQueue == queue && material.GetFloat("_ZWrite") == 0 && material.GetFloat("_HoRPShadowMode") == 1
                     && material.GetFloat("_SrcBlend") == (int)BlendMode.One && material.GetFloat("_DstBlend") == (int)BlendMode.OneMinusSrcAlpha
-                    && material.IsKeywordEnabled(queue <= 2500 ? Early : Late), "Preview must keep the authored queue and premultiplied state.");
+                    && material.IsKeywordEnabled(queue <= 2500 ? Early : Late), "Phase sync must keep the authored queue and premultiplied state.");
                 return material;
             }
 
@@ -247,27 +253,31 @@ public static class ClothTransparentScreenShadowSmoke
             feature.EarlyTransparentShadowsEnabled = true;
 
             foreach (var material in new[] { red, blue, green, hole }) material.SetFloat("_UseShadow", 0);
-            var preview = Draw(camera, report, output, "preview-no-shadow");
-            foreach (var material in new[] { red, blue, green, hole }) ClothMaterialUtility.SetScreenShadowPreview(material, false);
-            var native = Draw(camera, report, output, "native-no-shadow");
-            for (int i = 0; i < preview.pixels.Length; ++i)
+            var managed = Draw(camera, report, output, "phases-available-no-shadow");
+            feature.EarlyTransparentShadowsEnabled = false;
+            feature.TransparentEyeShadowsEnabled = false;
+            var neutral = Draw(camera, report, output, "phases-unavailable-no-shadow");
+            for (int i = 0; i < managed.pixels.Length; ++i)
             {
-                Color d = preview.pixels[i] - native.pixels[i];
-                preview.maximumImageDifference = Mathf.Max(preview.maximumImageDifference, Mathf.Max(Mathf.Abs(d.r), Mathf.Abs(d.g), Mathf.Abs(d.b)));
+                Color d = managed.pixels[i] - neutral.pixels[i];
+                managed.maximumImageDifference = Mathf.Max(managed.maximumImageDifference, Mathf.Max(Mathf.Abs(d.r), Mathf.Abs(d.g), Mathf.Abs(d.b)));
             }
-            Require(preview.maximumImageDifference < .001f && red.renderQueue == 2000 && blue.renderQueue == 2450 && green.renderQueue == 3000,
-                "Preview must keep premultiplied compositing, mask and queue order.");
+            Require(managed.maximumImageDifference < .001f && red.renderQueue == 2000 && blue.renderQueue == 2450 && green.renderQueue == 3000,
+                "Screen shadow phase availability must preserve premultiplied compositing, mask and queue order.");
 
+            red.renderQueue = 3000;
+            ClothMaterialUtility.SyncScreenShadowSurface(red);
+            Require(red.renderQueue == 3000 && red.IsKeywordEnabled(Late) && !red.IsKeywordEnabled(Early), "Queue edits move between phases.");
+            red.renderQueue = 2000;
             red.SetFloat("_ZWrite", 1);
-            ClothMaterialUtility.SetScreenShadowPreview(red, true);
+            ClothMaterialUtility.SyncScreenShadowSurface(red);
             Require(red.GetFloat("_ZWrite") == 1 && !red.IsKeywordEnabled(Early), "Early depth-write override is preserved and ineligible.");
             red.SetFloat("_ZWrite", 0);
             red.SetFloat("_StencilComp", (int)CompareFunction.Equal);
-            ClothMaterialUtility.SetScreenShadowPreview(red, true);
+            ClothMaterialUtility.SyncScreenShadowSurface(red);
             Require(!red.IsKeywordEnabled(Early), "Non-Always stencil is ineligible.");
             green.SetFloat("_UseHoOIT", 1);
             ClothMaterialUtility.SyncMaterial(green);
-            ClothMaterialUtility.SetScreenShadowPreview(green, true);
             Require(green.GetShaderPassEnabled("HoOIT") && !green.IsKeywordEnabled(Late) && !green.IsKeywordEnabled(Early), "OIT retains separate eligibility.");
         }
         finally

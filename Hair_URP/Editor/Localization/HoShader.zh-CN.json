@@ -840,6 +840,22 @@
     {
       "source": "Local Millimeters",
       "translation": "局部毫米"
+    },
+    {
+      "source": "Cast Scope",
+      "translation": "Cast 范围"
+    },
+    {
+      "source": "Main",
+      "translation": "Main"
+    },
+    {
+      "source": "Full",
+      "translation": "Full"
+    },
+    {
+      "source": "Select main light or main and matched additional lights in the screen shadow preview",
+      "translation": "Main 接收主光的屏幕阴影，Full 也接收匹配的附加灯阴影。"
     }
   ]
 }

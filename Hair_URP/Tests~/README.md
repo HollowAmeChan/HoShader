@@ -41,7 +41,9 @@ unity run '<验证项目路径>' --editor-version 6000.3.15f1 --log-file '<日�
 
 [当前验证边界](../Documentation~/Validation.md)
 
-## 不透明与裁切屏幕阴影预览
+## 不透明与裁切的历史预览基线
+
+此节的同材质关键字对照使用 HoShader `a6a1699` 及同期支持预览的 HoURP、Extensions。请从该版本复制夹具到隔离工程。
 
 `HoHairScreenPreviewProbe.Run` 在运行时用真实 Ho Shadows Renderer Feature 和原生硬方向灯检查不透明、裁切孔、缺少屏幕产品，以及关闭预览后的原生裁切阴影。它也用 `ShaderData.Pass.CompileVariant` 检查 Windows D3D 片元的实际资源。预览不透明和裁切应读 `HoShadows` 屏幕纹理。此基准中的无资格普通透明和 Weighted OIT 使用原生 atlas。新材质的预览关键字保持关闭，显式预览时 Cast Scope 默认 Full。
 
@@ -57,14 +59,14 @@ unity run $project --editor-version 6000.3.15f1 --timeout 360 --no-tail --no-acc
 
 通过时 `hair-screen-preview.json` 的 `passed` 为 `true`，输出包含各片元的 DXBC 和每个相机样本的 EXR。2026-11-27 在 RTX 4060／D3D11 验证了 7 个片元组合和 5 个相机样本。代表性旧变体使用 15 个 sampler，预览不透明、裁切和 Forward+ 裁切使用 14 个，主光与逐灯 atlas 的直接绑定由 2 个减到 0。实测是单采样正交相机和主方向光，记录早于 Cast Scope 的序列化默认值改为 Full。
 
-## 透明屏幕阴影预览
+## 透明屏幕阴影
 
-使用 `HairMaterialUtility.SetScreenShadowPreview(material, true)` 请求预览。材质必须为普通透明、关闭 Ho OIT 且 Stencil 比较为 Always。Inspector 验证或 `HairMaterialUtility.SyncSurfaceMode` 会重新计算资格。
+HoURP 的屏幕阴影 ABI 自动接入合格 Hair。材质必须为普通透明、关闭 Ho OIT 且 Stencil 比较为 Always。Inspector 验证会重新计算资格。脚本直接设置完队列、深度写入及 Stencil 后可调用 `HairMaterialUtility.SyncScreenShadowSurface`。
 
 - 队列 `2501–5000` 的合格 Hair 与 Eye 在标准透明阶段共用两层容量。
 - 队列 `0–2500` 的合格 Hair 必须关闭深度写入。Early Transparent Shadows 独立启用，在 Forward 或 Forward+ 且关闭 Depth Priming 的受支持相机中使用仅供不透明绘制阶段读取的两层数据。Hair 保留原有队列、混合和深度写入状态。
 
-两个阶段按覆盖有效性、完整 owner 和设备深度匹配。没有 Ho 组的普通透明材质按深度接收原生灯光的屏幕阴影，渲染器身份保持原值。请求关闭或材质资格不满足时沿用原有阴影路径。已符合预览资格的材质在接收产品缺失时读中性实时可见度。
+两个阶段按覆盖有效性、完整 owner 和设备深度匹配。没有 Ho 组的普通透明材质按深度接收原生灯光的屏幕阴影，渲染器身份保持原值。标准 URP、Ho OIT 和无资格普通透明保留原生阴影。合格材质缺少屏幕产物时使用中性实时可见度，并保留烘焙阴影。
 
 在独立 Linear Unity 6000.3.15f1 工程中安装当前 Hair_URP、Skin_URP、HoURP 和 Extensions。将 `ScreenShadowPreview/HairTransparentScreenShadowSmoke.cs` 复制到 `Assets/Editor` 后运行。
 

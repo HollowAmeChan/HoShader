@@ -44,7 +44,7 @@ Shader "Ho/Skin/URP/Eye"
         [HideInInspector] _HasEnvironmentCube ("Custom Cubemap Assigned", Float) = 0
 
         [Main(EyeShadow, _, off, on)] _UseShadow ("Shadow", Int) = 0
-        [Tooltip(Main uses Ho shadows for the main light Full also resolves matched Ho shadows for additional lights native URP shadows remain independent)] [SubEnum(EyeShadow, Main,1,Full,2)] _HoRPShadowMode ("Cast Scope", Float) = 1
+        [Tooltip(Controls Ho screen shadows Main receives the main light Full also receives matched additional lights Standard URP uses native shadows)] [SubEnum(EyeShadow, Main,1,Full,2)] _HoRPShadowMode ("Cast Scope", Float) = 1
         [SubEnum(EyeShadow, Native,0,ThreeBand,1)] _ShadowMode("Shadow Mode", Float) = 0
         [ShowIf(_ShadowMode, Less, 0.5)] [Sub(EyeShadow)] _ShadowTint("Shadow Tint", Color) = (0.70,0.70,0.75,1)
         [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(EyeShadow)] _ShadowStrength ("Strength", Range(0, 1)) = 1
@@ -133,8 +133,7 @@ Shader "Ho/Skin/URP/Eye"
             #pragma vertex EyeForwardVertex
             #pragma fragment EyeForwardFragment
             #include_with_pragmas "EyeForwardVariants.hlsl"
-            #pragma shader_feature_local_fragment _ _HO_SHADOWS_SCREEN_PREVIEW
-            #pragma shader_feature_local_fragment _ _EYE_EARLY_TRANSPARENT_SCREEN_SHADOW_SURFACE
+            #pragma shader_feature_local_fragment _ _EYE_EARLY_TRANSPARENT_SCREEN_SHADOW_SURFACE _EYE_TRANSPARENT_SCREEN_SHADOW_SURFACE
             #define HO_EYE_FORWARD_SCREEN_RECEIVER
             #include "EyeForward.hlsl"
             ENDHLSL
@@ -365,7 +364,6 @@ Shader "Ho/Skin/URP/Eye"
             #pragma vertex EyeForwardVertex
             #pragma fragment EyeHoCaptureFragment
             #include_with_pragmas "EyeForwardVariants.hlsl"
-            #pragma shader_feature_local_fragment _ _HO_SHADOWS_SCREEN_PREVIEW
             #define HOSHADER_EYE_HO_CAPTURE 1
             #include "EyeHoBuffers.hlsl"
             ENDHLSL
@@ -384,7 +382,7 @@ Shader "Ho/Skin/URP/Eye"
             #pragma target 4.5
             #pragma vertex EyeDepthVertex
             #pragma fragment EyeScreenShadowReceiverFragment
-            #pragma shader_feature_local_fragment _ _HO_SHADOWS_SCREEN_PREVIEW
+            #pragma shader_feature_local_fragment _ _EYE_TRANSPARENT_SCREEN_SHADOW_SURFACE
             #pragma multi_compile_instancing
             #include "EyeScreenShadowReceiver.hlsl"
             ENDHLSL
@@ -402,7 +400,6 @@ Shader "Ho/Skin/URP/Eye"
             #pragma target 4.5
             #pragma vertex EyeDepthVertex
             #pragma fragment EyeScreenShadowReceiverFragment
-            #pragma shader_feature_local_fragment _ _HO_SHADOWS_SCREEN_PREVIEW
             #pragma shader_feature_local_fragment _ _EYE_EARLY_TRANSPARENT_SCREEN_SHADOW_SURFACE
             #pragma multi_compile_instancing
             #define HO_EARLY_TRANSPARENT_SHADOW_RECEIVER

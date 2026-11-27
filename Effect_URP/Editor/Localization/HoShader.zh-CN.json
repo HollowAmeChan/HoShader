@@ -1356,6 +1356,18 @@
     {
       "source": "Local Millimeters",
       "translation": "局部毫米"
+    },
+    {
+      "source": "Screen Shadow Scope",
+      "translation": "屏幕阴影范围"
+    },
+    {
+      "source": "Main",
+      "translation": "Main"
+    },
+    {
+      "source": "Full",
+      "translation": "Full"
     }
   ]
 }

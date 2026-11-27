@@ -27,7 +27,7 @@ half3 ShadeHair(HairSurfaceVaryings input, half3 baseSample, half faceSign)
 {
     HairSurfaceFrame surface = GetHairSurfaceFrame(input, faceSign);
 
-#if defined(HO_HAIR_SCREEN_SHADOW_PREVIEW)
+#if defined(HO_HAIR_SCREEN_SHADOW_RECEIVER)
     Light mainLight = HoShadowsMainLightWithoutShadow(input.positionWS);
     UNITY_BRANCH if (_UseShadow > 0.5 && _ReceiveShadowStrength > 0.0h)
     {

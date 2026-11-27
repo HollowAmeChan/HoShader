@@ -6,20 +6,24 @@ namespace HoShader.SkinStylizedURP.Editor
     public static class EyeMaterialUtility
     {
         public const string ShaderName = "Ho/Skin/URP/Eye";
-        public const string ScreenShadowPreviewKeyword = "_HO_SHADOWS_SCREEN_PREVIEW";
         private const string EarlyTransparentScreenShadowKeyword = "_EYE_EARLY_TRANSPARENT_SCREEN_SHADOW_SURFACE";
+        private const string TransparentScreenShadowKeyword = "_EYE_TRANSPARENT_SCREEN_SHADOW_SURFACE";
 
-        public static void SetScreenShadowPreview(Material material, bool enabled)
+        // Synchronizes only the routing keywords from the current authored surface state.
+        public static void SyncScreenShadowSurface(Material material)
         {
             if (material == null || material.shader == null || material.shader.name != ShaderName)
                 return;
 
-            var range = RenderQueueRange.opaque;
-            bool early = material.GetFloat("_SurfaceMode") >= 1.5f
-                && material.renderQueue >= range.lowerBound && material.renderQueue <= range.upperBound;
-            bool eligible = !early || material.GetFloat("_StencilComp") == (float)CompareFunction.Always;
-            SetLocalKeyword(material, ScreenShadowPreviewKeyword, enabled && eligible);
-            SetLocalKeyword(material, EarlyTransparentScreenShadowKeyword, enabled && early && eligible);
+            bool transparent = material.GetFloat("_SurfaceMode") >= 1.5f;
+            int queue = material.renderQueue;
+            var earlyRange = RenderQueueRange.opaque;
+            var lateRange = RenderQueueRange.transparent;
+            bool early = transparent && queue >= earlyRange.lowerBound && queue <= earlyRange.upperBound
+                && material.GetFloat("_StencilComp") == (float)CompareFunction.Always;
+            bool late = transparent && queue >= lateRange.lowerBound && queue <= lateRange.upperBound;
+            SetLocalKeyword(material, EarlyTransparentScreenShadowKeyword, early);
+            SetLocalKeyword(material, TransparentScreenShadowKeyword, late);
         }
 
         public static void SyncMaterial(Material material)
@@ -49,7 +53,7 @@ namespace HoShader.SkinStylizedURP.Editor
                 + Mathf.RoundToInt(material.GetFloat("_QueueOffset"));
             if (material.renderQueue != queue)
                 material.renderQueue = queue;
-            SetScreenShadowPreview(material, material.IsKeywordEnabled(ScreenShadowPreviewKeyword));
+            SyncScreenShadowSurface(material);
 
             SetPass(material, "ShadowCaster", !transparent && material.GetFloat("_CastShadows") > 0.5f);
             SetPass(material, "DepthOnly", !transparent);

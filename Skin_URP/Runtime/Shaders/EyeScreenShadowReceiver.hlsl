@@ -19,8 +19,9 @@ float EyeReceiverDepthTolerance(float eyeDepth)
 
 uint2 EyeScreenShadowReceiverFragment(EyeDepthVaryings input) : SV_Target
 {
-#if !defined(_HO_SHADOWS_SCREEN_PREVIEW) \
-    || (defined(HO_EARLY_TRANSPARENT_SHADOW_RECEIVER) && !defined(_EYE_EARLY_TRANSPARENT_SCREEN_SHADOW_SURFACE))
+#if !defined(HO_URP_SCREEN_SHADOW_ABI) || HO_URP_SCREEN_SHADOW_ABI < 1 \
+    || (defined(HO_EARLY_TRANSPARENT_SHADOW_RECEIVER) && !defined(_EYE_EARLY_TRANSPARENT_SCREEN_SHADOW_SURFACE)) \
+    || (!defined(HO_EARLY_TRANSPARENT_SHADOW_RECEIVER) && !defined(_EYE_TRANSPARENT_SCREEN_SHADOW_SURFACE))
     discard;
     return 0u;
 #else

@@ -136,7 +136,6 @@ public static class HoEyeScreenShadowChecks
             mat.SetColor("_ShadowTint", new Color(.08f, .08f, .08f, 1));
             mat.SetFloat("_HoRPShadowMode", 1);
             EyeMaterialUtility.SyncMaterial(mat);
-            mat.EnableKeyword("_HO_SHADOWS_SCREEN_PREVIEW");
             var lit = Keep(new Material(Shader.Find("Universal Render Pipeline/Lit")));
             var eye = Primitive(root.transform, PrimitiveType.Quad, Vector3.zero, new Vector3(3, 3, 1), mat, ShadowCastingMode.Off);
             eye.SetShaderUserValue((31u << 8) | 9u);
@@ -194,7 +193,6 @@ public static class HoEyeScreenShadowChecks
             report.directionalChange = Maximum(noProduct, withProduct);
             mat.SetFloat("_TransparentZWrite", 1);
             EyeMaterialUtility.SyncMaterial(mat);
-            mat.EnableKeyword("_HO_SHADOWS_SCREEN_PREVIEW");
             report.zWriteDifference = Maximum(withProduct, Snapshot("directional-write-depth"));
             sun.shadows = LightShadows.None;
             report.directionalRestore = Maximum(noProduct, Snapshot("directional-no-cast"));
@@ -220,7 +218,6 @@ public static class HoEyeScreenShadowChecks
             eye.transform.localScale = new Vector3(1.9f, 1.9f, 1);
             mat.SetFloat("_TransparentZWrite", 0);
             EyeMaterialUtility.SyncMaterial(mat);
-            mat.EnableKeyword("_HO_SHADOWS_SCREEN_PREVIEW");
             var decoder = Keep(ShaderUtil.CreateShaderAsset(DecodeShader));
             Require(decoder != null, "Need the integer receiver packet decode shader.");
             decoder.hideFlags = HideFlags.HideAndDontSave;

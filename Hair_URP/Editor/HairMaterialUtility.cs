@@ -8,7 +8,6 @@ namespace HoShader.HairURP.Editor
     {
         public enum SurfaceMode { Opaque, Cutout, Transparent }
 
-        public const string ScreenShadowPreviewKeyword = "_HO_SHADOWS_SCREEN_PREVIEW";
         private const string ShaderName = "Ho/Hair/URP/Hair";
         private const string TransparentScreenShadowKeyword = "_HAIR_TRANSPARENT_SCREEN_SHADOW_SURFACE";
         private const string EarlyTransparentScreenShadowKeyword = "_HAIR_EARLY_TRANSPARENT_SCREEN_SHADOW_SURFACE";
@@ -63,12 +62,11 @@ namespace HoShader.HairURP.Editor
 
         public static void SyncSurfaceMode(Material material) => SyncSurfaceMode(material, surfaceModeEdited: false);
 
-        public static void SetScreenShadowPreview(Material material, bool enabled)
+        public static void SyncScreenShadowSurface(Material material)
         {
             if (material == null || material.shader == null || material.shader.name != ShaderName)
                 return;
 
-            SetKeywordIfChanged(material, ScreenShadowPreviewKeyword, enabled);
             SyncTransparentScreenShadowSurface(material);
         }
 
@@ -124,15 +122,13 @@ namespace HoShader.HairURP.Editor
                 material.renderQueue = nextQueue;
 
             SetFloatIfChanged(material, "_HoOITMaterialQueue", material.renderQueue);
-            if (material.shader.name == ShaderName)
-                SyncTransparentScreenShadowSurface(material);
+            SyncScreenShadowSurface(material);
         }
 
         private static void SyncTransparentScreenShadowSurface(Material material)
         {
             int queue = material.renderQueue;
-            bool eligible = material.IsKeywordEnabled(ScreenShadowPreviewKeyword)
-                && DecodeSurfaceMode(material.GetFloat(SurfaceModeProperty)) == SurfaceMode.Transparent
+            bool eligible = DecodeSurfaceMode(material.GetFloat(SurfaceModeProperty)) == SurfaceMode.Transparent
                 && material.GetFloat(UseHoOitProperty) <= .5f
                 && material.GetFloat("_StencilComp") == (float)CompareFunction.Always;
             var lateRange = RenderQueueRange.transparent;

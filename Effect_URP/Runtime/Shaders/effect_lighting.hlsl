@@ -5,7 +5,7 @@
 
 #include "../../ShaderLibrary/Shadow/HoThreeBandShadow.hlsl"
 
-#if !defined(EFFECT_OUTLINE) && defined(_HO_SHADOWS_SCREEN_PREVIEW) && defined(_EFFECT_SCREEN_SHADOW_SURFACE)
+#if defined(HO_URP_SCREEN_SHADOW_ABI) && HO_URP_SCREEN_SHADOW_ABI == 1 && !defined(EFFECT_OUTLINE) && defined(_EFFECT_SCREEN_SHADOW_SURFACE)
     #define HO_EFFECT_SCREEN_SHADOW_RECEIVER
     #include "../../ShaderLibrary/Shadow/Receiver/HoShadowsScreenReceiver.hlsl"
 #endif

@@ -1,6 +1,8 @@
 # Effect URP GPU validation
 
-## Opaque and cutout screen shadows
+## Historical opaque and cutout preview baseline
+
+The same-build keyword comparison below is pinned to HoShader `a6a1699` and its matching HoURP and Extensions preview versions. Copy the fixture from that snapshot. The promoted shader uses `EffectMaterialUtility.SyncScreenShadowSurface` for opaque or cutout classification, with native lighting retained for the outline and unqualified surfaces. Compare the promoted shader in separate stock URP and managed HoURP test projects.
 
 In an isolated Unity 6000.3.15f1 project with HoURP and Extensions, copy `Editor/EffectScreenShadowChecks.cs`
 to `Assets/Editor`. Set `HO_EFFECT_SCREEN_SHADOW_OUTPUT` to a fresh directory and run

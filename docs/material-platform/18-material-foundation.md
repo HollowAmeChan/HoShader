@@ -8,7 +8,7 @@
 
 Skin、Eye、Commercial 的 Native / ThreeBand 是启用阴影时的模型选择，两个模式都受同一开关控制。新材质保留旧 lilToon 的三段参数和 `_UseShadow=0` 默认值。旧 Native 材质之前的开关只作用于 ThreeBand，升级资产时显式保留其原本隐式启用的 Native 状态。
 
-Cloth、Environment、Skin、Eye 使用旧版 `_HoRPShadowMode` ABI：Main=1，Full=2。主灯自动接收可用的 Ho 发布；Full 另允许附加灯匹配 Ho 发布；Main 仍保留附加灯原有 URP 阴影。没有发布时 receiver 返回原生结果，不需要材质级 Ho 开关，也没有 `_CLOTH_HO_SHADOWS`、`_ENVIRONMENT_HO_SHADOWS`、`_SKIN_HO_CAST_SHADOWS` 变体。全局接收强度和三段各自的 Cast 接收权重仍分层生效。
+Cast Scope 序列化值保留 Main=1 和 Full=2。支持屏幕阴影 ABI 的 HoURP 中，合格表面使用 Main 接收主光，使用 Full 同时接收匹配的附加灯。缺少有效屏幕产物时，保留烘焙阴影和中性实时可见度。标准 URP 继续使用原生阴影。透明 Environment、Hair OIT、Effect 描边和无资格表面保留原生接收。全局接收强度和三段各自的 Cast 接收权重继续分层生效。
 
 三段使用网格法线与最终贴图法线的独立混合，遵循旧模型不重新归一化的约定。三段法线强度默认都为 1。附加灯即使由渲染器选择顶点照明，也必须在片元重新逐灯求值；提前汇总的 Lambert 颜色无法保留三段坐标，也不是阴影关闭时的中性值。Effect 没有法线贴图输入，两个法线参数相同是明确的能力子集。
 

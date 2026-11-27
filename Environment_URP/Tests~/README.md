@@ -1,13 +1,13 @@
 # Environment URP GPU smoke
 
-Run these probes in disposable Unity 6000.3.15f1 projects with Linear color space and URP 17.3.0. Use one project with the registry URP package and one with HoURP 17.3.0 and its config. Install Environment URP through Package Manager, then copy `EnvironmentGraphicsSmoke.cs` into `Assets/Editor`. The script replaces the active scratch scene with its generated fixtures.
+Run these probes in disposable Unity 6000.3.15f1 projects with Linear color space and URP 17.3.0. Use the registry URP package for the current native-shadow assertions in `EnvironmentGraphicsSmoke.cs`. The historical HoURP invocation of that fixture uses HoShader `a6a1699` and the matching preview packages. Install Environment URP through Package Manager, then copy the fixture into `Assets/Editor`. The script replaces the active scratch scene with its generated fixtures.
 
 ```powershell
 unity run D:/Scratch/EnvironmentStock --editor-version 6000.3.15f1 --timeout 360 --log-file D:/Scratch/environment-stock.log --no-tail -- -force-d3d11 -executeMethod EnvironmentGraphicsSmoke.Run -environmentEvidence D:/Scratch/EnvironmentStockEvidence -environmentRequireHoPasses
 unity run D:/Scratch/EnvironmentHo --editor-version 6000.3.15f1 --timeout 360 --log-file D:/Scratch/environment-ho.log --no-tail -- -force-d3d12 -executeMethod EnvironmentGraphicsSmoke.Run -environmentEvidence D:/Scratch/EnvironmentHoEvidence -environmentRequireHoPasses
 ```
 
-Each invocation renders the same fixtures through Forward and Forward+. Expect `ENVIRONMENT_GRAPHICS_OK` and exit code zero. Evidence PNGs capture the original mesh and colored outline, width mask, Cutout, and red/blue lights with and without a red-light blocker. The log reports measured outline pixels, unchanged DepthNormals and HoGeometryBuffer, and linear RGB for the isolated native shadow and parity with the Ho ShadowCast option when no atlas exists.
+Each invocation renders the same fixtures through Forward and Forward+. Expect `ENVIRONMENT_GRAPHICS_OK` and exit code zero. Evidence PNGs capture the original mesh and colored outline, width mask, Cutout, and red/blue lights with and without a red-light blocker. On stock URP the log reports measured outline pixels, unchanged DepthNormals and HoGeometryBuffer, isolated native shadow RGB and native visibility parity across Cast Scope values.
 
 The diffuse limit fixture checks a directional light and two bright point lights. It verifies the albedo-scaled ceiling, parity with native lighting when the ceiling is high, independent direct specular and HDR emission, and single alpha multiplication in premultiplied transparency.
 
@@ -20,7 +20,7 @@ Copy `EnvironmentMetaSmoke.cs` into `Assets/Editor` in the Ho scratch project an
 
 Copy `EnvironmentLightmapSmoke.cs` into the same scratch project to generate a static scene and bake a real Lightmap with the Progressive CPU lightmapper. The fixture checks the rendered scene with the baked map, with the map unbound, with Environment indirect diffuse strength set to zero, and with a ceiling on baked diffuse.
 
-Copy `EnvironmentPlayerBuild.cs` into `Assets/Editor` and `EnvironmentPlayerPixels.cs` under `Assets` of the stock scratch project. The fixture saves a Forward+ scene with an opaque outlined sphere, an alpha-clipped card, and a material that enables the Ho ShadowCast shader variant.
+Copy `EnvironmentPlayerBuild.cs` into `Assets/Editor` and `EnvironmentPlayerPixels.cs` under `Assets` of the stock scratch project. The fixture saves a Forward+ scene with an opaque outlined sphere, an alpha-clipped card, and a material with Full Cast Scope.
 
 ```powershell
 unity run D:/Scratch/EnvironmentHo --editor-version 6000.3.15f1 --timeout 280 --log-file D:/Scratch/environment-meta.log --no-tail -- -force-d3d12 -executeMethod EnvironmentMetaSmoke.Run
@@ -30,7 +30,9 @@ $player = Start-Process -FilePath D:/Scratch/EnvironmentPlayer/EnvironmentPlayer
 if ($player.ExitCode -ne 0) { throw "Environment Player smoke exited with $($player.ExitCode)." }
 ```
 
-## Real Ho ShadowCast atlas
+## Historical Ho ShadowCast atlas
+
+This atlas-specific test and its readback shader are pinned to HoShader `a6a1699` and matching Extensions with the legacy atlas provider. Copy both files from that snapshot. The promoted package provides screen-shadow reception for opaque and cutout surfaces and keeps native reception for transparent surfaces.
 
 Install lilToon URP Extensions alongside Environment in the disposable Ho project. Copy `EnvironmentHoShadowSmoke.cs` into `Assets/Editor`. To record shader-side coverage and native keyword values per published light index, also copy `EnvironmentHoShadowReadback.shader` under `Assets`.
 

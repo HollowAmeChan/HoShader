@@ -1,5 +1,7 @@
 # Ho Shadows Skin and Environment checks
 
+The current Eye early and late probes use the HoURP screen-shadow ABI and derive routing from authored surface state. `HoShadowsMaterialChecks`, `HoShadowsMaterialBytecode`, and `HoShadowsAdditionalMaterialChecks` below describe the preview baseline. Copy those three same-build comparison fixtures from HoShader `a6a1699` and use matching HoURP and Extensions preview versions. Compare the promoted material in separate stock URP and managed HoURP test projects.
+
 The checks render 128 × 96 linear RGB with a directional light, a shadows-only caster and an opaque or clipped material. Native cases compare the existing material path with the local `_HO_SHADOWS_SCREEN_PREVIEW` variant using the real Ho Shadows renderer feature. Synthetic cases exercise point reads of main visibility, exact character group and part, depth rejection, neutral output on missing data, and character blending before material shading.
 
 ## Run the checks

@@ -214,7 +214,7 @@ half3 EvaluateEnvironmentAdditional(uint lightIndex, BRDFData brdf, EnvironmentS
     InputData inputData, half4 shadowMask, AmbientOcclusionFactor ao, uint meshRenderingLayers,
     EnvironmentShadowInputs shadow, bool diffuseOnly, bool screenReceive, inout half3 diffuse)
 {
-#if defined(HO_ENVIRONMENT_SCREEN_SHADOW_PREVIEW)
+#if defined(HO_ENVIRONMENT_SCREEN_SHADOW_RECEIVER)
     Light light = HoShadowsGetAdditionalLight(lightIndex, (uint2)inputData.positionCS.xy, inputData.positionWS,
         shadowMask, screenReceive);
     #if defined(_SCREEN_SPACE_OCCLUSION)
@@ -223,7 +223,6 @@ half3 EvaluateEnvironmentAdditional(uint lightIndex, BRDFData brdf, EnvironmentS
     #endif
 #else
     Light light = GetAdditionalLight(lightIndex,inputData,shadowMask,ao);
-    EnvironmentAdjustAdditionalLight(lightIndex,inputData,shadowMask,light);
 #endif
     light.shadowAttenuation = _UseShadow > 0.5 && _ReceiveShadows > 0.5
         ? lerp(1.0h,light.shadowAttenuation,saturate(_AdditionalLightShadowStrength)) : 1.0h;
@@ -283,7 +282,7 @@ half4 ShadeEnvironment(InputData inputData, EnvironmentSurface surface, float3 m
         ao.indirectAmbientOcclusion = 1.0;
     }
     uint meshRenderingLayers = GetMeshRenderingLayer();
-#if defined(HO_ENVIRONMENT_SCREEN_SHADOW_PREVIEW)
+#if defined(HO_ENVIRONMENT_SCREEN_SHADOW_RECEIVER)
     Light mainLight = HoShadowsMainLightWithoutShadow(inputData.positionWS);
     #if defined(_SCREEN_SPACE_OCCLUSION)
         if (IsLightingFeatureEnabled(DEBUGLIGHTINGFEATUREFLAGS_AMBIENT_OCCLUSION))
@@ -328,7 +327,7 @@ half4 ShadeEnvironment(InputData inputData, EnvironmentSurface surface, float3 m
         #endif
         half3 additional = 0.0h;
         bool screenReceive = false;
-        #if defined(HO_ENVIRONMENT_SCREEN_SHADOW_PREVIEW)
+        #if defined(HO_ENVIRONMENT_SCREEN_SHADOW_RECEIVER)
         screenReceive = HoShadowsAcceptAdditionalSurface(inputData.positionCS,
             _UseShadow > 0.5 && _ReceiveShadows > 0.5 && _HoRPShadowMode >= 1.5);
         #endif

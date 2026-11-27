@@ -106,50 +106,6 @@
       ]
     },
     {
-      "id": "shadow.receiver.contract",
-      "source": "ShaderLibrary~/Shadow/Receiver/HoShadowCastShaderContract.hlsl",
-      "policy": "byte-identical",
-      "mirrors": [
-        {
-          "package": "Cloth_URP",
-          "path": "ShaderLibrary/Shadow/Receiver/HoShadowCastShaderContract.hlsl",
-          "guid": "11c4300d2b8048dfb31daa7279230dd4"
-        },
-        {
-          "package": "Skin_URP",
-          "path": "ShaderLibrary/Shadow/Receiver/HoShadowCastShaderContract.hlsl",
-          "guid": "1f9dd614e7f89684698685d1ab761ea1"
-        },
-        {
-          "package": "Environment_URP",
-          "path": "ShaderLibrary/Shadow/Receiver/HoShadowCastShaderContract.hlsl",
-          "guid": "abfd530e4d589074cbb57708be3b7d4d"
-        }
-      ]
-    },
-    {
-      "id": "shadow.receiver.rt-shadow",
-      "source": "ShaderLibrary~/Shadow/Receiver/HoRTShadowSampling.hlsl",
-      "policy": "byte-identical",
-      "mirrors": [
-        {
-          "package": "Cloth_URP",
-          "path": "ShaderLibrary/Shadow/Receiver/HoRTShadowSampling.hlsl",
-          "guid": "77fb1446c2534c898f1d4e6489b00a0f"
-        },
-        {
-          "package": "Skin_URP",
-          "path": "ShaderLibrary/Shadow/Receiver/HoRTShadowSampling.hlsl",
-          "guid": "5ceb6f834960b694090ba233df270543"
-        },
-        {
-          "package": "Environment_URP",
-          "path": "ShaderLibrary/Shadow/Receiver/HoRTShadowSampling.hlsl",
-          "guid": "dab68e825ab640a79cf09763c58c1285"
-        }
-      ]
-    },
-    {
       "id": "shadow.receiver.renderer-identity",
       "source": "ShaderLibrary~/Shadow/Receiver/HoRendererIdentity.hlsl",
       "policy": "byte-identical",
@@ -479,48 +435,6 @@
   ],
   "ownershipRecords": [
     {
-      "id": "pipeline.shadow.HoShadowCastShaderContract",
-      "status": "canonical-mirror",
-      "owner": "Ho pipeline",
-      "originRepository": "../lilToon-URP-Extensions",
-      "origin": "ShaderLibrary/Shadow/Receiver/HoShadowCastShaderContract.hlsl",
-      "currentCopies": [
-        "Cloth_URP/ShaderLibrary/Shadow/Receiver/HoShadowCastShaderContract.hlsl",
-        "Skin_URP/ShaderLibrary/Shadow/Receiver/HoShadowCastShaderContract.hlsl",
-        "Environment_URP/ShaderLibrary/Shadow/Receiver/HoShadowCastShaderContract.hlsl"
-      ],
-      "notes": "Pipeline ABI distributed from one HoShader ShaderLibrary~/Shadow/Receiver authority to three independently installable package mirrors. Registered executable entries validate byte equality; origin remains attribution, not a cross-package runtime include.",
-      "automaticSync": false
-    },
-    {
-      "id": "pipeline.shadow.HoShadowCastSampling",
-      "status": "family-owned-library",
-      "owner": "Ho pipeline",
-      "originRepository": "../lilToon-URP-Extensions",
-      "origin": "ShaderLibrary/Shadow/Receiver/HoShadowCastSampling.hlsl",
-      "currentCopies": [
-        "Cloth_URP/ShaderLibrary/Shadow/Receiver/HoShadowCastSampling.hlsl",
-        "Skin_URP/ShaderLibrary/Shadow/Receiver/HoShadowCastSampling.hlsl",
-        "Environment_URP/ShaderLibrary/Shadow/Receiver/HoShadowCastSampling.hlsl"
-      ],
-      "notes": "Actual library files under ShaderLibrary/Shadow/Receiver retain family policies: Cloth raw 0/0; Skin Native 0.35/0.15, active ThreeBand raw 0/0; Environment Native receiver floor 0.15, active ThreeBand raw 0. Caller macros and local override guards are preserved. Do not byte-sync variants.",
-      "automaticSync": false
-    },
-    {
-      "id": "pipeline.shadow.HoRTShadowSampling",
-      "status": "canonical-mirror",
-      "owner": "Ho pipeline",
-      "originRepository": "../lilToon-URP-Extensions",
-      "origin": "ShaderLibrary/Shadow/Receiver/HoRTShadowSampling.hlsl",
-      "currentCopies": [
-        "Cloth_URP/ShaderLibrary/Shadow/Receiver/HoRTShadowSampling.hlsl",
-        "Skin_URP/ShaderLibrary/Shadow/Receiver/HoRTShadowSampling.hlsl",
-        "Environment_URP/ShaderLibrary/Shadow/Receiver/HoRTShadowSampling.hlsl"
-      ],
-      "notes": "Pipeline ABI distributed from one HoShader ShaderLibrary~/Shadow/Receiver authority to three independently installable package mirrors. Registered executable entries validate byte equality; origin remains attribution, not a cross-package runtime include.",
-      "automaticSync": false
-    },
-    {
       "id": "pipeline.shadow.HoRendererIdentity",
       "status": "canonical-mirror",
       "owner": "Ho pipeline",
@@ -534,20 +448,6 @@
         "Effect_URP/ShaderLibrary/Shadow/Receiver/HoRendererIdentity.hlsl"
       ],
       "notes": "Pipeline ABI distributed from one HoShader ShaderLibrary~/Shadow/Receiver authority to five independently installable package mirrors. Registered executable entries validate byte equality. Runtime includes resolve inside the receiving package.",
-      "automaticSync": false
-    },
-    {
-      "id": "pipeline.shadow.HoCharacterShadowSampling",
-      "status": "family-owned-library",
-      "owner": "Ho pipeline",
-      "originRepository": "../lilToon-URP-Extensions",
-      "origin": "ShaderLibrary/Shadow/Receiver/HoCharacterShadowSampling.hlsl",
-      "currentCopies": [
-        "Cloth_URP/ShaderLibrary/Shadow/Receiver/HoCharacterShadowSampling.hlsl",
-        "Skin_URP/ShaderLibrary/Shadow/Receiver/HoCharacterShadowSampling.hlsl",
-        "Environment_URP/ShaderLibrary/Shadow/Receiver/HoCharacterShadowSampling.hlsl"
-      ],
-      "notes": "Actual library files under the same ShaderLibrary/Shadow/Receiver path. Skin retains unrolled 4x4 PCF; Cloth and Environment retain rolled loops. Dependencies use local sibling library headers; do not byte-sync different compile policies.",
       "automaticSync": false
     },
     {

@@ -83,13 +83,13 @@ half3 SkinThreeBandDiffuse(SkinSurface surface, Light light, float visibility, S
 }
 
 half3 SkinPunctual(SkinSurface surface, BRDFData brdf, Light light, half3 viewWS,
-    half3 diffuseNormalWS, uint sourceLightIndex, float3 positionWS, SkinThreeBandInputs band)
+    half3 diffuseNormalWS, SkinThreeBandInputs band)
 {
 #if defined(_LIGHT_LAYERS)
     if (!IsMatchingLightLayer(light.layerMask, GetMeshRenderingLayer()))
         return 0.0h;
 #endif
-    half visibility = SkinHoResolveAdditionalShadow(sourceLightIndex, positionWS, light.shadowAttenuation);
+    half visibility = light.shadowAttenuation;
     half shadow = lerp(1.0h, visibility, _UseShadow > 0.5 ? _ReceiveShadows : 0.0h);
     half3 specular = 0.0h;
 #if !defined(_ADDITIONAL_LIGHTS_VERTEX)
@@ -123,18 +123,14 @@ half3 SkinAdditionalLights(SkinVaryings input, SkinSurface surface, BRDFData brd
     {
         CLUSTER_LIGHT_LOOP_SUBTRACTIVE_LIGHT_CHECK
         Light light = SkinHoGetAdditionalLight(lightIndex, input.positionCS, input.positionWS, shadowMask, screenLayer);
-        color += SkinPunctual(surface, brdf, light, viewWS, diffuseNormalWS, lightIndex, input.positionWS, band);
+        color += SkinPunctual(surface, brdf, light, viewWS, diffuseNormalWS, band);
     }
     #endif
 
     uint lightCount = GetAdditionalLightsCount();
     LIGHT_LOOP_BEGIN(lightCount)
         Light light = SkinHoGetAdditionalLight(lightIndex, input.positionCS, input.positionWS, shadowMask, screenLayer);
-        uint sourceLightIndex = lightIndex;
-        #if !USE_CLUSTER_LIGHT_LOOP
-        sourceLightIndex = GetPerObjectLightIndex(lightIndex);
-        #endif
-        color += SkinPunctual(surface, brdf, light, viewWS, diffuseNormalWS, sourceLightIndex, input.positionWS, band);
+        color += SkinPunctual(surface, brdf, light, viewWS, diffuseNormalWS, band);
     LIGHT_LOOP_END
 #endif
     return color;
@@ -152,7 +148,7 @@ half4 SkinForwardFragment(SkinVaryings input, FRONT_FACE_TYPE face : FRONT_FACE_
     half realtimeAO = SkinRealtimeAO(screenUV, surfaceUV);
     bool nativeShadow = _ShadowMode <= 0.5;
 
-#if defined(HO_SKIN_SCREEN_SHADOW_PREVIEW)
+#if defined(HO_SKIN_SCREEN_SHADOW_RECEIVER)
     Light mainLight = HoShadowsMainLightWithoutShadow(input.positionWS);
     half visibility = SkinHoScreenMainCast(input.positionCS, input.positionWS);
 #else
@@ -163,7 +159,7 @@ half4 SkinForwardFragment(SkinVaryings input, FRONT_FACE_TYPE face : FRONT_FACE_
     shadowCoord = TransformWorldToShadowCoord(input.positionWS);
 #endif
     Light mainLight = GetMainLight(shadowCoord, input.positionWS, unity_ProbesOcclusion);
-    half visibility = SkinHoResolveMainShadow(input.positionWS, mainLight.shadowAttenuation);
+    half visibility = mainLight.shadowAttenuation;
 #endif
     half shadow = lerp(1.0h, visibility, _UseShadow > 0.5 ? _ReceiveShadows : 0.0h);
     half grade = saturate(dot(surface.normalWS, mainLight.direction) * 0.5h + 0.5h);

@@ -15,7 +15,7 @@ float HairReceiverEyeDepth(float deviceDepth)
 uint2 HairTransparentScreenShadowReceiverFragment(HairSurfaceVaryings input) : SV_Target
 {
     UNITY_SETUP_INSTANCE_ID(input);
-#if !defined(_HO_SHADOWS_SCREEN_PREVIEW) \
+#if !defined(HO_URP_SCREEN_SHADOW_ABI) || HO_URP_SCREEN_SHADOW_ABI != 1 \
     || (!defined(_HAIR_TRANSPARENT_SCREEN_SHADOW_SURFACE) && !defined(_HAIR_EARLY_TRANSPARENT_SCREEN_SHADOW_SURFACE))
     clip(-1.0);
 #endif

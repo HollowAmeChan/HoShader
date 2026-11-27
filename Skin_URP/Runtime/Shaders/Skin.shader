@@ -43,7 +43,7 @@ Shader "Ho/Skin/URP/Stylized"
         [HideInInspector] _HasEnvironmentCube ("Custom Cubemap Assigned", Float) = 0
 
         [Main(SkinShadow, _, off, on)] _UseShadow ("Shadow", Int) = 0
-        [Tooltip(Main uses Ho shadows for the main light Full also resolves matched Ho shadows for additional lights native URP shadows remain independent)] [SubEnum(SkinShadow, Main,1,Full,2)] _HoRPShadowMode ("Cast Scope", Float) = 1
+        [Tooltip(Controls Ho screen shadows Main receives the main light Full also receives matched additional lights Standard URP uses native shadows)] [SubEnum(SkinShadow, Main,1,Full,2)] _HoRPShadowMode ("Cast Scope", Float) = 1
         [SubEnum(SkinShadow, Native,0,ThreeBand,1)] _ShadowMode("Shadow Mode", Float) = 0
         [ShowIf(_ShadowMode, Less, 0.5)] [Tooltip(Linear RGBAHalf shadow response texture subasset RGB shade and A visibility)]
         [ShadowRamp(SkinShadow, RGBA, Centers, Skin)] [NoScaleOffset] _RampMap("Shadow Ramp (RGBA)", 2D) = "white" {}
@@ -183,7 +183,6 @@ Shader "Ho/Skin/URP/Stylized"
             #pragma vertex SkinForwardVertex
             #pragma fragment SkinForwardFragment
             #include_with_pragmas "SkinForwardVariants.hlsl"
-            #pragma shader_feature_local_fragment _ _HO_SHADOWS_SCREEN_PREVIEW
             #include "SkinForward.hlsl"
             ENDHLSL
         }
@@ -540,7 +539,6 @@ Shader "Ho/Skin/URP/Stylized"
             #pragma vertex SkinForwardVertex
             #pragma fragment SkinHoCaptureFragment
             #include_with_pragmas "SkinForwardVariants.hlsl"
-            #pragma shader_feature_local_fragment _ _HO_SHADOWS_SCREEN_PREVIEW
             #define HOSHADER_SKIN_HO_CAPTURE 1
             #include "SkinHoBuffers.hlsl"
             ENDHLSL

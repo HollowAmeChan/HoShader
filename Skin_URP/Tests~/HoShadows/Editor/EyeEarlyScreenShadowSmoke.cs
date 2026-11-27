@@ -15,6 +15,7 @@ using Object = UnityEngine.Object;
 public static class EyeEarlyScreenShadowSmoke
 {
     const string Early = "_EYE_EARLY_TRANSPARENT_SCREEN_SHADOW_SURFACE";
+    const string Late = "_EYE_TRANSPARENT_SCREEN_SHADOW_SURFACE";
     const string EarlyReceiver = "HoEarlyTransparentShadowReceiver";
     const int Size = 128;
     const uint FrontOwner = 0x1901;
@@ -65,8 +66,7 @@ public static class EyeEarlyScreenShadowSmoke
     {
         var sub = ShaderUtil.GetShaderData(shader).GetSubshader(0);
         var passes = Enumerable.Range(0, sub.PassCount).Select(sub.GetPass).ToDictionary(pass => pass.Name);
-        const string preview = EyeMaterialUtility.ScreenShadowPreviewKeyword;
-        string[] rules = { preview, "_SURFACE_TYPE_TRANSPARENT", "_MAIN_LIGHT_SHADOWS", "_ADDITIONAL_LIGHTS", "_ADDITIONAL_LIGHT_SHADOWS" };
+        string[] rules = { "_SURFACE_TYPE_TRANSPARENT", "_MAIN_LIGHT_SHADOWS", "_ADDITIONAL_LIGHTS", "_ADDITIONAL_LIGHT_SHADOWS" };
 
         HashSet<string> Fragment(string pass, string[] keys)
         {
@@ -76,7 +76,7 @@ public static class EyeEarlyScreenShadowSmoke
         }
 
         foreach (var (keys, prefix, other) in new[] {
-            (rules, "_HoShadowsLayer", "_HoShadowsEarlyLayer"),
+            (rules.Append(Late).ToArray(), "_HoShadowsLayer", "_HoShadowsEarlyLayer"),
             (rules.Append(Early).ToArray(), "_HoShadowsEarlyLayer", "_HoShadowsLayer") })
         {
             var bindings = Fragment("Forward", keys);
@@ -87,10 +87,17 @@ public static class EyeEarlyScreenShadowSmoke
                 "Screen variant must use only its phase's resolved textures.");
             report.compiled.Add("Forward uses " + prefix);
         }
-        var gather = Fragment("HO_EYE_EARLY_SHADOW_RECEIVER", new[] { preview, Early });
-        Require(gather.Contains("_CoverageMap") && gather.Contains("_HoShadowReceiverOpaqueDepth") && !gather.Contains("_BaseMap"),
-            "Gather visibility must use independent coverage R and opaque depth.");
-        report.compiled.Add("Early gather uses Coverage Map R and opaque depth");
+        var ineligible = Fragment("Forward", rules);
+        Require(ineligible.Contains("_MainLightShadowmapTexture") && ineligible.Contains("_AdditionalLightsShadowmapTexture")
+            && !ineligible.Any(name => name.StartsWith("_HoShadows", StringComparison.Ordinal)),
+            "Ineligible transparent Eye retains ordinary URP atlas reception.");
+        foreach (var (pass, key) in new[] { ("HO_EYE_EARLY_SHADOW_RECEIVER", Early), ("HO_EYE_SHADOW_RECEIVER", Late) })
+        {
+            var gather = Fragment(pass, new[] { key });
+            Require(gather.Contains("_CoverageMap") && gather.Contains("_HoShadowReceiverOpaqueDepth") && !gather.Contains("_BaseMap"),
+                "Gather visibility must use independent coverage R and opaque depth.");
+            report.compiled.Add(pass + " uses Coverage Map R and opaque depth");
+        }
     }
 
     static void CheckPixels(Shader shader, Report report, string output)
@@ -144,10 +151,8 @@ public static class EyeEarlyScreenShadowSmoke
                 EyeMaterialUtility.SyncMaterial(material);
                 Require(material.renderQueue == queue && !material.GetShaderPassEnabled("DepthOnly")
                     && !material.GetShaderPassEnabled("DepthNormalsOnly") && material.GetFloat("_ZWrite") == (writeDepth ? 1 : 0)
-                    && !material.IsKeywordEnabled(Early), "Transparent depth remains limited to the authored forward draw.");
-                EyeMaterialUtility.SetScreenShadowPreview(material, true);
-                Require(material.IsKeywordEnabled(Early) && material.renderQueue == queue && material.GetFloat("_ZWrite") == (writeDepth ? 1 : 0),
-                    "Early preview preserves queue and transparent depth write.");
+                    && material.IsKeywordEnabled(Early) && !material.IsKeywordEnabled(Late),
+                    "Early reception preserves the authored queue and transparent forward depth.");
                 return material;
             }
 
@@ -232,9 +237,13 @@ public static class EyeEarlyScreenShadowSmoke
             Require(disabled.frontShadow.r - both.frontShadow.r > .3f && disabled.holeShadow.b - both.holeShadow.b > .3f,
                 "Early visibility must clear for the next camera submit.");
             red.SetFloat("_StencilComp", (int)CompareFunction.Equal);
-            EyeMaterialUtility.SetScreenShadowPreview(red, true);
-            Require(!red.IsKeywordEnabled(Early) && !red.IsKeywordEnabled(EyeMaterialUtility.ScreenShadowPreviewKeyword)
+            EyeMaterialUtility.SyncScreenShadowSurface(red);
+            Require(!red.IsKeywordEnabled(Early) && !red.IsKeywordEnabled(Late)
                 && red.renderQueue == 2000 && red.GetFloat("_ZWrite") == 1, "Unsupported stencil keeps authored state and native reception.");
+            red.renderQueue = 3000;
+            EyeMaterialUtility.SyncScreenShadowSurface(red);
+            Require(!red.IsKeywordEnabled(Early) && red.IsKeywordEnabled(Late)
+                && red.renderQueue == 3000 && red.GetFloat("_ZWrite") == 1, "Late routing keeps the explicit queue and forward depth write.");
         }
         finally
         {

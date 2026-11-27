@@ -720,8 +720,8 @@
       "translation": "Main"
     },
     {
-      "source": "Main uses Ho shadows for the main light Full also resolves matched Ho shadows for additional lights native URP shadows remain independent",
-      "translation": "Main 为主灯接收 Ho 阴影；Full 额外为附加灯匹配 Ho 阴影。URP 自身阴影接收独立。"
+      "source": "Controls Ho screen shadows Main receives the main light Full also receives matched additional lights Standard URP uses native shadows",
+      "translation": "控制 Ho 屏幕阴影。Main 接收主光阴影，Full 也接收匹配的附加灯阴影。标准 URP 使用原生阴影。"
     },
     {
       "source": "Map",

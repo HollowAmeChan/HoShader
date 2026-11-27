@@ -15,20 +15,14 @@
 #endif
 #endif
 
-#if defined(_HO_SHADOWS_SCREEN_PREVIEW) && (!defined(_SURFACE_TYPE_TRANSPARENT) || defined(HO_CLOTH_LAYERED_SCREEN_SHADOW))
-#define HO_CLOTH_SCREEN_SHADOW_PREVIEW
+#if defined(HO_URP_SCREEN_SHADOW_ABI) && HO_URP_SCREEN_SHADOW_ABI == 1 \
+    && (!defined(_SURFACE_TYPE_TRANSPARENT) || defined(HO_CLOTH_LAYERED_SCREEN_SHADOW))
+#define HO_CLOTH_SCREEN_SHADOW_RECEIVER
 #if defined(HO_CLOTH_LAYERED_SCREEN_SHADOW)
 #include "../../ShaderLibrary/Shadow/Receiver/HoShadowsLayeredReceiver.hlsl"
 #else
 #include "../../ShaderLibrary/Shadow/Receiver/HoShadowsScreenReceiver.hlsl"
 #endif
-#else
-// Global reception gates the provider once; each diffuse band then applies its own receive weight.
-#define HO_SHADOW_CAST_CAPACITY_HIGH 1
-#define HO_SHADOW_CAST_MIN_ATTENUATION 0.0
-#define HO_SHADOW_CAST_MIN_RECEIVER_ATTENUATION 0.0
-#include "../../ShaderLibrary/Shadow/Receiver/HoShadowCastSampling.hlsl"
-#include "../../ShaderLibrary/Shadow/Receiver/HoCharacterShadowSampling.hlsl"
 #endif
 
 TEXTURE2D_X(_HoAOTexture);
@@ -56,7 +50,7 @@ float ClothResolveMainVisibility(InputData data,Light light,half4 shadowMask)
 {
     if (_UseShadow < 0.5) return 1.0;
     if (_ReceiveShadows < 0.5) return 1.0;
-#if defined(HO_CLOTH_SCREEN_SHADOW_PREVIEW)
+#if defined(HO_CLOTH_SCREEN_SHADOW_RECEIVER)
     #if defined(HO_CLOTH_LAYERED_SCREEN_SHADOW)
     HoShadowsMainSample source = HoShadowsLoadLayerMain(data.positionCS);
     float visibility = HoShadowsMixCharacterMain(source, HoShadowsMixBakedMain(source, data.positionWS, shadowMask));
@@ -64,8 +58,7 @@ float ClothResolveMainVisibility(InputData data,Light light,half4 shadowMask)
     float visibility = HoShadowsResolveOpaqueMain(data.positionCS, data.positionWS, shadowMask, true, _HoRPShadowMode >= 1.5);
     #endif
 #else
-    float visibility = HoCSResolveMainCast(data.positionWS,light.shadowAttenuation)
-        * HoShadowCastMainAttenuation(data.positionWS);
+    float visibility = light.shadowAttenuation;
 #endif
     return lerp(1.0,saturate(visibility),saturate(_MainLightShadowStrength));
 }
@@ -118,7 +111,7 @@ float3 ClothDirectLight(ClothSurface surface,InputData data,Light light,float vi
 float3 ClothAdditionalLight(uint index,ClothSurface surface,InputData data,half4 shadowMask,
     AmbientOcclusionFactor ao,float3 aoDark,float3 aoVisibility,float2 rawUV,float faceSign,bool diffuseOnly,int screenLayer)
 {
-#if defined(HO_CLOTH_SCREEN_SHADOW_PREVIEW)
+#if defined(HO_CLOTH_SCREEN_SHADOW_RECEIVER)
     #if defined(HO_CLOTH_LAYERED_SCREEN_SHADOW)
     int sourceIndex = HoShadowsAdditionalShaderIndex(index);
     half realtime = HoShadowsLoadLayerAdditional(sourceIndex, (uint2)data.positionCS.xy, screenLayer);
@@ -134,18 +127,6 @@ float3 ClothAdditionalLight(uint index,ClothSurface surface,InputData data,half4
 #else
     Light light = GetAdditionalLight(index,data,shadowMask,ao);
     float visibility = light.shadowAttenuation;
-    #if USE_CLUSTER_LIGHT_LOOP
-    uint sourceIndex = index;
-    #else
-    uint sourceIndex = (uint)GetPerObjectLightIndex(index);
-    #endif
-    float hoVisibility;
-    if (_HoRPShadowMode >= 1.5 && HoShadowCastTryGetAdditionalLightAttenuation(sourceIndex,data.positionWS,hoVisibility))
-    {
-        // The Ho provider owns its coverage and fade. Native shadow-map fade can
-        // be one when URP maps are disabled and would erase a valid Ho source.
-        visibility = hoVisibility;
-    }
 #endif
     visibility = _UseShadow > 0.5 && _ReceiveShadows > 0.5
         ? lerp(1.0,saturate(visibility),saturate(_AdditionalLightShadowStrength)) : 1.0;
@@ -196,7 +177,7 @@ float3 ClothShade(ClothVaryings input,ClothSurface surface,InputData inputData,f
         screenAO.indirectAmbientOcclusion = 1.0;
     }
     half4 shadowMask = CalculateShadowMask(inputData);
-#if defined(HO_CLOTH_SCREEN_SHADOW_PREVIEW)
+#if defined(HO_CLOTH_SCREEN_SHADOW_RECEIVER)
     Light mainLight = HoShadowsMainLightWithoutShadow(inputData.positionWS);
     #if defined(_SCREEN_SPACE_OCCLUSION) && !defined(_SURFACE_TYPE_TRANSPARENT)
         if (IsLightingFeatureEnabled(DEBUGLIGHTINGFEATUREFLAGS_AMBIENT_OCCLUSION))
@@ -213,7 +194,7 @@ float3 ClothShade(ClothVaryings input,ClothSurface surface,InputData inputData,f
     float3 color = ClothIndirect(surface,inputData,ao);
     float3 direct = ClothDirectLight(surface,inputData,mainLight,visibility,ao,aoDark,input.uv,faceSign,false) * max(_MainLightStrength,0.0);
     int screenLayer = -1;
-#if defined(HO_CLOTH_SCREEN_SHADOW_PREVIEW) && (defined(_ADDITIONAL_LIGHTS) || defined(_ADDITIONAL_LIGHTS_VERTEX))
+#if defined(HO_CLOTH_SCREEN_SHADOW_RECEIVER) && (defined(_ADDITIONAL_LIGHTS) || defined(_ADDITIONAL_LIGHTS_VERTEX))
     bool receiveAdditional = _UseShadow > 0.5 && _ReceiveShadows > 0.5 && _HoRPShadowMode >= 1.5;
     #if defined(HO_CLOTH_LAYERED_SCREEN_SHADOW)
     screenLayer = receiveAdditional && HoShadowsHaveLayerAdditional() ? HoShadowsFindLayer(inputData.positionCS) : -1;

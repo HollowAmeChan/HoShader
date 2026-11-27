@@ -6,17 +6,9 @@ namespace HoShader.ClothURP.Editor
     // Stable editor entry point, independent of the installed Inspector framework.
     public static class ClothMaterialUtility
     {
-        public const string ScreenShadowPreviewKeyword = "_HO_SHADOWS_SCREEN_PREVIEW";
         private const string ShaderName = "Ho/Cloth/URP/Cloth";
         private const string TransparentScreenShadowKeyword = "_CLOTH_TRANSPARENT_SCREEN_SHADOW_SURFACE";
         private const string EarlyTransparentScreenShadowKeyword = "_CLOTH_EARLY_TRANSPARENT_SCREEN_SHADOW_SURFACE";
-
-        public static void SetScreenShadowPreview(Material material, bool enabled)
-        {
-            if (material == null || material.shader == null || material.shader.name != ShaderName) return;
-            Keyword(material, ScreenShadowPreviewKeyword, enabled);
-            SyncTransparentScreenShadowSurface(material);
-        }
 
         // Explicit authoring/import/migration entry point; never called by a passive repaint.
         public static void SyncMaterial(Material material)
@@ -49,7 +41,7 @@ namespace HoShader.ClothURP.Editor
                 if (material.renderQueue != queue) material.renderQueue = queue;
             }
             SetFloat(material, "_HoOITMaterialQueue", material.renderQueue);
-            SyncTransparentScreenShadowSurface(material);
+            SyncScreenShadowSurface(material);
             Pass(material, "ShadowCaster", material.GetFloat("_CastShadows") > .5f);
             Pass(material, "HoOIT", transparent && material.GetFloat("_UseHoOIT") > .5f);
             Pass(material, "DepthOnly", !transparent);
@@ -64,11 +56,12 @@ namespace HoShader.ClothURP.Editor
             SetFloat(material, "_ClothMaterialVersion", 1f);
         }
 
-        private static void SyncTransparentScreenShadowSurface(Material material)
+        // Publish queue-specific shader keys without changing authored render state.
+        public static void SyncScreenShadowSurface(Material material)
         {
+            if (material == null || material.shader == null || material.shader.name != ShaderName) return;
             int queue = material.renderQueue;
-            bool eligible = material.IsKeywordEnabled(ScreenShadowPreviewKeyword)
-                && material.GetFloat("_SurfaceMode") > 1.5f
+            bool eligible = material.GetFloat("_SurfaceMode") > 1.5f
                 && material.GetFloat("_UseHoOIT") <= .5f
                 && material.GetFloat("_StencilComp") == (float)CompareFunction.Always;
             var lateRange = RenderQueueRange.transparent;

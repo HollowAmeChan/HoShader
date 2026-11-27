@@ -390,7 +390,6 @@ Shader "Ho/Effect/URP/Layered Toon"
             #pragma fragment EffectFrag
             #pragma shader_feature_local_fragment _ _EFFECT_MATCAP
             #pragma shader_feature_local_fragment _ _EFFECT_RIM
-            #pragma shader_feature_local_fragment _ _HO_SHADOWS_SCREEN_PREVIEW
             #pragma shader_feature_local_fragment _ _EFFECT_SCREEN_SHADOW_SURFACE
             #include_with_pragmas "effect_forward_variants.hlsl"
             #include "effect_forward.hlsl"

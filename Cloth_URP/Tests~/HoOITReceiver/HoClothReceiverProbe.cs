@@ -21,7 +21,7 @@ public static class HoClothReceiverProbe
     const float FirstDepth = 4.65f;
     const float SecondDepth = 5.4f;
     const string ReportName = "cloth-receiver-report.json";
-    const string PreviewKeyword = "_HO_SHADOWS_SCREEN_PREVIEW";
+    const string ReceiverPass = "HoOITShadowReceiver";
 
     [Serializable] sealed class Sample
     {
@@ -137,11 +137,10 @@ public static class HoClothReceiverProbe
             Near(reveal.left.r, 1, "Actual OIT also rejects left");
             Near(reveal.right.r, 1 - alpha.right.b, "Actual OIT revealage matches the receiver alpha", .002f);
 
-            var preview = new LocalKeyword(frontMat.shader, PreviewKeyword);
-            frontMat.SetKeyword(preview, false);
-            Empty(Get("preview-off-receiver", 0).right, "Preview-off cloth must not occupy a receiver layer.");
-            Near(Get("preview-off-actual-oit", 2).right.r, reveal.right.r, "Preview-off cloth still contributes to OIT");
-            frontMat.SetKeyword(preview, true);
+            frontMat.SetShaderPassEnabled(ReceiverPass, false);
+            Empty(Get("receiver-pass-off", 0).right, "A disabled receiver pass must not occupy a layer.");
+            Near(Get("receiver-pass-off-actual-oit", 2).right.r, reveal.right.r, "Cloth still contributes to actual OIT");
+            frontMat.SetShaderPassEnabled(ReceiverPass, true);
 
             frontMat.SetTexture("_BaseMap", Texture2D.whiteTexture);
             frontMat.SetFloat("_AlphaMaskMode", 0);
@@ -236,9 +235,6 @@ public static class HoClothReceiverProbe
         material.SetFloat("_AlphaMaskScale", 1);
         material.SetFloat("_AlphaMaskValue", 0);
         material.SetColor("_BaseColor", new Color(1, 1, 1, tintAlpha));
-        var preview = new LocalKeyword(material.shader, PreviewKeyword);
-        Require(preview.isValid, "The production receiver preview keyword is absent.");
-        material.SetKeyword(preview, true);
         SetQueue(material, offset);
         Require(material.FindPass("HO_OIT_SHADOW_RECEIVER") >= 0 && material.GetShaderPassEnabled("HoOIT"),
             "Cloth must contain both the private receiver and actual OIT passes.");

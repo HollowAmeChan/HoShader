@@ -15,7 +15,7 @@ float ClothOITReceiverEyeDepth(float deviceDepth)
 
 uint2 ClothOITShadowReceiverFragment(ClothVaryings input) : SV_Target
 {
-#if !defined(_HO_SHADOWS_SCREEN_PREVIEW)
+#if !defined(HO_URP_SCREEN_SHADOW_ABI) || HO_URP_SCREEN_SHADOW_ABI != 1
     clip(-1.0);
     return uint2(0u, 0u);
 #else

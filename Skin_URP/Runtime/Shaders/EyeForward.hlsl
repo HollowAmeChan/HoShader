@@ -4,9 +4,6 @@
 #include "EyeInput.hlsl"
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 #include "../../ShaderLibrary/Environment/HoEnvironmentReflection.hlsl"
-#if defined(HO_EYE_FORWARD_SCREEN_RECEIVER) && defined(_SURFACE_TYPE_TRANSPARENT) && defined(_EYE_EARLY_TRANSPARENT_SCREEN_SHADOW_SURFACE)
-#define HO_EARLY_TRANSPARENT_SHADOW_RECEIVER
-#endif
 #include "SkinHoLighting.hlsl"
 #include "../../ShaderLibrary/Shadow/HoThreeBandShadow.hlsl"
 
@@ -56,14 +53,13 @@ half3 EyeThreeBandDiffuse(BRDFData brdf, Light light, half3 normalWS, float cast
         threeBand.color1, threeBand.color2, threeBand.color3) * 0.96h;
 }
 
-half3 EyeAdditionalLight(Light light, BRDFData brdf, half3 normalWS, half3 viewWS,
-    float3 positionWS, uint sourceLightIndex, EyeThreeBandInputs threeBand)
+half3 EyeAdditionalLight(Light light, BRDFData brdf, half3 normalWS, half3 viewWS, EyeThreeBandInputs threeBand)
 {
 #if defined(_LIGHT_LAYERS)
     if (!IsMatchingLightLayer(light.layerMask, GetMeshRenderingLayer()))
         return 0.0h;
 #endif
-    float castVisibility = SkinHoResolveAdditionalShadow(sourceLightIndex, positionWS, light.shadowAttenuation);
+    float castVisibility = light.shadowAttenuation;
 #if defined(_ADDITIONAL_LIGHTS_VERTEX)
     // Vertex lighting has never contributed per-light specular.
     return EyeThreeBandDiffuse(brdf, light, normalWS, castVisibility, threeBand) * light.distanceAttenuation;
@@ -99,7 +95,7 @@ half3 EyeShade(EyeVaryings input, half facing)
     InitializeBRDFDataDirect(albedo, albedo * 0.96h, half3(0.04h, 0.04h, 0.04h),
         0.04h, 0.96h, EyeSmoothness(input.rawUV), alpha, brdf);
 
-#if defined(HO_SKIN_SCREEN_SHADOW_PREVIEW)
+#if defined(HO_SKIN_SCREEN_SHADOW_RECEIVER)
     Light mainLight = HoShadowsMainLightWithoutShadow(input.positionWS);
 #else
     float4 shadowCoord = 0.0;
@@ -147,10 +143,10 @@ half3 EyeShade(EyeVaryings input, half facing)
     if (IsMatchingLightLayer(mainLight.layerMask, GetMeshRenderingLayer()))
 #endif
     {
-#if defined(HO_SKIN_SCREEN_SHADOW_PREVIEW)
+#if defined(HO_SKIN_SCREEN_SHADOW_RECEIVER)
         half visibility = SkinHoScreenMainCast(input.positionCS, input.positionWS);
 #else
-        half visibility = SkinHoResolveMainShadow(input.positionWS, mainLight.shadowAttenuation);
+        half visibility = mainLight.shadowAttenuation;
 #endif
         half specularVisibility = lerp(1.0h, visibility, _UseShadow > 0.5 ? _ReceiveShadows : 0.0h);
         half3 mainDiffuse = brdf.diffuse * mainLight.color;
@@ -189,18 +185,14 @@ half3 EyeShade(EyeVaryings input, half facing)
         {
             CLUSTER_LIGHT_LOOP_SUBTRACTIVE_LIGHT_CHECK
             Light light = SkinHoGetAdditionalLight(lightIndex, input.positionCS, input.positionWS, shadowMask, screenLayer);
-            direct += EyeAdditionalLight(light, brdf, normalWS, viewWS, input.positionWS, lightIndex, threeBand);
+            direct += EyeAdditionalLight(light, brdf, normalWS, viewWS, threeBand);
         }
         #endif
 
         uint lightCount = GetAdditionalLightsCount();
         LIGHT_LOOP_BEGIN(lightCount)
             Light light = SkinHoGetAdditionalLight(lightIndex, input.positionCS, input.positionWS, shadowMask, screenLayer);
-            uint sourceLightIndex = lightIndex;
-            #if !USE_CLUSTER_LIGHT_LOOP
-            sourceLightIndex = GetPerObjectLightIndex(lightIndex);
-            #endif
-            direct += EyeAdditionalLight(light, brdf, normalWS, viewWS, input.positionWS, sourceLightIndex, threeBand);
+            direct += EyeAdditionalLight(light, brdf, normalWS, viewWS, threeBand);
         LIGHT_LOOP_END
     }
 #endif

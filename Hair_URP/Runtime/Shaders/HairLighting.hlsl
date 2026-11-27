@@ -6,13 +6,12 @@
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
 #include "../../ShaderLibrary/Shadow/HoThreeBandShadow.hlsl"
-#if defined(_HO_SHADOWS_SCREEN_PREVIEW)
+#if defined(HO_URP_SCREEN_SHADOW_ABI) && HO_URP_SCREEN_SHADOW_ABI == 1 && defined(HO_HAIR_FORWARD_SCREEN_RECEIVER)
 #if !defined(_SURFACE_TYPE_TRANSPARENT)
-#define HO_HAIR_SCREEN_SHADOW_PREVIEW
+#define HO_HAIR_SCREEN_SHADOW_RECEIVER
 #include "../../ShaderLibrary/Shadow/Receiver/HoShadowsScreenReceiver.hlsl"
-#elif defined(HO_HAIR_FORWARD_SCREEN_RECEIVER) \
-    && (defined(_HAIR_TRANSPARENT_SCREEN_SHADOW_SURFACE) || defined(_HAIR_EARLY_TRANSPARENT_SCREEN_SHADOW_SURFACE))
-#define HO_HAIR_SCREEN_SHADOW_PREVIEW
+#elif defined(_HAIR_TRANSPARENT_SCREEN_SHADOW_SURFACE) || defined(_HAIR_EARLY_TRANSPARENT_SCREEN_SHADOW_SURFACE)
+#define HO_HAIR_SCREEN_SHADOW_RECEIVER
 #define HO_HAIR_LAYERED_SCREEN_SHADOW
 #if defined(_HAIR_EARLY_TRANSPARENT_SCREEN_SHADOW_SURFACE)
 #define HO_EARLY_TRANSPARENT_SHADOW_RECEIVER
@@ -81,7 +80,7 @@ Light ResolveHairAdditionalLight(uint lightIndex, HairSurfaceVaryings surface, h
     int sourceIndex = HoShadowsAdditionalShaderIndex(lightIndex);
     half realtime = HoShadowsLoadLayerAdditional(sourceIndex, (uint2)surface.positionCS.xy, screenLayer);
     return HoShadowsEvaluateAdditionalLight(sourceIndex, surface.positionWS, shadowMask, realtime);
-#elif defined(HO_HAIR_SCREEN_SHADOW_PREVIEW)
+#elif defined(HO_HAIR_SCREEN_SHADOW_RECEIVER)
     return HoShadowsGetAdditionalLight(lightIndex, (uint2)surface.positionCS.xy, surface.positionWS, shadowMask, screenLayer >= 0);
 #else
     return GetAdditionalLight(lightIndex, surface.positionWS, shadowMask);
@@ -93,7 +92,7 @@ half3 EvaluateHairAdditionalLights(HairSurfaceVaryings surface, HairSurfaceFrame
 {
     half3 result = 0;
     int screenLayer = -1;
-#if defined(HO_HAIR_SCREEN_SHADOW_PREVIEW) && (defined(_ADDITIONAL_LIGHTS) || defined(_ADDITIONAL_LIGHTS_VERTEX))
+#if defined(HO_HAIR_SCREEN_SHADOW_RECEIVER) && (defined(_ADDITIONAL_LIGHTS) || defined(_ADDITIONAL_LIGHTS_VERTEX))
     bool receiveAdditional = _UseShadow > 0.5 && _ReceiveShadowStrength > 0.0h && _HoRPShadowMode >= 1.5h;
     #if defined(HO_HAIR_LAYERED_SCREEN_SHADOW)
     if (receiveAdditional && HoShadowsHaveLayerAdditional())
