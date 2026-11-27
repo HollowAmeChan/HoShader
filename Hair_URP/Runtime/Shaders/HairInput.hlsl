@@ -18,6 +18,7 @@ CBUFFER_START(UnityPerMaterial)
     float4 _BumpMap_ST;
     float4 _HairFlowMap_ST;
     float4 _HairShiftMap_ST;
+    float4 _HairPrimaryMask_ST;
     float4 _HairSecondaryMask_ST;
     float4 _HairPackedMap_ST;
     float4 _AOMap_ST;
@@ -26,6 +27,7 @@ CBUFFER_START(UnityPerMaterial)
     half4 _PrimaryHighlightColor;
     half4 _SecondaryHighlightColor;
     half _BumpScale;
+    half _UseHairTangentCorrection;
     #include "../../ShaderLibrary/Shadow/HoThreeBandShadowParameters.hlsl"
     half _MainLightStrength;
     half _AdditionalLightStrength;

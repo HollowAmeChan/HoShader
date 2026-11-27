@@ -1,4 +1,5 @@
 using System;
+using HoShader.HairURP.Editor;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -8,6 +9,7 @@ public static class HairPbrSmoke
 {
     private const string Flow = "_HairFlowMap";
     private const string Shift = "_HairShiftMap";
+    private const string PrimaryMask = "_HairPrimaryMask";
     private const string Mask = "_HairSecondaryMask";
     private const string Packed = "_HairPackedMap";
     private const string Mode = "_HairInputMode";
@@ -63,14 +65,14 @@ public static class HairPbrSmoke
 
         var target = new RenderTexture(65, 65, 24, RenderTextureFormat.ARGBFloat, RenderTextureReadWrite.Linear);
         var capture = new Texture2D(1, 1, TextureFormat.RGBAFloat, false, true);
-        Color Sample()
+        Color Sample(int x = 32)
         {
             var request = new UniversalRenderPipeline.SingleCameraRequest { destination = target };
             Require(RenderPipeline.SupportsRenderRequest(camera, request), "URP render request");
             RenderPipeline.SubmitRenderRequest(camera, request);
             RenderTexture old = RenderTexture.active;
             RenderTexture.active = target;
-            capture.ReadPixels(new Rect(32, 32, 1, 1), 0, 0);
+            capture.ReadPixels(new Rect(x, 32, 1, 1), 0, 0);
             capture.Apply();
             RenderTexture.active = old;
             return capture.GetPixel(0, 0);
@@ -125,6 +127,46 @@ public static class HairPbrSmoke
         Equivalent(packedB, Sample(), "identical second packed/independent channels");
         material.SetFloat(Mode, 1);
         Equivalent(packedA, Sample(), "switch back preserves packed map and transform");
+        material.SetTextureOffset(Flow, Vector2.zero);
+        material.SetTextureOffset(Shift, Vector2.zero);
+        material.SetTextureOffset(Mask, Vector2.zero);
+        // Invert the other channels so using any channel other than R fails.
+        var primaryMask = MakeTexture(new Color32(255, 0, 0, 0), new Color32(0, 255, 255, 255));
+        Color unmasked = default;
+        Color masked = default;
+        foreach (int inputMode in new[] { 0, 1 })
+        {
+            material.SetFloat(Mode, inputMode);
+            material.SetTexture(PrimaryMask, Texture2D.whiteTexture);
+            Equivalent(independentDefault, Sample(), "explicit white preserves the default primary and secondary lobes");
+
+            material.SetTexture(PrimaryMask, primaryMask);
+            unmasked = Sample(20);
+            masked = Sample(44);
+            Equivalent(independentDefault, unmasked, "R=1 retains both default lobes, mode " + inputMode);
+            Require(masked.r < 0.01f && masked.g < 0.01f && masked.b > unmasked.b + 0.2f,
+                "R=0 removes red and releases the secondary overlap, mode " + inputMode + ": " + masked);
+
+            material.SetFloat("_PrimaryHighlightStrength", 0);
+            Equivalent(masked, Sample(44), "secondary-only matches R=0, mode " + inputMode);
+            material.SetFloat("_PrimaryHighlightStrength", 0.5f);
+
+            material.SetTextureScale(PrimaryMask, Tiling);
+            Equivalent(unmasked, Sample(44), "primary mask tiling moves the white texel over the same pixel");
+            material.SetTextureOffset(PrimaryMask, Second);
+            Equivalent(masked, Sample(44), "primary mask offset moves the black texel over the same pixel");
+            material.SetTextureScale(PrimaryMask, Vector2.one);
+            material.SetTextureOffset(PrimaryMask, Vector2.zero);
+        }
+
+        HairMaterialUtility.SetSurfaceMode(material, HairMaterialUtility.SurfaceMode.Transparent);
+        material.SetFloat("_Opacity", 0.5f);
+        Color transparentUnmasked = Sample(20);
+        Color transparentMasked = Sample(44);
+        Equivalent(unmasked * 0.5f, transparentUnmasked, "transparent Forward retains unmasked lobes at half opacity");
+        Equivalent(masked * 0.5f, transparentMasked, "transparent Forward respects the primary mask at half opacity");
+        Debug.Log($"HAIR_PRIMARY_MASK_GPU_OK {SystemInfo.graphicsDeviceType} white={unmasked} black={masked} transparent={transparentUnmasked}/{transparentMasked}");
+
         if (ShaderUtil.ShaderHasError(shader))
             throw new InvalidOperationException("Hair.shader reported errors");
         Debug.Log($"HAIR_PBR_GPU_OK {SystemInfo.graphicsDeviceType} default={independentDefault} A={separateA} B={packedB} flow={flowOnly} shift={shiftOnly} mask={maskOnly}");

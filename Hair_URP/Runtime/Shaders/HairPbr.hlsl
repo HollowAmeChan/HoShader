@@ -7,6 +7,8 @@ TEXTURE2D(_HairFlowMap);
 SAMPLER(sampler_HairFlowMap);
 TEXTURE2D(_HairShiftMap);
 SAMPLER(sampler_HairShiftMap);
+TEXTURE2D(_HairPrimaryMask);
+SAMPLER(sampler_HairPrimaryMask);
 TEXTURE2D(_HairSecondaryMask);
 SAMPLER(sampler_HairSecondaryMask);
 TEXTURE2D(_HairPackedMap);
@@ -16,6 +18,7 @@ struct HairPbrData
 {
     float2 direction;
     half shift;
+    half primaryMask;
     half secondaryWeight;
 };
 
@@ -53,6 +56,10 @@ HairPbrData SampleHairPbr(float2 uv)
     HairPbrData data;
     data.direction = dot(mixed, mixed) > 1e-6 ? normalize(mixed) : fallback;
     data.shift = DecodeHairSigned(encoded.b) * _HairShiftStrength;
+    data.primaryMask = 1.0h;
+    [branch] if (_PrimaryHighlightStrength > 0.0h)
+        data.primaryMask = saturate(SAMPLE_TEXTURE2D(_HairPrimaryMask, sampler_HairPrimaryMask,
+            TRANSFORM_TEX(uv, _HairPrimaryMask)).r);
     data.secondaryWeight = saturate(encoded.a);
     return data;
 }

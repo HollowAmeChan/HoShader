@@ -18,6 +18,8 @@ Shader "Ho/Hair/URP/Hair"
         [Main(GPBR, _, off, off)] _GUI_surfaceInputs ("PBR", Float) = 1
         [Sub(GPBR)] [Normal] _BumpMap ("Normal Map", 2D) = "bump" {}
         [Sub(GPBR)] _BumpScale ("Normal Strength", Range(0, 2)) = 1
+        [Advanced(Tangent Basis Correction)] [SubToggle(GPBR, _)] _UseHairTangentCorrection ("Enable Tangent Basis Correction", Float) = 0
+        [Advanced(Tangent Basis Correction)] [Tooltip(Linear RGB rotation and handedness sampled at UV0)] [Sub(GPBR)] [NoScaleOffset] _HairTangentCorrectionMap ("Tangent Correction Map (RGB)", 2D) = "white" {}
         [SubEnum(GPBR, Independent,0,Packed,1)] _HairInputMode ("PBR Input", Float) = 0
         [ShowIf(_HairInputMode, Greater, 0.5)] [Tooltip(Linear RGBA direction RG highlight shift B secondary highlight mask A)] [Sub(GPBR)] _HairPackedMap ("Packed Hair Data (RGBA)", 2D) = "white" {}
         [ShowIf(_HairInputMode, Less, 0.5)] [Sub(GPBR)] _HairFlowMap ("Strand Direction (RG)", 2D) = "gray" {}
@@ -69,6 +71,7 @@ Shader "Ho/Hair/URP/Hair"
         [Main(GSpecular, _, off, on)] _UseSpecular ("Specular", Float) = 1
         [Sub(GSpecular)] _PrimaryHighlightStrength ("Primary Strength", Range(0, 2)) = 0.24
         [Sub(GSpecular)] [HDR] _PrimaryHighlightColor ("Primary Color", Color) = (1, 1, 1, 1)
+        [Tooltip(Linear R masks the primary highlight)] [Sub(GSpecular)] _HairPrimaryMask ("Primary Highlight Mask (R)", 2D) = "white" {}
         [Sub(GSpecular)] _PrimaryHighlightWidth ("Primary Width", Range(0.02, 0.6)) = 0.17
         [Sub(GSpecular)] _PrimaryHighlightShift ("Primary Shift", Range(-1, 1)) = -0.14
         [Sub(GSpecular)] _SecondaryHighlightStrength ("Secondary Strength", Range(0, 2)) = 0.1

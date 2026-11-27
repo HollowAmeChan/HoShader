@@ -54,7 +54,7 @@ half3 EvaluateHairHighlights(HairSurfaceFrame surface, HairPbrData data, Light l
     halfDirection = normalize(halfDirection);
     half primary = EvaluateHairLobe(strand, normal, halfDirection, _PrimaryHighlightShift + data.shift, _PrimaryHighlightWidth);
     half secondary = EvaluateHairLobe(strand, normal, halfDirection, _SecondaryHighlightShift + data.shift, _SecondaryHighlightWidth);
-    half primaryWeight = primary * _PrimaryHighlightStrength;
+    half primaryWeight = primary * _PrimaryHighlightStrength * data.primaryMask;
     half secondaryWeight = secondary * _SecondaryHighlightStrength * data.secondaryWeight * (1.0h - saturate(primaryWeight));
     half3 highlights = primaryWeight * _PrimaryHighlightColor.rgb + secondaryWeight * _SecondaryHighlightColor.rgb;
     half visibility = saturate(dot(normal, light.direction)) * lerp(1.0h, light.shadowAttenuation, _UseShadow > 0.5 ? _ReceiveShadowStrength : 0.0h);

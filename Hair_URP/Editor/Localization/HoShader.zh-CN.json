@@ -101,6 +101,14 @@
       "translation": "第二层高光遮罩 (R)"
     },
     {
+      "source": "Primary Highlight Mask (R)",
+      "translation": "主瓣高光遮罩 (R)"
+    },
+    {
+      "source": "Linear R masks the primary highlight",
+      "translation": "线性 R 通道控制主瓣强度，白色保留，黑色去除。"
+    },
+    {
       "source": "Strand Axis",
       "translation": "发丝轴向"
     },
@@ -119,6 +127,22 @@
     {
       "source": "Shift Map Amount",
       "translation": "偏移贴图强度"
+    },
+    {
+      "source": "Tangent Basis Correction",
+      "translation": "切线基底修正"
+    },
+    {
+      "source": "Enable Tangent Basis Correction",
+      "translation": "启用切线基底修正"
+    },
+    {
+      "source": "Tangent Correction Map (RGB)",
+      "translation": "切线基底修正贴图 (RGB)"
+    },
+    {
+      "source": "Linear RGB rotation and handedness sampled at UV0",
+      "translation": "沿 UV0 采样线性 RGB 数据，读取旋转和手性。"
     },
     {
       "source": "AO",
