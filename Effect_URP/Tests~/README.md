@@ -1,21 +1,22 @@
 # Effect URP GPU validation
 
-## Historical opaque and cutout preview baseline
+## Screen shadow receiver
 
-The same-build keyword comparison below is pinned to HoShader `a6a1699` and its matching HoURP and Extensions preview versions. Copy the fixture from that snapshot. The promoted shader uses `EffectMaterialUtility.SyncScreenShadowSurface` for opaque or cutout classification, with native lighting retained for the outline and unqualified surfaces. Compare the promoted shader in separate stock URP and managed HoURP test projects.
-
-In an isolated Unity 6000.3.15f1 project with HoURP and Extensions, copy `Editor/EffectScreenShadowChecks.cs`
+In separate isolated Unity 6000.3.15f1 stock URP and HoURP projects, copy `Editor/EffectScreenShadowChecks.cs`
 to `Assets/Editor`. Set `HO_EFFECT_SCREEN_SHADOW_OUTPUT` to a fresh directory and run
-`EffectScreenShadowChecks.Run` in batch mode with a D3D12 device. The fixture checks shader bindings and
-GPU parity for directional Hard and PCF shadows, cutout coverage, transparent fallback, and a native Spot
-in Main and Full. The result directory contains `effect-screen-shadow.json` and D3D fragment binaries.
+`EffectScreenShadowChecks.Run` in batch mode with a D3D12 device. Install Extensions in the HoURP project.
+The fixture reads the installed ABI, checks native and screen bindings, and compares directional Hard and
+PCF shadows, cutout coverage, transparent fallback and Spot shadow scope. The result directory contains
+`effect-screen-shadow.json` and D3D fragment binaries.
 
-Use `EffectMaterialUtility.SetScreenShadowPreview(material, true)` to request the local preview keyword and
-classify the body surface. `EffectMaterialUtility.Sync` updates eligibility after render-state changes.
-The preview accepts opaque and cutout bodies with depth write, opaque blending, and an opaque queue.
-The Outline pass and other surface modes use their legacy receiver. Screen Shadow Scope defaults to Full
-to preserve native punctual reception when an existing material opts in.
+The fixture uses `EffectMaterialUtility.SyncScreenShadowSurface` to classify opaque and cutout bodies with
+depth write, opaque blending and an opaque queue. Outline and transparent surfaces use native reception.
+For its native image control it clears the classification keyword on its temporary material and checks
+that resynchronizing preserves render queue and depth write.
 
+## Historical preview baseline
+
+The local-keyword preview fixture lives at HoShader `a6a1699` and needs the matching HoURP and Extensions preview packages.
 On Unity 6000.3.15f1 D3D12, the screen and legacy paths differed by at most 0.000482 for
 opaque Hard, 0.002675 for both opaque and cutout PCF High, and 0.000052 for a native Spot.
 Cutout retained the same 4,452 visible pixels. Transparent fallback and Spot Main versus a missing

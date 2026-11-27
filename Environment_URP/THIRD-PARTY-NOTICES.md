@@ -2,14 +2,15 @@
 
 The [Unity skybox notice](Runtime/Sky/Unity-Skybox-LICENSE.md) covers the Cubemap and 6-Sided sky shaders.
 
-## Ho ShadowCast receiver
+## Historical Ho ShadowCast receiver
 
 `ShaderLibrary/Shadow/Receiver/HoShadowCastSampling.hlsl` and
-`ShaderLibrary/Shadow/Receiver/HoShadowCastShaderContract.hlsl` are sourced from
+`ShaderLibrary/Shadow/Receiver/HoShadowCastShaderContract.hlsl` in HoShader
+`a6a1699` were sourced from
 lilToon URP Extensions commit `995742bbb347f71cde07374ce8e190fb0116cb2d`.
-The environment copy selects a fixed upper bound for the published arrays and
-allows the caller to set the minimum per-light visibility. Both receiver copies
-check coverage in slice-local UV before atlas packing.
+The environment copy selected a fixed upper bound for the published arrays and
+allowed the caller to set the minimum per-light visibility. Both receiver copies
+checked coverage in slice-local UV before atlas packing.
 
 MIT License
 

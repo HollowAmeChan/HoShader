@@ -384,10 +384,6 @@
       "translation": "Ho 集成"
     },
     {
-      "source": "Receive Ho ShadowCast",
-      "translation": "接收 Ho ShadowCast"
-    },
-    {
       "source": "Include in Ho Geometry Buffer",
       "translation": "写入 Ho 几何缓冲"
     },

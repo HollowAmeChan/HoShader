@@ -128,7 +128,7 @@ GeometryData 是显式 Ho 接口模式。无有效条目的回退要求接口仍
 
 需要用底图 A 保存 AO 时，先确认原文件的 A 已被保留，再显式选择该来源。首版皮肤为不透明，AO 的 A 与可见覆盖独立。SSS 首次检查用同一 Profile 对比全黑与局部亮灰，先确认薄耳和厚颊的贡献方向。 [Ho Surface Buffer 字段](../../../lilToon-URP-Extensions/Documentation~/Ho-SurfaceBuffer.md) · [Ho SSS 薄度权重实现](../../../lilToon-URP-Extensions/Runtime/SubsurfaceScattering/HoSubsurfaceScattering.shader)
 
-Ho SSS 需要 Renderer 中的 Geometry Buffer、Object Buffer、Surface Buffer、Attribute Composite 与 Ho SSS，角色需要在 Object Buffer 登记部件。材质 **Ho Integration → Subsurface Scattering** 的 **SSS Profile ID** 对应 Ho SSS 的配置 ID。**SSS Thinness Weight** 与贴图 R、**SSS Thinness Scale** 相乘。默认权重为 0，需要 SSS 时先提到一个可见的数值再调图。需要 Ho 的角色阴影、Cast 或 RT 主光阴影时，在同面板启用 **Receive Ho ShadowCast** 并配置对应 Feature。
+Ho SSS 需要 Renderer 中的 Geometry Buffer、Object Buffer、Surface Buffer、Attribute Composite 与 Ho SSS，角色需要在 Object Buffer 登记部件。材质 **Ho Integration → Subsurface Scattering** 的 **SSS Profile ID** 对应 Ho SSS 的配置 ID。**SSS Thinness Weight** 与贴图 R、**SSS Thinness Scale** 相乘。默认权重为 0，需要 SSS 时先提到一个可见的数值再调图。阴影由 Renderer 上的 **Ho Shadows** 提供。材质的 **Cast Scope** 选 Main 时接收主方向光和角色局部阴影。选 Full 还可接收匹配的附加灯投影，并在镜头专用 Renderer 和 RT Shadow Volume 都开启时接收合格的 RT 阴影。
 
 
 ## 裁切、光滑度贴图与自发光

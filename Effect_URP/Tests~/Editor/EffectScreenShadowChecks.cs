@@ -2,8 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using HoShader.EffectURP.Editor;
-using lilToon.URP.Extensions.Shadows;
 using UnityEditor;
 using UnityEditor.Rendering;
 using UnityEditor.SceneManagement;
@@ -16,11 +16,10 @@ public static class EffectScreenShadowChecks
 {
     private const int Width = 128, Height = 96;
     private const string SurfaceKeyword = "_EFFECT_SCREEN_SHADOW_SURFACE";
-    private const string PreviewKeyword = EffectMaterialUtility.ScreenShadowPreviewKeyword;
 
     [Serializable] private sealed class Report
     {
-        public string unity, device, error;
+        public string unity, device, provider, error;
         public bool passed;
         public List<Pixels> images = new();
         public List<Compiled> variants = new();
@@ -53,8 +52,10 @@ public static class EffectScreenShadowChecks
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             Shader shader = Shader.Find(EffectMaterialUtility.ShaderName);
             Require(shader != null, "Effect shader is unavailable.");
-            Compile(shader, output, report);
-            CheckImages(shader, report);
+            bool managedProvider = HasScreenShadowAbi();
+            report.provider = managedProvider ? "HoURP" : "Stock URP";
+            Compile(shader, output, report, managedProvider);
+            CheckImages(shader, report, managedProvider);
             report.passed = true;
         }
         catch (Exception error) { report.error = error.ToString(); throw; }
@@ -66,15 +67,23 @@ public static class EffectScreenShadowChecks
         Debug.Log("HO_EFFECT_SCREEN_SHADOW_OK");
     }
 
-    private static void Compile(Shader shader, string output, Report report)
+    private static bool HasScreenShadowAbi()
+    {
+        const string coreAsset = "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl";
+        var package = UnityEditor.PackageManager.PackageInfo.FindForAssetPath(coreAsset);
+        Require(package != null, "Cannot locate the installed URP package.");
+        string coreSource = File.ReadAllText(Path.Combine(package.resolvedPath, "ShaderLibrary", "Core.hlsl"));
+        return Regex.IsMatch(coreSource, @"(?m)^\s*#\s*define\s+HO_URP_SCREEN_SHADOW_ABI\s+1\b");
+    }
+
+    private static void Compile(Shader shader, string output, Report report, bool managedProvider)
     {
         var subshader = ShaderUtil.GetShaderData(shader).GetSubshader(0);
         string[] lights = { "_MAIN_LIGHT_SHADOWS", "_SHADOWS_SOFT_HIGH", "_ADDITIONAL_LIGHTS", "_ADDITIONAL_LIGHT_SHADOWS" };
         foreach (var entry in new[]
         {
-            ("legacy", "FORWARD", Array.Empty<string>(), false),
-            ("screen", "FORWARD", new[] { PreviewKeyword, SurfaceKeyword }, true),
-            ("ineligible", "FORWARD", new[] { PreviewKeyword }, false),
+            ("ineligible", "FORWARD", Array.Empty<string>(), false),
+            ("eligible", "FORWARD", new[] { SurfaceKeyword }, managedProvider),
             ("outline", "OUTLINE", Array.Empty<string>(), false)
         })
         {
@@ -96,17 +105,23 @@ public static class EffectScreenShadowChecks
         }
     }
 
-    private static void CheckImages(Shader shader, Report report)
+    private static void CheckImages(Shader shader, Report report, bool managedProvider)
     {
         var oldPipeline = GraphicsSettings.defaultRenderPipeline;
         var oldQuality = QualitySettings.renderPipeline;
+        var oldSun = RenderSettings.sun;
         var objects = new List<Object>();
         T Own<T>(T value) where T : Object { objects.Add(value); return value; }
         try
         {
             var renderer = Own(ScriptableObject.CreateInstance<UniversalRendererData>());
             renderer.renderingMode = RenderingMode.Forward;
-            renderer.rendererFeatures.Add(Own(ScriptableObject.CreateInstance<HoShadowsRendererFeature>()));
+            if (managedProvider)
+            {
+                var type = Type.GetType("lilToon.URP.Extensions.Shadows.HoShadowsRendererFeature, jp.lilxyzw.liltoon.urp.extensions.Runtime");
+                Require(type != null, "Install Extensions to supply the HoURP screen shadow producer.");
+                renderer.rendererFeatures.Add(Own((ScriptableRendererFeature)ScriptableObject.CreateInstance(type)));
+            }
             var pipeline = Own(UniversalRenderPipelineAsset.Create(renderer));
             pipeline.msaaSampleCount = 1;
             pipeline.shadowDistance = 16;
@@ -123,7 +138,7 @@ public static class EffectScreenShadowChecks
             QualitySettings.renderPipeline = pipeline;
 
             var material = Own(new Material(shader));
-            Require(material.GetFloat("_HoRPShadowMode") == 2 && !material.IsKeywordEnabled(PreviewKeyword), "Full opt-in default.");
+            Require(material.GetFloat("_HoRPShadowMode") == 2, "Full shadow scope default.");
             material.SetColor("_Color", new Color(.72f, .55f, .4f));
             material.SetFloat("_UseShadow", 1);
             material.SetFloat("_ShadowReceive", 1);
@@ -167,8 +182,8 @@ public static class EffectScreenShadowChecks
 
             var hard = CheckPair("opaque-hard", 0, true);
             sun.shadows = LightShadows.None;
-            Require(Compare(report, "directional-shadow-witness", hard, Render(true)).changedPixels > 40,
-                "The directional atlas must affect the managed material.");
+            Require(Compare(report, "directional-shadow-witness", hard, Render()).changedPixels > 40,
+                "The directional shadow must affect the material.");
             sun.shadows = LightShadows.Soft;
             CheckPair("opaque-pcf", 0, true);
             var cut = Own(new Texture2D(2, 1, TextureFormat.RGBA32, false, true)
@@ -177,7 +192,7 @@ public static class EffectScreenShadowChecks
             cut.Apply(false);
             material.SetTexture("_MainTex", cut);
             CheckPair("cutout-pcf", 1, true);
-            CheckPair("transparent-uses-legacy", 2, false);
+            CheckPair("transparent-native", 2, false);
 
             material.SetTexture("_MainTex", Texture2D.whiteTexture);
             sun.enabled = false;
@@ -194,33 +209,40 @@ public static class EffectScreenShadowChecks
             spot.shadows = LightShadows.Hard;
             var spotFull = CheckPair("opaque-full-spot", 0, true);
             material.SetFloat("_HoRPShadowMode", 1);
-            var spotMain = Render(true);
+            var spotMain = Render();
             spot.shadows = LightShadows.None;
-            var noSpotSource = Render(true);
-            var scope = Compare(report, "spot-main-scope-fallback", spotMain, noSpotSource);
-            Require(scope.maxRgbError <= .002f && Compare(report, "spot-full-shadow-witness", spotFull, spotMain).changedPixels > 40,
-                "Full resolves the native Spot and Main omits its realtime result.");
+            var noSpotSource = Render();
+            Require(Compare(report, "spot-full-shadow-witness", spotFull, noSpotSource).changedPixels > 40,
+                "Full receives the native Spot shadow.");
+            var scope = Compare(report, "spot-main-scope", spotMain, managedProvider ? noSpotSource : spotFull);
+            Require(scope.maxRgbError <= .002f,
+                managedProvider ? "Main omits the realtime Spot shadow." : "Stock URP retains native spot shadows in both scopes.");
 
-            Color[] CheckPair(string name, int mode, bool managed)
+            Color[] CheckPair(string name, int mode, bool eligible)
             {
                 EffectMaterialUtility.ApplyRenderMode(material, mode);
-                Render(false); // Let culling observe the new render queue and coverage mode.
-                var legacy = Render(false);
-                var screen = Render(true);
-                Require(material.IsKeywordEnabled(SurfaceKeyword) == managed, name + " screen surface eligibility.");
-                var row = Compare(report, name, legacy, screen);
+                Render(); // Let culling observe the new render queue and coverage mode.
+                var surface = new LocalKeyword(shader, SurfaceKeyword);
+                int queue = material.renderQueue;
+                float depthWrite = material.GetFloat("_ZWrite");
+                material.SetKeyword(surface, false);
+                var native = Render();
+                EffectMaterialUtility.SyncScreenShadowSurface(material);
+                Require(material.IsKeywordEnabled(surface) == eligible, name + " screen surface eligibility.");
+                Require(material.renderQueue == queue && material.GetFloat("_ZWrite") == depthWrite, name + " unchanged render state.");
+                var classified = Render();
+                var row = Compare(report, name, native, classified);
                 Require(row.maxRgbError <= .009f && row.meanRgbError <= .001f, name + " visual parity.");
                 if (mode == 1)
                     Require(row.coverage > 1200 && row.coverage < 7000 && row.coverage == row.comparedCoverage,
                         "Both cutout paths must retain the same partial coverage.");
                 if (mode == 2)
-                    Require(row.maxRgbError == 0 && material.IsKeywordEnabled(PreviewKeyword), "Transparent must preserve its legacy branch.");
-                return screen;
+                    Require(row.maxRgbError == 0, "Transparent uses the native branch.");
+                return classified;
             }
 
-            Color[] Render(bool enabled)
+            Color[] Render()
             {
-                EffectMaterialUtility.SetScreenShadowPreview(material, enabled);
                 RenderPipeline.SubmitRenderRequest(camera, new UniversalRenderPipeline.SingleCameraRequest { destination = target });
                 var previous = RenderTexture.active;
                 try
@@ -235,6 +257,7 @@ public static class EffectScreenShadowChecks
         }
         finally
         {
+            RenderSettings.sun = oldSun;
             GraphicsSettings.defaultRenderPipeline = oldPipeline;
             QualitySettings.renderPipeline = oldQuality;
             for (int i = objects.Count - 1; i >= 0; i--) Object.DestroyImmediate(objects[i]);

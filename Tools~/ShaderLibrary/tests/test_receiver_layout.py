@@ -12,14 +12,22 @@ COMMON = {
     "HoShadowsScreenReceiver.hlsl": SCREEN_PACKAGES,
     "HoShadowsLayeredReceiver.hlsl": LAYERED_PACKAGES,
 }
-RETIRED = {
+RETIRED_CAST = {
     "HoShadowCastShaderContract.hlsl",
     "HoShadowCastSampling.hlsl",
+}
+RETIRED = RETIRED_CAST | {
     "HoCharacterShadowSampling.hlsl",
     "HoRTShadowSampling.hlsl",
 }
 
 class ReceiverLibraryLayout(unittest.TestCase):
+    def test_retired_cast_headers_are_absent_from_canonical_library(self):
+        library = ROOT / "ShaderLibrary~/Shadow/Receiver"
+        for name in RETIRED_CAST:
+            self.assertFalse((library / name).exists(), name)
+            self.assertFalse((library / (name + ".meta")).exists(), name)
+
     def test_complete_receiver_library_preserves_asset_identity_and_retires_old_location(self):
         for package in sorted(SCREEN_PACKAGES):
             base = ROOT / package

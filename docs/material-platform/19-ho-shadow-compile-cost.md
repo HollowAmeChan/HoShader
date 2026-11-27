@@ -31,7 +31,7 @@ Skin 在另一个 Linear 隔离工程的单次对照为 17.02 s → 3.30 s → 0
 - [Skin 主光接收](../../Skin_URP/Runtime/Shaders/SkinHoLighting.hlsl)
 - [Cloth 光照](../../Cloth_URP/Runtime/Shaders/ClothLighting.hlsl)
 - [Environment 阴影接收](../../Environment_URP/Runtime/Shaders/EnvironmentHoShadow.hlsl)
-- [ShadowCast 过滤](../../Skin_URP/ShaderLibrary/Shadow/Receiver/HoShadowCastSampling.hlsl)
+- [测量版本的 ShadowCast 过滤](https://github.com/HollowAmeChan/HoShader/blob/d0898c7b284c6c66c5b6ff7dce2ba8e3aa81df6f/Skin_URP/ShaderLibrary/Shadow/Receiver/HoShadowCastSampling.hlsl)
 
 这里的百分比只适用于实测的默认前向片元。Forward+、其他关键字、角色捕获、全量 Player 构建和 GPU 帧耗时需要各自测量。
 

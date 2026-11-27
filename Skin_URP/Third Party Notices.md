@@ -1,7 +1,7 @@
 # Third-party notices
 
-The Ho shadow receiver HLSL in `ShaderLibrary/Shadow/Receiver` comes from the MIT-licensed `HollowAmeChan/lilToon-URP-Extensions` repository.
-The upstream revision is `4c854829f32bd5c25752f763f2ea4a3d969859c1`. The Cast sampling copy includes the slice-local bounds fix from `76a4c63d40293439780d757a60fd39c00f883d7b`.
+The MIT-licensed `HollowAmeChan/lilToon-URP-Extensions` repository supplies the Ho renderer identity layout. The table also records the source of the historical atlas receivers through HoShader `a6a1699`.
+The upstream revision for these files is `4c854829f32bd5c25752f763f2ea4a3d969859c1`. The historical Cast sampling copy includes the slice-local bounds fix from `76a4c63d40293439780d757a60fd39c00f883d7b`.
 
 | Upstream file | SHA-256 of upstream Git blob contents |
 | --- | --- |
@@ -11,7 +11,7 @@ The upstream revision is `4c854829f32bd5c25752f763f2ea4a3d969859c1`. The Cast sa
 | `Runtime/RTShadow/Shaders/HoRTShadowSampling.hlsl` | `c8e1bebef3da445482fa6400924bf3e57c843bbbb7cc4237ea7be14fa11bb8ae` |
 | `Runtime/ObjectBuffer/Shaders/HoRendererIdentity.hlsl` | `96874a549ea0cd4282f72bd1e4db615310ec3b2fb0479b383620237bfa4eaf2a` |
 
-The local copies rebase two includes to the bundled files. The Cast receiver uses the highest compile-time capacity with the actual light count published by Ho. The Ho producer still limits the lights collected for the configured camera tier.
+The historical copies rebase two includes to the bundled files. The Cast receiver used the highest compile-time capacity with the actual light count published by Ho. The Ho producer limited the lights collected for the configured camera tier.
 
 The optional GeometryData outline reader in `Runtime/Shaders/SkinOutline.hlsl` follows `Runtime/GeometryData/Shaders/HoGeometryOutline.hlsl` from the same repository.
 
