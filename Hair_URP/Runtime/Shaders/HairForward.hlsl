@@ -27,14 +27,21 @@ half3 ShadeHair(HairSurfaceVaryings input, half3 baseSample, half faceSign)
 {
     HairSurfaceFrame surface = GetHairSurfaceFrame(input, faceSign);
 
+#if defined(HO_HAIR_SCREEN_SHADOW_PREVIEW)
+    Light mainLight = HoShadowsMainLightWithoutShadow(input.positionWS);
+    UNITY_BRANCH if (_UseShadow > 0.5 && _ReceiveShadowStrength > 0.0h)
+        mainLight.shadowAttenuation = HoShadowsResolveOpaqueMain(input.positionCS, input.positionWS,
+            unity_ProbesOcclusion, true, _HoRPShadowMode >= 1.5h);
+#else
     float4 shadowCoord = 0.0;
-#if defined(_MAIN_LIGHT_SHADOWS_SCREEN) && !defined(_SURFACE_TYPE_TRANSPARENT)
+    #if defined(_MAIN_LIGHT_SHADOWS_SCREEN) && !defined(_SURFACE_TYPE_TRANSPARENT)
     shadowCoord = ComputeScreenPos(TransformWorldToHClip(input.positionWS));
-#elif defined(MAIN_LIGHT_CALCULATE_SHADOWS)
+    #elif defined(MAIN_LIGHT_CALCULATE_SHADOWS)
     shadowCoord = TransformWorldToShadowCoord(input.positionWS);
-#endif
+    #endif
 
     Light mainLight = GetMainLight(shadowCoord, input.positionWS, unity_ProbesOcclusion);
+#endif
     half3 baseColor = baseSample * _BaseColor.rgb;
     half3 ambient = 0;
     [branch] if (_UseEnvironmentLighting > 0.5h && _EnvironmentStrength > 0.0h)

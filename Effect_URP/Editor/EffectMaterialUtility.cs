@@ -18,6 +18,8 @@ namespace HoShader.EffectURP.Editor
     {
         public const string ShaderName = "Ho/Effect/URP/Layered Toon";
         public const string BuiltInShaderName = "Ho/Effect/BIRP/Layered Toon";
+        public const string ScreenShadowPreviewKeyword = "_HO_SHADOWS_SCREEN_PREVIEW";
+        private const string ScreenShadowSurfaceKeyword = "_EFFECT_SCREEN_SHADOW_SURFACE";
 
         public static readonly string[] BlendNames =
         {
@@ -95,6 +97,30 @@ namespace HoShader.EffectURP.Editor
             }
             bool cast=m.GetFloat("_CastShadows") > 0.5f;
             if(m.GetShaderPassEnabled("ShadowCaster")!=cast)m.SetShaderPassEnabled("ShadowCaster",cast);
+            if (m.shader.name == ShaderName) SyncScreenShadowSurface(m);
+        }
+
+        public static void SetScreenShadowPreview(Material material, bool enabled)
+        {
+            if (material == null || material.shader == null || material.shader.name != ShaderName)
+                return;
+            material.SetKeyword(new LocalKeyword(material.shader, ScreenShadowPreviewKeyword), enabled);
+            SyncScreenShadowSurface(material);
+        }
+
+        private static void SyncScreenShadowSurface(Material material)
+        {
+            float mode = material.GetFloat("_RenderMode");
+            bool eligible = material.IsKeywordEnabled(ScreenShadowPreviewKeyword)
+                && mode >= 0f && mode < 1.5f
+                && material.renderQueue <= (int)RenderQueue.GeometryLast
+                && material.GetFloat("_ZWrite") > 0.5f && material.GetFloat("_SurfaceEnabled") > 0.5f
+                && material.GetFloat("_SrcBlend") == (float)BlendMode.One
+                && material.GetFloat("_DstBlend") == (float)BlendMode.Zero
+                && material.GetFloat("_BlendOp") == (float)BlendOp.Add;
+            var keyword = new LocalKeyword(material.shader, ScreenShadowSurfaceKeyword);
+            if (material.IsKeywordEnabled(keyword) != eligible)
+                material.SetKeyword(keyword, eligible);
         }
 
         private static void SyncFeature(Material material,string property,string keyword)

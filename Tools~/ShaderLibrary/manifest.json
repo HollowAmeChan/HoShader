@@ -168,6 +168,16 @@
           "package": "Environment_URP",
           "path": "ShaderLibrary/Shadow/Receiver/HoRendererIdentity.hlsl",
           "guid": "749c9c5069bc4762b014e93f72cf3559"
+        },
+        {
+          "package": "Hair_URP",
+          "path": "ShaderLibrary/Shadow/Receiver/HoRendererIdentity.hlsl",
+          "guid": "67cc67b3fef34611bcac42acaa1859af"
+        },
+        {
+          "package": "Effect_URP",
+          "path": "ShaderLibrary/Shadow/Receiver/HoRendererIdentity.hlsl",
+          "guid": "7be0afbfe94649af833e5c4fcc12dea3"
         }
       ]
     },
@@ -190,6 +200,16 @@
           "package": "Environment_URP",
           "path": "ShaderLibrary/Shadow/Receiver/HoShadowsScreenReceiver.hlsl",
           "guid": "36eae824882843bca1f833706552a7e4"
+        },
+        {
+          "package": "Hair_URP",
+          "path": "ShaderLibrary/Shadow/Receiver/HoShadowsScreenReceiver.hlsl",
+          "guid": "6724126095154c5cbf638bb126b56b01"
+        },
+        {
+          "package": "Effect_URP",
+          "path": "ShaderLibrary/Shadow/Receiver/HoShadowsScreenReceiver.hlsl",
+          "guid": "c03aefeaaa06488f84650ab1a9bb7ffd"
         }
       ]
     },
@@ -504,9 +524,11 @@
       "currentCopies": [
         "Cloth_URP/ShaderLibrary/Shadow/Receiver/HoRendererIdentity.hlsl",
         "Skin_URP/ShaderLibrary/Shadow/Receiver/HoRendererIdentity.hlsl",
-        "Environment_URP/ShaderLibrary/Shadow/Receiver/HoRendererIdentity.hlsl"
+        "Environment_URP/ShaderLibrary/Shadow/Receiver/HoRendererIdentity.hlsl",
+        "Hair_URP/ShaderLibrary/Shadow/Receiver/HoRendererIdentity.hlsl",
+        "Effect_URP/ShaderLibrary/Shadow/Receiver/HoRendererIdentity.hlsl"
       ],
-      "notes": "Pipeline ABI distributed from one HoShader ShaderLibrary~/Shadow/Receiver authority to three independently installable package mirrors. Registered executable entries validate byte equality; origin remains attribution, not a cross-package runtime include.",
+      "notes": "Pipeline ABI distributed from one HoShader ShaderLibrary~/Shadow/Receiver authority to five independently installable package mirrors. Registered executable entries validate byte equality. Runtime includes resolve inside the receiving package.",
       "automaticSync": false
     },
     {

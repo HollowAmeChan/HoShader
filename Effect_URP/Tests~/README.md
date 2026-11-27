@@ -1,5 +1,25 @@
 # Effect URP GPU validation
 
+## Opaque and cutout screen shadows
+
+In an isolated Unity 6000.3.15f1 project with HoURP and Extensions, copy `Editor/EffectScreenShadowChecks.cs`
+to `Assets/Editor`. Set `HO_EFFECT_SCREEN_SHADOW_OUTPUT` to a fresh directory and run
+`EffectScreenShadowChecks.Run` in batch mode with a D3D12 device. The fixture checks shader bindings and
+GPU parity for directional Hard and PCF shadows, cutout coverage, transparent fallback, and a native Spot
+in Main and Full. The result directory contains `effect-screen-shadow.json` and D3D fragment binaries.
+
+Use `EffectMaterialUtility.SetScreenShadowPreview(material, true)` to request the local preview keyword and
+classify the body surface. `EffectMaterialUtility.Sync` updates eligibility after render-state changes.
+The preview accepts opaque and cutout bodies with depth write, opaque blending, and an opaque queue.
+The Outline pass and other surface modes use their legacy receiver. Screen Shadow Scope defaults to Full
+to preserve native punctual reception when an existing material opts in.
+
+On Unity 6000.3.15f1 D3D12, the screen and legacy paths differed by at most 0.000482 for
+opaque Hard, 0.002675 for both opaque and cutout PCF High, and 0.000052 for a native Spot.
+Cutout retained the same 4,452 visible pixels. Transparent fallback and Spot Main versus a missing
+punctual atlas matched exactly. With main and additional shadows both enabled, the managed fragment had zero
+shadow comparison instructions. The legacy fragment had 16 main and 16 additional comparisons.
+
 ## Render-pass regressions
 
 Copy `Editor/EffectPassRegressionChecks.cs` to a disposable `D:/Temp/` Unity 6000.3 / URP 17.3 host with both Effect packages installed. Set `HO_EFFECT_PASS_REPORT` to a fresh absolute JSON path outside Assets and invoke `EffectPassRegressionChecks.Run` with a D3D11 or D3D12 graphics device. It saves no assets or scenes.

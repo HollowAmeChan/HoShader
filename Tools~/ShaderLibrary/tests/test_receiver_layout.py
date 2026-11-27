@@ -8,7 +8,9 @@ PACKAGES=("Cloth_URP","Skin_URP","Environment_URP")
 NAMES=("HoShadowCastShaderContract.hlsl","HoRTShadowSampling.hlsl","HoRendererIdentity.hlsl",
        "HoShadowCastSampling.hlsl","HoCharacterShadowSampling.hlsl")
 COMMON={name: set(PACKAGES) for name in NAMES[:3]}
-COMMON["HoShadowsScreenReceiver.hlsl"]=set(PACKAGES)
+SCREEN_PACKAGES=set(PACKAGES)|{"Hair_URP","Effect_URP"}
+COMMON["HoRendererIdentity.hlsl"]=SCREEN_PACKAGES
+COMMON["HoShadowsScreenReceiver.hlsl"]=SCREEN_PACKAGES
 COMMON["HoShadowsLayeredReceiver.hlsl"]={"Skin_URP","Cloth_URP"}
 
 class ReceiverLibraryLayout(unittest.TestCase):
@@ -40,16 +42,16 @@ class ReceiverLibraryLayout(unittest.TestCase):
             self.assertNotIn(Path(entry["source"]).name,{"HoShadowCastSampling.hlsl","HoCharacterShadowSampling.hlsl"})
 
     def test_runtime_receiver_includes_resolve_inside_their_package_library(self):
-        for package in PACKAGES:
+        for package in sorted(SCREEN_PACKAGES):
             base=ROOT/package;found=0
             for path in (base/"Runtime/Shaders").rglob("*.hlsl"):
-                source=path.read_text()
+                source=path.read_text(encoding="utf-8")
                 self.assertNotIn('include "HoShadowReceiver/',source,str(path))
                 for include in re.findall(r'#include\s+"([^"]*ShaderLibrary/Shadow/Receiver/[^"]+)"',source):
                     target=(path.parent/include).resolve()
                     self.assertTrue(target.is_relative_to((base/"ShaderLibrary/Shadow/Receiver").resolve()))
                     self.assertTrue(target.is_file(),str(target))
                     found+=1
-            self.assertGreaterEqual(found,2,package+" receiver includes were lost")
+            self.assertGreaterEqual(found,2 if package in PACKAGES else 1,package+" receiver includes were lost")
 
 if __name__=="__main__":unittest.main()

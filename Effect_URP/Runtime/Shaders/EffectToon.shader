@@ -225,6 +225,7 @@ Shader "Ho/Effect/URP/Layered Toon"
         [Sub(Lighting)] _AdditionalLightStrength ("Additional Lights", Range(0,2)) = 1
 
         [Main(Shadow, _, off, on)] _UseShadow ("Shadow", Int) = 0
+        [SubEnum(Shadow, Main,1,Full,2)] _HoRPShadowMode ("Screen Shadow Scope", Float) = 2
         [Sub(Shadow)] _ShadowStrength ("Strength", Range(0, 1)) = 1
         [Sub(Shadow)] _ShadowAOInfluence ("AO Influence", Range(0, 1)) = 1
         [Sub(Shadow)] [NoScaleOffset] _ShadowStrengthMask ("Strength Mask (R)", 2D) = "white" {}
@@ -389,6 +390,8 @@ Shader "Ho/Effect/URP/Layered Toon"
             #pragma fragment EffectFrag
             #pragma shader_feature_local_fragment _ _EFFECT_MATCAP
             #pragma shader_feature_local_fragment _ _EFFECT_RIM
+            #pragma shader_feature_local_fragment _ _HO_SHADOWS_SCREEN_PREVIEW
+            #pragma shader_feature_local_fragment _ _EFFECT_SCREEN_SHADOW_SURFACE
             #include_with_pragmas "effect_forward_variants.hlsl"
             #include "effect_forward.hlsl"
             ENDHLSL

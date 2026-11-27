@@ -41,6 +41,22 @@ unity run '<验证项目路径>' --editor-version 6000.3.15f1 --log-file '<日�
 
 [当前验证边界](../Documentation~/Validation.md)
 
+## 不透明与裁切屏幕阴影预览
+
+`HoHairScreenPreviewProbe.Run` 在运行时用真实 Ho Shadows Renderer Feature 和原生硬方向灯检查不透明、裁切孔、缺少屏幕产品，以及关闭预览后的原生裁切阴影。它也用 `ShaderData.Pass.CompileVariant` 检查 Windows D3D 片元的实际资源。预览不透明和裁切应读 `HoShadows` 屏幕纹理，普通透明和 Weighted OIT 仍应使用原生 atlas。新材质的预览关键字保持关闭，显式预览时 Cast Scope 默认 Full。
+
+在安装当前 Hair_URP、HoURP 17.3 和 Extensions 的独立 Linear 工程中，将 `Editor/HoHairScreenPreviewProbe.cs` 复制到 `Assets/Editor`。每次使用新的输出目录。
+
+```powershell
+$env:HO_HAIR_SCREEN_OUTPUT = 'D:/Temp/HoHairScreenPreviewP5/repro-d3d11'
+New-Item -ItemType Directory -Path $env:HO_HAIR_SCREEN_OUTPUT | Out-Null
+unity run $project --editor-version 6000.3.15f1 --timeout 360 --no-tail --no-accelerator `
+  --log-file "$env:HO_HAIR_SCREEN_OUTPUT/unity.log" -- `
+  -force-d3d11 --burst-disable-compilation -executeMethod HoHairScreenPreviewProbe.Run
+```
+
+通过时 `hair-screen-preview.json` 的 `passed` 为 `true`，输出包含各片元的 DXBC 和每个相机样本的 EXR。2026-11-27 在 RTX 4060／D3D11 验证了 7 个片元组合和 5 个相机样本。代表性旧变体使用 15 个 sampler，预览不透明、裁切和 Forward+ 裁切使用 14 个，主光与逐灯 atlas 的直接绑定由 2 个减到 0。实测是单采样正交相机和主方向光，记录早于 Cast Scope 的序列化默认值改为 Full。
+
 ## 物体描边与 Stencil
 
 复制 `Editor/HairOutlineCompatibilityChecks.cs` 到私有标准 URP 工程，以 `-executeMethod HairOutlineCompatibilityChecks.Run` 在 D3D11 或 D3D12 运行。夹具自行建立相机与目标，验证物体宽度、近距因子、顶点／GD 修正和安全回退、可见／Ho 壳覆盖一致，以及真实 DepthOnly 写入、Forward／Geometry 比较与独立 Outline Stencil。结果与未决项见 [兼容记录](../Documentation~/OutlineCompatibility.md)。

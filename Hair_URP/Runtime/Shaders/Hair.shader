@@ -40,6 +40,7 @@ Shader "Ho/Hair/URP/Hair"
         [Main(GEnvironment, _, off, on)] _UseEnvironmentLighting ("Environment Lighting", Float) = 1
         [Advanced(Diffuse Lighting)] [Sub(GEnvironment)] _EnvironmentStrength ("Environment Strength", Range(0, 2)) = 1
         [Main(GShadow, _, off, on)] _UseShadow ("Shadow", Int) = 0
+        [ShowIf(_SurfaceMode, Less, 1.5)] [Tooltip(Select main light or main and matched additional lights in the screen shadow preview)] [SubEnum(GShadow, Main,1,Full,2)] _HoRPShadowMode ("Cast Scope", Float) = 2
         [Sub(GShadow)] _ShadowStrength ("Strength", Range(0, 1)) = 1
         [Sub(GShadow)] _ShadowAOInfluence ("AO Influence", Range(0, 1)) = 1
         [Sub(GShadow)] [NoScaleOffset] _ShadowStrengthMask ("Strength Mask (R)", 2D) = "white" {}
@@ -167,6 +168,7 @@ Shader "Ho/Hair/URP/Hair"
             #pragma vertex HairForwardVertex
             #pragma fragment HairForwardFragment
             #pragma shader_feature_local_fragment _ _ALPHATEST_ON _SURFACE_TYPE_TRANSPARENT
+            #pragma shader_feature_local_fragment _ _HO_SHADOWS_SCREEN_PREVIEW
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS

@@ -5,6 +5,11 @@
 
 #include "../../ShaderLibrary/Shadow/HoThreeBandShadow.hlsl"
 
+#if !defined(EFFECT_OUTLINE) && defined(_HO_SHADOWS_SCREEN_PREVIEW) && defined(_EFFECT_SCREEN_SHADOW_SURFACE)
+    #define HO_EFFECT_SCREEN_SHADOW_RECEIVER
+    #include "../../ShaderLibrary/Shadow/Receiver/HoShadowsScreenReceiver.hlsl"
+#endif
+
 float EffectAOVisibility(EffectSurface s)
 {
     return lerp(1.0, saturate(EFFECT_SAMPLE_ST(_AOMap,EffectUV(s,_LightingUV)).r), saturate(_AOStrength));
@@ -55,8 +60,13 @@ bool EffectMatchesLightLayer(Light light)
     #endif
 }
 
-Light EffectMainLight(EffectSurface s)
+Light EffectMainLight(EffectSurface s, float4 positionCS)
 {
+#if defined(HO_EFFECT_SCREEN_SHADOW_RECEIVER)
+    Light light = HoShadowsMainLightWithoutShadow(s.positionWS);
+    if (_UseShadow > 0.5)
+        light.shadowAttenuation = HoShadowsResolveOpaqueMain(positionCS, s.positionWS, 1, true, _HoRPShadowMode >= 1.5);
+#else
     #if defined(_MAIN_LIGHT_SHADOWS_SCREEN)
         float4 shadowCoord = s.screenPos;
     #elif defined(MAIN_LIGHT_CALCULATE_SHADOWS)
@@ -65,6 +75,7 @@ Light EffectMainLight(EffectSurface s)
         float4 shadowCoord = 0;
     #endif
     Light light = GetMainLight(shadowCoord, s.positionWS, 1);
+#endif
     if(!EffectMatchesLightLayer(light) || light.distanceAttenuation <= 0)
     {
         light.direction = 0;
@@ -103,23 +114,36 @@ float3 EffectThreeBandAdditionalLight(Light light, EffectSurface s, float3 albed
     return EffectThreeBand(albedo,s,light.direction,light.shadowAttenuation,light.color,faceSign) * light.distanceAttenuation;
 }
 
-float3 EffectAdditionalPixelLights(EffectSurface s, float2 normalizedScreenSpaceUV, float3 albedo, float faceSign)
+Light EffectAdditionalLight(uint lightIndex, float4 positionCS, float3 positionWS, bool receiveScreenShadow)
+{
+#if defined(HO_EFFECT_SCREEN_SHADOW_RECEIVER)
+    return HoShadowsGetAdditionalLight(lightIndex, (uint2)positionCS.xy, positionWS, 1, receiveScreenShadow);
+#else
+    return GetAdditionalLight(lightIndex, positionWS, 1);
+#endif
+}
+
+float3 EffectAdditionalPixelLights(EffectSurface s, float4 positionCS, float3 albedo, float faceSign)
 {
     // LIGHT_LOOP_BEGIN reads InputData in Forward+.
     InputData inputData = (InputData)0;
     inputData.positionWS = s.positionWS;
-    inputData.normalizedScreenSpaceUV = normalizedScreenSpaceUV;
+    inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(positionCS);
     float3 result = 0;
+    bool receiveScreenShadow = false;
+    #if defined(HO_EFFECT_SCREEN_SHADOW_RECEIVER)
+        receiveScreenShadow = HoShadowsAcceptAdditionalSurface(positionCS, _UseShadow > 0.5 && _HoRPShadowMode >= 1.5);
+    #endif
     #if USE_CLUSTER_LIGHT_LOOP
     UNITY_LOOP for(uint lightIndex = 0u; lightIndex < min(URP_FP_DIRECTIONAL_LIGHTS_COUNT, MAX_VISIBLE_LIGHTS); ++lightIndex)
     {
         CLUSTER_LIGHT_LOOP_SUBTRACTIVE_LIGHT_CHECK
-        result += EffectThreeBandAdditionalLight(GetAdditionalLight(lightIndex,s.positionWS,1),s,albedo,faceSign);
+        result += EffectThreeBandAdditionalLight(EffectAdditionalLight(lightIndex,positionCS,s.positionWS,receiveScreenShadow),s,albedo,faceSign);
     }
     #endif
     uint lightCount = GetAdditionalLightsCount();
     LIGHT_LOOP_BEGIN(lightCount)
-        result += EffectThreeBandAdditionalLight(GetAdditionalLight(lightIndex,s.positionWS,1),s,albedo,faceSign);
+        result += EffectThreeBandAdditionalLight(EffectAdditionalLight(lightIndex,positionCS,s.positionWS,receiveScreenShadow),s,albedo,faceSign);
     LIGHT_LOOP_END
     return result;
 }

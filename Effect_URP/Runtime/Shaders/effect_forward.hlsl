@@ -81,7 +81,7 @@ float4 EffectFrag(EffectVaryings i, FRONT_FACE_TYPE facing : FRONT_FACE_SEMANTIC
     #if defined(_ADDITIONAL_LIGHTS_VERTEX)
         vertexLight = i.vertexLight;
     #endif
-    Light mainLight = EffectMainLight(s);
+    Light mainLight = EffectMainLight(s, i.pos);
     float3 lightDir = EffectLightDirection(mainLight);
     float shadow = mainLight.shadowAttenuation;
 
@@ -105,7 +105,7 @@ float4 EffectFrag(EffectVaryings i, FRONT_FACE_TYPE facing : FRONT_FACE_SEMANTIC
             // Apply each light to the layered albedo outside the main-light bands.
             if(_Lighting > 0 && _AdditionalLightStrength > 0)
             {
-                    col.rgb += EffectAdditionalPixelLights(s,GetNormalizedScreenSpaceUV(i.pos),albedo,faceSign)*(_Lighting*_AdditionalLightStrength);
+                    col.rgb += EffectAdditionalPixelLights(s,i.pos,albedo,faceSign)*(_Lighting*_AdditionalLightStrength);
             }
         #endif
     #endif
