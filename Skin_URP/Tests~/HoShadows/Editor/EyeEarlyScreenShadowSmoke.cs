@@ -15,6 +15,7 @@ using Object = UnityEngine.Object;
 public static class EyeEarlyScreenShadowSmoke
 {
     const string Early = "_EYE_EARLY_TRANSPARENT_SCREEN_SHADOW_SURFACE";
+    const string EarlyReceiver = "HoEarlyTransparentShadowReceiver";
     const int Size = 128;
     const uint FrontOwner = 0x1901;
 
@@ -150,7 +151,7 @@ public static class EyeEarlyScreenShadowSmoke
                 return material;
             }
 
-            MeshRenderer Mesh(PrimitiveType shape, Vector3 position, Vector3 scale, Material material, uint owner)
+            MeshRenderer Mesh(PrimitiveType shape, Vector3 position, Vector3 scale, Material material, uint? owner)
             {
                 var obj = GameObject.CreatePrimitive(shape);
                 obj.transform.SetParent(root.transform, false);
@@ -159,7 +160,7 @@ public static class EyeEarlyScreenShadowSmoke
                 var mesh = obj.GetComponent<MeshRenderer>();
                 mesh.sharedMaterial = material;
                 mesh.shadowCastingMode = ShadowCastingMode.Off;
-                mesh.SetShaderUserValue(owner);
+                if (owner.HasValue) mesh.SetShaderUserValue(owner.Value);
                 return mesh;
             }
 
@@ -176,6 +177,8 @@ public static class EyeEarlyScreenShadowSmoke
 
             var card = new Vector3(1.65f, 1.2f, 1);
             var front = Mesh(PrimitiveType.Quad, Vector3.zero, card, red, FrontOwner);
+            var unassigned = Mesh(PrimitiveType.Quad, Vector3.zero, card, red, null);
+            unassigned.gameObject.SetActive(false);
             Mesh(PrimitiveType.Quad, new Vector3(0, 0, .38f), card, blue, FrontOwner + 1u);
             var unlit = Keep(new Material(Shader.Find("Universal Render Pipeline/Unlit")));
             unlit.SetColor("_BaseColor", Color.green);
@@ -209,12 +212,21 @@ public static class EyeEarlyScreenShadowSmoke
             Require(both.holeLit.b > .5f && both.holeLit.r < .02f && both.holeLit.b - both.holeShadow.b > .3f,
                 "The authored coverage floor must leave a hole for the deeper ZWrite-Off Eye to receive.");
             Require(both.opaque.g > .7f && both.opaque.r < .02f && both.opaque.b < .02f, "Opaque pre-depth must retain its visible foreground.");
-            front.SetShaderUserValue(0);
-            var miss = Draw(camera, report, output, "front-missing-owner");
+            red.SetShaderPassEnabled(EarlyReceiver, false);
+            var miss = Draw(camera, report, output, "absent-front-candidate");
             Require(miss.frontShadow.r - both.frontShadow.r > .3f && miss.frontShadow.b < .02f
                 && Mathf.Abs(miss.holeShadow.b - both.holeShadow.b) < .002f,
                 "Removing reception leaves the early forward depth occlusion unchanged.");
-            front.SetShaderUserValue(FrontOwner);
+            red.SetShaderPassEnabled(EarlyReceiver, true);
+            uint unassignedIdentity = unassigned.GetShaderUserValue();
+            front.gameObject.SetActive(false);
+            unassigned.gameObject.SetActive(true);
+            var nativeWithoutOwner = Draw(camera, report, output, "native-depth-writer-without-group");
+            Require(unassignedIdentity < 256u && unassigned.GetShaderUserValue() == unassignedIdentity
+                && Mathf.Abs(nativeWithoutOwner.frontShadow.r - both.frontShadow.r) < .002f
+                && nativeWithoutOwner.frontLit.r > .5f && nativeWithoutOwner.frontLit.b < .02f
+                && Mathf.Abs(nativeWithoutOwner.holeShadow.b - both.holeShadow.b) < .002f,
+                "An unassigned Eye keeps native shadow, visible depth, covered and clipped pixels and its renderer value.");
             feature.EarlyTransparentShadowsEnabled = false;
             var disabled = Draw(camera, report, output, "receiver-disabled");
             Require(disabled.frontShadow.r - both.frontShadow.r > .3f && disabled.holeShadow.b - both.holeShadow.b > .3f,

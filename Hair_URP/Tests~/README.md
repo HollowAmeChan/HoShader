@@ -64,7 +64,7 @@ unity run $project --editor-version 6000.3.15f1 --timeout 360 --no-tail --no-acc
 - 队列 `2501–5000` 的合格 Hair 与 Eye 在标准透明阶段共用两层容量。
 - 队列 `0–2500` 的合格 Hair 必须关闭深度写入。Early Transparent Shadows 独立启用，在 Forward 或 Forward+ 且关闭 Depth Priming 的受支持相机中使用仅供不透明绘制阶段读取的两层数据。Hair 保留原有队列、混合和深度写入状态。
 
-两个阶段都按完整 owner 和设备深度匹配。请求关闭或材质资格不满足时沿用原生阴影。已符合预览资格的材质在接收产品缺失时读中性实时可见度。
+两个阶段按覆盖有效性、完整 owner 和设备深度匹配。没有 Ho 组的普通透明材质按深度接收原生灯光的屏幕阴影，渲染器身份保持原值。请求关闭或材质资格不满足时沿用原有阴影路径。已符合预览资格的材质在接收产品缺失时读中性实时可见度。
 
 在独立 Linear Unity 6000.3.15f1 工程中安装当前 Hair_URP、Skin_URP、HoURP 和 Extensions。将 `ScreenShadowPreview/HairTransparentScreenShadowSmoke.cs` 复制到 `Assets/Editor` 后运行。
 
@@ -76,9 +76,9 @@ unity run $project --editor-version 6000.3.15f1 --timeout 280 --no-tail --no-acc
   -force-d3d11 --burst-disable-compilation -executeMethod HairTransparentScreenShadowSmoke.Run
 ```
 
-夹具在首次提交相机前给临时 Hair 材质设置接收强度 1，连续提交三次相机，中间没有材质写入。它验证早、晚队列共享像素和 owner 时各自匹配接收面、`opaqueLayerMask` 排除的物件不占早队列容量、关闭早阶段后的下一帧、Eye 同相机接收，以及无阴影时与原生分支的整帧混合对照。编译检查核对两阶段实际绑定，验证合格变体只绑定本阶段的分层产品。通过时日志包含 `HO_HAIR_TRANSPARENT_PREVIEW_OK`，输出 `report.json` 和线性 EXR。夹具使用原生硬方向灯、全视口、单采样正交 Base Camera 和默认 stencil。
+夹具在首次提交相机前给临时 Hair 材质设置接收强度 1，连续提交三次相机，中间没有材质写入。它验证早、晚队列共享像素和 owner 时各自匹配接收面、无组的标准透明 Hair、`opaqueLayerMask` 排除的物件、关闭早阶段后的下一帧、Eye 同相机接收，以及无阴影时与原生分支的整帧混合对照。编译检查核对两阶段实际绑定，验证合格变体只绑定本阶段的分层产品。通过时日志包含 `HO_HAIR_TRANSPARENT_PREVIEW_OK`，输出 `report.json` 和线性 EXR。夹具使用原生硬方向灯、全视口、单采样正交 Base Camera 和默认 stencil。
 
-RTX 4060／D3D11 共验证 12 个相机样本。早、晚 Hair 共用同像素和 owner 时可独立失去匹配。停用早阶段后，下一次相机提交仍保留标准 Hair 和 Eye 阴影。关闭 Hair 阴影后，原生与预览的整帧 RGB 最大差为 0。
+登记 owner 的 RTX 4060／D3D11 基线覆盖 12 个相机样本。早、晚 Hair 共用同像素和 owner 时可独立失去匹配。停用早阶段后，下一次相机提交仍保留标准 Hair 和 Eye 阴影。关闭 Hair 阴影后，原生与预览的整帧 RGB 最大差为 0。
 
 ## 物体描边与 Stencil
 

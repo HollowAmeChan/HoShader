@@ -32,7 +32,7 @@ uint2 EyeScreenShadowReceiverFragment(EyeDepthVaryings input) : SV_Target
 #endif
     float coverage = EyeDisplayAlpha(input.uv, false);
     uint owner = unity_RendererUserValue & 65535u;
-    clip((float)owner - 256.0);
+    owner = owner < 256u ? 0u : owner;
 
     int2 pixel = (int2)input.positionCS.xy;
     float eyeDepth = EyeReceiverEyeDepth(input.positionCS.z);
@@ -52,12 +52,12 @@ uint2 EyeScreenShadowReceiverFragment(EyeDepthVaryings input) : SV_Target
     UNITY_BRANCH if (_HoShadowReceiverPeel != 0)
     {
         uint2 previous = LOAD_TEXTURE2D(_HoShadowReceiverPreviousLayer, pixel);
-        clip((float)(previous.y & 65535u) - 256.0);
+        clip((float)(previous.y >> 16u) - 1.0);
         float previousDepth = EyeReceiverEyeDepth(asfloat(previous.x));
         clip(eyeDepth - previousDepth - EyeReceiverDepthTolerance(previousDepth));
     }
 
-    uint packedCoverage = (uint)round(saturate(coverage) * 65535.0);
+    uint packedCoverage = max(1u, (uint)round(saturate(coverage) * 65535.0));
     return uint2(asuint(input.positionCS.z), owner | (packedCoverage << 16u));
 #endif
 }

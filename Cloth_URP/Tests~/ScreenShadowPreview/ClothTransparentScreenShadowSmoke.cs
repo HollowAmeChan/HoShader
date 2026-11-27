@@ -16,6 +16,8 @@ public static class ClothTransparentScreenShadowSmoke
 {
     const string Early = "_CLOTH_EARLY_TRANSPARENT_SCREEN_SHADOW_SURFACE";
     const string Late = "_CLOTH_TRANSPARENT_SCREEN_SHADOW_SURFACE";
+    const string EarlyReceiver = "HoEarlyTransparentShadowReceiver";
+    const string LateReceiver = "HoTransparentShadowReceiver";
     const int Size = 128;
     const uint Owner = (23u << 8) | 1u;
 
@@ -176,8 +178,10 @@ public static class ClothTransparentScreenShadowSmoke
             var size = new Vector3(1.6f, 1.3f, 1);
             Mesh(PrimitiveType.Quad, new Vector3(0, 0, -.2f), size, hole, Owner + 7u);
             var front = Mesh(PrimitiveType.Quad, Vector3.zero, size, red, Owner);
-            Mesh(PrimitiveType.Quad, new Vector3(0, 0, .38f), size, blue, Owner + 1u);
-            var late = Mesh(PrimitiveType.Quad, new Vector3(0, 0, .58f), size, green, Owner);
+            var groupZero = Mesh(PrimitiveType.Quad, Vector3.zero, size, red, 7u);
+            groupZero.gameObject.SetActive(false);
+            var rear = Mesh(PrimitiveType.Quad, new Vector3(0, 0, .38f), size, blue, Owner + 1u);
+            Mesh(PrimitiveType.Quad, new Vector3(0, 0, .58f), size, green, Owner);
             var lit = Keep(new Material(Shader.Find("Universal Render Pipeline/Lit")));
             Mesh(PrimitiveType.Cube, new Vector3(-.43f, 0, -1.4f), new Vector3(.63f, 1.8f, .28f), lit, 0)
                 .shadowCastingMode = ShadowCastingMode.ShadowsOnly;
@@ -205,14 +209,37 @@ public static class ClothTransparentScreenShadowSmoke
             Color gain = both.lit - both.shadow;
             Require(gain.r > .05f && gain.g > .24f && gain.b > .23f,
                 "Two early surfaces must receive through the front mask hole and the late surface must receive independently.");
-            front.SetShaderUserValue(0);
-            Color earlyMiss = Draw(camera, report, output, "missing-early-owner").shadow - both.shadow;
+            red.SetShaderPassEnabled(EarlyReceiver, false);
+            Color earlyMiss = Draw(camera, report, output, "absent-early-candidate").shadow - both.shadow;
             Require(earlyMiss.r > .05f && Mathf.Abs(earlyMiss.g) < .002f && Mathf.Abs(earlyMiss.b) < .002f, "Early owner isolated.");
-            front.SetShaderUserValue(Owner);
-            late.SetShaderUserValue(0);
-            Color lateMiss = Draw(camera, report, output, "missing-late-owner").shadow - both.shadow;
+            red.SetShaderPassEnabled(EarlyReceiver, true);
+            green.SetShaderPassEnabled(LateReceiver, false);
+            Color lateMiss = Draw(camera, report, output, "absent-late-candidate").shadow - both.shadow;
             Require(lateMiss.g > .24f && Mathf.Abs(lateMiss.r) < .002f && Mathf.Abs(lateMiss.b) < .002f, "Late owner isolated.");
-            late.SetShaderUserValue(Owner);
+            green.SetShaderPassEnabled(LateReceiver, true);
+
+            front.gameObject.SetActive(false);
+            groupZero.gameObject.SetActive(true);
+            Color anonymousNative = Draw(camera, report, output, "native-early-group-zero").shadow - both.shadow;
+            Require(groupZero.GetShaderUserValue() == 7u && Mathf.Abs(anonymousNative.r) < .002f
+                && Mathf.Abs(anonymousNative.g) < .002f && Mathf.Abs(anonymousNative.b) < .002f,
+                "A nonzero slot with group zero receives native shadow while its renderer value stays untouched.");
+
+            var originalRear = rear.transform.localPosition;
+            rear.transform.localPosition = groupZero.transform.localPosition;
+            blue.SetShaderPassEnabled(EarlyReceiver, false);
+            Color anonymousOnly = Draw(camera, report, output, "same-depth-anonymous-candidate").shadow - both.shadow;
+            Require(Mathf.Abs(anonymousOnly.r) < .002f && anonymousOnly.b > .23f,
+                "The registered surface may not borrow an anonymous packet at identical depth.");
+            blue.SetShaderPassEnabled(EarlyReceiver, true);
+            red.SetShaderPassEnabled(EarlyReceiver, false);
+            Color registeredOnly = Draw(camera, report, output, "same-depth-registered-candidate").shadow - both.shadow;
+            Require(registeredOnly.r > .05f && Mathf.Abs(registeredOnly.b) < .002f && groupZero.GetShaderUserValue() == 7u,
+                "The anonymous surface may not borrow a registered packet at identical depth.");
+            red.SetShaderPassEnabled(EarlyReceiver, true);
+            rear.transform.localPosition = originalRear;
+            groupZero.gameObject.SetActive(false);
+            front.gameObject.SetActive(true);
 
             feature.EarlyTransparentShadowsEnabled = false;
             Color earlyDisabled = Draw(camera, report, output, "early-disabled").shadow - both.shadow;

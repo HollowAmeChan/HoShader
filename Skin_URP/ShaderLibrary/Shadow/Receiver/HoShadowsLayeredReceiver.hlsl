@@ -22,14 +22,28 @@ float4 HO_LAYER_SHADOW(AdditionalSlots)[64];
 
 bool HoShadowsMatchesLayer(uint2 surface, uint owner, float eyeDepth)
 {
-    return (surface.y & 65535u) == owner
+    uint storedOwner = surface.y & 65535u;
+#if defined(HO_CLOTH_OIT_SHADOW_RECEIVER)
+    // OIT keeps registered packets occupied even if their coverage rounds to zero.
+    bool valid = storedOwner >= 256u;
+#else
+    // Coverage distinguishes an empty packet from a valid anonymous surface.
+    bool valid = (surface.y >> 16u) != 0u;
+#endif
+    return valid && storedOwner == owner
         && abs(HoShadowsLinearEyeDepth(asfloat(surface.x)) - eyeDepth) <= max(0.001, abs(eyeDepth) * 0.00001);
 }
 
 int HoShadowsFindLayer(float4 positionCS)
 {
     uint owner = HoRendererIdentity();
-    UNITY_BRANCH if (HO_LAYER_SHADOW(Active) == 0 || owner < 256u
+#if defined(HO_CLOTH_OIT_SHADOW_RECEIVER)
+    if (owner < 256u)
+        return -1;
+#else
+    owner = owner < 256u ? 0u : owner;
+#endif
+    UNITY_BRANCH if (HO_LAYER_SHADOW(Active) == 0
         || any(positionCS.xy < 0.0) || any(positionCS.xy >= _ScaledScreenParams.xy))
         return -1;
 
@@ -54,8 +68,11 @@ HoShadowsMainSample HoShadowsLoadLayerMain(float4 positionCS)
     uint2 pixel = (uint2)positionCS.xy;
     half4 source = layer == 0 ? LOAD_TEXTURE2D(HO_LAYER_SHADOW(Visibility0), pixel) : LOAD_TEXTURE2D(HO_LAYER_SHADOW(Visibility1), pixel);
     result.realtime = source.r;
-    result.characterCast = source.g;
-    result.characterBlend = source.b;
+    if (HoRendererIdentity() >= 256u)
+    {
+        result.characterCast = source.g;
+        result.characterBlend = source.b;
+    }
     result.realtimeValid = source.a > 0.5;
     return result;
 }

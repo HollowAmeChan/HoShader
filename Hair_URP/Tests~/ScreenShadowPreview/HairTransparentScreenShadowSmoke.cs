@@ -17,6 +17,8 @@ public static class HairTransparentScreenShadowSmoke
 {
     const string LateEligible = "_HAIR_TRANSPARENT_SCREEN_SHADOW_SURFACE";
     const string EarlyEligible = "_HAIR_EARLY_TRANSPARENT_SCREEN_SHADOW_SURFACE";
+    const string EarlyReceiver = "HoEarlyTransparentShadowReceiver";
+    const string LateReceiver = "HoTransparentShadowReceiver";
     const int Size = 192;
     const int ExcludedOpaqueLayer = 9;
     const uint Front = (31u << 8) | 9u, Rear = (77u << 8) | 3u;
@@ -161,7 +163,7 @@ public static class HairTransparentScreenShadowSmoke
             EyeMaterialUtility.SyncMaterial(eye);
             eye.EnableKeyword(HairMaterialUtility.ScreenShadowPreviewKeyword);
 
-            MeshRenderer Mesh(PrimitiveType shape, Vector3 pos, Vector3 scale, Material mat, uint owner)
+            MeshRenderer Mesh(PrimitiveType shape, Vector3 pos, Vector3 scale, Material mat, uint? owner)
             {
                 var gameObject = GameObject.CreatePrimitive(shape);
                 gameObject.transform.SetParent(root.transform, false);
@@ -170,11 +172,13 @@ public static class HairTransparentScreenShadowSmoke
                 var mesh = gameObject.GetComponent<MeshRenderer>();
                 mesh.sharedMaterial = mat;
                 mesh.shadowCastingMode = ShadowCastingMode.Off;
-                mesh.SetShaderUserValue(owner);
+                if (owner.HasValue) mesh.SetShaderUserValue(owner.Value);
                 return mesh;
             }
             var front = Mesh(PrimitiveType.Quad, new Vector3(0, -.4f, 0), new Vector3(1.65f, .75f, 1), first, Front);
-            var back = Mesh(PrimitiveType.Quad, new Vector3(0, -.4f, .44f), new Vector3(1.65f, .75f, 1), second, Rear);
+            var unassigned = Mesh(PrimitiveType.Quad, front.transform.localPosition, front.transform.localScale, first, null);
+            unassigned.gameObject.SetActive(false);
+            Mesh(PrimitiveType.Quad, new Vector3(0, -.4f, .44f), new Vector3(1.65f, .75f, 1), second, Rear);
             var late = Mesh(PrimitiveType.Quad, new Vector3(0, -.4f, .66f), new Vector3(1.65f, .75f, 1), standard, Front);
             late.gameObject.SetActive(false);
             Mesh(PrimitiveType.Quad, new Vector3(0, .52f, .1f), new Vector3(1.65f, .55f, 1), eye, (63u << 8) | 2u);
@@ -207,16 +211,27 @@ public static class HairTransparentScreenShadowSmoke
             var both = Capture(report, output, cam, "canonical-both-owners");
             Need(both.hairLit.r - both.hairShadow.r > .2f && both.hairLit.b - both.hairShadow.b > .12f, "Both Hair identities match their own visible shadow.");
             Need(both.eyeLit.g - both.eyeShadow.g > .25f, "Existing Eye tag still collects its own receiver.");
-            front.SetShaderUserValue(0);
-            var missedFront = Capture(report, output, cam, "wrong-front-owner");
+            first.SetShaderPassEnabled(LateReceiver, false);
+            var missedFront = Capture(report, output, cam, "absent-front-candidate");
             Need(missedFront.hairShadow.r - both.hairShadow.r > .2f && Mathf.Abs(missedFront.hairShadow.b - both.hairShadow.b) < .025f,
                 "Front receiver must never borrow rear owner's shadow.");
-            front.SetShaderUserValue(Front);
-            back.SetShaderUserValue(0);
-            var missedRear = Capture(report, output, cam, "wrong-rear-owner");
+            first.SetShaderPassEnabled(LateReceiver, true);
+            second.SetShaderPassEnabled(LateReceiver, false);
+            var missedRear = Capture(report, output, cam, "absent-rear-candidate");
             Need(missedRear.hairShadow.b - both.hairShadow.b > .12f && Mathf.Abs(missedRear.hairShadow.r - both.hairShadow.r) < .025f,
                 "Rear receiver must never borrow front owner's shadow.");
-            back.SetShaderUserValue(Rear);
+            second.SetShaderPassEnabled(LateReceiver, true);
+
+            uint unassignedIdentity = unassigned.GetShaderUserValue();
+            front.gameObject.SetActive(false);
+            unassigned.gameObject.SetActive(true);
+            var unassignedLate = Capture(report, output, cam, "native-late-without-group");
+            Need(unassignedIdentity < 256u && unassigned.GetShaderUserValue() == unassignedIdentity
+                 && Delta(unassignedLate.hairShadow, both.hairShadow) < .002f
+                 && Delta(unassignedLate.hairLit, both.hairLit) < .002f,
+                "An unassigned ordinary late receiver gets the same native shadow without changing its identity.");
+            unassigned.gameObject.SetActive(false);
+            front.gameObject.SetActive(true);
 
             void QueueEarly(Material material, int queue)
             {
@@ -249,12 +264,12 @@ public static class HairTransparentScreenShadowSmoke
                 Need(gain > (early ? .08f : .35f) && Mathf.Abs(stable) < .002f && Mathf.Abs(changed.b - original.b) < .002f,
                     "Removing one owner match must only remove the shadow in its phase.");
             }
-            front.SetShaderUserValue(0);
-            VerifyOnlyOwnerChanges(Capture(report, output, cam, "missing-early-owner").hairShadow, early: true);
-            front.SetShaderUserValue(Front);
-            late.SetShaderUserValue(0);
-            VerifyOnlyOwnerChanges(Capture(report, output, cam, "missing-late-owner").hairShadow, early: false);
-            late.SetShaderUserValue(Front);
+            first.SetShaderPassEnabled(EarlyReceiver, false);
+            VerifyOnlyOwnerChanges(Capture(report, output, cam, "absent-early-candidate").hairShadow, early: true);
+            first.SetShaderPassEnabled(EarlyReceiver, true);
+            standard.SetShaderPassEnabled(LateReceiver, false);
+            VerifyOnlyOwnerChanges(Capture(report, output, cam, "absent-late-candidate").hairShadow, early: false);
+            standard.SetShaderPassEnabled(LateReceiver, true);
 
             feature.EarlyTransparentShadowsEnabled = false;
             var earlyDisabled = Capture(report, output, cam, "early-disabled-late-reception-intact");
