@@ -152,6 +152,16 @@ half4 SkinForwardFragment(SkinVaryings input, FRONT_FACE_TYPE face : FRONT_FACE_
     bool nativeShadow = _ShadowMode <= 0.5;
 
     float4 shadowCoord = 0.0;
+#if defined(_HO_SHADOWS_SCREEN_PREVIEW)
+    Light mainLight = HoShadowsMainLightWithoutShadow(input.positionWS);
+    half visibility = 1.0h;
+    if (_UseShadow > 0.5)
+    {
+        HoShadowsMainSample shadowSource = HoShadowsLoadMain(input.positionCS, true);
+        half mixedMain = HoShadowsMixBakedMain(shadowSource, input.positionWS, unity_ProbesOcclusion);
+        visibility = HoShadowsMixCharacterMain(shadowSource, mixedMain);
+    }
+#else
 #if defined(_MAIN_LIGHT_SHADOWS_SCREEN)
     shadowCoord = ComputeScreenPos(TransformWorldToHClip(input.positionWS));
 #elif defined(MAIN_LIGHT_CALCULATE_SHADOWS)
@@ -159,6 +169,7 @@ half4 SkinForwardFragment(SkinVaryings input, FRONT_FACE_TYPE face : FRONT_FACE_
 #endif
     Light mainLight = GetMainLight(shadowCoord, input.positionWS, unity_ProbesOcclusion);
     half visibility = SkinHoResolveMainShadow(input.positionWS, mainLight.shadowAttenuation);
+#endif
     half shadow = lerp(1.0h, visibility, _UseShadow > 0.5 ? _ReceiveShadows : 0.0h);
     half grade = saturate(dot(surface.normalWS, mainLight.direction) * 0.5h + 0.5h);
     half3 diffuseNormalWS = surface.normalWS;

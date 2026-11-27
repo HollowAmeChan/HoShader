@@ -1,6 +1,9 @@
 #ifndef HOSHADER_SKIN_HO_LIGHTING_INCLUDED
 #define HOSHADER_SKIN_HO_LIGHTING_INCLUDED
 
+#if defined(_HO_SHADOWS_SCREEN_PREVIEW)
+#include "../../ShaderLibrary/Shadow/Receiver/HoShadowsScreenReceiver.hlsl"
+#else
 // Ho publishes fixed array sizes and applies its per-camera tier before uploading the light count.
 // The highest bound accepts every valid publication without adding global capacity variants.
 // Main receives the published main sources. Full also resolves matched additional sources.
@@ -26,13 +29,17 @@ float SkinHoResolveMainShadow(float3 positionWS, float nativeVisibility)
     return SkinHoResolveShadowResponseMainShadow(positionWS, nativeVisibility);
 }
 
+#endif
+
 // sourceLightIndex is the URP additional-light buffer index, not the classic per-object loop slot.
 float SkinHoResolveAdditionalShadow(uint sourceLightIndex, float3 positionWS, float nativeVisibility)
 {
     if (_UseShadow < 0.5) return 1.0;
+#if !defined(_HO_SHADOWS_SCREEN_PREVIEW)
     float hoVisibility;
     if (_HoRPShadowMode >= 1.5 && HoShadowCastTryGetAdditionalLightAttenuation(sourceLightIndex, positionWS, hoVisibility))
         return hoVisibility;
+#endif
     return nativeVisibility;
 }
 

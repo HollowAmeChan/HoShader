@@ -183,6 +183,7 @@ Shader "Ho/Skin/URP/Stylized"
             #pragma vertex SkinForwardVertex
             #pragma fragment SkinForwardFragment
             #include_with_pragmas "SkinForwardVariants.hlsl"
+            #pragma shader_feature_local_fragment _ _HO_SHADOWS_SCREEN_PREVIEW
             #include "SkinForward.hlsl"
             ENDHLSL
         }

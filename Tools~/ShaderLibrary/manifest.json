@@ -172,6 +172,23 @@
       ]
     },
     {
+      "id": "shadow.receiver.screen",
+      "source": "ShaderLibrary~/Shadow/Receiver/HoShadowsScreenReceiver.hlsl",
+      "policy": "byte-identical",
+      "mirrors": [
+        {
+          "package": "Skin_URP",
+          "path": "ShaderLibrary/Shadow/Receiver/HoShadowsScreenReceiver.hlsl",
+          "guid": "e9cf1fea96f145babdc3c4defa21b02a"
+        },
+        {
+          "package": "Environment_URP",
+          "path": "ShaderLibrary/Shadow/Receiver/HoShadowsScreenReceiver.hlsl",
+          "guid": "36eae824882843bca1f833706552a7e4"
+        }
+      ]
+    },
+    {
       "id": "ho-pass.encoding",
       "source": "ShaderLibrary~/HoPass/Encoding/HoBufferEncoding.hlsl",
       "policy": "byte-identical",

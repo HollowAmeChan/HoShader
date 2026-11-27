@@ -274,9 +274,21 @@ half4 ShadeEnvironment(InputData inputData, EnvironmentSurface surface, float3 m
         ao.indirectAmbientOcclusion = 1.0;
     }
     uint meshRenderingLayers = GetMeshRenderingLayer();
+#if defined(HO_ENVIRONMENT_SCREEN_SHADOW_PREVIEW)
+    Light mainLight = HoShadowsMainLightWithoutShadow(inputData.positionWS);
+    #if defined(_SCREEN_SPACE_OCCLUSION)
+        if (IsLightingFeatureEnabled(DEBUGLIGHTINGFEATUREFLAGS_AMBIENT_OCCLUSION))
+            mainLight.color *= ao.directAmbientOcclusion;
+    #endif
+    bool receiveCharacter = _UseShadow > 0.5 && _ReceiveShadows > 0.5;
+    HoShadowsMainSample shadowSource = HoShadowsLoadMain(inputData.positionCS, receiveCharacter);
+    mainLight.shadowAttenuation = HoShadowsMixCharacterMain(shadowSource,
+        HoShadowsMixBakedMain(shadowSource, inputData.positionWS, shadowMask));
+#else
     Light mainLight = GetMainLight(inputData, shadowMask, ao);
     if (_UseShadow > 0.5 && _ReceiveShadows > 0.5)
         mainLight.shadowAttenuation = EnvironmentShadowResponseVisibility(inputData,shadowMask);
+#endif
     MixRealtimeAndBakedGI(mainLight, inputData.normalWS, inputData.bakedGI);
     mainLight.shadowAttenuation = _UseShadow > 0.5 && _ReceiveShadows > 0.5
         ? lerp(1.0h,mainLight.shadowAttenuation,saturate(_MainLightShadowStrength)) : 1.0h;

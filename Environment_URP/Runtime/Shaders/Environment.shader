@@ -204,6 +204,7 @@ Shader "Ho/Environment/URP/Lit"
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/ProbeVolumeVariants.hlsl"
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/RenderingLayers.hlsl"
+            #pragma shader_feature_local_fragment _ _HO_SHADOWS_SCREEN_PREVIEW
             #include "EnvironmentForward.hlsl"
             ENDHLSL
         }
