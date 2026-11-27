@@ -1,6 +1,6 @@
 # HoShader
 
-独立材质与 Shader 实验合集，涵盖不同渲染管线，可作为 Ho 渲染体系的可选补充。各材质模块以独立 Unity 包提供，按需选用。
+Ho 渲染的下一代材质底座。现有项目正逐步迁移到这里的独立 UPM 材质包。仓库目前为私有，仅授权账号可访问。
 
 ## 功能
 
@@ -27,15 +27,10 @@
 
 | 仓库 | 用途 |
 | --- | --- |
-| [HoTools](https://github.com/HollowAmeChan/HoTools) | Blender 角色、模型、贴图、动画与自动化工具 |
 | [HoUrp17.3.0](https://github.com/HollowAmeChan/HoUrp17.3.0) | URP 渲染基座 |
 | [HoUrpConfig17.0.3](https://github.com/HollowAmeChan/HoUrpConfig17.0.3) | URP Shader 配置 |
-| [lilToon](https://github.com/HollowAmeChan/lilToon) | 角色 / NPR 着色器 |
 | [lilToon-URP-Extensions](https://github.com/HollowAmeChan/lilToon-URP-Extensions) | 光照、阴影、反射与后处理扩展 |
-| [lilToon-UnityGLTF-Extensions](https://github.com/HollowAmeChan/lilToon-UnityGLTF-Extensions) | glTF 材质契约导入 |
 | [HoUnityTools](https://github.com/HollowAmeChan/HoUnityTools) | 角色、动画与创作工具 |
-
-[HoGLTF](https://github.com/HollowAmeChan/HoGLTF) 已从 Ho 渲染体系退役，不再列为当前工作流的组成部分；原仓库仅作为历史参考。
 
 ## 日期版本与安装包
 
