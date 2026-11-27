@@ -169,6 +169,7 @@ Shader "Ho/Hair/URP/Hair"
             #pragma fragment HairForwardFragment
             #pragma shader_feature_local_fragment _ _ALPHATEST_ON _SURFACE_TYPE_TRANSPARENT
             #pragma shader_feature_local_fragment _ _HO_SHADOWS_SCREEN_PREVIEW
+            #pragma shader_feature_local_fragment _ _HAIR_TRANSPARENT_SCREEN_SHADOW_SURFACE
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
@@ -182,6 +183,7 @@ Shader "Ho/Hair/URP/Hair"
             #pragma multi_compile_fragment _ _HO_HAIR_RIM_AVAILABLE
             #pragma multi_compile_instancing
             #pragma instancing_options renderinglayer
+            #define HO_HAIR_FORWARD_SCREEN_RECEIVER
             #include "HairForward.hlsl"
             ENDHLSL
         }
@@ -547,6 +549,25 @@ Shader "Ho/Hair/URP/Hair"
             #pragma shader_feature_local_fragment _ALPHATEST_ON
             #pragma shader_feature EDITOR_VISUALIZATION
             #include "HairMeta.hlsl"
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "HO_TRANSPARENT_SHADOW_RECEIVER"
+            Tags { "LightMode" = "HoTransparentShadowReceiver" }
+            ZWrite On
+            ZTest LEqual
+
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma vertex HairSurfaceVertex
+            #pragma fragment HairTransparentScreenShadowReceiverFragment
+            #pragma multi_compile_instancing
+            #pragma instancing_options renderinglayer
+            #pragma shader_feature_local_fragment _ _HO_SHADOWS_SCREEN_PREVIEW
+            #pragma shader_feature_local_fragment _ _HAIR_TRANSPARENT_SCREEN_SHADOW_SURFACE
+            #include "HairTransparentScreenShadowReceiver.hlsl"
             ENDHLSL
         }
     }

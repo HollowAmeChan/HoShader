@@ -227,6 +227,11 @@
           "package": "Cloth_URP",
           "path": "ShaderLibrary/Shadow/Receiver/HoShadowsLayeredReceiver.hlsl",
           "guid": "abca215993c846c5bc3b4ff557daf25b"
+        },
+        {
+          "package": "Hair_URP",
+          "path": "ShaderLibrary/Shadow/Receiver/HoShadowsLayeredReceiver.hlsl",
+          "guid": "6ec5928727884a27afb9fa3a626b4c25"
         }
       ]
     },

@@ -1,0 +1,46 @@
+#ifndef HOSHADER_HAIR_TRANSPARENT_SCREEN_SHADOW_RECEIVER_INCLUDED
+#define HOSHADER_HAIR_TRANSPARENT_SCREEN_SHADOW_RECEIVER_INCLUDED
+
+#include "HairSurface.hlsl"
+
+TEXTURE2D_FLOAT(_HoShadowReceiverOpaqueDepth);
+Texture2D<uint2> _HoShadowReceiverPreviousLayer;
+int _HoShadowReceiverPeel;
+
+float HairReceiverEyeDepth(float deviceDepth)
+{
+    return unity_OrthoParams.w > 0.5 ? LinearDepthToEyeDepth(deviceDepth) : LinearEyeDepth(deviceDepth, _ZBufferParams);
+}
+
+uint2 HairTransparentScreenShadowReceiverFragment(HairSurfaceVaryings input) : SV_Target
+{
+    UNITY_SETUP_INSTANCE_ID(input);
+#if !defined(_HAIR_TRANSPARENT_SCREEN_SHADOW_SURFACE) || !defined(_HO_SHADOWS_SCREEN_PREVIEW)
+    clip(-1.0);
+#endif
+    uint owner = unity_RendererUserValue & 65535u;
+    float alpha = HairOpacity(SampleHairBase(input.uv).a);
+    bool eligible = _SurfaceMode >= 1.5h && _UseHoOIT <= 0.5h
+        && alpha > 0.0 && _StencilComp == 8.0 && owner >= 256u;
+    clip(eligible ? 1.0 : -1.0);
+
+    int2 pixel = (int2)input.positionCS.xy;
+    float deviceDepth = input.positionCS.z;
+    float eyeDepth = HairReceiverEyeDepth(deviceDepth);
+    float opaqueDepth = LOAD_TEXTURE2D(_HoShadowReceiverOpaqueDepth, pixel).r;
+    if (opaqueDepth != UNITY_RAW_FAR_CLIP_VALUE)
+        clip(HairReceiverEyeDepth(opaqueDepth) - eyeDepth - max(0.001, abs(eyeDepth) * 0.00001));
+
+    if (_HoShadowReceiverPeel != 0)
+    {
+        uint2 previous = _HoShadowReceiverPreviousLayer.Load(int3(pixel, 0));
+        clip((float)(previous.y & 65535u) - 256.0);
+        float previousDepth = HairReceiverEyeDepth(asfloat(previous.x));
+        clip(eyeDepth - previousDepth - max(0.001, abs(previousDepth) * 0.00001));
+    }
+
+    uint packedCoverage = (uint)round(saturate(alpha) * 65535.0);
+    return uint2(asuint(deviceDepth), owner | (packedCoverage << 16u));
+}
+
+#endif

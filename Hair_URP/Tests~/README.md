@@ -43,7 +43,7 @@ unity run '<验证项目路径>' --editor-version 6000.3.15f1 --log-file '<日�
 
 ## 不透明与裁切屏幕阴影预览
 
-`HoHairScreenPreviewProbe.Run` 在运行时用真实 Ho Shadows Renderer Feature 和原生硬方向灯检查不透明、裁切孔、缺少屏幕产品，以及关闭预览后的原生裁切阴影。它也用 `ShaderData.Pass.CompileVariant` 检查 Windows D3D 片元的实际资源。预览不透明和裁切应读 `HoShadows` 屏幕纹理，普通透明和 Weighted OIT 仍应使用原生 atlas。新材质的预览关键字保持关闭，显式预览时 Cast Scope 默认 Full。
+`HoHairScreenPreviewProbe.Run` 在运行时用真实 Ho Shadows Renderer Feature 和原生硬方向灯检查不透明、裁切孔、缺少屏幕产品，以及关闭预览后的原生裁切阴影。它也用 `ShaderData.Pass.CompileVariant` 检查 Windows D3D 片元的实际资源。预览不透明和裁切应读 `HoShadows` 屏幕纹理。此基准中的无资格普通透明和 Weighted OIT 使用原生 atlas。新材质的预览关键字保持关闭，显式预览时 Cast Scope 默认 Full。
 
 在安装当前 Hair_URP、HoURP 17.3 和 Extensions 的独立 Linear 工程中，将 `Editor/HoHairScreenPreviewProbe.cs` 复制到 `Assets/Editor`。每次使用新的输出目录。
 
@@ -56,6 +56,24 @@ unity run $project --editor-version 6000.3.15f1 --timeout 360 --no-tail --no-acc
 ```
 
 通过时 `hair-screen-preview.json` 的 `passed` 为 `true`，输出包含各片元的 DXBC 和每个相机样本的 EXR。2026-11-27 在 RTX 4060／D3D11 验证了 7 个片元组合和 5 个相机样本。代表性旧变体使用 15 个 sampler，预览不透明、裁切和 Forward+ 裁切使用 14 个，主光与逐灯 atlas 的直接绑定由 2 个减到 0。实测是单采样正交相机和主方向光，记录早于 Cast Scope 的序列化默认值改为 Full。
+
+## 标准透明屏幕阴影预览
+
+标准透明使用 `HairMaterialUtility.SetScreenShadowPreview(material, true)` 请求预览。材质必须为普通透明、实际渲染队列在 `2501–5000`、关闭 Ho OIT 且 Stencil 比较为 Always。Inspector 验证或 `HairMaterialUtility.SyncSurfaceMode` 会重新计算资格。队列 `2000` 与 `2400` 的透明材质沿用原生 atlas。合格的 Hair 与 Eye 在标准透明阶段共用两层容量，按完整 owner 和设备深度匹配。
+
+在独立 Linear Unity 6000.3.15f1 工程中安装当前 Hair_URP、Skin_URP、HoURP 和 Extensions。将 `ScreenShadowPreview/HairTransparentScreenShadowSmoke.cs` 复制到 `Assets/Editor` 后运行。
+
+```powershell
+$env:HO_HAIR_STANDARD_TRANSPARENT_OUTPUT = 'D:/Temp/HoHairScreenPreviewP5/repro-standard-d3d11'
+New-Item -ItemType Directory -Path $env:HO_HAIR_STANDARD_TRANSPARENT_OUTPUT | Out-Null
+unity run $project --editor-version 6000.3.15f1 --timeout 280 --no-tail --no-accelerator `
+  --log-file "$env:HO_HAIR_STANDARD_TRANSPARENT_OUTPUT/unity.log" -- `
+  -force-d3d11 --burst-disable-compilation -executeMethod HairTransparentScreenShadowSmoke.Run
+```
+
+夹具在首次提交相机前给临时 Hair 材质设置接收强度 1，连续提交三次相机，中间没有材质写入。它验证同像素的两个 Hair owner 各自接收阴影、缺 owner 只影响对应层、Eye 同相机接收、两个早队列与原生分支的整帧对照，以及关键词资格的重新验证。编译检查区分原生 atlas 与分层纹理的实际绑定。通过时日志包含 `HO_HAIR_TRANSPARENT_PREVIEW_OK`，输出 `report.json` 和线性 EXR。夹具使用原生硬方向灯、全视口、单采样正交 Base Camera 和默认 stencil。
+
+RTX 4060／D3D11 验证了 9 个相机样本。新建的测试 Hair 材质在首次提交时读到全亮，第二次提交开始有阴影，第三次结果一致。两个早队列在请求预览和关闭预览之间的整帧 RGB 最大差均为 0。同像素的两个合格 Hair owner 分别清零时，只恢复对应颜色层的全亮值。Eye 从首次提交起保持遮挡。
 
 ## 物体描边与 Stencil
 

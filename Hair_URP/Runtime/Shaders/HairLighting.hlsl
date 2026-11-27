@@ -6,9 +6,15 @@
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
 #include "../../ShaderLibrary/Shadow/HoThreeBandShadow.hlsl"
-#if defined(_HO_SHADOWS_SCREEN_PREVIEW) && !defined(_SURFACE_TYPE_TRANSPARENT)
+#if defined(_HO_SHADOWS_SCREEN_PREVIEW)
+#if !defined(_SURFACE_TYPE_TRANSPARENT)
 #define HO_HAIR_SCREEN_SHADOW_PREVIEW
 #include "../../ShaderLibrary/Shadow/Receiver/HoShadowsScreenReceiver.hlsl"
+#elif defined(HO_HAIR_FORWARD_SCREEN_RECEIVER) && defined(_HAIR_TRANSPARENT_SCREEN_SHADOW_SURFACE)
+#define HO_HAIR_SCREEN_SHADOW_PREVIEW
+#define HO_HAIR_LAYERED_SCREEN_SHADOW
+#include "../../ShaderLibrary/Shadow/Receiver/HoShadowsLayeredReceiver.hlsl"
+#endif
 #endif
 
 half3 EvaluateHairDirectDiffuse(HairSurfaceFrame surface, Light light, half3 baseColor,
@@ -65,10 +71,14 @@ half3 EvaluateHairHighlights(HairSurfaceFrame surface, HairPbrData data, Light l
     return highlights * light.color * (visibility * light.distanceAttenuation * _MainLightStrength);
 }
 
-Light ResolveHairAdditionalLight(uint lightIndex, HairSurfaceVaryings surface, half4 shadowMask, bool receiveScreenShadow)
+Light ResolveHairAdditionalLight(uint lightIndex, HairSurfaceVaryings surface, half4 shadowMask, int screenLayer)
 {
-#if defined(HO_HAIR_SCREEN_SHADOW_PREVIEW)
-    return HoShadowsGetAdditionalLight(lightIndex, (uint2)surface.positionCS.xy, surface.positionWS, shadowMask, receiveScreenShadow);
+#if defined(HO_HAIR_LAYERED_SCREEN_SHADOW)
+    int sourceIndex = HoShadowsAdditionalShaderIndex(lightIndex);
+    half realtime = HoShadowsLoadLayerAdditional(sourceIndex, (uint2)surface.positionCS.xy, screenLayer);
+    return HoShadowsEvaluateAdditionalLight(sourceIndex, surface.positionWS, shadowMask, realtime);
+#elif defined(HO_HAIR_SCREEN_SHADOW_PREVIEW)
+    return HoShadowsGetAdditionalLight(lightIndex, (uint2)surface.positionCS.xy, surface.positionWS, shadowMask, screenLayer >= 0);
 #else
     return GetAdditionalLight(lightIndex, surface.positionWS, shadowMask);
 #endif
@@ -78,10 +88,15 @@ half3 EvaluateHairAdditionalLights(HairSurfaceVaryings surface, HairSurfaceFrame
     float aoVisibility, half3 ambient, float faceSign)
 {
     half3 result = 0;
-    bool receiveScreenShadow = false;
+    int screenLayer = -1;
 #if defined(HO_HAIR_SCREEN_SHADOW_PREVIEW) && (defined(_ADDITIONAL_LIGHTS) || defined(_ADDITIONAL_LIGHTS_VERTEX))
     bool receiveAdditional = _UseShadow > 0.5 && _ReceiveShadowStrength > 0.0h && _HoRPShadowMode >= 1.5h;
-    receiveScreenShadow = HoShadowsAcceptAdditionalSurface(surface.positionCS, receiveAdditional);
+    #if defined(HO_HAIR_LAYERED_SCREEN_SHADOW)
+    if (receiveAdditional && HoShadowsHaveLayerAdditional())
+        screenLayer = HoShadowsFindLayer(surface.positionCS);
+    #else
+    screenLayer = HoShadowsAcceptAdditionalSurface(surface.positionCS, receiveAdditional) ? 0 : -1;
+    #endif
 #endif
 #if defined(_ADDITIONAL_LIGHTS)
     [branch] if (_AdditionalLightStrength > 0.0h)
@@ -95,13 +110,13 @@ half3 EvaluateHairAdditionalLights(HairSurfaceVaryings surface, HairSurfaceFrame
         UNITY_LOOP for (uint lightIndex = 0; lightIndex < min(URP_FP_DIRECTIONAL_LIGHTS_COUNT, MAX_VISIBLE_LIGHTS); ++lightIndex)
         {
             CLUSTER_LIGHT_LOOP_SUBTRACTIVE_LIGHT_CHECK
-            Light light = ResolveHairAdditionalLight(lightIndex, surface, shadowMask, receiveScreenShadow);
+            Light light = ResolveHairAdditionalLight(lightIndex, surface, shadowMask, screenLayer);
             result += EvaluateHairDirectDiffuse(frame,light,baseColor,aoVisibility,surface.uv,faceSign,ambient);
         }
         #endif
         uint lightCount = GetAdditionalLightsCount();
         LIGHT_LOOP_BEGIN(lightCount)
-            Light light = ResolveHairAdditionalLight(lightIndex, surface, shadowMask, receiveScreenShadow);
+            Light light = ResolveHairAdditionalLight(lightIndex, surface, shadowMask, screenLayer);
             result += EvaluateHairDirectDiffuse(frame,light,baseColor,aoVisibility,surface.uv,faceSign,ambient);
         LIGHT_LOOP_END
     }
@@ -110,7 +125,7 @@ half3 EvaluateHairAdditionalLights(HairSurfaceVaryings surface, HairSurfaceFrame
     // cannot represent either neutral shadow-off diffuse or per-band normal maps.
     uint lightCount = GetAdditionalLightsCount();
     for (uint lightIndex=0; lightIndex<lightCount; ++lightIndex)
-        result += EvaluateHairDirectDiffuse(frame,ResolveHairAdditionalLight(lightIndex,surface,unity_ProbesOcclusion,receiveScreenShadow),
+        result += EvaluateHairDirectDiffuse(frame,ResolveHairAdditionalLight(lightIndex,surface,unity_ProbesOcclusion,screenLayer),
             baseColor,aoVisibility,surface.uv,faceSign,ambient);
 #endif
     return result * _AdditionalLightStrength;

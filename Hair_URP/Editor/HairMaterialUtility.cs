@@ -8,6 +8,9 @@ namespace HoShader.HairURP.Editor
     {
         public enum SurfaceMode { Opaque, Cutout, Transparent }
 
+        public const string ScreenShadowPreviewKeyword = "_HO_SHADOWS_SCREEN_PREVIEW";
+        private const string ShaderName = "Ho/Hair/URP/Hair";
+        private const string TransparentScreenShadowKeyword = "_HAIR_TRANSPARENT_SCREEN_SHADOW_SURFACE";
         private const string SurfaceModeProperty = "_SurfaceMode";
         private const string LegacyAlphaClipProperty = "_AlphaClip";
         private const string AlphaClipKeyword = "_ALPHATEST_ON";
@@ -58,6 +61,15 @@ namespace HoShader.HairURP.Editor
         }
 
         public static void SyncSurfaceMode(Material material) => SyncSurfaceMode(material, surfaceModeEdited: false);
+
+        public static void SetScreenShadowPreview(Material material, bool enabled)
+        {
+            if (material == null || material.shader == null || material.shader.name != ShaderName)
+                return;
+
+            SetKeywordIfChanged(material, ScreenShadowPreviewKeyword, enabled);
+            SyncTransparentScreenShadowSurface(material);
+        }
 
         private static void SyncSurfaceMode(Material material, bool surfaceModeEdited)
         {
@@ -111,6 +123,20 @@ namespace HoShader.HairURP.Editor
                 material.renderQueue = nextQueue;
 
             SetFloatIfChanged(material, "_HoOITMaterialQueue", material.renderQueue);
+            if (material.shader.name == ShaderName)
+                SyncTransparentScreenShadowSurface(material);
+        }
+
+        private static void SyncTransparentScreenShadowSurface(Material material)
+        {
+            int queue = material.renderQueue;
+            var range = RenderQueueRange.transparent;
+            bool eligible = material.IsKeywordEnabled(ScreenShadowPreviewKeyword)
+                && DecodeSurfaceMode(material.GetFloat(SurfaceModeProperty)) == SurfaceMode.Transparent
+                && queue >= range.lowerBound && queue <= range.upperBound
+                && material.GetFloat(UseHoOitProperty) <= .5f
+                && material.GetFloat("_StencilComp") == (float)CompareFunction.Always;
+            SetKeywordIfChanged(material, TransparentScreenShadowKeyword, eligible);
         }
 
         private static SurfaceMode DecodeSurfaceMode(float value) => value > 1.5f ? SurfaceMode.Transparent

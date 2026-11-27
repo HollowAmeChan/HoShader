@@ -30,8 +30,16 @@ half3 ShadeHair(HairSurfaceVaryings input, half3 baseSample, half faceSign)
 #if defined(HO_HAIR_SCREEN_SHADOW_PREVIEW)
     Light mainLight = HoShadowsMainLightWithoutShadow(input.positionWS);
     UNITY_BRANCH if (_UseShadow > 0.5 && _ReceiveShadowStrength > 0.0h)
+    {
+        #if defined(HO_HAIR_LAYERED_SCREEN_SHADOW)
+        HoShadowsMainSample source = HoShadowsLoadLayerMain(input.positionCS);
+        mainLight.shadowAttenuation = HoShadowsMixCharacterMain(source,
+            HoShadowsMixBakedMain(source, input.positionWS, unity_ProbesOcclusion));
+        #else
         mainLight.shadowAttenuation = HoShadowsResolveOpaqueMain(input.positionCS, input.positionWS,
             unity_ProbesOcclusion, true, _HoRPShadowMode >= 1.5h);
+        #endif
+    }
 #else
     float4 shadowCoord = 0.0;
     #if defined(_MAIN_LIGHT_SHADOWS_SCREEN) && !defined(_SURFACE_TYPE_TRANSPARENT)

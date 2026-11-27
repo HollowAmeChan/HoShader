@@ -11,7 +11,7 @@ COMMON={name: set(PACKAGES) for name in NAMES[:3]}
 SCREEN_PACKAGES=set(PACKAGES)|{"Hair_URP","Effect_URP"}
 COMMON["HoRendererIdentity.hlsl"]=SCREEN_PACKAGES
 COMMON["HoShadowsScreenReceiver.hlsl"]=SCREEN_PACKAGES
-COMMON["HoShadowsLayeredReceiver.hlsl"]={"Skin_URP","Cloth_URP"}
+COMMON["HoShadowsLayeredReceiver.hlsl"]={"Skin_URP","Cloth_URP","Hair_URP"}
 
 class ReceiverLibraryLayout(unittest.TestCase):
     def test_complete_receiver_library_preserves_asset_identity_and_retires_old_location(self):
