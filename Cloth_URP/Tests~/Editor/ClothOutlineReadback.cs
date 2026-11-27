@@ -27,7 +27,7 @@ public static class ClothOutlineReadback
         {
             ClothShaderGUI.SyncMaterial(material);
             ShaderUtil.CompilePass(material,material.FindPass("HO_OUTLINE_NORMAL_DEPTH"),true);
-            using var capture=new ClothSurfaceReadbackFeature.CapturePass(depth,targets,"HoGeometryBufferOutlineNormalDepth");
+            using var capture=new ClothSurfaceReadbackFeature.CapturePass(depth,targets,"HoGeometryBufferOutlineNormalDepth",primeDepth:true);
             // Renderer-list culling can remove an empty capture pass. Establish the
             // sentinel independently so disabled/transparent checks never read old data.
             using(var clear=new CommandBuffer())

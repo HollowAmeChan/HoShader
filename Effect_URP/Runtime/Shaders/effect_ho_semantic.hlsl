@@ -62,6 +62,8 @@ EffectSurfaceSemanticOutput EffectSurfaceSemanticFrag(EffectVaryings input, FRON
     EffectClip(layers.a);
 
     uint partId = unity_RendererUserValue & 0xFFFFu;
+    // Unregistered geometry must leave semantic depth untouched, matching ObjectBuffer.
+    clip((float)partId - 0.5);
     uint partTags = HoObjectBufferLoadPart(partId).tags;
     float weight = saturate(_HoSemanticWeight);
     if (_HoSemanticMaskOn > 0.5)

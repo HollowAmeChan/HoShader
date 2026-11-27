@@ -252,6 +252,8 @@ SkinHoSemanticOutput SkinHoSemanticFragment(SkinHoIdentityVaryings input)
 {
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
     SkinClipCoverage(input.uv);
+    // Unregistered geometry must leave semantic depth untouched, matching ObjectBuffer.
+    clip((float)input.owner - 0.5);
     uint tags = SkinHoPartTags(input.owner);
     float weight = tags != 0u ? SkinHoSemanticWeight(input.uv) : 0.0;
     SkinHoSemanticOutput output;

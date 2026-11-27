@@ -472,8 +472,9 @@ Shader "Ho/Cloth/URP/Cloth"
                 Fail [_StencilFail]
                 ZFail [_StencilZFail]
             }
-            ZWrite Off
-            ZTest Equal
+            // SurfaceBuffer owns a cleared depth attachment; select and write its nearest surface.
+            ZWrite On
+            ZTest LEqual
 
             HLSLPROGRAM
             #pragma target 4.5

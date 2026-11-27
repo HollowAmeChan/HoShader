@@ -37,6 +37,15 @@ public static class ClothSurfaceReadback
         var obj = new GameObject("Cloth surface fixture");
         var renderer = obj.AddComponent<MeshRenderer>(); obj.AddComponent<MeshFilter>().sharedMesh = mesh;
         renderer.sharedMaterial = material; renderer.SetShaderUserValue(0xABCD);
+        var behindMaterial = new Material(shader);
+        behindMaterial.SetFloat("_Cull", 0); behindMaterial.SetColor("_BaseColor", Color.red);
+        ClothMaterialUtility.SyncMaterial(behindMaterial);
+        behindMaterial.renderQueue = 2100; // Draw later even though this surface is farther away.
+        var behind = new GameObject("Cloth farther surface");
+        behind.AddComponent<MeshFilter>().sharedMesh = mesh;
+        var behindRenderer = behind.AddComponent<MeshRenderer>(); behindRenderer.sharedMaterial = behindMaterial;
+        behindRenderer.SetShaderUserValue(0x1234); behind.transform.position = new Vector3(0,0,.25f);
+        behind.SetActive(false);
         var camera = new GameObject("Cloth surface camera").AddComponent<Camera>();
         camera.transform.position = new Vector3(0,0,-3); camera.orthographic = true; camera.orthographicSize = 1.25f;
         camera.clearFlags = CameraClearFlags.SolidColor; camera.backgroundColor = Color.black;
@@ -72,6 +81,12 @@ public static class ClothSurfaceReadback
             Close(baseline[2], new Color(.5f,0,0,1), "fallback roughness/metallic");
             Near(baseline[3].r,.04f,"absolute F0");
             Near(baseline[5].r,0xAB/255f,"owner high byte"); Near(baseline[5].g,0xCD/255f,"owner low byte");
+            Near(baseline[6].a,1f,"independent surface writer validity");
+            behind.SetActive(true);
+            var nearest = Sample();
+            Close(nearest[0],baseline[0],"farther late draw cannot replace front surface");
+            Close(nearest[5],baseline[5],"farther late draw cannot replace front owner");
+            behind.SetActive(false);
             material.SetFloat("_PBRInputMode",1);
             Close(Sample()[2],baseline[2],"empty packed mode falls back to scalars");
             material.SetTexture("_PBRMap",packed);
@@ -102,7 +117,7 @@ public static class ClothSurfaceReadback
         {
             Shader.SetGlobalFloat("_HoGDTensionAvailable",0);
             foreach(var target in targets) Object.DestroyImmediate(target);
-            foreach(Object value in new Object[] { depth,destination,packed,metallic,f0,smoothness,stretchNormal,camera.gameObject,obj,mesh,material,pipeline,feature,data }) Object.DestroyImmediate(value);
+            foreach(Object value in new Object[] { depth,destination,packed,metallic,f0,smoothness,stretchNormal,camera.gameObject,obj,behind,mesh,material,behindMaterial,pipeline,feature,data }) Object.DestroyImmediate(value);
         }
     }
     private static Texture2D Texture(Color color) { var t = new Texture2D(1,1,TextureFormat.RGBAFloat,false,true); t.SetPixel(0,0,color); t.Apply(); return t; }
@@ -123,9 +138,10 @@ public sealed class ClothSurfaceReadbackFeature : ScriptableRendererFeature
         private readonly RTHandle _depth;
         private readonly RTHandle[] _targets;
         private readonly string _mode;
-        public CapturePass(RenderTexture depth,RenderTexture[] targets,string mode="HoSurfaceBuffer")
+        private readonly bool _primeDepth;
+        public CapturePass(RenderTexture depth,RenderTexture[] targets,string mode="HoSurfaceBuffer",bool primeDepth=false)
         {
-            _mode=mode;
+            _mode=mode; _primeDepth=primeDepth;
             _depth=RTHandles.Alloc(depth); _targets=targets.Select(t=>RTHandles.Alloc(t)).ToArray();
             renderPassEvent=RenderPassEvent.BeforeRenderingOpaques;
         }
@@ -133,22 +149,31 @@ public sealed class ClothSurfaceReadbackFeature : ScriptableRendererFeature
         {
             var rendering=frame.Get<UniversalRenderingData>(); var camera=frame.Get<UniversalCameraData>(); var lights=frame.Get<UniversalLightData>();
             var surface=RenderingUtils.CreateDrawingSettings(new ShaderTagId(_mode),rendering,camera,lights,SortingCriteria.CommonOpaque);
-            var depth=RenderingUtils.CreateDrawingSettings(new ShaderTagId("DepthOnly"),rendering,camera,lights,SortingCriteria.CommonOpaque);
             var filter=new FilteringSettings(RenderQueueRange.opaque);
             using var builder=graph.AddRasterRenderPass<PassData>("Cloth seven MRT readback",out var pass);
             pass.surface=graph.CreateRendererList(new RendererListParams(rendering.cullResults,surface,filter));
-            pass.depth=graph.CreateRendererList(new RendererListParams(rendering.cullResults,depth,filter));
-            builder.UseRendererList(pass.surface); builder.UseRendererList(pass.depth);
+            builder.UseRendererList(pass.surface);
+            pass.primeDepth=_primeDepth;
+            if (_primeDepth)
+            {
+                var depth=RenderingUtils.CreateDrawingSettings(new ShaderTagId("DepthOnly"),rendering,camera,lights,SortingCriteria.CommonOpaque);
+                pass.depth=graph.CreateRendererList(new RendererListParams(rendering.cullResults,depth,filter));
+                builder.UseRendererList(pass.depth);
+            }
             for(int i=0;i<_targets.Length;i++) builder.SetRenderAttachment(graph.ImportTexture(_targets[i]),i,AccessFlags.WriteAll);
             builder.SetRenderAttachmentDepth(graph.ImportTexture(_depth),AccessFlags.WriteAll);
             builder.AllowPassCulling(false);
             builder.SetRenderFunc(static(PassData data,RasterGraphContext context)=>
             {
                 context.cmd.ClearRenderTarget(RTClearFlags.All,Color.clear,1f,0);
-                context.cmd.DrawRendererList(data.depth); context.cmd.DrawRendererList(data.surface);
+                // Production SurfaceBuffer owns a freshly cleared depth attachment.
+                // Do not prime it with DepthOnly: that would hide a broken Equal/Off writer.
+                // The outline fixture explicitly primes the body to measure only the visible shell.
+                if (data.primeDepth) context.cmd.DrawRendererList(data.depth);
+                context.cmd.DrawRendererList(data.surface);
             });
         }
         public void Dispose() { RTHandles.Release(_depth); foreach(var target in _targets) RTHandles.Release(target); }
-        private sealed class PassData { public RendererListHandle surface,depth; }
+        private sealed class PassData { public RendererListHandle surface,depth; public bool primeDepth; }
     }
 }

@@ -39,3 +39,16 @@ python Tools~/ShaderLibrary/check_ho_pass_encoding.py --pipeline-root D:/Unity_F
 ~~~
 
 The checker reads package identity, code bytes and the registered file GUID; it never writes to either checkout. See docs/material-platform/17-ho-pass-encoding.md for ABI scope and the standalone GPU regression.
+
+## Material buffer writers
+
+Copy `tests/GPU/HoMaterialBufferReadback.cs` into an isolated URP host's `Assets/Editor`.
+The host needs the Cloth, Hair, Skin Stylized (including Eye), Environment and Effect URP packages.
+Run `HoMaterialBufferReadback.Run` through Unity's batch `-executeMethod` entry point.
+
+This checks the actual geometry, object, surface, semantic and correlated writers with freshly
+cleared independent depth attachments. It verifies MRT placement, normal encoding, nearest-surface
+selection, both object-ID layouts, cutout coverage and transparent surface exclusion. Zero-owner
+geometry cannot claim object/semantic depth; numeric SurfaceBuffer still records it with a valid
+writer marker. The normal Forward and camera depth passes are disabled in the fixture, so they
+cannot prime the tested depth or make unrelated lighting variants part of the buffer regression.

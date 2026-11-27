@@ -140,6 +140,8 @@ HairSemanticOutput HairSemanticFragment(HairSemanticVaryings input)
     ClipHairAlpha(SampleHairBase(input.uv).a);
 #endif
 
+    // Unregistered geometry must leave semantic depth untouched, matching ObjectBuffer.
+    clip((float)input.owner - 0.5);
     uint partTags = GetHairSemanticPartTags(input.owner);
     float weight = GetHairSemanticWeight(input.uv);
     HairSemanticOutput output;
