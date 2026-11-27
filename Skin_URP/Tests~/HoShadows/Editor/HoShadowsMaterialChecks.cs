@@ -170,7 +170,8 @@ public static class HoShadowsMaterialChecks
                 mat.SetColor("_ShadowColor", new Color(.09f, .14f, .22f, 1));
                 Sync(mat, skin);
 
-                foreach (var shadows in new[] { LightShadows.Hard, LightShadows.Soft })
+                bool rtOnly = Environment.GetEnvironmentVariable("HO_SHADOWS_PILOT_RT_ONLY") == "1";
+                foreach (var shadows in rtOnly ? Array.Empty<LightShadows>() : new[] { LightShadows.Hard, LightShadows.Soft })
                 {
                     sun.shadows = shadows;
                     string kind = label + "/" + shadows;
@@ -189,6 +190,17 @@ public static class HoShadowsMaterialChecks
                 Eq(report, label + "/different-group", only75, Render(camera, publisher, mat, true, main: native75, character: wrongGroup));
                 var unshadowed = Render(camera, publisher, mat, true, main: white);
                 Eq(report, label + "/different-depth", unshadowed, Render(camera, publisher, mat, true, main: native75, character: role, depth: wrongDepth));
+                var ray = MakeRayCandidate(new Color(.5f, 1, 254, 241));
+                var rayWrongPart = MakeRayCandidate(new Color(.5f, 1, 254, 240));
+                var rayInvalid = MakeRayCandidate(new Color(.5f, 0, 254, 241));
+                Set(mat, "_HoRPShadowMode", 2);
+                Eq(report, label + "/full-rt-replacement", only50, Render(camera, publisher, mat, true, main: native75, ray: ray));
+                Eq(report, label + "/full-rt-fallback-owner", only75, Render(camera, publisher, mat, true, main: native75, ray: rayWrongPart));
+                Eq(report, label + "/full-rt-fallback-validity", only75, Render(camera, publisher, mat, true, main: native75, ray: rayInvalid));
+                Eq(report, label + "/full-rt-fallback-depth", unshadowed, Render(camera, publisher, mat, true, main: native75, depth: wrongDepth, ray: ray));
+                Set(mat, "_HoRPShadowMode", 1);
+                Eq(report, label + "/main-skips-rt", only75, Render(camera, publisher, mat, true, main: native75, ray: ray));
+                if (rtOnly) continue;
                 sun.shadows = LightShadows.None;
                 Eq(report, label + "/globals-reset", unshadowed, Render(camera, publisher, mat, true, useNative: true));
                 sun.shadows = LightShadows.Soft;
@@ -269,8 +281,20 @@ public static class HoShadowsMaterialChecks
         return handle;
     }
 
+    static RTHandle MakeRayCandidate(Color color)
+    {
+        var texture = Own(new Texture2DArray(Width, Height, 1, TextureFormat.RGBAFloat, false, true));
+        var pixels = new Color[Width * Height];
+        Array.Fill(pixels, color);
+        texture.SetPixels(pixels, 0);
+        texture.Apply(false);
+        var handle = RTHandles.Alloc(texture);
+        Handles.Add(handle);
+        return handle;
+    }
+
     static Color[] Render(Camera camera, HoShadowsSyntheticFixture publisher, Material mat, bool managed,
-        bool useNative = false, RTHandle main = null, RTHandle character = null, RTHandle depth = null)
+        bool useNative = false, RTHandle main = null, RTHandle character = null, RTHandle depth = null, RTHandle ray = null)
     {
         var keyword = new LocalKeyword(mat.shader, Keyword);
         Require(keyword.isValid, "Pilot fragment keyword did not import.");
@@ -279,6 +303,7 @@ public static class HoShadowsMaterialChecks
         publisher.MainOverride = main;
         publisher.Character = character;
         publisher.DepthOverride = depth;
+        publisher.RayTraced = ray;
         var target = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGBFloat, RenderTextureReadWrite.Linear);
         var cpu = new Texture2D(Width, Height, TextureFormat.RGBAFloat, false, true);
         var previousActive = RenderTexture.active;

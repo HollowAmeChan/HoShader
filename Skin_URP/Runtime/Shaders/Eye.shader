@@ -133,6 +133,8 @@ Shader "Ho/Skin/URP/Eye"
             #pragma vertex EyeForwardVertex
             #pragma fragment EyeForwardFragment
             #include_with_pragmas "EyeForwardVariants.hlsl"
+            #pragma shader_feature_local_fragment _ _HO_SHADOWS_SCREEN_PREVIEW
+            #define HO_EYE_FORWARD_SCREEN_RECEIVER
             #include "EyeForward.hlsl"
             ENDHLSL
         }
@@ -314,6 +316,34 @@ Shader "Ho/Skin/URP/Eye"
 
         Pass
         {
+            Name "HO_CHARACTER_CAPTURE_INPUT"
+            Tags { "LightMode" = "HoCharacterCaptureInput" }
+            Stencil
+            {
+                Ref [_StencilRef]
+                ReadMask [_StencilReadMask]
+                WriteMask [_StencilWriteMask]
+                Comp [_StencilComp]
+                Pass [_StencilPass]
+                Fail [_StencilFail]
+                ZFail [_StencilZFail]
+            }
+            Blend Off
+            ZWrite On
+
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma vertex EyeForwardVertex
+            #pragma fragment HoCharacterCaptureInputFragment
+            #pragma multi_compile_instancing
+            #pragma instancing_options renderinglayer
+            #define HOSHADER_EYE_HO_CAPTURE 1
+            #include "HoCharacterCaptureInput.hlsl"
+            ENDHLSL
+        }
+
+        Pass
+        {
             Name "HO_CHARACTER_CAPTURE"
             Tags { "LightMode" = "HoCharacterCapture" }
             Stencil
@@ -334,8 +364,28 @@ Shader "Ho/Skin/URP/Eye"
             #pragma vertex EyeForwardVertex
             #pragma fragment EyeHoCaptureFragment
             #include_with_pragmas "EyeForwardVariants.hlsl"
+            #pragma shader_feature_local_fragment _ _HO_SHADOWS_SCREEN_PREVIEW
             #define HOSHADER_EYE_HO_CAPTURE 1
             #include "EyeHoBuffers.hlsl"
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "HO_EYE_SHADOW_RECEIVER"
+            Tags { "LightMode" = "HoEyeShadowReceiver" }
+            Cull [_Cull]
+            ZWrite On
+            ZTest LEqual
+            Blend Off
+
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma vertex EyeDepthVertex
+            #pragma fragment EyeScreenShadowReceiverFragment
+            #pragma shader_feature_local_fragment _ _HO_SHADOWS_SCREEN_PREVIEW
+            #pragma multi_compile_instancing
+            #include "EyeScreenShadowReceiver.hlsl"
             ENDHLSL
         }
     }

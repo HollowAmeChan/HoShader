@@ -177,6 +177,11 @@
       "policy": "byte-identical",
       "mirrors": [
         {
+          "package": "Cloth_URP",
+          "path": "ShaderLibrary/Shadow/Receiver/HoShadowsScreenReceiver.hlsl",
+          "guid": "d749808629de4bd0a5100212173f2d3d"
+        },
+        {
           "package": "Skin_URP",
           "path": "ShaderLibrary/Shadow/Receiver/HoShadowsScreenReceiver.hlsl",
           "guid": "e9cf1fea96f145babdc3c4defa21b02a"
@@ -185,6 +190,23 @@
           "package": "Environment_URP",
           "path": "ShaderLibrary/Shadow/Receiver/HoShadowsScreenReceiver.hlsl",
           "guid": "36eae824882843bca1f833706552a7e4"
+        }
+      ]
+    },
+    {
+      "id": "shadow.receiver.layered",
+      "source": "ShaderLibrary~/Shadow/Receiver/HoShadowsLayeredReceiver.hlsl",
+      "policy": "byte-identical",
+      "mirrors": [
+        {
+          "package": "Skin_URP",
+          "path": "ShaderLibrary/Shadow/Receiver/HoShadowsLayeredReceiver.hlsl",
+          "guid": "fc3e38c8b4584c50a2dae6c321415c60"
+        },
+        {
+          "package": "Cloth_URP",
+          "path": "ShaderLibrary/Shadow/Receiver/HoShadowsLayeredReceiver.hlsl",
+          "guid": "abca215993c846c5bc3b4ff557daf25b"
         }
       ]
     },

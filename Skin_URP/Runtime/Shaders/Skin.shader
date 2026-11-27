@@ -491,6 +491,35 @@ Shader "Ho/Skin/URP/Stylized"
 
         Pass
         {
+            Name "HO_CHARACTER_CAPTURE_INPUT"
+            Tags { "LightMode" = "HoCharacterCaptureInput" }
+            Stencil
+            {
+                Ref [_StencilRef]
+                ReadMask [_StencilReadMask]
+                WriteMask [_StencilWriteMask]
+                Comp [_StencilComp]
+                Pass [_StencilPass]
+                Fail [_StencilFail]
+                ZFail [_StencilZFail]
+            }
+            Blend Off
+            ZWrite On
+
+            HLSLPROGRAM
+            #pragma shader_feature_local_fragment _ALPHATEST_ON
+            #pragma target 4.5
+            #pragma vertex SkinForwardVertex
+            #pragma fragment HoCharacterCaptureInputFragment
+            #pragma multi_compile_instancing
+            #pragma instancing_options renderinglayer
+            #define HOSHADER_SKIN_HO_CAPTURE 1
+            #include "HoCharacterCaptureInput.hlsl"
+            ENDHLSL
+        }
+
+        Pass
+        {
             Name "HO_CHARACTER_CAPTURE"
             Tags { "LightMode" = "HoCharacterCapture" }
             Stencil
@@ -511,6 +540,7 @@ Shader "Ho/Skin/URP/Stylized"
             #pragma vertex SkinForwardVertex
             #pragma fragment SkinHoCaptureFragment
             #include_with_pragmas "SkinForwardVariants.hlsl"
+            #pragma shader_feature_local_fragment _ _HO_SHADOWS_SCREEN_PREVIEW
             #define HOSHADER_SKIN_HO_CAPTURE 1
             #include "SkinHoBuffers.hlsl"
             ENDHLSL

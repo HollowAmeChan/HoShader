@@ -4,6 +4,7 @@
 
 #include "EyeInput.hlsl"
 #if defined(HOSHADER_EYE_HO_CAPTURE)
+float _HoCharacterCaptureMode;
 #include "EyeForward.hlsl"
 #elif defined(HOSHADER_EYE_HO_OBJECT)
 #include "EyeDepth.hlsl"
@@ -128,7 +129,6 @@ struct EyeHoGroupRow
 StructuredBuffer<EyeHoPartRow> _HoObjectBufferEntries;
 StructuredBuffer<EyeHoGroupRow> _HoObjectBufferGroups;
 float _HoObjectBufferPartCount;
-float _HoCharacterCaptureMode;
 
 uint EyeHoPartTags(uint owner)
 {

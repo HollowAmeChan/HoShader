@@ -5,6 +5,7 @@
 #include "SkinInput.hlsl"
 
 #if defined(HOSHADER_SKIN_HO_CAPTURE)
+float _HoCharacterCaptureMode;
 #include "SkinForward.hlsl"
 #elif defined(HOSHADER_SKIN_HO_GEOMETRY) || defined(HOSHADER_SKIN_HO_SURFACE)
 #include "SkinSurface.hlsl"
@@ -264,7 +265,6 @@ SkinHoSemanticOutput SkinHoSemanticFragment(SkinHoIdentityVaryings input)
 #endif
 
 #if defined(HOSHADER_SKIN_HO_CAPTURE)
-float _HoCharacterCaptureMode;
 
 struct SkinHoCaptureOutput
 {

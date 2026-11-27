@@ -22,7 +22,8 @@ public static class ClothPackageChecks
         Shader shader = AssetDatabase.LoadAssetAtPath<Shader>(path);
         Require(shader != null && shader.isSupported, "shader supported on " + SystemInfo.graphicsDeviceType);
         var material = new Material(shader);
-        Require(material.passCount == 14, "14 dedicated passes");
+        Require(material.passCount == 15 && material.FindPass("HO_OIT_SHADOW_RECEIVER") == 14,
+            "Append the OIT shadow receiver while preserving existing pass indices");
         ClothShaderGUI.SyncMaterial(material);
         Require(material.GetVector("_PBRMapFlags") == Vector4.zero, "built-in defaults are not authored maps");
         Require(material.GetFloat("_Metallic") == 0 && material.GetFloat("_MetallicMapScale") == 1, "new metallic defaults");

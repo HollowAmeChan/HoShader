@@ -212,10 +212,19 @@ half3 EvaluateEnvironmentShadowLight(BRDFData brdf, EnvironmentSurface surface, 
 
 half3 EvaluateEnvironmentAdditional(uint lightIndex, BRDFData brdf, EnvironmentSurface surface,
     InputData inputData, half4 shadowMask, AmbientOcclusionFactor ao, uint meshRenderingLayers,
-    EnvironmentShadowInputs shadow, bool diffuseOnly, inout half3 diffuse)
+    EnvironmentShadowInputs shadow, bool diffuseOnly, bool screenReceive, inout half3 diffuse)
 {
+#if defined(HO_ENVIRONMENT_SCREEN_SHADOW_PREVIEW)
+    Light light = HoShadowsGetAdditionalLight(lightIndex, (uint2)inputData.positionCS.xy, inputData.positionWS,
+        shadowMask, screenReceive);
+    #if defined(_SCREEN_SPACE_OCCLUSION)
+        if (IsLightingFeatureEnabled(DEBUGLIGHTINGFEATUREFLAGS_AMBIENT_OCCLUSION))
+            light.color *= ao.directAmbientOcclusion;
+    #endif
+#else
     Light light = GetAdditionalLight(lightIndex,inputData,shadowMask,ao);
     EnvironmentAdjustAdditionalLight(lightIndex,inputData,shadowMask,light);
+#endif
     light.shadowAttenuation = _UseShadow > 0.5 && _ReceiveShadows > 0.5
         ? lerp(1.0h,light.shadowAttenuation,saturate(_AdditionalLightShadowStrength)) : 1.0h;
     return EvaluateEnvironmentShadowLight(brdf,surface,light,inputData,meshRenderingLayers,shadow,diffuseOnly,diffuse);
@@ -281,9 +290,8 @@ half4 ShadeEnvironment(InputData inputData, EnvironmentSurface surface, float3 m
             mainLight.color *= ao.directAmbientOcclusion;
     #endif
     bool receiveCharacter = _UseShadow > 0.5 && _ReceiveShadows > 0.5;
-    HoShadowsMainSample shadowSource = HoShadowsLoadMain(inputData.positionCS, receiveCharacter);
-    mainLight.shadowAttenuation = HoShadowsMixCharacterMain(shadowSource,
-        HoShadowsMixBakedMain(shadowSource, inputData.positionWS, shadowMask));
+    mainLight.shadowAttenuation = HoShadowsResolveOpaqueMain(inputData.positionCS, inputData.positionWS,
+        shadowMask, receiveCharacter, receiveCharacter && _HoRPShadowMode >= 1.5);
 #else
     Light mainLight = GetMainLight(inputData, shadowMask, ao);
     if (_UseShadow > 0.5 && _ReceiveShadows > 0.5)
@@ -319,19 +327,24 @@ half4 ShadeEnvironment(InputData inputData, EnvironmentSurface surface, float3 m
         const bool additionalDiffuseOnly = false;
         #endif
         half3 additional = 0.0h;
+        bool screenReceive = false;
+        #if defined(HO_ENVIRONMENT_SCREEN_SHADOW_PREVIEW)
+        screenReceive = HoShadowsAcceptAdditionalSurface(inputData.positionCS,
+            _UseShadow > 0.5 && _ReceiveShadows > 0.5 && _HoRPShadowMode >= 1.5);
+        #endif
         #if USE_CLUSTER_LIGHT_LOOP
         [loop] for (uint lightIndex = 0; lightIndex < min(URP_FP_DIRECTIONAL_LIGHTS_COUNT, MAX_VISIBLE_LIGHTS); ++lightIndex)
         {
             CLUSTER_LIGHT_LOOP_SUBTRACTIVE_LIGHT_CHECK
             additional += EvaluateEnvironmentAdditional(lightIndex,brdf,surface,inputData,shadowMask,ao,meshRenderingLayers,
-                shadow,additionalDiffuseOnly,diffuseLighting.additionalLightsColor);
+                shadow,additionalDiffuseOnly,screenReceive,diffuseLighting.additionalLightsColor);
         }
         #endif
 
         uint additionalCount = GetAdditionalLightsCount();
         LIGHT_LOOP_BEGIN(additionalCount)
             additional += EvaluateEnvironmentAdditional(lightIndex,brdf,surface,inputData,shadowMask,ao,meshRenderingLayers,
-                shadow,additionalDiffuseOnly,diffuseLighting.additionalLightsColor);
+                shadow,additionalDiffuseOnly,screenReceive,diffuseLighting.additionalLightsColor);
         LIGHT_LOOP_END
         lighting.additionalLightsColor = additional * _AdditionalLightIntensity;
         diffuseLighting.additionalLightsColor *= _AdditionalLightIntensity;

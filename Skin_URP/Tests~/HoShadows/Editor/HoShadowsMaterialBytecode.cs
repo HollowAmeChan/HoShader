@@ -25,7 +25,7 @@ public static class HoShadowsMaterialBytecode
     {
         public string shader, pass, artifact;
         public string[] keywords, resourceBindings, messages;
-        public bool success, managed, legacyMainAtlas, legacyHoAtlas;
+        public bool success, managed, legacyMainAtlas, legacyHoAtlas, legacyAdditionalAtlas;
         public int bytes;
         public double milliseconds;
     }
@@ -41,9 +41,20 @@ public static class HoShadowsMaterialBytecode
                 HoShadowsMaterialChecks.Require(shader, item.Item1);
                 var subshader = ShaderUtil.GetShaderData(shader).GetSubshader(0);
                 var pass = Enumerable.Range(0, subshader.PassCount).Select(subshader.GetPass).First(p => p.Name == item.Item2);
-                foreach (var group in new[] { Array.Empty<string>(), new[] { "_SHADOWS_SOFT_HIGH" },
-                    new[] { "_ALPHATEST_ON", "_LIGHT_COOKIES", "_SCREEN_SPACE_OCCLUSION", "LIGHTMAP_SHADOW_MIXING", "SHADOWS_SHADOWMASK" } })
+                bool punctual = Environment.GetEnvironmentVariable("HO_SHADOWS_PILOT_ADDITIONAL_BYTECODE") == "1";
+                bool includeSoftPunctual = Environment.GetEnvironmentVariable("HO_SHADOWS_PILOT_SOFT_PUNCTUAL") == "1";
+                var groups = punctual ? new[]
                 {
+                    new[] { "_ADDITIONAL_LIGHTS", "_ADDITIONAL_LIGHT_SHADOWS" },
+                    new[] { "_CLUSTER_LIGHT_LOOP", "_ADDITIONAL_LIGHT_SHADOWS", "_SHADOWS_SOFT_HIGH" }
+                } : new[]
+                {
+                    Array.Empty<string>(), new[] { "_SHADOWS_SOFT_HIGH" },
+                    new[] { "_ALPHATEST_ON", "_LIGHT_COOKIES", "_SCREEN_SPACE_OCCLUSION", "LIGHTMAP_SHADOW_MIXING", "SHADOWS_SHADOWMASK" }
+                };
+                foreach (var group in groups)
+                {
+                    if (punctual && !includeSoftPunctual && group.Contains("_SHADOWS_SOFT_HIGH")) continue;
                     foreach (bool managed in new[] { false, true })
                     {
                         var keywords = new[] { "_MAIN_LIGHT_SHADOWS" }.Concat(group);
@@ -67,12 +78,16 @@ public static class HoShadowsMaterialBytecode
                         results.variants.Add(row);
                         if (row.success) File.WriteAllBytes(Path.Combine(output, row.artifact), data.ShaderData);
                         row.legacyMainAtlas = Has(row, "_MainLightShadowmapTexture");
+                        row.legacyAdditionalAtlas = Has(row, "_AdditionalLightsShadowmapTexture");
                         row.legacyHoAtlas = row.resourceBindings.Any(binding => binding.StartsWith("Texture:", StringComparison.Ordinal)
                             && (binding.Contains(":_HoShadowCast") || binding.Contains(":_HoCSAtlas")
                                 || binding.Contains(":_HoRTShadow")));
                         HoShadowsMaterialChecks.Require(row.success, row.artifact + " compile failed.");
                         HoShadowsMaterialChecks.Require(managed != row.legacyMainAtlas, row.artifact + " native main atlas ABI.");
                         HoShadowsMaterialChecks.Require(managed != row.legacyHoAtlas, row.artifact + " legacy Ho atlas ABI.");
+                        if (punctual)
+                            HoShadowsMaterialChecks.Require(managed != row.legacyAdditionalAtlas
+                                && Has(row, "_HoShadowsAdditionalVisibility") == managed, row.artifact + " punctual texture bindings.");
                         if (managed)
                         {
                             HoShadowsMaterialChecks.Require(Has(row, "_HoShadowsMainVisibility")
@@ -92,6 +107,14 @@ public static class HoShadowsMaterialBytecode
         }
         finally { File.WriteAllText(Path.Combine(output, "materials-d3d-fragment.json"), JsonUtility.ToJson(results, true)); }
         return results.passed;
+    }
+
+    public static void RunBatch()
+    {
+        string output = Environment.GetEnvironmentVariable("HO_SHADOWS_PILOT_OUTPUT");
+        if (!Directory.Exists(output) || File.Exists(Path.Combine(output, "materials-d3d-fragment.json")))
+            throw new InvalidOperationException("Use a fresh isolated output directory.");
+        if (!Run(output)) throw new InvalidOperationException("Ho Shadows bytecode check failed.");
     }
 
     static bool Has(Variant variant, string resource) =>

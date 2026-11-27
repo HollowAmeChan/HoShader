@@ -96,6 +96,9 @@ half3 EyeShade(EyeVaryings input, half facing)
     InitializeBRDFDataDirect(albedo, albedo * 0.96h, half3(0.04h, 0.04h, 0.04h),
         0.04h, 0.96h, EyeSmoothness(input.rawUV), alpha, brdf);
 
+#if defined(HO_SKIN_SCREEN_SHADOW_PREVIEW)
+    Light mainLight = HoShadowsMainLightWithoutShadow(input.positionWS);
+#else
     float4 shadowCoord = 0.0;
 #if defined(_MAIN_LIGHT_SHADOWS_SCREEN) && !defined(_SURFACE_TYPE_TRANSPARENT)
     shadowCoord = ComputeScreenPos(TransformWorldToHClip(input.positionWS));
@@ -103,6 +106,7 @@ half3 EyeShade(EyeVaryings input, half facing)
     shadowCoord = TransformWorldToShadowCoord(input.positionWS);
 #endif
     Light mainLight = GetMainLight(shadowCoord, input.positionWS, unity_ProbesOcclusion);
+#endif
     float2 screenUV = GetNormalizedScreenSpaceUV(input.positionCS);
     // Share the screen sample while keeping the authored/real-time combination
     // distinct for shadow coordinates and the native indirect response.
@@ -140,7 +144,11 @@ half3 EyeShade(EyeVaryings input, half facing)
     if (IsMatchingLightLayer(mainLight.layerMask, GetMeshRenderingLayer()))
 #endif
     {
+#if defined(HO_SKIN_SCREEN_SHADOW_PREVIEW)
+        half visibility = SkinHoScreenMainCast(input.positionCS, input.positionWS);
+#else
         half visibility = SkinHoResolveMainShadow(input.positionWS, mainLight.shadowAttenuation);
+#endif
         half specularVisibility = lerp(1.0h, visibility, _UseShadow > 0.5 ? _ReceiveShadows : 0.0h);
         half3 mainDiffuse = brdf.diffuse * mainLight.color;
         UNITY_BRANCH if (_ShadowMode > 0.5)
@@ -172,18 +180,19 @@ half3 EyeShade(EyeVaryings input, half facing)
         inputData.positionWS = input.positionWS;
         inputData.normalizedScreenSpaceUV = screenUV;
         half4 shadowMask = unity_ProbesOcclusion;
+        int screenLayer = SkinHoAdditionalScreenLayer(input.positionCS);
         #if USE_CLUSTER_LIGHT_LOOP
         UNITY_LOOP for (uint lightIndex = 0; lightIndex < min(URP_FP_DIRECTIONAL_LIGHTS_COUNT, MAX_VISIBLE_LIGHTS); ++lightIndex)
         {
             CLUSTER_LIGHT_LOOP_SUBTRACTIVE_LIGHT_CHECK
-            Light light = GetAdditionalLight(lightIndex, input.positionWS, shadowMask);
+            Light light = SkinHoGetAdditionalLight(lightIndex, input.positionCS, input.positionWS, shadowMask, screenLayer);
             direct += EyeAdditionalLight(light, brdf, normalWS, viewWS, input.positionWS, lightIndex, threeBand);
         }
         #endif
 
         uint lightCount = GetAdditionalLightsCount();
         LIGHT_LOOP_BEGIN(lightCount)
-            Light light = GetAdditionalLight(lightIndex, input.positionWS, shadowMask);
+            Light light = SkinHoGetAdditionalLight(lightIndex, input.positionCS, input.positionWS, shadowMask, screenLayer);
             uint sourceLightIndex = lightIndex;
             #if !USE_CLUSTER_LIGHT_LOOP
             sourceLightIndex = GetPerObjectLightIndex(lightIndex);

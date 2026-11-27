@@ -2,15 +2,9 @@
 #define HOSHADER_CLOTH_FORWARD_INCLUDED
 #define CLOTH_FORWARD 1
 #include "ClothLighting.hlsl"
+#include "ClothWeightedOITCoverage.hlsl"
 
-float _HoOITActive, _HoOITWeight, _HoOITAlphaClipThreshold;
-float4 _HoOITQueueRange;
-bool ClothUsesOIT()
-{
-    return ClothIsTransparent() && _UseHoOIT > 0.5 && _HoOITActive > 0.5
-        && _HoOITMaterialQueue > 2500.0 && _HoOITMaterialQueue >= _HoOITQueueRange.x
-        && _HoOITMaterialQueue <= _HoOITQueueRange.y;
-}
+float _HoOITWeight;
 
 void ClothForwardFragment(ClothVaryings input,FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC,
     out float4 outColor : SV_Target0
@@ -39,7 +33,7 @@ ClothWeightedOutput ClothWeightedFragment(ClothVaryings input,FRONT_FACE_TYPE fa
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
     clip(ClothUsesOIT() ? 1.0 : -1.0);
     ClothSurface surface = ClothEvaluateSurface(input,IS_FRONT_VFACE(face,1.0,-1.0));
-    clip(surface.alpha-_HoOITAlphaClipThreshold);
+    ClothClipOITCoverage(surface.alpha);
     InputData data = ClothInputData(input,surface);
     float3 color = MixFog(ClothShade(input,surface,data,IS_FRONT_VFACE(face,1.0,-1.0)),data.fogCoord);
     float eyeDepth = -TransformWorldToView(input.positionWS).z;

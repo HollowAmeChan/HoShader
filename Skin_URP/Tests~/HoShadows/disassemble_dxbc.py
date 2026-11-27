@@ -67,7 +67,10 @@ def main():
         registers = resource_registers(variant["resourceBindings"])
         suffix = r"(?:_indexable\([^)]*\)\([^)]*\))?(?:_aoffimmi\([^)]*\))?"
         compare = r"sample_c(?:_lz)?" + suffix
+        punctual = "_ADDITIONAL_LIGHT_SHADOWS" in variant["keywords"]
         managed_textures = ("_HoShadowsMainVisibility", "_HoShadowsSurfaceDepth", "_HoShadowsCharacterVisibility")
+        if punctual:
+            managed_textures += ("_HoShadowsAdditionalVisibility",)
         row = {
             "artifact": artifact.name,
             "shader": variant["shader"],
@@ -77,6 +80,10 @@ def main():
             "mainAtlasComparisonInstructions": len(
                 matching_ops(asm, compare, registers.get("_MainLightShadowmapTexture"))
             ),
+            "additionalAtlasComparisonInstructions": len(
+                matching_ops(asm, compare, registers.get("_AdditionalLightsShadowmapTexture"))
+            ),
+            "samplers": len(re.findall(r"^\s*dcl_sampler[ \t]", asm, re.M)),
             "legacyHoTextureBindings": [
                 name for name in registers if name.startswith(("_HoShadowCast", "_HoCSAtlas", "_HoRTShadow"))
             ],
@@ -92,6 +99,8 @@ def main():
             else row["mainAtlasComparisonInstructions"] > 0 and not any(row["managedTextureLoads"].values())
             and bool(row["legacyHoTextureBindings"])
         )
+        if punctual:
+            row["pass"] &= (row["additionalAtlasComparisonInstructions"] == 0) == variant["managed"]
         rows.append(row)
     output = {"passed": report["passed"] and all(row["pass"] for row in rows), "rows": rows}
     (run / "materials-d3d-disassembly.json").write_text(json.dumps(output, indent=2) + "\n", encoding="utf-8")

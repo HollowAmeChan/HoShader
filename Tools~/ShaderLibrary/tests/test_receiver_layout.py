@@ -8,7 +8,8 @@ PACKAGES=("Cloth_URP","Skin_URP","Environment_URP")
 NAMES=("HoShadowCastShaderContract.hlsl","HoRTShadowSampling.hlsl","HoRendererIdentity.hlsl",
        "HoShadowCastSampling.hlsl","HoCharacterShadowSampling.hlsl")
 COMMON={name: set(PACKAGES) for name in NAMES[:3]}
-COMMON["HoShadowsScreenReceiver.hlsl"]={"Skin_URP","Environment_URP"}
+COMMON["HoShadowsScreenReceiver.hlsl"]=set(PACKAGES)
+COMMON["HoShadowsLayeredReceiver.hlsl"]={"Skin_URP","Cloth_URP"}
 
 class ReceiverLibraryLayout(unittest.TestCase):
     def test_complete_receiver_library_preserves_asset_identity_and_retires_old_location(self):

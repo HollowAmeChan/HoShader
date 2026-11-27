@@ -117,18 +117,19 @@ half3 SkinAdditionalLights(SkinVaryings input, SkinSurface surface, BRDFData brd
     inputData.positionWS = input.positionWS;
     inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(input.positionCS);
     half4 shadowMask = unity_ProbesOcclusion;
+    int screenLayer = SkinHoAdditionalScreenLayer(input.positionCS);
     #if USE_CLUSTER_LIGHT_LOOP
     UNITY_LOOP for (uint lightIndex = 0; lightIndex < min(URP_FP_DIRECTIONAL_LIGHTS_COUNT, MAX_VISIBLE_LIGHTS); ++lightIndex)
     {
         CLUSTER_LIGHT_LOOP_SUBTRACTIVE_LIGHT_CHECK
-        Light light = GetAdditionalLight(lightIndex, input.positionWS, shadowMask);
+        Light light = SkinHoGetAdditionalLight(lightIndex, input.positionCS, input.positionWS, shadowMask, screenLayer);
         color += SkinPunctual(surface, brdf, light, viewWS, diffuseNormalWS, lightIndex, input.positionWS, band);
     }
     #endif
 
     uint lightCount = GetAdditionalLightsCount();
     LIGHT_LOOP_BEGIN(lightCount)
-        Light light = GetAdditionalLight(lightIndex, input.positionWS, shadowMask);
+        Light light = SkinHoGetAdditionalLight(lightIndex, input.positionCS, input.positionWS, shadowMask, screenLayer);
         uint sourceLightIndex = lightIndex;
         #if !USE_CLUSTER_LIGHT_LOOP
         sourceLightIndex = GetPerObjectLightIndex(lightIndex);
@@ -151,17 +152,11 @@ half4 SkinForwardFragment(SkinVaryings input, FRONT_FACE_TYPE face : FRONT_FACE_
     half realtimeAO = SkinRealtimeAO(screenUV, surfaceUV);
     bool nativeShadow = _ShadowMode <= 0.5;
 
-    float4 shadowCoord = 0.0;
-#if defined(_HO_SHADOWS_SCREEN_PREVIEW)
+#if defined(HO_SKIN_SCREEN_SHADOW_PREVIEW)
     Light mainLight = HoShadowsMainLightWithoutShadow(input.positionWS);
-    half visibility = 1.0h;
-    if (_UseShadow > 0.5)
-    {
-        HoShadowsMainSample shadowSource = HoShadowsLoadMain(input.positionCS, true);
-        half mixedMain = HoShadowsMixBakedMain(shadowSource, input.positionWS, unity_ProbesOcclusion);
-        visibility = HoShadowsMixCharacterMain(shadowSource, mixedMain);
-    }
+    half visibility = SkinHoScreenMainCast(input.positionCS, input.positionWS);
 #else
+    float4 shadowCoord = 0.0;
 #if defined(_MAIN_LIGHT_SHADOWS_SCREEN)
     shadowCoord = ComputeScreenPos(TransformWorldToHClip(input.positionWS));
 #elif defined(MAIN_LIGHT_CALCULATE_SHADOWS)

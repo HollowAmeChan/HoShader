@@ -212,6 +212,7 @@ Shader "Ho/Cloth/URP/Cloth"
             #pragma shader_feature_local _HO_GD_TENSION
             #pragma target 4.5 _HO_GD_TENSION
             #pragma shader_feature_local _SURFACE_TYPE_TRANSPARENT
+            #pragma shader_feature_local_fragment _ _HO_SHADOWS_SCREEN_PREVIEW
             #pragma multi_compile _ _HO_HAIR_RIM_AVAILABLE
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
@@ -281,6 +282,8 @@ Shader "Ho/Cloth/URP/Cloth"
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/ProbeVolumeVariants.hlsl"
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
             #define _SURFACE_TYPE_TRANSPARENT 1
+            #define HO_CLOTH_OIT_SHADOW_RECEIVER
+            #pragma shader_feature_local_fragment _ _HO_SHADOWS_SCREEN_PREVIEW
             #include "ClothForward.hlsl"
             ENDHLSL
         }
@@ -614,6 +617,26 @@ Shader "Ho/Cloth/URP/Cloth"
             #pragma shader_feature_local _HO_GD_TENSION
             #pragma target 4.5 _HO_GD_TENSION
             #include "ClothMeta.hlsl"
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "HO_OIT_SHADOW_RECEIVER"
+            Tags { "LightMode" = "HoOITShadowReceiver" }
+            ZWrite On
+            ZTest LEqual
+
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma vertex ClothVertex
+            #pragma fragment ClothOITShadowReceiverFragment
+            #pragma multi_compile_instancing
+            #pragma instancing_options renderinglayer
+            #pragma shader_feature_local _HO_GD_TENSION
+            #pragma shader_feature_local_fragment _ _HO_SHADOWS_SCREEN_PREVIEW
+            #define _SURFACE_TYPE_TRANSPARENT 1
+            #include "ClothOITShadowReceiver.hlsl"
             ENDHLSL
         }
     }

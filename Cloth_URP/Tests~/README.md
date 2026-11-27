@@ -11,7 +11,7 @@ unity run D:/Temp/ClothChecks/Project --editor-path 'C:/Program Files/Unity/Hub/
 
 `ClothValidation.Run` 设置隔离工程为 Linear，然后执行：
 
-- 包解析、无 lilToon 依赖、14 个基础 Pass 和少量有代表性的关键字组合编译。
+- 包解析、无 lilToon 依赖、15 个 Pass 和少量有代表性的关键字组合编译。
 - Forward+ / APV L2 / Tension / Ho 阴影 / Ho Rim / Layers / Cookies / Probe Atlas 组合编译，覆盖采样器上限风险。
 - 七 MRT 的实际输入与 Owner 读回；独立／打包输入等价、缺图回退、默认贴图倍率、F0 权重、Tension 拉伸／压缩／无数据回退与法线输出。
 - 真实 URP 逐灯 GGX、丝向方向、退化切线、PLR 与直接高光独立、预乘透明及裁切的 GPU 读回。
@@ -25,3 +25,7 @@ unity run D:/Temp/ClothChecks/Project --editor-path 'C:/Program Files/Unity/Hub/
 ## 物体描边与 Stencil
 
 复制 `Editor/ClothOutlineCompatibilityChecks.cs` 到私有标准 URP 工程，以 `-executeMethod ClothOutlineCompatibilityChecks.Run` 在 D3D11 或 D3D12 运行。夹具自行建立相机与目标，验证物体宽度、近距因子、顶点／GD 修正和安全回退、可见／Ho 壳覆盖一致，以及真实 DepthOnly 写入、Forward／Geometry 比较与独立 Outline Stencil。结果与未决项见 [兼容记录](../Documentation~/OutlineCompatibility.md)。
+
+## Weighted OIT 阴影接收面
+
+[双层接收面 GPU 夹具](HoOITReceiver/README.md)使用当前 Cloth 包的接收 pass 和实际 `HoOIT` pass，验证覆盖、队列顺序和深度身份匹配。
