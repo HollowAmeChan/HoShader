@@ -71,6 +71,7 @@ CBUFFER_START(UnityPerMaterial)
     float _QueueOffset;
     float _DstBlend;
     float _ZWrite;
+    float _StencilComp;
     float _ShadowMode;
     #include "../../ShaderLibrary/Shadow/HoThreeBandShadowParameters.hlsl"
 CBUFFER_END

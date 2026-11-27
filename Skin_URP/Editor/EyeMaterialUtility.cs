@@ -6,6 +6,21 @@ namespace HoShader.SkinStylizedURP.Editor
     public static class EyeMaterialUtility
     {
         public const string ShaderName = "Ho/Skin/URP/Eye";
+        public const string ScreenShadowPreviewKeyword = "_HO_SHADOWS_SCREEN_PREVIEW";
+        private const string EarlyTransparentScreenShadowKeyword = "_EYE_EARLY_TRANSPARENT_SCREEN_SHADOW_SURFACE";
+
+        public static void SetScreenShadowPreview(Material material, bool enabled)
+        {
+            if (material == null || material.shader == null || material.shader.name != ShaderName)
+                return;
+
+            var range = RenderQueueRange.opaque;
+            bool early = material.GetFloat("_SurfaceMode") >= 1.5f
+                && material.renderQueue >= range.lowerBound && material.renderQueue <= range.upperBound;
+            bool eligible = !early || material.GetFloat("_StencilComp") == (float)CompareFunction.Always;
+            SetLocalKeyword(material, ScreenShadowPreviewKeyword, enabled && eligible);
+            SetLocalKeyword(material, EarlyTransparentScreenShadowKeyword, enabled && early && eligible);
+        }
 
         public static void SyncMaterial(Material material)
         {
@@ -34,6 +49,7 @@ namespace HoShader.SkinStylizedURP.Editor
                 + Mathf.RoundToInt(material.GetFloat("_QueueOffset"));
             if (material.renderQueue != queue)
                 material.renderQueue = queue;
+            SetScreenShadowPreview(material, material.IsKeywordEnabled(ScreenShadowPreviewKeyword));
 
             SetPass(material, "ShadowCaster", !transparent && material.GetFloat("_CastShadows") > 0.5f);
             SetPass(material, "DepthOnly", !transparent);

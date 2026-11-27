@@ -21,4 +21,6 @@ The render cases use one directional light and an orthographic base camera. Cove
 
 `HoEyeScreenShadowChecks.Run` renders actual transparent Eye Main and Full using private receiver surfaces. Set `HO_SHADOWS_EYE_OUTPUT` to a fresh directory. The fixture records the directional and punctual results, the effect of ZWrite and the return to the unshadowed image when each light's shadow is disabled.
 
+`EyeEarlyScreenShadowSmoke.Run` covers transparent Eye in the opaque draw queue. Set `HO_EYE_EARLY_OUTPUT` to a fresh directory and launch with `-force-d3d11`. The Forward+ fixture renders a queue-2000 Eye with depth write, a queue-2500 Eye behind it and an opaque occluder. It checks the coverage-R hole, ignores base-map A for coverage, removes the front receiver's owner and disables the early resolve. Compiled fragment bindings verify independent early and regular transparent inputs.
+
 Set `HO_SHADOWS_PILOT_GPU_ONLY=1` and `HO_SHADOWS_PILOT_RT_ONLY=1` to test only shader-side RT consumption. Skin and Environment must replace main visibility in Full if the candidate matches, ignore it in Main, and fall back with an invalid identity, depth or validity flag. This fixture supplies deterministic RT candidates. The Extensions RayTraced fixture separately verifies actual DXR production and publication.

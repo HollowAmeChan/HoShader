@@ -19,13 +19,17 @@ float EyeReceiverDepthTolerance(float eyeDepth)
 
 uint2 EyeScreenShadowReceiverFragment(EyeDepthVaryings input) : SV_Target
 {
-#if !defined(_HO_SHADOWS_SCREEN_PREVIEW)
+#if !defined(_HO_SHADOWS_SCREEN_PREVIEW) \
+    || (defined(HO_EARLY_TRANSPARENT_SHADOW_RECEIVER) && !defined(_EYE_EARLY_TRANSPARENT_SCREEN_SHADOW_SURFACE))
     discard;
     return 0u;
 #else
     UNITY_SETUP_INSTANCE_ID(input);
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
     clip(_SurfaceMode - 1.5);
+#if defined(HO_EARLY_TRANSPARENT_SHADOW_RECEIVER)
+    clip(_StencilComp == 8.0 ? 1.0 : -1.0);
+#endif
     float coverage = EyeDisplayAlpha(input.uv, false);
     uint owner = unity_RendererUserValue & 65535u;
     clip((float)owner - 256.0);
@@ -33,8 +37,17 @@ uint2 EyeScreenShadowReceiverFragment(EyeDepthVaryings input) : SV_Target
     int2 pixel = (int2)input.positionCS.xy;
     float eyeDepth = EyeReceiverEyeDepth(input.positionCS.z);
     float opaqueDepth = LOAD_TEXTURE2D(_HoShadowReceiverOpaqueDepth, pixel).r;
+#if defined(HO_EARLY_TRANSPARENT_SHADOW_RECEIVER)
+    // The early pass uses the opaque pre-depth while the Forward draw keeps its own ZWrite state.
+    #if UNITY_REVERSED_Z
+        clip(input.positionCS.z - opaqueDepth);
+    #else
+        clip(opaqueDepth - input.positionCS.z);
+    #endif
+#else
     if (opaqueDepth != UNITY_RAW_FAR_CLIP_VALUE)
         clip(EyeReceiverEyeDepth(opaqueDepth) - eyeDepth - EyeReceiverDepthTolerance(eyeDepth));
+#endif
 
     UNITY_BRANCH if (_HoShadowReceiverPeel != 0)
     {

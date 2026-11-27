@@ -4,6 +4,9 @@
 #include "EyeInput.hlsl"
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 #include "../../ShaderLibrary/Environment/HoEnvironmentReflection.hlsl"
+#if defined(HO_EYE_FORWARD_SCREEN_RECEIVER) && defined(_SURFACE_TYPE_TRANSPARENT) && defined(_EYE_EARLY_TRANSPARENT_SCREEN_SHADOW_SURFACE)
+#define HO_EARLY_TRANSPARENT_SHADOW_RECEIVER
+#endif
 #include "SkinHoLighting.hlsl"
 #include "../../ShaderLibrary/Shadow/HoThreeBandShadow.hlsl"
 

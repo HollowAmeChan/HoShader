@@ -134,6 +134,7 @@ Shader "Ho/Skin/URP/Eye"
             #pragma fragment EyeForwardFragment
             #include_with_pragmas "EyeForwardVariants.hlsl"
             #pragma shader_feature_local_fragment _ _HO_SHADOWS_SCREEN_PREVIEW
+            #pragma shader_feature_local_fragment _ _EYE_EARLY_TRANSPARENT_SCREEN_SHADOW_SURFACE
             #define HO_EYE_FORWARD_SCREEN_RECEIVER
             #include "EyeForward.hlsl"
             ENDHLSL
@@ -385,6 +386,26 @@ Shader "Ho/Skin/URP/Eye"
             #pragma fragment EyeScreenShadowReceiverFragment
             #pragma shader_feature_local_fragment _ _HO_SHADOWS_SCREEN_PREVIEW
             #pragma multi_compile_instancing
+            #include "EyeScreenShadowReceiver.hlsl"
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "HO_EYE_EARLY_SHADOW_RECEIVER"
+            Tags { "LightMode" = "HoEarlyTransparentShadowReceiver" }
+            ZWrite On
+            ZTest LEqual
+            Blend Off
+
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma vertex EyeDepthVertex
+            #pragma fragment EyeScreenShadowReceiverFragment
+            #pragma shader_feature_local_fragment _ _HO_SHADOWS_SCREEN_PREVIEW
+            #pragma shader_feature_local_fragment _ _EYE_EARLY_TRANSPARENT_SCREEN_SHADOW_SURFACE
+            #pragma multi_compile_instancing
+            #define HO_EARLY_TRANSPARENT_SHADOW_RECEIVER
             #include "EyeScreenShadowReceiver.hlsl"
             ENDHLSL
         }
