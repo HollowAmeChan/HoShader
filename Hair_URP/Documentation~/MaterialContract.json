@@ -208,6 +208,15 @@
       "derived": false
     },
     {
+      "property": "_FlipNormal",
+      "group": "surfaceInputs",
+      "chinese": "翻转背面法线",
+      "english": "Flip Backface Normals",
+      "type": "Float",
+      "default": "1",
+      "derived": false
+    },
+    {
       "property": "_HairInputMode",
       "group": "surfaceInputs",
       "chinese": "PBR 输入",
@@ -1279,6 +1288,12 @@
       ],
       "strengthDefault": 1,
       "importType": "normal map",
+      "backfaceFlip": {
+        "property": "_FlipNormal",
+        "default": 1,
+        "on": "orients the shading normal and bitangent by raster face sign",
+        "off": "uses the authored mesh frame for both windings"
+      },
       "source": "Runtime/Shaders/HairSurface.hlsl"
     },
     "hairPacked": {

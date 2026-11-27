@@ -27,6 +27,7 @@ CBUFFER_START(UnityPerMaterial)
     half4 _PrimaryHighlightColor;
     half4 _SecondaryHighlightColor;
     half _BumpScale;
+    half _FlipNormal;
     #include "../../ShaderLibrary/Shadow/HoThreeBandShadowParameters.hlsl"
     half _MainLightStrength;
     half _AdditionalLightStrength;

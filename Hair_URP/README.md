@@ -13,6 +13,8 @@
 
 法线贴图与发丝方向共用网格切线基。Forward、Ho OIT 和 MatCap 使用由此重建的着色法线，DepthNormals、Ho Geometry 与 Ho Surface 的着色法线写入也走同一路径。
 
+PBR 中的 **翻转背面法线** 默认开启，背面会翻转法线和副切线。关闭后正反面都沿用网格的切线基。
+
 在 **高光（Specular）** 中设置 **Primary Highlight Mask (R)**，两种 PBR 输入模式均可使用。它读取线性 R 通道，使用 UV0 和独立的平铺与偏移。默认白色保留主瓣强度，黑色只去除主瓣。次瓣沿用自己的遮罩，被主瓣压低的重合区域可能重新显出次瓣。
 
 Shadow Response 使用原 lilToon 的三阶颜色、分界、柔化、独立法线影响和接收阴影参数；不再采样 Ramp 或隐藏的迁移权重。关闭时使用 Lambert 直接漫反射，保留 SH 环境光和头发高光。Lighting 的阴影接收强度先控制全局可见度，再由各阶接收参数控制漫反射；高光沿用自身路径。AO、MatCap、普通 Rim 及 Ho Rim 接收保留各自作用。

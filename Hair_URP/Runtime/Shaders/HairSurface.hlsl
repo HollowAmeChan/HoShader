@@ -61,7 +61,7 @@ HairSurfaceFrame GetHairSurfaceFrame(HairSurfaceVaryings input, half faceSign)
     half4 packedNormal = SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, TRANSFORM_TEX(input.uv, _BumpMap));
     float3 normal = normalize(input.normalWS);
     float3 tangent = input.tangentWS.xyz - normal * dot(normal, input.tangentWS.xyz);
-    float3 facedNormal = normal * faceSign;
+    float3 facedNormal = normal * (_FlipNormal > 0.5h ? faceSign : 1.0h);
     frame.meshNormalWS = facedNormal;
     frame.normalWS = facedNormal;
     if (dot(tangent, tangent) < 1e-8 || abs(input.tangentWS.w) < 0.5)

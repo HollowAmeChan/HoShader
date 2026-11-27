@@ -69,6 +69,10 @@
       "translation": "法线强度"
     },
     {
+      "source": "Flip Backface Normals",
+      "translation": "翻转背面法线"
+    },
+    {
       "source": "PBR Input",
       "translation": "PBR 输入"
     },

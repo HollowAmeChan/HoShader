@@ -18,6 +18,7 @@ Shader "Ho/Hair/URP/Hair"
         [Main(GPBR, _, off, off)] _GUI_surfaceInputs ("PBR", Float) = 1
         [Sub(GPBR)] [Normal] _BumpMap ("Normal Map", 2D) = "bump" {}
         [Sub(GPBR)] _BumpScale ("Normal Strength", Range(0, 2)) = 1
+        [SubToggle(GPBR, _)] _FlipNormal ("Flip Backface Normals", Float) = 1
         [SubEnum(GPBR, Independent,0,Packed,1)] _HairInputMode ("PBR Input", Float) = 0
         [ShowIf(_HairInputMode, Greater, 0.5)] [Tooltip(Linear RGBA direction RG highlight shift B secondary highlight mask A)] [Sub(GPBR)] _HairPackedMap ("Packed Hair Data (RGBA)", 2D) = "white" {}
         [ShowIf(_HairInputMode, Less, 0.5)] [Sub(GPBR)] _HairFlowMap ("Strand Direction (RG)", 2D) = "gray" {}
