@@ -10,6 +10,12 @@ namespace HoShader.EnvironmentURP.Editor
 
         public static void SyncMaterial(Material material)
         {
+
+            if (material != null && material.HasProperty("_HasEnvironmentCube"))
+                {
+                float assigned = material.GetTexture("_EnvironmentCube") != null ? 1f : 0f;
+                if (material.GetFloat("_HasEnvironmentCube") != assigned) material.SetFloat("_HasEnvironmentCube", assigned);
+            }
             if (material == null || material.shader == null || material.shader.name != ShaderName)
                 return;
 
@@ -21,12 +27,11 @@ namespace HoShader.EnvironmentURP.Editor
             SetKeyword(material, "_ALPHAPREMULTIPLY_ON", premultiplied);
             bool receivesShadows = IsEnabled(material, "_ReceiveShadows");
             SetKeyword(material, "_RECEIVE_SHADOWS_OFF", !receivesShadows);
-            SetKeyword(material, "_ENVIRONMENT_HO_SHADOWS", receivesShadows && IsEnabled(material, "_UseHoShadowCast"));
             SetKeyword(material, "_ENVIRONMENT_BACKLIGHT", IsEnabled(material, "_UseBacklight"));
             SetKeyword(material, "_ENVIRONMENT_RIM", IsEnabled(material, "_UseRim"));
             SetKeyword(material, "_ENVIRONMENT_DIFFUSE_LIMIT",
                 material.HasProperty("_DiffuseLightLimit") && material.GetFloat("_DiffuseLightLimit") > 0);
-            SetKeyword(material, "_ENVIRONMENT_DIFFUSE_AO", IsEnabled(material, "_UseRealtimeAO") &&
+            SetKeyword(material, "_ENVIRONMENT_DIFFUSE_AO", material.GetFloat("_AOSource") > 1.5f &&
                 IsEnabled(material, "_RealtimeAODiffuse") && material.GetFloat("_RealtimeAOStrength") > 0);
             SetKeyword(material, "_NORMALMAP", material.GetTexture("_BumpMap") != null);
             MaterialEditor.FixupEmissiveFlag(material);

@@ -58,7 +58,7 @@ EffectVaryings EffectVert(EffectAppData v)
         float3 viewPos = mul(UNITY_MATRIX_V,float4(o.positionWS,1)).xyz;
         float distanceScale = lerp(1,max(abs(viewPos.z),0.01),_OutlineFixedWidth);
         float3 outlineDirection = EffectOutlineDirection(v,normalize(o.normalWS));
-        float3 extruded = o.positionWS + outlineDirection*width*distanceScale;
+        float3 extruded = HoOutlineDisplace(o.positionWS,outlineDirection,width,distanceScale);
         viewPos = mul(UNITY_MATRIX_V,float4(extruded,1)).xyz;
         float bias = _OutlineZBiasMask.SampleLevel(sampler_LinearRepeat,uv*_OutlineZBiasMask_ST.xy+_OutlineZBiasMask_ST.zw,0).r * _OutlineZBias;
         viewPos.z -= bias;
@@ -69,9 +69,7 @@ EffectVaryings EffectVert(EffectAppData v)
     #endif
     o.screenPos = ComputeScreenPos(o.pos);
     #if defined(VERTEXLIGHT_ON)
-        o.vertexLight = Shade4PointLights(unity_4LightPosX0,unity_4LightPosY0,unity_4LightPosZ0,
-            unity_LightColor[0].rgb,unity_LightColor[1].rgb,unity_LightColor[2].rgb,unity_LightColor[3].rgb,
-            unity_4LightAtten0,o.positionWS,normalize(o.normalWS));
+        o.vertexLight = EffectBuiltinVertexRadiance(o.positionWS);
     #endif
     UNITY_TRANSFER_LIGHTING(o,v.uv1);
     UNITY_TRANSFER_FOG(o,o.pos);
@@ -114,7 +112,7 @@ float4 EffectFrag(EffectVaryings i, float facing : VFACE) : SV_Target
         if (_UseShadow > 0.5)
             col.rgb = EffectThreeBand(col.rgb,s,lightDir,attenuation,_LightColor0.rgb,facing >= 0 ? 1.0 : -1.0) * distanceAttenuation;
         else
-            col.rgb *= _LightColor0.rgb * attenuation * saturate(dot(s.normalWS,lightDir)) * distanceAttenuation;
+            col.rgb *= _LightColor0.rgb * distanceAttenuation;
         col.rgb *= _Lighting * _AdditionalLightStrength;
         // Transparent/additive material add lights must follow surface coverage too.
         if(_RenderMode > 1.5 && _RenderMode < 4.5) col.rgb *= col.a;
@@ -125,7 +123,8 @@ float4 EffectFrag(EffectVaryings i, float facing : VFACE) : SV_Target
         clip(_SurfaceEnabled-0.5);
         float3 albedo = col.rgb;
         col.rgb = EffectToon(col.rgb,s,lightDir,attenuation,facing >= 0 ? 1.0 : -1.0);
-        col.rgb *= lerp(1,EffectLightColor(s,i.vertexLight),_Lighting);
+        col.rgb *= lerp(1,EffectLightColor(s,0.0),_Lighting);
+        col.rgb += EffectBuiltinVertexDiffuse(albedo,s,facing >= 0 ? 1.0 : -1.0)*(_Lighting*_AdditionalLightStrength);
         #if defined(_EFFECT_MATCAP) || defined(_EFFECT_RIM)
             EffectApplySurfaceEffects(col.rgb,albedo,col.a,s,lightDir,attenuation,i.vertexLight,facing);
         #endif

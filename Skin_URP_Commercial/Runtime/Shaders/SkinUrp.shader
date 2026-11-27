@@ -11,10 +11,19 @@ Shader "Ho/Skin/URP/Commercial"
         [Sub(Surface)] _Cutoff ("Alpha 裁剪阈值", Range(0.0, 1.0)) = 0.5
 
         [Main(AO, _, off, off)] _GUI_AO ("AO", Float) = 1
-        [Sub(AO)] [NoScaleOffset] _OcclusionMap ("Baked AO (R)", 2D) = "white" {}
-        [Sub(AO)] _OcclusionStrength ("Baked AO Strength", Range(0,1)) = 1
+        [SubEnum(AO, Off,0,Baked,1,Realtime,2,Mixed,3)] _AOSource ("AO Source", Float) = 3
+        [Advanced(Baked AO)] [Sub(AO)] [NoScaleOffset] _OcclusionMap ("Baked AO (R)", 2D) = "white" {}
+        [Advanced(Baked AO)] [Sub(AO)] _OcclusionStrength ("Baked AO Strength", Range(0,1)) = 1
 
-        [Main(Shadow, _, off, off)] _GUI_Shadow ("阴影响应 / Shadow Response", Float) = 1
+        [Main(Ambient, _, off, on)] _UseEnvironmentLighting ("Environment Lighting", Float) = 1
+        [Advanced(Diffuse Lighting)] [Sub(Ambient)] _EnvironmentDiffuseStrength ("Strength", Range(0,4)) = 1
+        [Advanced(Reflection)] [Sub(Ambient)] _EnvironmentReflectionStrength ("Strength", Range(0,4)) = 1
+        [Advanced(Custom Cubemap)] [SubEnum(Ambient, Scene,0,Fallback,1,Override,2)] _EnvironmentCubeMode ("Source", Float) = 0
+        [Advanced(Custom Cubemap)] [Tex(Ambient, _EnvironmentCubeColor)] [NoScaleOffset] _EnvironmentCube ("Cubemap", Cube) = "black" {}
+        [Hidden] [HDR] _EnvironmentCubeColor ("Tint", Color) = (1,1,1,1)
+        [HideInInspector] _HasEnvironmentCube ("Custom Cubemap Assigned", Float) = 0
+
+        [Main(Shadow, _, off, on)] _UseShadow ("Shadow", Int) = 0
         [SubEnum(Shadow, Native,0,ThreeBand,1)] _ShadowMode ("Shadow Mode", Float) = 0
         [ShowIf(_ShadowMode, Less, 0.5)] [ShadowRamp(Shadow, R, Endpoints, SkinCurve)] [NoScaleOffset] _ShadowCurveLUT ("阴影曲线 LUT", 2D) = "white" {}
         [ShowIf(_ShadowMode, Less, 0.5)] [SkinPalette(Shadow)] [NoScaleOffset] _SkinResponseLUT ("皮肤响应 LUT", 2D) = "white" {}
@@ -26,34 +35,33 @@ Shader "Ho/Skin/URP/Commercial"
         [ShowIf(_ShadowMode, Less, 0.5)] [Sub(Shadow)] _SSAOToShadowStrength ("SSAO 推动阴影", Range(0, 1)) = 0
         [ShowIf(_ShadowMode, Less, 0.5)] [Button(Shadow)] _GUI_EditCurve ("Edit Shadow Curve@C#:HoShader.SkinURP.Editor.SkinUrpShaderGUI.EditCurve()", Float) = 0
 
-        [ShowIf(_ShadowMode, Greater, 0.5)] [SubToggle(Shadow, _)] _UseShadow ("Shadow Response", Int) = 0
-        [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(Shadow)] _ShadowStrength ("Shadow Strength", Range(0, 1)) = 1
-        [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(Shadow)] _ShadowAOInfluence ("AO Shadow Influence", Range(0, 1)) = 1
-        [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(Shadow)] [NoScaleOffset] _ShadowStrengthMask ("Shadow Strength Mask (R)", 2D) = "white" {}
-        [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(Shadow)] [NoScaleOffset] _ShadowReceiveMask ("Shadow Receive Mask (R)", 2D) = "white" {}
-        [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(Shadow)] _ShadowColor ("1 Color", Color) = (0.82,0.76,0.85,1.0)
-        [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(Shadow)] [NoScaleOffset] _ShadowColorTex ("1 Color Map", 2D) = "black" {}
-        [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(Shadow)] _ShadowBorder ("1 Border", Range(0, 1)) = 0.5
-        [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(Shadow)] _ShadowBlur ("1 Blur", Range(0, 1)) = 0.1
-        [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(Shadow)] _ShadowNormalStrength ("1 Normal Influence", Range(0, 1)) = 1.0
-        [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(Shadow)] _ShadowReceive ("1 Shadow Reception", Range(0, 1)) = 0
-        [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(Shadow)] _Shadow2ndColor ("2 Color", Color) = (0.68,0.66,0.79,1)
-        [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(Shadow)] [NoScaleOffset] _Shadow2ndColorTex ("2 Color Map", 2D) = "black" {}
-        [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(Shadow)] _Shadow2ndBorder ("2 Border", Range(0, 1)) = 0.15
-        [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(Shadow)] _Shadow2ndBlur ("2 Blur", Range(0, 1)) = 0.1
-        [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(Shadow)] _Shadow2ndNormalStrength ("2 Normal Influence", Range(0, 1)) = 1.0
-        [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(Shadow)] _Shadow2ndReceive ("2 Shadow Reception", Range(0, 1)) = 0
-        [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(Shadow)] _Shadow3rdColor ("3 Color", Color) = (0,0,0,0)
-        [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(Shadow)] [NoScaleOffset] _Shadow3rdColorTex ("3 Color Map", 2D) = "black" {}
-        [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(Shadow)] _Shadow3rdBorder ("3 Border", Range(0, 1)) = 0.25
-        [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(Shadow)] _Shadow3rdBlur ("3 Blur", Range(0, 1)) = 0.1
-        [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(Shadow)] _Shadow3rdNormalStrength ("3 Normal Influence", Range(0, 1)) = 1.0
-        [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(Shadow)] _Shadow3rdReceive ("3 Shadow Reception", Range(0, 1)) = 0
-        [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(Shadow)] _ShadowBorderColor ("Border Color", Color) = (1,0.1,0,1)
-        [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(Shadow)] _ShadowBorderRange ("Border Range", Range(0, 1)) = 0.08
-        [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(Shadow)] _ShadowMainStrength ("Shadow Albedo Multiply", Range(0, 1)) = 0
-        [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(Shadow)] _ShadowEnvStrength ("Environment Influence on Shadow", Range(0, 1)) = 0
-        [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(Shadow)] _BackfaceForceShadow ("Force Backface Shadow", Range(0,1)) = 0
+        [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(Shadow)] _ShadowStrength ("Strength", Range(0, 1)) = 1
+        [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(Shadow)] _ShadowAOInfluence ("AO Influence", Range(0, 1)) = 1
+        [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(Shadow)] [NoScaleOffset] _ShadowStrengthMask ("Strength Mask (R)", 2D) = "white" {}
+        [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(Shadow)] [NoScaleOffset] _ShadowReceiveMask ("Receive Mask (R)", 2D) = "white" {}
+        [Advanced(First Band)] [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(Shadow)] _ShadowColor ("Color", Color) = (0.82,0.76,0.85,1.0)
+        [Advanced(First Band)] [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(Shadow)] [NoScaleOffset] _ShadowColorTex ("Color Map", 2D) = "black" {}
+        [Advanced(First Band)] [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(Shadow)] _ShadowBorder ("Border", Range(0, 1)) = 0.5
+        [Advanced(First Band)] [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(Shadow)] _ShadowBlur ("Blur", Range(0, 1)) = 0.1
+        [Advanced(First Band)] [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(Shadow)] _ShadowNormalStrength ("Normal Influence", Range(0, 1)) = 1.0
+        [Advanced(First Band)] [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(Shadow)] _ShadowReceive ("Cast", Range(0, 1)) = 0
+        [Advanced(Second Band)] [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(Shadow)] _Shadow2ndColor ("Color", Color) = (0.68,0.66,0.79,1)
+        [Advanced(Second Band)] [ShowIf(_Shadow2ndColor.a, Greater, 0)] [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(Shadow)] [NoScaleOffset] _Shadow2ndColorTex ("Color Map", 2D) = "black" {}
+        [Advanced(Second Band)] [ShowIf(_Shadow2ndColor.a, Greater, 0)] [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(Shadow)] _Shadow2ndBorder ("Border", Range(0, 1)) = 0.15
+        [Advanced(Second Band)] [ShowIf(_Shadow2ndColor.a, Greater, 0)] [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(Shadow)] _Shadow2ndBlur ("Blur", Range(0, 1)) = 0.1
+        [Advanced(Second Band)] [ShowIf(_Shadow2ndColor.a, Greater, 0)] [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(Shadow)] _Shadow2ndNormalStrength ("Normal Influence", Range(0, 1)) = 1.0
+        [Advanced(Second Band)] [ShowIf(_Shadow2ndColor.a, Greater, 0)] [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(Shadow)] _Shadow2ndReceive ("Cast", Range(0, 1)) = 0
+        [Advanced(Third Band)] [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(Shadow)] _Shadow3rdColor ("Color", Color) = (0,0,0,0)
+        [Advanced(Third Band)] [ShowIf(_Shadow3rdColor.a, Greater, 0)] [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(Shadow)] [NoScaleOffset] _Shadow3rdColorTex ("Color Map", 2D) = "black" {}
+        [Advanced(Third Band)] [ShowIf(_Shadow3rdColor.a, Greater, 0)] [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(Shadow)] _Shadow3rdBorder ("Border", Range(0, 1)) = 0.25
+        [Advanced(Third Band)] [ShowIf(_Shadow3rdColor.a, Greater, 0)] [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(Shadow)] _Shadow3rdBlur ("Blur", Range(0, 1)) = 0.1
+        [Advanced(Third Band)] [ShowIf(_Shadow3rdColor.a, Greater, 0)] [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(Shadow)] _Shadow3rdNormalStrength ("Normal Influence", Range(0, 1)) = 1.0
+        [Advanced(Third Band)] [ShowIf(_Shadow3rdColor.a, Greater, 0)] [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(Shadow)] _Shadow3rdReceive ("Cast", Range(0, 1)) = 0
+        [Advanced(Transition)] [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(Shadow)] _ShadowBorderColor ("Border Color", Color) = (1,0.1,0,1)
+        [Advanced(Transition)] [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(Shadow)] _ShadowBorderRange ("Border Range", Range(0, 1)) = 0.08
+        [Advanced(Advanced)] [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(Shadow)] _ShadowMainStrength ("Shadow Albedo Multiply", Range(0, 1)) = 0
+        [Advanced(Advanced)] [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(Shadow)] _ShadowEnvStrength ("Environment Influence on Shadow", Range(0, 1)) = 0
+        [Advanced(Advanced)] [ShowIf(_ShadowMode, Greater, 0.5)] [Sub(Shadow)] _BackfaceForceShadow ("Force Backface Shadow", Range(0,1)) = 0
 
         [Tooltip(Direct highlights only dielectric F0 and environment reflection are independent)] [Main(Specular, _, off, on)] _UseSpecular ("高光 / Specular", Float) = 1
         [Tex(Specular, _Smoothness)] [NoScaleOffset] _SmoothnessMap ("皮肤光滑度贴图", 2D) = "white" {}
@@ -65,7 +73,7 @@ Shader "Ho/Skin/URP/Commercial"
         [Sub(Specular)] _SpecularAA ("高光抗锯齿", Range(0, 1)) = 0.5
 
         [Main(Rim, _, off, on)] _EnableRim ("边缘光 / Rim", Float) = 0.0
-        [Sub(Rim)] [HDR] _RimColor ("边缘光颜色", Color) = (1.0, 0.85, 0.8, 1.0)
+        [Sub(Rim)] [HDR] _RimColor ("Color", Color) = (1.0, 0.85, 0.8, 1.0)
         [Sub(Rim)] _RimPower ("边缘光聚集", Range(0.5, 16.0)) = 4.0
         [Hidden] [Sub(Rim)] _RimIntensity ("边缘光强度", Range(0.0, 8.0)) = 1.0
         [Tex(Rim, _RimIntensity)] [NoScaleOffset] _RimMask ("边缘光遮罩", 2D) = "white" {}
@@ -73,7 +81,7 @@ Shader "Ho/Skin/URP/Commercial"
         [Sub(Rim)] _RimBlur ("边缘光柔化", Range(0, 1)) = 0.35
         [Sub(Rim)] _RimNormalStrength ("边缘光法线", Range(0, 1)) = 1
         [Sub(Rim)] _RimLighting ("边缘光受光", Range(0, 1)) = 1
-        [Sub(Rim)] _RimDirectionStrength ("光向影响", Range(0, 1)) = 0.8
+        [Sub(Rim)] _RimDirectionStrength ("Direction Influence", Range(0, 1)) = 0.8
         [Sub(Rim)] _RimDirectionRange ("受光侧范围", Range(-0.99, 1)) = 0
         [Sub(Rim)] _RimShadowInfluence ("边缘光阴影", Range(0, 1)) = 1
         [Sub(Rim)] _RimAlbedoMix ("边缘光肤色混合", Range(0, 1)) = 0.2

@@ -1,5 +1,6 @@
 #ifndef HOSHADER_SKIN_SPECULAR_INCLUDED
 #define HOSHADER_SKIN_SPECULAR_INCLUDED
+#include "../../ShaderLibrary/Environment/HoEnvironmentReflection.hlsl"
 
 // Two distributions of the same dielectric surface. Weights sum to one; no extra coat.
 struct SkinSpecularData
@@ -32,19 +33,20 @@ SkinSpecularData InitializeSkinSpecular(SurfaceData surface, InputData inputData
 half3 SkinDirectSpecular(SkinSpecularData specular, InputData inputData, Light light, half shadow)
 {
     if (_UseSpecular < 0.5) return 0.0h;
-    half nl = saturate(dot(inputData.normalWS, light.direction));
-    half wide = DirectBRDFSpecular(specular.wide, inputData.normalWS, light.direction, inputData.viewDirectionWS);
-    half narrow = DirectBRDFSpecular(specular.narrow, inputData.normalWS, light.direction, inputData.viewDirectionWS);
-    half response = lerp(wide, narrow, specular.oilWeight);
-    return specular.wide.specular * response * specular.strength * light.color *
-        (nl * light.distanceAttenuation * shadow);
+    float3 wide=HoEvaluateGGX(inputData.normalWS,inputData.viewDirectionWS,light.direction,
+        specular.wide.roughness,specular.wide.specular);
+    float3 narrow=HoEvaluateGGX(inputData.normalWS,inputData.viewDirectionWS,light.direction,
+        specular.narrow.roughness,specular.narrow.specular);
+    return lerp(wide,narrow,specular.oilWeight)*specular.strength*light.color
+        *(light.distanceAttenuation*shadow);
 }
 
 half3 SkinIndirectLobe(BRDFData brdf, InputData inputData, half occlusion)
 {
-    const BRDFData noCoat = (BRDFData)0;
-    return GlobalIllumination(brdf, noCoat, 0.0h, half3(0, 0, 0), occlusion,
-        inputData.positionWS, inputData.normalWS, inputData.viewDirectionWS, inputData.normalizedScreenSpaceUV);
+    half3 radiance=HoEnvironmentReflection(reflect(-inputData.viewDirectionWS,inputData.normalWS),
+        inputData.positionWS,brdf.perceptualRoughness,1.0h,inputData.normalizedScreenSpaceUV);
+    half fresnel=Pow4(1.0h-saturate(dot(inputData.normalWS,inputData.viewDirectionWS)));
+    return radiance*EnvironmentBRDFSpecular(brdf,fresnel)*occlusion;
 }
 
 half3 SkinIndirectSpecular(SkinSpecularData specular, InputData inputData, half occlusion)

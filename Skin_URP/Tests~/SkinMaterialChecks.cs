@@ -12,7 +12,7 @@ public static class SkinMaterialChecks
     private const string UseRamp = "_UseRamp";
     private const string FaceToggle = "_UseFaceSdf";
     private const string FaceMap = "_FaceSdfMap";
-    private const string HoCastShadows = "_UseHoCastShadows";
+    private const string HoShadowMode = "_HoRPShadowMode";
     private const string TensionToggle = "_HoTesionEnabled";
     private const string TensionMaps = "_HoTesionMaps";
 
@@ -26,7 +26,7 @@ public static class SkinMaterialChecks
         LocalKeyword face = shader.keywordSpace.FindKeyword("_SKIN_FACE_SDF");
         LocalKeyword tension = shader.keywordSpace.FindKeyword("_HO_GD_TENSION");
         LocalKeyword hoShadows = shader.keywordSpace.FindKeyword("_SKIN_HO_CAST_SHADOWS");
-        Require(face.isValid && tension.isValid && hoShadows.isValid, "Face, Ho Shadows and Tension are declared local keywords");
+        Require(face.isValid && tension.isValid && !hoShadows.isValid, "Face and Tension retain variants; Ho reception needs no material keyword");
 
         Texture2D neutral = CheckRampImport("ShadowNeutral.png");
         Texture2D warm = CheckRampImport("ShadowWarm.png");
@@ -147,15 +147,15 @@ public static class SkinMaterialChecks
 
     private static void CheckHoShadows(SkinShaderGUI inspector, Material first, Material second, LocalKeyword keyword)
     {
-        Require(first.GetFloat(HoCastShadows) == 0f && !first.IsKeywordEnabled(keyword),
-            "New materials use standard URP shadows");
-        first.SetFloat(HoCastShadows, 1f);
+        Require(first.GetFloat(HoShadowMode) == 1f && !keyword.isValid,
+            "New materials use automatic Ho main reception");
+        first.SetFloat(HoShadowMode, 2f);
         inspector.ValidateMaterial(first);
-        Require(first.IsKeywordEnabled(keyword) && !second.IsKeywordEnabled(keyword),
-            "Ho shadow opt-in enables only the selected material's local keyword");
-        first.SetFloat(HoCastShadows, 0f);
+        Require(first.GetFloat(HoShadowMode) == 2f && second.GetFloat(HoShadowMode) == 1f,
+            "Full reception changes only the selected material's uniform");
+        first.SetFloat(HoShadowMode, 1f);
         inspector.ValidateMaterial(first);
-        Require(!first.IsKeywordEnabled(keyword), "Turning Ho shadows off restores the standard variant");
+        Require(first.GetFloat(HoShadowMode) == 1f, "Main reception persists without a keyword");
     }
 
     private static void CheckSelectionUndo(SkinShaderGUI inspector, Material first, Material second, Texture2D neutral, Texture2D warm)

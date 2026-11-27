@@ -12,6 +12,7 @@ float EffectAOVisibility(EffectSurface s)
 float3 EffectThreeBand(float3 albedo, EffectSurface s, float3 lightDir, float castVisibility,
     float3 lightColor, float faceSign)
 {
+    if (_UseShadow < 0.5) return albedo*lightColor;
     float2 uv = EffectUV(s,_LightingUV);
     float3 coordinates = HoThreeBandCoordinates(s.normalWS,s.normalWS,lightDir);
     float3 indirect = 0.0;
@@ -26,7 +27,7 @@ float3 EffectThreeBand(float3 albedo, EffectSurface s, float3 lightDir, float ca
 float3 EffectToon(float3 albedo, EffectSurface s, float3 lightDir, float castVisibility, float faceSign)
 {
     float3 shaded = EffectThreeBand(albedo,s,lightDir,castVisibility,1.0,faceSign);
-    return shaded * lerp(1.0,EffectAOVisibility(s),saturate(_AODarken));
+    return shaded * HoAODarkening(EffectAOVisibility(s).xxx,0.0,_AODarken,1.0);
 }
 // MatCap/Rim shadow masks consume the first-band visibility, not a removed LUT alpha.
 float EffectFirstBandVisibility(EffectSurface s, float3 lightDir, float castVisibility, float faceSign)
@@ -98,7 +99,7 @@ float3 EffectThreeBandAdditionalLight(Light light, EffectSurface s, float3 albed
 {
     if(!EffectMatchesLightLayer(light)) return 0;
     if (_UseShadow < 0.5)
-        return albedo * light.color * (light.distanceAttenuation * light.shadowAttenuation * saturate(dot(s.normalWS,light.direction)));
+        return albedo * light.color * (light.distanceAttenuation);
     return EffectThreeBand(albedo,s,light.direction,light.shadowAttenuation,light.color,faceSign) * light.distanceAttenuation;
 }
 

@@ -131,7 +131,7 @@ half4 SkinPassFragment(Varyings input) : SV_Target
     surfaceData.smoothness = _Smoothness;
     surfaceData.normalTS = normalTS;
     half rawAO = saturate(SAMPLE_TEXTURE2D(_OcclusionMap, sampler_OcclusionMap, input.uv).r);
-    surfaceData.occlusion = lerp(1.0h, rawAO, _OcclusionStrength);
+    surfaceData.occlusion = HoAOUsesBaked(_AOSource) ? lerp(1.0h,rawAO,saturate(_OcclusionStrength)) : 1.0h;
     surfaceData.emission = half3(0.0h, 0.0h, 0.0h);
     surfaceData.clearCoatMask = 0.0h;
     surfaceData.clearCoatSmoothness = 0.0h;

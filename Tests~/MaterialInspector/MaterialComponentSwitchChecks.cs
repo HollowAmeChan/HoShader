@@ -28,7 +28,10 @@ public static class MaterialComponentSwitchChecks
   try{
    Need(SystemInfo.graphicsDeviceType!=GraphicsDeviceType.Null,"real graphics device");ShaderUtil.allowAsyncCompilation=false;EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
    using var fixture=new Fixture();var errors=new List<Exception>();void Check(Action action){try{action();}catch(Exception e){errors.Add(e);Debug.LogException(e);}}
-   foreach(string family in new[]{"Skin","Eye","Environment"})Check(()=>fixture.EnvironmentSwitch(family));
+   foreach(string family in new[]{"Skin","Eye","Environment","Commercial"})Check(()=>fixture.EnvironmentSwitch(family));
+   foreach(string family in new[]{"Skin","Eye","Environment","Commercial","Cloth"})Check(()=>fixture.CustomEnvironment(family));
+   fixture.ForwardPlus();
+   foreach(string family in new[]{"Skin","Eye","Environment","Commercial","Cloth"})Check(()=>fixture.CustomEnvironment(family));
    foreach(string family in new[]{"Skin","Eye","Commercial"})Check(()=>fixture.SpecularSwitch(family));
    Check(fixture.EmissionSwitch);Check(fixture.EmissionAdapter);
    if(errors.Count>0)throw new AggregateException("Independent groups were still checked",errors);report.passed=true;
@@ -43,12 +46,13 @@ public static class MaterialComponentSwitchChecks
   readonly Color oldAmbient=RenderSettings.ambientLight;readonly SphericalHarmonicsL2 oldProbe=RenderSettings.ambientProbe;
   readonly float oldAmbientIntensity=RenderSettings.ambientIntensity,oldReflection=RenderSettings.reflectionIntensity;
   readonly Material oldSky=RenderSettings.skybox;readonly Light oldSun=RenderSettings.sun;readonly bool oldFog=RenderSettings.fog;
+  UniversalRendererData pipelineData;UniversalRenderPipelineAsset pipeline;
   readonly Camera camera;readonly Light key;readonly MeshRenderer renderer;readonly RenderTexture target;readonly Texture2D readback;
   Material material;
   T Own<T>(T value)where T:Object{objects.Add(value);return value;}
   public Fixture(){
    var data=Own(ScriptableObject.CreateInstance<UniversalRendererData>());data.renderingMode=RenderingMode.Forward;
-   var pipeline=Own(UniversalRenderPipelineAsset.Create(data));pipeline.msaaSampleCount=1;GraphicsSettings.defaultRenderPipeline=pipeline;QualitySettings.renderPipeline=pipeline;Shader.globalRenderPipeline="UniversalPipeline";
+   pipelineData=data;pipeline=Own(UniversalRenderPipelineAsset.Create(data));pipeline.msaaSampleCount=1;GraphicsSettings.defaultRenderPipeline=pipeline;QualitySettings.renderPipeline=pipeline;Shader.globalRenderPipeline="UniversalPipeline";
    RenderSettings.ambientMode=AmbientMode.Flat;RenderSettings.ambientLight=Color.black;RenderSettings.ambientIntensity=0;RenderSettings.reflectionIntensity=0;RenderSettings.skybox=null;RenderSettings.fog=false;
    var mesh=Own(new Mesh());mesh.vertices=new[]{new Vector3(-1,-1,0),new Vector3(-1,1,0),new Vector3(1,1,0),new Vector3(1,-1,0)};
    mesh.triangles=new[]{0,1,2,0,2,3};mesh.uv=new[]{Vector2.zero,Vector2.up,Vector2.one,Vector2.right};mesh.normals=Enumerable.Repeat(Vector3.back,4).ToArray();mesh.tangents=Enumerable.Repeat(new Vector4(1,0,0,1),4).ToArray();mesh.RecalculateBounds();
@@ -57,7 +61,8 @@ public static class MaterialComponentSwitchChecks
    key=Own(new GameObject("Component regression key")).AddComponent<Light>();key.type=LightType.Directional;key.intensity=1;key.shadows=LightShadows.None;RenderSettings.sun=key;
    target=Own(new RenderTexture(Size,Size,24,RenderTextureFormat.ARGBFloat,RenderTextureReadWrite.Linear));Need(target.Create(),"render target created");readback=Own(new Texture2D(Size,Size,TextureFormat.RGBAFloat,false,true));
   }
-  static string ShaderName(string family)=>family=="Environment"?"Ho/Environment/URP/Lit":family=="Commercial"?"Ho/Skin/URP/Commercial":family=="Eye"?"Ho/Skin/URP/Eye":"Ho/Skin/URP/Stylized";
+  static string ShaderName(string family)=>family=="Cloth"?"Ho/Cloth/URP/Cloth":family=="Environment"?"Ho/Environment/URP/Lit":family=="Commercial"?"Ho/Skin/URP/Commercial":family=="Eye"?"Ho/Skin/URP/Eye":"Ho/Skin/URP/Stylized";
+  public void ForwardPlus(){GraphicsSettings.defaultRenderPipeline=null;QualitySettings.renderPipeline=null;pipelineData.renderingMode=RenderingMode.ForwardPlus;GraphicsSettings.defaultRenderPipeline=pipeline;QualitySettings.renderPipeline=pipeline;Shader.globalRenderPipeline="UniversalPipeline";}
   void F(string name,float value){if(material.HasProperty(name))material.SetFloat(name,value);}
   Material Reset(string family){
    var shader=Shader.Find(ShaderName(family));Need(shader&&shader.isSupported,"shader available "+family);material=Own(new Material(shader));renderer.sharedMaterial=material;
@@ -70,7 +75,7 @@ public static class MaterialComponentSwitchChecks
   }
   void Probe(Color value){var sh=new SphericalHarmonicsL2();sh.AddAmbientLight(value);var block=new MaterialPropertyBlock();block.CopySHCoefficientArraysFrom(new[]{sh});renderer.lightProbeUsage=LightProbeUsage.CustomProvided;renderer.SetPropertyBlock(block);}
   void Sync(string family){
-   string name=family=="Commercial"?"HoShader.SkinURP.Editor.SkinMaterialUtility":family=="Environment"?"HoShader.EnvironmentURP.Editor.EnvironmentMaterialUtility":family=="Eye"?"HoShader.SkinStylizedURP.Editor.EyeMaterialUtility":"HoShader.SkinStylizedURP.Editor.SkinMaterialUtility";
+   string name=family=="Cloth"?"HoShader.ClothURP.Editor.ClothMaterialUtility":family=="Commercial"?"HoShader.SkinURP.Editor.SkinMaterialUtility":family=="Environment"?"HoShader.EnvironmentURP.Editor.EnvironmentMaterialUtility":family=="Eye"?"HoShader.SkinStylizedURP.Editor.EyeMaterialUtility":"HoShader.SkinStylizedURP.Editor.SkinMaterialUtility";
    var type=AppDomain.CurrentDomain.GetAssemblies().Select(a=>a.GetType(name,false)).First(t=>t!=null);
    type.GetMethod(family=="Commercial"?"ValidateMaterial":"SyncMaterial",BindingFlags.Public|BindingFlags.Static).Invoke(null,new object[]{material});
   }
@@ -94,6 +99,38 @@ public static class MaterialComponentSwitchChecks
    string strength=family=="Skin"?"_DirectSpecularStrength":"_SpecularStrength";
    Compare(family+" direct specular","_UseSpecular",()=>F(strength,0),strength);
    if(family=="Skin")Need(material.GetFloat("_SpecularStrength")==.8f,"Skin direct switch keeps dielectric F0 weight");
+  }
+  public void CustomEnvironment(string family){
+   Reset(family);key.enabled=false;ReflectionProbe.UpdateCachedState();RenderSettings.reflectionIntensity=1;F("_UseEnvironmentLighting",1);F("_EnvironmentDiffuseStrength",0);F("_EnvironmentDiffuse",0);
+   F("_EnvironmentReflectionStrength",1);F("_EnvironmentReflection",1);F("_EnvironmentReflections",1);F("_ProbeReflections",1);
+   F("_EnvironmentCubeMode",0);_=Pixel();Color scene=Pixel();
+   var cube=Own(new Cubemap(16,TextureFormat.RGBAHalf,true));
+   var pixels=Enumerable.Repeat(new Color(1,.1f,.03f,1),16*16).ToArray();
+   foreach(CubemapFace face in new[]{CubemapFace.PositiveX,CubemapFace.NegativeX,CubemapFace.PositiveY,CubemapFace.NegativeY,CubemapFace.PositiveZ,CubemapFace.NegativeZ})cube.SetPixels(pixels,face);
+   cube.Apply(true);material.SetTexture("_EnvironmentCube",cube);material.SetColor("_EnvironmentCubeColor",Color.white);Sync(family);
+   Need(material.GetFloat("_HasEnvironmentCube")==1,family+" cubemap assignment synchronized");
+   F("_EnvironmentCubeMode",2);Color custom=Pixel();Need(Delta(custom,scene)>.01f,family+" custom override supplies reflection "+custom+" vs "+scene);
+   F("_EnvironmentCubeMode",1);Color fallback=Pixel();Need(Delta(fallback,custom)<.02f,family+" no local probes leaves custom fallback unattenuated "+fallback+" vs "+custom);
+   var black=Own(new Cubemap(16,TextureFormat.RGBAHalf,true));
+   foreach(CubemapFace face in new[]{CubemapFace.PositiveX,CubemapFace.NegativeX,CubemapFace.PositiveY,CubemapFace.NegativeY,CubemapFace.PositiveZ,CubemapFace.NegativeZ})black.SetPixels(new Color[16*16],face);
+   black.Apply(true);
+   var probeObject=Own(new GameObject("Black local reflection positive control"));var probe=probeObject.AddComponent<ReflectionProbe>();
+   probe.mode=ReflectionProbeMode.Custom;probe.customBakedTexture=black;probe.size=Vector3.one*10;probe.blendDistance=1;probe.importance=10;
+   var previousProbeUsage=renderer.reflectionProbeUsage;
+   try {
+    renderer.reflectionProbeUsage=ReflectionProbeUsage.BlendProbesAndSkybox;
+    ReflectionProbe.UpdateCachedState();
+    var closest=new List<ReflectionProbeBlendInfo>();renderer.GetClosestReflectionProbes(closest);
+    Need(closest.Any(p=>p.probe==probe&&p.weight>.9f),family+" native culling registered the local probe positive control");
+    _=Pixel();Color blackProbe=Pixel();Need(blackProbe.maxColorComponent<.005f,family+" a valid black local probe is not replaced by a bright fallback "+blackProbe);
+    F("_EnvironmentCubeMode",2);Need(Delta(Pixel(),custom)<.01f,family+" override replaces even a valid black local probe");
+   } finally {
+    probe.enabled=false;Object.DestroyImmediate(probeObject);renderer.reflectionProbeUsage=previousProbeUsage;ReflectionProbe.UpdateCachedState();
+   }
+   F("_EnvironmentCubeMode",1);
+   F("_UseEnvironmentLighting",0);Color disabled=Pixel();Need(disabled.maxColorComponent<.003f,family+" environment master disables custom fallback");
+   F("_UseEnvironmentLighting",1);material.SetTexture("_EnvironmentCube",null);Sync(family);Need(material.GetFloat("_HasEnvironmentCube")==0,family+" missing cubemap flag cleared");
+   Need(Delta(Pixel(),scene)<.005f,family+" missing custom cubemap returns to scene without black override");
   }
   public void EmissionSwitch(){
    Reset("Environment");key.enabled=false;material.SetColor("_EmissionColor",new Color(1,.4f,.2f,1));material.SetTexture("_EmissionMap",Texture2D.whiteTexture);Sync("Environment");

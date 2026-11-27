@@ -223,7 +223,7 @@ SkinOutlineVaryings SkinOutlineVertex(SkinOutlineAttributes input)
         float2 renderSize = max(GetScaledScreenParams().xy, 1.0);
         float2 projected = (directionCS.xy - positionNDC * directionCS.w) * renderSize;
         float2 unitDirection = projected * rsqrt(max(dot(projected, projected), 1e-8));
-        positionNDC += unitDirection * (2.0 * width / renderSize);
+        positionNDC += HoOutlinePixelOffset(projected,width,renderSize,1.0);
     }
 
     // Positive bias pushes the shell away from the camera without moving its screen footprint.
@@ -253,7 +253,7 @@ half4 SkinOutlineFragment(SkinOutlineVaryings input) : SV_Target
         tint = lerp(tint, albedo, saturate(_OutlineBaseColorWeight));
     }
     half3 colorMap = SAMPLE_TEXTURE2D(_OutlineColorMap, sampler_OutlineColorMap, TRANSFORM_TEX(input.uv, _OutlineColorMap)).rgb;
-    return half4(MixFog(_OutlineColor.rgb * colorMap * tint, InitializeInputDataFog(float4(input.fogPositionWS, 1.0), 0.0)), 1.0h);
+    return half4(MixFog(HoOutlineTint(_OutlineColor.rgb,colorMap,tint,1.0), InitializeInputDataFog(float4(input.fogPositionWS, 1.0), 0.0)), 1.0h);
 }
 
 struct SkinOutlineGeometryOutput

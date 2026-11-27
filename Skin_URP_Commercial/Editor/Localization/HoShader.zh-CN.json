@@ -141,38 +141,38 @@
     },
     {
       "source": "边缘光聚集",
-      "translation": "边缘光聚集",
-      "english": "Rim Focus"
+      "translation": "聚集",
+      "english": "Focus"
     },
     {
       "source": "边缘光强度",
-      "translation": "边缘光强度",
-      "english": "Rim Strength"
+      "translation": "强度",
+      "english": "Strength"
     },
     {
       "source": "边缘光遮罩",
-      "translation": "边缘光遮罩",
-      "english": "Rim Mask"
+      "translation": "遮罩",
+      "english": "Mask"
     },
     {
       "source": "边缘光范围",
-      "translation": "边缘光范围",
-      "english": "Rim Width"
+      "translation": "范围",
+      "english": "Width"
     },
     {
       "source": "边缘光柔化",
-      "translation": "边缘光柔化",
-      "english": "Rim Softness"
+      "translation": "柔化",
+      "english": "Softness"
     },
     {
       "source": "边缘光法线",
-      "translation": "边缘光法线",
-      "english": "Rim Normal Influence"
+      "translation": "法线",
+      "english": "Normal Influence"
     },
     {
       "source": "边缘光受光",
-      "translation": "边缘光受光",
-      "english": "Rim Lighting"
+      "translation": "受光",
+      "english": "Lighting"
     },
     {
       "source": "光向影响",
@@ -186,13 +186,13 @@
     },
     {
       "source": "边缘光阴影",
-      "translation": "边缘光阴影",
-      "english": "Rim Shadow Influence"
+      "translation": "阴影",
+      "english": "Shadow Influence"
     },
     {
       "source": "边缘光肤色混合",
-      "translation": "边缘光肤色混合",
-      "english": "Rim Albedo Blend"
+      "translation": "肤色混合",
+      "english": "Albedo Blend"
     },
     {
       "source": "背光颜色",
@@ -368,7 +368,7 @@
     },
     {
       "source": "Shadow Response",
-      "translation": "阴影响应"
+      "translation": "阴影"
     },
     {
       "source": "Shadow Strength",
@@ -484,7 +484,8 @@
     },
     {
       "source": "Baked AO Strength",
-      "translation": "烘焙 AO 输入强度"
+      "translation": "强度",
+      "english": "Strength"
     },
     {
       "source": "AO Darkening Strength",
@@ -505,6 +506,159 @@
     {
       "source": "Direct highlights only dielectric F0 and environment reflection are independent",
       "translation": "只控制直接高光；介质 F0 与环境反射独立"
+    },
+    {
+      "source": "AO Influence",
+      "translation": "AO 影响"
+    },
+    {
+      "source": "AO Source",
+      "translation": "来源",
+      "english": "Source"
+    },
+    {
+      "source": "Advanced",
+      "translation": "高级"
+    },
+    {
+      "source": "Baked",
+      "translation": "烘焙"
+    },
+    {
+      "source": "Blur",
+      "translation": "过渡"
+    },
+    {
+      "source": "Border",
+      "translation": "边界"
+    },
+    {
+      "source": "Color",
+      "translation": "颜色"
+    },
+    {
+      "source": "Color Map",
+      "translation": "颜色贴图"
+    },
+    {
+      "source": "Cubemap",
+      "translation": "Cubemap"
+    },
+    {
+      "source": "Custom Cubemap",
+      "translation": "自定义 Cubemap"
+    },
+    {
+      "source": "Cutout",
+      "translation": "裁切"
+    },
+    {
+      "source": "Diffuse Lighting",
+      "translation": "漫反射照明"
+    },
+    {
+      "source": "Direction Influence",
+      "translation": "方向影响"
+    },
+    {
+      "source": "Environment Lighting",
+      "translation": "环境照明"
+    },
+    {
+      "source": "Fallback",
+      "translation": "后备"
+    },
+    {
+      "source": "First Band",
+      "translation": "第一段"
+    },
+    {
+      "source": "Mixed",
+      "translation": "混合"
+    },
+    {
+      "source": "Normal Influence",
+      "translation": "法线影响"
+    },
+    {
+      "source": "Off",
+      "translation": "关闭"
+    },
+    {
+      "source": "Opaque",
+      "translation": "不透明"
+    },
+    {
+      "source": "Override",
+      "translation": "覆盖"
+    },
+    {
+      "source": "Realtime",
+      "translation": "实时"
+    },
+    {
+      "source": "Receive Mask (R)",
+      "translation": "接收遮罩 (R)"
+    },
+    {
+      "source": "Reflection",
+      "translation": "反射"
+    },
+    {
+      "source": "Scene",
+      "translation": "场景"
+    },
+    {
+      "source": "Second Band",
+      "translation": "第二段"
+    },
+    {
+      "source": "Shadow Reception",
+      "translation": "Cast 接收"
+    },
+    {
+      "source": "Source",
+      "translation": "来源"
+    },
+    {
+      "source": "Strength",
+      "translation": "强度"
+    },
+    {
+      "source": "Strength Mask (R)",
+      "translation": "强度遮罩 (R)"
+    },
+    {
+      "source": "Third Band",
+      "translation": "第三段"
+    },
+    {
+      "source": "Tint",
+      "translation": "染色"
+    },
+    {
+      "source": "Transition",
+      "translation": "过渡色"
+    },
+    {
+      "source": "Transparent",
+      "translation": "半透明"
+    },
+    {
+      "source": "Width (local mm)",
+      "translation": "宽度 (局部毫米)"
+    },
+    {
+      "source": "Width (px)",
+      "translation": "宽度 (像素)"
+    },
+    {
+      "source": "Baked AO",
+      "translation": "烘焙 AO"
+    },
+    {
+      "source": "Cast",
+      "translation": "Cast"
     }
   ]
 }

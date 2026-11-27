@@ -27,10 +27,9 @@ unity run 'D:/Temp/HoSkinCompileBench' --editor-version 6000.3.15f1 --timeout 14
 | --- | --- |
 | `SkinMigrationSurfaceChecks.Run` | Linear 标准 URP。复制此脚本、`SkinHoBufferReadback.cs` 和 `SkinMigrationDepthProbe.shader`。真实 RendererList 检查 Skin 独立 R 裁切在所有相关 Pass/倒壳中的一致性、ShadowCaster 原生深度、光滑度贴图标量与独立 ST、Skin/Eye 自发光 RGBA 权重和主色影响、Forward/Ho Surface/Capture 数值，以及默认值与公开同步入口。 |
 | `SkinStencilChecks.Run` | 复制此脚本与 `SkinStencilProbe.shader`。使用真实 RendererList 与 D24S8 附件验证 Skin/Eye 原生 Pass 的模板写入/排除、Hiro 42→Invert213 合成、Alue51，以及比较、读写掩码、Fail/ZFail。 |
-| `SkinMaterialChecks.Run` | 标准 URP。检查 Ramp 真实导入、Face／Tension／Ho 阴影开关与多材质 Undo/Redo。 |
+| `SkinMaterialChecks.Run` | 标准 URP。检查 Ramp 真实导入、Face／Tension 开关、Ho Main／Full 模式与多材质 Undo/Redo。 |
 | `SkinFaceRenderChecks.Run` | 标准 URP。读回 SDF 左右镜像、头部旋转、R/G 交换、B 漫反射方向和回退。 |
 | `SkinHoBufferReadback.Run` | 标准 URP 的真实 RendererList 与受控资源。读回几何、身份、表面 MRT、薄度、Profile、张力槽和缺资源回退。 |
-| `SkinHoShadowChecks.Run` | Linear 标准 URP 的 Forward 和 Forward+。检查灯光切片局部边界、非零 atlas 偏移、对象与灯光索引、强度和回退。另验证 ThreeBand 的逐段接收和共享遮罩，以及全局接收设为 `0` 时附加聚光灯恢复无投影的响应。 |
 | `SkinHoFeatureChecks.Run` | HoURP 与 `lilToon-URP-Extensions`。实际 GeometryData、Ho 缓冲与 SSS Feature，从蒙皮顶点到相机颜色进行读回。 |
 | `SkinOutlineChecks.Run` | 标准 URP。读回可见倒壳和 Ho AOV，检查像素／米制宽度、owner、语义及 GeometryData 有效数据与回退。 |
 | `EyeRenderChecks.Run` | Linear 标准 URP。检查三种表面模式、覆盖与 AO 分离、预乘混合和透明深度写入。定向编译 Forward 和 Ho Capture 的透明＋屏幕阴影组合。通过 RendererList 读回 Ho Eye／Face 捕获的颜色、辅助 MRT 和私有深度。另检查 A2C 的材质状态。 |
@@ -61,3 +60,5 @@ D3D12 的原有 Eye 透明及 Forward 检查通过，但旧 `EyeRenderChecks` �
 使用实际 RendererList 验证各材质 MotionVectors 的静止零值、受控前帧相机运动、独立覆盖裁切和 Eye／Effect 透明排除；Fur 额外在根网格轮廓之外验证真实毛壳输出，并用关闭毛壳作负向对照。测试 Shader 直接包含产品 Motion 头，仅替换前后帧相机矩阵和引擎旧顶点流选择，用 GPU 检查 TEXCOORD4 的启用／停用及 Fur 前帧壳方向旋转。夹具不保存材质或场景。
 
 2026-11-26 实测：Unity 6000.3.15f1／D3D12，统一夹具通过 56 项断言；五个实际材质的 RendererList、四个产品头的旧位置流、Fur 壳层独立覆盖和旧方向旋转均通过。Fur 针对固定形态参数；一般非刚性蒙皮的前帧平滑法线／切线由旧三角形帧近似，材质参数或贴图的运行时动画不含前帧历史。
+
+旧 Ho 材质开关及 0.35 Cast floor 的测试已退役。当前 Main／Full、三段逐段接收、法线和中性关闭验证使用仓库 `Tests~/MaterialInspector/CastScopeChecks.cs` 与 `ThreeBandShadowChecks.cs`，AO 数学约定由 `MaterialMathChecks` 检查。

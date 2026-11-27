@@ -1,5 +1,7 @@
 #ifndef HOSHADER_SKIN_URP_INPUT_INCLUDED
 #define HOSHADER_SKIN_URP_INPUT_INCLUDED
+#include "../../ShaderLibrary/AO/HoAmbientOcclusion.hlsl"
+#include "../../ShaderLibrary/Specular/HoSpecular.hlsl"
 
 // HoShader Skin URP —— 材质输入契约。
 //
@@ -30,6 +32,14 @@ TEXTURE2D(_Shadow3rdColorTex);
 // 且声明顺序与内容在全部 Pass 中必须完全一致。
 // 非纹理属性一个都不能漏，否则 SRP Batcher 会判定该 Shader 不兼容。
 CBUFFER_START(UnityPerMaterial)
+    float _EnvironmentCubeMode;
+    float _HasEnvironmentCube;
+    float4 _EnvironmentCubeColor;
+    float4 _EnvironmentCube_HDR;
+    float _AOSource;
+    float _UseEnvironmentLighting;
+    float _EnvironmentDiffuseStrength;
+    float _EnvironmentReflectionStrength;
     half _UseSpecular;
     float4 _BaseMap_ST;
     half4  _BaseColor;

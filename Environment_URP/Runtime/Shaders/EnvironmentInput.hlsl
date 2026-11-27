@@ -1,10 +1,19 @@
 #ifndef HO_ENVIRONMENT_INPUT_INCLUDED
 #define HO_ENVIRONMENT_INPUT_INCLUDED
+#include "../../ShaderLibrary/AO/HoAmbientOcclusion.hlsl"
+#include "../../ShaderLibrary/PBR/HoSurfacePBR.hlsl"
+#include "../../ShaderLibrary/Emission/HoEmission.hlsl"
+#include "../../ShaderLibrary/Specular/HoSpecular.hlsl"
 #include "../../ShaderLibrary/HoPass/Encoding/HoBufferEncoding.hlsl"
 
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/SurfaceInput.hlsl"
 
 CBUFFER_START(UnityPerMaterial)
+    float _AOSource;
+    float _EnvironmentCubeMode;
+    float _HasEnvironmentCube;
+    float4 _EnvironmentCubeColor;
+    float4 _EnvironmentCube_HDR;
     half _UseEnvironmentLighting;
     half _UseEmission;
     float4 _BaseMap_ST;
@@ -34,7 +43,6 @@ CBUFFER_START(UnityPerMaterial)
     half _AOStrength;
     half _ReceiveShadows;
     half _CastShadows;
-    half _UseHoShadowCast;
     half _SpecularHighlights;
     half _EnvironmentReflections;
     half _ProbeReflections;
@@ -186,14 +194,14 @@ EnvironmentSurface SampleEnvironmentSurface(float2 uv, bool allowCoverage)
     }
 
     surface.dielectricF0 = saturate(_Reflectance * reflectanceWeight);
-    surface.material.metallic = saturate(_Metallic * metallic);
-    surface.material.smoothness = saturate(_Smoothness * smoothness);
+    surface.material.metallic = HoPBRScalar(0.0,metallic,_Metallic,1.0);
+    surface.material.smoothness = HoPBRScalar(0.0,smoothness,_Smoothness,1.0);
     surface.material.normalTS = SampleEnvironmentNormal(uv);
     surface.material.emission = 0.0h;
     UNITY_BRANCH if (_UseEmission > 0.5)
-        surface.material.emission = SampleEmission(TRANSFORM_TEX(uv, _EmissionMap), _EmissionColor.rgb,
-            TEXTURE2D_ARGS(_EmissionMap, sampler_EmissionMap));
-    surface.occlusion = lerp(1.0h, saturate(occlusion), saturate(_AOStrength));
+        surface.material.emission = HoEmission(SAMPLE_TEXTURE2D(_EmissionMap,sampler_EmissionMap,TRANSFORM_TEX(uv,_EmissionMap)).rgb,
+            _EmissionColor.rgb,surface.material.albedo,0.0,_UseEmission);
+    surface.occlusion = HoAOUsesBaked(_AOSource) ? lerp(1.0h,saturate(occlusion),saturate(_AOStrength)) : 1.0h;
 
     // Color AO is applied in the indirect lighting stage. Keep native screen-space AO independent.
     surface.material.occlusion = 1.0h;

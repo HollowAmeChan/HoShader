@@ -15,7 +15,7 @@
   "versionDefines": [
     {
       "name": "com.jasonma.lwgui",
-      "expression": "[1.41.3,2.0.0)",
+      "expression": "[1.41.5,2.0.0)",
       "define": "HO_HAS_LWGUI"
     },
     {

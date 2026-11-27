@@ -95,10 +95,10 @@ public static class EnvironmentPlayerBuild
         opaque.SetFloat("_OutlineEnabled", 1);
         opaque.SetFloat("_OutlineWidth", 4);
         opaque.SetColor("_OutlineColor", Color.green);
-        opaque.SetFloat("_UseHoShadowCast", 1);
+        opaque.SetFloat("_HoRPShadowMode", 2);
         EnvironmentShaderGUI.SyncMaterial(opaque);
-        if (!opaque.IsKeywordEnabled("_ENVIRONMENT_HO_SHADOWS"))
-            throw new InvalidOperationException("Player material must include the Ho ShadowCast variant.");
+        if (opaque.GetFloat("_HoRPShadowMode") != 2 || opaque.IsKeywordEnabled("_ENVIRONMENT_HO_SHADOWS"))
+            throw new InvalidOperationException("Player material must retain Full reception without a Ho keyword.");
         EditorUtility.SetDirty(opaque);
         var sphere = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         sphere.name = "Opaque blue body with green outline";

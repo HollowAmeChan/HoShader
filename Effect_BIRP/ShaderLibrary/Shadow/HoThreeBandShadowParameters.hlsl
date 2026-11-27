@@ -21,3 +21,5 @@
     float _ShadowMainStrength;
     float _ShadowEnvStrength;
     float _BackfaceForceShadow;
+
+    float _HoRPShadowMode; // Main=1, Full=2. Additional Ho sources require Full.

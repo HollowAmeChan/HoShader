@@ -20,6 +20,25 @@ def read_json(path):
     return json.loads(path.read_text(encoding="utf-8-sig"))
 
 
+def check_advanced_blocks(source, label):
+    """LWGUI starts a new Advanced block after any different property, even hidden ones."""
+    errors, seen, previous, main = [], set(), None, ""
+    for number, line in enumerate(source.splitlines(), 1):
+        if not re.search(r'\s_\w+\s*\(', line):
+            continue
+        header = re.search(r'\[Main\(\s*([^,)]+)', line)
+        if header:
+            seen, previous, main = set(), None, header[1].strip()
+        advanced = re.search(r'\[Advanced\(([^)]*)\)', line)
+        title = advanced[1] if advanced else None
+        if title is not None and title != previous:
+            if title in seen:
+                errors.append(f"{label}:{number}: split Advanced block {main}/{title}")
+            seen.add(title)
+        previous = title
+    return errors
+
+
 def check_package(root, directory, package_id, baseline):
     errors = []
     package_root = root / directory
@@ -81,6 +100,7 @@ def check_package(root, directory, package_id, baseline):
         if source.suffix != ".shader":
             continue
         errors.extend(check_foldout_defaults(content, f"{directory}/{source.name}"))
+        errors.extend(check_advanced_blocks(content, f"{directory}/{source.name}"))
         groups = re.findall(r'\[Main\(\s*([^,\s)]+)', content)
         for index, group in enumerate(groups):
             if any(other.startswith(group) or group.startswith(other) for other in groups[index + 1:]):

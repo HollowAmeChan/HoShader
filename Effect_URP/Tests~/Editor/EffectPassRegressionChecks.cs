@@ -34,6 +34,7 @@ public static class EffectPassRegressionChecks
             {
                 fixture.Select(builtIn);Check(fixture.FogChecks);Check(fixture.MatCapChecks);
                 if(!builtIn){Check(fixture.GeometryChecks);Check(fixture.OutlineChecks);}
+                if(builtIn)Check(fixture.PackedVertexLightChecks);
                 Check(fixture.CompileChecks);
             }
             if(errors.Count>0)throw new AggregateException("Independent Effect groups failed",errors);
@@ -50,7 +51,7 @@ public static class EffectPassRegressionChecks
         readonly string oldTag=Shader.globalRenderPipeline;
         readonly bool oldLinear=Shader.IsKeywordEnabled("FOG_LINEAR"),oldExp=Shader.IsKeywordEnabled("FOG_EXP"),oldExp2=Shader.IsKeywordEnabled("FOG_EXP2");
         readonly Camera camera;readonly Mesh mesh;readonly RenderTexture color,owner,depth;readonly Texture2D readback,splitMask;
-        Material material;bool builtIn;
+        Material material;bool builtIn,packedVertexLights,packedLightEnabled;
         public Fixture()
         {
             var data=Own(ScriptableObject.CreateInstance<UniversalRendererData>());
@@ -83,7 +84,8 @@ public static class EffectPassRegressionChecks
         void Reset()
         {
             Normal(Vector3.back);camera.orthographic=true;
-            foreach(string name in new[]{"_Lighting","_UseShadow","_AODarken","_AOStrength","_EnableOutline","_UseMatCap","_UseRim","_ZWrite","_OutlineZWrite","_MainMapping","_MainRotation","_MainUseHSV"})F(name,0);
+            foreach(string name in new[]{"_Lighting","_UseShadow","_AODarken","_AOStrength","_EnableOutline","_UseMatCap","_UseRim","_ZWrite","_OutlineZWrite","_MainMapping","_MainRotation","_MainHue","_MainHueSpeed"})F(name,0);
+            F("_MainSaturation",1);F("_MainValue",1);
             F("_RenderMode",0);F("_Opacity",1);F("_SurfaceEnabled",1);F("_Cull",0);F("_OutlineCull",0);F("_ZTest",8);F("_OutlineZTest",8);
             F("_StencilComp",8);F("_OutlineStencilComp",8);F("_StencilPass",0);F("_OutlineStencilPass",0);F("_SrcBlend",1);F("_DstBlend",0);F("_BlendOp",0);
             F("_OutlineDeleteZero",0);F("_OutlineWidth",0);F("_OutlineZBias",0);F("_OutlineFixedWidth",0);F("_OutlineLighting",0);F("_OutlineShadow",0);
@@ -106,12 +108,42 @@ public static class EffectPassRegressionChecks
                 cmd.SetGlobalVector("unity_OrthoParams",new Vector4(camera.orthographicSize*2,camera.orthographicSize*2,0,camera.orthographic?1:0));
                 cmd.SetGlobalVector("_ScreenParams",new Vector4(Size,Size,1+1f/Size,1+1f/Size));cmd.SetGlobalVector("_ScaledScreenParams",new Vector4(Size,Size,1+1f/Size,1+1f/Size));
                 cmd.SetGlobalVector("unity_FogColor",Fog);cmd.SetGlobalVector("unity_FogParams",new Vector4(0,0,0,fogIntensity));
-                cmd.DrawMesh(mesh,Matrix4x4.identity,material,0,index);Graphics.ExecuteCommandBuffer(cmd);
+                MaterialPropertyBlock packedBlock=null;
+                if(packedVertexLights)
+                {
+                    cmd.SetGlobalVector("_LightColor0",Vector4.zero);
+                    packedBlock=new MaterialPropertyBlock();
+                    packedBlock.SetVector("unity_4LightPosX0",new Vector4(2,0,0,0));
+                    packedBlock.SetVector("unity_4LightPosY0",Vector4.zero);
+                    packedBlock.SetVector("unity_4LightPosZ0",Vector4.zero);
+                    packedBlock.SetVector("unity_4LightAtten0",new Vector4(.25f,0,0,0));
+                    packedBlock.SetVectorArray("unity_LightColor",new[]{packedLightEnabled?Vector4.one:Vector4.zero,Vector4.zero,Vector4.zero,Vector4.zero,Vector4.zero,Vector4.zero,Vector4.zero,Vector4.zero});
+                }
+                cmd.DrawMesh(mesh,Matrix4x4.identity,material,0,index,packedBlock);Graphics.ExecuteCommandBuffer(cmd);
             }
             return Read(color);
         }
         Color[] Read(RenderTexture texture){var prior=RenderTexture.active;try{RenderTexture.active=texture;readback.ReadPixels(new Rect(0,0,Size,Size),0,0);readback.Apply(false);return readback.GetPixels();}finally{RenderTexture.active=prior;}}
         static Color Center(Color[] colors)=>colors[Size*(Size/2)+Size/2];
+        public void PackedVertexLightChecks()
+        {
+            Reset();packedVertexLights=true;packedLightEnabled=true;material.EnableKeyword("VERTEXLIGHT_ON");material.EnableKeyword("DIRECTIONAL");material.EnableKeyword("LIGHTPROBE_SH");
+            try
+            {
+                F("_Lighting",1);F("_AmbientStrength",0);F("_LightMin",0);F("_UseShadow",1);
+                F("_ShadowStrength",1);F("_ShadowEnvStrength",0);F("_ShadowBorder",.75f);F("_ShadowBlur",.1f);
+                material.SetColor("_Color",Color.white);material.SetColor("_ShadowColor",Color.red);
+                material.SetColor("_Shadow2ndColor",Color.clear);material.SetColor("_Shadow3rdColor",Color.clear);
+                Color band=Center(Draw("FORWARD"));
+                Need(band.r>.3f&&band.g<.005f&&band.b<.005f,"packed four-light ABI uses three-band coordinates "+band);
+                F("_UseShadow",0);Color back=Center(Draw("FORWARD"));Normal(Vector3.forward);Color front=Center(Draw("FORWARD"));
+                Need(back.r>.3f&&Delta(back,front)<.005f,"packed four-light shadow OFF has no Lambert residual "+back+" / "+front);
+                packedLightEnabled=false;
+                Need(Center(Draw("FORWARD")).maxColorComponent<.005f,"packed light-off positive control");
+                report.checks.Add("BIRP packed vertex-light bands and neutral OFF");
+            }
+            finally{packedVertexLights=false;material.DisableKeyword("VERTEXLIGHT_ON");material.DisableKeyword("DIRECTIONAL");material.DisableKeyword("LIGHTPROBE_SH");}
+        }
         public void FogChecks()
         {
             Reset();Shader.EnableKeyword("FOG_LINEAR");

@@ -87,6 +87,10 @@ public static class EnvironmentHoShadowSmoke
         try
         {
             receiver.SetFloat("_SpecularHighlights", 0);
+            receiver.SetFloat("_UseShadow", 1);
+            receiver.SetColor("_ShadowColor", Color.black);
+            receiver.SetColor("_Shadow2ndColor", Color.clear);
+            receiver.SetFloat("_ShadowReceive", 1);
             receiver.SetFloat("_EnvironmentReflections", 0);
             EnvironmentShaderGUI.SyncMaterial(caster);
 
@@ -136,7 +140,7 @@ public static class EnvironmentHoShadowSmoke
 
             Color Render(bool useHo, string label)
             {
-                receiver.SetFloat("_UseHoShadowCast", useHo ? 1 : 0);
+                receiver.SetFloat("_HoRPShadowMode", useHo ? 2 : 1);
                 EnvironmentShaderGUI.SyncMaterial(receiver);
                 return ReadCamera(camera, label == null ? null : Path.Combine(evidence, name + "-" + label + ".png"));
             }
@@ -192,7 +196,7 @@ public static class EnvironmentHoShadowSmoke
             bool matchesNative = Difference(native, fallback) < epsilon && Difference(native, nativeWithAtlas) < epsilon;
             bool changedRed = directionals
                 ? ho.r < open.r * 0.75f && Mathf.Abs(native.r - open.r) < epsilon
-                : ho.r - native.r > open.r * 0.15f && ho.r < open.r * 0.95f && native.r < open.r * 0.25f;
+                : ho.r < open.r * 0.95f && native.r < open.r * 0.25f;
             Debug.Log($"ENVIRONMENT_HO_SHADOW_CASE {name} active={producerActive} redAccepted={redAccepted} blueExcluded={blueSkipped} " +
                 $"nativePunctual={urpPunctualShadows} activeLights={diagnostics.LightCount} slices={diagnostics.SliceCount} " +
                 $"secondLights={diagnostics.SecondDirectionalLightCount} secondSlices={diagnostics.SecondDirectionalSliceCount} " +

@@ -9,6 +9,12 @@ namespace HoShader.SkinStylizedURP.Editor
 
         public static void SyncMaterial(Material material)
         {
+
+            if (material != null && material.HasProperty("_HasEnvironmentCube"))
+                {
+                float assigned = material.GetTexture("_EnvironmentCube") != null ? 1f : 0f;
+                if (material.GetFloat("_HasEnvironmentCube") != assigned) material.SetFloat("_HasEnvironmentCube", assigned);
+            }
             if (material == null || material.shader == null || material.shader.name != ShaderName)
                 return;
 
@@ -20,7 +26,6 @@ namespace HoShader.SkinStylizedURP.Editor
             SetFloat(material, "_ZWrite", !transparent || material.GetFloat("_TransparentZWrite") > 0.5f ? 1f : 0f);
             SetFloat(material, "_AlphaToMask", cutout && material.GetFloat("_AlphaToCoverage") > 0.5f ? 1f : 0f);
             SetLocalKeyword(material, "_SURFACE_TYPE_TRANSPARENT", transparent);
-            SetLocalKeyword(material, "_SKIN_HO_CAST_SHADOWS", material.GetFloat("_UseHoCastShadows") > 0.5f);
 
             string renderType = transparent ? "Transparent" : cutout ? "TransparentCutout" : "Opaque";
             if (material.GetTag("RenderType", false) != renderType)

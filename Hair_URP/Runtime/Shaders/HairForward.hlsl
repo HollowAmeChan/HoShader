@@ -52,7 +52,7 @@ half3 ShadeHair(HairSurfaceVaryings input, half3 baseSample, half faceSign)
     color = ApplyHairMatCap(color, surface.normalWS, input.uv);
     color += EvaluateHairRim(surface.meshNormalWS, viewDirection, mainLight.direction);
 #if defined(_HO_HAIR_RIM_AVAILABLE)
-    [branch] if (_UseLightRim > 0.5h && _HoRimStrength > 0.0h)
+    [branch] if (_UseRim > 0.5h && _UseLightRim > 0.5h && _HoRimStrength > 0.0h)
         color += EvaluateHairHoRim(input.positionWS, surface.meshNormalWS, viewDirection,
                                   unity_RendererUserValue & 0xFFFFu) * _HoRimStrength;
 #endif

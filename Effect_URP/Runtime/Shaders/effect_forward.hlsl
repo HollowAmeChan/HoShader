@@ -37,7 +37,7 @@ EffectVaryings EffectVert(EffectAppData v)
         if(correctionMode > 1.5) width *= v.color.a;
         else if(_OutlineVertexColorMode < 1.5 && _OutlineVertexWidth > 0.5) width *= EffectChannel(v.color,_OutlineVertexWidth-1);
         float distanceScale = lerp(1, max(abs(TransformWorldToView(o.positionWS).z),0.01), _OutlineFixedWidth);
-        float3 extruded = o.positionWS + EffectOutlineDirection(v,o.normalWS,correctionMode)*width*distanceScale;
+        float3 extruded = HoOutlineDisplace(o.positionWS,EffectOutlineDirection(v,o.normalWS,correctionMode),width,distanceScale);
         float3 viewPos = TransformWorldToView(extruded);
         float bias = EFFECT_SAMPLE_LOD(_OutlineZBiasMask, uv*_OutlineZBiasMask_ST.xy+_OutlineZBiasMask_ST.zw, 0).r * _OutlineZBias;
         viewPos.z -= bias;
@@ -96,7 +96,7 @@ float4 EffectFrag(EffectVaryings i, FRONT_FACE_TYPE facing : FRONT_FACE_SEMANTIC
         float3 albedo = col.rgb;
         // A vertex-light aggregate cannot be shaped by the main light's bands.
         // Keep the native composition when disabled; band each additional light below.
-        float3 lightColor = EffectLightColor(s,i.pos.xy,mainLight,_UseShadow > 0.5 ? float3(0,0,0) : vertexLight);
+        float3 lightColor = EffectLightColor(s,i.pos.xy,mainLight,float3(0,0,0));
         col.rgb = EffectToon(albedo,s,lightDir,shadow,faceSign)*lerp(1,lightColor,_Lighting);
         #if defined(_EFFECT_MATCAP) || defined(_EFFECT_RIM)
             EffectApplySurfaceEffects(col.rgb,albedo,col.a,s,lightDir,shadow,lightColor,faceSign);
@@ -105,9 +105,6 @@ float4 EffectFrag(EffectVaryings i, FRONT_FACE_TYPE facing : FRONT_FACE_SEMANTIC
             // Apply each light to the layered albedo outside the main-light bands.
             if(_Lighting > 0 && _AdditionalLightStrength > 0)
             {
-                #if defined(_ADDITIONAL_LIGHTS_VERTEX)
-                if(_UseShadow > 0.5)
-                #endif
                     col.rgb += EffectAdditionalPixelLights(s,GetNormalizedScreenSpaceUV(i.pos),albedo,faceSign)*(_Lighting*_AdditionalLightStrength);
             }
         #endif

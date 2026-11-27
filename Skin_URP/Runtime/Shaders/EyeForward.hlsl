@@ -3,6 +3,7 @@
 
 #include "EyeInput.hlsl"
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+#include "../../ShaderLibrary/Environment/HoEnvironmentReflection.hlsl"
 #include "SkinHoLighting.hlsl"
 #include "../../ShaderLibrary/Shadow/HoThreeBandShadow.hlsl"
 
@@ -13,7 +14,7 @@ EyeVaryings EyeForwardVertex(EyeAttributes input)
 {
     EyeVaryings output = EyeVertex(input);
 #if defined(_ADDITIONAL_LIGHTS_VERTEX)
-    if (_ShadowMode <= 0.5 || _UseShadow <= 0.5)
+    if (_ShadowMode <= 0.5 && _UseShadow > 0.5)
         output.vertexLights = VertexLighting(output.positionWS, output.normalWS);
 #endif
     output.fogFactor = ComputeFogFactor(output.positionCS.z);
@@ -24,8 +25,8 @@ half3 EyeDirectSpecular(BRDFData brdf, Light light, half3 normalWS, half3 viewWS
 {
     if (_UseSpecular < 0.5) return 0.0h;
     half ndotl = saturate(dot(normalWS, light.direction));
-    return brdf.specular * DirectBRDFSpecular(brdf, normalWS, light.direction, viewWS)
-        * (ndotl * visibility * _SpecularStrength);
+    return HoEvaluateGGX(normalWS,viewWS,light.direction,brdf.roughness,brdf.specular)
+        * (visibility * _SpecularStrength);
 }
 
 struct EyeThreeBandInputs
@@ -46,7 +47,7 @@ half3 EyeThreeBandDiffuse(BRDFData brdf, Light light, half3 normalWS, float cast
     EyeThreeBandInputs threeBand)
 {
     float3 coordinates = HoThreeBandCoordinates(threeBand.geometricNormalWS, normalWS, light.direction);
-    float receiveVisibility = lerp(1.0, saturate(castVisibility), saturate(_ReceiveShadows));
+    float receiveVisibility = lerp(1.0, saturate(castVisibility), (_UseShadow > 0.5 ? saturate(_ReceiveShadows) : 0.0));
     return HoEvaluateThreeBandShadow(brdf.albedo, coordinates, receiveVisibility, threeBand.aoVisibility.xxx,
         light.color, threeBand.indLightColor, threeBand.facing, threeBand.strengthMask, threeBand.receiveMask,
         threeBand.color1, threeBand.color2, threeBand.color3) * 0.96h;
@@ -65,7 +66,7 @@ half3 EyeAdditionalLight(Light light, BRDFData brdf, half3 normalWS, half3 viewW
     return EyeThreeBandDiffuse(brdf, light, normalWS, castVisibility, threeBand) * light.distanceAttenuation;
 #else
     half visibility = castVisibility;
-    visibility = lerp(1.0h, visibility, _ReceiveShadows);
+    visibility = lerp(1.0h, visibility, _UseShadow > 0.5 ? _ReceiveShadows : 0.0h);
     UNITY_BRANCH if (threeBand.enabled)
     {
         half3 diffuse = EyeThreeBandDiffuse(brdf, light, normalWS, castVisibility, threeBand)
@@ -74,7 +75,7 @@ half3 EyeAdditionalLight(Light light, BRDFData brdf, half3 normalWS, half3 viewW
             * (light.color * light.distanceAttenuation);
     }
 
-    half diffuse = saturate(dot(normalWS, light.direction)) * visibility;
+    half diffuse = _UseShadow > 0.5 ? saturate(dot(normalWS, light.direction)) * visibility : 1.0h;
     return (brdf.diffuse * diffuse + EyeDirectSpecular(brdf, light, normalWS, viewWS, visibility))
         * (light.color * light.distanceAttenuation);
 #endif
@@ -86,7 +87,7 @@ half3 EyeShade(EyeVaryings input, half facing)
     half3 albedo = baseSample.rgb * _BaseColor.rgb;
     half ao = _OcclusionSource > 0.5 ? baseSample.a
         : SAMPLE_TEXTURE2D(_OcclusionMap, sampler_OcclusionMap, input.uv).r;
-    ao = lerp(1.0h, ao, saturate(_OcclusionStrength));
+    ao = HoAOUsesBaked(_AOSource) ? lerp(1.0h,saturate(ao),saturate(_OcclusionStrength)) : 1.0h;
     half3 geometricNormalWS = NormalizeNormalPerPixel(input.normalWS);
     half3 normalWS = EyeNormalWS(input, geometricNormalWS) * facing;
     half3 viewWS = GetWorldSpaceNormalizeViewDir(input.positionWS);
@@ -107,12 +108,12 @@ half3 EyeShade(EyeVaryings input, half facing)
     // distinct for shadow coordinates and the native indirect response.
     float realtimeAO = 1.0;
     half indirectAO = ao;
-    UNITY_BRANCH if (_HoAOAvailable > 0.5)
+    UNITY_BRANCH if (HoAOUsesRealtime(_AOSource) && _HoAOAvailable > 0.5)
     {
         float visibility = SAMPLE_TEXTURE2D_X(_HoAOTexture, sampler_LinearClamp,
             UnityStereoTransformScreenSpaceTex(screenUV)).r;
         float contrast = _RealtimeAOContrast > 0.0 ? _RealtimeAOContrast : 1.0;
-        visibility = saturate((visibility - 0.5) * contrast + 0.5 - _RealtimeAOLevel);
+        visibility = HoAOFilter(visibility,contrast,_RealtimeAOLevel);
         float weight = saturate(_RealtimeAOStrength) * SAMPLE_TEXTURE2D(_RealtimeAOMask, sampler_RealtimeAOMask, input.uv).r;
         realtimeAO = lerp(1.0, visibility, weight);
         indirectAO = min(ao, realtimeAO);
@@ -126,7 +127,7 @@ half3 EyeShade(EyeVaryings input, half facing)
         threeBand.geometricNormalWS = geometricNormalWS * facing;
         threeBand.indLightColor = environmentSH * _EnvironmentDiffuse;
         threeBand.facing = facing;
-        threeBand.aoVisibility = ao * realtimeAO;
+        threeBand.aoVisibility = HoAOCombine(_AOSource,ao.xxx,realtimeAO.xxx).x;
         threeBand.strengthMask = SAMPLE_TEXTURE2D(_ShadowStrengthMask, sampler_LinearRepeat, input.uv).r;
         threeBand.receiveMask = SAMPLE_TEXTURE2D(_ShadowReceiveMask, sampler_BaseMap, input.uv).r;
         threeBand.color1 = SAMPLE_TEXTURE2D(_ShadowColorTex, sampler_BaseMap, input.uv);
@@ -140,20 +141,17 @@ half3 EyeShade(EyeVaryings input, half facing)
 #endif
     {
         half visibility = SkinHoResolveMainShadow(input.positionWS, mainLight.shadowAttenuation);
-        half specularVisibility = lerp(1.0h, visibility, _ReceiveShadows);
+        half specularVisibility = lerp(1.0h, visibility, _UseShadow > 0.5 ? _ReceiveShadows : 0.0h);
         half3 mainDiffuse = brdf.diffuse * mainLight.color;
         UNITY_BRANCH if (_ShadowMode > 0.5)
         {
             UNITY_BRANCH if (threeBand.enabled)
             {
                 float castVisibility = visibility;
-#if !defined(_SKIN_HO_CAST_SHADOWS)
-                castVisibility = SkinHoResolveShadowResponseMainShadow(input.positionWS, mainLight.shadowAttenuation);
-#endif
                 mainDiffuse = EyeThreeBandDiffuse(brdf, mainLight, normalWS, castVisibility, threeBand);
             }
         }
-        else
+        else if (_UseShadow > 0.5)
         {
             half grade = dot(normalWS, mainLight.direction) * 0.5h + 0.5h;
             half3 diffuseTint = lerp(_ShadowTint.rgb, 1.0h, smoothstep(0.36h, 0.68h, grade) * specularVisibility);
@@ -165,7 +163,7 @@ half3 EyeShade(EyeVaryings input, half facing)
 
 #if defined(_ADDITIONAL_LIGHTS) || defined(_ADDITIONAL_LIGHTS_VERTEX)
     #if defined(_ADDITIONAL_LIGHTS_VERTEX)
-    UNITY_BRANCH if (!threeBand.enabled)
+    UNITY_BRANCH if (_ShadowMode <= 0.5 && _UseShadow > 0.5)
         direct += input.vertexLights * brdf.diffuse;
     else
     #endif
@@ -187,7 +185,7 @@ half3 EyeShade(EyeVaryings input, half facing)
         LIGHT_LOOP_BEGIN(lightCount)
             Light light = GetAdditionalLight(lightIndex, input.positionWS, shadowMask);
             uint sourceLightIndex = lightIndex;
-            #if !USE_CLUSTER_LIGHT_LOOP && defined(_SKIN_HO_CAST_SHADOWS)
+            #if !USE_CLUSTER_LIGHT_LOOP
             sourceLightIndex = GetPerObjectLightIndex(lightIndex);
             #endif
             direct += EyeAdditionalLight(light, brdf, normalWS, viewWS, input.positionWS, sourceLightIndex, threeBand);
@@ -198,7 +196,7 @@ half3 EyeShade(EyeVaryings input, half facing)
     half3 environment = environmentSH * brdf.diffuse * _EnvironmentDiffuse;
     UNITY_BRANCH if (_UseEnvironmentLighting > 0.5 && _EnvironmentReflection > 0.0h)
     {
-        half3 reflection = GlossyEnvironmentReflection(reflect(-viewWS, normalWS), input.positionWS,
+        half3 reflection = HoEnvironmentReflection(reflect(-viewWS, normalWS), input.positionWS,
             brdf.perceptualRoughness, 1.0h, screenUV);
         half fresnel = Pow4(1.0h - saturate(dot(normalWS, viewWS)));
         environment += reflection * EnvironmentBRDFSpecular(brdf, fresnel) * _EnvironmentReflection;

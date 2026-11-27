@@ -21,17 +21,17 @@
       "anchors": [
         "_BaseMap (",
         "_NormalMap (",
-        "[Main(AO,",
-        "[Main(Shadow,",
-        "[Main(Specular,",
-        "[Main(Rim,",
-        "[Main(EdgeShade,",
-        "[Main(Rendering,"
+        "[Main(AO, _, off, off)] _GUI_AO (\"AO\", Float) = 1",
+        "[Main(Shadow, _, off, on)] _UseShadow (\"Shadow\", Int) = 0",
+        "[Tooltip(Direct highlights only dielectric F0 and environment reflection are independent)] [Main(Specular, _, off, on)] _UseSpecular (\"高光 / Specular\", Float) = 1",
+        "[Main(Rim, _, off, on)] _EnableRim (\"边缘光 / Rim\", Float) = 0.0",
+        "[Main(EdgeShade, _, off, on)] _EnableRimShade (\"暗边 / Rim Shade\", Float) = 0",
+        "[Main(Rendering, _, off, off)] _GUI_Rendering (\"Rendering\", Float) = 1"
       ]
     },
     "framework": "LWGUI 1.x HoShader fork",
     "optionalPackage": "com.jasonma.lwgui",
-    "testedVersion": "1.41.4",
+    "testedVersion": "1.41.5",
     "layout": "upstream-default",
     "fallback": "native flat properties; material validation remains active",
     "defaultFoldoutState": "closed",

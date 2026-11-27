@@ -40,7 +40,7 @@ float EffectSurfaceTooning(float value, float border, float blur)
 }
 void EffectBlendSurface(inout float3 color, float3 layer, float3 weight, float mode)
 {
-    color = lerp(color,ApplyLayerBlend(color,layer,mode),saturate(weight));
+    color = HoMaskedBlend(color,ApplyLayerBlend(color,layer,mode),weight);
 }
 
 #if defined(_EFFECT_MATCAP)

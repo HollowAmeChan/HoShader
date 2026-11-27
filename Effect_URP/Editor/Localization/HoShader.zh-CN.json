@@ -15,11 +15,11 @@
     },
     {
       "source": "Cutout",
-      "translation": "镂空"
+      "translation": "裁切"
     },
     {
       "source": "Transparent",
-      "translation": "透明"
+      "translation": "半透明"
     },
     {
       "source": "Premultiplied",
@@ -699,13 +699,13 @@
     },
     {
       "source": "描边颜色",
-      "translation": "描边颜色",
-      "english": "Outline Color"
+      "translation": "颜色",
+      "english": "Color"
     },
     {
       "source": "描边颜色贴图",
-      "translation": "描边颜色贴图",
-      "english": "Outline Color Map"
+      "translation": "颜色贴图",
+      "english": "Color Map"
     },
     {
       "source": "描边宽度 / 米",
@@ -759,8 +759,8 @@
     },
     {
       "source": "描边 Z 偏移 / 米 (正值远离镜头)",
-      "translation": "描边 Z 偏移（米，正值远离镜头）",
-      "english": "Outline Z Offset (m; Positive Away from Camera)"
+      "translation": "Z 偏移（米，正值远离镜头）",
+      "english": "Z Offset (m; Positive Away from Camera)"
     },
     {
       "source": "Z 偏移遮罩 R",
@@ -769,8 +769,8 @@
     },
     {
       "source": "描边贴图 UV",
-      "translation": "描边贴图 UV",
-      "english": "Outline Map UV"
+      "translation": "贴图 UV",
+      "english": "Map UV"
     },
     {
       "source": "应用本体阴影响应 / AO / Cast",
@@ -779,18 +779,18 @@
     },
     {
       "source": "描边剔除",
-      "translation": "描边 Cull",
-      "english": "Outline Cull"
+      "translation": "Cull",
+      "english": "Cull"
     },
     {
       "source": "描边写深度",
-      "translation": "描边 ZWrite",
-      "english": "Outline ZWrite"
+      "translation": "ZWrite",
+      "english": "ZWrite"
     },
     {
       "source": "描边深度测试",
-      "translation": "描边 ZTest",
-      "english": "Outline ZTest"
+      "translation": "ZTest",
+      "english": "ZTest"
     },
     {
       "source": "Ho Integration",
@@ -934,7 +934,7 @@
     },
     {
       "source": "Normal",
-      "translation": "正常"
+      "translation": "法线"
     },
     {
       "source": "Add",
@@ -1042,7 +1042,7 @@
     },
     {
       "source": "Shadow Response",
-      "translation": "阴影响应"
+      "translation": "阴影"
     },
     {
       "source": "Shadow Strength",
@@ -1162,7 +1162,8 @@
     },
     {
       "source": "Baked AO Strength",
-      "translation": "烘焙 AO 输入强度"
+      "translation": "强度",
+      "english": "Strength"
     },
     {
       "source": "AO Darkening Strength",
@@ -1179,6 +1180,166 @@
     {
       "source": "ThreeBand",
       "translation": "三段阴影"
+    },
+    {
+      "source": "AO Darkening",
+      "translation": "AO 压暗"
+    },
+    {
+      "source": "AO Influence",
+      "translation": "AO 影响"
+    },
+    {
+      "source": "Additional Lights",
+      "translation": "附加灯"
+    },
+    {
+      "source": "Advanced",
+      "translation": "高级"
+    },
+    {
+      "source": "Blend",
+      "translation": "混合"
+    },
+    {
+      "source": "Blending",
+      "translation": "混合"
+    },
+    {
+      "source": "Blur",
+      "translation": "过渡"
+    },
+    {
+      "source": "Border",
+      "translation": "边界"
+    },
+    {
+      "source": "Color Map",
+      "translation": "颜色贴图"
+    },
+    {
+      "source": "Color Ramp",
+      "translation": "颜色渐变"
+    },
+    {
+      "source": "Comp",
+      "translation": "Comp"
+    },
+    {
+      "source": "Coordinates",
+      "translation": "坐标"
+    },
+    {
+      "source": "Fail",
+      "translation": "Fail"
+    },
+    {
+      "source": "First Band",
+      "translation": "第一段"
+    },
+    {
+      "source": "HSV",
+      "translation": "HSV"
+    },
+    {
+      "source": "Mask",
+      "translation": "遮罩"
+    },
+    {
+      "source": "Normal Influence",
+      "translation": "法线影响"
+    },
+    {
+      "source": "Outline Stencil",
+      "translation": "Outline Stencil"
+    },
+    {
+      "source": "Pass",
+      "translation": "Pass"
+    },
+    {
+      "source": "Read Mask",
+      "translation": "Read Mask"
+    },
+    {
+      "source": "Receive Mask (R)",
+      "translation": "接收遮罩 (R)"
+    },
+    {
+      "source": "Ref",
+      "translation": "Ref"
+    },
+    {
+      "source": "Second Band",
+      "translation": "第二段"
+    },
+    {
+      "source": "Shadow",
+      "translation": "阴影"
+    },
+    {
+      "source": "Shadow Reception",
+      "translation": "Cast 接收"
+    },
+    {
+      "source": "Strength",
+      "translation": "强度"
+    },
+    {
+      "source": "Strength Mask (R)",
+      "translation": "强度遮罩 (R)"
+    },
+    {
+      "source": "Surface Shadow",
+      "translation": "本体阴影"
+    },
+    {
+      "source": "Surface Stencil",
+      "translation": "Surface Stencil"
+    },
+    {
+      "source": "Third Band",
+      "translation": "第三段"
+    },
+    {
+      "source": "Transition",
+      "translation": "过渡色"
+    },
+    {
+      "source": "Width (local mm)",
+      "translation": "宽度 (局部毫米)"
+    },
+    {
+      "source": "Width (mm)",
+      "translation": "宽度 (毫米)"
+    },
+    {
+      "source": "Width (px)",
+      "translation": "宽度 (像素)"
+    },
+    {
+      "source": "Write Mask",
+      "translation": "Write Mask"
+    },
+    {
+      "source": "Z Fail",
+      "translation": "Z Fail"
+    },
+    {
+      "source": "Width (m)",
+      "translation": "宽度 (米)"
+    },
+    {
+      "source": "Baked AO",
+      "translation": "烘焙 AO"
+    },
+    {
+      "source": "Cast",
+      "translation": "Cast"
+    },
+    {
+      "source": "Surface Mode",
+      "translation": "渲染模式"
     }
   ]
 }

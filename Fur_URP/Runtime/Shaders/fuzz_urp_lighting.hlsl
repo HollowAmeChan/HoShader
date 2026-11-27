@@ -16,7 +16,8 @@ half3 FuzzNormal(FuzzVaryings input)
 half3 FuzzThreeBandDiffuse(BRDFData brdf, InputData inputData, Light light, float2 uv,
     float3 geometricNormal, float faceSign, half publicAO, half3 albedo)
 {
-    half shadow = lerp(1.0h, saturate(light.shadowAttenuation), saturate(_ReceiveShadows));
+    if (_UseShadow < 0.5) return brdf.diffuse * light.color * light.distanceAttenuation;
+    half shadow = lerp(1.0h, saturate(light.shadowAttenuation), (_UseShadow > 0.5 ? saturate(_ReceiveShadows) : 0.0));
     float3 coordinates = HoThreeBandCoordinates(geometricNormal,inputData.normalWS,light.direction);
     float3 shaded = HoEvaluateThreeBandShadow(albedo,coordinates,shadow,
         publicAO.xxx,light.color,inputData.bakedGI,faceSign,
@@ -37,32 +38,26 @@ half3 FuzzDirect(BRDFData brdf, InputData inputData, Light light, half3 fiber,
     half3 v = inputData.viewDirectionWS;
     half3 l = light.direction;
     half nDotL = saturate(dot(n, l));
-    half shadow = lerp(1.0h, saturate(light.shadowAttenuation), saturate(_ReceiveShadows));
+    half shadow = lerp(1.0h, saturate(light.shadowAttenuation), (_UseShadow > 0.5 ? saturate(_ReceiveShadows) : 0.0));
     half attenuation = light.distanceAttenuation * shadow;
     half3 h = SafeNormalize(l + v);
-    half diffuse = nDotL;
-    half specular = DirectBRDFSpecular(brdf, n, l, v) * nDotL;
+    float3 specular = HoEvaluateGGX(n,v,l,brdf.roughness,brdf.specular);
     half sheen = 0.0h;
     half through = 0.0h;
 #if !defined(_FUZZ_LIGHTING_OFF)
     // Cylinder-like diffuse and broad longitudinal glints: artistic short-fiber approximation.
     half cylinder = sqrt(saturate(1.0h - Sq(dot(fiber, l))));
     half wrapped = saturate((dot(n, l) + 0.35h) / 1.35h);
-    diffuse = lerp(nDotL, wrapped * lerp(1.0h, cylinder, 0.35h), fuzzWeight);
     float exponent = clamp(2.0 / max(brdf.perceptualRoughness * brdf.perceptualRoughness, 0.04) - 2.0, 1.0, 48.0);
     half longitudinal = sqrt(saturate(1.0h - Sq(dot(fiber, h))));
     half fiberSpecular = pow(longitudinal, exponent) * (exponent + 2.0) * (0.5 / PI);
-    specular = lerp(specular, fiberSpecular * nDotL, fuzzWeight);
+    specular = lerp(specular, brdf.specular * (fiberSpecular * nDotL), fuzzWeight);
     sheen = _SheenStrength * fuzzWeight * Pow4(1.0h - saturate(dot(n, v))) * wrapped;
     through = transmission * fuzzWeight * Pow4(saturate(dot(-l, v))) * cylinder;
 #endif
-    // Native Lambert/cylinder diffuse survives when the component is disabled.
-    half3 diffuseRadiance = brdf.diffuse * diffuse * light.color * attenuation;
-    if (_UseShadow > 0.5)
-    {
-        diffuseRadiance = FuzzThreeBandDiffuse(brdf,inputData,light,uv,geometricNormal,faceSign,publicAO,albedo);
-    }
-    half3 otherLobes = brdf.specular * (specular * _SpecularStrength) + brdf.diffuse * (sheen + through);
+    // Disabled shadow is neutral; fiber sheen/transmission remain independent lobes.
+    half3 diffuseRadiance = FuzzThreeBandDiffuse(brdf,inputData,light,uv,geometricNormal,faceSign,publicAO,albedo);
+    half3 otherLobes = specular * _SpecularStrength + brdf.diffuse * (sheen + through);
     return diffuseRadiance + otherLobes * light.color * attenuation;
 }
 
@@ -151,7 +146,6 @@ half4 FuzzFragment(FuzzVaryings input, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTI
             direct += FuzzDirect(brdf,inputData,light,fiber,fuzzWeight,transmission,input.uv,geometricNormal,faceSign,ao.indirectAmbientOcclusion,albedo);
     LIGHT_LOOP_END
 #elif defined(_ADDITIONAL_LIGHTS_VERTEX)
-    if (_UseShadow > 0.5)
     {
         // Aggregated vertex Lambert light has lost the individual band coordinates.
         // Replace only its diffuse contribution; this path never supplied fiber lobes.
@@ -164,8 +158,6 @@ half4 FuzzFragment(FuzzVaryings input, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTI
                 direct += FuzzThreeBandDiffuse(brdf,inputData,light,input.uv,geometricNormal,faceSign,ao.indirectAmbientOcclusion,albedo);
         LIGHT_LOOP_END
     }
-    else
-        direct += VertexLighting(input.positionWS, n) * brdf.diffuse;
 #endif
     // Root darkening is an explicit artistic occlusion control, not simulated self-scattering.
     direct *= rootAO;

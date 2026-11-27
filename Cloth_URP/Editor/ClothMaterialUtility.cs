@@ -9,6 +9,12 @@ namespace HoShader.ClothURP.Editor
         // Explicit authoring/import/migration entry point; never called by a passive repaint.
         public static void SyncMaterial(Material material)
         {
+
+            if (material != null && material.HasProperty("_HasEnvironmentCube"))
+                {
+                float assigned = material.GetTexture("_EnvironmentCube") != null ? 1f : 0f;
+                if (material.GetFloat("_HasEnvironmentCube") != assigned) material.SetFloat("_HasEnvironmentCube", assigned);
+            }
             if (material == null || material.shader == null || material.shader.name != "Ho/Cloth/URP/Cloth") return;
             float Flag(string name) => HasTexture(material, name) ? 1f : 0f;
             SetVector(material, "_PBRMapFlags", new Vector4(Flag("_PBRMap"), Flag("_MetallicGlossMap"), Flag("_ReflectanceTex"), Flag("_SmoothnessTex")));
@@ -20,7 +26,6 @@ namespace HoShader.ClothURP.Editor
             Keyword(material, "_SURFACE_TYPE_TRANSPARENT", transparent);
             Keyword(material, "_HO_GD_OUTLINE", material.GetFloat("_OutlineVertexR2Width") > 2.5f);
             Keyword(material, "_HO_GD_TENSION", material.GetFloat("_HoTesionEnabled") > .5f);
-            Keyword(material, "_CLOTH_HO_SHADOWS", material.GetFloat("_UseHoShadowCast") > .5f);
             SetFloat(material, "_SrcBlend", (float)BlendMode.One);
             SetFloat(material, "_DstBlend", (float)(transparent ? BlendMode.OneMinusSrcAlpha : BlendMode.Zero));
             SetFloat(material, "_ZWrite", transparent ? 0f : 1f);

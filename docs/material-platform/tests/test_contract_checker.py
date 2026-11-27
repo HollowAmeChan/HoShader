@@ -9,6 +9,19 @@ spec.loader.exec_module(contracts)
 
 
 class ContractBoundaries(unittest.TestCase):
+    def test_advanced_blocks_cannot_be_split_by_other_groups_or_hidden_fields(self):
+        source = ('[Main(AO)] _GUI_AO("AO", Float)=1\n'
+                  '[Advanced(Baked)] _Map("Map", 2D)="white"{}\n'
+                  '[Advanced(Baked)] _Strength("Strength", Float)=1\n'
+                  '[Main(Other)] _GUI_Other("Other", Float)=1\n'
+                  '[Advanced(Baked)] _Other("Other", Float)=1')
+        self.assertEqual([], contracts.check_advanced_blocks(source, "fixture"))
+        interrupted = source.replace('[Advanced(Baked)] _Strength',
+                                     '[Hidden] _Inline("Inline", Float)=1\n[Advanced(Baked)] _Strength')
+        self.assertTrue(contracts.check_advanced_blocks(interrupted, "fixture"))
+        self.assertTrue(contracts.check_advanced_blocks(source.replace('[Advanced(Baked)] _Strength',
+                                     '[Advanced(Realtime)] _Realtime("Realtime", Float)=1\n[Advanced(Baked)] _Strength'), "fixture"))
+
     def test_foldout_defaults_do_not_disable_enabled_material_components(self):
         source = ('[Main(Surface, _, off, off)] _GUI_Surface("Surface", Float) = 1\n'
                   '[Main(Specular, _EXISTING_KEYWORD, off, on)] _UseSpecular("Specular", Float) = 1')

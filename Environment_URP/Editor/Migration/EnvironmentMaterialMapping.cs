@@ -275,18 +275,37 @@ namespace HoShader.EnvironmentURP.Editor
                 CopyNumber(values, target, "_RimBackfaceMask", "_RimBackfaceMask", 1);
                 float additionalShadowStrength = values.Number("_HoAdditionalLightShadowStrength", 1);
                 SetNumber(target, "_AdditionalLightShadowStrength", additionalShadowStrength);
-                SetNumber(target, "_UseHoShadowCast", values.Number("_HoRPShadowMode", 0) >= 1.5f &&
-                    additionalShadowStrength > 0 ? 1 : 0);
+                SetNumber(target, "_HoRPShadowMode", values.Number("_HoRPShadowMode", 1) >= 1.5f ? 2 : 1);
                 CopyNumber(values, target, "_LightMaxLimit", "_DiffuseLightLimit", 0);
                 bool environmentLighting = values.Enabled("_UseEnvironmentLighting", true);
                 SetNumber(target, "_EnvironmentDiffuseStrength", environmentLighting
                     ? values.Number("_EnvironmentDiffuseStrength", 1)
                     : 0);
 
-                float mainShadowStrength = values.Number("_ShadowReceive", 0);
-                bool receive = values.Enabled("_UseShadow") && mainShadowStrength > 0;
-                target.SetFloat("_ReceiveShadows", receive ? 1 : 0);
-                SetNumber(target, "_MainLightShadowStrength", receive ? mainShadowStrength : 0);
+                // Restore the shared three-band inputs directly. Per-band Cast belongs to
+                // _Shadow*Receive; applying it to the global receive strength would count it twice.
+                CopyNumber(values, target, "_UseShadow", "_UseShadow", 0);
+                SetNumber(target, "_ReceiveShadows", 1);
+                SetNumber(target, "_MainLightShadowStrength", 1);
+                for (int propertyIndex = 0; propertyIndex < target.shader.GetPropertyCount(); ++propertyIndex)
+                {
+                    string property = target.shader.GetPropertyName(propertyIndex);
+                    if (!property.StartsWith("_Shadow", StringComparison.Ordinal) && property != "_BackfaceForceShadow")
+                        continue;
+                    switch (target.shader.GetPropertyType(propertyIndex))
+                    {
+                        case UnityEngine.Rendering.ShaderPropertyType.Color:
+                            CopyColor(source, target, property, property);
+                            break;
+                        case UnityEngine.Rendering.ShaderPropertyType.Texture:
+                            CopyTexture(source, target, property, property);
+                            break;
+                        case UnityEngine.Rendering.ShaderPropertyType.Float:
+                        case UnityEngine.Rendering.ShaderPropertyType.Range:
+                            CopyNumber(values, target, property, property, target.GetFloat(property));
+                            break;
+                    }
+                }
 
                 if (values.Enabled("_UseBumpMap"))
                     CopyTexture(source, target, "_BumpMap", "_BumpMap", LegacyUV.MainThenTexture);
@@ -318,7 +337,7 @@ namespace HoShader.EnvironmentURP.Editor
                 bool diffuseAO = useRealtimeAO && realtimeStrength > 0 &&
                     (!source.HasProperty("_AOMask") || source.GetTexture("_AOMask") == null);
                 SetNumber(target, "_AOStrength", useBakedAO ? aoStrength : 0);
-                SetNumber(target, "_UseRealtimeAO", useRealtimeAO ? 1 : 0);
+                SetNumber(target, "_AOSource", (useBakedAO ? 1 : 0) + (useRealtimeAO ? 2 : 0));
                 SetNumber(target, "_RealtimeAOStrength", realtimeStrength);
                 SetNumber(target, "_RealtimeAODiffuse", diffuseAO ? 1 : 0);
                 CopyNumber(values, target, "_AOContrast", "_RealtimeAOContrast", 1);

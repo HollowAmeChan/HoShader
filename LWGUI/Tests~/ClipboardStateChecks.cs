@@ -49,7 +49,7 @@ public static class ClipboardStateChecks
         Directory.CreateDirectory(Path.GetDirectoryName(output));report=new Report{unity=Application.unityVersion};
         try
         {
-            CheckST();CheckGroups();CheckRows();CheckDerivedAndUndo();CheckPresets();report.passed=true;
+            CheckST();CheckGroups();CheckRows();CheckDerivedAndUndo();CheckPresets();CheckValuesOnly();CheckAlphaConditions();report.passed=true;
         }
         catch(Exception error){report.error=error.ToString();throw;}
         finally
@@ -86,7 +86,7 @@ public static class ClipboardStateChecks
         var texture=Own(new Texture2D(2,2));cloth.SetTexture("_ShadowColorTex",texture);
         var native=Own(new Texture2D(2,2));skin.SetTexture("_RampMap",native);skin.SetFloat("_ShadowMode",0);
         var tint=new Color(.8f,.7f,.6f,.5f);skin.SetColor("_ShadowTint",tint);skin.SetFloat("_ReceiveCastShadows",0);
-        var from=Scope(cloth.shader,"_UseShadow");var to=Scope(skin.shader,"_GUI_SkinShadow");
+        var from=Scope(cloth.shader,"_UseShadow");var to=Scope(skin.shader,"_UseShadow");
         Need(to.children.Any(p=>p.name=="_RampMap")&&to.children.Any(p=>p.name=="_ShadowStrength"),"scope retains hidden Native and ThreeBand members");
         ContextMenuHelper.CopyProperty(cloth,from);ContextMenuHelper.PastePropertyToMaterials(EditorFor(skin),to);
         Need(skin.GetFloat("_ShadowMode")==0,"family mode not overwritten by strength");
@@ -109,6 +109,24 @@ public static class ClipboardStateChecks
         var texture=Own(new Texture2D(2,2));target.SetTexture("_Map2D",texture);
         ContextMenuHelper.CopyProperty(source,Row("_MapCube"));ContextMenuHelper.PastePropertyToMaterials(editor,Row("_Map2D"));Need(target.GetTexture("_Map2D")==texture,"incompatible texture dimension skipped");
         report.checks.Add("single row cross-name, exact integer and incompatible types/dimensions");
+    }
+    static void CheckValuesOnly()
+    {
+        var source=Make("Ho/Cloth/URP/Cloth");var target=Make("Ho/Cloth/URP/Cloth");
+        var a=Own(new Texture2D(2,2));var b=Own(new Texture2D(2,2));
+        source.SetTexture("_ShadowColorTex",a);target.SetTexture("_ShadowColorTex",b);
+        target.SetTextureScale("_ShadowColorTex",new Vector2(3,4));source.SetFloat("_ShadowBorder",.23f);
+        var scope=Scope(source.shader,"_UseShadow");ContextMenuHelper.CopyPropertyValues(source,scope);
+        ContextMenuHelper.PastePropertyToMaterials(EditorFor(target),Scope(target.shader,"_UseShadow"));
+        Need(target.GetFloat("_ShadowBorder")==.23f,"values-only component copy includes scalar values");
+        Need(target.GetTexture("_ShadowColorTex")==b&&target.GetTextureScale("_ShadowColorTex")==new Vector2(3,4),"values-only component copy leaves texture and ST untouched");
+    }
+    static void CheckAlphaConditions()
+    {
+        var material=Make("Ho/Cloth/URP/Cloth");
+        var conditions=new List<ShowIfDecorator.ShowIfData>{new ShowIfDecorator("_Shadow3rdColor.a","Greater",0).showIfData};
+        material.SetColor("_Shadow3rdColor",new Color(1,0,0,0));Need(!ShowIfDecorator.GetShowIfResultFromMaterial(conditions,material),"alpha-zero band hides its children");
+        material.SetColor("_Shadow3rdColor",new Color(1,0,0,.2f));Need(ShowIfDecorator.GetShowIfResultFromMaterial(conditions,material),"positive alpha restores band controls without erasing values");
     }
     static void CheckDerivedAndUndo()
     {

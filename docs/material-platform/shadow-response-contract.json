@@ -6,40 +6,40 @@
       "type": "Int",
       "default": 0.0,
       "shaderDefault": "0",
-      "english": "Shadow Response",
-      "chinese": "阴影响应"
+      "english": "Shadow",
+      "chinese": "阴影"
     },
     {
       "name": "_ShadowStrength",
       "type": "Range(0, 1)",
       "default": 1.0,
       "shaderDefault": "1",
-      "english": "Shadow Strength",
-      "chinese": "阴影强度"
+      "english": "Strength",
+      "chinese": "强度"
     },
     {
       "name": "_ShadowAOInfluence",
       "type": "Range(0, 1)",
       "default": 1.0,
       "shaderDefault": "1",
-      "english": "AO Shadow Influence",
-      "chinese": "AO 影响阴影"
+      "english": "AO Influence",
+      "chinese": "AO 影响"
     },
     {
       "name": "_ShadowStrengthMask",
       "type": "2D",
       "default": "white",
       "shaderDefault": "\"white\" {}",
-      "english": "Shadow Strength Mask (R)",
-      "chinese": "阴影强度遮罩 (R)"
+      "english": "Strength Mask (R)",
+      "chinese": "强度遮罩 (R)"
     },
     {
       "name": "_ShadowReceiveMask",
       "type": "2D",
       "default": "white",
       "shaderDefault": "\"white\" {}",
-      "english": "Shadow Receive Mask (R)",
-      "chinese": "阴影接收遮罩 (R)"
+      "english": "Receive Mask (R)",
+      "chinese": "接收遮罩 (R)"
     },
     {
       "name": "_ShadowColor",
@@ -51,48 +51,48 @@
         1.0
       ],
       "shaderDefault": "(0.82,0.76,0.85,1.0)",
-      "english": "1 Color",
-      "chinese": "1 阶颜色"
+      "english": "Color",
+      "chinese": "颜色"
     },
     {
       "name": "_ShadowColorTex",
       "type": "2D",
       "default": "black",
       "shaderDefault": "\"black\" {}",
-      "english": "1 Color Map",
-      "chinese": "1 阶颜色贴图"
+      "english": "Color Map",
+      "chinese": "颜色贴图"
     },
     {
       "name": "_ShadowBorder",
       "type": "Range(0, 1)",
       "default": 0.5,
       "shaderDefault": "0.5",
-      "english": "1 Border",
-      "chinese": "1 阶分界"
+      "english": "Border",
+      "chinese": "边界"
     },
     {
       "name": "_ShadowBlur",
       "type": "Range(0, 1)",
       "default": 0.1,
       "shaderDefault": "0.1",
-      "english": "1 Blur",
-      "chinese": "1 阶柔化"
+      "english": "Blur",
+      "chinese": "过渡"
     },
     {
       "name": "_ShadowNormalStrength",
       "type": "Range(0, 1)",
       "default": 1.0,
       "shaderDefault": "1.0",
-      "english": "1 Normal Influence",
-      "chinese": "1 阶法线影响"
+      "english": "Normal Influence",
+      "chinese": "法线影响"
     },
     {
       "name": "_ShadowReceive",
       "type": "Range(0, 1)",
       "default": 0.0,
       "shaderDefault": "0",
-      "english": "1 Shadow Reception",
-      "chinese": "1 阶阴影接收"
+      "english": "Cast",
+      "chinese": "Cast"
     },
     {
       "name": "_Shadow2ndColor",
@@ -104,48 +104,48 @@
         1.0
       ],
       "shaderDefault": "(0.68,0.66,0.79,1)",
-      "english": "2 Color",
-      "chinese": "2 阶颜色"
+      "english": "Color",
+      "chinese": "颜色"
     },
     {
       "name": "_Shadow2ndColorTex",
       "type": "2D",
       "default": "black",
       "shaderDefault": "\"black\" {}",
-      "english": "2 Color Map",
-      "chinese": "2 阶颜色贴图"
+      "english": "Color Map",
+      "chinese": "颜色贴图"
     },
     {
       "name": "_Shadow2ndBorder",
       "type": "Range(0, 1)",
       "default": 0.15,
       "shaderDefault": "0.15",
-      "english": "2 Border",
-      "chinese": "2 阶分界"
+      "english": "Border",
+      "chinese": "边界"
     },
     {
       "name": "_Shadow2ndBlur",
       "type": "Range(0, 1)",
       "default": 0.1,
       "shaderDefault": "0.1",
-      "english": "2 Blur",
-      "chinese": "2 阶柔化"
+      "english": "Blur",
+      "chinese": "过渡"
     },
     {
       "name": "_Shadow2ndNormalStrength",
       "type": "Range(0, 1)",
       "default": 1.0,
       "shaderDefault": "1.0",
-      "english": "2 Normal Influence",
-      "chinese": "2 阶法线影响"
+      "english": "Normal Influence",
+      "chinese": "法线影响"
     },
     {
       "name": "_Shadow2ndReceive",
       "type": "Range(0, 1)",
       "default": 0.0,
       "shaderDefault": "0",
-      "english": "2 Shadow Reception",
-      "chinese": "2 阶阴影接收"
+      "english": "Cast",
+      "chinese": "Cast"
     },
     {
       "name": "_Shadow3rdColor",
@@ -157,48 +157,48 @@
         0.0
       ],
       "shaderDefault": "(0,0,0,0)",
-      "english": "3 Color",
-      "chinese": "3 阶颜色"
+      "english": "Color",
+      "chinese": "颜色"
     },
     {
       "name": "_Shadow3rdColorTex",
       "type": "2D",
       "default": "black",
       "shaderDefault": "\"black\" {}",
-      "english": "3 Color Map",
-      "chinese": "3 阶颜色贴图"
+      "english": "Color Map",
+      "chinese": "颜色贴图"
     },
     {
       "name": "_Shadow3rdBorder",
       "type": "Range(0, 1)",
       "default": 0.25,
       "shaderDefault": "0.25",
-      "english": "3 Border",
-      "chinese": "3 阶分界"
+      "english": "Border",
+      "chinese": "边界"
     },
     {
       "name": "_Shadow3rdBlur",
       "type": "Range(0, 1)",
       "default": 0.1,
       "shaderDefault": "0.1",
-      "english": "3 Blur",
-      "chinese": "3 阶柔化"
+      "english": "Blur",
+      "chinese": "过渡"
     },
     {
       "name": "_Shadow3rdNormalStrength",
       "type": "Range(0, 1)",
       "default": 1.0,
       "shaderDefault": "1.0",
-      "english": "3 Normal Influence",
-      "chinese": "3 阶法线影响"
+      "english": "Normal Influence",
+      "chinese": "法线影响"
     },
     {
       "name": "_Shadow3rdReceive",
       "type": "Range(0, 1)",
       "default": 0.0,
       "shaderDefault": "0",
-      "english": "3 Shadow Reception",
-      "chinese": "3 阶阴影接收"
+      "english": "Cast",
+      "chinese": "Cast"
     },
     {
       "name": "_ShadowBorderColor",
@@ -322,13 +322,13 @@
       "package": "Cloth_URP",
       "shader": "Cloth.shader",
       "input": "ClothInput.hlsl",
-      "offBaseline": "native PBR Lambert diffuse"
+      "offBaseline": "unshadowed diffuse; no NdotL, band coloring or cast attenuation; independent lobes retain their own angular response"
     },
     {
       "package": "Hair_URP",
       "shader": "Hair.shader",
       "input": "HairInput.hlsl",
-      "offBaseline": "Lambert diffuse plus existing SH and strand highlights"
+      "offBaseline": "unshadowed diffuse; no NdotL, band coloring or cast attenuation; independent lobes retain their own angular response"
     },
     {
       "package": "Skin_URP",
@@ -346,7 +346,7 @@
         ],
         "alias": "nativeShadow"
       },
-      "offBaseline": "Native mode keeps the dedicated skin response and independent face SDF"
+      "offBaseline": "unshadowed diffuse; no NdotL, band coloring or cast attenuation; independent lobes retain their own angular response"
     },
     {
       "package": "Skin_URP",
@@ -356,7 +356,7 @@
       "nativeProperties": [
         "_ShadowTint"
       ],
-      "offBaseline": "Native mode keeps the dedicated eye shading"
+      "offBaseline": "unshadowed diffuse; no NdotL, band coloring or cast attenuation; independent lobes retain their own angular response"
     },
     {
       "package": "Skin_URP_Commercial",
@@ -374,31 +374,31 @@
           "SkinResponse"
         ]
       },
-      "offBaseline": "Native mode keeps skin curve and palette authoring"
+      "offBaseline": "unshadowed diffuse; no NdotL, band coloring or cast attenuation; independent lobes retain their own angular response"
     },
     {
       "package": "Environment_URP",
       "shader": "Environment.shader",
       "input": "EnvironmentInput.hlsl",
-      "offBaseline": "native PBR Lambert diffuse"
+      "offBaseline": "unshadowed diffuse; no NdotL, band coloring or cast attenuation; independent lobes retain their own angular response"
     },
     {
       "package": "Effect_URP",
       "shader": "EffectToon.shader",
       "input": "effect_input.hlsl",
-      "offBaseline": "native effect lighting without band coloring"
+      "offBaseline": "unshadowed diffuse; no NdotL, band coloring or cast attenuation; independent lobes retain their own angular response"
     },
     {
       "package": "Effect_BIRP",
       "shader": "EffectToon.shader",
       "input": "effect_input.hlsl",
-      "offBaseline": "native effect lighting without band coloring"
+      "offBaseline": "unshadowed diffuse; no NdotL, band coloring or cast attenuation; independent lobes retain their own angular response"
     },
     {
       "package": "Fur_URP",
       "shader": "FuzzUrp.shader",
       "input": "fuzz_urp_input.hlsl",
-      "offBaseline": "native fiber diffuse; sheen specular and transmission independent"
+      "offBaseline": "unshadowed diffuse; no NdotL, band coloring or cast attenuation; independent lobes retain their own angular response"
     }
   ],
   "modePolicy": {
@@ -410,15 +410,36 @@
         "ThreeBand": 1
       }
     },
-    "note": "only Skin Stylized, Eye and Commercial expose this selector; the common kernel retains the old flat off return, callers preserve family-specific native baselines"
+    "note": "Native and ThreeBand are explicit model choices. Disabling Shadow is neutral in every mode, never a fallback to another diffuse model."
   },
   "parameters": {
     "file": "ShaderLibrary/Shadow/HoThreeBandShadowParameters.hlsl",
     "authoritativeSource": "ShaderLibrary~/Shadow/HoThreeBandShadowParameters.hlsl",
-    "sha256": "49309cc4cb99c37f228577cbf74b7bfb48f0b7382cf7858dc5d009581f927d07"
+    "sha256": "49c7047c054e660f3d0138a9d0543e13f3681c6960c338b27e2f1c3154c6aa6e"
   },
   "aliasPolicy": "Only the legacy lilToon shadow-model _AOStrength aliases to _ShadowAOInfluence; native material AO input strengths must never be renamed or overwritten.",
   "functionLibraryManifest": "Tools~/ShaderLibrary/manifest.json",
   "nativeFaceSDFPolicy": "Stylized Skin face SDF is Native-only; ThreeBand uses actual normal-derived coordinates.",
-  "sourceEncoding": "UTF-8, canonical LF newlines; authority and all mirrors match repository checkout bytes."
+  "sourceEncoding": "UTF-8, canonical LF newlines; authority and all mirrors match repository checkout bytes.",
+  "additionalUniforms": [
+    "_HoRPShadowMode"
+  ],
+  "providerReception": {
+    "mode": "_HoRPShadowMode",
+    "values": {
+      "Main": 1,
+      "Full": 2
+    },
+    "default": 1,
+    "participants": [
+      "Cloth_URP",
+      "Environment_URP",
+      "Skin_URP/Skin",
+      "Skin_URP/Eye"
+    ],
+    "main": "automatic Ho main publication or original URP visibility",
+    "full": "also resolves matched Ho additional sources",
+    "missingProvider": "original URP visibility",
+    "materialKeyword": "none"
+  }
 }

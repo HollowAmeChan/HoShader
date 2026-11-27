@@ -113,7 +113,8 @@ namespace LWGUI
 
 		protected override float GetVisibleHeight(MaterialProperty prop)
 		{
-			return string.IsNullOrEmpty(prop.displayName) ? EditorGUIUtility.singleLineHeight : maxHeight;
+			// Plain Stencil bits use one compact row; descriptive bit labels retain upstream's layout.
+			return buttonLables.Any(label => label.text.Contains("\n")) ? maxHeight : EditorGUIUtility.singleLineHeight;
 		}
 
 		public override void DrawProp(Rect position, MaterialProperty prop, GUIContent label, MaterialEditor editor)
@@ -127,7 +128,7 @@ namespace LWGUI
 			int controlId = GUIUtility.GetControlID(_hint, FocusType.Keyboard, position);
 			var fieldRect = EditorGUI.PrefixLabel(position, controlId, label);
 			
-			var needSecondRow = hasLabel && totalButtonWidth > fieldRect.width;
+			var needSecondRow = hasLabel && buttonLables.Any(item => item.text.Contains("\n")) && totalButtonWidth > fieldRect.width;
 			var scale = needSecondRow ? (position.width - ReflectionHelper.EditorGUI_indent) / totalButtonWidth : fieldRect.width / totalButtonWidth;
 			
 			if (needSecondRow)

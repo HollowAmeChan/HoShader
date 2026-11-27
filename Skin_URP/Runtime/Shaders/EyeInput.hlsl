@@ -1,5 +1,10 @@
 #ifndef HOSHADER_EYE_INPUT_INCLUDED
 #define HOSHADER_EYE_INPUT_INCLUDED
+#include "../../ShaderLibrary/AO/HoAmbientOcclusion.hlsl"
+#include "../../ShaderLibrary/PBR/HoSurfacePBR.hlsl"
+#include "../../ShaderLibrary/Emission/HoEmission.hlsl"
+#include "../../ShaderLibrary/Outline/HoOutline.hlsl"
+#include "../../ShaderLibrary/Specular/HoSpecular.hlsl"
 
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/CommonMaterial.hlsl"
@@ -25,6 +30,10 @@ TEXTURE2D(_Shadow2ndColorTex);
 TEXTURE2D(_Shadow3rdColorTex);
 
 CBUFFER_START(UnityPerMaterial)
+    float _EnvironmentCubeMode;
+    float _HasEnvironmentCube;
+    float4 _EnvironmentCubeColor;
+    float4 _EnvironmentCube_HDR;
     float _UseEnvironmentLighting;
     float _UseSpecular;
     float4 _BaseMap_ST;
@@ -44,6 +53,7 @@ CBUFFER_START(UnityPerMaterial)
     float _SmoothnessMapScale;
     float _UseSmoothnessMap;
     float _OcclusionSource;
+    float _AOSource;
     float _OcclusionStrength;
     float _RealtimeAOStrength;
     float _RealtimeAOContrast;
@@ -55,7 +65,6 @@ CBUFFER_START(UnityPerMaterial)
     float _SpecularStrength;
     float _AlphaToCoverage;
     float _TransparentZWrite;
-    float _UseHoCastShadows;
     float _HoCharacterCaptureOpacity;
     float _CastShadows;
     float _Cull;
@@ -157,7 +166,7 @@ half3 EyeNormalWS(EyeVaryings input, half3 geometricNormalWS)
 float EyeSmoothness(float2 rawUV)
 {
     return _UseSmoothnessMap > 0.5
-        ? saturate(_SmoothnessMapScale * SAMPLE_TEXTURE2D(_SmoothnessMap, sampler_SmoothnessMap, TRANSFORM_TEX(rawUV,_SmoothnessMap)).r)
+        ? HoPBRScalar(_Smoothness,SAMPLE_TEXTURE2D(_SmoothnessMap,sampler_SmoothnessMap,TRANSFORM_TEX(rawUV,_SmoothnessMap)).r,_SmoothnessMapScale,1.0)
         : saturate(_Smoothness);
 }
 
@@ -165,7 +174,7 @@ float3 EyeEmission(float2 rawUV,float3 albedo)
 {
     if (_UseEmission < 0.5) return 0.0;
     float4 value=SAMPLE_TEXTURE2D(_EmissionMap, sampler_EmissionMap, TRANSFORM_TEX(rawUV,_EmissionMap))*_EmissionColor;
-    return value.rgb*value.a*lerp(1.0,albedo,saturate(_EmissionMainStrength));
+    return HoEmission(value.rgb*value.a,1.0,albedo,_EmissionMainStrength,_UseEmission);
 }
 
 #endif

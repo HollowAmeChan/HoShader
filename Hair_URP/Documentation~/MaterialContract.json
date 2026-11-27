@@ -5,7 +5,7 @@
   "ui": {
     "framework": "LWGUI 1.x HoShader fork",
     "optionalPackage": "com.jasonma.lwgui",
-    "supportedVersion": "[1.41.3,2.0.0)",
+    "supportedVersion": "[1.41.5,2.0.0)",
     "sectionOrder": [
       "surface",
       "surfaceInputs",
@@ -38,7 +38,7 @@
         "[Main(GAO, _, off, off)] _GUI_ao (\"AO\", Float) = 1",
         "[Main(GLighting, _, off, off)] _GUI_lighting (\"Lighting\", Float) = 1",
         "[Main(GEnvironment, _, off, on)] _UseEnvironmentLighting (\"Environment Lighting\", Float) = 1",
-        "[Main(GShadow, _, off, on)] _UseShadow (\"Shadow Response\", Int) = 0",
+        "[Main(GShadow, _, off, on)] _UseShadow (\"Shadow\", Int) = 0",
         "[Main(GSpecular, _, off, on)] _UseSpecular (\"Specular\", Float) = 1",
         "[Main(GMatCap, _, off, on)] _UseMatCap (\"MatCap\", Float) = 1",
         "[Main(GRim, _, off, on)] _UseRim (\"Rim\", Float) = 1",
@@ -48,7 +48,7 @@
       ]
     },
     "implementation": "upstream-LWGUI-optional",
-    "testedVersion": "1.41.4",
+    "testedVersion": "1.41.5",
     "layout": "upstream-default",
     "defaultFoldoutState": "closed",
     "localization": {
@@ -108,7 +108,7 @@
     {
       "property": "_BaseMap",
       "group": "surface",
-      "chinese": "主色贴图",
+      "chinese": "主贴图",
       "english": "Base Map",
       "type": "2D",
       "default": "\"white\" {}",
@@ -117,7 +117,7 @@
     {
       "property": "_BaseColor",
       "group": "surface",
-      "chinese": "主颜色",
+      "chinese": "主色",
       "english": "Base Color",
       "type": "Color",
       "default": "(1, 1, 1, 1)",
@@ -126,7 +126,7 @@
     {
       "property": "_Cutoff",
       "group": "surface",
-      "chinese": "裁切阈值",
+      "chinese": "Alpha 裁剪阈值",
       "english": "Alpha Cutoff",
       "type": "Range(0,1)",
       "default": "0.5",
@@ -135,7 +135,7 @@
     {
       "property": "_Opacity",
       "group": "surface",
-      "chinese": "不透明度",
+      "chinese": "透明度",
       "english": "Opacity",
       "type": "Range(0,1)",
       "default": "1",
@@ -144,8 +144,8 @@
     {
       "property": "_TransparentShadows",
       "group": "surface",
-      "chinese": "投射裁切阴影",
-      "english": "Cast Cutout Shadows",
+      "chinese": "投射透明阴影",
+      "english": "Cast Transparent Shadows",
       "type": "Float",
       "default": "0",
       "derived": false
@@ -153,8 +153,8 @@
     {
       "property": "_TransparentHoCoverage",
       "group": "surface",
-      "chinese": "透明 Ho 前层覆盖",
-      "english": "Transparent Ho Front Coverage",
+      "chinese": "写入 Ho 前层覆盖",
+      "english": "Write Ho Front Coverage",
       "type": "Float",
       "default": "0",
       "derived": false
@@ -162,8 +162,8 @@
     {
       "property": "_CardLineMap",
       "group": "surface",
-      "chinese": "发片内线遮罩",
-      "english": "Card Line Mask",
+      "chinese": "发片线条遮罩 (R)",
+      "english": "Hair Card Line Mask (R)",
       "type": "2D",
       "default": "\"black\" {}",
       "derived": false,
@@ -172,8 +172,8 @@
     {
       "property": "_CardLineColor",
       "group": "surface",
-      "chinese": "颜色",
-      "english": "Color",
+      "chinese": "发片线条颜色",
+      "english": "Hair Card Line Color",
       "type": "Color",
       "default": "(0.13, 0.12, 0.15, 1)",
       "derived": false,
@@ -182,8 +182,8 @@
     {
       "property": "_CardLineStrength",
       "group": "surface",
-      "chinese": "强度",
-      "english": "Strength",
+      "chinese": "发片线条强度",
+      "english": "Hair Card Line Strength",
       "type": "Range(0,1)",
       "default": "0",
       "derived": false,
@@ -210,8 +210,8 @@
     {
       "property": "_HairInputMode",
       "group": "surfaceInputs",
-      "chinese": "PBR 输入模式",
-      "english": "PBR Input Mode",
+      "chinese": "PBR 输入",
+      "english": "PBR Input",
       "type": "Float",
       "default": "0",
       "derived": false
@@ -219,8 +219,8 @@
     {
       "property": "_HairFlowMap",
       "group": "surfaceInputs",
-      "chinese": "发丝方向图",
-      "english": "Flow Map",
+      "chinese": "发丝方向 (RG)",
+      "english": "Strand Direction (RG)",
       "type": "2D",
       "default": "\"gray\" {}",
       "derived": false
@@ -228,8 +228,8 @@
     {
       "property": "_HairShiftMap",
       "group": "surfaceInputs",
-      "chinese": "高光偏移图",
-      "english": "Shift Map",
+      "chinese": "高光偏移 (R)",
+      "english": "Highlight Shift (R)",
       "type": "2D",
       "default": "\"gray\" {}",
       "derived": false
@@ -237,8 +237,8 @@
     {
       "property": "_HairSecondaryMask",
       "group": "surfaceInputs",
-      "chinese": "次瓣遮罩",
-      "english": "Secondary Mask",
+      "chinese": "第二层高光遮罩 (R)",
+      "english": "Secondary Mask (R)",
       "type": "2D",
       "default": "\"white\" {}",
       "derived": false
@@ -246,8 +246,8 @@
     {
       "property": "_HairPackedMap",
       "group": "surfaceInputs",
-      "chinese": "发丝打包贴图",
-      "english": "Packed Strand Map",
+      "chinese": "毛发打包图 (RGBA)",
+      "english": "Packed Hair Data (RGBA)",
       "type": "2D",
       "default": "\"white\" {}",
       "derived": false
@@ -255,7 +255,7 @@
     {
       "property": "_StrandAxis",
       "group": "surfaceInputs",
-      "chinese": "发丝轴",
+      "chinese": "发丝轴向",
       "english": "Strand Axis",
       "type": "Float",
       "default": "1",
@@ -264,7 +264,7 @@
     {
       "property": "_HairFlowStrength",
       "group": "surfaceInputs",
-      "chinese": "方向图影响",
+      "chinese": "方向贴图影响",
       "english": "Direction Map Influence",
       "type": "Range(0,1)",
       "default": "1",
@@ -273,7 +273,7 @@
     {
       "property": "_HairShiftStrength",
       "group": "surfaceInputs",
-      "chinese": "偏移图强度",
+      "chinese": "偏移贴图强度",
       "english": "Shift Map Amount",
       "type": "Range(0,1)",
       "default": "0.25",
@@ -300,8 +300,8 @@
     {
       "property": "_AODarkColor",
       "group": "ao",
-      "chinese": "AO 额外压暗颜色",
-      "english": "AO Darkening Color",
+      "chinese": "颜色",
+      "english": "Color",
       "type": "Color",
       "default": "(0.4, 0.4, 0.4, 1)",
       "derived": false
@@ -309,8 +309,8 @@
     {
       "property": "_AODarkStrength",
       "group": "ao",
-      "chinese": "AO 额外压暗强度",
-      "english": "AO Darkening Strength",
+      "chinese": "强度",
+      "english": "Strength",
       "type": "Range(0,1)",
       "default": "1",
       "derived": false
@@ -318,8 +318,8 @@
     {
       "property": "_MainLightStrength",
       "group": "lighting",
-      "chinese": "主光强度",
-      "english": "Main Light Strength",
+      "chinese": "主灯",
+      "english": "Main Light",
       "type": "Range(0,2)",
       "default": "1",
       "derived": false
@@ -327,8 +327,8 @@
     {
       "property": "_AdditionalLightStrength",
       "group": "lighting",
-      "chinese": "附加光强度",
-      "english": "Additional Light Strength",
+      "chinese": "附加灯",
+      "english": "Additional Lights",
       "type": "Range(0,2)",
       "default": "1",
       "derived": false
@@ -336,8 +336,8 @@
     {
       "property": "_ReceiveShadowStrength",
       "group": "lighting",
-      "chinese": "阴影接收强度",
-      "english": "Shadow Reception Strength",
+      "chinese": "Cast 接收",
+      "english": "Shadow Reception",
       "type": "Range(0,1)",
       "default": "1",
       "derived": false
@@ -345,8 +345,8 @@
     {
       "property": "_EnvironmentStrength",
       "group": "environment",
-      "chinese": "环境漫反射强度",
-      "english": "Environment Diffuse Strength",
+      "chinese": "环境光强度",
+      "english": "Environment Strength",
       "type": "Range(0,2)",
       "default": "1",
       "derived": false
@@ -354,8 +354,8 @@
     {
       "property": "_UseShadow",
       "group": "shadow",
-      "chinese": "阴影响应",
-      "english": "Shadow Response",
+      "chinese": "阴影",
+      "english": "Shadow",
       "type": "Int",
       "default": "0",
       "derived": false
@@ -363,8 +363,8 @@
     {
       "property": "_ShadowStrength",
       "group": "shadow",
-      "chinese": "阴影强度",
-      "english": "Shadow Strength",
+      "chinese": "强度",
+      "english": "Strength",
       "type": "Range(0, 1)",
       "default": "1",
       "derived": false
@@ -372,8 +372,8 @@
     {
       "property": "_ShadowAOInfluence",
       "group": "shadow",
-      "chinese": "AO 阴影影响",
-      "english": "AO Shadow Influence",
+      "chinese": "AO 影响",
+      "english": "AO Influence",
       "type": "Range(0, 1)",
       "default": "1",
       "derived": false
@@ -381,8 +381,8 @@
     {
       "property": "_ShadowStrengthMask",
       "group": "shadow",
-      "chinese": "阴影强度遮罩 (R)",
-      "english": "Shadow Strength Mask (R)",
+      "chinese": "强度遮罩 (R)",
+      "english": "Strength Mask (R)",
       "type": "2D",
       "default": "\"white\" {}",
       "derived": false
@@ -390,8 +390,8 @@
     {
       "property": "_ShadowReceiveMask",
       "group": "shadow",
-      "chinese": "阴影接收遮罩 (R)",
-      "english": "Shadow Receive Mask (R)",
+      "chinese": "接收遮罩 (R)",
+      "english": "Receive Mask (R)",
       "type": "2D",
       "default": "\"white\" {}",
       "derived": false
@@ -399,8 +399,8 @@
     {
       "property": "_ShadowColor",
       "group": "shadow",
-      "chinese": "1 阶颜色",
-      "english": "1 Color",
+      "chinese": "颜色",
+      "english": "Color",
       "type": "Color",
       "default": "(0.82,0.76,0.85,1.0)",
       "derived": false
@@ -408,8 +408,8 @@
     {
       "property": "_ShadowColorTex",
       "group": "shadow",
-      "chinese": "1 阶颜色贴图",
-      "english": "1 Color Map",
+      "chinese": "颜色贴图",
+      "english": "Color Map",
       "type": "2D",
       "default": "\"black\" {}",
       "derived": false
@@ -417,8 +417,8 @@
     {
       "property": "_ShadowBorder",
       "group": "shadow",
-      "chinese": "1 阶分界",
-      "english": "1 Border",
+      "chinese": "边界",
+      "english": "Border",
       "type": "Range(0, 1)",
       "default": "0.5",
       "derived": false
@@ -426,8 +426,8 @@
     {
       "property": "_ShadowBlur",
       "group": "shadow",
-      "chinese": "1 阶柔化",
-      "english": "1 Blur",
+      "chinese": "过渡",
+      "english": "Blur",
       "type": "Range(0, 1)",
       "default": "0.1",
       "derived": false
@@ -435,8 +435,8 @@
     {
       "property": "_ShadowNormalStrength",
       "group": "shadow",
-      "chinese": "1 阶法线影响",
-      "english": "1 Normal Influence",
+      "chinese": "法线影响",
+      "english": "Normal Influence",
       "type": "Range(0, 1)",
       "default": "1.0",
       "derived": false
@@ -444,8 +444,8 @@
     {
       "property": "_ShadowReceive",
       "group": "shadow",
-      "chinese": "1 阶阴影接收",
-      "english": "1 Shadow Reception",
+      "chinese": "Cast",
+      "english": "Cast",
       "type": "Range(0, 1)",
       "default": "0",
       "derived": false
@@ -453,8 +453,8 @@
     {
       "property": "_Shadow2ndColor",
       "group": "shadow",
-      "chinese": "2 阶颜色",
-      "english": "2 Color",
+      "chinese": "颜色",
+      "english": "Color",
       "type": "Color",
       "default": "(0.68,0.66,0.79,1)",
       "derived": false
@@ -462,8 +462,8 @@
     {
       "property": "_Shadow2ndColorTex",
       "group": "shadow",
-      "chinese": "2 阶颜色贴图",
-      "english": "2 Color Map",
+      "chinese": "颜色贴图",
+      "english": "Color Map",
       "type": "2D",
       "default": "\"black\" {}",
       "derived": false
@@ -471,8 +471,8 @@
     {
       "property": "_Shadow2ndBorder",
       "group": "shadow",
-      "chinese": "2 阶分界",
-      "english": "2 Border",
+      "chinese": "边界",
+      "english": "Border",
       "type": "Range(0, 1)",
       "default": "0.15",
       "derived": false
@@ -480,8 +480,8 @@
     {
       "property": "_Shadow2ndBlur",
       "group": "shadow",
-      "chinese": "2 阶柔化",
-      "english": "2 Blur",
+      "chinese": "过渡",
+      "english": "Blur",
       "type": "Range(0, 1)",
       "default": "0.1",
       "derived": false
@@ -489,8 +489,8 @@
     {
       "property": "_Shadow2ndNormalStrength",
       "group": "shadow",
-      "chinese": "2 阶法线影响",
-      "english": "2 Normal Influence",
+      "chinese": "法线影响",
+      "english": "Normal Influence",
       "type": "Range(0, 1)",
       "default": "1.0",
       "derived": false
@@ -498,8 +498,8 @@
     {
       "property": "_Shadow2ndReceive",
       "group": "shadow",
-      "chinese": "2 阶阴影接收",
-      "english": "2 Shadow Reception",
+      "chinese": "Cast",
+      "english": "Cast",
       "type": "Range(0, 1)",
       "default": "0",
       "derived": false
@@ -507,8 +507,8 @@
     {
       "property": "_Shadow3rdColor",
       "group": "shadow",
-      "chinese": "3 阶颜色",
-      "english": "3 Color",
+      "chinese": "颜色",
+      "english": "Color",
       "type": "Color",
       "default": "(0,0,0,0)",
       "derived": false
@@ -516,8 +516,8 @@
     {
       "property": "_Shadow3rdColorTex",
       "group": "shadow",
-      "chinese": "3 阶颜色贴图",
-      "english": "3 Color Map",
+      "chinese": "颜色贴图",
+      "english": "Color Map",
       "type": "2D",
       "default": "\"black\" {}",
       "derived": false
@@ -525,8 +525,8 @@
     {
       "property": "_Shadow3rdBorder",
       "group": "shadow",
-      "chinese": "3 阶分界",
-      "english": "3 Border",
+      "chinese": "边界",
+      "english": "Border",
       "type": "Range(0, 1)",
       "default": "0.25",
       "derived": false
@@ -534,8 +534,8 @@
     {
       "property": "_Shadow3rdBlur",
       "group": "shadow",
-      "chinese": "3 阶柔化",
-      "english": "3 Blur",
+      "chinese": "过渡",
+      "english": "Blur",
       "type": "Range(0, 1)",
       "default": "0.1",
       "derived": false
@@ -543,8 +543,8 @@
     {
       "property": "_Shadow3rdNormalStrength",
       "group": "shadow",
-      "chinese": "3 阶法线影响",
-      "english": "3 Normal Influence",
+      "chinese": "法线影响",
+      "english": "Normal Influence",
       "type": "Range(0, 1)",
       "default": "1.0",
       "derived": false
@@ -552,8 +552,8 @@
     {
       "property": "_Shadow3rdReceive",
       "group": "shadow",
-      "chinese": "3 阶阴影接收",
-      "english": "3 Shadow Reception",
+      "chinese": "Cast",
+      "english": "Cast",
       "type": "Range(0, 1)",
       "default": "0",
       "derived": false
@@ -606,7 +606,7 @@
     {
       "property": "_SpecularNormalStrength",
       "group": "specular",
-      "chinese": "高光法线细节",
+      "chinese": "细节法线影响",
       "english": "Detail Normal Influence",
       "type": "Range(0,1)",
       "default": "0.3",
@@ -615,8 +615,8 @@
     {
       "property": "_PrimaryHighlightColor",
       "group": "specular",
-      "chinese": "颜色",
-      "english": "Color",
+      "chinese": "第一层高光颜色",
+      "english": "Primary Color",
       "type": "Color",
       "default": "(1, 1, 1, 1)",
       "derived": false
@@ -624,8 +624,8 @@
     {
       "property": "_PrimaryHighlightStrength",
       "group": "specular",
-      "chinese": "强度",
-      "english": "Strength",
+      "chinese": "第一层高光强度",
+      "english": "Primary Strength",
       "type": "Range(0,2)",
       "default": "0.24",
       "derived": false
@@ -633,8 +633,8 @@
     {
       "property": "_PrimaryHighlightWidth",
       "group": "specular",
-      "chinese": "宽度",
-      "english": "Width",
+      "chinese": "第一层高光宽度",
+      "english": "Primary Width",
       "type": "Range(0.02,0.6)",
       "default": "0.17",
       "derived": false
@@ -642,8 +642,8 @@
     {
       "property": "_PrimaryHighlightShift",
       "group": "specular",
-      "chinese": "偏移",
-      "english": "Shift",
+      "chinese": "第一层高光偏移",
+      "english": "Primary Shift",
       "type": "Range(-1,1)",
       "default": "-0.14",
       "derived": false
@@ -651,8 +651,8 @@
     {
       "property": "_SecondaryHighlightColor",
       "group": "specular",
-      "chinese": "颜色",
-      "english": "Color",
+      "chinese": "第二层高光颜色",
+      "english": "Secondary Color",
       "type": "Color",
       "default": "(0.75, 0.85, 1, 1)",
       "derived": false
@@ -660,8 +660,8 @@
     {
       "property": "_SecondaryHighlightStrength",
       "group": "specular",
-      "chinese": "强度",
-      "english": "Strength",
+      "chinese": "第二层高光强度",
+      "english": "Secondary Strength",
       "type": "Range(0,2)",
       "default": "0.1",
       "derived": false
@@ -669,8 +669,8 @@
     {
       "property": "_SecondaryHighlightWidth",
       "group": "specular",
-      "chinese": "宽度",
-      "english": "Width",
+      "chinese": "第二层高光宽度",
+      "english": "Secondary Width",
       "type": "Range(0.02,0.6)",
       "default": "0.26",
       "derived": false
@@ -678,8 +678,8 @@
     {
       "property": "_SecondaryHighlightShift",
       "group": "specular",
-      "chinese": "偏移",
-      "english": "Shift",
+      "chinese": "第二层高光偏移",
+      "english": "Secondary Shift",
       "type": "Range(-1,1)",
       "default": "0.18",
       "derived": false
@@ -687,8 +687,8 @@
     {
       "property": "_MatCapMap",
       "group": "matcap",
-      "chinese": "MatCap 贴图",
-      "english": "MatCap Map",
+      "chinese": "贴图",
+      "english": "Map",
       "type": "2D",
       "default": "\"gray\" {}",
       "derived": false
@@ -696,8 +696,8 @@
     {
       "property": "_MatCapMask",
       "group": "matcap",
-      "chinese": "MatCap 遮罩（R）",
-      "english": "MatCap Mask (R)",
+      "chinese": "遮罩 (R)",
+      "english": "Mask (R)",
       "type": "2D",
       "default": "\"white\" {}",
       "derived": false
@@ -705,8 +705,8 @@
     {
       "property": "_MatCapColor",
       "group": "matcap",
-      "chinese": "MatCap 颜色",
-      "english": "MatCap Color",
+      "chinese": "颜色",
+      "english": "Color",
       "type": "Color",
       "default": "(1, 1, 1, 1)",
       "derived": false
@@ -714,8 +714,8 @@
     {
       "property": "_MatCapStrength",
       "group": "matcap",
-      "chinese": "MatCap 强度",
-      "english": "MatCap Strength",
+      "chinese": "强度",
+      "english": "Strength",
       "type": "Range(0,2)",
       "default": "0",
       "derived": false
@@ -723,8 +723,8 @@
     {
       "property": "_MatCapBlend",
       "group": "matcap",
-      "chinese": "MatCap 混合",
-      "english": "MatCap Blend",
+      "chinese": "混合",
+      "english": "Blend",
       "type": "Float",
       "default": "0",
       "derived": false
@@ -732,8 +732,8 @@
     {
       "property": "_RimColor",
       "group": "rim",
-      "chinese": "边缘光颜色",
-      "english": "Rim Color",
+      "chinese": "颜色",
+      "english": "Color",
       "type": "Color",
       "default": "(1, 1, 1, 1)",
       "derived": false
@@ -741,8 +741,8 @@
     {
       "property": "_RimStrength",
       "group": "rim",
-      "chinese": "边缘光强度",
-      "english": "Rim Strength",
+      "chinese": "强度",
+      "english": "Strength",
       "type": "Range(0,2)",
       "default": "0",
       "derived": false
@@ -750,8 +750,8 @@
     {
       "property": "_RimWidth",
       "group": "rim",
-      "chinese": "边缘光宽度",
-      "english": "Rim Width",
+      "chinese": "宽度",
+      "english": "Width",
       "type": "Range(0.01,1)",
       "default": "0.35",
       "derived": false
@@ -759,8 +759,8 @@
     {
       "property": "_RimSoftness",
       "group": "rim",
-      "chinese": "边缘光柔化",
-      "english": "Rim Softness",
+      "chinese": "柔和度",
+      "english": "Softness",
       "type": "Range(0,1)",
       "default": "0.5",
       "derived": false
@@ -768,8 +768,8 @@
     {
       "property": "_RimDirectionStrength",
       "group": "rim",
-      "chinese": "灯光方向影响",
-      "english": "Light Direction Influence",
+      "chinese": "方向影响",
+      "english": "Direction Influence",
       "type": "Range(0,1)",
       "default": "0",
       "derived": false
@@ -777,8 +777,8 @@
     {
       "property": "_OutlineWidth",
       "group": "outline",
-      "chinese": "描边宽度",
-      "english": "Outline Width",
+      "chinese": "宽度 (像素／局部单位×0.01)",
+      "english": "Width (px / 0.01 local m)",
       "type": "Float",
       "default": "0",
       "derived": false
@@ -786,8 +786,8 @@
     {
       "property": "_OutlineColor",
       "group": "outline",
-      "chinese": "描边颜色",
-      "english": "Outline Color",
+      "chinese": "颜色",
+      "english": "Color",
       "type": "Color",
       "default": "(0.13, 0.12, 0.15, 1)",
       "derived": false
@@ -795,8 +795,8 @@
     {
       "property": "_OutlineColorMap",
       "group": "outline",
-      "chinese": "描边颜色贴图（RGB）",
-      "english": "Outline Color Map (RGB)",
+      "chinese": "颜色贴图 (RGB)",
+      "english": "Color Map (RGB)",
       "type": "Texture",
       "default": "white",
       "derived": false
@@ -804,8 +804,8 @@
     {
       "property": "_OutlineCoverageMap",
       "group": "outline",
-      "chinese": "描边覆盖贴图（R）",
-      "english": "Outline Coverage Map (R)",
+      "chinese": "覆盖贴图 (R)",
+      "english": "Coverage Map (R)",
       "type": "2D",
       "default": "\"white\" {}",
       "derived": false
@@ -813,8 +813,8 @@
     {
       "property": "_OutlineCutoff",
       "group": "outline",
-      "chinese": "描边裁切阈值",
-      "english": "Outline Alpha Cutoff",
+      "chinese": "Alpha 裁剪阈值",
+      "english": "Alpha Cutoff",
       "type": "Range",
       "default": "0.001",
       "derived": false
@@ -822,7 +822,7 @@
     {
       "property": "_UseOutlineCoverageMap",
       "group": "hidden",
-      "chinese": "描边覆盖绑定状态",
+      "chinese": "Outline Coverage Assigned",
       "english": "Outline Coverage Assigned",
       "type": "Float",
       "default": "0",
@@ -840,8 +840,8 @@
     {
       "property": "_OutlineMask",
       "group": "outline",
-      "chinese": "描边宽度／深度遮罩 RG",
-      "english": "Outline Width / Depth Mask (RG)",
+      "chinese": "宽度／深度遮罩 (RG)",
+      "english": "Width / Depth Mask (RG)",
       "type": "2D",
       "default": "\"white\" {}",
       "derived": false
@@ -849,8 +849,8 @@
     {
       "property": "_OutlineMaskStrength",
       "group": "outline",
-      "chinese": "描边遮罩影响",
-      "english": "Outline Mask Influence",
+      "chinese": "遮罩影响",
+      "english": "Mask Influence",
       "type": "Range(0,1)",
       "default": "0",
       "derived": false
@@ -858,8 +858,8 @@
     {
       "property": "_OutlineDepthBias",
       "group": "outline",
-      "chinese": "描边深度偏移（m）",
-      "english": "Outline Depth Bias (m)",
+      "chinese": "深度偏移 (米)",
+      "english": "Depth Bias (m)",
       "type": "Range(-0.05,0.05)",
       "default": "0",
       "derived": false
@@ -867,8 +867,8 @@
     {
       "property": "_OutlineUseSmoothNormals",
       "group": "outline",
-      "chinese": "描边平滑法线（UV2）",
-      "english": "Outline Smooth Normals (UV2)",
+      "chinese": "平滑法线 (UV2)",
+      "english": "Smooth Normals (UV2)",
       "type": "Float",
       "default": "0",
       "derived": false
@@ -885,7 +885,7 @@
     {
       "property": "_HoSemanticMask",
       "group": "hoIntegration",
-      "chinese": "语义遮罩 R",
+      "chinese": "语义遮罩 (R)",
       "english": "Semantic Mask (R)",
       "type": "2D",
       "default": "\"white\" {}",
@@ -903,7 +903,7 @@
     {
       "property": "_Cull",
       "group": "rendering",
-      "chinese": "剔除",
+      "chinese": "Cull",
       "english": "Cull",
       "type": "Float",
       "default": "2",
@@ -912,8 +912,8 @@
     {
       "property": "_UseHoOIT",
       "group": "rendering",
-      "chinese": "Ho OIT",
-      "english": "Ho OIT",
+      "chinese": "启用 Ho OIT",
+      "english": "Use Ho OIT",
       "type": "Float",
       "default": "0",
       "derived": false
@@ -921,7 +921,7 @@
     {
       "property": "_AlphaClip",
       "group": "hidden",
-      "chinese": "旧版裁切开关",
+      "chinese": "Previous Alpha Clipping",
       "english": "Previous Alpha Clipping",
       "type": "Float",
       "default": "0",
@@ -931,7 +931,7 @@
     {
       "property": "_HoOITMaterialQueue",
       "group": "hidden",
-      "chinese": "Ho OIT 同步队列",
+      "chinese": "Ho OIT Material Queue",
       "english": "Ho OIT Material Queue",
       "type": "Float",
       "default": "2000",
@@ -940,7 +940,7 @@
     {
       "property": "_SrcBlend",
       "group": "hidden",
-      "chinese": "源混合因子",
+      "chinese": "Source Blend",
       "english": "Source Blend",
       "type": "Float",
       "default": "1",
@@ -949,7 +949,7 @@
     {
       "property": "_DstBlend",
       "group": "hidden",
-      "chinese": "目标混合因子",
+      "chinese": "Destination Blend",
       "english": "Destination Blend",
       "type": "Float",
       "default": "0",
@@ -958,7 +958,7 @@
     {
       "property": "_DepthWrite",
       "group": "hidden",
-      "chinese": "深度写入",
+      "chinese": "Depth Write",
       "english": "Depth Write",
       "type": "Float",
       "default": "1",
@@ -967,8 +967,8 @@
     {
       "property": "_OutlineWidthMode",
       "group": "outline",
-      "chinese": "描边宽度空间",
-      "english": "Outline Width Space",
+      "chinese": "宽度空间",
+      "english": "Width Space",
       "type": "Float",
       "default": "0",
       "derived": false
@@ -976,8 +976,8 @@
     {
       "property": "_OutlineFixWidth",
       "group": "outline",
-      "chinese": "描边近距离补偿",
-      "english": "Outline Near Distance Compensation",
+      "chinese": "近距离补偿",
+      "english": "Near Distance Compensation",
       "type": "Range(0,1)",
       "default": "0",
       "derived": false
@@ -985,8 +985,8 @@
     {
       "property": "_OutlineWidthMask",
       "group": "outline",
-      "chinese": "物体描边宽度遮罩 R",
-      "english": "Outline Object Width Mask (R)",
+      "chinese": "局部宽度遮罩 (R)",
+      "english": "Object Width Mask (R)",
       "type": "2D",
       "default": "\"white\" {}",
       "derived": false
@@ -994,8 +994,8 @@
     {
       "property": "_OutlineVertexR2Width",
       "group": "outline",
-      "chinese": "描边顶点修正",
-      "english": "Outline Vertex Correction",
+      "chinese": "顶点修正",
+      "english": "Vertex Correction",
       "type": "Float",
       "default": "0",
       "derived": false
@@ -1003,7 +1003,7 @@
     {
       "property": "_OutlineDeleteMesh",
       "group": "outline",
-      "chinese": "裁掉零宽描边",
+      "chinese": "剔除零宽描边",
       "english": "Discard Zero Width Outline",
       "type": "Float",
       "default": "0",
@@ -1012,8 +1012,8 @@
     {
       "property": "_OutlineZBias",
       "group": "outline",
-      "chinese": "物体描边视线偏移",
-      "english": "Outline Object View Bias",
+      "chinese": "局部视向偏移",
+      "english": "Object View Bias",
       "type": "Float",
       "default": "0",
       "derived": false
@@ -1021,8 +1021,8 @@
     {
       "property": "_OutlineZBiasMask",
       "group": "outline",
-      "chinese": "物体描边偏移遮罩 R",
-      "english": "Outline Object Bias Mask (R)",
+      "chinese": "局部偏移遮罩 (R)",
+      "english": "Object Bias Mask (R)",
       "type": "2D",
       "default": "\"white\" {}",
       "derived": false
@@ -1030,8 +1030,8 @@
     {
       "property": "_StencilRef",
       "group": "rendering",
-      "chinese": "表面模板参考值",
-      "english": "Surface Stencil Ref",
+      "chinese": "Ref",
+      "english": "Ref",
       "type": "Range(0,255)",
       "default": "0",
       "derived": false
@@ -1039,8 +1039,8 @@
     {
       "property": "_StencilReadMask",
       "group": "rendering",
-      "chinese": "表面模板读取掩码",
-      "english": "Surface Stencil Read Mask",
+      "chinese": "Read Mask",
+      "english": "Read Mask",
       "type": "Range(0,255)",
       "default": "255",
       "derived": false
@@ -1048,8 +1048,8 @@
     {
       "property": "_StencilWriteMask",
       "group": "rendering",
-      "chinese": "表面模板写入掩码",
-      "english": "Surface Stencil Write Mask",
+      "chinese": "Write Mask",
+      "english": "Write Mask",
       "type": "Range(0,255)",
       "default": "255",
       "derived": false
@@ -1057,8 +1057,8 @@
     {
       "property": "_StencilComp",
       "group": "rendering",
-      "chinese": "表面模板比较",
-      "english": "Surface Stencil Comparison",
+      "chinese": "Comp",
+      "english": "Comp",
       "type": "Float",
       "default": "8",
       "derived": false
@@ -1066,8 +1066,8 @@
     {
       "property": "_StencilPass",
       "group": "rendering",
-      "chinese": "表面模板通过操作",
-      "english": "Surface Stencil Pass",
+      "chinese": "Pass",
+      "english": "Pass",
       "type": "Float",
       "default": "0",
       "derived": false
@@ -1075,8 +1075,8 @@
     {
       "property": "_StencilFail",
       "group": "rendering",
-      "chinese": "表面模板失败操作",
-      "english": "Surface Stencil Fail",
+      "chinese": "Fail",
+      "english": "Fail",
       "type": "Float",
       "default": "0",
       "derived": false
@@ -1084,8 +1084,8 @@
     {
       "property": "_StencilZFail",
       "group": "rendering",
-      "chinese": "表面模板深度失败操作",
-      "english": "Surface Stencil Depth Fail",
+      "chinese": "Z Fail",
+      "english": "Z Fail",
       "type": "Float",
       "default": "0",
       "derived": false
@@ -1093,8 +1093,8 @@
     {
       "property": "_OutlineStencilRef",
       "group": "rendering",
-      "chinese": "描边模板参考值",
-      "english": "Outline Stencil Ref",
+      "chinese": "Ref",
+      "english": "Ref",
       "type": "Range(0,255)",
       "default": "0",
       "derived": false
@@ -1102,8 +1102,8 @@
     {
       "property": "_OutlineStencilReadMask",
       "group": "rendering",
-      "chinese": "描边模板读取掩码",
-      "english": "Outline Stencil Read Mask",
+      "chinese": "Read Mask",
+      "english": "Read Mask",
       "type": "Range(0,255)",
       "default": "255",
       "derived": false
@@ -1111,8 +1111,8 @@
     {
       "property": "_OutlineStencilWriteMask",
       "group": "rendering",
-      "chinese": "描边模板写入掩码",
-      "english": "Outline Stencil Write Mask",
+      "chinese": "Write Mask",
+      "english": "Write Mask",
       "type": "Range(0,255)",
       "default": "255",
       "derived": false
@@ -1120,8 +1120,8 @@
     {
       "property": "_OutlineStencilComp",
       "group": "rendering",
-      "chinese": "描边模板比较",
-      "english": "Outline Stencil Comparison",
+      "chinese": "Comp",
+      "english": "Comp",
       "type": "Float",
       "default": "8",
       "derived": false
@@ -1129,8 +1129,8 @@
     {
       "property": "_OutlineStencilPass",
       "group": "rendering",
-      "chinese": "描边模板通过操作",
-      "english": "Outline Stencil Pass",
+      "chinese": "Pass",
+      "english": "Pass",
       "type": "Float",
       "default": "0",
       "derived": false
@@ -1138,8 +1138,8 @@
     {
       "property": "_OutlineStencilFail",
       "group": "rendering",
-      "chinese": "描边模板失败操作",
-      "english": "Outline Stencil Fail",
+      "chinese": "Fail",
+      "english": "Fail",
       "type": "Float",
       "default": "0",
       "derived": false
@@ -1147,8 +1147,8 @@
     {
       "property": "_OutlineStencilZFail",
       "group": "rendering",
-      "chinese": "描边模板深度失败操作",
-      "english": "Outline Stencil Depth Fail",
+      "chinese": "Z Fail",
+      "english": "Z Fail",
       "type": "Float",
       "default": "0",
       "derived": false
@@ -1201,8 +1201,8 @@
     {
       "property": "_UseAODarkening",
       "group": "ao",
-      "chinese": "AO 额外压暗",
-      "english": "AO Darkening",
+      "chinese": "启用",
+      "english": "Enabled",
       "type": "Float",
       "default": "1",
       "derived": false
@@ -1210,7 +1210,7 @@
     {
       "property": "_UseLightRim",
       "group": "hoIntegration",
-      "chinese": "Ho 边缘光接收",
+      "chinese": "接收 Ho 边缘光",
       "english": "Ho Rim Reception",
       "type": "Float",
       "default": "1",

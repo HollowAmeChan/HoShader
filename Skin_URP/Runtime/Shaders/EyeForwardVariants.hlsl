@@ -4,12 +4,15 @@
 #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
 #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
 #pragma multi_compile _ _LIGHT_LAYERS
-#pragma target 4.5 _CLUSTER_LIGHT_LOOP _SKIN_HO_CAST_SHADOWS
+#pragma target 4.5
 #pragma shader_feature_local_fragment _SURFACE_TYPE_TRANSPARENT
-#pragma shader_feature_local_fragment _SKIN_HO_CAST_SHADOWS
 #pragma multi_compile_instancing
 #pragma instancing_options renderinglayer
 #pragma multi_compile_fog
 #pragma multi_compile_fragment _ _LIGHT_COOKIES
 #pragma multi_compile _ LIGHTMAP_SHADOW_MIXING
 #pragma multi_compile _ SHADOWS_SHADOWMASK
+
+#pragma multi_compile_fragment _ _REFLECTION_PROBE_BLENDING
+#pragma multi_compile_fragment _ _REFLECTION_PROBE_BOX_PROJECTION
+#pragma multi_compile_fragment _ _REFLECTION_PROBE_ATLAS

@@ -15,9 +15,7 @@ half3 EvaluateHairDirectDiffuse(HairSurfaceFrame surface, Light light, half3 bas
 #endif
     if (_UseShadow < 0.5)
     {
-        half visibility = lerp(1.0h, light.shadowAttenuation, _ReceiveShadowStrength);
-        return baseColor * light.color * (saturate(dot(surface.normalWS,light.direction))
-            * visibility * light.distanceAttenuation);
+        return baseColor * light.color * light.distanceAttenuation;
     }
     float2 uv = TRANSFORM_TEX(rawUV,_BaseMap);
     return HoEvaluateThreeBandShadow(baseColor,
@@ -59,7 +57,7 @@ half3 EvaluateHairHighlights(HairSurfaceFrame surface, HairPbrData data, Light l
     half primaryWeight = primary * _PrimaryHighlightStrength;
     half secondaryWeight = secondary * _SecondaryHighlightStrength * data.secondaryWeight * (1.0h - saturate(primaryWeight));
     half3 highlights = primaryWeight * _PrimaryHighlightColor.rgb + secondaryWeight * _SecondaryHighlightColor.rgb;
-    half visibility = saturate(dot(normal, light.direction)) * lerp(1.0h, light.shadowAttenuation, _ReceiveShadowStrength);
+    half visibility = saturate(dot(normal, light.direction)) * lerp(1.0h, light.shadowAttenuation, _UseShadow > 0.5 ? _ReceiveShadowStrength : 0.0h);
     return highlights * light.color * (visibility * light.distanceAttenuation * _MainLightStrength);
 }
 
@@ -90,20 +88,12 @@ half3 EvaluateHairAdditionalLights(HairSurfaceVaryings surface, HairSurfaceFrame
         LIGHT_LOOP_END
     }
 #elif defined(_ADDITIONAL_LIGHTS_VERTEX)
-    // Cookies need per-pixel coordinates even when the renderer selects vertex lights.
-#if defined(_LIGHT_COOKIES)
-    const bool pixelLighting = true;
-#else
-    bool pixelLighting = _UseShadow > 0.5h;
-#endif
-    if (pixelLighting)
-    {
-        uint lightCount = GetAdditionalLightsCount();
-        for (uint lightIndex=0; lightIndex<lightCount; ++lightIndex)
-            result += EvaluateHairDirectDiffuse(frame,GetAdditionalLight(lightIndex,surface.positionWS,unity_ProbesOcclusion),
-                baseColor,aoVisibility,surface.uv,faceSign,ambient);
-    }
-    else result = baseColor * surface.vertexLights;
+    // Keep per-light evaluation in vertex-light mode: a vertex Lambert aggregate
+    // cannot represent either neutral shadow-off diffuse or per-band normal maps.
+    uint lightCount = GetAdditionalLightsCount();
+    for (uint lightIndex=0; lightIndex<lightCount; ++lightIndex)
+        result += EvaluateHairDirectDiffuse(frame,GetAdditionalLight(lightIndex,surface.positionWS,unity_ProbesOcclusion),
+            baseColor,aoVisibility,surface.uv,faceSign,ambient);
 #endif
     return result * _AdditionalLightStrength;
 }

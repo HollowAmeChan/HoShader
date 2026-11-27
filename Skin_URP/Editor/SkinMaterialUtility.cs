@@ -9,12 +9,17 @@ namespace HoShader.SkinStylizedURP.Editor
         private const string UseRampProperty = "_UseRamp";
         private const string UseFaceProperty = "_UseFaceSdf";
         private const string FaceMapProperty = "_FaceSdfMap";
-        private const string HoCastShadowsProperty = "_UseHoCastShadows";
         private const string TensionProperty = "_HoTesionEnabled";
         private const string TensionMapsProperty = "_HoTesionMaps";
 
         public static void SyncMaterial(Material material)
         {
+
+            if (material != null && material.HasProperty("_HasEnvironmentCube"))
+                {
+                float assigned = material.GetTexture("_EnvironmentCube") != null ? 1f : 0f;
+                if (material.GetFloat("_HasEnvironmentCube") != assigned) material.SetFloat("_HasEnvironmentCube", assigned);
+            }
             if (material == null)
                 return;
 
@@ -55,9 +60,6 @@ namespace HoShader.SkinStylizedURP.Editor
                 SetLocalKeyword(material, "_SKIN_FACE_SDF",
                     nativeShadow && Enabled(material, UseFaceProperty) && HasTexture(material, FaceMapProperty));
             }
-
-            if (material.HasProperty(HoCastShadowsProperty))
-                SetLocalKeyword(material, "_SKIN_HO_CAST_SHADOWS", Enabled(material, HoCastShadowsProperty));
 
             if (material.HasProperty(TensionProperty))
                 SetLocalKeyword(material, "_HO_GD_TENSION", Enabled(material, TensionProperty));

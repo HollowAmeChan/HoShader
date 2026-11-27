@@ -84,13 +84,13 @@ half3 SkinTensionNormal(half3 baseNormal, float2 uv, float4 tension)
     {
         float2 targetUV = TRANSFORM_TEX(uv, _HoTesionStretchBaseColor);
         normal += weights.x * UnpackNormalScale(SAMPLE_TEXTURE2D(
-            _HoTesionStretchNormal, sampler_HoTesionStretchNormal, targetUV), _HoTesionStretchNormalScale);
+            _HoTesionStretchNormal, sampler_BumpMap, targetUV), _HoTesionStretchNormalScale);
     }
     UNITY_BRANCH if (weights.y > 0.0)
     {
         float2 targetUV = TRANSFORM_TEX(uv, _HoTesionCompressionBaseColor);
         normal += weights.y * UnpackNormalScale(SAMPLE_TEXTURE2D(
-            _HoTesionCompressionNormal, sampler_HoTesionCompressionNormal, targetUV), _HoTesionCompressionNormalScale);
+            _HoTesionCompressionNormal, sampler_BumpMap, targetUV), _HoTesionCompressionNormalScale);
     }
     float lengthSquared = dot(normal, normal);
     return lengthSquared > 1e-8 ? normal * rsqrt(lengthSquared) : baseNormal;

@@ -14,11 +14,11 @@
     },
     {
       "source": "Cutout",
-      "translation": "镂空"
+      "translation": "裁切"
     },
     {
       "source": "Transparent",
-      "translation": "透明"
+      "translation": "半透明"
     },
     {
       "source": "Base Map",
@@ -178,7 +178,8 @@
     },
     {
       "source": "AO Source",
-      "translation": "AO 来源"
+      "translation": "来源",
+      "english": "Source"
     },
     {
       "source": "Baked",
@@ -198,19 +199,22 @@
     },
     {
       "source": "Baked AO Strength",
-      "translation": "烘焙 AO 输入强度"
+      "translation": "强度",
+      "english": "Strength"
     },
     {
       "source": "Realtime AO Strength",
-      "translation": "实时 AO 输入强度"
+      "translation": "强度",
+      "english": "Strength"
     },
     {
       "source": "Realtime AO Mask (R)",
-      "translation": "实时 AO 遮罩 (R)"
+      "translation": "遮罩 (R)",
+      "english": "Mask (R)"
     },
     {
       "source": "AO Darkening",
-      "translation": "AO 额外压暗"
+      "translation": "AO 压暗"
     },
     {
       "source": "AO Dark Color",
@@ -286,7 +290,7 @@
     },
     {
       "source": "Shadow Response",
-      "translation": "阴影响应"
+      "translation": "阴影"
     },
     {
       "source": "Shadow Ramp (RGB)",
@@ -570,7 +574,7 @@
     },
     {
       "source": "Discard Zero Width Outline",
-      "translation": "裁除零宽度描边"
+      "translation": "剔除零宽描边"
     },
     {
       "source": "Outline Object View Bias",
@@ -823,6 +827,322 @@
     {
       "source": "MatCap Mask (R)",
       "translation": "MatCap 遮罩（R）"
+    },
+    {
+      "source": "AO Influence",
+      "translation": "AO 影响"
+    },
+    {
+      "source": "Additional Lights",
+      "translation": "附加灯"
+    },
+    {
+      "source": "Advanced",
+      "translation": "高级"
+    },
+    {
+      "source": "Blend",
+      "translation": "混合"
+    },
+    {
+      "source": "Blur",
+      "translation": "过渡"
+    },
+    {
+      "source": "Border",
+      "translation": "边界"
+    },
+    {
+      "source": "Broadens sharp highlights from final normal variation to reduce distant or moving shimmer zero keeps the authored smoothness",
+      "translation": "根据最终法线在相邻像素间的变化放宽尖锐高光，减少远处或运动时的闪烁。零保留原始光滑度。"
+    },
+    {
+      "source": "Cast Scope",
+      "translation": "Cast 范围"
+    },
+    {
+      "source": "Color",
+      "translation": "颜色"
+    },
+    {
+      "source": "Color Map",
+      "translation": "颜色贴图"
+    },
+    {
+      "source": "Color Map (RGB)",
+      "translation": "颜色贴图 (RGB)"
+    },
+    {
+      "source": "Comparison",
+      "translation": "Comparison"
+    },
+    {
+      "source": "Compression",
+      "translation": "压缩"
+    },
+    {
+      "source": "Coverage Map (R)",
+      "translation": "覆盖贴图 (R)"
+    },
+    {
+      "source": "Cubemap",
+      "translation": "Cubemap"
+    },
+    {
+      "source": "Custom Cubemap",
+      "translation": "自定义 Cubemap"
+    },
+    {
+      "source": "Depth Bias (mm)",
+      "translation": "深度偏移 (毫米)"
+    },
+    {
+      "source": "Depth Fail",
+      "translation": "Depth Fail"
+    },
+    {
+      "source": "Diffuse Lighting",
+      "translation": "漫反射照明"
+    },
+    {
+      "source": "Direction Influence",
+      "translation": "方向影响"
+    },
+    {
+      "source": "Enabled",
+      "translation": "启用"
+    },
+    {
+      "source": "Fail",
+      "translation": "Fail"
+    },
+    {
+      "source": "Fallback",
+      "translation": "后备"
+    },
+    {
+      "source": "First Band",
+      "translation": "第一段"
+    },
+    {
+      "source": "Full",
+      "translation": "Full"
+    },
+    {
+      "source": "Main",
+      "translation": "Main"
+    },
+    {
+      "source": "Main Light",
+      "translation": "主灯"
+    },
+    {
+      "source": "Main uses Ho shadows for the main light Full also resolves matched Ho shadows for additional lights native URP shadows remain independent",
+      "translation": "Main 为主灯接收 Ho 阴影；Full 额外为附加灯匹配 Ho 阴影。URP 自身阴影接收独立。"
+    },
+    {
+      "source": "Map",
+      "translation": "贴图"
+    },
+    {
+      "source": "Mask (R)",
+      "translation": "遮罩 (R)"
+    },
+    {
+      "source": "Mask Influence",
+      "translation": "遮罩影响"
+    },
+    {
+      "source": "Near Distance Compensation",
+      "translation": "近距离补偿"
+    },
+    {
+      "source": "Normal",
+      "translation": "法线"
+    },
+    {
+      "source": "Normal Influence",
+      "translation": "法线影响"
+    },
+    {
+      "source": "Object Bias Mask (R)",
+      "translation": "局部偏移遮罩 (R)"
+    },
+    {
+      "source": "Object View Bias",
+      "translation": "局部视向偏移"
+    },
+    {
+      "source": "Object Width Mask (R)",
+      "translation": "局部宽度遮罩 (R)"
+    },
+    {
+      "source": "Outline Stencil",
+      "translation": "Outline Stencil"
+    },
+    {
+      "source": "Override",
+      "translation": "覆盖"
+    },
+    {
+      "source": "Pass",
+      "translation": "Pass"
+    },
+    {
+      "source": "Read Mask",
+      "translation": "Read Mask"
+    },
+    {
+      "source": "Receive Mask (R)",
+      "translation": "接收遮罩 (R)"
+    },
+    {
+      "source": "Ref",
+      "translation": "Ref"
+    },
+    {
+      "source": "Reflection",
+      "translation": "反射"
+    },
+    {
+      "source": "Response Range",
+      "translation": "响应范围"
+    },
+    {
+      "source": "Scene",
+      "translation": "场景"
+    },
+    {
+      "source": "Second Band",
+      "translation": "第二段"
+    },
+    {
+      "source": "Shadow",
+      "translation": "阴影"
+    },
+    {
+      "source": "Shadow Reception",
+      "translation": "Cast 接收"
+    },
+    {
+      "source": "Smooth Normals (UV2)",
+      "translation": "平滑法线 (UV2)"
+    },
+    {
+      "source": "Softness",
+      "translation": "柔和度"
+    },
+    {
+      "source": "Source",
+      "translation": "来源"
+    },
+    {
+      "source": "Specular Anti Aliasing",
+      "translation": "高光抗锯齿"
+    },
+    {
+      "source": "Specular Filtering",
+      "translation": "高光过滤"
+    },
+    {
+      "source": "Strength",
+      "translation": "强度"
+    },
+    {
+      "source": "Strength Mask (R)",
+      "translation": "强度遮罩 (R)"
+    },
+    {
+      "source": "Stretch",
+      "translation": "拉伸"
+    },
+    {
+      "source": "Surface Stencil",
+      "translation": "Surface Stencil"
+    },
+    {
+      "source": "Third Band",
+      "translation": "第三段"
+    },
+    {
+      "source": "Tint",
+      "translation": "染色"
+    },
+    {
+      "source": "Transition",
+      "translation": "过渡色"
+    },
+    {
+      "source": "Vertex Correction",
+      "translation": "顶点修正"
+    },
+    {
+      "source": "Weight",
+      "translation": "权重"
+    },
+    {
+      "source": "Width",
+      "translation": "宽度"
+    },
+    {
+      "source": "Width (local mm)",
+      "translation": "宽度 (局部毫米)"
+    },
+    {
+      "source": "Width (px)",
+      "translation": "宽度 (像素)"
+    },
+    {
+      "source": "Width / Depth Mask (RG)",
+      "translation": "宽度／深度遮罩 (RG)"
+    },
+    {
+      "source": "Width Space",
+      "translation": "宽度空间"
+    },
+    {
+      "source": "Write Mask",
+      "translation": "Write Mask"
+    },
+    {
+      "source": "Depth Bias (m)",
+      "translation": "深度偏移 (米)"
+    },
+    {
+      "source": "Width (px / 0.01 local m)",
+      "translation": "宽度 (像素／局部单位×0.01)"
+    },
+    {
+      "source": "Anisotropy",
+      "translation": "各向异性"
+    },
+    {
+      "source": "Baked AO",
+      "translation": "烘焙 AO"
+    },
+    {
+      "source": "Cast",
+      "translation": "Cast"
+    },
+    {
+      "source": "Comp",
+      "translation": "Comp"
+    },
+    {
+      "source": "Realtime AO",
+      "translation": "实时 AO"
+    },
+    {
+      "source": "Silk",
+      "translation": "丝绸"
+    },
+    {
+      "source": "View Shift",
+      "translation": "视向偏移"
+    },
+    {
+      "source": "Z Fail",
+      "translation": "Z Fail"
     }
   ]
 }

@@ -5,9 +5,7 @@
 // each artistic band then applies its own receiver weight.
 #define HO_SHADOW_CAST_CAPACITY_HIGH 1
 #define HO_SHADOW_CAST_MIN_ATTENUATION 0.0
-// The coloured response replaces black occlusion with an authored shade.
-// Retain the old PBR safety floor only while the component is disabled.
-#define HO_SHADOW_CAST_MIN_RECEIVER_ATTENUATION (_UseShadow > 0.5 ? 0.0 : 0.15)
+#define HO_SHADOW_CAST_MIN_RECEIVER_ATTENUATION 0.0
 #include "../../ShaderLibrary/Shadow/Receiver/HoShadowCastSampling.hlsl"
 #include "../../ShaderLibrary/Shadow/Receiver/HoCharacterShadowSampling.hlsl"
 #undef HO_SHADOW_CAST_MIN_ATTENUATION
@@ -41,8 +39,7 @@ float EnvironmentShadowResponseVisibility(InputData data,half4 shadowMask)
 
 void EnvironmentResolveHoAdditionalShadow(uint loopIndex, InputData inputData, half4 shadowMask, inout Light light)
 {
-#if defined(_ENVIRONMENT_HO_SHADOWS) && defined(ADDITIONAL_LIGHT_CALCULATE_SHADOWS)
-    if (_UseHoShadowCast <= 0.5 || light.distanceAttenuation <= 0.0)
+    if (_UseShadow < 0.5 || _HoRPShadowMode < 1.5 || light.distanceAttenuation <= 0.0)
         return;
     #if defined(_LIGHT_LAYERS)
     if (!IsMatchingLightLayer(light.layerMask, GetMeshRenderingLayer()))
@@ -61,19 +58,9 @@ void EnvironmentResolveHoAdditionalShadow(uint loopIndex, InputData inputData, h
     if (!HoShadowCastTryGetAdditionalLightAttenuation((uint)sourceIndex, inputData.positionWS, realtimeVisibility))
         return;
 
-    half bakedVisibility = 1.0h;
-    #ifdef CALCULATE_BAKED_SHADOWS
-        #if USE_STRUCTURED_BUFFER_FOR_LIGHT_DATA
-        half4 channels = _AdditionalLightsBuffer[sourceIndex].occlusionProbeChannels;
-        #else
-        half4 channels = _AdditionalLightsOcclusionProbes[sourceIndex];
-        #endif
-    bakedVisibility = BakedShadow(shadowMask, channels, GetAdditionalLightShadowParams(sourceIndex));
-    #endif
-
-    light.shadowAttenuation = MixRealtimeAndBakedShadows(realtimeVisibility, bakedVisibility,
-        GetAdditionalLightShadowFade(inputData.positionWS));
-#endif
+    // Match the old Main/Full contract: a matched Ho source replaces native
+    // visibility without borrowing native shadow-map availability or fade.
+    light.shadowAttenuation = realtimeVisibility;
 }
 
 #endif

@@ -24,7 +24,7 @@ ownershipRecords 只登记归属，automaticSync 必须为 false；实际同步�
 | 范围 | 当前实际位置与差异 | 归属与后续边界 |
 |---|---|---|
 | Shadow Receiver 协议 | Cloth、Skin、Environment 的 ShaderLibrary/Shadow/Receiver；三份协议头已规范为相同 LF 字节 | 根目录 ShaderLibrary~/Shadow/Receiver 权威源码及 entries 已启用；管线 ABI 来源仍保留归属记录 |
-| Cast 接收采样 | 上述包的 HoShadowCastSampling：Cloth 下限 0/0；Skin Native 保留 0.35/0.15，启用 ThreeBand 时为 0/0；Environment Native 接收下限 0.15，启用 ThreeBand 时为原始 0；宏覆盖及模式策略不同 | 已实际迁入各包同路径函数库；接收下限和家族策略保留 adapter，不能直接哈希统一 |
+| Cast 接收采样 | 上述包的 HoShadowCastSampling：Cloth 下限 0/0；Skin、Environment 与 Cloth 均使用原始可见度，不保留 Native 隐藏下限；宏覆盖及模式策略不同 | 已实际迁入各包同路径函数库；接收下限和家族策略保留 adapter，不能直接哈希统一 |
 | Character Shadow PCF | Skin 展开 4×4 采样循环；Cloth/Environment 使用循环以控制 FXC 编译开销 | 已实际迁入各包同路径函数库；保留各自编译策略 |
 | RTGI | Ho 管线的 12 个 HLSL 已实际迁入 ShaderLibrary/RTGI，Runtime/RTGI/Shaders 保留 shader/compute 入口与宿主调度 | 射线查询、求解和材质分类依然属于管线；材质包经 Ho 数据 pass 参与，不复制求解器。相同 lib 布局不代表全部文件应跨包无差别同步 |
 | HoPass 编码 ABI | 根 ShaderLibrary~/HoPass/Encoding 权威、5 个材质包及管线同路径独立镜像；原 HoSurfaceBufferCommon 保留兼容入口 | 已实际提取 owner16、byte/semantic、oct 与 Geometry RGB 编码；MRT/coverage/采样/标签表继续属于 adapter。管线镜像用独立只读 checker，详见 17-ho-pass-encoding.md |
@@ -37,3 +37,5 @@ ownershipRecords 只登记归属，automaticSync 必须为 false；实际同步�
 sync.py 检查文件字节、路径和资产身份，不声称验证渲染结果。check_three_band_contracts.py 另行检查三阶字段、默认值、退休输入、纯数学限制和 Native 模式边界。两者通过后仍需 Unity 导入编译、实际 GPU 数值和材质资产迁移检查。新增公共算法不能通过把家族差异写入多个“权威副本”绕过契约。
 
 权威 HLSL 与副本统一为 UTF-8/LF，与仓库 .gitattributes 的 *.hlsl text eol=lf 一致。工具在检查与写入前拒绝带 CR 的权威源码，即使所有副本当前都相同，也不能用 Windows 工作区的 CRLF 摘要冒充跨平台契约。
+
+公共材质函数已扩展到 AO、PBR、基础 GGX、发光、MatCap、描边及环境 Cubemap，职责与调用约定见 [18-material-foundation.md](18-material-foundation.md)。

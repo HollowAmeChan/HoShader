@@ -6,7 +6,7 @@
     "implementation": "upstream-LWGUI-optional",
     "framework": "LWGUI 1.x HoShader fork",
     "optionalPackage": "com.jasonma.lwgui",
-    "testedVersion": "1.41.4",
+    "testedVersion": "1.41.5",
     "layout": "upstream-default",
     "fallback": "native flat properties; material validation remains active",
     "defaultFoldoutState": "closed",
@@ -38,15 +38,15 @@
       "path": "Runtime/Shaders/EffectToon.shader",
       "kind": "anchors",
       "anchors": [
-        "[Main(Surface,",
-        "[Main(Layer1,",
-        "[Main(AO,",
-        "[Main(Lighting,",
-        "[Main(Shadow,",
-        "[Main(MatCap,",
-        "[Main(Rim,",
-        "[Main(Outline,",
-        "[Main(Stencil,"
+        "[Main(Surface, _, off, off)] _GUI_Surface (\"表面 / Surface\", Float) = 1",
+        "[Main(Layer1, _, off, off)] _GUI_Layer1 (\"主色 1 / Layer 1\", Float) = 1",
+        "[Main(AO, _, off, off)] _GUI_AO (\"AO\", Float) = 1",
+        "[Main(Lighting, _, off, off)] _GUI_Lighting (\"照明 / Lighting\", Float) = 1",
+        "[Main(Shadow, _, off, on)] _UseShadow (\"Shadow\", Int) = 0",
+        "[Main(MatCap, _, off, on)] _UseMatCap (\"MatCap\", Float) = 0",
+        "[Main(Rim, _, off, on)] _UseRim (\"边缘光 / Rim\", Float) = 0",
+        "[Main(Outline, _, off, on)] _EnableOutline (\"描边 / Outline\", Float) = 0",
+        "[Main(Stencil, _, off, off)] _GUI_Stencil (\"Stencil\", Float) = 1"
       ]
     }
   },

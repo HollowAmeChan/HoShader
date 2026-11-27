@@ -146,18 +146,16 @@ ClothSurface ClothEvaluateSurface(ClothVaryings input,float facing)
     }
     surface.bakedAO = lerp(1.0,saturate(surface.bakedAO),saturate(_AOStrength));
 #if defined(CLOTH_FORWARD) || defined(CLOTH_HO_SURFACE)
-    float3 dx = ddx(surface.normalWS),dy = ddy(surface.normalWS);
-    float variance = min(dot(dx,dx)+dot(dy,dy),1.0) * saturate(_GSAAStrength);
-    float perceptual = 1.0-surface.smoothness;
-    surface.smoothness = 1.0-sqrt(saturate(perceptual*perceptual+variance));
+    [branch] if (_GSAAStrength > 0.0)
+        surface.smoothness = HoFilterSmoothness(surface.smoothness,ddx(surface.normalWS),ddy(surface.normalWS),_GSAAStrength);
 #endif
     surface.perceptualRoughness = 1.0-surface.smoothness;
     surface.roughness = surface.perceptualRoughness*surface.perceptualRoughness;
-    surface.f0 = lerp(surface.dielectricF0.xxx,saturate(surface.albedo),surface.metallic);
-    surface.diffuseWeight = (1.0-surface.dielectricF0)*(1.0-surface.metallic);
+    surface.f0 = HoPBRF0(surface.albedo,surface.dielectricF0,surface.metallic);
+    surface.diffuseWeight = HoPBRDiffuseWeight(surface.dielectricF0,surface.metallic);
     [branch] if (_UseEmission > 0.5)
-        surface.emission = SAMPLE_TEXTURE2D(_EmissionMap,sampler_BaseMap,
-            TRANSFORM_TEX(input.uv,_EmissionMap)).rgb * _EmissionColor.rgb;
+        surface.emission = HoEmission(SAMPLE_TEXTURE2D(_EmissionMap,sampler_BaseMap,
+            TRANSFORM_TEX(input.uv,_EmissionMap)).rgb,_EmissionColor.rgb,surface.albedo,0.0,_UseEmission);
     return surface;
 }
 

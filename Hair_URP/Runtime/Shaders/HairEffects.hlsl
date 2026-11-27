@@ -15,18 +15,18 @@ float HairAOVisibility(float2 uv, float4 positionCS)
 {
     if (_AOInput < 0.5h) return 1.0;
     float visibility = 1.0;
-    if (_AOInput < 1.5h || _AOInput > 2.5h)
+    if (HoAOUsesBaked(_AOInput))
         visibility = SAMPLE_TEXTURE2D(_AOMap,sampler_AOMap,TRANSFORM_TEX(uv,_AOMap)).r;
-    if (_AOInput > 1.5h && _HoAOAvailable > 0.5)
-        visibility *= SAMPLE_TEXTURE2D_X(_HoAOTexture,sampler_LinearClamp,
-            UnityStereoTransformScreenSpaceTex(GetNormalizedScreenSpaceUV(positionCS))).r;
+    if (HoAOUsesRealtime(_AOInput) && _HoAOAvailable > 0.5)
+        visibility = min(visibility,SAMPLE_TEXTURE2D_X(_HoAOTexture,sampler_LinearClamp,
+            UnityStereoTransformScreenSpaceTex(GetNormalizedScreenSpaceUV(positionCS))).r);
     return visibility;
 }
 
 half3 ApplyHairAO(half3 color, float visibility)
 {
     if (_UseAODarkening < 0.5h || _AOInput < 0.5h || _AODarkStrength <= 0.0h) return color;
-    return lerp(color,color * _AODarkColor.rgb,saturate((1.0 - visibility) * _AODarkStrength));
+    return color * HoAODarkening(visibility.xxx,_AODarkColor.rgb,_AODarkStrength,_UseAODarkening);
 }
 
 half3 ApplyHairMatCap(half3 color, half3 normalWS, float2 rawUV)
@@ -38,9 +38,7 @@ half3 ApplyHairMatCap(half3 color, half3 normalWS, float2 rawUV)
     half4 sampleValue = SAMPLE_TEXTURE2D(_MatCapMap, sampler_LinearClamp, uv);
     half3 matCap = sampleValue.rgb * _MatCapColor.rgb;
     half strength = sampleValue.a * _MatCapColor.a * _MatCapStrength * saturate(SAMPLE_TEXTURE2D(_MatCapMask, sampler_MatCapMask, TRANSFORM_TEX(rawUV, _MatCapMask)).r);
-    if (_MatCapBlend > 0.5h)
-        return lerp(color, color * matCap, saturate(strength));
-    return color + matCap * strength;
+    return HoMatCapAddMultiply(color,matCap,strength,_MatCapBlend);
 }
 
 half3 EvaluateHairRim(half3 normalWS, float3 viewDirection, float3 mainLightDirection)

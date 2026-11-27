@@ -233,7 +233,7 @@
     },
     {
       "source": "Shadow Response",
-      "translation": "阴影响应"
+      "translation": "阴影"
     },
     {
       "source": "Shadow Strength",
@@ -353,7 +353,8 @@
     },
     {
       "source": "Baked AO Strength",
-      "translation": "烘焙 AO 输入强度"
+      "translation": "强度",
+      "english": "Strength"
     },
     {
       "source": "AO Darkening Strength",
@@ -370,6 +371,94 @@
     {
       "source": "ThreeBand",
       "translation": "三段阴影"
+    },
+    {
+      "source": "AO Influence",
+      "translation": "AO 影响"
+    },
+    {
+      "source": "Advanced",
+      "translation": "高级"
+    },
+    {
+      "source": "Blur",
+      "translation": "过渡"
+    },
+    {
+      "source": "Border",
+      "translation": "边界"
+    },
+    {
+      "source": "Color",
+      "translation": "颜色"
+    },
+    {
+      "source": "Color Map",
+      "translation": "颜色贴图"
+    },
+    {
+      "source": "Cutout",
+      "translation": "裁切"
+    },
+    {
+      "source": "First Band",
+      "translation": "第一段"
+    },
+    {
+      "source": "Normal Influence",
+      "translation": "法线影响"
+    },
+    {
+      "source": "Opaque",
+      "translation": "不透明"
+    },
+    {
+      "source": "Receive Mask (R)",
+      "translation": "接收遮罩 (R)"
+    },
+    {
+      "source": "Second Band",
+      "translation": "第二段"
+    },
+    {
+      "source": "Shadow",
+      "translation": "阴影"
+    },
+    {
+      "source": "Shadow Reception",
+      "translation": "Cast 接收"
+    },
+    {
+      "source": "Strength",
+      "translation": "强度"
+    },
+    {
+      "source": "Strength Mask (R)",
+      "translation": "强度遮罩 (R)"
+    },
+    {
+      "source": "Third Band",
+      "translation": "第三段"
+    },
+    {
+      "source": "Transition",
+      "translation": "过渡色"
+    },
+    {
+      "source": "Transparent",
+      "translation": "半透明"
+    },
+    {
+      "source": "Width (local mm)",
+      "translation": "宽度 (局部毫米)"
+    },
+    {
+      "source": "Width (px)",
+      "translation": "宽度 (像素)"
+    },
+    {
+      "source": "Cast",
+      "translation": "Cast"
     }
   ]
 }

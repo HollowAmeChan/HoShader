@@ -3,6 +3,7 @@
 
 #include "skin_urp_specular.hlsl"
 #include "skin_urp_rim.hlsl"
+#include "../../ShaderLibrary/Environment/HoEnvironmentReflection.hlsl"
 #include "../../ShaderLibrary/Shadow/HoThreeBandShadow.hlsl"
 
 // Shadow module: X selects shade, Y selects cool/warm palette. No diffusion or blur in Y.
@@ -55,6 +56,14 @@ SkinLightResult EvaluateSkinLight(SkinSpecularData specular, InputData inputData
 {
     SkinLightResult result = (SkinLightResult)0;
     result.shadow = lerp(1.0h, saturate(light.shadowAttenuation), saturate(_ReceiveShadows));
+    if (_UseShadow < 0.5)
+    {
+        result.rawGrade = result.curveGrade = 1.0h;
+        result.response = 1.0h;
+        result.diffuse = specular.wide.diffuse * light.color * light.distanceAttenuation;
+        result.specular = SkinDirectSpecular(specular,inputData,light,1.0h);
+        return result;
+    }
     if (_ShadowMode > 0.5h)
     {
         float3 coordinates = HoThreeBandCoordinates(geometricNormal,inputData.normalWS,light.direction);
@@ -97,9 +106,14 @@ half4 SkinFragmentLighting(InputData inputData, SurfaceData surfaceData, half3 d
     BRDFData brdf = specular.wide;
     half4 shadowMask = CalculateShadowMask(inputData);
     AmbientOcclusionFactor ao = CreateAmbientOcclusionFactor(inputData, surfaceData);
+    if (!HoAOUsesRealtime(_AOSource))
+    {
+        ao.directAmbientOcclusion = 1.0h;
+        ao.indirectAmbientOcclusion = surfaceData.occlusion;
+    }
     half gradeAO = lerp(1.0h, rawAO, saturate(_AOToShadowStrength));
     gradeAO *= lerp(1.0h, GetScreenSpaceAmbientOcclusion(inputData.normalizedScreenSpaceUV).indirectAmbientOcclusion,
-        saturate(_SSAOToShadowStrength));
+        saturate(_SSAOToShadowStrength) * (HoAOUsesRealtime(_AOSource) ? 1.0 : 0.0));
     Light mainLight = GetMainLight(inputData, shadowMask, ao);
     // Match Mixed Lighting's baked/realtime subtraction before accumulating diffuse.
     MixRealtimeAndBakedGI(mainLight, inputData.normalWS, inputData.bakedGI);
@@ -154,7 +168,7 @@ half4 SkinFragmentLighting(InputData inputData, SurfaceData surfaceData, half3 d
     LIGHT_LOOP_END
 #endif
 #if defined(_ADDITIONAL_LIGHTS_VERTEX)
-    if (_ShadowMode > 0.5h && _UseShadow > 0.5h)
+    if (_ShadowMode > 0.5h || _UseShadow < 0.5h)
     {
         // Preserve the native vertex path when disabled. The banded variant needs
         // each light direction before aggregation and still contributes diffuse only.
@@ -173,9 +187,15 @@ half4 SkinFragmentLighting(InputData inputData, SurfaceData surfaceData, half3 d
     else
         directDiffuse += inputData.vertexLighting * brdf.diffuse;
 #endif
-    half3 ambientTint = _ShadowMode > 0.5h ? half3(1,1,1) : SkinResponse(SkinCurve(gradeAO));
-    half3 indirectDiffuse = inputData.bakedGI * brdf.diffuse * ao.indirectAmbientOcclusion * ambientTint;
-    half3 indirectSpecular = SkinIndirectSpecular(specular, inputData, ao.indirectAmbientOcclusion);
+    half3 ambientTint = 1.0h;
+    if (_ShadowMode <= 0.5h && _UseShadow > 0.5h)
+    {
+        ambientTint = SkinResponse(SkinCurve(gradeAO));
+    }
+    half3 indirectDiffuse = _UseEnvironmentLighting > 0.5
+        ? inputData.bakedGI * brdf.diffuse * ao.indirectAmbientOcclusion * ambientTint * _EnvironmentDiffuseStrength : 0.0;
+    half3 indirectSpecular = _UseEnvironmentLighting > 0.5
+        ? SkinIndirectSpecular(specular, inputData, ao.indirectAmbientOcclusion) * _EnvironmentReflectionStrength : 0.0;
 
     half3 diffuseColor = directDiffuse + indirectDiffuse;
 #if defined(_SKIN_RIMSHADE)

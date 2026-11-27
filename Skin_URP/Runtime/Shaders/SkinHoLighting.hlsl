@@ -3,12 +3,11 @@
 
 // Ho publishes fixed array sizes and applies its per-camera tier before uploading the light count.
 // The highest bound accepts every valid publication without adding global capacity variants.
-// Three-band response may receive Ho shadows independently of the native path.
+// Main receives the published main sources. Full also resolves matched additional sources.
 #define HO_SHADOW_CAST_CAPACITY_HIGH 1
-// Native keeps its original occlusion floors. ThreeBand needs raw visibility
-// so fully occluded lights can reach the independently received darker bands.
-#define HO_SHADOW_CAST_MIN_ATTENUATION ((_ShadowMode > 0.5 && _UseShadow > 0.5) ? 0.0 : 0.35)
-#define HO_SHADOW_CAST_MIN_RECEIVER_ATTENUATION ((_ShadowMode > 0.5 && _UseShadow > 0.5) ? 0.0 : 0.15)
+// Raw visibility is shared by native and band shading; no hidden brightness floor.
+#define HO_SHADOW_CAST_MIN_ATTENUATION 0.0
+#define HO_SHADOW_CAST_MIN_RECEIVER_ATTENUATION 0.0
 #include "../../ShaderLibrary/Shadow/Receiver/HoShadowCastSampling.hlsl"
 #undef HO_SHADOW_CAST_MIN_ATTENUATION
 #undef HO_SHADOW_CAST_MIN_RECEIVER_ATTENUATION
@@ -23,21 +22,17 @@ float SkinHoResolveShadowResponseMainShadow(float3 positionWS, float nativeVisib
 
 float SkinHoResolveMainShadow(float3 positionWS, float nativeVisibility)
 {
-#if defined(_SKIN_HO_CAST_SHADOWS)
+    if (_UseShadow < 0.5) return 1.0;
     return SkinHoResolveShadowResponseMainShadow(positionWS, nativeVisibility);
-#else
-    return nativeVisibility;
-#endif
 }
 
 // sourceLightIndex is the URP additional-light buffer index, not the classic per-object loop slot.
 float SkinHoResolveAdditionalShadow(uint sourceLightIndex, float3 positionWS, float nativeVisibility)
 {
-#if defined(_SKIN_HO_CAST_SHADOWS)
+    if (_UseShadow < 0.5) return 1.0;
     float hoVisibility;
-    if (HoShadowCastTryGetAdditionalLightAttenuation(sourceLightIndex, positionWS, hoVisibility))
+    if (_HoRPShadowMode >= 1.5 && HoShadowCastTryGetAdditionalLightAttenuation(sourceLightIndex, positionWS, hoVisibility))
         return hoVisibility;
-#endif
     return nativeVisibility;
 }
 

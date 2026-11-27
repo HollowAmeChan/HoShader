@@ -97,13 +97,13 @@ SkinSurface SkinEvaluateSurface(SkinVaryings input, half facing)
     surface.geometricNormalWS = meshNormal * facing;
     surface.normalWS = SkinNormalWS(input, meshNormal) * facing;
     surface.smoothness = _UseSmoothnessMap > 0.5
-        ? saturate(_SmoothnessMapScale*SAMPLE_TEXTURE2D(_SmoothnessMap, sampler_SmoothnessMap, TRANSFORM_TEX(input.uv,_SmoothnessMap)).r)
+        ? HoPBRScalar(_Smoothness,SAMPLE_TEXTURE2D(_SmoothnessMap,sampler_SmoothnessMap,TRANSFORM_TEX(input.uv,_SmoothnessMap)).r,_SmoothnessMapScale,1.0)
         : saturate(_Smoothness);
     surface.emission = SkinEmission(input.uv,surface.albedo);
     surface.reflectance = 0.04h * clamp(_SpecularStrength, 0.0h, 2.0h);
     half ao = _OcclusionSource > 0.5 ? baseSample.a : SAMPLE_TEXTURE2D(_OcclusionMap,
         sampler_OcclusionMap, surfaceUV).r;
-    surface.ao = lerp(1.0h, ao, saturate(_OcclusionStrength));
+    surface.ao = HoAOUsesBaked(_AOSource) ? lerp(1.0h, saturate(ao), saturate(_OcclusionStrength)) : 1.0h;
     return surface;
 }
 

@@ -7,6 +7,11 @@ namespace HoShader.SkinURP.Editor
     {
         public static void ValidateMaterial(Material material)
         {
+            if (material != null && material.HasProperty("_HasEnvironmentCube"))
+                {
+                float assigned = material.GetTexture("_EnvironmentCube") != null ? 1f : 0f;
+                if (material.GetFloat("_HasEnvironmentCube") != assigned) material.SetFloat("_HasEnvironmentCube", assigned);
+            }
             if (material == null || material.shader == null || material.shader.name != "Ho/Skin/URP/Commercial") return;
             // ThreeBand mode must not create unused native curves or assign a palette.
             // Existing native references survive switching and remain readable below.

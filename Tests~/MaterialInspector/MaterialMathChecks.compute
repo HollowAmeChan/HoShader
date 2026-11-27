@@ -1,0 +1,27 @@
+#pragma kernel Check
+#include "Packages/com.hoshader.cloth-urp/ShaderLibrary/Specular/HoSpecular.hlsl"
+#include "Packages/com.hoshader.cloth-urp/ShaderLibrary/PBR/HoSurfacePBR.hlsl"
+#include "Packages/com.hoshader.cloth-urp/ShaderLibrary/AO/HoAmbientOcclusion.hlsl"
+#include "Packages/com.hoshader.cloth-urp/ShaderLibrary/MatCap/HoMatCap.hlsl"
+#include "Packages/com.hoshader.cloth-urp/ShaderLibrary/Outline/HoOutline.hlsl"
+struct Input { float4 normal,view,light,parameters; };
+StructuredBuffer<Input> _Input;
+RWStructuredBuffer<float4> _Output;
+int _Count;
+[numthreads(32,1,1)]
+void Check(uint index:SV_DispatchThreadID)
+{
+    if(index>=(uint)_Count)return;
+    Input i=_Input[index];
+    _Output[index]=float4(HoEvaluateGGX(i.normal.xyz,i.view.xyz,i.light.xyz,i.parameters.x,i.parameters.yzw),1);
+    if(index<4)_Output[_Count+index]=float4(HoAOCombine(index,float3(.2,.5,.8),float3(.6,.3,.9)),1);
+    if(index==0)
+    {
+        _Output[_Count+4]=float4(HoAODarkening(0.0,float3(.2,.3,.4),1,0),1);
+        _Output[_Count+5]=float4(HoMatCapAddMultiply(float3(.2,.4,.6),0.0,0,1),1);
+        _Output[_Count+6]=float4(HoPBRF0(float3(.2,.4,.8),.04,1),HoPBRDiffuseWeight(.04,1));
+        _Output[_Count+7]=float4(HoFilterSmoothness(.8,float3(.1,0,0),0.0,0),HoFilterSmoothness(.8,float3(.1,0,0),0.0,1),0,1);
+        _Output[_Count+8]=float4(HoOutlinePixelOffset(float2(1,2),3.5,float2(640,360),2),0,1);
+        _Output[_Count+9]=float4(HoOutlineDisplace(0.0,float3(0,0,1),.002,1),1);
+    }
+}

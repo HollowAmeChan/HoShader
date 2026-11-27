@@ -321,6 +321,10 @@ public static class EnvironmentGraphicsSmoke
         Color open = fixture.Render(receiver, "isolation-open")[Center];
         Require(open.r > 0.05f && open.b > 0.05f, "Two visible lamp contributions: " + open);
 
+        receiver.SetFloat("_UseShadow", 1);
+        receiver.SetColor("_ShadowColor", Color.black);
+        receiver.SetColor("_Shadow2ndColor", Color.clear);
+        receiver.SetFloat("_ShadowReceive", 1);
         blocker.enabled = true;
         EnvironmentShaderGUI.SyncMaterial(caster);
         Color[] solid = fixture.Render(receiver, "isolation-shadow");
@@ -329,12 +333,12 @@ public static class EnvironmentGraphicsSmoke
         Require(Mathf.Abs(blocked.b - open.b) <= Mathf.Max(0.02f, open.b * 0.08f),
             $"Blue light must remain unchanged {open} -> {blocked}.");
 
-        receiver.SetFloat("_UseHoShadowCast", 1);
+        receiver.SetFloat("_HoRPShadowMode", 2);
         Require(Shader.GetGlobalFloat("_HoShadowCastActive") == 0, "Native fallback needs no Ho shadow producer.");
         Color[] fallback = fixture.Render(receiver, "isolation-ho-without-atlas");
         float fallbackDifference = solid.Select((sample, index) => Difference(sample, fallback[index])).Max();
-        Require(fallbackDifference < 0.002f, "Ho opt-in with no atlas keeps native shadow: " + fallbackDifference);
-        receiver.SetFloat("_UseHoShadowCast", 0);
+        Require(fallbackDifference < 0.002f, "Full reception with no atlas keeps native shadow: " + fallbackDifference);
+        receiver.SetFloat("_HoRPShadowMode", 1);
         receiver.SetFloat("_AdditionalLightShadowStrength", 0);
         Color strengthZero = fixture.Render(receiver, "isolation-shadow-strength-zero")[Center];
         Require(Difference(open, strengthZero) < 0.002f,

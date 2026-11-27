@@ -236,7 +236,8 @@ public static class HairComponentToggleChecks
             RenderPipelineManager.beginCameraRendering+=Publish;
             try
             {
-                F("_UseLightRim",0);_=CameraSample();Color off=CameraSample();F("_UseLightRim",1);Color on=CameraSample();
+                F("_UseRim",1);F("_UseLightRim",0);_=CameraSample();Color off=CameraSample();F("_UseLightRim",1);Color on=CameraSample();
+                F("_UseRim",0);Need(Delta(CameraSample(),off)<.006f,"Rim master also removes the Ho Rim child");F("_UseRim",1);
                 Need(Material.GetFloat("_HoRimStrength")==.7f,"Ho Rim preserves authored strength");
                 F("_HoRimStrength",0);Color zero=CameraSample();float positive=Delta(on,off),error=Delta(off,zero);
                 report.components.Add(new Comparison{component="Ho Rim provider",positiveDelta=positive,disabledReferenceDelta=error});

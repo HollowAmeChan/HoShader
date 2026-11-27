@@ -1,5 +1,8 @@
 #ifndef HO_EFFECT_INPUT_INCLUDED
 #define HO_EFFECT_INPUT_INCLUDED
+#include "../../ShaderLibrary/AO/HoAmbientOcclusion.hlsl"
+#include "../../ShaderLibrary/MatCap/HoMatCap.hlsl"
+#include "../../ShaderLibrary/Outline/HoOutline.hlsl"
 #include "UnityCG.cginc"
 #include "Lighting.cginc"
 
@@ -47,11 +50,11 @@ float _Layer5ColorMode, _Layer5Mapping, _Layer5Space, _Layer5Rotation, _Layer5As
 float _Layer5Sharpness, _Layer5Axis, _Layer5DecalDepth, _Layer5DecalFront;
 float _Layer5MaskMapping, _Layer5MaskChannel, _Layer5MaskInvert, _Layer5Weight, _Layer5Blend, _Layer5AlphaMode;
 
-float _MainUseHSV, _MainHue, _MainSaturation, _MainValue, _MainHueSpeed;
-float _Layer2UseHSV, _Layer2Hue, _Layer2Saturation, _Layer2Value, _Layer2HueSpeed;
-float _Layer3UseHSV, _Layer3Hue, _Layer3Saturation, _Layer3Value, _Layer3HueSpeed;
-float _Layer4UseHSV, _Layer4Hue, _Layer4Saturation, _Layer4Value, _Layer4HueSpeed;
-float _Layer5UseHSV, _Layer5Hue, _Layer5Saturation, _Layer5Value, _Layer5HueSpeed;
+float _MainHue, _MainSaturation, _MainValue, _MainHueSpeed;
+float _Layer2Hue, _Layer2Saturation, _Layer2Value, _Layer2HueSpeed;
+float _Layer3Hue, _Layer3Saturation, _Layer3Value, _Layer3HueSpeed;
+float _Layer4Hue, _Layer4Saturation, _Layer4Value, _Layer4HueSpeed;
+float _Layer5Hue, _Layer5Saturation, _Layer5Value, _Layer5HueSpeed;
 float4 _MainTex_ST;
 float _MainBlendBase;
 #define EFFECT_MAP(T) UNITY_DECLARE_TEX2D_NOSAMPLER(T); float4 T##_ST;

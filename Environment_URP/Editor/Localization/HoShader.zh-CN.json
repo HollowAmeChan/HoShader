@@ -22,7 +22,7 @@
     },
     {
       "source": "Transparent",
-      "translation": "透明"
+      "translation": "半透明"
     },
     {
       "source": "Transparent Blend",
@@ -118,7 +118,8 @@
     },
     {
       "source": "Occlusion Strength",
-      "translation": "烘焙 AO 输入强度"
+      "translation": "强度",
+      "english": "Strength"
     },
     {
       "source": "Use Realtime AO",
@@ -126,23 +127,28 @@
     },
     {
       "source": "Realtime AO Strength",
-      "translation": "实时 AO 输入强度"
+      "translation": "强度",
+      "english": "Strength"
     },
     {
       "source": "Darken Accumulated Diffuse with Realtime AO",
-      "translation": "实时 AO 额外压暗累计漫反射"
+      "translation": "启用",
+      "english": "Enabled"
     },
     {
       "source": "Realtime AO Contrast",
-      "translation": "实时 AO 对比度"
+      "translation": "对比度",
+      "english": "Contrast"
     },
     {
       "source": "Realtime AO Level",
-      "translation": "实时 AO 偏移"
+      "translation": "偏移",
+      "english": "Level"
     },
     {
       "source": "Realtime AO Tint",
-      "translation": "实时 AO 额外压暗颜色"
+      "translation": "颜色",
+      "english": "Color"
     },
     {
       "source": "Lighting",
@@ -174,7 +180,8 @@
     },
     {
       "source": "Indirect Diffuse Strength",
-      "translation": "环境漫反射强度"
+      "translation": "强度",
+      "english": "Strength"
     },
     {
       "source": "Use Planar Reflection",
@@ -210,7 +217,7 @@
     },
     {
       "source": "Shadow Response",
-      "translation": "阴影响应"
+      "translation": "阴影"
     },
     {
       "source": "Shadow Ramp",
@@ -627,6 +634,251 @@
     {
       "source": "Material emission in Forward Meta Ho Surface Buffer and secondary GI",
       "translation": "控制 Forward、Meta、Ho Surface Buffer 及次级 GI 中的材质发光"
+    },
+    {
+      "source": "AO Darkening",
+      "translation": "AO 压暗"
+    },
+    {
+      "source": "AO Influence",
+      "translation": "AO 影响"
+    },
+    {
+      "source": "AO Source",
+      "translation": "来源",
+      "english": "Source"
+    },
+    {
+      "source": "Additional Lights",
+      "translation": "附加灯"
+    },
+    {
+      "source": "Advanced",
+      "translation": "高级"
+    },
+    {
+      "source": "Baked",
+      "translation": "烘焙"
+    },
+    {
+      "source": "Base Color Weight",
+      "translation": "主色权重"
+    },
+    {
+      "source": "Blur",
+      "translation": "过渡"
+    },
+    {
+      "source": "Border",
+      "translation": "边界"
+    },
+    {
+      "source": "Cast Scope",
+      "translation": "Cast 范围"
+    },
+    {
+      "source": "Color",
+      "translation": "颜色"
+    },
+    {
+      "source": "Color Map",
+      "translation": "颜色贴图"
+    },
+    {
+      "source": "Color and Mask",
+      "translation": "颜色与遮罩"
+    },
+    {
+      "source": "Cubemap",
+      "translation": "Cubemap"
+    },
+    {
+      "source": "Custom Cubemap",
+      "translation": "自定义 Cubemap"
+    },
+    {
+      "source": "Cutout",
+      "translation": "裁切"
+    },
+    {
+      "source": "Diffuse Lighting",
+      "translation": "漫反射照明"
+    },
+    {
+      "source": "Fallback",
+      "translation": "后备"
+    },
+    {
+      "source": "First Band",
+      "translation": "第一段"
+    },
+    {
+      "source": "Full",
+      "translation": "Full"
+    },
+    {
+      "source": "Main",
+      "translation": "Main"
+    },
+    {
+      "source": "Main Light Color Weight",
+      "translation": "主灯颜色权重"
+    },
+    {
+      "source": "Main Light Direction Weight",
+      "translation": "主灯方向权重"
+    },
+    {
+      "source": "Main Light Shadow Weight",
+      "translation": "主灯阴影权重"
+    },
+    {
+      "source": "Main uses Ho shadows for the main light Full also resolves matched Ho shadows for additional lights native URP shadows remain independent",
+      "translation": "Main 为主灯接收 Ho 阴影；Full 额外为附加灯匹配 Ho 阴影。URP 自身阴影接收独立。"
+    },
+    {
+      "source": "Map",
+      "translation": "贴图"
+    },
+    {
+      "source": "Mixed",
+      "translation": "混合"
+    },
+    {
+      "source": "Normal Influence",
+      "translation": "法线影响"
+    },
+    {
+      "source": "Normal Map Weight",
+      "translation": "法线贴图权重"
+    },
+    {
+      "source": "Off",
+      "translation": "关闭"
+    },
+    {
+      "source": "Override",
+      "translation": "覆盖"
+    },
+    {
+      "source": "Planar Reflection",
+      "translation": "平面反射"
+    },
+    {
+      "source": "Realtime",
+      "translation": "实时"
+    },
+    {
+      "source": "Receive Mask (R)",
+      "translation": "接收遮罩 (R)"
+    },
+    {
+      "source": "Reflection",
+      "translation": "反射"
+    },
+    {
+      "source": "Scene",
+      "translation": "场景"
+    },
+    {
+      "source": "Second Band",
+      "translation": "第二段"
+    },
+    {
+      "source": "Shadow",
+      "translation": "阴影"
+    },
+    {
+      "source": "Shadow Reception",
+      "translation": "Cast 接收"
+    },
+    {
+      "source": "Softness",
+      "translation": "柔和度"
+    },
+    {
+      "source": "Source",
+      "translation": "来源"
+    },
+    {
+      "source": "Strength",
+      "translation": "强度"
+    },
+    {
+      "source": "Strength Mask (R)",
+      "translation": "强度遮罩 (R)"
+    },
+    {
+      "source": "Third Band",
+      "translation": "第三段"
+    },
+    {
+      "source": "Tint",
+      "translation": "染色"
+    },
+    {
+      "source": "Transition",
+      "translation": "过渡色"
+    },
+    {
+      "source": "Width",
+      "translation": "宽度"
+    },
+    {
+      "source": "Width (Pixels)",
+      "translation": "宽度 (像素)"
+    },
+    {
+      "source": "Width (local mm)",
+      "translation": "宽度 (局部毫米)"
+    },
+    {
+      "source": "Width (px)",
+      "translation": "宽度 (像素)"
+    },
+    {
+      "source": "Width Mask (R)",
+      "translation": "宽度遮罩 (R)"
+    },
+    {
+      "source": "Baked AO",
+      "translation": "烘焙 AO"
+    },
+    {
+      "source": "Cast",
+      "translation": "Cast"
+    },
+    {
+      "source": "Directivity",
+      "translation": "方向性"
+    },
+    {
+      "source": "Edge Fade",
+      "translation": "边缘淡出"
+    },
+    {
+      "source": "Fade End",
+      "translation": "淡出终点"
+    },
+    {
+      "source": "Fade Start",
+      "translation": "淡出起点"
+    },
+    {
+      "source": "Min Smoothness",
+      "translation": "最低光滑度"
+    },
+    {
+      "source": "Realtime AO",
+      "translation": "实时 AO"
+    },
+    {
+      "source": "Receives Shadows",
+      "translation": "接收阴影"
+    },
+    {
+      "source": "View Strength",
+      "translation": "视向强度"
     }
   ]
 }

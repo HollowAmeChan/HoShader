@@ -2,9 +2,8 @@
 #define HO_EFFECT_COLOR_HSV_INCLUDED
 #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
 
-float3 EffectAdjustLayerHSV(float3 color, float enabled, float hueOffset, float saturationScale, float valueScale, float hueSpeed)
+float3 EffectAdjustLayerHSV(float3 color, float hueOffset, float saturationScale, float valueScale, float hueSpeed)
 {
-    if(enabled < 0.5) return color;
     float gain = max(valueScale,0);
     float offset = frac(hueOffset + hueSpeed*_Time.y);
     // Neutral settings are an exact RGB no-op, including signed/HDR colours.

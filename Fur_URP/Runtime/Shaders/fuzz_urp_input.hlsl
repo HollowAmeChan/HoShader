@@ -1,5 +1,7 @@
 #ifndef HOSHADER_FUZZ_INPUT_INCLUDED
 #define HOSHADER_FUZZ_INPUT_INCLUDED
+#include "../../ShaderLibrary/AO/HoAmbientOcclusion.hlsl"
+#include "../../ShaderLibrary/Specular/HoSpecular.hlsl"
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/CommonMaterial.hlsl"
 

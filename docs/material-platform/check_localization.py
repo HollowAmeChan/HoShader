@@ -156,6 +156,8 @@ def requirements(source: str, enums: dict | None = None) -> tuple[dict[str, set[
                 add(', '.join(args).replace('_', ' '), reason)
             elif kind == 'SubTitle' and len(args) > 1:
                 add(args[1], reason)
+            elif kind == 'Advanced' and args:
+                add(args[0], reason)
             elif kind == 'PackedVector':
                 for name in args[1::3]:
                     add(name.replace('_', ' '), reason)

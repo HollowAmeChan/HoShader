@@ -2,6 +2,7 @@
 #define HOSHADER_CLOTH_LIGHTING_INCLUDED
 
 #include "ClothSurface.hlsl"
+#include "../../ShaderLibrary/Environment/HoEnvironmentReflection.hlsl"
 #include "ClothHoRim.hlsl"
 #include "../../ShaderLibrary/Shadow/HoThreeBandShadow.hlsl"
 // Global reception gates the provider once; each diffuse band then applies its own receive weight.
@@ -19,9 +20,9 @@ float4 _LILPBRPlanarReflectionParams;
 float3 ClothAO(ClothSurface surface,InputData data,float2 rawUV)
 {
     float3 visibility = 1.0;
-    if (_AOSource > 0.5 && (_AOSource < 1.5 || _AOSource > 2.5))
+    if (HoAOUsesBaked(_AOSource))
         visibility = surface.bakedAO;
-    [branch] if (_AOSource > 1.5 && _HoAOAvailable > 0.5)
+    [branch] if (HoAOUsesRealtime(_AOSource) && _HoAOAvailable > 0.5)
     {
         float realAO = SAMPLE_TEXTURE2D_X(_HoAOTexture,sampler_LinearClamp,
             UnityStereoTransformScreenSpaceTex(data.normalizedScreenSpaceUV)).r;
@@ -34,20 +35,11 @@ float3 ClothAO(ClothSurface surface,InputData data,float2 rawUV)
 
 float ClothResolveMainVisibility(InputData data,Light light)
 {
-    float sceneVisibility = light.shadowAttenuation;
-    float hoVisibility = sceneVisibility;
-    bool useHo = false;
-#if defined(_CLOTH_HO_SHADOWS)
-    useHo = true;
-#endif
-    if (useHo)
-        hoVisibility = HoCSResolveMainCast(data.positionWS,sceneVisibility) * HoShadowCastMainAttenuation(data.positionWS);
+    if (_UseShadow < 0.5) return 1.0;
     if (_ReceiveShadows < 0.5) return 1.0;
-    float nativeVisibility = sceneVisibility;
-#if defined(_CLOTH_HO_SHADOWS)
-    nativeVisibility = hoVisibility;
-#endif
-    return lerp(1.0,saturate(nativeVisibility),saturate(_MainLightShadowStrength));
+    float visibility = HoCSResolveMainCast(data.positionWS,light.shadowAttenuation)
+        * HoShadowCastMainAttenuation(data.positionWS);
+    return lerp(1.0,saturate(visibility),saturate(_MainLightShadowStrength));
 }
 
 float3 ClothDirectLight(ClothSurface surface,InputData data,Light light,float visibility,
@@ -56,8 +48,7 @@ float3 ClothDirectLight(ClothSurface surface,InputData data,Light light,float vi
 #if defined(_LIGHT_LAYERS)
     if (!IsMatchingLightLayer(light.layerMask,GetMeshRenderingLayer())) return 0.0;
 #endif
-    float nl = saturate(dot(surface.normalWS,light.direction));
-    float3 diffuse = surface.albedo * surface.diffuseWeight * nl * max(light.color,0.0) * saturate(visibility);
+    float3 diffuse = surface.albedo * surface.diffuseWeight * max(light.color,0.0);
     if (_UseShadow > 0.5)
     {
         float2 uv = TRANSFORM_TEX(rawUV,_BaseMap);
@@ -101,28 +92,19 @@ float3 ClothAdditionalLight(uint index,ClothSurface surface,InputData data,half4
 {
     Light light = GetAdditionalLight(index,data,shadowMask,ao);
     float visibility = light.shadowAttenuation;
-#if defined(_CLOTH_HO_SHADOWS)
     #if USE_CLUSTER_LIGHT_LOOP
     uint sourceIndex = index;
     #else
     uint sourceIndex = (uint)GetPerObjectLightIndex(index);
     #endif
     float hoVisibility;
-    if (HoShadowCastTryGetAdditionalLightAttenuation(sourceIndex,data.positionWS,hoVisibility))
+    if (_HoRPShadowMode >= 1.5 && HoShadowCastTryGetAdditionalLightAttenuation(sourceIndex,data.positionWS,hoVisibility))
     {
-        float baked = 1.0;
-        #if defined(CALCULATE_BAKED_SHADOWS)
-            #if USE_STRUCTURED_BUFFER_FOR_LIGHT_DATA
-        half4 channels = _AdditionalLightsBuffer[sourceIndex].occlusionProbeChannels;
-            #else
-        half4 channels = _AdditionalLightsOcclusionProbes[sourceIndex];
-            #endif
-        baked = BakedShadow(shadowMask,channels,GetAdditionalLightShadowParams(sourceIndex));
-        #endif
-        visibility = MixRealtimeAndBakedShadows(hoVisibility,baked,GetAdditionalLightShadowFade(data.positionWS));
+        // The Ho provider owns its coverage and fade. Native shadow-map fade can
+        // be one when URP maps are disabled and would erase a valid Ho source.
+        visibility = hoVisibility;
     }
-#endif
-    visibility = _ReceiveShadows > 0.5
+    visibility = _UseShadow > 0.5 && _ReceiveShadows > 0.5
         ? lerp(1.0,saturate(visibility),saturate(_AdditionalLightShadowStrength)) : 1.0;
     return ClothDirectLight(surface,data,light,visibility,aoVisibility,aoDark,rawUV,faceSign,diffuseOnly);
 }
@@ -150,7 +132,7 @@ float3 ClothIndirect(ClothSurface surface,InputData data,float3 ao)
     {
         float3 radiance = ClothPlanarRadiance(surface,data);
         if (_ProbeReflections > 0.5)
-            radiance += GlossyEnvironmentReflection(reflect(-data.viewDirectionWS,surface.normalWS),
+            radiance += HoEnvironmentReflection(reflect(-data.viewDirectionWS,surface.normalWS),
                 data.positionWS,surface.perceptualRoughness,1.0,data.normalizedScreenSpaceUV);
         // Keep the existing shared isotropic environment response; silk adds no IBL lobe.
         float grazing = saturate(surface.smoothness+1.0-surface.diffuseWeight);
@@ -165,13 +147,18 @@ float3 ClothIndirect(ClothSurface surface,InputData data,float3 ao)
 float3 ClothShade(ClothVaryings input,ClothSurface surface,InputData inputData,float faceSign)
 {
     AmbientOcclusionFactor screenAO = GetScreenSpaceAmbientOcclusion(inputData.normalizedScreenSpaceUV);
+    if (!HoAOUsesRealtime(_AOSource))
+    {
+        screenAO.directAmbientOcclusion = 1.0;
+        screenAO.indirectAmbientOcclusion = 1.0;
+    }
     half4 shadowMask = CalculateShadowMask(inputData);
     Light mainLight = GetMainLight(inputData,shadowMask,screenAO);
     float visibility = ClothResolveMainVisibility(inputData,mainLight);
     mainLight.shadowAttenuation = visibility;
     MixRealtimeAndBakedGI(mainLight,inputData.normalWS,inputData.bakedGI);
     float3 ao = min(ClothAO(surface,inputData,input.uv),screenAO.indirectAmbientOcclusion.xxx);
-    float3 aoDark = _UseAODarkening > 0.5 ? lerp(1.0,_AODarkColor.rgb,(1.0-ao)*saturate(_AODarkStrength)) : 1.0;
+    float3 aoDark = HoAODarkening(ao,_AODarkColor.rgb,_AODarkStrength,_UseAODarkening);
     float3 color = ClothIndirect(surface,inputData,ao);
     float3 direct = ClothDirectLight(surface,inputData,mainLight,visibility,ao,aoDark,input.uv,faceSign,false) * max(_MainLightStrength,0.0);
 #if defined(_ADDITIONAL_LIGHTS)
@@ -189,15 +176,10 @@ float3 ClothShade(ClothVaryings input,ClothSurface surface,InputData inputData,f
     LIGHT_LOOP_END
     direct += additional * max(_AdditionalLightIntensity,0.0);
 #elif defined(_ADDITIONAL_LIGHTS_VERTEX)
-    if (_UseShadow > 0.5)
-    {
-        uint lightsCount = GetAdditionalLightsCount();
-        for (uint lightIndex=0; lightIndex<lightsCount; ++lightIndex)
-            direct += ClothAdditionalLight(lightIndex,surface,inputData,shadowMask,screenAO,aoDark,ao,input.uv,faceSign,true)
-                * max(_AdditionalLightIntensity,0.0);
-    }
-    else
-        direct += inputData.vertexLighting * surface.albedo * surface.diffuseWeight * max(_AdditionalLightIntensity,0.0) * aoDark;
+    uint lightsCount = GetAdditionalLightsCount();
+    for (uint lightIndex=0; lightIndex<lightsCount; ++lightIndex)
+        direct += ClothAdditionalLight(lightIndex,surface,inputData,shadowMask,screenAO,aoDark,ao,input.uv,faceSign,true)
+            * max(_AdditionalLightIntensity,0.0);
 #endif
     color += direct;
     [branch] if (_UseMatCap > 0.5 && _MatCapStrength > 0.0)
@@ -205,7 +187,7 @@ float3 ClothShade(ClothVaryings input,ClothSurface surface,InputData inputData,f
         float2 uv = TransformWorldToViewDir(surface.normalWS,true).xy*0.5+0.5;
         float4 matcap = SAMPLE_TEXTURE2D(_MatCapMap,sampler_LinearClamp,uv) * _MatCapColor;
         float weight = matcap.a * _MatCapStrength * saturate(SAMPLE_TEXTURE2D(_MatCapMask, sampler_MatCapMask, TRANSFORM_TEX(input.uv, _MatCapMask)).r);
-        color = _MatCapBlend < 0.5 ? color+matcap.rgb*weight : color*lerp(1.0,matcap.rgb,saturate(weight));
+        color = HoMatCapAddMultiply(color,matcap.rgb,weight,_MatCapBlend);
     }
     [branch] if (_UseRim > 0.5 && _RimStrength > 0.0)
     {
@@ -216,7 +198,7 @@ float3 ClothShade(ClothVaryings input,ClothSurface surface,InputData inputData,f
         float direction = lerp(1.0,saturate(dot(surface.normalWS,mainLight.direction)),saturate(_RimDirectionStrength));
         color += _RimColor.rgb * _RimStrength * shape * direction;
     }
-    [branch] if (_UseLightRim > 0.5 && _LightRimStrength > 0.0)
+    [branch] if (_UseRim > 0.5 && _UseLightRim > 0.5 && _LightRimStrength > 0.0)
         color += EvaluateClothHoRim(inputData.positionWS,surface.normalWS,inputData.viewDirectionWS,
             unity_RendererUserValue & 0xFFFFu) * _LightRimStrength;
     return color+surface.emission;

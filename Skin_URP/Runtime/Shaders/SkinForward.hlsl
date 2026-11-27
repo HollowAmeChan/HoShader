@@ -3,6 +3,7 @@
 
 #include "SkinSurface.hlsl"
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+#include "../../ShaderLibrary/Environment/HoEnvironmentReflection.hlsl"
 #include "SkinHoLighting.hlsl"
 #include "../../ShaderLibrary/Shadow/HoThreeBandShadow.hlsl"
 
@@ -15,13 +16,13 @@ float _HoAOAvailable;
 
 half SkinRealtimeAO(float2 screenUV, float2 surfaceUV)
 {
-    UNITY_BRANCH if (_HoAOAvailable <= 0.5 || _RealtimeAOStrength <= 0.0)
+    UNITY_BRANCH if (!HoAOUsesRealtime(_AOSource) || _HoAOAvailable <= 0.5 || _RealtimeAOStrength <= 0.0)
         return 1.0h;
 
     half realtime = SAMPLE_TEXTURE2D_X(_HoAOTexture, sampler_LinearClamp,
         UnityStereoTransformScreenSpaceTex(screenUV)).r;
     half contrast = _RealtimeAOContrast > 0.0 ? _RealtimeAOContrast : 1.0;
-    realtime = saturate((realtime - 0.5h) * contrast + 0.5h - _RealtimeAOLevel);
+    realtime = HoAOFilter(realtime,contrast,_RealtimeAOLevel);
     half weight = saturate(_RealtimeAOStrength) * SAMPLE_TEXTURE2D(_RealtimeAOMask,
         sampler_RealtimeAOMask, surfaceUV).r;
     return lerp(1.0h, realtime, saturate(weight));
@@ -31,7 +32,7 @@ SkinVaryings SkinForwardVertex(SkinAttributes input)
 {
     SkinVaryings output = SkinVertex(input);
 #if defined(_ADDITIONAL_LIGHTS_VERTEX)
-    if (_ShadowMode <= 0.5 || _UseShadow <= 0.5)
+    if (_ShadowMode <= 0.5 && _UseShadow > 0.5)
         output.vertexLights = VertexLighting(output.positionWS, output.normalWS);
 #endif
     output.fogFactor = ComputeFogFactor(output.positionCS.z);
@@ -54,8 +55,8 @@ half3 SkinDirectSpecular(SkinSurface surface, BRDFData brdf, Light light, half3 
     if (visibility <= 0.0h || surface.reflectance <= 0.0h)
         return 0.0h;
 
-    return brdf.specular * DirectBRDFSpecular(brdf, surface.normalWS, light.direction, viewWS)
-        * visibility * _DirectSpecularStrength;
+    return HoEvaluateGGX(surface.normalWS,viewWS,light.direction,brdf.roughness,brdf.specular)
+        * shadow * _DirectSpecularStrength;
 }
 
 struct SkinThreeBandInputs
@@ -89,7 +90,7 @@ half3 SkinPunctual(SkinSurface surface, BRDFData brdf, Light light, half3 viewWS
         return 0.0h;
 #endif
     half visibility = SkinHoResolveAdditionalShadow(sourceLightIndex, positionWS, light.shadowAttenuation);
-    half shadow = lerp(1.0h, visibility, _ReceiveShadows);
+    half shadow = lerp(1.0h, visibility, _UseShadow > 0.5 ? _ReceiveShadows : 0.0h);
     half3 specular = 0.0h;
 #if !defined(_ADDITIONAL_LIGHTS_VERTEX)
     specular = SkinDirectSpecular(surface, brdf, light, viewWS, shadow);
@@ -98,7 +99,7 @@ half3 SkinPunctual(SkinSurface surface, BRDFData brdf, Light light, half3 viewWS
         return (SkinThreeBandDiffuse(surface, light, visibility, band) + specular * light.color)
             * light.distanceAttenuation;
 
-    half diffuse = saturate(dot(diffuseNormalWS, light.direction)) * shadow;
+    half diffuse = _UseShadow > 0.5 ? saturate(dot(diffuseNormalWS, light.direction)) * shadow : 1.0h;
     return (brdf.diffuse * diffuse + specular) * light.color * light.distanceAttenuation;
 }
 
@@ -109,7 +110,7 @@ half3 SkinAdditionalLights(SkinVaryings input, SkinSurface surface, BRDFData brd
 #if defined(_ADDITIONAL_LIGHTS) || defined(_ADDITIONAL_LIGHTS_VERTEX)
 #if defined(_ADDITIONAL_LIGHTS_VERTEX)
     // ThreeBand needs a light direction per band and cannot use accumulated vertex lighting.
-    UNITY_BRANCH if (!band.enabled)
+    UNITY_BRANCH if (_ShadowMode <= 0.5 && _UseShadow > 0.5)
         return input.vertexLights * brdf.diffuse;
 #endif
     InputData inputData = (InputData)0;
@@ -129,7 +130,7 @@ half3 SkinAdditionalLights(SkinVaryings input, SkinSurface surface, BRDFData brd
     LIGHT_LOOP_BEGIN(lightCount)
         Light light = GetAdditionalLight(lightIndex, input.positionWS, shadowMask);
         uint sourceLightIndex = lightIndex;
-        #if !USE_CLUSTER_LIGHT_LOOP && defined(_SKIN_HO_CAST_SHADOWS)
+        #if !USE_CLUSTER_LIGHT_LOOP
         sourceLightIndex = GetPerObjectLightIndex(lightIndex);
         #endif
         color += SkinPunctual(surface, brdf, light, viewWS, diffuseNormalWS, sourceLightIndex, input.positionWS, band);
@@ -158,11 +159,11 @@ half4 SkinForwardFragment(SkinVaryings input, FRONT_FACE_TYPE face : FRONT_FACE_
 #endif
     Light mainLight = GetMainLight(shadowCoord, input.positionWS, unity_ProbesOcclusion);
     half visibility = SkinHoResolveMainShadow(input.positionWS, mainLight.shadowAttenuation);
-    half shadow = lerp(1.0h, visibility, _ReceiveShadows);
+    half shadow = lerp(1.0h, visibility, _UseShadow > 0.5 ? _ReceiveShadows : 0.0h);
     half grade = saturate(dot(surface.normalWS, mainLight.direction) * 0.5h + 0.5h);
     half3 diffuseNormalWS = surface.normalWS;
 #if defined(_SKIN_FACE_SDF)
-    UNITY_BRANCH if (nativeShadow)
+    UNITY_BRANCH if (nativeShadow && _UseShadow > 0.5)
     {
         SkinFaceLighting faceLighting = SkinEvaluateFace(input.uv, surface.normalWS, mainLight.direction, viewWS);
         grade = faceLighting.grade;
@@ -180,7 +181,7 @@ half4 SkinForwardFragment(SkinVaryings input, FRONT_FACE_TYPE face : FRONT_FACE_
     band.enabled = !nativeShadow && _UseShadow > 0.5;
     UNITY_BRANCH if (band.enabled)
     {
-        band.ao = surface.ao * realtimeAO;
+        band.ao = HoAOCombine(_AOSource,surface.ao.xxx,realtimeAO.xxx).x;
         band.environment = _UseEnvironmentLighting > 0.5
             ? max(SampleSH(diffuseNormalWS), 0.0h) * (_EnvironmentDiffuseStrength * _IndirectStrength) : 0.0;
         band.faceSign = faceSign;
@@ -198,7 +199,7 @@ half4 SkinForwardFragment(SkinVaryings input, FRONT_FACE_TYPE face : FRONT_FACE_
     {
         bool receiveCast = _ReceiveCastShadows > 0.5;
         half3 mainDiffuse = brdf.diffuse * mainLight.color;
-        UNITY_BRANCH if (nativeShadow)
+        UNITY_BRANCH if (nativeShadow && _UseShadow > 0.5)
         {
             half rampVisibility = 1.0h;
             UNITY_BRANCH if (receiveCast)
@@ -211,10 +212,6 @@ half4 SkinForwardFragment(SkinVaryings input, FRONT_FACE_TYPE face : FRONT_FACE_
         else if (band.enabled)
         {
             float responseVisibility = visibility;
-#if !defined(_SKIN_HO_CAST_SHADOWS)
-            UNITY_BRANCH if (receiveCast)
-                responseVisibility = SkinHoResolveShadowResponseMainShadow(input.positionWS, mainLight.shadowAttenuation);
-#endif
             mainDiffuse = SkinThreeBandDiffuse(surface, mainLight, responseVisibility, band);
         }
         direct = (mainDiffuse + SkinDirectSpecular(surface, brdf, mainLight, viewWS, shadow) * mainLight.color)
@@ -225,8 +222,11 @@ half4 SkinForwardFragment(SkinVaryings input, FRONT_FACE_TYPE face : FRONT_FACE_
     half ao = surface.ao;
 #if defined(_SCREEN_SPACE_OCCLUSION)
     AmbientOcclusionFactor screenAO = GetScreenSpaceAmbientOcclusion(screenUV);
-    ao = min(ao, screenAO.indirectAmbientOcclusion);
-    direct *= screenAO.directAmbientOcclusion;
+    if (HoAOUsesRealtime(_AOSource))
+    {
+        ao = min(ao, screenAO.indirectAmbientOcclusion);
+        direct *= screenAO.directAmbientOcclusion;
+    }
 #endif
     ao = min(ao, realtimeAO);
 
@@ -234,7 +234,7 @@ half4 SkinForwardFragment(SkinVaryings input, FRONT_FACE_TYPE face : FRONT_FACE_
         ? max(SampleSH(diffuseNormalWS), 0.0h) * brdf.diffuse * _EnvironmentDiffuseStrength : 0.0h;
     UNITY_BRANCH if (_UseEnvironmentLighting > 0.5 && surface.reflectance > 0.0h && _EnvironmentReflectionStrength > 0.0)
     {
-        half3 reflection = GlossyEnvironmentReflection(reflect(-viewWS, surface.normalWS),
+        half3 reflection = HoEnvironmentReflection(reflect(-viewWS, surface.normalWS),
             input.positionWS, brdf.perceptualRoughness, 1.0h, screenUV);
         half fresnel = Pow4(1.0h - saturate(dot(surface.normalWS, viewWS)));
         indirect += reflection * EnvironmentBRDFSpecular(brdf, fresnel) * _EnvironmentReflectionStrength;

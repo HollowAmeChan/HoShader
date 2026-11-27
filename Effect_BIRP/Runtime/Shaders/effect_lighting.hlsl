@@ -11,6 +11,7 @@ float EffectAOVisibility(EffectSurface s)
 float3 EffectThreeBand(float3 albedo, EffectSurface s, float3 lightDir, float castVisibility,
     float3 lightColor, float faceSign)
 {
+    if (_UseShadow < 0.5) return albedo*lightColor;
     float2 uv = EffectUV(s,_LightingUV);
     float3 coordinates = HoThreeBandCoordinates(s.normalWS,s.normalWS,lightDir);
     float3 indirect = 0.0;
@@ -25,7 +26,35 @@ float3 EffectThreeBand(float3 albedo, EffectSurface s, float3 lightDir, float ca
 float3 EffectToon(float3 albedo, EffectSurface s, float3 lightDir, float castVisibility, float faceSign)
 {
     float3 shaded = EffectThreeBand(albedo,s,lightDir,castVisibility,1.0,faceSign);
-    return shaded * lerp(1.0,EffectAOVisibility(s),saturate(_AODarken));
+    return shaded * HoAODarkening(EffectAOVisibility(s).xxx,0.0,_AODarken,1.0);
+}
+void EffectBuiltinVertexInputs(float3 positionWS,out float4 x,out float4 y,out float4 z,out float4 attenuation)
+{
+    x=unity_4LightPosX0-positionWS.x;
+    y=unity_4LightPosY0-positionWS.y;
+    z=unity_4LightPosZ0-positionWS.z;
+    float4 distanceSquared=max(x*x+y*y+z*z,0.000001);
+    attenuation=rcp(1.0+distanceSquared*unity_4LightAtten0);
+}
+float3 EffectBuiltinVertexRadiance(float3 positionWS)
+{
+    float4 x,y,z,attenuation;EffectBuiltinVertexInputs(positionWS,x,y,z,attenuation);
+    return unity_LightColor[0].rgb*attenuation.x+unity_LightColor[1].rgb*attenuation.y
+        +unity_LightColor[2].rgb*attenuation.z+unity_LightColor[3].rgb*attenuation.w;
+}
+float3 EffectBuiltinVertexDiffuse(float3 albedo,EffectSurface s,float faceSign)
+{
+    float3 result=0.0;
+#if defined(VERTEXLIGHT_ON)
+    float4 x,y,z,attenuation;EffectBuiltinVertexInputs(s.positionWS,x,y,z,attenuation);
+    [unroll] for(int index=0;index<4;index++)
+    {
+        float3 direction=float3(x[index],y[index],z[index]);
+        direction*=rsqrt(max(dot(direction,direction),0.000001));
+        result+=EffectThreeBand(albedo,s,direction,1.0,unity_LightColor[index].rgb,faceSign)*attenuation[index];
+    }
+#endif
+    return result;
 }
 // MatCap/Rim shadow masks consume the first-band visibility, not a removed LUT alpha.
 float EffectFirstBandVisibility(EffectSurface s, float3 lightDir, float castVisibility, float faceSign)

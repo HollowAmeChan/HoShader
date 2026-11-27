@@ -202,6 +202,215 @@
           "guid": "2b4211970d3d48ad8555e981a8d02be0"
         }
       ]
+    },
+    {
+      "id": "material.ao",
+      "source": "ShaderLibrary~/AO/HoAmbientOcclusion.hlsl",
+      "policy": "byte-identical",
+      "mirrors": [
+        {
+          "package": "Cloth_URP",
+          "path": "ShaderLibrary/AO/HoAmbientOcclusion.hlsl",
+          "guid": "9e620405975053f79e3fb6b19fc20c65"
+        },
+        {
+          "package": "Hair_URP",
+          "path": "ShaderLibrary/AO/HoAmbientOcclusion.hlsl",
+          "guid": "07757784d9c25657893bdf089901c33d"
+        },
+        {
+          "package": "Skin_URP",
+          "path": "ShaderLibrary/AO/HoAmbientOcclusion.hlsl",
+          "guid": "fbe3d7192e2d51768d4f109d08692c80"
+        },
+        {
+          "package": "Skin_URP_Commercial",
+          "path": "ShaderLibrary/AO/HoAmbientOcclusion.hlsl",
+          "guid": "6dc185d2a37c573987bf69aa0a11a943"
+        },
+        {
+          "package": "Environment_URP",
+          "path": "ShaderLibrary/AO/HoAmbientOcclusion.hlsl",
+          "guid": "8fdd9393edc351dfb98a8432be02b080"
+        },
+        {
+          "package": "Effect_URP",
+          "path": "ShaderLibrary/AO/HoAmbientOcclusion.hlsl",
+          "guid": "bd4bba904aa0583ebde041fcc8e4c0e4"
+        },
+        {
+          "package": "Effect_BIRP",
+          "path": "ShaderLibrary/AO/HoAmbientOcclusion.hlsl",
+          "guid": "6b9c8272938c5ccf90ae7842e9d04abd"
+        },
+        {
+          "package": "Fur_URP",
+          "path": "ShaderLibrary/AO/HoAmbientOcclusion.hlsl",
+          "guid": "c8321841936d50cf9cef1ccf9155346b"
+        }
+      ]
+    },
+    {
+      "id": "material.pbr",
+      "source": "ShaderLibrary~/PBR/HoSurfacePBR.hlsl",
+      "policy": "byte-identical",
+      "mirrors": [
+        {
+          "package": "Cloth_URP",
+          "path": "ShaderLibrary/PBR/HoSurfacePBR.hlsl",
+          "guid": "e135db43a6b8541cbd2920e23540fb37"
+        },
+        {
+          "package": "Skin_URP",
+          "path": "ShaderLibrary/PBR/HoSurfacePBR.hlsl",
+          "guid": "9f82fa38a84a5dbd988bac2e97b6e948"
+        },
+        {
+          "package": "Environment_URP",
+          "path": "ShaderLibrary/PBR/HoSurfacePBR.hlsl",
+          "guid": "68b298140fee5ac28991aec06c4bcccc"
+        }
+      ]
+    },
+    {
+      "id": "material.emission",
+      "source": "ShaderLibrary~/Emission/HoEmission.hlsl",
+      "policy": "byte-identical",
+      "mirrors": [
+        {
+          "package": "Cloth_URP",
+          "path": "ShaderLibrary/Emission/HoEmission.hlsl",
+          "guid": "6af4879f72a5584e9b83bbc6705875c8"
+        },
+        {
+          "package": "Skin_URP",
+          "path": "ShaderLibrary/Emission/HoEmission.hlsl",
+          "guid": "67ce00379d145ec5b987b1749e16dc4d"
+        },
+        {
+          "package": "Environment_URP",
+          "path": "ShaderLibrary/Emission/HoEmission.hlsl",
+          "guid": "86fda15e573254f98742338571cee829"
+        }
+      ]
+    },
+    {
+      "id": "material.matcap",
+      "source": "ShaderLibrary~/MatCap/HoMatCap.hlsl",
+      "policy": "byte-identical",
+      "mirrors": [
+        {
+          "package": "Cloth_URP",
+          "path": "ShaderLibrary/MatCap/HoMatCap.hlsl",
+          "guid": "2a02e90179df582ca7034bbbebbd6540"
+        },
+        {
+          "package": "Hair_URP",
+          "path": "ShaderLibrary/MatCap/HoMatCap.hlsl",
+          "guid": "b672e97806035a7e86e8b7d721396b00"
+        },
+        {
+          "package": "Effect_URP",
+          "path": "ShaderLibrary/MatCap/HoMatCap.hlsl",
+          "guid": "3bb0be621985526f96569f7a382bebd0"
+        },
+        {
+          "package": "Effect_BIRP",
+          "path": "ShaderLibrary/MatCap/HoMatCap.hlsl",
+          "guid": "072ea797215d59b18af40c62346c25ec"
+        }
+      ]
+    },
+    {
+      "id": "material.outline",
+      "source": "ShaderLibrary~/Outline/HoOutline.hlsl",
+      "policy": "byte-identical",
+      "mirrors": [
+        {
+          "package": "Cloth_URP",
+          "path": "ShaderLibrary/Outline/HoOutline.hlsl",
+          "guid": "140975cfceb2582c9c249d8298e7f24a"
+        },
+        {
+          "package": "Hair_URP",
+          "path": "ShaderLibrary/Outline/HoOutline.hlsl",
+          "guid": "b2c994af388a5e53835151b97f8e94b4"
+        },
+        {
+          "package": "Skin_URP",
+          "path": "ShaderLibrary/Outline/HoOutline.hlsl",
+          "guid": "2e64935c112c596aa925263db020399c"
+        },
+        {
+          "package": "Effect_URP",
+          "path": "ShaderLibrary/Outline/HoOutline.hlsl",
+          "guid": "8e02a68455bc59b89702a20dad7042ec"
+        },
+        {
+          "package": "Effect_BIRP",
+          "path": "ShaderLibrary/Outline/HoOutline.hlsl",
+          "guid": "6aecbe9fb7ce541689359ec4d629653e"
+        }
+      ]
+    },
+    {
+      "id": "material.specular",
+      "source": "ShaderLibrary~/Specular/HoSpecular.hlsl",
+      "policy": "byte-identical",
+      "mirrors": [
+        {
+          "package": "Cloth_URP",
+          "path": "ShaderLibrary/Specular/HoSpecular.hlsl",
+          "guid": "697f9475c7995c97b7612b04b44218bd"
+        },
+        {
+          "package": "Environment_URP",
+          "path": "ShaderLibrary/Specular/HoSpecular.hlsl",
+          "guid": "7b31090c86a45107b6bd5c0c2ba3d52f"
+        },
+        {
+          "package": "Skin_URP",
+          "path": "ShaderLibrary/Specular/HoSpecular.hlsl",
+          "guid": "b990de3421eb55258382d7aad13f27ff"
+        },
+        {
+          "package": "Skin_URP_Commercial",
+          "path": "ShaderLibrary/Specular/HoSpecular.hlsl",
+          "guid": "ab562a37ab0e5ccf8155bee73c613b9b"
+        },
+        {
+          "package": "Fur_URP",
+          "path": "ShaderLibrary/Specular/HoSpecular.hlsl",
+          "guid": "beb71de6f22857568d181dcca5d4f060"
+        }
+      ]
+    },
+    {
+      "id": "material.environment-reflection",
+      "source": "ShaderLibrary~/Environment/HoEnvironmentReflection.hlsl",
+      "policy": "byte-identical",
+      "mirrors": [
+        {
+          "package": "Cloth_URP",
+          "path": "ShaderLibrary/Environment/HoEnvironmentReflection.hlsl",
+          "guid": "6987d8b349375e1cbea4834fc8896a07"
+        },
+        {
+          "package": "Skin_URP",
+          "path": "ShaderLibrary/Environment/HoEnvironmentReflection.hlsl",
+          "guid": "4f945fd6e2cd51bdad8b56e10e6ba573"
+        },
+        {
+          "package": "Environment_URP",
+          "path": "ShaderLibrary/Environment/HoEnvironmentReflection.hlsl",
+          "guid": "17b16f54d5d55802a6ddbfcfed37f4e1"
+        },
+        {
+          "package": "Skin_URP_Commercial",
+          "path": "ShaderLibrary/Environment/HoEnvironmentReflection.hlsl",
+          "guid": "66be559620035cf68894be51e20a589e"
+        }
+      ]
     }
   ],
   "ownershipRecords": [

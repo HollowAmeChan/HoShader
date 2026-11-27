@@ -1,5 +1,11 @@
 #ifndef HOSHADER_CLOTH_INPUT_INCLUDED
 #define HOSHADER_CLOTH_INPUT_INCLUDED
+#include "../../ShaderLibrary/AO/HoAmbientOcclusion.hlsl"
+#include "../../ShaderLibrary/PBR/HoSurfacePBR.hlsl"
+#include "../../ShaderLibrary/Emission/HoEmission.hlsl"
+#include "../../ShaderLibrary/MatCap/HoMatCap.hlsl"
+#include "../../ShaderLibrary/Outline/HoOutline.hlsl"
+#include "../../ShaderLibrary/Specular/HoSpecular.hlsl"
 #include "../../ShaderLibrary/HoPass/Encoding/HoBufferEncoding.hlsl"
 
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
@@ -10,6 +16,10 @@
 TEXTURE2D(_MatCapMask); SAMPLER(sampler_MatCapMask);
 
 CBUFFER_START(UnityPerMaterial)
+    float _EnvironmentCubeMode;
+    float _HasEnvironmentCube;
+    float4 _EnvironmentCubeColor;
+    float4 _EnvironmentCube_HDR;
     float4 _MatCapMask_ST;
     float _SurfaceMode;
     float4 _BaseMap_ST;
@@ -47,7 +57,6 @@ CBUFFER_START(UnityPerMaterial)
     float _ReceiveShadows;
     float _MainLightShadowStrength;
     float _AdditionalLightShadowStrength;
-    float _UseHoShadowCast;
     float _UseEnvironmentLighting;
     float _EnvironmentDiffuseStrength;
     float _EnvironmentReflections;

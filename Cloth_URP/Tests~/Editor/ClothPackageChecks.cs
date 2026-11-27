@@ -54,7 +54,7 @@ public static class ClothPackageChecks
             Require(ShaderUtil.IsPassCompiled(material, pass) && !ShaderUtil.ShaderHasError(shader), "compile " + pass + " " + context);
         }
         for (int pass = 0; pass < material.passCount; ++pass) Compile(pass, "baseline");
-        material.SetFloat("_HoTesionEnabled", 1); material.SetFloat("_UseHoShadowCast", 1); material.SetFloat("_SurfaceMode", 1);
+        material.SetFloat("_HoTesionEnabled", 1); material.SetFloat("_HoRPShadowMode", 2); material.SetFloat("_SurfaceMode", 1);
         ClothShaderGUI.SyncMaterial(material);
         foreach (int pass in new[] { 0, 5, 6, 8, 13 }) Compile(pass, "cutout + Tension + Ho shadows");
         Shader.EnableKeyword("_CLUSTER_LIGHT_LOOP"); Shader.EnableKeyword("_MAIN_LIGHT_SHADOWS_CASCADE");

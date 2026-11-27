@@ -1,5 +1,10 @@
 #ifndef HOSHADER_SKIN_INPUT_INCLUDED
 #define HOSHADER_SKIN_INPUT_INCLUDED
+#include "../../ShaderLibrary/AO/HoAmbientOcclusion.hlsl"
+#include "../../ShaderLibrary/PBR/HoSurfacePBR.hlsl"
+#include "../../ShaderLibrary/Emission/HoEmission.hlsl"
+#include "../../ShaderLibrary/Outline/HoOutline.hlsl"
+#include "../../ShaderLibrary/Specular/HoSpecular.hlsl"
 
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/CommonMaterial.hlsl"
@@ -28,11 +33,11 @@ TEXTURE2D(_FaceSdfMap);
 TEXTURE2D(_HoTesionStretchBaseColor);
 SAMPLER(sampler_HoTesionStretchBaseColor);
 TEXTURE2D(_HoTesionStretchNormal);
-SAMPLER(sampler_HoTesionStretchNormal);
+// Tension normal maps share sampler_BumpMap, retaining their independent UV transforms.
 TEXTURE2D(_HoTesionCompressionBaseColor);
 SAMPLER(sampler_HoTesionCompressionBaseColor);
 TEXTURE2D(_HoTesionCompressionNormal);
-SAMPLER(sampler_HoTesionCompressionNormal);
+// Tension normal maps share sampler_BumpMap, retaining their independent UV transforms.
 TEXTURE2D(_SSSThicknessMap);
 SAMPLER(sampler_SSSThicknessMap);
 TEXTURE2D(_HoSemanticMask);
@@ -45,6 +50,10 @@ TEXTURE2D(_OutlineWidthMask);
 TEXTURE2D(_OutlineZBiasMask);
 
 CBUFFER_START(UnityPerMaterial)
+    float _EnvironmentCubeMode;
+    float _HasEnvironmentCube;
+    float4 _EnvironmentCubeColor;
+    float4 _EnvironmentCube_HDR;
     float _UseEnvironmentLighting;
     float _UseSpecular;
     float4 _BaseMap_ST;
@@ -62,6 +71,7 @@ CBUFFER_START(UnityPerMaterial)
     float _BumpScale;
     float _OcclusionStrength;
     float _OcclusionSource;
+    float _AOSource;
     float _RealtimeAOStrength;
     float _RealtimeAOContrast;
     float _RealtimeAOLevel;
@@ -78,7 +88,6 @@ CBUFFER_START(UnityPerMaterial)
     float _UseFaceSdf;
     float _FaceGeometryBlend;
     float _Cull;
-    float _UseHoCastShadows;
     float _HoTesionEnabled;
     float _HoTesionStrength;
     float4 _HoTesionMaps;
@@ -133,7 +142,7 @@ float3 SkinEmission(float2 rawUV,float3 albedo)
 {
     if (_UseEmission < 0.5) return 0.0;
     float4 value=SAMPLE_TEXTURE2D(_EmissionMap, sampler_EmissionMap, TRANSFORM_TEX(rawUV,_EmissionMap))*_EmissionColor;
-    return value.rgb*value.a*lerp(1.0,albedo,saturate(_EmissionMainStrength));
+    return HoEmission(value.rgb*value.a,1.0,albedo,_EmissionMainStrength,_UseEmission);
 }
 
 #endif

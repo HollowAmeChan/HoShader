@@ -164,7 +164,7 @@ ClothOutlineVaryings ClothOutlineVertex(ClothOutlineAttributes input)
     float2 unitDirectionPixels = directionPixels * rsqrt(max(dot(directionPixels, directionPixels), 1e-8));
     float widthPixels = output.outlineWidth * mask.r;
     output.outlineWidth = widthPixels;
-    float2 expansionNDC = unitDirectionPixels * (2.0 * widthPixels / renderSize);
+    float2 expansionNDC = HoOutlinePixelOffset(directionPixels,widthPixels,renderSize,1.0);
 
     // Bias depth in view units, away from the camera when positive, while
     // keeping the XY projection fixed. Reproject so hardware and Ho read
@@ -213,7 +213,7 @@ half4 ClothOutlineFragment(ClothOutlineVaryings input) : SV_Target
     half3 tint = lerp(1.0h, baseSample.rgb * _BaseColor.rgb, saturate(_OutlineBaseColorWeight));
     half3 colorMap = SAMPLE_TEXTURE2D(_OutlineColorMap, sampler_OutlineColorMap, TRANSFORM_TEX(input.uv, _OutlineColorMap)).rgb;
     half alpha = ClothIsTransparent() ? coverage : 1.0h;
-    return half4(MixFog(_OutlineColor.rgb * colorMap * tint, InitializeInputDataFog(float4(input.fogPositionWS, 1.0), 0.0)) * alpha, alpha);
+    return half4(MixFog(HoOutlineTint(_OutlineColor.rgb,colorMap,baseSample.rgb*_BaseColor.rgb,_OutlineBaseColorWeight), InitializeInputDataFog(float4(input.fogPositionWS, 1.0), 0.0)) * alpha, alpha);
 }
 
 struct ClothOutlineGeometryOutput

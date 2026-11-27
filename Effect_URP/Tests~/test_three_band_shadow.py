@@ -57,7 +57,7 @@ class ShadowAuthoringCompatibility(unittest.TestCase):
         self.assertIn('Native,0,ThreeBand,1', mode)
         for name in ('_ShadowCurveLUT', '_SkinResponseLUT'):
             self.assertTrue(any(re.search(r'\b'+name+r'\s*\(', line) for line in source.splitlines()))
-        declaration = json.loads((ROOT/'Skin_URP_Commercial/Documentation~/MaterialContract.json').read_text())
+        declaration = json.loads((ROOT/'Skin_URP_Commercial/Documentation~/MaterialContract.json').read_text(encoding="utf-8-sig"))
         self.assertEqual(declaration['threeBandShadow']['modes'], {'Native': 0, 'ThreeBand': 1})
 
 

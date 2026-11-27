@@ -41,11 +41,12 @@ public sealed class EnvironmentPlayerPixels : MonoBehaviour
                 ++outline;
         }
         Color outer = colors[48 * Width + 79];
-        bool variant = OutlineSubject.sharedMaterial.IsKeywordEnabled("_ENVIRONMENT_HO_SHADOWS");
+        bool fullReception = OutlineSubject.sharedMaterial.GetFloat("_HoRPShadowMode") == 2
+            && !OutlineSubject.sharedMaterial.IsKeywordEnabled("_ENVIRONMENT_HO_SHADOWS");
         bool passed = blue.b > 0.2f && blue.r < 0.04f && blue.g < 0.04f
             && hole.maxColorComponent < 0.04f
             && red.r > 0.2f && red.g < 0.04f && red.b < 0.04f
-            && outer.g > 0.4f && outline > 450 && variant;
+            && outer.g > 0.4f && outline > 450 && fullReception;
 
         string[] arguments = System.Environment.GetCommandLineArgs();
         int evidenceArgument = Array.IndexOf(arguments, "-environmentPlayerEvidence");
@@ -55,7 +56,7 @@ public sealed class EnvironmentPlayerPixels : MonoBehaviour
         }
         Destroy(target);
 
-        string result = $"{SystemInfo.graphicsDeviceType} opaque={blue} cutoutHole={hole} cutoutSolid={red} outer={outer} outlinePixels={outline} hoVariant={variant}";
+        string result = $"{SystemInfo.graphicsDeviceType} opaque={blue} cutoutHole={hole} cutoutSolid={red} outer={outer} outlinePixels={outline} fullReception={fullReception}";
         if (passed)
             Debug.Log("ENVIRONMENT_PLAYER_PIXELS_OK " + result);
         else

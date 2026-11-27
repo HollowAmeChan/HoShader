@@ -107,7 +107,7 @@ def native_call_errors(source,names,mode="_ShadowMode",alias=None):
             relative=pos-region[2]-1; guarded=False
             native_condition=re.escape(mode)+r"\s*<=?\s*0\.5[fh]?"
             if alias: native_condition+="|"+re.escape(alias)
-            for branch in re.finditer(r"\bif\s*\(\s*("+native_condition+r")\s*\)\s*\{",body):
+            for branch in re.finditer(r"\bif\s*\(\s*("+native_condition+r")(?:\s*&&\s*_UseShadow\s*>\s*0\.5[fh]?)?\s*\)\s*\{",body):
                 child=parser.block(body,branch.end()-1)
                 if branch.end()<=relative<branch.end()+len(child): guarded=True
             for branch in re.finditer(r"\bif\s*\(\s*"+re.escape(mode)+r"\s*>\s*0\.5[fh]?\s*\)\s*\{",body):
