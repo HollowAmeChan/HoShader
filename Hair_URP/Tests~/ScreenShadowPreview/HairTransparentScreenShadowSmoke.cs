@@ -15,8 +15,10 @@ using Object = UnityEngine.Object;
 
 public static class HairTransparentScreenShadowSmoke
 {
-    const string Eligible = "_HAIR_TRANSPARENT_SCREEN_SHADOW_SURFACE";
+    const string LateEligible = "_HAIR_TRANSPARENT_SCREEN_SHADOW_SURFACE";
+    const string EarlyEligible = "_HAIR_EARLY_TRANSPARENT_SCREEN_SHADOW_SURFACE";
     const int Size = 192;
+    const int ExcludedOpaqueLayer = 9;
     const uint Front = (31u << 8) | 9u, Rear = (77u << 8) | 3u;
     [Serializable] sealed class Row
     {
@@ -60,26 +62,37 @@ public static class HairTransparentScreenShadowSmoke
     static void VerifyBindings(Shader shader, Report report)
     {
         var sub = ShaderUtil.GetShaderData(shader).GetSubshader(0);
-        var forward = Enumerable.Range(0, sub.PassCount).Select(sub.GetPass).First(pass => pass.Name == "Forward");
-        string[] oldKeys = { "_MAIN_LIGHT_SHADOWS", "_ADDITIONAL_LIGHTS", "_ADDITIONAL_LIGHT_SHADOWS", "_SURFACE_TYPE_TRANSPARENT", HairMaterialUtility.ScreenShadowPreviewKeyword };
-        var legacy = forward.CompileVariant(ShaderType.Fragment, oldKeys, ShaderCompilerPlatform.D3D, BuildTarget.StandaloneWindows64, true);
-        var layered = forward.CompileVariant(ShaderType.Fragment, oldKeys.Append(Eligible).ToArray(), ShaderCompilerPlatform.D3D, BuildTarget.StandaloneWindows64, true);
-        Need(legacy.Success && layered.Success, "Both transparent fragments must compile: " + string.Join("; ", layered.Messages.Select(m => m.message)));
-        var oldNames = legacy.ResourceBindings.Select(resource => resource.Name).ToHashSet();
-        var newNames = layered.ResourceBindings.Select(resource => resource.Name).ToHashSet();
-        Need(oldNames.Contains("_MainLightShadowmapTexture") && oldNames.Contains("_AdditionalLightsShadowmapTexture")
-             && !oldNames.Contains("_HoShadowsLayerSurface0"), "Ineligible requested preview must use the old bindings.");
-        Need(newNames.Contains("_HoShadowsLayerSurface0") && newNames.Contains("_HoShadowsLayerVisibility1")
-             && !newNames.Contains("_MainLightShadowmapTexture") && !newNames.Contains("_AdditionalLightsShadowmapTexture"),
-             "Eligible transparent variant must exclusively bind layered receiver textures.");
-        report.compiled.Add("early/request-only: both native shadow atlases");
-        report.compiled.Add("late/user validated: layered surfaces, zero native atlas bindings");
-        var candidate = Enumerable.Range(0, sub.PassCount).Select(sub.GetPass).First(pass => pass.Name == "HO_TRANSPARENT_SHADOW_RECEIVER");
-        var gather = candidate.CompileVariant(ShaderType.Fragment, new[] { HairMaterialUtility.ScreenShadowPreviewKeyword, Eligible },
-            ShaderCompilerPlatform.D3D, BuildTarget.StandaloneWindows64, true);
-        Need(gather.Success && gather.ResourceBindings.Any(binding => binding.Name == "_HoShadowReceiverOpaqueDepth"),
-            "The eligible gather variant must declare its depth input: " + string.Join("; ", gather.Messages.Select(m => m.message)));
-        report.compiled.Add("gather: eligible fragment uses opaque depth");
+        HashSet<string> Bindings(string passName, string[] keywords)
+        {
+            var pass = Enumerable.Range(0, sub.PassCount).Select(sub.GetPass).First(p => p.Name == passName);
+            var variant = pass.CompileVariant(ShaderType.Fragment, keywords, ShaderCompilerPlatform.D3D, BuildTarget.StandaloneWindows64, true);
+            Need(variant.Success, passName + " fragment compilation failed: " + string.Join("; ", variant.Messages.Select(m => m.message)));
+            return variant.ResourceBindings.Select(resource => resource.Name).ToHashSet();
+        }
+
+        const string late = "_HoShadowsLayer", early = "_HoShadowsEarlyLayer";
+        const string mainAtlas = "_MainLightShadowmapTexture", additionalAtlas = "_AdditionalLightsShadowmapTexture";
+        string[] forwardKeys = { "_MAIN_LIGHT_SHADOWS", "_ADDITIONAL_LIGHTS", "_ADDITIONAL_LIGHT_SHADOWS", "_SURFACE_TYPE_TRANSPARENT", HairMaterialUtility.ScreenShadowPreviewKeyword };
+        var legacy = Bindings("Forward", forwardKeys);
+        Need(legacy.Contains(mainAtlas) && legacy.Contains(additionalAtlas)
+             && !legacy.Contains(late + "Surface0") && !legacy.Contains(early + "Surface0"),
+            "Ineligible requested preview must use the native bindings.");
+        report.compiled.Add("request only: both native shadow atlases");
+        void VerifyPhase(string prefix, string otherPrefix, string keyword, string gatherName)
+        {
+            var forward = Bindings("Forward", forwardKeys.Append(keyword).ToArray());
+            Need(forward.Contains(prefix + "Surface0") && forward.Contains(prefix + "Visibility1")
+                 && forward.Contains(prefix + "AdditionalVisibility") && !forward.Contains(otherPrefix + "Surface0")
+                 && !forward.Contains(mainAtlas) && !forward.Contains(additionalAtlas),
+                "Eligible fragment must exclusively bind receiver textures for " + prefix);
+            report.compiled.Add(prefix + ": phase-specific layered surfaces and zero native atlas bindings");
+            var gather = Bindings(gatherName, new[] { HairMaterialUtility.ScreenShadowPreviewKeyword, keyword });
+            Need(gather.Contains("_HoShadowReceiverOpaqueDepth"), gatherName + " must bind its opaque depth input.");
+            report.compiled.Add(gatherName + ": opaque depth bound");
+        }
+
+        VerifyPhase(late, early, LateEligible, "HO_TRANSPARENT_SHADOW_RECEIVER");
+        VerifyPhase(early, late, EarlyEligible, "HO_EARLY_TRANSPARENT_SHADOW_RECEIVER");
     }
 
     static void VerifyPixels(Shader shader, Report report, string output)
@@ -89,8 +102,12 @@ public static class HairTransparentScreenShadowSmoke
         var renderer = Keep(ScriptableObject.CreateInstance<UniversalRendererData>());
         renderer.renderingMode = RenderingMode.Forward;
         renderer.copyDepthMode = CopyDepthMode.AfterOpaques;
+        renderer.depthPrimingMode = DepthPrimingMode.Disabled;
+        renderer.opaqueLayerMask = ~(1 << ExcludedOpaqueLayer);
+        renderer.prepassLayerMask = renderer.opaqueLayerMask;
         var feature = Keep(ScriptableObject.CreateInstance<HoShadowsRendererFeature>());
         feature.TransparentEyeShadowsEnabled = true;
+        feature.EarlyTransparentShadowsEnabled = true;
         renderer.rendererFeatures.Add(feature);
         var pipeline = Keep(UniversalRenderPipelineAsset.Create(renderer));
         pipeline.msaaSampleCount = 1;
@@ -105,7 +122,7 @@ public static class HairTransparentScreenShadowSmoke
         var previousSun = RenderSettings.sun;
         GraphicsSettings.defaultRenderPipeline = pipeline;
         QualitySettings.renderPipeline = pipeline;
-        var root = Keep(new GameObject("Hair standard transparent shadow witness"));
+        var root = Keep(new GameObject("Hair transparent shadow witness"));
         try
         {
             void Surface(Material m, Color color)
@@ -118,20 +135,25 @@ public static class HairTransparentScreenShadowSmoke
                 m.SetFloat("_UseSpecular", 0);
                 m.SetFloat("_UseEnvironmentLighting", 0);
             }
-            var first = Keep(new Material(shader));
-            var second = Keep(new Material(shader));
-            Surface(first, Color.red);
-            Surface(second, Color.blue);
-            foreach (var mat in new[] { first, second })
+            Material HairMaterial(Color color, float opacity)
             {
+                var mat = Keep(new Material(shader));
+                Surface(mat, color);
                 HairMaterialUtility.SetSurfaceMode(mat, HairMaterialUtility.SurfaceMode.Transparent);
-                Need(!mat.IsKeywordEnabled(HairMaterialUtility.ScreenShadowPreviewKeyword) && !mat.IsKeywordEnabled(Eligible),
+                Need(!mat.IsKeywordEnabled(HairMaterialUtility.ScreenShadowPreviewKeyword) && !mat.IsKeywordEnabled(LateEligible)
+                     && !mat.IsKeywordEnabled(EarlyEligible),
                     "New transparent Hair must leave the preview disabled.");
-                mat.SetFloat("_Opacity", .7f);
+                mat.SetFloat("_Opacity", opacity);
                 mat.SetFloat("_ReceiveShadowStrength", 1f);
                 HairMaterialUtility.SetScreenShadowPreview(mat, true);
-                Need(mat.renderQueue == 3000 && mat.IsKeywordEnabled(Eligible) && mat.GetFloat("_HoRPShadowMode") == 2, "Canonical Hair preview keeps Full and queue 3000.");
+                Need(mat.renderQueue == 3000 && mat.IsKeywordEnabled(LateEligible) && mat.GetFloat("_HoRPShadowMode") == 2,
+                    "Canonical Hair preview keeps Full and queue 3000.");
+                return mat;
             }
+
+            var first = HairMaterial(Color.red, .7f);
+            var second = HairMaterial(Color.blue, .7f);
+            var standard = HairMaterial(Color.green, .5f);
             var eye = Keep(new Material(Shader.Find("Ho/Skin/URP/Eye")));
             Surface(eye, new Color(.2f, 1, .3f, .83f));
             eye.SetFloat("_SurfaceMode", 2);
@@ -153,6 +175,8 @@ public static class HairTransparentScreenShadowSmoke
             }
             var front = Mesh(PrimitiveType.Quad, new Vector3(0, -.4f, 0), new Vector3(1.65f, .75f, 1), first, Front);
             var back = Mesh(PrimitiveType.Quad, new Vector3(0, -.4f, .44f), new Vector3(1.65f, .75f, 1), second, Rear);
+            var late = Mesh(PrimitiveType.Quad, new Vector3(0, -.4f, .66f), new Vector3(1.65f, .75f, 1), standard, Front);
+            late.gameObject.SetActive(false);
             Mesh(PrimitiveType.Quad, new Vector3(0, .52f, .1f), new Vector3(1.65f, .55f, 1), eye, (63u << 8) | 2u);
             var lit = Keep(new Material(Shader.Find("Universal Render Pipeline/Lit")));
             var blocker = Mesh(PrimitiveType.Cube, new Vector3(-.43f, 0, -1.4f), new Vector3(.63f, 1.8f, .28f), lit, 0);
@@ -192,38 +216,89 @@ public static class HairTransparentScreenShadowSmoke
             var missedRear = Capture(report, output, cam, "wrong-rear-owner");
             Need(missedRear.hairShadow.b - both.hairShadow.b > .12f && Mathf.Abs(missedRear.hairShadow.r - both.hairShadow.r) < .025f,
                 "Rear receiver must never borrow front owner's shadow.");
-            back.gameObject.SetActive(false);
+            back.SetShaderUserValue(Rear);
 
-            foreach (int queue in new[] { 2000, 2400 })
+            void QueueEarly(Material material, int queue)
             {
-                first.renderQueue = queue;
-                HairMaterialUtility.SyncSurfaceMode(first);
-                HairMaterialUtility.SetScreenShadowPreview(first, true);
-                Need(first.renderQueue == queue && !first.IsKeywordEnabled(Eligible), "An early alpha material must keep its authored queue and legacy eligibility.");
-                var requestOnly = Capture(report, output, cam, $"early-{queue}-preview-request");
-                HairMaterialUtility.SetScreenShadowPreview(first, false);
-                var legacy = Capture(report, output, cam, $"early-{queue}-legacy");
-                for (int i = 0; i < legacy.pixels.Length; ++i)
-                    requestOnly.referenceMaximumError = Mathf.Max(requestOnly.referenceMaximumError, Delta(requestOnly.pixels[i], legacy.pixels[i]));
-                Need(requestOnly.referenceMaximumError < .001f && first.renderQueue == queue, "Rejected early request must match the old render exactly.");
+                material.renderQueue = queue;
+                HairMaterialUtility.SyncSurfaceMode(material);
+                Need(material.renderQueue == queue && material.GetFloat("_DepthWrite") == 0f
+                     && material.IsKeywordEnabled(EarlyEligible) && !material.IsKeywordEnabled(LateEligible),
+                    "Early transparent material must keep its authored queue and depth write state.");
             }
+            QueueEarly(first, 2000);
+            QueueEarly(second, 2400);
+            late.gameObject.SetActive(true);
+            var excluded0 = Mesh(PrimitiveType.Quad, new Vector3(0, -.4f, -.4f), new Vector3(1.65f, .75f, 1), first, (90u << 8) | 1u);
+            var excluded1 = Mesh(PrimitiveType.Quad, new Vector3(0, -.4f, -.2f), new Vector3(1.65f, .75f, 1), second, (90u << 8) | 2u);
+            excluded0.gameObject.layer = ExcludedOpaqueLayer;
+            excluded1.gameObject.layer = ExcludedOpaqueLayer;
+
+            Capture(report, output, cam, "mixed-phase-first-submit");
+            var mixed = Capture(report, output, cam, "mixed-phase-same-pixel-and-owner");
+            Need(mixed.hairLit.r - mixed.hairShadow.r > .08f && mixed.hairLit.b - mixed.hairShadow.b > .25f
+                 && mixed.hairLit.g - mixed.hairShadow.g > .35f,
+                "Both early layers and one late layer must receive the correct shadow with the first two opaque-mask-excluded candidates present.");
+            Need(Delta(both.eyeShadow, mixed.eyeShadow) < .001f, "Enabling early receivers must preserve the Eye shadow.");
+
+            void VerifyOnlyOwnerChanges(Color changed, bool early)
+            {
+                Color original = mixed.hairShadow;
+                float gain = early ? changed.r - original.r : changed.g - original.g;
+                float stable = early ? changed.g - original.g : changed.r - original.r;
+                Need(gain > (early ? .08f : .35f) && Mathf.Abs(stable) < .002f && Mathf.Abs(changed.b - original.b) < .002f,
+                    "Removing one owner match must only remove the shadow in its phase.");
+            }
+            front.SetShaderUserValue(0);
+            VerifyOnlyOwnerChanges(Capture(report, output, cam, "missing-early-owner").hairShadow, early: true);
+            front.SetShaderUserValue(Front);
+            late.SetShaderUserValue(0);
+            VerifyOnlyOwnerChanges(Capture(report, output, cam, "missing-late-owner").hairShadow, early: false);
+            late.SetShaderUserValue(Front);
+
+            feature.EarlyTransparentShadowsEnabled = false;
+            var earlyDisabled = Capture(report, output, cam, "early-disabled-late-reception-intact");
+            Need(earlyDisabled.hairShadow.r - mixed.hairShadow.r > .08f && earlyDisabled.hairShadow.b - mixed.hairShadow.b > .25f
+                 && Mathf.Abs(earlyDisabled.hairShadow.g - mixed.hairShadow.g) < .002f
+                 && Delta(earlyDisabled.eyeShadow, mixed.eyeShadow) < .001f,
+                "The next camera submit must sample neutral early visibility and retain late Hair and Eye shadows.");
+            feature.EarlyTransparentShadowsEnabled = true;
+
+            foreach (var mat in new[] { first, second, standard })
+                mat.SetFloat("_UseShadow", 0);
+            var litPreview = Capture(report, output, cam, "no-shadow-preview-ordering");
+            foreach (var mat in new[] { first, second, standard })
+                HairMaterialUtility.SetScreenShadowPreview(mat, false);
+            var litNative = Capture(report, output, cam, "no-shadow-native-ordering");
+            for (int i = 0; i < litNative.pixels.Length; ++i)
+                litPreview.referenceMaximumError = Mathf.Max(litPreview.referenceMaximumError, Delta(litPreview.pixels[i], litNative.pixels[i]));
+            Need(litPreview.referenceMaximumError < .001f && first.renderQueue == 2000 && second.renderQueue == 2400 && standard.renderQueue == 3000,
+                "Switching reception must preserve the native compositing and authored queues.");
+
+            first.SetFloat("_DepthWrite", 1);
+            HairMaterialUtility.SetScreenShadowPreview(first, true);
+            Need(first.renderQueue == 2000 && first.GetFloat("_DepthWrite") == 1 && !first.IsKeywordEnabled(EarlyEligible),
+                "The explicit request must preserve and reject a custom early depth-write state.");
+            first.SetFloat("_DepthWrite", 0);
+            HairMaterialUtility.SetScreenShadowPreview(first, true);
+            Need(first.IsKeywordEnabled(EarlyEligible) && !first.IsKeywordEnabled(LateEligible), "Restoring depth write off must restore early eligibility.");
 
             first.renderQueue = 3000;
             HairMaterialUtility.SetScreenShadowPreview(first, true);
-            Need(first.IsKeywordEnabled(Eligible), "An explicit request restores qualification at queue 3000.");
+            Need(first.IsKeywordEnabled(LateEligible) && !first.IsKeywordEnabled(EarlyEligible), "An explicit request restores late qualification at queue 3000.");
             first.SetFloat("_UseHoOIT", 1);
             HairMaterialUtility.SyncSurfaceMode(first);
-            Need(!first.IsKeywordEnabled(Eligible) && first.renderQueue == 3000, "OIT materials retain the old shadow route.");
+            Need(!first.IsKeywordEnabled(LateEligible) && !first.IsKeywordEnabled(EarlyEligible) && first.renderQueue == 3000, "OIT materials retain the old shadow route.");
             first.SetFloat("_UseHoOIT", 0);
             first.SetFloat("_StencilComp", (int)CompareFunction.Equal);
             HairMaterialUtility.SyncSurfaceMode(first);
-            Need(!first.IsKeywordEnabled(Eligible), "A custom stencil comparison is outside preview qualification.");
+            Need(!first.IsKeywordEnabled(LateEligible) && !first.IsKeywordEnabled(EarlyEligible), "A custom stencil comparison is outside preview qualification.");
             first.SetFloat("_StencilComp", (int)CompareFunction.Always);
             HairMaterialUtility.SyncSurfaceMode(first);
-            Need(first.IsKeywordEnabled(Eligible) && first.GetFloat("_HoRPShadowMode") == 2,
+            Need(first.IsKeywordEnabled(LateEligible) && first.GetFloat("_HoRPShadowMode") == 2,
                 "Revalidation restores qualification without altering Cast Scope.");
             HairMaterialUtility.SetScreenShadowPreview(first, false);
-            Need(!first.IsKeywordEnabled(Eligible) && first.renderQueue == 3000,
+            Need(!first.IsKeywordEnabled(LateEligible) && !first.IsKeywordEnabled(EarlyEligible) && first.renderQueue == 3000,
                 "Disabling the request removes qualification and keeps the authored queue.");
         }
         finally

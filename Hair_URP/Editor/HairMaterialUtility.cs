@@ -11,6 +11,7 @@ namespace HoShader.HairURP.Editor
         public const string ScreenShadowPreviewKeyword = "_HO_SHADOWS_SCREEN_PREVIEW";
         private const string ShaderName = "Ho/Hair/URP/Hair";
         private const string TransparentScreenShadowKeyword = "_HAIR_TRANSPARENT_SCREEN_SHADOW_SURFACE";
+        private const string EarlyTransparentScreenShadowKeyword = "_HAIR_EARLY_TRANSPARENT_SCREEN_SHADOW_SURFACE";
         private const string SurfaceModeProperty = "_SurfaceMode";
         private const string LegacyAlphaClipProperty = "_AlphaClip";
         private const string AlphaClipKeyword = "_ALPHATEST_ON";
@@ -130,13 +131,17 @@ namespace HoShader.HairURP.Editor
         private static void SyncTransparentScreenShadowSurface(Material material)
         {
             int queue = material.renderQueue;
-            var range = RenderQueueRange.transparent;
             bool eligible = material.IsKeywordEnabled(ScreenShadowPreviewKeyword)
                 && DecodeSurfaceMode(material.GetFloat(SurfaceModeProperty)) == SurfaceMode.Transparent
-                && queue >= range.lowerBound && queue <= range.upperBound
                 && material.GetFloat(UseHoOitProperty) <= .5f
                 && material.GetFloat("_StencilComp") == (float)CompareFunction.Always;
-            SetKeywordIfChanged(material, TransparentScreenShadowKeyword, eligible);
+            var lateRange = RenderQueueRange.transparent;
+            var earlyRange = RenderQueueRange.opaque;
+            SetKeywordIfChanged(material, TransparentScreenShadowKeyword,
+                eligible && queue >= lateRange.lowerBound && queue <= lateRange.upperBound);
+            SetKeywordIfChanged(material, EarlyTransparentScreenShadowKeyword,
+                eligible && queue >= earlyRange.lowerBound && queue <= earlyRange.upperBound
+                && material.GetFloat("_DepthWrite") == 0f);
         }
 
         private static SurfaceMode DecodeSurfaceMode(float value) => value > 1.5f ? SurfaceMode.Transparent

@@ -5,6 +5,8 @@
 
 #if defined(HO_CLOTH_OIT_SHADOW_RECEIVER)
 #define HO_LAYER_SHADOW(name) _HoShadowsOit##name
+#elif defined(HO_EARLY_TRANSPARENT_SHADOW_RECEIVER)
+#define HO_LAYER_SHADOW(name) _HoShadowsEarlyLayer##name
 #else
 #define HO_LAYER_SHADOW(name) _HoShadowsLayer##name
 #endif

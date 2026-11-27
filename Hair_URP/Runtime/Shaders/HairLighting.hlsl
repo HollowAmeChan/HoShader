@@ -10,9 +10,13 @@
 #if !defined(_SURFACE_TYPE_TRANSPARENT)
 #define HO_HAIR_SCREEN_SHADOW_PREVIEW
 #include "../../ShaderLibrary/Shadow/Receiver/HoShadowsScreenReceiver.hlsl"
-#elif defined(HO_HAIR_FORWARD_SCREEN_RECEIVER) && defined(_HAIR_TRANSPARENT_SCREEN_SHADOW_SURFACE)
+#elif defined(HO_HAIR_FORWARD_SCREEN_RECEIVER) \
+    && (defined(_HAIR_TRANSPARENT_SCREEN_SHADOW_SURFACE) || defined(_HAIR_EARLY_TRANSPARENT_SCREEN_SHADOW_SURFACE))
 #define HO_HAIR_SCREEN_SHADOW_PREVIEW
 #define HO_HAIR_LAYERED_SCREEN_SHADOW
+#if defined(_HAIR_EARLY_TRANSPARENT_SCREEN_SHADOW_SURFACE)
+#define HO_EARLY_TRANSPARENT_SHADOW_RECEIVER
+#endif
 #include "../../ShaderLibrary/Shadow/Receiver/HoShadowsLayeredReceiver.hlsl"
 #endif
 #endif

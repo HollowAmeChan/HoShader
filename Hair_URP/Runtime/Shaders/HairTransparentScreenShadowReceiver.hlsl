@@ -15,13 +15,17 @@ float HairReceiverEyeDepth(float deviceDepth)
 uint2 HairTransparentScreenShadowReceiverFragment(HairSurfaceVaryings input) : SV_Target
 {
     UNITY_SETUP_INSTANCE_ID(input);
-#if !defined(_HAIR_TRANSPARENT_SCREEN_SHADOW_SURFACE) || !defined(_HO_SHADOWS_SCREEN_PREVIEW)
+#if !defined(_HO_SHADOWS_SCREEN_PREVIEW) \
+    || (!defined(_HAIR_TRANSPARENT_SCREEN_SHADOW_SURFACE) && !defined(_HAIR_EARLY_TRANSPARENT_SCREEN_SHADOW_SURFACE))
     clip(-1.0);
 #endif
     uint owner = unity_RendererUserValue & 65535u;
     float alpha = HairOpacity(SampleHairBase(input.uv).a);
     bool eligible = _SurfaceMode >= 1.5h && _UseHoOIT <= 0.5h
         && alpha > 0.0 && _StencilComp == 8.0 && owner >= 256u;
+#if defined(HO_EARLY_TRANSPARENT_SHADOW_RECEIVER)
+    eligible = eligible && _DepthWrite == 0.0h;
+#endif
     clip(eligible ? 1.0 : -1.0);
 
     int2 pixel = (int2)input.positionCS.xy;

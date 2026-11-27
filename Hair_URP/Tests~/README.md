@@ -57,23 +57,28 @@ unity run $project --editor-version 6000.3.15f1 --timeout 360 --no-tail --no-acc
 
 通过时 `hair-screen-preview.json` 的 `passed` 为 `true`，输出包含各片元的 DXBC 和每个相机样本的 EXR。2026-11-27 在 RTX 4060／D3D11 验证了 7 个片元组合和 5 个相机样本。代表性旧变体使用 15 个 sampler，预览不透明、裁切和 Forward+ 裁切使用 14 个，主光与逐灯 atlas 的直接绑定由 2 个减到 0。实测是单采样正交相机和主方向光，记录早于 Cast Scope 的序列化默认值改为 Full。
 
-## 标准透明屏幕阴影预览
+## 透明屏幕阴影预览
 
-标准透明使用 `HairMaterialUtility.SetScreenShadowPreview(material, true)` 请求预览。材质必须为普通透明、实际渲染队列在 `2501–5000`、关闭 Ho OIT 且 Stencil 比较为 Always。Inspector 验证或 `HairMaterialUtility.SyncSurfaceMode` 会重新计算资格。队列 `2000` 与 `2400` 的透明材质沿用原生 atlas。合格的 Hair 与 Eye 在标准透明阶段共用两层容量，按完整 owner 和设备深度匹配。
+使用 `HairMaterialUtility.SetScreenShadowPreview(material, true)` 请求预览。材质必须为普通透明、关闭 Ho OIT 且 Stencil 比较为 Always。Inspector 验证或 `HairMaterialUtility.SyncSurfaceMode` 会重新计算资格。
+
+- 队列 `2501–5000` 的合格 Hair 与 Eye 在标准透明阶段共用两层容量。
+- 队列 `0–2500` 的合格 Hair 必须关闭深度写入。Early Transparent Shadows 独立启用，在 Forward 或 Forward+ 且关闭 Depth Priming 的受支持相机中使用仅供不透明绘制阶段读取的两层数据。Hair 保留原有队列、混合和深度写入状态。
+
+两个阶段都按完整 owner 和设备深度匹配。请求关闭或材质资格不满足时沿用原生阴影。已符合预览资格的材质在接收产品缺失时读中性实时可见度。
 
 在独立 Linear Unity 6000.3.15f1 工程中安装当前 Hair_URP、Skin_URP、HoURP 和 Extensions。将 `ScreenShadowPreview/HairTransparentScreenShadowSmoke.cs` 复制到 `Assets/Editor` 后运行。
 
 ```powershell
-$env:HO_HAIR_STANDARD_TRANSPARENT_OUTPUT = 'D:/Temp/HoHairScreenPreviewP5/repro-standard-d3d11'
+$env:HO_HAIR_STANDARD_TRANSPARENT_OUTPUT = 'D:/Temp/HoHairScreenPreviewP5/repro-transparent-d3d11'
 New-Item -ItemType Directory -Path $env:HO_HAIR_STANDARD_TRANSPARENT_OUTPUT | Out-Null
 unity run $project --editor-version 6000.3.15f1 --timeout 280 --no-tail --no-accelerator `
   --log-file "$env:HO_HAIR_STANDARD_TRANSPARENT_OUTPUT/unity.log" -- `
   -force-d3d11 --burst-disable-compilation -executeMethod HairTransparentScreenShadowSmoke.Run
 ```
 
-夹具在首次提交相机前给临时 Hair 材质设置接收强度 1，连续提交三次相机，中间没有材质写入。它验证同像素的两个 Hair owner 各自接收阴影、缺 owner 只影响对应层、Eye 同相机接收、两个早队列与原生分支的整帧对照，以及关键词资格的重新验证。编译检查区分原生 atlas 与分层纹理的实际绑定。通过时日志包含 `HO_HAIR_TRANSPARENT_PREVIEW_OK`，输出 `report.json` 和线性 EXR。夹具使用原生硬方向灯、全视口、单采样正交 Base Camera 和默认 stencil。
+夹具在首次提交相机前给临时 Hair 材质设置接收强度 1，连续提交三次相机，中间没有材质写入。它验证早、晚队列共享像素和 owner 时各自匹配接收面、`opaqueLayerMask` 排除的物件不占早队列容量、关闭早阶段后的下一帧、Eye 同相机接收，以及无阴影时与原生分支的整帧混合对照。编译检查核对两阶段实际绑定，验证合格变体只绑定本阶段的分层产品。通过时日志包含 `HO_HAIR_TRANSPARENT_PREVIEW_OK`，输出 `report.json` 和线性 EXR。夹具使用原生硬方向灯、全视口、单采样正交 Base Camera 和默认 stencil。
 
-RTX 4060／D3D11 验证了 9 个相机样本。新建的测试 Hair 材质在首次提交时读到全亮，第二次提交开始有阴影，第三次结果一致。两个早队列在请求预览和关闭预览之间的整帧 RGB 最大差均为 0。同像素的两个合格 Hair owner 分别清零时，只恢复对应颜色层的全亮值。Eye 从首次提交起保持遮挡。
+RTX 4060／D3D11 共验证 12 个相机样本。早、晚 Hair 共用同像素和 owner 时可独立失去匹配。停用早阶段后，下一次相机提交仍保留标准 Hair 和 Eye 阴影。关闭 Hair 阴影后，原生与预览的整帧 RGB 最大差为 0。
 
 ## 物体描边与 Stencil
 
