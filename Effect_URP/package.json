@@ -15,7 +15,6 @@
     "urp"
   ],
   "dependencies": {
-    "com.unity.render-pipelines.universal": "17.3.0",
-    "jp.lilxyzw.liltoon.urp.extensions": "0.1.0"
+    "com.unity.render-pipelines.universal": "17.3.0"
   }
 }

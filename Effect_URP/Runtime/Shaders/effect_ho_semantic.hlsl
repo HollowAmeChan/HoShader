@@ -2,7 +2,27 @@
 #define HO_EFFECT_SEMANTIC_INCLUDED
 
 #include "effect_forward.hlsl"
-#include "Packages/jp.lilxyzw.liltoon.urp.extensions/Runtime/ObjectBuffer/Shaders/HoObjectBufferPalette.hlsl"
+
+// These rows match the optional Object Buffer producer's 64-byte part and 16-byte group layout.
+struct EffectSemanticPart
+{
+    uint4 identity;
+    float4 surface;
+    uint4 reflectionAndMaterialBits;
+    float4 displayColor;
+};
+
+struct EffectSemanticGroup
+{
+    uint rowBase;
+    uint slotCount;
+    uint tags;
+    uint reserved;
+};
+
+StructuredBuffer<EffectSemanticPart> _HoObjectBufferEntries;
+StructuredBuffer<EffectSemanticGroup> _HoObjectBufferGroups;
+float _HoObjectBufferPartCount;
 
 float4 _HoSemanticLaneIds0;
 float4 _HoSemanticLaneIds1;
@@ -17,6 +37,22 @@ struct EffectSurfaceSemanticOutput
     half4 lane2 : SV_Target3;
     half4 lane3 : SV_Target4;
 };
+
+uint EffectSemanticPartTags(uint partId)
+{
+    uint groupId = partId >> 8u;
+    uint slotId = partId & 255u;
+    uint partCount = (uint)max(_HoObjectBufferPartCount, 0.0);
+    if (groupId == 0u || partCount == 0u)
+        return 0u;
+
+    EffectSemanticGroup group = _HoObjectBufferGroups[groupId];
+    uint partRow = group.rowBase + slotId;
+    if (slotId >= group.slotCount || partRow >= partCount)
+        return 0u;
+
+    return _HoObjectBufferEntries[partRow].identity.z;
+}
 
 float EffectSemanticLaneId(uint laneIndex)
 {
@@ -64,7 +100,7 @@ EffectSurfaceSemanticOutput EffectSurfaceSemanticFrag(EffectVaryings input, FRON
     uint partId = unity_RendererUserValue & 0xFFFFu;
     // Unregistered geometry must leave semantic depth untouched, matching ObjectBuffer.
     clip((float)partId - 0.5);
-    uint partTags = HoObjectBufferLoadPart(partId).tags;
+    uint partTags = EffectSemanticPartTags(partId);
     float weight = saturate(_HoSemanticWeight);
     if (_HoSemanticMaskOn > 0.5)
     {
