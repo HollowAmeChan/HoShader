@@ -13,6 +13,8 @@ The cutout fixtures confirm a visible half and an open half. They warm the rende
 
 The default compile matrix covers main-only fragment variants for Hard, PCF High, and a cutout with cookie, SSAO and shadowmask keywords. It checks native comparison instructions and screen-space point loads. Set `HO_SHADOWS_PILOT_ADDITIONAL_BYTECODE=1` and call `HoShadowsMaterialBytecode.RunBatch` for the additional-light matrix. It compares Skin and Environment hard-shadow fragments. `HO_SHADOWS_PILOT_SOFT_PUNCTUAL=1` adds the Forward+ PCF High variants. The legacy atlas variants can take several minutes to compile from a cold cache.
 
+Set `HO_SHADOWS_PILOT_STRESS_BYTECODE=1` to compile the managed Skin variant with Forward+, alpha clip, face SDF, Tension, Cookies, SSAO, reflection atlas and shadowmask together. The DXBC analyzer reports the sampler count and checks that neither native atlas is sampled in the fragment.
+
 The render cases use one directional light and an orthographic base camera. Coverage excludes additional lights, rendered baked shadowmask pixels, real character buffer production, transparent receivers, dynamic resolution, and XR. A player build that enables the preview only at runtime needs to retain its local shader variant.
 
 `HoShadowsAdditionalMaterialChecks.Run` renders Skin, Eye, Cloth and Environment in both Forward modes with a red Point and a blue Spot. Install Cloth in the same disposable project, set `HO_SHADOWS_ADDITIONAL_MATERIAL_OUTPUT`, and optionally use `HO_SHADOWS_ADDITIONAL_MATERIAL_FILTER` with comma-separated shader name fragments. The tests compare legacy native lighting, preview Main, preview Full, and off→on light shadow states.

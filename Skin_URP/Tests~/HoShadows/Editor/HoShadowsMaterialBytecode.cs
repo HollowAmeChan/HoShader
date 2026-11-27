@@ -35,15 +35,22 @@ public static class HoShadowsMaterialBytecode
         var results = new Results();
         try
         {
+            bool stress = Environment.GetEnvironmentVariable("HO_SHADOWS_PILOT_STRESS_BYTECODE") == "1";
             foreach (var item in new[] { ("Ho/Skin/URP/Stylized", "Forward"), ("Ho/Environment/URP/Lit", "ForwardLit") })
             {
+                if (stress && item.Item2 != "Forward") continue;
                 Shader shader = Shader.Find(item.Item1);
                 HoShadowsMaterialChecks.Require(shader, item.Item1);
                 var subshader = ShaderUtil.GetShaderData(shader).GetSubshader(0);
                 var pass = Enumerable.Range(0, subshader.PassCount).Select(subshader.GetPass).First(p => p.Name == item.Item2);
-                bool punctual = Environment.GetEnvironmentVariable("HO_SHADOWS_PILOT_ADDITIONAL_BYTECODE") == "1";
+                bool punctual = stress || Environment.GetEnvironmentVariable("HO_SHADOWS_PILOT_ADDITIONAL_BYTECODE") == "1";
                 bool includeSoftPunctual = Environment.GetEnvironmentVariable("HO_SHADOWS_PILOT_SOFT_PUNCTUAL") == "1";
-                var groups = punctual ? new[]
+                var groups = stress ? new[]
+                {
+                    new[] { "_CLUSTER_LIGHT_LOOP", "_ADDITIONAL_LIGHT_SHADOWS", "_ALPHATEST_ON", "_SKIN_FACE_SDF",
+                        "_HO_GD_TENSION", "_LIGHT_COOKIES", "_SCREEN_SPACE_OCCLUSION", "_REFLECTION_PROBE_ATLAS",
+                        "_REFLECTION_PROBE_BLENDING", "_REFLECTION_PROBE_BOX_PROJECTION", "LIGHTMAP_SHADOW_MIXING", "SHADOWS_SHADOWMASK" }
+                } : punctual ? new[]
                 {
                     new[] { "_ADDITIONAL_LIGHTS", "_ADDITIONAL_LIGHT_SHADOWS" },
                     new[] { "_CLUSTER_LIGHT_LOOP", "_ADDITIONAL_LIGHT_SHADOWS", "_SHADOWS_SOFT_HIGH" }
@@ -55,7 +62,7 @@ public static class HoShadowsMaterialBytecode
                 foreach (var group in groups)
                 {
                     if (punctual && !includeSoftPunctual && group.Contains("_SHADOWS_SOFT_HIGH")) continue;
-                    foreach (bool managed in new[] { false, true })
+                    foreach (bool managed in stress ? new[] { true } : new[] { false, true })
                     {
                         var keywords = new[] { "_MAIN_LIGHT_SHADOWS" }.Concat(group);
                         if (managed) keywords = keywords.Append(ManagedKeyword);

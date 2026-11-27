@@ -45,3 +45,5 @@ Unity 6000.3.15f1 在同一隔离工程编译 `_MAIN_LIGHT_SHADOWS`、`_ADDITION
 | Environment Lit | 16.87 s → 0.42 s | 175,232 → 30,852 | 11 → 9 | 2 + 1 → 0 |
 
 这些是各组一次明确关键字的编译请求。本轮先从请求中验证比较采样移出材质。全包编译、发布变体数和镜头 GPU 帧耗仍各用单独的基线记录。Face 与 Eye 的受管 Capture 另编了方向主光和逐灯各两份变体，四份 DXBC 都有对应表面读取，阴影比较指令为零。 [复跑入口](../../Skin_URP/Tests~/HoShadows/README.md)
+
+Skin 的受管高负载样本同时开启 Forward+、裁切、脸部 SDF、Tension、Cookie、SSAO、反射探针 atlas 和 ShadowMask。该片元通过编译，使用 13 个 sampler，生成 54,964 字节 DXBC，没有阴影比较指令。它用于检查这组功能共用时的采样器预算。
