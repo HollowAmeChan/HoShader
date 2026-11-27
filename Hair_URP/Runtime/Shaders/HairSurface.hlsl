@@ -6,7 +6,6 @@
 
 TEXTURE2D(_BumpMap);
 SAMPLER(sampler_BumpMap);
-TEXTURE2D(_HairTangentCorrectionMap);
 
 struct HairSurfaceAttributes
 {
@@ -70,26 +69,6 @@ HairSurfaceFrame GetHairSurfaceFrame(HairSurfaceVaryings input, half faceSign)
 
     tangent = normalize(tangent);
     float handedness = sign(input.tangentWS.w);
-    [branch] if (_UseHairTangentCorrection > 0.5h)
-    {
-        float3 correction = SAMPLE_TEXTURE2D_LOD(_HairTangentCorrectionMap, sampler_PointClamp, input.uv, 0).rgb;
-        float2 rotation = correction.rg * 2.0 - 1.0;
-        float rotationLengthSq = dot(rotation, rotation);
-        // Reject the default white, unbaked black, and samples outside the quantized unit circle.
-        if (rotationLengthSq >= 0.98 && rotationLengthSq <= 1.02 && (correction.b <= 0.02 || correction.b >= 0.98))
-        {
-            // UNorm8 cannot encode 0.5 exactly. Keep an authored identity rotation exact.
-            if (rotation.x < 1.0 || abs(rotation.y) > 1.0 / 255.0 + 1e-6)
-            {
-                rotation *= rsqrt(rotationLengthSq);
-                float3 bitangent = cross(normal, tangent) * handedness;
-                tangent = normalize(tangent * rotation.x + bitangent * rotation.y);
-            }
-            handedness *= correction.b < 0.5 ? -1.0 : 1.0;
-        }
-    }
-
-    // Rotate in the unflipped frame so the back face keeps the same corrected T.
     frame.tangentWS = tangent;
     frame.bitangentWS = cross(facedNormal, tangent) * handedness;
     half3 normalTS = UnpackNormalScale(packedNormal, _BumpScale);

@@ -129,22 +129,6 @@
       "translation": "偏移贴图强度"
     },
     {
-      "source": "Tangent Basis Correction",
-      "translation": "切线基底修正"
-    },
-    {
-      "source": "Enable Tangent Basis Correction",
-      "translation": "启用切线基底修正"
-    },
-    {
-      "source": "Tangent Correction Map (RGB)",
-      "translation": "切线基底修正贴图 (RGB)"
-    },
-    {
-      "source": "Linear RGB rotation and handedness sampled at UV0",
-      "translation": "沿 UV0 采样线性 RGB 数据，读取旋转和手性。"
-    },
-    {
       "source": "AO",
       "translation": "AO"
     },

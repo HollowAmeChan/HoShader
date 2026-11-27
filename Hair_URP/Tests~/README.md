@@ -33,7 +33,6 @@ unity run '<验证项目路径>' --editor-version 6000.3.15f1 --log-file '<日�
 | --- | --- |
 | `HairLightingSmoke.Run` | 相机读回阴影 Ramp、双瓣高光、AO、MatCap、普通 Rim 和附加照明。 |
 | `HairPbrSmoke.Run` | 独立／打包等价、逐通道改动、UV 单独设置与切回。 |
-| `HairTangentCorrectionSmoke.Run` | 用相机读回对照实写切线的网格，验证 UV0 旋转／手性、背面、负缩放、空图和退化切线，以及法线和各向异性共用修正。 |
 | `HairSurfaceModeSmoke.Run` | 材质状态、旧裁切标志迁移、自定义队列、Undo／Redo 和保存重读。 |
 | `HairOutlineCameraSmoke.Run` | 实际相机的发束倒壳像素宽度、零宽、零遮罩与裁切。预览图输出到验证项目的 `Temp/HairOutlineEvidence`。 |
 | `HairAlphaForwardSmoke.Run` | GPU Forward 和 DepthOnly 的裁切、普通半透明及卡片内线。 |

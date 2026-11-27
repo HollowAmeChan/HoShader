@@ -11,13 +11,7 @@
 
 在 PBR 中选发丝轴，默认 V。一张标准法线用于漫反射和高光，高光的法线细节可独立减弱。独立模式可直接设置发丝方向、局部偏移和次瓣遮罩。打包模式使用 Linear RGBA 图，RG 为有符号 U／V 方向，B 为局部偏移，A 为次瓣权重。方向中灰回退选定轴，偏移中灰保持材质原值，次瓣遮罩白色保持材质强度。
 
-在 **PBR → 切线基底修正（Tangent Basis Correction）** 中启用修正，默认关闭。修正图使用网格原始 UV0，Shader 固定 Point Clamp 和 mip 0。将它作为线性 Default RGB 数据导入，关闭 sRGB、压缩、尺寸缩放和 mipmap。PNG 带 Alpha 时也关闭 Alpha Is Transparency。UV 岛用自身数据扩边，拆开需要不同修正的重叠 UV。
-
-RG 将 `cos θ`、`sin θ` 从 `[-1,1]` 编码到 `[0,1]`，解码后平方长度须在 `[0.98,1.02]` 内再归一化。切线在原始切线基内旋转后，B ≤ 0.02 翻转手性，B ≥ 0.98 保留手性。一张 UNorm8 修正图可用 RGB `(255, 127, 255)` 或 `(255, 128, 255)` 表示精确的零旋转和原手性。纯白、纯黑或其他无效像素回退网格原切线基。
-
-网格需带有与烘焙参考一致的 UV0 和切线。Shader 只能检查实际收到的切线值，验证发片时应同时确认导入网格带有 `TANGENT` 顶点属性。
-
-法线贴图与发丝方向共用修正后的切线框架。Forward、Ho OIT 和 MatCap 使用由此重建的着色法线，DepthNormals、Ho Geometry 与 Ho Surface 的着色法线写入也走同一路径。 [复测入口](Tests~/README.md)
+法线贴图与发丝方向共用网格切线基。Forward、Ho OIT 和 MatCap 使用由此重建的着色法线，DepthNormals、Ho Geometry 与 Ho Surface 的着色法线写入也走同一路径。
 
 在 **高光（Specular）** 中设置 **Primary Highlight Mask (R)**，两种 PBR 输入模式均可使用。它读取线性 R 通道，使用 UV0 和独立的平铺与偏移。默认白色保留主瓣强度，黑色只去除主瓣。次瓣沿用自己的遮罩，被主瓣压低的重合区域可能重新显出次瓣。
 

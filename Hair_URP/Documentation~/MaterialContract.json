@@ -208,26 +208,6 @@
       "derived": false
     },
     {
-      "property": "_UseHairTangentCorrection",
-      "group": "surfaceInputs",
-      "subsection": "Tangent Basis Correction",
-      "chinese": "启用切线基底修正",
-      "english": "Enable Tangent Basis Correction",
-      "type": "Float",
-      "default": "0",
-      "derived": false
-    },
-    {
-      "property": "_HairTangentCorrectionMap",
-      "group": "surfaceInputs",
-      "subsection": "Tangent Basis Correction",
-      "chinese": "切线基底修正贴图 (RGB)",
-      "english": "Tangent Correction Map (RGB)",
-      "type": "2D",
-      "default": "\"white\" {}",
-      "derived": false
-    },
-    {
       "property": "_HairInputMode",
       "group": "surfaceInputs",
       "chinese": "PBR 输入",
@@ -1300,51 +1280,6 @@
       "strengthDefault": 1,
       "importType": "normal map",
       "source": "Runtime/Shaders/HairSurface.hlsl"
-    },
-    "tangentBasisCorrection": {
-      "section": "surfaceInputs",
-      "subsection": "Tangent Basis Correction",
-      "enabled": "_UseHairTangentCorrection",
-      "enabledDefault": 0,
-      "texture": "_HairTangentCorrectionMap",
-      "textureDefault": "white",
-      "noScaleOffset": true,
-      "uv": "mesh UV0",
-      "sampling": {
-        "filter": "Point",
-        "wrap": "Clamp",
-        "mipLevel": 0
-      },
-      "import": {
-        "type": "Default",
-        "channels": "RGB",
-        "colorSpace": "linear",
-        "compression": "none",
-        "resize": "none",
-        "mipmaps": false,
-        "alphaIsTransparency": false
-      },
-      "rotation": {
-        "channels": "RG as cos and sin encoded from [-1, 1] to [0, 1]",
-        "validDecodedLengthSquared": [0.98, 1.02],
-        "normalizeValidDirections": true,
-        "referenceBasis": "unflipped tangent and original bitangent",
-        "identityRotationUNorm8": { "R": 255, "G": [127, 128] }
-      },
-      "handedness": {
-        "channel": "B",
-        "validLowMaximum": 0.02,
-        "low": "flip the original handedness",
-        "validHighMinimum": 0.98,
-        "high": "retain the original handedness",
-        "application": "after tangent rotation"
-      },
-      "alpha": "ignored",
-      "meshRequirement": "UV0 and a TANGENT vertex attribute that match the baked reference frame. The shader checks the tangent value supplied by the draw.",
-      "fallback": "off or invalid texel uses the original frame. White and black are invalid texels. An invalid mesh tangent retains the mesh-normal fallback.",
-      "scope": "corrects one tangent frame for normal mapping and strand direction in Forward and OIT. MatCap, DepthNormals, Ho GeometryBuffer and Ho SurfaceBuffer shading normal use the corrected mapped normal.",
-      "source": "Runtime/Shaders/HairSurface.hlsl",
-      "validation": "Tests~/README.md"
     },
     "hairPacked": {
       "inputMode": "_HairInputMode",
