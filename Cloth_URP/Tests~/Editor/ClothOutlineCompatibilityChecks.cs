@@ -27,7 +27,7 @@ public static class ClothOutlineCompatibilityChecks
         var material = new Material(Shader.Find("Ho/Cloth/URP/Cloth"));
         CheckInspectorLabels(material);
         material.SetFloat("_OutlineEnabled",1);
-        material.SetFloat("_OutlineWidth", 10); material.SetFloat("_OutlineWidthMode", 1);
+        material.SetFloat("_OutlineWidth", 100); material.SetFloat("_OutlineWidthMode", 1);
         material.SetColor("_OutlineColor",Color.green);
         var writer = new Material(material);
         var obj = GameObject.CreatePrimitive(PrimitiveType.Sphere);
@@ -92,13 +92,13 @@ public static class ClothOutlineCompatibilityChecks
             }
             camera.transform.position=new Vector3(0,0,-6); int far=Sample();
             Require(Math.Abs(full-far)<=8,"uncompensated object width is distance independent under orthographic projection");
-            material.SetFloat("_OutlineWidth",5); camera.transform.position=new Vector3(0,0,-.6f); int nearUncompensated=Sample();
+            material.SetFloat("_OutlineWidth",50); camera.transform.position=new Vector3(0,0,-.6f); int nearUncompensated=Sample();
             material.SetFloat("_OutlineFixWidth",1); int nearCompensated=Sample();
             Debug.Log("Cloth_OUTLINE_NEAR uncompensated="+nearUncompensated+" compensated="+nearCompensated);
             Require(nearCompensated>0 && nearCompensated<nearUncompensated,"near distance compensation preserves source distance factor");
             material.SetFloat("_OutlineFixWidth",0); camera.transform.position=new Vector3(0,0,-3);
-            material.SetFloat("_OutlineWidth",5); int half=Sample(); Require(half>0&&half<full,"object width remains object units");
-            material.SetFloat("_OutlineWidth",10); material.SetTexture("_OutlineWidthMask",Texture2D.blackTexture);
+            material.SetFloat("_OutlineWidth",50); int half=Sample(); Require(half>0&&half<full,"object width uses local millimetres");
+            material.SetFloat("_OutlineWidth",100); material.SetTexture("_OutlineWidthMask",Texture2D.blackTexture);
             material.SetFloat("_OutlineDeleteMesh",1); Require(Sample()==0,"R width mask removes zero width shell");
             material.SetTexture("_OutlineWidthMask",null);
             mesh.colors=Enumerable.Repeat(new Color(1,1,1,.5f),mesh.vertexCount).ToArray();

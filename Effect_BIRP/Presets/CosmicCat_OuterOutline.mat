@@ -273,7 +273,7 @@ Material:
     - _OutlineStencilZFail: 0
     - _OutlineUV: 0
     - _OutlineVertexWidth: 0
-    - _OutlineWidth: 0.004
+    - _OutlineWidth: 4
     - _OutlineZBias: 0
     - _OutlineZTest: 4
     - _OutlineZWrite: 1

@@ -1,6 +1,6 @@
 # HoShader Skin URP
 
-Inspector now uses the optional **HoShader LWGUI 1.41.5** package. Install once in the Unity project through Package Manager > Add package from disk (select HoShader/LWGUI/package.json), or Client.Add with:
+Inspector now uses the optional **HoShader LWGUI 1.41.6** package. Install once in the Unity project through Package Manager > Add package from disk (select HoShader/LWGUI/package.json), or Client.Add with:
 
 ```text
 file:D:/Unity_Fork/HoShader/LWGUI

@@ -2,7 +2,7 @@
 
 面向 Ho 渲染体系的独立头发材质包，使用 Unity 6.3 和 URP 17.3.0。
 
-材质面板使用本仓 LWGUI fork，当前验证版本为 1.41.5。开发时通过 Package Manager 的 **Install package from disk** 选择 `LWGUI/package.json`；工程只需安装一份。未安装或版本不在 `[1.41.5,2.0.0)` 时，回退到 Unity 原生平铺属性，材质状态校验继续工作。有 ST 的贴图保留原生纹理与 ST 控件；无 ST 的贴图可使用 LWGUI 的 Tex 同行附属参数。
+材质面板使用本仓 LWGUI fork，当前验证版本为 1.41.6。开发时通过 Package Manager 的 **Install package from disk** 选择 `LWGUI/package.json`；工程只需安装一份。未安装或版本不在 `[1.41.6,2.0.0)` 时，回退到 Unity 原生平铺属性，材质状态校验继续工作。有 ST 的贴图保留原生纹理与 ST 控件；无 ST 的贴图可使用 LWGUI 的 Tex 同行附属参数。
 
 
 ## 安装与材质

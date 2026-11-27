@@ -1340,6 +1340,22 @@
     {
       "source": "Surface Mode",
       "translation": "渲染模式"
+    },
+    {
+      "source": "Depth Bias (mm)",
+      "translation": "深度偏移 (毫米)"
+    },
+    {
+      "source": "Depth Bias (local mm)",
+      "translation": "深度偏移 (局部毫米)"
+    },
+    {
+      "source": "Width (px / local mm)",
+      "translation": "宽度 (像素／局部毫米)"
+    },
+    {
+      "source": "Local Millimeters",
+      "translation": "局部毫米"
     }
   ]
 }

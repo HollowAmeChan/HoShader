@@ -4,18 +4,21 @@ using UnityEngine.Rendering;
 
 namespace LWGUI
 {
-    /// <summary>Screen pixels or local millimetres, retaining legacy object-width storage.</summary>
+    /// <summary>Screen pixels or stored local millimetres.</summary>
     public sealed class OutlineWidthDrawer : SubDrawer
     {
         private readonly string mode;
-        public OutlineWidthDrawer(string group, string mode) : base(group) { this.mode = mode; }
+        private readonly float localDisplayScale;
+        public OutlineWidthDrawer(string group, string mode) : this(group, mode, 10f) { }
+        public OutlineWidthDrawer(string group, string mode, float localDisplayScale) : base(group)
+        { this.mode = mode; this.localDisplayScale = Mathf.Max(localDisplayScale, .000001f); }
         public override bool IsMatchPropType(ShaderPropertyType type)
             => type == ShaderPropertyType.Float || type == ShaderPropertyType.Range;
         public override void DrawProp(Rect rect, MaterialProperty prop, GUIContent label, MaterialEditor editor)
         {
             var modeProperty = MaterialEditor.GetMaterialProperty(prop.targets, mode);
             bool objectUnits = modeProperty.floatValue > 0.5f;
-            float scale = objectUnits ? 10f : 1f; // Saved object unit = 0.01 local metres.
+            float scale = objectUnits ? localDisplayScale : 1f;
             var content = new GUIContent(Localization.Translate(objectUnits ? "Width (local mm)" : "Width (px)"), label.tooltip);
             EditorGUI.BeginChangeCheck();
             using (new EditorGUI.DisabledScope(modeProperty.hasMixedValue))

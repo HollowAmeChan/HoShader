@@ -1087,7 +1087,7 @@
       "chinese": "颜色贴图 (RGB)",
       "english": "Color Map (RGB)",
       "type": "Texture",
-      "default": "white",
+      "default": "\"white\" {}",
       "derived": false
     },
     {
@@ -1120,8 +1120,8 @@
     {
       "property": "_OutlineWidth",
       "group": "outline",
-      "chinese": "宽度 (像素／局部单位×0.01)",
-      "english": "Width (px / 0.01 local m)",
+      "chinese": "宽度 (像素／局部毫米)",
+      "english": "Width (px / local mm)",
       "type": "Float",
       "default": "1",
       "derived": false
@@ -1129,8 +1129,8 @@
     {
       "property": "_OutlineDepthBias",
       "group": "outline",
-      "chinese": "深度偏移 (米)",
-      "english": "Depth Bias (m)",
+      "chinese": "深度偏移 (毫米)",
+      "english": "Depth Bias (mm)",
       "type": "Range(-0.05,0.05)",
       "default": "0",
       "derived": false
@@ -1336,8 +1336,8 @@
     {
       "property": "_OutlineZBias",
       "group": "outline",
-      "chinese": "局部视向偏移",
-      "english": "Object View Bias",
+      "chinese": "深度偏移 (局部毫米)",
+      "english": "Depth Bias (local mm)",
       "type": "Float",
       "default": "0",
       "derived": false
@@ -1523,18 +1523,19 @@
       "width": "_OutlineWidth",
       "unit": "screen pixels",
       "depthBias": "_OutlineDepthBias",
-      "depthUnit": "view-space meters",
+      "depthUnit": "view-space millimeters",
       "widthMode": "_OutlineWidthMode",
-      "unitAppliesTo": "widthMode=0; widthMode=1 uses 0.01 object units per saved width",
+      "unitAppliesTo": "widthMode=0; widthMode=1 uses local millimeters per saved width",
       "objectWidth": {
         "width": "_OutlineWidth",
-        "scale": 0.01,
+        "scale": 0.001,
         "distanceCompensation": "_OutlineFixWidth",
         "widthMask": "_OutlineWidthMask",
         "uv": "BaseMap transformed UV0",
         "vertexCorrection": "_OutlineVertexR2Width",
         "objectViewBias": "_OutlineZBias",
-        "objectViewBiasMask": "_OutlineZBiasMask"
+        "objectViewBiasMask": "_OutlineZBiasMask",
+        "unit": "local millimeters"
       },
       "geometryData": {
         "keyword": "_HO_GD_OUTLINE",
@@ -1569,7 +1570,8 @@
         "hoFrontCoverage": "TransparentHoCoverage opt-in; same clipping and geometry; publishes validity=1, not optical alpha",
         "migration": "Legacy alpha-squared visible blend and legacy transparent depth state are explicit native-model differences. Bake the complete legacy shell alpha to R and set target OutlineColor.a=1."
       },
-      "runtimeToggle": "Visible and Ho outline are gated in HLSL by _OutlineEnabled; editor keeps passes available for runtime/MPB and width animation"
+      "runtimeToggle": "Visible and Ho outline are gated in HLSL by _OutlineEnabled; editor keeps passes available for runtime/MPB and width animation",
+      "storageVersion": 2
     },
     "stencil": {
       "surfacePrefix": "_Stencil",
@@ -1672,7 +1674,7 @@
   "ui": {
     "framework": "LWGUI 1.x HoShader fork",
     "optionalPackage": "com.jasonma.lwgui",
-    "supportedVersion": "[1.41.5,2.0.0)",
+    "supportedVersion": "[1.41.6,2.0.0)",
     "sectionOrder": [
       "surface",
       "surfaceInputs",
@@ -1721,7 +1723,7 @@
       ]
     },
     "implementation": "upstream-LWGUI-optional",
-    "testedVersion": "1.41.5",
+    "testedVersion": "1.41.6",
     "layout": "upstream-default",
     "defaultFoldoutState": "closed",
     "packedVectors": {

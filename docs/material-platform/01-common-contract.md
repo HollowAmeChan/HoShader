@@ -8,7 +8,7 @@
 
 ## Inspector
 
-工程统一安装可选的本仓 LWGUI 1.x fork；目前要求兼容的 1.41.5 或更高版本。每包保留常驻材质校验核心、可选 LWGUI 接入和原生平铺回退，CustomEditor 全名保持稳定。缺少兼容框架时不引用其类型，不执行自定义 drawer。
+工程统一安装可选的本仓 LWGUI 1.x fork；目前要求兼容的 1.41.6 或更高版本。每包保留常驻材质校验核心、可选 LWGUI 接入和原生平铺回退，CustomEditor 全名保持稳定。缺少兼容框架时不引用其类型，不执行自定义 drawer。
 
 界面默认中文，使用同一个 EditorPrefs 键 `HoShader.GUI.Language.English` 切换中英。切换只刷新显示，不记录材质 Undo、不校验或保存材质；各材质 Inspector 与现有 ZMD/Gem 界面共享语言选择。
 

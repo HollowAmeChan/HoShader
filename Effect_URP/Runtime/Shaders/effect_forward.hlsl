@@ -39,12 +39,12 @@ EffectVaryings EffectVert(EffectAppData v)
         float distanceScale = lerp(1, max(abs(TransformWorldToView(o.positionWS).z),0.01), _OutlineFixedWidth);
         float3 extruded = HoOutlineDisplace(o.positionWS,EffectOutlineDirection(v,o.normalWS,correctionMode),width,distanceScale);
         float3 viewPos = TransformWorldToView(extruded);
-        float bias = EFFECT_SAMPLE_LOD(_OutlineZBiasMask, uv*_OutlineZBiasMask_ST.xy+_OutlineZBiasMask_ST.zw, 0).r * _OutlineZBias;
+        float bias = EFFECT_SAMPLE_LOD(_OutlineZBiasMask, uv*_OutlineZBiasMask_ST.xy+_OutlineZBiasMask_ST.zw, 0).r * HoOutlineMillimetersToMeters(_OutlineZBias);
         viewPos.z -= bias;
         o.pos = mul(GetViewToHClipMatrix(),float4(viewPos,1));
         o.eyeDepth = -viewPos.z;
         // Reject triangles that touch a zero-width vertex, as in the BIRP outline.
-        if(_EnableOutline < 0.5 || (_OutlineDeleteZero > 0.5 && width <= 0.0000001))
+        if(_EnableOutline < 0.5 || (_OutlineDeleteZero > 0.5 && width <= 0.0001))
             o.pos = asfloat(0x7fc00000u).xxxx;
     #endif
     o.screenPos = ComputeScreenPos(o.pos);

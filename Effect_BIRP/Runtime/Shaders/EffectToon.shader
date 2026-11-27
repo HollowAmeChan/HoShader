@@ -262,13 +262,13 @@ Shader "Ho/Effect/BIRP/Layered Toon"
         [Main(Outline, _, off, on)] _EnableOutline ("描边 / Outline", Float) = 0
         [Sub(Outline)] [HDR] _OutlineColor ("描边颜色", Color) = (0.02,0.02,0.025,1)
         [Sub(Outline)] _OutlineTex ("描边颜色贴图", 2D) = "white" {}
-        [ScaledRange(Outline, 1000, 0, 10)] _OutlineWidth ("Width (m)", Range(0,0.01)) = 0.002
+        [Sub(Outline)] _OutlineWidth ("Width (mm)", Range(0,10)) = 2
         [Sub(Outline)] _OutlineWidthMask ("宽度遮罩 R", 2D) = "white" {}
         [SubEnum(Outline, MeshNormal,0,RGB,1,RGBA,2)] _OutlineVertexColorMode ("顶点色修正", Float) = 0
         [SubEnum(Outline, None,0,R,1,G,2,B,3,A,4)] _OutlineVertexWidth ("顶点色厚度通道", Float) = 0
         [SubToggle(Outline, _)] _OutlineDeleteZero ("删除零厚度顶点", Float) = 1
         [Sub(Outline)] _OutlineFixedWidth ("固定屏幕宽度", Range(0,1)) = 0
-        [Sub(Outline)] _OutlineZBias ("描边 Z 偏移 / 米 (正值远离镜头)", Float) = 0
+        [Sub(Outline)] _OutlineZBias ("Depth Bias (mm)", Float) = 0
         [Sub(Outline)] _OutlineZBiasMask ("Z 偏移遮罩 R", 2D) = "white" {}
         [SubEnum(Outline, UV0,0,UV1,1,UV2,2,UV3,3)] _OutlineUV ("描边贴图 UV", Float) = 0
         [Sub(Outline)] _OutlineLighting ("启用照明", Range(0,1)) = 1

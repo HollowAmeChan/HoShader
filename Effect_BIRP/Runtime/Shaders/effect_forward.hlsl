@@ -60,11 +60,11 @@ EffectVaryings EffectVert(EffectAppData v)
         float3 outlineDirection = EffectOutlineDirection(v,normalize(o.normalWS));
         float3 extruded = HoOutlineDisplace(o.positionWS,outlineDirection,width,distanceScale);
         viewPos = mul(UNITY_MATRIX_V,float4(extruded,1)).xyz;
-        float bias = _OutlineZBiasMask.SampleLevel(sampler_LinearRepeat,uv*_OutlineZBiasMask_ST.xy+_OutlineZBiasMask_ST.zw,0).r * _OutlineZBias;
+        float bias = _OutlineZBiasMask.SampleLevel(sampler_LinearRepeat,uv*_OutlineZBiasMask_ST.xy+_OutlineZBiasMask_ST.zw,0).r * HoOutlineMillimetersToMeters(_OutlineZBias);
         viewPos.z -= bias;
         o.pos = mul(UNITY_MATRIX_P,float4(viewPos,1));
         // NaN rejects every triangle touching a zero-width vertex; fragment clipping alone cannot.
-        if(_EnableOutline < 0.5 || (_OutlineDeleteZero > 0.5 && width <= 0.0000001))
+        if(_EnableOutline < 0.5 || (_OutlineDeleteZero > 0.5 && width <= 0.0001))
             o.pos = asfloat(0x7fc00000u).xxxx;
     #endif
     o.screenPos = ComputeScreenPos(o.pos);

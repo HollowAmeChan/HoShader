@@ -680,7 +680,7 @@
     },
     "implementation": "upstream-LWGUI-optional",
     "optionalPackage": "com.jasonma.lwgui",
-    "testedVersion": "1.41.5",
+    "testedVersion": "1.41.6",
     "source": "Runtime/Shaders/Environment.shader",
     "layout": "upstream-default",
     "fallback": "native flat properties; material validation remains active",

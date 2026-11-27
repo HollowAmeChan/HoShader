@@ -41,7 +41,7 @@
     "implementation": "upstream-LWGUI-optional",
     "framework": "LWGUI 1.x HoShader fork",
     "optionalPackage": "com.jasonma.lwgui",
-    "testedVersion": "1.41.5",
+    "testedVersion": "1.41.6",
     "layout": "upstream-default",
     "fallback": "native flat properties; material validation remains active",
     "defaultFoldoutState": "closed",
@@ -289,7 +289,7 @@
       "enabledWhen": "_OutlineWidthMode = 0"
     },
     "outlineWidthMeters": {
-      "property": "_OutlineWidthMeters",
+      "property": "_OutlineWidthMillimeters",
       "unit": "m",
       "range": [
         0,
@@ -335,13 +335,13 @@
         "property": "_OutlineWidthMode",
         "values": {
           "0": "pixels",
-          "1": "world meters",
-          "2": "0.01 object units per saved _OutlineWidth"
+          "1": "world millimeters",
+          "2": "local millimeters per saved _OutlineWidth"
         }
       },
       "objectWidth": {
         "width": "_OutlineWidth",
-        "scale": 0.01,
+        "scale": 0.001,
         "distanceCompensation": "_OutlineFixWidth",
         "widthMask": "_OutlineWidthMask",
         "uv": "BaseMap transformed UV0; linear repeat LOD0",
@@ -349,7 +349,8 @@
         "zeroWidthClip": "_OutlineDeleteMesh: fragment clipping in visible and Ho shells",
         "objectViewBias": "_OutlineZBias",
         "objectViewBiasMask": "_OutlineZBiasMask",
-        "missingProducer": "mesh normal and full width; existing pixel/meter NormalSource is independent"
+        "missingProducer": "mesh normal and full width; existing pixel/meter NormalSource is independent",
+        "unit": "local millimeters"
       },
       "colorMap": {
         "property": "_OutlineColorMap",
@@ -357,7 +358,8 @@
         "uv": "raw UV0 transformed by its own ST",
         "default": "white",
         "response": "unlit ColorMap RGB * OutlineColor RGB * optional BaseColor influence"
-      }
+      },
+      "storageVersion": 2
     },
     "sssThinness": {
       "property": "_HoSurfaceThickness",
@@ -641,7 +643,7 @@
       "implementation": "upstream-LWGUI-optional",
       "framework": "LWGUI 1.x HoShader fork",
       "optionalPackage": "com.jasonma.lwgui",
-      "testedVersion": "1.41.5",
+      "testedVersion": "1.41.6",
       "layout": "upstream-default",
       "fallback": "native flat properties; material validation remains active",
       "defaultFoldoutState": "closed",

@@ -902,6 +902,14 @@
     {
       "source": "Z Fail",
       "translation": "Z Fail"
+    },
+    {
+      "source": "Depth Bias (local mm)",
+      "translation": "深度偏移 (局部毫米)"
+    },
+    {
+      "source": "Width (px / local mm)",
+      "translation": "宽度 (像素／局部毫米)"
     }
   ]
 }

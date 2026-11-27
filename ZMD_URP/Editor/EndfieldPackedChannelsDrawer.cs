@@ -78,7 +78,7 @@ namespace HoShader.ZMDURP.Editor
         public override void OnGUI(Rect position, MaterialProperty property, GUIContent label, MaterialEditor editor)
         {
             bool english = EditorPrefs.GetBool(LanguagePreferenceKey, false);
-            if (property.type != MaterialProperty.PropType.Vector)
+            if (property.propertyType != UnityEngine.Rendering.ShaderPropertyType.Vector)
             {
                 EditorGUI.LabelField(position, Localize(label.text, english), english ? "Expected Vector" : "需要 Vector 属性");
                 return;

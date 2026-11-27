@@ -57,17 +57,17 @@ public static class SkinOutlineChecks
 
         float metersForFourPixels = 4f * 2f * fixture.Camera.orthographicSize / Size;
         fixture.Material.SetFloat("_OutlineWidthMode", 1f);
-        fixture.Material.SetFloat("_OutlineWidthMeters", metersForFourPixels);
+        fixture.Material.SetFloat("_OutlineWidthMillimeters", metersForFourPixels * 1000f);
         Sample world = fixture.ReadOutlineBuffer();
         Require(world.Count > narrow.Count && Mathf.Abs(wide.Right - world.Right) <= 1,
-            $"Matched pixel and meter widths project equally in the reference view ({wide} versus {world})");
+            $"Matched pixel and millimetre widths project equally in the reference view ({wide} versus {world})");
 
         fixture.Material.SetFloat("_OutlineWidthMode", 2f);
-        fixture.Material.SetFloat("_OutlineWidth", metersForFourPixels * 100f);
+        fixture.Material.SetFloat("_OutlineWidth", metersForFourPixels * 1000f);
         fixture.Material.SetFloat("_OutlineFixWidth", 0f);
         Sample objectUnits = fixture.ReadOutlineBuffer();
         Require(objectUnits.Count == world.Count && objectUnits.Right == world.Right,
-            $"Object width uses hundredths of an object unit ({objectUnits} versus {world})");
+            $"Object width uses local millimetres ({objectUnits} versus {world})");
         Sample objectVisible = fixture.ReadVisibleOutline();
         Require(objectVisible.Count == objectUnits.Count && objectVisible.Right == objectUnits.Right,
             "Object-unit visible shell and Ho shell share geometry");
@@ -89,7 +89,7 @@ public static class SkinOutlineChecks
         fixture.Material.SetFloat("_OutlineVertexR2Width", 0f);
         fixture.CheckColorMap();
         fixture.Material.SetFloat("_OutlineWidth", 0f);
-        fixture.Material.SetFloat("_OutlineZBias", 0.02f);
+        fixture.Material.SetFloat("_OutlineZBias", 20f);
         fixture.Material.SetFloat("_OutlineDeleteMesh", 0f);
         Require(fixture.ReadOutlineBuffer().Count > 0, "Zero-width object shell still honors nonzero view bias");
         fixture.Material.SetFloat("_OutlineDeleteMesh", 1f);

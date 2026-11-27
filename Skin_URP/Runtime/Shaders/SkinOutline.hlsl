@@ -150,7 +150,7 @@ SkinOutlineVaryings SkinOutlineVertex(SkinOutlineAttributes input)
 
     bool objectWidth = _OutlineWidthMode > 1.5;
     bool worldWidth = _OutlineWidthMode > 0.5 && !objectWidth;
-    float width = worldWidth ? _OutlineWidthMeters : _OutlineWidth;
+    float width = worldWidth ? HoOutlineMillimetersToMeters(_OutlineWidthMillimeters) : _OutlineWidth;
     bool biasOnly = objectWidth && _OutlineDeleteMesh < 0.5 && _OutlineZBias != 0.0;
     if (_OutlineEnabled < 0.5 || (width <= 0.0 && !biasOnly))
     {
@@ -167,12 +167,12 @@ SkinOutlineVaryings SkinOutlineVertex(SkinOutlineAttributes input)
         float2 sourceUV = TRANSFORM_TEX(input.uv, _BaseMap);
         output.outlineWidth *= weight * SAMPLE_TEXTURE2D_LOD(_OutlineWidthMask, sampler_OutlineLinearRepeat, sourceUV, 0).r;
         float distanceToCamera = length(_WorldSpaceCameraPos.xyz - TransformObjectToWorld(positionOS));
-        positionOS += directionOS * (output.outlineWidth * 0.01 * lerp(1.0, saturate(distanceToCamera), _OutlineFixWidth));
+        positionOS += directionOS * (HoOutlineMillimetersToMeters(output.outlineWidth) * lerp(1.0, saturate(distanceToCamera), _OutlineFixWidth));
         float biasMask = SAMPLE_TEXTURE2D_LOD(_OutlineZBiasMask, sampler_OutlineLinearRepeat, sourceUV, 0).r;
         float3 viewOS = unity_OrthoParams.w == 0.0
             ? TransformWorldToObject(_WorldSpaceCameraPos.xyz) - positionOS
             : mul((float3x3)UNITY_MATRIX_I_M, UNITY_MATRIX_V._m20_m21_m22);
-        positionOS -= SafeNormalize(viewOS) * (_OutlineZBias * biasMask);
+        positionOS -= SafeNormalize(viewOS) * (HoOutlineMillimetersToMeters(_OutlineZBias) * biasMask);
     }
     float3 positionVS = TransformWorldToView(TransformObjectToWorld(positionOS));
     float4 positionCS = mul(UNITY_MATRIX_P, float4(positionVS, 1.0));
@@ -227,7 +227,7 @@ SkinOutlineVaryings SkinOutlineVertex(SkinOutlineAttributes input)
     }
 
     // Positive bias pushes the shell away from the camera without moving its screen footprint.
-    positionVS.z = min(positionVS.z - _OutlineDepthBias * mask.g, -_ProjectionParams.y);
+    positionVS.z = min(positionVS.z - HoOutlineMillimetersToMeters(_OutlineDepthBias) * mask.g, -_ProjectionParams.y);
     positionCS = mul(UNITY_MATRIX_P, float4(positionVS, 1.0));
     positionCS.xy = positionNDC * positionCS.w;
     output.positionCS = positionCS;
@@ -240,7 +240,7 @@ half4 SkinOutlineFragment(SkinOutlineVaryings input) : SV_Target
 {
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
     clip(_OutlineEnabled - 0.5h);
-    if (_OutlineWidthMode > 1.5 && _OutlineDeleteMesh > 0.5) clip(abs(input.outlineWidth) - 1e-6);
+    if (_OutlineWidthMode > 1.5 && _OutlineDeleteMesh > 0.5) clip(abs(input.outlineWidth) - 1e-5);
     SkinClipCoverage(input.uv);
     half3 tint = 1.0h;
     UNITY_BRANCH if (_OutlineBaseColorWeight > 0.0)
@@ -266,7 +266,7 @@ SkinOutlineGeometryOutput SkinOutlineGeometryFragment(SkinOutlineVaryings input)
 {
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
     clip(_OutlineEnabled - 0.5h);
-    if (_OutlineWidthMode > 1.5 && _OutlineDeleteMesh > 0.5) clip(abs(input.outlineWidth) - 1e-6);
+    if (_OutlineWidthMode > 1.5 && _OutlineDeleteMesh > 0.5) clip(abs(input.outlineWidth) - 1e-5);
     SkinClipCoverage(input.uv);
     float2 owner = HoSurfaceOwnerEncode(input.owner);
     float mask = SAMPLE_TEXTURE2D(_HoSemanticMask, sampler_HoSemanticMask, TRANSFORM_TEX(input.uv, _BaseMap)).r;

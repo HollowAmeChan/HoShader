@@ -48,7 +48,7 @@ public static class EffectURPGeometryDataValidation
             material.SetColor("_OutlineColor",Color.white);
             material.SetFloat("_OutlineLighting",0);
             material.SetFloat("_OutlineShadow",0);
-            material.SetFloat("_OutlineWidth",.12f);
+            material.SetFloat("_OutlineWidth",120f);
             material.SetFloat("_OutlineVertexWidth",4);
             material.SetFloat("_OutlineVertexColorMode",3);
             EffectMaterialUtility.Sync(material);

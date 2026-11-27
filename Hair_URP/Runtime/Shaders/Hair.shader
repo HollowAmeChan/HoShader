@@ -89,8 +89,8 @@ Shader "Ho/Hair/URP/Hair"
         [Sub(GRim)] _RimSoftness ("Softness", Range(0, 1)) = 0.5
         [Sub(GRim)] _RimDirectionStrength ("Direction Influence", Range(0, 1)) = 0
         [Main(GOutline, _, off, on)] _OutlineEnabled ("Outline", Float) = 1
-        [SubEnum(GOutline, Pixels,0,Object,1)] _OutlineWidthMode ("Width Space", Float) = 0
-        [Tooltip(Pixels in screen mode each saved unit is one hundredth object units in object mode)] [OutlineWidth(GOutline, _OutlineWidthMode)] _OutlineWidth ("Width (px / 0.01 local m)", Float) = 0
+        [SubEnum(GOutline, Pixels,0,Local Millimeters,1)] _OutlineWidthMode ("Width Space", Float) = 0
+        [OutlineWidth(GOutline, _OutlineWidthMode, 1)] _OutlineWidth ("Width (px / local mm)", Float) = 0
         [Sub(GOutline)] _OutlineColorMap ("Color Map (RGB)", 2D) = "white" {}
         [Sub(GOutline)] _OutlineColor ("Color", Color) = (0.13, 0.12, 0.15, 1)
         [Sub(GOutline)] _OutlineCoverageMap ("Coverage Map (R)", 2D) = "white" {}
@@ -101,9 +101,9 @@ Shader "Ho/Hair/URP/Hair"
         [SubToggle(GOutline, _)] _OutlineDeleteMesh ("Discard Zero Width Outline", Float) = 0
         [Sub(GOutline)] _OutlineFixWidth ("Near Distance Compensation", Range(0,1)) = 0
         [Tex(GOutline)] [NoScaleOffset] _OutlineWidthMask ("Object Width Mask (R)", 2D) = "white" {}
-        [Sub(GOutline)] _OutlineZBias ("Object View Bias", Float) = 0
+        [Sub(GOutline)] _OutlineZBias ("Depth Bias (local mm)", Float) = 0
         [Tex(GOutline)] [NoScaleOffset] _OutlineZBiasMask ("Object Bias Mask (R)", 2D) = "white" {}
-        [ScaledRange(GOutline, 1000, Neg10, 10)] _OutlineDepthBias ("Depth Bias (m)", Range(-0.01, 0.01)) = 0
+        [Sub(GOutline)] _OutlineDepthBias ("Depth Bias (mm)", Range(-10, 10)) = 0
         [Sub(GOutline)] _OutlineMaskStrength ("Mask Influence", Range(0, 1)) = 0
         [Tex(GOutline)] [NoScaleOffset] _OutlineMask ("Width / Depth Mask (RG)", 2D) = "white" {}
         [Main(GIntegration, _, off, off)] _GUI_hoIntegration ("Ho Integration", Float) = 1

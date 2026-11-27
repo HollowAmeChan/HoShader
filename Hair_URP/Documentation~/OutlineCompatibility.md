@@ -7,11 +7,11 @@
 | 输入 | 语义 |
 | --- | --- |
 | `_OutlineWidthMode` | 0：屏幕像素；1：物体空间。切换模式不自动改写宽度。 |
-| `_OutlineWidth` | 像素模式为 px；物体模式的保存值每单位为 `0.01` 物体单位。旧值可原值保留，不能折算成某个固定 px。 |
+| `_OutlineWidth` | 像素模式为 px；物体模式实际保存局部毫米，Shader 以 `0.001` 换算到物体单位。旧物体宽度需乘 10，像素宽度保持原值。 |
 | `_OutlineFixWidth` | 物体模式的近距离因子：`lerp(1, saturate(cameraDistance), value)`。距离取扩边前世界位置至相机的长度。 |
 | `_OutlineWidthMask` | 物体模式宽度乘 R。固定线性重复、LOD0，使用主色 `_BaseMap_ST` 转换后的 UV0；源图自身 ST 不生效。 |
 | `_OutlineVertexR2Width` | 0：网格法线；1：顶点 R 乘宽度；2：顶点 RGB 编码切线空间方向，A 乘宽度；3：GeometryData 提供相同 RGBA。默认黑／白 RGB 回退网格法线。 |
-| `_OutlineZBias` / `_OutlineZBiasMask` | 物体模式沿物体空间视线远离相机的偏移及 R 遮罩。它与像素模式已有的 `_OutlineDepthBias`（视深米制偏移）分别保存，不能互换。 |
+| `_OutlineZBias` / `_OutlineZBiasMask` | 物体模式沿物体空间视线远离相机的局部毫米偏移及 R 遮罩。它与像素模式已有的 `_OutlineDepthBias`（视深毫米偏移）分别保存，不能互换。 |
 | `_OutlineDeleteMesh` | 裁掉插值宽度绝对值小于 `1e-6` 的片元。旧 Shader 使用无效顶点删除三角形，本实现不生成无效顶点；局部零宽边界仍需逐网格比对。 |
 | `_OutlineColorMap` | RGB 乘描边颜色，使用自己的 ST，默认白图。A 不定义壳覆盖；旧描边受光／阴影混合采用原生无光照模型差异。 |
 | `_OutlineCoverageMap` | 独立线性 R 覆盖及自己的 UV0 ST。绑定后替代表面覆盖；未绑定时回退本家族表面覆盖。隐藏 `_UseOutlineCoverageMap` 由公共同步 API 按实际贴图绑定派生。 |

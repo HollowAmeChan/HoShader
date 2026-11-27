@@ -48,7 +48,7 @@ namespace HoShader.EffectBIRP.Editor
             m.SetFloat("_Lighting",1);
             m.SetFloat("_LightMin",.1f);
             m.SetFloat("_EnableOutline",1);
-            m.SetFloat("_OutlineWidth",.002f);
+            m.SetFloat("_OutlineWidth",2.0f);
             EffectMaterialUtility.ApplyRenderMode(m,0);
         }
 
@@ -93,7 +93,7 @@ namespace HoShader.EffectBIRP.Editor
             var outer = GetMaterial("CosmicCat_OuterOutline",shader);
             outer.CopyPropertiesFromMaterial(eye);
             EffectMaterialUtility.OuterOutline(outer);
-            outer.SetFloat("_OutlineWidth",.004f);
+            outer.SetFloat("_OutlineWidth",4.0f);
             EditorUtility.SetDirty(eye);EditorUtility.SetDirty(outer);
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);

@@ -1,6 +1,6 @@
 {
   "name": "com.jasonma.lwgui",
-  "version": "1.41.5",
+  "version": "1.41.6",
   "displayName": "HoShader LWGUI",
   "description": "HoShader-maintained LWGUI fork, based on Jason Ma LWGUI 1.41.0. Shared material Inspector framework with optional native fallback.",
   "keywords": [

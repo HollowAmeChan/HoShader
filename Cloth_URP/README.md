@@ -2,7 +2,7 @@
 
 专职角色布料、丝绸和服装配件材质。UPM：`com.hoshader.cloth-urp`；Shader：`Ho/Cloth/URP/Cloth`。
 
-材质面板使用本仓 HoShader LWGUI 1.x fork（最低 1.41.5），支持中英切换、默认关闭的分级折叠和组分复制。通过 Package Manager 的 **Add package from disk** 选择 `LWGUI/package.json`；未安装兼容版本时使用 Unity 原生平铺属性，材质状态校验继续工作。
+材质面板使用本仓 HoShader LWGUI 1.x fork（最低 1.41.6），支持中英切换、默认关闭的分级折叠和组分复制。通过 Package Manager 的 **Add package from disk** 选择 `LWGUI/package.json`；未安装兼容版本时使用 Unity 原生平铺属性，材质状态校验继续工作。
 
 保留常驻 PBR／法线、独立 AO、三段阴影、逐灯 GGX、可选丝向高光、环境照明、服装辅助、描边、Tension 与必要 Ho 数据通道。公共数学与接收函数位于包内 `ShaderLibrary/`，由仓库同步器维护；各专职 UPM 仍可独立安装。
 

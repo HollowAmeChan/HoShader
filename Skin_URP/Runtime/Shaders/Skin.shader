@@ -107,9 +107,9 @@ Shader "Ho/Skin/URP/Stylized"
 
         [Main(SkinOutline, _, off, on)] _OutlineEnabled("Outline", Float) = 0
         [SubEnum(SkinOutline, Pixels,0,Millimeters,1,Local Millimeters,2)] _OutlineWidthMode("Width Unit", Float) = 0
-        [ShowIf(_OutlineWidthMode, NotEqual, 1)] [OutlineWidth(SkinOutline, _OutlineWidthMode)] _OutlineWidth("Width (px / 0.01 local m)", Range(0, 8)) = 1
-        [ShowIf(_OutlineWidthMode, Equal, 1)] [ScaledRange(SkinOutline, 1000, 0, 10)] _OutlineWidthMeters("Width (m)", Range(0, 0.01)) = 0.001
-        [ScaledRange(SkinOutline, 1000, Neg10, 10)] _OutlineDepthBias("Depth Bias (m)", Range(-0.01, 0.01)) = 0
+        [ShowIf(_OutlineWidthMode, NotEqual, 1)] [OutlineWidth(SkinOutline, _OutlineWidthMode, 1)] _OutlineWidth("Width (px / local mm)", Range(0, 8)) = 1
+        [ShowIf(_OutlineWidthMode, Equal, 1)] [Sub(SkinOutline)] _OutlineWidthMillimeters("Width (mm)", Range(0, 10)) = 1
+        [Sub(SkinOutline)] _OutlineDepthBias("Depth Bias (mm)", Range(-10, 10)) = 0
         [Sub(SkinOutline)] _OutlineColor("Color", Color) = (0.12, 0.12, 0.15, 1)
         [Sub(SkinOutline)] _OutlineColorMap("Color Map (RGB)", 2D) = "white" {}
         [Sub(SkinOutline)] _OutlineBaseColorWeight("Base Color Influence", Range(0, 1)) = 0
@@ -120,7 +120,7 @@ Shader "Ho/Skin/URP/Stylized"
         [SubEnum(SkinOutline, Mesh Normal,0,Vertex R Width,1,Vertex RGBA,2,Ho GeometryData,3)] _OutlineVertexR2Width("Object Outline Correction", Float) = 0
         [SubToggle(SkinOutline, _)] _OutlineDeleteMesh("Clip Zero Width Object Shell", Float) = 0
         [Tex(SkinOutline)] [NoScaleOffset] _OutlineWidthMask("Object Outline Width (R)", 2D) = "white" {}
-        [Sub(SkinOutline)] _OutlineZBias("Object Outline View Bias", Float) = 0
+        [Sub(SkinOutline)] _OutlineZBias("Depth Bias (local mm)", Float) = 0
         [Tex(SkinOutline)] [NoScaleOffset] _OutlineZBiasMask("Object Outline Bias (R)", 2D) = "white" {}
 
         [Main(SkinHointegration, _, off, off)] _GUI_SkinHointegration("Ho Integration", Float) = 0

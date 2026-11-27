@@ -82,12 +82,12 @@ Cloth/Skin 的张力只使用当前已实现的拉伸与压缩分支；0.02/0.2 
 | 家族/模式 | 数值含义 | 生效的空间专用输入 |
 |---|---|---|
 | Cloth/Hair Pixels=0 | 实际缩放渲染像素 | 合并宽度/深度 RG 遮罩、View Depth Bias；像素扩张路径。 |
-| Cloth/Hair Object=1 | `_OutlineWidth` 每单位为 0.01 对象单位；对象缩放仍影响外观 | 对象宽度 R 遮罩、对象视向偏移及 R 遮罩、顶点/GeometryData 修正、近距离补偿、零宽裁剪。 |
+| Cloth/Hair Object=1 | `_OutlineWidth` 实际保存局部毫米；对象缩放仍影响外观 | 对象宽度 R 遮罩、对象视向偏移及 R 遮罩、顶点/GeometryData 修正、近距离补偿、零宽裁剪。 |
 | Stylized Skin Pixels=0 | `_OutlineWidth`，像素 | RG 遮罩、扩张法线来源、深度偏移。 |
-| Stylized Skin Meters=1 | `_OutlineWidthMeters`，视空间米 | RG 遮罩、扩张法线来源、深度偏移。 |
-| Stylized Skin Object=2 | 复用 `_OutlineWidth`，每单位 0.01 对象单位 | 对象模式专用修正、R 遮罩、视向偏移；不使用像素/米模式的 RG 遮罩和 Depth Bias。 |
+| Stylized Skin Millimeters=1 | `_OutlineWidthMillimeters`，世界毫米 | RG 遮罩、扩张法线来源、深度偏移。 |
+| Stylized Skin Object=2 | 复用 `_OutlineWidth`，实际保存局部毫米 | 对象模式专用修正、R 遮罩、视向偏移；不使用像素/毫米模式的 RG 遮罩和 Depth Bias。 |
 | Environment | 像素 | 仅现有宽度遮罩及 Mesh/UV2 法线能力，不补其他家族的对象模式空项。 |
-| Effect URP/BIRP | 世界米；`_OutlineFixedWidth` 按视深作距离补偿 | 宽度遮罩、顶点/GeometryData 修正、米制 View Bias、独立描边渲染状态。距离补偿不等于精确像素宽度。 |
+| Effect URP/BIRP | 世界毫米；`_OutlineFixedWidth` 按视深作距离补偿 | 宽度遮罩、顶点/GeometryData 修正、毫米 View Bias、独立描边渲染状态。距离补偿不等于精确像素宽度。 |
 
 依据：[ClothOutline.hlsl](../../Cloth_URP/Runtime/Shaders/ClothOutline.hlsl)、[HairOutline.hlsl](../../Hair_URP/Runtime/Shaders/HairOutline.hlsl)、[SkinOutline.hlsl](../../Skin_URP/Runtime/Shaders/SkinOutline.hlsl)、[EnvironmentOutline.hlsl](../../Environment_URP/Runtime/Shaders/EnvironmentOutline.hlsl)、[effect_forward.hlsl](../../Effect_URP/Runtime/Shaders/effect_forward.hlsl)。
 
@@ -102,7 +102,7 @@ Cloth/Skin 的张力只使用当前已实现的拉伸与压缩分支；0.02/0.2 
 [ShowIf(_OutlineWidthMode, Less, 0.5)]
 // Skin 对象模式专用属性。
 [ShowIf(_OutlineWidthMode, Greater, 1.5)]
-// Skin 像素/米模式共用属性。
+// Skin 像素/毫米模式共用属性。
 [ShowIf(_OutlineWidthMode, Less, 1.5)]
 ```
 

@@ -119,18 +119,18 @@ ClothOutlineVaryings ClothOutlineVertex(ClothOutlineAttributes input)
     output.outlineWidth = _OutlineWidth * widthWeight;
     if (_OutlineWidthMode > 0.5)
     {
-        // Source values are hundredths of an object unit, never a px conversion.
+        // Object-mode width is stored in local millimetres.
         float2 sourceUV = TRANSFORM_TEX(input.uv, _BaseMap);
         float widthMask = SAMPLE_TEXTURE2D_LOD(_OutlineWidthMask, sampler_OutlineLinearRepeat, sourceUV, 0).r;
         output.outlineWidth *= widthMask;
         float cameraDistance = length(_WorldSpaceCameraPos.xyz - TransformObjectToWorld(positionOS));
-        float widthOS = output.outlineWidth * 0.01 * lerp(1.0, saturate(cameraDistance), _OutlineFixWidth);
+        float widthOS = HoOutlineMillimetersToMeters(output.outlineWidth) * lerp(1.0, saturate(cameraDistance), _OutlineFixWidth);
         positionOS += expansionNormalOS * widthOS;
         float biasMask = SAMPLE_TEXTURE2D_LOD(_OutlineZBiasMask, sampler_OutlineLinearRepeat, sourceUV, 0).r;
         float3 viewOS = unity_OrthoParams.w == 0.0
             ? TransformWorldToObject(_WorldSpaceCameraPos.xyz) - positionOS
             : mul((float3x3)UNITY_MATRIX_I_M, UNITY_MATRIX_V._m20_m21_m22);
-        positionOS -= SafeNormalize(viewOS) * (_OutlineZBias * biasMask);
+        positionOS -= SafeNormalize(viewOS) * (HoOutlineMillimetersToMeters(_OutlineZBias) * biasMask);
     }
     float3 positionVS = TransformWorldToView(TransformObjectToWorld(positionOS));
     float4 positionCS = mul(UNITY_MATRIX_P, float4(positionVS, 1.0));
@@ -169,7 +169,7 @@ ClothOutlineVaryings ClothOutlineVertex(ClothOutlineAttributes input)
     // Bias depth in view units, away from the camera when positive, while
     // keeping the XY projection fixed. Reproject so hardware and Ho read
     // the same displaced eye depth on perspective and orthographic cameras.
-    float depthBias = _OutlineDepthBias * mask.g;
+    float depthBias = HoOutlineMillimetersToMeters(_OutlineDepthBias) * mask.g;
     if (depthBias != 0.0)
     {
         positionVS.z = min(positionVS.z - depthBias, -_ProjectionParams.y);
@@ -205,7 +205,7 @@ half4 ClothOutlineFragment(ClothOutlineVaryings input) : SV_Target
 {
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
     clip(_OutlineEnabled - 0.5h);
-    if (_OutlineDeleteMesh > 0.5) clip(abs(input.outlineWidth) - 1e-6);
+    if (_OutlineDeleteMesh > 0.5) clip(abs(input.outlineWidth) - (_OutlineWidthMode > 0.5 ? 1e-5 : 1e-6));
 
     half4 baseSample = ClothSampleBase(input.uv);
     float coverage = ClothOutlineCoverage(input.uv);
@@ -226,7 +226,7 @@ ClothOutlineGeometryOutput ClothOutlineGeometryBufferFragment(ClothOutlineVaryin
 {
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
     clip(_OutlineEnabled - 0.5h);
-    if (_OutlineDeleteMesh > 0.5) clip(abs(input.outlineWidth) - 1e-6);
+    if (_OutlineDeleteMesh > 0.5) clip(abs(input.outlineWidth) - (_OutlineWidthMode > 0.5 ? 1e-5 : 1e-6));
     if (ClothIsTransparent()) clip(_TransparentHoCoverage - 0.5);
     ClothClipOutlineCoverage(ClothOutlineCoverage(input.uv));
 

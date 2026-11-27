@@ -200,7 +200,7 @@ public static class EffectBIRPValidation
             subject=GameObject.CreatePrimitive(PrimitiveType.Sphere);
             subject.GetComponent<Renderer>().sharedMaterial=mat;
             EffectMaterialUtility.InnerOutline(mat);
-            mat.SetFloat("_OutlineWidth",.035f);
+            mat.SetFloat("_OutlineWidth",35f);
             mat.SetColor("_Color",new Color(.2f,.55f,.7f,1));
             mat.SetColor("_OutlineColor",Color.black);
             mat.SetFloat("_OutlineLighting",0);
@@ -212,7 +212,7 @@ public static class EffectBIRPValidation
             ValidateInteriorStencilMask(mat);
             var outer = new Material(mat);
             EffectMaterialUtility.OuterOutline(outer);
-            outer.SetFloat("_OutlineWidth",.07f);
+            outer.SetFloat("_OutlineWidth",70f);
             var shell=UnityEngine.Object.Instantiate(subject);
             shell.name="Outer shell";
             shell.GetComponent<Renderer>().sharedMaterial=outer;
@@ -503,7 +503,7 @@ public static class EffectBIRPValidation
             EncodeCorrectionFixture(mesh,0);
             CompareOutlineFixture(cube,mesh,material,1,0,true,1,"RGB-only correction ignores zero alpha");
             filter.sharedMesh=mesh;material.SetFloat("_OutlineVertexColorMode",2);
-            material.SetFloat("_OutlineWidth",.08f);material.SetFloat("_OutlineDeleteZero",1);
+            material.SetFloat("_OutlineWidth",80f);material.SetFloat("_OutlineDeleteZero",1);
             Render();
             Require(readback.GetPixels().All(c=>c.r<.1f),"RGBA zero alpha deletes outline vertices");
             mesh.colors=EnumerableColor(mesh.vertexCount,new Color(.5f,.2f,.8f,1));
@@ -549,7 +549,7 @@ public static class EffectBIRPValidation
                 vertices[i]+=inverse.MultiplyVector(direction*(width*widthScale));
             }
             reference.vertices=vertices;reference.RecalculateBounds();filter.sharedMesh=reference;
-            material.SetFloat("_OutlineWidth",0);material.SetFloat("_OutlineDeleteZero",0);
+            material.SetFloat("_OutlineWidth",0f);material.SetFloat("_OutlineDeleteZero",0);
             Render();Color[] expected=readback.GetPixels();int different=0,visible=0;
             for(int i=0;i<actual.Length;i++)
             {
@@ -563,7 +563,7 @@ public static class EffectBIRPValidation
 
     private static void ValidateInteriorStencilMask(Material source)
     {
-        var material=new Material(source);material.SetFloat("_OutlineWidth",.08f);
+        var material=new Material(source);material.SetFloat("_OutlineWidth",80f);
         var old=subject.GetComponent<Renderer>().sharedMaterial;
         subject.GetComponent<Renderer>().sharedMaterial=material;
         var other=GameObject.CreatePrimitive(PrimitiveType.Sphere);

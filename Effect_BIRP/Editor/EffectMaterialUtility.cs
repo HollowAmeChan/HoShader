@@ -131,7 +131,7 @@ namespace HoShader.EffectBIRP.Editor
             m.SetFloat("_SurfaceEnabled", 0);
             m.SetFloat("_CastShadows", 0);
             m.SetFloat("_EnableOutline", 1);
-            m.SetFloat("_OutlineWidth", 0.006f);
+            m.SetFloat("_OutlineWidth", 6.0f);
             m.SetColor("_OutlineColor", Color.white);
             m.SetFloat("_OutlineLighting", 0);
             m.SetFloat("_QueueOffset", 1);

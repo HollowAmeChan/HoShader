@@ -128,8 +128,8 @@ def check_package(root, directory, package_id, baseline):
                 errors.append(f"{directory}: {semantic_id} binds missing property {prop}")
         unit = binding.get("unit")
         declares_width = "width" in binding or str(binding.get("property", "")).endswith("Width")
-        if semantic_id == "outline" and declares_width and unit not in ("screen pixels", "view-space meters", "world meters", "px", "m"):
-            errors.append(f"{directory}: outline width must declare px or meters")
+        if semantic_id == "outline" and declares_width and unit not in ("screen pixels", "view-space meters", "world meters", "px", "m", "mm", "world millimeters", "view-space millimeters", "local millimeters"):
+            errors.append(f"{directory}: outline width must declare px or physical length units")
         if semantic_id == "dielectricF0" and unit != "absolute linear reflectance":
             errors.append(f"{directory}: dielectric F0 must be absolute and linear")
         for label in binding.get("labels", {}).values():

@@ -6,7 +6,7 @@
     "implementation": "upstream-LWGUI-optional",
     "framework": "LWGUI 1.x HoShader fork",
     "optionalPackage": "com.jasonma.lwgui",
-    "testedVersion": "1.41.5",
+    "testedVersion": "1.41.6",
     "layout": "upstream-default",
     "fallback": "native flat properties; material validation remains active",
     "defaultFoldoutState": "closed",
@@ -59,8 +59,9 @@
     },
     "outline": {
       "property": "_OutlineWidth",
-      "unit": "world meters",
-      "map": "_OutlineWidthMask"
+      "unit": "world millimeters",
+      "map": "_OutlineWidthMask",
+      "storageVersion": 2
     }
   },
   "threeBandShadow": {

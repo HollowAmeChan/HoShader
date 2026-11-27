@@ -114,7 +114,7 @@ CBUFFER_START(UnityPerMaterial)
     float _OutlineEnabled;
     float _OutlineWidthMode;
     float _OutlineWidth;
-    float _OutlineWidthMeters;
+    float _OutlineWidthMillimeters;
     float _OutlineDepthBias;
     float _OutlineBaseColorWeight;
     float _OutlineMaskStrength;

@@ -8,7 +8,7 @@ Ho 渲染体系的环境材质包，面向 Unity 6.3 和 URP 17.3.0。
 
 创建材质，选择 `Ho/Environment/URP/Lit`，再选 **不透明**、**裁切**或**透明**。裁切使用主色贴图的 Alpha 乘主色透明度。双面模型可单独启用背面法线翻转。相机使用 MSAA 时可启用 Alpha 转覆盖率。
 
-环境表面和四种天空材质使用本仓 `LWGUI` fork（包 ID 为 `com.jasonma.lwgui`，兼容下限 1.41.5，当前验证版本 1.41.5）；未安装兼容版本时使用 Unity 原生材质字段。需要 UV 平铺与偏移的贴图保留原生纹理框与 ST。脚本赋值后调用常驻 `HoShader.EnvironmentURP.Editor` 程序集中的 `EnvironmentMaterialUtility.SyncMaterial`，使关键字、Pass、混合与队列设置保持一致。参见 [材质契约](Documentation~/MaterialContract.json)。
+环境表面和四种天空材质使用本仓 `LWGUI` fork（包 ID 为 `com.jasonma.lwgui`，兼容下限 1.41.6，当前验证版本 1.41.6）；未安装兼容版本时使用 Unity 原生材质字段。需要 UV 平铺与偏移的贴图保留原生纹理框与 ST。脚本赋值后调用常驻 `HoShader.EnvironmentURP.Editor` 程序集中的 `EnvironmentMaterialUtility.SyncMaterial`，使关键字、Pass、混合与队列设置保持一致。参见 [材质契约](Documentation~/MaterialContract.json)。
 
 PBR 默认使用独立贴图。Packed 图按 Linear 数据导入，R 是金属度权重，G 是线性介电 F0 权重，B 是烘焙 AO，A 是光滑度权重。法线和自发光各有自己的贴图槽。F0 标量默认是 0.04，图通道对该值做乘法。
 

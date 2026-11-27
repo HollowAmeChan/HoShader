@@ -88,7 +88,7 @@ public static class EffectPassRegressionChecks
             F("_MainSaturation",1);F("_MainValue",1);
             F("_RenderMode",0);F("_Opacity",1);F("_SurfaceEnabled",1);F("_Cull",0);F("_OutlineCull",0);F("_ZTest",8);F("_OutlineZTest",8);
             F("_StencilComp",8);F("_OutlineStencilComp",8);F("_StencilPass",0);F("_OutlineStencilPass",0);F("_SrcBlend",1);F("_DstBlend",0);F("_BlendOp",0);
-            F("_OutlineDeleteZero",0);F("_OutlineWidth",0);F("_OutlineZBias",0);F("_OutlineFixedWidth",0);F("_OutlineLighting",0);F("_OutlineShadow",0);
+            F("_OutlineDeleteZero",0);F("_OutlineWidth",0f);F("_OutlineZBias",0f);F("_OutlineFixedWidth",0);F("_OutlineLighting",0);F("_OutlineShadow",0);
             foreach(string keyword in new[]{"_EFFECT_LAYER2","_EFFECT_LAYER3","_EFFECT_LAYER4","_EFFECT_LAYER5","_EFFECT_MATCAP","_EFFECT_RIM"})material.DisableKeyword(keyword);
             material.SetTexture("_MainTex",Texture2D.whiteTexture);material.SetTexture("_MainMask",Texture2D.whiteTexture);material.SetTexture("_OutlineTex",Texture2D.whiteTexture);
             material.SetColor("_Color",Base);material.SetColor("_OutlineColor",Color.red);material.SetVector("_MainUV",new Vector4(1,1,0,0));material.SetVector("_MainScroll",Vector4.zero);
@@ -190,7 +190,7 @@ public static class EffectPassRegressionChecks
         }
         public void OutlineChecks()
         {
-            Reset();F("_RenderMode",1);F("_Cutoff",.5f);F("_EnableOutline",1);F("_OutlineCull",0);F("_OutlineWidth",.05f);F("_OutlineZBias",.07f);F("_MainMapping",7);F("_MainAxis",0);F("_MainDecalFront",1);
+            Reset();F("_RenderMode",1);F("_Cutoff",.5f);F("_EnableOutline",1);F("_OutlineCull",0);F("_OutlineWidth",50f);F("_OutlineZBias",70f);F("_MainMapping",7);F("_MainAxis",0);F("_MainDecalFront",1);
             material.SetVector("_MainScale",new Vector4(4,4,4,0));material.SetColor("_Color",Color.white);
             float? firstFacingNormal=null;
             // Exercise both raster face signs explicitly. An offscreen projection
