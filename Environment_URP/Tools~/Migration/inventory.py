@@ -25,6 +25,7 @@ SKIES = {"GradientSky", "SkySphere", *BUILTIN_SKIES.values()}
 GENERIC = {"Opaque", "Cutout", "Transparent", "Outline", "CutoutOutline", "TransparentOutline"}
 DESTINATIONS = {
     "Ho/Environment/URP/Lit": "EnvironmentSurface",
+    "Hidden/Ho/Environment/URP/Legacy Planar Reflection": "EnvironmentLegacyPlanarSurface",
     "Ho/Environment/URP/Sky/Gradient": "EnvironmentGradientSky",
     "Ho/Environment/URP/Sky/Sphere": "EnvironmentSkySphere",
     "Ho/Environment/URP/Sky/Cubemap": "EnvironmentCubemapSky",

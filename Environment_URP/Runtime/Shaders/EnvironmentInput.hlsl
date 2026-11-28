@@ -30,7 +30,6 @@ CBUFFER_START(UnityPerMaterial)
     half4 _BaseColor;
     half4 _EmissionColor;
     half4 _OutlineColor;
-    half4 _PlanarReflectionTint;
     half4 _BacklightColor;
     half4 _RimColor;
     half4 _RealtimeAOTint;
@@ -58,13 +57,6 @@ CBUFFER_START(UnityPerMaterial)
     half _RealtimeAODiffuse;
     float _RealtimeAOContrast;
     float _RealtimeAOLevel;
-    half _UsePlanarReflection;
-    half _PlanarReflectionStrength;
-    half _PlanarReflectionMinSmoothness;
-    half _PlanarReflectionEdgeFade;
-    float _PlanarReflectionFadeStart;
-    float _PlanarReflectionFadeEnd;
-    half _PlanarReflectionFlipY;
     half _UseBacklight;
     half _BacklightMainStrength;
     half _BacklightNormalStrength;
@@ -102,6 +94,16 @@ CBUFFER_START(UnityPerMaterial)
     half _DstBlendAlpha;
     half _QueueControl;
     half _QueueOffset;
+#if defined(HO_ENVIRONMENT_LEGACY_PLANAR)
+    half4 _PlanarReflectionTint;
+    half _UsePlanarReflection;
+    half _PlanarReflectionStrength;
+    half _PlanarReflectionMinSmoothness;
+    half _PlanarReflectionEdgeFade;
+    float _PlanarReflectionFadeStart;
+    float _PlanarReflectionFadeEnd;
+    half _PlanarReflectionFlipY;
+#endif
 CBUFFER_END
 
 TEXTURE2D(_PBRMap); SAMPLER(sampler_PBRMap);

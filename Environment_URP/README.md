@@ -20,7 +20,9 @@ PBR 默认使用独立贴图。Packed 图按 Linear 数据导入，R 是金属�
 
 阴影响应可启用原 lilToon 的三段颜色、分界、柔化、独立法线影响及逐段接收。默认值与其他专职材质包一致；全局接收及灯光阴影强度先作用一次，再由各段接收权重选色。关闭时保持原生 PBR。公共算法位于 `ShaderLibrary/Shadow/`；逐顶点附加灯只替换漫反射，高光、背光和反射保留原有作用域。
 
-安装并启用 Ho 渲染功能后，材质在绑定有效 Ho GTAO 或平面反射源时读取它们。直接光高光、探针／天空反射和平面反射分别控制。平面反射有独立权重和最低光滑度。**Darken Accumulated Diffuse with Realtime AO** 可用 Ho GTAO 对实时和间接漫反射一起着色，并调整强度、对比度、明暗偏移和色调。
+启用 Ho GTAO 后，**Darken Accumulated Diffuse with Realtime AO** 可以对实时和间接漫反射一起着色，并调整强度、对比度、明暗偏移和色调。直接光高光和探针／天空反射各有开关。探针／天空反射也支持自定义 Cubemap。
+
+新建不透明平面反射时，在 Ho 渲染的平面反射探针组件上显式绑定接收网格与材质槽。仍使用旧平面反射表面的水面和其它迁移存量由专用兼容 Shader 接收，旧表面组件仍可通过 MaterialPropertyBlock 自动启用这些材质槽。参见 [迁移工作流](Documentation~/Migration.md)。
 
 接收阴影的材质可分别设置主光和附加灯的阴影强度。标准 URP 和透明 Environment 使用原生阴影。支持屏幕阴影 ABI 的 HoURP 中，不透明和裁切 Environment 自动接收当前相机的 Ho Shadows 产物。Cast Scope 的 Main 读取主光，Full 也读取匹配的附加灯。缺少对应产物时保留烘焙阴影和中性实时可见度。后向光在 **背光** 分组中设置。
 
@@ -38,4 +40,4 @@ Cubemap Sky、6 Sided Sky 和 Gradient Sky 用于场景天空。Sky Sphere 用�
 
 LWGUI is maintained in this repository: [fork, local installation and release packages](../LWGUI/FORK.md).
 
-环境照明与发光标题提供默认启用的组分开关，关闭不重置参数或新增 keyword。环境开关控制材质的烘焙／APV／SH 漫反射、Probe／Sky 反射、平面反射和阴影环境补偿；F0／金属度保持表面定义，渲染器 RTGI 另行控制。发光开关同时控制 Forward、Meta、Ho Surface Buffer 和 RTGI 次级表面的发光；_EMISSION 仍只由原有颜色策略决定。已有原生 Environment 资产若保留旧 lilToon 的 _UseEmission=0，需一次性设为 1 才能保留添加新开关之前的外观；运行时不会自动覆盖该开关。
+环境照明与发光标题提供默认启用的组分开关，关闭不重置参数或新增 keyword。环境开关控制材质的烘焙／APV／SH 漫反射、Probe／Sky 反射和阴影环境补偿。F0／金属度保持表面定义，渲染器 RTGI 另行控制。发光开关同时控制 Forward、Meta、Ho Surface Buffer 和 RTGI 次级表面的发光；_EMISSION 仍只由原有颜色策略决定。已有原生 Environment 资产若保留旧 lilToon 的 _UseEmission=0，需一次性设为 1 才能保留添加新开关之前的外观；运行时不会自动覆盖该开关。
