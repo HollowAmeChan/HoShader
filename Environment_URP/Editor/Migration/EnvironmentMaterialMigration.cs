@@ -13,7 +13,6 @@ namespace HoShader.EnvironmentURP.Editor
 {
     public static class EnvironmentMaterialMigration
     {
-        internal const string Destination = "Ho/Environment/URP/Lit";
         private const string Menu = "Tools/HoShader/Environment URP/Migration/";
 
         [Serializable]
@@ -152,7 +151,7 @@ namespace HoShader.EnvironmentURP.Editor
                     if (!seen.Add(row.path))
                         throw new InvalidDataException("The inventory lists this material more than once.");
                     Material material = ValidateRow(row);
-                    string shaderName = EnvironmentMaterialMapping.DestinationFor(row.sourceProfile);
+                    string shaderName = EnvironmentMaterialMapping.DestinationFor(row.sourceProfile, material);
                     if (!shaders.TryGetValue(shaderName, out Shader shader))
                     {
                         shader = Shader.Find(shaderName);

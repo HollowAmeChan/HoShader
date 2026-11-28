@@ -51,14 +51,6 @@ Shader "Ho/Environment/URP/Lit"
         [Advanced(Custom Cubemap)] [Tex(EnvironmentEnvironment, _EnvironmentCubeColor)] [NoScaleOffset] _EnvironmentCube ("Cubemap", Cube) = "black" {}
         [Hidden] [HDR] _EnvironmentCubeColor ("Tint", Color) = (1,1,1,1)
         [HideInInspector] _HasEnvironmentCube ("Custom Cubemap Assigned", Float) = 0
-        [Advanced(Planar Reflection)] [SubToggle(EnvironmentEnvironment, _)] _UsePlanarReflection("Use Planar Reflection", Float) = 0
-        [Advanced(Planar Reflection)] [Sub(EnvironmentEnvironment)] _PlanarReflectionStrength("Strength", Range(0, 2)) = 1
-        [Advanced(Planar Reflection)] [Sub(EnvironmentEnvironment)] _PlanarReflectionMinSmoothness("Min Smoothness", Range(0, 1)) = 0
-        [Advanced(Planar Reflection)] [Sub(EnvironmentEnvironment)] [HDR] _PlanarReflectionTint("Tint", Color) = (1, 1, 1, 1)
-        [Advanced(Planar Reflection)] [Sub(EnvironmentEnvironment)] _PlanarReflectionEdgeFade("Edge Fade", Range(0, 32)) = 0
-        [Advanced(Planar Reflection)] [Sub(EnvironmentEnvironment)] _PlanarReflectionFadeStart("Fade Start", Float) = 0
-        [Advanced(Planar Reflection)] [Sub(EnvironmentEnvironment)] _PlanarReflectionFadeEnd("Fade End", Float) = 0
-        [Advanced(Planar Reflection)] [SubToggle(EnvironmentEnvironment, _)] _PlanarReflectionFlipY("Flip Planar Reflection Y", Float) = 0
 
         [Main(EnvironmentShadow, _, off, on)] _UseShadow ("Shadow", Int) = 0
         [Tooltip(Main uses Ho shadows for the main light Full also resolves matched Ho shadows for additional lights native URP shadows remain independent)] [SubEnum(EnvironmentShadow, Main,1,Full,2)] _HoRPShadowMode ("Cast Scope", Float) = 1

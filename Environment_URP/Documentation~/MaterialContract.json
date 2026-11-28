@@ -22,6 +22,168 @@
       "name": "Ho/Environment/URP/Lit"
     },
     {
+      "role": "legacy-planar-reflection",
+      "source": "Runtime/Shaders/EnvironmentLegacyPlanarReflection.shader",
+      "guid": "9dcafc83c6a84ebf83a7ea310f5c96e4",
+      "editor": "Editor/LWGUI/EnvironmentShaderGUI.cs",
+      "surfaceTag": "HoEnvironmentSurface=1",
+      "legacyTag": "HoEnvironmentLegacyPlanarReflection=1",
+      "name": "Hidden/Ho/Environment/URP/Legacy Planar Reflection",
+      "usage": "Compatibility route for renderer slots still using a legacy HoPlanarReflectionSurface. Includes transparent water and existing opaque or cutout receivers pending migration.",
+      "sourceBinding": "Renderer MaterialPropertyBlock publishes _UsePlanarReflection, _LILPBRPlanarReflectionTexture and _LILPBRPlanarReflectionParams. The serialized switch defaults to 0 and can be enabled by the producer.",
+      "forward": "Adds the prior tinted radiance weighted by strength, tint alpha, smoothness and edge/distance fade. Uses the same surface modes and pass set as the main shader.",
+      "properties": [
+        {
+          "property": "_UsePlanarReflection",
+          "group": "environment",
+          "semanticId": "reflection.planarEnabled",
+          "chinese": "启用平面反射",
+          "english": "Use Planar Reflection",
+          "type": "Float",
+          "default": "0",
+          "unit": "boolean",
+          "derived": false,
+          "enabledWhen": "_EnvironmentReflections == 1",
+          "consumers": [
+            "forward"
+          ],
+          "range": [
+            0,
+            1
+          ],
+          "legacyMapping": "_UsePlanarReflection"
+        },
+        {
+          "property": "_PlanarReflectionStrength",
+          "group": "environment",
+          "semanticId": "reflection.planarStrength",
+          "chinese": "强度",
+          "english": "Strength",
+          "type": "Range(0,2)",
+          "default": "1",
+          "range": [
+            0,
+            2
+          ],
+          "unit": "unitless-weight-multiplier",
+          "derived": false,
+          "enabledWhen": "_EnvironmentReflections == 1 && _UsePlanarReflection == 1",
+          "consumers": [
+            "forward"
+          ],
+          "legacyMapping": "_PlanarReflectionStrength"
+        },
+        {
+          "property": "_PlanarReflectionMinSmoothness",
+          "group": "environment",
+          "semanticId": "reflection.planarMinimumSmoothness",
+          "chinese": "最低光滑度",
+          "english": "Min Smoothness",
+          "type": "Range(0,1)",
+          "default": "0",
+          "range": [
+            0,
+            1
+          ],
+          "unit": "perceptual-smoothness",
+          "derived": false,
+          "enabledWhen": "_EnvironmentReflections == 1 && _UsePlanarReflection == 1",
+          "consumers": [
+            "forward"
+          ],
+          "legacyMapping": "_PlanarReflectionMinSmoothness"
+        },
+        {
+          "property": "_PlanarReflectionTint",
+          "group": "environment",
+          "semanticId": "reflection.planarTint",
+          "chinese": "染色",
+          "english": "Tint",
+          "type": "Color",
+          "default": "(1,1,1,1)",
+          "hdr": true,
+          "unit": "linear-rgb-and-weight",
+          "derived": false,
+          "enabledWhen": "_EnvironmentReflections == 1 && _UsePlanarReflection == 1",
+          "consumers": [
+            "forward"
+          ],
+          "legacyMapping": "_PlanarReflectionTint"
+        },
+        {
+          "property": "_PlanarReflectionEdgeFade",
+          "group": "environment",
+          "semanticId": "reflection.planarEdgeFade",
+          "chinese": "边缘淡出",
+          "english": "Edge Fade",
+          "type": "Range(0,32)",
+          "default": "0",
+          "range": [
+            0,
+            32
+          ],
+          "unit": "inverse-normalized-screen-uv",
+          "derived": false,
+          "enabledWhen": "_EnvironmentReflections == 1 && _UsePlanarReflection == 1",
+          "consumers": [
+            "forward"
+          ],
+          "legacyMapping": "_PlanarReflectionEdgeFade",
+          "values": {
+            "0": "off"
+          }
+        },
+        {
+          "property": "_PlanarReflectionFadeStart",
+          "group": "environment",
+          "semanticId": "reflection.planarDistanceFadeStart",
+          "chinese": "淡出起点",
+          "english": "Fade Start",
+          "type": "Float",
+          "default": "0",
+          "unit": "Unity-world-units",
+          "derived": false,
+          "enabledWhen": "_EnvironmentReflections == 1 && _UsePlanarReflection == 1",
+          "consumers": [
+            "forward"
+          ],
+          "legacyMapping": "_PlanarReflectionFadeStart"
+        },
+        {
+          "property": "_PlanarReflectionFadeEnd",
+          "group": "environment",
+          "semanticId": "reflection.planarDistanceFadeEnd",
+          "chinese": "淡出终点",
+          "english": "Fade End",
+          "type": "Float",
+          "default": "0",
+          "unit": "Unity-world-units",
+          "derived": false,
+          "enabledWhen": "_EnvironmentReflections == 1 && _UsePlanarReflection == 1",
+          "consumers": [
+            "forward"
+          ],
+          "legacyMapping": "_PlanarReflectionFadeEnd"
+        },
+        {
+          "property": "_PlanarReflectionFlipY",
+          "group": "environment",
+          "semanticId": "reflection.planarFlipY",
+          "chinese": "翻转平面反射 Y",
+          "english": "Flip Planar Reflection Y",
+          "type": "Float",
+          "default": "0",
+          "unit": "boolean",
+          "derived": false,
+          "enabledWhen": "_EnvironmentReflections == 1 && _UsePlanarReflection == 1",
+          "consumers": [
+            "forward"
+          ],
+          "legacyMapping": "_PlanarReflectionFlipY"
+        }
+      ]
+    },
+    {
       "role": "sky",
       "profile": "gradient",
       "source": "Runtime/Sky/EnvironmentGradientSky.shader",
@@ -706,7 +868,7 @@
       "default": 1,
       "keywords": "none; runtime uniforms",
       "preserveAuthoredValues": true,
-      "scope": "environment includes baked/APV/SH diffuse, probe/sky and planar reflection; renderer RTGI composite remains independent"
+      "scope": "environment includes baked/APV/SH diffuse and probe/sky reflection; renderer RTGI composite remains independent"
     }
   },
   "properties": [
@@ -1387,138 +1549,6 @@
       "legacyMapping": "_ApplyReflection"
     },
     {
-      "property": "_UsePlanarReflection",
-      "group": "environment",
-      "semanticId": "reflection.planarEnabled",
-      "chinese": "启用平面反射",
-      "english": "Use Planar Reflection",
-      "type": "Float",
-      "default": "0",
-      "unit": "boolean",
-      "derived": false,
-      "enabledWhen": "_EnvironmentReflections == 1",
-      "consumers": [
-        "forward"
-      ],
-      "range": [
-        0,
-        1
-      ],
-      "legacyMapping": "_UsePlanarReflection"
-    },
-    {
-      "property": "_PlanarReflectionStrength",
-      "group": "environment",
-      "semanticId": "reflection.planarStrength",
-      "chinese": "强度",
-      "english": "Strength",
-      "type": "Range(0,2)",
-      "default": "1",
-      "range": [
-        0,
-        2
-      ],
-      "unit": "unitless-weight-multiplier",
-      "derived": false,
-      "enabledWhen": "_EnvironmentReflections == 1 && _UsePlanarReflection == 1",
-      "consumers": [
-        "forward"
-      ],
-      "legacyMapping": "_PlanarReflectionStrength"
-    },
-    {
-      "property": "_PlanarReflectionMinSmoothness",
-      "group": "environment",
-      "semanticId": "reflection.planarMinimumSmoothness",
-      "chinese": "最低光滑度",
-      "english": "Min Smoothness",
-      "type": "Range(0,1)",
-      "default": "0",
-      "range": [
-        0,
-        1
-      ],
-      "unit": "perceptual-smoothness",
-      "derived": false,
-      "enabledWhen": "_EnvironmentReflections == 1 && _UsePlanarReflection == 1",
-      "consumers": [
-        "forward"
-      ],
-      "legacyMapping": "_PlanarReflectionMinSmoothness"
-    },
-    {
-      "property": "_PlanarReflectionTint",
-      "group": "environment",
-      "semanticId": "reflection.planarTint",
-      "chinese": "染色",
-      "english": "Tint",
-      "type": "Color",
-      "default": "(1,1,1,1)",
-      "hdr": true,
-      "unit": "linear-rgb-and-weight",
-      "derived": false,
-      "enabledWhen": "_EnvironmentReflections == 1 && _UsePlanarReflection == 1",
-      "consumers": [
-        "forward"
-      ],
-      "legacyMapping": "_PlanarReflectionTint"
-    },
-    {
-      "property": "_PlanarReflectionEdgeFade",
-      "group": "environment",
-      "semanticId": "reflection.planarEdgeFade",
-      "chinese": "边缘淡出",
-      "english": "Edge Fade",
-      "type": "Range(0,32)",
-      "default": "0",
-      "range": [
-        0,
-        32
-      ],
-      "unit": "inverse-normalized-screen-uv",
-      "derived": false,
-      "enabledWhen": "_EnvironmentReflections == 1 && _UsePlanarReflection == 1",
-      "consumers": [
-        "forward"
-      ],
-      "legacyMapping": "_PlanarReflectionEdgeFade",
-      "values": {
-        "0": "off"
-      }
-    },
-    {
-      "property": "_PlanarReflectionFadeStart",
-      "group": "environment",
-      "semanticId": "reflection.planarDistanceFadeStart",
-      "chinese": "淡出起点",
-      "english": "Fade Start",
-      "type": "Float",
-      "default": "0",
-      "unit": "Unity-world-units",
-      "derived": false,
-      "enabledWhen": "_EnvironmentReflections == 1 && _UsePlanarReflection == 1",
-      "consumers": [
-        "forward"
-      ],
-      "legacyMapping": "_PlanarReflectionFadeStart"
-    },
-    {
-      "property": "_PlanarReflectionFadeEnd",
-      "group": "environment",
-      "semanticId": "reflection.planarDistanceFadeEnd",
-      "chinese": "淡出终点",
-      "english": "Fade End",
-      "type": "Float",
-      "default": "0",
-      "unit": "Unity-world-units",
-      "derived": false,
-      "enabledWhen": "_EnvironmentReflections == 1 && _UsePlanarReflection == 1",
-      "consumers": [
-        "forward"
-      ],
-      "legacyMapping": "_PlanarReflectionFadeEnd"
-    },
-    {
       "property": "_ReceiveShadows",
       "group": "shadow",
       "semanticId": "shadow.receive",
@@ -2145,13 +2175,7 @@
     "directSpecularControlsEnvironment": false,
     "indirect": {
       "diffuse": "_EnvironmentDiffuseStrength independently scales diffuse irradiance from baked GI.",
-      "specular": "_EnvironmentReflections and _EnvironmentReflectionStrength control combined Forward probe/sky and planar radiance. _ProbeReflections gates probe/sky only.",
-      "planar": "The Forward pass adds provider radiance tinted by RGB and weighted by strength, tint alpha, smoothness, edge and distance fade. Distance fade enables when End > Start.",
-      "planarProviderInput": [
-        "_LILPBRPlanarReflectionTexture",
-        "_LILPBRPlanarReflectionParams"
-      ],
-      "planarSurfaceBufferCompositeWeight": 0
+      "specular": "_EnvironmentReflections and _EnvironmentReflectionStrength control Forward probe/sky and custom cubemap radiance. _ProbeReflections gates these lighting inputs."
     },
     "outline": {
       "widthUnit": "render-target-pixels",
@@ -2170,7 +2194,6 @@
       "affects": [
         "baked/APV/SH diffuse",
         "probe/sky reflection",
-        "material planar reflection",
         "environment influence supplied to ThreeBand shadow"
       ],
       "preserves": "surface dielectric F0 and metallic definitions"
@@ -2368,7 +2391,7 @@
     },
     {
       "id": "direct-specular-toggle",
-      "detail": "The direct GGX control is a binary switch. Probe/sky, planar reflection and BRDF inputs have independent controls."
+      "detail": "The direct GGX control is a binary switch. Probe/sky and BRDF inputs have independent controls."
     },
     {
       "id": "screen-space-outline",
@@ -2383,8 +2406,8 @@
       "detail": "Transparent materials use ForwardLit blending. HoOIT and LILTOON_OIT are absent. Static subpass clipping approximates old transparent dither."
     },
     {
-      "id": "forward-owned-planar-reflections",
-      "detail": "SurfaceBuffer publishes linear dielectric F0 and zero fullscreen planar composite weight. Forward applies planar reflection."
+      "id": "surface-buffer-reflection",
+      "detail": "Both surface shaders publish linear dielectric F0 in reflection R and zero in reflection G."
     },
     {
       "id": "built-in-procedural-sky-sentinel",

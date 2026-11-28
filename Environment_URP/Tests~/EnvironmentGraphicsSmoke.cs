@@ -2,8 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using HoShader.EnvironmentURP.Editor;
 using UnityEditor;
+using UnityEditor.Rendering;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -19,7 +21,11 @@ public static class EnvironmentGraphicsSmoke
     static readonly Color Blue = new(0, 0, 1, 1);
     static readonly Color Green = new(0, 1, 0, 1);
 
-    public static void Run()
+    public static void Run() => Run(false);
+
+    public static void RunPlanarCompatibility() => Run(true);
+
+    static void Run(bool planarOnly)
     {
         Require(SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null, "A graphics device is required.");
         var options = System.Environment.GetCommandLineArgs();
@@ -34,6 +40,8 @@ public static class EnvironmentGraphicsSmoke
         bool oldAsyncCompilation = ShaderUtil.allowAsyncCompilation;
         var shader = Shader.Find(ShaderName);
         Require(shader != null && shader.isSupported, ShaderName + " installed and supported.");
+        bool checkPlanar = planarOnly || Array.IndexOf(options, "-environmentCheckPlanar") >= 0;
+        var legacyPlanar = checkPlanar ? Shader.Find(EnvironmentMaterialUtility.LegacyPlanarReflectionShaderName) : null;
 
         try
         {
@@ -42,10 +50,19 @@ public static class EnvironmentGraphicsSmoke
             RenderSettings.ambientLight = Color.black;
             RenderSettings.ambientIntensity = 0;
             RenderSettings.reflectionIntensity = 0;
+            if (checkPlanar)
+                CheckLegacyPlanarInterface(shader, legacyPlanar);
             foreach (var mode in new[] { RenderingMode.Forward, RenderingMode.ForwardPlus })
             {
                 using var fixture = new Fixture(shader, mode, evidence);
                 CheckPasses(fixture.Material);
+                if (planarOnly)
+                {
+                    CheckMaterialBuffers(fixture);
+                    CheckRealtimeDiffuseAO(fixture);
+                    CheckPlanarReception(fixture, legacyPlanar);
+                    continue;
+                }
                 if (Array.IndexOf(options, "-environmentSkipOutline") < 0)
                     CheckOutline(fixture);
                 CheckGeometry(fixture);
@@ -56,8 +73,8 @@ public static class EnvironmentGraphicsSmoke
                 CheckLightIsolation(fixture);
                 CheckDiffuseLightLimit(fixture);
                 CheckRealtimeDiffuseAO(fixture);
-                if (Array.IndexOf(options, "-environmentCheckPlanar") >= 0)
-                    CheckPlanarReception(fixture);
+                if (checkPlanar)
+                    CheckPlanarReception(fixture, legacyPlanar);
             }
             Require(!ShaderUtil.ShaderHasError(shader), "Environment shader compiler reports errors.");
             Debug.Log($"ENVIRONMENT_GRAPHICS_OK {Application.unityVersion} {SystemInfo.graphicsDeviceType}");
@@ -493,24 +510,143 @@ public static class EnvironmentGraphicsSmoke
         }
     }
 
-    static void CheckPlanarReception(Fixture fixture)
+    static readonly string[] LegacyPlanarProperties =
+    {
+        "_UsePlanarReflection", "_PlanarReflectionStrength", "_PlanarReflectionMinSmoothness", "_PlanarReflectionTint",
+        "_PlanarReflectionEdgeFade", "_PlanarReflectionFadeStart", "_PlanarReflectionFadeEnd", "_PlanarReflectionFlipY"
+    };
+
+    static void CheckLegacyPlanarInterface(Shader ordinary, Shader legacy)
+    {
+        Require(legacy != null && legacy.isSupported, "Legacy planar compatibility shader is installed.");
+        using var regularScope = new ScopedMaterial(ordinary, out Material regularMaterial);
+        using var legacyScope = new ScopedMaterial(legacy, out Material legacyMaterial);
+        Require(!EnvironmentMaterialUtility.IsLegacyPlanarReflectionMaterial(regularMaterial) &&
+            EnvironmentMaterialUtility.IsLegacyPlanarReflectionMaterial(legacyMaterial) &&
+            legacyMaterial.GetTag("HoEnvironmentSurface", false) == "1", "Legacy and family tags identify only the intended shaders.");
+
+        var expectedProperties = Enumerable.Range(0, ordinary.GetPropertyCount()).Select(ordinary.GetPropertyName)
+            .Concat(LegacyPlanarProperties).ToHashSet();
+        var actualProperties = Enumerable.Range(0, legacy.GetPropertyCount()).Select(legacy.GetPropertyName);
+        Require(expectedProperties.SetEquals(actualProperties) && LegacyPlanarProperties.All(name => ordinary.FindPropertyIndex(name) < 0),
+            "Only the compatibility shader exposes the legacy planar properties.");
+        Require(regularMaterial.passCount == legacyMaterial.passCount, "Shader pass counts match.");
+        var lightMode = new ShaderTagId("LightMode");
+        for (int pass = 0; pass < regularMaterial.passCount; pass++)
+        {
+            Require(regularMaterial.GetPassName(pass) == legacyMaterial.GetPassName(pass) &&
+                ordinary.FindPassTagValue(0, pass, lightMode) == legacy.FindPassTagValue(0, pass, lightMode),
+                "Pass and LightMode match at index " + pass + ".");
+        }
+        var regularKeywords = ordinary.keywordSpace.keywords.Select(keyword => (keyword.name, keyword.isOverridable)).ToHashSet();
+        var legacyKeywords = legacy.keywordSpace.keywords.Select(keyword => (keyword.name, keyword.isOverridable));
+        Require(regularKeywords.SetEquals(legacyKeywords), "Both shaders declare the same keyword names and local/global scope.");
+
+        var batcherCode = typeof(ShaderUtil).GetMethod("GetSRPBatcherCompatibilityCode",
+            BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static, null, new[] { typeof(Shader), typeof(int) }, null);
+        if (batcherCode != null)
+        {
+            object ordinaryCode = batcherCode.Invoke(null, new object[] { ordinary, 0 });
+            object legacyCode = batcherCode.Invoke(null, new object[] { legacy, 0 });
+            Require(Equals(ordinaryCode, legacyCode), $"SRP Batcher compatibility changed {ordinaryCode}/{legacyCode}.");
+            Debug.Log($"ENVIRONMENT_PLANAR_SRP_BATCHER ordinary={ordinaryCode} legacy={legacyCode}");
+        }
+
+        int forward = ordinary.FindPassTagValue(0, 0, lightMode).name == "UniversalForwardOnly" ? 0 : -1;
+        Require(forward == 0 && regularMaterial.GetPassName(forward) == "ForwardLit", "Forward bindings probe targets ForwardLit.");
+        var ordinaryPass = ShaderUtil.GetShaderData(ordinary).GetSubshader(0).GetPass(forward);
+        var legacyPass = ShaderUtil.GetShaderData(legacy).GetSubshader(0).GetPass(forward);
+        foreach (var keywords in new[]
+        {
+            Array.Empty<string>(),
+            new[] { "_CLUSTER_LIGHT_LOOP", "_REFLECTION_PROBE_ATLAS", "_SCREEN_SPACE_OCCLUSION" },
+            new[] { "_SURFACE_TYPE_TRANSPARENT", "_ALPHATEST_ON", "_ALPHAPREMULTIPLY_ON" }
+        })
+        {
+            var ordinaryVariant = ordinaryPass.CompileVariant(ShaderType.Fragment, keywords, ShaderCompilerPlatform.D3D, BuildTarget.StandaloneWindows64, true);
+            var legacyVariant = legacyPass.CompileVariant(ShaderType.Fragment, keywords, ShaderCompilerPlatform.D3D, BuildTarget.StandaloneWindows64, true);
+            Require(ordinaryVariant.Success && legacyVariant.Success, "Both Forward variants compile for " + string.Join(",", keywords));
+            var regularTextures = ordinaryVariant.ResourceBindings.Where(binding => binding.Kind.ToString() == "Texture")
+                .Select(binding => binding.Name).ToHashSet();
+            var legacyTextures = legacyVariant.ResourceBindings.Where(binding => binding.Kind.ToString() == "Texture")
+                .Select(binding => binding.Name).ToHashSet();
+            const string planarTexture = "_LILPBRPlanarReflectionTexture";
+            Require(!regularTextures.Contains(planarTexture) && legacyTextures.Remove(planarTexture) && regularTextures.SetEquals(legacyTextures),
+                "Only the legacy Forward binds the planar texture, with the common texture bindings unchanged.");
+            var regularSamplers = ordinaryVariant.ResourceBindings.Where(binding => binding.Kind.ToString() == "Sampler").Select(binding => binding.Name).ToHashSet();
+            var legacySamplers = legacyVariant.ResourceBindings.Where(binding => binding.Kind.ToString() == "Sampler").Select(binding => binding.Name);
+            Require(regularSamplers.SetEquals(legacySamplers), "Shared samplers remain identical.");
+            Debug.Log($"ENVIRONMENT_PLANAR_FORWARD_BINDINGS variant={string.Join("+", keywords)} textures={regularTextures.Count}/{legacyTextures.Count + 1} samplers={regularSamplers.Count} fragmentBytes={ordinaryVariant.ShaderData.Length}/{legacyVariant.ShaderData.Length}");
+        }
+        CheckLegacyMaterialRoundTrip(ordinary, legacy);
+    }
+
+    static void CheckLegacyMaterialRoundTrip(Shader ordinary, Shader legacy)
+    {
+        string path = AssetDatabase.GenerateUniqueAssetPath("Assets/EnvironmentLegacyPlanarRoundTrip.mat");
+        var material = new Material(legacy);
+        Color tint = new(0.25f, 2.125f, 0.5f, 0.75f);
+        material.SetColor("_PlanarReflectionTint", tint);
+        material.SetFloat("_Surface", 1);
+        material.SetFloat("_Blend", 1);
+        material.SetFloat("_AlphaClip", 1);
+        material.SetFloat("_ZWrite", 0);
+        EnvironmentMaterialUtility.SyncMaterial(material);
+        foreach (string property in LegacyPlanarProperties.Where(name => name != "_PlanarReflectionTint"))
+            material.SetFloat(property, System.Array.IndexOf(LegacyPlanarProperties, property) + 0.25f);
+        var values = LegacyPlanarProperties.Where(name => name != "_PlanarReflectionTint")
+            .ToDictionary(name => name, material.GetFloat);
+        AssetDatabase.CreateAsset(material, path);
+        try
+        {
+            string guid = AssetDatabase.AssetPathToGUID(path);
+            material.shader = ordinary;
+            EditorUtility.SetDirty(material);
+            AssetDatabase.SaveAssetIfDirty(material);
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport | ImportAssetOptions.ForceUpdate);
+            material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            material.shader = legacy;
+            EnvironmentMaterialUtility.SyncMaterial(material);
+            EditorUtility.SetDirty(material);
+            AssetDatabase.SaveAssetIfDirty(material);
+            Require(guid == AssetDatabase.AssetPathToGUID(path) &&
+                values.All(entry => material.GetFloat(entry.Key) == entry.Value) &&
+                material.GetColor("_PlanarReflectionTint") == tint,
+                "A saved material and its legacy properties survive a shader asset switch and reimport.");
+            Require(material.GetTag("RenderType", false) == "Transparent" && material.renderQueue == 3000 &&
+                material.IsKeywordEnabled("_SURFACE_TYPE_TRANSPARENT") && material.IsKeywordEnabled("_ALPHAPREMULTIPLY_ON") &&
+                material.IsKeywordEnabled("_ALPHATEST_ON") && !material.GetShaderPassEnabled("MotionVectors"),
+                "Compatibility GUI synchronizes transparent material state.");
+        }
+        finally
+        {
+            AssetDatabase.DeleteAsset(path);
+        }
+    }
+
+    static void CheckPlanarReception(Fixture fixture, Shader legacy)
     {
         using var scope = new SceneObjects();
-        Material material = fixture.Material;
-        material.SetFloat("_Metallic", 1);
-        material.SetFloat("_Smoothness", 1);
-        material.SetFloat("_EnvironmentReflections", 1);
-        material.SetFloat("_EnvironmentReflectionStrength", 1);
-        material.SetFloat("_ProbeReflections", 0);
-        material.SetFloat("_UsePlanarReflection", 1);
+        using var legacyScope = new ScopedMaterial(legacy, out Material material);
+        using var regularScope = new ScopedMaterial(fixture.Material.shader, out Material ordinary);
+        foreach (var receiverMaterial in new[] { material, ordinary })
+        {
+            receiverMaterial.SetFloat("_Metallic", 1);
+            receiverMaterial.SetFloat("_Smoothness", 1);
+            receiverMaterial.SetFloat("_EnvironmentReflections", 1);
+            receiverMaterial.SetFloat("_EnvironmentReflectionStrength", 1);
+            receiverMaterial.SetFloat("_ProbeReflections", 0);
+        }
+        Require(material.GetFloat("_UsePlanarReflection") == 0, "Compatibility material defaults to MPB-receive off.");
         material.SetFloat("_PlanarReflectionStrength", 1);
         material.SetFloat("_PlanarReflectionMinSmoothness", 1);
         var mirror = scope.Primitive("minimum smoothness planar mirror", PrimitiveType.Quad, material);
         mirror.reflectionProbeUsage = ReflectionProbeUsage.Simple;
         var block = new MaterialPropertyBlock();
         block.SetTexture("_LILPBRPlanarReflectionTexture", Texture2D.whiteTexture);
-        void SetPlanarSource(bool valid)
+        void SetPlanarSource(bool valid, bool autoEnable = true)
         {
+            block.SetFloat("_UsePlanarReflection", autoEnable ? 1 : 0);
             block.SetVector("_LILPBRPlanarReflectionParams", new Vector4(valid ? 1 : 0, 1, 1, 0));
             mirror.SetPropertyBlock(block);
         }
@@ -525,13 +661,27 @@ public static class EnvironmentGraphicsSmoke
         Texture oldCube = RenderSettings.customReflectionTexture;
         float oldIntensity = RenderSettings.reflectionIntensity;
         DefaultReflectionMode oldReflectionMode = RenderSettings.defaultReflectionMode;
+        Vector4 oldPlanarParams = Shader.GetGlobalVector("_LILPBRPlanarReflectionParams");
+        Texture oldPlanarTexture = Shader.GetGlobalTexture("_LILPBRPlanarReflectionTexture");
         try
         {
             RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
             RenderSettings.customReflectionTexture = cube;
             RenderSettings.reflectionIntensity = 1;
 
-            _ = fixture.Render(material, null);
+            mirror.sharedMaterial = ordinary;
+            SetPlanarSource(false, false);
+            Color ordinaryOff = fixture.Render(ordinary, "reflection-ordinary-off")[Center];
+            Shader.SetGlobalTexture("_LILPBRPlanarReflectionTexture", Texture2D.whiteTexture);
+            Shader.SetGlobalVector("_LILPBRPlanarReflectionParams", Vector4.one);
+            SetPlanarSource(true);
+            Color ordinaryBound = fixture.Render(ordinary, "reflection-ordinary-bound")[Center];
+            ordinary.SetFloat("_ProbeReflections", 1);
+            Color ordinaryProbe = fixture.Render(ordinary, "reflection-ordinary-probe")[Center];
+            Require(Difference(ordinaryBound, ordinaryOff) < 0.005f, "Legacy MPB and globals have no effect on ordinary Environment.");
+            Require(ordinaryProbe.g - ordinaryBound.g > 0.1f, "Ordinary Environment retains real custom cubemap reflection.");
+
+            mirror.sharedMaterial = material;
             SetPlanarSource(false);
             Color absent = fixture.Render(material, "reflection-both-disabled")[Center];
             material.SetFloat("_ProbeReflections", 1);
@@ -547,9 +697,9 @@ public static class EnvironmentGraphicsSmoke
             Color planarOnly = fixture.Render(material, "reflection-planar-only")[Center];
             material.SetFloat("_SpecularHighlights", 0);
             Color noDirectSpecular = fixture.Render(material, "reflection-direct-specular-off")[Center];
-            material.SetFloat("_UsePlanarReflection", 0);
+            SetPlanarSource(true, false);
             Color disabled = fixture.Render(material, "reflection-planar-disabled")[Center];
-            material.SetFloat("_UsePlanarReflection", 1);
+            SetPlanarSource(true);
             material.SetFloat("_Smoothness", 0.97f);
             Color rejected = fixture.Render(material, "reflection-planar-below-minimum")[Center];
             material.SetFloat("_Smoothness", 1);
@@ -567,6 +717,19 @@ public static class EnvironmentGraphicsSmoke
             Require(Mathf.Abs(disabled.b - absent.b) < 0.005f && Mathf.Abs(rejected.b - absent.b) < 0.005f,
                 $"Planar toggle and roughness gate remove the contribution {absent}/{disabled}/{rejected}.");
             Require(masterOff.g < 0.005f && masterOff.b < 0.005f, $"Master environment switch gates both reflection sources {masterOff}.");
+            material.SetFloat("_Surface", 1);
+            material.SetFloat("_Blend", 1);
+            material.SetFloat("_AlphaClip", 1);
+            material.SetFloat("_Cutoff", 0.001f);
+            material.SetFloat("_ZWrite", 0);
+            material.SetColor("_BaseColor", new Color(1, 1, 1, 0.5f));
+            material.SetFloat("_EnvironmentReflections", 1);
+            material.SetFloat("_ProbeReflections", 0);
+            SetPlanarSource(true, false);
+            Color transparentOff = fixture.Render(material, "reflection-planar-transparent-off")[Center];
+            SetPlanarSource(true);
+            Color transparentOn = fixture.Render(material, "reflection-planar-transparent-on")[Center];
+            Require(transparentOn.b - transparentOff.b > 0.1f, $"Premultiplied transparent material receives legacy MPB reflection {transparentOff}/{transparentOn}.");
             Debug.Log($"ENVIRONMENT_REFLECTION_RECEIVERS_OK {fixture.Mode} absent={absent} probe={probeOnly} planar={planarOnly} combined={combined} diffuseCapped={capped} directOff={noDirectSpecular} rejected={rejected} masterOff={masterOff}");
         }
         finally
@@ -574,6 +737,8 @@ public static class EnvironmentGraphicsSmoke
             RenderSettings.customReflectionTexture = oldCube;
             RenderSettings.defaultReflectionMode = oldReflectionMode;
             RenderSettings.reflectionIntensity = oldIntensity;
+            Shader.SetGlobalTexture("_LILPBRPlanarReflectionTexture", oldPlanarTexture);
+            Shader.SetGlobalVector("_LILPBRPlanarReflectionParams", oldPlanarParams);
             Object.DestroyImmediate(cube);
         }
     }

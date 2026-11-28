@@ -109,9 +109,15 @@ namespace HoShader.EnvironmentURP.Editor
             return profile != null && Profiles.ContainsKey(profile);
         }
 
-        internal static string DestinationFor(string profile)
+        internal static string DestinationFor(string profile, Material source)
         {
-            return Profiles[profile].SkyDestination ?? EnvironmentMaterialMigration.Destination;
+            string sky = Profiles[profile].SkyDestination;
+            if (sky != null)
+                return sky;
+
+            return new LegacyValues(source).Enabled("_UsePlanarReflection")
+                ? EnvironmentMaterialUtility.LegacyPlanarReflectionShaderName
+                : EnvironmentMaterialUtility.ShaderName;
         }
 
         internal static bool IsSky(string profile)
@@ -158,7 +164,11 @@ namespace HoShader.EnvironmentURP.Editor
                     yield return "Compare diffuse AO tint and legacy toon AO ramp response in the active renderer.";
             }
             if (values.Enabled("_UsePlanarReflection"))
+            {
+                if (destination.FindPropertyIndex("_UsePlanarReflection") < 0)
+                    throw new InvalidOperationException("The planar reflection receiver requires the Environment compatibility shader.");
                 yield return "Verify planar reflection texture, surface binding and edge fade in the active renderer.";
+            }
             if (values.Enabled("_UseBacklight"))
             {
                 if (destination.FindPropertyIndex("_UseBacklight") < 0)
