@@ -94,16 +94,6 @@ CBUFFER_START(UnityPerMaterial)
     half _DstBlendAlpha;
     half _QueueControl;
     half _QueueOffset;
-#if defined(HO_ENVIRONMENT_LEGACY_PLANAR)
-    half4 _PlanarReflectionTint;
-    half _UsePlanarReflection;
-    half _PlanarReflectionStrength;
-    half _PlanarReflectionMinSmoothness;
-    half _PlanarReflectionEdgeFade;
-    float _PlanarReflectionFadeStart;
-    float _PlanarReflectionFadeEnd;
-    half _PlanarReflectionFlipY;
-#endif
 CBUFFER_END
 
 TEXTURE2D(_PBRMap); SAMPLER(sampler_PBRMap);

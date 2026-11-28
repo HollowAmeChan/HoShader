@@ -252,7 +252,7 @@ half3 EvaluateEnvironmentIndirect(BRDFData brdf, EnvironmentSurface surface, Inp
     }
 
     half3 occlusion = min(surface.occlusion, ao.indirectAmbientOcclusion);
-    EnvironmentAdjustIndirect(inputData, surface, brdf, diffuseIrradiance, specularRadiance, occlusion);
+    EnvironmentAdjustHoIndirect(inputData, occlusion);
 #if defined(HO_ENVIRONMENT_PLANAR_PROBE_TRANSPARENT) && defined(_SURFACE_TYPE_TRANSPARENT)
     if (reflectionsEnabled)
         specularRadiance += EnvironmentSamplePlanarProbe(inputData, meshNormalWS, surface.material.smoothness, brdf.perceptualRoughness);

@@ -11,9 +11,9 @@ Each invocation renders the same fixtures through Forward and Forward+. Expect `
 
 The diffuse limit fixture checks a directional light and two bright point lights. It verifies the albedo-scaled ceiling, parity with native lighting when the ceiling is high, independent direct specular and HDR emission, and single alpha multiplication in premultiplied transparency.
 
-Add `-environmentCheckPlanar` to the graphics smoke or run `EnvironmentGraphicsSmoke.RunPlanarCompatibility` for the focused probe. Pass `-environmentEvidence` followed by an output directory. The focused probe compares Forward and Forward+, checks that only the compatibility shader binds the old capture texture, and verifies the renderer property-block switch on an opaque and a premultiplied transparent mesh. It also checks ordinary custom cubemap reflection, realtime AO, and Ho SurfaceBuffer outputs. The Ho capture camera, reflection producer, and scene rebakes need separate integration checks.
+Add `-environmentCheckPlanar` to the graphics smoke or run `EnvironmentGraphicsSmoke.RunPlanarProbe` for the focused probe. Pass `-environmentEvidence` followed by an output directory. This compares Forward and Forward+, verifies the dedicated transparent Shader's texture and sampler bindings, and exercises renderer-slot MPB reception, premultiplied alpha, cutout, ordinary cubemap reflection, realtime AO and Ho SurfaceBuffer outputs. Scene capture and camera-scoped application are integration tests of the probe provider.
 
-Run `python Environment_URP/Tests~/test_legacy_planar_scope.py` from the repository root to check ShaderLab pass parity, shader GUIDs, and the scope of the compatibility properties.
+Run `python Environment_URP/Tests~/test_transparent_planar_probe.py` from the repository root to check the ShaderLab pass structure and binding scope.
 
 Add `-environmentCheckOutlineAov` to read both outline attachments and compare outside coverage to the physical geometry buffer. Add `-environmentCheckMaterialBuffers` to exercise ObjectBuffer owner and keyword layouts and SurfaceBuffer roughness, metallic, F0, HDR emission, owner, and Cutout validity.
 ## Meta, Lightmap and Windows Player

@@ -111,12 +111,11 @@ namespace HoShader.EnvironmentURP.Editor
 
         internal static string DestinationFor(string profile, Material source)
         {
-            string sky = Profiles[profile].SkyDestination;
-            if (sky != null)
-                return sky;
-
-            return new LegacyValues(source).Enabled("_UsePlanarReflection")
-                ? EnvironmentMaterialUtility.LegacyPlanarReflectionShaderName
+            SourceProfile configuration = Profiles[profile];
+            if (configuration.SkyDestination != null)
+                return configuration.SkyDestination;
+            return configuration.Transparent && new LegacyValues(source).Enabled("_UsePlanarReflection")
+                ? EnvironmentMaterialUtility.TransparentPlanarProbeShaderName
                 : EnvironmentMaterialUtility.ShaderName;
         }
 
@@ -164,11 +163,7 @@ namespace HoShader.EnvironmentURP.Editor
                     yield return "Compare diffuse AO tint and legacy toon AO ramp response in the active renderer.";
             }
             if (values.Enabled("_UsePlanarReflection"))
-            {
-                if (destination.FindPropertyIndex("_UsePlanarReflection") < 0)
-                    throw new InvalidOperationException("The planar reflection receiver requires the Environment compatibility shader.");
-                yield return "Verify planar reflection texture, surface binding and edge fade in the active renderer.";
-            }
+                yield return "Transfer the planar reflection response to the scene's planar probe receiver and bind the renderer material slot. This material migration does not create a scene binding.";
             if (values.Enabled("_UseBacklight"))
             {
                 if (destination.FindPropertyIndex("_UseBacklight") < 0)
@@ -363,15 +358,6 @@ namespace HoShader.EnvironmentURP.Editor
                 Color emission = emit && source.HasProperty("_EmissionColor") ? source.GetColor("_EmissionColor") : Color.black;
                 emission *= emission.a * values.Number("_EmissionBlend", 1);
                 target.SetColor("_EmissionColor", emission);
-
-                CopyNumber(values, target, "_UsePlanarReflection", "_UsePlanarReflection", 0);
-                CopyNumber(values, target, "_PlanarReflectionStrength", "_PlanarReflectionStrength", 1);
-                CopyNumber(values, target, "_PlanarReflectionMinSmoothness", "_PlanarReflectionMinSmoothness", 0);
-                CopyNumber(values, target, "_PlanarReflectionEdgeFade", "_PlanarReflectionEdgeFade", 0);
-                CopyNumber(values, target, "_PlanarReflectionFadeStart", "_PlanarReflectionFadeStart", 0);
-                CopyNumber(values, target, "_PlanarReflectionFadeEnd", "_PlanarReflectionFadeEnd", 0);
-                CopyNumber(values, target, "_PlanarReflectionFlipY", "_PlanarReflectionFlipY", 0);
-                CopyColor(source, target, "_PlanarReflectionTint", "_PlanarReflectionTint");
 
                 target.SetFloat("_OutlineEnabled", configuration.Outline ? 1 : 0);
                 if (configuration.Outline)

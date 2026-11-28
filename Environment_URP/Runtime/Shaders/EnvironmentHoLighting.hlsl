@@ -4,12 +4,7 @@
 TEXTURE2D_X(_HoAOTexture);
 float _HoAOAvailable;
 
-#if defined(HO_ENVIRONMENT_LEGACY_PLANAR)
-#include "EnvironmentLegacyPlanarReflection.hlsl"
-#endif
-
-void EnvironmentAdjustHoIndirect(InputData inputData, EnvironmentSurface surface, BRDFData brdf,
-    inout half3 specularRadiance, inout half3 occlusion)
+void EnvironmentAdjustHoIndirect(InputData inputData, inout half3 occlusion)
 {
 #if !defined(_ENVIRONMENT_DIFFUSE_AO)
     UNITY_BRANCH
@@ -19,10 +14,6 @@ void EnvironmentAdjustHoIndirect(InputData inputData, EnvironmentSurface surface
         half visibility = SAMPLE_TEXTURE2D_X(_HoAOTexture, sampler_LinearClamp, uv).r;
         occlusion = min(occlusion, lerp(1.0h, visibility, saturate(_RealtimeAOStrength)));
     }
-#endif
-
-#if defined(HO_ENVIRONMENT_LEGACY_PLANAR)
-    specularRadiance += EnvironmentSamplePlanarRadiance(inputData, surface, brdf);
 #endif
 }
 

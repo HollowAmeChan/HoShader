@@ -184,38 +184,6 @@
       "english": "Strength"
     },
     {
-      "source": "Use Planar Reflection",
-      "translation": "启用平面反射"
-    },
-    {
-      "source": "Planar Reflection Strength",
-      "translation": "平面反射强度"
-    },
-    {
-      "source": "Planar Reflection Min Smoothness",
-      "translation": "平面反射最低光滑度"
-    },
-    {
-      "source": "Planar Reflection Tint",
-      "translation": "平面反射染色"
-    },
-    {
-      "source": "Planar Reflection Edge Fade",
-      "translation": "平面反射边缘衰减"
-    },
-    {
-      "source": "Planar Reflection Fade Start",
-      "translation": "平面反射衰减起点"
-    },
-    {
-      "source": "Planar Reflection Fade End",
-      "translation": "平面反射衰减终点"
-    },
-    {
-      "source": "Flip Planar Reflection Y",
-      "translation": "翻转平面反射 Y"
-    },
-    {
       "source": "Shadow Response",
       "translation": "阴影"
     },
@@ -755,10 +723,6 @@
     {
       "source": "Override",
       "translation": "覆盖"
-    },
-    {
-      "source": "Planar Reflection",
-      "translation": "平面反射"
     },
     {
       "source": "Realtime",

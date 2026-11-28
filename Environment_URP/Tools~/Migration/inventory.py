@@ -25,7 +25,7 @@ SKIES = {"GradientSky", "SkySphere", *BUILTIN_SKIES.values()}
 GENERIC = {"Opaque", "Cutout", "Transparent", "Outline", "CutoutOutline", "TransparentOutline"}
 DESTINATIONS = {
     "Ho/Environment/URP/Lit": "EnvironmentSurface",
-    "Hidden/Ho/Environment/URP/Legacy Planar Reflection": "EnvironmentLegacyPlanarSurface",
+    "Ho/Environment/URP/Planar Probe Transparent": "EnvironmentTransparentPlanarProbe",
     "Ho/Environment/URP/Sky/Gradient": "EnvironmentGradientSky",
     "Ho/Environment/URP/Sky/Sphere": "EnvironmentSkySphere",
     "Ho/Environment/URP/Sky/Cubemap": "EnvironmentCubemapSky",
@@ -156,7 +156,7 @@ def inspect_material(path, project, migrated_shaders):
             ):
                 blockers.append("authored outline width/vector behavior")
         if values.get("_UsePlanarReflection", 0):
-            warnings.append("planar reflection")
+            warnings.append("transfer planar response to an explicit scene probe receiver binding")
         if values.get("_UseBacklight", 0):
             warnings.append("legacy backlight appearance and shadow visibility review")
         if values.get("_UseRim", 0):
