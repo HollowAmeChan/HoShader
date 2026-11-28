@@ -141,7 +141,7 @@ Shader "Ho/Environment/URP/Planar Probe Transparent"
 
     SubShader
     {
-        Tags { "RenderPipeline" = "UniversalPipeline" "RenderType" = "Transparent" "Queue" = "Transparent" "HoEnvironmentSurface" = "1" "HoPlanarProbeTransparent" = "1" }
+        Tags { "RenderPipeline" = "UniversalPipeline" "RenderType" = "Transparent" "Queue" = "Transparent" "HoEnvironmentSurface" = "1" "HoPlanarProbeReceiver" = "1" "HoPlanarProbeTransparent" = "1" }
 
         Pass
         {
@@ -196,7 +196,6 @@ Shader "Ho/Environment/URP/Planar Probe Transparent"
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/ProbeVolumeVariants.hlsl"
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/RenderingLayers.hlsl"
-            #define HO_ENVIRONMENT_PLANAR_PROBE_TRANSPARENT 1
             #include "EnvironmentForward.hlsl"
             ENDHLSL
         }

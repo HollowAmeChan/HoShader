@@ -141,7 +141,7 @@ Shader "Ho/Environment/URP/Lit"
 
     SubShader
     {
-        Tags { "RenderPipeline" = "UniversalPipeline" "RenderType" = "Opaque" "Queue" = "Geometry" "HoEnvironmentSurface" = "1" }
+        Tags { "RenderPipeline" = "UniversalPipeline" "RenderType" = "Opaque" "Queue" = "Geometry" "HoEnvironmentSurface" = "1" "HoPlanarProbeReceiver" = "1" }
 
         Pass
         {

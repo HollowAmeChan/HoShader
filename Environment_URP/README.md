@@ -22,7 +22,7 @@ PBR 默认使用独立贴图。Packed 图按 Linear 数据导入，R 是金属�
 
 启用 Ho GTAO 后，**Darken Accumulated Diffuse with Realtime AO** 可以对实时和间接漫反射一起着色，并调整强度、对比度、明暗偏移和色调。直接光高光和探针／天空反射各有开关。探针／天空反射也支持自定义 Cubemap。
 
-在 Ho 渲染的平面反射探针组件上显式绑定接收网格与材质槽。不透明接收使用普通 **Environment Lit**。透明接收在同一个材质槽选用 **Planar Probe Transparent**，反射沿用该材质的环境高光、裁切与透明混合。探针接收项控制反射强度、光滑度门限、色调与淡出。参见 [迁移工作流](Documentation~/Migration.md)。
+在 Ho 渲染的平面反射探针组件上显式绑定接收网格与材质槽。不透明接收使用普通 **Environment Lit**，透明接收在原材质槽选用 **Planar Probe Transparent**。两种材质都在 Forward 光照中把探针结果与环境反射按权重混合，直接沿用材质的法线、PBR、AO、裁切与混合设置。探针接收项控制反射权重、光滑度门限、色调与淡出。参见 [迁移工作流](Documentation~/Migration.md)。
 
 接收阴影的材质可分别设置主光和附加灯的阴影强度。标准 URP 和透明 Environment 使用原生阴影。支持屏幕阴影 ABI 的 HoURP 中，不透明和裁切 Environment 自动接收当前相机的 Ho Shadows 产物。Cast Scope 的 Main 读取主光，Full 也读取匹配的附加灯。缺少对应产物时保留烘焙阴影和中性实时可见度。后向光在 **背光** 分组中设置。
 

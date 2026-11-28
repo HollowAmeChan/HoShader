@@ -19,7 +19,9 @@
       "guid": "5ea23785c5b5b7548993ba4fe47eaaa6",
       "editor": "Editor/LWGUI/EnvironmentShaderGUI.cs",
       "surfaceTag": "HoEnvironmentSurface=1",
-      "name": "Ho/Environment/URP/Lit"
+      "planarReceiverTag": "HoPlanarProbeReceiver=1",
+      "name": "Ho/Environment/URP/Lit",
+      "usage": "An authored probe can bind the existing opaque material slot at runtime."
     },
     {
       "role": "transparent-planar-probe",
@@ -28,10 +30,9 @@
       "editor": "Editor/LWGUI/EnvironmentShaderGUI.cs",
       "surfaceTag": "HoEnvironmentSurface=1",
       "probeTag": "HoPlanarProbeTransparent=1",
+      "planarReceiverTag": "HoPlanarProbeReceiver=1",
       "name": "Ho/Environment/URP/Planar Probe Transparent",
-      "usage": "Transparent Environment using standard alpha or premultiplied ForwardLit. The authored probe binds the existing material slot.",
-      "sourceBinding": "Per-camera MPB: _HoPLRCapture, _HoPLRCaptureValid, _HoPLRCaptureVP, _HoPLRMaxMip, _HoPLRPlanePosition, _HoPLRPlaneRight, _HoPLRPlaneUp, _HoPLRPlaneForward, _HoPLRInfluenceExtents, _HoPLRProjectOnProbePlane, _HoPLRReflectionTint, _HoPLRReflectionResponse, _HoPLRReflectionDistance.",
-      "forward": "Projects the captured radiance into the existing indirect specular branch before environment weight, BRDF, AO and fog. Retains Forward alpha, coverage and blending."
+      "usage": "An authored probe can bind the existing transparent material slot at runtime. The shader retains Forward alpha, coverage and blending."
     },
     {
       "role": "sky",
@@ -2025,7 +2026,11 @@
     "directSpecularControlsEnvironment": false,
     "indirect": {
       "diffuse": "_EnvironmentDiffuseStrength independently scales diffuse irradiance from baked GI.",
-      "specular": "_EnvironmentReflections and _EnvironmentReflectionStrength control Forward probe/sky and custom cubemap radiance. _ProbeReflections gates these lighting inputs."
+      "specular": "_EnvironmentReflections and _EnvironmentReflectionStrength control Forward specular radiance. _ProbeReflections gates the scene probe, sky and custom cubemap inputs."
+    },
+    "planarReflection": {
+      "sourceBinding": "Per-camera MPB: _HoPLRCapture, _HoPLRCaptureValid, _HoPLRCaptureVP, _HoPLRMaxMip, _HoPLRPlanePosition, _HoPLRPlaneRight, _HoPLRPlaneUp, _HoPLRPlaneForward, _HoPLRInfluenceExtents, _HoPLRProjectOnProbePlane, _HoPLRReflectionTint, _HoPLRReflectionResponse, _HoPLRReflectionDistance.",
+      "forward": "Both receiver shaders blend tinted planar radiance with environment radiance before reflection strength, the material BRDF, AO and fog. Invalid or unbound captures retain the environment result."
     },
     "outline": {
       "widthUnit": "render-target-pixels",

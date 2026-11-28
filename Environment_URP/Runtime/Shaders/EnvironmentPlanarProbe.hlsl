@@ -1,5 +1,5 @@
-#ifndef HO_ENVIRONMENT_URP_PLANAR_PROBE_TRANSPARENT_INCLUDED
-#define HO_ENVIRONMENT_URP_PLANAR_PROBE_TRANSPARENT_INCLUDED
+#ifndef HO_ENVIRONMENT_URP_PLANAR_PROBE_INCLUDED
+#define HO_ENVIRONMENT_URP_PLANAR_PROBE_INCLUDED
 
 // The probe scheduler binds these inputs on the selected renderer/material slot for this camera.
 TEXTURE2D(_HoPLRCapture);
@@ -16,8 +16,10 @@ half4 _HoPLRReflectionTint;
 float4 _HoPLRReflectionResponse;
 float4 _HoPLRReflectionDistance;
 
-half3 EnvironmentSamplePlanarProbe(InputData input, float3 meshNormalWS, half smoothness, half perceptualRoughness)
+half3 EnvironmentSamplePlanarProbe(InputData input, float3 meshNormalWS, half smoothness,
+    half perceptualRoughness, out half weight)
 {
+    weight = 0.0h;
     UNITY_BRANCH
     if (_HoPLRCaptureValid < 0.5 || _HoPLRReflectionResponse.x <= 0.0)
         return 0.0h;
@@ -73,10 +75,15 @@ half3 EnvironmentSamplePlanarProbe(InputData input, float3 meshNormalWS, half sm
         distanceWeight = 1.0 - smoothstep(_HoPLRReflectionDistance.x, _HoPLRReflectionDistance.y, distanceToCamera);
     }
 
-    half weight = saturate(_HoPLRReflectionResponse.x * _HoPLRReflectionTint.a *
-        smoothnessWeight * edgeWeight * distanceWeight);
-    half3 radiance = SAMPLE_TEXTURE2D_LOD(_HoPLRCapture, sampler_LinearClamp, uv, perceptualRoughness * _HoPLRMaxMip).rgb;
-    return radiance * _HoPLRReflectionTint.rgb * (weight * planeWeight);
+    weight = saturate(_HoPLRReflectionResponse.x * _HoPLRReflectionTint.a *
+        smoothnessWeight * edgeWeight * distanceWeight) * planeWeight;
+    UNITY_BRANCH
+    if (weight <= 0.0h)
+        return 0.0h;
+
+    float mip = perceptualRoughness * _HoPLRMaxMip;
+    half3 radiance = SAMPLE_TEXTURE2D_LOD(_HoPLRCapture, sampler_LinearClamp, uv, mip).rgb;
+    return radiance * _HoPLRReflectionTint.rgb;
 }
 
 #endif

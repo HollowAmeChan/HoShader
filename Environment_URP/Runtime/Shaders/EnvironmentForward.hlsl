@@ -5,6 +5,7 @@
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 #include "../../ShaderLibrary/Environment/HoEnvironmentReflection.hlsl"
 #include "EnvironmentLightingHooks.hlsl"
+#include "EnvironmentPlanarProbe.hlsl"
 #include "../../ShaderLibrary/Shadow/HoThreeBandShadow.hlsl"
 #if defined(_ENVIRONMENT_BACKLIGHT)
 #include "EnvironmentBacklight.hlsl"
@@ -229,10 +230,6 @@ half3 EvaluateEnvironmentAdditional(uint lightIndex, BRDFData brdf, EnvironmentS
     return EvaluateEnvironmentShadowLight(brdf,surface,light,inputData,meshRenderingLayers,shadow,diffuseOnly,diffuse);
 }
 
-#if defined(HO_ENVIRONMENT_PLANAR_PROBE_TRANSPARENT) && defined(_SURFACE_TYPE_TRANSPARENT)
-#include "EnvironmentPlanarProbeTransparent.hlsl"
-#endif
-
 half3 EvaluateEnvironmentIndirect(BRDFData brdf, EnvironmentSurface surface, InputData inputData,
     float3 meshNormalWS, AmbientOcclusionFactor ao, inout half3 diffuse)
 {
@@ -243,22 +240,25 @@ half3 EvaluateEnvironmentIndirect(BRDFData brdf, EnvironmentSurface surface, Inp
     }
     half3 diffuseIrradiance = inputData.bakedGI;
     half3 specularRadiance = 0.0h;
-    bool reflectionsEnabled = _EnvironmentReflections > 0.5h && _EnvironmentReflectionStrength > 0.0h;
-    [branch] if (reflectionsEnabled && _ProbeReflections > 0.5h)
+    UNITY_BRANCH
+    if (_EnvironmentReflections > 0.5h && _EnvironmentReflectionStrength > 0.0h)
     {
-        half3 reflectDirection = reflect(-inputData.viewDirectionWS, inputData.normalWS);
-        specularRadiance = HoEnvironmentReflection(reflectDirection, inputData.positionWS,
-            brdf.perceptualRoughness, 1.0h, inputData.normalizedScreenSpaceUV);
+        half planarWeight;
+        half3 planarRadiance = EnvironmentSamplePlanarProbe(inputData, meshNormalWS,
+            surface.material.smoothness, brdf.perceptualRoughness, planarWeight);
+        UNITY_BRANCH
+        if (_ProbeReflections > 0.5h && planarWeight < 1.0h)
+        {
+            half3 reflectDirection = reflect(-inputData.viewDirectionWS, inputData.normalWS);
+            specularRadiance = HoEnvironmentReflection(reflectDirection, inputData.positionWS,
+                brdf.perceptualRoughness, 1.0h, inputData.normalizedScreenSpaceUV);
+        }
+        specularRadiance = lerp(specularRadiance, planarRadiance, planarWeight) * _EnvironmentReflectionStrength;
     }
 
     half3 occlusion = min(surface.occlusion, ao.indirectAmbientOcclusion);
     EnvironmentAdjustHoIndirect(inputData, occlusion);
-#if defined(HO_ENVIRONMENT_PLANAR_PROBE_TRANSPARENT) && defined(_SURFACE_TYPE_TRANSPARENT)
-    if (reflectionsEnabled)
-        specularRadiance += EnvironmentSamplePlanarProbe(inputData, meshNormalWS, surface.material.smoothness, brdf.perceptualRoughness);
-#endif
     diffuseIrradiance *= _EnvironmentDiffuseStrength;
-    specularRadiance *= reflectionsEnabled ? _EnvironmentReflectionStrength : 0.0h;
     half fresnel = Pow4(1.0h - saturate(dot(inputData.normalWS, inputData.viewDirectionWS)));
     if (IsOnlyAOLightingFeatureEnabled())
         return occlusion;

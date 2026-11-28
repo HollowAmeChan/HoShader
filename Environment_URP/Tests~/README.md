@@ -11,7 +11,7 @@ Each invocation renders the same fixtures through Forward and Forward+. Expect `
 
 The diffuse limit fixture checks a directional light and two bright point lights. It verifies the albedo-scaled ceiling, parity with native lighting when the ceiling is high, independent direct specular and HDR emission, and single alpha multiplication in premultiplied transparency.
 
-Add `-environmentCheckPlanar` to the graphics smoke or run `EnvironmentGraphicsSmoke.RunPlanarProbe` for the focused probe. Pass `-environmentEvidence` followed by an output directory. This compares Forward and Forward+, verifies the dedicated transparent Shader's texture and sampler bindings, and exercises renderer-slot MPB reception, premultiplied alpha, cutout, ordinary cubemap reflection, realtime AO and Ho SurfaceBuffer outputs. Scene capture and camera-scoped application are integration tests of the probe provider.
+Add `-environmentCheckPlanar` to the graphics smoke or run `EnvironmentGraphicsSmoke.RunPlanarProbe` for the focused probe. Pass `-environmentEvidence` followed by an output directory. This compares Forward and Forward+, verifies the shared Forward texture and sampler bindings, and exercises opaque and transparent renderer-slot MPBs, full and half-weight blending with the cubemap fallback, premultiplied alpha, cutout, realtime AO and Ho SurfaceBuffer outputs. Scene capture and camera-scoped application are integration tests of the probe provider.
 
 Run `python Environment_URP/Tests~/test_transparent_planar_probe.py` from the repository root to check the ShaderLab pass structure and binding scope.
 
@@ -51,7 +51,7 @@ Unity `6000.3.15f1`, NVIDIA RTX 4060, 2026-11-25.
 | Check | Result | Log in `D:/Temp/EnvironmentUrpValidation` |
 | --- | --- | --- |
 | Stock URP 17.3.0, D3D11 Editor | Forward and Forward+ passed native light isolation and Ho fallback, 4 px outline, Cutout and Ho buffer MRT checks. | `Stock-d3d11-08.log` |
-| HoURP 17.3.0, D3D12 Editor | Forward and Forward+ passed the same checks with the moved package and independent cubemap and planar receivers. The green/blue channels measured `(0.50, 0.25)` for the cubemap, `(1, 1)` for planar, and `(1.50, 1.25)` with both enabled. | `Ho-d3d12-09.log` |
+| HoURP 17.3.0, D3D12 Editor | Forward and Forward+ passed the same checks with the moved package and independent cubemap and planar receivers. This historical run used the earlier additive planar implementation. | `Ho-d3d12-09.log` |
 | Diffuse light limit, stock D3D11 and Ho D3D12 | Forward and Forward+ measured the capped linear RGB `(0.350, 0.525, 0.175)` against stock native HDR peak `451.047` and Ho peak `19.824`. Direct specular and HDR emission remained independent. Premultiplied alpha `0.25` scaled the capped RGB once. The stock probe and planar result was identical with the ceiling enabled. | `stock-diffuse-ceiling-05.log`, `ho-diffuse-ceiling-04.log` |
 | Meta, D3D12 Editor | GPU readback preserved opaque linear albedo `(0.4, 0.6, 0.8)` and HDR emission `(1.5, 0.25, 0)`. Both respected the Cutout hole. | `ho-meta-d3d12-01.log` |
 | Progressive CPU Lightmap, HoURP D3D12 Forward+ | Unity baked and bound a 64×64 color lightmap to an opaque static Environment quad. With realtime light disabled, the center was linear RGB `(0.960, 1.535, 1.919)` and the diffuse ceiling reduced it to `(0.375, 0.600, 0.750)`. Unbinding the map or setting Environment indirect diffuse strength to zero produced black. | `ho-lightmap-diffuse-ceiling-02.log` |

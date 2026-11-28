@@ -517,7 +517,9 @@ public static class EnvironmentGraphicsSmoke
         using var transparentScope = new ScopedMaterial(transparent, out Material transparentMaterial);
         Require(!EnvironmentMaterialUtility.IsTransparentPlanarProbeMaterial(regularMaterial) &&
             EnvironmentMaterialUtility.IsTransparentPlanarProbeMaterial(transparentMaterial) &&
-            transparentMaterial.GetTag("HoEnvironmentSurface", false) == "1", "Probe and surface tags identify the intended shaders.");
+            regularMaterial.GetTag("HoPlanarProbeReceiver", false) == "1" &&
+            transparentMaterial.GetTag("HoPlanarProbeReceiver", false) == "1",
+            "Both Environment shaders opt into the planar binding and preserve transparent identification.");
         Require(transparentMaterial.GetFloat("_Surface") == 1 && transparentMaterial.GetFloat("_Blend") == 1 &&
             transparentMaterial.GetFloat("_ZWrite") == 0 && transparentMaterial.renderQueue == 3000,
             "The probe shader defaults to a premultiplied transparent receiver.");
@@ -556,14 +558,12 @@ public static class EnvironmentGraphicsSmoke
                 .Select(binding => binding.Name).ToHashSet();
             var probeTextures = probeVariant.ResourceBindings.Where(binding => binding.Kind.ToString() == "Texture")
                 .Select(binding => binding.Name).ToHashSet();
-            int probeTextureCount = probeTextures.Count;
-            bool isTransparent = keywords.Contains("_SURFACE_TYPE_TRANSPARENT");
-            Require(!regularTextures.Contains(planarTexture) && probeTextures.Remove(planarTexture) == isTransparent &&
-                regularTextures.SetEquals(probeTextures), "Only the dedicated transparent Forward binds the capture texture.");
+            Require(regularTextures.Contains(planarTexture) && regularTextures.SetEquals(probeTextures),
+                "Both Forward passes sample the same capture texture.");
             var regularSamplers = ordinaryVariant.ResourceBindings.Where(binding => binding.Kind.ToString() == "Sampler").Select(binding => binding.Name).ToHashSet();
             var probeSamplers = probeVariant.ResourceBindings.Where(binding => binding.Kind.ToString() == "Sampler").Select(binding => binding.Name);
             Require(regularSamplers.SetEquals(probeSamplers), "Shared samplers remain identical.");
-            Debug.Log($"ENVIRONMENT_PLANAR_FORWARD_BINDINGS variant={string.Join("+", keywords)} textures={regularTextures.Count}/{probeTextureCount} samplers={regularSamplers.Count}");
+            Debug.Log($"ENVIRONMENT_PLANAR_FORWARD_BINDINGS variant={string.Join("+", keywords)} textures={regularTextures.Count}/{probeTextures.Count} samplers={regularSamplers.Count}");
         }
     }
 
@@ -625,9 +625,16 @@ public static class EnvironmentGraphicsSmoke
             SetPlanarSource(true);
             Color ordinaryBound = fixture.Render(ordinary, "reflection-ordinary-bound")[Center];
             ordinary.SetFloat("_ProbeReflections", 1);
+            Color ordinaryFull = fixture.Render(ordinary, "reflection-ordinary-planar-full")[Center];
+            SetPlanarSource(false);
             Color ordinaryProbe = fixture.Render(ordinary, "reflection-ordinary-probe")[Center];
-            Require(Difference(ordinaryBound, ordinaryOff) < 0.005f, "Probe MPB has no effect on ordinary Environment.");
-            Require(ordinaryProbe.g - ordinaryBound.g > 0.1f, "Ordinary Environment retains real custom cubemap reflection.");
+            SetPlanarSource(true, 0.5f);
+            Color ordinaryHalf = fixture.Render(ordinary, "reflection-ordinary-planar-half")[Center];
+            Require(ordinaryBound.b - ordinaryOff.b > 0.1f, "A bound opaque material reflects the planar source.");
+            Require(ordinaryProbe.g - ordinaryOff.g > 0.1f, "An invalid planar binding preserves the custom cubemap.");
+            Require(Difference(ordinaryFull, ordinaryBound) < 0.005f &&
+                Difference(ordinaryHalf, Color.Lerp(ordinaryProbe, ordinaryBound, 0.5f)) < 0.005f,
+                $"Opaque cubemap fallback blends by planar weight {ordinaryProbe}/{ordinaryBound}/{ordinaryFull}/{ordinaryHalf}.");
 
             mirror.sharedMaterial = material;
             mirror.SetPropertyBlock(null, 0);
@@ -635,10 +642,13 @@ public static class EnvironmentGraphicsSmoke
             material.SetFloat("_ProbeReflections", 1);
             Color probeOnly = fixture.Render(material, "reflection-probe-only")[Center];
             SetPlanarSource(true);
-            Color combined = fixture.Render(material, "reflection-probe-and-planar")[Center];
+            Color full = fixture.Render(material, "reflection-probe-and-full-planar")[Center];
+            SetPlanarSource(true, 0.5f);
+            Color blended = fixture.Render(material, "reflection-probe-and-half-planar")[Center];
             material.SetFloat("_DiffuseLightLimit", 0.01f);
             Color capped = fixture.Render(material, "reflection-diffuse-ceiling")[Center];
             material.SetFloat("_DiffuseLightLimit", 0);
+            SetPlanarSource(true);
             material.SetFloat("_ProbeReflections", 0);
             Color planarOnly = fixture.Render(material, "reflection-planar-only")[Center];
             material.SetFloat("_SpecularHighlights", 0);
@@ -658,9 +668,10 @@ public static class EnvironmentGraphicsSmoke
             Require(probeOnly.g - absent.g > 0.1f, $"A valid cubemap contributes environment lighting {absent}/{probeOnly}.");
             Require(planarOnly.b - absent.b > 0.1f, "A bound transparent planar source reflects at minimum smoothness 1.");
             Require(Mathf.Abs(planarOnly.a - absent.a) < 0.005f, "Reflection does not alter transparent alpha.");
-            Require(combined.g - planarOnly.g > 0.1f && combined.b - probeOnly.b > 0.1f,
-                $"Cubemap and planar contributions are independent {probeOnly}/{planarOnly}/{combined}.");
-            Require(Difference(capped, combined) < 0.005f, $"Diffuse ceiling preserves reflection sources {combined}/{capped}.");
+            Require(Difference(full, planarOnly) < 0.005f &&
+                Difference(blended, Color.Lerp(probeOnly, planarOnly, 0.5f)) < 0.005f,
+                $"Transparent cubemap fallback blends by planar weight {probeOnly}/{planarOnly}/{full}/{blended}.");
+            Require(Difference(capped, blended) < 0.005f, $"Diffuse ceiling preserves reflection sources {blended}/{capped}.");
             Require(Mathf.Abs(noDirectSpecular.b - planarOnly.b) < 0.005f && planarOnly.r - noDirectSpecular.r > 0.01f,
                 $"Turning off direct highlights preserves planar reflection {planarOnly}/{noDirectSpecular}.");
             Require(Mathf.Abs(disabled.b - absent.b) < 0.005f && Mathf.Abs(zeroStrength.b - absent.b) < 0.005f &&
@@ -671,7 +682,7 @@ public static class EnvironmentGraphicsSmoke
             material.SetColor("_BaseColor", new Color(1, 1, 1, 0));
             Color clipped = fixture.Render(material, "reflection-planar-cutout")[Center];
             Require(clipped.maxColorComponent < 0.005f, "The existing transparent alpha clip rejects reflected fragments.");
-            Debug.Log($"ENVIRONMENT_REFLECTION_RECEIVERS_OK {fixture.Mode} absent={absent} probe={probeOnly} planar={planarOnly} combined={combined} capped={capped} clipped={clipped}");
+            Debug.Log($"ENVIRONMENT_REFLECTION_RECEIVERS_OK {fixture.Mode} absent={absent} probe={probeOnly} planar={planarOnly} full={full} half={blended} opaqueHalf={ordinaryHalf} capped={capped} clipped={clipped}");
         }
         finally
         {
