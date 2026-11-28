@@ -22,6 +22,18 @@
       "name": "Ho/Environment/URP/Lit"
     },
     {
+      "role": "transparent-planar-probe",
+      "source": "Runtime/Shaders/EnvironmentPlanarProbeTransparent.shader",
+      "guid": "105c9d4030a3454889d5944ecc646690",
+      "editor": "Editor/LWGUI/EnvironmentShaderGUI.cs",
+      "surfaceTag": "HoEnvironmentSurface=1",
+      "probeTag": "HoPlanarProbeTransparent=1",
+      "name": "Ho/Environment/URP/Planar Probe Transparent",
+      "usage": "Transparent Environment using standard alpha or premultiplied ForwardLit. The authored probe binds the existing material slot.",
+      "sourceBinding": "Per-camera MPB: _HoPLRCapture, _HoPLRCaptureValid, _HoPLRCaptureVP, _HoPLRMaxMip, _HoPLRPlanePosition, _HoPLRPlaneRight, _HoPLRPlaneUp, _HoPLRPlaneForward, _HoPLRInfluenceExtents, _HoPLRProjectOnProbePlane, _HoPLRReflectionTint, _HoPLRReflectionResponse, _HoPLRReflectionDistance.",
+      "forward": "Projects the captured radiance into the existing indirect specular branch before environment weight, BRDF, AO and fog. Retains Forward alpha, coverage and blending."
+    },
+    {
       "role": "legacy-planar-reflection",
       "source": "Runtime/Shaders/EnvironmentLegacyPlanarReflection.shader",
       "guid": "9dcafc83c6a84ebf83a7ea310f5c96e4",
@@ -2407,7 +2419,7 @@
     },
     {
       "id": "surface-buffer-reflection",
-      "detail": "Both surface shaders publish linear dielectric F0 in reflection R and zero in reflection G."
+      "detail": "Environment surface shaders publish linear dielectric F0 in reflection R and zero in reflection G."
     },
     {
       "id": "built-in-procedural-sky-sentinel",

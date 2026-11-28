@@ -229,8 +229,12 @@ half3 EvaluateEnvironmentAdditional(uint lightIndex, BRDFData brdf, EnvironmentS
     return EvaluateEnvironmentShadowLight(brdf,surface,light,inputData,meshRenderingLayers,shadow,diffuseOnly,diffuse);
 }
 
+#if defined(HO_ENVIRONMENT_PLANAR_PROBE_TRANSPARENT) && defined(_SURFACE_TYPE_TRANSPARENT)
+#include "EnvironmentPlanarProbeTransparent.hlsl"
+#endif
+
 half3 EvaluateEnvironmentIndirect(BRDFData brdf, EnvironmentSurface surface, InputData inputData,
-    AmbientOcclusionFactor ao, inout half3 diffuse)
+    float3 meshNormalWS, AmbientOcclusionFactor ao, inout half3 diffuse)
 {
     if (_UseEnvironmentLighting < 0.5)
     {
@@ -249,6 +253,10 @@ half3 EvaluateEnvironmentIndirect(BRDFData brdf, EnvironmentSurface surface, Inp
 
     half3 occlusion = min(surface.occlusion, ao.indirectAmbientOcclusion);
     EnvironmentAdjustIndirect(inputData, surface, brdf, diffuseIrradiance, specularRadiance, occlusion);
+#if defined(HO_ENVIRONMENT_PLANAR_PROBE_TRANSPARENT) && defined(_SURFACE_TYPE_TRANSPARENT)
+    if (reflectionsEnabled)
+        specularRadiance += EnvironmentSamplePlanarProbe(inputData, meshNormalWS, surface.material.smoothness, brdf.perceptualRoughness);
+#endif
     diffuseIrradiance *= _EnvironmentDiffuseStrength;
     specularRadiance *= reflectionsEnabled ? _EnvironmentReflectionStrength : 0.0h;
     half fresnel = Pow4(1.0h - saturate(dot(inputData.normalWS, inputData.viewDirectionWS)));
@@ -303,7 +311,7 @@ half4 ShadeEnvironment(InputData inputData, EnvironmentSurface surface, float3 m
 
     LightingData lighting = CreateLightingData(inputData, surface.material);
     LightingData diffuseLighting = (LightingData)0;
-    lighting.giColor = EvaluateEnvironmentIndirect(brdf, surface, inputData, ao, diffuseLighting.giColor);
+    lighting.giColor = EvaluateEnvironmentIndirect(brdf, surface, inputData, meshNormalWS, ao, diffuseLighting.giColor);
     lighting.mainLightColor = EvaluateEnvironmentShadowLight(brdf,surface,mainLight,inputData,meshRenderingLayers,
         shadow,false,diffuseLighting.mainLightColor);
 #if defined(_ENVIRONMENT_BACKLIGHT)

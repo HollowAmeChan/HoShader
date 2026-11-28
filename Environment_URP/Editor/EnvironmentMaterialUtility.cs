@@ -7,6 +7,8 @@ namespace HoShader.EnvironmentURP.Editor
     public static class EnvironmentMaterialUtility
     {
         public const string ShaderName = "Ho/Environment/URP/Lit";
+        public const string TransparentPlanarProbeShaderName = "Ho/Environment/URP/Planar Probe Transparent";
+        public const string TransparentPlanarProbeTag = "HoPlanarProbeTransparent";
         public const string LegacyPlanarReflectionShaderName = "Hidden/Ho/Environment/URP/Legacy Planar Reflection";
         public const string LegacyPlanarReflectionTag = "HoEnvironmentLegacyPlanarReflection";
 
@@ -14,6 +16,11 @@ namespace HoShader.EnvironmentURP.Editor
             material != null && material.shader != null &&
             material.shader.name == LegacyPlanarReflectionShaderName &&
             material.GetTag(LegacyPlanarReflectionTag, false) == "1";
+
+        public static bool IsTransparentPlanarProbeMaterial(Material material) =>
+            material != null && material.shader != null &&
+            material.shader.name == TransparentPlanarProbeShaderName &&
+            material.GetTag(TransparentPlanarProbeTag, false) == "1";
 
         public static void SyncMaterial(Material material)
         {
@@ -24,7 +31,7 @@ namespace HoShader.EnvironmentURP.Editor
                 if (material.GetFloat("_HasEnvironmentCube") != assigned) material.SetFloat("_HasEnvironmentCube", assigned);
             }
             if (material == null || material.shader == null ||
-                (material.shader.name != ShaderName && !IsLegacyPlanarReflectionMaterial(material)))
+                (material.shader.name != ShaderName && !IsTransparentPlanarProbeMaterial(material) && !IsLegacyPlanarReflectionMaterial(material)))
                 return;
 
             bool transparent = IsEnabled(material, "_Surface");
