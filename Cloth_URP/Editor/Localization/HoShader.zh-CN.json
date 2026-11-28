@@ -273,22 +273,6 @@
       "translation": "环境反射强度"
     },
     {
-      "source": "Planar Reflection",
-      "translation": "平面反射"
-    },
-    {
-      "source": "Planar Reflection Strength",
-      "translation": "平面反射强度"
-    },
-    {
-      "source": "Planar Minimum Smoothness",
-      "translation": "平面反射最低光滑度"
-    },
-    {
-      "source": "Planar Reflection Tint",
-      "translation": "平面反射染色"
-    },
-    {
       "source": "Shadow Response",
       "translation": "阴影"
     },

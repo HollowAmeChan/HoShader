@@ -35,3 +35,9 @@
 ## 2026-11-26 描边迁移补齐
 
 标准 URP、无 lilToon 的 D3D11 / D3D12 几何与 Stencil GPU 读回均通过，详细输入、证据和未决资产见 [描边兼容记录](OutlineCompatibility.md)。本轮没有修改 BREAK_URP 材质。
+
+## 2026-11-29 Cloth 平面反射接口退役
+
+Unity 6000.3.15f1 与 HoURP 17.3.0 的隔离工程在 D3D11 和 D3D12 通过 `ClothForwardReadback.Run`。固定颜色的 Cubemap 在直接高光关闭或强度为零时仍贡献环境反射。旧平面反射全局贴图与有效标记连同旧材质 MPB 均未改变读回结果。直接 GGX、丝向高光、预乘透明和裁切的既有读回也通过。
+
+D3D 片元字节码对照覆盖 Forward 和 HoOIT 的默认与 Probe Atlas／SSAO 变体。每个变体各减少一个平面反射纹理绑定，Forward 为 25 → 24，HoOIT 为 26 → 25。各变体仍使用 7 个 sampler。

@@ -53,10 +53,6 @@ Shader "Ho/Cloth/URP/Cloth"
         [Advanced(Custom Cubemap)] [Tex(GEnvironment, _EnvironmentCubeColor)] [NoScaleOffset] _EnvironmentCube ("Cubemap", Cube) = "black" {}
         [Hidden] [HDR] _EnvironmentCubeColor ("Tint", Color) = (1,1,1,1)
         [HideInInspector] _HasEnvironmentCube ("Custom Cubemap Assigned", Float) = 0
-        [Advanced(Planar Reflection)] [SubToggle(GEnvironment, _)] _UsePlanarReflection ("Planar Reflection", Float) = 0
-        [Advanced(Planar Reflection)] [Sub(GEnvironment)] _PlanarReflectionStrength ("Strength", Range(0,1)) = 1
-        [Advanced(Planar Reflection)] [Sub(GEnvironment)] _PlanarReflectionMinSmoothness ("Planar Minimum Smoothness", Range(0,1)) = 0
-        [Advanced(Planar Reflection)] [Sub(GEnvironment)] _PlanarReflectionTint ("Tint", Color) = (1,1,1,1)
         [Main(GShadow, _, off, on)] _UseShadow ("Shadow", Int) = 0
         [Tooltip(Main uses Ho shadows for the main light Full also resolves matched Ho shadows for additional lights native URP shadows remain independent)] [SubEnum(GShadow, Main,1,Full,2)] _HoRPShadowMode ("Cast Scope", Float) = 1
         [Sub(GShadow)] _ShadowStrength ("Strength", Range(0, 1)) = 1

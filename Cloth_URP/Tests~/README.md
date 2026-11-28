@@ -14,7 +14,7 @@ unity run D:/Temp/ClothChecks/Project --editor-path 'C:/Program Files/Unity/Hub/
 - 包解析、无 lilToon 依赖、15 个 Pass 和少量有代表性的关键字组合编译。
 - Forward+ / APV L2 / Tension / Ho 阴影 / Ho Rim / Layers / Cookies / Probe Atlas 组合编译，覆盖采样器上限风险。
 - 七 MRT 的实际输入与 Owner 读回；独立／打包输入等价、缺图回退、默认贴图倍率、F0 权重、Tension 拉伸／压缩／无数据回退与法线输出。
-- 真实 URP 逐灯 GGX、丝向方向、退化切线、PLR 与直接高光独立、预乘透明及裁切的 GPU 读回。
+- 真实 URP 逐灯 GGX、丝向方向、退化切线、Cubemap 与直接高光独立、旧 PLR 全局输入不影响 Cloth、预乘透明及裁切的 GPU 读回。
 - 描边附件的屏幕宽度、Owner、关闭和透明回退。清除读回目标独立于可能被渲染列表剔除的空 Pass，避免读取上次绘制。
 - 当前材质编辑器（原版 LWGUI 或原生回退）、多选 Layout / Repaint 不改材质数据或 dirty 状态；显式修改的 Undo；保存、卸载并重载材质资产。框架切换后不再检查已退役的自研语言与折叠缓存。
 

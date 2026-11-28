@@ -65,7 +65,7 @@ ClothSurfaceBufferOutput ClothSurfaceBufferFragment(ClothVaryings input,FRONT_FA
     output.normal = float4(HoBufferNormalOctEncode(surface.normalWS),
         HoBufferNormalOctEncode(surface.geometricNormalWS));
     output.material = float4(surface.perceptualRoughness,surface.metallic,0.0,1.0);
-    // Forward owns PLR. Keep fullscreen receive zero to prevent a second contribution.
+    // Reflection.g stays at zero; Cloth only publishes dielectric F0.
     output.reflection.r = surface.dielectricF0;
     output.owner.rg = ClothOwnerBytes(unity_RendererUserValue & 0xFFFFu);
     output.emission = float4(surface.emission,1.0);

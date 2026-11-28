@@ -62,10 +62,6 @@ CBUFFER_START(UnityPerMaterial)
     float _EnvironmentReflections;
     float _ProbeReflections;
     float _EnvironmentReflectionStrength;
-    float _UsePlanarReflection;
-    float _PlanarReflectionStrength;
-    float _PlanarReflectionMinSmoothness;
-    float4 _PlanarReflectionTint;
     #include "../../ShaderLibrary/Shadow/HoThreeBandShadowParameters.hlsl"
     float _UseSpecular;
     float _SpecularStrength;

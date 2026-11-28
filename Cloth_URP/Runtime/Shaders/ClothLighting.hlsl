@@ -27,8 +27,6 @@
 
 TEXTURE2D_X(_HoAOTexture);
 float _HoAOAvailable;
-TEXTURE2D(_LILPBRPlanarReflectionTexture);
-float4 _LILPBRPlanarReflectionParams;
 
 float3 ClothAO(ClothSurface surface,InputData data,float2 rawUV)
 {
@@ -133,31 +131,16 @@ float3 ClothAdditionalLight(uint index,ClothSurface surface,InputData data,half4
     return ClothDirectLight(surface,data,light,visibility,aoVisibility,aoDark,rawUV,faceSign,diffuseOnly);
 }
 
-float3 ClothPlanarRadiance(ClothSurface surface,InputData data)
-{
-    [branch] if (_UsePlanarReflection < 0.5 || _PlanarReflectionStrength <= 0.0 || _LILPBRPlanarReflectionParams.x < 0.5)
-        return 0.0;
-    float minimum = saturate(_PlanarReflectionMinSmoothness);
-    float smoothWeight = minimum >= 1.0 ? step(1.0,surface.smoothness)
-        : saturate((surface.smoothness-minimum)/(1.0-minimum));
-    float mip = surface.perceptualRoughness * max(_LILPBRPlanarReflectionParams.w,0.0);
-    return SAMPLE_TEXTURE2D_LOD(_LILPBRPlanarReflectionTexture,sampler_LinearClamp,
-        data.normalizedScreenSpaceUV,mip).rgb * _PlanarReflectionTint.rgb
-        * saturate(_PlanarReflectionStrength * _PlanarReflectionTint.a * smoothWeight);
-}
-
 float3 ClothIndirect(ClothSurface surface,InputData data,float3 ao)
 {
     if (_UseEnvironmentLighting < 0.5) return 0.0;
     float3 diffuse = max(data.bakedGI,0.0) * surface.albedo * surface.diffuseWeight
         * max(_EnvironmentDiffuseStrength,0.0);
     float3 specular = 0.0;
-    [branch] if (_EnvironmentReflections > 0.5 && _EnvironmentReflectionStrength > 0.0)
+    [branch] if (_EnvironmentReflections > 0.5 && _EnvironmentReflectionStrength > 0.0 && _ProbeReflections > 0.5)
     {
-        float3 radiance = ClothPlanarRadiance(surface,data);
-        if (_ProbeReflections > 0.5)
-            radiance += HoEnvironmentReflection(reflect(-data.viewDirectionWS,surface.normalWS),
-                data.positionWS,surface.perceptualRoughness,1.0,data.normalizedScreenSpaceUV);
+        float3 radiance = HoEnvironmentReflection(reflect(-data.viewDirectionWS,surface.normalWS),
+            data.positionWS,surface.perceptualRoughness,1.0,data.normalizedScreenSpaceUV);
         // Keep the existing shared isotropic environment response; silk adds no IBL lobe.
         float grazing = saturate(surface.smoothness+1.0-surface.diffuseWeight);
         float fresnel = Pow4(1.0-saturate(dot(surface.normalWS,data.viewDirectionWS)));

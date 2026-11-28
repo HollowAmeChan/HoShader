@@ -389,42 +389,6 @@
       "derived": false
     },
     {
-      "property": "_UsePlanarReflection",
-      "group": "environment",
-      "chinese": "平面反射",
-      "english": "Planar Reflection",
-      "type": "Float",
-      "default": "0",
-      "derived": false
-    },
-    {
-      "property": "_PlanarReflectionStrength",
-      "group": "environment",
-      "chinese": "强度",
-      "english": "Strength",
-      "type": "Range(0,1)",
-      "default": "1",
-      "derived": false
-    },
-    {
-      "property": "_PlanarReflectionMinSmoothness",
-      "group": "environment",
-      "chinese": "平面反射最低光滑度",
-      "english": "Planar Minimum Smoothness",
-      "type": "Range(0,1)",
-      "default": "0",
-      "derived": false
-    },
-    {
-      "property": "_PlanarReflectionTint",
-      "group": "environment",
-      "chinese": "染色",
-      "english": "Tint",
-      "type": "Color",
-      "default": "(1,1,1,1)",
-      "derived": false
-    },
-    {
       "property": "_UseShadow",
       "group": "shadow",
       "chinese": "阴影",
