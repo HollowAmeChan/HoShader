@@ -82,8 +82,12 @@
       "english": "Source"
     },
     {
-      "source": "AO Map R",
-      "translation": "AO 贴图 R"
+      "source": "Alpha Source",
+      "translation": "透明度来源"
+    },
+    {
+      "source": "Coverage Map R",
+      "translation": "独立覆盖贴图 R"
     },
     {
       "source": "Base Map Alpha",

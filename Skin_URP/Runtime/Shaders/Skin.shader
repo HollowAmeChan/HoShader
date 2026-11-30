@@ -7,7 +7,8 @@ Shader "Ho/Skin/URP/Stylized"
         [Sub(SkinSurface)] [MainTexture] _BaseMap("Base Map", 2D) = "white" {}
         [Sub(SkinSurface)] [MainColor] _BaseColor("Base Color", Color) = (1, 1, 1, 1)
         [SubToggle(SkinSurface, _)] _AlphaClip("Alpha Clip", Float) = 0
-        [Tex(SkinSurface)] [NoScaleOffset] _CoverageMap("Coverage Map (R)", 2D) = "white" {}
+        [SubEnum(SkinSurface, Base Map Alpha, 0, Coverage Map R, 1)] _AlphaSource("Alpha Source", Float) = 0
+        [ShowIf(_AlphaSource, Equal, 1)] [Tex(SkinSurface)] [NoScaleOffset] _CoverageMap("Coverage Map (R)", 2D) = "white" {}
         [Sub(SkinSurface)] _Cutoff("Alpha Cutoff", Range(0,1)) = 0.5
 
         [Main(SkinPbr, _, off, off)] _GUI_SkinPbr("PBR", Float) = 0
@@ -21,7 +22,6 @@ Shader "Ho/Skin/URP/Stylized"
         [Sub(SkinPbr)] _SpecularStrength("Dielectric F0 Weight", Range(0, 2)) = 0.8
         [Main(SkinAo, _, off, off)] _GUI_SkinAo("AO", Float) = 0
         [SubEnum(SkinAo, Off,0,Baked,1,Realtime,2,Mixed,3)] _AOSource ("AO Source", Float) = 3
-        [Advanced(Baked AO)] [SubEnum(SkinAo, Texture R,0,Base Map Alpha,1)] _OcclusionSource("Baked Channel", Float) = 0
         [Advanced(Baked AO)] [Tex(SkinAo)] [NoScaleOffset] _OcclusionMap("Ambient Occlusion (R)", 2D) = "white" {}
         [Advanced(Baked AO)] [Sub(SkinAo)] _OcclusionStrength("AO Strength", Range(0, 1)) = 1
         [Advanced(Realtime AO)] [Sub(SkinAo)] _RealtimeAOStrength("Ho Realtime AO Strength", Range(0,1)) = 1

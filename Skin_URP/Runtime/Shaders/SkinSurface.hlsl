@@ -101,8 +101,7 @@ SkinSurface SkinEvaluateSurface(SkinVaryings input, half facing)
         : saturate(_Smoothness);
     surface.emission = SkinEmission(input.uv,surface.albedo);
     surface.reflectance = 0.04h * clamp(_SpecularStrength, 0.0h, 2.0h);
-    half ao = _OcclusionSource > 0.5 ? baseSample.a : SAMPLE_TEXTURE2D(_OcclusionMap,
-        sampler_OcclusionMap, surfaceUV).r;
+    half ao = SAMPLE_TEXTURE2D(_OcclusionMap, sampler_OcclusionMap, surfaceUV).r;
     surface.ao = HoAOUsesBaked(_AOSource) ? lerp(1.0h, saturate(ao), saturate(_OcclusionStrength)) : 1.0h;
     return surface;
 }

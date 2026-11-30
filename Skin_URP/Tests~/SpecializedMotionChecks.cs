@@ -85,6 +85,7 @@ public static class SpecializedMotionChecks
                 Need(Close(At(moved,.7f).r,.2f),"fur shell outside root silhouette writes velocity");
                 material.EnableKeyword("_FUZZ_SHELLS_OFF");var body=CameraPixels(-.4f);Need(Cleared(At(body,.7f)),"fur shell-off positive control leaves outer shell absent");material.DisableKeyword("_FUZZ_SHELLS_OFF");
             }else{
+                if (material.HasProperty("_AlphaSource")) material.SetFloat("_AlphaSource", 1);
                 material.SetTexture(effect?"_MainTex":name.Contains("Commercial")?"_BaseMap":"_CoverageMap",coverage);
                 F("_Cutoff",.5f);F("_SurfaceMode",1);F("_RenderMode",1);F("_AlphaClip",1);material.EnableKeyword("_ALPHATEST_ON");
                 var cutout=CameraPixels(-.4f);Need(Cleared(At(cutout,-.3f)),name+" hole retains sentinel "+At(cutout,-.3f));Need(Close(At(cutout,.3f).r,.2f),name+" retained cutout movement");

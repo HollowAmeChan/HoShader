@@ -70,7 +70,7 @@ CBUFFER_START(UnityPerMaterial)
     float4 _ShadowTint;
     float _BumpScale;
     float _OcclusionStrength;
-    float _OcclusionSource;
+    float _AlphaSource;
     float _AOSource;
     float _RealtimeAOStrength;
     float _RealtimeAOContrast;
@@ -127,10 +127,12 @@ CBUFFER_START(UnityPerMaterial)
     #include "../../ShaderLibrary/Shadow/HoThreeBandShadowParameters.hlsl"
 CBUFFER_END
 
-// Coverage is independent of the base texture alpha, which may carry AO.
 float SkinCoverage(float2 rawUV)
 {
-    return saturate(SAMPLE_TEXTURE2D(_CoverageMap, sampler_CoverageMap, TRANSFORM_TEX(rawUV,_BaseMap)).r * _BaseColor.a);
+    float2 uv = TRANSFORM_TEX(rawUV, _BaseMap);
+    [branch] if (_AlphaSource > 0.5)
+        return saturate(SAMPLE_TEXTURE2D(_CoverageMap, sampler_CoverageMap, uv).r * _BaseColor.a);
+    return saturate(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uv).a * _BaseColor.a);
 }
 void SkinClipCoverage(float2 rawUV)
 {

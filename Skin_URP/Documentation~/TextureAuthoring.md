@@ -7,14 +7,14 @@
 ## 第一次配置材质
 
 1. [从磁盘安装 Skin_URP](../README.md)，新建材质并选择 **HoShader/Skin URP**。
-2. 在 **Main Color** 指定 **Base Map**，在 **Surface Inputs** 指定 **Normal Map** 和 **Smoothness**。底图的 Tiling／Offset 同时应用于基础法线和 AO。在 **Ambient Occlusion** 选择独立 AO 图的 R 或底图的 A。
+2. 在 **Main Color** 指定 **Base Map**，在 **Surface Inputs** 指定 **Normal Map** 和 **Smoothness**。底图的 Tiling／Offset 同时应用于基础法线和 AO。在 **Ambient Occlusion** 指定独立 AO 图，采样其 R 通道。
 3. 在 **Shadow Response** 选 **Neutral** 或 **Warm** 作为 Ramp 起点，用 **Shadow Tint** 调暗部综合色。清空 **Shadow Ramp** 时使用内置解析过渡。**Skin Specular** 的 **Dielectric F0 Weight** 同时影响直接高光和环境反射，**Direct Specular Strength** 单独调整直射高光。
 
 ## Unity 导入设置
 
 | 贴图 | Texture Type | 色彩空间与导入约定 |
 | --- | --- | --- |
-| 底色、Tension 目标底色 | `Default` | 勾选 `sRGB (Color Texture)`，颜色放 RGB。底色 A 如用于 AO，显式保留源 A，关闭 `Alpha Is Transparency`。 |
+| 底色、Tension 目标底色 | `Default` | 勾选 `sRGB (Color Texture)`，颜色放 RGB。裁切和半透明的覆盖范围放在 A 通道，显式保留源 A。 |
 | 基础法线、Tension 目标法线 | `Normal map` | 使用已烘好的切线空间法线图，关闭 `Create from Grayscale`。凹凸方向接反时，用固定侧光检查 `Flip Green Channel`。 |
 | 阴影 Ramp | `Default` | 关闭 sRGB。`Alpha Source = Input Texture Alpha`，关闭 `Alpha Is Transparency`。先用 `Clamp`、`Bilinear`、无 Mip Maps、`Compression = None`，Max Size 至少等于原图长边。 |
 | 脸部 SDF | `Default` | 导出 RGB PNG，关闭 sRGB，设置 `Alpha Source = None`。使用 `Clamp`、`Bilinear`、无 Mip Maps、`Compression = None`，Max Size 至少等于原图长边。 |
@@ -29,7 +29,7 @@
 
 [下载 256×128 Eye 覆盖示例](Images/eye-coverage-example.png)。白色是完全覆盖，黑色是空白，灰色是软边。示例把灰度复制到 RGB 便于查看，Shader 读取 R。
 
-在模型 UV0 上从黑底开始，画出睫毛、眉毛或眼妆的可见范围，再沿轮廓留出窄灰边。把图放入 **HoShader/Eye URP → Main Color → Coverage Map (R)**。它跟随 **Base Map** 的 Tiling／Offset，覆盖值为 `Coverage Map.R × Base Color.a`。如果 AO 选择 **Base Map Alpha**，底图 A 仍单独保存 AO。
+在底图 A 画出睫毛、眉毛或眼妆的可见范围。默认 **透明度来源 → 主贴图 Alpha** 使用 `Base Map.a × Base Color.a`。已有独立遮罩的材质可显式选择 **独立覆盖贴图 R**，沿用原图和 **Base Map** 的 Tiling／Offset。
 
 | 表面模式 | 用法 |
 | --- | --- |
@@ -115,7 +115,7 @@
 
 旧物体描边可显式选择 **Object Units (x0.01)**。此时 `_OutlineWidth` 的保存值每单位代表 `0.01` 物体单位，沿物体法线扩张后再变换到世界；不要把旧数值当作米或固定像素。此模式单独使用主色 UV 的宽度 R／偏移 R 图、相机近距因子、顶点 R 宽度或 RGB 方向＋A 宽度，以及 GeometryData。像素／米模式原有的 RG 遮罩、视深偏移和 Normal Source 保持各自语义。零宽壳可显式裁切；未裁切且存在物体视线偏移时仍能形成壳面。
 
-**Outline Color Map (RGB)** 使用自己的 Tiling／Offset，并与描边颜色及可选主色影响相乘，默认白图。A 不控制覆盖；Skin 的覆盖仍由独立 Coverage R 定义。采用原生无光照壳着色，旧描边受光／阴影混合属于明确的新模型差异。
+**Outline Color Map (RGB)** 使用自己的 Tiling／Offset，并与描边颜色及可选主色影响相乘，默认白图。描边颜色图的 A 不控制覆盖，壳的裁切使用 Skin 表面选定的透明度来源。采用原生无光照壳着色，旧描边受光／阴影混合属于明确的新模型差异。
 
 GeometryData 是显式 Ho 接口模式。无有效条目的回退要求接口仍绑定中性 Entries／Values SRV；D3D12 对完全未绑定 SRV 的变体会在执行 Shader 分支前跳过 draw。独立普通材质用默认 Mesh Normal；启用 Ho 数据来源时由 Ho Feature 绑定接口资源。[Skin 描边采样与投影](../Runtime/Shaders/SkinOutline.hlsl)
 
@@ -126,14 +126,14 @@ GeometryData 是显式 Ho 接口模式。无有效条目的回退要求接口仍
 | AO | 白色为无遮蔽，黑色为最大遮蔽。在耳廓、鼻翼、颈部接触处留柔和暗部，转灯时检查暗部仍与模型结构一致。可先从一张全白图起步。 | [下载 AO 灰度示例](Images/ao-example.png) |
 | Ho SSS 薄度权重 | 黑色为零参与，白色为最大权重。第一次可试耳缘 `0.8`、耳根 `0.3`、厚颊 `0.15`，再按 Profile 的实际效果调整。Profile 在材质中单独指定。薄度权重无物理单位。 | [下载 SSS 薄度灰度示例](Images/sss-thinness-example.png) |
 
-需要用底图 A 保存 AO 时，先确认原文件的 A 已被保留，再显式选择该来源。首版皮肤为不透明，AO 的 A 与可见覆盖独立。SSS 首次检查用同一 Profile 对比全黑与局部亮灰，先确认薄耳和厚颊的贡献方向。 [Ho Surface Buffer 字段](../../../lilToon-URP-Extensions/Documentation~/Ho-SurfaceBuffer.md) · [Ho SSS 薄度权重实现](../../../lilToon-URP-Extensions/Runtime/SubsurfaceScattering/HoSubsurfaceScattering.shader)
+烘焙 AO 读取独立线性贴图的 R。已把 AO 放在底图 A 的旧材质可将该通道转到独立 AO 图。SSS 首次检查用同一 Profile 对比全黑与局部亮灰，先确认薄耳和厚颊的贡献方向。 [Ho Surface Buffer 字段](../../../lilToon-URP-Extensions/Documentation~/Ho-SurfaceBuffer.md) · [Ho SSS 薄度权重实现](../../../lilToon-URP-Extensions/Runtime/SubsurfaceScattering/HoSubsurfaceScattering.shader)
 
 Ho SSS 需要 Renderer 中的 Geometry Buffer、Object Buffer、Surface Buffer、Attribute Composite 与 Ho SSS，角色需要在 Object Buffer 登记部件。材质 **Ho Integration → Subsurface Scattering** 的 **SSS Profile ID** 对应 Ho SSS 的配置 ID。**SSS Thinness Weight** 与贴图 R、**SSS Thinness Scale** 相乘。默认权重为 0，需要 SSS 时先提到一个可见的数值再调图。阴影由 Renderer 上的 **Ho Shadows** 提供。材质的 **Cast Scope** 选 Main 时接收主方向光和角色局部阴影。选 Full 还可接收匹配的附加灯投影，并在镜头专用 Renderer 和 RT Shadow Volume 都开启时接收合格的 RT 阴影。
 
 
 ## 裁切、光滑度贴图与自发光
 
-Skin 默认仍为不透明，光滑度无图默认 0.42，自发光关闭。启用 `_AlphaClip` 后，线性 `_CoverageMap.r * _BaseColor.a` 在 Forward、Shadow、Depth、DepthNormals、所有 Ho 通道和倒壳中共同裁切。Coverage 共享 BaseMap 的 UV0/ST；BaseMap A 仍可独立存放 AO。`SkinMaterialUtility.SyncMaterial` 是脚本赋值后的公共同步入口，负责裁切关键字、RenderType、默认渲染队列及贴图指派标记；原有自定义队列保留。
+Skin 默认仍为不透明，光滑度无图默认 0.42，自发光关闭。启用 `_AlphaClip` 后，Forward、Shadow、Depth、DepthNormals、所有 Ho 通道和倒壳共用同一个裁切值。默认使用 `_BaseMap.a * _BaseColor.a`。设 `_AlphaSource = 1` 可继续用旧的线性 `_CoverageMap.r * _BaseColor.a`。两种输入均使用 BaseMap 的 UV0/ST。`SkinMaterialUtility.SyncMaterial` 是脚本赋值后的公共同步入口，负责裁切关键字、RenderType、默认渲染队列及贴图指派标记；原有自定义队列保留。
 
 Skin `_SmoothnessMap` 为线性 R，使用独立原始 UV0/ST。指定贴图时使用 `saturate(R * _SmoothnessMapScale)`，倍率默认 1；清空贴图恢复 `_Smoothness` 标量，原标量值不会被改写。迁移 lilToon 时，有图把旧 `_Smoothness` 复制到新贴图倍率（包括旧值 0），无图复制标量。旧的主色 ST 与贴图 ST 串联，需要合成为新贴图 ST：`newScale = mainScale * mapScale`、`newOffset = mainOffset * mapScale + mapOffset`。Hiro Body、WTD Head/HeadAddons、Alue FACE1/FACE_2p 使用此路径。
 

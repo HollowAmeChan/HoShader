@@ -52,7 +52,7 @@ CBUFFER_START(UnityPerMaterial)
     float4 _SmoothnessMap_ST;
     float _SmoothnessMapScale;
     float _UseSmoothnessMap;
-    float _OcclusionSource;
+    float _AlphaSource;
     float _AOSource;
     float _OcclusionStrength;
     float _RealtimeAOStrength;
@@ -120,7 +120,9 @@ EyeVaryings EyeVertex(EyeAttributes input)
 
 half EyeCoverage(float2 uv)
 {
-    return saturate(SAMPLE_TEXTURE2D(_CoverageMap, sampler_CoverageMap, uv).r * _BaseColor.a);
+    [branch] if (_AlphaSource > 0.5)
+        return saturate(SAMPLE_TEXTURE2D(_CoverageMap, sampler_CoverageMap, uv).r * _BaseColor.a);
+    return saturate(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uv).a * _BaseColor.a);
 }
 
 void EyeClipSolidCoverage(float2 uv)

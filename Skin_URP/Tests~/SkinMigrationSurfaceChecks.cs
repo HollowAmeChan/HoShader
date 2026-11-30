@@ -65,12 +65,15 @@ public static class SkinMigrationSurfaceChecks
         Material m=f.Material;
         m.SetTexture("_CoverageMap",f.Coverage);
         m.SetTexture("_BaseMap",f.BaseMap);
-        m.SetFloat("_OcclusionSource",1);
         m.SetFloat("_AlphaClip",1);
         m.SetFloat("_OutlineEnabled",1);
         SkinShaderGUI.SyncMaterial(m);
         CompileAll(m);
-        // All attachments are actual native pass outputs through a URP RendererList.
+        var baseCutout = f.Render("HoGeometryBuffer");
+        Require(MaxDelta(baseCutout[0].Left,Clear)>.03f,"default Skin retains Base Map A=1");
+        Close(baseCutout[0].Right,Clear,"default Skin clips Base Map A=0");
+        m.SetFloat("_AlphaSource",1);
+        // All attachments use actual native pass outputs through a URP RendererList.
         foreach (var mode in new[] { "UniversalForwardOnly", "DepthOnly", "DepthNormalsOnly", "HoGeometryBuffer",
                      "HoObjectBuffer", "HoSurfaceBuffer", "HoSurfaceSemantic", "HoCharacterCapture",
                      "SRPDefaultUnlit", "HoGeometryBufferOutlineNormalDepth" })
@@ -112,7 +115,7 @@ public static class SkinMigrationSurfaceChecks
         m.SetFloat("_EmissionMainStrength",.25f);
         m.SetFloat("_UseEmission",1);
         m.SetFloat("_MainLightStrength",0);
-        m.SetFloat("_OcclusionSource",1); // collapsed base alpha = 0, must not occlude emission
+        m.SetTexture("_OcclusionMap",Texture2D.blackTexture); // Baked AO must not occlude emission.
         m.SetFloat("_OcclusionStrength",1);
         m.SetFloat(skin?"_EnvironmentDiffuseStrength":"_EnvironmentDiffuse",0);
         m.SetFloat(skin?"_EnvironmentReflectionStrength":"_EnvironmentReflection",0);

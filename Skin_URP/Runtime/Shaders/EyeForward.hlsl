@@ -84,8 +84,7 @@ half3 EyeShade(EyeVaryings input, half facing)
 {
     half4 baseSample = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv);
     half3 albedo = baseSample.rgb * _BaseColor.rgb;
-    half ao = _OcclusionSource > 0.5 ? baseSample.a
-        : SAMPLE_TEXTURE2D(_OcclusionMap, sampler_OcclusionMap, input.uv).r;
+    half ao = SAMPLE_TEXTURE2D(_OcclusionMap, sampler_OcclusionMap, input.uv).r;
     ao = HoAOUsesBaked(_AOSource) ? lerp(1.0h,saturate(ao),saturate(_OcclusionStrength)) : 1.0h;
     half3 geometricNormalWS = NormalizeNormalPerPixel(input.normalWS);
     half3 normalWS = EyeNormalWS(input, geometricNormalWS) * facing;

@@ -164,7 +164,11 @@ public static class HoMaterialBufferReadback
                         Close(Capture("HoSurfaceCorrelatedV1",1)[0],new Color(0xAB/255f,0xCD/255f,.625f,1),shaderName+": correlated owner packet");
 
                     material.mainTexture=hole;
-                    if(material.HasProperty("_CoverageMap"))material.SetTexture("_CoverageMap",Texture2D.blackTexture);
+                    if (material.HasProperty("_CoverageMap"))
+                    {
+                        if (material.HasProperty("_AlphaSource")) material.SetFloat("_AlphaSource", 1);
+                        material.SetTexture("_CoverageMap", Texture2D.blackTexture);
+                    }
                     Mode(material,1); material.renderQueue=2000;
                     Near(Capture("HoSurfaceBuffer",7)[6].a,0,shaderName+": cutout leaves surface clear");
                     Near(Capture("HoGeometryBuffer",1)[0].a,0,shaderName+": cutout leaves geometry clear");

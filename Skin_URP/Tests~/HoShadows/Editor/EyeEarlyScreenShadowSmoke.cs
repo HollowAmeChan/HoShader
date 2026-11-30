@@ -94,9 +94,9 @@ public static class EyeEarlyScreenShadowSmoke
         foreach (var (pass, key) in new[] { ("HO_EYE_EARLY_SHADOW_RECEIVER", Early), ("HO_EYE_SHADOW_RECEIVER", Late) })
         {
             var gather = Fragment(pass, new[] { key });
-            Require(gather.Contains("_CoverageMap") && gather.Contains("_HoShadowReceiverOpaqueDepth") && !gather.Contains("_BaseMap"),
-                "Gather visibility must use independent coverage R and opaque depth.");
-            report.compiled.Add(pass + " uses Coverage Map R and opaque depth");
+            Require(gather.Contains("_BaseMap") && gather.Contains("_CoverageMap") && gather.Contains("_HoShadowReceiverOpaqueDepth"),
+                "Gather visibility must use selectable alpha and opaque depth.");
+            report.compiled.Add(pass + " uses selectable alpha and opaque depth");
         }
     }
 
@@ -136,7 +136,6 @@ public static class EyeEarlyScreenShadowSmoke
                 material.SetFloat("_TransparentAlphaFloor", .001f);
                 material.SetFloat("_Cutoff", .5f);
                 material.SetFloat("_AOSource", 0);
-                material.SetFloat("_OcclusionSource", 1);
                 material.SetFloat("_UseShadow", 1);
                 material.SetFloat("_ReceiveShadows", 1);
                 material.SetFloat("_ShadowMode", 1);
@@ -175,6 +174,7 @@ public static class EyeEarlyScreenShadowSmoke
             coverage.SetPixels(new[] { Color.white, new Color(.0005f, 0, 0, 1) });
             coverage.Apply();
             red.SetTexture("_CoverageMap", coverage);
+            red.SetFloat("_AlphaSource", 1);
             var baseMap = Keep(new Texture2D(1, 1, TextureFormat.RGBA32, false, true));
             baseMap.SetPixel(0, 0, new Color(1, 1, 1, 0));
             baseMap.Apply();

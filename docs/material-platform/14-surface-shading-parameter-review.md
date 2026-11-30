@@ -27,7 +27,7 @@ UI 对齐优先保持材质属性 ID、类型、默认值、枚举编码、贴�
 
 - Cloth/Environment 的基础色 A 与基础图 A 参与覆盖。
 - Hair 忽略 `_BaseColor.a`；透明模式使用基础图 A × `_Opacity`，裁剪模式直接使用基础图 A。`_CardLine*` 只在裁剪/透明发片时生效。
-- Skin/Eye 独立 Coverage Map 的 R × 基础色 A 表示覆盖；基础图 A 可以用于 AO，不等于透明度。
+- Skin/Eye 默认用基础图 A × 基础色 A 表示覆盖，也支持显式指定线性 Coverage Map R。AO 读取独立贴图 R。
 - Surface 枚举不同：Cloth/Hair 的 0/1/2 是不透明/裁剪/透明；Environment 的 0/1 是不透明/透明，另有 Alpha Clipping；Effect 有六种渲染模式。
 
 依据：[ClothAlpha.hlsl](../../Cloth_URP/Runtime/Shaders/ClothAlpha.hlsl)、[HairInput.hlsl](../../Hair_URP/Runtime/Shaders/HairInput.hlsl)、[HairEffects.hlsl](../../Hair_URP/Runtime/Shaders/HairEffects.hlsl)、[SkinInput.hlsl](../../Skin_URP/Runtime/Shaders/SkinInput.hlsl)、[EyeInput.hlsl](../../Skin_URP/Runtime/Shaders/EyeInput.hlsl)。

@@ -216,6 +216,7 @@ public static class HoShadowsMaterialChecks
                     wrapMode = TextureWrapMode.Clamp });
                 coverage.SetPixels(new[] { new Color(0, 1, 1, 0), Color.white });
                 coverage.Apply(false);
+                if (skin) mat.SetFloat("_AlphaSource", 1);
                 mat.SetTexture(skin ? "_CoverageMap" : "_BaseMap", coverage);
                 Set(mat, "_AlphaClip", 1);
                 Set(mat, "_Cutoff", .5f);

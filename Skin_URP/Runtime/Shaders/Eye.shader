@@ -7,7 +7,8 @@ Shader "Ho/Skin/URP/Eye"
         [SubEnum(EyeSurface, Opaque, 0, Cutout, 1, Transparent, 2)] _SurfaceMode("Surface Mode", Float) = 0
         [Sub(EyeSurface)] [MainTexture] _BaseMap("Base Map", 2D) = "white" {}
         [Sub(EyeSurface)] [MainColor] _BaseColor("Base Color", Color) = (1,1,1,1)
-        [Tex(EyeSurface)] [NoScaleOffset] _CoverageMap("Coverage Map (R)", 2D) = "white" {}
+        [SubEnum(EyeSurface, Base Map Alpha, 0, Coverage Map R, 1)] _AlphaSource("Alpha Source", Float) = 0
+        [ShowIf(_AlphaSource, Equal, 1)] [Tex(EyeSurface)] [NoScaleOffset] _CoverageMap("Coverage Map (R)", 2D) = "white" {}
         [Sub(EyeSurface)] _Cutoff("Alpha Cutoff", Range(0,1)) = 0.5
         [SubToggle(EyeSurface, _)] _AlphaToCoverage("Alpha to Coverage", Float) = 0
         [Sub(EyeSurface)] _TransparentAlphaFloor("Transparent Alpha Floor", Range(0,0.1)) = 0.001
@@ -23,7 +24,6 @@ Shader "Ho/Skin/URP/Eye"
 
         [Main(EyeAo, _, off, off)] _GUI_EyeAo("AO", Float) = 0
         [SubEnum(EyeAo, Off,0,Baked,1,Realtime,2,Mixed,3)] _AOSource ("AO Source", Float) = 3
-        [Advanced(Baked AO)] [SubEnum(EyeAo, AO Map R, 0, Base Map Alpha, 1)] _OcclusionSource("Baked Channel", Float) = 0
         [Advanced(Baked AO)] [Tex(EyeAo)] [NoScaleOffset] _OcclusionMap("AO Map (R)", 2D) = "white" {}
         [Advanced(Baked AO)] [Sub(EyeAo)] _OcclusionStrength("AO Strength", Range(0,1)) = 1
         [Advanced(Realtime AO)] [Tex(EyeAo)] [NoScaleOffset] _RealtimeAOMask("Ho Realtime AO Mask (R)", 2D) = "white" {}

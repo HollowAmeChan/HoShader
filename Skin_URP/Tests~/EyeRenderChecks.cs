@@ -148,12 +148,27 @@ public static class EyeRenderChecks
         RequireSame(opaque.Left, opaque.Right, "Opaque uses solid coverage and independently samples the default AO input.");
         Require(Mathf.Abs(opaque.Left.a - 1f) <= Tolerance, "Opaque output covers the pixel.");
 
-        eye.SetFloat("_OcclusionSource", 1f);
+        eye.SetTexture("_OcclusionMap", fixture.AoMap);
         Pixels ao = fixture.Render();
-        RequireSame(ao.Left, ScaleRgb(opaque.Left, LeftAo), "Base Map alpha drives RGB ambient response on the left.");
-        RequireSame(ao.Right, ScaleRgb(opaque.Right, RightAo), "Base Map alpha drives RGB ambient response on the right.");
+        RequireSame(ao.Left, ScaleRgb(opaque.Left, LeftAo), "AO Map R drives RGB ambient response on the left.");
+        RequireSame(ao.Right, ScaleRgb(opaque.Right, RightAo), "AO Map R drives RGB ambient response on the right.");
 
         eye.SetFloat("_Cutoff", 0.4f);
+        SetMode(eye, 1);
+        Pixels baseCutout = fixture.Render();
+        RequireSame(baseCutout.Left, ao.Left, "Default Eye cutout samples Base Map alpha.");
+        RequireSame(baseCutout.Right, background.Right, "Default Eye cutout clips low Base Map alpha.");
+
+        SetMode(eye, 2);
+        eye.SetColor("_BaseColor", new Color(1, 1, 1, 0.5f));
+        Pixels baseTransparent = fixture.Render();
+        RequireSame(baseTransparent.Left, Color.Lerp(background.Left, ao.Left, LeftAo * 0.5f),
+            "Default Eye transparency combines Base Map alpha with Base Color alpha.");
+        RequireSame(baseTransparent.Right, Color.Lerp(background.Right, ao.Right, RightAo * 0.5f),
+            "Default Eye transparency reads the right texel's Base Map alpha.");
+        eye.SetColor("_BaseColor", Color.white);
+
+        eye.SetFloat("_AlphaSource", 1f);
         SetMode(eye, 1);
         Pixels cutout = fixture.Render();
         RequireSame(cutout.Left, background.Left, "Cutout discards low coverage R despite high Base Map alpha.");
@@ -306,6 +321,7 @@ public static class EyeRenderChecks
         private readonly Material farMaterial;
         private readonly Texture2D baseMap;
         private readonly Texture2D coverageMap;
+        public Texture2D AoMap { get; }
         private readonly RenderTexture target;
         private readonly RenderTexture captureColor;
         private readonly RenderTexture captureAux;
@@ -330,6 +346,7 @@ public static class EyeRenderChecks
             Eye.SetFloat("_MainLightStrength", 0f);
             Eye.SetFloat("_SpecularStrength", 0f);
             Eye.SetTexture("_OcclusionMap", Texture2D.whiteTexture);
+            AoMap = CreateTwoTexelMap(new Color(LeftAo, 0f, 0f, 1f), new Color(RightAo, 0f, 0f, 1f));
             baseMap = CreateTwoTexelMap(new Color(0.75f, 0.45f, 0.3f, LeftAo), new Color(0.75f, 0.45f, 0.3f, RightAo));
             coverageMap = CreateTwoTexelMap(new Color(LeftCoverage, 1f, 1f, 1f), new Color(RightCoverage, 0f, 0f, 0f));
             Eye.SetTexture("_BaseMap", baseMap);
@@ -452,6 +469,7 @@ public static class EyeRenderChecks
             Object.DestroyImmediate(Eye);
             Object.DestroyImmediate(baseMap);
             Object.DestroyImmediate(coverageMap);
+            Object.DestroyImmediate(AoMap);
             Object.DestroyImmediate(readback);
             Object.DestroyImmediate(captureDepth);
             Object.DestroyImmediate(captureAux);

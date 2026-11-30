@@ -108,8 +108,11 @@
   },
   "semantics": {
     "surface": {
-      "coverage": "opaque by default; independent linear CoverageMap R times BaseColor.a when _AlphaClip = 1",
-      "baseMapAlpha": "optional AO visibility",
+      "coverage": "opaque by default; selected alpha source times BaseColor.a when _AlphaClip = 1",
+      "baseMapAlpha": "default coverage source",
+      "alphaSourceProperty": "_AlphaSource",
+      "alphaSources": ["Base Map Alpha", "Coverage Map R"],
+      "alphaSourceDefault": 0,
       "defaultOutlineEnabled": false,
       "alphaClipProperty": "_AlphaClip",
       "alphaClipDefault": 0,
@@ -130,11 +133,8 @@
         1
       ],
       "default": 1,
-      "sourceProperty": "_OcclusionSource",
-      "sources": [
-        "linear _OcclusionMap.r",
-        "_BaseMap.a"
-      ],
+      "mapProperty": "_OcclusionMap",
+      "sources": ["linear _OcclusionMap.r"],
       "consumer": "indirect lighting"
     },
     "smoothness": {
@@ -708,14 +708,17 @@
       },
       "coverage": {
         "property": "_CoverageMap",
-        "unit": "linear R coverage times _BaseColor.a",
+        "unit": "selected alpha source times _BaseColor.a",
         "range": [
           0,
           1
         ],
         "default": "white",
         "uv": "_BaseMap_ST",
-        "baseMapAlpha": "optional AO only",
+        "baseMapAlpha": "default coverage source",
+        "alphaSourceProperty": "_AlphaSource",
+        "alphaSources": ["Base Map Alpha", "Coverage Map R"],
+        "alphaSourceDefault": 0,
         "baseColorTransfer": "Non-HDR Color property; Unity converts RGB to linear in Linear projects, alpha is unchanged."
       },
       "ao": {
@@ -726,11 +729,8 @@
           1
         ],
         "default": 1,
-        "sourceProperty": "_OcclusionSource",
-        "sources": [
-          "linear _OcclusionMap.r",
-          "_BaseMap.a"
-        ]
+        "mapProperty": "_OcclusionMap",
+        "sources": ["linear _OcclusionMap.r"]
       },
       "smoothness": {
         "property": "_Smoothness",
