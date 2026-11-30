@@ -102,7 +102,8 @@ def check(shader_root: Path, ho_tools_root: Path | None = None, mmd_source_root:
     errors = []
     registered = {}
     names = set()
-    previous = [entry["previousName"] for entry in contract["shaders"] + contract["externalMmdShaders"]]
+    previous = [entry["previousName"] for entry in contract["shaders"] + contract["externalMmdShaders"]
+                if entry.get("previousName")]
     for entry in contract["shaders"]:
         name = entry["name"]
         if not name.startswith(contract["menuRoot"]) or name in names:

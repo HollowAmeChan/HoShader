@@ -126,6 +126,15 @@
       ]
     },
     {
+      "name": "Ho/Environment/URP/Planar Probe Transparent",
+      "declarations": [
+        {
+          "path": "Environment_URP/Runtime/Shaders/EnvironmentPlanarProbeTransparent.shader",
+          "guid": "105c9d4030a3454889d5944ecc646690"
+        }
+      ]
+    },
+    {
       "name": "Ho/Environment/URP/Sky/6 Sided",
       "previousName": "HoShader/Environment 6 Sided Sky",
       "declarations": [

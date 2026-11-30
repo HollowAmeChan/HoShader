@@ -593,6 +593,25 @@
         ],
         "rangeSource": "EffectTransformUV / EffectTransformMatCapUV use XY scale and ZW offset; negative scales flip UV and numeric input remains unbounded."
       },
+      "_Layer2ViewOffset": {
+        "channels": [
+          {
+            "name": "View Offset U",
+            "slider": [
+              -1,
+              1
+            ]
+          },
+          {
+            "name": "View Offset V",
+            "slider": [
+              -1,
+              1
+            ]
+          }
+        ],
+        "rangeSource": "EffectViewUvOffset uses XY as view-relative UV0 offsets for transparent Layer 2."
+      },
       "_Layer2MaskUV": {
         "channels": [
           {
