@@ -7,8 +7,13 @@ struct EnvironmentSurfaceBufferOutput
     float4 material : SV_Target2;
     float4 reflection : SV_Target3;
     float4 classification : SV_Target4;
+#if defined(HO_GEOMETRY_SURFACE_UNIFIED)
+    float4 emission : SV_Target5;
+    float4 geometry : SV_Target6;
+#else
     float4 owner : SV_Target5;
     float4 emission : SV_Target6;
+#endif
 };
 
 EnvironmentSurfaceBufferOutput EnvironmentSurfaceBufferFragment(EnvironmentDepthNormalsVaryings input,
@@ -38,7 +43,14 @@ EnvironmentSurfaceBufferOutput EnvironmentSurfaceBufferFragment(EnvironmentDepth
     output.material = float4(1.0 - surface.material.smoothness, surface.material.metallic, 0.0, 1.0);
     // Forward owns Environment's planar reflection. The fullscreen composite weight stays zero.
     output.reflection.r = surface.dielectricF0;
+#if defined(HO_GEOMETRY_SURFACE_UNIFIED)
+    output.reflection.r = round(saturate(output.reflection.r) * 255.0) / 255.0;
+    output.reflection.gb = EncodeEnvironmentOwner(unity_RendererUserValue);
+    output.reflection.a = input.positionCS.z;
+    output.geometry = float4(HoBufferNormalRGBEncode(shadingNormalWS), -TransformWorldToView(input.positionWS).z);
+#else
     output.owner.rg = EncodeEnvironmentOwner(unity_RendererUserValue);
+#endif
     output.emission = float4(surface.material.emission, 1.0);
     return output;
 }

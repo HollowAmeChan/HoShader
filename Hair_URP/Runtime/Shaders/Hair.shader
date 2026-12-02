@@ -363,6 +363,33 @@ Shader "Ho/Hair/URP/Hair"
 
         Pass
         {
+            Name "HoGeometryCoverage"
+            Tags { "LightMode" = "HoGeometryCoverage" }
+            Stencil
+            {
+                Ref [_StencilRef]
+                ReadMask [_StencilReadMask]
+                WriteMask [_StencilWriteMask]
+                Comp [_StencilComp]
+                Pass [_StencilPass]
+                Fail [_StencilFail]
+                ZFail [_StencilZFail]
+            }
+            ZWrite On
+            ZTest LEqual
+
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma vertex HairSurfaceVertex
+            #pragma fragment HairGeometryBufferFragment
+            #pragma shader_feature_local_fragment _ALPHATEST_ON
+            #pragma multi_compile_instancing
+            #include "HairGeometryBuffer.hlsl"
+            ENDHLSL
+        }
+
+        Pass
+        {
             Name "HO_OBJECT_BUFFER"
             Tags { "LightMode" = "HoObjectBuffer" }
             Stencil
@@ -415,6 +442,35 @@ Shader "Ho/Hair/URP/Hair"
             #pragma shader_feature_local_fragment _ALPHATEST_ON
             #pragma multi_compile_instancing
             #pragma instancing_options renderinglayer
+            #include "HairSurfaceBuffer.hlsl"
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "HoGeometrySurfaceUnified"
+            Tags { "LightMode" = "HoGeometrySurfaceUnified" }
+            Stencil
+            {
+                Ref [_StencilRef]
+                ReadMask [_StencilReadMask]
+                WriteMask [_StencilWriteMask]
+                Comp [_StencilComp]
+                Pass [_StencilPass]
+                Fail [_StencilFail]
+                ZFail [_StencilZFail]
+            }
+            ZWrite On
+            ZTest LEqual
+
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma vertex HairSurfaceVertex
+            #pragma fragment HairSurfaceBufferFragment
+            #pragma shader_feature_local_fragment _ALPHATEST_ON
+            #pragma multi_compile_instancing
+            #pragma instancing_options renderinglayer
+            #define HO_GEOMETRY_SURFACE_UNIFIED 1
             #include "HairSurfaceBuffer.hlsl"
             ENDHLSL
         }

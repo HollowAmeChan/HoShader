@@ -10,8 +10,13 @@ struct HairSurfaceBufferOutput
     float4 material : SV_Target2;
     float4 reflection : SV_Target3;
     float4 classification : SV_Target4;
+#if defined(HO_GEOMETRY_SURFACE_UNIFIED)
+    float4 emission : SV_Target5;
+    float4 geometry : SV_Target6;
+#else
     float4 owner : SV_Target5;
     float4 emission : SV_Target6;
+#endif
 };
 
 HairSurfaceBufferOutput HairSurfaceBufferFragment(
@@ -34,7 +39,14 @@ HairSurfaceBufferOutput HairSurfaceBufferFragment(
     output.normal = float4(shadingNormal, meshNormal);
     // Perceptual roughness, metallic, thickness, and mesh normal availability.
     output.material = float4(1.0, 0.0, 0.0, 1.0);
+#if defined(HO_GEOMETRY_SURFACE_UNIFIED)
+    output.reflection.r = round(saturate(output.reflection.r) * 255.0) / 255.0;
+    output.reflection.gb = owner;
+    output.reflection.a = input.positionCS.z;
+    output.geometry = float4(HoBufferNormalRGBEncode(surface.normalWS), -TransformWorldToView(input.positionWS).z);
+#else
     output.owner = float4(owner, 0.0, 0.0);
+#endif
     // A marks a surface writer even when the renderer has no registered owner.
     output.emission.a = 1.0;
     return output;

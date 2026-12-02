@@ -168,8 +168,13 @@ struct SkinHoSurfaceOutput
     float4 material : SV_Target2;
     float4 reflection : SV_Target3;
     float4 classification : SV_Target4;
+#if defined(HOSHADER_SKIN_HO_UNIFIED)
+    float4 emission : SV_Target5;
+    float4 geometry : SV_Target6;
+#else
     float4 owner : SV_Target5;
     float4 emission : SV_Target6;
+#endif
 };
 
 SkinHoSurfaceOutput SkinHoSurfaceFragment(SkinVaryings input, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC)
@@ -197,7 +202,13 @@ SkinHoSurfaceOutput SkinHoSurfaceFragment(SkinVaryings input, FRONT_FACE_TYPE fa
     output.classification = float4(SkinHoEncodeByte(_HoSSSProfileId),
         saturate(abs(_HoSurfaceCurvature)), saturate(_HoSurfaceTransmittanceHint),
         SkinHoEncodeByte(_HoSurfaceMaterialClassId));
+#if defined(HOSHADER_SKIN_HO_UNIFIED)
+    // Preserve legacy UNorm reflectance and snapshot opaque depth before geometry overlays.
+    output.reflection = float4(round(saturate(output.reflection.r) * 255.0) / 255.0, SkinHoOwnerBytes(SkinHoRendererOwner()), input.positionCS.z);
+    output.geometry = float4(HoBufferNormalRGBEncode(surface.normalWS), -TransformWorldToView(input.positionWS).z);
+#else
     output.owner = float4(SkinHoOwnerBytes(SkinHoRendererOwner()), 0.0, 0.0);
+#endif
     // Alpha identifies a surface writer, including a renderer with owner zero.
     output.emission = float4(surface.emission, 1.0);
     return output;

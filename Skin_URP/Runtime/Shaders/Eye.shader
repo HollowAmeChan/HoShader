@@ -262,6 +262,32 @@ Shader "Ho/Skin/URP/Eye"
 
         Pass
         {
+            Name "HoGeometryCoverage"
+            Tags { "LightMode" = "HoGeometryCoverage" }
+            Stencil
+            {
+                Ref [_StencilRef]
+                ReadMask [_StencilReadMask]
+                WriteMask [_StencilWriteMask]
+                Comp [_StencilComp]
+                Pass [_StencilPass]
+                Fail [_StencilFail]
+                ZFail [_StencilZFail]
+            }
+
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma vertex EyeVertex
+            #pragma fragment EyeHoGeometryFragment
+            #pragma multi_compile_instancing
+            #pragma instancing_options renderinglayer
+            #define HOSHADER_EYE_HO_GEOMETRY 1
+            #include "EyeHoBuffers.hlsl"
+            ENDHLSL
+        }
+
+        Pass
+        {
             Name "HO_OBJECT_BUFFER"
             Tags { "LightMode" = "HoObjectBuffer" }
             Stencil
@@ -310,6 +336,34 @@ Shader "Ho/Skin/URP/Eye"
             #pragma multi_compile_instancing
             #pragma instancing_options renderinglayer
             #define HOSHADER_EYE_HO_SURFACE 1
+            #include "EyeHoBuffers.hlsl"
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "HoGeometrySurfaceUnified"
+            Tags { "LightMode" = "HoGeometrySurfaceUnified" }
+            Stencil
+            {
+                Ref [_StencilRef]
+                ReadMask [_StencilReadMask]
+                WriteMask [_StencilWriteMask]
+                Comp [_StencilComp]
+                Pass [_StencilPass]
+                Fail [_StencilFail]
+                ZFail [_StencilZFail]
+            }
+
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma require mrt8
+            #pragma vertex EyeVertex
+            #pragma fragment EyeHoSurfaceFragment
+            #pragma multi_compile_instancing
+            #pragma instancing_options renderinglayer
+            #define HOSHADER_EYE_HO_SURFACE 1
+            #define HOSHADER_EYE_HO_UNIFIED 1
             #include "EyeHoBuffers.hlsl"
             ENDHLSL
         }

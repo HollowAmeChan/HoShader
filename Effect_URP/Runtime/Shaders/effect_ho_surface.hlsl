@@ -18,10 +18,19 @@ struct EffectHoSurfaceBufferOutput
     half4 color : SV_Target0;
     half4 normal : SV_Target1;
     half4 material : SV_Target2;
+#if defined(HO_GEOMETRY_SURFACE_UNIFIED)
+    float4 reflection : SV_Target3;
+#else
     half4 reflection : SV_Target3;
+#endif
     half4 classification : SV_Target4;
+#if defined(HO_GEOMETRY_SURFACE_UNIFIED)
+    half4 emission : SV_Target5;
+    half4 geometry : SV_Target6;
+#else
     half4 owner : SV_Target5;
     half4 emission : SV_Target6;
+#endif
 };
 
 EffectHoSurfaceBufferOutput EffectSurfaceBufferFrag(EffectVaryings input, FRONT_FACE_TYPE facing : FRONT_FACE_SEMANTIC)
@@ -58,7 +67,14 @@ EffectHoSurfaceBufferOutput EffectSurfaceBufferFrag(EffectVaryings input, FRONT_
     output.material = half4(1.0h, 0.0h, 0.0h, 1.0h);
     output.reflection = half4(0.0h, 0.0h, 0.0h, 0.0h);
     output.classification = half4(0.0h, 0.0h, 0.0h, 0.0h);
+#if defined(HO_GEOMETRY_SURFACE_UNIFIED)
+    output.reflection.r = round(saturate(output.reflection.r) * 255.0) / 255.0;
+    output.reflection.gb = encodedOwner;
+    output.reflection.a = input.pos.z;
+    output.geometry = half4(HoBufferNormalRGBEncode(surface.normalWS), -TransformWorldToView(input.positionWS).z);
+#else
     output.owner = half4(encodedOwner, 0.0h, 0.0h);
+#endif
     output.emission = half4(0.0h, 0.0h, 0.0h, 1.0h);
     return output;
 }

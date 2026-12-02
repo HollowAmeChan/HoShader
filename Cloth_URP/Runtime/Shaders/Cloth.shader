@@ -425,6 +425,35 @@ Shader "Ho/Cloth/URP/Cloth"
 
         Pass
         {
+            Name "HoGeometryCoverage"
+            Tags { "LightMode" = "HoGeometryCoverage" }
+            Stencil
+            {
+                Ref [_StencilRef]
+                ReadMask [_StencilReadMask]
+                WriteMask [_StencilWriteMask]
+                Comp [_StencilComp]
+                Pass [_StencilPass]
+                Fail [_StencilFail]
+                ZFail [_StencilZFail]
+            }
+            ZWrite On
+
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma vertex ClothVertex
+            #pragma fragment ClothGeometryFragment
+            #pragma multi_compile_instancing
+            #pragma instancing_options renderinglayer
+            #pragma shader_feature_local_fragment _ALPHATEST_ON
+            #pragma shader_feature_local _HO_GD_TENSION
+            #pragma target 4.5 _HO_GD_TENSION
+            #include "ClothHoBuffers.hlsl"
+            ENDHLSL
+        }
+
+        Pass
+        {
             Name "HO_OBJECT_BUFFER"
             Tags { "LightMode" = "HoObjectBuffer" }
             Stencil
@@ -480,6 +509,40 @@ Shader "Ho/Cloth/URP/Cloth"
             #pragma shader_feature_local _HO_GD_TENSION
             #pragma target 4.5 _HO_GD_TENSION
             #define CLOTH_HO_SURFACE 1
+            #include "ClothHoBuffers.hlsl"
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "HoGeometrySurfaceUnified"
+            Tags { "LightMode" = "HoGeometrySurfaceUnified" }
+            Stencil
+            {
+                Ref [_StencilRef]
+                ReadMask [_StencilReadMask]
+                WriteMask [_StencilWriteMask]
+                Comp [_StencilComp]
+                Pass [_StencilPass]
+                Fail [_StencilFail]
+                ZFail [_StencilZFail]
+            }
+            // SurfaceBuffer owns a cleared depth attachment; select and write its nearest surface.
+            ZWrite On
+            ZTest LEqual
+
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma require mrt8
+            #pragma vertex ClothVertex
+            #pragma fragment ClothSurfaceBufferFragment
+            #pragma multi_compile_instancing
+            #pragma instancing_options renderinglayer
+            #pragma shader_feature_local_fragment _ALPHATEST_ON
+            #pragma shader_feature_local _HO_GD_TENSION
+            #pragma target 4.5 _HO_GD_TENSION
+            #define CLOTH_HO_SURFACE 1
+            #define CLOTH_HO_UNIFIED 1
             #include "ClothHoBuffers.hlsl"
             ENDHLSL
         }
