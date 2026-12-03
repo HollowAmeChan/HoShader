@@ -1604,8 +1604,8 @@
       "lightMode": "HoObjectBuffer"
     },
     {
-      "name": "HO_SURFACE_BUFFER",
-      "lightMode": "HoSurfaceBuffer"
+      "name": "HoGeometrySurfaceUnified",
+      "lightMode": "HoGeometrySurfaceUnified"
     },
     {
       "name": "HO_SURFACE_SEMANTIC",

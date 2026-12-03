@@ -5,7 +5,6 @@ using lilToon.URP.Extensions.GeometryBuffer;
 using lilToon.URP.Extensions.GeometryData;
 using lilToon.URP.Extensions.ObjectBuffer;
 using lilToon.URP.Extensions.SubsurfaceScattering;
-using lilToon.URP.Extensions.SurfaceBuffer;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -23,9 +22,9 @@ public static class SkinHoFeatureChecks
 
         var rendererData = ScriptableObject.CreateInstance<UniversalRendererData>();
         AddFeature<HoGeometryDataRendererFeature>(rendererData);
-        AddFeature<HoGeometryBufferRendererFeature>(rendererData);
+        var geometry = AddFeature<HoGeometryBufferRendererFeature>(rendererData);
+        geometry.SurfaceSettings.enabled = true;
         AddFeature<HoObjectBufferRendererFeature>(rendererData);
-        AddFeature<HoSurfaceBufferRendererFeature>(rendererData);
         AddFeature<HoAttributeCompositeRendererFeature>(rendererData);
         var sss = AddFeature<HoSubsurfaceScatteringRendererFeature>(rendererData);
         sss.Settings.renderScale = HoSubsurfaceScatteringRenderScale.Full;
@@ -38,6 +37,14 @@ public static class SkinHoFeatureChecks
         var pipeline = UniversalRenderPipelineAsset.Create(rendererData);
         var oldPipeline = GraphicsSettings.defaultRenderPipeline;
         var oldQualityPipeline = QualitySettings.renderPipeline;
+
+        var volumeObject = new GameObject("Skin SSS test volume");
+        var profile = ScriptableObject.CreateInstance<VolumeProfile>();
+        profile.Add<HoSubsurfaceScatteringVolume>().enable.Override(true);
+        var volume = volumeObject.AddComponent<Volume>();
+        volume.isGlobal = true;
+        volume.priority = 100;
+        volume.sharedProfile = profile;
 
         var cameraObject = new GameObject("Skin Ho fixture camera");
         var camera = cameraObject.AddComponent<Camera>();
@@ -92,6 +99,7 @@ public static class SkinHoFeatureChecks
         {
             GraphicsSettings.defaultRenderPipeline = pipeline;
             QualitySettings.renderPipeline = pipeline;
+            CheckLegacySurfaceDeclaration(material);
             sss.SetActive(false);
             material.SetFloat("_HoSurfaceThickness", 1);
             Color disabled = Render(camera, target, readback);
@@ -110,7 +118,7 @@ public static class SkinHoFeatureChecks
             material.SetColor("_HoTesionStretchColor", Color.blue);
             material.SetTexture("_HoTesionStretchBaseColor", Texture2D.whiteTexture);
             material.EnableKeyword("_HO_GD_TENSION");
-            ShaderUtil.CompilePass(material, material.FindPass("HO_SURFACE_BUFFER"), true);
+            ShaderUtil.CompilePass(material, material.FindPass("HoGeometrySurfaceUnified"), true);
             ShaderUtil.CompilePass(material, material.FindPass("Forward"), true);
             var tension = skin.AddComponent<HoGeometryDataTension>();
             if (!tension.Prepare())
@@ -134,6 +142,8 @@ public static class SkinHoFeatureChecks
             QualitySettings.renderPipeline = oldQualityPipeline;
             Object.DestroyImmediate(skin);
             Object.DestroyImmediate(cameraObject);
+            Object.DestroyImmediate(volumeObject);
+            Object.DestroyImmediate(profile);
             Object.DestroyImmediate(mesh);
             Object.DestroyImmediate(material);
             Object.DestroyImmediate(readback);
@@ -143,6 +153,26 @@ public static class SkinHoFeatureChecks
                 Object.DestroyImmediate(feature);
             Object.DestroyImmediate(rendererData);
         }
+    }
+
+    private static void CheckLegacySurfaceDeclaration(Material material)
+    {
+        const string legacy = "HoSurfaceBuffer";
+        const string unified = "HoGeometrySurfaceUnified";
+        const string coverage = "HoGeometryCoverage";
+        if (material.FindPass("HO_SURFACE_BUFFER") >= 0)
+            throw new InvalidOperationException("The independent numeric shader pass has not retired.");
+
+        material.SetShaderPassEnabled(legacy, false);
+        HoGeometryMaterialPasses.Synchronize(material);
+        if (material.GetShaderPassEnabled(legacy) || material.GetShaderPassEnabled(unified)
+            || !material.GetShaderPassEnabled(coverage))
+            throw new InvalidOperationException("A saved legacy numeric opt-out must still permit explicit geometry coverage.");
+
+        material.SetShaderPassEnabled(legacy, true);
+        HoGeometryMaterialPasses.Synchronize(material);
+        if (!material.GetShaderPassEnabled(unified) || material.GetShaderPassEnabled(coverage))
+            throw new InvalidOperationException("An opaque material with numeric output enabled should use unified geometry.");
     }
 
     [StructLayout(LayoutKind.Sequential)]

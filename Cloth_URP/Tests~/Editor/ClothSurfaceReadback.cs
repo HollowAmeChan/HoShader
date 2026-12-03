@@ -56,7 +56,7 @@ public static class ClothSurfaceReadback
         Color[] Sample()
         {
             ClothShaderGUI.SyncMaterial(material);
-            ShaderUtil.CompilePass(material, material.FindPass("HO_SURFACE_BUFFER"), true);
+            ShaderUtil.CompilePass(material, material.FindPass("HoGeometrySurfaceUnified"), true);
             using var capture = new ClothSurfaceReadbackFeature.CapturePass(depth, targets);
             feature.Capture = capture;
             try { RenderPipeline.SubmitRenderRequest(camera,new UniversalRenderPipeline.SingleCameraRequest { destination=destination }); }
@@ -80,12 +80,12 @@ public static class ClothSurfaceReadback
             Close(baseline[0], new Color(.2f,.4f,.6f,1), "base color");
             Close(baseline[2], new Color(.5f,0,0,1), "fallback roughness/metallic");
             Near(baseline[3].r,.04f,"absolute F0");
-            Near(baseline[5].r,0xAB/255f,"owner high byte"); Near(baseline[5].g,0xCD/255f,"owner low byte");
-            Near(baseline[6].a,1f,"independent surface writer validity");
+            Near(baseline[3].g,0xAB/255f,"owner high byte"); Near(baseline[3].b,0xCD/255f,"owner low byte");
+            Near(baseline[5].a,1f,"independent surface writer validity");
             behind.SetActive(true);
             var nearest = Sample();
             Close(nearest[0],baseline[0],"farther late draw cannot replace front surface");
-            Close(nearest[5],baseline[5],"farther late draw cannot replace front owner");
+            Close(nearest[3],baseline[3],"farther late draw cannot replace the front reflectance, owner or depth");
             behind.SetActive(false);
             material.SetFloat("_PBRInputMode",1);
             Close(Sample()[2],baseline[2],"empty packed mode falls back to scalars");
@@ -110,7 +110,7 @@ public static class ClothSurfaceReadback
             renderer.SetShaderUserValue((7u<<16)|0xABCDu); Close(Sample()[0],baseline[0],"invalid Tension slot is neutral");
             renderer.SetShaderUserValue((1u<<16)|0xABCDu); Shader.SetGlobalFloat("_HoGDTensionAvailable",0);
             Close(Sample()[0],baseline[0],"no producer is neutral");
-            Debug.Log("CLOTH_SURFACE_GPU_OK " + SystemInfo.graphicsDeviceType + " packed=" + packedResult[2] + " owner=" + baseline[5]);
+            Debug.Log("CLOTH_SURFACE_GPU_OK " + SystemInfo.graphicsDeviceType + " packed=" + packedResult[2] + " reflectance/owner/depth=" + baseline[3]);
             Require(!ShaderUtil.ShaderHasError(shader),"shader messages");
         }
         finally
@@ -139,7 +139,7 @@ public sealed class ClothSurfaceReadbackFeature : ScriptableRendererFeature
         private readonly RTHandle[] _targets;
         private readonly string _mode;
         private readonly bool _primeDepth;
-        public CapturePass(RenderTexture depth,RenderTexture[] targets,string mode="HoSurfaceBuffer",bool primeDepth=false)
+        public CapturePass(RenderTexture depth,RenderTexture[] targets,string mode="HoGeometrySurfaceUnified",bool primeDepth=false)
         {
             _mode=mode; _primeDepth=primeDepth;
             _depth=RTHandles.Alloc(depth); _targets=targets.Select(t=>RTHandles.Alloc(t)).ToArray();

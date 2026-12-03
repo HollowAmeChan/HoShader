@@ -1715,8 +1715,8 @@
       "transparentCoverage": "opt-in front surface"
     },
     {
-      "name": "HO_SURFACE_BUFFER",
-      "lightMode": "HoSurfaceBuffer",
+      "name": "HoGeometrySurfaceUnified",
+      "lightMode": "HoGeometrySurfaceUnified",
       "modes": [
         "Opaque",
         "Cutout"

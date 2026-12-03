@@ -24,9 +24,9 @@ public static class SkinStencilChecks
         foreach(Material material in new[]{f.Skin,f.Eye})
         {
             Defaults(material);
-            var included=material==f.Skin?new[]{"Forward","DepthOnly","DepthNormals","HO_OBJECT_BUFFER","HO_SURFACE_BUFFER",
+            var included=material==f.Skin?new[]{"Forward","DepthOnly","DepthNormals","HO_OBJECT_BUFFER","HoGeometrySurfaceUnified","HoGeometryCoverage",
                 "HO_SURFACE_SEMANTIC","HO_SURFACE_CORRELATED_V1","HO_GEOMETRY_BUFFER","HO_CHARACTER_CAPTURE"}
-                :new[]{"Forward","DepthOnly","DepthNormals","HO_OBJECT_BUFFER","HO_SURFACE_BUFFER","HO_GEOMETRY_BUFFER","HO_CHARACTER_CAPTURE"};
+                :new[]{"Forward","DepthOnly","DepthNormals","HO_OBJECT_BUFFER","HoGeometrySurfaceUnified","HoGeometryCoverage","HO_GEOMETRY_BUFFER","HO_CHARACTER_CAPTURE"};
             foreach(string pass in included)
             {
                 if(pass=="HO_SURFACE_CORRELATED_V1" && SystemInfo.graphicsDeviceType!=GraphicsDeviceType.Direct3D11)continue;

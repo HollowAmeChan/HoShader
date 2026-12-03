@@ -75,13 +75,8 @@ struct EyeHoSurfaceOutput
     float4 material : SV_Target2;
     float4 reflection : SV_Target3;
     float4 classification : SV_Target4;
-#if defined(HOSHADER_EYE_HO_UNIFIED)
     float4 emission : SV_Target5;
     float4 geometry : SV_Target6;
-#else
-    float4 owner : SV_Target5;
-    float4 emission : SV_Target6;
-#endif
 };
 
 EyeHoSurfaceOutput EyeHoSurfaceFragment(EyeVaryings input, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC)
@@ -98,13 +93,9 @@ EyeHoSurfaceOutput EyeHoSurfaceFragment(EyeVaryings input, FRONT_FACE_TYPE face 
         HoBufferNormalOctEncode(meshNormal * facing));
     output.material = float4(1.0 - EyeSmoothness(input.rawUV), 0.0, 0.0, 1.0);
     output.reflection.r = 0.04;
-#if defined(HOSHADER_EYE_HO_UNIFIED)
     // Preserve legacy UNorm reflectance and snapshot opaque depth before geometry overlays.
     output.reflection = float4(round(saturate(output.reflection.r) * 255.0) / 255.0, EyeHoOwnerBytes(EyeHoOwner()), input.positionCS.z);
     output.geometry = float4(HoBufferNormalRGBEncode(mappedNormal * facing), -TransformWorldToView(input.positionWS).z);
-#else
-    output.owner.rg = EyeHoOwnerBytes(EyeHoOwner());
-#endif
     output.emission = float4(EyeEmission(input.rawUV,output.color.rgb),1.0);
     return output;
 }

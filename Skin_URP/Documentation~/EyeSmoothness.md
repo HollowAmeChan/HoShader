@@ -4,7 +4,7 @@ Eye keeps a single dielectric model. `_SmoothnessMap` supplies R using its own r
 
 `EyeMaterialUtility.SyncMaterial(Material)` derives hidden `_UseSmoothnessMap` from the actual texture binding. Scripts and migration tools must call this public method after assigning/removing the map. This adds no map shader keyword or new specular model. The Inspector keeps both stored controls available. The map uses the native texture field with its independent tiling/offset.
 
-Forward and Ho character capture call the same `EyeSmoothness(rawUV)` as HoSurfaceBuffer. HoSurface material R remains perceptual roughness `1-smoothness`; metallic remains 0 and F0 remains .04. Coverage/BaseMap alpha, emission and all surface-mode rules remain independent.
+Forward and Ho character capture call the same `EyeSmoothness(rawUV)` as the combined geometry and material pass. Its material R remains perceptual roughness `1-smoothness`; metallic remains 0 and F0 remains .04. Coverage/BaseMap alpha, emission and all surface-mode rules remain independent.
 
 The RT adapter maps Eye to the same bounded separate-R path as Skin: `_SmoothnessMap` and its ST become canonical `_SmoothnessTex`, its multiplier becomes `_HoRTSmoothnessMapScale`, and `_UseSmoothnessMap` selects only flag W. The hit shader uses the map's own sampler. With no map, canonical PBR mode remains scalar. Signature hashing already includes declared texture, ST, multiplier and assigned flag.
 

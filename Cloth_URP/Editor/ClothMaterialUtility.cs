@@ -47,6 +47,7 @@ namespace HoShader.ClothURP.Editor
             Pass(material, "DepthOnly", !transparent);
             Pass(material, "DepthNormalsOnly", !transparent);
             Pass(material, "MotionVectors", !transparent);
+            // Geometry Buffer still reads this saved material declaration during route synchronization.
             Pass(material, "HoSurfaceBuffer", !transparent);
             Pass(material, "HoSurfaceSemantic", !transparent);
             Pass(material, "HoSurfaceCorrelatedV1", !transparent);

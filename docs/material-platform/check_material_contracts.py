@@ -254,7 +254,8 @@ def check_camera_stencil(source, label):
                 errors.append(f"{label}: {prefix + suffix} must default to {expected}")
     camera_modes = {"UniversalForward", "UniversalForwardOnly", "HoOIT", "DepthOnly", "DepthNormals",
                     "DepthNormalsOnly", "MotionVectors", "HoGeometryBuffer", "HoObjectBuffer",
-                    "HoSurfaceBuffer", "HoSurfaceSemantic", "HoSurfaceCorrelatedV1", "HoCharacterCapture"}
+                    "HoGeometrySurfaceUnified", "HoGeometryCoverage", "HoSurfaceSemantic",
+                    "HoSurfaceCorrelatedV1", "HoCharacterCapture"}
     # Remove comments/strings only when matching braces, retaining source positions.
     structural = re.sub(r'//[^\n]*|/\*[\s\S]*?\*/|"(?:\\.|[^"\\])*"',
                         lambda match: " " * len(match[0]), source)

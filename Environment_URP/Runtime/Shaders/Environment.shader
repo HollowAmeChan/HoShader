@@ -355,28 +355,6 @@ Shader "Ho/Environment/URP/Lit"
 
         Pass
         {
-            Name "HO_SURFACE_BUFFER"
-            Tags { "LightMode" = "HoSurfaceBuffer" }
-            Cull [_Cull]
-            ZWrite On
-            ZTest LEqual
-
-            HLSLPROGRAM
-            #pragma target 4.5
-            #pragma vertex EnvironmentDepthNormalsVertex
-            #pragma fragment EnvironmentSurfaceBufferFragment
-            #pragma shader_feature_local _NORMALMAP
-            #pragma shader_feature_local_fragment _ALPHATEST_ON
-            #pragma shader_feature_local_fragment _EMISSION
-            #pragma multi_compile _ LOD_FADE_CROSSFADE
-            #pragma multi_compile_instancing
-            #pragma instancing_options renderinglayer
-            #include "EnvironmentSurfaceBuffer.hlsl"
-            ENDHLSL
-        }
-
-        Pass
-        {
             Name "HoGeometrySurfaceUnified"
             Tags { "LightMode" = "HoGeometrySurfaceUnified" }
             Cull [_Cull]
@@ -393,7 +371,7 @@ Shader "Ho/Environment/URP/Lit"
             #pragma multi_compile _ LOD_FADE_CROSSFADE
             #pragma multi_compile_instancing
             #pragma instancing_options renderinglayer
-            #define HO_GEOMETRY_SURFACE_UNIFIED 1
+
             #define HO_ENVIRONMENT_GEOMETRY_BUFFER 1
             #include "EnvironmentSurfaceBuffer.hlsl"
             ENDHLSL

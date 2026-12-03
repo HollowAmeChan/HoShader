@@ -407,34 +407,6 @@ Shader "Ho/Skin/URP/Stylized"
 
         Pass
         {
-            Name "HO_SURFACE_BUFFER"
-            Tags { "LightMode" = "HoSurfaceBuffer" }
-            Stencil
-            {
-                Ref [_StencilRef]
-                ReadMask [_StencilReadMask]
-                WriteMask [_StencilWriteMask]
-                Comp [_StencilComp]
-                Pass [_StencilPass]
-                Fail [_StencilFail]
-                ZFail [_StencilZFail]
-            }
-
-            HLSLPROGRAM
-            #pragma shader_feature_local_fragment _ALPHATEST_ON
-            #pragma target 4.5
-            #pragma vertex SkinVertex
-            #pragma fragment SkinHoSurfaceFragment
-            #pragma shader_feature_local _HO_GD_TENSION
-            #pragma multi_compile_instancing
-            #pragma instancing_options renderinglayer
-            #define HOSHADER_SKIN_HO_SURFACE 1
-            #include "SkinHoBuffers.hlsl"
-            ENDHLSL
-        }
-
-        Pass
-        {
             Name "HoGeometrySurfaceUnified"
             Tags { "LightMode" = "HoGeometrySurfaceUnified" }
             Stencil
@@ -458,7 +430,7 @@ Shader "Ho/Skin/URP/Stylized"
             #pragma multi_compile_instancing
             #pragma instancing_options renderinglayer
             #define HOSHADER_SKIN_HO_SURFACE 1
-            #define HOSHADER_SKIN_HO_UNIFIED 1
+
             #include "SkinHoBuffers.hlsl"
             ENDHLSL
         }

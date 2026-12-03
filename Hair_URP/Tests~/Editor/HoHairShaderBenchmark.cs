@@ -43,7 +43,7 @@ public static class HoHairShaderBenchmark
         new Variant("HoObjectBuffer", "selection", "_HO_OBJECT_BUFFER_SELECTION"),
         new Variant("HoObjectBuffer", "msaa", "_HO_OBJECT_BUFFER_MSAA"),
         new Variant("HoObjectBuffer", "msaa-selection", "_HO_OBJECT_BUFFER_MSAA", "_HO_OBJECT_BUFFER_SELECTION"),
-        new Variant("HoSurfaceBuffer", "base"),
+        new Variant("HoGeometrySurfaceUnified", "base"),
         new Variant("HoSurfaceSemantic", "base"),
         new Variant("HoSurfaceCorrelatedV1", "per-sample"),
         new Variant("HoGeometryBufferOutlineNormalDepth", "outline"),

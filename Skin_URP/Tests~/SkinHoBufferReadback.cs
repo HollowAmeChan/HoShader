@@ -136,13 +136,13 @@ public static class SkinHoBufferReadback
             var surfaceMaterial = Target(GraphicsFormat.R8G8B8A8_UNorm);
             var surfaceReflect = Target(GraphicsFormat.R8G8B8A8_UNorm);
             var surfaceClass = Target(GraphicsFormat.R8G8B8A8_UNorm);
-            var surfaceOwner = Target(GraphicsFormat.R8G8B8A8_UNorm);
+            var surfaceGeometry = Target(GraphicsFormat.R16G16B16A16_SFloat);
             var surfaceEmission = Target(GraphicsFormat.R8G8B8A8_UNorm);
-            Render("HoSurfaceBuffer", surfaceColor, surfaceNormal, surfaceMaterial, surfaceReflect,
-                surfaceClass, surfaceOwner, surfaceEmission);
-            RequireColor(surfaceColor, new Color32(255, 255, 255, 255), "SurfaceBuffer diffuse");
-            RequireCloseColor(surfaceMaterial, new Color32(128, 0, 128, 255), "SurfaceBuffer roughness and thinness");
-            RequireColor(surfaceClass, new Color32(17, 0, 0, 42), "SurfaceBuffer profile and class");
+            Render("HoGeometrySurfaceUnified", surfaceColor, surfaceNormal, surfaceMaterial, surfaceReflect,
+                surfaceClass, surfaceEmission, surfaceGeometry);
+            RequireColor(surfaceColor, new Color32(255, 255, 255, 255), "Combined surface diffuse");
+            RequireCloseColor(surfaceMaterial, new Color32(128, 0, 128, 255), "Combined surface roughness and thinness");
+            RequireColor(surfaceClass, new Color32(17, 0, 0, 42), "Combined surface profile and class");
             using var tensionEntries = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 3, 16);
             using var tensionValues = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 8, 16);
             tensionEntries.SetData(new[] { new TensionEntry(), new TensionEntry { count = 4, valid = 1 },
@@ -154,10 +154,10 @@ public static class SkinHoBufferReadback
             Shader.SetGlobalInt("_HoGDTensionEntryCount", 3);
             var tensionKeyword = new LocalKeyword(shader, "_HO_GD_TENSION");
             material.SetKeyword(tensionKeyword, true);
-            ShaderUtil.CompilePass(material, material.FindPass("HO_SURFACE_BUFFER"), true);
+            ShaderUtil.CompilePass(material, material.FindPass("HoGeometrySurfaceUnified"), true);
             Shader.SetGlobalFloat("_HoGDTensionAvailable", 1);
-            void RenderSurface() => Render("HoSurfaceBuffer", surfaceColor, surfaceNormal, surfaceMaterial,
-                surfaceReflect, surfaceClass, surfaceOwner, surfaceEmission);
+            void RenderSurface() => Render("HoGeometrySurfaceUnified", surfaceColor, surfaceNormal, surfaceMaterial,
+                surfaceReflect, surfaceClass, surfaceEmission, surfaceGeometry);
             try
             {
                 renderer.SetShaderUserValue((1u << 16) | Owner);
@@ -175,8 +175,9 @@ public static class SkinHoBufferReadback
                 Shader.SetGlobalFloat("_HoGDTensionAvailable", 0);
                 material.SetKeyword(tensionKeyword, false);
             }
-            RequireColor(surfaceOwner, new Color32(0xAB, 0xCD, 0, 0), "SurfaceBuffer owner bytes");
-            RequireColor(surfaceEmission, new Color32(0, 0, 0, 255), "SurfaceBuffer written marker");
+            Color32 packedSurface = ColorAt(surfaceReflect);
+            Require(packedSurface.g == 0xAB && packedSurface.b == 0xCD, "Combined surface owner bytes " + packedSurface);
+            RequireColor(surfaceEmission, new Color32(0, 0, 0, 255), "Combined surface written marker");
             Debug.Log("SKIN_HO_BUFFER_GPU_OK " + SystemInfo.graphicsDeviceType + " normal/depth=" + rgba + " owner=" + sample);
         }
         finally

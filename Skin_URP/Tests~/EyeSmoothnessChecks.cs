@@ -37,13 +37,13 @@ public static class EyeSmoothnessChecks
             Require(m.GetFloat("_Smoothness")==.65f&&m.GetFloat("_SmoothnessMapScale")==1,"legacy scalar and multiplier defaults");
             m.SetFloat("_UseSmoothnessMap",1);EyeShaderGUI.SyncMaterial(m);Require(m.GetFloat("_UseSmoothnessMap")==0,"public Sync clears stale assigned flag");
             m.SetFloat("_Cull",2);m.SetFloat("_EnvironmentDiffuse",0);m.SetFloat("_EnvironmentReflection",0);m.SetFloat("_OcclusionStrength",0);m.SetColor("_ShadowTint",Color.white);
-            m.SetFloat("_Smoothness",.3f);var baseline=Render("HoSurfaceBuffer");Near(baseline[2].Left.r,.7f,"unassigned scalar left");Near(baseline[2].Right.r,.7f,"unassigned scalar right");
+            m.SetFloat("_Smoothness",.3f);var baseline=Render("HoGeometrySurfaceUnified");Near(baseline[2].Left.r,.7f,"unassigned scalar left");Near(baseline[2].Right.r,.7f,"unassigned scalar right");
             m.SetTexture("_BaseMap",(Texture2D)type.GetField("BaseMap").GetValue(fixture));m.SetTextureScale("_BaseMap",Vector2.zero);m.SetTextureOffset("_BaseMap",new Vector2(.75f,0));
             m.SetTexture("_EmissionMap",emission);m.SetFloat("_UseEmission",1);m.SetColor("_EmissionColor",new Color(.5f,1.2f,2,.4f));m.SetFloat("_EmissionMainStrength",.25f);
-            var before=Render("HoSurfaceBuffer");
+            var before=Render("HoGeometrySurfaceUnified");
             m.SetTexture("_SmoothnessMap",map);m.SetFloat("_SmoothnessMapScale",.6f);EyeShaderGUI.SyncMaterial(m);
             Require(m.GetFloat("_UseSmoothnessMap")==1,"public Sync derives assigned flag without changing scalar");
-            var mapped=Render("HoSurfaceBuffer");Near(mapped[2].Left.r,.88f,"R-map product left raw UV");Near(mapped[2].Right.r,.52f,"R-map product right independent of collapsed Base ST");
+            var mapped=Render("HoGeometrySurfaceUnified");Near(mapped[2].Left.r,.88f,"R-map product left raw UV");Near(mapped[2].Right.r,.52f,"R-map product right independent of collapsed Base ST");
             Same(mapped[6].Left,before[6].Left,"mapped roughness preserves RGBA emission left");Same(mapped[6].Right,before[6].Right,"mapped roughness preserves dynamic-albedo emission right");
             m.SetFloat("_UseEmission",0);m.SetFloat("_SpecularStrength",1);
             foreach(int mode in new[]{0,1,2})
@@ -59,9 +59,9 @@ public static class EyeSmoothnessChecks
                 m.SetTexture("_SmoothnessMap",map);EyeShaderGUI.SyncMaterial(m);
             }
             m.SetFloat("_SurfaceMode",0);m.SetFloat("_Smoothness",.3f);m.SetTextureScale("_SmoothnessMap",Vector2.zero);m.SetTextureOffset("_SmoothnessMap",new Vector2(.75f,0));EyeShaderGUI.SyncMaterial(m);
-            mapped=Render("HoSurfaceBuffer");Near(mapped[2].Left.r,.52f,"own Smoothness ST collapse left");Near(mapped[2].Right.r,.52f,"own Smoothness ST collapse right");
-            m.SetFloat("_SmoothnessMapScale",0);mapped=Render("HoSurfaceBuffer");Near(mapped[2].Right.r,1,"zero map multiplier retained");
-            m.SetTexture("_SmoothnessMap",null);EyeShaderGUI.SyncMaterial(m);mapped=Render("HoSurfaceBuffer");Near(mapped[2].Left.r,.7f,"map removal restores preserved scalar");
+            mapped=Render("HoGeometrySurfaceUnified");Near(mapped[2].Left.r,.52f,"own Smoothness ST collapse left");Near(mapped[2].Right.r,.52f,"own Smoothness ST collapse right");
+            m.SetFloat("_SmoothnessMapScale",0);mapped=Render("HoGeometrySurfaceUnified");Near(mapped[2].Right.r,1,"zero map multiplier retained");
+            m.SetTexture("_SmoothnessMap",null);EyeShaderGUI.SyncMaterial(m);mapped=Render("HoGeometrySurfaceUnified");Near(mapped[2].Left.r,.7f,"map removal restores preserved scalar");
             Require(m.GetFloat("_UseSmoothnessMap")==0&&m.GetFloat("_Smoothness")==.3f,"map removal derives flag only");
             Require(!ShaderUtil.ShaderHasError(m.shader),"all active Eye variants compile");
             Debug.Log("EYE_SMOOTHNESS_GPU_OK "+SystemInfo.graphicsDeviceType+" checks="+checks);

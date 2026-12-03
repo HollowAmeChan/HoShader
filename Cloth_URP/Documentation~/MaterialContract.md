@@ -30,7 +30,7 @@ Cloth 使用原版 LWGUI 1.x 绘制材质面板，ShaderLab 内声明分组、�
 | --- | --- |
 | HoGeometryBuffer | 最终法线 RGB 编码、线性眼深度 A |
 | HoObjectBuffer | 既有身份 / 覆盖布局；支持 MSAA / Selection 分支 |
-| HoSurfaceBuffer | 七 MRT：底色、最终 / 网格法线、感知粗糙度 / 金属度、非金属 F0、分类、Owner、发光 |
+| HoGeometrySurfaceUnified | 七个颜色输出包含几何、底色、着色法线与网格法线、材质参数、分类和发光。反射率、表面归属与设备深度共用一个输出。 |
 | HoSurfaceSemantic | Owner 与八个语义通道 |
 | HoSurfaceCorrelatedV1 | 逐采样 Owner / 权重包，Direct3D 专用 |
 | HoGeometryBufferOutlineNormalDepth | 描边法线深度与 Owner / 权重 / 覆盖 |

@@ -60,6 +60,7 @@ namespace HoShader.SkinStylizedURP.Editor
             SetPass(material, "DepthNormalsOnly", !transparent);
             SetPass(material, "HoGeometryBuffer", !transparent);
             SetPass(material, "HoObjectBuffer", !transparent);
+            // Geometry Buffer still reads this saved material declaration during route synchronization.
             SetPass(material, "HoSurfaceBuffer", !transparent);
         }
 

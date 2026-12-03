@@ -576,30 +576,6 @@ Shader "Ho/Effect/URP/Layered Toon"
         }
         Pass
         {
-            Name "HO_SURFACE_BUFFER"
-            Tags { "LightMode"="HoSurfaceBuffer" }
-            Cull [_Cull]
-            ZWrite On
-            ZTest LEqual
-            Stencil
-            {
-                Ref [_StencilRef]
-                ReadMask [_StencilReadMask]
-                WriteMask [_StencilWriteMask]
-                Comp [_StencilComp]
-                Pass [_StencilPass]
-                Fail [_StencilFail]
-                ZFail [_StencilZFail]
-            }
-            HLSLPROGRAM
-            #pragma vertex EffectVert
-            #pragma fragment EffectSurfaceBufferFrag
-            #include "effect_ho_surface.hlsl"
-            ENDHLSL
-        }
-
-        Pass
-        {
             Name "HoGeometrySurfaceUnified"
             Tags { "LightMode"="HoGeometrySurfaceUnified" }
             Cull [_Cull]
@@ -619,7 +595,7 @@ Shader "Ho/Effect/URP/Layered Toon"
             #pragma target 4.5
             #pragma vertex EffectVert
             #pragma fragment EffectSurfaceBufferFrag
-            #define HO_GEOMETRY_SURFACE_UNIFIED 1
+
             #include "effect_ho_surface.hlsl"
             ENDHLSL
         }

@@ -106,19 +106,19 @@ public static class HoMaterialBufferReadback
                 int startFailures = Failures.Count;
                 try
                 {
-                    var surface = Capture("HoSurfaceBuffer",7);
+                    var surface = Capture("HoGeometrySurfaceUnified",7);
                     Close(surface[0],new Color(.2f,.4f,.6f,1),shaderName+": surface color");
                     Near(surface[2].a,1,shaderName+": geometry-normal validity");
-                    OwnerBytes(surface[5],Owner,shaderName+": surface owner");
-                    Near(surface[6].a,1,shaderName+": writer validity");
+                    PackedOwnerBytes(surface[3],Owner,shaderName+": surface owner");
+                    Near(surface[5].a,1,shaderName+": writer validity");
                     back.gameObject.SetActive(true);
-                    var nearest = Capture("HoSurfaceBuffer",7);
+                    var nearest = Capture("HoGeometrySurfaceUnified",7);
                     Close(nearest[0],surface[0],shaderName+": nearest surface color");
-                    OwnerBytes(nearest[5],Owner,shaderName+": nearest surface owner");
+                    PackedOwnerBytes(nearest[3],Owner,shaderName+": nearest surface owner");
                     front.SetShaderUserValue(0);
-                    var unregistered = Capture("HoSurfaceBuffer",7);
-                    OwnerBytes(unregistered[5],0,shaderName+": unregistered numeric surface");
-                    Near(unregistered[6].a,1,shaderName+": unregistered writer remains valid");
+                    var unregistered = Capture("HoGeometrySurfaceUnified",7);
+                    PackedOwnerBytes(unregistered[3],0,shaderName+": unregistered numeric surface");
+                    Near(unregistered[5].a,1,shaderName+": unregistered writer remains valid");
                     front.SetShaderUserValue((19u<<16)|Owner); back.gameObject.SetActive(false);
 
                     var geometry = Capture("HoGeometryBuffer",1)[0];
@@ -170,7 +170,7 @@ public static class HoMaterialBufferReadback
                         material.SetTexture("_CoverageMap", Texture2D.blackTexture);
                     }
                     Mode(material,1); material.renderQueue=2000;
-                    Near(Capture("HoSurfaceBuffer",7)[6].a,0,shaderName+": cutout leaves surface clear");
+                    Near(Capture("HoGeometrySurfaceUnified",7)[5].a,0,shaderName+": cutout leaves surface clear");
                     Near(Capture("HoGeometryBuffer",1)[0].a,0,shaderName+": cutout leaves geometry clear");
                     Near(Capture("HoObjectBuffer",3)[2].r,0,shaderName+": cutout leaves object coverage clear");
                     material.mainTexture=Texture2D.whiteTexture;
@@ -179,8 +179,8 @@ public static class HoMaterialBufferReadback
                     {
                         Mode(material,2); material.renderQueue=2000;
                         // Exercise shader-side exclusion too, rather than relying only on the saved pass switch.
-                        material.SetShaderPassEnabled("HoSurfaceBuffer",true);
-                        Near(Capture("HoSurfaceBuffer",7)[6].a,0,shaderName+": transparent cannot publish numeric surface");
+                        material.SetShaderPassEnabled("HoGeometrySurfaceUnified",true);
+                        Near(Capture("HoGeometrySurfaceUnified",7)[5].a,0,shaderName+": transparent cannot publish numeric surface");
                     }
                     Mode(material,0);
                     Check(!ShaderUtil.ShaderHasError(shader),shaderName+": shader compilation");
@@ -265,6 +265,9 @@ public static class HoMaterialBufferReadback
     static void Check(bool value,string message){assertions++;if(!value){Failures.Add(message);Debug.LogError("HO_BUFFER_CHECK "+message);}}
     static void Near(float actual,float expected,string name,float epsilon=.006f)=>Check(Mathf.Abs(actual-expected)<epsilon,name+" actual="+actual+" expected="+expected);
     static void Close(Color actual,Color expected,string name){Near(actual.r,expected.r,name+" R");Near(actual.g,expected.g,name+" G");Near(actual.b,expected.b,name+" B");Near(actual.a,expected.a,name+" A");}
+    static void PackedOwnerBytes(Color actual,uint owner,string name) =>
+        OwnerBytes(new Color(actual.g,actual.b,0,0),owner,name);
+
     static void OwnerBytes(Color actual,uint owner,string name){Near(actual.r,(owner>>8)/255f,name+" high");Near(actual.g,(owner&255)/255f,name+" low");}
 }
 

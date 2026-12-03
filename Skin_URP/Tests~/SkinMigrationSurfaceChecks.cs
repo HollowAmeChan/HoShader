@@ -75,7 +75,7 @@ public static class SkinMigrationSurfaceChecks
         m.SetFloat("_AlphaSource",1);
         // All attachments use actual native pass outputs through a URP RendererList.
         foreach (var mode in new[] { "UniversalForwardOnly", "DepthOnly", "DepthNormalsOnly", "HoGeometryBuffer",
-                     "HoObjectBuffer", "HoSurfaceBuffer", "HoSurfaceSemantic", "HoCharacterCapture",
+                     "HoObjectBuffer", "HoGeometrySurfaceUnified", "HoSurfaceSemantic", "HoCharacterCapture",
                      "SRPDefaultUnlit", "HoGeometryBufferOutlineNormalDepth" })
         {
             var result=f.Render(mode);
@@ -88,7 +88,7 @@ public static class SkinMigrationSurfaceChecks
         Require(Mathf.Abs(shadow.Left.r-shadow.Right.r)>.01f,"ShadowCaster clips only zero R in native depth");
         m.SetFloat("_AlphaClip",0);
         SkinShaderGUI.SyncMaterial(m);
-        var opaque=f.Render("HoSurfaceBuffer");
+        var opaque=f.Render("HoGeometrySurfaceUnified");
         Require(MaxDelta(opaque[0].Left,Clear)>.03f,"opaque ignores coverage R");
         m.SetFloat("_AlphaClip",1);
         m.SetTextureScale("_BaseMap",Vector2.zero);
@@ -131,9 +131,9 @@ public static class SkinMigrationSurfaceChecks
         CompileAll(m);
         Color left=ExpectedEmission(new Color(.8f,.4f,.2f,.25f));
         Color right=ExpectedEmission(new Color(.2f,.6f,1,.75f));
-        var surface=f.Render("HoSurfaceBuffer");
-        Close(surface[6].Left,left,"surface emission left RGBA weight and dynamic albedo");
-        Close(surface[6].Right,right,"surface emission right own raw UV");
+        var surface=f.Render("HoGeometrySurfaceUnified");
+        Close(surface[5].Left,left,"surface emission left RGBA weight and dynamic albedo");
+        Close(surface[5].Right,right,"surface emission right own raw UV");
         Close(surface[0].Left,new Color(.25f,.5f,.75f,1)*new Color(.8f,.6f,.4f,1).linear,"base color in native surface");
         if(skin)
         {
@@ -141,14 +141,14 @@ public static class SkinMigrationSurfaceChecks
             Close(surface[2].Right.r,.52f,"smoothness map right raw UV despite collapsed base UV");
             m.SetTextureScale("_SmoothnessMap",Vector2.zero);
             m.SetTextureOffset("_SmoothnessMap",new Vector2(.75f,0));
-            surface=f.Render("HoSurfaceBuffer");
+            surface=f.Render("HoGeometrySurfaceUnified");
             Close(surface[2].Left.r,.52f,"smoothness map own ST");
             m.SetFloat("_SmoothnessMapScale",0);
-            surface=f.Render("HoSurfaceBuffer");
+            surface=f.Render("HoGeometrySurfaceUnified");
             Close(surface[2].Right.r,1,"old zero map multiplier remains zero smoothness");
             m.SetTexture("_SmoothnessMap",null);
             SkinShaderGUI.SyncMaterial(m);
-            surface=f.Render("HoSurfaceBuffer");
+            surface=f.Render("HoGeometrySurfaceUnified");
             Close(surface[2].Left.r,.58f,"map removal restores .42 scalar");
         }
         var forward=f.Render("UniversalForwardOnly");
@@ -158,14 +158,14 @@ public static class SkinMigrationSurfaceChecks
         Close(capture[0].Left,left,"face capture contains emission");
         m.SetTextureScale("_EmissionMap",Vector2.zero);
         m.SetTextureOffset("_EmissionMap",new Vector2(.75f,0));
-        surface=f.Render("HoSurfaceBuffer");
-        Close(surface[6].Left,right,"emission own ST");
+        surface=f.Render("HoGeometrySurfaceUnified");
+        Close(surface[5].Left,right,"emission own ST");
         m.SetColor("_EmissionColor",new Color(.5f,1.2f,2,0));
-        surface=f.Render("HoSurfaceBuffer");
-        Close(surface[6].Right,new Color(0,0,0,1),"zero source color alpha preserves zero Hiro eye emission");
+        surface=f.Render("HoGeometrySurfaceUnified");
+        Close(surface[5].Right,new Color(0,0,0,1),"zero source color alpha preserves zero Hiro eye emission");
         m.SetFloat("_UseEmission",0);
-        surface=f.Render("HoSurfaceBuffer");
-        Close(surface[6].Left,new Color(0,0,0,1),"disabled emission retains writer validity");
+        surface=f.Render("HoGeometrySurfaceUnified");
+        Close(surface[5].Left,new Color(0,0,0,1),"disabled emission retains writer validity");
     }
 
     private static Color ExpectedEmission(Color map)
@@ -264,7 +264,7 @@ public static class SkinMigrationSurfaceChecks
         }
         public Pixels[] Render(string mode)
         {
-            int count=mode=="HoSurfaceBuffer"?7:mode=="HoSurfaceSemantic"?5:mode=="HoObjectBuffer"?3:
+            int count=mode=="HoGeometrySurfaceUnified"?7:mode=="HoSurfaceSemantic"?5:mode=="HoObjectBuffer"?3:
                 mode=="HoCharacterCapture" || mode=="HoGeometryBufferOutlineNormalDepth"?2:1;
             var output=new RenderTexture[count];for(int i=0;i<count;i++)output[i]=Target(GraphicsFormat.R32G32B32A32_SFloat);
             using(var capture=new SkinBufferValidationFeature.CapturePass(mode,depth,output))

@@ -2152,8 +2152,8 @@
       }
     },
     {
-      "name": "HO_SURFACE_BUFFER",
-      "lightMode": "HoSurfaceBuffer",
+      "name": "HoGeometrySurfaceUnified",
+      "lightMode": "HoGeometrySurfaceUnified",
       "availability": "Ho renderer feature, shader target 4.5",
       "coverage": [
         "opaque",
@@ -2168,10 +2168,10 @@
         "target0": "Base color RGB, A=1.",
         "target1": "Oct-encoded shading normal RG and mesh normal BA.",
         "target2": "R=perceptual roughness, G=metallic, B=0, A=1.",
-        "target3": "R=linear dielectric F0, GBA=0.",
+        "target3": "R=linear dielectric F0, GB=owner bytes divided by 255, A=opaque device depth.",
         "target4": "Zero classification.",
-        "target5": "Owner high and low bytes divided by 255 in RG.",
-        "target6": "Emission RGB, A=1."
+        "target5": "Emission RGB, A=1.",
+        "target6": "World shading normal mapped to [0,1] in RGB, linear eye depth in A."
       }
     },
     {
@@ -2208,7 +2208,7 @@
     "activeHoLightModes": [
       "HoGeometryBuffer",
       "HoObjectBuffer",
-      "HoSurfaceBuffer",
+      "HoGeometrySurfaceUnified",
       "HoGeometryBufferOutlineNormalDepth"
     ],
     "unimplementedHoLightModes": [

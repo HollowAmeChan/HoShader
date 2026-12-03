@@ -277,7 +277,7 @@
         "Forward",
         "DepthNormals",
         "HO_GEOMETRY_BUFFER",
-        "HO_SURFACE_BUFFER",
+        "HoGeometrySurfaceUnified",
         "HO_CHARACTER_CAPTURE",
         "Outline base color tint when enabled"
       ],
@@ -396,7 +396,7 @@
       "formula": "e = map * color; radiance = e.rgb * e.a * lerp(1, evaluatedAlbedo, saturate(_EmissionMainStrength))",
       "consumers": [
         "Forward, added outside lighting and AO multipliers before fog",
-        "HoSurfaceBuffer emission RGB with writer validity A=1",
+        "HoGeometrySurfaceUnified emission RGB with writer validity A=1",
         "HoCharacterCapture via shaded Forward"
       ],
       "migration": "Static UV0 additive emission only. Bake legacy blend mask RGBA into emission map RGBA when compatible ST and no relevant animation or script override. Do not bake the dynamic evaluated-albedo influence into the texture; copy _EmissionMainStrength. Non-additive, animated and alternate-UV sources require explicit unsupported/bake-required review."
@@ -435,7 +435,7 @@
         "DepthOnly",
         "DepthNormals",
         "HO_OBJECT_BUFFER",
-        "HO_SURFACE_BUFFER",
+        "HoGeometrySurfaceUnified",
         "HO_SURFACE_SEMANTIC",
         "HO_SURFACE_CORRELATED_V1",
         "HO_GEOMETRY_BUFFER",
@@ -551,9 +551,9 @@
       "stencil": "base material stencil state"
     },
     {
-      "name": "HO_SURFACE_BUFFER",
-      "lightMode": "HoSurfaceBuffer",
-      "output": "color, oct normals, material factors, reflection, classification, owner, emission/validity",
+      "name": "HoGeometrySurfaceUnified",
+      "lightMode": "HoGeometrySurfaceUnified",
+      "output": "color, oct normals, material factors, packed reflectance/owner/device depth, classification, emission/validity, geometry normal and eye depth",
       "keywords": [
         "_HO_GD_TENSION",
         "_ALPHATEST_ON"
@@ -830,7 +830,7 @@
         "formula": "e = map * color; radiance = e.rgb * e.a * lerp(1, evaluatedAlbedo, saturate(_EmissionMainStrength))",
         "consumers": [
           "Forward, added outside lighting and AO multipliers before fog",
-          "HoSurfaceBuffer emission RGB with writer validity A=1",
+          "HoGeometrySurfaceUnified emission RGB with writer validity A=1",
           "HoCharacterCapture via shaded Forward"
         ],
         "migration": "Static UV0 additive emission only. Bake legacy blend mask RGBA into emission map RGBA when compatible ST and no relevant animation or script override. Do not bake the dynamic evaluated-albedo influence into the texture; copy _EmissionMainStrength. Non-additive, animated and alternate-UV sources require explicit unsupported/bake-required review."
@@ -869,7 +869,7 @@
           "DepthOnly",
           "DepthNormals",
           "HO_OBJECT_BUFFER",
-          "HO_SURFACE_BUFFER",
+          "HoGeometrySurfaceUnified",
           "HO_GEOMETRY_BUFFER",
           "HO_CHARACTER_CAPTURE"
         ],
@@ -961,10 +961,10 @@
         "stencil": "base material stencil state"
       },
       {
-        "name": "HO_SURFACE_BUFFER",
-        "lightMode": "HoSurfaceBuffer",
+        "name": "HoGeometrySurfaceUnified",
+        "lightMode": "HoGeometrySurfaceUnified",
         "coverage": "opaque and binary cutout",
-        "output": "seven Ho MRTs, F0 0.04, zero SSS and PLR",
+        "output": "seven combined MRTs with geometry, packed F0 0.04/owner/device depth, zero SSS and PLR",
         "stencil": "base material stencil state"
       },
       {

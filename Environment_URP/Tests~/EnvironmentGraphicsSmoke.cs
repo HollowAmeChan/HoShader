@@ -235,7 +235,7 @@ public static class EnvironmentGraphicsSmoke
     static void CheckMaterialBuffers(Fixture fixture)
     {
         const string objectTag = "HoObjectBuffer";
-        const string surfaceTag = "HoSurfaceBuffer";
+        const string surfaceTag = "HoGeometrySurfaceUnified";
         const string msaaKeyword = "_HO_OBJECT_BUFFER_MSAA";
         const string selectionKeyword = "_HO_OBJECT_BUFFER_SELECTION";
         const uint ownerId = 0x1234u;
@@ -251,12 +251,12 @@ public static class EnvironmentGraphicsSmoke
 
         Color surfaceMaterial = fixture.ReadGeometry(surfaceTag, attachmentIndex: 2)[Center];
         Color reflection = fixture.ReadGeometry(surfaceTag, attachmentIndex: 3)[Center];
-        Color surfaceOwner = fixture.ReadGeometry(surfaceTag, attachmentIndex: 5)[Center];
-        Color emission = fixture.ReadGeometry(surfaceTag, attachmentIndex: 6)[Center];
-        Require(Difference(surfaceMaterial, new Color(0.25f, 0.25f, 0, 1)) < 0.005f, "SurfaceBuffer roughness/metallic: " + surfaceMaterial);
-        Require(Difference(reflection, new Color(0.06f, 0, 0, 0)) < 0.005f, "SurfaceBuffer F0 and no composite PLR weight: " + reflection);
-        Require(Difference(surfaceOwner, ownerColor) < 0.002f, "SurfaceBuffer owner: " + surfaceOwner);
-        Require(Difference(emission, new Color(2, 0, 0, 1)) < 0.01f && emission.a > 0.99f, "SurfaceBuffer emission validity: " + emission);
+        var surfaceOwner = new Color(reflection.g, reflection.b, 0, 0);
+        Color emission = fixture.ReadGeometry(surfaceTag, attachmentIndex: 5)[Center];
+        Require(Difference(surfaceMaterial, new Color(0.25f, 0.25f, 0, 1)) < 0.005f, "Combined surface roughness/metallic: " + surfaceMaterial);
+        Require(Mathf.Abs(reflection.r - 0.06f) < 0.005f, "Combined surface reflectance: " + reflection);
+        Require(Difference(surfaceOwner, ownerColor) < 0.002f, "Combined surface owner: " + surfaceOwner);
+        Require(Difference(emission, new Color(2, 0, 0, 1)) < 0.01f && emission.a > 0.99f, "Combined surface emission validity: " + emission);
 
         bool oldMsaa = Shader.IsKeywordEnabled(msaaKeyword);
         bool oldSelection = Shader.IsKeywordEnabled(selectionKeyword);
@@ -290,7 +290,7 @@ public static class EnvironmentGraphicsSmoke
             material.SetFloat("_AlphaClip", 1);
             material.SetColor("_BaseColor", new Color(1, 1, 1, 0));
             Require(fixture.ReadGeometry(objectTag)[Center].maxColorComponent < 0.01f, "Cutout removes ObjectBuffer coverage.");
-            Require(fixture.ReadGeometry(surfaceTag, attachmentIndex: 6)[Center].a < 0.01f, "Cutout removes SurfaceBuffer validity.");
+            Require(fixture.ReadGeometry(surfaceTag, attachmentIndex: 5)[Center].a < 0.01f, "Cutout removes Combined surface validity.");
         }
         finally
         {
@@ -906,7 +906,7 @@ public sealed class EnvironmentPassProbeFeature : ScriptableRendererFeature
             int targetCount = tag switch
             {
                 "HoGeometryBufferOutlineNormalDepth" => 2,
-                "HoSurfaceBuffer" => 7,
+                "HoGeometrySurfaceUnified" => 7,
                 "HoObjectBuffer" => ObjectTargetCount(),
                 _ => 1
             };

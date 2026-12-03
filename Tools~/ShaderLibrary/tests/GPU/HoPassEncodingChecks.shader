@@ -20,7 +20,7 @@ Shader "Hidden/Ho/Tests/HoPassEncoding"
             #pragma vertex vert_img
             #pragma fragment Probe
             #include "UnityCG.cginc"
-            #include "Packages/jp.lilxyzw.liltoon.urp.extensions/Runtime/SurfaceBuffer/Shaders/HoSurfaceBufferCommon.hlsl"
+            #include "Packages/jp.lilxyzw.liltoon.urp.extensions/Runtime/GeometryBuffer/Material/Shaders/HoSurfaceBufferCommon.hlsl"
             float _ProbeMode, _OwnerA, _OwnerB, _Tags;
             float4 _Values, _Masks;
 

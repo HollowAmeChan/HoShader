@@ -51,13 +51,8 @@ struct ClothSurfaceBufferOutput
     float4 material : SV_Target2;
     float4 reflection : SV_Target3;
     float4 classification : SV_Target4;
-#if defined(CLOTH_HO_UNIFIED)
     float4 emission : SV_Target5;
     float4 geometry : SV_Target6;
-#else
-    float4 owner : SV_Target5;
-    float4 emission : SV_Target6;
-#endif
 };
 ClothSurfaceBufferOutput ClothSurfaceBufferFragment(ClothVaryings input,FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC)
 {
@@ -72,13 +67,9 @@ ClothSurfaceBufferOutput ClothSurfaceBufferFragment(ClothVaryings input,FRONT_FA
     output.material = float4(surface.perceptualRoughness,surface.metallic,0.0,1.0);
     // Cloth publishes dielectric F0 in Reflection.r.
     output.reflection.r = surface.dielectricF0;
-#if defined(CLOTH_HO_UNIFIED)
     // Preserve legacy UNorm reflectance and snapshot opaque depth before geometry overlays.
     output.reflection = float4(round(saturate(output.reflection.r) * 255.0) / 255.0, ClothOwnerBytes(unity_RendererUserValue & 0xFFFFu), input.positionCS.z);
     output.geometry = float4(HoBufferNormalRGBEncode(surface.normalWS), -TransformWorldToView(input.positionWS).z);
-#else
-    output.owner.rg = ClothOwnerBytes(unity_RendererUserValue & 0xFFFFu);
-#endif
     output.emission = float4(surface.emission,1.0);
     return output;
 }

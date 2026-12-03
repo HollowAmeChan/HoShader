@@ -200,7 +200,8 @@
   "hoLightModes": [
     "HoGeometryBuffer",
     "HoObjectBuffer",
-    "HoSurfaceBuffer",
+    "HoGeometrySurfaceUnified",
+    "HoGeometryCoverage",
     "HoSurfaceSemantic",
     "HoSurfaceCorrelatedV1",
     "HoGeometryBufferOutlineNormalDepth",

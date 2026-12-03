@@ -316,32 +316,6 @@ Shader "Ho/Skin/URP/Eye"
 
         Pass
         {
-            Name "HO_SURFACE_BUFFER"
-            Tags { "LightMode" = "HoSurfaceBuffer" }
-            Stencil
-            {
-                Ref [_StencilRef]
-                ReadMask [_StencilReadMask]
-                WriteMask [_StencilWriteMask]
-                Comp [_StencilComp]
-                Pass [_StencilPass]
-                Fail [_StencilFail]
-                ZFail [_StencilZFail]
-            }
-
-            HLSLPROGRAM
-            #pragma target 4.5
-            #pragma vertex EyeVertex
-            #pragma fragment EyeHoSurfaceFragment
-            #pragma multi_compile_instancing
-            #pragma instancing_options renderinglayer
-            #define HOSHADER_EYE_HO_SURFACE 1
-            #include "EyeHoBuffers.hlsl"
-            ENDHLSL
-        }
-
-        Pass
-        {
             Name "HoGeometrySurfaceUnified"
             Tags { "LightMode" = "HoGeometrySurfaceUnified" }
             Stencil
@@ -363,7 +337,7 @@ Shader "Ho/Skin/URP/Eye"
             #pragma multi_compile_instancing
             #pragma instancing_options renderinglayer
             #define HOSHADER_EYE_HO_SURFACE 1
-            #define HOSHADER_EYE_HO_UNIFIED 1
+
             #include "EyeHoBuffers.hlsl"
             ENDHLSL
         }
