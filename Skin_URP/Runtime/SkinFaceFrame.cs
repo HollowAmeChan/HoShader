@@ -6,6 +6,7 @@ namespace HoShader.SkinStylizedURP
 {
     /// <summary>Publishes an explicitly assigned animated head frame to the face renderers.</summary>
     [ExecuteAlways, DisallowMultipleComponent]
+    [AddComponentMenu("Rendering/Ho Skin Face Frame")]
     public sealed class SkinFaceFrame : MonoBehaviour
     {
         private static readonly int HeadRightId = Shader.PropertyToID("_SkinFaceHeadRight");
