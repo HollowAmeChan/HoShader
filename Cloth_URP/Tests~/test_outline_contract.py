@@ -29,17 +29,22 @@ class OutlineContract(unittest.TestCase):
 
     def test_camera_passes_use_the_correct_stencil_state(self):
         private_receivers = {"HoTransparentShadowReceiver", "HoEarlyTransparentShadowReceiver", "HoOITShadowReceiver"}
+        expected_camera_passes = (
+            "Forward", "HO_OIT", "Outline", "ShadowCaster", "DepthOnly", "DepthNormals",
+            "HO_GEOMETRY_BUFFER", "HoGeometryCoverage", "HO_OBJECT_BUFFER", "HoGeometrySurfaceUnified",
+            "HO_SURFACE_SEMANTIC", "HO_SURFACE_CORRELATED_V1", "HO_OUTLINE_NORMAL_DEPTH", "MotionVectors", "Meta",
+        )
         for family in ("Cloth", "Hair"):
             shader = (ROOT / f"{family}_URP/Runtime/Shaders/{family}.shader").read_text(encoding="utf-8")
             passes = re.split(r"(?m)^\s*Pass\s*\n\s*\{", shader)[1:]
-            camera_passes = 0
+            camera_passes = []
             for source in passes:
                 name = re.search(r'Name\s+"([^"]+)"', source).group(1)
                 light_mode = re.search(r'"LightMode"\s*=\s*"([^"]+)"', source)
                 if light_mode and light_mode.group(1) in private_receivers:
                     self.assertNotRegex(source, r"\bStencil\s*\{", (family, name))
                     continue
-                camera_passes += 1
+                camera_passes.append(name)
                 if name in ("ShadowCaster", "Meta"):
                     self.assertNotIn("Stencil\n", source, (family, name))
                     continue
@@ -47,7 +52,7 @@ class OutlineContract(unittest.TestCase):
                 block = re.search(r"Stencil\s*\{([^}]+)\}", source).group(1)
                 for field in ("Ref", "ReadMask", "WriteMask", "Comp", "Pass", "Fail", "ZFail"):
                     self.assertRegex(block, rf"\b{field}\s*\[{prefix}{field}\]", (family, name, field))
-            self.assertEqual(camera_passes, 14, family)
+            self.assertCountEqual(camera_passes, expected_camera_passes, family)
 
     def test_new_material_defaults_preserve_pixel_outlines_and_neutral_stencil(self):
         for family in ("Cloth", "Hair"):
