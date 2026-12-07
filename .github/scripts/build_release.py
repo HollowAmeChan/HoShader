@@ -18,8 +18,8 @@ import tarfile
 
 EXCLUDED_DIRECTORIES = {
     ".git", ".github", ".agents", ".vscode", ".idea", "__pycache__",
-    "node_modules", "Tests", "Tests~", "Tools", "Tools~", "Validation",
-    "ReferencePackages~", "ResearchDocs~", "research~", "Temp~", "_Release", "_dist",
+    "node_modules", "Test", "Tests", "Tests~", "Tools", "Tools~", "Validation",
+    "ReferencePackages~", "ResearchDocs~", "Research~", "research~", "Temp~", "_Release", "_dist",
 }
 EXCLUDED_SUFFIXES = {".pyc", ".pyo", ".tmp", ".log", ".unitypackage", ".tgz", ".exp", ".lib"}
 LFS_POINTER = b"version https://git-lfs.github.com/spec/v1"

@@ -57,6 +57,8 @@ Desktop.ini
 !Hair_URP/Tests~/
 !/Skin_URP/Tests~/
 !/Skin_URP/Documentation~/
+!/Skin_URP/Research~/
+!/Skin_URP/Research~/**
 !Effect_URP/Tests~/
 !Effect_URP/Tools~/
 !Effect_URP/Documentation~/

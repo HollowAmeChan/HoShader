@@ -3,6 +3,8 @@
 
 #include "effect_forward.hlsl"
 
+#include "../../ShaderLibrary/HoPass/HoCharacterRegionMaskBinding.hlsl"
+
 // These rows match the optional Object Buffer producer's 64-byte part and 16-byte group layout.
 struct EffectSemanticPart
 {
@@ -40,6 +42,10 @@ struct EffectSurfaceSemanticOutput
 
 uint EffectSemanticPartTags(uint partId)
 {
+    uint tags;
+    if (HoTryGetCharacterRegionMask(partId, tags))
+        return tags;
+
     uint groupId = partId >> 8u;
     uint slotId = partId & 255u;
     uint partCount = (uint)max(_HoObjectBufferPartCount, 0.0);

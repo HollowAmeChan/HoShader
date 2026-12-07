@@ -63,6 +63,8 @@ float4 HairCorrelatedSemanticFragment(HairSemanticVaryings input, uint sampleInd
 
 #else
 
+#include "../../ShaderLibrary/HoPass/HoCharacterRegionMaskBinding.hlsl"
+
 // Palette rows match HoObjectBufferPaletteData.cs: 64 bytes per part and 16 bytes per group.
 struct HairSemanticPart
 {
@@ -99,6 +101,10 @@ float4 _HoSemanticLaneTagMasks1;
 
 uint GetHairSemanticPartTags(uint owner)
 {
+    uint tags;
+    if (HoTryGetCharacterRegionMask(owner, tags))
+        return tags;
+
     uint groupId = owner >> 8u;
     uint slotId = owner & 0xFFu;
     uint partCount = (uint)max(0.0, _HoObjectBufferPartCount);

@@ -8,7 +8,8 @@
   "author": { "name": "Hollow" },
   "keywords": ["shader", "environment", "lighting", "urp"],
   "files": [
-    "Editor", "Editor.meta", "Runtime", "Runtime.meta", "Documentation~",
+    "Editor", "Editor.meta", "Runtime", "Runtime.meta",
+    "ShaderLibrary", "ShaderLibrary.meta", "Documentation~",
     "README.md.meta", "LICENSE.md.meta", "THIRD-PARTY-NOTICES.md", "THIRD-PARTY-NOTICES.md.meta",
     "package.json.meta", "version_info.json", "version_info.json.meta"
   ],

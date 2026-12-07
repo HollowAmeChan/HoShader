@@ -102,6 +102,8 @@ EyeHoSurfaceOutput EyeHoSurfaceFragment(EyeVaryings input, FRONT_FACE_TYPE face 
 #endif
 
 #if defined(HOSHADER_EYE_HO_CAPTURE)
+#include "../../ShaderLibrary/HoPass/HoCharacterRegionMaskBinding.hlsl"
+
 // Exact layout of the Ho ObjectBuffer's 64-byte part and 16-byte group rows.
 struct EyeHoPartRow
 {
@@ -134,6 +136,10 @@ float _HoObjectBufferPartCount;
 
 uint EyeHoPartTags(uint owner)
 {
+    uint tags;
+    if (HoTryGetCharacterRegionMask(owner, tags))
+        return tags;
+
     uint groupId = owner >> 8u;
     uint slotId = owner & 0xFFu;
     uint count = (uint)max(_HoObjectBufferPartCount, 0.0);

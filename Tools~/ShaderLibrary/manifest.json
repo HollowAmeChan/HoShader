@@ -12,6 +12,50 @@
   },
   "entries": [
     {
+      "id": "ho-pass.object-selection-membership",
+      "source": "ShaderLibrary~/HoPass/HoObjectSelectionMembership.hlsl",
+      "policy": "byte-identical",
+      "mirrors": [
+        {
+          "package": "Cloth_URP",
+          "path": "ShaderLibrary/HoPass/HoObjectSelectionMembership.hlsl",
+          "guid": "2940e7989e1941b3bfb9a1d32514c645"
+        },
+        {
+          "package": "Hair_URP",
+          "path": "ShaderLibrary/HoPass/HoObjectSelectionMembership.hlsl",
+          "guid": "17acfec6b6a1415da0896ec85b52acfb"
+        }
+      ]
+    },
+    {
+      "id": "hopass.character-region-mask-binding",
+      "source": "ShaderLibrary~/HoPass/HoCharacterRegionMaskBinding.hlsl",
+      "policy": "byte-identical",
+      "mirrors": [
+        {
+          "package": "Cloth_URP",
+          "path": "ShaderLibrary/HoPass/HoCharacterRegionMaskBinding.hlsl",
+          "guid": "847e9d51343c418e9a0c87bd8de4863b"
+        },
+        {
+          "package": "Hair_URP",
+          "path": "ShaderLibrary/HoPass/HoCharacterRegionMaskBinding.hlsl",
+          "guid": "a15d766377684c8991447aa403f39325"
+        },
+        {
+          "package": "Skin_URP",
+          "path": "ShaderLibrary/HoPass/HoCharacterRegionMaskBinding.hlsl",
+          "guid": "4d8e2e8da84440e59efa946eca7b1561"
+        },
+        {
+          "package": "Effect_URP",
+          "path": "ShaderLibrary/HoPass/HoCharacterRegionMaskBinding.hlsl",
+          "guid": "2232ad2d1ebe4844984c2a5292a2261e"
+        }
+      ]
+    },
+    {
       "id": "shadow.three-band",
       "source": "ShaderLibrary~/Shadow/HoThreeBandShadow.hlsl",
       "policy": "byte-identical",

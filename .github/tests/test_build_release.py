@@ -36,6 +36,8 @@ class ReleaseTests(unittest.TestCase):
         self.put("Tests~/private.txt", "not an installer asset")
         self.put("Tools~/private.py", "not an installer asset")
         self.put("Tools~.meta", "not an installer asset")
+        self.put("Test/LWGUI_Preset.asset", "package-internal test asset")
+        self.put("Research~/ImplementationPlan.md", "package-internal research")
         self.put(".github/secret.txt", "not an installer asset")
         self.put("Documentation~/guide.md", "installation guide")
         self.put("LICENSE.md", "license")
@@ -69,7 +71,7 @@ class ReleaseTests(unittest.TestCase):
             names = archive.getnames()
             self.assertTrue(all(name.startswith("package/") for name in names))
             self.assertFalse(any(p in name for name in names for p in
-                                 ("Tests~", "Tools~", ".github", "untracked")))
+                                 ("Tests~", "Tools~", "Test/", "Research~/", ".github", "untracked")))
             self.assertIn("package/Documentation~/guide.md", names)
             self.assertIn("package/LICENSE.md", names)
             package = json.load(archive.extractfile("package/package.json"))

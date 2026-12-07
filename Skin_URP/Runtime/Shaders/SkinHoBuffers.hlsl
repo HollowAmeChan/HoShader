@@ -57,6 +57,8 @@ SkinHoIdentityVaryings SkinHoIdentityVertex(SkinHoIdentityAttributes input)
 #endif
 
 #if defined(HOSHADER_SKIN_HO_SEMANTIC) || defined(HOSHADER_SKIN_HO_CAPTURE)
+#include "../../ShaderLibrary/HoPass/HoCharacterRegionMaskBinding.hlsl"
+
 // These layouts track HoObjectBufferPaletteData.cs: 64-byte part and 16-byte group rows.
 struct SkinHoPartRow
 {
@@ -89,6 +91,10 @@ float _HoObjectBufferPartCount;
 
 uint SkinHoPartTags(uint owner)
 {
+    uint tags;
+    if (HoTryGetCharacterRegionMask(owner, tags))
+        return tags;
+
     uint groupId = owner >> 8u;
     uint slotId = owner & 0xFFu;
     uint partCount = (uint)max(_HoObjectBufferPartCount, 0.0);

@@ -5,6 +5,8 @@
 
 #if defined(_HO_HAIR_RIM_AVAILABLE)
 
+#include "../../ShaderLibrary/HoPass/HoObjectSelectionMembership.hlsl"
+
 // These layouts match the Ho character Rim and object palette producer buffers.
 struct ClothHoRimSource
 {
@@ -27,14 +29,12 @@ struct ClothHoRimPart
 StructuredBuffer<ClothHoRimSource> _HoRimLights;
 StructuredBuffer<ClothHoRimPart> _HoObjectBufferEntries;
 StructuredBuffer<uint4> _HoObjectBufferGroups;
-StructuredBuffer<uint> _HoOBSelectionMembership;
 float4 _HoRimGroupRanges[256];
 float4 _HoRimAtlasSize;
 float _HoRimActive;
 uint _HoRimLightCount;
 float _HoObjectBufferPartCount;
 float _HoObjectBufferSelectionCount;
-float _HoOBSelectionMembershipCount;
 TEXTURE2D_FLOAT(_HoRimShadowAtlas);
 
 bool ClothHoRimReceivesIdentity(uint identity, float4 query)
@@ -58,12 +58,10 @@ bool ClothHoRimReceivesIdentity(uint identity, float4 query)
     if (kind == 3u)
         return value >= 256u && value <= 65535u && _HoObjectBufferEntries[row].identityData.w == value;
 
-    if (value == 0u || value > (uint)_HoObjectBufferSelectionCount || row >= (uint)_HoOBSelectionMembershipCount)
+    if (value == 0u || value > (uint)_HoObjectBufferSelectionCount)
         return false;
 
-    uint bit = value - 1u;
-    uint word = _HoOBSelectionMembership[row * 8u + (bit >> 5u)];
-    return (word & (1u << (bit & 31u))) != 0u;
+    return HoOBMembershipContains(HoOBMembershipRange(row), value);
 }
 
 float ClothHoRimVisibility(ClothHoRimSource source, float3 positionWS, float3 normalWS)

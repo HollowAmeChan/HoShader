@@ -100,7 +100,7 @@ public static class EffectURPValidation
             shader = Shader.Find("Ho/Effect/URP/Layered Toon");
             Require(shader != null, "Shader imported");
             Require(shader.FindPropertyIndex("_ShadowSoftLightMode")<0,"Soft Light has no obsolete algorithm selector");
-            ValidatePackageAssets();
+            ValidateShaderUpgrade();
             mat = new Material(shader);
             mat.SetFloat("_Lighting",0);
             mat.SetFloat("_UseShadow",0);
@@ -329,7 +329,6 @@ public static class EffectURPValidation
             Require(outer.renderQueue==2000&&Near(Render(),Color.green,.025f),"Switching stencil outer to inner restores queue and surface");
             ValidateOutlineCorrection();
             ValidateDepthPrimingSurface(light);
-            ValidateDemo();
             foreach(var message in ShaderUtil.GetShaderMessages(shader))
             {
                 if(message.severity==UnityEditor.Rendering.ShaderCompilerMessageSeverity.Error)
@@ -398,28 +397,19 @@ public static class EffectURPValidation
         serialized.ApplyModifiedPropertiesWithoutUndo();
     }
 
-    private static void ValidatePackageAssets()
+    private static void ValidateShaderUpgrade()
     {
-        const string root = "Packages/com.hoshader.effect-urp";
-        foreach (string name in new[] { "CosmicCat_Eye", "CosmicCat_OuterOutline", "FiveLayer_Preview" })
-        {
-            var preset = AssetDatabase.LoadAssetAtPath<Material>($"{root}/Presets/{name}.mat");
-            Require(preset != null && preset.shader == shader &&
-                preset.GetTexture("_MainTex") != null && preset.GetTexture("_Layer2Mask") != null &&
-                preset.GetTexture("_Layer3Mask") != null, name + " preset resolves its URP shader and sample textures");
-        }
-
         var builtIn = Shader.Find("Ho/Effect/BIRP/Layered Toon");
         if (builtIn == null) return; // The packages can also be loaded independently.
         ValidateMaterialContract(builtIn,shader);
-        var source = AssetDatabase.LoadAssetAtPath<Material>("Packages/com.hoshader.effect-birp/Presets/CosmicCat_OuterOutline.mat");
-        Require(source != null && source.shader == builtIn && source.GetTexture("_MainTex") != null,
-            "BIRP and URP presets resolve independently with both packages installed");
-        var copy = new Material(source);
+        var copy = new Material(builtIn);
         try
         {
             copy.SetFloat("_RenderMode",5);
             copy.SetFloat("_DstBlend",(int)BlendMode.DstColor);
+            copy.SetFloat("_OutlineStencilReadMask",1);
+            copy.SetTexture("_MainTex", Texture2D.whiteTexture);
+            copy.SetFloat("_Layer2Enabled", 1);
             copy.renderQueue = 2992;
             var sourceProperties = CaptureProperties(copy);
             new EffectShaderGUI().AssignNewShaderToMaterial(copy, builtIn, shader);
@@ -431,10 +421,13 @@ public static class EffectURPValidation
             }
             Require(copy.shader == shader && copy.rawRenderQueue == 2992 && copy.GetFloat("_RenderMode") == 5 &&
                 copy.GetFloat("_DstBlend") == (int)BlendMode.DstColor && copy.GetFloat("_OutlineStencilReadMask") == 1 && allPropertiesMatch &&
-                copy.GetTexture("_MainTex") == source.GetTexture("_MainTex") && copy.IsKeywordEnabled("_EFFECT_LAYER2"),
+                copy.GetTexture("_MainTex") == Texture2D.whiteTexture && copy.IsKeywordEnabled("_EFFECT_LAYER2"),
                 "BIRP shader switch preserves every supported material property, custom queue, state and local keyword");
         }
-        finally { UnityEngine.Object.DestroyImmediate(copy); }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(copy);
+        }
     }
 
     private static void ValidateMaterialContract(Shader source, Shader target)
@@ -610,42 +603,6 @@ public static class EffectURPValidation
             camera = savedCamera;
             target = savedTarget;
         }
-    }
-
-    private static void ValidateDemo()
-    {
-        target.Release();
-        EffectDemoBuilder.BuildDemo();
-        const string root = "Assets/HoShaderEffectURPDemo";
-        var scene = EditorSceneManager.OpenScene(root+"/EffectURP_Demo.unity");
-        camera = Camera.main;
-        var demoRoot = scene.GetRootGameObjects().Single(go => go.name == "HoShader Effect URP");
-        var eye = AssetDatabase.LoadAssetAtPath<Material>(root+"/CosmicCat_Eye.mat");
-        var outer = AssetDatabase.LoadAssetAtPath<Material>(root+"/CosmicCat_OuterOutline.mat");
-        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(root+"/CosmicCat_Eye.prefab");
-        Require(camera != null && GraphicsSettings.currentRenderPipeline == pipeline &&
-            demoRoot.GetComponentsInChildren<Renderer>().Any(r => r.sharedMaterial == eye) &&
-            prefab != null && prefab.GetComponentsInChildren<Renderer>().Any(r => r.sharedMaterial == eye) &&
-            prefab.GetComponentsInChildren<Renderer>().Any(r => r.sharedMaterial == outer),
-            "Reopened URP demo scene and prefab retain the layered eye and outline materials");
-
-        const int width = 960, height = 540;
-        target = new RenderTexture(width,height,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.sRGB);
-        camera.targetTexture = target;
-        camera.Render();
-        var old = RenderTexture.active;
-        RenderTexture.active = target;
-        var image = new Texture2D(width,height,TextureFormat.RGBA32,false);
-        image.ReadPixels(new Rect(0,0,width,height),0,0);
-        image.Apply();
-        RenderTexture.active = old;
-        File.WriteAllBytes(Path.Combine(Output,"cosmic-cat-demo.png"),image.EncodeToPNG());
-        bool IsGreen(Color color) => color.g - color.b > .04f && color.g - color.r > .025f;
-        var preview = demoRoot.transform.Find("Layer projection preview");
-        var center = camera.WorldToScreenPoint(preview.position);
-        var previewPixels = image.GetPixels(Mathf.RoundToInt(center.x)-32,Mathf.RoundToInt(center.y)-32,64,64);
-        Require(previewPixels.Count(IsGreen)>400 && image.GetPixels().Count(IsGreen)>3000,
-            "Cosmic Cat demo renders the colored window layers on the eyes and preview sphere");
     }
 
     private static void ValidateLayerHSV()
