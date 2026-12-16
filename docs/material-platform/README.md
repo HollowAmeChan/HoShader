@@ -10,6 +10,7 @@
 - [Shader 函数库与同步规则](16-shader-function-library.md)
 - [HoPass 编码 ABI](17-ho-pass-encoding.md)
 - [Ho 阴影接收编译开销实测](19-ho-shadow-compile-cost.md)
+- [附加光强度、颜色和峰值限制](20-additional-light-response.md)
 - [Native Ramp 与历史资产](12-shadow-ramp-recovery.md)
 - [表面与着色参数审查](14-surface-shading-parameter-review.md)
 - [公开 Shader 菜单契约](../shader-menu/README.md)

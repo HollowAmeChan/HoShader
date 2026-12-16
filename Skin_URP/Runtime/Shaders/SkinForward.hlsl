@@ -6,6 +6,7 @@
 #include "../../ShaderLibrary/Environment/HoEnvironmentReflection.hlsl"
 #include "SkinHoLighting.hlsl"
 #include "../../ShaderLibrary/Shadow/HoThreeBandShadow.hlsl"
+#include "../../ShaderLibrary/Lighting/HoAdditionalLightResponse.hlsl"
 
 #if defined(_SKIN_FACE_SDF)
 #include "SkinFace.hlsl"
@@ -89,11 +90,12 @@ half3 SkinPunctual(SkinSurface surface, BRDFData brdf, Light light, half3 viewWS
     if (!IsMatchingLightLayer(light.layerMask, GetMeshRenderingLayer()))
         return 0.0h;
 #endif
+    light.color = HoAdditionalLightColor(light.color, _AdditionalLightSaturation);
     half visibility = light.shadowAttenuation;
     half shadow = lerp(1.0h, visibility, _UseShadow > 0.5 ? _ReceiveShadows : 0.0h);
     half3 specular = 0.0h;
 #if !defined(_ADDITIONAL_LIGHTS_VERTEX)
-    specular = SkinDirectSpecular(surface, brdf, light, viewWS, shadow);
+    specular = SkinDirectSpecular(surface, brdf, light, viewWS, shadow) * _AdditionalLightSpecular;
 #endif
     UNITY_BRANCH if (band.enabled)
     {
@@ -114,7 +116,7 @@ half3 SkinAdditionalLights(SkinVaryings input, SkinSurface surface, BRDFData brd
 #if defined(_ADDITIONAL_LIGHTS_VERTEX)
     // ThreeBand needs a light direction per band and cannot use accumulated vertex lighting.
     UNITY_BRANCH if (_ShadowMode <= 0.5 && _UseShadow > 0.5)
-        return input.vertexLights * brdf.diffuse;
+        return HoAdditionalLightColor(input.vertexLights, _AdditionalLightSaturation) * brdf.diffuse;
 #endif
     InputData inputData = (InputData)0;
     inputData.positionWS = input.positionWS;
@@ -227,7 +229,9 @@ half4 SkinForwardFragment(SkinVaryings input, FRONT_FACE_TYPE face : FRONT_FACE_
         direct = (mainDiffuse + SkinDirectSpecular(surface, brdf, mainLight, viewWS, shadow) * mainLight.color)
             * (mainLight.distanceAttenuation * _MainLightStrength);
     }
-    direct += SkinAdditionalLights(input, surface, brdf, viewWS, diffuseNormalWS, band);
+    direct += HoLimitAdditionalLight(
+        SkinAdditionalLights(input, surface, brdf, viewWS, diffuseNormalWS, band) * _AdditionalLightStrength,
+        _AdditionalLightLimit);
 
     half ao = surface.ao;
 #if defined(_SCREEN_SPACE_OCCLUSION)

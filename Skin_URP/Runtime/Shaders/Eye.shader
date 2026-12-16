@@ -33,6 +33,10 @@ Shader "Ho/Skin/URP/Eye"
 
         [Main(EyeLighting, _, off, off)] _GUI_EyeLighting("Lighting", Float) = 0
         [Sub(EyeLighting)] _MainLightStrength("Main Light", Range(0,2)) = 1
+        [Sub(EyeLighting)] _AdditionalLightStrength ("Additional Lights", Range(0, 2)) = 1
+        [Sub(EyeLighting)] _AdditionalLightSaturation ("Additional Light Saturation", Range(0, 1)) = 1
+        [Sub(EyeLighting)] _AdditionalLightSpecular ("Additional Light Specular", Range(0, 2)) = 1
+        [Sub(EyeLighting)] _AdditionalLightLimit ("Additional Light Peak (0 = Off)", Float) = 0
         [Sub(EyeLighting)] _ReceiveShadows("Shadow Influence", Range(0,1)) = 1
 
         [Tooltip(Material environment lighting only renderer RTGI is controlled separately)] [Main(EyeEnvironment, _, off, on)] _UseEnvironmentLighting("Environment Lighting", Float) = 1

@@ -36,6 +36,9 @@ Shader "Ho/Hair/URP/Hair"
         [Main(GLighting, _, off, off)] _GUI_lighting ("Lighting", Float) = 1
         [Sub(GLighting)] _MainLightStrength ("Main Light", Range(0, 2)) = 1
         [Sub(GLighting)] _AdditionalLightStrength ("Additional Lights", Range(0, 2)) = 1
+        [Sub(GLighting)] _AdditionalLightSaturation ("Additional Light Saturation", Range(0, 1)) = 1
+        [Sub(GLighting)] _AdditionalLightSpecular ("Additional Light Specular", Range(0, 2)) = 0
+        [Sub(GLighting)] _AdditionalLightLimit ("Additional Light Peak (0 = Off)", Float) = 0
         [Sub(GLighting)] _ReceiveShadowStrength ("Shadow Reception", Range(0, 1)) = 1
         [Main(GEnvironment, _, off, on)] _UseEnvironmentLighting ("Environment Lighting", Float) = 1
         [Advanced(Diffuse Lighting)] [Sub(GEnvironment)] _EnvironmentStrength ("Environment Strength", Range(0, 2)) = 1

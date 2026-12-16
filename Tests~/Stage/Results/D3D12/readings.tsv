@@ -1,0 +1,115 @@
+case	shader	r	g	b
+current_mixed	Skin/URP/Stylized	0.749166965	0.416259766	0.541906834
+current_mixed	Skin/URP/Eye	0.808996677	0.416259766	0.571811676
+current_mixed	Hair/URP/Hair	1.20900488	0.830566406	0.984511614
+current_mixed	Cloth/URP/Cloth	1.08151698	0.528808594	0.75342381
+current_mixed	Fur/URP/Fuzz	0.69783473	0.350445211	0.489889085
+current_mixed	Effect/URP/Layered Toon	0.900198936	0.477539063	0.642096519
+legacy_mixed	Skin/URP/Stylized	0.749166965	0.416259766	0.541906834
+legacy_mixed	Skin/URP/Eye	0.808996677	0.416259766	0.571811676
+legacy_mixed	Hair/URP/Hair	1.20900488	0.830566406	0.984511614
+legacy_mixed	Cloth/URP/Cloth	1.08151698	0.528808594	0.75342381
+legacy_mixed	Fur/URP/Fuzz	0.69783473	0.350445211	0.489889085
+legacy_mixed	Effect/URP/Layered Toon	0.900198936	0.477539063	0.642096519
+current_shadow_mode	Skin/URP/Stylized	0.749166965	0.416259766	0.541906834
+current_shadow_mode	Skin/URP/Eye	0.808996558	0.416259766	0.571811676
+current_shadow_mode	Hair/URP/Hair	1.20900488	0.830566406	0.984511614
+current_shadow_mode	Cloth/URP/Cloth	1.08151698	0.528808594	0.75342381
+current_shadow_mode	Fur/URP/Fuzz	0.697834611	0.350445211	0.489889085
+current_shadow_mode	Effect/URP/Layered Toon	0.900198936	0.477539063	0.642096519
+legacy_shadow_mode	Skin/URP/Stylized	0.749166965	0.416259766	0.541906834
+legacy_shadow_mode	Skin/URP/Eye	0.808996558	0.416259766	0.571811676
+legacy_shadow_mode	Hair/URP/Hair	1.20900488	0.830566406	0.984511614
+legacy_shadow_mode	Cloth/URP/Cloth	1.08151698	0.528808594	0.75342381
+legacy_shadow_mode	Fur/URP/Fuzz	0.697834611	0.350445211	0.489889085
+legacy_shadow_mode	Effect/URP/Layered Toon	0.900198936	0.477539063	0.642096519
+current_custom_gain	Skin/URP/Stylized	0.749166965	0.416259766	0.541906834
+current_custom_gain	Skin/URP/Eye	0.808996558	0.416259766	0.571811676
+current_custom_gain	Hair/URP/Hair	0.922153473	0.781738281	0.839007616
+current_custom_gain	Cloth/URP/Cloth	0.662305713	0.457763672	0.5408144
+current_custom_gain	Fur/URP/Fuzz	0.697834611	0.350445211	0.489889085
+current_custom_gain	Effect/URP/Layered Toon	0.5697999	0.413574219	0.47442317
+legacy_custom_gain	Skin/URP/Stylized	0.749166965	0.416259766	0.541906834
+legacy_custom_gain	Skin/URP/Eye	0.808996558	0.416259766	0.571811676
+legacy_custom_gain	Hair/URP/Hair	0.922153473	0.781738281	0.839007616
+legacy_custom_gain	Cloth/URP/Cloth	0.662305713	0.457763672	0.5408144
+legacy_custom_gain	Fur/URP/Fuzz	0.697834611	0.350445211	0.489889085
+legacy_custom_gain	Effect/URP/Layered Toon	0.5697999	0.413574219	0.47442317
+dark	Skin/URP/Stylized	0	0	0
+dark	Skin/URP/Eye	0	0	0
+dark	Hair/URP/Hair	0	0	0
+dark	Cloth/URP/Cloth	0	0	0
+dark	Fur/URP/Fuzz	0	0	0
+dark	Effect/URP/Layered Toon	0	0	0
+main	Skin/URP/Stylized	0.327636719	0.327636719	0.327636719
+main	Skin/URP/Eye	0.327636719	0.327636719	0.327636719
+main	Hair/URP/Hair	0.753417969	0.753417969	0.753417969
+main	Cloth/URP/Cloth	0.416015625	0.416015625	0.416015625
+main	Fur/URP/Fuzz	0.275771141	0.275771141	0.275771141
+main	Effect/URP/Layered Toon	0.375976563	0.375976563	0.375976563
+main_after	Skin/URP/Stylized	0.327636719	0.327636719	0.327636719
+main_after	Skin/URP/Eye	0.327636719	0.327636719	0.327636719
+main_after	Hair/URP/Hair	0.753417969	0.753417969	0.753417969
+main_after	Cloth/URP/Cloth	0.416015625	0.416015625	0.416015625
+main_after	Fur/URP/Fuzz	0.275771141	0.275771141	0.275771141
+main_after	Effect/URP/Layered Toon	0.375976563	0.375976563	0.375976563
+point_off	Skin/URP/Stylized	0	0	0
+point_off	Skin/URP/Eye	0	0	0
+point_off	Hair/URP/Hair	0	0	0
+point_off	Cloth/URP/Cloth	0	0	0
+point_off	Fur/URP/Fuzz	0	0	0
+point_off	Effect/URP/Layered Toon	0	0	0
+point	Skin/URP/Stylized	0.379539371	0	0
+point	Skin/URP/Eye	0.41629827	0	0
+point	Hair/URP/Hair	0.45522356	0	0
+point	Cloth/URP/Cloth	0.578902721	0	0
+point	Fur/URP/Fuzz	0.416460037	0	0
+point	Effect/URP/Layered Toon	0.52372694	0	0
+point_half	Skin/URP/Stylized	0.189769685	0	0
+point_half	Skin/URP/Eye	0.208149135	0	0
+point_half	Hair/URP/Hair	0.22761178	0	0
+point_half	Cloth/URP/Cloth	0.289451361	0	0
+point_half	Fur/URP/Fuzz	0.208230019	0	0
+point_half	Effect/URP/Layered Toon	0.26186347	0	0
+point_grey	Skin/URP/Stylized	0.0806853771	0.0806853771	0.0806853771
+point_grey	Skin/URP/Eye	0.088501215	0.088501215	0.088501215
+point_grey	Hair/URP/Hair	0.0967758596	0.0967758596	0.0967758596
+point_grey	Cloth/URP/Cloth	0.123096436	0.123096436	0.123096436
+point_grey	Fur/URP/Fuzz	0.0885341167	0.0885341167	0.0885341167
+point_grey	Effect/URP/Layered Toon	0.111364722	0.111364722	0.111364722
+point_tint	Skin/URP/Stylized	0.230128109	0.0403426886	0.0403426886
+point_tint	Skin/URP/Eye	0.252370894	0.0442506075	0.0442506075
+point_tint	Hair/URP/Hair	0.27595365	0.0483879298	0.0483879298
+point_tint	Cloth/URP/Cloth	0.351015925	0.0615482181	0.0615482181
+point_tint	Fur/URP/Fuzz	0.252462268	0.0442670584	0.0442670584
+point_tint	Effect/URP/Layered Toon	0.317558646	0.0556823611	0.0556823611
+point_highlight	Skin/URP/Stylized	0.421225846	0	0
+point_highlight	Skin/URP/Eye	0.481023788	0	0
+point_highlight	Hair/URP/Hair	1.20610523	0	0
+point_highlight	Cloth/URP/Cloth	0.665046096	0	0
+point_highlight	Fur/URP/Fuzz	0.421723366	0	0
+point_highlight	Effect/URP/Layered Toon	0.52372694	0	0
+both	Skin/URP/Stylized	0.379539371	0	0.189769685
+both	Skin/URP/Eye	0.41629827	0	0.208149135
+both	Hair/URP/Hair	0.45522356	0	0.22761178
+both	Cloth/URP/Cloth	0.578902721	0	0.289451361
+both	Fur/URP/Fuzz	0.416460037	0	0.208230019
+both	Effect/URP/Layered Toon	0.52372694	0	0.26186347
+both_limited	Skin/URP/Stylized	0.0699462891	0	0.0349731445
+both_limited	Skin/URP/Eye	0.0699462891	0	0.0349731445
+both_limited	Hair/URP/Hair	0.0699462891	0	0.0349731445
+both_limited	Cloth/URP/Cloth	0.0699462891	0	0.0349731445
+both_limited	Fur/URP/Fuzz	0.0699462891	0	0.0349731445
+both_limited	Effect/URP/Layered Toon	0.0699462891	0	0.0349731445
+mixed_limited	Skin/URP/Stylized	0.397460938	0.327636719	0.362548828
+mixed_limited	Skin/URP/Eye	0.397460938	0.327636719	0.362548828
+mixed_limited	Hair/URP/Hair	0.823730469	0.753417969	0.788574219
+mixed_limited	Cloth/URP/Cloth	0.486083984	0.416015625	0.451171875
+mixed_limited	Fur/URP/Fuzz	0.345769703	0.275771141	0.310769737
+mixed_limited	Effect/URP/Layered Toon	0.445800781	0.375976563	0.410888672
+both_restored	Skin/URP/Stylized	0.379539371	0	0.189769685
+both_restored	Skin/URP/Eye	0.41629827	0	0.208149135
+both_restored	Hair/URP/Hair	0.45522356	0	0.22761178
+both_restored	Cloth/URP/Cloth	0.578902721	0	0.289451361
+both_restored	Fur/URP/Fuzz	0.416460037	0	0.208230019
+both_restored	Effect/URP/Layered Toon	0.52372694	0	0.26186347

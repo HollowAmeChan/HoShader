@@ -1,0 +1,9 @@
+{
+  "name": "HoShader.EffectURP.Runtime",
+  "rootNamespace": "HoShader.EffectURP",
+  "references": [
+    "Unity.RenderPipelines.Core.Runtime",
+    "Unity.RenderPipelines.Universal.Runtime"
+  ],
+  "autoReferenced": true
+}

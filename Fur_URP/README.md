@@ -1,5 +1,7 @@
 # HoShader Fur URP
 
+Fuzz 的 `_AdditionalLightStrength`、`_AdditionalLightSaturation`、`_AdditionalLightSpecular` 分别控制附加灯强度、染色和基础或纤维高光，默认均为 1。Sheen 和透射保持各自参数。`_AdditionalLightLimit` 默认 0，正值限制附加光总贡献的最大 RGB 分量。顶点模式沿用原有漫反射路径。
+
 Inspector now uses the optional **HoShader LWGUI 1.41.0** package. Install once in the Unity project through Package Manager > Add package from disk (select HoShader/LWGUI/package.json), or Client.Add with:
 
 ```text

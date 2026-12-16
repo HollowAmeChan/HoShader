@@ -9,9 +9,16 @@
   "keywords": ["shader", "environment", "lighting", "urp"],
   "files": [
     "Editor", "Editor.meta", "Runtime", "Runtime.meta",
-    "ShaderLibrary", "ShaderLibrary.meta", "Documentation~",
+    "ShaderLibrary", "ShaderLibrary.meta", "Documentation~", "Samples~",
     "README.md.meta", "LICENSE.md.meta", "THIRD-PARTY-NOTICES.md", "THIRD-PARTY-NOTICES.md.meta",
     "package.json.meta", "version_info.json", "version_info.json.meta"
+  ],
+  "samples": [
+    {
+      "displayName": "Stage Surfaces",
+      "description": "Black mirror, satin floor, truss, fixture casing and black drape presets for Environment Lit.",
+      "path": "Samples~/StageSurfaces"
+    }
   ],
   "dependencies": {
     "com.unity.render-pipelines.universal": "17.3.0"

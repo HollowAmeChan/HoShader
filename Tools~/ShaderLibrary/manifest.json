@@ -12,6 +12,38 @@
   },
   "entries": [
     {
+      "id": "lighting.additional-light-response",
+      "source": "ShaderLibrary~/Lighting/HoAdditionalLightResponse.hlsl",
+      "policy": "byte-identical",
+      "mirrors": [
+        {
+          "package": "Skin_URP",
+          "path": "ShaderLibrary/Lighting/HoAdditionalLightResponse.hlsl",
+          "guid": "e4a814910f405b508c5160708ddce5c0"
+        },
+        {
+          "package": "Hair_URP",
+          "path": "ShaderLibrary/Lighting/HoAdditionalLightResponse.hlsl",
+          "guid": "a515781b17875f71a6d0f8ad4f7a93b8"
+        },
+        {
+          "package": "Cloth_URP",
+          "path": "ShaderLibrary/Lighting/HoAdditionalLightResponse.hlsl",
+          "guid": "3e3c62e32bb65756b6243db2fb0e6a19"
+        },
+        {
+          "package": "Effect_URP",
+          "path": "ShaderLibrary/Lighting/HoAdditionalLightResponse.hlsl",
+          "guid": "30d72bab931753c180f6249d8cbf3352"
+        },
+        {
+          "package": "Fur_URP",
+          "path": "ShaderLibrary/Lighting/HoAdditionalLightResponse.hlsl",
+          "guid": "8bbad6e92a0b59e597c829e529bbaf3c"
+        }
+      ]
+    },
+    {
       "id": "ho-pass.object-selection-membership",
       "source": "ShaderLibrary~/HoPass/HoObjectSelectionMembership.hlsl",
       "policy": "byte-identical",

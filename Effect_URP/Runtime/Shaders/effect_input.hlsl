@@ -102,6 +102,8 @@ float _Layer4RotationSpeed, _Layer4MatCapZRotCancel, _Layer4MatCapPerspective, _
 float _Layer5RotationSpeed, _Layer5MatCapZRotCancel, _Layer5MatCapPerspective, _Layer5MatCapVRParallaxStrength, _Layer5MatCapClamp;
 float _MainRotationSpeed, _MainMatCapZRotCancel, _MainMatCapPerspective, _MainMatCapVRParallaxStrength, _MainMatCapClamp;
     #include "../../ShaderLibrary/Shadow/HoThreeBandShadowParameters.hlsl"
+float _AdditionalLightSaturation;
+float _AdditionalLightLimit;
 CBUFFER_END
 
 struct EffectAppData

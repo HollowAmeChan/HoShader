@@ -2,6 +2,14 @@
 
 Ho 渲染体系的环境材质包，面向 Unity 6.3 和 URP 17.3.0。
 
+## 舞台材质
+
+在 Package Manager 的 Samples 页导入 **Stage Surfaces**，从五个独立的 Lit 材质开始布置场地。**Black Mirror** 适用于暗色反射地台，**Satin Deck** 适用于柔光台面，**Truss** 用于桁架，**Fixture** 用于灯壳，**Black Drape** 用于吸光幕布。
+
+在 Editor 脚本中引用程序集及命名空间 `HoShader.EnvironmentURP.Editor`，对新建的 `Ho/Environment/URP/Lit` 材质调用 `HoStageSurfacePresets.Apply(material, HoStageSurface.BlackMirror)`。预设同步属性和关键词，保留纹理及表面模式。脚本负责撤销、脏标记及持久化。
+
+黑镜使用金属度 0.865、光滑度 0.917，保留直接高光和少量漫反射。它关闭探针反射并保留环境反射入口。若需要清晰的镜中舞台，请在项目中配置 Ho 平面反射，单独导入材质不会创建反射机位。排查彩灯照不到台面时，先检查光源层和光照强度，再检查直接高光。无金属度贴图且金属度接近 1 时，同时关闭直接高光会让台面几乎没有直接光响应。Inspector 将显示提示，现有材质保持原值。
+
 ## 创建材质
 
 在 Unity Package Manager 用 **Install package from tarball** 安装对应日期的 HoShader Environment URP 安装包。开发 Shader 时可通过 **Install package from disk** 安装本目录的 `package.json`。Ho 渲版本信息窗口会显示安装包的日期版本。

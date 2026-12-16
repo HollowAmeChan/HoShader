@@ -31,6 +31,10 @@ Shader "Ho/Skin/URP/Stylized"
 
         [Main(SkinLighting, _, off, off)] _GUI_SkinLighting("Lighting", Float) = 0
         [Sub(SkinLighting)] _MainLightStrength("Main Light", Range(0, 2)) = 1
+        [Sub(SkinLighting)] _AdditionalLightStrength ("Additional Lights", Range(0, 2)) = 1
+        [Sub(SkinLighting)] _AdditionalLightSaturation ("Additional Light Saturation", Range(0, 1)) = 1
+        [Sub(SkinLighting)] _AdditionalLightSpecular ("Additional Light Specular", Range(0, 2)) = 1
+        [Sub(SkinLighting)] _AdditionalLightLimit ("Additional Light Peak (0 = Off)", Float) = 0
         [Sub(SkinLighting)] _ReceiveShadows("Receive Shadows", Range(0, 1)) = 1
 
         [Tooltip(Material environment lighting only renderer RTGI is controlled separately)] [Main(SkinEnvironment, _, off, on)] _UseEnvironmentLighting("Environment Lighting", Float) = 1

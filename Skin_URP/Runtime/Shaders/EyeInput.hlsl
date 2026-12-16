@@ -74,6 +74,10 @@ CBUFFER_START(UnityPerMaterial)
     float _StencilComp;
     float _ShadowMode;
     #include "../../ShaderLibrary/Shadow/HoThreeBandShadowParameters.hlsl"
+    float _AdditionalLightStrength;
+    float _AdditionalLightSaturation;
+    float _AdditionalLightSpecular;
+    float _AdditionalLightLimit;
 CBUFFER_END
 
 struct EyeAttributes

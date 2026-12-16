@@ -1,5 +1,7 @@
 # HoShader Cloth URP
 
+附加光沿用 `_AdditionalLightIntensity`。调低 `_AdditionalLightSaturation` 可减少灯色染色。`_AdditionalLightSpecular` 同时缩放附加灯的 GGX 和丝绸高光。两者默认均为 1。`_AdditionalLightLimit` 默认 0，设为正值时限制附加光总贡献的最大 RGB 分量。主光和环境反射保持独立。
+
 专职角色布料、丝绸和服装配件材质。UPM：`com.hoshader.cloth-urp`；Shader：`Ho/Cloth/URP/Cloth`。
 
 材质面板使用本仓 HoShader LWGUI 1.x fork（最低 1.41.6），支持中英切换、默认关闭的分级折叠和组分复制。通过 Package Manager 的 **Add package from disk** 选择 `LWGUI/package.json`；未安装兼容版本时使用 Unity 原生平铺属性，材质状态校验继续工作。

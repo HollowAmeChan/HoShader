@@ -4,6 +4,7 @@
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
 #include "../../ShaderLibrary/Shadow/HoThreeBandShadow.hlsl"
+#include "../../ShaderLibrary/Lighting/HoAdditionalLightResponse.hlsl"
 
 #if defined(HO_URP_SCREEN_SHADOW_ABI) && HO_URP_SCREEN_SHADOW_ABI == 1 && !defined(EFFECT_OUTLINE) && defined(_EFFECT_SCREEN_SHADOW_SURFACE)
     #define HO_EFFECT_SCREEN_SHADOW_RECEIVER
@@ -102,13 +103,16 @@ float3 EffectLightColor(EffectSurface s, float2 positionSS, Light mainLight, flo
     #else
         float3 ambient = SampleSHPixel(0, s.normalWS);
     #endif
-    return clamp(ambient*_AmbientStrength + mainLight.color + vertexLight*_AdditionalLightStrength,_LightMin,_LightMax);
+    float3 additional = HoAdditionalLightColor(vertexLight, _AdditionalLightSaturation) * _AdditionalLightStrength;
+    return clamp(ambient*_AmbientStrength + mainLight.color + HoLimitAdditionalLight(additional, _AdditionalLightLimit),
+        _LightMin,_LightMax);
 }
 
 #if (defined(_ADDITIONAL_LIGHTS) || defined(_ADDITIONAL_LIGHTS_VERTEX)) && !defined(EFFECT_OUTLINE)
 float3 EffectThreeBandAdditionalLight(Light light, EffectSurface s, float3 albedo, float faceSign)
 {
     if(!EffectMatchesLightLayer(light)) return 0;
+    light.color = HoAdditionalLightColor(light.color, _AdditionalLightSaturation);
     if (_UseShadow < 0.5)
         return albedo * light.color * (light.distanceAttenuation);
     return EffectThreeBand(albedo,s,light.direction,light.shadowAttenuation,light.color,faceSign) * light.distanceAttenuation;

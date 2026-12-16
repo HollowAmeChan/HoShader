@@ -1,0 +1,11 @@
+{
+  "name": "HoShader.EffectURP.Editor.StageScreen",
+  "rootNamespace": "HoShader.EffectURP.Editor",
+  "references": [
+    "HoShader.EffectURP.Runtime"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "autoReferenced": true
+}

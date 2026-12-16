@@ -224,6 +224,8 @@ Shader "Ho/Effect/URP/Layered Toon"
         [Sub(Lighting)] _LightMax ("最大亮度", Range(1,10)) = 1
         [Sub(Lighting)] _AmbientStrength ("环境光", Range(0,2)) = 1
         [Sub(Lighting)] _AdditionalLightStrength ("Additional Lights", Range(0,2)) = 1
+        [Sub(Lighting)] _AdditionalLightSaturation ("Additional Light Saturation", Range(0, 1)) = 1
+        [Sub(Lighting)] _AdditionalLightLimit ("Additional Light Peak (0 = Off)", Float) = 0
 
         [Main(Shadow, _, off, on)] _UseShadow ("Shadow", Int) = 0
         [SubEnum(Shadow, Main,1,Full,2)] _HoRPShadowMode ("Screen Shadow Scope", Float) = 2

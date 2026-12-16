@@ -52,6 +52,10 @@ half _AlphaToCoverage;
 half _Cull;
 half _DebugMode;
     #include "../../ShaderLibrary/Shadow/HoThreeBandShadowParameters.hlsl"
+float _AdditionalLightStrength;
+float _AdditionalLightSaturation;
+float _AdditionalLightSpecular;
+float _AdditionalLightLimit;
 CBUFFER_END
 
 float2 FuzzUV(float2 uv) { return uv * _BaseMap_ST.xy + _BaseMap_ST.zw; }

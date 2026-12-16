@@ -160,3 +160,8 @@ __pycache__/
 /Tools~/ShaderLibrary/**/__pycache__/
 !Cloth_URP/Tests~/
 !Cloth_URP/Tools~/
+
+# Optional UPM stage material sets. The regression fixture is only used by test hosts.
+!/Effect_URP/Samples~/
+!/Environment_URP/Samples~/
+!/Tests~/Stage/

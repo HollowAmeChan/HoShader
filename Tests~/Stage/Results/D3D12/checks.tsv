@@ -1,0 +1,129 @@
+PASS	preserve inputs Led
+PASS	preserve inputs Tubes
+PASS	preserve inputs Crt
+PASS	preserve inputs Clean
+PASS	clean preset resets masks
+PASS	marquee chase
+PASS	screen signal
+PASS	direct response BlackMirror
+PASS	direct response SatinDeck
+PASS	direct response Truss
+PASS	direct response Fixture
+PASS	direct response BlackDrape
+PASS	black mirror
+PASS	near-metallic warning
+PASS	UPM sample StageDisplays/Screen LED
+PASS	UPM sample StageDisplays/Screen Tubes
+PASS	UPM sample StageDisplays/Screen CRT
+PASS	UPM sample StageDisplays/Screen Clean
+PASS	UPM sample StageDisplays/Marquee Chase
+PASS	UPM sample StageDisplays/Signal Arcs
+PASS	UPM sample StageSurfaces/Black Mirror
+PASS	UPM sample StageSurfaces/Satin Deck
+PASS	UPM sample StageSurfaces/Truss
+PASS	UPM sample StageSurfaces/Fixture
+PASS	UPM sample StageSurfaces/Black Drape
+PASS	Skin/URP/Stylized neutral defaults
+PASS	Skin/URP/Stylized specular default
+PASS	Skin/URP/Eye neutral defaults
+PASS	Skin/URP/Eye specular default
+PASS	Hair/URP/Hair neutral defaults
+PASS	Hair/URP/Hair specular default
+PASS	Cloth/URP/Cloth neutral defaults
+PASS	Cloth/URP/Cloth specular default
+PASS	Fur/URP/Fuzz neutral defaults
+PASS	Fur/URP/Fuzz specular default
+PASS	Effect/URP/Layered Toon neutral defaults
+PASS	Skin/URP/Stylized legacy mixed
+PASS	Skin/URP/Eye legacy mixed
+PASS	Hair/URP/Hair legacy mixed
+PASS	Cloth/URP/Cloth legacy mixed
+PASS	Fur/URP/Fuzz legacy mixed
+PASS	Effect/URP/Layered Toon legacy mixed
+PASS	Skin/URP/Stylized legacy shadow_mode
+PASS	Skin/URP/Eye legacy shadow_mode
+PASS	Hair/URP/Hair legacy shadow_mode
+PASS	Cloth/URP/Cloth legacy shadow_mode
+PASS	Fur/URP/Fuzz legacy shadow_mode
+PASS	Effect/URP/Layered Toon legacy shadow_mode
+PASS	Skin/URP/Stylized legacy custom_gain
+PASS	Skin/URP/Eye legacy custom_gain
+PASS	Hair/URP/Hair legacy custom_gain
+PASS	Cloth/URP/Cloth legacy custom_gain
+PASS	Fur/URP/Fuzz legacy custom_gain
+PASS	Effect/URP/Layered Toon legacy custom_gain
+PASS	Skin/URP/Stylized unchanged key
+PASS	Skin/URP/Stylized zero gain
+PASS	Skin/URP/Stylized half gain
+PASS	Skin/URP/Stylized desaturate
+PASS	Skin/URP/Stylized luma on neutral base
+PASS	Skin/URP/Stylized saturation midpoint
+PASS	Skin/URP/Stylized limit leaves key intact
+PASS	Skin/URP/Stylized spot and restore
+PASS	Skin/URP/Stylized peak and chroma
+PASS	Skin/URP/Stylized highlight response
+PASS	Skin/URP/Eye unchanged key
+PASS	Skin/URP/Eye zero gain
+PASS	Skin/URP/Eye half gain
+PASS	Skin/URP/Eye desaturate
+PASS	Skin/URP/Eye luma on neutral base
+PASS	Skin/URP/Eye saturation midpoint
+PASS	Skin/URP/Eye limit leaves key intact
+PASS	Skin/URP/Eye spot and restore
+PASS	Skin/URP/Eye peak and chroma
+PASS	Skin/URP/Eye highlight response
+PASS	Hair/URP/Hair unchanged key
+PASS	Hair/URP/Hair zero gain
+PASS	Hair/URP/Hair half gain
+PASS	Hair/URP/Hair desaturate
+PASS	Hair/URP/Hair luma on neutral base
+PASS	Hair/URP/Hair saturation midpoint
+PASS	Hair/URP/Hair limit leaves key intact
+PASS	Hair/URP/Hair spot and restore
+PASS	Hair/URP/Hair peak and chroma
+PASS	Hair/URP/Hair highlight response
+PASS	Cloth/URP/Cloth unchanged key
+PASS	Cloth/URP/Cloth zero gain
+PASS	Cloth/URP/Cloth half gain
+PASS	Cloth/URP/Cloth desaturate
+PASS	Cloth/URP/Cloth luma on neutral base
+PASS	Cloth/URP/Cloth saturation midpoint
+PASS	Cloth/URP/Cloth limit leaves key intact
+PASS	Cloth/URP/Cloth spot and restore
+PASS	Cloth/URP/Cloth peak and chroma
+PASS	Cloth/URP/Cloth highlight response
+PASS	Fur/URP/Fuzz unchanged key
+PASS	Fur/URP/Fuzz zero gain
+PASS	Fur/URP/Fuzz half gain
+PASS	Fur/URP/Fuzz desaturate
+PASS	Fur/URP/Fuzz luma on neutral base
+PASS	Fur/URP/Fuzz saturation midpoint
+PASS	Fur/URP/Fuzz limit leaves key intact
+PASS	Fur/URP/Fuzz spot and restore
+PASS	Fur/URP/Fuzz peak and chroma
+PASS	Fur/URP/Fuzz highlight response
+PASS	Effect/URP/Layered Toon unchanged key
+PASS	Effect/URP/Layered Toon zero gain
+PASS	Effect/URP/Layered Toon half gain
+PASS	Effect/URP/Layered Toon desaturate
+PASS	Effect/URP/Layered Toon luma on neutral base
+PASS	Effect/URP/Layered Toon saturation midpoint
+PASS	Effect/URP/Layered Toon limit leaves key intact
+PASS	Effect/URP/Layered Toon spot and restore
+PASS	Effect/URP/Layered Toon peak and chroma
+PASS	Ho/Effect/URP/Stage Screen compilation
+PASS	Ho/Effect/URP/Stage Marquee compilation
+PASS	Ho/Effect/URP/Stage Signal compilation
+PASS	Ho/Environment/URP/Lit compilation
+PASS	Ho/Skin/URP/Stylized compilation
+PASS	Ho/Skin/URP/Eye compilation
+PASS	Ho/Hair/URP/Hair compilation
+PASS	Ho/Cloth/URP/Cloth compilation
+PASS	Ho/Fur/URP/Fuzz compilation
+PASS	Ho/Effect/URP/Layered Toon compilation
+PASS	Hidden/HoStageReference/Skin/URP/Stylized compilation
+PASS	Hidden/HoStageReference/Skin/URP/Eye compilation
+PASS	Hidden/HoStageReference/Hair/URP/Hair compilation
+PASS	Hidden/HoStageReference/Cloth/URP/Cloth compilation
+PASS	Hidden/HoStageReference/Fur/URP/Fuzz compilation
+PASS	Hidden/HoStageReference/Effect/URP/Layered Toon compilation

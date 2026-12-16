@@ -125,6 +125,10 @@ CBUFFER_START(UnityPerMaterial)
     float _OutlineZBias;
     float _ShadowMode;
     #include "../../ShaderLibrary/Shadow/HoThreeBandShadowParameters.hlsl"
+    float _AdditionalLightStrength;
+    float _AdditionalLightSaturation;
+    float _AdditionalLightSpecular;
+    float _AdditionalLightLimit;
 CBUFFER_END
 
 float SkinCoverage(float2 rawUV)

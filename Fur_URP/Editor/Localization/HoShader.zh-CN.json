@@ -459,6 +459,26 @@
     {
       "source": "Cast",
       "translation": "Cast"
+    },
+    {
+      "source": "Additional Light Peak (0 = Off)",
+      "translation": "附加灯合计峰值上限（0 关闭）"
+    },
+    {
+      "source": "Additional Light Saturation",
+      "translation": "附加灯饱和度"
+    },
+    {
+      "source": "Additional Light Specular",
+      "translation": "附加灯高光倍率"
+    },
+    {
+      "source": "Additional Lighting",
+      "translation": "附加光照"
+    },
+    {
+      "source": "Additional Lights",
+      "translation": "附加灯"
     }
   ]
 }

@@ -41,6 +41,9 @@ Shader "Ho/Cloth/URP/Cloth"
         [Main(GLighting, _, off, off)] _GUI_lighting ("Lighting", Float) = 1
         [Sub(GLighting)] _MainLightStrength ("Main Light", Range(0,4)) = 1
         [Sub(GLighting)] _AdditionalLightIntensity ("Additional Lights", Range(0,4)) = 1
+        [Sub(GLighting)] _AdditionalLightSaturation ("Additional Light Saturation", Range(0, 1)) = 1
+        [Sub(GLighting)] _AdditionalLightSpecular ("Additional Light Specular", Range(0, 2)) = 1
+        [Sub(GLighting)] _AdditionalLightLimit ("Additional Light Peak (0 = Off)", Float) = 0
         [SubToggle(GLighting, _)] _ReceiveShadows ("Receive Shadows", Float) = 1
         [Sub(GLighting)] _MainLightShadowStrength ("Main Shadow Strength", Range(0,1)) = 1
         [Sub(GLighting)] _AdditionalLightShadowStrength ("Additional Shadow Strength", Range(0,1)) = 1

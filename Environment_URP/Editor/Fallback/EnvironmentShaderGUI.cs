@@ -10,6 +10,7 @@ namespace HoShader.EnvironmentURP.Editor
         public override void OnGUI(MaterialEditor editor, MaterialProperty[] properties)
         {
             var materials = System.Array.ConvertAll(editor.targets, target => (Material)target);
+            EnvironmentMaterialUtility.DrawDirectLightHint(materials);
             var surfaces = System.Array.ConvertAll(materials, material => material.GetFloat("_Surface") > 0.5f);
             EditorGUI.BeginChangeCheck();
             foreach (MaterialProperty property in properties)

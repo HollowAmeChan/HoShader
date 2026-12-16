@@ -1143,6 +1143,18 @@
     {
       "source": "Local Millimeters",
       "translation": "局部毫米"
+    },
+    {
+      "source": "Additional Light Peak (0 = Off)",
+      "translation": "附加灯合计峰值上限（0 关闭）"
+    },
+    {
+      "source": "Additional Light Saturation",
+      "translation": "附加灯饱和度"
+    },
+    {
+      "source": "Additional Light Specular",
+      "translation": "附加灯高光倍率"
     }
   ]
 }

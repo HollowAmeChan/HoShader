@@ -1,5 +1,7 @@
 # HoShader Skin URP
 
+Stylized 与 Eye 可分别调整附加光。用 `_AdditionalLightStrength` 控制总强度，用 `_AdditionalLightSaturation` 减少彩灯对肤色或眼白的染色，用 `_AdditionalLightSpecular` 控制附加光高光。三个默认值均为 1。`_AdditionalLightLimit` 默认 0，正值限制附加光总贡献的最大 RGB 分量。主光和环境光保持独立。顶点光合并为漫反射时没有逐灯高光。
+
 `com.hoshader.skin-urp-stylized` · Unity 6.3 · URP 17.3.0
 
 在 Unity 的 Package Manager 选择 **Install package from disk**，打开本目录的 `package.json`。身体和脸部使用 **Ho/Skin/URP/Stylized**，眼睛、眼周裁切和透明叠层使用 **Ho/Skin/URP/Eye**。标准 URP 可使用皮肤、脸部 SDF、倒壳描边和 Eye。Ho 专用能力在对应 Renderer Feature 发布数据后生效。

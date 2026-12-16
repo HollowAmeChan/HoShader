@@ -146,6 +146,9 @@ CBUFFER_START(UnityPerMaterial)
     float _OutlineStencilPass;
     float _OutlineStencilFail;
     float _OutlineStencilZFail;
+    float _AdditionalLightSaturation;
+    float _AdditionalLightSpecular;
+    float _AdditionalLightLimit;
 CBUFFER_END
 
 TEXTURE2D(_ShadowStrengthMask);

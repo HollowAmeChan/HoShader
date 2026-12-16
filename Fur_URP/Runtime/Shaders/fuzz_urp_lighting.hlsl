@@ -3,6 +3,7 @@
 #include "fuzz_urp_geometry.hlsl"
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 #include "../../ShaderLibrary/Shadow/HoThreeBandShadow.hlsl"
+#include "../../ShaderLibrary/Lighting/HoAdditionalLightResponse.hlsl"
 
 half3 FuzzNormal(FuzzVaryings input)
 {
@@ -32,7 +33,8 @@ half3 FuzzThreeBandDiffuse(BRDFData brdf, InputData inputData, Light light, floa
 }
 
 half3 FuzzDirect(BRDFData brdf, InputData inputData, Light light, half3 fiber,
-    half fuzzWeight, half transmission, float2 uv, float3 geometricNormal, float faceSign, half publicAO, half3 albedo)
+    half fuzzWeight, half transmission, float2 uv, float3 geometricNormal, float faceSign, half publicAO,
+    half3 albedo, half specularScale)
 {
     half3 n = inputData.normalWS;
     half3 v = inputData.viewDirectionWS;
@@ -57,7 +59,7 @@ half3 FuzzDirect(BRDFData brdf, InputData inputData, Light light, half3 fiber,
 #endif
     // Disabled shadow is neutral; fiber sheen/transmission remain independent lobes.
     half3 diffuseRadiance = FuzzThreeBandDiffuse(brdf,inputData,light,uv,geometricNormal,faceSign,publicAO,albedo);
-    half3 otherLobes = specular * _SpecularStrength + brdf.diffuse * (sheen + through);
+    half3 otherLobes = specular * (_SpecularStrength * specularScale) + brdf.diffuse * (sheen + through);
     return diffuseRadiance + otherLobes * light.color * attenuation;
 }
 
@@ -124,7 +126,11 @@ half4 FuzzFragment(FuzzVaryings input, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTI
 #ifdef _LIGHT_LAYERS
     if (IsMatchingLightLayer(mainLight.layerMask, layers))
 #endif
-        direct += FuzzDirect(brdf,inputData,mainLight,fiber,fuzzWeight,transmission,input.uv,geometricNormal,faceSign,ao.indirectAmbientOcclusion,albedo);
+        direct += FuzzDirect(brdf,inputData,mainLight,fiber,fuzzWeight,transmission,input.uv,geometricNormal,faceSign,ao.indirectAmbientOcclusion,albedo,1.0h);
+#if defined(_ADDITIONAL_LIGHTS) || defined(_ADDITIONAL_LIGHTS_VERTEX)
+    // Keep the original half-precision accumulation order unless the group needs scaling.
+    bool separateAdditional = _AdditionalLightLimit > 0.0 || _AdditionalLightStrength != 1.0;
+    half3 additional = separateAdditional ? 0.0h : direct;
 #if defined(_ADDITIONAL_LIGHTS)
     uint pixelLightCount = GetAdditionalLightsCount();
     #if USE_CLUSTER_LIGHT_LOOP
@@ -132,18 +138,20 @@ half4 FuzzFragment(FuzzVaryings input, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTI
     {
         CLUSTER_LIGHT_LOOP_SUBTRACTIVE_LIGHT_CHECK
         Light light = GetAdditionalLight(lightIndex, inputData, shadowMask, ao);
+        light.color = HoAdditionalLightColor(light.color, _AdditionalLightSaturation);
         #ifdef _LIGHT_LAYERS
         if (IsMatchingLightLayer(light.layerMask, layers))
         #endif
-            direct += FuzzDirect(brdf,inputData,light,fiber,fuzzWeight,transmission,input.uv,geometricNormal,faceSign,ao.indirectAmbientOcclusion,albedo);
+            additional += FuzzDirect(brdf,inputData,light,fiber,fuzzWeight,transmission,input.uv,geometricNormal,faceSign,ao.indirectAmbientOcclusion,albedo,_AdditionalLightSpecular);
     }
     #endif
     LIGHT_LOOP_BEGIN(pixelLightCount)
         Light light = GetAdditionalLight(lightIndex, inputData, shadowMask, ao);
+        light.color = HoAdditionalLightColor(light.color, _AdditionalLightSaturation);
         #ifdef _LIGHT_LAYERS
         if (IsMatchingLightLayer(light.layerMask, layers))
         #endif
-            direct += FuzzDirect(brdf,inputData,light,fiber,fuzzWeight,transmission,input.uv,geometricNormal,faceSign,ao.indirectAmbientOcclusion,albedo);
+            additional += FuzzDirect(brdf,inputData,light,fiber,fuzzWeight,transmission,input.uv,geometricNormal,faceSign,ao.indirectAmbientOcclusion,albedo,_AdditionalLightSpecular);
     LIGHT_LOOP_END
 #elif defined(_ADDITIONAL_LIGHTS_VERTEX)
     {
@@ -152,12 +160,17 @@ half4 FuzzFragment(FuzzVaryings input, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTI
         uint vertexLightCount = GetAdditionalLightsCount();
         LIGHT_LOOP_BEGIN(vertexLightCount)
             Light light = GetAdditionalLight(lightIndex, inputData, shadowMask, ao);
+            light.color = HoAdditionalLightColor(light.color, _AdditionalLightSaturation);
             #ifdef _LIGHT_LAYERS
             if (IsMatchingLightLayer(light.layerMask, layers))
             #endif
-                direct += FuzzThreeBandDiffuse(brdf,inputData,light,input.uv,geometricNormal,faceSign,ao.indirectAmbientOcclusion,albedo);
+                additional += FuzzThreeBandDiffuse(brdf,inputData,light,input.uv,geometricNormal,faceSign,ao.indirectAmbientOcclusion,albedo);
         LIGHT_LOOP_END
     }
+#endif
+    direct = separateAdditional
+        ? direct + HoLimitAdditionalLight(additional * _AdditionalLightStrength, _AdditionalLightLimit)
+        : additional;
 #endif
     // Root darkening is an explicit artistic occlusion control, not simulated self-scattering.
     direct *= rootAO;

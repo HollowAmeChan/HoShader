@@ -116,7 +116,8 @@ float4 EffectFrag(EffectVaryings i, FRONT_FACE_TYPE facing : FRONT_FACE_SEMANTIC
             // Apply each light to the layered albedo outside the main-light bands.
             if(_Lighting > 0 && _AdditionalLightStrength > 0)
             {
-                    col.rgb += EffectAdditionalPixelLights(s,i.pos,albedo,faceSign)*(_Lighting*_AdditionalLightStrength);
+                float3 additional = EffectAdditionalPixelLights(s,i.pos,albedo,faceSign)*(_Lighting*_AdditionalLightStrength);
+                col.rgb += HoLimitAdditionalLight(additional, _AdditionalLightLimit);
             }
         #endif
     #endif

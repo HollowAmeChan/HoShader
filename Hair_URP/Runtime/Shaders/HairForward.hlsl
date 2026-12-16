@@ -57,11 +57,19 @@ half3 ShadeHair(HairSurfaceVaryings input, half3 baseSample, half faceSign)
     float aoVisibility = HairAOVisibility(input.uv,input.positionCS);
     half3 mainDiffuse = EvaluateHairDirectDiffuse(surface,mainLight,baseColor,aoVisibility,input.uv,faceSign,ambient)
         * _MainLightStrength;
-    half3 additional = EvaluateHairAdditionalLights(input,surface,baseColor,aoVisibility,ambient,faceSign);
     float3 viewDirection = GetWorldSpaceNormalizeViewDir(input.positionWS);
     half3 highlights = 0;
+    half additionalSpecular = 0;
+    HairPbrData pbr = (HairPbrData)0;
     [branch] if (_UseSpecular > 0.5h && (_PrimaryHighlightStrength > 0.0h || _SecondaryHighlightStrength > 0.0h))
-        highlights = EvaluateHairHighlights(surface, SampleHairPbr(input.uv), mainLight, viewDirection);
+    {
+        // The two lobes use the same strand and masks for every light. Sample them once.
+        pbr = SampleHairPbr(input.uv);
+        highlights = EvaluateHairHighlights(surface, pbr, mainLight, viewDirection, _MainLightStrength);
+        additionalSpecular = _AdditionalLightSpecular;
+    }
+    half3 additional = EvaluateHairAdditionalLights(input,surface,baseColor,aoVisibility,ambient,faceSign,
+        pbr,viewDirection,additionalSpecular);
     half3 otherLighting = additional + baseColor * ambient + highlights;
     half3 color = ApplyHairAO(mainDiffuse + otherLighting,aoVisibility);
     color = ApplyHairMatCap(color, surface.normalWS, input.uv);

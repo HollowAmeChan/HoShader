@@ -11,7 +11,9 @@ Tools~/ShaderLibrary/manifest.json
 Tools~/ShaderLibrary/sync.py
 ~~~
 
-当前登记同步 13 份权威文件与 66 份包内副本。三阶阴影覆盖 8 个包。屏幕阴影协议覆盖 Cloth、Hair、Skin、Environment 与 Effect URP。管线本地 HoPass 镜像另行只读检查。参数声明在各家族原有 CBUFFER 内包含，BIRP 使用原有全局 uniform 区域。
+当前登记同步 16 份权威文件与 77 份包内副本。三阶阴影覆盖 8 个包。屏幕阴影协议覆盖 Cloth、Hair、Skin、Environment 与 Effect URP。管线本地 HoPass 镜像另行只读检查。参数声明在各家族原有 CBUFFER 内包含，BIRP 使用原有全局 uniform 区域。
+
+`Lighting/HoAdditionalLightResponse.hlsl` 由 Skin、Hair、Cloth、Fur、Effect 五个 URP 包引用，统一[附加光颜色和峰值限制](20-additional-light-response.md)。函数只接收颜色和标量，灯光循环、光层、材质高光及结果累加仍在各家族内部维护。
 
 编辑权威源码后执行 python Tools~/ShaderLibrary/sync.py --write，检查执行 --check，省略选项也是只读检查。所有路径、包身份、已有文件 GUID 在任何写入前完成验证；已有 .meta 内容保持不变。首次登记前须确认资产身份，发现 GUID 漂移直接失败。
 

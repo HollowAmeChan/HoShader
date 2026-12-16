@@ -39,6 +39,12 @@ Shader "Ho/Fur/URP/Fuzz"
         [Sub(Lighting)] _RootOcclusion ("根部遮蔽", Range(0, 1)) = 0.3
         [Sub(Lighting)] _ReceiveShadows ("接收阴影", Range(0, 1)) = 1
 
+        [Main(Additional, _, off, off)] _GUI_FuzzAdditional ("Additional Lighting", Float) = 0
+        [Sub(Additional)] _AdditionalLightStrength ("Additional Lights", Range(0, 2)) = 1
+        [Sub(Additional)] _AdditionalLightSaturation ("Additional Light Saturation", Range(0, 1)) = 1
+        [Sub(Additional)] _AdditionalLightSpecular ("Additional Light Specular", Range(0, 2)) = 1
+        [Sub(Additional)] _AdditionalLightLimit ("Additional Light Peak (0 = Off)", Float) = 0
+
         [Main(Shadow, _, off, on)] _UseShadow ("Shadow", Int) = 0
         [Sub(Shadow)] _ShadowStrength ("Strength", Range(0, 1)) = 1
         [Sub(Shadow)] _ShadowAOInfluence ("AO Influence", Range(0, 1)) = 1

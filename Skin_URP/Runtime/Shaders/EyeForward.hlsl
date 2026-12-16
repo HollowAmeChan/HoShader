@@ -6,6 +6,7 @@
 #include "../../ShaderLibrary/Environment/HoEnvironmentReflection.hlsl"
 #include "SkinHoLighting.hlsl"
 #include "../../ShaderLibrary/Shadow/HoThreeBandShadow.hlsl"
+#include "../../ShaderLibrary/Lighting/HoAdditionalLightResponse.hlsl"
 
 TEXTURE2D_X(_HoAOTexture);
 float _HoAOAvailable;
@@ -59,6 +60,7 @@ half3 EyeAdditionalLight(Light light, BRDFData brdf, half3 normalWS, half3 viewW
     if (!IsMatchingLightLayer(light.layerMask, GetMeshRenderingLayer()))
         return 0.0h;
 #endif
+    light.color = HoAdditionalLightColor(light.color, _AdditionalLightSaturation);
     float castVisibility = light.shadowAttenuation;
 #if defined(_ADDITIONAL_LIGHTS_VERTEX)
     // Vertex lighting has never contributed per-light specular.
@@ -70,12 +72,12 @@ half3 EyeAdditionalLight(Light light, BRDFData brdf, half3 normalWS, half3 viewW
     {
         half3 diffuse = EyeThreeBandDiffuse(brdf, light, normalWS, castVisibility, threeBand)
             * light.distanceAttenuation;
-        return diffuse + EyeDirectSpecular(brdf, light, normalWS, viewWS, visibility)
+        return diffuse + EyeDirectSpecular(brdf, light, normalWS, viewWS, visibility) * _AdditionalLightSpecular
             * (light.color * light.distanceAttenuation);
     }
 
     half diffuse = _UseShadow > 0.5 ? saturate(dot(normalWS, light.direction)) * visibility : 1.0h;
-    return (brdf.diffuse * diffuse + EyeDirectSpecular(brdf, light, normalWS, viewWS, visibility))
+    return (brdf.diffuse * diffuse + EyeDirectSpecular(brdf, light, normalWS, viewWS, visibility) * _AdditionalLightSpecular)
         * (light.color * light.distanceAttenuation);
 #endif
 }
@@ -168,9 +170,12 @@ half3 EyeShade(EyeVaryings input, half facing)
     }
 
 #if defined(_ADDITIONAL_LIGHTS) || defined(_ADDITIONAL_LIGHTS_VERTEX)
+    // Keep the original half-precision accumulation order unless the group needs scaling.
+    bool separateAdditional = _AdditionalLightLimit > 0.0 || _AdditionalLightStrength != 1.0;
+    half3 additional = separateAdditional ? 0.0h : direct;
     #if defined(_ADDITIONAL_LIGHTS_VERTEX)
     UNITY_BRANCH if (_ShadowMode <= 0.5 && _UseShadow > 0.5)
-        direct += input.vertexLights * brdf.diffuse;
+        additional += HoAdditionalLightColor(input.vertexLights, _AdditionalLightSaturation) * brdf.diffuse;
     else
     #endif
     {
@@ -184,16 +189,19 @@ half3 EyeShade(EyeVaryings input, half facing)
         {
             CLUSTER_LIGHT_LOOP_SUBTRACTIVE_LIGHT_CHECK
             Light light = SkinHoGetAdditionalLight(lightIndex, input.positionCS, input.positionWS, shadowMask, screenLayer);
-            direct += EyeAdditionalLight(light, brdf, normalWS, viewWS, threeBand);
+            additional += EyeAdditionalLight(light, brdf, normalWS, viewWS, threeBand);
         }
         #endif
 
         uint lightCount = GetAdditionalLightsCount();
         LIGHT_LOOP_BEGIN(lightCount)
             Light light = SkinHoGetAdditionalLight(lightIndex, input.positionCS, input.positionWS, shadowMask, screenLayer);
-            direct += EyeAdditionalLight(light, brdf, normalWS, viewWS, threeBand);
+            additional += EyeAdditionalLight(light, brdf, normalWS, viewWS, threeBand);
         LIGHT_LOOP_END
     }
+    direct = separateAdditional
+        ? direct + HoLimitAdditionalLight(additional * _AdditionalLightStrength, _AdditionalLightLimit)
+        : additional;
 #endif
 
     half3 environment = environmentSH * brdf.diffuse * _EnvironmentDiffuse;

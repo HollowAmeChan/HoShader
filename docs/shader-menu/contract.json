@@ -53,6 +53,33 @@
       ]
     },
     {
+      "name": "Ho/Effect/URP/Stage Marquee",
+      "declarations": [
+        {
+          "path": "Effect_URP/Runtime/Shaders/HoStageMarquee.shader",
+          "guid": "a2c9f353c7b2468490f5e59d6ee34416"
+        }
+      ]
+    },
+    {
+      "name": "Ho/Effect/URP/Stage Screen",
+      "declarations": [
+        {
+          "path": "Effect_URP/Runtime/Shaders/HoStageScreen.shader",
+          "guid": "374805cbd59047539dadc3980490a9d1"
+        }
+      ]
+    },
+    {
+      "name": "Ho/Effect/URP/Stage Signal",
+      "declarations": [
+        {
+          "path": "Effect_URP/Runtime/Shaders/HoStageSignal.shader",
+          "guid": "046e062bfd1d4b5e839c7eb6d9ed8bab"
+        }
+      ]
+    },
+    {
       "name": "Ho/Endfield/URP/Character",
       "previousName": "HoShader/Endfield/URP/Character",
       "declarations": [

@@ -5,6 +5,7 @@
 #include "../../ShaderLibrary/Environment/HoEnvironmentReflection.hlsl"
 #include "ClothHoRim.hlsl"
 #include "../../ShaderLibrary/Shadow/HoThreeBandShadow.hlsl"
+#include "../../ShaderLibrary/Lighting/HoAdditionalLightResponse.hlsl"
 #if defined(HO_CLOTH_OIT_SHADOW_RECEIVER)
 #define HO_CLOTH_LAYERED_SCREEN_SHADOW
 #elif defined(HO_CLOTH_FORWARD_SCREEN_RECEIVER) && defined(_SURFACE_TYPE_TRANSPARENT) \
@@ -62,7 +63,7 @@ float ClothResolveMainVisibility(InputData data,Light light,half4 shadowMask)
 }
 
 float3 ClothDirectLight(ClothSurface surface,InputData data,Light light,float visibility,
-    float3 aoVisibility,float3 aoDark,float2 rawUV,float faceSign,bool diffuseOnly)
+    float3 aoVisibility,float3 aoDark,float2 rawUV,float faceSign,bool diffuseOnly,float specularScale)
 {
 #if defined(_LIGHT_LAYERS)
     if (!IsMatchingLightLayer(light.layerMask,GetMeshRenderingLayer())) return 0.0;
@@ -93,7 +94,7 @@ float3 ClothDirectLight(ClothSurface surface,InputData data,Light light,float vi
             specular += ClothEvaluateNativeSilk(surface.normalWS,data.viewDirectionWS,light.direction,
                 surface.tangentWS,surface.bitangentWS,surface.roughness,surface.f0,
                 _SilkAnisotropy,_SilkViewShift) * saturate(_SilkStrength);
-        other += specular * saturate(_SpecularStrength);
+        other += specular * (saturate(_SpecularStrength) * specularScale);
     }
     [branch] if (!diffuseOnly && _UseBacklight > 0.5 && _BacklightStrength > 0.0)
     {
@@ -128,7 +129,9 @@ float3 ClothAdditionalLight(uint index,ClothSurface surface,InputData data,half4
 #endif
     visibility = _UseShadow > 0.5 && _ReceiveShadows > 0.5
         ? lerp(1.0,saturate(visibility),saturate(_AdditionalLightShadowStrength)) : 1.0;
-    return ClothDirectLight(surface,data,light,visibility,aoVisibility,aoDark,rawUV,faceSign,diffuseOnly);
+    light.color = HoAdditionalLightColor(light.color, _AdditionalLightSaturation);
+    return ClothDirectLight(surface,data,light,visibility,aoVisibility,aoDark,rawUV,faceSign,diffuseOnly,
+        _AdditionalLightSpecular);
 }
 
 float3 ClothIndirect(ClothSurface surface,InputData data,float3 ao)
@@ -175,7 +178,7 @@ float3 ClothShade(ClothVaryings input,ClothSurface surface,InputData inputData,f
     float3 ao = min(ClothAO(surface,inputData,input.uv),screenAO.indirectAmbientOcclusion.xxx);
     float3 aoDark = HoAODarkening(ao,_AODarkColor.rgb,_AODarkStrength,_UseAODarkening);
     float3 color = ClothIndirect(surface,inputData,ao);
-    float3 direct = ClothDirectLight(surface,inputData,mainLight,visibility,ao,aoDark,input.uv,faceSign,false) * max(_MainLightStrength,0.0);
+    float3 direct = ClothDirectLight(surface,inputData,mainLight,visibility,ao,aoDark,input.uv,faceSign,false,1.0) * max(_MainLightStrength,0.0);
     int screenLayer = -1;
 #if defined(HO_CLOTH_SCREEN_SHADOW_RECEIVER) && (defined(_ADDITIONAL_LIGHTS) || defined(_ADDITIONAL_LIGHTS_VERTEX))
     bool receiveAdditional = _UseShadow > 0.5 && _ReceiveShadows > 0.5 && _HoRPShadowMode >= 1.5;
@@ -198,12 +201,15 @@ float3 ClothShade(ClothVaryings input,ClothSurface surface,InputData inputData,f
     LIGHT_LOOP_BEGIN(lightsCount)
         additional += ClothAdditionalLight(lightIndex,surface,inputData,shadowMask,screenAO,aoDark,ao,input.uv,faceSign,false,screenLayer);
     LIGHT_LOOP_END
-    direct += additional * max(_AdditionalLightIntensity,0.0);
+    direct += HoLimitAdditionalLight(additional * max(_AdditionalLightIntensity,0.0), _AdditionalLightLimit);
 #elif defined(_ADDITIONAL_LIGHTS_VERTEX)
+    // Vertex mode historically applied intensity to each light before adding it to the key.
+    float3 additional = _AdditionalLightLimit > 0.0 ? 0.0 : direct;
     uint lightsCount = GetAdditionalLightsCount();
     for (uint lightIndex=0; lightIndex<lightsCount; ++lightIndex)
-        direct += ClothAdditionalLight(lightIndex,surface,inputData,shadowMask,screenAO,aoDark,ao,input.uv,faceSign,true,screenLayer)
+        additional += ClothAdditionalLight(lightIndex,surface,inputData,shadowMask,screenAO,aoDark,ao,input.uv,faceSign,true,screenLayer)
             * max(_AdditionalLightIntensity,0.0);
+    direct = _AdditionalLightLimit > 0.0 ? direct + HoLimitAdditionalLight(additional, _AdditionalLightLimit) : additional;
 #endif
     color += direct;
     [branch] if (_UseMatCap > 0.5 && _MatCapStrength > 0.0)

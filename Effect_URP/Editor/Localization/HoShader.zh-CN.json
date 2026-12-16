@@ -1380,6 +1380,269 @@
     {
       "source": "Full",
       "translation": "Full"
+    },
+    {
+      "source": "Additional Light Peak (0 = Off)",
+      "translation": "附加灯合计峰值上限（0 关闭）"
+    },
+    {
+      "source": "Additional Light Saturation",
+      "translation": "附加灯饱和度"
+    },
+    {
+      "source": "RGB 荧光条 / RGB Grille",
+      "translation": "RGB 荧光条",
+      "english": "RGB Grille"
+    },
+    {
+      "source": "上下翻转 / Flip Y",
+      "translation": "上下翻转",
+      "english": "Flip Y"
+    },
+    {
+      "source": "上缘轮廓 / Top Bias",
+      "translation": "上缘轮廓",
+      "english": "Top Bias"
+    },
+    {
+      "source": "亮度 / Gain",
+      "translation": "亮度",
+      "english": "Gain"
+    },
+    {
+      "source": "剔除 / Cull",
+      "translation": "剔除",
+      "english": "Cull"
+    },
+    {
+      "source": "发光倍率 / Brightness",
+      "translation": "发光倍率",
+      "english": "Brightness"
+    },
+    {
+      "source": "发光点行数 / Rows",
+      "translation": "发光点行数",
+      "english": "Rows"
+    },
+    {
+      "source": "图形散焦 / Softness",
+      "translation": "图形散焦",
+      "english": "Softness"
+    },
+    {
+      "source": "增益 / Gain",
+      "translation": "增益",
+      "english": "Gain"
+    },
+    {
+      "source": "外部时钟 / External",
+      "translation": "外部时钟",
+      "english": "External clock"
+    },
+    {
+      "source": "实体宽高比 / Screen W:H",
+      "translation": "实体宽高比",
+      "english": "Screen aspect"
+    },
+    {
+      "source": "对比度 / Contrast",
+      "translation": "对比度",
+      "english": "Contrast"
+    },
+    {
+      "source": "底色 / Ink",
+      "translation": "底色",
+      "english": "Ink"
+    },
+    {
+      "source": "手动时钟 / External Time",
+      "translation": "手动时钟",
+      "english": "External Time"
+    },
+    {
+      "source": "手动时钟 / Seconds",
+      "translation": "手动时间（秒）",
+      "english": "Manual time (seconds)"
+    },
+    {
+      "source": "手动时间 / Seconds",
+      "translation": "手动时间（秒）",
+      "english": "Manual time (seconds)"
+    },
+    {
+      "source": "扫描线 / Scanlines",
+      "translation": "扫描线",
+      "english": "Scanlines"
+    },
+    {
+      "source": "扫描行数 / Scanlines",
+      "translation": "扫描行数",
+      "english": "Scanlines"
+    },
+    {
+      "source": "按灯珠取色 / Sample by Cell",
+      "translation": "按灯珠取色",
+      "english": "Sample by Cell"
+    },
+    {
+      "source": "摆动弧度 / Swing",
+      "translation": "摆动弧度",
+      "english": "Swing"
+    },
+    {
+      "source": "时间 / Show time",
+      "translation": "演出时间（秒）",
+      "english": "Show time (seconds)"
+    },
+    {
+      "source": "有效宽高比 / W:H",
+      "translation": "有效宽高比",
+      "english": "Active aspect"
+    },
+    {
+      "source": "染色 / HDR Tint",
+      "translation": "染色",
+      "english": "HDR Tint"
+    },
+    {
+      "source": "每拍相位 / Cycles",
+      "translation": "每拍循环次数",
+      "english": "Cycles per beat"
+    },
+    {
+      "source": "流动 / Chase",
+      "translation": "流动",
+      "english": "Chase"
+    },
+    {
+      "source": "深蓝 / Blue",
+      "translation": "深蓝",
+      "english": "Blue"
+    },
+    {
+      "source": "滚动行数每秒 / Rows Per Second",
+      "translation": "扫描速度（行/秒）",
+      "english": "Scan speed (rows per second)"
+    },
+    {
+      "source": "灯珠直径 / Dot Size",
+      "translation": "灯珠直径",
+      "english": "Dot diameter"
+    },
+    {
+      "source": "灯管凹槽 / Tube Shading",
+      "translation": "灯管凹槽",
+      "english": "Tube Shading"
+    },
+    {
+      "source": "灯管数量 / Tube Count",
+      "translation": "灯管数量",
+      "english": "Tube Count"
+    },
+    {
+      "source": "灯管方向 / Orientation",
+      "translation": "灯管方向",
+      "english": "Tube direction"
+    },
+    {
+      "source": "灯芯 / Emission",
+      "translation": "灯芯",
+      "english": "Emission"
+    },
+    {
+      "source": "点阵强度 / LED",
+      "translation": "点阵强度",
+      "english": "LED"
+    },
+    {
+      "source": "熄屏 / Blackout",
+      "translation": "熄屏",
+      "english": "Blackout"
+    },
+    {
+      "source": "片源宽高比 / Source W:H (0 = Auto)",
+      "translation": "片源宽高比（0 自动）",
+      "english": "Source aspect (0 = auto)"
+    },
+    {
+      "source": "画幅 / Fit",
+      "translation": "画幅",
+      "english": "Fit"
+    },
+    {
+      "source": "画面 / Feed (UV0)",
+      "translation": "画面（UV0）",
+      "english": "Feed (UV0)"
+    },
+    {
+      "source": "画面 / Pattern (0..12)",
+      "translation": "画面编号（0–12）",
+      "english": "Pattern (0–12)"
+    },
+    {
+      "source": "画面桶形畸变 / Curvature",
+      "translation": "画面桶形畸变",
+      "english": "Curvature"
+    },
+    {
+      "source": "脉冲 / Pulse",
+      "translation": "脉冲",
+      "english": "Pulse"
+    },
+    {
+      "source": "轮廓 / Rim",
+      "translation": "轮廓",
+      "english": "Rim"
+    },
+    {
+      "source": "轮廓幂 / Rim Power",
+      "translation": "轮廓幂",
+      "english": "Rim Power"
+    },
+    {
+      "source": "边缘压暗 / Vignette",
+      "translation": "边缘压暗",
+      "english": "Vignette"
+    },
+    {
+      "source": "边缘色散 / Source Pixels",
+      "translation": "边缘色散（源像素）",
+      "english": "Chromatic offset (source pixels)"
+    },
+    {
+      "source": "边缘衰减 / Soft Edge",
+      "translation": "边缘衰减",
+      "english": "Soft Edge"
+    },
+    {
+      "source": "追光段数 / Repeat",
+      "translation": "追光段数",
+      "english": "Repeat"
+    },
+    {
+      "source": "速度 / BPM",
+      "translation": "节拍速度（BPM）",
+      "english": "Tempo (BPM)"
+    },
+    {
+      "source": "金色 / Gold",
+      "translation": "金色",
+      "english": "Gold"
+    },
+    {
+      "source": "青色 / Cyan",
+      "translation": "青色",
+      "english": "Cyan"
+    },
+    {
+      "source": "饱和度 / Saturation",
+      "translation": "饱和度",
+      "english": "Saturation"
+    },
+    {
+      "source": "黑位 / Black Level",
+      "translation": "黑位",
+      "english": "Black Level"
     }
   ]
 }

@@ -9,15 +9,23 @@ file:D:/Unity_Fork/HoShader/LWGUI
 Without a compatible LWGUI package, the Inspector falls back to Unity native flat properties. Material validation remains in the package's core Editor assembly in both modes. Grouping and controls are declared in ShaderLab; no custom HEX/ST/clipboard framework is included in this first pass. See [the repository adoption record](../docs/material-platform/11-lwgui-adoption.md).
 
 
-面向 Unity Universal Render Pipeline 的五层特效 Toon Shader。
-包名 `com.hoshader.effect-urp`，Shader 菜单为 `Ho/Effect/URP/Layered Toon`。
+包名 `com.hoshader.effect-urp`。在 `Ho/Effect/URP` 菜单下选择五层特效 `Layered Toon`、舞台大屏 `Stage Screen`、灯带 `Stage Marquee` 或程序画面 `Stage Signal`。
 基线为 Unity 6000.3 与 URP 17.3，标准 URP 和同版本 HoURP 均可用。
 
 不透明与镂空材质提供 MotionVectors Pass，使用物体及骨骼动画的上一帧位置；镂空覆盖复用本体的全部图层、投射和遮罩。透明及 Custom 模式不写入物体运动向量。主色图案的 UV／颜色动画只改变当前覆盖，不作为网格运动计算。
 
+## 舞台材质与组件
+
+在 Package Manager 的 Samples 页导入 **Stage Displays**，得到 LED、灯管、CRT、清洁画面、追逐灯带和弧瓣图案六个材质。大屏初始画面为黑，给材质指定纹理或在显示面添加 `HoStageScreen`。
+
+- [舞台大屏](Documentation~/StageScreen.md) 支持普通纹理、机位输出、独立机位、视频和节目回授。面板风格可由 `HoStagePresets.ApplyScreen` 切换。
+- [灯带与程序画面](Documentation~/StageLighting.md) 说明相位、外部时钟和 13 个图案。用 `ApplyMarquee` 配置灯具，用 `ApplySignal` 生成纹样参数。
+- `Layered Toon` 保留 `_AdditionalLightStrength`。降低 `_AdditionalLightSaturation` 可减少彩灯染色。将 `_AdditionalLightLimit` 设为正数可限制附加光总贡献的最大 RGB 分量。默认饱和度 1、限幅 0，主光和自发光独立。
+
 ## 安装
 
 在 Package Manager 中选择 **Add package from disk**，打开 `Effect_URP/package.json`。
+内置 Video 模块由 UPM 依赖声明。自定义程序集调用大屏 API 时引用 `HoShader.EffectURP.Runtime`。
 已用 HoURP 替换 `com.unity.render-pipelines.universal` 的工程继续使用原有的管线包。
 基础材质无需 HoURP Renderer Feature、lilToon 或运行时脚本。Shader 内置可选的 Ho-GeometryBuffer、Ho-ObjectBuffer、Ho-SurfaceBuffer 和描边几何 pass；没有安装对应 Feature 时这些 pass 不参与普通 URP 绘制。可选 GD 描边模式使用现有 Ho-GeometryData 数据发布功能。
 安装 `lilToon-URP-Extensions` 后，Effect 还会向 AC 的 `HoSurfaceSemantic` pass 写入表面语义 lane；lane 受 OB 部件标签门控。语义权重默认是 1，可用材质权重和 UV0 的 R 通道遮罩调整。

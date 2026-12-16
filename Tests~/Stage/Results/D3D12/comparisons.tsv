@@ -1,0 +1,19 @@
+case	shader	max_pixel_delta
+mixed	Skin/URP/Stylized	0
+mixed	Skin/URP/Eye	0
+mixed	Hair/URP/Hair	0
+mixed	Cloth/URP/Cloth	0
+mixed	Fur/URP/Fuzz	0
+mixed	Effect/URP/Layered Toon	0
+shadow_mode	Skin/URP/Stylized	0
+shadow_mode	Skin/URP/Eye	0
+shadow_mode	Hair/URP/Hair	0
+shadow_mode	Cloth/URP/Cloth	0
+shadow_mode	Fur/URP/Fuzz	0
+shadow_mode	Effect/URP/Layered Toon	0
+custom_gain	Skin/URP/Stylized	0
+custom_gain	Skin/URP/Eye	0
+custom_gain	Hair/URP/Hair	0
+custom_gain	Cloth/URP/Cloth	0
+custom_gain	Fur/URP/Fuzz	0
+custom_gain	Effect/URP/Layered Toon	0
