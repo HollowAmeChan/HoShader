@@ -3,6 +3,8 @@ Shader "Ho/Effect/URP/Stage Marquee"
     Properties
     {
         [HDR] [MainColor] _BaseColor ("灯芯 / Emission", Color) = (1,1,1,1)
+        [HideInInspector] _CellMap ("Cells / Active / Alternate / Mix", Vector) = (0,0,0,0)
+        [HideInInspector] [HDR] _CellColor ("Alternate cell", Color) = (1,1,1,1)
         _Intensity ("增益 / Gain", Range(0,16)) = 1
         _Seconds ("手动时钟 / Seconds", Float) = 0
         [ToggleUI] _ExternalTime ("外部时钟 / External", Float) = 1
@@ -25,7 +27,7 @@ Shader "Ho/Effect/URP/Stage Marquee"
         HLSLINCLUDE
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             CBUFFER_START(UnityPerMaterial)
-                float4 _BaseColor,_EdgeColor;
+                float4 _BaseColor,_EdgeColor,_CellMap,_CellColor;
                 float _Intensity,_Seconds,_ExternalTime,_Tempo,_Sweep,_Pulse,_Speed,_Count,_Swing,_Falloff,_RimPower,_TopLight,_Cull;
             CBUFFER_END
             struct InData
@@ -43,6 +45,7 @@ Shader "Ho/Effect/URP/Stage Marquee"
                 float3 view : TEXCOORD1;
                 float2 uv : TEXCOORD2;
                 float drive : TEXCOORD3;
+                float2 split : TEXCOORD4;
                 UNITY_VERTEX_OUTPUT_STEREO
             };
             OutData Vert(InData v)
@@ -63,6 +66,18 @@ Shader "Ho/Effect/URP/Stage Marquee"
                 o.uv=v.uv;
                 float wave=saturate(.5+.5*cos(TWO_PI*(t*_Count-beat*_Speed)));
                 o.drive=lerp(1,.045+.955*pow(wave,3),_Sweep) * lerp(1,.12+.88*pow(.5+.5*cos(beat*TWO_PI),3),_Pulse);
+                // A cell has a constant UV1.x = index / count across all of its vertices.
+                // Integers through 2^24-1 fit exactly in one full precision float.
+                o.split=float2(1,0);
+                if(_CellMap.x>=1 && _CellMap.w>0)
+                {
+                    uint n=(uint)min(_CellMap.x,24);
+                    uint id=(uint)clamp(round(t*n),0.0,(float)n-1.0);
+                    uint bit=1u<<id;
+                    float active=((uint)_CellMap.y&bit)!=0u ? 1.0 : 0.0;
+                    float alt=((uint)_CellMap.z&bit)!=0u ? 1.0 : 0.0;
+                    o.split=lerp(o.split,active*float2(1-alt,alt),saturate(_CellMap.w));
+                }
                 return o;
             }
         ENDHLSL
@@ -81,7 +96,8 @@ Shader "Ho/Effect/URP/Stage Marquee"
                 float ndv=saturate(abs(dot(SafeNormalize(i.normal),SafeNormalize(i.view))));
                 float rim=pow(1-ndv,_RimPower)*lerp(1.,smoothstep(.12,.83,SafeNormalize(i.normal).y),_TopLight);
                 float core=lerp(1.,saturate(1.08-dot(i.uv-.5,i.uv-.5)*2.8),_Falloff);
-                return half4((_BaseColor.rgb*i.drive*core+_EdgeColor.rgb*rim)*_Intensity,1);
+                float3 bulb=_BaseColor.rgb*i.split.x+_CellColor.rgb*i.split.y;
+                return half4((bulb*i.drive*core+_EdgeColor.rgb*rim*(i.split.x+i.split.y))*_Intensity,1);
             }
             ENDHLSL
         }

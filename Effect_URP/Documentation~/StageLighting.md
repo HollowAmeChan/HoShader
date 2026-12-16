@@ -27,6 +27,21 @@ lamp.SetFloat("_ExternalTime", 1f);
 lamp.SetFloat("_Seconds", (float)seconds);
 ```
 
+### 单个网格内的灯珠
+
+灯珠网格可以给每颗灯珠的所有顶点写入相同的 `UV1.x = 从零开始的编号 / 总数`。通过 `MaterialPropertyBlock` 设置 `_CellMap`，四个分量依次为灯珠数量、亮灯位图、副色位图和混合量。每个位图用 0 到 16,777,215 的整数，最多 24 颗灯珠，最低位选第 0 颗。未点亮的灯珠也关闭自身发光边缘。亮灯位内的副色灯珠使用 `_CellColor`，其他灯珠使用 `_BaseColor`。数量或混合量为零时沿用整面效果。
+
+```csharp
+var block = new MaterialPropertyBlock();
+lens.GetPropertyBlock(block);
+// 12 颗中，每四颗亮三颗，中间那颗金色。
+block.SetVector("_CellMap", new Vector4(12, 0x777, 0x222, 1));
+block.SetColor("_CellColor", new Color(1f,.55f,.07f));
+lens.SetPropertyBlock(block);
+```
+
+编号在顶点阶段读取。每颗灯珠应有自己的一组顶点，避免在相邻灯珠间插值。此功能只控制灯面自发光，不会额外创建 Unity Light。HoLive 的 `HoLensCells` 与 `HoFixture.PaintLens` 可生成同一格式。
+
 ## Stage Signal
 
 用 Graphics.Blit 将动态内容绘到线性 HDR RenderTexture，再作为 [Stage Screen](StageScreen.md) 的画面。将 `_Aspect` 设为显示面的展开宽高比。显示面的 LED、灯管和 CRT 采用独立材质参数，因此换成视频源时可以保留相同面板效果。
