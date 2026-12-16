@@ -78,6 +78,12 @@ namespace HoShader.EffectURP
         public bool externalTime;
         public double timeSeconds;
 
+        /// <summary>
+        /// Transient per-screen dimmer, multiplied by the material or original property
+        /// block brightness. Set before Refresh/SetTime. Unity LDR/HDR feed stays untouched.
+        /// Setting 1 restores the original brightness override (or absence of an override).
+        /// </summary>
+        [field: NonSerialized] public float CueGain { get; set; } = 1f;
         public Texture OutputTexture { get; private set; }
         public Camera CopyCamera => _copy;
         /// <summary>GPU copies submitted by the active stream. Shared streams may already have history.</summary>
@@ -91,6 +97,7 @@ namespace HoShader.EffectURP
               videoPlayer.texture && videoPlayer.frame >= 0;
 
         static readonly int Feed = Shader.PropertyToID("_MainTex");
+        static readonly int Brightness = Shader.PropertyToID("_Brightness");
         static readonly int Aspect = Shader.PropertyToID("_ScreenAspect");
         static readonly int UseClock = Shader.PropertyToID("_UseExternalTime");
         static readonly int Seconds = Shader.PropertyToID("_ScreenTime");
@@ -100,7 +107,9 @@ namespace HoShader.EffectURP
         Renderer _bound;
         Material _boundMaterial;
         int _slot;
-        bool _overrideFeed, _overrideClock, _overrideAspect;
+        bool _overrideFeed, _overrideClock, _overrideAspect, _overrideGain;
+        bool _hasBaseGain;
+        float _baseGain;
 
         IHoStageProgramFeed _program;
         Func<Camera, int, int, IHoStageProgramFeed> _boundFactory;
@@ -156,8 +165,10 @@ namespace HoShader.EffectURP
             }
 
             bool feed = input != InputMode.Material;
+            float gain = float.IsFinite(CueGain) ? Mathf.Max(0f, CueGain) : 1f;
+            bool dimmed = gain != 1f;
             if (_bound != screen || _slot != materialIndex || _boundMaterial != mat ||
-                _overrideFeed != feed || _overrideClock != externalTime || _overrideAspect != autoAspect)
+                _overrideFeed != feed || _overrideClock != externalTime || _overrideAspect != autoAspect || _overrideGain != dimmed)
                 RestoreSlot();
 
             bool playing = Application.IsPlaying(gameObject);
@@ -171,7 +182,7 @@ namespace HoShader.EffectURP
             Status = "就绪";
             var image = ResolveFeed(screen, mat, playing);
             OutputTexture = image;
-            if (!feed && !autoAspect && !externalTime) return;
+            if (!feed && !autoAspect && !externalTime && !dimmed) return;
 
             if (!_bound)
             {
@@ -187,8 +198,13 @@ namespace HoShader.EffectURP
                 // A slot block supersedes the renderer-wide block in Unity.
                 if (_saved.isEmpty) screen.GetPropertyBlock(_block);
                 else screen.GetPropertyBlock(_block, _slot);
+                _overrideGain = dimmed;
+                _hasBaseGain = dimmed && _block.HasFloat(Brightness);
+                if (_hasBaseGain) _baseGain = _block.GetFloat(Brightness);
             }
 
+            if (dimmed)
+                _block.SetFloat(Brightness, (_hasBaseGain ? _baseGain : mat.GetFloat(Brightness)) * gain);
             if (feed) _block.SetTexture(Feed, image ? image : Texture2D.blackTexture);
             if (autoAspect)
             {

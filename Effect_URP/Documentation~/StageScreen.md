@@ -10,6 +10,17 @@
 4. 若需单屏换源、机位返送或视频播放，在屏幕物体添加 `HoShader → Effect URP → Stage Screen`。`targetRenderer` 留空取本物体 Renderer，材质槽从 0 开始。指定其他物体时须位于同一场景。自动宽高比仅适合显示面占满本地 XY 包围盒的平屏。
 5. 单选组件时，Inspector 显示输入状态及原始图像。屏幕最终的裁切、点阵、亮度和色彩在场景或成片机位查看。默认使用材质输入，关闭自动比例和外部时间，不写入属性块。
 
+## 单独控制每一块屏幕的亮度
+
+多块屏幕可以共用同一台相机或播放器。逐屏设置 `HoStageScreen.CueGain`，再调用 `Refresh()` 或 `SetTime(seconds)`。倍率乘在材质槽原有的 `_Brightness` 上，有属性块时沿用属性块的基础亮度。连续采样不会重复相乘。这个值只在本次运行有效，演出控制器在跳帧时应按绝对时间重新计算。
+
+```csharp
+wing.CueGain = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(13, 48, frame));
+wing.SetTime(frame / 30.0);
+```
+
+设为 0 可熄屏并继续维持视频和转播输入。恢复为 1 时释放临时亮度覆盖，原有材质及其属性块不变。负值按 0 处理，非有限数值按 1 处理。如果要停止相机渲染或播放器，仍然由它们各自的所有者控制。
+
 ## 四种面板预设
 
 在 Package Manager 的 Samples 页导入 **Stage Displays**，可直接试用四种屏幕材质。LED 适合远景大屏，Tubes 使用成排灯管，CRT 引入扫描线、屏幕弯曲和色差，Clean 关闭这些效果便于检查原画面。
