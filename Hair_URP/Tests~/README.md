@@ -41,23 +41,17 @@ unity run '<验证项目路径>' --editor-version 6000.3.15f1 --log-file '<日�
 
 [当前验证边界](../Documentation~/Validation.md)
 
-## 不透明与裁切的历史预览基线
+## 不透明与裁切阴影
 
-此节的同材质关键字对照使用 HoShader `a6a1699` 及同期支持预览的 HoURP、Extensions。请从该版本复制夹具到隔离工程。
-
-`HoHairScreenPreviewProbe.Run` 在运行时用真实 Ho Shadows Renderer Feature 和原生硬方向灯检查不透明、裁切孔、缺少屏幕产品，以及关闭预览后的原生裁切阴影。它也用 `ShaderData.Pass.CompileVariant` 检查 Windows D3D 片元的实际资源。预览不透明和裁切应读 `HoShadows` 屏幕纹理。此基准中的无资格普通透明和 Weighted OIT 使用原生 atlas。新材质的预览关键字保持关闭，显式预览时 Cast Scope 默认 Full。
-
-在安装当前 Hair_URP、HoURP 17.3 和 Extensions 的独立 Linear 工程中，将 `Editor/HoHairScreenPreviewProbe.cs` 复制到 `Assets/Editor`。每次使用新的输出目录。
+在独立 Linear 工程中安装 Hair_URP、HoURP 17.3 和 HoUrpExtension。将 `Editor/HoHairScreenPreviewProbe.cs` 复制到 `Assets/Editor`。使用一个全新的输出目录。
 
 ```powershell
-$env:HO_HAIR_SCREEN_OUTPUT = 'D:/Temp/HoHairScreenPreviewP5/repro-d3d11'
+$env:HO_HAIR_SCREEN_OUTPUT = Join-Path $out 'hair-opaque'
 New-Item -ItemType Directory -Path $env:HO_HAIR_SCREEN_OUTPUT | Out-Null
-unity run $project --editor-version 6000.3.15f1 --timeout 360 --no-tail --no-accelerator `
-  --log-file "$env:HO_HAIR_SCREEN_OUTPUT/unity.log" -- `
-  -force-d3d11 --burst-disable-compilation -executeMethod HoHairScreenPreviewProbe.Run
+unity run $project --editor-version 6000.3.15f1 --timeout 600 --no-tail -- -force-d3d12 -executeMethod HoHairScreenPreviewProbe.Run
 ```
 
-通过时 `hair-screen-preview.json` 的 `passed` 为 `true`，输出包含各片元的 DXBC 和每个相机样本的 EXR。2026-11-27 在 RTX 4060／D3D11 验证了 7 个片元组合和 5 个相机样本。代表性旧变体使用 15 个 sampler，预览不透明、裁切和 Forward+ 裁切使用 14 个，主光与逐灯 atlas 的直接绑定由 2 个减到 0。实测是单采样正交相机和主方向光，记录早于 Cast Scope 的序列化默认值改为 Full。
+检查 `hair-screen.json` 的 `passed`。测试编译实际的 HoURP 片元变体并检查接收资源，再渲染相机样本。通过时日志包含 `HO_HAIR_SCREEN_PREVIEW_OK`。
 
 ## 透明屏幕阴影
 
@@ -68,19 +62,17 @@ HoURP 的屏幕阴影 ABI 自动接入合格 Hair。材质必须为普通透明�
 
 两个阶段按覆盖有效性、完整 owner 和设备深度匹配。没有 Ho 组的普通透明材质按深度接收原生灯光的屏幕阴影，渲染器身份保持原值。标准 URP、Ho OIT 和无资格普通透明保留原生阴影。合格材质缺少屏幕产物时使用中性实时可见度，并保留烘焙阴影。
 
-在独立 Linear Unity 6000.3.15f1 工程中安装当前 Hair_URP、Skin_URP、HoURP 和 Extensions。将 `ScreenShadowPreview/HairTransparentScreenShadowSmoke.cs` 复制到 `Assets/Editor` 后运行。
+在独立 Linear Unity 6000.3.15f1 工程中安装当前 Hair_URP、Skin_URP、HoURP 17.3 和 HoUrpExtension。将 `ScreenShadowPreview/HairTransparentScreenShadowSmoke.cs` 复制到 `Assets/Editor` 后运行。
 
 ```powershell
-$env:HO_HAIR_STANDARD_TRANSPARENT_OUTPUT = 'D:/Temp/HoHairScreenPreviewP5/repro-transparent-d3d11'
+$env:HO_HAIR_STANDARD_TRANSPARENT_OUTPUT = Join-Path $out 'hair-transparent'
 New-Item -ItemType Directory -Path $env:HO_HAIR_STANDARD_TRANSPARENT_OUTPUT | Out-Null
 unity run $project --editor-version 6000.3.15f1 --timeout 280 --no-tail --no-accelerator `
   --log-file "$env:HO_HAIR_STANDARD_TRANSPARENT_OUTPUT/unity.log" -- `
-  -force-d3d11 --burst-disable-compilation -executeMethod HairTransparentScreenShadowSmoke.Run
+  -force-d3d12 --burst-disable-compilation -executeMethod HairTransparentScreenShadowSmoke.Run
 ```
 
-夹具在首次提交相机前给临时 Hair 材质设置接收强度 1，连续提交三次相机，中间没有材质写入。它验证早、晚队列共享像素和 owner 时各自匹配接收面、无组的标准透明 Hair、`opaqueLayerMask` 排除的物件、关闭早阶段后的下一帧、Eye 同相机接收，以及无阴影时与原生分支的整帧混合对照。编译检查核对两阶段实际绑定，验证合格变体只绑定本阶段的分层产品。通过时日志包含 `HO_HAIR_TRANSPARENT_PREVIEW_OK`，输出 `report.json` 和线性 EXR。夹具使用原生硬方向灯、全视口、单采样正交 Base Camera 和默认 stencil。
-
-登记 owner 的 RTX 4060／D3D11 基线覆盖 12 个相机样本。早、晚 Hair 共用同像素和 owner 时可独立失去匹配。停用早阶段后，下一次相机提交仍保留标准 Hair 和 Eye 阴影。关闭 Hair 阴影后，原生与预览的整帧 RGB 最大差为 0。
+夹具在首次提交相机前给临时 Hair 材质设置接收强度 1，连续提交三次相机，中间没有材质写入。它验证早、晚队列共享像素和 owner 时各自匹配接收面、无组的标准透明 Hair、`opaqueLayerMask` 排除的物件、关闭早阶段后的下一帧、Eye 同相机接收，以及无阴影时与原生分支的整帧混合对照。编译检查核对两阶段实际绑定，验证合格变体只绑定本阶段的分层产品。通过时日志包含 `HO_HAIR_TRANSPARENT_SHADOW_OK`，输出 `report.json` 和线性 EXR。夹具使用原生硬方向灯、全视口、单采样正交 Base Camera 和默认 stencil。
 
 ## 物体描边与 Stencil
 

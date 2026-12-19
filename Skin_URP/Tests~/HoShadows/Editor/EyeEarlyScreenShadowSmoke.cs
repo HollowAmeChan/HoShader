@@ -109,7 +109,14 @@ public static class EyeEarlyScreenShadowSmoke
         renderer.copyDepthMode = CopyDepthMode.AfterOpaques;
         renderer.depthPrimingMode = DepthPrimingMode.Disabled;
         var feature = Keep(ScriptableObject.CreateInstance<HoShadowsRendererFeature>());
-        feature.EarlyTransparentShadowsEnabled = true;
+        var shadowProfile = Keep(ScriptableObject.CreateInstance<VolumeProfile>());
+        var shadowVolume = Keep(new GameObject("Ho Shadows controls")).AddComponent<Volume>();
+        shadowVolume.isGlobal = true;
+        shadowVolume.sharedProfile = shadowProfile;
+        var switches = shadowProfile.Add<HoShadowsVolume>();
+        switches.enable.Override(true);
+        switches.regularShadows.Override(true);
+        switches.earlyTransparentShadows.Override(true);
         renderer.rendererFeatures.Add(feature);
         var pipeline = Keep(UniversalRenderPipelineAsset.Create(renderer));
         pipeline.msaaSampleCount = 1;
@@ -232,7 +239,7 @@ public static class EyeEarlyScreenShadowSmoke
                 && nativeWithoutOwner.frontLit.r > .5f && nativeWithoutOwner.frontLit.b < .02f
                 && Mathf.Abs(nativeWithoutOwner.holeShadow.b - both.holeShadow.b) < .002f,
                 "An unassigned Eye keeps native shadow, visible depth, covered and clipped pixels and its renderer value.");
-            feature.EarlyTransparentShadowsEnabled = false;
+            switches.earlyTransparentShadows.Override(false);
             var disabled = Draw(camera, report, output, "receiver-disabled");
             Require(disabled.frontShadow.r - both.frontShadow.r > .3f && disabled.holeShadow.b - both.holeShadow.b > .3f,
                 "Early visibility must clear for the next camera submit.");

@@ -108,8 +108,15 @@ public static class HairTransparentScreenShadowSmoke
         renderer.opaqueLayerMask = ~(1 << ExcludedOpaqueLayer);
         renderer.prepassLayerMask = renderer.opaqueLayerMask;
         var feature = Keep(ScriptableObject.CreateInstance<HoShadowsRendererFeature>());
-        feature.TransparentEyeShadowsEnabled = true;
-        feature.EarlyTransparentShadowsEnabled = true;
+        var shadowProfile = Keep(ScriptableObject.CreateInstance<VolumeProfile>());
+        var shadowVolume = Keep(new GameObject("Ho Shadows controls")).AddComponent<Volume>();
+        shadowVolume.isGlobal = true;
+        shadowVolume.sharedProfile = shadowProfile;
+        var switches = shadowProfile.Add<HoShadowsVolume>();
+        switches.enable.Override(true);
+        switches.regularShadows.Override(true);
+        switches.transparentEyeShadows.Override(true);
+        switches.earlyTransparentShadows.Override(true);
         renderer.rendererFeatures.Add(feature);
         var pipeline = Keep(UniversalRenderPipelineAsset.Create(renderer));
         pipeline.msaaSampleCount = 1;
@@ -269,13 +276,13 @@ public static class HairTransparentScreenShadowSmoke
             VerifyOnlyOwnerChanges(Capture(report, output, cam, "absent-late-candidate").hairShadow, early: false);
             standard.SetShaderPassEnabled(LateReceiver, true);
 
-            feature.EarlyTransparentShadowsEnabled = false;
+            switches.earlyTransparentShadows.Override(false);
             var earlyDisabled = Capture(report, output, cam, "early-disabled-late-reception-intact");
             Need(earlyDisabled.hairShadow.r - mixed.hairShadow.r > .08f && earlyDisabled.hairShadow.b - mixed.hairShadow.b > .25f
                  && Mathf.Abs(earlyDisabled.hairShadow.g - mixed.hairShadow.g) < .002f
                  && Delta(earlyDisabled.eyeShadow, mixed.eyeShadow) < .001f,
                 "The next camera submit must sample neutral early visibility and retain late Hair and Eye shadows.");
-            feature.EarlyTransparentShadowsEnabled = true;
+            switches.earlyTransparentShadows.Override(true);
 
             foreach (var mat in new[] { first, second, standard })
                 mat.SetFloat("_UseShadow", 0);

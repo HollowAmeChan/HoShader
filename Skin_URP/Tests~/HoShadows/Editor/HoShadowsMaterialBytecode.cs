@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using UnityEditor;
@@ -11,7 +10,6 @@ using Debug = UnityEngine.Debug;
 
 public static class HoShadowsMaterialBytecode
 {
-    const string ManagedKeyword = "_HO_SHADOWS_SCREEN_PREVIEW";
 
     [Serializable] sealed class Results
     {
@@ -27,7 +25,6 @@ public static class HoShadowsMaterialBytecode
         public string[] keywords, resourceBindings, messages;
         public bool success, managed, legacyMainAtlas, legacyHoAtlas, legacyAdditionalAtlas;
         public int bytes;
-        public double milliseconds;
     }
 
     public static bool Run(string output)
@@ -62,47 +59,37 @@ public static class HoShadowsMaterialBytecode
                 foreach (var group in groups)
                 {
                     if (punctual && !includeSoftPunctual && group.Contains("_SHADOWS_SOFT_HIGH")) continue;
-                    foreach (bool managed in stress ? new[] { true } : new[] { false, true })
+                    var keywords = new[] { "_MAIN_LIGHT_SHADOWS" }.Concat(group);
+                    string[] array = keywords.ToArray();
+                    var data = pass.CompileVariant(ShaderType.Fragment, array, ShaderCompilerPlatform.D3D,
+                        BuildTarget.StandaloneWindows64, true);
+                    var row = new Variant
                     {
-                        var keywords = new[] { "_MAIN_LIGHT_SHADOWS" }.Concat(group);
-                        if (managed) keywords = keywords.Append(ManagedKeyword);
-                        string[] array = keywords.ToArray();
-                        var timer = Stopwatch.StartNew();
-                        var data = pass.CompileVariant(ShaderType.Fragment, array, ShaderCompilerPlatform.D3D,
-                            BuildTarget.StandaloneWindows64, true);
-                        timer.Stop();
-                        var row = new Variant
-                        {
-                            shader = shader.name, pass = item.Item2, keywords = array, managed = managed,
-                            artifact = $"variant-{results.variants.Count:00}.dxbc",
-                            success = data.Success && data.ShaderData != null && data.ShaderData.Length != 0,
-                            bytes = data.ShaderData?.Length ?? 0, milliseconds = timer.Elapsed.TotalMilliseconds,
-                            resourceBindings = data.ResourceBindings?.Select(resource => resource.Kind + ":" + resource.Index
-                                + ":" + resource.SamplerIndex + ":" + resource.Name).ToArray() ?? Array.Empty<string>(),
-                            messages = data.Messages?.Select(message => message.severity + ": " + message.message).ToArray()
-                                ?? Array.Empty<string>()
-                        };
-                        results.variants.Add(row);
-                        if (row.success) File.WriteAllBytes(Path.Combine(output, row.artifact), data.ShaderData);
-                        row.legacyMainAtlas = Has(row, "_MainLightShadowmapTexture");
-                        row.legacyAdditionalAtlas = Has(row, "_AdditionalLightsShadowmapTexture");
-                        row.legacyHoAtlas = row.resourceBindings.Any(binding => binding.StartsWith("Texture:", StringComparison.Ordinal)
-                            && (binding.Contains(":_HoShadowCast") || binding.Contains(":_HoCSAtlas")
-                                || binding.Contains(":_HoRTShadow")));
-                        HoShadowsMaterialChecks.Require(row.success, row.artifact + " compile failed.");
-                        HoShadowsMaterialChecks.Require(managed != row.legacyMainAtlas, row.artifact + " native main atlas ABI.");
-                        HoShadowsMaterialChecks.Require(managed != row.legacyHoAtlas, row.artifact + " legacy Ho atlas ABI.");
-                        if (punctual)
-                            HoShadowsMaterialChecks.Require(managed != row.legacyAdditionalAtlas
-                                && Has(row, "_HoShadowsAdditionalVisibility") == managed, row.artifact + " punctual texture bindings.");
-                        if (managed)
-                        {
-                            HoShadowsMaterialChecks.Require(Has(row, "_HoShadowsMainVisibility")
-                                && Has(row, "_HoShadowsSurfaceDepth") && Has(row, "_HoShadowsCharacterVisibility"),
-                                row.artifact + " managed texture bindings.");
-                        }
-                        Debug.Log($"PILOT_DXBC {row.artifact} {row.shader} managed={row.managed} {row.bytes} bytes");
-                    }
+                        shader = shader.name, pass = item.Item2, keywords = array, managed = true,
+                        artifact = $"variant-{results.variants.Count:00}.dxbc",
+                        success = data.Success && data.ShaderData != null && data.ShaderData.Length != 0,
+                        resourceBindings = data.ResourceBindings?.Select(resource => resource.Kind + ":" + resource.Index
+                            + ":" + resource.SamplerIndex + ":" + resource.Name).ToArray() ?? Array.Empty<string>(),
+                        messages = data.Messages?.Select(message => message.severity + ": " + message.message).ToArray()
+                            ?? Array.Empty<string>()
+                    };
+                    results.variants.Add(row);
+                    if (row.success) File.WriteAllBytes(Path.Combine(output, row.artifact), data.ShaderData);
+                    row.legacyMainAtlas = Has(row, "_MainLightShadowmapTexture");
+                    row.legacyAdditionalAtlas = Has(row, "_AdditionalLightsShadowmapTexture");
+                    row.legacyHoAtlas = row.resourceBindings.Any(binding => binding.StartsWith("Texture:", StringComparison.Ordinal)
+                        && (binding.Contains(":_HoShadowCast") || binding.Contains(":_HoCSAtlas")
+                            || binding.Contains(":_HoRTShadow")));
+                    HoShadowsMaterialChecks.Require(row.success, row.artifact + " compile failed.");
+                    HoShadowsMaterialChecks.Require(!row.legacyMainAtlas && !row.legacyHoAtlas,
+                        row.artifact + " unexpected native or direct atlas binding.");
+                    if (punctual)
+                        HoShadowsMaterialChecks.Require(!row.legacyAdditionalAtlas && Has(row, "_HoShadowsAdditionalVisibility"),
+                            row.artifact + " punctual texture bindings.");
+                    HoShadowsMaterialChecks.Require(Has(row, "_HoShadowsMainVisibility")
+                        && Has(row, "_HoShadowsSurfaceDepth") && Has(row, "_HoShadowsCharacterVisibility"),
+                        row.artifact + " screen texture bindings.");
+                    Debug.Log($"PILOT_DXBC {row.artifact} {row.shader} managed={row.managed} {row.bytes} bytes");
                 }
             }
             results.passed = true;

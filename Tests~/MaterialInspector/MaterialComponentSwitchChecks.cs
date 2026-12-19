@@ -10,7 +10,7 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using Object=UnityEngine.Object;
 
-// Explicit D:/Temp disposable-host regression. Does not save any scene or material.
+// Explicit disposable-host regression. Does not save any scene or material.
 public static class MaterialComponentSwitchChecks
 {
  const int Size=64;
@@ -21,7 +21,7 @@ public static class MaterialComponentSwitchChecks
  static float Delta(Color a,Color b)=>Mathf.Max(Mathf.Abs(a.r-b.r),Mathf.Abs(a.g-b.g),Mathf.Abs(a.b-b.b));
  public static void Run()
  {
-  if(!Application.dataPath.Replace('\\','/').StartsWith("D:/Temp/",StringComparison.OrdinalIgnoreCase))throw new InvalidOperationException("Disposable host required");
+  if(!File.Exists("HoValidationHost.txt") && !Application.dataPath.Replace('\\','/').StartsWith("D:/Temp/",StringComparison.OrdinalIgnoreCase))throw new InvalidOperationException("Disposable host required");
   string path=Environment.GetEnvironmentVariable("HO_MATERIAL_COMPONENT_REPORT");if(string.IsNullOrEmpty(path)||!Path.IsPathRooted(path)||File.Exists(path))throw new InvalidOperationException("Fresh absolute JSON required");
   if(Path.GetFullPath(path).StartsWith(Path.GetFullPath(Application.dataPath),StringComparison.OrdinalIgnoreCase))throw new InvalidOperationException("Report outside Assets required");
   Directory.CreateDirectory(Path.GetDirectoryName(path));report=new Report{unity=Application.unityVersion};bool previousAsync=ShaderUtil.allowAsyncCompilation;
@@ -137,12 +137,12 @@ public static class MaterialComponentSwitchChecks
    Need(material.IsKeywordEnabled("_EMISSION"),"authored HDR color selects emission variant before uniform switch");
    Compare("Environment emission","_UseEmission",()=>material.SetColor("_EmissionColor",Color.black));
    Need(material.IsKeywordEnabled("_EMISSION"),"emission switch does not bake keyword state");
-   foreach(string name in new[]{"Meta","HO_SURFACE_BUFFER"}){int pass=material.FindPass(name);Need(pass>=0,"emission consumer exists "+name);ShaderUtil.CompilePass(material,pass,true);}
+   foreach(string name in new[]{"Meta","HoGeometrySurfaceUnified"}){int pass=material.FindPass(name);Need(pass>=0,"emission consumer exists "+name);ShaderUtil.CompilePass(material,pass,true);}
    Need(!ShaderUtil.ShaderHasError(material.shader),"emission Forward/Meta/HoSurface compile");
   }
   public void EmissionAdapter(){
    var source=Reset("Environment");source.SetColor("_EmissionColor",Color.white);Sync("Environment");
-   var shader=Shader.Find("Hidden/lilToon/URP/RTGI/SecondaryMaterial");Need(shader,"secondary adapter shader installed");
+   var shader=Shader.Find("Hidden/HoUrpExtension/RTGI/SecondaryMaterial");Need(shader,"secondary adapter shader installed");
    var type=AppDomain.CurrentDomain.GetAssemblies().Select(a=>a.GetType("HoUrpExtension.RTGI.HoRTGISecondaryMaterials",false)).First(t=>t!=null);
    var adapter=Activator.CreateInstance(type,BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Instance,null,new object[]{shader},null);
    var begin=type.GetMethod("BeginFrame",BindingFlags.Instance|BindingFlags.NonPublic);var resolve=type.GetMethod("Resolve",BindingFlags.Instance|BindingFlags.NonPublic,null,new[]{typeof(Material)},null);

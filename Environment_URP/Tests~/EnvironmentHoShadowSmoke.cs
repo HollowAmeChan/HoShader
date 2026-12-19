@@ -1,8 +1,8 @@
 using System;
 using System.IO;
-using System.Linq;
 using HoShader.EnvironmentURP.Editor;
-using lilToon.URP.Extensions.ShadowCast;
+using HoUrpExtension.Shadows;
+using UnityEngine.Rendering.RenderGraphModule;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -23,24 +23,24 @@ public static class EnvironmentHoShadowSmoke
         string evidence = args[marker + 1];
         Directory.CreateDirectory(evidence);
 
+        Require(Application.isBatchMode && SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null, "Use a disposable GPU host.");
         EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         RenderPipelineAsset oldDefault = GraphicsSettings.defaultRenderPipeline;
         RenderPipelineAsset oldQuality = QualitySettings.renderPipeline;
-        var feature = ScriptableObject.CreateInstance<HoShadowCastRendererFeature>();
-        feature.Settings.atlasSize = 1024;
-        feature.Settings.pointFaceResolution = 128;
-        feature.Settings.spotResolution = 128;
-        feature.Settings.secondDirectionalAtlasSize = 512;
-        feature.Settings.secondDirectionalCascadeCount = 4;
-        feature.Settings.secondDirectionalMaxDistance = 18;
-        feature.Settings.secondDirectionalShadowDepth = 35;
-        feature.Settings.secondDirectionalShadowStrength = 1;
-        feature.Settings.punctualShadowStrength = 0.4f;
-        feature.Settings.punctualShadowFadeSpeed = 0.35f;
-        feature.Settings.pcssEnabled = false;
+        bool oldAsync = ShaderUtil.allowAsyncCompilation;
+        ShaderUtil.allowAsyncCompilation = false;
+        var feature = ScriptableObject.CreateInstance<HoShadowsRendererFeature>();
+        var witness = ScriptableObject.CreateInstance<Products>();
+        var profile = ScriptableObject.CreateInstance<VolumeProfile>();
+        var switches = profile.Add<HoShadowsVolume>();
+        switches.regularShadows.Override(true);
+        var volume = new GameObject("Shadow controls").AddComponent<Volume>();
+        volume.isGlobal = true;
+        volume.sharedProfile = profile;
         var renderer = ScriptableObject.CreateInstance<UniversalRendererData>();
         renderer.renderingMode = RenderingMode.ForwardPlus;
         renderer.rendererFeatures.Add(feature);
+        renderer.rendererFeatures.Add(witness);
         var pipeline = UniversalRenderPipelineAsset.Create(renderer);
         pipeline.msaaSampleCount = 1;
         pipeline.shadowDistance = 20;
@@ -56,11 +56,9 @@ public static class EnvironmentHoShadowSmoke
         {
             var shader = Shader.Find("Ho/Environment/URP/Lit");
             Require(shader != null && shader.isSupported, "Environment shader is available.");
-            bool punctual = CheckCase(feature, shader, evidence, "point", false, false);
-            bool directional = CheckCase(feature, shader, evidence, "second-directional", true, false);
-            bool anchored = CheckCase(feature, shader, evidence, "second-directional-with-point", true, true);
-            Require(punctual && directional && anchored && !ShaderUtil.ShaderHasError(shader),
-                $"Expected Ho visibility on each eligible light. point={punctual} secondDirectional={directional} secondDirectionalWithPoint={anchored}.");
+            foreach (LightType kind in new[] { LightType.Directional, LightType.Point, LightType.Spot })
+                CheckCase(switches, witness, shader, evidence, kind);
+            Require(!ShaderUtil.ShaderHasError(shader), "Environment shader compiled.");
             Debug.Log($"ENVIRONMENT_HO_SHADOW_GPU_OK {Application.unityVersion} {SystemInfo.graphicsDeviceType}");
         }
         finally
@@ -70,12 +68,17 @@ public static class EnvironmentHoShadowSmoke
             Object.DestroyImmediate(pipeline);
             Object.DestroyImmediate(renderer);
             Object.DestroyImmediate(feature);
+            Object.DestroyImmediate(witness);
+            Object.DestroyImmediate(volume.gameObject);
+            Object.DestroyImmediate(profile);
+            ShaderUtil.allowAsyncCompilation = oldAsync;
         }
     }
 
-    static bool CheckCase(HoShadowCastRendererFeature feature, Shader shader, string evidence,
-        string name, bool directionals, bool nativePoint)
+    static void CheckCase(HoShadowsVolume switches, Products witness, Shader shader, string evidence, LightType kind)
     {
+        string name = kind.ToString();
+        bool directional = kind == LightType.Directional;
         RenderSettings.ambientMode = AmbientMode.Flat;
         RenderSettings.ambientLight = Color.black;
         RenderSettings.ambientIntensity = 0;
@@ -91,6 +94,7 @@ public static class EnvironmentHoShadowSmoke
             receiver.SetColor("_ShadowColor", Color.black);
             receiver.SetColor("_Shadow2ndColor", Color.clear);
             receiver.SetFloat("_ShadowReceive", 1);
+            receiver.SetFloat("_ReceiveShadows", 1);
             receiver.SetFloat("_EnvironmentReflections", 0);
             EnvironmentShaderGUI.SyncMaterial(caster);
 
@@ -110,21 +114,18 @@ public static class EnvironmentHoShadowSmoke
             var casterRenderer = blocker.GetComponent<MeshRenderer>();
             casterRenderer.sharedMaterial = caster;
             casterRenderer.shadowCastingMode = ShadowCastingMode.On;
-            // Keep both sides of the caster eligible for Ho's independent renderer list.
             caster.SetFloat("_Cull", (float)CullMode.Off);
             EnvironmentShaderGUI.SyncMaterial(caster);
 
-            Light red = MakeLight(RedLightName, directionals ? LightType.Directional : LightType.Point,
-                Color.red, directionals ? 1 : 8, new Vector3(-1.5f, 0, -2), LightShadows.Hard);
-            red.transform.rotation = Quaternion.LookRotation(new Vector3(0.75f, 0, 1));
-            Light blue = MakeLight("Unaffected blue light", directionals ? LightType.Directional : LightType.Point,
-                Color.blue, directionals ? 1 : 8, new Vector3(1.5f, 0, -2), LightShadows.None);
+            Light red = MakeLight(RedLightName, kind, Color.red, directional ? 1 : 8,
+                new Vector3(-1.5f, 0, -2), LightShadows.Hard);
+            red.transform.rotation = Quaternion.LookRotation(new Vector3(.75f, 0, 1));
+            if (kind == LightType.Spot) red.spotAngle = 80;
+            Light blue = MakeLight("Unshadowed blue", LightType.Point, Color.blue, 8,
+                new Vector3(1.5f, 0, -2), LightShadows.None);
             red.transform.SetParent(root.transform, false);
             blue.transform.SetParent(root.transform, false);
-            RenderSettings.sun = directionals ? blue : null;
-            if (nativePoint)
-                MakeLight("Native point atlas anchor", LightType.Point, Color.green, 0.4f,
-                    new Vector3(1.5f, 0, -2), LightShadows.Hard).transform.SetParent(root.transform, false);
+            RenderSettings.sun = directional ? red : null;
 
             var camera = new GameObject(name + " camera").AddComponent<Camera>();
             camera.transform.SetParent(root.transform, false);
@@ -138,78 +139,72 @@ public static class EnvironmentHoShadowSmoke
             camera.allowMSAA = false;
             camera.farClipPlane = 25;
 
-            Color Render(bool useHo, string label)
+            Color Render(bool full, string label)
             {
-                receiver.SetFloat("_HoRPShadowMode", useHo ? 2 : 1);
+                receiver.SetFloat("_HoRPShadowMode", full ? 2 : 1);
                 EnvironmentShaderGUI.SyncMaterial(receiver);
-                return ReadCamera(camera, label == null ? null : Path.Combine(evidence, name + "-" + label + ".png"));
+                witness.ran = false;
+                VolumeManager.instance.Update(camera.transform, 1);
+                Color center = ReadCamera(camera, label == null ? null : Path.Combine(evidence, name + "-" + label + ".png"));
+                Require(witness.ran, name + " " + label + " graph probe.");
+                return center;
             }
 
-            feature.Settings.enabled = false;
+            switches.enable.Override(false);
             casterRenderer.enabled = false;
-            _ = Render(false, null);
-            Color open = Render(false, "unblocked");
+            Render(true, null);
+            Color open = Render(true, "unblocked");
             casterRenderer.enabled = true;
-            Color native = Render(false, "native");
+            Color disabled = Render(true, "disabled");
+            Require(!witness.main && witness.slots == 0, name + " off by default.");
+            switches.enable.Override(true);
+            Color main = Render(false, "main");
+            Color full = Render(true, "full");
+            Require(witness.main == directional && witness.slots == (directional ? 0 : 1), name + " expected shadow products.");
+            switches.enable.Override(false);
+            Color restored = Render(true, "restored");
+            Require(!witness.main && witness.slots == 0, name + " released after disable.");
 
-            feature.Settings.enabled = true;
-            Color nativeWithAtlas = Render(false, "native-with-atlas");
-            Color ho = Render(true, "ho");
-            var diagnostics = HoShadowCastRuntimeDiagnostics.CurrentSnapshot;
-            bool producerActive = directionals
-                ? Shader.GetGlobalVector("_HoShadowCastSecondDirectionalParams").x > 0.5f && diagnostics.HasSecondDirectionalFrame
-                : Shader.GetGlobalFloat("_HoShadowCastActive") > 0.5f && diagnostics.HasFrame;
-            bool redAccepted = diagnostics.AcceptedLights.Any(light => light.Name == RedLightName && light.SliceCount > 0);
-            bool blueSkipped = diagnostics.SkippedLights.Any(light => light.Name == blue.name)
-                || diagnostics.AcceptedLights.All(light => light.Name != blue.name);
-            bool urpPunctualShadows = Shader.IsKeywordEnabled("_ADDITIONAL_LIGHT_SHADOWS");
-
-            Shader readbackShader = Shader.Find("Hidden/HoShader/Environment Ho Shadow Readback");
-            if (readbackShader != null)
-            {
-                var readback = new Material(readbackShader);
-                try
-                {
-                    meshRenderer.sharedMaterial = readback;
-                    Vector4[] map = Shader.GetGlobalVectorArray("_HoShadowCastAdditionalLightMap");
-                    Debug.Log($"ENVIRONMENT_HO_SHADOW_PROBE {name} receiveKeyword={receiver.IsKeywordEnabled("_ENVIRONMENT_HO_SHADOWS")} map={string.Join(", ", map.Take(5))}");
-                    for (int i = 0; i < 3; ++i)
-                    {
-                        readback.SetFloat("_SourceIndex", i);
-                        Debug.Log($"ENVIRONMENT_HO_SHADOW_PROBE {name} slot={i} visibility/covered/native/map={ReadCamera(camera, null)}");
-                    }
-                }
-                finally
-                {
-                    meshRenderer.sharedMaterial = receiver;
-                    Object.DestroyImmediate(readback);
-                }
-            }
-
-            feature.Settings.enabled = false;
-            Color fallback = Render(true, "fallback");
-            bool reset = Shader.GetGlobalFloat("_HoShadowCastActive") < 0.5f
-                && Shader.GetGlobalVector("_HoShadowCastSecondDirectionalParams").x < 0.5f;
-
-            float epsilon = Mathf.Max(0.003f, open.maxColorComponent * 0.02f);
-            bool isolated = Mathf.Abs(ho.b - open.b) < epsilon && Mathf.Abs(ho.g - native.g) < epsilon;
-            bool matchesNative = Difference(native, fallback) < epsilon && Difference(native, nativeWithAtlas) < epsilon;
-            bool changedRed = directionals
-                ? ho.r < open.r * 0.75f && Mathf.Abs(native.r - open.r) < epsilon
-                : ho.r < open.r * 0.95f && native.r < open.r * 0.25f;
-            Debug.Log($"ENVIRONMENT_HO_SHADOW_CASE {name} active={producerActive} redAccepted={redAccepted} blueExcluded={blueSkipped} " +
-                $"nativePunctual={urpPunctualShadows} activeLights={diagnostics.LightCount} slices={diagnostics.SliceCount} " +
-                $"secondLights={diagnostics.SecondDirectionalLightCount} secondSlices={diagnostics.SecondDirectionalSliceCount} " +
-                $"open={open} native={native} ho={ho} fallback={fallback} changedRed={changedRed} isolated={isolated} fallbackEqual={matchesNative} reset={reset}");
-            return open.r > 0.05f && open.b > 0.05f && producerActive && redAccepted && blueSkipped
-                && changedRed && isolated && matchesNative && reset;
+            float epsilon = Mathf.Max(.003f, open.maxColorComponent * .02f);
+            Debug.Log($"ENVIRONMENT_HO_SHADOW_CASE {name} open={open} disabled={disabled} main={main} full={full} restored={restored}");
+            Require(open.r > .05f && open.b > .05f && full.r < open.r * .95f, name + " altered the eligible light.");
+            Require(Mathf.Abs(full.b - open.b) < epsilon, name + " isolated the unshadowed light.");
+            Require(Difference(open, disabled) < epsilon && Difference(disabled, restored) < epsilon,
+                name + " disabled producer is neutral.");
+            Require(Difference(main, directional ? full : open) < epsilon, name + " main and full scope.");
         }
         finally
         {
-            feature.Settings.enabled = false;
+            RenderSettings.sun = null;
             Object.DestroyImmediate(root);
             Object.DestroyImmediate(receiver);
             Object.DestroyImmediate(caster);
+        }
+    }
+
+    sealed class Products : ScriptableRendererFeature
+    {
+        internal bool ran, main;
+        internal int slots;
+        Probe probe;
+        public override void Create() => probe = new Probe(this) { renderPassEvent = RenderPassEvent.AfterRendering };
+        public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData data) => renderer.EnqueuePass(probe);
+
+        sealed class Probe : ScriptableRenderPass
+        {
+            readonly Products owner;
+            internal Probe(Products owner) => this.owner = owner;
+
+            public override void RecordRenderGraph(RenderGraph graph, ContextContainer frame)
+            {
+                owner.ran = true;
+                int camera = frame.Get<UniversalCameraData>().camera.GetInstanceID();
+                var main = frame.Contains<HoOpaqueShadowFrameData>() ? frame.Get<HoOpaqueShadowFrameData>() : null;
+                var additional = frame.Contains<HoAdditionalShadowFrameData>() ? frame.Get<HoAdditionalShadowFrameData>() : null;
+                owner.main = main != null && main.Matches(camera) && main.MainVisibility.IsValid();
+                owner.slots = additional != null && additional.CameraInstanceId == camera
+                    && additional.Visibility.IsValid() && additional.SurfaceDepth.IsValid() ? additional.Count : 0;
+            }
         }
     }
 
@@ -235,7 +230,7 @@ public static class EnvironmentHoShadowSmoke
         RenderTexture old = RenderTexture.active;
         try
         {
-            var request = new UniversalRenderPipeline.SingleCameraRequest { destination = target };
+            var request = new UniversalRenderPipeline.StandardRequest { destination = target };
             Require(RenderPipeline.SupportsRenderRequest(camera, request), "Single camera request.");
             RenderPipeline.SubmitRenderRequest(camera, request);
             RenderTexture.active = target;

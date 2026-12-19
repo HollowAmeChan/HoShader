@@ -15,7 +15,6 @@ public static class HoShadowsMaterialChecks
 {
     const int Width = 128;
     const int Height = 96;
-    const string Keyword = "_HO_SHADOWS_SCREEN_PREVIEW";
     const float MatchTolerance = .004f;
     static readonly Color Background = new(.017f, .028f, .047f, 1);
     static readonly List<Object> Objects = new();
@@ -82,6 +81,13 @@ public static class HoShadowsMaterialChecks
         var renderer = Own(ScriptableObject.CreateInstance<UniversalRendererData>());
         renderer.renderingMode = RenderingMode.Forward;
         var producer = Own(ScriptableObject.CreateInstance<HoShadowsRendererFeature>());
+        var shadowProfile = Own(ScriptableObject.CreateInstance<VolumeProfile>());
+        var shadowVolume = Own(new GameObject("Ho Shadows controls")).AddComponent<Volume>();
+        shadowVolume.isGlobal = true;
+        shadowVolume.sharedProfile = shadowProfile;
+        var switches = shadowProfile.Add<HoShadowsVolume>();
+        switches.enable.Override(true);
+        switches.regularShadows.Override(true);
         var publisher = Own(ScriptableObject.CreateInstance<HoShadowsSyntheticFixture>());
         publisher.Producer = producer;
         renderer.rendererFeatures.Add(producer);
@@ -175,42 +181,40 @@ public static class HoShadowsMaterialChecks
                 {
                     sun.shadows = shadows;
                     string kind = label + "/" + shadows;
-                    var legacy = Render(camera, publisher, mat, false);
-                    var native = Render(camera, publisher, mat, true, useNative: true);
-                    var unsupported = Render(camera, publisher, mat, true);
-                    NativeEq(report, kind + "/native-equivalence", legacy, native);
+                    var native = Render(camera, publisher, useNative: true);
+                    var unsupported = Render(camera, publisher);
                     Different(report, kind + "/main-shadow-witness", native, unsupported);
                 }
 
-                var only75 = Render(camera, publisher, mat, true, main: native75);
-                var only50 = Render(camera, publisher, mat, true, main: native50);
+                var only75 = Render(camera, publisher, main: native75);
+                var only50 = Render(camera, publisher, main: native50);
                 Different(report, label + "/synthetic-realtime-witness", only75, only50);
-                Eq(report, label + "/exact-owner-and-overlay", only50, Render(camera, publisher, mat, true, main: native75, character: role));
-                Eq(report, label + "/different-part", only75, Render(camera, publisher, mat, true, main: native75, character: wrongPart));
-                Eq(report, label + "/different-group", only75, Render(camera, publisher, mat, true, main: native75, character: wrongGroup));
-                var unshadowed = Render(camera, publisher, mat, true, main: white);
-                Eq(report, label + "/different-depth", unshadowed, Render(camera, publisher, mat, true, main: native75, character: role, depth: wrongDepth));
+                Eq(report, label + "/exact-owner-and-overlay", only50, Render(camera, publisher, main: native75, character: role));
+                Eq(report, label + "/different-part", only75, Render(camera, publisher, main: native75, character: wrongPart));
+                Eq(report, label + "/different-group", only75, Render(camera, publisher, main: native75, character: wrongGroup));
+                var unshadowed = Render(camera, publisher, main: white);
+                Eq(report, label + "/different-depth", unshadowed, Render(camera, publisher, main: native75, character: role, depth: wrongDepth));
                 var ray = MakeRayCandidate(new Color(.5f, 1, 254, 241));
                 var rayWrongPart = MakeRayCandidate(new Color(.5f, 1, 254, 240));
                 var rayInvalid = MakeRayCandidate(new Color(.5f, 0, 254, 241));
                 Set(mat, "_HoRPShadowMode", 2);
-                Eq(report, label + "/full-rt-replacement", only50, Render(camera, publisher, mat, true, main: native75, ray: ray));
-                Eq(report, label + "/full-rt-fallback-owner", only75, Render(camera, publisher, mat, true, main: native75, ray: rayWrongPart));
-                Eq(report, label + "/full-rt-fallback-validity", only75, Render(camera, publisher, mat, true, main: native75, ray: rayInvalid));
-                Eq(report, label + "/full-rt-fallback-depth", unshadowed, Render(camera, publisher, mat, true, main: native75, depth: wrongDepth, ray: ray));
+                Eq(report, label + "/full-rt-replacement", only50, Render(camera, publisher, main: native75, ray: ray));
+                Eq(report, label + "/full-rt-fallback-owner", only75, Render(camera, publisher, main: native75, ray: rayWrongPart));
+                Eq(report, label + "/full-rt-fallback-validity", only75, Render(camera, publisher, main: native75, ray: rayInvalid));
+                Eq(report, label + "/full-rt-fallback-depth", unshadowed, Render(camera, publisher, main: native75, depth: wrongDepth, ray: ray));
                 Set(mat, "_HoRPShadowMode", 1);
-                Eq(report, label + "/main-skips-rt", only75, Render(camera, publisher, mat, true, main: native75, ray: ray));
+                Eq(report, label + "/main-skips-rt", only75, Render(camera, publisher, main: native75, ray: ray));
                 if (rtOnly) continue;
                 sun.shadows = LightShadows.None;
-                Eq(report, label + "/globals-reset", unshadowed, Render(camera, publisher, mat, true, useNative: true));
+                Eq(report, label + "/globals-reset", unshadowed, Render(camera, publisher, useNative: true));
                 sun.shadows = LightShadows.Soft;
 
                 if (skin) Set(mat, "_ShadowMode", 1);
-                var artistic75 = Render(camera, publisher, mat, true, main: native75);
-                var artistic50 = Render(camera, publisher, mat, true, main: native50);
+                var artistic75 = Render(camera, publisher, main: native75);
+                var artistic50 = Render(camera, publisher, main: native50);
                 Different(report, label + "/artistic-shadow-witness", artistic75, artistic50);
                 Eq(report, label + "/artistic-overlay-before-response", artistic50,
-                    Render(camera, publisher, mat, true, main: native75, character: role));
+                    Render(camera, publisher, main: native75, character: role));
 
                 var coverage = Own(new Texture2D(2, 1, TextureFormat.RGBA32, false, true) { filterMode = FilterMode.Point,
                     wrapMode = TextureWrapMode.Clamp });
@@ -222,23 +226,20 @@ public static class HoShadowsMaterialChecks
                 Set(mat, "_Cutoff", .5f);
                 Sync(mat, skin);
                 Require(mat.IsKeywordEnabled("_ALPHATEST_ON"), label + " cutout keyword must be active.");
-                var clippedLegacyMaterial = Own(new Material(mat));
-                var clippedPilotMaterial = Own(new Material(mat));
+                var clippedMaterial = Own(new Material(mat));
                 try
                 {
-                    surface.sharedMaterial = clippedPilotMaterial;
-                    var startNative = Render(camera, publisher, clippedPilotMaterial, true, useNative: true);
-                    var clippedNative = Render(camera, publisher, clippedPilotMaterial, true, useNative: true);
-                    surface.sharedMaterial = clippedLegacyMaterial;
-                    var startLegacy = Render(camera, publisher, clippedLegacyMaterial, false);
-                    var clippedLegacy = Render(camera, publisher, clippedLegacyMaterial, false);
-                    Debug.Log($"PILOT_COVERAGE {label} first={Cover(startLegacy)}/{Cover(startNative)} steady={Cover(clippedLegacy)}/{Cover(clippedNative)}");
-                    PointWitness(clippedLegacy);
-                    PointWitness(clippedNative);
-                    NativeEq(report, label + "/cutout-native-equivalence", clippedLegacy, clippedNative);
-                    surface.sharedMaterial = clippedPilotMaterial;
-                    Eq(report, label + "/cutout-overlay", Render(camera, publisher, clippedPilotMaterial, true, main: native50),
-                        Render(camera, publisher, clippedPilotMaterial, true, main: native75, character: role));
+                    surface.sharedMaterial = clippedMaterial;
+                    Render(camera, publisher, useNative: true);
+                    var clipped = Render(camera, publisher, useNative: true);
+                    PointWitness(clipped);
+                    var neutral = Render(camera, publisher);
+                    PointWitness(neutral);
+                    Require(Cover(clipped) == Cover(neutral), "Switching shadows must preserve cutout coverage.");
+                    Eq(report, label + "/cutout-restore", clipped,
+                        Render(camera, publisher, useNative: true));
+                    Eq(report, label + "/cutout-overlay", Render(camera, publisher, main: native50),
+                        Render(camera, publisher, main: native75, character: role));
                 }
                 catch (Exception error)
                 {
@@ -294,12 +295,9 @@ public static class HoShadowsMaterialChecks
         return handle;
     }
 
-    static Color[] Render(Camera camera, HoShadowsSyntheticFixture publisher, Material mat, bool managed,
+    static Color[] Render(Camera camera, HoShadowsSyntheticFixture publisher,
         bool useNative = false, RTHandle main = null, RTHandle character = null, RTHandle depth = null, RTHandle ray = null)
     {
-        var keyword = new LocalKeyword(mat.shader, Keyword);
-        Require(keyword.isValid, "Pilot fragment keyword did not import.");
-        mat.SetKeyword(keyword, managed);
         publisher.Producer.SetActive(useNative);
         publisher.MainOverride = main;
         publisher.Character = character;
@@ -346,13 +344,6 @@ public static class HoShadowsMaterialChecks
 
     static void Eq(Report report, string name, Color[] a, Color[] b) =>
         Require(Compare(report, name, a, b).maxRgb <= .0002f, name + " unexpectedly differs.");
-
-    static void NativeEq(Report report, string name, Color[] a, Color[] b)
-    {
-        var row = Compare(report, name, a, b);
-        // Native filtering and R16 screen visibility quantize before different artistic curves.
-        Require(row.maxRgb <= .006f && row.meanRgb <= .0002f, name + " exceeds readback tolerance.");
-    }
 
     static void Different(Report report, string name, Color[] a, Color[] b)
     {

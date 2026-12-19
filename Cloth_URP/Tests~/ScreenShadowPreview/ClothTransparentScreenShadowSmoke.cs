@@ -119,8 +119,15 @@ public static class ClothTransparentScreenShadowSmoke
         renderer.copyDepthMode = CopyDepthMode.AfterOpaques;
         renderer.depthPrimingMode = DepthPrimingMode.Disabled;
         var feature = Keep(ScriptableObject.CreateInstance<HoShadowsRendererFeature>());
-        feature.EarlyTransparentShadowsEnabled = true;
-        feature.TransparentEyeShadowsEnabled = true;
+        var shadowProfile = Keep(ScriptableObject.CreateInstance<VolumeProfile>());
+        var shadowVolume = Keep(new GameObject("Ho Shadows controls")).AddComponent<Volume>();
+        shadowVolume.isGlobal = true;
+        shadowVolume.sharedProfile = shadowProfile;
+        var switches = shadowProfile.Add<HoShadowsVolume>();
+        switches.enable.Override(true);
+        switches.regularShadows.Override(true);
+        switches.earlyTransparentShadows.Override(true);
+        switches.transparentEyeShadows.Override(true);
         renderer.rendererFeatures.Add(feature);
         var pipeline = Keep(UniversalRenderPipelineAsset.Create(renderer));
         pipeline.msaaSampleCount = 1;
@@ -247,15 +254,15 @@ public static class ClothTransparentScreenShadowSmoke
             groupZero.gameObject.SetActive(false);
             front.gameObject.SetActive(true);
 
-            feature.EarlyTransparentShadowsEnabled = false;
+            switches.earlyTransparentShadows.Override(false);
             Color earlyDisabled = Draw(camera, report, output, "early-disabled").shadow - both.shadow;
             Require(earlyDisabled.r > .05f && earlyDisabled.b > .23f && Mathf.Abs(earlyDisabled.g) < .002f, "Early scope clears independently.");
-            feature.EarlyTransparentShadowsEnabled = true;
+            switches.earlyTransparentShadows.Override(true);
 
             foreach (var material in new[] { red, blue, green, hole }) material.SetFloat("_UseShadow", 0);
             var managed = Draw(camera, report, output, "phases-available-no-shadow");
-            feature.EarlyTransparentShadowsEnabled = false;
-            feature.TransparentEyeShadowsEnabled = false;
+            switches.earlyTransparentShadows.Override(false);
+            switches.transparentEyeShadows.Override(false);
             var neutral = Draw(camera, report, output, "phases-unavailable-no-shadow");
             for (int i = 0; i < managed.pixels.Length; ++i)
             {

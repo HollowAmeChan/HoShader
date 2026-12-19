@@ -8,7 +8,7 @@
     "requiredPackages": {
       "com.unity.render-pipelines.universal": "17.3.0"
     },
-    "optionalProvider": "jp.lilxyzw.liltoon.urp.extensions",
+    "optionalProvider": "com.hoshader.urp-extension",
     "materialFamilyDependencies": [],
     "standalone": "Standard URP lighting, shadows, probes, sky and transparency work without the Ho provider."
   },

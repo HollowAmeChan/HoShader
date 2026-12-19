@@ -15,11 +15,7 @@ namespace HoUrpExtension.Shadows
     public sealed class HoShadowsRendererFeature : ScriptableRendererFeature
     {
         [SerializeField, Range(0, 16)] private int additionalLightBudget = 4;
-        [SerializeField] private bool earlyTransparentShadows;
-        [SerializeField] private bool transparentEyeShadows;
-        [SerializeField] private bool weightedOitShadows;
         [SerializeField] private HoShadowsCharacterSettings characterSettings = new();
-        [SerializeField] private bool rayTracedShadows;
         [SerializeField] private HoRTShadowSettings rayTracedShadowSettings = new();
         [SerializeField] private RayTracingShader rayTracedShadowProgram;
         [SerializeField] private Shader rayVisibilityMaterial;
@@ -56,31 +52,7 @@ namespace HoUrpExtension.Shadows
         private Material debugMaterial;
         private HoShadowsDebugPass debugPass;
 
-        public bool RayTracedShadowsEnabled
-        {
-            get => rayTracedShadows;
-            set => rayTracedShadows = value;
-        }
-
         public HoRTShadowSettings RayTracedShadowSettings => rayTracedShadowSettings;
-
-        public bool EarlyTransparentShadowsEnabled
-        {
-            get => earlyTransparentShadows;
-            set => earlyTransparentShadows = value;
-        }
-
-        public bool TransparentEyeShadowsEnabled
-        {
-            get => transparentEyeShadows;
-            set => transparentEyeShadows = value;
-        }
-
-        public bool WeightedOitShadowsEnabled
-        {
-            get => weightedOitShadows;
-            set => weightedOitShadows = value;
-        }
 
         public HoShadowsCharacterSettings CharacterSettings => characterSettings;
 

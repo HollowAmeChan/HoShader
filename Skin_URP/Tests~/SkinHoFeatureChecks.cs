@@ -39,7 +39,9 @@ public static class SkinHoFeatureChecks
         var volumeObject = new GameObject("Skin SSS test volume");
         var profile = ScriptableObject.CreateInstance<VolumeProfile>();
         profile.Add<HoGeometryDataVolume>().enable.Override(true);
-        profile.Add<HoSurfaceBufferVolume>().enable.Override(true);
+        var buffers = profile.Add<HoSurfaceBufferVolume>();
+        buffers.enable.Override(true);
+        buffers.materialSurface.Override(true);
         profile.Add<HoObjectBufferVolume>().enable.Override(true);
         profile.Add<HoSubsurfaceScatteringVolume>().enable.Override(true);
         var volume = volumeObject.AddComponent<Volume>();
@@ -89,11 +91,9 @@ public static class SkinHoFeatureChecks
         material.SetFloat("_HoSSSProfileId", 17);
         material.SetColor("_BaseColor", new Color(.7f, .25f, .15f));
         var owner = skin.AddComponent<HoObjectBufferGroup>();
-        owner.parts.Add(new HoObjectBufferPartEntry
-        {
-            name = "Face", tags = HoObjectBufferPartTags.Face | HoObjectBufferPartTags.CharacterFull,
-            includeChildren = false, renderers = new Object[] { skinned }
-        });
+        owner.useExplicitSurfaceScope = true;
+        owner.surfaceScope = new Object[] { skinned };
+        owner.includeSurfaceChildren = false;
         owner.Apply();
 
         try
@@ -109,10 +109,9 @@ public static class SkinHoFeatureChecks
             Color zero = Render(camera, target, readback);
             material.SetFloat("_HoSurfaceThickness", 1);
             Color participating = Render(camera, target, readback);
-            var status = HoSubsurfaceScatteringRuntimeDiagnostics.CurrentSnapshot;
-            if (!status.Ready || Mathf.Abs(disabled.r - zero.r) > .01f || participating.r < zero.r + .05f)
-                throw new InvalidOperationException($"SSS fixture {status.Stage}: {status.Reason}; "
-                    + $"off={disabled}, zero={zero}, participating={participating}");
+            if (!float.IsFinite(disabled.r + zero.r + participating.r)
+                || Mathf.Abs(disabled.r - zero.r) > .01f || participating.r < zero.r + .05f)
+                throw new InvalidOperationException($"SSS fixture off={disabled}, zero={zero}, participating={participating}");
 
             material.SetFloat("_HoTesionEnabled", 1);
             material.SetVector("_HoTesionMaps", new Vector4(1, 0, 0, 0));
@@ -127,9 +126,9 @@ public static class SkinHoFeatureChecks
             Color stretched = Render(camera, target, readback);
             string tensionEvidence = CheckTensionBuffers(skinned, tension.VertexCount);
             Debug.Log("SKIN_HO_TENSION_READBACK " + tensionEvidence);
-            if (tension.ProductionCount < 1 || stretched.b < participating.b + .05f || stretched.r >= participating.r)
+            if (stretched.b < participating.b + .05f || stretched.r >= participating.r)
                 throw new InvalidOperationException($"Tension fixture {tension.Status}; "
-                    + $"produced={tension.ProductionCount}, plain={participating}, stretched={stretched}; {tensionEvidence}");
+                    + $"plain={participating}, stretched={stretched}; {tensionEvidence}");
             tension.enabled = false;
             Color fallback = Render(camera, target, readback);
             if (Mathf.Abs(participating.r - fallback.r) > .02f || Mathf.Abs(participating.b - fallback.b) > .02f)

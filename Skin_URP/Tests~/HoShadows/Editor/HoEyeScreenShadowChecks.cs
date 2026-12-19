@@ -99,6 +99,14 @@ public static class HoEyeScreenShadowChecks
         T Keep<T>(T item) where T : Object { objects.Add(item); return item; }
         var renderer = Keep(ScriptableObject.CreateInstance<UniversalRendererData>());
         var feature = Keep(ScriptableObject.CreateInstance<HoShadowsRendererFeature>());
+        var shadowProfile = Keep(ScriptableObject.CreateInstance<VolumeProfile>());
+        var shadowVolume = Keep(new GameObject("Ho Shadows controls")).AddComponent<Volume>();
+        shadowVolume.isGlobal = true;
+        shadowVolume.sharedProfile = shadowProfile;
+        var switches = shadowProfile.Add<HoShadowsVolume>();
+        switches.enable.Override(true);
+        switches.regularShadows.Override(true);
+        switches.transparentEyeShadows.Override(false);
         var probe = Keep(ScriptableObject.CreateInstance<SurfaceProbe>());
         renderer.renderingMode = RenderingMode.Forward;
         renderer.copyDepthMode = CopyDepthMode.AfterOpaques;
@@ -188,7 +196,7 @@ public static class HoEyeScreenShadowChecks
             }
 
             Color[] noProduct = Snapshot("directional-no-product");
-            feature.TransparentEyeShadowsEnabled = true;
+            switches.transparentEyeShadows.Override(true);
             Color[] withProduct = Snapshot("directional-main");
             report.directionalChange = Maximum(noProduct, withProduct);
             mat.SetFloat("_TransparentZWrite", 1);

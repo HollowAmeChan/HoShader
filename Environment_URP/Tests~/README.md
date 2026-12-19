@@ -32,17 +32,15 @@ $player = Start-Process -FilePath D:/Scratch/EnvironmentPlayer/EnvironmentPlayer
 if ($player.ExitCode -ne 0) { throw "Environment Player smoke exited with $($player.ExitCode)." }
 ```
 
-## Historical Ho ShadowCast atlas
+## Ho Shadows on HoURP
 
-This atlas-specific test and its readback shader are pinned to HoShader `a6a1699` and matching Extensions with the legacy atlas provider. Copy both files from that snapshot. The promoted package provides screen-shadow reception for opaque and cutout surfaces and keeps native reception for transparent surfaces.
-
-Install lilToon URP Extensions alongside Environment in the disposable Ho project. Copy `EnvironmentHoShadowSmoke.cs` into `Assets/Editor`. To record shader-side coverage and native keyword values per published light index, also copy `EnvironmentHoShadowReadback.shader` under `Assets`.
+Install Environment and HoUrpExtension in a disposable Linear HoURP 17.3 project. Copy `EnvironmentHoShadowSmoke.cs` into `Assets/Editor`. Use a fresh evidence folder and run with a graphics device.
 
 ```powershell
-unity run D:/Scratch/EnvironmentHo --editor-version 6000.3.15f1 --timeout 340 --log-file D:/Scratch/environment-ho-shadow.log --no-tail -- -force-d3d12 -force-d3d12-debug -executeMethod EnvironmentHoShadowSmoke.Run -environmentEvidence D:/Scratch/EnvironmentHoShadowEvidence
+unity run $project --editor-version 6000.3.15f1 --timeout 600 --no-tail -- -force-d3d12 -executeMethod EnvironmentHoShadowSmoke.Run -environmentEvidence "$out"
 ```
 
-The fixture renders a real point-light atlas and a four-cascade secondary-directional atlas. It compares the red light against the unaffected blue light, tests the material switch with an active atlas, and disables the feature to verify native fallback. One directional case adds a green point light to cover both atlas families in the same frame.
+For a directional light, a point light and a spot light, the fixture captures the lit reference, the disabled state, the main and full receiver modes, and the restored state. It reads back the rendered surface and checks that local lights are included only in the full mode. Look for `ENVIRONMENT_HO_SHADOW_GPU_OK` and the PNG captures. No readback shader is required.
 
 ## Verification record
 

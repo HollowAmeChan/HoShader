@@ -121,6 +121,13 @@ public static class EffectScreenShadowChecks
                 var type = Type.GetType("HoUrpExtension.Shadows.HoShadowsRendererFeature, HoUrpExtension.Runtime");
                 Require(type != null, "Install Extensions to supply the HoURP screen shadow producer.");
                 renderer.rendererFeatures.Add(Own((ScriptableRendererFeature)ScriptableObject.CreateInstance(type)));
+                var profile = Own(ScriptableObject.CreateInstance<VolumeProfile>());
+                var volume = Own(new GameObject("Ho Shadows controls")).AddComponent<Volume>();
+                volume.isGlobal = true;
+                volume.sharedProfile = profile;
+                var component = profile.Add(Type.GetType("HoUrpExtension.Shadows.HoShadowsVolume, HoUrpExtension.Runtime", true), false);
+                foreach (var key in new[] { "enable", "regularShadows" })
+                    ((BoolParameter)component.GetType().GetField(key).GetValue(component)).Override(true);
             }
             var pipeline = Own(UniversalRenderPipelineAsset.Create(renderer));
             pipeline.msaaSampleCount = 1;

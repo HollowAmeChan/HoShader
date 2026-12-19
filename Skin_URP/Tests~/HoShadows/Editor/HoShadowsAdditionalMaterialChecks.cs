@@ -20,7 +20,7 @@ public static class HoShadowsAdditionalMaterialChecks
     [Serializable] private sealed class Witness
     {
         public string shader, mode;
-        public float nativeFullMax, nativeFullMean, mainUnshadowedMax, fullSpotBlue, fullSpotRed, mainSpotMax;
+        public float neutralMax, neutralMean, mainUnshadowedMax, fullSpotBlue, fullSpotRed, mainSpotMax;
     }
 
     [Serializable] private sealed class Report
@@ -81,6 +81,13 @@ public static class HoShadowsAdditionalMaterialChecks
         var quality = QualitySettings.renderPipeline;
         var sun = RenderSettings.sun;
         var root = new GameObject("Main and Full material witnesses");
+        var shadowProfile = ScriptableObject.CreateInstance<VolumeProfile>();
+        var shadowVolume = root.AddComponent<Volume>();
+        shadowVolume.isGlobal = true;
+        shadowVolume.sharedProfile = shadowProfile;
+        var switches = shadowProfile.Add<HoShadowsVolume>();
+        switches.enable.Override(true);
+        switches.regularShadows.Override(true);
         var casterMaterial = new Material(Shader.Find("Universal Render Pipeline/Lit"));
         var target = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGBFloat, RenderTextureReadWrite.Linear);
         var cpu = new Texture2D(Width, Height, TextureFormat.RGBAFloat, false, true);
@@ -121,13 +128,14 @@ public static class HoShadowsAdditionalMaterialChecks
                 exercised++;
                 Shader shader = Shader.Find(name);
                 Require(shader != null, "Missing shader " + name);
-                var legacy = MakeMaterial(shader, false, false);
-                var main = MakeMaterial(shader, true, false);
-                var full = MakeMaterial(shader, true, true);
+                var main = MakeMaterial(shader, false);
+                var full = MakeMaterial(shader, true);
                 try
                 {
-                    receiver.sharedMaterial = legacy;
-                    var native = Render(camera, target, cpu);
+                    receiver.sharedMaterial = full;
+                    switches.regularShadows.Override(false);
+                    var disabled = Render(camera, target, cpu);
+                    switches.regularShadows.Override(true);
                     receiver.sharedMaterial = full;
                     var fullBoth = Render(camera, target, cpu);
                     receiver.sharedMaterial = main;
@@ -139,11 +147,11 @@ public static class HoShadowsAdditionalMaterialChecks
                     var fullSpotOff = Render(camera, target, cpu);
 
                     point.shadows = LightShadows.None;
-                    receiver.sharedMaterial = legacy;
+                    receiver.sharedMaterial = full;
                     var unshadowed = Render(camera, target, cpu);
 
                     var row = new Witness { shader = name, mode = mode.ToString() };
-                    Measure(native, fullBoth, out row.nativeFullMax, out row.nativeFullMean);
+                    Measure(disabled, unshadowed, out row.neutralMax, out row.neutralMean);
                     Measure(unshadowed, mainBoth, out row.mainUnshadowedMax, out _);
                     Measure(mainBoth, mainSpotOff, out row.mainSpotMax, out _);
                     for (int i = 0; i < fullBoth.Length; i++)
@@ -153,16 +161,15 @@ public static class HoShadowsAdditionalMaterialChecks
                     }
                     report.cases.Add(row);
                     string prefix = mode + "/" + name;
-                    Debug.Log($"{prefix} full-native={row.nativeFullMax:G5}/{row.nativeFullMean:G5} main-unshadowed={row.mainUnshadowedMax:G5} spot-blue={row.fullSpotBlue:G5} red={row.fullSpotRed:G5}");
+                    Debug.Log($"{prefix} disabled-unshadowed={row.neutralMax:G5}/{row.neutralMean:G5} main-unshadowed={row.mainUnshadowedMax:G5} spot-blue={row.fullSpotBlue:G5} red={row.fullSpotRed:G5}");
                     Require(row.fullSpotBlue > .01f && row.fullSpotRed < .002f, prefix + " Full reads only the altered light's slot.");
                     Require(row.mainSpotMax < .002f && row.mainUnshadowedMax < .002f, prefix + " Main still lights with no realtime punctual shadow.");
-                    Require(row.nativeFullMax < .015f && row.nativeFullMean < .0005f, prefix + " Full preserves native per-light visibility.");
+                    Require(row.neutralMax < .015f && row.neutralMean < .0005f, prefix + " Disabled producer must leave full-scope receivers unshadowed.");
                     Require(!ShaderUtil.ShaderHasError(shader), prefix + " shader import passes.");
                 }
                 finally
                 {
                     point.shadows = spot.shadows = LightShadows.Hard;
-                    Object.DestroyImmediate(legacy);
                     Object.DestroyImmediate(main);
                     Object.DestroyImmediate(full);
                 }
@@ -174,15 +181,14 @@ public static class HoShadowsAdditionalMaterialChecks
             GraphicsSettings.defaultRenderPipeline = graphics;
             QualitySettings.renderPipeline = quality;
             RenderSettings.sun = sun;
-            foreach (var item in new Object[] { root, casterMaterial, target, cpu, pipeline, renderer, feature })
+            foreach (var item in new Object[] { root, shadowProfile, casterMaterial, target, cpu, pipeline, renderer, feature })
                 Object.DestroyImmediate(item);
         }
     }
 
-    private static Material MakeMaterial(Shader shader, bool screen, bool full)
+    private static Material MakeMaterial(Shader shader, bool full)
     {
         var material = new Material(shader);
-        if (screen) material.EnableKeyword("_HO_SHADOWS_SCREEN_PREVIEW");
         Set(material, "_HoRPShadowMode", full ? 2 : 1);
         foreach (var name in new[] { "_UseShadow", "_ReceiveShadows", "_ReceiveCastShadows", "_AdditionalLightShadowStrength",
             "_AdditionalLightIntensity", "_ShadowStrength", "_ShadowReceive", "_Shadow2ndReceive", "_Shadow3rdReceive" })

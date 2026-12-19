@@ -18,7 +18,7 @@ public static class EffectURPGeometryDataValidation
 {
     private static readonly List<string> Checks = new List<string>();
     private static string Output => Environment.GetEnvironmentVariable("HO_EFFECT_GD_VALIDATION_OUTPUT") ??
-        "D:/runtime_scratch/effect-urp-gd-validation";
+        throw new InvalidOperationException("Specify HO_EFFECT_GD_VALIDATION_OUTPUT for this disposable test.");
     private static UniversalRendererData rendererData;
     private static HoGeometryDataRendererFeature feature;
     private static Camera camera;
@@ -32,12 +32,22 @@ public static class EffectURPGeometryDataValidation
 
     public static void Run()
     {
+        if (!Application.isBatchMode || !Path.IsPathRooted(Output) || (Directory.Exists(Output) && Directory.EnumerateFileSystemEntries(Output).Any()))
+            throw new InvalidOperationException("Use a disposable batch host and a fresh absolute output folder.");
         Directory.CreateDirectory(Output);
+        var oldGraphics = GraphicsSettings.defaultRenderPipeline;
+        var oldQuality = QualitySettings.renderPipeline;
+        bool oldBatching = GraphicsSettings.useScriptableRenderPipelineBatching;
+        bool oldAsync = ShaderUtil.allowAsyncCompilation;
         try
         {
             ShaderUtil.allowAsyncCompilation = false;
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
             ConfigurePipeline();
+            var volume = new GameObject("Geometry controls").AddComponent<Volume>();
+            volume.isGlobal = true;
+            volume.sharedProfile = ScriptableObject.CreateInstance<VolumeProfile>();
+            volume.sharedProfile.Add<HoGeometryDataVolume>().enable.Override(true);
             var shader = Shader.Find("Ho/Effect/URP/Layered Toon");
             Require(shader != null && shader.keywordSpace.FindKeyword("_HO_GD_OUTLINE").isValid,
                 "Effect URP exposes the local GD outline keyword");
@@ -138,34 +148,33 @@ public static class EffectURPGeometryDataValidation
                     "Shader compiled: "+message.message);
             Checks.Insert(0,$"{Application.unityVersion}; {SystemInfo.graphicsDeviceType}; {QualitySettings.activeColorSpace}; production Ho-GeometryData");
             File.WriteAllLines(Path.Combine(Output,"validation.txt"),Checks);
-            File.Delete(Path.Combine(Output,"failure.txt"));
             Debug.Log("HO_EFFECT_GD_VALIDATION_PASS "+Checks.Count+" checks; "+Output);
-            EditorApplication.Exit(0);
         }
         catch(Exception error)
         {
             File.WriteAllText(Path.Combine(Output,"failure.txt"),error+"\n"+string.Join("\n",Checks));
-            Debug.LogException(error);
-            EditorApplication.Exit(1);
+            throw;
+        }
+        finally
+        {
+            GraphicsSettings.defaultRenderPipeline = oldGraphics;
+            QualitySettings.renderPipeline = oldQuality;
+            GraphicsSettings.useScriptableRenderPipelineBatching = oldBatching;
+            ShaderUtil.allowAsyncCompilation = oldAsync;
         }
     }
 
     private static void ConfigurePipeline()
     {
         rendererData = ScriptableObject.CreateInstance<UniversalRendererData>();
-        AssetDatabase.CreateAsset(rendererData,AssetDatabase.GenerateUniqueAssetPath("Assets/GDRenderer.asset"));
         feature = ScriptableObject.CreateInstance<HoGeometryDataRendererFeature>();
         feature.name = "Ho-GeometryData";
-        AssetDatabase.AddObjectToAsset(feature,rendererData);
         rendererData.rendererFeatures.Add(feature);
         feature.Create();
         var pipeline = UniversalRenderPipelineAsset.Create(rendererData);
         pipeline.msaaSampleCount = 1;
-        AssetDatabase.CreateAsset(pipeline,AssetDatabase.GenerateUniqueAssetPath("Assets/GDPipeline.asset"));
         GraphicsSettings.defaultRenderPipeline = pipeline;
         QualitySettings.renderPipeline = pipeline;
-        EditorUtility.SetDirty(rendererData);
-        AssetDatabase.SaveAssets();
     }
 
     private static void ValidateInstancing(Vector4[] data)

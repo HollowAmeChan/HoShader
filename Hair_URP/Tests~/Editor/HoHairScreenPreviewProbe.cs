@@ -14,7 +14,6 @@ using Object = UnityEngine.Object;
 
 public static class HoHairScreenPreviewProbe
 {
-    const string Preview = "_HO_SHADOWS_SCREEN_PREVIEW";
     const int Size = 192;
 
     [Serializable] sealed class CompileRow
@@ -40,7 +39,7 @@ public static class HoHairScreenPreviewProbe
     public static void Run()
     {
         string output = Environment.GetEnvironmentVariable("HO_HAIR_SCREEN_OUTPUT");
-        string reportName = "hair-screen-preview.json";
+        string reportName = "hair-screen.json";
         Require(Application.isBatchMode && Directory.Exists(output) && !File.Exists(Path.Combine(output, reportName)),
             "Use an isolated batch project and a fresh output directory.");
         var report = new Report { unity = Application.unityVersion, api = SystemInfo.graphicsDeviceType.ToString(), gpu = SystemInfo.graphicsDeviceName };
@@ -85,18 +84,15 @@ public static class HoHairScreenPreviewProbe
         }
         bool Atlas(CompileRow r) => r.textures.Contains("_MainLightShadowmapTexture") || r.textures.Contains("_AdditionalLightsShadowmapTexture");
         bool MainScreen(CompileRow r) => r.textures.Contains("_HoShadowsMainVisibility");
-        var legacy = Compile("opaque-legacy", "Forward");
-        Require(Atlas(legacy) && !MainScreen(legacy), "Legacy opaque must retain native atlases.");
         foreach (var row in new[]
         {
-            Compile("opaque-preview", "Forward", Preview),
-            Compile("cutout-preview", "Forward", Preview, "_ALPHATEST_ON"),
-            Compile("cutout-forward-plus-preview", "Forward", Preview, "_ALPHATEST_ON", "_CLUSTER_LIGHT_LOOP")
+            Compile("opaque-screen", "Forward"),
+            Compile("cutout-screen", "Forward", "_ALPHATEST_ON"),
+            Compile("cutout-forward-plus-screen", "Forward", "_ALPHATEST_ON", "_CLUSTER_LIGHT_LOOP")
         })
             Require(!Atlas(row) && MainScreen(row) && row.textures.Contains("_HoShadowsAdditionalVisibility"), "Screen-only bindings " + row.label);
-        var transparent = Compile("transparent-legacy", "Forward", "_SURFACE_TYPE_TRANSPARENT");
-        var forcedPreview = Compile("transparent-preview-keyword", "Forward", "_SURFACE_TYPE_TRANSPARENT", Preview);
-        Require(Atlas(transparent) && !MainScreen(forcedPreview) && transparent.textures.SequenceEqual(forcedPreview.textures), "Normal transparency must keep its original bindings even with the preview keyword.");
+        var transparent = Compile("transparent-default", "Forward", "_SURFACE_TYPE_TRANSPARENT");
+        Require(Atlas(transparent) && !MainScreen(transparent), "Ineligible transparent materials retain native reception.");
         Require(Atlas(Compile("weighted-oit", "HO_OIT")), "Weighted OIT must retain its original native shadows.");
     }
 
@@ -106,6 +102,13 @@ public static class HoHairScreenPreviewProbe
         T Keep<T>(T obj) where T : Object { owned.Add(obj); return obj; }
         var renderer = Keep(ScriptableObject.CreateInstance<UniversalRendererData>());
         var feature = Keep(ScriptableObject.CreateInstance<HoShadowsRendererFeature>());
+        var shadowProfile = Keep(ScriptableObject.CreateInstance<VolumeProfile>());
+        var shadowVolume = Keep(new GameObject("Ho Shadows controls")).AddComponent<Volume>();
+        shadowVolume.isGlobal = true;
+        shadowVolume.sharedProfile = shadowProfile;
+        var switches = shadowProfile.Add<HoShadowsVolume>();
+        switches.enable.Override(true);
+        switches.regularShadows.Override(true);
         renderer.renderingMode = RenderingMode.Forward;
         renderer.rendererFeatures.Add(feature);
         var pipeline = Keep(UniversalRenderPipelineAsset.Create(renderer));
@@ -126,8 +129,6 @@ public static class HoHairScreenPreviewProbe
         try
         {
             var material = Keep(new Material(shader));
-            var key = new LocalKeyword(shader, Preview);
-            Require(key.isValid && !material.IsKeywordEnabled(key) && material.GetFloat("_HoRPShadowMode") == 2f, "Preview remains explicit with Full default.");
             material.SetFloat("_UseShadow", 1);
             material.SetFloat("_ShadowReceive", 1);
             material.SetColor("_ShadowColor", new Color(.05f, .05f, .05f, 1));
@@ -197,23 +198,19 @@ public static class HoHairScreenPreviewProbe
             }
 
             HairMaterialUtility.SetSurfaceMode(material, HairMaterialUtility.SurfaceMode.Opaque);
-            feature.SetActive(false);
-            Capture("opaque-legacy");
-            feature.SetActive(true);
-            material.SetKeyword(key, true);
-            var opaque = Capture("opaque-preview");
-            Require(opaque.lit.r - opaque.shadow.r > .1f, "Main shadow must darken the preview variant.");
+            switches.enable.Override(false);
+            Capture("opaque-without-provider");
+            switches.enable.Override(true);
+            var opaque = Capture("opaque-screen");
+            Require(opaque.lit.r - opaque.shadow.r > .1f, "Main shadow must darken opaque hair.");
             HairMaterialUtility.SetSurfaceMode(material, HairMaterialUtility.SurfaceMode.Cutout);
-            var cutout = Capture("cutout-preview");
+            var cutout = Capture("cutout-screen");
             Require(cutout.lit.r - cutout.shadow.r > .1f && cutout.cutout.r < .06f && opaque.cutout.r > .1f,
-                "Cutout preview must retain native cutout coverage and receive opaque screen shadow.");
-            feature.SetActive(false);
-            var noProduct = Capture("cutout-preview-without-product");
+                "Cutout hair must retain native cutout coverage and receive opaque screen shadow.");
+            switches.enable.Override(false);
+            var noProduct = Capture("cutout-screen-without-product");
             Require(noProduct.shadow.r - cutout.shadow.r > .1f && Mathf.Abs(noProduct.lit.r - cutout.lit.r) < .01f,
-                "Screen preview must remain neutral when there is no product.");
-            material.SetKeyword(key, false);
-            var oldPath = Capture("cutout-legacy-without-product");
-            Require(oldPath.lit.r - oldPath.shadow.r > .1f, "Legacy cutout shadow must not depend on screen provider.");
+                "Hair reception must remain neutral when there is no product.");
             Require(!ShaderUtil.ShaderHasError(shader), "Hair shader diagnostics contain errors.");
         }
         finally
