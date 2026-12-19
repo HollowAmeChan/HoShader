@@ -44,7 +44,8 @@ namespace HoUrpExtension.Editor.VolumeLight
         {
             serializedObject.Update();
             EditorGUILayout.LabelField("同步同物体 Light 的颜色、强度、范围、锥角与开关。", EditorStyles.wordWrappedMiniLabel);
-            foreach (string name in new[] { "quality", "intensity", "tint", "sourceRadius", "edgeSoftness", "stepCount", "jitter" }) EditorGUILayout.PropertyField(serializedObject.FindProperty(name));
+            foreach (string name in new[] { "quality", "intensity", "tint", "sourceRadius", "edgeSoftness", "stepCount", "jitter" })
+                EditorGUILayout.PropertyField(serializedObject.FindProperty(name));
             var light = ((HoVolumeLightSource)target).GetComponent<Light>();
             if (targets.Length > 1 || light && light.type == LightType.Spot)
             {
@@ -60,9 +61,11 @@ namespace HoUrpExtension.Editor.VolumeLight
             }
             var quality = serializedObject.FindProperty("quality");
             if (quality.hasMultipleDifferentValues || quality.enumValueIndex == (int)HoVolumeLightQuality.HD)
-                foreach (string name in new[] { "shadowResolution", "shadowStrength" }) EditorGUILayout.PropertyField(serializedObject.FindProperty(name));
+                foreach (string name in new[] { "shadowResolution", "shadowStrength" })
+                    EditorGUILayout.PropertyField(serializedObject.FindProperty(name));
             serializedObject.ApplyModifiedProperties();
-            if (targets.Length == 1) EditorGUILayout.LabelField("运行状态", ((HoVolumeLightSource)target).Status);
+            if (targets.Length == 1)
+                EditorGUILayout.LabelField("运行状态", ((HoVolumeLightSource)target).Status);
         }
     }
     [CustomEditor(typeof(HoVolumeLightVolume))]
@@ -74,18 +77,26 @@ namespace HoUrpExtension.Editor.VolumeLight
         public override void OnEnable()
         {
             var f = new PropertyFetcher<HoVolumeLightVolume>(serializedObject);
-            enable = Unpack(f.Find(x => x.enable)); intensity = Unpack(f.Find(x => x.intensity));
-            distance = Unpack(f.Find(x => x.maxDistance)); steps = Unpack(f.Find(x => x.stepCount)); anisotropy = Unpack(f.Find(x => x.anisotropy));
+            enable = Unpack(f.Find(x => x.enable));
+            intensity = Unpack(f.Find(x => x.intensity));
+            distance = Unpack(f.Find(x => x.maxDistance));
+            steps = Unpack(f.Find(x => x.stepCount));
+            anisotropy = Unpack(f.Find(x => x.anisotropy));
             antialiasing = Unpack(f.Find(x => x.antialiasing));
-            debug = Unpack(f.Find(x => x.debugMode)); scene = Unpack(f.Find(x => x.debugInSceneView)); game = Unpack(f.Find(x => x.debugInGameView));
+            debug = Unpack(f.Find(x => x.debugMode));
+            scene = Unpack(f.Find(x => x.debugInSceneView));
+            game = Unpack(f.Find(x => x.debugInGameView));
         }
         public override void OnInspectorGUI()
         {
             if (HoVolumeEditorGUI.Section(ref showRuntime, "运行", "太阳 HD"))
                 using (new EditorGUILayout.VerticalScope())
                 {
-                    PropertyField(enable, new GUIContent("启用")); PropertyField(intensity, new GUIContent("体积亮度倍率"));
-                    PropertyField(distance, new GUIContent("最大照亮距离")); PropertyField(steps, new GUIContent("采样步数")); PropertyField(anisotropy, new GUIContent("散射方向性覆盖"));
+                    PropertyField(enable, new GUIContent("启用"));
+                    PropertyField(intensity, new GUIContent("体积亮度倍率"));
+                    PropertyField(distance, new GUIContent("最大照亮距离"));
+                    PropertyField(steps, new GUIContent("采样步数"));
+                    PropertyField(anisotropy, new GUIContent("散射方向性覆盖"));
                     PropertyField(antialiasing, new GUIContent("抗锯齿"));
                 }
             if (HoVolumeEditorGUI.Section(ref showDebug, "调试", HoEditorSection.EnumSummary(debug)))
@@ -94,7 +105,8 @@ namespace HoUrpExtension.Editor.VolumeLight
                     string description = debug.value.intValue == 1 ? "仅显示实际体积 RGB 贡献，包含 SDF 激活与光源遮挡。" :
                         debug.value.intValue == 2 ? "仅显示忽略阴影的体积 RGB 贡献，用于比较遮挡。" : "";
                     PropertyField(debug, new GUIContent("调试模式", description));
-                    PropertyField(scene, new GUIContent("场景视图")); PropertyField(game, new GUIContent("游戏视图"));
+                    PropertyField(scene, new GUIContent("场景视图"));
+                    PropertyField(game, new GUIContent("游戏视图"));
                 }
         }
     }

@@ -15,9 +15,12 @@ namespace HoUrpExtension.Editor.Atmosphere
         {
             var fetch = new PropertyFetcher<HoAtmosphereVolume>(serializedObject);
             enable = Unpack(fetch.Find(x => x.enable));
-            environment = Unpack(fetch.Find(x => x.environmentInput)); intensity = Unpack(fetch.Find(x => x.intensity));
-            tint = Unpack(fetch.Find(x => x.tint)); rotation = Unpack(fetch.Find(x => x.rotationY));
-            mode = Unpack(fetch.Find(x => x.debugMode)); scene = Unpack(fetch.Find(x => x.debugInSceneView));
+            environment = Unpack(fetch.Find(x => x.environmentInput));
+            intensity = Unpack(fetch.Find(x => x.intensity));
+            tint = Unpack(fetch.Find(x => x.tint));
+            rotation = Unpack(fetch.Find(x => x.rotationY));
+            mode = Unpack(fetch.Find(x => x.debugMode));
+            scene = Unpack(fetch.Find(x => x.debugInSceneView));
             game = Unpack(fetch.Find(x => x.debugInGameView));
         }
         public override void OnInspectorGUI()
@@ -29,7 +32,8 @@ namespace HoUrpExtension.Editor.Atmosphere
                     PropertyField(enable);
                     PropertyField(environment, new GUIContent("天空环境", "关闭时继续发布体积介质。"));
                     PropertyField(intensity, new GUIContent("强度"));
-                    PropertyField(tint, new GUIContent("染色")); PropertyField(rotation, new GUIContent("水平旋转（度）"));
+                    PropertyField(tint, new GUIContent("染色"));
+                    PropertyField(rotation, new GUIContent("水平旋转（度）"));
                 }
             }
             if (HoVolumeEditorGUI.Section(ref showDebug, "调试", HoEditorSection.EnumSummary(mode)))

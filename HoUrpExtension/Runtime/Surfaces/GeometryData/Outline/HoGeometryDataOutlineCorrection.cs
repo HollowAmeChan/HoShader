@@ -38,14 +38,22 @@ namespace HoUrpExtension.GeometryData
         public string Status => status ?? (HasData ? "已准备" : "未准备");
         public int TargetCount
         {
-            get { int count = 0; foreach (var renderer in GetTargetRenderers()) count++; return count; }
+            get
+            {
+                int count = 0;
+                foreach (var renderer in GetTargetRenderers())
+                    count++;
+                return count;
+            }
         }
         public int PreparedRendererCount
         {
             get
             {
                 int count = 0;
-                foreach (var renderer in GetTargetRenderers()) if (GetPreparedData(renderer) != null) count++;
+                foreach (var renderer in GetTargetRenderers())
+                    if (GetPreparedData(renderer) != null)
+                        count++;
                 return count;
             }
         }
@@ -70,23 +78,27 @@ namespace HoUrpExtension.GeometryData
 
             if (targetRenderers.Count == 0)
             {
-                if (TryGetComponent<Renderer>(out var renderer)) renderers.Add(renderer);
+                if (TryGetComponent<Renderer>(out var renderer))
+                    renderers.Add(renderer);
                 return;
             }
             var seen = new HashSet<Renderer>();
             foreach (var renderer in targetRenderers)
-                if (renderer != null && seen.Add(renderer)) renderers.Add(renderer);
+                if (renderer != null && seen.Add(renderer))
+                    renderers.Add(renderer);
         }
 
         internal Vector4[] GetPreparedData(Renderer renderer)
         {
-            if (renderer == null || renderer.isPartOfStaticBatch) return null;
+            if (renderer == null || renderer.isPartOfStaticBatch)
+                return null;
             return FindPreparedMesh(GetSourceMesh(renderer))?.data;
         }
 
         private PreparedMesh FindPreparedMesh(Mesh mesh)
         {
-            if (mesh == null || preparedWeld != weldCoincidentVertices) return null;
+            if (mesh == null || preparedWeld != weldCoincidentVertices)
+                return null;
             foreach (var prepared in preparedMeshes)
                 if (prepared.mesh == mesh && prepared.data != null && prepared.data.Length == mesh.vertexCount &&
                     prepared.withoutTangents == !mesh.HasVertexAttribute(VertexAttribute.Tangent))
@@ -101,20 +113,24 @@ namespace HoUrpExtension.GeometryData
 
         private void OnEnable()
         {
-            if(prepareOnInitialize && PreparedRendererCount != TargetCount)Prepare();
+            if (prepareOnInitialize && PreparedRendererCount != TargetCount)
+                Prepare();
             HoOutlineDataRegistry.Register(this);
-            bindingDirty=false;
+            bindingDirty = false;
         }
         private void OnDisable() => HoOutlineDataRegistry.Unregister(this);
         private void OnValidate()
         {
-            bindingDirty=true;HoOutlineDataRegistry.MarkDirty();
+            bindingDirty = true;
+            HoOutlineDataRegistry.MarkDirty();
         }
         private void Update()
         {
             // OnValidate may run on Unity's loading thread; the native Renderer binding belongs on the main thread.
-            if(!bindingDirty)return;
-            bindingDirty=false;HoOutlineDataRegistry.Register(this);
+            if (!bindingDirty)
+                return;
+            bindingDirty = false;
+            HoOutlineDataRegistry.Register(this);
         }
 
         public bool Prepare()
@@ -129,10 +145,13 @@ namespace HoUrpExtension.GeometryData
                 count++;
                 try
                 {
-                    if (renderer.isPartOfStaticBatch) throw new InvalidOperationException("目标参加了静态合批，无法使用原 Mesh 顶点索引。");
+                    if (renderer.isPartOfStaticBatch)
+                        throw new InvalidOperationException("目标参加了静态合批，无法使用原 Mesh 顶点索引。");
                     Mesh mesh = GetSourceMesh(renderer);
-                    if (mesh == null) throw new InvalidOperationException("目标未提供 MeshRenderer / SkinnedMeshRenderer 的 Mesh。");
-                    if (!meshes.Add(mesh)) continue;
+                    if (mesh == null)
+                        throw new InvalidOperationException("目标未提供 MeshRenderer / SkinnedMeshRenderer 的 Mesh。");
+                    if (!meshes.Add(mesh))
+                        continue;
                     var cached = mesh.isReadable ? null : FindPreparedMesh(mesh);
                     results.Add(cached ?? new PreparedMesh
                     {
@@ -144,14 +163,18 @@ namespace HoUrpExtension.GeometryData
                 catch (Exception exception)
                 {
                     success = false;
-                    if (failure == null) failure = $"{renderer.name}：{exception.Message}";
+                    if (failure == null)
+                        failure = $"{renderer.name}：{exception.Message}";
                 }
             }
             preparedMeshes = results;
             preparedWeld = weldCoincidentVertices;
             status = count == 0 ? "未提供目标 Renderer。" : failure ?? $"已准备：{count} 个 Renderer";
-            if(isActiveAndEnabled)HoOutlineDataRegistry.Register(this);else HoOutlineDataRegistry.MarkDirty();
-            bindingDirty=false;
+            if (isActiveAndEnabled)
+                HoOutlineDataRegistry.Register(this);
+            else
+                HoOutlineDataRegistry.MarkDirty();
+            bindingDirty = false;
             return count > 0 && success;
         }
         [ContextMenu("生成或更新描边修正")]
@@ -159,9 +182,13 @@ namespace HoUrpExtension.GeometryData
 
         public static void SelectMaterialSource(Material material, bool enabled)
         {
-            if(material==null || !material.HasProperty("_OutlineVertexR2Width"))return;
-            material.SetInt("_OutlineVertexR2Width",enabled ? 3 : 0);
-            if(enabled)material.EnableKeyword("_HO_GD_OUTLINE");else material.DisableKeyword("_HO_GD_OUTLINE");
+            if (material == null || !material.HasProperty("_OutlineVertexR2Width"))
+                return;
+            material.SetInt("_OutlineVertexR2Width", enabled ? 3 : 0);
+            if (enabled)
+                material.EnableKeyword("_HO_GD_OUTLINE");
+            else
+                material.DisableKeyword("_HO_GD_OUTLINE");
         }
     }
 }

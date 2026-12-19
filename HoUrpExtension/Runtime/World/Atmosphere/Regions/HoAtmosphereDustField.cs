@@ -22,8 +22,14 @@ namespace HoUrpExtension.Atmosphere
         internal void Constrain()
         {
             var s = new HoAtmosphereDustSnapshot(this);
-            grainDensity = s.grainDensity; thickness = s.thickness; clusterSize = s.clusterSize; textureWorldSize = s.textureWorldSize;
-            brightness = s.brightness; flutter = s.flutter; maxDistance = s.maxDistance; maxClusters = s.maxClusters;
+            grainDensity = s.grainDensity;
+            thickness = s.thickness;
+            clusterSize = s.clusterSize;
+            textureWorldSize = s.textureWorldSize;
+            brightness = s.brightness;
+            flutter = s.flutter;
+            maxDistance = s.maxDistance;
+            maxClusters = s.maxClusters;
         }
     }
     public readonly struct HoAtmosphereDustSnapshot
@@ -35,8 +41,10 @@ namespace HoUrpExtension.Atmosphere
         internal HoAtmosphereDustSnapshot(HoAtmosphereDustSettings value)
         {
             this = default;
-            if (value == null) return;
-            enabled = value.enabled; texture = value.texture;
+            if (value == null)
+                return;
+            enabled = value.enabled;
+            texture = value.texture;
             grainDensity = Mathf.Clamp01(HoAtmosphereRegion.Finite(value.grainDensity));
             thickness = Mathf.Clamp(HoAtmosphereRegion.Finite(value.thickness, 2), .25f, 8);
             clusterSize = Mathf.Clamp(HoAtmosphereRegion.Finite(value.clusterSize, 8), 2, 1000);
@@ -44,7 +52,8 @@ namespace HoUrpExtension.Atmosphere
             brightness = Mathf.Max(0, HoAtmosphereRegion.Finite(value.brightness));
             flutter = Mathf.Clamp(HoAtmosphereRegion.Finite(value.flutter), 0, clusterSize);
             maxDistance = Mathf.Clamp(HoAtmosphereRegion.Finite(value.maxDistance, 30), .1f, 1000);
-            maxClusters = Mathf.Clamp(value.maxClusters, 8, 256); seed = value.seed;
+            maxClusters = Mathf.Clamp(value.maxClusters, 8, 256);
+            seed = value.seed;
         }
     }
     // A shared analytic world grid, with small per-observer visibility lists. Cameras
@@ -63,39 +72,72 @@ namespace HoUrpExtension.Atmosphere
             internal readonly int[] selected = new int[LevelCount];
             internal readonly Plane[] planes = new Plane[6];
             internal Vector4[] upload;
-            internal View(Camera camera) { this.camera = camera; for (int i = 0; i < LevelCount; ++i) levels[i] = new List<Candidate>(); }
-            public void Dispose() { buffer?.Dispose(); buffer = null; count = 0; }
+            internal View(Camera camera)
+            {
+                this.camera = camera;
+                for (int i = 0; i < LevelCount; ++i)
+                    levels[i] = new List<Candidate>();
+            }
+            public void Dispose()
+            {
+                buffer?.Dispose();
+                buffer = null;
+                count = 0;
+            }
         }
         internal readonly struct Candidate
         {
             internal readonly Vector4 seed;
             internal readonly float priority;
-            internal Candidate(Vector4 seed, float priority) { this.seed = seed; this.priority = priority; }
+            internal Candidate(Vector4 seed, float priority)
+            {
+                this.seed = seed;
+                this.priority = priority;
+            }
         }
         private readonly List<View> views = new();
         private View last;
         internal GraphicsBuffer buffer => last?.buffer;
         internal int Count => last?.count ?? 0;
         internal bool CapacityLimited => last != null && last.limited;
-        internal int RebuildCount { get; private set; }
+        internal int RebuildCount
+        {
+            get; private set;
+        }
         internal static int MaximumLevel(HoAtmosphereDustSnapshot dust) => Mathf.Clamp(
             Mathf.CeilToInt(Mathf.Log(dust.maxDistance / (dust.clusterSize * 2), 2)), 0, Mathf.Min(LevelCount - 1, dust.maxClusters - 1));
         internal View Prepare(HoAtmosphereMediumSnapshot medium, Camera camera)
         {
             var dust = medium.dust;
-            if (!medium.valid || !dust.enabled || dust.grainDensity <= 0 || dust.brightness <= 0 || camera == null) return null;
+            if (!medium.valid || !dust.enabled || dust.grainDensity <= 0 || dust.brightness <= 0 || camera == null)
+                return null;
             for (int i = views.Count - 1; i >= 0; --i)
-                if (views[i].camera == null) { views[i].Dispose(); views.RemoveAt(i); }
+                if (views[i].camera == null)
+                {
+                    views[i].Dispose();
+                    views.RemoveAt(i);
+                }
             var view = views.Find(v => v.camera == camera);
-            if (view == null) { view = new View(camera); views.Add(view); }
+            if (view == null)
+            {
+                view = new View(camera);
+                views.Add(view);
+            }
             last = view;
-            for (int i = 0; i < LevelCount; ++i) { view.levels[i].Clear(); view.selected[i] = 0; }
+            for (int i = 0; i < LevelCount; ++i)
+            {
+                view.levels[i].Clear();
+                view.selected[i] = 0;
+            }
             Vector3 observer = camera.transform.position;
             Vector3 forward = camera.transform.forward;
             Vector3 absForward = new(Mathf.Abs(forward.x), Mathf.Abs(forward.y), Mathf.Abs(forward.z));
             var regionBounds = medium.bounds;
             float planeExtent = Vector3.Dot(absForward, regionBounds.extents) + dust.flutter * 2;
-            view.cardSize = dust.clusterSize; view.distance = dust.maxDistance; view.limited = false; view.count = 0;
+            view.cardSize = dust.clusterSize;
+            view.distance = dust.maxDistance;
+            view.limited = false;
+            view.count = 0;
             Vector3 advection = (Vector3)medium.wind * medium.sampleTime;
             GeometryUtility.CalculateFrustumPlanes(camera, view.planes);
             int activeLevels = 0, totalCandidates = 0;
@@ -107,15 +149,18 @@ namespace HoUrpExtension.Atmosphere
             {
                 float scale = 1 << level, edge = dust.clusterSize * 2 * scale;
                 float inner = level == 0 ? 0 : edge * .5f * .85f;
-                if (inner >= dust.maxDistance) break;
+                if (inner >= dust.maxDistance)
+                    break;
                 float outer = level == maximumLevel ? dust.maxDistance : Mathf.Min(dust.maxDistance, edge * 1.15f);
                 float cell = dust.clusterSize * .65f * scale;
                 float cardSize = dust.clusterSize * scale * Mathf.Sqrt(dust.thickness);
                 float radius = cardSize * .707107f + dust.flutter * 2;
-                var bounds = regionBounds; bounds.Expand(radius * 2);
+                var bounds = regionBounds;
+                bounds.Expand(radius * 2);
                 Vector3 lo = Vector3.Max(bounds.min, observer - Vector3.one * outer);
                 Vector3 hi = Vector3.Min(bounds.max, observer + Vector3.one * outer);
-                if (lo.x > hi.x || lo.y > hi.y || lo.z > hi.z) continue;
+                if (lo.x > hi.x || lo.y > hi.y || lo.z > hi.z)
+                    continue;
                 Vector3Int minimum = Vector3Int.FloorToInt((lo - advection) / cell);
                 Vector3Int maximum = Vector3Int.FloorToInt((hi - advection) / cell);
                 Vector3Int extent = maximum - minimum + Vector3Int.one;
@@ -135,22 +180,32 @@ namespace HoUrpExtension.Atmosphere
                             if (distanceSquared < inner * inner || distanceSquared >= outer * outer ||
                                 distanceSquared <= cardSize * cardSize * .0225f || !bounds.Contains(center) ||
                                 Vector3.Dot(offset, forward) <= camera.nearClipPlane ||
-                                Mathf.Abs(Vector3.Dot(center - regionBounds.center, forward)) > planeExtent) continue;
+                                Mathf.Abs(Vector3.Dot(center - regionBounds.center, forward)) > planeExtent)
+                                continue;
                             bool visible = true;
-                            foreach (var plane in view.planes) if (plane.GetDistanceToPoint(center) < -radius) { visible = false; break; }
-                            if (!visible) continue;
+                            foreach (var plane in view.planes)
+                                if (plane.GetDistanceToPoint(center) < -radius)
+                                {
+                                    visible = false;
+                                    break;
+                                }
+                            if (!visible)
+                                continue;
                             // Stable weighted sampling favours projected coverage within
                             // a band, instead of always taking its nearest few cells.
                             float priority = -Mathf.Log(Mathf.Max(.000001f, Random(hash ^ 0x5bd1e995u))) * distanceSquared / (cardSize * cardSize);
                             candidates.Add(new Candidate(seed, priority));
                         }
-                if (candidates.Count == 0) continue;
+                if (candidates.Count == 0)
+                    continue;
                 candidates.Sort(static (a, b) => a.priority.CompareTo(b.priority));
-                activeLevels++; totalCandidates += candidates.Count;
+                activeLevels++;
+                totalCandidates += candidates.Count;
             }
             view.count = Mathf.Min(totalCandidates, dust.maxClusters);
             view.limited = totalCandidates > view.count;
-            if (view.count == 0) return view;
+            if (view.count == 0)
+                return view;
             // Reserve a fair share for every occupied depth band. A tight budget
             // never silently shortens the requested display distance.
             int remaining = view.count, share = view.count / activeLevels;
@@ -161,21 +216,51 @@ namespace HoUrpExtension.Atmosphere
             }
             while (remaining > 0)
                 for (int level = 0; level < LevelCount && remaining > 0; ++level)
-                    if (view.selected[level] < view.levels[level].Count) { view.selected[level]++; remaining--; }
+                    if (view.selected[level] < view.levels[level].Count)
+                    {
+                        view.selected[level]++;
+                        remaining--;
+                    }
             if (view.buffer == null || !view.buffer.IsValid() || view.buffer.count != dust.maxClusters)
             {
-                view.Dispose(); view.count = Mathf.Min(totalCandidates, dust.maxClusters);
+                view.Dispose();
+                view.count = Mathf.Min(totalCandidates, dust.maxClusters);
                 view.buffer = new GraphicsBuffer(GraphicsBuffer.Target.Structured, dust.maxClusters, 16) { name = "HoAtmosphere Visible Dust Clusters" };
-                view.upload = new Vector4[dust.maxClusters]; RebuildCount++;
+                view.upload = new Vector4[dust.maxClusters];
+                RebuildCount++;
             }
             int index = 0;
             for (int level = 0; level < LevelCount; ++level)
-                for (int i = 0; i < view.selected[level]; ++i) view.upload[index++] = view.levels[level][i].seed;
+                for (int i = 0; i < view.selected[level]; ++i)
+                    view.upload[index++] = view.levels[level][i].seed;
             view.buffer.SetData(view.upload, 0, 0, view.count);
             return view;
         }
-        private static uint Hash(int x, int y, int z, int salt) { unchecked { return (uint)x * 0x8da6b343u ^ (uint)y * 0xd8163841u ^ (uint)z * 0xcb1ab31fu ^ (uint)salt; } }
-        private static float Random(uint h) { unchecked { h ^= h >> 16; h *= 0x7feb352du; h ^= h >> 15; h *= 0x846ca68bu; h ^= h >> 16; return (h >> 8) * (1f / 16777216); } }
-        public void Dispose() { foreach (var view in views) view.Dispose(); views.Clear(); last = null; }
+        private static uint Hash(int x, int y, int z, int salt)
+        {
+            unchecked
+            {
+                return (uint)x * 0x8da6b343u ^ (uint)y * 0xd8163841u ^ (uint)z * 0xcb1ab31fu ^ (uint)salt;
+            }
+        }
+        private static float Random(uint h)
+        {
+            unchecked
+            {
+                h ^= h >> 16;
+                h *= 0x7feb352du;
+                h ^= h >> 15;
+                h *= 0x846ca68bu;
+                h ^= h >> 16;
+                return (h >> 8) * (1f / 16777216);
+            }
+        }
+        public void Dispose()
+        {
+            foreach (var view in views)
+                view.Dispose();
+            views.Clear();
+            last = null;
+        }
     }
 }

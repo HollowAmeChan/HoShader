@@ -39,7 +39,9 @@ namespace HoUrpExtension.Editor.CharacterSpecialization
             var target = new RenderTexture(16, 16, 24);
             try
             {
-                var camera = cameraObject.AddComponent<Camera>(); camera.enabled = false; camera.cullingMask = 0;
+                var camera = cameraObject.AddComponent<Camera>();
+                camera.enabled = false;
+                camera.cullingMask = 0;
                 target.Create();
                 RenderPipeline.SubmitRenderRequest(camera, new UniversalRenderPipeline.StandardRequest { destination = target });
                 Assert.That(RenderPipelineManager.currentPipeline, Is.TypeOf<UniversalRenderPipeline>());
@@ -52,7 +54,8 @@ namespace HoUrpExtension.Editor.CharacterSpecialization
         {
             GraphicsSettings.defaultRenderPipeline = previousDefault;
             QualitySettings.renderPipeline = previousQuality;
-            Object.DestroyImmediate(testPipeline); Object.DestroyImmediate(testRenderer);
+            Object.DestroyImmediate(testPipeline);
+            Object.DestroyImmediate(testRenderer);
         }
 
         [Test] public void SourceLifecycleBudgetsAndOriginalCasterIsolation() => Validate();
@@ -63,45 +66,59 @@ namespace HoUrpExtension.Editor.CharacterSpecialization
             var scene = EditorSceneManager.NewPreviewScene();
             var root = new GameObject("Small Rim atlas");
             UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(root, scene);
-            Material material = null; HoCharacterRimPass pass = null;
+            Material material = null;
+            HoCharacterRimPass pass = null;
             try
             {
                 var group = Child(root.transform, "Role").AddComponent<HoObjectBufferGroup>();
                 var renderer = Cube(group.transform, "Cloth", Vector3.zero);
-                material = new Material(Shader.Find("Universal Render Pipeline/Lit")); renderer.sharedMaterial = material;
-                RegionFixture.Add(group, new RegionFixture { name="Cloth", includeChildren=false, renderers=new Object[] { renderer } });
+                material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+                renderer.sharedMaterial = material;
+                RegionFixture.Add(group, new RegionFixture { name = "Cloth", includeChildren = false, renderers = new Object[] { renderer } });
                 for (int i = 0; i < 65; i++)
                 {
                     var rim = Child(group.transform, "Rim " + i.ToString("D2")).AddComponent<HoCharacterRimLight>();
                     rim.receiverRegion.localId = "Cloth";
                     rim.casterSelectionId = "Cloth";
                 }
-                var camera = Child(root.transform,"Camera").AddComponent<Camera>();
-                camera.enabled=false; camera.transform.position=new Vector3(0,0,-5);
-                HoObjectBufferRegistry.MarkDirty(); HoObjectBufferRegistry.EnsureBuilt();
+                var camera = Child(root.transform, "Camera").AddComponent<Camera>();
+                camera.enabled = false;
+                camera.transform.position = new Vector3(0, 0, -5);
+                HoObjectBufferRegistry.MarkDirty();
+                HoObjectBufferRegistry.EnsureBuilt();
                 var config = HoCharacterRimConfiguration.Default;
-                config.enabled=true; config.maxLightsPerCharacter=256; config.shadowBudget=256; config.atlasSize=128;
+                config.enabled = true;
+                config.maxLightsPerCharacter = 256;
+                config.shadowBudget = 256;
+                config.atlasSize = 128;
                 pass = new HoCharacterRimPass();
-                var frame = Prepare(pass,config,camera);
-                Assert.That(LightCount(frame),Is.EqualTo(64),"A small atlas discarded valid sources instead of filling its capacity");
-                Assert.That(ShadowCount(frame),Is.EqualTo(64)); Assert.That(group.GetComponentsInChildren<HoCharacterRimLight>()
+                var frame = Prepare(pass, config, camera);
+                Assert.That(LightCount(frame), Is.EqualTo(64), "A small atlas discarded valid sources instead of filling its capacity");
+                Assert.That(ShadowCount(frame), Is.EqualTo(64));
+                Assert.That(group.GetComponentsInChildren<HoCharacterRimLight>()
                     .Count(light => light.Status?.Contains("图集容量") == true), Is.EqualTo(1));
-                foreach(object slice in (IEnumerable)Field<object>(frame,"slices"))
+                foreach (object slice in (IEnumerable)Field<object>(frame, "slices"))
                 {
-                    Rect viewport=Field<Rect>(slice,"viewport");
-                    Assert.That(viewport.width,Is.GreaterThanOrEqualTo(16)); Assert.That(viewport.xMax,Is.LessThanOrEqualTo(128));
-                    Assert.That(viewport.height,Is.GreaterThanOrEqualTo(16)); Assert.That(viewport.yMax,Is.LessThanOrEqualTo(128));
+                    Rect viewport = Field<Rect>(slice, "viewport");
+                    Assert.That(viewport.width, Is.GreaterThanOrEqualTo(16));
+                    Assert.That(viewport.xMax, Is.LessThanOrEqualTo(128));
+                    Assert.That(viewport.height, Is.GreaterThanOrEqualTo(16));
+                    Assert.That(viewport.yMax, Is.LessThanOrEqualTo(128));
                 }
-                config.atlasSize=int.MaxValue;
-                var sanitize=typeof(HoCharacterRimConfiguration).GetMethod("Sanitized",BindingFlags.Instance|BindingFlags.NonPublic);
-                var sanitized=(HoCharacterRimConfiguration)sanitize.Invoke(config,null);
-                Assert.That(sanitized.atlasSize,Is.EqualTo(Mathf.Max(128,Mathf.Min(16384,SystemInfo.maxTextureSize))),
+                config.atlasSize = int.MaxValue;
+                var sanitize = typeof(HoCharacterRimConfiguration).GetMethod("Sanitized", BindingFlags.Instance | BindingFlags.NonPublic);
+                var sanitized = (HoCharacterRimConfiguration)sanitize.Invoke(config, null);
+                Assert.That(sanitized.atlasSize, Is.EqualTo(Mathf.Max(128, Mathf.Min(16384, SystemInfo.maxTextureSize))),
                     "An extreme atlas request overflowed NextPowerOfTwo and fell back to minimum resolution");
             }
             finally
             {
-                pass?.Dispose(); Object.DestroyImmediate(root); if(material!=null) Object.DestroyImmediate(material);
-                EditorSceneManager.ClosePreviewScene(scene); HoObjectBufferRegistry.MarkDirty();
+                pass?.Dispose();
+                Object.DestroyImmediate(root);
+                if (material != null)
+                    Object.DestroyImmediate(material);
+                EditorSceneManager.ClosePreviewScene(scene);
+                HoObjectBufferRegistry.MarkDirty();
             }
         }
 
@@ -112,10 +129,12 @@ namespace HoUrpExtension.Editor.CharacterSpecialization
             var format = (GraphicsFormat)method.Invoke(null, null);
             bool depthSrv = SystemInfo.graphicsDeviceType == GraphicsDeviceType.Direct3D12
                 && SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.Depth);
-            if (!SystemInfo.supportsRawShadowDepthSampling && !depthSrv) Assert.That(format, Is.EqualTo(GraphicsFormat.None));
+            if (!SystemInfo.supportsRawShadowDepthSampling && !depthSrv)
+                Assert.That(format, Is.EqualTo(GraphicsFormat.None));
             else if (SystemInfo.IsFormatSupported(GraphicsFormat.D32_SFloat, GraphicsFormatUsage.Render))
                 Assert.That(format, Is.Not.EqualTo(GraphicsFormat.None), "D32 Render plus raw-shadow sampling must not be rejected by D32 Sample=false");
-            if (format != GraphicsFormat.None) Assert.That(SystemInfo.IsFormatSupported(format, GraphicsFormatUsage.Render), Is.True);
+            if (format != GraphicsFormat.None)
+                Assert.That(SystemInfo.IsFormatSupported(format, GraphicsFormatUsage.Render), Is.True);
             Debug.Log($"[Ho Rim Depth Capability] raw={SystemInfo.supportsRawShadowDepthSampling}, D32Render={SystemInfo.IsFormatSupported(GraphicsFormat.D32_SFloat, GraphicsFormatUsage.Render)}, D32Sample={SystemInfo.IsFormatSupported(GraphicsFormat.D32_SFloat, GraphicsFormatUsage.Sample)}, selected={format}. Actual shadow texels/visibility are qualified separately.");
         }
 
@@ -134,37 +153,51 @@ namespace HoUrpExtension.Editor.CharacterSpecialization
                 var renderer = Cube(originalRole.transform, "Body", Vector3.zero);
                 material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
                 renderer.sharedMaterial = material;
-                RegionFixture.Add(originalRole, new RegionFixture { name = "Body", includeChildren = false,
-                    renderers = new Object[] { renderer } });
+                RegionFixture.Add(originalRole, new RegionFixture
+                {
+                    name = "Body",
+                    includeChildren = false,
+                    renderers = new Object[] { renderer }
+                });
                 var bone = Child(targetRole.transform, "Bone").transform;
                 bone.position = new Vector3(.7f, 1.2f, .4f);
                 bone.rotation = Quaternion.Euler(12, 26, 41);
                 var source = Child(originalRole.transform, "Rim").AddComponent<HoCharacterRimLight>();
-                source.receiverRegion.localId = "Body"; source.casterSelectionId = "Body";
+                source.receiverRegion.localId = "Body";
+                source.casterSelectionId = "Body";
                 var constraint = source.gameObject.AddComponent<ParentConstraint>();
                 constraint.AddSource(new ConstraintSource { sourceTransform = bone, weight = 1 });
                 constraint.SetTranslationOffset(0, Vector3.zero);
                 constraint.SetRotationOffset(0, Vector3.zero);
-                constraint.weight = 1; constraint.locked = true; constraint.constraintActive = true;
-                EditorApplication.QueuePlayerLoopUpdate(); yield return null;
-                EditorApplication.QueuePlayerLoopUpdate(); yield return null;
+                constraint.weight = 1;
+                constraint.locked = true;
+                constraint.constraintActive = true;
+                EditorApplication.QueuePlayerLoopUpdate();
+                yield return null;
+                EditorApplication.QueuePlayerLoopUpdate();
+                yield return null;
                 Assert.That(Vector3.Distance(source.transform.position, bone.position), Is.LessThan(1e-4f),
                     "ParentConstraint was not evaluated by the EditMode player loop; source pose was never assigned manually");
                 Assert.That(Quaternion.Angle(source.transform.rotation, bone.rotation), Is.LessThan(.05f));
                 Vector3 oldDirection = source.Direction;
                 bone.position = new Vector3(1.1f, 1.5f, -.2f);
                 bone.rotation = Quaternion.Euler(-31, 68, 23);
-                EditorApplication.QueuePlayerLoopUpdate(); yield return null;
-                EditorApplication.QueuePlayerLoopUpdate(); yield return null;
+                EditorApplication.QueuePlayerLoopUpdate();
+                yield return null;
+                EditorApplication.QueuePlayerLoopUpdate();
+                yield return null;
                 Assert.That(Vector3.Distance(source.transform.position, bone.position), Is.LessThan(1e-4f));
                 Assert.That(Quaternion.Angle(source.transform.rotation, bone.rotation), Is.LessThan(.05f));
                 Assert.That(Vector3.Angle(oldDirection, source.Direction), Is.GreaterThan(1), "Bone motion did not change the evaluated source direction");
                 Assert.That(source.OwnerGroup, Is.SameAs(originalRole), "Constraint target replaced parent-chain ownership");
-                HoObjectBufferRegistry.MarkDirty(); HoObjectBufferRegistry.EnsureBuilt();
+                HoObjectBufferRegistry.MarkDirty();
+                HoObjectBufferRegistry.EnsureBuilt();
                 var camera = Child(root.transform, "Camera").AddComponent<Camera>();
-                camera.enabled = false; camera.transform.position = new Vector3(0, 0, -5);
+                camera.enabled = false;
+                camera.transform.position = new Vector3(0, 0, -5);
                 var config = HoCharacterRimConfiguration.Default;
-                config.enabled = true; config.atlasSize = 256;
+                config.enabled = true;
+                config.atlasSize = 256;
                 pass = new HoCharacterRimPass();
                 object frame = Prepare(pass, config, camera);
                 Assert.That(LightCount(frame), Is.EqualTo(1));
@@ -184,9 +217,12 @@ namespace HoUrpExtension.Editor.CharacterSpecialization
             }
             finally
             {
-                pass?.Dispose(); Object.DestroyImmediate(root);
-                if (material != null) Object.DestroyImmediate(material);
-                EditorSceneManager.ClosePreviewScene(scene); HoObjectBufferRegistry.MarkDirty();
+                pass?.Dispose();
+                Object.DestroyImmediate(root);
+                if (material != null)
+                    Object.DestroyImmediate(material);
+                EditorSceneManager.ClosePreviewScene(scene);
+                HoObjectBufferRegistry.MarkDirty();
             }
         }
 
@@ -198,10 +234,12 @@ namespace HoUrpExtension.Editor.CharacterSpecialization
             try
             {
                 var camera = Child(root.transform, "Base").AddComponent<Camera>();
-                camera.enabled = false; camera.targetTexture = texture;
+                camera.enabled = false;
+                camera.targetTexture = texture;
                 camera.rect = new Rect(.25f, .2f, .5f, .6f);
                 var overlay = Child(root.transform, "Overlay").AddComponent<Camera>();
-                overlay.enabled = false; overlay.rect = new Rect(0, 0, .1f, .1f);
+                overlay.enabled = false;
+                overlay.rect = new Rect(0, 0, .1f, .1f);
                 MethodInfo method = typeof(HoCharacterRimPass).GetMethod("ResolveCameraViewport", BindingFlags.Static | BindingFlags.NonPublic);
                 var direct = (Rect)method.Invoke(null, new object[] { camera, null, true, 100, 60 });
                 var intermediate = (Rect)method.Invoke(null, new object[] { camera, null, false, 100, 60 });
@@ -226,8 +264,11 @@ namespace HoUrpExtension.Editor.CharacterSpecialization
             {
                 material.SetFloat("_HoRimProbeBoundary", 1);
                 material.SetTexture("_HoRimShadowAtlas", Texture2D.blackTexture);
-                target.Create(); Graphics.Blit(Texture2D.blackTexture, target, material);
-                RenderTexture.active = target; readback.ReadPixels(new Rect(0, 0, 1, 1), 0, 0); readback.Apply();
+                target.Create();
+                Graphics.Blit(Texture2D.blackTexture, target, material);
+                RenderTexture.active = target;
+                readback.ReadPixels(new Rect(0, 0, 1, 1), 0, 0);
+                readback.Apply();
                 Color result = readback.GetPixel(0, 0);
                 Assert.That(result.r, Is.EqualTo(1).Within(1e-5));
                 Assert.That(result.g, Is.EqualTo(.75f).Within(1e-5));
@@ -235,8 +276,11 @@ namespace HoUrpExtension.Editor.CharacterSpecialization
             }
             finally
             {
-                RenderTexture.active = old; target.Release();
-                Object.DestroyImmediate(target); Object.DestroyImmediate(readback); Object.DestroyImmediate(material);
+                RenderTexture.active = old;
+                target.Release();
+                Object.DestroyImmediate(target);
+                Object.DestroyImmediate(readback);
+                Object.DestroyImmediate(material);
             }
         }
 
@@ -261,16 +305,38 @@ namespace HoUrpExtension.Editor.CharacterSpecialization
                 material = new Material(shader);
                 near.sharedMaterial = hidden.sharedMaterial = other.sharedMaterial = material;
                 hidden.shadowCastingMode = ShadowCastingMode.TwoSided;
-                RegionFixture.Add(a, new RegionFixture { name = "Coat", includeChildren = false,
-                    renderers = new Object[] { near } });
-                RegionFixture.Add(a, new RegionFixture { name = "Arm", includeChildren = false,
-                    renderers = new Object[] { hidden } });
-                RegionFixture.Add(b, new RegionFixture { name = "Coat", includeChildren = false,
-                    renderers = new Object[] { other } });
-                a.selections.Add(new HoObjectBufferSelectionEntry { name = "Rim Validation Coat", sharedName = "Rim Validation Coat",
-                    includeChildren = false, renderers = new Object[] { near } });
-                a.selections.Add(new HoObjectBufferSelectionEntry { name = "Rim Casters", localId = "Casters",
-                    includeChildren = false, renderers = new Object[] { near, hidden } });
+                RegionFixture.Add(a, new RegionFixture
+                {
+                    name = "Coat",
+                    includeChildren = false,
+                    renderers = new Object[] { near }
+                });
+                RegionFixture.Add(a, new RegionFixture
+                {
+                    name = "Arm",
+                    includeChildren = false,
+                    renderers = new Object[] { hidden }
+                });
+                RegionFixture.Add(b, new RegionFixture
+                {
+                    name = "Coat",
+                    includeChildren = false,
+                    renderers = new Object[] { other }
+                });
+                a.selections.Add(new HoObjectBufferSelectionEntry
+                {
+                    name = "Rim Validation Coat",
+                    sharedName = "Rim Validation Coat",
+                    includeChildren = false,
+                    renderers = new Object[] { near }
+                });
+                a.selections.Add(new HoObjectBufferSelectionEntry
+                {
+                    name = "Rim Casters",
+                    localId = "Casters",
+                    includeChildren = false,
+                    renderers = new Object[] { near, hidden }
+                });
                 HoObjectBufferRegistry.MarkDirty();
                 HoObjectBufferRegistry.EnsureBuilt();
                 ValidateGpuIdentityQueries(a, b, near);
@@ -298,7 +364,10 @@ namespace HoUrpExtension.Editor.CharacterSpecialization
                 camera.enabled = false;
                 camera.transform.position = new Vector3(0, 0, -5);
                 var config = HoCharacterRimConfiguration.Default;
-                config.enabled = true; config.maxLightsPerCharacter = 3; config.shadowBudget = 2; config.atlasSize = 256;
+                config.enabled = true;
+                config.maxLightsPerCharacter = 3;
+                config.shadowBudget = 2;
+                config.atlasSize = 256;
                 pass = new HoCharacterRimPass();
                 object frame = Prepare(pass, config, camera);
                 Require(LightCount(frame) == 3 && ShadowCount(frame) == 0, "Four sources were not limited by the role budget");
@@ -317,17 +386,21 @@ namespace HoUrpExtension.Editor.CharacterSpecialization
                 sources[0].width = float.NaN;
                 frame = Prepare(pass, config, camera);
                 Require(LightCount(frame) == 3, "Runtime NaN width entered the source buffer");
-                sources[0].width = .3f; sources[0].softness = float.PositiveInfinity;
+                sources[0].width = .3f;
+                sources[0].softness = float.PositiveInfinity;
                 frame = Prepare(pass, config, camera);
                 Require(LightCount(frame) == 3, "Runtime infinite softness entered the source buffer");
-                sources[0].softness = .5f; sources[0].shadowStrength = float.NaN;
+                sources[0].softness = .5f;
+                sources[0].shadowStrength = float.NaN;
                 frame = Prepare(pass, config, camera);
                 Require(LightCount(frame) == 3, "Runtime NaN shadow strength entered the source buffer");
-                sources[0].shadowStrength = 1; sources[0].intensity = float.MaxValue;
+                sources[0].shadowStrength = 1;
+                sources[0].intensity = float.MaxValue;
                 sources[0].color = new Color(4, 4, 4, 1);
                 frame = Prepare(pass, config, camera);
                 Require(LightCount(frame) == 3, "Finite HDR inputs overflowed into the source buffer");
-                sources[0].intensity = 1; sources[0].color = new Color(-1, .25f, 2, 1);
+                sources[0].intensity = 1;
+                sources[0].color = new Color(-1, .25f, 2, 1);
                 frame = Prepare(pass, config, camera);
                 Require(LightCount(frame) == 4, "Valid HDR with a negative component was rejected");
                 object firstLight = ((Array)Field<object>(frame, "lights")).GetValue(0);
@@ -363,7 +436,10 @@ namespace HoUrpExtension.Editor.CharacterSpecialization
                         Require(renderer != other, "An overlapping other-role renderer entered the caster list");
                         Require(Field<int>(caster, "pass") >= 0, "Caster did not use an actual original shader pass");
                         if (renderer == hidden)
-                        { foundHidden = true; Require(Field<bool>(caster, "twoSided"), "TwoSided shadow mode was lost"); }
+                        {
+                            foundHidden = true;
+                            Require(Field<bool>(caster, "twoSided"), "TwoSided shadow mode was lost");
+                        }
                     }
                     Require(foundHidden, "Offscreen non-receiving role member was omitted from the shadow");
                 }
@@ -378,7 +454,8 @@ namespace HoUrpExtension.Editor.CharacterSpecialization
             {
                 pass?.Dispose();
                 Object.DestroyImmediate(root);
-                if (material != null) Object.DestroyImmediate(material);
+                if (material != null)
+                    Object.DestroyImmediate(material);
                 EditorSceneManager.ClosePreviewScene(scene);
                 HoObjectBufferRegistry.MarkDirty();
             }
@@ -426,29 +503,42 @@ namespace HoUrpExtension.Editor.CharacterSpecialization
                 target.Create();
                 Graphics.Blit(Texture2D.blackTexture, target, material);
                 RenderTexture.active = target;
-                readback.ReadPixels(new Rect(0, 0, 1, 1), 0, 0); readback.Apply();
+                readback.ReadPixels(new Rect(0, 0, 1, 1), 0, 0);
+                readback.Apply();
                 Color result = readback.GetPixel(0, 0);
                 Require(result.r > .999f && result.g > .999f && result.b > .999f && result.a < .001f,
                     "GPU object query contributions/other-role rejection failed: " + result);
             }
             finally
             {
-                RenderTexture.active = old; target.Release();
-                Object.DestroyImmediate(target); Object.DestroyImmediate(readback); Object.DestroyImmediate(material);
+                RenderTexture.active = old;
+                target.Release();
+                Object.DestroyImmediate(target);
+                Object.DestroyImmediate(readback);
+                Object.DestroyImmediate(material);
             }
         }
         private static T Field<T>(object value, string name) =>
             (T)value.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public).GetValue(value);
         private static bool HoCharacterRimLightFinite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
         private static GameObject Child(Transform parent, string name)
-        { var child = new GameObject(name); child.transform.SetParent(parent, false); return child; }
+        {
+            var child = new GameObject(name);
+            child.transform.SetParent(parent, false);
+            return child;
+        }
         private static MeshRenderer Cube(Transform parent, string name, Vector3 position)
         {
             var child = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            child.name = name; child.transform.SetParent(parent, false); child.transform.localPosition = position;
+            child.name = name;
+            child.transform.SetParent(parent, false);
+            child.transform.localPosition = position;
             return child.GetComponent<MeshRenderer>();
         }
         private static void Require(bool condition, string message)
-        { if (!condition) throw new InvalidOperationException("[Ho Rim Validation] " + message); }
+        {
+            if (!condition)
+                throw new InvalidOperationException("[Ho Rim Validation] " + message);
+        }
     }
 }

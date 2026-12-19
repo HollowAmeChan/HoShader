@@ -9,7 +9,10 @@ namespace HoUrpExtension.GeometryData
     {
         // The Editor supplies imported mesh access without changing the model's Read/Write flag.
         // Player builds use the serialized reference cache or a readable source mesh.
-        public static Func<Mesh, Action<Mesh>, bool> EditorPrepareUnreadableMesh { get; set; }
+        public static Func<Mesh, Action<Mesh>, bool> EditorPrepareUnreadableMesh
+        {
+            get; set;
+        }
         [InspectorName("目标渲染器")] public SkinnedMeshRenderer targetRenderer;
         [InspectorName("初始化时准备")] public bool prepareOnInitialize = true;
         [InspectorName("Play 前准备")] public bool prepareBeforePlay = true;
@@ -45,10 +48,14 @@ namespace HoUrpExtension.GeometryData
         {
             get
             {
-                if (!isActiveAndEnabled) return "组件停用。";
-                if (targetRenderer == null || SourceMesh == null) return "未提供目标 SkinnedMeshRenderer / Mesh。";
-                if (preparedMesh != null && !HasData) return "参考缓存与当前 Mesh 不一致，请重新准备。";
-                if (HasData && targetRenderer.rootBone == null) return "当前 GPU 来源需要指定 rootBone。";
+                if (!isActiveAndEnabled)
+                    return "组件停用。";
+                if (targetRenderer == null || SourceMesh == null)
+                    return "未提供目标 SkinnedMeshRenderer / Mesh。";
+                if (preparedMesh != null && !HasData)
+                    return "参考缓存与当前 Mesh 不一致，请重新准备。";
+                if (HasData && targetRenderer.rootBone == null)
+                    return "当前 GPU 来源需要指定 rootBone。";
                 return status ?? (HasData ? "参考状态已准备；等待 GPU 来源。" : "未准备参考状态。");
             }
         }
@@ -59,29 +66,39 @@ namespace HoUrpExtension.GeometryData
 
         private void OnEnable()
         {
-            if (targetRenderer == null) targetRenderer = GetComponent<SkinnedMeshRenderer>();
+            if (targetRenderer == null)
+                targetRenderer = GetComponent<SkinnedMeshRenderer>();
             HoGeometrySkinnedSource.Prepare(targetRenderer);
-            if (prepareOnInitialize && !HasData) Prepare();
+            if (prepareOnInitialize && !HasData)
+                Prepare();
             HoTensionDataRegistry.Register(this);
             bindingDirty = false;
         }
-        private void OnDisable() { HoTensionDataRegistry.Unregister(this); ReleaseGpu(); }
+        private void OnDisable()
+        {
+            HoTensionDataRegistry.Unregister(this);
+            ReleaseGpu();
+        }
         private void OnValidate()
         {
             ProducedFrame = -1;
-            bindingDirty = true; HoTensionDataRegistry.MarkDirty();
+            bindingDirty = true;
+            HoTensionDataRegistry.MarkDirty();
         }
         private void Update()
         {
             // Do not call native Renderer APIs from OnValidate (which may execute on the loading thread).
-            if (!bindingDirty) return;
-            bindingDirty = false; HoTensionDataRegistry.Register(this);
+            if (!bindingDirty)
+                return;
+            bindingDirty = false;
+            HoTensionDataRegistry.Register(this);
         }
 
         /// <summary>Explicitly rebuild topology and reference metrics from the source Mesh's rest pose.</summary>
         public bool Prepare()
         {
-            if (targetRenderer == null) targetRenderer = GetComponent<SkinnedMeshRenderer>();
+            if (targetRenderer == null)
+                targetRenderer = GetComponent<SkinnedMeshRenderer>();
             try
             {
                 Mesh source = SourceMesh;
@@ -91,24 +108,39 @@ namespace HoUrpExtension.GeometryData
                     if (!EditorPrepareUnreadableMesh(source, readable => prepared = HoTensionTopology.Build(readable)) || prepared == null)
                         throw new InvalidOperationException("未能读取导入 Mesh 的参考数据。");
                 }
-                else prepared = HoTensionTopology.Build(source);
+                else
+                    prepared = HoTensionTopology.Build(source);
                 ReleaseGpu();
-                preparedMesh = SourceMesh; restPositions = prepared.positions; restMetrics = prepared.metrics;
-                triangles = prepared.triangles; neighborOffsets = prepared.neighborOffsets; neighbors = prepared.neighbors;
-                cornerOffsets = prepared.cornerOffsets; corners = prepared.corners;
-                lengthEpsilon = prepared.lengthEpsilon; areaEpsilon = prepared.areaEpsilon;
+                preparedMesh = SourceMesh;
+                restPositions = prepared.positions;
+                restMetrics = prepared.metrics;
+                triangles = prepared.triangles;
+                neighborOffsets = prepared.neighborOffsets;
+                neighbors = prepared.neighbors;
+                cornerOffsets = prepared.cornerOffsets;
+                corners = prepared.corners;
+                lengthEpsilon = prepared.lengthEpsilon;
+                areaEpsilon = prepared.areaEpsilon;
                 referenceVersion++;
                 HoGeometrySkinnedSource.Prepare(targetRenderer);
                 status = $"已准备：{VertexCount} 顶点 / {TriangleCount} 三角面，参考版本 {referenceVersion}";
-                if (isActiveAndEnabled) HoTensionDataRegistry.Register(this); else HoTensionDataRegistry.MarkDirty();
+                if (isActiveAndEnabled)
+                    HoTensionDataRegistry.Register(this);
+                else
+                    HoTensionDataRegistry.MarkDirty();
                 bindingDirty = false;
                 return true;
             }
             catch (Exception exception)
             {
                 // An explicitly failed rebuild invalidates the previous reference, so it cannot be consumed silently.
-                preparedMesh = null; ReleaseGpu(); status = exception.Message;
-                if (isActiveAndEnabled) HoTensionDataRegistry.Register(this); else HoTensionDataRegistry.MarkDirty();
+                preparedMesh = null;
+                ReleaseGpu();
+                status = exception.Message;
+                if (isActiveAndEnabled)
+                    HoTensionDataRegistry.Register(this);
+                else
+                    HoTensionDataRegistry.MarkDirty();
                 return false;
             }
         }
@@ -121,6 +153,11 @@ namespace HoUrpExtension.GeometryData
                 Resources = new HoTensionResources(restPositions, restMetrics, triangles, neighborOffsets, neighbors, cornerOffsets, corners, lengthEpsilon, areaEpsilon);
             return Resources;
         }
-        internal void ReleaseGpu() { Resources?.Dispose(); Resources = null; ProducedFrame = -1; }
+        internal void ReleaseGpu()
+        {
+            Resources?.Dispose();
+            Resources = null;
+            ProducedFrame = -1;
+        }
     }
 }

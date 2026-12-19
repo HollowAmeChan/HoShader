@@ -25,7 +25,10 @@ namespace HoUrpExtension.AttributeComposite
         private static readonly ShaderTagId LightModeTag = new("LightMode");
         private static readonly ShaderTagId SingleSampleWriter = new("HoSurfaceSemantic");
 #if UNITY_EDITOR
-        internal string MissingInput { get; set; }
+        internal string MissingInput
+        {
+            get; set;
+        }
 #endif
 
         [System.Diagnostics.Conditional("UNITY_EDITOR")]
@@ -41,7 +44,10 @@ namespace HoUrpExtension.AttributeComposite
         private static readonly int Id0Id = Shader.PropertyToID("_HoCorrelatedId0");
         private static readonly int Id1Id = Shader.PropertyToID("_HoCorrelatedId1");
         private static readonly int ScaleBiasId = Shader.PropertyToID("_BlitScaleBias");
-        private sealed class CaptureData { public RendererListHandle list; }
+        private sealed class CaptureData
+        {
+            public RendererListHandle list;
+        }
         private sealed class ReduceData
         {
             public TextureHandle identity, surface, id0, id1;
@@ -55,22 +61,29 @@ namespace HoUrpExtension.AttributeComposite
             renderPassEvent = active.passEvent;
             ConfigureInput(ScriptableRenderPassInput.None);
         }
-        public void Dispose() { CoreUtils.Destroy(reduce); reduce = null; }
+        public void Dispose()
+        {
+            CoreUtils.Destroy(reduce);
+            reduce = null;
+        }
         private bool WritersSupported()
         {
             checkedMaterials.Clear();
             foreach (HoObjectBufferGroup group in HoObjectBufferGroup.GetActiveGroups())
             {
-                if (group == null) continue;
+                if (group == null)
+                    continue;
                 group.GetAssignedRenderers(assigned);
                 foreach (Renderer renderer in assigned)
                 {
                     if (renderer == null || !renderer.enabled || !renderer.gameObject.activeInHierarchy ||
-                        (settings.layerMask.value & (1 << renderer.gameObject.layer)) == 0) continue;
+                        (settings.layerMask.value & (1 << renderer.gameObject.layer)) == 0)
+                        continue;
                     renderer.GetSharedMaterials(materials);
                     foreach (Material material in materials)
                     {
-                        if (material == null || material.renderQueue < settings.minRenderQueue || material.renderQueue > settings.maxRenderQueue || !checkedMaterials.Add(material)) continue;
+                        if (material == null || material.renderQueue < settings.minRenderQueue || material.renderQueue > settings.maxRenderQueue || !checkedMaterials.Add(material))
+                            continue;
 
                         int correlatedPass = material.FindPass(PassName);
                         if (correlatedPass < 0 || !material.GetShaderPassEnabled(LightMode))
@@ -95,7 +108,7 @@ namespace HoUrpExtension.AttributeComposite
                                 return false;
                             }
                         }
-                        #endif
+#endif
                     }
                 }
             }
@@ -111,54 +124,89 @@ namespace HoUrpExtension.AttributeComposite
             HoObjectBufferRenderGraphResources ob = frame.GetOrCreate<HoObjectBufferRenderGraphResources>();
             var descriptor = camera.cameraTargetDescriptor;
             if (!ob.HasRequiredTextures || !ob.identitySampleTexture.IsValid() || !ob.sampleDomain.IsValid)
-            { Fallback("无法获取物体逐样本身份，请检查区域遮罩绘制顺序。"); return; }
-            if (descriptor.dimension != TextureDimension.Tex2D || descriptor.volumeDepth != 1 || descriptor.useDynamicScale || camera.camera.rect != new Rect(0,0,1,1) ||
+            {
+                Fallback("无法获取物体逐样本身份，请检查区域遮罩绘制顺序。");
+                return;
+            }
+            if (descriptor.dimension != TextureDimension.Tex2D || descriptor.volumeDepth != 1 || descriptor.useDynamicScale || camera.camera.rect != new Rect(0, 0, 1, 1) ||
                 (SystemInfo.graphicsDeviceType != GraphicsDeviceType.Direct3D11 && SystemInfo.graphicsDeviceType != GraphicsDeviceType.Direct3D12) || SystemInfo.graphicsShaderLevel < 50)
-            { Fallback("当前相机或设备不支持逐样本关联，使用单采样结果。"); return; }
+            {
+                Fallback("当前相机或设备不支持逐样本关联，使用单采样结果。");
+                return;
+            }
             HoSemanticSampleDomain domain = new HoSemanticSampleDomain
             {
-                cameraId = camera.camera.GetInstanceID(), frame = Time.frameCount, width = descriptor.width, height = descriptor.height,
-                slices = descriptor.volumeDepth, dimension = descriptor.dimension, dynamicScale = descriptor.useDynamicScale,
-                samples = ob.sampleDomain.samples, view = camera.GetViewMatrix(), projection = camera.GetProjectionMatrix(),
+                cameraId = camera.camera.GetInstanceID(),
+                frame = Time.frameCount,
+                width = descriptor.width,
+                height = descriptor.height,
+                slices = descriptor.volumeDepth,
+                dimension = descriptor.dimension,
+                dynamicScale = descriptor.useDynamicScale,
+                samples = ob.sampleDomain.samples,
+                view = camera.GetViewMatrix(),
+                projection = camera.GetProjectionMatrix(),
                 viewport = camera.camera.rect
             };
-            if (!domain.Matches(ob.sampleDomain)) { Fallback("物体与材质的采样位置不一致，使用单采样结果。"); return; }
+            if (!domain.Matches(ob.sampleDomain))
+            {
+                Fallback("物体与材质的采样位置不一致，使用单采样结果。");
+                return;
+            }
             var packetDescriptor = descriptor;
-            packetDescriptor.graphicsFormat = GraphicsFormat.R8G8B8A8_UNorm; packetDescriptor.depthStencilFormat = GraphicsFormat.None;
-            packetDescriptor.depthBufferBits = 0; packetDescriptor.msaaSamples = domain.samples;
+            packetDescriptor.graphicsFormat = GraphicsFormat.R8G8B8A8_UNorm;
+            packetDescriptor.depthStencilFormat = GraphicsFormat.None;
+            packetDescriptor.depthBufferBits = 0;
+            packetDescriptor.msaaSamples = domain.samples;
             if (SystemInfo.GetRenderTextureSupportedMSAASampleCount(packetDescriptor) != domain.samples ||
                 !SystemInfo.IsFormatSupported(GraphicsFormat.R16G16B16A16_SFloat, GraphicsFormatUsage.Render) || SystemInfo.supportedRenderTargetCount < 3)
-            { Fallback("逐样本关联需要支持对应的渲染纹理格式，使用单采样结果。"); return; }
+            {
+                Fallback("逐样本关联需要支持对应的渲染纹理格式，使用单采样结果。");
+                return;
+            }
             // Material inspection can touch every assigned renderer. Only perform it after
             // the camera actually requests this data and its identity samples are usable.
-            if (!WritersSupported()) return;
+            if (!WritersSupported())
+                return;
 
             var output = frame.GetOrCreate<HoRegionMaskSemanticResources>();
             if (reduce == null)
             {
                 Shader shader = Shader.Find(ReduceShader);
-                if (shader == null || !shader.isSupported) { Fallback("逐样本关联 Shader 不可用，使用单采样结果。"); return; }
+                if (shader == null || !shader.isSupported)
+                {
+                    Fallback("逐样本关联 Shader 不可用，使用单采样结果。");
+                    return;
+                }
                 reduce = CoreUtils.CreateEngineMaterial(shader);
             }
             TextureHandle packet = graph.CreateTexture(new TextureDesc(domain.width, domain.height)
             {
-                name = "_HoSurfaceCorrelatedSamples", format = GraphicsFormat.R8G8B8A8_UNorm,
-                msaaSamples = (MSAASamples)domain.samples, bindTextureMS = domain.samples > 1,
-                clearBuffer = true, clearColor = Color.clear, filterMode = FilterMode.Point
+                name = "_HoSurfaceCorrelatedSamples",
+                format = GraphicsFormat.R8G8B8A8_UNorm,
+                msaaSamples = (MSAASamples)domain.samples,
+                bindTextureMS = domain.samples > 1,
+                clearBuffer = true,
+                clearColor = Color.clear,
+                filterMode = FilterMode.Point
             });
             // Private depth: do not expose or alter OB's depth ownership.
-            var depthDescriptor = descriptor; depthDescriptor.graphicsFormat = GraphicsFormat.None;
+            var depthDescriptor = descriptor;
+            depthDescriptor.graphicsFormat = GraphicsFormat.None;
             depthDescriptor.depthStencilFormat = HoObjectBufferFormatUtility.GetDepthStencilFormat(descriptor);
-            depthDescriptor.msaaSamples = domain.samples; depthDescriptor.bindMS = false;
+            depthDescriptor.msaaSamples = domain.samples;
+            depthDescriptor.bindMS = false;
             TextureHandle depth = UniversalRenderer.CreateRenderGraphTexture(graph, depthDescriptor, "_HoSurfaceCorrelatedDepth", true, FilterMode.Point, TextureWrapMode.Clamp);
             var drawing = RenderingUtils.CreateDrawingSettings(new ShaderTagId(LightMode), frame.Get<UniversalRenderingData>(), camera,
                 frame.Get<UniversalLightData>(), SortingCriteria.CommonOpaque);
             using (var builder = graph.AddRasterRenderPass<CaptureData>("Ho Region Mask Correlated Capture", out var data, Sampler))
             {
                 data.list = graph.CreateRendererList(new RendererListParams(frame.Get<UniversalRenderingData>().cullResults, drawing, filtering));
-                builder.UseRendererList(data.list); builder.SetRenderAttachment(packet, 0, AccessFlags.WriteAll);
+                builder.UseRendererList(data.list);
+                builder.SetRenderAttachment(packet, 0, AccessFlags.WriteAll);
                 HoAttributeCompositeBindings.ReadSurfaceSemantics(builder, frame.GetOrCreate<HoAttributeCompositeRenderGraphResources>());
-                builder.SetRenderAttachmentDepth(depth, AccessFlags.WriteAll); builder.AllowPassCulling(false);
+                builder.SetRenderAttachmentDepth(depth, AccessFlags.WriteAll);
+                builder.AllowPassCulling(false);
                 builder.SetRenderFunc(static (CaptureData d, RasterGraphContext c) =>
                 {
                     // WriteAll skips the graph's load clear. Pooled MSAA stencil must not retain another frame's material writes.
@@ -171,28 +219,50 @@ namespace HoUrpExtension.AttributeComposite
             TextureHandle status = CreateAssociationTexture(graph, domain, "_HoSurfaceSemanticAssociationStatus", true);
             using (var builder = graph.AddRasterRenderPass<ReduceData>("Ho Region Mask Owner Association", out var data, Sampler))
             {
-                data.identity = ob.identitySampleTexture; data.surface = packet; data.id0 = ob.id0Texture; data.id1 = ob.id1Texture;
-                data.material = reduce; data.samples = domain.samples;
-                builder.UseTexture(data.identity, AccessFlags.Read); builder.UseTexture(packet, AccessFlags.Read);
-                builder.UseTexture(data.id0, AccessFlags.Read); builder.UseTexture(data.id1, AccessFlags.Read);
-                builder.SetRenderAttachment(written, 0, AccessFlags.WriteAll); builder.SetRenderAttachment(weighted, 1, AccessFlags.WriteAll);
-                builder.SetRenderAttachment(status, 2, AccessFlags.WriteAll); builder.AllowGlobalStateModification(true); builder.AllowPassCulling(false);
+                data.identity = ob.identitySampleTexture;
+                data.surface = packet;
+                data.id0 = ob.id0Texture;
+                data.id1 = ob.id1Texture;
+                data.material = reduce;
+                data.samples = domain.samples;
+                builder.UseTexture(data.identity, AccessFlags.Read);
+                builder.UseTexture(packet, AccessFlags.Read);
+                builder.UseTexture(data.id0, AccessFlags.Read);
+                builder.UseTexture(data.id1, AccessFlags.Read);
+                builder.SetRenderAttachment(written, 0, AccessFlags.WriteAll);
+                builder.SetRenderAttachment(weighted, 1, AccessFlags.WriteAll);
+                builder.SetRenderAttachment(status, 2, AccessFlags.WriteAll);
+                builder.AllowGlobalStateModification(true);
+                builder.AllowPassCulling(false);
                 builder.SetRenderFunc(static (ReduceData d, RasterGraphContext c) =>
                 {
-                    d.material.DisableKeyword("HO_CORRELATED_2"); d.material.DisableKeyword("HO_CORRELATED_4");
-                    if (d.samples == 2) d.material.EnableKeyword("HO_CORRELATED_2");
-                    if (d.samples == 4) d.material.EnableKeyword("HO_CORRELATED_4");
-                    c.cmd.SetGlobalTexture(IdentitySamplesId, d.identity); c.cmd.SetGlobalTexture(SurfaceSamplesId, d.surface);
-                    c.cmd.SetGlobalTexture(Id0Id, d.id0); c.cmd.SetGlobalTexture(Id1Id, d.id1);
-                    c.cmd.SetGlobalVector(ScaleBiasId, new Vector4(1,1,0,0));
+                    d.material.DisableKeyword("HO_CORRELATED_2");
+                    d.material.DisableKeyword("HO_CORRELATED_4");
+                    if (d.samples == 2)
+                        d.material.EnableKeyword("HO_CORRELATED_2");
+                    if (d.samples == 4)
+                        d.material.EnableKeyword("HO_CORRELATED_4");
+                    c.cmd.SetGlobalTexture(IdentitySamplesId, d.identity);
+                    c.cmd.SetGlobalTexture(SurfaceSamplesId, d.surface);
+                    c.cmd.SetGlobalTexture(Id0Id, d.id0);
+                    c.cmd.SetGlobalTexture(Id1Id, d.id1);
+                    c.cmd.SetGlobalVector(ScaleBiasId, new Vector4(1, 1, 0, 0));
                     c.cmd.DrawProcedural(Matrix4x4.identity, d.material, 0, MeshTopology.Triangles, 3, 1);
                 });
             }
-            output.semanticWrittenCoverageTexture = written; output.semanticWeightedCoverageTexture = weighted;
-            output.semanticAssociationStatusTexture = status; output.semanticSampleDomain = domain;
+            output.semanticWrittenCoverageTexture = written;
+            output.semanticWeightedCoverageTexture = weighted;
+            output.semanticAssociationStatusTexture = status;
+            output.semanticSampleDomain = domain;
         }
         private static TextureHandle CreateAssociationTexture(RenderGraph graph, HoSemanticSampleDomain d, string name, bool status = false) =>
-            graph.CreateTexture(new TextureDesc(d.width, d.height) { name = name, format = status ? GraphicsFormat.R8G8B8A8_UNorm : GraphicsFormat.R16G16B16A16_SFloat,
-                clearBuffer = true, clearColor = Color.clear, filterMode = FilterMode.Point });
+            graph.CreateTexture(new TextureDesc(d.width, d.height)
+            {
+                name = name,
+                format = status ? GraphicsFormat.R8G8B8A8_UNorm : GraphicsFormat.R16G16B16A16_SFloat,
+                clearBuffer = true,
+                clearColor = Color.clear,
+                filterMode = FilterMode.Point
+            });
     }
 }

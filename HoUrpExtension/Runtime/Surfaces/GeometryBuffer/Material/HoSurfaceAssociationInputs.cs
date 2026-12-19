@@ -20,8 +20,12 @@ namespace HoUrpExtension.SurfaceBuffer
         private HoSurfaceAssociationInputs(TextureHandle surfaceDepth, TextureHandle writer,
             TextureHandle geometryDepth, TextureHandle geometry, TextureHandle fallback, Vector4 state)
         {
-            this.surfaceDepth = surfaceDepth; this.writer = writer;
-            this.geometryDepth = geometryDepth; this.geometry = geometry; this.fallback = fallback; this.state = state;
+            this.surfaceDepth = surfaceDepth;
+            this.writer = writer;
+            this.geometryDepth = geometryDepth;
+            this.geometry = geometry;
+            this.fallback = fallback;
+            this.state = state;
         }
 
         internal static HoSurfaceAssociationInputs Read(RenderGraph graph, ContextContainer frame, IBaseRenderGraphBuilder builder)
@@ -38,9 +42,18 @@ namespace HoUrpExtension.SurfaceBuffer
                 sameDomain = gb.rasterSamples == 1 && s.width == g.width && s.height == g.height
                     && s.dimension == g.dimension && s.slices == g.slices;
             }
-            if (surfacePresent) { builder.UseTexture(sb.depthTexture); builder.UseTexture(sb.emissionTexture); }
-            if (geometryPresent) { builder.UseTexture(gb.depthTexture); builder.UseTexture(gb.normalDepthTexture); }
-            if (!surfacePresent || !geometryPresent) builder.UseTexture(graph.defaultResources.blackTexture);
+            if (surfacePresent)
+            {
+                builder.UseTexture(sb.depthTexture);
+                builder.UseTexture(sb.emissionTexture);
+            }
+            if (geometryPresent)
+            {
+                builder.UseTexture(gb.depthTexture);
+                builder.UseTexture(gb.normalDepthTexture);
+            }
+            if (!surfacePresent || !geometryPresent)
+                builder.UseTexture(graph.defaultResources.blackTexture);
             return new HoSurfaceAssociationInputs(sb.depthTexture, sb.emissionTexture, gb.depthTexture, gb.normalDepthTexture, graph.defaultResources.blackTexture,
                 new Vector4(surfacePresent ? 1 : 0, geometryPresent ? 1 : 0, sameDomain ? 1 : 0, 0));
         }

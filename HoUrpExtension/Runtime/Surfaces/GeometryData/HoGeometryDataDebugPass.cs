@@ -31,20 +31,27 @@ namespace HoUrpExtension.GeometryData
         }
         internal void Setup(HoGeometryDataDebugSettings configuration, Material debugMaterial)
         {
-            settings = configuration; material = debugMaterial; renderPassEvent = RenderPassEvent.AfterRenderingPostProcessing;
+            settings = configuration;
+            material = debugMaterial;
+            renderPassEvent = RenderPassEvent.AfterRenderingPostProcessing;
         }
         internal void Dispose()
         {
-            if (allMaterials != null) foreach (Material value in allMaterials) CoreUtils.Destroy(value);
+            if (allMaterials != null)
+                foreach (Material value in allMaterials)
+                    CoreUtils.Destroy(value);
             allMaterials = null;
         }
         private void PrepareMaterials()
         {
             if (allMaterials == null || allMaterials[0].shader != material.shader)
             {
-                if (allMaterials != null) foreach (Material value in allMaterials) CoreUtils.Destroy(value);
+                if (allMaterials != null)
+                    foreach (Material value in allMaterials)
+                        CoreUtils.Destroy(value);
                 allMaterials = new Material[HoGeometryDataDebugViewInfo.Views.Length];
-                for (int i = 0; i < allMaterials.Length; i++) allMaterials[i] = CoreUtils.CreateEngineMaterial(material.shader);
+                for (int i = 0; i < allMaterials.Length; i++)
+                    allMaterials[i] = CoreUtils.CreateEngineMaterial(material.shader);
             }
             for (int i = 0; i < allMaterials.Length; i++)
             {
@@ -62,22 +69,28 @@ namespace HoUrpExtension.GeometryData
             var lightData = frameData.Get<UniversalLightData>();
             var color = resourceData.activeColorTexture;
             if (!color.IsValid() || !HoOutlineDataRegistry.TryGetBuffers(out var outlineEntries, out var outlineValues)
-                || !HoTensionDataRegistry.TryGetBuffers(out var tensionEntries, out var tensionValues)) return;
+                || !HoTensionDataRegistry.TryGetBuffers(out var tensionEntries, out var tensionValues))
+                return;
             color = CreateDebugTarget(graph, frameData);
             bool all = settings.debugMode == HoGeometryDataDebugMode.All;
-            if (all) PrepareMaterials();
+            if (all)
+                PrepareMaterials();
             // Debug geometry has its own depth so previewing the data does not depend on the material's ZWrite/alpha/outline.
-            var desc = graph.GetTextureDesc(color); desc.name = "Ho-GD Debug Depth";
+            var desc = graph.GetTextureDesc(color);
+            desc.name = "Ho-GD Debug Depth";
             desc.colorFormat = UnityEngine.Experimental.Rendering.GraphicsFormat.None;
-            desc.depthBufferBits = DepthBits.Depth32; desc.clearBuffer = true;
+            desc.depthBufferBits = DepthBits.Depth32;
+            desc.clearBuffer = true;
             var debugDepth = graph.CreateTexture(desc);
             var drawing = RenderingUtils.CreateDrawingSettings(Tags, renderingData, cameraData, lightData, SortingCriteria.CommonOpaque);
             drawing.enableDynamicBatching = false;
-            drawing.overrideMaterial = material; drawing.overrideMaterialPassIndex = 0;
+            drawing.overrideMaterial = material;
+            drawing.overrideMaterialPassIndex = 0;
             var filtering = new FilteringSettings(RenderQueueRange.all, settings.debugLayerMask);
             using (var builder = graph.AddRasterRenderPass<Data>("Ho-GD Data Preview", out var d))
             {
-                d.all = all; d.size = DebugSize(graph, color);
+                d.all = all;
+                d.size = DebugSize(graph, color);
                 d.renderers = new RendererListHandle[all ? allMaterials.Length : 1];
                 for (int i = 0; i < d.renderers.Length; i++)
                 {
@@ -85,17 +98,27 @@ namespace HoUrpExtension.GeometryData
                     d.renderers[i] = graph.CreateRendererList(new RendererListParams(renderingData.cullResults, drawing, filtering));
                     builder.UseRendererList(d.renderers[i]);
                 }
-                d.outlineEntries = graph.ImportBuffer(outlineEntries); d.outlineValues = graph.ImportBuffer(outlineValues);
-                d.tensionEntries = graph.ImportBuffer(tensionEntries); d.tensionValues = graph.ImportBuffer(tensionValues);
-                d.material = material; d.mode = (int)settings.debugMode; d.range = Range;
-                d.outlineCount = HoOutlineDataRegistry.EntryCount; d.tensionCount = HoTensionDataRegistry.EntryCount;
-                builder.UseBuffer(d.outlineEntries, AccessFlags.Read); builder.UseBuffer(d.outlineValues, AccessFlags.Read);
-                builder.UseBuffer(d.tensionEntries, AccessFlags.Read); builder.UseBuffer(d.tensionValues, AccessFlags.Read);
-                builder.SetRenderAttachment(color, 0, AccessFlags.WriteAll); builder.SetRenderAttachmentDepth(debugDepth, AccessFlags.WriteAll);
-                builder.AllowGlobalStateModification(true); builder.AllowPassCulling(false);
+                d.outlineEntries = graph.ImportBuffer(outlineEntries);
+                d.outlineValues = graph.ImportBuffer(outlineValues);
+                d.tensionEntries = graph.ImportBuffer(tensionEntries);
+                d.tensionValues = graph.ImportBuffer(tensionValues);
+                d.material = material;
+                d.mode = (int)settings.debugMode;
+                d.range = Range;
+                d.outlineCount = HoOutlineDataRegistry.EntryCount;
+                d.tensionCount = HoTensionDataRegistry.EntryCount;
+                builder.UseBuffer(d.outlineEntries, AccessFlags.Read);
+                builder.UseBuffer(d.outlineValues, AccessFlags.Read);
+                builder.UseBuffer(d.tensionEntries, AccessFlags.Read);
+                builder.UseBuffer(d.tensionValues, AccessFlags.Read);
+                builder.SetRenderAttachment(color, 0, AccessFlags.WriteAll);
+                builder.SetRenderAttachmentDepth(debugDepth, AccessFlags.WriteAll);
+                builder.AllowGlobalStateModification(true);
+                builder.AllowPassCulling(false);
                 builder.SetRenderFunc(static (Data data, RasterGraphContext context) =>
                 {
-                    data.material.SetFloat(ModeId, data.mode); data.material.SetFloat(RangeId, data.range);
+                    data.material.SetFloat(ModeId, data.mode);
+                    data.material.SetFloat(RangeId, data.range);
                     context.cmd.SetGlobalBuffer(HoOutlineDataRegistry.EntriesId, data.outlineEntries);
                     context.cmd.SetGlobalBuffer(HoOutlineDataRegistry.ValuesId, data.outlineValues);
                     context.cmd.SetGlobalBuffer(HoTensionDataRegistry.EntriesId, data.tensionEntries);
@@ -110,7 +133,8 @@ namespace HoUrpExtension.GeometryData
                         Vector4 rect = HoDebugGrid.Rect(i, data.renderers.Length);
                         context.cmd.SetViewport(new Rect(rect.x * data.size.x, (1 - rect.y - rect.w) * data.size.y, rect.z * data.size.x, rect.w * data.size.y));
                         context.cmd.DrawRendererList(data.renderers[i]);
-                        if (data.all) HoDebugGrid.DrawLabel(context.cmd, HoGeometryDataDebugViewInfo.Views[i].ShortName, data.renderers.Length);
+                        if (data.all)
+                            HoDebugGrid.DrawLabel(context.cmd, HoGeometryDataDebugViewInfo.Views[i].ShortName, data.renderers.Length);
                     }
                     context.cmd.SetViewport(new Rect(0, 0, data.size.x, data.size.y));
                 });

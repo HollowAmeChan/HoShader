@@ -11,7 +11,12 @@ namespace HoUrpExtension.Atmosphere
         public TextureHandle densityTexture = TextureHandle.nullHandle;
         public bool published;
         public bool IsValid => published && snapshot.valid && densityTexture.IsValid();
-        public override void Reset() { snapshot = default; densityTexture = TextureHandle.nullHandle; published = false; }
+        public override void Reset()
+        {
+            snapshot = default;
+            densityTexture = TextureHandle.nullHandle;
+            published = false;
+        }
     }
 
     public static class HoAtmosphereMediumBindings
@@ -35,10 +40,14 @@ namespace HoUrpExtension.Atmosphere
             cmd.SetGlobalMatrix(RegionToWorldId, s.valid ? s.worldToRegion.inverse : Matrix4x4.identity);
             cmd.SetGlobalVector(HalfSizeId, s.halfSizeAndBlend);
             cmd.SetGlobalVector(DensityId, input.IsValid ? s.densityAndWeight : Vector4.zero);
-            cmd.SetGlobalVector(TintId, s.tint); cmd.SetGlobalVector(NoiseId, s.noise); cmd.SetGlobalVector(WindId, s.wind);
+            cmd.SetGlobalVector(TintId, s.tint);
+            cmd.SetGlobalVector(NoiseId, s.noise);
+            cmd.SetGlobalVector(WindId, s.wind);
             cmd.SetGlobalFloat(TimeId, time);
-            cmd.SetGlobalVector(AlbedoId, s.albedo); cmd.SetGlobalVector(OpticsId, s.optics);
-            if (input.densityTexture.IsValid()) cmd.SetGlobalTexture(TextureId, input.densityTexture);
+            cmd.SetGlobalVector(AlbedoId, s.albedo);
+            cmd.SetGlobalVector(OpticsId, s.optics);
+            if (input.densityTexture.IsValid())
+                cmd.SetGlobalTexture(TextureId, input.densityTexture);
         }
     }
 
@@ -48,20 +57,30 @@ namespace HoUrpExtension.Atmosphere
         private HoAtmosphereMediumSnapshot snapshot;
         private Texture3D wrappedTexture, fallback;
         private RTHandle texture;
-        internal HoAtmosphereMediumPass() { renderPassEvent = RenderPassEvent.AfterRenderingPrePasses; }
+        internal HoAtmosphereMediumPass()
+        {
+            renderPassEvent = RenderPassEvent.AfterRenderingPrePasses;
+        }
         internal void Setup(HoAtmosphereMediumSnapshot value) => snapshot = value;
-        private sealed class Data { internal HoAtmosphereMediumResources input; internal float time; }
+        private sealed class Data
+        {
+            internal HoAtmosphereMediumResources input; internal float time;
+        }
         public override void RecordRenderGraph(RenderGraph graph, ContextContainer frameData)
         {
             EnsureTexture();
             var input = frameData.GetOrCreate<HoAtmosphereMediumResources>();
-            input.snapshot = snapshot; input.densityTexture = graph.ImportTexture(texture); input.published = true;
+            input.snapshot = snapshot;
+            input.densityTexture = graph.ImportTexture(texture);
+            input.published = true;
             using (var builder = graph.AddRasterRenderPass<Data>("HoAtmosphere Medium Publish", out var data))
             {
-                data.input = input; data.time = snapshot.sampleTime;
+                data.input = input;
+                data.time = snapshot.sampleTime;
                 builder.UseTexture(input.densityTexture, AccessFlags.Read);
                 builder.SetGlobalTextureAfterPass(input.densityTexture, HoAtmosphereMediumBindings.TextureId);
-                builder.AllowGlobalStateModification(true); builder.AllowPassCulling(false);
+                builder.AllowGlobalStateModification(true);
+                builder.AllowPassCulling(false);
                 builder.SetRenderFunc(static (Data d, RasterGraphContext context) =>
                 {
                     using (new ProfilingScope(context.cmd, ProfilingSampler))
@@ -79,17 +98,24 @@ namespace HoUrpExtension.Atmosphere
                 if (fallback == null)
                 {
                     fallback = new Texture3D(1, 1, 1, TextureFormat.RGBA32, false) { name = "HoAtmosphere Uniform Density", hideFlags = HideFlags.HideAndDontSave };
-                    fallback.SetPixel(0, 0, 0, Color.white); fallback.Apply();
+                    fallback.SetPixel(0, 0, 0, Color.white);
+                    fallback.Apply();
                 }
                 source = fallback;
             }
-            if (wrappedTexture == source && texture != null) return;
-            texture?.Release(); texture = RTHandles.Alloc(source); wrappedTexture = source;
+            if (wrappedTexture == source && texture != null)
+                return;
+            texture?.Release();
+            texture = RTHandles.Alloc(source);
+            wrappedTexture = source;
         }
         internal void Dispose()
         {
-            texture?.Release(); texture = null; wrappedTexture = null;
-            CoreUtils.Destroy(fallback); fallback = null;
+            texture?.Release();
+            texture = null;
+            wrappedTexture = null;
+            CoreUtils.Destroy(fallback);
+            fallback = null;
             HoAtmosphereMediumBindings.ResetGlobals();
         }
     }

@@ -7,7 +7,10 @@ namespace HoUrpExtension.GeometryData
     public static class HoOutlineDataRegistry
     {
         [StructLayout(LayoutKind.Sequential)]
-        private struct Entry { public uint offset, count, valid, reserved; }
+        private struct Entry
+        {
+            public uint offset, count, valid, reserved;
+        }
         // One owner token per Renderer: a component may publish several draws.
         private sealed class Source
         {
@@ -27,21 +30,27 @@ namespace HoUrpExtension.GeometryData
         public static readonly int ValuesId = Shader.PropertyToID("_HoGDOutlineValues");
         public static readonly int CountId = Shader.PropertyToID("_HoGDOutlineEntryCount");
         public static readonly int AvailableId = Shader.PropertyToID("_HoGDOutlineAvailable");
-        public static int EntryCount { get; private set; }
+        public static int EntryCount
+        {
+            get; private set;
+        }
         public static int ProducerCount => Producers.Count;
         public static bool TryGetBuffers(out GraphicsBuffer entryBuffer, out GraphicsBuffer valueBuffer)
         {
-            entryBuffer = entries; valueBuffer = values;
+            entryBuffer = entries;
+            valueBuffer = values;
             return entries != null && entries.IsValid() && values != null && values.IsValid();
         }
         public static bool IsPublished(HoGeometryDataOutlineCorrection producer) => GetPublishedRendererCount(producer) > 0;
 
         public static int GetPublishedRendererCount(HoGeometryDataOutlineCorrection producer)
         {
-            if (producer == null || !producer.isActiveAndEnabled || dirty || entries == null || !entries.IsValid()) return 0;
+            if (producer == null || !producer.isActiveAndEnabled || dirty || entries == null || !entries.IsValid())
+                return 0;
             int count = 0;
             foreach (var source in Bound)
-                if (source.producer == producer && producer.GetPreparedData(source.renderer) == source.data) count++;
+                if (source.producer == producer && producer.GetPreparedData(source.renderer) == source.data)
+                    count++;
             return count;
         }
 
@@ -55,13 +64,16 @@ namespace HoUrpExtension.GeometryData
             }
             changed |= SynchronizeSources(producer, Producers[producer]);
             // Unity snapshots draw metadata during camera culling, before AddRenderPasses/RecordRenderGraph.
-            if (changed) UpdateBindings();
+            if (changed)
+                UpdateBindings();
             dirty |= changed;
         }
         internal static void Unregister(HoGeometryDataOutlineCorrection producer)
         {
-            if (!Producers.TryGetValue(producer, out var sources)) return;
-            foreach (var source in sources.Values) Release(source);
+            if (!Producers.TryGetValue(producer, out var sources))
+                return;
+            foreach (var source in sources.Values)
+                Release(source);
             Producers.Remove(producer);
             UpdateBindings();
             dirty = true;
@@ -93,7 +105,9 @@ namespace HoUrpExtension.GeometryData
                 TargetRenderers.Clear();
             }
             var removed = new List<Renderer>();
-            foreach (var pair in sources) if (!targets.Contains(pair.Key)) removed.Add(pair.Key);
+            foreach (var pair in sources)
+                if (!targets.Contains(pair.Key))
+                    removed.Add(pair.Key);
             foreach (var renderer in removed)
             {
                 Release(sources[renderer]);
@@ -126,7 +140,8 @@ namespace HoUrpExtension.GeometryData
                         continue;
                     }
                     WarnedAmbiguous.Remove(source.renderer);
-                    if (source.data == null) Release(source);
+                    if (source.data == null)
+                        Release(source);
                     else if (!Bound.Contains(source) && HoGeometryRendererBinding.Acquire(source.renderer, source) != 0)
                         Bound.Add(source);
                 }
@@ -136,11 +151,15 @@ namespace HoUrpExtension.GeometryData
         public static void Capture(out GraphicsBuffer entryBuffer, out GraphicsBuffer valueBuffer)
         {
             bool changed = false;
-            foreach (var pair in Producers) changed |= SynchronizeSources(pair.Key, pair.Value);
-            if (changed) UpdateBindings();
+            foreach (var pair in Producers)
+                changed |= SynchronizeSources(pair.Key, pair.Value);
+            if (changed)
+                UpdateBindings();
             dirty |= changed || bindingRevision != HoGeometryRendererBinding.Revision;
-            if (dirty || entries == null || !entries.IsValid() || values == null || !values.IsValid()) Rebuild();
-            entryBuffer = entries; valueBuffer = values;
+            if (dirty || entries == null || !entries.IsValid() || values == null || !values.IsValid())
+                Rebuild();
+            entryBuffer = entries;
+            valueBuffer = values;
         }
 
         private static void Rebuild()
@@ -159,18 +178,28 @@ namespace HoUrpExtension.GeometryData
                 }
                 records.Add(slot, new Entry { offset = offset, count = (uint)source.data.Length, valid = 1 });
             }
-            var rows=new Entry[HoGeometryRendererBinding.SlotCapacity];
-            foreach(var record in records)rows[record.Key]=record.Value;
-            entries?.Dispose();values?.Dispose();
-            entries=new GraphicsBuffer(GraphicsBuffer.Target.Structured,rows.Length,16){name="Ho-GD Outline Entries"};
-            values=new GraphicsBuffer(GraphicsBuffer.Target.Structured,data.Count,16){name="Ho-GD Outline Values"};
-            entries.SetData(rows);values.SetData(data);EntryCount=rows.Length;dirty=false;
-            bindingRevision=HoGeometryRendererBinding.Revision;
+            var rows = new Entry[HoGeometryRendererBinding.SlotCapacity];
+            foreach (var record in records)
+                rows[record.Key] = record.Value;
+            entries?.Dispose();
+            values?.Dispose();
+            entries = new GraphicsBuffer(GraphicsBuffer.Target.Structured, rows.Length, 16) { name = "Ho-GD Outline Entries" };
+            values = new GraphicsBuffer(GraphicsBuffer.Target.Structured, data.Count, 16) { name = "Ho-GD Outline Values" };
+            entries.SetData(rows);
+            values.SetData(data);
+            EntryCount = rows.Length;
+            dirty = false;
+            bindingRevision = HoGeometryRendererBinding.Revision;
         }
         public static void ReleaseResources()
         {
             HoGeometryDataShaderState.BindEmpty(EntriesId, ValuesId, CountId, AvailableId);
-            entries?.Dispose();values?.Dispose();entries=null;values=null;EntryCount=0;dirty=true;
+            entries?.Dispose();
+            values?.Dispose();
+            entries = null;
+            values = null;
+            EntryCount = 0;
+            dirty = true;
         }
     }
 }

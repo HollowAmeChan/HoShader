@@ -14,7 +14,10 @@ namespace HoUrpExtension.RT
         Material Resolve(Material source);
         bool SupportsCutout(Material source);
         void EndPrepare();
-        int Signature { get; }
+        int Signature
+        {
+            get;
+        }
     }
 
     internal sealed class HoRTViewRequest
@@ -30,13 +33,18 @@ namespace HoUrpExtension.RT
             uint mask = 255, object profileKey = null, Func<IHoRTMaterialProfile> createProfile = null,
             HoRTGeometryPolicy geometryPolicy = HoRTGeometryPolicy.Surface)
         {
-            if (mask > 255) throw new ArgumentOutOfRangeException(nameof(mask));
-            if (createProfile != null && profileKey == null) throw new ArgumentException("A material profile factory requires a stable profile key", nameof(profileKey));
-            this.geometryLayers = geometryLayers; this.mask = mask;
-            this.profileKey = profileKey; this.createProfile = createProfile;
+            if (mask > 255)
+                throw new ArgumentOutOfRangeException(nameof(mask));
+            if (createProfile != null && profileKey == null)
+                throw new ArgumentException("A material profile factory requires a stable profile key", nameof(profileKey));
+            this.geometryLayers = geometryLayers;
+            this.mask = mask;
+            this.profileKey = profileKey;
+            this.createProfile = createProfile;
             this.geometryPolicy = geometryPolicy;
             this.excludedMaterials = new Material[excludedMaterials?.Count ?? 0];
-            for (int i = 0; i < this.excludedMaterials.Length; i++) this.excludedMaterials[i] = excludedMaterials[i];
+            for (int i = 0; i < this.excludedMaterials.Length; i++)
+                this.excludedMaterials[i] = excludedMaterials[i];
         }
     }
 
@@ -50,22 +58,33 @@ namespace HoUrpExtension.RT
         private readonly HoRTRendererFeature.View resources;
         private readonly ulong epoch;
         internal HoRTView(HoRTRendererFeature.Domain domain, HoRTRendererFeature.View resources)
-        { this.domain = domain; this.resources = resources; epoch = domain.epoch; }
+        {
+            this.domain = domain;
+            this.resources = resources;
+            epoch = domain.epoch;
+        }
         internal bool IsValid => domain != null && !domain.retired && domain.frozen && domain.epoch == epoch
             && domain.owner != null && domain.owner.isActive;
         internal HoRTScene Scene => IsValid ? resources.scene : throw new InvalidOperationException("Stale Ho-RT view");
         internal HoRTLightInputs GetLights(int layerMask, HoRTLightOrder order)
         {
-            if (!IsValid) throw new InvalidOperationException("Stale Ho-RT view");
+            if (!IsValid)
+                throw new InvalidOperationException("Stale Ho-RT view");
             return domain.lights.Select(layerMask, order);
         }
         internal int MaterialSignature => IsValid ? resources.profile?.Signature ?? 0 : 0;
         internal IHoRTMaterialProfile MaterialProfile => IsValid ? resources.profile : throw new InvalidOperationException("Stale Ho-RT material profile");
         internal HoRTScene.Inputs Read(RenderGraph graph, IUnsafeRenderGraphBuilder builder)
-        { var scene = Scene; domain.capturedInput = true; return scene.Read(graph, builder); }
+        {
+            var scene = Scene;
+            domain.capturedInput = true;
+            return scene.Read(graph, builder);
+        }
         // Consumer-owned GPU resources can outlive Create/Dispose while a
         // captured view is still executing. Reuse the host's completion fence.
         internal void ReleaseAfterUse(IDisposable resource)
-        { HoRTRendererFeature.ReleaseAfterUse(domain, resource); }
+        {
+            HoRTRendererFeature.ReleaseAfterUse(domain, resource);
+        }
     }
 }

@@ -4,8 +4,14 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.RenderGraphModule;
 namespace HoUrpExtension.RTShadow
 {
-    public enum HoRTShadowProductStatus { Available, Unsupported, NoReceivers }
-    public enum HoRTShadowPixelStatus { Unrequested = 0, Valid = 1, InvalidSurface = 2, OutsideLightDomain = 3, RayLimitTooShort = 4 }
+    public enum HoRTShadowProductStatus
+    {
+        Available, Unsupported, NoReceivers
+    }
+    public enum HoRTShadowPixelStatus
+    {
+        Unrequested = 0, Valid = 1, InvalidSurface = 2, OutsideLightDomain = 3, RayLimitTooShort = 4
+    }
     public readonly struct HoRTShadowLightInfo
     {
         public readonly Light Light;
@@ -17,7 +23,20 @@ namespace HoUrpExtension.RTShadow
         public readonly int Samples, Receivers, Estimates;
         internal HoRTShadowLightInfo(Light light, long id, int slot, int width, int height, HoRTShadowReconstruction reconstruction, bool reset, int frame,
             float angle, int samples, int receivers, int estimates)
-        { Light = light; LightId = id; Slot = slot; Width = width; Height = height; Reconstruction = reconstruction; HistoryReset = reset; HistoryFrame = frame; AngularDiameter = angle; Samples = samples; Receivers = receivers; Estimates = estimates; }
+        {
+            Light = light;
+            LightId = id;
+            Slot = slot;
+            Width = width;
+            Height = height;
+            Reconstruction = reconstruction;
+            HistoryReset = reset;
+            HistoryFrame = frame;
+            AngularDiameter = angle;
+            Samples = samples;
+            Receivers = receivers;
+            Estimates = estimates;
+        }
     }
     // Texture handles are borrowed only in this current camera RenderGraph.
     public readonly struct HoRTShadowProduct
@@ -39,18 +58,44 @@ namespace HoUrpExtension.RTShadow
             HoRTShadowProductStatus status = HoRTShadowProductStatus.Available, string reason = null,
             TextureHandle sourceDepth = default, float lightShadowStrength = 0)
         {
-            Light=light;LightId=id;Slot=slot;RenderSerial=serial;Width=width;Height=height;Samples=samples;Estimates=estimates;
-            SceneLifetime=sceneLifetime;SceneRevision=sceneRevision;Reconstruction=mode;Raw=raw;Visibility=visibility;
-            Status=status;Reason=reason;SourceDepth=sourceDepth;LightShadowStrength=lightShadowStrength;
+            Light = light;
+            LightId = id;
+            Slot = slot;
+            RenderSerial = serial;
+            Width = width;
+            Height = height;
+            Samples = samples;
+            Estimates = estimates;
+            SceneLifetime = sceneLifetime;
+            SceneRevision = sceneRevision;
+            Reconstruction = mode;
+            Raw = raw;
+            Visibility = visibility;
+            Status = status;
+            Reason = reason;
+            SourceDepth = sourceDepth;
+            LightShadowStrength = lightShadowStrength;
         }
     }
     public sealed class HoRTShadowRenderGraphResources : ContextItem
     {
         private readonly List<HoRTShadowProduct> products = new();
         public IReadOnlyList<HoRTShadowProduct> Products => products;
-        public Camera Camera { get; internal set; }
+        public Camera Camera
+        {
+            get; internal set;
+        }
         public bool TryGet(long lightId, out HoRTShadowProduct product)
-        { foreach(var item in products)if(item.LightId==lightId){product=item;return true;}product=default;return false; }
+        {
+            foreach (var item in products)
+                if (item.LightId == lightId)
+                {
+                    product = item;
+                    return true;
+                }
+            product = default;
+            return false;
+        }
         internal void Add(HoRTShadowProduct product) => products.Add(product);
 
         public override void Reset()

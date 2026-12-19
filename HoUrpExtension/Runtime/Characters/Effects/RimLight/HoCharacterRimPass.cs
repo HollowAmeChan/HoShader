@@ -31,7 +31,14 @@ namespace HoUrpExtension.CharacterSpecialization
             internal RTHandle atlas;
             internal int capacity;
             internal double lastUsed;
-            internal void Dispose() { lights?.Dispose(); lights = null; atlas?.Release(); atlas = null; capacity = 0; }
+            internal void Dispose()
+            {
+                lights?.Dispose();
+                lights = null;
+                atlas?.Release();
+                atlas = null;
+                capacity = 0;
+            }
         }
         private struct Caster
         {
@@ -70,13 +77,19 @@ namespace HoUrpExtension.CharacterSpecialization
             internal bool punctualKeyword;
             internal int width, height;
         }
-        private sealed class PassData { internal Frame frame; }
+        private sealed class PassData
+        {
+            internal Frame frame;
+        }
 
         private readonly Dictionary<int, CameraResources> cameras = new Dictionary<int, CameraResources>();
         private HoCharacterRimConfiguration configuration;
         private Camera setupCamera;
         private bool currentXr;
-        internal string Status { get; private set; }
+        internal string Status
+        {
+            get; private set;
+        }
 
         public HoCharacterRimPass()
         {
@@ -107,30 +120,50 @@ namespace HoUrpExtension.CharacterSpecialization
 
         private Frame Prepare(Camera camera, Matrix4x4 view, Matrix4x4 projection, int width, int height)
         {
-            var frame = new Frame { cameraView = view, cameraProjection = projection,
-                cameraPosition = camera.transform.position, width = width, height = height,
+            var frame = new Frame
+            {
+                cameraView = view,
+                cameraProjection = projection,
+                cameraPosition = camera.transform.position,
+                width = width,
+                height = height,
                 cameraGPUProjection = GL.GetGPUProjectionMatrix(projection, true),
                 cameraViewport = ResolveCameraViewport(camera, null, false, width, height),
                 punctualKeyword = Shader.IsKeywordEnabled(PunctualKeyword),
                 previousLightDirection = Shader.GetGlobalVector("_LightDirection"),
                 previousLightPosition = Shader.GetGlobalVector("_LightPosition"),
-                previousShadowBias = Shader.GetGlobalVector("_ShadowBias") };
+                previousShadowBias = Shader.GetGlobalVector("_ShadowBias")
+            };
             if (!configuration.enabled || camera != setupCamera
                 || (camera.cameraType != CameraType.Game && camera.cameraType != CameraType.SceneView))
-            { Status = "当前相机未启用专用 Rim。"; return frame; }
+            {
+                Status = "当前相机未启用专用 Rim。";
+                return frame;
+            }
             if (SystemInfo.graphicsShaderLevel < 45)
-            { Status = "专用 Rim 的对象身份与光源表需要 Shader Model 4.5。"; return frame; }
+            {
+                Status = "专用 Rim 的对象身份与光源表需要 Shader Model 4.5。";
+                return frame;
+            }
             var sources = new List<Source>();
             var memberCache = new Dictionary<HoObjectBufferGroup, List<Renderer>>();
             // Use the actual URP matrices, including base-camera aspect inherited by an overlay.
             var cameraPlanes = GeometryUtility.CalculateFrustumPlanes(projection * view);
             foreach (var component in HoCharacterRimLight.Active)
             {
-                if (component == null) continue;
-                if (!component.TryResolve(out var owner, out var query)) { continue; }
+                if (component == null)
+                    continue;
+                if (!component.TryResolve(out var owner, out var query))
+                {
+                    continue;
+                }
                 // A parallel source's position is irrelevant: qualify the character, not the empty object's layer/radius.
                 if (!memberCache.TryGetValue(owner, out var members))
-                { members = new List<Renderer>(); HoACSurfaceCatalog.CollectRenderers(owner, members); memberCache.Add(owner, members); }
+                {
+                    members = new List<Renderer>();
+                    HoACSurfaceCatalog.CollectRenderers(owner, members);
+                    memberCache.Add(owner, members);
+                }
                 bool cameraReceives = false;
                 bool hasReceiverBounds = false;
                 Bounds receiverBounds = default;
@@ -139,14 +172,28 @@ namespace HoUrpExtension.CharacterSpecialization
                         && (camera.cullingMask & (1 << member.gameObject.layer)) != 0 && FiniteBounds(member.bounds))
                     {
                         cameraReceives = true;
-                        if (!hasReceiverBounds) { receiverBounds = member.bounds; hasReceiverBounds = true; }
-                        else receiverBounds.Encapsulate(member.bounds);
+                        if (!hasReceiverBounds)
+                        {
+                            receiverBounds = member.bounds;
+                            hasReceiverBounds = true;
+                        }
+                        else
+                            receiverBounds.Encapsulate(member.bounds);
                     }
                 if (!cameraReceives || (!currentXr && !GeometryUtility.TestPlanesAABB(cameraPlanes, receiverBounds)))
-                { component.Status = "所属组不在当前相机接收范围内。"; continue; }
-                if (!component.TryGetLinearRadiance(out Color radiance)) continue;
-                var source = new Source { component = component, group = owner,
-                    rotation = component.transform.rotation, key = StablePath(component.transform) };
+                {
+                    component.Status = "所属组不在当前相机接收范围内。";
+                    continue;
+                }
+                if (!component.TryGetLinearRadiance(out Color radiance))
+                    continue;
+                var source = new Source
+                {
+                    component = component,
+                    group = owner,
+                    rotation = component.transform.rotation,
+                    key = StablePath(component.transform)
+                };
                 source.gpu.directionWidth = new Vector4(component.Direction.x, component.Direction.y, component.Direction.z,
                     Mathf.Clamp01(component.width));
                 source.gpu.colorSoftness = new Vector4(radiance.r, radiance.g, radiance.b,
@@ -157,21 +204,30 @@ namespace HoUrpExtension.CharacterSpecialization
             sources.Sort((a, b) =>
             {
                 int result = a.group.groupId.CompareTo(b.group.groupId);
-                if (result == 0) result = string.CompareOrdinal(a.key, b.key);
+                if (result == 0)
+                    result = string.CompareOrdinal(a.key, b.key);
                 return result != 0 ? result : a.component.GetInstanceID().CompareTo(b.component.GetInstanceID());
             });
             var selected = new List<Source>();
             int lastGroup = 0, groupCount = 0;
             foreach (var source in sources)
             {
-                if (source.group.groupId != lastGroup) { lastGroup = source.group.groupId; groupCount = 0; }
+                if (source.group.groupId != lastGroup)
+                {
+                    lastGroup = source.group.groupId;
+                    groupCount = 0;
+                }
                 if (++groupCount > configuration.maxLightsPerCharacter)
-                { source.component.Status = "超过所属角色活动源预算。"; continue; }
+                {
+                    source.component.Status = "超过所属角色活动源预算。";
+                    continue;
+                }
                 selected.Add(source);
             }
             int requestedShadows = 0;
             foreach (var source in selected)
-                if (source.component.RequestsShadow) requestedShadows++;
+                if (source.component.RequestsShadow)
+                    requestedShadows++;
             // The budget is an upper bound. A small atlas still publishes the
             // tiles it can hold instead of choosing <16px tiles and rejecting all.
             int columnsAtMinimumResolution = Mathf.Max(1, configuration.atlasSize / 16);
@@ -202,16 +258,21 @@ namespace HoUrpExtension.CharacterSpecialization
                     var members = new List<Renderer>();
                     HoACSurfaceCatalog.CollectRenderers(source.group, new[] { source.component.casterSelectionId }, members);
                     if (!BuildSlice(source, members, slices.Count, side, tileSize, configuration, out Slice slice, out string reason))
-                    { source.component.Status = reason; continue; }
+                    {
+                        source.component.Status = reason;
+                        continue;
+                    }
                     slices.Add(slice);
                 }
                 int group = source.group.groupId;
-                if (frame.ranges[group].y == 0) frame.ranges[group].x = output.Count;
+                if (frame.ranges[group].y == 0)
+                    frame.ranges[group].x = output.Count;
                 frame.ranges[group].y++;
                 output.Add(source.gpu);
                 source.component.Status = shadow ? "已发布：所属角色局部阴影。" : "已发布：显式无遮挡补边。";
             }
-            frame.lights = output.ToArray(); frame.slices = slices.ToArray();
+            frame.lights = output.ToArray();
+            frame.slices = slices.ToArray();
             if (output.Count == 0)
             {
                 Status = currentXr && requestedShadows > 0
@@ -221,11 +282,15 @@ namespace HoUrpExtension.CharacterSpecialization
             }
             int id = camera.GetInstanceID();
             if (!cameras.TryGetValue(id, out var resource))
-            { resource = new CameraResources { camera = camera }; cameras.Add(id, resource); }
+            {
+                resource = new CameraResources { camera = camera };
+                cameras.Add(id, resource);
+            }
             resource.lastUsed = Time.realtimeSinceStartupAsDouble;
             if (resource.lights == null || resource.capacity < output.Count)
             {
-                resource.lights?.Dispose(); resource.capacity = Mathf.NextPowerOfTwo(output.Count);
+                resource.lights?.Dispose();
+                resource.capacity = Mathf.NextPowerOfTwo(output.Count);
                 resource.lights = new GraphicsBuffer(GraphicsBuffer.Target.Structured, resource.capacity, HoCharacterRimGpuLight.Stride);
             }
             resource.lights.SetData(frame.lights);
@@ -233,8 +298,11 @@ namespace HoUrpExtension.CharacterSpecialization
             {
                 var descriptor = new RenderTextureDescriptor(configuration.atlasSize, configuration.atlasSize)
                 {
-                    graphicsFormat = GraphicsFormat.None, depthStencilFormat = shadowFormat,
-                    msaaSamples = 1, shadowSamplingMode = ShadowSamplingMode.RawDepth, useMipMap = false
+                    graphicsFormat = GraphicsFormat.None,
+                    depthStencilFormat = shadowFormat,
+                    msaaSamples = 1,
+                    shadowSamplingMode = ShadowSamplingMode.RawDepth,
+                    useMipMap = false
                 };
                 // The per-camera atlas can be prepared before the first URP resource pool exists.
                 var current = resource.atlas?.rt;
@@ -265,7 +333,8 @@ namespace HoUrpExtension.CharacterSpecialization
         private static bool BuildSlice(Source source, List<Renderer> members, int index, int columns, int tileSize,
             HoCharacterRimConfiguration config, out Slice slice, out string reason)
         {
-            slice = null; reason = "所属组没有有效几何 bounds。";
+            slice = null;
+            reason = "所属组没有有效几何 bounds。";
             bool hasBounds = false;
             Bounds bounds = default;
             var casters = new List<Caster>();
@@ -274,11 +343,22 @@ namespace HoUrpExtension.CharacterSpecialization
             // It is independent of the viewing camera, including off-screen upstream geometry.
             foreach (var renderer in members)
             {
-                if (renderer == null || !renderer.enabled || !renderer.gameObject.activeInHierarchy) continue;
+                if (renderer == null || !renderer.enabled || !renderer.gameObject.activeInHierarchy)
+                    continue;
                 if (!FiniteBounds(renderer.bounds))
-                { reason = "所属角色包含无效 bounds；该阴影源已跳过。"; return false; }
-                if (!hasBounds) { bounds = renderer.bounds; hasBounds = true; } else bounds.Encapsulate(renderer.bounds);
-                if (renderer.shadowCastingMode == ShadowCastingMode.Off) continue;
+                {
+                    reason = "所属角色包含无效 bounds；该阴影源已跳过。";
+                    return false;
+                }
+                if (!hasBounds)
+                {
+                    bounds = renderer.bounds;
+                    hasBounds = true;
+                }
+                else
+                    bounds.Encapsulate(renderer.bounds);
+                if (renderer.shadowCastingMode == ShadowCastingMode.Off)
+                    continue;
                 var lod = renderer.GetComponentInParent<LODGroup>();
                 if (lod != null && lod.enabled)
                 {
@@ -288,12 +368,15 @@ namespace HoUrpExtension.CharacterSpecialization
                         foreach (var level in lod.GetLODs())
                         {
                             foreach (var candidate in level.renderers)
-                                if (candidate != null && members.Contains(candidate)) keep.Add(candidate);
-                            if (keep.Count > 0) break;
+                                if (candidate != null && members.Contains(candidate))
+                                    keep.Add(candidate);
+                            if (keep.Count > 0)
+                                break;
                         }
                         lodGroups.Add(lod, keep);
                     }
-                    if (keep.Count > 0 && !keep.Contains(renderer)) continue;
+                    if (keep.Count > 0 && !keep.Contains(renderer))
+                        continue;
                 }
                 int submeshCount;
                 if (renderer is SkinnedMeshRenderer skinned)
@@ -303,29 +386,53 @@ namespace HoUrpExtension.CharacterSpecialization
                     var filter = renderer.GetComponent<MeshFilter>();
                     submeshCount = filter != null && filter.sharedMesh != null ? filter.sharedMesh.subMeshCount : 0;
                 }
-                else { reason = "所属组含不支持的投射 Renderer；该阴影源已跳过。"; return false; }
+                else
+                {
+                    reason = "所属组含不支持的投射 Renderer；该阴影源已跳过。";
+                    return false;
+                }
                 var materials = renderer.sharedMaterials;
                 for (int submesh = 0; submesh < submeshCount; submesh++)
                 {
                     Material material = materials.Length > 0 ? materials[Mathf.Min(submesh, materials.Length - 1)] : null;
-                    if (material == null) continue;
+                    if (material == null)
+                        continue;
                     int pass = FindShadowPass(material);
                     // A material without a ShadowCaster does not cast in Unity either.
-                    if (pass < 0) continue;
-                    casters.Add(new Caster { renderer = renderer, material = material, submesh = submesh, pass = pass,
-                        twoSided = renderer.shadowCastingMode == ShadowCastingMode.TwoSided });
+                    if (pass < 0)
+                        continue;
+                    casters.Add(new Caster
+                    {
+                        renderer = renderer,
+                        material = material,
+                        submesh = submesh,
+                        pass = pass,
+                        twoSided = renderer.shadowCastingMode == ShadowCastingMode.TwoSided
+                    });
                 }
                 // Unity draws surplus material slots over the final submesh.
                 for (int materialIndex = submeshCount; submeshCount > 0 && materialIndex < materials.Length; materialIndex++)
                 {
                     var material = materials[materialIndex];
                     int pass = material != null ? FindShadowPass(material) : -1;
-                    if (pass >= 0) casters.Add(new Caster { renderer = renderer, material = material,
-                        submesh = submeshCount - 1, pass = pass, twoSided = renderer.shadowCastingMode == ShadowCastingMode.TwoSided });
+                    if (pass >= 0)
+                        casters.Add(new Caster
+                        {
+                            renderer = renderer,
+                            material = material,
+                            submesh = submeshCount - 1,
+                            pass = pass,
+                            twoSided = renderer.shadowCastingMode == ShadowCastingMode.TwoSided
+                        });
                 }
             }
-            if (!hasBounds) return false;
-            if (!FiniteBounds(bounds)) { reason = "角色合并 bounds 超出有限数值范围；该阴影源已跳过。"; return false; }
+            if (!hasBounds)
+                return false;
+            if (!FiniteBounds(bounds))
+            {
+                reason = "角色合并 bounds 超出有限数值范围；该阴影源已跳过。";
+                return false;
+            }
             Quaternion rotation = source.rotation;
             Matrix4x4 basis = Matrix4x4.Rotate(Quaternion.Inverse(rotation));
             Vector3 lo = bounds.min, hi = bounds.max, min = new Vector3(float.PositiveInfinity, float.PositiveInfinity, float.PositiveInfinity);
@@ -334,16 +441,23 @@ namespace HoUrpExtension.CharacterSpecialization
             {
                 Vector3 p = basis.MultiplyPoint3x4(new Vector3((corner & 1) == 0 ? lo.x : hi.x,
                     (corner & 2) == 0 ? lo.y : hi.y, (corner & 4) == 0 ? lo.z : hi.z));
-                min = Vector3.Min(min, p); max = Vector3.Max(max, p);
+                min = Vector3.Min(min, p);
+                max = Vector3.Max(max, p);
             }
             if (!FiniteVector(min) || !FiniteVector(max))
-            { reason = "角色光视角 bounds 无效；该阴影源已跳过。"; return false; }
+            {
+                reason = "角色光视角 bounds 无效；该阴影源已跳过。";
+                return false;
+            }
             float extent = Mathf.Max(.01f, Mathf.Max(max.x * .5f - min.x * .5f, max.y * .5f - min.y * .5f));
             extent *= tileSize / Mathf.Max(1f, tileSize - 8f);
             float texel = 2f * extent / tileSize;
             Vector3 center = min * .5f + max * .5f;
             if (!HoCharacterRimLight.Finite(extent) || !HoCharacterRimLight.Finite(texel) || texel <= 0 || !FiniteVector(center))
-            { reason = "阴影投影尺寸或 texel 超出有限数值范围；该源已跳过。"; return false; }
+            {
+                reason = "阴影投影尺寸或 texel 超出有限数值范围；该源已跳过。";
+                return false;
+            }
             center.x = Mathf.Round(center.x / texel) * texel;
             center.y = Mathf.Round(center.y / texel) * texel;
             float padding = Mathf.Max(.01f, texel * (config.depthBias + config.normalBias + 4));
@@ -351,12 +465,16 @@ namespace HoUrpExtension.CharacterSpecialization
             float depth = Mathf.Max(.02f, max.z - min.z + 2 * padding);
             if (!HoCharacterRimLight.Finite(padding) || !HoCharacterRimLight.Finite(depth) || !FiniteVector(origin)
                 || !FiniteVector(center) || depth <= .001f)
-            { reason = "阴影偏移或深度范围溢出；该源已跳过。"; return false; }
+            {
+                reason = "阴影偏移或深度范围溢出；该源已跳过。";
+                return false;
+            }
             Matrix4x4 view = Matrix4x4.Scale(new Vector3(1, 1, -1)) * Matrix4x4.TRS(origin, rotation, Vector3.one).inverse;
             Matrix4x4 projection = Matrix4x4.Ortho(-extent, extent, -extent, extent, .001f, depth);
             Matrix4x4 shadowProjection = projection;
             if (SystemInfo.usesReversedZBuffer)
-                for (int c = 0; c < 4; c++) shadowProjection[2, c] = -shadowProjection[2, c];
+                for (int c = 0; c < 4; c++)
+                    shadowProjection[2, c] = -shadowProjection[2, c];
             Matrix4x4 scaleBias = Matrix4x4.identity;
             scaleBias.m00 = scaleBias.m11 = scaleBias.m22 = .5f;
             scaleBias.m03 = scaleBias.m13 = scaleBias.m23 = .5f;
@@ -368,18 +486,29 @@ namespace HoUrpExtension.CharacterSpecialization
                 config.depthBias * texel / depth);
             if (!FiniteMatrix(view) || !FiniteMatrix(projection) || !FiniteMatrix(source.gpu.worldToShadow)
                 || !HoCharacterRimLight.Finite(source.gpu.shadow.z) || !HoCharacterRimLight.Finite(source.gpu.shadow.w))
-            { reason = "阴影矩阵或接收偏移不是有限数值；该源已跳过。"; return false; }
-            slice = new Slice { view = view, projection = projection, direction = source.gpu.directionWidth,
-                viewport = new Rect(x, y, tileSize, tileSize), casters = casters.ToArray() };
+            {
+                reason = "阴影矩阵或接收偏移不是有限数值；该源已跳过。";
+                return false;
+            }
+            slice = new Slice
+            {
+                view = view,
+                projection = projection,
+                direction = source.gpu.directionWidth,
+                viewport = new Rect(x, y, tileSize, tileSize),
+                casters = casters.ToArray()
+            };
             reason = null;
             return true;
         }
 
         private static int FindShadowPass(Material material)
         {
-            if (!material.GetShaderPassEnabled("ShadowCaster")) return -1;
+            if (!material.GetShaderPassEnabled("ShadowCaster"))
+                return -1;
             for (int i = 0; i < material.passCount; i++)
-                if (material.shader.FindPassTagValue(i, LightModeTag) == ShadowTag) return i;
+                if (material.shader.FindPassTagValue(i, LightModeTag) == ShadowTag)
+                    return i;
             return -1;
         }
 
@@ -395,7 +524,9 @@ namespace HoUrpExtension.CharacterSpecialization
 
         private static bool FiniteMatrix(Matrix4x4 value)
         {
-            for (int i = 0; i < 16; i++) if (!HoCharacterRimLight.Finite(value[i])) return false;
+            for (int i = 0; i < 16; i++)
+                if (!HoCharacterRimLight.Finite(value[i]))
+                    return false;
             return true;
         }
 
@@ -411,7 +542,8 @@ namespace HoUrpExtension.CharacterSpecialization
             // actual depth readback/receiver pixels, not the legacy flag alone.
             bool depthSrv = SystemInfo.graphicsDeviceType == GraphicsDeviceType.Direct3D12
                 && SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.Depth);
-            if (!SystemInfo.supportsRawShadowDepthSampling && !depthSrv) return GraphicsFormat.None;
+            if (!SystemInfo.supportsRawShadowDepthSampling && !depthSrv)
+                return GraphicsFormat.None;
             GraphicsFormat[] candidates =
             {
                 GraphicsFormatUtility.GetDepthStencilFormat(32, 0),
@@ -420,7 +552,8 @@ namespace HoUrpExtension.CharacterSpecialization
                 GraphicsFormatUtility.GetDepthStencilFormat(16, 0)
             };
             foreach (GraphicsFormat format in candidates)
-                if (format != GraphicsFormat.None && SystemInfo.IsFormatSupported(format, GraphicsFormatUsage.Render)) return format;
+                if (format != GraphicsFormat.None && SystemInfo.IsFormatSupported(format, GraphicsFormatUsage.Render))
+                    return format;
             return GraphicsFormat.None;
         }
 
@@ -428,7 +561,8 @@ namespace HoUrpExtension.CharacterSpecialization
         {
             // URP's intermediate descriptor already contains the scaled viewport size, with zero offset.
             // The final/backbuffer target retains the actual pixel rectangle (overlays inherit their base).
-            if (!directOutput) return new Rect(0, 0, width, height);
+            if (!directOutput)
+                return new Rect(0, 0, width, height);
             return (baseCamera != null ? baseCamera : camera).pixelRect;
         }
 
@@ -468,10 +602,13 @@ namespace HoUrpExtension.CharacterSpecialization
         private static void DrawAndPublish(RasterCommandBuffer cmd, Frame frame)
         {
             cmd.SetKeyword(HoCharacterRimShaderState.HairReceiverKeyword, false);
-            cmd.SetGlobalFloat(ActiveId, 0); cmd.SetGlobalInt(CountId, 0);
+            cmd.SetGlobalFloat(ActiveId, 0);
+            cmd.SetGlobalInt(CountId, 0);
             var emptyLights = HoCharacterRimShaderState.EmptyLights;
-            if (emptyLights != null) cmd.SetGlobalBuffer(LightsId, emptyLights);
-            if (frame.resources == null || frame.lights == null || frame.lights.Length == 0) return;
+            if (emptyLights != null)
+                cmd.SetGlobalBuffer(LightsId, emptyLights);
+            if (frame.resources == null || frame.lights == null || frame.lights.Length == 0)
+                return;
             if (frame.slices.Length > 0)
             {
                 cmd.ClearRenderTarget(RTClearFlags.Depth, Color.clear, 1, 0);
@@ -479,7 +616,8 @@ namespace HoUrpExtension.CharacterSpecialization
                 cmd.SetGlobalDepthBias(0, 0);
                 foreach (var slice in frame.slices)
                 {
-                    cmd.SetViewport(slice.viewport); cmd.EnableScissorRect(slice.viewport);
+                    cmd.SetViewport(slice.viewport);
+                    cmd.EnableScissorRect(slice.viewport);
                     cmd.SetViewProjectionMatrices(slice.view, slice.projection);
                     Matrix4x4 worldToCamera = Matrix4x4.Scale(new Vector3(1, 1, -1)) * slice.view;
                     cmd.SetGlobalMatrix("unity_WorldToCamera", worldToCamera);
@@ -490,7 +628,8 @@ namespace HoUrpExtension.CharacterSpecialization
                     cmd.SetGlobalVector("_ShadowBias", Vector4.zero);
                     foreach (var caster in slice.casters)
                     {
-                        if (caster.renderer == null || caster.material == null) continue;
+                        if (caster.renderer == null || caster.material == null)
+                            continue;
                         cmd.DrawRenderer(caster.renderer, caster.material, caster.submesh, caster.pass);
                         if (caster.twoSided)
                         {
@@ -500,7 +639,8 @@ namespace HoUrpExtension.CharacterSpecialization
                         }
                     }
                 }
-                cmd.DisableScissorRect(); cmd.SetInvertCulling(false);
+                cmd.DisableScissorRect();
+                cmd.SetInvertCulling(false);
                 cmd.SetKeyword(PunctualKeyword, frame.punctualKeyword);
                 cmd.SetViewProjectionMatrices(frame.cameraView, frame.cameraProjection);
                 Matrix4x4 cameraWorldToView = Matrix4x4.Scale(new Vector3(1, 1, -1)) * frame.cameraView;
@@ -530,14 +670,20 @@ namespace HoUrpExtension.CharacterSpecialization
             var expired = new List<int>();
             foreach (var item in cameras)
                 if (item.Value.camera == null || (item.Value.camera != current
-                    && Time.realtimeSinceStartupAsDouble - item.Value.lastUsed > 10)) expired.Add(item.Key);
-            foreach (int key in expired) { cameras[key].Dispose(); cameras.Remove(key); }
+                    && Time.realtimeSinceStartupAsDouble - item.Value.lastUsed > 10))
+                    expired.Add(item.Key);
+            foreach (int key in expired)
+            {
+                cameras[key].Dispose();
+                cameras.Remove(key);
+            }
         }
 
         public void Dispose()
         {
             ResetCameraState();
-            foreach (var item in cameras.Values) item.Dispose();
+            foreach (var item in cameras.Values)
+                item.Dispose();
             cameras.Clear();
         }
     }

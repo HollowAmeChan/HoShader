@@ -31,9 +31,14 @@ namespace HoUrpExtension.RT
         private HoRTPrimarySurfaceInputs(HoSurfaceAssociationInputs association, HoGeometryMaterialRenderGraphResources sb,
             CameraSnapshot camera, Vector4 state, Vector4 size, TextureHandle fallback)
         {
-            this.association = association; this.camera = camera; this.state = state; this.size = size;
-            color = state.x > .5f ? sb.colorTexture : fallback; normal = state.x > .5f ? sb.normalTexture : fallback;
-            material = state.x > .5f ? sb.materialTexture : fallback; reflection = state.x > .5f ? sb.reflectionTexture : fallback;
+            this.association = association;
+            this.camera = camera;
+            this.state = state;
+            this.size = size;
+            color = state.x > .5f ? sb.colorTexture : fallback;
+            normal = state.x > .5f ? sb.normalTexture : fallback;
+            material = state.x > .5f ? sb.materialTexture : fallback;
+            reflection = state.x > .5f ? sb.reflectionTexture : fallback;
             owner = state.z > .5f ? sb.ownerTexture : fallback;
         }
 
@@ -53,32 +58,44 @@ namespace HoUrpExtension.RT
             }
             if (attributes)
             {
-                builder.UseTexture(sb.colorTexture); builder.UseTexture(sb.normalTexture);
-                builder.UseTexture(sb.materialTexture); builder.UseTexture(sb.reflectionTexture);
+                builder.UseTexture(sb.colorTexture);
+                builder.UseTexture(sb.normalTexture);
+                builder.UseTexture(sb.materialTexture);
+                builder.UseTexture(sb.reflectionTexture);
             }
-            if (hasOwner) builder.UseTexture(sb.ownerTexture);
-            if (!attributes || !hasOwner) builder.UseTexture(graph.defaultResources.blackTexture);
+            if (hasOwner)
+                builder.UseTexture(sb.ownerTexture);
+            if (!attributes || !hasOwner)
+                builder.UseTexture(graph.defaultResources.blackTexture);
             return new HoRTPrimarySurfaceInputs(association, sb, camera,
                 new Vector4(attributes ? 1 : 0, camera.supported ? 1 : 0, hasOwner ? 1 : 0, 0), size, graph.defaultResources.blackTexture);
         }
 
         internal void Bind(RasterCommandBuffer cmd)
         {
-            association.Bind(cmd); camera.Bind(cmd);
-            cmd.SetGlobalVector(StateId, state); cmd.SetGlobalVector(SizeId, size);
+            association.Bind(cmd);
+            camera.Bind(cmd);
+            cmd.SetGlobalVector(StateId, state);
+            cmd.SetGlobalVector(SizeId, size);
             // Native raygeneration needs every declared texture slot even
             // when its validity branch returns before sampling that slot.
-            cmd.SetGlobalTexture(ColorId, color); cmd.SetGlobalTexture(NormalId, normal);
-            cmd.SetGlobalTexture(MaterialId, material); cmd.SetGlobalTexture(ReflectionId, reflection);
+            cmd.SetGlobalTexture(ColorId, color);
+            cmd.SetGlobalTexture(NormalId, normal);
+            cmd.SetGlobalTexture(MaterialId, material);
+            cmd.SetGlobalTexture(ReflectionId, reflection);
             cmd.SetGlobalTexture(OwnerId, owner);
         }
 
         internal void Bind(ComputeCommandBuffer cmd, ComputeShader shader, int kernel)
         {
-            association.Bind(cmd, shader, kernel); camera.Bind(cmd, shader);
-            cmd.SetComputeVectorParam(shader, StateId, state); cmd.SetComputeVectorParam(shader, SizeId, size);
-            cmd.SetComputeTextureParam(shader, kernel, ColorId, color); cmd.SetComputeTextureParam(shader, kernel, NormalId, normal);
-            cmd.SetComputeTextureParam(shader, kernel, MaterialId, material); cmd.SetComputeTextureParam(shader, kernel, ReflectionId, reflection);
+            association.Bind(cmd, shader, kernel);
+            camera.Bind(cmd, shader);
+            cmd.SetComputeVectorParam(shader, StateId, state);
+            cmd.SetComputeVectorParam(shader, SizeId, size);
+            cmd.SetComputeTextureParam(shader, kernel, ColorId, color);
+            cmd.SetComputeTextureParam(shader, kernel, NormalId, normal);
+            cmd.SetComputeTextureParam(shader, kernel, MaterialId, material);
+            cmd.SetComputeTextureParam(shader, kernel, ReflectionId, reflection);
             cmd.SetComputeTextureParam(shader, kernel, OwnerId, owner);
         }
 
@@ -99,7 +116,9 @@ namespace HoUrpExtension.RT
                 zBuffer = reversed ? new Vector4(ratio - 1, 1, (ratio - 1) / far, 1 / far)
                     : new Vector4(1 - ratio, ratio, (1 - ratio) / far, ratio / far);
                 inverseVP = (GL.GetGPUProjectionMatrix(projection, true) * view).inverse;
-                position = view.inverse.GetColumn(3); towardsEye = view.GetRow(2); towardsEye.w = 0;
+                position = view.inverse.GetColumn(3);
+                towardsEye = view.GetRow(2);
+                towardsEye.w = 0;
                 // Initial bridge covers mono standard perspective/ortho, including lens shift and jitter.
                 var standard = camera.orthographic ? Matrix4x4.Ortho(-1, 1, -1, 1, near, far)
                     : Matrix4x4.Perspective(60, 1, near, far);
@@ -109,13 +128,19 @@ namespace HoUrpExtension.RT
             }
             internal void Bind(RasterCommandBuffer cmd)
             {
-                cmd.SetGlobalMatrix(InverseVPId, inverseVP); cmd.SetGlobalVector(CameraPositionId, position);
-                cmd.SetGlobalVector(TowardsEyeId, towardsEye); cmd.SetGlobalVector(ZBufferId, zBuffer); cmd.SetGlobalVector(ClipId, clip);
+                cmd.SetGlobalMatrix(InverseVPId, inverseVP);
+                cmd.SetGlobalVector(CameraPositionId, position);
+                cmd.SetGlobalVector(TowardsEyeId, towardsEye);
+                cmd.SetGlobalVector(ZBufferId, zBuffer);
+                cmd.SetGlobalVector(ClipId, clip);
             }
             internal void Bind(ComputeCommandBuffer cmd, ComputeShader shader)
             {
-                cmd.SetComputeMatrixParam(shader, InverseVPId, inverseVP); cmd.SetComputeVectorParam(shader, CameraPositionId, position);
-                cmd.SetComputeVectorParam(shader, TowardsEyeId, towardsEye); cmd.SetComputeVectorParam(shader, ZBufferId, zBuffer); cmd.SetComputeVectorParam(shader, ClipId, clip);
+                cmd.SetComputeMatrixParam(shader, InverseVPId, inverseVP);
+                cmd.SetComputeVectorParam(shader, CameraPositionId, position);
+                cmd.SetComputeVectorParam(shader, TowardsEyeId, towardsEye);
+                cmd.SetComputeVectorParam(shader, ZBufferId, zBuffer);
+                cmd.SetComputeVectorParam(shader, ClipId, clip);
             }
         }
     }

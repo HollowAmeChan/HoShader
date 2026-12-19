@@ -19,7 +19,10 @@ namespace HoUrpExtension.Atmosphere
         public HoAtmosphereSettings Settings => settings;
         public uint CaptureCount => cache != null ? cache.CaptureCount : 0;
         public string Status { get; private set; } = "未生产";
-        public HoAtmosphereMediumSnapshot Medium { get; private set; }
+        public HoAtmosphereMediumSnapshot Medium
+        {
+            get; private set;
+        }
         public string MediumStatus => Medium.status ?? "未生产";
         public void RefreshEnvironment() => cache?.Refresh();
 
@@ -74,7 +77,8 @@ namespace HoUrpExtension.Atmosphere
             }
             Light sun = RenderSettings.sun;
             int main = renderingData.lightData.mainLightIndex;
-            if (main >= 0 && main < renderingData.lightData.visibleLights.Length) sun = renderingData.lightData.visibleLights[main].light;
+            if (main >= 0 && main < renderingData.lightData.visibleLights.Length)
+                sun = renderingData.lightData.visibleLights[main].light;
             var input = cache.Prepare(settings, sun);
             float gain = volume != null && volume.intensity.overrideState ? volume.intensity.value : settings.intensity;
             float yaw = volume != null && volume.rotationY.overrideState ? volume.rotationY.value : settings.rotationY;
@@ -99,7 +103,8 @@ namespace HoUrpExtension.Atmosphere
                 if (debugMaterial == null)
                 {
                     var shader = Shader.Find("Hidden/HoUrpExtension/Atmosphere/Debug");
-                    if (shader != null) debugMaterial = CoreUtils.CreateEngineMaterial(shader);
+                    if (shader != null)
+                        debugMaterial = CoreUtils.CreateEngineMaterial(shader);
                 }
                 if (debugMaterial != null)
                 {
@@ -111,13 +116,18 @@ namespace HoUrpExtension.Atmosphere
 
         protected override void Dispose(bool disposing)
         {
-            if (registered) RenderPipelineManager.beginCameraRendering -= ResetCamera;
+            if (registered)
+                RenderPipelineManager.beginCameraRendering -= ResetCamera;
             registered = false;
             HoAtmosphereBindings.ResetGlobals();
-            cache?.Dispose(); cache = null;
-            mediumPass?.Dispose(); mediumPass = null; Medium = default;
+            cache?.Dispose();
+            cache = null;
+            mediumPass?.Dispose();
+            mediumPass = null;
+            Medium = default;
             debugPass = null;
-            CoreUtils.Destroy(debugMaterial); debugMaterial = null;
+            CoreUtils.Destroy(debugMaterial);
+            debugMaterial = null;
             environmentPass = null;
         }
 
@@ -129,17 +139,28 @@ namespace HoUrpExtension.Atmosphere
             private new HoAtmosphereCache.Input input;
             private Vector4 parameters, tint, constant;
             private uint revision;
-            public EnvironmentPass(HoAtmosphereCache cache) { this.cache = cache; renderPassEvent = RenderPassEvent.AfterRenderingPrePasses; }
+            public EnvironmentPass(HoAtmosphereCache cache)
+            {
+                this.cache = cache;
+                renderPassEvent = RenderPassEvent.AfterRenderingPrePasses;
+            }
             public void Setup(HoAtmosphereCache.Input input, Vector4 parameters, Vector4 tint, Vector4 constant, uint revision)
             {
-                this.input = input; this.parameters = parameters; this.tint = tint; this.constant = constant; this.revision = revision;
+                this.input = input;
+                this.parameters = parameters;
+                this.tint = tint;
+                this.constant = constant;
+                this.revision = revision;
             }
             private sealed class FaceData
             {
                 public RendererListHandle list; public int size, face; public bool last; public HoAtmosphereCache cache; public HoAtmosphereCache.Input input;
                 public Matrix4x4 view, projection, restoreView, restoreProjection;
             }
-            private sealed class PublishData { public HoAtmosphereRenderGraphResources resources; }
+            private sealed class PublishData
+            {
+                public HoAtmosphereRenderGraphResources resources;
+            }
 
             public override void RecordRenderGraph(RenderGraph graph, ContextContainer frameData)
             {
@@ -154,9 +175,16 @@ namespace HoUrpExtension.Atmosphere
                         // The RG raster attachment fallback does not select all cube faces correctly on D3D11.
                         using (var builder = graph.AddUnsafePass<FaceData>("HoAtmosphere Capture " + (CubemapFace)face, out var data))
                         {
-                            data.list = list; data.size = input.resolution; data.face = face; data.last = face == 5; data.cache = cache; data.input = input;
-                            data.view = faceCamera.worldToCameraMatrix; data.projection = faceCamera.projectionMatrix;
-                            data.restoreView = cameraData.GetViewMatrix(); data.restoreProjection = cameraData.GetProjectionMatrix();
+                            data.list = list;
+                            data.size = input.resolution;
+                            data.face = face;
+                            data.last = face == 5;
+                            data.cache = cache;
+                            data.input = input;
+                            data.view = faceCamera.worldToCameraMatrix;
+                            data.projection = faceCamera.projectionMatrix;
+                            data.restoreView = cameraData.GetViewMatrix();
+                            data.restoreProjection = cameraData.GetProjectionMatrix();
                             builder.UseRendererList(list);
                             builder.UseTexture(texture, AccessFlags.Write);
                             builder.AllowPassCulling(false);
@@ -172,15 +200,19 @@ namespace HoUrpExtension.Atmosphere
                                     cmd.SetViewProjectionMatrices(d.view, d.projection);
                                     cmd.DrawRendererList(d.list);
                                     cmd.SetViewProjectionMatrices(d.restoreView, d.restoreProjection);
-                                    if (d.last) d.cache.Complete(d.input);
+                                    if (d.last)
+                                        d.cache.Complete(d.input);
                                 }
                             });
                         }
                     }
                 }
                 var resources = frameData.GetOrCreate<HoAtmosphereRenderGraphResources>();
-                resources.radianceTexture = texture; resources.parameters = parameters; resources.tint = tint;
-                resources.constantColor = constant; resources.revision = revision;
+                resources.radianceTexture = texture;
+                resources.parameters = parameters;
+                resources.tint = tint;
+                resources.constantColor = constant;
+                resources.revision = revision;
                 using (var builder = graph.AddRasterRenderPass<PublishData>("HoAtmosphere Publish", out var data))
                 {
                     data.resources = resources;

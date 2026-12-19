@@ -22,11 +22,15 @@ namespace HoUrpExtension.RTShadow
         internal void Setup(Material material, HoRTShadowSettings settings)
         {
             this.material = material;
-            mode = (int)settings.debugMode; slot = settings.debugLight; distance = Mathf.Max(.0001f, settings.debugDistance);
+            mode = (int)settings.debugMode;
+            slot = settings.debugLight;
+            distance = Mathf.Max(.0001f, settings.debugDistance);
             renderPassEvent = RenderPassEvent.AfterRenderingPostProcessing;
         }
         private sealed class Data
-        { internal Material material; internal int mode; internal Vector2Int size; internal TextureHandle raw, visibility; internal Vector4 parameters; }
+        {
+            internal Material material; internal int mode; internal Vector2Int size; internal TextureHandle raw, visibility; internal Vector4 parameters;
+        }
 
         public override void RecordRenderGraph(RenderGraph graph, ContextContainer frame)
         {
@@ -35,13 +39,24 @@ namespace HoUrpExtension.RTShadow
             bool available = false;
             foreach (var product in products.Products)
                 if (product.Status == HoRTShadowProductStatus.Available && product.Slot == slot)
-                { raw = product.Raw; visibility = product.Visibility; available = raw.IsValid() && visibility.IsValid(); break; }
+                {
+                    raw = product.Raw;
+                    visibility = product.Visibility;
+                    available = raw.IsValid() && visibility.IsValid();
+                    break;
+                }
             var target = CreateDebugTarget(graph, frame);
             using (var builder = graph.AddRasterRenderPass<Data>("Ho-RTShadow debug", out var data))
             {
-                data.material = material; data.mode = mode; data.size = DebugSize(graph, target);
-                data.raw = raw; data.visibility = visibility; data.parameters = new Vector4(available ? 1 : 0, distance, 0, 0);
-                builder.UseTexture(raw); builder.UseTexture(visibility); builder.SetRenderAttachment(target, 0, AccessFlags.Write);
+                data.material = material;
+                data.mode = mode;
+                data.size = DebugSize(graph, target);
+                data.raw = raw;
+                data.visibility = visibility;
+                data.parameters = new Vector4(available ? 1 : 0, distance, 0, 0);
+                builder.UseTexture(raw);
+                builder.UseTexture(visibility);
+                builder.SetRenderAttachment(target, 0, AccessFlags.Write);
                 builder.AllowGlobalStateModification(true);
                 builder.SetRenderFunc(static (Data d, RasterGraphContext context) =>
                 {

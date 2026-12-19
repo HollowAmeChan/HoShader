@@ -45,8 +45,10 @@ namespace HoUrpExtension.VolumeLight
         public override void Create()
         {
             ResetHistory();
-            dustPass?.Dispose(); dustPass = new HoVolumeLightDustPass();
-            localPass?.Dispose(); localPass = new HoVolumeLightLocalPass();
+            dustPass?.Dispose();
+            dustPass = new HoVolumeLightDustPass();
+            localPass?.Dispose();
+            localPass = new HoVolumeLightLocalPass();
             pass = new SolarPass(this);
 
             debugPass = new SolarDebugPass(pass);
@@ -54,9 +56,9 @@ namespace HoUrpExtension.VolumeLight
             {
                 RenderPipelineManager.beginCameraRendering += BeginCamera;
                 SceneManager.sceneUnloaded += SceneUnloaded;
-                #if UNITY_EDITOR
+#if UNITY_EDITOR
                 UnityEditor.SceneManagement.EditorSceneManager.sceneClosed += SceneUnloaded;
-                #endif
+#endif
                 registered = true;
             }
         }
@@ -72,16 +74,20 @@ namespace HoUrpExtension.VolumeLight
         private void ReleaseResources()
         {
 
-            ResetHistory(); blueNoise = null;
+            ResetHistory();
+            blueNoise = null;
             dustPass?.Dispose();
             localPass?.Dispose();
-            blueNoiseHandle?.Release(); blueNoiseHandle = null;
-            CoreUtils.Destroy(material); material = null;
+            blueNoiseHandle?.Release();
+            blueNoiseHandle = null;
+            CoreUtils.Destroy(material);
+            material = null;
         }
         private void ReleaseCameraResources(Camera camera)
         {
             reconstruction.Remove(camera);
-            if (reconstruction.Count == 0) ReleaseResources();
+            if (reconstruction.Count == 0)
+                ReleaseResources();
         }
         public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData data)
         {
@@ -110,29 +116,44 @@ namespace HoUrpExtension.VolumeLight
             if (main < 0 || data.lightData.visibleLights[main].lightType != LightType.Directional)
             {
                 Status = "局部体积光；无主方向光";
-                reconstruction.Remove(data.cameraData.camera); dustPass.Dispose();
+                reconstruction.Remove(data.cameraData.camera);
+                dustPass.Dispose();
                 return;
             }
             Shader shader = settings.shader != null ? settings.shader : Resources.Load<Shader>("HoVolumeLightSolarHD");
-            if (shader == null) { Status = "Shader 缺失"; ReleaseResources(); return; }
+            if (shader == null)
+            {
+                Status = "Shader 缺失";
+                ReleaseResources();
+                return;
+            }
             if (material == null || material.shader != shader)
             {
                 ResetHistory();
-                CoreUtils.Destroy(material); material = CoreUtils.CreateEngineMaterial(shader);
+                CoreUtils.Destroy(material);
+                material = CoreUtils.CreateEngineMaterial(shader);
             }
             float intensity = volume != null && volume.intensity.overrideState ? volume.intensity.value : settings.intensity;
             float distance = volume != null && volume.maxDistance.overrideState ? volume.maxDistance.value : settings.maxDistance;
             int steps = volume != null && volume.stepCount.overrideState ? volume.stepCount.value : settings.stepCount;
             var aa = volume != null && volume.antialiasing.overrideState ? volume.antialiasing.value : settings.antialiasing;
             reconstructionUnavailable = aa != HoVolumeLightAntialiasing.Off && material.passCount < 6;
-            if (reconstructionUnavailable) aa = HoVolumeLightAntialiasing.Off;
-            if (aa != HoVolumeLightAntialiasing.Off && blueNoise == null) blueNoise = Resources.Load<Texture2D>("HoVolumeLightBlueNoise");
-            if (aa != HoVolumeLightAntialiasing.Off && blueNoise == null) { Status = "采样噪声资源缺失"; return; }
+            if (reconstructionUnavailable)
+                aa = HoVolumeLightAntialiasing.Off;
+            if (aa != HoVolumeLightAntialiasing.Off && blueNoise == null)
+                blueNoise = Resources.Load<Texture2D>("HoVolumeLightBlueNoise");
+            if (aa != HoVolumeLightAntialiasing.Off && blueNoise == null)
+            {
+                Status = "采样噪声资源缺失";
+                return;
+            }
             if (aa != HoVolumeLightAntialiasing.Off && (blueNoiseHandle == null || blueNoiseHandle.externalTexture == null))
             {
-                blueNoiseHandle?.Release(); blueNoiseHandle = RTHandles.Alloc(blueNoise);
+                blueNoiseHandle?.Release();
+                blueNoiseHandle = RTHandles.Alloc(blueNoise);
             }
-            if (aa != HoVolumeLightAntialiasing.Temporal) reconstruction.Remove(data.cameraData.camera);
+            if (aa != HoVolumeLightAntialiasing.Temporal)
+                reconstruction.Remove(data.cameraData.camera);
             float g = volume != null && volume.anisotropy.overrideState ? Mathf.Clamp(HoAtmosphereRegion.Finite(volume.anisotropy.value), -.9f, .9f) :
                 settings.overrideAnisotropy ? Mathf.Clamp(HoAtmosphereRegion.Finite(settings.anisotropy), -.9f, .9f) : 2;
             int debug = volume != null && (data.cameraData.cameraType == CameraType.SceneView ? volume.debugInSceneView.value : volume.debugInGameView.value) ? (int)volume.debugMode.value : 0;
@@ -149,8 +170,10 @@ namespace HoUrpExtension.VolumeLight
             }
             pass.Setup(new Vector4(Mathf.Max(0, HoAtmosphereRegion.Finite(intensity)), Mathf.Max(.01f, HoAtmosphereRegion.Finite(distance, 100)), Mathf.Clamp(steps, 8, 256), g), material, debug, aa, sunSignature);
             renderer.EnqueuePass(pass);
-            dustPass.Setup(Mathf.Max(0, HoAtmosphereRegion.Finite(intensity)), g); renderer.EnqueuePass(dustPass);
-            if (debug != 0) debugPass.Enqueue(renderer, data.cameraData.camera);
+            dustPass.Setup(Mathf.Max(0, HoAtmosphereRegion.Finite(intensity)), g);
+            renderer.EnqueuePass(dustPass);
+            if (debug != 0)
+                debugPass.Enqueue(renderer, data.cameraData.camera);
 
             Status = "已安排太阳 HD";
         }
@@ -160,18 +183,26 @@ namespace HoUrpExtension.VolumeLight
             {
                 RenderPipelineManager.beginCameraRendering -= BeginCamera;
                 SceneManager.sceneUnloaded -= SceneUnloaded;
-                #if UNITY_EDITOR
+#if UNITY_EDITOR
                 UnityEditor.SceneManagement.EditorSceneManager.sceneClosed -= SceneUnloaded;
-                #endif
+#endif
             }
             registered = false;
-            ReleaseResources(); debugPass = null; pass = null; dustPass = null; localPass = null;
+            ReleaseResources();
+            debugPass = null;
+            pass = null;
+            dustPass = null;
+            localPass = null;
         }
 
         private sealed class SolarDebugPass : HoDebugRenderPass
         {
             private readonly SolarPass source;
-            internal SolarDebugPass(SolarPass source) { this.source = source; renderPassEvent = RenderPassEvent.AfterRenderingPostProcessing; }
+            internal SolarDebugPass(SolarPass source)
+            {
+                this.source = source;
+                renderPassEvent = RenderPassEvent.AfterRenderingPostProcessing;
+            }
             public override void RecordRenderGraph(RenderGraph graph, ContextContainer frameData) => source.Record(graph, frameData, CreateDebugTarget(graph, frameData), true);
         }
 
@@ -196,7 +227,11 @@ namespace HoUrpExtension.VolumeLight
             }
             internal void Setup(Vector4 parameters, Material material, int debug, HoVolumeLightAntialiasing antialiasing, int sunSignature)
             {
-                this.parameters = parameters; this.material = material; this.debug = debug; this.antialiasing = antialiasing; this.sunSignature = sunSignature;
+                this.parameters = parameters;
+                this.material = material;
+                this.debug = debug;
+                this.antialiasing = antialiasing;
+                this.sunSignature = sunSignature;
                 resolved = TextureHandle.nullHandle;
             }
             private sealed class Data
@@ -217,45 +252,75 @@ namespace HoUrpExtension.VolumeLight
                 var medium = frameData.GetOrCreate<HoAtmosphereMediumResources>();
                 var resources = frameData.Get<UniversalResourceData>();
                 var camera = frameData.Get<UniversalCameraData>().camera;
-                if (!medium.IsValid) { owner.reconstruction.Remove(camera); owner.Status = medium.published ? medium.snapshot.status : "缺少 HoAtmosphere 介质发布"; return; }
+                if (!medium.IsValid)
+                {
+                    owner.reconstruction.Remove(camera);
+                    owner.Status = medium.published ? medium.snapshot.status : "缺少 HoAtmosphere 介质发布";
+                    return;
+                }
                 if (medium.snapshot.densityAndWeight.x <= 0 || medium.snapshot.densityAndWeight.y <= 0 || parameters.x <= 0)
                 {
                     owner.Status = "体积贡献为零";
                     owner.reconstruction.Remove(camera);
                     return;
                 }
-                if (!resources.cameraDepthTexture.IsValid()) { owner.reconstruction.Remove(camera); owner.Status = "相机深度缺失"; return; }
+                if (!resources.cameraDepthTexture.IsValid())
+                {
+                    owner.reconstruction.Remove(camera);
+                    owner.Status = "相机深度缺失";
+                    return;
+                }
                 if (debugOutput && debug == 1 && resolved.IsValid())
                 {
-                    HoVolumeLightReconstruction.Present(graph, material, resolved, target, true); return;
+                    HoVolumeLightReconstruction.Present(graph, material, resolved, target, true);
+                    return;
                 }
                 bool reconstruct = antialiasing != HoVolumeLightAntialiasing.Off && !debugOutput;
                 var descriptor = frameData.Get<UniversalCameraData>().cameraTargetDescriptor;
                 Vector4 sampling = new Vector4(reconstruct ? 1 : 0, antialiasing == HoVolumeLightAntialiasing.Temporal ? owner.reconstruction.Sequence(camera) : 0, descriptor.width, descriptor.height);
                 TextureHandle raw = reconstruct ? graph.CreateTexture(new TextureDesc(descriptor.width, descriptor.height)
-                    { name = "Ho-VolumeLight Samples", colorFormat = GraphicsFormat.R16G16B16A16_SFloat, clearBuffer = false }) : TextureHandle.nullHandle;
+                {
+                    name = "Ho-VolumeLight Samples",
+                    colorFormat = GraphicsFormat.R16G16B16A16_SFloat,
+                    clearBuffer = false
+                }) : TextureHandle.nullHandle;
                 var shadows = frameData.Get<UniversalShadowData>();
                 using (var builder = graph.AddRasterRenderPass<Data>(debugOutput ? "Ho-VolumeLight Debug" : "Ho-VolumeLight Solar HD", out var data, debugOutput ? HoVolumeLightRendererFeatureProfiling.VolumeLightDebug : HoVolumeLightRendererFeatureProfiling.VolumeLightSolarHD))
                 {
-                    data.material = material; data.parameters = parameters; data.debug = debugOutput ? debug : 0; data.medium = medium; data.time = medium.snapshot.sampleTime; data.shaderPass = debugOutput ? 1 : 0;
+                    data.material = material;
+                    data.parameters = parameters;
+                    data.debug = debugOutput ? debug : 0;
+                    data.medium = medium;
+                    data.time = medium.snapshot.sampleTime;
+                    data.shaderPass = debugOutput ? 1 : 0;
                     data.sampling = sampling;
-                    if (reconstruct) { data.shaderPass = 2; data.blueNoise = graph.ImportTexture(owner.blueNoiseHandle); builder.UseTexture(data.blueNoise, AccessFlags.Read); }
-                    data.depth = resources.cameraDepthTexture; data.shadowTexture = resources.mainShadowsTexture;
+                    if (reconstruct)
+                    {
+                        data.shaderPass = 2;
+                        data.blueNoise = graph.ImportTexture(owner.blueNoiseHandle);
+                        builder.UseTexture(data.blueNoise, AccessFlags.Read);
+                    }
+                    data.depth = resources.cameraDepthTexture;
+                    data.shadowTexture = resources.mainShadowsTexture;
                     data.shadows = new Vector4(shadows.mainLightShadowCascadesCount > 1 ? 1 : 0, shadows.supportsMainLightShadows && data.shadowTexture.IsValid() ? 1 : 0, 0, 0);
                     builder.UseTexture(data.depth, AccessFlags.Read);
                     builder.UseTexture(medium.densityTexture, AccessFlags.Read);
-                    if (data.shadowTexture.IsValid()) builder.UseTexture(data.shadowTexture, AccessFlags.Read);
+                    if (data.shadowTexture.IsValid())
+                        builder.UseTexture(data.shadowTexture, AccessFlags.Read);
                     builder.SetRenderAttachment(reconstruct ? raw : debugOutput ? target : resources.activeColorTexture, 0, reconstruct || debugOutput ? AccessFlags.WriteAll : AccessFlags.ReadWrite);
                     builder.AllowGlobalStateModification(true);
                     builder.SetRenderFunc(static (Data d, RasterGraphContext context) =>
                     {
                         HoAtmosphereMediumBindings.Bind(context.cmd, d.medium, d.time);
                         context.cmd.SetGlobalTexture(DepthId, d.depth);
-                        if (d.shadowTexture.IsValid()) context.cmd.SetGlobalTexture(Shader.PropertyToID("_MainLightShadowmapTexture"), d.shadowTexture);
-                        context.cmd.SetGlobalVector(ParamsId, d.parameters); context.cmd.SetGlobalVector(ShadowId, d.shadows);
+                        if (d.shadowTexture.IsValid())
+                            context.cmd.SetGlobalTexture(Shader.PropertyToID("_MainLightShadowmapTexture"), d.shadowTexture);
+                        context.cmd.SetGlobalVector(ParamsId, d.parameters);
+                        context.cmd.SetGlobalVector(ShadowId, d.shadows);
                         context.cmd.SetGlobalInt(DebugId, d.debug);
                         context.cmd.SetGlobalVector("_HoVolumeLightSampling", d.sampling);
-                        if (d.blueNoise.IsValid()) context.cmd.SetGlobalTexture("_HoVolumeLightBlueNoise", d.blueNoise);
+                        if (d.blueNoise.IsValid())
+                            context.cmd.SetGlobalTexture("_HoVolumeLightBlueNoise", d.blueNoise);
                         Blitter.BlitTexture(context.cmd, new Vector4(1, 1, 0, 0), d.material, d.shaderPass);
                     });
                 }

@@ -8,7 +8,10 @@ using UnityEngine.Rendering.Universal;
 namespace HoUrpExtension.CameraOutput
 {
     /// <summary>Output is in camera color space, before final encoding and screen-space overlays.</summary>
-    public enum HoCameraColorStage { Program, BeforePost }
+    public enum HoCameraColorStage
+    {
+        Program, BeforePost
+    }
 
     /// <summary>
     /// Single-view URP 17 RenderGraph output with one copy per (base camera, size, stage).
@@ -23,7 +26,11 @@ namespace HoUrpExtension.CameraOutput
         public sealed class Lease : IDisposable
         {
             OutputPass stream;
-            internal Lease(OutputPass value) { stream = value; ++value.Leases; }
+            internal Lease(OutputPass value)
+            {
+                stream = value;
+                ++value.Leases;
+            }
             public Camera Source => stream?.Source;
             public RenderTexture Image => stream?.Image;
             public ulong Count => stream?.Copies ?? 0;
@@ -34,7 +41,8 @@ namespace HoUrpExtension.CameraOutput
             {
                 var old = stream;
                 stream = null;
-                if (old != null && --old.Leases == 0) Remove(old);
+                if (old != null && --old.Leases == 0)
+                    Remove(old);
             }
         }
 
@@ -50,7 +58,11 @@ namespace HoUrpExtension.CameraOutput
                 if (slot.Source == camera && slot.Stage == stage && slot.Image.width == width && slot.Image.height == height)
                     return new Lease(slot);
             var pass = new OutputPass(camera, width, height, stage);
-            if (!pass.Image || !pass.Image.IsCreated()) { pass.Close(); return null; }
+            if (!pass.Image || !pass.Image.IsCreated())
+            {
+                pass.Close();
+                return null;
+            }
             Streams.Add(pass);
             if (!hooked)
             {
@@ -69,21 +81,26 @@ namespace HoUrpExtension.CameraOutput
 
         public static void Clear(Camera camera)
         {
-            if (!camera) return;
-            foreach (var slot in Streams) if (slot.Source == camera) slot.ClearImage();
+            if (!camera)
+                return;
+            foreach (var slot in Streams)
+                if (slot.Source == camera)
+                    slot.ClearImage();
         }
 
         /// <summary>Clean up even if a source GameObject was destroyed before its screen.</summary>
         public static void Collect()
         {
             for (int i = Streams.Count - 1; i >= 0; i--)
-                if (!Streams[i].Source || !Streams[i].Image) Remove(Streams[i]);
+                if (!Streams[i].Source || !Streams[i].Image)
+                    Remove(Streams[i]);
         }
 
         static void Queue(ScriptableRenderContext context, Camera camera)
         {
             Collect();
-            if (!camera || camera.cameraType != CameraType.Game || !UniversalRenderPipeline.asset) return;
+            if (!camera || camera.cameraType != CameraType.Game || !UniversalRenderPipeline.asset)
+                return;
             camera.TryGetComponent<UniversalAdditionalCameraData>(out var data);
             bool overlay = data && data.renderType == CameraRenderType.Overlay;
             foreach (var slot in Streams)
@@ -91,19 +108,24 @@ namespace HoUrpExtension.CameraOutput
                 if (overlay)
                 {
                     if (!slot.Source.TryGetComponent<UniversalAdditionalCameraData>(out var baseData) ||
-                        baseData.cameraStack == null || !baseData.cameraStack.Contains(camera)) continue;
+                        baseData.cameraStack == null || !baseData.cameraStack.Contains(camera))
+                        continue;
                 }
-                else if (slot.Source != camera) continue;
+                else if (slot.Source != camera)
+                    continue;
                 var renderer = data ? data.scriptableRenderer : UniversalRenderPipeline.asset.scriptableRenderer;
-                if (renderer != null) renderer.EnqueuePass(slot);
+                if (renderer != null)
+                    renderer.EnqueuePass(slot);
             }
         }
 
         static void Remove(OutputPass slot)
         {
-            if (!Streams.Remove(slot)) return;
+            if (!Streams.Remove(slot))
+                return;
             slot.Close();
-            if (Streams.Count != 0 || !hooked) return;
+            if (Streams.Count != 0 || !hooked)
+                return;
             RenderPipelineManager.beginCameraRendering -= Queue;
             HoCameraHistory.ClearRequested -= Clear;
             Application.quitting -= ReleaseAll;
@@ -118,13 +140,15 @@ namespace HoUrpExtension.CameraOutput
 #if UNITY_EDITOR
         static void PlayModeChanged(UnityEditor.PlayModeStateChange state)
         {
-            if (state == UnityEditor.PlayModeStateChange.ExitingPlayMode) ReleaseAll();
+            if (state == UnityEditor.PlayModeStateChange.ExitingPlayMode)
+                ReleaseAll();
         }
 #endif
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ReleaseAll()
         {
-            for (int i = Streams.Count - 1; i >= 0; --i) Remove(Streams[i]);
+            for (int i = Streams.Count - 1; i >= 0; --i)
+                Remove(Streams[i]);
         }
 
         internal sealed class OutputPass : ScriptableRenderPass
@@ -159,9 +183,13 @@ namespace HoUrpExtension.CameraOutput
                     ? RenderTextureFormat.ARGBHalf : RenderTextureFormat.Default;
                 Image = new RenderTexture(w, h, 0, format)
                 {
-                    name = "Ho Camera Output", hideFlags = HideFlags.HideAndDontSave,
-                    useMipMap = true, autoGenerateMips = true, filterMode = FilterMode.Trilinear,
-                    wrapMode = TextureWrapMode.Clamp, useDynamicScale = false
+                    name = "Ho Camera Output",
+                    hideFlags = HideFlags.HideAndDontSave,
+                    useMipMap = true,
+                    autoGenerateMips = true,
+                    filterMode = FilterMode.Trilinear,
+                    wrapMode = TextureWrapMode.Clamp,
+                    useDynamicScale = false
                 };
                 if (Image.Create())
                 {
@@ -172,9 +200,14 @@ namespace HoUrpExtension.CameraOutput
 
             internal void ClearImage()
             {
-                if (!Image) return;
+                if (!Image)
+                    return;
                 var prior = RenderTexture.active;
-                try { RenderTexture.active = Image; GL.Clear(false, true, Color.black); }
+                try
+                {
+                    RenderTexture.active = Image;
+                    GL.Clear(false, true, Color.black);
+                }
                 finally { RenderTexture.active = prior; }
                 Copies = 0;
             }
@@ -182,9 +215,11 @@ namespace HoUrpExtension.CameraOutput
             public override void RecordRenderGraph(RenderGraph graph, ContextContainer frameData)
             {
                 var camera = frameData.Get<UniversalCameraData>();
-                if (!Source || !Image || output == null || !camera.resolveFinalTarget) return;
+                if (!Source || !Image || output == null || !camera.resolveFinalTarget)
+                    return;
                 var root = camera.renderType == CameraRenderType.Overlay ? camera.baseCamera : camera.camera;
-                if (root != Source) return;
+                if (root != Source)
+                    return;
                 var resources = frameData.Get<UniversalResourceData>();
                 if (!blit)
                 {
@@ -193,8 +228,13 @@ namespace HoUrpExtension.CameraOutput
                 }
                 Failed = passIndex < 0 || Source.targetTexture == Image || camera.camera.stereoEnabled ||
                     resources.isActiveTargetBackBuffer || !resources.activeColorTexture.IsValid();
-                if (Failed) return;
-                if (!Image.IsCreated() && !Image.Create()) { Failed = true; return; }
+                if (Failed)
+                    return;
+                if (!Image.IsCreated() && !Image.Create())
+                {
+                    Failed = true;
+                    return;
+                }
                 using var builder = graph.AddRasterRenderPass<Data>("Ho Camera Output", out var data, profilingSampler);
                 data.owner = this;
                 data.source = resources.activeColorTexture;
@@ -219,7 +259,10 @@ namespace HoUrpExtension.CameraOutput
                     Image.Release();
                     CoreUtils.Destroy(Image);
                 }
-                Image = null; Source = null; blit = null; Copies = 0;
+                Image = null;
+                Source = null;
+                blit = null;
+                Copies = 0;
             }
         }
     }

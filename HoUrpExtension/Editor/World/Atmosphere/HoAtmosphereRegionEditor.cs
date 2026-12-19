@@ -13,29 +13,36 @@ namespace HoUrpExtension.Editor.Atmosphere
             serializedObject.Update();
             if (HoVolumeEditorGUI.Section(ref showRegion, "区域", "盒形 / 世界软边"))
                 using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
-                    foreach (string field in new[] { "size", "blendDistance", "volumeLightWeight" }) EditorGUILayout.PropertyField(serializedObject.FindProperty(field));
+                    foreach (string field in new[] { "size", "blendDistance", "volumeLightWeight" })
+                        EditorGUILayout.PropertyField(serializedObject.FindProperty(field));
             if (HoVolumeEditorGUI.Section(ref showMedium, "介质", "密度 / 颜色 / 动态纹理"))
                 using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
                 {
                     HoAtmosphereDensityPresets.Draw(targets);
-                    foreach (string field in new[] { "density", "tint", "densityTexture" }) EditorGUILayout.PropertyField(serializedObject.FindProperty(field));
+                    foreach (string field in new[] { "density", "tint", "densityTexture" })
+                        EditorGUILayout.PropertyField(serializedObject.FindProperty(field));
                     bool textured = serializedObject.FindProperty("densityTexture").objectReferenceValue != null || serializedObject.FindProperty("densityTexture").hasMultipleDifferentValues;
                     if (textured)
-                        foreach (string field in new[] { "noiseStrength", "noiseWorldSize" }) EditorGUILayout.PropertyField(serializedObject.FindProperty(field));
+                        foreach (string field in new[] { "noiseStrength", "noiseWorldSize" })
+                            EditorGUILayout.PropertyField(serializedObject.FindProperty(field));
                     var dustEnabled = serializedObject.FindProperty("dust").FindPropertyRelative("enabled");
-                    if (textured || dustEnabled.boolValue || dustEnabled.hasMultipleDifferentValues) EditorGUILayout.PropertyField(serializedObject.FindProperty("wind"));
+                    if (textured || dustEnabled.boolValue || dustEnabled.hasMultipleDifferentValues)
+                        EditorGUILayout.PropertyField(serializedObject.FindProperty("wind"));
                 }
             if (HoVolumeEditorGUI.Section(ref showOptics, "散射光学", "反照率 / 方向性"))
                 using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
-                    foreach (string field in new[] { "scatteringAlbedo", "anisotropy", "pathExtinction" }) EditorGUILayout.PropertyField(serializedObject.FindProperty(field));
+                    foreach (string field in new[] { "scatteringAlbedo", "anisotropy", "pathExtinction" })
+                        EditorGUILayout.PropertyField(serializedObject.FindProperty(field));
             if (HoVolumeEditorGUI.Section(ref showDust, "可见灰尘", "共享世界尘粒"))
                 using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
                 {
                     HoAtmosphereDustPresets.Draw(serializedObject);
-                    var dust = serializedObject.FindProperty("dust"); EditorGUILayout.PropertyField(dust.FindPropertyRelative("enabled"));
+                    var dust = serializedObject.FindProperty("dust");
+                    EditorGUILayout.PropertyField(dust.FindPropertyRelative("enabled"));
                     if (dust.FindPropertyRelative("enabled").boolValue || dust.FindPropertyRelative("enabled").hasMultipleDifferentValues)
                     {
-                        foreach (string field in new[] { "texture", "grainDensity", "thickness", "clusterSize", "textureWorldSize", "brightness", "flutter", "maxDistance", "maxClusters", "seed" }) EditorGUILayout.PropertyField(dust.FindPropertyRelative(field));
+                        foreach (string field in new[] { "texture", "grainDensity", "thickness", "clusterSize", "textureWorldSize", "brightness", "flutter", "maxDistance", "maxClusters", "seed" })
+                            EditorGUILayout.PropertyField(dust.FindPropertyRelative(field));
                         if (targets.Length == 1)
                         {
                             var source = (HoAtmosphereRegion)target;
@@ -44,7 +51,8 @@ namespace HoUrpExtension.Editor.Atmosphere
                     }
                 }
             serializedObject.ApplyModifiedProperties();
-            if (HoAtmosphereRegionRegistry.ActiveCount > 1) EditorGUILayout.HelpBox("v0.1 仅支持一个有效区域；多个区域会发布空介质。", MessageType.Warning);
+            if (HoAtmosphereRegionRegistry.ActiveCount > 1)
+                EditorGUILayout.HelpBox("v0.1 仅支持一个有效区域；多个区域会发布空介质。", MessageType.Warning);
             EditorGUILayout.HelpBox("范围与密度调试位于 HoAtmosphere Volume。", MessageType.Info);
         }
         private void OnSceneGUI()
@@ -53,11 +61,14 @@ namespace HoUrpExtension.Editor.Atmosphere
             using (new Handles.DrawingScope(region.transform.localToWorldMatrix))
             {
                 var handle = new UnityEditor.IMGUI.Controls.BoxBoundsHandle { center = Vector3.zero, size = region.size };
-                EditorGUI.BeginChangeCheck(); handle.DrawHandle();
+                EditorGUI.BeginChangeCheck();
+                handle.DrawHandle();
                 if (EditorGUI.EndChangeCheck())
                 {
-                    Undo.RecordObject(region, "调整大气区域"); region.size = handle.size;
-                    PrefabUtility.RecordPrefabInstancePropertyModifications(region); EditorUtility.SetDirty(region);
+                    Undo.RecordObject(region, "调整大气区域");
+                    region.size = handle.size;
+                    PrefabUtility.RecordPrefabInstancePropertyModifications(region);
+                    EditorUtility.SetDirty(region);
                 }
             }
         }
@@ -66,7 +77,8 @@ namespace HoUrpExtension.Editor.Atmosphere
         {
             var go = new GameObject("Ho 大气区域", typeof(HoAtmosphereRegion));
             GameObjectUtility.SetParentAndAlign(go, command.context as GameObject);
-            Undo.RegisterCreatedObjectUndo(go, "创建大气区域"); Selection.activeGameObject = go;
+            Undo.RegisterCreatedObjectUndo(go, "创建大气区域");
+            Selection.activeGameObject = go;
         }
     }
 }

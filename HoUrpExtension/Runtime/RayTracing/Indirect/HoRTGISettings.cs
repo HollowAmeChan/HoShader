@@ -9,31 +9,43 @@ namespace HoUrpExtension.RTGI
         [System.NonSerialized] internal bool enabled;
         public bool inSceneView = true;
         public bool denoise;
-        [Range(1,32)] public int secondaryLightSamples = 8;
+        [Range(1, 32)] public int secondaryLightSamples = 8;
         public bool temporal = true;
-        [Range(1,32)] public int maxHistory = 20;
+        [Range(1, 32)] public int maxHistory = 20;
         public bool spatial = true;
-        [Range(1,16)] public int spatialSamples = 4;
-        [Range(1,32)] public float spatialRadius = 16;
+        [Range(1, 16)] public int spatialSamples = 4;
+        [Range(1, 32)] public float spatialRadius = 16;
         [Min(.00001f)] public float rayBias = .001f;
         [Min(1)] public float maxDistance = 1000;
         public bool useEnvironment = true;
         // With RTDI, direct sky belongs to DI. Enable explicitly for GI-only sky.
         public bool includeDirectEnvironment;
-        [Range(0,32)] public int secondaryEnvironmentSamples = 4;
+        [Range(0, 32)] public int secondaryEnvironmentSamples = 4;
         public LayerMask geometryLayers = -1;
         [Tooltip("使用这些材质的子网格不参与GI世界求交，可排除合并模型内的天空壳；光线穿过它们，不改变原画面绘制。")]
-        public Material[] excludedRayMaterials=Array.Empty<Material>();
+        public Material[] excludedRayMaterials = Array.Empty<Material>();
         public LayerMask lightLayers = -1;
 
         public void CopyFrom(HoRTGISettings source)
         {
-            if (source == null) return;
-            inSceneView=source.inSceneView;denoise=source.denoise;
-            secondaryLightSamples=source.secondaryLightSamples;temporal=source.temporal;maxHistory=source.maxHistory;spatial=source.spatial;
-            spatialSamples=source.spatialSamples;spatialRadius=source.spatialRadius;rayBias=source.rayBias;maxDistance=source.maxDistance;
-            useEnvironment=source.useEnvironment;includeDirectEnvironment=source.includeDirectEnvironment;secondaryEnvironmentSamples=source.secondaryEnvironmentSamples;
-            geometryLayers=source.geometryLayers;excludedRayMaterials=source.excludedRayMaterials??Array.Empty<Material>();lightLayers=source.lightLayers;
+            if (source == null)
+                return;
+            inSceneView = source.inSceneView;
+            denoise = source.denoise;
+            secondaryLightSamples = source.secondaryLightSamples;
+            temporal = source.temporal;
+            maxHistory = source.maxHistory;
+            spatial = source.spatial;
+            spatialSamples = source.spatialSamples;
+            spatialRadius = source.spatialRadius;
+            rayBias = source.rayBias;
+            maxDistance = source.maxDistance;
+            useEnvironment = source.useEnvironment;
+            includeDirectEnvironment = source.includeDirectEnvironment;
+            secondaryEnvironmentSamples = source.secondaryEnvironmentSamples;
+            geometryLayers = source.geometryLayers;
+            excludedRayMaterials = source.excludedRayMaterials ?? Array.Empty<Material>();
+            lightLayers = source.lightLayers;
         }
     }
 }

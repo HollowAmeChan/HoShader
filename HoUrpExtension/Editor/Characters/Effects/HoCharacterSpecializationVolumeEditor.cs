@@ -136,7 +136,8 @@ namespace HoUrpExtension.Editor.CharacterSpecialization
                 PropertyField(debugMode, new GUIContent("调试模式", "显示单项中间结果，或用 All 平铺查看。"));
                 PropertyField(debugScene, new GUIContent("显示在场景视图"));
                 PropertyField(debugGame, new GUIContent("显示在游戏视图"));
-                if (EditorGUI.EndChangeCheck()) SceneView.RepaintAll();
+                if (EditorGUI.EndChangeCheck())
+                    SceneView.RepaintAll();
             }
         }
 
@@ -269,11 +270,14 @@ namespace HoUrpExtension.Editor.CharacterSpecialization
             {
                 int value = compositionOrder.GetArrayElementAtIndex(i).intValue;
                 valid = value >= 0 && value < HoCharacterCompositionOrder.Count && (used & (1 << value)) == 0;
-                if (valid) used |= 1 << value;
+                if (valid)
+                    used |= 1 << value;
             }
-            if (valid) return;
+            if (valid)
+                return;
             var stored = new HoCharacterCompositionEffect[compositionOrder.arraySize];
-            for (int i = 0; i < stored.Length; i++) stored[i] = (HoCharacterCompositionEffect)compositionOrder.GetArrayElementAtIndex(i).intValue;
+            for (int i = 0; i < stored.Length; i++)
+                stored[i] = (HoCharacterCompositionEffect)compositionOrder.GetArrayElementAtIndex(i).intValue;
             var normalized = HoCharacterCompositionOrder.Normalize(stored);
             compositionOrder.arraySize = HoCharacterCompositionOrder.Count;
             for (int i = 0; i < compositionOrder.arraySize; i++)
@@ -319,7 +323,8 @@ namespace HoUrpExtension.Editor.CharacterSpecialization
         private float GetElementHeight(int index)
         {
             EffectSection section = Sections[compositionOrder.GetArrayElementAtIndex(index).intValue];
-            if (!SessionState.GetBool(ExpandKeyPrefix + section.Id, false)) return LineHeight + 6;
+            if (!SessionState.GetBool(ExpandKeyPrefix + section.Id, false))
+                return LineHeight + 6;
             var layout = new HoCharacterEffectLayout(new Rect(), false);
             DrawEffect(section, layout);
             return LineHeight + 10 + layout.Height;
@@ -347,7 +352,8 @@ namespace HoUrpExtension.Editor.CharacterSpecialization
             if (EffectBrowserView.DrawChromeLessButton(removeRect, new GUIContent("×", "关闭这个效果，保留参数和位置")) && enabled != null)
                 enabled.boolValue = false;
             SessionState.SetBool(ExpandKeyPrefix + section.Id, expanded);
-            if (!expanded) return;
+            if (!expanded)
+                return;
             using (new EditorGUI.IndentLevelScope())
                 DrawEffect(section, new HoCharacterEffectLayout(new Rect(rect.x, rect.y + LineHeight + 4, rect.width, 0), true));
         }
@@ -356,11 +362,21 @@ namespace HoUrpExtension.Editor.CharacterSpecialization
         {
             switch (section.Id)
             {
-                case "EyeReveal": HoCharacterEyeRevealEditorSection.DrawEffects(effects, layout); break;
-                case "DropShadow": HoCharacterDropShadowEditorSection.DrawEffects(effects, layout); break;
-                case "FaceHairDiffuse": HoCharacterFaceHairDiffuseEditorSection.DrawEffects(effects, layout); break;
-                case "SubjectOutline": HoCharacterSubjectOutlineEditorSection.DrawEffects(effects, layout); break;
-                case "EnhancedOutline": HoCharacterEnhancedOutlineEditorSection.DrawEffects(effects, layout); break;
+                case "EyeReveal":
+                    HoCharacterEyeRevealEditorSection.DrawEffects(effects, layout);
+                    break;
+                case "DropShadow":
+                    HoCharacterDropShadowEditorSection.DrawEffects(effects, layout);
+                    break;
+                case "FaceHairDiffuse":
+                    HoCharacterFaceHairDiffuseEditorSection.DrawEffects(effects, layout);
+                    break;
+                case "SubjectOutline":
+                    HoCharacterSubjectOutlineEditorSection.DrawEffects(effects, layout);
+                    break;
+                case "EnhancedOutline":
+                    HoCharacterEnhancedOutlineEditorSection.DrawEffects(effects, layout);
+                    break;
                 case "RimLight":
                     layout.Property(Find("rimLightMaxLightsPerCharacter"), "每角色光源预算");
                     layout.Property(Find("rimLightShadowBudget"), "相机投影预算");

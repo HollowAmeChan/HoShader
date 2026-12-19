@@ -21,8 +21,14 @@ namespace HoUrpExtension.CharacterSpecialization
         private static readonly int CrossId = Shader.PropertyToID("_HoCapsuleCross");
         private static readonly int RotationId = Shader.PropertyToID("_HoCapsuleRotation");
 
-        private struct Surface { internal MeshRenderer renderer; internal int submeshCount; }
-        private struct Source { internal Vector3 a, b; internal float radius, sort; internal int id; internal Bounds bounds; }
+        private struct Surface
+        {
+            internal MeshRenderer renderer; internal int submeshCount;
+        }
+        private struct Source
+        {
+            internal Vector3 a, b; internal float radius, sort; internal int id; internal Bounds bounds;
+        }
         private sealed class Inputs
         {
             internal Surface[] surfaces;
@@ -48,7 +54,10 @@ namespace HoUrpExtension.CharacterSpecialization
 
         private Material material;
         private HoCapsuleAOConfiguration configuration;
-        internal string Status { get; private set; }
+        internal string Status
+        {
+            get; private set;
+        }
 
         internal HoCapsuleAOPass()
         {
@@ -70,48 +79,87 @@ namespace HoUrpExtension.CharacterSpecialization
             foreach (var emitter in HoCapsuleAOEmitter.Active)
             {
                 if (emitter == null || (camera.cullingMask & (1 << emitter.gameObject.layer)) == 0
-                    || !emitter.TryGetWorldCapsule(out Vector3 a, out Vector3 b, out float radius)) continue;
+                    || !emitter.TryGetWorldCapsule(out Vector3 a, out Vector3 b, out float radius))
+                    continue;
                 var bounds = new Bounds((a + b) * .5f, Abs(b - a));
                 float extent = radius + (configuration.mode == HoCapsuleAOMode.Cross
                     ? Mathf.Max(configuration.distance, configuration.crossLength + configuration.crossSoftness) : configuration.distance);
-                if (!float.IsFinite(extent) || !HoCapsuleAOEmitter.Finite(bounds.size + Vector3.one * (extent * 2))) continue;
+                if (!float.IsFinite(extent) || !HoCapsuleAOEmitter.Finite(bounds.size + Vector3.one * (extent * 2)))
+                    continue;
                 bounds.Expand(extent * 2);
-                if (!GeometryUtility.TestPlanesAABB(planes, bounds)) continue;
-                candidates.Add(new Source { a = a, b = b, radius = radius, bounds = bounds,
-                    sort = (bounds.center - camera.transform.position).sqrMagnitude, id = emitter.GetInstanceID() });
+                if (!GeometryUtility.TestPlanesAABB(planes, bounds))
+                    continue;
+                candidates.Add(new Source
+                {
+                    a = a,
+                    b = b,
+                    radius = radius,
+                    bounds = bounds,
+                    sort = (bounds.center - camera.transform.position).sqrMagnitude,
+                    id = emitter.GetInstanceID()
+                });
             }
             candidates.Sort((x, y) => { int order = x.sort.CompareTo(y.sort); return order != 0 ? order : x.id.CompareTo(y.id); });
             int count = Mathf.Min(configuration.budget, candidates.Count);
-            if (count == 0) { Status = "没有有效且影响范围可见的胶囊。"; return false; }
+            if (count == 0)
+            {
+                Status = "没有有效且影响范围可见的胶囊。";
+                return false;
+            }
             var surfaces = new List<Surface>();
             Bounds union = candidates[0].bounds;
-            for (int i = 1; i < count; i++) union.Encapsulate(candidates[i].bounds);
+            for (int i = 1; i < count; i++)
+                union.Encapsulate(candidates[i].bounds);
             foreach (var receiver in HoCapsuleAOReceiver.Active)
             {
                 if (receiver == null || !receiver.TryGetSurface(camera, out MeshRenderer renderer, out Mesh mesh)
-                    || !GeometryUtility.TestPlanesAABB(planes, renderer.bounds)) continue;
+                    || !GeometryUtility.TestPlanesAABB(planes, renderer.bounds))
+                    continue;
                 bool intersects = false;
-                for (int i = 0; i < count && !intersects; i++) intersects = candidates[i].bounds.Intersects(renderer.bounds);
-                if (!intersects) continue;
+                for (int i = 0; i < count && !intersects; i++)
+                    intersects = candidates[i].bounds.Intersects(renderer.bounds);
+                if (!intersects)
+                    continue;
                 // Static opaque receivers only. Preserve each original material's queue qualification.
                 var materials = renderer.sharedMaterials;
                 bool opaque = materials.Length > 0;
-                foreach (Material m in materials) opaque &= m != null && m.renderQueue <= (int)RenderQueue.GeometryLast;
-                if (!opaque) continue;
+                foreach (Material m in materials)
+                    opaque &= m != null && m.renderQueue <= (int)RenderQueue.GeometryLast;
+                if (!opaque)
+                    continue;
                 surfaces.Add(new Surface { renderer = renderer, submeshCount = Mathf.Min(mesh.subMeshCount, materials.Length) });
             }
-            if (surfaces.Count == 0) { Status = "没有受影响的普通不透明地板 Receiver。"; return false; }
+            if (surfaces.Count == 0)
+            {
+                Status = "没有受影响的普通不透明地板 Receiver。";
+                return false;
+            }
             if (!SystemInfo.IsFormatSupported(GraphicsFormat.R8_UNorm, GraphicsFormatUsage.Blend))
-            { Status = "设备不支持接收覆盖的 R8 混合。"; return false; }
+            {
+                Status = "设备不支持接收覆盖的 R8 混合。";
+                return false;
+            }
             if (material == null)
             {
                 Shader shader = Resources.Load<Shader>("HoCapsuleAO");
-                if (shader == null || !shader.isSupported) { Status = "胶囊 AO 内部 Shader 不可用。"; return false; }
+                if (shader == null || !shader.isSupported)
+                {
+                    Status = "胶囊 AO 内部 Shader 不可用。";
+                    return false;
+                }
                 material = CoreUtils.CreateEngineMaterial(shader);
             }
-            inputs = new Inputs { surfaces = surfaces.ToArray(), a = new Vector4[MaxCapsules], b = new Vector4[MaxCapsules],
-                count = count, configuration = configuration, vp = vp,
-                screenSize = new Vector4(width, height, 1f / width, 1f / height), scissor = ProjectBounds(camera, union, width, height) };
+            inputs = new Inputs
+            {
+                surfaces = surfaces.ToArray(),
+                a = new Vector4[MaxCapsules],
+                b = new Vector4[MaxCapsules],
+                count = count,
+                configuration = configuration,
+                vp = vp,
+                screenSize = new Vector4(width, height, 1f / width, 1f / height),
+                scissor = ProjectBounds(camera, union, width, height)
+            };
             for (int i = 0; i < count; i++)
             {
                 Source source = candidates[i];
@@ -132,8 +180,10 @@ namespace HoUrpExtension.CharacterSpecialization
             {
                 Vector3 p = camera.WorldToViewportPoint(new Vector3((i & 1) == 0 ? lo.x : hi.x,
                     (i & 2) == 0 ? lo.y : hi.y, (i & 4) == 0 ? lo.z : hi.z));
-                if (p.z <= camera.nearClipPlane) return new Rect(0, 0, width, height);
-                min = Vector2.Min(min, p); max = Vector2.Max(max, p);
+                if (p.z <= camera.nearClipPlane)
+                    return new Rect(0, 0, width, height);
+                min = Vector2.Min(min, p);
+                max = Vector2.Max(max, p);
             }
             float x = Mathf.Max(0, Mathf.Floor(min.x * width) - 1), y = Mathf.Max(0, Mathf.Floor(min.y * height) - 1);
             return new Rect(x, y, Mathf.Max(0, Mathf.Min(width, Mathf.Ceil(max.x * width) + 1) - x),
@@ -147,29 +197,41 @@ namespace HoUrpExtension.CharacterSpecialization
             var descriptor = camera.cameraTargetDescriptor;
             if (!Supported(camera.camera, camera.renderType, descriptor)
                 || !resources.cameraDepthTexture.IsValid() || !resources.activeColorTexture.IsValid())
-            { Status = "当前相机配置或相机深度不可用。"; return; }
+            {
+                Status = "当前相机配置或相机深度不可用。";
+                return;
+            }
             Matrix4x4 vp = GL.GetGPUProjectionMatrix(camera.GetProjectionMatrix(), true) * camera.GetViewMatrix();
-            if (!Prepare(camera.camera, descriptor.width, descriptor.height, vp, out Inputs inputs)) return;
+            if (!Prepare(camera.camera, descriptor.width, descriptor.height, vp, out Inputs inputs))
+                return;
             TextureHandle visibility = graph.CreateTexture(new TextureDesc(descriptor.width, descriptor.height)
             {
-                name = "Ho Capsule AO Receiver Visibility", colorFormat = GraphicsFormat.R8_UNorm,
-                clearBuffer = true, clearColor = Color.white, filterMode = FilterMode.Point,
-                msaaSamples = MSAASamples.None, depthBufferBits = DepthBits.None
+                name = "Ho Capsule AO Receiver Visibility",
+                colorFormat = GraphicsFormat.R8_UNorm,
+                clearBuffer = true,
+                clearColor = Color.white,
+                filterMode = FilterMode.Point,
+                msaaSamples = MSAASamples.None,
+                depthBufferBits = DepthBits.None
             });
             using (var builder = graph.AddRasterRenderPass<ReceiverData>("Ho Capsule AO Receiver Redraw", out var data))
             {
-                data.material = material; data.inputs = inputs; data.depth = resources.cameraDepthTexture;
+                data.material = material;
+                data.inputs = inputs;
+                data.depth = resources.cameraDepthTexture;
                 builder.UseTexture(data.depth, AccessFlags.Read);
                 builder.SetRenderAttachment(visibility, 0, AccessFlags.Write);
                 builder.AllowGlobalStateModification(true);
                 builder.SetRenderFunc(static (ReceiverData d, RasterGraphContext context) =>
                 {
-                    var i = d.inputs; var c = i.configuration;
+                    var i = d.inputs;
+                    var c = i.configuration;
                     context.cmd.SetGlobalTexture(DepthId, d.depth);
                     context.cmd.SetGlobalVector(SizeId, i.screenSize);
                     context.cmd.SetGlobalMatrix(VPId, i.vp);
                     context.cmd.SetGlobalInt(CountId, i.count);
-                    context.cmd.SetGlobalVectorArray(AId, i.a); context.cmd.SetGlobalVectorArray(BId, i.b);
+                    context.cmd.SetGlobalVectorArray(AId, i.a);
+                    context.cmd.SetGlobalVectorArray(BId, i.b);
                     context.cmd.SetGlobalVector(ParamsId, new Vector4(c.strength, c.distance, (float)c.mode, 0));
                     context.cmd.SetGlobalVector(CrossId, new Vector4(c.crossLength, c.crossWidth, c.crossAngle * Mathf.Deg2Rad, c.crossSoftness));
                     context.cmd.SetGlobalFloat(RotationId, c.crossRotation * Mathf.Deg2Rad);
@@ -177,12 +239,15 @@ namespace HoUrpExtension.CharacterSpecialization
                     foreach (Surface surface in i.surfaces)
                         for (int submesh = 0; submesh < surface.submeshCount; submesh++)
                             context.cmd.DrawRenderer(surface.renderer, d.material, submesh, 0);
-                    context.cmd.DisableScissorRect(); context.cmd.SetGlobalInt(CountId, 0);
+                    context.cmd.DisableScissorRect();
+                    context.cmd.SetGlobalInt(CountId, 0);
                 });
             }
             using (var builder = graph.AddRasterRenderPass<CompositeData>("Ho Capsule AO Color Overlay", out var data))
             {
-                data.material = material; data.inputs = inputs; data.visibility = visibility;
+                data.material = material;
+                data.inputs = inputs;
+                data.visibility = visibility;
                 builder.UseTexture(visibility, AccessFlags.Read);
                 builder.SetRenderAttachment(resources.activeColorTexture, 0, AccessFlags.ReadWrite);
                 builder.AllowGlobalStateModification(true);
@@ -203,7 +268,8 @@ namespace HoUrpExtension.CharacterSpecialization
 
         internal void Dispose()
         {
-            CoreUtils.Destroy(material); material = null;
+            CoreUtils.Destroy(material);
+            material = null;
         }
     }
 }

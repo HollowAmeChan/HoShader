@@ -23,12 +23,20 @@ namespace HoUrpExtension.RTShadow
         private uint sceneRevision;
         private Matrix4x4 previousView, previousProjection;
         private float timeDelta;
-        internal bool LastReset { get; private set; }
-        internal int LastFrame { get; private set; }
+        internal bool LastReset
+        {
+            get; private set;
+        }
+        internal int LastFrame
+        {
+            get; private set;
+        }
 
         internal HoRTShadowSigmaContext(int width, int height, ComputeShader[] shaders, int estimates = 1)
         {
-            this.width = width; this.height = height; Estimates = Mathf.Clamp(estimates, 1, 256);
+            this.width = width;
+            this.height = height;
+            Estimates = Mathf.Clamp(estimates, 1, 256);
             try
             {
                 nrd = new HoNrdContext(shaders, 16, HoRTShadowSigmaManifest.Identifiers, HoRTShadowSigmaManifest.Resources);
@@ -39,35 +47,48 @@ namespace HoUrpExtension.RTShadow
                 penumbra = Allocate(GraphicsFormat.R16_SFloat, "Penumbra");
                 encoded = Allocate(GraphicsFormat.R16_SFloat, "Encoded shadow");
                 visibility = Allocate(GraphicsFormat.R32G32B32A32_SFloat, "Visibility");
-                if (Estimates > 1) visibilitySum = Allocate(GraphicsFormat.R32G32_SFloat, "Decoded and raw visibility sums");
+                if (Estimates > 1)
+                    visibilitySum = Allocate(GraphicsFormat.R32G32_SFloat, "Decoded and raw visibility sums");
             }
             catch { Dispose(); throw; }
         }
         private RTHandle Allocate(GraphicsFormat format, string name)
         {
-            if (!SystemInfo.IsFormatSupported(format, GraphicsFormatUsage.LoadStore)) throw new NotSupportedException("SIGMA UAV " + format);
+            if (!SystemInfo.IsFormatSupported(format, GraphicsFormatUsage.LoadStore))
+                throw new NotSupportedException("SIGMA UAV " + format);
             var descriptor = new RenderTextureDescriptor(width, height) { graphicsFormat = format, depthBufferBits = 0, msaaSamples = 1, enableRandomWrite = true };
             var texture = RTHandles.Alloc(descriptor, FilterMode.Point, TextureWrapMode.Clamp, name: "HoRTShadow SIGMA " + name);
-            textures.Add(texture); return texture;
+            textures.Add(texture);
+            return texture;
         }
         private uint cutVersion;
         internal void CameraBegin(Camera camera)
         {
             bool cut = CameraOutput.HoCameraHistory.Changed(camera, ref cutVersion);
-            if (cut || (sawBegin && !produced)) historyValid = false;
-            sawBegin = true; produced = false;
+            if (cut || (sawBegin && !produced))
+                historyValid = false;
+            sawBegin = true;
+            produced = false;
         }
         internal void Declare(RenderGraph graph, IUnsafeRenderGraphBuilder builder)
-        { foreach (var texture in textures) builder.UseTexture(graph.ImportTexture(texture), AccessFlags.ReadWrite); nrd.Declare(graph, builder); }
+        {
+            foreach (var texture in textures)
+                builder.UseTexture(graph.ImportTexture(texture), AccessFlags.ReadWrite);
+            nrd.Declare(graph, builder);
+        }
         internal int Begin(bool preview, long lifetime, uint revision, int light, int inputSignature,
             Matrix4x4 view, Matrix4x4 projection, double time)
         {
             timeDelta = nrd.SetRenderTime(time, out bool timeReset);
             LastReset = !preview || !historyValid || timeReset || lifetime != sceneLifetime || revision != sceneRevision
                 || light != lightId || inputSignature != signature || view != previousView || projection != previousProjection;
-            if (LastReset) frame = 0;
+            if (LastReset)
+                frame = 0;
             LastFrame = preview ? frame : 0;
-            sceneLifetime = lifetime; sceneRevision = revision; lightId = light; signature = inputSignature;
+            sceneLifetime = lifetime;
+            sceneRevision = revision;
+            lightId = light;
+            signature = inputSignature;
             return LastFrame;
         }
         internal void Record(CommandBuffer cmd, ComputeShader shader, RTHandle raw, Vector3 direction, float tanAngularRadius,
@@ -101,8 +122,18 @@ namespace HoUrpExtension.RTShadow
                 cmd.SetComputeIntParam(shader, "_HoRTShadowEstimateIndex", estimateIndex);
             }
             cmd.DispatchCompute(shader, decode, (width + 7) / 8, (height + 7) / 8, 1);
-            previousView = view; previousProjection = projection; historyValid = true; produced = true; frame++;
+            previousView = view;
+            previousProjection = projection;
+            historyValid = true;
+            produced = true;
+            frame++;
         }
-        public void Dispose() { nrd?.Dispose(); foreach (var texture in textures) texture.Release(); textures.Clear(); }
+        public void Dispose()
+        {
+            nrd?.Dispose();
+            foreach (var texture in textures)
+                texture.Release();
+            textures.Clear();
+        }
     }
 }

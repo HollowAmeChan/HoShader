@@ -16,7 +16,10 @@ namespace HoUrpExtension.RTGI
         private readonly HashSet<Material> seen = new(MaterialReferences.Instance);
         private readonly List<Material> removed = new();
         internal readonly List<string> Rejections = new();
-        internal int Signature { get; private set; }
+        internal int Signature
+        {
+            get; private set;
+        }
         int IHoRTMaterialProfile.Signature => Signature;
         void IHoRTMaterialProfile.BeginPrepare() => BeginFrame();
         Material IHoRTMaterialProfile.Resolve(Material source) => Resolve(source);
@@ -34,11 +37,17 @@ namespace HoUrpExtension.RTGI
             this.shader = shader != null ? shader : throw new ArgumentNullException(nameof(shader));
         }
 
-        internal void BeginFrame() { seen.Clear(); Rejections.Clear(); Signature = 0; }
+        internal void BeginFrame()
+        {
+            seen.Clear();
+            Rejections.Clear();
+            Signature = 0;
+        }
 
         internal Material Resolve(Material source)
         {
-            if (!seen.Add(source)) return adapters[source];
+            if (!seen.Add(source))
+                return adapters[source];
             if (!adapters.TryGetValue(source, out var adapter))
             {
                 adapter = new Material(shader) { name = "HoRTGI hit: " + source.name, hideFlags = HideFlags.HideAndDontSave };
@@ -49,7 +58,8 @@ namespace HoUrpExtension.RTGI
             var family = HoRTMaterialFamilies.Get(source);
             bool cutout = HoRTCutoutSupport.Supports(source);
             bool supported = IsSupported(source, family, cutout);
-            if (supported || cutout) ConfigureSurface(source, adapter, family);
+            if (supported || cutout)
+                ConfigureSurface(source, adapter, family);
             adapter.SetKeyword(new LocalKeyword(shader, "_HO_RT_TENSION"), supported && Float(adapter, "_HoRTTensionEnabled") > .5f);
             unchecked
             {
@@ -60,7 +70,8 @@ namespace HoUrpExtension.RTGI
             }
             adapter.SetFloat("_HoRTGISecondarySupported", supported ? 1 : 0);
             adapter.SetFloat("_HoRTGICutout", cutout ? 1 : 0);
-            if (!supported) Rejections.Add(source.name + ": no matching secondary surface contract; remains an opaque occluder.");
+            if (!supported)
+                Rejections.Add(source.name + ": no matching secondary surface contract; remains an opaque occluder.");
             return adapter;
         }
 
@@ -68,10 +79,13 @@ namespace HoUrpExtension.RTGI
 
         private static bool IsSupported(Material source, HoRTMaterialFamily family, bool cutout)
         {
-            if (source == null || source.shader == null || family == HoRTMaterialFamily.Unsupported) return false;
-            if (family == HoRTMaterialFamily.Environment && Enabled(source, "_Surface")) return false;
+            if (source == null || source.shader == null || family == HoRTMaterialFamily.Unsupported)
+                return false;
+            if (family == HoRTMaterialFamily.Environment && Enabled(source, "_Surface"))
+                return false;
             if ((family == HoRTMaterialFamily.Cloth || family == HoRTMaterialFamily.Hair || family == HoRTMaterialFamily.Eye)
-                && Float(source, "_SurfaceMode") > 1.5f) return false;
+                && Float(source, "_SurfaceMode") > 1.5f)
+                return false;
             bool opaque = source.renderQueue < (int)RenderQueue.AlphaTest && source.GetTag("RenderType", false) != "Transparent"
                 && source.GetTag("RenderType", false) != "TransparentCutout" && !source.IsKeywordEnabled("_ALPHATEST_ON");
             return opaque || cutout;
@@ -93,8 +107,13 @@ namespace HoUrpExtension.RTGI
             target.SetFloat("_Smoothness", hair ? 0 : Float(source, "_Smoothness", .5f));
             int input = environment || cloth ? (Float(source, "_PBRInputMode") > .5f ? 2 : 1) : 0;
             Vector4 flags = cloth ? source.GetVector("_PBRMapFlags") : new Vector4(1, 1, 1, 1);
-            if (cloth && input == 2 && flags.x < .5f) input = 0;
-            if (smoothnessMapFamily && Float(source, "_UseSmoothnessMap") > .5f) { input = 1; flags = new Vector4(0, 0, 0, 1); }
+            if (cloth && input == 2 && flags.x < .5f)
+                input = 0;
+            if (smoothnessMapFamily && Float(source, "_UseSmoothnessMap") > .5f)
+            {
+                input = 1;
+                flags = new Vector4(0, 0, 0, 1);
+            }
             target.SetFloat("_HoRTPBRMode", input);
             target.SetVector("_HoRTPBRFlags", flags);
             target.SetFloat("_HoRTMetallicMapScale", cloth ? Float(source, "_MetallicMapScale", 1) : Float(source, "_Metallic"));
@@ -141,16 +160,30 @@ namespace HoUrpExtension.RTGI
                     int id = source.shader.GetPropertyNameId(i);
                     switch (source.shader.GetPropertyType(i))
                     {
-                        case ShaderPropertyType.Color: hash = hash * 397 ^ source.GetColor(id).GetHashCode(); break;
-                        case ShaderPropertyType.Vector: hash = hash * 397 ^ source.GetVector(id).GetHashCode(); break;
+                        case ShaderPropertyType.Color:
+                            hash = hash * 397 ^ source.GetColor(id).GetHashCode();
+                            break;
+                        case ShaderPropertyType.Vector:
+                            hash = hash * 397 ^ source.GetVector(id).GetHashCode();
+                            break;
                         case ShaderPropertyType.Texture:
                             var texture = source.GetTexture(id);
                             hash = hash * 397 ^ (texture != null ? texture.GetInstanceID() ^ (int)texture.updateCount : 0);
-                            if (texture != null) { hash = hash * 397 ^ (int)texture.filterMode; hash = hash * 397 ^ (int)texture.wrapModeU; hash = hash * 397 ^ (int)texture.wrapModeV; }
+                            if (texture != null)
+                            {
+                                hash = hash * 397 ^ (int)texture.filterMode;
+                                hash = hash * 397 ^ (int)texture.wrapModeU;
+                                hash = hash * 397 ^ (int)texture.wrapModeV;
+                            }
                             hash = hash * 397 ^ source.GetTextureScale(id).GetHashCode();
-                            hash = hash * 397 ^ source.GetTextureOffset(id).GetHashCode(); break;
-                        case ShaderPropertyType.Int: hash = hash * 397 ^ source.GetInteger(id); break;
-                        default: hash = hash * 397 ^ source.GetFloat(id).GetHashCode(); break;
+                            hash = hash * 397 ^ source.GetTextureOffset(id).GetHashCode();
+                            break;
+                        case ShaderPropertyType.Int:
+                            hash = hash * 397 ^ source.GetInteger(id);
+                            break;
+                        default:
+                            hash = hash * 397 ^ source.GetFloat(id).GetHashCode();
+                            break;
                     }
                 }
                 return hash;
@@ -160,14 +193,24 @@ namespace HoUrpExtension.RTGI
         internal void EndFrame()
         {
             removed.Clear();
-            foreach (var pair in adapters) if (pair.Key == null || !seen.Contains(pair.Key)) removed.Add(pair.Key);
-            foreach (var key in removed) { CoreUtils.Destroy(adapters[key]); adapters.Remove(key); }
+            foreach (var pair in adapters)
+                if (pair.Key == null || !seen.Contains(pair.Key))
+                    removed.Add(pair.Key);
+            foreach (var key in removed)
+            {
+                CoreUtils.Destroy(adapters[key]);
+                adapters.Remove(key);
+            }
         }
 
         public void Dispose()
         {
-            foreach (var material in adapters.Values) CoreUtils.Destroy(material);
-            adapters.Clear(); seen.Clear(); removed.Clear(); Rejections.Clear();
+            foreach (var material in adapters.Values)
+                CoreUtils.Destroy(material);
+            adapters.Clear();
+            seen.Clear();
+            removed.Clear();
+            Rejections.Clear();
         }
     }
 }

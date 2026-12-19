@@ -19,32 +19,42 @@ namespace HoUrpExtension.GeometryData
         {
             tensionPass?.ReleaseBorrowed();
             debugPass?.Dispose();
-            pass=new PublishPass();tensionPass=new HoGeometryTensionPass();
+            pass = new PublishPass();
+            tensionPass = new HoGeometryTensionPass();
             debugPass = new HoGeometryDataDebugPass();
-            if(!registered){RenderPipelineManager.endCameraRendering+=EndCamera;registered=true;}
+            if (!registered)
+            {
+                RenderPipelineManager.endCameraRendering += EndCamera;
+                registered = true;
+            }
         }
-        private void EndCamera(ScriptableRenderContext context,Camera camera) => tensionPass?.ReleaseBorrowed();
-        public override void AddRenderPasses(ScriptableRenderer renderer,ref RenderingData renderingData)
+        private void EndCamera(ScriptableRenderContext context, Camera camera) => tensionPass?.ReleaseBorrowed();
+        public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
         {
-            if (!ResolveCameraSettings()) return;
+            if (!ResolveCameraSettings())
+                return;
             // Allocate Tension slots before building the outline table, so both tables cover the shared addressing range.
-            HoTensionDataRegistry.Capture(out _,out _);
+            HoTensionDataRegistry.Capture(out _, out _);
             renderer.EnqueuePass(pass);
             renderer.EnqueuePass(tensionPass);
-            if (!ShouldDebug(renderingData.cameraData.camera)) return;
+            if (!ShouldDebug(renderingData.cameraData.camera))
+                return;
             if (debugMaterial == null)
             {
                 var shader = Resources.Load<Shader>("HoGeometryDataDebug");
-                if (shader == null || !shader.isSupported) return;
+                if (shader == null || !shader.isSupported)
+                    return;
                 debugMaterial = CoreUtils.CreateEngineMaterial(shader);
             }
-            debugPass.Setup(cameraDebug, debugMaterial); debugPass.Enqueue(renderer, renderingData.cameraData.camera);
+            debugPass.Setup(cameraDebug, debugMaterial);
+            debugPass.Enqueue(renderer, renderingData.cameraData.camera);
         }
         private bool ResolveCameraSettings()
         {
             cameraDebug.debugMode = HoGeometryDataDebugMode.Off;
             var volume = VolumeManager.instance?.stack?.GetComponent<HoGeometryDataVolume>();
-            if (volume == null || !volume.IsActive()) return false;
+            if (volume == null || !volume.IsActive())
+                return false;
             cameraDebug.debugMode = volume.debugMode.value;
             cameraDebug.debugInSceneView = volume.debugInSceneView.value;
             cameraDebug.debugInGameView = volume.debugInGameView.value;
@@ -57,33 +67,48 @@ namespace HoUrpExtension.GeometryData
                 : camera.cameraType == CameraType.Game && cameraDebug.debugInGameView);
         protected override void Dispose(bool disposing)
         {
-            if(registered){RenderPipelineManager.endCameraRendering-=EndCamera;registered=false;}
+            if (registered)
+            {
+                RenderPipelineManager.endCameraRendering -= EndCamera;
+                registered = false;
+            }
             tensionPass?.ReleaseBorrowed();
-            debugPass?.Dispose(); CoreUtils.Destroy(debugMaterial); debugMaterial = null;
+            debugPass?.Dispose();
+            CoreUtils.Destroy(debugMaterial);
+            debugMaterial = null;
             HoGeometryDataShaderState.ResetBindings();
         }
 
         private sealed class PublishPass : ScriptableRenderPass
         {
             private static readonly ProfilingSampler ProfilingSampler = new("Ho-GD Outline Publish");
-            private sealed class Data { public BufferHandle entries,values;public int count; }
-            public PublishPass(){renderPassEvent=RenderPassEvent.BeforeRendering;}
-            public override void RecordRenderGraph(RenderGraph graph,ContextContainer frameData)
+            private sealed class Data
             {
-                HoOutlineDataRegistry.Capture(out var entries,out var values);
-                using(var builder=graph.AddRasterRenderPass<Data>("Ho-GD Outline Publish",out var data))
+                public BufferHandle entries, values; public int count;
+            }
+            public PublishPass()
+            {
+                renderPassEvent = RenderPassEvent.BeforeRendering;
+            }
+            public override void RecordRenderGraph(RenderGraph graph, ContextContainer frameData)
+            {
+                HoOutlineDataRegistry.Capture(out var entries, out var values);
+                using (var builder = graph.AddRasterRenderPass<Data>("Ho-GD Outline Publish", out var data))
                 {
-                    data.entries=graph.ImportBuffer(entries);data.values=graph.ImportBuffer(values);data.count=HoOutlineDataRegistry.EntryCount;
-                    builder.UseBuffer(data.entries,AccessFlags.Read);builder.UseBuffer(data.values,AccessFlags.Read);
+                    data.entries = graph.ImportBuffer(entries);
+                    data.values = graph.ImportBuffer(values);
+                    data.count = HoOutlineDataRegistry.EntryCount;
+                    builder.UseBuffer(data.entries, AccessFlags.Read);
+                    builder.UseBuffer(data.values, AccessFlags.Read);
                     builder.AllowGlobalStateModification(true);
-                    builder.SetRenderFunc(static (Data d,RasterGraphContext context)=>
+                    builder.SetRenderFunc(static (Data d, RasterGraphContext context) =>
                     {
-                        using(new ProfilingScope(context.cmd,ProfilingSampler))
+                        using (new ProfilingScope(context.cmd, ProfilingSampler))
                         {
-                            context.cmd.SetGlobalBuffer(HoOutlineDataRegistry.EntriesId,d.entries);
-                            context.cmd.SetGlobalBuffer(HoOutlineDataRegistry.ValuesId,d.values);
-                            context.cmd.SetGlobalInt(HoOutlineDataRegistry.CountId,d.count);
-                            context.cmd.SetGlobalFloat(HoOutlineDataRegistry.AvailableId,1);
+                            context.cmd.SetGlobalBuffer(HoOutlineDataRegistry.EntriesId, d.entries);
+                            context.cmd.SetGlobalBuffer(HoOutlineDataRegistry.ValuesId, d.values);
+                            context.cmd.SetGlobalInt(HoOutlineDataRegistry.CountId, d.count);
+                            context.cmd.SetGlobalFloat(HoOutlineDataRegistry.AvailableId, 1);
                         }
                     });
                 }

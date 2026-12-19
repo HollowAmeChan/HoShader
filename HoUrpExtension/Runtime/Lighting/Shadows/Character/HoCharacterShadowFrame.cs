@@ -77,21 +77,38 @@ namespace HoUrpExtension.CharacterShadow
                 subject.atlasSlice = -1;
                 var group = subject.objectGroup;
                 if (!HoACSurfaceCatalog.TryGetScope(group, out int scope))
-                { subject.status = "需要有效的区域遮罩"; continue; }
+                {
+                    subject.status = "需要有效的区域遮罩";
+                    continue;
+                }
                 subject.GetWorldCorners(corners);
                 Bounds visibleBounds = new Bounds(corners[0], Vector3.zero);
-                for (int i = 1; i < 8; i++) visibleBounds.Encapsulate(corners[i]);
+                for (int i = 1; i < 8; i++)
+                    visibleBounds.Encapsulate(corners[i]);
                 if (!GeometryUtility.TestPlanesAABB(cameraPlanes, visibleBounds))
-                { subject.status = "接收盒在当前相机外"; continue; }
+                {
+                    subject.status = "接收盒在当前相机外";
+                    continue;
+                }
                 if (frame.slices.Count >= capacity)
-                { subject.status = "图集容量不足，使用普通天光投影"; continue; }
+                {
+                    subject.status = "图集容量不足，使用普通天光投影";
+                    continue;
+                }
                 if (groups.Contains(scope))
-                { subject.status = "该区域遮罩已有一个有效的角色阴影组件"; continue; }
+                {
+                    subject.status = "该区域遮罩已有一个有效的角色阴影组件";
+                    continue;
+                }
                 int index = frame.slices.Count;
                 System.Array.Clear(frame.partMasks, index * 64, 64);
                 HoACSurfaceCatalog.CollectReceiverIdentities(group, scope,
                     subject.receiverSelectionIds, frame.receivers);
-                if (frame.receivers.Count == 0) { subject.status = "没有匹配的接收区域"; continue; }
+                if (frame.receivers.Count == 0)
+                {
+                    subject.status = "没有匹配的接收区域";
+                    continue;
+                }
                 foreach (uint identity in frame.receivers)
                 {
                     int slot = (int)(identity & 255);
@@ -105,11 +122,16 @@ namespace HoUrpExtension.CharacterShadow
                     collectedCasterBounds = true;
                 }
                 HoCharacterShadowSlice cachedSlice = frame.sliceCache[index];
-                if (cachedSlice == null) frame.sliceCache[index] = cachedSlice = new HoCharacterShadowSlice();
+                if (cachedSlice == null)
+                    frame.sliceCache[index] = cachedSlice = new HoCharacterShadowSlice();
                 HoCharacterShadowSlice slice = HoCharacterShadowProjection.Rebuild(subject, light, corners,
                     casterBounds, frame.resolution, config.filterPaddingTexels, config.depthBias, config.normalBias,
                     cachedSlice);
-                if (slice == null) { subject.status = "包围盒变换无效"; continue; }
+                if (slice == null)
+                {
+                    subject.status = "包围盒变换无效";
+                    continue;
+                }
                 groups.Add(scope);
                 frame.slices.Add(slice);
                 frame.groupSlices[scope / 4][scope % 4] = index + 1;
@@ -178,12 +200,17 @@ namespace HoUrpExtension.CharacterShadow
             List<Bounds> casters, int resolution, float filterRadius, float depthBias, float normalBias,
             HoCharacterShadowSlice slice)
         {
-            if (Mathf.Abs(subject.Anchor.localToWorldMatrix.determinant) < 1e-8f) return null;
+            if (Mathf.Abs(subject.Anchor.localToWorldMatrix.determinant) < 1e-8f)
+                return null;
             Quaternion rotation = light.transform.rotation;
             Matrix4x4 basis = Matrix4x4.Rotate(Quaternion.Inverse(rotation));
             Vector3 min = basis.MultiplyPoint3x4(corners[0]), max = min;
             for (int i = 1; i < 8; i++)
-            { Vector3 p = basis.MultiplyPoint3x4(corners[i]); min = Vector3.Min(min, p); max = Vector3.Max(max, p); }
+            {
+                Vector3 p = basis.MultiplyPoint3x4(corners[i]);
+                min = Vector3.Min(min, p);
+                max = Vector3.Max(max, p);
+            }
             // Reserve texels for filtering and snapping. Never fit XY to environment bounds.
             float extent = Mathf.Max(max.x - min.x, max.y - min.y, 0.01f) * 0.5f;
             extent *= resolution / (resolution - 2 * (filterRadius + 3));
@@ -200,7 +227,8 @@ namespace HoUrpExtension.CharacterShadow
                     Mathf.Abs(basis.m10) * e.x + Mathf.Abs(basis.m11) * e.y + Mathf.Abs(basis.m12) * e.z,
                     Mathf.Abs(basis.m20) * e.x + Mathf.Abs(basis.m21) * e.y + Mathf.Abs(basis.m22) * e.z);
                 if (c.x + r.x < center.x - extent || c.x - r.x > center.x + extent
-                    || c.y + r.y < center.y - extent || c.y - r.y > center.y + extent || c.z - r.z > max.z) continue;
+                    || c.y + r.y < center.y - extent || c.y - r.y > center.y + extent || c.z - r.z > max.z)
+                    continue;
                 upstream = Mathf.Min(upstream, c.z - r.z);
             }
             float padding = Mathf.Max(0.1f, texel * (depthBias + normalBias + 4));
@@ -217,7 +245,8 @@ namespace HoUrpExtension.CharacterShadow
             GeometryUtility.CalculateFrustumPlanes(slice.projection * slice.view, slice.planes);
             Matrix4x4 projection = slice.projection;
             if (SystemInfo.usesReversedZBuffer)
-                for (int column = 0; column < 4; column++) projection[2, column] = -projection[2, column];
+                for (int column = 0; column < 4; column++)
+                    projection[2, column] = -projection[2, column];
             Matrix4x4 scaleBias = Matrix4x4.identity;
             scaleBias.m00 = scaleBias.m11 = scaleBias.m22 = 0.5f;
             scaleBias.m03 = scaleBias.m13 = scaleBias.m23 = 0.5f;

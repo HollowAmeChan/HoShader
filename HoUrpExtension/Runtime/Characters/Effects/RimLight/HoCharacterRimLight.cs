@@ -42,7 +42,11 @@ namespace HoUrpExtension.CharacterSpecialization
         public Vector3 Direction => -transform.forward;
 
         private void OnEnable() => Active.Add(this);
-        private void OnDisable() { Active.Remove(this); Status = "已停用。"; }
+        private void OnDisable()
+        {
+            Active.Remove(this);
+            Status = "已停用。";
+        }
         private void OnValidate()
         {
             intensity = Finite(intensity) ? Mathf.Max(0, intensity) : 0;
@@ -56,24 +60,47 @@ namespace HoUrpExtension.CharacterSpecialization
             owner = OwnerGroup;
             query = default;
             if (!isActiveAndEnabled || owner == null || !owner.isActiveAndEnabled)
-            { Status = "未找到有效的父级区域遮罩。"; return false; }
+            {
+                Status = "未找到有效的父级区域遮罩。";
+                return false;
+            }
             if (!HoACSurfaceCatalog.TryGetScope(owner, out _))
-            { Status = "父级区域遮罩尚无有效身份。"; return false; }
+            {
+                Status = "父级区域遮罩尚无有效身份。";
+                return false;
+            }
             if (receiverRegion.kind == HoCharacterRimRegionKind.SelectionGroup)
                 query = HoACQueryDescriptor.Resolve(HoACQueryKind.SelectionGroup, receiverRegion.name, 0, HoACMaskDomain.Objects);
             else if (receiverRegion.kind == HoCharacterRimRegionKind.LocalSelection)
                 query = HoACQueryDescriptor.ResolveLocalSelection(owner, receiverRegion.localId, HoACMaskDomain.Objects);
-            else { Status = "接收区域类型无效。"; return false; }
-            if (!query.IsValid) { Status = query.Error; return false; }
+            else
+            {
+                Status = "接收区域类型无效。";
+                return false;
+            }
+            if (!query.IsValid)
+            {
+                Status = query.Error;
+                return false;
+            }
             Vector3 direction = Direction;
             if (!Finite(direction.x) || !Finite(direction.y) || !Finite(direction.z) || direction.sqrMagnitude < 1e-8f
                 || !Finite(intensity) || !Finite(color.r) || !Finite(color.g) || !Finite(color.b)
                 || !Finite(width) || !Finite(softness) || !Finite(shadowStrength))
-            { Status = "源方向、颜色或响应参数不是有效数值。"; return false; }
+            {
+                Status = "源方向、颜色或响应参数不是有效数值。";
+                return false;
+            }
             if (!TryGetLinearRadiance(out Color radiance))
-            { Status = "源的线性 HDR 颜色与强度乘积溢出；已跳过。"; return false; }
+            {
+                Status = "源的线性 HDR 颜色与强度乘积溢出；已跳过。";
+                return false;
+            }
             if (intensity <= 0 || Mathf.Max(radiance.r, Mathf.Max(radiance.g, radiance.b)) <= 0)
-            { Status = "源贡献为零。"; return false; }
+            {
+                Status = "源贡献为零。";
+                return false;
+            }
             return true;
         }
 

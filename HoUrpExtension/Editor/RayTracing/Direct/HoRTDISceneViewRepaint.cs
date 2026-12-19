@@ -17,30 +17,50 @@ namespace HoUrpExtension.Editor.RTDI
         private static double next;
         static HoRTDISceneViewRepaint()
         {
-            if(Application.isBatchMode)return;
-            RenderPipelineManager.endCameraRendering+=Rendered;
-            EditorApplication.update+=Update;
+            if (Application.isBatchMode)
+                return;
+            RenderPipelineManager.endCameraRendering += Rendered;
+            EditorApplication.update += Update;
         }
-        private static void Rendered(ScriptableRenderContext rendering,Camera camera)
+        private static void Rendered(ScriptableRenderContext rendering, Camera camera)
         {
-            if(Application.isPlaying||camera.cameraType!=CameraType.SceneView)return;
-            foreach(var feature in Resources.FindObjectsOfTypeAll<HoRTDIRendererFeature>())
+            if (Application.isPlaying || camera.cameraType != CameraType.SceneView)
+                return;
+            foreach (var feature in Resources.FindObjectsOfTypeAll<HoRTDIRendererFeature>())
             {
-                var context=feature.ContextForCamera(camera);
-                if(context?.nrd==null||!context.nrdHistoryValid||!context.nrd.SceneViewPreview)continue;
-                if(context.nrd.SceneViewAccumulatedFrames>=HoRTDINrdContext.SceneViewSettledSamples){if(producer==feature)pending=null;return;}
-                foreach(SceneView view in SceneView.sceneViews)
-                    if(view!=null&&view.camera==camera){pending=view;producer=feature;return;}
+                var context = feature.ContextForCamera(camera);
+                if (context?.nrd == null || !context.nrdHistoryValid || !context.nrd.SceneViewPreview)
+                    continue;
+                if (context.nrd.SceneViewAccumulatedFrames >= HoRTDINrdContext.SceneViewSettledSamples)
+                {
+                    if (producer == feature)
+                        pending = null;
+                    return;
+                }
+                foreach (SceneView view in SceneView.sceneViews)
+                    if (view != null && view.camera == camera)
+                    {
+                        pending = view;
+                        producer = feature;
+                        return;
+                    }
             }
         }
         private static void Update()
         {
-            if(pending==null||Application.isPlaying||EditorApplication.isCompiling||EditorApplication.isUpdating||!InternalEditorUtility.isApplicationActive)return;
-            var context=producer!=null?producer.ContextForCamera(pending.camera):null;
-            if(producer==null||!producer.isActive||!producer.Settings.inSceneView
-                ||context?.nrd==null||!context.nrdHistoryValid||!context.nrd.SceneViewPreview||context.nrd.SceneViewAccumulatedFrames>=HoRTDINrdContext.SceneViewSettledSamples)
-            {pending=null;return;}
-            double now=EditorApplication.timeSinceStartup;if(now<next)return;next=now+1.0/60;
+            if (pending == null || Application.isPlaying || EditorApplication.isCompiling || EditorApplication.isUpdating || !InternalEditorUtility.isApplicationActive)
+                return;
+            var context = producer != null ? producer.ContextForCamera(pending.camera) : null;
+            if (producer == null || !producer.isActive || !producer.Settings.inSceneView
+                || context?.nrd == null || !context.nrdHistoryValid || !context.nrd.SceneViewPreview || context.nrd.SceneViewAccumulatedFrames >= HoRTDINrdContext.SceneViewSettledSamples)
+            {
+                pending = null;
+                return;
+            }
+            double now = EditorApplication.timeSinceStartup;
+            if (now < next)
+                return;
+            next = now + 1.0 / 60;
             pending.Repaint();
         }
     }

@@ -94,15 +94,24 @@ namespace HoUrpExtension.GTAO
         {
             publishAOTextureOnly = source.publishAOTextureOnly;
             resolution = source.resolution;
-            sliceCount = source.sliceCount; stepCount = source.stepCount;
-            worldSpaceRadius = source.worldSpaceRadius; screenSpaceRadius = source.screenSpaceRadius;
-            thickness = source.thickness; useAttenuation = source.useAttenuation;
-            useLinearThickness = source.useLinearThickness; temporalFrameCount = source.temporalFrameCount;
-            temporalRejection = source.temporalRejection; spatialFilter = source.spatialFilter;
-            filterRadius = source.filterRadius; filterAdaptivity = source.filterAdaptivity;
-            boxPassCount = source.boxPassCount; debugMode = source.debugMode;
-            debugInSceneView = source.debugInSceneView; debugInGameView = source.debugInGameView;
-            debugIntensity = source.debugIntensity; shader = source.shader;
+            sliceCount = source.sliceCount;
+            stepCount = source.stepCount;
+            worldSpaceRadius = source.worldSpaceRadius;
+            screenSpaceRadius = source.screenSpaceRadius;
+            thickness = source.thickness;
+            useAttenuation = source.useAttenuation;
+            useLinearThickness = source.useLinearThickness;
+            temporalFrameCount = source.temporalFrameCount;
+            temporalRejection = source.temporalRejection;
+            spatialFilter = source.spatialFilter;
+            filterRadius = source.filterRadius;
+            filterAdaptivity = source.filterAdaptivity;
+            boxPassCount = source.boxPassCount;
+            debugMode = source.debugMode;
+            debugInSceneView = source.debugInSceneView;
+            debugInGameView = source.debugInGameView;
+            debugIntensity = source.debugIntensity;
+            shader = source.shader;
         }
     }
 }

@@ -8,33 +8,51 @@ namespace HoUrpExtension.RTGI
     public static class HoRTGIDebugViewInfo
     {
 
-        public static readonly HoDebugViewInfo[] Views=HoDebugGrid.EnumViews<HoRTGIDebugMode>();
+        public static readonly HoDebugViewInfo[] Views = HoDebugGrid.EnumViews<HoRTGIDebugMode>();
     }
-    internal sealed class HoRTGIDebugPass:HoDebugRenderPass
+    internal sealed class HoRTGIDebugPass : HoDebugRenderPass
     {
-        private static readonly int ModeId=Shader.PropertyToID("_HoRTGIDebugMode");
-        private static readonly int DisplayId=Shader.PropertyToID("_HoRTGIDebugDisplay");
+        private static readonly int ModeId = Shader.PropertyToID("_HoRTGIDebugMode");
+        private static readonly int DisplayId = Shader.PropertyToID("_HoRTGIDebugDisplay");
         private Vector4 display;
-        private HoRTGIDebugMode mode;private Material material;
-        internal void Setup(HoRTGIDebugMode mode,Material material,float exposure=0,bool tonemap=false)
-        {this.mode=mode;this.material=material;display=new Vector4(float.IsFinite(exposure)?Mathf.Clamp(exposure,-24,24):0,tonemap?1:0,0,0);renderPassEvent=RenderPassEvent.AfterRenderingPostProcessing;}
-        private sealed class Data {internal Material material;internal int mode;internal Vector2Int size;internal TextureHandle diffuse,raw;internal Vector4 display;}
-        public override void RecordRenderGraph(RenderGraph graph,ContextContainer frame)
+        private HoRTGIDebugMode mode; private Material material;
+        internal void Setup(HoRTGIDebugMode mode, Material material, float exposure = 0, bool tonemap = false)
         {
-            var input=frame.GetOrCreate<HoRTGIRenderGraphResources>();if(!input.diffuse.IsValid())return;
-            var output=CreateDebugTarget(graph,frame);
-            using(var builder=graph.AddRasterRenderPass<Data>("Ho-RTGI debug",out var d))
+            this.mode = mode;
+            this.material = material;
+            display = new Vector4(float.IsFinite(exposure) ? Mathf.Clamp(exposure, -24, 24) : 0, tonemap ? 1 : 0, 0, 0);
+            renderPassEvent = RenderPassEvent.AfterRenderingPostProcessing;
+        }
+        private sealed class Data
+        {
+            internal Material material; internal int mode; internal Vector2Int size; internal TextureHandle diffuse, raw; internal Vector4 display;
+        }
+        public override void RecordRenderGraph(RenderGraph graph, ContextContainer frame)
+        {
+            var input = frame.GetOrCreate<HoRTGIRenderGraphResources>();
+            if (!input.diffuse.IsValid())
+                return;
+            var output = CreateDebugTarget(graph, frame);
+            using (var builder = graph.AddRasterRenderPass<Data>("Ho-RTGI debug", out var d))
             {
-                d.material=material;d.mode=(int)mode;d.size=DebugSize(graph,output);d.diffuse=input.diffuse;d.raw=input.rawDiffuse;
-                d.display=display;
-                if(d.raw.IsValid())builder.UseTexture(d.raw);
-                builder.UseTexture(d.diffuse);builder.SetRenderAttachment(output,0,AccessFlags.Write);builder.AllowGlobalStateModification(true);
-                builder.SetRenderFunc(static(Data data,RasterGraphContext ctx)=>
+                d.material = material;
+                d.mode = (int)mode;
+                d.size = DebugSize(graph, output);
+                d.diffuse = input.diffuse;
+                d.raw = input.rawDiffuse;
+                d.display = display;
+                if (d.raw.IsValid())
+                    builder.UseTexture(d.raw);
+                builder.UseTexture(d.diffuse);
+                builder.SetRenderAttachment(output, 0, AccessFlags.Write);
+                builder.AllowGlobalStateModification(true);
+                builder.SetRenderFunc(static (Data data, RasterGraphContext ctx) =>
                 {
-                    ctx.cmd.SetGlobalTexture("_HoRTGIDiffuseTexture",data.diffuse);
-                    if(data.raw.IsValid())ctx.cmd.SetGlobalTexture("_HoRTGIRawDiffuseTexture",data.raw);
-                    ctx.cmd.SetGlobalVector(DisplayId,data.display);
-                    HoDebugGrid.Draw(ctx.cmd,data.material,data.mode,ModeId,HoRTGIDebugViewInfo.Views,data.size);
+                    ctx.cmd.SetGlobalTexture("_HoRTGIDiffuseTexture", data.diffuse);
+                    if (data.raw.IsValid())
+                        ctx.cmd.SetGlobalTexture("_HoRTGIRawDiffuseTexture", data.raw);
+                    ctx.cmd.SetGlobalVector(DisplayId, data.display);
+                    HoDebugGrid.Draw(ctx.cmd, data.material, data.mode, ModeId, HoRTGIDebugViewInfo.Views, data.size);
                 });
             }
         }

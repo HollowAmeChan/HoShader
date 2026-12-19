@@ -25,7 +25,10 @@ namespace HoUrpExtension.RTShadow
         private HoRTShadowSettings lastEffective;
         public HoRTShadowSettings LastEffectiveSettings => lastEffective?.Copy();
         public Camera LastCamera => currentCamera;
-        public int VolumeOverrideCount { get; private set; }
+        public int VolumeOverrideCount
+        {
+            get; private set;
+        }
         public IEnumerable<HoRTShadowLightInfo> LightOutputs
         {
             get
@@ -72,7 +75,7 @@ namespace HoUrpExtension.RTShadow
         }
 
         public IReadOnlyList<HoRTShadowProduct> UnavailableProducts => rejected;
-        internal int ScheduledLightCount=>scheduled.Count;
+        internal int ScheduledLightCount => scheduled.Count;
 
         internal HoRTShadowProducer(UnityEngine.Object requestOwner)
         {
@@ -89,7 +92,8 @@ namespace HoUrpExtension.RTShadow
             changed |= HoRTShaderAssets.Load(ref reconstruction, root + "HoRTShadowSigma.compute");
             changed |= HoRTShaderAssets.Load(ref debug, root + "HoRTShadowDebug.shader");
             changed |= HoRTShaderAssets.LoadSeries(ref pipelines, root + "NRD/HoRTShadowSigma", HoRTShadowSigmaManifest.Identifiers.Length);
-            if (changed) UnityEditor.EditorUtility.SetDirty(owner);
+            if (changed)
+                UnityEditor.EditorUtility.SetDirty(owner);
         }
 #endif
 
@@ -115,16 +119,20 @@ namespace HoUrpExtension.RTShadow
         internal void ConfigureManagedShaders(RayTracingShader rayShader, Shader hitShader, ComputeShader reconstructionShader,
             ComputeShader[] reconstructionPipelines, Shader diagnosticShader)
         {
-            if (rayShader != null) shader = rayShader;
+            if (rayShader != null)
+                shader = rayShader;
             if (hitShader != null && hitShader != visibilityMaterialShader)
             {
                 visibilityMaterialShader = hitShader;
                 profileKey = new object();
                 ReleaseOutputs();
             }
-            if (reconstructionShader != null) sigmaShader = reconstructionShader;
-            if (reconstructionPipelines != null && reconstructionPipelines.Length != 0) sigmaPipelines = reconstructionPipelines;
-            if (diagnosticShader != null) debugShader = diagnosticShader;
+            if (reconstructionShader != null)
+                sigmaShader = reconstructionShader;
+            if (reconstructionPipelines != null && reconstructionPipelines.Length != 0)
+                sigmaPipelines = reconstructionPipelines;
+            if (diagnosticShader != null)
+                debugShader = diagnosticShader;
         }
 
         internal void DisableCamera(ScriptableRenderer renderer, Camera camera)
@@ -158,33 +166,57 @@ namespace HoUrpExtension.RTShadow
             private bool disposed;
             internal Output(int width, int height, HoRTShadowReconstruction reconstruction, ComputeShader[] pipelines, int estimates)
             {
-                this.width = width; this.height = height; this.reconstruction = reconstruction;
+                this.width = width;
+                this.height = height;
+                this.reconstruction = reconstruction;
                 try
                 {
-                    if (reconstruction != HoRTShadowReconstruction.Raw) sigma = new HoRTShadowSigmaContext(width, height, pipelines, estimates);
+                    if (reconstruction != HoRTShadowReconstruction.Raw)
+                        sigma = new HoRTShadowSigmaContext(width, height, pipelines, estimates);
                     var descriptor = new RenderTextureDescriptor(width, height) { graphicsFormat = GraphicsFormat.R32G32B32A32_SFloat, depthBufferBits = 0, msaaSamples = 1, enableRandomWrite = true, dimension = TextureDimension.Tex2D };
                     raw = RTHandles.Alloc(descriptor, FilterMode.Point, TextureWrapMode.Clamp, name: "HoRTShadow Raw");
                     receivers = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 2048, sizeof(uint)) { name = "HoRTShadow receiver identities" };
                 }
                 catch { Dispose(); throw; }
             }
-            public void Dispose() { if (disposed) return; disposed = true; sigma?.Dispose(); raw?.Release(); receivers?.Dispose(); }
-            internal void ReleaseAfterUse() { lastView.ReleaseAfterUse(this); }
+            public void Dispose()
+            {
+                if (disposed)
+                    return;
+                disposed = true;
+                sigma?.Dispose();
+                raw?.Release();
+                receivers?.Dispose();
+            }
+            internal void ReleaseAfterUse()
+            {
+                lastView.ReleaseAfterUse(this);
+            }
         }
         private void Create()
         {
-            ReleaseOutputs(); profileKey = new object();
+            ReleaseOutputs();
+            profileKey = new object();
             // Create can be called by a pass while the current graph is still
             // executing. Keep the diagnostic pass/material alive for that graph.
             debugPass ??= new HoRTShadowDebugPass();
             consumerDebugPass ??= new ConsumerDebugPass();
-            if (!registered) { RenderPipelineManager.beginCameraRendering += ResetCamera; registered = true; }
+            if (!registered)
+            {
+                RenderPipelineManager.beginCameraRendering += ResetCamera;
+                registered = true;
+            }
         }
         private void ResetCamera(ScriptableRenderContext context, Camera camera)
         {
-            foreach (var pair in outputs) if (pair.Key.camera == camera) pair.Value.sigma?.CameraBegin(camera);
-            scheduled.Clear(); rejected.Clear(); currentCamera = camera;
-            if (managed) return;
+            foreach (var pair in outputs)
+                if (pair.Key.camera == camera)
+                    pair.Value.sigma?.CameraBegin(camera);
+            scheduled.Clear();
+            rejected.Clear();
+            currentCamera = camera;
+            if (managed)
+                return;
             Shader.SetGlobalFloat("_HoRTShadowActive", 0);
             Shader.SetGlobalFloat("_HoRTShadowConsumerDebugMode", 0);
             Shader.SetGlobalTexture("_HoRTShadowRawTexture", Texture2D.blackTexture);
@@ -225,10 +257,12 @@ namespace HoUrpExtension.RTShadow
             var volume = VolumeManager.instance.stack?.GetComponent<HoRTShadowVolume>();
             if (!HoVolumeActivation.IsEnabled(volume, volume?.enable) || data.renderType != CameraRenderType.Base
                 || (data.camera.cameraType != CameraType.Game && (data.camera.cameraType != CameraType.SceneView || !settings.inSceneView))
-                || !HoRTScene.IsSupported || !SystemInfo.supportsRayTracing || shader == null || visibilityMaterialShader == null) return;
+                || !HoRTScene.IsSupported || !SystemInfo.supportsRayTracing || shader == null || visibilityMaterialShader == null)
+                return;
             var hitShader = visibilityMaterialShader;
             if (!HoRTRendererFeature.DeclareShadows(renderer, data.camera, requestOwner, new HoRTViewRequest(settings.geometryLayers.value,
-                settings.excludedRayMaterials, profileKey: profileKey, createProfile: () => new HoRTVisibilityMaterials(hitShader), geometryPolicy: HoRTGeometryPolicy.ShadowCasters), null, out var reason)) Status = "Ho-RT：" + reason;
+                settings.excludedRayMaterials, profileKey: profileKey, createProfile: () => new HoRTVisibilityMaterials(hitShader), geometryPolicy: HoRTGeometryPolicy.ShadowCasters), null, out var reason))
+                Status = "Ho-RT：" + reason;
         }
 
         private void ClearManagedPlan()
@@ -397,13 +431,17 @@ namespace HoUrpExtension.RTShadow
                 return;
             }
 
-            lastEffective = ResolveSettings(out int overrides); VolumeOverrideCount = overrides;
+            lastEffective = ResolveSettings(out int overrides);
+            VolumeOverrideCount = overrides;
             if (!lastEffective.enabled)
             {
                 DisableCamera(renderer, data.cameraData.camera);
                 return;
             }
-            try { AddProductionPasses(renderer, ref data, lastEffective); }
+            try
+            {
+                AddProductionPasses(renderer, ref data, lastEffective);
+            }
             finally { EnqueueDebugPasses(renderer, data.cameraData); }
         }
 
@@ -419,22 +457,31 @@ namespace HoUrpExtension.RTShadow
                 lastEffective.debugMode == HoRTShadowDebugMode.ForceLit ||
                 lastEffective.debugMode == HoRTShadowDebugMode.ForceShadow)
             {
-                if (managed) return;
+                if (managed)
+                    return;
                 consumerDebugPass.mode = (int)lastEffective.debugMode;
                 renderer.EnqueuePass(consumerDebugPass);
                 return;
             }
 
-            if (debugMaterial == null && debugShader != null) debugMaterial = CoreUtils.CreateEngineMaterial(debugShader);
-            if (debugMaterial == null) return;
+            if (debugMaterial == null && debugShader != null)
+                debugMaterial = CoreUtils.CreateEngineMaterial(debugShader);
+            if (debugMaterial == null)
+                return;
             debugPass.Setup(debugMaterial, lastEffective);
             debugPass.Enqueue(renderer, camera);
         }
         private sealed class ConsumerDebugPass : ScriptableRenderPass
         {
             internal int mode;
-            private sealed class Data { internal int mode; }
-            internal ConsumerDebugPass() { renderPassEvent = RenderPassEvent.BeforeRenderingOpaques; }
+            private sealed class Data
+            {
+                internal int mode;
+            }
+            internal ConsumerDebugPass()
+            {
+                renderPassEvent = RenderPassEvent.BeforeRenderingOpaques;
+            }
             public override void RecordRenderGraph(RenderGraph graph, ContextContainer frame)
             {
                 using var builder = graph.AddRasterRenderPass<Data>("Ho-RTShadow actual Ho consumer debug", out var passData);
@@ -447,47 +494,90 @@ namespace HoUrpExtension.RTShadow
         }
         private void AddProductionPasses(ScriptableRenderer renderer, ref RenderingData data, HoRTShadowSettings settings)
         {
-            scheduled.Clear(); rejected.Clear(); currentCamera=data.cameraData.camera;
-            if (!CameraSupported(data.cameraData, settings)) { Status = "当前相机未启用 RT 阴影"; return; }
+            scheduled.Clear();
+            rejected.Clear();
+            currentCamera = data.cameraData.camera;
+            if (!CameraSupported(data.cameraData, settings))
+            {
+                Status = "当前相机未启用 RT 阴影";
+                return;
+            }
             if (!HoRTScene.IsSupported || !SystemInfo.supportsRayTracing || shader == null || visibilityMaterialShader == null)
-            { Status = "需要 D3D12 native RT 与阴影 Shader"; return; }
-            if (!HoRTRendererFeature.TryAcquire(renderer, data.cameraData.camera, requestOwner, out var view, out var reason)) { Status = "Ho-RT：" + reason; return; }
+            {
+                Status = "需要 D3D12 native RT 与阴影 Shader";
+                return;
+            }
+            if (!HoRTRendererFeature.TryAcquire(renderer, data.cameraData.camera, requestOwner, out var view, out var reason))
+            {
+                Status = "Ho-RT：" + reason;
+                return;
+            }
             int main = data.lightData.mainLightIndex;
             var light = main >= 0 && main < data.lightData.visibleLights.Length ? data.lightData.visibleLights[main].light : null;
             var descriptor = data.cameraData.cameraTargetDescriptor;
             if (descriptor.msaaSamples != 1 || descriptor.dimension != TextureDimension.Tex2D || data.cameraData.xr.enabled
                 || data.cameraData.camera.rect != new Rect(0, 0, 1, 1) || !SystemInfo.IsFormatSupported(GraphicsFormat.R32G32B32A32_SFloat, GraphicsFormatUsage.LoadStore))
-            { Status = "需要 Mono 全视口单采样和 32F UAV"; return; }
-            var requested=new List<Light>();
-            if(settings.lightSelection==HoRTShadowLightSelection.Main){if(light!=null)requested.Add(light);}
-            else if(settings.lightSelection==HoRTShadowLightSelection.Declared)
-            {foreach(var declaration in HoRTShadowLight.Active)if(declaration!=null&&declaration.isActiveAndEnabled&&declaration.Light!=null&&!requested.Contains(declaration.Light))requested.Add(declaration.Light);}
-            else foreach(var candidate in UnityEngine.Object.FindObjectsByType<Light>(FindObjectsSortMode.InstanceID))requested.Add(candidate);
-            requested.RemoveAll(item=>!item.enabled||!item.gameObject.activeInHierarchy||(settings.lightLayers.value&(1<<item.gameObject.layer))==0);
-            requested.Sort((a,b)=>HoRTLightIdentity.Get(a).CompareTo(HoRTLightIdentity.Get(b)));
-            var selected=new HashSet<Light>(requested);
-            dead.Clear();foreach(var pair in outputs)if(pair.Key.camera==null||pair.Key.light==null||(ReferenceEquals(pair.Key.renderer,renderer)&&pair.Key.camera==data.cameraData.camera&&!selected.Contains(pair.Key.light)))dead.Add(pair.Key);
-            foreach(var key in dead){outputs[key].ReleaseAfterUse();outputs.Remove(key);}
-            foreach(var requestedLight in requested)
             {
-                long id=HoRTLightIdentity.Get(requestedLight);
-                bool baked=requestedLight.bakingOutput.lightmapBakeType==LightmapBakeType.Baked;
-                #if UNITY_EDITOR
-                baked=requestedLight.lightmapBakeType==LightmapBakeType.Baked;
-                #endif
-                if((requestedLight.type!=LightType.Directional&&requestedLight.type!=LightType.Point&&requestedLight.type!=LightType.Spot)||requestedLight.cookie!=null||requestedLight.cullingMask!=-1||baked)
-                {rejected.Add(new HoRTShadowProduct(requestedLight,id,-1,++serial,descriptor.width,descriptor.height,0,0,view.Scene.Lifetime,view.Scene.Revision,HoRTShadowReconstruction.Raw,TextureHandle.nullHandle,TextureHandle.nullHandle,HoRTShadowProductStatus.Unsupported,"Only realtime directional / delta point / delta spot without cookie or restricted linking"));continue;}
-                var mask=HoRTShadowReceiver.Capture(out int receiverCount,requestedLight);
-                if(receiverCount==0){rejected.Add(new HoRTShadowProduct(requestedLight,id,-1,++serial,descriptor.width,descriptor.height,0,0,view.Scene.Lifetime,view.Scene.Revision,HoRTShadowReconstruction.Raw,TextureHandle.nullHandle,TextureHandle.nullHandle,HoRTShadowProductStatus.NoReceivers,"No receiver declaration for this light"));continue;}
-                var mode=requestedLight.type==LightType.Directional?settings.reconstruction:HoRTShadowReconstruction.Raw;
-                if(mode!=HoRTShadowReconstruction.Raw&&(sigmaShader==null||sigmaPipelines==null||sigmaPipelines.Length!=9||Array.Exists(sigmaPipelines,item=>item==null)))
-                {rejected.Add(new HoRTShadowProduct(requestedLight,id,-1,++serial,descriptor.width,descriptor.height,0,0,view.Scene.Lifetime,view.Scene.Revision,mode,TextureHandle.nullHandle,TextureHandle.nullHandle,HoRTShadowProductStatus.Unsupported,"Complete SIGMA shader library missing"));continue;}
-                bool isMain=requestedLight==light&&requestedLight.type==LightType.Directional;
+                Status = "需要 Mono 全视口单采样和 32F UAV";
+                return;
+            }
+            var requested = new List<Light>();
+            if (settings.lightSelection == HoRTShadowLightSelection.Main)
+            {
+                if (light != null)
+                    requested.Add(light);
+            }
+            else if (settings.lightSelection == HoRTShadowLightSelection.Declared)
+            {
+                foreach (var declaration in HoRTShadowLight.Active)
+                    if (declaration != null && declaration.isActiveAndEnabled && declaration.Light != null && !requested.Contains(declaration.Light))
+                        requested.Add(declaration.Light);
+            }
+            else
+                foreach (var candidate in UnityEngine.Object.FindObjectsByType<Light>(FindObjectsSortMode.InstanceID))
+                    requested.Add(candidate);
+            requested.RemoveAll(item => !item.enabled || !item.gameObject.activeInHierarchy || (settings.lightLayers.value & (1 << item.gameObject.layer)) == 0);
+            requested.Sort((a, b) => HoRTLightIdentity.Get(a).CompareTo(HoRTLightIdentity.Get(b)));
+            var selected = new HashSet<Light>(requested);
+            dead.Clear();
+            foreach (var pair in outputs)
+                if (pair.Key.camera == null || pair.Key.light == null || (ReferenceEquals(pair.Key.renderer, renderer) && pair.Key.camera == data.cameraData.camera && !selected.Contains(pair.Key.light)))
+                    dead.Add(pair.Key);
+            foreach (var key in dead)
+            {
+                outputs[key].ReleaseAfterUse();
+                outputs.Remove(key);
+            }
+            foreach (var requestedLight in requested)
+            {
+                long id = HoRTLightIdentity.Get(requestedLight);
+                bool baked = requestedLight.bakingOutput.lightmapBakeType == LightmapBakeType.Baked;
+#if UNITY_EDITOR
+                baked = requestedLight.lightmapBakeType == LightmapBakeType.Baked;
+#endif
+                if ((requestedLight.type != LightType.Directional && requestedLight.type != LightType.Point && requestedLight.type != LightType.Spot) || requestedLight.cookie != null || requestedLight.cullingMask != -1 || baked)
+                {
+                    rejected.Add(new HoRTShadowProduct(requestedLight, id, -1, ++serial, descriptor.width, descriptor.height, 0, 0, view.Scene.Lifetime, view.Scene.Revision, HoRTShadowReconstruction.Raw, TextureHandle.nullHandle, TextureHandle.nullHandle, HoRTShadowProductStatus.Unsupported, "Only realtime directional / delta point / delta spot without cookie or restricted linking"));
+                    continue;
+                }
+                var mask = HoRTShadowReceiver.Capture(out int receiverCount, requestedLight);
+                if (receiverCount == 0)
+                {
+                    rejected.Add(new HoRTShadowProduct(requestedLight, id, -1, ++serial, descriptor.width, descriptor.height, 0, 0, view.Scene.Lifetime, view.Scene.Revision, HoRTShadowReconstruction.Raw, TextureHandle.nullHandle, TextureHandle.nullHandle, HoRTShadowProductStatus.NoReceivers, "No receiver declaration for this light"));
+                    continue;
+                }
+                var mode = requestedLight.type == LightType.Directional ? settings.reconstruction : HoRTShadowReconstruction.Raw;
+                if (mode != HoRTShadowReconstruction.Raw && (sigmaShader == null || sigmaPipelines == null || sigmaPipelines.Length != 9 || Array.Exists(sigmaPipelines, item => item == null)))
+                {
+                    rejected.Add(new HoRTShadowProduct(requestedLight, id, -1, ++serial, descriptor.width, descriptor.height, 0, 0, view.Scene.Lifetime, view.Scene.Revision, mode, TextureHandle.nullHandle, TextureHandle.nullHandle, HoRTShadowProductStatus.Unsupported, "Complete SIGMA shader library missing"));
+                    continue;
+                }
+                bool isMain = requestedLight == light && requestedLight.type == LightType.Directional;
                 ScheduleLight(renderer, data.cameraData.camera, descriptor, view, settings, requestedLight, isMain, mode, mask, receiverCount);
             }
             RetireUnscheduledOutputs(renderer, data.cameraData.camera);
             EnqueueProducts(renderer, data.cameraData.camera);
-            Status=$"请求 {requested.Count} 灯 / 生产 {scheduled.Count} / 不可用 {rejected.Count}";
+            Status = $"请求 {requested.Count} 灯 / 生产 {scheduled.Count} / 不可用 {rejected.Count}";
         }
 
         private void ScheduleLight(ScriptableRenderer renderer, Camera camera, RenderTextureDescriptor descriptor, HoRTView view,
@@ -517,19 +607,23 @@ namespace HoUrpExtension.RTShadow
             output.receiverCount = receiverCount;
             output.slot = scheduled.Count;
             if (isMain)
-            output.pass.Setup(output, view, shader, sigmaShader, mask, effective, light,
-                isMain && !managed, managed, output.slot);
+                output.pass.Setup(output, view, shader, sigmaShader, mask, effective, light,
+                    isMain && !managed, managed, output.slot);
             scheduled.Add(output);
         }
 
         private void RetireUnscheduledOutputs(ScriptableRenderer renderer, Camera camera)
         {
             dead.Clear();
-            foreach(var pair in outputs)
+            foreach (var pair in outputs)
                 if (pair.Key.camera == null || pair.Key.light == null || (ReferenceEquals(pair.Key.renderer, renderer)
                     && pair.Key.camera == camera && !scheduled.Contains(pair.Value)))
                     dead.Add(pair.Key);
-            foreach(var key in dead){outputs[key].ReleaseAfterUse();outputs.Remove(key);}
+            foreach (var key in dead)
+            {
+                outputs[key].ReleaseAfterUse();
+                outputs.Remove(key);
+            }
         }
 
         private void EnqueueProducts(ScriptableRenderer renderer, Camera camera)
@@ -539,19 +633,47 @@ namespace HoUrpExtension.RTShadow
                     Array.Empty<HoACQueryDescriptor>(), null, HoACDemandResources.MaterialSurface | HoACDemandResources.Identity | HoACDemandResources.HighPrecisionSurfaceNormal);
             // Metadata pass is separate so rejected products are observable even
             // when there is nothing to trace. No invalid product masquerades as V=1.
-            var publish=new ProductPass();publish.camera=camera;publish.products=rejected.ToArray();renderer.EnqueuePass(publish);
-            foreach(var output in scheduled)renderer.EnqueuePass(output.pass);
+            var publish = new ProductPass();
+            publish.camera = camera;
+            publish.products = rejected.ToArray();
+            renderer.EnqueuePass(publish);
+            foreach (var output in scheduled)
+                renderer.EnqueuePass(output.pass);
         }
-        private sealed class ProductPass:ScriptableRenderPass
+        private sealed class ProductPass : ScriptableRenderPass
         {
-            internal Camera camera;internal HoRTShadowProduct[] products;
-            internal ProductPass(){renderPassEvent=RenderPassEvent.BeforeRenderingOpaques;}
-            public override void RecordRenderGraph(RenderGraph graph,ContextContainer frame)
-            {var resources=frame.GetOrCreate<HoRTShadowRenderGraphResources>();resources.Camera=camera;foreach(var product in products)resources.Add(product);}
+            internal Camera camera; internal HoRTShadowProduct[] products;
+            internal ProductPass()
+            {
+                renderPassEvent = RenderPassEvent.BeforeRenderingOpaques;
+            }
+            public override void RecordRenderGraph(RenderGraph graph, ContextContainer frame)
+            {
+                var resources = frame.GetOrCreate<HoRTShadowRenderGraphResources>();
+                resources.Camera = camera;
+                foreach (var product in products)
+                    resources.Add(product);
+            }
         }
-        private void ReleaseOutputs() { foreach (var output in outputs.Values) output.ReleaseAfterUse(); outputs.Clear(); scheduled.Clear(); rejected.Clear(); HoAttributeCompositeConsumerRegistry.Remove(requestOwner); }
+        private void ReleaseOutputs()
+        {
+            foreach (var output in outputs.Values)
+                output.ReleaseAfterUse();
+            outputs.Clear();
+            scheduled.Clear();
+            rejected.Clear();
+            HoAttributeCompositeConsumerRegistry.Remove(requestOwner);
+        }
         public void Dispose()
-        { if (registered) RenderPipelineManager.beginCameraRendering -= ResetCamera; registered = false; ResetCamera(default, null); RetireManagedOutputs(); CoreUtils.Destroy(debugMaterial); debugMaterial = null; }
+        {
+            if (registered)
+                RenderPipelineManager.beginCameraRendering -= ResetCamera;
+            registered = false;
+            ResetCamera(default, null);
+            RetireManagedOutputs();
+            CoreUtils.Destroy(debugMaterial);
+            debugMaterial = null;
+        }
 
     }
 }

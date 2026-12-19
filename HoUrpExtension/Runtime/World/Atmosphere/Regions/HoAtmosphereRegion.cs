@@ -37,10 +37,26 @@ namespace HoUrpExtension.Atmosphere
         public Vector3 wind = new Vector3(.1f, 0, 0);
 
         private void OnEnable() => HoAtmosphereRegionRegistry.Register(this);
-        private void Update() { if (dustField != null && (dust == null || !dust.enabled)) ReleaseDust(); }
-        private void OnDisable() { HoAtmosphereRegionRegistry.Unregister(this); ReleaseDust(); }
-        private void OnDestroy() { HoAtmosphereRegionRegistry.Unregister(this); ReleaseDust(); }
-        internal void ReleaseDust() { dustField?.Dispose(); dustField = null; }
+        private void Update()
+        {
+            if (dustField != null && (dust == null || !dust.enabled))
+                ReleaseDust();
+        }
+        private void OnDisable()
+        {
+            HoAtmosphereRegionRegistry.Unregister(this);
+            ReleaseDust();
+        }
+        private void OnDestroy()
+        {
+            HoAtmosphereRegionRegistry.Unregister(this);
+            ReleaseDust();
+        }
+        internal void ReleaseDust()
+        {
+            dustField?.Dispose();
+            dustField = null;
+        }
         private void OnValidate()
         {
             size = new Vector3(Positive(size.x, 1), Positive(size.y, 1), Positive(size.z, 1));
@@ -79,7 +95,8 @@ namespace HoUrpExtension.Atmosphere
             Gizmos.matrix = transform.localToWorldMatrix;
             Gizmos.color = new Color(.42f, .72f, .58f, 1);
             Gizmos.DrawWireCube(Vector3.zero, size);
-            Gizmos.matrix = previous; Gizmos.color = previousColor;
+            Gizmos.matrix = previous;
+            Gizmos.color = previousColor;
         }
     }
 }

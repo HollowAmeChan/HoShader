@@ -73,7 +73,8 @@ namespace HoUrpExtension.Editor.ObjectBuffer
                 EditorGUILayout.Space(4);
                 bool technicalActive = mode != HoAttributeCompositeDebugMode.Off && mode < HoAttributeCompositeDebugMode.ColorOverview;
                 showTechnical = EditorGUILayout.Foldout(showTechnical, technicalActive ? "技术诊断（正在显示）" : "技术诊断", true);
-                if (showTechnical) DrawTechnical(mode);
+                if (showTechnical)
+                    DrawTechnical(mode);
                 DrawParameter(debugInSceneView, "场景视图");
                 DrawParameter(debugInGameView, "游戏视图");
             }
@@ -94,7 +95,8 @@ namespace HoUrpExtension.Editor.ObjectBuffer
                         new GUIContent("关闭", "恢复正常画面。"),
                         new GUIContent("彩色总览", "按分类查看已登记项；点击名称突出显示，重叠项会混色。"),
                         new GUIContent("单项遮罩", "查看所选登记项的遮罩。") });
-                    if (EditorGUI.EndChangeCheck()) debugMode.value.intValue = next == 0 ? 0 : next == 1 ?
+                    if (EditorGUI.EndChangeCheck())
+                        debugMode.value.intValue = next == 0 ? 0 : next == 1 ?
                         (int)HoAttributeCompositeDebugMode.ColorOverview : (int)HoAttributeCompositeDebugMode.MaskPreview;
                 }
             }
@@ -104,7 +106,11 @@ namespace HoUrpExtension.Editor.ObjectBuffer
         {
             EditorGUI.BeginChangeCheck();
             DrawParameter(debugCategory, "分类");
-            if (EditorGUI.EndChangeCheck()) { debugTarget.value.stringValue = string.Empty; debugTarget.overrideState.boolValue = true; }
+            if (EditorGUI.EndChangeCheck())
+            {
+                debugTarget.value.stringValue = string.Empty;
+                debugTarget.overrideState.boolValue = true;
+            }
             var category = (HoACDebugCategory)debugCategory.value.intValue;
             var entries = HoACDebugCatalog.GetEntries(category);
             var labels = new string[entries.Count + 1];
@@ -113,7 +119,8 @@ namespace HoUrpExtension.Editor.ObjectBuffer
             for (int i = 0; i < entries.Count; i++)
             {
                 labels[i + 1] = entries[i].Label;
-                if (entries[i].Key == debugTarget.value.stringValue) selected = i + 1;
+                if (entries[i].Key == debugTarget.value.stringValue)
+                    selected = i + 1;
             }
             using (new EditorGUILayout.HorizontalScope())
             {
@@ -124,13 +131,17 @@ namespace HoUrpExtension.Editor.ObjectBuffer
                     string hint = entries.Count == 0 ? "当前分类还没有登记项。可在区域遮罩组件中添加具名选区。" :
                         "选择已登记项；彩色总览中也可点击下方名称突出显示。";
                     int next = EditorGUILayout.Popup(new GUIContent(mode == HoAttributeCompositeDebugMode.ColorOverview ? "突出显示" : "查看遮罩", hint), selected, labels);
-                    if (EditorGUI.EndChangeCheck()) debugTarget.value.stringValue = next == 0 ? string.Empty : entries[next - 1].Key;
+                    if (EditorGUI.EndChangeCheck())
+                        debugTarget.value.stringValue = next == 0 ? string.Empty : entries[next - 1].Key;
                 }
             }
             if (debugTarget.overrideState.boolValue && selected == 0 && !string.IsNullOrEmpty(debugTarget.value.stringValue))
                 EditorGUILayout.HelpBox("目标已不存在，请重新选择。", MessageType.Warning);
             if (mode == HoAttributeCompositeDebugMode.ColorOverview && !string.IsNullOrEmpty(debugTarget.value.stringValue) && GUILayout.Button("显示全部"))
-            { debugTarget.value.stringValue = string.Empty; debugTarget.overrideState.boolValue = true; }
+            {
+                debugTarget.value.stringValue = string.Empty;
+                debugTarget.overrideState.boolValue = true;
+            }
             if (entries.Count > 0)
             {
                 // A searchable color legend replaces numeric IDs in the normal workflow.
@@ -138,7 +149,8 @@ namespace HoUrpExtension.Editor.ObjectBuffer
                 legendScroll = EditorGUILayout.BeginScrollView(legendScroll, GUILayout.MaxHeight(180));
                 foreach (var entry in entries)
                 {
-                    if (!string.IsNullOrEmpty(legendSearch) && entry.Label.IndexOf(legendSearch, System.StringComparison.OrdinalIgnoreCase) < 0) continue;
+                    if (!string.IsNullOrEmpty(legendSearch) && entry.Label.IndexOf(legendSearch, System.StringComparison.OrdinalIgnoreCase) < 0)
+                        continue;
                     Rect rect = EditorGUILayout.GetControlRect(false, 20);
                     EditorGUI.DrawRect(new Rect(rect.x + 2, rect.y + 3, 14, 14), entry.Color);
                     bool current = debugTarget.value.stringValue == entry.Key;
@@ -168,14 +180,16 @@ namespace HoUrpExtension.Editor.ObjectBuffer
         private void DrawTechnical(HoAttributeCompositeDebugMode currentMode)
         {
             for (int i = 0; i < DiagnosticModes.Length; i++)
-                if (System.Array.IndexOf(DiagnosticModes[i], currentMode) >= 0) diagnosticFamily = i;
+                if (System.Array.IndexOf(DiagnosticModes[i], currentMode) >= 0)
+                    diagnosticFamily = i;
             EditorGUI.BeginChangeCheck();
             int family = EditorGUILayout.Popup("检查内容", diagnosticFamily, new[] { "几何与输入", "语义合成", "关联与精度", "原始通道" });
             bool changedFamily = EditorGUI.EndChangeCheck();
             diagnosticFamily = family;
             var modes = DiagnosticModes[family];
             var labels = new string[modes.Length];
-            for (int i = 0; i < modes.Length; i++) labels[i] = DiagnosticLabel(modes[i]);
+            for (int i = 0; i < modes.Length; i++)
+                labels[i] = DiagnosticLabel(modes[i]);
             int selected = Mathf.Max(0, System.Array.IndexOf(modes, currentMode));
             EditorGUI.BeginChangeCheck();
             int next = EditorGUILayout.Popup(new GUIContent("诊断视图", DescribeDebugMode(currentMode)), selected, labels);
@@ -185,36 +199,63 @@ namespace HoUrpExtension.Editor.ObjectBuffer
                 debugMode.overrideState.boolValue = true;
                 currentMode = (HoAttributeCompositeDebugMode)debugMode.value.intValue;
             }
-            if (GUILayout.Button("显示此诊断")) { debugMode.value.intValue = (int)modes[selected]; debugMode.overrideState.boolValue = true; currentMode = modes[selected]; }
+            if (GUILayout.Button("显示此诊断"))
+            {
+                debugMode.value.intValue = (int)modes[selected];
+                debugMode.overrideState.boolValue = true;
+                currentMode = modes[selected];
+            }
             bool semantic = currentMode >= HoAttributeCompositeDebugMode.ObjectCoverage && currentMode <= HoAttributeCompositeDebugMode.SemanticPrecision;
-            if (semantic) DrawSemanticSelector();
-            if (currentMode == HoAttributeCompositeDebugMode.SelectionGroupCoverage) DrawSelectionSelector();
-            if (currentMode == HoAttributeCompositeDebugMode.IdentityGroupCoverage) DrawParameter(debugGroupId, "身份组 ID");
+            if (semantic)
+                DrawSemanticSelector();
+            if (currentMode == HoAttributeCompositeDebugMode.SelectionGroupCoverage)
+                DrawSelectionSelector();
+            if (currentMode == HoAttributeCompositeDebugMode.IdentityGroupCoverage)
+                DrawParameter(debugGroupId, "身份组 ID");
         }
 
         private static string DiagnosticLabel(HoAttributeCompositeDebugMode mode)
         {
             switch (mode)
             {
-                case HoAttributeCompositeDebugMode.GeometryCoverage: return "几何覆盖率";
-                case HoAttributeCompositeDebugMode.OutlineCoverage: return "描边覆盖率";
-                case HoAttributeCompositeDebugMode.OutlineOwner: return "描边归属";
-                case HoAttributeCompositeDebugMode.InputAvailability: return "输入可用性";
-                case HoAttributeCompositeDebugMode.ObjectCoverage: return "物体来源";
-                case HoAttributeCompositeDebugMode.SurfaceWritten: return "表面是否写入";
-                case HoAttributeCompositeDebugMode.SurfaceValue: return "表面权重";
-                case HoAttributeCompositeDebugMode.FinalCoverage: return "合成结果";
-                case HoAttributeCompositeDebugMode.SemanticCompare: return "合成过程对照";
-                case HoAttributeCompositeDebugMode.SemanticOwnerMatch: return "表面归属匹配";
-                case HoAttributeCompositeDebugMode.WrittenCoverage: return "关联写入覆盖率";
-                case HoAttributeCompositeDebugMode.WeightedCoverage: return "关联加权覆盖率";
-                case HoAttributeCompositeDebugMode.SemanticPrecision: return "样本关联精度";
-                case HoAttributeCompositeDebugMode.LaneCoverage: return "语义通道覆盖率";
-                case HoAttributeCompositeDebugMode.LaneSemanticId: return "语义通道编号";
-                case HoAttributeCompositeDebugMode.LaneObjectMask: return "语义通道声明";
-                case HoAttributeCompositeDebugMode.IdentityGroupCoverage: return "旧身份组遮罩";
-                case HoAttributeCompositeDebugMode.SelectionGroupCoverage: return "具名选区覆盖率";
-                default: return mode.ToString();
+                case HoAttributeCompositeDebugMode.GeometryCoverage:
+                    return "几何覆盖率";
+                case HoAttributeCompositeDebugMode.OutlineCoverage:
+                    return "描边覆盖率";
+                case HoAttributeCompositeDebugMode.OutlineOwner:
+                    return "描边归属";
+                case HoAttributeCompositeDebugMode.InputAvailability:
+                    return "输入可用性";
+                case HoAttributeCompositeDebugMode.ObjectCoverage:
+                    return "物体来源";
+                case HoAttributeCompositeDebugMode.SurfaceWritten:
+                    return "表面是否写入";
+                case HoAttributeCompositeDebugMode.SurfaceValue:
+                    return "表面权重";
+                case HoAttributeCompositeDebugMode.FinalCoverage:
+                    return "合成结果";
+                case HoAttributeCompositeDebugMode.SemanticCompare:
+                    return "合成过程对照";
+                case HoAttributeCompositeDebugMode.SemanticOwnerMatch:
+                    return "表面归属匹配";
+                case HoAttributeCompositeDebugMode.WrittenCoverage:
+                    return "关联写入覆盖率";
+                case HoAttributeCompositeDebugMode.WeightedCoverage:
+                    return "关联加权覆盖率";
+                case HoAttributeCompositeDebugMode.SemanticPrecision:
+                    return "样本关联精度";
+                case HoAttributeCompositeDebugMode.LaneCoverage:
+                    return "语义通道覆盖率";
+                case HoAttributeCompositeDebugMode.LaneSemanticId:
+                    return "语义通道编号";
+                case HoAttributeCompositeDebugMode.LaneObjectMask:
+                    return "语义通道声明";
+                case HoAttributeCompositeDebugMode.IdentityGroupCoverage:
+                    return "旧身份组遮罩";
+                case HoAttributeCompositeDebugMode.SelectionGroupCoverage:
+                    return "具名选区覆盖率";
+                default:
+                    return mode.ToString();
             }
         }
 
@@ -235,7 +276,8 @@ namespace HoUrpExtension.Editor.ObjectBuffer
             for (int i = 0; i < entries.Count; i++)
             {
                 labels[i + 1] = entries[i].displayName + "（" + entries[i].name + "）";
-                if (entries[i].name == debugSemanticName.value.stringValue) current = i + 1;
+                if (entries[i].name == debugSemanticName.value.stringValue)
+                    current = i + 1;
             }
             using (new EditorGUILayout.HorizontalScope())
             {
@@ -260,7 +302,8 @@ namespace HoUrpExtension.Editor.ObjectBuffer
             for (int i = 0; i < names.Count; i++)
             {
                 labels[i + 1] = names[i].Label;
-                if (names[i].Key == debugSelectionName.value.stringValue) current = i + 1;
+                if (names[i].Key == debugSelectionName.value.stringValue)
+                    current = i + 1;
             }
             using (new EditorGUILayout.HorizontalScope())
             {
@@ -269,7 +312,8 @@ namespace HoUrpExtension.Editor.ObjectBuffer
                 {
                     EditorGUI.BeginChangeCheck();
                     int next = EditorGUILayout.Popup(new GUIContent("调试选区", "在 Ho Region Mask 中配置选区成员。"), current, labels);
-                    if (EditorGUI.EndChangeCheck() && next > 0) debugSelectionName.value.stringValue = names[next - 1].Key;
+                    if (EditorGUI.EndChangeCheck() && next > 0)
+                        debugSelectionName.value.stringValue = names[next - 1].Key;
                 }
             }
         }

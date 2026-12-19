@@ -202,7 +202,8 @@ namespace HoUrpExtension.Editor.PostProcessing
             EditorGUILayout.Space(4.0f);
             EnsureEffectBrowser();
             EffectBrowserView.Draw(effectBrowserCatalog, effectBrowserState, DrawLayerList);
-            if (!string.IsNullOrEmpty(orderNotice)) EditorGUILayout.HelpBox(orderNotice, MessageType.Info);
+            if (!string.IsNullOrEmpty(orderNotice))
+                EditorGUILayout.HelpBox(orderNotice, MessageType.Info);
             serializedObject.ApplyModifiedProperties();
         }
 
@@ -221,7 +222,8 @@ namespace HoUrpExtension.Editor.PostProcessing
             var entries = new List<EffectBrowserEntry>();
             foreach (var info in HoPostCatalog.All)
             {
-                if (!info.InBrowser) continue;
+                if (!info.InBrowser)
+                    continue;
                 string keyword = info.Stage == HoPostStage.BeforeTransparents ? "透明物前 光追"
                     : info.UsesSceneInputs ? "屏幕 画面" : "图像 颜色";
                 entries.Add(new EffectBrowserEntry((int)info.Effect, info.Label, info.Effect + " " + keyword, info.Icon));
@@ -368,7 +370,8 @@ namespace HoUrpExtension.Editor.PostProcessing
 
             var info = HoPostCatalog.Get(GetEffect(element));
             int lineCount = info.UsesSceneInputs ? GetSceneLineCount(element) : GetElementLineCount(element);
-            if (!info.UsesSceneInputs && CanDrawMask(element)) lineCount += 1 + GetMaskExtraLineCount(element);
+            if (!info.UsesSceneInputs && CanDrawMask(element))
+                lineCount += 1 + GetMaskExtraLineCount(element);
             return (LineHeight + LineSpacing) * lineCount + 12.0f;
         }
 
@@ -839,7 +842,8 @@ namespace HoUrpExtension.Editor.PostProcessing
 
         internal void AddLayer(HoPostEffect effect)
         {
-            if (layerValues == null || !layerValues.isArray) return;
+            if (layerValues == null || !layerValues.isArray)
+                return;
             Undo.RecordObject(target, "添加后处理图层");
             int index = InsertionIndex(layerValues, effect);
             layerValues.InsertArrayElementAtIndex(index);
@@ -858,7 +862,8 @@ namespace HoUrpExtension.Editor.PostProcessing
 
             for (int index = layerValues.arraySize - 1; index >= 0; --index)
             {
-                if (GetEffect(layerValues.GetArrayElementAtIndex(index)) != effect) continue;
+                if (GetEffect(layerValues.GetArrayElementAtIndex(index)) != effect)
+                    continue;
                 RemoveLayerAt(index);
                 return;
             }
@@ -1186,31 +1191,56 @@ namespace HoUrpExtension.Editor.PostProcessing
             int index = mode * 6 + colorIndex;
             switch (index)
             {
-                case 0: return hueVsHueA.x;
-                case 1: return hueVsHueA.y;
-                case 2: return hueVsHueA.z;
-                case 3: return hueVsHueA.w;
-                case 4: return hueVsHueB.x;
-                case 5: return hueVsHueB.y;
-                case 6: return hueVsHueB.z;
-                case 7: return hueVsHueB.w;
-                case 8: return hueVsSatA.x;
-                case 9: return hueVsSatA.y;
-                case 10: return hueVsSatA.z;
-                case 11: return hueVsSatA.w;
-                case 12: return hueVsSatB.x;
-                case 13: return hueVsSatB.y;
-                case 14: return hueVsSatB.z;
-                case 15: return hueVsSatB.w;
-                case 16: return hueVsLumA.x;
-                case 17: return hueVsLumA.y;
-                case 18: return hueVsLumA.z;
-                case 19: return hueVsLumA.w;
-                case 20: return hueVsLumB.x;
-                case 21: return hueVsLumB.y;
-                case 22: return hueVsLumB.z;
-                case 23: return hueVsLumB.w;
-                default: return 0.0f;
+                case 0:
+                    return hueVsHueA.x;
+                case 1:
+                    return hueVsHueA.y;
+                case 2:
+                    return hueVsHueA.z;
+                case 3:
+                    return hueVsHueA.w;
+                case 4:
+                    return hueVsHueB.x;
+                case 5:
+                    return hueVsHueB.y;
+                case 6:
+                    return hueVsHueB.z;
+                case 7:
+                    return hueVsHueB.w;
+                case 8:
+                    return hueVsSatA.x;
+                case 9:
+                    return hueVsSatA.y;
+                case 10:
+                    return hueVsSatA.z;
+                case 11:
+                    return hueVsSatA.w;
+                case 12:
+                    return hueVsSatB.x;
+                case 13:
+                    return hueVsSatB.y;
+                case 14:
+                    return hueVsSatB.z;
+                case 15:
+                    return hueVsSatB.w;
+                case 16:
+                    return hueVsLumA.x;
+                case 17:
+                    return hueVsLumA.y;
+                case 18:
+                    return hueVsLumA.z;
+                case 19:
+                    return hueVsLumA.w;
+                case 20:
+                    return hueVsLumB.x;
+                case 21:
+                    return hueVsLumB.y;
+                case 22:
+                    return hueVsLumB.z;
+                case 23:
+                    return hueVsLumB.w;
+                default:
+                    return 0.0f;
             }
         }
 
@@ -1228,30 +1258,78 @@ namespace HoUrpExtension.Editor.PostProcessing
             int index = mode * 6 + colorIndex;
             switch (index)
             {
-                case 0: hueVsHueA.x = value; break;
-                case 1: hueVsHueA.y = value; break;
-                case 2: hueVsHueA.z = value; break;
-                case 3: hueVsHueA.w = value; break;
-                case 4: hueVsHueB.x = value; break;
-                case 5: hueVsHueB.y = value; break;
-                case 6: hueVsHueB.z = value; break;
-                case 7: hueVsHueB.w = value; break;
-                case 8: hueVsSatA.x = value; break;
-                case 9: hueVsSatA.y = value; break;
-                case 10: hueVsSatA.z = value; break;
-                case 11: hueVsSatA.w = value; break;
-                case 12: hueVsSatB.x = value; break;
-                case 13: hueVsSatB.y = value; break;
-                case 14: hueVsSatB.z = value; break;
-                case 15: hueVsSatB.w = value; break;
-                case 16: hueVsLumA.x = value; break;
-                case 17: hueVsLumA.y = value; break;
-                case 18: hueVsLumA.z = value; break;
-                case 19: hueVsLumA.w = value; break;
-                case 20: hueVsLumB.x = value; break;
-                case 21: hueVsLumB.y = value; break;
-                case 22: hueVsLumB.z = value; break;
-                case 23: hueVsLumB.w = value; break;
+                case 0:
+                    hueVsHueA.x = value;
+                    break;
+                case 1:
+                    hueVsHueA.y = value;
+                    break;
+                case 2:
+                    hueVsHueA.z = value;
+                    break;
+                case 3:
+                    hueVsHueA.w = value;
+                    break;
+                case 4:
+                    hueVsHueB.x = value;
+                    break;
+                case 5:
+                    hueVsHueB.y = value;
+                    break;
+                case 6:
+                    hueVsHueB.z = value;
+                    break;
+                case 7:
+                    hueVsHueB.w = value;
+                    break;
+                case 8:
+                    hueVsSatA.x = value;
+                    break;
+                case 9:
+                    hueVsSatA.y = value;
+                    break;
+                case 10:
+                    hueVsSatA.z = value;
+                    break;
+                case 11:
+                    hueVsSatA.w = value;
+                    break;
+                case 12:
+                    hueVsSatB.x = value;
+                    break;
+                case 13:
+                    hueVsSatB.y = value;
+                    break;
+                case 14:
+                    hueVsSatB.z = value;
+                    break;
+                case 15:
+                    hueVsSatB.w = value;
+                    break;
+                case 16:
+                    hueVsLumA.x = value;
+                    break;
+                case 17:
+                    hueVsLumA.y = value;
+                    break;
+                case 18:
+                    hueVsLumA.z = value;
+                    break;
+                case 19:
+                    hueVsLumA.w = value;
+                    break;
+                case 20:
+                    hueVsLumB.x = value;
+                    break;
+                case 21:
+                    hueVsLumB.y = value;
+                    break;
+                case 22:
+                    hueVsLumB.z = value;
+                    break;
+                case 23:
+                    hueVsLumB.w = value;
+                    break;
             }
         }
 

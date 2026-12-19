@@ -16,24 +16,39 @@ namespace HoUrpExtension.VolumeLight
         internal int Count => histories.Count;
         internal void Dispose()
         {
-            foreach (var h in histories.Values) h.Dispose();
+            foreach (var h in histories.Values)
+                h.Dispose();
             histories.Clear();
         }
         internal void Remove(Camera camera)
         {
             int id = camera.GetInstanceID();
-            if (histories.TryGetValue(id, out var h)) { h.Dispose(); histories.Remove(id); }
+            if (histories.TryGetValue(id, out var h))
+            {
+                h.Dispose();
+                histories.Remove(id);
+            }
         }
         private HoVolumeLightHistory Get(Camera camera, int width, int height)
         {
             double now = Time.realtimeSinceStartupAsDouble;
             stale.Clear();
             foreach (var pair in histories)
-                if (pair.Value.camera == null || now - pair.Value.lastUse > 10) stale.Add(pair.Key);
-            foreach (int id in stale) { histories[id].Dispose(); histories.Remove(id); }
+                if (pair.Value.camera == null || now - pair.Value.lastUse > 10)
+                    stale.Add(pair.Key);
+            foreach (int id in stale)
+            {
+                histories[id].Dispose();
+                histories.Remove(id);
+            }
             int key = camera.GetInstanceID();
-            if (!histories.TryGetValue(key, out var history)) { history = new HoVolumeLightHistory(camera); histories.Add(key, history); }
-            history.Ensure(width, height); history.lastUse = now;
+            if (!histories.TryGetValue(key, out var history))
+            {
+                history = new HoVolumeLightHistory(camera);
+                histories.Add(key, history);
+            }
+            history.Ensure(width, height);
+            history.lastUse = now;
             return history;
         }
         private sealed class ResolveData
@@ -49,7 +64,10 @@ namespace HoUrpExtension.VolumeLight
             internal int writeIndex, signature;
             internal float time;
         }
-        private sealed class PresentData { internal Material material; internal TextureHandle source; internal int pass; }
+        private sealed class PresentData
+        {
+            internal Material material; internal TextureHandle source; internal int pass;
+        }
 
         internal TextureHandle Record(RenderGraph graph, ContextContainer frame, TextureHandle current, Material material,
             Vector4 parameters, Vector4 sampling, HoAtmosphereMediumResources medium, HoVolumeLightAntialiasing mode, int signature)
@@ -83,42 +101,70 @@ namespace HoUrpExtension.VolumeLight
             TextureHandle depthTarget = temporal ? graph.ImportTexture(history.depth[write]) : graph.CreateTexture(depthDesc);
             using (var builder = graph.AddRasterRenderPass<ResolveData>("Ho-VolumeLight Reconstruct", out var data, HoVolumeLightReconstructionProfiling.VolumeLightReconstruct))
             {
-                data.material = material; data.current = current; data.depth = resources.cameraDepthTexture;
-                data.parameters = parameters; data.sampling = sampling; data.medium = medium;
+                data.material = material;
+                data.current = current;
+                data.depth = resources.cameraDepthTexture;
+                data.parameters = parameters;
+                data.sampling = sampling;
+                data.medium = medium;
                 data.historyParameters = new Vector4(reuse ? 1 : 0, maxWeight, width, height);
-                data.history = history; data.writeIndex = write; data.signature = signature;
-                data.currentVP = vp; data.projection = projection; data.position = camera.transform.position; data.forward = camera.transform.forward;
-                data.orthographic = camera.orthographic; data.time = medium.snapshot.sampleTime;
-                builder.UseTexture(current, AccessFlags.Read); builder.UseTexture(data.depth, AccessFlags.Read);
+                data.history = history;
+                data.writeIndex = write;
+                data.signature = signature;
+                data.currentVP = vp;
+                data.projection = projection;
+                data.position = camera.transform.position;
+                data.forward = camera.transform.forward;
+                data.orthographic = camera.orthographic;
+                data.time = medium.snapshot.sampleTime;
+                builder.UseTexture(current, AccessFlags.Read);
+                builder.UseTexture(data.depth, AccessFlags.Read);
                 builder.UseTexture(medium.densityTexture, AccessFlags.Read);
                 if (reuse)
                 {
-                    data.previous = graph.ImportTexture(history.color[history.index]); data.previousDepth = graph.ImportTexture(history.depth[history.index]);
-                    builder.UseTexture(data.previous, AccessFlags.Read); builder.UseTexture(data.previousDepth, AccessFlags.Read);
-                    data.previousVP = history.viewProjection; data.previousInverseVP = history.inverseViewProjection;
+                    data.previous = graph.ImportTexture(history.color[history.index]);
+                    data.previousDepth = graph.ImportTexture(history.depth[history.index]);
+                    builder.UseTexture(data.previous, AccessFlags.Read);
+                    builder.UseTexture(data.previousDepth, AccessFlags.Read);
+                    data.previousVP = history.viewProjection;
+                    data.previousInverseVP = history.inverseViewProjection;
                     data.previousPosition = new Vector4(history.position.x, history.position.y, history.position.z, history.orthographic ? 1 : 0);
                 }
-                builder.SetRenderAttachment(destination, 0, AccessFlags.WriteAll); builder.SetRenderAttachment(depthTarget, 1, AccessFlags.WriteAll);
-                builder.AllowGlobalStateModification(true); builder.AllowPassCulling(false);
+                builder.SetRenderAttachment(destination, 0, AccessFlags.WriteAll);
+                builder.SetRenderAttachment(depthTarget, 1, AccessFlags.WriteAll);
+                builder.AllowGlobalStateModification(true);
+                builder.AllowPassCulling(false);
                 builder.SetRenderFunc(static (ResolveData d, RasterGraphContext context) =>
                 {
                     HoAtmosphereMediumBindings.Bind(context.cmd, d.medium, d.time);
-                    context.cmd.SetGlobalTexture("_HoVolumeLightCurrent", d.current); context.cmd.SetGlobalTexture("_CameraDepthTexture", d.depth);
-                    context.cmd.SetGlobalVector("_HoVolumeLightParams", d.parameters); context.cmd.SetGlobalVector("_HoVolumeLightSampling", d.sampling);
+                    context.cmd.SetGlobalTexture("_HoVolumeLightCurrent", d.current);
+                    context.cmd.SetGlobalTexture("_CameraDepthTexture", d.depth);
+                    context.cmd.SetGlobalVector("_HoVolumeLightParams", d.parameters);
+                    context.cmd.SetGlobalVector("_HoVolumeLightSampling", d.sampling);
                     context.cmd.SetGlobalVector("_HoVolumeLightHistory", d.historyParameters);
                     if (d.historyParameters.x > .5f)
                     {
-                        context.cmd.SetGlobalTexture("_HoVolumeLightPrevious", d.previous); context.cmd.SetGlobalTexture("_HoVolumeLightPreviousDepth", d.previousDepth);
-                        context.cmd.SetGlobalMatrix("_HoVolumeLightPreviousVP", d.previousVP); context.cmd.SetGlobalMatrix("_HoVolumeLightPreviousInverseVP", d.previousInverseVP);
+                        context.cmd.SetGlobalTexture("_HoVolumeLightPrevious", d.previous);
+                        context.cmd.SetGlobalTexture("_HoVolumeLightPreviousDepth", d.previousDepth);
+                        context.cmd.SetGlobalMatrix("_HoVolumeLightPreviousVP", d.previousVP);
+                        context.cmd.SetGlobalMatrix("_HoVolumeLightPreviousInverseVP", d.previousInverseVP);
                         context.cmd.SetGlobalVector("_HoVolumeLightPreviousPosition", d.previousPosition);
                     }
                     Blitter.BlitTexture(context.cmd, new Vector4(1, 1, 0, 0), d.material, 3);
                     if (d.history != null)
                     {
                         var h = d.history;
-                        h.index = d.writeIndex; h.signature = d.signature; h.viewProjection = d.currentVP; h.inverseViewProjection = d.currentVP.inverse;
-                        h.position = d.position; h.forward = d.forward; h.projection = d.projection; h.orthographic = d.orthographic;
-                        h.sampleTime = d.time; h.valid = true; h.sequence = (h.sequence + 1) % 4096;
+                        h.index = d.writeIndex;
+                        h.signature = d.signature;
+                        h.viewProjection = d.currentVP;
+                        h.inverseViewProjection = d.currentVP.inverse;
+                        h.position = d.position;
+                        h.forward = d.forward;
+                        h.projection = d.projection;
+                        h.orthographic = d.orthographic;
+                        h.sampleTime = d.time;
+                        h.valid = true;
+                        h.sequence = (h.sequence + 1) % 4096;
                     }
                 });
             }
@@ -126,7 +172,8 @@ namespace HoUrpExtension.VolumeLight
         }
         internal int Sequence(Camera camera)
         {
-            if (!histories.TryGetValue(camera.GetInstanceID(), out var history)) return 0;
+            if (!histories.TryGetValue(camera.GetInstanceID(), out var history))
+                return 0;
             // Reset before selecting the jitter phase as well as before history reuse.
             history.CheckCameraCut();
             return history.sequence;
@@ -135,7 +182,9 @@ namespace HoUrpExtension.VolumeLight
         {
             using (var builder = graph.AddRasterRenderPass<PresentData>(debug ? "Ho-VolumeLight Debug" : "Ho-VolumeLight Composite", out var data, debug ? HoVolumeLightReconstructionProfiling.VolumeLightDebug : HoVolumeLightReconstructionProfiling.VolumeLightComposite))
             {
-                data.material = material; data.source = source; data.pass = debug ? 5 : 4;
+                data.material = material;
+                data.source = source;
+                data.pass = debug ? 5 : 4;
                 builder.UseTexture(source, AccessFlags.Read);
                 builder.SetRenderAttachment(target, 0, debug ? AccessFlags.WriteAll : AccessFlags.ReadWrite);
                 builder.AllowGlobalStateModification(true);
