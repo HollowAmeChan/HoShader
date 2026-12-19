@@ -152,7 +152,7 @@ def edit_tests(args, project):
          "--output", xml, "--timeout", 1800, "--format", "json", "--", "-force-d3d12",
          "-logFile", log], log=log)
     suite = ET.parse(xml).getroot()
-    if suite.get("result") != "Passed" or int(suite.get("skipped")) or int(suite.get("passed")) < 190:
+    if suite.get("result") != "Passed" or int(suite.get("skipped")) or int(suite.get("passed")) < 191:
         raise RuntimeError(f"Incomplete EditMode run. See {xml}")
     return int(suite.get("passed"))
 

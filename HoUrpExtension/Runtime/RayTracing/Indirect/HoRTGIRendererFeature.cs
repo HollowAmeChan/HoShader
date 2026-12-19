@@ -98,7 +98,8 @@ namespace HoUrpExtension.RTGI
             var format=GraphicsFormat.R16G16B16A16_SFloat;
             if(!SystemInfo.IsFormatSupported(format,GraphicsFormatUsage.LoadStore))format=GraphicsFormat.R32G32B32A32_SFloat;
             if(!SystemInfo.IsFormatSupported(format,GraphicsFormatUsage.LoadStore)){contexts.Release(camera);Status="无 HDR UAV 格式";return;}
-            var lights=CollectLights(active.lightLayers,out int excluded,out int signature);
+            var lights = sceneView.GetLights(active.lightLayers, HoRTLightOrder.InstanceId);
+            int signature = lights.signature;
             var descriptor=data.cameraData.cameraTargetDescriptor;
             var captured=new PassSettings(active);
             unchecked {signature=(signature*397^materials.Signature)*397^captured.signature;}
@@ -108,19 +109,16 @@ namespace HoUrpExtension.RTGI
                 context.historyValid=false;
                 if(context.nrd!=null)context.nrd.historyValid=false;
             }
-            context.Prepare(descriptor.width,descriptor.height,lights.Count,format);
+            context.Prepare(descriptor.width,descriptor.height,lights.count,format);
             context.PrepareEnvironment(captured.useEnvironment&&captured.secondaryEnvironmentSamples>0);
             bool denoise=volume!=null&&volume.denoise.overrideState?volume.denoise.value:settings.denoise;
             context.PrepareDenoiser(denoise,nrdShaders);
             context.PrepareVisibility(scene.CutoutCount>0);
             HoAttributeCompositeConsumerRegistry.DeclareForCamera(camera,this,"RTGI primary material surface",System.Array.Empty<HoACQueryDescriptor>(),null,HoACDemandResources.MaterialSurface|HoACDemandResources.HighPrecisionSurfaceNormal);
-            pass.Setup(context,sceneView,shader,rayShader,captured,lights.Count>0?lights.ToArray():new HoRTAnalyticLight[1],lights.Count,signature);
-            // GI is now a typed producer. SceneLayer owns the later
-            // camera-color consumer, so GI always runs after GB/SB and before
-            // opaque Forward regardless of whether composition is requested.
+            pass.Setup(context, sceneView, shader, rayShader, captured, lights.values, lights.count, signature);
             pass.renderPassEvent=RenderPassEvent.BeforeRenderingOpaques;
             renderer.EnqueuePass(pass);
-            Status=$"一跳 diffuse GI：{lights.Count} 灯 / {scene.InstanceCount} RT submesh / 排除 {excluded} 灯、{materials.Rejections.Count} 命中材质、{scene.Rejections.Count} 几何项";
+            Status=$"一跳 diffuse GI：{lights.count} 灯 / {scene.InstanceCount} RT submesh / 排除 {lights.excluded} 灯、{materials.Rejections.Count} 命中材质、{scene.Rejections.Count} 几何项";
             if(denoise)Status+=" / "+context.nrdStatus;
             if(scene.CutoutCount>0)Status+=" / 基础裁切 "+scene.CutoutCount;
             Status+=" / RTGI product";
@@ -129,32 +127,6 @@ namespace HoUrpExtension.RTGI
                 if(debugMaterial==null){var found=Shader.Find("Hidden/HoUrpExtension/RTGI/Debug");if(found!=null)debugMaterial=CoreUtils.CreateEngineMaterial(found);}
                 if(debugMaterial!=null){debugPass.Setup(volume.debugMode.value,debugMaterial,volume.debugExposure.value,volume.debugTonemap.value);debugPass.Enqueue(renderer, data.cameraData.camera);}
             }
-        }
-        // Identical analytic-light adaptation to Ho-RTDI; no dependency on DI being enabled.
-        private static List<HoRTAnalyticLight> CollectLights(int layerMask,out int excluded,out int signature)
-        {
-            var lights=new List<HoRTAnalyticLight>();excluded=0;signature=0;
-            foreach(var light in Object.FindObjectsByType<Light>(FindObjectsSortMode.InstanceID))
-            {
-                if(!light.enabled||!light.gameObject.activeInHierarchy||(layerMask&(1<<light.gameObject.layer))==0)continue;
-                bool bakedOnly=light.bakingOutput.lightmapBakeType==LightmapBakeType.Baked;
-                #if UNITY_EDITOR
-                bakedOnly=light.lightmapBakeType==LightmapBakeType.Baked;
-                #endif
-                if((light.type!=LightType.Point&&light.type!=LightType.Spot&&light.type!=LightType.Directional)||light.cookie!=null||light.cullingMask!=-1||bakedOnly){excluded++;continue;}
-                var color=QualitySettings.activeColorSpace==ColorSpace.Linear?light.color.linear:light.color;
-                if(light.useColorTemperature)color*=Mathf.CorrelatedColorTemperatureToRGB(light.colorTemperature);
-                color*=Mathf.Max(0,light.intensity);var direction=light.transform.forward;
-                var item=new HoRTAnalyticLight
-                {
-                    positionRange=new Vector4(light.transform.position.x,light.transform.position.y,light.transform.position.z,Mathf.Max(.001f,light.range)),
-                    radianceType=new Vector4(color.r,color.g,color.b,light.type==LightType.Point?0:light.type==LightType.Spot?1:2),
-                    directionOuter=new Vector4(direction.x,direction.y,direction.z,Mathf.Cos(light.spotAngle*Mathf.Deg2Rad*.5f)),
-                    innerShadow=new Vector4(Mathf.Cos(light.innerSpotAngle*Mathf.Deg2Rad*.5f),0,0,0)
-                };
-                lights.Add(item);unchecked{signature=signature*397^light.GetInstanceID();signature=signature*397^item.positionRange.GetHashCode();signature=signature*397^item.radianceType.GetHashCode();signature=signature*397^item.directionOuter.GetHashCode();signature=signature*397^item.innerShadow.GetHashCode();}
-            }
-            return lights;
         }
         private void DisposeResources()
         {

@@ -59,6 +59,11 @@ namespace HoUrpExtension.RT
         internal bool IsValid => domain != null && !domain.retired && domain.frozen && domain.epoch == epoch
             && domain.owner != null && domain.owner.isActive;
         internal HoRTScene Scene => IsValid ? resources.scene : throw new InvalidOperationException("Stale Ho-RT view");
+        internal HoRTLightInputs GetLights(int layerMask, HoRTLightOrder order)
+        {
+            if (!IsValid) throw new InvalidOperationException("Stale Ho-RT view");
+            return domain.lights.Select(layerMask, order);
+        }
         internal int MaterialSignature => IsValid ? resources.profile?.Signature ?? 0 : 0;
         internal IHoRTMaterialProfile MaterialProfile => IsValid ? resources.profile : throw new InvalidOperationException("Stale Ho-RT material profile");
         internal HoRTScene.Inputs Read(RenderGraph graph, IUnsafeRenderGraphBuilder builder)
@@ -104,6 +109,7 @@ namespace HoUrpExtension.RT
         {
             internal readonly HoRTRendererFeature owner;
             internal readonly HoRTGeometryCache geometry = new();
+            internal readonly HoRTLightSnapshot lights = new();
             internal readonly Dictionary<Object, View> views = new();
             internal readonly Dictionary<Object, HoRTViewRequest> requests = new();
             private Object shadowOwner;
@@ -141,6 +147,7 @@ namespace HoUrpExtension.RT
             internal void Begin(Camera nextCamera)
             {
                 camera = nextCamera; epoch++; frozen = false;
+                lights.Reset();
                 requests.Clear(); shadowOwner = null; shadowPlanner = null; candidates.Clear();
                 fenceExpected = fenceRecorded = false;
                 capturedInput = false;
@@ -193,6 +200,7 @@ namespace HoUrpExtension.RT
             public void Dispose()
             {
                 foreach (var view in views.Values) view.Dispose(); views.Clear();
+                lights.Reset();
                 geometry.Dispose(); requests.Clear(); shadowOwner = null; shadowPlanner = null; candidates.Clear();
             }
         }

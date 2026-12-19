@@ -106,34 +106,10 @@ namespace HoUrpExtension.RTDI
             var format=GraphicsFormat.R16G16B16A16_SFloat;
             if(!SystemInfo.IsFormatSupported(format,GraphicsFormatUsage.LoadStore))format=GraphicsFormat.R32G32B32A32_SFloat;
             if(!SystemInfo.IsFormatSupported(format,GraphicsFormatUsage.LoadStore)){contexts.Release(camera);Status="无 HDR UAV 格式";return;}
-            var lightList=new List<HoRTAnalyticLight>();var lightKeys=new List<Light>();int signature=viewSettings.initialSamples.GetHashCode()^settings.rayBias.GetHashCode()^((int)viewSettings.localSampling*397)^((int)viewSettings.finalSampling*457)^sceneView.MaterialSignature;int excludedLights=0;
-            var infiniteLights=new List<HoRTAnalyticLight>();var infiniteKeys=new List<Light>();
-            foreach(var light in UnityEngine.Object.FindObjectsByType<Light>(FindObjectsSortMode.InstanceID))
-            {
-                if(!light.enabled||!light.gameObject.activeInHierarchy||(settings.lightLayers.value&(1<<light.gameObject.layer))==0)continue;
-                if(light.type!=LightType.Point&&light.type!=LightType.Spot&&light.type!=LightType.Directional){excludedLights++;continue;}
-                // Cookies / light-layer material routing are deliberately not silently approximated.
-                bool bakedOnly=light.bakingOutput.lightmapBakeType==LightmapBakeType.Baked;
-                #if UNITY_EDITOR
-                // In an unbaked Editor scene the requested mode is authoritative.
-                bakedOnly=light.lightmapBakeType==LightmapBakeType.Baked;
-                #endif
-                if(light.cookie!=null||light.cullingMask!=-1||bakedOnly){excludedLights++;continue;}
-                var color=QualitySettings.activeColorSpace==ColorSpace.Linear?light.color.linear:light.color;
-                if(light.useColorTemperature)color*=Mathf.CorrelatedColorTemperatureToRGB(light.colorTemperature);
-                color*=Mathf.Max(0,light.intensity);
-                var direction=light.transform.forward;
-                var item=new HoRTAnalyticLight{positionRange=new Vector4(light.transform.position.x,light.transform.position.y,light.transform.position.z,Mathf.Max(.001f,light.range)),
-                    radianceType=new Vector4(color.r,color.g,color.b,light.type==LightType.Point?0:light.type==LightType.Spot?1:2),
-                    directionOuter=new Vector4(direction.x,direction.y,direction.z,Mathf.Cos(light.spotAngle*Mathf.Deg2Rad*.5f)),
-                    innerShadow=new Vector4(Mathf.Cos(light.innerSpotAngle*Mathf.Deg2Rad*.5f),0,0,0)};
-                if(light.type==LightType.Directional){infiniteLights.Add(item);infiniteKeys.Add(light);}
-                else {lightList.Add(item);lightKeys.Add(light);}
-            }
-            // RTXDI's uniform local and infinite samplers operate on separate
-            // contiguous ranges. Stable ordering within each range keeps the
-            // identity-based temporal maps valid when a light changes type.
-            int localCount=lightList.Count;lightList.AddRange(infiniteLights);lightKeys.AddRange(infiniteKeys);
+            var lights = sceneView.GetLights(settings.lightLayers.value, HoRTLightOrder.LocalThenDirectional);
+            int signature = viewSettings.initialSamples.GetHashCode() ^ settings.rayBias.GetHashCode()
+                ^ ((int)viewSettings.localSampling * 397) ^ ((int)viewSettings.finalSampling * 457)
+                ^ sceneView.MaterialSignature;
             var context = contexts.Acquire(camera, sceneView);
             if(CameraOutput.HoCameraHistory.Changed(camera,ref context.cutVersion))
             {
@@ -141,18 +117,15 @@ namespace HoUrpExtension.RTDI
                 context.nrdHistoryValid=false;
             }
             var descriptor=data.cameraData.cameraTargetDescriptor;
-            context.Prepare(descriptor.width,descriptor.height,lightList.Count,format);
+            context.Prepare(descriptor.width,descriptor.height,lights.count,format);
             context.PrepareFinalVisibility(scene.CutoutCount>0);
-            context.PreparePower(localCount,viewSettings.localSampling==HoRTDILocalSampling.Power);
+            context.PreparePower(lights.localCount,viewSettings.localSampling==HoRTDILocalSampling.Power);
             context.PrepareDenoiser(viewSettings.denoise,nrdShaders);
             HoAttributeCompositeConsumerRegistry.DeclareForCamera(camera,this,"RTDI primary material surface",System.Array.Empty<HoACQueryDescriptor>(),null,HoACDemandResources.MaterialSurface|HoACDemandResources.HighPrecisionSurfaceNormal);
-            var lightData=lightList.Count>0?lightList.ToArray():new HoRTAnalyticLight[1];
-            pass.Setup(context,sceneView,shader,finalVisibilityShader,settings,viewSettings,lightData,lightKeys.ToArray(),lightList.Count,localCount,signature);
-            // RTDI is a producer of typed lighting products. It no longer owns
-            // camera-color composition, so its producer always runs after the
-            // surface buffers and before opaque Forward.
+            pass.Setup(context, sceneView, shader, finalVisibilityShader, settings, viewSettings,
+                lights.values, lights.keys, lights.count, lights.localCount, signature);
             pass.renderPassEvent=RenderPassEvent.BeforeRenderingOpaques;
-            renderer.EnqueuePass(pass);Status=$"RTXDI DI：{(context.powerSampling?"功率":"均匀")} / {localCount} 局部 / {infiniteLights.Count} 方向灯 / {scene.InstanceCount} RT submesh / 排除 {excludedLights} 灯、{scene.Rejections.Count} 几何项";
+            renderer.EnqueuePass(pass);Status=$"RTXDI DI：{(context.powerSampling?"功率":"均匀")} / {lights.localCount} 局部 / {lights.count - lights.localCount} 方向灯 / {scene.InstanceCount} RT submesh / 排除 {lights.excluded} 灯、{scene.Rejections.Count} 几何项";
             Status+=" / RTDI product";
             if(viewSettings.finalSampling==HoRTDIFinalSampling.TripleAnalytic)Status+=" / 三最终样本";
             if(viewSettings.denoise)Status+=" / "+context.nrdStatus;

@@ -249,6 +249,44 @@ namespace HoUrpExtension.Tests.RayTracing
         }
 
         [Test]
+        public void LightingSharesOneCameraSnapshotWithIndependentLayerMasksAndSamplingOrder()
+        {
+            var otherLayer = 1 << (Layer - 1);
+            var local = Node("Local").AddComponent<Light>();
+            local.type = LightType.Point;
+            local.gameObject.layer = Layer - 1;
+            local.lightmapBakeType = LightmapBakeType.Realtime;
+            var excluded = Node("Unsupported mask").AddComponent<Light>();
+            excluded.type = LightType.Spot;
+            excluded.cullingMask = 1;
+            var snapshot = new HoRTLightSnapshot();
+            var split = snapshot.Select(Layers | otherLayer, HoRTLightOrder.LocalThenDirectional);
+            Assert.AreEqual(2, split.count);
+            Assert.AreEqual(1, split.localCount);
+            Assert.AreEqual(1, split.excluded);
+            CollectionAssert.AreEqual(new[] { local, RenderSettings.sun }, split.keys);
+            var first = snapshot.Select(Layers | otherLayer, HoRTLightOrder.InstanceId);
+            Assert.AreEqual(2, first.count);
+            Assert.AreEqual(local.GetInstanceID() > RenderSettings.sun.GetInstanceID(), first.values[0].IsDirectional);
+            var old = split.values[0];
+
+            // A second producer sees the same numeric light values until the next camera invocation.
+            local.transform.position += Vector3.right;
+            var indirectOnly = snapshot.Select(otherLayer, HoRTLightOrder.InstanceId);
+            Assert.AreEqual(1, indirectOnly.count);
+            Assert.AreEqual(0, indirectOnly.excluded);
+            Assert.AreEqual(old.positionRange, indirectOnly.values[0].positionRange);
+            snapshot.Reset();
+            var next = snapshot.Select(otherLayer, HoRTLightOrder.InstanceId);
+            Assert.AreNotEqual(old.positionRange, next.values[0].positionRange);
+            Assert.AreNotEqual(indirectOnly.signature, next.signature);
+            var empty = snapshot.Select(0, HoRTLightOrder.LocalThenDirectional);
+            Assert.AreEqual(0, empty.count);
+            Assert.AreEqual(1, empty.values.Length);
+            Assert.IsEmpty(empty.keys);
+        }
+
+        [Test]
         public void ClosingOneCameraAndSwitchingOffTheOtherRetiresOnlyTheirOwnHistories()
         {
             Prepare();
