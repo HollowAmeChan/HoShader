@@ -29,7 +29,7 @@ lamp.SetFloat("_Seconds", (float)seconds);
 
 ### 单个网格内的灯珠
 
-灯珠网格可以给每颗灯珠的所有顶点写入相同的 `UV1.x = 从零开始的编号 / 总数`。通过 `MaterialPropertyBlock` 设置 `_CellMap`，四个分量依次为灯珠数量、亮灯位图、副色位图和混合量。每个位图用 0 到 16,777,215 的整数，最多 24 颗灯珠，最低位选第 0 颗。未点亮的灯珠也关闭自身发光边缘。亮灯位内的副色灯珠使用 `_CellColor`，其他灯珠使用 `_BaseColor`。数量或混合量为零时沿用整面效果。
+灯珠网格可以给每颗灯珠的所有顶点写入相同的 `UV1.x = 从零开始的编号 / 总数`。通过 `MaterialPropertyBlock` 设置 `_CellMap`，四个分量依次为灯珠数量、亮灯位图的低 24 位、副色位图的低 24 位和混合量。最低位选第 0 颗。第 25 到 32 颗的亮灯位和副色位分别写在 `_CellMapHigh.x` 和 `.y`，范围为 0 到 255，最多 24 颗时可省略。这样浮点转换不会丢失低位。未点亮的灯珠也关闭自身发光边缘。亮灯位内的副色灯珠使用 `_CellColor`，其他灯珠使用 `_BaseColor`。数量或混合量为零时沿用整面效果。
 
 ```csharp
 var block = new MaterialPropertyBlock();
@@ -39,6 +39,8 @@ block.SetVector("_CellMap", new Vector4(12, 0x777, 0x222, 1));
 block.SetColor("_CellColor", new Color(1f,.55f,.07f));
 lens.SetPropertyBlock(block);
 ```
+
+5 × 5 灯板只点亮首尾两颗、让末颗用副色时，把 `_CellMap` 设为 `(25, 1, 0, 1)`，`_CellMapHigh` 设为 `(1, 1, 0, 0)`。更换图案时一并写入高位，防止沿用上一帧的值。
 
 编号在顶点阶段读取。每颗灯珠应有自己的一组顶点，避免在相邻灯珠间插值。此功能只控制灯面自发光，不会额外创建 Unity Light。HoLive 的 `HoLensCells` 与 `HoFixture.PaintLens` 可生成同一格式。
 

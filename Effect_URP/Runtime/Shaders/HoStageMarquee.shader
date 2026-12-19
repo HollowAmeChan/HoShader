@@ -4,6 +4,7 @@ Shader "Ho/Effect/URP/Stage Marquee"
     {
         [HDR] [MainColor] _BaseColor ("灯芯 / Emission", Color) = (1,1,1,1)
         [HideInInspector] _CellMap ("Cells / Active / Alternate / Mix", Vector) = (0,0,0,0)
+        [HideInInspector] _CellMapHigh ("High bits / Active / Alternate", Vector) = (0,0,0,0)
         [HideInInspector] [HDR] _CellColor ("Alternate cell", Color) = (1,1,1,1)
         _Intensity ("增益 / Gain", Range(0,16)) = 1
         _Seconds ("手动时钟 / Seconds", Float) = 0
@@ -27,7 +28,7 @@ Shader "Ho/Effect/URP/Stage Marquee"
         HLSLINCLUDE
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             CBUFFER_START(UnityPerMaterial)
-                float4 _BaseColor,_EdgeColor,_CellMap,_CellColor;
+                float4 _BaseColor,_EdgeColor,_CellMap,_CellColor,_CellMapHigh;
                 float _Intensity,_Seconds,_ExternalTime,_Tempo,_Sweep,_Pulse,_Speed,_Count,_Swing,_Falloff,_RimPower,_TopLight,_Cull;
             CBUFFER_END
             struct InData
@@ -71,11 +72,13 @@ Shader "Ho/Effect/URP/Stage Marquee"
                 o.split=float2(1,0);
                 if(_CellMap.x>=1 && _CellMap.w>0)
                 {
-                    uint n=(uint)min(_CellMap.x,24);
+                    uint n=(uint)min(_CellMap.x,32);
                     uint id=(uint)clamp(round(t*n),0.0,(float)n-1.0);
+                    // Keep the original low 24 bits exact. A second pair supplies bits 24..31.
+                    uint2 masks=(uint2)_CellMap.yz | ((uint2)_CellMapHigh.xy<<24u);
                     uint bit=1u<<id;
-                    float active=((uint)_CellMap.y&bit)!=0u ? 1.0 : 0.0;
-                    float alt=((uint)_CellMap.z&bit)!=0u ? 1.0 : 0.0;
+                    float active=(masks.x&bit)!=0u ? 1.0 : 0.0;
+                    float alt=(masks.y&bit)!=0u ? 1.0 : 0.0;
                     o.split=lerp(o.split,active*float2(1-alt,alt),saturate(_CellMap.w));
                 }
                 return o;
