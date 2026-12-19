@@ -75,9 +75,23 @@ class ExtensionContractTests(unittest.TestCase):
                               ("Runtime/A.cs", b'const string Path = "D:/Dev/Assets";'),
                               ("Editor/M.cs", b"[FormerlySerializedAs(\"Deprecated\")]"),
                               ("Runtime/Core.hlsl", b"#define LIL_OLD 1"),
+                              ("Runtime/Post/ImageProcess.cs", b""),
+                              ("Runtime/Shadow.cs", b"class HoCharacterShadowVolume {}"),
                               ("Runtime/Old.cs", b"class DebugHUD {}")]:
             with self.subTest(name=name):
                 self.assertTrue(contract.check_names({name: content}))
+
+    def test_package_guides_survive_install_and_resolve_inside_package(self):
+        files = dict.fromkeys(contract.GUIDES, b"Guide")
+        files["Third Party Notices.md"] = b"Credits"
+        files["Documentation~/Post.md"] = (
+            b"[guide](Renderer.md#section) [notices](../Third%20Party%20Notices.md) "
+            b"[online](https://example.com/test) [here](#details)"
+        )
+        self.assertEqual(contract.check_docs(files), [])
+        del files["CHANGELOG.md"]
+        files["README.md"] = b"[typo](Documentation~/post.md) [outside](../README.md)"
+        self.assertEqual(len(contract.check_docs(files)), 3)
 
     def test_runtime_documentation_and_source_only_directories(self):
         self.files["Documentation~/Guide.md"] = b"Usage"

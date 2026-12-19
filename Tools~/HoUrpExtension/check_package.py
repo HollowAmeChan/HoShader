@@ -11,6 +11,7 @@ import re
 import subprocess
 import sys
 import tarfile
+from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / ".github/scripts"))
@@ -28,9 +29,12 @@ OLD_EXECUTION = re.compile(r"\boverride\s+void\s+(?:Execute|Configure|OnCameraSe
 # Keep the rejection list outside the package. The original MIT credit is mandatory.
 ORIGINAL_CREDIT = "Copyright (c) 2026 lilToon URP Extensions contributors"
 RETIRED = re.compile(r"liltoon|lilxyzw|(?:^|[^a-z0-9])lil(?:[._/-]|urp)|"
-                     r"DebugHUD|ScreenProcessStack|ImageProcessStack|(?:^|[^a-z])SSGI\b|"
+                     r"DebugHUD|ScreenProcess|ImageProcess|HoCharacterShadow(?:RendererFeature|Volume)|"
+                     r"(?:^|[^a-z])SSGI\b|"
                      r"\bFormerlySerializedAs\b|(?<![\w:])[a-z]:[\\/](?!/)", re.I | re.M)
 SYSTEMS = {"Core", "Surfaces", "Lighting", "RayTracing", "World", "Characters", "Transparency"}
+GUIDES = {"README.md", "CHANGELOG.md", "Documentation~/Renderer.md",
+          "Documentation~/Post.md", "Documentation~/Output.md"}
 
 
 def source_files(worktree=False):
@@ -71,6 +75,22 @@ def check_names(files):
         match = RETIRED.search(source)
         if match:
             errors.append(f"{name}: retired identifier or machine path {match[0].strip()}")
+    return errors
+
+
+def check_docs(files):
+    errors = []
+    for name in sorted(GUIDES):
+        if not files.get(name, b"").strip():
+            errors.append(f"Missing or empty package guide: {name}")
+            continue
+        for link in re.findall(r"\]\(([^)]+)\)", files[name].decode("utf-8-sig")):
+            url = urlsplit(link)
+            if url.scheme in ("https", "http") or not url.path:
+                continue
+            target = posixpath.normpath(posixpath.join(posixpath.dirname(name), unquote(url.path)))
+            if url.scheme or url.netloc or target not in files:
+                errors.append(f"{name}: unresolved package link {link}")
     return errors
 
 
@@ -239,10 +259,10 @@ def main():
         files = release_files(opts.release)
     else:
         files = archive_files(opts.archive) if opts.archive else source_files(opts.worktree)
-    errors = check_names(files) + check_imports(files) + check_runtime(files)
+    errors = check_names(files) + check_docs(files) + check_imports(files) + check_runtime(files)
     if errors:
         raise SystemExit("\n".join(errors))
-    print(f"Verified {len(files)} installer files, asset references, shader includes and runtime dependencies.")
+    print(f"Verified {len(files)} installer files, guides, asset references, shader includes and runtime dependencies.")
 
 
 if __name__ == "__main__":
