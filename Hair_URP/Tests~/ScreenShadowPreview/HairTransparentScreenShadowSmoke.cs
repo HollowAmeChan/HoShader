@@ -4,7 +4,7 @@ using System.IO;
 using System.Linq;
 using HoShader.HairURP.Editor;
 using HoShader.SkinStylizedURP.Editor;
-using lilToon.URP.Extensions.Shadows;
+using HoUrpExtension.Shadows;
 using UnityEditor;
 using UnityEditor.Rendering;
 using UnityEditor.SceneManagement;

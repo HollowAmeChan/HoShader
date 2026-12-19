@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only check for the HoPass encoding authority and pipeline-local mirror."""
+"""Check HoPass encoding and the pipeline shader copies without writing files."""
 from pathlib import Path
 import argparse
 import hashlib
@@ -29,6 +29,26 @@ def check(root,pipeline):
         match=re.search(r'(?m)^guid:\s*([0-9a-f]{32})\s*$',Path(str(path)+'.meta').read_text(encoding='utf-8-sig'))
         assert match and match[1]==guid,'encoding asset identity drift: '+str(path)
         checked.append(str(path))
+    copies = manifest['pipelineMirrors']
+    if copies['package'] != external['package']:
+        raise ValueError('pipeline manifest identities disagree')
+    seen = set()
+    for mirror in copies['files']:
+        source = root / mirror['source']
+        path = pipeline / mirror['path']
+        if path in seen or not path.resolve().is_relative_to(pipeline):
+            raise ValueError('duplicate or external shader target: ' + str(path))
+        seen.add(path)
+        if not source.is_file() or path.read_bytes() != source.read_bytes():
+            raise ValueError('pipeline mirror drift: ' + str(path))
+        meta = Path(str(path) + '.meta').read_text(encoding='utf-8-sig')
+        match = re.search(r'(?m)^guid:\s*([0-9a-f]{32})\s*$', meta)
+        if not match or match[1] != mirror['guid']:
+            raise ValueError('pipeline asset identity drift: ' + str(path))
+        if str(path) not in checked:
+            checked.append(str(path))
+    if pipeline / external['path'] not in seen or not seen:
+        raise ValueError('pipeline encoding missing from inventory')
     return {'passed':True,'mode':'read-only','authority':str(authority),'sha256':hashlib.sha256(expected).hexdigest(),'mirrors':len(checked),'checked':checked}
 
 def main():
@@ -36,7 +56,7 @@ def main():
     parser.add_argument('--root',type=Path,default=HERE.parents[1])
     parser.add_argument('--pipeline-root',type=Path)
     args=parser.parse_args()
-    pipeline=args.pipeline_root or args.root.parent/'lilToon-URP-Extensions'
+    pipeline=args.pipeline_root or args.root/'HoUrpExtension'
     try: result=check(args.root,pipeline)
     except (AssertionError,OSError,KeyError,StopIteration,ValueError) as error:result={'passed':False,'error':str(error),'mode':'read-only'}
     print(json.dumps(result,indent=2))

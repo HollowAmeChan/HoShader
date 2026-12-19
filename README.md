@@ -1,8 +1,10 @@
 # HoShader
 
-Ho 渲染的下一代材质底座。现有项目正逐步迁移到这里的独立 UPM 材质包。仓库目前为私有，仅授权账号可访问。
+Ho 渲染的材质包和管线扩展在同一个公开仓库维护。每个 UPM 包可以独立安装，同批版本在同一个发布页下载。
 
 ## 功能
+
+- **[HoUrpExtension](HoUrpExtension/README.md)** 提供 HoURP 的表面缓冲、遮蔽、阴影、光追、透明与图层后处理。适用于 Windows、Unity 6.3、HoURP 17.3、DX12。
 
 - **[HoShader LWGUI](LWGUI/FORK.md)**：仓库内维护的 LWGUI 1.41.0 分支，独立 UPM 发布；统一材质 Inspector 的默认框架与后续定制入口。
 
@@ -24,7 +26,6 @@ Ho 渲染的下一代材质底座。现有项目正逐步迁移到这里的独�
 | --- | --- |
 | [HoUrp17.3.0](https://github.com/HollowAmeChan/HoUrp17.3.0) | URP 渲染基座 |
 | [HoUrpConfig17.0.3](https://github.com/HollowAmeChan/HoUrpConfig17.0.3) | URP Shader 配置 |
-| [lilToon-URP-Extensions](https://github.com/HollowAmeChan/lilToon-URP-Extensions) | 光照、阴影、反射与后处理扩展 |
 | [HoUnityTools](https://github.com/HollowAmeChan/HoUnityTools) | 角色、动画与创作工具 |
 
 ## 日期版本与安装包

@@ -20,8 +20,7 @@ GitHub 自动附带的 Source code 压缩包当作安装包。
 
 HoShader 的各模块分别打包，按项目使用的渲染管线选装。先安装项目需要的 HoURP / Config，
 再安装材质和扩展。
-lilToon 与 lilToon-Ho 额外提供 `.unitypackage`，适合 Assets 导入。
-同一个包只选一种安装方式；两份 lilToon 包名与 GUID 相同，只能安装其中一个。
+扩展包使用 `com.hoshader.urp-extension-日期号.tgz`，依赖同版 HoURP 与 Config，材质包按需安装。
 
 LWGUI fork 以独立的 `com.jasonma.lwgui-日期号.tgz` 随 HoShader Release 发布。
 需要材质面板时先安装它，再安装所需材质包；没有安装时，支持它的材质包使用 Unity
@@ -46,7 +45,7 @@ LWGUI 的 `LICENSE`、`UPSTREAM.json`、Editor／Runtime／UnityEditorExtension 
 Git URL 安装请锁定 Release 标签（`#v日期号`，保留原本的 `?path=`）；Git 源码里的
 JSON 仍为 `dev`，版本窗口会另列 Git 修订值，请以锁定标签和 commit 核对。
 
-日期号是独立的 Ho 发布版本。`package.json.version` 保留 URP / lilToon 等原始 SemVer，
+日期号是独立的 Ho 发布版本。`package.json.version` 保留 各包原有的 SemVer，
 依赖版本也不修改；它不是 Ho 日期发布号。同日号只能标识发布批次，不自动保证模块间兼容。
 
 Release 同时提供 `release-manifest.json`（源提交、所有模块及依赖、文件 SHA-256）和

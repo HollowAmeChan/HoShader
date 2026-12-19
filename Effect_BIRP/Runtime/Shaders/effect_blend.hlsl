@@ -1,7 +1,7 @@
 #ifndef HO_EFFECT_BLEND_INCLUDED
 #define HO_EFFECT_BLEND_INCLUDED
-// Canonical 24-mode table from lilToon-URP-Extensions ImageProcessBlend.hlsl.
-// Kept local so this BIRP package has no URP or lilToon dependency.
+// Canonical 24-mode table from HoUrpExtension ImageProcessBlend.hlsl.
+// Kept local so this BIRP package has no URP dependency.
 half3 ColorBurn(half3 baseColor, half3 layerColor)
 {
     return max(1.0 - (1.0 - baseColor) / max(layerColor, 0.0001), 0.0);

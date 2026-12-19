@@ -21,13 +21,36 @@ class PipelineMirrorReadOnly(unittest.TestCase):
         for path,guid in ((self.local,"1"*32),(self.external,"2"*32)):
             Path(str(path)+".meta").write_text("guid: "+guid+"\n")
         (self.pipeline/"package.json").write_text(json.dumps({"name":"com.example.pipeline"}))
-        manifest={"entries":[{"id":"ho-pass.encoding","source":"ShaderLibrary~/"+relative,
+        manifest={"pipelineMirrors":{"package":"com.example.pipeline","files":[{"source":"ShaderLibrary~/"+relative, "path":"ShaderLibrary/"+relative,"guid":"2"*32}]},
+            "entries":[{"id":"ho-pass.encoding","source":"ShaderLibrary~/"+relative,
             "mirrors":[{"package":"A","path":"ShaderLibrary/"+relative,"guid":"1"*32}]}],
             "ownershipRecords":[{"id":"pipeline.ho-pass-wire-abi","automaticSync":False,
                 "externalMirror":{"package":"com.example.pipeline","path":"ShaderLibrary/"+relative,"guid":"2"*32}}]}
         path=self.root/"Tools~/ShaderLibrary/manifest.json";path.parent.mkdir(parents=True);path.write_text(json.dumps(manifest))
     def snapshot(self):
         return {p.relative_to(self.base).as_posix():p.read_bytes() for p in self.base.rglob("*") if p.is_file()}
+    def test_all_pipeline_files_are_validated(self):
+        config = self.root / "Tools~/ShaderLibrary/manifest.json"
+        manifest = json.loads(config.read_text())
+        copies = manifest["pipelineMirrors"]["files"]
+        mirror = dict(copies[0], path="ShaderLibrary/Additional.hlsl", guid="4"*32)
+        copies.append(mirror)
+        config.write_text(json.dumps(manifest))
+        additional = self.pipeline / mirror["path"]
+        meta = Path(str(additional) + ".meta")
+        meta.write_text("guid: " + mirror["guid"] + "\n")
+        additional.write_bytes(self.external.read_bytes())
+        self.assertEqual(3, checker.check(self.root, self.pipeline)["mirrors"])
+        additional.write_bytes(b"different\n")
+        before = self.snapshot()
+        with self.assertRaisesRegex(ValueError, "mirror drift"):
+            checker.check(self.root, self.pipeline)
+        self.assertEqual(before, self.snapshot())
+        additional.write_bytes(self.external.read_bytes())
+        meta.write_text("guid: " + "5"*32 + "\n")
+        with self.assertRaisesRegex(ValueError, "identity drift"):
+            checker.check(self.root, self.pipeline)
+
     def test_equal_internal_and_external_mirrors_pass_without_writing(self):
         before=self.snapshot();result=checker.check(self.root,self.pipeline)
         self.assertTrue(result["passed"]);self.assertEqual("read-only",result["mode"]);self.assertEqual(2,result["mirrors"])

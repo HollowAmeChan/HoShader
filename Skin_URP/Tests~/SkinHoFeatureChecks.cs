@@ -1,10 +1,10 @@
 using System;
 using System.Runtime.InteropServices;
-using lilToon.URP.Extensions.AttributeComposite;
-using lilToon.URP.Extensions.GeometryBuffer;
-using lilToon.URP.Extensions.GeometryData;
-using lilToon.URP.Extensions.ObjectBuffer;
-using lilToon.URP.Extensions.SubsurfaceScattering;
+using HoUrpExtension.SurfaceBuffer;
+using HoUrpExtension.GeometryBuffer;
+using HoUrpExtension.GeometryData;
+using HoUrpExtension.ObjectBuffer;
+using HoUrpExtension.SubsurfaceScattering;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -25,7 +25,6 @@ public static class SkinHoFeatureChecks
         var geometry = AddFeature<HoGeometryBufferRendererFeature>(rendererData);
         geometry.SurfaceSettings.enabled = true;
         AddFeature<HoObjectBufferRendererFeature>(rendererData);
-        AddFeature<HoAttributeCompositeRendererFeature>(rendererData);
         var sss = AddFeature<HoSubsurfaceScatteringRendererFeature>(rendererData);
         sss.Settings.renderScale = HoSubsurfaceScatteringRenderScale.Full;
         sss.Settings.strength = 1;
@@ -40,6 +39,9 @@ public static class SkinHoFeatureChecks
 
         var volumeObject = new GameObject("Skin SSS test volume");
         var profile = ScriptableObject.CreateInstance<VolumeProfile>();
+        profile.Add<HoGeometryDataVolume>().enable.Override(true);
+        profile.Add<HoSurfaceBufferVolume>().enable.Override(true);
+        profile.Add<HoObjectBufferVolume>().enable.Override(true);
         profile.Add<HoSubsurfaceScatteringVolume>().enable.Override(true);
         var volume = volumeObject.AddComponent<Volume>();
         volume.isGlobal = true;

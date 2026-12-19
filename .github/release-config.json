@@ -30,6 +30,9 @@
     },
     {
       "path": "Skin_URP"
+    },
+    {
+      "path": "HoUrpExtension"
     }
   ]
 }

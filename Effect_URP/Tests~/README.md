@@ -45,7 +45,7 @@ Install the BIRP package alongside this one to exercise the optional shader-swit
 
 ## Optional production GD integration
 
-Install `lilToon-URP-Extensions` into a disposable HoURP 17.3 project and copy
+Install `HoUrpExtension` into a disposable HoURP 17.3 project and copy
 `Editor/EffectURPGeometryDataValidation.cs` to `Assets/Editor`. Run
 `-executeMethod EffectURPGeometryDataValidation.Run`. Override its output directory with
 `HO_EFFECT_GD_VALIDATION_OUTPUT` if needed. This separate fixture deliberately uses the real

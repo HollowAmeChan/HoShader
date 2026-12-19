@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
 using HoShader.SkinStylizedURP.Editor;
-using lilToon.URP.Extensions.Shadows;
+using HoUrpExtension.Shadows;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -339,7 +339,7 @@ public static class HoEyeScreenShadowChecks
         {
             // The raw layered surface is internal; keep test access here instead of exposing a production API.
             private static readonly Type SurfaceData = typeof(HoShadowsRendererFeature).Assembly
-                .GetType("lilToon.URP.Extensions.Shadows.HoTransparentShadowSurfaceData", throwOnError: true);
+                .GetType("HoUrpExtension.Shadows.HoTransparentShadowSurfaceData", throwOnError: true);
             private static readonly MethodInfo ContainsSurface = typeof(ContextContainer).GetMethod("Contains").MakeGenericMethod(SurfaceData);
             private static readonly MethodInfo GetSurface = typeof(ContextContainer).GetMethod("Get").MakeGenericMethod(SurfaceData);
             private static readonly PropertyInfo FirstSurface = SurfaceData.GetProperty("First", BindingFlags.Instance | BindingFlags.NonPublic);

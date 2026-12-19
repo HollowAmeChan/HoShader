@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using HoShader.EnvironmentURP.Editor;
 using HoShader.SkinStylizedURP.Editor;
-using lilToon.URP.Extensions.Shadows;
+using HoUrpExtension.Shadows;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;

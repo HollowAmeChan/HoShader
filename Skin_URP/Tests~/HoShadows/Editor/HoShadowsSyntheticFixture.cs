@@ -1,4 +1,4 @@
-using lilToon.URP.Extensions.Shadows;
+using HoUrpExtension.Shadows;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.RenderGraphModule;

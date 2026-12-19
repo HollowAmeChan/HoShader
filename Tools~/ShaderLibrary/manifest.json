@@ -514,7 +514,7 @@
       "id": "pipeline.shadow.HoRendererIdentity",
       "status": "canonical-mirror",
       "owner": "Ho pipeline",
-      "originRepository": "../lilToon-URP-Extensions",
+      "originRepository": "HoUrpExtension",
       "origin": "ShaderLibrary/Shadow/Receiver/HoRendererIdentity.hlsl",
       "currentCopies": [
         "Cloth_URP/ShaderLibrary/Shadow/Receiver/HoRendererIdentity.hlsl",
@@ -530,7 +530,7 @@
       "id": "pipeline.rtgi",
       "status": "pipeline-owned-library",
       "owner": "Ho pipeline",
-      "originRepository": "../lilToon-URP-Extensions",
+      "originRepository": "HoUrpExtension",
       "origins": [
         "ShaderLibrary/RTGI/HoRTGIApplicationBridge.hlsl",
         "ShaderLibrary/RTGI/HoRTGIGrid.hlsl",
@@ -554,7 +554,7 @@
       "id": "pipeline.ho-pass-wire-abi",
       "status": "canonical-library-with-read-only-external-mirror",
       "owner": "HoShader pure encoding authority; Ho pipeline wire ABI",
-      "originRepository": "../lilToon-URP-Extensions",
+      "originRepository": "HoUrpExtension",
       "origins": [
         "Runtime/SurfaceBuffer/Shaders/HoSurfaceBufferCommon.hlsl",
         "Runtime/ObjectBuffer/Shaders/HoObjectBufferPalette.hlsl",
@@ -571,10 +571,10 @@
         "Effect_URP/ShaderLibrary/HoPass/Encoding/HoBufferEncoding.hlsl"
       ],
       "externalMirror": {
-        "repository": "../lilToon-URP-Extensions",
-        "package": "jp.lilxyzw.liltoon.urp.extensions",
+        "repository": "HoUrpExtension",
+        "package": "com.hoshader.urp-extension",
         "path": "ShaderLibrary/HoPass/Encoding/HoBufferEncoding.hlsl",
-        "guid": "7cbf6f34ec9b48cea0fddadfc4b651f2"
+        "guid": "68177177deb059b0827bf72a02507885"
       },
       "readOnlyCheck": "python Tools~/ShaderLibrary/check_ho_pass_encoding.py",
       "origin": "ShaderLibrary/HoPass/Encoding/HoBufferEncoding.hlsl",
@@ -620,7 +620,7 @@
       "id": "material.tension-adapters",
       "status": "family-owned",
       "owner": "Ho pipeline buffer ABI plus family material evaluation",
-      "originRepository": "../lilToon-URP-Extensions",
+      "originRepository": "HoUrpExtension",
       "origin": "Runtime/GeometryData/Shaders/HoGeometryTension.hlsl",
       "currentFiles": [
         "Cloth_URP/Runtime/Shaders/ClothTension.hlsl",
@@ -630,5 +630,31 @@
       "notes": "Family files are not equivalent after prefix normalization; retain albedo/normal/tension mapping differences.",
       "automaticSync": false
     }
-  ]
+  ],
+  "pipelineMirrors": {
+    "package": "com.hoshader.urp-extension",
+    "root": "HoUrpExtension",
+    "files": [
+      {
+        "source": "ShaderLibrary~/HoPass/HoObjectSelectionMembership.hlsl",
+        "path": "ShaderLibrary/HoPass/HoObjectSelectionMembership.hlsl",
+        "guid": "fefcd535d8bb5c97a4ae746a1ab306fa"
+      },
+      {
+        "source": "ShaderLibrary~/Shadow/Receiver/HoRendererIdentity.hlsl",
+        "path": "ShaderLibrary/Shadow/Receiver/HoRendererIdentity.hlsl",
+        "guid": "654f6e588de25ecca7fa6489842a2aa5"
+      },
+      {
+        "source": "ShaderLibrary~/HoPass/Encoding/HoBufferEncoding.hlsl",
+        "path": "ShaderLibrary/HoPass/Encoding/HoBufferEncoding.hlsl",
+        "guid": "68177177deb059b0827bf72a02507885"
+      },
+      {
+        "source": "ShaderLibrary~/Shadow/Receiver/HoRTShadowSampling.hlsl",
+        "path": "ShaderLibrary/Shadow/Receiver/HoRTShadowSampling.hlsl",
+        "guid": "3dd350a2739d5498b323d31dcf64765e"
+      }
+    ]
+  }
 }

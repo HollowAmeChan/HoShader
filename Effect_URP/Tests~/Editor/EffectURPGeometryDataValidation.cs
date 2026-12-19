@@ -5,7 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using HoShader.EffectURP.Editor;
-using lilToon.URP.Extensions.GeometryData;
+using HoUrpExtension.GeometryData;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -13,7 +13,7 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using Object = UnityEngine.Object;
 
-// Optional integration fixture: copy only into a disposable project with lilToon-URP-Extensions.
+// Optional integration fixture: copy only into a disposable project with HoUrpExtension.
 public static class EffectURPGeometryDataValidation
 {
     private static readonly List<string> Checks = new List<string>();

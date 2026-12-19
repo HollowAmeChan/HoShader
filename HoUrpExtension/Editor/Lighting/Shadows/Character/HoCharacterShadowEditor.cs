@@ -1,0 +1,181 @@
+using System.Collections.Generic;
+using HoUrpExtension.CharacterShadow;
+using HoUrpExtension.Editor.ObjectBuffer;
+using HoUrpExtension.ObjectBuffer;
+using UnityEditor;
+using UnityEditor.IMGUI.Controls;
+using UnityEngine;
+
+namespace HoUrpExtension.Editor.CharacterShadow
+{
+    [CustomEditor(typeof(HoCharacterShadow))]
+    public sealed class HoCharacterShadowEditor : UnityEditor.Editor
+    {
+        private static readonly Color RuntimeColor = new Color(0.46f, 0.64f, 0.92f);
+        private static readonly Color StatusColor = new Color(0.45f, 0.64f, 0.96f);
+        private static bool showRuntime = true;
+        private static bool showStatus = true;
+
+        private readonly BoxBoundsHandle boundsHandle = new BoxBoundsHandle();
+        private SerializedProperty objectGroup;
+        private SerializedProperty boundsAnchor;
+        private SerializedProperty center;
+        private SerializedProperty size;
+        private SerializedProperty edgeBlend;
+
+        private void OnEnable()
+        {
+            objectGroup = serializedObject.FindProperty("objectGroup");
+            boundsAnchor = serializedObject.FindProperty("boundsAnchor");
+            center = serializedObject.FindProperty("center");
+            size = serializedObject.FindProperty("size");
+            edgeBlend = serializedObject.FindProperty("edgeBlend");
+        }
+
+        public override void OnInspectorGUI()
+        {
+            serializedObject.Update();
+            var subject = (HoCharacterShadow)target;
+
+            EditorGUILayout.HelpBox(
+                "只提高这个接收盒里的天光投影精度，不改材质（沿用 Ho 原有的接收开关与强度）。",
+                MessageType.Info);
+
+            DrawRuntime(subject);
+            serializedObject.ApplyModifiedProperties();
+            DrawStatus(subject);
+        }
+
+        private void DrawRuntime(HoCharacterShadow subject)
+        {
+            string summary = (subject.objectGroup != null ? "区域遮罩 " + subject.objectGroup.groupId : "未指定区域遮罩")
+                + " / " + FormatSize(subject.size);
+            if (!HoEditorSection.DrawSectionHeader(ref showRuntime, "运行", summary, RuntimeColor))
+            {
+                return;
+            }
+
+            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+            {
+                DrawProperty(objectGroup, "区域遮罩");
+                var mask = objectGroup.objectReferenceValue as HoObjectBufferGroup;
+                HoRegionMaskEditorFields.ChooseMany(serializedObject.FindProperty("receiverSelectionIds"), mask, "接收选区");
+                DrawProperty(boundsAnchor, "包围盒锚点");
+                DrawProperty(center, "中心");
+                DrawProperty(size, "尺寸");
+                DrawProperty(edgeBlend, "边缘回退");
+
+                using (new EditorGUI.DisabledScope(objectGroup.objectReferenceValue == null))
+                {
+                    if (GUILayout.Button(new GUIContent("从接收对象计算包围盒",
+                        "按当前姿态计算一次包围盒，不会每帧跟随蒙皮。动作幅度大的角色需预留空间，或用场景手柄调整。")))
+                    {
+                        // FitBounds reads the component, so commit this event's selection first.
+                        serializedObject.ApplyModifiedProperties();
+                        FitBounds(subject);
+                        serializedObject.Update();
+                    }
+                }
+            }
+        }
+
+        private void DrawStatus(HoCharacterShadow subject)
+        {
+            if (!HoEditorSection.DrawSectionHeader(ref showStatus, "运行状态", subject.status, StatusColor))
+            {
+                return;
+            }
+
+            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+            {
+                bool hasGroup = subject.objectGroup != null;
+                EditorGUILayout.LabelField("接收组", hasGroup ? HoEditorSection.FormatAvailable(true) : HoEditorSection.FormatAvailable(false));
+                int matched = CountMatchedRenderers(subject);
+                EditorGUILayout.LabelField("接收渲染器", matched + " 个");
+                if (hasGroup && matched == 0)
+                    EditorGUILayout.HelpBox("当前没有接收对象。请检查 OB 部件的渲染器配置和上方的接收范围。", MessageType.Warning);
+                EditorGUILayout.LabelField("状态", subject.status);
+
+                if (subject.atlasSlice >= 0)
+                {
+                    EditorGUILayout.LabelField("图集 Tile", subject.atlasSlice.ToString());
+                    EditorGUILayout.LabelField("投影深度", subject.depthRange.ToString("F3") + " m");
+                    EditorGUILayout.LabelField("世界单位 / texel", subject.worldUnitsPerTexel.ToString("F6") + " m");
+                }
+                else
+                {
+                    EditorGUILayout.HelpBox(
+                        "没分配到 tile（正在用普通天光投影）：盒不在相机视锥内 / 图集容量不足 / 同组挂了多个 CS 组件 / "
+                        + "接收部件名对不上 / feature 未启用或主光没开阴影。",
+                        MessageType.Info);
+                }
+            }
+        }
+
+        private static int CountMatchedRenderers(HoCharacterShadow subject)
+        {
+            HoObjectBufferGroup group = subject.objectGroup;
+            if (group == null || group.groupId <= 0) return 0;
+            var renderers = new List<Renderer>();
+            subject.GetReceiverRenderers(renderers);
+            return renderers.Count;
+        }
+
+        private static string FormatSize(Vector3 value)
+        {
+            return "盒 " + value.x.ToString("0.00") + "×" + value.y.ToString("0.00") + "×" + value.z.ToString("0.00");
+        }
+
+        private static void DrawProperty(SerializedProperty property, string label)
+        {
+            if (property != null)
+            {
+                EditorGUILayout.PropertyField(property, new GUIContent(label));
+            }
+        }
+
+        private void FitBounds(HoCharacterShadow subject)
+        {
+            if (subject.objectGroup == null) return;
+            var renderers = new List<Renderer>();
+            subject.GetReceiverRenderers(renderers);
+            bool found = false;
+            Bounds result = default;
+            foreach (Renderer renderer in renderers)
+            {
+                Bounds bounds = renderer.bounds;
+                for (int i = 0; i < 8; i++)
+                {
+                    Vector3 p = subject.Anchor.InverseTransformPoint(bounds.center + Vector3.Scale(bounds.extents,
+                        new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1)));
+                    if (!found) { result = new Bounds(p, Vector3.zero); found = true; }
+                    else result.Encapsulate(p);
+                }
+            }
+            if (!found) return;
+            Undo.RecordObject(subject, "Fit CS Bounds");
+            subject.center = result.center;
+            subject.size = Vector3.Max(result.size * 1.1f, Vector3.one * 0.01f);
+            EditorUtility.SetDirty(subject);
+        }
+
+        private void OnSceneGUI()
+        {
+            var subject = (HoCharacterShadow)target;
+            using (new Handles.DrawingScope(new Color(0.2f, 0.85f, 1), subject.Anchor.localToWorldMatrix))
+            {
+                boundsHandle.center = subject.center;
+                boundsHandle.size = subject.size;
+                EditorGUI.BeginChangeCheck();
+                boundsHandle.DrawHandle();
+                if (EditorGUI.EndChangeCheck())
+                {
+                    Undo.RecordObject(subject, "Edit CS Bounds");
+                    subject.center = boundsHandle.center;
+                    subject.size = Vector3.Max(boundsHandle.size, Vector3.one * 0.01f);
+                    EditorUtility.SetDirty(subject);
+                }
+            }
+        }
+    }
+}

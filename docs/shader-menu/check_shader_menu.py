@@ -165,7 +165,7 @@ def main() -> int:
     parser.add_argument("--pipeline-root", type=Path, help="Optional Ho render-pipeline adapters; defaults to a sibling checkout when present")
     args = parser.parse_args()
     tools = args.ho_tools_root or args.shader_root.parent / "HoUnityTools"
-    pipeline = args.pipeline_root or args.shader_root.parent / "lilToon-URP-Extensions"
+    pipeline = args.pipeline_root or args.shader_root / "HoUrpExtension"
     result = check(args.shader_root.resolve(), tools.resolve(), args.mmd_source_root.resolve() if args.mmd_source_root else None,
                    pipeline.resolve() if pipeline.is_dir() else None)
     print(json.dumps(result, ensure_ascii=True, indent=2))

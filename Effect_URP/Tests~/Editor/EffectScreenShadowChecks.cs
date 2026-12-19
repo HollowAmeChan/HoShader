@@ -118,7 +118,7 @@ public static class EffectScreenShadowChecks
             renderer.renderingMode = RenderingMode.Forward;
             if (managedProvider)
             {
-                var type = Type.GetType("lilToon.URP.Extensions.Shadows.HoShadowsRendererFeature, jp.lilxyzw.liltoon.urp.extensions.Runtime");
+                var type = Type.GetType("HoUrpExtension.Shadows.HoShadowsRendererFeature, HoUrpExtension.Runtime");
                 Require(type != null, "Install Extensions to supply the HoURP screen shadow producer.");
                 renderer.rendererFeatures.Add(Own((ScriptableRendererFeature)ScriptableObject.CreateInstance(type)));
             }

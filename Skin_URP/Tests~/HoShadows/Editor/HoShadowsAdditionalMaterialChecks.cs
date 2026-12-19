@@ -6,7 +6,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
-using lilToon.URP.Extensions.Shadows;
+using HoUrpExtension.Shadows;
 using Object = UnityEngine.Object;
 
 public static class HoShadowsAdditionalMaterialChecks

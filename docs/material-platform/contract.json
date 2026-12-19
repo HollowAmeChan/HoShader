@@ -209,7 +209,7 @@
     "HoOIT"
   ],
   "legacyMaterialPackageToRetire": "jp.lilxyzw.liltoon",
-  "hoProducerPackageToKeep": "jp.lilxyzw.liltoon.urp.extensions",
+  "hoProducerPackageToKeep": "com.hoshader.urp-extension",
   "constraints": [
     "no-liltoon-material-package-includes",
     "no-lilToon.Editor-reference",

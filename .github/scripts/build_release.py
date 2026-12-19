@@ -228,7 +228,7 @@ def build(root: Path, output: Path, version: str, commit: str | None = None,
         "下载所需模块的 `.tgz`，在 Unity 的 Package Manager 中选择 **Install package from tarball** "
         "（旧版名为 **Add package from tarball**）。请下载这里上传的安装包。", "",
         "如果提供 `.unitypackage`，也可以选择它导入 Assets；同一个包只选一种安装方式。"
-        "lilToon 与 lilToon-Ho 共用包名和 GUID，只能安装其中一个。", "",
+        "HoUrpExtension 面向 HoURP，需单独安装对应管线和配置包。", "",
         "## 版本对齐", "",
         "配布时记录每个仓库的日期发布号和提交号；不同仓库同日发布不代表已经通过组合兼容性验证。"
         "HoUnityTools 的 `HoUnityTools > Ho 渲版本信息` 可复制已安装版本清单。", "",

@@ -1,6 +1,6 @@
 #ifndef HO_EFFECT_BLEND_INCLUDED
 #define HO_EFFECT_BLEND_INCLUDED
-// Canonical 24-mode table from lilToon-URP-Extensions ImageProcessBlend.hlsl.
+// Canonical 24-mode table from HoUrpExtension ImageProcessBlend.hlsl.
 // Kept local so this package does not depend on lilToon or its extensions.
 half3 ColorBurn(half3 baseColor, half3 layerColor)
 {

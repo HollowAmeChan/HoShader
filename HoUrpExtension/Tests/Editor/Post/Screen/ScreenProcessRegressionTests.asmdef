@@ -1,0 +1,11 @@
+{
+  "name": "HoUrpExtension.ScreenProcess.Tests",
+  "references": [
+    "HoUrpExtension.Runtime",
+    "HoUrpExtension.Editor",
+    "Unity.RenderPipelines.Core.Runtime",
+    "Unity.RenderPipelines.Universal.Runtime"
+  ],
+  "includePlatforms": ["Editor"],
+  "optionalUnityReferences": ["TestAssemblies"]
+}

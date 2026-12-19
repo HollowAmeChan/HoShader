@@ -143,7 +143,7 @@ public static class MaterialComponentSwitchChecks
   public void EmissionAdapter(){
    var source=Reset("Environment");source.SetColor("_EmissionColor",Color.white);Sync("Environment");
    var shader=Shader.Find("Hidden/lilToon/URP/RTGI/SecondaryMaterial");Need(shader,"secondary adapter shader installed");
-   var type=AppDomain.CurrentDomain.GetAssemblies().Select(a=>a.GetType("lilToon.URP.Extensions.RTGI.HoRTGISecondaryMaterials",false)).First(t=>t!=null);
+   var type=AppDomain.CurrentDomain.GetAssemblies().Select(a=>a.GetType("HoUrpExtension.RTGI.HoRTGISecondaryMaterials",false)).First(t=>t!=null);
    var adapter=Activator.CreateInstance(type,BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Instance,null,new object[]{shader},null);
    var begin=type.GetMethod("BeginFrame",BindingFlags.Instance|BindingFlags.NonPublic);var resolve=type.GetMethod("Resolve",BindingFlags.Instance|BindingFlags.NonPublic,null,new[]{typeof(Material)},null);
    try{

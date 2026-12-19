@@ -2,7 +2,7 @@
 #define HO_EFFECT_GEOMETRY_OUTLINE_INCLUDED
 
 // Optional Ho-GeometryData consumer. Matches HoGeometryOutline.hlsl / HoOutlineDataRegistry
-// in lilToon-URP-Extensions; keep this ABI in sync with that producer.
+// in HoUrpExtension; keep this ABI in sync with that producer.
 // Local declarations let Effect URP compile without installing the producer package.
 struct EffectGDOutlineEntry { uint offset; uint count; uint valid; uint reserved; };
 StructuredBuffer<EffectGDOutlineEntry> _HoGDOutlineEntries;

@@ -105,3 +105,8 @@ __pycache__/
 !/Effect_URP/Samples~/
 !/Environment_URP/Samples~/
 !/Tests~/Stage/
+
+# Source-only tests and optional Unity manuals
+!/Tests~/HoUrpExtension/
+!/HoUrpExtension/Documentation~/
+!/Tools~/HoUrpExtension/

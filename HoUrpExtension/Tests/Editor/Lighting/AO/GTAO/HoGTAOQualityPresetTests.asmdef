@@ -1,0 +1,10 @@
+{
+  "name": "HoUrpExtension.GTAO.Tests",
+  "references": [
+    "HoUrpExtension.Runtime",
+    "Unity.RenderPipelines.Core.Runtime",
+    "Unity.RenderPipelines.Universal.Runtime"
+  ],
+  "includePlatforms": ["Editor"],
+  "optionalUnityReferences": ["TestAssemblies"]
+}

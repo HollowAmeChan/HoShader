@@ -31,11 +31,10 @@ The root authority mirrors renderer identity and the opaque screen receiver to C
 
 ShaderLibrary~/HoPass/Encoding/HoBufferEncoding.hlsl is the pure wire-encoding authority. Cloth, Hair, Skin (including Eye), Environment and Effect URP each ship an independent ShaderLibrary/HoPass/Encoding mirror. Their Runtime/Shaders adapters retain sampling, alpha/coverage, material evaluation and each pass output signature. Families without a HoPass do not receive unused copies.
 
-The Ho pipeline ships a sixth local copy and keeps Runtime/SurfaceBuffer/Shaders/HoSurfaceBufferCommon.hlsl as a compatible include entry. The external mirror is checked only:
+HoUrpExtension ships local copies of encoding, object selection, renderer identity and RT shadow sampling. Check all four against ShaderLibrary~ before publishing.
 
 ~~~sh
 python Tools~/ShaderLibrary/check_ho_pass_encoding.py
-python Tools~/ShaderLibrary/check_ho_pass_encoding.py --pipeline-root D:/Unity_Fork/lilToon-URP-Extensions
 ~~~
 
 The checker reads package identity, code bytes and the registered file GUID; it never writes to either checkout. See docs/material-platform/17-ho-pass-encoding.md for ABI scope and the standalone GPU regression.
