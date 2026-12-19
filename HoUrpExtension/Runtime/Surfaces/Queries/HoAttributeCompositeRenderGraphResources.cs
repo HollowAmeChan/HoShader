@@ -16,10 +16,8 @@ namespace HoUrpExtension.AttributeComposite
     internal sealed class HoAttributeCompositeRenderGraphResources : ContextItem
     {
         /// <summary>Selection 池：每张装 2 条 `(SemanticId, coverage)`；未产出的槽位是 nullHandle。</summary>
-        public TextureHandle[] selectionTextures =
-        {
-            TextureHandle.nullHandle, TextureHandle.nullHandle, TextureHandle.nullHandle, TextureHandle.nullHandle
-        };
+        public readonly TextureHandle[] selectionTextures =
+            new TextureHandle[HoAttributeCompositeShaderConstants.SelectionTexturesPerResolve];
 
         public int laneCount;
         public HoAttributeCompositeDemandSnapshot demand;
@@ -35,27 +33,13 @@ namespace HoUrpExtension.AttributeComposite
         public TextureHandle rawIdentityCoverageTexture = TextureHandle.nullHandle;
         public TextureHandle outlineOwnerTexture = TextureHandle.nullHandle;
         public bool outlineInheritance;
-        public TextureHandle[] rawSelectionTextures = { TextureHandle.nullHandle, TextureHandle.nullHandle, TextureHandle.nullHandle, TextureHandle.nullHandle };
-
-        /// <summary>
-        /// 引用：SB 的**数值面**（Classification 四通道 + 逐像素 owner）——`HoAC_Attribute` 的 surface 来源。
-        /// AC 不复制这几张图：属性合成本轮是**读取时**做的（`valid ? surface : constant`），
-        /// 只有真需要"一张合成属性图"时才落成 RT。
-        /// </summary>
-        public TextureHandle surfaceClassificationTexture = TextureHandle.nullHandle;
-        public TextureHandle surfaceMaterialTexture = TextureHandle.nullHandle;
-        public TextureHandle surfaceReflectionTexture = TextureHandle.nullHandle;
-        public TextureHandle surfaceOwnerTexture = TextureHandle.nullHandle;
-
-        /// <summary>SB 的数值面本帧有没有产出（没有的话 `HoAC_Attribute` 全是 constant 兜底）。</summary>
-        public bool surfaceValid;
+        public readonly TextureHandle[] rawSelectionTextures =
+            new TextureHandle[HoAttributeCompositeShaderConstants.SelectionTexturesPerResolve];
 
         // Read-only semantic inputs for composition diagnostics. Distinct from numeric surface owner.
         public TextureHandle semanticOwnerTexture = TextureHandle.nullHandle;
-        public TextureHandle[] semanticLaneTextures =
-        {
-            TextureHandle.nullHandle, TextureHandle.nullHandle, TextureHandle.nullHandle, TextureHandle.nullHandle
-        };
+        public readonly TextureHandle[] semanticLaneTextures =
+            new TextureHandle[HoRegionMaskSemanticShaderConstants.SemanticLaneTextureCount];
         public bool semanticValid;
         public bool HasSurfaceSemantics => semanticValid && semanticOwnerTexture.IsValid() && semanticLaneTextures[0].IsValid();
         public TextureHandle semanticWrittenCoverageTexture = TextureHandle.nullHandle;
@@ -89,9 +73,6 @@ namespace HoUrpExtension.AttributeComposite
         public bool HasIdentityPool =>
             identityId0Texture.IsValid() && identityId1Texture.IsValid() && identityCoverageTexture.IsValid();
 
-        /// <summary>`HoAC_Attribute` 能不能拿到 surface 值（拿不到就是 constant 兜底，不是错值）。</summary>
-        public bool HasSurfaceAttributes => surfaceValid && surfaceClassificationTexture.IsValid() && surfaceOwnerTexture.IsValid();
-
         public override void Reset()
         {
             for (int i = 0; i < selectionTextures.Length; i++)
@@ -110,11 +91,6 @@ namespace HoUrpExtension.AttributeComposite
             outlineOwnerTexture = TextureHandle.nullHandle;
             outlineInheritance = false;
             for (int i = 0; i < rawSelectionTextures.Length; ++i) rawSelectionTextures[i] = TextureHandle.nullHandle;
-            surfaceClassificationTexture = TextureHandle.nullHandle;
-            surfaceMaterialTexture = TextureHandle.nullHandle;
-            surfaceReflectionTexture = TextureHandle.nullHandle;
-            surfaceOwnerTexture = TextureHandle.nullHandle;
-            surfaceValid = false;
             semanticOwnerTexture = TextureHandle.nullHandle;
             for (int i = 0; i < semanticLaneTextures.Length; i++) semanticLaneTextures[i] = TextureHandle.nullHandle;
             semanticValid = false;

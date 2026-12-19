@@ -16,6 +16,7 @@ namespace HoUrpExtension.AttributeComposite
     internal sealed class HoRegionMaskSemanticCapturePass : ScriptableRenderPass
     {
         private static readonly ProfilingSampler ProfilingSampler = new("Ho Region Mask Material Semantics");
+        private static readonly List<ShaderTagId> SemanticTags = new() { HoRegionMaskSemanticShaderConstants.SemanticShaderTagId };
         private static readonly Vector4[] LaneIds = new Vector4[2];
         private static readonly Vector4[] LaneTagMasks = new Vector4[2];
 
@@ -45,35 +46,16 @@ namespace HoUrpExtension.AttributeComposite
             Shader.SetGlobalFloat(HoRegionMaskSemanticShaderConstants.SemanticActiveId, 0.0f);
         }
 
-        /// <summary>
-        /// 按 `HoSemanticSchema` 摊平成 lane → (SemanticId, 物体位掩码)。
-        /// **不缓存**：schema 将来变成可编辑资产后，缓存会悄悄变旧（一次 8×8 比较，不值得冒这个风险）。
-        /// </summary>
-        private static void BuildLaneUniforms()
+        static HoRegionMaskSemanticCapturePass()
         {
-            IReadOnlyList<HoSemanticEntry> declarations = HoSemanticSchema.Declarations;
-            int laneCount = HoRegionMaskSemanticShaderConstants.SemanticLaneCount;
-            for (int lane = 0; lane < laneCount; lane++)
+            foreach (var entry in HoSemanticSchema.Declarations)
             {
-                float semanticId = 0.0f;
-                for (int i = 0; i < declarations.Count; i++)
-                {
-                    if (declarations[i].laneIndex == lane)
-                    {
-                        semanticId = declarations[i].semanticId;
-                        break;
-                    }
-                }
-
-                float tagMask = HoSemanticSchema.ObjectTagMaskForLane(lane);
-                int group = lane / 4;
-                int slot = lane % 4;
-                LaneIds[group][slot] = semanticId;
-                LaneTagMasks[group][slot] = tagMask;
+                int group = entry.laneIndex / 4;
+                int slot = entry.laneIndex % 4;
+                LaneIds[group][slot] = entry.semanticId;
+                LaneTagMasks[group][slot] = 1u << entry.objectTagBit;
             }
         }
-
-        // ------------------------------------------------------------------ RenderGraph 路径
 
         public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)
         {
@@ -112,14 +94,12 @@ namespace HoUrpExtension.AttributeComposite
             TextureHandle depth = renderGraph.CreateTexture(depthDescriptor);
 
             DrawingSettings drawingSettings = RenderingUtils.CreateDrawingSettings(
-                new List<ShaderTagId> { HoRegionMaskSemanticShaderConstants.SemanticShaderTagId },
+                SemanticTags,
                 renderingData,
                 cameraData,
                 lightData,
                 SortingCriteria.CommonOpaque);
             RendererListParams rendererListParams = new RendererListParams(renderingData.cullResults, drawingSettings, filteringSettings);
-
-            BuildLaneUniforms();
 
             using (var builder = renderGraph.AddRasterRenderPass<SemanticPassData>("Ho Region Mask Material Semantics", out SemanticPassData passData, ProfilingSampler))
             {

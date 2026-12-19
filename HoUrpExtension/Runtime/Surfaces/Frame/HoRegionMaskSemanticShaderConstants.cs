@@ -17,9 +17,8 @@ namespace HoUrpExtension.AttributeComposite
         /// <summary>lane j 的物体位掩码（0 = 这条 lane 没有物体位 ⇒ 材质遮罩不写它）。</summary>
         public const string SemanticLaneTagMaskNameFormat = "_HoSemanticLaneTagMasks{0}";
 
-        /// <summary>4 张 RGBA8 = 8 条 lane；词表变宽（&gt; 8 位）时再上 16-lane 分批。</summary>
         public const int SemanticLaneTextureCount = 4;
-        public const int SemanticLaneCount = SemanticLaneTextureCount * 2;
+        public const int SemanticLaneCount = SemanticLaneTextureCount * SemanticLaneCountPerTexture;
         public const int SemanticLaneCountPerTexture = 2;
 
         /// <summary>语义附件的 MRT 序：0 是 owner，1..4 是四张 lane 图。</summary>

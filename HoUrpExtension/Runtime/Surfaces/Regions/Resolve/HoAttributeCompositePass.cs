@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using HoUrpExtension.GeometryBuffer;
 using HoUrpExtension.ObjectBuffer;
 using UnityEngine;
@@ -19,8 +18,6 @@ namespace HoUrpExtension.AttributeComposite
 
         private HoAttributeCompositeSettings settings;
         private Material resolveMaterial;
-        private ComputeBuffer laneBuffer;
-        private bool catalogUploaded;
         private readonly HoAttributeCompositeOutlineIdentityPass outlineIdentityPass = new HoAttributeCompositeOutlineIdentityPass();
 
         private sealed class PublishPassData
@@ -37,7 +34,6 @@ namespace HoUrpExtension.AttributeComposite
             public TextureHandle identityId1Texture;
             public TextureHandle identityCoverageTexture;
             public Material material;
-            public int laneCount;
             public Vector4 inputFlags;
 
             /// <summary>SB 的语义 lane（单采样）：有的话每条 lane 按 catalog 的 sourceMode 与它合成。</summary>
@@ -58,9 +54,6 @@ namespace HoUrpExtension.AttributeComposite
 
         public void Dispose()
         {
-            laneBuffer?.Release();
-            laneBuffer = null;
-            catalogUploaded = false;
             outlineIdentityPass.Dispose();
             HoAttributeCompositeBindings.ResetGlobalState();
         }
@@ -74,11 +67,11 @@ namespace HoUrpExtension.AttributeComposite
 
             HoObjectBufferRenderGraphResources objectBufferResources = frameData.GetOrCreate<HoObjectBufferRenderGraphResources>();
             HoAttributeCompositeRenderGraphResources resources = frameData.GetOrCreate<HoAttributeCompositeRenderGraphResources>();
-            resources.demand = HoAttributeCompositeConsumerRegistry.Freeze(frameData.Get<UniversalCameraData>().camera);
-            HoGeometryMaterialRenderGraphResources surfaceResources = frameData.GetOrCreate<HoGeometryMaterialRenderGraphResources>();
+            var cameraData = frameData.Get<UniversalCameraData>();
+            resources.demand = HoAttributeCompositeConsumerRegistry.Freeze(cameraData.camera);
             var semanticResources = frameData.GetOrCreate<HoRegionMaskSemanticResources>();
             HoGeometryBufferRenderGraphResources geometry = frameData.GetOrCreate<HoGeometryBufferRenderGraphResources>();
-            PublishResources(resources, System.Array.Empty<TextureHandle>(), 0, objectBufferResources, surfaceResources, semanticResources);
+            PublishInputs(resources, objectBufferResources, semanticResources);
             resources.geometryCoverageTexture = geometry.coverageTexture;
             resources.geometryNormalDepthTexture = geometry.normalDepthTexture;
             resources.outlineCoverageTexture = geometry.outlineCoverageTexture;
@@ -88,27 +81,20 @@ namespace HoUrpExtension.AttributeComposite
             resources.rawIdentityId1Texture = objectBufferResources.id1Texture;
             resources.rawIdentityCoverageTexture = objectBufferResources.coverageTexture;
             resources.published = true;
-            bool textureArray = frameData.Get<UniversalCameraData>().cameraTargetDescriptor.dimension == TextureDimension.Tex2DArray;
+            bool textureArray = cameraData.cameraTargetDescriptor.dimension == TextureDimension.Tex2DArray;
             RecordInputPublication(renderGraph, resources, textureArray);
             if (!resources.demand.NeedsSelection || !objectBufferResources.HasRequiredTextures)
             {
-                outlineIdentityPass.Record(renderGraph,frameData.Get<UniversalCameraData>(),resources,objectBufferResources);
+                outlineIdentityPass.Record(renderGraph, cameraData, resources, objectBufferResources);
                 return;
             }
 
             // Native material lanes refine object coverage according to each catalog entry.
             bool surfaceEnabled = semanticResources.HasSemanticLanes;
 
-            int laneCount = Mathf.Min(HoSemanticSchema.LaneCount, HoSemanticSchema.ResolvedLaneCount);
-            if (laneCount <= 0)
-            {
-                return;
-            }
-
-            UniversalCameraData cameraData = frameData.Get<UniversalCameraData>();
             TextureDesc descriptor = CreateSelectionTextureDesc(cameraData.cameraTargetDescriptor);
 
-            var selectionTextures = new TextureHandle[HoAttributeCompositeShaderConstants.SelectionTexturesPerResolve];
+            var selectionTextures = resources.selectionTextures;
             for (int i = 0; i < selectionTextures.Length; i++)
             {
                 descriptor.name = string.Format(HoAttributeCompositeShaderConstants.SelectionTextureFormat, i);
@@ -121,7 +107,6 @@ namespace HoUrpExtension.AttributeComposite
                 passData.identityId1Texture = objectBufferResources.id1Texture;
                 passData.identityCoverageTexture = objectBufferResources.coverageTexture;
                 passData.material = resolveMaterial;
-                passData.laneCount = laneCount;
                 passData.inputFlags = new Vector4(resources.HasIdentityPool ? 1 : 0, 1, resources.HasGeometry ? 1 : 0, resources.HasOutline ? 1 : 0);
                 passData.surfaceEnabled = surfaceEnabled;
                 passData.surfaceOwnerTexture = semanticResources.semanticOwnerTexture;
@@ -163,7 +148,8 @@ namespace HoUrpExtension.AttributeComposite
                     context.cmd.SetGlobalTexture(HoObjectBufferShaderConstants.Id0TextureId, data.identityId0Texture);
                     context.cmd.SetGlobalTexture(HoObjectBufferShaderConstants.Id1TextureId, data.identityId1Texture);
                     context.cmd.SetGlobalTexture(HoObjectBufferShaderConstants.CoverageTextureId, data.identityCoverageTexture);
-                    context.cmd.SetGlobalFloat(HoAttributeCompositeShaderConstants.LaneCountId, data.laneCount);
+                    context.cmd.SetGlobalVectorArray(HoAttributeCompositeShaderConstants.LaneTableId, Lanes);
+                    context.cmd.SetGlobalFloat(HoAttributeCompositeShaderConstants.LaneCountId, HoSemanticSchema.ResolvedLaneCount);
                     context.cmd.SetGlobalFloat(HoAttributeCompositeShaderConstants.ActiveId, 1.0f);
                     context.cmd.SetGlobalVector(HoAttributeCompositeShaderConstants.InputFlagsId, data.inputFlags);
                     SetSurfaceKeywords(data.material, data.surfaceEnabled);
@@ -189,8 +175,8 @@ namespace HoUrpExtension.AttributeComposite
                 });
             }
 
-            PublishResources(resources, selectionTextures, laneCount, objectBufferResources, surfaceResources, semanticResources);
-            outlineIdentityPass.Record(renderGraph,cameraData,resources,objectBufferResources);
+            resources.laneCount = HoSemanticSchema.ResolvedLaneCount;
+            outlineIdentityPass.Record(renderGraph, cameraData, resources, objectBufferResources);
         }
 
         private static void RecordInputPublication(RenderGraph graph, HoAttributeCompositeRenderGraphResources r, bool textureArray)
@@ -234,30 +220,16 @@ namespace HoUrpExtension.AttributeComposite
             builder.SetGlobalTextureAfterPass(texture, id);
         }
 
-        /// <summary>把 Selection 池与身份池 / SB 数值面的引用一起发布。每个读取者需声明依赖。</summary>
-        private static void PublishResources(
+        // Numeric material textures remain on HoGeometryMaterialRenderGraphResources.
+        // Only the optional region inputs are forwarded to query consumers.
+        private static void PublishInputs(
             HoAttributeCompositeRenderGraphResources resources,
-            TextureHandle[] selectionTextures,
-            int laneCount,
             HoObjectBufferRenderGraphResources objectBufferResources,
-            HoGeometryMaterialRenderGraphResources surfaceResources, HoRegionMaskSemanticResources semanticResources)
+            HoRegionMaskSemanticResources semanticResources)
         {
-            for (int i = 0; i < resources.selectionTextures.Length; i++)
-            {
-                resources.selectionTextures[i] = i < selectionTextures.Length ? selectionTextures[i] : TextureHandle.nullHandle;
-            }
-
-            resources.laneCount = laneCount;
             resources.identityId0Texture = objectBufferResources.id0Texture;
             resources.identityId1Texture = objectBufferResources.id1Texture;
             resources.identityCoverageTexture = objectBufferResources.coverageTexture;
-            // `HoAC_Attribute` 的来源：SB 的数值面（Classification + owner）。语义 lane 关掉也照样发布 ——
-            // 属性合成与语义 lane 是两条独立的通路。
-            resources.surfaceClassificationTexture = surfaceResources.classificationTexture;
-            resources.surfaceMaterialTexture = surfaceResources.materialTexture;
-            resources.surfaceReflectionTexture = surfaceResources.reflectionTexture;
-            resources.surfaceOwnerTexture = surfaceResources.ownerTexture;
-            resources.surfaceValid = surfaceResources.HasRequiredTextures;
             resources.semanticOwnerTexture = semanticResources.semanticOwnerTexture;
             for (int i = 0; i < resources.semanticLaneTextures.Length; i++)
                 resources.semanticLaneTextures[i] = semanticResources.semanticLaneTextures[i];
@@ -310,57 +282,18 @@ namespace HoUrpExtension.AttributeComposite
             return descriptor;
         }
 
-        /// <summary>
-        /// runtime catalog → GPU。像素纹理每帧生成，目录只在变更后重建。
-        /// 表很小（每条 16 B × ≤16），重建时上传一次即可；**按 LaneIndex 落位**，
-        /// 不是按声明顺序 —— lane 是传输位，声明顺序不保证等于 lane 号。
-        /// </summary>
-        internal void UploadLaneCatalogIfNeeded()
+        // Single immutable table shared by all renderers. A vector array avoids a per-renderer
+        // GPU buffer and cannot leave another camera bound to a disposed renderer's resources.
+        private static readonly Vector4[] Lanes = BuildLaneTable();
+
+        private static Vector4[] BuildLaneTable()
         {
-            if (catalogUploaded)
+            var table = new Vector4[HoSemanticSchema.ResolvedLaneCount];
+            foreach (var entry in HoSemanticSchema.Declarations)
             {
-                return;
+                table[entry.laneIndex] = new Vector4(entry.semanticId, entry.objectTagBit, (int)entry.sourceMode, 0);
             }
-
-            IReadOnlyList<HoSemanticEntry> declarations = HoSemanticSchema.Declarations;
-            int laneCount = 0;
-            for (int i = 0; i < declarations.Count; i++)
-            {
-                laneCount = Mathf.Max(laneCount, declarations[i].laneIndex + 1);
-            }
-
-            laneCount = Mathf.Min(laneCount, HoSemanticSchema.MaxLanes);
-            if (laneCount <= 0)
-            {
-                return;
-            }
-
-            if (laneBuffer == null || laneBuffer.count != laneCount)
-            {
-                laneBuffer?.Release();
-                laneBuffer = new ComputeBuffer(laneCount, 16, ComputeBufferType.Structured);
-            }
-
-            var lanes = new uint[laneCount * 4];
-            for (int i = 0; i < declarations.Count; i++)
-            {
-                HoSemanticEntry entry = declarations[i];
-                if (entry.laneIndex < 0 || entry.laneIndex >= laneCount)
-                {
-                    continue;
-                }
-
-                int offset = entry.laneIndex * 4;
-                lanes[offset + 0] = (uint)Mathf.Clamp(entry.semanticId, 0, 255);
-                lanes[offset + 1] = (uint)Mathf.Clamp(entry.objectTagBit, 0, 31);
-                lanes[offset + 2] = (uint)entry.sourceMode;
-                lanes[offset + 3] = 0u;
-            }
-
-            laneBuffer.SetData(lanes);
-            Shader.SetGlobalBuffer(HoAttributeCompositeShaderConstants.LaneBufferId, laneBuffer);
-            Shader.SetGlobalFloat(HoAttributeCompositeShaderConstants.LaneCountId, laneCount);
-            catalogUploaded = true;
+            return table;
         }
     }
 }

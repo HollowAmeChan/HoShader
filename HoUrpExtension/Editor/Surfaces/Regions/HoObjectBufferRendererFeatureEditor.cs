@@ -99,7 +99,7 @@ namespace HoUrpExtension.Editor.ObjectBuffer
 
         private static void DrawSchemaTable()
         {
-            EditorGUILayout.LabelField(new GUIContent($"材质限定通道（{HoSemanticSchema.LaneCount}）",
+            EditorGUILayout.LabelField(new GUIContent($"材质限定通道（{HoSemanticSchema.ResolvedLaneCount}）",
                 "当效果需要材质语义时使用这些通道。"), EditorStyles.boldLabel);
 
             IReadOnlyList<HoSemanticEntry> declarations = HoSemanticSchema.Declarations;
@@ -119,12 +119,6 @@ namespace HoUrpExtension.Editor.ObjectBuffer
                         EditorStyles.miniLabel,
                         GUILayout.Width(200.0f));
                 }
-            }
-
-            string problem = HoSemanticSchema.DescribeValidation();
-            if (!string.IsNullOrEmpty(problem))
-            {
-                EditorGUILayout.HelpBox(problem, MessageType.Error);
             }
         }
 

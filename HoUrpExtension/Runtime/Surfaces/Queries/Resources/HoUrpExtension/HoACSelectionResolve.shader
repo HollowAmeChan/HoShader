@@ -37,15 +37,7 @@ Shader "Hidden/HoUrpExtension/AttributeComposite/SelectionResolve"
             TEXTURE2D_X(_HoObjectBufferCoverageTexture);
 
             // runtime catalog：lane → (SemanticId, object 位, sourceMode)。
-            struct HoACLaneData
-            {
-                uint semanticId;
-                uint objectTagBit;
-                uint sourceMode;
-                uint reserved;
-            };
-
-            StructuredBuffer<HoACLaneData> _HoACLanes;
+            #include "Packages/com.hoshader.urp-extension/Runtime/Surfaces/Queries/Shaders/HoACLaneTable.hlsl"
             float _HoACLaneCount;
 
             #include "Packages/com.hoshader.urp-extension/Runtime/Surfaces/Queries/Shaders/HoACSemanticCompose.hlsl"
@@ -53,7 +45,7 @@ Shader "Hidden/HoUrpExtension/AttributeComposite/SelectionResolve"
             #include "Packages/com.hoshader.urp-extension/Runtime/Surfaces/Queries/Shaders/HoACSurfaceSemantics.hlsl"
 
             // 输出：4 张 RGBA8，每张两条 lane 的 `(SemanticId, coverage)` ——
-            // 布局与 OB 的 Selection 行一致（R=ID0, G=覆盖率0, B=ID1, A=覆盖率1）。
+            // R=ID0, G=覆盖率0, B=ID1, A=覆盖率1。
             struct AcResolveOutput
             {
                 half4 lanes01 : SV_Target0;
@@ -107,16 +99,16 @@ Shader "Hidden/HoUrpExtension/AttributeComposite/SelectionResolve"
                     return float4(0.0, 0.0, 0.0, 0.0);
                 }
 
-                uint idA = _HoACLanes[laneA].semanticId;
-                float covA = LaneCoverageWithSurface(laneA, _HoACLanes[laneA].sourceMode, _HoACLanes[laneA].objectTagBit, idA, uv,
+                uint idA = HoAC_Lane(laneA).semanticId;
+                float covA = LaneCoverageWithSurface(laneA, HoAC_Lane(laneA).sourceMode, HoAC_Lane(laneA).objectTagBit, idA, uv,
                     tags0, tags1, tags2, tags3, coverage, correlated, written, weighted);
 
                 uint idB = 0u;
                 float covB = 0.0;
                 if (laneB < laneCount)
                 {
-                    idB = _HoACLanes[laneB].semanticId;
-                    covB = LaneCoverageWithSurface(laneB, _HoACLanes[laneB].sourceMode, _HoACLanes[laneB].objectTagBit, idB, uv,
+                    idB = HoAC_Lane(laneB).semanticId;
+                    covB = LaneCoverageWithSurface(laneB, HoAC_Lane(laneB).sourceMode, HoAC_Lane(laneB).objectTagBit, idB, uv,
                         tags0, tags1, tags2, tags3, coverage, correlated, written, weighted);
                 }
 

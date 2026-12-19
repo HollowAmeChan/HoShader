@@ -97,8 +97,6 @@ namespace HoUrpExtension.AttributeComposite
         // Selection retains both inputs for approximate fallback; raw debug views can request them independently.
         public bool NeedsSingleSampleSemantic => NeedsSelection || (Resources & (HoACDemandResources.SurfaceSemantic | HoACDemandResources.SingleSampleSemantic)) != 0;
         public bool NeedsCorrelatedSemantic => NeedsSelection || (Resources & (HoACDemandResources.SurfaceSemantic | HoACDemandResources.CorrelatedSemantic)) != 0;
-        public bool NeedsSurfaceSemantic => (Resources & (HoACDemandResources.SurfaceSemantic |
-            HoACDemandResources.SingleSampleSemantic | HoACDemandResources.CorrelatedSemantic)) != 0;
         public bool NeedsHighPrecisionSurfaceNormal => (Resources & HoACDemandResources.HighPrecisionSurfaceNormal) != 0;
         private const HoACDemandResources CharacterShadowReceiverInputs =
             HoACDemandResources.CharacterShadowAtlas | HoACDemandResources.CharacterScreenShadow;

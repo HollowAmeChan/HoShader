@@ -1,12 +1,8 @@
 #ifndef HO_EXT_AC_QUERY_INCLUDED
 #define HO_EXT_AC_QUERY_INCLUDED
 
-// Ho-AttributeComposite（AC）查询门面。**消费端只经这里读语义与属性**：
-// 不自己解码 OB/SB 的 packing、也不自己攒语义图；RenderGraph 的物理读依赖仍要各自声明。
-//
-// 本轮（R3-obj / R4b / R4c）落地的：Identity / Group / Layer0Identity / Predicate / TotalCoverage /
-// Selection / Attribute / SurfaceValid。`HoAC_Attribute` 现在有生产者了：surface 来自 SB 的
-// Classification + owner（`constant < surface`，读取时合成）。
+// Read object identity, selection coverage and material attributes through the same query functions.
+// Each consumer still declares the textures it reads to Render Graph.
 
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 #include "Packages/com.hoshader.urp-extension/Runtime/Surfaces/Regions/Shaders/HoObjectBufferIdPass.hlsl"
@@ -25,16 +21,7 @@ TEXTURE2D_X(_HoACSelection1Texture);
 TEXTURE2D_X(_HoACSelection2Texture);
 TEXTURE2D_X(_HoACSelection3Texture);
 
-struct HoACLaneData
-{
-    uint semanticId;
-    uint objectTagBit;
-    uint sourceMode;
-    uint reserved;
-};
-
-// runtime catalog（C# 侧变脏重建时上传）：lane → SemanticId / object 位 / sourceMode。
-StructuredBuffer<HoACLaneData> _HoACLanes;
+#include "Packages/com.hoshader.urp-extension/Runtime/Surfaces/Queries/Shaders/HoACLaneTable.hlsl"
 float _HoACLaneCount;
 /// <summary>本帧 AC 有没有产出（0 = 没有；调试与兜底都靠它，不要拿 LaneCount 当"有没有跑"）。</summary>
 float _HoACActive;
@@ -242,7 +229,7 @@ float HoAC_SelectionExact(float2 uv, uint laneIndex, uint declaredId)
 float HoAC_Selection(float2 uv, uint laneIndex)
 {
     if (laneIndex >= (uint)max(0.0, _HoACLaneCount)) return 0.0;
-    return HoAC_SelectionExact(uv, laneIndex, _HoACLanes[laneIndex].semanticId);
+    return HoAC_SelectionExact(uv, laneIndex, HoAC_Lane(laneIndex).semanticId);
 }
 
 /// <summary>
@@ -283,10 +270,10 @@ bool HoAC_SurfaceValid(float2 uv)
 /// <item><b>0 = Classification</b>：`(sssProfileIdByte, curvatureHint, transmittanceHint, materialClassIdByte)`。</item>
 /// <item><b>1 = Material</b>：`(perceptualRoughness, metallic, thickness, 0)` —— 消费端自己平方成 linear roughness。</item>
 /// <item><b>2 = Reflection</b>：`(reflectance, plrStrength, 0, 0)`。</item>
-/// <item>其它值本轮没有生产者，返回 0（消费者不要依赖）。</item>
+/// <item>未定义的属性返回 0。</item>
 /// <item>byte 通道是**精确 ID**：`round(v * 255)` 还原；`0` 是合法值，"没写"要用
 /// <see cref="HoAC_SurfaceValid"/> 区分 —— 这正是"0 值与未写可区分"那条验收。</item>
-/// <item>constant 兜底本轮恒 0：等真有消费者要非 0 兜底，再加 AC 侧的常量表（feature 的声明节）。</item>
+/// <item>没有有效表面时返回 0。</item>
 /// </list>
 /// </summary>
 float4 HoAC_Attribute(float2 uv, uint attributeId)

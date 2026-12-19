@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using HoUrpExtension.AttributeComposite;
+using HoUrpExtension.CharacterSpecialization;
 using HoUrpExtension.GeometryBuffer;
 using HoUrpExtension.GeometryData;
 using HoUrpExtension.GTAO;
@@ -47,6 +48,7 @@ namespace HoUrpExtension.Tests.RayTracing
         RenderTexture output;
         Transform bone;
         Material cutout;
+        HoObjectBufferGroup group;
 
         T Own<T>(T obj) where T : Object { owned.Add(obj); return obj; }
         GameObject Node(string name) => Own(new GameObject(name) { layer = Layer });
@@ -147,7 +149,7 @@ namespace HoUrpExtension.Tests.RayTracing
             skin.localBounds = new Bounds(Vector3.zero, Vector3.one * 3);
             skin.updateWhenOffscreen = true;
 
-            var group = Node("Visible receivers").AddComponent<HoObjectBufferGroup>();
+            group = Node("Visible receivers").AddComponent<HoObjectBufferGroup>();
             group.useExplicitSurfaceScope = true;
             group.surfaceScope = new Object[] { floorRenderer, skin };
             group.selections.Add(new HoObjectBufferSelectionEntry { name = "all", localId = "all", renderers = group.surfaceScope });
@@ -248,6 +250,43 @@ namespace HoUrpExtension.Tests.RayTracing
             Expect(false, true);
             Expect(false, false);
             Expect(true, false);
+        }
+
+        [TestCase(HoACQueryKind.Semantic, "Face")]
+        [TestCase(HoACQueryKind.SelectionWithMaterial, "Face")]
+        [TestCase(HoACQueryKind.Semantic, "EyeRevealArea")]
+        public void RegionMaskUsesTheCorrectMaterialChannelAndItsWeight(HoACQueryKind kind, string channel)
+        {
+            Prepare();
+            var bindings = group.gameObject.AddComponent<HoCharacterSpecializationRegions>();
+            bindings.objectGroup = group;
+            if (channel == "Face") bindings.face = "cutout";
+            else bindings.eyeReveal = "cutout";
+
+            var post = profile.Add<HoPostVolume>();
+            var baseline = Draw();
+            var layer = HoPostLayer.Create(HoPostEffect.LevelAdjustment);
+            layer.parameters0 = new Vector4(0, 1, 1, 0);
+            layer.parameters1 = new Vector4(.35f, 0, 0, 0);
+            layer.useMask = true;
+            layer.maskSource = kind;
+            layer.maskSemanticName = kind == HoACQueryKind.Semantic ? channel : "cutout";
+            layer.maskMaterialSemanticName = channel;
+            post.layers.Override(new List<HoPostLayer> { layer });
+            post.Enable.Override(true);
+
+            float Difference(float weight)
+            {
+                cutout.SetFloat("_HoSemanticWeight", weight);
+                return Draw().Select((pixel, i) => Vector4.Distance(pixel, baseline[i])).Sum();
+            }
+
+            float opaque = Difference(1f);
+            Assert.Greater(opaque, 5f, $"Missing {channel} in {kind}");
+            Assert.That(Difference(.5f) / opaque, Is.InRange(.46f, .54f));
+            Assert.Less(Difference(0f), .01f, "Zero-weight pixels were treated as unwritten.");
+            bindings.enabled = false;
+            Assert.Less(Difference(1f), .01f, "Removed binding leaked to the next render.");
         }
 
         [TestCase(HoObjectBufferSampleCount.One)]

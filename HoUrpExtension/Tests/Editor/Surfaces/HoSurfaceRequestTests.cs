@@ -42,6 +42,27 @@ namespace HoUrpExtension.Tests.Surfaces
         }
 
         [Test]
+        public void MaterialAndSelectionTablesUseTheSameEightChannels()
+        {
+            var table = HoSemanticSchema.Declarations;
+            Assert.AreEqual(8, table.Count);
+            Assert.AreEqual(table.Count, HoAttributeCompositeShaderConstants.SelectionTexturesPerResolve * 2);
+            string[] keys = { "CharacterFull", "Face", "FrontHair", "Eye", "EyeRevealArea", "Accessory", "Body", "Reserved" };
+            for (int lane = 0; lane < table.Count; lane++)
+            {
+                var entry = table[lane];
+                Assert.AreEqual(lane, entry.laneIndex);
+                Assert.AreEqual(lane, entry.objectTagBit);
+                Assert.IsTrue(HoSemanticSchema.TryGetBySemanticId(lane + 1, out var idEntry));
+                Assert.IsTrue(HoSemanticSchema.TryGetByName(keys[lane], out var keyEntry));
+                Assert.AreSame(entry, idEntry);
+                Assert.AreSame(entry, keyEntry);
+            }
+            Assert.IsFalse(HoSemanticSchema.TryGetBySemanticId(0, out _));
+            Assert.IsFalse(HoSemanticSchema.TryGetByName(null, out _));
+        }
+
+        [Test]
         public void RegionNamesAreSeparateFromObjectScopeAndMaterialKind()
         {
             Assert.That(new HoMaterialRegionRequest("hair", HoMaterialRegionKind.Tag).IsValid, Is.True);

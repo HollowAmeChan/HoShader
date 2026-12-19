@@ -9,13 +9,13 @@ namespace HoUrpExtension.AttributeComposite
 
         public const string ActiveName = "_HoACActive";
         public const string LaneCountName = "_HoACLaneCount";
-        public const string LaneBufferName = "_HoACLanes";
+        public const string LaneTableName = "_HoACLaneTable";
         public const string DebugModeName = "_HoACDebugMode";
 
         /// <summary>Selection 池：`_HoACSelection{0..7}Texture`，每张 RGBA8 装 2 条 `(SemanticId, coverage)`。</summary>
         public const string SelectionTextureFormat = "_HoACSelection{0}Texture";
 
-        public const int SelectionTexturesPerResolve = 4;
+        public const int SelectionTexturesPerResolve = HoRegionMaskSemanticShaderConstants.SemanticLaneTextureCount;
 
         /// <summary>
         /// 有 SB 语义 lane 时打开：Selection 池的每条 lane 按 catalog 的 `sourceMode` 与 SB 合成。
@@ -29,7 +29,7 @@ namespace HoUrpExtension.AttributeComposite
 
         public static readonly int ActiveId = Shader.PropertyToID(ActiveName);
         public static readonly int LaneCountId = Shader.PropertyToID(LaneCountName);
-        public static readonly int LaneBufferId = Shader.PropertyToID(LaneBufferName);
+        public static readonly int LaneTableId = Shader.PropertyToID(LaneTableName);
         public static readonly int DebugModeId = Shader.PropertyToID(DebugModeName);
         public static readonly int DebugLaneId = Shader.PropertyToID("_HoACDebugLane");
         public static readonly int DebugLaneValidId = Shader.PropertyToID("_HoACDebugLaneValid");

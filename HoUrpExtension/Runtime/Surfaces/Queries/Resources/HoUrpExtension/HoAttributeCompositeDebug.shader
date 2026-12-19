@@ -97,10 +97,10 @@ Shader "Hidden/HoUrpExtension/AttributeComposite/DebugView"
             half4 LaneSemanticIdRow(float2 uv, uint firstLane)
             {
                 return half4(
-                    _HoACLanes[firstLane + 0u].semanticId / 255.0,
-                    _HoACLanes[firstLane + 1u].semanticId / 255.0,
-                    _HoACLanes[firstLane + 2u].semanticId / 255.0,
-                    _HoACLanes[firstLane + 3u].semanticId / 255.0);
+                    HoAC_Lane(firstLane + 0u).semanticId / 255.0,
+                    HoAC_Lane(firstLane + 1u).semanticId / 255.0,
+                    HoAC_Lane(firstLane + 2u).semanticId / 255.0,
+                    HoAC_Lane(firstLane + 3u).semanticId / 255.0);
             }
 
             // catalog 直出：R = 每条 lane 的 object 位（0..7 → 0/32..224），G = sourceMode，B = lane 是否在产出范围内。
@@ -109,8 +109,8 @@ Shader "Hidden/HoUrpExtension/AttributeComposite/DebugView"
                 uint laneCount = (uint)max(0.0, _HoACLaneCount);
                 float inRange = (firstLane < laneCount) ? 1.0 : 0.0;
                 return half4(
-                    _HoACLanes[firstLane].objectTagBit / 8.0,
-                    _HoACLanes[firstLane].sourceMode / 4.0,
+                    HoAC_Lane(firstLane).objectTagBit / 8.0,
+                    HoAC_Lane(firstLane).sourceMode / 4.0,
                     inRange,
                     1.0);
             }

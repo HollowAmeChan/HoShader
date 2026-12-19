@@ -50,7 +50,7 @@ Shader "Hidden/HoUrpExtension/Characters/ObjectSemantic"
                     return 0.0;
                 }
 
-                return inImageId == _HoACLanes[laneIndex].semanticId ? coverage : 0.0;
+                return inImageId == HoAC_Lane(laneIndex).semanticId ? coverage : 0.0;
             }
 
             ObjectSemanticOutput SampleSemanticCoverage(float2 uv)

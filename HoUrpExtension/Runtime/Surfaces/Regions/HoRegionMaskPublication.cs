@@ -48,7 +48,6 @@ namespace HoUrpExtension.ObjectBuffer
             ResolveSettings(owner.MaskSettings, volume);
             if (!runtimeSettings.enabled)
             {
-
                 return;
             }
 
@@ -65,7 +64,6 @@ namespace HoUrpExtension.ObjectBuffer
                 firstResolveEvent = Mathf.Max(firstResolveEvent, (int)identityEvent.Value + 1);
             runtimeSettings.passEvent = (RenderPassEvent)Mathf.Max(firstResolveEvent, (int)runtimeSettings.passEvent);
 
-            pass.UploadLaneCatalogIfNeeded();
             renderer.EnqueuePass(surfacePublication);
             pass.Setup(runtimeSettings, resolveMaterial);
             renderer.EnqueuePass(pass);

@@ -4,14 +4,7 @@ using UnityEngine;
 
 namespace HoUrpExtension.AttributeComposite
 {
-    /// <summary>
-    /// 一条 lane 的来源合成方式。**五种都已经在 AC 的 resolve 里实现**
-    /// （`HoACSelectionResolve.shader` 的 `ComposeLane`）：surface 侧来自 SB 的单采样语义 lane。
-    /// <para>
-    /// 公式里的 `o` 是物体侧（像素级：Σ 层覆盖率 · 该层带不带这一位），`s` / `written` 是 SB 在同一像素上写的 lane 值；
-    /// Scalar V1 支持对应样本的 owner 关联统计；不支持的域保留像素级近似。AC 读端均消费单采样产物。
-    /// </para>
-    /// </summary>
+    /// <summary>How material coverage and object membership are combined by HoACSemanticCompose.hlsl.</summary>
     public enum HoSemanticSourceMode
     {
         [InspectorName("只用物体位")]
@@ -26,205 +19,63 @@ namespace HoUrpExtension.AttributeComposite
         Intersection = 4
     }
 
-    /// <summary>
-    /// schema 里的一条语义声明。**SemanticId 是权威语义，LaneIndex 只是屏幕传输位**，
-    /// 两者不许混用：像素里传的是 lane，名字解析出来的是 SemanticId。
-    /// </summary>
+    /// <summary>Each stable semantic ID maps to one packed channel and one object tag.</summary>
     public sealed class HoSemanticEntry
     {
-        /// <summary>稳定名字（ASCII，跨工程/跨仓对账用；也是消费者登记时用的键）。</summary>
-        public string name = "Semantic";
+        public readonly string name;
+        public readonly string displayName;
+        public readonly int semanticId;
+        public readonly int laneIndex;
+        public readonly HoSemanticSourceMode sourceMode;
+        public readonly int objectTagBit;
+        public readonly Color debugColor;
 
-        /// <summary>面板显示名（中文）。</summary>
-        public string displayName = "语义";
-
-        /// <summary>1..255 的具名语义；0 保留给"未写"。</summary>
-        public int semanticId = 1;
-
-        /// <summary>0..15 的传输位；每个 surface-writable 语义独占一个稳定 lane。</summary>
-        public int laneIndex;
-
-        public HoSemanticSourceMode sourceMode = HoSemanticSourceMode.ObjectOnly;
-
-        /// <summary>object 侧的来源：部件行标签里的哪一位。`-1` = 该 lane 没有 object 来源。</summary>
-        public int objectTagBit = -1;
-
-        /// <summary>debug 视图用色。</summary>
-        public Color debugColor = Color.white;
+        internal HoSemanticEntry(int lane, int id, string key, string label, Color color,
+            HoSemanticSourceMode mode = HoSemanticSourceMode.Intersection)
+        {
+            name = key;
+            displayName = label;
+            semanticId = id;
+            laneIndex = objectTagBit = lane;
+            sourceMode = mode;
+            debugColor = color;
+        }
     }
 
-    /// <summary>
-    /// Region lanes for effects and material writers using semantic intersection.
-    /// AC derives their surface membership from the declared region bindings.
-    /// </summary>
+    /// <summary>Ordered by packed channel. The material and character passes use this same bit order.</summary>
     public static class HoSemanticSchema
     {
-        /// <summary>传输位上限。最多 16 个可写语义可同时占用通道。</summary>
-        public const int MaxLanes = 16;
+        public const int ResolvedLaneCount = HoRegionMaskSemanticShaderConstants.SemanticLaneCount;
 
-        /// <summary>本轮 SemanticResolve 一次写 4 张 RGBA8（= 8 条 lane，每张 2 条）。</summary>
-        public const int ResolvedLaneCount = 8;
-
-        private static readonly List<HoSemanticEntry> Entries = BuildDefault();
-
-        private static readonly Dictionary<string, HoSemanticEntry> ByName = BuildNameLookup();
-        private static readonly Dictionary<int, HoSemanticEntry> ById = BuildIdLookup();
-
-        /// <summary>声明（按 lane 升序）。</summary>
-        public static IReadOnlyList<HoSemanticEntry> Declarations => Entries;
-
-        public static int LaneCount => Entries.Count;
-
-        public static bool TryGetByName(string name, out HoSemanticEntry entry)
-        {
-            if (string.IsNullOrEmpty(name))
+        public static IReadOnlyList<HoSemanticEntry> Declarations { get; } =
+            Array.AsReadOnly(new HoSemanticEntry[ResolvedLaneCount]
             {
-                entry = null;
-                return false;
-            }
+                new(0, 1, "CharacterFull", "主体", Color.white),
+                new(1, 2, "Face", "脸", new Color(1f, .72f, .45f)),
+                new(2, 3, "FrontHair", "前发", new Color(.72f, .45f, 1f)),
+                new(3, 4, "Eye", "眼睛", new Color(.35f, .95f, .95f)),
+                new(4, 5, "EyeRevealArea", "眼透范围", new Color(.35f, .95f, .45f)),
+                new(5, 6, "Accessory", "配件", new Color(.95f, .9f, .3f)),
+                new(6, 7, "Body", "人体", new Color(.95f, .35f, .35f)),
+                new(7, 8, "Reserved", "预留", Color.gray)
+            });
 
-            return ByName.TryGetValue(name, out entry);
+        private static readonly Dictionary<string, HoSemanticEntry> ByName = new(StringComparer.Ordinal);
+        private static readonly Dictionary<int, HoSemanticEntry> ById = new();
+
+        static HoSemanticSchema()
+        {
+            foreach (var entry in Declarations)
+            {
+                ByName.Add(entry.name, entry);
+                ById.Add(entry.semanticId, entry);
+            }
         }
 
-        public static bool TryGetBySemanticId(int semanticId, out HoSemanticEntry entry)
-        {
-            return ById.TryGetValue(semanticId, out entry);
-        }
+        public static bool TryGetByName(string name, out HoSemanticEntry entry) =>
+            ByName.TryGetValue(name ?? string.Empty, out entry);
 
-        /// <summary>object 侧来源的位掩码（部件行 `tags` 的那 8 位同构）；没有 object 来源的 lane 记 0。</summary>
-        public static uint ObjectTagMaskForLane(int laneIndex)
-        {
-            if (laneIndex < 0 || laneIndex >= Entries.Count)
-            {
-                return 0u;
-            }
-
-            int bit = Entries[laneIndex].objectTagBit;
-            return bit >= 0 && bit < 32 ? 1u << bit : 0u;
-        }
-
-        /// <summary>一条声明的问题描述；全部合法时返回 null。解析不到 / 撞车必须可见。</summary>
-        public static string DescribeValidation()
-        {
-            if (Entries.Count == 0)
-            {
-                return "schema 是空的：没有任何语义声明。";
-            }
-
-            if (Entries.Count > MaxLanes)
-            {
-                return $"lane 超上限：声明了 {Entries.Count} 条，最多 {MaxLanes} 条。";
-            }
-
-            if (Entries.Count > ResolvedLaneCount)
-            {
-                return $"本轮 SemanticResolve 只写 {ResolvedLaneCount} 条 lane（4 张 RGBA8），" +
-                       $"当前声明了 {Entries.Count} 条：多出来的 lane 没有产出（等 R4b 的 MRT 分批）。";
-            }
-
-            var seenIds = new HashSet<int>();
-            var seenLanes = new HashSet<int>();
-            for (int i = 0; i < Entries.Count; i++)
-            {
-                HoSemanticEntry entry = Entries[i];
-                if (entry.semanticId <= 0 || entry.semanticId > 255)
-                {
-                    return $"'{entry.name}' 的 SemanticId {entry.semanticId} 越界（1..255，0 保留给未写）。";
-                }
-
-                if (entry.laneIndex < 0 || entry.laneIndex >= MaxLanes)
-                {
-                    return $"'{entry.name}' 的 LaneIndex {entry.laneIndex} 越界（0..{MaxLanes - 1}）。";
-                }
-
-                if (!seenIds.Add(entry.semanticId))
-                {
-                    return $"SemanticId {entry.semanticId} 被声明了两次。";
-                }
-
-                if (!seenLanes.Add(entry.laneIndex))
-                {
-                    return $"LaneIndex {entry.laneIndex} 被声明了两次。";
-                }
-            }
-
-            return null;
-        }
-
-        private static List<HoSemanticEntry> BuildDefault()
-        {
-            // Existing profiles and material writers serialize these semantic IDs and lane indices.
-            var definitions = new (string name, string label)[]
-            {
-                ("CharacterFull", "主体"), ("Face", "脸"), ("FrontHair", "前发"), ("Eye", "眼睛"),
-                ("EyeRevealArea", "眼透范围"), ("Accessory", "配件"), ("Body", "人体"), ("Reserved", "预留")
-            };
-            var entries = new List<HoSemanticEntry>(definitions.Length);
-            for (int lane = 0; lane < definitions.Length; lane++)
-            {
-                entries.Add(new HoSemanticEntry
-                {
-                    name = definitions[lane].name,
-                    displayName = definitions[lane].label,
-                    semanticId = lane + 1,
-                    laneIndex = lane,
-                    sourceMode = HoSemanticSourceMode.Intersection,
-                    objectTagBit = lane,
-                    debugColor = DebugColorOf(lane)
-                });
-            }
-            return entries;
-        }
-
-        private static Dictionary<string, HoSemanticEntry> BuildNameLookup()
-        {
-            var map = new Dictionary<string, HoSemanticEntry>(StringComparer.Ordinal);
-            for (int i = 0; i < Entries.Count; i++)
-            {
-                HoSemanticEntry entry = Entries[i];
-                if (!string.IsNullOrEmpty(entry.name))
-                {
-                    map[entry.name] = entry;
-                }
-            }
-
-            return map;
-        }
-
-        private static Dictionary<int, HoSemanticEntry> BuildIdLookup()
-        {
-            var map = new Dictionary<int, HoSemanticEntry>();
-            for (int i = 0; i < Entries.Count; i++)
-            {
-                HoSemanticEntry entry = Entries[i];
-                map[entry.semanticId] = entry;
-            }
-
-            return map;
-        }
-
-        /// <summary>固定配色：与部件行默认色的语义一致（脸=暖、前发=紫、眼睛=青、人体=红…），跨会话稳定。</summary>
-        private static Color DebugColorOf(int bit)
-        {
-            switch (bit)
-            {
-                case 0:
-                    return new Color(1.0f, 1.0f, 1.0f, 1.0f);
-                case 1:
-                    return new Color(1.0f, 0.72f, 0.45f, 1.0f);
-                case 2:
-                    return new Color(0.72f, 0.45f, 1.0f, 1.0f);
-                case 3:
-                    return new Color(0.35f, 0.95f, 0.95f, 1.0f);
-                case 4:
-                    return new Color(0.45f, 0.95f, 0.45f, 1.0f);
-                case 5:
-                    return new Color(0.95f, 0.9f, 0.3f, 1.0f);
-                case 6:
-                    return new Color(0.95f, 0.35f, 0.35f, 1.0f);
-                default:
-                    return new Color(0.5f, 0.5f, 0.5f, 1.0f);
-            }
-        }
+        public static bool TryGetBySemanticId(int semanticId, out HoSemanticEntry entry) =>
+            ById.TryGetValue(semanticId, out entry);
     }
 }

@@ -15,8 +15,7 @@ Shader "Hidden/HoUrpExtension/AttributeComposite/VisualSelectionResolve"
             #include "Packages/com.hoshader.urp-extension/Runtime/Surfaces/Regions/Shaders/HoObjectBufferIdPass.hlsl"
             #include "Packages/com.hoshader.urp-extension/Runtime/Surfaces/Queries/Shaders/HoACOutlineInheritance.hlsl"
             #include "Packages/com.hoshader.urp-extension/Runtime/Surfaces/Queries/Shaders/HoACSurfaceSemantics.hlsl"
-            struct HoACLaneData { uint semanticId; uint objectTagBit; uint sourceMode; uint reserved; };
-            StructuredBuffer<HoACLaneData> _HoACLanes;
+            #include "Packages/com.hoshader.urp-extension/Runtime/Surfaces/Queries/Shaders/HoACLaneTable.hlsl"
             float _HoACOutlineSurfaceAvailable;
             TEXTURE2D_X(_HoACRawSelection0Texture);
             TEXTURE2D_X(_HoACRawSelection1Texture);
@@ -25,8 +24,8 @@ Shader "Hidden/HoUrpExtension/AttributeComposite/VisualSelectionResolve"
             struct Output { half4 a : SV_Target0; half4 b : SV_Target1; half4 c : SV_Target2; half4 d : SV_Target3; };
             half4 Inherit(float4 raw, uint lane, float4 shell, uint tags)
             {
-                float a = HoAC_ApplyOutlineSemantic(raw.g,_HoACLanes[lane].sourceMode,_HoACLanes[lane].objectTagBit,shell,tags,_HoACOutlineSurfaceAvailable > .5);
-                float b = HoAC_ApplyOutlineSemantic(raw.a,_HoACLanes[lane+1u].sourceMode,_HoACLanes[lane+1u].objectTagBit,shell,tags,_HoACOutlineSurfaceAvailable > .5);
+                float a = HoAC_ApplyOutlineSemantic(raw.g,HoAC_Lane(lane).sourceMode,HoAC_Lane(lane).objectTagBit,shell,tags,_HoACOutlineSurfaceAvailable > .5);
+                float b = HoAC_ApplyOutlineSemantic(raw.a,HoAC_Lane(lane+1u).sourceMode,HoAC_Lane(lane+1u).objectTagBit,shell,tags,_HoACOutlineSurfaceAvailable > .5);
                 return half4(raw.r,a,raw.b,b);
             }
             Output Frag(Varyings input)
