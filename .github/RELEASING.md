@@ -58,8 +58,13 @@ Python 3.10+ 与 Git 即可，不需要第三方 Python 依赖。在仓库根目
 
 ```sh
 python -m unittest discover -s .github/tests -v
+python Tools~/HoUrpExtension/check_package.py
 python .github/scripts/build_release.py --version 20261121-120000
+python Tools~/HoUrpExtension/check_package.py --release _dist
 ```
+
+最后一步校验本批所有包的日期号、独立 Unity 版本、清单和校验值，同时确认扩展包里的资源和使用指南与源码一致。
+改动渲染代码时还可按[隔离验证步骤](../docs/HoUrpExtension/Validation.md)做一次 Unity 源码与安装包对照。
 
 默认输出 `_dist/`；输出目录必须为空，可用 `--output` 指定其他目录。请从干净且已提交的
 工作区构建；本地脚本读取已跟踪文件的当前内容，缺失的已跟踪文件会报错，工作区修改不会自动提交。

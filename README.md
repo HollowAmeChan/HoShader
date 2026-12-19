@@ -4,7 +4,7 @@ Ho 渲染的材质包和管线扩展在同一个公开仓库维护。每个 UPM 
 
 ## 功能
 
-- **[HoUrpExtension](HoUrpExtension/README.md)** 提供 HoURP 的表面缓冲、遮蔽、阴影、光追、透明与图层后处理。适用于 Windows、Unity 6.3、HoURP 17.3、DX12。
+- **[HoUrpExtension](HoUrpExtension/README.md)** 提供 HoURP 的表面缓冲、遮蔽、阴影、光追、透明与图层后处理。适用于 Windows、Unity 6.3、HoURP 17.3、DX12。参阅[架构与验证](docs/HoUrpExtension/README.md)。
 
 - **[HoShader LWGUI](LWGUI/FORK.md)**：仓库内维护的 LWGUI 1.41.0 分支，独立 UPM 发布；统一材质 Inspector 的默认框架与后续定制入口。
 
