@@ -64,8 +64,7 @@ namespace HoUrpExtension.RTShadow
         [InspectorName("Game View 调试")]
         public BoolParameter debugInGameView = new(false);
 
-        public bool IsActive() => enable.value;
-        public bool IsTileCompatible() => false;
+        public bool IsActive() => HoVolumeActivation.IsEnabled(this, enable);
 
         // Never mutate serialized Feature settings or another camera's resolved values.
         internal static HoRTShadowSettings Resolve(HoRTShadowSettings defaults, HoRTShadowVolume volume, out int overrides)

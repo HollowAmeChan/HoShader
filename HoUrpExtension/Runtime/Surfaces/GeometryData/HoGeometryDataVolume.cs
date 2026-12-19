@@ -31,8 +31,7 @@ namespace HoUrpExtension.GeometryData
         [Tooltip("仅筛选预览几何，不改变实际数据生产或材质；预览跳过材质裁剪与描边位移，在最终后处理之后显示。")]
         [InspectorName("预览 Layer Mask")] public HoGeometryDataLayerMaskParameter debugLayerMask = new HoGeometryDataLayerMaskParameter(-1);
         [InspectorName("热图满量程")] public MinFloatParameter debugMaxValue = new MinFloatParameter(0.2f, 0.0001f);
-        public bool IsActive() => enable.value;
-        public bool IsTileCompatible() => false;
+        public bool IsActive() => HoVolumeActivation.IsEnabled(this, enable);
     }
     internal sealed class HoGeometryDataDebugSettings
     {

@@ -21,8 +21,6 @@ namespace HoUrpExtension.Atmosphere
     [Serializable]
     public sealed class HoAtmosphereSettings
     {
-        [Tooltip("向本相机的后续 pass 提供环境输入；不改变主相机天空背景。")]
-        public bool enabled = true;
         public HoAtmosphereSource source = HoAtmosphereSource.SceneSkybox;
         public Material skyboxMaterial;
         [Tooltip("原始环境辐射；RGBM 编码请通过天空盒材质输入，由原 shader 解码。")]

@@ -49,7 +49,6 @@ namespace HoUrpExtension.VolumeLight
         public HoVolumeLightDebugParameter debugMode = new(HoVolumeLightDebugMode.Off);
         public BoolParameter debugInSceneView = new(true);
         public BoolParameter debugInGameView = new(true);
-        public bool IsActive() => enable.value;
-        public bool IsTileCompatible() => false;
+        public bool IsActive() => HoVolumeActivation.IsEnabled(this, enable);
     }
 }

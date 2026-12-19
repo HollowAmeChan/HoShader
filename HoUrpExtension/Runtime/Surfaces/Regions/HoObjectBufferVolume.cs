@@ -61,14 +61,6 @@ namespace HoUrpExtension.ObjectBuffer
         public BoolParameter maskDebugInSceneView = new BoolParameter(true);
         public BoolParameter maskDebugInGameView = new BoolParameter(true);
 
-        public bool IsActive()
-        {
-            return enable.value;
-        }
-
-        public bool IsTileCompatible()
-        {
-            return false;
-        }
+        public bool IsActive() => HoVolumeActivation.IsEnabled(this, enable);
     }
 }

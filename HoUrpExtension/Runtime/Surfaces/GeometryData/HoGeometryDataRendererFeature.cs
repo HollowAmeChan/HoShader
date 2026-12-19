@@ -10,16 +10,12 @@ namespace HoUrpExtension.GeometryData
     [Tooltip("发布描边和 Tension 所需的对象数据。")]
     public sealed class HoGeometryDataRendererFeature : ScriptableRendererFeature
     {
-        [SerializeField] private HoGeometryDataSettings settings = new HoGeometryDataSettings();
-        public HoGeometryDataSettings Settings => settings;
-        public string DebugStatus { get; private set; } = "预览关闭";
         private PublishPass pass;
         private HoGeometryTensionPass tensionPass;
         private HoGeometryDataDebugPass debugPass;
         private Material debugMaterial;
         private bool registered;
         private readonly HoGeometryDataDebugSettings cameraDebug = new HoGeometryDataDebugSettings();
-        private bool cameraEnabled;
         public override void Create()
         {
             tensionPass?.ReleaseBorrowed();
@@ -31,36 +27,31 @@ namespace HoUrpExtension.GeometryData
         private void EndCamera(ScriptableRenderContext context,Camera camera) => tensionPass?.ReleaseBorrowed();
         public override void AddRenderPasses(ScriptableRenderer renderer,ref RenderingData renderingData)
         {
-            ResolveCameraSettings();
-            if (!cameraEnabled) { DebugStatus = "运行关闭"; return; }
+            if (!ResolveCameraSettings()) return;
             // Allocate Tension slots before building the outline table, so both tables cover the shared addressing range.
             HoTensionDataRegistry.Capture(out _,out _);
             renderer.EnqueuePass(pass);
             renderer.EnqueuePass(tensionPass);
-            DebugStatus = "预览关闭";
             if (!ShouldDebug(renderingData.cameraData.camera)) return;
             if (debugMaterial == null)
             {
                 var shader = Resources.Load<Shader>("HoGeometryDataDebug");
-                if (shader == null || !shader.isSupported) { DebugStatus = "数据预览 Shader 不可用"; return; }
+                if (shader == null || !shader.isSupported) return;
                 debugMaterial = CoreUtils.CreateEngineMaterial(shader);
             }
             debugPass.Setup(cameraDebug, debugMaterial); debugPass.Enqueue(renderer, renderingData.cameraData.camera);
-            DebugStatus = "已安排数据预览";
         }
-        private void ResolveCameraSettings()
+        private bool ResolveCameraSettings()
         {
-            cameraEnabled = false;
             cameraDebug.debugMode = HoGeometryDataDebugMode.Off;
             var volume = VolumeManager.instance?.stack?.GetComponent<HoGeometryDataVolume>();
-            cameraEnabled = HoVolumeActivation.IsEnabled(volume, volume?.enable);
-            if (!cameraEnabled) return;
+            if (volume == null || !volume.IsActive()) return false;
             cameraDebug.debugMode = volume.debugMode.value;
             cameraDebug.debugInSceneView = volume.debugInSceneView.value;
             cameraDebug.debugInGameView = volume.debugInGameView.value;
             cameraDebug.debugLayerMask = volume.debugLayerMask.value;
             cameraDebug.debugMaxValue = volume.debugMaxValue.value;
-
+            return true;
         }
         private bool ShouldDebug(Camera camera) => cameraDebug.debugMode != HoGeometryDataDebugMode.Off && camera != null
             && (camera.cameraType == CameraType.SceneView ? cameraDebug.debugInSceneView

@@ -36,7 +36,6 @@ namespace HoUrpExtension.RTGI
         [InspectorName("调试 Reinhard 映射")] public BoolParameter debugTonemap = new BoolParameter(false);
         public BoolParameter debugInSceneView=new BoolParameter(true);
         public BoolParameter debugInGameView=new BoolParameter(true);
-        public bool IsActive()=>enable.value;
-        public bool IsTileCompatible()=>false;
+        public bool IsActive() => HoVolumeActivation.IsEnabled(this, enable);
     }
 }

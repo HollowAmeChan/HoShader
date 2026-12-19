@@ -14,8 +14,6 @@ namespace HoUrpExtension.CharacterShadow
     [Serializable]
     public sealed class HoCharacterShadowSettings
     {
-        [Tooltip("Volume 未覆盖时是否启用 CS。")]
-        public bool enabled = true;
         [Tooltip("每个接收域的方形深度图分辨率（Volume 未覆盖时生效）。")]
         public HoCharacterShadowResolution resolution = HoCharacterShadowResolution.R2048;
         [Range(1, 16), Tooltip("同时存在的接收域上限（每域一张 tile）。容量不足时不降低分辨率，多出来的接收域回退普通天光投影。")]

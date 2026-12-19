@@ -6,7 +6,7 @@ namespace HoUrpExtension.RTGI
     [Serializable]
     public sealed class HoRTGISettings
     {
-        public bool enabled = true;
+        [System.NonSerialized] internal bool enabled;
         public bool inSceneView = true;
         public bool denoise;
         [Range(1,32)] public int secondaryLightSamples = 8;
@@ -29,7 +29,7 @@ namespace HoUrpExtension.RTGI
         public void CopyFrom(HoRTGISettings source)
         {
             if (source == null) return;
-            enabled=source.enabled;inSceneView=source.inSceneView;denoise=source.denoise;
+            inSceneView=source.inSceneView;denoise=source.denoise;
             secondaryLightSamples=source.secondaryLightSamples;temporal=source.temporal;maxHistory=source.maxHistory;spatial=source.spatial;
             spatialSamples=source.spatialSamples;spatialRadius=source.spatialRadius;rayBias=source.rayBias;maxDistance=source.maxDistance;
             useEnvironment=source.useEnvironment;includeDirectEnvironment=source.includeDirectEnvironment;secondaryEnvironmentSamples=source.secondaryEnvironmentSamples;

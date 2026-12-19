@@ -43,7 +43,7 @@ namespace HoUrpExtension.PostProcessing
 
         public bool IsActive()
         {
-            if (!active || !Enable.value || layers.value == null)
+            if (!HoVolumeActivation.IsEnabled(this, Enable) || layers.value == null)
             {
                 return false;
             }
@@ -59,9 +59,5 @@ namespace HoUrpExtension.PostProcessing
             return false;
         }
 
-        public bool IsTileCompatible()
-        {
-            return false;
-        }
     }
 }

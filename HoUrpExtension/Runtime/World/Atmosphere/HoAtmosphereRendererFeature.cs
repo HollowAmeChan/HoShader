@@ -67,7 +67,7 @@ namespace HoUrpExtension.Atmosphere
             Medium = HoAtmosphereRegionRegistry.Capture();
             mediumPass.Setup(Medium);
             renderer.EnqueuePass(mediumPass);
-            if (!volume.enable.value)
+            if (!volume.environmentInput.value)
             {
                 Status = "天空环境输入关闭";
                 EnqueueDebug(renderer, camera, volume);

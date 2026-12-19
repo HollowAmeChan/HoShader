@@ -15,6 +15,5 @@ namespace HoUrpExtension.OIT
         public BoolParameter enable = new(false);
 
         public bool IsActive() => HoVolumeActivation.IsEnabled(this, enable);
-        public bool IsTileCompatible() => false;
     }
 }

@@ -15,7 +15,6 @@ namespace HoUrpExtension.RT
         [Tooltip("勾选覆盖并开启后准备光追场景。RTDI、RTGI 和光追阴影各自需要单独开启。")]
         public BoolParameter enable = new(false);
 
-        public bool IsActive() => enable.value;
-        public bool IsTileCompatible() => false;
+        public bool IsActive() => HoVolumeActivation.IsEnabled(this, enable);
     }
 }

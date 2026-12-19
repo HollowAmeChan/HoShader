@@ -15,9 +15,6 @@ namespace HoUrpExtension.OIT
     [Serializable]
     public sealed class WeightedOITSettings
     {
-        [HideInInspector] // Retained for old Renderer Data. Activation is controlled by HoWeightedOITVolume.
-        public bool enabled = true;
-
         [Tooltip("Layers that can write to the OIT accumulation buffers. HoOIT requires all layers rendered by the camera to be included.")]
         public LayerMask layerMask = -1;
 

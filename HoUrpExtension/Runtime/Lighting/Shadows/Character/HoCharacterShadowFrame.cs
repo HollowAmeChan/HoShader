@@ -122,7 +122,7 @@ namespace HoUrpExtension.CharacterShadow
                 subject.atlasSlice = index;
                 subject.depthRange = slice.farPlane - slice.nearPlane;
                 subject.worldUnitsPerTexel = slice.texelSize;
-                subject.status = "CS 天光投影";
+                subject.status = "角色局部阴影 · 天光投影";
             }
             int side = Mathf.CeilToInt(Mathf.Sqrt(frame.slices.Count));
             frame.atlasSize = Mathf.Max(frame.resolution, side * frame.resolution);

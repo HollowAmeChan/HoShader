@@ -37,8 +37,8 @@ namespace HoUrpExtension.Editor.RTDI
         {
             if(pending==null||Application.isPlaying||EditorApplication.isCompiling||EditorApplication.isUpdating||!InternalEditorUtility.isApplicationActive)return;
             var context=producer!=null?producer.ContextForCamera(pending.camera):null;
-            if(producer==null||!producer.isActive||!producer.Settings.enabled||!producer.Settings.inSceneView
-                ||context?.nrd==null||!context.nrdHistoryValid||context.nrd.SceneViewAccumulatedFrames>=HoRTDINrdContext.SceneViewSettledSamples)
+            if(producer==null||!producer.isActive||!producer.Settings.inSceneView
+                ||context?.nrd==null||!context.nrdHistoryValid||!context.nrd.SceneViewPreview||context.nrd.SceneViewAccumulatedFrames>=HoRTDINrdContext.SceneViewSettledSamples)
             {pending=null;return;}
             double now=EditorApplication.timeSinceStartup;if(now<next)return;next=now+1.0/60;
             pending.Repaint();

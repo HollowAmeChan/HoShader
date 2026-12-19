@@ -17,7 +17,6 @@ namespace HoUrpExtension.VolumeLight
         [Serializable]
         public sealed class Settings
         {
-            [InspectorName("启用")] public bool enabled = true;
             [Min(0), InspectorName("体积亮度倍率")] public float intensity = 1;
             [Min(.01f), InspectorName("最大照亮距离")] public float maxDistance = 100;
             [Range(8, 256), InspectorName("采样步数")] public int stepCount = 48;

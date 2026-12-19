@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace HoUrpExtension.GeometryData
 {
-    /// <summary>Explicit material API for scripts changing Tesion textures/toggles outside the Ho Inspector.</summary>
+    /// <summary>Explicit material API for scripts changing Tension textures/toggles outside the Ho Inspector.</summary>
     public static class HoGeometryTensionMaterial
     {
         public static void Synchronize(Material material)

@@ -66,7 +66,7 @@ namespace HoUrpExtension.AttributeComposite
     [Serializable]
     public sealed class HoAttributeCompositeSettings
     {
-        public bool enabled = true;
+        [System.NonSerialized] internal bool enabled;
 
         /// <summary>
         /// 屏幕合成排在 Region Mask 和 SurfaceBuffer 之后。按表面查询的发布独立调度。
@@ -130,7 +130,6 @@ namespace HoUrpExtension.AttributeComposite
                 return;
             }
 
-            enabled = source.enabled;
             passEvent = source.passEvent;
             debugMode = source.debugMode;
             debugInSceneView = source.debugInSceneView;

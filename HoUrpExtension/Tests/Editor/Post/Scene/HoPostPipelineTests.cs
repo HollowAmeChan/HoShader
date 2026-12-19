@@ -1012,33 +1012,75 @@ namespace HoUrpExtension.Tests
                 Assert.That(republished[i].r, Is.EqualTo(changed[i].r).Within(.006f), "Re-enabling Region Mask rebuilds the camera's publication");
         }
 
+        static Type[] ConcreteTypes<T>() => typeof(HoGeometryBufferRendererFeature).Assembly.GetTypes()
+            .Where(type => typeof(T).IsAssignableFrom(type) && !type.IsAbstract)
+            .OrderBy(type => type.Name, StringComparer.Ordinal).ToArray();
+
+        static BoolParameter MasterSwitch(VolumeComponent component)
+        {
+            if (component is HoPostVolume post) return post.Enable;
+            var field = component.GetType().GetField("enable");
+            Assert.NotNull(field, component.GetType().Name);
+            return (BoolParameter)field.GetValue(component);
+        }
+
+        UniversalRendererData MountAllFeatures()
+        {
+            var data = Keep(ScriptableObject.CreateInstance<UniversalRendererData>());
+            foreach (var type in ConcreteTypes<ScriptableRendererFeature>())
+            {
+                var feature = Keep((ScriptableRendererFeature)ScriptableObject.CreateInstance(type));
+                feature.name = type.Name;
+                data.rendererFeatures.Add(feature);
+            }
+            return data;
+        }
+
         [Test]
         public void IndependentControlsAndDefaultVolumes()
         {
-            var asset = AssetDatabase.LoadAssetAtPath<UniversalRendererData>("Assets/Settings/PC_Renderer.asset");
-            Assert.AreEqual(15,asset.rendererFeatures.Count);
-            Assert.That(asset.rendererFeatures[14], Is.TypeOf<HoPostRendererFeature>());
-            Assert.AreEqual(1, asset.rendererFeatures.Count(feature => feature is HoPostRendererFeature));
-            Assert.IsTrue(asset.rendererFeatures[3] is HoGeometryBufferRendererFeature);
-            Assert.IsTrue(asset.rendererFeatures[4] is HoObjectBufferRendererFeature);
-            foreach(var feature in asset.rendererFeatures)
+            var data = MountAllFeatures();
+            Assert.AreEqual(15, data.rendererFeatures.Count);
+            Assert.AreEqual(1, data.rendererFeatures.Count(feature => feature is HoPostRendererFeature));
+            foreach (var feature in data.rendererFeatures)
             {
-                Assert.IsTrue(feature != null,"stale Renderer reference");
                 var attr = feature.GetType().GetCustomAttribute<DisallowMultipleRendererFeature>();
-                Assert.IsTrue(attr != null && attr.volumeControlsActivation,feature.GetType().Name);
+                Assert.IsTrue(attr != null && attr.volumeControlsActivation, feature.name);
+                using var settings = new SerializedObject(feature);
+                foreach (string path in new[] { "settings.enabled", "characterSettings.enabled", "rayTracedShadowSettings.enabled" })
+                    Assert.IsNull(settings.FindProperty(path), feature.name + " serializes " + path);
             }
-            var types = typeof(HoGeometryBufferRendererFeature).Assembly.GetTypes();
-            var components = types.Where(t=>typeof(VolumeComponent).IsAssignableFrom(t) && !t.IsAbstract).ToArray();
-            Assert.AreEqual(15,components.Length,string.Join(",",components.Select(t=>t.Name)));
-            foreach(var t in components)
+            var components = ConcreteTypes<VolumeComponent>();
+            Assert.AreEqual(15, components.Length, string.Join(", ", components.Select(t => t.Name)));
+            foreach (var type in components)
             {
-                var volume = (VolumeComponent)Keep(ScriptableObject.CreateInstance(t));
-                var enabled = t.GetField("enableAtmosphere")??t.GetField("Enable")??t.GetField("enable");
-                Assert.NotNull(enabled,t.Name);
-                var p=(BoolParameter)enabled.GetValue(volume);
-                Assert.IsFalse(p.value,t.Name);
-                Assert.IsFalse((bool)t.GetMethod("IsActive").Invoke(volume,null),t.Name);
-                if(volume is HoPostVolume post) Assert.IsFalse(post.ReplaceBuiltinPostProcessing.value);
+                var volume = Keep((VolumeComponent)ScriptableObject.CreateInstance(type));
+                var control = MasterSwitch(volume);
+                Assert.IsFalse(control.value, type.Name);
+                Assert.IsFalse(((IPostProcessComponent)volume).IsActive(), type.Name);
+                if (volume is HoPostVolume post) Assert.IsFalse(post.ReplaceBuiltinPostProcessing.value);
+            }
+        }
+
+        [Test]
+        public void DisablingAnyVolumeStopsItsResolvedEffect()
+        {
+            foreach (var type in ConcreteTypes<VolumeComponent>())
+            {
+                var component = Keep((VolumeComponent)ScriptableObject.CreateInstance(type));
+                if (component is HoPostVolume post)
+                    post.layers.value.Add(HoPostLayer.Create(HoPostEffect.LevelAdjustment));
+                if (component is HoUrpExtension.Shadows.HoShadowsVolume shadows)
+                    shadows.characterShadows.Override(true);
+                var effect = (IPostProcessComponent)component;
+                var control = MasterSwitch(component);
+                control.Override(true);
+                Assert.IsTrue(effect.IsActive(), type.Name);
+                component.active = false;
+                Assert.IsFalse(effect.IsActive(), type.Name);
+                component.active = true;
+                control.Override(false);
+                Assert.IsFalse(effect.IsActive(), type.Name);
             }
         }
 
@@ -1054,9 +1096,7 @@ namespace HoUrpExtension.Tests
             var mat = Keep(new Material(Shader.Find("Universal Render Pipeline/Unlit")));
             mat.SetColor("_BaseColor", new Color(.95f,.13f,.17f,1f));
             subject.GetComponent<Renderer>().sharedMaterial = mat;
-            var data = AssetDatabase.LoadAssetAtPath<UniversalRendererData>("Assets/Settings/PC_Renderer.asset");
-            var copy = Keep(Object.Instantiate(data));
-            copy.rendererFeatures.Clear();
+            var copy = Keep(ScriptableObject.CreateInstance<UniversalRendererData>());
             void Use(UniversalRendererData target)
             {
                 var settings = Keep(UniversalRenderPipelineAsset.Create(target));
@@ -1065,7 +1105,7 @@ namespace HoUrpExtension.Tests
             Use(copy);
             var normal = Render();
             Assert.Greater(Mathf.Abs(normal[0].r-normal[Width*Height/2+Width/2].r),.05f);
-            Use(Keep(Object.Instantiate(data)));
+            Use(MountAllFeatures());
             void Equal(Color[] aa, string label)
             {
                 float max = 0;
@@ -1080,22 +1120,15 @@ namespace HoUrpExtension.Tests
             var global = GameObject("User controls").AddComponent<Volume>();
             global.isGlobal = true; global.priority = 100000;
             global.sharedProfile=Keep(ScriptableObject.CreateInstance<VolumeProfile>());
-            var types = typeof(HoGeometryBufferRendererFeature).Assembly.GetTypes();
-            foreach(var t in types.Where(t=>typeof(VolumeComponent).IsAssignableFrom(t)&&!t.IsAbstract))
+            foreach (var type in ConcreteTypes<VolumeComponent>())
             {
-                var volume=global.sharedProfile.Add(t,false);
-                var enabled = t.GetField("enableAtmosphere")??t.GetField("Enable")??t.GetField("enable");
-                var p=(BoolParameter)enabled.GetValue(volume);
-                p.value = true;
-                Assert.IsFalse(p.overrideState);
+                var parameter = MasterSwitch(global.sharedProfile.Add(type, false));
+                parameter.value = true;
+                Assert.IsFalse(parameter.overrideState);
             }
-            Equal(Render(),"true without override");
-            foreach(var v in global.sharedProfile.components)
-            {
-                var t=v.GetType();
-                var enabled = t.GetField("enableAtmosphere")??t.GetField("Enable")??t.GetField("enable");
-                ((BoolParameter)enabled.GetValue(v)).Override(false);
-            }
+            Equal(Render(), "true without override");
+            foreach (var component in global.sharedProfile.components)
+                MasterSwitch(component).Override(false);
             Equal(Render(),"explicitly off");
         }
 

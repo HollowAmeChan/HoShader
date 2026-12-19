@@ -61,10 +61,5 @@ namespace HoUrpExtension.SurfaceBuffer
         public BoolParameter debugInGameView = new BoolParameter(true);
 
         public bool IsActive() => HoVolumeActivation.IsEnabled(this, enable);
-
-        public bool IsTileCompatible()
-        {
-            return false;
-        }
     }
 }

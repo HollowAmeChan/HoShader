@@ -57,19 +57,11 @@ namespace HoUrpExtension.CharacterSpecialization
         public BoolParameter debugInSceneView = new BoolParameter(true);
         public BoolParameter debugInGameView = new BoolParameter(true);
 
-        public bool IsActive()
-        {
-            return active && enable.value;
-        }
+        public bool IsActive() => HoVolumeActivation.IsEnabled(this, enable);
 
         public bool IsActiveForCamera(CameraType cameraType)
         {
             return IsActive() && (cameraType == CameraType.SceneView || cameraType == CameraType.Game);
-        }
-
-        public bool IsTileCompatible()
-        {
-            return false;
         }
 
         public void CopyEffectsTo(HoCharacterSpecializationSettings target)

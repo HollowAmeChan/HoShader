@@ -55,7 +55,7 @@ namespace HoUrpExtension.RTDI
         [InspectorName("调试模式")] public HoRTDIDebugModeParameter debugMode=new HoRTDIDebugModeParameter(HoRTDIDebugMode.Off);
         public BoolParameter debugInSceneView=new BoolParameter(true);
         public BoolParameter debugInGameView=new BoolParameter(true);
-        public bool IsActive()=>HoVolumeActivation.IsEnabled(this,enable);
-        public bool IsTileCompatible()=>false;
+        public bool IsActive() => HoVolumeActivation.IsEnabled(this, enable);
+
     }
 }

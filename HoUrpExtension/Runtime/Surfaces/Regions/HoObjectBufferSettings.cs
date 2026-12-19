@@ -8,8 +8,7 @@ namespace HoUrpExtension.ObjectBuffer
     [Serializable]
     public sealed class HoObjectBufferSettings
     {
-        [InspectorName("Enabled")]
-        public bool enabled = true;
+        [System.NonSerialized] internal bool enabled;
 
         [InspectorName("Layer Mask")]
         public LayerMask layerMask = -1;
@@ -52,7 +51,6 @@ namespace HoUrpExtension.ObjectBuffer
 
         internal void CopyFrom(HoObjectBufferSettings source)
         {
-            enabled = source != null && source.enabled;
             if (source == null)
                 return;
 

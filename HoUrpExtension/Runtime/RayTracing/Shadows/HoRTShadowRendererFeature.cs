@@ -28,7 +28,7 @@ namespace HoUrpExtension.RTShadow
     [Serializable]
     public sealed class HoRTShadowSettings
     {
-        [InspectorName("启用")] public bool enabled = true;
+        [System.NonSerialized] internal bool enabled;
         [InspectorName("Scene View")] public bool inSceneView = true;
         [InspectorName("请求灯范围")] public HoRTShadowLightSelection lightSelection = HoRTShadowLightSelection.Main;
         [InspectorName("灯所在层")] public LayerMask lightLayers = -1;

@@ -118,8 +118,7 @@ namespace HoUrpExtension.SubsurfaceScattering
         [InspectorName("调试模式"), Tooltip("输出 SSS 的参与遮罩、漫反射输入、扩散、透射或配置数据。Off 保持正常画面。")]
         public HoSubsurfaceScatteringDebugModeParameter debugMode = new HoSubsurfaceScatteringDebugModeParameter(HoSubsurfaceScatteringDebugMode.Off);
 
-        public bool IsActive() => enable.value;
-        public bool IsTileCompatible() => false;
+        public bool IsActive() => HoVolumeActivation.IsEnabled(this, enable);
 
         internal void ApplyTo(HoSubsurfaceScatteringSettings target)
         {

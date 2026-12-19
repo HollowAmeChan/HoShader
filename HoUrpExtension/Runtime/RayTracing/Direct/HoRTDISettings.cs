@@ -7,7 +7,6 @@ namespace HoUrpExtension.RTDI
     [Serializable]
     public sealed class HoRTDISettings
     {
-        public bool enabled = true;
         public bool inSceneView = true;
         [Tooltip("NRD RELAX diffuse/specular；Mono 与同分辨率 GB/SB。几何与光源变化通过历史失效和可见性 confidence 处理，保留原始光照输出以便对照。")]
         public bool denoise;

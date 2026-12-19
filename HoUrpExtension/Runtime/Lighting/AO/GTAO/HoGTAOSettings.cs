@@ -53,7 +53,7 @@ namespace HoUrpExtension.GTAO
     [Serializable]
     public sealed class HoGTAOSettings
     {
-        public bool enabled = true;
+        [System.NonSerialized] internal bool enabled;
 
         [InspectorName("仅发布 AO 纹理"), Tooltip("发布全白、可写的 HoAO，跳过 GTAO 追踪、运动输入和去噪；独立接收面胶囊 AO 不需要开启此模式。")]
         public bool publishAOTextureOnly;
@@ -93,7 +93,7 @@ namespace HoUrpExtension.GTAO
 
         internal void CopyFrom(HoGTAOSettings source)
         {
-            enabled = source.enabled; publishAOTextureOnly = source.publishAOTextureOnly;
+            publishAOTextureOnly = source.publishAOTextureOnly;
             resolution = source.resolution;
             sliceCount = source.sliceCount; stepCount = source.stepCount;
             worldSpaceRadius = source.worldSpaceRadius; screenSpaceRadius = source.screenSpaceRadius;

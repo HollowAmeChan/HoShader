@@ -113,14 +113,6 @@ namespace HoUrpExtension.GTAO
         [InspectorName("AO Debug Pow"), Tooltip("只影响 AO 调试画面的显示曲线，不改变公共 AO 输出。")]
         public ClampedFloatParameter debugIntensity = new ClampedFloatParameter(3.672f, 0.1f, 8.0f);
 
-        public bool IsActive()
-        {
-            return enable.value;
-        }
-
-        public bool IsTileCompatible()
-        {
-            return false;
-        }
+        public bool IsActive() => HoVolumeActivation.IsEnabled(this, enable);
     }
 }

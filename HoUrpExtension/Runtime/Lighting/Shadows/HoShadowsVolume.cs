@@ -71,8 +71,7 @@ namespace HoUrpExtension.Shadows
         [InspectorName("游戏视图")]
         public BoolParameter debugInGameView = new(false);
 
-        public bool IsActive() => HoVolumeActivation.IsEnabled(this,enable) && (regularShadows.value || characterShadows.value);
-        public bool IsTileCompatible() => false;
+        public bool IsActive() => HoVolumeActivation.IsEnabled(this, enable) && (regularShadows.value || characterShadows.value);
 
         internal static HoShadowsVolume GetActive(VolumeStack stack)
         {

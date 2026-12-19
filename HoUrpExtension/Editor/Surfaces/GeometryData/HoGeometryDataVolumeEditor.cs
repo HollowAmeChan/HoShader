@@ -35,7 +35,7 @@ namespace HoUrpExtension.Editor.GeometryData
         {
             switch (mode)
             {
-                case HoGeometryDataDebugMode.RendererSlot: return "彩色：有 GD 绑定；深灰：未绑定。描边与 Tesion 使用同一 Renderer 槽。";
+                case HoGeometryDataDebugMode.RendererSlot: return "彩色：有 GD 绑定；深灰：未绑定。描边与 Tension 使用同一 Renderer 槽。";
                 case HoGeometryDataDebugMode.OutlineDirection: return "RGB = 世界方向 × 0.5 + 0.5；品红：缺少有效描边数据。";
                 case HoGeometryDataDebugMode.OutlineThickness: return "灰度为原始描边 A，0.5 中性；品红：缺少有效描边数据。";
                 case HoGeometryDataDebugMode.TensionValidity: return "绿色：有效顶点；品红：无来源、未准备、未生产或无效顶点。";
