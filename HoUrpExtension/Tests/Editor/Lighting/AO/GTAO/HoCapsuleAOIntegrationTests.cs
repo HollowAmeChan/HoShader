@@ -142,6 +142,9 @@ namespace HoUrpExtension.Tests
                     gtaoVolume.enable.Override(true);
                     gtaoVolume.publishAOTextureOnly.Override(false);
                     gtaoVolume.temporalFrameCount.Override(4);
+                    var aoMaterial = Keep(new Material(Shader.Find(HoGTAOShaderConstants.ShaderName)));
+                    Assert.That(aoMaterial.FindPass("Ho-GTAO History"), Is.GreaterThanOrEqualTo(0));
+                    Assert.That(aoMaterial.FindPass("Ho-GTAO Temporal"), Is.EqualTo(3));
                     gtaoVolume.debugInSceneView.Override(true);
                     gtaoVolume.debugInGameView.Override(false);
                     Render();

@@ -116,7 +116,7 @@ namespace HoUrpExtension.GTAO
             public TextureHandle motionDelta;
             public TextureHandle output;
             public TextureHandle normalOutput;
-            public TextureHandle debugOutput;
+            public int temporalPass;
             public bool useHistory;
             public bool useMotionVectors;
             public bool useCameraMotion;
@@ -204,6 +204,7 @@ namespace HoUrpExtension.GTAO
         private HoGTAOSettings settings;
         private Material material;
         private Material motionMaterial;
+        private int historyPass;
         private HoGTAOHistory history;
 
         private static Vector4 GetCameraZBufferParams(Camera camera)
@@ -229,6 +230,8 @@ namespace HoUrpExtension.GTAO
         public void Setup(HoGTAOSettings settings, Material material, Material motionMaterial, HoGTAOHistory history)
         {
             this.settings = settings;
+            if (this.material != material)
+                historyPass = material.FindPass("Ho-GTAO History");
             this.material = material;
             this.motionMaterial = motionMaterial;
             this.history = history;
@@ -474,16 +477,21 @@ namespace HoUrpExtension.GTAO
                 TextureHandle nextDepth = renderGraph.ImportTexture(history.NextDepth);
                 TextureHandle previousNormal = renderGraph.ImportTexture(history.PreviousNormal);
                 TextureHandle nextNormal = renderGraph.ImportTexture(history.NextNormal);
-                TextureDesc temporalDebugDesc = new TextureDesc(width, height)
+                bool preview = debugTemporal || settings.debugMode == HoGTAODebugMode.All;
+                TextureHandle temporalDebug = TextureHandle.nullHandle;
+                // Custom material overrides may only expose the three-target temporal entry.
+                if (preview || historyPass < 0)
                 {
-                    name = "_HoGTAOTemporalDebug",
-                    format = GraphicsFormat.R8G8B8A8_UNorm,
-                    depthBufferBits = 0,
-                    filterMode = FilterMode.Point,
-                    wrapMode = TextureWrapMode.Clamp
-                };
-                TextureHandle temporalDebug = renderGraph.CreateTexture(temporalDebugDesc);
-                if (settings.debugMode == HoGTAODebugMode.All) gtao.debugViews[4] = temporalDebug;
+                    temporalDebug = renderGraph.CreateTexture(new TextureDesc(width, height)
+                    {
+                        name = "_HoGTAOTemporalDebug",
+                        format = GraphicsFormat.R8G8B8A8_UNorm,
+                        depthBufferBits = 0,
+                        filterMode = FilterMode.Point,
+                        wrapMode = TextureWrapMode.Clamp
+                    });
+                    if (settings.debugMode == HoGTAODebugMode.All) gtao.debugViews[4] = temporalDebug;
+                }
                 // SceneView does not provide HTrace's stable camera-motion pass;
                 // using the built-in texture there makes a stationary editor view
                 // reproject through stale values every frame.
@@ -502,11 +510,11 @@ namespace HoUrpExtension.GTAO
                     data.motionDelta = motionDelta;
                     data.output = next;
                     data.normalOutput = nextNormal;
-                    data.debugOutput = temporalDebug;
+                    data.temporalPass = temporalDebug.IsValid() ? 3 : historyPass;
                     data.useHistory = history.Valid;
                     data.useMotionVectors = motionVectors.IsValid();
                     data.useCameraMotion = !data.useMotionVectors && cameraData.cameraType == CameraType.SceneView;
-                    data.debugDisocclusion = debugTemporal || settings.debugMode == HoGTAODebugMode.All;
+                    data.debugDisocclusion = preview;
                     // One frame disables history blending; otherwise honor the
                     // explicit Volume limit, including the Medium preset's 4.
                     data.maxFrames = Mathf.Clamp(settings.temporalFrameCount, 1, 12);
@@ -539,7 +547,8 @@ namespace HoUrpExtension.GTAO
                     }
                     builder.SetRenderAttachment(data.output, 0, AccessFlags.WriteAll);
                     builder.SetRenderAttachment(data.normalOutput, 1, AccessFlags.WriteAll);
-                    builder.SetRenderAttachment(data.debugOutput, 2, AccessFlags.WriteAll);
+                    if (temporalDebug.IsValid())
+                        builder.SetRenderAttachment(temporalDebug, 2, AccessFlags.WriteAll);
                     builder.AllowGlobalStateModification(true);
                     builder.AllowPassCulling(false);
                     builder.SetRenderFunc(static (TemporalData passData, RasterGraphContext context) =>
@@ -575,7 +584,7 @@ namespace HoUrpExtension.GTAO
                             context.cmd.SetGlobalTexture(HoGTAOShaderConstants.MotionMaskId, passData.motionMask);
                             context.cmd.SetGlobalTexture(HoGTAOShaderConstants.MotionDeltaId, passData.motionDelta);
                         }
-                        Blitter.BlitTexture(context.cmd, passData.current, new Vector4(1, 1, 0, 0), passData.material, 3);
+                        Blitter.BlitTexture(context.cmd, passData.current, new Vector4(1, 1, 0, 0), passData.material, passData.temporalPass);
                     });
                 }
 

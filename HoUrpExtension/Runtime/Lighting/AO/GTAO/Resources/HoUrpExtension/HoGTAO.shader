@@ -459,11 +459,11 @@ Shader "Hidden/HoUrpExtension/HoGTAOv4"
             return half4(ao, hitVelocity, 0.0h, 1.0h);
         }
 
-        void Temporal(
-            Varyings input,
-            out half4 historyOutput : SV_Target0,
-            out half4 normalOutput : SV_Target1,
-            out half4 debugOutput : SV_Target2)
+        void FilterTemporal(
+            Varyings input, bool preview,
+            out half4 historyOutput,
+            out half4 normalOutput,
+            out half4 debugOutput)
         {
             UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
             debugOutput = 0.0h;
@@ -592,7 +592,7 @@ Shader "Hidden/HoUrpExtension/HoGTAOv4"
             // Sky/uncovered pixels have no surface history to validate. Keep
             // them white in the diagnostic instead of falsely marking them as
             // temporal disocclusions.
-            if (!currentSurfaceValid && _HoGTAODebugMode > 4.5)
+            if (!currentSurfaceValid && preview)
             {
                 historyOutput = half4(0.0h, 0.0h, 0.0h, 1.0h);
                 normalOutput = historyOutput;
@@ -641,7 +641,7 @@ Shader "Hidden/HoUrpExtension/HoGTAOv4"
             float clampMax = current + stdDev * 0.5 * clampMultiplier;
             previous = clamp(previous, clampMin, clampMax);
             half historyWeight = accepted * (half)temporalWeight;
-            if (_HoGTAODebugMode > 4.5)
+            if (preview)
             {
                 // Match HTrace's Temporal Disocclusion view: inspect the
                 // reprojected history count before adding this frame, and
@@ -661,6 +661,24 @@ Shader "Hidden/HoUrpExtension/HoGTAOv4"
             half ao = lerp(current, previous, historyWeight);
             historyOutput = half4(ao, velocityAccumulated, sampleCount / max(_HoGTAOTemporalMaxFrames, 1.0h), 0.0h);
             normalOutput = half4(ao, currentNormal * 0.5h + 0.5h);
+        }
+
+        void Temporal(
+            Varyings input,
+            out half4 historyOutput : SV_Target0,
+            out half4 normalOutput : SV_Target1,
+            out half4 debugOutput : SV_Target2)
+        {
+            FilterTemporal(input, _HoGTAODebugMode > 4.5, historyOutput, normalOutput, debugOutput);
+        }
+
+        void TemporalHistory(
+            Varyings input,
+            out half4 historyOutput : SV_Target0,
+            out half4 normalOutput : SV_Target1)
+        {
+            half4 unused;
+            FilterTemporal(input, false, historyOutput, normalOutput, unused);
         }
 
         half4 OutputAO(Varyings input) : SV_Target
@@ -933,6 +951,15 @@ Shader "Hidden/HoUrpExtension/HoGTAOv4"
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment CameraMotion
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "Ho-GTAO History"
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment TemporalHistory
             ENDHLSL
         }
 
