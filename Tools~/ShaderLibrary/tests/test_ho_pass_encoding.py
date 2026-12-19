@@ -21,12 +21,30 @@ class PipelineMirrorReadOnly(unittest.TestCase):
         for path,guid in ((self.local,"1"*32),(self.external,"2"*32)):
             Path(str(path)+".meta").write_text("guid: "+guid+"\n")
         (self.pipeline/"package.json").write_text(json.dumps({"name":"com.example.pipeline"}))
-        manifest={"pipelineMirrors":{"package":"com.example.pipeline","files":[{"source":"ShaderLibrary~/"+relative, "path":"ShaderLibrary/"+relative,"guid":"2"*32}]},
+        manifest={"pipelineMirrors":{"root":"Pipeline","package":"com.example.pipeline","files":[{"source":"ShaderLibrary~/"+relative, "path":"ShaderLibrary/"+relative,"guid":"2"*32}]},
             "entries":[{"id":"ho-pass.encoding","source":"ShaderLibrary~/"+relative,
             "mirrors":[{"package":"A","path":"ShaderLibrary/"+relative,"guid":"1"*32}]}],
             "ownershipRecords":[{"id":"pipeline.ho-pass-wire-abi","automaticSync":False,
+                "originRepository":"Pipeline", "origin":"ShaderLibrary/"+relative,
                 "externalMirror":{"package":"com.example.pipeline","path":"ShaderLibrary/"+relative,"guid":"2"*32}}]}
         path=self.root/"Tools~/ShaderLibrary/manifest.json";path.parent.mkdir(parents=True);path.write_text(json.dumps(manifest))
+        self.probe=path.parent/"tests/GPU/HoPassEncodingChecks.shader"
+        self.probe.parent.mkdir(parents=True)
+        self.probe.write_text('#include "Packages/com.example.pipeline/ShaderLibrary/'+relative+'"\n')
+
+    def test_gpu_fixture_must_read_the_distributed_source(self):
+        self.probe.write_text('#include "Packages/com.example.pipeline/Runtime/Missing.hlsl"\n')
+        with self.assertRaisesRegex(ValueError, "GPU probe"):
+            checker.check(self.root, self.pipeline)
+
+    def test_missing_registered_implementation_is_rejected(self):
+        config = self.root / "Tools~/ShaderLibrary/manifest.json"
+        manifest = json.loads(config.read_text())
+        manifest["ownershipRecords"][0]["origins"] = ["Runtime/Missing.cs"]
+        config.write_text(json.dumps(manifest))
+        with self.assertRaisesRegex(ValueError, "missing or external"):
+            checker.check(self.root, self.pipeline)
+
     def snapshot(self):
         return {p.relative_to(self.base).as_posix():p.read_bytes() for p in self.base.rglob("*") if p.is_file()}
     def test_all_pipeline_files_are_validated(self):

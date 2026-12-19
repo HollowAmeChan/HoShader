@@ -20,7 +20,7 @@ Shader "Hidden/HoUrpExtension/GeometryBuffer/MaterialDebug"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
             // octa / owner 的编解码与生产者（Ho 的 SB 材质 pass）共用同一份实现。
-            #include "Packages/com.hoshader.urp-extension/Runtime/Surfaces/GeometryBuffer/Material/Shaders/HoSurfaceBufferCommon.hlsl"
+            #include "Packages/com.hoshader.urp-extension/ShaderLibrary/HoPass/Encoding/HoBufferEncoding.hlsl"
             #include "Packages/com.hoshader.urp-extension/Runtime/Surfaces/GeometryBuffer/Material/Shaders/HoSurfaceAssociation.hlsl"
 
             TEXTURE2D_X(_HoSurfaceBufferColorTexture);

@@ -1,7 +1,7 @@
 #ifndef HO_SURFACE_NUMERIC_PACKING_INCLUDED
 #define HO_SURFACE_NUMERIC_PACKING_INCLUDED
 
-#include "HoSurfaceBufferCommon.hlsl"
+#include "Packages/com.hoshader.urp-extension/ShaderLibrary/HoPass/Encoding/HoBufferEncoding.hlsl"
 
 // Unified numeric layout: R = reflectance, GB = owner, A = opaque device depth.
 float HoSurfaceNumericDeviceDepth(float4 texel)

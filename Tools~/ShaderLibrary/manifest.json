@@ -544,9 +544,9 @@
         "ShaderLibrary/RTGI/HoRTGISecondarySurface.hlsl",
         "ShaderLibrary/RTGI/HoRTGISecondaryTension.hlsl",
         "ShaderLibrary/RTGI/HoRTGIShadingCommon.hlsl",
-        "Runtime/RT/HoRTMaterialFamilies.cs"
+        "Runtime/RayTracing/Scene/HoRTMaterialFamilies.cs"
       ],
-      "notes": "Twelve HLSL implementations actually moved into the pipeline local library with stable asset identities; Runtime/RTGI/Shaders retains shader/compute entries and host scheduling. Ray scene queries, resampling, solver and material classification remain pipeline-owned; no solver copies in raster material UPMs. Shared library layout does not imply uniform byte synchronization.",
+      "notes": "HoUrpExtension owns RTGI queries, resampling and material classification. Entry points and scheduling live under Runtime/RayTracing/Indirect.",
       "automaticSync": false,
       "currentLibraryArea": "ShaderLibrary/RTGI"
     },
@@ -556,11 +556,11 @@
       "owner": "HoShader pure encoding authority; Ho pipeline wire ABI",
       "originRepository": "HoUrpExtension",
       "origins": [
-        "Runtime/SurfaceBuffer/Shaders/HoSurfaceBufferCommon.hlsl",
-        "Runtime/ObjectBuffer/Shaders/HoObjectBufferPalette.hlsl",
-        "Runtime/ObjectBuffer/Shaders/HoRendererIdentity.hlsl"
+        "ShaderLibrary/HoPass/Encoding/HoBufferEncoding.hlsl",
+        "Runtime/Surfaces/Regions/Shaders/HoObjectBufferPalette.hlsl",
+        "ShaderLibrary/Shadow/Receiver/HoRendererIdentity.hlsl"
       ],
-      "notes": "Pure owner16, MSAA sample, byte/semantic, surface oct and geometry RGB encoders are extracted and consumed. Material inputs, resource tables, coverage and MRT layouts remain adapters. Pipeline local mirror is checked without granting sync.py any outside-repository write path.",
+      "notes": "The shared library defines owner IDs, sample packing and normal encoding. Resource binding, coverage and render target layouts belong to each consumer.",
       "automaticSync": false,
       "source": "ShaderLibrary~/HoPass/Encoding/HoBufferEncoding.hlsl",
       "currentCopies": [
@@ -577,8 +577,7 @@
         "guid": "68177177deb059b0827bf72a02507885"
       },
       "readOnlyCheck": "python Tools~/ShaderLibrary/check_ho_pass_encoding.py",
-      "origin": "ShaderLibrary/HoPass/Encoding/HoBufferEncoding.hlsl",
-      "compatibilityEntry": "Runtime/SurfaceBuffer/Shaders/HoSurfaceBufferCommon.hlsl"
+      "origin": "ShaderLibrary/HoPass/Encoding/HoBufferEncoding.hlsl"
     },
     {
       "id": "material.ho-pass-adapters",
@@ -621,7 +620,7 @@
       "status": "family-owned",
       "owner": "Ho pipeline buffer ABI plus family material evaluation",
       "originRepository": "HoUrpExtension",
-      "origin": "Runtime/GeometryData/Shaders/HoGeometryTension.hlsl",
+      "origin": "Runtime/Surfaces/GeometryData/Shaders/HoGeometryTension.hlsl",
       "currentFiles": [
         "Cloth_URP/Runtime/Shaders/ClothTension.hlsl",
         "Skin_URP/Runtime/Shaders/SkinHoTension.hlsl"

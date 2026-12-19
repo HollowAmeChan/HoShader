@@ -25,8 +25,9 @@ public static class HoPassEncodingChecks
     public static void Run()
     {
         string project = Path.GetFullPath(Path.Combine(Application.dataPath, "..")).Replace('\\','/');
-        if (!project.StartsWith("D:/Temp/", StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException("HoPass ABI checks require a disposable D:/Temp host.");
+        if (!Application.isBatchMode || (!File.Exists(Path.Combine(project, "HoValidationHost.txt"))
+            && !project.StartsWith("D:/Temp/", StringComparison.OrdinalIgnoreCase)))
+            throw new InvalidOperationException("Run in batch mode in a disposable host marked with HoValidationHost.txt.");
         string output = Environment.GetEnvironmentVariable("HO_HOPASS_ENCODING_REPORT");
         if (String.IsNullOrEmpty(output) || !Path.IsPathRooted(output) || File.Exists(output))
             throw new InvalidOperationException("Provide a fresh absolute HO_HOPASS_ENCODING_REPORT path.");

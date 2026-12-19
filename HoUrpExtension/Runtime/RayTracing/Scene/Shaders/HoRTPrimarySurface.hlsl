@@ -1,7 +1,7 @@
 #ifndef HO_RT_PRIMARY_SURFACE_INCLUDED
 #define HO_RT_PRIMARY_SURFACE_INCLUDED
 #include "../../../Surfaces/GeometryBuffer/Material/Shaders/HoSurfaceAssociation.hlsl"
-#include "../../../Surfaces/GeometryBuffer/Material/Shaders/HoSurfaceBufferCommon.hlsl"
+#include "Packages/com.hoshader.urp-extension/ShaderLibrary/HoPass/Encoding/HoBufferEncoding.hlsl"
 
 TEXTURE2D_X(_HoRTPrimaryColor);
 TEXTURE2D_X(_HoRTPrimaryNormal);

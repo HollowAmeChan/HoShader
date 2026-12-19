@@ -49,6 +49,20 @@ def check(root,pipeline):
             checked.append(str(path))
     if pipeline / external['path'] not in seen or not seen:
         raise ValueError('pipeline encoding missing from inventory')
+    for owner in manifest['ownershipRecords']:
+        if owner.get('originRepository') != copies['root']:
+            continue
+        paths = list(owner.get('origins', []))
+        if 'origin' in owner:
+            paths.append(owner['origin'])
+        for relative in paths:
+            asset = pipeline / relative
+            if not asset.resolve().is_relative_to(pipeline) or not asset.is_file():
+                raise ValueError(f"{owner['id']} points to a missing or external file: {relative}")
+    probe = root / 'Tools~/ShaderLibrary/tests/GPU/HoPassEncodingChecks.shader'
+    include = f'#include "Packages/{copies["package"]}/{external["path"]}"'
+    if not any(line.strip() == include for line in probe.read_text(encoding='utf-8-sig').splitlines()):
+        raise ValueError('GPU probe must include the installed pipeline encoding file')
     return {'passed':True,'mode':'read-only','authority':str(authority),'sha256':hashlib.sha256(expected).hexdigest(),'mirrors':len(checked),'checked':checked}
 
 def main():
