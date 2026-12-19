@@ -20,8 +20,7 @@ namespace HoUrpExtension.Editor.PostProcessing
         /// <item><description><c>Reverse</c> flips the ramp direction; <c>Dither</c> is measured in 8-bit LSB.</description></item>
         /// <item><description><c>Ramp</c> is a Unity Gradient: up to 8 colour keys + 8 alpha keys, Blend or Fixed.</description></item>
         /// </list>
-        /// This table is generated from .codex-research/gradient_map_sim/looks.js; edit the table
-        /// there, run <c>node gen_csharp.js</c> and <c>node verify_csharp.js</c>.
+        /// Each ramp includes its interpolation and composition settings.
         /// </remarks>
         private readonly struct GradientMapLook
         {

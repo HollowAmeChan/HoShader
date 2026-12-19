@@ -11,7 +11,7 @@ namespace HoUrpExtension.ObjectBuffer
     /// <item>分配 16 bit 表面 ID（范围 8 + 槽位 8）与独立选区 ID；</item>
     /// <item>上传 <see cref="GraphicsBuffer"/> 并发布全局。</item>
     /// </list>
-    /// 规则（OB 架构 §5.3 / §5.11）：像素里只有索引、属性永远在表里；两级是为了让稀疏的
+    /// 规则：像素里只有索引、属性永远在表里；两级是为了让稀疏的
     /// <c>角色&lt;&lt;8 | 槽位</c> 能定位到稠密行；越界一律回 unknown 行而**不是 clamp 行号**
     /// （clamp 会落到别的角色的行上，读出来看着合法其实是错的）。
     /// <para>
@@ -61,7 +61,7 @@ namespace HoUrpExtension.ObjectBuffer
             return group != null && !InvalidGroups.Contains(group);
         }
 
-        /// <summary>平台是否支持 palette 需要的 StructuredBuffer（决策 8 的前置条件）。</summary>
+        /// <summary>平台是否支持 palette 需要的 StructuredBuffer。</summary>
         public static bool SupportsStructuredBuffer => SystemInfo.graphicsShaderLevel >= 45;
 
         public static void Register(HoObjectBufferGroup group)
@@ -318,7 +318,7 @@ namespace HoUrpExtension.ObjectBuffer
                 groupData.rowBase = (uint)parts.Count;
                 groupData.slotCount = 0;
                 // 组行的 tags 保留在结构里但目前恒 0：没有任何消费端读它，
-                // "整组"语义用组 ID 判定即可（OB 架构 §1.2 的两级表里组行只有 组名 / 朝向来源）。
+                // "整组"语义用组 ID 判定即可。
                 groupData.tags = 0;
 
                 var surfaces = group.OwnedSurfaces;

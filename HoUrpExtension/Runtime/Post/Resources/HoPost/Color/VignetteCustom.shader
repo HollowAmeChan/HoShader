@@ -68,7 +68,7 @@ Shader "Hidden/HoUrpExtension/Post/Color/VignetteCustom"
             // 色散（可开关）：沿"暗角中心 -> 当前像素"的径向把 R/B 分开采样，G 用原来的中心采样。
             // 强度沿用暗角的径向落区（半径以内基本为 0、越过柔和带后最强），所以彩边只出现在暗角边缘；
             // 偏移量 = 该落区值 * 色散强度 * 16 像素（0..1 强度对应 0..16 像素）。
-            // 开关关闭时直接返回传进来的颜色 —— 那两次采样根本不会执行，关掉时逐像素与旧版一致。
+            // 开关关闭时直接返回传进来的颜色 —— 那两次采样根本不会执行。
             half3 ApplyVignetteDispersion(float2 uv, half3 centerColor)
             {
                 if (_LayerParams1.x <= 0.5)
@@ -168,7 +168,7 @@ Shader "Hidden/HoUrpExtension/Post/Color/VignetteCustom"
             // 色散（可开关）：沿"暗角中心 -> 当前像素"的径向把 R/B 分开采样，G 用原来的中心采样。
             // 强度沿用暗角的径向落区（半径以内基本为 0、越过柔和带后最强），所以彩边只出现在暗角边缘；
             // 偏移量 = 该落区值 * 色散强度 * 16 像素（0..1 强度对应 0..16 像素）。
-            // 开关关闭时直接返回传进来的颜色 —— 那两次采样根本不会执行，关掉时逐像素与旧版一致。
+            // 开关关闭时直接返回传进来的颜色 —— 那两次采样根本不会执行。
             half3 ApplyVignetteDispersion(float2 uv, half3 centerColor)
             {
                 if (_LayerParams1.x <= 0.5)

@@ -441,7 +441,7 @@ namespace HoUrpExtension.OIT
             // screen space features use: at full resolution these targets are the
             // camera's own multi-sample attachments and must carry the same sample
             // count as the camera colour. The reduced-resolution branch cannot, so
-            // it opts out. See Documentation~/架构边界/MSAA.md.
+            // it opts out.
             descriptor.msaaSamples = divisor == 1
                 ? (MSAASamples)cameraTextureDescriptor.msaaSamples
                 : MSAASamples.None;

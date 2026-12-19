@@ -4,7 +4,7 @@ namespace HoUrpExtension.ObjectBuffer
 {
     /// <summary>
     /// ID pass 的自建 MSAA 采样数。**与相机的 MSAA 设置解耦**：覆盖率是这个 feature 的产品功能，
-    /// 相机把 AA 关掉时它也必须照常产出（见OB 架构 §5.4 / 决策 7）。
+    /// 相机把 AA 关掉时它也必须照常产出。
     /// </summary>
     public enum HoObjectBufferSampleCount
     {

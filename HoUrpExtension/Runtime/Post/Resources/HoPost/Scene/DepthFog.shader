@@ -27,12 +27,7 @@ Shader "Hidden/HoUrpExtension/Post/Scene/DepthFog"
             #include "Packages/com.hoshader.urp-extension/Runtime/Post/ShaderLibrary/SceneMask.hlsl"
             #include "Packages/com.hoshader.urp-extension/Runtime/Post/ShaderLibrary/ColorBlend.hlsl"
 
-            // A compositing fog layer with two independent slots: a depth (distance) fog and a height
-            // fog. Either slot can be switched off, and both can run in one pass - the user stacks
-            // them inside this effect instead of stacking SceneLayer layers.
-            //
-            // The maths here mirrors Runtime/Post/Scene/HoPostFogMath.cs one to one, so the
-            // editor UI, the presets and the shader cannot disagree about what a mode means.
+            // Depth and height fog can be enabled independently and share one pass.
             float _Intensity;
             float _LayerBlendMode;
             float4 _LayerColor;   // rgb: depth slot's near colour (thin end)
@@ -43,7 +38,6 @@ Shader "Hidden/HoUrpExtension/Post/Scene/DepthFog"
             float4 _LayerParams4; // x height hardness, y height slot max opacity, z height colour r, w height colour g
             float4 _LayerParams5; // x height colour b, y sky mode (0 skip, 1 include, 2 tint), z sky strength, w output dither (8-bit LSB)
 
-            // ---- HoPostFogMath mirrors -------------------------------------------------
 
             float FogDepthAlpha(int mode, float distanceValue, float start, float farDistance, float density)
             {

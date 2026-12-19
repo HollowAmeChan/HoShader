@@ -6,7 +6,7 @@ namespace HoUrpExtension.ObjectBuffer
     /// <summary>
     /// palette 的部件行。**CPU 与 HLSL 的布局必须逐字段一致**（见
     /// <c>Runtime/Surfaces/Regions/Shaders/HoObjectBufferPalette.hlsl</c>）。
-    /// 大小 64 B；4096 行 = 256 KB，全量上传（决策 11）。
+    /// 大小 64 B；4096 行 = 256 KB，全量上传。
     /// </summary>
     [StructLayout(LayoutKind.Sequential)]
     public struct HoObjectPartData
@@ -40,7 +40,7 @@ namespace HoUrpExtension.ObjectBuffer
 
     /// <summary>
     /// 遮罩行。两级表的第一级，像素中的 ID 为 <c>遮罩 8 + 槽位 8</c>，
-    /// 而部件表是稠密的 ≤4096 行，靠 <c>rowBase + slot</c> 定位（OB 架构 §5.3）。
+    /// 而部件表是稠密的 ≤4096 行，靠 <c>rowBase + slot</c> 定位。
     /// 大小 16 B；256 行 = 4 KB。
     /// </summary>
     [StructLayout(LayoutKind.Sequential)]
@@ -52,7 +52,7 @@ namespace HoUrpExtension.ObjectBuffer
         /// <summary>该组已注册的槽位数（越界判断用它，而不是 clamp 行号）。</summary>
         public uint slotCount;
 
-        /// <summary>兼容布局保留，恒为 0。</summary>
+        /// <summary>GPU 表对齐用，写入 0。</summary>
         public uint tags;
 
         public uint reserved;
@@ -76,10 +76,10 @@ namespace HoUrpExtension.ObjectBuffer
         public const int Stride = 32;
     }
 
-    /// <summary>palette 与选择表的容量上限（OB 架构 决策 2 / §5.11）。消费端与编辑器都要读，所以是 public。</summary>
+    /// <summary>palette 与选择表的容量上限。消费端与编辑器都要读，所以是 public。</summary>
     public static class HoObjectBufferPaletteLimits
     {
-        /// <summary>部件行上限（注册校验预算，决策 2）。</summary>
+        /// <summary>部件行上限。</summary>
         public const int MaxPartRows = 4096;
 
         /// <summary>每组的槽位上限（8 bit）。</summary>

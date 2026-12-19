@@ -87,7 +87,7 @@ namespace HoUrpExtension.GeometryBuffer
             // consumer downstream sees single sample geometry plus coverage.
             // Dropping this resolve degrades the MSAA case to "nearest sample"
             // geometry and puts a hard bright line along every silhouette.
-            // See Documentation~/架构边界/MSAA.md.
+
             int msaaSamples = resolveMaterial != null
                 ? HoGeometryBufferDescriptors.GetSupportedMsaaSampleCount(cameraData.cameraTargetDescriptor, settings)
                 : 1;

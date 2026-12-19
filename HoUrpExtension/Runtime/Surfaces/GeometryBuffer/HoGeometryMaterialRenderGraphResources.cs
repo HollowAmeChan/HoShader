@@ -55,7 +55,7 @@ namespace HoUrpExtension.GeometryBuffer
                 dimension = cameraTextureDescriptor.dimension,
                 slices = cameraTextureDescriptor.volumeDepth,
                 depthBufferBits = 0,
-                // 数值图单采样：材质值属于最近的那个面（SB 架构 §1.2），MSAA resolve 会把两个面平均掉。
+                // 数值图单采样：材质值属于最近的那个面，MSAA resolve 会把两个面平均掉。
                 msaaSamples = MSAASamples.None,
                 clearBuffer = true,
                 clearColor = Color.clear,

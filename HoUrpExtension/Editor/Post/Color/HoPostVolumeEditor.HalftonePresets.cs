@@ -21,7 +21,7 @@ namespace HoUrpExtension.Editor.PostProcessing
         /// <item><description><c>BayerSize</c> 0..3 = 2x2 / 3x3 / 4x4 / 8x8; <c>Ratio</c> stretches the diamond dot.</description></item>
         /// <item><description><c>Composite</c>: 0 OverInk (print on the image), 1 TwoTone (ink+paper only), 2 Multiply, 3 Mask (dots keep the image colour).</description></item>
         /// </list>
-        /// Halftone.md describes the intended pairing with 渐变映射: the ramp decides the palette,
+        /// With 渐变映射, the ramp decides the palette and
         /// the screen decides how much ink each cell gets.
         /// </remarks>
         private readonly struct HalftoneLook

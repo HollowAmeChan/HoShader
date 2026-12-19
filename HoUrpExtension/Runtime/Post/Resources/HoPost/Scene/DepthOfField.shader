@@ -41,8 +41,7 @@ Shader "Hidden/HoUrpExtension/Post/Scene/DepthOfField"
             // Tap layout: golden-angle spiral, r = sqrt((i + 0.5) / N).
             // sqrt() is what makes the taps uniform per unit AREA instead of per unit radius, so the
             // disk has no inner ring gap and no empty outer ring; a golden-angle sequence keeps them
-            // from lining up into spokes. Regenerate with .codex-research/dof_sim/dof_bleed_check.py
-            // --print-kernels; that script also verifies these tables still match the formula.
+            // from lining up into spokes.
             static const int SceneLayerDofKernelLqCount = 16;
             static const float2 SceneLayerDofKernelLq[SceneLayerDofKernelLqCount] =
             {

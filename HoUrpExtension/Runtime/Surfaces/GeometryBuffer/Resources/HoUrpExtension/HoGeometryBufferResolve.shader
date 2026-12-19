@@ -8,7 +8,7 @@ Shader "Hidden/HoUrpExtension/GeometryBuffer/Resolve"
     // temporal features consume the single sample result and use G to compensate
     // the pixels that are only partly covered; without this resolve, MSAA leaves
     // them with a one pixel hard edge (a bright line hugging every silhouette).
-    // See Documentation~/架构边界/MSAA.md.
+
     HLSLINCLUDE
     #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
     #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"

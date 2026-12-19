@@ -237,7 +237,7 @@ namespace HoUrpExtension.AttributeComposite
             builder.SetGlobalTextureAfterPass(texture, id);
         }
 
-        /// <summary>把 Selection 池与身份池 / SB 数值面的引用一起发布（AC 架构 §0.1：句柄是引用，依赖各自声明）。</summary>
+        /// <summary>把 Selection 池与身份池 / SB 数值面的引用一起发布。每个读取者需声明依赖。</summary>
         private static void PublishResources(
             HoAttributeCompositeRenderGraphResources resources,
             TextureHandle[] selectionTextures,
@@ -314,7 +314,7 @@ namespace HoUrpExtension.AttributeComposite
         }
 
         /// <summary>
-        /// runtime catalog → GPU（AC 架构 §5：像素纹理每帧生产，catalog 只在变脏时重建）。
+        /// runtime catalog → GPU。像素纹理每帧生成，目录只在变更后重建。
         /// 表很小（每条 16 B × ≤16），重建时上传一次即可；**按 LaneIndex 落位**，
         /// 不是按声明顺序 —— lane 是传输位，声明顺序不保证等于 lane 号。
         /// </summary>

@@ -57,7 +57,7 @@ Shader "Hidden/HoUrpExtension/ObjectBuffer/Fallback"
 
             uint HoObjectBufferPartIdFromRsuv()
             {
-                // RSUV 只当索引用：低 16 bit = 角色 8 + 槽位 8（决策 13）。
+                // RSUV 只当索引用：低 16 bit = 角色 8 + 槽位 8。
                 // 前置条件（少一个读到的就恒为 0，症状是"物体被 clip 干净、屏幕只剩背景"）：
                 //   #pragma multi_compile_instancing          —— 生成 instanced 变体
                 //   #pragma instancing_options renderinglayer —— 才会声明 unity_RendererUserValue

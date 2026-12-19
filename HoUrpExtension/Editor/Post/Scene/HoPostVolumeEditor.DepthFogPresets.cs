@@ -7,7 +7,7 @@ namespace HoUrpExtension.Editor.PostProcessing
     internal sealed partial class HoPostVolumeEditor
     {
         // DepthFog presets. Each one is a recipe for the two slots (depth fog / height fog); the
-        // layout they write is documented in Documentation~/后处理/DepthFog.md:
+        // fields are packed as follows.
         //   color = depth slot near colour
         //   p0 = (depth on, depth mode, start, far)      p1 = (density, depth max opacity, far mix, desaturate)
         //   p2 = (far colour rgb, height on)             p3 = (height mode, reference, A, B)

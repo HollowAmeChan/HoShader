@@ -3,8 +3,8 @@
 
 #include "../../../../ShaderLibrary/HoPass/HoObjectSelectionMembership.hlsl"
 
-// palette 访问层。结构布局必须与 Runtime/Surfaces/Regions/HoObjectBufferPaletteData.cs 逐字段一致。
-// 规则（OB 架构 §5.3）：像素里只有索引、属性永远在表里；越界一律回 unknown 行，
+// palette 访问层。结构布局必须与 Runtime/Surfaces/Identity/HoObjectBufferPaletteData.cs 逐字段一致。
+// 规则：像素里只有索引、属性永远在表里；越界一律回 unknown 行，
 // **绝不 clamp 行号**（rowBase + slot 越界会落到别的角色的行上，读出来看着合法其实是错的）。
 
 // AC 材质语义的固定通道位。场景中的具名选区使用独立的成员表。
@@ -69,7 +69,7 @@ uint HoObjectBufferSlotId(uint partId)
     return partId & 0xFFu;
 }
 
-// ID 是整数身份：比较一律在整数上做，绝不在插值/滤波后的值上做（OB 架构 §6 第 1 条）。
+// ID 是整数身份：比较一律在整数上做，绝不在插值/滤波后的值上做。
 uint HoObjectBufferDecodeId(float encoded)
 {
     return (uint)round(saturate(encoded) * 255.0);
@@ -156,7 +156,7 @@ float3 HoObjectBufferSelectionColor(uint identity, out bool selected)
 {
     return HoSelectionMembershipColor(_HoOBSelectionMembership, HoObjectBufferSelectionRange(identity), selected);
 }
-// 同组判断退化成一次高字节比较（OB 架构 §5.1）。热路径不该为隔离判断查表。
+// 同组判断退化成一次高字节比较。热路径不该为隔离判断查表。
 bool HoObjectBufferIsSameGroup(uint partIdA, uint partIdB)
 {
     return partIdA != 0u && partIdB != 0u && HoObjectBufferGroupId(partIdA) == HoObjectBufferGroupId(partIdB);

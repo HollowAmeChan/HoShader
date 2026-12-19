@@ -11,13 +11,13 @@ using HoUrpExtension.AttributeComposite;
 namespace HoUrpExtension.ObjectBuffer
 {
     /// <summary>
-    /// ID / 覆盖率的生产 pass（OB 架构 §5.4）。
+    /// ID / 覆盖率的生产 pass。
     /// <list type="bullet">
-    /// <item>自建 MSAA：采样数来自 feature 设置，**与相机 MSAA 解耦**（决策 7）；</item>
+    /// <item>自建 MSAA：采样数来自 feature 设置，**与相机 MSAA 解耦**；</item>
     /// <item>N = 1 时直接写 4 层结果；N &gt; 1 时逐样本写一个 16 bit ID，再由 resolve 数票；</item>
     /// <item>**只管身份与覆盖率**：线性表面色、roughness / metallic / thickness 等表面数值已搬到
-    /// `Ho-SurfaceBuffer`（决策 20），所以这里没有独立的材质 pass，也没有 `_Surface`；</item>
-    /// <item>ID pass 的 depth-stencil 是内部附件：不发布、不给任何 shader 采样（决策 16）。</item>
+    /// `Ho-SurfaceBuffer`，所以这里没有独立的材质 pass，也没有 `_Surface`；</item>
+    /// <item>ID pass 的 depth-stencil 是内部附件：不发布、不给任何 shader 采样。</item>
     /// </list>
     /// </summary>
     internal sealed class HoObjectBufferPass : ScriptableRenderPass
@@ -120,7 +120,7 @@ namespace HoUrpExtension.ObjectBuffer
             HoObjectBufferRenderGraphResources resources = frameData.GetOrCreate<HoObjectBufferRenderGraphResources>();
 
             RenderTextureDescriptor cameraDescriptor = cameraData.cameraTargetDescriptor;
-            // 采样数**只问平台**：相机把 MSAA 关掉时，覆盖率照样是 4x（决策 7，也是最初那个 bug 的场景）。
+            // 覆盖率独立于相机抗锯齿。平台支持时采用 4x。
             msaaSamples = HoObjectBufferFormatUtility.GetSupportedSampleCount(
                 cameraDescriptor,
                 settings.RequestedSampleCount,

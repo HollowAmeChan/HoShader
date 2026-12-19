@@ -26,17 +26,17 @@ Shader "Hidden/HoUrpExtension/Post/Color/Gradient"
             float _Intensity;
             float _LayerBlendMode;
             float4 _LayerColor;
-            // x mode, y radius (legacy), z smoothness (legacy) / curve, w opacity
+            // x mode, y radius (centered), z smoothness (centered) / curve, w opacity
             float4 _LayerParams0;
             // x offset X (point A), y offset Y (point A), z angle degrees (legacy), w invert
             float4 _LayerParams1;
-            // x scale X (legacy ellipse), y scale Y (legacy ellipse), z resolution scale, w dither (8-bit LSB)
+            // x scale X (centered ellipse), y scale Y (centered ellipse), z resolution scale, w dither (8-bit LSB)
             float4 _LayerParams2;
             // background color (rgba)
             float4 _LayerParams3;
             // x point B offset X, y point B offset Y, z curve, w mirror
             float4 _LayerParams4;
-            // x ellipse aspect ratio, y interpolation space, z legacy aspect fix, w unused
+            // x ellipse aspect ratio, y interpolation space, z centered aspect fix, w unused
             float4 _LayerParams5;
 
             static const float GradientPi = 3.14159265359;
@@ -90,8 +90,8 @@ Shader "Hidden/HoUrpExtension/Post/Color/Gradient"
                 return lerp(high, low, lowMask);
             }
 
-            // Legacy geometry (modes 0..3), unchanged from the original implementation.
-            float ResolveLegacyGradientMask(float2 uv, int mode)
+            // Center-based shapes (modes 0..3).
+            float ResolveCenteredGradientMask(float2 uv, int mode)
             {
                 float2 center = 0.5 + _LayerParams1.xy;
                 float2 delta = uv - center;
@@ -190,7 +190,7 @@ Shader "Hidden/HoUrpExtension/Post/Color/Gradient"
                 }
                 else
                 {
-                    mask = ResolveLegacyGradientMask(uv, mode);
+                    mask = ResolveCenteredGradientMask(uv, mode);
                 }
 
                 if (_LayerParams1.w > 0.5)

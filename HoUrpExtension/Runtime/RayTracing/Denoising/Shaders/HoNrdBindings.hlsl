@@ -1,4 +1,4 @@
-// Legacy constant-buffer binding name is preserved for all NRD profiles.
+// All NRD profiles share this constant-buffer binding.
 #define NRD_CONSTANTS_START(name) cbuffer HoRTDINrdConstants {
 #define NRD_CONSTANT(type,name) type name;
 #define NRD_CONSTANTS_END };

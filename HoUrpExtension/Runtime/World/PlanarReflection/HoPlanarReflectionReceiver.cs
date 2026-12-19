@@ -17,7 +17,7 @@ namespace HoUrpExtension.PlanarReflection
         [SerializeField, Min(0)] private int submeshIndex;
         [SerializeField, InspectorName("捕获时保留底网格"), Tooltip("仅影响镜像相机中的底材质。多个子网格绑定到同一个 Renderer 时，任一条目开启即可保留整个 Renderer。")]
         private bool includeInCapture;
-        [SerializeField, InspectorName("沿视线投到镜面"), Tooltip("把反射固定在探针平面上，适合迁移有微小高差的旧镜面。关闭时按接收网格的实际位置投影。")]
+        [SerializeField, InspectorName("沿视线投到镜面"), Tooltip("把反射固定在探针平面上，适合有微小高差的镜面。关闭时按接收网格的实际位置投影。")]
         private bool projectOnProbePlane;
         [SerializeField] private ReflectionParameters reflection = new ReflectionParameters();
 

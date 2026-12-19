@@ -12,7 +12,7 @@ namespace HoUrpExtension.CharacterSpecialization
     /// <c>VolumeManager.instance.stack.GetComponent&lt;HoCharacterSpecializationVolume&gt;()</c>，
     /// 而 <c>VolumeParameter.Override</c> 只复制 <c>overrideState == true</c> 的源参数 —— 容器是 false 时
     /// stack 里剩的是**默认构造**的那一份，profile 里调过的值（包括各个效果的开关）全部不生效。
-    /// 旧实现里 69 个参数各自 <c>overrideState = true</c> 就是为了这件事；换成单容器后必须保留这一个 override。
+    /// 容器需要启用覆盖，才能把整组参数写入 Volume Stack。
     /// </remarks>
     [Serializable]
     public sealed class HoCharacterSpecializationEffectsParameter : VolumeParameter<HoCharacterSpecializationEffects>

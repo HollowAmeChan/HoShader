@@ -15,8 +15,7 @@ namespace HoUrpExtension.Editor.CharacterSpecialization
     /// </summary>
     /// <remarks>
     /// 五个效果各自保留一份参数；右侧列表可拖动排序，顺序同时用于最终颜色合成。
-    /// 参数由 Volume 单一提供（不再有 Settings 兜底值与逐参数 override，见
-    /// Documentation~/归档/CharacterSpecializationBrowser.md）。
+    /// 参数由当前 Volume 提供。
     /// </remarks>
     [CustomEditor(typeof(HoCharacterSpecializationVolume))]
     internal sealed class HoCharacterSpecializationVolumeEditor : HoVolumeComponentEditor

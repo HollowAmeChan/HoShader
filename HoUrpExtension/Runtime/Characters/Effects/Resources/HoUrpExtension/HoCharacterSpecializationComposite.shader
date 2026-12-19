@@ -23,7 +23,7 @@ Shader "Hidden/HoUrpExtension/Characters/Composite"
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
-            // 语义只经 AC 查询（AC 架构 §3）：这里不再自己声明/解码 OB 的身份池与部件表。
+            // 语义只经 AC 查询：这里不再自己声明/解码 OB 的身份池与部件表。
             #include "Packages/com.hoshader.urp-extension/Runtime/Surfaces/Queries/Shaders/HoACQuery.hlsl"
 
             float4 _HoCharacterEyeRevealParams; // x strength, y feather px, z dilation px, w depth bias

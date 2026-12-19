@@ -6,8 +6,8 @@ namespace HoUrpExtension.Editor.PostProcessing
 {
     internal sealed partial class HoPostVolumeEditor
     {
-        // modes 0..3 are the original shapes (kept byte-compatible with existing profiles),
-        // modes 4..7 are the two-point geometry added on top of them.
+        // Modes 0..3 use the center, radius and aspect controls.
+        // Modes 4..7 use two control points.
         private static readonly string[] GradientModeNames =
         {
             "单色", "线性", "圆形", "椭圆",

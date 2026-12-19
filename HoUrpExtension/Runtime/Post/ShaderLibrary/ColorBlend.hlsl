@@ -1,19 +1,7 @@
 #ifndef HO_EXT_POST_COLOR_BLEND_INCLUDED
 #define HO_EXT_POST_COLOR_BLEND_INCLUDED
 
-// The 24 Photoshop / PDF blend modes shared by every layer-based post-processing block:
-// ColorLayer (Gradient, GradientMap, LayerBlit, Halftone) and SceneLayer (Outline, EdgeLight,
-// PostLighting, SkyTyndall, DepthFog). The file name is historical - this is the single blend table
-// for the whole pipeline, and `.codex-research/shader-check/check_all.ps1` refuses to let any shader
-// carry a local copy of it again.
-//
-// Mode numbering is the canonical one (`ApplyLayerBlend` below); SceneLayer used to number
-// Screen/Multiply the other way round (2/3), and was moved onto this table on purpose.
-//
-// The bodies below are the block those shaders used to carry individually, moved here verbatim
-// (only the indentation changed), so the move cannot change a pixel:
-// `.codex-research/shader-check/check_blend_include.js --baseline <dir>` proves token equality
-// against the pre-refactor revision, and refuses to let anyone write a fourth local copy.
+// Shared by color and scene effects. Keep ApplyLayerBlend indices in sync with HoPostBlendMode.
 
 half3 ColorBurn(half3 baseColor, half3 layerColor)
 {

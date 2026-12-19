@@ -39,7 +39,7 @@ Shader "Hidden/HoUrpExtension/ObjectBuffer/DebugView"
             float4 SampleId1(float2 uv) { return SAMPLE_TEXTURE2D_X_LOD(_HoObjectBufferId1Texture, sampler_PointClamp, uv, 0.0); }
             float4 SampleCoverage(float2 uv) { return SAMPLE_TEXTURE2D_X_LOD(_HoObjectBufferCoverageTexture, sampler_PointClamp, uv, 0.0); }
 
-            // 层 ID 的解码：UNORM8 → round(v*255)，绝不在插值后的值上比（OB 架构 §6 第 1 条）。
+            // 层 ID 的解码：UNORM8 → round(v*255)，绝不在插值后的值上比。
             uint DecodeLayerId(float4 id0, float4 id1, int layer)
             {
                 float4 packed = layer < 2 ? id0 : id1;

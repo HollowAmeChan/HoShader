@@ -41,9 +41,7 @@ Shader "Hidden/HoUrpExtension/Post/Color/Halftone"
             float4 _LayerParams4;
 
             // ---- Halftone maths ----------------------------------------------------------------
-            // Mirror of Runtime/Post/Color/Renderer/Halftone/HoHalftoneMath.cs, which is
-            // what .codex-research/halftone_sim tests by numeric integration. Keep the two in step:
-            // a cell is the unit square [-0.5, 0.5]^2 and "coverage" is its inked fraction.
+            // A cell is the unit square [-0.5, 0.5]^2. Coverage is its inked fraction.
 
             #define HO_HALFTONE_MERGE_COVERAGE 0.7853981633974483  // pi/4: inscribed circle touches
             #define HO_HALFTONE_CELL_CORNER 0.7071067811865476     // half the cell diagonal
@@ -206,7 +204,7 @@ Shader "Hidden/HoUrpExtension/Post/Color/Halftone"
                 return frac((p3.x + p3.y) * p3.z);
             }
 
-            // Ink coverage for one pixel. Mirrors HoHalftoneMath.Coverage(sample).
+            // Ink coverage for one pixel.
             // Single exit on purpose: several early returns make D3DCompiler warn X4000 at the call
             // site even though every path returns.
             float HoHalftoneCoverage(

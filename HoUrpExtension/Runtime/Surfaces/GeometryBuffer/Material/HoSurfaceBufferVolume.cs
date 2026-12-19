@@ -37,7 +37,7 @@ namespace HoUrpExtension.SurfaceBuffer
         [InspectorName("天空"), Tooltip("生成供屏幕效果读取的天空纹理。")]
         public BoolParameter sky = new BoolParameter(false);
 
-        [InspectorName("始终输出材质数值"), Tooltip("兼容未声明材质数据需求的效果。")]
+        [InspectorName("始终输出材质数值"), Tooltip("供无法预先声明数据需求的自定义效果使用。")]
         public BoolParameter alwaysProduce = new BoolParameter(false);
 
         [InspectorName("几何视图")]

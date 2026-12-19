@@ -29,7 +29,7 @@ namespace HoUrpExtension.Editor.CharacterSpecialization
 
         internal void Space(float pixels) { y += pixels; }
 
-        // Edit as a percentage without rewriting legacy assets on repaint.
+        // Edit as a percentage. Repaint must preserve the serialized value.
         internal void HeightPercent(SerializedProperty property, string label, int referenceHeight)
         {
             if (property == null) return;

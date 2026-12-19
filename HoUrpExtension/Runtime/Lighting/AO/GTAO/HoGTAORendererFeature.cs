@@ -269,7 +269,7 @@ namespace HoUrpExtension.GTAO
                 depthBufferBits = 0,
                 // Single sample on purpose: history is reprojected and filtered
                 // bilinearly every frame, and multisampled resources support
-                // neither. See Documentation~/架构边界/MSAA.md.
+                // neither.
                 msaaSamples = 1,
                 useMipMap = false,
                 autoGenerateMips = false,

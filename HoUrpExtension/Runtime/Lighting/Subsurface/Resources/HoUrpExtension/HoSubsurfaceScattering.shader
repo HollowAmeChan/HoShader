@@ -71,8 +71,8 @@ Shader "Hidden/HoUrpExtension/HoSubsurfaceScattering"
         //   g = transmittanceHint（Classification.b）
         //   b = sssProfileIdByte（Classification.r）
         //   a = curvatureHint（Classification.g）
-        // 于是下面 20 多处调用点（profile 精确比较、thinness、两个 transmission multiplier…）**一行都不用改**，
-        // 迁移只发生在这两个 helper 里。"0 值与未写可区分"由 `HoAC_SurfaceValid` 负责（无效像素的整行是 0）。
+
+        // HoAC_SurfaceValid 区分有效零值和未写入的像素。
         float4 HoSSSSurfaceData(float2 uv)
         {
             float4 classification = HoAC_Attribute(uv, 0);
