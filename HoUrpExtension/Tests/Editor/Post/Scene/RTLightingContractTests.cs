@@ -9,6 +9,9 @@ using UnityEditor.PackageManager;
 using UnityEngine;
 using HoUrpExtension.AttributeComposite;
 using HoUrpExtension.PostProcessing;
+using HoUrpExtension.RTDI;
+using HoUrpExtension.RTGI;
+using UnityEngine.Rendering.Universal;
 
 namespace HoUrpExtension.Tests
 {
@@ -161,11 +164,13 @@ namespace HoUrpExtension.Tests
         [Test]
         public void ProducersPublishTypedProductsBeforeOpaqueAndOwnNoCompositePass()
         {
-            string di = ReadPackageFile("Runtime/RayTracing/Direct/HoRTDIRendererFeature.cs");
-            string gi = ReadPackageFile("Runtime/RayTracing/Indirect/HoRTGIRendererFeature.cs");
+            Assert.AreEqual(RenderPassEvent.BeforeRenderingOpaques, new HoRTDIPass().renderPassEvent);
+            Assert.AreEqual(RenderPassEvent.BeforeRenderingOpaques, new HoRTGIPass().renderPassEvent);
+            string di = ReadPackageFile("Runtime/RayTracing/Direct/HoRTDIRendererFeature.cs")
+                + ReadPackageFile("Runtime/RayTracing/Direct/HoRTDIPass.cs");
+            string gi = ReadPackageFile("Runtime/RayTracing/Indirect/HoRTGIRendererFeature.cs")
+                + ReadPackageFile("Runtime/RayTracing/Indirect/HoRTGIPass.cs");
 
-            StringAssert.Contains("pass.renderPassEvent=RenderPassEvent.BeforeRenderingOpaques", di);
-            StringAssert.Contains("pass.renderPassEvent=RenderPassEvent.BeforeRenderingOpaques", gi);
             StringAssert.Contains("HoLightingProducts", di);
             StringAssert.Contains("HoLightingProducts", gi);
             StringAssert.Contains("PublishDirect", di);

@@ -1,8 +1,5 @@
-using System;
 using HoUrpExtension.CharacterSpecialization;
-using HoUrpExtension.Editor;
 using UnityEditor;
-using UnityEditor.Rendering;
 using UnityEngine;
 
 namespace HoUrpExtension.Editor.CharacterSpecialization

@@ -1,7 +1,5 @@
 using UnityEngine;
 using UnityEngine.Experimental.Rendering;
-using UnityEngine.Rendering;
-using UnityEngine.Rendering.Universal;
 
 namespace HoUrpExtension.GeometryBuffer
 {

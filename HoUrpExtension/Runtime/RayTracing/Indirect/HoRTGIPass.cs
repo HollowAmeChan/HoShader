@@ -1,0 +1,203 @@
+using HoUrpExtension.Atmosphere;
+using HoUrpExtension.PostProcessing;
+using HoUrpExtension.RT;
+using HoUrpExtension.RTGI.NRD;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.RenderGraphModule;
+using UnityEngine.Rendering.Universal;
+
+namespace HoUrpExtension.RTGI
+{
+    // Numeric frame values are captured before resources/signatures are prepared.
+    // Recording a graph must not retain the mutable inspector settings object.
+    internal readonly struct HoRTGIFrameSettings
+    {
+        internal readonly bool temporal,spatial,useEnvironment,includeDirectEnvironment;
+        internal readonly int secondaryLightSamples,secondaryEnvironmentSamples,spatialSamples,maxHistory,signature;
+        internal readonly float spatialRadius,rayBias,maxDistance;
+        internal HoRTGIFrameSettings(HoRTGISettings source)
+        {
+            temporal=source.temporal;spatial=source.spatial;useEnvironment=source.useEnvironment;includeDirectEnvironment=source.includeDirectEnvironment;
+            secondaryLightSamples=Mathf.Clamp(source.secondaryLightSamples,1,32);secondaryEnvironmentSamples=Mathf.Clamp(source.secondaryEnvironmentSamples,0,32);
+            spatialSamples=Mathf.Clamp(source.spatialSamples,1,16);maxHistory=Mathf.Clamp(source.maxHistory,1,32);
+            spatialRadius=Mathf.Clamp(Finite(source.spatialRadius,16),1,32);rayBias=Mathf.Max(.00001f,Finite(source.rayBias,.001f));
+            maxDistance=Mathf.Max(rayBias*2,Finite(source.maxDistance,1000));
+            unchecked
+            {
+                int hash=secondaryLightSamples;hash=hash*397^secondaryEnvironmentSamples;hash=hash*397^spatialSamples;hash=hash*397^maxHistory;
+                hash=hash*397^spatialRadius.GetHashCode();hash=hash*397^rayBias.GetHashCode();hash=hash*397^maxDistance.GetHashCode();
+                hash=hash*397^temporal.GetHashCode();hash=hash*397^spatial.GetHashCode();hash=hash*397^useEnvironment.GetHashCode();signature=hash*397^includeDirectEnvironment.GetHashCode();
+            }
+        }
+        private static float Finite(float value,float fallback)=>float.IsNaN(value)||float.IsInfinity(value)?fallback:value;
+    }
+    internal sealed class HoRTGIPass : ScriptableRenderPass
+    {
+        private static readonly ProfilingSampler ProfilingSampler = new("Ho-RTGI");
+        private HoRTGIContext context;private HoRTView sceneView;private ComputeShader shader;private RayTracingShader rayShader;
+        private HoRTGIFrameSettings settings;private HoRTAnalyticLight[] lights;private int lightCount,signature;
+        private double renderTime;
+        private static readonly string[] Stages={"BuildEnvironmentPdf","PresampleEnvironment","ShadeSecondary","Temporal","Spatial","Final"};
+        internal HoRTGIPass(){renderPassEvent=RenderPassEvent.BeforeRenderingOpaques;}
+        internal void Setup(HoRTGIContext context,HoRTView sceneView,ComputeShader shader,RayTracingShader rayShader,HoRTGIFrameSettings settings,HoRTAnalyticLight[] lights,int lightCount,int signature)
+        {
+            this.context=context;this.sceneView=sceneView;this.shader=shader;this.rayShader=rayShader;this.settings=settings;this.lights=lights;this.lightCount=lightCount;this.signature=signature;
+            renderTime=Time.unscaledTimeAsDouble;
+            #if UNITY_EDITOR
+            if(!Application.isPlaying)renderTime=UnityEditor.EditorApplication.timeSinceStartup;
+            #endif
+        }
+        private sealed class Data
+        {
+            internal HoRTGIContext context;internal HoRTScene.Inputs scene;internal HoRTPrimarySurfaceInputs primary;
+            internal ComputeShader shader;internal RayTracingShader rayShader;internal HoRTGIFrameSettings settings;
+            internal HoRTAnalyticLight[] lights;internal int lightCount,signature;internal uint revision,environmentRevision;
+            internal Matrix4x4 view,projection;internal Camera camera;internal TextureHandle diffuse,rawDiffuse,environment;
+            internal double renderTime;
+            internal Vector4 environmentParameters,environmentTint,environmentConstant;
+        }
+        private Data Snapshot(Camera camera,Matrix4x4 view,Matrix4x4 projection) => new Data
+        {context=context,shader=shader,rayShader=rayShader,settings=settings,lights=lights,lightCount=lightCount,signature=signature,revision=sceneView.Scene.Revision,view=view,projection=projection,camera=camera,renderTime=renderTime};
+        public override void RecordRenderGraph(RenderGraph graph,ContextContainer frame)
+        {
+            var camera=frame.Get<UniversalCameraData>();
+            using(var builder=graph.AddUnsafePass<Data>("Ho-RTGI reference GI passes",out var data))
+            {
+                var source=Snapshot(camera.camera,camera.GetViewMatrix(),camera.GetProjectionMatrix());
+                data.context=source.context;data.shader=source.shader;data.rayShader=source.rayShader;data.settings=source.settings;data.lights=source.lights;data.lightCount=source.lightCount;
+                data.signature=source.signature;data.revision=source.revision;data.view=source.view;data.projection=source.projection;data.camera=source.camera;
+                data.renderTime=source.renderTime;
+                data.scene=sceneView.Read(graph,builder);data.primary=HoRTPrimarySurfaceInputs.Read(graph,frame,builder);
+                foreach(var buffer in new[]{context.reservoirs,context.history,context.secondary,context.lights,context.finalVisibility})builder.UseBuffer(graph.ImportBuffer(buffer),AccessFlags.ReadWrite);
+                builder.UseBuffer(graph.ImportBuffer(context.environmentRis),AccessFlags.ReadWrite);
+                if(context.environmentPdf!=null)builder.UseTexture(graph.ImportTexture(context.environmentPdf),AccessFlags.ReadWrite);
+                builder.UseBuffer(graph.ImportBuffer(context.neighbors));
+                data.rawDiffuse=graph.ImportTexture(context.diffuse);builder.UseTexture(data.rawDiffuse,AccessFlags.WriteAll);
+                if(context.nrd!=null){context.nrd.Declare(graph,builder);data.diffuse=graph.ImportTexture(context.PublishedDiffuse);}
+                else data.diffuse=data.rawDiffuse;
+                // RenderGraph pass data is pooled; absent/disabled sky must not
+                // inherit the previous pass's handle, parameters or revision.
+                data.environment=TextureHandle.nullHandle;data.environmentRevision=0;
+                data.environmentParameters=data.environmentTint=data.environmentConstant=Vector4.zero;
+                var sky=frame.GetOrCreate<HoAtmosphereRenderGraphResources>();
+                if(settings.useEnvironment&&sky.IsValid)
+                {
+                    data.environment=sky.radianceTexture;data.environmentParameters=sky.parameters;data.environmentTint=sky.tint;data.environmentConstant=sky.constantColor;data.environmentRevision=sky.revision;
+                    builder.UseTexture(data.environment);
+                }
+                builder.SetGlobalTextureAfterPass(data.diffuse,Shader.PropertyToID("_HoRTGIDiffuseTexture"));
+                builder.SetGlobalTextureAfterPass(data.rawDiffuse,Shader.PropertyToID("_HoRTGIRawDiffuseTexture"));
+                var output=frame.GetOrCreate<HoRTGIRenderGraphResources>();output.diffuse=data.diffuse;output.rawDiffuse=data.rawDiffuse;
+                 frame.GetOrCreate<HoLightingProducts>().PublishIndirectProduct(data.diffuse);
+                builder.SetRenderFunc(static(Data d,UnsafeGraphContext ctx)=>
+                {
+                    var cmd=CommandBufferHelpers.GetNativeCommandBuffer(ctx.cmd);var raster=CommandBufferHelpers.GetRasterCommandBuffer(cmd);
+                    d.primary.Bind(raster);
+                    if(d.environment.IsValid())cmd.SetRayTracingTextureParam(d.rayShader,HoAtmosphereBindings.RadianceId,d.environment);
+                    else cmd.SetRayTracingTextureParam(d.rayShader,HoAtmosphereBindings.RadianceId,CoreUtils.blackCubeTexture);
+                    using(new ProfilingScope(cmd,ProfilingSampler)) Dispatch(cmd,d);
+                });
+            }
+        }
+        private static void Dispatch(CommandBuffer cmd,Data d)
+        {
+            var c=d.context;int signature;unchecked{signature=d.signature*397^(int)d.environmentRevision;}
+
+            bool temporal=d.settings.temporal&&c.historyValid&&c.sceneRevision==d.revision&&c.lightingSignature==signature;
+            c.lastTemporal=temporal;
+            var frame=new Vector4(c.width,c.height,d.lightCount,0);
+            var settings=new Vector4(d.settings.secondaryLightSamples,d.settings.spatialSamples,d.settings.spatialRadius,d.settings.rayBias);
+            bool environment=c.environmentSampling&&d.settings.useEnvironment&&d.environmentParameters.w>.5f;
+            cmd.SetBufferData(c.lights,d.lights);
+            cmd.SetRayTracingVectorParam(d.rayShader,HoAtmosphereBindings.ParametersId,d.environmentParameters);
+            cmd.SetRayTracingVectorParam(d.rayShader,HoAtmosphereBindings.TintId,d.environmentTint);
+            cmd.SetRayTracingVectorParam(d.rayShader,HoAtmosphereBindings.ConstantId,d.environmentConstant);
+            d.scene.BuildAndBind(cmd,d.rayShader);cmd.SetRayTracingShaderPass(d.rayShader,"HoRTGISecondarySurface");
+            cmd.SetRayTracingBufferParam(d.rayShader,"_HoRTGISecondary",c.secondary);cmd.SetRayTracingVectorParam(d.rayShader,"_HoRTGIFrame",frame);
+            cmd.SetRayTracingVectorParam(d.rayShader,"_HoRTGIRaySettings",new Vector4(settings.w,d.settings.maxDistance,d.settings.useEnvironment&&d.settings.includeDirectEnvironment?1:0,100000));
+            cmd.SetRayTracingIntParam(d.rayShader,"_HoRTGIFrameIndex",c.frame);
+            cmd.SetRayTracingVectorParam(d.rayShader,"_HoRTGISettings",settings);
+            cmd.SetRayTracingVectorParam(d.rayShader,"_HoRTGIReservoirLayout",new Vector4(c.rowPitch,c.arrayPitch,0,0));
+            cmd.SetRayTracingVectorParam(d.rayShader,"_HoRTGIEnvironmentRISLayout",new Vector4(HoRTGIContext.RisTileSize,HoRTGIContext.RisTileCount,0,0));
+            cmd.SetRayTracingVectorParam(d.rayShader,"_HoRTGIEnvironment",new Vector4(HoRTGIContext.EnvironmentPdfSize,d.settings.secondaryEnvironmentSamples,environment?1:0,0));
+            cmd.SetRayTracingIntParam(d.rayShader,"_HoRTGIEnvironmentBrdfSamples",0);
+            cmd.SetRayTracingBufferParam(d.rayShader,"_HoRTGILights",c.lights);
+            cmd.SetRayTracingBufferParam(d.rayShader,"_HoRTGIReservoirs",c.reservoirs);
+            cmd.SetRayTracingBufferParam(d.rayShader,"_HoRTGIEnvironmentRIS",c.environmentRis);
+            cmd.SetRayTracingBufferParam(d.rayShader,"_HoRTGIFinalVisibility",c.finalVisibility);
+            cmd.SetRayTracingBufferParam(d.rayShader,"_HoRTGIHistory",c.history);
+            cmd.SetRayTracingBufferParam(d.rayShader,"_HoRTGINeighbors",c.neighbors);
+            cmd.SetRayTracingVectorParam(d.rayShader,"_HoRTGIFlags",new Vector4(temporal?1:0,d.settings.spatial?1:0,Mathf.Clamp(d.settings.maxHistory,1,32),1));
+            cmd.SetRayTracingMatrixParam(d.rayShader,"_HoRTGIPreviousVP",c.previousVP);cmd.SetRayTracingMatrixParam(d.rayShader,"_HoRTGIPreviousInverseVP",c.previousInverseVP);
+            cmd.SetRayTracingVectorParam(d.rayShader,"_HoRTGIPreviousCameraPosition",c.previousCamera);cmd.SetRayTracingVectorParam(d.rayShader,"_HoRTGIPreviousTowardsEye",c.previousTowardsEye);
+            cmd.SetRayTracingVectorParam(d.rayShader,"_HoRTGIPreviousViewZ",c.previousViewZ);cmd.SetRayTracingVectorParam(d.rayShader,"_HoRTGIPreviousClipParameters",c.previousClip);
+            cmd.SetRayTracingTextureParam(d.rayShader,"_HoRTGIEnvironmentPdf",c.environmentPdf!=null?c.environmentPdf.nameID:new RenderTargetIdentifier(Texture2D.blackTexture));
+            cmd.DispatchRays(d.rayShader,"GenerateSecondary",(uint)c.width,(uint)c.height,1);
+            foreach(var name in Stages)
+            {
+                if((name=="BuildEnvironmentPdf"||name=="PresampleEnvironment")&&!environment)continue;
+                if(name=="BuildEnvironmentPdf"&&c.environmentPdfReady&&c.environmentPdfRevision==d.environmentRevision)continue;
+                if(name=="ShadeSecondary"&&c.alphaVisibility)
+                {cmd.DispatchRays(d.rayShader,"ShadeSecondaryNative",(uint)c.width,(uint)c.height,1);continue;}
+                if((name=="Temporal"||name=="Spatial")&&c.alphaVisibility)
+                {cmd.DispatchRays(d.rayShader,name+"Native",(uint)c.width,(uint)c.height,1);continue;}
+                if(name=="Final")
+                {
+                    if(c.alphaVisibility){cmd.DispatchRays(d.rayShader,"TraceFinalVisibility",(uint)c.width,(uint)c.height,1);}
+
+                }
+                int kernel=d.shader.FindKernel(name=="Final"&&c.nrd!=null?"FinalNRD":name);d.scene.BuildAndBind(cmd,d.shader,kernel);
+                if(name=="Final"&&c.nrd!=null)c.nrd.BindFinal(cmd,d.shader,kernel);
+                d.primary.Bind(CommandBufferHelpers.GetComputeCommandBuffer(cmd),d.shader,kernel);
+                cmd.SetComputeBufferParam(d.shader,kernel,"_HoRTGILights",c.lights);cmd.SetComputeBufferParam(d.shader,kernel,"_HoRTGIReservoirs",c.reservoirs);
+                cmd.SetComputeBufferParam(d.shader,kernel,"_HoRTGIHistory",c.history);cmd.SetComputeBufferParam(d.shader,kernel,"_HoRTGINeighbors",c.neighbors);cmd.SetComputeBufferParam(d.shader,kernel,"_HoRTGISecondary",c.secondary);
+                cmd.SetComputeBufferParam(d.shader,kernel,"_HoRTGIEnvironmentRIS",c.environmentRis);
+                cmd.SetComputeBufferParam(d.shader,kernel,"_HoRTGIFinalVisibility",c.finalVisibility);
+                cmd.SetComputeVectorParam(d.shader,"_HoRTGIEnvironmentRISLayout",new Vector4(HoRTGIContext.RisTileSize,HoRTGIContext.RisTileCount,0,0));
+                cmd.SetComputeVectorParam(d.shader,"_HoRTGIEnvironment",new Vector4(HoRTGIContext.EnvironmentPdfSize,d.settings.secondaryEnvironmentSamples,environment?1:0,0));
+                cmd.SetComputeIntParam(d.shader,"_HoRTGIEnvironmentBrdfSamples",0);
+                cmd.SetComputeVectorParam(d.shader,HoAtmosphereBindings.ParametersId,d.environmentParameters);
+                cmd.SetComputeVectorParam(d.shader,HoAtmosphereBindings.TintId,d.environmentTint);
+                cmd.SetComputeVectorParam(d.shader,HoAtmosphereBindings.ConstantId,d.environmentConstant);
+                if(d.environment.IsValid())cmd.SetComputeTextureParam(d.shader,kernel,HoAtmosphereBindings.RadianceId,d.environment);
+                else cmd.SetComputeTextureParam(d.shader,kernel,HoAtmosphereBindings.RadianceId,CoreUtils.blackCubeTexture);
+                if(c.environmentPdf!=null)cmd.SetComputeTextureParam(d.shader,kernel,"_HoRTGIEnvironmentPdf",c.environmentPdf.nameID);
+                else cmd.SetComputeTextureParam(d.shader,kernel,"_HoRTGIEnvironmentPdf",Texture2D.blackTexture);
+                cmd.SetComputeTextureParam(d.shader,kernel,"_HoRTGIDiffuse",c.diffuse.nameID);
+                cmd.SetComputeVectorParam(d.shader,"_HoRTGIFrame",frame);cmd.SetComputeVectorParam(d.shader,"_HoRTGISettings",settings);
+                cmd.SetComputeVectorParam(d.shader,"_HoRTGIFlags",new Vector4(temporal?1:0,d.settings.spatial?1:0,Mathf.Clamp(d.settings.maxHistory,1,32),c.alphaVisibility?1:0));
+                cmd.SetComputeVectorParam(d.shader,"_HoRTGIReservoirLayout",new Vector4(c.rowPitch,c.arrayPitch,0,0));cmd.SetComputeIntParam(d.shader,"_HoRTGIFrameIndex",c.frame);
+                cmd.SetComputeMatrixParam(d.shader,"_HoRTGIPreviousVP",c.previousVP);cmd.SetComputeMatrixParam(d.shader,"_HoRTGIPreviousInverseVP",c.previousInverseVP);
+                cmd.SetComputeVectorParam(d.shader,"_HoRTGIPreviousCameraPosition",c.previousCamera);cmd.SetComputeVectorParam(d.shader,"_HoRTGIPreviousTowardsEye",c.previousTowardsEye);
+                cmd.SetComputeVectorParam(d.shader,"_HoRTGIPreviousViewZ",c.previousViewZ);cmd.SetComputeVectorParam(d.shader,"_HoRTGIPreviousClipParameters",c.previousClip);
+                if(name=="BuildEnvironmentPdf")
+                {
+                    cmd.SetComputeTextureParam(d.shader,kernel,"_HoRTGIEnvironmentPdfOutput",c.environmentPdf.nameID,0);
+                    cmd.DispatchCompute(d.shader,kernel,(HoRTGIContext.EnvironmentPdfSize+7)/8,(HoRTGIContext.EnvironmentPdfSize+7)/8,1);
+                    cmd.GenerateMips(c.environmentPdf.nameID);c.environmentPdfReady=true;c.environmentPdfRevision=d.environmentRevision;
+                }
+                else if(name=="PresampleEnvironment")cmd.DispatchCompute(d.shader,kernel,HoRTGIContext.RisTileSize/256,HoRTGIContext.RisTileCount,1);
+                else cmd.DispatchCompute(d.shader,kernel,(c.width+7)/8,(c.height+7)/8,1);
+
+            }
+            if(c.nrd!=null)
+            {
+                bool reset=!c.historyValid||c.sceneRevision!=d.revision||c.lightingSignature!=signature;
+
+                c.nrd.Record(cmd,d.view,d.projection,c.frame,reset,d.renderTime,!Application.isPlaying&&d.camera.cameraType==CameraType.SceneView);
+
+                int resolve=d.shader.FindKernel("ResolveNRD");
+                cmd.SetComputeFloatParam(d.shader,"_HoRTGINrdSignalScale",HoRTGINrdContext.SignalScale);
+                d.primary.Bind(CommandBufferHelpers.GetComputeCommandBuffer(cmd),d.shader,resolve);
+                cmd.SetComputeTextureParam(d.shader,resolve,"_HoRTGINrdOutput",c.nrd.output.nameID);
+                cmd.SetComputeTextureParam(d.shader,resolve,"_HoRTGIFiltered",c.nrd.filtered.nameID);
+                cmd.DispatchCompute(d.shader,resolve,(c.width+7)/8,(c.height+7)/8,1);
+
+            }
+            cmd.SetGlobalFloat("_HoRTGIActive",1);cmd.SetGlobalTexture("_HoRTGIDiffuseTexture",c.PublishedDiffuse.nameID);cmd.SetGlobalTexture("_HoRTGIRawDiffuseTexture",c.diffuse.nameID);
+
+            c.Complete(d.view,d.projection,d.camera,d.revision,signature);
+        }
+    }
+}

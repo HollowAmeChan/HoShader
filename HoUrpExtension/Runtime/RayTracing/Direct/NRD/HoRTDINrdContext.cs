@@ -4,7 +4,7 @@ using HoUrpExtension.NRD;
 using HoUrpExtension.RT;
 using UnityEngine;
 using UnityEngine.Rendering;
-using UnityEngine.Rendering.Universal;
+
 namespace HoUrpExtension.RTDI.NRD
 {
     // DI-only appearance/history policy over the shared NRD executor.

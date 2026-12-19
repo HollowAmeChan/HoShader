@@ -1,7 +1,5 @@
 using System;
-using HoUrpExtension.Debugging;
 using HoUrpExtension.GeometryBuffer;
-using HoUrpExtension.ObjectBuffer;
 using HoUrpExtension.SurfaceBuffer;
 using UnityEngine;
 using UnityEngine.Rendering;

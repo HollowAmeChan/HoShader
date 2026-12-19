@@ -1,6 +1,5 @@
 using System;
 using HoUrpExtension.AttributeComposite;
-using HoUrpExtension.Debugging;
 using HoUrpExtension.SurfaceBuffer;
 using UnityEngine;
 using UnityEngine.Rendering;

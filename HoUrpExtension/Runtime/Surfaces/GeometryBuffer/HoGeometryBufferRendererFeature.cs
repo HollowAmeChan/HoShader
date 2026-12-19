@@ -1,6 +1,4 @@
-using HoUrpExtension.Debugging;
 using HoUrpExtension.SurfaceBuffer;
-
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;

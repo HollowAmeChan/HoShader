@@ -1,5 +1,4 @@
 using HoUrpExtension.Debugging;
-using HoUrpExtension.GeometryBuffer;
 
 namespace HoUrpExtension.SurfaceBuffer
 {

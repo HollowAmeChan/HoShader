@@ -1,6 +1,5 @@
 using HoUrpExtension.SubsurfaceScattering;
 using UnityEditor;
-using UnityEngine;
 
 namespace HoUrpExtension.Editor.SubsurfaceScattering
 {

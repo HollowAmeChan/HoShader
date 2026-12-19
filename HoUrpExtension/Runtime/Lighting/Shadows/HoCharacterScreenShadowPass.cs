@@ -1,6 +1,5 @@
-using HoUrpExtension.GeometryBuffer;
 using HoUrpExtension.CharacterShadow;
-using HoUrpExtension.SurfaceBuffer;
+using HoUrpExtension.GeometryBuffer;
 using UnityEngine;
 using UnityEngine.Experimental.Rendering;
 using UnityEngine.Rendering;

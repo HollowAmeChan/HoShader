@@ -1,8 +1,7 @@
 using System.Collections.Generic;
-using Unity.Collections;
-using HoUrpExtension.AttributeComposite;
 using HoUrpExtension.Debugging;
 using HoUrpExtension.Shadows;
+using Unity.Collections;
 using UnityEngine;
 using UnityEngine.Experimental.Rendering;
 using UnityEngine.Rendering;
