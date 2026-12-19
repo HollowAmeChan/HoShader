@@ -58,6 +58,9 @@ jobs:
         env:
           RELEASE_VERSION: ${{ github.event.inputs.version }}
 
+      - name: Verify the date batch and installed extension payload
+        run: python3 Tools~/HoUrpExtension/check_package.py --release _dist
+
       - name: Publish GitHub Release
         shell: bash
         env:
