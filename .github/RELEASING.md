@@ -68,7 +68,7 @@ python Tools~/HoUrpExtension/check_package.py --release _dist
 
 默认输出 `_dist/`；输出目录必须为空，可用 `--output` 指定其他目录。请从干净且已提交的
 工作区构建。脚本读取已跟踪文件的当前内容，缺失的已跟踪文件会报错，工作区修改不会自动提交。
-若 Git 索引记录 LF、检出文本使用 CRLF，正式包会在内存中还原为 LF。二进制、原本使用 CRLF 的文件和混合换行文件保持原样。
+若 Git 索引记录 LF，检出时部分或全部行变为 CRLF，且 Git 确认内容没有修改，正式打包时会在内存中还原为 LF。二进制、正在编辑的文件、索引中原有的 CRLF 或混合换行均保持原样。
 本地草稿可使用 `--worktree` 包括未跟踪文件和删除操作，并保留工作区换行。
 GitHub Actions 从触发提交的干净 checkout 构建。包目录清单在 `.github/release-config.json`。
 共享脚本和合约测试在相关仓库内各保存一份，以便独立发布，不依赖另一个仓库的未锁定分支。

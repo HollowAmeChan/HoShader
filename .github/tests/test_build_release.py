@@ -106,6 +106,10 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual(first["content_sha256"], second["content_sha256"])
         self.assertEqual(first["artifacts"], second["artifacts"])
         self.assertEqual(shader.read_bytes(), checkout)
+        shader.write_bytes(b"// comment\r\nfloat x;\n")
+        self.assertEqual(first, self.build("mixed")["packages"][0])
+        self.assertEqual(shader.read_bytes(), b"// comment\r\nfloat x;\n")
+        shader.write_bytes(checkout)
         with tarfile.open(self.root / "crlf" / second["artifacts"][0]["file"]) as archive:
             self.assertEqual(archive.extractfile("package/Runtime/Model.raw").read(), binary)
             self.assertEqual(archive.extractfile("package/Runtime/Original.raw").read(), b"as authored\r\n")
@@ -113,18 +117,20 @@ class ReleaseTests(unittest.TestCase):
         with tarfile.open(self.root / "draft" / local["packages"][0]["artifacts"][0]["file"]) as archive:
             self.assertEqual(archive.extractfile("package/Runtime/Probe.hlsl").read(), checkout)
 
-    def test_mixed_or_authored_crlf_files_are_left_intact(self):
-        self.put(".gitattributes", "Runtime/Original.txt -text\n*.hlsl text eol=lf\n")
+    def test_pending_edits_and_intentional_line_endings_are_left_intact(self):
+        self.put(".gitattributes", "Runtime/Original.txt -text\n*.raw -text\n*.hlsl text eol=lf\n")
         original = b"Windows text\r\n"
         (self.root / "Runtime/Original.txt").write_bytes(original)
+        (self.root / "Runtime/Intentional.raw").write_bytes(b"one\nmixed\r\n")
         mixed = self.root / "Runtime/Mixed.hlsl"
         mixed.write_bytes(b"line 1\nline 2\n")
         self.track()
-        current = b"line 1\r\nline 2\n"
+        current = b"edited\r\nline 2\n"
         mixed.write_bytes(current)
         result = self.build()["packages"][0]["artifacts"][0]
         with tarfile.open(self.root / "dist" / result["file"]) as archive:
             self.assertEqual(archive.extractfile("package/Runtime/Original.txt").read(), original)
+            self.assertEqual(archive.extractfile("package/Runtime/Intentional.raw").read(), b"one\nmixed\r\n")
             self.assertEqual(archive.extractfile("package/Runtime/Mixed.hlsl").read(), current)
 
     def test_lfs_pointer_rejected(self):

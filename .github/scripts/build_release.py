@@ -53,8 +53,7 @@ def is_excluded(path: PurePosixPath) -> bool:
 
 
 def release_inputs(root: Path, worktree: bool = False) -> tuple[list[str], set[str]]:
-    # Only reverse checkout conversion where the index has LF and Git sees CRLF text.
-    # Raw assets, authored CRLF, mixed files and explicit worktree builds keep their bytes.
+    # Use index line endings only for text Git considers unchanged. Never write back to disk.
     args = ["git", "-C", str(root), "ls-files", "-z", "--cached"]
     args += ["--others", "--exclude-standard"] if worktree else ["--eol"]
     records = subprocess.check_output(args).decode("utf-8").rstrip("\0").split("\0")
@@ -66,8 +65,12 @@ def release_inputs(root: Path, worktree: bool = False) -> tuple[list[str], set[s
             continue
         status, name = entry.split("\t", 1)
         names.add(name)
-        if status.split()[:2] == ["i/lf", "w/crlf"] and "attr/-text" not in status:
+        indexed, checked_out = status.split()[:2]
+        if indexed == "i/lf" and checked_out in {"w/crlf", "w/mixed"} and "attr/-text" not in status:
             restore_lf.add(name)
+    if restore_lf:
+        changed = subprocess.check_output(["git", "-C", str(root), "diff", "--no-ext-diff", "--name-only", "-z"])
+        restore_lf.difference_update(changed.decode("utf-8").split("\0"))
     return sorted(names), restore_lf
 
 
