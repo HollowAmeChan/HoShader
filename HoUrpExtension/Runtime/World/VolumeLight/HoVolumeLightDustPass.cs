@@ -14,12 +14,10 @@ namespace HoUrpExtension.VolumeLight
         private Material material;
         private RTHandle pattern;
         private float intensity, anisotropy;
-        internal bool HasMaterial => material != null;
-        internal int ParticleCount { get; private set; }
         internal bool CapacityLimited { get; private set; }
         internal HoVolumeLightDustPass() { renderPassEvent = RenderPassEvent.BeforeRenderingTransparents; ConfigureInput(ScriptableRenderPassInput.Depth); }
         internal void Setup(float intensity, float anisotropy) { this.intensity = intensity; this.anisotropy = anisotropy; }
-        internal void Dispose() { CoreUtils.Destroy(material); material = null; pattern?.Release(); pattern = null; ParticleCount = 0; CapacityLimited = false; }
+        internal void Dispose() { CoreUtils.Destroy(material); material = null; pattern?.Release(); pattern = null; CapacityLimited = false; }
         private sealed class Data
         {
             internal Material material;
@@ -31,7 +29,7 @@ namespace HoUrpExtension.VolumeLight
         }
         public override void RecordRenderGraph(RenderGraph graph, ContextContainer frame)
         {
-            ParticleCount = 0; CapacityLimited = false;
+            CapacityLimited = false;
             var medium = frame.GetOrCreate<HoAtmosphereMediumResources>();
             var resources = frame.Get<UniversalResourceData>();
             var s = medium.snapshot;
@@ -52,7 +50,7 @@ namespace HoUrpExtension.VolumeLight
             var texture = s.dust.texture != null ? s.dust.texture : Resources.Load<Texture2D>("HoAtmosphereDustClusters");
             if (texture == null) return;
             if (pattern == null || pattern.externalTexture != texture) { pattern?.Release(); pattern = RTHandles.Alloc(texture); }
-            ParticleCount = view.count; CapacityLimited = view.limited;
+            CapacityLimited = view.limited;
             var shadows = frame.Get<UniversalShadowData>();
             var sampler = ProfilingCameraId == 0 || frame.Get<UniversalCameraData>().camera.GetInstanceID() == ProfilingCameraId ? Profiling : OtherCameraProfiling;
             using (var builder = graph.AddRasterRenderPass<Data>("Ho-VolumeLight Dust Clusters", out var data, sampler))

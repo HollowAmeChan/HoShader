@@ -55,10 +55,6 @@ namespace HoUrpExtension.ObjectBuffer
         // 注意：这两个状态块**不能是 readonly**——DrawRenderers 要的是 ref，
         // 而 readonly 字段不能当 ref 实参（CS0192）。
         private RenderStateBlock renderStateBlock = new RenderStateBlock(RenderStateMask.Nothing);
-        private RenderStateBlock depthWriteStateBlock = new RenderStateBlock(RenderStateMask.Depth)
-        {
-            depthState = new DepthState(true, CompareFunction.LessEqual)
-        };
 
         private sealed class IdPassData
         {

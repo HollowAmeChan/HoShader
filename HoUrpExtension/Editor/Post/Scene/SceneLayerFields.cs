@@ -306,14 +306,5 @@ namespace HoUrpExtension.Editor.PostProcessing
             y += LineHeight + LineSpacing;
         }
 
-        private static void SetString(SerializedProperty element, string propertyName, string value)
-        {
-            SerializedProperty property = element.FindPropertyRelative(propertyName);
-            if (property != null)
-            {
-                property.stringValue = value;
-            }
-        }
-
     }
 }

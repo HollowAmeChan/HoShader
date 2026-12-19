@@ -22,7 +22,6 @@ namespace HoUrpExtension.Editor.CharacterSpecialization
     internal sealed class HoCharacterSpecializationVolumeEditor : HoVolumeComponentEditor
     {
         private const float LineHeight = 18.0f;
-        private const float LineSpacing = 2.0f;
         private const float CheckboxWidth = 18.0f;
         private const float RemoveWidth = 18.0f;
         private const string ExpandKeyPrefix = "HoUrpExtension.CharacterSpecialization.";

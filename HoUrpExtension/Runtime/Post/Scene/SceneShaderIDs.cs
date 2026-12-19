@@ -5,14 +5,6 @@ namespace HoUrpExtension.PostProcessing
     internal static class SceneShaderIDs
     {
         public const string DefaultLayerShaderName = "Hidden/HoUrpExtension/Post/Scene/LayerBlit";
-        public const string EdgeLightShaderName = "Hidden/HoUrpExtension/Post/Scene/EdgeLight";
-        public const string OutlineShaderName = "Hidden/HoUrpExtension/Post/Scene/Outline";
-        public const string DropShadowShaderName = "Hidden/HoUrpExtension/Post/Scene/DropShadow";
-        public const string DepthOfFieldShaderName = "Hidden/HoUrpExtension/Post/Scene/DepthOfField";
-        public const string BokehZoomBlurShaderName = "Hidden/HoUrpExtension/Post/Scene/BokehZoomBlur";
-        public const string PostLightingShaderName = "Hidden/HoUrpExtension/Post/Scene/PostLighting";
-        public const string SkyTyndallShaderName = "Hidden/HoUrpExtension/Post/Scene/SkyTyndall";
-        public const string DepthFogShaderName = "Hidden/HoUrpExtension/Post/Scene/DepthFog";
         public const string RTLightingShaderName = "Hidden/HoUrpExtension/Post/Scene/RTLighting";
         public const string SubjectMaskShaderName = "Hidden/HoUrpExtension/Post/Scene/SubjectMask";
         public const string SubjectMaskTextureName = "_HoPostSubjectMaskTexture";

@@ -6,27 +6,6 @@ namespace HoUrpExtension.Editor.PostProcessing
 {
     internal sealed partial class HoPostVolumeEditor
     {
-        private static bool GetIrisBlurUsesRgbBlur(SerializedProperty element)
-        {
-            SerializedProperty parameters3 = element?.FindPropertyRelative("parameters3");
-            if (parameters3 == null || parameters3.propertyType != SerializedPropertyType.Vector4)
-            {
-                return false;
-            }
-
-            return parameters3.vector4Value.x > 0.5f;
-        }
-
-        private static bool GetIrisBlurUsesCustomResolution(SerializedProperty element)
-        {
-            SerializedProperty parameters0 = element?.FindPropertyRelative("parameters0");
-            if (parameters0 == null || parameters0.propertyType != SerializedPropertyType.Vector4)
-            {
-                return false;
-            }
-
-            return Mathf.RoundToInt(parameters0.vector4Value.x) == 1;
-        }
 
         private void DrawIrisBlurElement(Rect rect, SerializedProperty element)
         {

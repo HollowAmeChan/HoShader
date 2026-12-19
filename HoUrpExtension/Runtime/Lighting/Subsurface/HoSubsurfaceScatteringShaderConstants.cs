@@ -16,7 +16,6 @@ namespace HoUrpExtension.SubsurfaceScattering
         public static readonly int DiffusionTextureId = Shader.PropertyToID(DiffusionTextureName);
         public static readonly int TransmissionTextureId = Shader.PropertyToID(TransmissionTextureName);
         public static readonly int TransmissionTempTextureId = Shader.PropertyToID(TransmissionTempTextureName);
-        public static readonly int CompositeSourceTextureId = Shader.PropertyToID(CompositeSourceTextureName);
         public static readonly int ParamsId = Shader.PropertyToID("_HoExtSSSParams");
         public static readonly int GateParamsId = Shader.PropertyToID("_HoExtSSSGateParams");
         public static readonly int ColorId = Shader.PropertyToID("_HoExtSSSColor");
@@ -30,6 +29,5 @@ namespace HoUrpExtension.SubsurfaceScattering
         public static readonly int ProfileTransmissionParamsId = Shader.PropertyToID("_HoExtSSSProfileTransmissionParams");
         public static readonly int ProfileShapeParamsId = Shader.PropertyToID("_HoExtSSSProfileShapeParams");
         public static readonly int DirectionId = Shader.PropertyToID("_HoExtSSSDirection");
-        public static readonly int SourceTexelSizeId = Shader.PropertyToID("_HoExtSSSSourceTexelSize");
     }
 }

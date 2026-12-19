@@ -4,10 +4,6 @@ namespace HoUrpExtension.Editor.PostProcessing
     /// One row of the effect browser's sidebar: the effect value, what the user sees, and what the
     /// search matches on.
     /// </summary>
-    /// <remarks>
-    /// Deliberately free of UnityEngine so <c>.codex-research/effect_browser_sim</c> can link this
-    /// file (together with <see cref="EffectBrowserSearch"/>) into a dotnet test harness.
-    /// </remarks>
     internal readonly struct EffectBrowserEntry
     {
         /// <summary>The effect as its enum value (<c>(int)HoPostEffect.X</c>).</summary>
@@ -33,6 +29,5 @@ namespace HoUrpExtension.Editor.PostProcessing
         /// <summary>Tooltip: label + enum name, so the icon wall stays traceable to the code.</summary>
         public string Tooltip => string.IsNullOrEmpty(EnumName) ? Label : Label + "  (" + EnumName + ")";
 
-        public bool IsValid => Label.Length > 0 || EnumName.Length > 0;
     }
 }

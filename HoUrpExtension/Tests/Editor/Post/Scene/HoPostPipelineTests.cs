@@ -63,7 +63,7 @@ namespace HoUrpExtension.Tests
         }
 
         HoSurfaceBufferVolume surfacesForTest;
-        void SetPipeline(UniversalRendererData renderer, int samples = 1)
+        void SetPipeline(UniversalRendererData renderer, int samples = 1, bool materialSurface = false)
         {
             if (renderer.rendererFeatures.Count > 0)
             {
@@ -74,7 +74,7 @@ namespace HoUrpExtension.Tests
                 {
                     surfacesForTest = activation.sharedProfile.Add<HoSurfaceBufferVolume>();
                     surfacesForTest.enable.Override(true);
-                    surfacesForTest.materialSurface.Override(renderer.rendererFeatures.Exists(f=>f is HoGeometryBufferRendererFeature gf && gf.SurfaceSettings.enabled));
+                    surfacesForTest.materialSurface.Override(materialSurface);
                 }
                 if (renderer.rendererFeatures.Exists(f=>f is HoObjectBufferRendererFeature))
                     activation.sharedProfile.Add<HoObjectBufferVolume>().enable.Override(true);
@@ -83,10 +83,9 @@ namespace HoUrpExtension.Tests
             GraphicsSettings.defaultRenderPipeline = pipeline; QualitySettings.renderPipeline = pipeline;
         }
 
-        void AddGeometryBufferWithSurface(UniversalRendererData renderer)
+        void AddGeometryBuffer(UniversalRendererData renderer)
         {
             var geometry = Keep(ScriptableObject.CreateInstance<HoGeometryBufferRendererFeature>());
-            geometry.SurfaceSettings.enabled = true;
             renderer.rendererFeatures.Add(geometry);
         }
 
@@ -592,9 +591,9 @@ namespace HoUrpExtension.Tests
             var ob = Keep(ScriptableObject.CreateInstance<HoObjectBufferRendererFeature>());
             ob.Settings.useFallbackMaterial = false; ob.Settings.sampleCount = HoObjectBufferSampleCount.Four;
             rd.rendererFeatures.Add(ob);
-            AddGeometryBufferWithSurface(rd);
+            AddGeometryBuffer(rd);
             rd.rendererFeatures.Add(Keep(ScriptableObject.CreateInstance<HoPostRendererFeature>()));
-            SetPipeline(rd,cameraSamples);
+            SetPipeline(rd,cameraSamples, materialSurface: true);
             output.Release(); output.antiAliasing = cameraSamples; output.Create();
             var actor = Keep(UnityEngine.GameObject.CreatePrimitive(PrimitiveType.Quad)); actor.layer = TestLayer;
             SceneManager.MoveGameObjectToScene(actor,testScene); actor.transform.localScale = Vector3.one * 4;
@@ -689,8 +688,8 @@ namespace HoUrpExtension.Tests
             var rd = Keep(ScriptableObject.CreateInstance<UniversalRendererData>());
             var ob = Keep(ScriptableObject.CreateInstance<HoObjectBufferRendererFeature>()); ob.Settings.useFallbackMaterial = false;
             rd.rendererFeatures.Add(ob);
-            AddGeometryBufferWithSurface(rd);
-            SetPipeline(rd,samples);
+            AddGeometryBuffer(rd);
+            SetPipeline(rd,samples, materialSurface: true);
             output.Release(); output.antiAliasing = samples; output.Create();
             var group = GameObject("AC color group").AddComponent<HoObjectBufferGroup>();
             var actors = new Renderer[2];
@@ -1120,7 +1119,6 @@ namespace HoUrpExtension.Tests
 
             if (surfaceEvent >= 0)
             {
-                geometry.SurfaceSettings.enabled = true;
                 geometry.SurfaceSettings.passEvent = (RenderPassEvent)surfaceEvent;
                 geometry.SurfaceSettings.enableCorrelatedSemantics = false;
             }
@@ -1129,7 +1127,7 @@ namespace HoUrpExtension.Tests
             renderer.rendererFeatures.Add(beforeMask);
             renderer.rendererFeatures.Add(afterMask);
             renderer.rendererFeatures.Add(Keep(ScriptableObject.CreateInstance<HoPostRendererFeature>()));
-            SetPipeline(renderer);
+            SetPipeline(renderer, materialSurface: surfaceEvent >= 0);
 
             var subject = Keep(UnityEngine.GameObject.CreatePrimitive(PrimitiveType.Quad));
             subject.layer = TestLayer;
@@ -1180,7 +1178,7 @@ namespace HoUrpExtension.Tests
                 surfaces.debugMode.Override(HoSurfaceBufferDebugMode.Off);
                 Assert.That(Render()[sample].r, Is.EqualTo(expectedQualified).Within(.006f),
                     "Disabling the surface debug override must preserve the material qualifier.");
-                Assert.That(geometry.Settings.enabled && geometry.SurfaceSettings.enabled, Is.True,
+                Assert.That((int)geometry.SurfaceSettings.passEvent, Is.EqualTo(surfaceEvent),
                     "A Volume override must preserve authored GBuffer settings.");
                 surfaces.materialSurface.Override(false);
                 Assert.That(Render()[sample].r, Is.EqualTo(1f).Within(.006f),
@@ -1211,7 +1209,6 @@ namespace HoUrpExtension.Tests
             renderer.rendererFeatures.Add(regionMask);
             if (surfaceEvent >= 0)
             {
-                geometry.SurfaceSettings.enabled = true;
                 geometry.SurfaceSettings.passEvent = (RenderPassEvent)surfaceEvent;
                 geometry.SurfaceSettings.enableCorrelatedSemantics = false;
             }
@@ -1219,7 +1216,7 @@ namespace HoUrpExtension.Tests
             renderer.rendererFeatures.Add(beforeMask);
             renderer.rendererFeatures.Add(afterMask);
             renderer.rendererFeatures.Add(Keep(ScriptableObject.CreateInstance<HoPostRendererFeature>()));
-            SetPipeline(renderer);
+            SetPipeline(renderer, materialSurface: surfaceEvent >= 0);
 
             var subject = Keep(UnityEngine.GameObject.CreatePrimitive(PrimitiveType.Quad));
             subject.layer = TestLayer;
@@ -1270,7 +1267,7 @@ namespace HoUrpExtension.Tests
                 surfaces.debugMode.Override(HoSurfaceBufferDebugMode.Off);
                 Assert.That(Render()[sample].r, Is.EqualTo(expectedQualified).Within(.006f),
                     "Disabling the surface debug override must preserve the material qualifier.");
-                Assert.That(geometry.Settings.enabled && geometry.SurfaceSettings.enabled, Is.True,
+                Assert.That((int)geometry.SurfaceSettings.passEvent, Is.EqualTo(surfaceEvent),
                     "A Volume override must preserve authored GBuffer settings.");
                 surfaces.materialSurface.Override(false);
                 Assert.That(Render()[sample].r, Is.EqualTo(1f).Within(.006f),
@@ -1290,7 +1287,6 @@ namespace HoUrpExtension.Tests
             var geometry = Keep(ScriptableObject.CreateInstance<HoGeometryBufferRendererFeature>());
             var consumer = Keep(ScriptableObject.CreateInstance<MaterialSurfaceDemandProbe>());
             var atlas = Keep(ScriptableObject.CreateInstance<MaterialSurfaceDemandProbe>());
-            geometry.SurfaceSettings.enabled = true;
             renderer.rendererFeatures.Add(mask);
             renderer.rendererFeatures.Add(geometry);
             renderer.rendererFeatures.Add(consumer);
@@ -1299,7 +1295,7 @@ namespace HoUrpExtension.Tests
             witness.Event = RenderPassEvent.AfterRendering;
             renderer.rendererFeatures.Add(witness);
             renderer.rendererFeatures.Add(Keep(ScriptableObject.CreateInstance<HoPostRendererFeature>()));
-            SetPipeline(renderer);
+            SetPipeline(renderer, materialSurface: true);
 
             var idleCamera = GameObject("Camera without material surface demand").AddComponent<Camera>();
             idleCamera.enabled = false;
@@ -1355,9 +1351,9 @@ namespace HoUrpExtension.Tests
         {
             var rd = Keep(ScriptableObject.CreateInstance<UniversalRendererData>());
             rd.rendererFeatures.Add(Keep(ScriptableObject.CreateInstance<HoObjectBufferRendererFeature>()));
-            AddGeometryBufferWithSurface(rd);
+            AddGeometryBuffer(rd);
             rd.rendererFeatures.Add(Keep(ScriptableObject.CreateInstance<HoPostRendererFeature>()));
-            SetPipeline(rd,samples);
+            SetPipeline(rd,samples, materialSurface: true);
             output.Release(); output.antiAliasing = samples; output.Create();
             var actor = Keep(UnityEngine.GameObject.CreatePrimitive(PrimitiveType.Sphere)); actor.layer = TestLayer;
             SceneManager.MoveGameObjectToScene(actor,testScene); actor.transform.localScale = Vector3.one * 1.25f;
@@ -1413,9 +1409,9 @@ namespace HoUrpExtension.Tests
         {
             var rd = Keep(ScriptableObject.CreateInstance<UniversalRendererData>());
             rd.rendererFeatures.Add(Keep(ScriptableObject.CreateInstance<HoObjectBufferRendererFeature>()));
-            AddGeometryBufferWithSurface(rd);
+            AddGeometryBuffer(rd);
             rd.rendererFeatures.Add(Keep(ScriptableObject.CreateInstance<HoPostRendererFeature>()));
-            SetPipeline(rd);
+            SetPipeline(rd, materialSurface: true);
             HoObjectBufferGroup Actor(string name, string family, Vector3 position, Color color, RegionFixtureRole tags)
             {
                 var actor = Keep(UnityEngine.GameObject.CreatePrimitive(PrimitiveType.Sphere)); actor.layer = TestLayer;
@@ -1456,9 +1452,9 @@ namespace HoUrpExtension.Tests
         {
             var rd = Keep(ScriptableObject.CreateInstance<UniversalRendererData>());
             rd.rendererFeatures.Add(Keep(ScriptableObject.CreateInstance<HoObjectBufferRendererFeature>()));
-            AddGeometryBufferWithSurface(rd);
+            AddGeometryBuffer(rd);
             rd.rendererFeatures.Add(Keep(ScriptableObject.CreateInstance<HoPostRendererFeature>()));
-            SetPipeline(rd,samples);
+            SetPipeline(rd,samples, materialSurface: true);
             output.Release(); output.antiAliasing = samples; output.Create();
             camera.clearFlags = CameraClearFlags.SolidColor; camera.backgroundColor = Color.blue;
             var actor = Keep(UnityEngine.GameObject.CreatePrimitive(PrimitiveType.Sphere)); actor.layer = TestLayer;

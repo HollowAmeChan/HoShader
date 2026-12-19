@@ -15,8 +15,6 @@ namespace HoUrpExtension.RT
         private ulong nextPoseVersion;
         private bool disposed;
         internal ulong PrepareVersion { get; private set; }
-        internal int OwnedMeshCount => alive.Count;
-        internal int PreparedPoseCount => poses.Count;
 
         internal sealed class Pose
         {

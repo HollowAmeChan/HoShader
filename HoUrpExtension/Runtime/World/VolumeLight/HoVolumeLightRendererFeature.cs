@@ -41,11 +41,7 @@ namespace HoUrpExtension.VolumeLight
         private bool reconstructionUnavailable;
         public Settings FeatureSettings => settings;
         public string Status { get; private set; } = "未生产";
-        public bool HasMaterial => material != null;
-        public int HistoryCameraCount => reconstruction.Count;
-        public int DustClusterCount => dustPass != null ? dustPass.ParticleCount : 0;
         public bool DustCapacityLimited => dustPass != null && dustPass.CapacityLimited;
-        public bool HasDustMaterial => dustPass != null && dustPass.HasMaterial;
         public void ResetHistory() => reconstruction.Dispose();
         public override void Create()
         {

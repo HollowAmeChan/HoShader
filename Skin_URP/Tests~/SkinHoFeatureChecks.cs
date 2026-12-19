@@ -22,8 +22,7 @@ public static class SkinHoFeatureChecks
 
         var rendererData = ScriptableObject.CreateInstance<UniversalRendererData>();
         AddFeature<HoGeometryDataRendererFeature>(rendererData);
-        var geometry = AddFeature<HoGeometryBufferRendererFeature>(rendererData);
-        geometry.SurfaceSettings.enabled = true;
+        AddFeature<HoGeometryBufferRendererFeature>(rendererData);
         AddFeature<HoObjectBufferRendererFeature>(rendererData);
         var sss = AddFeature<HoSubsurfaceScatteringRendererFeature>(rendererData);
         sss.Settings.renderScale = HoSubsurfaceScatteringRenderScale.Full;

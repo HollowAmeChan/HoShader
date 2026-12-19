@@ -166,8 +166,7 @@ namespace HoUrpExtension.Tests.RayTracing
         {
             Add<HoGeometryDataRendererFeature>();
             world = Add<HoRTRendererFeature>();
-            var geometry = Add<HoGeometryBufferRendererFeature>();
-            geometry.SurfaceSettings.enabled = true;
+            Add<HoGeometryBufferRendererFeature>();
             Add<HoObjectBufferRendererFeature>();
             direct = Add<HoRTDIRendererFeature>();
             indirect = Add<HoRTGIRendererFeature>();

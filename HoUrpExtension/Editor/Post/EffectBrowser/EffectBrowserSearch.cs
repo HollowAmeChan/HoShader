@@ -4,12 +4,9 @@ using System.Collections.Generic;
 namespace HoUrpExtension.Editor.PostProcessing
 {
     /// <summary>
-    /// Search, filtering and paging of the effect browser sidebar. Pure C# on purpose: the dotnet
-    /// harness in <c>.codex-research/effect_browser_sim</c> links this file and checks the matching
-    /// and paging rules directly.
+    /// Search, filtering and paging of the effect browser sidebar.
     /// </summary>
     /// <remarks>
-    /// Rules (see Documentation~/后处理/EffectBrowser.md §2):
     /// <list type="bullet">
     /// <item>the query matches the <b>effect only</b> - Chinese label or enum member name; preset
     /// names and pinyin deliberately do not participate;</item>

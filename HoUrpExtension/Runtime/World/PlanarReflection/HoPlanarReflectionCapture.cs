@@ -55,7 +55,6 @@ namespace HoUrpExtension.PlanarReflection
         private Material reflectionPrefilterMaterial;
 
         internal static bool IsRendering { get; private set; }
-        internal RenderTexture CameraTexture => reflectionCameraTexture;
         internal RenderTexture Texture => reflectionTexture;
         internal RTHandle TextureHandle => reflectionTextureHandle;
         internal Matrix4x4 ViewProjection { get; private set; }

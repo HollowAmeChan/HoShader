@@ -46,9 +46,6 @@ namespace HoUrpExtension.SurfaceBuffer
     public sealed class HoSurfaceBufferSettings
     {
         [HideInInspector]
-        public bool enabled = true;
-
-        [HideInInspector]
         public bool alwaysProduce;
 
         /// <summary>允许 Region Mask 捕获材质限定使用的语义权重。</summary>
@@ -83,7 +80,6 @@ namespace HoUrpExtension.SurfaceBuffer
                 return;
             }
 
-            enabled = source.enabled;
             alwaysProduce = source.alwaysProduce;
             enableSemanticLanes = source.enableSemanticLanes;
             enableCorrelatedSemantics = source.enableCorrelatedSemantics;

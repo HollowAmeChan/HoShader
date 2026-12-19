@@ -89,7 +89,7 @@ namespace HoUrpExtension.AttributeComposite
 
         public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)
         {
-            if (settings == null || !settings.enabled || !settings.enableSemanticLanes)
+            if (settings == null || !settings.enableSemanticLanes)
             {
                 return;
             }

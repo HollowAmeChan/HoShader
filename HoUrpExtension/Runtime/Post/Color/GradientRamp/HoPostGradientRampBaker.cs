@@ -7,9 +7,7 @@ namespace HoUrpExtension.PostProcessing
     /// a 1D ramp buffer, as RGBA in display space.
     /// </summary>
     /// <remarks>
-    /// This type deliberately uses no <c>UnityEngine</c> types: it is the core that both the
-    /// runtime ramp cache and the editor preview call, and it can be compiled and executed on its
-    /// own for numeric verification (see .codex-research/gradient_map_sim/bake_core_check).
+    /// The runtime ramp cache and editor preview use the same interpolation rules.
     ///
     /// Semantics:
     /// <list type="bullet">
@@ -291,7 +289,7 @@ namespace HoUrpExtension.PostProcessing
         }
 
         // Transfer functions and the Oklab transform. The Oklab matrices are the linear-sRGB form
-        // derived in .codex-research/gradient_map_sim/oklab_check.py from the W3C CSS Color 4
+        // derived from the W3C CSS Color 4
         // sample conversions (Ottosson 2020, recalculated for a consistent reference white).
 
         internal static float SrgbToLinear(float value)

@@ -10,7 +10,7 @@ namespace HoUrpExtension.Editor.PostProcessing
         /// One 网点 look for <see cref="HoPostEffect.Halftone"/>.
         /// </summary>
         /// <remarks>
-        /// The numbers follow <c>Halftone.shader</c> and <c>HoHalftoneMath</c>:
+        /// The numbers follow <c>Halftone.shader</c>:
         /// <list type="bullet">
         /// <item><description><c>Mode</c>: 0 Bayer, 1 round, 2 square, 3 diamond, 4 line.</description></item>
         /// <item><description><c>Input</c>: 0 luma (Rec.709), 1 red, 2 green, 3 blue, 4 maximum, 5 average, 6 saturation.</description></item>

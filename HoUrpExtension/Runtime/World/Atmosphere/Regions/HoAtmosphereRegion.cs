@@ -25,7 +25,6 @@ namespace HoUrpExtension.Atmosphere
         public HoAtmosphereDustSettings dust = new();
         [System.NonSerialized] private HoAtmosphereDustField dustField;
         internal HoAtmosphereDustField GetDustField() => dustField ??= new HoAtmosphereDustField();
-        internal bool HasDustBuffer => dustField != null && dustField.HasBuffer;
         public int PreparedDustCount => dustField != null ? dustField.Count : 0;
         public bool DustCapacityLimited => dustField != null && dustField.CapacityLimited;
         [InspectorName("空间密度纹理"), Tooltip("可选 Texture3D，R 通道调制密度；为空时使用均匀密度，不自动创建资产。")]

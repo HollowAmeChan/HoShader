@@ -1301,15 +1301,6 @@ namespace HoUrpExtension.Editor.PostProcessing
             }
         }
 
-        private static void SetInt(SerializedProperty element, string name, int value)
-        {
-            SerializedProperty property = element.FindPropertyRelative(name);
-            if (property != null && property.propertyType == SerializedPropertyType.Integer)
-            {
-                property.intValue = value;
-            }
-        }
-
         private static void SetFloat(SerializedProperty element, string name, float value)
         {
             SerializedProperty property = element.FindPropertyRelative(name);

@@ -25,7 +25,7 @@ namespace HoUrpExtension.GeometryBuffer
             HoSurfaceBufferSettings surface = surfaceSettings;
             var descriptor = camera.cameraTargetDescriptor;
             if (camera.camera == null || camera.renderType != CameraRenderType.Base || !SystemInfo.usesReversedZBuffer
-                || surface?.enabled != true || surface.passEvent != settings.passEvent
+                || surface == null || surface.passEvent != settings.passEvent
                 || surface.minRenderQueue != settings.minRenderQueue || surface.layerMask.value != settings.layerMask.value
                 || surface.maxRenderQueue != (int)RenderQueue.GeometryLast || settings.maxRenderQueue < surface.maxRenderQueue
                 || settings.renderScale != HoGeometryBufferRenderScale.Full || geometrySamples != 1 || descriptor.msaaSamples != 1
@@ -102,7 +102,7 @@ namespace HoUrpExtension.GeometryBuffer
         private static void RecordAuthoredGeometryCoverage(RenderGraph graph, RendererListParams parameters,
             TextureHandle color, TextureHandle depth)
         {
-            // Material opt-in is set at authoring/migration before culling. The list
+            // Material opt-in is set at authoring time before culling. The list
             // selects only that pass and writes only geometry, including in early queues.
             using var builder = graph.AddRasterRenderPass<OutlineNormalDepthPassData>(
                 "Ho GB Authored Geometry Coverage", out var pass, ProfilingSampler);

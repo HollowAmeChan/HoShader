@@ -1,7 +1,6 @@
 using HoUrpExtension.GTAO;
 using UnityEditor;
 using UnityEngine;
-using UnityEngine.Rendering.Universal;
 
 namespace HoUrpExtension.Editor.GTAO
 {
@@ -59,9 +58,6 @@ namespace HoUrpExtension.Editor.GTAO
                 DrawProperty("filterRadius", "滤波半径");
                 DrawProperty("filterAdaptivity", "滤波自适应");
                 DrawProperty("boxPassCount", "Box 迭代次数");
-                DrawProperty("passEvent", "输出时机", "Ho GTAO 在不透明绘制前发布 AO，需要 Geometry Buffer 先产出输入。");
-                if (Find("passEvent").intValue != (int)RenderPassEvent.BeforeRenderingOpaques)
-                    EditorGUILayout.HelpBox("请将输出时机设到不透明绘制前。运行时将使用 BeforeRenderingOpaques。", MessageType.Warning);
                 DrawProperty("shader", "着色器");
             }
         }

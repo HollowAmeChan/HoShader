@@ -7,7 +7,6 @@ namespace HoUrpExtension.Editor.PostProcessing
     public sealed class HoPostLayerPreset : ScriptableObject
     {
         [SerializeField, HideInInspector] private HoPostLayer layer;
-        public HoPostEffect Effect => layer.effect;
         internal bool IsValid => layer != null && HoPostCatalog.TryGet(layer.effect, out _);
 
         internal void Capture(HoPostLayer source)

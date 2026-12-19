@@ -670,15 +670,9 @@ namespace HoUrpExtension.GTAO
             this.motionMaterial = motionMaterial;
             this.debugMaterial = debugMaterial;
             this.history = history;
-            // Same-event order is intentional: HoUrp's explicit enqueue-order
-            // tie-breaker follows the Renderer Feature list (GeometryBuffer must
-            // be listed above Ho-GTAO).
-            // AO is sampled by opaque Ho materials, so legacy assets that
-            // still serialize AfterRenderingOpaques must not move this pass
-            // behind the consumer draw.
-            renderPassEvent = settings != null && settings.passEvent == RenderPassEvent.BeforeRenderingOpaques
-                ? settings.passEvent
-                : RenderPassEvent.BeforeRenderingOpaques;
+            // Opaque materials read AO. HoURP resolves the same event in Renderer order,
+            // so place Geometry Buffer above GTAO.
+            renderPassEvent = RenderPassEvent.BeforeRenderingOpaques;
             // Motion vectors are only needed by temporal accumulation or its
             // diagnostics. Low quality can therefore avoid scheduling the
             // full-resolution URP motion-vector pass altogether.

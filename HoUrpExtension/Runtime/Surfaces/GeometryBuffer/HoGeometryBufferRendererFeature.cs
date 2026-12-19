@@ -14,7 +14,7 @@ namespace HoUrpExtension.GeometryBuffer
         [SerializeField]
         private HoGeometryBufferSettings settings = new HoGeometryBufferSettings();
         [SerializeField]
-        private HoSurfaceBufferSettings surfaceSettings = new HoSurfaceBufferSettings { enabled = false };
+        private HoSurfaceBufferSettings surfaceSettings = new HoSurfaceBufferSettings();
 
         private readonly HoSurfaceBufferSettings runtimeSurfaceSettings = new HoSurfaceBufferSettings();
         private HoGeometryBufferSurface surface;
@@ -94,7 +94,6 @@ namespace HoUrpExtension.GeometryBuffer
                 return null;
 
             runtimeSurfaceSettings.CopyFrom(surfaceSettings);
-            runtimeSurfaceSettings.enabled = true;
             runtimeSurfaceSettings.alwaysProduce = HoVolumeActivation.IsEnabled(volume, volume.alwaysProduce);
             runtimeSurfaceSettings.debugMode = volume.debugMode.value;
             runtimeSurfaceSettings.debugInSceneView = volume.debugInSceneView.value;

@@ -36,11 +36,6 @@ namespace HoUrpExtension.RT
             && material.GetTag("HoEnvironmentSurface", false) == "1"
             && material.HasProperty("_BaseMap") && material.HasProperty("_BaseColor");
 
-        internal static void CopyEnvironmentBaseToAdapter(Material source, Material adapter)
-        {
-            HoRTMaterialFamilies.CopyBaseAndAlpha(source, adapter);
-        }
-
         private static bool SupportsTexture(Material material, string name)
         {
             if (!material.HasProperty(name)) return true;

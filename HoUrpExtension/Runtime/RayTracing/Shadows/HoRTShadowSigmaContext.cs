@@ -25,7 +25,6 @@ namespace HoUrpExtension.RTShadow
         private float timeDelta;
         internal bool LastReset { get; private set; }
         internal int LastFrame { get; private set; }
-        internal int DispatchCount => nrd.LastDispatchCount;
 
         internal HoRTShadowSigmaContext(int width, int height, ComputeShader[] shaders, int estimates = 1)
         {

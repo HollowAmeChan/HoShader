@@ -19,7 +19,6 @@ namespace HoUrpExtension.RTDI
         private GraphicsFence auxiliaryFence;
         private bool auxiliaryFenceRecorded;
         private readonly List<(GraphicsBuffer buffer,GraphicsFence fence)> retiredAuxiliary=new();
-        internal int RetiredAuxiliaryCount=>retiredAuxiliary.Count;
         internal void PrepareAuxiliary(bool enabled,int lightCount,bool native)
         {
             for(int i=retiredAuxiliary.Count-1;i>=0;i--)if(retiredAuxiliary[i].fence.passed){retiredAuxiliary[i].buffer.Dispose();retiredAuxiliary.RemoveAt(i);}

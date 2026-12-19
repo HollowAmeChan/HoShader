@@ -8,9 +8,6 @@ namespace HoUrpExtension.GeometryBuffer
     [Serializable]
     public sealed class HoGeometryBufferSettings
     {
-        [HideInInspector] // Retained for serialized Renderer Data migration.
-        public bool enabled = true;
-
         [InspectorName("Layer Mask")]
         public LayerMask layerMask = -1;
 
@@ -26,9 +23,6 @@ namespace HoUrpExtension.GeometryBuffer
         [InspectorName("Render Scale")]
         public HoGeometryBufferRenderScale renderScale = HoGeometryBufferRenderScale.Full;
 
-        [HideInInspector]
-        public bool enableSkyBuffer;
-
         [InspectorName("Sky Render Scale")]
         public HoGeometryBufferRenderScale skyRenderScale = HoGeometryBufferRenderScale.Half;
 
@@ -40,23 +34,6 @@ namespace HoUrpExtension.GeometryBuffer
 
         [InspectorName("Debug Shader")]
         public Shader debugShader;
-
-        [HideInInspector]
-        public HoGeometryBufferDebugMode debugMode = HoGeometryBufferDebugMode.Off;
-
-        [HideInInspector]
-        public bool debugInSceneView = true;
-
-        [HideInInspector]
-        public bool debugInGameView;
-
-        [HideInInspector]
-        [Min(0.0f)]
-        public float debugDepthNear = 0.0f;
-
-        [HideInInspector]
-        [Min(0.0001f)]
-        public float debugDepthFar = 25.0f;
     }
 
     public enum HoGeometryBufferRenderScale

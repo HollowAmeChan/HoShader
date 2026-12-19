@@ -29,7 +29,7 @@ namespace HoUrpExtension.AttributeComposite
         internal void Enqueue(ScriptableRenderer renderer)
         {
             var settings = ResolveSettings(renderer);
-            if (settings == null || !settings.enabled || !settings.enableSemanticLanes)
+            if (settings == null || !settings.enableSemanticLanes)
                 return;
 
             if (SystemInfo.supportedRenderTargetCount < HoRegionMaskSemanticShaderConstants.SemanticAttachmentCount)

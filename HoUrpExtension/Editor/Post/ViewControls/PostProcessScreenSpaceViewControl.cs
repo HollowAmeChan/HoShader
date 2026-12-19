@@ -86,11 +86,6 @@ namespace HoUrpExtension.Editor.PostProcessing
             }
         }
 
-        public static bool Contains(Rect rect, Vector2 point)
-        {
-            return point.x >= rect.xMin && point.x <= rect.xMax && point.y >= rect.yMin && point.y <= rect.yMax;
-        }
-
         public static Vector2 UvToGui(Vector2 uv, Rect rect)
         {
             return new Vector2(rect.x + uv.x * rect.width, rect.y + (1.0f - uv.y) * rect.height);
@@ -280,11 +275,6 @@ namespace HoUrpExtension.Editor.PostProcessing
             }
 
             DrawBoxHandle(handle.Position, handle.Color, active);
-        }
-
-        public static void DrawHandle(Vector2 center, string label, Color color, bool active = false)
-        {
-            DrawBoxHandle(center, color, active);
         }
 
         private static void DrawBoxHandle(Vector2 center, Color color, bool active)
