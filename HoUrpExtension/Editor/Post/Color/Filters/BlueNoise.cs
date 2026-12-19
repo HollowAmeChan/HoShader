@@ -12,10 +12,7 @@ namespace HoUrpExtension.Editor.PostProcessing
         {
             SerializedProperty parameters0 = element.FindPropertyRelative("parameters0");
             SerializedProperty parameters1 = element.FindPropertyRelative("parameters1");
-            SerializedProperty color = element.FindPropertyRelative("color");
             SerializedProperty enabled = element.FindPropertyRelative("enabled");
-
-            EnsureBlueNoiseDefaults(parameters0, parameters1, color);
 
             float y = rect.y;
             y = DrawFoldoutLine(rect, y, element, enabled);
@@ -57,36 +54,5 @@ namespace HoUrpExtension.Editor.PostProcessing
             EditorGUI.indentLevel--;
         }
 
-        private static void EnsureBlueNoiseDefaults(
-            SerializedProperty parameters0,
-            SerializedProperty parameters1,
-            SerializedProperty color)
-        {
-            bool assignedDefaults = false;
-            if (parameters0 != null && parameters0.propertyType == SerializedPropertyType.Vector4 && parameters0.vector4Value.sqrMagnitude <= 0.000001f)
-            {
-                parameters0.vector4Value = new Vector4(0.0f, 1.0f, 18.0f, 0.78f);
-                assignedDefaults = true;
-            }
-            else if (parameters0 != null && parameters0.propertyType == SerializedPropertyType.Vector4)
-            {
-                Vector4 value = parameters0.vector4Value;
-                if (value.z > 0.0f && value.z < 4.0f)
-                {
-                    value.z = 18.0f;
-                    parameters0.vector4Value = value;
-                }
-            }
-
-            if (parameters1 != null && parameters1.propertyType == SerializedPropertyType.Vector4 && parameters1.vector4Value.sqrMagnitude <= 0.000001f)
-            {
-                parameters1.vector4Value = new Vector4(0.35f, 0.75f, 0.18f, 12.0f);
-            }
-
-            if (assignedDefaults && color != null && color.propertyType == SerializedPropertyType.Color && color.colorValue == Color.white)
-            {
-                color.colorValue = Color.black;
-            }
-        }
     }
 }

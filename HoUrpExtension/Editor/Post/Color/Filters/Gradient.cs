@@ -91,13 +91,6 @@ namespace HoUrpExtension.Editor.PostProcessing
             }
 
             Vector4 value = parameters0.vector4Value;
-            if (value.sqrMagnitude <= 0.000001f)
-            {
-                // EnsureGradientDefaults initializes an empty layer to the linear mode (1).
-                // Return the same mode here so ReorderableList reserves the correct height
-                // before DrawGradientElement performs that initialization.
-                return 1;
-            }
 
             return Mathf.Clamp(Mathf.RoundToInt(value.x), 0, GradientModeNames.Length - 1);
         }
@@ -119,7 +112,7 @@ namespace HoUrpExtension.Editor.PostProcessing
             SerializedProperty color = element.FindPropertyRelative("color");
             SerializedProperty enabled = element.FindPropertyRelative("enabled");
 
-            // Keep malformed/legacy serialized data from throwing during a domain reload.
+            // Keep malformed serialized data from throwing during a domain reload.
             // The generic layer UI still exposes the effect and allows the asset to be repaired.
             if (parameters0 == null || parameters1 == null || parameters2 == null ||
                 parameters3 == null || parameters4 == null || parameters5 == null ||
@@ -128,8 +121,6 @@ namespace HoUrpExtension.Editor.PostProcessing
                 DrawSimpleLayerElement(rect, element);
                 return;
             }
-
-            EnsureGradientDefaults(parameters0, parameters1, parameters2, parameters3, parameters4, parameters5);
 
             float y = rect.y;
             y = DrawFoldoutLine(rect, y, element, enabled);
@@ -271,59 +262,6 @@ namespace HoUrpExtension.Editor.PostProcessing
             return new Vector4(color.r, color.g, color.b, color.a);
         }
 
-        private static void EnsureGradientDefaults(
-            SerializedProperty parameters0,
-            SerializedProperty parameters1,
-            SerializedProperty parameters2,
-            SerializedProperty parameters3,
-            SerializedProperty parameters4,
-            SerializedProperty parameters5)
-        {
-            if (parameters0 != null && parameters0.propertyType == SerializedPropertyType.Vector4 && parameters0.vector4Value.sqrMagnitude <= 0.000001f)
-            {
-                parameters0.vector4Value = new Vector4(1.0f, 1.0f, 5.0f, 1.0f);
-            }
-
-            if (parameters1 != null && parameters1.propertyType == SerializedPropertyType.Vector4 && parameters1.vector4Value.sqrMagnitude <= 0.000001f)
-            {
-                parameters1.vector4Value = Vector4.zero;
-            }
-
-            if (parameters2 != null && parameters2.propertyType == SerializedPropertyType.Vector4 && parameters2.vector4Value.sqrMagnitude <= 0.000001f)
-            {
-                parameters2.vector4Value = new Vector4(1.0f, 0.5f, 1.0f, 0.0f);
-            }
-
-            if (parameters3 != null && parameters3.propertyType == SerializedPropertyType.Vector4 && parameters3.vector4Value.sqrMagnitude <= 0.000001f)
-            {
-                parameters3.vector4Value = new Vector4(0.0f, 0.0f, 0.0f, 1.0f);
-            }
-
-            if (parameters0 == null || parameters0.propertyType != SerializedPropertyType.Vector4)
-            {
-                return;
-            }
-
-            int mode = Mathf.Clamp(Mathf.RoundToInt(parameters0.vector4Value.x), 0, GradientModeNames.Length - 1);
-            if (!GetGradientUsesTwoPointGeometry(mode))
-            {
-                return;
-            }
-
-            // Two-point geometry needs a usable default: B below the centre, smooth falloff,
-            // aspect 1. Zero means "degenerate ramp" / "maximally squashed ellipse", so it has
-            // to be replaced the first time such a layer is drawn.
-            if (parameters4 != null && parameters4.propertyType == SerializedPropertyType.Vector4 && parameters4.vector4Value.sqrMagnitude <= 0.000001f)
-            {
-                parameters4.vector4Value = new Vector4(0.0f, -0.25f, 1.0f, 0.0f);
-            }
-
-            if (parameters5 != null && parameters5.propertyType == SerializedPropertyType.Vector4 && parameters5.vector4Value.sqrMagnitude <= 0.000001f)
-            {
-                parameters5.vector4Value = new Vector4(1.0f, 0.0f, 0.0f, 0.0f);
-            }
-        }
-
         private void EnableGradientViewControl(SerializedProperty element)
         {
             if (serializedObject?.targetObject == null || element == null)
@@ -412,7 +350,6 @@ namespace HoUrpExtension.Editor.PostProcessing
                 DisableGradientViewControl();
                 return;
             }
-            EnsureGradientDefaults(parameters0, parameters1, parameters2, parameters3, parameters4, parameters5);
 
             Vector4 p0 = parameters0.vector4Value;
             Vector4 p1 = parameters1.vector4Value;
@@ -607,7 +544,7 @@ namespace HoUrpExtension.Editor.PostProcessing
             }
 
             // Radius handle: in the two-point geometry the spread is defined by point B, so the
-            // handle slides B along the current axis instead of touching the legacy radius field.
+            // handle slides B along the current axis instead of touching the radius field.
             if (twoPoint)
             {
                 Vector2 direction = GetGradientTwoPointDirection(p1, p4, aspect);

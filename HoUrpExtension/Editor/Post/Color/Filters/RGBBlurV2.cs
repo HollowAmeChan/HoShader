@@ -10,7 +10,6 @@ namespace HoUrpExtension.Editor.PostProcessing
         {
             SerializedProperty parameters0 = element.FindPropertyRelative("parameters0");
             SerializedProperty enabled = element.FindPropertyRelative("enabled");
-            EnsureRgbBlurV2Defaults(parameters0);
 
             float y = rect.y;
             y = DrawFoldoutLine(rect, y, element, enabled);
@@ -34,17 +33,5 @@ namespace HoUrpExtension.Editor.PostProcessing
             EditorGUI.indentLevel--;
         }
 
-        private static void EnsureRgbBlurV2Defaults(SerializedProperty parameters0)
-        {
-            if (parameters0 == null || parameters0.propertyType != SerializedPropertyType.Vector4)
-            {
-                return;
-            }
-
-            if (parameters0.vector4Value.sqrMagnitude <= 0.000001f)
-            {
-                parameters0.vector4Value = Vector4.zero;
-            }
-        }
     }
 }

@@ -46,7 +46,6 @@ namespace HoUrpExtension.Editor.PostProcessing
             Vector4 p3 = parameters3.vector4Value;
             Vector4 p4 = parameters4.vector4Value;
             Vector4 p5 = parameters5.vector4Value;
-            EnsureSkyTyndallDefaults(ref p0, ref p1, ref p2, ref p3, ref p4, ref p5);
 
             p0.x = EditorGUI.Slider(new Rect(rect.x, y, rect.width, LineHeight), "半径", p0.x, 0.0f, 1.0f);
             y += LineHeight + LineSpacing;
@@ -105,44 +104,6 @@ namespace HoUrpExtension.Editor.PostProcessing
             parameters3.vector4Value = p3;
             parameters4.vector4Value = p4;
             parameters5.vector4Value = p5;
-        }
-
-        private static void EnsureSkyTyndallDefaults(ref Vector4 p0, ref Vector4 p1, ref Vector4 p2, ref Vector4 p3, ref Vector4 p4, ref Vector4 p5)
-        {
-            if (p0 == Vector4.zero && p1 == Vector4.zero && p2 == Vector4.zero && p3 == Vector4.zero && p4 == Vector4.zero && p5 == Vector4.zero)
-            {
-                p0 = new Vector4(1.0f, 8.0f, 1.52f, 1.15f);
-                p1 = new Vector4(0.65f, 1.0f, 0.70f, 2.0f);
-                p2 = new Vector4(0.72f, 0.45f, 1.15f, 0.75f);
-                p3 = new Vector4(0.68f, 0.0f, 1.0f, 1.0f);
-                p4 = BuildSkyTyndallDirection(90.0f, false);
-                p5 = new Vector4(0.06f, 1.2f, 0.0f, 0.99f);
-                return;
-            }
-
-            if (p1.z <= 0.0001f || p1.z > 1.0f)
-            {
-                p1.z = 0.94f;
-            }
-
-            if (p4 == Vector4.zero)
-            {
-                p4 = BuildSkyTyndallDirection(90.0f, false);
-            }
-            else if (p4.w > 0.5f && p4.x * p4.x + p4.y * p4.y <= 0.0001f)
-            {
-                float angle = Mathf.Abs(p4.z) <= 0.0001f ? 90.0f : p4.z;
-                p4 = BuildSkyTyndallDirection(angle, true);
-            }
-
-            if (p5 == Vector4.zero)
-            {
-                p5 = new Vector4(0.06f, 1.2f, 0.0f, 0.99f);
-            }
-            else if (p5.z < 1.5f && p5.w <= 0.0001f)
-            {
-                p5.w = 0.99f;
-            }
         }
 
         private static Vector4 BuildSkyTyndallDirection(float angleDegrees, bool enabled)

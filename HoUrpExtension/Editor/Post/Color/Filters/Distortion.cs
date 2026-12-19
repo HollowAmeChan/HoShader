@@ -13,7 +13,6 @@ namespace HoUrpExtension.Editor.PostProcessing
             SerializedProperty texture = element.FindPropertyRelative("texture");
             SerializedProperty enabled = element.FindPropertyRelative("enabled");
 
-            EnsureDistortionDefaults(parameters0, parameters1);
             if (texture != null && texture.propertyType == SerializedPropertyType.ObjectReference && texture.objectReferenceValue == null)
             {
                 texture.objectReferenceValue = LoadDefaultDistortionTexture();
@@ -51,19 +50,6 @@ namespace HoUrpExtension.Editor.PostProcessing
             parameters0.vector4Value = distortionParams0;
             parameters1.vector4Value = distortionParams1;
             EditorGUI.indentLevel--;
-        }
-
-        private static void EnsureDistortionDefaults(SerializedProperty parameters0, SerializedProperty parameters1)
-        {
-            if (parameters0 != null && parameters0.propertyType == SerializedPropertyType.Vector4 && parameters0.vector4Value.sqrMagnitude <= 0.000001f)
-            {
-                parameters0.vector4Value = new Vector4(5.0f, 0.1f, 0.2f, 0.1f);
-            }
-
-            if (parameters1 != null && parameters1.propertyType == SerializedPropertyType.Vector4 && parameters1.vector4Value.sqrMagnitude <= 0.000001f)
-            {
-                parameters1.vector4Value = new Vector4(1.0f, 1.0f, 0.0f, -2.0f);
-            }
         }
 
         private static Texture2D LoadDefaultDistortionTexture()

@@ -13,8 +13,6 @@ namespace HoUrpExtension.Editor.PostProcessing
             SerializedProperty parameters2 = element.FindPropertyRelative("parameters2");
             SerializedProperty enabled = element.FindPropertyRelative("enabled");
 
-            EnsurePrismFractureDefaults(parameters0, parameters1, parameters2);
-
             float y = rect.y;
             y = DrawFoldoutLine(rect, y, element, enabled);
             if (!element.isExpanded)
@@ -62,22 +60,5 @@ namespace HoUrpExtension.Editor.PostProcessing
             EditorGUI.indentLevel--;
         }
 
-        private static void EnsurePrismFractureDefaults(SerializedProperty parameters0, SerializedProperty parameters1, SerializedProperty parameters2)
-        {
-            if (parameters0 != null && parameters0.propertyType == SerializedPropertyType.Vector4 && parameters0.vector4Value.sqrMagnitude <= 0.000001f)
-            {
-                parameters0.vector4Value = new Vector4(0.5f, 0.5f, 0.42f, 0.12f);
-            }
-
-            if (parameters1 != null && parameters1.propertyType == SerializedPropertyType.Vector4 && parameters1.vector4Value.sqrMagnitude <= 0.000001f)
-            {
-                parameters1.vector4Value = new Vector4(0.58f, 0.74f, 15.0f, 0.0f);
-            }
-
-            if (parameters2 != null && parameters2.propertyType == SerializedPropertyType.Vector4 && parameters2.vector4Value.sqrMagnitude <= 0.000001f)
-            {
-                parameters2.vector4Value = new Vector4(0.38f, 1.0f, 0.0f, 0.0f);
-            }
-        }
     }
 }

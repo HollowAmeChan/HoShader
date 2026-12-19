@@ -54,45 +54,52 @@ namespace HoUrpExtension.Editor.PostProcessing
 
         private void ShowLayerPresetMenu(SerializedProperty element)
         {
-            HoPostEffect effect = GetEffect(element);
-            string propertyPath = element.propertyPath;
-            GenericMenu menu = new GenericMenu();
+            var menu = new GenericMenu();
             AddLayerCommands(menu, element);
             menu.AddSeparator(string.Empty);
-            if (HoPostCatalog.Get(effect).UsesSceneInputs)
-            {
-                AddPresetMenuItem(menu, propertyPath, effect, "默认", ApplySceneLayerDefaultPreset);
-                AddSceneLayerSpecificPresetMenuItems(menu, propertyPath, effect);
-            }
-            else
-            {
-                AddPresetMenuItem(menu, propertyPath, effect, "默认", ApplyColorLayerDefaultPreset);
-                AddColorLayerSpecificPresetMenuItems(menu, propertyPath, effect);
-            }
+            CollectLayerPresets(element, (label, apply) => menu.AddItem(new GUIContent(label), false, () => apply()));
             menu.ShowAsContext();
         }
 
+        internal delegate void AddPreset(string label, Action apply);
+
+        internal void CollectLayerPresets(SerializedProperty element, AddPreset menu)
+        {
+            var effect = GetEffect(element);
+            string layerId = element.FindPropertyRelative("layerId").stringValue;
+            AddPresetMenuItem(menu, layerId, effect, "默认", ApplyLayerDefaultPreset);
+            if (HoPostCatalog.Get(effect).UsesSceneInputs)
+                AddSceneLayerSpecificPresetMenuItems(menu, layerId, effect);
+            else
+                AddColorLayerSpecificPresetMenuItems(menu, layerId, effect);
+        }
+
         private void AddPresetMenuItem(
-            GenericMenu menu,
-            string propertyPath,
+            AddPreset menu,
+            string layerId,
             HoPostEffect effect,
             string label,
             Action<SerializedProperty, HoPostEffect> apply)
         {
-            menu.AddItem(new GUIContent(label), false, () => ApplyColorLayerPreset(propertyPath, effect, apply));
+            menu(label, () => ApplyLayerPreset(layerId, effect, apply));
         }
 
-        private void ApplyColorLayerPreset(
-            string propertyPath,
+        private void ApplyLayerPreset(
+            string layerId,
             HoPostEffect effect,
             Action<SerializedProperty, HoPostEffect> apply)
         {
             serializedObject.Update();
-            SerializedProperty element = serializedObject.FindProperty(propertyPath);
-            if (element == null)
+            // A menu callback can outlive a reorder or removal. Never edit a neighbour.
+            SerializedProperty element = null;
+            for (int i = 0; i < layerValues.arraySize; i++)
             {
-                return;
+                var candidate = layerValues.GetArrayElementAtIndex(i);
+                if (candidate.FindPropertyRelative("layerId").stringValue != layerId) continue;
+                element = candidate;
+                break;
             }
+            if (element == null || GetEffect(element) != effect) return;
 
             bool wasExpanded = element.isExpanded;
             bool wasEnabled = GetBoolValue(element, "enabled", true);
@@ -108,14 +115,14 @@ namespace HoUrpExtension.Editor.PostProcessing
             }
         }
 
-        private void AddColorLayerSpecificPresetMenuItems(GenericMenu menu, string propertyPath, HoPostEffect effect)
+        private void AddColorLayerSpecificPresetMenuItems(AddPreset menu, string layerId, HoPostEffect effect)
         {
             if (effect == HoPostEffect.Particle)
             {
-                AddPresetMenuItem(menu, propertyPath, effect, "缓降飘落羽毛", ApplyColorLayerSoftFeatherParticlePreset);
-                AddPresetMenuItem(menu, propertyPath, effect, "透视放射羽毛", ApplyColorLayerRadialFeatherParticlePreset);
-                AddPresetMenuItem(menu, propertyPath, effect, "铺满屏落羽毛", ApplyColorLayerFilledFeatherParticlePreset);
-                AddPresetMenuItem(menu, propertyPath, effect, "乱流飞散羽毛", ApplyColorLayerChaoticFeatherParticlePreset);
+                AddPresetMenuItem(menu, layerId, effect, "缓降飘落羽毛", ApplyColorLayerSoftFeatherParticlePreset);
+                AddPresetMenuItem(menu, layerId, effect, "透视放射羽毛", ApplyColorLayerRadialFeatherParticlePreset);
+                AddPresetMenuItem(menu, layerId, effect, "铺满屏落羽毛", ApplyColorLayerFilledFeatherParticlePreset);
+                AddPresetMenuItem(menu, layerId, effect, "乱流飞散羽毛", ApplyColorLayerChaoticFeatherParticlePreset);
                 return;
             }
 
@@ -123,211 +130,209 @@ namespace HoUrpExtension.Editor.PostProcessing
             {
                 case HoPostEffect.SharpenBefore:
                 case HoPostEffect.SharpenAfter:
-                    AddPresetMenuItem(menu, propertyPath, effect, "柔和锐化", ApplyColorLayerSoftSharpenPreset);
-                    AddPresetMenuItem(menu, propertyPath, effect, "清晰锐化", ApplyColorLayerClearSharpenPreset);
+                    AddPresetMenuItem(menu, layerId, effect, "柔和锐化", ApplyColorLayerSoftSharpenPreset);
+                    AddPresetMenuItem(menu, layerId, effect, "清晰锐化", ApplyColorLayerClearSharpenPreset);
                     break;
                 case HoPostEffect.AutoWhiteBalance:
-                    AddPresetMenuItem(menu, propertyPath, effect, "暖色校正", ApplyColorLayerWarmWhiteBalancePreset);
-                    AddPresetMenuItem(menu, propertyPath, effect, "冷色校正", ApplyColorLayerCoolWhiteBalancePreset);
+                    AddPresetMenuItem(menu, layerId, effect, "暖色校正", ApplyColorLayerWarmWhiteBalancePreset);
+                    AddPresetMenuItem(menu, layerId, effect, "冷色校正", ApplyColorLayerCoolWhiteBalancePreset);
                     break;
                 case HoPostEffect.LevelAdjustment:
-                    AddPresetMenuItem(menu, propertyPath, effect, "增强对比", ApplyColorLayerContrastLevelPreset);
-                    AddPresetMenuItem(menu, propertyPath, effect, "柔和褪色", ApplyColorLayerFadeLevelPreset);
+                    AddPresetMenuItem(menu, layerId, effect, "增强对比", ApplyColorLayerContrastLevelPreset);
+                    AddPresetMenuItem(menu, layerId, effect, "柔和褪色", ApplyColorLayerFadeLevelPreset);
                     break;
                 case HoPostEffect.ColorGradingCustom:
-                    AddColorLayerColorGradingLookMenuItems(menu, propertyPath, effect);
+                    AddColorLayerColorGradingLookMenuItems(menu, layerId, effect);
                     break;
                 case HoPostEffect.Gradient:
-                    AddPresetMenuItem(menu, propertyPath, effect, "顶光", ApplyColorLayerTopLightGradientPreset);
-                    AddPresetMenuItem(menu, propertyPath, effect, "底光", ApplyColorLayerBottomLightGradientPreset);
-                    AddPresetMenuItem(menu, propertyPath, effect, "黄昏", ApplyColorLayerDuskGradientPreset);
-                    AddPresetMenuItem(menu, propertyPath, effect, "黄昏夜晚", ApplyColorLayerDuskNightGradientPreset);
-                    AddPresetMenuItem(menu, propertyPath, effect, "冷月夜", ApplyColorLayerMoonNightGradientPreset);
-                    AddPresetMenuItem(menu, propertyPath, effect, "压暗圆形", ApplyColorLayerRadialShadeGradientPreset);
-                    AddPresetMenuItem(menu, propertyPath, effect, "暖色叠光", ApplyColorLayerWarmOverlayGradientPreset);
-                    AddPresetMenuItem(menu, propertyPath, effect, "天空 ND", ApplyColorLayerSkyNdGradientPreset);
-                    AddPresetMenuItem(menu, propertyPath, effect, "反向渐变", ApplyColorLayerReverseGradientPreset);
-                    AddPresetMenuItem(menu, propertyPath, effect, "旋转椭圆", ApplyColorLayerRotatedEllipseGradientPreset);
-                    AddPresetMenuItem(menu, propertyPath, effect, "锥形扫光", ApplyColorLayerConicSweepGradientPreset);
+                    AddPresetMenuItem(menu, layerId, effect, "顶光", ApplyColorLayerTopLightGradientPreset);
+                    AddPresetMenuItem(menu, layerId, effect, "底光", ApplyColorLayerBottomLightGradientPreset);
+                    AddPresetMenuItem(menu, layerId, effect, "黄昏", ApplyColorLayerDuskGradientPreset);
+                    AddPresetMenuItem(menu, layerId, effect, "黄昏夜晚", ApplyColorLayerDuskNightGradientPreset);
+                    AddPresetMenuItem(menu, layerId, effect, "冷月夜", ApplyColorLayerMoonNightGradientPreset);
+                    AddPresetMenuItem(menu, layerId, effect, "压暗圆形", ApplyColorLayerRadialShadeGradientPreset);
+                    AddPresetMenuItem(menu, layerId, effect, "暖色叠光", ApplyColorLayerWarmOverlayGradientPreset);
+                    AddPresetMenuItem(menu, layerId, effect, "天空 ND", ApplyColorLayerSkyNdGradientPreset);
+                    AddPresetMenuItem(menu, layerId, effect, "反向渐变", ApplyColorLayerReverseGradientPreset);
+                    AddPresetMenuItem(menu, layerId, effect, "旋转椭圆", ApplyColorLayerRotatedEllipseGradientPreset);
+                    AddPresetMenuItem(menu, layerId, effect, "锥形扫光", ApplyColorLayerConicSweepGradientPreset);
                     break;
                 case HoPostEffect.Glow:
-                    AddPresetMenuItem(menu, propertyPath, effect, "柔和发光", ApplyColorLayerSoftGlowPreset);
-                    AddPresetMenuItem(menu, propertyPath, effect, "强发光", ApplyColorLayerStrongGlowPreset);
-                    AddPresetMenuItem(menu, propertyPath, effect, "星芒", ApplyColorLayerStarGlowPreset);
+                    AddPresetMenuItem(menu, layerId, effect, "柔和发光", ApplyColorLayerSoftGlowPreset);
+                    AddPresetMenuItem(menu, layerId, effect, "强发光", ApplyColorLayerStrongGlowPreset);
+                    AddPresetMenuItem(menu, layerId, effect, "星芒", ApplyColorLayerStarGlowPreset);
                     break;
                 case HoPostEffect.CenterColorCorrection:
-                    AddPresetMenuItem(menu, propertyPath, effect, "中心提亮", ApplyColorLayerCenterBrightPreset);
-                    AddPresetMenuItem(menu, propertyPath, effect, "中心降饱和", ApplyColorLayerCenterDesaturatePreset);
+                    AddPresetMenuItem(menu, layerId, effect, "中心提亮", ApplyColorLayerCenterBrightPreset);
+                    AddPresetMenuItem(menu, layerId, effect, "中心降饱和", ApplyColorLayerCenterDesaturatePreset);
                     break;
                 case HoPostEffect.Kuwahara:
-                    AddPresetMenuItem(menu, propertyPath, effect, "柔和绘画", ApplyColorLayerSoftKuwaharaPreset);
-                    AddPresetMenuItem(menu, propertyPath, effect, "线稿强化", ApplyColorLayerLineKuwaharaPreset);
+                    AddPresetMenuItem(menu, layerId, effect, "柔和绘画", ApplyColorLayerSoftKuwaharaPreset);
+                    AddPresetMenuItem(menu, layerId, effect, "线稿强化", ApplyColorLayerLineKuwaharaPreset);
                     break;
                 case HoPostEffect.Weather:
-                    AddPresetMenuItem(menu, propertyPath, effect, "雨", ApplyColorLayerRainWeatherPreset);
-                    AddPresetMenuItem(menu, propertyPath, effect, "雪", ApplyColorLayerSnowWeatherPreset);
-                    AddPresetMenuItem(menu, propertyPath, effect, "烟雾", ApplyColorLayerSmokeWeatherPreset);
-                    AddPresetMenuItem(menu, propertyPath, effect, "灰尘", ApplyColorLayerDustWeatherPreset);
+                    AddPresetMenuItem(menu, layerId, effect, "雨", ApplyColorLayerRainWeatherPreset);
+                    AddPresetMenuItem(menu, layerId, effect, "雪", ApplyColorLayerSnowWeatherPreset);
+                    AddPresetMenuItem(menu, layerId, effect, "烟雾", ApplyColorLayerSmokeWeatherPreset);
+                    AddPresetMenuItem(menu, layerId, effect, "灰尘", ApplyColorLayerDustWeatherPreset);
                     break;
                 case HoPostEffect.Particle:
-                    AddPresetMenuItem(menu, propertyPath, effect, "缓降羽毛", ApplyColorLayerSoftFeatherParticlePreset);
-                    AddPresetMenuItem(menu, propertyPath, effect, "透视放射羽毛", ApplyColorLayerRadialFeatherParticlePreset);
+                    AddPresetMenuItem(menu, layerId, effect, "缓降羽毛", ApplyColorLayerSoftFeatherParticlePreset);
+                    AddPresetMenuItem(menu, layerId, effect, "透视放射羽毛", ApplyColorLayerRadialFeatherParticlePreset);
                     break;
                 case HoPostEffect.GlitchArt:
-                    AddPresetMenuItem(menu, propertyPath, effect, "赛博慢抖", ApplyColorLayerCyberGlitchArtPreset);
-                    AddPresetMenuItem(menu, propertyPath, effect, "轻微故障", ApplyColorLayerSoftGlitchArtPreset);
-                    AddPresetMenuItem(menu, propertyPath, effect, "强烈故障", ApplyColorLayerStrongGlitchArtPreset);
+                    AddPresetMenuItem(menu, layerId, effect, "赛博慢抖", ApplyColorLayerCyberGlitchArtPreset);
+                    AddPresetMenuItem(menu, layerId, effect, "轻微故障", ApplyColorLayerSoftGlitchArtPreset);
+                    AddPresetMenuItem(menu, layerId, effect, "强烈故障", ApplyColorLayerStrongGlitchArtPreset);
                     break;
                 case HoPostEffect.PrismFracture:
-                    AddPresetMenuItem(menu, propertyPath, effect, "柔和棱镜", ApplyColorLayerSoftPrismFracturePreset);
-                    AddPresetMenuItem(menu, propertyPath, effect, "中心碎裂", ApplyColorLayerCenterPrismFracturePreset);
-                    AddPresetMenuItem(menu, propertyPath, effect, "强彩虹折射", ApplyColorLayerRainbowPrismFracturePreset);
+                    AddPresetMenuItem(menu, layerId, effect, "柔和棱镜", ApplyColorLayerSoftPrismFracturePreset);
+                    AddPresetMenuItem(menu, layerId, effect, "中心碎裂", ApplyColorLayerCenterPrismFracturePreset);
+                    AddPresetMenuItem(menu, layerId, effect, "强彩虹折射", ApplyColorLayerRainbowPrismFracturePreset);
                     break;
                 case HoPostEffect.Glass:
-                    AddPresetMenuItem(menu, propertyPath, effect, "圆角毛玻璃", ApplyColorLayerRoundedGlassPreset);
-                    AddPresetMenuItem(menu, propertyPath, effect, "折射多边形", ApplyColorLayerPolygonGlassPreset);
+                    AddPresetMenuItem(menu, layerId, effect, "圆角毛玻璃", ApplyColorLayerRoundedGlassPreset);
+                    AddPresetMenuItem(menu, layerId, effect, "折射多边形", ApplyColorLayerPolygonGlassPreset);
                     break;
                 case HoPostEffect.GradientMap:
-                    AddColorLayerGradientMapLookMenuItems(menu, propertyPath, effect);
+                    AddColorLayerGradientMapLookMenuItems(menu, layerId, effect);
                     break;
                 case HoPostEffect.Halftone:
-                    AddColorLayerHalftoneLookMenuItems(menu, propertyPath, effect);
+                    AddColorLayerHalftoneLookMenuItems(menu, layerId, effect);
                     break;
                 case HoPostEffect.SpeedLines:
-                    AddPresetMenuItem(menu, propertyPath, effect, "白色光晕", ApplyColorLayerWhiteSpeedLinesPreset);
-                    AddPresetMenuItem(menu, propertyPath, effect, "黑色漫画", ApplyColorLayerBlackMangaSpeedLinesPreset);
+                    AddPresetMenuItem(menu, layerId, effect, "白色光晕", ApplyColorLayerWhiteSpeedLinesPreset);
+                    AddPresetMenuItem(menu, layerId, effect, "黑色漫画", ApplyColorLayerBlackMangaSpeedLinesPreset);
                     break;
                 case HoPostEffect.SkyGodRays:
-                    AddPresetMenuItem(menu, propertyPath, effect, "右上天光", ApplyColorLayerLeftSkyGodRaysPreset);
-                    AddPresetMenuItem(menu, propertyPath, effect, "彩边神光", ApplyColorLayerChromaticSkyGodRaysPreset);
+                    AddPresetMenuItem(menu, layerId, effect, "右上天光", ApplyColorLayerLeftSkyGodRaysPreset);
+                    AddPresetMenuItem(menu, layerId, effect, "彩边神光", ApplyColorLayerChromaticSkyGodRaysPreset);
                     break;
                 case HoPostEffect.FilmBreathGateWeave:
-                    AddPresetMenuItem(menu, propertyPath, effect, "60年代单色", ApplyColorLayerFilm60Preset);
-                    AddPresetMenuItem(menu, propertyPath, effect, "80年代彩色", ApplyColorLayerFilm80Preset);
+                    AddPresetMenuItem(menu, layerId, effect, "60年代单色", ApplyColorLayerFilm60Preset);
+                    AddPresetMenuItem(menu, layerId, effect, "80年代彩色", ApplyColorLayerFilm80Preset);
                     break;
                 case HoPostEffect.VHS:
-                    AddPresetMenuItem(menu, propertyPath, effect, "轻微 VHS", ApplyColorLayerSoftVhsPreset);
-                    AddPresetMenuItem(menu, propertyPath, effect, "强烈 VHS", ApplyColorLayerStrongVhsPreset);
+                    AddPresetMenuItem(menu, layerId, effect, "轻微 VHS", ApplyColorLayerSoftVhsPreset);
+                    AddPresetMenuItem(menu, layerId, effect, "强烈 VHS", ApplyColorLayerStrongVhsPreset);
                     break;
                 case HoPostEffect.Tube:
-                    AddPresetMenuItem(menu, propertyPath, effect, "70年代电视", ApplyColorLayerTube70Preset);
-                    AddPresetMenuItem(menu, propertyPath, effect, "90年代电视", ApplyColorLayerTube90Preset);
+                    AddPresetMenuItem(menu, layerId, effect, "70年代电视", ApplyColorLayerTube70Preset);
+                    AddPresetMenuItem(menu, layerId, effect, "90年代电视", ApplyColorLayerTube90Preset);
                     break;
                 case HoPostEffect.CRTEffects:
-                    AddPresetMenuItem(menu, propertyPath, effect, "RGB 扫描线", ApplyColorLayerRgbCrtPreset);
-                    AddPresetMenuItem(menu, propertyPath, effect, "线条扫描线", ApplyColorLayerLineCrtPreset);
+                    AddPresetMenuItem(menu, layerId, effect, "RGB 扫描线", ApplyColorLayerRgbCrtPreset);
+                    AddPresetMenuItem(menu, layerId, effect, "线条扫描线", ApplyColorLayerLineCrtPreset);
                     break;
                 case HoPostEffect.DitheringCustom:
-                    AddPresetMenuItem(menu, propertyPath, effect, "复古单色", ApplyColorLayerMonoDitherPreset);
-                    AddPresetMenuItem(menu, propertyPath, effect, "低色彩", ApplyColorLayerColorDitherPreset);
+                    AddPresetMenuItem(menu, layerId, effect, "复古单色", ApplyColorLayerMonoDitherPreset);
+                    AddPresetMenuItem(menu, layerId, effect, "低色彩", ApplyColorLayerColorDitherPreset);
                     break;
                 case HoPostEffect.BlueNoise:
-                    AddPresetMenuItem(menu, propertyPath, effect, "细密色块", ApplyColorLayerFineBlueNoisePreset);
-                    AddPresetMenuItem(menu, propertyPath, effect, "大块马赛克", ApplyColorLayerBlueNoiseDitherPreset);
-                    AddPresetMenuItem(menu, propertyPath, effect, "彩窗边线", ApplyColorLayerBlueNoiseStipplePreset);
-                    AddPresetMenuItem(menu, propertyPath, effect, "海报色块", ApplyColorLayerBlueNoiseEdgePreset);
+                    AddPresetMenuItem(menu, layerId, effect, "细密色块", ApplyColorLayerFineBlueNoisePreset);
+                    AddPresetMenuItem(menu, layerId, effect, "大块马赛克", ApplyColorLayerBlueNoiseDitherPreset);
+                    AddPresetMenuItem(menu, layerId, effect, "彩窗边线", ApplyColorLayerBlueNoiseStipplePreset);
+                    AddPresetMenuItem(menu, layerId, effect, "海报色块", ApplyColorLayerBlueNoiseEdgePreset);
                     break;
                 case HoPostEffect.IrisBlur:
-                    AddPresetMenuItem(menu, propertyPath, effect, "轻光圈模糊", ApplyColorLayerSoftIrisBlurPreset);
-                    AddPresetMenuItem(menu, propertyPath, effect, "强光圈模糊", ApplyColorLayerStrongIrisBlurPreset);
+                    AddPresetMenuItem(menu, layerId, effect, "轻光圈模糊", ApplyColorLayerSoftIrisBlurPreset);
+                    AddPresetMenuItem(menu, layerId, effect, "强光圈模糊", ApplyColorLayerStrongIrisBlurPreset);
                     break;
                 case HoPostEffect.RGBBlurV2:
-                    AddPresetMenuItem(menu, propertyPath, effect, "轻通道模糊", ApplyColorLayerSoftRgbBlurPreset);
-                    AddPresetMenuItem(menu, propertyPath, effect, "蓝红拖影", ApplyColorLayerChromaticRgbBlurPreset);
+                    AddPresetMenuItem(menu, layerId, effect, "轻通道模糊", ApplyColorLayerSoftRgbBlurPreset);
+                    AddPresetMenuItem(menu, layerId, effect, "蓝红拖影", ApplyColorLayerChromaticRgbBlurPreset);
                     break;
                 case HoPostEffect.RGBSplit:
-                    AddPresetMenuItem(menu, propertyPath, effect, "斜向分离", ApplyColorLayerDiagonalRgbSplitPreset);
-                    AddPresetMenuItem(menu, propertyPath, effect, "径向色差", ApplyColorLayerRadialRgbSplitPreset);
+                    AddPresetMenuItem(menu, layerId, effect, "斜向分离", ApplyColorLayerDiagonalRgbSplitPreset);
+                    AddPresetMenuItem(menu, layerId, effect, "径向色差", ApplyColorLayerRadialRgbSplitPreset);
                     break;
                 case HoPostEffect.RGBChannelSeparator:
-                    AddPresetMenuItem(menu, propertyPath, effect, "红通道", ApplyColorLayerRedChannelPreset);
-                    AddPresetMenuItem(menu, propertyPath, effect, "蓝通道", ApplyColorLayerBlueChannelPreset);
+                    AddPresetMenuItem(menu, layerId, effect, "红通道", ApplyColorLayerRedChannelPreset);
+                    AddPresetMenuItem(menu, layerId, effect, "蓝通道", ApplyColorLayerBlueChannelPreset);
                     break;
                 case HoPostEffect.LensFlare:
-                    AddPresetMenuItem(menu, propertyPath, effect, "明亮太阳", ApplyColorLayerBrightSunLensFlarePreset);
-                    AddPresetMenuItem(menu, propertyPath, effect, "电影横光", ApplyColorLayerCinematicLensFlarePreset);
+                    AddPresetMenuItem(menu, layerId, effect, "明亮太阳", ApplyColorLayerBrightSunLensFlarePreset);
+                    AddPresetMenuItem(menu, layerId, effect, "电影横光", ApplyColorLayerCinematicLensFlarePreset);
                     break;
                 case HoPostEffect.GrainCustom:
-                    AddPresetMenuItem(menu, propertyPath, effect, "细颗粒", ApplyColorLayerFineGrainPreset);
-                    AddPresetMenuItem(menu, propertyPath, effect, "粗颗粒", ApplyColorLayerCoarseGrainPreset);
+                    AddPresetMenuItem(menu, layerId, effect, "细颗粒", ApplyColorLayerFineGrainPreset);
+                    AddPresetMenuItem(menu, layerId, effect, "粗颗粒", ApplyColorLayerCoarseGrainPreset);
                     break;
                 case HoPostEffect.VignetteCustom:
-                    AddPresetMenuItem(menu, propertyPath, effect, "轻暗角", ApplyColorLayerSoftVignettePreset);
-                    AddPresetMenuItem(menu, propertyPath, effect, "重暗角", ApplyColorLayerStrongVignettePreset);
+                    AddPresetMenuItem(menu, layerId, effect, "轻暗角", ApplyColorLayerSoftVignettePreset);
+                    AddPresetMenuItem(menu, layerId, effect, "重暗角", ApplyColorLayerStrongVignettePreset);
                     break;
                 case HoPostEffect.Pixelize:
-                    AddPresetMenuItem(menu, propertyPath, effect, "轻像素化", ApplyColorLayerSoftPixelizePreset);
-                    AddPresetMenuItem(menu, propertyPath, effect, "粗像素化", ApplyColorLayerCoarsePixelizePreset);
+                    AddPresetMenuItem(menu, layerId, effect, "轻像素化", ApplyColorLayerSoftPixelizePreset);
+                    AddPresetMenuItem(menu, layerId, effect, "粗像素化", ApplyColorLayerCoarsePixelizePreset);
                     break;
                 case HoPostEffect.ChangeFrameRate:
-                    AddPresetMenuItem(menu, propertyPath, effect, "12 FPS", ApplyColorLayer12FpsPreset);
-                    AddPresetMenuItem(menu, propertyPath, effect, "24 FPS", ApplyColorLayer24FpsPreset);
+                    AddPresetMenuItem(menu, layerId, effect, "12 FPS", ApplyColorLayer12FpsPreset);
+                    AddPresetMenuItem(menu, layerId, effect, "24 FPS", ApplyColorLayer24FpsPreset);
                     break;
                 case HoPostEffect.Distortion:
-                    AddPresetMenuItem(menu, propertyPath, effect, "热浪", ApplyColorLayerHeatDistortionPreset);
-                    AddPresetMenuItem(menu, propertyPath, effect, "湍流", ApplyColorLayerTurbulenceDistortionPreset);
+                    AddPresetMenuItem(menu, layerId, effect, "热浪", ApplyColorLayerHeatDistortionPreset);
+                    AddPresetMenuItem(menu, layerId, effect, "湍流", ApplyColorLayerTurbulenceDistortionPreset);
                     break;
                 case HoPostEffect.Fisheye:
-                    AddPresetMenuItem(menu, propertyPath, effect, "轻镜头", ApplyColorLayerSoftFisheyePreset);
-                    AddPresetMenuItem(menu, propertyPath, effect, "圆形鱼眼", ApplyColorLayerCircularFisheyePreset);
+                    AddPresetMenuItem(menu, layerId, effect, "轻镜头", ApplyColorLayerSoftFisheyePreset);
+                    AddPresetMenuItem(menu, layerId, effect, "圆形鱼眼", ApplyColorLayerCircularFisheyePreset);
                     break;
                 case HoPostEffect.ToonMap:
-                    AddPresetMenuItem(menu, propertyPath, effect, "Neutral", ApplyColorLayerNeutralToonMapPreset);
-                    AddPresetMenuItem(menu, propertyPath, effect, "ACES", ApplyColorLayerAcesToonMapPreset);
+                    AddPresetMenuItem(menu, layerId, effect, "Neutral", ApplyColorLayerNeutralToonMapPreset);
+                    AddPresetMenuItem(menu, layerId, effect, "ACES", ApplyColorLayerAcesToonMapPreset);
                     break;
             }
         }
 
-        private static void ApplyColorLayerDefaultPreset(SerializedProperty element, HoPostEffect effect)
+        internal static void ApplyLayerDefaultPreset(SerializedProperty element, HoPostEffect effect)
         {
-            ResetLayerDefaults(element);
-            SetEnum(element, "effect", (int)effect);
-            ResetEffectDefaults(element, effect);
+            InitializeLayer(element, effect);
         }
 
         private static void ApplyColorLayerSoftSharpenPreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetVector4(element, "parameters0", new Vector4(0.35f, 0.0f, 0.0f, 0.0f));
         }
 
         private static void ApplyColorLayerClearSharpenPreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetVector4(element, "parameters0", new Vector4(0.7f, 0.0f, 0.0f, 0.0f));
         }
 
         private static void ApplyColorLayerWarmWhiteBalancePreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetVector4(element, "parameters0", new Vector4(18.0f, 4.0f, 1.0f, 0.0f));
         }
 
         private static void ApplyColorLayerCoolWhiteBalancePreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetVector4(element, "parameters0", new Vector4(-18.0f, -3.0f, 1.0f, 0.0f));
         }
 
         private static void ApplyColorLayerContrastLevelPreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetVector4(element, "parameters0", new Vector4(0.08f, 0.92f, 1.0f, 0.0f));
             SetVector4(element, "parameters1", new Vector4(1.0f, 0.0f, 0.0f, 0.0f));
-            SetVector4(element, "parameters3", new Vector4(1.0f, 0.0f, 0.0f, LevelAdjustmentInitMarker));
+            SetVector4(element, "parameters3", new Vector4(1.0f, 0.0f, 0.0f, 0.0f));
         }
 
         private static void ApplyColorLayerFadeLevelPreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetVector4(element, "parameters0", new Vector4(0.0f, 1.0f, 1.12f, 0.08f));
             SetVector4(element, "parameters1", new Vector4(0.9f, 0.0f, 0.0f, 0.0f));
-            SetVector4(element, "parameters3", new Vector4(1.0f, 0.0f, 0.0f, LevelAdjustmentInitMarker));
+            SetVector4(element, "parameters3", new Vector4(1.0f, 0.0f, 0.0f, 0.0f));
         }
 
         private static void ApplyColorLayerTopLightGradientPreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetEnum(element, "blendMode", (int)HoPostBlendMode.SoftLight);
             SetColor(element, "color", Color.white);
             SetVector4(element, "parameters0", new Vector4(1.0f, 1.0f, 5.0f, 0.45f));
@@ -337,7 +342,7 @@ namespace HoUrpExtension.Editor.PostProcessing
 
         private static void ApplyColorLayerBottomLightGradientPreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetEnum(element, "blendMode", (int)HoPostBlendMode.SoftLight);
             SetColor(element, "color", new Color(1.0f, 0.86f, 0.62f, 1.0f));
             SetVector4(element, "parameters0", new Vector4(1.0f, 1.0f, 5.0f, 0.42f));
@@ -347,7 +352,7 @@ namespace HoUrpExtension.Editor.PostProcessing
 
         private static void ApplyColorLayerDuskGradientPreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetEnum(element, "blendMode", (int)HoPostBlendMode.SoftLight);
             SetColor(element, "color", new Color(1.0f, 0.58f, 0.25f, 1.0f));
             SetVector4(element, "parameters0", new Vector4(1.0f, 1.25f, 6.0f, 0.52f));
@@ -357,7 +362,7 @@ namespace HoUrpExtension.Editor.PostProcessing
 
         private static void ApplyColorLayerDuskNightGradientPreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetEnum(element, "blendMode", (int)HoPostBlendMode.SoftLight);
             SetColor(element, "color", new Color(0.95f, 0.42f, 0.18f, 1.0f));
             SetVector4(element, "parameters0", new Vector4(1.0f, 1.18f, 6.5f, 0.58f));
@@ -367,7 +372,7 @@ namespace HoUrpExtension.Editor.PostProcessing
 
         private static void ApplyColorLayerMoonNightGradientPreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetEnum(element, "blendMode", (int)HoPostBlendMode.SoftLight);
             SetColor(element, "color", new Color(0.70f, 0.82f, 1.0f, 1.0f));
             SetVector4(element, "parameters0", new Vector4(1.0f, 1.05f, 5.5f, 0.45f));
@@ -377,7 +382,7 @@ namespace HoUrpExtension.Editor.PostProcessing
 
         private static void ApplyColorLayerRadialShadeGradientPreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetEnum(element, "blendMode", (int)HoPostBlendMode.Multiply);
             SetColor(element, "color", Color.white);
             SetVector4(element, "parameters0", new Vector4(2.0f, 1.2f, 4.0f, 0.45f));
@@ -386,7 +391,7 @@ namespace HoUrpExtension.Editor.PostProcessing
 
         private static void ApplyColorLayerWarmOverlayGradientPreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetEnum(element, "blendMode", (int)HoPostBlendMode.SoftLight);
             SetColor(element, "color", new Color(1.0f, 0.72f, 0.42f, 1.0f));
             SetVector4(element, "parameters0", new Vector4(1.0f, 1.1f, 4.0f, 0.35f));
@@ -397,7 +402,7 @@ namespace HoUrpExtension.Editor.PostProcessing
         private static void ApplyColorLayerSkyNdGradientPreset(SerializedProperty element, HoPostEffect effect)
         {
             // Two-point linear, smooth falloff, multiply: the classic graduated-ND move.
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetEnum(element, "blendMode", (int)HoPostBlendMode.Multiply);
             SetColor(element, "color", new Color(0.58f, 0.68f, 0.86f, 1.0f));
             SetVector4(element, "parameters0", new Vector4(4.0f, 1.0f, 5.0f, 0.85f));
@@ -410,7 +415,7 @@ namespace HoUrpExtension.Editor.PostProcessing
         private static void ApplyColorLayerReverseGradientPreset(SerializedProperty element, HoPostEffect effect)
         {
             // Mirrored two-point linear = reverse grad: the density sits in a band between A and B.
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetEnum(element, "blendMode", (int)HoPostBlendMode.Multiply);
             SetColor(element, "color", Color.white);
             SetVector4(element, "parameters0", new Vector4(4.0f, 1.0f, 5.0f, 0.75f));
@@ -424,7 +429,7 @@ namespace HoUrpExtension.Editor.PostProcessing
         {
             // Two-point ellipse: the ellipse's major axis points at B, so rotating the shape is
             // just moving B (no rotation slider needed).
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetEnum(element, "blendMode", (int)HoPostBlendMode.Multiply);
             SetColor(element, "color", new Color(0.45f, 0.5f, 0.62f, 1.0f));
             SetVector4(element, "parameters0", new Vector4(6.0f, 1.0f, 5.0f, 0.8f));
@@ -438,7 +443,7 @@ namespace HoUrpExtension.Editor.PostProcessing
         {
             // Conical two-point: B sets the direction the sweep starts from, mirror makes it
             // symmetric so the seam reads as the brightest line instead of a hard cut.
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetEnum(element, "blendMode", (int)HoPostBlendMode.SoftLight);
             SetColor(element, "color", new Color(1.0f, 0.92f, 0.78f, 1.0f));
             SetVector4(element, "parameters0", new Vector4(7.0f, 1.0f, 5.0f, 0.5f));
@@ -450,14 +455,14 @@ namespace HoUrpExtension.Editor.PostProcessing
 
         private static void ApplyColorLayerSoftGlowPreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetVector4(element, "parameters0", new Vector4(1.2f, 0.12f, 2.0f, 0.0f));
             SetVector4(element, "parameters1", new Vector4(0.18f, 0.0f, 0.0f, 0.75f));
         }
 
         private static void ApplyColorLayerStrongGlowPreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetVector4(element, "parameters0", new Vector4(1.0f, 0.18f, 3.0f, 0.0f));
             SetVector4(element, "parameters1", new Vector4(0.45f, 0.02f, 0.0f, 0.9f));
         }
@@ -472,7 +477,7 @@ namespace HoUrpExtension.Editor.PostProcessing
 
         private static void ApplyColorLayerCenterBrightPreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetVector4(element, "parameters0", new Vector4(0.12f, 0.16f, 0.08f, 0.0f));
             SetVector4(element, "parameters1", new Vector4(0.55f, 0.45f, 0.0f, 0.0f));
             SetVector4(element, "parameters2", new Vector4(0.85f, 0.0f, 0.0f, 0.0f));
@@ -480,7 +485,7 @@ namespace HoUrpExtension.Editor.PostProcessing
 
         private static void ApplyColorLayerCenterDesaturatePreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetVector4(element, "parameters0", new Vector4(-0.45f, 0.02f, 0.12f, 0.0f));
             SetVector4(element, "parameters1", new Vector4(0.6f, 0.55f, 0.0f, 0.0f));
             SetVector4(element, "parameters2", new Vector4(0.75f, 0.0f, 0.0f, 0.0f));
@@ -488,14 +493,14 @@ namespace HoUrpExtension.Editor.PostProcessing
 
         private static void ApplyColorLayerSoftKuwaharaPreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetVector4(element, "parameters0", new Vector4(2.0f, 1.0f, 0.0f, 0.12f));
             SetVector4(element, "parameters1", new Vector4(0.12f, 0.02f, 0.0f, 0.0f));
         }
 
         private static void ApplyColorLayerLineKuwaharaPreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetVector4(element, "parameters0", new Vector4(4.0f, 2.0f, 10.0f, 0.08f));
             SetVector4(element, "parameters1", new Vector4(0.65f, 0.04f, 0.0f, 0.0f));
             SetColor(element, "color", Color.black);
@@ -525,28 +530,28 @@ namespace HoUrpExtension.Editor.PostProcessing
 
         private static void ApplyColorLayerSoftGlitchArtPreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetVector4(element, "parameters0", new Vector4(0.08f, 0.18f, 0.10f, 0.05f));
             SetVector4(element, "parameters1", new Vector4(0.24f, 0.90f, 0.02f, 6.0f));
         }
 
         private static void ApplyColorLayerCyberGlitchArtPreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetVector4(element, "parameters0", new Vector4(0.18f, 0.34f, 0.24f, 0.12f));
             SetVector4(element, "parameters1", new Vector4(0.42f, 1.10f, 0.04f, 7.0f));
         }
 
         private static void ApplyColorLayerStrongGlitchArtPreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetVector4(element, "parameters0", new Vector4(0.32f, 0.55f, 0.42f, 0.22f));
             SetVector4(element, "parameters1", new Vector4(0.62f, 1.35f, 0.08f, 9.0f));
         }
 
         private static void ApplyColorLayerSoftPrismFracturePreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetVector4(element, "parameters0", new Vector4(0.5f, 0.5f, 0.36f, 0.18f));
             SetVector4(element, "parameters1", new Vector4(0.30f, 0.46f, 10.0f, -8.0f));
             SetVector4(element, "parameters2", new Vector4(0.22f, 1.0f, 0.0f, 0.0f));
@@ -554,7 +559,7 @@ namespace HoUrpExtension.Editor.PostProcessing
 
         private static void ApplyColorLayerCenterPrismFracturePreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetVector4(element, "parameters0", new Vector4(0.5f, 0.5f, 0.42f, 0.12f));
             SetVector4(element, "parameters1", new Vector4(0.58f, 0.74f, 15.0f, 0.0f));
             SetVector4(element, "parameters2", new Vector4(0.38f, 1.0f, 0.0f, 0.0f));
@@ -562,7 +567,7 @@ namespace HoUrpExtension.Editor.PostProcessing
 
         private static void ApplyColorLayerRainbowPrismFracturePreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetVector4(element, "parameters0", new Vector4(0.5f, 0.5f, 0.48f, 0.10f));
             SetVector4(element, "parameters1", new Vector4(0.78f, 1.0f, 20.0f, 14.0f));
             SetVector4(element, "parameters2", new Vector4(0.52f, 4.0f, 0.0f, 0.0f));
@@ -570,7 +575,7 @@ namespace HoUrpExtension.Editor.PostProcessing
 
         private static void ApplyColorLayerWhiteSpeedLinesPreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetColor(element, "color", Color.white);
             SetVector4(element, "parameters0", new Vector4(0.5f, 0.5f, 0.30f, 0.76f));
             SetVector4(element, "parameters1", new Vector4(74.0f, 0.22f, 0.68f, 0.18f));
@@ -580,7 +585,7 @@ namespace HoUrpExtension.Editor.PostProcessing
 
         private static void ApplyColorLayerBlackMangaSpeedLinesPreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetColor(element, "color", Color.black);
             SetVector4(element, "parameters0", new Vector4(0.5f, 0.5f, 0.34f, 0.92f));
             SetVector4(element, "parameters1", new Vector4(112.0f, 0.24f, 0.86f, 0.04f));
@@ -590,7 +595,7 @@ namespace HoUrpExtension.Editor.PostProcessing
 
         private static void ApplyColorLayerLeftSkyGodRaysPreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetColor(element, "color", Color.white);
             SetVector4(element, "parameters0", new Vector4(1.22f, 0.99f, 181.0f, 1.08f));
             SetVector4(element, "parameters1", new Vector4(130.0f, 85.0f, 234.0f, -53.0f));
@@ -600,7 +605,7 @@ namespace HoUrpExtension.Editor.PostProcessing
 
         private static void ApplyColorLayerChromaticSkyGodRaysPreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetColor(element, "color", Color.white);
             SetVector4(element, "parameters0", new Vector4(1.22f, 0.99f, 185.0f, 1.14f));
             SetVector4(element, "parameters1", new Vector4(124.0f, 80.0f, 250.0f, -58.0f));
@@ -610,7 +615,7 @@ namespace HoUrpExtension.Editor.PostProcessing
 
         private static void ApplyColorLayerWeatherPreset(SerializedProperty element, HoPostEffect effect, int particle, Color color, Vector4 particleParams, Vector4 variationParams)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetColor(element, "color", color);
             SetVector4(element, "parameters0", new Vector4(particle, 1.0f, 1.0f, 0.85f));
             SetVector4(element, "parameters1", new Vector4(0.9f, 0.35f, 1.0f, particle == 0 ? 1.0f : 2.0f));
@@ -620,7 +625,7 @@ namespace HoUrpExtension.Editor.PostProcessing
 
         private static void ApplyColorLayerRoundedGlassPreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetColor(element, "color", new Color(0.82f, 0.92f, 1.0f, 1.0f));
             SetVector4(element, "parameters1", new Vector4(0.0f, 1.0f, 0.08f, 6.0f));
             SetVector4(element, "parameters2", new Vector4(8.0f, 2.0f, 4.0f, 2.0f));
@@ -629,7 +634,7 @@ namespace HoUrpExtension.Editor.PostProcessing
 
         private static void ApplyColorLayerPolygonGlassPreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetColor(element, "color", new Color(0.72f, 0.88f, 1.0f, 1.0f));
             SetVector4(element, "parameters0", new Vector4(0.5f, 0.5f, 0.46f, 0.46f));
             SetVector4(element, "parameters1", new Vector4(30.0f, 2.0f, 0.0f, 6.0f));
@@ -639,7 +644,7 @@ namespace HoUrpExtension.Editor.PostProcessing
 
         private static void ApplyColorLayerSoftFeatherParticlePreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetColor(element, "color", Color.white);
             SetVector4(element, "parameters0", new Vector4(0.88f, 0.88f, 0.78f, 13.0f));
             SetVector4(element, "parameters1", new Vector4(0.0f, -92.0f, 0.14f, 0.78f));
@@ -649,13 +654,13 @@ namespace HoUrpExtension.Editor.PostProcessing
             SetVector4(element, "parameters5", new Vector4(0.0f, 1.0f, 1.0f, 0.20f));
             SetVector4(element, "parameters6", new Vector4(0.12f, 2.3f, 0.55f, 2.0f));
             SetVector4(element, "parameters7", new Vector4(1.15f, 1.45f, 0.72f, 1.10f));
-            SetVector4(element, "parameters8", new Vector4(2.0f, 0.0f, 1.0f, 3.0f));
+            SetVector4(element, "parameters8", new Vector4(2.0f, 0.0f, 1.0f, 0.0f));
             SetVector4(element, "parameters9", new Vector4(0.0f, -90.0f, 0.0f, 0.75f));
         }
 
         private static void ApplyColorLayerRadialFeatherParticlePreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetColor(element, "color", Color.white);
             SetVector4(element, "parameters0", new Vector4(0.82f, 0.82f, 0.72f, 16.0f));
             SetVector4(element, "parameters1", new Vector4(1.0f, -90.0f, 0.18f, 0.95f));
@@ -665,13 +670,13 @@ namespace HoUrpExtension.Editor.PostProcessing
             SetVector4(element, "parameters5", new Vector4(0.0f, 0.95f, 1.08f, 0.28f));
             SetVector4(element, "parameters6", new Vector4(0.18f, 2.8f, 0.92f, 2.0f));
             SetVector4(element, "parameters7", new Vector4(1.45f, 1.85f, 0.92f, 1.35f));
-            SetVector4(element, "parameters8", new Vector4(2.0f, 0.0f, 1.0f, 3.0f));
+            SetVector4(element, "parameters8", new Vector4(2.0f, 0.0f, 1.0f, 0.0f));
             SetVector4(element, "parameters9", new Vector4(1.0f, -90.0f, 0.0f, 0.75f));
         }
 
         private static void ApplyColorLayerFilledFeatherParticlePreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetColor(element, "color", Color.white);
             SetVector4(element, "parameters0", new Vector4(1.0f, 0.82f, 0.18f, 28.0f));
             SetVector4(element, "parameters1", new Vector4(0.0f, -90.0f, 0.18f, 0.52f));
@@ -681,13 +686,13 @@ namespace HoUrpExtension.Editor.PostProcessing
             SetVector4(element, "parameters5", new Vector4(0.0f, 1.0f, 1.0f, 0.05f));
             SetVector4(element, "parameters6", new Vector4(0.03f, 2.0f, 0.28f, 2.0f));
             SetVector4(element, "parameters7", new Vector4(2.5f, 1.25f, 0.60f, 1.10f));
-            SetVector4(element, "parameters8", new Vector4(2.0f, 0.0f, 1.0f, 3.0f));
+            SetVector4(element, "parameters8", new Vector4(2.0f, 0.0f, 1.0f, 0.0f));
             SetVector4(element, "parameters9", new Vector4(0.0f, -90.0f, 0.12f, 0.98f));
         }
 
         private static void ApplyColorLayerChaoticFeatherParticlePreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetColor(element, "color", Color.white);
             SetVector4(element, "parameters0", new Vector4(0.82f, 0.84f, 0.34f, 24.0f));
             SetVector4(element, "parameters1", new Vector4(0.0f, -88.0f, 0.22f, 0.92f));
@@ -697,31 +702,31 @@ namespace HoUrpExtension.Editor.PostProcessing
             SetVector4(element, "parameters5", new Vector4(0.70f, 1.15f, 0.92f, 0.62f));
             SetVector4(element, "parameters6", new Vector4(0.24f, 3.8f, 0.85f, 3.0f));
             SetVector4(element, "parameters7", new Vector4(2.25f, 1.55f, 1.10f, 1.55f));
-            SetVector4(element, "parameters8", new Vector4(2.0f, 0.0f, 0.95f, 3.0f));
+            SetVector4(element, "parameters8", new Vector4(2.0f, 0.0f, 0.95f, 0.0f));
             SetVector4(element, "parameters9", new Vector4(1.0f, -90.0f, 0.18f, 0.86f));
         }
 
         private static void ApplyColorLayerFilm60Preset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetVector4(element, "parameters0", new Vector4(0.0f, 0.0f, 1.0f, 0.15f));
             SetVector4(element, "parameters1", new Vector4(0.28f, 1.35f, 1.1f, 0.0f));
-            SetVector4(element, "parameters2", new Vector4(0.0f, 0.0f, 0.0f, FilmInitMarker));
+            SetVector4(element, "parameters2", new Vector4(0.0f, 0.0f, 0.0f, 0.0f));
             SetObjectReference(element, "texture", LoadFilmLutTexture(0, 0));
         }
 
         private static void ApplyColorLayerFilm80Preset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetVector4(element, "parameters0", new Vector4(2.0f, 1.0f, 0.85f, 0.25f));
             SetVector4(element, "parameters1", new Vector4(0.22f, 1.0f, 0.65f, 0.0f));
-            SetVector4(element, "parameters2", new Vector4(0.0f, 0.0f, 0.0f, FilmInitMarker));
+            SetVector4(element, "parameters2", new Vector4(0.0f, 0.0f, 0.0f, 0.0f));
             SetObjectReference(element, "texture", LoadFilmLutTexture(2, 1));
         }
 
         private static void ApplyColorLayerSoftVhsPreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetObjectReference(element, "texture", LoadDefaultVhsEdgeNoiseTexture());
             SetVector4(element, "parameters0", new Vector4(0.0f, 0.2f, 0.25f, 1.0f));
             SetVector4(element, "parameters1", new Vector4(0.8f, 0.0f, 0.0f, 1.0f));
@@ -729,7 +734,7 @@ namespace HoUrpExtension.Editor.PostProcessing
 
         private static void ApplyColorLayerStrongVhsPreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetObjectReference(element, "texture", LoadDefaultVhsEdgeNoiseTexture());
             SetVector4(element, "parameters0", new Vector4(2.0f, 0.8f, 0.55f, 1.0f));
             SetVector4(element, "parameters1", new Vector4(0.35f, 0.0f, 0.0f, 1.0f));
@@ -737,37 +742,37 @@ namespace HoUrpExtension.Editor.PostProcessing
 
         private static void ApplyColorLayerTube70Preset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetObjectReference(element, "texture", LoadTubeLutTexture(1));
             SetVector4(element, "parameters0", new Vector4(1.0f, 0.2f, 0.8f, 0.0f));
-            SetVector4(element, "parameters2", new Vector4(0.0f, 0.0f, 0.0f, TubeInitMarker));
+            SetVector4(element, "parameters2", new Vector4(0.0f, 0.0f, 0.0f, 0.0f));
         }
 
         private static void ApplyColorLayerTube90Preset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetObjectReference(element, "texture", LoadTubeLutTexture(3));
             SetVector4(element, "parameters0", new Vector4(3.0f, 0.35f, 1.1f, 1.0f));
-            SetVector4(element, "parameters2", new Vector4(0.0f, 0.0f, 0.0f, TubeInitMarker));
+            SetVector4(element, "parameters2", new Vector4(0.0f, 0.0f, 0.0f, 0.0f));
         }
 
         private static void ApplyColorLayerRgbCrtPreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetObjectReference(element, "texture", LoadCrtEffectsTexture(0));
             SetVector4(element, "parameters0", new Vector4(0.0f, 0.85f, 3.0f, 0.0f));
         }
 
         private static void ApplyColorLayerLineCrtPreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetObjectReference(element, "texture", LoadCrtEffectsTexture(3));
             SetVector4(element, "parameters0", new Vector4(3.0f, 0.65f, 1.5f, 0.0f));
         }
 
         private static void ApplyColorLayerMonoDitherPreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetObjectReference(element, "texture", LoadDitheringTexture(2));
             SetVector4(element, "parameters0", new Vector4(0.0f, 0.55f, 2.0f, 1.0f));
             SetVector4(element, "parameters1", new Vector4(4.0f, 32.0f, 32.0f, 32.0f));
@@ -775,7 +780,7 @@ namespace HoUrpExtension.Editor.PostProcessing
 
         private static void ApplyColorLayerColorDitherPreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetObjectReference(element, "texture", LoadDitheringTexture(1));
             SetVector4(element, "parameters0", new Vector4(1.0f, 0.45f, 1.0f, 0.0f));
             SetVector4(element, "parameters1", new Vector4(4.0f, 8.0f, 8.0f, 8.0f));
@@ -784,57 +789,57 @@ namespace HoUrpExtension.Editor.PostProcessing
 
         private static void ApplyColorLayerSoftIrisBlurPreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetVector4(element, "parameters1", new Vector4(1.5f, 2.0f, 3.0f, 0.0f));
             SetVector4(element, "parameters2", new Vector4(0.5f, 0.5f, 0.78f, 0.18f));
         }
 
         private static void ApplyColorLayerStrongIrisBlurPreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetVector4(element, "parameters1", new Vector4(5.0f, 2.0f, 3.0f, 0.0f));
             SetVector4(element, "parameters2", new Vector4(0.5f, 0.5f, 0.45f, 0.25f));
         }
 
         private static void ApplyColorLayerSoftRgbBlurPreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetVector4(element, "parameters0", new Vector4(0.12f, 0.12f, 0.12f, 0.0f));
         }
 
         private static void ApplyColorLayerChromaticRgbBlurPreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetVector4(element, "parameters0", new Vector4(0.28f, 0.05f, 0.35f, 0.0f));
         }
 
         private static void ApplyColorLayerDiagonalRgbSplitPreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
-            SetVector4(element, "parameters0", new Vector4(0.0f, 0.35f, 35.0f, RgbSplitInitMarker));
+            ApplyLayerDefaultPreset(element, effect);
+            SetVector4(element, "parameters0", new Vector4(0.0f, 0.35f, 35.0f, 0.0f));
         }
 
         private static void ApplyColorLayerRadialRgbSplitPreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
-            SetVector4(element, "parameters0", new Vector4(1.0f, 0.45f, 0.0f, RgbSplitInitMarker));
+            ApplyLayerDefaultPreset(element, effect);
+            SetVector4(element, "parameters0", new Vector4(1.0f, 0.45f, 0.0f, 0.0f));
         }
 
         private static void ApplyColorLayerRedChannelPreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetVector4(element, "parameters0", new Vector4(1.0f, 0.0f, 0.0f, 0.0f));
         }
 
         private static void ApplyColorLayerBlueChannelPreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetVector4(element, "parameters0", new Vector4(3.0f, 0.0f, 0.0f, 0.0f));
         }
 
         private static void ApplyColorLayerBrightSunLensFlarePreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetColor(element, "color", new Color(1.0f, 0.86f, 0.55f, 1.0f));
             SetVector4(element, "parameters0", new Vector4(-0.38f, 0.32f, -18.0f, 1.0f));
             SetVector4(element, "parameters1", new Vector4(0.070f, 0.38f, 1.0f, 7.0f));
@@ -844,7 +849,7 @@ namespace HoUrpExtension.Editor.PostProcessing
 
         private static void ApplyColorLayerCinematicLensFlarePreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetColor(element, "color", new Color(0.78f, 0.88f, 1.0f, 1.0f));
             SetVector4(element, "parameters0", new Vector4(-0.55f, 0.18f, 0.0f, 1.35f));
             SetVector4(element, "parameters1", new Vector4(0.040f, 0.24f, 0.65f, 4.0f));
@@ -854,19 +859,19 @@ namespace HoUrpExtension.Editor.PostProcessing
 
         private static void ApplyColorLayerFineGrainPreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetVector4(element, "parameters0", new Vector4(0.28f, 1.2f, 0.8f, 0.0f));
         }
 
         private static void ApplyColorLayerCoarseGrainPreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetVector4(element, "parameters0", new Vector4(0.68f, 2.8f, 0.95f, 0.0f));
         }
 
         private static void ApplyColorLayerFineBlueNoisePreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetColor(element, "color", Color.black);
             SetVector4(element, "parameters0", new Vector4(0.0f, 1.0f, 12.0f, 0.78f));
             SetVector4(element, "parameters1", new Vector4(0.30f, 0.45f, 0.10f, 14.0f));
@@ -874,7 +879,7 @@ namespace HoUrpExtension.Editor.PostProcessing
 
         private static void ApplyColorLayerBlueNoiseDitherPreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetColor(element, "color", Color.black);
             SetVector4(element, "parameters0", new Vector4(1.0f, 1.0f, 28.0f, 0.82f));
             SetVector4(element, "parameters1", new Vector4(0.60f, 0.75f, 0.12f, 10.0f));
@@ -882,7 +887,7 @@ namespace HoUrpExtension.Editor.PostProcessing
 
         private static void ApplyColorLayerBlueNoiseStipplePreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetColor(element, "color", Color.black);
             SetVector4(element, "parameters0", new Vector4(2.0f, 1.0f, 20.0f, 0.76f));
             SetVector4(element, "parameters1", new Vector4(0.45f, 1.25f, 0.55f, 12.0f));
@@ -890,7 +895,7 @@ namespace HoUrpExtension.Editor.PostProcessing
 
         private static void ApplyColorLayerBlueNoiseEdgePreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetColor(element, "color", Color.black);
             SetVector4(element, "parameters0", new Vector4(3.0f, 1.0f, 22.0f, 0.72f));
             SetVector4(element, "parameters1", new Vector4(0.35f, 0.65f, 0.20f, 8.0f));
@@ -898,45 +903,45 @@ namespace HoUrpExtension.Editor.PostProcessing
 
         private static void ApplyColorLayerSoftVignettePreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetVector4(element, "parameters0", new Vector4(0.5f, 0.45f, 0.9f, 0.35f));
-            SetVector4(element, "parameters1", new Vector4(0.0f, 0.5f, 0.0f, 0.0f)); // 色散默认关：预设观感与旧版一致
+            SetVector4(element, "parameters1", new Vector4(0.0f, 0.5f, 0.0f, 0.0f));
         }
 
         private static void ApplyColorLayerStrongVignettePreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetVector4(element, "parameters0", new Vector4(0.5f, 0.55f, 1.0f, 0.8f));
-            SetVector4(element, "parameters1", new Vector4(0.0f, 0.5f, 0.0f, 0.0f)); // 色散默认关：预设观感与旧版一致
+            SetVector4(element, "parameters1", new Vector4(0.0f, 0.5f, 0.0f, 0.0f));
         }
 
         private static void ApplyColorLayerSoftPixelizePreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetVector4(element, "parameters0", new Vector4(0.0f, 1920.0f, 1080.0f, 0.75f));
         }
 
         private static void ApplyColorLayerCoarsePixelizePreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetVector4(element, "parameters0", new Vector4(0.0f, 1920.0f, 1080.0f, 0.32f));
         }
 
         private static void ApplyColorLayer12FpsPreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetVector4(element, "parameters0", new Vector4(12.0f, 0.0f, 0.0f, 0.0f));
         }
 
         private static void ApplyColorLayer24FpsPreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetVector4(element, "parameters0", new Vector4(24.0f, 0.0f, 0.0f, 0.0f));
         }
 
         private static void ApplyColorLayerHeatDistortionPreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetObjectReference(element, "texture", LoadDefaultDistortionTexture());
             SetVector4(element, "parameters0", new Vector4(3.0f, 0.08f, 0.03f, 0.08f));
             SetVector4(element, "parameters1", new Vector4(2.0f, 1.0f, -0.1f, -0.7f));
@@ -944,7 +949,7 @@ namespace HoUrpExtension.Editor.PostProcessing
 
         private static void ApplyColorLayerTurbulenceDistortionPreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetObjectReference(element, "texture", LoadDefaultDistortionTexture());
             SetVector4(element, "parameters0", new Vector4(6.0f, 0.25f, 0.25f, 0.4f));
             SetVector4(element, "parameters1", new Vector4(1.0f, 1.0f, 0.6f, -0.8f));
@@ -952,27 +957,27 @@ namespace HoUrpExtension.Editor.PostProcessing
 
         private static void ApplyColorLayerSoftFisheyePreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetVector4(element, "parameters0", new Vector4(0.18f, 1.0f, 0.15f, 0.0f));
             SetVector4(element, "parameters1", new Vector4(1.0f, 1.0f, 0.0f, 0.0f));
         }
 
         private static void ApplyColorLayerCircularFisheyePreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetVector4(element, "parameters0", new Vector4(0.65f, 0.82f, 0.08f, 1.0f));
             SetVector4(element, "parameters1", new Vector4(1.0f, 1.0f, 0.0f, 0.0f));
         }
 
         private static void ApplyColorLayerNeutralToonMapPreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetVector4(element, "parameters0", new Vector4(1.0f, 0.0f, 0.0f, 0.0f));
         }
 
         private static void ApplyColorLayerAcesToonMapPreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetVector4(element, "parameters0", new Vector4(2.0f, 0.0f, 0.0f, 0.0f));
         }
 

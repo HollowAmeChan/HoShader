@@ -21,7 +21,6 @@ namespace HoUrpExtension.Editor.PostProcessing
         {
             SerializedProperty parameters0 = element.FindPropertyRelative("parameters0");
             SerializedProperty enabled = element.FindPropertyRelative("enabled");
-            EnsureRgbSplitDefaults(parameters0);
 
             float y = rect.y;
             y = DrawFoldoutLine(rect, y, element, enabled);
@@ -51,27 +50,5 @@ namespace HoUrpExtension.Editor.PostProcessing
             EditorGUI.indentLevel--;
         }
 
-        private static void EnsureRgbSplitDefaults(SerializedProperty parameters0)
-        {
-            if (parameters0 == null || parameters0.propertyType != SerializedPropertyType.Vector4)
-            {
-                return;
-            }
-
-            Vector4 value = parameters0.vector4Value;
-            if (Mathf.Approximately(value.w, RgbSplitInitMarker))
-            {
-                return;
-            }
-
-            if (value.sqrMagnitude <= 0.000001f)
-            {
-                parameters0.vector4Value = new Vector4(0.0f, 0.35f, 0.0f, RgbSplitInitMarker);
-                return;
-            }
-
-            value.w = RgbSplitInitMarker;
-            parameters0.vector4Value = value;
-        }
     }
 }

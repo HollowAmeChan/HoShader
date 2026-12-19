@@ -26,10 +26,7 @@ namespace HoUrpExtension.Editor.PostProcessing
             SerializedProperty parameters1 = element.FindPropertyRelative("parameters1");
             SerializedProperty parameters2 = element.FindPropertyRelative("parameters2");
             SerializedProperty parameters3 = element.FindPropertyRelative("parameters3");
-            SerializedProperty color = element.FindPropertyRelative("color");
             SerializedProperty enabled = element.FindPropertyRelative("enabled");
-
-            EnsureGlassDefaults(parameters0, parameters1, parameters2, parameters3);
 
             float y = rect.y;
             y = DrawFoldoutLine(rect, y, element, enabled);
@@ -115,31 +112,5 @@ namespace HoUrpExtension.Editor.PostProcessing
             EditorGUI.indentLevel--;
         }
 
-        private static void EnsureGlassDefaults(
-            SerializedProperty parameters0,
-            SerializedProperty parameters1,
-            SerializedProperty parameters2,
-            SerializedProperty parameters3)
-        {
-            if (parameters0 != null && parameters0.propertyType == SerializedPropertyType.Vector4 && parameters0.vector4Value.sqrMagnitude <= 0.000001f)
-            {
-                parameters0.vector4Value = new Vector4(0.5f, 0.5f, 0.55f, 0.35f);
-            }
-
-            if (parameters1 != null && parameters1.propertyType == SerializedPropertyType.Vector4 && parameters1.vector4Value.sqrMagnitude <= 0.000001f)
-            {
-                parameters1.vector4Value = new Vector4(0.0f, 0.0f, 0.06f, 6.0f);
-            }
-
-            if (parameters2 != null && parameters2.propertyType == SerializedPropertyType.Vector4 && parameters2.vector4Value.sqrMagnitude <= 0.000001f)
-            {
-                parameters2.vector4Value = new Vector4(6.0f, 1.0f, 3.0f, 2.0f);
-            }
-
-            if (parameters3 != null && parameters3.propertyType == SerializedPropertyType.Vector4 && parameters3.vector4Value.sqrMagnitude <= 0.000001f)
-            {
-                parameters3.vector4Value = new Vector4(0.0f, 2.0f, 0.35f, 1.0f);
-            }
-        }
     }
 }

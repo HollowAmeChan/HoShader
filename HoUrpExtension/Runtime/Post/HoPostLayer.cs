@@ -17,6 +17,36 @@ namespace HoUrpExtension.PostProcessing
         [SerializeField, HideInInspector] private string layerId = Guid.NewGuid().ToString("N");
         public string Id => layerId;
 
+        /// <summary>Creates a layer with the catalog defaults. Assign custom textures explicitly in a Player.</summary>
+        public static HoPostLayer Create(HoPostEffect effect) => HoPostDefaults.Create(HoPostCatalog.Get(effect));
+
+        internal HoPostLayer WithDefaultValues(bool keepOverrides)
+        {
+            var reset = Create(effect);
+            reset.layerId = layerId;
+            reset.name = name;
+            reset.enabled = enabled;
+            if (keepOverrides)
+            {
+                reset.materialOverride = materialOverride;
+                reset.shaderOverride = shaderOverride;
+                reset.passIndex = passIndex;
+            }
+            if (reset.SupportsMask)
+            {
+                reset.useMask = useMask;
+                reset.maskSource = maskSource;
+                reset.maskSemanticName = maskSemanticName;
+                reset.maskMaterialSemanticName = maskMaterialSemanticName;
+                reset.maskId = maskId;
+                reset.maskDomain = maskDomain;
+                reset.invertMask = invertMask;
+                reset.rtStrictExclusion = rtStrictExclusion;
+                reset.debugMask = debugMask;
+            }
+            return reset;
+        }
+
         public HoPostLayer Duplicate()
         {
             var copy = (HoPostLayer)MemberwiseClone();

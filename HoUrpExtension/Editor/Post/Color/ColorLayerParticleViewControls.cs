@@ -92,48 +92,15 @@ namespace HoUrpExtension.Editor.PostProcessing
 
         private static bool HandleColorLayerParticleViewControl(Rect viewRect, Event evt, UnityEngine.Object target, SerializedProperty element)
         {
-            SerializedProperty parameters0 = element.FindPropertyRelative("parameters0");
             SerializedProperty parameters1 = element.FindPropertyRelative("parameters1");
             SerializedProperty parameters2 = element.FindPropertyRelative("parameters2");
-            SerializedProperty parameters3 = element.FindPropertyRelative("parameters3");
-            SerializedProperty parameters4 = element.FindPropertyRelative("parameters4");
-            SerializedProperty parameters5 = element.FindPropertyRelative("parameters5");
-            SerializedProperty parameters6 = element.FindPropertyRelative("parameters6");
-            SerializedProperty parameters7 = element.FindPropertyRelative("parameters7");
             SerializedProperty parameters8 = element.FindPropertyRelative("parameters8");
             SerializedProperty parameters9 = element.FindPropertyRelative("parameters9");
-            EnsureParticleDefaults(parameters0, parameters1, parameters2, parameters3, parameters4, parameters5, parameters6, parameters7, parameters8, parameters9);
 
-            bool migratedDefaults = false;
             Vector4 p1 = parameters1.vector4Value;
             Vector4 p2 = parameters2.vector4Value;
             Vector4 p8 = parameters8.vector4Value;
             Vector4 p9 = parameters9.vector4Value;
-            if (p8.w < 1.5f)
-            {
-                p8.z = p8.z <= 0.0001f ? 1.0f : Mathf.Clamp(p8.z, 0.0f, 3.0f);
-                p8.w = 2.0f;
-                migratedDefaults = true;
-            }
-            if (p8.w < 2.5f)
-            {
-                Vector4 p6 = parameters6.vector4Value;
-                p6.z = p6.z <= 0.0001f ? 0.65f : Mathf.Clamp01(p6.z);
-                parameters6.vector4Value = p6;
-                p8.w = 3.0f;
-                migratedDefaults = true;
-            }
-            if (Mathf.Abs(p2.z) > 0.0001f || Mathf.Abs(p2.w) > 0.0001f)
-            {
-                p2.z = 0.0f;
-                p2.w = 0.0f;
-                migratedDefaults = true;
-            }
-            if (migratedDefaults)
-            {
-                parameters2.vector4Value = p2;
-                parameters8.vector4Value = p8;
-            }
 
             int controlId = GUIUtility.GetControlID(FocusType.Passive);
             float aspect = PostProcessScreenSpaceViewControl.Aspect(viewRect);
@@ -146,7 +113,7 @@ namespace HoUrpExtension.Editor.PostProcessing
             PostProcessScreenSpaceHandle[] handles = BuildParticleHandles(viewRect, mode, spawnCenterUv, p1, p8, p9, centerFade);
             PostProcessScreenSpaceHandle[] displayHandles = ClampParticleHandlesToView(viewRect, handles);
 
-            bool changed = migratedDefaults;
+            bool changed = false;
             if (evt.type == EventType.MouseDown && evt.button == 0)
             {
                 ColorLayerParticleViewControl.ActiveHandle = PostProcessScreenSpaceViewControl.PickHandle(evt.mousePosition, displayHandles, (int)ParticleViewHandle.None);
@@ -375,7 +342,6 @@ namespace HoUrpExtension.Editor.PostProcessing
                 }
 
                 p8.z = Mathf.Clamp((softnessDistance - 0.08f) / 0.10f, 0.0f, 3.0f);
-                p8.w = 3.0f;
             }
         }
 

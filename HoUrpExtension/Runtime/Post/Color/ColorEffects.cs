@@ -9,7 +9,6 @@ namespace HoUrpExtension.PostProcessing
 {
     internal sealed partial class ColorEffects : System.IDisposable
     {
-        private const float LogoOverlayInitMarker = -12347f;
         private const string _passName = "Ho Post";
         private static readonly ProfilingSampler _profilingSampler = new(_passName);
         private readonly Dictionary<(Camera camera, string id), ChangeFrameRateState> changeFrameRateStates = new();

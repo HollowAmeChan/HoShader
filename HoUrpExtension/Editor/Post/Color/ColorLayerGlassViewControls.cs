@@ -71,9 +71,6 @@ namespace HoUrpExtension.Editor.PostProcessing
 
             SerializedProperty parameters0 = element.FindPropertyRelative("parameters0");
             SerializedProperty parameters1 = element.FindPropertyRelative("parameters1");
-            SerializedProperty parameters2 = element.FindPropertyRelative("parameters2");
-            SerializedProperty parameters3 = element.FindPropertyRelative("parameters3");
-            EnsureGlassDefaults(parameters0, parameters1, parameters2, parameters3);
 
             Vector4 p0 = parameters0.vector4Value;
             Vector4 p1 = parameters1.vector4Value;

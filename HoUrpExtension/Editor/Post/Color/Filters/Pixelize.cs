@@ -10,9 +10,6 @@ namespace HoUrpExtension.Editor.PostProcessing
         {
             SerializedProperty parameters0 = element.FindPropertyRelative("parameters0");
             SerializedProperty enabled = element.FindPropertyRelative("enabled");
-            SerializedProperty parameters1 = element.FindPropertyRelative("parameters1");
-
-            EnsurePixelizeDefaults(parameters0, parameters1);
 
             float y = rect.y;
             y = DrawFoldoutLine(rect, y, element, enabled);
@@ -35,25 +32,5 @@ namespace HoUrpExtension.Editor.PostProcessing
             EditorGUI.indentLevel--;
         }
 
-        private static void EnsurePixelizeDefaults(SerializedProperty parameters0, SerializedProperty parameters1)
-        {
-            if (parameters0 != null && parameters0.propertyType == SerializedPropertyType.Vector4 && parameters0.vector4Value.sqrMagnitude <= 0.000001f)
-            {
-                parameters0.vector4Value = new Vector4(0.0f, 1920.0f, 1080.0f, 1.0f);
-            }
-            else if (parameters0 != null && parameters0.propertyType == SerializedPropertyType.Vector4)
-            {
-                Vector4 value = parameters0.vector4Value;
-                if (Mathf.Approximately(value.x, 0.0f) && Mathf.Approximately(value.y, 320.0f) && Mathf.Approximately(value.z, 240.0f) && Mathf.Approximately(value.w, 1.0f))
-                {
-                    parameters0.vector4Value = new Vector4(0.0f, 1920.0f, 1080.0f, 1.0f);
-                }
-            }
-
-            if (parameters1 != null && parameters1.propertyType == SerializedPropertyType.Vector4 && parameters1.vector4Value.sqrMagnitude <= 0.000001f)
-            {
-                parameters1.vector4Value = new Vector4(0.0f, 1.0f, 0.0f, 0.0f);
-            }
-        }
     }
 }

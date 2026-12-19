@@ -88,8 +88,6 @@ namespace HoUrpExtension.Editor.PostProcessing
             SerializedProperty blendMode = element.FindPropertyRelative("blendMode");
             SerializedProperty enabled = element.FindPropertyRelative("enabled");
 
-            EnsureGradientMapDefaults(parameters0, parameters6, ramp);
-
             float y = rect.y;
             y = DrawFoldoutLine(rect, y, element, enabled);
             if (!element.isExpanded)
@@ -179,37 +177,6 @@ namespace HoUrpExtension.Editor.PostProcessing
             parameters0.vector4Value = p0;
             parameters6.vector4Value = p6;
             EditorGUI.indentLevel--;
-        }
-
-        private static void EnsureGradientMapDefaults(
-            SerializedProperty parameters0,
-            SerializedProperty parameters6,
-            SerializedProperty ramp)
-        {
-            if (ramp != null &&
-                ramp.propertyType == SerializedPropertyType.Gradient &&
-                ramp.gradientValue == null)
-            {
-                ramp.gradientValue = CreateDefaultGradientMapRamp();
-            }
-
-            if (parameters0 == null || parameters0.propertyType != SerializedPropertyType.Vector4)
-            {
-                return;
-            }
-
-            // An uninitialised layer has an all-zero parameters0. Anything else is treated as
-            // authored data, so a deliberately black window is not overwritten on the next repaint.
-            if (parameters0.vector4Value.sqrMagnitude > 0.000001f)
-            {
-                return;
-            }
-
-            parameters0.vector4Value = new Vector4(0.0f, 0.0f, 1.0f, 0.0f);
-            if (parameters6 != null && parameters6.propertyType == SerializedPropertyType.Vector4)
-            {
-                parameters6.vector4Value = Vector4.zero;
-            }
         }
 
         /// <summary>

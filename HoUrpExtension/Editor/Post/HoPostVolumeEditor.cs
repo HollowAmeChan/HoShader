@@ -13,9 +13,6 @@ namespace HoUrpExtension.Editor.PostProcessing
     {
         private const float LineHeight = 18.0f;
         private const float LineSpacing = 2.0f;
-        private const float LevelAdjustmentInitMarker = -12345.0f;
-        private const float RgbSplitInitMarker = -12346.0f;
-        private const float LogoOverlayInitMarker = -12347.0f;
         private const float ColorWheelMinSize = 64.0f;
         private const float ColorWheelMaxSize = 120.0f;
         private const float ColorWheelGap = 4.0f;
@@ -260,7 +257,7 @@ namespace HoUrpExtension.Editor.PostProcessing
         }
 
         /// <summary>Adds the effect when missing, otherwise puts its layers back to the effect defaults.</summary>
-        private void ResetEffectToDefaults(int effectValue)
+        internal void ResetEffectToDefaults(int effectValue)
         {
             HoPostEffect effect = (HoPostEffect)effectValue;
             if (!HasLayer(effect))
@@ -279,14 +276,7 @@ namespace HoUrpExtension.Editor.PostProcessing
                     continue;
                 }
 
-                if (HoPostCatalog.Get(effect).UsesSceneInputs)
-                    ResetSceneDefaults(element, effect, resetMask: false);
-                else
-                    ResetEffectDefaults(element, effect);
-                if (effect == HoPostEffect.GradientMap)
-                {
-                    SetGradientMapRamp(element, CreateDefaultGradientMapRamp());
-                }
+                InitializeLayer(element, effect, keepOverrides: !HoPostCatalog.Get(effect).UsesSceneInputs);
             }
 
             ApplyLayerListChanges();
@@ -855,17 +845,7 @@ namespace HoUrpExtension.Editor.PostProcessing
             int index = InsertionIndex(layerValues, effect);
             layerValues.InsertArrayElementAtIndex(index);
             SerializedProperty element = layerValues.GetArrayElementAtIndex(index);
-            element.boxedValue = new HoPostLayer();
-            SetEnum(element, "effect", (int)effect);
-            if (HoPostCatalog.Get(effect).UsesSceneInputs)
-                ResetSceneDefaults(element, effect);
-            else
-            {
-                ResetEffectDefaults(element, effect);
-                if (effect == HoPostEffect.GradientMap)
-                    SetGradientMapRamp(element, CreateDefaultGradientMapRamp());
-            }
-            SetString(element, "name", GetEffectDisplayName(effect));
+            InitializeLayer(element, effect, create: true);
             element.isExpanded = true;
             orderNotice = null;
         }
@@ -938,9 +918,6 @@ namespace HoUrpExtension.Editor.PostProcessing
             return new GUIContent(info.Label + "  ·  " + stage,
                 early ? "透明物绘制前混合已有光照。可在同一阶段内排序。" : "按列表顺序处理普通后期。");
         }
-
-        private static string GetEffectDisplayName(HoPostEffect effect) =>
-            HoPostCatalog.TryGet(effect, out var info) ? info.Label : effect.ToString();
 
         private static HoPostEffect GetEffect(SerializedProperty layer)
         {
@@ -1279,328 +1256,40 @@ namespace HoUrpExtension.Editor.PostProcessing
             }
         }
 
-        private static void ResetEffectDefaults(SerializedProperty element, HoPostEffect effect)
+        // Texture defaults are resolved once at authoring time and serialized in the profile.
+        private static void InitializeLayer(SerializedProperty element, HoPostEffect effect, bool create = false, bool keepOverrides = false)
         {
-            if (element == null)
-            {
-                return;
-            }
+            element.boxedValue = create
+                ? HoPostLayer.Create(effect)
+                : ((HoPostLayer)element.boxedValue).WithDefaultValues(keepOverrides);
 
             switch (effect)
             {
-                case HoPostEffect.AutoWhiteBalance:
-                    SetFloat(element, "intensity", 1.0f);
-                    SetColor(element, "color", Color.white);
-                    SetVector4(element, "parameters0", new Vector4(0.0f, 0.0f, 1.0f, 0.0f));
-                    break;
-                case HoPostEffect.LogoOverlay:
-                    SetFloat(element, "intensity", 1.0f);
-                    SetColor(element, "color", Color.white);
-                    SetVector4(element, "parameters0", new Vector4(0.5f, 0.5f, 0.2f, 1.0f));
-                    SetVector4(element, "parameters1", new Vector4(0.5f, 0.5f, 0.2f, 1.0f));
-                    SetVector4(element, "parameters2", new Vector4(0.5f, 0.5f, 0.2f, 1.0f));
-                    SetVector4(element, "parameters3", new Vector4(0.5f, 0.5f, 0.2f, 1.0f));
-                    SetVector4(element, "parameters4", new Vector4(0.5f, 0.5f, 0.2f, 1.0f));
-                    SetVector4(element, "parameters5", new Vector4(0.5f, 0.5f, 0.2f, 1.0f));
-                    SetVector4(element, "parameters6", new Vector4(0.5f, 0.5f, 0.2f, 1.0f));
-                    SetVector4(element, "parameters7", new Vector4(0.5f, 0.5f, 0.2f, 1.0f));
-                    SetVector4(element, "parameters8", new Vector4(0.0f, 1.0f, 2.0f, 3.0f));
-                    SetVector4(element, "parameters9", new Vector4(4.0f, 5.0f, 6.0f, 7.0f));
-                    SetVector4(element, "parameters10", Vector4.one);
-                    SetVector4(element, "parameters11", Vector4.one);
-                    SetVector4(element, "parameters12", new Vector4(LogoOverlayInitMarker, 0.0f, 0.0f, 0.0f));
-                    break;
-                case HoPostEffect.Fisheye:
-                    SetFloat(element, "intensity", 1.0f);
-                    SetColor(element, "color", Color.black);
-                    SetVector4(element, "parameters0", new Vector4(0.2f, 1.0f, 0.1f, 0.0f));
-                    SetVector4(element, "parameters1", new Vector4(1.0f, 0.0f, 0.0f, 0.0f));
-                    break;
-                case HoPostEffect.IrisBlur:
-                    SetFloat(element, "intensity", 1.0f);
-                    SetVector4(element, "parameters0", new Vector4(0.0f, 1.0f, 1.0f, 0.0f));
-                    SetVector4(element, "parameters1", new Vector4(1.0f, 2.0f, 3.0f, 0.0f));
-                    SetVector4(element, "parameters2", new Vector4(0.5f, 0.5f, 0.8f, 0.1f));
-                    SetVector4(element, "parameters3", Vector4.zero);
-                    break;
-                case HoPostEffect.GateWeave:
-                    SetFloat(element, "intensity", 1.0f);
-                    SetVector4(element, "parameters0", new Vector4(0.02f, 20.0f, 0.05f, 15.0f));
-                    SetVector4(element, "parameters1", new Vector4(1.0f, 0.0f, 0.0f, 0.0f));
-                    break;
                 case HoPostEffect.FilmBreathGateWeave:
-                    SetFloat(element, "intensity", 1.0f);
-                    SetVector4(element, "parameters0", new Vector4(0.0f, 0.0f, 1.0f, 0.0f));
-                    SetVector4(element, "parameters1", new Vector4(0.2f, 1.0f, 1.0f, 0.0f));
-                    SetVector4(element, "parameters2", new Vector4(0.0f, 0.0f, 0.0f, 202605.0f));
-                    SetVector4(element, "parameters3", Vector4.zero);
-                    SetObjectReference(element, "texture", AssetDatabase.LoadAssetAtPath<Texture2D>(AssetDatabase.GUIDToAssetPath("fb2e393cf06b5458a44a1a40745a45cf")));
+                    AssignFilmLutTexture(element.FindPropertyRelative("texture"), 0, 0);
                     break;
                 case HoPostEffect.GrainCustom:
-                    SetFloat(element, "intensity", 1.0f);
-                    SetVector4(element, "parameters0", new Vector4(0.5f, 2.0f, 0.9f, 0.0f));
-                    SetVector4(element, "parameters1", Vector4.zero);
                     SetObjectReference(element, "texture", LoadDefaultGrainNoiseTexture());
                     break;
-                case HoPostEffect.ColorGradingCustom:
-                    SetFloat(element, "intensity", 1.0f);
-                    SetVector4(element, "parameters0", new Vector4(1.0f, 1.0f, 1.0f, 0.0f));
-                    SetVector4(element, "parameters1", new Vector4(1.0f, 1.0f, 1.0f, 0.0f));
-                    SetVector4(element, "parameters2", new Vector4(1.0f, 1.0f, 1.0f, 0.0f));
-                    SetVector4(element, "parameters3", Vector4.zero);
-                    SetVector4(element, "parameters4", Vector4.zero);
-                    SetVector4(element, "parameters5", Vector4.zero);
-                    SetVector4(element, "parameters6", new Vector4(0.3f, 0.55f, 0.0f, 0.0f));
-                    SetVector4(element, "parameters7", Vector4.zero);
-                    SetVector4(element, "parameters8", Vector4.zero);
-                    SetVector4(element, "parameters9", Vector4.zero);
-                    SetVector4(element, "parameters10", Vector4.zero);
-                    SetVector4(element, "parameters11", Vector4.zero);
-                    SetVector4(element, "parameters12", Vector4.zero);
-                    break;
-                case HoPostEffect.Pixelize:
-                    SetFloat(element, "intensity", 1.0f);
-                    SetVector4(element, "parameters0", new Vector4(0.0f, 1920.0f, 1080.0f, 1.0f));
-                    SetVector4(element, "parameters1", new Vector4(0.0f, 1.0f, 0.0f, 0.0f));
-                    break;
-                case HoPostEffect.ChangeFrameRate:
-                    SetFloat(element, "intensity", 1.0f);
-                    SetVector4(element, "parameters0", new Vector4(12.0f, 0.0f, 0.0f, 0.0f));
-                    break;
-                case HoPostEffect.RGBBlurV2:
-                    SetFloat(element, "intensity", 1.0f);
-                    SetVector4(element, "parameters0", Vector4.zero);
-                    break;
-                case HoPostEffect.RGBSplit:
-                    SetFloat(element, "intensity", 1.0f);
-                    SetVector4(element, "parameters0", new Vector4(0.0f, 0.35f, 0.0f, RgbSplitInitMarker));
-                    break;
-                case HoPostEffect.DownScaleResolution:
-                    SetFloat(element, "intensity", 1.0f);
-                    SetVector4(element, "parameters0", new Vector4(0.0f, 0.0f, 0.0f, 1.0f));
-                    break;
                 case HoPostEffect.Distortion:
-                    SetFloat(element, "intensity", 1.0f);
                     SetObjectReference(element, "texture", LoadDefaultDistortionTexture());
-                    SetVector4(element, "parameters0", new Vector4(5.0f, 0.1f, 0.2f, 0.1f));
-                    SetVector4(element, "parameters1", new Vector4(1.0f, 1.0f, 0.0f, -2.0f));
                     break;
                 case HoPostEffect.DitheringCustom:
-                    SetFloat(element, "intensity", 1.0f);
                     SetObjectReference(element, "texture", LoadDitheringTexture(0));
-                    SetVector4(element, "parameters0", new Vector4(0.0f, 1.0f, 0.0f, 1.0f));
-                    SetVector4(element, "parameters1", new Vector4(4.0f, 32.0f, 32.0f, 32.0f));
-                    SetVector4(element, "parameters2", new Vector4(0.5f, 0.0f, 0.0f, 0.0f));
-                    SetVector4(element, "parameters3", new Vector4(0.1254902f, 0.2f, 0.1764706f, 1.0f));
-                    SetVector4(element, "parameters4", new Vector4(0.3372549f, 0.4980392f, 0.3803922f, 1.0f));
-                    SetVector4(element, "parameters5", new Vector4(0.8627451f, 0.8862745f, 0.3882353f, 1.0f));
-                    break;
-                case HoPostEffect.BlueNoise:
-                    SetFloat(element, "intensity", 1.0f);
-                    SetColor(element, "color", Color.black);
-                    SetVector4(element, "parameters0", new Vector4(0.0f, 1.0f, 18.0f, 0.78f));
-                    SetVector4(element, "parameters1", new Vector4(0.35f, 0.75f, 0.18f, 12.0f));
                     break;
                 case HoPostEffect.CRTEffects:
-                    SetFloat(element, "intensity", 1.0f);
                     SetObjectReference(element, "texture", LoadCrtEffectsTexture(0));
-                    SetVector4(element, "parameters0", new Vector4(0.0f, 1.0f, 3.0f, 0.0f));
-                    break;
-                case HoPostEffect.RGBChannelSeparator:
-                    SetFloat(element, "intensity", 1.0f);
-                    SetVector4(element, "parameters0", Vector4.zero);
-                    break;
-                case HoPostEffect.VignetteCustom:
-                    SetFloat(element, "intensity", 1.0f);
-                    SetVector4(element, "parameters0", new Vector4(0.5f, 0.5f, 1.0f, 0.5f));
                     break;
                 case HoPostEffect.Tube:
-                    SetFloat(element, "intensity", 1.0f);
                     SetObjectReference(element, "texture", LoadTubeLutTexture(0));
-                    SetVector4(element, "parameters0", new Vector4(0.0f, 0.0f, 1.0f, 0.0f));
-                    SetVector4(element, "parameters1", Vector4.zero);
-                    SetVector4(element, "parameters2", new Vector4(0.0f, 0.0f, 0.0f, TubeInitMarker));
                     break;
                 case HoPostEffect.VHS:
-                    SetFloat(element, "intensity", 1.0f);
                     SetObjectReference(element, "texture", LoadDefaultVhsEdgeNoiseTexture());
-                    SetVector4(element, "parameters0", new Vector4(0.0f, 0.0f, 0.0f, 1.0f));
-                    SetVector4(element, "parameters1", new Vector4(1.0f, 0.0f, 0.0f, 1.0f));
-                    break;
-                case HoPostEffect.Gradient:
-                    SetFloat(element, "intensity", 1.0f);
-                    SetEnum(element, "blendMode", (int)HoPostBlendMode.SoftLight);
-                    SetColor(element, "color", Color.white);
-                    SetVector4(element, "parameters0", new Vector4(1.0f, 1.0f, 5.0f, 1.0f));
-                    SetVector4(element, "parameters1", new Vector4(0.0f, 0.0f, 0.0f, 0.0f));
-                    SetVector4(element, "parameters2", new Vector4(1.0f, 0.5f, 1.0f, 0.0f));
-                    SetVector4(element, "parameters3", new Vector4(0.0f, 0.0f, 0.0f, 1.0f));
-                    // Two-point geometry defaults: B just below the centre, smooth falloff, aspect 1.
-                    SetVector4(element, "parameters4", new Vector4(0.0f, -0.25f, 1.0f, 0.0f));
-                    SetVector4(element, "parameters5", new Vector4(1.0f, 0.0f, 0.0f, 0.0f));
-                    break;
-                case HoPostEffect.Glow:
-                    SetFloat(element, "intensity", 1.0f);
-                    SetColor(element, "color", Color.white);
-                    SetVector4(element, "parameters0", new Vector4(1.0f, 0.0f, 2.0f, 0.0f));
-                    SetVector4(element, "parameters1", new Vector4(0.2f, 0.0f, 0.0f, 1.0f));
-                    SetVector4(element, "parameters2", new Vector4(3.0f, 180.0f, 0.0f, 0.0f));
-                    break;
-                case HoPostEffect.ToonMap:
-                    SetFloat(element, "intensity", 1.0f);
-                    SetVector4(element, "parameters0", new Vector4(2.0f, 0.0f, 0.0f, 0.0f));
-                    break;
-                case HoPostEffect.CenterColorCorrection:
-                    SetFloat(element, "intensity", 1.0f);
-                    SetVector4(element, "parameters0", new Vector4(0.18f, 0.0f, 0.0f, 0.0f));
-                    SetVector4(element, "parameters1", new Vector4(0.5f, 0.5f, 0.0f, 0.0f));
-                    SetVector4(element, "parameters2", new Vector4(1.0f, 0.0f, 0.0f, 0.0f));
-                    break;
-                case HoPostEffect.Kuwahara:
-                    SetFloat(element, "intensity", 1.0f);
-                    SetColor(element, "color", Color.black);
-                    SetVector4(element, "parameters0", new Vector4(3.0f, 1.0f, 0.0f, 0.1f));
-                    SetVector4(element, "parameters1", new Vector4(0.25f, 0.05f, 0.0f, 0.0f));
-                    break;
-                case HoPostEffect.LensFlare:
-                    SetFloat(element, "intensity", 1.0f);
-                    SetColor(element, "color", new Color(1.0f, 0.86f, 0.55f, 1.0f));
-                    SetVector4(element, "parameters0", new Vector4(-0.38f, 0.32f, -18.0f, 1.0f));
-                    SetVector4(element, "parameters1", new Vector4(0.065f, 0.34f, 0.92f, 6.0f));
-                    SetVector4(element, "parameters2", new Vector4(0.78f, 1.0f, 0.55f, 0.55f));
-                    SetVector4(element, "parameters3", new Vector4(0.85f, 2.4f, 0.0f, 0.0f));
-                    break;
-                case HoPostEffect.Weather:
-                    SetFloat(element, "intensity", 1.0f);
-                    SetColor(element, "color", Color.white);
-                    SetVector4(element, "parameters0", new Vector4(0.0f, 1.0f, 1.0f, 1.0f));
-                    SetVector4(element, "parameters1", new Vector4(1.0f, 0.35f, 1.0f, 1.0f));
-                    SetVector4(element, "parameters2", new Vector4(1.0f, 1.0f, 1.0f, 0.35f));
-                    SetVector4(element, "parameters3", Vector4.one);
                     break;
                 case HoPostEffect.Particle:
-                    SetFloat(element, "intensity", 1.0f);
-                    SetColor(element, "color", Color.white);
                     SetDefaultFeatherParticleTextures(element);
-                    SetVector4(element, "parameters0", new Vector4(0.85f, 0.85f, 0.85f, 13.0f));
-                    SetVector4(element, "parameters1", new Vector4(0.0f, -90.0f, 0.16f, 0.85f));
-                    SetVector4(element, "parameters2", new Vector4(0.5f, 0.58f, 0.0f, 0.0f));
-                    SetVector4(element, "parameters3", new Vector4(0.62f, 0.85f, 0.35f, 2.0f));
-                    SetVector4(element, "parameters4", new Vector4(0.16f, 0.0f, 0.55f, 0.34f));
-                    SetVector4(element, "parameters5", new Vector4(0.0f, 1.0f, 1.0f, 0.22f));
-                    SetVector4(element, "parameters6", new Vector4(0.13f, 2.4f, 0.65f, 0.58f));
-                    SetVector4(element, "parameters7", new Vector4(1.15f, 1.45f, 0.75f, 1.25f));
-                    SetVector4(element, "parameters8", new Vector4(2.0f, 0.0f, 1.0f, 3.0f));
-                    SetVector4(element, "parameters9", new Vector4(0.0f, -90.0f, 0.0f, 0.75f));
-                    break;
-                case HoPostEffect.CinematicBars:
-                    SetFloat(element, "intensity", 1.0f);
-                    SetColor(element, "color", Color.black);
-                    SetVector4(element, "parameters0", new Vector4(2.39f, 0.0f, 0.0f, 0.0f));
-                    break;
-                case HoPostEffect.GlitchArt:
-                    SetFloat(element, "intensity", 1.0f);
-                    SetVector4(element, "parameters0", new Vector4(0.18f, 0.34f, 0.24f, 0.12f));
-                    SetVector4(element, "parameters1", new Vector4(0.42f, 1.10f, 0.04f, 7.0f));
-                    break;
-                case HoPostEffect.PrismFracture:
-                    SetFloat(element, "intensity", 1.0f);
-                    SetVector4(element, "parameters0", new Vector4(0.5f, 0.5f, 0.42f, 0.12f));
-                    SetVector4(element, "parameters1", new Vector4(0.58f, 0.74f, 15.0f, 0.0f));
-                    SetVector4(element, "parameters2", new Vector4(0.38f, 1.0f, 0.0f, 0.0f));
-                    break;
-                case HoPostEffect.Glass:
-                    SetFloat(element, "intensity", 1.0f);
-                    SetColor(element, "color", new Color(0.82f, 0.92f, 1.0f, 1.0f));
-                    SetVector4(element, "parameters0", new Vector4(0.5f, 0.5f, 0.55f, 0.35f));
-                    SetVector4(element, "parameters1", new Vector4(0.0f, 0.0f, 0.06f, 6.0f));
-                    SetVector4(element, "parameters2", new Vector4(6.0f, 1.0f, 3.0f, 2.0f));
-                    SetVector4(element, "parameters3", new Vector4(0.0f, 2.0f, 0.35f, 1.0f));
-                    break;
-                case HoPostEffect.GradientMap:
-                    SetFloat(element, "intensity", 1.0f);
-                    // Normal + the black-to-white ramp: adding the effect turns the image into its
-                    // own luminance, which is the behaviour artists expect from a gradient map with
-                    // its default ramp. The ramp itself is a Unity Gradient (see Filters/GradientMap.cs).
-                    SetEnum(element, "blendMode", (int)HoPostBlendMode.Normal);
-                    SetVector4(element, "parameters0", new Vector4(0.0f, 0.0f, 1.0f, 0.0f));
-                    SetVector4(element, "parameters6", Vector4.zero);
-                    SetGradientMapRamp(element, CreateDefaultGradientMapRamp());
-                    break;
-                case HoPostEffect.Halftone:
-                    SetFloat(element, "intensity", 1.0f);
-                    // Defaults to the look an artist expects from "网点": black ink dots in the
-                    // shadows of an otherwise untouched image (mode 1 round, 6 px cells at 45
-                    // degrees, dark areas inked, white paper, OverInk). See Documentation~/后处理/Halftone.md.
-                    SetEnum(element, "blendMode", (int)HoPostBlendMode.Normal);
-                    SetColor(element, "color", Color.black);
-                    SetVector4(element, "parameters0", new Vector4(1.0f, 0.0f, 0.0f, 1.0f));
-                    SetVector4(element, "parameters1", new Vector4(6.0f, 45.0f, 1.0f, 0.15f));
-                    SetVector4(element, "parameters2", new Vector4(1.0f, 1.0f, 1.0f, 0.0f));
-                    SetVector4(element, "parameters3", new Vector4(1.0f, 0.0f, 3.0f, 0.0f));
-                    SetVector4(element, "parameters4", new Vector4(1.0f, 0.0f, 0.0f, 0.0f));
-                    break;
-                case HoPostEffect.SpeedLines:
-                    SetFloat(element, "intensity", 1.0f);
-                    SetColor(element, "color", Color.black);
-                    SetVector4(element, "parameters0", new Vector4(0.5f, 0.5f, 0.34f, 0.82f));
-                    SetVector4(element, "parameters1", new Vector4(88.0f, 0.24f, 0.72f, 0.05f));
-                    SetVector4(element, "parameters2", new Vector4(2.0f, 0.0f, 0.16f, 2.0f));
-                    SetVector4(element, "parameters3", new Vector4(0.55f, 0.10f, 10.0f, 0.10f));
-                    break;
-                case HoPostEffect.SkyGodRays:
-                    SetFloat(element, "intensity", 1.0f);
-                    SetColor(element, "color", Color.white);
-                    SetVector4(element, "parameters0", new Vector4(1.22f, 0.99f, 181.0f, 1.08f));
-                    SetVector4(element, "parameters1", new Vector4(130.0f, 85.0f, 234.0f, -53.0f));
-                    SetVector4(element, "parameters2", new Vector4(1.04f, 146.0f, 3.0f, 3.0f));
-                    SetVector4(element, "parameters3", new Vector4(32.0f, 0.36f, 0.0f, 0.21f));
-                    break;
-                case HoPostEffect.LED:
-                case HoPostEffect.CameraSwitcher:
-                case HoPostEffect.TransparentBackground:
-                    SetFloat(element, "intensity", 1.0f);
                     break;
             }
-        }
-
-        private static void ResetLayerDefaults(SerializedProperty element)
-        {
-            if (element == null)
-            {
-                return;
-            }
-
-            SetBool(element, "enabled", true);
-            SetEnum(element, "effect", (int)HoPostEffect.CustomMaterial);
-            SetObjectReference(element, "materialOverride", null);
-            SetObjectReference(element, "shaderOverride", null);
-            SetInt(element, "passIndex", 0);
-            SetFloat(element, "intensity", 1.0f);
-            SetEnum(element, "blendMode", (int)HoPostBlendMode.Normal);
-            SetColor(element, "color", Color.white);
-            SetObjectReference(element, "texture", null);
-            SetObjectReference(element, "logoTexture0", null);
-            SetObjectReference(element, "logoTexture1", null);
-            SetObjectReference(element, "logoTexture2", null);
-            SetObjectReference(element, "logoTexture3", null);
-            SetObjectReference(element, "logoTexture4", null);
-            SetObjectReference(element, "logoTexture5", null);
-            SetObjectReference(element, "logoTexture6", null);
-            SetObjectReference(element, "logoTexture7", null);
-            SetVector4(element, "parameters0", Vector4.zero);
-            SetVector4(element, "parameters1", Vector4.zero);
-            SetVector4(element, "parameters2", Vector4.zero);
-            SetVector4(element, "parameters3", Vector4.zero);
-            SetVector4(element, "parameters4", Vector4.zero);
-            SetVector4(element, "parameters5", Vector4.zero);
-            SetVector4(element, "parameters6", Vector4.zero);
-            SetVector4(element, "parameters7", Vector4.zero);
-            SetVector4(element, "parameters8", Vector4.zero);
-            SetVector4(element, "parameters9", Vector4.zero);
-            SetVector4(element, "parameters10", Vector4.zero);
-            SetVector4(element, "parameters11", Vector4.zero);
-            SetVector4(element, "parameters12", Vector4.zero);
         }
 
         private static void SetBool(SerializedProperty element, string name, bool value)

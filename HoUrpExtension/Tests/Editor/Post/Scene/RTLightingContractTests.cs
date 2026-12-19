@@ -100,7 +100,7 @@ namespace HoUrpExtension.Tests
                 element.FindPropertyRelative("invertMask").boolValue = true;
                 element.FindPropertyRelative("rtStrictExclusion").boolValue = true;
                 Assert.That(Rows(), Is.EqualTo(baseRows + 4));
-                editor.GetMethod("ApplySceneLayerDefaultPreset", Hidden).Invoke(null, new object[] { element, effect });
+                HoUrpExtension.Editor.PostProcessing.HoPostVolumeEditor.ApplyLayerDefaultPreset(element, effect);
                 serialized.ApplyModifiedPropertiesWithoutUndo();
                 var result = stack.layers.value[0];
                 Assert.That(result.rtGain, Is.EqualTo(1));

@@ -26,7 +26,6 @@ namespace HoUrpExtension.Editor.PostProcessing
             SerializedProperty texture = element.FindPropertyRelative("texture");
             SerializedProperty enabled = element.FindPropertyRelative("enabled");
 
-            EnsureVhsDefaults(parameters0, parameters1);
             if (texture != null && texture.propertyType == SerializedPropertyType.ObjectReference && texture.objectReferenceValue == null)
             {
                 texture.objectReferenceValue = LoadDefaultVhsEdgeNoiseTexture();
@@ -68,36 +67,6 @@ namespace HoUrpExtension.Editor.PostProcessing
             parameters0.vector4Value = p0;
             parameters1.vector4Value = p1;
             EditorGUI.indentLevel--;
-        }
-
-        private static void EnsureVhsDefaults(SerializedProperty parameters0, SerializedProperty parameters1)
-        {
-            bool hasParameterMarker = parameters1 != null
-                && parameters1.propertyType == SerializedPropertyType.Vector4
-                && parameters1.vector4Value.w > 0.5f;
-
-            if (!hasParameterMarker
-                && parameters0 != null
-                && parameters0.propertyType == SerializedPropertyType.Vector4
-                && parameters0.vector4Value.sqrMagnitude <= 0.000001f
-                && parameters1 != null
-                && parameters1.propertyType == SerializedPropertyType.Vector4
-                && parameters1.vector4Value.sqrMagnitude <= 0.000001f)
-            {
-                parameters0.vector4Value = new Vector4(0.0f, 0.0f, 0.0f, 1.0f);
-            }
-
-            if (parameters1 != null && parameters1.propertyType == SerializedPropertyType.Vector4)
-            {
-                Vector4 p1 = parameters1.vector4Value;
-                if (p1.x <= 0.000001f)
-                {
-                    p1.x = 1.0f;
-                }
-
-                p1.w = 1.0f;
-                parameters1.vector4Value = p1;
-            }
         }
 
         private static Texture2D LoadDefaultVhsEdgeNoiseTexture()

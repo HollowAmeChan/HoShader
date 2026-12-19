@@ -180,25 +180,25 @@ namespace HoUrpExtension.Editor.PostProcessing
                 (int)ColorLayerHalftoneComposite.Mask, new Color(0.2f, 0.18f, 0.2f, 1.0f), new Color(0.86f, 0.86f, 0.89f, 1.0f), HoPostBlendMode.Normal),
         };
 
-        private void AddColorLayerHalftoneLookMenuItems(GenericMenu menu, string propertyPath, HoPostEffect effect)
+        private void AddColorLayerHalftoneLookMenuItems(AddPreset menu, string layerId, HoPostEffect effect)
         {
             for (int i = 0; i < HalftoneLooks.Length; i++)
             {
                 HalftoneLook look = HalftoneLooks[i];
                 string path = look.Group + "/" + look.Label;
-                menu.AddItem(new GUIContent(path), false, () => ApplyColorLayerHalftoneLook(propertyPath, effect, look));
+                menu(path, () => ApplyColorLayerHalftoneLook(layerId, effect, look));
             }
         }
 
-        private void ApplyColorLayerHalftoneLook(string propertyPath, HoPostEffect effect, HalftoneLook look)
+        private void ApplyColorLayerHalftoneLook(string layerId, HoPostEffect effect, HalftoneLook look)
         {
-            ApplyColorLayerPreset(propertyPath, effect, (element, targetEffect) => ApplyColorLayerHalftoneLookPreset(element, targetEffect, look));
+            ApplyLayerPreset(layerId, effect, (element, targetEffect) => ApplyColorLayerHalftoneLookPreset(element, targetEffect, look));
         }
 
         private static void ApplyColorLayerHalftoneLookPreset(SerializedProperty element, HoPostEffect effect, HalftoneLook look)
         {
             // Resets the layer and writes the Halftone defaults first, then the look.
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetFloat(element, "intensity", look.Intensity);
             SetEnum(element, "blendMode", (int)look.BlendMode);
             SetColor(element, "color", look.Ink);

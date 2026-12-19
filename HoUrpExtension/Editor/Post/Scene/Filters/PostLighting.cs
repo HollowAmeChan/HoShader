@@ -43,7 +43,6 @@ namespace HoUrpExtension.Editor.PostProcessing
             Vector4 p3 = parameters3.vector4Value;
             Vector4 p4 = parameters4.vector4Value;
             Vector4 p5 = parameters5.vector4Value;
-            EnsurePostLightingDefaults(ref p0, ref p1, ref p2, ref p3, ref p4, ref p5);
 
             int mode = EditorGUI.Popup(
                 new Rect(rect.x, y, rect.width, LineHeight),
@@ -128,19 +127,6 @@ namespace HoUrpExtension.Editor.PostProcessing
             parameters3.vector4Value = p3;
             parameters4.vector4Value = p4;
             parameters5.vector4Value = p5;
-        }
-
-        private static void EnsurePostLightingDefaults(ref Vector4 p0, ref Vector4 p1, ref Vector4 p2, ref Vector4 p3, ref Vector4 p4, ref Vector4 p5)
-        {
-            if (p0 == Vector4.zero && p1 == Vector4.zero && p2 == Vector4.zero && p3 == Vector4.zero && p4 == Vector4.zero && p5 == Vector4.zero)
-            {
-                p0 = new Vector4(0.0f, 0.55f, 0.18f, 0.38f);
-                p1 = new Vector4(90.0f, 1.15f, 0.06f, 0.55f);
-                p2 = new Vector4(0.5f, 0.58f, 0.62f, 0.28f);
-                p3 = new Vector4(1.0f, 0.84f, 0.62f, 1.0f);
-                p4 = new Vector4(0.0f, 0.0f, 0.0f, 1.0f);
-                p5 = new Vector4(0.35f, 0.28f, 0.0f, 0.45f);
-            }
         }
     }
 }

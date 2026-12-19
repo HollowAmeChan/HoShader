@@ -12,8 +12,6 @@ namespace HoUrpExtension.Editor.PostProcessing
             SerializedProperty parameters1 = element.FindPropertyRelative("parameters1");
             SerializedProperty enabled = element.FindPropertyRelative("enabled");
 
-            EnsureGateWeaveDefaults(parameters0, parameters1);
-
             float y = rect.y;
             y = DrawFoldoutLine(rect, y, element, enabled);
             if (!element.isExpanded)
@@ -43,17 +41,5 @@ namespace HoUrpExtension.Editor.PostProcessing
             EditorGUI.indentLevel--;
         }
 
-        private static void EnsureGateWeaveDefaults(SerializedProperty parameters0, SerializedProperty parameters1)
-        {
-            if (parameters0 != null && parameters0.propertyType == SerializedPropertyType.Vector4 && parameters0.vector4Value.sqrMagnitude <= 0.000001f)
-            {
-                parameters0.vector4Value = new Vector4(0.02f, 20.0f, 0.05f, 15.0f);
-            }
-
-            if (parameters1 != null && parameters1.propertyType == SerializedPropertyType.Vector4 && parameters1.vector4Value.sqrMagnitude <= 0.000001f)
-            {
-                parameters1.vector4Value = new Vector4(1.0f, 0.0f, 0.0f, 0.0f);
-            }
-        }
     }
 }

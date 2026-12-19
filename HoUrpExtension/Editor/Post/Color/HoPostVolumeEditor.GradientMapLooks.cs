@@ -473,25 +473,25 @@ namespace HoUrpExtension.Editor.PostProcessing
         /// Adds the look table to the layer preset menu, grouped into submenus by
         /// <see cref="GradientMapLook.Group"/>.
         /// </summary>
-        private void AddColorLayerGradientMapLookMenuItems(GenericMenu menu, string propertyPath, HoPostEffect effect)
+        private void AddColorLayerGradientMapLookMenuItems(AddPreset menu, string layerId, HoPostEffect effect)
         {
             for (int i = 0; i < GradientMapLooks.Length; i++)
             {
                 GradientMapLook look = GradientMapLooks[i];
                 string path = look.Group + "/" + look.Label;
-                menu.AddItem(new GUIContent(path), false, () => ApplyColorLayerGradientMapLook(propertyPath, effect, look));
+                menu(path, () => ApplyColorLayerGradientMapLook(layerId, effect, look));
             }
         }
 
-        private void ApplyColorLayerGradientMapLook(string propertyPath, HoPostEffect effect, GradientMapLook look)
+        private void ApplyColorLayerGradientMapLook(string layerId, HoPostEffect effect, GradientMapLook look)
         {
-            ApplyColorLayerPreset(propertyPath, effect, (element, targetEffect) => ApplyColorLayerGradientMapLookPreset(element, targetEffect, look));
+            ApplyLayerPreset(layerId, effect, (element, targetEffect) => ApplyColorLayerGradientMapLookPreset(element, targetEffect, look));
         }
 
         private static void ApplyColorLayerGradientMapLookPreset(SerializedProperty element, HoPostEffect effect, GradientMapLook look)
         {
             // Resets the layer and writes the GradientMap defaults first, then the look.
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetFloat(element, "intensity", look.Intensity);
             SetEnum(element, "blendMode", (int)look.BlendMode);
             SetVector4(element, "parameters0", new Vector4(look.Input, look.Window.x, look.Window.y, look.Dither));

@@ -6,30 +6,28 @@ namespace HoUrpExtension.PostProcessing
     {
         internal static void ApplyLayerProperties(HoPostLayer layer, Material material)
         {
-            LayerPropertyBlock properties = LayerPropertyBlock.FromLayer(layer);
-            ApplyEffectPropertyDefaults(layer.effect, ref properties);
 
             material.SetFloat(ColorShaderIDs.IntensityId, layer.intensity);
-            material.SetFloat(ColorShaderIDs.SharpnessId, properties.Sharpness);
+            material.SetFloat(ColorShaderIDs.SharpnessId, layer.parameters0.x);
             material.SetFloat(ColorShaderIDs.ModeId, layer.parameters0.x);
             material.SetFloat(ColorShaderIDs.AngleId, layer.parameters0.z * Mathf.Deg2Rad);
             material.SetFloat(ColorShaderIDs.LayerBlendModeId, (float)layer.blendMode);
 
-            material.SetColor(ColorShaderIDs.LayerColorId, properties.Color);
+            material.SetColor(ColorShaderIDs.LayerColorId, layer.color);
             material.SetFloat(ColorShaderIDs.LayerTextureEnabledId, layer.texture != null ? 1.0f : 0.0f);
-            material.SetVector(ColorShaderIDs.LayerParams0Id, properties.Params0);
-            material.SetVector(ColorShaderIDs.LayerParams1Id, properties.Params1);
-            material.SetVector(ColorShaderIDs.LayerParams2Id, properties.Params2);
-            material.SetVector(ColorShaderIDs.LayerParams3Id, properties.Params3);
-            material.SetVector(ColorShaderIDs.LayerParams4Id, properties.Params4);
-            material.SetVector(ColorShaderIDs.LayerParams5Id, properties.Params5);
-            material.SetVector(ColorShaderIDs.LayerParams6Id, properties.Params6);
-            material.SetVector(ColorShaderIDs.LayerParams7Id, properties.Params7);
-            material.SetVector(ColorShaderIDs.LayerParams8Id, properties.Params8);
-            material.SetVector(ColorShaderIDs.LayerParams9Id, properties.Params9);
-            material.SetVector(ColorShaderIDs.LayerParams10Id, properties.Params10);
-            material.SetVector(ColorShaderIDs.LayerParams11Id, properties.Params11);
-            material.SetVector(ColorShaderIDs.LayerParams12Id, properties.Params12);
+            material.SetVector(ColorShaderIDs.LayerParams0Id, layer.parameters0);
+            material.SetVector(ColorShaderIDs.LayerParams1Id, layer.parameters1);
+            material.SetVector(ColorShaderIDs.LayerParams2Id, layer.parameters2);
+            material.SetVector(ColorShaderIDs.LayerParams3Id, layer.parameters3);
+            material.SetVector(ColorShaderIDs.LayerParams4Id, layer.parameters4);
+            material.SetVector(ColorShaderIDs.LayerParams5Id, layer.parameters5);
+            material.SetVector(ColorShaderIDs.LayerParams6Id, layer.parameters6);
+            material.SetVector(ColorShaderIDs.LayerParams7Id, layer.parameters7);
+            material.SetVector(ColorShaderIDs.LayerParams8Id, layer.parameters8);
+            material.SetVector(ColorShaderIDs.LayerParams9Id, layer.parameters9);
+            material.SetVector(ColorShaderIDs.LayerParams10Id, layer.parameters10);
+            material.SetVector(ColorShaderIDs.LayerParams11Id, layer.parameters11);
+            material.SetVector(ColorShaderIDs.LayerParams12Id, layer.parameters12);
             if (layer.texture != null)
             {
                 material.SetTexture(ColorShaderIDs.LayerTextureId, layer.texture);
@@ -92,67 +90,5 @@ namespace HoUrpExtension.PostProcessing
                     texture.width,
                     texture.height));
         }
-
-        private static void ApplyEffectPropertyDefaults(HoPostEffect effect, ref LayerPropertyBlock properties)
-        {
-            switch (effect)
-            {
-                case HoPostEffect.Fisheye:
-                    ApplyFisheyePropertyDefaults(ref properties);
-                    break;
-                case HoPostEffect.SharpenBefore:
-                case HoPostEffect.SharpenAfter:
-                    ApplySharpenPropertyDefaults(ref properties);
-                    break;
-                case HoPostEffect.SkyGodRays:
-                    ApplySkyGodRaysPropertyDefaults(ref properties);
-                    break;
-                case HoPostEffect.LogoOverlay:
-                    ApplyLogoOverlayPropertyDefaults(ref properties);
-                    break;
-            }
-        }
-
-        private struct LayerPropertyBlock
-        {
-            public float Sharpness;
-            public Color Color;
-            public Vector4 Params0;
-            public Vector4 Params1;
-            public Vector4 Params2;
-            public Vector4 Params3;
-            public Vector4 Params4;
-            public Vector4 Params5;
-            public Vector4 Params6;
-            public Vector4 Params7;
-            public Vector4 Params8;
-            public Vector4 Params9;
-            public Vector4 Params10;
-            public Vector4 Params11;
-            public Vector4 Params12;
-
-            public static LayerPropertyBlock FromLayer(HoPostLayer layer)
-            {
-                return new LayerPropertyBlock
-                {
-                    Sharpness = layer.parameters0.x,
-                    Color = layer.color,
-                    Params0 = layer.parameters0,
-                    Params1 = layer.parameters1,
-                    Params2 = layer.parameters2,
-                    Params3 = layer.parameters3,
-                    Params4 = layer.parameters4,
-                    Params5 = layer.parameters5,
-                    Params6 = layer.parameters6,
-                    Params7 = layer.parameters7,
-                    Params8 = layer.parameters8,
-                    Params9 = layer.parameters9,
-                    Params10 = layer.parameters10,
-                    Params11 = layer.parameters11,
-                    Params12 = layer.parameters12
-                };
-            }
-        }
-
     }
 }

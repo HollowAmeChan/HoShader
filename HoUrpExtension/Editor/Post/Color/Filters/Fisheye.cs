@@ -13,7 +13,6 @@ namespace HoUrpExtension.Editor.PostProcessing
             SerializedProperty color = element.FindPropertyRelative("color");
             SerializedProperty enabled = element.FindPropertyRelative("enabled");
 
-            EnsureFisheyeDefaults(parameters0, parameters1);
             if (color != null && color.propertyType == SerializedPropertyType.Color)
             {
                 color.colorValue = Color.black;
@@ -53,37 +52,5 @@ namespace HoUrpExtension.Editor.PostProcessing
             EditorGUI.indentLevel--;
         }
 
-        private static void EnsureFisheyeDefaults(SerializedProperty parameters0, SerializedProperty parameters1)
-        {
-            if (parameters0 == null || parameters0.propertyType != SerializedPropertyType.Vector4)
-            {
-                return;
-            }
-
-            Vector4 value = parameters0.vector4Value;
-            if (value.sqrMagnitude <= 0.000001f)
-            {
-                parameters0.vector4Value = new Vector4(0.2f, 1.0f, 0.1f, 0.0f);
-            }
-            else if (IsLegacyFisheyeParams(value))
-            {
-                parameters0.vector4Value = new Vector4(0.2f, Mathf.Clamp(value.x, 0.01f, 2.0f), Mathf.Clamp(value.y, 0.01f, 0.5f), value.z > 0.5f ? 1.0f : 0.0f);
-            }
-
-            if (parameters1 != null && parameters1.propertyType == SerializedPropertyType.Vector4)
-            {
-                Vector4 scaleValue = parameters1.vector4Value;
-                if (scaleValue.sqrMagnitude <= 0.000001f)
-                {
-                    parameters1.vector4Value = new Vector4(1.0f, 0.0f, 0.0f, 0.0f);
-                }
-            }
-        }
-
-        private static bool IsLegacyFisheyeParams(Vector4 value)
-        {
-            bool legacyCircularSlot = Mathf.Abs(value.z) <= 0.0001f || Mathf.Abs(value.z - 1.0f) <= 0.0001f;
-            return Mathf.Abs(value.w) <= 0.0001f && legacyCircularSlot && value.x >= 0.01f && value.y >= 0.01f && value.y <= 0.5f;
-        }
     }
 }

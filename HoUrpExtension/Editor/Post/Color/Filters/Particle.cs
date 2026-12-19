@@ -68,9 +68,6 @@ namespace HoUrpExtension.Editor.PostProcessing
             SerializedProperty color = element.FindPropertyRelative("color");
             SerializedProperty enabled = element.FindPropertyRelative("enabled");
 
-            EnsureParticleDefaults(parameters0, parameters1, parameters2, parameters3, parameters4, parameters5, parameters6, parameters7, parameters8, parameters9);
-            EnsureDefaultFeatherParticleTextures(element);
-
             float y = rect.y;
             y = DrawFoldoutLine(rect, y, element, enabled);
             if (!element.isExpanded)
@@ -107,16 +104,6 @@ namespace HoUrpExtension.Editor.PostProcessing
             Vector4 p7 = parameters7.vector4Value;
             Vector4 p8 = parameters8.vector4Value;
             Vector4 p9 = parameters9.vector4Value;
-            if (p8.w < 1.5f)
-            {
-                p8.z = p8.z <= 0.0001f ? 1.0f : Mathf.Clamp(p8.z, 0.0f, 3.0f);
-                p8.w = 2.0f;
-            }
-            if (p8.w < 2.5f)
-            {
-                p6.z = p6.z <= 0.0001f ? 0.65f : Mathf.Clamp01(p6.z);
-                p8.w = 3.0f;
-            }
 
             y = DrawParticleSectionFoldout(rect, y, "羽毛贴图", ref particleTextureFoldout);
             if (particleTextureFoldout)
@@ -266,7 +253,6 @@ namespace HoUrpExtension.Editor.PostProcessing
             parameters5.vector4Value = p5;
             parameters6.vector4Value = p6;
             parameters7.vector4Value = p7;
-            p8.w = 3.0f;
             parameters8.vector4Value = p8;
             parameters9.vector4Value = p9;
             EditorGUI.indentLevel--;
@@ -276,61 +262,6 @@ namespace HoUrpExtension.Editor.PostProcessing
         {
             foldout = EditorGUI.Foldout(new Rect(rect.x, y, rect.width, LineHeight), foldout, label, true);
             return y + LineHeight + LineSpacing;
-        }
-
-        private static void EnsureParticleDefaults(
-            SerializedProperty parameters0,
-            SerializedProperty parameters1,
-            SerializedProperty parameters2,
-            SerializedProperty parameters3,
-            SerializedProperty parameters4,
-            SerializedProperty parameters5,
-            SerializedProperty parameters6,
-            SerializedProperty parameters7,
-            SerializedProperty parameters8,
-            SerializedProperty parameters9)
-        {
-            SetDefaultVector4(parameters0, new Vector4(0.85f, 0.85f, 0.85f, 13.0f));
-            SetDefaultVector4(parameters1, new Vector4(0.0f, -90.0f, 0.16f, 0.85f));
-            SetDefaultVector4(parameters2, new Vector4(0.5f, 0.58f, 0.0f, 0.0f));
-            SetDefaultVector4(parameters3, new Vector4(0.62f, 0.85f, 0.35f, 2.0f));
-            SetDefaultVector4(parameters4, new Vector4(0.16f, 0.0f, 0.55f, 0.34f));
-            SetDefaultVector4(parameters5, new Vector4(0.0f, 1.0f, 1.0f, 0.22f));
-            SetDefaultVector4(parameters6, new Vector4(0.13f, 2.4f, 0.65f, 0.58f));
-            SetDefaultVector4(parameters7, new Vector4(1.15f, 1.45f, 0.75f, 1.25f));
-            SetDefaultParticleTextureMode(parameters8);
-            SetDefaultVector4(parameters9, new Vector4(0.0f, -90.0f, 0.0f, 0.75f));
-        }
-
-        private static void SetDefaultVector4(SerializedProperty property, Vector4 value)
-        {
-            if (property != null && property.propertyType == SerializedPropertyType.Vector4 && property.vector4Value.sqrMagnitude <= 0.000001f)
-            {
-                property.vector4Value = value;
-            }
-        }
-
-        private static void SetDefaultParticleTextureMode(SerializedProperty property)
-        {
-            if (property != null && property.propertyType == SerializedPropertyType.Vector4 && property.vector4Value.sqrMagnitude <= 0.000001f)
-            {
-                property.vector4Value = new Vector4(2.0f, 0.0f, 1.0f, 3.0f);
-            }
-        }
-
-        private static void EnsureDefaultFeatherParticleTextures(SerializedProperty element)
-        {
-            SerializedProperty large = element.FindPropertyRelative("logoTexture0");
-            if (large != null && large.propertyType == SerializedPropertyType.ObjectReference && large.objectReferenceValue == null)
-            {
-                large.objectReferenceValue = LoadDefaultFeatherParticleTexture(0);
-            }
-
-            SerializedProperty small = element.FindPropertyRelative("logoTexture1");
-            if (small != null && small.propertyType == SerializedPropertyType.ObjectReference && small.objectReferenceValue == null)
-            {
-                small.objectReferenceValue = LoadDefaultFeatherParticleTexture(1);
-            }
         }
 
         private static void SetDefaultFeatherParticleTextures(SerializedProperty element)

@@ -86,7 +86,6 @@ namespace HoUrpExtension.Editor.PostProcessing
             Vector4 p3 = parameters3.vector4Value;
             Vector4 p4 = parameters4.vector4Value;
             Vector4 p5 = parameters5.vector4Value;
-            EnsureDepthFogDefaults(ref p0, ref p1, ref p2, ref p3, ref p4, ref p5, color);
 
             // ---- slot 1: depth (distance) fog ------------------------------------------------
             p0.x = EditorGUI.Toggle(
@@ -212,35 +211,6 @@ namespace HoUrpExtension.Editor.PostProcessing
             p4.z = color.r;
             p4.w = color.g;
             p5.x = color.b;
-        }
-
-        private static void EnsureDepthFogDefaults(
-            ref Vector4 p0,
-            ref Vector4 p1,
-            ref Vector4 p2,
-            ref Vector4 p3,
-            ref Vector4 p4,
-            ref Vector4 p5,
-            SerializedProperty color)
-        {
-            bool untouched = p0 == Vector4.zero && p1 == Vector4.zero && p2 == Vector4.zero &&
-                p3 == Vector4.zero && p4 == Vector4.zero && p5 == Vector4.zero;
-            if (!untouched)
-            {
-                return;
-            }
-
-            p0 = new Vector4(1.0f, (float)HoPostFogDepthMode.Exponential, 5.0f, 400.0f);
-            p1 = new Vector4(0.01f, 0.6f, 1.0f, 0.3f);
-            p2 = new Vector4(0.49f, 0.58f, 0.71f, 0.0f);
-            p3 = new Vector4((float)HoPostFogHeightMode.WindowBelow, (float)HoPostFogHeightReference.World, 0.0f, 12.0f);
-            p4 = new Vector4(1.0f, 0.5f, 0.85f, 0.88f);
-            p5 = new Vector4(0.92f, (float)HoPostFogSkyMode.Skip, 0.4f, 0.5f);
-
-            if (color != null)
-            {
-                color.colorValue = new Color(0.66f, 0.71f, 0.76f, 1.0f);
-            }
         }
     }
 }

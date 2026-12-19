@@ -20,22 +20,6 @@ namespace HoUrpExtension.Editor.PostProcessing
             SerializedProperty parameters9 = element.FindPropertyRelative("parameters9");
             SerializedProperty parameters10 = element.FindPropertyRelative("parameters10");
             SerializedProperty parameters11 = element.FindPropertyRelative("parameters11");
-            SerializedProperty parameters12 = element.FindPropertyRelative("parameters12");
-
-            EnsureLogoOverlayDefaults(
-                parameters0,
-                parameters1,
-                parameters2,
-                parameters3,
-                parameters4,
-                parameters5,
-                parameters6,
-                parameters7,
-                parameters8,
-                parameters9,
-                parameters10,
-                parameters11,
-                parameters12);
 
             float y = rect.y;
             y = DrawFoldoutLine(rect, y, element, enabled);
@@ -165,51 +149,6 @@ namespace HoUrpExtension.Editor.PostProcessing
             EditorGUIUtility.labelWidth = oldLabelWidth;
 
             return y + LineHeight + LineSpacing;
-        }
-
-        private static void EnsureLogoOverlayDefaults(
-            SerializedProperty parameters0,
-            SerializedProperty parameters1,
-            SerializedProperty parameters2,
-            SerializedProperty parameters3,
-            SerializedProperty parameters4,
-            SerializedProperty parameters5,
-            SerializedProperty parameters6,
-            SerializedProperty parameters7,
-            SerializedProperty parameters8,
-            SerializedProperty parameters9,
-            SerializedProperty parameters10,
-            SerializedProperty parameters11,
-            SerializedProperty parameters12)
-        {
-            if (parameters12 != null &&
-                parameters12.propertyType == SerializedPropertyType.Vector4 &&
-                Mathf.Approximately(parameters12.vector4Value.x, LogoOverlayInitMarker))
-            {
-                return;
-            }
-
-            SetVector4Property(parameters0, new Vector4(0.5f, 0.5f, 0.2f, 1.0f));
-            SetVector4Property(parameters1, new Vector4(0.5f, 0.5f, 0.2f, 1.0f));
-            SetVector4Property(parameters2, new Vector4(0.5f, 0.5f, 0.2f, 1.0f));
-            SetVector4Property(parameters3, new Vector4(0.5f, 0.5f, 0.2f, 1.0f));
-            SetVector4Property(parameters4, new Vector4(0.5f, 0.5f, 0.2f, 1.0f));
-            SetVector4Property(parameters5, new Vector4(0.5f, 0.5f, 0.2f, 1.0f));
-            SetVector4Property(parameters6, new Vector4(0.5f, 0.5f, 0.2f, 1.0f));
-            SetVector4Property(parameters7, new Vector4(0.5f, 0.5f, 0.2f, 1.0f));
-            SetVector4Property(parameters8, new Vector4(0.0f, 1.0f, 2.0f, 3.0f));
-            SetVector4Property(parameters9, new Vector4(4.0f, 5.0f, 6.0f, 7.0f));
-            SetVector4Property(parameters10, Vector4.one);
-            SetVector4Property(parameters11, Vector4.one);
-            SetVector4Property(parameters12, new Vector4(LogoOverlayInitMarker, 0.0f, 0.0f, 0.0f));
-        }
-
-        private static void SetVector4Property(SerializedProperty property, Vector4 value)
-        {
-            if (property != null && property.propertyType == SerializedPropertyType.Vector4)
-            {
-                property.vector4Value = value;
-            }
         }
 
         private static float GetPackedLogoValue(int index, Vector4 first, Vector4 second)

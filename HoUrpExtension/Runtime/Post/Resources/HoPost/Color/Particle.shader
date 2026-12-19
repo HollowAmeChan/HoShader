@@ -33,7 +33,7 @@ Shader "Hidden/HoUrpExtension/Post/Color/Particle"
             float4 _LayerParams5; // x random hue, y saturation, z value, w random brightness
             float4 _LayerParams6; // x motion noise, y noise frequency, z 3D rotation, w blend mode
             float4 _LayerParams7; // x depth layers, y foreground scale, z foreground blur, w background blur
-            float4 _LayerParams8; // x texture alpha mode: 0 auto, 1 alpha, 2 grayscale mask, y global fade invert, z global fade softness, w params version
+            float4 _LayerParams8; // x texture alpha mode: 0 auto, 1 alpha, 2 grayscale mask, y global fade invert, z global fade softness
             float4 _LayerParams9; // x global fade mode, y fade angle, z fade strength, w fade range
             float4 _LogoTextureEnabled0;
 
@@ -520,32 +520,21 @@ Shader "Hidden/HoUrpExtension/Post/Color/Particle"
                 float spawnRate = saturate(_LayerParams0.x);
                 float opacity = saturate(_LayerParams0.y);
                 float fadeSpeed = saturate(_LayerParams0.z);
-                float count = clamp(round(_LayerParams0.w <= 0.0001 ? 13.0 : _LayerParams0.w), 1.0, 32.0);
+                float count = clamp(round(_LayerParams0.w), 1.0, 32.0);
                 if (spawnRate <= 0.0001 || opacity <= 0.0001 || _Intensity <= 0.0001)
                 {
                     return source;
                 }
 
-                float4 one = float4(1.0, 1.0, 1.0, 1.0);
-                bool p1Default = dot(abs(_LayerParams1), one) <= 0.0001;
-                bool p2Default = dot(abs(_LayerParams2), one) <= 0.0001;
-                bool p3Default = dot(abs(_LayerParams3), one) <= 0.0001;
-                bool p4Default = dot(abs(_LayerParams4), one) <= 0.0001;
-                bool p5Default = dot(abs(_LayerParams5), one) <= 0.0001;
-                bool p6Default = dot(abs(_LayerParams6), one) <= 0.0001;
-                bool p7Default = dot(abs(_LayerParams7), one) <= 0.0001;
-                bool p8Default = dot(abs(_LayerParams8), one) <= 0.0001;
-                bool p9Default = dot(abs(_LayerParams9), one) <= 0.0001;
-
-                float4 p1 = p1Default ? float4(0.0, -90.0, 0.16, 0.85) : _LayerParams1;
-                float4 p2 = p2Default ? float4(0.5, 0.58, 0.0, 0.0) : _LayerParams2;
-                float4 p3 = p3Default ? float4(0.62, 0.85, 0.35, 2.0) : _LayerParams3;
-                float4 p4 = p4Default ? float4(0.16, 0.0, 0.55, 0.34) : _LayerParams4;
-                float4 p5 = p5Default ? float4(0.0, 1.0, 1.0, 0.22) : _LayerParams5;
-                float4 p6 = p6Default ? float4(0.13, 2.4, 0.65, 0.58) : _LayerParams6;
-                float4 p7 = p7Default ? float4(1.15, 1.45, 0.75, 1.25) : _LayerParams7;
-                float4 p8 = p8Default ? float4(2.0, 0.0, 1.0, 3.0) : _LayerParams8;
-                float4 p9 = p9Default ? float4(0.0, -90.0, 0.0, 0.75) : _LayerParams9;
+                float4 p1 = _LayerParams1;
+                float4 p2 = _LayerParams2;
+                float4 p3 = _LayerParams3;
+                float4 p4 = _LayerParams4;
+                float4 p5 = _LayerParams5;
+                float4 p6 = _LayerParams6;
+                float4 p7 = _LayerParams7;
+                float4 p8 = _LayerParams8;
+                float4 p9 = _LayerParams9;
 
                 float directionMode = saturate(round(p1.x));
                 float lineAngle = p1.y;
@@ -574,7 +563,7 @@ Shader "Hidden/HoUrpExtension/Post/Color/Particle"
                 float backgroundBlur = max(p7.w, 0.0);
                 float textureMode = clamp(floor(p8.x + 0.5), 0.0, 2.0);
                 float globalFadeInvert = saturate(round(p8.y));
-                float globalFadeSoftness = p8.w < 1.5 ? 1.0 : max(p8.z, 0.0);
+                float globalFadeSoftness = max(p8.z, 0.0);
                 float globalFadeMode = saturate(round(p9.x));
                 float globalFadeAngle = p9.y;
                 float globalFadeStrength = saturate(p9.z);

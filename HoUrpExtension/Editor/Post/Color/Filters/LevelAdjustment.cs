@@ -14,8 +14,6 @@ namespace HoUrpExtension.Editor.PostProcessing
             SerializedProperty parameters3 = element.FindPropertyRelative("parameters3");
             SerializedProperty enabled = element.FindPropertyRelative("enabled");
 
-            EnsureLevelAdjustmentDefaults(parameters0, parameters1, parameters2, parameters3);
-
             float y = rect.y;
             y = DrawFoldoutLine(rect, y, element, enabled);
             if (!element.isExpanded)
@@ -71,39 +69,5 @@ namespace HoUrpExtension.Editor.PostProcessing
             EditorGUI.indentLevel--;
         }
 
-        private static void EnsureLevelAdjustmentDefaults(SerializedProperty parameters0, SerializedProperty parameters1, SerializedProperty parameters2, SerializedProperty parameters3)
-        {
-            if (parameters0 == null || parameters1 == null || parameters2 == null || parameters3 == null)
-            {
-                return;
-            }
-
-            if (parameters0.propertyType != SerializedPropertyType.Vector4
-                || parameters1.propertyType != SerializedPropertyType.Vector4
-                || parameters2.propertyType != SerializedPropertyType.Vector4
-                || parameters3.propertyType != SerializedPropertyType.Vector4)
-            {
-                return;
-            }
-
-            Vector4 rgbParams = parameters0.vector4Value;
-            Vector4 rgbModeParams = parameters1.vector4Value;
-            Vector4 channelParams = parameters2.vector4Value;
-            Vector4 channelOutputParams = parameters3.vector4Value;
-
-            bool needsReset = Mathf.Abs(channelOutputParams.w - LevelAdjustmentInitMarker) > 0.001f;
-            if (needsReset)
-            {
-                rgbParams = new Vector4(0.0f, 1.0f, 1.0f, 0.0f);
-                rgbModeParams = new Vector4(1.0f, 0.0f, 0.0f, 0.0f);
-                channelParams = new Vector4(0.0f, 1.0f, 1.0f, 0.0f);
-                channelOutputParams = new Vector4(1.0f, 0.0f, 0.0f, LevelAdjustmentInitMarker);
-            }
-
-            parameters0.vector4Value = rgbParams;
-            parameters1.vector4Value = rgbModeParams;
-            parameters2.vector4Value = channelParams;
-            parameters3.vector4Value = channelOutputParams;
-        }
     }
 }

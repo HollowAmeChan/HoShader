@@ -14,7 +14,6 @@ namespace HoUrpExtension.Editor.PostProcessing
             SerializedProperty texture = element.FindPropertyRelative("texture");
             SerializedProperty enabled = element.FindPropertyRelative("enabled");
 
-            EnsureCrtEffectsDefaults(parameters0);
             AssignCrtEffectsTexture(parameters0, texture);
 
             float y = rect.y;
@@ -40,14 +39,6 @@ namespace HoUrpExtension.Editor.PostProcessing
             parameters0.vector4Value = p0;
             AssignCrtEffectsTexture(parameters0, texture);
             EditorGUI.indentLevel--;
-        }
-
-        private static void EnsureCrtEffectsDefaults(SerializedProperty parameters0)
-        {
-            if (parameters0 != null && parameters0.propertyType == SerializedPropertyType.Vector4 && parameters0.vector4Value.sqrMagnitude <= 0.000001f)
-            {
-                parameters0.vector4Value = new Vector4(0.0f, 1.0f, 3.0f, 0.0f);
-            }
         }
 
         private static void AssignCrtEffectsTexture(SerializedProperty parameters0, SerializedProperty texture)

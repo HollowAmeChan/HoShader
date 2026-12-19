@@ -69,6 +69,137 @@ namespace HoUrpExtension.Tests.Post
         }
 
         [Test]
+        public void ScriptedAndInspectorDefaultsAgreeBeforeExpandingALayer()
+        {
+            var effects = HoPostCatalog.All.Where(f => f.InBrowser).Select(f => f.Effect).ToArray();
+            Add(effects);
+            foreach (var authored in Layers)
+            {
+                var expected = HoPostLayer.Create(authored.effect);
+                Assert.AreEqual(expected.blendMode, authored.blendMode, authored.name);
+                Assert.AreEqual(expected.intensity, authored.intensity, authored.name);
+                Assert.AreEqual(expected.color, authored.color, authored.name);
+                Assert.AreEqual(expected.useMask, authored.useMask, authored.name);
+                Assert.AreEqual(expected.rtStrictExclusion, authored.rtStrictExclusion, authored.name);
+                foreach (var field in typeof(HoPostLayer).GetFields().Where(p => p.FieldType == typeof(Vector4)))
+                    Assert.AreEqual(field.GetValue(expected), field.GetValue(authored), authored.name + " " + field.Name);
+            }
+
+            var levels = Layers.Single(l => l.effect == HoPostEffect.LevelAdjustment);
+            Assert.That(levels.parameters0, Is.EqualTo(new Vector4(0, 1, 1, 0)));
+            Assert.That(levels.parameters1.x, Is.EqualTo(1));
+            Assert.That(levels.parameters2, Is.EqualTo(levels.parameters0));
+            Assert.That(levels.parameters3.x, Is.EqualTo(1));
+            Assert.That(Layers.Single(l => l.effect == HoPostEffect.SharpenBefore).parameters0.x, Is.EqualTo(.2f));
+            Assert.That(Layers.Single(l => l.effect == HoPostEffect.VignetteCustom).parameters1.y, Is.EqualTo(.5f));
+            var feathers = Layers.Single(l => l.effect == HoPostEffect.Particle);
+            Assert.That(feathers.logoTexture0 && feathers.logoTexture1, Is.True);
+        }
+
+        [TestCase(HoPostEffect.LevelAdjustment)]
+        [TestCase(HoPostEffect.RTGI)]
+        [TestCase(HoPostEffect.DepthFog)]
+        public void ResetAndPresetPreserveIdentityScopeAndMute(HoPostEffect effect)
+        {
+            Add(effect);
+            var authored = Layers.Single();
+            string id = authored.Id;
+            authored.enabled = false;
+            authored.name = "Actor A";
+            authored.useMask = authored.invertMask = true;
+            authored.maskSource = AttributeComposite.HoACQueryKind.Group;
+            authored.maskId = 23;
+            var expected = HoPostLayer.Create(effect);
+            for (int preset = 0; preset < 2; preset++)
+            {
+                Layers[0].intensity = .42f;
+                inspector.serializedObject.Update();
+                if (preset == 0)
+                    inspector.ResetEffectToDefaults((int)effect);
+                else
+                {
+                    HoPostVolumeEditor.ApplyLayerDefaultPreset(Items.GetArrayElementAtIndex(0), effect);
+                    inspector.ApplyLayerListChanges();
+                }
+                var layer = Layers.Single();
+                Assert.That(layer.Id, Is.EqualTo(id));
+                Assert.That(layer.name, Is.EqualTo("Actor A"));
+                Assert.That(layer.enabled, Is.False);
+                Assert.That(layer.intensity, Is.EqualTo(expected.intensity));
+                Assert.That(layer.maskSource, Is.EqualTo(AttributeComposite.HoACQueryKind.Group));
+                Assert.That(layer.maskId, Is.EqualTo(23));
+                Assert.That(layer.useMask && layer.invertMask, Is.True);
+            }
+        }
+
+        [TestCase(HoPostEffect.SharpenBefore)]
+        [TestCase(HoPostEffect.LogoOverlay)]
+        [TestCase(HoPostEffect.SkyGodRays)]
+        public void ColorPassHonorsExplicitZeroValues(HoPostEffect effect)
+        {
+            var layer = HoPostLayer.Create(effect);
+            layer.parameters0 = layer.parameters1 = Vector4.zero;
+            var material = new Material(Shader.Find(HoPostCatalog.Get(effect).ShaderName));
+            try
+            {
+                ColorEffects.ApplyLayerProperties(layer, material);
+                Assert.That(material.GetFloat("_Sharpness"), Is.Zero);
+                Assert.That(material.GetVector("_LayerParams0"), Is.EqualTo(Vector4.zero));
+                Assert.That(material.GetVector("_LayerParams1"), Is.EqualTo(Vector4.zero));
+            }
+            finally { Object.DestroyImmediate(material); }
+        }
+
+        [Test]
+        public void EveryBuiltInPresetKeepsTheRightEffectAndId()
+        {
+            int count = 0;
+            foreach (var info in HoPostCatalog.All.Where(d => d.InBrowser))
+            {
+                Add(info.Effect);
+                string id = Layers.Single().Id;
+                var entries = new List<(string label, Action apply)>();
+                inspector.CollectLayerPresets(Items.GetArrayElementAtIndex(0), (label, apply) => entries.Add((label, apply)));
+                Assert.That(entries.Count, Is.GreaterThan(0), info.Label);
+                foreach (var entry in entries)
+                {
+                    string label = info.Label + " / " + entry.label;
+                    Assert.DoesNotThrow(() => entry.apply(), label);
+                    var result = Layers.Single();
+                    Assert.That(result.Id, Is.EqualTo(id), label);
+                    Assert.That(result.effect, Is.EqualTo(info.Effect), label);
+                    Assert.That(float.IsFinite(result.intensity), Is.True, label);
+                    count++;
+                }
+                inspector.RemoveLayerAt(0);
+                inspector.ApplyLayerListChanges();
+            }
+            TestContext.WriteLine($"Verified {count} preset entries.");
+        }
+
+        [Test]
+        public void PendingPresetFollowsItsLayerAndIgnoresDeletedLayers()
+        {
+            Add(HoPostEffect.SharpenBefore, HoPostEffect.SharpenBefore);
+            string id = Layers[0].Id;
+            Layers[0].parameters0 = Vector4.one;
+            Layers[1].parameters0 = Vector4.zero;
+            inspector.serializedObject.Update();
+            Action reset = null;
+            inspector.CollectLayerPresets(Items.GetArrayElementAtIndex(0), (label, apply) => reset ??= apply);
+            Items.MoveArrayElement(0, 1);
+            inspector.ApplyLayerListChanges();
+            reset();
+            Assert.That(Layers[0].parameters0.x, Is.Zero);
+            Assert.That(Layers[1].Id, Is.EqualTo(id));
+            Assert.That(Layers[1].parameters0.x, Is.EqualTo(.2f));
+            inspector.RemoveLayerAt(1);
+            inspector.ApplyLayerListChanges();
+            reset();
+            Assert.That(Layers.Single().parameters0.x, Is.Zero);
+        }
+
+        [Test]
         public void InterleavedFiltersAndLightingRespectTheTransparentBoundaryAndKeepTheirIds()
         {
             Add(HoPostEffect.Glow, HoPostEffect.RTGI, HoPostEffect.DepthFog, HoPostEffect.RTDI, HoPostEffect.LevelAdjustment);

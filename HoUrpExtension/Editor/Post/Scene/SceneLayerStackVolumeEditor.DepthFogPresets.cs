@@ -16,7 +16,7 @@ namespace HoUrpExtension.Editor.PostProcessing
 
         private static void ApplySceneLayerDistantAirDepthFogPreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplySceneLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetColor(element, "color", new Color(0.66f, 0.72f, 0.79f, 1.0f));
             SetEnum(element, "blendMode", (int)HoPostBlendMode.Normal);
             SetVector4(element, "parameters0", new Vector4(1.0f, (float)HoPostFogDepthMode.Exponential, 4.0f, 450.0f));
@@ -27,7 +27,7 @@ namespace HoUrpExtension.Editor.PostProcessing
 
         private static void ApplySceneLayerMorningMistDepthFogPreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplySceneLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetColor(element, "color", new Color(0.72f, 0.77f, 0.82f, 1.0f));
             SetEnum(element, "blendMode", (int)HoPostBlendMode.Normal);
             SetVector4(element, "parameters0", new Vector4(1.0f, (float)HoPostFogDepthMode.Exponential, 3.0f, 220.0f));
@@ -40,7 +40,7 @@ namespace HoUrpExtension.Editor.PostProcessing
 
         private static void ApplySceneLayerDuskHazeDepthFogPreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplySceneLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetColor(element, "color", new Color(0.86f, 0.72f, 0.52f, 1.0f));
             SetEnum(element, "blendMode", (int)HoPostBlendMode.Normal);
             SetVector4(element, "parameters0", new Vector4(1.0f, (float)HoPostFogDepthMode.Exponential, 6.0f, 380.0f));
@@ -53,7 +53,7 @@ namespace HoUrpExtension.Editor.PostProcessing
 
         private static void ApplySceneLayerRainFogDepthFogPreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplySceneLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetColor(element, "color", new Color(0.70f, 0.73f, 0.76f, 1.0f));
             SetEnum(element, "blendMode", (int)HoPostBlendMode.Normal);
             SetVector4(element, "parameters0", new Vector4(1.0f, (float)HoPostFogDepthMode.Exponential, 2.0f, 120.0f));
@@ -66,7 +66,7 @@ namespace HoUrpExtension.Editor.PostProcessing
 
         private static void ApplySceneLayerHeavyFogDepthFogPreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplySceneLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetColor(element, "color", new Color(0.76f, 0.78f, 0.80f, 1.0f));
             SetEnum(element, "blendMode", (int)HoPostBlendMode.Normal);
             // Linear falloff to the far distance: the "visibility limit" look.
@@ -78,7 +78,7 @@ namespace HoUrpExtension.Editor.PostProcessing
 
         private static void ApplySceneLayerSnowHazeDepthFogPreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplySceneLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetColor(element, "color", new Color(0.90f, 0.93f, 0.96f, 1.0f));
             SetEnum(element, "blendMode", (int)HoPostBlendMode.Normal);
             SetVector4(element, "parameters0", new Vector4(1.0f, (float)HoPostFogDepthMode.Exponential, 4.0f, 260.0f));
@@ -91,7 +91,7 @@ namespace HoUrpExtension.Editor.PostProcessing
 
         private static void ApplySceneLayerValleyFogDepthFogPreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplySceneLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetColor(element, "color", new Color(0.80f, 0.84f, 0.88f, 1.0f));
             SetEnum(element, "blendMode", (int)HoPostBlendMode.Normal);
             // Height slot only: fog pools in the valley and thins out with altitude.
@@ -104,7 +104,7 @@ namespace HoUrpExtension.Editor.PostProcessing
 
         private static void ApplySceneLayerCloudSeaDepthFogPreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplySceneLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetColor(element, "color", new Color(0.86f, 0.88f, 0.90f, 1.0f));
             SetEnum(element, "blendMode", (int)HoPostBlendMode.Normal);
             // Reversed falloff: dense from the cloud base upwards.
@@ -117,7 +117,7 @@ namespace HoUrpExtension.Editor.PostProcessing
 
         private static void ApplySceneLayerGroundMistDepthFogPreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplySceneLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetColor(element, "color", new Color(0.84f, 0.87f, 0.90f, 1.0f));
             SetEnum(element, "blendMode", (int)HoPostBlendMode.Normal);
             // A thin band right above the ground, with a hard transition.
@@ -130,7 +130,7 @@ namespace HoUrpExtension.Editor.PostProcessing
 
         private static void ApplySceneLayerHazeAndMistDepthFogPreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplySceneLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetColor(element, "color", new Color(0.62f, 0.70f, 0.80f, 1.0f));
             SetEnum(element, "blendMode", (int)HoPostBlendMode.Normal);
             // The two-slot showcase: distance haze plus a low mist band in one effect.
@@ -144,7 +144,7 @@ namespace HoUrpExtension.Editor.PostProcessing
 
         private static void ApplySceneLayerNightNeonFogDepthFogPreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplySceneLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetColor(element, "color", new Color(0.16f, 0.14f, 0.25f, 1.0f));
             SetEnum(element, "blendMode", (int)HoPostBlendMode.Normal);
             SetVector4(element, "parameters0", new Vector4(1.0f, (float)HoPostFogDepthMode.Exponential, 10.0f, 420.0f));
@@ -155,7 +155,7 @@ namespace HoUrpExtension.Editor.PostProcessing
 
         private static void ApplySceneLayerDesertHeatHazeDepthFogPreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplySceneLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetColor(element, "color", new Color(0.88f, 0.82f, 0.62f, 1.0f));
             SetEnum(element, "blendMode", (int)HoPostBlendMode.Normal);
             // Exponential-squared plus a strong dither reads as shimmering heat.
@@ -169,7 +169,7 @@ namespace HoUrpExtension.Editor.PostProcessing
 
         private static void ApplySceneLayerSkyTintDepthFogPreset(SerializedProperty element, HoPostEffect effect)
         {
-            ApplySceneLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetColor(element, "color", new Color(0.60f, 0.70f, 0.82f, 1.0f));
             SetEnum(element, "blendMode", (int)HoPostBlendMode.Normal);
             // Ground stays untouched (density and depth opacity are 0); only the sky is tinted, with

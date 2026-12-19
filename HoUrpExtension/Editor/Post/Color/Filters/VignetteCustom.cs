@@ -19,8 +19,6 @@ namespace HoUrpExtension.Editor.PostProcessing
             SerializedProperty parameters1 = element.FindPropertyRelative("parameters1");
             SerializedProperty enabled = element.FindPropertyRelative("enabled");
 
-            EnsureVignetteCustomDefaults(parameters0, parameters1);
-
             float y = rect.y;
             y = DrawFoldoutLine(rect, y, element, enabled);
             if (!element.isExpanded)
@@ -66,26 +64,5 @@ namespace HoUrpExtension.Editor.PostProcessing
             EditorGUI.indentLevel--;
         }
 
-        private static void EnsureVignetteCustomDefaults(SerializedProperty parameters0, SerializedProperty parameters1)
-        {
-            if (parameters0 != null && parameters0.propertyType == SerializedPropertyType.Vector4)
-            {
-                Vector4 value = parameters0.vector4Value;
-                if (value.sqrMagnitude <= 0.000001f)
-                {
-                    parameters0.vector4Value = new Vector4(0.5f, 0.5f, 1.0f, 0.5f);
-                }
-            }
-
-            // parameters1.x 是色散开关（默认关，旧观感不变），.y 是强度。整条为零时给强度一个中间值。
-            if (parameters1 != null && parameters1.propertyType == SerializedPropertyType.Vector4)
-            {
-                Vector4 value = parameters1.vector4Value;
-                if (value.sqrMagnitude <= 0.000001f)
-                {
-                    parameters1.vector4Value = new Vector4(0.0f, 0.5f, 0.0f, 0.0f);
-                }
-            }
-        }
     }
 }

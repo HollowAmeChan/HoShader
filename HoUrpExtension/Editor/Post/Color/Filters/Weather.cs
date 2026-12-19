@@ -42,8 +42,6 @@ namespace HoUrpExtension.Editor.PostProcessing
             SerializedProperty color = element.FindPropertyRelative("color");
             SerializedProperty enabled = element.FindPropertyRelative("enabled");
 
-            EnsureWeatherDefaults(parameters0, parameters1, parameters2, parameters3);
-
             float y = rect.y;
             y = DrawFoldoutLine(rect, y, element, enabled);
             if (!element.isExpanded)
@@ -145,63 +143,5 @@ namespace HoUrpExtension.Editor.PostProcessing
             return y + LineHeight + LineSpacing;
         }
 
-        private static void EnsureWeatherDefaults(
-            SerializedProperty parameters0,
-            SerializedProperty parameters1,
-            SerializedProperty parameters2,
-            SerializedProperty parameters3)
-        {
-            if (parameters0 != null && parameters0.propertyType == SerializedPropertyType.Vector4 && parameters0.vector4Value.sqrMagnitude <= 0.000001f)
-            {
-                parameters0.vector4Value = new Vector4(0.0f, 1.0f, 1.0f, 1.0f);
-            }
-            else if (parameters0 != null && parameters0.propertyType == SerializedPropertyType.Vector4 && parameters0.vector4Value.w <= 0.0001f)
-            {
-                Vector4 value = parameters0.vector4Value;
-                value.w = 1.0f;
-                parameters0.vector4Value = value;
-            }
-            else if (parameters0 != null && parameters0.propertyType == SerializedPropertyType.Vector4)
-            {
-                Vector4 value = parameters0.vector4Value;
-                bool oldSilentDefault = Mathf.Abs(value.x) <= 0.0001f
-                    && Mathf.Abs(value.y) <= 0.0001f
-                    && Mathf.Abs(value.z - 1.0f) <= 0.0001f
-                    && Mathf.Abs(value.w - 1.0f) <= 0.0001f;
-                if (oldSilentDefault)
-                {
-                    value.y = 1.0f;
-                    parameters0.vector4Value = value;
-                }
-            }
-
-            if (parameters1 != null && parameters1.propertyType == SerializedPropertyType.Vector4 && parameters1.vector4Value.sqrMagnitude <= 0.000001f)
-            {
-                parameters1.vector4Value = new Vector4(1.0f, 0.35f, 1.0f, 1.0f);
-            }
-
-            if (parameters2 != null && parameters2.propertyType == SerializedPropertyType.Vector4 && parameters2.vector4Value.sqrMagnitude <= 0.000001f)
-            {
-                parameters2.vector4Value = new Vector4(1.0f, 1.0f, 1.0f, 0.35f);
-            }
-            else if (parameters2 != null && parameters2.propertyType == SerializedPropertyType.Vector4)
-            {
-                Vector4 value = parameters2.vector4Value;
-                bool oldRandomDefault = Mathf.Abs(value.x - 1.0f) <= 0.0001f
-                    && Mathf.Abs(value.y - 1.0f) <= 0.0001f
-                    && Mathf.Abs(value.z - 1.0f) <= 0.0001f
-                    && Mathf.Abs(value.w - 1.0f) <= 0.0001f;
-                if (oldRandomDefault)
-                {
-                    value.w = 0.35f;
-                    parameters2.vector4Value = value;
-                }
-            }
-
-            if (parameters3 != null && parameters3.propertyType == SerializedPropertyType.Vector4 && parameters3.vector4Value.sqrMagnitude <= 0.000001f)
-            {
-                parameters3.vector4Value = Vector4.one;
-            }
-        }
     }
 }

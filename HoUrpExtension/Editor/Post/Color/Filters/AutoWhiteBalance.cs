@@ -11,8 +11,6 @@ namespace HoUrpExtension.Editor.PostProcessing
             SerializedProperty parameters0 = element.FindPropertyRelative("parameters0");
             SerializedProperty enabled = element.FindPropertyRelative("enabled");
 
-            EnsureAutoWhiteBalanceDefaults(parameters0);
-
             float y = rect.y;
             y = DrawFoldoutLine(rect, y, element, enabled);
             if (!element.isExpanded)
@@ -36,18 +34,5 @@ namespace HoUrpExtension.Editor.PostProcessing
             EditorGUI.indentLevel--;
         }
 
-        private static void EnsureAutoWhiteBalanceDefaults(SerializedProperty parameters0)
-        {
-            if (parameters0 == null || parameters0.propertyType != SerializedPropertyType.Vector4)
-            {
-                return;
-            }
-
-            Vector4 value = parameters0.vector4Value;
-            if (value.sqrMagnitude <= 0.000001f)
-            {
-                parameters0.vector4Value = new Vector4(0.0f, 0.0f, 1.0f, 0.0f);
-            }
-        }
     }
 }

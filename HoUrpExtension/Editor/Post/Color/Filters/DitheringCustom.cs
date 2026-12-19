@@ -31,7 +31,6 @@ namespace HoUrpExtension.Editor.PostProcessing
             SerializedProperty texture = element.FindPropertyRelative("texture");
             SerializedProperty enabled = element.FindPropertyRelative("enabled");
 
-            EnsureDitheringCustomDefaults(parameters0, parameters1, parameters2, parameters3, parameters4, parameters5);
             AssignDitheringTexture(parameters0, texture);
 
             float y = rect.y;
@@ -105,45 +104,6 @@ namespace HoUrpExtension.Editor.PostProcessing
             Color color = new Color(value.x, value.y, value.z, 1.0f);
             color = EditorGUI.ColorField(new Rect(x, y, width, LineHeight), new GUIContent(label), color, true, false, false);
             return new Vector4(color.r, color.g, color.b, 1.0f);
-        }
-
-        private static void EnsureDitheringCustomDefaults(
-            SerializedProperty parameters0,
-            SerializedProperty parameters1,
-            SerializedProperty parameters2,
-            SerializedProperty parameters3,
-            SerializedProperty parameters4,
-            SerializedProperty parameters5)
-        {
-            if (parameters0 != null && parameters0.propertyType == SerializedPropertyType.Vector4 && parameters0.vector4Value.sqrMagnitude <= 0.000001f)
-            {
-                parameters0.vector4Value = new Vector4(0.0f, 1.0f, 0.0f, 1.0f);
-            }
-
-            if (parameters1 != null && parameters1.propertyType == SerializedPropertyType.Vector4 && parameters1.vector4Value.sqrMagnitude <= 0.000001f)
-            {
-                parameters1.vector4Value = new Vector4(4.0f, 32.0f, 32.0f, 32.0f);
-            }
-
-            if (parameters2 != null && parameters2.propertyType == SerializedPropertyType.Vector4 && parameters2.vector4Value.sqrMagnitude <= 0.000001f)
-            {
-                parameters2.vector4Value = new Vector4(0.5f, 0.0f, 0.0f, 0.0f);
-            }
-
-            if (parameters3 != null && parameters3.propertyType == SerializedPropertyType.Vector4 && parameters3.vector4Value.sqrMagnitude <= 0.000001f)
-            {
-                parameters3.vector4Value = new Vector4(0.1254902f, 0.2f, 0.1764706f, 1.0f);
-            }
-
-            if (parameters4 != null && parameters4.propertyType == SerializedPropertyType.Vector4 && parameters4.vector4Value.sqrMagnitude <= 0.000001f)
-            {
-                parameters4.vector4Value = new Vector4(0.3372549f, 0.4980392f, 0.3803922f, 1.0f);
-            }
-
-            if (parameters5 != null && parameters5.propertyType == SerializedPropertyType.Vector4 && parameters5.vector4Value.sqrMagnitude <= 0.000001f)
-            {
-                parameters5.vector4Value = new Vector4(0.8627451f, 0.8862745f, 0.3882353f, 1.0f);
-            }
         }
 
         private static void AssignDitheringTexture(SerializedProperty parameters0, SerializedProperty texture)

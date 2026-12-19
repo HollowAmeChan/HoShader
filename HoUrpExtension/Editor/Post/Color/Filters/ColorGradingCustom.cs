@@ -34,8 +34,6 @@ namespace HoUrpExtension.Editor.PostProcessing
             SerializedProperty parameters12 = element.FindPropertyRelative("parameters12");
             SerializedProperty enabled = element.FindPropertyRelative("enabled");
 
-            EnsureColorGradingCustomDefaults(parameters0, parameters1, parameters2, parameters3, parameters4, parameters5, parameters6);
-
             float y = rect.y;
             y = DrawFoldoutLine(rect, y, element, enabled);
             if (!element.isExpanded)
@@ -358,67 +356,5 @@ namespace HoUrpExtension.Editor.PostProcessing
             return colorWheelTexture;
         }
 
-        private static void EnsureColorWheelVector(SerializedProperty property)
-        {
-            if (property == null || property.propertyType != SerializedPropertyType.Vector4)
-            {
-                return;
-            }
-
-            Vector4 value = property.vector4Value;
-            if (Mathf.Abs(value.x) <= 0.0001f && Mathf.Abs(value.y) <= 0.0001f && Mathf.Abs(value.z) <= 0.0001f)
-            {
-                value.x = 1.0f;
-                value.y = 1.0f;
-                value.z = 1.0f;
-                property.vector4Value = value;
-            }
-        }
-
-        private static void EnsureLogColorWheelVector(SerializedProperty property)
-        {
-            if (property == null || property.propertyType != SerializedPropertyType.Vector4)
-            {
-                return;
-            }
-
-            Vector4 value = property.vector4Value;
-            if (Mathf.Abs(value.x - 1.0f) <= 0.0001f && Mathf.Abs(value.y - 1.0f) <= 0.0001f && Mathf.Abs(value.z - 1.0f) <= 0.0001f && Mathf.Abs(value.w) <= 0.0001f)
-            {
-                property.vector4Value = Vector4.zero;
-            }
-        }
-
-        private static void EnsureColorGradingModeDefaults(SerializedProperty property)
-        {
-            if (property == null || property.propertyType != SerializedPropertyType.Vector4)
-            {
-                return;
-            }
-
-            Vector4 value = property.vector4Value;
-            if (value.sqrMagnitude <= 0.000001f)
-            {
-                property.vector4Value = new Vector4(0.3f, 0.55f, 0.0f, 0.0f);
-            }
-        }
-
-        private static void EnsureColorGradingCustomDefaults(
-            SerializedProperty parameters0,
-            SerializedProperty parameters1,
-            SerializedProperty parameters2,
-            SerializedProperty parameters3,
-            SerializedProperty parameters4,
-            SerializedProperty parameters5,
-            SerializedProperty parameters6)
-        {
-            EnsureColorWheelVector(parameters0);
-            EnsureColorWheelVector(parameters1);
-            EnsureColorWheelVector(parameters2);
-            EnsureLogColorWheelVector(parameters3);
-            EnsureLogColorWheelVector(parameters4);
-            EnsureLogColorWheelVector(parameters5);
-            EnsureColorGradingModeDefaults(parameters6);
-        }
     }
 }

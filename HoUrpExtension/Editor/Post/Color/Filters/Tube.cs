@@ -6,10 +6,6 @@ namespace HoUrpExtension.Editor.PostProcessing
 {
     internal sealed partial class HoPostVolumeEditor
     {
-        private const float TubeLegacyInitMarker = 202601.0f;
-        private const float TubeSoftDefaultMarker = 202602.0f;
-        private const float TubeMotionTrailDefaultMarker = 202603.0f;
-        private const float TubeInitMarker = 202604.0f;
         private static readonly string[] TubeModeNames = { "60年代", "70年代", "80年代", "90年代" };
         private static readonly string[] TubeLutGuids =
         {
@@ -22,12 +18,8 @@ namespace HoUrpExtension.Editor.PostProcessing
         private void DrawTubeElement(Rect rect, SerializedProperty element)
         {
             SerializedProperty parameters0 = element.FindPropertyRelative("parameters0");
-            SerializedProperty parameters1 = element.FindPropertyRelative("parameters1");
-            SerializedProperty parameters2 = element.FindPropertyRelative("parameters2");
             SerializedProperty texture = element.FindPropertyRelative("texture");
             SerializedProperty enabled = element.FindPropertyRelative("enabled");
-
-            EnsureTubeDefaults(parameters0, parameters1, parameters2, texture);
 
             float y = rect.y;
             y = DrawFoldoutLine(rect, y, element, enabled);
@@ -58,68 +50,6 @@ namespace HoUrpExtension.Editor.PostProcessing
 
             parameters0.vector4Value = tubeParams0;
             EditorGUI.indentLevel--;
-        }
-
-        private static void EnsureTubeDefaults(SerializedProperty parameters0, SerializedProperty parameters1, SerializedProperty parameters2, SerializedProperty texture)
-        {
-            if (parameters0 == null || parameters0.propertyType != SerializedPropertyType.Vector4)
-            {
-                return;
-            }
-
-            bool hasMarker = parameters2 != null
-                && parameters2.propertyType == SerializedPropertyType.Vector4
-                && Mathf.Abs(parameters2.vector4Value.w - TubeInitMarker) < 0.5f;
-            bool hasLegacyMarker = parameters2 != null
-                && parameters2.propertyType == SerializedPropertyType.Vector4
-                && Mathf.Abs(parameters2.vector4Value.w - TubeLegacyInitMarker) < 0.5f;
-            bool hasSoftDefaultMarker = parameters2 != null
-                && parameters2.propertyType == SerializedPropertyType.Vector4
-                && Mathf.Abs(parameters2.vector4Value.w - TubeSoftDefaultMarker) < 0.5f;
-            bool hasMotionTrailDefaultMarker = parameters2 != null
-                && parameters2.propertyType == SerializedPropertyType.Vector4
-                && Mathf.Abs(parameters2.vector4Value.w - TubeMotionTrailDefaultMarker) < 0.5f;
-
-            if (!hasMarker && !hasLegacyMarker && !hasSoftDefaultMarker && !hasMotionTrailDefaultMarker)
-            {
-                parameters0.vector4Value = new Vector4(0.0f, 0.0f, 1.0f, 0.0f);
-                AssignTubeLutTexture(texture, 0);
-                if (parameters1 != null && parameters1.propertyType == SerializedPropertyType.Vector4)
-                {
-                    parameters1.vector4Value = Vector4.zero;
-                }
-
-                if (parameters2 != null && parameters2.propertyType == SerializedPropertyType.Vector4)
-                {
-                    parameters2.vector4Value = new Vector4(0.0f, 0.0f, 0.0f, TubeInitMarker);
-                }
-
-                return;
-            }
-
-            Vector4 value = parameters0.vector4Value;
-            value.x = Mathf.Clamp(Mathf.Round(value.x), 0.0f, 3.0f);
-            value.y = Mathf.Clamp01(value.y);
-            if (hasSoftDefaultMarker && Mathf.Abs(value.z - 0.35f) < 0.0001f)
-            {
-                value.z = 1.0f;
-            }
-
-            value.z = Mathf.Clamp(value.z, 0.0f, 2.0f);
-            if (hasMotionTrailDefaultMarker)
-            {
-                value.w = 0.0f;
-            }
-
-            value.w = value.w > 0.5f ? 1.0f : 0.0f;
-            parameters0.vector4Value = value;
-            AssignTubeLutTexture(texture, Mathf.Clamp(Mathf.RoundToInt(value.x), 0, TubeModeNames.Length - 1));
-            if (parameters2 != null && parameters2.propertyType == SerializedPropertyType.Vector4)
-            {
-                Vector4 marker = parameters2.vector4Value;
-                marker.w = TubeInitMarker;
-                parameters2.vector4Value = marker;
-            }
         }
 
         private static void AssignTubeLutTexture(SerializedProperty texture, int mode)

@@ -109,8 +109,6 @@ namespace HoUrpExtension.Editor.PostProcessing
             SerializedProperty blendMode = element.FindPropertyRelative("blendMode");
             SerializedProperty enabled = element.FindPropertyRelative("enabled");
 
-            EnsureHalftoneDefaults(parameters0, parameters1, parameters2, parameters3, parameters4);
-
             float y = rect.y;
             y = DrawFoldoutLine(rect, y, element, enabled);
             if (!element.isExpanded)
@@ -264,55 +262,5 @@ namespace HoUrpExtension.Editor.PostProcessing
             EditorGUI.indentLevel--;
         }
 
-        /// <summary>
-        /// An uninitialised layer has all-zero parameter vectors. Anything else is treated as authored
-        /// data, so a deliberately black screen is never overwritten on the next repaint.
-        /// </summary>
-        private static void EnsureHalftoneDefaults(
-            SerializedProperty parameters0,
-            SerializedProperty parameters1,
-            SerializedProperty parameters2,
-            SerializedProperty parameters3,
-            SerializedProperty parameters4)
-        {
-            if (parameters0 == null || parameters0.propertyType != SerializedPropertyType.Vector4)
-            {
-                return;
-            }
-
-            if (parameters0.vector4Value.sqrMagnitude <= 0.000001f)
-            {
-                // Mode 1 (round), luma input, full 0..1 window.
-                parameters0.vector4Value = new Vector4(HalftoneRoundMode, 0.0f, 0.0f, 1.0f);
-            }
-
-            if (parameters1 != null && parameters1.propertyType == SerializedPropertyType.Vector4
-                && parameters1.vector4Value.sqrMagnitude <= 0.000001f)
-            {
-                // 6 px cells at 45 degrees, dark areas inked, gentle anti-aliasing.
-                parameters1.vector4Value = new Vector4(6.0f, 45.0f, 1.0f, 0.15f);
-            }
-
-            if (parameters2 != null && parameters2.propertyType == SerializedPropertyType.Vector4
-                && parameters2.vector4Value.sqrMagnitude <= 0.000001f)
-            {
-                // White paper, OverInk.
-                parameters2.vector4Value = new Vector4(1.0f, 1.0f, 1.0f, 0.0f);
-            }
-
-            if (parameters3 != null && parameters3.propertyType == SerializedPropertyType.Vector4
-                && parameters3.vector4Value.sqrMagnitude <= 0.000001f)
-            {
-                // Full ink, no jitter, 8x8 Bayer matrix.
-                parameters3.vector4Value = new Vector4(1.0f, 0.0f, 3.0f, 0.0f);
-            }
-
-            if (parameters4 != null && parameters4.propertyType == SerializedPropertyType.Vector4
-                && parameters4.vector4Value.sqrMagnitude <= 0.000001f)
-            {
-                // Round diamond, no output dither.
-                parameters4.vector4Value = new Vector4(1.0f, 0.0f, 0.0f, 0.0f);
-            }
-        }
     }
 }

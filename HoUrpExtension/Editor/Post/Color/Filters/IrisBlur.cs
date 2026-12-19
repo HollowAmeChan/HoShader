@@ -36,8 +36,6 @@ namespace HoUrpExtension.Editor.PostProcessing
             SerializedProperty parameters3 = element.FindPropertyRelative("parameters3");
             SerializedProperty enabled = element.FindPropertyRelative("enabled");
 
-            EnsureIrisBlurDefaults(parameters0, parameters1, parameters2, parameters3);
-
             float y = rect.y;
             y = DrawFoldoutLine(rect, y, element, enabled);
             if (!element.isExpanded)
@@ -91,43 +89,5 @@ namespace HoUrpExtension.Editor.PostProcessing
             EditorGUI.indentLevel--;
         }
 
-        private static void EnsureIrisBlurDefaults(SerializedProperty parameters0, SerializedProperty parameters1, SerializedProperty parameters2, SerializedProperty parameters3)
-        {
-            if (parameters0 != null && parameters0.propertyType == SerializedPropertyType.Vector4)
-            {
-                Vector4 value = parameters0.vector4Value;
-                if (value.sqrMagnitude <= 0.000001f)
-                {
-                    parameters0.vector4Value = new Vector4(0.0f, 1.0f, 1.0f, 0.0f);
-                }
-            }
-
-            if (parameters1 != null && parameters1.propertyType == SerializedPropertyType.Vector4)
-            {
-                Vector4 value = parameters1.vector4Value;
-                if (value.sqrMagnitude <= 0.000001f)
-                {
-                    parameters1.vector4Value = new Vector4(1.0f, 2.0f, 3.0f, 0.0f);
-                }
-            }
-
-            if (parameters2 != null && parameters2.propertyType == SerializedPropertyType.Vector4)
-            {
-                Vector4 value = parameters2.vector4Value;
-                if (value.sqrMagnitude <= 0.000001f)
-                {
-                    parameters2.vector4Value = new Vector4(0.5f, 0.5f, 0.8f, 0.1f);
-                }
-            }
-
-            if (parameters3 != null && parameters3.propertyType == SerializedPropertyType.Vector4)
-            {
-                Vector4 value = parameters3.vector4Value;
-                if (value.sqrMagnitude <= 0.000001f)
-                {
-                    parameters3.vector4Value = Vector4.zero;
-                }
-            }
-        }
     }
 }

@@ -20,8 +20,6 @@ namespace HoUrpExtension.Editor.PostProcessing
             SerializedProperty color = element.FindPropertyRelative("color");
             SerializedProperty enabled = element.FindPropertyRelative("enabled");
 
-            EnsureKuwaharaDefaults(parameters0, parameters1, color);
-
             float y = rect.y;
             y = DrawFoldoutLine(rect, y, element, enabled);
             if (!element.isExpanded)
@@ -74,26 +72,5 @@ namespace HoUrpExtension.Editor.PostProcessing
             EditorGUI.indentLevel--;
         }
 
-        private static void EnsureKuwaharaDefaults(SerializedProperty parameters0, SerializedProperty parameters1, SerializedProperty color)
-        {
-            if (parameters0 != null &&
-                parameters0.propertyType == SerializedPropertyType.Vector4 &&
-                parameters0.vector4Value.sqrMagnitude <= 0.000001f)
-            {
-                parameters0.vector4Value = new Vector4(3.0f, 1.0f, 0.0f, 0.1f);
-            }
-
-            if (parameters1 != null &&
-                parameters1.propertyType == SerializedPropertyType.Vector4 &&
-                parameters1.vector4Value.sqrMagnitude <= 0.000001f)
-            {
-                parameters1.vector4Value = new Vector4(0.25f, 0.05f, 0.0f, 0.0f);
-            }
-
-            if (color != null && color.propertyType == SerializedPropertyType.Color && color.colorValue.maxColorComponent <= 0.0001f && color.colorValue.a <= 0.0001f)
-            {
-                color.colorValue = Color.black;
-            }
-        }
     }
 }

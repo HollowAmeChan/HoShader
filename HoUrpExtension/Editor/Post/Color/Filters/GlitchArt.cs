@@ -12,8 +12,6 @@ namespace HoUrpExtension.Editor.PostProcessing
             SerializedProperty parameters1 = element.FindPropertyRelative("parameters1");
             SerializedProperty enabled = element.FindPropertyRelative("enabled");
 
-            EnsureGlitchArtDefaults(parameters0, parameters1);
-
             float y = rect.y;
             y = DrawFoldoutLine(rect, y, element, enabled);
             if (!element.isExpanded)
@@ -51,17 +49,5 @@ namespace HoUrpExtension.Editor.PostProcessing
             EditorGUI.indentLevel--;
         }
 
-        private static void EnsureGlitchArtDefaults(SerializedProperty parameters0, SerializedProperty parameters1)
-        {
-            if (parameters0 != null && parameters0.propertyType == SerializedPropertyType.Vector4 && parameters0.vector4Value.sqrMagnitude <= 0.000001f)
-            {
-                parameters0.vector4Value = new Vector4(0.18f, 0.34f, 0.24f, 0.12f);
-            }
-
-            if (parameters1 != null && parameters1.propertyType == SerializedPropertyType.Vector4 && parameters1.vector4Value.sqrMagnitude <= 0.000001f)
-            {
-                parameters1.vector4Value = new Vector4(0.42f, 1.10f, 0.04f, 7.0f);
-            }
-        }
     }
 }

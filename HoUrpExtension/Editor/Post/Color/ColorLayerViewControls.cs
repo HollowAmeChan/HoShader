@@ -151,7 +151,6 @@ namespace HoUrpExtension.Editor.PostProcessing
         private static bool HandleColorLayerVignetteViewControl(Rect viewRect, Event evt, UnityEngine.Object target, SerializedProperty element)
         {
             SerializedProperty parameters0 = element.FindPropertyRelative("parameters0");
-            EnsureVignetteCustomDefaults(parameters0, element.FindPropertyRelative("parameters1"));
             Vector4 p0 = parameters0.vector4Value;
             Vector2 center = new Vector2(p0.x, p0.y);
             float radius = p0.z;
@@ -179,10 +178,7 @@ namespace HoUrpExtension.Editor.PostProcessing
 
         private static bool HandleColorLayerCenterColorCorrectionViewControl(Rect viewRect, Event evt, UnityEngine.Object target, SerializedProperty element)
         {
-            SerializedProperty parameters0 = element.FindPropertyRelative("parameters0");
             SerializedProperty parameters1 = element.FindPropertyRelative("parameters1");
-            SerializedProperty parameters2 = element.FindPropertyRelative("parameters2");
-            EnsureCenterColorCorrectionDefaults(parameters0, parameters1, parameters2);
             Vector4 p1 = parameters1.vector4Value;
             Vector2 center = new Vector2(0.5f + p1.z * 0.5f, 0.5f + p1.w * 0.5f);
             float radius = p1.x;
@@ -210,11 +206,7 @@ namespace HoUrpExtension.Editor.PostProcessing
 
         private static bool HandleColorLayerIrisBlurViewControl(Rect viewRect, Event evt, UnityEngine.Object target, SerializedProperty element)
         {
-            SerializedProperty parameters0 = element.FindPropertyRelative("parameters0");
-            SerializedProperty parameters1 = element.FindPropertyRelative("parameters1");
             SerializedProperty parameters2 = element.FindPropertyRelative("parameters2");
-            SerializedProperty parameters3 = element.FindPropertyRelative("parameters3");
-            EnsureIrisBlurDefaults(parameters0, parameters1, parameters2, parameters3);
             Vector4 p2 = parameters2.vector4Value;
             Vector2 center = new Vector2(p2.x, p2.y);
             float radius = p2.z;
@@ -243,7 +235,6 @@ namespace HoUrpExtension.Editor.PostProcessing
         private static bool HandleColorLayerPrismFractureViewControl(Rect viewRect, Event evt, UnityEngine.Object target, SerializedProperty element)
         {
             SerializedProperty parameters0 = element.FindPropertyRelative("parameters0");
-            EnsurePrismFractureDefaults(parameters0, element.FindPropertyRelative("parameters1"), element.FindPropertyRelative("parameters2"));
             Vector4 p0 = parameters0.vector4Value;
             Vector2 center = new Vector2(p0.x, p0.y);
             float radius = p0.z;
@@ -272,11 +263,6 @@ namespace HoUrpExtension.Editor.PostProcessing
         private static bool HandleColorLayerLensFlareViewControl(Rect viewRect, Event evt, UnityEngine.Object target, SerializedProperty element)
         {
             SerializedProperty parameters0 = element.FindPropertyRelative("parameters0");
-            SerializedProperty parameters1 = element.FindPropertyRelative("parameters1");
-            SerializedProperty parameters2 = element.FindPropertyRelative("parameters2");
-            SerializedProperty parameters3 = element.FindPropertyRelative("parameters3");
-            SerializedProperty color = element.FindPropertyRelative("color");
-            EnsureLensFlareDefaults(parameters0, parameters1, parameters2, parameters3, color);
             Vector4 p0 = parameters0.vector4Value;
             Vector2 origin = new Vector2(0.5f + p0.x * 0.5f, 0.5f + p0.y * 0.5f);
             float angle = p0.z;

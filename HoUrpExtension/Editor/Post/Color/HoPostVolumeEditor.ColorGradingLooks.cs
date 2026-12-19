@@ -398,25 +398,25 @@ namespace HoUrpExtension.Editor.PostProcessing
         /// <summary>
         /// Adds the look table to the layer preset menu, grouped into submenus by <see cref="ColorGradingLook.Group"/>.
         /// </summary>
-        private void AddColorLayerColorGradingLookMenuItems(GenericMenu menu, string propertyPath, HoPostEffect effect)
+        private void AddColorLayerColorGradingLookMenuItems(AddPreset menu, string layerId, HoPostEffect effect)
         {
             for (int i = 0; i < ColorGradingLooks.Length; i++)
             {
                 ColorGradingLook look = ColorGradingLooks[i];
                 string path = look.Group + "/" + look.Label;
-                menu.AddItem(new GUIContent(path), false, () => ApplyColorLayerColorGradingLook(propertyPath, effect, look));
+                menu(path, () => ApplyColorLayerColorGradingLook(layerId, effect, look));
             }
         }
 
-        private void ApplyColorLayerColorGradingLook(string propertyPath, HoPostEffect effect, ColorGradingLook look)
+        private void ApplyColorLayerColorGradingLook(string layerId, HoPostEffect effect, ColorGradingLook look)
         {
-            ApplyColorLayerPreset(propertyPath, effect, (element, targetEffect) => ApplyColorLayerColorGradingLookPreset(element, targetEffect, look));
+            ApplyLayerPreset(layerId, effect, (element, targetEffect) => ApplyColorLayerColorGradingLookPreset(element, targetEffect, look));
         }
 
         private static void ApplyColorLayerColorGradingLookPreset(SerializedProperty element, HoPostEffect effect, ColorGradingLook look)
         {
             // Resets the layer and writes the ColorGradingCustom defaults first, then the look.
-            ApplyColorLayerDefaultPreset(element, effect);
+            ApplyLayerDefaultPreset(element, effect);
             SetFloat(element, "intensity", look.Intensity);
             SetVector4(element, "parameters0", look.Lift);
             SetVector4(element, "parameters1", look.Gamma);
