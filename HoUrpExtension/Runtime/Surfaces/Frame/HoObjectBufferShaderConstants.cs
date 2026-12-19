@@ -17,20 +17,17 @@ namespace HoUrpExtension.ObjectBuffer
         public const string Id0TextureName = "_HoObjectBufferId0Texture";
         public const string Id1TextureName = "_HoObjectBufferId1Texture";
         public const string CoverageTextureName = "_HoObjectBufferCoverageTexture";
-        public const string SelectionTextureName = "_HoObjectBufferSelectionTexture";
         /// <summary>部件属性表。</summary>
         public const string PartBufferName = "_HoObjectBufferEntries";
         public const string GroupBufferName = "_HoObjectBufferGroups";
         public const string SelectionBufferName = "_HoObjectBufferSelections";
         public const string PartCountName = "_HoObjectBufferPartCount";
         public const string SelectionCountName = "_HoObjectBufferSelectionCount";
-        public const string SelectionLayerCountName = "_HoObjectBufferSelectionLayerCount";
         public const string RequestedSamplesName = "_HoObjectBufferRequestedSamples";
         public const string ActualSamplesName = "_HoObjectBufferActualSamples";
         public const string DebugModeName = "_HoObjectBufferDebugMode";
 
         public const string ResolveIdTextureMsName = "_HoObjectBufferResolveIdTextureMS";
-        public const string ResolveSelectionTextureMsName = "_HoObjectBufferResolveSelectionTextureMS";
         public const string ResolveDepthTextureMsName = "_HoObjectBufferResolveDepthTextureMS";
 
         public const string Msaa2Keyword = "_HO_OBJECT_BUFFER_MSAA_2";
@@ -41,18 +38,15 @@ namespace HoUrpExtension.ObjectBuffer
         public static readonly int Id0TextureId = Shader.PropertyToID(Id0TextureName);
         public static readonly int Id1TextureId = Shader.PropertyToID(Id1TextureName);
         public static readonly int CoverageTextureId = Shader.PropertyToID(CoverageTextureName);
-        public static readonly int SelectionTextureId = Shader.PropertyToID(SelectionTextureName);
         public static readonly int PartBufferId = Shader.PropertyToID(PartBufferName);
         public static readonly int GroupBufferId = Shader.PropertyToID(GroupBufferName);
         public static readonly int SelectionBufferId = Shader.PropertyToID(SelectionBufferName);
         public static readonly int PartCountId = Shader.PropertyToID(PartCountName);
         public static readonly int SelectionCountId = Shader.PropertyToID(SelectionCountName);
-        public static readonly int SelectionLayerCountId = Shader.PropertyToID(SelectionLayerCountName);
         public static readonly int RequestedSamplesId = Shader.PropertyToID(RequestedSamplesName);
         public static readonly int ActualSamplesId = Shader.PropertyToID(ActualSamplesName);
         public static readonly int DebugModeId = Shader.PropertyToID(DebugModeName);
         public static readonly int ResolveIdTextureMsId = Shader.PropertyToID(ResolveIdTextureMsName);
-        public static readonly int ResolveSelectionTextureMsId = Shader.PropertyToID(ResolveSelectionTextureMsName);
         public static readonly int ResolveDepthTextureMsId = Shader.PropertyToID(ResolveDepthTextureMsName);
 
         public static readonly ShaderTagId ShaderTagId = new ShaderTagId(ShaderPassName);

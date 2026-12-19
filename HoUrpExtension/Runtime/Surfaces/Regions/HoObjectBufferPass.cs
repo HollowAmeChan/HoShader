@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 
-using Unity.Collections;
 using UnityEngine;
 using UnityEngine.Experimental.Rendering;
 using UnityEngine.Rendering;
@@ -10,16 +9,8 @@ using HoUrpExtension.AttributeComposite;
 
 namespace HoUrpExtension.ObjectBuffer
 {
-    /// <summary>
-    /// ID / 覆盖率的生产 pass。
-    /// <list type="bullet">
-    /// <item>自建 MSAA：采样数来自 feature 设置，**与相机 MSAA 解耦**；</item>
-    /// <item>N = 1 时直接写 4 层结果；N &gt; 1 时逐样本写一个 16 bit ID，再由 resolve 数票；</item>
-    /// <item>**只管身份与覆盖率**：线性表面色、roughness / metallic / thickness 等表面数值已搬到
-    /// `Ho-SurfaceBuffer`，所以这里没有独立的材质 pass，也没有 `_Surface`；</item>
-    /// <item>ID pass 的 depth-stencil 是内部附件：不发布、不给任何 shader 采样。</item>
-    /// </list>
-    /// </summary>
+    // Capture only the part identity and coverage. Named selections are evaluated
+    // from the membership table and the visible identities in the query resolver.
     internal sealed class HoObjectBufferPass : ScriptableRenderPass
     {
         private static readonly ProfilingSampler ProfilingSampler = new("Ho-ObjectBuffer Output");
@@ -38,8 +29,9 @@ namespace HoUrpExtension.ObjectBuffer
         };
 
         private const int FallbackPassLayers = 0;
-        private const int FallbackPassMsaaInt = 1;
-        private const int FallbackPassMsaaUnorm = 2;
+        private const int FallbackPassMsaaUnorm = 1;
+        private static readonly GlobalKeyword SampleKeyword = GlobalKeyword.Create("_HO_OBJECT_BUFFER_MSAA");
+        private static readonly GlobalKeyword SelectionKeyword = GlobalKeyword.Create("_HO_OBJECT_BUFFER_SELECTION");
 
         /// <summary>override 材质看不到源材质的 alpha/cutout，所以 fallback 只碰不透明队列（与其它 fallback 同一取舍）。</summary>
         private const int FallbackMaxRenderQueue = (int)RenderQueue.AlphaTest - 1;
@@ -50,20 +42,13 @@ namespace HoUrpExtension.ObjectBuffer
         private FilteringSettings fallbackFilteringSettings;
         private FilteringSettings idFilteringSettings;
         private bool fallbackFilteringEnabled;
-        private int msaaSamples = 1;
-        private bool selectionEnabled;
-        // 注意：这两个状态块**不能是 readonly**——DrawRenderers 要的是 ref，
-        // 而 readonly 字段不能当 ref 实参（CS0192）。
-        private RenderStateBlock renderStateBlock = new RenderStateBlock(RenderStateMask.Nothing);
 
         private sealed class IdPassData
         {
             public RendererListHandle fallbackRendererList;
             public RendererListHandle idRendererList;
             public bool drawFallback;
-            public bool selectionEnabled;
             public bool useMsaa;
-            public float selectionLayerCount;
             public float requestedSamples;
             public float actualSamples;
         }
@@ -72,14 +57,8 @@ namespace HoUrpExtension.ObjectBuffer
         {
             public Material resolveMaterial;
             public int msaaSamples;
-            public bool idFormatIsInteger;
-            public bool selectionEnabled;
-            public float selectionLayerCount;
-            // resolve 的**输入**（MSAA 目标）：RenderGraph 路径必须在 resolve 里把它们绑成全局，
-            // 否则 resolve shader 采样的是未绑定纹理 ⇒ 归约结果恒为 0 ⇒ 调试视图只剩背景灰。
             public TextureHandle idMsaaTexture;
             public TextureHandle depthMsaaTexture;
-            public TextureHandle selectionMsaaTexture;
         }
 
         private sealed class ResetPassData
@@ -88,15 +67,11 @@ namespace HoUrpExtension.ObjectBuffer
         public void Setup(
             HoObjectBufferSettings settings,
             Material fallbackMaterial,
-            Material resolveMaterial,
-            int samples,
-            bool selectionEnabled)
+            Material resolveMaterial)
         {
             this.settings = settings;
             this.fallbackMaterial = fallbackMaterial;
             this.resolveMaterial = resolveMaterial;
-            msaaSamples = Mathf.Max(1, samples);
-            this.selectionEnabled = selectionEnabled;
             renderPassEvent = settings != null ? settings.passEvent : RenderPassEvent.BeforeRenderingOpaques;
             ConfigureInput(ScriptableRenderPassInput.None);
             ConfigureFiltering();
@@ -112,7 +87,6 @@ namespace HoUrpExtension.ObjectBuffer
 
             // 表内容变了才重建（部件/选择由注册表编译），并保证 GraphicsBuffer 已上传。
             HoObjectBufferRegistry.EnsureBuilt();
-            UpdateDerivedState();
 
             UniversalRenderingData renderingData = frameData.Get<UniversalRenderingData>();
             UniversalCameraData cameraData = frameData.Get<UniversalCameraData>();
@@ -121,14 +95,9 @@ namespace HoUrpExtension.ObjectBuffer
 
             RenderTextureDescriptor cameraDescriptor = cameraData.cameraTargetDescriptor;
             // 覆盖率独立于相机抗锯齿。平台支持时采用 4x。
-            msaaSamples = HoObjectBufferFormatUtility.GetSupportedSampleCount(
-                cameraDescriptor,
-                settings.RequestedSampleCount,
-                selectionEnabled);
+            int msaaSamples = HoObjectBufferFormatUtility.GetSupportedSampleCount(cameraDescriptor, settings.RequestedSampleCount);
             bool useMsaa = msaaSamples > 1;
-            bool selection = selectionEnabled && HoObjectBufferRegistry.SelectionCount > 0;
 
-            // 0.3.2：协商结果低于请求值时**必须看得见**，不静默降级。只在值变化时打一次。
             if (msaaSamples != settings.RequestedSampleCount && msaaSamples != warnedSampleCount)
             {
                 warnedSampleCount = msaaSamples;
@@ -150,25 +119,15 @@ namespace HoUrpExtension.ObjectBuffer
                 FilterMode.Point,
                 TextureWrapMode.Clamp);
 
-            TextureHandle selectionTexture = TextureHandle.nullHandle;
-            if (selection)
-            {
-                selectionTexture = renderGraph.CreateTexture(CreateTextureDesc(cameraDescriptor, HoObjectBufferFormatUtility.GetLayerGraphicsFormat(), HoObjectBufferShaderConstants.SelectionTextureName));
-            }
-
             resources.id0Texture = id0Texture;
             resources.id1Texture = id1Texture;
             resources.coverageTexture = coverageTexture;
-            resources.selectionTexture = selectionTexture;
-            resources.depthTexture = depthTexture;
 
             TextureHandle idMsaaTexture = TextureHandle.nullHandle;
-            TextureHandle selectionMsaaTexture = TextureHandle.nullHandle;
             TextureHandle depthMsaaTexture = TextureHandle.nullHandle;
             if (useMsaa)
             {
-                HoObjectBufferFormatUtility.TryGetIdGraphicsFormat(out GraphicsFormat idFormat, out _);
-                idMsaaTexture = renderGraph.CreateTexture(CreateTextureDesc(cameraDescriptor, idFormat, HoObjectBufferShaderConstants.Id0TextureName + "MSAA", msaaSamples));
+                idMsaaTexture = renderGraph.CreateTexture(CreateTextureDesc(cameraDescriptor, HoObjectBufferFormatUtility.SampleFormat, HoObjectBufferShaderConstants.Id0TextureName + "MSAA", msaaSamples));
                 depthMsaaTexture = UniversalRenderer.CreateRenderGraphTexture(
                     renderGraph,
                     HoObjectBufferFormatUtility.CreateDepthDescriptor(cameraDescriptor, msaaSamples, true),
@@ -176,10 +135,6 @@ namespace HoUrpExtension.ObjectBuffer
                     true,
                     FilterMode.Point,
                     TextureWrapMode.Clamp);
-                if (selection)
-                {
-                    selectionMsaaTexture = renderGraph.CreateTexture(CreateTextureDesc(cameraDescriptor, HoObjectBufferFormatUtility.GetLayerGraphicsFormat(), HoObjectBufferShaderConstants.SelectionTextureName + "MSAA", msaaSamples));
-                }
             }
 
             resources.identitySampleTexture = useMsaa ? idMsaaTexture : id0Texture;
@@ -200,7 +155,7 @@ namespace HoUrpExtension.ObjectBuffer
                 lightData,
                 SortingCriteria.CommonOpaque);
             fallbackDrawingSettings.overrideMaterial = fallbackMaterial;
-            fallbackDrawingSettings.overrideMaterialPassIndex = GetFallbackPassIndex();
+            fallbackDrawingSettings.overrideMaterialPassIndex = useMsaa ? FallbackPassMsaaUnorm : FallbackPassLayers;
             DrawingSettings idDrawingSettings = RenderingUtils.CreateDrawingSettings(
                 IdShaderTagIds,
                 renderingData,
@@ -212,18 +167,12 @@ namespace HoUrpExtension.ObjectBuffer
             {
                 passData.drawFallback = settings.useFallbackMaterial && fallbackMaterial != null && fallbackFilteringEnabled;
                 passData.fallbackRendererList = passData.drawFallback
-                    ? CreateRendererList(renderGraph, renderingData.cullResults, fallbackDrawingSettings, fallbackFilteringSettings, renderStateBlock)
+                    ? renderGraph.CreateRendererList(new RendererListParams(renderingData.cullResults, fallbackDrawingSettings, fallbackFilteringSettings))
                     : default;
-                // Ho R1 的自有 pass 固定写 R16_UNorm 逐 sample ID。平台降级到 1x 时
-                // 只跑 opaque fallback，避免把 scalar ID 错写进非 MSAA 的 RGBA8 层图。
                 passData.idRendererList = useMsaa
-                    ? CreateRendererList(renderGraph, renderingData.cullResults, idDrawingSettings, idFilteringSettings, renderStateBlock)
+                    ? renderGraph.CreateRendererList(new RendererListParams(renderingData.cullResults, idDrawingSettings, idFilteringSettings))
                     : default;
-                passData.selectionEnabled = selection;
-                passData.selectionLayerCount = selection ? settings.RequestedSelectionLayerCount : 0;
                 passData.useMsaa = useMsaa;
-                // 0.3.2：请求值与实际协商值都要发布，降级必须看得见（这里进全局量，
-                // 「Sample Count」调试视图把它们画出来）。
                 passData.requestedSamples = settings.RequestedSampleCount;
                 passData.actualSamples = msaaSamples;
 
@@ -240,10 +189,6 @@ namespace HoUrpExtension.ObjectBuffer
                 if (useMsaa)
                 {
                     builder.SetRenderAttachment(idMsaaTexture, 0, AccessFlags.WriteAll);
-                    if (selection && selectionMsaaTexture.IsValid())
-                    {
-                        builder.SetRenderAttachment(selectionMsaaTexture, 1, AccessFlags.WriteAll);
-                    }
 
                     builder.SetRenderAttachmentDepth(depthMsaaTexture, AccessFlags.WriteAll);
                 }
@@ -252,19 +197,11 @@ namespace HoUrpExtension.ObjectBuffer
                     builder.SetRenderAttachment(id0Texture, 0, AccessFlags.WriteAll);
                     builder.SetRenderAttachment(id1Texture, 1, AccessFlags.WriteAll);
                     builder.SetRenderAttachment(coverageTexture, 2, AccessFlags.WriteAll);
-                    if (selection && selectionTexture.IsValid())
-                    {
-                        builder.SetRenderAttachment(selectionTexture, 3, AccessFlags.WriteAll);
-                    }
 
                     builder.SetRenderAttachmentDepth(depthTexture, AccessFlags.WriteAll);
                     builder.SetGlobalTextureAfterPass(id0Texture, HoObjectBufferShaderConstants.Id0TextureId);
                     builder.SetGlobalTextureAfterPass(id1Texture, HoObjectBufferShaderConstants.Id1TextureId);
                     builder.SetGlobalTextureAfterPass(coverageTexture, HoObjectBufferShaderConstants.CoverageTextureId);
-                    if (selection && selectionTexture.IsValid())
-                    {
-                        builder.SetGlobalTextureAfterPass(selectionTexture, HoObjectBufferShaderConstants.SelectionTextureId);
-                    }
                 }
 
                 builder.AllowGlobalStateModification(true);
@@ -277,28 +214,9 @@ namespace HoUrpExtension.ObjectBuffer
                     // 还必须清 stencil；材质 pass 会读写它，池化附件的旧 stencil 不能参与本相机身份判断。
                     context.cmd.ClearRenderTarget(RTClearFlags.All, Color.clear, 1.0f, 0);
                     context.cmd.SetGlobalFloat(HoObjectBufferShaderConstants.ActiveId, 1.0f);
-                    // shader 只声明"实际绑定"的 target 数：绑定选择层时才声明 SV_Target3/1，
-                    // 否则声明的 SV_Target 索引会超过绑定数，D3D 会**丢弃整个 draw**。
-                    // MSAA 下绑定的是逐样本身份图（1 个目标），材质侧的 pass 也要跟着换布局。
-                    if (data.selectionEnabled)
-                    {
-                        Shader.EnableKeyword("_HO_OBJECT_BUFFER_SELECTION");
-                    }
-                    else
-                    {
-                        Shader.DisableKeyword("_HO_OBJECT_BUFFER_SELECTION");
-                    }
-
-                    if (data.useMsaa)
-                    {
-                        Shader.EnableKeyword("_HO_OBJECT_BUFFER_MSAA");
-                    }
-                    else
-                    {
-                        Shader.DisableKeyword("_HO_OBJECT_BUFFER_MSAA");
-                    }
-
-                    context.cmd.SetGlobalFloat(HoObjectBufferShaderConstants.SelectionLayerCountId, data.selectionLayerCount);
+                    // Ho material passes can also be used independently. This pass binds no selection MRT.
+                    context.cmd.SetKeyword(SelectionKeyword, false);
+                    context.cmd.SetKeyword(SampleKeyword, data.useMsaa);
                     context.cmd.SetGlobalFloat(HoObjectBufferShaderConstants.RequestedSamplesId, data.requestedSamples);
                     context.cmd.SetGlobalFloat(HoObjectBufferShaderConstants.ActualSamplesId, data.actualSamples);
                     if (data.drawFallback && data.fallbackRendererList.IsValid())
@@ -310,6 +228,7 @@ namespace HoUrpExtension.ObjectBuffer
                     {
                         context.cmd.DrawRendererList(data.idRendererList);
                     }
+                    context.cmd.SetKeyword(SampleKeyword, false);
                 });
             }
 
@@ -319,36 +238,20 @@ namespace HoUrpExtension.ObjectBuffer
                 {
                     passData.resolveMaterial = resolveMaterial;
                     passData.msaaSamples = msaaSamples;
-                    passData.idFormatIsInteger = IsIdFormatInteger();
-                    passData.selectionEnabled = selection;
-                    passData.selectionLayerCount = selection ? settings.RequestedSelectionLayerCount : 0;
                     passData.idMsaaTexture = idMsaaTexture;
                     passData.depthMsaaTexture = depthMsaaTexture;
-                    passData.selectionMsaaTexture = selectionMsaaTexture;
 
                     builder.UseTexture(idMsaaTexture, AccessFlags.Read);
                     builder.UseTexture(depthMsaaTexture, AccessFlags.Read);
-                    if (selection && selectionMsaaTexture.IsValid())
-                    {
-                        builder.UseTexture(selectionMsaaTexture, AccessFlags.Read);
-                    }
 
                     builder.SetRenderAttachment(id0Texture, 0, AccessFlags.WriteAll);
                     builder.SetRenderAttachment(id1Texture, 1, AccessFlags.WriteAll);
                     builder.SetRenderAttachment(coverageTexture, 2, AccessFlags.WriteAll);
-                    if (selection && selectionTexture.IsValid())
-                    {
-                        builder.SetRenderAttachment(selectionTexture, 3, AccessFlags.WriteAll);
-                    }
 
                     builder.SetRenderAttachmentDepth(depthTexture, AccessFlags.WriteAll);
                     builder.SetGlobalTextureAfterPass(id0Texture, HoObjectBufferShaderConstants.Id0TextureId);
                     builder.SetGlobalTextureAfterPass(id1Texture, HoObjectBufferShaderConstants.Id1TextureId);
                     builder.SetGlobalTextureAfterPass(coverageTexture, HoObjectBufferShaderConstants.CoverageTextureId);
-                    if (selection && selectionTexture.IsValid())
-                    {
-                        builder.SetGlobalTextureAfterPass(selectionTexture, HoObjectBufferShaderConstants.SelectionTextureId);
-                    }
 
                     builder.AllowGlobalStateModification(true);
                     builder.AllowPassCulling(false);
@@ -359,20 +262,12 @@ namespace HoUrpExtension.ObjectBuffer
                             return;
                         }
 
-                        SetResolveKeywords(data.resolveMaterial, data.msaaSamples, data.idFormatIsInteger, data.selectionEnabled);
-                        // resolve 的输入必须在这里绑成全局：RenderGraph 路径不会自动把 UseTexture 的句柄
-                        // 暴露成全局名，少了这三行 resolve 就一直在采样未绑定纹理（归约出全 0）。
+                        CoreUtils.SetKeyword(data.resolveMaterial, HoObjectBufferShaderConstants.Msaa2Keyword, data.msaaSamples <= 2);
+                        CoreUtils.SetKeyword(data.resolveMaterial, HoObjectBufferShaderConstants.Msaa4Keyword, data.msaaSamples > 2);
                         context.cmd.SetGlobalTexture(HoObjectBufferShaderConstants.ResolveIdTextureMsId, data.idMsaaTexture);
                         context.cmd.SetGlobalTexture(HoObjectBufferShaderConstants.ResolveDepthTextureMsId, data.depthMsaaTexture);
-                        if (data.selectionMsaaTexture.IsValid())
-                        {
-                            context.cmd.SetGlobalTexture(HoObjectBufferShaderConstants.ResolveSelectionTextureMsId, data.selectionMsaaTexture);
-                        }
 
                         context.cmd.SetGlobalFloat(HoObjectBufferShaderConstants.ActiveId, 1.0f);
-                        context.cmd.SetGlobalFloat(HoObjectBufferShaderConstants.SelectionLayerCountId, data.selectionLayerCount);
-                        // 全屏三角形本来就铺满，但显式清一次把它和"只画了一半"的失败模式区分开：
-                        // 清理值就是契约里的"背景 = ID 0、覆盖率 0"。
                         context.cmd.ClearRenderTarget(RTClearFlags.All, Color.clear, 1.0f, 0);
                         context.cmd.DrawProcedural(Matrix4x4.identity, data.resolveMaterial, 0, MeshTopology.Triangles, 3, 1);
                     });
@@ -399,74 +294,9 @@ namespace HoUrpExtension.ObjectBuffer
             Shader.SetGlobalTexture(HoObjectBufferShaderConstants.Id0TextureId, Texture2D.blackTexture);
             Shader.SetGlobalTexture(HoObjectBufferShaderConstants.Id1TextureId, Texture2D.blackTexture);
             Shader.SetGlobalTexture(HoObjectBufferShaderConstants.CoverageTextureId, Texture2D.blackTexture);
-            Shader.SetGlobalTexture(HoObjectBufferShaderConstants.SelectionTextureId, Texture2D.blackTexture);
         }
-
-        private static bool? idFormatIsIntegerCache;
 
         private static int warnedSampleCount;
-
-        /// <summary>逐样本 ID 目标是不是整数格式。格式支持在运行期不会变，缓存一次。</summary>
-        private static bool IsIdFormatInteger()
-        {
-            if (!idFormatIsIntegerCache.HasValue)
-            {
-                idFormatIsIntegerCache = HoObjectBufferFormatUtility.TryGetIdGraphicsFormat(out _, out bool isInteger) && isInteger;
-            }
-
-            return idFormatIsIntegerCache.Value;
-        }
-
-        private int GetFallbackPassIndex()
-        {
-            if (msaaSamples <= 1)
-            {
-                return FallbackPassLayers;
-            }
-
-            return IsIdFormatInteger() ? FallbackPassMsaaInt : FallbackPassMsaaUnorm;
-        }
-
-        private static void SetResolveKeywords(Material material, int samples, bool idFormatIsInteger, bool selectionEnabled)
-        {
-            if (material == null)
-            {
-                return;
-            }
-
-            material.DisableKeyword(HoObjectBufferShaderConstants.Msaa2Keyword);
-            material.DisableKeyword(HoObjectBufferShaderConstants.Msaa4Keyword);
-            material.EnableKeyword(samples <= 2 ? HoObjectBufferShaderConstants.Msaa2Keyword : HoObjectBufferShaderConstants.Msaa4Keyword);
-
-            const string idUnormKeyword = "_HO_OBJECT_BUFFER_ID_UNORM";
-            if (idFormatIsInteger)
-            {
-                material.DisableKeyword(idUnormKeyword);
-            }
-            else
-            {
-                material.EnableKeyword(idUnormKeyword);
-            }
-
-            const string selectionKeyword = "_HO_OBJECT_BUFFER_HAS_SELECTION";
-            if (selectionEnabled)
-            {
-                material.EnableKeyword(selectionKeyword);
-            }
-            else
-            {
-                material.DisableKeyword(selectionKeyword);
-            }
-        }
-
-        private void UpdateDerivedState()
-        {
-            // 选择层是否真的产出：设置要开，且注册表里确实注册了选择（"没有消费者不产出"）。
-            selectionEnabled = settings != null &&
-                settings.RequestedSelectionLayerCount > 0 &&
-                HoObjectBufferRegistry.SelectionCount > 0;
-            ConfigureFiltering();
-        }
 
         private void ConfigureFiltering()
         {
@@ -489,34 +319,6 @@ namespace HoUrpExtension.ObjectBuffer
                 upperBound = fallbackFilteringEnabled ? fallbackMaxQueue : minQueue
             };
             fallbackFilteringSettings = new FilteringSettings(fallbackRenderQueueRange, fallbackFilteringEnabled ? layerMask : 0);
-        }
-
-        private static RendererListHandle CreateRendererList(
-            RenderGraph renderGraph,
-            CullingResults cullingResults,
-            DrawingSettings drawingSettings,
-            FilteringSettings filteringSettings,
-            RenderStateBlock stateBlock)
-        {
-            var tagValues = new NativeArray<ShaderTagId>(1, Allocator.Temp);
-            var stateBlocks = new NativeArray<RenderStateBlock>(1, Allocator.Temp);
-            try
-            {
-                tagValues[0] = ShaderTagId.none;
-                stateBlocks[0] = stateBlock;
-                var rendererListParams = new RendererListParams(cullingResults, drawingSettings, filteringSettings)
-                {
-                    tagValues = tagValues,
-                    stateBlocks = stateBlocks,
-                    isPassTagName = false
-                };
-                return renderGraph.CreateRendererList(rendererListParams);
-            }
-            finally
-            {
-                tagValues.Dispose();
-                stateBlocks.Dispose();
-            }
         }
 
         private static TextureDesc CreateTextureDesc(RenderTextureDescriptor cameraTextureDescriptor, GraphicsFormat format, string name, int samples = 1)

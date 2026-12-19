@@ -4,37 +4,14 @@ using UnityEngine.Rendering;
 
 namespace HoUrpExtension.ObjectBuffer
 {
-    /// <summary>
-    /// 格式选择与 **MSAA 采样数协商**。
-    /// 关键点：采样数**只看平台能力，不看相机的 MSAA 设置**——
-    /// <c>SystemInfo.GetRenderTextureSupportedMSAASampleCount</c> 官方语义就是"不支持就返回一个平台支持的更低值"，
-    /// 所以我们直接要 4、拿回 2 或 1 即可。
-    /// </summary>
     internal static class HoObjectBufferFormatUtility
     {
-        /// <summary>层图（ID / 覆盖率 / Cryptomatte 选择）统一用 RGBA8。</summary>
+        // One normalized 16-bit identity per sample. The resolver reconstructs integer IDs.
+        public const GraphicsFormat SampleFormat = GraphicsFormat.R16_UNorm;
+
         public static GraphicsFormat GetLayerGraphicsFormat()
         {
             return IsUsable(GraphicsFormat.R8G8B8A8_UNorm) ? GraphicsFormat.R8G8B8A8_UNorm : GraphicsFormat.B8G8R8A8_UNorm;
-        }
-
-        /// <summary>
-        /// R1 固定使用 `R16_UNorm`：这让 Ho 自有 HoObjectBuffer pass
-        /// 用统一 float 输出写入，resolve 再用 <c>round(v * 65535)</c> 还原。
-        /// 整数 RT 需要单独的 uint fragment 变体，留到后续协议升级。
-        /// </summary>
-        public static bool TryGetIdGraphicsFormat(out GraphicsFormat format, out bool isInteger)
-        {
-            if (IsUsable(GraphicsFormat.R16_UNorm))
-            {
-                format = GraphicsFormat.R16_UNorm;
-                isInteger = false;
-                return true;
-            }
-
-            format = GraphicsFormat.None;
-            isInteger = false;
-            return false;
         }
 
         public static GraphicsFormat GetDepthStencilFormat(RenderTextureDescriptor cameraTextureDescriptor)
@@ -64,14 +41,14 @@ namespace HoUrpExtension.ObjectBuffer
         /// 协商本 feature 自建 MSAA 的采样数：从 <paramref name="requestedSamples"/> 往下取平台支持的最大值。
         /// 不支持多重采样纹理时返回 1（此时覆盖率退化成 0/1——这是平台能力问题，不是"跟随相机"）。
         /// </summary>
-        public static int GetSupportedSampleCount(RenderTextureDescriptor cameraTextureDescriptor, int requestedSamples, bool selectionEnabled)
+        public static int GetSupportedSampleCount(RenderTextureDescriptor cameraTextureDescriptor, int requestedSamples)
         {
             if (SystemInfo.supportsMultisampledTextures == 0 || requestedSamples <= 1)
             {
                 return 1;
             }
 
-            if (!TryGetIdGraphicsFormat(out GraphicsFormat idFormat, out _))
+            if (!IsUsable(SampleFormat))
             {
                 return 1;
             }
@@ -80,7 +57,7 @@ namespace HoUrpExtension.ObjectBuffer
             var idDescriptor = new RenderTextureDescriptor(
                 Mathf.Max(1, cameraTextureDescriptor.width),
                 Mathf.Max(1, cameraTextureDescriptor.height),
-                idFormat,
+                SampleFormat,
                 GraphicsFormat.None)
             {
                 msaaSamples = samples,
@@ -90,7 +67,7 @@ namespace HoUrpExtension.ObjectBuffer
             int supported = SystemInfo.GetRenderTextureSupportedMSAASampleCount(idDescriptor);
             // RGBA8 also carries the correlated semantic sample packet. Negotiate a common sample count.
             {
-                var selectionDescriptor = new RenderTextureDescriptor(
+                var semanticDescriptor = new RenderTextureDescriptor(
                     Mathf.Max(1, cameraTextureDescriptor.width),
                     Mathf.Max(1, cameraTextureDescriptor.height),
                     GetLayerGraphicsFormat(),
@@ -100,7 +77,7 @@ namespace HoUrpExtension.ObjectBuffer
                     bindMS = false
                 };
 
-                supported = Mathf.Min(supported, SystemInfo.GetRenderTextureSupportedMSAASampleCount(selectionDescriptor));
+                supported = Mathf.Min(supported, SystemInfo.GetRenderTextureSupportedMSAASampleCount(semanticDescriptor));
             }
 
             var depthDescriptor = CreateDepthDescriptor(cameraTextureDescriptor, samples, false);

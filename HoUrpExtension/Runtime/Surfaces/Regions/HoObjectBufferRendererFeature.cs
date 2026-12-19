@@ -35,7 +35,6 @@ namespace HoUrpExtension.ObjectBuffer
         private bool warnedMissingResolveShader;
         private bool warnedMissingDebugShader;
         private bool warnedUnsupportedPlatform;
-        private bool warnedSelectionLayers;
 
         public HoObjectBufferSettings Settings => settings;
         public HoAttributeCompositeSettings MaskSettings => maskSettings;
@@ -67,7 +66,7 @@ namespace HoUrpExtension.ObjectBuffer
             bool shouldDebug = ShouldDebug(in renderingData);
             EnsureMaterials(shouldDebug);
 
-            outputPass.Setup(runtimeSettings, fallbackMaterial, resolveMaterial, runtimeSettings.RequestedSampleCount, ShouldProduceSelections());
+            outputPass.Setup(runtimeSettings, fallbackMaterial, resolveMaterial);
             renderer.EnqueuePass(outputPass);
 
             if (debugPass != null && shouldDebug)
@@ -151,12 +150,6 @@ namespace HoUrpExtension.ObjectBuffer
                 return false;
             }
 
-            if (runtimeSettings.RequestedSelectionLayerCount > 2 && !warnedSelectionLayers)
-            {
-                warnedSelectionLayers = true;
-                Debug.LogWarning("[Ho-ObjectBuffer] P1 只实现 2 个选择层/像素（一张选择图）；4 层配置暂按 2 跑。");
-            }
-
             return true;
         }
 
@@ -172,12 +165,6 @@ namespace HoUrpExtension.ObjectBuffer
             if (volume.debugInSceneView.overrideState) runtimeSettings.debugInSceneView = volume.debugInSceneView.value;
             if (volume.debugInGameView.overrideState) runtimeSettings.debugInGameView = volume.debugInGameView.value;
             return volume;
-        }
-
-        private bool ShouldProduceSelections()
-        {
-            return runtimeSettings.RequestedSelectionLayerCount > 0 &&
-                HoObjectBufferRegistry.SelectionCount > 0;
         }
 
         private bool ShouldDebug(in RenderingData renderingData)

@@ -23,8 +23,6 @@ Shader "Hidden/HoUrpExtension/ObjectBuffer/Resolve"
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma multi_compile_local_fragment _ _HO_OBJECT_BUFFER_MSAA_2 _HO_OBJECT_BUFFER_MSAA_4
-            #pragma multi_compile_local_fragment _ _HO_OBJECT_BUFFER_ID_UNORM
-            #pragma multi_compile_local_fragment _ _HO_OBJECT_BUFFER_HAS_SELECTION
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             // 全屏三角形的 Vert / Varyings 由 Blit.hlsl 提供（与 GeometryBuffer 的 resolve 同一做法）。
@@ -45,35 +43,20 @@ Shader "Hidden/HoUrpExtension/ObjectBuffer/Resolve"
                 #define HO_CB_LOAD_MS(name, coord, sampleIndex) LOAD_TEXTURE2D_MSAA(name, coord, sampleIndex)
             #endif
 
-            #if defined(_HO_OBJECT_BUFFER_ID_UNORM)
                 HO_CB_TEXTURE_MS(float, _HoObjectBufferResolveIdTextureMS);
                 uint HoObjectBufferLoadSampleId(uint2 coord, int sampleIndex)
                 {
                     float encoded = HO_CB_LOAD_MS(_HoObjectBufferResolveIdTextureMS, coord, sampleIndex);
                     return (uint)round(saturate(encoded) * 65535.0);
                 }
-            #else
-                HO_CB_TEXTURE_MS(uint, _HoObjectBufferResolveIdTextureMS);
-                uint HoObjectBufferLoadSampleId(uint2 coord, int sampleIndex)
-                {
-                    return HO_CB_LOAD_MS(_HoObjectBufferResolveIdTextureMS, coord, sampleIndex);
-                }
-            #endif
 
             HO_CB_TEXTURE_MS(float, _HoObjectBufferResolveDepthTextureMS);
-
-            #if defined(_HO_OBJECT_BUFFER_HAS_SELECTION)
-                HO_CB_TEXTURE_MS(float4, _HoObjectBufferResolveSelectionTextureMS);
-            #endif
 
             struct LayerOutput
             {
                 float4 id0 : SV_Target0;
                 float4 id1 : SV_Target1;
                 float4 coverage : SV_Target2;
-                #if defined(_HO_OBJECT_BUFFER_HAS_SELECTION)
-                float4 selection0 : SV_Target3;
-                #endif
             };
 
             // 数票 → 排序（票数降序，平票取更近的样本）。
@@ -157,102 +140,6 @@ Shader "Hidden/HoUrpExtension/ObjectBuffer/Resolve"
                 }
             }
 
-            // 选择层归约：按选择 ID 累加覆盖率再排名次（同一条"按 ID 匹配加权"的规则）。
-            void HoObjectBufferResolveSelections(uint2 coord, out uint selectionIds[2], out float selectionCoverages[2])
-            {
-                selectionIds[0] = 0u;
-                selectionIds[1] = 0u;
-                selectionCoverages[0] = 0.0;
-                selectionCoverages[1] = 0.0;
-
-                #if defined(_HO_OBJECT_BUFFER_HAS_SELECTION)
-                uint candidates[4] = { 0u, 0u, 0u, 0u };
-                float candidateCoverages[4] = { 0.0, 0.0, 0.0, 0.0 };
-                int candidateCount = 0;
-                // 每像素最多 4 个候选，按覆盖率发布前两名。
-
-                [unroll]
-                for (int sampleIndex = 0; sampleIndex < HO_CB_SAMPLES; sampleIndex++)
-                {
-                    float4 packed = HO_CB_LOAD_MS(_HoObjectBufferResolveSelectionTextureMS, coord, sampleIndex);
-                    uint selectionIdA;
-                    float coverageA;
-                    uint selectionIdB;
-                    float coverageB;
-                    HoObjectBufferUnpackSelection(packed, selectionIdA, coverageA, selectionIdB, coverageB);
-
-                    [unroll]
-                    for (int pair = 0; pair < 2; pair++)
-                    {
-                        uint selectionId = pair == 0 ? selectionIdA : selectionIdB;
-                        float coverage = pair == 0 ? coverageA : coverageB;
-                        if (selectionId == 0u || coverage <= 0.0)
-                        {
-                            continue;
-                        }
-
-                        int found = -1;
-                        [unroll]
-                        for (int i = 0; i < 4; i++)
-                        {
-                            if (i < candidateCount && candidates[i] == selectionId)
-                            {
-                                found = i;
-                                break;
-                            }
-                        }
-
-                        if (found >= 0)
-                        {
-                            candidateCoverages[found] += coverage;
-                        }
-                        else if (candidateCount < 4)
-                        {
-                            candidates[candidateCount] = selectionId;
-                            candidateCoverages[candidateCount] = coverage;
-                            candidateCount++;
-                        }
-                    }
-                }
-
-                float invSampleCount = rcp((float)HO_CB_SAMPLES);
-                [unroll]
-                for (int i = 0; i < 4; i++)
-                {
-                    if (i < candidateCount)
-                    {
-                        candidateCoverages[i] *= invSampleCount;
-                    }
-                }
-
-                // 取覆盖率最高的两个（简单选择排序）。
-                [unroll]
-                for (int rank = 1; rank < 4; rank++)
-                {
-                    [unroll]
-                    for (int j = rank; j > 0; j--)
-                    {
-                        if (candidateCoverages[j] <= candidateCoverages[j - 1])
-                        {
-                            break;
-                        }
-
-                        uint swapId = candidates[j];
-                        candidates[j] = candidates[j - 1];
-                        candidates[j - 1] = swapId;
-                        float swapCoverage = candidateCoverages[j];
-                        candidateCoverages[j] = candidateCoverages[j - 1];
-                        candidateCoverages[j - 1] = swapCoverage;
-                    }
-                }
-
-                selectionIds[0] = candidates[0];
-                selectionCoverages[0] = candidateCoverages[0];
-                selectionIds[1] = candidates[1];
-                selectionCoverages[1] = candidateCoverages[1];
-                #endif
-            }
-
             LayerOutput Frag(Varyings input)
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
@@ -263,18 +150,10 @@ Shader "Hidden/HoUrpExtension/ObjectBuffer/Resolve"
                 float coverages[4];
                 HoObjectBufferResolveLayers(coord, ids, coverages);
 
-                uint selectionIds[2];
-                float selectionCoverages[2];
-                HoObjectBufferResolveSelections(coord, selectionIds, selectionCoverages);
-
                 LayerOutput output;
                 output.id0 = HoObjectBufferPackIdRow(ids[0], ids[1]);
                 output.id1 = HoObjectBufferPackIdRow(ids[2], ids[3]);
                 output.coverage = float4(coverages[0], coverages[1], coverages[2], coverages[3]);
-                #if defined(_HO_OBJECT_BUFFER_HAS_SELECTION)
-                output.selection0 = HoObjectBufferPackSelectionRow(
-                    selectionIds[0], selectionCoverages[0], selectionIds[1], selectionCoverages[1]);
-                #endif
                 return output;
             }
             ENDHLSL

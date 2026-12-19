@@ -47,8 +47,6 @@ namespace HoUrpExtension.ObjectBuffer
 
         public int RequestedSampleCount => Mathf.Max(1, (int)sampleCount);
 
-        internal int RequestedSelectionLayerCount => 0;
-
         internal void CopyFrom(HoObjectBufferSettings source)
         {
             if (source == null)

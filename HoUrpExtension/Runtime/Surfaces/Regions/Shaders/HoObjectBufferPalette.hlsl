@@ -57,7 +57,6 @@ StructuredBuffer<HoObjectGroupData> _HoObjectBufferGroups;
 StructuredBuffer<HoObjectSelectionData> _HoObjectBufferSelections;
 float _HoObjectBufferPartCount;
 float _HoObjectBufferSelectionCount;
-float _HoObjectBufferSelectionLayerCount;
 
 uint HoObjectBufferGroupId(uint partId)
 {
