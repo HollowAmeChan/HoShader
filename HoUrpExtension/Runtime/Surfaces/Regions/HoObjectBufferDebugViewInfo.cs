@@ -4,33 +4,22 @@ namespace HoUrpExtension.ObjectBuffer
 {
     public static class HoObjectBufferDebugViewInfo
     {
-
-        private const string FeatureName = "Region Mask";
-        private const string ShaderName = "Hidden/HoUrpExtension/ObjectBuffer/DebugView";
-        private const string ShaderAssetPath = "Packages/com.hoshader.urp-extension/Runtime/Surfaces/Regions/Resources/HoUrpExtension/HoObjectBufferDebug.shader";
-        private const string MissingFallback = "Region Mask 调试着色器不可用。";
-
         /// <summary>
         /// 每个通道都要有视图：没有视图的成本与错误都只能在 Frame Debugger 里猜。
         /// ID 视图按 palette 的显示色上色，所以"未注册"会直接显示成洋红的 unknown 行。
         /// </summary>
         public static readonly HoDebugViewInfo[] Views =
         {
-            View("object.id0", "ID0", HoObjectBufferDebugMode.Id0),
-            View("object.id1", "ID1", HoObjectBufferDebugMode.Id1),
-            View("object.id2", "ID2", HoObjectBufferDebugMode.Id2),
-            View("object.id3", "ID3", HoObjectBufferDebugMode.Id3),
-            View("object.coverage-total", "Cov", HoObjectBufferDebugMode.CoverageTotal),
-            View("object.coverage-layers", "CovL", HoObjectBufferDebugMode.CoverageLayers),
-            View("object.selection", "Sel", HoObjectBufferDebugMode.Selection),
-            View("object.palette-row", "Pal", HoObjectBufferDebugMode.PaletteRow),
-            View("object.valid", "Valid", HoObjectBufferDebugMode.Valid),
-            View("object.sample-count", "N", HoObjectBufferDebugMode.SampleCount)
+            new("ID0", (int)HoObjectBufferDebugMode.Id0),
+            new("ID1", (int)HoObjectBufferDebugMode.Id1),
+            new("ID2", (int)HoObjectBufferDebugMode.Id2),
+            new("ID3", (int)HoObjectBufferDebugMode.Id3),
+            new("Cov", (int)HoObjectBufferDebugMode.CoverageTotal),
+            new("CovL", (int)HoObjectBufferDebugMode.CoverageLayers),
+            new("Sel", (int)HoObjectBufferDebugMode.Selection),
+            new("Pal", (int)HoObjectBufferDebugMode.PaletteRow),
+            new("Valid", (int)HoObjectBufferDebugMode.Valid),
+            new("N", (int)HoObjectBufferDebugMode.SampleCount)
         };
-
-        private static HoDebugViewInfo View(string viewId, string shortName, HoObjectBufferDebugMode mode)
-        {
-            return new HoDebugViewInfo(FeatureName, viewId, shortName, (int)mode, ShaderName, ShaderAssetPath, true, MissingFallback);
-        }
     }
 }

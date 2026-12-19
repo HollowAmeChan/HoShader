@@ -65,13 +65,13 @@ namespace HoUrpExtension.RTDI
         internal string nrdStatus;
         internal RTHandle PublishedDiffuse=>nrd!=null?filteredDiffuse:diffuse;
         internal RTHandle PublishedSpecular=>nrd!=null?filteredSpecular:specular;
-        internal Matrix4x4 previousView=Matrix4x4.identity,previousProjection=Matrix4x4.identity;
+        internal Matrix4x4 previousView=Matrix4x4.identity;
         internal Matrix4x4 previousNonJitteredProjection=Matrix4x4.identity;
         internal Vector2 previousJitterPixels;
         internal int width,height,rowPitch,arrayPitch,frame;
         internal uint sceneRevision;
         internal uint sceneStructureRevision;
-        internal bool lastVisibilityGradients,lastNrdReset;
+        internal bool lastNrdReset;
         internal int settingsSignature;
         internal Light[] previousLightKeys=Array.Empty<Light>();
         private HoRTAnalyticLight[] previousLightData=new HoRTAnalyticLight[1];
@@ -235,7 +235,7 @@ namespace HoUrpExtension.RTDI
         internal void Complete(Matrix4x4 view,Matrix4x4 projection,HoRTDIProjectionSample projectionSample,Camera camera,uint revision,int signature,LightFrame lightFrame)
         {
             previousVP=GL.GetGPUProjectionMatrix(projection,true)*view;previousInverseVP=previousVP.inverse;
-            previousView=view;previousProjection=projection;
+            previousView=view;
             previousNonJitteredProjection=projectionSample.nonJittered;previousJitterPixels=projectionSample.jitterPixels;
             previousCamera=view.inverse.GetColumn(3);previousTowardsEye=view.GetRow(2);previousTowardsEye.w=0;previousViewZ=view.GetRow(2);
             previousClip=new Vector4(camera.nearClipPlane,camera.farClipPlane,camera.orthographic?1:0,SystemInfo.usesReversedZBuffer?1:0);

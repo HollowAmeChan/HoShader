@@ -174,7 +174,6 @@ namespace HoUrpExtension.OIT
         };
         private WeightedOITSettings settings;
         private FilteringSettings filteringSettings;
-        private RenderStateBlock renderStateBlock;
 
         private sealed class PassData
         {
@@ -183,11 +182,6 @@ namespace HoUrpExtension.OIT
             public float alphaClipThreshold;
             public bool canonicalActive;
             public Vector4 queueRange;
-        }
-
-        public WeightedOITAccumulationPass()
-        {
-            renderStateBlock = new RenderStateBlock(RenderStateMask.Nothing);
         }
 
         public void Setup(WeightedOITSettings settings)

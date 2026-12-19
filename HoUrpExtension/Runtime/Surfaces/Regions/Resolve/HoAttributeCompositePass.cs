@@ -37,7 +37,6 @@ namespace HoUrpExtension.AttributeComposite
             public TextureHandle identityId0Texture;
             public TextureHandle identityId1Texture;
             public TextureHandle identityCoverageTexture;
-            public TextureHandle[] selectionTextures;
             public Material material;
             public int laneCount;
             public Vector4 inputFlags;
@@ -122,7 +121,6 @@ namespace HoUrpExtension.AttributeComposite
                 passData.identityId0Texture = objectBufferResources.id0Texture;
                 passData.identityId1Texture = objectBufferResources.id1Texture;
                 passData.identityCoverageTexture = objectBufferResources.coverageTexture;
-                passData.selectionTextures = selectionTextures;
                 passData.material = resolveMaterial;
                 passData.laneCount = laneCount;
                 passData.inputFlags = new Vector4(resources.HasIdentityPool ? 1 : 0, 1, resources.HasGeometry ? 1 : 0, resources.HasOutline ? 1 : 0);

@@ -8,15 +8,14 @@ namespace HoUrpExtension.RTDI
     public static class HoRTDIDebugViewInfo
     {
 
-        public static readonly HoDebugViewInfo[] Views=HoDebugGrid.EnumViews<HoRTDIDebugMode>("RTDI","Hidden/HoUrpExtension/RTDI/Debug",
-            "Packages/com.hoshader.urp-extension/Runtime/RayTracing/Direct/Shaders/HoRTDIDebug.shader");
+        public static readonly HoDebugViewInfo[] Views=HoDebugGrid.EnumViews<HoRTDIDebugMode>();
     }
     internal sealed class HoRTDIDebugPass:HoDebugRenderPass
     {
         private static readonly int ModeId=Shader.PropertyToID("_HoRTDIDebugMode");
-        private HoRTDIDebugMode mode;private Material material;private HoRTDIContext context;
-        internal void Setup(HoRTDIDebugMode mode,Material material,HoRTDIContext context)
-        {this.mode=mode;this.material=material;this.context=context;renderPassEvent=RenderPassEvent.AfterRenderingPostProcessing;}
+        private HoRTDIDebugMode mode;private Material material;
+        internal void Setup(HoRTDIDebugMode mode,Material material)
+        {this.mode=mode;this.material=material;renderPassEvent=RenderPassEvent.AfterRenderingPostProcessing;}
         private sealed class Data {internal Material material;internal int mode;internal Vector2Int size;internal TextureHandle diffuse,specular,rawDiffuse,rawSpecular;}
         public override void RecordRenderGraph(RenderGraph graph,ContextContainer frame)
         {

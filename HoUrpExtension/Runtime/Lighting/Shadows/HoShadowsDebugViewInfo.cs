@@ -20,7 +20,6 @@ namespace HoUrpExtension.Shadows
         internal const string PassName = "Ho-Shadows Debug";
 
         public static readonly HoDebugViewInfo[] Views = HoDebugGrid.EnumViews<HoShadowsDebugMode>(
-            "Shadows", "Hidden/HoShadows/Debug",
-            "Packages/com.hoshader.urp-extension/Runtime/Lighting/Shadows/Resources/HoShadowsDebug.shader", "主光可见度", "主光来源", "Full 主光可见度", "Full 主光来源", "附加灯可见度", "附加灯来源");
+            "主光可见度", "主光来源", "Full 主光可见度", "Full 主光来源", "附加灯可见度", "附加灯来源");
     }
 }

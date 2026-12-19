@@ -239,7 +239,7 @@ namespace HoUrpExtension.RTShadow
             internal readonly HoRTShadowSigmaContext sigma;
             internal RTHandle Visibility => sigma?.visibility ?? raw;
             internal HoRTView lastView;
-            internal Light light; internal long renderSerial, producedSerial;
+            internal Light light; internal long renderSerial;
             internal int slot;
             internal float actualAngle;
             internal int samples, receiverCount;
@@ -516,8 +516,7 @@ namespace HoUrpExtension.RTShadow
 
             if (debugMaterial == null && debugShader != null) debugMaterial = CoreUtils.CreateEngineMaterial(debugShader);
             if (debugMaterial == null) return;
-            Output selected = scheduled.Find(item => item.slot == lastEffective.debugLight);
-            debugPass.Setup(debugMaterial, lastEffective, selected);
+            debugPass.Setup(debugMaterial, lastEffective);
             debugPass.Enqueue(renderer, camera);
         }
         private sealed class ConsumerDebugPass : ScriptableRenderPass
@@ -604,7 +603,6 @@ namespace HoUrpExtension.RTShadow
             output.lastView = view;
             output.light = light;
             output.renderSerial = ++serial;
-            output.producedSerial = 0;
             output.receiverCount = receiverCount;
             output.slot = scheduled.Count;
             if (isMain)
@@ -672,12 +670,12 @@ namespace HoUrpExtension.RTShadow
             {
                 internal Output output; internal HoRTScene.Inputs scene; internal HoRTPrimarySurfaceInputs primary;
                 internal RayTracingShader shader; internal TextureHandle raw; internal uint[] receivers;
-                internal Vector4 direction, parameters, localPosition, localForward; internal int lightType, slot;internal bool main; internal int samples, seed; internal float strength;
+                internal Vector4 direction, parameters, localPosition, localForward; internal int lightType;internal bool main; internal int samples, seed; internal float strength;
                 internal ComputeShader sigmaShader; internal Matrix4x4 cameraView, projection; internal long lifetime; internal uint revision; internal int signature, lightId; internal float tanRadius; internal double time;
             }
             private void Snapshot(Data d, Camera camera, Matrix4x4 cameraView, Matrix4x4 projection)
             {
-                d.output = output; d.shader = shader; d.receivers = receivers; d.direction = lightDirection; d.parameters = parameters; d.samples = samples; d.seed = seed; d.strength = strength; d.main=main;d.slot=slot;d.localPosition=localPosition;d.localForward=localForward;d.lightType=output.light.type==LightType.Directional?0:output.light.type==LightType.Point?1:2;
+                d.output = output; d.shader = shader; d.receivers = receivers; d.direction = lightDirection; d.parameters = parameters; d.samples = samples; d.seed = seed; d.strength = strength; d.main=main;d.localPosition=localPosition;d.localForward=localForward;d.lightType=output.light.type==LightType.Directional?0:output.light.type==LightType.Point?1:2;
                 d.sigmaShader = sigmaShader; d.cameraView = cameraView; d.projection = projection; d.lifetime = view.Scene.Lifetime; d.revision = view.Scene.Revision; d.signature = signature; d.lightId = output.light.GetInstanceID(); d.tanRadius = tanRadius;
                 d.time = Time.unscaledTimeAsDouble;
                 #if UNITY_EDITOR
@@ -711,11 +709,6 @@ namespace HoUrpExtension.RTShadow
                     builder.UseTexture(surfaceDepth); if(main)builder.SetGlobalTextureAfterPass(surfaceDepth, Shader.PropertyToID("_HoRTShadowDepthTexture"));
                     resources.Add(new HoRTShadowProduct(output.light,HoRTLightIdentity.Get(output.light),slot,output.renderSerial,output.width,output.height,samples,output.sigma?.Estimates??1,view.Scene.Lifetime,view.Scene.Revision,output.reconstruction,d.raw,visibility,
                         sourceDepth: sourceDepth, lightShadowStrength: d.strength));
-                    if(main)
-                    {
-                        resources.raw = d.raw; resources.visibility = visibility; resources.reconstruction = output.reconstruction; resources.camera = frame.Get<UniversalCameraData>().camera; resources.light = output.light; resources.lightId = output.light.GetInstanceID();
-                        resources.width = output.width; resources.height = output.height; resources.samples = samples; resources.estimates = output.sigma?.Estimates ?? 1; resources.sceneLifetime = view.Scene.Lifetime; resources.sceneRevision = view.Scene.Revision; resources.renderSerial = output.renderSerial;
-                    }
                     builder.SetRenderFunc(static (Data d, UnsafeGraphContext context) =>
                     {
                         var cmd = CommandBufferHelpers.GetNativeCommandBuffer(context.cmd); d.primary.Bind(CommandBufferHelpers.GetRasterCommandBuffer(cmd));
@@ -733,7 +726,7 @@ namespace HoUrpExtension.RTShadow
                     Dispatch(cmd, d);
                     if (d.output.sigma != null) Reconstruct(cmd, d, estimate);
                 }
-                d.seed = baseSeed; d.output.producedSerial=d.output.renderSerial;
+                d.seed = baseSeed;
             }
             private static void Dispatch(CommandBuffer cmd, Data d)
             {

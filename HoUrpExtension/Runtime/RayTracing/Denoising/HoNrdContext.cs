@@ -32,7 +32,6 @@ namespace HoUrpExtension.NRD
         protected readonly HoNrdTiming timing=new();
         protected double currentSampleTime;
         internal HoNrdNative.RelaxSettings AppliedSettings {get;private set;}
-        internal HoNrdNative.SigmaSettings AppliedSigmaSettings {get;private set;}
         internal int LastDispatchCount {get;private set;}
         #if UNITY_EDITOR
         internal bool SceneViewPreview;
@@ -121,7 +120,7 @@ namespace HoUrpExtension.NRD
             if(denoiserType!=16&&denoiserType!=17)throw new InvalidOperationException("SIGMA settings require a SIGMA denoiser");
             if(Marshal.SizeOf<HoNrdNative.SigmaSettings>()!=20)throw new InvalidOperationException("Pinned SIGMA settings ABI mismatch");
             HoNrdNative.Check(HoNrdNative.SetCommonSettings(instance,ref settings),"SetCommonSettings");
-            HoNrdNative.Check(HoNrdNative.SetSigmaSettings(instance,0,ref desired),"SetDenoiserSettings(SIGMA)");AppliedSigmaSettings=desired;
+            HoNrdNative.Check(HoNrdNative.SetSigmaSettings(instance,0,ref desired),"SetDenoiserSettings(SIGMA)");
             RecordDispatches(cmd,settings,external);
         }
         private void RecordDispatches(CommandBuffer cmd,HoNrdNative.CommonSettings settings,Dictionary<string,RenderTargetIdentifier> external)

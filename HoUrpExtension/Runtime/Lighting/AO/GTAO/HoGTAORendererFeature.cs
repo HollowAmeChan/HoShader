@@ -25,7 +25,6 @@ namespace HoUrpExtension.GTAO
         private Material motionMaterial;
         private Shader motionShader;
         private Material debugMaterial;
-        private Shader debugShader;
         private readonly Dictionary<Camera, HoGTAOHistory> cameraHistories = new();
         private readonly List<Camera> destroyedCameras = new();
         private bool resetRegistered;
@@ -93,14 +92,6 @@ namespace HoUrpExtension.GTAO
                 motionMaterial = motionShader != null ? CoreUtils.CreateEngineMaterial(motionShader) : null;
             }
 
-            Shader currentDebugShader = Shader.Find(HoGTAOShaderConstants.DebugShaderName);
-            if (debugMaterial == null || debugShader != currentDebugShader)
-            {
-                CoreUtils.Destroy(debugMaterial);
-                debugShader = currentDebugShader;
-                debugMaterial = debugShader != null ? CoreUtils.CreateEngineMaterial(debugShader) : null;
-            }
-
             if (!cameraHistories.TryGetValue(camera, out HoGTAOHistory cameraHistory))
             {
                 cameraHistory = new HoGTAOHistory();
@@ -109,7 +100,7 @@ namespace HoUrpExtension.GTAO
 
             if (CameraOutput.HoCameraHistory.Changed(camera, ref cameraHistory.cutVersion))
                 cameraHistory.Invalidate();
-            pass.Setup(activeSettings, material, motionMaterial, debugMaterial, cameraHistory);
+            pass.Setup(activeSettings, material, motionMaterial, cameraHistory);
             renderer.EnqueuePass(pass);
             EnqueueDebug(renderer, ref renderingData, false, activeSettings);
         }
@@ -136,7 +127,7 @@ namespace HoUrpExtension.GTAO
                     || (cameraType == CameraType.Game && settings.debugInGameView));
             if (debugEnabledForCamera && debugMaterial == null)
             {
-                debugShader = Shader.Find(HoGTAOShaderConstants.DebugShaderName);
+                var debugShader = Shader.Find(HoGTAOShaderConstants.DebugShaderName);
                 if (debugShader != null) debugMaterial = CoreUtils.CreateEngineMaterial(debugShader);
             }
             if (debugEnabledForCamera && debugMaterial != null)
@@ -169,7 +160,6 @@ namespace HoUrpExtension.GTAO
             motionMaterial = null;
             motionShader = null;
             debugMaterial = null;
-            debugShader = null;
             foreach (HoGTAOHistory cameraHistory in cameraHistories.Values)
             {
                 cameraHistory.Dispose();
@@ -645,7 +635,6 @@ namespace HoUrpExtension.GTAO
         private HoGTAOSettings settings;
         private Material material;
         private Material motionMaterial;
-        private Material debugMaterial;
         private HoGTAOHistory history;
 
         private static Vector4 GetCameraZBufferParams(Camera camera)
@@ -668,12 +657,11 @@ namespace HoUrpExtension.GTAO
                 1.0f / near);
         }
 
-        public void Setup(HoGTAOSettings settings, Material material, Material motionMaterial, Material debugMaterial, HoGTAOHistory history)
+        public void Setup(HoGTAOSettings settings, Material material, Material motionMaterial, HoGTAOHistory history)
         {
             this.settings = settings;
             this.material = material;
             this.motionMaterial = motionMaterial;
-            this.debugMaterial = debugMaterial;
             this.history = history;
             // Opaque materials read AO. HoURP resolves the same event in Renderer order,
             // so place Geometry Buffer above GTAO.

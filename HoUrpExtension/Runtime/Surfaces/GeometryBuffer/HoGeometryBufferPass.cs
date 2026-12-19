@@ -25,7 +25,6 @@ namespace HoUrpExtension.GeometryBuffer
         private HoSurfaceBufferSettings surfaceSettings;
         private Material resolveMaterial;
         private FilteringSettings geometryFilteringSettings;
-        private RenderStateBlock renderStateBlock;
 
         private sealed class PassData
         {
@@ -52,11 +51,6 @@ namespace HoUrpExtension.GeometryBuffer
             public TextureHandle outlineOwnerMsaaTexture;
             public Material resolveMaterial;
             public int msaaSamples;
-        }
-
-        public HoGeometryBufferPass()
-        {
-            renderStateBlock = new RenderStateBlock(RenderStateMask.Nothing);
         }
 
         public void Setup(

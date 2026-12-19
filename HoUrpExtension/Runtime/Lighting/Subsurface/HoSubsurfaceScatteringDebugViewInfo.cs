@@ -4,30 +4,19 @@ namespace HoUrpExtension.SubsurfaceScattering
 {
     public static class HoSubsurfaceScatteringDebugViewInfo
     {
-
-        private const string FeatureName = "Subsurface Scattering";
-        private const string ShaderName = "Hidden/HoUrpExtension/HoSubsurfaceScattering/DebugView";
-        private const string ShaderAssetPath = "Packages/com.hoshader.urp-extension/Runtime/Lighting/Subsurface/Resources/HoUrpExtension/HoSubsurfaceScatteringDebug.shader";
-        private const string MissingFallback = "SSS debug view is skipped when the feature-local debug shader is missing.";
-
         public static readonly HoDebugViewInfo[] Views =
         {
-            View("sss.mask", "Mask", HoSubsurfaceScatteringDebugMode.Mask),
-            View("sss.source", "Input", HoSubsurfaceScatteringDebugMode.Source),
-            View("sss.diffusion", "Diff", HoSubsurfaceScatteringDebugMode.Diffusion),
-            View("sss.transmission", "Trans", HoSubsurfaceScatteringDebugMode.Transmission),
-            View("sss.transmission-gate", "Gate", HoSubsurfaceScatteringDebugMode.TransmissionGate),
-            View("sss.composite-weight", "Comp", HoSubsurfaceScatteringDebugMode.CompositeWeight),
-            View("sss.profile-id", "Profile", HoSubsurfaceScatteringDebugMode.ProfileId),
-            View("sss.thickness", "Thick", HoSubsurfaceScatteringDebugMode.Thickness),
-            View("sss.profile-radius", "Radius", HoSubsurfaceScatteringDebugMode.ProfileRadius),
-            View("sss.transmission-direction", "Dir", HoSubsurfaceScatteringDebugMode.TransmissionDirection),
-            View("sss.transmission-rim", "Rim", HoSubsurfaceScatteringDebugMode.TransmissionRim)
+            new("Mask", (int)HoSubsurfaceScatteringDebugMode.Mask),
+            new("Input", (int)HoSubsurfaceScatteringDebugMode.Source),
+            new("Diff", (int)HoSubsurfaceScatteringDebugMode.Diffusion),
+            new("Trans", (int)HoSubsurfaceScatteringDebugMode.Transmission),
+            new("Gate", (int)HoSubsurfaceScatteringDebugMode.TransmissionGate),
+            new("Comp", (int)HoSubsurfaceScatteringDebugMode.CompositeWeight),
+            new("Profile", (int)HoSubsurfaceScatteringDebugMode.ProfileId),
+            new("Thick", (int)HoSubsurfaceScatteringDebugMode.Thickness),
+            new("Radius", (int)HoSubsurfaceScatteringDebugMode.ProfileRadius),
+            new("Dir", (int)HoSubsurfaceScatteringDebugMode.TransmissionDirection),
+            new("Rim", (int)HoSubsurfaceScatteringDebugMode.TransmissionRim)
         };
-
-        private static HoDebugViewInfo View(string viewId, string shortName, HoSubsurfaceScatteringDebugMode mode)
-        {
-            return new HoDebugViewInfo(FeatureName, viewId, shortName, (int)mode, ShaderName, ShaderAssetPath, true, MissingFallback);
-        }
     }
 }

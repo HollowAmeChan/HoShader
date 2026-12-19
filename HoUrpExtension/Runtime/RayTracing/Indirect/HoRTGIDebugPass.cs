@@ -8,17 +8,16 @@ namespace HoUrpExtension.RTGI
     public static class HoRTGIDebugViewInfo
     {
 
-        public static readonly HoDebugViewInfo[] Views=HoDebugGrid.EnumViews<HoRTGIDebugMode>("RTGI","Hidden/HoUrpExtension/RTGI/Debug",
-            "Packages/com.hoshader.urp-extension/Runtime/RayTracing/Indirect/Resources/HoUrpExtension/HoRTGIDebug.shader");
+        public static readonly HoDebugViewInfo[] Views=HoDebugGrid.EnumViews<HoRTGIDebugMode>();
     }
     internal sealed class HoRTGIDebugPass:HoDebugRenderPass
     {
         private static readonly int ModeId=Shader.PropertyToID("_HoRTGIDebugMode");
         private static readonly int DisplayId=Shader.PropertyToID("_HoRTGIDebugDisplay");
         private Vector4 display;
-        private HoRTGIDebugMode mode;private Material material;private HoRTGIContext context;
-        internal void Setup(HoRTGIDebugMode mode,Material material,HoRTGIContext context,float exposure=0,bool tonemap=false)
-        {this.mode=mode;this.material=material;this.context=context;display=new Vector4(float.IsFinite(exposure)?Mathf.Clamp(exposure,-24,24):0,tonemap?1:0,0,0);renderPassEvent=RenderPassEvent.AfterRenderingPostProcessing;}
+        private HoRTGIDebugMode mode;private Material material;
+        internal void Setup(HoRTGIDebugMode mode,Material material,float exposure=0,bool tonemap=false)
+        {this.mode=mode;this.material=material;display=new Vector4(float.IsFinite(exposure)?Mathf.Clamp(exposure,-24,24):0,tonemap?1:0,0,0);renderPassEvent=RenderPassEvent.AfterRenderingPostProcessing;}
         private sealed class Data {internal Material material;internal int mode;internal Vector2Int size;internal TextureHandle diffuse,raw;internal Vector4 display;}
         public override void RecordRenderGraph(RenderGraph graph,ContextContainer frame)
         {

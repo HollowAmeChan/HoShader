@@ -127,7 +127,7 @@ namespace HoUrpExtension.RTGI
             if(volume!=null&&volume.debugMode.value!=HoRTGIDebugMode.Off&&(camera.cameraType==CameraType.SceneView?volume.debugInSceneView.value:volume.debugInGameView.value))
             {
                 if(debugMaterial==null){var found=Shader.Find("Hidden/HoUrpExtension/RTGI/Debug");if(found!=null)debugMaterial=CoreUtils.CreateEngineMaterial(found);}
-                if(debugMaterial!=null){debugPass.Setup(volume.debugMode.value,debugMaterial,context,volume.debugExposure.value,volume.debugTonemap.value);debugPass.Enqueue(renderer, data.cameraData.camera);}
+                if(debugMaterial!=null){debugPass.Setup(volume.debugMode.value,debugMaterial,volume.debugExposure.value,volume.debugTonemap.value);debugPass.Enqueue(renderer, data.cameraData.camera);}
             }
         }
         // Identical analytic-light adaptation to Ho-RTDI; no dependency on DI being enabled.

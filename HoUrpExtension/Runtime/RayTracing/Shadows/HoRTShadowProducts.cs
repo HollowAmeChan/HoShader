@@ -52,9 +52,11 @@ namespace HoUrpExtension.RTShadow
         public bool TryGet(long lightId, out HoRTShadowProduct product)
         { foreach(var item in products)if(item.LightId==lightId){product=item;return true;}product=default;return false; }
         internal void Add(HoRTShadowProduct product) => products.Add(product);
-        internal TextureHandle raw, visibility;
-        internal Camera camera;internal Light light;internal int lightId,width,height,samples,estimates;
-        internal long sceneLifetime,renderSerial;internal uint sceneRevision;internal HoRTShadowReconstruction reconstruction;
-        public override void Reset(){products.Clear();Camera=camera=null;light=null;raw=visibility=TextureHandle.nullHandle;lightId=width=height=samples=estimates=0;sceneLifetime=renderSerial=0;sceneRevision=0;reconstruction=HoRTShadowReconstruction.Raw;}
+
+        public override void Reset()
+        {
+            products.Clear();
+            Camera = null;
+        }
     }
 }

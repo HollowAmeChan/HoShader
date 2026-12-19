@@ -160,7 +160,7 @@ namespace HoUrpExtension.RTDI
             {
                 if(debugMaterial==null&&debugShader!=null)debugMaterial=CoreUtils.CreateEngineMaterial(debugShader);
                 HoDebugGrid.EnsureOverlay(debugOverlayShader);
-                if(debugMaterial!=null){debugPass.Setup(volume.debugMode.value,debugMaterial,context);debugPass.Enqueue(renderer, data.cameraData.camera);}
+                if(debugMaterial!=null){debugPass.Setup(volume.debugMode.value,debugMaterial);debugPass.Enqueue(renderer, data.cameraData.camera);}
             }
         }
         private void DisposeResources()
@@ -305,7 +305,7 @@ namespace HoUrpExtension.RTDI
                 bool temporal=!singleDelta&&d.settings.temporal&&c.historyValid&&c.sceneRevision==d.revision&&c.settingsSignature==d.signature;
                 c.lastTemporal=temporal;
                 bool reset=false,timeReset=false,traceConfidence=false;
-                c.lastVisibilityGradients=false;c.lastNrdReset=false;
+                c.lastNrdReset=false;
                 var common=default(HoNrdNative.CommonSettings);
                 if(c.nrd!=null)
                 {
@@ -432,7 +432,7 @@ namespace HoUrpExtension.RTDI
                         foreach(string stage in new[]{"Gradients","FilterGradients","Confidence"})
                         {
                             if(stage=="Gradients"&&traceConfidence)
-                            {using(new ProfilingScope(cmd,VisibilityGradientsProfiling))DispatchVisibilityGradients(cmd,d,!(reset||timeReset));c.lastVisibilityGradients=true;continue;}
+                            {using(new ProfilingScope(cmd,VisibilityGradientsProfiling))DispatchVisibilityGradients(cmd,d,!(reset||timeReset));continue;}
                             int k=d.shader.FindKernel(stage);d.scene.BuildAndBind(cmd,d.shader,k);
                             BindEnvironment(cmd,d,k);
                             d.primary.Bind(CommandBufferHelpers.GetComputeCommandBuffer(cmd),d.shader,k);

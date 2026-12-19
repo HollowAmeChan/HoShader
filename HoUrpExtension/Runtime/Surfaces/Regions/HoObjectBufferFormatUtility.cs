@@ -18,12 +18,6 @@ namespace HoUrpExtension.ObjectBuffer
             return IsUsable(GraphicsFormat.R8G8B8A8_UNorm) ? GraphicsFormat.R8G8B8A8_UNorm : GraphicsFormat.B8G8R8A8_UNorm;
         }
 
-        /// <summary>线性 HDR 表面色要 16F。**CB 自己不用**（表面色归 Ho-SurfaceBuffer），留给它复用。</summary>
-        public static GraphicsFormat GetSurfaceGraphicsFormat()
-        {
-            return IsUsable(GraphicsFormat.R16G16B16A16_SFloat) ? GraphicsFormat.R16G16B16A16_SFloat : GetLayerGraphicsFormat();
-        }
-
         /// <summary>
         /// R1 固定使用 `R16_UNorm`：这让 Ho 自有 HoObjectBuffer pass
         /// 用统一 float 输出写入，resolve 再用 <c>round(v * 65535)</c> 还原。
@@ -113,27 +107,6 @@ namespace HoUrpExtension.ObjectBuffer
             supported = Mathf.Min(supported, SystemInfo.GetRenderTextureSupportedMSAASampleCount(depthDescriptor));
 
             return Mathf.Clamp(supported, 1, samples);
-        }
-
-        public static RenderTextureDescriptor CreateLayerDescriptor(RenderTextureDescriptor cameraTextureDescriptor)
-        {
-            RenderTextureDescriptor descriptor = cameraTextureDescriptor;
-            descriptor.depthBufferBits = 0;
-            descriptor.depthStencilFormat = GraphicsFormat.None;
-            // 辅助数据一律按普通纹理采样，因此单采样（与 GB 同一约定）。
-            descriptor.msaaSamples = 1;
-            descriptor.bindMS = false;
-            descriptor.graphicsFormat = GetLayerGraphicsFormat();
-            descriptor.useMipMap = false;
-            descriptor.autoGenerateMips = false;
-            return descriptor;
-        }
-
-        public static RenderTextureDescriptor CreateSurfaceDescriptor(RenderTextureDescriptor cameraTextureDescriptor)
-        {
-            RenderTextureDescriptor descriptor = CreateLayerDescriptor(cameraTextureDescriptor);
-            descriptor.graphicsFormat = GetSurfaceGraphicsFormat();
-            return descriptor;
         }
 
         public static RenderTextureDescriptor CreateDepthDescriptor(RenderTextureDescriptor cameraTextureDescriptor, int samples, bool bindMS)

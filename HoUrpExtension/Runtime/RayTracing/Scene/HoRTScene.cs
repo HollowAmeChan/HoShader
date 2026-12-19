@@ -19,7 +19,6 @@ namespace HoUrpExtension.RT
         private static readonly int InstancesId = Shader.PropertyToID("_HoRTSceneInstances");
         private static readonly int StateId = Shader.PropertyToID("_HoRTSceneState");
         private readonly Dictionary<(int renderer, int submesh), Entry> entries = new();
-        private readonly Dictionary<uint, Entry> identities = new();
         private readonly Dictionary<Material, uint> materialIds = new(MaterialReferences.Instance);
         private readonly HashSet<(int renderer, int submesh)> seen = new();
         private readonly HashSet<int> seenRenderers = new();
@@ -71,17 +70,6 @@ namespace HoUrpExtension.RT
             internal bool cutout, triangleCulling, flipWinding;
             internal Matrix4x4 matrix;
             internal ulong poseVersion;
-        }
-
-        internal readonly struct Instance
-        {
-            internal readonly uint identity, materialId, triangleCount;
-            internal readonly Renderer renderer;
-            internal readonly Mesh mesh;
-            internal readonly Material material;
-            internal readonly int submesh;
-            internal Instance(uint identity, uint materialId, uint triangleCount, Renderer renderer, Mesh mesh, Material material, int submesh)
-            { this.identity = identity; this.materialId = materialId; this.triangleCount = triangleCount; this.renderer = renderer; this.mesh = mesh; this.material = material; this.submesh = submesh; }
         }
 
         internal HoRTScene(Func<Material, Material> secondaryMaterial = null, Func<Material, bool> supportsCutout = null,
@@ -215,7 +203,7 @@ namespace HoUrpExtension.RT
                         entry = new Entry { renderer = renderer, mesh = mesh, sourceMesh = sourceMesh, material = material, submesh = submesh,
                             rendererUserValue = rendererUserValue, materialProperties = instanceProperties,
                             identity = identity, handle = handle, matrix = matrix, triangles = triangles, mask = mask, materialId = MaterialIdentity(material), hitMaterial = hitMaterial, cutout = cutout, poseVersion = poseVersion, triangleCulling = triangleCulling, flipWinding = flipWinding };
-                        entries.Add(key, entry); identities.Add(identity, entry); asDirty = metadataDirty = true; changed = structureChanged = true;
+                        entries.Add(key, entry); asDirty = metadataDirty = true; changed = structureChanged = true;
                     }
                     else
                     {
@@ -261,7 +249,7 @@ namespace HoUrpExtension.RT
             var entry = entries[key];
             // Unity already removes mesh instances when the Mesh itself is destroyed.
             if (entry.mesh != null) acceleration.RemoveInstance(entry.handle);
-            entries.Remove(key); identities.Remove(entry.identity); asDirty = metadataDirty = true;
+            entries.Remove(key); asDirty = metadataDirty = true;
         }
 
         internal void MarkGeometryDirty()
@@ -269,20 +257,12 @@ namespace HoUrpExtension.RT
             ThrowIfDisposed();
             // Explicit full re-registration keeps old primitive IDs from referring to edited topology.
             if (!IsAvailable) return;
-            acceleration.ClearInstances(); entries.Clear(); identities.Clear();
+            acceleration.ClearInstances(); entries.Clear();
             CutoutCount = 0;
             foreach (var snapshot in skinnedMeshes.Values) snapshot.Dispose(); skinnedMeshes.Clear();
             foreach (var snapshot in pendingPoseReleases) snapshot.Dispose(); pendingPoseReleases.Clear();
             if (ownsGeometry) geometry.MarkGeometryDirty();
             asDirty = metadataDirty = true; unchecked { Revision++; StructureRevision++; }
-        }
-
-        internal bool TryResolve(uint identity, out Instance instance)
-        {
-            ThrowIfDisposed();
-            if (identities.TryGetValue(identity, out var e))
-            { instance = new Instance(e.identity, e.materialId, e.triangles, e.renderer, e.mesh, e.material, e.submesh); return true; }
-            instance = default; return false;
         }
 
         private void EnsureMetadataCapacity()
@@ -355,7 +335,7 @@ namespace HoUrpExtension.RT
             foreach (var snapshot in skinnedMeshes.Values) snapshot.Dispose(); skinnedMeshes.Clear();
             foreach (var snapshot in pendingPoseReleases) snapshot.Dispose(); pendingPoseReleases.Clear();
             if (ownsGeometry) geometry.Dispose();
-            entries.Clear(); identities.Clear(); materialIds.Clear(); instanceData = null;
+            entries.Clear(); materialIds.Clear(); instanceData = null;
         }
     }
 

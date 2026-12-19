@@ -10,7 +10,6 @@ namespace HoUrpExtension.SubsurfaceScattering
         public const string DiffusionTextureName = "_HoExtSSSDiffusedTexture";
         public const string TransmissionTextureName = "_HoExtSSSTransmissionTexture";
         public const string TransmissionTempTextureName = "_HoExtSSSTransmissionTempTexture";
-        public const string CompositeSourceTextureName = "_HoExtSSSCompositeSourceTexture";
 
         public static readonly int SourceTextureId = Shader.PropertyToID(SourceTextureName);
         public static readonly int DiffusionTextureId = Shader.PropertyToID(DiffusionTextureName);

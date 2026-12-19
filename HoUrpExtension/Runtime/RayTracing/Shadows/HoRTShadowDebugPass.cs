@@ -10,8 +10,7 @@ namespace HoUrpExtension.RTShadow
     {
 
         public static readonly HoDebugViewInfo[] Views = HoDebugGrid.EnumViews<HoRTShadowDebugMode>(
-            "RTShadow", "Hidden/HoUrpExtension/RTShadow/Debug",
-            "Packages/com.hoshader.urp-extension/Runtime/RayTracing/Shadows/Shaders/HoRTShadowDebug.shader", "VISIBILITY", "RAW", "DIFFERENCE", "BLOCKER", "RECEIVER", "STATUS");
+            "VISIBILITY", "RAW", "DIFFERENCE", "BLOCKER", "RECEIVER", "STATUS");
     }
 
     internal sealed class HoRTShadowDebugPass : HoDebugRenderPass
@@ -20,10 +19,9 @@ namespace HoUrpExtension.RTShadow
         private Material material;
         private int mode, slot;
         private float distance;
-        private HoRTShadowProducer.Output output;
-        internal void Setup(Material material, HoRTShadowSettings settings, HoRTShadowProducer.Output output)
+        internal void Setup(Material material, HoRTShadowSettings settings)
         {
-            this.material = material; this.output = output;
+            this.material = material;
             mode = (int)settings.debugMode; slot = settings.debugLight; distance = Mathf.Max(.0001f, settings.debugDistance);
             renderPassEvent = RenderPassEvent.AfterRenderingPostProcessing;
         }

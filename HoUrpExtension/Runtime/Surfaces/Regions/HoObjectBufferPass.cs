@@ -129,7 +129,6 @@ namespace HoUrpExtension.ObjectBuffer
             bool selection = selectionEnabled && HoObjectBufferRegistry.SelectionCount > 0;
 
             // 0.3.2：协商结果低于请求值时**必须看得见**，不静默降级。只在值变化时打一次。
-            LastActualSamples = msaaSamples;
             if (msaaSamples != settings.RequestedSampleCount && msaaSamples != warnedSampleCount)
             {
                 warnedSampleCount = msaaSamples;
@@ -404,9 +403,6 @@ namespace HoUrpExtension.ObjectBuffer
         }
 
         private static bool? idFormatIsIntegerCache;
-
-        /// <summary>本帧实际协商到的采样数（0.3.2 的 actual-N；降级可见的诊断/回归读它）。</summary>
-        public static int LastActualSamples { get; private set; }
 
         private static int warnedSampleCount;
 

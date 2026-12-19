@@ -75,8 +75,7 @@ namespace HoUrpExtension.Debugging
             cmd.DrawProcedural(Matrix4x4.identity, overlay, 0, MeshTopology.Triangles, 3, 1, Properties);
         }
 
-        public static HoDebugViewInfo[] EnumViews<T>(string feature, string shaderName, string shaderPath,
-            params string[] labels) where T : Enum
+        public static HoDebugViewInfo[] EnumViews<T>(params string[] labels) where T : Enum
         {
             var values = (T[])Enum.GetValues(typeof(T));
             var views = new System.Collections.Generic.List<HoDebugViewInfo>();
@@ -85,8 +84,7 @@ namespace HoUrpExtension.Debugging
                 int mode = Convert.ToInt32(value);
                 if (mode == 0 || mode == All) continue;
                 string label = views.Count < labels.Length ? labels[views.Count] : value.ToString();
-                views.Add(new HoDebugViewInfo(feature, feature + "." + value, label, mode,
-                    shaderName, shaderPath, true, "Feature input unavailable."));
+                views.Add(new HoDebugViewInfo(label, mode));
             }
             return views.ToArray();
         }

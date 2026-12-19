@@ -75,7 +75,6 @@ namespace HoUrpExtension.Atmosphere
         private readonly List<View> views = new();
         private View last;
         internal GraphicsBuffer buffer => last?.buffer;
-        internal bool HasBuffer => views.Exists(v => v.buffer != null && v.buffer.IsValid());
         internal int Count => last?.count ?? 0;
         internal bool CapacityLimited => last != null && last.limited;
         internal int RebuildCount { get; private set; }

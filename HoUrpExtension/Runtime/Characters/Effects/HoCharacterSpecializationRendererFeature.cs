@@ -324,7 +324,6 @@ namespace HoUrpExtension.CharacterSpecialization
         private Material subjectOutlineMaterial;
         private Material objectSemanticMaterial;
         private FilteringSettings filteringSettings;
-        private RenderStateBlock renderStateBlock;
         private bool captureShadowInputsEnabled;
         private Material captureShadowResolveMaterial;
         private Material captureAdditionalShadowResolveMaterial;
@@ -332,9 +331,6 @@ namespace HoUrpExtension.CharacterSpecialization
         private sealed class CapturePassData
         {
             public RendererListHandle rendererList;
-            public TextureHandle eyeColorTexture;
-            public TextureHandle eyeDataTexture;
-            public TextureHandle captureDepthTexture;
             public Material clearMaterial;
             public float captureMode;
             public bool clearTargets;
@@ -346,11 +342,6 @@ namespace HoUrpExtension.CharacterSpecialization
             public RendererListHandle rendererList;
             public int mode;
             public bool clearDepthStencil;
-        }
-
-        public HoCharacterSpecializationPass()
-        {
-            renderStateBlock = new RenderStateBlock(RenderStateMask.Nothing);
         }
 
         public void Setup(
@@ -466,9 +457,6 @@ namespace HoUrpExtension.CharacterSpecialization
                 using (var builder = renderGraph.AddRasterRenderPass<CapturePassData>("Ho-CharacterSpecialization CaptureFace", out CapturePassData passData, ProfilingSampler))
                 {
                     passData.rendererList = renderGraph.CreateRendererList(rendererListParams);
-                    passData.eyeColorTexture = eyeColorTexture;
-                    passData.eyeDataTexture = eyeDataTexture;
-                    passData.captureDepthTexture = captureDepthTexture;
                     passData.clearMaterial = captureClearMaterial;
                     passData.captureMode = 1.0f;
                     passData.clearTargets = true;
@@ -502,9 +490,6 @@ namespace HoUrpExtension.CharacterSpecialization
                 using (var builder = renderGraph.AddRasterRenderPass<CapturePassData>("Ho-CharacterSpecialization CaptureEye", out CapturePassData passData, ProfilingSampler))
                 {
                     passData.rendererList = renderGraph.CreateRendererList(rendererListParams);
-                    passData.eyeColorTexture = eyeColorTexture;
-                    passData.eyeDataTexture = eyeDataTexture;
-                    passData.captureDepthTexture = captureDepthTexture;
                     passData.clearMaterial = null;
                     passData.captureMode = 2.0f;
                     passData.clearTargets = false;

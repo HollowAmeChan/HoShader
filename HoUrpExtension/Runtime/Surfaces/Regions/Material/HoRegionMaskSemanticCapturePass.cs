@@ -21,26 +21,14 @@ namespace HoUrpExtension.AttributeComposite
 
         private HoSurfaceBufferSettings settings;
         private FilteringSettings filteringSettings;
-        private RenderStateBlock renderStateBlock;
 
         private sealed class SemanticPassData
         {
             public RendererListHandle rendererList;
-            public TextureHandle ownerTexture;
-            public TextureHandle laneTexture0;
-            public TextureHandle laneTexture1;
-            public TextureHandle laneTexture2;
-            public TextureHandle laneTexture3;
-            public TextureHandle depthTexture;
             public Vector4 laneIds0;
             public Vector4 laneIds1;
             public Vector4 laneTagMasks0;
             public Vector4 laneTagMasks1;
-        }
-
-        public HoRegionMaskSemanticCapturePass()
-        {
-            renderStateBlock = new RenderStateBlock(RenderStateMask.Nothing);
         }
 
         public void Setup(HoSurfaceBufferSettings settings, in FilteringSettings filteringSettings)
@@ -136,12 +124,6 @@ namespace HoUrpExtension.AttributeComposite
             using (var builder = renderGraph.AddRasterRenderPass<SemanticPassData>("Ho Region Mask Material Semantics", out SemanticPassData passData, ProfilingSampler))
             {
                 passData.rendererList = renderGraph.CreateRendererList(rendererListParams);
-                passData.ownerTexture = owner;
-                passData.laneTexture0 = lanes[0];
-                passData.laneTexture1 = lanes[1];
-                passData.laneTexture2 = lanes[2];
-                passData.laneTexture3 = lanes[3];
-                passData.depthTexture = depth;
                 passData.laneIds0 = LaneIds[0];
                 passData.laneIds1 = LaneIds[1];
                 passData.laneTagMasks0 = LaneTagMasks[0];

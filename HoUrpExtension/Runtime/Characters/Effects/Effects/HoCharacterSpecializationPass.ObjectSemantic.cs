@@ -25,8 +25,6 @@ namespace HoUrpExtension.CharacterSpecialization
             using (var builder = renderGraph.AddRasterRenderPass<ObjectSemanticPassData>(passName, out ObjectSemanticPassData passData, ProfilingSampler))
             {
                 passData.selectionTextures = acResources.selectionTextures;
-                passData.destinationLowTexture = destinationLowTexture;
-                passData.destinationHighTexture = destinationHighTexture;
                 passData.material = material;
                 passData.downsampleParams = downsampleParams;
 

@@ -452,7 +452,6 @@ namespace HoUrpExtension.SubsurfaceScattering
         private sealed class PassData
         {
             public TextureHandle source;
-            public TextureHandle destination;
             public TextureHandle normalDepthTexture;
             public TextureHandle surfaceDataTexture;
             public Material material;
@@ -516,7 +515,6 @@ namespace HoUrpExtension.SubsurfaceScattering
             using (var builder = renderGraph.AddRasterRenderPass<PassData>(blurPassName, out PassData passData, blurProfilingSampler))
             {
                 passData.source = source;
-                passData.destination = destination;
                 passData.normalDepthTexture = geometryResources.normalDepthTexture;
                 passData.surfaceDataTexture = frameData.GetOrCreate<HoGeometryMaterialRenderGraphResources>().classificationTexture;
                 passData.material = material;
@@ -575,7 +573,6 @@ namespace HoUrpExtension.SubsurfaceScattering
         private sealed class PassData
         {
             public TextureHandle source;
-            public TextureHandle destination;
             public TextureHandle normalDepthTexture;
             public TextureHandle surfaceDataTexture;
             public Material material;
@@ -621,7 +618,6 @@ namespace HoUrpExtension.SubsurfaceScattering
             using (var builder = renderGraph.AddRasterRenderPass<PassData>("Ho-SubsurfaceScattering TransmissionGather", out PassData passData, ProfilingSampler))
             {
                 passData.source = source;
-                passData.destination = destination;
                 passData.normalDepthTexture = geometryResources.normalDepthTexture;
                 passData.surfaceDataTexture = frameData.GetOrCreate<HoGeometryMaterialRenderGraphResources>().classificationTexture;
                 passData.material = material;
@@ -698,7 +694,6 @@ namespace HoUrpExtension.SubsurfaceScattering
         private sealed class PassData
         {
             public TextureHandle source;
-            public TextureHandle destination;
             public TextureHandle normalDepthTexture;
             public TextureHandle surfaceDataTexture;
             public Material material;
@@ -761,7 +756,6 @@ namespace HoUrpExtension.SubsurfaceScattering
             using (var builder = renderGraph.AddRasterRenderPass<PassData>(blurPassName, out PassData passData, blurProfilingSampler))
             {
                 passData.source = source;
-                passData.destination = destination;
                 passData.normalDepthTexture = geometryResources.normalDepthTexture;
                 passData.surfaceDataTexture = frameData.GetOrCreate<HoGeometryMaterialRenderGraphResources>().classificationTexture;
                 passData.material = material;

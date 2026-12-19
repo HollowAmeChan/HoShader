@@ -53,7 +53,6 @@ namespace HoUrpExtension.CharacterSpecialization
         public static readonly int HairShadowColorId = Shader.PropertyToID("_HoCharacterHairShadowColor");
         public static readonly int HairShadowLightDirectionId = Shader.PropertyToID("_HoCharacterHairShadowLightDirection");
         public static readonly int FaceHairDiffuseSourceColorTextureId = Shader.PropertyToID(FaceHairDiffuseSourceColorTextureName);
-        public static readonly int FaceHairDiffuseSourceDepthTextureId = Shader.PropertyToID(FaceHairDiffuseSourceDepthTextureName);
         public static readonly int FaceHairDiffuseColorTextureId = Shader.PropertyToID(FaceHairDiffuseColorTextureName);
         public static readonly int FaceHairDiffuseDepthTextureId = Shader.PropertyToID(FaceHairDiffuseDepthTextureName);
         public static readonly int FaceHairDiffuseParamsId = Shader.PropertyToID("_HoCharacterFaceHairDiffuseParams");

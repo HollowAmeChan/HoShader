@@ -9,8 +9,6 @@ namespace HoUrpExtension.CharacterSpecialization
         {
             // 语义源是 AC 的 Selection 池（每张 RGBA8 两条 lane），不再直接读 OB 的身份池。
             public TextureHandle[] selectionTextures;
-            public TextureHandle destinationLowTexture;
-            public TextureHandle destinationHighTexture;
             public Material material;
             public Vector4 downsampleParams;
         }
