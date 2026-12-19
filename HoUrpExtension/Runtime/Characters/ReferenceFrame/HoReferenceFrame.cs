@@ -40,7 +40,7 @@ namespace HoUrpExtension.ReferenceFrame
         [InspectorName("右轴")] public HoReferenceAxis rightAxis = HoReferenceAxis.Right;
         [InspectorName("上轴")] public HoReferenceAxis upAxis = HoReferenceAxis.Up;
         [InspectorName("作用 Renderer")]
-        [Tooltip("扁平列表，支持 SkinnedMeshRenderer 与 MeshRenderer，不需要别名或 OB 引用。空列表只尝试同对象上的 Renderer，不自动扩展整个角色。")]
+        [Tooltip("直接添加 SkinnedMeshRenderer 或 MeshRenderer。留空时只使用当前物体上的 Renderer。")]
         public List<Renderer> targetRenderers = new List<Renderer>();
         private void OnEnable() => HoReferenceFrameRegistry.Register(this);
         private void OnDisable() => HoReferenceFrameRegistry.Unregister(this);

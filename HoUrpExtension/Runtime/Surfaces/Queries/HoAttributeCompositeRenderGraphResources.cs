@@ -65,7 +65,7 @@ namespace HoUrpExtension.AttributeComposite
         public string DescribeMissingInput(HoACQueryDescriptor query)
         {
             return query.DescribeMissingInput(published, InputFlags) ??
-                (query.NeedsNamedSelection && !regionMembership.IsValid() ? "AC 本相机未发布具名选区。" : null);
+                (query.NeedsNamedSelection && !regionMembership.IsValid() ? "当前相机没有可用的选区表，请检查 Ho Region Mask 的共享名称和成员。" : null);
         }
 
         public bool HasSelectionPool => laneCount > 0 && selectionTextures[0].IsValid();

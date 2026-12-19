@@ -53,7 +53,7 @@ namespace HoUrpExtension.GTAO
     public sealed class HoGTAOVolume : VolumeComponent, IPostProcessComponent
     {
 
-        [InspectorName("启用"), Tooltip("启用 Ho-GTAO，并将结果发布给材质和调试输出。\n\n读取 Ho GeometryBuffer 的原始深度和法线；Renderer 中应先放置几何数据生产 Feature。")]
+        [InspectorName("启用"), Tooltip("为材质和预览提供环境遮蔽。请把 Ho Geometry Buffer 放在 Ho GTAO 之前，并在 Volume 中启用它以提供深度和法线。")]
         public BoolParameter enable = new BoolParameter(false);
 
         [InspectorName("仅发布 AO 纹理"), Tooltip("只发布全白、可写的 HoAO，跳过 GTAO 追踪、运动输入与去噪。总开关关闭时仍不发布。")]

@@ -127,7 +127,7 @@ namespace HoUrpExtension.AttributeComposite
         {
             if (camera == null || owner == null) return;
             CameraRequests current = GetRequests(camera);
-            if (current.snapshot != null) throw new InvalidOperationException("AC demand is frozen; declare during AddRenderPasses/SetupRenderPasses.");
+            if (current.snapshot != null) throw new InvalidOperationException("The camera has already resolved its input requirements. Declare region queries during AddRenderPasses.");
             current.consumers[owner.GetInstanceID()] = new HoAttributeCompositeConsumerDeclaration(owner.GetInstanceID(),
                 displayName, queries, semanticNames, resources, attributeMask, laneMask);
         }

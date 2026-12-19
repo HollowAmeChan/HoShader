@@ -149,7 +149,7 @@ namespace HoUrpExtension.SubsurfaceScattering
         public Shader shader;
 
         [InspectorName("强度")]
-        [Tooltip("全局 SSS 合成强度。材质侧的 thickness（SB 的 Material.b）仍然控制逐像素权重。")]
+        [Tooltip("设置全局合成强度。材质厚度控制每个像素的散射权重。")]
         [Range(0.0f, 2.0f)]
         public float strength = 0.45f;
 
@@ -169,7 +169,7 @@ namespace HoUrpExtension.SubsurfaceScattering
         public float normalTolerance = 0.35f;
 
         [InspectorName("颜色")]
-        [Tooltip("用于给散射结果着色的全局颜色。材质专属配置走 per-profile 表（按 SB 的 SSS profile byte 选）。")]
+        [Tooltip("设置散射结果的全局颜色。材质还可按散射配置编号单独调色。")]
         public Color color = new Color(1.0f, 0.43f, 0.32f, 1.0f);
 
         [InspectorName("保留源色")]
@@ -178,7 +178,7 @@ namespace HoUrpExtension.SubsurfaceScattering
         public float sourcePreserve = 0.25f;
 
         [InspectorName("材质配置")]
-        [Tooltip("按 SB 的 Classification.r（Ho-SSS Profile ID）选择材质级 SSS 参数。默认 1 号为皮肤。")]
+        [Tooltip("使用材质表面的散射配置编号选择参数。默认 1 号为皮肤。")]
         public HoSubsurfaceScatteringProfileSettings[] profiles = CreateDefaultProfiles();
 
         [InspectorName("透射强度")]
@@ -231,7 +231,7 @@ namespace HoUrpExtension.SubsurfaceScattering
         public Color transmissionColor = new Color(1.0f, 0.38f, 0.22f, 1.0f);
 
         [InspectorName("调试模式")]
-        [Tooltip("直接输出 Ho-SSS 中间结果到相机颜色，用于检查遮罩、扩散、透射和合成权重。")]
+        [Tooltip("直接输出 Ho SSS 中间结果到相机颜色，用于检查遮罩、扩散、透射和合成权重。")]
         public HoSubsurfaceScatteringDebugMode debugMode = HoSubsurfaceScatteringDebugMode.Off;
 
         [InspectorName("场景视图")]

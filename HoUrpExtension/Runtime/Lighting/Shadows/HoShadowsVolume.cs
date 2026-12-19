@@ -23,7 +23,7 @@ namespace HoUrpExtension.Shadows
         [InspectorName("启用 Ho Shadows"), Tooltip("逐相机控制 Ho Shadows 的解析与发布。关闭时保留 URP 自身的阴影生产及材质的烘焙阴影。")]
         public BoolParameter enable = new(false);
 
-        [InspectorName("附加灯预算"), Tooltip("Full 最多解析的原生点光及聚光数。0 停止发布逐灯屏幕结果。")]
+        [InspectorName("附加灯预算"), Tooltip("设置常规阴影最多处理的点光源和聚光灯数量。设为 0 可停用附加灯阴影解析。")]
         public NoInterpClampedIntParameter additionalLightBudget = new(4, 0, 16);
 
         [InspectorName("早队列透明接收")]
@@ -46,7 +46,7 @@ namespace HoUrpExtension.Shadows
         [InspectorName("角色阴影软边（纹素）"), Tooltip("以角色图块纹素为单位的固定 PCF 半径。适用于软阴影灯。")]
         public ClampedFloatParameter characterSoftnessRadius = new(HoShadowsCharacterSettings.DefaultPcfRadius, 1, 2);
 
-        [InspectorName("接收光追阴影"), Tooltip("允许 Full 使用独立或托管生产端的逐灯结果。")]
+        [InspectorName("接收光追阴影"), Tooltip("允许常规阴影使用 Ho RTShadow 或托管模式的逐灯结果。")]
         public BoolParameter rayTracedShadows = new(true);
 
         [InspectorName("托管光追阴影"), Tooltip("由 Ho Shadows 计算当前相机的光追阴影。开启托管时，独立光追阴影会让出当前相机，不会重复计算。")]
@@ -81,6 +81,10 @@ namespace HoUrpExtension.Shadows
 
         internal static T Value<T>(VolumeParameter<T> parameter, T fallback) =>
             parameter != null && parameter.overrideState ? parameter.value : fallback;
+
+        internal bool ShowsRegularPreview(CameraType type) =>
+            regularShadows.value && debugMode.value != HoShadowsDebugMode.Off &&
+            (type == CameraType.SceneView ? debugInSceneView.value : type == CameraType.Game && debugInGameView.value);
 
         internal bool HasDebugOverride => debugMode.overrideState;
 

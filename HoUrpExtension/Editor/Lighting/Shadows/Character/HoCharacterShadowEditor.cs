@@ -91,20 +91,20 @@ namespace HoUrpExtension.Editor.CharacterShadow
                 int matched = CountMatchedRenderers(subject);
                 EditorGUILayout.LabelField("接收渲染器", matched + " 个");
                 if (hasGroup && matched == 0)
-                    EditorGUILayout.HelpBox("当前没有接收对象。请检查 OB 部件的渲染器配置和上方的接收范围。", MessageType.Warning);
+                    EditorGUILayout.HelpBox("当前没有接收对象。检查 Ho Region Mask 的表面登记，再在上方选择接收选区。", MessageType.Warning);
                 EditorGUILayout.LabelField("状态", subject.status);
 
                 if (subject.atlasSlice >= 0)
                 {
-                    EditorGUILayout.LabelField("图集 Tile", subject.atlasSlice.ToString());
+                    EditorGUILayout.LabelField("图集图块", subject.atlasSlice.ToString());
                     EditorGUILayout.LabelField("投影深度", subject.depthRange.ToString("F3") + " m");
-                    EditorGUILayout.LabelField("世界单位 / texel", subject.worldUnitsPerTexel.ToString("F6") + " m");
+                    EditorGUILayout.LabelField("每纹素对应距离", subject.worldUnitsPerTexel.ToString("F6") + " m");
                 }
                 else
                 {
                     EditorGUILayout.HelpBox(
-                        "没分配到 tile（正在用普通天光投影）：盒不在相机视锥内 / 图集容量不足 / 同组挂了多个 CS 组件 / "
-                        + "接收部件名对不上 / feature 未启用或主光没开阴影。",
+                        "未分配图块。检查主光是否投影，并在 Ho Shadows 中启用角色局部阴影。"
+                        + "确认接收盒对相机可见，区域遮罩只绑定一个角色阴影组件，图集还有空位。",
                         MessageType.Info);
                 }
             }
@@ -151,7 +151,7 @@ namespace HoUrpExtension.Editor.CharacterShadow
                 }
             }
             if (!found) return;
-            Undo.RecordObject(subject, "Fit CS Bounds");
+            Undo.RecordObject(subject, "从接收对象计算包围盒");
             subject.center = result.center;
             subject.size = Vector3.Max(result.size * 1.1f, Vector3.one * 0.01f);
             EditorUtility.SetDirty(subject);
@@ -168,7 +168,7 @@ namespace HoUrpExtension.Editor.CharacterShadow
                 boundsHandle.DrawHandle();
                 if (EditorGUI.EndChangeCheck())
                 {
-                    Undo.RecordObject(subject, "Edit CS Bounds");
+                    Undo.RecordObject(subject, "编辑角色阴影包围盒");
                     subject.center = boundsHandle.center;
                     subject.size = Vector3.Max(boundsHandle.size, Vector3.one * 0.01f);
                     EditorUtility.SetDirty(subject);

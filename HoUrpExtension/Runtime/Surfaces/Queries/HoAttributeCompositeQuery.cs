@@ -45,12 +45,12 @@ namespace HoUrpExtension.AttributeComposite
 
         internal string DescribeMissingInput(bool published, Vector4 flags)
         {
-            if (!IsValid) return Error ?? "AC 查询尚未解析。";
-            if (!published) return "AC 本相机未发布输入，请检查 Feature 启用与顺序。";
-            if (NeedsIdentity && flags.x < 0.5f) return "AC 缺少区域遮罩的表面身份。";
-            if (NeedsSelection && flags.y < 0.5f) return "AC 缺少 Selection 池。";
-            if (NeedsGeometry && flags.z < 0.5f) return "AC 缺少 GB 场景几何。";
-            if (NeedsOutline && flags.w < 0.5f) return "AC 缺少 GB 描边视觉壳。";
+            if (!IsValid) return Error ?? "区域遮罩尚未解析。";
+            if (!published) return "当前相机没有可用的区域数据。请在 Renderer 中把 Ho Region Mask 放在效果之前，并在 Volume 中启用它。";
+            if (NeedsIdentity && flags.x < 0.5f) return "缺少表面身份，请检查 Ho Region Mask 的表面登记与图层范围。";
+            if (NeedsSelection && flags.y < 0.5f) return "缺少材质限定通道，请检查 Ho Region Mask 和 Ho Geometry Buffer 的材质表面设置。";
+            if (NeedsGeometry && flags.z < 0.5f) return "缺少场景几何，请在 Volume 中启用 Ho Geometry Buffer。";
+            if (NeedsOutline && flags.w < 0.5f) return "缺少描边数据，请检查 Ho Geometry Buffer 和材质的描边通道。";
             return null;
         }
 
@@ -72,7 +72,7 @@ namespace HoUrpExtension.AttributeComposite
             int semanticId = 1;
             if (!System.Enum.IsDefined(typeof(HoACQueryKind), kind) ||
                 !System.Enum.IsDefined(typeof(HoACMaskDomain), domain))
-                error = "未知的 AC 查询类型或范围。";
+                error = "未知的遮罩来源或范围。";
             else if (kind == HoACQueryKind.Semantic)
             {
                 if (!HoSemanticSchema.TryGetByName(semanticName, out HoSemanticEntry entry))

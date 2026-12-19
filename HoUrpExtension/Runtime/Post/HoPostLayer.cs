@@ -199,11 +199,11 @@ namespace HoUrpExtension.PostProcessing
         [Tooltip("用 区域覆盖率限定本层的作用范围。")]
         public bool useMask;
 
-        [Tooltip("选择本层使用的 AC 覆盖率来源。")]
+        [Tooltip("选择本层使用的区域遮罩来源。")]
         public HoACQueryKind maskSource = HoACQueryKind.TotalCoverage;
         [Tooltip("填入区域遮罩的共享名称，选择本层使用的具名选区。")]
         public string maskSemanticName = string.Empty;
-        [Tooltip("在具名选区内，进一步按 AC 中的材质语义限定覆盖率。")]
+        [Tooltip("在具名选区中按材质通道的权重进一步限定效果范围。")]
         public string maskMaterialSemanticName = string.Empty;
         [Tooltip("遮罩范围查询使用 1..255；完整身份为 (遮罩 ID << 8) | 表面槽位。")]
         public int maskId = 1;

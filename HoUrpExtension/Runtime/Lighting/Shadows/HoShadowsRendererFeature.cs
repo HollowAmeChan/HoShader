@@ -44,7 +44,6 @@ namespace HoUrpExtension.Shadows
         private HoTransparentScreenShadowPass clearEarlyTransparent;
         private HoWeightedOitShadowSetupPass weightedOitSetup;
         private HoCharacterShadowAtlasProducer characterProducer;
-        private HoCharacterShadowSettings characterProducerSettings;
         private VolumeStack ownedVolumeStack;
         private VolumeStack preCullVolumeStack;
         private Camera preCullCamera;
@@ -212,13 +211,10 @@ namespace HoUrpExtension.Shadows
         {
             if (characterProducer == null)
             {
-                characterProducerSettings = new HoCharacterShadowSettings();
                 characterProducer = new HoCharacterShadowAtlasProducer();
                 characterProducer.Create();
             }
-            characterSettings.SetAtlasSettings(characterProducerSettings);
-            if (!characterProducer.TryEnqueue(renderer, ref data, characterProducerSettings,
-                    volume, characterSettings.softnessRadius, screen))
+            if (!characterProducer.TryEnqueue(renderer, ref data, characterSettings, volume, screen))
                 return false;
             HoAttributeCompositeConsumerRegistry.DeclareForCamera(data.cameraData.camera, this, "Character shadow atlas",
                 System.Array.Empty<HoACQueryDescriptor>(), null, HoACDemandResources.CharacterShadowAtlas);
@@ -298,11 +294,7 @@ namespace HoUrpExtension.Shadows
 
         private void EnqueueDebug(ScriptableRenderer renderer, Camera camera, HoShadowsVolume volume)
         {
-            var mode = HoShadowsVolume.Value(volume?.debugMode, HoShadowsDebugMode.Off);
-            if (mode == HoShadowsDebugMode.Off) return;
-            bool show = camera.cameraType == CameraType.SceneView ? HoShadowsVolume.Value(volume?.debugInSceneView, true)
-                : camera.cameraType == CameraType.Game && HoShadowsVolume.Value(volume?.debugInGameView, false);
-            if (!show) return;
+            if (!volume.ShowsRegularPreview(camera.cameraType)) return;
             if (debugPass == null)
             {
                 var shader = Resources.Load<Shader>(HoShadowsDebugViewInfo.ShaderResource);
@@ -310,7 +302,7 @@ namespace HoUrpExtension.Shadows
                 debugMaterial = CoreUtils.CreateEngineMaterial(shader);
                 debugPass = new HoShadowsDebugPass(debugMaterial);
             }
-            debugPass.Enqueue(renderer, camera, mode, HoShadowsVolume.Value(volume?.debugLightSlot, 0));
+            debugPass.Enqueue(renderer, camera, volume.debugMode.value, volume.debugLightSlot.value);
         }
 
         private void ReleaseDebug()
@@ -406,7 +398,6 @@ namespace HoUrpExtension.Shadows
                 return;
             characterProducer.Dispose();
             characterProducer = null;
-            characterProducerSettings = null;
         }
 
         private sealed class NativeMainShadowPass : ScriptableRenderPass

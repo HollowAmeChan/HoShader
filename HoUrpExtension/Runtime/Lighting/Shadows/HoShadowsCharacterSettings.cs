@@ -14,14 +14,5 @@ namespace HoUrpExtension.Shadows
         [Min(0)] public float depthBias = 1;
         [Min(0)] public float normalBias = 1;
         [Range(1, 2)] public float softnessRadius = DefaultPcfRadius;
-
-        internal void SetAtlasSettings(HoCharacterShadowSettings target)
-        {
-            target.resolution = resolution;
-            target.maxCharacters = maxCharacters;
-            target.maxAtlasSize = maxAtlasSize;
-            target.depthBias = depthBias;
-            target.normalBias = normalBias;
-        }
     }
 }

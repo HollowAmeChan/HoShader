@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using HoUrpExtension.AttributeComposite;
 using HoUrpExtension.CharacterSpecialization;
+using HoUrpExtension.CharacterShadow;
 using HoUrpExtension.GeometryBuffer;
 using HoUrpExtension.GeometryData;
 using HoUrpExtension.GTAO;
@@ -250,6 +251,40 @@ namespace HoUrpExtension.Tests.RayTracing
             Expect(false, true);
             Expect(false, false);
             Expect(true, false);
+        }
+
+        [Test]
+        public void SceneOnlyRegularPreviewKeepsTheGameViewCharacterPreview()
+        {
+            Prepare();
+            var receiver = group.gameObject.AddComponent<HoCharacterShadow>();
+            receiver.objectGroup = group;
+            receiver.receiverSelectionIds.Add("all");
+            receiver.center = Vector3.zero;
+            receiver.size = Vector3.one * 4;
+            var volume = profile.Add<HoShadowsVolume>();
+            volume.enable.Override(true);
+            volume.regularShadows.Override(true);
+            volume.characterShadows.Override(true);
+            volume.characterResolution.Override(HoCharacterShadowResolution.R512);
+
+            var normal = Draw();
+            Assert.GreaterOrEqual(receiver.atlasSlice, 0);
+            volume.characterDebugMode.Override(HoCharacterShadowDebugMode.Atlas);
+            volume.characterDebugInGameView.Override(true);
+            var atlas = Draw();
+            Assert.Greater(atlas.Where((v, i) => Vector4.Distance(v, normal[i]) > .01f).Count(), 100);
+
+            volume.debugMode.Override(HoShadowsDebugMode.MainVisibility);
+            volume.debugInSceneView.Override(true);
+            volume.debugInGameView.Override(false);
+            Assert.That(Draw(), Is.EqualTo(atlas), "A Scene-only selection replaced the Game atlas.");
+
+            volume.debugInGameView.Override(true);
+            var main = Draw();
+            Assert.Greater(main.Where((v, i) => Vector4.Distance(v, atlas[i]) > .01f).Count(), 100);
+            volume.characterDebugInGameView.Override(false);
+            Assert.That(Draw(), Is.EqualTo(main), "A hidden character view displaced the main preview.");
         }
 
         [TestCase(HoACQueryKind.Semantic, "Face")]

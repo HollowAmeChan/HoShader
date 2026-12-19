@@ -44,7 +44,7 @@ namespace HoUrpExtension.RTShadow
         [InspectorName("阴影重建")]
         [Tooltip("Raw 使用原始样本数，SIGMA 无历史使用同帧估计数；增加估计数会增加完整降噪成本，稳定预览按请求执行。点光/聚光当前输出 delta 硬影。")]
         public HoRTShadowReconstructionParameter reconstruction = new(HoRTShadowReconstruction.Raw);
-        [InspectorName("默认角直径（度）"), Tooltip("未声明方向灯的默认角直径；Ho-RTShadow Light 上的逐灯角度优先。点 / 聚光当前是 delta 硬影。\n\n逐灯声明的角度优先于这里的默认值。")]
+        [InspectorName("默认角直径（度）"), Tooltip("方向灯默认使用此角直径。灯上的 Ho RT Shadow Light 设置优先。点光源和聚光灯使用硬阴影。")]
         public ClampedFloatParameter angularDiameter = new(0, 0, 8);
         [InspectorName("原始参考样本数"), Tooltip("只在原始参考模式生效。SIGMA 每次估计只接收一个真实光源样本。")]
         public ClampedIntParameter samplesPerPixel = new(1, 1, 4096);
@@ -53,7 +53,7 @@ namespace HoUrpExtension.RTShadow
         [InspectorName("采样种子")]
         public IntParameter samplingSeed = new(0);
         [InspectorName("调试模式")]
-        [Tooltip("状态图：黑=未请求、绿=有效、红=无效表面、蓝=灯域外、橙=距离不足、紫=查询错误；Blocker 无命中为蓝。Raw 是最后一个真实单样本。Ho 接收状态：绿=取样成功、蓝=无 OB 身份、红=RT 产品未启用、青=身份不匹配、橙=深度不匹配、紫=像素未请求/无效、洋红=接收分支未编译。强制明暗只隔离主光 Cast，调试结束后切回关闭。")]
+        [Tooltip("状态图：黑=未请求、绿=有效、红=无效表面、蓝=灯域外、橙=距离不足、紫=查询错误；Blocker 无命中为蓝。Raw 是最后一个真实单样本。Ho 接收状态：绿=取样成功、蓝=未登记区域表面、红=未启用光追阴影、青=身份不匹配、橙=深度不匹配、紫=像素未请求/无效、洋红=接收分支未编译。强制明暗只隔离主光 Cast，调试结束后切回关闭。")]
         public HoRTShadowDebugModeParameter debugMode = new(HoRTShadowDebugMode.Off);
         [InspectorName("调试灯槽"), Tooltip("当前请求的生产槽，从 0 开始；对应灯名与稳定 LightId 见 Feature 运行状态。不是持久灯 ID，灯集合变化时槽会变化。无产品时显示紫色。\n\n灯槽从 0 开始，映射见 Feature 运行状态；没有当前产品时显示紫色。")]
         public MinIntParameter debugLight = new(0, 0);

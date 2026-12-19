@@ -801,7 +801,7 @@ namespace HoUrpExtension.Tests
             var rd = Keep(ScriptableObject.CreateInstance<UniversalRendererData>());
             rd.rendererFeatures.Add(Keep(ScriptableObject.CreateInstance<HoObjectBufferRendererFeature>()));
             SetPipeline(rd);
-            Render(); // Bind the shared lane SRV as well as the OB placeholder SRVs.
+            Render(); // Publish region inputs before rendering the next camera.
             var identities = new List<float>();
             foreach (var color in new[] { Color.red, Color.green, Color.blue, new Color(1, 1, 0) })
             {

@@ -40,12 +40,9 @@ namespace HoUrpExtension.CharacterShadow
             pass?.DisableLocalLight();
         }
 
-        internal bool TryEnqueue(ScriptableRenderer renderer, ref RenderingData renderingData, HoCharacterShadowSettings settings,
-            HoShadowsVolume volume, float pcfRadiusTexels, bool screen)
+        internal bool TryEnqueue(ScriptableRenderer renderer, ref RenderingData renderingData,
+            HoShadowsCharacterSettings settings, HoShadowsVolume volume, bool screen)
         {
-            if (settings == null || pass == null) return false;
-            bool enabled = HoVolumeActivation.IsEnabled(volume,volume?.enable) && volume.characterShadows.value;
-            if (!enabled) return false;
             Camera camera = renderingData.cameraData.camera;
             if (camera.cameraType != CameraType.Game && camera.cameraType != CameraType.SceneView) return false;
             int main = renderingData.lightData.mainLightIndex;
@@ -53,30 +50,28 @@ namespace HoUrpExtension.CharacterShadow
             if (light == null || light.type != LightType.Directional || light.shadows == LightShadows.None
                 || !renderingData.shadowData.supportsMainLightShadows || HoCharacterShadow.Active.Count == 0)
             return false;
-            var config = HoCharacterShadowRenderConfig.Resolve(settings, volume);
-            config.filterPaddingTexels = screen ? 2f : 1f;
+            var config = new HoCharacterShadowRenderConfig(settings, volume, screen);
             var frame = pass.BuildFrame(camera, light, renderingData.cameraData.GetViewMatrix(),
                 renderingData.cameraData.GetProjectionMatrix(), config);
             if (frame.slices.Count == 0) return false;
-            pass.Setup(frame, HoShadowsVolume.Value(volume.characterSoftnessRadius, pcfRadiusTexels));
+            pass.Setup(frame, config.pcfRadiusTexels);
             renderer.EnqueuePass(pass);
 
-            if (screen && volume.regularShadows.value && volume.debugMode.value != HoShadowsDebugMode.Off) return true;
-            HoCharacterShadowDebugMode debugMode = volume != null && volume.characterDebugMode.overrideState ? volume.characterDebugMode.value : settings.debugMode;
-            if (debugMode == HoCharacterShadowDebugMode.Off) return true;
-            bool debugInSceneView = volume != null && volume.characterDebugInSceneView.overrideState ? volume.characterDebugInSceneView.value : settings.debugInSceneView;
-            bool debugInGameView = volume != null && volume.characterDebugInGameView.overrideState ? volume.characterDebugInGameView.value : settings.debugInGameView;
-            if (!((camera.cameraType == CameraType.SceneView && debugInSceneView)
-                || (camera.cameraType == CameraType.Game && debugInGameView))) return true;
+            // Give a regular preview priority only when this camera actually displays it.
+            var debugMode = volume.characterDebugMode.value;
+            if (debugMode == HoCharacterShadowDebugMode.Off || (screen && volume.ShowsRegularPreview(camera.cameraType)))
+                return true;
+            bool show = camera.cameraType == CameraType.SceneView
+                ? volume.characterDebugInSceneView.value : volume.characterDebugInGameView.value;
+            if (!show) return true;
             if (debugMaterial == null)
             {
-                Shader shader = settings.debugShader != null ? settings.debugShader : Shader.Find("Hidden/Ho-CharacterShadow/Debug");
+                Shader shader = Shader.Find("Hidden/HoShadows/CharacterDebug");
                 if (shader != null) debugMaterial = CoreUtils.CreateEngineMaterial(shader);
             }
             if (debugMaterial != null)
             {
-                int debugCharacter = volume != null && volume.characterDebugCharacter.overrideState ? volume.characterDebugCharacter.value : settings.debugCharacter;
-                debugPass.Setup(debugMaterial, debugMode, debugCharacter);
+                debugPass.Setup(debugMaterial, debugMode, volume.characterDebugCharacter.value);
                 debugPass.Enqueue(renderer, renderingData.cameraData.camera);
             }
             return true;
@@ -89,7 +84,6 @@ namespace HoUrpExtension.CharacterShadow
             pass?.Dispose();
             CoreUtils.Destroy(debugMaterial);
             Shader.SetGlobalFloat("_HoCSActive", 0);
-
         }
     }
 
@@ -106,7 +100,7 @@ namespace HoUrpExtension.CharacterShadow
 
     internal sealed class HoCharacterShadowPass : ScriptableRenderPass
     {
-        private static readonly ProfilingSampler Sampler = new("Ho-CharacterShadow");
+        private static readonly ProfilingSampler Sampler = new("Ho Shadows Character Atlas");
         private static readonly GlobalKeyword Punctual = GlobalKeyword.Create("_CASTING_PUNCTUAL_LIGHT_SHADOW");
         internal static readonly int AtlasId = Shader.PropertyToID("_HoCSAtlas");
         private HoCharacterShadowFrame frame;
@@ -137,7 +131,7 @@ namespace HoUrpExtension.CharacterShadow
             pcfRadiusTexels = Mathf.Clamp(radius, 1, 2);
         }
         internal HoCharacterShadowFrame BuildFrame(Camera camera, Light light, Matrix4x4 cameraView,
-            Matrix4x4 cameraProjection, HoCharacterShadowRenderConfig config)
+            Matrix4x4 cameraProjection, in HoCharacterShadowRenderConfig config)
         {
             return HoCharacterShadowFrame.Rebuild(camera, light, cameraView, cameraProjection, config,
                 GetCameraResources(camera).frame);

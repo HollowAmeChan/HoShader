@@ -75,7 +75,7 @@ namespace HoUrpExtension.Editor.Shadows
             Draw(enable, "启用 Ho Shadows");
             PropertyField(regularShadows);
             PropertyField(characterShadows);
-            if (HoVolumeEditorGUI.Section(ref showMain, "主光与角色"))
+            if (HoVolumeEditorGUI.Section(ref showMain, "角色图集与预览"))
             {
                 PropertyField(characterSoftnessWorld);
                 PropertyField(characterDebugMode);
@@ -86,7 +86,7 @@ namespace HoUrpExtension.Editor.Shadows
                 Draw(characterSoftnessRadius, "固定 PCF 半径（纹素）");
             }
 
-            if (HoVolumeEditorGUI.Section(ref showFull, "Full 与附加灯"))
+            if (HoVolumeEditorGUI.Section(ref showFull, "常规阴影与附加灯"))
                 Draw(additionalLightBudget, "附加灯预算", "设为 0 关闭本相机的附加灯解析。");
 
             if (HoVolumeEditorGUI.Section(ref showTransparent, "透明接收"))

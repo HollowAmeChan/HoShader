@@ -23,7 +23,7 @@ namespace HoUrpExtension.Editor.GeometryData
             EditorGUILayout.LabelField("GD 槽", (HoGeometryRendererBinding.GetManagedValue(producer.targetRenderer) >> 16).ToString());
             EditorGUILayout.LabelField("顶点 / 面", $"{producer.VertexCount} / {producer.TriangleCount}");
             EditorGUILayout.LabelField("参考版本", producer.ReferenceVersion.ToString());
-            EditorGUILayout.HelpBox("在 Volume 的 Ho-GeometryData → 调试选择 Tension 拉伸 / 挤压 / 角变化 / 有效性，不需要先开启材质 Tension。", MessageType.None);
+            EditorGUILayout.HelpBox("在 Volume 的 Ho GeometryData 中选择调试视图，可查看 Tension 拉伸 / 挤压 / 角变化 / 有效性，不需要先开启材质 Tension。", MessageType.None);
             EditorGUILayout.HelpBox(producer.Status, MessageType.Info);
             if (producer.targetRenderer != null && !producer.targetRenderer.updateWhenOffscreen)
                 EditorGUILayout.HelpBox("离屏来源需要 Renderer 的 Update When Offscreen，才能保证 native skinning 持续提供新姿势。", MessageType.Info);

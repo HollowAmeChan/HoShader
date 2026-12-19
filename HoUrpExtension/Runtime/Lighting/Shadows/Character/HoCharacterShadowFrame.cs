@@ -32,16 +32,10 @@ namespace HoUrpExtension.CharacterShadow
         internal Matrix4x4 cameraView, cameraProjection;
         internal float softnessRadiusWorld;
 
-        internal static HoCharacterShadowFrame Build(Camera camera, Light light,
-            Matrix4x4 cameraView, Matrix4x4 cameraProjection, HoCharacterShadowRenderConfig config)
-        {
-            return Rebuild(camera, light, cameraView, cameraProjection, config, new HoCharacterShadowFrame());
-        }
-
         // Reuse storage per camera, while still rebuilding visibility and bounds on every render.
         // In particular, do not cache scene membership or animated caster bounds across frames.
         internal static HoCharacterShadowFrame Rebuild(Camera camera, Light light,
-            Matrix4x4 cameraView, Matrix4x4 cameraProjection, HoCharacterShadowRenderConfig config,
+            Matrix4x4 cameraView, Matrix4x4 cameraProjection, in HoCharacterShadowRenderConfig config,
             HoCharacterShadowFrame frame)
         {
             frame.slices.Clear();

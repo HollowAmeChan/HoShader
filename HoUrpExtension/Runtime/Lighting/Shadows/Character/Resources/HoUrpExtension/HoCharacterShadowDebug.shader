@@ -1,4 +1,4 @@
-Shader "Hidden/Ho-CharacterShadow/Debug"
+Shader "Hidden/HoShadows/CharacterDebug"
 {
     SubShader
     {

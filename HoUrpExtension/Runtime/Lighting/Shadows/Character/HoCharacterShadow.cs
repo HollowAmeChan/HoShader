@@ -24,7 +24,6 @@ namespace HoUrpExtension.CharacterShadow
         public float edgeBlend = 0.05f;
 
         public Transform Anchor => boundsAnchor != null ? boundsAnchor : transform;
-        public Bounds LocalBounds => new Bounds(center, size);
         [System.NonSerialized] public string status = "等待 Ho Shadows 启用角色局部阴影";
         [System.NonSerialized] public int atlasSlice = -1;
         [System.NonSerialized] public float depthRange;
