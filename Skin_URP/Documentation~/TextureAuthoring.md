@@ -97,7 +97,7 @@
 1. 从同一张 UV0 底色或切线法线复制一份。针对拉伸与挤压各自制作需要的颜色或法线。每一路的两张图使用相同的 UV 布局和缩放偏移。
 2. 制作目标色时仅修改受影响区域。示例给关节中心略加暖色，边缘保留基础底色。画出要混合到的完整颜色，作用范围和强度由 Tension 响应控制。
 3. 制作目标法线时，保留基础法线已有的细节，在关节弯曲处加入柔和皱褶。基础法线为空时可从近似 `(128,128,255)` 起步。示例的挤压法线用 `Normal map` 类型导入后，可以用侧光检查褶皱方向。
-4. 将原姿势、明显拉伸和明显挤压各留一帧。先只加一张目标图，确认方向正确后再加第二路。颜色槽或法线槽留空时，该项沿用基础表面。 [Ho GeometryData 与张力贴图约定](../../../lilToon-URP-Extensions/Documentation~/Ho-GeometryData.md)
+4. 将原姿势、明显拉伸和明显挤压各留一帧。先只加一张目标图，确认方向正确后再加第二路。颜色槽或法线槽留空时，该项沿用基础表面。 可先在 Ho GeometryData 里预览拉伸和挤压，再用[皮肤张力取样](../Runtime/Shaders/SkinHoTension.hlsl)核对两路贴图的响应。
 
 使用 Ho 渲染时，在 Renderer Data 添加 `HoGeometryDataRendererFeature`，给目标 `SkinnedMeshRenderer` 添加 `HoGeometryDataTension` 并准备参考状态。在材质 **Tension** 打开 **Enable Ho Tension**，按 Stretch／Compression 分别设置贴图和响应范围。需要关闭该对象的张力数据生产时停用组件。材质开关控制消费。
 
@@ -126,7 +126,7 @@ GeometryData 是显式 Ho 接口模式。无有效条目的回退要求接口仍
 | AO | 白色为无遮蔽，黑色为最大遮蔽。在耳廓、鼻翼、颈部接触处留柔和暗部，转灯时检查暗部仍与模型结构一致。可先从一张全白图起步。 | [下载 AO 灰度示例](Images/ao-example.png) |
 | Ho SSS 薄度权重 | 黑色为零参与，白色为最大权重。第一次可试耳缘 `0.8`、耳根 `0.3`、厚颊 `0.15`，再按 Profile 的实际效果调整。Profile 在材质中单独指定。薄度权重无物理单位。 | [下载 SSS 薄度灰度示例](Images/sss-thinness-example.png) |
 
-烘焙 AO 读取独立线性贴图的 R。已把 AO 放在底图 A 的旧材质可将该通道转到独立 AO 图。SSS 首次检查用同一 Profile 对比全黑与局部亮灰，先确认薄耳和厚颊的贡献方向。 [Ho Surface Buffer 字段](../../../lilToon-URP-Extensions/Documentation~/Ho-SurfaceBuffer.md) · [Ho SSS 薄度权重实现](../../../lilToon-URP-Extensions/Runtime/SubsurfaceScattering/HoSubsurfaceScattering.shader)
+烘焙 AO 读取独立线性贴图的 R。已把 AO 放在底图 A 的旧材质可将该通道转到独立 AO 图。SSS 首次检查用同一 Profile 对比全黑与局部亮灰，先确认薄耳和厚颊的贡献方向。 [皮肤材质写入](../Runtime/Shaders/SkinHoBuffers.hlsl)将薄度放入材质数据的 B 通道。打开 Ho Geometry Buffer 的「材质表面」，再按[几何张力和皮肤散射](https://github.com/HollowAmeChan/HoShader/blob/main/HoUrpExtension/Documentation~/Renderer.md#几何张力和皮肤散射)检查区域登记和 Profile。
 
 Ho SSS 需要 Renderer 中的 Geometry Buffer、Object Buffer、Surface Buffer、Attribute Composite 与 Ho SSS，角色需要在 Object Buffer 登记部件。材质 **Ho Integration → Subsurface Scattering** 的 **SSS Profile ID** 对应 Ho SSS 的配置 ID。**SSS Thinness Weight** 与贴图 R、**SSS Thinness Scale** 相乘。默认权重为 0，需要 SSS 时先提到一个可见的数值再调图。阴影由 Renderer 上的 **Ho Shadows** 提供。材质的 **Cast Scope** 选 Main 时接收主方向光和角色局部阴影。选 Full 还可接收匹配的附加灯投影，并在镜头专用 Renderer 和 RT Shadow Volume 都开启时接收合格的 RT 阴影。
 

@@ -45,7 +45,7 @@
 
 ## 2. lilToon：程序化插片
 
-本机原版：`D:/Unity_Fork/jp.lilxyzw.liltoon-2.3.4/`。检查位置：
+以下位置来自 2.3.4 原版。
 
 - `Shader/Includes/lil_common_vert_fur.hlsl`：`vert`、`AppendFur`、`geom`。
 - `Shader/Includes/lil_common_frag.hlsl`：Fur Alpha 与 AO。
@@ -55,7 +55,7 @@
 
 可参考的内容是插片的根尖结构、毛流输入和形状/覆盖分离；几何密度应重新按面积定义，避免效果过度依赖基底三角形。静态重力偏移属于姿态调整，不等于惯性模拟。
 
-本机魔改版：`D:/Unity_Fork/lilToon/Assets/lilToon/`，包清单为 2.3.2，本地版本可能含未提交改动。`Shader/Includes/lil_common_vert_fur.hlsl` 仍保留同类 `AppendFur` 路线，但与上述 2.3.4 原版并非同一文件；两者版本不混称。
+另一个本地修改版的包清单为 2.3.2，可能含未提交改动。`Shader/Includes/lil_common_vert_fur.hlsl` 中的 `AppendFur` 也使用插片，细节以各自版本为准。
 
 ## 3. Poiyomi：Shell 与 lilFur 分支
 

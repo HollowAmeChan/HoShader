@@ -33,8 +33,8 @@ RETIRED = re.compile(r"liltoon|lilxyzw|(?:^|[^a-z0-9])lil(?:[._/-]|urp)|"
                      r"(?:^|[^a-z])SSGI\b|"
                      r"\bFormerlySerializedAs\b|(?<![\w:])[a-z]:[\\/](?!/)", re.I | re.M)
 SYSTEMS = {"Core", "Surfaces", "Lighting", "RayTracing", "World", "Characters", "Transparency"}
-GUIDES = {"README.md", "CHANGELOG.md", "Documentation~/Renderer.md",
-          "Documentation~/Post.md", "Documentation~/Output.md"}
+GUIDES = {"README.md", "CHANGELOG.md", "Third Party Notices.md",
+          "Documentation~/Renderer.md", "Documentation~/Post.md", "Documentation~/Output.md"}
 
 
 def source_files(worktree=False):

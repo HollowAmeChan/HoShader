@@ -2,7 +2,7 @@
   "date": "2026-11-26",
   "sources": [
     {
-      "source": "D:\\Unity_Fork\\lilToon-URP-Extensions\\Runtime\\ObjectBuffer\\Shaders\\HoRendererIdentity.hlsl",
+      "source": "https://github.com/HollowAmeChan/lilToon-URP-Extensions/blob/cfac707b7cf95452d5d315b0e31a0ae6fa4ea21c/Runtime/ObjectBuffer/Shaders/HoRendererIdentity.hlsl",
       "sourceSha256": "96874a549ea0cd4282f72bd1e4db615310ec3b2fb0479b383620237bfa4eaf2a",
       "destination": "ShaderLibrary/Shadow/Receiver/HoRendererIdentity.hlsl",
       "adaptations": "Local include paths; guarded per-material minimum attenuation defines only."

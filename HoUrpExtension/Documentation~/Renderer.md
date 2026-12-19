@@ -32,6 +32,14 @@
 | 14 | Ho CharacterSpecialization | 角色效果、胶囊遮蔽与边缘光。按需配置 Ho Character Specialization Regions、Ho Capsule AO Emitter / Receiver 或 Ho Character Rim Light |
 | 15 | Ho 后处理 | 一个图层列表管理光追混合和普通滤镜。只做全屏调色可以单挂这一项 |
 
+## 几何张力和皮肤散射
+
+**张力**　先在 Renderer 和 Volume 启用 Ho GeometryData。给对象添加 **Rendering → Ho Geometry Data Tension**，指定目标 Skinned Mesh Renderer，点击「生成 / 更新张力参考状态」。弯曲关节，在 Volume 的「调试模式」里分别选「Tension 拉伸」和「Tension 挤压」，检查响应位置。热图可见后，再检查材质的张力开关、目标贴图和强度。更换网格后重新生成参考状态。着色器接入见[按顶点读取张力](../Runtime/Surfaces/GeometryData/Shaders/HoGeometryTension.hlsl)。
+
+**描边**　需要修正时，添加 **Ho Geometry Data Outline Correction**，配置目标并生成修正数据。材质选择对应描边来源。脚本调用 `HoGeometryDataOutlineCorrection.SelectMaterialSource(material, true)` 可以同步支持该来源的材质选项和关键字。
+
+**皮肤散射**　打开 Ho Geometry Buffer 的「材质表面」、Ho Region Mask 和 Ho SSS。登记接收对象，核对材质使用的 Profile 编号与 Ho SSS 中的条目。先固定灯光和 Profile，在黑色薄度图和耳缘局部亮灰之间切换。材质将薄度写入材质数据的 B 通道，0 不产生散射贡献，读取时还要乘 Profile 的倍率并限制到 0–1。可对照[散射实现](../Runtime/Lighting/Subsurface/Resources/HoUrpExtension/HoSubsurfaceScattering.shader)确认覆盖率和有效深度。
+
 ## 让色阶只影响角色衣服
 
 1. 在角色根节点添加 **Rendering → Ho Region Mask**。展开「表面登记」检查范围。默认登记本物体及子级，需要缩小时勾选「手动指定范围」。同一个 Renderer 只能归属一个登记组。
