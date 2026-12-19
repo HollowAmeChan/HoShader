@@ -23,7 +23,7 @@ Shader "Hidden/HoUrpExtension/Post/Color/GradientMap"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
             // HoSampleGradient*: the same ramp sampling the MaterialGradient module uses.
-            #include "Packages/com.hoshader.urp-extension/Runtime/Materials/Gradient/Shaders/HoMaterialGradientSampling.hlsl"
+            #include "Packages/com.hoshader.urp-extension/Runtime/Post/ShaderLibrary/HoMaterialGradientSampling.hlsl"
 
             float _Intensity;
             float _LayerBlendMode;
