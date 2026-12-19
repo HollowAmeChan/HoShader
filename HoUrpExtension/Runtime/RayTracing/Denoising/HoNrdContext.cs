@@ -29,8 +29,9 @@ namespace HoUrpExtension.NRD
         private int width, height;
         private const int ConstantBytes = 65536;
         protected readonly int constantStride;
-        protected readonly HoNrdTiming timing = new();
-        protected double currentSampleTime;
+        private readonly HoNrdTiming timing = new();
+        internal double CurrentSampleTime { get; private set; }
+        internal float FilteredSeconds => timing.FilteredSeconds;
         internal HoNrdNative.RelaxSettings AppliedSettings
         {
             get; private set;
@@ -48,7 +49,7 @@ namespace HoUrpExtension.NRD
 #if UNITY_EDITOR
             preserveLongInterval = SceneViewPreview;
 #endif
-            currentSampleTime = time;
+            CurrentSampleTime = time;
             reset = timing.Advance(time, preserveLongInterval);
             return timing.Seconds * 1000;
         }

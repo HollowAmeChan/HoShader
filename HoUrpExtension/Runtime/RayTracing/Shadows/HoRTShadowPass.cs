@@ -1,3 +1,4 @@
+using HoUrpExtension.NRD;
 using HoUrpExtension.GeometryBuffer;
 using HoUrpExtension.RT;
 using UnityEngine;
@@ -85,12 +86,9 @@ namespace HoUrpExtension.RTShadow
             d.signature = signature;
             d.lightId = output.light.GetInstanceID();
             d.tanRadius = tanRadius;
-            d.time = Time.unscaledTimeAsDouble;
-#if UNITY_EDITOR
-            if (!Application.isPlaying && camera.cameraType == CameraType.SceneView)
-                d.time = UnityEditor.EditorApplication.timeSinceStartup;
-#endif
+            d.time = HoNrdTiming.SampleTime(camera);
         }
+
         public override void RecordRenderGraph(RenderGraph graph, ContextContainer frame)
         {
             var sourceDepth = frame.GetOrCreate<HoGeometryMaterialRenderGraphResources>().depthTexture;

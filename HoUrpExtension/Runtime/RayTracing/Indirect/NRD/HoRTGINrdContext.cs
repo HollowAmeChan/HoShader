@@ -23,7 +23,6 @@ namespace HoUrpExtension.RTGI.NRD
         internal Matrix4x4 previousView = Matrix4x4.identity, previousProjection = Matrix4x4.identity;
         readonly Dictionary<string, RenderTargetIdentifier> external = new();
         int width, height;
-        float seconds = 1f / 60;
         internal HoRTGINrdContext(ComputeShader[] shaders)
         {
             core = new HoNrdContext(shaders, HoRTGINrdManifest.DenoiserType, HoRTGINrdManifest.Identifiers, HoRTGINrdManifest.Resources, highPrecisionColorPool: true);
@@ -78,15 +77,10 @@ namespace HoUrpExtension.RTGI.NRD
             core.SceneViewPreview = preview;
 #endif
             float deltaMs = core.SetRenderTime(renderTime, out bool timeReset);
-            if (float.IsFinite(deltaMs) && deltaMs > 0)
-            {
-                float sample = Mathf.Clamp(deltaMs * .001f, 1f / 240, 1);
-                seconds += (sample - seconds) * (1 - Mathf.Exp(-sample / .1f));
-            }
             lastReset = reset || timeReset || !historyValid;
             var common = HoNrdNative.CommonSettings.Create(width, height, view, projection, historyValid ? previousView : view, historyValid ? previousProjection : projection, frame, lastReset);
             common.timeDelta = deltaMs;
-            var settings = ReferenceSettings(preview ? 1f / 60 : seconds);
+            var settings = ReferenceSettings(preview ? 1f / 60 : Mathf.Clamp(core.FilteredSeconds, 1f / 240, 1));
             core.Record(cmd, common, external, settings);
             previousView = view;
             previousProjection = projection;

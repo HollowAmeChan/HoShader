@@ -18,7 +18,7 @@ namespace HoUrpExtension.Editor.CharacterSpecialization
 
             Draw("passEvent", "渲染时机", "角色捕获与合成的执行时机。效果和调试从 Ho Character Specialization Volume 控制。");
             Draw("renderScale", "捕获分辨率", "降低捕获分辨率可减少显存带宽。");
-            Draw("pixelReferenceHeight", "像素参考高度", "前发投影用此高度把旧参数换算为画高比例。其他像素效果在启用分辨率缩放时使用此高度。");
+            Draw("pixelReferenceHeight", "像素参考高度", "前发投影按此高度将像素距离换算为画面高度的比例。其他像素效果在启用分辨率缩放时使用此高度。");
             Draw("layerMask", "捕获图层", "选取能写入角色捕获的图层。");
             Draw("minRenderQueue", "最低渲染队列", "捕获包含的最低队列。");
             Draw("maxRenderQueue", "最高渲染队列", "捕获包含的最高队列。");

@@ -94,19 +94,9 @@ namespace HoUrpExtension.RTDI
             projection = projection,
             projectionSample = new HoRTDIProjectionSample(projection, camera.projectionMatrix, context.width, context.height),
             camera = camera,
-            renderTime = RenderTime(camera),
+            renderTime = HoNrdTiming.SampleTime(camera),
             finalSamples = requestedFinalSamples
         };
-        private static double RenderTime(Camera camera)
-        {
-#if UNITY_EDITOR
-            // Scene View repaints can occur while the player clock is
-            // frozen, notably during editor startup/pause. Use editor time.
-            if (!Application.isPlaying && camera.cameraType == CameraType.SceneView)
-                return UnityEditor.EditorApplication.timeSinceStartup;
-#endif
-            return Time.unscaledTimeAsDouble;
-        }
         private static void PrepareAuxiliary(Data d)
         {
             var c = d.context;

@@ -471,6 +471,32 @@ namespace HoUrpExtension.Tests.RayTracing
         }
 
         [Test]
+        public void MultipleGameCameraRequestsWithinOneFrameUseOneDenoiserClock()
+        {
+            Prepare();
+            profile.Add<HoRTVolume>().enable.Override(true);
+            var di = profile.Add<HoRTDIVolume>();
+            var gi = profile.Add<HoRTGIVolume>();
+            di.enable.Override(true);
+            di.denoise.Override(true);
+            gi.enable.Override(true);
+            gi.denoise.Override(true);
+
+            var frame = Time.frameCount;
+            var expected = Time.unscaledTimeAsDouble;
+            for (int i = 0; i < 3; ++i)
+            {
+                Draw();
+                Assert.AreEqual(frame, Time.frameCount);
+                var directDenoiser = direct.ContextForCamera(camera).nrd;
+                var indirectDenoiser = indirect.ContextForCamera(camera).nrd.core;
+                Assert.AreEqual(expected, directDenoiser.CurrentSampleTime, "Direct lighting follows the Game frame.");
+                Assert.AreEqual(expected, indirectDenoiser.CurrentSampleTime, "Indirect lighting drifted between render requests.");
+                Assert.AreEqual(30u, indirectDenoiser.AppliedSettings.diffFrames, "No new Game frame has elapsed.");
+            }
+        }
+
+        [Test]
         public void ProductsFollowTheirOwnSwitchesAndSkinnedCutoutsUpdateAllViews()
         {
             Prepare();

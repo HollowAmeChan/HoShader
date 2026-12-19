@@ -1,4 +1,5 @@
 using System;
+using UnityEngine;
 
 namespace HoUrpExtension.NRD
 {
@@ -6,6 +7,17 @@ namespace HoUrpExtension.NRD
     // Unity frame add samples without pretending the application FPS increased.
     internal sealed class HoNrdTiming
     {
+        // Offline Game requests can render several samples while the Unity frame stays fixed.
+        // Only the editor Scene view needs a clock that advances independently of that frame.
+        internal static double SampleTime(Camera camera)
+        {
+#if UNITY_EDITOR
+            if (!Application.isPlaying && camera.cameraType == CameraType.SceneView)
+                return UnityEditor.EditorApplication.timeSinceStartup;
+#endif
+            return Time.unscaledTimeAsDouble;
+        }
+
         private bool valid;
         private double previous;
         internal float Seconds { get; private set; } = 1f / 60;

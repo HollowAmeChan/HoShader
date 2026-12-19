@@ -251,7 +251,7 @@ namespace HoUrpExtension.Editor.ObjectBuffer
                 case HoAttributeCompositeDebugMode.LaneObjectMask:
                     return "语义通道声明";
                 case HoAttributeCompositeDebugMode.IdentityGroupCoverage:
-                    return "旧身份组遮罩";
+                    return "区域组覆盖率";
                 case HoAttributeCompositeDebugMode.SelectionGroupCoverage:
                     return "具名选区覆盖率";
                 default:

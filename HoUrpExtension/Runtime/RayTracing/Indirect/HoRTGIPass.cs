@@ -1,3 +1,4 @@
+using HoUrpExtension.NRD;
 using HoUrpExtension.Atmosphere;
 using HoUrpExtension.PostProcessing;
 using HoUrpExtension.RT;
@@ -51,7 +52,6 @@ namespace HoUrpExtension.RTGI
         private static readonly ProfilingSampler ProfilingSampler = new("Ho-RTGI");
         private HoRTGIContext context; private HoRTView sceneView; private ComputeShader shader; private RayTracingShader rayShader;
         private HoRTGIFrameSettings settings; private HoRTAnalyticLight[] lights; private int lightCount, signature;
-        private double renderTime;
         private static readonly string[] Stages = { "BuildEnvironmentPdf", "PresampleEnvironment", "ShadeSecondary", "Temporal", "Spatial", "Final" };
         internal HoRTGIPass()
         {
@@ -67,12 +67,8 @@ namespace HoUrpExtension.RTGI
             this.lights = lights;
             this.lightCount = lightCount;
             this.signature = signature;
-            renderTime = Time.unscaledTimeAsDouble;
-#if UNITY_EDITOR
-            if (!Application.isPlaying)
-                renderTime = UnityEditor.EditorApplication.timeSinceStartup;
-#endif
         }
+
         private sealed class Data
         {
             internal HoRTGIContext context; internal HoRTScene.Inputs scene; internal HoRTPrimarySurfaceInputs primary;
@@ -95,7 +91,7 @@ namespace HoUrpExtension.RTGI
             view = view,
             projection = projection,
             camera = camera,
-            renderTime = renderTime
+            renderTime = HoNrdTiming.SampleTime(camera)
         };
         public override void RecordRenderGraph(RenderGraph graph, ContextContainer frame)
         {

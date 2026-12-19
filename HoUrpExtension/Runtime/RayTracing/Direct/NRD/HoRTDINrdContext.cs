@@ -30,17 +30,17 @@ namespace HoUrpExtension.RTDI.NRD
             // accumulated colour with a newly shortened budget retains a stale
             // first response; ongoing motion continues through normal confidence.
             bool restart = StableDiffuseHistory && changed;
-            if (!double.IsFinite(currentSampleTime))
+            if (!double.IsFinite(CurrentSampleTime))
             {
                 lastLightingChange = double.NaN;
                 StableDiffuseHistory = false;
                 return restart;
             }
-            if (changed || double.IsNaN(lastLightingChange) || currentSampleTime < lastLightingChange)
-                lastLightingChange = currentSampleTime;
+            if (changed || double.IsNaN(lastLightingChange) || CurrentSampleTime < lastLightingChange)
+                lastLightingChange = CurrentSampleTime;
             // Retain the existing responsive profile while the camera, scene,
             // or actual light snapshot changes, and while its short history settles.
-            StableDiffuseHistory = currentSampleTime - lastLightingChange >= HoRTDINrdProfile.StableDiffusePeriod;
+            StableDiffuseHistory = CurrentSampleTime - lastLightingChange >= HoRTDINrdProfile.StableDiffusePeriod;
             return restart;
         }
         internal HoRTDINrdContext(ComputeShader[] shaders, uint denoiserType = 14, string[] pipelineIdentifiers = null, string[][] pipelineResources = null, bool highPrecisionColorPool = false)
@@ -109,7 +109,7 @@ namespace HoUrpExtension.RTDI.NRD
             if (SceneViewPreview)
                 SceneViewAccumulatedFrames = settings.accumulationMode == 2 || !StableDiffuseHistory ? 0 : Math.Min(SceneViewSettledSamples, SceneViewAccumulatedFrames + 1);
 #endif
-            var desired = suppliedSettings ?? HoRTDINrdProfile.DenseDI(timing.FilteredSeconds, StableDiffuseHistory);
+            var desired = suppliedSettings ?? HoRTDINrdProfile.DenseDI(FilteredSeconds, StableDiffuseHistory);
 #if UNITY_EDITOR
             // Keep useful sample history even when a large Scene View renders
             // once a second. Keep the responsive history too: at zero samples
