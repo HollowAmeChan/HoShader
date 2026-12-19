@@ -33,6 +33,16 @@ namespace HoUrpExtension.Editor.CharacterSpecialization
                 }
             }
 
+            var feature = (HoCharacterSpecializationRendererFeature)target;
+            if (feature.isActive)
+            {
+                if (!string.IsNullOrEmpty(feature.MissingInput))
+                    EditorGUILayout.HelpBox(feature.MissingInput, MessageType.Warning);
+                if (!string.IsNullOrEmpty(feature.RimLightIssue))
+                    EditorGUILayout.HelpBox(feature.RimLightIssue, MessageType.Info);
+                if (!string.IsNullOrEmpty(feature.CapsuleAOIssue))
+                    EditorGUILayout.HelpBox(feature.CapsuleAOIssue, MessageType.Info);
+            }
             serializedObject.ApplyModifiedProperties();
         }
 

@@ -22,6 +22,9 @@ namespace HoUrpExtension.ObjectBuffer
         private HoObjectBufferPass outputPass;
         private HoObjectBufferDebugPass debugPass;
         private HoRegionMaskPublication publication;
+#if UNITY_EDITOR
+        internal string MissingInput => publication?.MissingInput;
+#endif
         private Material fallbackMaterial;
         private Material resolveMaterial;
         private Material debugMaterial;
@@ -121,7 +124,7 @@ namespace HoUrpExtension.ObjectBuffer
             // Renderer user values must be ready before URP culls and snapshots draw metadata.
             HoObjectBufferRegistry.EnsureBuilt();
             HoObjectBufferPass.ResetGlobalState();
-            HoRegionMaskPublication.ResetCameraState(camera);
+            HoRegionMaskPublication.ResetCameraState();
         }
 
         private bool ShouldRender(in RenderingData renderingData)

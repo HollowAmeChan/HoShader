@@ -25,6 +25,9 @@ namespace HoUrpExtension.ObjectBuffer
         private bool warnedMissingResolveShader;
         private bool warnedMissingDebugShader;
         private readonly HoObjectBufferRendererFeature owner;
+#if UNITY_EDITOR
+        internal string MissingInput => materialSemantics.MissingInput;
+#endif
 
         internal HoRegionMaskPublication(HoObjectBufferRendererFeature owner)
         {
@@ -40,6 +43,9 @@ namespace HoUrpExtension.ObjectBuffer
         {
             Camera camera = renderingData.cameraData.camera;
             HoAttributeCompositeConsumerRegistry.Remove(owner, camera);
+#if UNITY_EDITOR
+            materialSemantics.MissingInput = null;
+#endif
             ResolveSettings(owner.MaskSettings, volume);
             if (!runtimeSettings.enabled)
             {
@@ -47,7 +53,7 @@ namespace HoUrpExtension.ObjectBuffer
                 return;
             }
 
-            materialSemantics.Enqueue(renderer, camera);
+            materialSemantics.Enqueue(renderer);
             bool wantsDebug = WantsDebugView(runtimeSettings, renderingData.cameraData.cameraType);
             EnsureMaterials(wantsDebug);
             if (resolveMaterial == null)
@@ -101,11 +107,10 @@ namespace HoUrpExtension.ObjectBuffer
             if (volume.maskDebugInGameView.overrideState) runtimeSettings.debugInGameView = volume.maskDebugInGameView.value;
         }
 
-        internal static void ResetCameraState(Camera camera)
+        internal static void ResetCameraState()
         {
             HoAttributeCompositeBindings.ResetGlobalState();
             HoRegionMaskSemanticCapturePass.ResetGlobalState();
-            HoRegionMaskSemanticPrecisionDiagnostics.Publish(camera, 0, "Surface producer not recorded");
         }
 
         private static bool WantsDebugView(HoAttributeCompositeSettings activeSettings, CameraType cameraType)

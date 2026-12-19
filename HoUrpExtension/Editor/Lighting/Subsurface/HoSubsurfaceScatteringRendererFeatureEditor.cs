@@ -10,7 +10,6 @@ namespace HoUrpExtension.Editor.SubsurfaceScattering
         private bool showDefaults = true;
         private bool showProfiles;
         private bool showAdvanced;
-        private bool showStatus;
 
         private SerializedProperty settingsProperty;
 
@@ -29,9 +28,9 @@ namespace HoUrpExtension.Editor.SubsurfaceScattering
             DrawDefaults();
             DrawProfiles();
             DrawAdvanced();
-            if (HoVolumeEditorGUI.Section(ref showStatus, "运行状态"))
-                using (new EditorGUI.IndentLevelScope())
-                    DrawRuntimeDiagnostics();
+            var feature = (HoSubsurfaceScatteringRendererFeature)target;
+            if (feature.isActive && !string.IsNullOrEmpty(feature.MissingInput))
+                EditorGUILayout.HelpBox(feature.MissingInput, MessageType.Warning);
 
             serializedObject.ApplyModifiedProperties();
         }
@@ -47,26 +46,6 @@ namespace HoUrpExtension.Editor.SubsurfaceScattering
                 DrawProperty("quality");
                 DrawProperty("strength");
             }
-        }
-
-        private static void DrawRuntimeDiagnostics()
-        {
-            HoSubsurfaceScatteringRuntimeDiagnosticSnapshot snapshot = HoSubsurfaceScatteringRuntimeDiagnostics.CurrentSnapshot;
-            if (!snapshot.IsValid)
-            {
-                EditorGUILayout.LabelField(new GUIContent("状态", "让使用此 RendererFeature 的 Scene/Game camera 渲染一帧后更新。"), new GUIContent("尚无记录"));
-                return;
-            }
-
-            EditorGUILayout.LabelField("帧", snapshot.FrameCount.ToString());
-            EditorGUILayout.LabelField("相机", snapshot.CameraName);
-            EditorGUILayout.LabelField("阶段", snapshot.Stage);
-            EditorGUILayout.LabelField("Camera Color", FormatAvailable(snapshot.CameraColorAvailable));
-            EditorGUILayout.LabelField("Region Mask 覆盖率", FormatAvailable(snapshot.CoverageAvailable));
-            EditorGUILayout.LabelField("Geometry Buffer", FormatAvailable(snapshot.GeometryBufferAvailable));
-
-            if (!snapshot.Ready)
-                EditorGUILayout.HelpBox("Ho-SSS 已跳过：" + snapshot.Reason, MessageType.Warning);
         }
 
         private void DrawProfiles()
@@ -133,11 +112,6 @@ namespace HoUrpExtension.Editor.SubsurfaceScattering
             {
                 EditorGUILayout.PropertyField(property, includeChildren);
             }
-        }
-
-        private static string FormatAvailable(bool available)
-        {
-            return available ? "可用" : "缺失";
         }
 
     }

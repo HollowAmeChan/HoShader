@@ -49,15 +49,11 @@ namespace HoUrpExtension.CharacterSpecialization
             get => captureShadowInputsEnabled;
             set => captureShadowInputsEnabled = value;
         }
-        public string RimLightStatus => rimLightPass?.Status ?? "未启用。";
-        public int RimLightActiveCount => rimLightPass?.LastLightCount ?? 0;
-        public int RimLightShadowCount => rimLightPass?.LastShadowCount ?? 0;
-        public int RimLightCasterDrawCount => rimLightPass?.LastCasterDrawCount ?? 0;
-        public int RimLightRejectedCount => rimLightPass?.LastRejectedCount ?? 0;
-
-        public string CapsuleAOStatus => capsuleAOPass?.Status ?? "未启用。";
-        public int CapsuleAOActiveCount => capsuleAOPass?.LastCapsuleCount ?? 0;
-        public int CapsuleAOReceiverCount => capsuleAOPass?.LastReceiverCount ?? 0;
+#if UNITY_EDITOR
+        internal string MissingInput => pass?.MissingInput;
+        internal string RimLightIssue => rimLightPass?.Status;
+        internal string CapsuleAOIssue => capsuleAOPass?.Status;
+#endif
 
         public override void Create()
         {
@@ -75,7 +71,9 @@ namespace HoUrpExtension.CharacterSpecialization
         public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
         {
             Camera camera = renderingData.cameraData.camera;
-            HoCharacterSpecializationRuntimeDiagnostics.RecordFeature(this);
+#if UNITY_EDITOR
+            if (pass != null) pass.MissingInput = null;
+#endif
             HoAttributeCompositeConsumerRegistry.Remove(this, camera);
             HoCharacterSpecializationVolume volume = GetVolumeComponent();
             HoCharacterSpecializationSettings activeSettings = ResolveSettings(in renderingData, volume);
@@ -93,13 +91,7 @@ namespace HoUrpExtension.CharacterSpecialization
             }
             else capsuleAOPass?.SetInactive();
             if (!ShouldRender(in renderingData, activeSettings))
-            {
-                HoCharacterSpecializationRuntimeDiagnostics.PublishSkipped(
-                    renderingData.cameraData.camera,
-                    "RendererFeature",
-                    GetSkipReason(in renderingData, activeSettings));
                 return;
-            }
 
             EnsureMaterial(activeSettings);
             // 消费者登记（AC 架构 §3）：声明本 feature 读了 schema 里哪些名字。
@@ -113,10 +105,9 @@ namespace HoUrpExtension.CharacterSpecialization
             if (compositeMaterial == null)
             {
                 HoAttributeCompositeConsumerRegistry.Remove(this, renderingData.cameraData.camera);
-                HoCharacterSpecializationRuntimeDiagnostics.PublishSkipped(
-                    renderingData.cameraData.camera,
-                    "RendererFeature",
-                    "合成材质不可用。");
+#if UNITY_EDITOR
+                if (pass != null) pass.MissingInput = "角色合成材质不可用，请检查 Shader 资源。";
+#endif
                 return;
             }
 
@@ -156,7 +147,6 @@ namespace HoUrpExtension.CharacterSpecialization
 
         protected override void Dispose(bool disposing)
         {
-            HoCharacterSpecializationRuntimeDiagnostics.ForgetFeature(this);
             HoAttributeCompositeConsumerRegistry.Remove(this);
             pass?.Dispose();
             pass = null;
@@ -204,29 +194,6 @@ namespace HoUrpExtension.CharacterSpecialization
 
             CameraType cameraType = renderingData.cameraData.cameraType;
             return cameraType == CameraType.Game || cameraType == CameraType.SceneView;
-        }
-
-        private string GetSkipReason(in RenderingData renderingData, HoCharacterSpecializationSettings activeSettings)
-        {
-            if (activeSettings == null)
-            {
-                return "Volume 未启用或当前相机未激活角色特化。";
-            }
-
-            if (!activeSettings.eyeRevealEnabled
-                && !activeSettings.hairDropShadowEnabled
-                && !activeSettings.faceHairDiffuseEnabled
-                && !activeSettings.subjectOutlineEnabled
-                && !activeSettings.enhancedOutlineEnabled
-                && activeSettings.debugMode == HoCharacterSpecializationDebugMode.Off)
-            {
-                return "眼睛透过、前发投影、脸色扩散、主体轮廓、增强轮廓和 debug 均未启用。";
-            }
-
-            CameraType cameraType = renderingData.cameraData.cameraType;
-            return cameraType == CameraType.Game || cameraType == CameraType.SceneView
-                ? "未入队。"
-                : "当前 camera type 不支持。";
         }
 
         private HoCharacterSpecializationSettings ResolveSettings(in RenderingData renderingData, HoCharacterSpecializationVolume volume)
@@ -337,6 +304,9 @@ namespace HoUrpExtension.CharacterSpecialization
 
     internal sealed partial class HoCharacterSpecializationPass : HoDebugRenderPass
     {
+#if UNITY_EDITOR
+        internal string MissingInput { get; set; }
+#endif
         private readonly HoCharacterReferenceFrameBuffer referenceFrameBuffer = new HoCharacterReferenceFrameBuffer();
         private static readonly ProfilingSampler ProfilingSampler = new("Ho-CharacterSpecialization");
         private const int FaceHairDiffuseBlurIterationCount = 2;
@@ -427,31 +397,19 @@ namespace HoUrpExtension.CharacterSpecialization
 
             bool backBufferActive = resourceData.isActiveTargetBackBuffer;
             bool hasCameraColor = resourceData.activeColorTexture.IsValid();
-            bool hasObjectBufferIdentity = acResources.HasIdentityPool;
-            // 语义位平面这帧能不能产出：AC 的 Selection 池在 + 打包材质在。它是合成与两条轮廓源的
-            // **共同输入**，所以它不成立时整支 no-op（没有 AC 就没有角色语义，退化成"什么都不做"而不是猜）。
             bool objectSemanticAvailable = acResources.HasSelectionPool && objectSemanticMaterial != null;
             bool hasGeometryNormalDepth = geometryResources.normalDepthTexture.IsValid();
-            bool hasGeometryDepth = geometryResources.depthTexture.IsValid();
             bool requiresFaceHairDiffuseTextures = RequiresFaceHairDiffuseTextures(settings);
             bool requiresSubjectOutlineTextures = RequiresSubjectOutlineTextures(settings);
             bool requiresEnhancedOutlineTextures = RequiresEnhancedOutlineTextures(settings);
-            HoCharacterSpecializationRuntimeDiagnostics.PublishRenderGraphInputs(
-                cameraData.camera,
-                "Composite",
-                backBufferActive,
-                hasCameraColor,
-                hasObjectBufferIdentity,
-                objectSemanticAvailable,
-                hasGeometryNormalDepth,
-                hasGeometryDepth,
-                false); // Camera-plane outline fade does not require raw geometry depth.
-
-            if (backBufferActive
-                || !hasCameraColor
-                || !objectSemanticAvailable
-                || !hasGeometryNormalDepth)
+            if (backBufferActive || !hasCameraColor || !objectSemanticAvailable || !hasGeometryNormalDepth)
             {
+#if UNITY_EDITOR
+                MissingInput = backBufferActive || !hasCameraColor ? "角色合成需要可读取的相机颜色。" :
+                    objectSemanticMaterial == null ? "角色区域合成 Shader 不可用。" :
+                    !objectSemanticAvailable ? "角色合成需要区域遮罩的选区输出，请检查 Volume 和绘制顺序。" :
+                    "角色合成需要几何缓冲的深度和法线。";
+#endif
                 return;
             }
 

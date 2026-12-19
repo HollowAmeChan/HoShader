@@ -69,13 +69,12 @@ namespace HoUrpExtension.Editor.ObjectBuffer
                 HoAttributeCompositeDemandSnapshot demand = HoAttributeCompositeConsumerRegistry.LastSnapshot;
                 if (demand != null)
                 {
-                    EditorGUILayout.LabelField("最近需求快照", demand.CameraName + " / #" + demand.RenderSequence + " / frame " + demand.Frame);
+                    EditorGUILayout.LabelField("请求相机", demand.CameraName);
                     EditorGUILayout.LabelField("请求资源", demand.Resources + " / lanes 0x" + demand.LaneMask.ToString("X2"));
                 }
-                EditorGUILayout.LabelField("语义精度", HoRegionMaskSemanticPrecisionDiagnostics.Status);
-                if (HoRegionMaskSemanticPrecisionDiagnostics.Frame >= 0)
-                    EditorGUILayout.LabelField("最近相机与采样", HoRegionMaskSemanticPrecisionDiagnostics.CameraName + " / " +
-                        (HoRegionMaskSemanticPrecisionDiagnostics.Samples > 0 ? HoRegionMaskSemanticPrecisionDiagnostics.Samples + "x" : "—"));
+                var feature = (HoObjectBufferRendererFeature)target;
+                if (feature.isActive && !string.IsNullOrEmpty(feature.MissingInput))
+                    EditorGUILayout.HelpBox(feature.MissingInput, MessageType.Info);
             }
         }
 

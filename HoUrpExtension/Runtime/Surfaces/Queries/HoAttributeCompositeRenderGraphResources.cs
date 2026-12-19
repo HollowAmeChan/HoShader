@@ -62,7 +62,6 @@ namespace HoUrpExtension.AttributeComposite
         public TextureHandle semanticWeightedCoverageTexture = TextureHandle.nullHandle;
         public TextureHandle semanticAssociationStatusTexture = TextureHandle.nullHandle;
         public bool correlatedSemantics;
-        public string semanticPrecisionStatus;
         public bool HasCorrelatedSemantics => correlatedSemantics && semanticWrittenCoverageTexture.IsValid() &&
             semanticWeightedCoverageTexture.IsValid() && semanticAssociationStatusTexture.IsValid();
 
@@ -123,7 +122,6 @@ namespace HoUrpExtension.AttributeComposite
             semanticWeightedCoverageTexture = TextureHandle.nullHandle;
             semanticAssociationStatusTexture = TextureHandle.nullHandle;
             correlatedSemantics = false;
-            semanticPrecisionStatus = null;
             geometryCoverageTexture = TextureHandle.nullHandle;
             geometryNormalDepthTexture = TextureHandle.nullHandle;
             outlineCoverageTexture = TextureHandle.nullHandle;

@@ -81,6 +81,9 @@ namespace HoUrpExtension.SubsurfaceScattering
 
         private readonly HoSubsurfaceScatteringSettings resolvedSettings = new HoSubsurfaceScatteringSettings();
         private HoSubsurfaceScatteringSourcePass sourcePass;
+#if UNITY_EDITOR
+        internal string MissingInput => sourcePass?.MissingInput;
+#endif
         private HoSubsurfaceScatteringBlurPass horizontalBlurPass;
         private HoSubsurfaceScatteringBlurPass verticalBlurPass;
         private HoSubsurfaceScatteringTransmissionGatherPass transmissionGatherPass;
@@ -121,24 +124,15 @@ namespace HoUrpExtension.SubsurfaceScattering
             Camera camera = renderingData.cameraData.camera;
             HoAttributeCompositeConsumerRegistry.Remove(this, camera);
             HoSubsurfaceScatteringSettings activeSettings = ResolveSettings();
+#if UNITY_EDITOR
+            if (sourcePass != null) sourcePass.MissingInput = null;
+#endif
             if (!ShouldRender(in renderingData, activeSettings))
-            {
-                HoSubsurfaceScatteringRuntimeDiagnostics.PublishSkipped(
-                    renderingData.cameraData.camera,
-                    "RendererFeature",
-                    GetSkipReason(in renderingData, activeSettings));
                 return;
-            }
 
             EnsureMaterial();
             if (material == null)
-            {
-                HoSubsurfaceScatteringRuntimeDiagnostics.PublishSkipped(
-                    renderingData.cameraData.camera,
-                    "RendererFeature",
-                    "材质不可用。");
                 return;
-            }
 
             HoAttributeCompositeConsumerRegistry.DeclareForCamera(camera, this, "Ho Subsurface Scattering", queries: null,
                 resources: HoACDemandResources.MaterialSurface);
@@ -220,22 +214,6 @@ namespace HoUrpExtension.SubsurfaceScattering
             return cameraType == CameraType.Game;
         }
 
-        private static string GetSkipReason(in RenderingData renderingData, HoSubsurfaceScatteringSettings activeSettings)
-        {
-            if (activeSettings == null)
-            {
-                return "当前相机的 Volume 未启用 SSS。";
-            }
-
-            CameraType cameraType = renderingData.cameraData.cameraType;
-            if (cameraType == CameraType.SceneView && !activeSettings.renderInSceneView)
-            {
-                return "Scene View 渲染已关闭。";
-            }
-
-            return "当前 camera type 不支持。";
-        }
-
         private void EnsureMaterial()
         {
             Shader shader = settings != null && settings.shader != null
@@ -304,6 +282,9 @@ namespace HoUrpExtension.SubsurfaceScattering
 
     internal sealed class HoSubsurfaceScatteringSourcePass : ScriptableRenderPass
     {
+#if UNITY_EDITOR
+        internal string MissingInput { get; set; }
+#endif
         private static readonly ProfilingSampler ProfilingSampler = new("Ho-SubsurfaceScattering Source");
         private HoSubsurfaceScatteringSettings settings;
         private Material material;
@@ -346,14 +327,13 @@ namespace HoUrpExtension.SubsurfaceScattering
             bool hasCameraColor = cameraColor.IsValid();
             bool hasCoverageSource = acResources.HasIdentityPool;
             bool hasGeometryBuffer = geometryResources.HasRequiredTextures;
-            HoSubsurfaceScatteringRuntimeDiagnostics.PublishBufferStatus(
-                cameraData.camera,
-                "Source",
-                hasCameraColor,
-                hasCoverageSource,
-                hasGeometryBuffer);
             if (!hasCameraColor || !hasCoverageSource || !hasGeometryBuffer)
             {
+#if UNITY_EDITOR
+                MissingInput = !hasCameraColor ? "当前相机颜色不可用。" :
+                    !hasCoverageSource ? "请在 Volume 启用区域遮罩并在散射前生成物体覆盖率。" :
+                    "请在 Volume 启用几何缓冲并在散射前生成深度和法线。";
+#endif
                 return;
             }
 
@@ -367,8 +347,9 @@ namespace HoUrpExtension.SubsurfaceScattering
                 || !surfaceResources.reflectionTexture.IsValid()
                 || !surfaceResources.ownerTexture.IsValid())
             {
-                HoSubsurfaceScatteringRuntimeDiagnostics.PublishSkipped(
-                    cameraData.camera, "Source", "SurfaceBuffer 输入不可用或尚未在本相机中生成。");
+#if UNITY_EDITOR
+                MissingInput = "请启用几何缓冲的材质表面输出，并检查绘制顺序。";
+#endif
                 return;
             }
 

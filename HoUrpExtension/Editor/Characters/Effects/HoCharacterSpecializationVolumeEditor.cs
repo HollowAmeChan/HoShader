@@ -139,22 +139,6 @@ namespace HoUrpExtension.Editor.CharacterSpecialization
                 PropertyField(debugScene, new GUIContent("显示在场景视图"));
                 PropertyField(debugGame, new GUIContent("显示在游戏视图"));
                 if (EditorGUI.EndChangeCheck()) SceneView.RepaintAll();
-
-                var snapshot = HoCharacterSpecializationRuntimeDiagnostics.CurrentSnapshot;
-                string status = snapshot.IsValid ? snapshot.CameraName + " / " + (snapshot.Ready ? "输入有效" : "合成未就绪") : "尚无帧";
-                string details = snapshot.IsValid
-                    ? $"第 {snapshot.FrameCount} 帧 · {snapshot.Stage}\n{snapshot.Reason}"
-                    : "让使用此 Renderer 的相机渲染一帧后查看状态。";
-                EditorGUILayout.LabelField(new GUIContent("最近一帧", details), new GUIContent(status, details));
-
-                var feature = HoCharacterSpecializationRuntimeDiagnostics.CurrentFeature;
-                if (feature != null)
-                {
-                    EditorGUILayout.LabelField(new GUIContent("专用边光", feature.RimLightStatus),
-                        new GUIContent($"光源 {feature.RimLightActiveCount} · 投影 {feature.RimLightShadowCount}", feature.RimLightStatus));
-                    EditorGUILayout.LabelField(new GUIContent("胶囊 AO", feature.CapsuleAOStatus),
-                        new GUIContent($"胶囊 {feature.CapsuleAOActiveCount} · 接收面 {feature.CapsuleAOReceiverCount}", feature.CapsuleAOStatus));
-                }
             }
         }
 

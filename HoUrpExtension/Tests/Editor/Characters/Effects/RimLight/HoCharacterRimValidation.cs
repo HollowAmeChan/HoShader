@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Linq;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Runtime.InteropServices;
@@ -82,8 +83,9 @@ namespace HoUrpExtension.Editor.CharacterSpecialization
                 config.enabled=true; config.maxLightsPerCharacter=256; config.shadowBudget=256; config.atlasSize=128;
                 pass = new HoCharacterRimPass();
                 var frame = Prepare(pass,config,camera);
-                Assert.That(pass.LastLightCount,Is.EqualTo(64),"A small atlas discarded valid sources instead of filling its capacity");
-                Assert.That(pass.LastShadowCount,Is.EqualTo(64)); Assert.That(pass.LastRejectedCount,Is.EqualTo(1));
+                Assert.That(LightCount(frame),Is.EqualTo(64),"A small atlas discarded valid sources instead of filling its capacity");
+                Assert.That(ShadowCount(frame),Is.EqualTo(64)); Assert.That(group.GetComponentsInChildren<HoCharacterRimLight>()
+                    .Count(light => light.Status?.Contains("图集容量") == true), Is.EqualTo(1));
                 foreach(object slice in (IEnumerable)Field<object>(frame,"slices"))
                 {
                     Rect viewport=Field<Rect>(slice,"viewport");
@@ -165,8 +167,8 @@ namespace HoUrpExtension.Editor.CharacterSpecialization
                 config.enabled = true; config.atlasSize = 256;
                 pass = new HoCharacterRimPass();
                 object frame = Prepare(pass, config, camera);
-                Assert.That(pass.LastLightCount, Is.EqualTo(1));
-                Assert.That(pass.LastShadowCount, Is.EqualTo(1));
+                Assert.That(LightCount(frame), Is.EqualTo(1));
+                Assert.That(ShadowCount(frame), Is.EqualTo(1));
                 object gpu = ((Array)Field<object>(frame, "lights")).GetValue(0);
                 Vector4 uploadedDirection = Field<Vector4>(gpu, "directionWidth");
                 Assert.That(Vector3.Distance((Vector3)uploadedDirection, -source.transform.forward), Is.LessThan(1e-5));
@@ -299,7 +301,7 @@ namespace HoUrpExtension.Editor.CharacterSpecialization
                 config.enabled = true; config.maxLightsPerCharacter = 3; config.shadowBudget = 2; config.atlasSize = 256;
                 pass = new HoCharacterRimPass();
                 object frame = Prepare(pass, config, camera);
-                Require(pass.LastLightCount == 3 && pass.LastShadowCount == 0, "Four sources were not limited by the role budget");
+                Require(LightCount(frame) == 3 && ShadowCount(frame) == 0, "Four sources were not limited by the role budget");
                 var ranges = Field<Vector4[]>(frame, "ranges");
                 Require(ranges[a.groupId].y == 3 && ranges[b.groupId].y == 0, "Per-role source ranges leaked to another role");
                 config.maxLightsPerCharacter = 8;
@@ -307,27 +309,27 @@ namespace HoUrpExtension.Editor.CharacterSpecialization
                 pass.Setup(config, camera);
                 typeof(HoCharacterRimPass).GetField("currentXr", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(pass, true);
                 MethodInfo prepareXr = typeof(HoCharacterRimPass).GetMethod("Prepare", BindingFlags.Instance | BindingFlags.NonPublic);
-                prepareXr.Invoke(pass, new object[] { camera, camera.worldToCameraMatrix, camera.projectionMatrix, 128, 128 });
-                Require(pass.LastLightCount == 3 && pass.LastShadowCount == 0 && pass.LastRejectedCount == 1
+                frame = prepareXr.Invoke(pass, new object[] { camera, camera.worldToCameraMatrix, camera.projectionMatrix, 128, 128 });
+                Require(LightCount(frame) == 3 && ShadowCount(frame) == 0 && sources.Count(source => !source.Status.StartsWith("已发布")) == 1
                     && sources[0].Status.Contains("XR"), "XR did not reject only the requested-shadow source");
                 typeof(HoCharacterRimPass).GetField("currentXr", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(pass, false);
                 sources[0].castShadows = false;
                 sources[0].width = float.NaN;
-                Prepare(pass, config, camera);
-                Require(pass.LastLightCount == 3, "Runtime NaN width entered the source buffer");
+                frame = Prepare(pass, config, camera);
+                Require(LightCount(frame) == 3, "Runtime NaN width entered the source buffer");
                 sources[0].width = .3f; sources[0].softness = float.PositiveInfinity;
-                Prepare(pass, config, camera);
-                Require(pass.LastLightCount == 3, "Runtime infinite softness entered the source buffer");
+                frame = Prepare(pass, config, camera);
+                Require(LightCount(frame) == 3, "Runtime infinite softness entered the source buffer");
                 sources[0].softness = .5f; sources[0].shadowStrength = float.NaN;
-                Prepare(pass, config, camera);
-                Require(pass.LastLightCount == 3, "Runtime NaN shadow strength entered the source buffer");
+                frame = Prepare(pass, config, camera);
+                Require(LightCount(frame) == 3, "Runtime NaN shadow strength entered the source buffer");
                 sources[0].shadowStrength = 1; sources[0].intensity = float.MaxValue;
                 sources[0].color = new Color(4, 4, 4, 1);
-                Prepare(pass, config, camera);
-                Require(pass.LastLightCount == 3, "Finite HDR inputs overflowed into the source buffer");
+                frame = Prepare(pass, config, camera);
+                Require(LightCount(frame) == 3, "Finite HDR inputs overflowed into the source buffer");
                 sources[0].intensity = 1; sources[0].color = new Color(-1, .25f, 2, 1);
                 frame = Prepare(pass, config, camera);
-                Require(pass.LastLightCount == 4, "Valid HDR with a negative component was rejected");
+                Require(LightCount(frame) == 4, "Valid HDR with a negative component was rejected");
                 object firstLight = ((Array)Field<object>(frame, "lights")).GetValue(0);
                 Vector4 colorSoftness = Field<Vector4>(firstLight, "colorSoftness");
                 Require(colorSoftness.x == 0 && colorSoftness.z > 1 && HoCharacterRimLightFinite(colorSoftness.z),
@@ -338,9 +340,9 @@ namespace HoUrpExtension.Editor.CharacterSpecialization
                 // Mono retains intermediate float arithmetic at higher precision.
                 hidden.transform.position = new Vector3(1000, 0, 0);
                 config.depthBias = config.normalBias = float.MaxValue;
-                Prepare(pass, config, camera);
-                Require(pass.LastLightCount == 3 && pass.LastShadowCount == 0 && pass.LastRejectedCount == 1,
-                    $"Overflowing shadow-offset rejection: lights={pass.LastLightCount}, shadows={pass.LastShadowCount}, rejected={pass.LastRejectedCount}, status={sources[0].Status}");
+                frame = Prepare(pass, config, camera);
+                Require(LightCount(frame) == 3 && ShadowCount(frame) == 0 && sources.Count(source => !source.Status.StartsWith("已发布")) == 1,
+                    $"Overflowing shadow-offset rejection: lights={LightCount(frame)}, shadows={ShadowCount(frame)}, status={sources[0].Status}");
                 config.depthBias = config.normalBias = 1;
                 hidden.transform.position = new Vector3(50, 0, 0);
                 MethodInfo finiteBounds = typeof(HoCharacterRimPass).GetMethod("FiniteBounds", BindingFlags.Static | BindingFlags.NonPublic);
@@ -349,7 +351,7 @@ namespace HoUrpExtension.Editor.CharacterSpecialization
                     "Finite center/extents with overflowing min/max passed shadow bounds validation");
                 sources[0].castShadows = sources[1].castShadows = sources[2].castShadows = true;
                 frame = Prepare(pass, config, camera);
-                Require(pass.LastLightCount == 3 && pass.LastShadowCount == 2 && pass.LastRejectedCount == 1,
+                Require(LightCount(frame) == 3 && ShadowCount(frame) == 2 && sources.Count(source => !source.Status.StartsWith("已发布")) == 1,
                     "Shadow-budget exhaustion silently published an unshadowed requested source");
                 var slices = (IEnumerable)Field<object>(frame, "slices");
                 foreach (object slice in slices)
@@ -366,8 +368,8 @@ namespace HoUrpExtension.Editor.CharacterSpecialization
                     Require(foundHidden, "Offscreen non-receiving role member was omitted from the shadow");
                 }
                 config.enabled = false;
-                Prepare(pass, config, camera);
-                Require(pass.LastLightCount == 0 && pass.LastShadowCount == 0, "Disabled feature retained sources");
+                frame = Prepare(pass, config, camera);
+                Require(LightCount(frame) == 0 && ShadowCount(frame) == 0, "Disabled feature retained sources");
                 Type gpu = typeof(HoCharacterRimPass).Assembly.GetType("HoUrpExtension.CharacterSpecialization.HoCharacterRimGpuLight");
                 Require(gpu != null && Marshal.SizeOf(gpu) == 144, "GPU source stride is not 144 bytes");
                 Debug.Log("[Ho Rim Validation] PASS: GPU current-identity group/part/selection queries (including zero w and alias), parent/ancestor rebinding, nearest disabled group, four sources, group ranges, independent shadow budget, exact original-pass caster group, offscreen nonreceiver caster, TwoSided policy, disable, GPU stride. GPU shadow visibility is validated separately.");
@@ -381,6 +383,9 @@ namespace HoUrpExtension.Editor.CharacterSpecialization
                 HoObjectBufferRegistry.MarkDirty();
             }
         }
+
+        private static int LightCount(object frame) => Field<Array>(frame, "lights")?.Length ?? 0;
+        private static int ShadowCount(object frame) => Field<Array>(frame, "slices")?.Length ?? 0;
 
         private static object Prepare(HoCharacterRimPass pass, HoCharacterRimConfiguration config, Camera camera)
         {

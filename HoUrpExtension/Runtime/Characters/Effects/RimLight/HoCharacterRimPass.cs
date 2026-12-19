@@ -76,12 +76,7 @@ namespace HoUrpExtension.CharacterSpecialization
         private HoCharacterRimConfiguration configuration;
         private Camera setupCamera;
         private bool currentXr;
-        public string Status { get; private set; } = "未启用。";
-        public int LastLightCount { get; private set; }
-        public int LastShadowCount { get; private set; }
-        public int LastCasterDrawCount { get; private set; }
-        public int LastRejectedCount { get; private set; }
-        public GraphicsFormat LastShadowFormat { get; private set; }
+        internal string Status { get; private set; }
 
         public HoCharacterRimPass()
         {
@@ -99,9 +94,7 @@ namespace HoUrpExtension.CharacterSpecialization
 
         internal void SetInactive(Camera camera)
         {
-            Status = "未启用。";
-            LastLightCount = LastShadowCount = LastCasterDrawCount = LastRejectedCount = 0;
-            LastShadowFormat = GraphicsFormat.None;
+            Status = null;
             if (camera != null && cameras.Remove(camera.GetInstanceID(), out var resources))
                 resources.Dispose();
         }
@@ -114,8 +107,6 @@ namespace HoUrpExtension.CharacterSpecialization
 
         private Frame Prepare(Camera camera, Matrix4x4 view, Matrix4x4 projection, int width, int height)
         {
-            LastLightCount = LastShadowCount = LastCasterDrawCount = LastRejectedCount = 0;
-            LastShadowFormat = GraphicsFormat.None;
             var frame = new Frame { cameraView = view, cameraProjection = projection,
                 cameraPosition = camera.transform.position, width = width, height = height,
                 cameraGPUProjection = GL.GetGPUProjectionMatrix(projection, true),
@@ -136,7 +127,7 @@ namespace HoUrpExtension.CharacterSpecialization
             foreach (var component in HoCharacterRimLight.Active)
             {
                 if (component == null) continue;
-                if (!component.TryResolve(out var owner, out var query)) { LastRejectedCount++; continue; }
+                if (!component.TryResolve(out var owner, out var query)) { continue; }
                 // A parallel source's position is irrelevant: qualify the character, not the empty object's layer/radius.
                 if (!memberCache.TryGetValue(owner, out var members))
                 { members = new List<Renderer>(); HoACSurfaceCatalog.CollectRenderers(owner, members); memberCache.Add(owner, members); }
@@ -175,7 +166,7 @@ namespace HoUrpExtension.CharacterSpecialization
             {
                 if (source.group.groupId != lastGroup) { lastGroup = source.group.groupId; groupCount = 0; }
                 if (++groupCount > configuration.maxLightsPerCharacter)
-                { source.component.Status = "超过所属角色活动源预算。"; LastRejectedCount++; continue; }
+                { source.component.Status = "超过所属角色活动源预算。"; continue; }
                 selected.Add(source);
             }
             int requestedShadows = 0;
@@ -189,7 +180,6 @@ namespace HoUrpExtension.CharacterSpecialization
             int side = Mathf.Max(1, Mathf.CeilToInt(Mathf.Sqrt(shadowCount)));
             int tileSize = configuration.atlasSize / side;
             GraphicsFormat shadowFormat = SelectShadowFormat();
-            LastShadowFormat = shadowFormat;
             bool depthSupported = shadowFormat != GraphicsFormat.None;
             var slices = new List<Slice>();
             var output = new List<HoCharacterRimGpuLight>();
@@ -199,23 +189,21 @@ namespace HoUrpExtension.CharacterSpecialization
                 if (shadow && currentXr)
                 {
                     source.component.Status = "当前 XR 相机暂不支持专用 Rim 阴影；请求投影的源已跳过，关闭投影可用。";
-                    LastRejectedCount++; continue;
+                    continue;
                 }
                 if (shadow && (slices.Count >= shadowCount || tileSize < 16 || !depthSupported))
                 {
                     source.component.Status = !depthSupported ? "阴影深度格式不可用；请求阴影的源已跳过。"
                         : "超过当前相机阴影预算或图集容量；请求阴影的源已跳过。";
-                    LastRejectedCount++; continue;
+                    continue;
                 }
                 if (shadow)
                 {
                     var members = new List<Renderer>();
                     HoACSurfaceCatalog.CollectRenderers(source.group, new[] { source.component.casterSelectionId }, members);
                     if (!BuildSlice(source, members, slices.Count, side, tileSize, configuration, out Slice slice, out string reason))
-                    { source.component.Status = reason; LastRejectedCount++; continue; }
+                    { source.component.Status = reason; continue; }
                     slices.Add(slice);
-                    foreach (var caster in slice.casters)
-                        LastCasterDrawCount += caster.twoSided ? 2 : 1;
                 }
                 int group = source.group.groupId;
                 if (frame.ranges[group].y == 0) frame.ranges[group].x = output.Count;
@@ -223,11 +211,10 @@ namespace HoUrpExtension.CharacterSpecialization
                 output.Add(source.gpu);
                 source.component.Status = shadow ? "已发布：所属角色局部阴影。" : "已发布：显式无遮挡补边。";
             }
-            LastLightCount = output.Count; LastShadowCount = slices.Count;
             frame.lights = output.ToArray(); frame.slices = slices.ToArray();
             if (output.Count == 0)
             {
-                Status = currentXr && LastRejectedCount > 0
+                Status = currentXr && requestedShadows > 0
                     ? "XR 相机仅支持关闭投影的 Rim 源；当前请求投影的源均已跳过。"
                     : "没有可发布的有效 Rim 源。";
                 return frame;
@@ -262,9 +249,7 @@ namespace HoUrpExtension.CharacterSpecialization
             frame.resources = resource;
             frame.atlasSize = new Vector4(1f / configuration.atlasSize, 1f / configuration.atlasSize,
                 configuration.atlasSize, configuration.atlasSize);
-            Status = $"Rim {LastLightCount}，阴影 {LastShadowCount}，原材质 ShadowCaster 绘制 {LastCasterDrawCount}，预算/无效跳过 {LastRejectedCount}。"
-                + (LastShadowCount > 0 ? $" 深度 {shadowFormat}。" : string.Empty)
-                + (currentXr ? " XR 相机仅支持关闭投影的源。" : string.Empty);
+            Status = currentXr && requestedShadows > 0 ? "XR 相机仅支持关闭投影的边光。" : null;
             Prune(camera);
             return frame;
         }

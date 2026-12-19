@@ -107,12 +107,20 @@ namespace HoUrpExtension.Tests
                 effects.capsuleAOEnabled=false;Render();yield return null;Render();float baseline=ReadColor();
                 Assert.That(baseline,Is.GreaterThan(.9f));
                 effects.capsuleAOEnabled=true;Render();
-                Assert.That(character.CapsuleAOActiveCount,Is.EqualTo(1),character.CapsuleAOStatus);
-                Assert.That(ReadColor(),Is.EqualTo(baseline*.6f).Within(.008f),character.CapsuleAOStatus);
+                // Inspect the pass input, avoiding a test-only counter on the runtime feature.
+                const BindingFlags fields = BindingFlags.NonPublic | BindingFlags.Instance;
+                var pass = (HoCapsuleAOPass)typeof(HoCharacterSpecializationRendererFeature)
+                    .GetField("capsuleAOPass", fields).GetValue(character);
+                object[] arguments = { camera, target.width, target.height,
+                    GL.GetGPUProjectionMatrix(camera.projectionMatrix, true) * camera.worldToCameraMatrix, null };
+                Assert.That((bool)typeof(HoCapsuleAOPass).GetMethod("Prepare", fields).Invoke(pass, arguments), Is.True, character.CapsuleAOIssue);
+                var inputs = arguments[4];
+                Assert.That(inputs.GetType().GetField("count", fields).GetValue(inputs), Is.EqualTo(1));
+                Assert.That(ReadColor(),Is.EqualTo(baseline*.6f).Within(.008f),character.CapsuleAOIssue);
                 Assert.That(probe.hasAO,Is.False,"Receiver overlay must work with no HoAO producer or GB.");
                 Assert.That(ReadColor(.75f,.5f),Is.EqualTo(baseline).Within(.008f));
                 effects.capsuleAOMode=HoCapsuleAOMode.Cross;Render();
-                Assert.That(ReadColor(),Is.EqualTo(baseline*.6f).Within(.008f),character.CapsuleAOStatus);
+                Assert.That(ReadColor(),Is.EqualTo(baseline*.6f).Within(.008f),character.CapsuleAOIssue);
                 emitter.transform.position=Vector3.zero;Render();
                 Assert.That(ReadColor(),Is.EqualTo(baseline*.6f).Within(.008f),"Cross disappeared when the bone pivot was on the floor and the capsule penetrated it.");
                 ground.transform.rotation=Quaternion.Euler(15,0,0);Render();

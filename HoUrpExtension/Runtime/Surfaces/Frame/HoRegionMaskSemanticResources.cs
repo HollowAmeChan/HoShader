@@ -12,7 +12,6 @@ namespace HoUrpExtension.AttributeComposite
         public TextureHandle semanticWeightedCoverageTexture;
         public TextureHandle semanticAssociationStatusTexture;
         public HoSemanticSampleDomain semanticSampleDomain;
-        public string semanticPrecisionStatus = "Not recorded";
 
         public bool HasSemanticLanes => semanticOwnerTexture.IsValid() && semanticLaneTextures[0].IsValid();
         public bool HasCorrelatedSemantics => semanticSampleDomain.IsValid && semanticWrittenCoverageTexture.IsValid() &&
@@ -25,7 +24,6 @@ namespace HoUrpExtension.AttributeComposite
             semanticWeightedCoverageTexture = TextureHandle.nullHandle;
             semanticAssociationStatusTexture = TextureHandle.nullHandle;
             semanticSampleDomain = default;
-            semanticPrecisionStatus = "Not recorded";
             System.Array.Fill(semanticLaneTextures, TextureHandle.nullHandle);
         }
     }

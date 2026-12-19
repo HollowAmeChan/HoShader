@@ -22,8 +22,20 @@ namespace HoUrpExtension.AttributeComposite
         private HoSurfaceBufferSettings settings;
         private FilteringSettings filtering;
         private Material reduce;
-        private bool writersSupported;
-        private string writerStatus;
+        private static readonly ShaderTagId LightModeTag = new("LightMode");
+        private static readonly ShaderTagId SingleSampleWriter = new("HoSurfaceSemantic");
+#if UNITY_EDITOR
+        internal string MissingInput { get; set; }
+#endif
+
+        [System.Diagnostics.Conditional("UNITY_EDITOR")]
+        private void Fallback(string reason)
+        {
+#if UNITY_EDITOR
+            MissingInput = reason;
+#endif
+        }
+
         private static readonly int IdentitySamplesId = Shader.PropertyToID("_HoCorrelatedIdentitySamples");
         private static readonly int SurfaceSamplesId = Shader.PropertyToID("_HoCorrelatedSurfaceSamples");
         private static readonly int Id0Id = Shader.PropertyToID("_HoCorrelatedId0");
@@ -42,12 +54,10 @@ namespace HoUrpExtension.AttributeComposite
             filtering = filter;
             renderPassEvent = active.passEvent;
             ConfigureInput(ScriptableRenderPassInput.None);
-            writersSupported = WritersSupported(out writerStatus);
         }
         public void Dispose() { CoreUtils.Destroy(reduce); reduce = null; }
-        private bool WritersSupported(out string status)
+        private bool WritersSupported()
         {
-            status = "Legacy-only semantic writer";
             checkedMaterials.Clear();
             foreach (HoObjectBufferGroup group in HoObjectBufferGroup.GetActiveGroups())
             {
@@ -61,19 +71,27 @@ namespace HoUrpExtension.AttributeComposite
                     foreach (Material material in materials)
                     {
                         if (material == null || material.renderQueue < settings.minRenderQueue || material.renderQueue > settings.maxRenderQueue || !checkedMaterials.Add(material)) continue;
-                        bool legacy = false;
-                        for (int i = 0; i < material.passCount; i++)
-                            if (material.shader.FindPassTagValue(i, new ShaderTagId("LightMode")).name == "HoSurfaceSemantic") legacy = true;
+
                         int correlatedPass = material.FindPass(PassName);
-                        if (legacy && (correlatedPass < 0 || !material.GetShaderPassEnabled(LightMode))) return false;
-                        #if UNITY_EDITOR
+                        if (correlatedPass < 0 || !material.GetShaderPassEnabled(LightMode))
+                        {
+                            for (int i = 0; i < material.passCount; i++)
+                            {
+                                if (material.shader.FindPassTagValue(i, LightModeTag) != SingleSampleWriter)
+                                    continue;
+                                Fallback("有材质仅提供单采样区域，当前使用单采样结果。");
+                                return false;
+                            }
+                            continue;
+                        }
+#if UNITY_EDITOR
                         // Cold asynchronous variants may draw a temporary fallback. Never label that capture exact.
-                        if (correlatedPass >= 0 && !UnityEditor.ShaderUtil.IsPassCompiled(material, correlatedPass))
+                        if (!UnityEditor.ShaderUtil.IsPassCompiled(material, correlatedPass))
                         {
                             UnityEditor.ShaderUtil.CompilePass(material, correlatedPass, !UnityEditor.ShaderUtil.allowAsyncCompilation);
                             if (!UnityEditor.ShaderUtil.IsPassCompiled(material, correlatedPass))
                             {
-                                status = "Semantic writer variant compiling";
+                                Fallback("正在编译材质区域 Shader，暂时使用单采样结果。");
                                 return false;
                             }
                         }
@@ -85,19 +103,18 @@ namespace HoUrpExtension.AttributeComposite
         }
         public override void RecordRenderGraph(RenderGraph graph, ContextContainer frame)
         {
-            HoRegionMaskSemanticResources output = frame.GetOrCreate<HoRegionMaskSemanticResources>();
             UniversalCameraData camera = frame.Get<UniversalCameraData>();
             if (!HoAttributeCompositeConsumerRegistry.Freeze(camera.camera).NeedsCorrelatedSemantic)
-            { SetStatus(output, camera, 0, "No correlated semantic demand"); return; }
+                return;
             if (settings == null || !settings.enableSemanticLanes || !settings.enableCorrelatedSemantics)
-            { SetStatus(output, camera, 0, "Correlated semantics disabled"); return; }
+                return;
             HoObjectBufferRenderGraphResources ob = frame.GetOrCreate<HoObjectBufferRenderGraphResources>();
             var descriptor = camera.cameraTargetDescriptor;
             if (!ob.HasRequiredTextures || !ob.identitySampleTexture.IsValid() || !ob.sampleDomain.IsValid)
-            { SetStatus(output, camera, 0, "OB sample domain unavailable"); return; }
+            { Fallback("无法获取物体逐样本身份，请检查区域遮罩绘制顺序。"); return; }
             if (descriptor.dimension != TextureDimension.Tex2D || descriptor.volumeDepth != 1 || descriptor.useDynamicScale || camera.camera.rect != new Rect(0,0,1,1) ||
                 (SystemInfo.graphicsDeviceType != GraphicsDeviceType.Direct3D11 && SystemInfo.graphicsDeviceType != GraphicsDeviceType.Direct3D12) || SystemInfo.graphicsShaderLevel < 50)
-            { SetStatus(output, camera, 0, "Sample domain/platform requires legacy path"); return; }
+            { Fallback("当前相机或设备不支持逐样本关联，使用单采样结果。"); return; }
             HoSemanticSampleDomain domain = new HoSemanticSampleDomain
             {
                 cameraId = camera.camera.GetInstanceID(), frame = Time.frameCount, width = descriptor.width, height = descriptor.height,
@@ -105,18 +122,22 @@ namespace HoUrpExtension.AttributeComposite
                 samples = ob.sampleDomain.samples, view = camera.GetViewMatrix(), projection = camera.GetProjectionMatrix(),
                 viewport = camera.camera.rect
             };
-            if (!domain.Matches(ob.sampleDomain)) { SetStatus(output, camera, 0, "Identity/Material sample domain mismatch"); return; }
-            if (!writersSupported) { SetStatus(output, camera, 0, writerStatus); return; }
+            if (!domain.Matches(ob.sampleDomain)) { Fallback("物体与材质的采样位置不一致，使用单采样结果。"); return; }
             var packetDescriptor = descriptor;
             packetDescriptor.graphicsFormat = GraphicsFormat.R8G8B8A8_UNorm; packetDescriptor.depthStencilFormat = GraphicsFormat.None;
             packetDescriptor.depthBufferBits = 0; packetDescriptor.msaaSamples = domain.samples;
             if (SystemInfo.GetRenderTextureSupportedMSAASampleCount(packetDescriptor) != domain.samples ||
                 !SystemInfo.IsFormatSupported(GraphicsFormat.R16G16B16A16_SFloat, GraphicsFormatUsage.Render) || SystemInfo.supportedRenderTargetCount < 3)
-            { SetStatus(output, camera, 0, "Association attachment format unsupported"); return; }
+            { Fallback("逐样本关联需要支持对应的渲染纹理格式，使用单采样结果。"); return; }
+            // Material inspection can touch every assigned renderer. Only perform it after
+            // the camera actually requests this data and its identity samples are usable.
+            if (!WritersSupported()) return;
+
+            var output = frame.GetOrCreate<HoRegionMaskSemanticResources>();
             if (reduce == null)
             {
                 Shader shader = Shader.Find(ReduceShader);
-                if (shader == null || !shader.isSupported) { SetStatus(output, camera, 0, "Association shader unavailable"); return; }
+                if (shader == null || !shader.isSupported) { Fallback("逐样本关联 Shader 不可用，使用单采样结果。"); return; }
                 reduce = CoreUtils.CreateEngineMaterial(shader);
             }
             TextureHandle packet = graph.CreateTexture(new TextureDesc(domain.width, domain.height)
@@ -145,9 +166,9 @@ namespace HoUrpExtension.AttributeComposite
                     c.cmd.DrawRendererList(d.list);
                 });
             }
-            TextureHandle written = Statistics(graph, domain, "_HoSurfaceSemanticWrittenCoverage");
-            TextureHandle weighted = Statistics(graph, domain, "_HoSurfaceSemanticWeightedCoverage");
-            TextureHandle status = Statistics(graph, domain, "_HoSurfaceSemanticAssociationStatus", true);
+            TextureHandle written = CreateAssociationTexture(graph, domain, "_HoSurfaceSemanticWrittenCoverage");
+            TextureHandle weighted = CreateAssociationTexture(graph, domain, "_HoSurfaceSemanticWeightedCoverage");
+            TextureHandle status = CreateAssociationTexture(graph, domain, "_HoSurfaceSemanticAssociationStatus", true);
             using (var builder = graph.AddRasterRenderPass<ReduceData>("Ho Region Mask Owner Association", out var data, Sampler))
             {
                 data.identity = ob.identitySampleTexture; data.surface = packet; data.id0 = ob.id0Texture; data.id1 = ob.id1Texture;
@@ -169,14 +190,8 @@ namespace HoUrpExtension.AttributeComposite
             }
             output.semanticWrittenCoverageTexture = written; output.semanticWeightedCoverageTexture = weighted;
             output.semanticAssociationStatusTexture = status; output.semanticSampleDomain = domain;
-            SetStatus(output, camera, domain.samples, "Correlated Scalar V1", true);
         }
-        private static void SetStatus(HoRegionMaskSemanticResources output, UniversalCameraData camera, int samples, string status, bool correlated = false)
-        {
-            output.semanticPrecisionStatus = status;
-            HoRegionMaskSemanticPrecisionDiagnostics.Publish(camera.camera, samples, status, correlated);
-        }
-        private static TextureHandle Statistics(RenderGraph graph, HoSemanticSampleDomain d, string name, bool status = false) =>
+        private static TextureHandle CreateAssociationTexture(RenderGraph graph, HoSemanticSampleDomain d, string name, bool status = false) =>
             graph.CreateTexture(new TextureDesc(d.width, d.height) { name = name, format = status ? GraphicsFormat.R8G8B8A8_UNorm : GraphicsFormat.R16G16B16A16_SFloat,
                 clearBuffer = true, clearColor = Color.clear, filterMode = FilterMode.Point });
     }

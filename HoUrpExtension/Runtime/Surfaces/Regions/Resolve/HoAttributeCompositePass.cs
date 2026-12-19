@@ -269,7 +269,6 @@ namespace HoUrpExtension.AttributeComposite
             resources.semanticWeightedCoverageTexture = semanticResources.semanticWeightedCoverageTexture;
             resources.semanticAssociationStatusTexture = semanticResources.semanticAssociationStatusTexture;
             resources.correlatedSemantics = semanticResources.HasCorrelatedSemantics && semanticResources.semanticSampleDomain.Matches(objectBufferResources.sampleDomain);
-            resources.semanticPrecisionStatus = semanticResources.semanticPrecisionStatus;
         }
 
         /// <summary>

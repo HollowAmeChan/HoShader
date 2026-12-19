@@ -18,14 +18,19 @@ namespace HoUrpExtension.AttributeComposite
         private HoGeometryBufferRendererFeature geometry;
         private static bool warnedAttachmentCapacity;
 
-        internal void Enqueue(ScriptableRenderer renderer, Camera camera)
+#if UNITY_EDITOR
+        internal string MissingInput
+        {
+            get => correlated.MissingInput;
+            set => correlated.MissingInput = value;
+        }
+#endif
+
+        internal void Enqueue(ScriptableRenderer renderer)
         {
             var settings = ResolveSettings(renderer);
             if (settings == null || !settings.enabled || !settings.enableSemanticLanes)
-            {
-                HoRegionMaskSemanticPrecisionDiagnostics.Publish(camera, 0, "Surface semantics disabled");
                 return;
-            }
 
             if (SystemInfo.supportedRenderTargetCount < HoRegionMaskSemanticShaderConstants.SemanticAttachmentCount)
             {
@@ -35,7 +40,6 @@ namespace HoUrpExtension.AttributeComposite
                     Debug.LogWarning("[Ho Region Mask] 材质限定需要五个 MRT，当前平台使用物体覆盖率。");
                 }
 
-                HoRegionMaskSemanticPrecisionDiagnostics.Publish(camera, 0, "Semantic attachment capacity unsupported");
                 return;
             }
 
@@ -51,10 +55,6 @@ namespace HoUrpExtension.AttributeComposite
             {
                 correlated.Setup(settings, filtering);
                 renderer.EnqueuePass(correlated);
-            }
-            else
-            {
-                HoRegionMaskSemanticPrecisionDiagnostics.Publish(camera, 0, "Correlated semantics disabled");
             }
         }
 

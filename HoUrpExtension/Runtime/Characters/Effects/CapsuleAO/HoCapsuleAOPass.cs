@@ -48,9 +48,7 @@ namespace HoUrpExtension.CharacterSpecialization
 
         private Material material;
         private HoCapsuleAOConfiguration configuration;
-        internal string Status { get; private set; } = "未启用。";
-        internal int LastCapsuleCount { get; private set; }
-        internal int LastReceiverCount { get; private set; }
+        internal string Status { get; private set; }
 
         internal HoCapsuleAOPass()
         {
@@ -61,14 +59,12 @@ namespace HoUrpExtension.CharacterSpecialization
         internal void Setup(HoCharacterSpecializationEffects effects) => configuration = HoCapsuleAOConfiguration.From(effects);
         internal void SetInactive()
         {
-            LastCapsuleCount = LastReceiverCount = 0;
-            Status = "未启用。";
+            Status = null;
         }
 
         private bool Prepare(Camera camera, int width, int height, Matrix4x4 vp, out Inputs inputs)
         {
             inputs = null;
-            LastCapsuleCount = LastReceiverCount = 0;
             var candidates = new List<Source>();
             Plane[] planes = GeometryUtility.CalculateFrustumPlanes(camera);
             foreach (var emitter in HoCapsuleAOEmitter.Active)
@@ -122,8 +118,7 @@ namespace HoUrpExtension.CharacterSpecialization
                 inputs.a[i] = new Vector4(source.a.x, source.a.y, source.a.z, source.radius);
                 inputs.b[i] = new Vector4(source.b.x, source.b.y, source.b.z, 0);
             }
-            LastCapsuleCount = count; LastReceiverCount = surfaces.Count;
-            Status = count < candidates.Count ? $"胶囊预算：{count}/{candidates.Count}，按相机距离选择。" : $"胶囊 {count}，接收面 {surfaces.Count}。";
+            Status = count < candidates.Count ? "胶囊数量超过预算，已优先选择距离相机较近的胶囊。" : null;
             return true;
         }
 
@@ -147,7 +142,6 @@ namespace HoUrpExtension.CharacterSpecialization
 
         public override void RecordRenderGraph(RenderGraph graph, ContextContainer frameData)
         {
-            LastCapsuleCount = LastReceiverCount = 0;
             var camera = frameData.Get<UniversalCameraData>();
             var resources = frameData.Get<UniversalResourceData>();
             var descriptor = camera.cameraTargetDescriptor;
