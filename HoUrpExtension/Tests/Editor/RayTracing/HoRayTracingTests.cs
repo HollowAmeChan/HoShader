@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using HoUrpExtension.AttributeComposite;
 using HoUrpExtension.GeometryBuffer;
 using HoUrpExtension.GeometryData;
 using HoUrpExtension.GTAO;
@@ -150,6 +151,7 @@ namespace HoUrpExtension.Tests.RayTracing
             group.useExplicitSurfaceScope = true;
             group.surfaceScope = new Object[] { floorRenderer, skin };
             group.selections.Add(new HoObjectBufferSelectionEntry { name = "all", localId = "all", renderers = group.surfaceScope });
+            group.selections.Add(new HoObjectBufferSelectionEntry { name = "cutout", sharedName = "cutout", localId = "cutout", renderers = new Object[] { skin } });
             group.Apply();
             var receiver = group.gameObject.AddComponent<HoRTShadowReceiver>();
             receiver.objectGroup = group;
@@ -246,6 +248,50 @@ namespace HoUrpExtension.Tests.RayTracing
             Expect(false, true);
             Expect(false, false);
             Expect(true, false);
+        }
+
+        [TestCase(HoObjectBufferSampleCount.One)]
+        [TestCase(HoObjectBufferSampleCount.Two)]
+        [TestCase(HoObjectBufferSampleCount.Four)]
+        public void NamedRegionUsesTheMaterialCutoutAtEverySampleCount(HoObjectBufferSampleCount samples)
+        {
+            Prepare();
+            var feature = renderer.rendererFeatures.OfType<HoObjectBufferRendererFeature>().Single();
+            feature.Settings.sampleCount = samples;
+            feature.Settings.useFallbackMaterial = false;
+            var post = profile.Add<HoPostVolume>();
+            var baseline = Draw();
+            uint selection = HoObjectBufferRegistry.GetSelectionId("cutout");
+            uint surface = HoGeometryRendererBinding.GetManagedValue(bone.GetComponentInParent<SkinnedMeshRenderer>()) & 0xffffu;
+            Assert.AreNotEqual(0u, selection);
+            Assert.IsTrue(HoObjectBufferRegistry.IsSelectionMember(surface, selection));
+
+            var layer = new HoPostLayer
+            {
+                effect = HoPostEffect.LevelAdjustment,
+                parameters0 = new Vector4(0, 1, 1, 0),
+                parameters1 = new Vector4(.35f, 0, 0, 0),
+                maskSource = HoACQueryKind.SelectionGroup,
+                maskSemanticName = "cutout",
+                useMask = true
+            };
+            post.layers.Override(new List<HoPostLayer> { layer });
+            post.Enable.Override(true);
+            Color[] masked = Draw();
+            int pixels = masked.Where((value, i) => Vector4.Distance(value, baseline[i]) > .005f).Count();
+            Assert.Greater(pixels, 40, $"No selected cutout with {samples} samples.");
+            Assert.Less(pixels, baseline.Length / 10, "The selection leaked into other objects or the sky.");
+
+            // Zero alpha must remove the selected pixels, even when no fallback material is active.
+            var transparent = Own(new Texture2D(1, 1, TextureFormat.RGBA32, false));
+            transparent.SetPixel(0, 0, Color.clear);
+            transparent.Apply();
+            cutout.SetTexture("_BaseMap", transparent);
+            var clear = Draw();
+            post.Enable.Override(false);
+            var clearReference = Draw();
+            Assert.IsFalse(clear.Where((value, i) => Vector4.Distance(value, clearReference[i]) > .005f).Any());
+            Assert.IsFalse(Shader.IsKeywordEnabled("_HO_OBJECT_BUFFER_MSAA"));
         }
 
         [Test]

@@ -169,9 +169,9 @@ namespace HoUrpExtension.ObjectBuffer
                 passData.fallbackRendererList = passData.drawFallback
                     ? renderGraph.CreateRendererList(new RendererListParams(renderingData.cullResults, fallbackDrawingSettings, fallbackFilteringSettings))
                     : default;
-                passData.idRendererList = useMsaa
-                    ? renderGraph.CreateRendererList(new RendererListParams(renderingData.cullResults, idDrawingSettings, idFilteringSettings))
-                    : default;
+                // Alpha clipping belongs to the material at every sample count. Only the output layout changes.
+                passData.idRendererList = renderGraph.CreateRendererList(
+                    new RendererListParams(renderingData.cullResults, idDrawingSettings, idFilteringSettings));
                 passData.useMsaa = useMsaa;
                 passData.requestedSamples = settings.RequestedSampleCount;
                 passData.actualSamples = msaaSamples;
