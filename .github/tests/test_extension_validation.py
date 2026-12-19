@@ -2,6 +2,7 @@
 
 import importlib.util
 from pathlib import Path
+import tempfile
 import unittest
 
 
@@ -12,6 +13,15 @@ SPEC.loader.exec_module(validation)
 
 
 class CaptureTests(unittest.TestCase):
+    def test_finalizers_after_success_do_not_pass_validation(self):
+        with tempfile.TemporaryDirectory() as root:
+            log = Path(root) / "player.log"
+            log.write_text("Shutdown complete\n")
+            validation.check_player_log(log)
+            log.write_text("Shutdown complete\nGarbageCollector disposing of GraphicsBuffer.\n")
+            with self.assertRaisesRegex(RuntimeError, "undisposed resources"):
+                validation.check_player_log(log)
+
     def test_same_frame_captures_must_match_exactly(self):
         baseline = {"sampling.png": "a", "lighting.png": "b"}
         self.assertTrue(validation.compare_player(baseline, baseline))

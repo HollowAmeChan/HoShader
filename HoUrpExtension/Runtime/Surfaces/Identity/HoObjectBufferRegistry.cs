@@ -39,6 +39,7 @@ namespace HoUrpExtension.ObjectBuffer
         private static GraphicsBuffer selectionBuffer;
 
         private static bool dirty = true;
+        private static bool shuttingDown;
         private static int version;
         private static bool warnedMissingGraphicsBufferSupport;
 
@@ -173,7 +174,7 @@ namespace HoUrpExtension.ObjectBuffer
         /// <summary>按需重建表并（重新）上传。渲染线程每帧调用一次即可。</summary>
         public static void EnsureBuilt()
         {
-            if (!dirty)
+            if (shuttingDown || !dirty)
             {
                 return;
             }
@@ -409,7 +410,8 @@ namespace HoUrpExtension.ObjectBuffer
             Debug.LogWarning($"[Ho Region Mask] {conflicts.Count} 个表面被多个区域遮罩登记。表面归属按层级距离和遮罩 ID 确定，可在 Inspector 查看明细。");
         }
 
-        private static GraphicsBuffer EnsureBuffer<T>(GraphicsBuffer buffer, int count, int stride, T[] source)        {
+        private static GraphicsBuffer EnsureBuffer<T>(GraphicsBuffer buffer, int count, int stride, T[] source)
+        {
             // 容量按 2 的幂增长，避免每加一个部件就重建缓冲。
             int capacity = Mathf.NextPowerOfTwo(Mathf.Max(1, count));
             if (buffer == null || buffer.count < capacity)
@@ -427,11 +429,8 @@ namespace HoUrpExtension.ObjectBuffer
         }
 
         /// <summary>
-        /// 释放 GPU 缓冲，但**立刻改绑占位缓冲**：Ho 的 OB / SB pass 无条件需要
-        /// `_HoObjectBufferEntries` 这个 SRV，D3D12 上"要 SRV 却没提供"会直接跳过 draw
-        /// （日志：requires a buffer (SRV) "_HoObjectBufferEntries" ... Skipping draw calls），
-        /// 编辑器刚启动、进播放模式、或表还没建好的那一帧都踩得到；D3D11 只是静默读到 0。
-        /// 占位符只有一行且计数为 0，语义与"没建表"一致（所有查询落回 unknown 行）。
+        /// 释放本轮数据并改绑空表，保证 DX12 材质在下次上传前仍能访问有效缓冲。
+        /// 下一次查询会按需重建，场景中的登记关系保持不变。
         /// </summary>
         public static void Release()
         {
@@ -448,14 +447,15 @@ namespace HoUrpExtension.ObjectBuffer
             groupBuffer = null;
             selectionBuffer = null;
             ReleaseSelectionMembership();
+            dirty = true;
         }
 
         private static GraphicsBuffer placeholderPart, placeholderGroup, placeholderSelection;
 
-        /// <summary>任何时刻都必须有一个合法的 SRV 绑在三个全局名上（见 <see cref="Release"/>）。</summary>
+        /// <summary>四个全局缓冲在正常绘制期间都需要有效绑定。</summary>
         private static void BindPlaceholderBuffers()
         {
-            if (!SupportsStructuredBuffer)
+            if (shuttingDown || !SupportsStructuredBuffer)
             {
                 return;
             }
@@ -483,17 +483,19 @@ namespace HoUrpExtension.ObjectBuffer
         [UnityEditor.InitializeOnLoadMethod]
         private static void BindOnEditorLoad()
         {
-            UnityEditor.AssemblyReloadEvents.beforeAssemblyReload -= DisposeEditorBuffers;
-            UnityEditor.AssemblyReloadEvents.beforeAssemblyReload += DisposeEditorBuffers;
-            UnityEditor.EditorApplication.quitting -= DisposeEditorBuffers;
-            UnityEditor.EditorApplication.quitting += DisposeEditorBuffers;
+            UnityEditor.AssemblyReloadEvents.beforeAssemblyReload -= Shutdown;
+            UnityEditor.AssemblyReloadEvents.beforeAssemblyReload += Shutdown;
+            UnityEditor.EditorApplication.quitting -= Shutdown;
+            UnityEditor.EditorApplication.quitting += Shutdown;
             BindPlaceholderBuffers();
         }
+#endif
 
-        // Only tear down the placeholders at the end of the editor/domain lifetime.
-        // Release() and play-mode transitions still require bound SRVs on DX12.
-        private static void DisposeEditorBuffers()
+        // Player shutdown and editor teardown end the last possible draw.
+        // A regular Release or leaving Play mode still needs the fallback bindings.
+        private static void Shutdown()
         {
+            shuttingDown = true;
             ReleaseTables();
             placeholderPart?.Dispose();
             placeholderGroup?.Dispose();
@@ -503,9 +505,7 @@ namespace HoUrpExtension.ObjectBuffer
             placeholderGroup = null;
             placeholderSelection = null;
             placeholderMembership = null;
-            dirty = true;
         }
-#endif
 
         /// <summary>
         /// 进入播放模式时丢掉旧的 GPU 缓冲并标脏（关闭 Domain Reload 时静态字段会跨播放存活，
@@ -515,10 +515,14 @@ namespace HoUrpExtension.ObjectBuffer
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetRuntimeState()
         {
+            shuttingDown = false;
+#if !UNITY_EDITOR
+            Application.quitting -= Shutdown;
+            Application.quitting += Shutdown;
+#endif
             Release();
             warnedMissingGraphicsBufferSupport = false;
             lastWarnedConflictCount = -1;
-            dirty = true;
         }
 
         /// <summary>播放模式里第一帧之前也要有绑定（SubsystemRegistration 与首次渲染之间的窗口）。</summary>

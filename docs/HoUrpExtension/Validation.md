@@ -47,12 +47,12 @@ if ($LASTEXITCODE) { throw 'Installed package validation failed' }
 
 | 检查 | 通过条件 | 失败时先看 |
 | --- | --- | --- |
-| 编辑器测试 | 至少 201 项，无失败或跳过 | `editmode.xml`、`editmode.log` |
+| 编辑器测试 | 至少 202 项，无失败或跳过 | `editmode.xml`、`editmode.log` |
 | 相机与后期边界 | 68 项，24 张图 | `camera/checks.tsv` |
 | 渲染比例、视口与叠加相机 | 478 项，37 张图 | `scale/checks.tsv` |
 | 时间历史与切镜 | 146 项，4 张图 | `history/checks.tsv` |
 | 角色局部阴影 | 29 项，26 张图 | `shadows/checks.tsv` |
-| Windows 播放器 | 至少 126 项，包含 95 个 Shader 检查、15 个入口、区域色阶、光追与关闭还原 | `build.log`、`player/player.txt`、`player/player.log` |
+| Windows 播放器 | 至少 126 项，包含 95 个 Shader 检查、15 个入口、区域色阶、光追与关闭还原。退出时不能有垃圾回收器代为释放资源的警告 | `build.log`、`player/player.txt`、`player/player.log` |
 
 `--compare` 对编辑器 91 张图和播放器 7 张固定画面逐文件比较 SHA-256。播放器的第八张 `lighting.png` 跨越实际游戏帧，降噪会用到未缩放的帧间隔。脚本另报是否完全一致，并对生成这张图的 256×144 RGBA8 像素比较。按 0 到 255 的通道值直接比较。Alpha 必须一致，RGB 所有通道的平均绝对差不超过 0.1，单通道最大差不超过 16。这些阈值只用于该固定测试镜头。失败时保留两次输出，先对照 `warm.png` 和同帧重复采样的 `sampling.png`，再检查跨帧历史。
 

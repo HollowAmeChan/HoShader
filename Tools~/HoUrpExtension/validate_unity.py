@@ -152,7 +152,7 @@ def edit_tests(args, project):
          "--output", xml, "--timeout", 1800, "--format", "json", "--", "-force-d3d12",
          "-logFile", log], log=log)
     suite = ET.parse(xml).getroot()
-    if suite.get("result") != "Passed" or int(suite.get("skipped")) or int(suite.get("passed")) < 201:
+    if suite.get("result") != "Passed" or int(suite.get("skipped")) or int(suite.get("passed")) < 202:
         raise RuntimeError(f"Incomplete EditMode run. See {xml}")
     return int(suite.get("passed"))
 
@@ -184,6 +184,14 @@ def graph_tests(args, project, reference):
     return checks, images
 
 
+def check_player_log(log):
+    # Native resource finalizers can run after the Player probe reports success.
+    failures = [line for line in log.read_text(encoding="utf-8", errors="replace").splitlines()
+                if "GarbageCollector disposing of " in line]
+    if failures:
+        raise RuntimeError(f"{len(failures)} undisposed resources in {log}: {failures[0]}")
+
+
 def player(args, editor, project):
     if not args.source:
         # The installed extension must pass the camera fixtures before a Ho
@@ -200,6 +208,7 @@ def player(args, editor, project):
     log = results / "player.log"
     run([args.out / "build/HoValidation.exe", "-batchmode", "-force-d3d12",
          "-logFile", log, "-outDir", results], log=log)
+    check_player_log(log)
     rows = (results / "player.txt").read_text(encoding="utf-8-sig").splitlines()
     checks = sum(row.startswith("PASS ") for row in rows)
     shaders = sum(row.startswith("PASS Shader ") for row in rows)

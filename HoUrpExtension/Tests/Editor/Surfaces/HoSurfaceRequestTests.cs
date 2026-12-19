@@ -1,5 +1,6 @@
 using System;
 using HoUrpExtension.AttributeComposite;
+using HoUrpExtension.ObjectBuffer;
 using NUnit.Framework;
 using UnityEditor;
 using HoUrpExtension.Surfaces;
@@ -39,6 +40,35 @@ namespace HoUrpExtension.Tests.Surfaces
         {
             if (second != null) Object.DestroyImmediate(second.gameObject);
             if (first != null) Object.DestroyImmediate(first.gameObject);
+        }
+
+        [Test]
+        public void ReleasingRegionTablesRebuildsAllFourOnDemandWithoutEditingTheScene()
+        {
+            GraphicsBuffer[] Tables() => new[]
+            {
+                HoObjectBufferRegistry.PartBuffer, HoObjectBufferRegistry.GroupBuffer,
+                HoObjectBufferRegistry.SelectionBuffer, HoObjectBufferRegistry.MembershipBuffer
+            };
+
+            try
+            {
+                HoObjectBufferRegistry.MarkDirty();
+                HoObjectBufferRegistry.EnsureBuilt();
+                var original = Tables();
+                foreach (var buffer in original) Assert.IsTrue(buffer?.IsValid());
+                HoObjectBufferRegistry.Release();
+                foreach (var buffer in original) Assert.IsFalse(buffer.IsValid());
+                foreach (var buffer in Tables()) Assert.IsNull(buffer);
+
+                HoObjectBufferRegistry.EnsureBuilt();
+                foreach (var buffer in Tables()) Assert.IsTrue(buffer?.IsValid());
+            }
+            finally
+            {
+                HoObjectBufferRegistry.MarkDirty();
+                HoObjectBufferRegistry.EnsureBuilt();
+            }
         }
 
         [Test]
