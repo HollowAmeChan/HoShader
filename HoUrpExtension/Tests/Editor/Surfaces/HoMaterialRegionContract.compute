@@ -1,6 +1,8 @@
 #pragma kernel Resolve
 #include "Packages/com.hoshader.urp-extension/Runtime/Surfaces/Queries/Shaders/HoMaterialRegion.hlsl"
 
+// Runtime values exercise the actual code on the GPU, including non-finite samples.
+StructuredBuffer<float4> _Samples;
 RWStructuredBuffer<float2> _Masks;
 
 void Store(uint i, float2 contribution)
@@ -26,4 +28,12 @@ void Resolve(uint3 id : SV_DispatchThreadID)
     Store(8, HoMaterialRegionContribution(1, 1, b, b, 3, 3, 0.01, true, 1, 0.75));
     Store(9, HoMaterialRegionContribution(2, 0, 0, 0, 0, 0, 0.01, true, 1, 1));
     Store(10, HoMaterialRegionContribution(2, 1, a, a, 3, 3.001, 0.01, true, 2, 0.5));
+    uint samples, stride;
+    _Samples.GetDimensions(samples, stride);
+    for (uint i = 0; i < samples; i++)
+    {
+        float4 sampleData = _Samples[i];
+        Store(11 + i, HoMaterialRegionContribution(2, 1, a, a, 3, sampleData.x, sampleData.y,
+            true, sampleData.z, sampleData.w));
+    }
 }

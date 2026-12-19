@@ -70,10 +70,26 @@ namespace HoUrpExtension.Tests.Surfaces
                 new Vector2(0, .75f),     // Tag absent on a visible writer.
                 Vector2.zero,             // Another actor's tag.
                 Vector2.zero,             // Background.
-                new Vector2(.5f, 0)       // Positive overflow clamped, matching depth.
+                new Vector2(.5f, 0),      // Positive overflow clamped, matching depth.
+                new Vector2(.125f, .375f),
+                Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero
             };
+            // Writer depth, depth tolerance, weight and pixel coverage.
+            var samples = new[]
+            {
+                new Vector4(3, .01f, .25f, .5f),
+                new Vector4(3, .01f, float.NaN, .5f),
+                new Vector4(3, .01f, float.PositiveInfinity, .5f),
+                new Vector4(3, .01f, .25f, float.PositiveInfinity),
+                new Vector4(3, .01f, .25f, float.NaN),
+                new Vector4(float.PositiveInfinity, .01f, .25f, .5f),
+                new Vector4(6, float.PositiveInfinity, .25f, .5f)
+            };
+            using var input = new ComputeBuffer(samples.Length, sizeof(float) * 4);
+            input.SetData(samples);
             using var output = new ComputeBuffer(expected.Length, sizeof(float) * 2);
             int kernel = shader.FindKernel("Resolve");
+            shader.SetBuffer(kernel, "_Samples", input);
             shader.SetBuffer(kernel, "_Masks", output);
             shader.Dispatch(kernel, 1, 1, 1);
             var actual = new Vector2[expected.Length];
