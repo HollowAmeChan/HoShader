@@ -61,7 +61,7 @@ namespace HoUrpExtension.OIT
         protected override void Dispose(bool disposing)
         {
             UnregisterCameraReset();
-            WeightedOITShaderConstants.ResetGlobals();
+            HoOITAccumulationBindings.ResetGlobals();
             CoreUtils.Destroy(compositeMaterial);
             clearPass = null;
             accumulationPass = null;
@@ -93,7 +93,7 @@ namespace HoUrpExtension.OIT
 
         private static void ResetOITState(ScriptableRenderContext context, Camera camera)
         {
-            WeightedOITShaderConstants.ResetGlobals();
+            HoOITAccumulationBindings.ResetGlobals();
         }
 
         private bool ShouldRender(in RenderingData renderingData)
@@ -280,7 +280,7 @@ namespace HoUrpExtension.OIT
                 builder.AllowGlobalStateModification(true);
                 builder.SetRenderFunc(static (PassData data, RasterGraphContext context) =>
                 {
-                    WeightedOITShaderConstants.SetAccumulationGlobals(context.cmd,
+                    HoOITAccumulationBindings.SetAccumulationGlobals(context.cmd,
                         data.canonicalActive, data.weight, data.alphaClipThreshold, data.queueRange);
                     context.cmd.DrawRendererList(data.rendererList);
                 });
@@ -389,7 +389,7 @@ namespace HoUrpExtension.OIT
                     context.cmd.SetGlobalTexture(WeightedOITShaderConstants.AccumulationTextureId, data.accumulationTexture);
                     context.cmd.SetGlobalTexture(WeightedOITShaderConstants.RevealageTextureId, data.revealageTexture);
                     Blitter.BlitTexture(context.cmd, data.source, new Vector4(1, 1, 0, 0), data.compositeMaterial, 0);
-                    WeightedOITShaderConstants.ResetGlobals(context.cmd);
+                    HoOITAccumulationBindings.ResetGlobals(context.cmd);
                 });
             }
 
@@ -404,7 +404,7 @@ namespace HoUrpExtension.OIT
                 builder.AllowPassCulling(false);
                 builder.SetRenderFunc(static (ResetPassData data, RasterGraphContext context) =>
                 {
-                    WeightedOITShaderConstants.ResetGlobals(context.cmd);
+                    HoOITAccumulationBindings.ResetGlobals(context.cmd);
                 });
             }
         }

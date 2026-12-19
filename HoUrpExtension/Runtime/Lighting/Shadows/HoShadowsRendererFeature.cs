@@ -155,11 +155,16 @@ namespace HoUrpExtension.Shadows
                 if (rayResolvePass == null)
                     return;
                 rayProducer = new HoRTShadowProducer(this);
-                rayProducer.ConfigureForManaged(rayTracedShadowSettings);
+                rayProducer.ConfigureForManaged();
                 rayProducer.ConfigureManagedShaders(rayTracedShadowProgram, rayVisibilityMaterial, rayShadowReconstruction,
                     rayShadowReconstructionPasses, rayShadowDebugShader);
             }
-            rayProducer.OnCameraPreCull(renderer, in cameraData, preCullVolumeStack);
+
+            // Resolve both controls against this camera's stack. The RT producer only sees a snapshot.
+            var effective = HoRTShadowVolume.Resolve(rayTracedShadowSettings,
+                preCullVolumeStack?.GetComponent<HoRTShadowVolume>(), out int overrides);
+            volume.ApplyRayTracedSettings(effective, ref overrides);
+            rayProducer.DeclareManagedShadows(renderer, in cameraData, effective, overrides);
         }
 
         public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)

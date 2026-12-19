@@ -158,7 +158,7 @@ namespace HoUrpExtension.Shadows
             {
                 var commands = context.cmd;
                 if (data.weightedOit)
-                    WeightedOITShaderConstants.SetAccumulationGlobals(commands, true, data.weight, data.alphaClip, data.queueRange);
+                    HoOITAccumulationBindings.SetAccumulationGlobals(commands, true, data.weight, data.alphaClip, data.queueRange);
                 commands.SetGlobalTexture(OpaqueDepthId, data.opaqueDepth);
                 commands.SetGlobalInt(PeelId, data.previous.IsValid() ? 1 : 0);
                 if (data.previous.IsValid()) commands.SetGlobalTexture(PreviousLayerId, data.previous);

@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using HoUrpExtension.AttributeComposite;
 using HoUrpExtension.RT;
-using HoUrpExtension.Shadows;
 using HoUrpExtension.SurfaceBuffer;
 using UnityEngine;
 using UnityEngine.Experimental.Rendering;
@@ -139,15 +138,13 @@ namespace HoUrpExtension.RTShadow
         private readonly List<HoRTShadowProduct> rejected = new();
         private Camera currentCamera;
         private bool managed;
-        private bool publishMainLightBinding = true;
         private HoRTManagedViewPlanner managedPlanner;
-        private VolumeStack managedVolumeStack;
         private Camera managedPlanCamera;
         private ScriptableRenderer managedPlanRenderer;
         private readonly List<(Light light, bool main, long id)> managedCandidates = new();
         private readonly List<PlannedLight> plannedLights = new();
         private int managedRequestedCount;
-        private int managedMaximumLights;
+        private const int ManagedLightLimit = 4;
 
         private readonly struct PlannedLight
         {
@@ -203,12 +200,9 @@ namespace HoUrpExtension.RTShadow
             Create();
         }
 
-        internal void ConfigureForManaged(HoRTShadowSettings managedSettings, bool publishMainLightBinding = false, int maximumLights = 4)
+        internal void ConfigureForManaged()
         {
-            settings = managedSettings ?? throw new ArgumentNullException(nameof(managedSettings));
             managed = true;
-            this.publishMainLightBinding = publishMainLightBinding;
-            managedMaximumLights = Mathf.Max(0, maximumLights);
             if (profileKey == null)
                 Create();
         }
@@ -237,11 +231,10 @@ namespace HoUrpExtension.RTShadow
             Status = "当前相机未启用 RT 阴影";
         }
 
-        internal void RetireManagedOutputs()
+        private void RetireManagedOutputs()
         {
             ClearManagedPlan();
             ReleaseOutputs();
-            managedVolumeStack = null;
         }
 
         internal sealed class Output : IDisposable
@@ -287,51 +280,44 @@ namespace HoUrpExtension.RTShadow
         {
             foreach (var pair in outputs) if (pair.Key.camera == camera) pair.Value.sigma?.CameraBegin(camera);
             LastOutput = null; scheduled.Clear(); rejected.Clear(); currentCamera = camera;
-            if (!publishMainLightBinding) return;
+            if (managed) return;
             Shader.SetGlobalFloat("_HoRTShadowActive", 0);
             Shader.SetGlobalFloat("_HoRTShadowConsumerDebugMode", 0);
             Shader.SetGlobalTexture("_HoRTShadowRawTexture", Texture2D.blackTexture);
             Shader.SetGlobalTexture("_HoRTShadowVisibilityTexture", Texture2D.blackTexture);
             Shader.SetGlobalTexture("_HoRTShadowDepthTexture", Texture2D.blackTexture);
         }
-        private bool CameraSupported(CameraData data, HoRTShadowSettings effective) => effective.enabled && data.renderType == CameraRenderType.Base
-            && (data.camera.cameraType == CameraType.Game || (settings.inSceneView && data.camera.cameraType == CameraType.SceneView));
+        private static bool CameraSupported(CameraData data, HoRTShadowSettings effective) => effective.enabled && data.renderType == CameraRenderType.Base
+            && (data.camera.cameraType == CameraType.Game || (effective.inSceneView && data.camera.cameraType == CameraType.SceneView));
         private HoRTShadowSettings ResolveSettings(out int overrides)
         {
             var stack = VolumeManager.instance != null ? VolumeManager.instance.stack : null;
             return HoRTShadowVolume.Resolve(settings, stack?.GetComponent<HoRTShadowVolume>(), out overrides);
         }
-        internal void OnCameraPreCull(ScriptableRenderer renderer, in CameraData data, VolumeStack volumeStack = null)
+        internal void DeclareManagedShadows(ScriptableRenderer renderer, in CameraData data,
+            HoRTShadowSettings effective, int overrides)
         {
-            if (managed)
+            ClearManagedPlan();
+            lastEffective = effective;
+            VolumeOverrideCount = overrides;
+            if (data.renderType != CameraRenderType.Base || !CameraTargetSupported(data))
             {
-                ClearManagedPlan();
-                managedVolumeStack = volumeStack;
-                if (managedMaximumLights == 0)
-                {
-                    if (outputs.Count != 0 || managedVolumeStack != null)
-                        RetireManagedOutputs();
-                    Status = "RTShadow Renderer 已关闭";
-                    return;
-                }
-
-                if (data.renderType != CameraRenderType.Base || !CameraTargetSupported(data))
-                {
-                    Status = "RTShadow 当前相机不支持";
-                    return;
-                }
-                if (!CanTrace())
-                {
-                    Status = "需要 D3D12 native RT 与阴影 Shader";
-                    return;
-                }
-
-                managedPlanner ??= PlanManagedRequest;
-                if (!HoRTRendererFeature.DeclareShadows(renderer, data.camera, requestOwner, null, managedPlanner, out var managedReason))
-                    Status = "Ho-RT：" + managedReason;
+                Status = "RTShadow 当前相机不支持";
+                return;
+            }
+            if (!CanTrace())
+            {
+                Status = "需要 D3D12 native RT 与阴影 Shader";
                 return;
             }
 
+            managedPlanner ??= PlanManagedRequest;
+            if (!HoRTRendererFeature.DeclareShadows(renderer, data.camera, requestOwner, null, managedPlanner, out var managedReason))
+                Status = "Ho-RT：" + managedReason;
+        }
+
+        internal void OnCameraPreCull(ScriptableRenderer renderer, in CameraData data)
+        {
             var volume = VolumeManager.instance.stack?.GetComponent<HoRTShadowVolume>();
             if (!HoVolumeActivation.IsEnabled(volume, volume?.enable) || data.renderType != CameraRenderType.Base
                 || (data.camera.cameraType != CameraType.Game && (data.camera.cameraType != CameraType.SceneView || !settings.inSceneView))
@@ -352,13 +338,6 @@ namespace HoUrpExtension.RTShadow
             VolumeOverrideCount = 0;
         }
 
-        private HoRTShadowSettings ResolveManagedSettings(out int overrides)
-        {
-            var resolved = HoRTShadowVolume.Resolve(settings, managedVolumeStack?.GetComponent<HoRTShadowVolume>(), out overrides);
-            HoShadowsVolume.GetActive(managedVolumeStack)?.ApplyRayTracedSettings(resolved, ref overrides);
-            return resolved;
-        }
-
         private bool CanTrace() => HoRTScene.IsSupported && SystemInfo.supportsRayTracing
             && shader != null && visibilityMaterialShader != null;
 
@@ -375,11 +354,6 @@ namespace HoUrpExtension.RTShadow
             var cameraData = data.cameraData;
             managedPlanCamera = cameraData.camera;
             managedPlanRenderer = cameraData.renderer;
-            if (managedMaximumLights == 0)
-                return null;
-
-            lastEffective = ResolveManagedSettings(out int overrides);
-            VolumeOverrideCount = overrides;
             if (!CameraSupported(cameraData, lastEffective))
             {
                 Status = "RTShadow Volume 已关闭当前相机";
@@ -416,7 +390,7 @@ namespace HoUrpExtension.RTShadow
             managedRequestedCount = managedCandidates.Count;
             foreach (var candidate in managedCandidates)
             {
-                if (plannedLights.Count >= managedMaximumLights)
+                if (plannedLights.Count >= ManagedLightLimit)
                     break;
                 Light light = candidate.light;
                 bool isMain = candidate.main;
@@ -483,12 +457,6 @@ namespace HoUrpExtension.RTShadow
             currentCamera = camera;
             LastOutput = null;
             scheduled.Clear();
-            if (managedMaximumLights == 0)
-            {
-                if (outputs.Count != 0 || managedVolumeStack != null) RetireManagedOutputs();
-                return;
-            }
-
             bool plannedForCamera = managedPlanCamera == camera && ReferenceEquals(managedPlanRenderer, renderer);
             if (plannedForCamera && plannedLights.Count != 0)
             {
@@ -548,7 +516,7 @@ namespace HoUrpExtension.RTShadow
                 lastEffective.debugMode == HoRTShadowDebugMode.ForceLit ||
                 lastEffective.debugMode == HoRTShadowDebugMode.ForceShadow)
             {
-                if (!publishMainLightBinding) return;
+                if (managed) return;
                 consumerDebugPass.mode = (int)lastEffective.debugMode;
                 renderer.EnqueuePass(consumerDebugPass);
                 return;
@@ -650,7 +618,7 @@ namespace HoUrpExtension.RTShadow
             if (isMain)
                 LastOutput = output;
             output.pass.Setup(output, view, shader, sigmaShader, mask, effective, light,
-                isMain && publishMainLightBinding, managed, output.slot);
+                isMain && !managed, managed, output.slot);
             scheduled.Add(output);
         }
 
