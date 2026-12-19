@@ -297,7 +297,7 @@ namespace HoUrpExtension.RTDI
                     }
                     builder.SetGlobalTextureAfterPass(data.diffuse,Shader.PropertyToID("_HoRTDIDiffuseTexture"));builder.SetGlobalTextureAfterPass(data.specular,Shader.PropertyToID("_HoRTDISpecularTexture"));
                     output.diffuse=data.diffuse;output.specular=data.specular;
-                    frame.GetOrCreate<ScreenProcessRTLightingResources>().PublishDirectProduct(
+                    frame.GetOrCreate<HoLightingProducts>().PublishDirectProduct(
                         data.diffuse,
                         data.specular);
                     builder.SetRenderFunc(static(Data d,UnsafeGraphContext ctx)=>Dispatch(CommandBufferHelpers.GetNativeCommandBuffer(ctx.cmd),d));

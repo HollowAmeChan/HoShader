@@ -1,0 +1,219 @@
+using System.Collections.Generic;
+
+using HoUrpExtension.GeometryBuffer;
+using HoUrpExtension.AttributeComposite;
+using HoUrpExtension.Debugging;
+using UnityEngine;
+using UnityEngine.Experimental.Rendering;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.RenderGraphModule;
+using UnityEngine.Rendering.Universal;
+
+namespace HoUrpExtension.PostProcessing
+{
+    [DisallowMultipleRendererFeature(HoVolumeNames.Post, volumeControlsActivation = true)]
+    [Tooltip("光追混合在透明物前执行，普通后期按 Volume 图层顺序执行。")]
+    [ExecuteAlways]
+    public sealed class HoPostRendererFeature : ScriptableRendererFeature, IHoPostProcessingProvider
+    {
+        [SerializeField]
+        private HoPostSettings settings = new HoPostSettings();
+
+        private readonly List<HoPostRuntimeLayer> runtimeLayers = new List<HoPostRuntimeLayer>();
+        private readonly List<HoLightingMix> lighting = new();
+        private readonly HoPostGradientRampCache ramps = new();
+        private Material subjectMaskMaterial;
+        private Shader subjectMaskShader;
+        private bool warnedMissingSubjectMaskShader;
+        private HoPostPass pass;
+        [SerializeField]
+        private Shader rtLightingShader;
+        private Material rtLightingMaterial;
+        private Shader cachedRTLightingShader;
+        private HoLightingPass rtLightingPass;
+        private HoPostReleasePass semanticBufferReleasePass;
+
+        public HoPostSettings Settings => settings;
+
+        private readonly HoPostMaterials materials = new();
+        private readonly HashSet<string> semanticNames = new();
+        private readonly List<HoACQueryDescriptor> queries = new();
+        private HoPostInputs inputs;
+
+        public bool ReplacesBuiltinPostProcessing(Camera camera)
+        {
+            if (!isActive || camera == null || settings == null ||
+                (camera.cameraType != CameraType.Game && camera.cameraType != CameraType.SceneView))
+                return false;
+            var volume = GetVolumeComponent();
+            return HoVolumeActivation.IsEnabled(volume, volume?.ReplaceBuiltinPostProcessing);
+        }
+
+        public override void Create()
+        {
+            HoAttributeCompositeConsumerRegistry.EnsureInitialized();
+            pass ??= new HoPostPass();
+            rtLightingPass ??= new HoLightingPass();
+            semanticBufferReleasePass ??= new HoPostReleasePass();
+        }
+
+        public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
+        {
+            var camera = renderingData.cameraData.camera;
+            var volume = GetVolumeComponent();
+            ramps.PruneUnusedLayers(Time.frameCount);
+            if (!ShouldRender(in renderingData, volume))
+            {
+                HoAttributeCompositeConsumerRegistry.Remove(this, camera);
+                if (camera.cameraType == CameraType.Game && (volume == null || !volume.IsActive())) materials.Trim(0);
+                pass?.ReleaseCamera(camera);
+                runtimeLayers.Clear();
+                lighting.Clear();
+                return;
+            }
+
+            BuildRuntimeLayers(volume, camera);
+            if (lighting.Count > 0)
+            {
+                EnsureRTLightingMaterial();
+                if (rtLightingMaterial != null)
+                {
+                    rtLightingPass.Setup(rtLightingMaterial, lighting);
+                    renderer.EnqueuePass(rtLightingPass);
+                }
+            }
+
+            pass.PruneHistory(camera, runtimeLayers);
+            if (runtimeLayers.Count == 0) return;
+            Material subject = (inputs & HoPostInputs.Subject) != 0 ? EnsureSubjectMaskMaterial() : null;
+            pass.Setup(runtimeLayers, inputs, settings, subject);
+            if ((inputs & HoPostInputs.Preview) != 0) pass.Enqueue(renderer, camera);
+            else renderer.EnqueuePass(pass);
+            if ((inputs & HoPostInputs.Scene) != 0) renderer.EnqueuePass(semanticBufferReleasePass);
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            HoAttributeCompositeConsumerRegistry.Remove(this);
+            pass?.Dispose();
+            pass = null;
+            ramps.Dispose();
+            rtLightingPass = null;
+            semanticBufferReleasePass = null;
+            materials.Dispose();
+            CoreUtils.Destroy(subjectMaskMaterial);
+            subjectMaskMaterial = null;
+            subjectMaskShader = null;
+            CoreUtils.Destroy(rtLightingMaterial);
+            rtLightingMaterial = null;
+            cachedRTLightingShader = null;
+            runtimeLayers.Clear();
+            lighting.Clear();
+        }
+
+        private bool ShouldRender(in RenderingData renderingData, HoPostVolume volume)
+        {
+            if (!isActive || settings == null || volume == null || !volume.IsActive()) return false;
+            var type = renderingData.cameraData.cameraType;
+            return type == CameraType.Game || type == CameraType.SceneView && volume.ShowInSceneView.value;
+        }
+
+        private void BuildRuntimeLayers(HoPostVolume volume, Camera camera)
+        {
+            runtimeLayers.Clear();
+            lighting.Clear();
+            queries.Clear();
+            semanticNames.Clear();
+            inputs = HoPostInputs.None;
+            foreach (var layer in volume.layers.value)
+            {
+                if (layer == null || !layer.IsActive) continue;
+                var definition = HoPostCatalog.Get(layer.effect);
+                if (definition.Stage == HoPostStage.BeforeTransparents && HoLightingMix.TryCreate(layer, out var mix))
+                {
+                    lighting.Add(mix);
+                }
+                else
+                {
+                    Material material = materials.Resolve(layer, definition, settings, runtimeLayers.Count);
+                    if (material == null) continue;
+                    var item = new HoPostRuntimeLayer(layer, material,
+                        layer.effect == HoPostEffect.GradientMap ? ramps.GetRamp(layer) : null);
+                    runtimeLayers.Add(item);
+                    inputs |= item.inputs;
+                }
+
+                if (layer.NeedsMask)
+                {
+                    queries.Add(layer.ResolveMaskQuery());
+                    if (layer.maskSource == HoACQueryKind.Semantic)
+                        semanticNames.Add(layer.maskSemanticName ?? string.Empty);
+                }
+                else if ((definition.Inputs & HoPostInputs.Coverage) != 0)
+                    queries.Add(HoACQueryDescriptor.Resolve(HoACQueryKind.TotalCoverage, null, 0, HoACMaskDomain.Screen));
+            }
+
+            HoACDemandResources resources = HoACDemandResources.None;
+            if ((inputs & HoPostInputs.Outline) != 0) resources |= HoACDemandResources.Outline;
+            if ((inputs & HoPostInputs.Geometry) != 0) resources |= HoACDemandResources.Geometry;
+            materials.Trim(runtimeLayers.Count);
+            if (resources != HoACDemandResources.None || queries.Count > 0)
+                HoAttributeCompositeConsumerRegistry.DeclareForCamera(camera, this, "Ho Post", queries, semanticNames, resources);
+            else HoAttributeCompositeConsumerRegistry.Remove(this, camera);
+        }
+
+        private static HoPostVolume GetVolumeComponent()
+        {
+            VolumeStack stack = VolumeManager.instance != null ? VolumeManager.instance.stack : null;
+            return stack != null ? stack.GetComponent<HoPostVolume>() : null;
+        }
+
+        private Material EnsureSubjectMaskMaterial()
+        {
+            Shader shader = settings.subjectMaskShader != null
+                ? settings.subjectMaskShader
+                : Shader.Find(SceneShaderIDs.SubjectMaskShaderName);
+
+            if (subjectMaskMaterial != null && subjectMaskShader == shader)
+            {
+                return subjectMaskMaterial;
+            }
+
+            if (shader == null)
+            {
+                if (!warnedMissingSubjectMaskShader)
+                {
+                    warnedMissingSubjectMaskShader = true;
+                    Debug.LogWarning($"SceneLayer Drop Shadow was skipped because shader '{SceneShaderIDs.SubjectMaskShaderName}' could not be found.");
+                }
+
+                return null;
+            }
+
+            CoreUtils.Destroy(subjectMaskMaterial);
+            subjectMaskShader = shader;
+            subjectMaskMaterial = CoreUtils.CreateEngineMaterial(shader);
+            return subjectMaskMaterial;
+        }
+
+        private void EnsureRTLightingMaterial()
+        {
+            Shader shader = rtLightingShader != null
+                ? rtLightingShader
+                : Shader.Find(SceneShaderIDs.RTLightingShaderName);
+
+            if (rtLightingMaterial != null && cachedRTLightingShader == shader)
+            {
+                return;
+            }
+
+            CoreUtils.Destroy(rtLightingMaterial);
+            rtLightingMaterial = null;
+            cachedRTLightingShader = shader;
+            if (shader != null)
+            {
+                rtLightingMaterial = CoreUtils.CreateEngineMaterial(shader);
+            }
+        }
+    }
+}

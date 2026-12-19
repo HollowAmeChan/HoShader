@@ -35,10 +35,10 @@ namespace HoUrpExtension.RTDI
     public sealed class HoRTDIVolume : VolumeComponent,IPostProcessComponent
     {
 
-        [Tooltip("必须勾选此项覆盖并开启，当前相机才运行 RTDI；仅添加 Renderer Feature 不会自动启用。\n\n勾选左侧覆盖并启用才运行 RTDI。这里控制生产参数；画面合成由 Ho ScreenProcess 的 RTDI 图层控制。")]
+        [Tooltip("必须勾选此项覆盖并开启，当前相机才运行 RTDI；仅添加 Renderer Feature 不会自动启用。\n\n勾选左侧覆盖并启用才运行 RTDI。这里控制生产参数；画面合成由 Ho 后处理 的 RTDI 图层控制。")]
         [InspectorName("启用")] public BoolParameter enable=new BoolParameter(false);
         // Legacy serialized fields retained for old Volume assets. Camera-color
-        // ownership now belongs to ScreenProcess RTDI layers.
+        // ownership now belongs to SceneLayer RTDI layers.
         [HideInInspector] public BoolParameter composite=new BoolParameter(false);
         [HideInInspector] public HoRTDICompositeModeParameter compositeMode=new HoRTDICompositeModeParameter(HoRTDICompositeMode.Replace);
         [HideInInspector] public ClampedFloatParameter compositeWeight=new ClampedFloatParameter(1,0,1);

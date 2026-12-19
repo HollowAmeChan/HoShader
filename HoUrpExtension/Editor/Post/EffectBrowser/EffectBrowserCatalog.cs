@@ -9,10 +9,6 @@ namespace HoUrpExtension.Editor.PostProcessing
     /// What the effect browser needs to know about one volume editor: its catalog of effects, how to
     /// tell whether an effect already has a layer, and how to add/remove one.
     /// </summary>
-    /// <remarks>
-    /// The callbacks take the raw effect value (<c>int</c>) so the browser stays independent of the
-    /// two effect enums; each editor adapts them to its own type.
-    /// </remarks>
     internal sealed class EffectBrowserCatalog
     {
         public EffectBrowserCatalog(
@@ -22,25 +18,23 @@ namespace HoUrpExtension.Editor.PostProcessing
             Action<int> toggle,
             Action<int> resetToDefaults,
             Func<int, int> layerCount,
-            EffectBrowserEntry[] legacyEntries = null)
+            Action<int> addLayer = null)
         {
             StateKey = stateKey ?? string.Empty;
             Entries = entries ?? Array.Empty<EffectBrowserEntry>();
-            LegacyEntries = legacyEntries ?? Array.Empty<EffectBrowserEntry>();
+            AddLayer = addLayer;
             IsPresent = isPresent;
             Toggle = toggle;
             ResetToDefaults = resetToDefaults;
             LayerCount = layerCount;
         }
 
-        /// <summary>Session state key, so ImageProcess and ScreenProcess remember separately.</summary>
         public string StateKey { get; }
 
         /// <summary>The effects shown in the sidebar, in panel order.</summary>
         public EffectBrowserEntry[] Entries { get; }
 
-        /// <summary>Old/legacy implementations, drawn below the grid when the search is empty.</summary>
-        public EffectBrowserEntry[] LegacyEntries { get; }
+        public Action<int> AddLayer { get; }
 
         /// <summary>True when the effect already has a layer (drives the green icon).</summary>
         public Func<int, bool> IsPresent { get; }

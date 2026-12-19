@@ -10,7 +10,7 @@ using UnityEngine;
 namespace HoUrpExtension.Editor.CharacterSpecialization
 {
     /// <summary>
-    /// 角色特化 Volume 的 Inspector：与 ImageProcess / ScreenProcess 同一套「效果浏览器」
+    /// 角色特化 Volume 的 Inspector：与 Ho 后处理 同一套「效果浏览器」
     /// （顶栏搜索 + 左侧图标侧栏 + 右侧区段行）。
     /// </summary>
     /// <remarks>

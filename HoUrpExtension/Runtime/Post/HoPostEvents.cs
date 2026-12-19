@@ -1,0 +1,13 @@
+using UnityEngine.Rendering.Universal;
+
+namespace HoUrpExtension.PostProcessing
+{
+    internal static class HoPostEvents
+    {
+        // RT products are linear HDR scene contributions. Keep their
+        // consumer before transparents; the ordinary visual stack remains
+        // in the post-processing domain below.
+        public const RenderPassEvent RTLightingComposite = RenderPassEvent.BeforeRenderingTransparents;
+        public const RenderPassEvent Filters = RenderPassEvent.AfterRenderingPostProcessing;
+    }
+}

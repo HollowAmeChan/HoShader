@@ -9,7 +9,7 @@ namespace HoUrpExtension.Editor.PostProcessing
     {
         internal static void Draw(bool showInSceneView, bool? hoOnly = null)
         {
-            var image = VolumeManager.instance?.stack?.GetComponent<ImageProcessStackVolume>();
+            var image = VolumeManager.instance?.stack?.GetComponent<HoPostVolume>();
             bool replacesBuiltin = hoOnly ?? (image != null && image.ReplaceBuiltinPostProcessing.value);
             if (replacesBuiltin) return;
             var view = SceneView.lastActiveSceneView;

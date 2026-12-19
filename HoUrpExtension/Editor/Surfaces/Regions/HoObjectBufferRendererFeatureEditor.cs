@@ -71,13 +71,6 @@ namespace HoUrpExtension.Editor.ObjectBuffer
                 {
                     EditorGUILayout.LabelField("最近需求快照", demand.CameraName + " / #" + demand.RenderSequence + " / frame " + demand.Frame);
                     EditorGUILayout.LabelField("请求资源", demand.Resources + " / lanes 0x" + demand.LaneMask.ToString("X2"));
-                    HoAttributeCompositeProductionSnapshot production = HoAttributeCompositeProductionDiagnostics.LastSnapshot;
-                    if (production != null && production.Demand.RenderSequence == demand.RenderSequence)
-                    {
-                        EditorGUILayout.LabelField("遮罩纹理", "Selection " + production.SelectionTextures + " / lane " + production.SingleSampleSemanticTextures +
-                            " / W,V,status " + production.CorrelatedStatisticTextures + " / MS捕获 " + production.CorrelatedCaptureTextures);
-                        EditorGUILayout.LabelField("描边继承",production.OutlineInheritanceStatus + " / visual identity " + production.VisualIdentityTextures);
-                    }
                 }
                 EditorGUILayout.LabelField("语义精度", HoRegionMaskSemanticPrecisionDiagnostics.Status);
                 if (HoRegionMaskSemanticPrecisionDiagnostics.Frame >= 0)

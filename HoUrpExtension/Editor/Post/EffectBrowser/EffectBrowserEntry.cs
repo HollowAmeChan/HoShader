@@ -10,7 +10,7 @@ namespace HoUrpExtension.Editor.PostProcessing
     /// </remarks>
     internal readonly struct EffectBrowserEntry
     {
-        /// <summary>The effect as its enum value (<c>(int)ImageProcessEffect.X</c>).</summary>
+        /// <summary>The effect as its enum value (<c>(int)HoPostEffect.X</c>).</summary>
         public readonly int Effect;
 
         /// <summary>Chinese label drawn in the sidebar and used as the search's primary key.</summary>

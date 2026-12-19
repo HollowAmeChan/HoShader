@@ -114,12 +114,9 @@ namespace HoUrpExtension.AttributeComposite
             resources.published = true;
             bool textureArray = frameData.Get<UniversalCameraData>().cameraTargetDescriptor.dimension == TextureDimension.Tex2DArray;
             RecordInputPublication(renderGraph, resources, textureArray);
-            PublishProduction(resources);
             if (!resources.demand.NeedsSelection || !objectBufferResources.HasRequiredTextures)
             {
                 outlineIdentityPass.Record(renderGraph,frameData.Get<UniversalCameraData>(),resources,objectBufferResources);
-                PublishProduction(resources);
-                // 没有身份池就没有语义可解压：不产出、不报错（OB 自己的诊断会说为什么没有）。
                 return;
             }
 
@@ -219,13 +216,7 @@ namespace HoUrpExtension.AttributeComposite
 
             PublishResources(resources, selectionTextures, laneCount, objectBufferResources, surfaceResources, semanticResources);
             outlineIdentityPass.Record(renderGraph,cameraData,resources,objectBufferResources);
-            PublishProduction(resources);
         }
-
-        private static void PublishProduction(HoAttributeCompositeRenderGraphResources r) =>
-            HoAttributeCompositeProductionDiagnostics.Publish(r.demand, r.HasSelectionPool ? 4 : 0,
-                r.HasSurfaceSemantics ? 5 : 0, r.HasCorrelatedSemantics ? 3 : 0, r.HasSurfaceAttributes ? 6 : 0,
-                r.outlineInheritance ? 3 : 0, r.outlineInheritance && r.HasSelectionPool ? 4 : 0);
 
         private static void RecordInputPublication(RenderGraph graph, HoAttributeCompositeRenderGraphResources r, bool textureArray)
         {

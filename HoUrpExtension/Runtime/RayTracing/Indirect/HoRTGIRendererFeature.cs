@@ -124,7 +124,7 @@ namespace HoUrpExtension.RTGI
             context.PrepareVisibility(scene.CutoutCount>0);
             HoAttributeCompositeConsumerRegistry.DeclareForCamera(camera,this,"RTGI primary material surface",System.Array.Empty<HoACQueryDescriptor>(),null,HoACDemandResources.MaterialSurface|HoACDemandResources.HighPrecisionSurfaceNormal);
             pass.Setup(context,sceneView,shader,rayShader,captured,lights.Count>0?lights.ToArray():new HoRTAnalyticLight[1],lights.Count,signature);
-            // GI is now a typed producer. ScreenProcess owns the later
+            // GI is now a typed producer. SceneLayer owns the later
             // camera-color consumer, so GI always runs after GB/SB and before
             // opaque Forward regardless of whether composition is requested.
             pass.renderPassEvent=RenderPassEvent.BeforeRenderingOpaques;
@@ -254,7 +254,7 @@ namespace HoUrpExtension.RTGI
                     builder.SetGlobalTextureAfterPass(data.diffuse,Shader.PropertyToID("_HoRTGIDiffuseTexture"));
                     builder.SetGlobalTextureAfterPass(data.rawDiffuse,Shader.PropertyToID("_HoRTGIRawDiffuseTexture"));
                     var output=frame.GetOrCreate<HoRTGIRenderGraphResources>();output.diffuse=data.diffuse;output.rawDiffuse=data.rawDiffuse;
-                     frame.GetOrCreate<ScreenProcessRTLightingResources>().PublishIndirectProduct(data.diffuse);
+                     frame.GetOrCreate<HoLightingProducts>().PublishIndirectProduct(data.diffuse);
                     builder.SetRenderFunc(static(Data d,UnsafeGraphContext ctx)=>
                     {
                         var cmd=CommandBufferHelpers.GetNativeCommandBuffer(ctx.cmd);var raster=CommandBufferHelpers.GetRasterCommandBuffer(cmd);

@@ -167,11 +167,6 @@ namespace HoUrpExtension.Editor.PostProcessing
             DrawSidebarToolbar(state, matchCount, page, highlightCount);
             DrawIconGrid(catalog, state, query, matches, page, EditorGUIUtility.currentViewWidth);
 
-            if (string.IsNullOrEmpty(query) && catalog.LegacyEntries.Length > 0)
-            {
-                EditorGUILayout.LabelField("旧实现", EditorStyles.miniBoldLabel);
-                DrawEntryRow(catalog, state, query, catalog.LegacyEntries);
-            }
         }
 
         /// <summary>
@@ -385,7 +380,8 @@ namespace HoUrpExtension.Editor.PostProcessing
                 menu.AddDisabledItem(new GUIContent(entry.Tooltip));
                 if (present)
                 {
-                    menu.AddItem(new GUIContent("移除该图层（" + layers.ToString() + " 个）"), false, () => catalog.Toggle?.Invoke(entry.Effect));
+                    if (catalog.AddLayer != null) menu.AddItem(new GUIContent("再添加一层"), false, () => catalog.AddLayer?.Invoke(entry.Effect));
+                    menu.AddItem(new GUIContent("移除一层（共 " + layers.ToString() + " 层）"), false, () => catalog.Toggle?.Invoke(entry.Effect));
                 }
                 else
                 {
@@ -405,25 +401,6 @@ namespace HoUrpExtension.Editor.PostProcessing
 
                 menu.ShowAsContext();
                 Event.current.Use();
-            }
-        }
-
-        /// <summary>Horizontal row used for the legacy section (no paging, wraps with the inspector).</summary>
-        private static void DrawEntryRow(EffectBrowserCatalog catalog, EffectBrowserState state, string query, EffectBrowserEntry[] entries)
-        {
-            float width = Mathf.Max(160.0f, EditorGUIUtility.currentViewWidth - 60.0f);
-            float cellWidth = IconSize + IconSpacing;
-            int perRow = Mathf.Max(1, Mathf.FloorToInt((width + IconSpacing) / cellWidth));
-            int rowCount = Mathf.CeilToInt(entries.Length / (float)perRow);
-            float height = rowCount * cellWidth;
-
-            Rect area = GUILayoutUtility.GetRect(0.0f, height, GUILayout.ExpandWidth(true));
-            for (int i = 0; i < entries.Length; i++)
-            {
-                int column = i % perRow;
-                int rowIndex = i / perRow;
-                Rect cell = new Rect(area.x + (column * cellWidth), area.y + (rowIndex * cellWidth), IconSize, IconSize);
-                DrawEntryCell(catalog, state, query, entries[i], cell, true);
             }
         }
 

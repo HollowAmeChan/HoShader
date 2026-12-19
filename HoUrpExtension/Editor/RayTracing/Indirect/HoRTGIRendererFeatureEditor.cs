@@ -17,7 +17,7 @@ namespace HoUrpExtension.Editor.RTGI
         {
             serializedObject.Update();
             var settings = serializedObject.FindProperty("settings");
-            if (HoVolumeEditorGUI.Section(ref showQuality, "采样默认值", "启用与覆盖在 Ho RTGI Volume。画面合成由 Ho ScreenProcess 的 RTGI 图层控制。"))
+            if (HoVolumeEditorGUI.Section(ref showQuality, "采样默认值", "启用与覆盖在 Ho RTGI Volume。画面合成由 Ho 后处理 的 RTGI 图层控制。"))
                 using (new EditorGUI.IndentLevelScope())
                 {
                     Draw(settings, "secondaryLightSamples", "次级灯光候选数");

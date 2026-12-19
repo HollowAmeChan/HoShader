@@ -8,13 +8,12 @@ namespace HoUrpExtension
         public const string CharacterSpecialization = "Ho CharacterSpecialization";
         public const string GeometryData = "Ho GeometryData";
         public const string GTAO = "Ho GTAO";
-        public const string ImageProcess = "Ho ImageProcess";
         public const string ObjectBuffer = "Ho Region Mask";
         public const string RT = "Ho RT";
         public const string RTDI = "Ho RTDI";
         public const string RTGI = "Ho RTGI";
         public const string RTShadow = "Ho RTShadow";
-        public const string ScreenProcess = "Ho ScreenProcess";
+        public const string Post = "Ho 后处理";
         public const string Shadows = "Ho Shadows";
         public const string SSS = "Ho SSS";
         public const string SurfaceBuffer = "Ho Geometry Buffer";

@@ -19,7 +19,7 @@ namespace HoUrpExtension.Editor.RTDI
             serializedObject.Update();
             var settings = serializedObject.FindProperty("settings");
 
-            if (HoVolumeEditorGUI.Section(ref showTracing, "追踪范围", "启用、采样和降噪在 Ho RTDI Volume，画面合成由 Ho ScreenProcess 的 RTDI 图层控制。"))
+            if (HoVolumeEditorGUI.Section(ref showTracing, "追踪范围", "启用、采样和降噪在 Ho RTDI Volume，画面合成由 Ho 后处理 的 RTDI 图层控制。"))
                 using (new EditorGUI.IndentLevelScope())
                 {
                     Draw(settings.FindPropertyRelative("inSceneView"), "场景视图生产");
