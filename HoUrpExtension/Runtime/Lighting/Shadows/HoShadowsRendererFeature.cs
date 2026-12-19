@@ -1,6 +1,7 @@
 using HoUrpExtension.AttributeComposite;
 using HoUrpExtension.CharacterShadow;
 using HoUrpExtension.RTShadow;
+using HoUrpExtension.SurfaceBuffer;
 using UnityEngine;
 using UnityEngine.Experimental.Rendering;
 using UnityEngine.Rendering;
@@ -9,23 +10,6 @@ using UnityEngine.Rendering.Universal;
 
 namespace HoUrpExtension.Shadows
 {
-    public sealed class HoNativeMainShadowFrameData : ContextItem
-    {
-        public TextureHandle Visibility { get; internal set; }
-        public TextureHandle SurfaceDepth { get; internal set; }
-        public TextureHandle CharacterVisibility { get; internal set; }
-        public int CameraInstanceId { get; internal set; }
-        public bool IsValid => Visibility.IsValid();
-
-        public override void Reset()
-        {
-            Visibility = TextureHandle.nullHandle;
-            SurfaceDepth = TextureHandle.nullHandle;
-            CharacterVisibility = TextureHandle.nullHandle;
-            CameraInstanceId = 0;
-        }
-    }
-
     [DisallowMultipleRendererFeature(HoVolumeNames.Shadows, volumeControlsActivation = true)]
     [Tooltip("汇总场景、角色和 RT 阴影。")]
     public sealed class HoShadowsRendererFeature : ScriptableRendererFeature
@@ -98,7 +82,6 @@ namespace HoUrpExtension.Shadows
             set => weightedOitShadows = value;
         }
 
-        public static string CharacterCullStatus => HoCharacterShadowAtlasProducer.LastCullStatus;
         public HoShadowsCharacterSettings CharacterSettings => characterSettings;
 
         public override void Create()
@@ -186,40 +169,30 @@ namespace HoUrpExtension.Shadows
             }
 
             bool regular = surfaceSupported && volume.regularShadows.value;
-            bool characterAtlasScheduled = false;
-            if (volume.characterShadows.value && characterSettings != null)
-            {
-                if (HoCharacterShadow.Active.Count != 0)
-                {
-                    if (characterProducer == null)
-                    {
-                        characterProducerSettings = new HoCharacterShadowSettings();
-                        characterProducer = new HoCharacterShadowAtlasProducer();
-                        characterProducer.Create();
-                    }
-                    characterSettings.SetAtlasSettings(characterProducerSettings);
-                    characterAtlasScheduled = characterProducer.TryEnqueue(renderer, ref renderingData, characterProducerSettings,
-                        volume, characterSettings.softnessRadius, regular);
-                }
-            }
-            if (characterAtlasScheduled)
-                HoAttributeCompositeConsumerRegistry.DeclareForCamera(cameraData.camera, this, "Character shadow atlas",
-                    System.Array.Empty<HoACQueryDescriptor>(), null, HoACDemandResources.CharacterShadowAtlas);
-            if (!regular) return;
+            bool character = volume.characterShadows.value && characterSettings != null && HoCharacterShadow.Active.Count > 0;
+            bool screenCharacter = character && surfaceSupported && characterPass != null
+                && HoCharacterScreenShadowPass.IsFormatSupported && HasMaterialInputs(stack);
+            bool hasAtlas = character && EnqueueCharacterAtlas(renderer, ref renderingData, volume, regular || screenCharacter);
 
-            if (resolvePass != null && renderingData.shadowData.supportsMainLightShadows
+            if (regular && resolvePass != null && renderingData.shadowData.supportsMainLightShadows
                 && renderingData.lightData.mainLightIndex >= 0)
-            {
                 renderer.EnqueuePass(resolvePass);
-                if (characterAtlasScheduled && characterPass != null && HoCharacterScreenShadowPass.IsFormatSupported
-                    && (cameraData.cameraType == CameraType.Game || cameraData.cameraType == CameraType.SceneView))
-                {
-                    var resources = HoACDemandResources.CharacterScreenShadow;
-                    HoAttributeCompositeConsumerRegistry.DeclareForCamera(cameraData.camera, characterMaterial,
-                        "Character screen shadow", System.Array.Empty<HoACQueryDescriptor>(), null, resources);
-                    renderer.EnqueuePass(characterPass);
-                }
+
+            // Ho receivers read character visibility separately from native main-light shadows.
+            // Leave the direct atlas available even if this camera has no material surfaces.
+            if (hasAtlas && screenCharacter)
+            {
+                HoAttributeCompositeConsumerRegistry.DeclareForCamera(cameraData.camera, characterMaterial,
+                    "Character screen shadow", System.Array.Empty<HoACQueryDescriptor>(), null,
+                    HoACDemandResources.CharacterScreenShadow);
+                renderer.EnqueuePass(characterPass);
             }
+            if (!regular)
+            {
+                if (hasAtlas && screenCharacter) BindOpaque(renderer);
+                return;
+            }
+
             int budget = HoShadowsVolume.Value(volume?.additionalLightBudget, additionalLightBudget);
             if (additionalPass != null && budget > 0 && renderingData.shadowData.supportsAdditionalLightShadows)
             {
@@ -231,11 +204,7 @@ namespace HoUrpExtension.Shadows
             // A standalone producer can publish the same camera resources without a managed request.
             if (rayResolvePass != null && volume.rayTracedShadows.value)
                 renderer.EnqueuePass(rayResolvePass);
-            if (bindOpaque != null)
-            {
-                renderer.EnqueuePass(bindOpaque);
-                renderer.EnqueuePass(clearOpaque);
-            }
+            BindOpaque(renderer);
             var universal = (UniversalRenderer)renderer;
             bool early = volume.earlyTransparentShadows.value
                 && universal.TryGetEarlyTransparentShadowLayerMask(in renderingData.cameraData, out _);
@@ -258,6 +227,36 @@ namespace HoUrpExtension.Shadows
                 }
             }
             EnqueueDebug(renderer, cameraData.camera, volume);
+        }
+
+        private static bool HasMaterialInputs(VolumeStack stack)
+        {
+            var buffers = stack?.GetComponent<HoSurfaceBufferVolume>();
+            return HoVolumeActivation.IsEnabled(buffers, buffers?.enable) && buffers.materialSurface.value;
+        }
+
+        private bool EnqueueCharacterAtlas(ScriptableRenderer renderer, ref RenderingData data, HoShadowsVolume volume,
+            bool screen)
+        {
+            if (characterProducer == null)
+            {
+                characterProducerSettings = new HoCharacterShadowSettings();
+                characterProducer = new HoCharacterShadowAtlasProducer();
+                characterProducer.Create();
+            }
+            characterSettings.SetAtlasSettings(characterProducerSettings);
+            if (!characterProducer.TryEnqueue(renderer, ref data, characterProducerSettings,
+                    volume, characterSettings.softnessRadius, screen))
+                return false;
+            HoAttributeCompositeConsumerRegistry.DeclareForCamera(data.cameraData.camera, this, "Character shadow atlas",
+                System.Array.Empty<HoACQueryDescriptor>(), null, HoACDemandResources.CharacterShadowAtlas);
+            return true;
+        }
+
+        private void BindOpaque(ScriptableRenderer renderer)
+        {
+            renderer.EnqueuePass(bindOpaque);
+            renderer.EnqueuePass(clearOpaque);
         }
 
         protected override void Dispose(bool disposing)
@@ -480,17 +479,8 @@ namespace HoUrpExtension.Shadows
                     || !rendering.cullResults.GetShadowCasterBounds(index, out _))
                     return;
 
-                var desc = depth.GetDescriptor(graph);
-                desc.name = "Ho Native Main Shadow Visibility";
-                desc.depthBufferBits = DepthBits.None;
-                desc.colorFormat = GraphicsFormat.R16_SFloat;
-                desc.msaaSamples = MSAASamples.None;
-                desc.bindTextureMS = false;
-                desc.filterMode = FilterMode.Point;
-                desc.wrapMode = TextureWrapMode.Clamp;
-                desc.clearBuffer = false;
-
-                TextureHandle output = graph.CreateTexture(desc);
+                var output = HoOpaqueShadowFrameData.CreateVisibility(graph, depth,
+                    GraphicsFormat.R16_SFloat, "Ho Native Main Shadow Visibility");
                 using var builder = graph.AddRasterRenderPass<PassData>("Ho Native Main Shadow Resolve", out var pass);
                 pass.material = material;
                 pass.depth = depth;
@@ -508,10 +498,7 @@ namespace HoUrpExtension.Shadows
                     CoreUtils.DrawFullScreen(context.cmd, data.material, properties);
                 });
 
-                var product = frameData.GetOrCreate<HoNativeMainShadowFrameData>();
-                product.Visibility = output;
-                product.SurfaceDepth = depth;
-                product.CameraInstanceId = frameData.Get<UniversalCameraData>().camera.GetInstanceID();
+                HoOpaqueShadowFrameData.ForCamera(frameData, depth).MainVisibility = output;
             }
         }
     }

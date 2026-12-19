@@ -41,15 +41,16 @@ namespace HoUrpExtension.Shadows
 
         public override void RecordRenderGraph(RenderGraph graph, ContextContainer frameData)
         {
-            var main = !clear && frameData.Contains<HoNativeMainShadowFrameData>()
-                ? frameData.Get<HoNativeMainShadowFrameData>() : null;
+            var opaque = !clear && frameData.Contains<HoOpaqueShadowFrameData>()
+                ? frameData.Get<HoOpaqueShadowFrameData>() : null;
             var additional = !clear && frameData.Contains<HoAdditionalShadowFrameData>()
                 ? frameData.Get<HoAdditionalShadowFrameData>() : null;
             var rayTraced = !clear && frameData.Contains<HoRayTracedScreenShadowFrameData>()
                 ? frameData.Get<HoRayTracedScreenShadowFrameData>() : null;
             int cameraId = frameData.Get<UniversalCameraData>().camera.GetInstanceID();
-            bool mainValid = main != null && main.CameraInstanceId == cameraId && main.IsValid && main.SurfaceDepth.IsValid();
-            bool characterValid = mainValid && main.CharacterVisibility.IsValid();
+            bool sameCamera = opaque != null && opaque.Matches(cameraId);
+            bool mainValid = sameCamera && opaque.MainVisibility.IsValid();
+            bool characterValid = sameCamera && opaque.CharacterVisibility.IsValid();
             bool additionalValid = additional != null && additional.CameraInstanceId == cameraId
                 && additional.Visibility.IsValid() && additional.SurfaceDepth.IsValid();
             bool rayTracedValid = rayTraced != null && rayTraced.CameraInstanceId == cameraId
@@ -62,14 +63,14 @@ namespace HoUrpExtension.Shadows
             pass.additional = additionalValid ? additional : null;
             pass.rayTraced = rayTracedValid ? rayTraced : null;
             if (mainValid)
-                Publish(builder, main.Visibility, MainId);
+                Publish(builder, opaque.MainVisibility, MainId);
             if (characterValid)
-                Publish(builder, main.CharacterVisibility, CharacterId);
+                Publish(builder, opaque.CharacterVisibility, CharacterId);
             if (additionalValid)
                 Publish(builder, additional.Visibility, AdditionalId);
             if (rayTracedValid)
                 Publish(builder, rayTraced.Visibility, RayTracedId);
-            TextureHandle depth = mainValid ? main.SurfaceDepth
+            TextureHandle depth = mainValid || characterValid ? opaque.SurfaceDepth
                 : additionalValid ? additional.SurfaceDepth : rayTracedValid ? rayTraced.SurfaceDepth : TextureHandle.nullHandle;
             if (depth.IsValid())
                 Publish(builder, depth, DepthId);

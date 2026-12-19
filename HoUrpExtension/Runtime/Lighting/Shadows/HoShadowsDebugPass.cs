@@ -78,12 +78,12 @@ namespace HoUrpExtension.Shadows
                     shaderLightIndex = frame.GetShaderLightIndex(additionalSlice);
                 }
             }
-            else if (!isAdditional && frameData.Contains<HoNativeMainShadowFrameData>())
+            else if (!isAdditional && frameData.Contains<HoOpaqueShadowFrameData>())
             {
-                var frame = frameData.Get<HoNativeMainShadowFrameData>();
-                if (frame.CameraInstanceId == cameraId && frame.IsValid && frame.SurfaceDepth.IsValid())
+                var frame = frameData.Get<HoOpaqueShadowFrameData>();
+                if (frame.Matches(cameraId))
                 {
-                    main = frame.Visibility;
+                    main = frame.MainVisibility;
                     character = frame.CharacterVisibility;
                     depth = frame.SurfaceDepth;
                 }

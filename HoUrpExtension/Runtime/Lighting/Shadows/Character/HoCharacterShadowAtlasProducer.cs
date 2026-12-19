@@ -13,7 +13,6 @@ namespace HoUrpExtension.CharacterShadow
 {
     internal sealed class HoCharacterShadowAtlasProducer : System.IDisposable
     {
-        internal static string LastCullStatus = "";
         private HoCharacterShadowPass pass;
         private HoCharacterShadowDebugPass debugPass;
         private Material debugMaterial;
@@ -45,27 +44,25 @@ namespace HoUrpExtension.CharacterShadow
         internal bool TryEnqueue(ScriptableRenderer renderer, ref RenderingData renderingData, HoCharacterShadowSettings settings,
             HoShadowsVolume volume, float pcfRadiusTexels, bool screen)
         {
-            ref string status = ref HoCharacterShadowAtlasProducer.LastCullStatus;
-            status = "add:";
-            if (settings == null || pass == null) { status += "noSettings"; return false; }
+            if (settings == null || pass == null) return false;
             bool enabled = HoVolumeActivation.IsEnabled(volume,volume?.enable) && volume.characterShadows.value;
-            if (!enabled) { status += "disabled"; return false; }
+            if (!enabled) return false;
             Camera camera = renderingData.cameraData.camera;
-            if (camera.cameraType != CameraType.Game && camera.cameraType != CameraType.SceneView) { status += "camType"; return false; }
+            if (camera.cameraType != CameraType.Game && camera.cameraType != CameraType.SceneView) return false;
             int main = renderingData.lightData.mainLightIndex;
             Light light = main >= 0 ? renderingData.lightData.visibleLights[main].light : null;
             if (light == null || light.type != LightType.Directional || light.shadows == LightShadows.None
                 || !renderingData.shadowData.supportsMainLightShadows || HoCharacterShadow.Active.Count == 0)
-            { status += $"light(main={main},null={light == null},dir={(light != null && light.type == LightType.Directional)},shadows={(light != null && light.shadows != LightShadows.None)},supports={renderingData.shadowData.supportsMainLightShadows},active={HoCharacterShadow.Active.Count})"; return false; }
+            return false;
             var config = HoCharacterShadowRenderConfig.Resolve(settings, volume);
             config.filterPaddingTexels = screen ? 2f : 1f;
             var frame = pass.BuildFrame(camera, light, renderingData.cameraData.GetViewMatrix(),
                 renderingData.cameraData.GetProjectionMatrix(), config);
-            if (frame.slices.Count == 0) { status += "noSlices"; return false; }
+            if (frame.slices.Count == 0) return false;
             pass.Setup(frame, HoShadowsVolume.Value(volume.characterSoftnessRadius, pcfRadiusTexels));
             renderer.EnqueuePass(pass);
 
-            if (screen && volume.debugMode.value != HoShadowsDebugMode.Off) return true;
+            if (screen && volume.regularShadows.value && volume.debugMode.value != HoShadowsDebugMode.Off) return true;
             HoCharacterShadowDebugMode debugMode = volume != null && volume.characterDebugMode.overrideState ? volume.characterDebugMode.value : settings.debugMode;
             if (debugMode == HoCharacterShadowDebugMode.Off) return true;
             bool debugInSceneView = volume != null && volume.characterDebugInSceneView.overrideState ? volume.characterDebugInSceneView.value : settings.debugInSceneView;
@@ -304,7 +301,7 @@ namespace HoUrpExtension.CharacterShadow
             // (lodParameters, isOrthographic, culling options) into the local projection, which
             // made the atlas content depend on how far the player camera happened to be.
             if (!cullingCamera.TryGetCullingParameters(false, out ScriptableCullingParameters parameters))
-            { HoCharacterShadowAtlasProducer.LastCullStatus += "|lightParams=false"; return false; }
+            return false;
             parameters.cullingMatrix = slice.projection * slice.view;
             parameters.origin = slice.origin;
             parameters.cullingMask = (uint)frame.light.cullingMask;
@@ -326,18 +323,12 @@ namespace HoUrpExtension.CharacterShadow
             int lightIndex = -1;
             for (int i = 0; i < results.visibleLights.Length; i++)
                 if (results.visibleLights[i].light == localLight) { lightIndex = i; break; }
-            if (lightIndex < 0)
-            {
-                HoCharacterShadowAtlasProducer.LastCullStatus +=
-                    $"|noLocalLight(lights={results.visibleLights.Length},local={(localLight != null)},intensity={(localLight != null ? localLight.intensity : -1)})";
-                return false;
-            }
+            if (lightIndex < 0) return false;
             if (!results.GetShadowCasterBounds(lightIndex, out _))
             {
                 // A completed, empty cull is valid visibility=1, not a failed query.
                 // Do not construct a native shadow renderer list without any casters.
                 slice.valid = true;
-                HoCharacterShadowAtlasProducer.LastCullStatus += $"|emptyOri={slice.origin.x:F1},{slice.origin.y:F1},{slice.origin.z:F1},far={slice.farPlane:F2}";
                 return false;
             }
             var split = new ShadowSplitData { cullingPlaneCount = 6, shadowCascadeBlendCullingFactor = 1 };
@@ -361,14 +352,6 @@ namespace HoUrpExtension.CharacterShadow
                 useRenderingLayerMaskTest = UniversalRenderPipeline.asset != null && UniversalRenderPipeline.asset.useRenderingLayers
             };
             slice.valid = true;
-            HoCharacterShadowAtlasProducer.LastCullStatus +=
-                $"|ok(lights={results.visibleLights.Length},ori={slice.origin.x:F1},{slice.origin.y:F1},{slice.origin.z:F1},near={slice.nearPlane:F2},far={slice.farPlane:F2})"
-                + $"|p(origin={parameters.origin.x:F1},{parameters.origin.y:F1},{parameters.origin.z:F1}"
-                + $",shadowDist={parameters.shadowDistance:F1}"
-                + $",isOrtho={parameters.isOrthographic}"
-                + $",opts={(int)parameters.cullingOptions}"
-                + $",lodCam={parameters.lodParameters.cameraPosition.x:F1},{parameters.lodParameters.cameraPosition.y:F1},{parameters.lodParameters.cameraPosition.z:F1}"
-                + $",cm={parameters.cullingMatrix.m22:F4},{parameters.cullingMatrix.m23:F2})";
             return true;
         }
 
@@ -378,12 +361,6 @@ namespace HoUrpExtension.CharacterShadow
             var camera = data.Get<UniversalCameraData>().camera;
             var cullContext = data.Get<CullContextData>();
             EnsureLocalLight(frame.light);
-            var lightData = data.Get<UniversalLightData>();
-            // camLights/add 是给“隐藏光有没有泄漏进相机灯光列表”留的哨兵：CS 的灯只在
-            // beginCameraRendering→本 pass 之间开着，正常情况下相机看到的灯光数与 CS 无关。
-            HoCharacterShadowAtlasProducer.LastCullStatus =
-                $"slices={frame.slices.Count}|camLights={lightData.visibleLights.Length},add={lightData.additionalLightsCount}"
-                + "|filter=PCF";
             // The atlas is consumed by opaque materials through a global binding, which
             // RenderGraph cannot see. A transient (graph-owned) texture is therefore free to be
             // aliased away right after this pass and the materials then sample another pass's
@@ -398,15 +375,12 @@ namespace HoUrpExtension.CharacterShadow
             {
                 passData.frame = frame;
                 passData.lists = new RendererListHandle[frame.slices.Count];
-                int listCount = 0;
                 for (int i = 0; i < frame.slices.Count; i++)
                 {
                     if (!Cull(cullContext, camera, frame, frame.slices[i], i, frame.slices.Count, out var drawing)) continue;
                     passData.lists[i] = graph.CreateShadowRendererList(ref drawing);
                     builder.UseRendererList(passData.lists[i]);
-                    listCount++;
                 }
-                HoCharacterShadowAtlasProducer.LastCullStatus += $"|lists={listCount}/{frame.slices.Count}";
                 // The pass clears the whole depth atlas before drawing any slice.
                 builder.SetRenderAttachmentDepth(atlas, AccessFlags.WriteAll);
                 builder.AllowGlobalStateModification(true);

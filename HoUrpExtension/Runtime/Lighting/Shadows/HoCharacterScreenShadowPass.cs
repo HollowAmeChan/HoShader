@@ -36,38 +36,39 @@ namespace HoUrpExtension.Shadows
         {
             this.material = material;
             renderPassEvent = RenderPassEvent.BeforeRenderingOpaques;
+            ConfigureInput(ScriptableRenderPassInput.Depth);
         }
 
         public override void RecordRenderGraph(RenderGraph graph, ContextContainer frameData)
         {
-            if (!frameData.Contains<HoNativeMainShadowFrameData>()
-                || !frameData.Contains<HoCharacterShadowResources>()
+            if (!frameData.Contains<HoCharacterShadowResources>()
                 || !frameData.Contains<HoGeometryMaterialRenderGraphResources>()
                 || !IsFormatSupported)
                 return;
 
-            var product = frameData.Get<HoNativeMainShadowFrameData>();
+            TextureHandle depth = frameData.Get<UniversalResourceData>().cameraDepthTexture;
             var surfaces = frameData.Get<HoGeometryMaterialRenderGraphResources>();
             var character = frameData.Get<HoCharacterShadowResources>();
             TextureHandle atlas = character.atlas;
-            if (!product.IsValid || !atlas.IsValid() || !surfaces.depthTexture.IsValid() || !surfaces.ownerTexture.IsValid())
+            if (!depth.IsValid() || !atlas.IsValid() || !surfaces.depthTexture.IsValid() || !surfaces.ownerTexture.IsValid())
                 return;
 
-            var desc = product.Visibility.GetDescriptor(graph);
+            var desc = depth.GetDescriptor(graph);
             if (!MatchesRaster(desc, surfaces.depthTexture.GetDescriptor(graph))
                 || !MatchesRaster(desc, surfaces.ownerTexture.GetDescriptor(graph)))
                 return;
 
             var lights = frameData.Get<UniversalLightData>();
+            if ((uint)lights.mainLightIndex >= (uint)lights.visibleLights.Length) return;
             var main = lights.visibleLights[lights.mainLightIndex].light;
-            desc.name = "Ho Character Screen Shadow Visibility";
-            desc.colorFormat = OutputFormat;
-            TextureHandle output = graph.CreateTexture(desc);
+            if (!main || main.shadows == LightShadows.None || main.shadowStrength <= 0) return;
+            var output = HoOpaqueShadowFrameData.CreateVisibility(graph, depth, OutputFormat,
+                "Ho Character Screen Shadow Visibility");
 
             using var builder = graph.AddRasterRenderPass<PassData>("Ho Character Screen Shadow Resolve", out var pass);
             pass.material = material;
             pass.atlas = atlas;
-            pass.cameraDepth = product.SurfaceDepth;
+            pass.cameraDepth = depth;
             pass.surfaceDepth = surfaces.depthTexture;
             pass.owner = surfaces.ownerTexture;
             pass.rasterSize = new Vector4(desc.width, desc.height, 1f / desc.width, 1f / desc.height);
@@ -90,7 +91,7 @@ namespace HoUrpExtension.Shadows
                 CoreUtils.DrawFullScreen(context.cmd, data.material, properties);
             });
 
-            product.CharacterVisibility = output;
+            HoOpaqueShadowFrameData.ForCamera(frameData, depth).CharacterVisibility = output;
         }
 
         private static bool MatchesRaster(TextureDesc target, TextureDesc source) =>

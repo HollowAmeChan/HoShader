@@ -33,7 +33,7 @@ namespace HoUrpExtension.Shadows
         [InspectorName("加权 OIT 接收")]
         public BoolParameter weightedOitShadows = new(true);
 
-        [InspectorName("角色局部阴影")]
+        [InspectorName("角色局部阴影"), Tooltip("按角色接收区生成图集。Ho 材质的不透明接收需要几何缓冲中的材质表面与区域遮罩。可单独开启。")]
         public BoolParameter characterShadows = new(false);
         [InspectorName("常规阴影")] public BoolParameter regularShadows = new(false);
         [InspectorName("角色直接采样软边（米）")] public ClampedFloatParameter characterSoftnessWorld = new(.005f,0,.2f);
