@@ -28,19 +28,16 @@ namespace HoUrpExtension.RTDI
         [SerializeField] private Shader debugOverlayShader;
         private object sceneProfileKey;
         private Func<IHoRTMaterialProfile> createSceneProfile;
-        private readonly Dictionary<Camera,HoRTView> sceneViews=new();
-        private readonly Dictionary<Camera,long> sceneLifetimes=new();
-        private readonly Dictionary<Camera,HoRTDIContext> contexts=new();
-        private readonly List<Camera> dead=new();
+        private readonly HoRTCameraContexts<HoRTDIContext> contexts = new();
         private HoRTDIPass pass;
         private HoRTDIDebugPass debugPass;
         private Material debugMaterial;
         private bool registered;
         public HoRTDISettings Settings=>settings;
         public string Status {get;private set;}="未生产";
-        internal HoRTDIContext LastContext {get;private set;}
-        internal HoRTDIContext ContextForCamera(Camera camera)=>camera!=null&&contexts.TryGetValue(camera,out var context)?context:null;
-        internal HoRTView SceneViewForCamera(Camera camera)=>camera!=null&&sceneViews.TryGetValue(camera,out var view)?view:default;
+        internal HoRTDIContext LastContext => contexts.Last;
+        internal HoRTDIContext ContextForCamera(Camera camera) => contexts.ForCamera(camera);
+        internal HoRTView SceneViewForCamera(Camera camera) => contexts.ViewForCamera(camera);
         internal static readonly ProfilingSampler FinalVisibilityProfiling=new("HoRTDI Final Visibility");
         internal static readonly ProfilingSampler VisibilityGradientsProfiling=new("HoRTDI Visibility Gradients");
         public override void Create()
@@ -77,7 +74,8 @@ namespace HoUrpExtension.RTDI
         {
             Shader.SetGlobalFloat("_HoRTDIActive",0);Shader.SetGlobalTexture("_HoRTDIDiffuseTexture",Texture2D.blackTexture);Shader.SetGlobalTexture("_HoRTDISpecularTexture",Texture2D.blackTexture);
             Shader.SetGlobalTexture("_HoRTDIRawDiffuseTexture",Texture2D.blackTexture);Shader.SetGlobalTexture("_HoRTDIRawSpecularTexture",Texture2D.blackTexture);
-            if(!isActive)foreach(var item in contexts.Values){item.historyValid=false;item.nrdHistoryValid=false;}
+            if (isActive) contexts.ReleaseDestroyedCameras();
+            else contexts.Clear();
         }
         public override void OnCameraPreCull(ScriptableRenderer renderer,in CameraData data)
         {
@@ -90,28 +88,24 @@ namespace HoUrpExtension.RTDI
                 profileKey:sceneProfileKey,createProfile:createSceneProfile);
             if(!HoRTRendererFeature.Declare(renderer,camera,this,request,out var reason))Status="Ho-RT："+reason;
         }
-        private void InvalidateCamera(Camera camera)
-        {
-            if(contexts.TryGetValue(camera,out var context)){context.historyValid=false;context.nrdHistoryValid=false;}
-            sceneViews.Remove(camera);
-        }
         public override void AddRenderPasses(ScriptableRenderer renderer,ref RenderingData data)
         {
             var camera=data.cameraData.camera;var volume=VolumeManager.instance.stack.GetComponent<HoRTDIVolume>();
             var viewSettings=new HoRTDIViewSettings(settings,volume);
             if(!viewSettings.enabled||data.cameraData.renderType!=CameraRenderType.Base
                 ||(camera.cameraType!=CameraType.Game&&(camera.cameraType!=CameraType.SceneView||!settings.inSceneView)))
-            {if(contexts.TryGetValue(camera,out var skipped)){skipped.historyValid=false;skipped.nrdHistoryValid=false;}Status=viewSettings.enabled?"当前相机未生产":"未生产：Volume 未启用 RTDI";return;}
-            if(!HoRTScene.IsSupported||shader==null){InvalidateCamera(camera);Status="需要 D3D12 inline RT 与 Compute Shader";return;}
+            {
+                contexts.Release(camera);
+                Status = viewSettings.enabled ? "当前相机未生产" : "未生产：Volume 未启用 RTDI";
+                return;
+            }
+            if(!HoRTScene.IsSupported||shader==null){contexts.Release(camera);Status="需要 D3D12 inline RT 与 Compute Shader";return;}
             if(!HoRTRendererFeature.TryAcquire(renderer,camera,this,out var sceneView,out var sceneReason))
-            {InvalidateCamera(camera);Status="Ho-RT："+sceneReason;return;}
+            {contexts.Release(camera);Status="Ho-RT："+sceneReason;return;}
             var scene=sceneView.Scene;
             var format=GraphicsFormat.R16G16B16A16_SFloat;
             if(!SystemInfo.IsFormatSupported(format,GraphicsFormatUsage.LoadStore))format=GraphicsFormat.R32G32B32A32_SFloat;
-            if(!SystemInfo.IsFormatSupported(format,GraphicsFormatUsage.LoadStore)){Status="无 HDR UAV 格式";return;}
-            dead.Clear();foreach(var pair in contexts)if(pair.Key==null)dead.Add(pair.Key);
-            foreach(var key in dead){contexts[key].Dispose();contexts.Remove(key);sceneViews.Remove(key);sceneLifetimes.Remove(key);}
-            sceneViews[camera]=sceneView;
+            if(!SystemInfo.IsFormatSupported(format,GraphicsFormatUsage.LoadStore)){contexts.Release(camera);Status="无 HDR UAV 格式";return;}
             var lightList=new List<HoRTAnalyticLight>();var lightKeys=new List<Light>();int signature=viewSettings.initialSamples.GetHashCode()^settings.rayBias.GetHashCode()^((int)viewSettings.localSampling*397)^((int)viewSettings.finalSampling*457)^sceneView.MaterialSignature;int excludedLights=0;
             var infiniteLights=new List<HoRTAnalyticLight>();var infiniteKeys=new List<Light>();
             foreach(var light in UnityEngine.Object.FindObjectsByType<Light>(FindObjectsSortMode.InstanceID))
@@ -140,16 +134,14 @@ namespace HoUrpExtension.RTDI
             // contiguous ranges. Stable ordering within each range keeps the
             // identity-based temporal maps valid when a light changes type.
             int localCount=lightList.Count;lightList.AddRange(infiniteLights);lightKeys.AddRange(infiniteKeys);
-            if(!contexts.TryGetValue(camera,out var context)){context=new HoRTDIContext();contexts.Add(camera,context);}
+            var context = contexts.Acquire(camera, sceneView);
             if(CameraOutput.HoCameraHistory.Changed(camera,ref context.cutVersion))
             {
                 context.historyValid=false;
                 context.nrdHistoryValid=false;
             }
-            if(!sceneLifetimes.TryGetValue(camera,out long lifetime)||lifetime!=scene.Lifetime)
-            {context.historyValid=false;context.nrdHistoryValid=false;sceneLifetimes[camera]=scene.Lifetime;}
             var descriptor=data.cameraData.cameraTargetDescriptor;
-            context.Prepare(descriptor.width,descriptor.height,lightList.Count,format);LastContext=context;
+            context.Prepare(descriptor.width,descriptor.height,lightList.Count,format);
             context.PrepareFinalVisibility(scene.CutoutCount>0);
             context.PreparePower(localCount,viewSettings.localSampling==HoRTDILocalSampling.Power);
             context.PrepareDenoiser(viewSettings.denoise,nrdShaders);
@@ -172,7 +164,14 @@ namespace HoUrpExtension.RTDI
             }
         }
         private void DisposeResources()
-        {HoAttributeCompositeConsumerRegistry.Remove(this);foreach(var context in contexts.Values)context.Dispose();contexts.Clear();sceneViews.Clear();sceneLifetimes.Clear();createSceneProfile=null;sceneProfileKey=null;CoreUtils.Destroy(debugMaterial);debugMaterial=null;LastContext=null;}
+        {
+            HoAttributeCompositeConsumerRegistry.Remove(this);
+            contexts.Clear();
+            createSceneProfile = null;
+            sceneProfileKey = null;
+            CoreUtils.Destroy(debugMaterial);
+            debugMaterial = null;
+        }
         protected override void Dispose(bool disposing)
         {if(registered)RenderPipelineManager.beginCameraRendering-=ResetCamera;registered=false;ResetCamera(default,null);DisposeResources();}
 

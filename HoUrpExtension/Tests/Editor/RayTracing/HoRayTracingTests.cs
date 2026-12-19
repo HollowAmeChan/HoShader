@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using HoUrpExtension.GeometryBuffer;
 using HoUrpExtension.GeometryData;
+using HoUrpExtension.GTAO;
 using HoUrpExtension.ObjectBuffer;
 using HoUrpExtension.PostProcessing;
 using HoUrpExtension.RT;
@@ -168,6 +169,7 @@ namespace HoUrpExtension.Tests.RayTracing
             world = Add<HoRTRendererFeature>();
             Add<HoGeometryBufferRendererFeature>();
             Add<HoObjectBufferRendererFeature>();
+            Add<HoGTAORendererFeature>();
             direct = Add<HoRTDIRendererFeature>();
             indirect = Add<HoRTGIRendererFeature>();
             if (reverse) shadows = Add<HoShadowsRendererFeature>();
@@ -244,6 +246,70 @@ namespace HoUrpExtension.Tests.RayTracing
             Expect(false, true);
             Expect(false, false);
             Expect(true, false);
+        }
+
+        [Test]
+        public void ClosingOneCameraAndSwitchingOffTheOtherRetiresOnlyTheirOwnHistories()
+        {
+            Prepare();
+            var ao = profile.Add<HoGTAOVolume>();
+            var di = profile.Add<HoRTDIVolume>();
+            var gi = profile.Add<HoRTGIVolume>();
+            var rt = profile.Add<HoRTVolume>();
+            ao.enable.Override(true);
+            di.enable.Override(true);
+            gi.enable.Override(true);
+            rt.enable.Override(true);
+            Draw();
+
+            const System.Reflection.BindingFlags fields =
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            var gtao = renderer.rendererFeatures.OfType<HoGTAORendererFeature>().Single();
+            var histories = (System.Collections.IDictionary)gtao.GetType().GetField("cameraHistories", fields).GetValue(gtao);
+            var first = camera;
+            var firstView = direct.SceneViewForCamera(first);
+            var firstDirect = direct.ContextForCamera(first);
+            var firstIndirect = indirect.ContextForCamera(first);
+            Assert.IsTrue(firstView.IsValid);
+            Assert.AreEqual(1, histories.Count);
+            Assert.IsNotNull(firstDirect.reservoirs);
+            Assert.IsNotNull(firstIndirect.reservoirs);
+
+            camera = Own(Object.Instantiate(first.gameObject)).GetComponent<Camera>();
+            Draw();
+            var secondDirect = direct.ContextForCamera(camera);
+            var secondIndirect = indirect.ContextForCamera(camera);
+            Assert.AreNotSame(firstDirect, secondDirect);
+            Assert.AreNotSame(firstIndirect, secondIndirect);
+            Assert.AreEqual(2, histories.Count);
+
+            Object.DestroyImmediate(first.gameObject);
+            Draw();
+            HoRTRendererFeature.CollectRetired();
+            Assert.AreEqual(1, histories.Count, "The destroyed camera still owns GTAO history");
+            Assert.IsFalse(firstView.IsValid, "A deleted camera must leave the shared RT registry");
+            Assert.IsNull(firstDirect.reservoirs);
+            Assert.IsNull(firstIndirect.reservoirs);
+            Assert.AreSame(secondDirect, direct.ContextForCamera(camera));
+            Assert.AreSame(secondIndirect, indirect.ContextForCamera(camera));
+            Assert.IsTrue(witness.direct && witness.indirect);
+
+            di.enable.Override(false);
+            ao.enable.Override(false);
+            Draw();
+            HoRTRendererFeature.CollectRetired();
+            Assert.IsTrue(!witness.direct && witness.indirect);
+            Assert.AreEqual(0, histories.Count);
+            Assert.IsNull(direct.ContextForCamera(camera));
+            Assert.IsNull(secondDirect.reservoirs);
+            Assert.AreSame(secondIndirect, indirect.ContextForCamera(camera));
+
+            rt.enable.Override(false);
+            Draw();
+            HoRTRendererFeature.CollectRetired();
+            Assert.IsFalse(witness.direct || witness.indirect);
+            Assert.IsNull(indirect.ContextForCamera(camera));
+            Assert.IsNull(secondIndirect.reservoirs);
         }
 
         [Test]

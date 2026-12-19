@@ -26,7 +26,8 @@ namespace HoUrpExtension.GTAO
         private Shader motionShader;
         private Material debugMaterial;
         private Shader debugShader;
-        private readonly Dictionary<int, HoGTAOHistory> cameraHistories = new Dictionary<int, HoGTAOHistory>();
+        private readonly Dictionary<Camera, HoGTAOHistory> cameraHistories = new();
+        private readonly List<Camera> destroyedCameras = new();
         private bool resetRegistered;
 
         public HoGTAOSettings Settings => settings;
@@ -47,40 +48,33 @@ namespace HoUrpExtension.GTAO
 
         public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
         {
-            if (settings == null)
+            ReleaseDestroyedCameras();
+            Camera camera = renderingData.cameraData.camera;
+            if (camera == null) return;
+            CameraType cameraType = renderingData.cameraData.cameraType;
+            if (settings == null || (cameraType != CameraType.Game && cameraType != CameraType.SceneView))
             {
+                ReleaseHistory(camera);
                 return;
             }
 
             ResolveVolume();
             HoGTAOSettings activeSettings = runtimeSettings;
-            if (!activeSettings.enabled)
+            if (!activeSettings.enabled || activeSettings.publishAOTextureOnly)
             {
-                Camera camera = renderingData.cameraData.camera;
-                if (camera != null && cameraHistories.TryGetValue(camera.GetInstanceID(), out HoGTAOHistory history))
-                    history.Invalidate();
-                return;
-            }
-
-            CameraType cameraType = renderingData.cameraData.cameraType;
-            if (cameraType != CameraType.Game && cameraType != CameraType.SceneView)
-            {
-                return;
-            }
-
-            if (activeSettings.publishAOTextureOnly)
-            {
-                int id = renderingData.cameraData.camera.GetInstanceID();
-                if (cameraHistories.TryGetValue(id, out HoGTAOHistory previousHistory))
-                    previousHistory.Invalidate();
-                renderer.EnqueuePass(publishOnlyPass);
-                EnqueueDebug(renderer, ref renderingData, true, activeSettings);
+                ReleaseHistory(camera);
+                if (activeSettings.enabled)
+                {
+                    renderer.EnqueuePass(publishOnlyPass);
+                    EnqueueDebug(renderer, ref renderingData, true, activeSettings);
+                }
                 return;
             }
 
             Shader currentShader = activeSettings.shader != null ? activeSettings.shader : Shader.Find(HoGTAOShaderConstants.ShaderName);
             if (currentShader == null)
             {
+                ReleaseHistory(camera);
                 return;
             }
 
@@ -107,20 +101,31 @@ namespace HoUrpExtension.GTAO
                 debugMaterial = debugShader != null ? CoreUtils.CreateEngineMaterial(debugShader) : null;
             }
 
-            int cameraId = renderingData.cameraData.camera != null
-                ? renderingData.cameraData.camera.GetInstanceID()
-                : 0;
-            if (!cameraHistories.TryGetValue(cameraId, out HoGTAOHistory cameraHistory))
+            if (!cameraHistories.TryGetValue(camera, out HoGTAOHistory cameraHistory))
             {
                 cameraHistory = new HoGTAOHistory();
-                cameraHistories.Add(cameraId, cameraHistory);
+                cameraHistories.Add(camera, cameraHistory);
             }
 
-            if (CameraOutput.HoCameraHistory.Changed(renderingData.cameraData.camera, ref cameraHistory.cutVersion))
+            if (CameraOutput.HoCameraHistory.Changed(camera, ref cameraHistory.cutVersion))
                 cameraHistory.Invalidate();
             pass.Setup(activeSettings, material, motionMaterial, debugMaterial, cameraHistory);
             renderer.EnqueuePass(pass);
             EnqueueDebug(renderer, ref renderingData, false, activeSettings);
+        }
+
+        private void ReleaseHistory(Camera camera)
+        {
+            if (cameraHistories.Remove(camera, out var history)) history.Dispose();
+        }
+
+        private void ReleaseDestroyedCameras()
+        {
+            // A destroyed Unity object compares equal to null, but remains a valid dictionary key.
+            foreach (var camera in cameraHistories.Keys)
+                if (camera == null) destroyedCameras.Add(camera);
+            foreach (var camera in destroyedCameras) ReleaseHistory(camera);
+            destroyedCameras.Clear();
         }
 
         private void EnqueueDebug(ScriptableRenderer renderer, ref RenderingData renderingData, bool publishOnly, HoGTAOSettings settings)

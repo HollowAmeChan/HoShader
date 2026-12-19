@@ -24,19 +24,15 @@ namespace HoUrpExtension.RTGI
         [SerializeField] private ComputeShader[] nrdShaders;
         private object sceneProfileKey;
         private System.Func<IHoRTMaterialProfile> createSceneProfile;
-        private readonly Dictionary<Camera,HoRTView> sceneViews = new();
-        private readonly Dictionary<Camera,long> sceneLifetimes = new();
-        private readonly Dictionary<Camera,HoRTGIContext> contexts = new();
-        private readonly List<Camera> dead = new();
+        private readonly HoRTCameraContexts<HoRTGIContext> contexts = new();
         private HoRTGIPass pass;
         private HoRTGIDebugPass debugPass;
         private Material debugMaterial;
         private bool registered;
         public HoRTGISettings Settings => settings;
         public string Status { get; private set; } = "未生产";
-        internal HoRTGIContext LastContext { get; private set; }
-        internal HoRTView SceneViewForCamera(Camera camera) => camera != null && sceneViews.TryGetValue(camera,out var view) ? view : default;
-        internal HoRTGIContext ContextForCamera(Camera camera) => camera != null && contexts.TryGetValue(camera,out var context) ? context : null;
+        internal HoRTGIContext ContextForCamera(Camera camera) => contexts.ForCamera(camera);
+        internal HoRTView SceneViewForCamera(Camera camera) => contexts.ViewForCamera(camera);
 
         public override void Create()
         {
@@ -59,7 +55,8 @@ namespace HoUrpExtension.RTGI
         {
             Shader.SetGlobalFloat("_HoRTGIActive",0);Shader.SetGlobalTexture("_HoRTGIDiffuseTexture",Texture2D.blackTexture);
             Shader.SetGlobalTexture("_HoRTGIRawDiffuseTexture",Texture2D.blackTexture);
-            if(!isActive)foreach(var item in contexts.Values){item.historyValid=false;if(item.nrd!=null)item.nrd.historyValid=false;}
+            if (isActive) contexts.ReleaseDestroyedCameras();
+            else contexts.Clear();
         }
         private HoRTGISettings ResolveSettings()
         {
@@ -82,42 +79,36 @@ namespace HoUrpExtension.RTGI
                 profileKey:sceneProfileKey,createProfile:createSceneProfile);
             if(!HoRTRendererFeature.Declare(renderer,camera,this,request,out var reason))Status="Ho-RT："+reason;
         }
-        private void InvalidateCamera(Camera camera)
-        {
-            if(contexts.TryGetValue(camera,out var context)){context.historyValid=false;if(context.nrd!=null)context.nrd.historyValid=false;}
-            sceneViews.Remove(camera);
-        }
         public override void AddRenderPasses(ScriptableRenderer renderer,ref RenderingData data)
         {
             var camera=data.cameraData.camera;var volume=VolumeManager.instance.stack.GetComponent<HoRTGIVolume>();var active=ResolveSettings();
             if(!active.enabled||data.cameraData.renderType!=CameraRenderType.Base
                 ||(camera.cameraType!=CameraType.Game&&(camera.cameraType!=CameraType.SceneView||!active.inSceneView)))
-            {if(contexts.TryGetValue(camera,out var skipped)){skipped.historyValid=false;if(skipped.nrd!=null)skipped.nrd.historyValid=false;}return;}
+            {
+                contexts.Release(camera);
+                Status = active.enabled ? "当前相机未生产" : "未生产：Volume 未启用 RTGI";
+                return;
+            }
             if(!HoRTScene.IsSupported||!SystemInfo.supportsRayTracing||shader==null||rayShader==null||createSceneProfile==null)
-            {InvalidateCamera(camera);Status="需要 D3D12 DXR / inline RT 与完整 GI Shader";return;}
+            {contexts.Release(camera);Status="需要 D3D12 DXR / inline RT 与完整 GI Shader";return;}
             if(!HoRTRendererFeature.TryAcquire(renderer,camera,this,out var sceneView,out var reason))
-            {InvalidateCamera(camera);Status="Ho-RT："+reason;return;}
+            {contexts.Release(camera);Status="Ho-RT："+reason;return;}
             var scene=sceneView.Scene;
             var materials=(HoRTGISecondaryMaterials)sceneView.MaterialProfile;
             var format=GraphicsFormat.R16G16B16A16_SFloat;
             if(!SystemInfo.IsFormatSupported(format,GraphicsFormatUsage.LoadStore))format=GraphicsFormat.R32G32B32A32_SFloat;
-            if(!SystemInfo.IsFormatSupported(format,GraphicsFormatUsage.LoadStore)){Status="无 HDR UAV 格式";return;}
-            dead.Clear();foreach(var pair in contexts)if(pair.Key==null)dead.Add(pair.Key);
-            foreach(var key in dead){contexts[key].Dispose();contexts.Remove(key);sceneViews.Remove(key);sceneLifetimes.Remove(key);}
-            sceneViews[camera]=sceneView;
+            if(!SystemInfo.IsFormatSupported(format,GraphicsFormatUsage.LoadStore)){contexts.Release(camera);Status="无 HDR UAV 格式";return;}
             var lights=CollectLights(active.lightLayers,out int excluded,out int signature);
             var descriptor=data.cameraData.cameraTargetDescriptor;
             var captured=new PassSettings(active);
             unchecked {signature=(signature*397^materials.Signature)*397^captured.signature;}
-            if(!contexts.TryGetValue(camera,out var context)){context=new HoRTGIContext();contexts.Add(camera,context);}
+            var context = contexts.Acquire(camera, sceneView);
             if(CameraOutput.HoCameraHistory.Changed(camera,ref context.cutVersion))
             {
                 context.historyValid=false;
                 if(context.nrd!=null)context.nrd.historyValid=false;
             }
-            if(!sceneLifetimes.TryGetValue(camera,out long lifetime)||lifetime!=scene.Lifetime)
-            {context.historyValid=false;if(context.nrd!=null)context.nrd.historyValid=false;sceneLifetimes[camera]=scene.Lifetime;}
-            context.Prepare(descriptor.width,descriptor.height,lights.Count,format);LastContext=context;
+            context.Prepare(descriptor.width,descriptor.height,lights.Count,format);
             context.PrepareEnvironment(captured.useEnvironment&&captured.secondaryEnvironmentSamples>0);
             bool denoise=volume!=null&&volume.denoise.overrideState?volume.denoise.value:settings.denoise;
             context.PrepareDenoiser(denoise,nrdShaders);
@@ -168,8 +159,11 @@ namespace HoUrpExtension.RTGI
         private void DisposeResources()
         {
             HoAttributeCompositeConsumerRegistry.Remove(this);
-            foreach(var context in contexts.Values)context.Dispose();contexts.Clear();sceneViews.Clear();sceneLifetimes.Clear();createSceneProfile=null;sceneProfileKey=null;
-            CoreUtils.Destroy(debugMaterial);debugMaterial=null;LastContext=null;
+            contexts.Clear();
+            createSceneProfile = null;
+            sceneProfileKey = null;
+            CoreUtils.Destroy(debugMaterial);
+            debugMaterial = null;
         }
         protected override void Dispose(bool disposing)
         {if(registered)RenderPipelineManager.beginCameraRendering-=ResetCamera;registered=false;ResetCamera(default,null);DisposeResources();}

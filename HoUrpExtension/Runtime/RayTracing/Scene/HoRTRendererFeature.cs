@@ -82,6 +82,7 @@ namespace HoUrpExtension.RT
         private static readonly List<(Domain domain, IDisposable resource)> retiringResources = new();
         private static bool retirementHooked;
         private readonly Dictionary<(ScriptableRenderer renderer, Camera camera), Domain> domains = new();
+        private readonly List<(ScriptableRenderer renderer, Camera camera)> destroyedCameras = new();
         public string Status { get; private set; } = "等待 RT 消费者";
 
         internal sealed class View : IDisposable
@@ -201,7 +202,18 @@ namespace HoUrpExtension.RT
 
         public override void OnCameraPreCull(ScriptableRenderer renderer, in CameraData cameraData)
         {
+            // Purge dead cameras even when this camera has disabled RT. Recorded views
+            // still own their scene until the last GPU fence has passed.
+            foreach (var item in domains.Keys)
+                if (item.camera == null) destroyedCameras.Add(item);
+            foreach (var dead in destroyedCameras)
+            {
+                QueueRetirement(dead, domains[dead]);
+                domains.Remove(dead);
+            }
+            destroyedCameras.Clear();
             CollectRetired();
+            EnsureRetirementHook();
             if (!CheckVolumeEnabled(renderer, cameraData.camera)) return;
             if (!HoRTScene.IsSupported || !SystemInfo.supportsGraphicsFence)
             { Status = "需要 D3D12 inline RT 与 GraphicsFence"; return; }
