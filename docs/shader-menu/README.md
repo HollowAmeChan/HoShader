@@ -1,4 +1,4 @@
-Public material shaders use the `Ho/` menu root. Material families follow `Ho/<family>/<pipeline>/<leaf>`; Skin keeps Stylized, Commercial and Eye together, and Environment keeps Lit beside its Sky submenu. Game-specific shader families retain their existing grouping below the common root.
+Public material shaders use the `Ho/` menu root. Material families follow `Ho/<family>/<pipeline>/<leaf>`; Skin keeps Stylized, Commercial and Eye together, and Environment keeps Lit beside its Sky submenu.
 
 The optional sibling Ho pipeline checkout is also checked for stale shader identifiers, including runtime RT material-family classification. Pass `--pipeline-root` when its checkout has a different location. Internal Hidden shader identities stay unchanged.
 

@@ -14,11 +14,6 @@ Ho 渲染的下一代材质底座。现有项目正逐步迁移到这里的独�
 - **[Skin URP](Skin_URP/README.md)** 提供风格化不透明皮肤、脸部 SDF、阴影 Ramp、单瓣高光及 Ho 渲染接入。
 - **[Skin URP Commercial](Skin_URP_Commercial/README.md)（开发中）**：两级 LUT 皮肤响应、阴影 / AO 输入、双瓣高光与环境反射，附曲线编辑、预设和对照场景。
 - **[Fur URP](Fur_URP/README.md)（开发中）**：程序化短绒毛、贴图与形态控制、材质面板、Bounds 扩展及对照场景。
-- **[ZMD URP](ZMD_URP/README.md)**：终末地角色材质与配套渲染能力；贴图合同和技术状态见 [文档导航](ZMD_URP/Documentation~/README.md)。
-- **[ZMD Viewer](ZMD_viewer/README.md)**：独立角色查看器包，提供预览交互、动作目录和本地资产接入。
-- **[ZMD Texture Research](HoZmdTextureResearch/README.md)**：独立布料研究 Shader、Fabric Lab 对照场景、程序化素材与可复核的服装贴图分析流程。
-- **[WUWA URP](WUWA_URP/README.md)（骨架阶段）**：面向标准 Unity 6.3 / URP 17.3 的鸣潮角色渲染还原，已建立目录与研究流程。
-- **[ZZZ URP](ZZZ_URP/README.md)（骨架阶段）**：面向标准 Unity 6.3 / URP 17.3 的绝区零角色渲染还原，解包与 ZZMI 证据分析在独立工作区推进。
 - **材质编辑工具**：模块化参数面板、组分开关、预设与分项调试。
 
 研发说明见 [文档入口](docs/README.md)。

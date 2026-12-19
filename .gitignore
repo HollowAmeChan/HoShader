@@ -69,31 +69,10 @@ _Release/skin-lut-*.log
 _Release/fuzz-*.log
 _Release/fuzz-validation/
 
-# Endfield package documentation/tools; local game assets stay in ignored test projects.
-!ZMD_URP/Documentation~/
-!ZMD_URP/Tools~/
+# Only shared test sources are tracked outside the UPM packages.
 !/Tests~/
 /Tests~/*
-!/Tests~/ZMD_URP/
-/Tests~/ZMD_URP/*
-!/Tests~/ZMD_URP/.gitignore
-!/Tests~/ZMD_URP/README.md
-!/Tests~/ZMD_URP/Retargeting.md
-!/Tests~/ZMD_URP/Editor/
-!/Tests~/ZMD_URP/Runtime/
-!/Tests~/ZMD_URP/Shaders/
-!/Tests~/ZMD_URP/Tools/
-!/Tests~/ZMD_URP/NativePreview/
-/Tests~/ZMD_URP/Tools/__pycache__/
-# Independent Endfield viewer; source tools/docs are tracked, user assets never are.
-!ZMD_viewer/Documentation~/
-!ZMD_viewer/Tools~/
-!ZMD_viewer/Tests~/
-/ZMD_viewer/Tests~/*
-!/ZMD_viewer/Tests~/README.md
-!/ZMD_viewer/Tests~/Editor/
-!/ZMD_viewer/Tests~/Runtime/
-/ZMD_viewer/Tests~/UnityProject/
+!/Tests~/MaterialInspector/
 
 # Python tool bytecode is generated locally, never a package source artifact.
 __pycache__/
@@ -106,47 +85,8 @@ __pycache__/
 !/LWGUI/assets~/
 !/LWGUI/assets~/**
 
-# Wuthering Waves package sources and isolated preview project.
-!WUWA_URP/Documentation~/
-!WUWA_URP/Tools~/
-!/Tests~/WUWA_URP/
-/Tests~/WUWA_URP/*
-!/Tests~/WUWA_URP/.gitignore
-!/Tests~/WUWA_URP/README.md
-!/Tests~/WUWA_URP/ProjectTemplate~/
-!/Tests~/WUWA_URP/Editor/
-!/Tests~/WUWA_URP/Runtime/
-/Tests~/WUWA_URP/UnityProject/
-
-# Zenless Zone Zero package sources and isolated preview project.
-!ZZZ_URP/Documentation~/
-!ZZZ_URP/Tools~/
-!/Tests~/ZZZ_URP/
-/Tests~/ZZZ_URP/*
-!/Tests~/ZZZ_URP/.gitignore
-!/Tests~/ZZZ_URP/README.md
-!/Tests~/ZZZ_URP/ProjectTemplate~/
-!/Tests~/ZZZ_URP/Editor/
-!/Tests~/ZZZ_URP/Editor/Source~/
-!/Tests~/ZZZ_URP/Editor/Source~/ZZZViewerInteractionChecks.cs
-!/Tests~/ZZZ_URP/Editor/Source~/ZZZViewerInteractionChecks.cs.meta
-!/Tests~/ZZZ_URP/Runtime~/
-!/Tests~/ZZZ_URP/Runtime~/XiaoZhaoViewerController.cs
-!/Tests~/ZZZ_URP/Runtime~/XiaoZhaoViewerController.cs.meta
-!/Tests~/ZZZ_URP/Runtime~/UI/
-!/Tests~/ZZZ_URP/Runtime~/UI/XiaoZhaoViewer.uss
-!/Tests~/ZZZ_URP/Runtime~/UI/XiaoZhaoViewer.uss.meta
-!/Tests~/ZZZ_URP/Runtime~/UI/XiaoZhaoViewer.tss
-!/Tests~/ZZZ_URP/Runtime~/UI/XiaoZhaoViewer.tss.meta
-!/Tests~/ZZZ_URP/Runtime~/Validation/
-!/Tests~/ZZZ_URP/Runtime~/Validation.meta
-/Tests~/ZZZ_URP/UnityProject/
 # Local release installers
 /_dist/
-# HoZmdTextureResearch package documentation; research source stays in the repository.
-!HoZmdTextureResearch/Documentation~/
-!HoZmdTextureResearch/Tools~/
-!HoZmdTextureResearch/Samples~/
 
 # Cloth package contract documentation and reproducible isolated checks.
 !Cloth_URP/Documentation~/

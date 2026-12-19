@@ -7,17 +7,6 @@
 
 本目录保存研发计划与研究结论，不代表当前包已经实现的功能。包的安装、实现状态与发布说明仍以各包文档为准。
 
-## ZMD 材质与查看器
-
-- [Shader 文档导航](../ZMD_URP/Documentation~/README.md)：当前集成指南、固定贴图表、纹理流程与材质技术档案。
-- [Viewer 使用入口](../ZMD_viewer/README.md)：预览工程、交互、角色和动作接入、验证记录。
-- [Shader 历史归档](../ZMD_URP/Documentation~/Archive/README.md) / [Viewer 历史归档](../ZMD_viewer/Documentation~/Archive/README.md)：旧目标、单次审计与失败过程；不作为当前状态入口。
-
-2026-11-19 的工程清理在唯一 Viewer 工程中保留了 `Player` 构建、场景层级维护报告和
-正式角色资产。六个退役的 ZMD_URP Unity 试验工程已压缩到
-`Tests~/Archive~/ZmdProjects-20261119.zip`，清理范围和校验回执在
-`Tests~/Maintenance/2026-11-19/`；这些本地路径均不随 UPM 发布。
-
 ## 独立 URP 头发材质研究
 
 - [Hair URP 开发基线](../Hair_URP/README.md) · [执行与验收](../Hair_URP/Documentation~/ExecutionPlan.md) · [实施方案](../Hair_URP/Documentation~/ImplementationPlan.md)

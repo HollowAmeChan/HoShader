@@ -10,7 +10,6 @@ Copy required fixtures into `Assets/Editor` of a private Unity 6000.3 project un
 - `SkinShadowRampContracts.Run`: set `HO_SKIN_RAMP_OUTPUT`. Exercises Commercial Skin Native scalar curves, edit/save/discard/Undo, foreign-copy fidelity and multi-selection while preserving texture localIDs.
 - `Skin_URP_Commercial/Tests~/ThreeBandNativeLifecycleChecks.Run`: set `HO_SKIN_NATIVE_LIFECYCLE_REPORT`. ThreeBand mode must not create unused Native curve/palette assets; switching modes must preserve existing authored Native assets.
 - `PackedVectorPackageChecks.Run`: checks the 47 LWGUI PackedVector bindings, row heights, mixed Inspectors and passive data preservation. The standalone drawer's numeric input and Undo checks live in `LWGUI/Tests~/PackedVectorChecks.cs`.
-- `NativePackedChannelContracts.Run`: covers ZMD/ZZZ without LWGUI, including mixed values, independent writes, numeric input and Undo/Redo.
 - `LWGUI/Tests~/LocalizationChecks.Run`: set `HO_LOCALIZATION_REPORT`. Checks default Chinese, English overrides, actual language-button input, enum identities, metadata search and mixed-material preservation.
 
 The retired imported-weight response and its marker/persistence fixtures were removed with that runtime. Git history and external reports retain prior evidence; they are not tests of the restored three-band implementation. Native Skin and Commercial curve support remains in use.

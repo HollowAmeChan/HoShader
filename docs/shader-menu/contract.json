@@ -80,69 +80,6 @@
       ]
     },
     {
-      "name": "Ho/Endfield/URP/Character",
-      "previousName": "HoShader/Endfield/URP/Character",
-      "declarations": [
-        {
-          "path": "ZMD_URP/Runtime/Shaders/EndfieldCharacter.shader",
-          "guid": "b64cd7dbd0f224c4d95428eb3d3e7139"
-        }
-      ]
-    },
-    {
-      "name": "Ho/Endfield/URP/Effect",
-      "previousName": "HoShader/Endfield/URP/Effect",
-      "declarations": [
-        {
-          "path": "ZMD_URP/Runtime/Shaders/EndfieldEffect.shader",
-          "guid": "bf985ebbdef0ac54cb826500f539e559"
-        }
-      ]
-    },
-    {
-      "name": "Ho/Endfield/URP/GridFar",
-      "previousName": "HoShader/Endfield/URP/GridFar",
-      "declarations": [
-        {
-          "path": "ZMD_URP/Runtime/Shaders/EndfieldGridFar.shader",
-          "guid": "51665972133d4a038ffe22c588cf9aab"
-        }
-      ]
-    },
-    {
-      "name": "Ho/Endfield/URP/MenuFloor",
-      "previousName": "HoShader/Endfield/URP/MenuFloor",
-      "declarations": [
-        {
-          "path": "ZMD_URP/Runtime/Shaders/EndfieldMenuFloor.shader",
-          "guid": "a43b2c9e262940f0b10ede2f1a1f739a"
-        }
-      ]
-    },
-    {
-      "name": "Ho/Endfield/URP/MenuWall",
-      "previousName": "HoShader/Endfield/URP/MenuWall",
-      "declarations": [
-        {
-          "path": "ZMD_URP/Runtime/Shaders/EndfieldMenuWall.shader",
-          "guid": "16f28d8d9d7a4b0fb496c3b304daef7e"
-        }
-      ]
-    },
-    {
-      "name": "Ho/Endfield/URP/Refract",
-      "previousName": "HoShader/Endfield/URP/Refract",
-      "declarations": [
-        {
-          "path": "ZMD_URP/Runtime/Shaders/EndfieldRefract.shader",
-          "guid": "174a2cb63122044419271269f2577798"
-        }
-      ],
-      "fixtureDeclarations": [
-        "Tests~/ZMD_URP/Shaders/RefractProductionStaging/EndfieldRefract.shader"
-      ]
-    },
-    {
       "name": "Ho/Environment/URP/Lit",
       "previousName": "HoShader/Environment URP",
       "declarations": [
@@ -232,16 +169,6 @@
       ]
     },
     {
-      "name": "Ho/Research/URP/Fabric Lab",
-      "previousName": "HoShader/Research/Fabric Lab",
-      "declarations": [
-        {
-          "path": "HoZmdTextureResearch/Runtime/Shaders/HoZmdResearchFabric.shader",
-          "guid": "956e500d827743d8bd23ac75ecc9f2d5"
-        }
-      ]
-    },
-    {
       "name": "Ho/Skin/URP/Commercial",
       "previousName": "HoShader/Skin/URP/Skin",
       "declarations": [
@@ -268,66 +195,6 @@
         {
           "path": "Skin_URP/Runtime/Shaders/Skin.shader",
           "guid": "67ea9499da1240338afff47f85a2f854"
-        }
-      ]
-    },
-    {
-      "name": "Ho/WutheringWaves/URP/Character/ForwardRecovered",
-      "previousName": "HoShader/WutheringWaves/URP/Character/ForwardRecovered",
-      "declarations": [
-        {
-          "path": "WUWA_URP/Runtime/Shaders/Character/WuwaCharacterURP.shader",
-          "guid": "37d7f82f5fd44a8e87ad9f02c4e76a22"
-        }
-      ]
-    },
-    {
-      "name": "Ho/WutheringWaves/URP/Diagnostics/SurfaceInputs",
-      "previousName": "HoShader/WutheringWaves/URP/Diagnostics/SurfaceInputs",
-      "declarations": [
-        {
-          "path": "WUWA_URP/Runtime/Shaders/Character/WuwaSurfaceInputs.shader",
-          "guid": "2556f356251e48238d836395c3244c91"
-        }
-      ]
-    },
-    {
-      "name": "Ho/WutheringWaves/URP/Environment/PreviewFloor",
-      "previousName": "HoShader/WutheringWaves/URP/Environment/PreviewFloor",
-      "declarations": [
-        {
-          "path": "WUWA_URP/Runtime/Shaders/Environment/WuwaPreviewFloor.shader",
-          "guid": "6c8fba8f2a4f4f1b9a5c5c4f3b6a7d03"
-        }
-      ]
-    },
-    {
-      "name": "Ho/WutheringWaves/URP/Environment/PreviewMilkyWay",
-      "previousName": "HoShader/WutheringWaves/URP/Environment/PreviewMilkyWay",
-      "declarations": [
-        {
-          "path": "WUWA_URP/Runtime/Shaders/Environment/WuwaPreviewMilkyWay.shader",
-          "guid": "6c8fba8f2a4f4f1b9a5c5c4f3b6a7d02"
-        }
-      ]
-    },
-    {
-      "name": "Ho/WutheringWaves/URP/Environment/PreviewSky",
-      "previousName": "HoShader/WutheringWaves/URP/Environment/PreviewSky",
-      "declarations": [
-        {
-          "path": "WUWA_URP/Runtime/Shaders/Environment/WuwaPreviewSky.shader",
-          "guid": "6c8fba8f2a4f4f1b9a5c5c4f3b6a7d01"
-        }
-      ]
-    },
-    {
-      "name": "Ho/ZZZ/URP/Character",
-      "previousName": "HoShader/ZZZ/URP/Character",
-      "declarations": [
-        {
-          "path": "ZZZ_URP/Runtime/Shaders/Character/ZZZCharacter.shader",
-          "guid": "54e83b8226604f4e9fb95bced3bc89d5"
         }
       ]
     }

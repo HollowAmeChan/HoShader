@@ -32,9 +32,9 @@
 | 主高光与局部高光 | 主光 NDF 具有 GGX 形式，半角向量受相机和投影阴影调节。主样本的 `_HighlightMap` 是另一个按视角偏移 UV 的 RGB 贡献，参与脸部主光合成。洁尔佩塔的脸部 `_Specular=0` 时也保留了 `_HIGHLIGHT_MAP`。 | 用单瓣介电高光作对照基线，先比较标准半角与相机修正半角在侧光和阴影中的稳定性。局部高光可作为独立开关的唇鼻样片候选，双瓣根据对照结果决定。 |
 | AO、边缘染色与 SSS | 选定 Body 的 AO 来自底图原始 A，修改材质底色 A 后输出保持一致。已证实的原生皮肤边缘染色会先乘底色，再进入漫反射。源程序还有各自独立的额外 Rim 条件。 | 默认提供独立 AO 输入语义，需要复用底图 A 时显式选择。皮肤边缘染色列入后续外观对照。Ho SSS 的厚度／Profile 和艺术透光各自定义，依据 Ho 的消费协议和耳部测试取舍。 |
 
-[Skin 原公式与局部 GPU 验证](../ZMD_URP/Documentation~/Archive/2026-11/SkinNativeAudit.md) · [原 Body 明暗顺序与 AO 对照](../../../ZMD_unpack/docs/NativeBodyOrderingEvidence_20261114.md) · [原 Face 非恒贴图对照](../../../ZMD_unpack/docs/NativeFaceAddressingEvidence_20261114.md) · [ZMD 阴面 LUT 采样](../ZMD_URP/Runtime/Shaders/EndfieldShadowLut.hlsl) · [洁尔佩塔材质输入](../../../ZMD_unpack/work/gilberta_20261122/original-textures/unity_material_inputs.json)
+[Skin 原公式与局部 GPU 验证](../../../HoShaderResearch/ZMD_URP/Documentation~/Archive/2026-11/SkinNativeAudit.md) · [原 Body 明暗顺序与 AO 对照](../../../ZMD_unpack/docs/NativeBodyOrderingEvidence_20261114.md) · [原 Face 非恒贴图对照](../../../ZMD_unpack/docs/NativeFaceAddressingEvidence_20261114.md) · [ZMD 阴面 LUT 采样](../../../HoShaderResearch/ZMD_URP/Runtime/Shaders/EndfieldShadowLut.hlsl) · [洁尔佩塔材质输入](../../../ZMD_unpack/work/gilberta_20261122/original-textures/unity_material_inputs.json)
 
-两帧已有女管理员抓帧以几何和程序哈希匹配了 Body、Face、Brow、Iris 各自的 draw。Face 既有原 DXBC 对照包含 20 项常量输入和 16 项非恒贴图输入，用于判定选定干燥分支的中心像素响应。Body 也有受控的完整原 PS 回放。这些结果分别证明 draw 身份和受控表面响应。选定 Face／Body Forward 程序的资源表未见独立厚度或屏幕空间 SSS 输入，Ho 的扩散、透射与画面边界单独实测。 [抓帧中 Shader 身份](../../../ZMD_unpack/docs/LiveCharacterShaderIdentity_20261115.md) · [Face 完整 PS 对照](../ZMD_URP/Documentation~/Archive/2026-11/WholeFaceDxbcParityAudit.md) · [Body 完整 PS 对照](../ZMD_URP/Documentation~/Archive/2026-11/WholeBodyDxbcParityAudit.md)
+两帧已有女管理员抓帧以几何和程序哈希匹配了 Body、Face、Brow、Iris 各自的 draw。Face 既有原 DXBC 对照包含 20 项常量输入和 16 项非恒贴图输入，用于判定选定干燥分支的中心像素响应。Body 也有受控的完整原 PS 回放。这些结果分别证明 draw 身份和受控表面响应。选定 Face／Body Forward 程序的资源表未见独立厚度或屏幕空间 SSS 输入，Ho 的扩散、透射与画面边界单独实测。 [抓帧中 Shader 身份](../../../ZMD_unpack/docs/LiveCharacterShaderIdentity_20261115.md) · [Face 完整 PS 对照](../../../HoShaderResearch/ZMD_URP/Documentation~/Archive/2026-11/WholeFaceDxbcParityAudit.md) · [Body 完整 PS 对照](../../../HoShaderResearch/ZMD_URP/Documentation~/Archive/2026-11/WholeBodyDxbcParityAudit.md)
 
 ### 脸部 SDF 四通道
 
@@ -46,9 +46,9 @@
 | B | 按当前镜像侧生成局部横向量，再重建近水平的漫反射法线。转到世界空间后按 CMM.G 与材质法线混合。 | 在 Face 首轮对照中实现独立漫反射法线，检查鼻颊塑形。保留标准材质法线给高光和法线写入。 |
 | A | 原额外灯的 Ramp 类型分支复用主光选侧的 A，与每盏灯的 `sdfDramatic` 形成门控，取 `max(投影可见度 × 法线门控, SDF 门控)`。 | Skin 使用普通 URP 附加光，制作和导入脸部 SDF 时可省去 A。 |
 
-R/G 与 B 已有原完整 PS 的受控差分。A 已核对原指令与灯光字段，现有附加光模块还用传入的 A 数值做过受控公式对照。用于原贴图寻址的 Face 矩阵中，附加光处于关闭状态。补测原贴图时要让普通阴影／法线门控低于可变化的 A 门控，并保持 RGB 恒定。CMM.RGBA 的用途独立于本表。 [原 Face 像素程序](../../../ZMD_unpack/output/endfield/builds/20261016_66da2b09/work/shader_inline_recovery_v1/SymbolHLSL/M_actor_endminf_face_01.pixel.symbols.hlsl) · [原 Face 差分](../../../ZMD_unpack/docs/NativeFaceAddressingEvidence_20261114.md) · [灯光字段](../../../ZMD_unpack/docs/CharInfoSceneEvidence_20261114.md) · [附加灯门控实现](../ZMD_URP/Runtime/Shaders/EndfieldPunctualDiffuse.hlsl)
+R/G 与 B 已有原完整 PS 的受控差分。A 已核对原指令与灯光字段，现有附加光模块还用传入的 A 数值做过受控公式对照。用于原贴图寻址的 Face 矩阵中，附加光处于关闭状态。补测原贴图时要让普通阴影／法线门控低于可变化的 A 门控，并保持 RGB 恒定。CMM.RGBA 的用途独立于本表。 [原 Face 像素程序](../../../ZMD_unpack/output/endfield/builds/20261016_66da2b09/work/shader_inline_recovery_v1/SymbolHLSL/M_actor_endminf_face_01.pixel.symbols.hlsl) · [原 Face 差分](../../../ZMD_unpack/docs/NativeFaceAddressingEvidence_20261114.md) · [灯光字段](../../../ZMD_unpack/docs/CharInfoSceneEvidence_20261114.md) · [附加灯门控实现](../../../HoShaderResearch/ZMD_URP/Runtime/Shaders/EndfieldPunctualDiffuse.hlsl)
 
-已反汇编三个与现有抓帧匹配的 Face PS，包括女管／秋栗共用、佩丽卡带法线、骊风无 Shadow LUT 的变体。三者的 RG 求和、B 构造和 A 附加灯阈值分支一致，SDF 槽位随变体变化。女管理员已记录的一盏 Ramp 灯的 `sdfDramatic=0`，在非负 UNorm 输入上其 A 门控为零。仍要使用能激活该门控的受控附加灯判断 A 的空间效果。 [三角色抓帧与变体对应](../../../ZMD_unpack/work/perlica_lifeng_akekuri_capture_comparison.json) · [Punctual 审计](../ZMD_URP/Documentation~/Archive/2026-11/PunctualNativeAudit.md)
+已反汇编三个与现有抓帧匹配的 Face PS，包括女管／秋栗共用、佩丽卡带法线、骊风无 Shadow LUT 的变体。三者的 RG 求和、B 构造和 A 附加灯阈值分支一致，SDF 槽位随变体变化。女管理员已记录的一盏 Ramp 灯的 `sdfDramatic=0`，在非负 UNorm 输入上其 A 门控为零。仍要使用能激活该门控的受控附加灯判断 A 的空间效果。 [三角色抓帧与变体对应](../../../ZMD_unpack/work/perlica_lifeng_akekuri_capture_comparison.json) · [Punctual 审计](../../../HoShaderResearch/ZMD_URP/Documentation~/Archive/2026-11/PunctualNativeAudit.md)
 
 ## 建议保留的材质组分
 

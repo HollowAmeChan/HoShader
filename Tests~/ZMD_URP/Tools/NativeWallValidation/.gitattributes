@@ -1,2 +1,0 @@
-# Source hashes in sources.json must also survive Windows checkout.
-*.py text eol=lf

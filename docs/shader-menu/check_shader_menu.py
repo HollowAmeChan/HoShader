@@ -71,7 +71,7 @@ def source_files(root: Path, contract: dict):
         relative = path.relative_to(root)
         if path.suffix in CODE_SUFFIXES:
             yield path
-        elif path.name in {"MaterialContract.json", "EndfieldTextureRegistry.json"}:
+        elif path.name == "MaterialContract.json":
             yield path
         elif relative.as_posix() == "docs/material-platform/contract.json":
             yield path

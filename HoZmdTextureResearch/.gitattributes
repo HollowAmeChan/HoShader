@@ -1,3 +1,0 @@
-# Keep hash-bound sample assets and research tools stable on Windows checkouts.
-* text=auto eol=lf
-*.png -text

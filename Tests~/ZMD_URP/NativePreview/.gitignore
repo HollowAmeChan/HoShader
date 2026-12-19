@@ -1,5 +1,0 @@
-.local/
-**/bin/
-**/obj/
-**/__pycache__/
-!Compile/*.csproj

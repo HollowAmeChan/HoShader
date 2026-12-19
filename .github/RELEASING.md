@@ -19,7 +19,7 @@
 GitHub 自动附带的 Source code 压缩包当作安装包。
 
 HoShader 的各模块分别打包，按项目使用的渲染管线选装。先安装项目需要的 HoURP / Config，
-再安装材质和扩展；ZMD Viewer 应搭配同次 HoShader Release 的 ZMD URP 模块。
+再安装材质和扩展。
 lilToon 与 lilToon-Ho 额外提供 `.unitypackage`，适合 Assets 导入。
 同一个包只选一种安装方式；两份 lilToon 包名与 GUID 相同，只能安装其中一个。
 

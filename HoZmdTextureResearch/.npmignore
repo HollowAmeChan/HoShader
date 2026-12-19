@@ -1,7 +1,0 @@
-__pycache__/
-**/*.pyc
-derived_assets/
-source_assets/
-captures/
-local_reports/
-*.log

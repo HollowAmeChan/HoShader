@@ -1,7 +1,0 @@
-{
-  "name": "HoShader.ZMDURP.Editor",
-  "rootNamespace": "HoShader.ZMDURP.Editor",
-  "references": [],
-  "includePlatforms": ["Editor"],
-  "autoReferenced": true
-}
