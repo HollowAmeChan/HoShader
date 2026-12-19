@@ -1,0 +1,29 @@
+#pragma kernel Resolve
+#include "Packages/com.hoshader.urp-extension/Runtime/Surfaces/Queries/Shaders/HoMaterialRegion.hlsl"
+
+RWStructuredBuffer<float2> _Masks;
+
+void Store(uint i, float2 contribution)
+{
+    _Masks[i] = float2(HoMaterialRegionMask(contribution, false), HoMaterialRegionMask(contribution, true));
+}
+
+[numthreads(1, 1, 1)]
+void Resolve(uint3 id : SV_DispatchThreadID)
+{
+    const uint a = 0x0102u;
+    const uint b = 0x0202u;
+    float2 weighted = HoMaterialRegionContribution(2, 1, a, a, 3, 3, 0.01, true, 0.25, 0.5);
+    float2 other = HoMaterialRegionContribution(2, 1, b, b, 3, 3, 0.01, true, 0.9, 0.5);
+    Store(0, weighted);
+    Store(1, weighted + other);
+    Store(2, HoMaterialRegionContribution(2, 1, a, a, 3, 3, 0.01, false, 1, 1));
+    Store(3, HoMaterialRegionContribution(2, 1, a, a, 3, 3, 0.01, true, 0, 0.5));
+    Store(4, HoMaterialRegionContribution(2, 1, a, a, 3, 4, 0.01, true, 1, 1));
+    Store(5, HoMaterialRegionContribution(2, 0, b, a, 3, 3, 0.01, true, 1, 1));
+    Store(6, HoMaterialRegionContribution(1, 0, b, b, 3, 3, 0.01, true, 1, 0.25));
+    Store(7, HoMaterialRegionContribution(1, 1, a, a, 3, 3, 0.01, true, 0, 0.75));
+    Store(8, HoMaterialRegionContribution(1, 1, b, b, 3, 3, 0.01, true, 1, 0.75));
+    Store(9, HoMaterialRegionContribution(2, 0, 0, 0, 0, 0, 0.01, true, 1, 1));
+    Store(10, HoMaterialRegionContribution(2, 1, a, a, 3, 3.001, 0.01, true, 2, 0.5));
+}

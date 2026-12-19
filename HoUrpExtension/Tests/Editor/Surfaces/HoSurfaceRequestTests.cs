@@ -1,6 +1,8 @@
 using System;
 using HoUrpExtension.AttributeComposite;
 using NUnit.Framework;
+using UnityEditor;
+using HoUrpExtension.Surfaces;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -37,6 +39,46 @@ namespace HoUrpExtension.Tests.Surfaces
         {
             if (second != null) Object.DestroyImmediate(second.gameObject);
             if (first != null) Object.DestroyImmediate(first.gameObject);
+        }
+
+        [Test]
+        public void RegionNamesAreSeparateFromObjectScopeAndMaterialKind()
+        {
+            Assert.That(new HoMaterialRegionRequest("hair", HoMaterialRegionKind.Tag).IsValid, Is.True);
+            Assert.That(new HoMaterialRegionRequest("tip", HoMaterialRegionKind.Weight, 255).IsValid, Is.True);
+            Assert.That(new HoMaterialRegionRequest(" ", HoMaterialRegionKind.Weight).IsValid, Is.False);
+            Assert.That(new HoMaterialRegionRequest("tip", default).IsValid, Is.False);
+            Assert.That(new HoMaterialRegionRequest("tip", HoMaterialRegionKind.Weight, -1).IsValid, Is.False);
+            Assert.That(new HoMaterialRegionRequest("tip", HoMaterialRegionKind.Weight, 256).IsValid, Is.False);
+        }
+
+        [Test]
+        public void MaterialMasksKeepZeroMissingOcclusionAndActorBoundariesDistinctOnGpu()
+        {
+            var shader = AssetDatabase.LoadAssetAtPath<ComputeShader>(
+                "Packages/com.hoshader.urp-extension/Tests/Editor/Surfaces/HoMaterialRegionContract.compute");
+            Assert.That(shader, Is.Not.Null);
+            var expected = new[]
+            {
+                new Vector2(.125f, .375f), // Weight .25 at half coverage.
+                new Vector2(.125f, .375f), // A second actor cannot extend the inverted domain.
+                Vector2.zero,             // Not written.
+                new Vector2(0, .5f),      // Explicit zero.
+                Vector2.zero,             // Occluded.
+                Vector2.zero,             // Different owner.
+                new Vector2(.25f, 0),     // All actors, tag present.
+                new Vector2(0, .75f),     // Tag absent on a visible writer.
+                Vector2.zero,             // Another actor's tag.
+                Vector2.zero,             // Background.
+                new Vector2(.5f, 0)       // Positive overflow clamped, matching depth.
+            };
+            using var output = new ComputeBuffer(expected.Length, sizeof(float) * 2);
+            int kernel = shader.FindKernel("Resolve");
+            shader.SetBuffer(kernel, "_Masks", output);
+            shader.Dispatch(kernel, 1, 1, 1);
+            var actual = new Vector2[expected.Length];
+            output.GetData(actual);
+            Assert.That(actual, Is.EqualTo(expected));
         }
 
         [Test]

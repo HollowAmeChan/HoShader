@@ -144,6 +144,11 @@ namespace HoUrpExtension.AttributeComposite
                 current.frame, current.consumers.Values);
         }
 
+        internal static bool IsCurrent(HoAttributeCompositeDemandSnapshot snapshot) =>
+            snapshot != null && snapshot.Frame == Time.frameCount &&
+            requests.TryGetValue(snapshot.CameraId, out CameraRequests value) &&
+            value.camera != null && ReferenceEquals(value.snapshot, snapshot);
+
         public static void Remove(UnityEngine.Object owner, Camera camera = null)
         {
             if (owner == null) return;

@@ -12,6 +12,7 @@ using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 using HoUrpExtension.AttributeComposite;
 using HoUrpExtension.GeometryBuffer;
+using HoUrpExtension.Surfaces;
 using HoUrpExtension.PostProcessing;
 using HoUrpExtension.Editor.PostProcessing;
 using HoUrpExtension.ObjectBuffer;
@@ -148,6 +149,45 @@ namespace HoUrpExtension.Tests
             }
             finally { RenderTexture.active = prior; }
         }
+        [Test]
+        public void MaterialRegionInputsAreStrictlyBoundToOneRenderGraphInvocation()
+        {
+            var renderer = Keep(ScriptableObject.CreateInstance<UniversalRendererData>());
+            var witness = Keep(ScriptableObject.CreateInstance<RegionMaskScheduleProbe>());
+            witness.Event = RenderPassEvent.BeforeRenderingPostProcessing;
+            int observations = 0;
+            HoAttributeCompositeDemandSnapshot last = null;
+            witness.Inspect = (graph, frameData) =>
+            {
+                var view = frameData.Get<UniversalCameraData>().camera;
+                if (view != camera) return;
+                var current = HoAttributeCompositeConsumerRegistry.Freeze(view);
+                var regions = frameData.GetOrCreate<HoMaterialRegionFrame>();
+                var request = new HoMaterialRegionRequest("hair.tip", HoMaterialRegionKind.Weight, 3);
+                Assert.That(regions.TryRead(current, request, out _, out string reason), Is.False);
+                StringAssert.Contains("hair.tip", reason);
+                var desc = new TextureDesc(16, 16) { colorFormat = UnityEngine.Experimental.Rendering.GraphicsFormat.R16_SFloat };
+                // Handle lifetime only. No resources are consumed or material passes added by the contract.
+                var data = new HoMaterialRegionInputs(graph.CreateTexture(desc), graph.CreateTexture(desc),
+                    graph.CreateTexture(desc), graph.CreateTexture(desc));
+                Assert.That(regions.TryPublish(current, request, default), Is.False);
+                Assert.That(regions.TryPublish(current, request, data), Is.True);
+                Assert.That(regions.TryPublish(current, request, data), Is.False);
+                Assert.That(regions.TryRead(current, request, out var result, out _), Is.True);
+                Assert.That(result.WeightedCoverage, Is.EqualTo(data.WeightedCoverage));
+                Assert.That(regions.TryRead(current, new HoMaterialRegionRequest("hair.tip", HoMaterialRegionKind.Weight, 2), out _, out _), Is.False);
+                Assert.That(regions.TryRead(current, new HoMaterialRegionRequest("hair.tip", HoMaterialRegionKind.Tag, 3), out _, out _), Is.False);
+                Assert.That(regions.TryRead(last, request, out _, out _), Is.False);
+                last = current;
+                observations++;
+            };
+            renderer.rendererFeatures.Add(witness);
+            SetPipeline(renderer);
+            Render();
+            Render();
+            Assert.That(observations, Is.EqualTo(2));
+        }
+
         Color[] Render()
         {
             VolumeManager.instance.Update(camera.transform, 1 << TestLayer);
@@ -1540,6 +1580,7 @@ namespace HoUrpExtension.Tests
         public bool FullMaterialSurface { get; private set; }
         public bool OutlineAvailable { get; private set; }
         public int CameraId { get; private set; }
+        public Action<RenderGraph, ContextContainer> Inspect;
         private WitnessPass pass;
 
         public override void Create() => pass = new WitnessPass(this);
@@ -1561,6 +1602,7 @@ namespace HoUrpExtension.Tests
                 // Read the actual handles in this graph. Never rely on a snapshot from a previous view.
                 owner.CameraId = frameData.Get<UniversalCameraData>().camera.GetInstanceID();
                 owner.Ran = true;
+                owner.Inspect?.Invoke(graph, frameData);
                 owner.Published = frameData.Contains<HoAttributeCompositeRenderGraphResources>()
                     && frameData.Get<HoAttributeCompositeRenderGraphResources>().published;
                 owner.OutlineAvailable = frameData.Contains<HoGeometryBufferRenderGraphResources>()
