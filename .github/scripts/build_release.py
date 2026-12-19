@@ -52,7 +52,26 @@ def is_excluded(path: PurePosixPath) -> bool:
     )
 
 
-def read_file(root: Path, relative: PurePosixPath) -> bytes:
+def release_inputs(root: Path, worktree: bool = False) -> tuple[list[str], set[str]]:
+    # Only reverse checkout conversion where the index has LF and Git sees CRLF text.
+    # Raw assets, authored CRLF, mixed files and explicit worktree builds keep their bytes.
+    args = ["git", "-C", str(root), "ls-files", "-z", "--cached"]
+    args += ["--others", "--exclude-standard"] if worktree else ["--eol"]
+    records = subprocess.check_output(args).decode("utf-8").rstrip("\0").split("\0")
+    if worktree:
+        return sorted(set(records)), set()
+    names, restore_lf = set(), set()
+    for entry in records:
+        if not entry:
+            continue
+        status, name = entry.split("\t", 1)
+        names.add(name)
+        if status.split()[:2] == ["i/lf", "w/crlf"] and "attr/-text" not in status:
+            restore_lf.add(name)
+    return sorted(names), restore_lf
+
+
+def read_file(root: Path, relative: PurePosixPath, restore_lf: bool = False) -> bytes:
     if relative.is_absolute() or ".." in relative.parts or "\\" in str(relative):
         raise ValueError(f"Unsafe input path: {relative}")
     path = root.joinpath(*relative.parts)
@@ -61,10 +80,11 @@ def read_file(root: Path, relative: PurePosixPath) -> bytes:
     data = path.read_bytes()
     if data.startswith(LFS_POINTER):
         raise ValueError(f"Unresolved Git LFS pointer: {relative}; run git lfs pull")
-    return data
+    return data.replace(b"\r\n", b"\n") if restore_lf and b"\0" not in data else data
 
 
-def collect_package(root: Path, source: str, tracked: list[str], worktree: bool = False) -> dict[str, bytes]:
+def collect_package(root: Path, source: str, tracked: list[str], worktree: bool = False,
+                    restore_lf: set[str] | None = None) -> dict[str, bytes]:
     source_path = PurePosixPath(source)
     if source_path.is_absolute() or ".." in source_path.parts or "\\" in source:
         raise ValueError(f"Unsafe package path: {source}")
@@ -77,7 +97,7 @@ def collect_package(root: Path, source: str, tracked: list[str], worktree: bool 
         if not is_excluded(relative):
             if worktree and not root.joinpath(*path.parts).exists():
                 continue  # Locally deleted files must not return in an internal build.
-            files[str(relative)] = read_file(root, path)
+            files[str(relative)] = read_file(root, path, restore_lf is not None and name in restore_lf)
     folders = {str(parent) for name in files if not name.endswith(".meta")
                for parent in PurePosixPath(name).parents}
     files = {name: data for name, data in files.items()
@@ -148,10 +168,7 @@ def build(root: Path, output: Path, version: str, commit: str | None = None,
         raise ValueError("Commit must be a complete Git object ID")
     if output.exists() and any(output.iterdir()):
         raise ValueError(f"Output directory must be empty: {output}")
-    git_args = ["git", "-C", str(root), "ls-files", "-z", "--cached"]
-    if worktree:
-        git_args += ["--others", "--exclude-standard"]
-    tracked = sorted(set(subprocess.check_output(git_args).decode("utf-8").rstrip("\0").split("\0")))
+    tracked, restore_lf = release_inputs(root, worktree)
     manifest = {
         "schema": 1,
         "repository": repository,
@@ -168,7 +185,7 @@ def build(root: Path, output: Path, version: str, commit: str | None = None,
     output.mkdir(parents=True, exist_ok=True)
     names = set()
     for package in config["packages"]:
-        files = collect_package(root, package["path"], tracked, worktree)
+        files = collect_package(root, package["path"], tracked, worktree, restore_lf)
         package_json = json.loads(files["package.json"].decode("utf-8-sig"))
         name = package_json["name"]
         if not re.fullmatch(r"[a-z0-9][a-z0-9._-]*", name) or name in names:
@@ -199,7 +216,8 @@ def build(root: Path, output: Path, version: str, commit: str | None = None,
         artifacts = [tgz]
         if package.get("unitypackage"):
             unity = output / (stem + ".unitypackage")
-            root_meta = read_file(root, PurePosixPath(package["path"] + ".meta"))
+            meta_name = package["path"] + ".meta"
+            root_meta = read_file(root, PurePosixPath(meta_name), meta_name in restore_lf)
             write_unitypackage(unity, files, package["unitypackage"], root_meta, epoch)
             artifacts.append(unity)
         manifest["packages"].append({

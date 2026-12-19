@@ -91,6 +91,42 @@ class ReleaseTests(unittest.TestCase):
         second = self.build("two")["packages"][0]["artifacts"][0]
         self.assertEqual(first["sha256"], second["sha256"])
 
+    def test_checkout_line_endings_do_not_change_tracked_release(self):
+        self.put(".gitattributes", "*.hlsl text eol=lf\n*.raw -text\n")
+        shader = self.root / "Runtime/Probe.hlsl"
+        shader.write_bytes(b"// comment\nfloat x;\n")
+        binary = b"\0\xaa\r\n\xff"
+        (self.root / "Runtime/Model.raw").write_bytes(binary)
+        (self.root / "Runtime/Original.raw").write_bytes(b"as authored\r\n")
+        self.track()
+        first = self.build("lf")["packages"][0]
+        checkout = shader.read_bytes().replace(b"\n", b"\r\n")
+        shader.write_bytes(checkout)
+        second = self.build("crlf")["packages"][0]
+        self.assertEqual(first["content_sha256"], second["content_sha256"])
+        self.assertEqual(first["artifacts"], second["artifacts"])
+        self.assertEqual(shader.read_bytes(), checkout)
+        with tarfile.open(self.root / "crlf" / second["artifacts"][0]["file"]) as archive:
+            self.assertEqual(archive.extractfile("package/Runtime/Model.raw").read(), binary)
+            self.assertEqual(archive.extractfile("package/Runtime/Original.raw").read(), b"as authored\r\n")
+        local = release.build(self.root, self.root / "draft", VERSION, COMMIT, worktree=True)
+        with tarfile.open(self.root / "draft" / local["packages"][0]["artifacts"][0]["file"]) as archive:
+            self.assertEqual(archive.extractfile("package/Runtime/Probe.hlsl").read(), checkout)
+
+    def test_mixed_or_authored_crlf_files_are_left_intact(self):
+        self.put(".gitattributes", "Runtime/Original.txt -text\n*.hlsl text eol=lf\n")
+        original = b"Windows text\r\n"
+        (self.root / "Runtime/Original.txt").write_bytes(original)
+        mixed = self.root / "Runtime/Mixed.hlsl"
+        mixed.write_bytes(b"line 1\nline 2\n")
+        self.track()
+        current = b"line 1\r\nline 2\n"
+        mixed.write_bytes(current)
+        result = self.build()["packages"][0]["artifacts"][0]
+        with tarfile.open(self.root / "dist" / result["file"]) as archive:
+            self.assertEqual(archive.extractfile("package/Runtime/Original.txt").read(), original)
+            self.assertEqual(archive.extractfile("package/Runtime/Mixed.hlsl").read(), current)
+
     def test_lfs_pointer_rejected(self):
         self.put("Runtime/texture.png", release.LFS_POINTER.decode() + "\noid sha256:abc\n")
         self.track()
@@ -178,7 +214,10 @@ class ReleaseTests(unittest.TestCase):
         with tarfile.open(installer) as archive:
             names = archive.getnames()
             for relative in required:
-                self.assertEqual(archive.extractfile("package/" + relative).read(), (source / relative).read_bytes())
+                # Compare every byte with the Git source, independently of OS checkout settings.
+                indexed = subprocess.check_output(["git", "-C", str(self.root), "cat-file", "blob", ":LWGUI/" + relative])
+                self.assertEqual(archive.extractfile("package/" + relative).read(), indexed)
+                self.assertEqual(actual_files[relative], (source / relative).read_bytes())
             self.assertTrue(all(not release.is_excluded(PurePosixPath(name).relative_to("package")) for name in names))
             self.assertTrue(any(name.startswith("package/assets~/") for name in names))
             license_text = archive.extractfile("package/LICENSE").read().decode("utf-8-sig")

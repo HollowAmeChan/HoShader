@@ -8,7 +8,6 @@ import json
 from pathlib import Path, PurePosixPath
 import posixpath
 import re
-import subprocess
 import sys
 import tarfile
 from urllib.parse import unquote, urlsplit
@@ -38,11 +37,8 @@ GUIDES = {"README.md", "CHANGELOG.md", "Third Party Notices.md",
 
 
 def source_files(worktree=False):
-    args = ["git", "-C", str(ROOT), "ls-files", "-z", "--cached"]
-    if worktree:
-        args += ["--others", "--exclude-standard"]
-    names = subprocess.check_output(args).decode().rstrip("\0").split("\0")
-    return build_release.collect_package(ROOT, "HoUrpExtension", names, worktree)
+    names, restore_lf = build_release.release_inputs(ROOT, worktree)
+    return build_release.collect_package(ROOT, "HoUrpExtension", names, worktree, restore_lf)
 
 
 def archive_files(path):
