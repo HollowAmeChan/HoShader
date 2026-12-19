@@ -6,6 +6,6 @@ namespace HoUrpExtension.CharacterShadow
 
         public static readonly HoDebugViewInfo[] Views = HoDebugGrid.EnumViews<HoCharacterShadowDebugMode>(
             "CharacterShadow", "Hidden/Ho-CharacterShadow/Debug",
-            "Packages/com.hoshader.urp-extension/Runtime/Lighting/Shadows/Character/Shaders/HoCharacterShadowDebug.shader");
+            "Packages/com.hoshader.urp-extension/Runtime/Lighting/Shadows/Character/Resources/HoUrpExtension/HoCharacterShadowDebug.shader");
     }
 }

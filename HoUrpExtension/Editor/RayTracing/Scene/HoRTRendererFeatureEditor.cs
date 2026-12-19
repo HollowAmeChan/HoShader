@@ -19,12 +19,6 @@ namespace HoUrpExtension.Editor.RT
             using (new EditorGUI.IndentLevelScope())
             {
                 EditorGUILayout.LabelField("状态", feature.Status, EditorStyles.wordWrappedLabel);
-                EditorGUILayout.LabelField("活动 Renderer 域", feature.ActiveDomainCount.ToString());
-                EditorGUILayout.LabelField("场景 View", feature.ViewCount.ToString());
-                EditorGUILayout.LabelField("累计共享姿态 Bake", feature.BakeCount.ToString());
-                EditorGUILayout.LabelField(new GUIContent("上次准备等待（ms）", "宿主准备阶段的 CPU fence 等待。"),
-                    new GUIContent(feature.LastPrepareWaitMilliseconds.ToString("0.###")));
-                EditorGUILayout.LabelField("待退休域 / 消费资源", $"{HoRTRendererFeature.RetiredDomainCount} / {HoRTRendererFeature.RetiredResourceCount}");
             }
         }
     }

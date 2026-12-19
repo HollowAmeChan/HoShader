@@ -60,24 +60,17 @@ namespace HoUrpExtension.RTDI
         #if UNITY_EDITOR
         // Repair missing references without resetting the runtime context or
         // replacing assigned shader overrides. SaveAssets persists the subasset.
-        internal bool EnsureEditorShaderReferences()
+        internal void EnsureEditorShaderReferences()
         {
-            const string root="Packages/com.hoshader.urp-extension/Runtime/RayTracing/Direct/Shaders/";
-            bool changed=LoadMissing(ref shader,root+"HoRTDI.compute");
-            changed|=LoadMissing(ref finalVisibilityShader,root+"HoRTDIFinalVisibility.raytrace");
-            changed|=LoadMissing(ref visibilityMaterialShader,root+"HoRTDIVisibilityMaterial.shader");
-            changed|=LoadMissing(ref debugShader,root+"HoRTDIDebug.shader");
-            changed|=LoadMissing(ref debugOverlayShader,"Packages/com.hoshader.urp-extension/Runtime/Preview/Shaders/HoDebugGridOverlay.shader");
-            if(nrdShaders==null||nrdShaders.Length!=HoRTDINrdManifest.Identifiers.Length)
-            {Array.Resize(ref nrdShaders,HoRTDINrdManifest.Identifiers.Length);changed=true;}
-            for(int i=0;i<nrdShaders.Length;i++)changed|=LoadMissing(ref nrdShaders[i],$"{root}NRD/HoRTDINrd{i:00}.compute");
-            if(changed)UnityEditor.EditorUtility.SetDirty(this);
-            return changed;
-        }
-        private static bool LoadMissing<T>(ref T asset,string path) where T:UnityEngine.Object
-        {
-            if(asset!=null)return false;
-            asset=UnityEditor.AssetDatabase.LoadAssetAtPath<T>(path);return asset!=null;
+            const string root = HoRTShaderAssets.Root + "Direct/Shaders/";
+            bool changed = HoRTShaderAssets.Load(ref shader, root + "HoRTDI.compute");
+            changed |= HoRTShaderAssets.Load(ref finalVisibilityShader, root + "HoRTDIFinalVisibility.raytrace");
+            changed |= HoRTShaderAssets.Load(ref visibilityMaterialShader, root + "HoRTDIVisibilityMaterial.shader");
+            changed |= HoRTShaderAssets.Load(ref debugShader, root + "HoRTDIDebug.shader");
+            changed |= HoRTShaderAssets.Load(ref debugOverlayShader,
+                "Packages/com.hoshader.urp-extension/Runtime/Preview/Resources/HoUrpExtension/HoDebugGridOverlay.shader");
+            changed |= HoRTShaderAssets.LoadSeries(ref nrdShaders, root + "NRD/HoRTDINrd", HoRTDINrdManifest.Identifiers.Length);
+            if (changed) UnityEditor.EditorUtility.SetDirty(this);
         }
         #endif
         private void ResetCamera(ScriptableRenderContext context,Camera camera)
@@ -321,12 +314,6 @@ namespace HoUrpExtension.RTDI
                     bool worldChanged=c.sceneRevision!=d.revision;
                     bool dynamicVisibility=c.finalVisibility!=null&&d.finalVisibilityShader!=null;
                     bool worldReset=dynamicVisibility?c.sceneStructureRevision!=d.structureRevision:worldChanged;
-                    #if UNITY_EDITOR
-                    // Isolated motion audit only: keeping history here is unsafe
-                    // without dynamic final-visibility confidence.
-                    worldReset&=!c.nrd.ValidationPreserveWorldHistory;
-                    worldReset|=worldChanged&&c.nrd.ValidationForceWorldReset;
-                    #endif
                     // A removed emitter or changed analytic domain invalidates
                     // NRD's accumulated colours. Keep ReSTIR's identity maps
                     // and reservoir history; ordinary lamp motion/power changes
@@ -334,23 +321,16 @@ namespace HoUrpExtension.RTDI
                     reset=!c.nrdHistoryValid||!c.historyValid||worldReset||c.settingsSignature!=d.signature||d.lightFrame.domainChanged;
                     var nrdProjection=d.projectionSample.nonJittered;var previousNrdProjection=c.previousNonJitteredProjection;
                     var nrdJitter=d.projectionSample.jitterPixels;var previousNrdJitter=c.previousJitterPixels;
-                    #if UNITY_EDITOR
-                    if(c.nrd.ValidationUseJitteredProjection){nrdProjection=d.projection;previousNrdProjection=c.previousProjection;nrdJitter=previousNrdJitter=Vector2.zero;}
-                    #endif
                     common=HoNrdNative.CommonSettings.Create(c.width,c.height,d.view,nrdProjection,c.previousView,previousNrdProjection,c.frame,reset);
                     common.jitter=nrdJitter;common.previousJitter=previousNrdJitter;
                     #if UNITY_EDITOR
-                    c.nrd.SceneViewPreview=!Application.isPlaying&&(d.camera.cameraType==CameraType.SceneView||c.nrd.ValidationForceSceneViewPreview)&&!c.nrd.ValidationDisableSceneViewPreview;
+                    c.nrd.SceneViewPreview=!Application.isPlaying&&d.camera.cameraType==CameraType.SceneView;
                     #endif
                     common.timeDelta=c.nrd.SetRenderTime(d.renderTime,out timeReset);if(timeReset)common.accumulationMode=2;
                     bool lightsChanged=LightsChanged(d.lightFrame);
                     reset|=c.nrd.ObserveLightingStability(reset||timeReset||worldChanged||lightsChanged||c.previousView!=d.view||previousNrdProjection!=nrdProjection);
                     if(reset)common.accumulationMode=2;
                     traceConfidence=dynamicVisibility&&!(reset||timeReset)&&(worldChanged||lightsChanged);
-                    #if UNITY_EDITOR
-                    traceConfidence|=c.nrd.ValidationTraceVisibilityConfidence;
-                    traceConfidence&=!c.nrd.ValidationSkipVisibilityConfidence;
-                    #endif
                     c.lastNrdReset=reset||timeReset;
                     int begin=d.shader.FindKernel("BeginNRDScale");
                     cmd.SetComputeBufferParam(d.shader,begin,"_HoRTDINrdScale",c.nrdScale);
@@ -390,9 +370,6 @@ namespace HoUrpExtension.RTDI
                     cmd.SetComputeVectorParam(d.shader,"_HoRTDIFrame",new Vector4(c.width,c.height,d.lightCount,d.localLightCount));
                     cmd.SetComputeVectorParam(d.shader,"_HoRTDISettings",new Vector4(Mathf.Clamp(d.settings.initialSamples,1,32),Mathf.Clamp(d.settings.spatialSamples,1,16),Mathf.Clamp(d.settings.spatialRadius,1,32),Mathf.Max(.00001f,d.settings.rayBias)));
                     int historyLimit=Mathf.Clamp(d.settings.maxHistory,1,32);
-                    #if UNITY_EDITOR
-                    historyLimit=Mathf.Clamp(c.ValidationReservoirHistory??historyLimit,1,32);
-                    #endif
                     cmd.SetComputeVectorParam(d.shader,"_HoRTDIFlags",new Vector4(temporal?1:0,d.settings.spatial?1:0,historyLimit,0));
                     cmd.SetComputeVectorParam(d.shader,"_HoRTDIReservoirLayout",new Vector4(c.rowPitch,c.arrayPitch,0,0));cmd.SetComputeIntParam(d.shader,"_HoRTDIFrameIndex",c.frame);
                     cmd.SetComputeMatrixParam(d.shader,"_HoRTDIPreviousVP",c.previousVP);cmd.SetComputeMatrixParam(d.shader,"_HoRTDIPreviousInverseVP",c.previousInverseVP);
@@ -469,9 +446,6 @@ namespace HoUrpExtension.RTDI
                             cmd.SetComputeTextureParam(d.shader,k,"_HoRTDIDiffConfidence",c.diffConfidence.nameID);cmd.SetComputeTextureParam(d.shader,k,"_HoRTDISpecConfidence",c.specConfidence.nameID);
                             int iterations=stage=="FilterGradients"?4:1;
                             if(stage=="FilterGradients"&&traceConfidence)iterations=0;
-                            #if UNITY_EDITOR
-                            if(stage=="FilterGradients"&&c.nrd.ValidationTraceVisibilityConfidence)iterations=c.nrd.ValidationVisibilityFilterPasses;
-                            #endif
                             for(int step=0;step<iterations;step++){cmd.SetComputeIntParam(d.shader,"_HoRTDIGradientPass",step);cmd.DispatchCompute(d.shader,k,((c.width+2)/3+7)/8,((c.height+2)/3+7)/8,1);}
                         }
                         common.confidence=1;

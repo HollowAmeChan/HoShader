@@ -7,8 +7,8 @@ namespace HoUrpExtension.GTAO
         public const string MotionShaderName = "Hidden/HoUrpExtension/HoGTAOMotion";
         public const string DebugShaderName = "Hidden/HoUrpExtension/HoGTAO/DebugView";
 
-        public const string ShaderAssetPath = "Packages/com.hoshader.urp-extension/Runtime/Lighting/AO/GTAO/Shaders/HoGTAO.shader";
-        public const string DebugShaderAssetPath = "Packages/com.hoshader.urp-extension/Runtime/Lighting/AO/GTAO/Shaders/Debug/HoGTAODebug.shader";
+        public const string ShaderAssetPath = "Packages/com.hoshader.urp-extension/Runtime/Lighting/AO/GTAO/Resources/HoUrpExtension/HoGTAO.shader";
+        public const string DebugShaderAssetPath = "Packages/com.hoshader.urp-extension/Runtime/Lighting/AO/GTAO/Resources/HoUrpExtension/HoGTAODebug.shader";
 
         // 公共 AO 通道（契约 v1 的 ao 通道运行时载体；Ho 侧直接采样本纹理）
         public const string AOTextureName = "_HoAOTexture";

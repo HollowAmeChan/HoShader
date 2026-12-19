@@ -49,7 +49,7 @@ namespace HoUrpExtension.Shadows
         [InspectorName("接收光追阴影"), Tooltip("允许 Full 使用独立或托管生产端的逐灯结果。")]
         public BoolParameter rayTracedShadows = new(true);
 
-        [InspectorName("托管光追阴影"), Tooltip("为当前相机启动 Ho Shadows 内的 RT 生产端。")]
+        [InspectorName("托管光追阴影"), Tooltip("由 Ho Shadows 计算当前相机的光追阴影。开启托管时，独立光追阴影会让出当前相机，不会重复计算。")]
         public BoolParameter managedRayTracedShadows = new(false);
         [InspectorName("RT 阴影重建")]
         public HoRTShadowReconstructionParameter rayTracedReconstruction = new(HoRTShadowReconstruction.Raw);

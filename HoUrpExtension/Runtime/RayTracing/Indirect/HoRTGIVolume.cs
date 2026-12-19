@@ -24,12 +24,8 @@ namespace HoUrpExtension.RTGI
     public sealed class HoRTGIVolume : VolumeComponent,IPostProcessComponent
     {
 
-        [Tooltip("未覆盖时沿用 Feature 默认值；画面合成由 Ho 后处理 的 RTGI 图层控制。")]
+        [Tooltip("在当前相机的 Volume 中开启RTGI。用 Ho 后处理中的对应图层混合到画面。")]
         [InspectorName("启用")] public BoolParameter enable=new BoolParameter(false);
-        // Legacy serialized fields retained for old Volume assets. Camera-color
-        // ownership now belongs to SceneLayer RTGI layers.
-        [HideInInspector] public BoolParameter composite=new BoolParameter(false);
-        [HideInInspector] public MinFloatParameter intensity=new MinFloatParameter(.25f,0);
         [InspectorName("降噪")] public BoolParameter denoise=new BoolParameter(false);
         [InspectorName("排除 Ray 材质")]
         [Tooltip("通常填入本场景天空球材质，避免天空壳参与 RTGI 求交。")]

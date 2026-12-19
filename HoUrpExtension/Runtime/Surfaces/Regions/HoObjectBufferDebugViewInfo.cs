@@ -7,7 +7,7 @@ namespace HoUrpExtension.ObjectBuffer
 
         private const string FeatureName = "Region Mask";
         private const string ShaderName = "Hidden/HoUrpExtension/ObjectBuffer/DebugView";
-        private const string ShaderAssetPath = "Packages/com.hoshader.urp-extension/Runtime/Surfaces/Regions/Shaders/Debug/HoObjectBufferDebug.shader";
+        private const string ShaderAssetPath = "Packages/com.hoshader.urp-extension/Runtime/Surfaces/Regions/Resources/HoUrpExtension/HoObjectBufferDebug.shader";
         private const string MissingFallback = "Region Mask 调试着色器不可用。";
 
         /// <summary>

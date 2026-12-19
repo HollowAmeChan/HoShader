@@ -103,6 +103,10 @@ namespace HoUrpExtension.Shadows
 
         public override void Create()
         {
+#if UNITY_EDITOR
+            HoRTShadowProducer.EnsureDefaults(this, ref rayTracedShadowProgram, ref rayVisibilityMaterial,
+                ref rayShadowReconstruction, ref rayShadowReconstructionPasses, ref rayShadowDebugShader);
+#endif
             CoreUtils.Destroy(resolveMaterial);
             Shader shader = Resources.Load<Shader>("HoNativeMainShadowResolve");
             resolveMaterial = shader != null ? CoreUtils.CreateEngineMaterial(shader) : null;

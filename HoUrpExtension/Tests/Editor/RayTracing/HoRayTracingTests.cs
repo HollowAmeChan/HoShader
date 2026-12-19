@@ -1,0 +1,340 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using HoUrpExtension.GeometryBuffer;
+using HoUrpExtension.GeometryData;
+using HoUrpExtension.ObjectBuffer;
+using HoUrpExtension.PostProcessing;
+using HoUrpExtension.RT;
+using HoUrpExtension.RTDI;
+using HoUrpExtension.RTGI;
+using HoUrpExtension.RTShadow;
+using HoUrpExtension.Shadows;
+using HoUrpExtension.SurfaceBuffer;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.RenderGraphModule;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.SceneManagement;
+using Object = UnityEngine.Object;
+
+namespace HoUrpExtension.Tests.RayTracing
+{
+    // Preview scenes are invisible to FindObjectsByType. Use a dedicated layer
+    // and retain ownership of every temporary object in the test runner scene.
+    public sealed class HoRayTracingTests
+    {
+        const int Layer = 29;
+        const int Layers = 1 << Layer;
+        readonly List<Object> owned = new();
+        Light previousSun;
+        bool restore;
+        RenderPipelineAsset graphics, quality;
+        bool asynchronous;
+        Camera camera;
+        UniversalRendererData renderer;
+        VolumeProfile profile;
+        HoRTRendererFeature world;
+        HoRTDIRendererFeature direct;
+        HoRTGIRendererFeature indirect;
+        HoRTShadowRendererFeature shadow;
+        HoShadowsRendererFeature shadows;
+        PublishedProductsProbe witness;
+        RenderTexture output;
+        Transform bone;
+        Material cutout;
+
+        T Own<T>(T obj) where T : Object { owned.Add(obj); return obj; }
+        GameObject Node(string name) => Own(new GameObject(name) { layer = Layer });
+
+        [SetUp]
+        public void SetUp()
+        {
+            Assert.AreEqual(GraphicsDeviceType.Direct3D12, SystemInfo.graphicsDeviceType);
+            Assert.IsTrue(SystemInfo.supportsRayTracing && SystemInfo.supportsInlineRayTracing, "Requires Windows DXR.");
+            asynchronous = ShaderUtil.allowAsyncCompilation;
+            ShaderUtil.allowAsyncCompilation = false;
+            graphics = GraphicsSettings.defaultRenderPipeline;
+            quality = QualitySettings.renderPipeline;
+            previousSun = RenderSettings.sun;
+            restore = true;
+            renderer = Own(ScriptableObject.CreateInstance<UniversalRendererData>());
+            renderer.renderingMode = RenderingMode.ForwardPlus;
+            var v = Node("Ray tracing test profile").AddComponent<Volume>();
+            v.isGlobal = true;
+            v.priority = 10000;
+            profile = Own(ScriptableObject.CreateInstance<VolumeProfile>());
+            v.sharedProfile = profile;
+            camera = Node("Test camera").AddComponent<Camera>();
+            camera.enabled = false;
+            camera.scene = SceneManager.GetActiveScene();
+            camera.cullingMask = Layers;
+            camera.transform.position = new Vector3(0, .25f, -5);
+            camera.transform.LookAt(Vector3.zero);
+            camera.allowMSAA = false;
+            camera.allowHDR = true;
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = new Color(.18f, .22f, .38f);
+            var data = camera.GetUniversalAdditionalCameraData();
+            data.renderPostProcessing = true;
+            data.volumeLayerMask = Layers;
+            output = Own(new RenderTexture(144, 96, 24, RenderTextureFormat.ARGBHalf, RenderTextureReadWrite.Linear));
+            output.Create();
+            var sun = Node("Main light").AddComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.transform.rotation = Quaternion.Euler(42, 25, 0);
+            sun.shadows = LightShadows.Soft;
+            sun.lightmapBakeType = LightmapBakeType.Realtime;
+            RenderSettings.sun = sun;
+            CreateReceivers();
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            if (!restore) return;
+            GraphicsSettings.defaultRenderPipeline = graphics;
+            QualitySettings.renderPipeline = quality;
+            ShaderUtil.allowAsyncCompilation = asynchronous;
+            RenderSettings.sun = previousSun;
+            restore = false;
+            if (output != null) output.Release();
+            for (int i = owned.Count - 1; i >= 0; i--)
+                if (owned[i] is GameObject && owned[i] != null) Object.DestroyImmediate(owned[i]);
+            for (int i = owned.Count - 1; i >= 0; i--)
+                if (owned[i] != null) Object.DestroyImmediate(owned[i]);
+            owned.Clear();
+        }
+
+        void CreateReceivers()
+        {
+            var shader = Shader.Find("Ho/Cloth/URP/Cloth");
+            Assert.IsNotNull(shader);
+            var cloth = Own(new Material(shader) { enableInstancing = true });
+            cloth.SetColor("_BaseColor", new Color(.58f, .74f, .9f));
+            var floor = Own(GameObject.CreatePrimitive(PrimitiveType.Cube));
+            floor.layer = Layer;
+            floor.transform.position = new Vector3(0, -.9f, 0);
+            floor.transform.localScale = new Vector3(10, .2f, 8);
+            var floorRenderer = floor.GetComponent<MeshRenderer>();
+            floorRenderer.sharedMaterial = cloth;
+
+            cutout = Own(new Material(cloth));
+            cutout.SetFloat("_SurfaceMode", 1);
+            cutout.SetFloat("_Cutoff", .5f);
+            var texture = Own(new Texture2D(2, 2, TextureFormat.RGBA32, false));
+            texture.SetPixels(new[] { Color.white, Color.clear, Color.white, Color.clear });
+            texture.Apply();
+            cutout.SetTexture("_BaseMap", texture);
+            var sync = Type.GetType("HoShader.ClothURP.Editor.ClothMaterialUtility, HoShader.ClothURP.Editor", true);
+            sync.GetMethod("SyncMaterial").Invoke(null, new object[] { cutout });
+            Assert.IsTrue(HoRTCutoutSupport.Supports(cutout));
+            var body = Node("Skinned cutout");
+            var skin = body.AddComponent<SkinnedMeshRenderer>();
+            var mesh = Own(Object.Instantiate(floor.GetComponent<MeshFilter>().sharedMesh));
+            bone = Node("Animated bone").transform;
+            bone.SetParent(body.transform, false);
+            mesh.bindposes = new[] { bone.worldToLocalMatrix * body.transform.localToWorldMatrix };
+            mesh.boneWeights = Enumerable.Repeat(new BoneWeight { boneIndex0 = 0, weight0 = 1 }, mesh.vertexCount).ToArray();
+            skin.bones = new[] { bone };
+            skin.rootBone = bone;
+            skin.sharedMesh = mesh;
+            skin.sharedMaterial = cutout;
+            skin.localBounds = new Bounds(Vector3.zero, Vector3.one * 3);
+            skin.updateWhenOffscreen = true;
+
+            var group = Node("Visible receivers").AddComponent<HoObjectBufferGroup>();
+            group.useExplicitSurfaceScope = true;
+            group.surfaceScope = new Object[] { floorRenderer, skin };
+            group.selections.Add(new HoObjectBufferSelectionEntry { name = "all", localId = "all", renderers = group.surfaceScope });
+            group.Apply();
+            var receiver = group.gameObject.AddComponent<HoRTShadowReceiver>();
+            receiver.objectGroup = group;
+            receiver.receiverSelectionIds.Add("all");
+        }
+
+        T Add<T>() where T : ScriptableRendererFeature
+        {
+            var feature = Own(ScriptableObject.CreateInstance<T>());
+            renderer.rendererFeatures.Add(feature);
+            return feature;
+        }
+
+        void Prepare(bool reverse = false)
+        {
+            Add<HoGeometryDataRendererFeature>();
+            world = Add<HoRTRendererFeature>();
+            var geometry = Add<HoGeometryBufferRendererFeature>();
+            geometry.SurfaceSettings.enabled = true;
+            Add<HoObjectBufferRendererFeature>();
+            direct = Add<HoRTDIRendererFeature>();
+            indirect = Add<HoRTGIRendererFeature>();
+            if (reverse) shadows = Add<HoShadowsRendererFeature>();
+            shadow = Add<HoRTShadowRendererFeature>();
+            if (!reverse) shadows = Add<HoShadowsRendererFeature>();
+            Add<HoPostRendererFeature>();
+            witness = Add<PublishedProductsProbe>();
+            direct.Settings.geometryLayers = indirect.Settings.geometryLayers = Layers;
+            shadow.Settings.geometryLayers = shadows.RayTracedShadowSettings.geometryLayers = Layers;
+            var pipeline = Own(UniversalRenderPipelineAsset.Create(renderer));
+            pipeline.msaaSampleCount = 1;
+            pipeline.supportsCameraDepthTexture = true;
+            using (var props = new SerializedObject(pipeline))
+            {
+                props.FindProperty("m_MainLightShadowsSupported").boolValue = true;
+                props.ApplyModifiedPropertiesWithoutUndo();
+            }
+            GraphicsSettings.defaultRenderPipeline = pipeline;
+            QualitySettings.renderPipeline = pipeline;
+            profile.Add<HoGeometryDataVolume>().enable.Override(true);
+            var buffers = profile.Add<HoSurfaceBufferVolume>();
+            buffers.enable.Override(true);
+            buffers.alwaysProduce.Override(true);
+            buffers.materialSurface.Override(true);
+            profile.Add<HoObjectBufferVolume>().enable.Override(true);
+        }
+
+        Color[] Draw()
+        {
+            witness.ran = false;
+            VolumeManager.instance.Update(camera.transform, Layers);
+            RenderPipeline.SubmitRenderRequest(camera, new UniversalRenderPipeline.StandardRequest { destination = output });
+            Assert.IsTrue(witness.ran);
+            var saved = RenderTexture.active;
+            var result = new Texture2D(output.width, output.height, TextureFormat.RGBAFloat, false, true);
+            try
+            {
+                RenderTexture.active = output;
+                result.ReadPixels(new Rect(0, 0, result.width, result.height), 0, 0);
+                result.Apply();
+                var values = result.GetPixels();
+                Assert.IsTrue(values.All(p => float.IsFinite(p.r) && float.IsFinite(p.g) && float.IsFinite(p.b)));
+                return values;
+            }
+            finally { RenderTexture.active = saved; Object.DestroyImmediate(result); }
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void ShadowProducersHandOverOneMainLightInEitherOrder(bool reverse)
+        {
+            Prepare(reverse);
+            profile.Add<HoRTVolume>().enable.Override(true);
+            var own = profile.Add<HoRTShadowVolume>();
+            var combined = profile.Add<HoShadowsVolume>();
+            combined.enable.Override(true);
+            combined.regularShadows.Override(true);
+            combined.rayTracedShadows.Override(true);
+
+            void Expect(bool standalone, bool managed)
+            {
+                own.enable.Override(standalone);
+                combined.managedRayTracedShadows.Override(managed);
+                Draw();
+                var label = $"Standalone={standalone} Managed={managed} / {world.Status} / {shadow.Status} / {witness.failure}";
+                Assert.AreEqual(standalone || managed ? 1 : 0, witness.available, label);
+                Assert.AreEqual(standalone && !managed ? 1 : 0, shadow.ScheduledLightCount, label);
+                if (!managed) Assert.AreEqual(0, witness.rejected, label);
+            }
+
+            Expect(false, false);
+            Expect(true, false);
+            Expect(true, true);
+            Expect(false, true);
+            Expect(false, false);
+            Expect(true, false);
+        }
+
+        [Test]
+        public void ProductsFollowTheirOwnSwitchesAndSkinnedCutoutsUpdateAllViews()
+        {
+            Prepare();
+            var host = profile.Add<HoRTVolume>();
+            var di = profile.Add<HoRTDIVolume>();
+            var gi = profile.Add<HoRTGIVolume>();
+            var stack = profile.Add<HoPostVolume>();
+            stack.layers.Override(new List<HoPostLayer>
+            {
+                new() { effect = HoPostEffect.RTDI },
+                new() { effect = HoPostEffect.RTGI }
+            });
+            stack.Enable.Override(true);
+            var idle = Draw();
+            Assert.IsFalse(witness.direct || witness.indirect);
+            host.enable.Override(true);
+            di.enable.Override(true);
+            var diOnly = Draw();
+            Assert.IsTrue(witness.direct && !witness.indirect, direct.Status);
+            Assert.IsTrue(diOnly.Where((c, i) => Vector4.Distance(c, idle[i]) > .005f).Any(), "DI must reach the camera.");
+            di.enable.Override(false);
+            gi.enable.Override(true);
+            Draw();
+            Assert.IsTrue(!witness.direct && witness.indirect, indirect.Status);
+            di.enable.Override(true);
+            di.denoise.Override(true);
+            gi.denoise.Override(true);
+            Draw();
+            Assert.IsTrue(witness.direct && witness.indirect);
+            var first = direct.SceneViewForCamera(camera);
+            var second = indirect.SceneViewForCamera(camera);
+            Assert.AreEqual(1, first.Scene.CutoutCount, string.Join("; ", first.Scene.Rejections));
+            Assert.AreEqual(1, second.Scene.CutoutCount, string.Join("; ", second.Scene.Rejections));
+            uint revisionA = first.Scene.Revision;
+            uint revisionB = second.Scene.Revision;
+            bone.localPosition = Vector3.right * .25f;
+            Draw();
+            Assert.IsFalse(first.IsValid || second.IsValid, "Views from the previous camera epoch must expire.");
+            Assert.Greater(direct.SceneViewForCamera(camera).Scene.Revision, revisionA);
+            Assert.Greater(indirect.SceneViewForCamera(camera).Scene.Revision, revisionB);
+            Assert.AreEqual("RELAX", direct.ContextForCamera(camera).nrdStatus);
+            Assert.AreEqual("RELAX diffuse", indirect.ContextForCamera(camera).nrdStatus);
+            // Compare the same pose. The cutout moved between the two captures.
+            bone.localPosition = Vector3.zero;
+            host.enable.Override(false);
+            var restored = Draw();
+            Assert.IsFalse(witness.direct || witness.indirect);
+            Assert.IsFalse(restored.Where((c, i) => Vector4.Distance(c, idle[i]) > .005f).Any(),
+                "Disabling the RT scene must remove all light contributions in the original pose.");
+        }
+    }
+
+    internal sealed class PublishedProductsProbe : ScriptableRendererFeature
+    {
+        internal bool ran, direct, indirect;
+        internal int available, rejected;
+        internal string failure;
+        private Probe pass;
+
+        public override void Create() => pass = new Probe(this) { renderPassEvent = RenderPassEvent.AfterRendering };
+        public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData data) => renderer.EnqueuePass(pass);
+
+        sealed class Probe : ScriptableRenderPass
+        {
+            readonly PublishedProductsProbe owner;
+            internal Probe(PublishedProductsProbe owner) => this.owner = owner;
+
+            public override void RecordRenderGraph(RenderGraph graph, ContextContainer frame)
+            {
+                owner.ran = true;
+                var products = frame.Contains<HoLightingProducts>() ? frame.Get<HoLightingProducts>() : null;
+                owner.direct = products != null && products.directEnabled && products.directDiffuse.IsValid() && products.directSpecular.IsValid();
+                owner.indirect = products != null && products.indirectEnabled && products.indirectDiffuse.IsValid();
+                owner.available = owner.rejected = 0;
+                owner.failure = string.Empty;
+                if (!frame.Contains<HoRTShadowRenderGraphResources>()) return;
+                foreach (var product in frame.Get<HoRTShadowRenderGraphResources>().Products)
+                {
+                    if (product.Status == HoRTShadowProductStatus.Available && product.Raw.IsValid() && product.Visibility.IsValid())
+                        owner.available++;
+                    else
+                    {
+                        owner.rejected++;
+                        owner.failure = product.Reason;
+                    }
+                }
+            }
+        }
+    }
+}

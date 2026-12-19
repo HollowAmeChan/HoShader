@@ -8,7 +8,7 @@ namespace HoUrpExtension.SurfaceBuffer
 
         private const string FeatureName = "SurfaceBuffer";
         private const string ShaderName = "Hidden/HoUrpExtension/GeometryBuffer/MaterialDebug";
-        private const string ShaderAssetPath = "Packages/com.hoshader.urp-extension/Runtime/Surfaces/GeometryBuffer/Material/Shaders/Debug/HoSurfaceBufferDebug.shader";
+        private const string ShaderAssetPath = "Packages/com.hoshader.urp-extension/Runtime/Surfaces/GeometryBuffer/Material/Resources/HoUrpExtension/HoSurfaceBufferDebug.shader";
         private const string MissingFallback = "SurfaceBuffer debug view is skipped when the feature-local debug shader is missing.";
 
         /// <summary>

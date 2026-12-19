@@ -8,9 +8,6 @@ namespace HoUrpExtension.RTGI
     {
         public bool enabled = true;
         public bool inSceneView = true;
-        [HideInInspector]
-        public bool composite;
-        [HideInInspector] [Min(0)] public float intensity=.25f;
         public bool denoise;
         [Range(1,32)] public int secondaryLightSamples = 8;
         public bool temporal = true;
@@ -32,7 +29,7 @@ namespace HoUrpExtension.RTGI
         public void CopyFrom(HoRTGISettings source)
         {
             if (source == null) return;
-            enabled=source.enabled;inSceneView=source.inSceneView;composite=source.composite;intensity=source.intensity;denoise=source.denoise;
+            enabled=source.enabled;inSceneView=source.inSceneView;denoise=source.denoise;
             secondaryLightSamples=source.secondaryLightSamples;temporal=source.temporal;maxHistory=source.maxHistory;spatial=source.spatial;
             spatialSamples=source.spatialSamples;spatialRadius=source.spatialRadius;rayBias=source.rayBias;maxDistance=source.maxDistance;
             useEnvironment=source.useEnvironment;includeDirectEnvironment=source.includeDirectEnvironment;secondaryEnvironmentSamples=source.secondaryEnvironmentSamples;

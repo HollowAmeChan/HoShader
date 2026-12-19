@@ -7,7 +7,7 @@ namespace HoUrpExtension.GeometryBuffer
 
         private const string FeatureName = "GeometryBuffer";
         private const string ShaderName = "Hidden/HoUrpExtension/GeometryBuffer/DebugView";
-        private const string ShaderAssetPath = "Packages/com.hoshader.urp-extension/Runtime/Surfaces/GeometryBuffer/Shaders/Debug/HoGeometryBufferDebug.shader";
+        private const string ShaderAssetPath = "Packages/com.hoshader.urp-extension/Runtime/Surfaces/GeometryBuffer/Resources/HoUrpExtension/HoGeometryBufferDebug.shader";
         private const string MissingFallback = "GeometryBuffer debug view is skipped when the feature-local debug shader is missing.";
 
         public static readonly HoDebugViewInfo[] Views =

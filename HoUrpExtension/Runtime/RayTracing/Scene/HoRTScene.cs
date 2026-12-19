@@ -44,11 +44,8 @@ namespace HoUrpExtension.RT
         // Pose/transform updates invalidate cached ray visibility, while this
         // revision additionally rejects histories across instance/material edits.
         internal uint StructureRevision { get; private set; } = 1;
-        internal uint BuildCount { get; private set; }
         internal int InstanceCount => entries.Count;
         internal int CutoutCount { get; private set; }
-        internal int SkinnedMeshCount => skinnedMeshes.Count;
-        internal uint SkinnedBakeCount => geometry.BakeCount;
         internal bool IsAvailable => !disposed && acceleration != null;
         internal static bool IsSupported => SystemInfo.graphicsDeviceType == GraphicsDeviceType.Direct3D12 && SystemInfo.supportsInlineRayTracing;
 
@@ -319,7 +316,7 @@ namespace HoUrpExtension.RT
                 {
                     using (new ProfilingScope(cmd, HoRTSceneProfiling.RTBuild))
                         cmd.BuildRayTracingAccelerationStructure(scene.acceleration);
-                    scene.asDirty = false; scene.BuildCount++;
+                    scene.asDirty = false;
                 }
             }
             internal void BuildAndBind(CommandBuffer cmd, ComputeShader shader, int kernel)

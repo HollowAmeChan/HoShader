@@ -15,7 +15,6 @@ namespace HoUrpExtension.RT
         private ulong nextPoseVersion;
         private bool disposed;
         internal ulong PrepareVersion { get; private set; }
-        internal uint BakeCount { get; private set; }
         internal int OwnedMeshCount => alive.Count;
         internal int PreparedPoseCount => poses.Count;
 
@@ -67,7 +66,7 @@ namespace HoUrpExtension.RT
                     poses.Add(id, pose); alive.Add(pose);
                 }
                 if (!pose.snapshot.Synchronize(out bool changed)) { Retire(id, pose); continue; }
-                if (changed) { pose.version = checked(++nextPoseVersion); BakeCount++; }
+                if (changed) pose.version = checked(++nextPoseVersion);
             }
             removed.Clear();
             foreach (var pair in poses) if (!seen.Contains(pair.Key)) removed.Add(pair.Key);

@@ -85,8 +85,14 @@ namespace HoUrpExtension.RTShadow
         internal int ScheduledLightCount => producer?.ScheduledLightCount ?? 0;
         internal int ActiveOutputCount => producer?.ActiveOutputCount ?? 0;
 
-        public override void Create() => Producer.CreateStandalone(settings, ref shader, ref visibilityMaterialShader,
-            ref sigmaShader, ref sigmaPipelines, ref debugShader);
+        public override void Create()
+        {
+#if UNITY_EDITOR
+            HoRTShadowProducer.EnsureDefaults(this, ref shader, ref visibilityMaterialShader, ref sigmaShader,
+                ref sigmaPipelines, ref debugShader);
+#endif
+            Producer.CreateStandalone(settings, shader, visibilityMaterialShader, sigmaShader, sigmaPipelines, debugShader);
+        }
 
         public override void OnCameraPreCull(ScriptableRenderer renderer, in CameraData data) =>
             producer?.OnCameraPreCull(renderer, in data);
@@ -171,8 +177,22 @@ namespace HoUrpExtension.RTShadow
             this.requestOwner = requestOwner ?? throw new ArgumentNullException(nameof(requestOwner));
         }
 
-        internal void CreateStandalone(HoRTShadowSettings standaloneSettings, ref RayTracingShader rayShader, ref Shader hitShader,
-            ref ComputeShader reconstructionShader, ref ComputeShader[] reconstructionPipelines, ref Shader diagnosticShader)
+#if UNITY_EDITOR
+        internal static void EnsureDefaults(UnityEngine.Object owner, ref RayTracingShader rayShader, ref Shader hitShader,
+            ref ComputeShader reconstruction, ref ComputeShader[] pipelines, ref Shader debug)
+        {
+            const string root = HoRTShaderAssets.Root + "Shadows/Shaders/";
+            bool changed = HoRTShaderAssets.Load(ref rayShader, root + "HoRTShadow.raytrace");
+            changed |= HoRTShaderAssets.Load(ref hitShader, HoRTShaderAssets.Root + "Scene/Shaders/HoRTVisibilityMaterial.shader");
+            changed |= HoRTShaderAssets.Load(ref reconstruction, root + "HoRTShadowSigma.compute");
+            changed |= HoRTShaderAssets.Load(ref debug, root + "HoRTShadowDebug.shader");
+            changed |= HoRTShaderAssets.LoadSeries(ref pipelines, root + "NRD/HoRTShadowSigma", HoRTShadowSigmaManifest.Identifiers.Length);
+            if (changed) UnityEditor.EditorUtility.SetDirty(owner);
+        }
+#endif
+
+        internal void CreateStandalone(HoRTShadowSettings standaloneSettings, RayTracingShader rayShader, Shader hitShader,
+            ComputeShader reconstructionShader, ComputeShader[] reconstructionPipelines, Shader diagnosticShader)
         {
             settings = standaloneSettings;
             shader = rayShader;
@@ -181,12 +201,6 @@ namespace HoUrpExtension.RTShadow
             sigmaPipelines = reconstructionPipelines;
             debugShader = diagnosticShader;
             Create();
-            // Persist the default resources assigned in Create.
-            rayShader = shader;
-            hitShader = visibilityMaterialShader;
-            reconstructionShader = sigmaShader;
-            reconstructionPipelines = sigmaPipelines;
-            diagnosticShader = debugShader;
         }
 
         internal void ConfigureForManaged(HoRTShadowSettings managedSettings, bool publishMainLightBinding = false, int maximumLights = 4)
@@ -267,15 +281,6 @@ namespace HoUrpExtension.RTShadow
             // executing. Keep the diagnostic pass/material alive for that graph.
             debugPass ??= new HoRTShadowDebugPass();
             consumerDebugPass ??= new ConsumerDebugPass();
-            #if UNITY_EDITOR
-            const string root = "Packages/com.hoshader.urp-extension/Runtime/";
-            if (shader == null) shader = UnityEditor.AssetDatabase.LoadAssetAtPath<RayTracingShader>(root + "RTShadow/Shaders/HoRTShadow.raytrace");
-            if (visibilityMaterialShader == null) visibilityMaterialShader = UnityEditor.AssetDatabase.LoadAssetAtPath<Shader>(root + "RT/Shaders/HoRTVisibilityMaterial.shader");
-            if (sigmaShader == null) sigmaShader = UnityEditor.AssetDatabase.LoadAssetAtPath<ComputeShader>(root + "RTShadow/Shaders/HoRTShadowSigma.compute");
-            if (debugShader == null) debugShader = UnityEditor.AssetDatabase.LoadAssetAtPath<Shader>(root + "RTShadow/Shaders/HoRTShadowDebug.shader");
-            if (sigmaPipelines == null || sigmaPipelines.Length != HoRTShadowSigmaManifest.Identifiers.Length) Array.Resize(ref sigmaPipelines, HoRTShadowSigmaManifest.Identifiers.Length);
-            for (int i = 0; i < sigmaPipelines.Length; i++) if (sigmaPipelines[i] == null) sigmaPipelines[i] = UnityEditor.AssetDatabase.LoadAssetAtPath<ComputeShader>($"{root}RTShadow/Shaders/NRD/HoRTShadowSigma{i:00}.compute");
-            #endif
             if (!registered) { RenderPipelineManager.beginCameraRendering += ResetCamera; registered = true; }
         }
         private void ResetCamera(ScriptableRenderContext context, Camera camera)
@@ -322,7 +327,7 @@ namespace HoUrpExtension.RTShadow
                 }
 
                 managedPlanner ??= PlanManagedRequest;
-                if (!HoRTRendererFeature.RegisterManagedPlanner(renderer, data.camera, requestOwner, managedPlanner, out var managedReason))
+                if (!HoRTRendererFeature.DeclareShadows(renderer, data.camera, requestOwner, null, managedPlanner, out var managedReason))
                     Status = "Ho-RT：" + managedReason;
                 return;
             }
@@ -332,8 +337,8 @@ namespace HoUrpExtension.RTShadow
                 || (data.camera.cameraType != CameraType.Game && (data.camera.cameraType != CameraType.SceneView || !settings.inSceneView))
                 || !HoRTScene.IsSupported || !SystemInfo.supportsRayTracing || shader == null || visibilityMaterialShader == null) return;
             var hitShader = visibilityMaterialShader;
-            if (!HoRTRendererFeature.Declare(renderer, data.camera, requestOwner, new HoRTViewRequest(settings.geometryLayers.value,
-                settings.excludedRayMaterials, profileKey: profileKey, createProfile: () => new HoRTVisibilityMaterials(hitShader), geometryPolicy: HoRTGeometryPolicy.ShadowCasters), out var reason)) Status = "Ho-RT：" + reason;
+            if (!HoRTRendererFeature.DeclareShadows(renderer, data.camera, requestOwner, new HoRTViewRequest(settings.geometryLayers.value,
+                settings.excludedRayMaterials, profileKey: profileKey, createProfile: () => new HoRTVisibilityMaterials(hitShader), geometryPolicy: HoRTGeometryPolicy.ShadowCasters), null, out var reason)) Status = "Ho-RT：" + reason;
         }
 
         private void ClearManagedPlan()
@@ -511,6 +516,13 @@ namespace HoUrpExtension.RTShadow
             if (managed)
             {
                 AddManagedRenderPasses(renderer, ref data);
+                return;
+            }
+
+            if (HoRTRendererFeature.HasManagedShadows(renderer, data.cameraData.camera))
+            {
+                DisableCamera(renderer, data.cameraData.camera);
+                Status = "当前相机的光追阴影由 Ho Shadows 托管";
                 return;
             }
 

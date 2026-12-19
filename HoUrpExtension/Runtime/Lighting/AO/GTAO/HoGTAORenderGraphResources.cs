@@ -4,9 +4,7 @@ using UnityEngine.Rendering.RenderGraphModule;
 
 namespace HoUrpExtension.GTAO
 {
-    // Frame-local publication of the public AO semantic. Consumers such as
-    // DebugTile must depend on this handle, rather than guessing a global
-    // texture binding after RenderGraph compilation.
+    // Consumers declare a graph dependency on the published visibility texture.
     internal sealed class HoGTAORenderGraphResources : ContextItem
     {
         public TextureHandle aoTexture = TextureHandle.nullHandle;

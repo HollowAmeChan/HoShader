@@ -7,7 +7,7 @@ namespace HoUrpExtension.SubsurfaceScattering
 
         private const string FeatureName = "Subsurface Scattering";
         private const string ShaderName = "Hidden/HoUrpExtension/HoSubsurfaceScattering/DebugView";
-        private const string ShaderAssetPath = "Packages/com.hoshader.urp-extension/Runtime/Lighting/Subsurface/Shaders/Debug/HoSubsurfaceScatteringDebug.shader";
+        private const string ShaderAssetPath = "Packages/com.hoshader.urp-extension/Runtime/Lighting/Subsurface/Resources/HoUrpExtension/HoSubsurfaceScatteringDebug.shader";
         private const string MissingFallback = "SSS debug view is skipped when the feature-local debug shader is missing.";
 
         public static readonly HoDebugViewInfo[] Views =

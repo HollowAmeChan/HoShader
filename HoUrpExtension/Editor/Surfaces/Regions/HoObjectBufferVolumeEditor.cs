@@ -250,7 +250,7 @@ namespace HoUrpExtension.Editor.ObjectBuffer
             }
         }
 
-        /// <summary>通道含义与取景范围照 `Shaders/Debug/HoAttributeCompositeDebug.shader` 写，改 shader 就改这里。</summary>
+        /// <summary>通道含义与取景范围照 `HoAttributeCompositeDebug.shader` 写，改 shader 就改这里。</summary>
         private void DrawSelectionSelector()
         {
             var names = HoACDebugCatalog.GetEntries(HoACDebugCategory.SelectionGroups);

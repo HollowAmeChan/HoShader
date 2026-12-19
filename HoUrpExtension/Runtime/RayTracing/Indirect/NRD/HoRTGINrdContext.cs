@@ -24,29 +24,7 @@ namespace HoUrpExtension.RTGI.NRD
         readonly Dictionary<string,RenderTargetIdentifier> external=new();
         int width,height;
         float seconds=1f/60;
-        #if UNITY_EDITOR
-        internal double? ValidationTimeSeconds;
-        internal Action<CommandBuffer,HoNrdNative.CommonSettings,HoNrdNative.RelaxSettings,IReadOnlyDictionary<string,RenderTargetIdentifier>> ValidationRecordInputs;
-        // Isolated unit-domain comparison. Physical raw is unchanged; changing
-        // the NRD unit invalidates only its own history before recording.
-        internal float? ValidationSignalScale;
-        float validationAppliedScale=SignalScale;
-        internal bool ValidationCaptureSignal;
-        RTHandle validationSignal;
-        internal RTHandle ValidationSignal=>validationSignal??throw new InvalidOperationException("Request a pre-NRD signal snapshot before rendering");
-        #endif
-        internal float AppliedSignalScale
-        {
-            get
-            {
-                #if UNITY_EDITOR
-                return validationAppliedScale;
-                #else
-                return SignalScale;
-                #endif
-            }
-        }
-        internal HoRTGINrdContext(ComputeShader[] shaders)
+                internal HoRTGINrdContext(ComputeShader[] shaders)
         {core=new HoNrdContext(shaders,HoRTGINrdManifest.DenoiserType,HoRTGINrdManifest.Identifiers,HoRTGINrdManifest.Resources,highPrecisionColorPool:true);}
         internal void Prepare(int w,int h)
         {
@@ -62,14 +40,6 @@ namespace HoUrpExtension.RTGI.NRD
             // Keep low diffuse radiance out of repeated half-precision rounding.
             desc.graphicsFormat=GraphicsFormat.R32G32B32A32_SFloat;
             RenderingUtils.ReAllocateHandleIfNeeded(ref output,desc,FilterMode.Point,TextureWrapMode.Clamp,name:"HoRTGI NRD demodulated output");
-            #if UNITY_EDITOR
-            if(ValidationCaptureSignal)
-            {
-                desc.graphicsFormat=signal.rt.graphicsFormat;
-                RenderingUtils.ReAllocateHandleIfNeeded(ref validationSignal,desc,FilterMode.Point,TextureWrapMode.Clamp,name:"HoRTGI validation input snapshot");
-            }
-            else{validationSignal?.Release();validationSignal=null;}
-            #endif
             desc.graphicsFormat=GraphicsFormat.R32_SFloat;
             RenderingUtils.ReAllocateHandleIfNeeded(ref viewZ,desc,FilterMode.Point,TextureWrapMode.Clamp,name:"HoRTGI NRD viewZ");
             core.Prepare(w,h);
@@ -84,18 +54,10 @@ namespace HoUrpExtension.RTGI.NRD
         {
             core.Declare(graph,builder);
             foreach(var texture in new[]{signal,normal,viewZ,output})builder.UseTexture(graph.ImportTexture(texture),AccessFlags.ReadWrite);
-            #if UNITY_EDITOR
-            if(validationSignal!=null)builder.UseTexture(graph.ImportTexture(validationSignal),AccessFlags.ReadWrite);
-            #endif
         }
         internal void BindFinal(CommandBuffer cmd,ComputeShader shader,int kernel)
         {
-            #if UNITY_EDITOR
-            float next=ValidationSignalScale??SignalScale;
-            if(!float.IsFinite(next)||next<=0)throw new ArgumentOutOfRangeException(nameof(ValidationSignalScale));
-            if(next!=validationAppliedScale){validationAppliedScale=next;historyValid=false;}
-            #endif
-            cmd.SetComputeFloatParam(shader,"_HoRTGINrdSignalScale",AppliedSignalScale);
+            cmd.SetComputeFloatParam(shader,"_HoRTGINrdSignalScale",SignalScale);
             cmd.SetComputeTextureParam(shader,kernel,"_HoRTGINrdSignal",signal.nameID);
             cmd.SetComputeTextureParam(shader,kernel,"_HoRTGINrdNormal",normal.nameID);
             cmd.SetComputeTextureParam(shader,kernel,"_HoRTGINrdViewZ",viewZ.nameID);
@@ -103,7 +65,7 @@ namespace HoUrpExtension.RTGI.NRD
         internal void Record(CommandBuffer cmd,Matrix4x4 view,Matrix4x4 projection,int frame,bool reset,double renderTime,bool preview)
         {
             #if UNITY_EDITOR
-            core.SceneViewPreview=preview;core.ValidationTimeSeconds=ValidationTimeSeconds;
+            core.SceneViewPreview=preview;
             #endif
             float deltaMs=core.SetRenderTime(renderTime,out bool timeReset);
             if(float.IsFinite(deltaMs)&&deltaMs>0)
@@ -115,10 +77,6 @@ namespace HoUrpExtension.RTGI.NRD
             var common=HoNrdNative.CommonSettings.Create(width,height,view,projection,historyValid?previousView:view,historyValid?previousProjection:projection,frame,lastReset);
             common.timeDelta=deltaMs;
             var settings=ReferenceSettings(preview?1f/60:seconds);
-            #if UNITY_EDITOR
-            if(ValidationCaptureSignal)cmd.CopyTexture(signal.nameID,ValidationSignal.nameID);
-            ValidationRecordInputs?.Invoke(cmd,common,settings,external);
-            #endif
             core.Record(cmd,common,external,settings);
             previousView=view;previousProjection=projection;historyValid=true;
         }
@@ -140,9 +98,6 @@ namespace HoUrpExtension.RTGI.NRD
         public void Dispose()
         {
             core.Dispose();signal?.Release();normal?.Release();viewZ?.Release();output?.Release();
-            #if UNITY_EDITOR
-            validationSignal?.Release();validationSignal=null;
-            #endif
         }
     }
 }

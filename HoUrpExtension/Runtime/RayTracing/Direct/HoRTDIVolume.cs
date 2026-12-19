@@ -12,12 +12,6 @@ namespace HoUrpExtension.RTDI
         public override void Interp(HoRTDIDebugMode from,HoRTDIDebugMode to,float t) => value=t>0?to:from;
     }
     [Serializable]
-    public sealed class HoRTDICompositeModeParameter : VolumeParameter<HoRTDICompositeMode>
-    {
-        public HoRTDICompositeModeParameter(HoRTDICompositeMode value) : base(value) { }
-        public override void Interp(HoRTDICompositeMode from,HoRTDICompositeMode to,float t)=>value=t>0?to:from;
-    }
-    [Serializable]
     public sealed class HoRTDILocalSamplingParameter : VolumeParameter<HoRTDILocalSampling>
     {
         public HoRTDILocalSamplingParameter(HoRTDILocalSampling value) : base(value) { }
@@ -35,14 +29,8 @@ namespace HoUrpExtension.RTDI
     public sealed class HoRTDIVolume : VolumeComponent,IPostProcessComponent
     {
 
-        [Tooltip("必须勾选此项覆盖并开启，当前相机才运行 RTDI；仅添加 Renderer Feature 不会自动启用。\n\n勾选左侧覆盖并启用才运行 RTDI。这里控制生产参数；画面合成由 Ho 后处理 的 RTDI 图层控制。")]
+        [Tooltip("在当前相机的 Volume 中开启RTDI。用 Ho 后处理中的对应图层混合到画面。")]
         [InspectorName("启用")] public BoolParameter enable=new BoolParameter(false);
-        // Legacy serialized fields retained for old Volume assets. Camera-color
-        // ownership now belongs to SceneLayer RTDI layers.
-        [HideInInspector] public BoolParameter composite=new BoolParameter(false);
-        [HideInInspector] public HoRTDICompositeModeParameter compositeMode=new HoRTDICompositeModeParameter(HoRTDICompositeMode.Replace);
-        [HideInInspector] public ClampedFloatParameter compositeWeight=new ClampedFloatParameter(1,0,1);
-        [HideInInspector] public ClampedFloatParameter additiveIntensity=new ClampedFloatParameter(.25f,0,8);
         [InspectorName("天空环境光")] public BoolParameter useEnvironment=new BoolParameter(true);
         [Tooltip("仅调整 RTDI 天空照明；0关闭天空采样，不改变可见天空或解析灯。")]
         public ClampedFloatParameter environmentIntensity=new ClampedFloatParameter(1,0,8);

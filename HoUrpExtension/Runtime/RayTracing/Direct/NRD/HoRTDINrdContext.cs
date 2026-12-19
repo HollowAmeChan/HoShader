@@ -16,16 +16,10 @@ namespace HoUrpExtension.RTDI.NRD
         #if UNITY_EDITOR
         internal const uint SceneViewSettledSamples=64;
         internal uint SceneViewAccumulatedFrames {get;private set;}
-        internal bool ValidationDisableSceneViewPreview,ValidationForceSceneViewPreview,ValidationUseJitteredProjection;
-        internal bool ValidationPreserveWorldHistory,ValidationDisableStableDiffuseHistory,ValidationForceWorldReset,ValidationSkipVisibilityConfidence,ValidationTraceVisibilityConfidence;
-        internal int ValidationVisibilityFilterPasses=2;
         #endif
         private static readonly int[] signalHistoryBindings={Shader.PropertyToID("_HoRTDINrdHistorySpec"),Shader.PropertyToID("_HoRTDINrdHistoryDiff"),Shader.PropertyToID("_HoRTDINrdHistorySpecFast"),Shader.PropertyToID("_HoRTDINrdHistoryDiffFast")};
         internal bool ObserveLightingStability(bool changed)
         {
-            #if UNITY_EDITOR
-            if(ValidationDisableStableDiffuseHistory){StableDiffuseHistory=false;lastLightingChange=currentSampleTime;return false;}
-            #endif
             // Restart once when leaving the settled profile. Reusing its long
             // accumulated colour with a newly shortened budget retains a stale
             // first response; ongoing motion continues through normal confidence.

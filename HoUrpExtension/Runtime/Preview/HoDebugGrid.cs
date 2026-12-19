@@ -60,7 +60,7 @@ namespace HoUrpExtension.Debugging
             Properties.Clear();
             Properties.SetVector(BlitScaleBias, new Vector4(1, 1, 0, 0));
             float side = Mathf.Ceil(Mathf.Sqrt(count));
-            Properties.SetVector("_HoDebugTileGrid", new Vector4(side, side, count, 0));
+            Properties.SetVector("_HoDebugGridSize", new Vector4(side, side, count, 0));
             label = label.ToUpperInvariant();
             for (int chunk = 0; chunk < 4; chunk++)
             {
@@ -70,7 +70,7 @@ namespace HoUrpExtension.Debugging
                     int index = chunk * 4 + c;
                     chars[c] = index < label.Length ? label[index] : ' ';
                 }
-                Properties.SetVector("_HoDebugTileLabel" + chunk, chars);
+                Properties.SetVector("_HoDebugGridLabel" + chunk, chars);
             }
             cmd.DrawProcedural(Matrix4x4.identity, overlay, 0, MeshTopology.Triangles, 3, 1, Properties);
         }

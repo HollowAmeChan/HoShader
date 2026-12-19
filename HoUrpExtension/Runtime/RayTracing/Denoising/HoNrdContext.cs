@@ -36,16 +36,9 @@ namespace HoUrpExtension.NRD
         internal int LastDispatchCount {get;private set;}
         #if UNITY_EDITOR
         internal bool SceneViewPreview;
-        internal double? ValidationTimeSeconds;
-        internal Func<string,int,GraphicsFormat,GraphicsFormat> ValidationPoolFormat;
-        internal Func<HoNrdNative.RelaxSettings,HoNrdNative.RelaxSettings> ValidationSettings;
-        internal Action<CommandBuffer,int,RenderTargetIdentifier> ValidationSpecularStage,ValidationDiffuseStage;
         #endif
         internal float SetRenderTime(double time,out bool reset)
         {
-            #if UNITY_EDITOR
-            time=ValidationTimeSeconds??time;
-            #endif
             bool preserveLongInterval=false;
             #if UNITY_EDITOR
             preserveLongInterval=SceneViewPreview;
@@ -94,9 +87,6 @@ namespace HoUrpExtension.NRD
                 var texture=HoNrdNative.Read<HoNrdNative.TextureDesc>(descriptors,i);int factor=Math.Max(1,(int)texture.downsample);
                 var nativeFormat=Format(texture.format);
                 var format=highPrecisionColorPool&&nativeFormat==GraphicsFormat.R16G16B16A16_SFloat?GraphicsFormat.R32G32B32A32_SFloat:nativeFormat;
-                #if UNITY_EDITOR
-                if(ValidationPoolFormat!=null)format=ValidationPoolFormat(name,i,nativeFormat);
-                #endif
                 if(!SystemInfo.IsFormatSupported(format,GraphicsFormatUsage.LoadStore))throw new NotSupportedException("NRD UAV format "+format);
                 var desc=new RenderTextureDescriptor((width+factor-1)/factor,(height+factor-1)/factor)
                 {graphicsFormat=format,depthStencilFormat=GraphicsFormat.None,msaaSamples=1,enableRandomWrite=true};
@@ -123,9 +113,6 @@ namespace HoUrpExtension.NRD
         {
             RequireRelax();
             HoNrdNative.Check(HoNrdNative.SetCommonSettings(instance,ref settings),"SetCommonSettings");
-            #if UNITY_EDITOR
-            if(ValidationSettings!=null){desired=ValidationSettings(desired);applySettings=true;}
-            #endif
             if(applySettings)ApplySettings(desired);
             RecordDispatches(cmd,settings,external);
         }
@@ -159,9 +146,6 @@ namespace HoUrpExtension.NRD
             {
                 var pass=passes[i];var shader=shaders[pass.pipeline];int kernel=kernels[pass.pipeline];
                 bool writesDiffuse=false,writesSpecular=false;
-                #if UNITY_EDITOR
-                RenderTargetIdentifier validationOutput=default,validationDiffuse=default;bool hasValidationOutput=false,hasValidationDiffuse=false;
-                #endif
                 if(pass.constantSize>0)cmd.SetComputeConstantBufferParam(shader,"HoRTDINrdConstants",buffer,i*constantStride,((int)pass.constantSize+15)&~15);
                 for(int j=0;j<pass.resourceCount;j++)
                 {
@@ -181,24 +165,8 @@ namespace HoUrpExtension.NRD
                     else if(name=="TRANSIENT_POOL")texture=transient[resource.poolIndex].nameID;
                     else if(!external.TryGetValue(name,out texture))throw new InvalidOperationException($"NRD external resource missing: {name}; descriptor={resource.descriptorType}, type={resource.type}, pool={resource.poolIndex}, pipeline={pass.pipeline}");
                     cmd.SetComputeTextureParam(shader,kernel,bindings[pass.pipeline][j],texture);
-                    #if UNITY_EDITOR
-                    if(ValidationSpecularStage!=null&&resource.descriptorType==1)
-                    {
-                        string binding=pipelineResources[pass.pipeline][j];
-                        if(binding=="gOut_Spec"||binding=="gOut_Spec_Variance"){validationOutput=texture;hasValidationOutput=true;}
-                    }
-                    if(ValidationDiffuseStage!=null&&resource.descriptorType==1)
-                    {
-                        string binding=pipelineResources[pass.pipeline][j];
-                        if(binding=="gOut_Diff"||binding=="gOut_Diff_Variance"){validationDiffuse=texture;hasValidationDiffuse=true;}
-                    }
-                    #endif
                 }
                 cmd.DispatchCompute(shader,kernel,pass.gridWidth,pass.gridHeight,1);
-                #if UNITY_EDITOR
-                if(hasValidationOutput)ValidationSpecularStage(cmd,(int)pass.pipeline,validationOutput);
-                if(hasValidationDiffuse)ValidationDiffuseStage(cmd,(int)pass.pipeline,validationDiffuse);
-                #endif
                 diffuseWritten|=writesDiffuse;specularWritten|=writesSpecular;
             }
             LastDispatchCount=(int)count;

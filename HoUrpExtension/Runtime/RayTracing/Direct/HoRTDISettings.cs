@@ -4,26 +4,11 @@ namespace HoUrpExtension.RTDI
 {
     public enum HoRTDILocalSampling { [InspectorName("均匀")] Uniform, [InspectorName("功率")] Power }
     public enum HoRTDIFinalSampling { [InspectorName("单样本")] Single, [InspectorName("三样本（增加可见性开销）")] TripleAnalytic }
-    public enum HoRTDICompositeMode { [InspectorName("参考 PBR 替换")] Replace, [InspectorName("加法叠加")] Additive }
     [Serializable]
     public sealed class HoRTDISettings
     {
         public bool enabled = true;
         public bool inSceneView = true;
-        // Serialized legacy appearance/quality defaults. Artist-facing overrides
-        // live in HoRTDIVolume; retain names/values for existing assets/API.
-        // enabled is only a master gate: an explicit Volume enable is required.
-        [HideInInspector]
-        public bool composite;
-        [HideInInspector]
-        public HoRTDICompositeMode compositeMode=HoRTDICompositeMode.Replace;
-        [HideInInspector]
-        [Range(0,1)] public float compositeWeight=1;
-        [HideInInspector]
-        [Min(0)] public float additiveIntensity=.25f;
-        internal float EffectiveCompositeAmount=>compositeMode==HoRTDICompositeMode.Additive
-            ?(float.IsFinite(additiveIntensity)?Mathf.Max(0,additiveIntensity):0)
-            :(float.IsFinite(compositeWeight)?Mathf.Clamp01(compositeWeight):0);
         [Tooltip("NRD RELAX diffuse/specular；Mono 与同分辨率 GB/SB。几何与光源变化通过历史失效和可见性 confidence 处理，保留原始光照输出以便对照。")]
         public bool denoise;
         [Tooltip("从前置 Ho-Atmosphere 借用天空 HDR，作为 RTXDI 环境光候选。")]

@@ -9,7 +9,7 @@ namespace HoUrpExtension.RTGI
     {
 
         public static readonly HoDebugViewInfo[] Views=HoDebugGrid.EnumViews<HoRTGIDebugMode>("RTGI","Hidden/HoUrpExtension/RTGI/Debug",
-            "Packages/com.hoshader.urp-extension/Runtime/RayTracing/Indirect/Shaders/HoRTGIDebug.shader");
+            "Packages/com.hoshader.urp-extension/Runtime/RayTracing/Indirect/Resources/HoUrpExtension/HoRTGIDebug.shader");
     }
     internal sealed class HoRTGIDebugPass:HoDebugRenderPass
     {

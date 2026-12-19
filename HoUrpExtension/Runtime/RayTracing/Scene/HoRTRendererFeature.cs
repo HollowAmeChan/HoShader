@@ -83,12 +83,6 @@ namespace HoUrpExtension.RT
         private static bool retirementHooked;
         private readonly Dictionary<(ScriptableRenderer renderer, Camera camera), Domain> domains = new();
         public string Status { get; private set; } = "等待 RT 消费者";
-        public double LastPrepareWaitMilliseconds { get; private set; }
-        internal uint BakeCount { get { uint count = 0; foreach (var d in domains.Values) count += d.geometry.BakeCount; return count; } }
-        internal int ViewCount { get { int count = 0; foreach (var d in domains.Values) count += d.views.Count; return count; } }
-        internal static int RetiredDomainCount => retiring.Count;
-        internal static int RetiredResourceCount => retiringResources.Count;
-        internal int ActiveDomainCount => domains.Count;
 
         internal sealed class View : IDisposable
         {
@@ -111,7 +105,9 @@ namespace HoUrpExtension.RT
             internal readonly HoRTGeometryCache geometry = new();
             internal readonly Dictionary<Object, View> views = new();
             internal readonly Dictionary<Object, HoRTViewRequest> requests = new();
-            internal Dictionary<Object, HoRTManagedViewPlanner> managedPlanners;
+            private Object shadowOwner;
+            private HoRTManagedViewPlanner shadowPlanner;
+            internal bool HasManagedShadows => shadowOwner != null && shadowPlanner != null;
             internal readonly FencePass fencePass;
             internal Camera camera;
             internal ulong epoch;
@@ -144,7 +140,7 @@ namespace HoUrpExtension.RT
             internal void Begin(Camera nextCamera)
             {
                 camera = nextCamera; epoch++; frozen = false;
-                requests.Clear(); managedPlanners?.Clear(); candidates.Clear();
+                requests.Clear(); shadowOwner = null; shadowPlanner = null; candidates.Clear();
                 fenceExpected = fenceRecorded = false;
                 capturedInput = false;
             }
@@ -175,25 +171,28 @@ namespace HoUrpExtension.RT
                 frozen = true;
             }
 
-            internal void PlanManagedViews(ref RenderingData renderingData)
+            // The two shadow entry points share one producer slot. An explicit
+            // managed request wins, independent of the renderer feature ordering.
+            internal void SelectShadowProducer(Object client, HoRTViewRequest request, HoRTManagedViewPlanner planner)
             {
-                if (managedPlanners == null)
-                    return;
-
-                foreach (var pair in managedPlanners)
-                {
-                    if (pair.Key == null)
-                        continue;
-                    var request = pair.Value(ref renderingData);
-                    if (request != null)
-                        requests[pair.Key] = request;
-                }
-                managedPlanners.Clear();
+                if (HasManagedShadows && planner == null) return;
+                if (shadowOwner != null) requests.Remove(shadowOwner);
+                shadowOwner = client;
+                shadowPlanner = planner;
+                if (request != null) requests[client] = request;
             }
+
+            internal void PlanShadows(ref RenderingData renderingData)
+            {
+                if (!HasManagedShadows) return;
+                var request = shadowPlanner(ref renderingData);
+                if (request != null) requests[shadowOwner] = request;
+            }
+
             public void Dispose()
             {
                 foreach (var view in views.Values) view.Dispose(); views.Clear();
-                geometry.Dispose(); requests.Clear(); managedPlanners?.Clear(); candidates.Clear();
+                geometry.Dispose(); requests.Clear(); shadowOwner = null; shadowPlanner = null; candidates.Clear();
             }
         }
 
@@ -209,10 +208,8 @@ namespace HoUrpExtension.RT
             var key = (renderer, cameraData.camera);
             if (!domains.TryGetValue(key, out var domain))
             { domain = new Domain(this); domains.Add(key, domain); }
-            var wait = Stopwatch.StartNew();
             if (!domain.WaitForPrevious())
-            { LastPrepareWaitMilliseconds = wait.Elapsed.TotalMilliseconds; active.Remove(key); Status = "当前相机上一帧场景仍在使用，拒绝修改"; return; }
-            LastPrepareWaitMilliseconds = wait.Elapsed.TotalMilliseconds;
+            { active.Remove(key); Status = "当前相机上一帧场景仍在使用，拒绝修改"; return; }
             domain.Begin(cameraData.camera); active[key] = domain;
         }
 
@@ -227,7 +224,6 @@ namespace HoUrpExtension.RT
                 QueueRetirement(key, domain); domains.Remove(key);
                 CollectRetired(); EnsureRetirementHook();
             }
-            LastPrepareWaitMilliseconds = 0;
             Status = "Volume 已关闭当前相机的 RT";
             return false;
         }
@@ -240,18 +236,19 @@ namespace HoUrpExtension.RT
             domain.requests[client] = request; reason = null; return true;
         }
 
-        // Managed clients can decide after culling and before the host freezes this camera's requests.
-        internal static bool RegisterManagedPlanner(ScriptableRenderer renderer, Camera camera, Object client,
-            HoRTManagedViewPlanner planner, out string reason)
+        internal static bool DeclareShadows(ScriptableRenderer renderer, Camera camera, Object client,
+            HoRTViewRequest request, HoRTManagedViewPlanner planner, out string reason)
         {
-            if (client == null || planner == null) { reason = "无效的 RT 请求规划"; return false; }
-            if (!Find(renderer, camera, out var domain)) { reason = "缺少先准备的 Ho-RT"; return false; }
-            if (domain.frozen) { reason = "RT 请求晚于场景冻结"; return false; }
-            domain.managedPlanners ??= new Dictionary<Object, HoRTManagedViewPlanner>();
-            domain.managedPlanners[client] = planner;
+            if (client == null || (request == null) == (planner == null)) { reason = "无效的阴影请求"; return false; }
+            if (!Find(renderer, camera, out var domain)) { reason = "缺少先准备的 Ho RT"; return false; }
+            if (domain.frozen) { reason = "阴影请求晚于场景准备"; return false; }
+            domain.SelectShadowProducer(client, request, planner);
             reason = null;
             return true;
         }
+
+        internal static bool HasManagedShadows(ScriptableRenderer renderer, Camera camera) =>
+            Find(renderer, camera, out var domain) && domain.HasManagedShadows;
 
         internal static bool TryAcquire(ScriptableRenderer renderer, Camera camera, Object client, out HoRTView view, out string reason)
         {
@@ -275,13 +272,13 @@ namespace HoUrpExtension.RT
             if (!Find(renderer, renderingData.cameraData.camera, out var domain) || domain.owner != this) return;
             using (new ProfilingScope((CommandBuffer)null, HoRTRendererFeatureProfiling.RTPrepare))
             {
-                domain.PlanManagedViews(ref renderingData);
+                domain.PlanShadows(ref renderingData);
                 domain.Prepare();
             }
             if (domain.requests.Count == 0) { Status = "没有 RT 请求"; return; }
             domain.fenceExpected = true;
             domain.fencePass.domain = domain; renderer.EnqueuePass(domain.fencePass);
-            Status = $"views={domain.views.Count}, epoch={domain.epoch}, bakes={domain.geometry.BakeCount}, wait={LastPrepareWaitMilliseconds:F2}ms";
+            Status = "场景已准备就绪";
         }
 
         private static void QueueRetirement((ScriptableRenderer renderer, Camera camera) key, Domain domain)
