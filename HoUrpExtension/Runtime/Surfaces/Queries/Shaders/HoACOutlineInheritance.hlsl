@@ -6,8 +6,10 @@ TEXTURE2D_X(_HoACOutlineOwnerTexture);
 float _HoACOutlineInheritanceActive;
 float4 HoAC_ReadOutlineOwner(float2 uv)
 {
-    [branch] if (_HoACOutlineInheritanceActive <= 0.5) return 0;
-    return SAMPLE_TEXTURE2D_X(_HoACOutlineOwnerTexture, sampler_PointClamp, uv);
+    float4 owner = 0;
+    [branch] if (_HoACOutlineInheritanceActive > 0.5)
+        owner = SAMPLE_TEXTURE2D_X_LOD(_HoACOutlineOwnerTexture, sampler_PointClamp, uv, 0.0);
+    return owner;
 }
 uint HoAC_OutlineOriginalOwner(float4 packet)
 {

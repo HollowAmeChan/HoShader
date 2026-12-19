@@ -115,7 +115,7 @@ Shader "Hidden/HoUrpExtension/Post/Color/Kuwahara"
 
                 if (quality >= 2)
                 {
-                    int windowRadius = max(1, r / 2);
+                    int windowRadius = max(1, r >> 1);
                     int windowOffset = max(1, r - windowRadius);
                     ColorLayerKuwaharaChooseWindow(uv, 0, 0, windowRadius, bestColor, bestVariance);
                     ColorLayerKuwaharaChooseWindow(uv, -windowOffset, 0, windowRadius, bestColor, bestVariance);

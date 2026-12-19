@@ -73,45 +73,22 @@ Shader "Hidden/HoUrpExtension/HoGTAOv4"
         static const float HoGTAOSliceRotations[6] = { 60.0, 300.0, 180.0, 240.0, 120.0, 0.0 };
         static const float HoGTAONoiseOffsets[4] = { 0.0, 0.5, 0.25, 0.75 };
 
-        // R of the GeometryBuffer coverage texture: fraction of the pixel that
-        // carries geometry at all. Without MSAA this degrades to "is there
-        // geometry here", which is what the depth-normal alpha already says.
-        half HoGTAOGeometryCoverageAt(float2 uv, half4 normalDepth)
+        // R is total coverage. G is the share owned by the surface selected in the MSAA resolve.
+        // A single surface owns both, while a silhouette can overlap a more distant surface.
+        half2 HoGTAOGeometryCoverageAt(float2 uv, half4 normalDepth)
         {
-            if (_HoGeometryBufferCoverageTextureValid > 0.5)
-            {
-                return saturate(SAMPLE_TEXTURE2D_X(
-                    _HoGeometryBufferCoverageTexture,
-                    sampler_PointClamp,
-                    saturate(uv)).r);
-            }
-
-            return step(0.0001h, normalDepth.a);
-        }
-
-        // G of the same texture: share of the pixel owned by the surface the
-        // MSAA resolve selected. It equals the total coverage on a single
-        // surface pixel and is smaller at a silhouette shared with a farther
-        // surface - the only pixels where a per pixel occlusion value cannot
-        // represent what the pixel's colour actually is.
-        half HoGTAOGeometrySelectedCoverageAt(float2 uv, half4 normalDepth)
-        {
-            if (_HoGeometryBufferCoverageTextureValid > 0.5)
-            {
-                return saturate(SAMPLE_TEXTURE2D_X(
-                    _HoGeometryBufferCoverageTexture,
-                    sampler_PointClamp,
-                    saturate(uv)).g);
-            }
-
-            return step(0.0001h, normalDepth.a);
+            half2 coverage = step(0.0001h, normalDepth.a);
+            [branch] if (_HoGeometryBufferCoverageTextureValid > 0.5)
+                coverage = saturate(SAMPLE_TEXTURE2D_X_LOD(
+                    _HoGeometryBufferCoverageTexture, sampler_PointClamp, saturate(uv), 0.0).rg);
+            return coverage;
         }
 
         float4 DepthCopy(Varyings input) : SV_Target
         {
             UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
-            float rawDepth = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_PointClamp, input.texcoord).r;
-            half coverage = SAMPLE_TEXTURE2D_X(_HoGeometryBufferNormalDepthTexture, sampler_PointClamp, input.texcoord).a;
+            float rawDepth = SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_PointClamp, input.texcoord, 0.0).r;
+            half coverage = SAMPLE_TEXTURE2D_X_LOD(_HoGeometryBufferNormalDepthTexture, sampler_PointClamp, input.texcoord, 0.0).a;
             rawDepth = coverage > 0.0001h ? rawDepth : 0.0;
             // The pyramid uses zero for uncovered pixels on the reversed-Z
             // desktop path, matching HTrace's depth-pyramid convention.
@@ -128,10 +105,10 @@ Shader "Hidden/HoUrpExtension/HoGTAOv4"
             UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
             float2 texel = _HoGTAODepthInputTexelSize.xy;
             float2 uv = input.texcoord;
-            float d0 = SAMPLE_TEXTURE2D_X(_HoGTAODepthInput, sampler_PointClamp, uv + texel * float2(-0.5, -0.5)).r;
-            float d1 = SAMPLE_TEXTURE2D_X(_HoGTAODepthInput, sampler_PointClamp, uv + texel * float2( 0.5, -0.5)).r;
-            float d2 = SAMPLE_TEXTURE2D_X(_HoGTAODepthInput, sampler_PointClamp, uv + texel * float2(-0.5,  0.5)).r;
-            float d3 = SAMPLE_TEXTURE2D_X(_HoGTAODepthInput, sampler_PointClamp, uv + texel * float2( 0.5,  0.5)).r;
+            float d0 = SAMPLE_TEXTURE2D_X_LOD(_HoGTAODepthInput, sampler_PointClamp, uv + texel * float2(-0.5, -0.5), 0.0).r;
+            float d1 = SAMPLE_TEXTURE2D_X_LOD(_HoGTAODepthInput, sampler_PointClamp, uv + texel * float2( 0.5, -0.5), 0.0).r;
+            float d2 = SAMPLE_TEXTURE2D_X_LOD(_HoGTAODepthInput, sampler_PointClamp, uv + texel * float2(-0.5,  0.5), 0.0).r;
+            float d3 = SAMPLE_TEXTURE2D_X_LOD(_HoGTAODepthInput, sampler_PointClamp, uv + texel * float2( 0.5,  0.5), 0.0).r;
             // HTrace's GTAO pyramid uses the farthest depth in each footprint.
             return max(max(d0, d1), max(d2, d3));
         }
@@ -143,13 +120,12 @@ Shader "Hidden/HoUrpExtension/HoGTAOv4"
             // the point sampler selects one mip rather than blending adjacent
             // levels. Keep the same discrete footprint semantics here.
             int mip = clamp((int)lod, 0, 3);
-            if (mip == 0)
-                return SAMPLE_TEXTURE2D_X(_HoGTAODepthMip0, sampler_PointClamp, uv).r;
-            if (mip == 1)
-                return SAMPLE_TEXTURE2D_X(_HoGTAODepthMip1, sampler_PointClamp, uv).r;
-            if (mip == 2)
-                return SAMPLE_TEXTURE2D_X(_HoGTAODepthMip2, sampler_PointClamp, uv).r;
-            return SAMPLE_TEXTURE2D_X(_HoGTAODepthMip3, sampler_PointClamp, uv).r;
+            float depth = 0;
+            [branch] if (mip == 0) depth = SAMPLE_TEXTURE2D_X_LOD(_HoGTAODepthMip0, sampler_PointClamp, uv, 0.0).r;
+            else if (mip == 1) depth = SAMPLE_TEXTURE2D_X_LOD(_HoGTAODepthMip1, sampler_PointClamp, uv, 0.0).r;
+            else if (mip == 2) depth = SAMPLE_TEXTURE2D_X_LOD(_HoGTAODepthMip2, sampler_PointClamp, uv, 0.0).r;
+            else depth = SAMPLE_TEXTURE2D_X_LOD(_HoGTAODepthMip3, sampler_PointClamp, uv, 0.0).r;
+            return depth;
         }
 
         bool HoGTAOIsFarClip(float rawDepth)
@@ -219,14 +195,14 @@ Shader "Hidden/HoUrpExtension/HoGTAOv4"
 
             float sampledLinearDepth = LinearEyeDepth(sampledRawDepth, _ZBufferParams);
             positionVS = HoGTAOViewPosition(saturate(uv), sampledLinearDepth);
-            half4 nd = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_PointClamp, saturate(uv));
+            half4 nd = SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_PointClamp, saturate(uv), 0.0);
             normalWS = normalize((float3)nd.rgb * 2.0 - 1.0);
             return true;
         }
 
         float2 HoGTAOCameraMotion(float2 uv)
         {
-            float rawDepth = SAMPLE_TEXTURE2D_X(_HoGeometryBufferDepthTexture, sampler_PointClamp, saturate(uv)).r;
+            float rawDepth = SAMPLE_TEXTURE2D_X_LOD(_HoGeometryBufferDepthTexture, sampler_PointClamp, saturate(uv), 0.0).r;
             if (HoGTAOIsFarClip(rawDepth))
                 return 0.0;
 
@@ -257,65 +233,59 @@ Shader "Hidden/HoUrpExtension/HoGTAOv4"
             return half4(HoGTAOCameraMotion(input.texcoord), 0.0h, 1.0h);
         }
 
+        float HoGTAOMotionRejection(float originMagnitude, float hitMagnitude, float directionAgreement, bool objectMotion)
+        {
+            float maximumMagnitude = max(originMagnitude, hitMagnitude);
+            float divergence = abs(hitMagnitude - originMagnitude) / max(maximumMagnitude, 1.0e-6);
+            bool unstable = divergence > 0.4 || directionAgreement < 0.5 || hitMagnitude < 1.0e-6;
+            float impulse = saturate(maximumMagnitude * 10.0);
+            if (objectMotion && maximumMagnitude <= 1.0e-6) impulse = 1.0;
+            if (!objectMotion && maximumMagnitude < 1.0e-6) impulse = 0.0;
+            return unstable ? impulse : 0.0;
+        }
+
         float HoGTAOHitVelocity(float2 originUV, float2 hitUV)
         {
-            float originObjectMask = _HoGTAOUseObjectMotion > 0.5
-                ? step(1.0e-6, length(SAMPLE_TEXTURE2D_X(_HoGTAOMotionMask, sampler_PointClamp, saturate(originUV)).rg))
-                : 0.0;
-            float hitObjectMask = _HoGTAOUseObjectMotion > 0.5
-                ? step(1.0e-6, length(SAMPLE_TEXTURE2D_X(_HoGTAOMotionMask, sampler_PointClamp, saturate(hitUV)).rg))
-                : 0.0;
-            if (_HoGTAOUseObjectMotion > 0.5 && (originObjectMask > 0.5 || hitObjectMask > 0.5))
+            float originObjectMask = 0;
+            float hitObjectMask = 0;
+            [branch] if (_HoGTAOUseObjectMotion > 0.5)
             {
-                float4 originDelta = SAMPLE_TEXTURE2D_X(_HoGTAOMotionDelta, sampler_PointClamp, saturate(originUV));
-                float4 hitDelta = SAMPLE_TEXTURE2D_X(_HoGTAOMotionDelta, sampler_PointClamp, saturate(hitUV));
-                float originMagnitude = originObjectMask > 0.5 ? abs(originDelta.g) : 0.0;
-                float hitMagnitude = hitObjectMask > 0.5 ? abs(hitDelta.g) : 0.0;
-                float maximumMagnitude = max(originMagnitude, hitMagnitude);
-                float2 originDirectionOct = originDelta.ba * 2.0 - 1.0;
-                float2 hitDirectionOct = hitDelta.ba * 2.0 - 1.0;
-                float3 originDirection = UnpackNormalOctQuadEncode(originDirectionOct);
-                float3 hitDirection = UnpackNormalOctQuadEncode(hitDirectionOct);
-                float directionAgreement = dot(originDirection, hitDirection);
-                float magnitudeDivergence = abs(hitMagnitude - originMagnitude)
-                    / max(maximumMagnitude, 1.0e-6);
-                if (magnitudeDivergence > 0.4 || directionAgreement < 0.5 || hitMagnitude < 1.0e-6)
+                originObjectMask = step(1.0e-6, length(SAMPLE_TEXTURE2D_X_LOD(_HoGTAOMotionMask, sampler_PointClamp, saturate(originUV), 0.0).rg));
+                hitObjectMask = step(1.0e-6, length(SAMPLE_TEXTURE2D_X_LOD(_HoGTAOMotionMask, sampler_PointClamp, saturate(hitUV), 0.0).rg));
+            }
+
+            float rejection = 0;
+            [branch] if (originObjectMask > 0.5 || hitObjectMask > 0.5)
+            {
+                float4 originDelta = SAMPLE_TEXTURE2D_X_LOD(_HoGTAOMotionDelta, sampler_PointClamp, saturate(originUV), 0.0);
+                float4 hitDelta = SAMPLE_TEXTURE2D_X_LOD(_HoGTAOMotionDelta, sampler_PointClamp, saturate(hitUV), 0.0);
+                float3 originDirection = UnpackNormalOctQuadEncode(originDelta.ba * 2.0 - 1.0);
+                float3 hitDirection = UnpackNormalOctQuadEncode(hitDelta.ba * 2.0 - 1.0);
+                // A masked hit with zero motion still gets the full object rejection impulse.
+                rejection = HoGTAOMotionRejection(originObjectMask > 0.5 ? abs(originDelta.g) : 0.0,
+                    hitObjectMask > 0.5 ? abs(hitDelta.g) : 0.0,
+                    dot(originDirection, hitDirection), true);
+            }
+            else
+            {
+                float2 originMotion = 0;
+                float2 hitMotion = 0;
+                [branch] if (_HoGTAOUseMotionVectors > 0.5)
                 {
-                    // HTrace deliberately gives a zero-motion hit a full
-                    // rejection impulse when the origin is moving.
-                    return maximumMagnitude > 1.0e-6 ? saturate(maximumMagnitude * 10.0) : 1.0;
+                    originMotion = SAMPLE_TEXTURE2D_X_LOD(_MotionVectorTexture, sampler_LinearClamp, saturate(originUV), 0.0).xy;
+                    hitMotion = SAMPLE_TEXTURE2D_X_LOD(_MotionVectorTexture, sampler_LinearClamp, saturate(hitUV), 0.0).xy;
                 }
-                return 0.0;
+                else if (_HoGTAOUseCameraMotion > 0.5)
+                {
+                    originMotion = HoGTAOCameraMotion(originUV);
+                    hitMotion = HoGTAOCameraMotion(hitUV);
+                }
+                float originMagnitude = length(originMotion);
+                float hitMagnitude = length(hitMotion);
+                float agreement = dot(originMotion / max(originMagnitude, 1.0e-6), hitMotion / max(hitMagnitude, 1.0e-6));
+                rejection = HoGTAOMotionRejection(originMagnitude, hitMagnitude, agreement, false);
             }
-
-            float2 originMotion = _HoGTAOUseMotionVectors > 0.5
-                ? SAMPLE_TEXTURE2D_X(_MotionVectorTexture, sampler_LinearClamp, saturate(originUV)).xy
-                : (_HoGTAOUseCameraMotion > 0.5 ? HoGTAOCameraMotion(originUV) : 0.0);
-            float2 hitMotion = _HoGTAOUseMotionVectors > 0.5
-                ? SAMPLE_TEXTURE2D_X(_MotionVectorTexture, sampler_LinearClamp, saturate(hitUV)).xy
-                : (_HoGTAOUseCameraMotion > 0.5 ? HoGTAOCameraMotion(hitUV) : 0.0);
-            float originMagnitude = length(originMotion);
-            float hitMagnitude = length(hitMotion);
-            float maximumMagnitude = max(originMagnitude, hitMagnitude);
-            if (maximumMagnitude < 1.0e-6)
-            {
-                return 0.0;
-            }
-
-            float directionAgreement = dot(
-                originMotion / max(originMagnitude, 1.0e-6),
-                hitMotion / max(hitMagnitude, 1.0e-6));
-            float magnitudeDivergence = abs(hitMagnitude - originMagnitude)
-                / max(maximumMagnitude, 1.0e-6);
-            // Match HTrace's UpdateHitVelocity: a hit is unstable when its
-            // motion differs materially from the origin, changes direction,
-            // or has no velocity while the origin is moving.
-            if (magnitudeDivergence > 0.4 || directionAgreement < 0.5 || hitMagnitude < 1.0e-6)
-            {
-                return saturate(maximumMagnitude * 10.0);
-            }
-
-            return 0.0;
+            return rejection;
         }
 
         float HoGTAOCompute(float2 uv, half4 centerND, out float hitVelocity)
@@ -341,11 +311,11 @@ Shader "Hidden/HoUrpExtension/HoGTAOv4"
             // second clamp at one pixel changes the near/far balance and
             // makes distant slices disproportionately camera-facing.
             float minStep = 1.3 / max(screenRadius, 1.0e-4);
-            int frameIndex = (int)_HoGTAOFrameIndex;
+            uint frameIndex = (uint)_HoGTAOFrameIndex;
             float2 pixelCoord = floor(uv * _HoGTAOComputeSize.xy);
             float noiseX = HoGTAOInterleavedGradientNoise(pixelCoord, 0);
-            float noiseY = frac(HoGTAOInterleavedGradientNoise((_HoGTAOComputeSize.xy - pixelCoord.yx), 6 - (frameIndex % 6))
-                + HoGTAONoiseOffsets[(frameIndex / 3) % 4]);
+            float noiseY = frac(HoGTAOInterleavedGradientNoise((_HoGTAOComputeSize.xy - pixelCoord.yx), 6 - (int)(frameIndex % 6u))
+                + HoGTAONoiseOffsets[(frameIndex / 3u) % 4u]);
             float thickness = _HoGTAOUseLinearThickness > 0.5
                 ? max(_HoGTAOThickness * 0.1 * linearDepth, _HoGTAOThickness)
                 : _HoGTAOThickness;
@@ -354,7 +324,7 @@ Shader "Hidden/HoUrpExtension/HoGTAOv4"
             float weightTotal = 0.0;
             int slices = max(1, (int)_HoGTAOSliceCount);
             int steps = max(1, (int)_HoGTAOStepCount);
-            int rotationIndex = frameIndex % 6;
+            int rotationIndex = (int)(frameIndex % 6u);
 
             [loop]
             for (int slice = 0; slice < slices; slice++)
@@ -438,10 +408,10 @@ Shader "Hidden/HoUrpExtension/HoGTAOv4"
         half4 Generate(Varyings input) : SV_Target
         {
             UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
-            half4 nd = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_PointClamp, input.texcoord);
+            half4 nd = SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_PointClamp, input.texcoord, 0.0);
             if (_HoGTAODebugMode > 1.5 && _HoGTAODebugMode < 2.5)
             {
-                float rawDepth = SAMPLE_TEXTURE2D_X(_HoGeometryBufferDepthTexture, sampler_PointClamp, input.texcoord).r;
+                float rawDepth = SAMPLE_TEXTURE2D_X_LOD(_HoGeometryBufferDepthTexture, sampler_PointClamp, input.texcoord, 0.0).r;
                 float depth = HoGTAOIsFarClip(rawDepth)
                     ? 0.0
                     : saturate(LinearEyeDepth(rawDepth, _ZBufferParams) / 50.0);
@@ -454,13 +424,13 @@ Shader "Hidden/HoUrpExtension/HoGTAOv4"
             if (_HoGTAODebugMode > 3.5 && _HoGTAODebugMode < 4.5)
             {
                 float2 motionMask = _HoGTAOUseObjectMotion > 0.5
-                    ? SAMPLE_TEXTURE2D_X(_HoGTAOMotionMask, sampler_PointClamp, input.texcoord).rg
+                    ? SAMPLE_TEXTURE2D_X_LOD(_HoGTAOMotionMask, sampler_PointClamp, input.texcoord, 0.0).rg
                     : 0.0;
                 float4 motionDelta = _HoGTAOUseObjectMotion > 0.5
-                    ? SAMPLE_TEXTURE2D_X(_HoGTAOMotionDelta, sampler_PointClamp, input.texcoord)
+                    ? SAMPLE_TEXTURE2D_X_LOD(_HoGTAOMotionDelta, sampler_PointClamp, input.texcoord, 0.0)
                     : 0.0;
                 float2 nativeMotion = _HoGTAOUseMotionVectors > 0.5
-                    ? SAMPLE_TEXTURE2D_X(_MotionVectorTexture, sampler_LinearClamp, input.texcoord).xy
+                    ? SAMPLE_TEXTURE2D_X_LOD(_MotionVectorTexture, sampler_LinearClamp, input.texcoord, 0.0).xy
                     : (_HoGTAOUseCameraMotion > 0.5 ? HoGTAOCameraMotion(input.texcoord) : 0.0);
                 float objectMoved = step(2.0e-4, abs(motionDelta.g));
                 float objectMask = step(1.0e-6, length(motionMask));
@@ -497,11 +467,11 @@ Shader "Hidden/HoUrpExtension/HoGTAOv4"
         {
             UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
             debugOutput = 0.0h;
-            half4 currentData = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_PointClamp, input.texcoord);
+            half4 currentData = SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_PointClamp, input.texcoord, 0.0);
             half current = currentData.r;
             float currentVelocity = currentData.g;
-            half4 geometry = SAMPLE_TEXTURE2D_X(_HoGTAOGeometryInput, sampler_PointClamp, input.texcoord);
-            float currentRawDepth = SAMPLE_TEXTURE2D_X(_HoGeometryBufferDepthTexture, sampler_PointClamp, input.texcoord).r;
+            half4 geometry = SAMPLE_TEXTURE2D_X_LOD(_HoGTAOGeometryInput, sampler_PointClamp, input.texcoord, 0.0);
+            float currentRawDepth = SAMPLE_TEXTURE2D_X_LOD(_HoGeometryBufferDepthTexture, sampler_PointClamp, input.texcoord, 0.0).r;
             bool currentSurfaceValid = !HoGTAOIsFarClip(currentRawDepth);
             float currentLinearDepth = currentSurfaceValid
                 ? LinearEyeDepth(currentRawDepth, _ZBufferParams)
@@ -523,10 +493,10 @@ Shader "Hidden/HoUrpExtension/HoGTAOv4"
             float3 currentPreviousPositionVS = currentPreviousUnityPosition * float3(1.0, -1.0, -1.0);
             float currentPreviousDepth = abs(currentPreviousUnityPosition.z);
             float objectMotionMask = _HoGTAOUseObjectMotion > 0.5
-                ? step(1.0e-6, length(SAMPLE_TEXTURE2D_X(_HoGTAOMotionMask, sampler_PointClamp, input.texcoord).rg))
+                ? step(1.0e-6, length(SAMPLE_TEXTURE2D_X_LOD(_HoGTAOMotionMask, sampler_PointClamp, input.texcoord, 0.0).rg))
                 : 0.0;
             float objectMotionDepthDelta = _HoGTAOUseObjectMotion > 0.5
-                ? SAMPLE_TEXTURE2D_X(_HoGTAOMotionDelta, sampler_PointClamp, input.texcoord).r
+                ? SAMPLE_TEXTURE2D_X_LOD(_HoGTAOMotionDelta, sampler_PointClamp, input.texcoord, 0.0).r
                 : 0.0;
             currentPreviousDepth += objectMotionDepthDelta;
             float depthThreshold = lerp(0.005, 0.10, pow(saturate(viewAlignment), 8.0))
@@ -537,7 +507,7 @@ Shader "Hidden/HoUrpExtension/HoGTAOv4"
                 depthThreshold *= relaxMultiplier;
             }
             float2 motion = _HoGTAOUseMotionVectors > 0.5
-                ? SAMPLE_TEXTURE2D_X(_MotionVectorTexture, sampler_LinearClamp, input.texcoord).xy
+                ? SAMPLE_TEXTURE2D_X_LOD(_MotionVectorTexture, sampler_LinearClamp, input.texcoord, 0.0).xy
                 : (_HoGTAOUseCameraMotion > 0.5 ? HoGTAOCameraMotion(input.texcoord) : float2(0.0, 0.0));
             // URP stores forward motion in screen-UV space. Reproject the current
             // pixel backwards to locate its previous-frame history sample.
@@ -572,9 +542,9 @@ Shader "Hidden/HoUrpExtension/HoGTAOv4"
                     * step(0.0, historyCoordTap.y)
                     * step(historyCoordTap.y, historySize.y - 1.0);
                 float2 historyUV = saturate(historyCoordTap * historyTexel);
-                half4 historyData = SAMPLE_TEXTURE2D_X(_HoGTAOHistoryPrevTex, sampler_PointClamp, historyUV);
-                half4 normalData = SAMPLE_TEXTURE2D_X(_HoGTAOHistoryPrevNormalTex, sampler_PointClamp, historyUV);
-                float historyRawDepth = SAMPLE_TEXTURE2D_X(_HoGTAOHistoryPrevDepthTex, sampler_PointClamp, historyUV).r;
+                half4 historyData = SAMPLE_TEXTURE2D_X_LOD(_HoGTAOHistoryPrevTex, sampler_PointClamp, historyUV, 0.0);
+                half4 normalData = SAMPLE_TEXTURE2D_X_LOD(_HoGTAOHistoryPrevNormalTex, sampler_PointClamp, historyUV, 0.0);
+                float historyRawDepth = SAMPLE_TEXTURE2D_X_LOD(_HoGTAOHistoryPrevDepthTex, sampler_PointClamp, historyUV, 0.0).r;
                 float historyLinearDepth = HoGTAOIsFarClip(historyRawDepth)
                     ? 0.0
                     : LinearEyeDepth(historyRawDepth, _HoGTAOPreviousZBufferParams);
@@ -598,12 +568,12 @@ Shader "Hidden/HoUrpExtension/HoGTAOv4"
             if (historyWeightSum < 1.0e-5 && _HoGTAOUseMotionVectors > 0.5)
             {
                 float2 fallbackUV = input.texcoord;
-                half4 fallbackData = SAMPLE_TEXTURE2D_X(_HoGTAOHistoryPrevTex, sampler_PointClamp, fallbackUV);
-                float fallbackRawDepth = SAMPLE_TEXTURE2D_X(_HoGTAOHistoryPrevDepthTex, sampler_PointClamp, fallbackUV).r;
+                half4 fallbackData = SAMPLE_TEXTURE2D_X_LOD(_HoGTAOHistoryPrevTex, sampler_PointClamp, fallbackUV, 0.0);
+                float fallbackRawDepth = SAMPLE_TEXTURE2D_X_LOD(_HoGTAOHistoryPrevDepthTex, sampler_PointClamp, fallbackUV, 0.0).r;
                 float fallbackLinearDepth = HoGTAOIsFarClip(fallbackRawDepth)
                     ? 0.0
                     : LinearEyeDepth(fallbackRawDepth, _HoGTAOPreviousZBufferParams);
-                half4 fallbackNormalData = SAMPLE_TEXTURE2D_X(_HoGTAOHistoryPrevNormalTex, sampler_PointClamp, fallbackUV);
+                half4 fallbackNormalData = SAMPLE_TEXTURE2D_X_LOD(_HoGTAOHistoryPrevNormalTex, sampler_PointClamp, fallbackUV, 0.0);
                 float fallbackValid = currentSurfaceValid && !HoGTAOIsFarClip(fallbackRawDepth)
                     ? step(abs(currentPreviousDepth - fallbackLinearDepth), max(depthThreshold, 1.0e-4))
                         * step(0.5, dot(currentNormalWS, normalize((float3)fallbackNormalData.gba * 2.0 - 1.0)))
@@ -653,7 +623,7 @@ Shader "Hidden/HoUrpExtension/HoGTAOv4"
                 for (int x = -2; x <= 2; x++)
                 {
                     float2 tapUV = saturate(input.texcoord + float2(x, y) * temporalTexel);
-                    float tap = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_PointClamp, tapUV).r;
+                    float tap = SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_PointClamp, tapUV, 0.0).r;
                     float tapWeight = exp(-3.0 * (float)(x * x + y * y) / 9.0);
                     moment += tap * tapWeight;
                     moment2 += tap * tap * tapWeight;
@@ -696,7 +666,7 @@ Shader "Hidden/HoUrpExtension/HoGTAOv4"
         half4 OutputAO(Varyings input) : SV_Target
         {
             UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
-            half ao = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_LinearClamp, input.texcoord).r;
+            half ao = SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_LinearClamp, input.texcoord, 0.0).r;
             half visibility = 1.0h - ao;
             return half4(visibility, visibility, visibility, 1.0h);
         }
@@ -705,10 +675,10 @@ Shader "Hidden/HoUrpExtension/HoGTAOv4"
         {
             UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
             float2 uv = input.texcoord;
-            half4 centerND = SAMPLE_TEXTURE2D_X(_HoGTAOGeometryInput, sampler_PointClamp, uv);
-            half4 centerAOData = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_PointClamp, uv);
+            half4 centerND = SAMPLE_TEXTURE2D_X_LOD(_HoGTAOGeometryInput, sampler_PointClamp, uv, 0.0);
+            half4 centerAOData = SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_PointClamp, uv, 0.0);
             half centerAO = centerAOData.r;
-            float centerRawDepth = SAMPLE_TEXTURE2D_X(_HoGTAOSpatialDepthTexture, sampler_PointClamp, uv).r;
+            float centerRawDepth = SAMPLE_TEXTURE2D_X_LOD(_HoGTAOSpatialDepthTexture, sampler_PointClamp, uv, 0.0).r;
             if (HoGTAOIsFarClip(centerRawDepth))
             {
                 return half4(0.0h, 0.0h, 0.0h, 1.0h);
@@ -738,8 +708,8 @@ Shader "Hidden/HoUrpExtension/HoGTAOv4"
             for (int i = 0; i < 8; i++)
             {
                 float2 sampleUV = uv + taps[i] * texel;
-                half4 sampleND = SAMPLE_TEXTURE2D_X(_HoGTAOGeometryInput, sampler_PointClamp, sampleUV);
-                float sampleRawDepth = SAMPLE_TEXTURE2D_X(_HoGTAOSpatialDepthTexture, sampler_PointClamp, sampleUV).r;
+                half4 sampleND = SAMPLE_TEXTURE2D_X_LOD(_HoGTAOGeometryInput, sampler_PointClamp, sampleUV, 0.0);
+                float sampleRawDepth = SAMPLE_TEXTURE2D_X_LOD(_HoGTAOSpatialDepthTexture, sampler_PointClamp, sampleUV, 0.0).r;
                 if (HoGTAOIsFarClip(sampleRawDepth))
                 {
                     continue;
@@ -747,7 +717,7 @@ Shader "Hidden/HoUrpExtension/HoGTAOv4"
 
                 float sampleDepth = LinearEyeDepth(sampleRawDepth, _ZBufferParams);
                 float depthDelta = abs(sampleDepth - centerDepth) / max(centerDepth, 0.05);
-                half4 sampleAOData = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_PointClamp, sampleUV);
+                half4 sampleAOData = SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_PointClamp, sampleUV, 0.0);
                 float3 sampleNormal = _HoGTAOSpatialUseGeometryNormal > 0.5
                     ? normalize((float3)sampleND.rgb * 2.0 - 1.0)
                     : normalize((float3)sampleAOData.gba * 2.0 - 1.0);
@@ -766,7 +736,7 @@ Shader "Hidden/HoUrpExtension/HoGTAOv4"
                     ? (tapDistance <= 1.01 ? 1.0 : 0.5)
                     : exp2(-0.75 * tapDistance);
                 float weight = normalWeight * depthWeight * spatialWeight;
-                sum += SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_PointClamp, sampleUV).r * weight;
+                sum += SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_PointClamp, sampleUV, 0.0).r * weight;
                 weightSum += weight;
             }
 
@@ -789,8 +759,9 @@ Shader "Hidden/HoUrpExtension/HoGTAOv4"
             // toward the foreground.
             if (_HoGeometryBufferCoverageTextureValid > 0.5)
             {
-                half centerCoverage = HoGTAOGeometryCoverageAt(uv, centerND);
-                half centerSelectedCoverage = HoGTAOGeometrySelectedCoverageAt(uv, centerND);
+                half2 coverage = HoGTAOGeometryCoverageAt(uv, centerND);
+                half centerCoverage = coverage.r;
+                half centerSelectedCoverage = coverage.g;
                 if (centerSelectedCoverage < centerCoverage - 0.001h)
                 {
                     float2 oneTexel = _HoGTAOScreenSize.zw;
@@ -817,8 +788,9 @@ Shader "Hidden/HoUrpExtension/HoGTAOv4"
                         for (int behindTap = 0; behindTap < 8; behindTap++)
                         {
                             float2 behindUV = uv + taps[behindTap] * oneTexel * ring;
-                            half4 behindND = SAMPLE_TEXTURE2D_X(_HoGTAOGeometryInput, sampler_PointClamp, behindUV);
-                            if (HoGTAOGeometryCoverageAt(behindUV, behindND) <= 0.0001h)
+                            half4 behindND = SAMPLE_TEXTURE2D_X_LOD(_HoGTAOGeometryInput, sampler_PointClamp, behindUV, 0.0);
+                            half2 behindCoverage = HoGTAOGeometryCoverageAt(behindUV, behindND);
+                            if (behindCoverage.r <= 0.0001h)
                             {
                                 continue;
                             }
@@ -827,12 +799,12 @@ Shader "Hidden/HoUrpExtension/HoGTAOv4"
                             // itself can stand in for the background: another
                             // silhouette pixel holds the foreground's occlusion,
                             // not the background's.
-                            if (HoGTAOGeometrySelectedCoverageAt(behindUV, behindND) < 0.5h)
+                            if (behindCoverage.g < 0.5h)
                             {
                                 continue;
                             }
 
-                            float behindRawDepth = SAMPLE_TEXTURE2D_X(_HoGTAOSpatialDepthTexture, sampler_PointClamp, behindUV).r;
+                            float behindRawDepth = SAMPLE_TEXTURE2D_X_LOD(_HoGTAOSpatialDepthTexture, sampler_PointClamp, behindUV, 0.0).r;
                             if (HoGTAOIsFarClip(behindRawDepth))
                             {
                                 continue;
@@ -846,7 +818,7 @@ Shader "Hidden/HoUrpExtension/HoGTAOv4"
                                 continue;
                             }
 
-                            backgroundOcclusion += SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_PointClamp, behindUV).r;
+                            backgroundOcclusion += SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_PointClamp, behindUV, 0.0).r;
                             backgroundWeight += 1.0;
                         }
                     }
@@ -869,14 +841,14 @@ Shader "Hidden/HoUrpExtension/HoGTAOv4"
         half4 DebugOutput(Varyings input) : SV_Target
         {
             UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
-            return SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_PointClamp, input.texcoord);
+            return SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_PointClamp, input.texcoord, 0.0);
         }
 
         half4 DepthHistory(Varyings input) : SV_Target
         {
             UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
-            float rawDepth = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_PointClamp, input.texcoord).r;
-            half coverage = SAMPLE_TEXTURE2D_X(_HoGeometryBufferNormalDepthTexture, sampler_PointClamp, input.texcoord).a;
+            float rawDepth = SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_PointClamp, input.texcoord, 0.0).r;
+            half coverage = SAMPLE_TEXTURE2D_X_LOD(_HoGeometryBufferNormalDepthTexture, sampler_PointClamp, input.texcoord, 0.0).a;
             rawDepth = coverage > 0.0001h ? rawDepth : 0.0;
             return float4(rawDepth, rawDepth, rawDepth, rawDepth);
         }

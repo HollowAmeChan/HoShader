@@ -82,18 +82,21 @@ Shader "Hidden/HoUrpExtension/AttributeComposite/SelectionResolve"
             float LaneCoverageWithSurface(uint laneIndex, uint mode, uint objectBit, uint declaredId, float2 uv,
                                           uint tags0, uint tags1, uint tags2, uint tags3, float4 coverage, bool correlated, float4 written, float4 weighted)
             {
+                float result = 0;
                 #if defined(_HO_CORRELATED_SEMANTIC)
-                    if (correlated)
-                        return HoAC_ComposeCorrelated(mode, HoAC_CorrelatedLaneFromTags(objectBit,
-                            uint4(tags0, tags1, tags2, tags3), coverage, written, weighted));
+                if (correlated)
+                    result = HoAC_ComposeCorrelated(mode, HoAC_CorrelatedLaneFromTags(objectBit,
+                        uint4(tags0, tags1, tags2, tags3), coverage, written, weighted));
+                else
                 #endif
-                float objectCoverage = LaneCoverage(objectBit, tags0, tags1, tags2, tags3, coverage);
-                #if defined(_HO_SURFACE_SEMANTIC)
+                {
+                    result = LaneCoverage(objectBit, tags0, tags1, tags2, tags3, coverage);
+                    #if defined(_HO_SURFACE_SEMANTIC)
                     float2 surface = HoAC_ReadSurfaceLane(uv, laneIndex, declaredId, true);
-                    return HoAC_ComposeSemantic(mode, objectCoverage, surface, true);
-                #else
-                    return objectCoverage;
-                #endif
+                    result = HoAC_ComposeSemantic(mode, result, surface, true);
+                    #endif
+                }
+                return result;
             }
 
             float4 PackLanePair(uint laneA, uint laneB, uint laneCount, float2 uv,
@@ -126,9 +129,9 @@ Shader "Hidden/HoUrpExtension/AttributeComposite/SelectionResolve"
 
                 float2 uv = input.texcoord;
 
-                float4 id0 = SAMPLE_TEXTURE2D_X(_HoObjectBufferId0Texture, sampler_PointClamp, uv);
-                float4 id1 = SAMPLE_TEXTURE2D_X(_HoObjectBufferId1Texture, sampler_PointClamp, uv);
-                float4 coverage = SAMPLE_TEXTURE2D_X(_HoObjectBufferCoverageTexture, sampler_PointClamp, uv);
+                float4 id0 = SAMPLE_TEXTURE2D_X_LOD(_HoObjectBufferId0Texture, sampler_PointClamp, uv, 0.0);
+                float4 id1 = SAMPLE_TEXTURE2D_X_LOD(_HoObjectBufferId1Texture, sampler_PointClamp, uv, 0.0);
+                float4 coverage = SAMPLE_TEXTURE2D_X_LOD(_HoObjectBufferCoverageTexture, sampler_PointClamp, uv, 0.0);
 
                 uint layerIds[4] = { 0u, 0u, 0u, 0u };
                 layerIds[0] = HoObjectBufferDecodeIdExact(id0.xy);
@@ -153,8 +156,8 @@ Shader "Hidden/HoUrpExtension/AttributeComposite/SelectionResolve"
                     correlated = HoAC_CorrelatedValid(uv);
                     if (correlated)
                     {
-                        written = SAMPLE_TEXTURE2D_X(_HoACSemanticWrittenCoverageTexture, sampler_PointClamp, uv);
-                        weighted = SAMPLE_TEXTURE2D_X(_HoACSemanticWeightedCoverageTexture, sampler_PointClamp, uv);
+                        written = SAMPLE_TEXTURE2D_X_LOD(_HoACSemanticWrittenCoverageTexture, sampler_PointClamp, uv, 0.0);
+                        weighted = SAMPLE_TEXTURE2D_X_LOD(_HoACSemanticWeightedCoverageTexture, sampler_PointClamp, uv, 0.0);
                     }
                 #endif
 

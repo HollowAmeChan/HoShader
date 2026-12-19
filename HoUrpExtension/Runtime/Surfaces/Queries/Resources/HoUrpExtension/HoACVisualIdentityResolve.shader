@@ -25,9 +25,9 @@ Shader "Hidden/HoUrpExtension/AttributeComposite/VisualIdentityResolve"
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
                 float2 uv = input.texcoord;
-                float4 a = SAMPLE_TEXTURE2D_X(_HoACOutlineBaseId0Texture,sampler_PointClamp,uv);
-                float4 b = SAMPLE_TEXTURE2D_X(_HoACOutlineBaseId1Texture,sampler_PointClamp,uv);
-                float4 c = SAMPLE_TEXTURE2D_X(_HoACOutlineBaseCoverageTexture,sampler_PointClamp,uv);
+                float4 a = SAMPLE_TEXTURE2D_X_LOD(_HoACOutlineBaseId0Texture,sampler_PointClamp,uv, 0.0);
+                float4 b = SAMPLE_TEXTURE2D_X_LOD(_HoACOutlineBaseId1Texture,sampler_PointClamp,uv, 0.0);
+                float4 c = SAMPLE_TEXTURE2D_X_LOD(_HoACOutlineBaseCoverageTexture,sampler_PointClamp,uv, 0.0);
                 float4 shell = HoAC_ReadOutlineOwner(uv);
                 uint owner = HoAC_OutlineOriginalOwner(shell);
                 uint ids[5] = { HoObjectBufferDecodeIdExact(a.rg),HoObjectBufferDecodeIdExact(a.ba),
@@ -40,13 +40,13 @@ Shader "Hidden/HoUrpExtension/AttributeComposite/VisualIdentityResolve"
                 }
                 // A projected shell can introduce a fifth pixel-level owner when sampling domains
                 // differ. Keep the four largest shares without renormalizing or borrowing a neighbor.
-                [unroll] for (int i = 0; i < 4; ++i)
-                [unroll] for (int j = i+1; j < 5; ++j)
+                [unroll] for (int rank = 0; rank < 4; ++rank)
+                [unroll] for (int j = rank+1; j < 5; ++j)
                 {
-                    if (counts[j] > counts[i])
+                    if (counts[j] > counts[rank])
                     {
-                        float count = counts[i]; counts[i] = counts[j]; counts[j] = count;
-                        uint id = ids[i]; ids[i] = ids[j]; ids[j] = id;
+                        float count = counts[rank]; counts[rank] = counts[j]; counts[j] = count;
+                        uint id = ids[rank]; ids[rank] = ids[j]; ids[j] = id;
                     }
                 }
                 Output output;

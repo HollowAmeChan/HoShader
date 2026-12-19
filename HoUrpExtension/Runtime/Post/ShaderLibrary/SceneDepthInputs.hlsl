@@ -19,18 +19,21 @@ bool HoPostSceneHasVisualDepth()
 
 float HoPostSceneEyeDepth(float2 uv)
 {
-    if (_HoGeometryBufferValid > 0.5)
+    float eyeDepth = _ProjectionParams.z;
+    [branch] if (_HoGeometryBufferValid > 0.5)
     {
-        half4 normalDepth = SAMPLE_TEXTURE2D_X(_HoGeometryBufferNormalDepthTexture, sampler_PointClamp, uv);
-        return HoExtGeometryBufferLinearDepthOrFar(normalDepth, _ProjectionParams.z);
+        half4 normalDepth = SAMPLE_TEXTURE2D_X_LOD(_HoGeometryBufferNormalDepthTexture, sampler_PointClamp, uv, 0.0);
+        eyeDepth = HoExtGeometryBufferLinearDepthOrFar(normalDepth, _ProjectionParams.z);
     }
-
-    if (_HoExtSPCameraDepthValid > 0.5)
+    else if (_HoExtSPCameraDepthValid > 0.5)
     {
-        float depth = SampleSceneDepth(uv);
-        return unity_OrthoParams.w > 0.5 ? LinearDepthToEyeDepth(depth) : LinearEyeDepth(depth, _ZBufferParams);
+        // Preserve URP's stereo transform and dynamic-resolution clamp. Variable-length
+        // blur kernels must read the full-resolution depth level without screen derivatives.
+        float2 depthUV = ClampAndScaleUVForBilinear(UnityStereoTransformScreenSpaceTex(uv), _CameraDepthTexture_TexelSize.xy);
+        float depth = SAMPLE_TEXTURE2D_X_LOD(_CameraDepthTexture, sampler_PointClamp, depthUV, 0.0).r;
+        eyeDepth = unity_OrthoParams.w > 0.5 ? LinearDepthToEyeDepth(depth) : LinearEyeDepth(depth, _ZBufferParams);
     }
-    return _ProjectionParams.z;
+    return eyeDepth;
 }
 
 // A decorative shell has visual depth, independently of physical geometry and object identity.
@@ -38,14 +41,17 @@ float HoPostSceneEyeDepth(float2 uv)
 // Never interpolate shell/background depths, and never turn missing outline data into a stale read.
 float HoPostSceneVisualEyeDepth(float2 uv)
 {
-    if (_HoGeometryBufferValid > 0.5 && _HoExtSPOutlineDepthValid > 0.5)
+    float eyeDepth = 0.0;
+    [branch] if (_HoGeometryBufferValid > 0.5 && _HoExtSPOutlineDepthValid > 0.5)
     {
-        half4 outline = SAMPLE_TEXTURE2D_X(_HoGeometryBufferOutlineNormalDepthTexture, sampler_PointClamp, uv);
+        half4 outline = SAMPLE_TEXTURE2D_X_LOD(_HoGeometryBufferOutlineNormalDepthTexture, sampler_PointClamp, uv, 0.0);
         if (HoExtGeometryBufferOutlineCoverageAt(uv, outline) > 0.0001 &&
             HoExtGeometryBufferCoverage(outline) > 0.5)
-            return outline.a;
+            eyeDepth = outline.a;
     }
-    return HoPostSceneEyeDepth(uv);
+    if (eyeDepth <= 0.0)
+        eyeDepth = HoPostSceneEyeDepth(uv);
+    return eyeDepth;
 }
 
 #endif

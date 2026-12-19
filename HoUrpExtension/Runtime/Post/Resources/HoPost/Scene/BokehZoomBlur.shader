@@ -84,11 +84,11 @@ Shader "Hidden/HoUrpExtension/Post/Scene/BokehZoomBlur"
                 float coverage = dot(weights, 1.0);
                 if (coverage <= 0.0001) return 0.0;
                 if (all(eligible == eligible.x))
-                    return float4(SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_LinearClamp, uv).rgb * coverage, coverage);
-                float3 color = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_PointClamp, uv00).rgb * weights.x
-                    + SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_PointClamp, uv10).rgb * weights.y
-                    + SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_PointClamp, uv01).rgb * weights.z
-                    + SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_PointClamp, uv11).rgb * weights.w;
+                    return float4(SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_LinearClamp, uv, 0.0).rgb * coverage, coverage);
+                float3 color = SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_PointClamp, uv00, 0.0).rgb * weights.x
+                    + SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_PointClamp, uv10, 0.0).rgb * weights.y
+                    + SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_PointClamp, uv01, 0.0).rgb * weights.z
+                    + SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_PointClamp, uv11, 0.0).rgb * weights.w;
                 return float4(color, coverage);
             }
 
@@ -133,7 +133,7 @@ Shader "Hidden/HoUrpExtension/Post/Scene/BokehZoomBlur"
                 }
                 else
                 {
-                    int tapCount = (count + stride - 1) / stride;
+                    int tapCount = (int)((uint)(count + stride - 1) / (uint)stride);
                     [loop]
                     for (int tap = 0; tap < 32; ++tap)
                     {
@@ -156,7 +156,7 @@ Shader "Hidden/HoUrpExtension/Post/Scene/BokehZoomBlur"
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
                 float2 uv = input.texcoord;
-                half4 source = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_LinearClamp, uv);
+                half4 source = SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_LinearClamp, uv, 0.0);
                 if (HoPostSceneShouldOutputMaskDebug())
                     return HoPostSceneMaskDebugColor(uv, false, source.a);
                 if (!HoPostSceneHasVisualDepth()) return source;

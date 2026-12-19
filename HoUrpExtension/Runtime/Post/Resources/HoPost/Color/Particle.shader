@@ -140,10 +140,12 @@ Shader "Hidden/HoUrpExtension/Post/Color/Particle"
 
             half4 SampleFeatherTextureLod(int index, float2 uv, float mipLevel)
             {
-                if (index == 0) return SAMPLE_TEXTURE2D_LOD(_LogoTexture0, sampler_LinearClamp, uv, mipLevel);
-                if (index == 1) return SAMPLE_TEXTURE2D_LOD(_LogoTexture1, sampler_LinearClamp, uv, mipLevel);
-                if (index == 2) return SAMPLE_TEXTURE2D_LOD(_LogoTexture2, sampler_LinearClamp, uv, mipLevel);
-                return SAMPLE_TEXTURE2D_LOD(_LogoTexture3, sampler_LinearClamp, uv, mipLevel);
+                float4 texel = 0;
+                [branch] if (index == 0) texel = SAMPLE_TEXTURE2D_LOD(_LogoTexture0, sampler_LinearClamp, uv, mipLevel);
+                else if (index == 1) texel = SAMPLE_TEXTURE2D_LOD(_LogoTexture1, sampler_LinearClamp, uv, mipLevel);
+                else if (index == 2) texel = SAMPLE_TEXTURE2D_LOD(_LogoTexture2, sampler_LinearClamp, uv, mipLevel);
+                else texel = SAMPLE_TEXTURE2D_LOD(_LogoTexture3, sampler_LinearClamp, uv, mipLevel);
+                return texel;
             }
 
             float GetFeatherTextureAspect(int index)
@@ -229,40 +231,40 @@ Shader "Hidden/HoUrpExtension/Post/Color/Particle"
             float4 SampleFeatherTap(int textureIndex, float2 uv, float textureMode, float mipLevel)
             {
                 float inside = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);
-                if (textureIndex < 0)
+                float4 sampleValue = 0;
+                [branch] if (textureIndex < 0)
+                    sampleValue = SampleProceduralFeather(uv, 0.0);
+                else
                 {
-                    float4 procedural = SampleProceduralFeather(uv, 0.0);
-                    float alpha = saturate(procedural.a * inside);
-                    return float4(procedural.rgb * alpha, alpha);
+                    sampleValue = SampleFeatherTextureLod(textureIndex, uv, mipLevel);
+                    sampleValue.a = AlphaFromSample(sampleValue, textureMode);
+                    if (textureMode > 1.5) sampleValue.rgb = 1.0;
                 }
-
-                float4 sampleValue = SampleFeatherTextureLod(textureIndex, uv, mipLevel);
-                float sampleAlpha = AlphaFromSample(sampleValue, textureMode);
-                float3 sampleColor = textureMode > 1.5 ? float3(1.0, 1.0, 1.0) : sampleValue.rgb;
-                float alpha = saturate(sampleAlpha * inside);
-                return float4(sampleColor * alpha, alpha);
+                float alpha = saturate(sampleValue.a * inside);
+                return float4(sampleValue.rgb * alpha, alpha);
             }
 
             float4 SampleFeather(int textureIndex, float2 uv, float textureMode, float blurAmount, float blurRadius)
             {
                 blurAmount = max(blurAmount, 0.0);
                 float mipLevel = min(blurAmount * 2.2 + blurAmount * blurAmount * 0.35, 5.0);
-                if (blurAmount <= 0.0001 || blurRadius <= 0.0001)
+                float4 sum = 0;
+                [branch] if (blurAmount <= 0.0001 || blurRadius <= 0.0001)
+                    sum = SampleFeatherTap(textureIndex, uv, textureMode, 0.0);
+                else
                 {
-                    return ResolveFeatherSample(SampleFeatherTap(textureIndex, uv, textureMode, 0.0));
+                    float2 axis = float2(blurRadius, blurRadius);
+                    float2 diagonal = axis * 0.7071068;
+                    sum = SampleFeatherTap(textureIndex, uv, textureMode, mipLevel) * 0.24;
+                    sum += SampleFeatherTap(textureIndex, uv + float2(axis.x, 0.0), textureMode, mipLevel) * 0.12;
+                    sum += SampleFeatherTap(textureIndex, uv - float2(axis.x, 0.0), textureMode, mipLevel) * 0.12;
+                    sum += SampleFeatherTap(textureIndex, uv + float2(0.0, axis.y), textureMode, mipLevel) * 0.12;
+                    sum += SampleFeatherTap(textureIndex, uv - float2(0.0, axis.y), textureMode, mipLevel) * 0.12;
+                    sum += SampleFeatherTap(textureIndex, uv + diagonal, textureMode, mipLevel) * 0.07;
+                    sum += SampleFeatherTap(textureIndex, uv - diagonal, textureMode, mipLevel) * 0.07;
+                    sum += SampleFeatherTap(textureIndex, uv + float2(diagonal.x, -diagonal.y), textureMode, mipLevel) * 0.07;
+                    sum += SampleFeatherTap(textureIndex, uv + float2(-diagonal.x, diagonal.y), textureMode, mipLevel) * 0.07;
                 }
-
-                float2 axis = float2(blurRadius, blurRadius);
-                float2 diagonal = axis * 0.7071068;
-                float4 sum = SampleFeatherTap(textureIndex, uv, textureMode, mipLevel) * 0.24;
-                sum += SampleFeatherTap(textureIndex, uv + float2(axis.x, 0.0), textureMode, mipLevel) * 0.12;
-                sum += SampleFeatherTap(textureIndex, uv - float2(axis.x, 0.0), textureMode, mipLevel) * 0.12;
-                sum += SampleFeatherTap(textureIndex, uv + float2(0.0, axis.y), textureMode, mipLevel) * 0.12;
-                sum += SampleFeatherTap(textureIndex, uv - float2(0.0, axis.y), textureMode, mipLevel) * 0.12;
-                sum += SampleFeatherTap(textureIndex, uv + diagonal, textureMode, mipLevel) * 0.07;
-                sum += SampleFeatherTap(textureIndex, uv - diagonal, textureMode, mipLevel) * 0.07;
-                sum += SampleFeatherTap(textureIndex, uv + float2(diagonal.x, -diagonal.y), textureMode, mipLevel) * 0.07;
-                sum += SampleFeatherTap(textureIndex, uv + float2(-diagonal.x, diagonal.y), textureMode, mipLevel) * 0.07;
                 return ResolveFeatherSample(sum);
             }
 

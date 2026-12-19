@@ -51,12 +51,12 @@ Shader "Hidden/HoUrpExtension/Post/Color/DitheringCustom"
                 float phaseIndex = fmod(frame, ditherSize.x * ditherSize.y);
                 float2 phase = float2(fmod(phaseIndex, ditherSize.x), floor(phaseIndex / ditherSize.x)) / ditherSize;
 
+                float threshold = 0;
                 if (_LayerTextureEnabled > 0.5)
-                {
-                    return DecodeDither(SAMPLE_TEXTURE2D_X(_LayerTexture, sampler_PointRepeat, uv + phase));
-                }
-
-                return Hash12(pixel + phaseIndex);
+                    threshold = DecodeDither(SAMPLE_TEXTURE2D_X(_LayerTexture, sampler_PointRepeat, uv + phase));
+                else
+                    threshold = Hash12(pixel + phaseIndex);
+                return threshold;
             }
 
             float Quantize(float value, float steps, float threshold)

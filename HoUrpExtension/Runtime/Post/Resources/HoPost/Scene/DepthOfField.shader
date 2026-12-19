@@ -226,12 +226,12 @@ Shader "Hidden/HoUrpExtension/Post/Scene/DepthOfField"
 
                 // Uniform depth regions retain hardware bilinear color filtering (one color fetch).
                 if (all(reach == reach.x))
-                    return SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_LinearClamp, sampleUv) * reach.x;
+                    return SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_LinearClamp, sampleUv, 0.0) * reach.x;
 
-                return SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_PointClamp, uv00) * weights.x
-                    + SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_PointClamp, uv10) * weights.y
-                    + SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_PointClamp, uv01) * weights.z
-                    + SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_PointClamp, uv11) * weights.w;
+                return SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_PointClamp, uv00, 0.0) * weights.x
+                    + SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_PointClamp, uv10, 0.0) * weights.y
+                    + SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_PointClamp, uv01, 0.0) * weights.z
+                    + SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_PointClamp, uv11, 0.0) * weights.w;
             }
 
             // Gather with CoC-consistent weights.
@@ -277,7 +277,7 @@ Shader "Hidden/HoUrpExtension/Post/Scene/DepthOfField"
             half4 SampleBlur(float2 uv, float radiusPx, float maxRadiusPx, float marginPx, out float3 bokeh)
             {
                 float2 texel = _BlitTexture_TexelSize.xy;
-                half4 color = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_LinearClamp, uv) * SceneLayerDofCenterWeight;
+                half4 color = SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_LinearClamp, uv, 0.0) * SceneLayerDofCenterWeight;
                 float weight = SceneLayerDofCenterWeight;
                 float highQuality = step(0.5, _LayerParams1.w);
                 int sampleStride = clamp((int)round(_HoSPBlurSampleStride), 1, 4);
@@ -324,7 +324,7 @@ Shader "Hidden/HoUrpExtension/Post/Scene/DepthOfField"
                 }
                 else if (highQuality > 0.5)
                 {
-                    int tapCount = (SceneLayerDofKernelHqCount + sampleStride - 1) / sampleStride;
+                    int tapCount = (int)((uint)(SceneLayerDofKernelHqCount + sampleStride - 1) / (uint)sampleStride);
                     float sampleWeightScale = (float)SceneLayerDofKernelHqCount / tapCount;
                     [loop]
                     for (int tap = 0; tap < tapCount; tap++)
@@ -336,7 +336,7 @@ Shader "Hidden/HoUrpExtension/Post/Scene/DepthOfField"
                 }
                 else
                 {
-                    int tapCount = (SceneLayerDofKernelLqCount + sampleStride - 1) / sampleStride;
+                    int tapCount = (int)((uint)(SceneLayerDofKernelLqCount + sampleStride - 1) / (uint)sampleStride);
                     float sampleWeightScale = (float)SceneLayerDofKernelLqCount / tapCount;
                     [loop]
                     for (int tap = 0; tap < tapCount; tap++)
@@ -357,7 +357,7 @@ Shader "Hidden/HoUrpExtension/Post/Scene/DepthOfField"
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
 
                 float2 uv = input.texcoord;
-                half4 source = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_LinearClamp, uv);
+                half4 source = SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_LinearClamp, uv, 0.0);
                 if (HoPostSceneShouldOutputMaskDebug())
                 {
                     return HoPostSceneMaskDebugColor(uv, false, source.a);

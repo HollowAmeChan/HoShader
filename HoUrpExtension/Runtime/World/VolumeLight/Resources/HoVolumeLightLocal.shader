@@ -29,11 +29,11 @@ Shader "Hidden/HoUrpExtension/VolumeLight/Local"
             float LocalShadow(float3 p, float3 direction)
             {
                 if (_HoLocalShadowParams.x <= 0) return 1;
-                int face = _HoLocalDirectionType.w > .5 ? CubeMapFaceID(-direction) : 0;
+                uint face = _HoLocalDirectionType.w > .5 ? (uint)CubeMapFaceID(-direction) : 0u;
                 float4 clipPosition = mul(_HoLocalShadowMatrices[face], float4(p, 1));
                 float3 uv = clipPosition.xyz / clipPosition.w;
                 float2 tile = _HoLocalDirectionType.w > .5 ? float2(1.0/3, .5) : 1;
-                float2 minimum = _HoLocalDirectionType.w > .5 ? float2(face % 3, face / 3) * tile : 0;
+                float2 minimum = _HoLocalDirectionType.w > .5 ? float2(face % 3u, face / 3u) * tile : 0;
                 if (any(uv.xy < minimum) || any(uv.xy > minimum + tile) || uv.z <= 0 || uv.z >= 1) return 1;
                 float visibility = 0;
                 if (_HoLocalShadowParams.w > .5)
@@ -48,14 +48,13 @@ Shader "Hidden/HoUrpExtension/VolumeLight/Local"
                 else visibility = SAMPLE_TEXTURE2D_SHADOW(_HoLocalShadow, sampler_LinearClampCompare, uv);
                 return lerp(1, visibility, _HoLocalShadowParams.x);
             }
-            float4 LocalVolume(Varyings input) : SV_Target
+            bool ClipLocalVolume(inout VolumeRay ray)
             {
-                VolumeRay ray = VolumeRayAt(input.texcoord, SampleSceneDepth(input.texcoord), UNITY_MATRIX_I_VP, _WorldSpaceCameraPos, unity_OrthoParams.w > .5);
-                if (!VolumeInterval(ray)) return 0;
+                if (!VolumeInterval(ray)) return false;
                 float3 delta = ray.origin - _HoLocalPositionRange.xyz;
                 float b = dot(delta, ray.direction), c = dot(delta, delta) - _HoLocalPositionRange.w * _HoLocalPositionRange.w;
                 float discriminant = b*b-c;
-                if (discriminant <= 0) return 0;
+                if (discriminant <= 0) return false;
                 ray.start = max(ray.start, -b-sqrt(discriminant)); ray.end = min(ray.end, -b+sqrt(discriminant));
                 if (_HoLocalDirectionType.w < .5)
                 {
@@ -68,15 +67,19 @@ Shader "Hidden/HoUrpExtension/VolumeLight/Local"
                     {
                         float3 n = planes[plane]; if (plane > 0) n.z = -_HoLocalShape.z;
                         float a = dot(n, o), slope = dot(n, d);
-                        if (abs(slope) < 1e-8) { if (a > 0) return 0; }
+                        if (abs(slope) < 1e-8) { if (a > 0) return false; }
                         else if (slope > 0) ray.end = min(ray.end, -a/slope); else ray.start = max(ray.start, -a/slope);
                     }
                 }
-                if (ray.end <= ray.start) return 0;
-                int count = (int)_HoVolumeLightParams.z;
+                return ray.end > ray.start;
+            }
+
+            float3 IntegrateLocalVolume(VolumeRay ray, float2 positionCS)
+            {
+                int count = max(1, (int)_HoVolumeLightParams.z);
                 float stepLength = (ray.end-ray.start)/count;
                 float offset = .5;
-                if (_HoLocalShape.w > .5) offset = LOAD_TEXTURE2D(_HoVolumeLightBlueNoise, (uint2)input.positionCS.xy % 64).r * (255.0/256.0) + .5/256.0;
+                if (_HoLocalShape.w > .5) offset = LOAD_TEXTURE2D(_HoVolumeLightBlueNoise, (uint2)positionCS % 64).r * (255.0/256.0) + .5/256.0;
                 float3 result = 0; float transmission = 1;
                 [loop] for (int step = 0; step < count; ++step)
                 {
@@ -101,7 +104,16 @@ Shader "Hidden/HoUrpExtension/VolumeLight/Local"
                     #endif
                     result += scatter;
                 }
-                return float4(max(0, result * _HoLocalColor.rgb * _HoLocalColor.w * _HoVolumeLightParams.x), 0);
+                return max(0, result * _HoLocalColor.rgb * _HoLocalColor.w * _HoVolumeLightParams.x);
+            }
+
+            float4 LocalVolume(Varyings input) : SV_Target
+            {
+                VolumeRay ray = VolumeRayAt(input.texcoord, SampleSceneDepth(input.texcoord), UNITY_MATRIX_I_VP, _WorldSpaceCameraPos, unity_OrthoParams.w > .5);
+                float3 scattering = 0;
+                [branch] if (ClipLocalVolume(ray))
+                    scattering = IntegrateLocalVolume(ray, input.positionCS.xy);
+                return float4(scattering, 0);
             }
             ENDHLSL
         }

@@ -9,8 +9,10 @@ float _HoACSemanticPrecisionActive;
 bool HoAC_CorrelatedValid(float2 uv)
 {
     // Inactive cameras have no status dependency or binding. Do not rely on HLSL logical short-circuiting.
-    [branch] if (_HoACSemanticPrecisionActive <= 0.5) return false;
-    return SAMPLE_TEXTURE2D_X(_HoACSemanticAssociationStatusTexture,sampler_PointClamp,uv).b < 1e-5;
+    bool valid = false;
+    [branch] if (_HoACSemanticPrecisionActive > 0.5)
+        valid = SAMPLE_TEXTURE2D_X_LOD(_HoACSemanticAssociationStatusTexture, sampler_PointClamp, uv, 0.0).b < 1e-5;
+    return valid;
 }
 float3 HoAC_CorrelatedLaneFromTags(uint bit, uint4 tags, float4 c, float4 w, float4 v)
 {
@@ -27,17 +29,17 @@ float3 HoAC_CorrelatedLaneFromTags(uint bit, uint4 tags, float4 c, float4 w, flo
 float3 HoAC_CorrelatedLane(float2 uv,uint bit)
 {
     if(bit>=32u) return 0;
-    float4 id0=SAMPLE_TEXTURE2D_X(_HoObjectBufferId0Texture,sampler_PointClamp,uv);
-    float4 id1=SAMPLE_TEXTURE2D_X(_HoObjectBufferId1Texture,sampler_PointClamp,uv);
-    float4 c=SAMPLE_TEXTURE2D_X(_HoObjectBufferCoverageTexture,sampler_PointClamp,uv);
+    float4 id0=SAMPLE_TEXTURE2D_X_LOD(_HoObjectBufferId0Texture,sampler_PointClamp,uv, 0.0);
+    float4 id1=SAMPLE_TEXTURE2D_X_LOD(_HoObjectBufferId1Texture,sampler_PointClamp,uv, 0.0);
+    float4 c=SAMPLE_TEXTURE2D_X_LOD(_HoObjectBufferCoverageTexture,sampler_PointClamp,uv, 0.0);
     [branch] if (_HoACRawInputsAvailable > 0.5)
     {
-        id0=SAMPLE_TEXTURE2D_X(_HoACRawIdentityId0Texture,sampler_PointClamp,uv);
-        id1=SAMPLE_TEXTURE2D_X(_HoACRawIdentityId1Texture,sampler_PointClamp,uv);
-        c=SAMPLE_TEXTURE2D_X(_HoACRawIdentityCoverageTexture,sampler_PointClamp,uv);
+        id0=SAMPLE_TEXTURE2D_X_LOD(_HoACRawIdentityId0Texture,sampler_PointClamp,uv, 0.0);
+        id1=SAMPLE_TEXTURE2D_X_LOD(_HoACRawIdentityId1Texture,sampler_PointClamp,uv, 0.0);
+        c=SAMPLE_TEXTURE2D_X_LOD(_HoACRawIdentityCoverageTexture,sampler_PointClamp,uv, 0.0);
     }
-    float4 w=SAMPLE_TEXTURE2D_X(_HoACSemanticWrittenCoverageTexture,sampler_PointClamp,uv);
-    float4 v=SAMPLE_TEXTURE2D_X(_HoACSemanticWeightedCoverageTexture,sampler_PointClamp,uv);
+    float4 w=SAMPLE_TEXTURE2D_X_LOD(_HoACSemanticWrittenCoverageTexture,sampler_PointClamp,uv, 0.0);
+    float4 v=SAMPLE_TEXTURE2D_X_LOD(_HoACSemanticWeightedCoverageTexture,sampler_PointClamp,uv, 0.0);
     uint ids[4]={HoObjectBufferDecodeIdExact(id0.rg),HoObjectBufferDecodeIdExact(id0.ba),HoObjectBufferDecodeIdExact(id1.rg),HoObjectBufferDecodeIdExact(id1.ba)};
     uint4 tags=0;
     [unroll] for(uint i=0;i<4;i++)

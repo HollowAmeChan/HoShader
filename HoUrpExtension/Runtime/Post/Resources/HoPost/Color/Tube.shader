@@ -129,19 +129,15 @@ Shader "Hidden/HoUrpExtension/Post/Color/Tube"
 
             float3 ApplyTvProfileLut(float3 color, float mode)
             {
+                float3 result = color;
                 if (_LayerTextureEnabled > 0.5)
                 {
                     float contribution = ProfileValue(mode, 1.0, 1.0, 0.5, 0.5);
-                    return lerp(color, SampleStripLut(color), contribution);
+                    result = lerp(color, SampleStripLut(color), contribution);
                 }
-
-                if (mode < 0.5)
-                {
-                    float luma = dot(color, float3(0.299, 0.587, 0.114));
-                    return luma.xxx;
-                }
-
-                return color;
+                else if (mode < 0.5)
+                    result = dot(color, float3(0.299, 0.587, 0.114));
+                return result;
             }
 
             float2 ApplyGateWeave(float2 uv, float mode, float irregularity)

@@ -150,10 +150,10 @@ Shader "Hidden/HoUrpExtension/ObjectBuffer/Resolve"
 
                 float invSampleCount = rcp((float)HO_CB_SAMPLES);
                 [unroll]
-                for (int i = 0; i < 4; i++)
+                for (int slot = 0; slot < 4; slot++)
                 {
-                    ids[i] = i < distinctCount ? distinct[i] : 0u;
-                    coverages[i] = i < distinctCount ? counts[i] * invSampleCount : 0.0;
+                    ids[slot] = slot < distinctCount ? distinct[slot] : 0u;
+                    coverages[slot] = slot < distinctCount ? counts[slot] * invSampleCount : 0.0;
                 }
             }
 
@@ -230,10 +230,10 @@ Shader "Hidden/HoUrpExtension/ObjectBuffer/Resolve"
 
                 // 取覆盖率最高的两个（简单选择排序）。
                 [unroll]
-                for (int i = 1; i < 4; i++)
+                for (int rank = 1; rank < 4; rank++)
                 {
                     [unroll]
-                    for (int j = i; j > 0; j--)
+                    for (int j = rank; j > 0; j--)
                     {
                         if (candidateCoverages[j] <= candidateCoverages[j - 1])
                         {

@@ -91,10 +91,10 @@ Shader "Hidden/HoUrpExtension/Characters/Composite"
             {
                 if (channel == 2)
                 {
-                    return SAMPLE_TEXTURE2D_X(_HoExtCharacterObjectSemantic4_7Texture, sampler_PointClamp, uv).r;
+                    return SAMPLE_TEXTURE2D_X_LOD(_HoExtCharacterObjectSemantic4_7Texture, sampler_PointClamp, uv, 0.0).r;
                 }
 
-                float4 bits = SAMPLE_TEXTURE2D_X(_HoExtCharacterObjectSemantic0_3Texture, sampler_PointClamp, uv);
+                float4 bits = SAMPLE_TEXTURE2D_X_LOD(_HoExtCharacterObjectSemantic0_3Texture, sampler_PointClamp, uv, 0.0);
                 return channel == 0 ? bits.b : bits.g;
             }
 
@@ -121,30 +121,34 @@ Shader "Hidden/HoUrpExtension/Characters/Composite"
 
             float SampleHairShadowBlur(float2 uv, float softnessPx, float spreadPx)
             {
+                float shadow = 0;
                 [branch] if (softnessPx <= 0.0001)
-                    return SampleHairShadowSpread(uv, spreadPx);
-
-                // Keep the center tap. Fractional outer rows/columns enter with
-                // zero weight, so varying the radius never shifts the grid by half a texel.
-                // For larger footprints widen the spacing within the 7x7 budget.
-                float radius = min(softnessPx, 3.0);
-                int extent = (int)ceil(radius);
-                float side = 2.0 * radius + 1.0;
-                float2 tapStep = ScreenTexelSize() * ((2.0 * softnessPx + 1.0) / side);
-                float sum = 0.0;
-                [loop]
-                for (int y = -extent; y <= extent; y++)
+                    shadow = SampleHairShadowSpread(uv, spreadPx);
+                else
                 {
-                    float wy = saturate(1.0 + radius - abs((float)y));
+                    // Keep the center tap. Fractional outer rows/columns enter with
+                    // zero weight, so varying the radius never shifts the grid by half a texel.
+                    // For larger footprints widen the spacing within the 7x7 budget.
+                    float radius = min(softnessPx, 3.0);
+                    int extent = (int)ceil(radius);
+                    float side = 2.0 * radius + 1.0;
+                    float2 tapStep = ScreenTexelSize() * ((2.0 * softnessPx + 1.0) / side);
+                    float sum = 0.0;
                     [loop]
-                    for (int x = -extent; x <= extent; x++)
+                    for (int y = -extent; y <= extent; y++)
                     {
-                        float wx = saturate(1.0 + radius - abs((float)x));
-                        sum += wx * wy * SampleHairShadowSpread(uv + tapStep * float2(x, y), spreadPx);
+                        float wy = saturate(1.0 + radius - abs((float)y));
+                        [loop]
+                        for (int x = -extent; x <= extent; x++)
+                        {
+                            float wx = saturate(1.0 + radius - abs((float)x));
+                            sum += wx * wy * SampleHairShadowSpread(uv + tapStep * float2(x, y), spreadPx);
+                        }
                     }
-                }
 
-                return saturate(sum / (side * side));
+                    shadow = saturate(sum / (side * side));
+                }
+                return shadow;
             }
 
             float SampleSemanticEdge(float2 uv, int channel)
@@ -159,7 +163,7 @@ Shader "Hidden/HoUrpExtension/Characters/Composite"
 
             float SampleEyeAlphaRaw(float2 uv)
             {
-                return SAMPLE_TEXTURE2D_X(_HoExtCharacterEyeDataTexture, sampler_PointClamp, uv).r;
+                return SAMPLE_TEXTURE2D_X_LOD(_HoExtCharacterEyeDataTexture, sampler_PointClamp, uv, 0.0).r;
             }
 
             float SampleDilatedEyeAlpha(float2 uv, float radiusPx)
@@ -218,8 +222,8 @@ Shader "Hidden/HoUrpExtension/Characters/Composite"
                     return 0.0;
                 }
 
-                float4 normalDepth = SAMPLE_TEXTURE2D_X(_HoGeometryBufferNormalDepthTexture, sampler_PointClamp, uv);
-                float4 eyeData = SAMPLE_TEXTURE2D_X(_HoExtCharacterEyeDataTexture, sampler_PointClamp, uv);
+                float4 normalDepth = SAMPLE_TEXTURE2D_X_LOD(_HoGeometryBufferNormalDepthTexture, sampler_PointClamp, uv, 0.0);
+                float4 eyeData = SAMPLE_TEXTURE2D_X_LOD(_HoExtCharacterEyeDataTexture, sampler_PointClamp, uv, 0.0);
                 float frontHair = SampleSemanticEdge(uv, 0);
                 float eyeAlpha = SampleEyeAlpha(uv);
                 float revealArea = SampleRevealArea(uv);
@@ -267,7 +271,7 @@ Shader "Hidden/HoUrpExtension/Characters/Composite"
                     return 1.0;
                 }
 
-                float receiverDepth = SAMPLE_TEXTURE2D_X(_HoGeometryBufferNormalDepthTexture, sampler_PointClamp, uv).a;
+                float receiverDepth = SAMPLE_TEXTURE2D_X_LOD(_HoGeometryBufferNormalDepthTexture, sampler_PointClamp, uv, 0.0).a;
                 float hasDepth = step(0.0001, receiverDepth);
                 float minScale = saturate(_HoCharacterHairShadowParams2.z);
                 float perspectiveScale = clamp(referenceDepth / max(receiverDepth, 0.0001), minScale, 1.0);
@@ -283,7 +287,7 @@ Shader "Hidden/HoUrpExtension/Characters/Composite"
                 [branch] if (headClipW <= 0.0001)
                 {
                     // Unbound receivers use their own GB depth, never another actor's frame.
-                    float depth = SAMPLE_TEXTURE2D_X(_HoGeometryBufferNormalDepthTexture, sampler_PointClamp, uv).a;
+                    float depth = SAMPLE_TEXTURE2D_X_LOD(_HoGeometryBufferNormalDepthTexture, sampler_PointClamp, uv, 0.0).a;
                     headClipW = projection._m33 - projection._m32 * depth;
                 }
                 if (headClipW <= 0.0001) return 1.0;
@@ -379,7 +383,7 @@ Shader "Hidden/HoUrpExtension/Characters/Composite"
                 }
 
                 float frontHair = SampleSemanticEdge(uv, 0);
-                float4 blurredColor = SAMPLE_TEXTURE2D_X(_HoExtCharacterFaceHairDiffuseColorTexture, sampler_LinearClamp, uv);
+                float4 blurredColor = SAMPLE_TEXTURE2D_X_LOD(_HoExtCharacterFaceHairDiffuseColorTexture, sampler_LinearClamp, uv, 0.0);
                 float blurMask = saturate(blurredColor.a);
                 float levelsMask = RemapFaceHairDiffuseMask(blurMask);
                 if (levelsMask <= 0.0001)
@@ -387,8 +391,8 @@ Shader "Hidden/HoUrpExtension/Characters/Composite"
                     return 0.0;
                 }
 
-                float4 normalDepth = SAMPLE_TEXTURE2D_X(_HoGeometryBufferNormalDepthTexture, sampler_PointClamp, uv);
-                float4 blurredDepth = SAMPLE_TEXTURE2D_X(_HoExtCharacterFaceHairDiffuseDepthTexture, sampler_LinearClamp, uv);
+                float4 normalDepth = SAMPLE_TEXTURE2D_X_LOD(_HoGeometryBufferNormalDepthTexture, sampler_PointClamp, uv, 0.0);
+                float4 blurredDepth = SAMPLE_TEXTURE2D_X_LOD(_HoExtCharacterFaceHairDiffuseDepthTexture, sampler_LinearClamp, uv, 0.0);
                 float rawDepthMask = max(blurredDepth.a, 0.0001);
                 float faceDepth = blurredDepth.r / rawDepthMask;
                 float hairDepth = normalDepth.a;
@@ -403,7 +407,7 @@ Shader "Hidden/HoUrpExtension/Characters/Composite"
             {
                 // 模糊后的受光脸颜色（乘颜色乘之前的那一层）：先除掉 alpha 的
                 // mask 权重，blurredColor.rgb 里带的就是"受光脸 × mask"的加权和。
-                float4 blurredColor = SAMPLE_TEXTURE2D_X(_HoExtCharacterFaceHairDiffuseColorTexture, sampler_LinearClamp, uv);
+                float4 blurredColor = SAMPLE_TEXTURE2D_X_LOD(_HoExtCharacterFaceHairDiffuseColorTexture, sampler_LinearClamp, uv, 0.0);
                 float blurMask = max(blurredColor.a, 0.0001);
                 return (half3)(blurredColor.rgb / blurMask);
             }
@@ -428,7 +432,7 @@ Shader "Hidden/HoUrpExtension/Characters/Composite"
                     return 0.0;
                 }
 
-                return SAMPLE_TEXTURE2D_X(_HoExtCharacterSubjectOutlineSourceTexture, sampler_PointClamp, uv).r;
+                return SAMPLE_TEXTURE2D_X_LOD(_HoExtCharacterSubjectOutlineSourceTexture, sampler_PointClamp, uv, 0.0).r;
             }
 
             float4 SampleSubjectOutlineBlurData(float2 uv)
@@ -438,7 +442,7 @@ Shader "Hidden/HoUrpExtension/Characters/Composite"
                     return float4(0.0, 0.0, 0.0, 0.0);
                 }
 
-                return SAMPLE_TEXTURE2D_X(_HoExtCharacterSubjectOutlineTexture, sampler_LinearClamp, uv);
+                return SAMPLE_TEXTURE2D_X_LOD(_HoExtCharacterSubjectOutlineTexture, sampler_LinearClamp, uv, 0.0);
             }
 
             float SampleEnhancedOutlineSourceMask(float2 uv)
@@ -448,7 +452,7 @@ Shader "Hidden/HoUrpExtension/Characters/Composite"
                     return 0.0;
                 }
 
-                return SAMPLE_TEXTURE2D_X(_HoExtCharacterEnhancedOutlineSourceTexture, sampler_PointClamp, uv).r;
+                return SAMPLE_TEXTURE2D_X_LOD(_HoExtCharacterEnhancedOutlineSourceTexture, sampler_PointClamp, uv, 0.0).r;
             }
 
             float4 SampleEnhancedOutlineBlurData(float2 uv)
@@ -458,7 +462,7 @@ Shader "Hidden/HoUrpExtension/Characters/Composite"
                     return float4(0.0, 0.0, 0.0, 0.0);
                 }
 
-                return SAMPLE_TEXTURE2D_X(_HoExtCharacterEnhancedOutlineTexture, sampler_LinearClamp, uv);
+                return SAMPLE_TEXTURE2D_X_LOD(_HoExtCharacterEnhancedOutlineTexture, sampler_LinearClamp, uv, 0.0);
             }
 
             float ResolveSubjectOutlineEdgeSdf(float sourceMask, float blurMask)
@@ -634,7 +638,7 @@ Shader "Hidden/HoUrpExtension/Characters/Composite"
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
 
                 float2 uv = input.texcoord;
-                half4 source = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_LinearClamp, uv);
+                half4 source = SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_LinearClamp, uv, 0.0);
                 // 语义全部来自 AC：AC 没产出（feature 不在 renderer 里 / OB 没跑）时整支 no-op，
                 // 而不是拿一份来路不明的位掩码去猜。
                 if (_HoACActive <= 0.5)
@@ -645,7 +649,7 @@ Shader "Hidden/HoUrpExtension/Characters/Composite"
                 int debugMode = (int)round(_HoCharacterOptions.w);
                 half4 eyeColor = 0;
                 [branch] if (_HoCharacterOptions.x > 0.5 || debugMode == 1 || debugMode == 255)
-                    eyeColor = SAMPLE_TEXTURE2D_X(_HoExtCharacterEyeColorTexture, sampler_LinearClamp, uv);
+                    eyeColor = SAMPLE_TEXTURE2D_X_LOD(_HoExtCharacterEyeColorTexture, sampler_LinearClamp, uv, 0.0);
                 float revealMask = ResolveEyeRevealMask(uv);
                 float eyeAngleFactor = 1.0;
                 [branch] if (_HoCharacterOptions.x > 0.5 || debugMode == 16 || debugMode == 255)
@@ -677,7 +681,7 @@ Shader "Hidden/HoUrpExtension/Characters/Composite"
 
                 if (debugMode == 2)
                 {
-                    half eyeAlpha = SAMPLE_TEXTURE2D_X(_HoExtCharacterEyeDataTexture, sampler_PointClamp, uv).r;
+                    half eyeAlpha = SAMPLE_TEXTURE2D_X_LOD(_HoExtCharacterEyeDataTexture, sampler_PointClamp, uv, 0.0).r;
                     return half4(eyeAlpha, eyeAlpha, eyeAlpha, source.a);
                 }
 
@@ -720,7 +724,7 @@ Shader "Hidden/HoUrpExtension/Characters/Composite"
                         return half4(0.0, 0.0, 0.0, source.a);
                     }
 
-                    half sourceMask = SAMPLE_TEXTURE2D_X(_HoExtCharacterFaceHairDiffuseSourceColorTexture, sampler_PointClamp, uv).a;
+                    half sourceMask = SAMPLE_TEXTURE2D_X_LOD(_HoExtCharacterFaceHairDiffuseSourceColorTexture, sampler_PointClamp, uv, 0.0).a;
                     return half4(sourceMask, sourceMask, sourceMask, source.a);
                 }
 
@@ -731,7 +735,7 @@ Shader "Hidden/HoUrpExtension/Characters/Composite"
                         return half4(0.0, 0.0, 0.0, source.a);
                     }
 
-                    half blurMask = SAMPLE_TEXTURE2D_X(_HoExtCharacterFaceHairDiffuseColorTexture, sampler_LinearClamp, uv).a;
+                    half blurMask = SAMPLE_TEXTURE2D_X_LOD(_HoExtCharacterFaceHairDiffuseColorTexture, sampler_LinearClamp, uv, 0.0).a;
                     return half4(blurMask, blurMask, blurMask, source.a);
                 }
 
@@ -759,7 +763,7 @@ Shader "Hidden/HoUrpExtension/Characters/Composite"
 
                     // ① 捕获到的受光脸（原始采样）：源趟在 debug 18 下把这次采样原样写进源色纹理的 rgb
                     // （HoCharacterFaceHairDiffuse.shader pass 0），这里只是把它显示出来。
-                    return half4(SAMPLE_TEXTURE2D_X(_HoExtCharacterFaceHairDiffuseSourceColorTexture, sampler_PointClamp, uv).rgb, source.a);
+                    return half4(SAMPLE_TEXTURE2D_X_LOD(_HoExtCharacterFaceHairDiffuseSourceColorTexture, sampler_PointClamp, uv, 0.0).rgb, source.a);
                 }
 
                 if (debugMode == 19)

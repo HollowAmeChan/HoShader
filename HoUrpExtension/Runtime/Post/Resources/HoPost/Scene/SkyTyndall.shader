@@ -187,7 +187,7 @@ Shader "Hidden/HoUrpExtension/Post/Scene/SkyTyndall"
                     return 0.0;
                 }
 
-                half4 sky = SAMPLE_TEXTURE2D_X(_HoGeometryBufferSkyTexture, sampler_LinearClamp, uv);
+                half4 sky = SAMPLE_TEXTURE2D_X_LOD(_HoGeometryBufferSkyTexture, sampler_LinearClamp, uv, 0.0);
                 float contribution = pow(saturate(sky.a), alphaPower);
                 float litLuma = Luma(max(sky.rgb * max(exposure, 0.0), 0.0));
                 float highlight = HighlightWeight(sky.rgb, threshold, softKnee, exposure);
@@ -228,18 +228,12 @@ Shader "Hidden/HoUrpExtension/Post/Scene/SkyTyndall"
 
             float ResolveMaskAmount(float2 uv, float geometryCoverage)
             {
-                if (_LayerMaskEnabled <= 0.5)
-                {
-                    if (HoPostSceneShouldOutputMaskDebug())
-                    {
-                        return HoPostSceneResolveCoverageMask(uv);
-                    }
-
-                    return 1.0;
-                }
-
-                float layerMask = HoPostSceneResolveCoverageMask(uv);
-                return lerp(1.0, layerMask, geometryCoverage);
+                float mask = 1.0;
+                [branch] if (_LayerMaskEnabled > 0.5)
+                    mask = lerp(1.0, HoPostSceneResolveCoverageMask(uv), geometryCoverage);
+                else if (HoPostSceneShouldOutputMaskDebug())
+                    mask = HoPostSceneResolveCoverageMask(uv);
+                return mask;
             }
 
             float ResolveNormalAmount(float2 uv, float geometryCoverage, float2 rayToCenter)
@@ -250,7 +244,7 @@ Shader "Hidden/HoUrpExtension/Post/Scene/SkyTyndall"
                     return 1.0;
                 }
 
-                half4 normalDepth = SAMPLE_TEXTURE2D_X(_HoGeometryBufferNormalDepthTexture, sampler_PointClamp, uv);
+                half4 normalDepth = SAMPLE_TEXTURE2D_X_LOD(_HoGeometryBufferNormalDepthTexture, sampler_PointClamp, uv, 0.0);
                 float3 normalWS = HoExtGeometryBufferWorldNormalOrZero(normalDepth);
                 if (dot(normalWS, normalWS) <= 0.0001)
                 {
@@ -352,7 +346,7 @@ Shader "Hidden/HoUrpExtension/Post/Scene/SkyTyndall"
                 }
                 else
                 {
-                    int tapCount = (sampleCount + sampleStride - 1) / sampleStride;
+                    int tapCount = (int)((uint)(sampleCount + sampleStride - 1) / (uint)sampleStride);
                     float2 sampleUV = uv;
                     float illuminationDecay = 1.0;
                     float previousStepSize = 0.0;
@@ -385,7 +379,7 @@ Shader "Hidden/HoUrpExtension/Post/Scene/SkyTyndall"
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
 
                 float2 uv = input.texcoord;
-                half4 source = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_LinearClamp, uv);
+                half4 source = SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_LinearClamp, uv, 0.0);
                 if (HoPostSceneShouldOutputMaskDebug())
                     return HoPostSceneMaskDebugColor(uv, false, source.a);
                 if (_HoGeometryBufferSkyTextureValid <= 0.5 || _Intensity <= 0.0001)
@@ -398,7 +392,7 @@ Shader "Hidden/HoUrpExtension/Post/Scene/SkyTyndall"
                     return source;
                 }
 
-                half4 normalDepth = SAMPLE_TEXTURE2D_X(_HoGeometryBufferNormalDepthTexture, sampler_PointClamp, uv);
+                half4 normalDepth = SAMPLE_TEXTURE2D_X_LOD(_HoGeometryBufferNormalDepthTexture, sampler_PointClamp, uv, 0.0);
                 float geometryCoverage = HoExtGeometryBufferCoverage(normalDepth);
                 float maskAmount = ResolveMaskAmount(uv, geometryCoverage);
                 if (HoPostSceneShouldOutputMaskDebug())

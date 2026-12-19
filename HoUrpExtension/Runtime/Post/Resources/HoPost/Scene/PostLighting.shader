@@ -41,7 +41,7 @@ Shader "Hidden/HoUrpExtension/Post/Scene/PostLighting"
 
             half4 SampleMaskNormalDepth(float2 uv)
             {
-                return SAMPLE_TEXTURE2D_X(_HoGeometryBufferNormalDepthTexture, sampler_PointClamp, uv);
+                return SAMPLE_TEXTURE2D_X_LOD(_HoGeometryBufferNormalDepthTexture, sampler_PointClamp, uv, 0.0);
             }
 
             float ApplyContrast(float value, float contrast)
@@ -52,13 +52,12 @@ Shader "Hidden/HoUrpExtension/Post/Scene/PostLighting"
 
             float ResolveCoverage(float2 uv, half4 normalDepth)
             {
-                float coverage = HoExtGeometryBufferCoverage(normalDepth);
-                if (_LayerMaskEnabled > 0.5)
-                {
-                    return coverage * HoPostSceneResolveCoverageMask(uv);
-                }
-
-                return coverage * HoPostSceneMaskCoverage(uv);
+                float mask = 0;
+                [branch] if (_LayerMaskEnabled > 0.5)
+                    mask = HoPostSceneResolveCoverageMask(uv);
+                else
+                    mask = HoPostSceneMaskCoverage(uv);
+                return HoExtGeometryBufferCoverage(normalDepth) * mask;
             }
 
             half3 ResolveLineGradient(float2 uv, float2 direction, float width, float offset, half3 colorA, half3 colorB, out float gradientMask)
@@ -98,7 +97,7 @@ Shader "Hidden/HoUrpExtension/Post/Scene/PostLighting"
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
 
                 float2 uv = input.texcoord;
-                half4 source = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_LinearClamp, uv);
+                half4 source = SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_LinearClamp, uv, 0.0);
                 if (HoPostSceneShouldOutputMaskDebug())
                     return HoPostSceneMaskDebugColor(uv, false, source.a);
                 if (_HoExtSPMaskValid <= 0.5)

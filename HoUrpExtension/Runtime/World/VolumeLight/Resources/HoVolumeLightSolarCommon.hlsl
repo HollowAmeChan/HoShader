@@ -19,7 +19,8 @@ float VolumeShadow(float3 p)
     #if defined(MAIN_LIGHT_CALCULATE_SHADOWS)
     if (_HoVolumeLightShadow.y < .5 || _HoVolumeLightDebug == 2) return 1;
     half cascade = _HoVolumeLightShadow.x > .5 ? ComputeCascadeIndex(p) : 0;
-    float4 coord = float4(mul(_MainLightWorldToShadow[cascade], float4(p, 1)).xyz, 0);
+    // The directional atlas already stores projected coordinates, so w is the identity divisor.
+    float4 coord = float4(mul(_MainLightWorldToShadow[cascade], float4(p, 1)).xyz, 1);
     return lerp(MainLightRealtimeShadow(coord), 1, GetMainLightShadowFade(p));
     #else
     return 1;

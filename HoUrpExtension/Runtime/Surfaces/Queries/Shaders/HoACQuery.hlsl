@@ -66,21 +66,23 @@ void HoAC_LoadIdentityPool(float2 uv, out float4 id0, out float4 id1, out float4
 {
     [branch] if (raw && _HoACRawInputsAvailable > 0.5)
     {
-        id0 = SAMPLE_TEXTURE2D_X(_HoACRawIdentityId0Texture,sampler_PointClamp,uv);
-        id1 = SAMPLE_TEXTURE2D_X(_HoACRawIdentityId1Texture,sampler_PointClamp,uv);
-        coverage = SAMPLE_TEXTURE2D_X(_HoACRawIdentityCoverageTexture,sampler_PointClamp,uv);
-        return;
+        id0 = SAMPLE_TEXTURE2D_X_LOD(_HoACRawIdentityId0Texture, sampler_PointClamp, uv, 0.0);
+        id1 = SAMPLE_TEXTURE2D_X_LOD(_HoACRawIdentityId1Texture, sampler_PointClamp, uv, 0.0);
+        coverage = SAMPLE_TEXTURE2D_X_LOD(_HoACRawIdentityCoverageTexture, sampler_PointClamp, uv, 0.0);
     }
-    id0 = SAMPLE_TEXTURE2D_X(_HoObjectBufferId0Texture, sampler_PointClamp, uv);
-    id1 = SAMPLE_TEXTURE2D_X(_HoObjectBufferId1Texture, sampler_PointClamp, uv);
-    coverage = SAMPLE_TEXTURE2D_X(_HoObjectBufferCoverageTexture, sampler_PointClamp, uv);
+    else
+    {
+        id0 = SAMPLE_TEXTURE2D_X_LOD(_HoObjectBufferId0Texture, sampler_PointClamp, uv, 0.0);
+        id1 = SAMPLE_TEXTURE2D_X_LOD(_HoObjectBufferId1Texture, sampler_PointClamp, uv, 0.0);
+        coverage = SAMPLE_TEXTURE2D_X_LOD(_HoObjectBufferCoverageTexture, sampler_PointClamp, uv, 0.0);
+    }
 }
 
 // The first two ranked identities share one physical texture. A mixed pixel
 // can use its second sample for sizing only when it belongs to the same actor.
 uint HoAC_Layer0Identity(float2 uv, out uint sameGroupPeer)
 {
-    float4 id0 = SAMPLE_TEXTURE2D_X(_HoObjectBufferId0Texture, sampler_PointClamp, uv);
+    float4 id0 = SAMPLE_TEXTURE2D_X_LOD(_HoObjectBufferId0Texture, sampler_PointClamp, uv, 0.0);
     uint primary = HoObjectBufferDecodeIdExact(id0.xy);
     uint peer = HoObjectBufferDecodeIdExact(id0.zw);
     sameGroupPeer = HoObjectBufferIsSameGroup(primary, peer) ? peer : 0u;
@@ -103,7 +105,7 @@ uint HoAC_Layer0Group(float2 uv)
 /// <summary>四层身份覆盖率之和（不含多层 alpha / OIT 的颜色贡献）。</summary>
 float HoAC_TotalCoverage(float2 uv)
 {
-    float4 coverage = SAMPLE_TEXTURE2D_X(_HoObjectBufferCoverageTexture, sampler_PointClamp, uv);
+    float4 coverage = SAMPLE_TEXTURE2D_X_LOD(_HoObjectBufferCoverageTexture, sampler_PointClamp, uv, 0.0);
     return saturate(coverage.r + coverage.g + coverage.b + coverage.a);
 }
 
@@ -210,19 +212,19 @@ float HoAC_SelectionExact(float2 uv, uint laneIndex, uint declaredId)
     float4 packed;
     if (laneIndex < 2u)
     {
-        packed = SAMPLE_TEXTURE2D_X(_HoACSelection0Texture, sampler_PointClamp, uv);
+        packed = SAMPLE_TEXTURE2D_X_LOD(_HoACSelection0Texture, sampler_PointClamp, uv, 0.0);
     }
     else if (laneIndex < 4u)
     {
-        packed = SAMPLE_TEXTURE2D_X(_HoACSelection1Texture, sampler_PointClamp, uv);
+        packed = SAMPLE_TEXTURE2D_X_LOD(_HoACSelection1Texture, sampler_PointClamp, uv, 0.0);
     }
     else if (laneIndex < 6u)
     {
-        packed = SAMPLE_TEXTURE2D_X(_HoACSelection2Texture, sampler_PointClamp, uv);
+        packed = SAMPLE_TEXTURE2D_X_LOD(_HoACSelection2Texture, sampler_PointClamp, uv, 0.0);
     }
     else
     {
-        packed = SAMPLE_TEXTURE2D_X(_HoACSelection3Texture, sampler_PointClamp, uv);
+        packed = SAMPLE_TEXTURE2D_X_LOD(_HoACSelection3Texture, sampler_PointClamp, uv, 0.0);
     }
 
     uint semanticIdA;
@@ -270,7 +272,7 @@ bool HoAC_SurfaceValid(float2 uv)
         return false;
     }
 
-    float4 ownerTexel = SAMPLE_TEXTURE2D_X(_HoSurfaceBufferOwnerTexture, sampler_PointClamp, uv);
+    float4 ownerTexel = SAMPLE_TEXTURE2D_X_LOD(_HoSurfaceBufferOwnerTexture, sampler_PointClamp, uv, 0.0);
     uint owner = HoSurfaceNumericOwner(ownerTexel);
     return owner != 0u && owner == HoAC_Layer0Identity(uv);
 }
@@ -296,17 +298,17 @@ float4 HoAC_Attribute(float2 uv, uint attributeId)
 
     if (attributeId == 0u)
     {
-        return SAMPLE_TEXTURE2D_X(_HoSurfaceBufferClassificationTexture, sampler_PointClamp, uv);
+        return SAMPLE_TEXTURE2D_X_LOD(_HoSurfaceBufferClassificationTexture, sampler_PointClamp, uv, 0.0);
     }
 
     if (attributeId == 1u)
     {
-        return SAMPLE_TEXTURE2D_X(_HoSurfaceBufferMaterialTexture, sampler_PointClamp, uv);
+        return SAMPLE_TEXTURE2D_X_LOD(_HoSurfaceBufferMaterialTexture, sampler_PointClamp, uv, 0.0);
     }
 
     if (attributeId == 2u)
     {
-        return HoSurfaceNumericReflection(SAMPLE_TEXTURE2D_X(_HoSurfaceBufferReflectionTexture, sampler_PointClamp, uv));
+        return HoSurfaceNumericReflection(SAMPLE_TEXTURE2D_X_LOD(_HoSurfaceBufferReflectionTexture, sampler_PointClamp, uv, 0.0));
     }
 
     return float4(0.0, 0.0, 0.0, 0.0);
@@ -326,17 +328,17 @@ float4 HoAC_AttributeLinear(float2 uv, uint attributeId)
 
     if (attributeId == 0u)
     {
-        return SAMPLE_TEXTURE2D_X(_HoSurfaceBufferClassificationTexture, sampler_LinearClamp, uv);
+        return SAMPLE_TEXTURE2D_X_LOD(_HoSurfaceBufferClassificationTexture, sampler_LinearClamp, uv, 0.0);
     }
 
     if (attributeId == 1u)
     {
-        return SAMPLE_TEXTURE2D_X(_HoSurfaceBufferMaterialTexture, sampler_LinearClamp, uv);
+        return SAMPLE_TEXTURE2D_X_LOD(_HoSurfaceBufferMaterialTexture, sampler_LinearClamp, uv, 0.0);
     }
 
     if (attributeId == 2u)
     {
-        return HoSurfaceNumericReflection(SAMPLE_TEXTURE2D_X(_HoSurfaceBufferReflectionTexture, sampler_LinearClamp, uv));
+        return HoSurfaceNumericReflection(SAMPLE_TEXTURE2D_X_LOD(_HoSurfaceBufferReflectionTexture, sampler_LinearClamp, uv, 0.0));
     }
 
     return float4(0.0, 0.0, 0.0, 0.0);
@@ -347,16 +349,16 @@ float HoAC_GeometryCoverage(float2 uv)
 {
     if (_HoACInputFlags.z < 0.5) return 0.0;
     if (_HoACGeometryFlags.x > 0.5)
-        return saturate(SAMPLE_TEXTURE2D_X(_HoACGeometryCoverageTexture, sampler_PointClamp, uv).r);
-    return SAMPLE_TEXTURE2D_X(_HoACGeometryNormalDepthTexture, sampler_PointClamp, uv).a > 1e-4 ? 1.0 : 0.0;
+        return saturate(SAMPLE_TEXTURE2D_X_LOD(_HoACGeometryCoverageTexture, sampler_PointClamp, uv, 0.0).r);
+    return SAMPLE_TEXTURE2D_X_LOD(_HoACGeometryNormalDepthTexture, sampler_PointClamp, uv, 0.0).a > 1e-4 ? 1.0 : 0.0;
 }
 
 float HoAC_OutlineCoverage(float2 uv)
 {
     if (_HoACInputFlags.w < 0.5) return 0.0;
     if (_HoACGeometryFlags.y > 0.5)
-        return saturate(SAMPLE_TEXTURE2D_X(_HoACOutlineCoverageTexture, sampler_PointClamp, uv).r);
-    return SAMPLE_TEXTURE2D_X(_HoACOutlineNormalDepthTexture, sampler_PointClamp, uv).a > 1e-4 ? 1.0 : 0.0;
+        return saturate(SAMPLE_TEXTURE2D_X_LOD(_HoACOutlineCoverageTexture, sampler_PointClamp, uv, 0.0).r);
+    return SAMPLE_TEXTURE2D_X_LOD(_HoACOutlineNormalDepthTexture, sampler_PointClamp, uv, 0.0).a > 1e-4 ? 1.0 : 0.0;
 }
 
 bool HoAC_QueryValid(float4 query)
@@ -394,28 +396,31 @@ float HoAC_QueryCoverage(float2 uv, float4 query)
 {
     uint kind = (uint)round(query.x);
     uint value = (uint)round(query.y);
-    if (kind == 0u) return HoAC_TotalCoverage(uv);
-    // Expected ID comes from the CPU descriptor: typed consumers do not require a catalog buffer.
-    if (kind == 1u) return HoAC_SelectionExact(uv, value, (uint)round(query.w));
-    if (kind == 2u) return HoAC_Group(uv, value);
-    if (kind == 3u) return HoAC_Identity(uv, value);
-    if (kind == 4u) return HoAC_GeometryCoverage(uv);
-    if (kind == 5u) return HoAC_OutlineCoverage(uv);
-    if (kind == 7u) return HoAC_SelectionGroup(uv, value);
-    if (kind == 8u)
+    // Only the textures required by this query are bound.
+    float coverage = 0.0;
+    [branch] if (kind == 0u) coverage = HoAC_TotalCoverage(uv);
+    else if (kind == 1u) coverage = HoAC_SelectionExact(uv, value, (uint)round(query.w));
+    else if (kind == 2u) coverage = HoAC_Group(uv, value);
+    else if (kind == 3u) coverage = HoAC_Identity(uv, value);
+    else if (kind == 4u) coverage = HoAC_GeometryCoverage(uv);
+    else if (kind == 5u) coverage = HoAC_OutlineCoverage(uv);
+    else if (kind == 6u) coverage = 1.0;
+    else if (kind == 7u) coverage = HoAC_SelectionGroup(uv, value);
+    else if (kind == 8u)
     {
         uint material = (uint)round(query.w);
-        return min(HoAC_SelectionGroup(uv, value), HoAC_SelectionExact(uv, material >> 8u, material & 255u));
+        coverage = min(HoAC_SelectionGroup(uv, value), HoAC_SelectionExact(uv, material >> 8u, material & 255u));
     }
-    return kind == 6u ? 1.0 : 0.0;
+    return coverage;
 }
 
 float HoAC_DomainCoverage(float2 uv, uint domain)
 {
-    if (domain == 1u) return HoAC_TotalCoverage(uv);
-    if (domain == 2u) return HoAC_GeometryCoverage(uv);
-    if (domain == 3u) return HoAC_OutlineCoverage(uv);
-    return domain == 0u ? 1.0 : 0.0;
+    float coverage = domain == 0u ? 1.0 : 0.0;
+    [branch] if (domain == 1u) coverage = HoAC_TotalCoverage(uv);
+    else if (domain == 2u) coverage = HoAC_GeometryCoverage(uv);
+    else if (domain == 3u) coverage = HoAC_OutlineCoverage(uv);
+    return coverage;
 }
 
 // Pixel-level domain clipping, not an exact sample-level intersection of independent sources.

@@ -22,10 +22,12 @@ TEXTURE2D_X(_HoSurfaceSemanticOwnerTexture);
 
 float4 HoAC_SampleSurfaceLane(float2 uv, uint lane)
 {
-    if (lane < 2u) return SAMPLE_TEXTURE2D_X(_HoSurfaceSemanticLane0Texture, sampler_PointClamp, uv);
-    if (lane < 4u) return SAMPLE_TEXTURE2D_X(_HoSurfaceSemanticLane1Texture, sampler_PointClamp, uv);
-    if (lane < 6u) return SAMPLE_TEXTURE2D_X(_HoSurfaceSemanticLane2Texture, sampler_PointClamp, uv);
-    return SAMPLE_TEXTURE2D_X(_HoSurfaceSemanticLane3Texture, sampler_PointClamp, uv);
+    float4 packed = 0;
+    [branch] if (lane < 2u) packed = SAMPLE_TEXTURE2D_X_LOD(_HoSurfaceSemanticLane0Texture, sampler_PointClamp, uv, 0.0);
+    else if (lane < 4u) packed = SAMPLE_TEXTURE2D_X_LOD(_HoSurfaceSemanticLane1Texture, sampler_PointClamp, uv, 0.0);
+    else if (lane < 6u) packed = SAMPLE_TEXTURE2D_X_LOD(_HoSurfaceSemanticLane2Texture, sampler_PointClamp, uv, 0.0);
+    else packed = SAMPLE_TEXTURE2D_X_LOD(_HoSurfaceSemanticLane3Texture, sampler_PointClamp, uv, 0.0);
+    return packed;
 }
 
 // x = written; y = effective value. A matching ID with zero value remains an explicit write.
@@ -40,7 +42,7 @@ float2 HoAC_ReadSurfaceLane(float2 uv, uint lane, uint declaredId, bool availabl
 
 uint HoAC_ReadSemanticOwner(float2 uv)
 {
-    float2 pair = SAMPLE_TEXTURE2D_X(_HoSurfaceSemanticOwnerTexture, sampler_PointClamp, uv).rg;
+    float2 pair = SAMPLE_TEXTURE2D_X_LOD(_HoSurfaceSemanticOwnerTexture, sampler_PointClamp, uv, 0.0).rg;
     return ((uint)round(saturate(pair.x) * 255.0) << 8) | (uint)round(saturate(pair.y) * 255.0);
 }
 

@@ -35,29 +35,24 @@ Shader "Hidden/HoUrpExtension/Post/Scene/Outline"
 
             float SampleLinearDepth01(float2 uv)
             {
-                if (_HoGeometryBufferValid <= 0.5)
-                {
-                    return _HoExtSPCameraDepthValid > 0.5
-                        ? HoPostSceneEyeDepth(uv) / max(_ProjectionParams.z, 0.0001) : 1.0;
-                }
-
-                half4 normalDepth = SAMPLE_TEXTURE2D_X(_HoGeometryBufferNormalDepthTexture, sampler_PointClamp, uv);
-                float farDepth = max(_ProjectionParams.z, 0.0001);
-                return saturate(HoExtGeometryBufferLinearDepthOrFar(normalDepth, farDepth) / farDepth);
+                float normalized = HoPostSceneEyeDepth(uv) / max(_ProjectionParams.z, 0.0001);
+                return _HoGeometryBufferValid > 0.5 ? saturate(normalized) : normalized;
             }
 
             float3 SampleNormalSafe(float2 uv)
             {
-                if (_HoGeometryBufferValid <= 0.5)
+                float3 normal = 0;
+                [branch] if (_HoGeometryBufferValid > 0.5)
                 {
-                    if (_HoExtSPCameraNormalsValid <= 0.5)
-                        return 0;
-                    float3 cameraNormal = SampleSceneNormals(uv);
-                    return dot(cameraNormal, cameraNormal) > 0.0001 ? normalize(cameraNormal) : 0.0;
+                    half4 normalDepth = SAMPLE_TEXTURE2D_X_LOD(_HoGeometryBufferNormalDepthTexture, sampler_PointClamp, uv, 0.0);
+                    normal = HoExtGeometryBufferWorldNormalOrZero(normalDepth);
                 }
-
-                half4 normalDepth = SAMPLE_TEXTURE2D_X(_HoGeometryBufferNormalDepthTexture, sampler_PointClamp, uv);
-                return HoExtGeometryBufferWorldNormalOrZero(normalDepth);
+                else if (_HoExtSPCameraNormalsValid > 0.5)
+                {
+                    float3 cameraNormal = SampleSceneNormals(uv);
+                    normal = dot(cameraNormal, cameraNormal) > 0.0001 ? normalize(cameraNormal) : 0.0;
+                }
+                return normal;
             }
 
             float SobelDepth(float2 uv, float2 texel)
@@ -99,7 +94,7 @@ Shader "Hidden/HoUrpExtension/Post/Scene/Outline"
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
 
                 float2 uv = input.texcoord;
-                half4 source = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_LinearClamp, uv);
+                half4 source = SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_LinearClamp, uv, 0.0);
                 if (HoPostSceneShouldOutputMaskDebug())
                 {
                     return HoPostSceneMaskDebugColor(uv, false, source.a);

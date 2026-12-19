@@ -16,22 +16,18 @@ half HoExtGeometryBufferCoverage(half4 normalDepth)
 
 half HoExtGeometryBufferCoverageAt(float2 uv, half4 normalDepth)
 {
-    if (_HoGeometryBufferCoverageTextureValid > 0.5)
-    {
-        return SAMPLE_TEXTURE2D_X(_HoGeometryBufferCoverageTexture, sampler_PointClamp, uv).r;
-    }
-
-    return HoExtGeometryBufferCoverage(normalDepth);
+    half coverage = HoExtGeometryBufferCoverage(normalDepth);
+    [branch] if (_HoGeometryBufferCoverageTextureValid > 0.5)
+        coverage = SAMPLE_TEXTURE2D_X_LOD(_HoGeometryBufferCoverageTexture, sampler_PointClamp, uv, 0.0).r;
+    return coverage;
 }
 
 half HoExtGeometryBufferOutlineCoverageAt(float2 uv, half4 outlineNormalDepth)
 {
-    if (_HoGeometryBufferOutlineCoverageTextureValid > 0.5)
-    {
-        return SAMPLE_TEXTURE2D_X(_HoGeometryBufferOutlineCoverageTexture, sampler_PointClamp, uv).r;
-    }
-
-    return HoExtGeometryBufferCoverage(outlineNormalDepth);
+    half coverage = HoExtGeometryBufferCoverage(outlineNormalDepth);
+    [branch] if (_HoGeometryBufferOutlineCoverageTextureValid > 0.5)
+        coverage = SAMPLE_TEXTURE2D_X_LOD(_HoGeometryBufferOutlineCoverageTexture, sampler_PointClamp, uv, 0.0).r;
+    return coverage;
 }
 
 half HoExtGeometryBufferNormalValid(half4 normalDepth)

@@ -53,12 +53,12 @@ Shader "Hidden/HoUrpExtension/HoSubsurfaceScattering"
 
         float4 HoSSSNormalDepth(float2 uv)
         {
-            return SAMPLE_TEXTURE2D_X(_HoGeometryBufferNormalDepthTexture, sampler_PointClamp, uv);
+            return SAMPLE_TEXTURE2D_X_LOD(_HoGeometryBufferNormalDepthTexture, sampler_PointClamp, uv, 0.0);
         }
 
         float4 HoSSSNormalDepthLinear(float2 uv)
         {
-            return SAMPLE_TEXTURE2D_X(_HoGeometryBufferNormalDepthTexture, sampler_LinearClamp, uv);
+            return SAMPLE_TEXTURE2D_X_LOD(_HoGeometryBufferNormalDepthTexture, sampler_LinearClamp, uv, 0.0);
         }
 
         float3 HoSSSDecodeNormal(float3 encodedNormal)
@@ -218,7 +218,7 @@ Shader "Hidden/HoUrpExtension/HoSubsurfaceScattering"
 
         float3 HoSSSTransmissionSampleColor(float2 sampleUv)
         {
-            return SAMPLE_TEXTURE2D_X(_HoExtSSSSourceTexture, sampler_LinearClamp, sampleUv).rgb;
+            return SAMPLE_TEXTURE2D_X_LOD(_HoExtSSSSourceTexture, sampler_LinearClamp, sampleUv, 0.0).rgb;
         }
 
         float3 HoSSSProfileWeight(float distance01)
@@ -305,7 +305,7 @@ Shader "Hidden/HoUrpExtension/HoSubsurfaceScattering"
             float radiusPx = max(profileDiffusionParams.x * centerThinness, 0.0);
             float2 stepUv = _BlitTexture_TexelSize.xy * _HoExtSSSDirection.xy * radiusPx * max(_HoExtSSSParams.w, 1.0e-5);
 
-            float4 centerSource = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_LinearClamp, uv);
+            float4 centerSource = SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_LinearClamp, uv, 0.0);
             float3 sum = centerSource.rgb;
             float3 weightSum = 1.0;
             float alphaSum = centerSource.a;
@@ -325,7 +325,7 @@ Shader "Hidden/HoUrpExtension/HoSubsurfaceScattering"
                     float gate = HoSSSDiffusionSampleGate(sampleUv, centerDepth, centerNormal, centerProfileByte);
 
                     float3 weight = kernelWeight * gate;
-                    float4 sampleSource = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_LinearClamp, sampleUv);
+                    float4 sampleSource = SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_LinearClamp, sampleUv, 0.0);
                     sum += sampleSource.rgb * weight;
                     weightSum += weight;
                     alphaSum += sampleSource.a * alphaKernelWeight * gate;
@@ -355,7 +355,7 @@ Shader "Hidden/HoUrpExtension/HoSubsurfaceScattering"
             }
 
             float radiusPx = max(profileDiffusionParams.x * saturate(centerMask), 0.0) * max(_HoExtSSSParams.w, 1.0e-5);
-            float4 centerSource = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_LinearClamp, uv);
+            float4 centerSource = SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_LinearClamp, uv, 0.0);
             if (radiusPx <= 1.0e-4)
             {
                 return centerSource;
@@ -385,7 +385,7 @@ Shader "Hidden/HoUrpExtension/HoSubsurfaceScattering"
                 float2 sampleUv = uv + sampleOffset;
                 float gate = HoSSSDiffusionSampleGate(sampleUv, centerDepth, centerNormal, centerProfileByte);
                 float3 weight = HoSSSBurleyProfileWeight(radius01, rcpPdf, diffusionColor) * gate;
-                float4 sampleSource = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_LinearClamp, sampleUv);
+                float4 sampleSource = SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_LinearClamp, sampleUv, 0.0);
                 sum += sampleSource.rgb * weight;
                 weightSum += weight;
                 alphaSum += sampleSource.a * gate;
@@ -520,7 +520,7 @@ Shader "Hidden/HoUrpExtension/HoSubsurfaceScattering"
             float3 centerNormal,
             float centerProfileByte)
         {
-            float4 sampleTransmission = SAMPLE_TEXTURE2D_X(_HoExtSSSSourceTexture, sampler_LinearClamp, uv);
+            float4 sampleTransmission = SAMPLE_TEXTURE2D_X_LOD(_HoExtSSSSourceTexture, sampler_LinearClamp, uv, 0.0);
             float4 sampleNormalDepth = HoSSSNormalDepthLinear(uv);
             float4 sampleSurfaceData = HoSSSSurfaceDataLinear(uv);
             float sampleMask = HoSSSSurfaceMask(uv, sampleNormalDepth, sampleSurfaceData);
@@ -548,7 +548,7 @@ Shader "Hidden/HoUrpExtension/HoSubsurfaceScattering"
 
             float blurRadius = saturate(_HoExtSSSTransmissionShapeParams.w) * max(_HoExtSSSTransmissionParams.y, 1.0) * 0.35;
             float2 stepUv = _BlitTexture_TexelSize.xy * _HoExtSSSDirection.xy * blurRadius;
-            float4 centerTransmission = SAMPLE_TEXTURE2D_X(_HoExtSSSSourceTexture, sampler_LinearClamp, uv);
+            float4 centerTransmission = SAMPLE_TEXTURE2D_X_LOD(_HoExtSSSSourceTexture, sampler_LinearClamp, uv, 0.0);
             float4 sum = centerTransmission * 2.0;
             float weightSum = 2.0;
 
@@ -608,8 +608,8 @@ Shader "Hidden/HoUrpExtension/HoSubsurfaceScattering"
                 float4 normalDepth = HoSSSNormalDepth(uv);
                 float mask = HoSSSSurfaceMask(uv, normalDepth);
                 float active = step(1.0e-4, mask);
-                float4 cameraColor = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_LinearClamp, uv);
-                float4 sssSource = SAMPLE_TEXTURE2D_X(_HoSurfaceBufferColorTexture, sampler_LinearClamp, uv);
+                float4 cameraColor = SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_LinearClamp, uv, 0.0);
+                float4 sssSource = SAMPLE_TEXTURE2D_X_LOD(_HoSurfaceBufferColorTexture, sampler_LinearClamp, uv, 0.0);
                 // SB 的 `Color.a` 恒 1（不承载覆盖率），所以"这个像素用不用表面色"改由 owner 对齐判定：
                 // SB 的前表面就是 OB 层 0 那个身份才用，否则保留相机色（等价于老 `SurfaceColor.a` 的覆盖率语义）。
                 float sourceWeight = HoAC_SurfaceValid(uv) ? 1.0 : 0.0;
@@ -703,8 +703,8 @@ Shader "Hidden/HoUrpExtension/HoSubsurfaceScattering"
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
 
                 float2 uv = input.texcoord;
-                float4 cameraColor = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_LinearClamp, uv);
-                float4 sss = SAMPLE_TEXTURE2D_X(_HoExtSSSSourceTexture, sampler_LinearClamp, uv);
+                float4 cameraColor = SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_LinearClamp, uv, 0.0);
+                float4 sss = SAMPLE_TEXTURE2D_X_LOD(_HoExtSSSSourceTexture, sampler_LinearClamp, uv, 0.0);
                 float4 normalDepth = HoSSSNormalDepth(uv);
                 float4 surfaceData = HoSSSSurfaceData(uv);
                 float profileByte = HoSSSProfileByte(surfaceData);
@@ -716,7 +716,7 @@ Shader "Hidden/HoUrpExtension/HoSubsurfaceScattering"
                 float3 diffusionColor = max(float3(profileDiffusionParams.zw, profileShapeParams.y), 0.0);
                 float3 transmissionColor = max(float3(profileTransmissionParams.zw, profileShapeParams.z), 0.0);
                 float3 tintedDiffusion = sss.rgb * diffusionColor;
-                float4 transmissionSample = SAMPLE_TEXTURE2D_X(_HoExtSSSTransmissionTexture, sampler_LinearClamp, uv);
+                float4 transmissionSample = SAMPLE_TEXTURE2D_X_LOD(_HoExtSSSTransmissionTexture, sampler_LinearClamp, uv, 0.0);
                 float3 transmission = transmissionSample.rgb * transmissionColor * 0.45;
                 float compositeWeight = mask * saturate(profileShapeParams.w) * (1.0 - saturate(profileDiffusionParams.y));
                 float3 diffusionTarget = max(tintedDiffusion, cameraColor.rgb);
