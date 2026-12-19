@@ -39,7 +39,7 @@ public sealed class HoPlayerProbe : MonoBehaviour
 
     private IEnumerator Start()
     {
-        // Give temporal denoisers the same simulated frame interval on cold and warm starts.
+        // Hold the simulated interval fixed. NRD can still see different real frame intervals.
         Time.captureDeltaTime = 1f / 30f;
         string[] args = Environment.GetCommandLineArgs();
         folder = args[Array.IndexOf(args, "-outDir") + 1];
@@ -153,7 +153,7 @@ public sealed class HoPlayerProbe : MonoBehaviour
         shadows.rayTracedShadows.Override(true);
         post.Enable.Override(false);
         yield return null;
-        Draw("raster");
+        var raster = Draw("raster");
         var world = profile.Add<HoRTVolume>();
         world.enable.Override(true);
         var direct = profile.Add<HoRTDIVolume>();
@@ -173,12 +173,15 @@ public sealed class HoPlayerProbe : MonoBehaviour
             new() { effect = HoPostEffect.RTGI }
         });
         yield return null;
-        Draw("warm");
+        var warm = Draw("warm");
+        Check("RT layers affect the raster image", Different(raster, warm));
         // Test repeated sampling without advancing the simulation. A separate capture
         // exercises motion/history on the next frame, including NRD's real frame clock.
-        Draw("sampling");
+        var sampling = Draw("sampling");
+        Check("Same-frame sampling advances", Different(warm, sampling));
         yield return null;
-        Draw("lighting");
+        var lighting = Draw("lighting");
+        Check("Next-frame lighting is still composited", Different(raster, lighting));
         var di = features.rendererFeatures.OfType<HoRTDIRendererFeature>().Single();
         var gi = features.rendererFeatures.OfType<HoRTGIRendererFeature>().Single();
         var shadow = features.rendererFeatures.OfType<HoRTShadowRendererFeature>().Single();
@@ -222,6 +225,8 @@ public sealed class HoPlayerProbe : MonoBehaviour
         png.SetPixels(pixels.Select(c => c.gamma).ToArray());
         png.Apply();
         File.WriteAllBytes(Path.Combine(folder, name + ".png"), png.EncodeToPNG());
+        // Keep the exact RGBA8 input for a bounded cross-frame comparison without an image library.
+        if (name == "lighting") File.WriteAllBytes(Path.Combine(folder, "lighting.rgba32"), png.GetRawTextureData());
         Destroy(png);
         return pixels;
     }

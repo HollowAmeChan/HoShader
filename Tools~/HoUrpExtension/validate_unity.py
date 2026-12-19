@@ -163,7 +163,7 @@ def compare(actual, expected):
         raise RuntimeError("Capture differences: " + ", ".join(sorted(changed)))
 
 
-def graph_tests(args, project):
+def graph_tests(args, project, reference):
     checks = 0
     images = {}
     for label, (entry, expected, captures) in GROUPS.items():
@@ -179,8 +179,8 @@ def graph_tests(args, project):
         for file in files:
             key = f"{label}/{file.name}"
             images[key] = hashlib.sha256(file.read_bytes()).hexdigest()
-    if args.compare:
-        compare(images, args.compare["images"])
+    if reference:
+        compare(images, reference["images"])
     return checks, images
 
 
@@ -205,10 +205,30 @@ def player(args, editor, project):
     shaders = sum(row.startswith("PASS Shader ") for row in rows)
     images = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(results.glob("*.png"))}
     expected = {"off", "levels", "region", "raster", "warm", "sampling", "lighting", "disabled"}
-    if (checks < 123 or shaders < 95 or set(images) != {f"{key}.png" for key in expected} or
+    if (checks < 126 or shaders < 95 or set(images) != {f"{key}.png" for key in expected} or
             rows[-1] != f"[HoTest] checks={checks} failed=0"):
         raise RuntimeError(f"Incomplete Windows player run. See {results}")
     return checks, shaders, images
+
+
+def lighting_bytes(folder):
+    data = (folder / "player/lighting.rgba32").read_bytes()
+    if len(data) != 256 * 144 * 4:
+        raise ValueError(f"Missing pixels in {folder}/player/lighting.rgba32")
+    return data
+
+
+def compare_lighting(actual, expected):
+    # Tolerances are for this 256x144 RGBA8 fixture on the same device, in byte units.
+    if len(actual) != len(expected) or not actual or len(actual) % 4:
+        raise ValueError("Expected matching RGBA8 captures")
+    if actual[3::4] != expected[3::4]:
+        raise RuntimeError("Lighting alpha changed")
+    errors = [abs(a - b) for i, (a, b) in enumerate(zip(actual, expected)) if i % 4 != 3]
+    mean, peak = sum(errors) / len(errors), max(errors)
+    if mean > 0.1 or peak > 16:
+        raise RuntimeError(f"Lighting RGB error exceeds tolerance: mean={mean}, max={peak}")
+    return {"mean": mean, "max": peak}
 
 
 def compare_player(actual, expected):
@@ -222,10 +242,17 @@ def compare_player(actual, expected):
 
 
 def validate(args):
+    reference = None
     if args.compare:
-        args.compare = json.loads((args.compare / "results.json").read_text(encoding="utf-8"))
-        if not args.compare.get("images"):
+        reference = json.loads((args.compare / "results.json").read_text(encoding="utf-8"))
+        if not reference.get("images"):
             raise ValueError("Expected previous graph test results.")
+        if args.player:
+            if not reference.get("player_images"):
+                raise ValueError("Player comparison requires a reference built with --player.")
+            reference_pixels = lighting_bytes(args.compare)
+            if hashlib.sha256(reference_pixels).hexdigest() != reference.get("lighting_sha256"):
+                raise ValueError("Reference lighting pixels do not match results.json.")
     editor, project = bootstrap(args)
     shutil.copytree(FIXTURES / "Editor", project / "Assets/Editor/Checks")
     method(args, project, "prepare", "HoValidationRenderer.Prepare")
@@ -235,12 +262,15 @@ def validate(args):
     else:
         results["archive"] = args.archive.name
         results["sha256"] = hashlib.sha256(args.archive.read_bytes()).hexdigest()
-    results["checks"], images = graph_tests(args, project)
+    results["checks"], images = graph_tests(args, project, reference)
     results["captures"] = len(images)
     if args.player:
         results["player"], results["shaders"], player_images = player(args, editor, project)
-        if args.compare and "player_images" in args.compare:
-            results["player_temporal_match"] = compare_player(player_images, args.compare["player_images"])
+        pixels = lighting_bytes(args.out)
+        results["lighting_sha256"] = hashlib.sha256(pixels).hexdigest()
+        if reference:
+            results["player_temporal_match"] = compare_player(player_images, reference["player_images"])
+            results["player_temporal_rgb_error"] = compare_lighting(pixels, reference_pixels)
             results["player_stable_matches"] = len(player_images) - 1
     print(json.dumps(results, indent=2))
     if args.player:
