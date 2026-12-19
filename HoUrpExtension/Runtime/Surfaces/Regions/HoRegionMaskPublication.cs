@@ -103,7 +103,7 @@ namespace HoUrpExtension.ObjectBuffer
 
         internal static void ResetCameraState(Camera camera)
         {
-            HoAttributeCompositePass.ResetGlobalState();
+            HoAttributeCompositeBindings.ResetGlobalState();
             HoRegionMaskSemanticCapturePass.ResetGlobalState();
             HoRegionMaskSemanticPrecisionDiagnostics.Publish(camera, 0, "Surface producer not recorded");
         }

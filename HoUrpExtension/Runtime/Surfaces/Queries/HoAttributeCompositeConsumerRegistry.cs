@@ -17,10 +17,11 @@ namespace HoUrpExtension.AttributeComposite
             public HoAttributeCompositeDemandSnapshot snapshot;
         }
         private static readonly Dictionary<int, CameraRequests> requests = new Dictionary<int, CameraRequests>();
-        private static readonly Dictionary<string, HoAttributeCompositeConsumerDeclaration> legacy = new Dictionary<string, HoAttributeCompositeConsumerDeclaration>();
         private static long sequence;
         private static bool registered;
+#if UNITY_EDITOR
         public static HoAttributeCompositeDemandSnapshot LastSnapshot { get; private set; }
+#endif
 
         static HoAttributeCompositeConsumerRegistry() { EnsureInitialized(); }
         public static void EnsureInitialized()
@@ -45,7 +46,10 @@ namespace HoUrpExtension.AttributeComposite
                 RenderPipelineManager.endCameraRendering -= EndCamera;
                 registered = false;
             }
-            requests.Clear(); legacy.Clear(); LastSnapshot = null;
+            requests.Clear();
+#if UNITY_EDITOR
+            LastSnapshot = null;
+#endif
         }
         #if UNITY_EDITOR
         [UnityEditor.InitializeOnLoadMethod]
@@ -60,19 +64,22 @@ namespace HoUrpExtension.AttributeComposite
         #endif
         private static void BeginCamera(ScriptableRenderContext context, Camera camera)
         {
-            if (camera != null) requests[camera.GetInstanceID()] = NewRequests(camera);
+            // A camera can render twice in one engine frame. Allocate only when someone
+            // actually requests inputs or needs to inspect this invocation.
+            if (camera != null) requests.Remove(camera.GetInstanceID());
         }
         private static CameraRequests NewRequests(Camera camera) => new CameraRequests
         { camera = camera, sequence = ++sequence, frame = Time.frameCount };
         private static CameraRequests GetRequests(Camera camera)
         {
             EnsureInitialized();
-            if (!requests.TryGetValue(camera.GetInstanceID(), out CameraRequests value))
+            if (!requests.TryGetValue(camera.GetInstanceID(), out CameraRequests value) ||
+                value.camera != camera || value.frame != Time.frameCount)
                 requests[camera.GetInstanceID()] = value = NewRequests(camera);
             return value;
         }
 
-        /// <summary>RenderSingleCamera does not emit camera events. Explicitly delimit that render invocation.</summary>
+        /// <summary>Isolate nested requests even if the pipeline does not emit camera callbacks.</summary>
         public static IDisposable BeginStandaloneCamera(Camera camera)
         {
             if (camera == null) throw new ArgumentNullException(nameof(camera));
@@ -82,31 +89,38 @@ namespace HoUrpExtension.AttributeComposite
         private sealed class StandaloneCameraScope : IDisposable
         {
             private readonly int cameraId;
-            private readonly CameraRequests current;
             private readonly CameraRequests previous;
             private bool disposed;
             internal StandaloneCameraScope(Camera camera)
             {
                 cameraId = camera.GetInstanceID();
                 requests.TryGetValue(cameraId, out previous);
-                requests[cameraId] = current = NewRequests(camera);
-                HoAttributeCompositePass.ResetGlobalState();
+                requests[cameraId] = NewRequests(camera);
+                HoAttributeCompositeBindings.ResetGlobalState();
             }
             public void Dispose()
             {
                 if (disposed) return;
                 disposed = true;
-                if (!requests.TryGetValue(cameraId, out CameraRequests value) || !ReferenceEquals(value, current)) return;
-                if (previous != null) requests[cameraId] = previous;
-                else requests.Remove(cameraId);
+                // SubmitRenderRequest can replace the inner entry at beginCameraRendering and
+                // remove it at endCameraRendering. The caller still owns the saved outer state.
+                if (previous != null && previous.camera != null && previous.frame == Time.frameCount)
+                    requests[cameraId] = previous;
+                else
+                    requests.Remove(cameraId);
             }
         }
         private static void EndCamera(ScriptableRenderContext context, Camera camera)
         {
-            if (camera == null || !requests.ContainsKey(camera.GetInstanceID())) return;
-            if (camera.cameraType == CameraType.Game || camera.cameraType == CameraType.SceneView) Freeze(camera);
-            requests.Remove(camera.GetInstanceID());
+            if (camera == null) return;
+            int id = camera.GetInstanceID();
+#if UNITY_EDITOR
+            if (camera.cameraType == CameraType.Game || camera.cameraType == CameraType.SceneView)
+                LastSnapshot = requests.ContainsKey(id) ? Freeze(camera) : null;
+#endif
+            requests.Remove(id);
         }
+
         public static void DeclareForCamera(Camera camera, UnityEngine.Object owner, string displayName,
             IEnumerable<HoACQueryDescriptor> queries, IEnumerable<string> semanticNames = null,
             HoACDemandResources resources = HoACDemandResources.None, uint attributeMask = 0, uint laneMask = 0)
@@ -126,15 +140,10 @@ namespace HoUrpExtension.AttributeComposite
         {
             if (camera == null) return null;
             CameraRequests current = GetRequests(camera);
-            if (current.snapshot == null)
-            {
-                var all = new List<HoAttributeCompositeConsumerDeclaration>(current.consumers.Values);
-                all.AddRange(legacy.Values); // External unscoped callers conservatively apply to every camera.
-                current.snapshot = new HoAttributeCompositeDemandSnapshot(camera, current.sequence, current.frame, all);
-            }
-            LastSnapshot = current.snapshot;
-            return current.snapshot;
+            return current.snapshot ??= new HoAttributeCompositeDemandSnapshot(camera, current.sequence,
+                current.frame, current.consumers.Values);
         }
+
         public static void Remove(UnityEngine.Object owner, Camera camera = null)
         {
             if (owner == null) return;
@@ -145,28 +154,6 @@ namespace HoUrpExtension.AttributeComposite
             }
             else foreach (CameraRequests value in requests.Values)
                 if (value.snapshot == null) value.consumers.Remove(id);
-        }
-        // Legacy API remains conservative. New consumers should use the scoped API.
-        public static void Declare(string consumer, params string[] names)
-        {
-            if (!string.IsNullOrEmpty(consumer)) legacy[consumer] = new HoAttributeCompositeConsumerDeclaration(consumer, names);
-        }
-        public static void Remove(string consumer) { if (consumer != null) legacy.Remove(consumer); }
-        public static IReadOnlyList<HoAttributeCompositeConsumerDeclaration> Declarations
-        {
-            get
-            {
-                var result = new List<HoAttributeCompositeConsumerDeclaration>();
-                if (LastSnapshot != null) foreach (var item in LastSnapshot.Consumers) if (item.OwnerId != 0) result.Add(item);
-                result.AddRange(legacy.Values);
-                return result.AsReadOnly();
-            }
-        }
-        public static int CountUnresolved()
-        {
-            int total = 0;
-            foreach (var declaration in Declarations) total += declaration.UnresolvedNames.Length;
-            return total;
         }
     }
 }

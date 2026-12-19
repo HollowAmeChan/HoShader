@@ -132,7 +132,8 @@ namespace HoUrpExtension.Editor.ObjectBuffer
         private static void DrawConsumerTable()
         {
             EditorGUILayout.Space(4.0f);
-            IReadOnlyList<HoAttributeCompositeConsumerDeclaration> declarations = HoAttributeCompositeConsumerRegistry.Declarations;
+            IReadOnlyList<HoAttributeCompositeConsumerDeclaration> declarations = HoAttributeCompositeConsumerRegistry.LastSnapshot?.Consumers
+                ?? System.Array.Empty<HoAttributeCompositeConsumerDeclaration>();
             EditorGUILayout.LabelField($"消费者登记（{declarations.Count} 个）", EditorStyles.boldLabel);
             if (declarations.Count == 0)
             {
@@ -143,12 +144,12 @@ namespace HoUrpExtension.Editor.ObjectBuffer
             for (int i = 0; i < declarations.Count; i++)
             {
                 HoAttributeCompositeConsumerDeclaration declaration = declarations[i];
-                string[] unresolved = declaration.UnresolvedNames;
-                string[] names = declaration.Names;
-                string identity = declaration.OwnerId != 0 ? " #" + declaration.OwnerId : "（全局）";
-                string detail = names.Length > 0 ? string.Join(", ", names) : declaration.Resources.ToString();
+                IReadOnlyList<string> unresolved = declaration.UnresolvedNames;
+                IReadOnlyList<string> names = declaration.Names;
+                string identity = " #" + declaration.OwnerId;
+                string detail = names.Count > 0 ? string.Join(", ", names) : declaration.Resources.ToString();
                 string line = $"{declaration.Consumer}{identity}：{detail}";
-                if (unresolved.Length > 0 || declaration.InvalidQueryCount > 0)
+                if (unresolved.Count > 0 || declaration.InvalidQueryCount > 0)
                 {
                     EditorGUILayout.HelpBox($"{line}\n解析不到：{string.Join(", ", unresolved)} / 无效查询 {declaration.InvalidQueryCount}", MessageType.Warning);
                 }

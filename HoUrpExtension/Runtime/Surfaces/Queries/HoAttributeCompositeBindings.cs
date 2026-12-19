@@ -1,3 +1,4 @@
+using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.RenderGraphModule;
 using HoUrpExtension.ObjectBuffer;
@@ -6,6 +7,26 @@ namespace HoUrpExtension.AttributeComposite
 {
     internal static class HoAttributeCompositeBindings
     {
+        /// <summary>Clear camera-local availability before a camera can consume the bindings.</summary>
+        internal static void ResetGlobalState()
+        {
+            HoACSurfacePublicationPass.ResetGlobalState();
+            Shader.SetGlobalFloat(HoAttributeCompositeShaderConstants.ActiveId, 0.0f);
+            Shader.SetGlobalFloat(HoAttributeCompositeShaderConstants.LaneCountId, 0.0f);
+            Shader.SetGlobalFloat(HoAttributeCompositeShaderConstants.InputsPublishedId, 0);
+            Shader.SetGlobalVector(HoAttributeCompositeShaderConstants.InputFlagsId, Vector4.zero);
+            Shader.SetGlobalFloat(HoAttributeCompositeShaderConstants.PrecisionActiveId, 0);
+            Shader.SetGlobalFloat(HoAttributeCompositeShaderConstants.OutlineInheritanceActiveId,0);
+            Shader.SetGlobalTexture(HoAttributeCompositeShaderConstants.OutlineOwnerId,Texture2D.blackTexture);
+            Shader.SetGlobalFloat(HoAttributeCompositeShaderConstants.RawInputsAvailableId,0);
+            foreach (int textureId in HoAttributeCompositeShaderConstants.RawIdentityIds)
+                Shader.SetGlobalTexture(textureId,Texture2D.blackTexture);
+            foreach (int textureId in HoAttributeCompositeShaderConstants.RawSelectionIds)
+                Shader.SetGlobalTexture(textureId,Texture2D.blackTexture);
+            foreach (int textureId in HoAttributeCompositeShaderConstants.SelectionTextureIds)
+                Shader.SetGlobalTexture(textureId, Texture2D.blackTexture);
+        }
+
         public static void ReadQuery(IRasterRenderGraphBuilder builder, HoAttributeCompositeRenderGraphResources r,
             HoACQueryDescriptor query, bool intrinsicCoverage = false)
         {
