@@ -24,7 +24,10 @@ namespace HoUrpExtension.Tests
         [UnityTest] public IEnumerator ActualPipelineMsaa4OverlaysReceiverColor() => Validate(4);
         [UnityTest] public IEnumerator ActualPipelinePerspectiveOverlaysReceiverColor() => Validate(1, true);
 
-        private static IEnumerator Validate(int msaa = 1, bool perspective = false)
+        [UnityTest]
+        public IEnumerator SceneOnlyPreviewsDoNotReplaceGameCameraAO() => Validate(previewsOnly: true);
+
+        private static IEnumerator Validate(int msaa = 1, bool perspective = false, bool previewsOnly = false)
         {
             var created = new List<Object>();
             T Keep<T>(T x) where T : Object
@@ -131,6 +134,51 @@ namespace HoUrpExtension.Tests
                     pixels.Apply();
                     return pixels.GetPixel(Mathf.Clamp((int)(x * source.width), 0, source.width - 1), Mathf.Clamp((int)(y * source.height), 0, source.height - 1)).r;
                 }
+                if (previewsOnly)
+                {
+                    effects.capsuleAOEnabled = false;
+                    geometry.SetActive(true);
+                    gtao.SetActive(true);
+                    gtaoVolume.enable.Override(true);
+                    gtaoVolume.publishAOTextureOnly.Override(false);
+                    gtaoVolume.temporalFrameCount.Override(4);
+                    gtaoVolume.debugInSceneView.Override(true);
+                    gtaoVolume.debugInGameView.Override(false);
+                    Render();
+                    Assert.IsTrue(probe.hasVisibility);
+                    foreach (HoGTAODebugMode mode in Enum.GetValues(typeof(HoGTAODebugMode)))
+                    {
+                        gtaoVolume.debugMode.Override(mode);
+                        Render();
+                        Assert.IsTrue(probe.hasVisibility, $"Scene preview {mode} displaced Game AO.");
+                        Assert.AreEqual(0, probe.previewCount, $"Scene preview {mode} allocated a Game preview grid.");
+                    }
+
+                    gtaoVolume.debugInGameView.Override(true);
+                    gtaoVolume.debugMode.Override(HoGTAODebugMode.All);
+                    Render();
+                    Assert.IsTrue(probe.hasVisibility);
+                    Assert.AreEqual(5, probe.previewCount, "The all-views grid must include temporal rejection.");
+                    gtaoVolume.debugMode.Override(HoGTAODebugMode.Temporal);
+                    Render();
+                    Assert.IsTrue(probe.hasAO);
+                    Assert.IsFalse(probe.hasVisibility, "Do not let a consumer modify a preview texture as visibility.");
+                    gtaoVolume.debugInGameView.Override(false);
+                    Render();
+                    Assert.IsTrue(probe.hasVisibility);
+                    Assert.AreEqual(0, probe.previewCount);
+
+                    geometry.SetActive(false);
+                    Render();
+                    Assert.IsFalse(probe.hasAO);
+                    geometry.SetActive(true);
+                    Render();
+                    Assert.IsTrue(probe.hasVisibility);
+                    Assert.AreEqual(0f, Shader.GetGlobalFloat("_HoGTAOHistoryValid"),
+                        "Do not reuse history across missing geometry.");
+                    yield break;
+                }
+
                 effects.capsuleAOEnabled = false;
                 Render();
                 yield return null;
@@ -299,7 +347,8 @@ namespace HoUrpExtension.Tests
     {
         public Material material;
         public RTHandle destination;
-        public bool hasAO;
+        public bool hasAO, hasVisibility;
+        public int previewCount;
         private ProbePass pass;
         public override void Create() => pass = new ProbePass(this);
         public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData) => renderer.EnqueuePass(pass);
@@ -317,9 +366,12 @@ namespace HoUrpExtension.Tests
             }
             public override void RecordRenderGraph(RenderGraph graph, ContextContainer frame)
             {
-                Type type = typeof(HoGTAOSettings).Assembly.GetType("HoUrpExtension.GTAO.HoGTAORenderGraphResources", true);
-                object resources = typeof(ContextContainer).GetMethod("GetOrCreate").MakeGenericMethod(type).Invoke(frame, null);
-                TextureHandle ao = (TextureHandle)type.GetField("aoTexture").GetValue(resources);
+                var resources = frame.GetOrCreate<HoGTAORenderGraphResources>();
+                TextureHandle ao = resources.aoTexture;
+                owner.hasVisibility = resources.canAppend && ao.IsValid();
+                owner.previewCount = 0;
+                foreach (var view in resources.debugViews)
+                    if (view.IsValid()) owner.previewCount++;
                 owner.hasAO = ao.IsValid();
                 if (!owner.hasAO)
                     return;

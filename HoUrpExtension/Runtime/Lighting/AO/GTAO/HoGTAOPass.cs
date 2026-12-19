@@ -135,13 +135,10 @@ namespace HoUrpExtension.GTAO
             public bool previousOrthographic;
         }
 
-        private sealed class BlitData
+        private sealed class VisibilityData
         {
             public Material material;
             public TextureHandle source;
-            public TextureHandle destination;
-            public int passIndex;
-            public bool publishAO;
         }
 
         private sealed class SpatialData
@@ -238,15 +235,8 @@ namespace HoUrpExtension.GTAO
             // Opaque materials read AO. HoURP resolves the same event in Renderer order,
             // so place Geometry Buffer above GTAO.
             renderPassEvent = RenderPassEvent.BeforeRenderingOpaques;
-            // Motion vectors are only needed by temporal accumulation or its
-            // diagnostics. Low quality can therefore avoid scheduling the
-            // full-resolution URP motion-vector pass altogether.
-            bool needsMotion = settings != null
-                && (settings.temporalFrameCount > 0
-                    || settings.debugMode == HoGTAODebugMode.Temporal
-                    || settings.debugMode == HoGTAODebugMode.All
-                    || settings.debugMode == HoGTAODebugMode.Motion);
-            ConfigureInput(needsMotion ? ScriptableRenderPassInput.Motion : ScriptableRenderPassInput.None);
+            ConfigureInput(settings != null && settings.NeedsMotion
+                ? ScriptableRenderPassInput.Motion : ScriptableRenderPassInput.None);
         }
 
         public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)
@@ -262,18 +252,13 @@ namespace HoUrpExtension.GTAO
                 || !geometry.normalDepthTexture.IsValid()
                 || !geometry.depthTexture.IsValid())
             {
+                history.Invalidate();
                 return;
             }
 
             UniversalCameraData cameraData = frameData.Get<UniversalCameraData>();
             bool debugTemporal = settings.debugMode == HoGTAODebugMode.Temporal;
-            bool debugRawGeometry = settings.debugMode == HoGTAODebugMode.Depth
-                || settings.debugMode == HoGTAODebugMode.Normal
-                || settings.debugMode == HoGTAODebugMode.Motion;
-            bool temporalEnabled = settings.temporalFrameCount > 0
-                || debugTemporal
-                || settings.debugMode == HoGTAODebugMode.All;
-            bool needsMotion = temporalEnabled || settings.debugMode == HoGTAODebugMode.Motion;
+            bool temporalEnabled = settings.NeedsHistory;
 
             int divisor = Mathf.Max(1, settings.ResolutionDivisor);
             int fullWidth = Mathf.Max(1, cameraData.cameraTargetDescriptor.width);
@@ -321,7 +306,7 @@ namespace HoUrpExtension.GTAO
 
             HoGTAORenderGraphResources gtao = frameData.GetOrCreate<HoGTAORenderGraphResources>();
             TextureHandle temporalMotionVectors = TextureHandle.nullHandle;
-            if (needsMotion)
+            if (settings.NeedsMotion)
             {
                 bool gameCameraMotion = cameraData.cameraType == CameraType.Game;
                 temporalMotionVectors = gameCameraMotion
@@ -341,7 +326,7 @@ namespace HoUrpExtension.GTAO
             TextureHandle generateMotionVectors = temporalMotionVectors;
             TextureHandle motionMask = TextureHandle.nullHandle;
             TextureHandle motionDelta = TextureHandle.nullHandle;
-            if (motionMaterial != null && needsMotion)
+            if (motionMaterial != null && settings.NeedsMotion)
             {
                 UniversalRenderingData renderingData = frameData.Get<UniversalRenderingData>();
                 RecordObjectMotionPasses(
@@ -400,7 +385,7 @@ namespace HoUrpExtension.GTAO
                 data.previousDepthToViewParams = previousDepthToViewParams;
                 data.orthographic = currentOrthographic ? 1.0f : 0.0f;
                 data.previousOrthographic = previousOrthographic ? 1.0f : 0.0f;
-                data.useCameraMotion = needsMotion
+                data.useCameraMotion = settings.NeedsMotion
                     && !generateMotionVectors.IsValid()
                     && cameraData.cameraType == CameraType.SceneView;
                 data.screenSize = screenSize;
@@ -470,7 +455,7 @@ namespace HoUrpExtension.GTAO
                 RecordAllDebugViews(renderGraph, frameData, gtao, geometry.normalDepthTexture, geometry.depthTexture,
                     generateMotionVectors, motionMask, motionDelta, currentDesc);
 
-            if (debugRawGeometry)
+            if (settings.RawPreview)
             {
                 // Publish the generated AO for the later feature-local debug pass.
                 // The presentation pass must run after opaques/post-processing so
@@ -701,25 +686,7 @@ namespace HoUrpExtension.GTAO
 
             if (settings.debugMode == HoGTAODebugMode.All) gtao.debugViews[0] = spatial;
 
-            if (settings.debugMode == HoGTAODebugMode.AO)
-            {
-                // HTrace's AO debug view is taken after temporal and spatial
-                // denoising. Keep those passes active so the debug image
-                // converges instead of showing the raw animated march noise.
-                // Publish the visibility form as well, so Ho materials
-                // continue to consume AO while the feature-local debug view
-                // is active.
-                gtao.aoTexture = RecordBlit(
-                    renderGraph,
-                    frameData,
-                    spatial,
-                    resourceData.activeColorTexture,
-                    material,
-                    "Ho-GTAO Output");
-                return;
-            }
-
-            gtao.aoTexture = RecordBlit(renderGraph, frameData, spatial, resourceData.activeColorTexture, material, "Ho-GTAO Output");
+            PublishVisibility(renderGraph, frameData, spatial, resourceData.activeColorTexture, gtao);
         }
 
         private sealed class AllDebugData
@@ -989,71 +956,38 @@ namespace HoUrpExtension.GTAO
             return mips;
         }
 
-        private TextureHandle RecordBlit(RenderGraph renderGraph, ContextContainer frameData, TextureHandle source, TextureHandle cameraColor, Material blitMaterial, string passName)
+        private void PublishVisibility(RenderGraph graph, ContextContainer frame, TextureHandle source,
+            TextureHandle cameraColor, HoGTAORenderGraphResources output)
         {
-            TextureDesc destinationDesc = renderGraph.GetTextureDesc(cameraColor);
-            bool isDebug = passName == "Ho-GTAO Debug Output";
-            destinationDesc.name = isDebug ? "_HoGTAODebugColor" : "_HoAOTexture";
-            destinationDesc.clearBuffer = false;
-            destinationDesc.depthBufferBits = 0;
-            if (!isDebug)
-            {
-                // _HoAOTexture is a screen-space semantic that opaque materials
-                // sample as a plain texture at the pixel centre
-                // (Ho: TEXTURE2D_SCREEN(_HoAOTexture) + HO_EXT_SAMPLE_SCREEN).
-                // It must therefore not inherit the camera color attachment's
-                // MSAA sample count or be bound as Texture2DMS: sampling a
-                // multisampled resource through a Texture2D declaration is not
-                // defined by the API and behaves differently per platform.
-                // Every other auxiliary texture in this feature already opts out
-                // of MSAA explicitly; this one was missing it.
-                destinationDesc.msaaSamples = MSAASamples.None;
-                destinationDesc.bindTextureMS = false;
-                // The consumer samples with a linear sampler, so match it here
-                // instead of inheriting the camera color's filter mode.
-                destinationDesc.filterMode = FilterMode.Bilinear;
-            }
+            // Forward materials sample visibility at pixel centers, including on MSAA cameras.
+            TextureDesc desc = graph.GetTextureDesc(cameraColor);
+            desc.name = "_HoAOTexture";
+            desc.clearBuffer = false;
+            desc.depthBufferBits = 0;
+            desc.msaaSamples = MSAASamples.None;
+            desc.bindTextureMS = false;
+            desc.filterMode = FilterMode.Bilinear;
 
-            TextureHandle destination = renderGraph.CreateTexture(destinationDesc);
+            var destination = graph.CreateTexture(desc);
+            output.aoTexture = destination;
+            output.canAppend = true;
+            output.cameraId = frame.Get<UniversalCameraData>().camera.GetInstanceID();
+            output.size = new Vector2Int(desc.width, desc.height);
+            frame.GetOrCreate<HoTransparentShadowDrawData>().RegisterTexture(destination);
 
-            if (!isDebug)
+            using var builder = graph.AddRasterRenderPass<VisibilityData>("Ho-GTAO Output", out var data, ProfilingSampler);
+            data.material = material;
+            data.source = source;
+            builder.UseTexture(source, AccessFlags.Read);
+            builder.SetRenderAttachment(destination, 0, AccessFlags.Write);
+            builder.SetGlobalTextureAfterPass(destination, HoGTAOShaderConstants.AOTextureId);
+            builder.AllowGlobalStateModification(true);
+            builder.AllowPassCulling(false);
+            builder.SetRenderFunc(static (VisibilityData passData, RasterGraphContext context) =>
             {
-                var camera = frameData.Get<UniversalCameraData>();
-                var output = frameData.GetOrCreate<HoGTAORenderGraphResources>();
-                output.aoTexture = destination;
-                output.canAppend = true;
-                output.cameraId = camera.camera.GetInstanceID();
-                output.size = new Vector2Int(destinationDesc.width, destinationDesc.height);
-                frameData.GetOrCreate<HoTransparentShadowDrawData>().RegisterTexture(destination);
-            }
-
-            using (var builder = renderGraph.AddRasterRenderPass<BlitData>(passName, out BlitData data, ProfilingSampler))
-            {
-                data.material = blitMaterial;
-                data.source = source;
-                data.destination = destination;
-                data.passIndex = isDebug ? 0 : 4;
-                data.publishAO = !isDebug;
-                builder.UseTexture(data.source, AccessFlags.Read);
-                builder.SetRenderAttachment(data.destination, 0, AccessFlags.Write);
-                if (!isDebug)
-                {
-                    builder.SetGlobalTextureAfterPass(data.destination, HoGTAOShaderConstants.AOTextureId);
-                }
-                builder.AllowGlobalStateModification(true);
-                builder.AllowPassCulling(false);
-                builder.SetRenderFunc(static (BlitData passData, RasterGraphContext context) =>
-                {
-                    Blitter.BlitTexture(context.cmd, passData.source, new Vector4(1, 1, 0, 0), passData.material, passData.passIndex);
-                    if (passData.publishAO) context.cmd.SetGlobalFloat(HoGTAOShaderConstants.AOAvailableId, 1f);
-                });
-            }
-
-            if (isDebug)
-            {
-                frameData.Get<UniversalResourceData>().cameraColor = destination;
-            }
-            return destination;
+                Blitter.BlitTexture(context.cmd, passData.source, new Vector4(1, 1, 0, 0), passData.material, 4);
+                context.cmd.SetGlobalFloat(HoGTAOShaderConstants.AOAvailableId, 1f);
+            });
         }
     }
 }

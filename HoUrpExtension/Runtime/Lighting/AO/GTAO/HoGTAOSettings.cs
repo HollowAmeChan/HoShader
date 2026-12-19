@@ -90,6 +90,14 @@ namespace HoUrpExtension.GTAO
 
         public int ResolutionDivisor => resolution == HoGTAOResolution.Full ? 1 : resolution == HoGTAOResolution.Half ? 2 : 4;
 
+        internal bool RawPreview => debugMode == HoGTAODebugMode.Depth || debugMode == HoGTAODebugMode.Normal
+            || debugMode == HoGTAODebugMode.Motion;
+
+        internal bool NeedsHistory => !RawPreview && (temporalFrameCount > 0
+            || debugMode == HoGTAODebugMode.Temporal || debugMode == HoGTAODebugMode.All);
+
+        internal bool NeedsMotion => NeedsHistory || debugMode == HoGTAODebugMode.Motion;
+
         internal void CopyFrom(HoGTAOSettings source)
         {
             publishAOTextureOnly = source.publishAOTextureOnly;

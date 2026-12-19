@@ -19,7 +19,6 @@ namespace HoUrpExtension.GTAO
         private Material material;
         private Shader shader;
         private Material motionMaterial;
-        private Shader motionShader;
         private Material debugMaterial;
         private readonly Dictionary<Camera, HoGTAOHistory> cameraHistories = new();
         private readonly List<Camera> destroyedCameras = new();
@@ -55,13 +54,18 @@ namespace HoUrpExtension.GTAO
 
             ResolveVolume();
             HoGTAOSettings activeSettings = runtimeSettings;
+            // A preview can replace the AO product, so resolve its camera scope before
+            // scheduling any motion, history, or debug work.
+            if (!(cameraType == CameraType.Game ? activeSettings.debugInGameView : activeSettings.debugInSceneView))
+                activeSettings.debugMode = HoGTAODebugMode.Off;
+
             if (!activeSettings.enabled || activeSettings.publishAOTextureOnly)
             {
                 ReleaseHistory(camera);
                 if (activeSettings.enabled)
                 {
                     renderer.EnqueuePass(publishOnlyPass);
-                    EnqueueDebug(renderer, ref renderingData, true, activeSettings);
+                    EnqueueDebug(renderer, camera, activeSettings);
                 }
                 return;
             }
@@ -80,12 +84,10 @@ namespace HoUrpExtension.GTAO
                 material = CoreUtils.CreateEngineMaterial(shader);
             }
 
-            Shader currentMotionShader = Shader.Find(HoGTAOShaderConstants.MotionShaderName);
-            if (motionMaterial == null || motionShader != currentMotionShader)
+            if (activeSettings.NeedsMotion && motionMaterial == null)
             {
-                CoreUtils.Destroy(motionMaterial);
-                motionShader = currentMotionShader;
-                motionMaterial = motionShader != null ? CoreUtils.CreateEngineMaterial(motionShader) : null;
+                var motionShader = Shader.Find(HoGTAOShaderConstants.MotionShaderName);
+                if (motionShader != null) motionMaterial = CoreUtils.CreateEngineMaterial(motionShader);
             }
 
             if (!cameraHistories.TryGetValue(camera, out HoGTAOHistory cameraHistory))
@@ -98,7 +100,7 @@ namespace HoUrpExtension.GTAO
                 cameraHistory.Invalidate();
             pass.Setup(activeSettings, material, motionMaterial, cameraHistory);
             renderer.EnqueuePass(pass);
-            EnqueueDebug(renderer, ref renderingData, false, activeSettings);
+            EnqueueDebug(renderer, camera, activeSettings);
         }
 
         private void ReleaseHistory(Camera camera)
@@ -115,21 +117,19 @@ namespace HoUrpExtension.GTAO
             destroyedCameras.Clear();
         }
 
-        private void EnqueueDebug(ScriptableRenderer renderer, ref RenderingData renderingData, bool publishOnly, HoGTAOSettings settings)
+        private void EnqueueDebug(ScriptableRenderer renderer, Camera camera, HoGTAOSettings settings)
         {
-            CameraType cameraType = renderingData.cameraData.cameraType;
-            bool debugEnabledForCamera = (publishOnly ? settings.debugMode == HoGTAODebugMode.AO : settings.debugMode != HoGTAODebugMode.Off)
-                && ((cameraType == CameraType.SceneView && settings.debugInSceneView)
-                    || (cameraType == CameraType.Game && settings.debugInGameView));
-            if (debugEnabledForCamera && debugMaterial == null)
+            if (settings.debugMode == HoGTAODebugMode.Off) return;
+            if (settings.publishAOTextureOnly && settings.debugMode != HoGTAODebugMode.AO) return;
+            if (debugMaterial == null)
             {
                 var debugShader = Shader.Find(HoGTAOShaderConstants.DebugShaderName);
                 if (debugShader != null) debugMaterial = CoreUtils.CreateEngineMaterial(debugShader);
             }
-            if (debugEnabledForCamera && debugMaterial != null)
+            if (debugMaterial != null)
             {
                 debugPass.Setup(debugMaterial, settings.debugMode, settings.debugIntensity);
-                debugPass.Enqueue(renderer, renderingData.cameraData.camera);
+                debugPass.Enqueue(renderer, camera);
             }
         }
 
@@ -154,7 +154,6 @@ namespace HoUrpExtension.GTAO
             material = null;
             shader = null;
             motionMaterial = null;
-            motionShader = null;
             debugMaterial = null;
             foreach (HoGTAOHistory cameraHistory in cameraHistories.Values)
             {
