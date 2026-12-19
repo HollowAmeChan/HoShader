@@ -23,17 +23,9 @@ namespace HoUrpExtension.ObjectBuffer
     [Serializable]
     [VolumeComponentMenu(HoVolumeNames.ObjectBuffer)]
     [SupportedOnRenderPipeline(typeof(UniversalRenderPipelineAsset))]
-#if UNITY_6000_3_OR_NEWER
     [DisplayInfo(name = HoVolumeNames.ObjectBuffer)]
-#endif
     public sealed class HoObjectBufferVolume : VolumeComponent, IPostProcessComponent
     {
-        public HoObjectBufferVolume()
-        {
-#if !UNITY_6000_3_OR_NEWER
-            displayName = HoVolumeNames.ObjectBuffer;
-#endif
-        }
 
         [InspectorName("启用")]
         public BoolParameter enable = new BoolParameter(false);

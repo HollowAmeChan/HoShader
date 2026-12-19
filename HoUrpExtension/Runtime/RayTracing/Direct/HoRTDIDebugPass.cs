@@ -1,4 +1,3 @@
-#pragma warning disable CS0618,CS0672
 using HoUrpExtension.Debugging;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -36,14 +35,6 @@ namespace HoUrpExtension.RTDI
                     HoDebugGrid.Draw(ctx.cmd,data.material,data.mode,ModeId,HoRTDIDebugViewInfo.Views,data.size);
                 });
             }
-        }
-        public override void Execute(ScriptableRenderContext rendering,ref RenderingData data)
-        {
-            var cmd=CommandBufferPool.Get("Ho-RTDI debug");CoreUtils.SetRenderTarget(cmd,DebugTarget);
-            cmd.SetGlobalTexture("_HoRTDIDiffuseTexture",context.PublishedDiffuse.nameID);cmd.SetGlobalTexture("_HoRTDISpecularTexture",context.PublishedSpecular.nameID);
-            cmd.SetGlobalTexture("_HoRTDIRawDiffuseTexture",context.diffuse.nameID);cmd.SetGlobalTexture("_HoRTDIRawSpecularTexture",context.specular.nameID);
-            HoDebugGrid.Draw(CommandBufferHelpers.GetRasterCommandBuffer(cmd),material,(int)mode,ModeId,HoRTDIDebugViewInfo.Views,new Vector2Int(DebugTarget.rt.width,DebugTarget.rt.height));
-            rendering.ExecuteCommandBuffer(cmd);CommandBufferPool.Release(cmd);PublishCompatibility(data.cameraData.camera);
         }
     }
 }

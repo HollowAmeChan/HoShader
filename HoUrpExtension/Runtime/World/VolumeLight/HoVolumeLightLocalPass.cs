@@ -23,7 +23,6 @@ namespace HoUrpExtension.VolumeLight
         // Scratch space for recording only. RenderGraph jobs receive their own matrix copies.
         private readonly Matrix4x4[] views = new Matrix4x4[6], projections = new Matrix4x4[6], matrices = new Matrix4x4[6];
         private readonly Plane[] cullPlanes = new Plane[6];
-        internal int Count { get; private set; }
         internal HoVolumeLightLocalPass() { renderPassEvent = RenderPassEvent.BeforeRenderingTransparents; ConfigureInput(ScriptableRenderPassInput.Depth); }
         internal void Setup(float intensity, float anisotropy, float distance, bool useScissor)
         {
@@ -33,7 +32,7 @@ namespace HoUrpExtension.VolumeLight
         internal void Dispose()
         {
             CoreUtils.Destroy(material); material = null; noise?.Release(); noise = null;
-            sources.Clear(); visibleIndices.Clear(); Count = 0;
+            sources.Clear(); visibleIndices.Clear();
         }
         private sealed class ShadowData
         {
@@ -121,19 +120,25 @@ namespace HoUrpExtension.VolumeLight
                 Mathf.Min(full.height, Mathf.Ceil(hi.y * full.height) + 2));
         }
 
+        private static void SetStatus(HoVolumeLightSource source, string reason) => source.Status = reason;
+
+        private static void SetAllStatus(string reason)
+        {
+            foreach (var source in HoVolumeLightSource.Active)
+                if (source && source.isActiveAndEnabled) source.Status = reason;
+        }
+
         public override void RecordRenderGraph(RenderGraph graph, ContextContainer frame)
         {
-            Count = 0;
             var cameraData = frame.Get<UniversalCameraData>(); var lights = frame.Get<UniversalLightData>();
-            var snapshot = HoVolumeLightDiagnostics.Begin(cameraData.camera, lights.visibleLights.Length);
             sources.Clear(); visibleIndices.Clear();
             if (HoVolumeLightSource.Active.Count == 0) return;
             var medium = frame.GetOrCreate<HoAtmosphereMediumResources>(); var resources = frame.Get<UniversalResourceData>();
-            if (!medium.IsValid) { snapshot.SkipAll("无有效大气介质"); return; }
-            if (!resources.cameraDepthTexture.IsValid()) { snapshot.SkipAll("无相机深度"); return; }
-            if (intensity <= 0) { snapshot.SkipAll("相机体积光强度为零"); return; }
+            if (!medium.IsValid) { SetAllStatus("无有效大气介质"); return; }
+            if (!resources.cameraDepthTexture.IsValid()) { SetAllStatus("无相机深度"); return; }
+            if (intensity <= 0) { SetAllStatus("相机体积光强度为零"); return; }
             var rendering = frame.Get<UniversalRenderingData>(); var shadowData = frame.Get<UniversalShadowData>();
-            if (material == null) { var shader = Resources.Load<Shader>("HoVolumeLightLocal"); if (shader == null) { snapshot.SkipAll("局部体积光 Shader 缺失"); return; } material = CoreUtils.CreateEngineMaterial(shader); }
+            if (material == null) { var shader = Resources.Load<Shader>("HoVolumeLightLocal"); if (shader == null) { SetAllStatus("局部体积光 Shader 缺失"); return; } material = CoreUtils.CreateEngineMaterial(shader); }
             if (noise == null || noise.externalTexture == null) { noise?.Release(); noise = RTHandles.Alloc(Resources.Load<Texture2D>("HoVolumeLightBlueNoise")); }
             for (int i = 0; i < lights.visibleLights.Length; ++i)
             {
@@ -149,11 +154,11 @@ namespace HoUrpExtension.VolumeLight
             {
                 if (source == null || !source.isActiveAndEnabled) continue;
                 var light = source.Source;
-                if (light == null || !light.isActiveAndEnabled || light.intensity <= 0 || source.intensity <= 0) { snapshot.Set(source, "灯光或体积亮度已关闭"); continue; }
-                if (light.type != LightType.Spot && light.type != LightType.Point) { snapshot.Set(source, "仅支持 Point / Spot"); continue; }
-                if (!visibleIndices.TryGetValue(light.GetInstanceID(), out int visibleIndex)) { snapshot.Set(source, "本相机无可见照亮范围"); continue; }
+                if (light == null || !light.isActiveAndEnabled || light.intensity <= 0 || source.intensity <= 0) { SetStatus(source, "灯光或体积亮度已关闭"); continue; }
+                if (light.type != LightType.Spot && light.type != LightType.Point) { SetStatus(source, "仅支持 Point / Spot"); continue; }
+                if (!visibleIndices.TryGetValue(light.GetInstanceID(), out int visibleIndex)) { SetStatus(source, "本相机无可见照亮范围"); continue; }
                 var bounds = new Bounds(light.transform.position, Vector3.one * light.range * 2);
-                if (!bounds.Intersects(medium.snapshot.bounds)) { snapshot.Set(source, "与大气区域不相交"); continue; }
+                if (!bounds.Intersects(medium.snapshot.bounds)) { SetStatus(source, "与大气区域不相交"); continue; }
                 bool point = light.type == LightType.Point;
                 // Use the same scale-free pose for spot attenuation and the cone intersection.
                 var lightPose = Matrix4x4.TRS(light.transform.position, light.transform.rotation, Vector3.one);
@@ -203,7 +208,7 @@ namespace HoUrpExtension.VolumeLight
                         var atlas = Matrix4x4.identity; atlas.m00 = 1f / columns; atlas.m11 = 1f / rows;
                         atlas.m03 = (float)(face % columns) / columns; atlas.m13 = (float)(face / columns) / rows;
                         matrices[face] = atlas * matrices[face];
-                        using var builder = graph.AddRasterRenderPass<ShadowData>("Ho Local LightDepth Face " + face, out var data, global::HoUrpExtension.NativeMarkers.Marker46);
+                        using var builder = graph.AddRasterRenderPass<ShadowData>("Ho Local LightDepth Face " + face, out var data, HoVolumeLightLocalPassProfiling.VolumeLightLocalShadow);
                         var settings = new ShadowDrawingSettings(shadowCull, shadowIndex) { splitIndex = face, useRenderingLayerMaskTest = UniversalRenderPipeline.asset.useRenderingLayers };
                         data.list = graph.CreateShadowRendererList(ref settings); builder.UseRendererList(data.list);
                         data.view = view; data.projection = projection; data.cameraView = cameraData.GetViewMatrix(); data.cameraProjection = cameraData.GetProjectionMatrix();
@@ -223,13 +228,13 @@ namespace HoUrpExtension.VolumeLight
                     }
                 }
                 if (DebugShadowTarget != null && captured)
-                    using (var builder = graph.AddRasterRenderPass<DebugData>("Local depth readback", out var data, global::HoUrpExtension.NativeMarkers.Marker47))
+                    using (var builder = graph.AddRasterRenderPass<DebugData>("Local depth readback", out var data, HoVolumeLightLocalPassProfiling.VolumeLightDebug))
                     {
                         data.material = material; data.shadow = shadow; builder.UseTexture(shadow, AccessFlags.Read);
                         builder.SetRenderAttachment(graph.ImportTexture(DebugShadowTarget), 0, AccessFlags.WriteAll); builder.AllowGlobalStateModification(true);
                         builder.SetRenderFunc(static (DebugData d, RasterGraphContext ctx) => { ctx.cmd.SetGlobalTexture("_HoDebugShadow", d.shadow); Blitter.BlitTexture(ctx.cmd, new Vector4(1,1,0,0), d.material, 1); });
                     }
-                using (var builder = graph.AddRasterRenderPass<DrawData>("Ho Local Volume " + light.name, out var data, global::HoUrpExtension.NativeMarkers.Marker48))
+                using (var builder = graph.AddRasterRenderPass<DrawData>("Ho Local Volume " + light.name, out var data, HoVolumeLightLocalPassProfiling.VolumeLightLocalDraw))
                 {
                     data.material = material; data.medium = medium; data.depth = resources.cameraDepthTexture; data.shadow = shadow; data.noise = graph.ImportTexture(noise);
                     if (captured) System.Array.Copy(matrices, data.shadowMatrices ??= new Matrix4x4[6], faces);
@@ -261,22 +266,16 @@ namespace HoUrpExtension.VolumeLight
                         if (d.restrictRaster) ctx.cmd.DisableScissorRect();
                     });
                 }
-                snapshot.Set(source, source.quality == HoVolumeLightQuality.SD ? "SD：范围 / 场景深度" : captured ? "HD：独立光源遮挡" : "HD：当前无有效 ShadowCaster");
-                ref var stats = ref snapshot.stats;
-                stats.Draws++;
-                if (point) stats.Point++; else stats.Spot++;
-                if (source.quality == HoVolumeLightQuality.SD) stats.SD++; else stats.HD++;
-                if (cookie >= 0) stats.Cookies++;
-                if (captured)
-                {
-                    stats.ShadowFaces += faces;
-                    stats.ShadowTexels += (long)resolution * resolution * faces;
-                }
-                stats.FullscreenPixels += (long)desc.width * desc.height;
-                stats.RasterPixels += (long)scissor.width * (long)scissor.height;
-                Count++;
+                SetStatus(source, source.quality == HoVolumeLightQuality.SD ? "SD：范围 / 场景深度" : captured ? "HD：独立光源遮挡" : "HD：当前无有效 ShadowCaster");
             }
             sources.Clear();
         }
+    }
+
+    internal static class HoVolumeLightLocalPassProfiling
+    {
+        internal static readonly UnityEngine.Rendering.ProfilingSampler VolumeLightLocalShadow = new("Ho-VolumeLight Local Shadow");
+        internal static readonly UnityEngine.Rendering.ProfilingSampler VolumeLightDebug = new("Ho-VolumeLight Debug");
+        internal static readonly UnityEngine.Rendering.ProfilingSampler VolumeLightLocalDraw = new("Ho-VolumeLight Local Draw");
     }
 }

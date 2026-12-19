@@ -64,8 +64,8 @@ namespace HoUrpExtension.SubsurfaceScattering
         Screen = 2,
         [InspectorName("颜色注入")]
         ColorInject = 3,
-        [InspectorName("Legacy Max")]
-        LegacyMax = 4
+        [InspectorName("Max Coverage")]
+        MaxCoverage = 4
     }
 
     [Serializable]

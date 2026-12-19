@@ -1,4 +1,3 @@
-#pragma warning disable CS0618, CS0672
 using HoUrpExtension.Debugging;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -31,7 +30,7 @@ namespace HoUrpExtension.Atmosphere
             environmentPass = new EnvironmentPass(cache);
             mediumPass?.Dispose();
             mediumPass = new HoAtmosphereMediumPass();
-            debugPass?.ReleaseDebugResources();
+
             debugPass = new HoAtmosphereDebugPass();
             if (!registered)
             {
@@ -118,15 +117,15 @@ namespace HoUrpExtension.Atmosphere
             HoAtmosphereBindings.ResetGlobals();
             cache?.Dispose(); cache = null;
             mediumPass?.Dispose(); mediumPass = null; Medium = default;
-            debugPass?.ReleaseDebugResources(); debugPass = null;
+            debugPass = null;
             CoreUtils.Destroy(debugMaterial); debugMaterial = null;
             environmentPass = null;
         }
 
         private sealed class EnvironmentPass : ScriptableRenderPass
         {
-            private static readonly ProfilingSampler CaptureProfilingSampler = global::HoUrpExtension.NativeMarkers.Marker0;
-            private static readonly ProfilingSampler PublishProfilingSampler = global::HoUrpExtension.NativeMarkers.Marker1;
+            private static readonly ProfilingSampler CaptureProfilingSampler = new("Ho-Atmosphere Capture");
+            private static readonly ProfilingSampler PublishProfilingSampler = new("Ho-Atmosphere Publish");
             private readonly HoAtmosphereCache cache;
             private new HoAtmosphereCache.Input input;
             private Vector4 parameters, tint, constant;
@@ -154,7 +153,6 @@ namespace HoUrpExtension.Atmosphere
                         var faceCamera = cache.FaceCamera(face);
                         var list = graph.CreateSkyboxRendererList(faceCamera);
                         // The RG raster attachment fallback does not select all cube faces correctly on D3D11.
-                        // Explicit CubemapFace binding also matches the compatibility path.
                         using (var builder = graph.AddUnsafePass<FaceData>("HoAtmosphere Capture " + (CubemapFace)face, out var data))
                         {
                             data.list = list; data.size = input.resolution; data.face = face; data.last = face == 5; data.cache = cache; data.input = input;
@@ -201,45 +199,6 @@ namespace HoUrpExtension.Atmosphere
                 }
             }
 
-            public override void Execute(ScriptableRenderContext context, ref RenderingData renderingData)
-            {
-                var cmd = CommandBufferPool.Get("HoAtmosphere");
-                using (new ProfilingScope(cmd, CaptureProfilingSampler))
-                {
-                    if (input.capture)
-                    {
-                        for (int face = 0; face < 6; ++face)
-                        {
-                            var faceCamera = cache.FaceCamera(face);
-                            var list = context.CreateSkyboxRendererList(faceCamera);
-                            cmd.SetRenderTarget(input.texture.nameID, 0, (CubemapFace)face);
-                            cmd.SetViewport(new Rect(0, 0, input.resolution, input.resolution));
-                            cmd.ClearRenderTarget(false, true, Color.clear);
-                            cmd.SetViewProjectionMatrices(faceCamera.worldToCameraMatrix, faceCamera.projectionMatrix);
-                            cmd.DrawRendererList(list);
-                        }
-                        cmd.SetViewProjectionMatrices(renderingData.cameraData.GetViewMatrix(), renderingData.cameraData.GetProjectionMatrix());
-                        CoreUtils.SetRenderTarget(cmd, renderingData.cameraData.renderer.cameraColorTargetHandle,
-                            renderingData.cameraData.renderer.cameraDepthTargetHandle);
-                        var descriptor = renderingData.cameraData.cameraTargetDescriptor;
-                        cmd.SetViewport(renderingData.cameraData.isDefaultViewport
-                            ? new Rect(0, 0, descriptor.width, descriptor.height)
-                            : renderingData.cameraData.camera.pixelRect);
-                        cache.Complete(input);
-                    }
-                }
-                cmd.SetGlobalTexture(HoAtmosphereBindings.RadianceId, input.texture.nameID);
-                cmd.SetGlobalVector(HoAtmosphereBindings.ParametersId, parameters);
-                cmd.SetGlobalVector(HoAtmosphereBindings.TintId, tint);
-                cmd.SetGlobalVector(HoAtmosphereBindings.ConstantId, constant);
-                HoAtmosphereBindings.compatibilityTexture = input.texture;
-                HoAtmosphereBindings.compatibilityParameters = parameters;
-                HoAtmosphereBindings.compatibilityTint = tint;
-                HoAtmosphereBindings.compatibilityConstant = constant;
-                HoAtmosphereBindings.compatibilityRevision = revision;
-                context.ExecuteCommandBuffer(cmd);
-                CommandBufferPool.Release(cmd);
-            }
         }
     }
 }

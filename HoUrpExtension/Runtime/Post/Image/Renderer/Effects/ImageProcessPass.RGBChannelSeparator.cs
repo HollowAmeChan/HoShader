@@ -1,19 +1,10 @@
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.RenderGraphModule;
-#pragma warning disable CS0618, CS0672
 
 namespace HoUrpExtension.PostProcessing
 {
     internal sealed partial class ImageProcessPass
     {
-        private static void ApplyRGBChannelSeparatorLayer(
-            CommandBuffer cmd,
-            RTHandle source,
-            RTHandle destination,
-            ImageProcessRuntimeLayer runtimeLayer)
-        {
-            ApplySinglePassLayer(cmd, source, destination, runtimeLayer);
-        }
 
         private TextureHandle RecordRGBChannelSeparatorLayer(
             RenderGraph renderGraph,

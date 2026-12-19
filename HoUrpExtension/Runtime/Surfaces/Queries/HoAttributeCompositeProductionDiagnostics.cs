@@ -5,7 +5,7 @@ namespace HoUrpExtension.AttributeComposite
     {
         public HoAttributeCompositeDemandSnapshot Demand { get; }
         public int SelectionTextures { get; }
-        public int LegacySemanticTextures { get; }
+        public int SingleSampleSemanticTextures { get; }
         public int CorrelatedStatisticTextures { get; }
         public int CorrelatedCaptureTextures => CorrelatedStatisticTextures > 0 ? 2 : 0; // packet + private depth
         public int NumericSurfaceTextures { get; }
@@ -14,7 +14,7 @@ namespace HoUrpExtension.AttributeComposite
         public string OutlineInheritanceStatus => VisualIdentityTextures > 0 ? "Renderer owner / pixel projection" : "Not produced";
         internal HoAttributeCompositeProductionSnapshot(HoAttributeCompositeDemandSnapshot demand, int selection, int legacy, int statistics, int numeric, int visualIdentity, int visualSelection)
         {
-            Demand = demand; SelectionTextures = selection + visualSelection; LegacySemanticTextures = legacy;
+            Demand = demand; SelectionTextures = selection + visualSelection; SingleSampleSemanticTextures = legacy;
             CorrelatedStatisticTextures = statistics; NumericSurfaceTextures = numeric;
             VisualIdentityTextures = visualIdentity; VisualSelectionTextures = visualSelection;
         }

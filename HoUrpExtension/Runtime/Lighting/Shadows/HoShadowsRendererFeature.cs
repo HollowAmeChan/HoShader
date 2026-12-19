@@ -203,9 +203,7 @@ namespace HoUrpExtension.Shadows
             {
                 renderer.EnqueuePass(resolvePass);
                 if (characterAtlasScheduled && characterPass != null && HoCharacterScreenShadowPass.IsFormatSupported
-                    && (cameraData.cameraType == CameraType.Game || cameraData.cameraType == CameraType.SceneView)
-                    && !(GraphicsSettings.TryGetRenderPipelineSettings<RenderGraphSettings>(out var graphSettings)
-                        && graphSettings.enableRenderCompatibilityMode))
+                    && (cameraData.cameraType == CameraType.Game || cameraData.cameraType == CameraType.SceneView))
                 {
                     var resources = HoACDemandResources.CharacterScreenShadow;
                     HoAttributeCompositeConsumerRegistry.DeclareForCamera(cameraData.camera, characterMaterial,
@@ -337,7 +335,7 @@ namespace HoUrpExtension.Shadows
 
         private void ReleaseDebug()
         {
-            debugPass?.ReleaseDebugResources();
+
             debugPass = null;
             CoreUtils.Destroy(debugMaterial);
             debugMaterial = null;

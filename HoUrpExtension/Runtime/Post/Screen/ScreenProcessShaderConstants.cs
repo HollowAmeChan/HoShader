@@ -15,8 +15,6 @@ namespace HoUrpExtension.PostProcessing
         public const string DepthFogShaderName = "Hidden/HoUrpExtension/ScreenProcess/DepthFog";
         public const string RTLightingShaderName = "Hidden/HoUrpExtension/ScreenProcess/RTLighting";
         public const string SubjectMaskShaderName = "Hidden/HoUrpExtension/ScreenProcess/SubjectMask";
-        public const string TempTextureAName = "_HoExtScreenProcessTempA";
-        public const string TempTextureBName = "_HoExtScreenProcessTempB";
         public const string SubjectMaskTextureName = "_HoExtScreenProcessSubjectMaskTexture";
         /// <summary>当前层的 AC 查询与范围输入是否可用；缺失时包括反选都返回零。</summary>
         public const string MaskValidName = "_HoExtSPMaskValid";

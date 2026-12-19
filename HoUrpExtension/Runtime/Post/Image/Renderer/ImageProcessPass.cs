@@ -4,7 +4,6 @@ using UnityEngine.Experimental.Rendering;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.RenderGraphModule;
 using UnityEngine.Rendering.Universal;
-#pragma warning disable CS0618, CS0672
 
 namespace HoUrpExtension.PostProcessing
 {
@@ -15,15 +14,6 @@ namespace HoUrpExtension.PostProcessing
         private readonly List<ImageProcessRuntimeLayer> runtimeLayers = new List<ImageProcessRuntimeLayer>();
         private readonly ProfilingSampler _profilingSampler;
         private readonly string _passName;
-        private RTHandle cameraColorTarget;
-        private RTHandle tempTextureA;
-        private RTHandle tempTextureB;
-        private RTHandle irisTextureA;
-        private RTHandle irisTextureB;
-        private RTHandle rgbBlurTextureA;
-        private RTHandle rgbBlurTextureB;
-        private RTHandle glowTextureA;
-        private RTHandle glowTextureB;
         private bool warnedBackBuffer;
         private readonly Dictionary<int, ChangeFrameRateState> changeFrameRateStates = new Dictionary<int, ChangeFrameRateState>();
 
@@ -33,23 +23,10 @@ namespace HoUrpExtension.PostProcessing
             _profilingSampler = new UnityEngine.Rendering.ProfilingSampler(passName);
         }
 
-        public void Setup(
-            RTHandle cameraColorTarget,
-            List<ImageProcessRuntimeLayer> layers,
-            RenderPassEvent passEvent)
-        {
-            this.cameraColorTarget = cameraColorTarget;
-            CopyLayers(layers);
-            ConfigurePass(passEvent);
-            requiresIntermediateTexture = true;
-        }
-
         public void SetupRenderGraph(
             List<ImageProcessRuntimeLayer> layers,
             RenderPassEvent passEvent)
         {
-            this.cameraColorTarget = null;
-            ReleaseCompatibilityResources();
             CopyLayers(layers);
             ConfigurePass(passEvent);
             requiresIntermediateTexture = true;
@@ -68,7 +45,7 @@ namespace HoUrpExtension.PostProcessing
 
         public void ReleaseRuntimeResources()
         {
-            ReleaseCompatibilityResources(true);
+            ResetGlobalTextures();
             foreach (ChangeFrameRateState state in changeFrameRateStates.Values)
             {
                 state.Release();
@@ -76,113 +53,14 @@ namespace HoUrpExtension.PostProcessing
 
             changeFrameRateStates.Clear();
             Shader.SetGlobalTexture(ImageProcessShaderConstants.FrozenFrameTexId, Texture2D.blackTexture);
-            cameraColorTarget = null;
         }
 
-        private static void ReleaseRTHandle(ref RTHandle handle)
-        {
-            handle?.Release();
-            handle = null;
-        }
-
-        private void ReleaseCompatibilityResources(bool forceResetGlobalTextures = false)
-        {
-            bool hadCompatibilityResources = tempTextureA != null
-                || tempTextureB != null
-                || irisTextureA != null
-                || irisTextureB != null
-                || rgbBlurTextureA != null
-                || rgbBlurTextureB != null
-                || glowTextureA != null
-                || glowTextureB != null;
-
-            ReleaseRTHandle(ref tempTextureA);
-            ReleaseRTHandle(ref tempTextureB);
-            ReleaseRTHandle(ref irisTextureA);
-            ReleaseRTHandle(ref irisTextureB);
-            ReleaseRTHandle(ref rgbBlurTextureA);
-            ReleaseRTHandle(ref rgbBlurTextureB);
-            ReleaseRTHandle(ref glowTextureA);
-            ReleaseRTHandle(ref glowTextureB);
-            if (forceResetGlobalTextures || hadCompatibilityResources)
-            {
-                ResetCompatibilityGlobalTextures();
-            }
-        }
-
-        private static void ResetCompatibilityGlobalTextures()
+        private static void ResetGlobalTextures()
         {
             Texture fallback = Texture2D.blackTexture;
             Shader.SetGlobalTexture(ImageProcessShaderConstants.OriginalTexId, fallback);
             Shader.SetGlobalTexture(ImageProcessShaderConstants.BlurredTexId, fallback);
             Shader.SetGlobalTexture(ImageProcessShaderConstants.BloomTexId, fallback);
-        }
-
-        public override void OnCameraSetup(CommandBuffer cmd, ref RenderingData renderingData)
-        {
-            if (runtimeLayers.Count == 0)
-            {
-                return;
-            }
-
-            RenderTextureDescriptor descriptor = renderingData.cameraData.cameraTargetDescriptor;
-            descriptor.depthBufferBits = 0;
-            descriptor.depthStencilFormat = GraphicsFormat.None;
-            descriptor.msaaSamples = 1;
-            EnsureHdrDescriptor(ref descriptor);
-            RenderingUtils.ReAllocateIfNeeded(ref tempTextureA, descriptor, FilterMode.Bilinear, TextureWrapMode.Clamp, name: ImageProcessShaderConstants.TempTextureAName);
-            RenderingUtils.ReAllocateIfNeeded(ref tempTextureB, descriptor, FilterMode.Bilinear, TextureWrapMode.Clamp, name: ImageProcessShaderConstants.TempTextureBName);
-        }
-
-        public override void Execute(ScriptableRenderContext context, ref RenderingData renderingData)
-        {
-            if (runtimeLayers.Count == 0 || cameraColorTarget == null || tempTextureA == null || tempTextureB == null)
-            {
-                ImageProcessRuntimeDiagnostics.PublishInputs(
-                    renderingData.cameraData.camera,
-                    "Compatibility",
-                    runtimeLayers.Count,
-                    0,
-                    false,
-                    cameraColorTarget != null);
-                return;
-            }
-
-            CommandBuffer cmd = CommandBufferPool.Get();
-            using (new ProfilingScope(cmd, _profilingSampler))
-            {
-                RTHandle source = cameraColorTarget;
-                bool writeToA = true;
-
-                for (int i = 0; i < runtimeLayers.Count; i++)
-                {
-                    ImageProcessRuntimeLayer runtimeLayer = runtimeLayers[i];
-                    RTHandle destination = writeToA ? tempTextureA : tempTextureB;
-
-                    ExecuteEffectLayer(
-                        cmd,
-                        renderingData.cameraData.cameraTargetDescriptor,
-                        renderingData.cameraData.camera,
-                        source,
-                        destination,
-                        runtimeLayer);
-
-                    source = destination;
-                    writeToA = !writeToA;
-                }
-
-                Blitter.BlitCameraTexture(cmd, source, cameraColorTarget, 0, true);
-            }
-
-            context.ExecuteCommandBuffer(cmd);
-            CommandBufferPool.Release(cmd);
-            ImageProcessRuntimeDiagnostics.PublishInputs(
-                renderingData.cameraData.camera,
-                "Compatibility",
-                runtimeLayers.Count,
-                runtimeLayers.Count,
-                false,
-                true);
         }
 
         public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)

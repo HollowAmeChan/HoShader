@@ -1,6 +1,4 @@
 using System.Collections.Generic;
-// Compatibility-mode hooks are kept for projects that still run URP's non-RenderGraph path.
-#pragma warning disable CS0618, CS0672
 
 using UnityEngine;
 using UnityEngine.Experimental.Rendering;
@@ -23,7 +21,6 @@ namespace HoUrpExtension.OIT
         private WeightedOITClearPass clearPass;
         private WeightedOITAccumulationPass accumulationPass;
         private WeightedOITCompositePass compositePass;
-        private readonly WeightedOITRenderTargets renderTargets = new WeightedOITRenderTargets();
         private Material compositeMaterial;
         private bool registeredCameraReset;
 
@@ -39,37 +36,22 @@ namespace HoUrpExtension.OIT
             compositePass = new WeightedOITCompositePass { requiresIntermediateTexture = true };
         }
 
-        public override void SetupRenderPasses(ScriptableRenderer renderer, in RenderingData renderingData)
-        {
-            if (!ShouldRender(in renderingData))
-            {
-                renderTargets.Release();
-                return;
-            }
-
-            clearPass.Setup(settings, renderTargets);
-            accumulationPass.Setup(settings, renderTargets, renderer.cameraDepthTargetHandle);
-            compositePass.Setup(settings, renderer.cameraColorTargetHandle, renderTargets, compositeMaterial);
-        }
-
         public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
         {
             if (!ShouldRender(in renderingData))
             {
-                renderTargets.Release();
                 return;
             }
 
             EnsureMaterial();
             if (compositeMaterial == null)
             {
-                renderTargets.Release();
                 return;
             }
 
-            clearPass.Setup(settings, renderTargets);
-            accumulationPass.SetupRenderGraph(settings, renderTargets);
-            compositePass.SetupRenderGraph(settings, renderTargets, compositeMaterial);
+            clearPass.Setup(settings);
+            accumulationPass.Setup(settings);
+            compositePass.Setup(settings, compositeMaterial);
 
             renderer.EnqueuePass(clearPass);
             renderer.EnqueuePass(accumulationPass);
@@ -80,7 +62,6 @@ namespace HoUrpExtension.OIT
         {
             UnregisterCameraReset();
             WeightedOITShaderConstants.ResetGlobals();
-            renderTargets.Release();
             CoreUtils.Destroy(compositeMaterial);
             clearPass = null;
             accumulationPass = null;
@@ -150,49 +131,16 @@ namespace HoUrpExtension.OIT
 
     internal sealed class WeightedOITClearPass : ScriptableRenderPass
     {
-        private static readonly ProfilingSampler ProfilingSampler = global::HoUrpExtension.NativeMarkers.Marker26;
-        private readonly RTHandle[] colorTargets = new RTHandle[2];
         private WeightedOITSettings settings;
-        private WeightedOITRenderTargets renderTargets;
 
-        public void Setup(WeightedOITSettings settings, WeightedOITRenderTargets renderTargets)
+        public void Setup(WeightedOITSettings settings)
         {
             this.settings = settings;
-            this.renderTargets = renderTargets;
             renderPassEvent = settings.accumulationPassEvent;
-        }
-
-        public override void Configure(CommandBuffer cmd, RenderTextureDescriptor cameraTextureDescriptor)
-        {
-            renderTargets.ReAllocateIfNeeded(cameraTextureDescriptor, settings);
-            colorTargets[0] = renderTargets.AccumulationTexture;
-            colorTargets[1] = renderTargets.RevealageTexture;
-            ConfigureTarget(colorTargets);
-            ConfigureClear(ClearFlag.None, Color.clear);
-        }
-
-        public override void Execute(ScriptableRenderContext context, ref RenderingData renderingData)
-        {
-            CommandBuffer cmd = CommandBufferPool.Get();
-            using (new ProfilingScope(cmd, ProfilingSampler))
-            {
-                CoreUtils.SetRenderTarget(cmd, renderTargets.AccumulationTexture, ClearFlag.Color, Color.clear);
-                CoreUtils.SetRenderTarget(cmd, renderTargets.RevealageTexture, ClearFlag.Color, Color.white);
-                cmd.SetGlobalTexture(WeightedOITShaderConstants.AccumulationTextureId, renderTargets.AccumulationTexture.nameID);
-                cmd.SetGlobalTexture(WeightedOITShaderConstants.RevealageTextureId, renderTargets.RevealageTexture.nameID);
-            }
-
-            context.ExecuteCommandBuffer(cmd);
-            CommandBufferPool.Release(cmd);
         }
 
         public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)
         {
-            renderTargets?.Release();
-            for (int i = 0; i < colorTargets.Length; i++)
-            {
-                colorTargets[i] = null;
-            }
 
             UniversalCameraData cameraData = frameData.Get<UniversalCameraData>();
             WeightedOITRenderGraphResources oitResources = frameData.GetOrCreate<WeightedOITRenderGraphResources>();
@@ -219,18 +167,14 @@ namespace HoUrpExtension.OIT
 
     internal sealed class WeightedOITAccumulationPass : ScriptableRenderPass
     {
-        private static readonly ProfilingSampler ProfilingSampler = global::HoUrpExtension.NativeMarkers.Marker27;
+        private static readonly ProfilingSampler ProfilingSampler = new("Ho-WeightedOIT Accumulation");
         private static readonly List<ShaderTagId> ShaderTagIds = new List<ShaderTagId>
         {
             WeightedOITShaderConstants.ShaderTagId
         };
-        private readonly RTHandle[] colorTargets = new RTHandle[2];
         private WeightedOITSettings settings;
         private FilteringSettings filteringSettings;
         private RenderStateBlock renderStateBlock;
-        private WeightedOITRenderTargets renderTargets;
-        private RTHandle cameraDepthTarget;
-        private bool hasMatchingOpaqueDepth;
 
         private sealed class PassData
         {
@@ -246,12 +190,9 @@ namespace HoUrpExtension.OIT
             renderStateBlock = new RenderStateBlock(RenderStateMask.Nothing);
         }
 
-        public void Setup(WeightedOITSettings settings, WeightedOITRenderTargets renderTargets, RTHandle cameraDepthTarget)
+        public void Setup(WeightedOITSettings settings)
         {
             this.settings = settings;
-            this.renderTargets = renderTargets;
-            this.cameraDepthTarget = cameraDepthTarget;
-            hasMatchingOpaqueDepth = false;
             RenderQueueRange renderQueueRange = new RenderQueueRange
             {
                 lowerBound = settings.minRenderQueue,
@@ -259,88 +200,10 @@ namespace HoUrpExtension.OIT
             };
             filteringSettings = new FilteringSettings(renderQueueRange, settings.layerMask);
             renderPassEvent = settings.accumulationPassEvent;
-        }
-
-        public void SetupRenderGraph(WeightedOITSettings settings, WeightedOITRenderTargets renderTargets)
-        {
-            this.settings = settings;
-            this.renderTargets = renderTargets;
-            RenderQueueRange renderQueueRange = new RenderQueueRange
-            {
-                lowerBound = settings.minRenderQueue,
-                upperBound = settings.maxRenderQueue
-            };
-            filteringSettings = new FilteringSettings(renderQueueRange, settings.layerMask);
-            renderPassEvent = settings.accumulationPassEvent;
-        }
-
-        public override void Configure(CommandBuffer cmd, RenderTextureDescriptor cameraTextureDescriptor)
-        {
-            renderTargets.ReAllocateIfNeeded(cameraTextureDescriptor, settings);
-            colorTargets[0] = renderTargets.AccumulationTexture;
-            colorTargets[1] = renderTargets.RevealageTexture;
-            bool bindDepth = CanUseDepthTarget(renderTargets.AccumulationTexture, cameraDepthTarget);
-            hasMatchingOpaqueDepth = false;
-            if (bindDepth)
-            {
-                ConfigureTarget(colorTargets, cameraDepthTarget);
-                RenderTextureDescriptor color = colorTargets[0].rt.descriptor;
-                RenderTextureDescriptor depth = cameraDepthTarget.rt.descriptor;
-                hasMatchingOpaqueDepth = depth.depthStencilFormat != GraphicsFormat.None
-                    && color.dimension == depth.dimension
-                    && color.useDynamicScale == depth.useDynamicScale
-                    && color.useDynamicScaleExplicit == depth.useDynamicScaleExplicit;
-            }
-            else
-            {
-                ConfigureTarget(colorTargets);
-            }
-        }
-
-        private static bool CanUseDepthTarget(RTHandle colorTarget, RTHandle depthTarget)
-        {
-            RenderTexture color = colorTarget != null ? colorTarget.rt : null;
-            RenderTexture depth = depthTarget != null ? depthTarget.rt : null;
-            if (color == null || depth == null)
-            {
-                return false;
-            }
-
-            return color.width == depth.width &&
-                   color.height == depth.height &&
-                   color.volumeDepth == depth.volumeDepth &&
-                   color.antiAliasing == depth.antiAliasing;
-        }
-
-        public override void Execute(ScriptableRenderContext context, ref RenderingData renderingData)
-        {
-            SortingCriteria sortingCriteria = SortingCriteria.CommonTransparent;
-            DrawingSettings drawingSettings = CreateDrawingSettings(ShaderTagIds, ref renderingData, sortingCriteria);
-            CommandBuffer cmd = CommandBufferPool.Get();
-            using (new ProfilingScope(cmd, ProfilingSampler))
-            {
-                bool canonicalActive = hasMatchingOpaqueDepth && CanActivateCanonical(renderingData.cameraData.camera);
-                WeightedOITShaderConstants.SetAccumulationGlobals(CommandBufferHelpers.GetRasterCommandBuffer(cmd),
-                    canonicalActive, settings.weight, settings.alphaClipThreshold, GetQueueRange());
-                cmd.SetGlobalTexture(WeightedOITShaderConstants.AccumulationTextureId, renderTargets.AccumulationTexture.nameID);
-                cmd.SetGlobalTexture(WeightedOITShaderConstants.RevealageTextureId, renderTargets.RevealageTexture.nameID);
-                context.ExecuteCommandBuffer(cmd);
-                cmd.Clear();
-                context.DrawRenderers(renderingData.cullResults, ref drawingSettings, ref filteringSettings, ref renderStateBlock);
-            }
-
-            context.ExecuteCommandBuffer(cmd);
-            CommandBufferPool.Release(cmd);
         }
 
         public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)
         {
-            cameraDepthTarget = null;
-            renderTargets?.Release();
-            for (int i = 0; i < colorTargets.Length; i++)
-            {
-                colorTargets[i] = null;
-            }
 
             UniversalResourceData resourceData = frameData.Get<UniversalResourceData>();
             UniversalRenderingData renderingData = frameData.Get<UniversalRenderingData>();
@@ -461,9 +324,7 @@ namespace HoUrpExtension.OIT
 
     internal sealed class WeightedOITCompositePass : ScriptableRenderPass
     {
-        private static readonly ProfilingSampler ProfilingSampler = global::HoUrpExtension.NativeMarkers.Marker28;
-        private RTHandle cameraColorTarget;
-        private WeightedOITRenderTargets renderTargets;
+        private static readonly ProfilingSampler ProfilingSampler = new("Ho-WeightedOIT Composite");
         private Material compositeMaterial;
 
         private sealed class PassData
@@ -480,68 +341,14 @@ namespace HoUrpExtension.OIT
 
         public void Setup(
             WeightedOITSettings settings,
-            RTHandle cameraColorTarget,
-            WeightedOITRenderTargets renderTargets,
             Material compositeMaterial)
         {
-            this.cameraColorTarget = cameraColorTarget;
-            this.renderTargets = renderTargets;
             this.compositeMaterial = compositeMaterial;
             renderPassEvent = settings.compositePassEvent;
-        }
-
-        public void SetupRenderGraph(
-            WeightedOITSettings settings,
-            WeightedOITRenderTargets renderTargets,
-            Material compositeMaterial)
-        {
-            this.renderTargets = renderTargets;
-            this.compositeMaterial = compositeMaterial;
-            renderPassEvent = settings.compositePassEvent;
-        }
-
-        public override void OnCameraSetup(CommandBuffer cmd, ref RenderingData renderingData)
-        {
-            ConfigureTarget(cameraColorTarget);
-        }
-
-        public override void Execute(ScriptableRenderContext context, ref RenderingData renderingData)
-        {
-            CommandBuffer cmd = CommandBufferPool.Get();
-            if (compositeMaterial == null)
-            {
-                WeightedOITShaderConstants.ResetGlobals(CommandBufferHelpers.GetRasterCommandBuffer(cmd));
-                context.ExecuteCommandBuffer(cmd);
-                CommandBufferPool.Release(cmd);
-                return;
-            }
-
-            if (renderTargets.AccumulationTexture == null || renderTargets.RevealageTexture == null)
-            {
-                WeightedOITShaderConstants.ResetGlobals(CommandBufferHelpers.GetRasterCommandBuffer(cmd));
-                context.ExecuteCommandBuffer(cmd);
-                CommandBufferPool.Release(cmd);
-                return;
-            }
-
-            using (new ProfilingScope(cmd, ProfilingSampler))
-            {
-                renderTargets.ReAllocateCompositeSource(renderingData.cameraData.cameraTargetDescriptor);
-                Blitter.BlitCameraTexture(cmd, cameraColorTarget, renderTargets.CompositeSourceTexture, 0, true);
-                cmd.SetGlobalTexture(WeightedOITShaderConstants.AccumulationTextureId, renderTargets.AccumulationTexture.nameID);
-                cmd.SetGlobalTexture(WeightedOITShaderConstants.RevealageTextureId, renderTargets.RevealageTexture.nameID);
-                Blitter.BlitCameraTexture(cmd, renderTargets.CompositeSourceTexture, cameraColorTarget, RenderBufferLoadAction.DontCare, RenderBufferStoreAction.Store, compositeMaterial, 0);
-                WeightedOITShaderConstants.ResetGlobals(CommandBufferHelpers.GetRasterCommandBuffer(cmd));
-            }
-
-            context.ExecuteCommandBuffer(cmd);
-            CommandBufferPool.Release(cmd);
         }
 
         public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)
         {
-            cameraColorTarget = null;
-            renderTargets?.Release();
             if (compositeMaterial == null)
             {
                 AddResetPass(renderGraph);
@@ -650,55 +457,4 @@ namespace HoUrpExtension.OIT
         }
     }
 
-    internal sealed class WeightedOITRenderTargets
-    {
-        private RTHandle accumulationTexture;
-        private RTHandle revealageTexture;
-        private RTHandle compositeSourceTexture;
-
-        public RTHandle AccumulationTexture => accumulationTexture;
-
-        public RTHandle RevealageTexture => revealageTexture;
-
-        public RTHandle CompositeSourceTexture => compositeSourceTexture;
-
-        public void ReAllocateIfNeeded(RenderTextureDescriptor cameraTextureDescriptor, WeightedOITSettings settings)
-        {
-            int divisor = Mathf.Max(1, (int)settings.renderScale);
-            RenderTextureDescriptor accumulationDescriptor = cameraTextureDescriptor;
-            accumulationDescriptor.depthBufferBits = 0;
-            accumulationDescriptor.depthStencilFormat = GraphicsFormat.None;
-            accumulationDescriptor.graphicsFormat = GraphicsFormat.R16G16B16A16_SFloat;
-            accumulationDescriptor.width = Mathf.Max(1, accumulationDescriptor.width / divisor);
-            accumulationDescriptor.height = Mathf.Max(1, accumulationDescriptor.height / divisor);
-            if (divisor > 1)
-            {
-                accumulationDescriptor.msaaSamples = 1;
-            }
-
-            RenderTextureDescriptor revealageDescriptor = accumulationDescriptor;
-            revealageDescriptor.graphicsFormat = GraphicsFormat.R8_UNorm;
-
-            RenderingUtils.ReAllocateIfNeeded(ref accumulationTexture, accumulationDescriptor, FilterMode.Bilinear, TextureWrapMode.Clamp, name: WeightedOITShaderConstants.AccumulationTextureName);
-            RenderingUtils.ReAllocateIfNeeded(ref revealageTexture, revealageDescriptor, FilterMode.Bilinear, TextureWrapMode.Clamp, name: WeightedOITShaderConstants.RevealageTextureName);
-        }
-
-        public void ReAllocateCompositeSource(RenderTextureDescriptor cameraTextureDescriptor)
-        {
-            cameraTextureDescriptor.depthBufferBits = 0;
-            cameraTextureDescriptor.depthStencilFormat = GraphicsFormat.None;
-            cameraTextureDescriptor.msaaSamples = 1;
-            RenderingUtils.ReAllocateIfNeeded(ref compositeSourceTexture, cameraTextureDescriptor, FilterMode.Bilinear, TextureWrapMode.Clamp, name: WeightedOITShaderConstants.CompositeSourceTextureName);
-        }
-
-        public void Release()
-        {
-            accumulationTexture?.Release();
-            revealageTexture?.Release();
-            compositeSourceTexture?.Release();
-            accumulationTexture = null;
-            revealageTexture = null;
-            compositeSourceTexture = null;
-        }
-    }
 }

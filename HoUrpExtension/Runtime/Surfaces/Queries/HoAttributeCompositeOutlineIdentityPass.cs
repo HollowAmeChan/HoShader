@@ -15,10 +15,6 @@ namespace HoUrpExtension.AttributeComposite
     {
         // Fixed 3-target identity and 4-target semantic shaders; no per-camera MRT layout mutation.
         private Material identityMaterial, selectionMaterial;
-        internal RTHandle[] CompatibilityTargets => targets;
-        internal int CompatibilityIdentityCount => targets[0] != null ? 3 : 0;
-        internal int CompatibilitySelectionCount => targets[3] != null ? 4 : 0;
-        private readonly RTHandle[] targets = new RTHandle[7];
         private static readonly string[] Names = { "_HoACVisualIdentityId0Texture", "_HoACVisualIdentityId1Texture", "_HoACVisualIdentityCoverageTexture",
             "_HoACVisualSelection0Texture", "_HoACVisualSelection1Texture", "_HoACVisualSelection2Texture", "_HoACVisualSelection3Texture" };
         private static readonly int[] OutputIds = { HoObjectBufferShaderConstants.Id0TextureId, HoObjectBufferShaderConstants.Id1TextureId, HoObjectBufferShaderConstants.CoverageTextureId,
@@ -128,50 +124,9 @@ namespace HoUrpExtension.AttributeComposite
                 for (int i = 0; i < 4; ++i) { r.rawSelectionTextures[i] = r.selectionTextures[i]; r.selectionTextures[i] = result[i+3]; }
             }
         }
-        internal void Execute(CommandBuffer cmd, RenderTextureDescriptor descriptor, HoAttributeCompositeDemandSnapshot demand,
-            HoObjectBufferRenderTargets raw, HoGeometryBufferRenderTargets geometry, RTHandle[] rawSelections, bool surfaceAvailable)
-        {
-            if (raw == null || geometry?.OutlineOwnerTexture == null || !Needed(demand))
-            { ReleaseCompatibilityResources(); return; }
-            descriptor.depthBufferBits = 0; descriptor.depthStencilFormat = GraphicsFormat.None;
-            descriptor.graphicsFormat = GraphicsFormat.R8G8B8A8_UNorm; descriptor.msaaSamples = 1; descriptor.bindMS = false;
-            bool selections = rawSelections != null && rawSelections[0] != null;
-            var material = GetMaterial(false); if (material == null) { ReleaseCompatibilityResources(); return; }
-            var identifiers = new RenderTargetIdentifier[selections ? 7 : 3];
-            if (!selections) for (int i = 3; i < targets.Length; ++i) { targets[i]?.Release(); targets[i] = null; }
-            for (int i = 0; i < identifiers.Length; ++i)
-            {
-                RenderingUtils.ReAllocateHandleIfNeeded(ref targets[i],descriptor,FilterMode.Point,TextureWrapMode.Clamp,name:Names[i]);
-                identifiers[i] = targets[i].nameID;
-            }
-            cmd.SetGlobalTexture(InputIds[0],raw.Id0Texture); cmd.SetGlobalTexture(InputIds[1],raw.Id1Texture);
-            cmd.SetGlobalTexture(InputIds[2],raw.CoverageTexture);
-            cmd.SetGlobalTexture(HoAttributeCompositeShaderConstants.OutlineOwnerId,geometry.OutlineOwnerTexture);
-            cmd.SetGlobalFloat(HoAttributeCompositeShaderConstants.OutlineInheritanceActiveId,1);
-            cmd.SetGlobalFloat(HoAttributeCompositeShaderConstants.RawInputsAvailableId,1);
-            cmd.SetGlobalTexture(HoAttributeCompositeShaderConstants.RawIdentityIds[0],raw.Id0Texture);
-            cmd.SetGlobalTexture(HoAttributeCompositeShaderConstants.RawIdentityIds[1],raw.Id1Texture);
-            cmd.SetGlobalTexture(HoAttributeCompositeShaderConstants.RawIdentityIds[2],raw.CoverageTexture);
-            cmd.SetGlobalFloat(HoAttributeCompositeShaderConstants.OutlineSurfaceAvailableId,surfaceAvailable ? 1 : 0);
-            if (selections) for (int i = 0; i < 4; ++i) cmd.SetGlobalTexture(HoAttributeCompositeShaderConstants.RawSelectionIds[i],rawSelections[i]);
-            cmd.SetRenderTarget(new[]{identifiers[0],identifiers[1],identifiers[2]},BuiltinRenderTextureType.None);
-            cmd.ClearRenderTarget(RTClearFlags.Color,Color.clear,1,0);
-            Blitter.BlitTexture(cmd,raw.Id0Texture,new Vector4(1,1,0,0),material,0);
-            if (selections)
-            {
-                cmd.SetRenderTarget(new[]{identifiers[3],identifiers[4],identifiers[5],identifiers[6]},BuiltinRenderTextureType.None);
-                cmd.ClearRenderTarget(RTClearFlags.Color,Color.clear,1,0);
-                Blitter.BlitTexture(cmd,raw.Id0Texture,new Vector4(1,1,0,0),GetMaterial(true),0);
-            }
-            for (int i = 0; i < identifiers.Length; ++i) cmd.SetGlobalTexture(OutputIds[i],targets[i]);
-        }
-        internal void ReleaseCompatibilityResources()
-        {
-            for (int i = 0; i < targets.Length; ++i) { targets[i]?.Release(); targets[i] = null; }
-        }
         public void Dispose()
         {
-            ReleaseCompatibilityResources(); CoreUtils.Destroy(identityMaterial); CoreUtils.Destroy(selectionMaterial);
+            CoreUtils.Destroy(identityMaterial); CoreUtils.Destroy(selectionMaterial);
             identityMaterial = selectionMaterial = null;
         }
     }

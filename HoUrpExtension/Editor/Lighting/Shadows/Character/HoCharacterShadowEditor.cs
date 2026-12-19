@@ -11,8 +11,6 @@ namespace HoUrpExtension.Editor.CharacterShadow
     [CustomEditor(typeof(HoCharacterShadow))]
     public sealed class HoCharacterShadowEditor : UnityEditor.Editor
     {
-        private static readonly Color RuntimeColor = new Color(0.46f, 0.64f, 0.92f);
-        private static readonly Color StatusColor = new Color(0.45f, 0.64f, 0.96f);
         private static bool showRuntime = true;
         private static bool showStatus = true;
 
@@ -50,7 +48,7 @@ namespace HoUrpExtension.Editor.CharacterShadow
         {
             string summary = (subject.objectGroup != null ? "区域遮罩 " + subject.objectGroup.groupId : "未指定区域遮罩")
                 + " / " + FormatSize(subject.size);
-            if (!HoEditorSection.DrawSectionHeader(ref showRuntime, "运行", summary, RuntimeColor))
+            if (!HoVolumeEditorGUI.Section(ref showRuntime, "运行", summary))
             {
                 return;
             }
@@ -81,7 +79,7 @@ namespace HoUrpExtension.Editor.CharacterShadow
 
         private void DrawStatus(HoCharacterShadow subject)
         {
-            if (!HoEditorSection.DrawSectionHeader(ref showStatus, "运行状态", subject.status, StatusColor))
+            if (!HoVolumeEditorGUI.Section(ref showStatus, "运行状态", subject.status))
             {
                 return;
             }
@@ -89,7 +87,7 @@ namespace HoUrpExtension.Editor.CharacterShadow
             using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
             {
                 bool hasGroup = subject.objectGroup != null;
-                EditorGUILayout.LabelField("接收组", hasGroup ? HoEditorSection.FormatAvailable(true) : HoEditorSection.FormatAvailable(false));
+                EditorGUILayout.LabelField("接收组", HoEditorSection.FormatAvailable(hasGroup));
                 int matched = CountMatchedRenderers(subject);
                 EditorGUILayout.LabelField("接收渲染器", matched + " 个");
                 if (hasGroup && matched == 0)

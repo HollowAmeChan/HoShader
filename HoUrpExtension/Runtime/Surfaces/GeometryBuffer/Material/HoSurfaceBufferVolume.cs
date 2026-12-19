@@ -24,17 +24,9 @@ namespace HoUrpExtension.SurfaceBuffer
     [Serializable]
     [VolumeComponentMenu(HoVolumeNames.SurfaceBuffer)]
     [SupportedOnRenderPipeline(typeof(UniversalRenderPipelineAsset))]
-#if UNITY_6000_3_OR_NEWER
     [DisplayInfo(name = HoVolumeNames.SurfaceBuffer)]
-#endif
     public sealed class HoSurfaceBufferVolume : VolumeComponent, IPostProcessComponent
     {
-        public HoSurfaceBufferVolume()
-        {
-#if !UNITY_6000_3_OR_NEWER
-            displayName = HoVolumeNames.SurfaceBuffer;
-#endif
-        }
 
         [InspectorName("启用"), Tooltip("为当前相机生成几何数据。")]
         public BoolParameter enable = new BoolParameter(false);

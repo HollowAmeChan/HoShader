@@ -49,7 +49,7 @@ namespace HoUrpExtension.AttributeComposite
                     queries.Add(HoACQueryDescriptor.Resolve(HoACQueryKind.Semantic, settings.debugSemanticName, 0, HoACMaskDomain.Screen));
                 if (mode == HoAttributeCompositeDebugMode.SurfaceWritten || mode == HoAttributeCompositeDebugMode.SurfaceValue ||
                     mode == HoAttributeCompositeDebugMode.SemanticOwnerMatch || mode == HoAttributeCompositeDebugMode.SemanticCompare)
-                    resources |= HoACDemandResources.LegacySemantic;
+                    resources |= HoACDemandResources.SingleSampleSemantic;
                 if (mode == HoAttributeCompositeDebugMode.WrittenCoverage || mode == HoAttributeCompositeDebugMode.WeightedCoverage ||
                     mode == HoAttributeCompositeDebugMode.SemanticPrecision || mode == HoAttributeCompositeDebugMode.SemanticCompare)
                     resources |= HoACDemandResources.CorrelatedSemantic;

@@ -16,17 +16,9 @@ namespace HoUrpExtension.Shadows
 
     [Serializable, VolumeComponentMenu(HoVolumeNames.Shadows)]
     [SupportedOnRenderPipeline(typeof(UniversalRenderPipelineAsset))]
-#if UNITY_6000_3_OR_NEWER
     [DisplayInfo(name = HoVolumeNames.Shadows)]
-#endif
     public sealed class HoShadowsVolume : VolumeComponent, IPostProcessComponent
     {
-        public HoShadowsVolume()
-        {
-#if !UNITY_6000_3_OR_NEWER
-            displayName = HoVolumeNames.Shadows;
-#endif
-        }
 
         [InspectorName("启用 Ho Shadows"), Tooltip("逐相机控制 Ho Shadows 的解析与发布。关闭时保留 URP 自身的阴影生产及材质的烘焙阴影。")]
         public BoolParameter enable = new(false);

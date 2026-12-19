@@ -1,4 +1,3 @@
-#pragma warning disable CS0618, CS0672
 using System;
 using System.Collections.Generic;
 using HoUrpExtension.AttributeComposite;
@@ -479,31 +478,6 @@ namespace HoUrpExtension.CharacterSpecialization
                 builder.AllowPassCulling(false);
                 builder.SetRenderFunc(static (PassData d, RasterGraphContext context) => DrawAndPublish(context.cmd, d.frame));
             }
-        }
-
-        public override void Execute(ScriptableRenderContext context, ref RenderingData renderingData)
-        {
-            var camera = renderingData.cameraData;
-            currentXr = camera.xr != null && camera.xr.enabled;
-            Frame frame = Prepare(camera.camera, camera.GetViewMatrix(), camera.GetProjectionMatrix(),
-                camera.cameraTargetDescriptor.width, camera.cameraTargetDescriptor.height);
-            RTHandle colorTarget = camera.renderer.cameraColorTargetHandle;
-            bool directOutput = colorTarget == null || colorTarget.rt == null || colorTarget.rt == camera.targetTexture;
-            frame.cameraViewport = ResolveCameraViewport(camera.camera,
-                camera.renderType == CameraRenderType.Overlay ? camera.baseCamera : null,
-                directOutput, frame.width, frame.height);
-            frame.cameraGPUProjection = GL.GetGPUProjectionMatrix(frame.cameraProjection, camera.targetTexture != null || !directOutput);
-            var command = CommandBufferPool.Get("Ho Character Rim Sources and Shadows");
-            if (frame.slices.Length > 0) CoreUtils.SetRenderTarget(command, frame.resources.atlas);
-            DrawAndPublish(CommandBufferHelpers.GetRasterCommandBuffer(command), frame);
-            if (frame.slices.Length > 0) command.SetGlobalTexture(AtlasId, frame.resources.atlas);
-            else if (frame.lights != null && frame.lights.Length > 0) command.SetGlobalTexture(AtlasId, Texture2D.blackTexture);
-            if (frame.slices.Length > 0)
-                CoreUtils.SetRenderTarget(command, camera.renderer.cameraColorTargetHandle, camera.renderer.cameraDepthTargetHandle,
-                    ClearFlag.None, Color.clear);
-            if (frame.slices.Length > 0) command.SetViewport(frame.cameraViewport);
-            context.ExecuteCommandBuffer(command);
-            CommandBufferPool.Release(command);
         }
 
         private static void DrawAndPublish(RasterCommandBuffer cmd, Frame frame)

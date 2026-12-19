@@ -2,7 +2,6 @@ using HoUrpExtension.RT;
 // Copyright (c) 2020-2026, NVIDIA CORPORATION. All rights reserved.
 // Neighbor-offset generation is adapted from UnityPathTracing's RtxdiUtils.
 // NVIDIA portions are governed by ThirdParty/RTXDI/LICENSE.txt, not the package MIT license.
-#pragma warning disable CS0618
 using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
@@ -115,8 +114,8 @@ namespace HoUrpExtension.RTDI
                 neighbors.SetData(offsets);
             }
             var desc=new RenderTextureDescriptor(w,h){graphicsFormat=format,depthStencilFormat=GraphicsFormat.None,msaaSamples=1,enableRandomWrite=true};
-            RenderingUtils.ReAllocateIfNeeded(ref diffuse,desc,FilterMode.Point,TextureWrapMode.Clamp,name:"HoRTDI Diffuse");
-            RenderingUtils.ReAllocateIfNeeded(ref specular,desc,FilterMode.Point,TextureWrapMode.Clamp,name:"HoRTDI Specular");
+            RenderingUtils.ReAllocateHandleIfNeeded(ref diffuse,desc,FilterMode.Point,TextureWrapMode.Clamp,name:"HoRTDI Diffuse");
+            RenderingUtils.ReAllocateHandleIfNeeded(ref specular,desc,FilterMode.Point,TextureWrapMode.Clamp,name:"HoRTDI Specular");
         }
         private static void EnsureLightBuffer(ref GraphicsBuffer buffer,int count,int stride,string name)
         {
@@ -128,7 +127,7 @@ namespace HoUrpExtension.RTDI
             if(!requested){finalVisibility?.Release();finalVisibility=null;return;}
             var format=SystemInfo.IsFormatSupported(GraphicsFormat.R8_UNorm,GraphicsFormatUsage.LoadStore)?GraphicsFormat.R8_UNorm:GraphicsFormat.R32_SFloat;
             var desc=new RenderTextureDescriptor(width,height){graphicsFormat=format,depthStencilFormat=GraphicsFormat.None,msaaSamples=1,enableRandomWrite=true};
-            RenderingUtils.ReAllocateIfNeeded(ref finalVisibility,desc,FilterMode.Point,TextureWrapMode.Clamp,name:"HoRTDI final alpha visibility");
+            RenderingUtils.ReAllocateHandleIfNeeded(ref finalVisibility,desc,FilterMode.Point,TextureWrapMode.Clamp,name:"HoRTDI final alpha visibility");
         }
         internal void PreparePower(int localCount,bool requested)
         {
@@ -141,7 +140,7 @@ namespace HoUrpExtension.RTDI
             if(pdfSize>16384)throw new InvalidOperationException("RTXDI PDF mip domain exceeds 16k");
             var desc=new RenderTextureDescriptor(pdfSize,pdfSize)
             {graphicsFormat=GraphicsFormat.R32_SFloat,depthStencilFormat=GraphicsFormat.None,msaaSamples=1,enableRandomWrite=true,useMipMap=true,autoGenerateMips=false};
-            RenderingUtils.ReAllocateIfNeeded(ref powerPdf,desc,FilterMode.Point,TextureWrapMode.Clamp,name:"HoRTDI local light power PDF");
+            RenderingUtils.ReAllocateHandleIfNeeded(ref powerPdf,desc,FilterMode.Point,TextureWrapMode.Clamp,name:"HoRTDI local light power PDF");
         }
         private void PrepareRis()
         {
@@ -157,7 +156,7 @@ namespace HoUrpExtension.RTDI
             if(!environmentSampling){environmentPdf?.Release();environmentPdf=null;environmentPdfReady=false;return;}
             var desc=new RenderTextureDescriptor(EnvironmentPdfSize,EnvironmentPdfSize)
             {graphicsFormat=GraphicsFormat.R32_SFloat,depthStencilFormat=GraphicsFormat.None,msaaSamples=1,enableRandomWrite=true,useMipMap=true,autoGenerateMips=false};
-            if(RenderingUtils.ReAllocateIfNeeded(ref environmentPdf,desc,FilterMode.Point,TextureWrapMode.Clamp,name:"HoRTDI environment PDF"))environmentPdfReady=false;
+            if(RenderingUtils.ReAllocateHandleIfNeeded(ref environmentPdf,desc,FilterMode.Point,TextureWrapMode.Clamp,name:"HoRTDI environment PDF"))environmentPdfReady=false;
         }
         internal void PrepareDenoiser(bool enabled,ComputeShader[] shaders)
         {
@@ -177,11 +176,11 @@ namespace HoUrpExtension.RTDI
                 AllocateSignal(ref nrdOutputSpecular,GraphicsFormat.R16G16B16A16_SFloat,"NRD specular output");
                 AllocateSignal(ref previousLuminance,GraphicsFormat.R16G16_SFloat,"Previous sampled luminance");
                 var gradientDesc=new RenderTextureDescriptor((width+2)/3,(height+2)/3){graphicsFormat=GraphicsFormat.R16G16B16A16_SFloat,depthStencilFormat=GraphicsFormat.None,msaaSamples=1,enableRandomWrite=true};
-                if(RenderingUtils.ReAllocateIfNeeded(ref gradientA,gradientDesc,FilterMode.Point,TextureWrapMode.Clamp,name:"HoRTDI gradients A"))nrdHistoryValid=false;
-                if(RenderingUtils.ReAllocateIfNeeded(ref gradientB,gradientDesc,FilterMode.Point,TextureWrapMode.Clamp,name:"HoRTDI gradients B"))nrdHistoryValid=false;
+                if(RenderingUtils.ReAllocateHandleIfNeeded(ref gradientA,gradientDesc,FilterMode.Point,TextureWrapMode.Clamp,name:"HoRTDI gradients A"))nrdHistoryValid=false;
+                if(RenderingUtils.ReAllocateHandleIfNeeded(ref gradientB,gradientDesc,FilterMode.Point,TextureWrapMode.Clamp,name:"HoRTDI gradients B"))nrdHistoryValid=false;
                 gradientDesc.graphicsFormat=GraphicsFormat.R8_UNorm;
-                if(RenderingUtils.ReAllocateIfNeeded(ref diffConfidence,gradientDesc,FilterMode.Bilinear,TextureWrapMode.Clamp,name:"HoRTDI diffuse confidence"))nrdHistoryValid=false;
-                if(RenderingUtils.ReAllocateIfNeeded(ref specConfidence,gradientDesc,FilterMode.Bilinear,TextureWrapMode.Clamp,name:"HoRTDI specular confidence"))nrdHistoryValid=false;
+                if(RenderingUtils.ReAllocateHandleIfNeeded(ref diffConfidence,gradientDesc,FilterMode.Bilinear,TextureWrapMode.Clamp,name:"HoRTDI diffuse confidence"))nrdHistoryValid=false;
+                if(RenderingUtils.ReAllocateHandleIfNeeded(ref specConfidence,gradientDesc,FilterMode.Bilinear,TextureWrapMode.Clamp,name:"HoRTDI specular confidence"))nrdHistoryValid=false;
                 nrdStatus="RELAX";
             }
             catch(Exception error){ReleaseDenoiser();nrdStatus="NRD unavailable: "+error.Message;}
@@ -190,7 +189,7 @@ namespace HoUrpExtension.RTDI
         {
             if(!SystemInfo.IsFormatSupported(format,GraphicsFormatUsage.LoadStore))throw new NotSupportedException("NRD signal UAV "+format);
             var desc=new RenderTextureDescriptor(width,height){graphicsFormat=format,depthStencilFormat=GraphicsFormat.None,msaaSamples=1,enableRandomWrite=true};
-            if(RenderingUtils.ReAllocateIfNeeded(ref texture,desc,FilterMode.Point,TextureWrapMode.Clamp,name:"HoRTDI "+name))nrdHistoryValid=false;
+            if(RenderingUtils.ReAllocateHandleIfNeeded(ref texture,desc,FilterMode.Point,TextureWrapMode.Clamp,name:"HoRTDI "+name))nrdHistoryValid=false;
         }
         internal void ReleaseDenoiser()
         {

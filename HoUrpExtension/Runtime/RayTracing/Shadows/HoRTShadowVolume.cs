@@ -35,19 +35,11 @@ namespace HoUrpExtension.RTShadow
 
     [Serializable, HideInInspector, VolumeComponentMenu(HoVolumeNames.RTShadow)]
     [SupportedOnRenderPipeline(typeof(UniversalRenderPipelineAsset))]
-#if UNITY_6000_3_OR_NEWER
     [DisplayInfo(name = HoVolumeNames.RTShadow)]
-#endif
     public sealed class HoRTShadowVolume : VolumeComponent, IPostProcessComponent
     {
-        public HoRTShadowVolume()
-        {
-#if !UNITY_6000_3_OR_NEWER
-            displayName = HoVolumeNames.RTShadow;
-#endif
-        }
 
-        [InspectorName("启用"), Tooltip("逐相机开关；Feature 生产总开关仍须打开。未覆盖时使用 Feature 默认值。\n\n未覆盖字段沿用 Feature 默认值。Feature 总开关仍须开启；投射物、请求灯和接收声明在 Feature 或场景组件中配置。")]
+        [InspectorName("启用"), Tooltip("勾选覆盖并开启后为当前相机生成光追阴影。投射物、灯光和接收面在 Renderer 或场景组件中配置。")]
         public BoolParameter enable = new(false);
         [InspectorName("阴影重建")]
         [Tooltip("Raw 使用原始样本数，SIGMA 无历史使用同帧估计数；增加估计数会增加完整降噪成本，稳定预览按请求执行。点光/聚光当前输出 delta 硬影。")]

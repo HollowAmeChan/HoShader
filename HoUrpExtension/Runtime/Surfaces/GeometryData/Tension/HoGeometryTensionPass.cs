@@ -8,8 +8,8 @@ namespace HoUrpExtension.GeometryData
 {
     internal sealed class HoGeometryTensionPass : ScriptableRenderPass
     {
-        private static readonly ProfilingSampler TensionProfilingSampler = global::HoUrpExtension.NativeMarkers.Marker15;
-        private static readonly ProfilingSampler PublishProfilingSampler = global::HoUrpExtension.NativeMarkers.Marker16;
+        private static readonly ProfilingSampler TensionProfilingSampler = new("Ho-GD Tension Produce");
+        private static readonly ProfilingSampler PublishProfilingSampler = new("Ho-GD Tension Publish");
         private readonly List<HoGeometrySkinnedSample> borrowed = new List<HoGeometrySkinnedSample>();
         private ComputeShader compute;
         private int extractKernel, triangleKernel, gatherKernel, smoothKernel, blendKernel;
@@ -147,62 +147,5 @@ namespace HoUrpExtension.GeometryData
                 });
             }
         }
-#pragma warning disable CS0672, CS0618
-        public override void Execute(ScriptableRenderContext context, ref RenderingData renderingData)
-        {
-            var items = HoTensionDataRegistry.Capture(out var entries, out var values);
-            var cmd = CommandBufferPool.Get("Ho-GD Tension");
-            using (new ProfilingScope(cmd, TensionProfilingSampler))
-            {
-                foreach (var item in items)
-                {
-                if (!Acquire(item, out var sample)) continue;
-                var p = item.producer; var r = p.EnsureResources();
-                int iterations = p.SmoothingBlend > 0 ? p.SmoothingIterations : 0;
-                r.EnsureSmoothing(iterations);
-                cmd.SetComputeIntParam(compute, "_VertexCount", p.VertexCount); cmd.SetComputeIntParam(compute, "_TriangleCount", p.TriangleCount);
-                cmd.SetComputeIntParam(compute, "_Stride", sample.PositionStride); cmd.SetComputeIntParam(compute, "_OutputOffset", item.offset);
-                cmd.SetComputeFloatParam(compute, "_LengthEpsilon", r.lengthEpsilon); cmd.SetComputeFloatParam(compute, "_AreaEpsilon", r.areaEpsilon);
-                cmd.SetComputeVectorParam(compute, "_Weights", p.Weights); cmd.SetComputeMatrixParam(compute, "_ToRendererLocal", sample.ToRendererLocal);
-                cmd.SetComputeBufferParam(compute, extractKernel, "_Source", sample.Buffer); cmd.SetComputeBufferParam(compute, extractKernel, "_Positions", r.positions);
-                cmd.DispatchCompute(compute, extractKernel, (p.VertexCount + 63) / 64, 1, 1);
-                cmd.SetComputeBufferParam(compute, triangleKernel, "_Positions", r.positions); cmd.SetComputeBufferParam(compute, triangleKernel, "_Triangles", r.triangles);
-                cmd.SetComputeBufferParam(compute, triangleKernel, "_RestMetrics", r.metrics); cmd.SetComputeBufferParam(compute, triangleKernel, "_TriangleMetrics", r.triangleMetrics);
-                cmd.DispatchCompute(compute, triangleKernel, (p.TriangleCount + 63) / 64, 1, 1);
-                cmd.SetComputeBufferParam(compute, gatherKernel, "_Positions", r.positions); cmd.SetComputeBufferParam(compute, gatherKernel, "_RestPositions", r.rest);
-                cmd.SetComputeBufferParam(compute, gatherKernel, "_RestMetrics", r.metrics); cmd.SetComputeBufferParam(compute, gatherKernel, "_TriangleMetrics", r.triangleMetrics);
-                cmd.SetComputeBufferParam(compute, gatherKernel, "_NeighborOffsets", r.neighborOffsets); cmd.SetComputeBufferParam(compute, gatherKernel, "_Neighbors", r.neighbors);
-                cmd.SetComputeBufferParam(compute, gatherKernel, "_CornerOffsets", r.cornerOffsets); cmd.SetComputeBufferParam(compute, gatherKernel, "_Corners", r.corners);
-                cmd.SetComputeBufferParam(compute, gatherKernel, "_Tension", values); cmd.DispatchCompute(compute, gatherKernel, (p.VertexCount + 63) / 64, 1, 1);
-                if (iterations > 0)
-                {
-                    cmd.SetComputeMatrixParam(compute, "_RendererToWorld", p.targetRenderer.transform.localToWorldMatrix);
-                    cmd.SetComputeBufferParam(compute, smoothKernel, "_Positions", r.positions);
-                    cmd.SetComputeBufferParam(compute, smoothKernel, "_NeighborOffsets", r.neighborOffsets);
-                    cmd.SetComputeBufferParam(compute, smoothKernel, "_Neighbors", r.neighbors);
-                    GraphicsBuffer input = values;
-                    for (int iteration = 0; iteration < iterations; iteration++)
-                    {
-                        GraphicsBuffer output = (iteration & 1) == 0 ? r.smoothA : r.smoothB;
-                        cmd.SetComputeIntParam(compute, "_SmoothInputOffset", iteration == 0 ? item.offset : 0);
-                        cmd.SetComputeBufferParam(compute, smoothKernel, "_SmoothInput", input);
-                        cmd.SetComputeBufferParam(compute, smoothKernel, "_SmoothOutput", output);
-                        cmd.DispatchCompute(compute, smoothKernel, (p.VertexCount + 63) / 64, 1, 1); input = output;
-                    }
-                    cmd.SetComputeFloatParam(compute, "_SmoothBlend", p.SmoothingBlend);
-                    cmd.SetComputeBufferParam(compute, blendKernel, "_SmoothInput", input);
-                    cmd.SetComputeBufferParam(compute, blendKernel, "_Tension", values);
-                    cmd.DispatchCompute(compute, blendKernel, (p.VertexCount + 63) / 64, 1, 1);
-                }
-                p.ProducedFrame = Time.frameCount; p.ProducedWeights = p.Weights; p.ProductionCount++;
-                p.ProducedSmoothingIterations = p.SmoothingIterations; p.ProducedSmoothingBlend = p.SmoothingBlend;
-            }
-                HoTensionDataRegistry.UploadEntries();
-                cmd.SetGlobalBuffer(HoTensionDataRegistry.EntriesId, entries); cmd.SetGlobalBuffer(HoTensionDataRegistry.ValuesId, values);
-                cmd.SetGlobalInt(HoTensionDataRegistry.CountId, HoTensionDataRegistry.EntryCount); cmd.SetGlobalFloat(HoTensionDataRegistry.AvailableId, 1);
-            }
-            context.ExecuteCommandBuffer(cmd); CommandBufferPool.Release(cmd);
-        }
-#pragma warning restore CS0672, CS0618
     }
 }

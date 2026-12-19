@@ -1,4 +1,3 @@
-#pragma warning disable CS0618
 using System;
 using System.Collections.Generic;
 using HoUrpExtension.NRD;
@@ -56,23 +55,23 @@ namespace HoUrpExtension.RTGI.NRD
             // weak channels before the already-float32 RELAX pools see them;
             // this target also receives the remodulated public result.
             var desc=new RenderTextureDescriptor(w,h){graphicsFormat=GraphicsFormat.R32G32B32A32_SFloat,depthStencilFormat=GraphicsFormat.None,msaaSamples=1,enableRandomWrite=true};
-            RenderingUtils.ReAllocateIfNeeded(ref signal,desc,FilterMode.Point,TextureWrapMode.Clamp,name:"HoRTGI NRD radiance/hit distance");
+            RenderingUtils.ReAllocateHandleIfNeeded(ref signal,desc,FilterMode.Point,TextureWrapMode.Clamp,name:"HoRTGI NRD radiance/hit distance");
             desc.graphicsFormat=GraphicsFormat.R16G16B16A16_SFloat;
-            RenderingUtils.ReAllocateIfNeeded(ref normal,desc,FilterMode.Point,TextureWrapMode.Clamp,name:"HoRTGI NRD normal/roughness");
+            RenderingUtils.ReAllocateHandleIfNeeded(ref normal,desc,FilterMode.Point,TextureWrapMode.Clamp,name:"HoRTGI NRD normal/roughness");
             // PrePass and the final denoised signal share this external target.
             // Keep low diffuse radiance out of repeated half-precision rounding.
             desc.graphicsFormat=GraphicsFormat.R32G32B32A32_SFloat;
-            RenderingUtils.ReAllocateIfNeeded(ref output,desc,FilterMode.Point,TextureWrapMode.Clamp,name:"HoRTGI NRD demodulated output");
+            RenderingUtils.ReAllocateHandleIfNeeded(ref output,desc,FilterMode.Point,TextureWrapMode.Clamp,name:"HoRTGI NRD demodulated output");
             #if UNITY_EDITOR
             if(ValidationCaptureSignal)
             {
                 desc.graphicsFormat=signal.rt.graphicsFormat;
-                RenderingUtils.ReAllocateIfNeeded(ref validationSignal,desc,FilterMode.Point,TextureWrapMode.Clamp,name:"HoRTGI validation input snapshot");
+                RenderingUtils.ReAllocateHandleIfNeeded(ref validationSignal,desc,FilterMode.Point,TextureWrapMode.Clamp,name:"HoRTGI validation input snapshot");
             }
             else{validationSignal?.Release();validationSignal=null;}
             #endif
             desc.graphicsFormat=GraphicsFormat.R32_SFloat;
-            RenderingUtils.ReAllocateIfNeeded(ref viewZ,desc,FilterMode.Point,TextureWrapMode.Clamp,name:"HoRTGI NRD viewZ");
+            RenderingUtils.ReAllocateHandleIfNeeded(ref viewZ,desc,FilterMode.Point,TextureWrapMode.Clamp,name:"HoRTGI NRD viewZ");
             core.Prepare(w,h);
             external["IN_MV"]=new RenderTargetIdentifier(Texture2D.blackTexture);
             external["IN_NORMAL_ROUGHNESS"]=normal.nameID;external["IN_VIEWZ"]=viewZ.nameID;

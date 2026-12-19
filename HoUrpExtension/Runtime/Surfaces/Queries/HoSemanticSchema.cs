@@ -54,7 +54,7 @@ namespace HoUrpExtension.AttributeComposite
     }
 
     /// <summary>
-    /// Compatibility lanes for effects and material writers using semantic intersection.
+    /// Region lanes for effects and material writers using semantic intersection.
     /// AC derives their surface membership from the declared region bindings.
     /// </summary>
     public static class HoSemanticSchema

@@ -1,5 +1,3 @@
-#pragma warning disable CS0618
-
 using System;
 using HoUrpExtension.AttributeComposite;
 using HoUrpExtension.Debugging;
@@ -26,12 +24,6 @@ namespace HoUrpExtension.GeometryBuffer
             this.owner = owner;
             HoAttributeCompositeConsumerRegistry.EnsureInitialized();
             debugPass = new HoSurfaceBufferDebugPass();
-        }
-
-        internal void SetupRenderPasses(ScriptableRenderer renderer)
-        {
-            if (debugSettings != null)
-                debugPass.Setup(debugSettings, debugMaterial, renderer.cameraColorTargetHandle);
         }
 
         internal void ResetCameraState()
@@ -64,19 +56,19 @@ namespace HoUrpExtension.GeometryBuffer
                 {
                     HoACDemandResources demand = HoACDemandResources.Identity;
                     if (activeSettings.debugMode == HoSurfaceBufferDebugMode.All)
-                        demand |= HoACDemandResources.LegacySemantic | HoACDemandResources.MaterialSurface;
+                        demand |= HoACDemandResources.SingleSampleSemantic | HoACDemandResources.MaterialSurface;
                     else if (HoSurfaceBufferDebugPass.IsSemanticOnly(activeSettings.debugMode))
-                        demand |= HoACDemandResources.LegacySemantic;
+                        demand |= HoACDemandResources.SingleSampleSemantic;
                     else demand |= HoACDemandResources.MaterialSurface;
                     HoAttributeCompositeConsumerRegistry.DeclareForCamera(renderingData.cameraData.camera, owner, "Geometry Buffer Material Surface Debug",
                         Array.Empty<HoACQueryDescriptor>(), null, demand, 0,
-                        (demand & HoACDemandResources.LegacySemantic) != 0 ? 255u : 0u);
+                        (demand & HoACDemandResources.SingleSampleSemantic) != 0 ? 255u : 0u);
                     debugSettings = activeSettings;
-                    debugPass.Setup(debugSettings, debugMaterial, null);
+                    debugPass.Setup(debugSettings, debugMaterial);
                     debugPass.Enqueue(renderer, renderingData.cameraData.camera);
                 }
             }
-            else debugPass.ReleaseDebugResources();
+
         }
 
         public void Dispose()
@@ -84,14 +76,14 @@ namespace HoUrpExtension.GeometryBuffer
             HoAttributeCompositeConsumerRegistry.Remove(owner);
             if (wasEnqueued)
                 ResetOutputGlobals();
-            debugPass.ReleaseDebugResources();
+
             CoreUtils.Destroy(debugMaterial);
         }
 
         private void StopOutput()
         {
             wasEnqueued = false;
-            debugPass.ReleaseDebugResources();
+
             ResetOutputGlobals();
         }
 

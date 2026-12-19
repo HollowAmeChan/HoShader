@@ -1,5 +1,3 @@
-#pragma warning disable CS0618, CS0672
-
 using HoUrpExtension.Debugging;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -17,7 +15,7 @@ namespace HoUrpExtension.AttributeComposite
     /// </summary>
     internal sealed class HoAttributeCompositeDebugPass : HoDebugRenderPass
     {
-        private static readonly ProfilingSampler ProfilingSampler = global::HoUrpExtension.NativeMarkers.Marker3;
+        private static readonly ProfilingSampler ProfilingSampler = new("Ho Region Mask Query Debug");
         private static readonly int BlitScaleBiasId = Shader.PropertyToID("_BlitScaleBias");
         private static readonly int DebugQueryId = Shader.PropertyToID("_HoACDebugQuery");
         private static readonly int DebugCategoryId = Shader.PropertyToID("_HoACDebugCategory");
@@ -26,7 +24,6 @@ namespace HoUrpExtension.AttributeComposite
 
         private HoAttributeCompositeSettings settings;
         private Material debugMaterial;
-        private RTHandle cameraColorTarget;
 
         private sealed class PassData
         {
@@ -44,58 +41,14 @@ namespace HoUrpExtension.AttributeComposite
             public HoACQueryDescriptor overviewQuery;
         }
 
-        public void Setup(HoAttributeCompositeSettings settings, Material debugMaterial, RTHandle cameraColorTarget)
+        public void Setup(HoAttributeCompositeSettings settings, Material debugMaterial)
         {
             this.settings = settings;
             this.debugMaterial = debugMaterial;
-            this.cameraColorTarget = cameraColorTarget;
             if (settings != null && HoAttributeCompositeSettings.IsSemanticDebug(settings.debugMode))
                 HoObjectBufferRegistry.EnsureBuilt();
             renderPassEvent = RenderPassEvent.AfterRenderingPostProcessing;
             ConfigureInput(ScriptableRenderPassInput.None);
-        }
-
-        public void ReleaseCompatibilityResources()
-        {
-            ReleaseDebugResources();
-            cameraColorTarget = null;
-        }
-
-        public override void Execute(ScriptableRenderContext context, ref RenderingData renderingData)
-        {
-            if (settings == null || debugMaterial == null || cameraColorTarget == null)
-            {
-                return;
-            }
-
-            CommandBuffer cmd = CommandBufferPool.Get();
-            using (new ProfilingScope(cmd, ProfilingSampler))
-            {
-                debugMaterial.SetFloat(HoAttributeCompositeShaderConstants.DebugModeId, (float)settings.debugMode);
-                cmd.SetGlobalVector(BlitScaleBiasId, new Vector4(1, 1, 0, 0));
-                bool laneValid = HoAttributeCompositeSettings.TryResolveDebugLane(settings.debugSemanticName, out Vector4 lane);
-                cmd.SetGlobalVector(HoAttributeCompositeShaderConstants.DebugLaneId, lane);
-                cmd.SetGlobalFloat(HoAttributeCompositeShaderConstants.DebugLaneValidId, laneValid ? 1 : 0);
-                cmd.SetGlobalFloat(HoAttributeCompositeShaderConstants.DebugSurfaceAvailableId,
-                    HoRegionMaskSemanticCapturePass.LastProduced ? 1 : 0);
-                HoAttributeCompositePass.BindCompatibilityDiagnostics(cmd);
-                var query = settings.ResolveDebugQuery();
-                HoAttributeCompositePass.BindCompatibilityQuery(cmd, query);
-                cmd.SetGlobalVector(DebugQueryId, query.ShaderValue);
-                if (settings.IsPresentationDebug)
-                {
-                    cmd.SetGlobalFloat(DebugCategoryId, (int)settings.debugCategory);
-                    cmd.SetGlobalFloat(DebugFocusId, string.IsNullOrEmpty(settings.debugTarget) ? 0 : 1);
-                    cmd.SetGlobalVectorArray(DebugColorsId, HoACDebugCatalog.BuildColors(settings.debugCategory));
-                    // A focus query can narrow demand, but the overview still reads every color source.
-                    HoAttributeCompositePass.BindCompatibilityQuery(cmd, HoACDebugCatalog.OverviewQuery(settings.debugCategory));
-                }
-                CoreUtils.DrawFullScreen(cmd, debugMaterial, shaderPassId: 0);
-            }
-
-            PublishCompatibility(renderingData.cameraData.camera);
-            context.ExecuteCommandBuffer(cmd);
-            CommandBufferPool.Release(cmd);
         }
 
         public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)

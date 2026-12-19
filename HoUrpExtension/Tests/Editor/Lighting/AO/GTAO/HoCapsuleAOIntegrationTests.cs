@@ -1,5 +1,3 @@
-#pragma warning disable CS0618, CS0672
-
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -21,21 +19,12 @@ namespace HoUrpExtension.Tests
 {
     public sealed class HoCapsuleAOIntegrationTests
     {
-        public static void EnableCompatibility()
-        {
-            string symbols = PlayerSettings.GetScriptingDefineSymbols(NamedBuildTarget.Standalone);
-            if (!symbols.Contains("URP_COMPATIBILITY_MODE"))
-                PlayerSettings.SetScriptingDefineSymbols(NamedBuildTarget.Standalone, symbols + ";URP_COMPATIBILITY_MODE");
-        }
 
-        [UnityTest] public IEnumerator ActualPipelineOverlaysReceiverColor() => Validate(false);
-        [UnityTest] public IEnumerator ActualPipelineMsaa4OverlaysReceiverColor() => Validate(false, 4);
-        [UnityTest] public IEnumerator ActualPipelinePerspectiveOverlaysReceiverColor() => Validate(false, 1, true);
-#if URP_COMPATIBILITY_MODE
-        [UnityTest] public IEnumerator CompatibilityOverlaysReceiverColor() => Validate(true);
-#endif
+        [UnityTest] public IEnumerator ActualPipelineOverlaysReceiverColor() => Validate();
+        [UnityTest] public IEnumerator ActualPipelineMsaa4OverlaysReceiverColor() => Validate(4);
+        [UnityTest] public IEnumerator ActualPipelinePerspectiveOverlaysReceiverColor() => Validate(1, true);
 
-        private static IEnumerator Validate(bool compatibility, int msaa=1, bool perspective=false)
+        private static IEnumerator Validate(int msaa=1, bool perspective=false)
         {
             var created = new List<Object>();
             T Keep<T>(T x) where T : Object { created.Add(x); return x; }
@@ -43,10 +32,6 @@ namespace HoUrpExtension.Tests
             bool oldAsync = ShaderUtil.allowAsyncCompilation;
             RenderTexture oldActive = RenderTexture.active;
             RTHandle probeOutput = null;
-#if URP_COMPATIBILITY_MODE
-            RenderGraphSettings graphSettings = null;
-            bool oldCompatibility = false;
-#endif
             try
             {
                 ShaderUtil.allowAsyncCompilation = false;
@@ -64,14 +49,6 @@ namespace HoUrpExtension.Tests
                 pipeline.msaaSampleCount = msaa; pipeline.supportsHDR = true; pipeline.shadowDistance = 0;
                 pipeline.supportsCameraDepthTexture = true;
                 GraphicsSettings.defaultRenderPipeline = pipeline; QualitySettings.renderPipeline = pipeline;
-#if URP_COMPATIBILITY_MODE
-                typeof(UniversalRenderPipelineAsset).Assembly.GetType("UnityEngine.Rendering.Universal.UniversalRenderPipelineGlobalSettings",true)
-                    .GetMethod("Ensure",BindingFlags.Static|BindingFlags.NonPublic).Invoke(null,new object[]{true});
-                graphSettings = GraphicsSettings.GetRenderPipelineSettings<RenderGraphSettings>();
-                Assert.That(graphSettings,Is.Not.Null,"The isolated URP fixture must register its global graphics settings before selecting a backend.");
-                oldCompatibility = graphSettings.enableRenderCompatibilityMode;
-                graphSettings.enableRenderCompatibilityMode = compatibility;
-#endif
                 var volume = Keep(new GameObject("Capsule AO integration volume")).AddComponent<Volume>();
                 volume.isGlobal = true; volume.priority = 10000;
                 volume.sharedProfile = Keep(ScriptableObject.CreateInstance<VolumeProfile>());
@@ -171,7 +148,7 @@ namespace HoUrpExtension.Tests
                 Assert.That(ReadColor(),Is.EqualTo(baseline).Within(.008f));emitter.transform.position=new Vector3(0,.06f,0);
                 // HoAO stays unchanged, in white mode and in computed GTAO mode.
                 geometry.SetActive(true);gtao.SetActive(true);gtaoVolume.enable.value=true;
-                foreach(bool white in compatibility?new[]{true}:new[]{true,false})
+                foreach(bool white in new[]{true,false})
                 {
                     gtaoVolume.publishAOTextureOnly.value=white;
                     gtaoVolume.temporalFrameCount.Override(0);gtaoVolume.sliceCount.Override(1);gtaoVolume.stepCount.Override(8);gtaoVolume.boxPassCount.Override(1);
@@ -196,7 +173,7 @@ namespace HoUrpExtension.Tests
                 Assert.That(EditorJsonUtility.ToJson(floorMaterial),Is.EqualTo(originalMaterial));
                 Assert.That(ShaderUtil.ShaderHasError(probeShader),Is.False);
                 ground.GetComponent<Renderer>().sharedMaterial=floorMaterial;
-                if(!compatibility && msaa==1 && !perspective)
+                if(msaa==1 && !perspective)
                 {
                     string previews=Environment.GetEnvironmentVariable("HO_CAPSULE_AO_OVERLAY_PREVIEW_DIR");
                     if(!string.IsNullOrEmpty(previews))
@@ -214,14 +191,11 @@ namespace HoUrpExtension.Tests
                         target=previousTarget;camera.aspect=previousAspect;
                     }
                 }
-                Debug.Log("HO_CAPSULE_RECEIVER_OVERLAY_PASS compatibility="+compatibility+" msaa="+msaa+" perspective="+perspective+" no-GB/no-GTAO/material-AO-off/unchanged-HoAO/cross-penetration/slope/overlap");
+                Debug.Log("HO_CAPSULE_RECEIVER_OVERLAY_PASS msaa="+msaa+" perspective="+perspective+" no-GB/no-GTAO/material-AO-off/unchanged-HoAO/cross-penetration/slope/overlap");
             }
             finally
             {
                 GraphicsSettings.defaultRenderPipeline=oldDefault;QualitySettings.renderPipeline=oldQuality;
-#if URP_COMPATIBILITY_MODE
-                if(graphSettings!=null)graphSettings.enableRenderCompatibilityMode=oldCompatibility;
-#endif
                 probeOutput?.Release();RenderTexture.active=oldActive;ShaderUtil.allowAsyncCompilation=oldAsync;
                 for(int i=created.Count-1;i>=0;i--)if(created[i]!=null)Object.DestroyImmediate(created[i]);
             }
@@ -257,16 +231,6 @@ namespace HoUrpExtension.Tests
                     builder.SetRenderFunc(static(Data d,RasterGraphContext context)=>
                         context.cmd.DrawProcedural(Matrix4x4.identity,d.material,2,MeshTopology.Triangles,3));
                 }
-            }
-            public override void Execute(ScriptableRenderContext context,ref RenderingData renderingData)
-            {
-                Type type=typeof(HoGTAOSettings).Assembly.GetType("HoUrpExtension.GTAO.HoAOCompatibilityPublication",true);
-                owner.hasAO=(Camera)type.GetField("Camera",BindingFlags.Static|BindingFlags.NonPublic).GetValue(null)==renderingData.cameraData.camera;
-                if(!owner.hasAO)return;
-                var cmd=CommandBufferPool.Get("Capsule Validation Read Published AO");
-                CoreUtils.SetRenderTarget(cmd,owner.destination);
-                cmd.DrawProcedural(Matrix4x4.identity,owner.material,2,MeshTopology.Triangles,3);
-                context.ExecuteCommandBuffer(cmd);CommandBufferPool.Release(cmd);
             }
         }
     }

@@ -1,5 +1,3 @@
-#pragma warning disable CS0618, CS0672
-
 using System.Collections.Generic;
 using HoUrpExtension.Debugging;
 using UnityEngine;
@@ -36,9 +34,8 @@ namespace HoUrpExtension.GTAO
         public override void Create()
         {
             pass = new HoGTAOPass();
-            publishOnlyPass?.Dispose();
             publishOnlyPass = new HoGTAOPublishOnlyPass();
-            debugPass?.ReleaseDebugResources();
+
             debugPass = new HoGTAODebugPass();
             if (!resetRegistered)
             {
@@ -174,9 +171,8 @@ namespace HoUrpExtension.GTAO
             }
             cameraHistories.Clear();
             pass = null;
-            publishOnlyPass?.Dispose();
             publishOnlyPass = null;
-            debugPass?.ReleaseDebugResources();
+
             debugPass = null;
         }
 
@@ -185,7 +181,6 @@ namespace HoUrpExtension.GTAO
             // RenderGraph unbinds published textures to black after execution. Their
             // availability must end with the camera too, before any external draw.
             HoAOGlobalState.Bind(context, Texture2D.whiteTexture, 0f, camera != null);
-            HoAOCompatibilityPublication.Reset();
         }
 
         private void ResolveVolume()
@@ -281,20 +276,20 @@ namespace HoUrpExtension.GTAO
                 sRGB = false
             };
 
-            RenderingUtils.ReAllocateIfNeeded(ref previous, descriptor, FilterMode.Point, TextureWrapMode.Clamp, name: "_HoGTAOHistoryPrevTex");
-            RenderingUtils.ReAllocateIfNeeded(ref next, descriptor, FilterMode.Point, TextureWrapMode.Clamp, name: "_HoGTAOHistoryNextTex");
+            RenderingUtils.ReAllocateHandleIfNeeded(ref previous, descriptor, FilterMode.Point, TextureWrapMode.Clamp, name: "_HoGTAOHistoryPrevTex");
+            RenderingUtils.ReAllocateHandleIfNeeded(ref next, descriptor, FilterMode.Point, TextureWrapMode.Clamp, name: "_HoGTAOHistoryNextTex");
             RenderTextureDescriptor depthDescriptor = descriptor;
             // Keep the same raw device-depth representation as HTrace.  The
             // geometry buffer alpha is fp16 linear eye depth, which loses
             // precision at the far end of the frustum when converted back to
             // raw depth for temporal rejection.
             depthDescriptor.graphicsFormat = GraphicsFormat.R32_SFloat;
-            RenderingUtils.ReAllocateIfNeeded(ref previousDepth, depthDescriptor, FilterMode.Point, TextureWrapMode.Clamp, name: "_HoGTAOHistoryPrevDepthTex");
-            RenderingUtils.ReAllocateIfNeeded(ref nextDepth, depthDescriptor, FilterMode.Point, TextureWrapMode.Clamp, name: "_HoGTAOHistoryNextDepthTex");
+            RenderingUtils.ReAllocateHandleIfNeeded(ref previousDepth, depthDescriptor, FilterMode.Point, TextureWrapMode.Clamp, name: "_HoGTAOHistoryPrevDepthTex");
+            RenderingUtils.ReAllocateHandleIfNeeded(ref nextDepth, depthDescriptor, FilterMode.Point, TextureWrapMode.Clamp, name: "_HoGTAOHistoryNextDepthTex");
             RenderTextureDescriptor normalDescriptor = descriptor;
             normalDescriptor.graphicsFormat = GraphicsFormat.R8G8B8A8_UNorm;
-            RenderingUtils.ReAllocateIfNeeded(ref previousNormal, normalDescriptor, FilterMode.Point, TextureWrapMode.Clamp, name: "_HoGTAOHistoryPrevNormalTex");
-            RenderingUtils.ReAllocateIfNeeded(ref nextNormal, normalDescriptor, FilterMode.Point, TextureWrapMode.Clamp, name: "_HoGTAOHistoryNextNormalTex");
+            RenderingUtils.ReAllocateHandleIfNeeded(ref previousNormal, normalDescriptor, FilterMode.Point, TextureWrapMode.Clamp, name: "_HoGTAOHistoryPrevNormalTex");
+            RenderingUtils.ReAllocateHandleIfNeeded(ref nextNormal, normalDescriptor, FilterMode.Point, TextureWrapMode.Clamp, name: "_HoGTAOHistoryNextNormalTex");
             allocatedWidth = width;
             allocatedHeight = height;
             allocatedResolution = resolution;
@@ -364,7 +359,7 @@ namespace HoUrpExtension.GTAO
 
     internal sealed class HoGTAODebugPass : HoDebugRenderPass
     {
-        private static readonly ProfilingSampler ProfilingSampler = global::HoUrpExtension.NativeMarkers.Marker17;
+        private static readonly ProfilingSampler ProfilingSampler = new("Ho-GTAO Debug Output");
 
         private sealed class PassData
         {
@@ -449,10 +444,10 @@ namespace HoUrpExtension.GTAO
 
     internal sealed class HoGTAOPass : ScriptableRenderPass
     {
-        private static readonly ProfilingSampler ProfilingSampler = global::HoUrpExtension.NativeMarkers.Marker18;
-        private static readonly ProfilingSampler MotionMaskProfilingSampler = global::HoUrpExtension.NativeMarkers.Marker19;
-        private static readonly ProfilingSampler MotionDeltaProfilingSampler = global::HoUrpExtension.NativeMarkers.Marker20;
-        private static readonly ProfilingSampler CameraMotionProfilingSampler = global::HoUrpExtension.NativeMarkers.Marker21;
+        private static readonly ProfilingSampler ProfilingSampler = new("Ho-GTAO");
+        private static readonly ProfilingSampler MotionMaskProfilingSampler = new("Ho-GTAO Motion Mask");
+        private static readonly ProfilingSampler MotionDeltaProfilingSampler = new("Ho-GTAO Motion Delta");
+        private static readonly ProfilingSampler CameraMotionProfilingSampler = new("Ho-GTAO Camera Motion");
         private static readonly int DebugModeId = Shader.PropertyToID("_HoGTAODebugMode");
         private static readonly int HistoryBlendId = Shader.PropertyToID("_HoGTAOHistoryBlend");
         private static readonly int HistoryValidId = Shader.PropertyToID("_HoGTAOHistoryValid");
@@ -1185,7 +1180,7 @@ namespace HoUrpExtension.GTAO
                 desc.name = "_HoGTAOAllDebug" + mode;
                 TextureHandle output = graph.CreateTexture(desc);
                 resources.debugViews[mode - 1] = output;
-                using (var builder = graph.AddRasterRenderPass<AllDebugData>("Ho-GTAO Capture Debug " + mode, out var data, global::HoUrpExtension.NativeMarkers.Marker22))
+                using (var builder = graph.AddRasterRenderPass<AllDebugData>("Ho-GTAO Capture Debug " + mode, out var data, HoGTAORendererFeatureProfiling.GTAODebugCapture))
                 {
                     data.material = material; data.mode = mode; data.geometry = geometry; data.depth = depth;
                     data.motion = motion; data.motionMask = motionMask; data.motionDelta = motionDelta;
@@ -1501,5 +1496,10 @@ namespace HoUrpExtension.GTAO
             }
             return destination;
         }
+    }
+
+    internal static class HoGTAORendererFeatureProfiling
+    {
+        internal static readonly UnityEngine.Rendering.ProfilingSampler GTAODebugCapture = new("Ho-GTAO Debug Capture");
     }
 }

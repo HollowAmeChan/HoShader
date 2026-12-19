@@ -16,7 +16,7 @@ namespace HoUrpExtension.GeometryBuffer
         private static readonly List<ShaderTagId> UnifiedTags = new() { new ShaderTagId("HoGeometrySurfaceUnified") };
         private static readonly List<ShaderTagId> CoverageTags = new() { new ShaderTagId("HoGeometryCoverage") };
         private static readonly Color[] UnifiedClearColors = new Color[7];
-        private static readonly ProfilingSampler UnifiedSampler = global::HoUrpExtension.NativeMarkers.Marker11;
+        private static readonly ProfilingSampler UnifiedSampler = new("Ho GB Unified Opaque");
 
         private bool TryRecordUnifiedOpaque(RenderGraph graph, ContextContainer frame, UniversalCameraData camera,
             UniversalLightData lightData, UniversalRenderingData renderingData, int geometrySamples,

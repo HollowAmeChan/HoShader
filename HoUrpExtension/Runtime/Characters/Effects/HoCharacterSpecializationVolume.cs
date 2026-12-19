@@ -32,26 +32,12 @@ namespace HoUrpExtension.CharacterSpecialization
         }
     }
 
-#if UNITY_2023_1_OR_NEWER
     [VolumeComponentMenu(HoVolumeNames.CharacterSpecialization), SupportedOnRenderPipeline(typeof(UniversalRenderPipelineAsset))]
-#else
-    [VolumeComponentMenuForRenderPipeline(HoVolumeNames.CharacterSpecialization, typeof(UniversalRenderPipeline))]
-#endif
-#if UNITY_2023_3_OR_NEWER
     [VolumeRequiresRendererFeatures(typeof(HoCharacterSpecializationRendererFeature))]
-#endif
     [Serializable]
-#if UNITY_6000_3_OR_NEWER
     [DisplayInfo(name = HoVolumeNames.CharacterSpecialization)]
-#endif
     public sealed class HoCharacterSpecializationVolume : VolumeComponent, IPostProcessComponent
     {
-        public HoCharacterSpecializationVolume()
-        {
-#if !UNITY_6000_3_OR_NEWER
-            displayName = HoVolumeNames.CharacterSpecialization;
-#endif
-        }
 
         public BoolParameter enable = new BoolParameter(false);
 

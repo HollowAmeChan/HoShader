@@ -1,9 +1,5 @@
-#pragma warning disable CS0618, CS0672
-
 using System;
-using System.Runtime.CompilerServices;
 using UnityEngine;
-using UnityEngine.Experimental.Rendering;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.RenderGraphModule;
 using UnityEngine.Rendering.Universal;
@@ -15,20 +11,12 @@ namespace HoUrpExtension.Debugging
     {
         internal const RenderPassEvent PresentationEvent = (RenderPassEvent)((int)RenderPassEvent.AfterRendering + 4);
         private readonly HoDebugPresentationPass presentation;
-        protected RTHandle DebugTarget { get; private set; }
         private readonly string debugKey;
-        private static readonly ConditionalWeakTable<Camera, CompatibilitySelection> CompatibilitySelections = new();
 
         protected HoDebugRenderPass()
         {
             debugKey = GetType().FullName;
             presentation = new HoDebugPresentationPass(this);
-        }
-
-        static HoDebugRenderPass()
-        {
-            RenderPipelineManager.beginCameraRendering += (_, camera) => CompatibilitySelections.Remove(camera);
-            RenderPipelineManager.endCameraRendering += (_, camera) => CompatibilitySelections.Remove(camera);
         }
 
         public void Enqueue(ScriptableRenderer renderer, Camera camera = null)
@@ -62,35 +50,6 @@ namespace HoUrpExtension.Debugging
             var desc = graph.GetTextureDesc(target);
             return new Vector2Int(desc.width, desc.height);
         }
-
-        public override void OnCameraSetup(CommandBuffer cmd, ref RenderingData renderingData)
-        {
-            RenderTextureDescriptor desc = renderingData.cameraData.cameraTargetDescriptor;
-            desc.depthBufferBits = 0;
-            desc.depthStencilFormat = GraphicsFormat.None;
-            desc.msaaSamples = 1;
-            desc.bindMS = false;
-            RTHandle output = DebugTarget;
-            RenderingUtils.ReAllocateIfNeeded(ref output, desc, FilterMode.Point, TextureWrapMode.Clamp, name: debugKey + " Output");
-            DebugTarget = output;
-            ConfigureTarget(DebugTarget);
-            ConfigureClear(ClearFlag.Color, new Color(0.02f, 0.02f, 0.02f, 1));
-        }
-
-        protected void PublishCompatibility(Camera camera)
-        {
-            var selection = CompatibilitySelections.GetOrCreateValue(camera);
-            if (selection.owner == null || string.CompareOrdinal(debugKey, selection.owner.debugKey) < 0)
-                selection.owner = this;
-        }
-
-        public void ReleaseDebugResources()
-        {
-            DebugTarget?.Release();
-            DebugTarget = null;
-        }
-
-        private sealed class CompatibilitySelection { public HoDebugRenderPass owner; }
 
         private sealed class HoDebugPresentationResources : ContextItem
         {
@@ -137,20 +96,6 @@ namespace HoUrpExtension.Debugging
                 }
             }
 
-            public override void Execute(ScriptableRenderContext context, ref RenderingData renderingData)
-            {
-                var camera = renderingData.cameraData.camera;
-                if (!CompatibilitySelections.TryGetValue(camera, out var selection) || selection.owner != owner || owner.DebugTarget == null) return;
-                CommandBuffer cmd = CommandBufferPool.Get("Ho-Debug Present");
-                RenderTargetIdentifier target = camera.targetTexture != null
-                    ? new RenderTargetIdentifier(camera.targetTexture) : new RenderTargetIdentifier(BuiltinRenderTextureType.CameraTarget);
-                CoreUtils.SetRenderTarget(cmd, target, RenderBufferLoadAction.Load, RenderBufferStoreAction.Store, ClearFlag.None, Color.clear);
-                cmd.SetViewport(camera.pixelRect);
-                bool flip = SystemInfo.graphicsUVStartsAtTop && camera.targetTexture == null && camera.cameraType != CameraType.SceneView;
-                Blitter.BlitTexture(cmd, owner.DebugTarget, flip ? new Vector4(1, -1, 0, 1) : new Vector4(1, 1, 0, 0), 0, false);
-                context.ExecuteCommandBuffer(cmd);
-                CommandBufferPool.Release(cmd);
-            }
         }
     }
 }

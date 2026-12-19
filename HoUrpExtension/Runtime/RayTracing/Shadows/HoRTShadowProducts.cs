@@ -57,13 +57,4 @@ namespace HoUrpExtension.RTShadow
         internal long sceneLifetime,renderSerial;internal uint sceneRevision;internal HoRTShadowReconstruction reconstruction;
         public override void Reset(){products.Clear();Camera=camera=null;light=null;raw=visibility=TextureHandle.nullHandle;lightId=width=height=samples=estimates=0;sceneLifetime=renderSerial=0;sceneRevision=0;reconstruction=HoRTShadowReconstruction.Raw;}
     }
-    // Borrowed current-request handles for a compatibility pass enqueued after
-    // the producer. This does not synchronize the CPU or promise GPU completion.
-    public readonly struct HoRTShadowCompatibilityProduct
-    {
-        public readonly long LightId, RenderSerial; public readonly Light Light; public readonly RTHandle Raw, Visibility;public readonly int Slot;
-        public readonly HoRTShadowReconstruction Reconstruction;
-        internal HoRTShadowCompatibilityProduct(Light light,long id,long serial,RTHandle raw,RTHandle visibility,HoRTShadowReconstruction reconstruction,int slot)
-        {Light=light;LightId=id;RenderSerial=serial;Raw=raw;Visibility=visibility;Reconstruction=reconstruction;Slot=slot;}
-    }
 }

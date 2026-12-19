@@ -1,4 +1,3 @@
-#pragma warning disable CS0618
 using HoUrpExtension.GeometryBuffer;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -65,33 +64,5 @@ namespace HoUrpExtension.SurfaceBuffer
             cmd.SetComputeTextureParam(shader, kernel, GeometryId, state.y > .5f ? geometry : fallback);
         }
 
-        internal static void BindCompatibility(CommandBuffer cmd)
-        {
-            Vector4 state = CompatibilityState(out var gb);
-            cmd.SetGlobalVector(StateId, state);
-            var fallback = new RenderTargetIdentifier(Texture2D.blackTexture);
-            cmd.SetGlobalTexture(SurfaceDepthId, fallback);
-            cmd.SetGlobalTexture(WriterId, fallback);
-            cmd.SetGlobalTexture(GeometryDepthId, state.y > .5f ? gb.DepthTexture.nameID : fallback);
-            cmd.SetGlobalTexture(GeometryId, state.y > .5f ? gb.NormalDepthTexture.nameID : fallback);
-        }
-
-        internal static void BindCompatibilityCompute(CommandBuffer cmd, ComputeShader shader, int kernel)
-        {
-            Vector4 state = CompatibilityState(out var gb);
-            cmd.SetComputeVectorParam(shader, StateId, state);
-            var fallback = new RenderTargetIdentifier(Texture2D.blackTexture);
-            cmd.SetComputeTextureParam(shader, kernel, SurfaceDepthId, fallback);
-            cmd.SetComputeTextureParam(shader, kernel, WriterId, fallback);
-            cmd.SetComputeTextureParam(shader, kernel, GeometryDepthId, state.y > .5f ? gb.DepthTexture.nameID : fallback);
-            cmd.SetComputeTextureParam(shader, kernel, GeometryId, state.y > .5f ? gb.NormalDepthTexture.nameID : fallback);
-        }
-
-        private static Vector4 CompatibilityState(out HoGeometryBufferRenderTargets gb)
-        {
-            gb = HoGeometryBufferPass.CompatibilityTargets;
-            bool geometryPresent = gb?.DepthTexture?.rt != null && gb.NormalDepthTexture?.rt != null;
-            return new Vector4(0, geometryPresent ? 1 : 0, 0, 0);
-        }
     }
 }

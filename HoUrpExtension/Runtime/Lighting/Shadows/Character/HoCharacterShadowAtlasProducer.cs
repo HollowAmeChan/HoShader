@@ -1,4 +1,3 @@
-#pragma warning disable CS0618, CS0672
 using System.Collections.Generic;
 using Unity.Collections;
 using HoUrpExtension.AttributeComposite;
@@ -23,7 +22,7 @@ namespace HoUrpExtension.CharacterShadow
         {
             pass?.Dispose();
             pass = new HoCharacterShadowPass();
-            debugPass?.ReleaseDebugResources();
+
             debugPass = new HoCharacterShadowDebugPass();
             RenderPipelineManager.beginCameraRendering -= ResetCamera;
             RenderPipelineManager.beginCameraRendering += ResetCamera;
@@ -94,7 +93,7 @@ namespace HoUrpExtension.CharacterShadow
             pass?.Dispose();
             CoreUtils.Destroy(debugMaterial);
             Shader.SetGlobalFloat("_HoCSActive", 0);
-            debugPass?.ReleaseDebugResources();
+
         }
     }
 
@@ -111,12 +110,11 @@ namespace HoUrpExtension.CharacterShadow
 
     internal sealed class HoCharacterShadowPass : ScriptableRenderPass
     {
-        private static readonly ProfilingSampler Sampler = global::HoUrpExtension.NativeMarkers.Marker7;
+        private static readonly ProfilingSampler Sampler = new("Ho-CharacterShadow");
         private static readonly GlobalKeyword Punctual = GlobalKeyword.Create("_CASTING_PUNCTUAL_LIGHT_SHADOW");
         internal static readonly int AtlasId = Shader.PropertyToID("_HoCSAtlas");
         private HoCharacterShadowFrame frame;
         private float pcfRadiusTexels;
-        private RTHandle compatibilityAtlas;
         private RTHandle persistentAtlas;
         private sealed class CameraResources
         {
@@ -172,7 +170,6 @@ namespace HoUrpExtension.CharacterShadow
 
         internal void Dispose()
         {
-            compatibilityAtlas?.Release(); compatibilityAtlas = null;
             persistentAtlas?.Release(); persistentAtlas = null;
             cameraResources.Clear();
             unusedCameras.Clear();
@@ -394,7 +391,7 @@ namespace HoUrpExtension.CharacterShadow
             // in a feature-owned RTHandle and import it instead, so its lifetime covers the frame.
             // RenderingUtils already pools discarded descriptors. Share the allocation across
             // sequential cameras rather than retaining a large depth atlas for every camera.
-            RenderingUtils.ReAllocateIfNeeded(ref persistentAtlas, Descriptor(frame.atlasSize),
+            RenderingUtils.ReAllocateHandleIfNeeded(ref persistentAtlas, Descriptor(frame.atlasSize),
                 FilterMode.Point, TextureWrapMode.Clamp, name: "_HoCSAtlas");
             var atlas = graph.ImportTexture(persistentAtlas);
             using (var builder = graph.AddRasterRenderPass<PassData>("Ho-CS Shadow Atlas", out var passData, Sampler))
@@ -434,41 +431,6 @@ namespace HoUrpExtension.CharacterShadow
             var product = data.GetOrCreate<HoCharacterShadowResources>();
             product.atlas = atlas;
             product.pcfRadiusTexels = pcfRadiusTexels;
-        }
-
-        public override void OnCameraSetup(CommandBuffer cmd, ref RenderingData renderingData)
-        {
-            if (frame == null) return;
-            RenderingUtils.ReAllocateIfNeeded(ref compatibilityAtlas, Descriptor(frame.atlasSize),
-                FilterMode.Point, TextureWrapMode.Clamp, name: "_HoCSAtlas");
-            ConfigureTarget(compatibilityAtlas);
-        }
-
-        public override void Execute(ScriptableRenderContext context, ref RenderingData renderingData)
-        {
-            if (frame == null || compatibilityAtlas == null) return;
-            EnsureLocalLight(frame.light);
-            var cullContext = new CullContextData();
-            cullContext.SetRenderContext(context);
-            var lists = new RendererList[frame.slices.Count];
-            for (int i = 0; i < frame.slices.Count; i++)
-                if (Cull(cullContext, renderingData.cameraData.camera, frame, frame.slices[i], i, frame.slices.Count, out var drawing))
-                    lists[i] = context.CreateShadowRendererList(ref drawing);
-            CommandBuffer buffer = CommandBufferPool.Get("Ho-CS Shadow Atlas");
-            var cmd = CommandBufferHelpers.GetRasterCommandBuffer(buffer);
-            buffer.SetRenderTarget(compatibilityAtlas);
-            cmd.SetGlobalFloat("_HoCSActive", 0);
-            cmd.ClearRenderTarget(RTClearFlags.Depth, Color.clear, 1, 0);
-            for (int i = 0; i < frame.slices.Count; i++)
-            {
-                if (!lists[i].isValid) continue;
-                SetupSlice(cmd, frame, frame.slices[i]);
-                cmd.DrawRendererList(lists[i]);
-            }
-            RestoreAndPublish(cmd, frame);
-            buffer.SetGlobalTexture(AtlasId, compatibilityAtlas);
-            context.ExecuteCommandBuffer(buffer);
-            CommandBufferPool.Release(buffer);
         }
 
         private static void SetupSlice(RasterCommandBuffer cmd, HoCharacterShadowFrame f, HoCharacterShadowSlice slice)
@@ -545,20 +507,5 @@ namespace HoUrpExtension.CharacterShadow
             }
         }
 
-        public override void Execute(ScriptableRenderContext context, ref RenderingData renderingData)
-        {
-            var atlas = Shader.GetGlobalTexture("_HoCSAtlas");
-            if (atlas == null || Shader.GetGlobalFloat("_HoCSActive") < 0.5f) return;
-            var cmd = CommandBufferPool.Get("Ho-CS Atlas Debug");
-            CoreUtils.SetRenderTarget(cmd, DebugTarget);
-            material.SetInt("_HoCSDebugMode", mode);
-            material.SetInt("_HoCSDebugCharacter", character);
-            cmd.SetGlobalTexture("_BlitTexture", atlas);
-            cmd.SetGlobalVector("_BlitScaleBias", new Vector4(1, 1, 0, 0));
-            HoDebugGrid.Draw(CommandBufferHelpers.GetRasterCommandBuffer(cmd), material, mode, Shader.PropertyToID("_HoCSDebugMode"), HoCharacterShadowDebugViewInfo.Views, new Vector2Int(DebugTarget.rt.width, DebugTarget.rt.height), integerMode: true);
-            PublishCompatibility(renderingData.cameraData.camera);
-            context.ExecuteCommandBuffer(cmd);
-            CommandBufferPool.Release(cmd);
-        }
     }
 }

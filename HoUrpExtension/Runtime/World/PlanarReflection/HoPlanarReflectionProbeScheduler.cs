@@ -42,7 +42,6 @@ namespace HoUrpExtension.PlanarReflection
             internal readonly CaptureSlot[] captures = { new CaptureSlot(), new CaptureSlot(), new CaptureSlot() };
             internal int frame = -1;
             internal int captureCount;
-            internal HoPlanarReflectionProbeSnapshot snapshot;
 
             internal void Reset()
             {
@@ -111,17 +110,6 @@ namespace HoUrpExtension.PlanarReflection
                 RenderPipelineManager.endCameraRendering += EndCamera;
             }
             probes.Add(probe);
-        }
-
-        internal static bool TryGetSnapshot(Camera camera, out HoPlanarReflectionProbeSnapshot snapshot)
-        {
-            if (camera && viewers.TryGetValue(camera, out Viewer viewer))
-            {
-                snapshot = viewer.snapshot;
-                return true;
-            }
-            snapshot = default;
-            return false;
         }
 
         internal static bool TryGetTexture(Camera camera, HoPlanarReflectionProbe probe, out RenderTexture texture)
@@ -238,7 +226,6 @@ namespace HoUrpExtension.PlanarReflection
             }
             candidates.Sort(CompareCandidates);
             int selected = Mathf.Min(MaxProbesPerCamera, candidates.Count);
-            viewer.snapshot = new HoPlanarReflectionProbeSnapshot(candidates.Count, selected, viewer.captureCount, 0, 0, 0);
             foreach (CaptureSlot slot in viewer.captures)
             {
                 bool keep = false;
@@ -250,7 +237,6 @@ namespace HoUrpExtension.PlanarReflection
 
             if (selected == 0)
                 return;
-            int cacheHits = 0;
             for (int i = 0; i < selected; ++i)
             {
                 HoPlanarReflectionProbe probe = candidates[i].probe;
@@ -262,16 +248,10 @@ namespace HoUrpExtension.PlanarReflection
                     viewer.captureCount++;
                     RefreshCapture(context, camera, probe, slot, frame);
                 }
-                else if (valid)
-                {
-                    cacheHits++;
-                }
             }
 
-            // Captures must finish before any material is bound to a source. The nested URP
-            // capture camera skips begin/end callbacks and could otherwise sample a peer probe.
+            // Captures must finish before any material is bound to a source. Keep the nested camera independent of peer probes.
             boundCamera = camera;
-            int opaqueBindings = 0;
             for (int i = 0; i < selected; ++i)
             {
                 HoPlanarReflectionProbe probe = candidates[i].probe;
@@ -282,18 +262,14 @@ namespace HoUrpExtension.PlanarReflection
                 Bounds influence = probe.InfluenceBounds;
                 foreach (HoPlanarReflectionReceiver receiver in probe.Receivers)
                 {
-                    if (!Visible(receiver, probe, camera, influence, out bool transparent) ||
+                    if (!Visible(receiver, probe, camera, influence, out _) ||
                         !boundSlots.Add((receiver.Renderer, receiver.MaterialIndex)))
                         continue;
 
                     receiver.Bind(slot.capture.Texture, slot.matrix, probe.transform, probe.InfluenceExtents);
                     bindings.Add((probe, receiver));
-                    if (!transparent)
-                        opaqueBindings++;
                 }
             }
-            viewer.snapshot = new HoPlanarReflectionProbeSnapshot(candidates.Count, selected, viewer.captureCount,
-                cacheHits, opaqueBindings, bindings.Count - opaqueBindings);
         }
 
         private static void RefreshCapture(ScriptableRenderContext context, Camera camera,

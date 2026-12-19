@@ -1,4 +1,3 @@
-#pragma warning disable CS0618, CS0672
 using System.Collections.Generic;
 using HoUrpExtension.Debugging;
 using UnityEngine;
@@ -19,7 +18,6 @@ namespace HoUrpExtension.GeometryData
         private HoGeometryDataDebugSettings settings;
         private Material material;
         private Material[] allMaterials;
-        private RTHandle cameraColor, depth;
         private sealed class Data
         {
             public RendererListHandle[] renderers;
@@ -35,10 +33,8 @@ namespace HoUrpExtension.GeometryData
         {
             settings = configuration; material = debugMaterial; renderPassEvent = RenderPassEvent.AfterRenderingPostProcessing;
         }
-        internal void SetupCompatibility(RTHandle color) => cameraColor = color;
         internal void Dispose()
         {
-            ReleaseDebugResources(); depth?.Release(); depth = null; cameraColor = null;
             if (allMaterials != null) foreach (Material value in allMaterials) CoreUtils.Destroy(value);
             allMaterials = null;
         }
@@ -119,42 +115,6 @@ namespace HoUrpExtension.GeometryData
                     context.cmd.SetViewport(new Rect(0, 0, data.size.x, data.size.y));
                 });
             }
-        }
-        public override void OnCameraSetup(CommandBuffer cmd, ref RenderingData renderingData)
-        {
-            base.OnCameraSetup(cmd, ref renderingData);
-            var desc = renderingData.cameraData.cameraTargetDescriptor;
-            desc.msaaSamples = 1;
-            desc.bindMS = false;
-            desc.graphicsFormat = UnityEngine.Experimental.Rendering.GraphicsFormat.None;
-            desc.depthStencilFormat = UnityEngine.Experimental.Rendering.GraphicsFormat.D32_SFloat;
-            RenderingUtils.ReAllocateIfNeeded(ref depth, desc, name: "Ho-GD Debug Depth");
-            ConfigureTarget(DebugTarget, depth); ConfigureClear(ClearFlag.All, Color.black);
-        }
-        public override void Execute(ScriptableRenderContext context, ref RenderingData renderingData)
-        {
-            material.SetFloat(ModeId, (int)settings.debugMode); material.SetFloat(RangeId, Range);
-            var drawing = CreateDrawingSettings(Tags, ref renderingData, SortingCriteria.CommonOpaque);
-            drawing.enableDynamicBatching = false;
-            drawing.overrideMaterial = material; drawing.overrideMaterialPassIndex = 0;
-            var filtering = new FilteringSettings(RenderQueueRange.all, settings.debugLayerMask);
-            bool all = settings.debugMode == HoGeometryDataDebugMode.All;
-            if (all) PrepareMaterials();
-            int count = all ? allMaterials.Length : 1;
-            var cmd = CommandBufferPool.Get("Ho-GD Data Preview");
-            for (int i = 0; i < count; i++)
-            {
-                Vector4 rect = HoDebugGrid.Rect(i, count);
-                cmd.SetViewport(new Rect(rect.x * DebugTarget.rt.width, (1 - rect.y - rect.w) * DebugTarget.rt.height, rect.z * DebugTarget.rt.width, rect.w * DebugTarget.rt.height));
-                context.ExecuteCommandBuffer(cmd); cmd.Clear();
-                drawing.overrideMaterial = all ? allMaterials[i] : material;
-                context.DrawRenderers(renderingData.cullResults, ref drawing, ref filtering);
-                if (all) HoDebugGrid.DrawLabel(CommandBufferHelpers.GetRasterCommandBuffer(cmd), HoGeometryDataDebugViewInfo.Views[i].ShortName, count);
-                context.ExecuteCommandBuffer(cmd); cmd.Clear();
-            }
-            cmd.SetViewport(new Rect(0, 0, DebugTarget.rt.width, DebugTarget.rt.height));
-            context.ExecuteCommandBuffer(cmd); CommandBufferPool.Release(cmd);
-            PublishCompatibility(renderingData.cameraData.camera);
         }
     }
 }

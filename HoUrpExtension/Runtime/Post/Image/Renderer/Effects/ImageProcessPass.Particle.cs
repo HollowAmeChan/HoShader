@@ -1,19 +1,10 @@
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.RenderGraphModule;
-#pragma warning disable CS0618, CS0672
 
 namespace HoUrpExtension.PostProcessing
 {
     internal sealed partial class ImageProcessPass
     {
-        private static void ApplyParticleLayer(
-            CommandBuffer cmd,
-            RTHandle source,
-            RTHandle destination,
-            ImageProcessRuntimeLayer runtimeLayer)
-        {
-            ApplySinglePassLayer(cmd, source, destination, runtimeLayer);
-        }
 
         private TextureHandle RecordParticleLayer(
             RenderGraph renderGraph,

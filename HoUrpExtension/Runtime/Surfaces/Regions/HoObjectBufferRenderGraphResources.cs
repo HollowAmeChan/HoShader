@@ -1,5 +1,3 @@
-#pragma warning disable CS0618, CS0672
-
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.RenderGraphModule;
 using HoUrpExtension.AttributeComposite;

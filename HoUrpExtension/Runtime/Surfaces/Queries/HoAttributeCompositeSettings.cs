@@ -73,9 +73,6 @@ namespace HoUrpExtension.AttributeComposite
         /// </summary>
         public RenderPassEvent passEvent = RenderPassEvent.BeforeRenderingOpaques;
 
-        [HideInInspector] // Legacy serialized value; presentation is fixed by HoDebugRenderPass.
-        public RenderPassEvent debugPassEvent = RenderPassEvent.AfterRenderingPostProcessing;
-
         [NonSerialized]
         public HoAttributeCompositeDebugMode debugMode = HoAttributeCompositeDebugMode.Off;
 
@@ -135,7 +132,6 @@ namespace HoUrpExtension.AttributeComposite
 
             enabled = source.enabled;
             passEvent = source.passEvent;
-            debugPassEvent = source.debugPassEvent;
             debugMode = source.debugMode;
             debugInSceneView = source.debugInSceneView;
             debugInGameView = source.debugInGameView;

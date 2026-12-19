@@ -317,7 +317,7 @@ namespace HoUrpExtension.RT
                 }
                 if (scene.asDirty)
                 {
-                    using (new ProfilingScope(cmd, global::HoUrpExtension.NativeMarkers.Marker32))
+                    using (new ProfilingScope(cmd, HoRTSceneProfiling.RTBuild))
                         cmd.BuildRayTracingAccelerationStructure(scene.acceleration);
                     scene.asDirty = false; scene.BuildCount++;
                 }
@@ -350,12 +350,6 @@ namespace HoUrpExtension.RT
             builder.UseBuffer(graph.ImportBuffer(instanceBuffer), AccessFlags.ReadWrite);
             return new Inputs(this);
         }
-        internal Inputs ReadCompatibility()
-        {
-            ThrowIfDisposed(); if (!IsAvailable) throw new NotSupportedException("D3D12 inline ray tracing is unavailable.");
-            captureInput?.Invoke();
-            return new Inputs(this);
-        }
         private void ThrowIfDisposed() { if (disposed) throw new ObjectDisposedException(nameof(HoRTScene)); }
         public void Dispose()
         {
@@ -366,5 +360,10 @@ namespace HoUrpExtension.RT
             if (ownsGeometry) geometry.Dispose();
             entries.Clear(); identities.Clear(); materialIds.Clear(); instanceData = null;
         }
+    }
+
+    internal static class HoRTSceneProfiling
+    {
+        internal static readonly UnityEngine.Rendering.ProfilingSampler RTBuild = new("Ho-RT Build");
     }
 }

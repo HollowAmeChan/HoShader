@@ -1,6 +1,4 @@
 using HoUrpExtension.Debugging;
-// Compatibility-mode hooks are kept for projects that still run URP's non-RenderGraph path.
-#pragma warning disable CS0618, CS0672
 
 using UnityEngine;
 using UnityEngine.Experimental.Rendering;
@@ -82,7 +80,6 @@ namespace HoUrpExtension.SubsurfaceScattering
         private HoSubsurfaceScatteringSettings settings = new HoSubsurfaceScatteringSettings();
 
         private readonly HoSubsurfaceScatteringSettings resolvedSettings = new HoSubsurfaceScatteringSettings();
-        private readonly HoSubsurfaceScatteringRenderTargets renderTargets = new HoSubsurfaceScatteringRenderTargets();
         private HoSubsurfaceScatteringSourcePass sourcePass;
         private HoSubsurfaceScatteringBlurPass horizontalBlurPass;
         private HoSubsurfaceScatteringBlurPass verticalBlurPass;
@@ -110,51 +107,13 @@ namespace HoUrpExtension.SubsurfaceScattering
             transmissionHorizontalBlurPass = new HoSubsurfaceScatteringTransmissionBlurPass("Ho-SubsurfaceScattering TransmissionX", new Vector2(1.0f, 0.0f));
             transmissionVerticalBlurPass = new HoSubsurfaceScatteringTransmissionBlurPass("Ho-SubsurfaceScattering TransmissionY", new Vector2(0.0f, 1.0f));
             compositePass = new HoSubsurfaceScatteringCompositePass();
-            debugPass?.ReleaseDebugResources();
+
             debugPass = new HoSubsurfaceScatteringDebugPass();
         }
 
         private void OnValidate()
         {
             settings?.ClampPassEvents();
-        }
-
-        public override void SetupRenderPasses(ScriptableRenderer renderer, in RenderingData renderingData)
-        {
-            HoSubsurfaceScatteringSettings activeSettings = ResolveSettings();
-            if (!ShouldRender(in renderingData, activeSettings))
-            {
-                renderTargets.Release();
-                return;
-            }
-
-            EnsureMaterial();
-            if (material == null)
-            {
-                renderTargets.Release();
-                return;
-            }
-
-            sourcePass?.Setup(activeSettings, renderer.cameraColorTargetHandle, renderTargets, material);
-            horizontalBlurPass?.Setup(activeSettings, renderTargets, material, false);
-            verticalBlurPass?.Setup(activeSettings, renderTargets, material, true);
-            transmissionGatherPass?.Setup(activeSettings, renderTargets, material);
-            transmissionHorizontalBlurPass?.Setup(activeSettings, renderTargets, material, false);
-            transmissionVerticalBlurPass?.Setup(activeSettings, renderTargets, material, true);
-            compositePass?.Setup(activeSettings, renderer.cameraColorTargetHandle, renderTargets, material);
-            if (IsDebugEnabled(activeSettings))
-            {
-                EnsureDebugMaterial();
-                if (debugMaterial != null)
-                {
-                    debugPass?.Setup(activeSettings, renderer.cameraColorTargetHandle, renderTargets, debugMaterial);
-                }
-            }
-            else
-            {
-                debugPass?.ReleaseCompatibilityResources();
-                ReleaseDebugMaterial();
-            }
         }
 
         public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
@@ -164,7 +123,6 @@ namespace HoUrpExtension.SubsurfaceScattering
             HoSubsurfaceScatteringSettings activeSettings = ResolveSettings();
             if (!ShouldRender(in renderingData, activeSettings))
             {
-                renderTargets.Release();
                 HoSubsurfaceScatteringRuntimeDiagnostics.PublishSkipped(
                     renderingData.cameraData.camera,
                     "RendererFeature",
@@ -175,7 +133,6 @@ namespace HoUrpExtension.SubsurfaceScattering
             EnsureMaterial();
             if (material == null)
             {
-                renderTargets.Release();
                 HoSubsurfaceScatteringRuntimeDiagnostics.PublishSkipped(
                     renderingData.cameraData.camera,
                     "RendererFeature",
@@ -185,13 +142,13 @@ namespace HoUrpExtension.SubsurfaceScattering
 
             HoAttributeCompositeConsumerRegistry.DeclareForCamera(camera, this, "Ho Subsurface Scattering", queries: null,
                 resources: HoACDemandResources.MaterialSurface);
-            sourcePass?.SetupRenderGraph(activeSettings, renderTargets, material);
-            horizontalBlurPass?.SetupRenderGraph(activeSettings, renderTargets, material, false);
-            verticalBlurPass?.SetupRenderGraph(activeSettings, renderTargets, material, true);
-            transmissionGatherPass?.SetupRenderGraph(activeSettings, renderTargets, material);
-            transmissionHorizontalBlurPass?.SetupRenderGraph(activeSettings, renderTargets, material, false);
-            transmissionVerticalBlurPass?.SetupRenderGraph(activeSettings, renderTargets, material, true);
-            compositePass?.SetupRenderGraph(activeSettings, renderTargets, material);
+            sourcePass?.Setup(activeSettings, material);
+            horizontalBlurPass?.Setup(activeSettings, material, false);
+            verticalBlurPass?.Setup(activeSettings, material, true);
+            transmissionGatherPass?.Setup(activeSettings, material);
+            transmissionHorizontalBlurPass?.Setup(activeSettings, material, false);
+            transmissionVerticalBlurPass?.Setup(activeSettings, material, true);
+            compositePass?.Setup(activeSettings, material);
 
             renderer.EnqueuePass(sourcePass);
             renderer.EnqueuePass(horizontalBlurPass);
@@ -206,13 +163,12 @@ namespace HoUrpExtension.SubsurfaceScattering
                 EnsureDebugMaterial();
                 if (debugMaterial != null)
                 {
-                    debugPass?.SetupRenderGraph(activeSettings, renderTargets, debugMaterial);
+                    debugPass?.Setup(activeSettings, debugMaterial);
                     debugPass.Enqueue(renderer, renderingData.cameraData.camera);
                 }
             }
             else
             {
-                debugPass?.ReleaseCompatibilityResources();
                 ReleaseDebugMaterial();
             }
         }
@@ -220,7 +176,6 @@ namespace HoUrpExtension.SubsurfaceScattering
         protected override void Dispose(bool disposing)
         {
             HoAttributeCompositeConsumerRegistry.Remove(this);
-            renderTargets.Release();
             CoreUtils.Destroy(material);
             ReleaseDebugMaterial();
             sourcePass = null;
@@ -230,7 +185,7 @@ namespace HoUrpExtension.SubsurfaceScattering
             transmissionHorizontalBlurPass = null;
             transmissionVerticalBlurPass = null;
             compositePass = null;
-            debugPass?.ReleaseDebugResources();
+
             debugPass = null;
             material = null;
             materialShader = null;
@@ -349,10 +304,8 @@ namespace HoUrpExtension.SubsurfaceScattering
 
     internal sealed class HoSubsurfaceScatteringSourcePass : ScriptableRenderPass
     {
-        private static readonly ProfilingSampler ProfilingSampler = global::HoUrpExtension.NativeMarkers.Marker41;
-        private RTHandle cameraColorTarget;
+        private static readonly ProfilingSampler ProfilingSampler = new("Ho-SubsurfaceScattering Source");
         private HoSubsurfaceScatteringSettings settings;
-        private HoSubsurfaceScatteringRenderTargets renderTargets;
         private Material material;
 
         private sealed class PassData
@@ -369,56 +322,15 @@ namespace HoUrpExtension.SubsurfaceScattering
 
         public void Setup(
             HoSubsurfaceScatteringSettings settings,
-            RTHandle cameraColorTarget,
-            HoSubsurfaceScatteringRenderTargets renderTargets,
             Material material)
         {
             this.settings = settings;
-            this.cameraColorTarget = cameraColorTarget;
-            this.renderTargets = renderTargets;
             this.material = material;
             renderPassEvent = settings.GetSourceRenderPassEvent();
-        }
-
-        public void SetupRenderGraph(
-            HoSubsurfaceScatteringSettings settings,
-            HoSubsurfaceScatteringRenderTargets renderTargets,
-            Material material)
-        {
-            this.settings = settings;
-            this.renderTargets = renderTargets;
-            this.material = material;
-            renderPassEvent = settings.GetSourceRenderPassEvent();
-        }
-
-        public override void OnCameraSetup(CommandBuffer cmd, ref RenderingData renderingData)
-        {
-            renderTargets.ReAllocateIfNeeded(renderingData.cameraData.cameraTargetDescriptor, settings);
-        }
-
-        public override void Execute(ScriptableRenderContext context, ref RenderingData renderingData)
-        {
-            if (material == null)
-            {
-                return;
-            }
-
-            CommandBuffer cmd = CommandBufferPool.Get();
-            using (new ProfilingScope(cmd, ProfilingSampler))
-            {
-                SetMaterialProperties(material, settings, renderTargets.SourceTexture);
-                Blitter.BlitCameraTexture(cmd, cameraColorTarget, renderTargets.SourceTexture, RenderBufferLoadAction.DontCare, RenderBufferStoreAction.Store, material, 0);
-                cmd.SetGlobalTexture(HoSubsurfaceScatteringShaderConstants.SourceTextureId, renderTargets.SourceTexture.nameID);
-            }
-
-            context.ExecuteCommandBuffer(cmd);
-            CommandBufferPool.Release(cmd);
         }
 
         public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)
         {
-            cameraColorTarget = null;
-            renderTargets?.Release();
             if (material == null)
             {
                 return;
@@ -502,24 +414,11 @@ namespace HoUrpExtension.SubsurfaceScattering
             }
         }
 
-        private static void SetMaterialProperties(Material material, HoSubsurfaceScatteringSettings settings, RTHandle sourceTarget)
-        {
-            SetMaterialProperties(material, CreateSssParams(settings, sourceTarget), CreateGateParams(settings), settings.color);
-            HoSubsurfaceScatteringProfileShaderData.Set(material, settings);
-        }
-
         private static void SetMaterialProperties(Material material, Vector4 sssParams, Vector4 gateParams, Vector4 color)
         {
             material.SetVector(HoSubsurfaceScatteringShaderConstants.ParamsId, sssParams);
             material.SetVector(HoSubsurfaceScatteringShaderConstants.GateParamsId, gateParams);
             material.SetVector(HoSubsurfaceScatteringShaderConstants.ColorId, color);
-        }
-
-        private static Vector4 CreateSssParams(HoSubsurfaceScatteringSettings settings, RTHandle sourceTarget)
-        {
-            RenderTexture rt = sourceTarget != null ? sourceTarget.rt : null;
-            float scaleCompensation = rt != null ? RTHandles.rtHandleProperties.currentViewportSize.x / Mathf.Max(1.0f, rt.width) : 1.0f;
-            return CreateSssParams(settings, scaleCompensation);
         }
 
         private static Vector4 CreateSssParams(
@@ -566,7 +465,6 @@ namespace HoUrpExtension.SubsurfaceScattering
         private readonly string blurPassName;
         private readonly Vector2 direction;
         private HoSubsurfaceScatteringSettings settings;
-        private HoSubsurfaceScatteringRenderTargets renderTargets;
         private Material material;
         private bool vertical;
 
@@ -591,12 +489,10 @@ namespace HoUrpExtension.SubsurfaceScattering
 
         public void Setup(
             HoSubsurfaceScatteringSettings settings,
-            HoSubsurfaceScatteringRenderTargets renderTargets,
             Material material,
             bool vertical)
         {
             this.settings = settings;
-            this.renderTargets = renderTargets;
             this.material = material;
             this.vertical = vertical;
             renderPassEvent = vertical
@@ -604,50 +500,8 @@ namespace HoUrpExtension.SubsurfaceScattering
                 : settings.GetHorizontalBlurRenderPassEvent();
         }
 
-        public void SetupRenderGraph(
-            HoSubsurfaceScatteringSettings settings,
-            HoSubsurfaceScatteringRenderTargets renderTargets,
-            Material material,
-            bool vertical)
-        {
-            Setup(settings, renderTargets, material, vertical);
-        }
-
-        public override void OnCameraSetup(CommandBuffer cmd, ref RenderingData renderingData)
-        {
-            renderTargets.ReAllocateIfNeeded(renderingData.cameraData.cameraTargetDescriptor, settings);
-        }
-
-        public override void Execute(ScriptableRenderContext context, ref RenderingData renderingData)
-        {
-            if (material == null)
-            {
-                return;
-            }
-
-            RTHandle source = vertical ? renderTargets.DiffusionTexture : renderTargets.SourceTexture;
-            RTHandle destination = vertical ? renderTargets.SourceTexture : renderTargets.DiffusionTexture;
-            if (source == null || destination == null)
-            {
-                return;
-            }
-
-            CommandBuffer cmd = CommandBufferPool.Get();
-            using (new ProfilingScope(cmd, blurProfilingSampler))
-            {
-                SetMaterialProperties(material, settings, destination);
-                SetDirection(material);
-                Blitter.BlitCameraTexture(cmd, source, destination, RenderBufferLoadAction.DontCare, RenderBufferStoreAction.Store, material, BlurPassIndex);
-                cmd.SetGlobalTexture(vertical ? HoSubsurfaceScatteringShaderConstants.SourceTextureId : HoSubsurfaceScatteringShaderConstants.DiffusionTextureId, destination.nameID);
-            }
-
-            context.ExecuteCommandBuffer(cmd);
-            CommandBufferPool.Release(cmd);
-        }
-
         public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)
         {
-            renderTargets?.Release();
             if (material == null)
             {
                 return;
@@ -707,25 +561,6 @@ namespace HoUrpExtension.SubsurfaceScattering
             }
         }
 
-        private void SetDirection(Material material)
-        {
-            material.SetVector(HoSubsurfaceScatteringShaderConstants.DirectionId, new Vector4(direction.x, direction.y, 0.0f, 0.0f));
-        }
-
-        private static void SetMaterialProperties(Material material, HoSubsurfaceScatteringSettings settings, RTHandle target)
-        {
-            material.SetVector(HoSubsurfaceScatteringShaderConstants.ParamsId, CreateSssParams(settings, target));
-            material.SetVector(HoSubsurfaceScatteringShaderConstants.GateParamsId, CreateGateParams(settings));
-            HoSubsurfaceScatteringProfileShaderData.Set(material, settings);
-        }
-
-        private static Vector4 CreateSssParams(HoSubsurfaceScatteringSettings settings, RTHandle target)
-        {
-            RenderTexture rt = target != null ? target.rt : null;
-            float scaleCompensation = rt != null ? RTHandles.rtHandleProperties.currentViewportSize.x / Mathf.Max(1.0f, rt.width) : 1.0f;
-            return new Vector4(Mathf.Max(0.0f, settings.strength), PackRadius(settings.radius, 24.0f), Mathf.Clamp((int)settings.quality, 1.0f, 32.0f), Mathf.Max(1.0f, scaleCompensation));
-        }
-
         private static float PackRadius(float radius, float maxRadius)
         {
             float normalized = Mathf.Clamp01(Mathf.Max(0.0f, radius) / Mathf.Max(0.0001f, maxRadius));
@@ -752,9 +587,8 @@ namespace HoUrpExtension.SubsurfaceScattering
     internal sealed class HoSubsurfaceScatteringTransmissionGatherPass : ScriptableRenderPass
     {
         private const int TransmissionGatherPassIndex = 2;
-        private static readonly ProfilingSampler ProfilingSampler = global::HoUrpExtension.NativeMarkers.Marker42;
+        private static readonly ProfilingSampler ProfilingSampler = new("Ho-SubsurfaceScattering TransmissionGather");
         private HoSubsurfaceScatteringSettings settings;
-        private HoSubsurfaceScatteringRenderTargets renderTargets;
         private Material material;
 
         private sealed class PassData
@@ -772,51 +606,15 @@ namespace HoUrpExtension.SubsurfaceScattering
 
         public void Setup(
             HoSubsurfaceScatteringSettings settings,
-            HoSubsurfaceScatteringRenderTargets renderTargets,
             Material material)
         {
             this.settings = settings;
-            this.renderTargets = renderTargets;
             this.material = material;
             renderPassEvent = settings.GetCompositeRenderPassEvent();
         }
 
-        public void SetupRenderGraph(
-            HoSubsurfaceScatteringSettings settings,
-            HoSubsurfaceScatteringRenderTargets renderTargets,
-            Material material)
-        {
-            Setup(settings, renderTargets, material);
-        }
-
-        public override void OnCameraSetup(CommandBuffer cmd, ref RenderingData renderingData)
-        {
-            renderTargets.ReAllocateIfNeeded(renderingData.cameraData.cameraTargetDescriptor, settings);
-        }
-
-        public override void Execute(ScriptableRenderContext context, ref RenderingData renderingData)
-        {
-            if (material == null || renderTargets.SourceTexture == null || renderTargets.TransmissionTexture == null)
-            {
-                return;
-            }
-
-            CommandBuffer cmd = CommandBufferPool.Get();
-            using (new ProfilingScope(cmd, ProfilingSampler))
-            {
-                SetMaterialProperties(material, settings);
-                cmd.SetGlobalTexture(HoSubsurfaceScatteringShaderConstants.SourceTextureId, renderTargets.SourceTexture.nameID);
-                Blitter.BlitCameraTexture(cmd, renderTargets.SourceTexture, renderTargets.TransmissionTexture, RenderBufferLoadAction.DontCare, RenderBufferStoreAction.Store, material, TransmissionGatherPassIndex);
-                cmd.SetGlobalTexture(HoSubsurfaceScatteringShaderConstants.TransmissionTextureId, renderTargets.TransmissionTexture.nameID);
-            }
-
-            context.ExecuteCommandBuffer(cmd);
-            CommandBufferPool.Release(cmd);
-        }
-
         public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)
         {
-            renderTargets?.Release();
             if (material == null)
             {
                 return;
@@ -868,12 +666,6 @@ namespace HoUrpExtension.SubsurfaceScattering
             }
         }
 
-        private static void SetMaterialProperties(Material material, HoSubsurfaceScatteringSettings settings)
-        {
-            SetMaterialProperties(material, CreateGateParams(settings), CreateTransmissionParams(settings), settings.transmissionColor, CreateTransmissionShapeParams(settings));
-            HoSubsurfaceScatteringProfileShaderData.Set(material, settings);
-        }
-
         private static void SetMaterialProperties(Material material, Vector4 gateParams, Vector4 transmissionParams, Vector4 transmissionColor, Vector4 transmissionShapeParams)
         {
             material.SetVector(HoSubsurfaceScatteringShaderConstants.GateParamsId, gateParams);
@@ -919,7 +711,6 @@ namespace HoUrpExtension.SubsurfaceScattering
         private readonly string blurPassName;
         private readonly Vector2 direction;
         private HoSubsurfaceScatteringSettings settings;
-        private HoSubsurfaceScatteringRenderTargets renderTargets;
         private Material material;
         private bool vertical;
 
@@ -945,57 +736,17 @@ namespace HoUrpExtension.SubsurfaceScattering
 
         public void Setup(
             HoSubsurfaceScatteringSettings settings,
-            HoSubsurfaceScatteringRenderTargets renderTargets,
             Material material,
             bool vertical)
         {
             this.settings = settings;
-            this.renderTargets = renderTargets;
             this.material = material;
             this.vertical = vertical;
             renderPassEvent = settings.GetCompositeRenderPassEvent();
         }
 
-        public void SetupRenderGraph(
-            HoSubsurfaceScatteringSettings settings,
-            HoSubsurfaceScatteringRenderTargets renderTargets,
-            Material material,
-            bool vertical)
-        {
-            Setup(settings, renderTargets, material, vertical);
-        }
-
-        public override void OnCameraSetup(CommandBuffer cmd, ref RenderingData renderingData)
-        {
-            renderTargets.ReAllocateIfNeeded(renderingData.cameraData.cameraTargetDescriptor, settings);
-        }
-
-        public override void Execute(ScriptableRenderContext context, ref RenderingData renderingData)
-        {
-            if (material == null || renderTargets.TransmissionTexture == null || renderTargets.TransmissionTempTexture == null)
-            {
-                return;
-            }
-
-            RTHandle source = vertical ? renderTargets.TransmissionTempTexture : renderTargets.TransmissionTexture;
-            RTHandle destination = vertical ? renderTargets.TransmissionTexture : renderTargets.TransmissionTempTexture;
-            CommandBuffer cmd = CommandBufferPool.Get();
-            using (new ProfilingScope(cmd, blurProfilingSampler))
-            {
-                SetMaterialProperties(material, settings);
-                material.SetVector(HoSubsurfaceScatteringShaderConstants.DirectionId, new Vector4(direction.x, direction.y, 0.0f, 0.0f));
-                cmd.SetGlobalTexture(HoSubsurfaceScatteringShaderConstants.SourceTextureId, source.nameID);
-                Blitter.BlitCameraTexture(cmd, source, destination, RenderBufferLoadAction.DontCare, RenderBufferStoreAction.Store, material, TransmissionBlurPassIndex);
-                cmd.SetGlobalTexture(vertical ? HoSubsurfaceScatteringShaderConstants.TransmissionTextureId : HoSubsurfaceScatteringShaderConstants.TransmissionTempTextureId, destination.nameID);
-            }
-
-            context.ExecuteCommandBuffer(cmd);
-            CommandBufferPool.Release(cmd);
-        }
-
         public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)
         {
-            renderTargets?.Release();
             if (material == null)
             {
                 return;
@@ -1058,14 +809,6 @@ namespace HoUrpExtension.SubsurfaceScattering
             }
         }
 
-        private static void SetMaterialProperties(Material material, HoSubsurfaceScatteringSettings settings)
-        {
-            material.SetVector(HoSubsurfaceScatteringShaderConstants.GateParamsId, CreateGateParams(settings));
-            material.SetVector(HoSubsurfaceScatteringShaderConstants.TransmissionParamsId, CreateTransmissionParams(settings));
-            material.SetVector(HoSubsurfaceScatteringShaderConstants.TransmissionShapeParamsId, CreateTransmissionShapeParams(settings));
-            HoSubsurfaceScatteringProfileShaderData.Set(material, settings);
-        }
-
         private static Vector4 CreateGateParams(HoSubsurfaceScatteringSettings settings)
         {
             return new Vector4(Mathf.Max(0.0001f, settings.depthTolerance), Mathf.Max(0.01f, settings.normalTolerance), Mathf.Clamp01(settings.sourcePreserve), 0.0f);
@@ -1098,10 +841,8 @@ namespace HoUrpExtension.SubsurfaceScattering
 
     internal sealed class HoSubsurfaceScatteringCompositePass : ScriptableRenderPass
     {
-        private static readonly ProfilingSampler ProfilingSampler = global::HoUrpExtension.NativeMarkers.Marker43;
-        private RTHandle cameraColorTarget;
+        private static readonly ProfilingSampler ProfilingSampler = new("Ho-SubsurfaceScattering Composite");
         private HoSubsurfaceScatteringSettings settings;
-        private HoSubsurfaceScatteringRenderTargets renderTargets;
         private Material material;
 
         private sealed class PassData
@@ -1123,59 +864,15 @@ namespace HoUrpExtension.SubsurfaceScattering
 
         public void Setup(
             HoSubsurfaceScatteringSettings settings,
-            RTHandle cameraColorTarget,
-            HoSubsurfaceScatteringRenderTargets renderTargets,
             Material material)
         {
             this.settings = settings;
-            this.cameraColorTarget = cameraColorTarget;
-            this.renderTargets = renderTargets;
             this.material = material;
             renderPassEvent = settings.GetCompositeRenderPassEvent();
-        }
-
-        public void SetupRenderGraph(
-            HoSubsurfaceScatteringSettings settings,
-            HoSubsurfaceScatteringRenderTargets renderTargets,
-            Material material)
-        {
-            this.settings = settings;
-            this.renderTargets = renderTargets;
-            this.material = material;
-            renderPassEvent = settings.GetCompositeRenderPassEvent();
-        }
-
-        public override void OnCameraSetup(CommandBuffer cmd, ref RenderingData renderingData)
-        {
-            renderTargets.ReAllocateCompositeSource(renderingData.cameraData.cameraTargetDescriptor);
-            ConfigureTarget(cameraColorTarget);
-        }
-
-        public override void Execute(ScriptableRenderContext context, ref RenderingData renderingData)
-        {
-            if (material == null || renderTargets.SourceTexture == null || renderTargets.TransmissionTexture == null)
-            {
-                return;
-            }
-
-            CommandBuffer cmd = CommandBufferPool.Get();
-            using (new ProfilingScope(cmd, ProfilingSampler))
-            {
-                SetMaterialProperties(material, settings);
-                cmd.SetGlobalTexture(HoSubsurfaceScatteringShaderConstants.SourceTextureId, renderTargets.SourceTexture.nameID);
-                cmd.SetGlobalTexture(HoSubsurfaceScatteringShaderConstants.TransmissionTextureId, renderTargets.TransmissionTexture.nameID);
-                Blitter.BlitCameraTexture(cmd, cameraColorTarget, renderTargets.CompositeSourceTexture, 0, true);
-                Blitter.BlitCameraTexture(cmd, renderTargets.CompositeSourceTexture, cameraColorTarget, RenderBufferLoadAction.DontCare, RenderBufferStoreAction.Store, material, 4);
-            }
-
-            context.ExecuteCommandBuffer(cmd);
-            CommandBufferPool.Release(cmd);
         }
 
         public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)
         {
-            cameraColorTarget = null;
-            renderTargets?.Release();
             if (material == null)
             {
                 return;
@@ -1247,18 +944,6 @@ namespace HoUrpExtension.SubsurfaceScattering
             resourceData.cameraColor = destination;
         }
 
-        private static void SetMaterialProperties(Material material, HoSubsurfaceScatteringSettings settings)
-        {
-            material.SetVector(HoSubsurfaceScatteringShaderConstants.ParamsId, CreateSssParams(settings));
-            material.SetVector(HoSubsurfaceScatteringShaderConstants.GateParamsId, CreateGateParams(settings));
-            material.SetVector(HoSubsurfaceScatteringShaderConstants.ColorId, settings.color);
-            material.SetVector(HoSubsurfaceScatteringShaderConstants.TransmissionParamsId, CreateTransmissionParams(settings));
-            material.SetVector(HoSubsurfaceScatteringShaderConstants.TransmissionColorId, settings.transmissionColor);
-            material.SetVector(HoSubsurfaceScatteringShaderConstants.TransmissionShapeParamsId, CreateTransmissionShapeParams(settings));
-            material.SetVector(HoSubsurfaceScatteringShaderConstants.CompositeParamsId, CreateCompositeParams(settings));
-            HoSubsurfaceScatteringProfileShaderData.Set(material, settings);
-        }
-
         private static Vector4 CreateSssParams(HoSubsurfaceScatteringSettings settings)
         {
             return new Vector4(Mathf.Max(0.0f, settings.strength), PackRadius(settings.radius, 24.0f), Mathf.Clamp((int)settings.quality, 1.0f, 32.0f), 0.0f);
@@ -1328,7 +1013,7 @@ namespace HoUrpExtension.SubsurfaceScattering
                 Mathf.Max(1, cameraTextureDescriptor.width / divisor),
                 Mathf.Max(1, cameraTextureDescriptor.height / divisor));
             descriptor.name = name;
-            descriptor.format = HoSubsurfaceScatteringRenderTargets.GetColorGraphicsFormat(cameraTextureDescriptor);
+            descriptor.format = HoSubsurfaceScatteringDescriptors.GetColorGraphicsFormat(cameraTextureDescriptor);
             descriptor.dimension = cameraTextureDescriptor.dimension;
             descriptor.slices = cameraTextureDescriptor.volumeDepth;
             descriptor.depthBufferBits = 0;
@@ -1343,59 +1028,8 @@ namespace HoUrpExtension.SubsurfaceScattering
         }
     }
 
-    internal sealed class HoSubsurfaceScatteringRenderTargets
+    internal static class HoSubsurfaceScatteringDescriptors
     {
-        private RTHandle sourceTexture;
-        private RTHandle diffusionTexture;
-        private RTHandle transmissionTexture;
-        private RTHandle transmissionTempTexture;
-        private RTHandle compositeSourceTexture;
-
-        public RTHandle SourceTexture => sourceTexture;
-        public RTHandle DiffusionTexture => diffusionTexture;
-        public RTHandle TransmissionTexture => transmissionTexture;
-        public RTHandle TransmissionTempTexture => transmissionTempTexture;
-        public RTHandle CompositeSourceTexture => compositeSourceTexture;
-
-        public void ReAllocateIfNeeded(RenderTextureDescriptor cameraTextureDescriptor, HoSubsurfaceScatteringSettings settings)
-        {
-            int divisor = Mathf.Max(1, (int)settings.renderScale);
-            RenderTextureDescriptor descriptor = cameraTextureDescriptor;
-            descriptor.depthBufferBits = 0;
-            descriptor.depthStencilFormat = GraphicsFormat.None;
-            descriptor.graphicsFormat = GetColorGraphicsFormat(cameraTextureDescriptor);
-            descriptor.msaaSamples = 1;
-            descriptor.width = Mathf.Max(1, descriptor.width / divisor);
-            descriptor.height = Mathf.Max(1, descriptor.height / divisor);
-
-            RenderingUtils.ReAllocateIfNeeded(ref sourceTexture, descriptor, FilterMode.Bilinear, TextureWrapMode.Clamp, name: HoSubsurfaceScatteringShaderConstants.SourceTextureName);
-            RenderingUtils.ReAllocateIfNeeded(ref diffusionTexture, descriptor, FilterMode.Bilinear, TextureWrapMode.Clamp, name: HoSubsurfaceScatteringShaderConstants.DiffusionTextureName);
-            RenderingUtils.ReAllocateIfNeeded(ref transmissionTexture, descriptor, FilterMode.Bilinear, TextureWrapMode.Clamp, name: HoSubsurfaceScatteringShaderConstants.TransmissionTextureName);
-            RenderingUtils.ReAllocateIfNeeded(ref transmissionTempTexture, descriptor, FilterMode.Bilinear, TextureWrapMode.Clamp, name: HoSubsurfaceScatteringShaderConstants.TransmissionTempTextureName);
-        }
-
-        public void ReAllocateCompositeSource(RenderTextureDescriptor cameraTextureDescriptor)
-        {
-            cameraTextureDescriptor.depthBufferBits = 0;
-            cameraTextureDescriptor.depthStencilFormat = GraphicsFormat.None;
-            cameraTextureDescriptor.msaaSamples = 1;
-            RenderingUtils.ReAllocateIfNeeded(ref compositeSourceTexture, cameraTextureDescriptor, FilterMode.Bilinear, TextureWrapMode.Clamp, name: HoSubsurfaceScatteringShaderConstants.CompositeSourceTextureName);
-        }
-
-        public void Release()
-        {
-            sourceTexture?.Release();
-            diffusionTexture?.Release();
-            transmissionTexture?.Release();
-            transmissionTempTexture?.Release();
-            compositeSourceTexture?.Release();
-            sourceTexture = null;
-            diffusionTexture = null;
-            transmissionTexture = null;
-            transmissionTempTexture = null;
-            compositeSourceTexture = null;
-        }
-
         internal static GraphicsFormat GetColorGraphicsFormat(RenderTextureDescriptor cameraTextureDescriptor)
         {
             if (cameraTextureDescriptor.graphicsFormat != GraphicsFormat.None &&

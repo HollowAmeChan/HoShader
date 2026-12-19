@@ -1,7 +1,8 @@
 {
-  "name": "HoUrpExtension.GTAO.Tests",
+  "name": "HoUrpExtension.Tests.Editor",
   "references": [
     "HoUrpExtension.Runtime",
+    "HoUrpExtension.Editor",
     "Unity.RenderPipelines.Core.Runtime",
     "Unity.RenderPipelines.Universal.Runtime"
   ],

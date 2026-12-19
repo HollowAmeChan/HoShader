@@ -3,7 +3,6 @@ using UnityEngine.Experimental.Rendering;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.RenderGraphModule;
 using UnityEngine.Rendering.Universal;
-#pragma warning disable CS0618, CS0672
 
 namespace HoUrpExtension.PostProcessing
 {
@@ -33,72 +32,6 @@ namespace HoUrpExtension.PostProcessing
                 distance = Mathf.Max(0.0f, parameters0.w),
                 angleRadians = parameters1.w * Mathf.Deg2Rad
             };
-        }
-
-        private static void ApplyIrisBlurProperties(Material material, IrisBlurParameters parameters, float screenRatio)
-        {
-            material.SetFloat(ImageProcessShaderConstants.RadiusId, parameters.radius * 0.01f);
-            material.SetFloat(ImageProcessShaderConstants.ScreenRatioId, screenRatio);
-            material.SetVector(ImageProcessShaderConstants.CenterId, new Vector4(parameters.center.x, parameters.center.y, 0.0f, 0.0f));
-            material.SetFloat(ImageProcessShaderConstants.CenterSizeId, 1.0f - parameters.centerSize);
-            material.SetFloat(ImageProcessShaderConstants.SmoothnessId, parameters.smoothness);
-            material.SetFloat(ImageProcessShaderConstants.BlurOffsetRId, parameters.blurRadiusR * 0.01f);
-            material.SetFloat(ImageProcessShaderConstants.BlurOffsetGId, parameters.blurRadiusG * 0.01f);
-            material.SetFloat(ImageProcessShaderConstants.BlurOffsetBId, parameters.blurRadiusB * 0.01f);
-            material.SetFloat(ImageProcessShaderConstants.DistanceId, parameters.distance * 0.01f);
-            material.SetFloat(ImageProcessShaderConstants.AngleId, parameters.angleRadians);
-
-            if (parameters.enableRgbSplit)
-            {
-                material.EnableKeyword("ENABLE_RGBSPLIT");
-            }
-            else
-            {
-                material.DisableKeyword("ENABLE_RGBSPLIT");
-            }
-        }
-
-        private void ApplyIrisBlurLayer(CommandBuffer cmd, RenderTextureDescriptor sourceDescriptor, RTHandle source, RTHandle destination, ImageProcessRuntimeLayer runtimeLayer)
-        {
-            ImageProcessLayer layer = runtimeLayer.settings;
-            Material material = runtimeLayer.material;
-            IrisBlurParameters parameters = GetIrisBlurParameters(layer);
-
-            int width = parameters.resolutionType == 1 && parameters.customResolution.x > 0 ? parameters.customResolution.x : sourceDescriptor.width;
-            int height = parameters.resolutionType == 1 && parameters.customResolution.y > 0 ? parameters.customResolution.y : sourceDescriptor.height;
-            width = Mathf.Max(1, width / parameters.downScale);
-            height = Mathf.Max(1, height / parameters.downScale);
-
-            RenderTextureDescriptor blurDescriptor = sourceDescriptor;
-            blurDescriptor.width = width;
-            blurDescriptor.height = height;
-            blurDescriptor.depthBufferBits = 0;
-            blurDescriptor.depthStencilFormat = GraphicsFormat.None;
-            blurDescriptor.msaaSamples = 1;
-            EnsureHdrDescriptor(ref blurDescriptor);
-
-            RenderingUtils.ReAllocateIfNeeded(ref irisTextureA, blurDescriptor, FilterMode.Bilinear, TextureWrapMode.Clamp, name: "_HoExtImageProcessIrisBlurA");
-            RenderingUtils.ReAllocateIfNeeded(ref irisTextureB, blurDescriptor, FilterMode.Bilinear, TextureWrapMode.Clamp, name: "_HoExtImageProcessIrisBlurB");
-
-            float screenRatio = Mathf.Max(1.0f, sourceDescriptor.width) / Mathf.Max(1.0f, sourceDescriptor.height);
-            cmd.SetGlobalTexture(ImageProcessShaderConstants.OriginalTexId, source);
-            ApplyLayerProperties(layer, material);
-            ApplyIrisBlurProperties(material, parameters, screenRatio);
-
-            RTHandle current = irisTextureA;
-            RTHandle next = irisTextureB;
-            Blitter.BlitCameraTexture(cmd, source, current, material, 0);
-
-            for (int i = 1; i < parameters.iterations; i++)
-            {
-                Blitter.BlitCameraTexture(cmd, current, next, material, 1);
-                RTHandle swap = current;
-                current = next;
-                next = swap;
-            }
-
-            cmd.SetGlobalTexture(ImageProcessShaderConstants.BlurredTexId, current);
-            Blitter.BlitCameraTexture(cmd, source, destination, material, 2);
         }
 
         private TextureHandle RecordIrisBlurLayer(

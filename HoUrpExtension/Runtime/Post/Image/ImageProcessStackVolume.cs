@@ -20,26 +20,12 @@ namespace HoUrpExtension.PostProcessing
         }
     }
 
-#if UNITY_2023_1_OR_NEWER
     [VolumeComponentMenu(HoVolumeNames.ImageProcess), SupportedOnRenderPipeline(typeof(UniversalRenderPipelineAsset))]
-#else
-    [VolumeComponentMenuForRenderPipeline(HoVolumeNames.ImageProcess, typeof(UniversalRenderPipeline))]
-#endif
-#if UNITY_2023_3_OR_NEWER
     [VolumeRequiresRendererFeatures(typeof(ImageProcessRendererFeature))]
-#endif
     [Serializable]
-#if UNITY_6000_3_OR_NEWER
     [DisplayInfo(name = HoVolumeNames.ImageProcess)]
-#endif
     public sealed class ImageProcessStackVolume : VolumeComponent, IPostProcessComponent
     {
-        public ImageProcessStackVolume()
-        {
-#if !UNITY_6000_3_OR_NEWER
-            displayName = HoVolumeNames.ImageProcess;
-#endif
-        }
 
         [InspectorName("启用"), Tooltip("启用 ImageProcess 风格的后处理栈。")]
         public BoolParameter Enable = new BoolParameter(false, BoolParameter.DisplayType.EnumPopup);

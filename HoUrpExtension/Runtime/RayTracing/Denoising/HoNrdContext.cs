@@ -1,4 +1,3 @@
-#pragma warning disable CS0618
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
@@ -101,7 +100,7 @@ namespace HoUrpExtension.NRD
                 if(!SystemInfo.IsFormatSupported(format,GraphicsFormatUsage.LoadStore))throw new NotSupportedException("NRD UAV format "+format);
                 var desc=new RenderTextureDescriptor((width+factor-1)/factor,(height+factor-1)/factor)
                 {graphicsFormat=format,depthStencilFormat=GraphicsFormat.None,msaaSamples=1,enableRandomWrite=true};
-                RenderingUtils.ReAllocateIfNeeded(ref pool[i],desc,FilterMode.Point,TextureWrapMode.Clamp,name:$"Ho NRD {name} {i}");
+                RenderingUtils.ReAllocateHandleIfNeeded(ref pool[i],desc,FilterMode.Point,TextureWrapMode.Clamp,name:$"Ho NRD {name} {i}");
             }
         }
         private static GraphicsFormat Format(uint format)=>format switch

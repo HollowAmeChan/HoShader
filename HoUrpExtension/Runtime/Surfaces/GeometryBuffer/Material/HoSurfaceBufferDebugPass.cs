@@ -1,5 +1,3 @@
-#pragma warning disable CS0618, CS0672
-
 using HoUrpExtension.GeometryBuffer;
 using HoUrpExtension.AttributeComposite;
 using HoUrpExtension.Debugging;
@@ -17,12 +15,11 @@ namespace HoUrpExtension.SurfaceBuffer
     /// </summary>
     internal sealed class HoSurfaceBufferDebugPass : HoDebugRenderPass
     {
-        private static readonly ProfilingSampler ProfilingSampler = global::HoUrpExtension.NativeMarkers.Marker13;
+        private static readonly ProfilingSampler ProfilingSampler = new("Ho GB Material Debug");
         private static readonly int BlitScaleBiasId = Shader.PropertyToID("_BlitScaleBias");
 
         private HoSurfaceBufferSettings settings;
         private Material debugMaterial;
-        private RTHandle cameraColorTarget;
 
         internal static bool IsSemanticOnly(HoSurfaceBufferDebugMode mode) =>
             mode == HoSurfaceBufferDebugMode.SemanticOwner || mode == HoSurfaceBufferDebugMode.SemanticLanes;
@@ -48,41 +45,12 @@ namespace HoUrpExtension.SurfaceBuffer
             public TextureHandle[] semanticLaneTextures;
         }
 
-        public void Setup(HoSurfaceBufferSettings settings, Material debugMaterial, RTHandle cameraColorTarget)
+        public void Setup(HoSurfaceBufferSettings settings, Material debugMaterial)
         {
             this.settings = settings;
             this.debugMaterial = debugMaterial;
-            this.cameraColorTarget = cameraColorTarget;
             renderPassEvent = RenderPassEvent.AfterRenderingPostProcessing;
             ConfigureInput(ScriptableRenderPassInput.None);
-        }
-
-        public void ReleaseCompatibilityResources()
-        {
-            ReleaseDebugResources();
-            cameraColorTarget = null;
-        }
-
-        public override void Execute(ScriptableRenderContext context, ref RenderingData renderingData)
-        {
-            if (settings == null || debugMaterial == null || cameraColorTarget == null)
-            {
-                return;
-            }
-
-            CommandBuffer cmd = CommandBufferPool.Get();
-            using (new ProfilingScope(cmd, ProfilingSampler))
-            {
-                debugMaterial.SetFloat(HoSurfaceBufferShaderConstants.DebugModeId, (float)settings.debugMode);
-                debugMaterial.SetVector(BlitScaleBiasId, new Vector4(1, 1, 0, 0));
-                if (settings.debugMode == HoSurfaceBufferDebugMode.GeometryAssociation || settings.debugMode == HoSurfaceBufferDebugMode.All)
-                    HoSurfaceAssociationInputs.BindCompatibility(cmd);
-                HoDebugGrid.Draw(CommandBufferHelpers.GetRasterCommandBuffer(cmd), debugMaterial, (int)settings.debugMode, HoSurfaceBufferShaderConstants.DebugModeId, HoSurfaceBufferDebugViewInfo.Views, new Vector2Int(DebugTarget.rt.width, DebugTarget.rt.height));
-            }
-
-            PublishCompatibility(renderingData.cameraData.camera);
-            context.ExecuteCommandBuffer(cmd);
-            CommandBufferPool.Release(cmd);
         }
 
         public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)

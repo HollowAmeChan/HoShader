@@ -24,66 +24,6 @@ namespace HoUrpExtension.CharacterSpecialization
                 : 1.0f;
         }
 
-        private static void ApplyMaterialProperties(Material material, HoCharacterSpecializationSettings settings, float pixelScale)
-        {
-            FillMaterialVectors(
-                settings,
-                pixelScale,
-                false,
-                false,
-                false,
-                out Vector4 eyeRevealParams,
-                out Vector4 eyeAngleParams,
-                out Vector4 hairShadowParams,
-                out Vector4 hairShadowParams1,
-                out Vector4 hairShadowParams2,
-                out Color hairShadowColor,
-                out Vector4 faceHairDiffuseParams,
-                out Vector4 faceHairDiffuseLevels,
-                out Color faceHairDiffuseTintColor,
-                out Vector4 faceHairDiffuseOptions,
-                out Vector4 subjectOutlineParams,
-                out Vector4 subjectOutlineLevels,
-                out Color subjectOutlineColor,
-                out Color subjectOutlineFogColor,
-                out Vector4 subjectOutlineFogParams,
-                out Vector4 subjectOutlineHeightFadeParams,
-                out Vector4 subjectOutlineOptions,
-                out Vector4 enhancedOutlineParams,
-                out Color enhancedOutlineFogColor,
-                out Vector4 enhancedOutlineFogParams,
-                out Vector4 enhancedOutlineHeightFadeParams,
-                out Vector4 enhancedOutlineOptions,
-                out Vector4 options);
-            ApplyMaterialProperties(
-                material,
-                eyeRevealParams,
-                eyeAngleParams,
-                hairShadowParams,
-                hairShadowParams1,
-                hairShadowParams2,
-                hairShadowColor,
-                faceHairDiffuseParams,
-                faceHairDiffuseLevels,
-                faceHairDiffuseTintColor,
-                faceHairDiffuseOptions,
-                subjectOutlineParams,
-                subjectOutlineLevels,
-                subjectOutlineColor,
-                subjectOutlineFogColor,
-                subjectOutlineFogParams,
-                subjectOutlineHeightFadeParams,
-                subjectOutlineOptions,
-                enhancedOutlineParams,
-                enhancedOutlineFogColor,
-                enhancedOutlineFogParams,
-                enhancedOutlineHeightFadeParams,
-                enhancedOutlineOptions,
-                options);
-            ApplyCompositionOrder(material, settings != null ? settings.compositionOrderFirst : HoCharacterCompositionOrder.DefaultFirst,
-                settings != null ? settings.compositionOrderLast : HoCharacterCompositionOrder.DefaultLast);
-        }
-
         private static void ApplyCompositionOrder(Material material, Vector4 first, Vector4 last)
         {
             material.SetVector(HoCharacterSpecializationShaderConstants.CompositionOrderFirstId, first);

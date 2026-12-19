@@ -1,4 +1,3 @@
-#pragma warning disable CS0618, CS0672
 using System.Collections.Generic;
 using HoUrpExtension.SurfaceBuffer;
 using HoUrpExtension.ObjectBuffer;
@@ -16,7 +15,7 @@ namespace HoUrpExtension.AttributeComposite
         internal const string PassName = "HO_SURFACE_CORRELATED_V1";
         internal const string LightMode = "HoSurfaceCorrelatedV1";
         internal const string ReduceShader = "Hidden/HoUrpExtension/RegionMask/CorrelatedReduce";
-        private static readonly ProfilingSampler Sampler = global::HoUrpExtension.NativeMarkers.Marker5;
+        private static readonly ProfilingSampler Sampler = new("Ho Region Mask Material Association");
         private readonly List<Renderer> assigned = new List<Renderer>();
         private readonly List<Material> materials = new List<Material>();
         private readonly HashSet<Material> checkedMaterials = new HashSet<Material>();
@@ -46,10 +45,6 @@ namespace HoUrpExtension.AttributeComposite
             writersSupported = WritersSupported(out writerStatus);
         }
         public void Dispose() { CoreUtils.Destroy(reduce); reduce = null; }
-        public override void Execute(ScriptableRenderContext context, ref RenderingData renderingData)
-        {
-            HoRegionMaskSemanticPrecisionDiagnostics.Publish(renderingData.cameraData.camera, 0, "Compatibility path uses pixel semantics");
-        }
         private bool WritersSupported(out string status)
         {
             status = "Legacy-only semantic writer";

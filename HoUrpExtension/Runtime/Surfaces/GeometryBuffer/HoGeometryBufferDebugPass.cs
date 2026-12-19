@@ -1,5 +1,3 @@
-#pragma warning disable CS0618, CS0672
-
 using HoUrpExtension.Debugging;
 using UnityEngine;
 using UnityEngine.Experimental.Rendering;
@@ -11,9 +9,7 @@ namespace HoUrpExtension.GeometryBuffer
 {
     internal sealed class HoGeometryBufferDebugPass : HoDebugRenderPass
     {
-        private static readonly ProfilingSampler ProfilingSampler = global::HoUrpExtension.NativeMarkers.Marker9;
-        private HoGeometryBufferRenderTargets renderTargets;
-        private RTHandle cameraColorTarget;
+        private static readonly ProfilingSampler ProfilingSampler = new("Ho-GeometryBuffer Debug");
         private Material debugMaterial;
         private HoGeometryBufferDebugMode debugMode;
         private Vector4 debugDepthParams;
@@ -35,23 +31,10 @@ namespace HoUrpExtension.GeometryBuffer
         }
 
         public void Setup(
-            HoGeometryBufferRenderTargets renderTargets,
-            RTHandle cameraColorTarget,
             Material debugMaterial,
             HoGeometryBufferDebugMode debugMode,
             Vector4 debugDepthParams)
         {
-            this.cameraColorTarget = cameraColorTarget;
-            SetupRenderGraph(renderTargets, debugMaterial, debugMode, debugDepthParams);
-        }
-
-        public void SetupRenderGraph(
-            HoGeometryBufferRenderTargets renderTargets,
-            Material debugMaterial,
-            HoGeometryBufferDebugMode debugMode,
-            Vector4 debugDepthParams)
-        {
-            this.renderTargets = renderTargets;
             this.debugMaterial = debugMaterial;
             this.debugMode = debugMode;
             this.debugDepthParams = debugDepthParams;
@@ -59,65 +42,8 @@ namespace HoUrpExtension.GeometryBuffer
             ConfigureInput(ScriptableRenderPassInput.None);
         }
 
-        public void Dispose()
-        {
-            ReleaseCompatibilityResources();
-        }
-
-        public void ReleaseCompatibilityResources()
-        {
-            ReleaseDebugResources();
-            renderTargets = null;
-            cameraColorTarget = null;
-        }
-
-        public override void OnCameraSetup(CommandBuffer cmd, ref RenderingData renderingData)
-        {
-            base.OnCameraSetup(cmd, ref renderingData);
-        }
-
-        public override void Execute(ScriptableRenderContext context, ref RenderingData renderingData)
-        {
-            if (debugMode == HoGeometryBufferDebugMode.Off || debugMaterial == null || cameraColorTarget == null || renderTargets == null)
-            {
-                return;
-            }
-
-            CommandBuffer cmd = CommandBufferPool.Get();
-            using (new ProfilingScope(cmd, ProfilingSampler))
-            {
-                debugMaterial.SetFloat(HoGeometryBufferShaderConstants.DebugModeId, (float)debugMode);
-                debugMaterial.SetVector(HoGeometryBufferShaderConstants.DebugDepthParamsId, debugDepthParams);
-                cmd.SetGlobalTexture(HoGeometryBufferShaderConstants.NormalDepthTextureId, renderTargets.NormalDepthTexture.nameID);
-                cmd.SetGlobalTexture(HoGeometryBufferShaderConstants.OutlineNormalDepthTextureId, renderTargets.OutlineNormalDepthTexture.nameID);
-                if (renderTargets.CoverageTexture != null)
-                {
-                    cmd.SetGlobalTexture(HoGeometryBufferShaderConstants.CoverageTextureId, renderTargets.CoverageTexture.nameID);
-                }
-
-                if (renderTargets.OutlineCoverageTexture != null)
-                {
-                    cmd.SetGlobalTexture(HoGeometryBufferShaderConstants.OutlineCoverageTextureId, renderTargets.OutlineCoverageTexture.nameID);
-                }
-
-                cmd.SetGlobalFloat(HoGeometryBufferShaderConstants.CoverageTextureValidId, renderTargets.CoverageTexture != null ? 1.0f : 0.0f);
-                cmd.SetGlobalFloat(HoGeometryBufferShaderConstants.OutlineCoverageTextureValidId, renderTargets.OutlineCoverageTexture != null ? 1.0f : 0.0f);
-                if (renderTargets.SkyTexture != null)
-                {
-                    cmd.SetGlobalTexture(HoGeometryBufferShaderConstants.SkyTextureId, renderTargets.SkyTexture.nameID);
-                }
-
-                HoDebugGrid.Draw(CommandBufferHelpers.GetRasterCommandBuffer(cmd), debugMaterial, (int)debugMode, HoGeometryBufferShaderConstants.DebugModeId, HoGeometryBufferDebugViewInfo.Views, new Vector2Int(DebugTarget.rt.width, DebugTarget.rt.height));
-            }
-
-            PublishCompatibility(renderingData.cameraData.camera);
-            context.ExecuteCommandBuffer(cmd);
-            CommandBufferPool.Release(cmd);
-        }
-
         public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)
         {
-            ReleaseCompatibilityResources();
             if (debugMode == HoGeometryBufferDebugMode.Off || debugMaterial == null)
             {
                 return;

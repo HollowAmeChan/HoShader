@@ -1,4 +1,3 @@
-#pragma warning disable CS0618, CS0672
 using HoUrpExtension.Debugging;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -54,23 +53,6 @@ namespace HoUrpExtension.RTShadow
                     HoDebugGrid.Draw(context.cmd, d.material, d.mode, ModeId, HoRTShadowDebugViewInfo.Views, d.size);
                 });
             }
-        }
-        public override void Execute(ScriptableRenderContext context, ref RenderingData data)
-        {
-            bool available = output != null && output.lastView.IsValid && output.producedSerial == output.renderSerial;
-            var cmd = CommandBufferPool.Get("Ho-RTShadow debug");
-            try
-            {
-                CoreUtils.SetRenderTarget(cmd, DebugTarget);
-                cmd.SetGlobalTexture("_HoRTShadowDebugRaw", available ? output.raw.nameID : new RenderTargetIdentifier(Texture2D.blackTexture));
-                cmd.SetGlobalTexture("_HoRTShadowDebugVisibility", available ? output.Visibility.nameID : new RenderTargetIdentifier(Texture2D.blackTexture));
-                cmd.SetGlobalVector("_HoRTShadowDebugParams", new Vector4(available ? 1 : 0, distance, 0, 0));
-                HoDebugGrid.Draw(CommandBufferHelpers.GetRasterCommandBuffer(cmd), material, mode, ModeId, HoRTShadowDebugViewInfo.Views,
-                    new Vector2Int(DebugTarget.rt.width, DebugTarget.rt.height));
-                context.ExecuteCommandBuffer(cmd);
-                PublishCompatibility(data.cameraData.camera);
-            }
-            finally { CommandBufferPool.Release(cmd); }
         }
     }
 }

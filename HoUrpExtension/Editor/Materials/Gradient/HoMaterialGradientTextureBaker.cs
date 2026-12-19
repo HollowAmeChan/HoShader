@@ -190,11 +190,7 @@ namespace HoUrpExtension.Editor.MaterialGradient
 
             if (texture.width != Resolution || texture.height != 1)
             {
-#if UNITY_2021_2_OR_NEWER
                 texture.Reinitialize(Resolution, 1);
-#else
-                texture.Resize(Resolution, 1);
-#endif
             }
 
             return texture;

@@ -20,26 +20,12 @@ namespace HoUrpExtension.PostProcessing
         }
     }
 
-#if UNITY_2023_1_OR_NEWER
     [VolumeComponentMenu(HoVolumeNames.ScreenProcess), SupportedOnRenderPipeline(typeof(UniversalRenderPipelineAsset))]
-#else
-    [VolumeComponentMenuForRenderPipeline(HoVolumeNames.ScreenProcess, typeof(UniversalRenderPipeline))]
-#endif
-#if UNITY_2023_3_OR_NEWER
     [VolumeRequiresRendererFeatures(typeof(ScreenProcessRendererFeature))]
-#endif
     [Serializable]
-#if UNITY_6000_3_OR_NEWER
     [DisplayInfo(name = HoVolumeNames.ScreenProcess)]
-#endif
     public sealed class ScreenProcessStackVolume : VolumeComponent, IPostProcessComponent
     {
-        public ScreenProcessStackVolume()
-        {
-#if !UNITY_6000_3_OR_NEWER
-            displayName = HoVolumeNames.ScreenProcess;
-#endif
-        }
 
         [InspectorName("启用"), Tooltip("启用屏幕处理图层栈。")]
         public BoolParameter Enable = new BoolParameter(false, BoolParameter.DisplayType.EnumPopup);

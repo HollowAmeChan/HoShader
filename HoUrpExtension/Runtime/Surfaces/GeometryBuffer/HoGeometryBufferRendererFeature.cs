@@ -1,6 +1,5 @@
 using HoUrpExtension.Debugging;
 using HoUrpExtension.SurfaceBuffer;
-#pragma warning disable CS0618, CS0672
 
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -17,7 +16,6 @@ namespace HoUrpExtension.GeometryBuffer
         [SerializeField]
         private HoSurfaceBufferSettings surfaceSettings = new HoSurfaceBufferSettings { enabled = false };
 
-        private readonly HoGeometryBufferRenderTargets renderTargets = new HoGeometryBufferRenderTargets();
         private readonly HoSurfaceBufferSettings runtimeSurfaceSettings = new HoSurfaceBufferSettings();
         private HoGeometryBufferSurface surface;
         private HoGeometryBufferPass outputPass;
@@ -42,30 +40,10 @@ namespace HoUrpExtension.GeometryBuffer
             RegisterCameraReset();
             outputPass = new HoGeometryBufferPass();
             skyPass = new HoGeometryBufferSkyPass();
-            debugPass?.ReleaseDebugResources();
+
             debugPass = new HoGeometryBufferDebugPass();
             surface?.Dispose();
             surface = new HoGeometryBufferSurface(this);
-        }
-
-        public override void SetupRenderPasses(ScriptableRenderer renderer, in RenderingData renderingData)
-        {
-            var volume = GetVolumeComponent();
-            if (!ShouldRender(in renderingData, volume))
-            {
-                ReleaseCompatibilityResources(true);
-                return;
-            }
-
-            bool captureSky = HoVolumeActivation.IsEnabled(volume, volume.sky);
-            HoGeometryBufferDebugMode debugMode = ResolveGeometryDebugMode(in renderingData, volume);
-            EnsureMaterials(captureSky, debugMode != HoGeometryBufferDebugMode.Off);
-            outputPass?.Setup(settings, ResolveMaterialSurfaceSettings(volume), renderTargets, resolveMaterial);
-            if (captureSky)
-                skyPass?.Setup(settings, renderTargets, renderer.cameraColorTargetHandle, skyCaptureMaterial);
-            if (debugMode != HoGeometryBufferDebugMode.Off)
-                debugPass?.Setup(renderTargets, renderer.cameraColorTargetHandle, debugMaterial, debugMode, GetDebugDepthParams(volume));
-            surface?.SetupRenderPasses(renderer);
         }
 
         public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
@@ -73,7 +51,7 @@ namespace HoUrpExtension.GeometryBuffer
             var volume = GetVolumeComponent();
             if (!ShouldRender(in renderingData, volume))
             {
-                ReleaseCompatibilityResources(true);
+                HoGeometryBufferPass.ResetGlobalState();
                 surface?.Enqueue(renderer, in renderingData, null, false);
                 return;
             }
@@ -85,29 +63,21 @@ namespace HoUrpExtension.GeometryBuffer
             EnsureMaterials(captureSky, shouldDebug);
             if (outputPass != null)
             {
-                outputPass.Setup(settings, activeSurface, renderTargets, resolveMaterial);
+                outputPass.Setup(settings, activeSurface, resolveMaterial);
                 renderer.EnqueuePass(outputPass);
             }
 
             if (skyPass != null && captureSky && skyCaptureMaterial != null)
             {
-                skyPass.SetupRenderGraph(settings, renderTargets, skyCaptureMaterial);
+                skyPass.Setup(settings, skyCaptureMaterial);
                 renderer.EnqueuePass(skyPass);
-            }
-            else
-            {
-                skyPass?.ReleaseCompatibilityResources();
             }
 
             bool geometryDebug = debugPass != null && shouldDebug && debugMaterial != null;
             if (geometryDebug)
             {
-                debugPass.SetupRenderGraph(renderTargets, debugMaterial, debugMode, GetDebugDepthParams(volume));
+                debugPass.Setup(debugMaterial, debugMode, GetDebugDepthParams(volume));
                 debugPass.Enqueue(renderer, renderingData.cameraData.camera);
-            }
-            else
-            {
-                debugPass?.ReleaseCompatibilityResources();
             }
 
             surface?.Enqueue(renderer, in renderingData, activeSurface, !geometryDebug);
@@ -142,11 +112,8 @@ namespace HoUrpExtension.GeometryBuffer
             UnregisterCameraReset();
             surface?.Dispose();
             surface = null;
-            renderTargets.Release();
             outputPass = null;
-            skyPass?.ReleaseCompatibilityResources();
             skyPass = null;
-            debugPass?.Dispose();
             debugPass = null;
             CoreUtils.Destroy(skyCaptureMaterial);
             CoreUtils.Destroy(debugMaterial);
@@ -193,14 +160,6 @@ namespace HoUrpExtension.GeometryBuffer
 
             HoGeometryBufferPass.ResetGlobalState();
             surface?.ResetCameraState();
-        }
-
-        private void ReleaseCompatibilityResources(bool resetGlobalState = false)
-        {
-            outputPass?.ReleaseCompatibilityResources(resetGlobalState);
-            skyPass?.ReleaseCompatibilityResources();
-            debugPass?.ReleaseCompatibilityResources();
-            renderTargets.Release();
         }
 
         private bool ShouldRender(in RenderingData renderingData, HoSurfaceBufferVolume volume)

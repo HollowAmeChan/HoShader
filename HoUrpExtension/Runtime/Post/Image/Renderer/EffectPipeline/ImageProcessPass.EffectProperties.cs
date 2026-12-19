@@ -1,5 +1,4 @@
 using UnityEngine;
-#pragma warning disable CS0618, CS0672
 
 namespace HoUrpExtension.PostProcessing
 {
@@ -58,11 +57,6 @@ namespace HoUrpExtension.PostProcessing
             SetLogoTexture(material, 5, layer.logoTexture5);
             SetLogoTexture(material, 6, layer.logoTexture6);
             SetLogoTexture(material, 7, layer.logoTexture7);
-        }
-
-        private static void ApplyLayerRamp(ImageProcessRuntimeLayer runtimeLayer, Material material)
-        {
-            ApplyLayerRamp(runtimeLayer.rampTexture, material);
         }
 
         private static void ApplyLayerRamp(Texture2D ramp, Material material)

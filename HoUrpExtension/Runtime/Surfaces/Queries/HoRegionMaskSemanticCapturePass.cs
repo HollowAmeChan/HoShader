@@ -1,5 +1,3 @@
-#pragma warning disable CS0618, CS0672
-
 using System.Collections.Generic;
 using HoUrpExtension.SurfaceBuffer;
 using UnityEngine;
@@ -17,22 +15,13 @@ namespace HoUrpExtension.AttributeComposite
     /// </summary>
     internal sealed class HoRegionMaskSemanticCapturePass : ScriptableRenderPass
     {
-        private static readonly ProfilingSampler ProfilingSampler = global::HoUrpExtension.NativeMarkers.Marker6;
+        private static readonly ProfilingSampler ProfilingSampler = new("Ho Region Mask Material Semantics");
         private static readonly Vector4[] LaneIds = new Vector4[2];
         private static readonly Vector4[] LaneTagMasks = new Vector4[2];
 
         private HoSurfaceBufferSettings settings;
         private FilteringSettings filteringSettings;
         private RenderStateBlock renderStateBlock;
-
-        /// <summary>本帧这趟有没有产出（AC 的兼容路径拿不到纹理句柄，只能问这里）。</summary>
-        internal static bool LastProduced { get; private set; }
-
-        // 兼容（非 RenderGraph）路径的常驻目标。
-        private RTHandle ownerTexture;
-        private readonly RTHandle[] laneTextures = new RTHandle[HoRegionMaskSemanticShaderConstants.SemanticLaneTextureCount];
-        private RTHandle depthTexture;
-        private readonly RenderTargetIdentifier[] colorIdentifiers = new RenderTargetIdentifier[HoRegionMaskSemanticShaderConstants.SemanticAttachmentCount];
 
         private sealed class SemanticPassData
         {
@@ -63,28 +52,8 @@ namespace HoUrpExtension.AttributeComposite
             ConfigureInput(ScriptableRenderPassInput.None);
         }
 
-        public void Dispose()
-        {
-            ReleaseCompatibilityResources();
-        }
-
-        public void ReleaseCompatibilityResources()
-        {
-            ownerTexture?.Release();
-            for (int i = 0; i < laneTextures.Length; i++)
-            {
-                laneTextures[i]?.Release();
-                laneTextures[i] = null;
-            }
-
-            depthTexture?.Release();
-            ownerTexture = null;
-            depthTexture = null;
-        }
-
         internal static void ResetGlobalState()
         {
-            LastProduced = false;
             Shader.SetGlobalFloat(HoRegionMaskSemanticShaderConstants.SemanticActiveId, 0.0f);
         }
 
@@ -116,104 +85,10 @@ namespace HoUrpExtension.AttributeComposite
             }
         }
 
-        private static void ApplyGlobalState(CommandBuffer cmd)
-        {
-            BuildLaneUniforms();
-            cmd.SetGlobalVector(HoRegionMaskSemanticShaderConstants.SemanticLaneIdsId0, LaneIds[0]);
-            cmd.SetGlobalVector(HoRegionMaskSemanticShaderConstants.SemanticLaneIdsId1, LaneIds[1]);
-            cmd.SetGlobalVector(HoRegionMaskSemanticShaderConstants.SemanticLaneTagMasksId0, LaneTagMasks[0]);
-            cmd.SetGlobalVector(HoRegionMaskSemanticShaderConstants.SemanticLaneTagMasksId1, LaneTagMasks[1]);
-            cmd.SetGlobalFloat(HoRegionMaskSemanticShaderConstants.SemanticActiveId, 1.0f);
-        }
-
-        // ------------------------------------------------------------------ 兼容（非 RenderGraph）路径
-
-        public override void OnCameraSetup(CommandBuffer cmd, ref RenderingData renderingData)
-        {
-            if (!HoAttributeCompositeConsumerRegistry.Freeze(renderingData.cameraData.camera).NeedsLegacySemantic)
-            {
-                ReleaseCompatibilityResources(); ResetGlobalState(); ResetTarget();
-                return;
-            }
-            if (settings == null || !settings.enabled || !settings.enableSemanticLanes)
-            {
-                return;
-            }
-
-            RenderTextureDescriptor descriptor = renderingData.cameraData.cameraTargetDescriptor;
-            descriptor.depthBufferBits = 0;
-            descriptor.depthStencilFormat = GraphicsFormat.None;
-            // 单采样（见 Setup 的说明）：不再按多重采样纹理绑定。
-            descriptor.msaaSamples = 1;
-            descriptor.bindMS = false;
-
-            AllocateIfNeeded(ref ownerTexture, descriptor, HoSurfaceBufferFormatUtility.GetOwnerGraphicsFormat(), HoRegionMaskSemanticShaderConstants.SemanticOwnerTextureName);
-            for (int i = 0; i < laneTextures.Length; i++)
-            {
-                AllocateIfNeeded(ref laneTextures[i], descriptor, HoSurfaceBufferFormatUtility.GetUnormGraphicsFormat(),
-                    string.Format(HoRegionMaskSemanticShaderConstants.SemanticLaneTextureNameFormat, i));
-            }
-
-            RenderTextureDescriptor depthDescriptor = descriptor;
-            depthDescriptor.graphicsFormat = GraphicsFormat.None;
-            depthDescriptor.depthStencilFormat = HoSurfaceBufferFormatUtility.GetDepthStencilFormat(renderingData.cameraData.cameraTargetDescriptor);
-            // 自用深度只当附件、没人读它 ⇒ 不按多重采样纹理绑（颜色的那几张才需要 bindMS）。
-            depthDescriptor.bindMS = false;
-            RenderingUtils.ReAllocateIfNeeded(ref depthTexture, depthDescriptor, FilterMode.Point, TextureWrapMode.Clamp, name: "_HoSurfaceSemanticDepth");
-        }
-
-        public override void Execute(ScriptableRenderContext context, ref RenderingData renderingData)
-        {
-            LastProduced = false;
-            if (!HoAttributeCompositeConsumerRegistry.Freeze(renderingData.cameraData.camera).NeedsLegacySemantic) return;
-            if (settings == null || !settings.enabled || !settings.enableSemanticLanes || ownerTexture == null || depthTexture == null)
-            {
-                return;
-            }
-
-            CommandBuffer cmd = CommandBufferPool.Get();
-            using (new ProfilingScope(cmd, ProfilingSampler))
-            {
-                colorIdentifiers[HoRegionMaskSemanticShaderConstants.SemanticOwnerAttachment] = ownerTexture.nameID;
-                for (int i = 0; i < laneTextures.Length; i++)
-                {
-                    colorIdentifiers[HoRegionMaskSemanticShaderConstants.SemanticLaneAttachmentBase + i] = laneTextures[i].nameID;
-                }
-
-                cmd.SetRenderTarget(colorIdentifiers, depthTexture.nameID);
-                cmd.ClearRenderTarget(RTClearFlags.All, Color.clear, 1.0f, 0);
-                ApplyGlobalState(cmd);
-                // 兼容路径的句柄是常驻 RTHandle，AC 那趟只认全局名 —— 在这里绑好。
-                cmd.SetGlobalTexture(HoRegionMaskSemanticShaderConstants.SemanticOwnerTextureId, ownerTexture.nameID);
-                for (int i = 0; i < laneTextures.Length; i++)
-                {
-                    cmd.SetGlobalTexture(HoRegionMaskSemanticShaderConstants.GetSemanticLaneTextureId(i), laneTextures[i].nameID);
-                }
-
-                context.ExecuteCommandBuffer(cmd);
-                cmd.Clear();
-                LastProduced = true;
-
-                DrawingSettings drawingSettings = new DrawingSettings(HoRegionMaskSemanticShaderConstants.SemanticShaderTagId, new SortingSettings(renderingData.cameraData.camera) { criteria = SortingCriteria.CommonOpaque })
-                {
-                    perObjectData = renderingData.perObjectData,
-                    enableDynamicBatching = renderingData.supportsDynamicBatching,
-                    enableInstancing = true
-                };
-
-                context.DrawRenderers(renderingData.cullResults, ref drawingSettings, ref filteringSettings, ref renderStateBlock);
-            }
-
-            context.ExecuteCommandBuffer(cmd);
-            CommandBufferPool.Release(cmd);
-        }
-
         // ------------------------------------------------------------------ RenderGraph 路径
 
         public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)
         {
-            ReleaseCompatibilityResources();
-            LastProduced = false;
             if (settings == null || !settings.enabled || !settings.enableSemanticLanes)
             {
                 return;
@@ -221,7 +96,7 @@ namespace HoUrpExtension.AttributeComposite
 
             UniversalRenderingData renderingData = frameData.Get<UniversalRenderingData>();
             UniversalCameraData cameraData = frameData.Get<UniversalCameraData>();
-            if (!HoAttributeCompositeConsumerRegistry.Freeze(cameraData.camera).NeedsLegacySemantic) return;
+            if (!HoAttributeCompositeConsumerRegistry.Freeze(cameraData.camera).NeedsSingleSampleSemantic) return;
             UniversalLightData lightData = frameData.Get<UniversalLightData>();
 
             // 单采样（见 Setup 的说明）。
@@ -305,8 +180,6 @@ namespace HoUrpExtension.AttributeComposite
                 });
             }
 
-            LastProduced = true;
-
             HoRegionMaskSemanticResources resources = frameData.GetOrCreate<HoRegionMaskSemanticResources>();
             resources.semanticOwnerTexture = owner;
             for (int i = 0; i < lanes.Length; i++)
@@ -339,11 +212,5 @@ namespace HoUrpExtension.AttributeComposite
             return renderGraph.CreateTexture(descriptor);
         }
 
-        private static void AllocateIfNeeded(ref RTHandle target, RenderTextureDescriptor descriptor, GraphicsFormat format, string name)
-        {
-            RenderTextureDescriptor targetDescriptor = descriptor;
-            targetDescriptor.graphicsFormat = format;
-            RenderingUtils.ReAllocateIfNeeded(ref target, targetDescriptor, FilterMode.Point, TextureWrapMode.Clamp, name: name);
-        }
     }
 }

@@ -66,6 +66,11 @@ namespace HoUrpExtension.Tests
                 Assert.That(desc.clearColor, Is.EqualTo(Color.white));
                 Assert.That(desc.depthBufferBits, Is.EqualTo(DepthBits.None));
                 Assert.That(pass.input, Is.EqualTo(ScriptableRenderPassInput.None));
+                foreach (var field in Publisher.GetFields(Private | BindingFlags.DeclaredOnly))
+                {
+                    Assert.That(field.FieldType, Is.Not.EqualTo(typeof(RTHandle)), field.Name);
+                    Assert.That(typeof(IDictionary).IsAssignableFrom(field.FieldType), Is.False, field.Name);
+                }
                 MethodInfo canAppend = Resources.GetMethod("CanAppend");
                 Assert.That(canAppend.Invoke(output, new object[] { camera.camera, 19, 11 }), Is.True);
                 Assert.That(canAppend.Invoke(output, new object[] { otherObject.AddComponent<Camera>(), 19, 11 }), Is.False);
@@ -77,7 +82,6 @@ namespace HoUrpExtension.Tests
             {
                 if (recording) graph.ResetGraphAndLogException(new OperationCanceledException("Recording-only AO validation"));
                 graph.Cleanup(); frame.Dispose(); command.Release();
-                Publisher.GetMethod("Dispose", Private).Invoke(pass, null);
                 Object.DestroyImmediate(cameraObject); Object.DestroyImmediate(otherObject);
             }
         }

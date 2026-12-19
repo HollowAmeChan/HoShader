@@ -1,5 +1,3 @@
-#pragma warning disable CS0618, CS0672
-
 using System;
 using HoUrpExtension.AttributeComposite;
 using HoUrpExtension.RT;
@@ -29,8 +27,6 @@ namespace HoUrpExtension.PostProcessing
         private static readonly int CameraDepthId = Shader.PropertyToID("_CameraDepthTexture");
 
         private Material material;
-        private RTHandle cameraColorTarget;
-        private RTHandle scratch;
         private ScreenProcessRTLightingConsumerSettings consumerSettings;
 
         private sealed class PassData
@@ -53,19 +49,6 @@ namespace HoUrpExtension.PostProcessing
             requiresIntermediateTexture = true;
         }
 
-        internal void Setup(
-            Material material,
-            RTHandle cameraColorTarget,
-            ScreenProcessRTLightingConsumerSettings consumerSettings)
-        {
-            this.material = material;
-            this.cameraColorTarget = cameraColorTarget;
-            this.consumerSettings = consumerSettings;
-            renderPassEvent = ScreenProcessRenderPassEvents.RTLightingComposite;
-            ConfigureInput(ScriptableRenderPassInput.Depth);
-            requiresIntermediateTexture = true;
-        }
-
         internal void SetConsumerSettings(ScreenProcessRTLightingConsumerSettings consumerSettings)
         {
             this.consumerSettings = consumerSettings;
@@ -80,75 +63,6 @@ namespace HoUrpExtension.PostProcessing
             renderPassEvent = ScreenProcessRenderPassEvents.RTLightingComposite;
             ConfigureInput(ScriptableRenderPassInput.Depth);
             requiresIntermediateTexture = true;
-        }
-
-        public override void OnCameraSetup(CommandBuffer cmd, ref RenderingData renderingData)
-        {
-            if (material == null || cameraColorTarget == null)
-            {
-                return;
-            }
-
-            RenderTextureDescriptor descriptor = renderingData.cameraData.cameraTargetDescriptor;
-            descriptor.depthBufferBits = 0;
-            descriptor.depthStencilFormat = GraphicsFormat.None;
-            descriptor.msaaSamples = 1;
-            RenderingUtils.ReAllocateIfNeeded(
-                ref scratch,
-                descriptor,
-                FilterMode.Point,
-                TextureWrapMode.Clamp,
-                name: "_HoExtScreenProcessRTLightingScratch");
-        }
-
-        public override void Execute(ScriptableRenderContext context, ref RenderingData renderingData)
-        {
-            if (material == null ||
-                cameraColorTarget == null ||
-                scratch == null ||
-                !consumerSettings.HasAny ||
-                !ScreenProcessRTLightingCompatibility.TryGet(
-                    renderingData.cameraData.camera,
-                    out ScreenProcessRTLightingCompatibilityFrame products))
-            {
-                return;
-            }
-
-            CommandBuffer cmd = CommandBufferPool.Get("Ho-ScreenProcess RT lighting");
-            try
-            {
-                HoRTPrimarySurfaceInputs.BindCompatibility(cmd, renderingData.cameraData);
-                BindCompatibilityProducts(cmd, products);
-                RTHandle source = cameraColorTarget;
-                foreach (var layer in consumerSettings.layers)
-                {
-                    if (layer.indirect ? !products.indirectEnabled : !products.directEnabled) continue;
-                    if (layer.useMask)
-                    {
-                        Camera camera = renderingData.cameraData.camera;
-                        string error = layer.maskQuery.DescribeMissingInput(
-                            HoAttributeCompositePass.IsCompatibilityPublished(camera),
-                            HoAttributeCompositePass.CompatibilityInputFlags);
-                        if (error != null)
-                        {
-                            ScreenProcessRuntimeDiagnostics.PublishSkipped(camera, layer.indirect ? "RTGI" : "RTDI", error);
-                            continue;
-                        }
-                        HoAttributeCompositePass.BindCompatibilityQuery(cmd, layer.maskQuery);
-                        cmd.SetGlobalVector(MaskQueryId, layer.maskQuery.ShaderValue);
-                    }
-                    cmd.SetGlobalVector(BlendId, layer.blend);
-                    cmd.SetGlobalVector(ComponentsId, layer.components);
-                    cmd.SetGlobalVector(TintId, layer.tint);
-                    cmd.SetGlobalVector(DepthRangeId, layer.depthRange);
-                    RTHandle destination = source == cameraColorTarget ? scratch : cameraColorTarget;
-                    Blitter.BlitCameraTexture(cmd, source, destination, material, 0);
-                    source = destination;
-                }
-                if (source != cameraColorTarget) Blitter.BlitCameraTexture(cmd, source, cameraColorTarget);
-                context.ExecuteCommandBuffer(cmd);
-            }
-            finally { CommandBufferPool.Release(cmd); }
         }
 
         public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)
@@ -205,7 +119,7 @@ namespace HoUrpExtension.PostProcessing
                 renderGraph.AddRasterRenderPass<PassData>(
                     "Ho-ScreenProcess RT lighting",
                     out PassData data,
-                    global::HoUrpExtension.NativeMarkers.Marker39))
+                    ScreenProcessRTLightingPassProfiling.ScreenProcessRTLighting))
             {
                 data.material = material;
                 data.source = source;
@@ -264,30 +178,13 @@ namespace HoUrpExtension.PostProcessing
 
         public void Dispose()
         {
-            scratch?.Release();
-            scratch = null;
-            cameraColorTarget = null;
             material = null;
         }
 
-        private static void BindCompatibilityProducts(
-            CommandBuffer cmd,
-            ScreenProcessRTLightingCompatibilityFrame products)
-        {
-            cmd.SetGlobalTexture(DirectDiffuseId, Texture2D.blackTexture);
-            cmd.SetGlobalTexture(DirectSpecularId, Texture2D.blackTexture);
-            cmd.SetGlobalTexture(IndirectDiffuseId, Texture2D.blackTexture);
-            if (products.directEnabled)
-            {
-                cmd.SetGlobalTexture(DirectDiffuseId, products.directDiffuse.nameID);
-                cmd.SetGlobalTexture(DirectSpecularId, products.directSpecular.nameID);
-            }
+    }
 
-            if (products.indirectEnabled)
-            {
-                cmd.SetGlobalTexture(IndirectDiffuseId, products.indirectDiffuse.nameID);
-            }
-
-        }
+    internal static class ScreenProcessRTLightingPassProfiling
+    {
+        internal static readonly UnityEngine.Rendering.ProfilingSampler ScreenProcessRTLighting = new("Ho-ScreenProcess RT lighting");
     }
 }

@@ -344,18 +344,19 @@ namespace HoUrpExtension.PlanarReflection
 
         private void RenderProfiledReflectionCamera(ScriptableRenderContext context)
         {
-            ProfilingSampler sampler = global::HoUrpExtension.NativeMarkers.Marker29;
+            ProfilingSampler sampler = HoPlanarReflectionCaptureProfiling.PLRReflectionCamera;
             CommandBuffer cmd = CommandBufferPool.Get("Ho-PLR Reflection Camera");
             sampler.Begin(cmd);
             context.ExecuteCommandBuffer(cmd);
             cmd.Clear();
-#pragma warning disable CS0618
             try
             {
                 using (new HoAOStandaloneCameraScope(context))
-                    UniversalRenderPipeline.RenderSingleCamera(context, reflectionCamera);
+                    RenderPipeline.SubmitRenderRequest(reflectionCamera, new UniversalRenderPipeline.SingleCameraRequest
+                    {
+                        destination = reflectionCameraTexture
+                    });
             }
-#pragma warning restore CS0618
             finally
             {
                 sampler.End(cmd);
@@ -372,7 +373,7 @@ namespace HoUrpExtension.PlanarReflection
             }
 
             CommandBuffer cmd = CommandBufferPool.Get("Ho-PLR Copy");
-            using (new ProfilingScope(cmd, global::HoUrpExtension.NativeMarkers.Marker30))
+            using (new ProfilingScope(cmd, HoPlanarReflectionCaptureProfiling.PLRCopyPrefilter))
             {
                 Blitter.BlitCameraTexture(cmd, reflectionCameraTextureHandle, reflectionTextureHandle);
                 BuildReflectionPrefilter(cmd);
@@ -557,5 +558,11 @@ namespace HoUrpExtension.PlanarReflection
             reflection.m33 = 1.0f;
             return reflection;
         }
+    }
+
+    internal static class HoPlanarReflectionCaptureProfiling
+    {
+        internal static readonly UnityEngine.Rendering.ProfilingSampler PLRReflectionCamera = new("Ho-PLR Reflection Camera");
+        internal static readonly UnityEngine.Rendering.ProfilingSampler PLRCopyPrefilter = new("Ho-PLR Copy Prefilter");
     }
 }

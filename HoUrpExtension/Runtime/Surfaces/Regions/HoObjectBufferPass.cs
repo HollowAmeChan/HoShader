@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-#pragma warning disable CS0618, CS0672
 
 using Unity.Collections;
 using UnityEngine;
@@ -23,9 +22,8 @@ namespace HoUrpExtension.ObjectBuffer
     /// </summary>
     internal sealed class HoObjectBufferPass : ScriptableRenderPass
     {
-        private static readonly ProfilingSampler ProfilingSampler = global::HoUrpExtension.NativeMarkers.Marker24;
-        internal static HoObjectBufferRenderTargets CompatibilityTargets { get; private set; }
-        private static readonly ProfilingSampler ResolveProfilingSampler = global::HoUrpExtension.NativeMarkers.Marker25;
+        private static readonly ProfilingSampler ProfilingSampler = new("Ho-ObjectBuffer Output");
+        private static readonly ProfilingSampler ResolveProfilingSampler = new("Ho-ObjectBuffer MSAA Resolve");
 
         private static readonly List<ShaderTagId> FallbackShaderTagIds = new List<ShaderTagId>
         {
@@ -46,13 +44,7 @@ namespace HoUrpExtension.ObjectBuffer
         /// <summary>override 材质看不到源材质的 alpha/cutout，所以 fallback 只碰不透明队列（与其它 fallback 同一取舍）。</summary>
         private const int FallbackMaxRenderQueue = (int)RenderQueue.AlphaTest - 1;
 
-        private readonly RTHandle[] idColorTargets = new RTHandle[3];
-        private readonly RTHandle[] msaaColorTargets = new RTHandle[2];
-        private readonly RenderTargetIdentifier[] resolveColorIdentifiers = new RenderTargetIdentifier[4];
-        private readonly RenderTargetIdentifier[] resolveIdentityIdentifiers = new RenderTargetIdentifier[3];
-
         private HoObjectBufferSettings settings;
-        private HoObjectBufferRenderTargets renderTargets;
         private Material fallbackMaterial;
         private Material resolveMaterial;
         private FilteringSettings fallbackFilteringSettings;
@@ -99,14 +91,12 @@ namespace HoUrpExtension.ObjectBuffer
         }
         public void Setup(
             HoObjectBufferSettings settings,
-            HoObjectBufferRenderTargets renderTargets,
             Material fallbackMaterial,
             Material resolveMaterial,
             int samples,
             bool selectionEnabled)
         {
             this.settings = settings;
-            this.renderTargets = renderTargets;
             this.fallbackMaterial = fallbackMaterial;
             this.resolveMaterial = resolveMaterial;
             msaaSamples = Mathf.Max(1, samples);
@@ -116,109 +106,8 @@ namespace HoUrpExtension.ObjectBuffer
             ConfigureFiltering();
         }
 
-        public override void Configure(CommandBuffer cmd, RenderTextureDescriptor cameraTextureDescriptor)
-        {
-            if (settings == null || renderTargets == null)
-            {
-                return;
-            }
-
-            HoObjectBufferRegistry.EnsureBuilt();
-            UpdateDerivedState();
-            msaaSamples = HoObjectBufferFormatUtility.GetSupportedSampleCount(
-                cameraTextureDescriptor,
-                settings.RequestedSampleCount,
-                selectionEnabled);
-            renderTargets.ReAllocateIfNeeded(cameraTextureDescriptor, msaaSamples, selectionEnabled);
-
-            if (renderTargets.UseMsaaResolve)
-            {
-                // MSAA：逐样本只写一个 ID；选择层同 pass，采样数必须一致。
-                msaaColorTargets[0] = renderTargets.IdMsaaTexture;
-                if (selectionEnabled && renderTargets.SelectionMsaaTexture != null)
-                {
-                    msaaColorTargets[1] = renderTargets.SelectionMsaaTexture;
-                    ConfigureTarget(new[] { msaaColorTargets[0], msaaColorTargets[1] }, renderTargets.DepthMsaaTexture);
-                }
-                else
-                {
-                    ConfigureTarget(msaaColorTargets[0], renderTargets.DepthMsaaTexture);
-                }
-            }
-            else
-            {
-                idColorTargets[0] = renderTargets.Id0Texture;
-                idColorTargets[1] = renderTargets.Id1Texture;
-                idColorTargets[2] = renderTargets.CoverageTexture;
-                ConfigureTarget(idColorTargets, renderTargets.DepthTexture);
-            }
-
-            ConfigureClear(ClearFlag.All, Color.clear);
-        }
-
-        public override void Execute(ScriptableRenderContext context, ref RenderingData renderingData)
-        {
-            if (settings == null || renderTargets == null)
-            {
-                return;
-            }
-
-            CommandBuffer cmd = CommandBufferPool.Get();
-            using (new ProfilingScope(cmd, ProfilingSampler))
-            {
-                // Native material passes must use the same attachment layout as the compatibility targets.
-                if (renderTargets.UseMsaaResolve) Shader.EnableKeyword("_HO_OBJECT_BUFFER_MSAA");
-                else Shader.DisableKeyword("_HO_OBJECT_BUFFER_MSAA");
-                if (selectionEnabled) Shader.EnableKeyword("_HO_OBJECT_BUFFER_SELECTION");
-                else Shader.DisableKeyword("_HO_OBJECT_BUFFER_SELECTION");
-                cmd.SetGlobalFloat(HoObjectBufferShaderConstants.ActiveId, 1.0f);
-                cmd.SetGlobalFloat(HoObjectBufferShaderConstants.SelectionLayerCountId, selectionEnabled ? settings.RequestedSelectionLayerCount : 0);
-                cmd.SetGlobalFloat(HoObjectBufferShaderConstants.RequestedSamplesId, settings.RequestedSampleCount);
-                cmd.SetGlobalFloat(HoObjectBufferShaderConstants.ActualSamplesId, msaaSamples);
-                context.ExecuteCommandBuffer(cmd);
-                cmd.Clear();
-
-                if (settings.useFallbackMaterial && fallbackMaterial != null && fallbackFilteringEnabled)
-                {
-                    DrawingSettings fallbackDrawingSettings = CreateDrawingSettings(FallbackShaderTagIds, ref renderingData, SortingCriteria.CommonOpaque);
-                    fallbackDrawingSettings.overrideMaterial = fallbackMaterial;
-                    fallbackDrawingSettings.overrideMaterialPassIndex = GetFallbackPassIndex();
-                    context.DrawRenderers(renderingData.cullResults, ref fallbackDrawingSettings, ref fallbackFilteringSettings, ref renderStateBlock);
-                }
-
-                if (renderTargets.UseMsaaResolve)
-                {
-                    DrawingSettings idDrawingSettings = CreateDrawingSettings(IdShaderTagIds, ref renderingData, SortingCriteria.CommonTransparent);
-                    context.DrawRenderers(renderingData.cullResults, ref idDrawingSettings, ref idFilteringSettings, ref renderStateBlock);
-                }
-            }
-
-            context.ExecuteCommandBuffer(cmd);
-            cmd.Clear();
-
-            if (renderTargets.UseMsaaResolve)
-            {
-                using (new ProfilingScope(cmd, ResolveProfilingSampler))
-                {
-                    ResolveMsaa(cmd);
-                }
-
-                context.ExecuteCommandBuffer(cmd);
-                cmd.Clear();
-            }
-
-            context.ExecuteCommandBuffer(cmd);
-            cmd.Clear();
-
-            PublishGlobals(cmd);
-            context.ExecuteCommandBuffer(cmd);
-            CommandBufferPool.Release(cmd);
-            CompatibilityTargets = renderTargets;
-        }
-
         public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)
         {
-            ReleaseCompatibilityResources();
             if (settings == null)
             {
                 AddResetPass(renderGraph);
@@ -508,76 +397,14 @@ namespace HoUrpExtension.ObjectBuffer
             }
         }
 
-        public void ReleaseCompatibilityResources(bool resetGlobalState = false)
-        {
-            renderTargets?.Release();
-            for (int i = 0; i < idColorTargets.Length; i++)
-            {
-                idColorTargets[i] = null;
-            }
-
-            for (int i = 0; i < msaaColorTargets.Length; i++)
-            {
-                msaaColorTargets[i] = null;
-            }
-
-            if (resetGlobalState)
-            {
-                ResetGlobalState();
-            }
-        }
-
         public static void ResetGlobalState()
         {
-            CompatibilityTargets = null;
             Shader.SetGlobalFloat(HoObjectBufferShaderConstants.ActiveId, 0.0f);
             Shader.SetGlobalFloat(HoObjectBufferShaderConstants.ValidId, 0.0f);
             Shader.SetGlobalTexture(HoObjectBufferShaderConstants.Id0TextureId, Texture2D.blackTexture);
             Shader.SetGlobalTexture(HoObjectBufferShaderConstants.Id1TextureId, Texture2D.blackTexture);
             Shader.SetGlobalTexture(HoObjectBufferShaderConstants.CoverageTextureId, Texture2D.blackTexture);
             Shader.SetGlobalTexture(HoObjectBufferShaderConstants.SelectionTextureId, Texture2D.blackTexture);
-        }
-
-        private void ResolveMsaa(CommandBuffer cmd)
-        {
-            if (resolveMaterial == null)
-            {
-                return;
-            }
-
-            SetResolveKeywords(resolveMaterial, msaaSamples, IsIdFormatInteger(), selectionEnabled);
-            cmd.SetGlobalTexture(HoObjectBufferShaderConstants.ResolveIdTextureMsId, renderTargets.IdMsaaTexture.nameID);
-            cmd.SetGlobalTexture(HoObjectBufferShaderConstants.ResolveDepthTextureMsId, renderTargets.DepthMsaaTexture.nameID);
-            if (selectionEnabled && renderTargets.SelectionMsaaTexture != null)
-            {
-                cmd.SetGlobalTexture(HoObjectBufferShaderConstants.ResolveSelectionTextureMsId, renderTargets.SelectionMsaaTexture.nameID);
-            }
-
-            resolveColorIdentifiers[0] = renderTargets.Id0Texture.nameID;
-            resolveColorIdentifiers[1] = renderTargets.Id1Texture.nameID;
-            resolveColorIdentifiers[2] = renderTargets.CoverageTexture.nameID;
-            bool hasSelection = selectionEnabled && renderTargets.SelectionTexture != null;
-            if (hasSelection) resolveColorIdentifiers[3] = renderTargets.SelectionTexture.nameID;
-            for (int i = 0; i < resolveIdentityIdentifiers.Length; i++) resolveIdentityIdentifiers[i] = resolveColorIdentifiers[i];
-            // A duplicate coverage attachment invalidates the MRT binding on D3D; use exactly three when selection is absent.
-            CoreUtils.SetRenderTarget(cmd, hasSelection ? resolveColorIdentifiers : resolveIdentityIdentifiers,
-                renderTargets.DepthTexture, ClearFlag.None, Color.clear);
-            CoreUtils.DrawFullScreen(cmd, resolveMaterial, shaderPassId: 0);
-        }
-
-        private void PublishGlobals(CommandBuffer cmd)
-        {
-            cmd.SetGlobalFloat(HoObjectBufferShaderConstants.ValidId, 1.0f);
-            cmd.SetGlobalFloat(HoObjectBufferShaderConstants.PartCountId, HoObjectBufferRegistry.PartRowCount);
-            cmd.SetGlobalFloat(HoObjectBufferShaderConstants.SelectionCountId, HoObjectBufferRegistry.SelectionCount);
-            cmd.SetGlobalFloat(HoObjectBufferShaderConstants.SelectionLayerCountId, selectionEnabled ? settings.RequestedSelectionLayerCount : 0);
-            cmd.SetGlobalTexture(HoObjectBufferShaderConstants.Id0TextureId, renderTargets.Id0Texture.nameID);
-            cmd.SetGlobalTexture(HoObjectBufferShaderConstants.Id1TextureId, renderTargets.Id1Texture.nameID);
-            cmd.SetGlobalTexture(HoObjectBufferShaderConstants.CoverageTextureId, renderTargets.CoverageTexture.nameID);
-            if (selectionEnabled && renderTargets.SelectionTexture != null)
-            {
-                cmd.SetGlobalTexture(HoObjectBufferShaderConstants.SelectionTextureId, renderTargets.SelectionTexture.nameID);
-            }
         }
 
         private static bool? idFormatIsIntegerCache;

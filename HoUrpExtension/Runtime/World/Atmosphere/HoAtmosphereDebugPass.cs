@@ -1,4 +1,3 @@
-#pragma warning disable CS0618, CS0672
 using HoUrpExtension.Debugging;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -41,16 +40,6 @@ namespace HoUrpExtension.Atmosphere
                     HoDebugGrid.Draw(context.cmd, d.material, d.mode, ModeId, HoAtmosphereDebugViewInfo.Views, d.size);
                 });
             }
-        }
-        public override void Execute(ScriptableRenderContext context, ref RenderingData renderingData)
-        {
-            var cmd = CommandBufferPool.Get("HoAtmosphere Debug");
-            CoreUtils.SetRenderTarget(cmd, DebugTarget);
-            HoDebugGrid.Draw(CommandBufferHelpers.GetRasterCommandBuffer(cmd), material, (int)mode, ModeId, HoAtmosphereDebugViewInfo.Views,
-                new Vector2Int(DebugTarget.rt.width, DebugTarget.rt.height));
-            context.ExecuteCommandBuffer(cmd);
-            CommandBufferPool.Release(cmd);
-            PublishCompatibility(renderingData.cameraData.camera);
         }
     }
 }

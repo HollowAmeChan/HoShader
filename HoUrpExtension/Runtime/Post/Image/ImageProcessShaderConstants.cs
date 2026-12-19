@@ -5,8 +5,6 @@ namespace HoUrpExtension.PostProcessing
     internal static class ImageProcessShaderConstants
     {
         public const string DefaultLayerShaderName = "Hidden/HoUrpExtension/ImageProcess/PostProcessLayerBlit";
-        public const string TempTextureAName = "_HoExtImageProcessTempA";
-        public const string TempTextureBName = "_HoExtImageProcessTempB";
 
         public static readonly int IntensityId = Shader.PropertyToID("_Intensity");
         public static readonly int LayerBlendModeId = Shader.PropertyToID("_LayerBlendMode");

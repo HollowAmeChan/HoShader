@@ -1,5 +1,4 @@
 using HoUrpExtension.Debugging;
-#pragma warning disable CS0618,CS0672
 using System.Collections.Generic;
 using HoUrpExtension.AttributeComposite;
 using HoUrpExtension.Atmosphere;
@@ -58,7 +57,6 @@ namespace HoUrpExtension.RTGI
         }
         private void ResetCamera(ScriptableRenderContext context,Camera camera)
         {
-            ScreenProcessRTLightingCompatibility.Reset(camera);
             Shader.SetGlobalFloat("_HoRTGIActive",0);Shader.SetGlobalTexture("_HoRTGIDiffuseTexture",Texture2D.blackTexture);
             Shader.SetGlobalTexture("_HoRTGIRawDiffuseTexture",Texture2D.blackTexture);
             if(!isActive)foreach(var item in contexts.Values){item.historyValid=false;if(item.nrd!=null)item.nrd.historyValid=false;}
@@ -134,7 +132,6 @@ namespace HoUrpExtension.RTGI
             Status=$"一跳 diffuse GI：{lights.Count} 灯 / {scene.InstanceCount} RT submesh / 排除 {excluded} 灯、{materials.Rejections.Count} 命中材质、{scene.Rejections.Count} 几何项";
             if(denoise)Status+=" / "+context.nrdStatus;
             if(scene.CutoutCount>0)Status+=" / 基础裁切 "+scene.CutoutCount;
-            ScreenProcessRTLightingCompatibility.PublishIndirectProduct(camera,context.PublishedDiffuse);
             Status+=" / RTGI product";
             if(volume!=null&&volume.debugMode.value!=HoRTGIDebugMode.Off&&(camera.cameraType==CameraType.SceneView?volume.debugInSceneView.value:volume.debugInGameView.value))
             {
@@ -171,9 +168,8 @@ namespace HoUrpExtension.RTGI
         private void DisposeResources()
         {
             HoAttributeCompositeConsumerRegistry.Remove(this);
-            ScreenProcessRTLightingCompatibility.Clear();
             foreach(var context in contexts.Values)context.Dispose();contexts.Clear();sceneViews.Clear();sceneLifetimes.Clear();createSceneProfile=null;sceneProfileKey=null;
-            debugPass?.ReleaseDebugResources();CoreUtils.Destroy(debugMaterial);debugMaterial=null;LastContext=null;
+            CoreUtils.Destroy(debugMaterial);debugMaterial=null;LastContext=null;
         }
         protected override void Dispose(bool disposing)
         {if(registered)RenderPipelineManager.beginCameraRendering-=ResetCamera;registered=false;ResetCamera(default,null);DisposeResources();}
@@ -203,7 +199,7 @@ namespace HoUrpExtension.RTGI
         }
         private sealed class HoRTGIPass : ScriptableRenderPass
         {
-            private static readonly ProfilingSampler ProfilingSampler = global::HoUrpExtension.NativeMarkers.Marker36;
+            private static readonly ProfilingSampler ProfilingSampler = new("Ho-RTGI");
             private HoRTGIContext context;private HoRTView sceneView;private ComputeShader shader;private RayTracingShader rayShader;
             private PassSettings settings;private HoRTAnalyticLight[] lights;private int lightCount,signature;
             private double renderTime;
@@ -225,10 +221,9 @@ namespace HoUrpExtension.RTGI
                 internal Matrix4x4 view,projection;internal Camera camera;internal TextureHandle diffuse,rawDiffuse,environment;
                 internal double renderTime;
                 internal Vector4 environmentParameters,environmentTint,environmentConstant;
-                internal RTHandle compatibilityEnvironment;
             }
             private Data Snapshot(Camera camera,Matrix4x4 view,Matrix4x4 projection) => new Data
-            {context=context,scene=sceneView.ReadCompatibility(),shader=shader,rayShader=rayShader,settings=settings,lights=lights,lightCount=lightCount,signature=signature,revision=sceneView.Scene.Revision,view=view,projection=projection,camera=camera,renderTime=renderTime};
+            {context=context,shader=shader,rayShader=rayShader,settings=settings,lights=lights,lightCount=lightCount,signature=signature,revision=sceneView.Scene.Revision,view=view,projection=projection,camera=camera,renderTime=renderTime};
             public override void RecordRenderGraph(RenderGraph graph,ContextContainer frame)
             {
                 var camera=frame.Get<UniversalCameraData>();
@@ -249,7 +244,6 @@ namespace HoUrpExtension.RTGI
                     // RenderGraph pass data is pooled; absent/disabled sky must not
                     // inherit the previous pass's handle, parameters or revision.
                     data.environment=TextureHandle.nullHandle;data.environmentRevision=0;
-                    data.compatibilityEnvironment=null;
                     data.environmentParameters=data.environmentTint=data.environmentConstant=Vector4.zero;
                     var sky=frame.GetOrCreate<HoAtmosphereRenderGraphResources>();
                     if(settings.useEnvironment&&sky.IsValid)
@@ -267,11 +261,11 @@ namespace HoUrpExtension.RTGI
                         d.primary.Bind(raster);
                         if(d.environment.IsValid())cmd.SetRayTracingTextureParam(d.rayShader,HoAtmosphereBindings.RadianceId,d.environment);
                         else cmd.SetRayTracingTextureParam(d.rayShader,HoAtmosphereBindings.RadianceId,CoreUtils.blackCubeTexture);
-                        using(new ProfilingScope(cmd,ProfilingSampler)) Dispatch(cmd,d,false,default);
+                        using(new ProfilingScope(cmd,ProfilingSampler)) Dispatch(cmd,d);
                     });
                 }
             }
-            private static void Dispatch(CommandBuffer cmd,Data d,bool compatibility,CameraData cameraData)
+            private static void Dispatch(CommandBuffer cmd,Data d)
             {
                 var c=d.context;int signature;unchecked{signature=d.signature*397^(int)d.environmentRevision;}
                 c.MarkGpu(cmd,"GI.Total",true);
@@ -324,8 +318,7 @@ namespace HoUrpExtension.RTGI
                     }
                     int kernel=d.shader.FindKernel(name=="Final"&&c.nrd!=null?"FinalNRD":name);d.scene.BuildAndBind(cmd,d.shader,kernel);
                     if(name=="Final"&&c.nrd!=null)c.nrd.BindFinal(cmd,d.shader,kernel);
-                    if(compatibility)HoRTPrimarySurfaceInputs.BindCompatibilityCompute(cmd,d.shader,kernel,cameraData);
-                    else d.primary.Bind(CommandBufferHelpers.GetComputeCommandBuffer(cmd),d.shader,kernel);
+                    d.primary.Bind(CommandBufferHelpers.GetComputeCommandBuffer(cmd),d.shader,kernel);
                     cmd.SetComputeBufferParam(d.shader,kernel,"_HoRTGILights",c.lights);cmd.SetComputeBufferParam(d.shader,kernel,"_HoRTGIReservoirs",c.reservoirs);
                     cmd.SetComputeBufferParam(d.shader,kernel,"_HoRTGIHistory",c.history);cmd.SetComputeBufferParam(d.shader,kernel,"_HoRTGINeighbors",c.neighbors);cmd.SetComputeBufferParam(d.shader,kernel,"_HoRTGISecondary",c.secondary);
                     cmd.SetComputeBufferParam(d.shader,kernel,"_HoRTGIEnvironmentRIS",c.environmentRis);
@@ -337,7 +330,6 @@ namespace HoUrpExtension.RTGI
                     cmd.SetComputeVectorParam(d.shader,HoAtmosphereBindings.TintId,d.environmentTint);
                     cmd.SetComputeVectorParam(d.shader,HoAtmosphereBindings.ConstantId,d.environmentConstant);
                     if(d.environment.IsValid())cmd.SetComputeTextureParam(d.shader,kernel,HoAtmosphereBindings.RadianceId,d.environment);
-                    else if(d.compatibilityEnvironment!=null)cmd.SetComputeTextureParam(d.shader,kernel,HoAtmosphereBindings.RadianceId,d.compatibilityEnvironment.nameID);
                     else cmd.SetComputeTextureParam(d.shader,kernel,HoAtmosphereBindings.RadianceId,CoreUtils.blackCubeTexture);
                     if(c.environmentPdf!=null)cmd.SetComputeTextureParam(d.shader,kernel,"_HoRTGIEnvironmentPdf",c.environmentPdf.nameID);
                     else cmd.SetComputeTextureParam(d.shader,kernel,"_HoRTGIEnvironmentPdf",Texture2D.blackTexture);
@@ -366,8 +358,7 @@ namespace HoUrpExtension.RTGI
                     c.MarkGpu(cmd,"GI.NRD",false);c.MarkGpu(cmd,"GI.Resolve",true);
                     int resolve=d.shader.FindKernel("ResolveNRD");
                     cmd.SetComputeFloatParam(d.shader,"_HoRTGINrdSignalScale",c.nrd.AppliedSignalScale);
-                    if(compatibility)HoRTPrimarySurfaceInputs.BindCompatibilityCompute(cmd,d.shader,resolve,cameraData);
-                    else d.primary.Bind(CommandBufferHelpers.GetComputeCommandBuffer(cmd),d.shader,resolve);
+                    d.primary.Bind(CommandBufferHelpers.GetComputeCommandBuffer(cmd),d.shader,resolve);
                     cmd.SetComputeTextureParam(d.shader,resolve,"_HoRTGINrdOutput",c.nrd.output.nameID);
                     cmd.SetComputeTextureParam(d.shader,resolve,"_HoRTGIFiltered",c.nrd.filtered.nameID);
                     cmd.DispatchCompute(d.shader,resolve,(c.width+7)/8,(c.height+7)/8,1);
@@ -376,25 +367,6 @@ namespace HoUrpExtension.RTGI
                 cmd.SetGlobalFloat("_HoRTGIActive",1);cmd.SetGlobalTexture("_HoRTGIDiffuseTexture",c.PublishedDiffuse.nameID);cmd.SetGlobalTexture("_HoRTGIRawDiffuseTexture",c.diffuse.nameID);
                 c.MarkGpu(cmd,"GI.Total",false);
                 c.Complete(d.view,d.projection,d.camera,d.revision,signature);
-            }
-            public override void Execute(ScriptableRenderContext rendering,ref RenderingData data)
-            {
-                var d=Snapshot(data.cameraData.camera,data.cameraData.GetViewMatrix(),data.cameraData.GetProjectionMatrix());
-                ScreenProcessRTLightingCompatibility.PublishIndirectProduct(
-                    data.cameraData.camera,
-                    context.PublishedDiffuse);
-                var cmd=CommandBufferPool.Get("Ho-RTGI reference GI passes");
-                HoRTPrimarySurfaceInputs.BindCompatibility(cmd,data.cameraData);
-                if(settings.useEnvironment&&HoAtmosphereBindings.compatibilityTexture!=null)
-                {
-                    d.compatibilityEnvironment=HoAtmosphereBindings.compatibilityTexture;
-                    cmd.SetRayTracingTextureParam(d.rayShader,HoAtmosphereBindings.RadianceId,HoAtmosphereBindings.compatibilityTexture.nameID);
-                    d.environmentParameters=HoAtmosphereBindings.compatibilityParameters;d.environmentTint=HoAtmosphereBindings.compatibilityTint;
-                    d.environmentConstant=HoAtmosphereBindings.compatibilityConstant;d.environmentRevision=HoAtmosphereBindings.compatibilityRevision;
-                }
-                else cmd.SetRayTracingTextureParam(d.rayShader,HoAtmosphereBindings.RadianceId,CoreUtils.blackCubeTexture);
-                using(new ProfilingScope(cmd,ProfilingSampler)) Dispatch(cmd,d,true,data.cameraData);
-                rendering.ExecuteCommandBuffer(cmd);CommandBufferPool.Release(cmd);
             }
         }
     }

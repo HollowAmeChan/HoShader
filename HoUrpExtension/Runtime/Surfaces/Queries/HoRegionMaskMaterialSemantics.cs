@@ -23,14 +23,12 @@ namespace HoUrpExtension.AttributeComposite
             var settings = ResolveSettings(renderer);
             if (settings == null || !settings.enabled || !settings.enableSemanticLanes)
             {
-                capture.ReleaseCompatibilityResources();
                 HoRegionMaskSemanticPrecisionDiagnostics.Publish(camera, 0, "Surface semantics disabled");
                 return;
             }
 
             if (SystemInfo.supportedRenderTargetCount < HoRegionMaskSemanticShaderConstants.SemanticAttachmentCount)
             {
-                capture.ReleaseCompatibilityResources();
                 if (!warnedAttachmentCapacity)
                 {
                     warnedAttachmentCapacity = true;
@@ -102,7 +100,6 @@ namespace HoUrpExtension.AttributeComposite
 
         public void Dispose()
         {
-            capture.Dispose();
             correlated.Dispose();
         }
     }

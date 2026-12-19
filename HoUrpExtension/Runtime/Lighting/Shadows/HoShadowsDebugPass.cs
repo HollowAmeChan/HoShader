@@ -43,9 +43,7 @@ namespace HoUrpExtension.Shadows
 
         internal void Enqueue(ScriptableRenderer renderer, Camera camera, HoShadowsDebugMode mode, int additionalLightSlot)
         {
-            if (camera == null || material == null || !material.shader.isSupported || mode == HoShadowsDebugMode.Off
-                || (GraphicsSettings.TryGetRenderPipelineSettings<RenderGraphSettings>(out var graphSettings)
-                    && graphSettings.enableRenderCompatibilityMode))
+            if (camera == null || material == null || !material.shader.isSupported || mode == HoShadowsDebugMode.Off)
                 return;
 
             var selection = selections.GetOrCreateValue(camera);

@@ -3,62 +3,11 @@ using UnityEngine.Experimental.Rendering;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.RenderGraphModule;
 using UnityEngine.Rendering.Universal;
-#pragma warning disable CS0618, CS0672
 
 namespace HoUrpExtension.PostProcessing
 {
     internal sealed partial class ImageProcessPass
     {
-        private void ApplyGlowLayer(CommandBuffer cmd, RenderTextureDescriptor sourceDescriptor, RTHandle source, RTHandle destination, ImageProcessRuntimeLayer runtimeLayer)
-        {
-            ImageProcessLayer layer = runtimeLayer.settings;
-            Material material = runtimeLayer.material;
-            ApplyLayerProperties(layer, material);
-
-            float radius = Mathf.Clamp(layer.parameters0.z, 0.0f, 12.0f);
-            int mode = Mathf.Clamp(Mathf.RoundToInt(layer.parameters0.w), 0, 2);
-            int downScale = radius > 0.75f ? 2 : 1;
-            int iterations = Mathf.Clamp(2 + Mathf.RoundToInt(radius * 1.25f), 2, 10);
-
-            RenderTextureDescriptor glowDescriptor = sourceDescriptor;
-            glowDescriptor.width = Mathf.Max(1, sourceDescriptor.width / downScale);
-            glowDescriptor.height = Mathf.Max(1, sourceDescriptor.height / downScale);
-            glowDescriptor.depthBufferBits = 0;
-            glowDescriptor.depthStencilFormat = GraphicsFormat.None;
-            glowDescriptor.msaaSamples = 1;
-            EnsureHdrDescriptor(ref glowDescriptor);
-
-            RenderingUtils.ReAllocateIfNeeded(ref glowTextureA, glowDescriptor, FilterMode.Bilinear, TextureWrapMode.Clamp, name: "_HoExtImageProcessGlowA");
-            RenderingUtils.ReAllocateIfNeeded(ref glowTextureB, glowDescriptor, FilterMode.Bilinear, TextureWrapMode.Clamp, name: "_HoExtImageProcessGlowB");
-
-            RTHandle current = glowTextureA;
-            RTHandle next = glowTextureB;
-
-            material.SetFloat(ImageProcessShaderConstants.RadiusId, Mathf.Max(0.75f, radius));
-            Blitter.BlitCameraTexture(cmd, source, current, material, 0);
-
-            for (int i = 0; i < iterations; i++)
-            {
-                material.SetFloat(ImageProcessShaderConstants.RadiusId, Mathf.Lerp(0.75f, 2.5f + radius, (i + 1.0f) / iterations));
-                Blitter.BlitCameraTexture(cmd, current, next, material, 1);
-                RTHandle swap = current;
-                current = next;
-                next = swap;
-            }
-
-            if (mode != 0)
-            {
-                float angle = mode == 2 ? layer.parameters2.y : 0.0f;
-                material.SetFloat(ImageProcessShaderConstants.AngleId, angle);
-                material.SetFloat(ImageProcessShaderConstants.RadiusId, Mathf.Max(1.0f, radius * 1.75f));
-                Blitter.BlitCameraTexture(cmd, current, next, material, 2);
-                current = next;
-            }
-
-            cmd.SetGlobalTexture(ImageProcessShaderConstants.OriginalTexId, source);
-            cmd.SetGlobalTexture(ImageProcessShaderConstants.BloomTexId, current);
-            Blitter.BlitCameraTexture(cmd, source, destination, material, 3);
-        }
 
         private TextureHandle RecordGlowLayer(
             RenderGraph renderGraph,

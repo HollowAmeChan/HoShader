@@ -3,15 +3,9 @@ using UnityEngine.Rendering;
 
 namespace HoUrpExtension.RTDI
 {
-    // Resolve once for this camera, without writing Volume values back into the
-    // shared renderer asset. Enable is opt-in; the Volume only overrides producer
-    // parameters. Legacy camera-color fields remain serialized for asset migration
-    // but are intentionally not resolved into this runtime snapshot.
     internal readonly struct HoRTDIViewSettings
     {
-        // Kept only for legacy Editor validation source compatibility. The
-        // producer never resolves or consumes the old Volume composition flag.
-        internal readonly bool enabled,composite,denoise,useEnvironment;
+        internal readonly bool enabled,denoise,useEnvironment;
         internal readonly float environmentIntensity;
         internal readonly bool temporal,spatial;
         internal readonly HoRTDILocalSampling localSampling;
@@ -21,7 +15,6 @@ namespace HoUrpExtension.RTDI
         internal HoRTDIViewSettings(HoRTDISettings source,HoRTDIVolume volume)
         {
             enabled=HoVolumeActivation.IsEnabled(volume,volume?.enable);
-            composite=false;
             denoise=Select(volume?.denoise,source.denoise);
             useEnvironment=Select(volume?.useEnvironment,source.useEnvironment);
             environmentIntensity=SafeGain(Select(volume?.environmentIntensity,source.environmentIntensity));

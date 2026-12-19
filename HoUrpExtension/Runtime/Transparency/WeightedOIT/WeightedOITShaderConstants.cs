@@ -7,7 +7,6 @@ namespace HoUrpExtension.OIT
     {
         public const string AccumulationTextureName = "_HoExtOITAccumulationTexture";
         public const string RevealageTextureName = "_HoExtOITRevealageTexture";
-        public const string CompositeSourceTextureName = "_HoExtOITCompositeSourceTexture";
         public const string CompositeShaderName = "Hidden/HoUrpExtension/WeightedOITComposite";
         public const string ShaderPassName = "HoOIT";
 

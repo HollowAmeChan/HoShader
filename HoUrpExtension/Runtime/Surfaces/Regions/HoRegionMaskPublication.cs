@@ -1,5 +1,3 @@
-#pragma warning disable CS0618
-
 using System;
 using HoUrpExtension.AttributeComposite;
 using HoUrpExtension.Debugging;
@@ -37,14 +35,6 @@ namespace HoUrpExtension.ObjectBuffer
             debugPass = new HoAttributeCompositeDebugPass();
         }
 
-        internal void SetupRenderPasses(ScriptableRenderer renderer, in RenderingData renderingData)
-        {
-            // URP creates the camera target after AddRenderPasses. Compatibility debug binds it here.
-            if (runtimeSettings.enabled && debugMaterial != null &&
-                WantsDebugView(runtimeSettings, renderingData.cameraData.cameraType))
-                debugPass.Setup(runtimeSettings, debugMaterial, renderer.cameraColorTargetHandle);
-        }
-
         internal void Enqueue(ScriptableRenderer renderer, in RenderingData renderingData, HoObjectBufferVolume volume,
             RenderPassEvent? identityEvent)
         {
@@ -53,8 +43,7 @@ namespace HoUrpExtension.ObjectBuffer
             ResolveSettings(owner.MaskSettings, volume);
             if (!runtimeSettings.enabled)
             {
-                pass.ReleaseCompatibilityResources();
-                debugPass.ReleaseDebugResources();
+
                 return;
             }
 
@@ -79,10 +68,10 @@ namespace HoUrpExtension.ObjectBuffer
             if (wantsDebug && debugMaterial != null)
             {
                 HoAttributeCompositeDemandDebug.Declare(camera, owner, runtimeSettings);
-                debugPass.Setup(runtimeSettings, debugMaterial, null);
+                debugPass.Setup(runtimeSettings, debugMaterial);
                 debugPass.Enqueue(renderer, camera);
             }
-            else debugPass.ReleaseDebugResources();
+
         }
 
         public void Dispose()
@@ -90,7 +79,7 @@ namespace HoUrpExtension.ObjectBuffer
             HoAttributeCompositeConsumerRegistry.Remove(owner);
             materialSemantics.Dispose();
             pass.Dispose();
-            debugPass.ReleaseDebugResources();
+
             CoreUtils.Destroy(resolveMaterial);
             CoreUtils.Destroy(debugMaterial);
         }

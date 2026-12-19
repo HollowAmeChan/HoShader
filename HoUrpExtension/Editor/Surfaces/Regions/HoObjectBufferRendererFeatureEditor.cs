@@ -74,7 +74,7 @@ namespace HoUrpExtension.Editor.ObjectBuffer
                     HoAttributeCompositeProductionSnapshot production = HoAttributeCompositeProductionDiagnostics.LastSnapshot;
                     if (production != null && production.Demand.RenderSequence == demand.RenderSequence)
                     {
-                        EditorGUILayout.LabelField("遮罩纹理", "Selection " + production.SelectionTextures + " / lane " + production.LegacySemanticTextures +
+                        EditorGUILayout.LabelField("遮罩纹理", "Selection " + production.SelectionTextures + " / lane " + production.SingleSampleSemanticTextures +
                             " / W,V,status " + production.CorrelatedStatisticTextures + " / MS捕获 " + production.CorrelatedCaptureTextures);
                         EditorGUILayout.LabelField("描边继承",production.OutlineInheritanceStatus + " / visual identity " + production.VisualIdentityTextures);
                     }

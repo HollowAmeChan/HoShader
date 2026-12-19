@@ -20,17 +20,9 @@ namespace HoUrpExtension.RTGI
     }
     [Serializable,VolumeComponentMenu(HoVolumeNames.RTGI)]
     [SupportedOnRenderPipeline(typeof(UniversalRenderPipelineAsset))]
-#if UNITY_6000_3_OR_NEWER
     [DisplayInfo(name = HoVolumeNames.RTGI)]
-#endif
     public sealed class HoRTGIVolume : VolumeComponent,IPostProcessComponent
     {
-        public HoRTGIVolume()
-        {
-#if !UNITY_6000_3_OR_NEWER
-            displayName = HoVolumeNames.RTGI;
-#endif
-        }
 
         [Tooltip("未覆盖时沿用 Feature 默认值；画面合成由 Ho ScreenProcess 的 RTGI 图层控制。")]
         [InspectorName("启用")] public BoolParameter enable=new BoolParameter(false);

@@ -195,8 +195,11 @@ namespace HoUrpExtension.Tests
             StringAssert.Contains("builder.UseTexture(data.directDiffuse", pass);
             StringAssert.Contains("resourceData.cameraColor = destination", pass);
             StringAssert.Contains("ContextItem", resources);
-            StringAssert.Contains("ScreenProcessRTLightingCompatibility", resources);
-            StringAssert.Contains("internal static void Clear()", resources);
+            StringAssert.Contains("public override void Reset()", resources);
+            StringAssert.Contains("directDiffuse = TextureHandle.nullHandle", resources);
+            StringAssert.Contains("directSpecular = TextureHandle.nullHandle", resources);
+            StringAssert.Contains("indirectDiffuse = TextureHandle.nullHandle", resources);
+            StringAssert.DoesNotContain("Dictionary<Camera", resources);
         }
 
         [Test]

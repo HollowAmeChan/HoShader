@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using UnityEngine;
-using UnityEngine.Scripting.APIUpdating;
 
 namespace HoUrpExtension.ReferenceFrame
 {
@@ -32,7 +31,6 @@ namespace HoUrpExtension.ReferenceFrame
     /// <summary>Dynamic object/bone frame. Camera-relative evaluation belongs to its consumer.</summary>
     [ExecuteAlways, DisallowMultipleComponent]
     [AddComponentMenu("Rendering/Ho Reference Frame")]
-    [MovedFrom(true, "HoUrpExtension.GeometryData", null, "HoGeometryDataReferenceFrame")]
     public sealed class HoReferenceFrame : MonoBehaviour
     {
         [InspectorName("方向来源（骨骼 Transform）")]

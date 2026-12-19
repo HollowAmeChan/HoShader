@@ -34,7 +34,6 @@ namespace HoUrpExtension.Editor.VolumeLight
                 {
                     var feature = (HoVolumeLightRendererFeature)target;
                     EditorGUILayout.LabelField("状态", feature.Status);
-                    EditorGUILayout.LabelField("本相机局部光", feature.LocalLightCount.ToString());
                 }
         }
     }

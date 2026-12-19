@@ -27,7 +27,7 @@ namespace HoUrpExtension.Tests
         const float LeakTolerance = 0.0005f;
         readonly List<Object> owned = new List<Object>();
         RenderPipelineAsset oldGraphics, oldQuality;
-        bool oldCompatibility, oldAsync;
+        bool oldAsync;
         Scene testScene, oldScene;
         RenderTexture output;
         Camera camera;
@@ -44,7 +44,6 @@ namespace HoUrpExtension.Tests
         {
             if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) Assert.Ignore("Requires a GPU; do not run with -nographics.");
             oldGraphics = GraphicsSettings.defaultRenderPipeline; oldQuality = QualitySettings.renderPipeline;
-            oldCompatibility = GraphicsSettings.GetRenderPipelineSettings<RenderGraphSettings>()?.enableRenderCompatibilityMode ?? false;
             oldAsync = ShaderUtil.allowAsyncCompilation; ShaderUtil.allowAsyncCompilation = false;
             oldScene = SceneManager.GetActiveScene();
             // A preview scene does not require saving or modifying an existing untitled scene.
@@ -89,21 +88,9 @@ namespace HoUrpExtension.Tests
             renderer.rendererFeatures.Add(geometry);
         }
 
-        static void SetCompatibilityMode(bool compatibility)
-        {
-            #if URP_COMPATIBILITY_MODE
-            var graphSettings = GraphicsSettings.GetRenderPipelineSettings<RenderGraphSettings>();
-            if (graphSettings != null) graphSettings.enableRenderCompatibilityMode = compatibility;
-            #else
-            if (compatibility) Assert.Ignore("Compatibility mode requires the URP_COMPATIBILITY_MODE define.");
-            #endif
-        }
-
         [TearDown]
         public void TearDown()
         {
-            var graphSettings = GraphicsSettings.GetRenderPipelineSettings<RenderGraphSettings>();
-            SetCompatibilityMode(oldCompatibility);
             GraphicsSettings.defaultRenderPipeline = oldGraphics; QualitySettings.renderPipeline = oldQuality;
             ShaderUtil.allowAsyncCompilation = oldAsync;
             for (int i = owned.Count - 1; i >= 0; --i) if (owned[i] != null) Object.DestroyImmediate(owned[i]);
@@ -485,17 +472,17 @@ namespace HoUrpExtension.Tests
             }
         }
 
-        [TestCase(false,false,false), TestCase(true,false,false)]
-        [TestCase(false,true,false), TestCase(true,true,false)]
-        [TestCase(false,false,true), TestCase(true,false,true)]
-        [TestCase(false,true,true), TestCase(true,true,true)]
-        public void LensEffectsDeclareDepthAndCompositeInBothRenderPaths(bool compatibility, bool geometry, bool aperture)
+        [TestCase(false,false)]
+        [TestCase(true,false)]
+        [TestCase(false,true)]
+        [TestCase(true,true)]
+        public void LensEffectsDeclareDepthAndCompositeInRenderGraph(bool geometry, bool aperture)
         {
             var rd=Keep(ScriptableObject.CreateInstance<UniversalRendererData>());
             if(geometry) rd.rendererFeatures.Add(Keep(ScriptableObject.CreateInstance<HoGeometryBufferRendererFeature>()));
             rd.rendererFeatures.Add(Keep(ScriptableObject.CreateInstance<ScreenProcessRendererFeature>()));
             SetPipeline(rd);
-            SetCompatibilityMode(compatibility);
+
             camera.clearFlags=CameraClearFlags.SolidColor; camera.backgroundColor=new Color(2,2,2,1);
             var baseline=Render();
             var volume=GameObject("Independent lens volume").AddComponent<Volume>(); volume.isGlobal=true;
@@ -557,8 +544,8 @@ namespace HoUrpExtension.Tests
             }
         }
 
-        [TestCase(false,1), TestCase(true,1), TestCase(false,2), TestCase(true,2), TestCase(false,4), TestCase(true,4)]
-        public void AcOwnsOutlineIdentityAndSemanticsWithoutChangingPhysicalDomain(bool compatibility, int cameraSamples)
+        [TestCase(1), TestCase(2), TestCase(4)]
+        public void AcOwnsOutlineIdentityAndSemanticsWithoutChangingPhysicalDomain(int cameraSamples)
         {
             var rd = Keep(ScriptableObject.CreateInstance<UniversalRendererData>());
             var ob = Keep(ScriptableObject.CreateInstance<HoObjectBufferRendererFeature>());
@@ -566,7 +553,7 @@ namespace HoUrpExtension.Tests
             rd.rendererFeatures.Add(ob);
             AddGeometryBufferWithSurface(rd);
             rd.rendererFeatures.Add(Keep(ScriptableObject.CreateInstance<ScreenProcessRendererFeature>()));
-            SetPipeline(rd,cameraSamples); SetCompatibilityMode(compatibility);
+            SetPipeline(rd,cameraSamples);
             output.Release(); output.antiAliasing = cameraSamples; output.Create();
             var actor = Keep(UnityEngine.GameObject.CreatePrimitive(PrimitiveType.Quad)); actor.layer = TestLayer;
             SceneManager.MoveGameObjectToScene(actor,testScene); actor.transform.localScale = Vector3.one * 4;
@@ -655,14 +642,14 @@ namespace HoUrpExtension.Tests
             Assert.That(ShaderUtil.ShaderHasError(material.shader),Is.False);
         }
 
-        [TestCase(false,1), TestCase(true,1), TestCase(false,4), TestCase(true,4)]
-        public void AcColorOverviewAndNamedMaskUseVisualOwnership(bool compatibility, int samples)
+        [TestCase(1), TestCase(4)]
+        public void AcColorOverviewAndNamedMaskUseVisualOwnership(int samples)
         {
             var rd = Keep(ScriptableObject.CreateInstance<UniversalRendererData>());
             var ob = Keep(ScriptableObject.CreateInstance<HoObjectBufferRendererFeature>()); ob.Settings.useFallbackMaterial = false;
             rd.rendererFeatures.Add(ob);
             AddGeometryBufferWithSurface(rd);
-            SetPipeline(rd,samples); SetCompatibilityMode(compatibility);
+            SetPipeline(rd,samples);
             output.Release(); output.antiAliasing = samples; output.Create();
             var group = GameObject("AC color group").AddComponent<HoObjectBufferGroup>();
             var actors = new Renderer[2];
@@ -851,15 +838,15 @@ namespace HoUrpExtension.Tests
             Verify("empty stack after",Draw(),i=>original[i]);
         }
 
-        [TestCase(false,1), TestCase(true,1), TestCase(false,4), TestCase(true,4)]
-        public void SelectionGroupDebugShowsOnlyMembersAndRefreshesAfterRemoval(bool compatibility, int samples)
+        [TestCase(1), TestCase(4)]
+        public void SelectionGroupDebugShowsOnlyMembersAndRefreshesAfterRemoval(int samples)
         {
             var rd = Keep(ScriptableObject.CreateInstance<UniversalRendererData>());
             rd.rendererFeatures.Add(Keep(ScriptableObject.CreateInstance<HoGeometryBufferRendererFeature>()));
             var ob = Keep(ScriptableObject.CreateInstance<HoObjectBufferRendererFeature>()); ob.Settings.useFallbackMaterial = false;
             rd.rendererFeatures.Add(ob);
             rd.rendererFeatures.Add(Keep(ScriptableObject.CreateInstance<ScreenProcessRendererFeature>()));
-            SetPipeline(rd,samples); SetCompatibilityMode(compatibility);
+            SetPipeline(rd,samples);
             var group = GameObject("Selection GPU group").AddComponent<HoObjectBufferGroup>();
             var actors = new Renderer[2];
             for (int j = 0; j < 2; j++)
@@ -942,7 +929,7 @@ namespace HoUrpExtension.Tests
         [Test]
         public void HoReview_MountWithoutVolumeKeepsImage()
         {
-            SetCompatibilityMode(false);
+
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = new Color(0.12f,0.54f,0.36f,1);
             var subject = Keep(UnityEngine.GameObject.CreatePrimitive(PrimitiveType.Quad));
@@ -1002,7 +989,7 @@ namespace HoUrpExtension.Tests
         [TestCase(-1, 250, 1f)]
         public void HoReview_GeometryFirstPublication(int surfaceEvent, int maskEvent, float expectedQualified)
         {
-            SetCompatibilityMode(false);
+
             var renderer = Keep(ScriptableObject.CreateInstance<UniversalRendererData>());
             var geometry = Keep(ScriptableObject.CreateInstance<HoGeometryBufferRendererFeature>());
             var regionMask = Keep(ScriptableObject.CreateInstance<HoObjectBufferRendererFeature>());
@@ -1093,7 +1080,7 @@ namespace HoUrpExtension.Tests
         [TestCase(-1, 250, 1f)]
         public void RegionMaskPublishesScreenQueriesAfterAvailableSurfaceInputs(int surfaceEvent, int maskEvent, float expectedQualified)
         {
-            SetCompatibilityMode(false);
+
             var renderer = Keep(ScriptableObject.CreateInstance<UniversalRendererData>());
             var geometry = Keep(ScriptableObject.CreateInstance<HoGeometryBufferRendererFeature>());
             var regionMask = Keep(ScriptableObject.CreateInstance<HoObjectBufferRendererFeature>());
@@ -1177,11 +1164,10 @@ namespace HoUrpExtension.Tests
             }
         }
 
-        [TestCase(false)]
-        [TestCase(true)]
-        public void MaterialSurfaceProductionFollowsEachCameraDemand(bool compatibility)
+        [Test]
+        public void MaterialSurfaceProductionFollowsEachCameraDemand()
         {
-            SetCompatibilityMode(compatibility);
+
             var renderer = Keep(ScriptableObject.CreateInstance<UniversalRendererData>());
             var mask = Keep(ScriptableObject.CreateInstance<HoObjectBufferRendererFeature>());
             var geometry = Keep(ScriptableObject.CreateInstance<HoGeometryBufferRendererFeature>());
@@ -1210,8 +1196,6 @@ namespace HoUrpExtension.Tests
                 var production = HoAttributeCompositeProductionDiagnostics.LastSnapshot;
                 Assert.That(production?.Demand.CameraId, Is.EqualTo(view.GetInstanceID()));
                 Assert.That(production.NumericSurfaceTextures, Is.EqualTo(expected ? 6 : 0));
-                if (compatibility && !expected)
-                    Assert.That(Shader.GetGlobalTexture("_HoSurfaceBufferColorTexture"), Is.SameAs(Texture2D.blackTexture));
             }
 
             Check(idleCamera, false);
@@ -1245,15 +1229,15 @@ namespace HoUrpExtension.Tests
         }
 
         [Category("MaterialPackageIntegration")]
-        [TestCase("Cloth",false,1), TestCase("Cloth",true,1), TestCase("Cloth",false,4), TestCase("Cloth",true,4)]
-        [TestCase("Hair",false,1), TestCase("Hair",true,1), TestCase("Hair",false,4), TestCase("Hair",true,4)]
-        public void SpecializedOutlineRetainsItsRendererOwnerDuringCameraMotion(string family, bool compatibility, int samples)
+        [TestCase("Cloth",1), TestCase("Cloth",4)]
+        [TestCase("Hair",1), TestCase("Hair",4)]
+        public void SpecializedOutlineRetainsItsRendererOwnerDuringCameraMotion(string family, int samples)
         {
             var rd = Keep(ScriptableObject.CreateInstance<UniversalRendererData>());
             rd.rendererFeatures.Add(Keep(ScriptableObject.CreateInstance<HoObjectBufferRendererFeature>()));
             AddGeometryBufferWithSurface(rd);
             rd.rendererFeatures.Add(Keep(ScriptableObject.CreateInstance<ScreenProcessRendererFeature>()));
-            SetPipeline(rd,samples); SetCompatibilityMode(compatibility);
+            SetPipeline(rd,samples);
             output.Release(); output.antiAliasing = samples; output.Create();
             var actor = Keep(UnityEngine.GameObject.CreatePrimitive(PrimitiveType.Sphere)); actor.layer = TestLayer;
             SceneManager.MoveGameObjectToScene(actor,testScene); actor.transform.localScale = Vector3.one * 1.25f;
@@ -1303,15 +1287,15 @@ namespace HoUrpExtension.Tests
                 }
         }
 
-        [TestCase(false), TestCase(true)]
+        [Test]
         [Category("MaterialPackageIntegration")]
-        public void OverlappingNativeOutlinesInheritTheForwardVisibleCharacter(bool compatibility)
+        public void OverlappingNativeOutlinesInheritTheForwardVisibleCharacter()
         {
             var rd = Keep(ScriptableObject.CreateInstance<UniversalRendererData>());
             rd.rendererFeatures.Add(Keep(ScriptableObject.CreateInstance<HoObjectBufferRendererFeature>()));
             AddGeometryBufferWithSurface(rd);
             rd.rendererFeatures.Add(Keep(ScriptableObject.CreateInstance<ScreenProcessRendererFeature>()));
-            SetPipeline(rd); SetCompatibilityMode(compatibility);
+            SetPipeline(rd);
             HoObjectBufferGroup Actor(string name, string family, Vector3 position, Color color, RegionFixtureRole tags)
             {
                 var actor = Keep(UnityEngine.GameObject.CreatePrimitive(PrimitiveType.Sphere)); actor.layer = TestLayer;
@@ -1346,15 +1330,15 @@ namespace HoUrpExtension.Tests
         }
 
         [Category("MaterialPackageIntegration")]
-        [TestCase("Cloth",false,1), TestCase("Cloth",true,1), TestCase("Cloth",false,4), TestCase("Cloth",true,4)]
-        [TestCase("Hair",false,1), TestCase("Hair",true,1), TestCase("Hair",false,4), TestCase("Hair",true,4)]
-        public void MovingStencilCharacterCannotLeaveAnyAcMaskOutsideCurrentForwardSilhouette(string family, bool compatibility, int samples)
+        [TestCase("Cloth",1), TestCase("Cloth",4)]
+        [TestCase("Hair",1), TestCase("Hair",4)]
+        public void MovingStencilCharacterCannotLeaveAnyAcMaskOutsideCurrentForwardSilhouette(string family, int samples)
         {
             var rd = Keep(ScriptableObject.CreateInstance<UniversalRendererData>());
             rd.rendererFeatures.Add(Keep(ScriptableObject.CreateInstance<HoObjectBufferRendererFeature>()));
             AddGeometryBufferWithSurface(rd);
             rd.rendererFeatures.Add(Keep(ScriptableObject.CreateInstance<ScreenProcessRendererFeature>()));
-            SetPipeline(rd,samples); SetCompatibilityMode(compatibility);
+            SetPipeline(rd,samples);
             output.Release(); output.antiAliasing = samples; output.Create();
             camera.clearFlags = CameraClearFlags.SolidColor; camera.backgroundColor = Color.blue;
             var actor = Keep(UnityEngine.GameObject.CreatePrimitive(PrimitiveType.Sphere)); actor.layer = TestLayer;
@@ -1406,14 +1390,14 @@ namespace HoUrpExtension.Tests
             }
         }
 
-        [TestCase(false,1), TestCase(true,1), TestCase(false,2), TestCase(true,2), TestCase(false,4), TestCase(true,4)]
-        public void RealPipelineTransfersOutlineAndProtectsItsColor(bool compatibility, int samples)
+        [TestCase(1), TestCase(2), TestCase(4)]
+        public void RealPipelineTransfersOutlineAndProtectsItsColor(int samples)
         {
             var rd = Keep(ScriptableObject.CreateInstance<UniversalRendererData>());
             var gb = Keep(ScriptableObject.CreateInstance<HoGeometryBufferRendererFeature>());
             var regionMask = Keep(ScriptableObject.CreateInstance<HoObjectBufferRendererFeature>());
             rd.rendererFeatures.Add(gb); rd.rendererFeatures.Add(regionMask); rd.rendererFeatures.Add(Keep(ScriptableObject.CreateInstance<ScreenProcessRendererFeature>()));
-            SetPipeline(rd,samples); SetCompatibilityMode(compatibility);
+            SetPipeline(rd,samples);
             output.Release(); output.antiAliasing = samples; output.Create();
             var actor = Keep(UnityEngine.GameObject.CreatePrimitive(PrimitiveType.Quad)); actor.layer = TestLayer;
             SceneManager.MoveGameObjectToScene(actor,testScene); actor.transform.localScale = Vector3.one * 4;

@@ -8,9 +8,9 @@ namespace HoUrpExtension.VolumeLight
 {
     internal sealed class HoVolumeLightDustPass : ScriptableRenderPass
     {
-        internal static readonly ProfilingSampler Profiling = global::HoUrpExtension.NativeMarkers.Marker44;
+        internal static readonly ProfilingSampler Profiling = new("Ho-VolumeLight Dust Clusters");
         internal static int ProfilingCameraId;
-        private static readonly ProfilingSampler OtherCameraProfiling = global::HoUrpExtension.NativeMarkers.Marker45;
+        private static readonly ProfilingSampler OtherCameraProfiling = new("Ho-VolumeLight Dust Other Camera");
         private Material material;
         private RTHandle pattern;
         private float intensity, anisotropy;

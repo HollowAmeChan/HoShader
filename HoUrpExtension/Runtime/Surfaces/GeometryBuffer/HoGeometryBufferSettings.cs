@@ -23,10 +23,6 @@ namespace HoUrpExtension.GeometryBuffer
         [InspectorName("Pass Event")]
         public RenderPassEvent passEvent = RenderPassEvent.BeforeRenderingOpaques;
 
-        [InspectorName("Debug Pass Event")]
-        [HideInInspector] // Legacy serialized value; presentation is fixed by HoDebugRenderPass.
-        public RenderPassEvent debugPassEvent = RenderPassEvent.AfterRenderingPostProcessing;
-
         [InspectorName("Render Scale")]
         public HoGeometryBufferRenderScale renderScale = HoGeometryBufferRenderScale.Full;
 

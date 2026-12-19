@@ -44,20 +44,10 @@ namespace HoUrpExtension.SubsurfaceScattering
     [Serializable]
     [VolumeComponentMenu(HoVolumeNames.SSS)]
     [SupportedOnRenderPipeline(typeof(UniversalRenderPipelineAsset))]
-#if UNITY_2023_3_OR_NEWER
     [VolumeRequiresRendererFeatures(typeof(HoSubsurfaceScatteringRendererFeature))]
-#endif
-#if UNITY_6000_3_OR_NEWER
     [DisplayInfo(name = HoVolumeNames.SSS)]
-#endif
     public sealed class HoSubsurfaceScatteringVolume : VolumeComponent, IPostProcessComponent
     {
-        public HoSubsurfaceScatteringVolume()
-        {
-#if !UNITY_6000_3_OR_NEWER
-            displayName = HoVolumeNames.SSS;
-#endif
-        }
 
         [InspectorName("启用"), Tooltip("在相机的 Volume 栈中启用 SSS。未启用时不请求材质表面。其他未覆盖的参数沿用 Renderer Feature 设置。")]
         public BoolParameter enable = new BoolParameter(false);

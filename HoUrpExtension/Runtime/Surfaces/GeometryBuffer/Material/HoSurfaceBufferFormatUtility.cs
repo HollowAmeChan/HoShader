@@ -58,27 +58,5 @@ namespace HoUrpExtension.SurfaceBuffer
                 && SystemInfo.IsFormatSupported(format, GraphicsFormatUsage.Sample);
         }
 
-        public static GraphicsFormat GetDepthStencilFormat(RenderTextureDescriptor cameraTextureDescriptor)
-        {
-            GraphicsFormat format = cameraTextureDescriptor.depthStencilFormat;
-            if (IsUsable(format))
-            {
-                return format;
-            }
-
-            format = CoreUtils.GetDefaultDepthStencilFormat();
-            if (IsUsable(format))
-            {
-                return format;
-            }
-
-            format = GraphicsFormatUtility.GetDepthStencilFormat(24);
-            if (IsUsable(format))
-            {
-                return format;
-            }
-
-            return GraphicsFormat.D32_SFloat;
-        }
     }
 }

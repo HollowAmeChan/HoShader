@@ -1,4 +1,3 @@
-#pragma warning disable CS0618
 using HoUrpExtension.GeometryBuffer;
 using HoUrpExtension.SurfaceBuffer;
 using UnityEngine;
@@ -83,34 +82,6 @@ namespace HoUrpExtension.RT
             cmd.SetComputeTextureParam(shader, kernel, OwnerId, owner);
         }
 
-        internal static void BindCompatibility(CommandBuffer cmd, CameraData data, bool includeOwner = false)
-        {
-            HoSurfaceAssociationInputs.BindCompatibility(cmd);
-            var camera = new CameraSnapshot(data);
-            camera.Bind(CommandBufferHelpers.GetRasterCommandBuffer(cmd));
-            cmd.SetGlobalVector(StateId, Vector4.zero); cmd.SetGlobalVector(SizeId, Vector4.zero);
-            var fallback = new RenderTargetIdentifier(Texture2D.blackTexture);
-            cmd.SetGlobalTexture(ColorId, fallback);
-            cmd.SetGlobalTexture(NormalId, fallback);
-            cmd.SetGlobalTexture(MaterialId, fallback);
-            cmd.SetGlobalTexture(ReflectionId, fallback);
-            cmd.SetGlobalTexture(OwnerId, fallback);
-        }
-
-        internal static void BindCompatibilityCompute(CommandBuffer cmd, ComputeShader shader, int kernel, CameraData data, bool includeOwner = false)
-        {
-            HoSurfaceAssociationInputs.BindCompatibilityCompute(cmd, shader, kernel);
-            var camera = new CameraSnapshot(data);
-            camera.Bind(CommandBufferHelpers.GetComputeCommandBuffer(cmd), shader);
-            cmd.SetComputeVectorParam(shader, StateId, Vector4.zero); cmd.SetComputeVectorParam(shader, SizeId, Vector4.zero);
-            var fallback = new RenderTargetIdentifier(Texture2D.blackTexture);
-            cmd.SetComputeTextureParam(shader, kernel, ColorId, fallback);
-            cmd.SetComputeTextureParam(shader, kernel, NormalId, fallback);
-            cmd.SetComputeTextureParam(shader, kernel, MaterialId, fallback);
-            cmd.SetComputeTextureParam(shader, kernel, ReflectionId, fallback);
-            cmd.SetComputeTextureParam(shader, kernel, OwnerId, fallback);
-        }
-
         private static Vector4 TextureSize(int width, int height) => new Vector4(width, height, 1f / Mathf.Max(1, width), 1f / Mathf.Max(1, height));
 
         private struct CameraSnapshot
@@ -119,7 +90,6 @@ namespace HoUrpExtension.RT
             private readonly Matrix4x4 inverseVP;
             private readonly Vector4 position, towardsEye, zBuffer, clip;
             internal CameraSnapshot(UniversalCameraData data) : this(data.camera, data.GetViewMatrix(), data.GetProjectionMatrix(), data.xr.enabled) { }
-            internal CameraSnapshot(CameraData data) : this(data.camera, data.GetViewMatrix(), data.GetProjectionMatrix(), data.xr.enabled) { }
             private CameraSnapshot(Camera camera, Matrix4x4 view, Matrix4x4 projection, bool xr)
             {
                 float near = camera.nearClipPlane, far = camera.farClipPlane;

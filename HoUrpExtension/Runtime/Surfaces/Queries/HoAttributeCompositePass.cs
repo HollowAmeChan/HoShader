@@ -1,5 +1,3 @@
-#pragma warning disable CS0618, CS0672
-
 using System.Collections.Generic;
 using HoUrpExtension.ObjectBuffer;
 using HoUrpExtension.SurfaceBuffer;
@@ -18,19 +16,13 @@ namespace HoUrpExtension.AttributeComposite
     /// </summary>
     internal sealed class HoAttributeCompositePass : ScriptableRenderPass
     {
-        private static readonly ProfilingSampler ProfilingSampler = global::HoUrpExtension.NativeMarkers.Marker4;
+        private static readonly ProfilingSampler ProfilingSampler = new("Ho Region Mask Screen Resolve");
 
         private HoAttributeCompositeSettings settings;
         private Material resolveMaterial;
         private ComputeBuffer laneBuffer;
         private bool catalogUploaded;
         private readonly HoAttributeCompositeOutlineIdentityPass outlineIdentityPass = new HoAttributeCompositeOutlineIdentityPass();
-        private static int compatibilityCameraId;
-        private static int compatibilityFrame = -1;
-        internal static Vector4 CompatibilityInputFlags { get; private set; }
-        private static HoAttributeCompositePass compatibilityInstance;
-        internal static bool IsCompatibilityPublished(Camera camera) => camera != null &&
-            compatibilityFrame == Time.frameCount && compatibilityCameraId == camera.GetInstanceID();
 
         private sealed class PublishPassData
         {
@@ -39,11 +31,6 @@ namespace HoUrpExtension.AttributeComposite
             public bool outlineInheritance;
             public TextureHandle neutralSelection;
         }
-
-        // 兼容（非 RenderGraph）路径的常驻目标：与 OB 的兼容路径同形。
-        private readonly RTHandle[] selectionTargets = new RTHandle[HoAttributeCompositeShaderConstants.SelectionTexturesPerResolve];
-        private readonly RenderTargetIdentifier[] selectionIdentifiers = new RenderTargetIdentifier[HoAttributeCompositeShaderConstants.SelectionTexturesPerResolve];
-        private RTHandle compatibilityDepthNone;
 
         private sealed class ResolvePassData
         {
@@ -77,7 +64,6 @@ namespace HoUrpExtension.AttributeComposite
             laneBuffer = null;
             catalogUploaded = false;
             outlineIdentityPass.Dispose();
-            ReleaseCompatibilityTargets();
             ResetGlobalState();
         }
 
@@ -99,154 +85,6 @@ namespace HoUrpExtension.AttributeComposite
                 Shader.SetGlobalTexture(textureId,Texture2D.blackTexture);
             foreach (int textureId in HoAttributeCompositeShaderConstants.SelectionTextureIds)
                 Shader.SetGlobalTexture(textureId, Texture2D.blackTexture);
-            compatibilityFrame = -1;
-            CompatibilityInputFlags = Vector4.zero;
-            compatibilityInstance = null;
-        }
-
-        // ------------------------------------------------------------------ 兼容（非 RenderGraph）路径
-
-        public override void OnCameraSetup(CommandBuffer cmd, ref RenderingData renderingData)
-        {
-            if (!HoAttributeCompositeConsumerRegistry.Freeze(renderingData.cameraData.camera).NeedsSelection)
-            {
-                ReleaseCompatibilityTargets(); ResetTarget();
-                return;
-            }
-            if (settings == null || !settings.enabled)
-            {
-                return;
-            }
-
-            RenderTextureDescriptor descriptor = renderingData.cameraData.cameraTargetDescriptor;
-            descriptor.depthBufferBits = 0;
-            descriptor.depthStencilFormat = GraphicsFormat.None;
-            descriptor.msaaSamples = 1;
-            descriptor.bindMS = false;
-            descriptor.graphicsFormat = GraphicsFormat.R8G8B8A8_UNorm;
-            for (int i = 0; i < selectionTargets.Length; i++)
-            {
-                RenderingUtils.ReAllocateIfNeeded(
-                    ref selectionTargets[i],
-                    descriptor,
-                    FilterMode.Point,
-                    TextureWrapMode.Clamp,
-                    name: string.Format(HoAttributeCompositeShaderConstants.SelectionTextureFormat, i));
-                selectionIdentifiers[i] = selectionTargets[i].nameID;
-            }
-            // Inform URP's attachment cache so the following opaque pass restores the camera targets.
-            if (compatibilityDepthNone == null) compatibilityDepthNone = RTHandles.Alloc(BuiltinRenderTextureType.None);
-            ConfigureTarget(selectionTargets, compatibilityDepthNone);
-        }
-
-        public override void Execute(ScriptableRenderContext context, ref RenderingData renderingData)
-        {
-            HoAttributeCompositeDemandSnapshot demand = HoAttributeCompositeConsumerRegistry.Freeze(renderingData.cameraData.camera);
-            if (settings == null || !settings.enabled)
-            {
-                return;
-            }
-
-            UploadLaneCatalogIfNeeded();
-            int laneCount = Mathf.Min(HoSemanticSchema.LaneCount, HoSemanticSchema.ResolvedLaneCount);
-            if (laneCount <= 0)
-            {
-                return;
-            }
-
-            CommandBuffer cmd = CommandBufferPool.Get();
-            using (new ProfilingScope(cmd, ProfilingSampler))
-            {
-                HoObjectBufferRenderTargets objects = HoObjectBufferPass.CompatibilityTargets;
-                HoGeometryBufferRenderTargets geometryTargets = HoGeometryBufferPass.CompatibilityTargets;
-                bool identity = objects != null && objects.Id0Texture != null && objects.Id1Texture != null && objects.CoverageTexture != null;
-                bool geometry = geometryTargets != null && geometryTargets.NormalDepthTexture != null;
-                bool hasOutline = geometry && geometryTargets.OutlineNormalDepthTexture != null;
-                bool ownerAvailable = identity && geometryTargets?.OutlineOwnerTexture != null;
-                cmd.SetGlobalFloat(HoAttributeCompositeShaderConstants.OutlineInheritanceActiveId,ownerAvailable ? 1 : 0);
-                if (ownerAvailable) cmd.SetGlobalTexture(HoAttributeCompositeShaderConstants.OutlineOwnerId,geometryTargets.OutlineOwnerTexture);
-                bool selection = identity && demand.NeedsSelection && resolveMaterial != null && selectionTargets[0] != null;
-                CompatibilityInputFlags = new Vector4(identity ? 1 : 0, selection ? 1 : 0, geometry ? 1 : 0, hasOutline ? 1 : 0);
-                cmd.SetGlobalFloat(HoAttributeCompositeShaderConstants.PrecisionActiveId, 0);
-                cmd.SetGlobalFloat(HoAttributeCompositeShaderConstants.InputsPublishedId, 1);
-                cmd.SetGlobalVector(HoAttributeCompositeShaderConstants.InputFlagsId, CompatibilityInputFlags);
-                cmd.SetGlobalVector(HoAttributeCompositeShaderConstants.GeometryFlagsId, new Vector4(
-                    geometry && geometryTargets.UseMsaaResolve ? 1 : 0,
-                    hasOutline && geometryTargets.UseMsaaResolve ? 1 : 0, 0, 0));
-                if (geometry)
-                {
-                    BindCompatibilityTexture(cmd, HoAttributeCompositeShaderConstants.GeometryNormalDepthId, geometryTargets.NormalDepthTexture);
-                    BindCompatibilityTexture(cmd, HoAttributeCompositeShaderConstants.GeometryCoverageId, geometryTargets.CoverageTexture);
-                    BindCompatibilityTexture(cmd, HoAttributeCompositeShaderConstants.OutlineNormalDepthId, geometryTargets.OutlineNormalDepthTexture);
-                    BindCompatibilityTexture(cmd, HoAttributeCompositeShaderConstants.OutlineCoverageId, geometryTargets.OutlineCoverageTexture);
-                }
-                compatibilityCameraId = renderingData.cameraData.camera.GetInstanceID();
-                compatibilityFrame = Time.frameCount;
-                HoAttributeCompositeProductionDiagnostics.Publish(demand, selection ? 4 : 0,
-                    HoRegionMaskSemanticCapturePass.LastProduced ? 5 : 0, 0, 0);
-                if (!selection)
-                {
-                    cmd.SetGlobalFloat(HoAttributeCompositeShaderConstants.ActiveId, 0);
-                    cmd.SetGlobalFloat(HoAttributeCompositeShaderConstants.LaneCountId, 0);
-                    foreach (int textureId in HoAttributeCompositeShaderConstants.SelectionTextureIds)
-                        cmd.SetGlobalTexture(textureId, Texture2D.blackTexture);
-                }
-                else
-                {
-                    for (int i = 0; i < selectionIdentifiers.Length; i++)
-                    {
-                        selectionIdentifiers[i] = selectionTargets[i].nameID;
-                    }
-
-                    // 身份池的全局名由 OB 的兼容路径设好（它排在本趟之前）；SB 的语义 lane 同理。
-                    SetSurfaceKeywords(resolveMaterial, HoRegionMaskSemanticCapturePass.LastProduced);
-                    resolveMaterial.DisableKeyword("_HO_CORRELATED_SEMANTIC");
-                    cmd.SetGlobalFloat(HoAttributeCompositeShaderConstants.PrecisionActiveId, 0);
-
-                    cmd.SetRenderTarget(selectionIdentifiers, BuiltinRenderTextureType.None);
-                    cmd.SetGlobalTexture(HoObjectBufferShaderConstants.Id0TextureId, objects.Id0Texture.nameID);
-                    cmd.SetGlobalTexture(HoObjectBufferShaderConstants.Id1TextureId, objects.Id1Texture.nameID);
-                    cmd.SetGlobalTexture(HoObjectBufferShaderConstants.CoverageTextureId, objects.CoverageTexture.nameID);
-                    cmd.SetGlobalFloat(HoObjectBufferShaderConstants.PartCountId, HoObjectBufferRegistry.PartRowCount);
-                    cmd.SetGlobalFloat(HoAttributeCompositeShaderConstants.LaneCountId, laneCount);
-                    cmd.SetGlobalFloat(HoAttributeCompositeShaderConstants.ActiveId, 1.0f);
-                    Blitter.BlitTexture(cmd, objects.Id0Texture, new Vector4(1, 1, 0, 0), resolveMaterial, 0);
-                    for (int i = 0; i < selectionTargets.Length; i++)
-                    {
-                        cmd.SetGlobalTexture(HoAttributeCompositeShaderConstants.SelectionTextureIds[i], selectionTargets[i].nameID);
-                    }
-                }
-                outlineIdentityPass.Execute(cmd,renderingData.cameraData.cameraTargetDescriptor,demand,objects,geometryTargets,
-                    selection ? selectionTargets : null,HoRegionMaskSemanticCapturePass.LastProduced);
-                HoAttributeCompositeProductionDiagnostics.Publish(demand,selection ? 4 : 0,
-                    HoRegionMaskSemanticCapturePass.LastProduced ? 5 : 0,0,0,
-                    outlineIdentityPass.CompatibilityIdentityCount,outlineIdentityPass.CompatibilitySelectionCount);
-                compatibilityInstance = this;
-            }
-
-            // With identity-only demand this pass is configured for the camera target. Restore it
-            // after the private MRT draw: URP may otherwise skip its next rebind and draw the scene
-            // into the visual ID target (especially at camera MSAA=1).
-            var renderer = renderingData.cameraData.renderer;
-            CoreUtils.SetRenderTarget(cmd,renderer.cameraColorTargetHandle,renderer.cameraDepthTargetHandle,ClearFlag.None,Color.clear);
-            context.ExecuteCommandBuffer(cmd);
-            CommandBufferPool.Release(cmd);
-        }
-
-        private static void BindCompatibilityTexture(CommandBuffer cmd, int target, RTHandle texture)
-        {
-            if (texture != null) cmd.SetGlobalTexture(target, texture.nameID);
-        }
-
-        private void ReleaseCompatibilityTargets()
-        {
-            compatibilityDepthNone?.Release();
-            compatibilityDepthNone = null;
-            for (int i = 0; i < selectionTargets.Length; i++)
-            {
-                selectionTargets[i]?.Release();
-                selectionTargets[i] = null;
-            }
         }
 
         // ------------------------------------------------------------------ RenderGraph 路径
@@ -384,38 +222,6 @@ namespace HoUrpExtension.AttributeComposite
             PublishProduction(resources);
         }
 
-        internal static void BindCompatibilityQuery(CommandBuffer cmd, HoACQueryDescriptor query)
-        {
-            var raw = HoObjectBufferPass.CompatibilityTargets;
-            var visual = compatibilityInstance?.outlineIdentityPass.CompatibilityTargets;
-            if (raw == null) return;
-            bool physical = query.Domain == HoACMaskDomain.Geometry || visual == null || visual[0] == null;
-            cmd.SetGlobalTexture(HoObjectBufferShaderConstants.Id0TextureId,physical ? raw.Id0Texture : visual[0]);
-            cmd.SetGlobalTexture(HoObjectBufferShaderConstants.Id1TextureId,physical ? raw.Id1Texture : visual[1]);
-            cmd.SetGlobalTexture(HoObjectBufferShaderConstants.CoverageTextureId,physical ? raw.CoverageTexture : visual[2]);
-            if (query.NeedsSelection && compatibilityInstance != null)
-                for (int i = 0; i < 4; ++i)
-                {
-                    var texture = physical ? compatibilityInstance.selectionTargets[i] : visual[i+3];
-                    if (texture != null) cmd.SetGlobalTexture(HoAttributeCompositeShaderConstants.SelectionTextureIds[i],texture);
-                }
-        }
-
-        internal static void BindCompatibilityDiagnostics(CommandBuffer cmd)
-        {
-            var raw = HoObjectBufferPass.CompatibilityTargets;
-            cmd.SetGlobalFloat(HoAttributeCompositeShaderConstants.RawInputsAvailableId,raw != null ? 1 : 0);
-            if (raw != null)
-            {
-                cmd.SetGlobalTexture(HoAttributeCompositeShaderConstants.RawIdentityIds[0],raw.Id0Texture);
-                cmd.SetGlobalTexture(HoAttributeCompositeShaderConstants.RawIdentityIds[1],raw.Id1Texture);
-                cmd.SetGlobalTexture(HoAttributeCompositeShaderConstants.RawIdentityIds[2],raw.CoverageTexture);
-            }
-            var geometry = HoGeometryBufferPass.CompatibilityTargets;
-            cmd.SetGlobalFloat(HoAttributeCompositeShaderConstants.OutlineInheritanceActiveId,geometry?.OutlineOwnerTexture != null ? 1 : 0);
-            if (geometry?.OutlineOwnerTexture != null) cmd.SetGlobalTexture(HoAttributeCompositeShaderConstants.OutlineOwnerId,geometry.OutlineOwnerTexture);
-        }
-
         private static void PublishProduction(HoAttributeCompositeRenderGraphResources r) =>
             HoAttributeCompositeProductionDiagnostics.Publish(r.demand, r.HasSelectionPool ? 4 : 0,
                 r.HasSurfaceSemantics ? 5 : 0, r.HasCorrelatedSemantics ? 3 : 0, r.HasSurfaceAttributes ? 6 : 0,
@@ -537,13 +343,6 @@ namespace HoUrpExtension.AttributeComposite
                 vrUsage = cameraTextureDescriptor.vrUsage
             };
             return descriptor;
-        }
-
-        /// <summary>兼容路径的常驻目标在 feature 被关掉 / 相机切换时释放。</summary>
-        public void ReleaseCompatibilityResources()
-        {
-            ReleaseCompatibilityTargets();
-            outlineIdentityPass.ReleaseCompatibilityResources();
         }
 
         /// <summary>

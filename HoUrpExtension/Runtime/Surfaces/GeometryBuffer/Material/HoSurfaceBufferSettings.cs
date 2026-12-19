@@ -45,7 +45,7 @@ namespace HoUrpExtension.SurfaceBuffer
     [Serializable]
     public sealed class HoSurfaceBufferSettings
     {
-        [HideInInspector] // Runtime snapshots overwrite these legacy Renderer Data values.
+        [HideInInspector]
         public bool enabled = true;
 
         [HideInInspector]
@@ -66,9 +66,6 @@ namespace HoUrpExtension.SurfaceBuffer
 
         /// <summary>须与 Geometry Buffer 事件一致。</summary>
         public RenderPassEvent passEvent = RenderPassEvent.BeforeRenderingOpaques;
-
-        [HideInInspector] // Legacy serialized value; presentation is fixed by HoDebugRenderPass.
-        public RenderPassEvent debugPassEvent = RenderPassEvent.AfterRenderingPostProcessing;
 
         [NonSerialized]
         public HoSurfaceBufferDebugMode debugMode = HoSurfaceBufferDebugMode.Off;
@@ -94,7 +91,6 @@ namespace HoUrpExtension.SurfaceBuffer
             minRenderQueue = source.minRenderQueue;
             maxRenderQueue = source.maxRenderQueue;
             passEvent = source.passEvent;
-            debugPassEvent = source.debugPassEvent;
             debugMode = source.debugMode;
             debugInSceneView = source.debugInSceneView;
             debugInGameView = source.debugInGameView;

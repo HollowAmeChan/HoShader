@@ -7,16 +7,14 @@ namespace HoUrpExtension.Editor.Atmosphere
     [CustomEditor(typeof(HoAtmosphereRegion)), CanEditMultipleObjects]
     internal sealed class HoAtmosphereRegionEditor : UnityEditor.Editor
     {
-        private static readonly Color ContentColor = new(.42f, .72f, .58f);
-        private static readonly Color RuntimeColor = new(.46f, .64f, .92f);
         private static bool showRegion = true, showMedium = true, showOptics = true, showDust;
         public override void OnInspectorGUI()
         {
             serializedObject.Update();
-            if (HoEditorSection.DrawSectionHeader(ref showRegion, "区域", "盒形 / 世界软边", ContentColor))
+            if (HoVolumeEditorGUI.Section(ref showRegion, "区域", "盒形 / 世界软边"))
                 using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
                     foreach (string field in new[] { "size", "blendDistance", "volumeLightWeight" }) EditorGUILayout.PropertyField(serializedObject.FindProperty(field));
-            if (HoEditorSection.DrawSectionHeader(ref showMedium, "介质", "密度 / 颜色 / 动态纹理", RuntimeColor))
+            if (HoVolumeEditorGUI.Section(ref showMedium, "介质", "密度 / 颜色 / 动态纹理"))
                 using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
                 {
                     HoAtmosphereDensityPresets.Draw(targets);
@@ -27,10 +25,10 @@ namespace HoUrpExtension.Editor.Atmosphere
                     var dustEnabled = serializedObject.FindProperty("dust").FindPropertyRelative("enabled");
                     if (textured || dustEnabled.boolValue || dustEnabled.hasMultipleDifferentValues) EditorGUILayout.PropertyField(serializedObject.FindProperty("wind"));
                 }
-            if (HoEditorSection.DrawSectionHeader(ref showOptics, "散射光学", "反照率 / 方向性", RuntimeColor))
+            if (HoVolumeEditorGUI.Section(ref showOptics, "散射光学", "反照率 / 方向性"))
                 using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
                     foreach (string field in new[] { "scatteringAlbedo", "anisotropy", "pathExtinction" }) EditorGUILayout.PropertyField(serializedObject.FindProperty(field));
-            if (HoEditorSection.DrawSectionHeader(ref showDust, "可见灰尘", "共享世界尘粒", ContentColor))
+            if (HoVolumeEditorGUI.Section(ref showDust, "可见灰尘", "共享世界尘粒"))
                 using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
                 {
                     HoAtmosphereDustPresets.Draw(serializedObject);

@@ -14,7 +14,6 @@ namespace HoUrpExtension.CharacterSpecialization
         public const string EyeColorTextureName = "_HoExtCharacterEyeColorTexture";
         public const string EyeDataTextureName = "_HoExtCharacterEyeDataTexture";
         public const string CaptureDepthTextureName = "_HoExtCharacterCaptureDepthTexture";
-        public const string TempTextureName = "_HoExtCharacterCompositeSource";
         public const string FaceHairDiffuseSourceColorTextureName = "_HoExtCharacterFaceHairDiffuseSourceColorTexture";
         public const string FaceHairDiffuseSourceDepthTextureName = "_HoExtCharacterFaceHairDiffuseSourceDepthTexture";
         public const string FaceHairDiffuseTempColorTextureName = "_HoExtCharacterFaceHairDiffuseTempColorTexture";

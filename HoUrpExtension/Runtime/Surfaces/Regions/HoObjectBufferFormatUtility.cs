@@ -136,27 +136,6 @@ namespace HoUrpExtension.ObjectBuffer
             return descriptor;
         }
 
-        public static RenderTextureDescriptor CreateMsaaLayerDescriptor(RenderTextureDescriptor cameraTextureDescriptor, int samples)
-        {
-            RenderTextureDescriptor descriptor = CreateLayerDescriptor(cameraTextureDescriptor);
-            descriptor.msaaSamples = Mathf.Max(2, samples);
-            descriptor.bindMS = true;
-            return descriptor;
-        }
-
-        public static RenderTextureDescriptor CreateMsaaIdDescriptor(RenderTextureDescriptor cameraTextureDescriptor, int samples)
-        {
-            RenderTextureDescriptor descriptor = CreateLayerDescriptor(cameraTextureDescriptor);
-            if (TryGetIdGraphicsFormat(out GraphicsFormat format, out _))
-            {
-                descriptor.graphicsFormat = format;
-            }
-
-            descriptor.msaaSamples = Mathf.Max(2, samples);
-            descriptor.bindMS = true;
-            return descriptor;
-        }
-
         public static RenderTextureDescriptor CreateDepthDescriptor(RenderTextureDescriptor cameraTextureDescriptor, int samples, bool bindMS)
         {
             var descriptor = new RenderTextureDescriptor(

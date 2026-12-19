@@ -1,7 +1,5 @@
 using HoUrpExtension.Debugging;
 using System.Collections.Generic;
-// Compatibility-mode hooks are kept for projects that still run URP's non-RenderGraph path.
-#pragma warning disable CS0618, CS0672
 
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -37,28 +35,6 @@ namespace HoUrpExtension.PostProcessing
         public override void Create()
         {
             afterPostProcessPass = new ImageProcessPass("Ho-ImageProcess AfterURPPost");
-        }
-
-        public override void SetupRenderPasses(ScriptableRenderer renderer, in RenderingData renderingData)
-        {
-            ImageProcessStackVolume volume = GetVolumeComponent();
-            if (!ShouldRender(in renderingData, volume))
-            {
-                ImageProcessRuntimeDiagnostics.PublishSkipped(
-                    renderingData.cameraData.camera,
-                    "RendererFeature",
-                    GetSkipReason(in renderingData, volume));
-                afterPostProcessPass?.ClearRuntimeLayers();
-                if (ShouldReleaseRuntimeResources(in renderingData, volume))
-                {
-                    afterPostProcessPass?.ReleaseRuntimeResources();
-                }
-
-                return;
-            }
-
-            BuildRuntimeLayers(volume);
-            SetupCompatibilityPass(afterPostProcessPass, renderer.cameraColorTargetHandle, afterPostProcessLayers, ScreenProcessRenderPassEvents.ImageProcessFinalStack);
         }
 
         public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
@@ -167,22 +143,6 @@ namespace HoUrpExtension.PostProcessing
         private void BuildRuntimeLayers(ImageProcessStackVolume volume)
         {
             ImageProcessRuntimeLayerBuilder.Build(volume, settings, materialCache, afterPostProcessLayers);
-        }
-
-        private void SetupCompatibilityPass(
-            ImageProcessPass pass,
-            RTHandle cameraColorTarget,
-            List<ImageProcessRuntimeLayer> layers,
-            RenderPassEvent passEvent)
-        {
-            if (pass == null || layers.Count == 0)
-            {
-                pass?.ClearRuntimeLayers();
-                pass?.ReleaseRuntimeResources();
-                return;
-            }
-
-            pass.Setup(cameraColorTarget, layers, passEvent);
         }
 
         private void EnqueueRenderGraphPass(

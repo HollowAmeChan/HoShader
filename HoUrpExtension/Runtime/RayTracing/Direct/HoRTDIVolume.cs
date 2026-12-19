@@ -31,17 +31,9 @@ namespace HoUrpExtension.RTDI
     }
     [Serializable,VolumeComponentMenu(HoVolumeNames.RTDI)]
     [SupportedOnRenderPipeline(typeof(UniversalRenderPipelineAsset))]
-#if UNITY_6000_3_OR_NEWER
     [DisplayInfo(name = HoVolumeNames.RTDI)]
-#endif
     public sealed class HoRTDIVolume : VolumeComponent,IPostProcessComponent
     {
-        public HoRTDIVolume()
-        {
-#if !UNITY_6000_3_OR_NEWER
-            displayName = HoVolumeNames.RTDI;
-#endif
-        }
 
         [Tooltip("必须勾选此项覆盖并开启，当前相机才运行 RTDI；仅添加 Renderer Feature 不会自动启用。\n\n勾选左侧覆盖并启用才运行 RTDI。这里控制生产参数；画面合成由 Ho ScreenProcess 的 RTDI 图层控制。")]
         [InspectorName("启用")] public BoolParameter enable=new BoolParameter(false);

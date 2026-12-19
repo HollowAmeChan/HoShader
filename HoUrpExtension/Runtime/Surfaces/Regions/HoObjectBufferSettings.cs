@@ -23,10 +23,6 @@ namespace HoUrpExtension.ObjectBuffer
         [InspectorName("Pass Event")]
         public RenderPassEvent passEvent = RenderPassEvent.BeforeRenderingOpaques;
 
-        [InspectorName("Debug Pass Event")]
-        [HideInInspector] // Legacy serialized value; presentation is fixed by HoDebugRenderPass.
-        public RenderPassEvent debugPassEvent = RenderPassEvent.AfterRenderingPostProcessing;
-
         [InspectorName("MSAA Samples")]
         [Tooltip("ID pass 自建的 MSAA 采样数。**与相机的 MSAA 设置无关**：覆盖率是本 feature 的产品功能，" +
                  "相机把 AA 关掉时它也必须照常产出（OB 架构 决策 7）。")]
@@ -64,7 +60,6 @@ namespace HoUrpExtension.ObjectBuffer
             minRenderQueue = source.minRenderQueue;
             maxRenderQueue = source.maxRenderQueue;
             passEvent = source.passEvent;
-            debugPassEvent = source.debugPassEvent;
             sampleCount = source.sampleCount;
             useFallbackMaterial = source.useFallbackMaterial;
             fallbackShader = source.fallbackShader;

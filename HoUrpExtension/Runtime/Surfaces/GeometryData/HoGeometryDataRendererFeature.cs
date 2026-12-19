@@ -55,7 +55,6 @@ namespace HoUrpExtension.GeometryData
         {
             cameraEnabled = false;
             cameraDebug.debugMode = HoGeometryDataDebugMode.Off;
-            cameraDebug.debugPassEvent = RenderPassEvent.AfterRenderingPostProcessing;
             var volume = VolumeManager.instance?.stack?.GetComponent<HoGeometryDataVolume>();
             cameraEnabled = HoVolumeActivation.IsEnabled(volume, volume?.enable);
             if (!cameraEnabled) return;
@@ -69,14 +68,6 @@ namespace HoUrpExtension.GeometryData
         private bool ShouldDebug(Camera camera) => cameraDebug.debugMode != HoGeometryDataDebugMode.Off && camera != null
             && (camera.cameraType == CameraType.SceneView ? cameraDebug.debugInSceneView
                 : camera.cameraType == CameraType.Game && cameraDebug.debugInGameView);
-#pragma warning disable CS0672, CS0618
-        public override void SetupRenderPasses(ScriptableRenderer renderer, in RenderingData renderingData)
-        {
-            ResolveCameraSettings();
-            if (cameraEnabled && ShouldDebug(renderingData.cameraData.camera))
-                debugPass.SetupCompatibility(renderer.cameraColorTargetHandle);
-        }
-#pragma warning restore CS0672, CS0618
         protected override void Dispose(bool disposing)
         {
             if(registered){RenderPipelineManager.endCameraRendering-=EndCamera;registered=false;}
@@ -87,7 +78,7 @@ namespace HoUrpExtension.GeometryData
 
         private sealed class PublishPass : ScriptableRenderPass
         {
-            private static readonly ProfilingSampler ProfilingSampler = global::HoUrpExtension.NativeMarkers.Marker14;
+            private static readonly ProfilingSampler ProfilingSampler = new("Ho-GD Outline Publish");
             private sealed class Data { public BufferHandle entries,values;public int count; }
             public PublishPass(){renderPassEvent=RenderPassEvent.BeforeRendering;}
             public override void RecordRenderGraph(RenderGraph graph,ContextContainer frameData)
@@ -110,19 +101,6 @@ namespace HoUrpExtension.GeometryData
                     });
                 }
             }
-#pragma warning disable CS0672, CS0618
-            public override void Execute(ScriptableRenderContext context,ref RenderingData renderingData)
-            {
-                HoOutlineDataRegistry.Capture(out var entries,out var values);
-                var cmd=CommandBufferPool.Get("Ho-GD Outline Publish");
-                using(new ProfilingScope(cmd,ProfilingSampler))
-                {
-                    cmd.SetGlobalBuffer(HoOutlineDataRegistry.EntriesId,entries);cmd.SetGlobalBuffer(HoOutlineDataRegistry.ValuesId,values);
-                    cmd.SetGlobalInt(HoOutlineDataRegistry.CountId,HoOutlineDataRegistry.EntryCount);cmd.SetGlobalFloat(HoOutlineDataRegistry.AvailableId,1);
-                }
-                context.ExecuteCommandBuffer(cmd);CommandBufferPool.Release(cmd);
-            }
-#pragma warning restore CS0672, CS0618
         }
     }
 }

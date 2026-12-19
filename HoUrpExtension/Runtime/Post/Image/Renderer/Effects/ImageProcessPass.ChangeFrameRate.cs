@@ -3,7 +3,6 @@ using UnityEngine.Experimental.Rendering;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.RenderGraphModule;
 using UnityEngine.Rendering.Universal;
-#pragma warning disable CS0618, CS0672
 
 namespace HoUrpExtension.PostProcessing
 {
@@ -47,7 +46,7 @@ namespace HoUrpExtension.PostProcessing
                 state.graphicsFormat = descriptor.graphicsFormat;
             }
 
-            RenderingUtils.ReAllocateIfNeeded(ref state.frozenTexture, descriptor, FilterMode.Bilinear, TextureWrapMode.Clamp, name: $"_HoExtImageProcessChangeFrameRate_{cameraId}");
+            RenderingUtils.ReAllocateHandleIfNeeded(ref state.frozenTexture, descriptor, FilterMode.Bilinear, TextureWrapMode.Clamp, name: $"_HoExtImageProcessChangeFrameRate_{cameraId}");
             return state;
         }
 
@@ -69,24 +68,6 @@ namespace HoUrpExtension.PostProcessing
         {
             state.isValid = true;
             state.nextUpdateTime = now + (1.0 / Mathf.Max(1, targetFrameRate));
-        }
-
-        private void ApplyChangeFrameRateLayer(CommandBuffer cmd, RenderTextureDescriptor sourceDescriptor, Camera camera, RTHandle source, RTHandle destination, ImageProcessRuntimeLayer runtimeLayer)
-        {
-            ImageProcessLayer layer = runtimeLayer.settings;
-            Material material = runtimeLayer.material;
-            int cameraId = camera != null ? camera.GetInstanceID() : 0;
-            ChangeFrameRateState state = GetChangeFrameRateState(cameraId, sourceDescriptor);
-
-            ApplyLayerProperties(layer, material);
-            if (ShouldRefreshChangeFrameRateState(state, layer, out int targetFrameRate, out double now))
-            {
-                Blitter.BlitCameraTexture(cmd, source, state.frozenTexture, material, 0);
-                MarkChangeFrameRateStateRefreshed(state, targetFrameRate, now);
-            }
-
-            cmd.SetGlobalTexture(ImageProcessShaderConstants.FrozenFrameTexId, state.frozenTexture);
-            Blitter.BlitCameraTexture(cmd, source, destination, material, 1);
         }
 
         private TextureHandle RecordChangeFrameRateLayer(

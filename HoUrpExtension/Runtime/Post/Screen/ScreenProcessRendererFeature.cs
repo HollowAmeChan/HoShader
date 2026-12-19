@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-#pragma warning disable CS0618, CS0672
 
 using HoUrpExtension.GeometryBuffer;
 using HoUrpExtension.AttributeComposite;
@@ -20,7 +19,6 @@ namespace HoUrpExtension.PostProcessing
         [SerializeField]
         private ScreenProcessStackSettings settings = new ScreenProcessStackSettings();
 
-        // Compatibility command buffers retain material references, so each active layer slot owns its material.
         private readonly Dictionary<(Shader shader, int slot), Material> materialCache = new Dictionary<(Shader, int), Material>();
         private readonly HashSet<string> warnedMissingShaders = new HashSet<string>();
         private readonly List<ScreenProcessRuntimeLayer> runtimeLayers = new List<ScreenProcessRuntimeLayer>();
@@ -46,34 +44,6 @@ namespace HoUrpExtension.PostProcessing
             semanticBufferReleasePass = new ScreenProcessSemanticBufferReleasePass();
         }
 
-        public override void SetupRenderPasses(ScriptableRenderer renderer, in RenderingData renderingData)
-        {
-            ScreenProcessStackVolume volume = GetVolumeComponent();
-            if (!ShouldRender(in renderingData, volume))
-            {
-                HoAttributeCompositeConsumerRegistry.Remove(this, renderingData.cameraData.camera);
-                pass?.ClearRuntimeLayers();
-                runtimeRTLightingLayers.Clear();
-                pass?.ReleaseCompatibilityResources();
-                rtLightingPass?.Setup(
-                    rtLightingMaterial,
-                    renderer.cameraColorTargetHandle,
-                    default);
-                return;
-            }
-
-            BuildRuntimeLayers(volume, renderingData.cameraData.camera);
-            ScreenProcessRTLightingConsumerSettings rtSettings =
-                ScreenProcessRTLightingConsumerSettings.FromLayers(runtimeRTLightingLayers);
-            if (rtSettings.HasAny)
-                EnsureRTLightingMaterial();
-            rtLightingPass?.Setup(
-                rtLightingMaterial,
-                renderer.cameraColorTargetHandle,
-                rtSettings);
-            SetupCompatibilityPass(pass, renderer.cameraColorTargetHandle, renderer.cameraDepthTargetHandle, runtimeLayers);
-        }
-
         public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
         {
             ScreenProcessStackVolume volume = GetVolumeComponent();
@@ -86,7 +56,6 @@ namespace HoUrpExtension.PostProcessing
                     GetSkipReason(in renderingData, volume));
                 pass?.ClearRuntimeLayers();
                 runtimeRTLightingLayers.Clear();
-                pass?.ReleaseCompatibilityResources();
                 rtLightingPass?.SetMaterialAndConsumerSettings(rtLightingMaterial, default);
                 return;
             }
@@ -96,9 +65,6 @@ namespace HoUrpExtension.PostProcessing
                 ScreenProcessRTLightingConsumerSettings.FromLayers(runtimeRTLightingLayers);
             if (rtSettings.HasAny)
                 EnsureRTLightingMaterial();
-            // Targets are bound in SetupRenderPasses. AddRenderPasses only
-            // refreshes the frame-local layer snapshot and must not clear the
-            // already-bound Compatibility camera target.
             rtLightingPass?.SetMaterialAndConsumerSettings(rtLightingMaterial, rtSettings);
             if (rtLightingPass != null && rtLightingMaterial != null && rtSettings.HasAny)
             {
@@ -118,7 +84,7 @@ namespace HoUrpExtension.PostProcessing
         protected override void Dispose(bool disposing)
         {
             HoAttributeCompositeConsumerRegistry.Remove(this);
-            ScreenProcessRTLightingCompatibility.Clear();
+
             pass?.Dispose();
             pass = null;
             rtLightingPass?.Dispose();
@@ -250,28 +216,6 @@ namespace HoUrpExtension.PostProcessing
             else HoAttributeCompositeConsumerRegistry.Remove(this, camera);
         }
 
-        private void SetupCompatibilityPass(
-            ScreenProcessPass pass,
-            RTHandle cameraColorTarget,
-            RTHandle cameraDepthTarget,
-            List<ScreenProcessRuntimeLayer> layers)
-        {
-            if (pass == null || layers.Count == 0)
-            {
-                pass?.ClearRuntimeLayers();
-                pass?.ReleaseCompatibilityResources();
-                return;
-            }
-
-            pass.Setup(
-                cameraColorTarget,
-                cameraDepthTarget,
-                layers,
-                ScreenProcessRenderPassEvents.ScreenProcessStack,
-                settings,
-                EnsureSubjectMaskMaterial());
-        }
-
         private void EnqueueRenderGraphPass(
             ScriptableRenderer renderer,
             Camera camera,
@@ -281,7 +225,6 @@ namespace HoUrpExtension.PostProcessing
             if (pass == null || layers.Count == 0)
             {
                 pass?.ClearRuntimeLayers();
-                pass?.ReleaseCompatibilityResources();
                 EnqueueSemanticBufferReleasePass(renderer);
                 return;
             }
@@ -467,7 +410,7 @@ namespace HoUrpExtension.PostProcessing
 
     internal sealed class ScreenProcessSemanticBufferReleasePass : ScriptableRenderPass
     {
-        private static readonly ProfilingSampler ProfilingSampler = global::HoUrpExtension.NativeMarkers.Marker38;
+        private static readonly ProfilingSampler ProfilingSampler = new("Ho-ScreenProcess Release Semantic Buffers");
 
         private sealed class PassData
         {
@@ -483,18 +426,6 @@ namespace HoUrpExtension.PostProcessing
         {
             renderPassEvent = passEvent;
             ConfigureInput(ScriptableRenderPassInput.None);
-        }
-
-        public override void Execute(ScriptableRenderContext context, ref RenderingData renderingData)
-        {
-            CommandBuffer cmd = CommandBufferPool.Get();
-            using (new ProfilingScope(cmd, ProfilingSampler))
-            {
-                ResetSemanticBufferGlobals(cmd);
-            }
-
-            context.ExecuteCommandBuffer(cmd);
-            CommandBufferPool.Release(cmd);
         }
 
         public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)
@@ -527,30 +458,6 @@ namespace HoUrpExtension.PostProcessing
             }
         }
 
-        private static void ResetSemanticBufferGlobals(CommandBuffer cmd)
-        {
-            Texture fallback = Texture2D.blackTexture;
-            cmd.SetGlobalTexture(HoGeometryBufferShaderConstants.NormalDepthTextureId, fallback);
-            cmd.SetGlobalTexture(HoGeometryBufferShaderConstants.DepthTextureId, fallback);
-            cmd.SetGlobalTexture(HoGeometryBufferShaderConstants.OutlineNormalDepthTextureId, fallback);
-            cmd.SetGlobalTexture(HoGeometryBufferShaderConstants.SkyTextureId, fallback);
-            cmd.SetGlobalFloat(HoGeometryBufferShaderConstants.ValidId, 0.0f);
-            cmd.SetGlobalTexture(ScreenProcessShaderConstants.SubjectMaskTextureId, fallback);
-            ResetSemanticBufferFlags(cmd);
-            cmd.SetGlobalFloat(ScreenProcessShaderConstants.SubjectMaskValidId, 0.0f);
-        }
-
-        private static void ResetSemanticBufferFlags(CommandBuffer cmd)
-        {
-            cmd.SetGlobalFloat(ScreenProcessShaderConstants.OutlineDepthValidId, 0);
-            cmd.SetGlobalFloat(ScreenProcessShaderConstants.CameraDepthValidId, 0);
-            cmd.SetGlobalFloat(ScreenProcessShaderConstants.CameraNormalsValidId, 0);
-            cmd.SetGlobalFloat(HoGeometryBufferShaderConstants.OutlineCoverageTextureValidId, 0);
-            cmd.SetGlobalFloat(ScreenProcessShaderConstants.MaskValidId, 0.0f);
-            cmd.SetGlobalFloat(HoGeometryBufferShaderConstants.SkyTextureValidId, 0.0f);
-            cmd.SetGlobalFloat(ScreenProcessShaderConstants.SubjectMaskValidId, 0.0f);
-        }
-
         private static void ResetSemanticBufferFlags(RasterCommandBuffer cmd)
         {
             cmd.SetGlobalFloat(ScreenProcessShaderConstants.OutlineDepthValidId, 0);
@@ -575,11 +482,6 @@ namespace HoUrpExtension.PostProcessing
         private readonly List<ScreenProcessRuntimeLayer> runtimeLayers = new List<ScreenProcessRuntimeLayer>();
         private readonly ProfilingSampler screenProcessProfilingSampler;
         private readonly string screenProcessPassName;
-        private RTHandle cameraColorTarget;
-        private RTHandle cameraDepthTarget;
-        private RTHandle tempTextureA;
-        private RTHandle tempTextureB;
-        private RTHandle subjectMaskTexture;
         private ScreenProcessStackSettings settings;
         private Material subjectMaskMaterial;
         private FilteringSettings subjectMaskFilteringSettings;
@@ -634,31 +536,12 @@ namespace HoUrpExtension.PostProcessing
             subjectMaskRenderStateBlock = new RenderStateBlock(RenderStateMask.Nothing);
         }
 
-        public void Setup(
-            RTHandle cameraColorTarget,
-            RTHandle cameraDepthTarget,
-            List<ScreenProcessRuntimeLayer> layers,
-            RenderPassEvent passEvent,
-            ScreenProcessStackSettings settings,
-            Material subjectMaskMaterial)
-        {
-            this.cameraColorTarget = cameraColorTarget;
-            this.cameraDepthTarget = cameraDepthTarget;
-            this.settings = settings;
-            this.subjectMaskMaterial = subjectMaskMaterial;
-            CopyLayers(layers);
-            ConfigureSubjectMaskFiltering();
-            ConfigurePass(passEvent);
-            requiresIntermediateTexture = true;
-        }
-
         public void SetupRenderGraph(
             List<ScreenProcessRuntimeLayer> layers,
             RenderPassEvent passEvent,
             ScreenProcessStackSettings settings,
             Material subjectMaskMaterial)
         {
-            ReleaseCompatibilityResources();
             this.settings = settings;
             this.subjectMaskMaterial = subjectMaskMaterial;
             CopyLayers(layers);
@@ -669,21 +552,7 @@ namespace HoUrpExtension.PostProcessing
 
         public void Dispose()
         {
-            ReleaseCompatibilityResources();
             runtimeLayers.Clear();
-        }
-
-        public void ReleaseCompatibilityResources()
-        {
-            ReleaseDebugResources();
-            tempTextureA?.Release();
-            tempTextureB?.Release();
-            subjectMaskTexture?.Release();
-            cameraColorTarget = null;
-            cameraDepthTarget = null;
-            tempTextureA = null;
-            tempTextureB = null;
-            subjectMaskTexture = null;
         }
 
         public void ClearRuntimeLayers()
@@ -691,175 +560,8 @@ namespace HoUrpExtension.PostProcessing
             runtimeLayers.Clear();
         }
 
-        public override void OnCameraSetup(CommandBuffer cmd, ref RenderingData renderingData)
-        {
-            if (!HasActiveRuntimeLayers())
-            {
-                return;
-            }
-
-            if (runtimeLayers.Exists(layer => layer.settings.debugMask)) base.OnCameraSetup(cmd, ref renderingData);
-            else
-            {
-                ConfigureTarget(cameraColorTarget);
-                ConfigureClear(ClearFlag.None, Color.clear);
-            }
-            RenderTextureDescriptor descriptor = renderingData.cameraData.cameraTargetDescriptor;
-            descriptor.depthBufferBits = 0;
-            descriptor.depthStencilFormat = GraphicsFormat.None;
-            descriptor.msaaSamples = 1;
-            EnsureHdrDescriptor(ref descriptor);
-            RenderingUtils.ReAllocateIfNeeded(ref tempTextureA, descriptor, FilterMode.Bilinear, TextureWrapMode.Clamp, name: ScreenProcessShaderConstants.TempTextureAName);
-            RenderingUtils.ReAllocateIfNeeded(ref tempTextureB, descriptor, FilterMode.Bilinear, TextureWrapMode.Clamp, name: ScreenProcessShaderConstants.TempTextureBName);
-
-            if (RequiresSubjectMask() && subjectMaskMaterial != null)
-            {
-                RenderTextureDescriptor maskDescriptor = renderingData.cameraData.cameraTargetDescriptor;
-                maskDescriptor.depthBufferBits = 0;
-                maskDescriptor.depthStencilFormat = GraphicsFormat.None;
-                maskDescriptor.msaaSamples = 1;
-                maskDescriptor.graphicsFormat = GetSubjectMaskGraphicsFormat();
-                RenderingUtils.ReAllocateIfNeeded(ref subjectMaskTexture, maskDescriptor, FilterMode.Bilinear, TextureWrapMode.Clamp, name: ScreenProcessShaderConstants.SubjectMaskTextureName);
-            }
-        }
-
-        public override void Execute(ScriptableRenderContext context, ref RenderingData renderingData)
-        {
-            if (!HasActiveRuntimeLayers() || cameraColorTarget == null || tempTextureA == null || tempTextureB == null)
-            {
-                return;
-            }
-
-            CommandBuffer cmd = CommandBufferPool.Get();
-            bool maskInputsAvailable = true;
-            int writtenLayerCount = 0;
-            bool capturedDebugMask = false;
-            var queryErrors = new List<string>();
-            using (new ProfilingScope(cmd, screenProcessProfilingSampler))
-            {
-                RenderSubjectMask(context, cmd, ref renderingData);
-
-                RTHandle source = cameraColorTarget;
-                bool writeToA = true;
-
-                bool hasWritten = false;
-                for (int i = 0; i < runtimeLayers.Count; i++)
-                {
-                    ScreenProcessRuntimeLayer runtimeLayer = runtimeLayers[i];
-                    if (!IsRuntimeLayerActive(runtimeLayer))
-                    {
-                        continue;
-                    }
-
-                    if (runtimeLayer.settings.debugMask && capturedDebugMask) continue;
-                    capturedDebugMask |= runtimeLayer.settings.debugMask;
-                    RTHandle destination = runtimeLayer.settings.debugMask ? DebugTarget : (writeToA ? tempTextureA : tempTextureB);
-                    float dynamicFocusDistance = ResolveLayerFocusDistance(runtimeLayer.settings, renderingData.cameraData.camera);
-                    ApplyLayerProperties(runtimeLayer.settings, runtimeLayer.material, dynamicFocusDistance);
-                    var geometry = HoGeometryBufferPass.CompatibilityTargets;
-                    bool hasGeometry = geometry != null && geometry.NormalDepthTexture != null;
-                    bool dof = runtimeLayer.settings.effect == ScreenProcessEffect.DepthOfField ||
-                        runtimeLayer.settings.effect == ScreenProcessEffect.BokehZoomBlur;
-                    bool hasOutline = dof && hasGeometry && geometry.OutlineNormalDepthTexture != null;
-                    bool hasOutlineCoverage = hasOutline && geometry.UseMsaaResolve;
-                    cmd.SetGlobalFloat(HoGeometryBufferShaderConstants.ValidId, hasGeometry ? 1 : 0);
-                    cmd.SetGlobalFloat(ScreenProcessShaderConstants.OutlineDepthValidId, hasOutline ? 1 : 0);
-                    cmd.SetGlobalFloat(HoGeometryBufferShaderConstants.OutlineCoverageTextureValidId, hasOutlineCoverage ? 1 : 0);
-                    // ConfigureInput requests these URP textures for the compatibility pass.
-                    cmd.SetGlobalFloat(ScreenProcessShaderConstants.CameraDepthValidId, RequiresDepth() ? 1 : 0);
-                    cmd.SetGlobalFloat(ScreenProcessShaderConstants.CameraNormalsValidId, RequiresNormals() ? 1 : 0);
-                    if (hasOutline)
-                        cmd.SetGlobalTexture(HoGeometryBufferShaderConstants.OutlineNormalDepthTextureId, geometry.OutlineNormalDepthTexture);
-                    if (hasOutlineCoverage)
-                        cmd.SetGlobalTexture(HoGeometryBufferShaderConstants.OutlineCoverageTextureId, geometry.OutlineCoverageTexture);
-                    bool published = HoAttributeCompositePass.IsCompatibilityPublished(renderingData.cameraData.camera);
-                    Vector4 flags = published ? HoAttributeCompositePass.CompatibilityInputFlags : Vector4.zero;
-                    HoACQueryDescriptor query = runtimeLayer.settings.useMask || runtimeLayer.settings.debugMask ? runtimeLayer.maskQuery :
-                        HoACQueryDescriptor.Resolve(HoACQueryKind.TotalCoverage, null, 0, HoACMaskDomain.Screen);
-                    string queryError = query.DescribeMissingInput(published, flags);
-                    bool queryValid = queryError == null;
-                    if (published) HoAttributeCompositePass.BindCompatibilityQuery(cmd,query);
-                    bool needsMask = EffectRequiresSubjectMask(runtimeLayer.settings.effect) ||
-                        runtimeLayer.settings.effect == ScreenProcessEffect.EdgeLight ||
-                        runtimeLayer.settings.effect == ScreenProcessEffect.PostLighting ||
-                        runtimeLayer.settings.useMask || runtimeLayer.settings.debugMask;
-                    if (needsMask && !queryValid)
-                    {
-                        maskInputsAvailable = false;
-                        queryErrors.Add(runtimeLayer.settings.name + ": " + queryError);
-                    }
-                    cmd.SetGlobalFloat(ScreenProcessShaderConstants.MaskValidId, queryValid ? 1 : 0);
-                    cmd.SetGlobalFloat(ScreenProcessShaderConstants.CoverageValidId, flags.x > 0.5f ? 1 : 0);
-                    cmd.SetGlobalVector(ScreenProcessShaderConstants.MaskTexelSizeId, new Vector4(
-                        1f / renderingData.cameraData.cameraTargetDescriptor.width,
-                        1f / renderingData.cameraData.cameraTargetDescriptor.height,
-                        renderingData.cameraData.cameraTargetDescriptor.width, renderingData.cameraData.cameraTargetDescriptor.height));
-                    runtimeLayer.material.SetVector(ScreenProcessShaderConstants.MaskQueryId, query.ShaderValue);
-                    if (EffectRequiresSubjectMask(runtimeLayer.settings.effect))
-                    {
-                        bool hasSubjectMask = subjectMaskTexture != null && subjectMaskMaterial != null;
-                        runtimeLayer.material.SetFloat(ScreenProcessShaderConstants.SubjectMaskValidId, hasSubjectMask ? 1.0f : 0.0f);
-                        runtimeLayer.material.SetTexture(
-                            ScreenProcessShaderConstants.SubjectMaskTextureId,
-                            hasSubjectMask ? subjectMaskTexture : Texture2D.blackTexture);
-                    }
-
-                    Blitter.BlitCameraTexture(cmd, source, destination, runtimeLayer.material,
-                        Mathf.Max(0, runtimeLayer.settings.passIndex));
-                    if (runtimeLayer.settings.debugMask) PublishCompatibility(renderingData.cameraData.camera);
-                    else
-                    {
-                        source = destination;
-                        writeToA = !writeToA;
-                        hasWritten = true;
-                    }
-                    writtenLayerCount++;
-                }
-
-                if (hasWritten)
-                {
-                    Blitter.BlitCameraTexture(cmd, source, cameraColorTarget, 0, true);
-                }
-            }
-
-            context.ExecuteCommandBuffer(cmd);
-            CommandBufferPool.Release(cmd);
-            ScreenProcessRuntimeDiagnostics.PublishRenderGraphInputs(renderingData.cameraData.camera, "Compatibility",
-                ScreenProcessRuntimeDiagnostics.AnalyzeRequirements(runtimeLayers), writtenLayerCount, false, true,
-                maskInputsAvailable, HoGeometryBufferPass.CompatibilityTargets != null,
-                HoGeometryBufferPass.CompatibilityTargets != null && HoGeometryBufferPass.CompatibilityTargets.SkyTexture != null,
-                string.Join("\n", queryErrors),
-                HoGeometryBufferPass.CompatibilityTargets != null && HoGeometryBufferPass.CompatibilityTargets.OutlineNormalDepthTexture != null);
-        }
-
-        private void RenderSubjectMask(ScriptableRenderContext context, CommandBuffer cmd, ref RenderingData renderingData)
-        {
-            if (!RequiresSubjectMask() || subjectMaskMaterial == null || subjectMaskTexture == null)
-            {
-                return;
-            }
-
-            if (CanUseDepthTarget(subjectMaskTexture, cameraDepthTarget))
-            {
-                CoreUtils.SetRenderTarget(cmd, subjectMaskTexture, cameraDepthTarget, ClearFlag.Color, Color.clear);
-            }
-            else
-            {
-                CoreUtils.SetRenderTarget(cmd, subjectMaskTexture, ClearFlag.Color, Color.clear);
-            }
-
-            DrawingSettings drawingSettings = CreateDrawingSettings(SubjectMaskShaderTagIds, ref renderingData, SortingCriteria.CommonOpaque);
-            drawingSettings.overrideMaterial = subjectMaskMaterial;
-            drawingSettings.overrideMaterialPassIndex = 0;
-
-            context.ExecuteCommandBuffer(cmd);
-            cmd.Clear();
-            context.DrawRenderers(renderingData.cullResults, ref drawingSettings, ref subjectMaskFilteringSettings, ref subjectMaskRenderStateBlock);
-        }
-
         public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)
         {
-            ReleaseCompatibilityResources();
             UniversalCameraData cameraData = frameData.Get<UniversalCameraData>();
             if (!HasActiveRuntimeLayers())
             {
@@ -1312,15 +1014,6 @@ namespace HoUrpExtension.PostProcessing
             return layer != null && layer.IsActive;
         }
 
-        private static void EnsureHdrDescriptor(ref RenderTextureDescriptor descriptor)
-        {
-            GraphicsFormat hdrFormat = GetHdrGraphicsFormat();
-            if (hdrFormat != GraphicsFormat.None)
-            {
-                descriptor.graphicsFormat = hdrFormat;
-            }
-        }
-
         private static void EnsureHdrTextureDesc(ref TextureDesc descriptor)
         {
             GraphicsFormat hdrFormat = GetHdrGraphicsFormat();
@@ -1344,21 +1037,6 @@ namespace HoUrpExtension.PostProcessing
             return SystemInfo.IsFormatSupported(preferredFormat, GraphicsFormatUsage.Render)
                 ? preferredFormat
                 : GraphicsFormat.None;
-        }
-
-        private static bool CanUseDepthTarget(RTHandle colorTarget, RTHandle depthTarget)
-        {
-            RenderTexture color = colorTarget != null ? colorTarget.rt : null;
-            RenderTexture depth = depthTarget != null ? depthTarget.rt : null;
-            if (color == null || depth == null)
-            {
-                return false;
-            }
-
-            return color.width == depth.width &&
-                   color.height == depth.height &&
-                   color.volumeDepth == depth.volumeDepth &&
-                   color.antiAliasing == depth.antiAliasing;
         }
 
         private static void ApplyLayerProperties(ScreenProcessLayer layer, Material material, float dynamicFocusDistance = -1.0f)

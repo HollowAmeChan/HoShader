@@ -60,7 +60,6 @@ namespace HoUrpExtension.VolumeLight
             int width = (int)sampling.z, height = (int)sampling.w;
             bool temporal = mode == HoVolumeLightAntialiasing.Temporal;
             var history = temporal ? Get(camera, width, height) : null;
-            // RG camera targets are textures. The compatibility getter dereferences legacy RTHandles.
             Matrix4x4 vp = GL.GetGPUProjectionMatrix(cameraData.GetProjectionMatrix(), true) * cameraData.GetViewMatrix();
             Matrix4x4 projection = camera.nonJitteredProjectionMatrix;
             bool reuse = temporal && history.valid && history.signature == signature && history.orthographic == camera.orthographic &&
@@ -82,7 +81,7 @@ namespace HoUrpExtension.VolumeLight
             int write = temporal ? 1 - history.index : 0;
             TextureHandle destination = temporal ? graph.ImportTexture(history.color[write]) : graph.CreateTexture(colorDesc);
             TextureHandle depthTarget = temporal ? graph.ImportTexture(history.depth[write]) : graph.CreateTexture(depthDesc);
-            using (var builder = graph.AddRasterRenderPass<ResolveData>("Ho-VolumeLight Reconstruct", out var data, global::HoUrpExtension.NativeMarkers.Marker49))
+            using (var builder = graph.AddRasterRenderPass<ResolveData>("Ho-VolumeLight Reconstruct", out var data, HoVolumeLightReconstructionProfiling.VolumeLightReconstruct))
             {
                 data.material = material; data.current = current; data.depth = resources.cameraDepthTexture;
                 data.parameters = parameters; data.sampling = sampling; data.medium = medium;
@@ -134,7 +133,7 @@ namespace HoUrpExtension.VolumeLight
         }
         internal static void Present(RenderGraph graph, Material material, TextureHandle source, TextureHandle target, bool debug)
         {
-            using (var builder = graph.AddRasterRenderPass<PresentData>(debug ? "Ho-VolumeLight Debug" : "Ho-VolumeLight Composite", out var data, debug ? global::HoUrpExtension.NativeMarkers.Marker47 : global::HoUrpExtension.NativeMarkers.Marker50))
+            using (var builder = graph.AddRasterRenderPass<PresentData>(debug ? "Ho-VolumeLight Debug" : "Ho-VolumeLight Composite", out var data, debug ? HoVolumeLightReconstructionProfiling.VolumeLightDebug : HoVolumeLightReconstructionProfiling.VolumeLightComposite))
             {
                 data.material = material; data.source = source; data.pass = debug ? 5 : 4;
                 builder.UseTexture(source, AccessFlags.Read);
@@ -147,5 +146,12 @@ namespace HoUrpExtension.VolumeLight
                 });
             }
         }
+    }
+
+    internal static class HoVolumeLightReconstructionProfiling
+    {
+        internal static readonly UnityEngine.Rendering.ProfilingSampler VolumeLightDebug = new("Ho-VolumeLight Debug");
+        internal static readonly UnityEngine.Rendering.ProfilingSampler VolumeLightReconstruct = new("Ho-VolumeLight Reconstruct");
+        internal static readonly UnityEngine.Rendering.ProfilingSampler VolumeLightComposite = new("Ho-VolumeLight Composite");
     }
 }

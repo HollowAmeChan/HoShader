@@ -1,6 +1,5 @@
 using HoUrpExtension.GeometryBuffer;
 using HoUrpExtension.Debugging;
-#pragma warning disable CS0618, CS0672
 using System;
 using System.Collections.Generic;
 using HoUrpExtension.AttributeComposite;
@@ -86,14 +85,7 @@ namespace HoUrpExtension.RTShadow
         internal int ScheduledLightCount => producer?.ScheduledLightCount ?? 0;
         internal int ActiveOutputCount => producer?.ActiveOutputCount ?? 0;
 
-        public bool TryGetCompatibilityProduct(Camera camera, Light light, out HoRTShadowCompatibilityProduct product)
-        {
-            if (producer != null) return producer.TryGetCompatibilityProduct(camera, light, out product);
-            product = default;
-            return false;
-        }
-
-        public override void Create() => Producer.CreateLegacy(settings, ref shader, ref visibilityMaterialShader,
+        public override void Create() => Producer.CreateStandalone(settings, ref shader, ref visibilityMaterialShader,
             ref sigmaShader, ref sigmaPipelines, ref debugShader);
 
         public override void OnCameraPreCull(ScriptableRenderer renderer, in CameraData data) =>
@@ -141,7 +133,7 @@ namespace HoUrpExtension.RTShadow
         private readonly List<HoRTShadowProduct> rejected = new();
         private Camera currentCamera;
         private bool managed;
-        private bool publishLegacyMainAlias = true;
+        private bool publishMainLightBinding = true;
         private HoRTManagedViewPlanner managedPlanner;
         private VolumeStack managedVolumeStack;
         private Camera managedPlanCamera;
@@ -170,13 +162,6 @@ namespace HoUrpExtension.RTShadow
         }
 
         public IReadOnlyList<HoRTShadowProduct> UnavailableProducts => rejected;
-        public bool TryGetCompatibilityProduct(Camera camera, Light light, out HoRTShadowCompatibilityProduct product)
-        {
-            product=default;if(camera!=currentCamera||light==null)return false;
-            foreach(var output in scheduled)if(output.light==light&&output.lastView.IsValid&&output.producedSerial==output.renderSerial)
-            {product=new HoRTShadowCompatibilityProduct(light,HoRTLightIdentity.Get(light),output.renderSerial,output.raw,output.Visibility,output.reconstruction,output.slot);return true;}
-            return false;
-        }
         internal Output OutputForLight(Light light){foreach(var output in scheduled)if(output.light==light)return output;return null;}
         internal int ScheduledLightCount=>scheduled.Count;
         internal int ActiveOutputCount => outputs.Count;
@@ -186,17 +171,17 @@ namespace HoUrpExtension.RTShadow
             this.requestOwner = requestOwner ?? throw new ArgumentNullException(nameof(requestOwner));
         }
 
-        internal void CreateLegacy(HoRTShadowSettings legacySettings, ref RayTracingShader rayShader, ref Shader hitShader,
+        internal void CreateStandalone(HoRTShadowSettings standaloneSettings, ref RayTracingShader rayShader, ref Shader hitShader,
             ref ComputeShader reconstructionShader, ref ComputeShader[] reconstructionPipelines, ref Shader diagnosticShader)
         {
-            settings = legacySettings;
+            settings = standaloneSettings;
             shader = rayShader;
             visibilityMaterialShader = hitShader;
             sigmaShader = reconstructionShader;
             sigmaPipelines = reconstructionPipelines;
             debugShader = diagnosticShader;
             Create();
-            // Existing legacy assets persist the Editor defaults filled by Create.
+            // Persist the default resources assigned in Create.
             rayShader = shader;
             hitShader = visibilityMaterialShader;
             reconstructionShader = sigmaShader;
@@ -204,11 +189,11 @@ namespace HoUrpExtension.RTShadow
             diagnosticShader = debugShader;
         }
 
-        internal void ConfigureForManaged(HoRTShadowSettings managedSettings, bool publishLegacyMainAlias = false, int maximumLights = 4)
+        internal void ConfigureForManaged(HoRTShadowSettings managedSettings, bool publishMainLightBinding = false, int maximumLights = 4)
         {
             settings = managedSettings ?? throw new ArgumentNullException(nameof(managedSettings));
             managed = true;
-            this.publishLegacyMainAlias = publishLegacyMainAlias;
+            this.publishMainLightBinding = publishMainLightBinding;
             managedMaximumLights = Mathf.Max(0, maximumLights);
             if (profileKey == null)
                 Create();
@@ -297,7 +282,7 @@ namespace HoUrpExtension.RTShadow
         {
             foreach (var pair in outputs) if (pair.Key.camera == camera) pair.Value.sigma?.CameraBegin(camera);
             LastOutput = null; scheduled.Clear(); rejected.Clear(); currentCamera = camera;
-            if (!publishLegacyMainAlias) return;
+            if (!publishMainLightBinding) return;
             Shader.SetGlobalFloat("_HoRTShadowActive", 0);
             Shader.SetGlobalFloat("_HoRTShadowConsumerDebugMode", 0);
             Shader.SetGlobalTexture("_HoRTShadowRawTexture", Texture2D.blackTexture);
@@ -551,7 +536,7 @@ namespace HoUrpExtension.RTShadow
                 lastEffective.debugMode == HoRTShadowDebugMode.ForceLit ||
                 lastEffective.debugMode == HoRTShadowDebugMode.ForceShadow)
             {
-                if (!publishLegacyMainAlias) return;
+                if (!publishMainLightBinding) return;
                 consumerDebugPass.mode = (int)lastEffective.debugMode;
                 renderer.EnqueuePass(consumerDebugPass);
                 return;
@@ -576,13 +561,6 @@ namespace HoUrpExtension.RTShadow
                 builder.AllowPassCulling(false);
                 builder.SetRenderFunc(static (Data data, RasterGraphContext context) =>
                     context.cmd.SetGlobalFloat("_HoRTShadowConsumerDebugMode", data.mode));
-            }
-            public override void Execute(ScriptableRenderContext context, ref RenderingData data)
-            {
-                var cmd = CommandBufferPool.Get("Ho-RTShadow consumer debug");
-                cmd.SetGlobalFloat("_HoRTShadowConsumerDebugMode", mode);
-                context.ExecuteCommandBuffer(cmd);
-                CommandBufferPool.Release(cmd);
             }
         }
         private void AddProductionPasses(ScriptableRenderer renderer, ref RenderingData data, HoRTShadowSettings settings)
@@ -660,7 +638,7 @@ namespace HoUrpExtension.RTShadow
             if (isMain)
                 LastOutput = output;
             output.pass.Setup(output, view, shader, sigmaShader, mask, effective, light,
-                isMain && publishLegacyMainAlias, managed, output.slot);
+                isMain && publishMainLightBinding, managed, output.slot);
             scheduled.Add(output);
         }
 
@@ -690,15 +668,14 @@ namespace HoUrpExtension.RTShadow
             internal ProductPass(){renderPassEvent=RenderPassEvent.BeforeRenderingOpaques;}
             public override void RecordRenderGraph(RenderGraph graph,ContextContainer frame)
             {var resources=frame.GetOrCreate<HoRTShadowRenderGraphResources>();resources.Camera=camera;foreach(var product in products)resources.Add(product);}
-            public override void Execute(ScriptableRenderContext context,ref RenderingData data){}
         }
         private void ReleaseOutputs() { foreach (var output in outputs.Values) output.ReleaseAfterUse(); outputs.Clear(); scheduled.Clear(); rejected.Clear(); LastOutput = null; HoAttributeCompositeConsumerRegistry.Remove(requestOwner); }
         public void Dispose()
-        { if (registered) RenderPipelineManager.beginCameraRendering -= ResetCamera; registered = false; ResetCamera(default, null); RetireManagedOutputs(); debugPass?.ReleaseDebugResources(); CoreUtils.Destroy(debugMaterial); debugMaterial = null; }
+        { if (registered) RenderPipelineManager.beginCameraRendering -= ResetCamera; registered = false; ResetCamera(default, null); RetireManagedOutputs(); CoreUtils.Destroy(debugMaterial); debugMaterial = null; }
 
         internal sealed class ShadowPass : ScriptableRenderPass
         {
-            private static readonly ProfilingSampler ProfilingSampler = global::HoUrpExtension.NativeMarkers.Marker37;
+            private static readonly ProfilingSampler ProfilingSampler = new("Ho-RTShadow");
             private Output output; private HoRTView view; private RayTracingShader shader; private uint[] receivers;
             private ComputeShader sigmaShader;
             private Vector4 lightDirection, parameters, localPosition, localForward; private bool main, requireSourceDepth; private int slot; private int samples, seed, signature; private float strength, tanRadius;
@@ -807,17 +784,6 @@ namespace HoUrpExtension.RTShadow
             }
             private static void Reconstruct(CommandBuffer cmd, Data d, int estimate)
             { d.output.sigma.Record(cmd, d.sigmaShader, d.output.raw, d.direction, d.tanRadius, d.cameraView, d.projection, d.output.reconstruction == HoRTShadowReconstruction.SigmaPreview, estimate); }
-            public override void Execute(ScriptableRenderContext context, ref RenderingData data)
-            {
-                var d = new Data(); Snapshot(d, data.cameraData.camera, data.cameraData.GetViewMatrix(), data.cameraData.GetProjectionMatrix()); d.scene = view.ReadCompatibility(); var cmd = CommandBufferPool.Get("Ho-RTShadow raw main-light visibility");
-                HoRTPrimarySurfaceInputs.BindCompatibility(cmd, data.cameraData, true);
-                if (output.sigma != null) HoRTPrimarySurfaceInputs.BindCompatibilityCompute(cmd, sigmaShader, sigmaShader.FindKernel("Prepare"), data.cameraData, true);
-                using (new ProfilingScope(cmd, ProfilingSampler)) Produce(cmd, d);
-                if(main)cmd.SetGlobalTexture("_HoRTShadowRawTexture", output.raw.nameID);
-                if(main)cmd.SetGlobalTexture("_HoRTShadowVisibilityTexture", output.Visibility.nameID);
-                if(main)cmd.SetGlobalTexture("_HoRTShadowDepthTexture", Texture2D.blackTexture);
-                context.ExecuteCommandBuffer(cmd); CommandBufferPool.Release(cmd);
-            }
         }
     }
 }

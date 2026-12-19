@@ -1,5 +1,3 @@
-#pragma warning disable CS0618, CS0672
-
 using System;
 using System.Collections.Generic;
 using HoUrpExtension.Debugging;
@@ -227,20 +225,5 @@ namespace HoUrpExtension.AttributeComposite
             }
         }
 
-        public override void Execute(ScriptableRenderContext context, ref RenderingData data)
-        {
-            Vector4 info = Capture(out GraphicsBuffer membership, out GraphicsBuffer bindings);
-            if (membership == null) return;
-            CommandBuffer cmd = CommandBufferPool.Get();
-            using (new ProfilingScope(cmd, ProfilingSampler))
-            {
-                cmd.SetGlobalBuffer(MembershipId, membership);
-                cmd.SetGlobalBuffer(SemanticBindingsId, bindings);
-                cmd.SetGlobalVector(RegionInfoId, info);
-                cmd.SetGlobalFloat(SemanticBindingsEnabledId, info.z);
-            }
-            context.ExecuteCommandBuffer(cmd);
-            CommandBufferPool.Release(cmd);
-        }
     }
 }

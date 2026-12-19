@@ -1,4 +1,3 @@
-#pragma warning disable CS0618, CS0672
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -64,8 +63,6 @@ namespace HoUrpExtension.RT
         internal IHoRTMaterialProfile MaterialProfile => IsValid ? resources.profile : throw new InvalidOperationException("Stale Ho-RT material profile");
         internal HoRTScene.Inputs Read(RenderGraph graph, IUnsafeRenderGraphBuilder builder)
         { var scene = Scene; domain.capturedInput = true; return scene.Read(graph, builder); }
-        internal HoRTScene.Inputs ReadCompatibility()
-        { var scene = Scene; domain.capturedInput = true; return scene.ReadCompatibility(); }
         // Consumer-owned GPU resources can outlive Create/Dispose while a
         // captured view is still executing. Reuse the host's completion fence.
         internal void ReleaseAfterUse(IDisposable resource)
@@ -276,7 +273,7 @@ namespace HoUrpExtension.RT
         {
             if (!CheckVolumeEnabled(renderer, renderingData.cameraData.camera)) return;
             if (!Find(renderer, renderingData.cameraData.camera, out var domain) || domain.owner != this) return;
-            using (new ProfilingScope((CommandBuffer)null, global::HoUrpExtension.NativeMarkers.Marker31))
+            using (new ProfilingScope((CommandBuffer)null, HoRTRendererFeatureProfiling.RTPrepare))
             {
                 domain.PlanManagedViews(ref renderingData);
                 domain.Prepare();
@@ -310,13 +307,13 @@ namespace HoUrpExtension.RT
             if ((retiring.Count > 0 || retiringResources.Count > 0) && !retirementHooked)
             {
                 retirementHooked = true;
-                RenderPipelineManager.endFrameRendering += CollectRetiredFrame;
+                RenderPipelineManager.endContextRendering += CollectRetiredFrame;
                 #if UNITY_EDITOR
                 UnityEditor.EditorApplication.update += CollectRetired;
                 #endif
             }
         }
-        private static void CollectRetiredFrame(ScriptableRenderContext context, Camera[] cameras) => CollectRetired();
+        private static void CollectRetiredFrame(ScriptableRenderContext context, List<Camera> cameras) => CollectRetired();
         internal static void CollectRetired()
         {
             for (int i = retiringResources.Count - 1; i >= 0; i--)
@@ -327,7 +324,7 @@ namespace HoUrpExtension.RT
             if (retiring.Count == 0 && retiringResources.Count == 0 && retirementHooked)
             {
                 retirementHooked = false;
-                RenderPipelineManager.endFrameRendering -= CollectRetiredFrame;
+                RenderPipelineManager.endContextRendering -= CollectRetiredFrame;
                 #if UNITY_EDITOR
                 UnityEditor.EditorApplication.update -= CollectRetired;
                 #endif
@@ -372,11 +369,11 @@ namespace HoUrpExtension.RT
                         RecordFence(d.domain, CommandBufferHelpers.GetNativeCommandBuffer(context.cmd)));
                 }
             }
-            public override void Execute(ScriptableRenderContext context, ref RenderingData renderingData)
-            {
-                var cmd = CommandBufferPool.Get("Ho-RT scene lifetime fence");
-                RecordFence(domain, cmd); context.ExecuteCommandBuffer(cmd); CommandBufferPool.Release(cmd);
-            }
         }
+    }
+
+    internal static class HoRTRendererFeatureProfiling
+    {
+        internal static readonly UnityEngine.Rendering.ProfilingSampler RTPrepare = new("Ho-RT Prepare");
     }
 }

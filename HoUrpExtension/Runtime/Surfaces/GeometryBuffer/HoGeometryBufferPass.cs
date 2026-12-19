@@ -1,5 +1,3 @@
-#pragma warning disable CS0618, CS0672
-
 using System.Collections.Generic;
 using HoUrpExtension.SurfaceBuffer;
 using UnityEngine;
@@ -12,10 +10,7 @@ namespace HoUrpExtension.GeometryBuffer
 {
     internal sealed partial class HoGeometryBufferPass : ScriptableRenderPass
     {
-        private static readonly ProfilingSampler ProfilingSampler = global::HoUrpExtension.NativeMarkers.Marker10;
-        // CPU publication for compatibility consumers; queued GPU globals cannot be read back during pass recording.
-        internal static HoGeometryBufferRenderTargets CompatibilityTargets { get; private set; }
-        internal static Camera CompatibilityCamera { get; private set; }
+        private static readonly ProfilingSampler ProfilingSampler = new("Ho-GeometryBuffer Output");
         private static readonly List<ShaderTagId> GeometryShaderTagIds = new List<ShaderTagId>
         {
             new ShaderTagId(HoGeometryBufferShaderConstants.ShaderPassName)
@@ -28,13 +23,9 @@ namespace HoUrpExtension.GeometryBuffer
 
         private HoGeometryBufferSettings settings;
         private HoSurfaceBufferSettings surfaceSettings;
-        private HoGeometryBufferRenderTargets renderTargets;
         private Material resolveMaterial;
         private FilteringSettings geometryFilteringSettings;
         private RenderStateBlock renderStateBlock;
-        private readonly RenderTargetIdentifier[] resolveColorIdentifiers = new RenderTargetIdentifier[2];
-        private readonly RenderTargetIdentifier[] outlineCaptureIdentifiers = new RenderTargetIdentifier[2];
-        private readonly RenderTargetIdentifier[] outlineResolveIdentifiers = new RenderTargetIdentifier[3];
 
         private sealed class PassData
         {
@@ -71,116 +62,18 @@ namespace HoUrpExtension.GeometryBuffer
         public void Setup(
             HoGeometryBufferSettings settings,
             HoSurfaceBufferSettings surfaceSettings,
-            HoGeometryBufferRenderTargets renderTargets,
             Material resolveMaterial)
         {
             this.settings = settings;
             this.surfaceSettings = surfaceSettings;
-            this.renderTargets = renderTargets;
             this.resolveMaterial = resolveMaterial;
             renderPassEvent = settings != null ? settings.passEvent : RenderPassEvent.AfterRenderingOpaques;
             ConfigureInput(ScriptableRenderPassInput.None);
             ConfigureFiltering();
         }
 
-        public override void Configure(CommandBuffer cmd, RenderTextureDescriptor cameraTextureDescriptor)
-        {
-            if (settings == null || renderTargets == null)
-            {
-                return;
-            }
-
-            int msaaSamples = resolveMaterial != null
-                ? HoGeometryBufferRenderTargets.GetSupportedMsaaSampleCount(cameraTextureDescriptor, settings)
-                : 1;
-            renderTargets.ReAllocateIfNeeded(cameraTextureDescriptor, settings, msaaSamples);
-            RTHandle normalDepthTarget = renderTargets.UseMsaaResolve
-                ? renderTargets.NormalDepthMsaaTexture
-                : renderTargets.NormalDepthTexture;
-            RTHandle depthTarget = renderTargets.UseMsaaResolve
-                ? renderTargets.DepthMsaaTexture
-                : renderTargets.DepthTexture;
-            ConfigureTarget(normalDepthTarget, depthTarget);
-            ConfigureClear(ClearFlag.All, Color.clear);
-        }
-
-        public override void Execute(ScriptableRenderContext context, ref RenderingData renderingData)
-        {
-            if (settings == null || renderTargets == null)
-            {
-                return;
-            }
-
-            CommandBuffer cmd = CommandBufferPool.Get();
-            using (new ProfilingScope(cmd, ProfilingSampler))
-            {
-                bool useMsaaResolve = renderTargets.UseMsaaResolve && resolveMaterial != null;
-                RTHandle normalDepthTarget = useMsaaResolve
-                    ? renderTargets.NormalDepthMsaaTexture
-                    : renderTargets.NormalDepthTexture;
-                RTHandle depthTarget = useMsaaResolve
-                    ? renderTargets.DepthMsaaTexture
-                    : renderTargets.DepthTexture;
-                RTHandle outlineNormalDepthTarget = useMsaaResolve
-                    ? renderTargets.OutlineNormalDepthMsaaTexture
-                    : renderTargets.OutlineNormalDepthTexture;
-
-                cmd.SetRenderTarget(
-                    normalDepthTarget,
-                    RenderBufferLoadAction.DontCare,
-                    RenderBufferStoreAction.Store,
-                    depthTarget,
-                    RenderBufferLoadAction.DontCare,
-                    RenderBufferStoreAction.Store);
-                cmd.ClearRenderTarget(RTClearFlags.All, Color.clear, 1.0f, 0);
-                context.ExecuteCommandBuffer(cmd);
-                cmd.Clear();
-
-                DrawingSettings geometryDrawingSettings = CreateDrawingSettings(GeometryShaderTagIds, ref renderingData, SortingCriteria.CommonTransparent);
-                context.DrawRenderers(renderingData.cullResults, ref geometryDrawingSettings, ref geometryFilteringSettings, ref renderStateBlock);
-
-                outlineCaptureIdentifiers[0] = outlineNormalDepthTarget.nameID;
-                outlineCaptureIdentifiers[1] = (useMsaaResolve ? renderTargets.OutlineOwnerMsaaTexture : renderTargets.OutlineOwnerTexture).nameID;
-                RTHandle outlineDepth = useMsaaResolve ? renderTargets.OutlineDepthMsaaTexture : renderTargets.OutlineDepthTexture;
-                cmd.CopyTexture(depthTarget.nameID,outlineDepth.nameID);
-                cmd.SetRenderTarget(outlineCaptureIdentifiers, outlineDepth.nameID);
-                cmd.ClearRenderTarget(RTClearFlags.Color, Color.clear, 1.0f, 0);
-                context.ExecuteCommandBuffer(cmd);
-                cmd.Clear();
-
-                DrawingSettings outlineNormalDepthDrawingSettings = CreateDrawingSettings(OutlineNormalDepthShaderTagIds, ref renderingData, SortingCriteria.CommonTransparent);
-                context.DrawRenderers(renderingData.cullResults, ref outlineNormalDepthDrawingSettings, ref geometryFilteringSettings, ref renderStateBlock);
-
-                if (useMsaaResolve)
-                {
-                    ResolveGeometryBuffer(cmd);
-                    ResolveOutlineNormalDepth(cmd);
-                }
-
-                cmd.SetGlobalTexture(HoGeometryBufferShaderConstants.NormalDepthTextureId, renderTargets.NormalDepthTexture.nameID);
-                cmd.SetGlobalTexture(HoGeometryBufferShaderConstants.DepthTextureId, renderTargets.DepthTexture.nameID);
-                cmd.SetGlobalTexture(HoGeometryBufferShaderConstants.OutlineNormalDepthTextureId, renderTargets.OutlineNormalDepthTexture.nameID);
-                cmd.SetGlobalTexture(HoGeometryBufferShaderConstants.OutlineOwnerTextureId, renderTargets.OutlineOwnerTexture.nameID);
-                if (useMsaaResolve)
-                {
-                    cmd.SetGlobalTexture(HoGeometryBufferShaderConstants.CoverageTextureId, renderTargets.CoverageTexture.nameID);
-                    cmd.SetGlobalTexture(HoGeometryBufferShaderConstants.OutlineCoverageTextureId, renderTargets.OutlineCoverageTexture.nameID);
-                }
-
-                cmd.SetGlobalFloat(HoGeometryBufferShaderConstants.ValidId, 1.0f);
-                cmd.SetGlobalFloat(HoGeometryBufferShaderConstants.CoverageTextureValidId, useMsaaResolve ? 1.0f : 0.0f);
-                cmd.SetGlobalFloat(HoGeometryBufferShaderConstants.OutlineCoverageTextureValidId, useMsaaResolve ? 1.0f : 0.0f);
-            }
-
-            context.ExecuteCommandBuffer(cmd);
-            CommandBufferPool.Release(cmd);
-            CompatibilityTargets = renderTargets;
-            CompatibilityCamera = renderingData.cameraData.camera;
-        }
-
         public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)
         {
-            ReleaseCompatibilityResources();
             if (settings == null)
             {
                 return;
@@ -196,7 +89,7 @@ namespace HoUrpExtension.GeometryBuffer
             // geometry and puts a hard bright line along every silhouette.
             // See Documentation~/架构边界/MSAA.md.
             int msaaSamples = resolveMaterial != null
-                ? HoGeometryBufferRenderTargets.GetSupportedMsaaSampleCount(cameraData.cameraTargetDescriptor, settings)
+                ? HoGeometryBufferDescriptors.GetSupportedMsaaSampleCount(cameraData.cameraTargetDescriptor, settings)
                 : 1;
             bool useMsaaResolve = msaaSamples > 1;
 
@@ -207,7 +100,7 @@ namespace HoUrpExtension.GeometryBuffer
                 HoGeometryBufferShaderConstants.NormalDepthTextureName));
             TextureHandle depthTexture = UniversalRenderer.CreateRenderGraphTexture(
                 renderGraph,
-                HoGeometryBufferRenderTargets.CreateDepthDescriptor(cameraData.cameraTargetDescriptor, settings),
+                HoGeometryBufferDescriptors.CreateDepthDescriptor(cameraData.cameraTargetDescriptor, settings),
                 HoGeometryBufferShaderConstants.DepthTextureName,
                 true,
                 FilterMode.Point,
@@ -236,7 +129,7 @@ namespace HoUrpExtension.GeometryBuffer
                     true));
                 depthMsaaTexture = UniversalRenderer.CreateRenderGraphTexture(
                     renderGraph,
-                    HoGeometryBufferRenderTargets.CreateDepthDescriptor(cameraData.cameraTargetDescriptor, settings, msaaSamples, true),
+                    HoGeometryBufferDescriptors.CreateDepthDescriptor(cameraData.cameraTargetDescriptor, settings, msaaSamples, true),
                     HoGeometryBufferShaderConstants.DepthTextureName + "MSAA",
                     true,
                     FilterMode.Point,
@@ -443,15 +336,6 @@ namespace HoUrpExtension.GeometryBuffer
             }
         }
 
-        public void ReleaseCompatibilityResources(bool resetGlobalState = false)
-        {
-            renderTargets?.Release();
-            if (resetGlobalState)
-            {
-                ResetGlobalState();
-            }
-        }
-
         public static void ResetGlobalState()
         {
             Shader.SetGlobalTexture(HoGeometryBufferShaderConstants.NormalDepthTextureId, Texture2D.blackTexture);
@@ -461,35 +345,10 @@ namespace HoUrpExtension.GeometryBuffer
             Shader.SetGlobalTexture(HoGeometryBufferShaderConstants.OutlineCoverageTextureId, Texture2D.blackTexture);
             Shader.SetGlobalTexture(HoGeometryBufferShaderConstants.OutlineOwnerTextureId, Texture2D.blackTexture);
             Shader.SetGlobalTexture(HoGeometryBufferShaderConstants.SkyTextureId, Texture2D.blackTexture);
-            CompatibilityTargets = null;
-            CompatibilityCamera = null;
             Shader.SetGlobalFloat(HoGeometryBufferShaderConstants.ValidId, 0.0f);
             Shader.SetGlobalFloat(HoGeometryBufferShaderConstants.CoverageTextureValidId, 0.0f);
             Shader.SetGlobalFloat(HoGeometryBufferShaderConstants.OutlineCoverageTextureValidId, 0.0f);
             Shader.SetGlobalFloat(HoGeometryBufferShaderConstants.SkyTextureValidId, 0.0f);
-        }
-
-        private void ResolveGeometryBuffer(CommandBuffer cmd)
-        {
-            SetResolveKeywords(resolveMaterial, renderTargets.MsaaSamples);
-            cmd.SetGlobalTexture(HoGeometryBufferShaderConstants.ResolveNormalDepthTextureMsId, renderTargets.NormalDepthMsaaTexture.nameID);
-            cmd.SetGlobalTexture(HoGeometryBufferShaderConstants.ResolveDepthTextureMsId, renderTargets.DepthMsaaTexture.nameID);
-            resolveColorIdentifiers[0] = renderTargets.NormalDepthTexture.nameID;
-            resolveColorIdentifiers[1] = renderTargets.CoverageTexture.nameID;
-            CoreUtils.SetRenderTarget(cmd, resolveColorIdentifiers, renderTargets.DepthTexture, ClearFlag.All, Color.clear);
-            cmd.DrawProcedural(Matrix4x4.identity, resolveMaterial, 0, MeshTopology.Triangles, 3, 1);
-        }
-
-        private void ResolveOutlineNormalDepth(CommandBuffer cmd)
-        {
-            SetResolveKeywords(resolveMaterial, renderTargets.MsaaSamples);
-            cmd.SetGlobalTexture(HoGeometryBufferShaderConstants.ResolveNormalDepthTextureMsId, renderTargets.OutlineNormalDepthMsaaTexture.nameID);
-            cmd.SetGlobalTexture(HoGeometryBufferShaderConstants.ResolveOutlineOwnerMsId, renderTargets.OutlineOwnerMsaaTexture.nameID);
-            outlineResolveIdentifiers[0] = renderTargets.OutlineNormalDepthTexture.nameID;
-            outlineResolveIdentifiers[1] = renderTargets.OutlineCoverageTexture.nameID;
-            outlineResolveIdentifiers[2] = renderTargets.OutlineOwnerTexture.nameID;
-            CoreUtils.SetRenderTarget(cmd, outlineResolveIdentifiers, renderTargets.DepthTexture, ClearFlag.Color, Color.clear);
-            cmd.DrawProcedural(Matrix4x4.identity, resolveMaterial, 1, MeshTopology.Triangles, 3, 1);
         }
 
         private static void SetResolveKeywords(Material material, int msaaSamples)
@@ -554,7 +413,6 @@ namespace HoUrpExtension.GeometryBuffer
         {
             // Outline normal/depth is sampled as the same packed RGBA contract as
             // the physical NormalDepth buffer. Keep the RenderGraph path in sync
-            // with the compatibility RT allocation so alpha depth is preserved.
             GraphicsFormat format = HoGeometryBufferFormatUtility.GetHighPrecisionGraphicsFormat();
             return CreateTextureDesc(
                 cameraTextureDescriptor,

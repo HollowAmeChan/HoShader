@@ -1,5 +1,3 @@
-#pragma warning disable CS0618, CS0672
-
 using HoUrpExtension.Debugging;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -14,11 +12,9 @@ namespace HoUrpExtension.ObjectBuffer
     /// </summary>
     internal sealed class HoObjectBufferDebugPass : HoDebugRenderPass
     {
-        private static readonly ProfilingSampler ProfilingSampler = global::HoUrpExtension.NativeMarkers.Marker23;
+        private static readonly ProfilingSampler ProfilingSampler = new("Ho-ObjectBuffer Debug");
 
         private HoObjectBufferSettings settings;
-        private HoObjectBufferRenderTargets renderTargets;
-        private RTHandle cameraColorTarget;
         private Material debugMaterial;
 
         private sealed class PassData
@@ -33,43 +29,12 @@ namespace HoUrpExtension.ObjectBuffer
 
         public void Setup(
             HoObjectBufferSettings settings,
-            HoObjectBufferRenderTargets renderTargets,
-            RTHandle cameraColorTarget,
             Material debugMaterial)
         {
             this.settings = settings;
-            this.renderTargets = renderTargets;
-            this.cameraColorTarget = cameraColorTarget;
             this.debugMaterial = debugMaterial;
             renderPassEvent = RenderPassEvent.AfterRenderingPostProcessing;
             ConfigureInput(ScriptableRenderPassInput.None);
-        }
-
-        public override void Execute(ScriptableRenderContext context, ref RenderingData renderingData)
-        {
-            if (settings == null || debugMaterial == null || renderTargets == null || cameraColorTarget == null)
-            {
-                return;
-            }
-
-            CommandBuffer cmd = CommandBufferPool.Get();
-            using (new ProfilingScope(cmd, ProfilingSampler))
-            {
-                debugMaterial.SetFloat(HoObjectBufferShaderConstants.DebugModeId, (float)settings.debugMode);
-                cmd.SetGlobalFloat(HoObjectBufferShaderConstants.ValidId, renderTargets.Id0Texture != null ? 1.0f : 0.0f);
-                if (renderTargets.Id0Texture != null)
-                {
-                    cmd.SetGlobalTexture(HoObjectBufferShaderConstants.Id0TextureId, renderTargets.Id0Texture.nameID);
-                    cmd.SetGlobalTexture(HoObjectBufferShaderConstants.Id1TextureId, renderTargets.Id1Texture.nameID);
-                    cmd.SetGlobalTexture(HoObjectBufferShaderConstants.CoverageTextureId, renderTargets.CoverageTexture.nameID);
-                }
-
-                HoDebugGrid.Draw(CommandBufferHelpers.GetRasterCommandBuffer(cmd), debugMaterial, (int)settings.debugMode, HoObjectBufferShaderConstants.DebugModeId, HoObjectBufferDebugViewInfo.Views, new Vector2Int(DebugTarget.rt.width, DebugTarget.rt.height));
-            }
-
-            PublishCompatibility(renderingData.cameraData.camera);
-            context.ExecuteCommandBuffer(cmd);
-            CommandBufferPool.Release(cmd);
         }
 
         public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)
@@ -118,10 +83,5 @@ namespace HoUrpExtension.ObjectBuffer
             }
         }
 
-        public void ReleaseCompatibilityResources()
-        {
-            ReleaseDebugResources();
-            cameraColorTarget = null;
-        }
     }
 }

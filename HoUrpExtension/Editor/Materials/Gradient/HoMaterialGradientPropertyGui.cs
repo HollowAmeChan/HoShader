@@ -55,11 +55,7 @@ namespace HoUrpExtension.Editor.MaterialGradient
 
         private static Texture2D GetCurrentTexture(Material material, string propertyName)
         {
-#if UNITY_2021_1_OR_NEWER
             return material.HasTexture(propertyName) ? material.GetTexture(propertyName) as Texture2D : null;
-#else
-            return material.GetTexture(propertyName) as Texture2D;
-#endif
         }
 
         private static bool UpdateTextureChangeState(string materialKey, Texture2D currentTexture)

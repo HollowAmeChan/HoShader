@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-#pragma warning disable CS0618, CS0672
 
 using HoUrpExtension.GeometryBuffer;
 using HoUrpExtension.AttributeComposite;
@@ -22,7 +21,6 @@ namespace HoUrpExtension.CharacterSpecialization
         [SerializeField, HideInInspector]
         private bool captureShadowInputsEnabled;
 
-        private readonly HoCharacterSpecializationRenderTargets renderTargets = new HoCharacterSpecializationRenderTargets();
         private readonly HoCharacterSpecializationSettings runtimeSettings = new HoCharacterSpecializationSettings();
         private HoCharacterSpecializationPass pass;
         private HoCapsuleAOPass capsuleAOPass;
@@ -74,29 +72,6 @@ namespace HoUrpExtension.CharacterSpecialization
             capsuleAOPass = new HoCapsuleAOPass();
         }
 
-        public override void SetupRenderPasses(ScriptableRenderer renderer, in RenderingData renderingData)
-        {
-            HoCharacterSpecializationSettings activeSettings = ResolveSettings(in renderingData);
-            if (!ShouldRender(in renderingData, activeSettings))
-            {
-                HoAttributeCompositeConsumerRegistry.Remove(this, renderingData.cameraData.camera);
-                pass?.ReleaseCompatibilityResources();
-                renderTargets.Release();
-                return;
-            }
-
-            EnsureMaterial(activeSettings);
-            pass?.Setup(
-                activeSettings,
-                renderTargets,
-                renderer.cameraColorTargetHandle,
-                compositeMaterial,
-                captureClearMaterial,
-                faceHairDiffuseMaterial,
-                subjectOutlineMaterial,
-                objectSemanticMaterial);
-        }
-
         public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
         {
             Camera camera = renderingData.cameraData.camera;
@@ -119,8 +94,6 @@ namespace HoUrpExtension.CharacterSpecialization
             else capsuleAOPass?.SetInactive();
             if (!ShouldRender(in renderingData, activeSettings))
             {
-                pass?.ReleaseCompatibilityResources();
-                renderTargets.Release();
                 HoCharacterSpecializationRuntimeDiagnostics.PublishSkipped(
                     renderingData.cameraData.camera,
                     "RendererFeature",
@@ -140,8 +113,6 @@ namespace HoUrpExtension.CharacterSpecialization
             if (compositeMaterial == null)
             {
                 HoAttributeCompositeConsumerRegistry.Remove(this, renderingData.cameraData.camera);
-                pass?.ReleaseCompatibilityResources();
-                renderTargets.Release();
                 HoCharacterSpecializationRuntimeDiagnostics.PublishSkipped(
                     renderingData.cameraData.camera,
                     "RendererFeature",
@@ -169,7 +140,7 @@ namespace HoUrpExtension.CharacterSpecialization
                 }
             }
 
-            pass?.SetupRenderGraph(
+            pass?.Setup(
                 activeSettings,
                 compositeMaterial,
                 captureClearMaterial,
@@ -193,7 +164,6 @@ namespace HoUrpExtension.CharacterSpecialization
             capsuleAOPass = null;
             rimLightPass?.Dispose();
             rimLightPass = null;
-            renderTargets.Release();
             CoreUtils.Destroy(compositeMaterial);
             CoreUtils.Destroy(captureClearMaterial);
             CoreUtils.Destroy(captureShadowResolveMaterial);
@@ -258,9 +228,6 @@ namespace HoUrpExtension.CharacterSpecialization
                 ? "未入队。"
                 : "当前 camera type 不支持。";
         }
-
-        private HoCharacterSpecializationSettings ResolveSettings(in RenderingData renderingData)
-            => ResolveSettings(in renderingData, GetVolumeComponent());
 
         private HoCharacterSpecializationSettings ResolveSettings(in RenderingData renderingData, HoCharacterSpecializationVolume volume)
         {
@@ -371,7 +338,7 @@ namespace HoUrpExtension.CharacterSpecialization
     internal sealed partial class HoCharacterSpecializationPass : HoDebugRenderPass
     {
         private readonly HoCharacterReferenceFrameBuffer referenceFrameBuffer = new HoCharacterReferenceFrameBuffer();
-        private static readonly ProfilingSampler ProfilingSampler = global::HoUrpExtension.NativeMarkers.Marker8;
+        private static readonly ProfilingSampler ProfilingSampler = new("Ho-CharacterSpecialization");
         private const int FaceHairDiffuseBlurIterationCount = 2;
         private const int SubjectOutlineBlurIterationCount = 2;
         private static readonly List<ShaderTagId> CaptureShaderTagIds = new List<ShaderTagId>
@@ -380,12 +347,7 @@ namespace HoUrpExtension.CharacterSpecialization
         };
         private static readonly ShaderTagId CaptureInputShaderTagId = new ShaderTagId("HoCharacterCaptureInput");
 
-        private readonly RTHandle[] captureColorTargets = new RTHandle[2];
-        private readonly RenderTargetIdentifier[] captureColorIdentifiers = new RenderTargetIdentifier[2];
         private HoCharacterSpecializationSettings settings;
-        private HoCharacterSpecializationRenderTargets renderTargets;
-        private RTHandle cameraColorTarget;
-        private RTHandle tempTexture;
         private Material compositeMaterial;
         private Material captureClearMaterial;
         private Material faceHairDiffuseMaterial;
@@ -423,27 +385,6 @@ namespace HoUrpExtension.CharacterSpecialization
 
         public void Setup(
             HoCharacterSpecializationSettings settings,
-            HoCharacterSpecializationRenderTargets renderTargets,
-            RTHandle cameraColorTarget,
-            Material compositeMaterial,
-            Material captureClearMaterial,
-            Material faceHairDiffuseMaterial,
-            Material subjectOutlineMaterial,
-            Material objectSemanticMaterial)
-        {
-            this.settings = settings;
-            this.renderTargets = renderTargets;
-            this.cameraColorTarget = cameraColorTarget;
-            this.compositeMaterial = compositeMaterial;
-            this.captureClearMaterial = captureClearMaterial;
-            this.faceHairDiffuseMaterial = faceHairDiffuseMaterial;
-            this.subjectOutlineMaterial = subjectOutlineMaterial;
-            this.objectSemanticMaterial = objectSemanticMaterial;
-            ConfigurePass();
-        }
-
-        public void SetupRenderGraph(
-            HoCharacterSpecializationSettings settings,
             Material compositeMaterial,
             Material captureClearMaterial,
             Material faceHairDiffuseMaterial,
@@ -467,160 +408,11 @@ namespace HoUrpExtension.CharacterSpecialization
 
         public void Dispose()
         {
-            ReleaseCompatibilityResources();
             referenceFrameBuffer.Dispose();
-        }
-
-        public void ReleaseCompatibilityResources()
-        {
-            ReleaseDebugResources();
-            tempTexture?.Release();
-            renderTargets?.Release();
-            cameraColorTarget = null;
-            tempTexture = null;
-            renderTargets = null;
-            for (int i = 0; i < captureColorTargets.Length; i++)
-            {
-                captureColorTargets[i] = null;
-            }
-        }
-
-        public override void OnCameraSetup(CommandBuffer cmd, ref RenderingData renderingData)
-        {
-            if (settings == null || renderTargets == null)
-            {
-                return;
-            }
-
-            if (settings.debugMode != HoCharacterSpecializationDebugMode.Off) base.OnCameraSetup(cmd, ref renderingData);
-            else
-            {
-                ReleaseDebugResources();
-                ConfigureTarget(cameraColorTarget);
-                ConfigureClear(ClearFlag.None, Color.clear);
-            }
-            renderTargets.ReAllocateIfNeeded(
-                renderingData.cameraData.cameraTargetDescriptor,
-                settings,
-                RequiresFaceCapture(settings),
-                objectSemanticMaterial != null);
-            captureColorTargets[0] = renderTargets.EyeColorTexture;
-            captureColorTargets[1] = renderTargets.EyeDataTexture;
-
-            RenderTextureDescriptor tempDescriptor = renderingData.cameraData.cameraTargetDescriptor;
-            tempDescriptor.depthBufferBits = 0;
-            tempDescriptor.depthStencilFormat = GraphicsFormat.None;
-            tempDescriptor.msaaSamples = 1;
-            EnsureHdrDescriptor(ref tempDescriptor);
-            RenderingUtils.ReAllocateIfNeeded(ref tempTexture, tempDescriptor, FilterMode.Bilinear, TextureWrapMode.Clamp, name: HoCharacterSpecializationShaderConstants.TempTextureName);
-        }
-
-        public override void Execute(ScriptableRenderContext context, ref RenderingData renderingData)
-        {
-            if (settings == null || renderTargets == null || cameraColorTarget == null || tempTexture == null || compositeMaterial == null)
-            {
-                return;
-            }
-
-            CommandBuffer cmd = CommandBufferPool.Get();
-            using (new ProfilingScope(cmd, ProfilingSampler))
-            {
-                bool needsFaceCapture = RequiresFaceCapture(settings);
-                bool needsEyeCapture = RequiresCharacterCapture(settings);
-                if (needsFaceCapture)
-                {
-                    captureColorIdentifiers[0] = renderTargets.EyeColorTexture.nameID;
-                    captureColorIdentifiers[1] = renderTargets.EyeDataTexture.nameID;
-                    cmd.SetRenderTarget(captureColorIdentifiers, renderTargets.CaptureDepthTexture.nameID);
-                    ClearCaptureTargets(cmd, captureClearMaterial);
-                    context.ExecuteCommandBuffer(cmd);
-                    cmd.Clear();
-
-                    DrawingSettings drawingSettings = CreateCharacterDrawingSettings(CaptureShaderTagIds, ref renderingData, SortingCriteria.CommonTransparent);
-                    cmd.SetGlobalFloat(HoCharacterSpecializationShaderConstants.CaptureModeId, 1.0f);
-                    context.ExecuteCommandBuffer(cmd);
-                    cmd.Clear();
-                    context.DrawRenderers(renderingData.cullResults, ref drawingSettings, ref filteringSettings, ref renderStateBlock);
-
-                    if (needsEyeCapture)
-                    {
-                        cmd.SetGlobalFloat(HoCharacterSpecializationShaderConstants.CaptureModeId, 2.0f);
-                        context.ExecuteCommandBuffer(cmd);
-                        cmd.Clear();
-                        context.DrawRenderers(renderingData.cullResults, ref drawingSettings, ref filteringSettings, ref renderStateBlock);
-                    }
-
-                    cmd.SetGlobalFloat(HoCharacterSpecializationShaderConstants.CaptureModeId, 0.0f);
-                }
-
-                Vector4 screenTexelSize = GetScreenTexelSize(renderingData.cameraData.cameraTargetDescriptor, settings);
-                bool objectSemanticReady = objectSemanticMaterial != null
-                    && renderTargets.ObjectSemanticLowTexture != null
-                    && renderTargets.ObjectSemanticHighTexture != null;
-                if (objectSemanticReady)
-                {
-                    // 语义位平面：读 OB 身份池 + 覆盖率（这两张图是 OB feature 在兼容路径里设好的全局），
-                    // 写两张 RGBA8 位平面。
-                    captureColorIdentifiers[0] = renderTargets.ObjectSemanticLowTexture.nameID;
-                    captureColorIdentifiers[1] = renderTargets.ObjectSemanticHighTexture.nameID;
-                    cmd.SetGlobalVector(
-                        HoCharacterSpecializationShaderConstants.SemanticDownsampleParamsId,
-                        GetSemanticDownsampleParams(renderingData.cameraData.cameraTargetDescriptor, settings));
-                    cmd.SetRenderTarget(captureColorIdentifiers, renderTargets.CaptureDepthTexture.nameID);
-                    Blitter.BlitTexture(cmd, tempTexture, new Vector4(1, 1, 0, 0), objectSemanticMaterial, 0);
-                    cmd.SetGlobalVector(
-                        HoCharacterSpecializationShaderConstants.ScreenTexelSizeId,
-                        screenTexelSize);
-                }
-
-                ApplyMaterialProperties(compositeMaterial, settings, GetEffectPixelScale(settings, (int)screenTexelSize.w));
-                cmd.SetGlobalBuffer(HoCharacterReferenceFrameBuffer.BufferId, referenceFrameBuffer.Capture());
-                cmd.SetGlobalBuffer(HoCharacterReferenceFrameBuffer.IdentityMapId, HoCharacterReferenceFrameBuffer.IdentityMapBuffer);
-                cmd.SetGlobalInt(HoCharacterReferenceFrameBuffer.FrameCountId, HoCharacterReferenceFrameBuffer.FrameCount);
-                Vector3 observerPosition = renderingData.cameraData.camera.transform.position;
-                cmd.SetGlobalVector(HoCharacterReferenceFrameBuffer.ViewPositionId,
-                    new Vector4(observerPosition.x, observerPosition.y, observerPosition.z, 0));
-                bool eyeColorSampled = RequiresCompositeEyeColorSample(settings);
-                if (eyeColorSampled)
-                    cmd.SetGlobalTexture(HoCharacterSpecializationShaderConstants.EyeColorTextureId, renderTargets.EyeColorTexture.nameID);
-                if (needsEyeCapture)
-                    cmd.SetGlobalTexture(HoCharacterSpecializationShaderConstants.EyeDataTextureId, renderTargets.EyeDataTexture.nameID);
-                int mainLightIndex = renderingData.lightData.mainLightIndex;
-                Vector4 lightDirection = mainLightIndex >= 0 && mainLightIndex < renderingData.lightData.visibleLights.Length
-                    ? HoCharacterSpecializationPass.GetHairShadowLightDirection(renderingData.lightData.visibleLights[mainLightIndex])
-                    : Vector4.zero;
-                cmd.SetGlobalVector(HoCharacterSpecializationShaderConstants.HairShadowLightDirectionId, lightDirection);
-                if (objectSemanticReady)
-                {
-                    cmd.SetGlobalTexture(
-                        HoCharacterSpecializationShaderConstants.ObjectSemanticLowTextureId,
-                        renderTargets.ObjectSemanticLowTexture.nameID);
-                    cmd.SetGlobalTexture(
-                        HoCharacterSpecializationShaderConstants.ObjectSemanticHighTextureId,
-                        renderTargets.ObjectSemanticHighTexture.nameID);
-                }
-
-                Blitter.BlitCameraTexture(cmd, cameraColorTarget, tempTexture, 0, true);
-                if (settings.debugMode != HoCharacterSpecializationDebugMode.Off)
-                {
-                    CoreUtils.SetRenderTarget(cmd, DebugTarget);
-                    cmd.SetGlobalTexture("_BlitTexture", tempTexture.nameID);
-                    Vector4 options = compositeMaterial.GetVector(HoCharacterSpecializationShaderConstants.OptionsId);
-                    HoDebugGrid.Draw(CommandBufferHelpers.GetRasterCommandBuffer(cmd), compositeMaterial, (int)settings.debugMode,
-                        HoCharacterSpecializationShaderConstants.OptionsId, HoCharacterSpecializationDebugViewInfo.Views,
-                        new Vector2Int(DebugTarget.rt.width, DebugTarget.rt.height), options, modeComponent: 3);
-                    PublishCompatibility(renderingData.cameraData.camera);
-                }
-                else Blitter.BlitCameraTexture(cmd, tempTexture, cameraColorTarget, RenderBufferLoadAction.DontCare, RenderBufferStoreAction.Store, compositeMaterial, 0);
-            }
-
-            context.ExecuteCommandBuffer(cmd);
-            CommandBufferPool.Release(cmd);
         }
 
         public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)
         {
-            ReleaseCompatibilityResources();
             if (settings == null || compositeMaterial == null)
             {
                 return;
@@ -684,7 +476,7 @@ namespace HoUrpExtension.CharacterSpecialization
             TextureHandle captureDepthTexture = needsCharacterCapture
                 ? UniversalRenderer.CreateRenderGraphTexture(
                     renderGraph,
-                    HoCharacterSpecializationRenderTargets.CreateDepthDescriptor(cameraData.cameraTargetDescriptor, settings),
+                    HoCharacterSpecializationDescriptors.CreateDepthDescriptor(cameraData.cameraTargetDescriptor, settings),
                     HoCharacterSpecializationShaderConstants.CaptureDepthTextureName,
                     true,
                     FilterMode.Point,
@@ -1067,9 +859,9 @@ namespace HoUrpExtension.CharacterSpecialization
                     float outlineReferenceDepth = referenceFrameBuffer.GetOutlineReferenceDepth(
                         cameraData.camera, settings.outlineHeightFadeReferenceDistance);
                     passData.outlineHeightPlane0 = CreateOutlineHeightPlane(
-                        cameraData.GetViewMatrix(), cameraData.GetGPUProjectionMatrix(), outlineReferenceDepth);
+                        cameraData.GetViewMatrix(), GL.GetGPUProjectionMatrix(cameraData.GetProjectionMatrix(), true), outlineReferenceDepth);
                     passData.outlineHeightPlane1 = cameraData.xr.enabled && cameraData.xr.singlePassEnabled && cameraData.xr.viewCount > 1
-                        ? CreateOutlineHeightPlane(cameraData.GetViewMatrix(1), cameraData.GetGPUProjectionMatrix(1), outlineReferenceDepth)
+                        ? CreateOutlineHeightPlane(cameraData.GetViewMatrix(1), GL.GetGPUProjectionMatrix(cameraData.GetProjectionMatrix(1), true), outlineReferenceDepth)
                         : passData.outlineHeightPlane0;
                 }
                 else
@@ -1305,18 +1097,6 @@ namespace HoUrpExtension.CharacterSpecialization
             ConfigureFiltering();
         }
 
-        private static void ClearCaptureTargets(CommandBuffer cmd, Material clearMaterial)
-        {
-            cmd.ClearRenderTarget(true, false, Color.clear);
-            if (clearMaterial != null)
-            {
-                cmd.DrawProcedural(Matrix4x4.identity, clearMaterial, 0, MeshTopology.Triangles, 3, 1);
-                return;
-            }
-
-            cmd.ClearRenderTarget(false, true, Color.clear);
-        }
-
         private static void ClearCaptureTargets(RasterCommandBuffer cmd, Material clearMaterial)
         {
             cmd.ClearRenderTarget(RTClearFlags.DepthStencil, Color.clear, 1.0f, 0);
@@ -1351,7 +1131,7 @@ namespace HoUrpExtension.CharacterSpecialization
             // Replaying the stencil and depth writes in a separate attachment keeps the
             // CaptureFace/CaptureEye attachment pair available for their original color draws.
             var depth = UniversalRenderer.CreateRenderGraphTexture(graph,
-                HoCharacterSpecializationRenderTargets.CreateDepthDescriptor(target, settings),
+                HoCharacterSpecializationDescriptors.CreateDepthDescriptor(target, settings),
                 "Ho Capture Shadow Input Depth Stencil", true, FilterMode.Point, TextureWrapMode.Clamp);
             var descriptor = CreateTextureDesc(target, settings, format, "Ho Capture Face Shadow Input");
             descriptor.filterMode = FilterMode.Point;
@@ -1471,32 +1251,6 @@ namespace HoUrpExtension.CharacterSpecialization
                 0.0f);
         }
 
-        private static DrawingSettings CreateCharacterDrawingSettings(List<ShaderTagId> shaderTagIds, ref RenderingData renderingData, SortingCriteria sortingCriteria)
-        {
-            DrawingSettings drawingSettings = new DrawingSettings(shaderTagIds[0], new SortingSettings(renderingData.cameraData.camera) { criteria = sortingCriteria })
-            {
-                perObjectData = renderingData.perObjectData,
-                enableDynamicBatching = renderingData.supportsDynamicBatching,
-                enableInstancing = true
-            };
-
-            for (int i = 1; i < shaderTagIds.Count; i++)
-            {
-                drawingSettings.SetShaderPassName(i, shaderTagIds[i]);
-            }
-
-            return drawingSettings;
-        }
-
-        private static void EnsureHdrDescriptor(ref RenderTextureDescriptor descriptor)
-        {
-            GraphicsFormat hdrFormat = GetHdrGraphicsFormat();
-            if (hdrFormat != GraphicsFormat.None)
-            {
-                descriptor.graphicsFormat = hdrFormat;
-            }
-        }
-
         private static void EnsureHdrTextureDesc(ref TextureDesc descriptor)
         {
             GraphicsFormat hdrFormat = GetHdrGraphicsFormat();
@@ -1548,99 +1302,8 @@ namespace HoUrpExtension.CharacterSpecialization
         }
     }
 
-    internal sealed class HoCharacterSpecializationRenderTargets
+    internal static class HoCharacterSpecializationDescriptors
     {
-        private RTHandle eyeColorTexture;
-        private RTHandle eyeDataTexture;
-        private RTHandle captureDepthTexture;
-        private RTHandle objectSemanticLowTexture;
-        private RTHandle objectSemanticHighTexture;
-
-        public RTHandle EyeColorTexture => eyeColorTexture;
-        public RTHandle EyeDataTexture => eyeDataTexture;
-        public RTHandle CaptureDepthTexture => captureDepthTexture;
-        public RTHandle ObjectSemanticLowTexture => objectSemanticLowTexture;
-        public RTHandle ObjectSemanticHighTexture => objectSemanticHighTexture;
-
-        public void ReAllocateIfNeeded(RenderTextureDescriptor cameraTextureDescriptor, HoCharacterSpecializationSettings settings,
-            bool allocateCharacterCapture, bool allocateObjectSemantic)
-        {
-            int divisor = Mathf.Max(1, (int)settings.renderScale);
-            RenderTextureDescriptor descriptor = cameraTextureDescriptor;
-            descriptor.depthBufferBits = 0;
-            descriptor.depthStencilFormat = GraphicsFormat.None;
-            descriptor.msaaSamples = 1;
-            descriptor.bindMS = false;
-            descriptor.width = Mathf.Max(1, descriptor.width / divisor);
-            descriptor.height = Mathf.Max(1, descriptor.height / divisor);
-            GraphicsFormat colorFormat = GetHdrGraphicsFormat();
-            if (colorFormat != GraphicsFormat.None)
-            {
-                descriptor.graphicsFormat = colorFormat;
-            }
-
-            if (allocateCharacterCapture)
-            {
-                RenderingUtils.ReAllocateIfNeeded(ref eyeColorTexture, descriptor, FilterMode.Bilinear, TextureWrapMode.Clamp, name: HoCharacterSpecializationShaderConstants.EyeColorTextureName);
-                RenderingUtils.ReAllocateIfNeeded(ref eyeDataTexture, descriptor, FilterMode.Point, TextureWrapMode.Clamp, name: HoCharacterSpecializationShaderConstants.EyeDataTextureName);
-            }
-            else ReleaseCharacterCaptureTextures();
-
-            if (allocateCharacterCapture || allocateObjectSemantic)
-                RenderingUtils.ReAllocateIfNeeded(ref captureDepthTexture, CreateDepthDescriptor(cameraTextureDescriptor, settings), FilterMode.Point, TextureWrapMode.Clamp, name: HoCharacterSpecializationShaderConstants.CaptureDepthTextureName);
-            else
-            {
-                captureDepthTexture?.Release();
-                captureDepthTexture = null;
-            }
-
-            RenderTextureDescriptor objectSemanticDescriptor = descriptor;
-            GraphicsFormat semanticMaskFormat = GetObjectSemanticGraphicsFormat();
-            if (semanticMaskFormat != GraphicsFormat.None)
-            {
-                objectSemanticDescriptor.graphicsFormat = semanticMaskFormat;
-            }
-
-            // Releasing instead of allocating keeps "every effect unchecked" at zero cost without
-            // reallocating the pair every frame.
-            if (allocateObjectSemantic)
-            {
-                RenderingUtils.ReAllocateIfNeeded(ref objectSemanticLowTexture, objectSemanticDescriptor, FilterMode.Bilinear, TextureWrapMode.Clamp, name: HoCharacterSpecializationShaderConstants.ObjectSemanticLowTextureName);
-                RenderingUtils.ReAllocateIfNeeded(ref objectSemanticHighTexture, objectSemanticDescriptor, FilterMode.Bilinear, TextureWrapMode.Clamp, name: HoCharacterSpecializationShaderConstants.ObjectSemanticHighTextureName);
-            }
-            else
-            {
-                ReleaseObjectSemanticTextures();
-            }
-        }
-
-        private void ReleaseObjectSemanticTextures()
-        {
-            objectSemanticLowTexture?.Release();
-            objectSemanticHighTexture?.Release();
-            objectSemanticLowTexture = null;
-            objectSemanticHighTexture = null;
-        }
-
-        private void ReleaseCharacterCaptureTextures()
-        {
-            eyeColorTexture?.Release();
-            eyeDataTexture?.Release();
-            eyeColorTexture = null;
-            eyeDataTexture = null;
-        }
-
-        public void Release()
-        {
-            ReleaseCharacterCaptureTextures();
-            captureDepthTexture?.Release();
-            objectSemanticLowTexture?.Release();
-            objectSemanticHighTexture?.Release();
-            captureDepthTexture = null;
-            objectSemanticLowTexture = null;
-            objectSemanticHighTexture = null;
-        }
-
         internal static RenderTextureDescriptor CreateDepthDescriptor(RenderTextureDescriptor cameraTextureDescriptor, HoCharacterSpecializationSettings settings)
         {
             int divisor = Mathf.Max(1, (int)settings.renderScale);
@@ -1688,38 +1351,5 @@ namespace HoUrpExtension.CharacterSpecialization
             return format != GraphicsFormat.None && SystemInfo.IsFormatSupported(format, GraphicsFormatUsage.Render);
         }
 
-        private static GraphicsFormat GetHdrGraphicsFormat()
-        {
-            const GraphicsFormat preferredFormat = GraphicsFormat.R16G16B16A16_SFloat;
-            if (SystemInfo.IsFormatSupported(preferredFormat, GraphicsFormatUsage.Render))
-            {
-                return preferredFormat;
-            }
-
-            GraphicsFormat format = SystemInfo.GetGraphicsFormat(DefaultFormat.HDR);
-            if (format != GraphicsFormat.None && SystemInfo.IsFormatSupported(format, GraphicsFormatUsage.Render))
-            {
-                return format;
-            }
-
-            format = SystemInfo.GetGraphicsFormat(DefaultFormat.LDR);
-            return format != GraphicsFormat.None && SystemInfo.IsFormatSupported(format, GraphicsFormatUsage.Render)
-                ? format
-                : GraphicsFormat.B8G8R8A8_UNorm;
-        }
-
-        private static GraphicsFormat GetObjectSemanticGraphicsFormat()
-        {
-            const GraphicsFormat preferredFormat = GraphicsFormat.R8G8B8A8_UNorm;
-            if (SystemInfo.IsFormatSupported(preferredFormat, GraphicsFormatUsage.Render))
-            {
-                return preferredFormat;
-            }
-
-            GraphicsFormat format = SystemInfo.GetGraphicsFormat(DefaultFormat.LDR);
-            return format != GraphicsFormat.None && SystemInfo.IsFormatSupported(format, GraphicsFormatUsage.Render)
-                ? format
-                : GraphicsFormat.B8G8R8A8_UNorm;
-        }
     }
 }

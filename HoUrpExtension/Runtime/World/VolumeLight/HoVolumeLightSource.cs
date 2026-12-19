@@ -31,7 +31,6 @@ namespace HoUrpExtension.VolumeLight
         public bool jitter = true;
         public string Status { get; internal set; } = "等待 Ho-VolumeLight Feature";
         /// <summary>Last status for this source on a particular camera, independent of the latest camera rendered.</summary>
-        public bool TryGetStatus(Camera camera, out string status) => HoVolumeLightDiagnostics.TryGetStatus(camera, this, out status);
         private Light cachedLight;
         internal Light Source => cachedLight ? cachedLight : (cachedLight = GetComponent<Light>());
         private void OnEnable() { if (!Active.Contains(this)) Active.Add(this); }

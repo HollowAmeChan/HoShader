@@ -1,5 +1,3 @@
-#pragma warning disable CS0618, CS0672
-
 using UnityEngine;
 using UnityEngine.Experimental.Rendering;
 using UnityEngine.Rendering;
@@ -10,12 +8,10 @@ namespace HoUrpExtension.GeometryBuffer
 {
     internal sealed class HoGeometryBufferSkyPass : ScriptableRenderPass
     {
-        private static readonly ProfilingSampler ProfilingSampler = global::HoUrpExtension.NativeMarkers.Marker12;
+        private static readonly ProfilingSampler ProfilingSampler = new("Ho-GeometryBuffer Sky");
         private static readonly int BlitTextureId = Shader.PropertyToID("_BlitTexture");
 
         private HoGeometryBufferSettings settings;
-        private HoGeometryBufferRenderTargets renderTargets;
-        private RTHandle cameraColorTarget;
         private Material skyCaptureMaterial;
 
         private sealed class PassData
@@ -29,81 +25,17 @@ namespace HoUrpExtension.GeometryBuffer
 
         public void Setup(
             HoGeometryBufferSettings settings,
-            HoGeometryBufferRenderTargets renderTargets,
-            RTHandle cameraColorTarget,
             Material skyCaptureMaterial)
         {
             this.settings = settings;
-            this.renderTargets = renderTargets;
-            this.cameraColorTarget = cameraColorTarget;
             this.skyCaptureMaterial = skyCaptureMaterial;
             renderPassEvent = settings != null ? settings.skyPassEvent : RenderPassEvent.AfterRenderingSkybox;
             ConfigureInput(ScriptableRenderPassInput.Color);
             requiresIntermediateTexture = true;
-        }
-
-        public void SetupRenderGraph(
-            HoGeometryBufferSettings settings,
-            HoGeometryBufferRenderTargets renderTargets,
-            Material skyCaptureMaterial)
-        {
-            this.settings = settings;
-            this.renderTargets = renderTargets;
-            this.skyCaptureMaterial = skyCaptureMaterial;
-            renderPassEvent = settings != null ? settings.skyPassEvent : RenderPassEvent.AfterRenderingSkybox;
-            ConfigureInput(ScriptableRenderPassInput.Color);
-            requiresIntermediateTexture = true;
-        }
-
-        public void ReleaseCompatibilityResources()
-        {
-            cameraColorTarget = null;
-        }
-
-        public override void OnCameraSetup(CommandBuffer cmd, ref RenderingData renderingData)
-        {
-            if (!ShouldRender())
-            {
-                return;
-            }
-
-            renderTargets.ReAllocateSkyIfNeeded(renderingData.cameraData.cameraTargetDescriptor, settings);
-            ConfigureTarget(renderTargets.SkyTexture);
-            ConfigureClear(ClearFlag.Color, Color.clear);
-        }
-
-        public override void Execute(ScriptableRenderContext context, ref RenderingData renderingData)
-        {
-            if (!ShouldRender() ||
-                cameraColorTarget == null ||
-                renderTargets.NormalDepthTexture == null ||
-                renderTargets.SkyTexture == null)
-            {
-                return;
-            }
-
-            CommandBuffer cmd = CommandBufferPool.Get();
-            using (new ProfilingScope(cmd, ProfilingSampler))
-            {
-                cmd.SetGlobalTexture(HoGeometryBufferShaderConstants.NormalDepthTextureId, renderTargets.NormalDepthTexture.nameID);
-                if (renderTargets.CoverageTexture != null)
-                {
-                    cmd.SetGlobalTexture(HoGeometryBufferShaderConstants.CoverageTextureId, renderTargets.CoverageTexture.nameID);
-                }
-
-                cmd.SetGlobalFloat(HoGeometryBufferShaderConstants.CoverageTextureValidId, renderTargets.CoverageTexture != null ? 1.0f : 0.0f);
-                Blitter.BlitCameraTexture(cmd, cameraColorTarget, renderTargets.SkyTexture, skyCaptureMaterial, 0);
-                cmd.SetGlobalTexture(HoGeometryBufferShaderConstants.SkyTextureId, renderTargets.SkyTexture.nameID);
-                cmd.SetGlobalFloat(HoGeometryBufferShaderConstants.SkyTextureValidId, 1.0f);
-            }
-
-            context.ExecuteCommandBuffer(cmd);
-            CommandBufferPool.Release(cmd);
         }
 
         public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)
         {
-            ReleaseCompatibilityResources();
             if (!ShouldRender())
             {
                 return;
@@ -172,7 +104,6 @@ namespace HoUrpExtension.GeometryBuffer
         private bool ShouldRender()
         {
             return settings != null &&
-                renderTargets != null &&
                 skyCaptureMaterial != null;
         }
 

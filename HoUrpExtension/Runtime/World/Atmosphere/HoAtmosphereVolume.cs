@@ -22,19 +22,11 @@ namespace HoUrpExtension.Atmosphere
 
     [Serializable, VolumeComponentMenu(HoVolumeNames.Atmosphere)]
     [SupportedOnRenderPipeline(typeof(UniversalRenderPipelineAsset))]
-#if UNITY_6000_3_OR_NEWER
     [DisplayInfo(name = HoVolumeNames.Atmosphere)]
-#endif
     public sealed class HoAtmosphereVolume : VolumeComponent, IPostProcessComponent
     {
-        public HoAtmosphereVolume()
-        {
-#if !UNITY_6000_3_OR_NEWER
-            displayName = HoVolumeNames.Atmosphere;
-#endif
-        }
 
-        [InspectorName("环境输入启用"), Tooltip("仅覆盖环境辐射输入，不关闭基础大气区域介质。\n\n未覆盖的运行参数沿用 Ho Atmosphere Feature 兜底值。")]
+        [InspectorName("环境输入启用"), Tooltip("在大气已开启时提供环境辐射。关闭此项保留区域介质。")]
         public BoolParameter enable = new BoolParameter(true);
 
         [InspectorName("启用"), Tooltip("为当前相机发布体积介质和所选环境输入。")]

@@ -1,4 +1,3 @@
-#pragma warning disable CS0618, CS0672
 using System;
 using HoUrpExtension.Atmosphere;
 using HoUrpExtension.Debugging;
@@ -45,11 +44,8 @@ namespace HoUrpExtension.VolumeLight
         public bool HasMaterial => material != null;
         public int HistoryCameraCount => reconstruction.Count;
         public int DustClusterCount => dustPass != null ? dustPass.ParticleCount : 0;
-        [System.Obsolete("Dust is drawn as texture clusters. Use DustClusterCount.")]
-        public int DustParticleCount => DustClusterCount;
         public bool DustCapacityLimited => dustPass != null && dustPass.CapacityLimited;
         public bool HasDustMaterial => dustPass != null && dustPass.HasMaterial;
-        public int LocalLightCount => localPass != null ? localPass.Count : 0;
         public void ResetHistory() => reconstruction.Dispose();
         public override void Create()
         {
@@ -57,7 +53,7 @@ namespace HoUrpExtension.VolumeLight
             dustPass?.Dispose(); dustPass = new HoVolumeLightDustPass();
             localPass?.Dispose(); localPass = new HoVolumeLightLocalPass();
             pass = new SolarPass(this);
-            debugPass?.ReleaseDebugResources();
+
             debugPass = new SolarDebugPass(pass);
             if (!registered)
             {
@@ -75,13 +71,12 @@ namespace HoUrpExtension.VolumeLight
             localPass?.SetContext(context);
             if (!isActive)
             {
-                HoVolumeLightDiagnostics.Remove(camera);
                 ReleaseResources();
             }
         }
         private void ReleaseResources()
         {
-            debugPass?.ReleaseDebugResources();
+
             ResetHistory(); blueNoise = null;
             dustPass?.Dispose();
             localPass?.Dispose();
@@ -101,14 +96,12 @@ namespace HoUrpExtension.VolumeLight
                 (data.cameraData.cameraType != CameraType.Game && data.cameraData.cameraType != CameraType.SceneView))
             {
                 Status = "本相机未启用";
-                HoVolumeLightDiagnostics.Remove(data.cameraData.camera);
                 reconstruction.Remove(data.cameraData.camera);
                 return;
             }
             if (!enabled)
             {
                 Status = "本相机未启用";
-                HoVolumeLightDiagnostics.Remove(data.cameraData.camera);
                 ReleaseCameraResources(data.cameraData.camera);
                 return;
             }
@@ -122,7 +115,7 @@ namespace HoUrpExtension.VolumeLight
             if (main < 0 || data.lightData.visibleLights[main].lightType != LightType.Directional)
             {
                 Status = "局部体积光；无主方向光";
-                reconstruction.Remove(data.cameraData.camera); dustPass.Dispose(); debugPass.ReleaseDebugResources();
+                reconstruction.Remove(data.cameraData.camera); dustPass.Dispose();
                 return;
             }
             Shader shader = settings.shader != null ? settings.shader : Resources.Load<Shader>("HoVolumeLightSolarHD");
@@ -163,7 +156,7 @@ namespace HoUrpExtension.VolumeLight
             renderer.EnqueuePass(pass);
             dustPass.Setup(Mathf.Max(0, HoAtmosphereRegion.Finite(intensity)), g); renderer.EnqueuePass(dustPass);
             if (debug != 0) debugPass.Enqueue(renderer, data.cameraData.camera);
-            else debugPass.ReleaseDebugResources();
+
             Status = "已安排太阳 HD";
         }
         protected override void Dispose(bool disposing)
@@ -247,7 +240,7 @@ namespace HoUrpExtension.VolumeLight
                 TextureHandle raw = reconstruct ? graph.CreateTexture(new TextureDesc(descriptor.width, descriptor.height)
                     { name = "Ho-VolumeLight Samples", colorFormat = GraphicsFormat.R16G16B16A16_SFloat, clearBuffer = false }) : TextureHandle.nullHandle;
                 var shadows = frameData.Get<UniversalShadowData>();
-                using (var builder = graph.AddRasterRenderPass<Data>(debugOutput ? "Ho-VolumeLight Debug" : "Ho-VolumeLight Solar HD", out var data, debugOutput ? global::HoUrpExtension.NativeMarkers.Marker47 : global::HoUrpExtension.NativeMarkers.Marker51))
+                using (var builder = graph.AddRasterRenderPass<Data>(debugOutput ? "Ho-VolumeLight Debug" : "Ho-VolumeLight Solar HD", out var data, debugOutput ? HoVolumeLightRendererFeatureProfiling.VolumeLightDebug : HoVolumeLightRendererFeatureProfiling.VolumeLightSolarHD))
                 {
                     data.material = material; data.parameters = parameters; data.debug = debugOutput ? debug : 0; data.medium = medium; data.time = medium.snapshot.sampleTime; data.shaderPass = debugOutput ? 1 : 0;
                     data.sampling = sampling;
@@ -287,5 +280,11 @@ namespace HoUrpExtension.VolumeLight
                 owner.Status = owner.reconstructionUnavailable ? "太阳 HD 可用；自定义 Shader 缺少抗锯齿 Pass" : "太阳 HD 可用";
             }
         }
+    }
+
+    internal static class HoVolumeLightRendererFeatureProfiling
+    {
+        internal static readonly UnityEngine.Rendering.ProfilingSampler VolumeLightDebug = new("Ho-VolumeLight Debug");
+        internal static readonly UnityEngine.Rendering.ProfilingSampler VolumeLightSolarHD = new("Ho-VolumeLight Solar HD");
     }
 }

@@ -2,7 +2,6 @@ using HoUrpExtension.RT;
 // Copyright (c) 2020-2026, NVIDIA CORPORATION. All rights reserved.
 // Neighbor-offset generation is adapted from UnityPathTracing's RtxdiUtils.
 // NVIDIA portions are governed by ../RTDI/ThirdParty/RTXDI/LICENSE.txt, not the package MIT license.
-#pragma warning disable CS0618
 using System;
 using UnityEngine;
 using UnityEngine.Experimental.Rendering;
@@ -78,7 +77,7 @@ namespace HoUrpExtension.RTGI
                 neighbors.SetData(offsets);
             }
             var desc=new RenderTextureDescriptor(w,h){graphicsFormat=format,depthStencilFormat=GraphicsFormat.None,msaaSamples=1,enableRandomWrite=true};
-            RenderingUtils.ReAllocateIfNeeded(ref diffuse,desc,FilterMode.Point,TextureWrapMode.Clamp,name:"HoRTGI Diffuse");
+            RenderingUtils.ReAllocateHandleIfNeeded(ref diffuse,desc,FilterMode.Point,TextureWrapMode.Clamp,name:"HoRTGI Diffuse");
         }
         internal void Complete(Matrix4x4 view,Matrix4x4 projection,Camera camera,uint revision,int signature)
         {
@@ -97,7 +96,7 @@ namespace HoUrpExtension.RTGI
             if(!environmentSampling){environmentPdf?.Release();environmentPdf=null;environmentPdfReady=false;return;}
             var desc=new RenderTextureDescriptor(EnvironmentPdfSize,EnvironmentPdfSize)
             {graphicsFormat=GraphicsFormat.R32_SFloat,depthStencilFormat=GraphicsFormat.None,msaaSamples=1,enableRandomWrite=true,useMipMap=true,autoGenerateMips=false};
-            if(RenderingUtils.ReAllocateIfNeeded(ref environmentPdf,desc,FilterMode.Point,TextureWrapMode.Clamp,name:"HoRTGI environment PDF"))environmentPdfReady=false;
+            if(RenderingUtils.ReAllocateHandleIfNeeded(ref environmentPdf,desc,FilterMode.Point,TextureWrapMode.Clamp,name:"HoRTGI environment PDF"))environmentPdfReady=false;
         }
         internal void PrepareDenoiser(bool enabled,ComputeShader[] shaders)
         {

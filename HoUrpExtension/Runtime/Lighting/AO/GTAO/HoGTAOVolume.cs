@@ -49,17 +49,9 @@ namespace HoUrpExtension.GTAO
 
     [VolumeComponentMenu(HoVolumeNames.GTAO)]
     [SupportedOnRenderPipeline(typeof(UniversalRenderPipelineAsset))]
-#if UNITY_6000_3_OR_NEWER
     [DisplayInfo(name = HoVolumeNames.GTAO)]
-#endif
     public sealed class HoGTAOVolume : VolumeComponent, IPostProcessComponent
     {
-        public HoGTAOVolume()
-        {
-#if !UNITY_6000_3_OR_NEWER
-            displayName = HoVolumeNames.GTAO;
-#endif
-        }
 
         [InspectorName("启用"), Tooltip("启用 Ho-GTAO，并将结果发布给材质和调试输出。\n\n读取 Ho GeometryBuffer 的原始深度和法线；Renderer 中应先放置几何数据生产 Feature。")]
         public BoolParameter enable = new BoolParameter(false);

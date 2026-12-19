@@ -3,52 +3,11 @@ using UnityEngine.Experimental.Rendering;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.RenderGraphModule;
 using UnityEngine.Rendering.Universal;
-#pragma warning disable CS0618, CS0672
 
 namespace HoUrpExtension.PostProcessing
 {
     internal sealed partial class ImageProcessPass
     {
-        private void ApplyRGBBlurV2Layer(CommandBuffer cmd, RenderTextureDescriptor sourceDescriptor, RTHandle source, RTHandle destination, ImageProcessRuntimeLayer runtimeLayer)
-        {
-            ImageProcessLayer layer = runtimeLayer.settings;
-            Material material = runtimeLayer.material;
-            ApplyLayerProperties(layer, material);
-
-            float maxChannelBlur = Mathf.Clamp01(Mathf.Max(layer.parameters0.x, layer.parameters0.y, layer.parameters0.z) * layer.intensity);
-            int downScale = maxChannelBlur > 0.0001f ? 2 : 1;
-            int iterations = Mathf.Clamp(2 + Mathf.RoundToInt(maxChannelBlur * 4.0f), 2, 6);
-            float radius = Mathf.Lerp(0.75f, 9.0f, maxChannelBlur);
-
-            RenderTextureDescriptor blurDescriptor = sourceDescriptor;
-            blurDescriptor.width = Mathf.Max(1, sourceDescriptor.width / downScale);
-            blurDescriptor.height = Mathf.Max(1, sourceDescriptor.height / downScale);
-            blurDescriptor.depthBufferBits = 0;
-            blurDescriptor.depthStencilFormat = GraphicsFormat.None;
-            blurDescriptor.msaaSamples = 1;
-            EnsureHdrDescriptor(ref blurDescriptor);
-
-            RenderingUtils.ReAllocateIfNeeded(ref rgbBlurTextureA, blurDescriptor, FilterMode.Bilinear, TextureWrapMode.Clamp, name: "_HoExtImageProcessRGBBlurV2A");
-            RenderingUtils.ReAllocateIfNeeded(ref rgbBlurTextureB, blurDescriptor, FilterMode.Bilinear, TextureWrapMode.Clamp, name: "_HoExtImageProcessRGBBlurV2B");
-
-            RTHandle current = rgbBlurTextureA;
-            RTHandle next = rgbBlurTextureB;
-            material.SetFloat(ImageProcessShaderConstants.RadiusId, radius);
-            Blitter.BlitCameraTexture(cmd, source, current, material, 0);
-
-            for (int i = 1; i < iterations; i++)
-            {
-                material.SetFloat(ImageProcessShaderConstants.RadiusId, radius + i);
-                Blitter.BlitCameraTexture(cmd, current, next, material, 0);
-                RTHandle swap = current;
-                current = next;
-                next = swap;
-            }
-
-            cmd.SetGlobalTexture(ImageProcessShaderConstants.OriginalTexId, source);
-            cmd.SetGlobalTexture(ImageProcessShaderConstants.BlurredTexId, current);
-            Blitter.BlitCameraTexture(cmd, source, destination, material, 1);
-        }
 
         private TextureHandle RecordRGBBlurV2Layer(
             RenderGraph renderGraph,

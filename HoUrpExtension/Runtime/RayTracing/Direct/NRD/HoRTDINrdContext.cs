@@ -1,4 +1,3 @@
-#pragma warning disable CS0618
 using System;
 using System.Collections.Generic;
 using HoUrpExtension.NRD;
@@ -20,7 +19,6 @@ namespace HoUrpExtension.RTDI.NRD
         internal bool ValidationDisableSceneViewPreview,ValidationForceSceneViewPreview,ValidationUseJitteredProjection;
         internal bool ValidationPreserveWorldHistory,ValidationDisableStableDiffuseHistory,ValidationForceWorldReset,ValidationSkipVisibilityConfidence,ValidationTraceVisibilityConfidence;
         internal int ValidationVisibilityFilterPasses=2;
-        internal Action<CommandBuffer,RenderTargetIdentifier> ValidationMotionCapture;
         #endif
         private static readonly int[] signalHistoryBindings={Shader.PropertyToID("_HoRTDINrdHistorySpec"),Shader.PropertyToID("_HoRTDINrdHistoryDiff"),Shader.PropertyToID("_HoRTDINrdHistorySpecFast"),Shader.PropertyToID("_HoRTDINrdHistoryDiffFast")};
         internal bool ObserveLightingStability(bool changed)
@@ -42,13 +40,12 @@ namespace HoUrpExtension.RTDI.NRD
         internal HoRTDINrdContext(ComputeShader[] shaders,uint denoiserType=14,string[] pipelineIdentifiers=null,string[][] pipelineResources=null,bool highPrecisionColorPool=false)
             :base(shaders,denoiserType,pipelineIdentifiers??HoRTDINrdManifest.Identifiers,pipelineResources??HoRTDINrdManifest.Resources,highPrecisionColorPool)
         {ApplySettings(HoRTDINrdProfile.DenseDI());}
-        internal void BindPrimaryGuide(CommandBuffer cmd,HoRTPrimarySurfaceInputs primary,bool compatibility,CameraData camera,GraphicsBuffer history,bool historyValid,GraphicsBuffer signalScale)
+        internal void BindPrimaryGuide(CommandBuffer cmd,HoRTPrimarySurfaceInputs primary,GraphicsBuffer history,bool historyValid,GraphicsBuffer signalScale)
         {
             for(int index=4;index<=10;index++)
             {
                 if(index!=4&&index!=9&&index!=10)continue;
-                if(compatibility)HoRTPrimarySurfaceInputs.BindCompatibilityCompute(cmd,shaders[index],kernels[index],camera);
-                else primary.Bind(CommandBufferHelpers.GetComputeCommandBuffer(cmd),shaders[index],kernels[index]);
+                primary.Bind(CommandBufferHelpers.GetComputeCommandBuffer(cmd),shaders[index],kernels[index]);
                 if(index==4){cmd.SetComputeBufferParam(shaders[index],kernels[index],"_HoRTDIHistory",history);cmd.SetComputeIntParam(shaders[index],"_HoRTDINrdGuideHistoryValid",historyValid?1:0);cmd.SetComputeBufferParam(shaders[index],kernels[index],"_HoRTDINrdScale",signalScale);}
             }
         }

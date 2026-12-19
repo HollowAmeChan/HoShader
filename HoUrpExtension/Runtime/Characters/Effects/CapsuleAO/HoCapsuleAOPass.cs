@@ -1,5 +1,3 @@
-#pragma warning disable CS0618, CS0672
-
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Experimental.Rendering;
@@ -49,7 +47,6 @@ namespace HoUrpExtension.CharacterSpecialization
         }
 
         private Material material;
-        private readonly Dictionary<int, RTHandle> compatibilityMasks = new Dictionary<int, RTHandle>();
         private HoCapsuleAOConfiguration configuration;
         internal string Status { get; private set; } = "未启用。";
         internal int LastCapsuleCount { get; private set; }
@@ -210,52 +207,9 @@ namespace HoUrpExtension.CharacterSpecialization
                 && !camera.stereoEnabled && type == CameraRenderType.Base && camera.rect == new Rect(0, 0, 1, 1)
                 && !descriptor.useDynamicScale && descriptor.dimension == TextureDimension.Tex2D;
 
-        public override void Execute(ScriptableRenderContext context, ref RenderingData renderingData)
-        {
-            LastCapsuleCount = LastReceiverCount = 0;
-            var cameraData = renderingData.cameraData;
-            Camera camera = cameraData.camera;
-            var descriptor = cameraData.cameraTargetDescriptor;
-            if (!Supported(camera, cameraData.renderType, descriptor))
-            { Status = "当前相机配置不支持接收面叠加。"; return; }
-            Matrix4x4 vp = GL.GetGPUProjectionMatrix(cameraData.GetProjectionMatrix(), true) * cameraData.GetViewMatrix();
-            if (!Prepare(camera, descriptor.width, descriptor.height, vp, out Inputs inputs)) return;
-            compatibilityMasks.TryGetValue(camera.GetInstanceID(), out RTHandle visibility);
-            descriptor.graphicsFormat = GraphicsFormat.R8_UNorm;
-            descriptor.depthStencilFormat = GraphicsFormat.None; descriptor.depthBufferBits = 0;
-            descriptor.msaaSamples = 1; descriptor.bindMS = false; descriptor.sRGB = false;
-            descriptor.useMipMap = descriptor.autoGenerateMips = descriptor.enableRandomWrite = false;
-            descriptor.memoryless = RenderTextureMemoryless.None;
-            RenderingUtils.ReAllocateIfNeeded(ref visibility, descriptor, FilterMode.Point, TextureWrapMode.Clamp,
-                name: "Ho Capsule AO Receiver Visibility");
-            compatibilityMasks[camera.GetInstanceID()] = visibility;
-            var cmd = CommandBufferPool.Get("Ho Capsule AO Receiver Overlay");
-            CoreUtils.SetRenderTarget(cmd, visibility, ClearFlag.Color, Color.white);
-            cmd.SetGlobalVector(SizeId, inputs.screenSize); cmd.SetGlobalMatrix(VPId, inputs.vp);
-            cmd.SetGlobalInt(CountId, inputs.count);
-            cmd.SetGlobalVectorArray(AId, inputs.a); cmd.SetGlobalVectorArray(BId, inputs.b);
-            var c = inputs.configuration;
-            cmd.SetGlobalVector(ParamsId, new Vector4(c.strength, c.distance, (float)c.mode, 0));
-            cmd.SetGlobalVector(CrossId, new Vector4(c.crossLength, c.crossWidth, c.crossAngle * Mathf.Deg2Rad, c.crossSoftness));
-            cmd.SetGlobalFloat(RotationId, c.crossRotation * Mathf.Deg2Rad);
-            cmd.EnableScissorRect(inputs.scissor);
-            foreach (Surface surface in inputs.surfaces)
-                for (int submesh = 0; submesh < surface.submeshCount; submesh++)
-                    cmd.DrawRenderer(surface.renderer, material, submesh, 0);
-            cmd.DisableScissorRect(); cmd.SetGlobalInt(CountId, 0);
-            CoreUtils.SetRenderTarget(cmd, cameraData.renderer.cameraColorTargetHandle, ClearFlag.None);
-            cmd.SetGlobalTexture(VisibilityId, visibility);
-            cmd.EnableScissorRect(inputs.scissor);
-            cmd.DrawProcedural(Matrix4x4.identity, material, 1, MeshTopology.Triangles, 3);
-            cmd.DisableScissorRect();
-            context.ExecuteCommandBuffer(cmd); CommandBufferPool.Release(cmd);
-        }
-
         internal void Dispose()
         {
             CoreUtils.Destroy(material); material = null;
-            foreach (RTHandle mask in compatibilityMasks.Values) mask.Release();
-            compatibilityMasks.Clear();
         }
     }
 }

@@ -111,11 +111,7 @@ namespace HoUrpExtension.Editor.GeometryBuffer
 
         private static UnityEngine.Object ResolveObject(int id)
         {
-#if UNITY_6000_3_OR_NEWER
             return EditorUtility.EntityIdToObject(id);
-#else
-            return EditorUtility.InstanceIDToObject(id);
-#endif
         }
 
         private static void SynchronizeRenderer(Renderer renderer)

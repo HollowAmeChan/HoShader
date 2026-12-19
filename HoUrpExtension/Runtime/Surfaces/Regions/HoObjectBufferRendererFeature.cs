@@ -1,5 +1,3 @@
-#pragma warning disable CS0618, CS0672
-
 using HoUrpExtension.AttributeComposite;
 using HoUrpExtension.Debugging;
 using UnityEngine;
@@ -21,7 +19,6 @@ namespace HoUrpExtension.ObjectBuffer
         private HoAttributeCompositeSettings maskSettings = new HoAttributeCompositeSettings();
 
         private readonly HoObjectBufferSettings runtimeSettings = new HoObjectBufferSettings();
-        private readonly HoObjectBufferRenderTargets renderTargets = new HoObjectBufferRenderTargets();
         private HoObjectBufferPass outputPass;
         private HoObjectBufferDebugPass debugPass;
         private HoRegionMaskPublication publication;
@@ -45,17 +42,10 @@ namespace HoUrpExtension.ObjectBuffer
         {
             RegisterCameraReset();
             outputPass = new HoObjectBufferPass();
-            debugPass?.ReleaseDebugResources();
+
             debugPass = new HoObjectBufferDebugPass();
             publication?.Dispose();
             publication = new HoRegionMaskPublication(this);
-        }
-
-        public override void SetupRenderPasses(ScriptableRenderer renderer, in RenderingData renderingData)
-        {
-            publication?.SetupRenderPasses(renderer, in renderingData);
-            if (ShouldRender(in renderingData) && ShouldDebug(in renderingData))
-                debugPass?.Setup(runtimeSettings, renderTargets, renderer.cameraColorTargetHandle, debugMaterial);
         }
 
         public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
@@ -65,7 +55,7 @@ namespace HoUrpExtension.ObjectBuffer
             if (rendersIdentity)
                 EnqueueIdentity(renderer, in renderingData);
             else
-                ReleaseCompatibilityResources(true);
+                HoObjectBufferPass.ResetGlobalState();
 
             publication?.Enqueue(renderer, in renderingData, volume, rendersIdentity ? outputPass.renderPassEvent : null);
         }
@@ -75,15 +65,15 @@ namespace HoUrpExtension.ObjectBuffer
             bool shouldDebug = ShouldDebug(in renderingData);
             EnsureMaterials(shouldDebug);
 
-            outputPass.Setup(runtimeSettings, renderTargets, fallbackMaterial, resolveMaterial, runtimeSettings.RequestedSampleCount, ShouldProduceSelections());
+            outputPass.Setup(runtimeSettings, fallbackMaterial, resolveMaterial, runtimeSettings.RequestedSampleCount, ShouldProduceSelections());
             renderer.EnqueuePass(outputPass);
 
             if (debugPass != null && shouldDebug)
             {
-                debugPass.Setup(runtimeSettings, renderTargets, null, debugMaterial);
+                debugPass.Setup(runtimeSettings, debugMaterial);
                 debugPass.Enqueue(renderer, renderingData.cameraData.camera);
             }
-            else debugPass?.ReleaseDebugResources();
+
         }
 
         protected override void Dispose(bool disposing)
@@ -91,10 +81,7 @@ namespace HoUrpExtension.ObjectBuffer
             UnregisterCameraReset();
             publication?.Dispose();
             publication = null;
-            renderTargets.Release();
-            outputPass?.ReleaseCompatibilityResources();
             outputPass = null;
-            debugPass?.ReleaseCompatibilityResources();
             debugPass = null;
             CoreUtils.Destroy(fallbackMaterial);
             CoreUtils.Destroy(resolveMaterial);
@@ -135,12 +122,6 @@ namespace HoUrpExtension.ObjectBuffer
             HoObjectBufferRegistry.EnsureBuilt();
             HoObjectBufferPass.ResetGlobalState();
             HoRegionMaskPublication.ResetCameraState(camera);
-        }
-
-        private void ReleaseCompatibilityResources(bool resetGlobalState = false)
-        {
-            outputPass?.ReleaseCompatibilityResources(resetGlobalState);
-            renderTargets.Release();
         }
 
         private bool ShouldRender(in RenderingData renderingData)
