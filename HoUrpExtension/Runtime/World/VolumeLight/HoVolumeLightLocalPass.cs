@@ -15,9 +15,7 @@ namespace HoUrpExtension.VolumeLight
         private RTHandle noise;
         private float intensity, anisotropy, distance;
         private bool useScissor;
-        private ScriptableRenderContext renderContext;
         internal static RTHandle DebugShadowTarget;
-        internal void SetContext(ScriptableRenderContext context) => renderContext = context;
         private readonly List<HoVolumeLightSource> sources = new();
         private readonly Dictionary<int, int> visibleIndices = new();
         // Scratch space for recording only. RenderGraph jobs receive their own matrix copies.
@@ -173,6 +171,8 @@ namespace HoUrpExtension.VolumeLight
             }
             var rendering = frame.Get<UniversalRenderingData>();
             var shadowData = frame.Get<UniversalShadowData>();
+            // A nested camera or renderer rebuild can invalidate a context saved by a camera callback.
+            var cullContext = frame.Get<CullContextData>();
             if (material == null)
             {
                 var shader = Resources.Load<Shader>("HoVolumeLightLocal");
@@ -254,7 +254,7 @@ namespace HoUrpExtension.VolumeLight
                     culling.cullingMask = uint.MaxValue;
                     culling.shadowDistance = range * 2;
                     culling.cullingOptions = CullingOptions.ShadowCasters | CullingOptions.NeedsLighting;
-                    shadowCull = renderContext.Cull(ref culling);
+                    shadowCull = cullContext.Cull(ref culling);
                     shadowIndex = -1;
                     for (int i = 0; i < shadowCull.visibleLights.Length; ++i)
                         if (shadowCull.visibleLights[i].light == light)
@@ -277,7 +277,7 @@ namespace HoUrpExtension.VolumeLight
                         splits[face] = split;
                     }
                     perLight[shadowIndex] = new LightShadowCasterCullingInfo { splitRange = new RangeInt(0, faces), projectionType = BatchCullingProjectionType.Perspective };
-                    renderContext.CullShadowCasters(shadowCull, new ShadowCastersCullingInfos { splitBuffer = splits, perLightInfos = perLight });
+                    cullContext.CullShadowCasters(shadowCull, new ShadowCastersCullingInfos { splitBuffer = splits, perLightInfos = perLight });
                     splits.Dispose();
                     perLight.Dispose();
                     shadow = graph.CreateTexture(new TextureDesc(resolution * columns, resolution * rows)

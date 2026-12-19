@@ -65,7 +65,6 @@ namespace HoUrpExtension.VolumeLight
         private void SceneUnloaded(Scene scene) => ResetHistory();
         private void BeginCamera(ScriptableRenderContext context, Camera camera)
         {
-            localPass?.SetContext(context);
             if (!isActive)
             {
                 ReleaseResources();
