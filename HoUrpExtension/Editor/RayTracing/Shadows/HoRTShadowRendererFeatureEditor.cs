@@ -78,7 +78,7 @@ namespace HoUrpExtension.Editor.RTShadow
                     EditorGUILayout.LabelField("当前默认角度", effective.angularDiameter.ToString("0.####") + "°");
                     EditorGUILayout.LabelField("当前调试", effective.debugMode + " / slot " + effective.debugLight);
                 }
-                foreach (var item in feature.LightDiagnostics)
+                foreach (var item in feature.LightOutputs)
                 {
                     EditorGUILayout.LabelField($"Slot {item.Slot} · ID {item.LightId}", item.Light != null ? item.Light.name : "已销毁");
                     EditorGUILayout.LabelField("  实际输出", $"{item.Width}×{item.Height} / {item.Reconstruction} / history {item.HistoryFrame}" + (item.HistoryReset ? " / reset" : ""));

@@ -29,8 +29,6 @@ namespace HoUrpExtension.GeometryData
         public static readonly int AvailableId = Shader.PropertyToID("_HoGDOutlineAvailable");
         public static int EntryCount { get; private set; }
         public static int ProducerCount => Producers.Count;
-        public static int PublishedSourceCount => !dirty && entries != null && entries.IsValid() ? Bound.Count : 0;
-        public static int PublishedVertexCount => values != null && values.IsValid() ? values.count - 1 : 0;
         public static bool TryGetBuffers(out GraphicsBuffer entryBuffer, out GraphicsBuffer valueBuffer)
         {
             entryBuffer = entries; valueBuffer = values;

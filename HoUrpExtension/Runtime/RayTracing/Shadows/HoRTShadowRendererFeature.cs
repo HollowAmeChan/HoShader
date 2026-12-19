@@ -76,13 +76,10 @@ namespace HoUrpExtension.RTShadow
         public HoRTShadowSettings LastEffectiveSettings => producer?.LastEffectiveSettings;
         public Camera LastCamera => producer?.LastCamera;
         public int VolumeOverrideCount => producer?.VolumeOverrideCount ?? 0;
-        public IEnumerable<HoRTShadowLightDiagnostics> LightDiagnostics => producer?.LightDiagnostics ?? Array.Empty<HoRTShadowLightDiagnostics>();
+        public IEnumerable<HoRTShadowLightInfo> LightOutputs => producer?.LightOutputs ?? Array.Empty<HoRTShadowLightInfo>();
         public IReadOnlyList<HoRTShadowProduct> UnavailableProducts => producer?.UnavailableProducts ?? Array.Empty<HoRTShadowProduct>();
         public string Status => producer?.Status ?? "未生产";
-        internal HoRTShadowProducer.Output LastOutput => producer?.LastOutput;
-        internal HoRTShadowProducer.Output OutputForLight(Light light) => producer?.OutputForLight(light);
         internal int ScheduledLightCount => producer?.ScheduledLightCount ?? 0;
-        internal int ActiveOutputCount => producer?.ActiveOutputCount ?? 0;
 
         public override void Create()
         {
@@ -118,12 +115,12 @@ namespace HoUrpExtension.RTShadow
         public HoRTShadowSettings LastEffectiveSettings => lastEffective?.Copy();
         public Camera LastCamera => currentCamera;
         public int VolumeOverrideCount { get; private set; }
-        public IEnumerable<HoRTShadowLightDiagnostics> LightDiagnostics
+        public IEnumerable<HoRTShadowLightInfo> LightOutputs
         {
             get
             {
                 foreach (var output in scheduled)
-                    yield return new HoRTShadowLightDiagnostics(output.light, HoRTLightIdentity.Get(output.light), output.slot,
+                    yield return new HoRTShadowLightInfo(output.light, HoRTLightIdentity.Get(output.light), output.slot,
                         output.width, output.height, output.reconstruction, output.sigma?.LastReset ?? false, output.sigma?.LastFrame ?? 0,
                         output.actualAngle, output.samples, output.receiverCount, output.sigma?.Estimates ?? 1);
             }
@@ -133,7 +130,6 @@ namespace HoUrpExtension.RTShadow
         private object profileKey; private bool registered;
         private long serial;
         public string Status { get; private set; } = "未生产";
-        internal Output LastOutput { get; private set; }
         private readonly List<Output> scheduled = new();
         private readonly List<HoRTShadowProduct> rejected = new();
         private Camera currentCamera;
@@ -165,9 +161,7 @@ namespace HoUrpExtension.RTShadow
         }
 
         public IReadOnlyList<HoRTShadowProduct> UnavailableProducts => rejected;
-        internal Output OutputForLight(Light light){foreach(var output in scheduled)if(output.light==light)return output;return null;}
         internal int ScheduledLightCount=>scheduled.Count;
-        internal int ActiveOutputCount => outputs.Count;
 
         internal HoRTShadowProducer(UnityEngine.Object requestOwner)
         {
@@ -224,7 +218,6 @@ namespace HoUrpExtension.RTShadow
 
         internal void DisableCamera(ScriptableRenderer renderer, Camera camera)
         {
-            LastOutput = null;
             scheduled.Clear();
             rejected.Clear();
             RetireUnscheduledOutputs(renderer, camera);
@@ -279,7 +272,7 @@ namespace HoUrpExtension.RTShadow
         private void ResetCamera(ScriptableRenderContext context, Camera camera)
         {
             foreach (var pair in outputs) if (pair.Key.camera == camera) pair.Value.sigma?.CameraBegin(camera);
-            LastOutput = null; scheduled.Clear(); rejected.Clear(); currentCamera = camera;
+            scheduled.Clear(); rejected.Clear(); currentCamera = camera;
             if (managed) return;
             Shader.SetGlobalFloat("_HoRTShadowActive", 0);
             Shader.SetGlobalFloat("_HoRTShadowConsumerDebugMode", 0);
@@ -455,7 +448,6 @@ namespace HoUrpExtension.RTShadow
         {
             Camera camera = data.cameraData.camera;
             currentCamera = camera;
-            LastOutput = null;
             scheduled.Clear();
             bool plannedForCamera = managedPlanCamera == camera && ReferenceEquals(managedPlanRenderer, renderer);
             if (plannedForCamera && plannedLights.Count != 0)
@@ -545,7 +537,7 @@ namespace HoUrpExtension.RTShadow
         }
         private void AddProductionPasses(ScriptableRenderer renderer, ref RenderingData data, HoRTShadowSettings settings)
         {
-            LastOutput = null; scheduled.Clear(); rejected.Clear(); currentCamera=data.cameraData.camera;
+            scheduled.Clear(); rejected.Clear(); currentCamera=data.cameraData.camera;
             if (!CameraSupported(data.cameraData, settings)) { Status = "当前相机未启用 RT 阴影"; return; }
             if (!HoRTScene.IsSupported || !SystemInfo.supportsRayTracing || shader == null || visibilityMaterialShader == null)
             { Status = "需要 D3D12 native RT 与阴影 Shader"; return; }
@@ -616,7 +608,6 @@ namespace HoUrpExtension.RTShadow
             output.receiverCount = receiverCount;
             output.slot = scheduled.Count;
             if (isMain)
-                LastOutput = output;
             output.pass.Setup(output, view, shader, sigmaShader, mask, effective, light,
                 isMain && !managed, managed, output.slot);
             scheduled.Add(output);
@@ -649,7 +640,7 @@ namespace HoUrpExtension.RTShadow
             public override void RecordRenderGraph(RenderGraph graph,ContextContainer frame)
             {var resources=frame.GetOrCreate<HoRTShadowRenderGraphResources>();resources.Camera=camera;foreach(var product in products)resources.Add(product);}
         }
-        private void ReleaseOutputs() { foreach (var output in outputs.Values) output.ReleaseAfterUse(); outputs.Clear(); scheduled.Clear(); rejected.Clear(); LastOutput = null; HoAttributeCompositeConsumerRegistry.Remove(requestOwner); }
+        private void ReleaseOutputs() { foreach (var output in outputs.Values) output.ReleaseAfterUse(); outputs.Clear(); scheduled.Clear(); rejected.Clear(); HoAttributeCompositeConsumerRegistry.Remove(requestOwner); }
         public void Dispose()
         { if (registered) RenderPipelineManager.beginCameraRendering -= ResetCamera; registered = false; ResetCamera(default, null); RetireManagedOutputs(); CoreUtils.Destroy(debugMaterial); debugMaterial = null; }
 

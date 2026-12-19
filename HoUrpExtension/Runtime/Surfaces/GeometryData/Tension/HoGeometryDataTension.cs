@@ -34,8 +34,6 @@ namespace HoUrpExtension.GeometryData
         internal Vector3 ProducedWeights;
         internal int ProducedSmoothingIterations;
         internal float ProducedSmoothingBlend;
-        public int ProductionCount { get; internal set; }
-        public int LastProducedFrame => ProducedFrame;
         public int ReferenceVersion => referenceVersion;
         public int VertexCount => restPositions?.Length ?? 0;
         public int TriangleCount => restMetrics?.Length ?? 0;

@@ -30,20 +30,6 @@ namespace HoUrpExtension.GeometryData
         public static readonly int AvailableId = Shader.PropertyToID("_HoGDTensionAvailable");
         public static int EntryCount => rows?.Length ?? 0;
         public static int ProducerCount => Producers.Count;
-        public static int BoundSourceCount => entries != null && entries.IsValid() ? Items.Count : 0;
-        public static int PublishedVertexCount => values != null && values.IsValid() ? values.count - 1 : 0;
-        public static int ValidSourceCount
-        {
-            get
-            {
-                if (dirty || entries == null || !entries.IsValid() || rows == null) return 0;
-                int count = 0;
-                foreach (var item in Items)
-                    if (item.slot < rows.Length && rows[item.slot].valid != 0 && item.producer != null && item.producer.isActiveAndEnabled
-                        && item.producer.HasData && item.producer.ProducedFrame >= 0) count++;
-                return count;
-            }
-        }
         public static bool TryGetBuffers(out GraphicsBuffer entryBuffer, out GraphicsBuffer valueBuffer)
         {
             entryBuffer = entries; valueBuffer = values;

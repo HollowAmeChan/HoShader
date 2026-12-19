@@ -8,24 +8,14 @@ namespace HoUrpExtension.Editor.GeometryData
     [CustomEditor(typeof(HoGeometryDataRendererFeature))]
     internal sealed class HoGeometryDataRendererFeatureEditor : UnityEditor.Editor
     {
-        private bool showStatus, showSources, showOutlines, showTensions;
+        private bool showSources, showOutlines, showTensions;
         private double refreshAt;
         private HoGeometryDataOutlineCorrection[] outlines = new HoGeometryDataOutlineCorrection[0];
         private HoGeometryDataTension[] tensions = new HoGeometryDataTension[0];
-        public override bool RequiresConstantRepaint() => showStatus || showSources;
+        public override bool RequiresConstantRepaint() => showSources;
         public override void OnInspectorGUI()
         {
-            var feature = (HoGeometryDataRendererFeature)target;
-            if (HoVolumeEditorGUI.Section(ref showStatus, "运行状态", "Ho GeometryData Volume 控制逐顶点描边修正、Tension 数据与调试。"))
-            {
-                using (new EditorGUI.IndentLevelScope())
-                {
-                    using (new EditorGUI.DisabledScope(true)) EditorGUILayout.ObjectField("最近执行相机", feature.LastCamera, typeof(Camera), true);
-                    EditorGUILayout.LabelField("最近安排帧", feature.LastScheduledFrame < 0 ? "尚未执行" : feature.LastScheduledFrame.ToString());
-                    EditorGUILayout.LabelField("描边已发布", $"{HoOutlineDataRegistry.PublishedSourceCount} 来源 / {HoOutlineDataRegistry.PublishedVertexCount} 顶点");
-                    EditorGUILayout.LabelField("Tension 最近有效样本", $"{HoTensionDataRegistry.ValidSourceCount} / {HoTensionDataRegistry.BoundSourceCount} 来源，{HoTensionDataRegistry.PublishedVertexCount} 顶点");
-                }
-            }
+            EditorGUILayout.HelpBox($"在 {HoVolumeNames.GeometryData} 的 Volume 组件中启用描边修正、Tension 和预览。", MessageType.None);
             if (HoVolumeEditorGUI.Section(ref showSources, "数据源", "可定位场景中的描边修正与 Tension 组件。"))
             {
                 RefreshSources();
@@ -49,7 +39,6 @@ namespace HoUrpExtension.Editor.GeometryData
                         string state = !p.isActiveAndEnabled ? "停用" : HoTensionDataRegistry.IsValid(p) ? "有有效样本" : p.HasData ? "参考已准备 / 当前来源未有效" : "未准备或缓存失效";
                         EditorGUILayout.LabelField($"{state} / GD 槽 {Slot(p.targetRenderer)}");
                         EditorGUILayout.LabelField($"顶点 {p.VertexCount} / 面 {p.TriangleCount} / 参考版本 {p.ReferenceVersion}");
-                        EditorGUILayout.LabelField($"最近生产帧 {p.LastProducedFrame} / 累计生产 {p.ProductionCount}");
                         EditorGUILayout.LabelField(new GUIContent("组件状态", p.Status), EditorStyles.miniLabel);
                     }
                 }

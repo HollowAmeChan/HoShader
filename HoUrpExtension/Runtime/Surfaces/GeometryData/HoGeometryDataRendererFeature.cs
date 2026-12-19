@@ -12,8 +12,6 @@ namespace HoUrpExtension.GeometryData
     {
         [SerializeField] private HoGeometryDataSettings settings = new HoGeometryDataSettings();
         public HoGeometryDataSettings Settings => settings;
-        public Camera LastCamera { get; private set; }
-        public int LastScheduledFrame { get; private set; } = -1;
         public string DebugStatus { get; private set; } = "预览关闭";
         private PublishPass pass;
         private HoGeometryTensionPass tensionPass;
@@ -35,7 +33,6 @@ namespace HoUrpExtension.GeometryData
         {
             ResolveCameraSettings();
             if (!cameraEnabled) { DebugStatus = "运行关闭"; return; }
-            LastCamera = renderingData.cameraData.camera; LastScheduledFrame = Time.frameCount;
             // Allocate Tension slots before building the outline table, so both tables cover the shared addressing range.
             HoTensionDataRegistry.Capture(out _,out _);
             renderer.EnqueuePass(pass);

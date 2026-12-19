@@ -23,7 +23,6 @@ namespace HoUrpExtension.Editor.GeometryData
             EditorGUILayout.LabelField("GD 槽", (HoGeometryRendererBinding.GetManagedValue(producer.targetRenderer) >> 16).ToString());
             EditorGUILayout.LabelField("顶点 / 面", $"{producer.VertexCount} / {producer.TriangleCount}");
             EditorGUILayout.LabelField("参考版本", producer.ReferenceVersion.ToString());
-            EditorGUILayout.LabelField("最近生产帧 / 次数", $"{producer.LastProducedFrame} / {producer.ProductionCount}");
             EditorGUILayout.HelpBox("在 Volume 的 Ho-GeometryData → 调试选择 Tesion 拉伸 / 挤压 / 角变化 / 有效性，不需要先开启材质 Tesion。", MessageType.None);
             EditorGUILayout.HelpBox(producer.Status, MessageType.Info);
             if (producer.targetRenderer != null && !producer.targetRenderer.updateWhenOffscreen)

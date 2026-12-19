@@ -124,7 +124,7 @@ namespace HoUrpExtension.GeometryData
                             cmd.SetComputeBufferParam(s, data.blend, "_Tension", data.output);
                             cmd.DispatchCompute(s, data.blend, (data.vertices + 63) / 64, 1, 1);
                             }
-                            data.producer.ProducedFrame = data.frame; data.producer.ProducedWeights = data.weights; data.producer.ProductionCount++;
+                            data.producer.ProducedFrame = data.frame; data.producer.ProducedWeights = data.weights;
                             data.producer.ProducedSmoothingIterations = data.smoothingIterations;
                             data.producer.ProducedSmoothingBlend = data.smoothingBlend;
                             data.producer.SetStatus($"有效 GPU 数据；参考版本 {data.producer.ReferenceVersion}，帧 {data.frame}");
