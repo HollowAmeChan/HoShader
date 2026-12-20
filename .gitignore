@@ -110,3 +110,8 @@ __pycache__/
 !/Tests~/HoUrpExtension/
 !/HoUrpExtension/Documentation~/
 !/Tools~/HoUrpExtension/
+
+# HoLive equipment manual, importable UPM sample and source-only checks.
+!/HoLive/Documentation~/
+!/HoLive/Samples~/
+!/HoLive/Tests~/

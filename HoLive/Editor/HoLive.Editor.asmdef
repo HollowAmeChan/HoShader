@@ -1,0 +1,15 @@
+{
+  "name": "HoLive.Editor",
+  "rootNamespace": "HoLive.Editor",
+  "references": [
+    "HoLive.Runtime",
+    "Unity.RenderPipelines.Core.Runtime",
+    "Unity.RenderPipelines.Universal.Runtime",
+    "HoUrpExtension.Runtime",
+    "HoShader.EffectURP.Runtime",
+    "HoShader.EnvironmentURP.Editor"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ]
+}

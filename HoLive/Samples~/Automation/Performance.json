@@ -1,0 +1,137 @@
+{
+  "version": 1,
+  "bpm": 120,
+  "fps": 30,
+  "beatZero": 0,
+  "channels": [
+    {
+      "group": "front",
+      "keys": [
+        {
+          "frame": 0,
+          "primary": "#A3DFFF",
+          "secondary": "#FFAB58",
+          "aim": "Fan",
+          "center": {
+            "x": 0,
+            "y": 1,
+            "z": 4
+          },
+          "radius": {
+            "x": 1.25,
+            "y": 0.65,
+            "z": 0
+          },
+          "spread": 1.4,
+          "period": 4,
+          "stagger": 0.5,
+          "surface": 35,
+          "air": 370,
+          "lens": 2.5,
+          "angle": 9,
+          "gobo": 1,
+          "spin": 45,
+          "pulse": 0.24
+        },
+        {
+          "frame": 90,
+          "fade": 12,
+          "primary": "#94BDFF",
+          "secondary": "#FFFFFF",
+          "aim": "Crossing",
+          "center": {
+            "x": 0,
+            "y": 1.2,
+            "z": 3
+          },
+          "radius": {
+            "x": 2,
+            "y": 1,
+            "z": 2
+          },
+          "spread": -1,
+          "period": 2,
+          "surface": 52,
+          "air": 280,
+          "lens": 5,
+          "angle": 5,
+          "gobo": 2,
+          "spin": -18,
+          "stagger": 0.16,
+          "chase": 0.35,
+          "cellMask": -1,
+          "cellAlt": 7,
+          "cellColor": "#FFAB45",
+          "cellStep": -2,
+          "cellMix": 0.8
+        },
+        {
+          "frame": 210,
+          "fade": 20,
+          "primary": "#FFE1AC",
+          "secondary": "#FFAD43",
+          "aim": "Follow",
+          "center": {
+            "x": 0,
+            "y": 0.5,
+            "z": 0
+          },
+          "intensity": 0.66,
+          "surface": 18,
+          "air": 220,
+          "lens": 1.8,
+          "angle": 19,
+          "gobo": -1
+        }
+      ]
+    },
+    {
+      "group": "floor",
+      "keys": [
+        {
+          "frame": 0,
+          "call": "Sway",
+          "primary": "#28ACFA",
+          "secondary": "#63DBFF",
+          "period": 2,
+          "alternate": 0.3,
+          "audience": 2.3,
+          "seatWave": 0.32,
+          "rowWave": 0.22,
+          "phase": 0,
+          "pulse": 0.1,
+          "sync": 0.5
+        },
+        {
+          "frame": 90,
+          "fade": 12,
+          "call": "Wave",
+          "primary": "#05C4F8",
+          "secondary": "#FFCB62",
+          "period": 4,
+          "alternate": 0.22,
+          "audience": 3.7,
+          "seatWave": 1.12,
+          "rowWave": 0.32,
+          "pulse": 0.65,
+          "sync": 0.88
+        },
+        {
+          "frame": 210,
+          "fade": 9,
+          "call": "Jump",
+          "primary": "#FFBF59",
+          "secondary": "#FDF5C0",
+          "period": 1,
+          "alternate": 0.37,
+          "stagger": 0.5,
+          "audience": 2.8,
+          "seatWave": 0.25,
+          "rowWave": 0.28,
+          "pulse": 0.26,
+          "sync": 0.66
+        }
+      ]
+    }
+  ]
+}

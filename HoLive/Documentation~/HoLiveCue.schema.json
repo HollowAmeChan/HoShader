@@ -1,0 +1,354 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "HoLive Cue Sheet · v1",
+  "description": "Strict authoring subset. Each channel uses an existing group, or every channel lists ordered device addresses. Runtime also checks ordering, fade spans, membership, tracking and pattern availability.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "fps": {
+      "type": "number",
+      "minimum": 0.001,
+      "default": 30
+    },
+    "bpm": {
+      "type": "number",
+      "minimum": 0.001,
+      "default": 120
+    },
+    "beatZero": {
+      "type": "number",
+      "default": 0
+    },
+    "channels": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/channel"
+      },
+      "oneOf": [
+        {
+          "items": {
+            "anyOf": [
+              {
+                "required": [
+                  "fixtures"
+                ]
+              },
+              {
+                "required": [
+                  "audience"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "items": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "fixtures"
+                  ]
+                },
+                {
+                  "required": [
+                    "audience"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  },
+  "required": [
+    "version",
+    "fps",
+    "bpm",
+    "channels"
+  ],
+  "$defs": {
+    "channel": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "group": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "fixtures": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "uniqueItems": true
+        },
+        "audience": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "uniqueItems": true
+        },
+        "keys": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/key"
+          },
+          "allOf": [
+            {
+              "prefixItems": [
+                {
+                  "properties": {
+                    "frame": {
+                      "const": 0
+                    },
+                    "fade": {
+                      "const": 0
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "required": [
+        "group",
+        "keys"
+      ]
+    },
+    "xyz": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "type": "number",
+          "default": 0
+        },
+        "y": {
+          "type": "number",
+          "default": 0
+        },
+        "z": {
+          "type": "number",
+          "default": 0
+        }
+      }
+    },
+    "key": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "frame": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647,
+          "default": 0
+        },
+        "fade": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647,
+          "default": 0
+        },
+        "aim": {
+          "type": "string",
+          "enum": [
+            "Fixed",
+            "Crossing",
+            "Fan",
+            "Parallel",
+            "Orbit",
+            "Audience",
+            "Follow"
+          ],
+          "default": "Fixed"
+        },
+        "call": {
+          "type": "string",
+          "enum": [
+            "Sway",
+            "Still",
+            "Pump",
+            "Wave",
+            "Jump"
+          ],
+          "default": "Sway"
+        },
+        "primary": {
+          "type": "string",
+          "pattern": "^#[a-fA-F0-9]{6}$",
+          "default": "#38DAFF"
+        },
+        "secondary": {
+          "type": "string",
+          "pattern": "^#[a-fA-F0-9]{6}$",
+          "default": "#FFC05B"
+        },
+        "center": {
+          "$ref": "#/$defs/xyz"
+        },
+        "radius": {
+          "$ref": "#/$defs/xyz"
+        },
+        "period": {
+          "type": "number",
+          "minimum": 0.05,
+          "default": 4
+        },
+        "phase": {
+          "type": "number",
+          "default": 0
+        },
+        "spread": {
+          "type": "number",
+          "default": 0
+        },
+        "stagger": {
+          "type": "number",
+          "default": 0
+        },
+        "intensity": {
+          "type": "number",
+          "minimum": 0,
+          "default": 1
+        },
+        "surface": {
+          "type": "number",
+          "minimum": 0,
+          "default": 38
+        },
+        "air": {
+          "type": "number",
+          "minimum": 0,
+          "default": 350
+        },
+        "lens": {
+          "type": "number",
+          "minimum": 0,
+          "default": 3
+        },
+        "angle": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 170,
+          "default": 10
+        },
+        "inner": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0.66
+        },
+        "airAngle": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 170,
+          "default": 0
+        },
+        "pulse": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0
+        },
+        "chase": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0
+        },
+        "roll": {
+          "type": "number",
+          "default": 0
+        },
+        "spin": {
+          "type": "number",
+          "default": 0
+        },
+        "gobo": {
+          "type": "integer",
+          "minimum": -1,
+          "maximum": 2147483647,
+          "default": -1
+        },
+        "cellMask": {
+          "type": "integer",
+          "minimum": -1,
+          "maximum": 33554431,
+          "default": -1
+        },
+        "cellAlt": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 33554431,
+          "default": 0
+        },
+        "cellColor": {
+          "type": "string",
+          "pattern": "^#[a-fA-F0-9]{6}$",
+          "default": "#FFFFFF"
+        },
+        "cellStep": {
+          "type": "number",
+          "default": 0
+        },
+        "cellMix": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 1
+        },
+        "stabilize": {
+          "type": "boolean",
+          "default": true
+        },
+        "audience": {
+          "type": "number",
+          "minimum": 0,
+          "default": 2
+        },
+        "motion": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2,
+          "default": 1
+        },
+        "sync": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0.7
+        },
+        "alternate": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0.18
+        },
+        "seatWave": {
+          "type": "number",
+          "default": 0.6
+        },
+        "rowWave": {
+          "type": "number",
+          "default": 0.15
+        }
+      },
+      "required": [
+        "frame"
+      ]
+    }
+  }
+}

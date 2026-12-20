@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "fps": 30,
+  "bpm": 120,
+  "beatZero": 0,
+  "channels": [
+    {
+      "group": "outer pair",
+      "fixtures": [
+        "front-01",
+        "front-06"
+      ],
+      "keys": [
+        {
+          "frame": 0,
+          "aim": "Fan",
+          "primary": "#2997FF",
+          "secondary": "#FFBD54",
+          "spread": 1.4,
+          "radius": {
+            "x": 1,
+            "y": 1,
+            "z": 2
+          },
+          "angle": 12,
+          "period": 4,
+          "pulse": 0.18
+        },
+        {
+          "frame": 90,
+          "fade": 15,
+          "aim": "Follow",
+          "primary": "#CCFBFF",
+          "secondary": "#FEC7DC",
+          "center": {
+            "y": 1.2
+          },
+          "gobo": 3,
+          "spin": 22
+        }
+      ]
+    },
+    {
+      "group": "stalls",
+      "audience": [
+        "floor-A"
+      ],
+      "keys": [
+        {
+          "frame": 0,
+          "call": "Wave",
+          "primary": "#38DAFF",
+          "secondary": "#FFAB57",
+          "seatWave": 1.2
+        },
+        {
+          "frame": 90,
+          "call": "Jump",
+          "period": 1,
+          "primary": "#FFC254",
+          "secondary": "#FDFFDB",
+          "pulse": 0.45
+        }
+      ]
+    }
+  ]
+}

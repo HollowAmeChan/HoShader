@@ -1,0 +1,204 @@
+{
+  "version": 1,
+  "fps": 30,
+  "bpm": 120,
+  "beatZero": 0,
+  "channels": [
+    {
+      "group": "bridge beams",
+      "fixtures": [
+        "bridge/01",
+        "bridge/05"
+      ],
+      "keys": [
+        {
+          "frame": 0,
+          "aim": "Crossing",
+          "center": {"y": 0.28, "z": 2.8},
+          "radius": {"x": 2.5, "y": 0.31, "z": 0.52},
+          "spread": 0.18,
+          "period": 8,
+          "phase": 0.125,
+          "primary": "#40CBFF",
+          "secondary": "#FF9043",
+          "surface": 38.75,
+          "angle": 8,
+          "air": 326,
+          "airAngle": 6.8,
+          "lens": 4.2,
+          "pulse": 0.18
+        },
+        {
+          "frame": 95,
+          "fade": 26,
+          "aim": "Fan",
+          "center": {"y": 0.22, "z": 2.6},
+          "radius": {"x": 2.6, "y": 0.48},
+          "spread": 1,
+          "period": 8,
+          "primary": "#FF9753",
+          "secondary": "#41D7FF",
+          "surface": 46.25,
+          "angle": 7,
+          "air": 395,
+          "airAngle": 6.8,
+          "lens": 5,
+          "pulse": 0.16
+        }
+      ]
+    },
+    {
+      "group": "bridge wash",
+      "fixtures": [
+        "bridge/02",
+        "bridge/04"
+      ],
+      "keys": [
+        {
+          "frame": 0,
+          "aim": "Parallel",
+          "center": {"y": 0.4, "z": 0.94},
+          "radius": {"x": 0.51},
+          "period": 8,
+          "spread": 1.45,
+          "primary": "#FFB062",
+          "secondary": "#4C85FF",
+          "surface": 10,
+          "angle": 21,
+          "air": 95,
+          "lens": 2.7,
+          "cellAlt": 1,
+          "cellColor": "#FFF5D0"
+        },
+        {
+          "frame": 95,
+          "fade": 22,
+          "aim": "Parallel",
+          "center": {"y": 0.38, "z": 1.2},
+          "radius": {"x": 0.82},
+          "period": 8,
+          "spread": 1.7,
+          "primary": "#507CFF",
+          "secondary": "#FFAF40",
+          "surface": 9,
+          "angle": 24,
+          "air": 95,
+          "lens": 3
+        }
+      ]
+    },
+    {
+      "group": "bridge centre",
+      "fixtures": [
+        "bridge/03"
+      ],
+      "keys": [
+        {
+          "frame": 0,
+          "center": {"y": 1.08, "z": 1.5},
+          "primary": "#FFD886",
+          "secondary": "#FFD886",
+          "surface": 4.5,
+          "air": 0,
+          "angle": 57,
+          "lens": 1.5,
+          "pulse": 0.22,
+          "cellAlt": 24,
+          "cellStep": 1,
+          "cellColor": "#ABF6FF"
+        }
+      ]
+    },
+    {
+      "group": "side cans",
+      "fixtures": [
+        "stand/01",
+        "stand/02",
+        "stand/03",
+        "stand/04"
+      ],
+      "keys": [
+        {
+          "frame": 0,
+          "aim": "Fan",
+          "center": {"x": -1.65, "y": 0.23, "z": 2.15},
+          "radius": {"x": 0.4},
+          "spread": 1.6,
+          "period": 8,
+          "primary": "#FF7C38",
+          "secondary": "#4691FF",
+          "surface": 8,
+          "angle": 16,
+          "air": 95,
+          "lens": 2.4,
+          "chase": 0.53
+        }
+      ]
+    },
+    {
+      "group": "footlights",
+      "fixtures": [
+        "edge/01",
+        "edge/05"
+      ],
+      "keys": [
+        {
+          "frame": 0,
+          "aim": "Parallel",
+          "center": {"y": 1.3, "z": 6},
+          "spread": 1.24,
+          "primary": "#5EC6FF",
+          "secondary": "#5EC6FF",
+          "surface": 0,
+          "air": 0,
+          "lens": 2.3,
+          "cellAlt": 3,
+          "cellStep": 2,
+          "cellColor": "#FFE8BA"
+        }
+      ]
+    },
+    {
+      "group": "deck cans",
+      "fixtures": [
+        "edge/02",
+        "edge/04"
+      ],
+      "keys": [
+        {
+          "frame": 0,
+          "aim": "Parallel",
+          "center": {"y": 2.2, "z": 3.55},
+          "spread": 1.62,
+          "primary": "#FF9E50",
+          "secondary": "#FFC280",
+          "surface": 6.5,
+          "air": 120,
+          "angle": 14,
+          "lens": 2.2,
+          "pulse": 0.27
+        }
+      ]
+    },
+    {
+      "group": "split bar",
+      "fixtures": [
+        "edge/03"
+      ],
+      "keys": [
+        {
+          "frame": 0,
+          "center": {"y": 0.72, "z": 5.5},
+          "primary": "#28C5FF",
+          "secondary": "#28C5FF",
+          "surface": 0,
+          "air": 0,
+          "lens": 2.6,
+          "cellAlt": 798915,
+          "cellColor": "#FFA050",
+          "cellStep": -3
+        }
+      ]
+    }
+  ]
+}

@@ -1,10 +1,12 @@
 # HoShader
 
-Ho 渲染的材质包和管线扩展在同一个公开仓库维护。每个 UPM 包可以独立安装，同批版本在同一个发布页下载。
+Ho 渲染的材质包、管线扩展和演唱会器材库在同一个公开仓库维护。各模块按需安装，同批版本在同一个发布页下载。
 
 ## 功能
 
 - **[HoUrpExtension](HoUrpExtension/README.md)** 提供 HoURP 的表面缓冲、遮蔽、阴影、光追、透明与图层后处理。适用于 Windows、Unity 6.3、HoURP 17.3、DX12。参阅[架构与验证](docs/HoUrpExtension/README.md)。
+
+- **[HoLive](HoLive/README.md)** 提供演唱会灯具、音响模型、吊架、应援区、节目画面和 JSON 编排。依赖 HoUrpExtension、Effect URP 和 Environment URP。参阅[器材图册](HoLive/Documentation~/Equipment.md)和[布景样例](HoLive/Samples~/Automation/README.md)。
 
 - **[HoShader LWGUI](LWGUI/FORK.md)**：仓库内维护的 LWGUI 1.41.0 分支，独立 UPM 发布；统一材质 Inspector 的默认框架与后续定制入口。
 

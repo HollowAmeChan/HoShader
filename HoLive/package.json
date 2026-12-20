@@ -1,0 +1,29 @@
+{
+  "name": "com.hollow.holive",
+  "displayName": "HoLive",
+  "version": "0.1.0",
+  "unity": "6000.3",
+  "description": "Time-addressable concert fixtures, audience sections and program feeds for Ho URP.",
+  "keywords": [
+    "concert",
+    "lighting",
+    "audience",
+    "urp"
+  ],
+  "author": {
+    "name": "Hollow"
+  },
+  "samples": [
+    {
+      "displayName": "Programmed performance",
+      "description": "Place the Equipment Stage prefab or generate a concert rig. Play or seek JSON cue sheets.",
+      "path": "Samples~/Automation"
+    }
+  ],
+  "dependencies": {
+    "com.unity.render-pipelines.universal": "17.3.0",
+    "com.hoshader.urp-extension": "0.1.0",
+    "com.hoshader.effect-urp": "0.2.0",
+    "com.hoshader.environment-urp": "0.1.1"
+  }
+}

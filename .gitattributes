@@ -1,3 +1,4 @@
+HoLive/** text=auto eol=lf
 *.shader text eol=lf
 *.compute text eol=lf
 *.hlsl text eol=lf

@@ -22,6 +22,8 @@ HoShader 的各模块分别打包，按项目使用的渲染管线选装。先�
 再安装材质和扩展。
 扩展包使用 `com.hoshader.urp-extension-日期号.tgz`，依赖同版 HoURP 与 Config，材质包按需安装。
 
+[HoLive](../HoLive/README.md) 保留包名 `com.hollow.holive`。先安装同批 HoUrpExtension、Effect URP 和 Environment URP，再安装 `com.hollow.holive-日期号.tgz`。本地开发直接引用 `HoLive/package.json` 及上述三个子包即可。器材库、说明和 Package Manager 示例随包发布，`Tests~/` 只保留在源码仓库。
+
 LWGUI fork 以独立的 `com.jasonma.lwgui-日期号.tgz` 随 HoShader Release 发布。
 需要材质面板时先安装它，再安装所需材质包；没有安装时，支持它的材质包使用 Unity
 原生平铺面板，必要材质校验仍有效。源码保留上游包名、程序集名和 GUID，显示名为

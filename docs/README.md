@@ -6,6 +6,11 @@
 - [隔离验证与发布](HoUrpExtension/Validation.md) 介绍源码和实际安装包的对照步骤。
 - [使用指南](../HoUrpExtension/README.md) 包含配置顺序、区域、预设和相机输出。
 
+## HoLive
+
+- [本地接入和编排](../HoLive/README.md) · [舞台器材](../HoLive/Documentation~/Equipment.md) · [JSON 规范](../HoLive/Documentation~/HoLiveCue.schema.json)
+- [可导入的布景样例](../HoLive/Samples~/Automation/README.md) · [Unity 批处理检查](../HoLive/Tests~/README.md)
+
 ## 专职 UPM 平台与 Cloth 迁移
 
 - [联合契约与执行入口](material-platform/README.md)：UI 契约、专职包边界、Cloth 范围、BREAK_URP 迁移及 lilToon 退役。
