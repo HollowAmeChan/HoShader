@@ -1,0 +1,127 @@
+#pragma kernel Classify
+#pragma kernel ClassifyHistory HO_GTAO_COMPARE
+#pragma kernel StorePhase
+#pragma target 5.0
+
+Texture2D<float2> _MotionVectorTexture;
+Texture2D<float2> _HoGTAOMotionMask;
+Texture2D<float4> _HoGTAOMotionDelta;
+RWTexture2D<float4> _HoGTAOMotionTiles;
+Texture2D<float> _HoGTAODepthMip0;
+Texture2D<float4> _HoGeometryBufferNormalDepthTexture;
+RWStructuredBuffer<uint3> _HoGTAOPreviousGeometry;
+int _HoGTAOResetTiles;
+Texture2D<float4> _HoGTAOCurrentTex;
+RWTexture2DArray<float> _HoGTAOPhases;
+int _HoGTAOPhase;
+
+groupshared uint activity;
+groupshared uint largestSpread;
+
+void IncludeMotion(uint2 p, float2 reference, inout float2 maximum, inout float maxDelta, inout float spread)
+{
+    float2 velocity = _MotionVectorTexture.Load(int3(p, 0));
+    maximum = max(maximum, abs(velocity));
+    float2 diff = velocity - reference;
+    spread = max(spread, dot(diff, diff));
+    float2 mask = abs(_HoGTAOMotionMask.Load(int3(p, 0)));
+    maximum = max(maximum, mask);
+    // An unmasked pixel cannot supply an object delta.
+    if (any(mask > 4e-7))
+    {
+        float delta = abs(_HoGTAOMotionDelta.Load(int3(p, 0)).g);
+        maxDelta = max(maxDelta, delta);
+        // A zero object delta can produce full rejection, even in a region
+        // where all screen vectors agree.
+        if (delta <= 1e-6) spread = 1e12;
+    }
+}
+
+void ClassifyTile(uint2 tile, uint2 tid, uint index)
+{
+    if (index == 0)
+    {
+        activity = 0;
+        largestSpread = 0;
+    }
+    GroupMemoryBarrierWithGroupSync();
+    uint width, height;
+    _MotionVectorTexture.GetDimensions(width, height);
+    uint2 origin = tile * 128 + tid;
+    // Linear samples lie inside the same disk as their four texels.
+    uint2 center = min(tile * 128 + 64, uint2(width, height) - 1);
+    float2 reference = _MotionVectorTexture.Load(int3(center, 0));
+    float spread = 0;
+    float2 maximum = 0;
+    float maxDelta = 0;
+    bool changed = false;
+    [loop] for (uint y = 0; y < 128; y += 16)
+    {
+        [unroll] for (uint x = 0; x < 128; x += 16)
+        {
+            uint2 p = origin + uint2(x, y);
+            if (p.x >= width || p.y >= height) continue;
+            IncludeMotion(p, reference, maximum, maxDelta, spread);
+#if defined(HO_GTAO_COMPARE)
+            uint i = p.y * width + p.x;
+            uint3 n = f32tof16(_HoGeometryBufferNormalDepthTexture.Load(int3(p, 0)).xyz);
+            uint3 current = uint3(asuint(_HoGTAODepthMip0.Load(int3(p, 0))), n.x | (n.y << 16), n.z);
+            if (_HoGTAOResetTiles == 0 && any(_HoGTAOPreviousGeometry[i] != current)) changed = true;
+            _HoGTAOPreviousGeometry[i] = current;
+#endif
+        }
+    }
+
+    // A per-hit lookup can straddle a tile boundary. Cover the four
+    // edges and their corners, without overlapping the geometry writes.
+    if (index < 130)
+    {
+        int2 lo = int2(tile) * 128 - 1;
+        int2 hi = int2(width, height) - 1;
+        int k = (int)index;
+        IncludeMotion(clamp(lo + int2(k, 0), 0, hi), reference, maximum, maxDelta, spread);
+        IncludeMotion(clamp(lo + int2(k, 129), 0, hi), reference, maximum, maxDelta, spread);
+        IncludeMotion(clamp(lo + int2(0, k), 0, hi), reference, maximum, maxDelta, spread);
+        IncludeMotion(clamp(lo + int2(129, k), 0, hi), reference, maximum, maxDelta, spread);
+    }
+
+    // 0 = stable, 1 = changed geometry, 2 = motion, 3 = large object delta.
+    // A bilinear sample of two components <= 4e-7 stays below length 1e-6.
+    uint state = maxDelta > 0.00018 ? 3u : any(maximum > 4e-7) ? 2u : changed ? 1u : 0u;
+    if (state != 0) InterlockedMax(activity, state);
+    // The bit representation is monotonic for non-negative squared distances.
+    if (spread > 0) InterlockedMax(largestSpread, asuint(spread));
+    GroupMemoryBarrierWithGroupSync();
+    if (index == 0)
+    {
+        float result = activity > 1u ? (float)(activity - 1u) : 0.0;
+#if defined(HO_GTAO_COMPARE)
+        uint i = width * height + tile.y * ((width + 127) / 128) + tile.x;
+        uint age = 0;
+        if (_HoGTAOResetTiles == 0 && activity == 0)
+            age = min(_HoGTAOPreviousGeometry[i].x + 1u, 12u);
+        _HoGTAOPreviousGeometry[i] = uint3(age, 0, 0);
+        if (age == 12u) result = -1.0;
+#endif
+        _HoGTAOMotionTiles[tile] = float4(result, reference, sqrt(asfloat(largestSpread)));
+    }
+}
+
+[numthreads(16, 16, 1)]
+void Classify(uint3 group : SV_GroupID, uint3 tid : SV_GroupThreadID, uint index : SV_GroupIndex)
+{
+    ClassifyTile(group.xy, tid.xy, index);
+}
+
+[numthreads(16, 16, 1)]
+void ClassifyHistory(uint3 group : SV_GroupID, uint3 tid : SV_GroupThreadID, uint index : SV_GroupIndex)
+{
+    ClassifyTile(group.xy, tid.xy, index);
+}
+
+[numthreads(8, 8, 1)]
+void StorePhase(uint3 id : SV_DispatchThreadID)
+{
+    // Only full-resolution targets divisible by eight reach this kernel.
+    _HoGTAOPhases[uint3(id.xy, _HoGTAOPhase)] = _HoGTAOCurrentTex.Load(int3(id.xy, 0)).r;
+}

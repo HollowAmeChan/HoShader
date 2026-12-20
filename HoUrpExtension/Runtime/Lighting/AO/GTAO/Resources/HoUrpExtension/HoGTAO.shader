@@ -19,6 +19,9 @@ Shader "Hidden/HoUrpExtension/HoGTAOv4"
         TEXTURE2D_X(_MotionVectorTexture);
         TEXTURE2D_X(_HoGTAOMotionMask);
         TEXTURE2D_X(_HoGTAOMotionDelta);
+        TEXTURE2D(_HoGTAOMotionTiles);
+        TEXTURE2D_ARRAY(_HoGTAOPhases);
+        float _HoGTAOMotionTileSize;
         TEXTURE2D_X_FLOAT(_HoGTAODepthMip0);
         TEXTURE2D_X_FLOAT(_HoGTAODepthMip1);
         TEXTURE2D_X_FLOAT(_HoGTAODepthMip2);
@@ -113,19 +116,19 @@ Shader "Hidden/HoUrpExtension/HoGTAOv4"
             return max(max(d0, d1), max(d2, d3));
         }
 
-        float HoGTAOSampleDepth(float2 uv, float lod)
+        // Opposite sides of a slice have the same footprint. Choose the discrete
+        // depth level once, then issue both reads before processing either hit.
+        float2 HoGTAODepthPair(float2 a, float2 b, int mip)
         {
-            // HTrace stores SampleData.LOD as uint.  The assignment from the
-            // logarithmic footprint therefore truncates to an integer, and
-            // the point sampler selects one mip rather than blending adjacent
-            // levels. Keep the same discrete footprint semantics here.
-            int mip = clamp((int)lod, 0, 3);
-            float depth = 0;
-            [branch] if (mip == 0) depth = SAMPLE_TEXTURE2D_X_LOD(_HoGTAODepthMip0, sampler_PointClamp, uv, 0.0).r;
-            else if (mip == 1) depth = SAMPLE_TEXTURE2D_X_LOD(_HoGTAODepthMip1, sampler_PointClamp, uv, 0.0).r;
-            else if (mip == 2) depth = SAMPLE_TEXTURE2D_X_LOD(_HoGTAODepthMip2, sampler_PointClamp, uv, 0.0).r;
-            else depth = SAMPLE_TEXTURE2D_X_LOD(_HoGTAODepthMip3, sampler_PointClamp, uv, 0.0).r;
-            return depth;
+            #define HO_GTAO_PAIR(tex) float2(SAMPLE_TEXTURE2D_X_LOD(tex, sampler_PointClamp, a, 0.0).r, \
+                                             SAMPLE_TEXTURE2D_X_LOD(tex, sampler_PointClamp, b, 0.0).r)
+            float2 depths = 0;
+            [branch] if (mip == 0) depths = HO_GTAO_PAIR(_HoGTAODepthMip0);
+            else if (mip == 1) depths = HO_GTAO_PAIR(_HoGTAODepthMip1);
+            else if (mip == 2) depths = HO_GTAO_PAIR(_HoGTAODepthMip2);
+            else depths = HO_GTAO_PAIR(_HoGTAODepthMip3);
+            return depths;
+            #undef HO_GTAO_PAIR
         }
 
         bool HoGTAOIsFarClip(float rawDepth)
@@ -183,23 +186,6 @@ Shader "Hidden/HoUrpExtension/HoGTAOv4"
             bitmask |= horizonMin & horizonMax;
         }
 
-        bool HoGTAOSample(float2 uv, float lod, out float3 positionVS, out float3 normalWS)
-        {
-            float sampledRawDepth = HoGTAOSampleDepth(saturate(uv), lod);
-            if (HoGTAOIsFarClip(sampledRawDepth))
-            {
-                positionVS = 0.0;
-                normalWS = 0.0;
-                return false;
-            }
-
-            float sampledLinearDepth = LinearEyeDepth(sampledRawDepth, _ZBufferParams);
-            positionVS = HoGTAOViewPosition(saturate(uv), sampledLinearDepth);
-            half4 nd = SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_PointClamp, saturate(uv), 0.0);
-            normalWS = normalize((float3)nd.rgb * 2.0 - 1.0);
-            return true;
-        }
-
         float2 HoGTAOCameraMotion(float2 uv)
         {
             float rawDepth = SAMPLE_TEXTURE2D_X_LOD(_HoGeometryBufferDepthTexture, sampler_PointClamp, saturate(uv), 0.0).r;
@@ -244,57 +230,140 @@ Shader "Hidden/HoUrpExtension/HoGTAOv4"
             return unstable ? impulse : 0.0;
         }
 
-        float HoGTAOHitVelocity(float2 originUV, float2 hitUV)
+        struct HoGTAOOriginMotion
         {
-            float originObjectMask = 0;
-            float hitObjectMask = 0;
-            [branch] if (_HoGTAOUseObjectMotion > 0.5)
-            {
-                originObjectMask = step(1.0e-6, length(SAMPLE_TEXTURE2D_X_LOD(_HoGTAOMotionMask, sampler_PointClamp, saturate(originUV), 0.0).rg));
-                hitObjectMask = step(1.0e-6, length(SAMPLE_TEXTURE2D_X_LOD(_HoGTAOMotionMask, sampler_PointClamp, saturate(hitUV), 0.0).rg));
-            }
+            bool objectMoved;
+            float minActivity;
+            float magnitude;
+            float3 direction;
+        };
 
-            float rejection = 0;
-            [branch] if (originObjectMask > 0.5 || hitObjectMask > 0.5)
+        bool HoGTAOObjectMoved(float2 uv)
+        {
+            bool moved = false;
+            [branch] if (_HoGTAOUseObjectMotion > 0.5)
+                moved = length(SAMPLE_TEXTURE2D_X_LOD(_HoGTAOMotionMask, sampler_PointClamp, saturate(uv), 0.0).rg) >= 1.0e-6;
+            return moved;
+        }
+
+        float2 HoGTAOScreenMotion(float2 uv)
+        {
+            float2 motion = 0;
+            [branch] if (_HoGTAOUseMotionVectors > 0.5)
+                motion = SAMPLE_TEXTURE2D_X_LOD(_MotionVectorTexture, sampler_LinearClamp, saturate(uv), 0.0).xy;
+            else if (_HoGTAOUseCameraMotion > 0.5)
+                motion = HoGTAOCameraMotion(uv);
+            return motion;
+        }
+
+        HoGTAOOriginMotion HoGTAOReadOriginMotion(float2 uv)
+        {
+            HoGTAOOriginMotion origin;
+            origin.objectMoved = HoGTAOObjectMoved(uv);
+            [branch] if (origin.objectMoved)
             {
-                float4 originDelta = SAMPLE_TEXTURE2D_X_LOD(_HoGTAOMotionDelta, sampler_PointClamp, saturate(originUV), 0.0);
-                float4 hitDelta = SAMPLE_TEXTURE2D_X_LOD(_HoGTAOMotionDelta, sampler_PointClamp, saturate(hitUV), 0.0);
-                float3 originDirection = UnpackNormalOctQuadEncode(originDelta.ba * 2.0 - 1.0);
-                float3 hitDirection = UnpackNormalOctQuadEncode(hitDelta.ba * 2.0 - 1.0);
-                // A masked hit with zero motion still gets the full object rejection impulse.
-                rejection = HoGTAOMotionRejection(originObjectMask > 0.5 ? abs(originDelta.g) : 0.0,
-                    hitObjectMask > 0.5 ? abs(hitDelta.g) : 0.0,
-                    dot(originDirection, hitDirection), true);
+                float4 delta = SAMPLE_TEXTURE2D_X_LOD(_HoGTAOMotionDelta, sampler_PointClamp, saturate(uv), 0.0);
+                origin.magnitude = abs(delta.g);
+                origin.direction = UnpackNormalOctQuadEncode(delta.ba * 2.0 - 1.0);
             }
             else
             {
-                float2 originMotion = 0;
-                float2 hitMotion = 0;
-                [branch] if (_HoGTAOUseMotionVectors > 0.5)
+                float2 motion = HoGTAOScreenMotion(uv);
+                origin.magnitude = length(motion);
+                origin.direction = float3(motion / max(origin.magnitude, 1.0e-6), 0);
+            }
+            // Rejection is saturated and stored in an 8-bit UNorm channel.
+            // 0.00018 * 10 is below half a step. An object origin in this range
+            // never compares against screen velocity. Preserve the special
+            // impulse when both object deltas are near zero.
+            origin.minActivity = 0;
+            if (_HoGTAOMotionTileSize > 0 && origin.magnitude <= 0.00018
+                && (!origin.objectMoved || origin.magnitude > 1.0e-6))
+                origin.minActivity = origin.objectMoved ? 1.5 : 0.5;
+            return origin;
+        }
+
+        bool HoGTAONeedsHitMotion(HoGTAOOriginMotion origin, float2 hitUV)
+        {
+            // Large footprints may contain only a few moving tiles. The
+            // classifier covers the bilinear border around each one.
+            bool check = true;
+            [branch] if (_HoGTAOMotionTileSize > 0 && (origin.minActivity > 0 || !origin.objectMoved))
+            {
+                float2 p = min(saturate(hitUV) * _HoGTAOScreenSize.xy, _HoGTAOScreenSize.xy - 0.5);
+                float4 tile = LOAD_TEXTURE2D(_HoGTAOMotionTiles, int2(p / _HoGTAOMotionTileSize));
+                [branch] if (origin.minActivity > 0)
+                    check = tile.x > origin.minActivity;
+                else
                 {
-                    originMotion = SAMPLE_TEXTURE2D_X_LOD(_MotionVectorTexture, sampler_LinearClamp, saturate(originUV), 0.0).xy;
-                    hitMotion = SAMPLE_TEXTURE2D_X_LOD(_MotionVectorTexture, sampler_LinearClamp, saturate(hitUV), 0.0).xy;
+                    float2 velocity = origin.direction.xy * origin.magnitude;
+                    check = tile.x != 1 || length(velocity - tile.yz) + tile.w >= 0.39 * origin.magnitude;
                 }
-                else if (_HoGTAOUseCameraMotion > 0.5)
-                {
-                    originMotion = HoGTAOCameraMotion(originUV);
-                    hitMotion = HoGTAOCameraMotion(hitUV);
-                }
-                float originMagnitude = length(originMotion);
-                float hitMagnitude = length(hitMotion);
-                float agreement = dot(originMotion / max(originMagnitude, 1.0e-6), hitMotion / max(hitMagnitude, 1.0e-6));
-                rejection = HoGTAOMotionRejection(originMagnitude, hitMagnitude, agreement, false);
+            }
+            return check;
+        }
+
+        float HoGTAOHitVelocity(HoGTAOOriginMotion origin, float2 hitUV)
+        {
+            float rejection = 0;
+            [branch] if (HoGTAOObjectMoved(hitUV))
+            {
+                float4 delta = SAMPLE_TEXTURE2D_X_LOD(_HoGTAOMotionDelta, sampler_PointClamp, saturate(hitUV), 0.0);
+                float3 direction = UnpackNormalOctQuadEncode(delta.ba * 2.0 - 1.0);
+                // With only one object sample the other magnitude is zero.
+                // It is always a discontinuity, regardless of either direction.
+                rejection = HoGTAOMotionRejection(origin.objectMoved ? origin.magnitude : 0.0,
+                    abs(delta.g), dot(origin.direction, direction), true);
+            }
+            else if (origin.objectMoved)
+                rejection = HoGTAOMotionRejection(origin.magnitude, 0.0, 0.0, true);
+            else
+            {
+                float2 motion = HoGTAOScreenMotion(hitUV);
+                float magnitude = length(motion);
+                float agreement = dot(origin.direction.xy, motion / max(magnitude, 1.0e-6));
+                rejection = HoGTAOMotionRejection(origin.magnitude, magnitude, agreement, false);
             }
             return rejection;
         }
 
-        float HoGTAOCompute(float2 uv, half4 centerND, out float hitVelocity)
+        // -1: the complete footprint repeats the same sampling phase. 0: no
+        // motion. 1: motion but small object deltas. 2: all checks required.
+        float HoGTAOActivity(float2 uv, float radius)
+        {
+            if (_HoGTAOTemporalRejection <= 0.0) return 0;
+            if (_HoGTAOMotionTileSize <= 0.0) return 2;
+            // Allow 1.3 px for the first step, offset rounding, bilinear
+            // motion reads and the entire 8 x 8 footprint of depth level 3.
+            float2 center = uv * _HoGTAOScreenSize.xy;
+            float reach = radius + 12.0;
+            int2 low = (int2)(max(center - reach, 0.0) / _HoGTAOMotionTileSize);
+            int2 high = (int2)(min(center + reach, _HoGTAOScreenSize.xy - 1.0) / _HoGTAOMotionTileSize);
+            if (any(high - low > 12)) return 2;
+            float activity = -1;
+            float2 velocity = SAMPLE_TEXTURE2D_X_LOD(_MotionVectorTexture, sampler_LinearClamp, uv, 0).xy;
+            float speed = length(velocity);
+            float worst = 0;
+            [loop] for (int y = low.y; y <= high.y; ++y)
+                [loop] for (int x = low.x; x <= high.x; ++x)
+                {
+                    float4 tile = LOAD_TEXTURE2D(_HoGTAOMotionTiles, int2(x, y));
+                    activity = max(activity, tile.x);
+                    worst = max(worst, length(velocity - tile.yz) + tile.w);
+                }
+
+            // Every screen velocity in the footprint lies within "worst" of
+            // the origin. At < 39% of its length, neither the 40% divergence
+            // nor the 0.5 direction threshold can be crossed. The object
+            // zero-delta case forces an unbounded spread in the classifier.
+            if (activity == 1 && speed > 2.0e-6 && worst < 0.39 * speed) return 0;
+            return activity;
+        }
+
+        float HoGTAOCompute(float2 uv, half4 centerND, float linearDepth, float radiusScale,
+            float screenRadius, bool checkMotion, HoGTAOOriginMotion originMotion, out float hitVelocity)
         {
             hitVelocity = 0.0;
-            float centerRawDepth = HoGTAOSampleDepth(saturate(uv), 0.0);
-            if (HoGTAOIsFarClip(centerRawDepth))
-                return 0.0;
-            float linearDepth = LinearEyeDepth(centerRawDepth, _ZBufferParams);
             float3 positionVS = HoGTAOViewPosition(uv, linearDepth);
             float3 normalWS = normalize((float3)centerND.rgb * 2.0 - 1.0);
             float3 normalVS = normalize(mul((float3x3)_HoGTAOViewMatrix, normalWS));
@@ -302,8 +371,6 @@ Shader "Hidden/HoUrpExtension/HoGTAOv4"
             float3 viewDirection = normalize(-positionVS);
             positionVS *= lerp(0.996, 1.0, abs(dot(normalVS, viewDirection)));
 
-            float radiusScale = 2.0 / max(abs(_HoGTAOProjMatrix[0][0]), 1.0e-5) / max(_HoGTAOScreenSize.x, 1.0);
-            float screenRadius = max(_HoGTAOWorldSpaceRadius / max(linearDepth * radiusScale, 1.0e-5), _HoGTAOScreenSpaceRadius);
             float worldRadius = max(screenRadius * linearDepth * radiusScale, 1.0e-4);
             float falloff = rcp(worldRadius);
             falloff *= falloff;
@@ -350,50 +417,39 @@ Shader "Hidden/HoUrpExtension/HoGTAOv4"
                 float2 minHorizon = float2(cos(nAngle - PI * 0.5), cos(nAngle + PI * 0.5));
                 uint bitmask = 0u;
 
+                int lastMip = -1;
+                float2 lastOffset = 0;
                 [loop]
                 for (int step = 0; step < steps; step++)
                 {
                     float stride = pow((step + noiseY) / steps, 2.0) + minStep;
                     float2 offset = round(stride * samplingDirection) * _HoGTAOScreenSize.zw;
-                    float3 samplePosition;
-                    float3 sampleNormal;
-                    // HTrace passes a fractional LOD; hard flooring here
-                    // creates visible distance bands as the march crosses
-                    // each depth-pyramid level.
-                    float lod = clamp(log2(max(length(stride * samplingDirection), 1.0)) - 3.0, 0.0, 3.0);
-                    if (HoGTAOSample(uv - offset, lod, samplePosition, sampleNormal))
+                    int mip = (int)clamp(log2(max(length(stride * samplingDirection), 1.0)) - 3.0, 0.0, 3.0);
+                    // Duplicate UV pairs are idempotent. The extra branch is only
+                    // worthwhile when it can also avoid motion and mask lookups.
+                    if (checkMotion && mip == lastMip && all(offset == lastOffset)) continue;
+                    lastMip = mip;
+                    lastOffset = offset;
+                    float2 depths = HoGTAODepthPair(saturate(uv - offset), saturate(uv + offset), mip);
+                    [unroll]
+                    for (int side = 0; side < 2; ++side)
                     {
-                        hitVelocity = max(hitVelocity, HoGTAOHitVelocity(uv, uv - offset));
+                        if (HoGTAOIsFarClip(depths[side])) continue;
+                        float2 hitUV = side == 0 ? uv - offset : uv + offset;
+                        float3 samplePosition = HoGTAOViewPosition(saturate(hitUV), LinearEyeDepth(depths[side], _ZBufferParams));
+                        [branch] if (checkMotion && HoGTAONeedsHitMotion(originMotion, hitUV))
+                            hitVelocity = max(hitVelocity, HoGTAOHitVelocity(originMotion, hitUV));
                         float3 delta = samplePosition - positionVS;
                         float h = dot(delta, viewDirection);
                         float d2 = max(dot(delta, delta), 1.0e-6);
                         float2 horizon = rsqrt(float2(d2, max(d2 + thickness * thickness - h * thickness * 2.0, 1.0e-6))) * float2(h, h - thickness);
                         float sampleWeight = rcp(1.0 + d2 * falloff);
-                        horizon = _HoGTAOUseAttenuation > 0.5 ? lerp(minHorizon.xx, horizon, sampleWeight) : horizon;
-                        // Horizon cosine is signed.  Saturating here folds the
-                        // back half of the arc onto pi/2, which is not HTrace's
-                        // bitmask integration and produces strong view
-                        // direction bias.  Keep the signed domain and only
-                        // protect the fast acos approximation's input range.
+                        horizon = _HoGTAOUseAttenuation > 0.5 ? lerp(minHorizon[side], horizon, sampleWeight) : horizon;
+                        // Signed horizon cosines preserve the back half of the arc.
                         horizon = float2(HoGTAOFastACos(clamp(horizon.x, -1.0, 1.0)), HoGTAOFastACos(clamp(horizon.y, -1.0, 1.0)));
-                        float2 normalized = saturate((nAngle + horizon + PI * 0.5) / PI);
+                        float2 normalized = saturate((nAngle + (side == 0 ? horizon : -horizon) + PI * 0.5) / PI);
                         normalized *= normalized * (3.0 - 2.0 * normalized);
-                        HoGTAOUpdateBitmask(bitmask, normalized);
-                    }
-
-                    if (HoGTAOSample(uv + offset, lod, samplePosition, sampleNormal))
-                    {
-                        hitVelocity = max(hitVelocity, HoGTAOHitVelocity(uv, uv + offset));
-                        float3 delta = samplePosition - positionVS;
-                        float h = dot(delta, viewDirection);
-                        float d2 = max(dot(delta, delta), 1.0e-6);
-                        float2 horizon = rsqrt(float2(d2, max(d2 + thickness * thickness - h * thickness * 2.0, 1.0e-6))) * float2(h, h - thickness);
-                        float sampleWeight = rcp(1.0 + d2 * falloff);
-                        horizon = _HoGTAOUseAttenuation > 0.5 ? lerp(minHorizon.yy, horizon, sampleWeight) : horizon;
-                        horizon = float2(HoGTAOFastACos(clamp(horizon.x, -1.0, 1.0)), HoGTAOFastACos(clamp(horizon.y, -1.0, 1.0)));
-                        float2 normalized = saturate((nAngle - horizon + PI * 0.5) / PI);
-                        normalized *= normalized * (3.0 - 2.0 * normalized);
-                        HoGTAOUpdateBitmask(bitmask, normalized.yx);
+                        HoGTAOUpdateBitmask(bitmask, side == 0 ? normalized : normalized.yx);
                     }
                 }
 
@@ -444,7 +500,7 @@ Shader "Hidden/HoUrpExtension/HoGTAOv4"
                     combinedMotion = float3(0.0, 0.0, 1.0);
                 return half4(combinedMotion, 1.0h);
             }
-            float centerRawDepth = HoGTAOSampleDepth(saturate(input.texcoord), 0.0);
+            float centerRawDepth = SAMPLE_TEXTURE2D_X_LOD(_HoGTAODepthMip0, sampler_PointClamp, saturate(input.texcoord), 0.0).r;
             if (HoGTAOIsFarClip(centerRawDepth))
             {
                 // Internal history/filter buffers store AO amount (0 = no
@@ -454,8 +510,25 @@ Shader "Hidden/HoUrpExtension/HoGTAOv4"
             // Highest-quality HTrace profile: Visibility Bitmasks. This is the
             // only tracing path that consumes Thickness and preserves thin
             // geometric occlusion bands.
+            float linearDepth = LinearEyeDepth(centerRawDepth, _ZBufferParams);
+            float radiusScale = 2.0 / max(abs(_HoGTAOProjMatrix[0][0]), 1.0e-5) / max(_HoGTAOScreenSize.x, 1.0);
+            float screenRadius = max(_HoGTAOWorldSpaceRadius / max(linearDepth * radiusScale, 1.0e-5), _HoGTAOScreenSpaceRadius);
+            float activity = HoGTAOActivity(input.texcoord, screenRadius);
+            [branch] if (activity < -0.5)
+            {
+                uint phase = (uint)_HoGTAOFrameIndex % 12u;
+                half cached = LOAD_TEXTURE2D_ARRAY(_HoGTAOPhases, int2(input.positionCS.xy), phase).r;
+                return half4(cached, 0.0h, 0.0h, 1.0h);
+            }
             float hitVelocity;
-            half ao = HoGTAOCompute(input.texcoord, nd, hitVelocity);
+            half ao;
+            // Choose once per pixel. The static loop has no per-tap velocity reads.
+            HoGTAOOriginMotion origin = (HoGTAOOriginMotion)0;
+            [branch] if (activity > 0.5) origin = HoGTAOReadOriginMotion(input.texcoord);
+            [branch] if (activity > origin.minActivity)
+                ao = HoGTAOCompute(input.texcoord, nd, linearDepth, radiusScale, screenRadius, true, origin, hitVelocity);
+            else
+                ao = HoGTAOCompute(input.texcoord, nd, linearDepth, radiusScale, screenRadius, false, origin, hitVelocity);
             return half4(ao, hitVelocity, 0.0h, 1.0h);
         }
 

@@ -8,6 +8,7 @@ namespace HoUrpExtension.GTAO
     internal sealed class HoGTAOHistory : System.IDisposable
     {
         internal uint cutVersion;
+        internal readonly HoGTAOPhaseHistory PhaseHistory = new();
         private RTHandle previous;
         private RTHandle next;
         private RTHandle previousDepth;
@@ -79,6 +80,7 @@ namespace HoUrpExtension.GTAO
             normalDescriptor.graphicsFormat = GraphicsFormat.R8G8B8A8_UNorm;
             RenderingUtils.ReAllocateHandleIfNeeded(ref previousNormal, normalDescriptor, FilterMode.Point, TextureWrapMode.Clamp, name: "_HoGTAOHistoryPrevNormalTex");
             RenderingUtils.ReAllocateHandleIfNeeded(ref nextNormal, normalDescriptor, FilterMode.Point, TextureWrapMode.Clamp, name: "_HoGTAOHistoryNextNormalTex");
+            PhaseHistory.Dispose();
             allocatedWidth = width;
             allocatedHeight = height;
             allocatedResolution = resolution;
@@ -90,6 +92,7 @@ namespace HoUrpExtension.GTAO
 
         public void Invalidate()
         {
+            PhaseHistory.Dispose();
             valid = false;
             cameraStateValid = false;
         }
@@ -122,6 +125,7 @@ namespace HoUrpExtension.GTAO
 
         public void Dispose()
         {
+            PhaseHistory.Dispose();
             previous?.Release();
             next?.Release();
             previousDepth?.Release();

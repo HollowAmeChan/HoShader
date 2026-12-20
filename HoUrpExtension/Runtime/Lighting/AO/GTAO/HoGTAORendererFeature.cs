@@ -42,7 +42,7 @@ namespace HoUrpExtension.GTAO
 
         public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
         {
-            ReleaseDestroyedCameras();
+            TrimCameraHistories();
             Camera camera = renderingData.cameraData.camera;
             if (camera == null) return;
             CameraType cameraType = renderingData.cameraData.cameraType;
@@ -108,11 +108,15 @@ namespace HoUrpExtension.GTAO
             if (cameraHistories.Remove(camera, out var history)) history.Dispose();
         }
 
-        private void ReleaseDestroyedCameras()
+        private void TrimCameraHistories()
         {
             // A destroyed Unity object compares equal to null, but remains a valid dictionary key.
-            foreach (var camera in cameraHistories.Keys)
-                if (camera == null) destroyedCameras.Add(camera);
+            int frame = Time.frameCount;
+            foreach (var entry in cameraHistories)
+            {
+                if (entry.Key == null) destroyedCameras.Add(entry.Key);
+                else entry.Value.PhaseHistory.ReleaseIfIdle(frame);
+            }
             foreach (var camera in destroyedCameras) ReleaseHistory(camera);
             destroyedCameras.Clear();
         }

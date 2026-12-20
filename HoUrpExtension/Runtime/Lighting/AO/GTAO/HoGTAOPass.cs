@@ -8,7 +8,7 @@ using UnityEngine.Rendering.Universal;
 
 namespace HoUrpExtension.GTAO
 {
-    internal sealed class HoGTAOPass : ScriptableRenderPass
+    internal sealed partial class HoGTAOPass : ScriptableRenderPass
     {
         private static readonly ProfilingSampler ProfilingSampler = new("Ho-GTAO");
         private static readonly ProfilingSampler DebugCaptureSampler = new("Ho-GTAO Debug Capture");
@@ -81,6 +81,8 @@ namespace HoUrpExtension.GTAO
             public float thickness;
             public float useAttenuation;
             public float linearThickness;
+            public TextureHandle motionTiles, phases;
+            public float rejection;
             public int sliceCount;
             public int stepCount;
             public float frameIndex;
@@ -205,6 +207,7 @@ namespace HoUrpExtension.GTAO
         private Material material;
         private Material motionMaterial;
         private int historyPass;
+        private bool supportsMotionTiles;
         private HoGTAOHistory history;
 
         private static Vector4 GetCameraZBufferParams(Camera camera)
@@ -231,7 +234,10 @@ namespace HoUrpExtension.GTAO
         {
             this.settings = settings;
             if (this.material != material)
+            {
                 historyPass = material.FindPass("Ho-GTAO History");
+                supportsMotionTiles = material.shader.name == HoGTAOShaderConstants.ShaderName;
+            }
             this.material = material;
             this.motionMaterial = motionMaterial;
             this.history = history;
@@ -347,6 +353,15 @@ namespace HoUrpExtension.GTAO
                 geometry.normalDepthTexture,
                 width,
                 height);
+            TextureHandle motionTiles = TextureHandle.nullHandle;
+            TextureHandle phases = TextureHandle.nullHandle;
+            if (temporalEnabled && settings.temporalRejection > 0f && settings.sliceCount * settings.stepCount >= 24
+                && supportsMotionTiles)
+                motionTiles = RecordMotionTiles(renderGraph, generateMotionVectors, motionMask, motionDelta,
+                    geometry.normalDepthTexture, depthMips[0], cameraData, currentDepthToViewParams,
+                    fullWidth, fullHeight, out phases);
+            if (!motionTiles.IsValid()) history.PhaseHistory.Dispose();
+
             TextureDesc currentDesc = new TextureDesc(width, height)
             {
                 name = "_HoGTAOCurrentTex",
@@ -372,6 +387,9 @@ namespace HoUrpExtension.GTAO
                 data.thickness = settings.thickness;
                 data.useAttenuation = settings.useAttenuation ? 1.0f : 0.0f;
                 data.linearThickness = settings.useLinearThickness ? 1.0f : 0.0f;
+                data.motionTiles = motionTiles;
+                data.phases = phases;
+                data.rejection = temporalEnabled ? settings.temporalRejection : 0f;
                 data.sliceCount = settings.sliceCount;
                 data.stepCount = settings.stepCount;
                 data.frameIndex = Time.frameCount;
@@ -404,6 +422,9 @@ namespace HoUrpExtension.GTAO
                     builder.UseTexture(data.motionMask, AccessFlags.Read);
                     builder.UseTexture(data.motionDelta, AccessFlags.Read);
                 }
+                if (data.motionTiles.IsValid())
+                    builder.UseTexture(data.motionTiles, AccessFlags.Read);
+                if (data.phases.IsValid()) builder.UseTexture(data.phases, AccessFlags.Read);
                 builder.UseTexture(data.depthMip0, AccessFlags.Read);
                 builder.UseTexture(data.depthMip1, AccessFlags.Read);
                 builder.UseTexture(data.depthMip2, AccessFlags.Read);
@@ -419,6 +440,7 @@ namespace HoUrpExtension.GTAO
                     context.cmd.SetGlobalFloat(ThicknessId, passData.thickness);
                     context.cmd.SetGlobalFloat(UseAttenuationId, passData.useAttenuation);
                     context.cmd.SetGlobalFloat(LinearThicknessId, passData.linearThickness);
+                    context.cmd.SetGlobalFloat(TemporalRejectionId, passData.rejection);
                     context.cmd.SetGlobalFloat(SliceCountId, passData.sliceCount);
                     context.cmd.SetGlobalFloat(StepCountId, passData.stepCount);
                     context.cmd.SetGlobalFloat(FrameIndexId, passData.frameIndex);
@@ -446,6 +468,10 @@ namespace HoUrpExtension.GTAO
                         context.cmd.SetGlobalTexture(HoGTAOShaderConstants.MotionMaskId, passData.motionMask);
                         context.cmd.SetGlobalTexture(HoGTAOShaderConstants.MotionDeltaId, passData.motionDelta);
                     }
+                    context.cmd.SetGlobalFloat(MotionTileSizeId, passData.motionTiles.IsValid() ? MotionTileSize : 0);
+                    if (passData.motionTiles.IsValid())
+                        context.cmd.SetGlobalTexture(MotionTilesId, passData.motionTiles);
+                    if (passData.phases.IsValid()) context.cmd.SetGlobalTexture(PhasesId, passData.phases);
                     context.cmd.SetGlobalTexture(DepthMip0Id, passData.depthMip0);
                     context.cmd.SetGlobalTexture(DepthMip1Id, passData.depthMip1);
                     context.cmd.SetGlobalTexture(DepthMip2Id, passData.depthMip2);
@@ -453,6 +479,8 @@ namespace HoUrpExtension.GTAO
                     Blitter.BlitTexture(context.cmd, passData.normalDepth, new Vector4(1, 1, 0, 0), passData.material, 2);
                 });
             }
+
+            if (phases.IsValid()) StorePhase(renderGraph, current, phases, width, height);
 
             if (settings.debugMode == HoGTAODebugMode.All)
                 RecordAllDebugViews(renderGraph, frameData, gtao, geometry.normalDepthTexture, geometry.depthTexture,
