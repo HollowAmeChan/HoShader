@@ -4,6 +4,7 @@ Shader "Hidden/HoUrpExtension/VolumeLight/SolarHD"
     {
         Tags { "RenderPipeline"="UniversalPipeline" }
         HLSLINCLUDE
+        #define HO_SOLAR_SHADOW_BOUNDS 1
         #include "HoVolumeLightSolarCommon.hlsl"
         #include "HoVolumeLightReconstruction.hlsl"
         ENDHLSL

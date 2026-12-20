@@ -15,9 +15,10 @@ Shader "Hidden/HoUrpExtension/VolumeLight/Local"
             #pragma multi_compile_fragment _ _LIGHT_COOKIES
             #include "HoVolumeLightSolarCommon.hlsl"
             TEXTURE2D_SHADOW(_HoLocalShadow);
+            TEXTURE2D_FLOAT(_HoShadowBounds);
             float4x4 _HoLocalShadowMatrices[6], _HoLocalWorldToLight;
             float4 _HoLocalPositionRange, _HoLocalDirectionType, _HoLocalColor, _HoLocalAttenuation, _HoLocalShape, _HoLocalShadowParams;
-            float4 _HoLocalBeam; // independent sin² outer angle, inverse sin² range, URP cookie slot or -1, reserved
+            float4 _HoLocalBeam; // independent sin² outer angle, inverse sin² range, URP cookie slot or -1, valid shadow bounds
             float BeamAngularFalloff(float3 direction)
             {
                 if (_HoLocalBeam.x <= 0)
@@ -38,6 +39,17 @@ Shader "Hidden/HoUrpExtension/VolumeLight/Local"
                 float visibility = 0;
                 if (_HoLocalShadowParams.w > .5)
                 {
+                    #if UNITY_REVERSED_Z
+                    [branch] if (_HoLocalBeam.w > .5)
+                    {
+                        uint2 atlasSize = (uint2)round(rcp(_HoLocalShadowParams.yz));
+                        uint2 tileIndex = min((uint2)(uv.xy * atlasSize), atlasSize - 1u) >> 3;
+                        float2 limits = LOAD_TEXTURE2D(_HoShadowBounds, tileIndex).rg;
+                        const float margin = 2.0 / 65535.0;
+                        [branch] if (uv.z > limits.y + margin) return 1;
+                        [branch] if (uv.z < limits.x - margin) return 1 - _HoLocalShadowParams.x;
+                    }
+                    #endif
                     [unroll] for (int y = -1; y <= 1; ++y) [unroll] for (int x = -1; x <= 1; ++x)
                     {
                         float2 sampleUV = clamp(uv.xy + float2(x, y) * _HoLocalShadowParams.yz, minimum + _HoLocalShadowParams.yz * .5, minimum + tile - _HoLocalShadowParams.yz * .5);
@@ -80,11 +92,12 @@ Shader "Hidden/HoUrpExtension/VolumeLight/Local"
                 float stepLength = (ray.end-ray.start)/count;
                 float offset = .5;
                 if (_HoLocalShape.w > .5) offset = LOAD_TEXTURE2D(_HoVolumeLightBlueNoise, (uint2)positionCS % 64).r * (255.0/256.0) + .5/256.0;
+                bool interior = VolumeInsideCore(ray);
                 float3 result = 0; float transmission = 1;
                 [loop] for (int step = 0; step < count; ++step)
                 {
                     float3 p = ray.origin + ray.direction * (ray.start + (step+offset)*stepLength);
-                    HoAtmosphereMediumSample medium = HoAtmosphereSampleMedium(p, _HoAtmosphereMediumTime);
+                    HoAtmosphereMediumSample medium = HoAtmosphereSampleMedium(p, _HoAtmosphereMediumTime, interior);
                     float3 toLight = _HoLocalPositionRange.xyz-p;
                     float distanceSquared = max(dot(toLight, toLight), 1e-5);
                     float3 direction = toLight * rsqrt(distanceSquared);
@@ -94,7 +107,12 @@ Shader "Hidden/HoUrpExtension/VolumeLight/Local"
                     attenuation *= saturate((_HoLocalPositionRange.w-sqrt(distanceSquared)) / max(.001, _HoLocalPositionRange.w*_HoLocalShape.y));
                     float opticalDepth = medium.activation * medium.density * stepLength;
                     float amount = opticalDepth;
-                    if (_HoAtmosphereMediumOptics.y > .5) { amount = transmission * (1-exp(-opticalDepth)); transmission *= exp(-opticalDepth); }
+                    if (_HoAtmosphereMediumOptics.y > .5)
+                    {
+                        float stepTransmission = exp(-opticalDepth);
+                        amount = transmission * (1.0 - stepTransmission);
+                        transmission *= stepTransmission;
+                    }
                     if (amount <= 0 || attenuation <= 0) continue;
                     float3 scatter = amount * medium.tint * _HoAtmosphereMediumAlbedo.rgb * attenuation * LocalShadow(p, direction) * HoAtmospherePhase(dot(direction, ray.direction), _HoVolumeLightParams.w);
                     #if defined(_LIGHT_COOKIES)

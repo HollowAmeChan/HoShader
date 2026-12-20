@@ -35,9 +35,11 @@ namespace HoUrpExtension.VolumeLight
         private HoVolumeLightLocalPass localPass;
         private bool registered;
         private readonly HoVolumeLightReconstruction reconstruction = new();
+        private readonly HoVolumeLightShadowBounds shadowBounds = new();
         private Texture2D blueNoise;
         private RTHandle blueNoiseHandle;
         private bool reconstructionUnavailable;
+        private bool supportsSolarBounds;
         public Settings FeatureSettings => settings;
         public string Status { get; private set; } = "未生产";
         public bool DustCapacityLimited => dustPass != null && dustPass.CapacityLimited;
@@ -48,7 +50,7 @@ namespace HoUrpExtension.VolumeLight
             dustPass?.Dispose();
             dustPass = new HoVolumeLightDustPass();
             localPass?.Dispose();
-            localPass = new HoVolumeLightLocalPass();
+            localPass = new HoVolumeLightLocalPass(shadowBounds);
             pass = new SolarPass(this);
 
             debugPass = new SolarDebugPass(pass);
@@ -131,6 +133,7 @@ namespace HoUrpExtension.VolumeLight
                 ResetHistory();
                 CoreUtils.Destroy(material);
                 material = CoreUtils.CreateEngineMaterial(shader);
+                supportsSolarBounds = shader.name == "Hidden/HoUrpExtension/VolumeLight/SolarHD";
             }
             float intensity = volume != null && volume.intensity.overrideState ? volume.intensity.value : settings.intensity;
             float distance = volume != null && volume.maxDistance.overrideState ? volume.maxDistance.value : settings.maxDistance;
@@ -238,7 +241,7 @@ namespace HoUrpExtension.VolumeLight
                 internal Material material;
                 internal Vector4 parameters, shadows;
                 internal int debug;
-                internal TextureHandle depth, shadowTexture;
+                internal TextureHandle depth, shadowTexture, shadowBounds;
                 internal HoAtmosphereMediumResources medium;
                 internal float time;
                 internal int shaderPass;
@@ -284,6 +287,16 @@ namespace HoUrpExtension.VolumeLight
                     clearBuffer = false
                 }) : TextureHandle.nullHandle;
                 var shadows = frameData.Get<UniversalShadowData>();
+                TextureHandle bounds = TextureHandle.nullHandle;
+                Vector2 atlasSize = default;
+                if (debug != 2 && parameters.z >= 32 && shadows.supportsMainLightShadows && shadows.supportsSoftShadows
+                    && resources.mainShadowsTexture.IsValid() && owner.supportsSolarBounds)
+                {
+                    var lights = frameData.Get<UniversalLightData>();
+                    int main = lights.mainLightIndex;
+                    if (main >= 0 && lights.visibleLights[main].light?.shadows == LightShadows.Soft)
+                        bounds = owner.shadowBounds.Record(graph, resources.mainShadowsTexture, out atlasSize);
+                }
                 using (var builder = graph.AddRasterRenderPass<Data>(debugOutput ? "Ho-VolumeLight Debug" : "Ho-VolumeLight Solar HD", out var data, debugOutput ? HoVolumeLightRendererFeatureProfiling.VolumeLightDebug : HoVolumeLightRendererFeatureProfiling.VolumeLightSolarHD))
                 {
                     data.material = material;
@@ -292,6 +305,7 @@ namespace HoUrpExtension.VolumeLight
                     data.medium = medium;
                     data.time = medium.snapshot.sampleTime;
                     data.shaderPass = debugOutput ? 1 : 0;
+                    data.blueNoise = TextureHandle.nullHandle;
                     data.sampling = sampling;
                     if (reconstruct)
                     {
@@ -301,7 +315,9 @@ namespace HoUrpExtension.VolumeLight
                     }
                     data.depth = resources.cameraDepthTexture;
                     data.shadowTexture = resources.mainShadowsTexture;
-                    data.shadows = new Vector4(shadows.mainLightShadowCascadesCount > 1 ? 1 : 0, shadows.supportsMainLightShadows && data.shadowTexture.IsValid() ? 1 : 0, 0, 0);
+                    data.shadowBounds = bounds;
+                    if (bounds.IsValid()) builder.UseTexture(bounds, AccessFlags.Read);
+                    data.shadows = new Vector4(shadows.mainLightShadowCascadesCount > 1 ? 1 : 0, shadows.supportsMainLightShadows && data.shadowTexture.IsValid() ? 1 : 0, atlasSize.x, atlasSize.y);
                     builder.UseTexture(data.depth, AccessFlags.Read);
                     builder.UseTexture(medium.densityTexture, AccessFlags.Read);
                     if (data.shadowTexture.IsValid())
@@ -315,6 +331,8 @@ namespace HoUrpExtension.VolumeLight
                         if (d.shadowTexture.IsValid())
                             context.cmd.SetGlobalTexture(Shader.PropertyToID("_MainLightShadowmapTexture"), d.shadowTexture);
                         context.cmd.SetGlobalVector(ParamsId, d.parameters);
+                        if (d.shadowBounds.IsValid())
+                            context.cmd.SetGlobalTexture(HoVolumeLightShadowBounds.ShadowBoundsId, d.shadowBounds);
                         context.cmd.SetGlobalVector(ShadowId, d.shadows);
                         context.cmd.SetGlobalInt(DebugId, d.debug);
                         context.cmd.SetGlobalVector("_HoVolumeLightSampling", d.sampling);

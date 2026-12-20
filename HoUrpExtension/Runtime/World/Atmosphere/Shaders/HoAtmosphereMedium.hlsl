@@ -35,10 +35,12 @@ float HoAtmosphereMediumActivation(float3 positionWS)
     float edge = blend > 0 ? smoothstep(0, 1, saturate(distanceToEdge / blend)) : 1;
     return edge * _HoAtmosphereMediumDensity.y;
 }
-HoAtmosphereMediumSample HoAtmosphereSampleMedium(float3 positionWS, float time)
+HoAtmosphereMediumSample HoAtmosphereSampleMedium(float3 positionWS, float time, bool interior = false)
 {
     HoAtmosphereMediumSample result;
-    result.activation = HoAtmosphereMediumActivation(positionWS);
+    result.activation = _HoAtmosphereMediumDensity.y;
+    [branch] if (!interior)
+        result.activation = HoAtmosphereMediumActivation(positionWS);
     result.density = _HoAtmosphereMediumDensity.x;
     result.tint = _HoAtmosphereMediumTint.rgb;
     if (_HoAtmosphereMediumNoise.z > .5)

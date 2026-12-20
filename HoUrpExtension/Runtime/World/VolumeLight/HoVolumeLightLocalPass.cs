@@ -21,8 +21,10 @@ namespace HoUrpExtension.VolumeLight
         // Scratch space for recording only. RenderGraph jobs receive their own matrix copies.
         private readonly Matrix4x4[] views = new Matrix4x4[6], projections = new Matrix4x4[6], matrices = new Matrix4x4[6];
         private readonly Plane[] cullPlanes = new Plane[6];
-        internal HoVolumeLightLocalPass()
+        private readonly HoVolumeLightShadowBounds shadowBounds;
+        internal HoVolumeLightLocalPass(HoVolumeLightShadowBounds shadowBounds)
         {
+            this.shadowBounds = shadowBounds;
             renderPassEvent = RenderPassEvent.BeforeRenderingTransparents;
             ConfigureInput(ScriptableRenderPassInput.Depth);
         }
@@ -53,7 +55,7 @@ namespace HoUrpExtension.VolumeLight
         {
             internal Material material;
             internal HoAtmosphereMediumResources medium;
-            internal TextureHandle depth, shadow, noise;
+            internal TextureHandle depth, shadow, noise, bounds;
             internal Vector4 positionRange, directionType, color, attenuation, parameters, shape, shadowParameters, beam;
             internal Matrix4x4 worldToLight;
             internal Matrix4x4[] shadowMatrices;
@@ -338,12 +340,18 @@ namespace HoUrpExtension.VolumeLight
                         builder.AllowGlobalStateModification(true);
                         builder.SetRenderFunc(static (DebugData d, RasterGraphContext ctx) => { ctx.cmd.SetGlobalTexture("_HoDebugShadow", d.shadow); Blitter.BlitTexture(ctx.cmd, new Vector4(1, 1, 0, 0), d.material, 1); });
                     }
+                // Only amortize a bounds pass on lights with a long march.
+                TextureHandle tileBounds = TextureHandle.nullHandle;
+                if (captured && light.shadows == LightShadows.Soft && source.stepCount >= 64)
+                    tileBounds = shadowBounds.Record(graph, shadow, out _);
                 using (var builder = graph.AddRasterRenderPass<DrawData>("Ho Local Volume " + light.name, out var data, HoVolumeLightLocalPassProfiling.VolumeLightLocalDraw))
                 {
                     data.material = material;
                     data.medium = medium;
                     data.depth = resources.cameraDepthTexture;
                     data.shadow = shadow;
+                    data.bounds = tileBounds;
+                    if (tileBounds.IsValid()) builder.UseTexture(tileBounds, AccessFlags.Read);
                     data.noise = graph.ImportTexture(noise);
                     if (captured)
                         System.Array.Copy(matrices, data.shadowMatrices ??= new Matrix4x4[6], faces);
@@ -355,6 +363,7 @@ namespace HoUrpExtension.VolumeLight
                     data.color = new Vector4(color.r, color.g, color.b, Mathf.Max(0, source.intensity) * gain);
                     data.attenuation = attenuation;
                     data.beam = beam;
+                    data.beam.w = tileBounds.IsValid() ? 1 : 0;
                     data.scissor = scissor;
                     data.restrictRaster = scissor != full;
                     data.parameters = new Vector4(intensity, distance, Mathf.Clamp(source.stepCount, 16, 256), anisotropy);
@@ -371,6 +380,8 @@ namespace HoUrpExtension.VolumeLight
                         HoAtmosphereMediumBindings.Bind(ctx.cmd, d.medium, d.medium.snapshot.sampleTime);
                         ctx.cmd.SetGlobalTexture("_CameraDepthTexture", d.depth);
                         ctx.cmd.SetGlobalTexture("_HoLocalShadow", d.shadow);
+                        if (d.bounds.IsValid())
+                            ctx.cmd.SetGlobalTexture(HoVolumeLightShadowBounds.ShadowBoundsId, d.bounds);
                         ctx.cmd.SetGlobalTexture("_HoVolumeLightBlueNoise", d.noise);
                         ctx.cmd.SetGlobalVector("_HoLocalPositionRange", d.positionRange);
                         ctx.cmd.SetGlobalVector("_HoLocalDirectionType", d.directionType);

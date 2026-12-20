@@ -1,0 +1,42 @@
+#pragma kernel BuildShadowBounds
+#pragma target 5.0
+
+Texture2D<float> _HoShadowDepth;
+SamplerState sampler_PointClamp;
+RWTexture2D<float2> _HoShadowBounds;
+groupshared float2 blocks[9][9];
+
+float2 UnionDepth(float2 a, float2 b)
+{
+    return float2(min(a.x, b.x), max(a.y, b.y));
+}
+
+// Nine shifted 8x8 blocks per axis cover eight output tiles, including
+// a four-texel border on either side for the largest URP tent filter.
+[numthreads(9, 9, 1)]
+void BuildShadowBounds(uint3 gid : SV_GroupID, uint3 tid : SV_GroupThreadID)
+{
+    uint width, height;
+    _HoShadowDepth.GetDimensions(width, height);
+    float2 invSize = rcp(float2(width, height));
+    uint2 tile = gid.xy * 8 + tid.xy;
+    int2 origin = int2(tile * 8) - 4;
+    float2 limits = float2(1, 0);
+    [unroll] for (int y = 1; y < 8; y += 2)
+    {
+        [unroll] for (int x = 1; x < 8; x += 2)
+        {
+            float4 d = _HoShadowDepth.GatherRed(sampler_PointClamp, (origin + int2(x, y)) * invSize);
+            float2 lower = min(d.xy, d.zw);
+            float2 upper = max(d.xy, d.zw);
+            limits = UnionDepth(limits, float2(min(lower.x, lower.y), max(upper.x, upper.y)));
+        }
+    }
+    blocks[tid.y][tid.x] = limits;
+    GroupMemoryBarrierWithGroupSync();
+    if (any(tid.xy >= 8) || any(tile * 8 >= uint2(width, height))) return;
+    float2 east = blocks[tid.y][tid.x + 1];
+    float2 south = blocks[tid.y + 1][tid.x];
+    float2 corner = blocks[tid.y + 1][tid.x + 1];
+    _HoShadowBounds[tile] = UnionDepth(UnionDepth(limits, east), UnionDepth(south, corner));
+}
