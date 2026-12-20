@@ -648,23 +648,37 @@ Shader "Hidden/HoUrpExtension/Characters/Composite"
 
                 int debugMode = (int)round(_HoCharacterOptions.w);
                 half4 eyeColor = 0;
-                [branch] if (_HoCharacterOptions.x > 0.5 || debugMode == 1 || debugMode == 255)
-                    eyeColor = SAMPLE_TEXTURE2D_X_LOD(_HoExtCharacterEyeColorTexture, sampler_LinearClamp, uv, 0.0);
-                float revealMask = ResolveEyeRevealMask(uv);
+                float revealMask = 0, shadowMask = 0, faceHairDiffuseMask = 0;
                 float eyeAngleFactor = 1.0;
-                [branch] if (_HoCharacterOptions.x > 0.5 || debugMode == 16 || debugMode == 255)
-                    eyeAngleFactor = saturate(ResolveEyeAngleFactor(uv));
-                float hairShadowLightInfluence, headClipW;
-                float2 hairShadowDirection = ResolveHairShadowDirection(uv, hairShadowLightInfluence, headClipW);
-                float shadowMask = ResolveHairShadowMask(uv, revealMask, hairShadowDirection, headClipW);
-                float faceHairDiffuseMask = ResolveFaceHairDiffuseMask(uv);
+                float hairShadowLightInfluence = 0;
+                float2 hairShadowDirection = 0;
+                // The eye and color masks both multiply front-hair coverage.
+                // Hair shadows receive on face or revealed-eye pixels only.
+                // Debug views still need the unmasked capture and reference data.
+                float2 faceHair = SAMPLE_TEXTURE2D_X_LOD(_HoExtCharacterObjectSemantic0_3Texture, sampler_PointClamp, uv, 0.0).gb;
+                [branch] if (faceHair.y > 0 || debugMode != 0)
+                {
+                    revealMask = ResolveEyeRevealMask(uv);
+                    if (_HoCharacterOptions.x > 0.5 || debugMode == 1 || debugMode == 255)
+                        eyeColor = SAMPLE_TEXTURE2D_X_LOD(_HoExtCharacterEyeColorTexture, sampler_LinearClamp, uv, 0.0);
+                    if (_HoCharacterOptions.x > 0.5 || debugMode == 16 || debugMode == 255)
+                        eyeAngleFactor = saturate(ResolveEyeAngleFactor(uv));
+                    faceHairDiffuseMask = ResolveFaceHairDiffuseMask(uv);
+                }
+                [branch] if (faceHair.x > 0 || revealMask > 0 || debugMode != 0)
+                {
+                    float headClipW;
+                    hairShadowDirection = ResolveHairShadowDirection(uv, hairShadowLightInfluence, headClipW);
+                    shadowMask = ResolveHairShadowMask(uv, revealMask, hairShadowDirection, headClipW);
+                }
                 float subjectOutlineSourceMask = SampleSubjectOutlineSourceMask(uv);
                 float4 subjectOutlineBlurData = SampleSubjectOutlineBlurData(uv);
                 float subjectOutlineBlurMask = subjectOutlineBlurData.r;
                 float subjectOutlineEdgeSdf = ResolveSubjectOutlineEdgeSdf(subjectOutlineSourceMask, subjectOutlineBlurMask);
                 float subjectOutlineMask = ResolveSubjectOutlineMask(subjectOutlineEdgeSdf);
                 float2 subjectOutlineNormal = float2(0.0, 1.0);
-                if (debugMode == 12 || (_HoCharacterSubjectOutlineOptions.x > 0.5 && round(_HoCharacterSubjectOutlineOptions.z) == 1.0))
+                [branch] if (debugMode == 12 || (_HoCharacterSubjectOutlineOptions.x > 0.5
+                    && round(_HoCharacterSubjectOutlineOptions.z) == 1.0 && subjectOutlineMask > 0))
                     subjectOutlineNormal = ResolveSubjectOutlineNormal(uv);
                 float outlineWorldY = ResolveOutlineWorldY(uv);
                 float subjectOutlineHeightFade = ResolveSubjectOutlineHeightFade(outlineWorldY);

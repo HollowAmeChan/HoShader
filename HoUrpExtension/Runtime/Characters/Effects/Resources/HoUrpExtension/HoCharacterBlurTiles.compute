@@ -1,0 +1,69 @@
+#pragma kernel FaceHair HO_FACE_HAIR
+#pragma kernel Outline
+#pragma kernel Clearance
+#pragma target 5.0
+
+Texture2D<float4> _HoBlurInput;
+#ifdef HO_FACE_HAIR
+Texture2D<float4> _HoBlurDepth;
+#endif
+RWTexture2D<float> _HoBlurOccupied;
+Texture2D<float> _HoBlurMask;
+RWTexture2D<float> _HoCharacterBlurTiles;
+
+groupshared uint occupied;
+
+// One thread group per 64 x 64 source tile. Only exact zeros can be skipped.
+#ifdef HO_FACE_HAIR
+    #define HO_BLUR_KERNEL FaceHair
+#else
+    #define HO_BLUR_KERNEL Outline
+#endif
+[numthreads(16, 16, 1)]
+void HO_BLUR_KERNEL(uint3 group : SV_GroupID, uint3 tid : SV_GroupThreadID, uint index : SV_GroupIndex)
+{
+    if (index == 0) occupied = 0;
+    GroupMemoryBarrierWithGroupSync();
+    uint width, height;
+    _HoBlurInput.GetDimensions(width, height);
+    uint2 first = group.xy * 64 + tid.xy;
+    uint bits = 0;
+    [unroll] for (uint y = 0; y < 64; y += 16)
+    {
+        [unroll] for (uint x = 0; x < 64; x += 16)
+        {
+            uint2 p = first + uint2(x, y);
+            if (p.x >= width || p.y >= height) continue;
+            #ifdef HO_FACE_HAIR
+                uint4 value = asuint(_HoBlurInput.Load(int3(p, 0))) | asuint(_HoBlurDepth.Load(int3(p, 0)));
+                bits |= value.x | value.y | value.z | value.w;
+            #else
+                bits |= asuint(_HoBlurInput.Load(int3(p, 0)).r);
+            #endif
+        }
+    }
+    if (bits != 0) InterlockedOr(occupied, 1u);
+    GroupMemoryBarrierWithGroupSync();
+    if (index == 0) _HoBlurOccupied[group.xy] = occupied;
+}
+
+// A lower bound on the distance to any nonzero texel, for *every*
+// pixel in the output tile. Adjacent tiles have no guaranteed gap.
+// A larger blur falls back to the full kernel automatically.
+[numthreads(8, 8, 1)]
+void Clearance(uint3 tid : SV_DispatchThreadID)
+{
+    uint width, height;
+    _HoBlurMask.GetDimensions(width, height);
+    if (tid.x >= width || tid.y >= height) return;
+    int2 tile = int2(tid.xy);
+    const int range = 8;
+    int2 lo = max(tile - range, 0);
+    int2 hi = min(tile + range, int2(width, height) - 1);
+    int nearest = range + 1;
+    [loop] for (int y = lo.y; y <= hi.y; ++y)
+        [loop] for (int x = lo.x; x <= hi.x; ++x)
+            if (_HoBlurMask.Load(int3(x, y, 0)) > 0)
+                nearest = min(nearest, max(abs(x - tile.x), abs(y - tile.y)));
+    _HoCharacterBlurTiles[tid.xy] = max(nearest - 1, 0) * 64;
+}

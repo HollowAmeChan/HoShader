@@ -48,8 +48,13 @@ struct HoCharacterCompositionInputs
 
 half3 HoCharacterCompose(HoCharacterCompositionInputs inputs)
 {
+    // Preserve arbitrarily small eye contributions. The other four stages
+    // already use the same threshold when they are applied individually.
+    bool empty = inputs.eyeAmount == 0 &&
+        all(float4(inputs.shadowAmount, inputs.diffuseAmount, inputs.enhancedAmount, inputs.subjectAmount) <= 0.0001);
+    int stageCount = empty ? 0 : 5;
     half3 color = inputs.source;
-    [loop] for (int stage = 0; stage < 5; stage++)
+    [loop] for (int stage = 0; stage < stageCount; stage++)
     {
         // Unbound diagnostic callers also get the default, with EyeReveal last.
         int effect = stage;

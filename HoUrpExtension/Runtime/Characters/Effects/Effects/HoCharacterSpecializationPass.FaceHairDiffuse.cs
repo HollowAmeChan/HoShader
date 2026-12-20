@@ -111,6 +111,7 @@ namespace HoUrpExtension.CharacterSpecialization
             TextureHandle sourceDepth,
             TextureHandle destinationColor,
             TextureHandle destinationDepth,
+            TextureHandle tiles,
             Vector4 blurParams)
         {
             using (var builder = renderGraph.AddRasterRenderPass<FaceHairDiffuseBlurPassData>(passName, out FaceHairDiffuseBlurPassData passData, ProfilingSampler))
@@ -121,6 +122,8 @@ namespace HoUrpExtension.CharacterSpecialization
                 passData.destinationDepth = destinationDepth;
                 passData.material = material;
                 passData.blurParams = blurParams;
+                passData.tiles = tiles;
+                if (tiles.IsValid()) builder.UseTexture(tiles, AccessFlags.Read);
 
                 builder.UseTexture(passData.sourceColor, AccessFlags.Read);
                 builder.UseTexture(passData.sourceDepth, AccessFlags.Read);
@@ -130,6 +133,7 @@ namespace HoUrpExtension.CharacterSpecialization
                 builder.AllowPassCulling(false);
                 builder.SetRenderFunc(static (FaceHairDiffuseBlurPassData data, RasterGraphContext context) =>
                 {
+                    if (data.tiles.IsValid()) context.cmd.SetGlobalTexture(BlurTilesId, data.tiles);
                     context.cmd.SetGlobalVector(HoCharacterSpecializationShaderConstants.FaceHairDiffuseBlurParamsId, data.blurParams);
                     context.cmd.SetGlobalTexture(HoCharacterSpecializationShaderConstants.FaceHairDiffuseDepthTextureId, data.sourceDepth);
                     Blitter.BlitTexture(context.cmd, data.sourceColor, new Vector4(1, 1, 0, 0), data.material, 1);

@@ -80,7 +80,8 @@ Shader "Hidden/HoUrpExtension/Characters/FaceHairDiffuse"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
 
-            float4 _HoCharacterFaceHairDiffuseBlurParams; // x radius px in source texture, y phase
+            #include "../../Shaders/HoCharacterBlurTiles.hlsl"
+            float4 _HoCharacterFaceHairDiffuseBlurParams; // x radius in pixels, y phase, w total tile reach
             TEXTURE2D_X(_HoExtCharacterFaceHairDiffuseDepthTexture);
             static const float HO_EXT_HOCHARACTER_GOLDEN_ANGLE = 2.39996323;
             static const int HO_EXT_HOCHARACTER_FACE_HAIR_FAST_GAUSSIAN_SAMPLES = 40;
@@ -96,12 +97,14 @@ Shader "Hidden/HoUrpExtension/Characters/FaceHairDiffuse"
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
 
                 float2 uv = input.texcoord;
+                [branch] if (HoCharacterBlurEmpty(uv, _BlitTexture_TexelSize.zw, _HoCharacterFaceHairDiffuseBlurParams.w))
+                    return (FaceHairBlurOutput)0;
                 float radiusPx = max(_HoCharacterFaceHairDiffuseBlurParams.x, 0.0);
                 float phase = _HoCharacterFaceHairDiffuseBlurParams.y;
                 float2 radiusUv = _BlitTexture_TexelSize.xy * radiusPx;
 
-                float4 centerColor = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_LinearClamp, uv);
-                float4 centerDepth = SAMPLE_TEXTURE2D_X(_HoExtCharacterFaceHairDiffuseDepthTexture, sampler_LinearClamp, uv);
+                float4 centerColor = SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_LinearClamp, uv, 0);
+                float4 centerDepth = SAMPLE_TEXTURE2D_X_LOD(_HoExtCharacterFaceHairDiffuseDepthTexture, sampler_LinearClamp, uv, 0);
                 float4 colorSum = centerColor * 1.6;
                 float4 depthSum = centerDepth * 1.6;
                 float weightSum = 1.6;
@@ -117,8 +120,8 @@ Shader "Hidden/HoUrpExtension/Characters/FaceHairDiffuse"
                     sincos(angle, s, c);
                     float weight = exp2(-radius01 * radius01 * 4.0);
                     float2 sampleUv = uv + float2(c, s) * radiusUv * radius01;
-                    colorSum += SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_LinearClamp, sampleUv) * weight;
-                    depthSum += SAMPLE_TEXTURE2D_X(_HoExtCharacterFaceHairDiffuseDepthTexture, sampler_LinearClamp, sampleUv) * weight;
+                    colorSum += SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_LinearClamp, sampleUv, 0) * weight;
+                    depthSum += SAMPLE_TEXTURE2D_X_LOD(_HoExtCharacterFaceHairDiffuseDepthTexture, sampler_LinearClamp, sampleUv, 0) * weight;
                     weightSum += weight;
                 }
 

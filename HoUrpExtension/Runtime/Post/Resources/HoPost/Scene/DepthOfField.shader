@@ -12,14 +12,8 @@ Shader "Hidden/HoUrpExtension/Post/Scene/DepthOfField"
         ZTest Always
         Cull Off
 
-        Pass
-        {
-            Name "SceneLayer Depth Of Field"
-
-            HLSLPROGRAM
+        HLSLINCLUDE
             #pragma target 4.5
-            #pragma vertex Vert
-            #pragma fragment Frag
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
@@ -27,6 +21,7 @@ Shader "Hidden/HoUrpExtension/Post/Scene/DepthOfField"
             #include "Packages/com.hoshader.urp-extension/Runtime/Post/ShaderLibrary/SceneMask.hlsl"
             #include "Packages/com.hoshader.urp-extension/Runtime/Post/ShaderLibrary/ColorBlend.hlsl"
 
+            TEXTURE2D_FLOAT(_HoPostDofRadius);
             float _Intensity;
             float4 _LayerColor;
             float4 _LayerParams0; // x mode 0 Gaussian 1 Bokeh 2 Target Bokeh, y focus distance, z focal length, w aperture
@@ -187,11 +182,15 @@ Shader "Hidden/HoUrpExtension/Post/Scene/DepthOfField"
                 return direction * polygon;
             }
 
-            float ResolveTapWeight(float2 uv, float distancePx, float maxRadiusPx, float marginPx)
+            float RadiusAt(float2 uv, float maxRadiusPx)
             {
-                float reachPx = abs(ResolveSignedCoc(HoPostSceneVisualEyeDepth(uv))) * maxRadiusPx;
-                // The soft reach margin must not give an in-focus outline a nonzero blur footprint.
-                return reachPx <= 0.0001 ? 0.0 : saturate((reachPx - distancePx + marginPx) / marginPx);
+                return abs(ResolveSignedCoc(HoPostSceneVisualEyeDepth(uv))) * maxRadiusPx;
+            }
+
+            float Radius(Varyings input) : SV_Target
+            {
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+                return abs(ResolveSignedCoc(HoPostSceneVisualEyeDepth(input.texcoord)));
             }
 
             // Match depth/outline coverage to ALL four contributors of the color's bilinear footprint.
@@ -199,7 +198,7 @@ Shader "Hidden/HoUrpExtension/Post/Scene/DepthOfField"
             // background taps even when every input texture is correct. Keep this contract in the
             // GPU regression tests; a 5% halo threshold previously hid the remaining 2-4% bleed.
             half4 SampleWeightedFootprint(float2 sampleUv, float distancePx, float maxRadiusPx,
-                float marginPx, out float footprintWeight)
+                float marginPx, bool precomputed, out float footprintWeight)
             {
                 float2 pixel = sampleUv * _BlitTexture_TexelSize.zw - 0.5;
                 float2 origin = (floor(pixel) + 0.5) * _BlitTexture_TexelSize.xy;
@@ -208,11 +207,26 @@ Shader "Hidden/HoUrpExtension/Post/Scene/DepthOfField"
                 float2 uv10 = origin + float2(_BlitTexture_TexelSize.x, 0);
                 float2 uv01 = origin + float2(0, _BlitTexture_TexelSize.y);
                 float2 uv11 = origin + _BlitTexture_TexelSize.xy;
-                float4 reach = float4(
-                    ResolveTapWeight(uv00, distancePx, maxRadiusPx, marginPx),
-                    ResolveTapWeight(uv10, distancePx, maxRadiusPx, marginPx),
-                    ResolveTapWeight(uv01, distancePx, maxRadiusPx, marginPx),
-                    ResolveTapWeight(uv11, distancePx, maxRadiusPx, marginPx));
+                float4 radii;
+                // Near an integer pixel boundary tiny UV round-off can change which
+                // four texels contribute. Keep the original point-depth evaluation
+                // in that interval, accounting for float precision at larger sizes.
+                float2 guard = max(0.0002, _BlitTexture_TexelSize.zw * 2.4e-7);
+                [branch] if (precomputed && all(abs(blend - 0.5) < 0.5 - guard))
+                {
+                    // Gather at the middle of the same four texels, even on a border.
+                    // A gather at sampleUv can round across the footprint boundary.
+                    float2 center = (floor(pixel) + 1.0) * _BlitTexture_TexelSize.xy;
+                    radii = _HoPostDofRadius.GatherRed(sampler_PointClamp, center).wzxy * maxRadiusPx;
+                }
+                else
+                {
+                    radii = float4(RadiusAt(uv00, maxRadiusPx), RadiusAt(uv10, maxRadiusPx),
+                                   RadiusAt(uv01, maxRadiusPx), RadiusAt(uv11, maxRadiusPx));
+                }
+                // The soft margin cannot give a focused outline a nonzero blur footprint.
+                float4 reach = saturate((radii - distancePx + marginPx) / marginPx);
+                reach *= float4(radii > 0.0001);
                 float4 area = float4((1-blend.x)*(1-blend.y), blend.x*(1-blend.y),
                     (1-blend.x)*blend.y, blend.x*blend.y);
                 float4 weights = area * reach;
@@ -259,7 +273,7 @@ Shader "Hidden/HoUrpExtension/Post/Scene/DepthOfField"
             // Use the SAME reach-tested footprints as the blur. Focused colors must never become
             // a separate full-screen highlight signal that can leak across the depth boundary.
             float3 SampleBokehFootprint(float2 uv, float2 offsetPx, float maxRadiusPx, float marginPx,
-                half4 color, float weight)
+                half4 color, float weight, bool precomputed)
             {
                 float3 bokeh = PrefilterBokeh(color.rgb, weight);
                 float dispersion = saturate(_LayerParams5.z);
@@ -267,13 +281,13 @@ Shader "Hidden/HoUrpExtension/Post/Scene/DepthOfField"
                 float2 shiftPx = offsetPx * dispersion * 0.08;
                 float redWeight, blueWeight;
                 half4 red = SampleWeightedFootprint(uv - shiftPx * _BlitTexture_TexelSize.xy,
-                    length(offsetPx - shiftPx), maxRadiusPx, marginPx, redWeight);
+                    length(offsetPx - shiftPx), maxRadiusPx, marginPx, precomputed, redWeight);
                 half4 blue = SampleWeightedFootprint(uv + shiftPx * _BlitTexture_TexelSize.xy,
-                    length(offsetPx + shiftPx), maxRadiusPx, marginPx, blueWeight);
+                    length(offsetPx + shiftPx), maxRadiusPx, marginPx, precomputed, blueWeight);
                 return float3(PrefilterBokeh(red.rgb, redWeight).r, bokeh.g, PrefilterBokeh(blue.rgb, blueWeight).b);
             }
 
-            half4 SampleBlur(float2 uv, float radiusPx, float maxRadiusPx, float marginPx, out float3 bokeh)
+            half4 SampleBlur(float2 uv, float radiusPx, float maxRadiusPx, float marginPx, bool precomputed, out float3 bokeh)
             {
                 float2 texel = _BlitTexture_TexelSize.xy;
                 half4 color = SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_LinearClamp, uv, 0.0) * SceneLayerDofCenterWeight;
@@ -290,14 +304,14 @@ Shader "Hidden/HoUrpExtension/Post/Scene/DepthOfField"
                         float2 sampleUv = uv + offsetPx * texel; \
                         float distPx = length(offsetPx); \
                         float tapWeight; \
-                        half4 tapColor = SampleWeightedFootprint(sampleUv, distPx, maxRadiusPx, marginPx, tapWeight); \
+                        half4 tapColor = SampleWeightedFootprint(sampleUv, distPx, maxRadiusPx, marginPx, precomputed, tapWeight); \
                         if (scale != 1.0) { tapColor *= scale; tapWeight *= scale; } \
                         color += tapColor; \
                         weight += tapWeight; \
                         if (apertureBokeh) \
                         { \
                             float apertureWeight = 1.0 - smoothstep(lerp(0.72, 0.98, saturate(_LayerParams5.y)), 1.0, length(dir)); \
-                            bokeh += SampleBokehFootprint(sampleUv, offsetPx, maxRadiusPx, marginPx, tapColor, tapWeight) * apertureWeight; \
+                            bokeh += SampleBokehFootprint(sampleUv, offsetPx, maxRadiusPx, marginPx, tapColor, tapWeight, precomputed) * apertureWeight; \
                             bokehWeight += tapWeight * apertureWeight; \
                         } \
                     }
@@ -351,47 +365,77 @@ Shader "Hidden/HoUrpExtension/Post/Scene/DepthOfField"
                 return color / max(weight, 0.0001);
             }
 
-            half4 Frag(Varyings input) : SV_Target
+            half4 DepthOfField(Varyings input, bool precomputed)
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
 
                 float2 uv = input.texcoord;
                 half4 source = SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_LinearClamp, uv, 0.0);
+                half4 outputColor = source;
                 if (HoPostSceneShouldOutputMaskDebug())
                 {
-                    return HoPostSceneMaskDebugColor(uv, false, source.a);
+                    outputColor = HoPostSceneMaskDebugColor(uv, false, source.a);
                 }
-
-                if (!HoPostSceneHasVisualDepth())
-                    return source;
-
-                float depth = HoPostSceneVisualEyeDepth(uv);
-                float coc = ResolveSignedCoc(depth);
-                float maxRadiusPx = max(_LayerParams1.z, 0.0);
-                float radiusPx = abs(coc) * maxRadiusPx;
-                // The blur strength lives in radiusPx: a pixel with a small CoC gets a small
-                // disk, which is what a lens does. _Intensity only fades the whole layer, so it
-                // must not scale with the CoC as well - doing that kept partially defocused
-                // pixels mostly sharp and turned them into a ghost of the sharp image.
-                float amount = saturate(_Intensity) * HoPostSceneResolveLayerMask(uv);
-                bool bokehOnly = HasApertureBokeh() && _LayerParams5.w > 0.5;
-                if (radiusPx <= 0.0001 || amount <= 0.0001)
+                else if (HoPostSceneHasVisualDepth())
                 {
-                    return bokehOnly ? half4(0, 0, 0, source.a) : source;
+                    float depth = HoPostSceneVisualEyeDepth(uv);
+                    float coc = ResolveSignedCoc(depth);
+                    float maxRadiusPx = max(_LayerParams1.z, 0.0);
+                    float radiusPx = abs(coc) * maxRadiusPx;
+                    // The blur strength lives in radiusPx: a pixel with a small CoC gets a small
+                    // disk, which is what a lens does. _Intensity only fades the whole layer, so it
+                    // must not scale with the CoC as well - doing that kept partially defocused
+                    // pixels mostly sharp and turned them into a ghost of the sharp image.
+                    float amount = saturate(_Intensity) * HoPostSceneResolveLayerMask(uv);
+                    bool bokehOnly = HasApertureBokeh() && _LayerParams5.w > 0.5;
+                    if (radiusPx <= 0.0001 || amount <= 0.0001)
+                    {
+                        if (bokehOnly) outputColor.rgb = 0;
+                    }
+                    else
+                    {
+                        float marginPx = max(radiusPx * SceneLayerDofReachMargin, SceneLayerDofReachMarginMinPx);
+                        float3 bokeh;
+                        half4 blurred = SampleBlur(uv, radiusPx, maxRadiusPx, marginPx, precomputed, bokeh);
+                        float3 result = lerp(source.rgb, blurred.rgb, amount);
+                        if (HasApertureBokeh())
+                        {
+                            bokeh *= max(_LayerParams4.w, 0.0) * _LayerColor.rgb;
+                            result = bokehOnly ? bokeh * amount
+                                : lerp(result, ApplyLayerBlendHdr(result, bokeh, _LayerParams2.w), amount);
+                        }
+                        outputColor.rgb = result;
+                    }
                 }
-
-                float marginPx = max(radiusPx * SceneLayerDofReachMargin, SceneLayerDofReachMarginMinPx);
-                float3 bokeh;
-                half4 blurred = SampleBlur(uv, radiusPx, maxRadiusPx, marginPx, bokeh);
-                float3 result = lerp(source.rgb, blurred.rgb, amount);
-                if (HasApertureBokeh())
-                {
-                    bokeh *= max(_LayerParams4.w, 0.0) * _LayerColor.rgb;
-                    result = bokehOnly ? bokeh * amount
-                        : lerp(result, ApplyLayerBlendHdr(result, bokeh, _LayerParams2.w), amount);
-                }
-                return half4(result, source.a);
+                return outputColor;
             }
+
+            half4 Frag(Varyings input) : SV_Target { return DepthOfField(input, false); }
+            half4 Filter(Varyings input) : SV_Target { return DepthOfField(input, true); }
+        ENDHLSL
+
+        Pass
+        {
+            Name "SceneLayer Depth Of Field"
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment Frag
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "Ho Post DoF Radius"
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment Radius
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "Ho Post DoF Filter"
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment Filter
             ENDHLSL
         }
     }

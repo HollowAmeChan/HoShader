@@ -317,6 +317,10 @@ namespace HoUrpExtension.CharacterSpecialization
                     });
                 }
 
+                var tiles = settings.faceHairDiffuseShader == null
+                    ? RecordBlurTiles(renderGraph, faceHairDiffuseSourceColorTexture, faceHairDiffuseSourceDepthTexture)
+                    : TextureHandle.nullHandle;
+                float reach = 0;
                 TextureHandle blurSourceColor = faceHairDiffuseSourceColorTexture;
                 TextureHandle blurSourceDepth = faceHairDiffuseSourceDepthTexture;
                 float iterationRadiusScale = 1.0f / Mathf.Sqrt(FaceHairDiffuseBlurIterationCount);
@@ -331,6 +335,8 @@ namespace HoUrpExtension.CharacterSpecialization
                         blurSourceColor.GetDescriptor(renderGraph),
                         iterationRadiusScale,
                         i);
+                    reach += blurParams.x + 2f;
+                    if (tiles.IsValid()) blurParams.w = reach;
                     AddFaceHairDiffuseBlurPass(
                         renderGraph,
                         $"Ho-CharacterSpecialization FaceHair FastGaussian {i + 1}",
@@ -339,6 +345,7 @@ namespace HoUrpExtension.CharacterSpecialization
                         blurSourceDepth,
                         blurDestinationColor,
                         blurDestinationDepth,
+                        tiles,
                         blurParams);
 
                     blurSourceColor = blurDestinationColor;
@@ -390,6 +397,10 @@ namespace HoUrpExtension.CharacterSpecialization
                     });
                 }
 
+                var tiles = settings.subjectOutlineShader == null
+                    ? RecordBlurTiles(renderGraph, subjectOutlineSourceTexture)
+                    : TextureHandle.nullHandle;
+                float reach = 0;
                 TextureHandle blurSource = subjectOutlineSourceTexture;
                 float iterationRadiusScale = 1.0f / Mathf.Sqrt(SubjectOutlineBlurIterationCount);
                 for (int i = 0; i < SubjectOutlineBlurIterationCount; i++)
@@ -402,12 +413,15 @@ namespace HoUrpExtension.CharacterSpecialization
                         blurSource.GetDescriptor(renderGraph),
                         iterationRadiusScale,
                         i);
+                    reach += blurParams.x + 2f;
+                    if (tiles.IsValid()) blurParams.w = reach;
                     AddSubjectOutlineBlurPass(
                         renderGraph,
                         $"Ho-CharacterSpecialization SubjectOutline FastGaussian {i + 1}",
                         subjectOutlineMaterial,
                         blurSource,
                         blurDestination,
+                        tiles,
                         blurParams);
 
                     blurSource = blurDestination;
@@ -456,6 +470,10 @@ namespace HoUrpExtension.CharacterSpecialization
                     });
                 }
 
+                var tiles = settings.subjectOutlineShader == null
+                    ? RecordBlurTiles(renderGraph, enhancedOutlineSourceTexture)
+                    : TextureHandle.nullHandle;
+                float reach = 0;
                 TextureHandle blurSource = enhancedOutlineSourceTexture;
                 float iterationRadiusScale = 1.0f / Mathf.Sqrt(SubjectOutlineBlurIterationCount);
                 for (int i = 0; i < SubjectOutlineBlurIterationCount; i++)
@@ -468,12 +486,15 @@ namespace HoUrpExtension.CharacterSpecialization
                         blurSource.GetDescriptor(renderGraph),
                         iterationRadiusScale,
                         i);
+                    reach += blurParams.x + 2f;
+                    if (tiles.IsValid()) blurParams.w = reach;
                     AddSubjectOutlineBlurPass(
                         renderGraph,
                         $"Ho-CharacterSpecialization EnhancedOutline FastGaussian {i + 1}",
                         subjectOutlineMaterial,
                         blurSource,
                         blurDestination,
+                        tiles,
                         blurParams);
 
                     blurSource = blurDestination;

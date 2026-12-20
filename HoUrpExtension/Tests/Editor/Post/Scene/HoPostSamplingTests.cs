@@ -75,7 +75,8 @@ namespace HoUrpExtension.Tests
             return material;
         }
 
-        Color[] Draw(Material material, Texture source, Texture normalDepth, Texture outlineDepth = null, Texture sky = null)
+        Color[] Draw(Material material, Texture source, Texture normalDepth, Texture outlineDepth = null, Texture sky = null,
+            bool precomputeRadius = false, Texture outlineCoverage = null)
         {
             using (var cmd = new CommandBuffer())
             {
@@ -93,14 +94,34 @@ namespace HoUrpExtension.Tests
                 cmd.SetGlobalFloat("_HoExtSPCameraDepthValid", 0);
                 cmd.SetGlobalFloat("_HoExtSPCameraNormalsValid", 0);
                 cmd.SetGlobalFloat("_HoExtSPOutlineDepthValid", outlineDepth != null ? 1 : 0);
-                cmd.SetGlobalFloat("_HoGeometryBufferOutlineCoverageTextureValid", 0);
+                cmd.SetGlobalFloat("_HoGeometryBufferOutlineCoverageTextureValid", outlineCoverage != null ? 1 : 0);
+                if (outlineCoverage != null)
+                    cmd.SetGlobalTexture("_HoGeometryBufferOutlineCoverageTexture", outlineCoverage);
                 cmd.SetGlobalFloat("_HoGeometryBufferCoverageTextureValid", 0);
                 cmd.SetGlobalFloat("_HoGeometryBufferSkyTextureValid", sky != null ? 1 : 0);
                 cmd.SetGlobalTexture("_HoGeometryBufferNormalDepthTexture", normalDepth);
                 cmd.SetGlobalTexture("_HoGeometryBufferOutlineNormalDepthTexture",
                     outlineDepth != null ? outlineDepth : Texture2D.blackTexture);
                 cmd.SetGlobalTexture("_HoGeometryBufferSkyTexture", sky != null ? sky : Texture2D.blackTexture);
-                cmd.DrawProcedural(Matrix4x4.identity, material, 0, MeshTopology.Triangles, 3);
+                if (precomputeRadius)
+                {
+                    var radius = Keep(new RenderTexture(Width, Height, 0, RenderTextureFormat.RFloat));
+                    Assert.IsTrue(radius.Create());
+                    Assert.AreEqual(1, material.FindPass("Ho Post DoF Radius"));
+                    Assert.AreEqual(2, material.FindPass("Ho Post DoF Filter"));
+                    cmd.SetRenderTarget(radius);
+                    cmd.DrawProcedural(Matrix4x4.identity, material, 1, MeshTopology.Triangles, 3);
+                    cmd.SetRenderTarget(target);
+                    cmd.SetGlobalTexture("_HoPostDofRadius", radius);
+                }
+                cmd.DrawProcedural(Matrix4x4.identity, material, precomputeRadius ? 2 : 0, MeshTopology.Triangles, 3);
+                if (precomputeRadius)
+                    cmd.SetGlobalTexture("_HoPostDofRadius", Texture2D.blackTexture);
+                if (outlineCoverage != null)
+                {
+                    cmd.SetGlobalFloat("_HoGeometryBufferOutlineCoverageTextureValid", 0);
+                    cmd.SetGlobalTexture("_HoGeometryBufferOutlineCoverageTexture", Texture2D.blackTexture);
+                }
                 Graphics.ExecuteCommandBuffer(cmd);
             }
 
@@ -354,6 +375,48 @@ namespace HoUrpExtension.Tests
                     Assert.That(pixel.a, Is.EqualTo(sourceColor.a).Within(.001f));
                 }
             }
+        }
+
+        [TestCase(0, 1, false, false)]
+        [TestCase(1, 1, true, false)]
+        [TestCase(1, 2, false, true)]
+        [TestCase(2, 4, true, true)]
+        public void DepthOfFieldPrecomputedRadiusKeepsHdrAndSubpixelOutlines(int mode, int stride, bool high, bool dispersion)
+        {
+            var material = Material("DepthOfField");
+            material.SetVector("_LayerParams0", new Vector4(mode, 3, 50, 5.6f));
+            material.SetVector("_LayerParams1", new Vector4(3, 18, 25, high ? 1 : 0));
+            material.SetVector("_LayerParams2", new Vector4(5, .4f, 23, 0));
+            material.SetVector("_LayerParams3", new Vector4(2, .8f, 1.1f, .86f));
+            material.SetVector("_LayerParams4", new Vector4(mode == 0 ? 0 : 1, 1, .5f, 1.3f));
+            material.SetVector("_LayerParams5", new Vector4(1, .4f, dispersion ? .91f : 0, 0));
+            material.SetFloat("_HoSPBlurSampleStride", stride);
+            var colors = new Color[Width * Height];
+            var depths = new Color[colors.Length];
+            var outlines = new Color[colors.Length];
+            var coverage = new Color[colors.Length];
+            for (int i = 0; i < colors.Length; ++i)
+            {
+                int x = i % Width, y = i / Width;
+                bool line = x == y || x == Width - 1 || y == 0;
+                colors[i] = new Color(line ? 6 : x * .012f, (x * 11 + y * 13) % 7, y * .06f, .3f + y * .005f);
+                depths[i] = new Color(.5f, .5f, 1, x % 3 == 0 ? 1.2f : 3 + ((x * 7 + y * 11) % 83) * .17f);
+                outlines[i] = new Color(.5f, .5f, 1, 3);
+                coverage[i] = new Color(line ? .25f : 0, 0, 0, 0);
+            }
+            var source = Texture(colors);
+            var normal = Texture(depths);
+            var outline = Texture(outlines);
+            var mask = Texture(coverage);
+            var expected = Draw(material, source, normal, outline, outlineCoverage: mask);
+            var actual = Draw(material, source, normal, outline, precomputeRadius: true, outlineCoverage: mask);
+            float worst = 0;
+            for (int i = 0; i < actual.Length; ++i)
+            {
+                var d = actual[i] - expected[i];
+                worst = Mathf.Max(worst, Mathf.Max(Mathf.Abs(d.r), Mathf.Abs(d.g)), Mathf.Max(Mathf.Abs(d.b), Mathf.Abs(d.a)));
+            }
+            Assert.LessOrEqual(worst, LeakTolerance);
         }
 
         [Test]

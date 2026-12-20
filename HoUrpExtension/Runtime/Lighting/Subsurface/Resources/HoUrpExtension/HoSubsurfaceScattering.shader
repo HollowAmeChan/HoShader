@@ -158,13 +158,6 @@ Shader "Hidden/HoUrpExtension/HoSubsurfaceScattering"
             return lerp(0.5, 2.0, saturate(surfaceData.a));
         }
 
-        float HoSSSThinness(float4 surfaceData)
-        {
-            float profileByte = HoSSSProfileByte(surfaceData);
-            float thicknessScale = max(HoSSSProfileShapeParams(profileByte).x, 0.0);
-            return saturate(surfaceData.r * thicknessScale);
-        }
-
         float HoSSSGeometryValid(float4 normalDepth)
         {
             float normalValid = step(1.0e-4, dot(normalDepth.rgb, normalDepth.rgb));
@@ -172,14 +165,10 @@ Shader "Hidden/HoUrpExtension/HoSubsurfaceScattering"
             return normalValid * depthValid;
         }
 
-        float HoSSSSurfaceMask(float2 uv, float4 normalDepth, float4 surfaceData)
+        float HoSSSSurfaceMask(float2 uv, float4 normalDepth, float4 surfaceData, float thicknessScale)
         {
-            return (HoAC_SurfaceValid(uv) ? 1.0 : 0.0) * saturate(HoSSSCoverage(uv) * HoSSSThinness(surfaceData)) * HoSSSGeometryValid(normalDepth);
-        }
-
-        float HoSSSSurfaceMask(float2 uv, float4 normalDepth)
-        {
-            return HoSSSSurfaceMask(uv, normalDepth, HoSSSSurfaceData(uv));
+            float thinness = saturate(surfaceData.r * max(thicknessScale, 0.0));
+            return (HoAC_SurfaceValid(uv) ? 1.0 : 0.0) * saturate(HoSSSCoverage(uv) * thinness) * HoSSSGeometryValid(normalDepth);
         }
 
         float HoSSSDepthGate(float sampleDepth, float centerDepth)
@@ -197,15 +186,19 @@ Shader "Hidden/HoUrpExtension/HoSubsurfaceScattering"
             return smoothstep(0.0, 1.0, normal01);
         }
 
-        float HoSSSTransmissionSampleWeight(
+        // Profile IDs are rounded bytes. A different ID always receives zero
+        // weight, so every contributing tap uses the center's thickness scale.
+        // Keep the neighbor's filtered material and exact ownership tests.
+        float HoSSSNeighborGate(
             float2 sampleUv,
             float centerDepth,
             float3 centerNormal,
-            float centerProfileByte)
+            float centerProfileByte,
+            float thicknessScale)
         {
             float4 sampleNormalDepth = HoSSSNormalDepthLinear(sampleUv);
             float4 sampleSurfaceData = HoSSSSurfaceDataLinear(sampleUv);
-            float sampleMask = HoSSSSurfaceMask(sampleUv, sampleNormalDepth, sampleSurfaceData);
+            float sampleMask = HoSSSSurfaceMask(sampleUv, sampleNormalDepth, sampleSurfaceData, thicknessScale);
             float sampleProfileByte = HoSSSProfileByte(sampleSurfaceData);
             float3 sampleNormal = HoSSSDecodeNormal(sampleNormalDepth.rgb);
 
@@ -268,25 +261,6 @@ Shader "Hidden/HoUrpExtension/HoSubsurfaceScattering"
             return float2(c, s) * radius01;
         }
 
-        float HoSSSDiffusionSampleGate(
-            float2 sampleUv,
-            float centerDepth,
-            float3 centerNormal,
-            float centerProfileByte)
-        {
-            float4 sampleNormalDepth = HoSSSNormalDepthLinear(sampleUv);
-            float4 sampleSurfaceData = HoSSSSurfaceDataLinear(sampleUv);
-            float sampleMask = HoSSSSurfaceMask(sampleUv, sampleNormalDepth, sampleSurfaceData);
-            float sampleProfileByte = HoSSSProfileByte(sampleSurfaceData);
-            float3 sampleNormal = HoSSSDecodeNormal(sampleNormalDepth.rgb);
-
-            float gate = sampleMask;
-            gate *= HoSSSProfileGate(sampleProfileByte, centerProfileByte);
-            gate *= HoSSSDepthGate(sampleNormalDepth.a, centerDepth);
-            gate *= HoSSSNormalGate(sampleNormal, centerNormal);
-            return gate;
-        }
-
         float4 HoSSSSeparableDiffusion(float2 uv)
         {
             float4 centerNormalDepth = HoSSSNormalDepth(uv);
@@ -295,7 +269,8 @@ Shader "Hidden/HoUrpExtension/HoSubsurfaceScattering"
             float4 profileDiffusionParams = HoSSSProfileDiffusionParams(centerProfileByte);
             float3 centerNormal = HoSSSDecodeNormal(centerNormalDepth.rgb);
             float centerDepth = centerNormalDepth.a;
-            float centerMask = HoSSSSurfaceMask(uv, centerNormalDepth, centerSurfaceData);
+            float thicknessScale = HoSSSProfileShapeParams(centerProfileByte).x;
+            float centerMask = HoSSSSurfaceMask(uv, centerNormalDepth, centerSurfaceData, thicknessScale);
             if (centerMask <= 1.0e-4)
             {
                 return float4(0.0, 0.0, 0.0, 0.0);
@@ -322,7 +297,7 @@ Shader "Hidden/HoUrpExtension/HoSubsurfaceScattering"
                 for (int side = -1; side <= 1; side += 2)
                 {
                     float2 sampleUv = uv + stepUv * (distance01 * side);
-                    float gate = HoSSSDiffusionSampleGate(sampleUv, centerDepth, centerNormal, centerProfileByte);
+                    float gate = HoSSSNeighborGate(sampleUv, centerDepth, centerNormal, centerProfileByte, thicknessScale);
 
                     float3 weight = kernelWeight * gate;
                     float4 sampleSource = SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_LinearClamp, sampleUv, 0.0);
@@ -348,7 +323,8 @@ Shader "Hidden/HoUrpExtension/HoSubsurfaceScattering"
             float3 diffusionColor = max(float3(profileDiffusionParams.zw, profileShapeParams.y), float3(0.08, 0.08, 0.08));
             float3 centerNormal = HoSSSDecodeNormal(centerNormalDepth.rgb);
             float centerDepth = centerNormalDepth.a;
-            float centerMask = HoSSSSurfaceMask(uv, centerNormalDepth, centerSurfaceData);
+            float thicknessScale = profileShapeParams.x;
+            float centerMask = HoSSSSurfaceMask(uv, centerNormalDepth, centerSurfaceData, thicknessScale);
             if (centerMask <= 1.0e-4)
             {
                 return float4(0.0, 0.0, 0.0, 0.0);
@@ -383,7 +359,7 @@ Shader "Hidden/HoUrpExtension/HoSubsurfaceScattering"
                 HoSSSSampleBurleyDiffusionProfile(((float)i + 0.5) / (float)sampleCount, radius01, rcpPdf);
                 float2 sampleOffset = HoSSSRotateOffset(radius01, i, phase) * texelRadius;
                 float2 sampleUv = uv + sampleOffset;
-                float gate = HoSSSDiffusionSampleGate(sampleUv, centerDepth, centerNormal, centerProfileByte);
+                float gate = HoSSSNeighborGate(sampleUv, centerDepth, centerNormal, centerProfileByte, thicknessScale);
                 float3 weight = HoSSSBurleyProfileWeight(radius01, rcpPdf, diffusionColor) * gate;
                 float4 sampleSource = SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_LinearClamp, sampleUv, 0.0);
                 sum += sampleSource.rgb * weight;
@@ -439,6 +415,7 @@ Shader "Hidden/HoUrpExtension/HoSubsurfaceScattering"
             float4 centerNormalDepth,
             float centerMask,
             float centerProfileByte,
+            float thicknessScale,
             float4 centerSurfaceData,
             float4 profileTransmissionParams,
             out float debugGate,
@@ -481,7 +458,7 @@ Shader "Hidden/HoUrpExtension/HoSubsurfaceScattering"
                 float distance01 = saturate((i - 0.5 + jitter) / (float)sampleCount);
                 float2 sampleUv = uv + stepUv * distance01;
                 float4 sampleNormalDepth = HoSSSNormalDepthLinear(sampleUv);
-                float gate = HoSSSTransmissionSampleWeight(sampleUv, centerDepth, centerNormal, centerProfileByte);
+                float gate = HoSSSNeighborGate(sampleUv, centerDepth, centerNormal, centerProfileByte, thicknessScale);
                 float depthDelta = max(centerDepth - sampleNormalDepth.a, 0.0);
                 float depthBoost = smoothstep(0.0, 1.0, saturate(depthDelta / max(_HoExtSSSGateParams.x, 1.0e-5)));
                 float falloff = exp2(-distance01 * distance01 * 3.0);
@@ -493,8 +470,8 @@ Shader "Hidden/HoUrpExtension/HoSubsurfaceScattering"
                     float2 sideOffset = crossUv * sideDistance;
                     float2 sideUvA = sampleUv + sideOffset;
                     float2 sideUvB = sampleUv - sideOffset;
-                    float sideGateA = HoSSSTransmissionSampleWeight(sideUvA, centerDepth, centerNormal, centerProfileByte);
-                    float sideGateB = HoSSSTransmissionSampleWeight(sideUvB, centerDepth, centerNormal, centerProfileByte);
+                    float sideGateA = HoSSSNeighborGate(sideUvA, centerDepth, centerNormal, centerProfileByte, thicknessScale);
+                    float sideGateB = HoSSSNeighborGate(sideUvB, centerDepth, centerNormal, centerProfileByte, thicknessScale);
                     float sideWeight = 0.5 * smoothing;
                     float crossWeight = 1.0 + sideWeight * (sideGateA + sideGateB);
                     sampleColor = (
@@ -518,19 +495,11 @@ Shader "Hidden/HoUrpExtension/HoSubsurfaceScattering"
             float2 uv,
             float centerDepth,
             float3 centerNormal,
-            float centerProfileByte)
+            float centerProfileByte,
+            float thicknessScale)
         {
             float4 sampleTransmission = SAMPLE_TEXTURE2D_X_LOD(_HoExtSSSSourceTexture, sampler_LinearClamp, uv, 0.0);
-            float4 sampleNormalDepth = HoSSSNormalDepthLinear(uv);
-            float4 sampleSurfaceData = HoSSSSurfaceDataLinear(uv);
-            float sampleMask = HoSSSSurfaceMask(uv, sampleNormalDepth, sampleSurfaceData);
-            float sampleProfileByte = HoSSSProfileByte(sampleSurfaceData);
-            float3 sampleNormal = HoSSSDecodeNormal(sampleNormalDepth.rgb);
-            float gate = sampleMask;
-            gate *= HoSSSProfileGate(sampleProfileByte, centerProfileByte);
-            gate *= HoSSSDepthGate(sampleNormalDepth.a, centerDepth);
-            gate *= HoSSSNormalGate(sampleNormal, centerNormal);
-            return sampleTransmission * gate;
+            return sampleTransmission * HoSSSNeighborGate(uv, centerDepth, centerNormal, centerProfileByte, thicknessScale);
         }
 
         float4 HoSSSBlurTransmission(float2 uv)
@@ -540,7 +509,8 @@ Shader "Hidden/HoUrpExtension/HoSubsurfaceScattering"
             float centerProfileByte = HoSSSProfileByte(centerSurfaceData);
             float3 centerNormal = HoSSSDecodeNormal(centerNormalDepth.rgb);
             float centerDepth = centerNormalDepth.a;
-            float centerMask = HoSSSSurfaceMask(uv, centerNormalDepth, centerSurfaceData);
+            float thicknessScale = HoSSSProfileShapeParams(centerProfileByte).x;
+            float centerMask = HoSSSSurfaceMask(uv, centerNormalDepth, centerSurfaceData, thicknessScale);
             if (centerMask <= 1.0e-4)
             {
                 return 0.0;
@@ -558,8 +528,8 @@ Shader "Hidden/HoUrpExtension/HoSubsurfaceScattering"
                 float distance01 = i / 4.0;
                 float kernel = exp2(-distance01 * distance01 * 2.25);
                 float2 sampleOffset = stepUv * distance01;
-                float4 sampleA = HoSSSTransmissionBlurSample(uv + sampleOffset, centerDepth, centerNormal, centerProfileByte);
-                float4 sampleB = HoSSSTransmissionBlurSample(uv - sampleOffset, centerDepth, centerNormal, centerProfileByte);
+                float4 sampleA = HoSSSTransmissionBlurSample(uv + sampleOffset, centerDepth, centerNormal, centerProfileByte, thicknessScale);
+                float4 sampleB = HoSSSTransmissionBlurSample(uv - sampleOffset, centerDepth, centerNormal, centerProfileByte, thicknessScale);
                 sum += (sampleA + sampleB) * kernel;
                 weightSum += (sampleA.a + sampleB.a) * kernel;
             }
@@ -605,17 +575,15 @@ Shader "Hidden/HoUrpExtension/HoSubsurfaceScattering"
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
 
                 float2 uv = input.texcoord;
+                // Without a matching owner the mask is exactly zero. Every
+                // contributing pixel therefore uses the surface color alone.
+                [branch] if (!HoAC_SurfaceValid(uv)) return 0;
                 float4 normalDepth = HoSSSNormalDepth(uv);
-                float mask = HoSSSSurfaceMask(uv, normalDepth);
-                float active = step(1.0e-4, mask);
-                float4 cameraColor = SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_LinearClamp, uv, 0.0);
-                float4 sssSource = SAMPLE_TEXTURE2D_X_LOD(_HoSurfaceBufferColorTexture, sampler_LinearClamp, uv, 0.0);
-                // SB 的 `Color.a` 恒 1（不承载覆盖率），所以"这个像素用不用表面色"改由 owner 对齐判定：
-                // SB 的前表面就是 OB 层 0 那个身份才用，否则保留相机色（等价于老 `SurfaceColor.a` 的覆盖率语义）。
-                float sourceWeight = HoAC_SurfaceValid(uv) ? 1.0 : 0.0;
-                float3 sourceColor = cameraColor.rgb * (1.0 - sourceWeight) + sssSource.rgb;
-
-                return float4(sourceColor * active, mask);
+                float4 surfaceData = HoSSSSurfaceData(uv);
+                float thicknessScale = HoSSSProfileShapeParams(HoSSSProfileByte(surfaceData)).x;
+                float mask = HoSSSSurfaceMask(uv, normalDepth, surfaceData, thicknessScale);
+                float3 sourceColor = SAMPLE_TEXTURE2D_X_LOD(_HoSurfaceBufferColorTexture, sampler_LinearClamp, uv, 0.0).rgb;
+                return float4(sourceColor * step(1.0e-4, mask), mask);
             }
             ENDHLSL
         }
@@ -632,6 +600,7 @@ Shader "Hidden/HoUrpExtension/HoSubsurfaceScattering"
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
 
+                [branch] if (!HoAC_SurfaceValid(input.texcoord)) return 0;
                 return abs(_HoExtSSSDirection.y) > 0.5
                     ? HoSSSBurleyDiskDiffusion(input.texcoord)
                     : HoSSSSeparableDiffusion(input.texcoord);
@@ -652,11 +621,13 @@ Shader "Hidden/HoUrpExtension/HoSubsurfaceScattering"
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
 
                 float2 uv = input.texcoord;
+                [branch] if (!HoAC_SurfaceValid(uv)) return 0;
                 float4 normalDepth = HoSSSNormalDepth(uv);
                 float4 surfaceData = HoSSSSurfaceData(uv);
                 float profileByte = HoSSSProfileByte(surfaceData);
                 float4 profileTransmissionParams = HoSSSProfileTransmissionParams(profileByte);
-                float centerMask = HoSSSSurfaceMask(uv, normalDepth, surfaceData);
+                float thicknessScale = HoSSSProfileShapeParams(profileByte).x;
+                float centerMask = HoSSSSurfaceMask(uv, normalDepth, surfaceData, thicknessScale);
                 float transmissionGate;
                 float2 transmissionDirection;
                 float3 transmission = HoSSSDirectionalTransmission(
@@ -664,6 +635,7 @@ Shader "Hidden/HoUrpExtension/HoSubsurfaceScattering"
                     normalDepth,
                     centerMask,
                     profileByte,
+                    thicknessScale,
                     surfaceData,
                     profileTransmissionParams,
                     transmissionGate,
@@ -685,6 +657,7 @@ Shader "Hidden/HoUrpExtension/HoSubsurfaceScattering"
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
 
+                [branch] if (!HoAC_SurfaceValid(input.texcoord)) return 0;
                 return HoSSSBlurTransmission(input.texcoord);
             }
             ENDHLSL
@@ -704,14 +677,16 @@ Shader "Hidden/HoUrpExtension/HoSubsurfaceScattering"
 
                 float2 uv = input.texcoord;
                 float4 cameraColor = SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_LinearClamp, uv, 0.0);
+                [branch] if (!HoAC_SurfaceValid(uv)) return cameraColor;
                 float4 sss = SAMPLE_TEXTURE2D_X_LOD(_HoExtSSSSourceTexture, sampler_LinearClamp, uv, 0.0);
+                [branch] if (sss.a < 1.0e-4) return cameraColor;
                 float4 normalDepth = HoSSSNormalDepth(uv);
                 float4 surfaceData = HoSSSSurfaceData(uv);
                 float profileByte = HoSSSProfileByte(surfaceData);
                 float4 profileDiffusionParams = HoSSSProfileDiffusionParams(profileByte);
                 float4 profileTransmissionParams = HoSSSProfileTransmissionParams(profileByte);
                 float4 profileShapeParams = HoSSSProfileShapeParams(profileByte);
-                float centerMask = HoSSSSurfaceMask(uv, normalDepth, surfaceData);
+                float centerMask = HoSSSSurfaceMask(uv, normalDepth, surfaceData, profileShapeParams.x);
                 float mask = saturate(centerMask * step(1.0e-4, sss.a) * _HoExtSSSParams.x);
                 float3 diffusionColor = max(float3(profileDiffusionParams.zw, profileShapeParams.y), 0.0);
                 float3 transmissionColor = max(float3(profileTransmissionParams.zw, profileShapeParams.z), 0.0);

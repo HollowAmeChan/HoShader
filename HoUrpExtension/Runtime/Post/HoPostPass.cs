@@ -11,7 +11,7 @@ using UnityEngine.Rendering.Universal;
 
 namespace HoUrpExtension.PostProcessing
 {
-    internal sealed class HoPostPass : HoDebugRenderPass
+    internal sealed partial class HoPostPass : HoDebugRenderPass
     {
         private static readonly List<ShaderTagId> SubjectMaskShaderTagIds = new List<ShaderTagId>
         {
@@ -30,6 +30,7 @@ namespace HoUrpExtension.PostProcessing
         private sealed class PassData
         {
             public TextureHandle source;
+            public TextureHandle dofRadius;
             public TextureHandle subjectMaskTexture;
             public TextureHandle outlineNormalDepthTexture;
             public TextureHandle outlineCoverageTexture;
@@ -179,6 +180,8 @@ namespace HoUrpExtension.PostProcessing
                     continue;
                 }
 
+                float focus = ResolveLayerFocusDistance(runtimeLayer.settings, cameraData.camera);
+                var radius = RecordDofRadius(renderGraph, source, geometry, runtimeLayer, focus, cameraData);
                 using (var builder = renderGraph.AddRasterRenderPass<PassData>(
                     "Ho Post Scene Layer",
                     out PassData passData,
@@ -190,7 +193,13 @@ namespace HoUrpExtension.PostProcessing
                     var effect = runtimeLayer.settings.effect;
                     passData.material = runtimeLayer.material;
                     passData.passIndex = HoPostCatalog.IsRTLightingEffect(effect) ? 0 : runtimeLayer.settings.passIndex;
-                    passData.dynamicFocusDistance = ResolveLayerFocusDistance(runtimeLayer.settings, cameraData.camera);
+                    passData.dynamicFocusDistance = focus;
+                    passData.dofRadius = radius;
+                    if (radius.IsValid())
+                    {
+                        builder.UseTexture(radius, AccessFlags.Read);
+                        passData.passIndex = DofFilterPass;
+                    }
                     passData.acResources = acResources;
                     passData.maskQuery = runtimeLayer.maskQuery;
                     bool coverage = runtimeLayer.Uses(HoPostInputs.Coverage);
@@ -315,6 +324,8 @@ namespace HoUrpExtension.PostProcessing
                                 context.cmd.SetGlobalTexture(HoGeometryBufferShaderConstants.SkyTextureId, data.skyTexture);
                         }
 
+                        if (data.dofRadius.IsValid())
+                            context.cmd.SetGlobalTexture(DofRadiusId, data.dofRadius);
                         Blitter.BlitTexture(context.cmd, data.source, new Vector4(1, 1, 0, 0), data.material, data.passIndex);
                     });
                 }

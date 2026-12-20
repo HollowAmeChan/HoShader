@@ -198,6 +198,7 @@ namespace HoUrpExtension.CharacterSpecialization
             Material material,
             TextureHandle source,
             TextureHandle destination,
+            TextureHandle tiles,
             Vector4 blurParams)
         {
             using (var builder = renderGraph.AddRasterRenderPass<SubjectOutlineBlurPassData>(passName, out SubjectOutlineBlurPassData passData, ProfilingSampler))
@@ -206,6 +207,8 @@ namespace HoUrpExtension.CharacterSpecialization
                 passData.destination = destination;
                 passData.material = material;
                 passData.blurParams = blurParams;
+                passData.tiles = tiles;
+                if (tiles.IsValid()) builder.UseTexture(tiles, AccessFlags.Read);
 
                 builder.UseTexture(passData.source, AccessFlags.Read);
                 builder.SetRenderAttachment(passData.destination, 0, AccessFlags.WriteAll);
@@ -213,6 +216,7 @@ namespace HoUrpExtension.CharacterSpecialization
                 builder.AllowPassCulling(false);
                 builder.SetRenderFunc(static (SubjectOutlineBlurPassData data, RasterGraphContext context) =>
                 {
+                    if (data.tiles.IsValid()) context.cmd.SetGlobalTexture(BlurTilesId, data.tiles);
                     context.cmd.SetGlobalVector(HoCharacterSpecializationShaderConstants.SubjectOutlineBlurParamsId, data.blurParams);
                     Blitter.BlitTexture(context.cmd, data.source, new Vector4(1, 1, 0, 0), data.material, 1);
                 });

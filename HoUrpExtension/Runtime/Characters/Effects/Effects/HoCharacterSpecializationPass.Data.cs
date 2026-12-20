@@ -96,6 +96,7 @@ namespace HoUrpExtension.CharacterSpecialization
             public TextureHandle destinationColor;
             public TextureHandle destinationDepth;
             public Material material;
+            public TextureHandle tiles;
             public Vector4 blurParams;
         }
 
@@ -113,6 +114,7 @@ namespace HoUrpExtension.CharacterSpecialization
             public TextureHandle source;
             public TextureHandle destination;
             public Material material;
+            public TextureHandle tiles;
             public Vector4 blurParams;
         }
     }
