@@ -510,6 +510,12 @@ namespace HoUrpExtension.Tests.RayTracing
                 new() { effect = HoPostEffect.RTGI }
             });
             stack.Enable.Override(true);
+            // The host project's default volume profile can already have RTGI enabled.
+            // Check the defaults, then explicitly override any inherited state in this view.
+            Assert.IsFalse(host.enable.value || di.enable.value || gi.enable.value);
+            host.enable.Override(false);
+            di.enable.Override(false);
+            gi.enable.Override(false);
             var idle = Draw();
             Assert.IsFalse(witness.direct || witness.indirect);
             host.enable.Override(true);

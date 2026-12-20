@@ -16,10 +16,12 @@ namespace HoUrpExtension.RT
         private float[] blendWeights = Array.Empty<float>();
         private SkinQuality quality;
         private SkinWeights globalQuality;
-        private ulong geometryHash;
+        private Hash128 geometryHash;
         private int geometryVertexCount;
         private int geometrySubMeshCount;
+        private bool hasWeightedBones;
         private bool[] usedBones = Array.Empty<bool>();
+        private readonly List<Matrix4x4> bindposes = new();
         private readonly List<Vector3> positions = new();
         private readonly List<Vector3> normals = new();
         private readonly List<Vector4> tangents = new();
@@ -37,112 +39,130 @@ namespace HoUrpExtension.RT
             changed = false;
             if (renderer == null) return false;
             var current = renderer.sharedMesh;
+            if (current == null) return false;
             var bones = renderer.bones;
             if (bones == null) return false;
-            if (current == null) return false;
-            // MeshCloth writes a live Mesh without changing its object identity,
-            // bone matrices or blend weights. Include the CPU deformation inputs.
+
+            // A live cloth mesh can change in place without a new pose or mesh ID.
             bool geometryReadable = current.isReadable;
-            ulong currentGeometryHash = 0;
-            if (geometryReadable && !TryReadGeometry(current, bones.Length, out currentGeometryHash)) return false;
-            var inverse = renderer.worldToLocalMatrix;
-            for (int boneIndex = 0; boneIndex < bones.Length; ++boneIndex)
+            Hash128 currentGeometryHash = default;
+            if (geometryReadable && !TryReadGeometry(current, bones.Length, out currentGeometryHash))
             {
-                var bone = bones[boneIndex];
-                // Use the CURRENT mesh's weights after runtime remapping. An
-                // unused null palette slot does not invalidate the whole skin.
-                // A genuinely weighted missing bone must still fail closed.
-                if (bone == null)
-                {
-                    if (!geometryReadable || usedBones[boneIndex]) return false;
-                    continue;
-                }
-                var matrix = inverse * bone.localToWorldMatrix;
-                for (int i = 0; i < 16; ++i)
-                    if (float.IsNaN(matrix[i]) || float.IsInfinity(matrix[i])) return false;
+                initialized = false;
+                return false;
             }
-            for (int i = 0; i < current.blendShapeCount; ++i)
-            {
-                float weight = renderer.GetBlendShapeWeight(i);
-                if (float.IsNaN(weight) || float.IsInfinity(weight)) return false;
-            }
-            changed = !initialized || !ReferenceEquals(source, current) || quality != renderer.quality
-                || globalQuality != QualitySettings.skinWeights || boneMatrices.Length != bones.Length
-                || blendWeights.Length != current.blendShapeCount
-                || !geometryReadable
-                || geometryVertexCount != current.vertexCount
-                || geometrySubMeshCount != current.subMeshCount
+
+            int shapeCount = current.blendShapeCount;
+            int vertexCount = current.vertexCount;
+            int subMeshCount = current.subMeshCount;
+            var skinQuality = renderer.quality;
+            var skinWeights = QualitySettings.skinWeights;
+            bool dirty = !initialized || !ReferenceEquals(source, current) || quality != skinQuality
+                || globalQuality != skinWeights || boneMatrices.Length != bones.Length
+                || blendWeights.Length != shapeCount || !geometryReadable
+                || geometryVertexCount != vertexCount || geometrySubMeshCount != subMeshCount
                 || geometryHash != currentGeometryHash;
+
+            // Update the palette in one traversal. A failed validation must never
+            // leave a partially written palette eligible for reuse.
+            initialized = false;
             if (boneMatrices.Length != bones.Length) boneMatrices = new Matrix4x4[bones.Length];
-            if (blendWeights.Length != current.blendShapeCount) blendWeights = new float[current.blendShapeCount];
+            if (blendWeights.Length != shapeCount) blendWeights = new float[shapeCount];
+            var inverse = renderer.worldToLocalMatrix;
             for (int i = 0; i < bones.Length; ++i)
             {
+                // Imported outfits often carry the entire rig on each piece.
+                // A moving ancestor of a weighted joint is still observed via
+                // that joint's world matrix. Without weights, check every slot.
+                if (geometryReadable && hasWeightedBones && !usedBones[i]) continue;
                 var bone = bones[i];
-                var matrix = bone == null ? default : inverse * bone.localToWorldMatrix;
-                changed |= !boneMatrices[i].Equals(matrix);
+                Matrix4x4 matrix = default;
+                if (bone == null)
+                {
+                    // An unused palette slot may be empty after runtime remapping.
+                    if (!geometryReadable || usedBones[i]) return false;
+                }
+                else
+                {
+                    matrix = inverse * bone.localToWorldMatrix;
+                    for (int j = 0; j < 16; ++j)
+                        if (!Finite(matrix[j])) return false;
+                }
+                dirty |= !boneMatrices[i].Equals(matrix);
                 boneMatrices[i] = matrix;
             }
-            for (int i = 0; i < blendWeights.Length; ++i)
+            for (int i = 0; i < shapeCount; ++i)
             {
                 float weight = renderer.GetBlendShapeWeight(i);
-                changed |= blendWeights[i] != weight;
+                if (!Finite(weight)) return false;
+                dirty |= blendWeights[i] != weight;
                 blendWeights[i] = weight;
             }
-            if (!changed) return true;
+            if (!dirty)
+            {
+                initialized = true;
+                return true;
+            }
             // Compensate the renderer scale; the AS applies localToWorld exactly once.
             renderer.BakeMesh(mesh, true);
             mesh.GetVertices(positions);
-            if (positions.Count != current.vertexCount) { changed = false; return false; }
+            if (positions.Count != vertexCount) return false;
             foreach (var p in positions)
-                if (!Finite(p.x) || !Finite(p.y) || !Finite(p.z)) { changed = false; return false; }
+                if (!Finite(p.x) || !Finite(p.y) || !Finite(p.z)) return false;
             HoRTRayMeshIndices.CanonicalizeOwned(mesh);
-            source = current; quality = renderer.quality; globalQuality = QualitySettings.skinWeights;
+            source = current;
+            quality = skinQuality;
+            globalQuality = skinWeights;
             geometryHash = currentGeometryHash;
-            geometryVertexCount = current.vertexCount;
-            geometrySubMeshCount = current.subMeshCount;
+            geometryVertexCount = vertexCount;
+            geometrySubMeshCount = subMeshCount;
             initialized = true;
+            changed = true;
             return true;
         }
 
-        private bool TryReadGeometry(Mesh current, int boneCount, out ulong hash)
+        private bool TryReadGeometry(Mesh current, int boneCount, out Hash128 hash)
         {
-            hash = 1469598103934665603UL;
             current.GetVertices(positions);
             current.GetNormals(normals);
             current.GetTangents(tangents);
-            foreach (var p in positions)
-            {
-                if (!Finite(p.x) || !Finite(p.y) || !Finite(p.z)) return false;
-                hash = Hash(Hash(Hash(hash, p.x.GetHashCode()), p.y.GetHashCode()), p.z.GetHashCode());
-            }
-            foreach (var n in normals)
-                hash = Hash(Hash(Hash(hash, n.x.GetHashCode()), n.y.GetHashCode()), n.z.GetHashCode());
-            foreach (var t in tangents)
-                hash = Hash(Hash(Hash(Hash(hash, t.x.GetHashCode()), t.y.GetHashCode()), t.z.GetHashCode()), t.w.GetHashCode());
-            var bindposes = current.bindposes;
-            foreach (var bindpose in bindposes)
-                for (int i = 0; i < 16; ++i) hash = Hash(hash, bindpose[i].GetHashCode());
-            if (usedBones.Length != boneCount) usedBones = new bool[boneCount];
-            else Array.Clear(usedBones, 0, usedBones.Length);
+            current.GetBindposes(bindposes);
+
+            // Hash the populated ranges in native code. Keep reading all six
+            // channels every frame, including weights and bind poses edited in place.
+            hash = Hash128.Compute(positions);
+            hash.Append(normals);
+            hash.Append(tangents);
+            hash.Append(bindposes);
             using (var counts = current.GetBonesPerVertex())
             using (var weights = current.GetAllBoneWeights())
             {
-                foreach (byte count in counts) hash = Hash(hash, count);
+                if (counts.Length != 0) hash.Append(counts);
+                if (weights.Length != 0) hash.Append(weights);
+                if (initialized && ReferenceEquals(source, current) && usedBones.Length == boneCount
+                    && geometryHash == hash)
+                    return true;
+
+                // Only validated geometry may re-use the weighted bone mask.
+                foreach (var p in positions)
+                    if (!Finite(p.x) || !Finite(p.y) || !Finite(p.z)) return false;
+                if (usedBones.Length != boneCount) usedBones = new bool[boneCount];
+                else Array.Clear(usedBones, 0, usedBones.Length);
+                hasWeightedBones = false;
                 foreach (var weight in weights)
                 {
-                    hash = Hash(Hash(hash, weight.boneIndex), weight.weight.GetHashCode());
                     if (!Finite(weight.weight) || weight.weight < 0f) return false;
                     if (weight.weight == 0f) continue;
                     if (weight.boneIndex < 0 || weight.boneIndex >= boneCount
-                        || weight.boneIndex >= bindposes.Length) return false;
+                        || weight.boneIndex >= bindposes.Count) return false;
                     usedBones[weight.boneIndex] = true;
+                    hasWeightedBones = true;
                 }
             }
             return true;
         }
 
-        private static bool Finite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
-        private static ulong Hash(ulong hash, int value) => unchecked((hash ^ (uint)value) * 1099511628211UL);
+        private static bool Finite(float value) => float.IsFinite(value);
         public void Dispose() => CoreUtils.Destroy(mesh);
     }
 }
