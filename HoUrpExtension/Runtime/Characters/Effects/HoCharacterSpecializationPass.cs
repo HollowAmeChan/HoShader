@@ -258,6 +258,11 @@ namespace HoUrpExtension.CharacterSpecialization
             TextureHandle faceHairDiffuseColorTexture = TextureHandle.nullHandle;
             TextureHandle faceHairDiffuseDepthTexture = TextureHandle.nullHandle;
             bool faceHairDiffuseReady = requiresFaceHairDiffuseTextures && faceHairDiffuseMaterial != null;
+            // The built-in filter writes the same mask to both alphas. Keep the full
+            // RGBA contract for custom shaders and devices without filterable R16F.
+            bool compactFaceHairDepth = faceHairDiffuseReady && settings.faceHairDiffuseShader == null
+                && settings.compositeShader == null && GetHdrGraphicsFormat() == GraphicsFormat.R16G16B16A16_SFloat
+                && SystemInfo.IsFormatSupported(GraphicsFormat.R16_SFloat, GraphicsFormatUsage.Render | GraphicsFormatUsage.Sample | GraphicsFormatUsage.Linear);
             if (faceHairDiffuseReady)
             {
                 TextureDesc faceHairColorDesc = CreateFaceHairDiffuseTextureDesc(
@@ -268,7 +273,7 @@ namespace HoUrpExtension.CharacterSpecialization
                 TextureDesc faceHairDepthDesc = CreateFaceHairDiffuseTextureDesc(
                     cameraData.cameraTargetDescriptor,
                     settings,
-                    GetDataGraphicsFormat(),
+                    compactFaceHairDepth ? GraphicsFormat.R16_SFloat : GetDataGraphicsFormat(),
                     HoCharacterSpecializationShaderConstants.FaceHairDiffuseSourceDepthTextureName);
 
                 faceHairDiffuseSourceColorTexture = renderGraph.CreateTexture(faceHairColorDesc);
@@ -317,9 +322,7 @@ namespace HoUrpExtension.CharacterSpecialization
                     });
                 }
 
-                var tiles = settings.faceHairDiffuseShader == null
-                    ? RecordBlurTiles(renderGraph, faceHairDiffuseSourceColorTexture, faceHairDiffuseSourceDepthTexture)
-                    : TextureHandle.nullHandle;
+                var tiles = TextureHandle.nullHandle;
                 float reach = 0;
                 TextureHandle blurSourceColor = faceHairDiffuseSourceColorTexture;
                 TextureHandle blurSourceDepth = faceHairDiffuseSourceDepthTexture;
@@ -336,6 +339,9 @@ namespace HoUrpExtension.CharacterSpecialization
                         iterationRadiusScale,
                         i);
                     reach += blurParams.x + 2f;
+                    if (i == 0 && settings.faceHairDiffuseShader == null)
+                        tiles = RecordBlurTiles(renderGraph, faceHairDiffuseSourceColorTexture,
+                            reach * FaceHairDiffuseBlurIterationCount, faceHairDiffuseSourceDepthTexture);
                     if (tiles.IsValid()) blurParams.w = reach;
                     AddFaceHairDiffuseBlurPass(
                         renderGraph,
@@ -397,9 +403,7 @@ namespace HoUrpExtension.CharacterSpecialization
                     });
                 }
 
-                var tiles = settings.subjectOutlineShader == null
-                    ? RecordBlurTiles(renderGraph, subjectOutlineSourceTexture)
-                    : TextureHandle.nullHandle;
+                var tiles = TextureHandle.nullHandle;
                 float reach = 0;
                 TextureHandle blurSource = subjectOutlineSourceTexture;
                 float iterationRadiusScale = 1.0f / Mathf.Sqrt(SubjectOutlineBlurIterationCount);
@@ -414,6 +418,9 @@ namespace HoUrpExtension.CharacterSpecialization
                         iterationRadiusScale,
                         i);
                     reach += blurParams.x + 2f;
+                    if (i == 0 && settings.subjectOutlineShader == null)
+                        tiles = RecordBlurTiles(renderGraph, subjectOutlineSourceTexture,
+                            reach * SubjectOutlineBlurIterationCount);
                     if (tiles.IsValid()) blurParams.w = reach;
                     AddSubjectOutlineBlurPass(
                         renderGraph,
@@ -470,9 +477,7 @@ namespace HoUrpExtension.CharacterSpecialization
                     });
                 }
 
-                var tiles = settings.subjectOutlineShader == null
-                    ? RecordBlurTiles(renderGraph, enhancedOutlineSourceTexture)
-                    : TextureHandle.nullHandle;
+                var tiles = TextureHandle.nullHandle;
                 float reach = 0;
                 TextureHandle blurSource = enhancedOutlineSourceTexture;
                 float iterationRadiusScale = 1.0f / Mathf.Sqrt(SubjectOutlineBlurIterationCount);
@@ -487,6 +492,9 @@ namespace HoUrpExtension.CharacterSpecialization
                         iterationRadiusScale,
                         i);
                     reach += blurParams.x + 2f;
+                    if (i == 0 && settings.subjectOutlineShader == null)
+                        tiles = RecordBlurTiles(renderGraph, enhancedOutlineSourceTexture,
+                            reach * SubjectOutlineBlurIterationCount);
                     if (tiles.IsValid()) blurParams.w = reach;
                     AddSubjectOutlineBlurPass(
                         renderGraph,
@@ -599,6 +607,7 @@ namespace HoUrpExtension.CharacterSpecialization
                     out passData.enhancedOutlineHeightFadeParams,
                     out passData.enhancedOutlineOptions,
                     out passData.options);
+                passData.faceHairDiffuseOptions.z = compactFaceHairDepth ? 1f : 0f;
 
                 builder.UseTexture(source, AccessFlags.Read);
                 builder.UseTexture(passData.identityId0Texture, AccessFlags.Read);

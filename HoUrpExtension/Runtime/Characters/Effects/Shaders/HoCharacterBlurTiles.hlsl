@@ -7,7 +7,7 @@ TEXTURE2D_FLOAT(_HoCharacterBlurTiles);
 bool HoCharacterBlurEmpty(float2 uv, float2 size, float reach)
 {
     if (reach <= 0 || any(size < 128)) return false;
-    uint2 tile = (uint2)min(uv * size, size - 1) >> 6;
+    uint2 tile = (uint2)min(uv * size, size - 1) >> 4;
     return LOAD_TEXTURE2D(_HoCharacterBlurTiles, tile).r >= reach;
 }
 #endif

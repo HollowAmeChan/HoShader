@@ -10,6 +10,7 @@ namespace HoUrpExtension.CharacterSpecialization
         private static readonly int BlurInputId = Shader.PropertyToID("_HoBlurInput");
         private static readonly int BlurDepthId = Shader.PropertyToID("_HoBlurDepth");
         private static readonly int OccupiedId = Shader.PropertyToID("_HoBlurOccupied");
+        private static readonly int SearchRangeId = Shader.PropertyToID("_HoBlurSearchRange");
         private static readonly int MaskId = Shader.PropertyToID("_HoBlurMask");
         private static readonly int BlurTilesId = Shader.PropertyToID("_HoCharacterBlurTiles");
         private ComputeShader tileShader;
@@ -18,11 +19,16 @@ namespace HoUrpExtension.CharacterSpecialization
         private sealed class BlurTileData
         {
             internal ComputeShader shader;
-            internal int kernel, columns, rows;
+            internal int kernel, columns, rows, searchRange;
             internal TextureHandle source, depth, tiles;
         }
 
-        private TextureHandle RecordBlurTiles(RenderGraph graph, TextureHandle source, TextureHandle depth = default)
+        private const int BlockSize = 64;
+        private const int TilesPerBlock = 4;
+
+        internal static int BlurSearchRange(float reach) => Mathf.Clamp(Mathf.CeilToInt(reach / BlockSize), 1, 8);
+
+        private TextureHandle RecordBlurTiles(RenderGraph graph, TextureHandle source, float reach, TextureHandle depth = default)
         {
             var desc = graph.GetTextureDesc(source);
             if (desc.dimension != TextureDimension.Tex2D || desc.useDynamicScale || desc.useDynamicScaleExplicit
@@ -39,7 +45,8 @@ namespace HoUrpExtension.CharacterSpecialization
                 clearanceKernel = tileShader.FindKernel("Clearance");
             }
 
-            int columns = (desc.width + 63) / 64, rows = (desc.height + 63) / 64;
+            int columns = (desc.width + BlockSize - 1) / BlockSize;
+            int rows = (desc.height + BlockSize - 1) / BlockSize;
             var grid = new TextureDesc(columns, rows)
             {
                 name = "Ho Character Blur Tiles",
@@ -48,6 +55,10 @@ namespace HoUrpExtension.CharacterSpecialization
             };
             var mask = graph.CreateTexture(grid);
             grid.name = "Ho Character Blur Clearance";
+            // The classifier reads 64px blocks once. Its bounds serve sixteen
+            // 16px output tiles, shared by all blur iterations.
+            grid.width *= TilesPerBlock;
+            grid.height *= TilesPerBlock;
             var tiles = graph.CreateTexture(grid);
             using (var builder = graph.AddComputePass<BlurTileData>("Ho-CharacterSpecialization Classify Blur", out var data))
             {
@@ -76,13 +87,15 @@ namespace HoUrpExtension.CharacterSpecialization
                 data.kernel = clearanceKernel;
                 data.source = mask;
                 data.tiles = tiles;
-                data.columns = (columns + 7) / 8;
-                data.rows = (rows + 7) / 8;
+                data.columns = (grid.width + 7) / 8;
+                data.rows = (grid.height + 7) / 8;
+                data.searchRange = BlurSearchRange(reach);
                 builder.UseTexture(mask, AccessFlags.Read);
                 builder.UseTexture(tiles, AccessFlags.WriteAll);
                 builder.SetRenderFunc(static (BlurTileData d, ComputeGraphContext context) =>
                 {
                     var cmd = context.cmd;
+                    cmd.SetComputeIntParam(d.shader, SearchRangeId, d.searchRange);
                     cmd.SetComputeTextureParam(d.shader, d.kernel, MaskId, d.source);
                     cmd.SetComputeTextureParam(d.shader, d.kernel, BlurTilesId, d.tiles);
                     cmd.DispatchCompute(d.shader, d.kernel, d.columns, d.rows, 1);

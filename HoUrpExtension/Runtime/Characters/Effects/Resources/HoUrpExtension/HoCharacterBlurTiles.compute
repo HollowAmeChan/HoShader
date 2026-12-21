@@ -10,10 +10,11 @@ Texture2D<float4> _HoBlurDepth;
 RWTexture2D<float> _HoBlurOccupied;
 Texture2D<float> _HoBlurMask;
 RWTexture2D<float> _HoCharacterBlurTiles;
+int _HoBlurSearchRange;
 
+// Each 64 x 64 input block has 16 columns and 16 rows of 4 x 4 cells.
+// One bit per column/row bounds every nonzero texel, including partial cells.
 groupshared uint occupied;
-
-// One thread group per 64 x 64 source tile. Only exact zeros can be skipped.
 #ifdef HO_FACE_HAIR
     #define HO_BLUR_KERNEL FaceHair
 #else
@@ -35,35 +36,55 @@ void HO_BLUR_KERNEL(uint3 group : SV_GroupID, uint3 tid : SV_GroupThreadID, uint
             uint2 p = first + uint2(x, y);
             if (p.x >= width || p.y >= height) continue;
             #ifdef HO_FACE_HAIR
-                uint4 value = asuint(_HoBlurInput.Load(int3(p, 0))) | asuint(_HoBlurDepth.Load(int3(p, 0)));
-                bits |= value.x | value.y | value.z | value.w;
+                uint4 value = asuint(_HoBlurInput.Load(int3(p, 0)));
+                // Mask is in color.a. Missing channels on the R16F input read as (0,0,1).
+                uint nonzero = value.x | value.y | value.z | value.w | asuint(_HoBlurDepth.Load(int3(p, 0)).r);
             #else
-                bits |= asuint(_HoBlurInput.Load(int3(p, 0)).r);
+                uint nonzero = asuint(_HoBlurInput.Load(int3(p, 0)).r);
             #endif
+            uint2 cell = (p & 63u) >> 2;
+            if (nonzero != 0) bits |= (1u << cell.x) | (1u << (16u + cell.y));
         }
     }
-    if (bits != 0) InterlockedOr(occupied, 1u);
+    if (bits != 0) InterlockedOr(occupied, bits);
     GroupMemoryBarrierWithGroupSync();
-    if (index == 0) _HoBlurOccupied[group.xy] = occupied;
+    if (index == 0)
+    {
+        // Four 4-bit inclusive cell bounds, plus one so zero means empty.
+        // Every code through 65536 is exact in the existing R32F texture.
+        uint cols = occupied & 65535u, rows = occupied >> 16;
+        uint bounds = firstbitlow(cols) | (firstbitlow(rows) << 4)
+            | (firstbithigh(cols) << 8) | (firstbithigh(rows) << 12);
+        _HoBlurOccupied[group.xy] = occupied == 0 ? 0 : (float)(bounds + 1u);
+    }
 }
 
-// A lower bound on the distance to any nonzero texel, for *every*
-// pixel in the output tile. Adjacent tiles have no guaranteed gap.
-// A larger blur falls back to the full kernel automatically.
+// One lower bound per 16 x 16 output tile. Use the distance between the
+// rectangles, never their centers. Blocks outside the search window are
+// at least range * 64 pixels away, so larger radii just run the full filter.
 [numthreads(8, 8, 1)]
 void Clearance(uint3 tid : SV_DispatchThreadID)
 {
     uint width, height;
     _HoBlurMask.GetDimensions(width, height);
-    if (tid.x >= width || tid.y >= height) return;
-    int2 tile = int2(tid.xy);
-    const int range = 8;
-    int2 lo = max(tile - range, 0);
-    int2 hi = min(tile + range, int2(width, height) - 1);
-    int nearest = range + 1;
+    int2 block = int2(tid.xy >> 2);
+    if (block.x >= (int)width || block.y >= (int)height) return;
+    int2 origin = int2(tid.xy) * 16;
+    int range = _HoBlurSearchRange;
+    int2 lo = max(block - range, 0);
+    int2 hi = min(block + range, int2(width, height) - 1);
+    int nearestSq = range * range * 64 * 64;
     [loop] for (int y = lo.y; y <= hi.y; ++y)
         [loop] for (int x = lo.x; x <= hi.x; ++x)
-            if (_HoBlurMask.Load(int3(x, y, 0)) > 0)
-                nearest = min(nearest, max(abs(x - tile.x), abs(y - tile.y)));
-    _HoCharacterBlurTiles[tid.xy] = max(nearest - 1, 0) * 64;
+        {
+            uint code = (uint)_HoBlurMask.Load(int3(x, y, 0));
+            if (code == 0) continue;
+            uint bounds = code - 1;
+            int2 basePixel = int2(x, y) * 64;
+            int2 lower = basePixel + int2(bounds & 15, (bounds >> 4) & 15) * 4;
+            int2 upper = basePixel + (int2((bounds >> 8) & 15, bounds >> 12) + 1) * 4;
+            int2 gap = max(max(origin - upper, lower - (origin + 16)), 0);
+            nearestSq = min(nearestSq, gap.x * gap.x + gap.y * gap.y);
+        }
+    _HoCharacterBlurTiles[tid.xy] = floor(sqrt((float)nearestSq));
 }

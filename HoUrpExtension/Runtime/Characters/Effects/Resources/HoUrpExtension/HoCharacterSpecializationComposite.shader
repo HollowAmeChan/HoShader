@@ -36,7 +36,7 @@ Shader "Hidden/HoUrpExtension/Characters/Composite"
             float4 _HoCharacterFaceHairDiffuseParams; // x strength, y radius px, z depth tolerance, w blend mode
             float4 _HoCharacterFaceHairDiffuseLevels; // x black, y white, z inverse range
             float4 _HoCharacterFaceHairDiffuseTintColor;
-            float4 _HoCharacterFaceHairDiffuseOptions; // x final enabled, y textures ready
+            float4 _HoCharacterFaceHairDiffuseOptions; // x final enabled, y textures ready, z depth uses color alpha
             float4 _HoCharacterSubjectOutlineParams; // x strength, y radius px, z rotation rad, w flow rad/sec
             float4 _HoCharacterSubjectOutlineLevels; // x black, y white, z inverse range
             float4 _HoCharacterSubjectOutlineColor;
@@ -393,7 +393,7 @@ Shader "Hidden/HoUrpExtension/Characters/Composite"
 
                 float4 normalDepth = SAMPLE_TEXTURE2D_X_LOD(_HoGeometryBufferNormalDepthTexture, sampler_PointClamp, uv, 0.0);
                 float4 blurredDepth = SAMPLE_TEXTURE2D_X_LOD(_HoExtCharacterFaceHairDiffuseDepthTexture, sampler_LinearClamp, uv, 0.0);
-                float rawDepthMask = max(blurredDepth.a, 0.0001);
+                float rawDepthMask = max(_HoCharacterFaceHairDiffuseOptions.z > 0.5 ? blurredColor.a : blurredDepth.a, 0.0001);
                 float faceDepth = blurredDepth.r / rawDepthMask;
                 float hairDepth = normalDepth.a;
                 float depthTolerance = max(_HoCharacterFaceHairDiffuseParams.z, 0.0001);

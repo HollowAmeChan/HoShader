@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using HoUrpExtension.CharacterSpecialization;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -15,6 +16,9 @@ namespace HoUrpExtension.Tests.Characters
         [TestCase(true, 39.5f)]
         [TestCase(true, 95.75f)]
         [TestCase(false, 202f)]
+        [TestCase(false, 188.5618f)]
+        [TestCase(false, 260.5f)]
+        [TestCase(true, 94.28091f)]
         public void EmptyTilesPreserveBothBlurIterations(bool face, float radius)
         {
             const int width = 449, height = 257;
@@ -34,7 +38,8 @@ namespace HoUrpExtension.Tests.Characters
                 var material = Own(new Material(Resources.Load<Shader>("HoUrpExtension/HoCharacter" + effect)));
                 var compute = Resources.Load<ComputeShader>("HoUrpExtension/HoCharacterBlurTiles");
                 int kernel = compute.FindKernel(face ? "FaceHair" : "Outline");
-                var tiles = Own(new RenderTexture(8, 5, 0, RenderTextureFormat.RFloat) { enableRandomWrite = true });
+                const int tileCols = 32, tileRows = 20; // 4 x 4 clearance values per 64px source block
+                var tiles = Own(new RenderTexture(tileCols, tileRows, 0, RenderTextureFormat.RFloat) { enableRandomWrite = true });
                 Assert.IsTrue(tiles.Create());
                 var mask = Own(new RenderTexture(8, 5, 0, RenderTextureFormat.RFloat) { enableRandomWrite = true });
                 Assert.IsTrue(mask.Create());
@@ -61,12 +66,18 @@ namespace HoUrpExtension.Tests.Characters
                 int clearance = compute.FindKernel("Clearance");
                 compute.SetTexture(clearance, "_HoBlurMask", mask);
                 compute.SetTexture(clearance, "_HoCharacterBlurTiles", tiles);
-                compute.Dispatch(clearance, 1, 1, 1);
+                int range = HoCharacterSpecializationPass.BlurSearchRange(2 * (radius + 2f));
+                compute.SetInt("_HoBlurSearchRange", range);
+                compute.Dispatch(clearance, (tileCols + 7) / 8, (tileRows + 7) / 8, 1);
                 var grid = AsyncGPUReadback.Request(tiles);
                 grid.WaitForCompletion();
                 Assert.IsFalse(grid.hasError);
-                Assert.AreEqual(0f, grid.GetData<float>()[7 + 8 * 4]);
-                Assert.GreaterOrEqual(grid.GetData<float>()[7], 64f);
+                var distance = grid.GetData<float>();
+                Assert.AreEqual(0f, distance[(width - 1) / 16 + tileCols * ((height - 1) / 16)]);
+                Assert.AreEqual(0f, distance[56 / 16 + tileCols * (23 / 16)]);
+                Assert.Greater(distance[0], 0f, "A partially occupied 64px block should retain empty subtiles.");
+                Assert.GreaterOrEqual(distance[28], 64f);
+                if (face) Assert.AreEqual(0f, distance[250 / 16 + tileCols * (23 / 16)], "Depth-only input was discarded.");
 
                 void Draw(Texture src, Texture z, RenderTexture dst, RenderTexture dstZ, int step, bool skipEmpty)
                 {
