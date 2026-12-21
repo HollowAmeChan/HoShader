@@ -14,6 +14,8 @@ namespace HoUrpExtension.PlanarReflection
     {
         [InspectorName("反射层遮罩")] public LayerMask layerMask;
         [Range(64, 4096), InspectorName("反射分辨率")] public int resolution;
+        [InspectorName("镜中阴影"), Tooltip("仅影响本探针的实时阴影。仅主灯不绘制附加灯和角色局部阴影。烘焙阴影不受影响。")]
+        public SingleCameraShadowMode shadows;
         [Min(0f), InspectorName("裁剪平面偏移")] public float clipPlaneOffset;
         [InspectorName("使用平面裁剪")] public bool useObliqueClipPlane;
         [Min(0f), InspectorName("最小裁剪距离")] public float minClipPlaneDistance;
@@ -26,6 +28,7 @@ namespace HoUrpExtension.PlanarReflection
         {
             layerMask = -1,
             resolution = 1024,
+            shadows = SingleCameraShadowMode.All,
             useObliqueClipPlane = true,
             minClipPlaneDistance = 0.02f,
             reflectionNearClipPlane = 0.01f,
@@ -44,6 +47,7 @@ namespace HoUrpExtension.PlanarReflection
 
         private HoPlanarReflectionCaptureSettings settings;
         private string label;
+        private readonly UniversalRenderPipeline.SingleCameraRequest request = new();
         private Camera reflectionCamera;
         private RenderTexture reflectionCameraTexture;
         private RTHandle reflectionCameraTextureHandle;
@@ -349,11 +353,10 @@ namespace HoUrpExtension.PlanarReflection
             cmd.Clear();
             try
             {
+                request.destination = reflectionCameraTexture;
+                request.shadowMode = settings.shadows;
                 using (new HoAOStandaloneCameraScope(context))
-                    RenderPipeline.SubmitRenderRequest(reflectionCamera, new UniversalRenderPipeline.SingleCameraRequest
-                    {
-                        destination = reflectionCameraTexture
-                    });
+                    RenderPipeline.SubmitRenderRequest(reflectionCamera, request);
             }
             finally
             {
@@ -440,6 +443,7 @@ namespace HoUrpExtension.PlanarReflection
                 reflectionTexture = null;
             }
 
+            request.destination = null;
             ReleaseReflectionCameraTextureHandle();
             if (reflectionCameraTexture != null)
             {

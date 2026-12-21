@@ -46,6 +46,27 @@ namespace HoUrpExtension.Tests
         }
 
         [Test]
+        public void ShadowLimitsBelongToIndividualProbesAndDefaultToAll()
+        {
+            Assert.That(default(HoPlanarReflectionCaptureSettings).shadows, Is.EqualTo(SingleCameraShadowMode.All));
+            Assert.That(new UniversalRenderPipeline.SingleCameraRequest().shadowMode, Is.EqualTo(SingleCameraShadowMode.All));
+            var first = Keep(new GameObject("Floor")).AddComponent<HoPlanarReflectionProbe>();
+            var second = Keep(new GameObject("Water")).AddComponent<HoPlanarReflectionProbe>();
+            var original = first.CaptureSettings;
+            Assert.That(original.shadows, Is.EqualTo(SingleCameraShadowMode.All));
+            using var so = new SerializedObject(first);
+            var mode = so.FindProperty("captureSettings.shadows");
+            foreach (var value in new[] { SingleCameraShadowMode.MainLightOnly, SingleCameraShadowMode.None, SingleCameraShadowMode.All })
+            {
+                mode.intValue = (int)value;
+                so.ApplyModifiedPropertiesWithoutUndo();
+                Assert.That(first.CaptureSettings.shadows, Is.EqualTo(value));
+                Assert.That(first.CaptureSettings.Equals(original), Is.EqualTo(value == SingleCameraShadowMode.All));
+                Assert.That(second.CaptureSettings.shadows, Is.EqualTo(SingleCameraShadowMode.All));
+            }
+        }
+
+        [Test]
         public void NewReceiverStartsVisibleAndExistingZeroStrengthSurvivesRedraw()
         {
             var probe = Keep(new GameObject("Receiver settings")).AddComponent<HoPlanarReflectionProbe>();

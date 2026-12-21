@@ -98,7 +98,8 @@ namespace HoUrpExtension.Shadows
             preCullVolumeStack = ResolveVolumeStack(cameraData);
             preCullCamera = cameraData.camera;
             var volume = HoShadowsVolume.GetActive(preCullVolumeStack);
-            if (volume?.ProducesRayTracedShadows != true || rayTracedShadowSettings == null || !SystemInfo.supportsRayTracing)
+            if (cameraData.requestedShadowMode != SingleCameraShadowMode.All
+                || volume?.ProducesRayTracedShadows != true || rayTracedShadowSettings == null || !SystemInfo.supportsRayTracing)
             {
                 rayProducer?.DisableCamera(renderer, cameraData.camera);
                 return;
@@ -132,15 +133,17 @@ namespace HoUrpExtension.Shadows
             preCullCamera = null;
             preCullVolumeStack = null;
             HoShadowsVolume volume = HoShadowsVolume.GetActive(stack);
-            if (!HoVolumeActivation.IsEnabled(volume, volume?.enable))
+            bool suppressShadows = cameraData.requestedShadowMode == SingleCameraShadowMode.None;
+            if (suppressShadows || !HoVolumeActivation.IsEnabled(volume, volume?.enable))
             {
-                if (surfaceSupported && volume?.enable.overrideState == true)
+                if (surfaceSupported && (suppressShadows || volume?.enable.overrideState == true))
                     renderer.EnqueuePass(disableCapturePass);
                 return;
             }
 
             bool regular = surfaceSupported && volume.regularShadows.value;
-            bool character = volume.characterShadows.value && characterSettings != null && HoCharacterShadow.Active.Count > 0;
+            bool allShadows = cameraData.requestedShadowMode == SingleCameraShadowMode.All;
+            bool character = allShadows && volume.characterShadows.value && characterSettings != null && HoCharacterShadow.Active.Count > 0;
             bool screenCharacter = character && surfaceSupported && characterPass != null
                 && HoCharacterScreenShadowPass.IsFormatSupported && HasMaterialInputs(stack);
             bool hasAtlas = character && EnqueueCharacterAtlas(renderer, ref renderingData, volume, regular || screenCharacter);
@@ -170,10 +173,10 @@ namespace HoUrpExtension.Shadows
                 additionalPass.Budget = Mathf.Min(budget, 16);
                 renderer.EnqueuePass(additionalPass);
             }
-            if (volume.ProducesRayTracedShadows && rayProducer != null)
+            if (allShadows && volume.ProducesRayTracedShadows && rayProducer != null)
                 rayProducer.AddRenderPasses(renderer, ref renderingData);
             // A standalone producer can publish the same camera resources without a managed request.
-            if (rayResolvePass != null && volume.rayTracedShadows.value)
+            if (allShadows && rayResolvePass != null && volume.rayTracedShadows.value)
                 renderer.EnqueuePass(rayResolvePass);
             BindOpaque(renderer);
             var universal = (UniversalRenderer)renderer;
