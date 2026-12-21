@@ -2,7 +2,7 @@
 #define HO_RT_SCENE_QUERY_INCLUDED
 #include "UnityRayQuery.cginc"
 RaytracingAccelerationStructure _HoRTSceneAccelerationStructure;
-StructuredBuffer<uint4> _HoRTSceneInstances; // submesh, material ID, primitive count, valid
+StructuredBuffer<uint4> _HoRTSceneInstances; // submesh, material ID, primitive count, flags (bit 0 live, high 16 Geometry Data slot)
 float4 _HoRTSceneState; // built input, metadata capacity, active instances, reserved
 
 #include "HoRTSceneHit.hlsl"
@@ -31,7 +31,7 @@ HoRTSceneHit HoRTTraceScene(float3 origin, float3 direction, float tMin, float t
     uint id = query.CommittedInstanceID(); uint primitive = query.CommittedPrimitiveIndex();
     if (id == 0 || id >= (uint)_HoRTSceneState.y) { hit.status = 2; return hit; }
     uint4 entry = _HoRTSceneInstances[id];
-    if (entry.w == 0 || primitive >= entry.z) { hit.status = 2; return hit; }
+    if ((entry.w & 1u) == 0 || primitive >= entry.z) { hit.status = 2; return hit; }
     hit.status = 1; hit.distance = query.CommittedRayT(); hit.instanceId = id;
     hit.submesh = entry.x; hit.materialId = entry.y; hit.primitiveIndex = primitive;
     hit.barycentrics = query.CommittedTriangleBarycentrics(); hit.frontFace = query.CommittedTriangleFrontFace() ? 1 : 0;

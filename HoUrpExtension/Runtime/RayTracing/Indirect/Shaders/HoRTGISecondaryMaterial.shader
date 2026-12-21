@@ -14,7 +14,6 @@ Shader "Hidden/HoUrpExtension/RTGI/SecondaryMaterial"
         [HideInInspector] _HoRTNormalEnabled("Normal input", Float) = 1
         [HideInInspector] _HoRTEmissionMode("Emission mode", Float) = 0
         [HideInInspector] _HoRTTensionEnabled("Tension input", Float) = 0
-        [HideInInspector] _HoRTInstanceUserValue("Owner and GeometryData slot", Vector) = (0,0,0,0)
         _AlphaMask("Alpha mask",2D)="white"{}
         _AlphaMaskMode("Mask mode",Float)=0
         _AlphaMaskScale("Mask scale",Float)=1

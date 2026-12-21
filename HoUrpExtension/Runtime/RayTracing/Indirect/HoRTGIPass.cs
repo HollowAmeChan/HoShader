@@ -50,6 +50,7 @@ namespace HoUrpExtension.RTGI
     internal sealed class HoRTGIPass : ScriptableRenderPass
     {
         private static readonly ProfilingSampler ProfilingSampler = new("Ho-RTGI");
+        private static readonly int HitSlotsId = Shader.PropertyToID("_HoRTGIHitSlots");
         private HoRTGIContext context; private HoRTView sceneView; private ComputeShader shader; private RayTracingShader rayShader;
         private HoRTGIFrameSettings settings; private HoRTAnalyticLight[] lights; private int lightCount, signature;
         private static readonly string[] Stages = { "BuildEnvironmentPdf", "PresampleEnvironment", "ShadeSecondary", "Spatial", "Final" };
@@ -211,6 +212,7 @@ namespace HoUrpExtension.RTGI
             cmd.SetRayTracingVectorParam(d.rayShader, "_HoRTGIPreviousViewZ", c.previousViewZ);
             cmd.SetRayTracingVectorParam(d.rayShader, "_HoRTGIPreviousClipParameters", c.previousClip);
             cmd.SetRayTracingTextureParam(d.rayShader, "_HoRTGIEnvironmentPdf", c.environmentPdf != null ? c.environmentPdf.nameID : new RenderTargetIdentifier(Texture2D.blackTexture));
+            d.scene.BindHitGroupInstances(cmd, HitSlotsId);
             cmd.DispatchRays(d.rayShader, "GenerateSecondary", (uint)c.width, (uint)c.height, 1);
             foreach (var name in Stages)
             {

@@ -59,7 +59,8 @@ namespace HoUrpExtension.RT
         [StructLayout(LayoutKind.Sequential)]
         private struct InstanceData
         {
-            public uint submesh, material, triangles, valid;
+            // Low bit marks a live instance. The high 16 bits carry the Geometry Data slot.
+            public uint submesh, material, triangles, flags;
         }
 
         private sealed class MaterialReferences : IEqualityComparer<Material>
@@ -76,7 +77,6 @@ namespace HoUrpExtension.RT
             internal Material material;
             internal Material hitMaterial;
             internal uint identity, materialId, triangles, mask, rendererUserValue;
-            internal MaterialPropertyBlock materialProperties;
             internal int submesh, handle;
             internal bool cutout, triangleCulling, flipWinding;
             internal Matrix4x4 matrix;
@@ -269,11 +269,8 @@ namespace HoUrpExtension.RT
                         uint identity = nextIdentity++;
                         // Inline surface views need no material hit group;
                         // native visibility views supply their own alpha adapter.
-                        var instanceProperties = new MaterialPropertyBlock();
-                        instanceProperties.SetVector("_HoRTInstanceUserValue", new Vector4(rendererUserValue & 0xffffu, rendererUserValue >> 16, 0, 0));
                         var config = new RayTracingMeshInstanceConfig(mesh, (uint)submesh, hitMaterial)
                         {
-                            materialProperties = instanceProperties,
                             mask = mask,
                             enableTriangleCulling = triangleCulling,
                             frontTriangleCounterClockwise = flipWinding,
@@ -292,7 +289,6 @@ namespace HoUrpExtension.RT
                             material = material,
                             submesh = submesh,
                             rendererUserValue = rendererUserValue,
-                            materialProperties = instanceProperties,
                             identity = identity,
                             handle = handle,
                             matrix = matrix,
@@ -483,7 +479,13 @@ namespace HoUrpExtension.RT
                 {
                     Array.Clear(scene.instanceData, 0, scene.instanceData.Length);
                     foreach (var e in scene.entries.Values)
-                        scene.instanceData[e.identity] = new InstanceData { submesh = (uint)e.submesh, material = e.materialId, triangles = e.triangles, valid = 1 };
+                        scene.instanceData[e.identity] = new InstanceData
+                        {
+                            submesh = (uint)e.submesh,
+                            material = e.materialId,
+                            triangles = e.triangles,
+                            flags = 1u | (e.rendererUserValue & 0xffff0000u)
+                        };
                     cmd.SetBufferData(scene.instanceBuffer, scene.instanceData);
                     scene.metadataDirty = false;
                 }
@@ -501,6 +503,11 @@ namespace HoUrpExtension.RT
                 cmd.SetComputeBufferParam(shader, kernel, InstancesId, scene.instanceBuffer);
                 cmd.SetComputeVectorParam(shader, StateId, new Vector4(1, scene.instanceBuffer.count, scene.entries.Count, 0));
             }
+            // Ray-generation shader parameters are not material hit-group bindings.
+            // Bind the graph-declared buffer on the dispatch command stream for this view.
+            internal void BindHitGroupInstances(CommandBuffer cmd, int propertyId) =>
+                cmd.SetGlobalBuffer(propertyId, scene.instanceBuffer);
+
             internal void BuildAndBind(CommandBuffer cmd, RayTracingShader shader)
             {
                 Build(cmd);

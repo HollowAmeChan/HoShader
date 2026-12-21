@@ -3,6 +3,7 @@
 // Same GeometryData ABI and response as Cloth/Skin. Ray hits interpolate the
 // original per-vertex data before applying the nonlinear material response.
 #if defined(_HO_RT_TENSION)
+StructuredBuffer<uint4> _HoRTGIHitSlots;
 struct HoGITensionEntry { uint offset,count,valid,reserved; };
 StructuredBuffer<HoGITensionEntry> _HoGDTensionEntries;
 StructuredBuffer<float4> _HoGDTensionValues;
@@ -11,7 +12,7 @@ float _HoGDTensionAvailable;
 float4 HoGIReadTension(uint3 tri,float3 weights)
 {
     if(_HoRTTensionEnabled<.5||_HoGDTensionAvailable<.5)return 0;
-    uint slot=(uint)round(_HoRTInstanceUserValue.y);
+    uint slot=_HoRTGIHitSlots[InstanceID()].w>>16;
     if(slot==0||slot>=_HoGDTensionEntryCount)return 0;
     HoGITensionEntry entry=_HoGDTensionEntries[slot];
     if(entry.valid==0)return 0;
