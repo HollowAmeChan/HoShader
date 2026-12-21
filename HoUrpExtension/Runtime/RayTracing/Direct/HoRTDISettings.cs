@@ -8,6 +8,8 @@ namespace HoUrpExtension.RTDI
     public sealed class HoRTDISettings
     {
         public bool inSceneView = true;
+        [Tooltip("仅当当前相机有对应的 Ho 后处理图层或正在调试时计算。若有其他着色器、录制或脚本直接读取光照纹理，请保持关闭。仍需在 Volume 中启用光追。")]
+        public bool onlyWhenUsed;
         [Tooltip("使用 NRD RELAX 对漫反射和高光降噪。要求单视图相机，几何与材质表面使用相同分辨率。可切换到原始光照对照。")]
         public bool denoise;
         [Tooltip("从前置 Ho Atmosphere 借用天空 HDR，作为 RTXDI 环境光候选。")]

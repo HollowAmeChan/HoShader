@@ -23,6 +23,7 @@ namespace HoUrpExtension.Editor.RTDI
                 using (new EditorGUI.IndentLevelScope())
                 {
                     Draw(settings.FindPropertyRelative("inSceneView"), "场景视图生产");
+                    Draw(settings.FindPropertyRelative("onlyWhenUsed"), "仅在混合或调试时计算");
                     Draw(settings.FindPropertyRelative("rayBias"), "射线偏移（米）");
                     Draw(settings.FindPropertyRelative("geometryLayers"), "几何层");
                     Draw(settings.FindPropertyRelative("lightLayers"), "灯所在层");

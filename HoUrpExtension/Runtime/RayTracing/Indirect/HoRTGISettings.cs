@@ -8,6 +8,8 @@ namespace HoUrpExtension.RTGI
     {
         [System.NonSerialized] internal bool enabled;
         public bool inSceneView = true;
+        [Tooltip("仅当当前相机有对应的 Ho 后处理图层或正在调试时计算。若有其他着色器、录制或脚本直接读取光照纹理，请保持关闭。仍需在 Volume 中启用光追。")]
+        public bool onlyWhenUsed;
         public bool denoise;
         [Range(1, 32)] public int secondaryLightSamples = 8;
         public bool temporal = true;
@@ -31,6 +33,7 @@ namespace HoUrpExtension.RTGI
             if (source == null)
                 return;
             inSceneView = source.inSceneView;
+            onlyWhenUsed = source.onlyWhenUsed;
             denoise = source.denoise;
             secondaryLightSamples = source.secondaryLightSamples;
             temporal = source.temporal;

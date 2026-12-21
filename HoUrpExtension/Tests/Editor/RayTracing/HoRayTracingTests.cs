@@ -597,6 +597,92 @@ namespace HoUrpExtension.Tests.RayTracing
             }
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void OnlyWhenUsedFollowsEachLayerAndReleasesOldViews(bool indirectFirst)
+        {
+            Prepare(indirectFirst: indirectFirst);
+            profile.Add<HoRTVolume>().enable.Override(true);
+            profile.Add<HoRTDIVolume>().enable.Override(true);
+            profile.Add<HoRTGIVolume>().enable.Override(true);
+            var post = profile.Add<HoPostVolume>();
+            post.Enable.Override(true);
+            direct.Settings.onlyWhenUsed = true;
+            indirect.Settings.onlyWhenUsed = true;
+            post.layers.Override(new List<HoPostLayer>
+            {
+                new() { effect = HoPostEffect.RTGI, intensity = 0 },
+                new() { effect = HoPostEffect.RTDI, enabled = false }
+            });
+            Draw();
+            Assert.IsFalse(witness.direct || witness.indirect);
+            Assert.IsNull(direct.ContextForCamera(camera));
+            Assert.IsNull(indirect.ContextForCamera(camera));
+
+            post.layers.Override(new List<HoPostLayer> { new() { effect = HoPostEffect.RTGI } });
+            Draw();
+            Assert.IsTrue(!witness.direct && witness.indirect);
+            var gi = indirect.ContextForCamera(camera);
+            Assert.IsNotNull(gi.reservoirs);
+            post.layers.Override(new List<HoPostLayer> { new() { effect = HoPostEffect.RTDI } });
+            Draw();
+            HoRTRendererFeature.CollectRetired();
+            Assert.IsTrue(witness.direct && !witness.indirect);
+            Assert.IsNull(gi.reservoirs);
+
+            post.Enable.Override(false);
+            Draw();
+            Assert.IsFalse(witness.direct || witness.indirect);
+            indirect.Settings.onlyWhenUsed = false;
+            Draw();
+            Assert.IsTrue(!witness.direct && witness.indirect, "External consumers can keep their product.");
+        }
+
+        [Test]
+        public void DebugNeedsProductButCannotEnableDisabledVolume()
+        {
+            Prepare();
+            profile.Add<HoRTVolume>().enable.Override(true);
+            profile.Add<HoPostVolume>().Enable.Override(false);
+            direct.Settings.onlyWhenUsed = indirect.Settings.onlyWhenUsed = true;
+            var di = profile.Add<HoRTDIVolume>();
+            var gi = profile.Add<HoRTGIVolume>();
+            di.enable.Override(true);
+            gi.enable.Override(true);
+            di.debugMode.Override(HoRTDIDebugMode.Diffuse);
+            gi.debugMode.Override(HoRTGIDebugMode.Diffuse);
+            di.debugInGameView.Override(false);
+            gi.debugInGameView.Override(true);
+            Draw();
+            Assert.IsTrue(!witness.direct && witness.indirect);
+            gi.enable.Override(false);
+            di.debugInGameView.Override(true);
+            Draw();
+            Assert.IsTrue(witness.direct && !witness.indirect);
+            di.enable.Override(false);
+            Draw();
+            Assert.IsFalse(witness.direct || witness.indirect);
+        }
+
+        [Test]
+        public void RequestedLayerChecksSceneViewAndMaskPreview()
+        {
+            var post = profile.Add<HoPostVolume>();
+            post.Enable.Override(true);
+            var layer = HoPostLayer.Create(HoPostEffect.RTGI);
+            post.layers.Override(new List<HoPostLayer> { layer });
+            post.ShowInSceneView.Override(false);
+            Assert.IsFalse(HoLightingMix.Requested(post, CameraType.SceneView, HoPostEffect.RTGI));
+            Assert.IsFalse(HoLightingMix.Requested(post, CameraType.Reflection, HoPostEffect.RTGI));
+            Assert.IsTrue(HoLightingMix.Requested(post, CameraType.Game, HoPostEffect.RTGI));
+            Assert.IsFalse(HoLightingMix.Requested(post, CameraType.Game, HoPostEffect.RTDI));
+            post.ShowInSceneView.Override(true);
+            Assert.IsTrue(HoLightingMix.Requested(post, CameraType.SceneView, HoPostEffect.RTGI));
+            layer.debugMask = true;
+            Assert.AreEqual(HoLightingMix.TryCreate(layer, out _),
+                HoLightingMix.Requested(post, CameraType.Game, HoPostEffect.RTGI));
+        }
+
         [Test]
         public void ProductsFollowTheirOwnSwitchesAndSkinnedCutoutsUpdateAllViews()
         {

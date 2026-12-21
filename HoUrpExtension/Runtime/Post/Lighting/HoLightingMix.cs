@@ -5,10 +5,27 @@ namespace HoUrpExtension.PostProcessing
 {
     internal readonly struct HoLightingMix
     {
+        private static bool IsLightingLayer(HoPostLayer layer) =>
+            layer != null && layer.IsActive && !layer.PreviewMask && HoPostCatalog.IsRTLightingEffect(layer.effect);
+
+        // Resolve the current camera's stack before RT scene declaration. Do not rely on
+        // renderer feature order or carry demand over to a different camera or frame.
+        internal static bool Requested(HoPostVolume post, CameraType view, HoPostEffect effect)
+        {
+            if (post == null || !HoVolumeActivation.IsEnabled(post, post.Enable) || post.layers.value == null)
+                return false;
+            if (view != CameraType.Game && (view != CameraType.SceneView || !post.ShowInSceneView.value))
+                return false;
+            foreach (var layer in post.layers.value)
+                if (layer != null && layer.effect == effect && IsLightingLayer(layer))
+                    return true;
+            return false;
+        }
+
         // Value snapshots: Volume edits and subsequent cameras cannot mutate recorded passes.
         internal static bool TryCreate(HoPostLayer layer, out HoLightingMix mix)
         {
-            if (layer == null || !layer.IsActive || layer.PreviewMask || !HoPostCatalog.IsRTLightingEffect(layer.effect))
+            if (!IsLightingLayer(layer))
             {
                 mix = default;
                 return false;

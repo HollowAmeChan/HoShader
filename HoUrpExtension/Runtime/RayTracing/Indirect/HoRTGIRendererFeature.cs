@@ -1,3 +1,4 @@
+using HoUrpExtension.PostProcessing;
 using HoUrpExtension.AttributeComposite;
 using HoUrpExtension.RT;
 using HoUrpExtension.RTGI.NRD;
@@ -62,22 +63,29 @@ namespace HoUrpExtension.RTGI
             else
                 contexts.Clear();
         }
-        private HoRTGISettings ResolveSettings()
+        private HoRTGISettings ResolveSettings(HoRTGIVolume volume)
         {
             var active = new HoRTGISettings();
             active.CopyFrom(settings);
-            var stack = VolumeManager.instance != null ? VolumeManager.instance.stack : null;
-            var volume = stack?.GetComponent<HoRTGIVolume>();
             active.enabled = HoVolumeActivation.IsEnabled(volume, volume?.enable);
             if (volume != null && volume.excludedRayMaterials.overrideState)
                 active.excludedRayMaterials = volume.excludedRayMaterials.value ?? System.Array.Empty<Material>();
             return active;
         }
+        private static bool DebugVisible(Camera camera, HoRTGIVolume volume) =>
+            volume != null && volume.debugMode.value != HoRTGIDebugMode.Off &&
+            (camera.cameraType == CameraType.SceneView ? volume.debugInSceneView.value : volume.debugInGameView.value);
+
+        private bool Requested(Camera camera, HoRTGIVolume volume) =>
+            !settings.onlyWhenUsed || DebugVisible(camera, volume) ||
+            HoLightingMix.Requested(VolumeManager.instance.stack?.GetComponent<HoPostVolume>(), camera.cameraType, HoPostEffect.RTGI);
+
         public override void OnCameraPreCull(ScriptableRenderer renderer, in CameraData data)
         {
             var camera = data.camera;
-            var active = ResolveSettings();
-            if (!active.enabled || data.renderType != CameraRenderType.Base
+            var volume = VolumeManager.instance.stack?.GetComponent<HoRTGIVolume>();
+            var active = ResolveSettings(volume);
+            if (!active.enabled || !Requested(camera, volume) || data.renderType != CameraRenderType.Base
                 || (camera.cameraType != CameraType.Game && (camera.cameraType != CameraType.SceneView || !active.inSceneView)))
                 return;
             if (!HoRTScene.IsSupported || !SystemInfo.supportsRayTracing || shader == null || rayShader == null || createSceneProfile == null)
@@ -91,12 +99,18 @@ namespace HoUrpExtension.RTGI
         {
             var camera = data.cameraData.camera;
             var volume = VolumeManager.instance.stack.GetComponent<HoRTGIVolume>();
-            var active = ResolveSettings();
+            var active = ResolveSettings(volume);
             if (!active.enabled || data.cameraData.renderType != CameraRenderType.Base
                 || (camera.cameraType != CameraType.Game && (camera.cameraType != CameraType.SceneView || !active.inSceneView)))
             {
                 contexts.Release(camera);
                 Status = active.enabled ? "当前相机未生产" : "未生产：Volume 未启用 RTGI";
+                return;
+            }
+            if (!Requested(camera, volume))
+            {
+                contexts.Release(camera);
+                Status = "按需跳过 RTGI，当前相机没有对应的混合图层或调试视图";
                 return;
             }
             if (!HoRTScene.IsSupported || !SystemInfo.supportsRayTracing || shader == null || rayShader == null || createSceneProfile == null)
@@ -151,7 +165,7 @@ namespace HoUrpExtension.RTGI
             if (scene.CutoutCount > 0)
                 Status += " / 基础裁切 " + scene.CutoutCount;
             Status += " / RTGI product";
-            if (volume != null && volume.debugMode.value != HoRTGIDebugMode.Off && (camera.cameraType == CameraType.SceneView ? volume.debugInSceneView.value : volume.debugInGameView.value))
+            if (DebugVisible(camera, volume))
             {
                 if (debugMaterial == null)
                 {

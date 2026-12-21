@@ -1,3 +1,4 @@
+using HoUrpExtension.PostProcessing;
 using System;
 using HoUrpExtension.AttributeComposite;
 using HoUrpExtension.Debugging;
@@ -92,11 +93,19 @@ namespace HoUrpExtension.RTDI
             else
                 contexts.Clear();
         }
+        private static bool DebugVisible(Camera camera, HoRTDIVolume volume) =>
+            volume != null && volume.debugMode.value != HoRTDIDebugMode.Off &&
+            (camera.cameraType == CameraType.SceneView ? volume.debugInSceneView.value : volume.debugInGameView.value);
+
+        private bool Requested(Camera camera, HoRTDIVolume volume) =>
+            !settings.onlyWhenUsed || DebugVisible(camera, volume) ||
+            HoLightingMix.Requested(VolumeManager.instance.stack?.GetComponent<HoPostVolume>(), camera.cameraType, HoPostEffect.RTDI);
+
         public override void OnCameraPreCull(ScriptableRenderer renderer, in CameraData data)
         {
             var camera = data.camera;
             var volume = VolumeManager.instance.stack?.GetComponent<HoRTDIVolume>();
-            if (!HoVolumeActivation.IsEnabled(volume, volume?.enable) || data.renderType != CameraRenderType.Base
+            if (!HoVolumeActivation.IsEnabled(volume, volume?.enable) || !Requested(camera, volume) || data.renderType != CameraRenderType.Base
                 || (camera.cameraType != CameraType.Game && (camera.cameraType != CameraType.SceneView || !settings.inSceneView)))
                 return;
             if (!HoRTScene.IsSupported || shader == null)
@@ -120,6 +129,12 @@ namespace HoUrpExtension.RTDI
             {
                 contexts.Release(camera);
                 status = viewSettings.enabled ? "当前相机未生产" : "未生产：Volume 未启用 RTDI";
+                return;
+            }
+            if (!Requested(camera, volume))
+            {
+                contexts.Release(camera);
+                status = "按需跳过 RTDI，当前相机没有对应的混合图层或调试视图";
                 return;
             }
             if (!HoRTScene.IsSupported || shader == null)
@@ -165,7 +180,7 @@ namespace HoUrpExtension.RTDI
             status = $"RTXDI DI：{(context.powerSampling ? "功率" : "均匀")} / {lights.localCount} 局部 / {lights.count - lights.localCount} 方向灯 / {scene.InstanceCount} RT submesh / 排除 {lights.excluded} 灯、{scene.Rejections.Count} 几何项";
             status += " / RTDI product";
             statusContext = context;
-            if (volume != null && volume.debugMode.value != HoRTDIDebugMode.Off && (camera.cameraType == CameraType.SceneView ? volume.debugInSceneView.value : volume.debugInGameView.value))
+            if (DebugVisible(camera, volume))
             {
                 if (debugMaterial == null && debugShader != null)
                     debugMaterial = CoreUtils.CreateEngineMaterial(debugShader);

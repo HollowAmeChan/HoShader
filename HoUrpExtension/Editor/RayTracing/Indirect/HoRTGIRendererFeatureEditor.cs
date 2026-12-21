@@ -40,6 +40,7 @@ namespace HoUrpExtension.Editor.RTGI
                 using (new EditorGUI.IndentLevelScope())
                 {
                     Draw(settings, "inSceneView", "场景视图生产");
+                    Draw(settings, "onlyWhenUsed", "仅在混合或调试时计算");
                     Draw(settings, "rayBias", "射线偏移（米）");
                     Draw(settings, "maxDistance", "几何追踪距离（米）");
                     Draw(settings, "geometryLayers", "几何层");
