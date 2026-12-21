@@ -61,11 +61,19 @@ namespace HoUrpExtension.Editor.VolumeLight
             }
             var quality = serializedObject.FindProperty("quality");
             if (quality.hasMultipleDifferentValues || quality.enumValueIndex == (int)HoVolumeLightQuality.HD)
-                foreach (string name in new[] { "shadowResolution", "shadowStrength" })
+                foreach (string name in new[] { "occlusion", "shadowResolution", "shadowStrength" })
                     EditorGUILayout.PropertyField(serializedObject.FindProperty(name));
             serializedObject.ApplyModifiedProperties();
             if (targets.Length == 1)
-                EditorGUILayout.LabelField("运行状态", ((HoVolumeLightSource)target).Status);
+            {
+                var source = (HoVolumeLightSource)target;
+                if (source.quality == HoVolumeLightQuality.HD && source.occlusion == HoVolumeLightOcclusion.BakedBackground)
+                {
+                    string reason = Spatial.HoVisibilityPlan.Exclusion(source);
+                    EditorGUILayout.HelpBox(reason ?? "在大气区域选择固定布景并烘焙。需要角色投影的光束请保留实时。", MessageType.Info);
+                }
+                EditorGUILayout.LabelField("运行状态", source.Status);
+            }
         }
     }
     [CustomEditor(typeof(HoVolumeLightVolume))]
@@ -103,7 +111,9 @@ namespace HoUrpExtension.Editor.VolumeLight
                 using (new EditorGUILayout.VerticalScope())
                 {
                     string description = debug.value.intValue == 1 ? "仅显示实际体积 RGB 贡献，包含 SDF 激活与光源遮挡。" :
-                        debug.value.intValue == 2 ? "仅显示忽略阴影的体积 RGB 贡献，用于比较遮挡。" : "";
+                        debug.value.intValue == 2 ? "仅显示忽略阴影的体积 RGB 贡献，用于比较遮挡。" :
+                        debug.value.intValue == 3 ? "只看当前相机实际使用烘焙遮挡的体积光。逐灯切片位于大气区域。" :
+                        debug.value.intValue == 4 ? "只看标为烘焙背景却正在实时计算阴影的灯。黑色表示没有可见的回退贡献。" : "";
                     PropertyField(debug, new GUIContent("调试模式", description));
                     PropertyField(scene, new GUIContent("场景视图"));
                     PropertyField(game, new GUIContent("游戏视图"));

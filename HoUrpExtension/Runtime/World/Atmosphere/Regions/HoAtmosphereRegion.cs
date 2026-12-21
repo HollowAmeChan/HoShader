@@ -36,20 +36,41 @@ namespace HoUrpExtension.Atmosphere
         [InspectorName("风速"), Tooltip("密度纹理沿世界方向移动的速度（米/秒）。")]
         public Vector3 wind = new Vector3(.1f, 0, 0);
 
+        [InspectorName("固定布景"), Tooltip("只复制列表中固定网格的投影。请排除角色、演出道具和会改变顶点或裁切的材质。")]
+        public Transform[] staticRoots = System.Array.Empty<Transform>();
+        [Min(.01f), InspectorName("遮挡格距（米）")]
+        public float visibilitySpacing = .25f;
+        [SerializeField, HideInInspector] internal Spatial.HoSpatialBinding spatial = new();
+        [System.NonSerialized] private Spatial.HoSpatialCache visibilityCache;
+        internal Spatial.HoSpatialCache VisibilityCache => visibilityCache ??= new Spatial.HoSpatialCache();
+
+        private void ReleaseVisibility()
+        {
+            visibilityCache?.Dispose();
+            visibilityCache = null;
+        }
+
+        /// <summary>Call before changing a baked mesh or material procedurally. Re-bake to use the field again.</summary>
+        public void InvalidateBakedVisibility() => spatial?.Invalidate();
+
         private void OnEnable() => HoAtmosphereRegionRegistry.Register(this);
         private void Update()
         {
             if (dustField != null && (dust == null || !dust.enabled))
                 ReleaseDust();
+            if (visibilityCache != null && (!spatial?.asset || visibilityCache.Idle))
+                ReleaseVisibility();
         }
         private void OnDisable()
         {
             HoAtmosphereRegionRegistry.Unregister(this);
+            ReleaseVisibility();
             ReleaseDust();
         }
         private void OnDestroy()
         {
             HoAtmosphereRegionRegistry.Unregister(this);
+            ReleaseVisibility();
             ReleaseDust();
         }
         internal void ReleaseDust()

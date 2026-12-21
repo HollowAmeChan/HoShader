@@ -1,0 +1,51 @@
+#pragma kernel Bake
+#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+
+TEXTURE2D_SHADOW(_DepthAtlas);
+SAMPLER_CMP(sampler_LinearClampCompare);
+RWStructuredBuffer<uint> _Visibility;
+float4x4 _ShadowTransform[6], _GridToWorld;
+float4 _Lamp; // position and point light flag
+float4 _GridSize;
+float4 _Atlas; // texel size, soft shadow flag
+
+float VisibilityAt(uint index)
+{
+    uint3 size = (uint3)_GridSize.xyz;
+    uint3 cell = uint3(index % size.x, (index / size.x) % size.y, index / (size.x * size.y) + (uint)_GridSize.w);
+    float3 p = mul(_GridToWorld, float4(cell + .5, 1)).xyz;
+    bool pointLight = _Lamp.w > 0;
+    uint face = pointLight ? (uint)CubeMapFaceID(p - _Lamp.xyz) : 0u;
+    float4 clip = mul(_ShadowTransform[face], float4(p, 1));
+    if (clip.w <= 0) return 1;
+    float3 uv = clip.xyz / clip.w;
+    float2 tile = pointLight ? float2(1.0/3, .5) : 1;
+    float2 lo = float2(face % 3u, face / 3u) * tile;
+    if (any(uv.xy < lo) || any(uv.xy > lo + tile) || uv.z <= 0 || uv.z >= 1) return 1;
+    if (_Atlas.z == 0)
+        return SAMPLE_TEXTURE2D_SHADOW(_DepthAtlas, sampler_LinearClampCompare, uv);
+    float sum = 0;
+    [unroll] for (int y = -1; y <= 1; y++)
+    [unroll] for (int x = -1; x <= 1; x++)
+    {
+        float2 tap = clamp(uv.xy + float2(x, y) * _Atlas.xy, lo + .5 * _Atlas.xy, lo + tile - .5 * _Atlas.xy);
+        sum += SAMPLE_TEXTURE2D_SHADOW(_DepthAtlas, sampler_LinearClampCompare, float3(tap, uv.z));
+    }
+    return sum / 9;
+}
+
+// R8, x fastest. Padded bytes only at the end of the entire volume.
+[numthreads(8, 8, 1)]
+void Bake(uint3 tid : SV_DispatchThreadID)
+{
+    uint word = tid.x + 1024u * tid.y;
+    uint n = (uint)_GridSize.x * (uint)_GridSize.y * (uint)_GridSize.z;
+    if (word * 4 >= n) return;
+    uint packed = 0;
+    [unroll] for (uint j = 0; j < 4; j++)
+    {
+        uint i = word * 4 + j;
+        if (i < n) packed |= (uint)round(saturate(VisibilityAt(i)) * 255) << (j * 8);
+    }
+    _Visibility[word] = packed;
+}

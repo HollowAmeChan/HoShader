@@ -13,9 +13,15 @@ Shader "Hidden/HoUrpExtension/VolumeLight/Local"
             #pragma vertex Vert
             #pragma fragment LocalVolume
             #pragma multi_compile_fragment _ _LIGHT_COOKIES
-            #pragma multi_compile_local_fragment _ HO_VOLUME_BOUNDED_POINT HO_VOLUME_BOUNDED_SPOT HO_VOLUME_UNSHADOWED
+            #pragma multi_compile_local_fragment _ HO_VOLUME_BOUNDED_POINT HO_VOLUME_BOUNDED_SPOT HO_VOLUME_UNSHADOWED HO_VOLUME_BAKED HO_VOLUME_SPARSE
+            #if defined(HO_VOLUME_SPARSE)
+                #define HO_VOLUME_BAKED
+            #endif
             #include "HoVolumeLightSolarCommon.hlsl"
             TEXTURE2D_SHADOW(_HoLocalShadow);
+            #if defined(HO_VOLUME_BAKED)
+            #include "../../Spatial/HoVisibility.hlsl"
+            #endif
             TEXTURE2D_FLOAT(_HoShadowBounds);
             float4x4 _HoLocalShadowMatrices[6], _HoLocalWorldToLight;
             float4 _HoLocalPositionRange, _HoLocalDirectionType, _HoLocalColor, _HoLocalAttenuation, _HoLocalShape, _HoLocalShadowParams;
@@ -38,7 +44,7 @@ Shader "Hidden/HoUrpExtension/VolumeLight/Local"
 
             float BeamAngularFalloff(float3 direction)
             {
-                #if !defined(HO_VOLUME_BOUNDED)
+                #if !defined(HO_VOLUME_BOUNDED) && !defined(HO_VOLUME_BAKED)
                 if (_HoLocalBeam.x > 0)
                 {
                     float3 lateral = cross(_HoLocalDirectionType.xyz, direction);
@@ -48,6 +54,7 @@ Shader "Hidden/HoUrpExtension/VolumeLight/Local"
                 #endif
                 return AngleAttenuation(_HoLocalDirectionType.xyz, direction, _HoLocalAttenuation.zw);
             }
+            #if !defined(HO_VOLUME_BAKED)
             float LocalShadow(float3 p, float3 direction)
             {
                 #if defined(HO_VOLUME_UNSHADOWED)
@@ -89,6 +96,7 @@ Shader "Hidden/HoUrpExtension/VolumeLight/Local"
                 return lerp(1, visibility, _HoLocalShadowParams.x);
                 #endif
             }
+            #endif
             bool ClipLocalVolume(inout VolumeRay ray)
             {
                 if (!VolumeInterval(ray)) return false;
@@ -115,7 +123,7 @@ Shader "Hidden/HoUrpExtension/VolumeLight/Local"
                 return ray.end > ray.start;
             }
 
-            #if defined(HO_VOLUME_BOUNDED_SPOT) || defined(HO_VOLUME_UNSHADOWED)
+            #if defined(HO_VOLUME_BOUNDED_SPOT) || defined(HO_VOLUME_UNSHADOWED) || defined(HO_VOLUME_BAKED)
             // For a lit sample q (sample to light) and any unit vector n,
             // dot(axis, q) >= cos(outer) * length(q) >= cos(outer) * dot(n, q).
             // Choose n at the end of the ray. The last inequality is linear
@@ -143,7 +151,7 @@ Shader "Hidden/HoUrpExtension/VolumeLight/Local"
             {
                 int count = max(1, (int)_HoVolumeLightParams.z);
                 float stepLength = (ray.end-ray.start)/count;
-                #if defined(HO_VOLUME_BOUNDED_SPOT) || defined(HO_VOLUME_UNSHADOWED)
+                #if defined(HO_VOLUME_BOUNDED_SPOT) || defined(HO_VOLUME_UNSHADOWED) || defined(HO_VOLUME_BAKED)
                 // Keep the original step length, jitter and extinction before the lit interval.
                 count = SpotSampleLimit(ray, count);
                 if (count == 0) return 0;
@@ -151,10 +159,20 @@ Shader "Hidden/HoUrpExtension/VolumeLight/Local"
                 float offset = .5;
                 if (_HoLocalShape.w > .5) offset = LOAD_TEXTURE2D(_HoVolumeLightBlueNoise, (uint2)positionCS % 64).r * (255.0/256.0) + .5/256.0;
                 bool interior = VolumeInsideCore(ray);
-                float3 result = 0; float transmission = 1;
+                #if defined(HO_VOLUME_BAKED)
+                // The lattice transform is affine and both colours are uniform along the ray.
+                // Cookie lights use the realtime variant because their colour varies by sample.
+                float3 uvOrigin = (mul(_HoAtmosphereWorldToRegion, float4(ray.origin, 1)).xyz - _HoVisibilityOrigin) * _HoVisibilityInverseSize;
+                float3 uvDirection = mul((float3x3)_HoAtmosphereWorldToRegion, ray.direction) * _HoVisibilityInverseSize;
+                float integral = 0;
+                #else
+                float3 result = 0;
+                #endif
+                float transmission = 1;
                 [loop] for (int step = 0; step < count; ++step)
                 {
-                    float3 p = ray.origin + ray.direction * (ray.start + (step+offset)*stepLength);
+                    float t = ray.start + (step+offset)*stepLength;
+                    float3 p = ray.origin + ray.direction * t;
                     HoAtmosphereMediumSample medium = HoAtmosphereSampleMedium(p, _HoAtmosphereMediumTime, interior);
                     float3 toLight = _HoLocalPositionRange.xyz-p;
                     float distanceSquared = max(dot(toLight, toLight), 1e-5);
@@ -172,17 +190,31 @@ Shader "Hidden/HoUrpExtension/VolumeLight/Local"
                         transmission *= stepTransmission;
                     }
                     if (amount <= 0 || attenuation <= 0) continue;
+                    #if defined(HO_VOLUME_BAKED)
+                    float3 uvw = uvOrigin + uvDirection * t;
+                    float v = HoVisibilityAt(uvw);
+                    float visibility = lerp(1, v, _HoLocalShadowParams.x);
+                    #else
                     float visibility = LocalShadow(p, direction);
+                    #endif
                     // Even a fully occluded sample attenuates light behind it.
                     [branch] if (visibility == 0) continue;
-                    float3 scatter = amount * medium.tint * _HoAtmosphereMediumAlbedo.rgb * attenuation * visibility * HoAtmospherePhase(dot(direction, ray.direction), _HoVolumeLightParams.w);
+                    float phase = HoAtmospherePhase(dot(direction, ray.direction), _HoVolumeLightParams.w);
+                    #if defined(HO_VOLUME_BAKED)
+                    integral += amount * attenuation * visibility * phase;
+                    #else
+                    float3 scatter = amount * medium.tint * _HoAtmosphereMediumAlbedo.rgb * attenuation * visibility * phase;
                     #if defined(_LIGHT_COOKIES)
                         // Same atlas, perspective and color-channel selection as URP surface lighting.
                         UNITY_BRANCH if (_HoLocalBeam.z >= 0)
                             scatter *= SampleAdditionalLightCookie((int)_HoLocalBeam.z, p);
                     #endif
                     result += scatter;
+                    #endif
                 }
+                #if defined(HO_VOLUME_BAKED)
+                float3 result = integral * _HoAtmosphereMediumTint.rgb * _HoAtmosphereMediumAlbedo.rgb;
+                #endif
                 return max(0, result * _HoLocalColor.rgb * _HoLocalColor.w * _HoVolumeLightParams.x);
             }
 

@@ -10,11 +10,12 @@ namespace HoUrpExtension.Editor.Atmosphere
     {
 
         private static bool showRuntime = true, showDebug;
-        private SerializedDataParameter enable, environment, intensity, tint, rotation, mode, scene, game;
+        private SerializedDataParameter enable, bakedVisibility, environment, intensity, tint, rotation, mode, scene, game;
         public override void OnEnable()
         {
             var fetch = new PropertyFetcher<HoAtmosphereVolume>(serializedObject);
             enable = Unpack(fetch.Find(x => x.enable));
+            bakedVisibility = Unpack(fetch.Find(x => x.bakedVisibility));
             environment = Unpack(fetch.Find(x => x.environmentInput));
             intensity = Unpack(fetch.Find(x => x.intensity));
             tint = Unpack(fetch.Find(x => x.tint));
@@ -30,6 +31,7 @@ namespace HoUrpExtension.Editor.Atmosphere
                 using (new EditorGUILayout.VerticalScope())
                 {
                     PropertyField(enable);
+                    PropertyField(bakedVisibility);
                     PropertyField(environment, new GUIContent("天空环境", "关闭时继续发布体积介质。"));
                     PropertyField(intensity, new GUIContent("强度"));
                     PropertyField(tint, new GUIContent("染色"));

@@ -21,7 +21,9 @@ namespace HoUrpExtension.VolumeLight
     {
         [InspectorName("关闭")] Off,
         [InspectorName("体积贡献")] Contribution,
-        [InspectorName("无阴影贡献")] Unshadowed
+        [InspectorName("无阴影贡献")] Unshadowed,
+        [InspectorName("烘焙背景贡献")] BakedContribution,
+        [InspectorName("实时回退贡献")] RealtimeFallback
     }
     [Serializable]
     public sealed class HoVolumeLightDebugParameter : VolumeParameter<HoVolumeLightDebugMode>

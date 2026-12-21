@@ -20,6 +20,23 @@ namespace HoUrpExtension.Atmosphere
                 if (region.isActiveAndEnabled) Register(region);
         }
 
+        internal static HoAtmosphereRegion Single
+        {
+            get
+            {
+                if (ActiveCount == 1)
+                    foreach (var region in regions) return region;
+                return null;
+            }
+        }
+
+        internal static void InspectGeometry()
+        {
+            if (regions.Count != 1) return;
+            foreach (var region in regions)
+                if (region && region.isActiveAndEnabled) region.spatial?.InspectOverrides();
+        }
+
         public static HoAtmosphereMediumSnapshot Capture()
         {
             int count = ActiveCount;

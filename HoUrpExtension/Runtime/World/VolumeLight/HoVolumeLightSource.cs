@@ -4,14 +4,21 @@ using UnityEngine;
 namespace HoUrpExtension.VolumeLight
 {
     public enum HoVolumeLightQuality { SD, HD }
+    public enum HoVolumeLightOcclusion
+    {
+        [InspectorName("实时")] Realtime,
+        [InspectorName("烘焙背景")] BakedBackground
+    }
 
     [ExecuteAlways, DisallowMultipleComponent, RequireComponent(typeof(Light))]
     [AddComponentMenu("Rendering/Ho Volume Light Source")]
     public sealed class HoVolumeLightSource : MonoBehaviour
     {
         internal static readonly List<HoVolumeLightSource> Active = new();
-        [InspectorName("质量"), Tooltip("SD 保留光束范围与相机深度，跳过光源遮挡。HD 跟随灯光的阴影开关，在阴影生效时单独捕获灯光深度。两档都不改变物体表面的阴影。")]
+        [InspectorName("质量"), Tooltip("SD 保留光束范围与相机深度，跳过光源遮挡。HD 跟随灯光的阴影开关，默认实时捕获，也可使用固定布景遮挡。两档都不改变物体表面的阴影。")]
         public HoVolumeLightQuality quality = HoVolumeLightQuality.HD;
+        [InspectorName("空气遮挡"), Tooltip("烘焙背景只使用选定布景的阴影。需要角色截断光束时请保留实时。")]
+        public HoVolumeLightOcclusion occlusion = HoVolumeLightOcclusion.Realtime;
         [Min(0), InspectorName("体积亮度")] public float intensity = 8;
         [ColorUsage(false, true), InspectorName("体积染色")] public Color tint = Color.white;
         [Range(16, 256), InspectorName("采样步数")] public int stepCount = 64;

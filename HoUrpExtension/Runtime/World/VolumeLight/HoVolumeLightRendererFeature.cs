@@ -107,12 +107,20 @@ namespace HoUrpExtension.VolumeLight
                 ReleaseCameraResources(data.cameraData.camera);
                 return;
             }
+            int debug = volume != null && (data.cameraData.cameraType == CameraType.SceneView ? volume.debugInSceneView.value : volume.debugInGameView.value) ? (int)volume.debugMode.value : 0;
+            var localDebug = debug == (int)HoVolumeLightDebugMode.BakedContribution || debug == (int)HoVolumeLightDebugMode.RealtimeFallback
+                ? (HoVolumeLightDebugMode)debug : HoVolumeLightDebugMode.Off;
             float localIntensity = volume != null && volume.intensity.overrideState ? volume.intensity.value : settings.intensity;
             float localDistance = volume != null && volume.maxDistance.overrideState ? volume.maxDistance.value : settings.maxDistance;
             float localG = volume != null && volume.anisotropy.overrideState ? Mathf.Clamp(HoAtmosphereRegion.Finite(volume.anisotropy.value), -.9f, .9f) :
                 settings.overrideAnisotropy ? Mathf.Clamp(HoAtmosphereRegion.Finite(settings.anisotropy), -.9f, .9f) : 2;
-            localPass.Setup(Mathf.Max(0, HoAtmosphereRegion.Finite(localIntensity)), localG, Mathf.Max(.01f, HoAtmosphereRegion.Finite(localDistance, 100)), settings.localLightScissor);
-            renderer.EnqueuePass(localPass);
+            localPass.Setup(Mathf.Max(0, HoAtmosphereRegion.Finite(localIntensity)), localG, Mathf.Max(.01f, HoAtmosphereRegion.Finite(localDistance, 100)), settings.localLightScissor, localDebug);
+            if (localDebug != HoVolumeLightDebugMode.Off)
+            {
+                localPass.Enqueue(renderer, data.cameraData.camera);
+                debug = 0;
+            }
+            else renderer.EnqueuePass(localPass);
             int main = data.lightData.mainLightIndex;
             if (main < 0 || data.lightData.visibleLights[main].lightType != LightType.Directional)
             {
@@ -158,7 +166,6 @@ namespace HoUrpExtension.VolumeLight
                 reconstruction.Remove(data.cameraData.camera);
             float g = volume != null && volume.anisotropy.overrideState ? Mathf.Clamp(HoAtmosphereRegion.Finite(volume.anisotropy.value), -.9f, .9f) :
                 settings.overrideAnisotropy ? Mathf.Clamp(HoAtmosphereRegion.Finite(settings.anisotropy), -.9f, .9f) : 2;
-            int debug = volume != null && (data.cameraData.cameraType == CameraType.SceneView ? volume.debugInSceneView.value : volume.debugInGameView.value) ? (int)volume.debugMode.value : 0;
             int sunSignature = HoAtmosphereCache.Hash(main, data.lightData.visibleLights[main].finalColor.GetHashCode());
             var light = data.lightData.visibleLights[main].light;
             sunSignature = HoAtmosphereCache.Hash(sunSignature, light != null ? light.GetInstanceID() : 0);

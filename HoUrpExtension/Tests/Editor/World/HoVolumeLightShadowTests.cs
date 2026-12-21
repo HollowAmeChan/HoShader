@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using System.Linq;
 using HoUrpExtension.Atmosphere;
+using HoUrpExtension.Editor.Spatial;
+using HoUrpExtension.Spatial;
 using HoUrpExtension.VolumeLight;
 using NUnit.Framework;
 using UnityEditor;
@@ -95,6 +97,157 @@ namespace HoUrpExtension.Tests.World
                 StringAssert.Contains("独立光源遮挡", source.Status);
                 Assert.That(light.shadows, Is.EqualTo(LightShadows.Soft));
                 Assert.IsFalse(unshadowed.SequenceEqual(Read(destination)), "The blocker should cast into the medium again.");
+            });
+        }
+
+        [TestCase(LightType.Point)]
+        [TestCase(LightType.Spot)]
+        public void ThinStaticWallBlocksTheFieldBehindItAndLeavesAdjacentAirLit(LightType type)
+        {
+            WithLight((_, _, source, _, _, draw) =>
+            {
+                HoVolumeLightLocalPass.DebugShadowTarget = null;
+                var blocker = owned.OfType<GameObject>().Single(go => go.TryGetComponent<MeshRenderer>(out _));
+                blocker.transform.localScale = new Vector3(1.5f, 2, .025f);
+                var light = source.Source;
+                light.type = type;
+                light.spotAngle = 75;
+                light.shadows = LightShadows.Soft;
+                light.transform.SetPositionAndRotation(new Vector3(0, 0, -2), Quaternion.identity);
+                draw();
+                Assert.IsTrue(HoSpatialGrid.TryCreate(Matrix4x4.identity, Vector3.one * 6, .125f, light, out var grid));
+                using var capture = new HoStaticLightCapture(new[] { blocker.GetComponent<MeshRenderer>() });
+                var bytes = capture.Capture(source, grid, Matrix4x4.identity);
+                byte At(float x, float z)
+                {
+                    var v = Vector3Int.FloorToInt((new Vector3(x, 0, z) - grid.origin) / .125f);
+                    var n = grid.count;
+                    return bytes[(v.z * n.y + v.y) * n.x + v.x];
+                }
+                Assert.AreEqual(255, At(0, -.25f));
+                Assert.AreEqual(0, At(0, .25f));
+                Assert.AreEqual(0, At(0, 1.5f));
+                Assert.AreEqual(255, At(1.9f, 1.5f));
+            });
+        }
+
+        private GameObject SkinnedBlocker(GameObject template)
+        {
+            var actor = Node("Moving skinned shadow caster");
+            var skin = actor.AddComponent<SkinnedMeshRenderer>();
+            var mesh = Own(Object.Instantiate(template.GetComponent<MeshFilter>().sharedMesh));
+            mesh.bindposes = new[] { Matrix4x4.identity };
+            mesh.boneWeights = Enumerable.Repeat(new BoneWeight { weight0 = 1 }, mesh.vertexCount).ToArray();
+            skin.bones = new[] { actor.transform };
+            skin.rootBone = actor.transform;
+            skin.sharedMesh = mesh;
+            skin.sharedMaterial = template.GetComponent<MeshRenderer>().sharedMaterial;
+            skin.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
+            skin.updateWhenOffscreen = true;
+            template.SetActive(false);
+            return actor;
+        }
+
+        [TestCase(LightType.Point)]
+        [TestCase(LightType.Spot)]
+        public void FixedBackgroundAndRealtimeBeamCanCoexistAndFallBackIndependently(LightType type)
+        {
+            WithLight((camera, _, live, _, destination, draw) =>
+            {
+                HoVolumeLightLocalPass.DebugShadowTarget = null;
+                // A directional light from the open editor scene would also shadow the entire
+                // destination. This camera must measure only the two local lights.
+                var settings = new SerializedObject(QualitySettings.renderPipeline);
+                settings.FindProperty("m_MainLightRenderingMode").intValue = (int)LightRenderingMode.Disabled;
+                settings.ApplyModifiedPropertiesWithoutUndo();
+                var blocker = owned.OfType<GameObject>().Single(go => go.TryGetComponent<MeshRenderer>(out _));
+                var region = owned.OfType<GameObject>().Select(go => go.GetComponent<HoAtmosphereRegion>()).Single(r => r);
+                Assert.IsTrue(owned.OfType<VolumeProfile>().Single().TryGet<HoAtmosphereVolume>(out var air));
+                live.jitter = false;
+                var lamp = Node("Background source").AddComponent<Light>();
+                lamp.type = type;
+                lamp.spotAngle = 60;
+                lamp.range = 8;
+                lamp.cullingMask = Mask;
+                lamp.shadows = LightShadows.Soft;
+                lamp.transform.SetPositionAndRotation(live.transform.position + Vector3.right * .2f, live.transform.rotation);
+                var background = lamp.gameObject.AddComponent<HoVolumeLightSource>();
+                background.shadowResolution = 128;
+                background.occlusion = HoVolumeLightOcclusion.BakedBackground;
+                background.jitter = false;
+                var fixedMesh = Own(Object.Instantiate(blocker)).GetComponent<MeshRenderer>();
+                fixedMesh.transform.position = new Vector3(.75f, 0, 0);
+                fixedMesh.transform.localScale = Vector3.one * .5f;
+                blocker = SkinnedBlocker(blocker);
+                region.staticRoots = new[] { fixedMesh.transform };
+                draw();
+
+                var asset = Own(ScriptableObject.CreateInstance<HoSpatialBake>());
+                asset.version = HoSpatialBake.CurrentVersion;
+                asset.regionSize = region.size;
+                asset.localToWorld = region.transform.localToWorldMatrix;
+                asset.renderingLayers = UniversalRenderPipeline.asset.useRenderingLayers;
+                asset.spacing = region.visibilitySpacing = .125f;
+                Assert.IsTrue(HoSpatialGrid.TryCreate(asset.localToWorld, asset.regionSize, asset.spacing, lamp, out var grid));
+                using (var capture = new HoStaticLightCapture(new[] { fixedMesh }))
+                {
+                    var samples = capture.Capture(background, grid, asset.localToWorld);
+                    Assert.IsTrue(samples.Any(v => v < 100) && samples.Any(v => v > 200));
+                    asset.fields = new[] { new HoSpatialBake.Field(lamp, 128, grid, "test", samples) };
+                }
+                region.spatial = new HoSpatialBinding
+                {
+                    asset = asset, lights = new[] { lamp }, roots = new[] { fixedMesh.transform },
+                    casters = new[] { new HoSpatialBinding.Caster(fixedMesh) }
+                };
+                draw();
+                StringAssert.Contains("当前实时", background.Status);
+                air.bakedVisibility.Override(true);
+                for (int i = 0; i < 30 && background.Status != "HD：烘焙背景"; i++) draw();
+                Assert.AreEqual("HD：烘焙背景", background.Status);
+                StringAssert.Contains("独立光源遮挡", live.Status);
+                var both = Read(destination);
+                blocker.transform.position = Vector3.right * 6;
+                draw();
+                Assert.IsFalse(both.SequenceEqual(Read(destination)), "The moving blocker should affect the realtime beam immediately.");
+
+                live.enabled = false;
+                draw();
+                var bakedOnly = Read(destination);
+                Assert.IsTrue(bakedOnly.Any(c => c.r > 0));
+                blocker.transform.position = Vector3.zero;
+                draw();
+                Assert.AreEqual("HD：烘焙背景", background.Status);
+                var moved = Read(destination);
+                Assert.IsTrue(bakedOnly.SequenceEqual(moved), $"Only fixed geometry should shadow the background. Changed pixels = {bakedOnly.Zip(moved, (a, b) => !a.Equals(b)).Count(x => x)}");
+                lamp.intensity *= 2;
+                lamp.color = Color.red;
+                draw();
+                Assert.AreEqual("HD：烘焙背景", background.Status);
+                Assert.IsFalse(bakedOnly.SequenceEqual(Read(destination)));
+                lamp.enabled = false;
+                draw();
+                Assert.IsFalse(Read(destination).Any(c => c.r > 0), "The last lit frame must not persist.");
+                lamp.enabled = true;
+                camera.transform.position += Vector3.right * .125f;
+                draw();
+                Assert.AreEqual("HD：烘焙背景", background.Status);
+                Assert.IsTrue(Read(destination).Any(c => c.r > 0));
+                lamp.transform.position += Vector3.right;
+                draw();
+                StringAssert.Contains("当前实时", background.Status);
+                lamp.transform.position = asset.fields[0].position;
+                draw();
+                Assert.AreEqual("HD：烘焙背景", background.Status);
+                fixedMesh.transform.position += Vector3.up;
+                draw();
+                StringAssert.Contains("当前实时", background.Status);
+                fixedMesh.transform.position = new Vector3(.75f, 0, 0);
+                draw();
+                Assert.AreEqual("HD：烘焙背景", background.Status);
+                air.bakedVisibility.Override(false);
+                draw();
+                StringAssert.Contains("当前实时", background.Status);
             });
         }
 

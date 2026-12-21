@@ -28,6 +28,8 @@ namespace HoUrpExtension.Atmosphere
 
         [InspectorName("环境输入启用"), Tooltip("在大气已开启时提供环境辐射。关闭此项保留区域介质。")]
         public BoolParameter environmentInput = new BoolParameter(true);
+        [InspectorName("使用烘焙遮挡"), Tooltip("允许标记的固定背景灯读取当前区域的遮挡数据。无效或过期时逐灯回到实时。")]
+        public BoolParameter bakedVisibility = new BoolParameter(false);
 
         [InspectorName("启用"), Tooltip("为当前相机发布体积介质和所选环境输入。")]
         public BoolParameter enable = new BoolParameter(false);

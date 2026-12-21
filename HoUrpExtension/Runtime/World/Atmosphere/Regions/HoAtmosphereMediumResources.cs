@@ -1,3 +1,4 @@
+using HoUrpExtension.Spatial;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.RenderGraphModule;
@@ -61,7 +62,12 @@ namespace HoUrpExtension.Atmosphere
         {
             renderPassEvent = RenderPassEvent.AfterRenderingPrePasses;
         }
-        internal void Setup(HoAtmosphereMediumSnapshot value) => snapshot = value;
+        private bool publishVisibility;
+        internal void Setup(HoAtmosphereMediumSnapshot value, bool visibility)
+        {
+            snapshot = value;
+            publishVisibility = visibility;
+        }
         private sealed class Data
         {
             internal HoAtmosphereMediumResources input; internal float time;
@@ -73,6 +79,11 @@ namespace HoUrpExtension.Atmosphere
             input.snapshot = snapshot;
             input.densityTexture = graph.ImportTexture(texture);
             input.published = true;
+            var region = snapshot.owner;
+            if (publishVisibility && snapshot.valid && region && region.spatial?.asset &&
+                region.spatial.asset.Matches(region.transform.localToWorldMatrix, region.size,
+                    region.visibilitySpacing, UniversalRenderPipeline.asset.useRenderingLayers))
+                frameData.GetOrCreate<HoSpatialResources>().Publish(region);
             using (var builder = graph.AddRasterRenderPass<Data>("HoAtmosphere Medium Publish", out var data))
             {
                 data.input = input;

@@ -36,9 +36,20 @@ namespace HoUrpExtension.Atmosphere
             debugPass = new HoAtmosphereDebugPass();
             if (!registered)
             {
+                RenderPipelineManager.beginContextRendering += InspectGeometry;
                 RenderPipelineManager.beginCameraRendering += ResetCamera;
                 registered = true;
             }
+        }
+
+        private static void InspectGeometry(ScriptableRenderContext context, System.Collections.Generic.List<Camera> cameras)
+        {
+            foreach (var camera in cameras)
+                if (camera && (camera.cameraType == CameraType.Game || camera.cameraType == CameraType.SceneView))
+                {
+                    HoAtmosphereRegionRegistry.InspectGeometry();
+                    break;
+                }
         }
 
         private void ResetCamera(ScriptableRenderContext context, Camera camera)
@@ -67,7 +78,7 @@ namespace HoUrpExtension.Atmosphere
             }
 
             Medium = HoAtmosphereRegionRegistry.Capture();
-            mediumPass.Setup(Medium);
+            mediumPass.Setup(Medium, HoVolumeActivation.IsEnabled(volume, volume.bakedVisibility));
             renderer.EnqueuePass(mediumPass);
             if (!volume.environmentInput.value)
             {
@@ -117,7 +128,10 @@ namespace HoUrpExtension.Atmosphere
         protected override void Dispose(bool disposing)
         {
             if (registered)
+            {
+                RenderPipelineManager.beginContextRendering -= InspectGeometry;
                 RenderPipelineManager.beginCameraRendering -= ResetCamera;
+            }
             registered = false;
             HoAtmosphereBindings.ResetGlobals();
             cache?.Dispose();

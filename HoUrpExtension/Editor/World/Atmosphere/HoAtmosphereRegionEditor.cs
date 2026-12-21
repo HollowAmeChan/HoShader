@@ -1,4 +1,5 @@
 using HoUrpExtension.Atmosphere;
+using HoUrpExtension.Editor.Spatial;
 using UnityEditor;
 using UnityEngine;
 
@@ -8,6 +9,9 @@ namespace HoUrpExtension.Editor.Atmosphere
     internal sealed class HoAtmosphereRegionEditor : UnityEditor.Editor
     {
         private static bool showRegion = true, showMedium = true, showOptics = true, showDust;
+        private readonly HoVisibilityInspector visibility = new();
+        private void OnDisable() => visibility.Dispose();
+
         public override void OnInspectorGUI()
         {
             serializedObject.Update();
@@ -50,6 +54,7 @@ namespace HoUrpExtension.Editor.Atmosphere
                         }
                     }
                 }
+            visibility.Draw(serializedObject);
             serializedObject.ApplyModifiedProperties();
             if (HoAtmosphereRegionRegistry.ActiveCount > 1)
                 EditorGUILayout.HelpBox("v0.1 仅支持一个有效区域；多个区域会发布空介质。", MessageType.Warning);
@@ -58,6 +63,7 @@ namespace HoUrpExtension.Editor.Atmosphere
         private void OnSceneGUI()
         {
             var region = (HoAtmosphereRegion)target;
+            visibility.DrawCoverage(region);
             using (new Handles.DrawingScope(region.transform.localToWorldMatrix))
             {
                 var handle = new UnityEditor.IMGUI.Controls.BoxBoundsHandle { center = Vector3.zero, size = region.size };

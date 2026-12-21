@@ -1,6 +1,7 @@
 using System.Collections.Generic;
-using Unity.Collections;
 using HoUrpExtension.Atmosphere;
+using HoUrpExtension.Debugging;
+using HoUrpExtension.Spatial;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.RenderGraphModule;
@@ -9,18 +10,18 @@ using UnityEngine.Rendering.Universal;
 namespace HoUrpExtension.VolumeLight
 {
     // Transient per-camera atlases: neither the SDF nor screen depth crops source shadows.
-    internal sealed class HoVolumeLightLocalPass : ScriptableRenderPass
+    internal sealed class HoVolumeLightLocalPass : HoDebugRenderPass
     {
-        private Material material, boundedSpot, boundedPoint, unshadowed;
+        private Material material, boundedSpot, boundedPoint, unshadowed, baked, sparse;
         private RTHandle noise;
         private float intensity, anisotropy, distance;
         private bool useScissor;
+        private HoVolumeLightDebugMode debug;
+        private static readonly int PageTableId = Shader.PropertyToID("_HoVisibilityTable");
         internal static RTHandle DebugShadowTarget;
         private readonly List<HoVolumeLightSource> sources = new();
         private readonly Dictionary<int, int> visibleIndices = new();
-        // Scratch space for recording only. RenderGraph jobs receive their own matrix copies.
-        private readonly Matrix4x4[] views = new Matrix4x4[6], projections = new Matrix4x4[6], matrices = new Matrix4x4[6];
-        private readonly Plane[] cullPlanes = new Plane[6];
+        private readonly HoVolumeLightShadowCapture shadowCapture = new();
         private readonly HoVolumeLightShadowBounds shadowBounds;
         internal HoVolumeLightLocalPass(HoVolumeLightShadowBounds shadowBounds)
         {
@@ -28,12 +29,13 @@ namespace HoUrpExtension.VolumeLight
             renderPassEvent = RenderPassEvent.BeforeRenderingTransparents;
             ConfigureInput(ScriptableRenderPassInput.Depth);
         }
-        internal void Setup(float intensity, float anisotropy, float distance, bool useScissor)
+        internal void Setup(float intensity, float anisotropy, float distance, bool useScissor, HoVolumeLightDebugMode debug = HoVolumeLightDebugMode.Off)
         {
             this.intensity = intensity;
             this.anisotropy = anisotropy;
             this.distance = distance;
             this.useScissor = useScissor;
+            this.debug = debug;
         }
         internal void Dispose()
         {
@@ -41,7 +43,9 @@ namespace HoUrpExtension.VolumeLight
             CoreUtils.Destroy(boundedSpot);
             CoreUtils.Destroy(boundedPoint);
             CoreUtils.Destroy(unshadowed);
-            material = boundedSpot = boundedPoint = unshadowed = null;
+            CoreUtils.Destroy(baked);
+            CoreUtils.Destroy(sparse);
+            material = boundedSpot = boundedPoint = unshadowed = baked = sparse = null;
             noise?.Release();
             noise = null;
             sources.Clear();
@@ -59,18 +63,14 @@ namespace HoUrpExtension.VolumeLight
             return variant;
         }
 
-        private sealed class ShadowData
-        {
-            internal RendererListHandle list;
-            internal Matrix4x4 view, projection, cameraView, cameraProjection;
-            internal Vector4 bias, lightPosition;
-            internal Rect viewport;
-        }
         private sealed class DrawData
         {
             internal Material material;
             internal HoAtmosphereMediumResources medium;
-            internal TextureHandle depth, shadow, noise, bounds;
+            internal TextureHandle depth, shadow, noise, bounds, visibility;
+            internal BufferHandle pages;
+            internal Vector4 gridDimensions, pageDimensions;
+            internal Vector3 gridOrigin, gridInverseSize;
             internal Vector4 positionRange, directionType, color, attenuation, parameters, shape, shadowParameters, beam;
             internal Matrix4x4 worldToLight;
             internal Matrix4x4[] shadowMatrices;
@@ -163,6 +163,17 @@ namespace HoUrpExtension.VolumeLight
 
         public override void RecordRenderGraph(RenderGraph graph, ContextContainer frame)
         {
+            bool inspect = debug != HoVolumeLightDebugMode.Off;
+            var target = frame.Get<UniversalResourceData>().activeColorTexture;
+            if (inspect)
+            {
+                target = CreateDebugTarget(graph, frame);
+                // A camera without any matching light still needs a defined, black output.
+                using var clear = graph.AddRasterRenderPass<DebugData>("Ho Local Visibility Debug", out _);
+                clear.SetRenderAttachment(target, 0, AccessFlags.WriteAll);
+                clear.SetRenderFunc(static (DebugData _, RasterGraphContext ctx) =>
+                    ctx.cmd.ClearRenderTarget(RTClearFlags.Color, Color.black, 1, 0));
+            }
             var cameraData = frame.Get<UniversalCameraData>();
             var lights = frame.Get<UniversalLightData>();
             sources.Clear();
@@ -191,10 +202,7 @@ namespace HoUrpExtension.VolumeLight
                 SetAllStatus("相机体积光强度为零");
                 return;
             }
-            var rendering = frame.Get<UniversalRenderingData>();
-            var shadowData = frame.Get<UniversalShadowData>();
-            // A nested camera or renderer rebuild can invalidate a context saved by a camera callback.
-            var cullContext = frame.Get<CullContextData>();
+            var spatial = frame.Contains<HoSpatialResources>() ? frame.Get<HoSpatialResources>() : null;
             if (material == null)
             {
                 var shader = Resources.Load<Shader>("HoVolumeLightLocal");
@@ -259,99 +267,23 @@ namespace HoUrpExtension.VolumeLight
                 int columns = point ? 3 : 1, rows = point ? 2 : 1;
                 TextureHandle shadow = graph.defaultResources.defaultShadowTexture;
                 bool captured = false;
-                var shadowCull = rendering.cullResults;
-                int shadowIndex = visibleIndex;
                 float shadowStrength = light.shadowStrength * source.shadowStrength;
                 bool wantsShadow = source.quality == HoVolumeLightQuality.HD && light.shadows != LightShadows.None
                     && (shadowStrength > 0 || DebugShadowTarget != null);
-                if (wantsShadow && cameraData.camera.TryGetCullingParameters(out var culling))
+                HoVisibilityView field = default;
+                bool useBake = wantsShadow && DebugShadowTarget == null &&
+                    source.occlusion == HoVolumeLightOcclusion.BakedBackground &&
+                    spatial != null && light.cookie == null && source.beamAngle <= 0 &&
+                    (light.type == LightType.Point || light.spotAngle >= 2.6f) &&
+                    spatial.TryImport(graph, light, resolution, out field);
+                if (inspect && (!wantsShadow || source.occlusion != HoVolumeLightOcclusion.BakedBackground ||
+                    useBake != (debug == HoVolumeLightDebugMode.BakedContribution)))
                 {
-                    float range = Mathf.Max(.1f, light.range);
-                    var view = Matrix4x4.Scale(new Vector3(1, 1, -1)) * Matrix4x4.TRS(light.transform.position - Vector3.forward * range, Quaternion.identity, Vector3.one).inverse;
-                    culling.cullingMatrix = Matrix4x4.Ortho(-range, range, -range, range, .001f, range * 2 + .01f) * view;
-                    GeometryUtility.CalculateFrustumPlanes(culling.cullingMatrix, cullPlanes);
-                    culling.cullingPlaneCount = cullPlanes.Length;
-                    for (int i = 0; i < cullPlanes.Length; ++i)
-                        culling.SetCullingPlane(i, cullPlanes[i]);
-                    culling.origin = light.transform.position;
-                    culling.isOrthographic = true;
-                    culling.cullingMask = uint.MaxValue;
-                    culling.shadowDistance = range * 2;
-                    culling.cullingOptions = CullingOptions.ShadowCasters | CullingOptions.NeedsLighting;
-                    shadowCull = cullContext.Cull(ref culling);
-                    shadowIndex = -1;
-                    for (int i = 0; i < shadowCull.visibleLights.Length; ++i)
-                        if (shadowCull.visibleLights[i].light == light)
-                        {
-                            shadowIndex = i;
-                            break;
-                        }
+                    SetStatus(source, useBake ? "HD：烘焙背景" : "当前调试视图已过滤此光源");
+                    continue;
                 }
-                if (wantsShadow && shadowIndex >= 0 && shadowCull.GetShadowCasterBounds(shadowIndex, out _))
-                {
-                    var splits = new NativeArray<ShadowSplitData>(faces, Allocator.Temp);
-                    var perLight = new NativeArray<LightShadowCasterCullingInfo>(shadowCull.visibleLights.Length, Allocator.Temp);
-                    for (int face = 0; face < faces; ++face)
-                    {
-                        ShadowSplitData split;
-                        if (point)
-                            ShadowUtils.ExtractPointLightMatrix(ref shadowCull, shadowData, shadowIndex, (CubemapFace)face, 2, out matrices[face], out views[face], out projections[face], out split);
-                        else
-                            ShadowUtils.ExtractSpotLightMatrix(ref shadowCull, shadowData, shadowIndex, out matrices[face], out views[face], out projections[face], out split);
-                        splits[face] = split;
-                    }
-                    perLight[shadowIndex] = new LightShadowCasterCullingInfo { splitRange = new RangeInt(0, faces), projectionType = BatchCullingProjectionType.Perspective };
-                    cullContext.CullShadowCasters(shadowCull, new ShadowCastersCullingInfos { splitBuffer = splits, perLightInfos = perLight });
-                    splits.Dispose();
-                    perLight.Dispose();
-                    shadow = graph.CreateTexture(new TextureDesc(resolution * columns, resolution * rows)
-                    {
-                        name = "Ho Local LightDepth " + light.name,
-                        depthBufferBits = DepthBits.Depth16,
-                        isShadowMap = true,
-                        clearBuffer = true,
-                        filterMode = FilterMode.Bilinear
-                    });
-                    for (int face = 0; face < faces; ++face)
-                    {
-                        var view = views[face];
-                        var projection = projections[face];
-                        var atlas = Matrix4x4.identity;
-                        atlas.m00 = 1f / columns;
-                        atlas.m11 = 1f / rows;
-                        atlas.m03 = (float)(face % columns) / columns;
-                        atlas.m13 = (float)(face / columns) / rows;
-                        matrices[face] = atlas * matrices[face];
-                        using var builder = graph.AddRasterRenderPass<ShadowData>("Ho Local LightDepth Face " + face, out var data, HoVolumeLightLocalPassProfiling.VolumeLightLocalShadow);
-                        var settings = new ShadowDrawingSettings(shadowCull, shadowIndex) { splitIndex = face, useRenderingLayerMaskTest = UniversalRenderPipeline.asset.useRenderingLayers };
-                        data.list = graph.CreateShadowRendererList(ref settings);
-                        builder.UseRendererList(data.list);
-                        data.view = view;
-                        data.projection = projection;
-                        data.cameraView = cameraData.GetViewMatrix();
-                        data.cameraProjection = cameraData.GetProjectionMatrix();
-                        float texelSize = (point ? Mathf.Tan(46 * Mathf.Deg2Rad) : Mathf.Tan(light.spotAngle * .5f * Mathf.Deg2Rad)) * light.range / resolution;
-                        data.bias = new Vector4(-light.shadowBias * texelSize, point ? 0 : -light.shadowNormalBias * texelSize, 1, 0);
-                        data.lightPosition = light.transform.position;
-                        data.viewport = new Rect(face % columns * resolution, face / columns * resolution, resolution, resolution);
-                        builder.SetRenderAttachmentDepth(shadow, AccessFlags.ReadWrite);
-                        builder.AllowGlobalStateModification(true);
-                        builder.SetRenderFunc(static (ShadowData d, RasterGraphContext ctx) =>
-                        {
-                            ctx.cmd.SetGlobalVector("_ShadowBias", d.bias);
-                            ctx.cmd.SetGlobalVector("_LightPosition", d.lightPosition);
-                            ctx.cmd.EnableShaderKeyword("_CASTING_PUNCTUAL_LIGHT_SHADOW");
-                            ctx.cmd.SetGlobalDepthBias(1, 2.5f);
-                            ctx.cmd.SetViewProjectionMatrices(d.view, d.projection);
-                            ctx.cmd.SetViewport(d.viewport);
-                            ctx.cmd.DrawRendererList(d.list);
-                            ctx.cmd.SetGlobalDepthBias(0, 0);
-                            ctx.cmd.DisableShaderKeyword("_CASTING_PUNCTUAL_LIGHT_SHADOW");
-                            ctx.cmd.SetViewProjectionMatrices(d.cameraView, d.cameraProjection);
-                        });
-                        captured = true;
-                    }
-                }
+                if (wantsShadow && !useBake)
+                    captured = shadowCapture.Record(graph, frame, light, resolution, visibleIndex, out shadow);
                 if (DebugShadowTarget != null && captured)
                     using (var builder = graph.AddRasterRenderPass<DebugData>("Local depth readback", out var data, HoVolumeLightLocalPassProfiling.VolumeLightDebug))
                     {
@@ -370,7 +302,25 @@ namespace HoUrpExtension.VolumeLight
                 using (var builder = graph.AddRasterRenderPass<DrawData>("Ho Local Volume " + light.name, out var data, HoVolumeLightLocalPassProfiling.VolumeLightLocalDraw))
                 {
                     data.material = material;
-                    if (!shadowed)
+                    data.visibility = useBake ? field.texture : default;
+                    data.pages = useBake ? field.pages : default;
+                    if (useBake)
+                    {
+                        data.gridOrigin = field.grid.origin;
+                        data.gridInverseSize = field.grid.InverseSize;
+                        builder.UseTexture(field.texture, AccessFlags.Read);
+                        if (field.pages.IsValid())
+                        {
+                            var size = field.grid.count;
+                            var pages = HoSpatialLayout.PageSize(size);
+                            data.gridDimensions = new Vector4(size.x, size.y, size.z, field.layout.Split);
+                            data.pageDimensions = new Vector4(pages.x, pages.y, pages.z, 1f / field.layout.Depth);
+                            builder.UseBuffer(field.pages, AccessFlags.Read);
+                            data.material = Variant(ref sparse, "HO_VOLUME_SPARSE");
+                        }
+                        else data.material = Variant(ref baked, "HO_VOLUME_BAKED");
+                    }
+                    else if (!shadowed)
                         data.material = Variant(ref unshadowed, "HO_VOLUME_UNSHADOWED");
                     else if (tileBounds.IsValid() && cookie < 0 && beam.x <= 0)
                         data.material = point ? Variant(ref boundedPoint, "HO_VOLUME_BOUNDED_POINT")
@@ -382,7 +332,7 @@ namespace HoUrpExtension.VolumeLight
                     if (tileBounds.IsValid()) builder.UseTexture(tileBounds, AccessFlags.Read);
                     data.noise = graph.ImportTexture(noise);
                     if (captured)
-                        System.Array.Copy(matrices, data.shadowMatrices ??= new Matrix4x4[6], faces);
+                        System.Array.Copy(shadowCapture.Matrices, data.shadowMatrices ??= new Matrix4x4[6], faces);
                     data.worldToLight = lightPose.inverse;
                     var p = light.transform.position;
                     data.positionRange = new Vector4(p.x, p.y, p.z, light.range);
@@ -396,18 +346,30 @@ namespace HoUrpExtension.VolumeLight
                     data.restrictRaster = scissor != full;
                     data.parameters = new Vector4(intensity, distance, Mathf.Clamp(source.stepCount, 16, 256), anisotropy);
                     data.shape = new Vector4(Mathf.Max(.01f, source.sourceRadius), Mathf.Clamp(source.edgeSoftness, .001f, 1), tangent, source.jitter ? 1 : 0);
-                    data.shadowParameters = new Vector4(captured ? shadowStrength : 0, 1f / (resolution * columns), 1f / (resolution * rows), light.shadows == LightShadows.Soft ? 1 : 0);
+                    data.shadowParameters = new Vector4(captured || useBake ? shadowStrength : 0, 1f / (resolution * columns), 1f / (resolution * rows), light.shadows == LightShadows.Soft ? 1 : 0);
                     builder.UseTexture(data.depth, AccessFlags.Read);
                     builder.UseTexture(medium.densityTexture, AccessFlags.Read);
-                    builder.UseTexture(shadow, AccessFlags.Read);
+                    if (!useBake) builder.UseTexture(shadow, AccessFlags.Read);
                     builder.UseTexture(data.noise, AccessFlags.Read);
-                    builder.SetRenderAttachment(resources.activeColorTexture, 0, AccessFlags.ReadWrite);
+                    builder.SetRenderAttachment(target, 0, AccessFlags.ReadWrite);
                     builder.AllowGlobalStateModification(true);
                     builder.SetRenderFunc(static (DrawData d, RasterGraphContext ctx) =>
                     {
                         HoAtmosphereMediumBindings.Bind(ctx.cmd, d.medium, d.medium.snapshot.sampleTime);
                         ctx.cmd.SetGlobalTexture("_CameraDepthTexture", d.depth);
-                        ctx.cmd.SetGlobalTexture("_HoLocalShadow", d.shadow);
+                        if (d.visibility.IsValid())
+                        {
+                            if (d.pages.IsValid())
+                            {
+                                ctx.cmd.SetGlobalBuffer(PageTableId, d.pages);
+                                ctx.cmd.SetGlobalVector("_HoVisibilityGrid", d.gridDimensions);
+                                ctx.cmd.SetGlobalVector("_HoVisibilityPages", d.pageDimensions);
+                            }
+                            ctx.cmd.SetGlobalTexture("_HoLocalVisibility", d.visibility);
+                            ctx.cmd.SetGlobalVector("_HoVisibilityOrigin", d.gridOrigin);
+                            ctx.cmd.SetGlobalVector("_HoVisibilityInverseSize", d.gridInverseSize);
+                        }
+                        else ctx.cmd.SetGlobalTexture("_HoLocalShadow", d.shadow);
                         if (d.bounds.IsValid())
                             ctx.cmd.SetGlobalTexture(HoVolumeLightShadowBounds.ShadowBoundsId, d.bounds);
                         ctx.cmd.SetGlobalTexture("_HoVolumeLightBlueNoise", d.noise);
@@ -420,7 +382,7 @@ namespace HoUrpExtension.VolumeLight
                         ctx.cmd.SetGlobalVector("_HoLocalShadowParams", d.shadowParameters);
                         ctx.cmd.SetGlobalMatrix("_HoLocalWorldToLight", d.worldToLight);
                         ctx.cmd.SetGlobalVector("_HoLocalBeam", d.beam);
-                        if (d.shadowParameters.x > 0)
+                        if (!d.visibility.IsValid() && d.shadowParameters.x > 0)
                             ctx.cmd.SetGlobalMatrixArray("_HoLocalShadowMatrices", d.shadowMatrices);
                         if (d.restrictRaster)
                             ctx.cmd.EnableScissorRect(d.scissor);
@@ -430,6 +392,8 @@ namespace HoUrpExtension.VolumeLight
                     });
                 }
                 SetStatus(source, source.quality == HoVolumeLightQuality.SD ? "SD：范围 / 场景深度" :
+                    useBake ? "HD：烘焙背景" :
+                    captured && source.occlusion == HoVolumeLightOcclusion.BakedBackground ? "HD：烘焙未启用或已过期，当前实时" :
                     captured ? "HD：独立光源遮挡" :
                     light.shadows == LightShadows.None ? "HD：灯光未开启阴影" :
                     shadowStrength <= 0 ? "HD：阴影强度为零" : "HD：当前无有效 ShadowCaster");
