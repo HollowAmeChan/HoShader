@@ -17,12 +17,14 @@ float4 _HoVolumeLightSampling; // jitter enabled, temporal sequence, width, heig
 int _HoVolumeLightDebug;
 TEXTURE2D(_HoVolumeLightBlueNoise);
 
-float VolumeShadow(float3 p)
+float VolumeShadow(float3 p, bool firstCascade = false)
 {
     #if defined(MAIN_LIGHT_CALCULATE_SHADOWS)
     if (_HoVolumeLightShadow.y < .5 || _HoVolumeLightDebug == 2) return 1;
     float fade = GetMainLightShadowFade(p);
-    half cascade = _HoVolumeLightShadow.x > .5 ? ComputeCascadeIndex(p) : 0;
+    half cascade = 0;
+    [branch] if (!firstCascade && _HoVolumeLightShadow.x > .5)
+        cascade = ComputeCascadeIndex(p);
     // The directional atlas already stores projected coordinates, so w is the identity divisor.
     float4 coord = float4(mul(_MainLightWorldToShadow[cascade], float4(p, 1)).xyz, 1);
     #if defined(HO_SOLAR_SHADOW_BOUNDS) && UNITY_REVERSED_Z
@@ -31,7 +33,7 @@ float VolumeShadow(float3 p)
     [branch] if (_HoVolumeLightShadow.z > 0 && all(_HoVolumeLightShadow.zw == _MainLightShadowmapSize.zw)
         && all(coord.xy >= 0) && all(coord.xy < 1))
     {
-        uint2 tile = (uint2)(coord.xy * _HoVolumeLightShadow.zw) >> 3;
+        uint2 tile = (uint2)(coord.xy * _HoVolumeLightShadow.zw) >> 2;
         float2 limits = LOAD_TEXTURE2D(_HoShadowBounds, tile).rg;
         const float margin = 2.0 / 65535.0;
         [branch] if (coord.z > limits.y + margin || BEYOND_SHADOW_FAR(coord) || fade >= 1) return 1;
@@ -106,6 +108,31 @@ bool VolumeInsideCore(VolumeRay ray)
     return _HoAtmosphereMediumDensity.w >= .5 &&
         all(gap > max(scale, 1e-8) * (_HoAtmosphereMediumHalfSize.w + guard));
 }
+bool InsideSplit(float3 a, float3 b, float3 centre, float radiusSquared, float3 guard)
+{
+    a = abs(a - centre) + guard;
+    b = abs(b - centre) + guard;
+    return max(dot(a, a), dot(b, b)) < radiusSquared * .999;
+}
+
+// A sphere is convex. If both ends are safely inside all four spheres,
+// URP's cascade weights are constant (1, 0, 0, 0) along the entire ray.
+bool FirstCascadeOnly(VolumeRay ray)
+{
+    #if defined(MAIN_LIGHT_CALCULATE_SHADOWS)
+    float3 a = ray.origin + ray.direction * ray.start;
+    float3 b = ray.origin + ray.direction * ray.end;
+    // Cover the subtraction error of endpoints far from the world origin.
+    float3 guard = 2e-6 * (1 + abs(ray.origin) + abs(ray.direction) * ray.end);
+    return InsideSplit(a, b, _CascadeShadowSplitSpheres0.xyz, _CascadeShadowSplitSphereRadii.x, guard)
+        && InsideSplit(a, b, _CascadeShadowSplitSpheres1.xyz, _CascadeShadowSplitSphereRadii.y, guard)
+        && InsideSplit(a, b, _CascadeShadowSplitSpheres2.xyz, _CascadeShadowSplitSphereRadii.z, guard)
+        && InsideSplit(a, b, _CascadeShadowSplitSpheres3.xyz, _CascadeShadowSplitSphereRadii.w, guard);
+    #else
+    return false;
+    #endif
+}
+
 float4 VolumeIntegrate(Varyings input) : SV_Target
 {
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
@@ -127,6 +154,7 @@ float4 VolumeIntegrate(Varyings input) : SV_Target
     Light sun = GetMainLight();
     float phase = HoAtmospherePhase(dot(sun.direction, ray.direction), _HoVolumeLightParams.w);
     bool interior = VolumeInsideCore(ray);
+    bool firstCascade = FirstCascadeOnly(ray);
     float3 result = 0;
     float transmission = 1;
     [loop] for (int step = 0; step < count; ++step)
@@ -142,7 +170,7 @@ float4 VolumeIntegrate(Varyings input) : SV_Target
             amount = transmission * (opticalDepth < .001 ? opticalDepth * (1 - .5 * opticalDepth) : 1 - stepTransmission);
             transmission *= stepTransmission;
         }
-        result += amount * medium.tint * _HoAtmosphereMediumAlbedo.rgb * VolumeShadow(p);
+        result += amount * medium.tint * _HoAtmosphereMediumAlbedo.rgb * VolumeShadow(p, firstCascade);
     }
     // Geometric scattering interval centre, not the opaque surface behind the fog.
     return float4(max(0, result * sun.color * phase * _HoVolumeLightParams.x), (ray.start + ray.end) * .5);

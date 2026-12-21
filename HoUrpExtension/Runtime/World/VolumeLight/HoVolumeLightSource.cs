@@ -10,13 +10,14 @@ namespace HoUrpExtension.VolumeLight
     public sealed class HoVolumeLightSource : MonoBehaviour
     {
         internal static readonly List<HoVolumeLightSource> Active = new();
-        [InspectorName("质量"), Tooltip("SD 仅范围与相机深度；HD 每相机捕获独立光源深度，支持材质 ShadowCaster/Cutout。")]
+        [InspectorName("质量"), Tooltip("SD 保留光束范围与相机深度，跳过光源遮挡。HD 跟随灯光的阴影开关，在阴影生效时单独捕获灯光深度。两档都不改变物体表面的阴影。")]
         public HoVolumeLightQuality quality = HoVolumeLightQuality.HD;
         [Min(0), InspectorName("体积亮度")] public float intensity = 8;
         [ColorUsage(false, true), InspectorName("体积染色")] public Color tint = Color.white;
         [Range(16, 256), InspectorName("采样步数")] public int stepCount = 64;
         [Range(128, 2048), InspectorName("HD 每面分辨率")] public int shadowResolution = 512;
-        [Range(0, 1), InspectorName("阴影强度")] public float shadowStrength = 1;
+        [Range(0, 1), InspectorName("阴影强度"), Tooltip("只调整空气里的阴影。设为 0 会跳过这盏灯的体积阴影捕获，保留物体表面的投影。")]
+        public float shadowStrength = 1;
         [Min(.01f), InspectorName("光源柔化半径"), Tooltip("限制接近光源时的反平方亮斑，不改变 Light.range。")]
         public float sourceRadius = .25f;
         [Range(0, 1), InspectorName("范围软边")] public float edgeSoftness = .15f;
@@ -30,7 +31,6 @@ namespace HoUrpExtension.VolumeLight
         [InspectorName("采样抖动"), Tooltip("蓝噪声打散规律条纹；此局部版本不使用时域历史。")]
         public bool jitter = true;
         public string Status { get; internal set; } = "等待 Ho-VolumeLight Feature";
-        /// <summary>Last status for this source on a particular camera, independent of the latest camera rendered.</summary>
         private Light cachedLight;
         internal Light Source => cachedLight ? cachedLight : (cachedLight = GetComponent<Light>());
         private void OnEnable() { if (!Active.Contains(this)) Active.Add(this); }

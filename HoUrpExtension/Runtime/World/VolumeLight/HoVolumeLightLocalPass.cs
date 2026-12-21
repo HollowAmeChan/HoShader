@@ -11,7 +11,7 @@ namespace HoUrpExtension.VolumeLight
     // Transient per-camera atlases: neither the SDF nor screen depth crops source shadows.
     internal sealed class HoVolumeLightLocalPass : ScriptableRenderPass
     {
-        private Material material;
+        private Material material, boundedSpot, boundedPoint, unshadowed;
         private RTHandle noise;
         private float intensity, anisotropy, distance;
         private bool useScissor;
@@ -38,12 +38,27 @@ namespace HoUrpExtension.VolumeLight
         internal void Dispose()
         {
             CoreUtils.Destroy(material);
-            material = null;
+            CoreUtils.Destroy(boundedSpot);
+            CoreUtils.Destroy(boundedPoint);
+            CoreUtils.Destroy(unshadowed);
+            material = boundedSpot = boundedPoint = unshadowed = null;
             noise?.Release();
             noise = null;
             sources.Clear();
             visibleIndices.Clear();
         }
+
+        // Render Graph executes after recording. Keep the keywords of each queued draw immutable.
+        private Material Variant(ref Material variant, string keyword)
+        {
+            if (variant == null)
+            {
+                variant = CoreUtils.CreateEngineMaterial(material.shader);
+                variant.EnableKeyword(keyword);
+            }
+            return variant;
+        }
+
         private sealed class ShadowData
         {
             internal RendererListHandle list;
@@ -166,6 +181,11 @@ namespace HoUrpExtension.VolumeLight
                 SetAllStatus("无相机深度");
                 return;
             }
+            if (DebugShadowTarget == null && (medium.snapshot.densityAndWeight.x <= 0 || medium.snapshot.densityAndWeight.y <= 0))
+            {
+                SetAllStatus("大气密度或体积光权重为零");
+                return;
+            }
             if (intensity <= 0)
             {
                 SetAllStatus("相机体积光强度为零");
@@ -241,7 +261,9 @@ namespace HoUrpExtension.VolumeLight
                 bool captured = false;
                 var shadowCull = rendering.cullResults;
                 int shadowIndex = visibleIndex;
-                bool wantsShadow = source.quality == HoVolumeLightQuality.HD && light.shadows != LightShadows.None;
+                float shadowStrength = light.shadowStrength * source.shadowStrength;
+                bool wantsShadow = source.quality == HoVolumeLightQuality.HD && light.shadows != LightShadows.None
+                    && (shadowStrength > 0 || DebugShadowTarget != null);
                 if (wantsShadow && cameraData.camera.TryGetCullingParameters(out var culling))
                 {
                     float range = Mathf.Max(.1f, light.range);
@@ -342,11 +364,17 @@ namespace HoUrpExtension.VolumeLight
                     }
                 // Only amortize a bounds pass on lights with a long march.
                 TextureHandle tileBounds = TextureHandle.nullHandle;
-                if (captured && light.shadows == LightShadows.Soft && source.stepCount >= 64)
-                    tileBounds = shadowBounds.Record(graph, shadow, out _);
+                bool shadowed = captured && shadowStrength > 0;
+                if (shadowed && light.shadows == LightShadows.Soft && source.stepCount >= 64 && SystemInfo.usesReversedZBuffer)
+                    tileBounds = shadowBounds.Record(graph, shadow, out _, local: true);
                 using (var builder = graph.AddRasterRenderPass<DrawData>("Ho Local Volume " + light.name, out var data, HoVolumeLightLocalPassProfiling.VolumeLightLocalDraw))
                 {
                     data.material = material;
+                    if (!shadowed)
+                        data.material = Variant(ref unshadowed, "HO_VOLUME_UNSHADOWED");
+                    else if (tileBounds.IsValid() && cookie < 0 && beam.x <= 0)
+                        data.material = point ? Variant(ref boundedPoint, "HO_VOLUME_BOUNDED_POINT")
+                                              : Variant(ref boundedSpot, "HO_VOLUME_BOUNDED_SPOT");
                     data.medium = medium;
                     data.depth = resources.cameraDepthTexture;
                     data.shadow = shadow;
@@ -368,7 +396,7 @@ namespace HoUrpExtension.VolumeLight
                     data.restrictRaster = scissor != full;
                     data.parameters = new Vector4(intensity, distance, Mathf.Clamp(source.stepCount, 16, 256), anisotropy);
                     data.shape = new Vector4(Mathf.Max(.01f, source.sourceRadius), Mathf.Clamp(source.edgeSoftness, .001f, 1), tangent, source.jitter ? 1 : 0);
-                    data.shadowParameters = new Vector4(captured ? light.shadowStrength * source.shadowStrength : 0, 1f / (resolution * columns), 1f / (resolution * rows), light.shadows == LightShadows.Soft ? 1 : 0);
+                    data.shadowParameters = new Vector4(captured ? shadowStrength : 0, 1f / (resolution * columns), 1f / (resolution * rows), light.shadows == LightShadows.Soft ? 1 : 0);
                     builder.UseTexture(data.depth, AccessFlags.Read);
                     builder.UseTexture(medium.densityTexture, AccessFlags.Read);
                     builder.UseTexture(shadow, AccessFlags.Read);
@@ -401,7 +429,10 @@ namespace HoUrpExtension.VolumeLight
                             ctx.cmd.DisableScissorRect();
                     });
                 }
-                SetStatus(source, source.quality == HoVolumeLightQuality.SD ? "SD：范围 / 场景深度" : captured ? "HD：独立光源遮挡" : "HD：当前无有效 ShadowCaster");
+                SetStatus(source, source.quality == HoVolumeLightQuality.SD ? "SD：范围 / 场景深度" :
+                    captured ? "HD：独立光源遮挡" :
+                    light.shadows == LightShadows.None ? "HD：灯光未开启阴影" :
+                    shadowStrength <= 0 ? "HD：阴影强度为零" : "HD：当前无有效 ShadowCaster");
             }
             sources.Clear();
         }

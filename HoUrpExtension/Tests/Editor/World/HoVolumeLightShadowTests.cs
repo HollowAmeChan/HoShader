@@ -33,6 +33,86 @@ namespace HoUrpExtension.Tests.World
         [Test]
         public void LocalShadowUsesTheCurrentCameraCullAfterPassRecreation()
         {
+            WithLight((camera, feature, source, target, _, Draw) =>
+            {
+                var previous = RenderTexture.active;
+                Draw();
+                RenderTexture.active = target;
+                GL.Clear(false, true, Color.clear);
+                RenderTexture.active = previous;
+
+                // Rebuild after the feature's own begin-camera callback, before graph recording.
+                bool recreated = false;
+                void Recreate(ScriptableRenderContext _, Camera active)
+                {
+                    if (active != camera || recreated) return;
+                    feature.Create();
+                    recreated = true;
+                }
+                RenderPipelineManager.beginCameraRendering += Recreate;
+                try { Draw(); }
+                finally { RenderPipelineManager.beginCameraRendering -= Recreate; }
+                Assert.IsTrue(recreated);
+                var pixels = Read(target);
+                Assert.That(pixels.Min(p => p.a), Is.GreaterThan(.99f), source.Status);
+                Assert.That(pixels.Max(p => p.r) - pixels.Min(p => p.r), Is.GreaterThan(.0001f), source.Status);
+            });
+        }
+
+        [TestCase(LightType.Spot)]
+        [TestCase(LightType.Point)]
+        public void ZeroShadowWeightMatchesUnshadowedVolumeAndCanResumeCapture(LightType type)
+        {
+            WithLight((_, _, source, _, destination, draw) =>
+            {
+                HoVolumeLightLocalPass.DebugShadowTarget = null;
+                Light light = source.GetComponent<Light>();
+                light.type = type;
+                light.shadows = LightShadows.Soft;
+                source.stepCount = 65;
+                source.jitter = false;
+                source.shadowStrength = 0;
+                draw(); // Initialize the camera and the medium before comparing frames.
+                draw();
+                StringAssert.Contains("强度为零", source.Status);
+                var unshadowed = Read(destination);
+                Assert.That(unshadowed.Any(c => c.r > 0), Is.True);
+
+                source.quality = HoVolumeLightQuality.SD;
+                source.shadowStrength = 1;
+                draw();
+                var sd = Read(destination);
+                Assert.IsTrue(unshadowed.SequenceEqual(sd), source.Status);
+
+                source.quality = HoVolumeLightQuality.HD;
+                light.shadowStrength = 0;
+                draw();
+                StringAssert.Contains("强度为零", source.Status);
+                Assert.IsTrue(unshadowed.SequenceEqual(Read(destination)), source.Status);
+
+                light.shadowStrength = 1;
+                draw();
+                StringAssert.Contains("独立光源遮挡", source.Status);
+                Assert.That(light.shadows, Is.EqualTo(LightShadows.Soft));
+                Assert.IsFalse(unshadowed.SequenceEqual(Read(destination)), "The blocker should cast into the medium again.");
+            });
+        }
+
+        Color[] Read(RenderTexture target)
+        {
+            var image = Own(new Texture2D(target.width, target.height, TextureFormat.RGBAFloat, false, true));
+            var previous = RenderTexture.active;
+            try
+            {
+                RenderTexture.active = target;
+                image.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0);
+                return image.GetPixels();
+            }
+            finally { RenderTexture.active = previous; }
+        }
+
+        void WithLight(System.Action<Camera, HoVolumeLightRendererFeature, HoVolumeLightSource, RenderTexture, RenderTexture, System.Action> check)
+        {
             var previousGraphics = GraphicsSettings.defaultRenderPipeline;
             var previousQuality = QualitySettings.renderPipeline;
             var previousTarget = HoVolumeLightLocalPass.DebugShadowTarget;
@@ -56,6 +136,8 @@ namespace HoUrpExtension.Tests.World
                 camera.enabled = false;
                 camera.transform.position = new Vector3(0, 0, -4);
                 camera.cullingMask = Mask;
+                camera.clearFlags = CameraClearFlags.SolidColor;
+                camera.backgroundColor = Color.black;
                 camera.farClipPlane = 20;
                 camera.GetUniversalAdditionalCameraData().volumeLayerMask = Mask;
                 var destination = Own(new RenderTexture(128, 128, 24, RenderTextureFormat.ARGBHalf));
@@ -73,10 +155,14 @@ namespace HoUrpExtension.Tests.World
                 var atmosphere = profile.Add<HoAtmosphereVolume>();
                 atmosphere.enable.Override(true);
                 atmosphere.environmentInput.Override(false);
-                profile.Add<HoVolumeLightVolume>().enable.Override(true);
-                Node("Fog").AddComponent<HoAtmosphereRegion>();
+                var volumeLight = profile.Add<HoVolumeLightVolume>();
+                volumeLight.enable.Override(true);
+                // A directional light in the loaded editor scene must not jitter between captures.
+                volumeLight.antialiasing.Override(HoVolumeLightAntialiasing.Off);
+                Node("Fog").AddComponent<HoAtmosphereRegion>().wind = Vector3.zero;
                 var blocker = Own(GameObject.CreatePrimitive(PrimitiveType.Cube));
                 blocker.layer = Layer;
+                blocker.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.ShadowsOnly;
                 blocker.GetComponent<Renderer>().sharedMaterial = Own(new Material(Shader.Find("Universal Render Pipeline/Lit")));
                 var light = Node("Local shadow source").AddComponent<Light>();
                 light.type = LightType.Spot;
@@ -92,30 +178,7 @@ namespace HoUrpExtension.Tests.World
 
                 void Draw() => RenderPipeline.SubmitRenderRequest(camera,
                     new UniversalRenderPipeline.StandardRequest { destination = destination });
-                Draw();
-                RenderTexture.active = target;
-                GL.Clear(false, true, Color.clear);
-                RenderTexture.active = previousActive;
-
-                // Rebuild after the feature's own begin-camera callback, before graph recording.
-                bool recreated = false;
-                void Recreate(ScriptableRenderContext _, Camera active)
-                {
-                    if (active != camera || recreated) return;
-                    feature.Create();
-                    recreated = true;
-                }
-                RenderPipelineManager.beginCameraRendering += Recreate;
-                try { Draw(); }
-                finally { RenderPipelineManager.beginCameraRendering -= Recreate; }
-                Assert.IsTrue(recreated);
-                var image = Own(new Texture2D(128, 128, TextureFormat.RGBAFloat, false, true));
-                RenderTexture.active = target;
-                image.ReadPixels(new Rect(0, 0, 128, 128), 0, 0);
-                image.Apply();
-                var pixels = image.GetPixels();
-                Assert.That(pixels.Min(p => p.a), Is.GreaterThan(.99f), source.Status);
-                Assert.That(pixels.Max(p => p.r) - pixels.Min(p => p.r), Is.GreaterThan(.0001f), source.Status);
+                check(camera, feature, source, target, destination, Draw);
             }
             finally
             {

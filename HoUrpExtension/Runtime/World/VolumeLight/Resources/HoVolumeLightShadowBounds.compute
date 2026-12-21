@@ -1,30 +1,25 @@
 #pragma kernel BuildShadowBounds
+#pragma kernel BuildLocalShadowBounds
 #pragma target 5.0
 
 Texture2D<float> _HoShadowDepth;
 SamplerState sampler_PointClamp;
 RWTexture2D<float2> _HoShadowBounds;
-groupshared float2 blocks[9][9];
+groupshared float2 blocks[10][10];
 
 float2 UnionDepth(float2 a, float2 b)
 {
     return float2(min(a.x, b.x), max(a.y, b.y));
 }
 
-// Nine shifted 8x8 blocks per axis cover eight output tiles, including
-// a four-texel border on either side for the largest URP tent filter.
-[numthreads(9, 9, 1)]
-void BuildShadowBounds(uint3 gid : SV_GroupID, uint3 tid : SV_GroupThreadID)
+// Gather the extrema of one aligned 4x4 block, clamping the atlas edges.
+float2 BlockDepth(int2 origin, uint2 size)
 {
-    uint width, height;
-    _HoShadowDepth.GetDimensions(width, height);
-    float2 invSize = rcp(float2(width, height));
-    uint2 tile = gid.xy * 8 + tid.xy;
-    int2 origin = int2(tile * 8) - 4;
+    float2 invSize = rcp(float2(size));
     float2 limits = float2(1, 0);
-    [unroll] for (int y = 1; y < 8; y += 2)
+    [unroll] for (int y = 1; y < 4; y += 2)
     {
-        [unroll] for (int x = 1; x < 8; x += 2)
+        [unroll] for (int x = 1; x < 4; x += 2)
         {
             float4 d = _HoShadowDepth.GatherRed(sampler_PointClamp, (origin + int2(x, y)) * invSize);
             float2 lower = min(d.xy, d.zw);
@@ -32,9 +27,46 @@ void BuildShadowBounds(uint3 gid : SV_GroupID, uint3 tid : SV_GroupThreadID)
             limits = UnionDepth(limits, float2(min(lower.x, lower.y), max(upper.x, upper.y)));
         }
     }
+    return limits;
+}
+
+// A group writes 8x8 tiles. The solar tent can reach four texels outside
+// a tile. We can tighten the fully shadowed test, since every tap is zero.
+// Keep the old aligned 16x16 support for the fully lit test: evaluating
+// URP's tent weights can round differently from returning exactly one.
+[numthreads(10, 10, 1)]
+void BuildShadowBounds(uint3 gid : SV_GroupID, uint3 tid : SV_GroupThreadID)
+{
+    uint2 size;
+    _HoShadowDepth.GetDimensions(size.x, size.y);
+    uint2 tile = gid.xy * 8 + tid.xy;
+    blocks[tid.y][tid.x] = BlockDepth(int2(tile * 4) - 4, size);
+    GroupMemoryBarrierWithGroupSync();
+    if (any(tid.xy >= 8) || any(tile * 4 >= size)) return;
+
+    float lowest = 1, highest = 0;
+    [unroll] for (int y = 0; y < 3; ++y)
+        [unroll] for (int x = 0; x < 3; ++x)
+            lowest = min(lowest, blocks[tid.y + y][tid.x + x].x);
+    uint2 aligned = tid.xy & ~1u;
+    [unroll] for (int row = 0; row < 4; ++row)
+        [unroll] for (int col = 0; col < 4; ++col)
+            highest = max(highest, blocks[aligned.y + row][aligned.x + col].y);
+    _HoShadowBounds[tile] = float2(lowest, highest);
+}
+
+// The local 3x3 filter plus bilinear comparisons needs a two-texel
+// guard band. Four shifted blocks cover the complete 8x8 footprint.
+[numthreads(9, 9, 1)]
+void BuildLocalShadowBounds(uint3 gid : SV_GroupID, uint3 tid : SV_GroupThreadID)
+{
+    uint2 size;
+    _HoShadowDepth.GetDimensions(size.x, size.y);
+    uint2 tile = gid.xy * 8 + tid.xy;
+    float2 limits = BlockDepth(int2(tile * 4) - 2, size);
     blocks[tid.y][tid.x] = limits;
     GroupMemoryBarrierWithGroupSync();
-    if (any(tid.xy >= 8) || any(tile * 8 >= uint2(width, height))) return;
+    if (any(tid.xy >= 8) || any(tile * 4 >= size)) return;
     float2 east = blocks[tid.y][tid.x + 1];
     float2 south = blocks[tid.y + 1][tid.x];
     float2 corner = blocks[tid.y + 1][tid.x + 1];
