@@ -1,4 +1,3 @@
-using HoUrpExtension.Atmosphere;
 using UnityEngine;
 using UnityEngine.Experimental.Rendering;
 using UnityEngine.Rendering;
@@ -6,6 +5,14 @@ using UnityEngine.Rendering.RenderGraphModule;
 
 namespace HoUrpExtension.Spatial
 {
+    // The source owns the persistent cache. Request it only after a light matches its bake.
+    internal interface IHoSpatialSource
+    {
+        HoSpatialBinding Binding { get; }
+        Transform[] StaticRoots { get; }
+        HoSpatialCache VisibilityCache { get; }
+    }
+
     internal struct HoVisibilityView
     {
         internal TextureHandle texture;
@@ -19,22 +26,23 @@ namespace HoUrpExtension.Spatial
     {
         private readonly HoVisibilityView[] views = new HoVisibilityView[HoSpatialBake.LightLimit];
         private HoSpatialBinding binding;
-        private HoAtmosphereRegion region;
+        private IHoSpatialSource source;
         private bool? valid;
 
-        internal void Publish(HoAtmosphereRegion owner)
+        internal void Publish(IHoSpatialSource owner)
         {
-            region = owner;
-            binding = owner.spatial;
+            source = owner;
+            binding = owner.Binding;
         }
 
         internal bool TryImport(RenderGraph graph, Light light, int resolution, out HoVisibilityView view)
         {
             view = default;
-            if (binding == null || !region) return false;
+            // An interface reference alone cannot detect a destroyed Unity component.
+            if (binding == null || (source is Object owner && !owner)) return false;
             valid ??= SystemInfo.supports3DTextures &&
                 SystemInfo.IsFormatSupported(GraphicsFormat.R8_UNorm, GraphicsFormatUsage.Sample) &&
-                SystemInfo.IsFormatSupported(GraphicsFormat.R8_UNorm, GraphicsFormatUsage.Linear) && binding.Matches(region.staticRoots);
+                SystemInfo.IsFormatSupported(GraphicsFormat.R8_UNorm, GraphicsFormatUsage.Linear) && binding.Matches(source.StaticRoots);
             if (!valid.Value) return false;
             var asset = binding.asset;
             for (int i = 0; i < binding.lights.Length; i++)
@@ -46,7 +54,7 @@ namespace HoUrpExtension.Spatial
                     !field.IsComplete(grid)) return false;
                 if (!views[i].texture.IsValid())
                 {
-                    var cache = region.VisibilityCache;
+                    var cache = source.VisibilityCache;
                     var handle = cache.Acquire(asset, i);
                     if (handle == null)
                     {
@@ -72,7 +80,7 @@ namespace HoUrpExtension.Spatial
         public override void Reset()
         {
             binding = null;
-            region = null;
+            source = null;
             valid = null;
             System.Array.Clear(views, 0, views.Length);
         }

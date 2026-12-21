@@ -5,9 +5,9 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.RenderGraphModule;
 using UnityEngine.Rendering.Universal;
 
-namespace HoUrpExtension.RT
+namespace HoUrpExtension
 {
-    // Per-pass borrowed handles + a camera snapshot. No output allocation or lighting model.
+    // RT producers and the lighting composite borrow the same material inputs and camera snapshot.
     internal readonly struct HoRTPrimarySurfaceInputs
     {
         private static readonly int ColorId = Shader.PropertyToID("_HoRTPrimaryColor");

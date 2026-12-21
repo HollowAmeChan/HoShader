@@ -8,6 +8,7 @@ using HoUrpExtension.VolumeLight;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.RenderGraphModule;
 using Object = UnityEngine.Object;
 
 namespace HoUrpExtension.Tests.World
@@ -197,6 +198,62 @@ namespace HoUrpExtension.Tests.World
             Assert.IsNotNull(HoVisibilityPlan.CollectCasters(region, new List<MeshRenderer>()));
             region.spatial = null;
             Assert.IsFalse(HoVisibilityValidation.Current(region));
+        }
+
+        [Test]
+        public void VisibilityIsBorrowedOnlyByMatchingCamerasAndReleasedWithTheRegion()
+        {
+            if (!SystemInfo.supports3DTextures) Assert.Ignore("Requires 3D textures.");
+            var blocker = Own(GameObject.CreatePrimitive(PrimitiveType.Cube));
+            var region = Own(new GameObject("Visibility region")).AddComponent<HoAtmosphereRegion>();
+            region.staticRoots = new[] { blocker.transform };
+            region.spatial = new HoSpatialBinding
+            {
+                asset = MakeBake(out _), roots = region.staticRoots, lights = new[] { lamp },
+                casters = new[] { new HoSpatialBinding.Caster(blocker.GetComponent<MeshRenderer>()) }
+            };
+            IHoSpatialSource source = region;
+            var cache = source.VisibilityCache;
+            var resources = new HoSpatialResources();
+            var graph = new RenderGraph("Baked visibility import");
+            var command = new CommandBuffer();
+            bool recording = false;
+            try
+            {
+                object parameters = new RenderGraphParameters { commandBuffer = command };
+                typeof(RenderGraphParameters).GetField("invalidContextForTesting",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(parameters, true);
+                graph.BeginRecording((RenderGraphParameters)parameters);
+                recording = true;
+
+                resources.Publish(source);
+                Assert.IsFalse(resources.TryImport(graph, lamp, 256, out _));
+                Assert.IsFalse(cache.Loading);
+                Assert.IsFalse(resources.TryImport(graph, lamp, 512, out _));
+                Assert.IsTrue(cache.Loading);
+                RTHandle handle = null;
+                Assert.IsTrue(SpinWait.SpinUntil(() => (handle = cache.Acquire(region.spatial.asset, 0)) != null, 3000));
+                // Keep one camera on realtime even if decompression completes while recording it.
+                Assert.IsFalse(resources.TryImport(graph, lamp, 512, out _));
+                resources.Reset();
+                Assert.IsFalse(resources.TryImport(graph, lamp, 512, out _));
+                resources.Publish(source);
+                Assert.IsTrue(resources.TryImport(graph, lamp, 512, out var view));
+                Assert.IsTrue(view.texture.IsValid());
+                Assert.IsTrue(resources.TryImport(graph, lamp, 512, out var again));
+                Assert.AreEqual(view.texture, again.texture);
+
+                var texture = handle.externalTexture;
+                Object.DestroyImmediate(region.gameObject);
+                Assert.IsTrue(texture == null);
+                Assert.IsFalse(resources.TryImport(graph, lamp, 512, out _));
+            }
+            finally
+            {
+                if (recording) graph.ResetGraphAndLogException(new OperationCanceledException("Recording-only visibility validation"));
+                graph.Cleanup();
+                command.Release();
+            }
         }
 
         [Test]

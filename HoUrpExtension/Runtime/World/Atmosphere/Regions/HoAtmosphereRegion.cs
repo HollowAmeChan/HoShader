@@ -3,7 +3,7 @@ using UnityEngine;
 namespace HoUrpExtension.Atmosphere
 {
     [ExecuteAlways, DisallowMultipleComponent, AddComponentMenu("Rendering/Ho Atmosphere Region")]
-    public sealed class HoAtmosphereRegion : MonoBehaviour
+    public sealed class HoAtmosphereRegion : MonoBehaviour, Spatial.IHoSpatialSource
     {
         [InspectorName("区域大小"), Tooltip("局部盒形区域尺寸；世界范围跟随 Transform，允许旋转与缩放。")]
         public Vector3 size = new Vector3(20, 10, 20);
@@ -42,7 +42,9 @@ namespace HoUrpExtension.Atmosphere
         public float visibilitySpacing = .25f;
         [SerializeField, HideInInspector] internal Spatial.HoSpatialBinding spatial = new();
         [System.NonSerialized] private Spatial.HoSpatialCache visibilityCache;
-        internal Spatial.HoSpatialCache VisibilityCache => visibilityCache ??= new Spatial.HoSpatialCache();
+        Spatial.HoSpatialBinding Spatial.IHoSpatialSource.Binding => spatial;
+        Transform[] Spatial.IHoSpatialSource.StaticRoots => staticRoots;
+        Spatial.HoSpatialCache Spatial.IHoSpatialSource.VisibilityCache => visibilityCache ??= new Spatial.HoSpatialCache();
 
         private void ReleaseVisibility()
         {
