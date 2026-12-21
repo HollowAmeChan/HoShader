@@ -183,6 +183,9 @@ namespace HoUrpExtension.CharacterShadow
 
     internal static class HoCharacterShadowProjection
     {
+        private static bool Finite(Vector3 v) =>
+            float.IsFinite(v.x) && float.IsFinite(v.y) && float.IsFinite(v.z);
+
         internal static HoCharacterShadowSlice Build(HoCharacterShadow subject, Light light, Vector3[] corners,
             List<Bounds> casters, int resolution, float filterRadius, float depthBias, float normalBias)
         {
@@ -194,14 +197,17 @@ namespace HoUrpExtension.CharacterShadow
             List<Bounds> casters, int resolution, float filterRadius, float depthBias, float normalBias,
             HoCharacterShadowSlice slice)
         {
-            if (Mathf.Abs(subject.Anchor.localToWorldMatrix.determinant) < 1e-8f)
+            float determinant = subject.Anchor.localToWorldMatrix.determinant;
+            if (!float.IsFinite(determinant) || Mathf.Abs(determinant) < 1e-8f)
                 return null;
             Quaternion rotation = light.transform.rotation;
             Matrix4x4 basis = Matrix4x4.Rotate(Quaternion.Inverse(rotation));
             Vector3 min = basis.MultiplyPoint3x4(corners[0]), max = min;
+            if (!Finite(min)) return null;
             for (int i = 1; i < 8; i++)
             {
                 Vector3 p = basis.MultiplyPoint3x4(corners[i]);
+                if (!Finite(p)) return null;
                 min = Vector3.Min(min, p);
                 max = Vector3.Max(max, p);
             }
@@ -220,6 +226,9 @@ namespace HoUrpExtension.CharacterShadow
                     Mathf.Abs(basis.m00) * e.x + Mathf.Abs(basis.m01) * e.y + Mathf.Abs(basis.m02) * e.z,
                     Mathf.Abs(basis.m10) * e.x + Mathf.Abs(basis.m11) * e.y + Mathf.Abs(basis.m12) * e.z,
                     Mathf.Abs(basis.m20) * e.x + Mathf.Abs(basis.m21) * e.y + Mathf.Abs(basis.m22) * e.z);
+                // Animated bounds can be invalid before simulation has advanced.
+                // A NaN in this reduction makes the projection depend on caster order.
+                if (!Finite(c) || !Finite(r) || !float.IsFinite(c.z - r.z)) continue;
                 if (c.x + r.x < center.x - extent || c.x - r.x > center.x + extent
                     || c.y + r.y < center.y - extent || c.y - r.y > center.y + extent || c.z - r.z > max.z)
                     continue;
@@ -228,9 +237,11 @@ namespace HoUrpExtension.CharacterShadow
             float padding = Mathf.Max(0.1f, texel * (depthBias + normalBias + 4));
             const float near = 0.01f;
             Vector3 origin = rotation * new Vector3(center.x, center.y, upstream - padding - near);
+            float far = max.z - upstream + padding * 2 + near;
+            if (!Finite(origin) || !float.IsFinite(far) || far <= near) return null;
             slice.origin = origin;
             slice.nearPlane = near;
-            slice.farPlane = max.z - upstream + padding * 2 + near;
+            slice.farPlane = far;
             slice.texelSize = texel;
             slice.view = Matrix4x4.Scale(new Vector3(1, 1, -1)) * Matrix4x4.TRS(origin, rotation, Vector3.one).inverse;
             slice.bias = new Vector4(-Mathf.Max(0, depthBias) * texel, -Mathf.Max(0, normalBias) * texel, (float)LightType.Directional, 0);

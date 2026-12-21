@@ -34,6 +34,67 @@ namespace HoUrpExtension.Tests.Shadows
         }
 
         [Test]
+        public void InvalidCasterCannotEraseAnEarlierShadowExtent()
+        {
+            var go = new GameObject("Local shadow volume");
+            try
+            {
+                var subject = go.AddComponent<HoCharacterShadow>();
+                var sun = go.AddComponent<Light>();
+                sun.type = LightType.Directional;
+                var corners = new Vector3[8];
+                subject.GetWorldCorners(corners);
+                var valid = new Bounds(new Vector3(0, 1, -20), Vector3.one);
+                var badCenter = new Bounds(new Vector3(0, float.NaN, 0), Vector3.one);
+                var badSize = new Bounds(Vector3.zero, new Vector3(1, 1, float.PositiveInfinity));
+                var near = new Bounds(new Vector3(0, 1, -2), Vector3.one);
+                HoCharacterShadowSlice Fit(params Bounds[] casters) => HoCharacterShadowProjection.Build(
+                    subject, sun, corners, new List<Bounds>(casters), 1024, 1, 1, 1);
+
+                var control = Fit(valid, near);
+                Assert.NotNull(control);
+                Assert.Greater(control.farPlane, 20);
+                foreach (var slice in new[] { Fit(valid, badCenter, near), Fit(near, valid, badCenter),
+                    Fit(badSize, valid, near), Fit(valid, near, badSize) })
+                {
+                    Assert.NotNull(slice);
+                    Assert.AreEqual(control.farPlane, slice.farPlane);
+                    Assert.AreEqual(control.worldToShadow, slice.worldToShadow);
+                }
+                Assert.AreEqual(Fit().worldToShadow, Fit(badCenter, badSize).worldToShadow);
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
+        [Test]
+        public void InvalidReceiverDoesNotPublishAShadowProjectionAndCanRecover()
+        {
+            var go = new GameObject("Local shadow receiver");
+            try
+            {
+                var subject = go.AddComponent<HoCharacterShadow>();
+                var sun = go.AddComponent<Light>();
+                var corners = new Vector3[8];
+                subject.GetWorldCorners(corners);
+                var casters = new List<Bounds>();
+                var cache = new HoCharacterShadowSlice();
+                HoCharacterShadowSlice Fit() => HoCharacterShadowProjection.Rebuild(
+                    subject, sun, corners, casters, 1024, 1, 1, 1, cache);
+
+                Assert.AreSame(cache, Fit());
+                corners[1].x = float.NaN;
+                Assert.IsNull(Fit());
+                subject.GetWorldCorners(corners);
+                corners[0].z = float.PositiveInfinity;
+                Assert.IsNull(Fit());
+                subject.GetWorldCorners(corners);
+                Assert.AreSame(cache, Fit());
+                Assert.IsTrue(float.IsFinite(cache.farPlane));
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
+        [Test]
         public void CharacterOnlyShadesClothIndependentlyAndReleasesEachCameraResult()
         {
             var oldGraphics = GraphicsSettings.defaultRenderPipeline;
