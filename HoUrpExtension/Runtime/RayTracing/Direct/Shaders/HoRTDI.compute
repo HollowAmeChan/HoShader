@@ -5,6 +5,7 @@
 #pragma kernel Temporal
 #pragma kernel Spatial
 #pragma kernel Shade
+#pragma kernel ShadeDelta HO_RTDI_SINGLE_DELTA
 #pragma kernel ShadeNRD HO_RTDI_NRD_ACTIVE
 #pragma kernel BeginNRDScale HO_RTDI_NRD_ACTIVE
 #pragma kernel SelectNRDScale HO_RTDI_NRD_ACTIVE
@@ -14,11 +15,11 @@
 #pragma kernel Gradients HO_RTDI_NRD_ACTIVE
 #pragma kernel FilterGradients HO_RTDI_NRD_ACTIVE
 #pragma kernel Confidence HO_RTDI_NRD_ACTIVE
-#pragma kernel SaveHistory HO_RTDI_NRD_ACTIVE
 #pragma kernel BuildPowerPdf
 #pragma kernel Presample
 #pragma kernel BuildEnvironmentPdf
 #pragma kernel PresampleEnvironment
+#pragma kernel PrepareLightingSurfaces HO_RT_PREPARE_LIGHTING_SURFACES
 #pragma use_dxc
 #pragma target 6.0
 #pragma require inlineraytracing
@@ -33,8 +34,10 @@
 #include "../../../ThirdParty/RTXDI/DI/SpatialResampling.hlsl"
 #include "../../../ThirdParty/RTXDI/LightSampling/PresamplingFunctions.hlsl"
 #include "HoRTDIAuxiliary.hlsl"
-#if defined(HO_RTDI_NRD_ACTIVE)
+#if defined(HO_RTDI_NRD_ACTIVE) || defined(HO_RTDI_SINGLE_DELTA)
 #include "../../../ThirdParty/NRD/NRD.hlsli"
+#endif
+#if defined(HO_RTDI_NRD_ACTIVE)
 RWTexture2D<float4> _HoRTDINrdDiffuse,_HoRTDINrdSpecular,_HoRTDINrdNormal;
 RWTexture2D<float> _HoRTDINrdViewZ;
 RWTexture2D<float4> _HoRTDINrdOutputDiffuse,_HoRTDINrdOutputSpecular;
@@ -157,6 +160,10 @@ bool HoDIInside(uint2 pixel) {return all(pixel<(uint2)_HoRTDIFrame.xy);}
 }
 #endif
 
+// Spatial needs read-only neighbours. Slot 2 is free for auxiliary
+// visibility samples once spatial resampling has completed.
+uint HoDIInputSlot() { return _HoRTDIFlags.y>.5 ? 2u : HoDICurrentSlot(); }
+
 [numthreads(8,8,1)]
 void Initial(uint3 id:SV_DispatchThreadID)
 {
@@ -194,25 +201,25 @@ void Initial(uint3 id:SV_DispatchThreadID)
             if(!RAB_GetConservativeVisibility(surface,selected))RTXDI_StoreVisibilityInDIReservoir(reservoir,0,true);
         }
     }
-    RTXDI_StoreDIReservoir(reservoir,HoDILayout(),id.xy,1);
+    RTXDI_StoreDIReservoir(reservoir,HoDILayout(),id.xy,HoDIInputSlot());
 }
 [numthreads(8,8,1)]
 void Temporal(uint3 id:SV_DispatchThreadID)
 {
     if(!HoDIInside(id.xy))return;
-    RTXDI_DIReservoir reservoir=RTXDI_LoadDIReservoir(HoDILayout(),id.xy,1);RAB_Surface surface=RAB_GetGBufferSurface(id.xy,false);
-    if(_HoRTDIFlags.x>.5&&RAB_IsSurfaceValid(surface))
+    RTXDI_DIReservoir reservoir=RTXDI_LoadDIReservoir(HoDILayout(),id.xy,HoDIInputSlot());RAB_Surface surface=RAB_GetGBufferSurface(id.xy,false);
+    if(RAB_IsSurfaceValid(surface))
     {
         float4 previousClip=mul(_HoRTDIPreviousVP,float4(surface.worldPos,1));
         if(abs(previousClip.w)<1e-6 || !all(isfinite(previousClip)))
-        {RTXDI_StoreDIReservoir(reservoir,HoDILayout(),id.xy,2);return;}
+        {RTXDI_StoreDIReservoir(reservoir,HoDILayout(),id.xy,HoDIInputSlot());return;}
         float2 previousUV=previousClip.xy/previousClip.w*.5+.5;
         #if UNITY_UV_STARTS_AT_TOP
             previousUV.y=1-previousUV.y;
         #endif
         float previousDepth=-dot(_HoRTDIPreviousViewZ,float4(surface.worldPos,1));
         if(previousDepth<=0 || !all(isfinite(previousUV)))
-        {RTXDI_StoreDIReservoir(reservoir,HoDILayout(),id.xy,2);return;}
+        {RTXDI_StoreDIReservoir(reservoir,HoDILayout(),id.xy,HoDIInputSlot());return;}
         float3 motion=float3(previousUV*_HoRTDIFrame.xy-(float2(id.xy)+.5),previousDepth-surface.viewDepth);
         RTXDI_RandomSamplerState rng=RTXDI_InitRandomSampler(id.xy,(uint)_HoRTDIFrameIndex,RTXDI_DI_TEMPORAL_RESAMPLING_RANDOM_SEED);
         RTXDI_DITemporalResamplingParameters p=(RTXDI_DITemporalResamplingParameters)0;
@@ -220,16 +227,16 @@ void Temporal(uint3 id:SV_DispatchThreadID)
         // Match the reference hash rather than repeating the frame counter's 16-step pattern.
         p.maxHistoryLength=(uint)_HoRTDIFlags.z;p.biasCorrectionMode=RTXDI_BIAS_CORRECTION_RAY_TRACED;p.depthThreshold=.05;p.normalThreshold=.9;p.enablePermutationSampling=1;p.uniformRandomNumber=RTXDI_JenkinsHash((uint)_HoRTDIFrameIndex);
         int2 temporalPosition;RAB_LightSample sample=RAB_EmptyLightSample();
-        reservoir=RTXDI_DITemporalResampling(id.xy,surface,reservoir,rng,HoDIRuntime(),HoDILayout(),motion,0,p,temporalPosition,sample);
+        reservoir=RTXDI_DITemporalResampling(id.xy,surface,reservoir,rng,HoDIRuntime(),HoDILayout(),motion,HoDIPreviousSlot(),p,temporalPosition,sample);
     }
-    RTXDI_StoreDIReservoir(reservoir,HoDILayout(),id.xy,2);
+    RTXDI_StoreDIReservoir(reservoir,HoDILayout(),id.xy,HoDIInputSlot());
 }
 [numthreads(8,8,1)]
 void Spatial(uint3 id:SV_DispatchThreadID)
 {
     if(!HoDIInside(id.xy))return;
     RTXDI_DIReservoir reservoir=RTXDI_LoadDIReservoir(HoDILayout(),id.xy,2);RAB_Surface surface=RAB_GetGBufferSurface(id.xy,false);
-    if(_HoRTDIFlags.y>.5&&RAB_IsSurfaceValid(surface))
+    if(RAB_IsSurfaceValid(surface))
     {
         RTXDI_RandomSamplerState rng=RTXDI_InitRandomSampler(id.xy,(uint)_HoRTDIFrameIndex,RTXDI_DI_SPATIAL_RESAMPLING_RANDOM_SEED);
         RTXDI_DISpatialResamplingParameters p=(RTXDI_DISpatialResamplingParameters)0;
@@ -237,19 +244,24 @@ void Spatial(uint3 id:SV_DispatchThreadID)
         RAB_LightSample sample=RAB_EmptyLightSample();
         reservoir=RTXDI_DISpatialResampling(id.xy,surface,reservoir,rng,HoDIRuntime(),HoDILayout(),2,p,sample);
     }
-    RTXDI_StoreDIReservoir(reservoir,HoDILayout(),id.xy,1);
+    RTXDI_StoreDIReservoir(reservoir,HoDILayout(),id.xy,HoDICurrentSlot());
 }
 void HoDIShade(uint3 id,out uint peak)
 {
     peak=0;
     if(!HoDIInside(id.xy))return;
-    RTXDI_DIReservoir reservoir=RTXDI_LoadDIReservoir(HoDILayout(),id.xy,1);RAB_Surface surface=RAB_GetGBufferSurface(id.xy,false);
+    RTXDI_DIReservoir reservoir=RTXDI_LoadDIReservoir(HoDILayout(),id.xy,HoDICurrentSlot());RAB_Surface surface=RAB_GetGBufferSurface(id.xy,false);
     float3 diffuse=0,specular=0,diffuseLighting=0;
     float selectedDistance=65504;
     if(RAB_IsSurfaceValid(surface)&&RTXDI_IsValidDIReservoir(reservoir))
     {
         RAB_LightSample sample=RAB_SamplePolymorphicLight(RAB_LoadLightInfo(RTXDI_GetDIReservoirLightIndex(reservoir),false),surface,RTXDI_GetDIReservoirSampleUV(reservoir));
+        #if defined(HO_RTDI_SINGLE_DELTA)
+        // Initial already discarded opaque blockers. Cutouts still need the material ray.
+        float visibility=_HoRTDIFinalVisibilityEnabled!=0?_HoRTDIFinalVisibility.Load(int3(id.xy,0)):1;
+        #else
         float visibility=_HoRTDIFinalVisibilityEnabled!=0?_HoRTDIFinalVisibility.Load(int3(id.xy,0)):(RAB_GetConservativeVisibility(surface,sample)?1:0);
+        #endif
         if(_HoRTDIFinalVisibilityEnabled!=0&&HoDIUseAuxiliary())visibility=(uint)round(visibility*7)&1;
         RTXDI_StoreVisibilityInDIReservoir(reservoir,visibility.xxx,false);
         float3 radiance=sample.radiance*visibility*RTXDI_GetDIReservoirInvPdf(reservoir)/max(sample.solidAnglePdf,1e-12);
@@ -264,6 +276,7 @@ void HoDIShade(uint3 id,out uint peak)
             if(surface.material.roughness>=.03)specular=GGX_times_NdotL(surface.viewDir,L,surface.normal,max(.03,surface.material.roughness),surface.material.specularF0)*radiance;
         }
     }
+    #if !defined(HO_RTDI_SINGLE_DELTA)
     if(HoDIUseAuxiliary()&&RAB_IsSurfaceValid(surface))
     {
         RTXDI_RandomSamplerState rng=RTXDI_InitRandomSampler(id.xy,(uint)_HoRTDIFrameIndex,0x6f527bbdu);
@@ -291,7 +304,19 @@ void HoDIShade(uint3 id,out uint peak)
         float primaryWeight=RTXDI_GetDIReservoirLightIndex(reservoir)==HO_RTDI_ENVIRONMENT_LIGHT_INDEX?1:.5;
         diffuse=primaryWeight*diffuse+.25*auxiliaryD;specular=primaryWeight*specular+.25*auxiliaryS;diffuseLighting=primaryWeight*diffuseLighting+.25*auxiliaryLighting;
     }
+    #endif
     float receiver=RAB_IsSurfaceValid(surface)?1:0;
+    #if defined(HO_RTDI_SINGLE_DELTA)
+    // Retain the NRD raw signal's finite checks and material factors in registers.
+    if(_HoRTDIFlags.w>.5&&receiver>.5)
+    {
+        float3 diffFactor,specFactor;
+        NRD_MaterialFactors(surface.normal,surface.viewDir,surface.material.diffuseAlbedo,surface.material.specularF0,surface.material.roughness,diffFactor,specFactor);
+        float3 specLighting=specular/specFactor;
+        diffuse=(all(isfinite(diffuseLighting))?max(0,diffuseLighting):0)*surface.material.diffuseAlbedo;
+        specular=(all(isfinite(specLighting))?max(0,specLighting):0)*specFactor;
+    }
+    #endif
     #if !defined(HO_RTDI_NRD_ACTIVE)
     _HoRTDIDiffuse[id.xy]=float4(diffuse,receiver);_HoRTDISpecular[id.xy]=float4(specular,receiver);
     #endif
@@ -317,27 +342,13 @@ void HoDIShade(uint3 id,out uint peak)
     _HoRTDINrdDiffuse[id.xy]=diffSignal;_HoRTDINrdSpecular[id.xy]=specSignal;
     _HoRTDINrdNormal[id.xy]=normal;_HoRTDINrdViewZ[id.xy]=viewZ;
     #endif
-    #if defined(HO_RTDI_NRD_ACTIVE)
-    RTXDI_StoreDIReservoir(reservoir,HoDILayout(),id.xy,1);
-}
-[numthreads(8,8,1)]void SaveHistory(uint3 id:SV_DispatchThreadID)
-{
-    if(!HoDIInside(id.xy))return;
-    RAB_Surface surface=RAB_GetGBufferSurface(id.xy,false);
-    RTXDI_DIReservoir reservoir=RTXDI_LoadDIReservoir(HoDILayout(),id.xy,1);
+    RTXDI_StoreDIReservoir(reservoir,HoDILayout(),id.xy,HoDICurrentSlot());
+    #if !defined(HO_RTDI_NRD_ACTIVE)
+    HoRTWritePrimaryHistory(id.xy,surface);
     #endif
-    RTXDI_StoreDIReservoir(reservoir,HoDILayout(),id.xy,0);
-    HoRTDIPrimaryHistory history=(HoRTDIPrimaryHistory)0;
-    if(RAB_IsSurfaceValid(surface))
-    {
-        float2 uv=(float2(id.xy)+.5)/_HoRTDIFrame.xy;
-        history.depth=asuint(HoSurfaceAssociationRawDepth(uv));
-        history.shadingNormal=HoDIPackNormal(surface.normal);history.geometricNormal=HoDIPackNormal(surface.geoNormal);
-        history.diffuse=HoDIPack(float4(surface.material.diffuseAlbedo,1));history.specular=HoDIPack(float4(surface.material.specularF0,surface.material.roughness));
-    }
-    _HoRTDIHistory[id.y*(uint)_HoRTDIFrame.x+id.x]=history;
 }
 [numthreads(8,8,1)]void Shade(uint3 id:SV_DispatchThreadID){uint peak;HoDIShade(id,peak);}
+[numthreads(8,8,1)]void ShadeDelta(uint3 id:SV_DispatchThreadID){uint peak;HoDIShade(id,peak);}
 [numthreads(8,8,1)]void ShadeNRD(uint3 id:SV_DispatchThreadID,uint index:SV_GroupIndex)
 {
     #if defined(HO_RTDI_NRD_ACTIVE)
@@ -363,5 +374,6 @@ void HoDIShade(uint3 id,out uint peak)
     }
     float receiver=RAB_IsSurfaceValid(surface)?1:0;
     _HoRTDINrdOutputDiffuse[id.xy]=float4(diffuse,receiver);_HoRTDINrdOutputSpecular[id.xy]=float4(specular,receiver);
+    HoRTWritePrimaryHistory(id.xy,surface);
     #endif
 }

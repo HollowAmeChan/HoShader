@@ -21,7 +21,7 @@ namespace HoUrpExtension.RTDI
         // by the collector before this snapshot is constructed.
         private readonly struct PassSettings
         {
-            internal readonly bool useEnvironment, temporal, spatial;
+            internal readonly bool useEnvironment, temporal, spatial, denoise;
             internal readonly int environmentSamples, environmentBrdfSamples, initialSamples, maxHistory, spatialSamples;
             internal readonly float spatialRadius, rayBias, environmentIntensity;
             internal PassSettings(HoRTDISettings source, HoRTDIViewSettings view)
@@ -29,6 +29,7 @@ namespace HoUrpExtension.RTDI
                 useEnvironment = view.useEnvironment;
                 temporal = view.temporal;
                 spatial = view.spatial;
+                denoise = view.denoise;
                 environmentSamples = view.environmentSamples;
                 environmentBrdfSamples = view.environmentBrdfSamples;
                 initialSamples = view.initialSamples;
@@ -43,17 +44,19 @@ namespace HoUrpExtension.RTDI
         private HoRTDIContext context; private HoRTView sceneView; private ComputeShader shader; private PassSettings settings;
         private RayTracingShader finalVisibilityShader;
         private HoRTAnalyticLight[] lights; private Light[] lightKeys; private int lightCount, localLightCount, signature;
+        private ComputeShader[] nrdShaders;
         private int requestedFinalSamples;
         internal HoRTDIPass()
         {
             renderPassEvent = RenderPassEvent.BeforeRenderingOpaques;
         }
-        internal void Setup(HoRTDIContext context, HoRTView sceneView, ComputeShader shader, RayTracingShader finalVisibilityShader, HoRTDISettings settings, HoRTDIViewSettings view, HoRTAnalyticLight[] lights, Light[] keys, int count, int localCount, int signature)
+        internal void Setup(HoRTDIContext context, HoRTView sceneView, ComputeShader shader, RayTracingShader finalVisibilityShader, ComputeShader[] nrdShaders, HoRTDISettings settings, HoRTDIViewSettings view, HoRTAnalyticLight[] lights, Light[] keys, int count, int localCount, int signature)
         {
             this.context = context;
             this.sceneView = sceneView;
             this.shader = shader;
             this.finalVisibilityShader = finalVisibilityShader;
+            this.nrdShaders = nrdShaders;
             this.settings = new PassSettings(settings, view);
             this.lights = lights;
             lightKeys = keys;
@@ -64,6 +67,7 @@ namespace HoUrpExtension.RTDI
         }
         private sealed class Data
         {
+            internal TextureHandle surfaces;
             internal HoRTDIContext context; internal HoRTScene.Inputs scene; internal HoRTPrimarySurfaceInputs primary;
             internal ComputeShader shader; internal PassSettings settings; internal HoRTDIContext.LightFrame lightFrame;
             internal RayTracingShader finalVisibilityShader;
@@ -71,6 +75,7 @@ namespace HoUrpExtension.RTDI
             internal HoRTDIProjectionSample projectionSample;
             internal double renderTime;
             internal int finalSamples;
+            internal bool SingleDelta => lightCount == 1 && !context.environmentSampling;
             internal float[] auxiliaryCDF;
             internal GraphicsBuffer auxiliaryCDFBuffer, auxiliarySecondaryBuffer;
             internal TextureHandle diffuse, specular, powerPdf;
@@ -100,7 +105,7 @@ namespace HoUrpExtension.RTDI
         private static void PrepareAuxiliary(Data d)
         {
             var c = d.context;
-            if (d.lightCount == 0 || (d.lightCount == 1 && !c.environmentSampling))
+            if (d.lightCount == 0 || d.SingleDelta)
                 d.finalSamples = 1;
             c.PrepareAuxiliary(d.finalSamples > 1, d.lightCount, c.finalVisibility != null);
             d.auxiliaryCDFBuffer = c.auxiliaryCDF ?? c.currentToPrevious;
@@ -114,6 +119,7 @@ namespace HoUrpExtension.RTDI
         public override void RecordRenderGraph(RenderGraph graph, ContextContainer frame)
         {
             var camera = frame.Get<UniversalCameraData>();
+            var surfaces = HoRTLightingSurfaces.Prepare(graph, frame, shader, context.width, context.height);
             using (var builder = graph.AddUnsafePass<Data>("Ho-RTDI reference DI passes", out var data))
             {
                 var source = Snapshot(camera.camera, camera.GetViewMatrix(), camera.GetProjectionMatrix());
@@ -135,6 +141,8 @@ namespace HoUrpExtension.RTDI
                 data.finalSamples = source.finalSamples;
                 data.scene = sceneView.Read(graph, builder);
                 data.primary = HoRTPrimarySurfaceInputs.Read(graph, frame, builder);
+                data.surfaces = surfaces;
+                builder.UseTexture(surfaces);
                 if (context.finalVisibility != null)
                     builder.UseTexture(graph.ImportTexture(context.finalVisibility), AccessFlags.ReadWrite);
                 data.environment = TextureHandle.nullHandle;
@@ -143,6 +151,9 @@ namespace HoUrpExtension.RTDI
                 data.environmentParameters = data.environmentTint = data.environmentConstant = Vector4.zero;
                 var sky = frame.GetOrCreate<HoAtmosphereRenderGraphResources>();
                 context.PrepareEnvironment(settings.useEnvironment && settings.environmentIntensity > 0 && sky.IsValid);
+                // Only the graph knows if the sky actually produced a sampleable environment.
+                // A single analytic light has no selection noise and never runs RELAX.
+                context.PrepareDenoiser(settings.denoise, data.SingleDelta, nrdShaders);
                 if (context.environmentSampling)
                 {
                     data.environment = sky.radianceTexture;
@@ -209,8 +220,9 @@ namespace HoUrpExtension.RTDI
             }
             // One delta light and no environment has no light/UV uncertainty.
             // Keep its exact initial estimate instead of injecting resampling variance.
-            bool singleDelta = d.lightCount == 1 && !c.environmentSampling;
+            bool singleDelta = d.SingleDelta;
             bool temporal = !singleDelta && d.settings.temporal && c.historyValid && c.sceneRevision == d.revision && c.settingsSignature == d.signature;
+            bool spatial = !singleDelta && d.settings.spatial;
             c.lastTemporal = temporal;
             bool reset = false, timeReset = false, traceConfidence = false;
             c.lastNrdReset = false;
@@ -258,7 +270,7 @@ namespace HoUrpExtension.RTDI
                 cmd.SetBufferData(d.auxiliaryCDFBuffer, d.auxiliaryCDF);
             foreach (var stage in ReferenceStages)
             {
-                if (singleDelta && (stage == "Temporal" || stage == "Spatial"))
+                if ((stage == "Temporal" && !temporal) || (stage == "Spatial" && !spatial))
                     continue;
                 if ((stage == "BuildPowerPdf" || stage == "Presample") && !c.powerSampling)
                     continue;
@@ -266,7 +278,9 @@ namespace HoUrpExtension.RTDI
                     continue;
                 if (stage == "BuildEnvironmentPdf" && c.environmentPdfReady && c.environmentPdfRevision == d.environmentRevision)
                     continue;
-                string name = stage == "Shade" && c.nrd != null ? "ShadeNRD" : stage;
+                string name = stage;
+                if (stage == "Shade")
+                    name = singleDelta ? "ShadeDelta" : c.nrd != null ? "ShadeNRD" : "Shade";
                 if (stage == "Shade" && c.finalVisibility != null)
                 {
                     using (new ProfilingScope(cmd, FinalVisibilityProfiling))
@@ -278,6 +292,7 @@ namespace HoUrpExtension.RTDI
                 cmd.SetComputeBufferParam(d.shader, kernel, "_HoRTDIRuntimeAuxiliaryCDF", d.auxiliaryCDFBuffer);
                 cmd.SetComputeBufferParam(d.shader, kernel, "_HoRTDIRuntimeAuxiliarySecondary", d.auxiliarySecondaryBuffer);
                 d.primary.Bind(CommandBufferHelpers.GetComputeCommandBuffer(cmd), d.shader, kernel);
+                cmd.SetComputeTextureParam(d.shader, kernel, HoRTLightingSurfaces.TextureId, d.surfaces);
                 cmd.SetComputeBufferParam(d.shader, kernel, "_HoRTDILights", c.lights);
                 cmd.SetComputeBufferParam(d.shader, kernel, "_HoRTDIReservoirs", c.reservoirs);
                 cmd.SetComputeIntParam(d.shader, "_HoRTDIFinalVisibilityEnabled", c.finalVisibility != null ? 1 : 0);
@@ -300,7 +315,7 @@ namespace HoUrpExtension.RTDI
                 cmd.SetComputeVectorParam(d.shader, "_HoRTDIFrame", new Vector4(c.width, c.height, d.lightCount, d.localLightCount));
                 cmd.SetComputeVectorParam(d.shader, "_HoRTDISettings", new Vector4(Mathf.Clamp(d.settings.initialSamples, 1, 32), Mathf.Clamp(d.settings.spatialSamples, 1, 16), Mathf.Clamp(d.settings.spatialRadius, 1, 32), Mathf.Max(.00001f, d.settings.rayBias)));
                 int historyLimit = Mathf.Clamp(d.settings.maxHistory, 1, 32);
-                cmd.SetComputeVectorParam(d.shader, "_HoRTDIFlags", new Vector4(temporal ? 1 : 0, d.settings.spatial ? 1 : 0, historyLimit, 0));
+                cmd.SetComputeVectorParam(d.shader, "_HoRTDIFlags", new Vector4(temporal ? 1 : 0, spatial ? 1 : 0, historyLimit, singleDelta && d.settings.denoise ? 1 : 0));
                 cmd.SetComputeVectorParam(d.shader, "_HoRTDIReservoirLayout", new Vector4(c.rowPitch, c.arrayPitch, 0, 0));
                 cmd.SetComputeIntParam(d.shader, "_HoRTDIFrameIndex", c.frame);
                 cmd.SetComputeMatrixParam(d.shader, "_HoRTDIPreviousVP", c.previousVP);
@@ -353,6 +368,7 @@ namespace HoUrpExtension.RTDI
                 cmd.DispatchCompute(d.shader, select, 1, 1, 1);
                 int normalize = d.shader.FindKernel("NormalizeNRD");
                 d.primary.Bind(CommandBufferHelpers.GetComputeCommandBuffer(cmd), d.shader, normalize);
+                cmd.SetComputeTextureParam(d.shader, normalize, HoRTLightingSurfaces.TextureId, d.surfaces);
                 cmd.SetComputeBufferParam(d.shader, normalize, "_HoRTDINrdScale", c.nrdScale);
                 cmd.SetComputeTextureParam(d.shader, normalize, "_HoRTDINrdDiffuse", c.nrdDiffuse.nameID);
                 cmd.SetComputeTextureParam(d.shader, normalize, "_HoRTDINrdSpecular", c.nrdSpecular.nameID);
@@ -360,85 +376,72 @@ namespace HoUrpExtension.RTDI
                 cmd.SetComputeTextureParam(d.shader, normalize, "_HoRTDISpecular", c.specular.nameID);
                 cmd.SetComputeTextureParam(d.shader, normalize, "_HoRTDIPreviousLuminance", c.previousLuminance.nameID);
                 cmd.DispatchCompute(d.shader, normalize, (c.width + 7) / 8, (c.height + 7) / 8, 1);
-                if (singleDelta)
+                cmd.SetComputeIntParam(d.shader, "_HoRTDINrdHistoryReady", reset || timeReset ? 0 : 1);
+                // Confidence needs previous primary guides even when the
+                // independent RTXDI temporal-reservoir stage is disabled.
+                cmd.SetComputeVectorParam(d.shader, "_HoRTDIFlags", new Vector4(reset || timeReset ? 0 : 1, d.settings.spatial ? 1 : 0, Mathf.Clamp(d.settings.maxHistory, 1, 32), 0));
+                foreach (string stage in new[] { "Gradients", "FilterGradients", "Confidence" })
                 {
-                    // The per-pixel delta estimate is already noise-free. Preserve
-                    // hard visibility edges instead of temporally filtering them.
-                    cmd.CopyTexture(c.diffuse.nameID, c.nrdOutputDiffuse.nameID);
-                    cmd.CopyTexture(c.specular.nameID, c.nrdOutputSpecular.nameID);
-                    c.nrdHistoryValid = false;
-                }
-                else
-                {
-                    cmd.SetComputeIntParam(d.shader, "_HoRTDINrdHistoryReady", reset || timeReset ? 0 : 1);
-                    // Confidence needs previous primary guides even when the
-                    // independent RTXDI temporal-reservoir stage is disabled.
-                    cmd.SetComputeVectorParam(d.shader, "_HoRTDIFlags", new Vector4(reset || timeReset ? 0 : 1, d.settings.spatial ? 1 : 0, Mathf.Clamp(d.settings.maxHistory, 1, 32), 0));
-                    foreach (string stage in new[] { "Gradients", "FilterGradients", "Confidence" })
+                    if (stage == "Gradients" && traceConfidence)
                     {
-                        if (stage == "Gradients" && traceConfidence)
-                        {
-                            using (new ProfilingScope(cmd, VisibilityGradientsProfiling))
-                                DispatchVisibilityGradients(cmd, d, !(reset || timeReset));
-                            continue;
-                        }
-                        int k = d.shader.FindKernel(stage);
-                        d.scene.BuildAndBind(cmd, d.shader, k);
-                        BindEnvironment(cmd, d, k);
-                        d.primary.Bind(CommandBufferHelpers.GetComputeCommandBuffer(cmd), d.shader, k);
-                        cmd.SetComputeBufferParam(d.shader, k, "_HoRTDIReservoirs", c.reservoirs);
-                        cmd.SetComputeBufferParam(d.shader, k, "_HoRTDIHistory", c.history);
-                        cmd.SetComputeBufferParam(d.shader, k, "_HoRTDILights", c.lights);
-                        cmd.SetComputeBufferParam(d.shader, k, "_HoRTDIPreviousLights", c.previousLights);
-                        cmd.SetComputeBufferParam(d.shader, k, "_HoRTDICurrentToPrevious", c.currentToPrevious);
-                        cmd.SetComputeBufferParam(d.shader, k, "_HoRTDIPreviousToCurrent", c.previousToCurrent);
-                        cmd.SetComputeTextureParam(d.shader, k, "_HoRTDIDiffuse", c.diffuse.nameID);
-                        cmd.SetComputeTextureParam(d.shader, k, "_HoRTDISpecular", c.specular.nameID);
-                        cmd.SetComputeTextureParam(d.shader, k, "_HoRTDIPreviousLuminance", c.previousLuminance.nameID);
-                        cmd.SetComputeTextureParam(d.shader, k, "_HoRTDIGradientA", c.gradientA.nameID);
-                        cmd.SetComputeTextureParam(d.shader, k, "_HoRTDIGradientB", c.gradientB.nameID);
-                        cmd.SetComputeTextureParam(d.shader, k, "_HoRTDIDiffConfidence", c.diffConfidence.nameID);
-                        cmd.SetComputeTextureParam(d.shader, k, "_HoRTDISpecConfidence", c.specConfidence.nameID);
-                        int iterations = stage == "FilterGradients" ? 4 : 1;
-                        if (stage == "FilterGradients" && traceConfidence)
-                            iterations = 0;
-                        for (int step = 0; step < iterations; step++)
-                        {
-                            cmd.SetComputeIntParam(d.shader, "_HoRTDIGradientPass", step);
-                            cmd.DispatchCompute(d.shader, k, ((c.width + 2) / 3 + 7) / 8, ((c.height + 2) / 3 + 7) / 8, 1);
-                        }
+                        using (new ProfilingScope(cmd, VisibilityGradientsProfiling))
+                            DispatchVisibilityGradients(cmd, d, !(reset || timeReset));
+                        continue;
                     }
-                    common.confidence = 1;
-                    var external = new Dictionary<string, RenderTargetIdentifier>
+                    int k = d.shader.FindKernel(stage);
+                    d.scene.BuildAndBind(cmd, d.shader, k);
+                    BindEnvironment(cmd, d, k);
+                    d.primary.Bind(CommandBufferHelpers.GetComputeCommandBuffer(cmd), d.shader, k);
+                    cmd.SetComputeTextureParam(d.shader, k, HoRTLightingSurfaces.TextureId, d.surfaces);
+                    cmd.SetComputeBufferParam(d.shader, k, "_HoRTDIReservoirs", c.reservoirs);
+                    cmd.SetComputeBufferParam(d.shader, k, "_HoRTDIHistory", c.history);
+                    cmd.SetComputeBufferParam(d.shader, k, "_HoRTDILights", c.lights);
+                    cmd.SetComputeBufferParam(d.shader, k, "_HoRTDIPreviousLights", c.previousLights);
+                    cmd.SetComputeBufferParam(d.shader, k, "_HoRTDICurrentToPrevious", c.currentToPrevious);
+                    cmd.SetComputeBufferParam(d.shader, k, "_HoRTDIPreviousToCurrent", c.previousToCurrent);
+                    cmd.SetComputeTextureParam(d.shader, k, "_HoRTDIDiffuse", c.diffuse.nameID);
+                    cmd.SetComputeTextureParam(d.shader, k, "_HoRTDISpecular", c.specular.nameID);
+                    cmd.SetComputeTextureParam(d.shader, k, "_HoRTDIPreviousLuminance", c.previousLuminance.nameID);
+                    cmd.SetComputeTextureParam(d.shader, k, "_HoRTDIGradientA", c.gradientA.nameID);
+                    cmd.SetComputeTextureParam(d.shader, k, "_HoRTDIGradientB", c.gradientB.nameID);
+                    cmd.SetComputeTextureParam(d.shader, k, "_HoRTDIDiffConfidence", c.diffConfidence.nameID);
+                    cmd.SetComputeTextureParam(d.shader, k, "_HoRTDISpecConfidence", c.specConfidence.nameID);
+                    int iterations = stage == "FilterGradients" ? 4 : 1;
+                    if (stage == "FilterGradients" && traceConfidence)
+                        iterations = 0;
+                    for (int step = 0; step < iterations; step++)
                     {
-                        ["IN_MV"] = new RenderTargetIdentifier(Texture2D.blackTexture),
-                        ["IN_NORMAL_ROUGHNESS"] = c.nrdNormal.nameID,
-                        ["IN_VIEWZ"] = c.nrdViewZ.nameID,
-                        ["IN_DIFF_RADIANCE_HITDIST"] = c.nrdDiffuse.nameID,
-                        ["IN_SPEC_RADIANCE_HITDIST"] = c.nrdSpecular.nameID,
-                        ["OUT_DIFF_RADIANCE_HITDIST"] = c.nrdOutputDiffuse.nameID,
-                        ["OUT_SPEC_RADIANCE_HITDIST"] = c.nrdOutputSpecular.nameID,
-                        ["IN_DIFF_CONFIDENCE"] = c.diffConfidence.nameID,
-                        ["IN_SPEC_CONFIDENCE"] = c.specConfidence.nameID,
-                        ["IN_DISOCCLUSION_THRESHOLD_MIX"] = new RenderTargetIdentifier(Texture2D.blackTexture)
-                    };
-                    c.nrd.BindPrimaryGuide(cmd, d.primary, c.history, !(reset || timeReset), c.nrdScale);
-                    cmd.BeginSample("HoRTDI NRD RELAX");
-                    c.nrd.Record(cmd, common, external);
-                    cmd.EndSample("HoRTDI NRD RELAX");
-                    int kernel = d.shader.FindKernel("ResolveNRD");
-                    cmd.SetComputeBufferParam(d.shader, kernel, "_HoRTDINrdScale", c.nrdScale);
-                    d.primary.Bind(CommandBufferHelpers.GetComputeCommandBuffer(cmd), d.shader, kernel);
-                    cmd.SetComputeTextureParam(d.shader, kernel, "_HoRTDINrdOutputDiffuse", c.nrdOutputDiffuse.nameID);
-                    cmd.SetComputeTextureParam(d.shader, kernel, "_HoRTDINrdOutputSpecular", c.nrdOutputSpecular.nameID);
-                    cmd.DispatchCompute(d.shader, kernel, (c.width + 7) / 8, (c.height + 7) / 8, 1);
-                    c.nrdHistoryValid = true;
+                        cmd.SetComputeIntParam(d.shader, "_HoRTDIGradientPass", step);
+                        cmd.DispatchCompute(d.shader, k, ((c.width + 2) / 3 + 7) / 8, ((c.height + 2) / 3 + 7) / 8, 1);
+                    }
                 }
-                int historyKernel = d.shader.FindKernel("SaveHistory");
-                d.primary.Bind(CommandBufferHelpers.GetComputeCommandBuffer(cmd), d.shader, historyKernel);
-                cmd.SetComputeBufferParam(d.shader, historyKernel, "_HoRTDIReservoirs", c.reservoirs);
-                cmd.SetComputeBufferParam(d.shader, historyKernel, "_HoRTDIHistory", c.history);
-                cmd.DispatchCompute(d.shader, historyKernel, (c.width + 7) / 8, (c.height + 7) / 8, 1);
+                common.confidence = 1;
+                var external = new Dictionary<string, RenderTargetIdentifier>
+                {
+                    ["IN_MV"] = new RenderTargetIdentifier(Texture2D.blackTexture),
+                    ["IN_NORMAL_ROUGHNESS"] = c.nrdNormal.nameID,
+                    ["IN_VIEWZ"] = c.nrdViewZ.nameID,
+                    ["IN_DIFF_RADIANCE_HITDIST"] = c.nrdDiffuse.nameID,
+                    ["IN_SPEC_RADIANCE_HITDIST"] = c.nrdSpecular.nameID,
+                    ["OUT_DIFF_RADIANCE_HITDIST"] = c.nrdOutputDiffuse.nameID,
+                    ["OUT_SPEC_RADIANCE_HITDIST"] = c.nrdOutputSpecular.nameID,
+                    ["IN_DIFF_CONFIDENCE"] = c.diffConfidence.nameID,
+                    ["IN_SPEC_CONFIDENCE"] = c.specConfidence.nameID,
+                    ["IN_DISOCCLUSION_THRESHOLD_MIX"] = new RenderTargetIdentifier(Texture2D.blackTexture)
+                };
+                c.nrd.BindPrimaryGuide(cmd, d.primary, c.history, !(reset || timeReset), c.nrdScale);
+                cmd.BeginSample("HoRTDI NRD RELAX");
+                c.nrd.Record(cmd, common, external);
+                cmd.EndSample("HoRTDI NRD RELAX");
+                int kernel = d.shader.FindKernel("ResolveNRD");
+                cmd.SetComputeBufferParam(d.shader, kernel, "_HoRTDIHistory", c.history);
+                cmd.SetComputeBufferParam(d.shader, kernel, "_HoRTDINrdScale", c.nrdScale);
+                d.primary.Bind(CommandBufferHelpers.GetComputeCommandBuffer(cmd), d.shader, kernel);
+                cmd.SetComputeTextureParam(d.shader, kernel, HoRTLightingSurfaces.TextureId, d.surfaces);
+                cmd.SetComputeTextureParam(d.shader, kernel, "_HoRTDINrdOutputDiffuse", c.nrdOutputDiffuse.nameID);
+                cmd.SetComputeTextureParam(d.shader, kernel, "_HoRTDINrdOutputSpecular", c.nrdOutputSpecular.nameID);
+                cmd.DispatchCompute(d.shader, kernel, (c.width + 7) / 8, (c.height + 7) / 8, 1);
+                c.nrdHistoryValid = true;
             }
             cmd.SetGlobalFloat("_HoRTDIActive", 1);
             cmd.SetGlobalTexture("_HoRTDIDiffuseTexture", c.PublishedDiffuse.nameID);
@@ -476,6 +479,7 @@ namespace HoUrpExtension.RTDI
             d.primary.Bind(CommandBufferHelpers.GetRasterCommandBuffer(cmd));
             d.scene.BuildAndBind(cmd, rayShader);
             cmd.SetRayTracingShaderPass(rayShader, "HoRTDIVisibility");
+            cmd.SetRayTracingTextureParam(rayShader, HoRTLightingSurfaces.TextureId, d.surfaces);
             cmd.SetRayTracingBufferParam(rayShader, "_HoRTDIReservoirs", c.reservoirs);
             cmd.SetRayTracingBufferParam(rayShader, "_HoRTDILights", c.lights);
             cmd.SetRayTracingIntParam(rayShader, "_HoRTDIFinalSamples", d.finalSamples);

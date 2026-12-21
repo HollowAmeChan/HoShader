@@ -7,7 +7,7 @@ float4 _HoRTSceneState; // built input, metadata capacity, active instances, res
 
 #include "HoRTSceneHit.hlsl"
 
-HoRTSceneHit HoRTTraceScene(float3 origin, float3 direction, float tMin, float tMax, uint mask)
+HoRTSceneHit HoRTTraceScene(float3 origin, float3 direction, float tMin, float tMax, uint mask, bool visibilityOnly = false)
 {
     HoRTSceneHit hit = (HoRTSceneHit)0;
     if (_HoRTSceneState.x < .5) { hit.status = 4; return hit; }
@@ -22,9 +22,12 @@ HoRTSceneHit HoRTTraceScene(float3 origin, float3 direction, float tMin, float t
     // real material alpha in its native final-visibility pass before shading.
     const uint flags = RAY_FLAG_CULL_NON_OPAQUE | RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES;
     UnityRayQuery<flags> query;
-    query.TraceRayInline(_HoRTSceneAccelerationStructure, flags, mask, ray);
+    // For a binary occlusion test even a triangle with invalid metadata blocks the ray.
+    uint rayFlags = flags | (visibilityOnly ? RAY_FLAG_ACCEPT_FIRST_HIT_AND_END_SEARCH : 0);
+    query.TraceRayInline(_HoRTSceneAccelerationStructure, rayFlags, mask, ray);
     while (query.Proceed()) { }
     if (query.CommittedStatus() != COMMITTED_TRIANGLE_HIT) return hit;
+    if (visibilityOnly) { hit.status = 1; return hit; }
     uint id = query.CommittedInstanceID(); uint primitive = query.CommittedPrimitiveIndex();
     if (id == 0 || id >= (uint)_HoRTSceneState.y) { hit.status = 2; return hit; }
     uint4 entry = _HoRTSceneInstances[id];

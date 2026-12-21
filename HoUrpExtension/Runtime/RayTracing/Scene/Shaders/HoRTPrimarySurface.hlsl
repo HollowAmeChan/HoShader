@@ -39,6 +39,18 @@ struct HoRTPrimarySurface
 
 bool HoRTPrimaryFinite3(float3 v) { return IsFinite(v.x) && IsFinite(v.y) && IsFinite(v.z); }
 
+void HoRTLoadPrimaryGeometry(float2 uv, out float3 positionWS, out float3 shadingNormalWS, out float3 geometricNormalWS)
+{
+    float rawDepth = HoSurfaceAssociationRawDepth(uv);
+    #if !UNITY_REVERSED_Z
+        rawDepth = lerp(UNITY_NEAR_CLIP_VALUE, 1, rawDepth);
+    #endif
+    positionWS = ComputeWorldSpacePosition(uv, rawDepth, _HoRTPrimaryInverseViewProjection);
+    float4 normal = SAMPLE_TEXTURE2D_X_LOD(_HoRTPrimaryNormal, sampler_PointClamp, uv, 0);
+    geometricNormalWS = HoSurfaceOctDecode(normal.ba);
+    shadingNormalWS = HoSurfaceOctDecode(normal.rg);
+}
+
 bool HoRTTryLoadPrimarySurface(uint2 pixel, out HoRTPrimarySurface surface)
 {
     surface = (HoRTPrimarySurface)0;
@@ -53,15 +65,8 @@ bool HoRTTryLoadPrimarySurface(uint2 pixel, out HoRTPrimarySurface surface)
 
     HoRTPrimarySurface value = (HoRTPrimarySurface)0;
     value.status = HO_SURFACE_ASSOCIATION_MATCH;
-    float rawDepth = HoSurfaceAssociationRawDepth(uv);
-    #if !UNITY_REVERSED_Z
-        rawDepth = lerp(UNITY_NEAR_CLIP_VALUE, 1, rawDepth);
-    #endif
-    value.positionWS = ComputeWorldSpacePosition(uv, rawDepth, _HoRTPrimaryInverseViewProjection);
+    HoRTLoadPrimaryGeometry(uv, value.positionWS, value.shadingNormalWS, value.geometricNormalWS);
     value.eyeDepth = eyeDepth;
-    float4 normal = SAMPLE_TEXTURE2D_X_LOD(_HoRTPrimaryNormal, sampler_PointClamp, uv, 0);
-    value.geometricNormalWS = HoSurfaceOctDecode(normal.ba);
-    value.shadingNormalWS = HoSurfaceOctDecode(normal.rg);
     value.viewDirectionWS = _HoRTPrimaryClipParameters.z > .5 ? normalize(_HoRTPrimaryTowardsEye.xyz)
         : normalize(_HoRTPrimaryCameraPosition.xyz - value.positionWS);
     value.baseColor = SAMPLE_TEXTURE2D_X_LOD(_HoRTPrimaryColor, sampler_PointClamp, uv, 0).rgb;

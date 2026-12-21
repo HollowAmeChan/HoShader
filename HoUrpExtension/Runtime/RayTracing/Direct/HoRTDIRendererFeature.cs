@@ -29,7 +29,17 @@ namespace HoUrpExtension.RTDI
         private Material debugMaterial;
         private bool registered;
         public HoRTDISettings Settings => settings;
-        public string Status { get; private set; } = "未生产";
+        private string status = "未生产";
+        private HoRTDIContext statusContext;
+        public string Status
+        {
+            get
+            {
+                // The graph resolves the actual sample count after the sky becomes available.
+                string result = statusContext?.auxiliaryCDF != null ? status + " / 三最终样本" : status;
+                return statusContext?.nrdStatus is string denoiser ? result + " / " + denoiser : result;
+            }
+        }
         internal HoRTDIContext LastContext => contexts.Last;
         internal HoRTDIContext ContextForCamera(Camera camera) => contexts.ForCamera(camera);
         internal HoRTView SceneViewForCamera(Camera camera) => contexts.ViewForCamera(camera);
@@ -94,10 +104,14 @@ namespace HoUrpExtension.RTDI
             var request = new HoRTViewRequest(settings.geometryLayers.value, settings.excludedRayMaterials,
                 profileKey: sceneProfileKey, createProfile: createSceneProfile);
             if (!HoRTRendererFeature.Declare(renderer, camera, this, request, out var reason))
-                Status = "Ho-RT：" + reason;
+            {
+                statusContext = null;
+                status = "Ho-RT：" + reason;
+            }
         }
         public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData data)
         {
+            statusContext = null;
             var camera = data.cameraData.camera;
             var volume = VolumeManager.instance.stack.GetComponent<HoRTDIVolume>();
             var viewSettings = new HoRTDIViewSettings(settings, volume);
@@ -105,19 +119,19 @@ namespace HoUrpExtension.RTDI
                 || (camera.cameraType != CameraType.Game && (camera.cameraType != CameraType.SceneView || !settings.inSceneView)))
             {
                 contexts.Release(camera);
-                Status = viewSettings.enabled ? "当前相机未生产" : "未生产：Volume 未启用 RTDI";
+                status = viewSettings.enabled ? "当前相机未生产" : "未生产：Volume 未启用 RTDI";
                 return;
             }
             if (!HoRTScene.IsSupported || shader == null)
             {
                 contexts.Release(camera);
-                Status = "需要 D3D12 inline RT 与 Compute Shader";
+                status = "需要 D3D12 inline RT 与 Compute Shader";
                 return;
             }
             if (!HoRTRendererFeature.TryAcquire(renderer, camera, this, out var sceneView, out var sceneReason))
             {
                 contexts.Release(camera);
-                Status = "Ho-RT：" + sceneReason;
+                status = "Ho-RT：" + sceneReason;
                 return;
             }
             var scene = sceneView.Scene;
@@ -127,7 +141,7 @@ namespace HoUrpExtension.RTDI
             if (!SystemInfo.IsFormatSupported(format, GraphicsFormatUsage.LoadStore))
             {
                 contexts.Release(camera);
-                Status = "无 HDR UAV 格式";
+                status = "无 HDR UAV 格式";
                 return;
             }
             var lights = sceneView.GetLights(settings.lightLayers.value, HoRTLightOrder.LocalThenDirectional);
@@ -144,17 +158,13 @@ namespace HoUrpExtension.RTDI
             context.Prepare(descriptor.width, descriptor.height, lights.count, format);
             context.PrepareFinalVisibility(scene.CutoutCount > 0);
             context.PreparePower(lights.localCount, viewSettings.localSampling == HoRTDILocalSampling.Power);
-            context.PrepareDenoiser(viewSettings.denoise, nrdShaders);
             HoAttributeCompositeConsumerRegistry.DeclareForCamera(camera, this, "RTDI primary material surface", System.Array.Empty<HoACQueryDescriptor>(), null, HoACDemandResources.MaterialSurface | HoACDemandResources.HighPrecisionSurfaceNormal);
-            pass.Setup(context, sceneView, shader, finalVisibilityShader, settings, viewSettings,
+            pass.Setup(context, sceneView, shader, finalVisibilityShader, nrdShaders, settings, viewSettings,
                 lights.values, lights.keys, lights.count, lights.localCount, signature);
             renderer.EnqueuePass(pass);
-            Status = $"RTXDI DI：{(context.powerSampling ? "功率" : "均匀")} / {lights.localCount} 局部 / {lights.count - lights.localCount} 方向灯 / {scene.InstanceCount} RT submesh / 排除 {lights.excluded} 灯、{scene.Rejections.Count} 几何项";
-            Status += " / RTDI product";
-            if (viewSettings.finalSampling == HoRTDIFinalSampling.TripleAnalytic)
-                Status += " / 三最终样本";
-            if (viewSettings.denoise)
-                Status += " / " + context.nrdStatus;
+            status = $"RTXDI DI：{(context.powerSampling ? "功率" : "均匀")} / {lights.localCount} 局部 / {lights.count - lights.localCount} 方向灯 / {scene.InstanceCount} RT submesh / 排除 {lights.excluded} 灯、{scene.Rejections.Count} 几何项";
+            status += " / RTDI product";
+            statusContext = context;
             if (volume != null && volume.debugMode.value != HoRTDIDebugMode.Off && (camera.cameraType == CameraType.SceneView ? volume.debugInSceneView.value : volume.debugInGameView.value))
             {
                 if (debugMaterial == null && debugShader != null)
@@ -169,6 +179,7 @@ namespace HoUrpExtension.RTDI
         }
         private void DisposeResources()
         {
+            statusContext = null;
             HoAttributeCompositeConsumerRegistry.Remove(this);
             contexts.Clear();
             createSceneProfile = null;

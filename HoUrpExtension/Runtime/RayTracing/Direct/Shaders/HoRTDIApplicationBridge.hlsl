@@ -28,9 +28,13 @@ float4 _HoRTDIRISLayout; // tile size, tile count, power enabled, reserved
 
 float4 _HoRTDIFrame; // width, height, total light count, DI local region count (unused by GI)
 float4 _HoRTDISettings; // initial samples, spatial samples, spatial radius, ray bias
-float4 _HoRTDIFlags; // temporal history valid, spatial enabled, max history, reserved
+float4 _HoRTDIFlags; // temporal history valid, spatial enabled, max history, single-light NRD raw factors
 float4 _HoRTDIReservoirLayout;
 int _HoRTDIFrameIndex;
+// Shade writes the final reservoir in place. Confidence can read both
+// completed frames until resolve, then advancing the camera swaps the roles.
+uint HoDIPreviousSlot() { return (uint)_HoRTDIFrameIndex & 1u; }
+uint HoDICurrentSlot() { return HoDIPreviousSlot() ^ 1u; }
 float4x4 _HoRTDIPreviousInverseVP, _HoRTDIPreviousVP;
 float4 _HoRTDIPreviousCameraPosition, _HoRTDIPreviousTowardsEye, _HoRTDIPreviousViewZ;
 float4 _HoRTDIPreviousClipParameters;
@@ -75,6 +79,34 @@ float4 HoDIUnpack(uint v) { return float4(v&255,(v>>8)&255,(v>>16)&255,v>>24)/25
 uint HoDIPackNormal(float3 n) { uint2 p=(uint2)round(saturate(HoSurfaceOctEncode(n))*65535.0);return p.x|(p.y<<16); }
 float3 HoDIUnpackNormal(uint p) { return HoSurfaceOctDecode(float2(p&65535,p>>16)/65535.0); }
 float HoDILuminance(float3 v) { return dot(v,float3(.2126,.7152,.0722)); }
+// Reuse exactly the same oct16 normals and RGBA8 material as the RAB
+// history. An empty diffuse alpha marks a rejected primary association.
+Texture2D<uint4> _HoRTLightingSurfaces;
+bool HoRTHasLightingSurface(uint2 pixel)
+{
+    return (_HoRTLightingSurfaces.Load(int3(pixel,0)).z>>24)!=0;
+}
+#if defined(HO_RT_PREPARE_LIGHTING_SURFACES)
+RWTexture2D<uint4> _HoRTLightingSurfaceOutput;
+float4 _HoRTLightingSurfaceSize;
+[numthreads(8,8,1)]
+void PrepareLightingSurfaces(uint3 id:SV_DispatchThreadID)
+{
+    if(any(id.xy>=(uint2)_HoRTLightingSurfaceSize.xy))return;
+    HoRTPrimarySurface p;
+    uint4 packed=0;
+    if(HoRTTryLoadPrimarySurface(id.xy,p)&&p.eyeDepth>0)
+    {
+        float3 base=saturate(p.baseColor);
+        packed.x=HoDIPackNormal(p.shadingNormalWS);
+        packed.y=HoDIPackNormal(p.geometricNormalWS);
+        packed.z=HoDIPack(float4(base*(1-p.metallic),1));
+        packed.w=HoDIPack(float4(lerp(p.reflectance.xxx,base,p.metallic),p.perceptualRoughness));
+    }
+    _HoRTLightingSurfaceOutput[id.xy]=packed;
+}
+#endif
+
 RAB_Surface RAB_GetGBufferSurface(int2 pixel, bool previousFrame)
 {
     RAB_Surface s=RAB_EmptySurface();
@@ -96,18 +128,39 @@ RAB_Surface RAB_GetGBufferSurface(int2 pixel, bool previousFrame)
         float4 specular=HoDIUnpack(h.specular);s.material.specularF0=specular.rgb;s.material.roughness=specular.a;
         return s;
     }
-    HoRTPrimarySurface p;
-    if(!HoRTTryLoadPrimarySurface((uint2)pixel,p))return s;
-    s.worldPos=p.positionWS;s.viewDir=p.viewDirectionWS;s.viewDepth=p.eyeDepth;
-    // Canonicalize both frames identically, including a producer's FP16 fallback.
-    s.normal=HoDIUnpackNormal(HoDIPackNormal(p.shadingNormalWS));s.geoNormal=HoDIUnpackNormal(HoDIPackNormal(p.geometricNormalWS));
-    // Explicit PBR reference response, not a change to the raw primary input or NPR reception.
-    float3 base=saturate(p.baseColor);
-    s.material.diffuseAlbedo=HoDIUnpack(HoDIPack(float4(base*(1-p.metallic),1))).rgb;
-    float4 specular=HoDIUnpack(HoDIPack(float4(lerp(p.reflectance.xxx,base,p.metallic),p.perceptualRoughness)));
+    uint4 packed=_HoRTLightingSurfaces.Load(int3(pixel,0));
+    if((packed.z>>24)==0)return s;
+    float2 uv=(float2(pixel)+.5)*_HoRTPrimarySize.zw;
+    float raw=HoSurfaceAssociationRawDepth(uv);
+    s.viewDepth=HoSurfaceDeviceToEyeDepth(raw,_HoRTPrimaryZBufferParameters,_HoRTPrimaryClipParameters);
+    #if !UNITY_REVERSED_Z
+        raw=lerp(UNITY_NEAR_CLIP_VALUE,1,raw);
+    #endif
+    s.worldPos=ComputeWorldSpacePosition(uv,raw,_HoRTPrimaryInverseViewProjection);
+    s.viewDir=_HoRTPrimaryClipParameters.z>.5?normalize(_HoRTPrimaryTowardsEye.xyz):normalize(_HoRTPrimaryCameraPosition.xyz-s.worldPos);
+    s.normal=HoDIUnpackNormal(packed.x);s.geoNormal=HoDIUnpackNormal(packed.y);
+    s.material.diffuseAlbedo=HoDIUnpack(packed.z).rgb;
+    float4 specular=HoDIUnpack(packed.w);
     s.material.specularF0=specular.rgb;s.material.roughness=specular.a;
     return s;
 }
+// Both estimators store the same primary guide, each in its own history.
+// This runs only after the last reader of the previous camera sample.
+void HoRTWritePrimaryHistory(uint2 pixel,RAB_Surface surface)
+{
+    HoRTDIPrimaryHistory history=(HoRTDIPrimaryHistory)0;
+    if(RAB_IsSurfaceValid(surface))
+    {
+        float2 uv=(float2(pixel)+.5)/_HoRTDIFrame.xy;
+        history.depth=asuint(HoSurfaceAssociationRawDepth(uv));
+        history.shadingNormal=HoDIPackNormal(surface.normal);
+        history.geometricNormal=HoDIPackNormal(surface.geoNormal);
+        history.diffuse=HoDIPack(float4(surface.material.diffuseAlbedo,1));
+        history.specular=HoDIPack(float4(surface.material.specularF0,surface.material.roughness));
+    }
+    _HoRTDIHistory[pixel.y*(uint)_HoRTDIFrame.x+pixel.x]=history;
+}
+
 bool RAB_AreMaterialsSimilar(RAB_Material a,RAB_Material b)
 {
     // Tiny F0 differences can switch proposal distributions substantially.
@@ -210,7 +263,7 @@ bool RAB_GetConservativeVisibility(RAB_Surface surface,RAB_LightSample sample)
 {
     float3 direction;float distance;RAB_GetLightDirDistance(surface,sample,direction,distance);
     float bias=_HoRTDISettings.w;if(distance<=bias*2)return false;
-    HoRTSceneHit hit=HoRTTraceScene(surface.worldPos,direction,bias,distance-bias,255);
+    HoRTSceneHit hit=HoRTTraceScene(surface.worldPos,direction,bias,distance-bias,255,true);
     return hit.status==0;
 }
 bool RAB_GetTemporalConservativeVisibility(RAB_Surface current,RAB_Surface previous,RAB_LightSample sample)
@@ -278,7 +331,7 @@ bool RAB_SurfaceImportanceSampleBrdf(RAB_Surface s,inout RTXDI_RandomSamplerStat
 bool RAB_TraceRayForLocalLight(float3 origin,float3 direction,float tMin,float tMax,out uint lightIndex,out float2 uv)
 {
     lightIndex=RTXDI_InvalidLightIndex;uv=0;
-    HoRTSceneHit hit=HoRTTraceScene(origin,direction,tMin,min(tMax,100000.0),255);
+    HoRTSceneHit hit=HoRTTraceScene(origin,direction,tMin,min(tMax,100000.0),255,true);
     return hit.status!=0;
 }
 #else

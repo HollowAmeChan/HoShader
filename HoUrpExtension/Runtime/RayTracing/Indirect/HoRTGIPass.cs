@@ -52,7 +52,7 @@ namespace HoUrpExtension.RTGI
         private static readonly ProfilingSampler ProfilingSampler = new("Ho-RTGI");
         private HoRTGIContext context; private HoRTView sceneView; private ComputeShader shader; private RayTracingShader rayShader;
         private HoRTGIFrameSettings settings; private HoRTAnalyticLight[] lights; private int lightCount, signature;
-        private static readonly string[] Stages = { "BuildEnvironmentPdf", "PresampleEnvironment", "ShadeSecondary", "Temporal", "Spatial", "Final" };
+        private static readonly string[] Stages = { "BuildEnvironmentPdf", "PresampleEnvironment", "ShadeSecondary", "Spatial", "Final" };
         internal HoRTGIPass()
         {
             renderPassEvent = RenderPassEvent.BeforeRenderingOpaques;
@@ -71,6 +71,7 @@ namespace HoUrpExtension.RTGI
 
         private sealed class Data
         {
+            internal TextureHandle surfaces;
             internal HoRTGIContext context; internal HoRTScene.Inputs scene; internal HoRTPrimarySurfaceInputs primary;
             internal ComputeShader shader; internal RayTracingShader rayShader; internal HoRTGIFrameSettings settings;
             internal HoRTAnalyticLight[] lights; internal int lightCount, signature; internal uint revision, environmentRevision;
@@ -96,6 +97,7 @@ namespace HoUrpExtension.RTGI
         public override void RecordRenderGraph(RenderGraph graph, ContextContainer frame)
         {
             var camera = frame.Get<UniversalCameraData>();
+            var surfaces = HoRTLightingSurfaces.Prepare(graph, frame, shader, context.width, context.height);
             using (var builder = graph.AddUnsafePass<Data>("Ho-RTGI reference GI passes", out var data))
             {
                 var source = Snapshot(camera.camera, camera.GetViewMatrix(), camera.GetProjectionMatrix());
@@ -113,6 +115,8 @@ namespace HoUrpExtension.RTGI
                 data.renderTime = source.renderTime;
                 data.scene = sceneView.Read(graph, builder);
                 data.primary = HoRTPrimarySurfaceInputs.Read(graph, frame, builder);
+                data.surfaces = surfaces;
+                builder.UseTexture(surfaces);
                 foreach (var buffer in new[] { context.reservoirs, context.history, context.secondary, context.lights, context.finalVisibility })
                     builder.UseBuffer(graph.ImportBuffer(buffer), AccessFlags.ReadWrite);
                 builder.UseBuffer(graph.ImportBuffer(context.environmentRis), AccessFlags.ReadWrite);
@@ -183,6 +187,7 @@ namespace HoUrpExtension.RTGI
             cmd.SetRayTracingVectorParam(d.rayShader, HoAtmosphereBindings.ConstantId, d.environmentConstant);
             d.scene.BuildAndBind(cmd, d.rayShader);
             cmd.SetRayTracingShaderPass(d.rayShader, "HoRTGISecondarySurface");
+            cmd.SetRayTracingTextureParam(d.rayShader, HoRTLightingSurfaces.TextureId, d.surfaces);
             cmd.SetRayTracingBufferParam(d.rayShader, "_HoRTGISecondary", c.secondary);
             cmd.SetRayTracingVectorParam(d.rayShader, "_HoRTGIFrame", frame);
             cmd.SetRayTracingVectorParam(d.rayShader, "_HoRTGIRaySettings", new Vector4(settings.w, d.settings.maxDistance, d.settings.useEnvironment && d.settings.includeDirectEnvironment ? 1 : 0, 100000));
@@ -209,33 +214,27 @@ namespace HoUrpExtension.RTGI
             cmd.DispatchRays(d.rayShader, "GenerateSecondary", (uint)c.width, (uint)c.height, 1);
             foreach (var name in Stages)
             {
+                if (name == "Spatial" && (!d.settings.spatial || !c.alphaVisibility))
+                    continue;
                 if ((name == "BuildEnvironmentPdf" || name == "PresampleEnvironment") && !environment)
                     continue;
                 if (name == "BuildEnvironmentPdf" && c.environmentPdfReady && c.environmentPdfRevision == d.environmentRevision)
                     continue;
-                if (name == "ShadeSecondary" && c.alphaVisibility)
-                {
-                    cmd.DispatchRays(d.rayShader, "ShadeSecondaryNative", (uint)c.width, (uint)c.height, 1);
-                    continue;
-                }
-                if ((name == "Temporal" || name == "Spatial") && c.alphaVisibility)
+                if ((name == "ShadeSecondary" || name == "Spatial") && c.alphaVisibility)
                 {
                     cmd.DispatchRays(d.rayShader, name + "Native", (uint)c.width, (uint)c.height, 1);
                     continue;
                 }
-                if (name == "Final")
+                if (name == "Final" && c.alphaVisibility)
                 {
-                    if (c.alphaVisibility)
-                    {
-                        cmd.DispatchRays(d.rayShader, "TraceFinalVisibility", (uint)c.width, (uint)c.height, 1);
-                    }
-
+                    cmd.DispatchRays(d.rayShader, "TraceFinalVisibility", (uint)c.width, (uint)c.height, 1);
                 }
                 int kernel = d.shader.FindKernel(name == "Final" && c.nrd != null ? "FinalNRD" : name);
                 d.scene.BuildAndBind(cmd, d.shader, kernel);
                 if (name == "Final" && c.nrd != null)
                     c.nrd.BindFinal(cmd, d.shader, kernel);
                 d.primary.Bind(CommandBufferHelpers.GetComputeCommandBuffer(cmd), d.shader, kernel);
+                cmd.SetComputeTextureParam(d.shader, kernel, HoRTLightingSurfaces.TextureId, d.surfaces);
                 cmd.SetComputeBufferParam(d.shader, kernel, "_HoRTGILights", c.lights);
                 cmd.SetComputeBufferParam(d.shader, kernel, "_HoRTGIReservoirs", c.reservoirs);
                 cmd.SetComputeBufferParam(d.shader, kernel, "_HoRTGIHistory", c.history);
@@ -291,7 +290,7 @@ namespace HoUrpExtension.RTGI
 
                 int resolve = d.shader.FindKernel("ResolveNRD");
                 cmd.SetComputeFloatParam(d.shader, "_HoRTGINrdSignalScale", HoRTGINrdContext.SignalScale);
-                d.primary.Bind(CommandBufferHelpers.GetComputeCommandBuffer(cmd), d.shader, resolve);
+                cmd.SetComputeTextureParam(d.shader, resolve, HoRTLightingSurfaces.TextureId, d.surfaces);
                 cmd.SetComputeTextureParam(d.shader, resolve, "_HoRTGINrdOutput", c.nrd.output.nameID);
                 cmd.SetComputeTextureParam(d.shader, resolve, "_HoRTGIFiltered", c.nrd.filtered.nameID);
                 cmd.DispatchCompute(d.shader, resolve, (c.width + 7) / 8, (c.height + 7) / 8, 1);

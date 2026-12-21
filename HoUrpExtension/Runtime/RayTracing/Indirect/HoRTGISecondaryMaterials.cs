@@ -15,6 +15,9 @@ namespace HoUrpExtension.RTGI
         private readonly Dictionary<Material, Material> adapters = new(MaterialReferences.Instance);
         private readonly HashSet<Material> seen = new(MaterialReferences.Instance);
         private readonly List<Material> removed = new();
+        // Property metadata is common to all materials of a shader. Rebuild it
+        // each preparation so reimported shaders and live material edits are visible.
+        private readonly Dictionary<Shader, List<(int id, ShaderPropertyType type)>> layouts = new();
         internal readonly List<string> Rejections = new();
         internal int Signature
         {
@@ -37,8 +40,16 @@ namespace HoUrpExtension.RTGI
             this.shader = shader != null ? shader : throw new ArgumentNullException(nameof(shader));
         }
 
+        private void ReleaseLayouts()
+        {
+            foreach (var list in layouts.Values)
+                UnityEngine.Pool.ListPool<(int, ShaderPropertyType)>.Release(list);
+            layouts.Clear();
+        }
+
         internal void BeginFrame()
         {
+            ReleaseLayouts();
             seen.Clear();
             Rejections.Clear();
             Signature = 0;
@@ -150,15 +161,23 @@ namespace HoUrpExtension.RTGI
 
         // A conservative content signature for GI radiance history, not a second
         // material representation. Texture contents and ST participate as well.
-        private static int MaterialSignature(Material source)
+        private int MaterialSignature(Material source)
         {
             unchecked
             {
-                int hash = source.GetInstanceID() * 397 ^ source.shader.GetInstanceID();
-                for (int i = 0; i < source.shader.GetPropertyCount(); i++)
+                var sourceShader = source.shader;
+                if (!layouts.TryGetValue(sourceShader, out var properties))
                 {
-                    int id = source.shader.GetPropertyNameId(i);
-                    switch (source.shader.GetPropertyType(i))
+                    properties = UnityEngine.Pool.ListPool<(int, ShaderPropertyType)>.Get();
+                    layouts.Add(sourceShader, properties);
+                    int count = sourceShader.GetPropertyCount();
+                    for (int i = 0; i < count; i++)
+                        properties.Add((sourceShader.GetPropertyNameId(i), sourceShader.GetPropertyType(i)));
+                }
+                int hash = source.GetInstanceID() * 397 ^ sourceShader.GetInstanceID();
+                foreach (var (id, type) in properties)
+                {
+                    switch (type)
                     {
                         case ShaderPropertyType.Color:
                             hash = hash * 397 ^ source.GetColor(id).GetHashCode();
@@ -205,6 +224,7 @@ namespace HoUrpExtension.RTGI
 
         public void Dispose()
         {
+            ReleaseLayouts();
             foreach (var material in adapters.Values)
                 CoreUtils.Destroy(material);
             adapters.Clear();

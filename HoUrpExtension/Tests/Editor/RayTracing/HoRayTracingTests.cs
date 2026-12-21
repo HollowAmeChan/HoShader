@@ -168,15 +168,16 @@ namespace HoUrpExtension.Tests.RayTracing
             return feature;
         }
 
-        void Prepare(bool reverse = false)
+        void Prepare(bool reverse = false, bool indirectFirst = false)
         {
             Add<HoGeometryDataRendererFeature>();
             world = Add<HoRTRendererFeature>();
             Add<HoGeometryBufferRendererFeature>();
             Add<HoObjectBufferRendererFeature>();
             Add<HoGTAORendererFeature>();
+            if (indirectFirst) indirect = Add<HoRTGIRendererFeature>();
             direct = Add<HoRTDIRendererFeature>();
-            indirect = Add<HoRTGIRendererFeature>();
+            if (!indirectFirst) indirect = Add<HoRTGIRendererFeature>();
             if (reverse) shadows = Add<HoShadowsRendererFeature>();
             shadow = Add<HoRTShadowRendererFeature>();
             if (!reverse) shadows = Add<HoShadowsRendererFeature>();
@@ -470,10 +471,109 @@ namespace HoUrpExtension.Tests.RayTracing
             Assert.IsNull(secondIndirect.reservoirs);
         }
 
+        Light AddFillLight()
+        {
+            var fill = Node("Fill light").AddComponent<Light>();
+            fill.type = LightType.Point;
+            fill.transform.position = new Vector3(1, 1, -2);
+            fill.lightmapBakeType = LightmapBakeType.Realtime;
+            return fill;
+        }
+
         [Test]
-        public void MultipleGameCameraRequestsWithinOneFrameUseOneDenoiserClock()
+        public void SingleLightKeepsCutoutVisibilityAndDropsOnlyDenoiserResources()
         {
             Prepare();
+            direct.Settings.lightLayers = Layers;
+            profile.Add<HoRTVolume>().enable.Override(true);
+            profile.Add<HoRTGIVolume>().enable.Override(false);
+            var di = profile.Add<HoRTDIVolume>();
+            di.enable.Override(true);
+            di.useEnvironment.Override(false);
+            di.denoise.Override(true);
+            di.finalSampling.Override(HoRTDIFinalSampling.TripleAnalytic);
+            Draw();
+            var context = direct.ContextForCamera(camera);
+
+            void CheckSingle()
+            {
+                Assert.IsTrue(witness.direct && !witness.indirect);
+                Assert.IsNotNull(context.finalVisibility, "The skinned cutout still needs a material ray.");
+                Assert.IsNull(context.nrd);
+                Assert.IsNull(context.nrdScale);
+                Assert.IsNull(context.nrdOutputDiffuse);
+                Assert.IsNull(context.nrdOutputSpecular);
+                Assert.IsNull(context.auxiliaryCDF);
+                Assert.AreSame(context.diffuse, context.PublishedDiffuse);
+                Assert.AreSame(context.specular, context.PublishedSpecular);
+                Assert.IsFalse(context.lastTemporal || context.nrdHistoryValid);
+                Assert.IsTrue(context.historyValid);
+            }
+
+            CheckSingle();
+            var fill = AddFillLight();
+            Draw();
+            Assert.IsNotNull(context.nrd, direct.Status);
+            Assert.IsNotNull(context.auxiliaryCDF);
+            Assert.AreNotSame(context.diffuse, context.PublishedDiffuse);
+            Assert.IsTrue(context.lastNrdReset && context.nrdHistoryValid);
+
+            fill.enabled = false;
+            Draw();
+            CheckSingle();
+            fill.enabled = true;
+            Draw();
+            Assert.IsNotNull(context.nrd);
+            Assert.IsTrue(context.lastNrdReset, "The resumed denoiser cannot read retired history.");
+        }
+
+        [Test]
+        public void IndirectHistorySurvivesChangingReuseStagesAndRestartsOnResize()
+        {
+            Prepare();
+            profile.Add<HoRTVolume>().enable.Override(true);
+            profile.Add<HoRTDIVolume>().enable.Override(false);
+            var gi = profile.Add<HoRTGIVolume>();
+            gi.enable.Override(true);
+            gi.denoise.Override(false);
+            Draw();
+            var context = indirect.ContextForCamera(camera);
+            var reservoirs = context.reservoirs;
+            Assert.AreEqual(2 * context.arrayPitch, reservoirs.count);
+            Assert.AreEqual(1, context.frame);
+            Assert.IsFalse(context.lastTemporal);
+            for (int i = 0; i < 4; i++)
+            {
+                indirect.Settings.temporal = (i & 1) == 0;
+                indirect.Settings.spatial = (i & 2) == 0;
+                Draw();
+                Assert.IsTrue(witness.indirect && !witness.direct);
+                Assert.AreSame(reservoirs, context.reservoirs);
+                Assert.AreEqual(i + 2, context.frame);
+                if (!indirect.Settings.temporal)
+                    Assert.IsFalse(context.lastTemporal);
+            }
+            indirect.Settings.temporal = indirect.Settings.spatial = true;
+            HoUrpExtension.CameraOutput.HoCameraHistory.Cut(camera);
+            Draw();
+            Assert.IsFalse(context.lastTemporal);
+            Assert.AreSame(reservoirs, context.reservoirs);
+            output.Release();
+            output = Own(new RenderTexture(151, 103, 24, RenderTextureFormat.ARGBHalf, RenderTextureReadWrite.Linear));
+            output.Create();
+            Draw();
+            Assert.AreNotSame(reservoirs, context.reservoirs);
+            Assert.AreEqual(2 * 10 * 7 * 256, context.reservoirs.count);
+            Assert.AreEqual(1, context.frame);
+            Assert.IsFalse(context.lastTemporal);
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void MultipleGameCameraRequestsWithinOneFrameUseOneDenoiserClock(bool indirectFirst)
+        {
+            Prepare(indirectFirst: indirectFirst);
+            AddFillLight(); // Exercise RELAX with a stochastic light selection.
             profile.Add<HoRTVolume>().enable.Override(true);
             var di = profile.Add<HoRTDIVolume>();
             var gi = profile.Add<HoRTGIVolume>();
@@ -488,6 +588,7 @@ namespace HoUrpExtension.Tests.RayTracing
             {
                 Draw();
                 Assert.AreEqual(frame, Time.frameCount);
+                Assert.IsTrue(witness.direct && witness.indirect);
                 var directDenoiser = direct.ContextForCamera(camera).nrd;
                 var indirectDenoiser = indirect.ContextForCamera(camera).nrd.core;
                 Assert.AreEqual(expected, directDenoiser.CurrentSampleTime, "Direct lighting follows the Game frame.");
@@ -500,6 +601,7 @@ namespace HoUrpExtension.Tests.RayTracing
         public void ProductsFollowTheirOwnSwitchesAndSkinnedCutoutsUpdateAllViews()
         {
             Prepare();
+            AddFillLight(); // Exercise RELAX with a stochastic light selection.
             var host = profile.Add<HoRTVolume>();
             var di = profile.Add<HoRTDIVolume>();
             var gi = profile.Add<HoRTGIVolume>();

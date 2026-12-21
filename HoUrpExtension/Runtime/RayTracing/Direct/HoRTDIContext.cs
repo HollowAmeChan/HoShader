@@ -222,12 +222,13 @@ namespace HoUrpExtension.RTDI
             if (RenderingUtils.ReAllocateHandleIfNeeded(ref environmentPdf, desc, FilterMode.Point, TextureWrapMode.Clamp, name: "HoRTDI environment PDF"))
                 environmentPdfReady = false;
         }
-        internal void PrepareDenoiser(bool enabled, ComputeShader[] shaders)
+        internal void PrepareDenoiser(bool enabled, bool singleDelta, ComputeShader[] shaders)
         {
-            if (!enabled)
+            if (!enabled || singleDelta)
             {
-                ReleaseDenoiser();
-                nrdStatus = null;
+                if (nrd != null)
+                    ReleaseDenoiser();
+                nrdStatus = enabled ? "单灯直接输出" : null;
                 return;
             }
             try

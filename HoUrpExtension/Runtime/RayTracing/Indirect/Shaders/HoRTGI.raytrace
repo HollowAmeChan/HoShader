@@ -16,8 +16,11 @@ void GenerateSecondary()
     uint2 pixel=DispatchRaysIndex().xy;
     uint index=pixel.y*(uint)_HoRTGIFrame.x+pixel.x;
     HoRTGISecondaryData result=(HoRTGISecondaryData)0;
-    HoRTPrimarySurface primary;
-    if(!HoRTTryLoadPrimarySurface(pixel,primary)) { _HoRTGISecondary[index]=result;return; }
+    // The shared lighting surface already validated the primary association.
+    // Generate rays from the original normals, before RAB quantization.
+    if(!HoRTHasLightingSurface(pixel))return;
+    HoRTPrimarySurface primary=(HoRTPrimarySurface)0;
+    HoRTLoadPrimaryGeometry((float2(pixel)+.5)*_HoRTPrimarySize.zw,primary.positionWS,primary.shadingNormalWS,primary.geometricNormalWS);
     RTXDI_RandomSamplerState rng=RTXDI_InitRandomSampler(pixel,(uint)_HoRTGIFrameIndex,RTXDI_GI_GENERATE_INITIAL_SAMPLES_RANDOM_SEED);
     float2 random=float2(RTXDI_GetNextRandom(rng),RTXDI_GetNextRandom(rng));
     float3 tangent,bitangent;ConstructONB(primary.shadingNormalWS,tangent,bitangent);
@@ -69,9 +72,12 @@ void GenerateSecondary()
 [shader("raygeneration")]
 void ShadeSecondaryNative(){HoGIShadeSecondary(DispatchRaysIndex().xy);}
 [shader("raygeneration")]
-void TemporalNative(){HoGITemporal(DispatchRaysIndex().xy);}
-[shader("raygeneration")]
-void SpatialNative(){HoGISpatial(DispatchRaysIndex().xy);}
+void SpatialNative()
+{
+    uint2 pixel=DispatchRaysIndex().xy;
+    RTXDI_GIReservoir reservoir=HoGISpatialSample(pixel,RAB_GetGBufferSurface(pixel,false));
+    RTXDI_StoreGIReservoir(reservoir,HoGILayout(),pixel,HoGIPreviousSlot());
+}
 
 [shader("raygeneration")]
 void TraceFinalVisibility()
@@ -79,7 +85,7 @@ void TraceFinalVisibility()
     uint2 pixel=DispatchRaysIndex().xy;uint index=pixel.y*(uint)_HoRTGIFrame.x+pixel.x;
     float2 result=0;
     RAB_Surface surface=RAB_GetGBufferSurface(pixel,false);
-    RTXDI_GIReservoir reservoir=RTXDI_LoadGIReservoir(HoGILayout(),pixel,1);
+    RTXDI_GIReservoir reservoir=HoGILoadFinal(pixel);
     if(RAB_IsSurfaceValid(surface)&&RTXDI_IsValidGIReservoir(reservoir))
     {
         float3 delta=reservoir.position-surface.worldPos;float distance=length(delta);float3 direction=delta/max(distance,1e-12);

@@ -34,18 +34,23 @@ namespace HoUrpExtension.Tests
                 var sync = gui.GetMethod(family == "Hair" ? "SyncSurfaceMode" : "SyncMaterial", BindingFlags.Public | BindingFlags.Static);
                 Assert.That(sync, Is.Not.Null);
                 sync.Invoke(null, new object[] { material });
-                var type = typeof(HoRTGIRendererFeature).Assembly.GetType("HoUrpExtension.RTGI.HoRTGISecondaryMaterials", true);
-                var supported = type.GetMethod("IsSupported", BindingFlags.Static | BindingFlags.NonPublic, null, new[] { typeof(Material) }, null);
-                var signature = type.GetMethod("MaterialSignature", BindingFlags.Static | BindingFlags.NonPublic);
-                int before = (int)signature.Invoke(null, new object[] { material });
-                Assert.That((bool)supported.Invoke(null, new object[] { material }), Is.True);
+                using var profile = new HoRTGISecondaryMaterials(Shader.Find("Hidden/HoUrpExtension/RTGI/SecondaryMaterial"));
+                int Signature()
+                {
+                    profile.BeginFrame();
+                    profile.Resolve(material);
+                    profile.EndFrame();
+                    return profile.Signature;
+                }
+                int before = Signature();
+                Assert.That(HoRTGISecondaryMaterials.IsSupported(material), Is.True);
                 material.SetColor("_BaseColor", Color.green);
-                int colored = (int)signature.Invoke(null, new object[] { material });
+                int colored = Signature();
                 Assert.That(colored, Is.Not.EqualTo(before), "Authored color edits invalidate cached material state.");
                 material.SetTextureScale("_BaseMap", new Vector2(2, 3));
-                Assert.That((int)signature.Invoke(null, new object[] { material }), Is.Not.EqualTo(colored),
+                Assert.That(Signature(), Is.Not.EqualTo(colored),
                     "Texture transforms participate even when the input uses its neutral texture.");
-                Assert.That((bool)supported.Invoke(null, new object[] { material }), Is.True);
+                Assert.That(HoRTGISecondaryMaterials.IsSupported(material), Is.True);
             }
             finally { Object.DestroyImmediate(material); }
         }

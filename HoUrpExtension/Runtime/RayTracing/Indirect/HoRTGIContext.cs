@@ -39,10 +39,10 @@ namespace HoUrpExtension.RTGI
                 secondary?.Dispose();
                 width = w;
                 height = h;
-                // Reference RTXDI block-linear layout / three-buffer GI schedule.
+                // Block-linear RTXDI layout. Two alternating slots retain pre-spatial history.
                 rowPitch = ((w + 15) / 16) * 256;
                 arrayPitch = rowPitch * ((h + 15) / 16);
-                reservoirs = new GraphicsBuffer(GraphicsBuffer.Target.Structured, arrayPitch * 3, 32) { name = "HoRTGI SDK reservoirs" };
+                reservoirs = new GraphicsBuffer(GraphicsBuffer.Target.Structured, arrayPitch * 2, 32) { name = "HoRTGI SDK reservoirs" };
                 history = new GraphicsBuffer(GraphicsBuffer.Target.Structured, w * h, HoRTPrimaryHistory.Stride) { name = "HoRTGI previous surface guides" };
                 secondary = new GraphicsBuffer(GraphicsBuffer.Target.Structured, w * h, 48) { name = "HoRTGI secondary surfaces" };
                 historyValid = false;

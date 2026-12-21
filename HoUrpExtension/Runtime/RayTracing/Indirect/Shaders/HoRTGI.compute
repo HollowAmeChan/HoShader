@@ -2,13 +2,12 @@
 // NVIDIA portions are governed by ../../RTDI/ThirdParty/RTXDI/LICENSE.txt.
 // Reference ShadeSecondarySurfaces -> GI temporal/spatial/final, diffuse-only receiver.
 #pragma kernel ShadeSecondary
-#pragma kernel Temporal
-#pragma kernel Spatial
 #pragma kernel Final
 #pragma kernel FinalNRD HO_RTGI_NRD_ACTIVE
 #pragma kernel ResolveNRD HO_RTGI_NRD_ACTIVE
 #pragma kernel BuildEnvironmentPdf
 #pragma kernel PresampleEnvironment
+#pragma kernel PrepareLightingSurfaces HO_RT_PREPARE_LIGHTING_SURFACES
 #pragma use_dxc
 #pragma target 6.0
 #pragma require inlineraytracing
@@ -40,18 +39,23 @@ void PresampleEnvironment(uint3 id:SV_DispatchThreadID)
 [numthreads(8,8,1)]
 void ShadeSecondary(uint3 id:SV_DispatchThreadID){HoGIShadeSecondary(id.xy);}
 
-[numthreads(8,8,1)]
-void Temporal(uint3 id:SV_DispatchThreadID){HoGITemporal(id.xy);}
-[numthreads(8,8,1)]
-void Spatial(uint3 id:SV_DispatchThreadID){HoGISpatial(id.xy);}
-
 void HoGIFinal(uint2 pixel)
 {
-    RTXDI_GIReservoir reservoir=RTXDI_LoadGIReservoir(HoGILayout(),pixel,1);
-    RAB_Surface surface=RAB_GetGBufferSurface(pixel,false);float3 demodulated=0;float hitDistance=65504;
+    RAB_Surface surface=RAB_GetGBufferSurface(pixel,false);
+    float3 demodulated=0;float hitDistance=65504;
     bool valid=RAB_IsSurfaceValid(surface);
     if(valid)
     {
+        // Inline visibility can resolve the spatial sample in this thread. Material
+        // any-hit still consumes a stored sample from the native raygen dispatch.
+        RTXDI_GIReservoir reservoir;
+        if(_HoRTGIFlags.y>.5&&_HoRTGIFlags.w<.5)
+            reservoir=HoGIRoundTrip(HoGISpatialSample(pixel,surface));
+        else
+            reservoir=HoGILoadFinal(pixel);
+        // Without spatial reuse the final sample itself is the next history.
+        if(_HoRTGIFlags.y<.5)
+            RTXDI_StoreGIReservoir(reservoir,HoGILayout(),pixel,HoGITemporalSlot());
         HoRTGISecondaryData initial=_HoRTGISecondary[pixel.y*(uint)_HoRTGIFrame.x+pixel.x];
         if(initial.flags==1)hitDistance=min(65504,length(initial.positionWS-surface.worldPos));
         if(RTXDI_IsValidGIReservoir(reservoir))
@@ -80,22 +84,7 @@ void HoGIFinal(uint2 pixel)
     _HoRTGINrdNormal[pixel]=NRD_FrontEnd_PackNormalAndRoughness(valid?surface.normal:float3(0,0,1),1,0);
     _HoRTGINrdViewZ[pixel]=valid?surface.viewDepth:1e6;
     #endif
-    // Keep temporal history independent of the spatially resampled pool.
-    // Final executes after both stages, so no temporal reader races this write.
-    if(_HoRTGIFlags.y>.5)
-        _HoRTGIReservoirs[RTXDI_ReservoirPositionToPointer(HoGILayout(),pixel,0)]=
-            _HoRTGIReservoirs[RTXDI_ReservoirPositionToPointer(HoGILayout(),pixel,2)];
-    else
-        RTXDI_StoreGIReservoir(reservoir,HoGILayout(),pixel,0);
-    HoRTDIPrimaryHistory history=(HoRTDIPrimaryHistory)0;
-    if(RAB_IsSurfaceValid(surface))
-    {
-        float2 uv=(float2(pixel)+.5)/_HoRTGIFrame.xy;
-        history.depth=asuint(HoSurfaceAssociationRawDepth(uv));
-        history.shadingNormal=HoDIPackNormal(surface.normal);history.geometricNormal=HoDIPackNormal(surface.geoNormal);
-        history.diffuse=HoDIPack(float4(surface.material.diffuseAlbedo,1));history.specular=HoDIPack(float4(surface.material.specularF0,surface.material.roughness));
-    }
-    _HoRTGIHistory[pixel.y*(uint)_HoRTGIFrame.x+pixel.x]=history;
+    HoRTWritePrimaryHistory(pixel,surface);
 }
 [numthreads(8,8,1)] void Final(uint3 id:SV_DispatchThreadID){if(HoGIInside(id.xy))HoGIFinal(id.xy);}
 #if defined(HO_RTGI_NRD_ACTIVE)
@@ -104,8 +93,8 @@ void HoGIFinal(uint2 pixel)
 void ResolveNRD(uint3 id:SV_DispatchThreadID)
 {
     if(!HoGIInside(id.xy))return;
-    RAB_Surface surface=RAB_GetGBufferSurface(id.xy,false);bool valid=RAB_IsSurfaceValid(surface);
+    float4 diffuse=HoDIUnpack(_HoRTLightingSurfaces.Load(int3(id.xy,0)).z);
     float3 signal=_HoRTGINrdOutput.Load(int3(id.xy,0)).rgb*_HoRTGINrdSignalScale;
-    _HoRTGIFiltered[id.xy]=float4(valid?max(signal,0)*surface.material.diffuseAlbedo:0,valid?1:0);
+    _HoRTGIFiltered[id.xy]=float4(diffuse.a>0?max(signal,0)*diffuse.rgb:0,diffuse.a);
 }
 #endif

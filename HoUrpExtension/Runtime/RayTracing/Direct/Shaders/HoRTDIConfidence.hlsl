@@ -39,8 +39,8 @@ float2 HoDIEvaluateSample(RTXDI_DIReservoir r,RAB_Surface s,RAB_LightInfo info)
         current=f16tof32(f32tof16(current));float2 prev=_HoRTDIPreviousLuminance[old];
         if(HoDIUseAuxiliary())
         {
-            current=HoDICachedRuntimePrimaryLuminance(RTXDI_LoadDIReservoir(HoDILayout(),p,1),s,false);
-            prev=HoDICachedRuntimePrimaryLuminance(RTXDI_LoadDIReservoir(HoDILayout(),old,0),oldSurface,true);
+            current=HoDICachedRuntimePrimaryLuminance(RTXDI_LoadDIReservoir(HoDILayout(),p,HoDICurrentSlot()),s,false);
+            prev=HoDICachedRuntimePrimaryLuminance(RTXDI_LoadDIReservoir(HoDILayout(),old,HoDIPreviousSlot()),oldSurface,true);
         }
         float a=max(current.x,current.y),b=max(prev.x,prev.y),best=max(selected.x,selected.y);
         if(a>best&&a>b){selected=current;pixel=p;previousPixel=old;usePrevious=false;}
@@ -49,7 +49,7 @@ float2 HoDIEvaluateSample(RTXDI_DIReservoir r,RAB_Surface s,RAB_LightInfo info)
     float4 gradient=0;
     if(pixel.x>=0)
     {
-        RTXDI_DIReservoir r=RTXDI_LoadDIReservoir(HoDILayout(),usePrevious?previousPixel:pixel,usePrevious?0:1);
+        RTXDI_DIReservoir r=RTXDI_LoadDIReservoir(HoDILayout(),usePrevious?previousPixel:pixel,usePrevious?HoDIPreviousSlot():HoDICurrentSlot());
         int mapped=RAB_TranslateLightIndex(RTXDI_GetDIReservoirLightIndex(r),!usePrevious);
         float2 other=0;
         if(mapped>=0)

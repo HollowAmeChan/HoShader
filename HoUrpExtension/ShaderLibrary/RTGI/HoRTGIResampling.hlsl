@@ -9,12 +9,21 @@
 RTXDI_RuntimeParameters HoGIRuntime()
 {RTXDI_RuntimeParameters p=(RTXDI_RuntimeParameters)0;p.neighborOffsetMask=255;p.frameIndex=(uint)_HoRTGIFrameIndex;return p;}
 
-void HoGITemporal(uint2 pixel)
+// The initial sample belongs to this pixel alone. Reuse it immediately,
+// while temporal neighbours still come from the previous slot.
+void HoGIShadeSecondary(uint2 pixel)
 {
     if(!HoGIInside(pixel))return;
-    RTXDI_GIReservoir reservoir=RTXDI_LoadGIReservoir(HoGILayout(),pixel,1);
     RAB_Surface surface=RAB_GetGBufferSurface(pixel,false);
-    if(_HoRTGIFlags.x>.5&&RAB_IsSurfaceValid(surface))
+    // GenerateSecondary leaves rejected pixels unwritten. Never read their
+    // scratch data, but still invalidate the temporal slot for the next frame.
+    if(!RAB_IsSurfaceValid(surface))
+    {
+        RTXDI_StoreGIReservoir(RTXDI_EmptyGIReservoir(),HoGILayout(),pixel,HoGITemporalSlot());
+        return;
+    }
+    RTXDI_GIReservoir reservoir=HoGISecondarySample(pixel,surface);
+    if(_HoRTGIFlags.x>.5)
     {
         float4 clip=mul(_HoRTGIPreviousVP,float4(surface.worldPos,1));
         float previousDepth=-dot(_HoRTGIPreviousViewZ,float4(surface.worldPos,1));
@@ -26,25 +35,23 @@ void HoGITemporal(uint2 pixel)
             p.depthThreshold=.1;p.normalThreshold=.9;p.maxHistoryLength=(uint)_HoRTGIFlags.z;p.maxReservoirAge=(uint)_HoRTGIFlags.z;
             p.biasCorrectionMode=RTXDI_BIAS_CORRECTION_RAY_TRACED;
             RTXDI_RandomSamplerState rng=RTXDI_InitRandomSampler(pixel,(uint)_HoRTGIFrameIndex,RTXDI_GI_TEMPORAL_RESAMPLING_RANDOM_SEED);
-            reservoir=RTXDI_GITemporalResampling(pixel,surface,motion,0,reservoir,rng,HoGIRuntime(),HoGILayout(),p);
+            reservoir=RTXDI_GITemporalResampling(pixel,surface,motion,HoGIPreviousSlot(),reservoir,rng,HoGIRuntime(),HoGILayout(),p);
         }
     }
-    RTXDI_StoreGIReservoir(reservoir,HoGILayout(),pixel,2);
+    RTXDI_StoreGIReservoir(reservoir,HoGILayout(),pixel,HoGITemporalSlot());
 }
 
-void HoGISpatial(uint2 pixel)
+RTXDI_GIReservoir HoGISpatialSample(uint2 pixel,RAB_Surface surface)
 {
-    if(!HoGIInside(pixel))return;
-    RTXDI_GIReservoir reservoir=RTXDI_LoadGIReservoir(HoGILayout(),pixel,2);
-    RAB_Surface surface=RAB_GetGBufferSurface(pixel,false);
-    if(_HoRTGIFlags.y>.5&&RAB_IsSurfaceValid(surface))
+    RTXDI_GIReservoir reservoir=RTXDI_LoadGIReservoir(HoGILayout(),pixel,HoGITemporalSlot());
+    if(RAB_IsSurfaceValid(surface))
     {
         RTXDI_GISpatialResamplingParameters p=(RTXDI_GISpatialResamplingParameters)0;
         p.depthThreshold=.1;p.normalThreshold=.9;p.numSamples=(uint)_HoRTGISettings.y;p.samplingRadius=_HoRTGISettings.z;
         p.biasCorrectionMode=RTXDI_BIAS_CORRECTION_RAY_TRACED;
         RTXDI_RandomSamplerState rng=RTXDI_InitRandomSampler(pixel,(uint)_HoRTGIFrameIndex,RTXDI_GI_SPATIAL_RESAMPLING_RANDOM_SEED);
-        reservoir=RTXDI_GISpatialResampling(pixel,surface,2,reservoir,rng,HoGIRuntime(),HoGILayout(),p);
+        reservoir=RTXDI_GISpatialResampling(pixel,surface,HoGITemporalSlot(),reservoir,rng,HoGIRuntime(),HoGILayout(),p);
     }
-    RTXDI_StoreGIReservoir(reservoir,HoGILayout(),pixel,1);
+    return reservoir;
 }
 #endif

@@ -57,7 +57,7 @@ bool RAB_GetConservativeVisibility(RAB_Surface surface,float3 position)
 {
     float3 delta=position-surface.worldPos;float distance=length(delta);float bias=_HoRTGISettings.w;
     if(distance<=bias*2)return false;
-    return HoRTTraceScene(surface.worldPos,delta/distance,bias,distance-bias,255).status==0;
+    return HoRTTraceScene(surface.worldPos,delta/distance,bias,distance-bias,255,true).status==0;
 }
 bool RAB_GetTemporalConservativeVisibility(RAB_Surface current,RAB_Surface previous,float3 position)
 // History is only reused for unchanged geometry: the current AS also describes

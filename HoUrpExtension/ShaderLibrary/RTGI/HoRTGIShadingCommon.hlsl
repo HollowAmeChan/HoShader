@@ -12,13 +12,31 @@
 #include "../../Runtime/ThirdParty/RTXDI/GI/Reservoir.hlsl"
 RTXDI_ReservoirBufferParameters HoGILayout()
 {RTXDI_ReservoirBufferParameters p=(RTXDI_ReservoirBufferParameters)0;p.reservoirBlockRowPitch=(uint)_HoRTGIReservoirLayout.x;p.reservoirArrayPitch=(uint)_HoRTGIReservoirLayout.y;return p;}
+// Temporal reads neighbours only from the last completed frame. Its own
+// input and output share one slot. Spatial can then overwrite the old slot.
+// Advancing the camera frame retains the pre-spatial result without copying.
+uint HoGIPreviousSlot() { return (uint)_HoRTGIFrameIndex & 1u; }
+uint HoGITemporalSlot() { return HoGIPreviousSlot() ^ 1u; }
+
+// Preserve the SDK normal and LogLuv rounding at bypassed pass boundaries.
+RTXDI_GIReservoir HoGIRoundTrip(RTXDI_GIReservoir reservoir)
+{
+    return RTXDI_UnpackGIReservoir(RTXDI_PackGIReservoir(reservoir,0));
+}
+
+RTXDI_GIReservoir HoGILoadFinal(uint2 pixel)
+{
+    if(_HoRTGIFlags.y>.5)
+        return RTXDI_LoadGIReservoir(HoGILayout(),pixel,HoGIPreviousSlot());
+    return HoGIRoundTrip(RTXDI_LoadGIReservoir(HoGILayout(),pixel,HoGITemporalSlot()));
+}
+
 bool HoGIInside(uint2 pixel) {return all(pixel<(uint2)_HoRTGIFrame.xy);}
 RTXDI_RISBufferSegmentParameters HoGIEnvironmentRIS()
 {RTXDI_RISBufferSegmentParameters p=(RTXDI_RISBufferSegmentParameters)0;p.tileSize=(uint)_HoRTGIEnvironmentRISLayout.x;p.tileCount=(uint)_HoRTGIEnvironmentRISLayout.y;return p;}
 
-void HoGIShadeSecondary(uint2 pixel)
+RTXDI_GIReservoir HoGISecondarySample(uint2 pixel,RAB_Surface primary)
 {
-    if(!HoGIInside(pixel))return;
     uint index=pixel.y*(uint)_HoRTGIFrame.x+pixel.x;
     HoRTGISecondaryData data=_HoRTGISecondary[index];
     RTXDI_GIReservoir reservoir=RTXDI_EmptyGIReservoir();
@@ -32,7 +50,6 @@ void HoGIShadeSecondary(uint2 pixel)
             surface.normal=HoGIUnpackNormal(data.normal);surface.geoNormal=HoGIUnpackNormal(data.geometricNormal);
             surface.material.diffuseAlbedo=HoDIUnpack(data.diffuseAlbedo).rgb;
             float4 specular=HoDIUnpack(data.specularRoughness);surface.material.specularF0=specular.rgb;surface.material.roughness=specular.a;
-            RAB_Surface primary=RAB_GetGBufferSurface(pixel,false);
             surface.viewDir=normalize(primary.worldPos-surface.worldPos);
             RTXDI_RandomSamplerState rng=RTXDI_InitRandomSampler(pixel,(uint)_HoRTGIFrameIndex,RTXDI_SECONDARY_DI_GENERATE_INITIAL_SAMPLES_RANDOM_SEED);
             RTXDI_RandomSamplerState tileRng=RTXDI_InitRandomSampler(pixel/16,(uint)_HoRTGIFrameIndex,RTXDI_SECONDARY_DI_GENERATE_INITIAL_SAMPLES_RANDOM_SEED);
@@ -59,6 +76,6 @@ void HoGIShadeSecondary(uint2 pixel)
         // Keep HDR energy; the reference's optional firefly clamp is disabled.
         reservoir=RTXDI_MakeGIReservoir(data.positionWS,HoGIUnpackNormal(data.normal),radiance,data.pdf);
     }
-    RTXDI_StoreGIReservoir(reservoir,HoGILayout(),pixel,1);
+    return HoGIRoundTrip(reservoir);
 }
 #endif

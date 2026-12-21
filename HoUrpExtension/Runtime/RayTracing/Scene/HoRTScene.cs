@@ -21,6 +21,8 @@ namespace HoUrpExtension.RT
         private static readonly int AccelerationId = Shader.PropertyToID("_HoRTSceneAccelerationStructure");
         private static readonly int InstancesId = Shader.PropertyToID("_HoRTSceneInstances");
         private static readonly int StateId = Shader.PropertyToID("_HoRTSceneState");
+        private static readonly int CullId = Shader.PropertyToID("_Cull");
+        private static readonly int AlphaClipId = Shader.PropertyToID("_AlphaClip");
         private readonly Dictionary<(int renderer, int submesh), Entry> entries = new();
         private readonly Dictionary<Material, uint> materialIds = new(MaterialReferences.Instance);
         private readonly HashSet<(int renderer, int submesh)> seen = new();
@@ -127,6 +129,7 @@ namespace HoUrpExtension.RT
                 Rejections.Add("D3D12 inline ray tracing is unavailable.");
                 return;
             }
+            using var materialList = UnityEngine.Pool.ListPool<Material>.Get(out var materials);
             if (ownsGeometry)
             {
                 // Preserve this standalone scene's filtering scope. A host-owned
@@ -137,8 +140,8 @@ namespace HoUrpExtension.RT
                     var skin = renderer as SkinnedMeshRenderer;
                     if (skin == null || skin.sharedMesh == null || skin.isPartOfStaticBatch)
                         continue;
-                    var materials = skin.sharedMaterials;
-                    if (materials.Length != skin.sharedMesh.subMeshCount)
+                    skin.GetSharedMaterials(materials);
+                    if (materials.Count != skin.sharedMesh.subMeshCount)
                         continue;
                     foreach (var material in materials)
                         if ((excluded == null || !excluded.Contains(material)) && (Opaque(material) || (supportsCutout != null && supportsCutout(material))))
@@ -173,9 +176,9 @@ namespace HoUrpExtension.RT
                     Rejections.Add(renderer.name + ": missing mesh, static batch or additional vertex stream.");
                     continue;
                 }
-                var materials = renderer.sharedMaterials;
+                renderer.GetSharedMaterials(materials);
                 var sourceMesh = mesh;
-                if (materials.Length != mesh.subMeshCount)
+                if (materials.Count != mesh.subMeshCount)
                 {
                     Rejections.Add(renderer.name + ": requires exactly one material per submesh.");
                     continue;
@@ -189,7 +192,7 @@ namespace HoUrpExtension.RT
                         continue;
                     }
                     bool hasOpaque = false;
-                    for (int i = 0; i < materials.Length; ++i)
+                    for (int i = 0; i < materials.Count; ++i)
                         if (excluded == null || !excluded.Contains(materials[i]))
                             hasOpaque |= Opaque(materials[i]) || (supportsCutout != null && supportsCutout(materials[i]));
                     if (hasOpaque)
@@ -208,7 +211,7 @@ namespace HoUrpExtension.RT
                         poseVersion = snapshot.Version;
                     }
                 }
-                for (int submesh = 0; submesh < mesh.subMeshCount; ++submesh)
+                for (int submesh = 0; submesh < materials.Count; ++submesh)
                 {
                     var material = materials[submesh];
                     var descriptor = mesh.GetSubMesh(submesh);
@@ -217,8 +220,9 @@ namespace HoUrpExtension.RT
                         Rejections.Add(renderer.name + " submesh " + submesh + ": excluded by material filter.");
                         continue;
                     }
-                    bool cutout = !Opaque(material) && supportsCutout != null && supportsCutout(material);
-                    if ((!Opaque(material) && !cutout) || mesh.GetTopology(submesh) != MeshTopology.Triangles || descriptor.indexCount == 0 || descriptor.indexCount % 3 != 0)
+                    bool opaque = Opaque(material);
+                    bool cutout = !opaque && supportsCutout != null && supportsCutout(material);
+                    if ((!opaque && !cutout) || descriptor.topology != MeshTopology.Triangles || descriptor.indexCount == 0 || descriptor.indexCount % 3 != 0)
                     {
                         Rejections.Add(renderer.name + " submesh " + submesh + ": requires opaque triangle geometry and a material.");
                         continue;
@@ -236,9 +240,13 @@ namespace HoUrpExtension.RT
                     // Shadow views follow raster material culling unless the
                     // renderer explicitly requests TwoSided. ShadowsOnly stays
                     // in the caster world even when absent from the camera.
-                    int cull = material != null && material.HasProperty("_Cull") ? Mathf.RoundToInt(material.GetFloat("_Cull")) : (int)CullMode.Back;
-                    bool triangleCulling = policy == HoRTGeometryPolicy.ShadowCasters && renderer.shadowCastingMode != ShadowCastingMode.TwoSided && cull != (int)CullMode.Off;
-                    bool flipWinding = triangleCulling && cull == (int)CullMode.Front;
+                    bool triangleCulling = false, flipWinding = false;
+                    if (policy == HoRTGeometryPolicy.ShadowCasters && renderer.shadowCastingMode != ShadowCastingMode.TwoSided)
+                    {
+                        int cull = material.HasProperty(CullId) ? Mathf.RoundToInt(material.GetFloat(CullId)) : (int)CullMode.Back;
+                        triangleCulling = cull != (int)CullMode.Off;
+                        flipWinding = cull == (int)CullMode.Front;
+                    }
                     var hitMaterial = secondaryMaterial?.Invoke(material);
                     var matrix = renderer.localToWorldMatrix;
                     uint triangles = (uint)(descriptor.indexCount / 3);
@@ -378,9 +386,15 @@ namespace HoUrpExtension.RT
             }
         }
 
-        private static bool Opaque(Material material) => material != null && material.renderQueue < (int)RenderQueue.AlphaTest
-            && material.GetTag("RenderType", false) != "Transparent" && material.GetTag("RenderType", false) != "TransparentCutout"
-            && !material.IsKeywordEnabled("_ALPHATEST_ON") && (!material.HasProperty("_AlphaClip") || material.GetFloat("_AlphaClip") < .5f);
+        private static bool Opaque(Material material)
+        {
+            if (material == null || material.renderQueue >= (int)RenderQueue.AlphaTest)
+                return false;
+            string type = material.GetTag("RenderType", false);
+            return type != "Transparent" && type != "TransparentCutout"
+                && !material.IsKeywordEnabled("_ALPHATEST_ON")
+                && (!material.HasProperty(AlphaClipId) || material.GetFloat(AlphaClipId) < .5f);
+        }
 
         private uint MaterialIdentity(Material material)
         {

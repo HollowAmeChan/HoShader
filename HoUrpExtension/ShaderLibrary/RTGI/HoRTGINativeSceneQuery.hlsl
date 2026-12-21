@@ -9,7 +9,7 @@ RaytracingAccelerationStructure _HoRTSceneAccelerationStructure;
 float4 _HoRTSceneState;
 
 // GI raygen uses only status/distance from this adapter, never metadata IDs.
-HoRTSceneHit HoRTTraceScene(float3 origin,float3 direction,float tMin,float tMax,uint mask)
+HoRTSceneHit HoRTTraceScene(float3 origin,float3 direction,float tMin,float tMax,uint mask,bool visibilityOnly = false)
 {
     HoRTSceneHit result=(HoRTSceneHit)0;
     if(_HoRTSceneState.x<.5){result.status=4;return result;}
@@ -19,7 +19,9 @@ HoRTSceneHit HoRTTraceScene(float3 origin,float3 direction,float tMin,float tMax
     if(_HoRTSceneState.z<.5||mask==0)return result;
     RayDesc ray;ray.Origin=origin;ray.Direction=direction*rsqrt(lengthSquared);ray.TMin=tMin;ray.TMax=tMax;
     HoRTGISecondarySurface hit=(HoRTGISecondarySurface)0;hit.status=HO_RTGI_VISIBILITY_QUERY;
-    TraceRay(_HoRTSceneAccelerationStructure,0,mask,0,1,0,ray,hit);
+    // Keep material any-hit tests. Only distance consumers require the nearest accepted hit.
+    uint flags=visibilityOnly?RAY_FLAG_ACCEPT_FIRST_HIT_AND_END_SEARCH:0;
+    TraceRay(_HoRTSceneAccelerationStructure,flags,mask,0,1,0,ray,hit);
     result.status=hit.status==0?0:1;result.distance=hit.distance;
     return result;
 }
