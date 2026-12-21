@@ -126,6 +126,60 @@ namespace HoUrpExtension.RT.Tests
         }
 
         [Test]
+        public void StableStreamsStillObservePositionAndWeightChangesInTheSameFrame()
+        {
+            CheckChangeAndReuse();
+            Assert.IsTrue(pose.Synchronize(out bool changed));
+            Assert.IsFalse(changed);
+            skin.bones[1].localPosition = Vector3.up;
+            var points = source.vertices;
+            points[0] = Vector3.right;
+            source.vertices = points;
+            var weights = source.boneWeights;
+            weights[0].boneIndex0 = 1;
+            source.boneWeights = weights;
+            CheckChangeAndReuse();
+            Assert.AreEqual(Vector3.right + Vector3.up, pose.mesh.vertices[0]);
+            skin.bones[1].localPosition = Vector3.up * 2;
+            CheckChangeAndReuse();
+            Assert.AreEqual(Vector3.right + Vector3.up * 2, pose.mesh.vertices[0]);
+        }
+
+        [Test]
+        public void ExtraChannelsDoNotInvalidateOrHideAChangedNormal()
+        {
+            source.normals = new[] { Vector3.up, Vector3.up, Vector3.up };
+            CheckChangeAndReuse();
+            source.uv = new[] { Vector2.zero, Vector2.right, Vector2.up };
+            Assert.IsTrue(pose.Synchronize(out bool changed));
+            Assert.IsFalse(changed);
+            source.uv = new[] { Vector2.one, Vector2.right, Vector2.up };
+            Assert.IsTrue(pose.Synchronize(out changed));
+            Assert.IsFalse(changed);
+            source.normals = new[] { Vector3.forward, Vector3.up, Vector3.up };
+            CheckChangeAndReuse();
+            Assert.AreEqual(Vector3.forward, pose.mesh.normals[0]);
+        }
+
+        [Test]
+        public void RemappingAfterARejectedUpdateCannotReuseTheWrongPalette()
+        {
+            CheckChangeAndReuse();
+            skin.bones = new[] { joint, null };
+            var w = source.boneWeights;
+            w[0].boneIndex0 = 1;
+            source.boneWeights = w;
+            Assert.IsFalse(pose.Synchronize(out bool changed));
+            Assert.IsFalse(changed);
+            w[0].boneIndex0 = 0;
+            source.boneWeights = w;
+            CheckChangeAndReuse();
+            joint.localPosition = Vector3.left * .25f;
+            CheckChangeAndReuse();
+            Assert.AreEqual(joint.localPosition, pose.mesh.vertices[0]);
+        }
+
+        [Test]
         public void BoneAndBlendShapeMotionStillBakeAfterSourceCacheHit()
         {
             var delta = new[] { Vector3.forward, Vector3.zero, Vector3.zero };

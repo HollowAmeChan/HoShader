@@ -16,7 +16,10 @@ namespace HoUrpExtension.RT
         private float[] blendWeights = Array.Empty<float>();
         private SkinQuality quality;
         private SkinWeights globalQuality;
-        private Hash128 geometryHash;
+        private Hash128 geometryHash, bindingHash;
+        private Hash128 streamHash;
+        private bool haveStreamHash;
+        private readonly List<VertexAttributeDescriptor> attributes = new();
         private int geometryVertexCount;
         private int geometrySubMeshCount;
         private bool hasWeightedBones;
@@ -45,8 +48,9 @@ namespace HoUrpExtension.RT
 
             // A live cloth mesh can change in place without a new pose or mesh ID.
             bool geometryReadable = current.isReadable;
-            Hash128 currentGeometryHash = default;
-            if (geometryReadable && !TryReadGeometry(current, bones.Length, out currentGeometryHash))
+            Hash128 currentGeometryHash = default, currentBindingHash = default;
+            if (!geometryReadable) haveStreamHash = false;
+            if (geometryReadable && !TryReadGeometry(current, bones.Length, out currentGeometryHash, out currentBindingHash))
             {
                 initialized = false;
                 return false;
@@ -61,7 +65,7 @@ namespace HoUrpExtension.RT
                 || globalQuality != skinWeights || boneMatrices.Length != bones.Length
                 || blendWeights.Length != shapeCount || !geometryReadable
                 || geometryVertexCount != vertexCount || geometrySubMeshCount != subMeshCount
-                || geometryHash != currentGeometryHash;
+                || geometryHash != currentGeometryHash || bindingHash != currentBindingHash;
 
             // Update the palette in one traversal. A failed validation must never
             // leave a partially written palette eligible for reuse.
@@ -76,19 +80,15 @@ namespace HoUrpExtension.RT
                 // that joint's world matrix. Without weights, check every slot.
                 if (geometryReadable && hasWeightedBones && !usedBones[i]) continue;
                 var bone = bones[i];
-                Matrix4x4 matrix = default;
-                if (bone == null)
-                {
-                    // An unused palette slot may be empty after runtime remapping.
-                    if (!geometryReadable || usedBones[i]) return false;
-                }
-                else
-                {
-                    matrix = inverse * bone.localToWorldMatrix;
-                    for (int j = 0; j < 16; ++j)
-                        if (!Finite(matrix[j])) return false;
-                }
-                dirty |= !boneMatrices[i].Equals(matrix);
+                // Unbound slots may be empty. Never accept a missing required bone.
+                bool missing = bone == null;
+                if (missing && (!geometryReadable || usedBones[i])) return false;
+                Matrix4x4 matrix = missing ? default : inverse * bone.localToWorldMatrix;
+                // Only finite matrices (or zero-initialized slots) reach this array.
+                if (boneMatrices[i].Equals(matrix)) continue;
+                for (int j = 0; j < 16; ++j)
+                    if (!Finite(matrix[j])) return false;
+                dirty = true;
                 boneMatrices[i] = matrix;
             }
             for (int i = 0; i < shapeCount; ++i)
@@ -114,6 +114,7 @@ namespace HoUrpExtension.RT
             quality = skinQuality;
             globalQuality = skinWeights;
             geometryHash = currentGeometryHash;
+            bindingHash = currentBindingHash;
             geometryVertexCount = vertexCount;
             geometrySubMeshCount = subMeshCount;
             initialized = true;
@@ -121,31 +122,59 @@ namespace HoUrpExtension.RT
             return true;
         }
 
-        private bool TryReadGeometry(Mesh current, int boneCount, out Hash128 hash)
+        // Only use raw streams as a fast equality check. On a miss, compare the
+        // same decoded channels as before, so e.g. a UV-only edit cannot reset history.
+        private Hash128 ReadStreamHash(Mesh current)
         {
-            current.GetVertices(positions);
-            current.GetNormals(normals);
-            current.GetTangents(tangents);
-            current.GetBindposes(bindposes);
+            using var data = Mesh.AcquireReadOnlyMeshData(current);
+            var view = data[0];
+            current.GetVertexAttributes(attributes);
+            var hash = Hash128.Compute(attributes);
+            hash.Append(view.vertexCount);
+            for (int i = 0; i < view.vertexBufferCount; ++i)
+            {
+                hash.Append(view.GetVertexBufferStride(i));
+                var bytes = view.GetVertexData<byte>(i);
+                if (bytes.Length != 0) hash.Append(bytes);
+            }
+            return hash;
+        }
 
-            // Hash the populated ranges in native code. Keep reading all six
-            // channels every frame, including weights and bind poses edited in place.
-            hash = Hash128.Compute(positions);
-            hash.Append(normals);
-            hash.Append(tangents);
-            hash.Append(bindposes);
+        private bool TryReadGeometry(Mesh current, int boneCount, out Hash128 hash, out Hash128 bindings)
+        {
+            bindings = default;
+            bool reusable = initialized && ReferenceEquals(source, current) && usedBones.Length == boneCount;
+            bool checkedStreams = reusable && haveStreamHash;
+            var streams = checkedStreams ? ReadStreamHash(current) : default;
+            hash = geometryHash;
+            if (!checkedStreams || streamHash != streams)
+            {
+                current.GetVertices(positions);
+                current.GetNormals(normals);
+                current.GetTangents(tangents);
+                hash = Hash128.Compute(positions);
+                hash.Append(normals);
+                hash.Append(tangents);
+                // Avoid an extra raw pass for cloth while it changes every frame.
+                haveStreamHash = reusable && hash == geometryHash;
+                if (haveStreamHash)
+                    streamHash = checkedStreams ? streams : ReadStreamHash(current);
+                else
+                    foreach (var p in positions)
+                        if (!Finite(p.x) || !Finite(p.y) || !Finite(p.z)) return false;
+            }
+
+            // Bind poses and weights may change independently of the vertex streams.
+            // Always read them. Rebuild the mask only when that input also changed.
+            current.GetBindposes(bindposes);
+            bindings = Hash128.Compute(bindposes);
             using (var counts = current.GetBonesPerVertex())
             using (var weights = current.GetAllBoneWeights())
             {
-                if (counts.Length != 0) hash.Append(counts);
-                if (weights.Length != 0) hash.Append(weights);
-                if (initialized && ReferenceEquals(source, current) && usedBones.Length == boneCount
-                    && geometryHash == hash)
-                    return true;
+                if (counts.Length != 0) bindings.Append(counts);
+                if (weights.Length != 0) bindings.Append(weights);
+                if (reusable && bindingHash == bindings) return true;
 
-                // Only validated geometry may re-use the weighted bone mask.
-                foreach (var p in positions)
-                    if (!Finite(p.x) || !Finite(p.y) || !Finite(p.z)) return false;
                 if (usedBones.Length != boneCount) usedBones = new bool[boneCount];
                 else Array.Clear(usedBones, 0, usedBones.Length);
                 hasWeightedBones = false;
