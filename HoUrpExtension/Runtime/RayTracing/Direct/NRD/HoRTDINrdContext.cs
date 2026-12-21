@@ -43,25 +43,25 @@ namespace HoUrpExtension.RTDI.NRD
             StableDiffuseHistory = CurrentSampleTime - lastLightingChange >= HoRTDINrdProfile.StableDiffusePeriod;
             return restart;
         }
+        private const int FirstSpatial = 9, RemainingSpatial = 10;
+        private readonly int denseKernel, generalKernel;
+
         internal HoRTDINrdContext(ComputeShader[] shaders, uint denoiserType = 14, string[] pipelineIdentifiers = null, string[][] pipelineResources = null, bool highPrecisionColorPool = false)
             : base(shaders, denoiserType, pipelineIdentifiers ?? HoRTDINrdManifest.Identifiers, pipelineResources ?? HoRTDINrdManifest.Resources, highPrecisionColorPool)
         {
             ApplySettings(HoRTDINrdProfile.DenseDI());
+            generalKernel = kernels[FirstSpatial];
+            denseKernel = shaders[FirstSpatial].FindKernel("Dense");
         }
         internal void BindPrimaryGuide(CommandBuffer cmd, HoRTPrimarySurfaceInputs primary, GraphicsBuffer history, bool historyValid, GraphicsBuffer signalScale)
         {
-            for (int index = 4; index <= 10; index++)
-            {
-                if (index != 4 && index != 9 && index != 10)
-                    continue;
-                primary.Bind(CommandBufferHelpers.GetComputeCommandBuffer(cmd), shaders[index], kernels[index]);
-                if (index == 4)
-                {
-                    cmd.SetComputeBufferParam(shaders[index], kernels[index], "_HoRTDIHistory", history);
-                    cmd.SetComputeIntParam(shaders[index], "_HoRTDINrdGuideHistoryValid", historyValid ? 1 : 0);
-                    cmd.SetComputeBufferParam(shaders[index], kernels[index], "_HoRTDINrdScale", signalScale);
-                }
-            }
+            const int temporal = 4;
+            var shader = shaders[temporal];
+            int kernel = kernels[temporal];
+            primary.Bind(CommandBufferHelpers.GetComputeCommandBuffer(cmd), shader, kernel);
+            cmd.SetComputeBufferParam(shader, kernel, "_HoRTDIHistory", history);
+            cmd.SetComputeIntParam(shader, "_HoRTDINrdGuideHistoryValid", historyValid ? 1 : 0);
+            cmd.SetComputeBufferParam(shader, kernel, "_HoRTDINrdScale", signalScale);
         }
         internal void BindSignalHistory(CommandBuffer cmd, ComputeShader shader, int kernel, bool valid)
         {
@@ -103,7 +103,7 @@ namespace HoUrpExtension.RTDI.NRD
             if (found != 15)
                 throw new InvalidOperationException("NRD signal history inputs missing from pinned Temporal dispatch");
         }
-        internal void Record(CommandBuffer cmd, HoNrdNative.CommonSettings settings, Dictionary<string, RenderTargetIdentifier> external, HoNrdNative.RelaxSettings? suppliedSettings = null)
+        internal void Record(CommandBuffer cmd, HoNrdNative.CommonSettings settings, Dictionary<string, RenderTargetIdentifier> external, RenderTargetIdentifier surfaces, HoNrdNative.RelaxSettings? suppliedSettings = null)
         {
 #if UNITY_EDITOR
             if (SceneViewPreview)
@@ -136,7 +136,13 @@ namespace HoUrpExtension.RTDI.NRD
             }
             bool diagnostic = suppliedSettings.HasValue;
             var previous = AppliedSettings;
-            bool apply = diagnostic || desired.diffPhi != previous.diffPhi || desired.fastSigma != previous.fastSigma || desired.diffFrames != previous.diffFrames || desired.specFrames != previous.specFrames || desired.diffFast != previous.diffFast || desired.specFast != previous.specFast || desired.historyFixFrames != previous.historyFixFrames;
+            bool apply = diagnostic || desired.diffPhi != previous.diffPhi || desired.fastSigma != previous.fastSigma || desired.diffFrames != previous.diffFrames || desired.specFrames != previous.specFrames || desired.diffFast != previous.diffFast || desired.specFast != previous.specFast || desired.historyFixFrames != previous.historyFixFrames
+                || desired.varianceHistory != previous.varianceHistory;
+            // The 3x3 specialization is valid only when the history threshold
+            // is zero. Keep the pinned 5x5 path for other profiles.
+            kernels[FirstSpatial] = desired.varianceHistory == 0 ? denseKernel : generalKernel;
+            cmd.SetComputeTextureParam(shaders[FirstSpatial], kernels[FirstSpatial], HoRTLightingSurfaces.TextureId, surfaces);
+            cmd.SetComputeTextureParam(shaders[RemainingSpatial], kernels[RemainingSpatial], HoRTLightingSurfaces.TextureId, surfaces);
             base.Record(cmd, settings, external, desired, apply);
         }
 

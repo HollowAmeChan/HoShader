@@ -431,7 +431,7 @@ namespace HoUrpExtension.RTDI
                 };
                 c.nrd.BindPrimaryGuide(cmd, d.primary, c.history, !(reset || timeReset), c.nrdScale);
                 cmd.BeginSample("HoRTDI NRD RELAX");
-                c.nrd.Record(cmd, common, external);
+                c.nrd.Record(cmd, common, external, d.surfaces);
                 cmd.EndSample("HoRTDI NRD RELAX");
                 int kernel = d.shader.FindKernel("ResolveNRD");
                 cmd.SetComputeBufferParam(d.shader, kernel, "_HoRTDIHistory", c.history);

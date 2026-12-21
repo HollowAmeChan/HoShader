@@ -144,7 +144,8 @@ NRD_EXPORT void NRD_CS_MAIN( NRD_CS_MAIN_ARGS )
         offset = int2(gStepSize.xx * 0.5 * (Rng::Hash::GetFloat2() - 0.5));
     }
 
-    [unroll]
+    // Keep one row of taps in flight without expanding all eight neighbours.
+    [loop]
     for (int j = -1; j <= 1; j++)
     {
         [unroll]
@@ -155,8 +156,16 @@ NRD_EXPORT void NRD_CS_MAIN( NRD_CS_MAIN_ARGS )
 
             int2 p = pixelPos + offset + int2(i, j) * gStepSize;
             bool isInside = all(p >= int2(0, 0)) && all(p < gRectSize);
+            if (!isInside)
+                continue;
             float kernel = kernelWeightGaussian3x3[abs(i)] * kernelWeightGaussian3x3[abs(j)];
 
+#if( NRD_SPEC )
+            float4 sampleSpecularIlluminationAndVariance = gIn_Spec_Variance[p];
+#endif
+#if( NRD_DIFF )
+            float4 sampleDiffuseIlluminationAndVariance = gIn_Diff_Variance[p];
+#endif
             // Fetching normal, roughness, linear Z
             float sampleMaterialID;
             float4 sampleNormalRoughnes = NRD_FrontEnd_UnpackNormalAndRoughness(gIn_Normal_Roughness[p], sampleMaterialID);
@@ -170,7 +179,7 @@ NRD_EXPORT void NRD_CS_MAIN( NRD_CS_MAIN_ARGS )
             // Calculating geometry weight for diffuse and specular
             float geometryW = GetPlaneDistanceWeight_Atrous(centerWorldPos, centerNormal, sampleWorldPos, depthThreshold);
             geometryW *= kernel;
-            geometryW *= float(isInside && sampleViewZ < gDenoisingRange);
+            geometryW *= float(sampleViewZ < gDenoisingRange);
 
 #if( NRD_SPEC )
             // Getting sample view vector closer to center view vector
@@ -187,10 +196,9 @@ NRD_EXPORT void NRD_CS_MAIN( NRD_CS_MAIN_ARGS )
             // Summing up specular
             float wSpecular = geometryW * (gRoughnessEdgeStoppingEnabled ? (normalWSpecular * roughnessWSpecular) : normalWSpecularSimplified);
             wSpecular *= CompareMaterials(sampleMaterialID, centerMaterialID, gSpecMinMaterial);
-                wSpecular *= (isInside ? HoNrdSpecularMaterialWeight(centerSpecularMaterial, HoNrdSpecularGuide(p)) : 0.0);
+                wSpecular *= HoNrdSpecularMaterialWeight(centerSpecularMaterial, HoNrdSpecularGuide(p));
             if (wSpecular > 1e-4)
             {
-                float4 sampleSpecularIlluminationAndVariance = gIn_Spec_Variance[p];
                 float sampleSpecularLuminance = Color::Luminance(sampleSpecularIlluminationAndVariance.rgb);
 
                 float pairSpecularVar = min(centerSpecularVar, max(0.0, sampleSpecularIlluminationAndVariance.a));
@@ -218,7 +226,6 @@ NRD_EXPORT void NRD_CS_MAIN( NRD_CS_MAIN_ARGS )
             wDiffuse *= CompareMaterials(sampleMaterialID, centerMaterialID, gDiffMinMaterial);
             if (wDiffuse > 1e-4)
             {
-                float4 sampleDiffuseIlluminationAndVariance = gIn_Diff_Variance[p];
                 float sampleDiffuseLuminance = Color::Luminance(sampleDiffuseIlluminationAndVariance.rgb);
 
                 float pairDiffuseVar = min(max(0.0, centerDiffuseVar), max(0.0, sampleDiffuseIlluminationAndVariance.a));

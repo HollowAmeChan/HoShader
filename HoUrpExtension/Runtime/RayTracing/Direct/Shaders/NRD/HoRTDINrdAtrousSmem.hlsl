@@ -23,6 +23,13 @@ license agreement from NVIDIA CORPORATION is strictly prohibited.
 #include "../../../../ThirdParty/NRD/RELAX_Common.hlsli"
 #include "HoRTDINrdMaterialGuide.hlsl"
 
+// Dense DI always uses the 3x3 filter. The general kernel still supports
+// spatial variance estimation with a two-pixel border.
+#if defined(HO_RTDI_DENSE)
+    #undef NRD_BORDER
+    #define NRD_BORDER 1
+#endif
+
 #if( NRD_DIFF )
     groupshared float4 s_Diff[BUFFER_Y][BUFFER_X];
     #if( NRD_MODE == SH )
@@ -42,6 +49,7 @@ groupshared float3 s_SpecularMaterial[BUFFER_Y][BUFFER_X];
 groupshared float4 s_WorldPos_MaterialID[BUFFER_Y][BUFFER_X];
 
 groupshared float s_SpecularVarianceSamples[BUFFER_Y][BUFFER_X];
+groupshared float2 s_TemporalVariance[BUFFER_Y][BUFFER_X]; // diffuse, specular
 
 // Helper functions
 
@@ -76,16 +84,9 @@ void computeVariance(
     {
         int2 p = center + int2(dx, dy);
         float k = kernel[abs(dx)][abs(dy)];
-#if( NRD_SPEC )
-        float4 valueSpec = s_Spec[p.y][p.x];
-        float lumaSpec = Color::Luminance(valueSpec.rgb);
-        specularVariance += k * max(0, valueSpec.a - lumaSpec * lumaSpec);
-#endif
-#if( NRD_DIFF )
-        float4 valueDiff = s_Diff[p.y][p.x];
-        float lumaDiff = Color::Luminance(valueDiff.rgb);
-        diffuseVariance += k * max(0, valueDiff.a - lumaDiff * lumaDiff);
-#endif
+        float2 variance = s_TemporalVariance[p.y][p.x];
+        specularVariance += k * variance.y;
+        diffuseVariance += k * variance.x;
     }
 }
 
@@ -108,6 +109,12 @@ void Preload(uint2 sharedPos, int2 globalPos)
         s_DiffSH[sharedPos.y][sharedPos.x] = gIn_DiffSh[globalPos];
     #endif
 #endif
+    // Compute each temporal variance once for the whole group. Preserve
+    // the original second moments for the optional spatial estimator.
+    float4 diff = s_Diff[sharedPos.y][sharedPos.x];
+    float4 spec = s_Spec[sharedPos.y][sharedPos.x];
+    float2 luma = float2(Color::Luminance(diff.rgb), Color::Luminance(spec.rgb));
+    s_TemporalVariance[sharedPos.y][sharedPos.x] = max(0, float2(diff.a, spec.a) - luma * luma);
     s_SpecularMaterial[sharedPos.y][sharedPos.x] = HoNrdSpecularGuide(globalPos);
     float materialID;
     s_Normal_Roughness[sharedPos.y][sharedPos.x] = NRD_FrontEnd_UnpackNormalAndRoughness(gIn_Normal_Roughness[globalPos], materialID);
@@ -164,8 +171,10 @@ NRD_EXPORT void NRD_CS_MAIN( NRD_CS_MAIN_ARGS )
 
     float historyLength = 255.0 * gIn_HistoryLength[pixelPos];
 
+#if !defined(HO_RTDI_DENSE)
     [branch]
     if (historyLength >= gHistoryThreshold) // Running Atrous 3x3
+#endif
     {
         // Calculating variance, filtered using 3x3 gaussin blur
 #if( NRD_SPEC )
@@ -309,8 +318,8 @@ NRD_EXPORT void NRD_CS_MAIN( NRD_CS_MAIN_ARGS )
                 float4 sampleSpecularIlluminationAnd2ndMoment = s_Spec[sharedMemoryIndexP.y][sharedMemoryIndexP.x];
                 float sampleSpecularLuminance = Color::Luminance(sampleSpecularIlluminationAnd2ndMoment.rgb);
 
-                float sampleSpecularVar = max(0.0, sampleSpecularIlluminationAnd2ndMoment.a - sampleSpecularLuminance * sampleSpecularLuminance) / s_SpecularVarianceSamples[sharedMemoryIndexP.y][sharedMemoryIndexP.x];
-                float centerRawSpecularVar = max(0.0, s_Spec[sharedMemoryIndex.y][sharedMemoryIndex.x].a - centerSpecularLuminance * centerSpecularLuminance) / s_SpecularVarianceSamples[sharedMemoryIndex.y][sharedMemoryIndex.x];
+                float sampleSpecularVar = s_TemporalVariance[sharedMemoryIndexP.y][sharedMemoryIndexP.x].y / s_SpecularVarianceSamples[sharedMemoryIndexP.y][sharedMemoryIndexP.x];
+                float centerRawSpecularVar = s_TemporalVariance[sharedMemoryIndex.y][sharedMemoryIndex.x].y / s_SpecularVarianceSamples[sharedMemoryIndex.y][sharedMemoryIndex.x];
                 // Either precise endpoint can reject contrast: a bright noisy
                 // center must not alone decide the range bandwidth.
                 float pairSpecularVar = min(centerRawSpecularVar, sampleSpecularVar);
@@ -350,7 +359,7 @@ NRD_EXPORT void NRD_CS_MAIN( NRD_CS_MAIN_ARGS )
 
                 sumWDiffuse += wDiffuse;
                 sumDiffuseIlluminationAnd2ndMoment += wDiffuse * sampleDiffuseIlluminationAnd2ndMoment;
-                float sampleDiffuseTemporalVar = max(0.0, sampleDiffuseIlluminationAnd2ndMoment.a - sampleDiffuseLuminance * sampleDiffuseLuminance);
+                float sampleDiffuseTemporalVar = s_TemporalVariance[sharedMemoryIndexP.y][sharedMemoryIndexP.x].x;
                 sumDiffuseTemporalVariance += wDiffuse * wDiffuse * sampleDiffuseTemporalVar;
                 #if( NRD_MODE == SH )
                     sumDiffuseSH += wDiffuse * s_DiffSH[sharedMemoryIndexP.y][sharedMemoryIndexP.x];
@@ -383,6 +392,7 @@ NRD_EXPORT void NRD_CS_MAIN( NRD_CS_MAIN_ARGS )
         #endif
 #endif
     }
+#if !defined(HO_RTDI_DENSE)
     else
     // Running spatial variance estimation
     {
@@ -492,5 +502,5 @@ NRD_EXPORT void NRD_CS_MAIN( NRD_CS_MAIN_ARGS )
         #endif
 #endif
     }
-
+#endif
 }

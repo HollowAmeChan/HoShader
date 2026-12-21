@@ -1,6 +1,6 @@
-// DenseDI F0 spatial condition; remaining NRD A-trous kernel is unchanged.
+// Dense DI spatial filter. Uses the same packed F0 as shading.
 // See HoRTDINrdAtrous.hlsl and ThirdParty/NRD/NOTICE.md.
-#pragma kernel main
+#pragma kernel main HO_RTDI_SPATIAL_GUIDE
 #pragma use_dxc
 #pragma target 6.0
 #define NRD_INTERNAL 1

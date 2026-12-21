@@ -1,3 +1,14 @@
+#if defined(HO_RTDI_SPATIAL_GUIDE)
+// PrepareLightingSurfaces has already quantized the receiver's F0 to RGB8.
+// Only valid receivers contribute to the spatial filter.
+Texture2D<uint4> _HoRTLightingSurfaces;
+
+float3 HoNrdSpecularGuide(int2 pixel)
+{
+    uint f0 = _HoRTLightingSurfaces.Load(int3(pixel, 0)).w;
+    return float3(f0 & 255, (f0 >> 8) & 255, (f0 >> 16) & 255) / 255.0 + NRD_MATERIAL_FACTOR_MIN_SCALE;
+}
+#else
 // Borrowed Mono primary inputs; no additional material texture or object-ID routing.
 #include "../HoRTDIPrimaryHistory.hlsl"
 Texture2D<float4> _HoRTPrimaryColor, _HoRTPrimaryMaterial, _HoRTPrimaryReflection;
@@ -13,6 +24,7 @@ float3 HoNrdSpecularGuide(int2 pixel)
     // Match the DI bridge's quantized F0, with the same nonzero factor floor.
     return round(saturate(lerp(reflectance.xxx, color, metal)) * 255.0) / 255.0 + NRD_MATERIAL_FACTOR_MIN_SCALE;
 }
+#endif
 
 float HoNrdSpecularMaterialWeight(float3 a, float3 b)
 {
@@ -22,6 +34,7 @@ float HoNrdSpecularMaterialWeight(float3 a, float3 b)
     return dot(lo, lo) / max(dot(hi, hi), 1e-12);
 }
 
+#if !defined(HO_RTDI_SPATIAL_GUIDE)
 float HoNrdSpecularHistoryMatch(int2 pixel, float2 previousUV)
 {
     if(_HoRTDINrdGuideHistoryValid == 0 || any(isnan(previousUV)) || any(isinf(previousUV)) || any(previousUV<0) || any(previousUV>1)) return 0;
@@ -38,3 +51,4 @@ float HoNrdSpecularHistoryMatch(int2 pixel, float2 previousUV)
     }
     return match;
 }
+#endif
