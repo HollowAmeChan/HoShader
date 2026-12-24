@@ -16,6 +16,7 @@ Shader "Ho/Effect/URP/Stage Marquee"
         _Count ("追光段数 / Repeat", Float) = 3
         _Swing ("摆动弧度 / Swing", Range(0,1)) = 0
         _Falloff ("边缘衰减 / Soft Edge",Range(0,1)) = 0
+        _OpticDetail ("灯珠反光杯 / Optic Detail", Range(0,1)) = 0
         [HDR] _EdgeColor ("轮廓 / Rim", Color) = (0,0,0,1)
         _RimPower ("轮廓幂 / Rim Power", Range(.1,16)) = 5
         _TopLight ("上缘轮廓 / Top Bias", Range(0,1)) = 0
@@ -29,7 +30,7 @@ Shader "Ho/Effect/URP/Stage Marquee"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 float4 _BaseColor,_EdgeColor,_CellMap,_CellColor,_CellMapHigh;
-                float _Intensity,_Seconds,_ExternalTime,_Tempo,_Sweep,_Pulse,_Speed,_Count,_Swing,_Falloff,_RimPower,_TopLight,_Cull;
+                float _Intensity,_Seconds,_ExternalTime,_Tempo,_Sweep,_Pulse,_Speed,_Count,_Swing,_Falloff,_RimPower,_TopLight,_Cull,_OpticDetail;
             CBUFFER_END
             struct InData
             {
@@ -99,6 +100,20 @@ Shader "Ho/Effect/URP/Stage Marquee"
                 float ndv=saturate(abs(dot(SafeNormalize(i.normal),SafeNormalize(i.view))));
                 float rim=pow(1-ndv,_RimPower)*lerp(1.,smoothstep(.12,.83,SafeNormalize(i.normal).y),_TopLight);
                 float core=lerp(1.,saturate(1.08-dot(i.uv-.5,i.uv-.5)*2.8),_Falloff);
+                // Optional lens profile. Keep cell masks and tint authoritative, even at black.
+                // Smooth bands fade as the reflector becomes smaller than a few pixels.
+                if (_OpticDetail > 0)
+                {
+                    float2 xy = 2 * i.uv - 1;
+                    float r2 = dot(xy,xy);
+                    float resolve = 1 - smoothstep(.09,.44,fwidth(r2));
+                    float shoulder = smoothstep(.02,.70,r2);
+                    float hot = saturate(1 - r2 * 3.5);
+                    float cup = .74 - .49 * shoulder + .37 * hot * hot;
+                    float ring = 1 - smoothstep(.025,.135,abs(r2 - .74));
+                    float reflection = ring * (.08 + .27 * saturate(.47 + xy.y - .45 * xy.x));
+                    core *= lerp(1.,cup + reflection * resolve,_OpticDetail);
+                }
                 float3 bulb=_BaseColor.rgb*i.split.x+_CellColor.rgb*i.split.y;
                 return half4((bulb*i.drive*core+_EdgeColor.rgb*rim*(i.split.x+i.split.y))*_Intensity,1);
             }

@@ -41,7 +41,7 @@ namespace HoLive.Fixtures
             }
         }
 
-        // One optical cell with a black socket, reflector, blue-black optic and emissive dome.
+        // One optical cell with a black socket, reflector, smoked optic and emissive dome.
         static void Cell(FixtureMesh m, FixtureMesh lens, FixtureFrame f, float r, float phase, bool wash)
         {
             int n = m.Compact ? 10 : wash ? 18 : 20;

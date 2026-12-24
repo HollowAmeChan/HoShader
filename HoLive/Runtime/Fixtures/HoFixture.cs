@@ -84,7 +84,9 @@ namespace HoLive.Fixtures
             HoFixtureModel.Wash=>19, HoFixtureModel.Strip=>12, HoFixtureModel.Blinder=>4,
             HoFixtureModel.Par7=>7, HoFixtureModel.Duo=>2, HoFixtureModel.Mini9=>9,
             HoFixtureModel.Matrix25=>25, HoFixtureModel.TwinBar=>24, HoFixtureModel.Strobe=>8,
-            HoFixtureModel.Foot5=>5, HoFixtureModel.PixelTube=>16, _=>1
+            HoFixtureModel.Foot5=>5, HoFixtureModel.PixelTube=>16,
+            HoFixtureModel.Bank8 or HoFixtureModel.Marquee8=>8,
+            HoFixtureModel.Halo12=>12, HoFixtureModel.Petal7=>7, _=>1
         };
         public HoFixtureState LastState { get; private set; }
         public Vector2 PanTilt { get; private set; }

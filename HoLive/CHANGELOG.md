@@ -1,5 +1,11 @@
 # HoLive
 
+## 未发布
+
+- 增加 Bank8、Marquee8、Halo12、FresnelDoor、Dome、Lantern 和 Petal7。保留原有型号与槽位，共 21 种灯具、84 组网格、42 个灯具预制件。
+- 单灯、组合与示例静置时使用中性白，库存镜片启用反光杯细节。旧项目手动覆盖和演出颜色保持有效。
+- Equipment Stage 示例切换至紫粉色编排。后排四灯的副色与追逐在播放时应用，保留灯位、寻址及采样时序。
+
 ## 0.1.0
 
 - 作为独立 UPM 子包加入 HoShader。保留包名、程序集和器材 GUID，体积灯与节目画面改用同仓 HoUrpExtension。

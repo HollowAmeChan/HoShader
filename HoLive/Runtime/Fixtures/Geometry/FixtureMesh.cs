@@ -50,7 +50,7 @@ namespace HoLive.Fixtures
     }
 
     /// <summary>One writer per articulating part. All surfaces of each finish share one submesh.</summary>
-    internal sealed class FixtureMesh
+    internal sealed partial class FixtureMesh
     {
         readonly List<V> vertices = new List<V>();
         readonly List<V> normals = new List<V>();

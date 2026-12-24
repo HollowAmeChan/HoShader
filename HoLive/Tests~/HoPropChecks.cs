@@ -69,6 +69,8 @@ public static class HoPropChecks
                 Check(PrefabUtility.IsAnyPrefabInstanceRoot(piece.gameObject), obj.name + " nested " + piece.name);
         foreach (var f in obj.GetComponentsInChildren<HoFixture>())
         {
+            Check(f.initial.color == Color.white && f.initial.cells.mix == 0 && f.lamp.color == Color.white,
+                f.address + " neutral kit without a cue");
             Check(f.address.Contains("/") && f.initialPanTilt.y >= 0 &&
                 Quaternion.Angle(f.pan.localRotation, Quaternion.AngleAxis(f.initialPanTilt.x, V.up)) < .1f &&
                 Quaternion.Angle(f.tilt.localRotation, Quaternion.AngleAxis(-f.initialPanTilt.y, V.right)) < .1f,

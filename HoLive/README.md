@@ -4,7 +4,7 @@
 
 ![Unity 实机渲染的灯具、音箱与舞台器材](Documentation~/equipment.png)
 
-[灯具](Runtime/Stock/Prefabs) 有 14 种落地与吊装灯型。[Props](Runtime/Stock/Prefabs/Props) 有 15 件音响、支撑和场务道具。[Kits](Runtime/Stock/Prefabs/Kits) 有 6 套可拆开的嵌套组合。通过 [器材与摆放说明](Documentation~/Equipment.md) 查找原点、面向、拼接尺寸和灯光编排样例。
+[灯具](Runtime/Stock/Prefabs) 有 21 种落地与吊装灯型。[Props](Runtime/Stock/Prefabs/Props) 有 15 件音响、支撑和场务道具。[Kits](Runtime/Stock/Prefabs/Kits) 有 6 套可拆开的嵌套组合。通过 [器材与摆放说明](Documentation~/Equipment.md) 查找原点、面向、拼接尺寸和灯光编排样例。
 
 ## 接入 Ho 渲
 
@@ -47,8 +47,17 @@
 |Strobe|八段扩散窗|0.690 × 0.262 × 0.168|顶棚、短促强调，默认常亮|
 |Foot5|五点短条|0.394 × 0.168 × 0.134|短台阶、暗间隔|
 |PixelTube|十六段半圆光管|0.218 × 1.161 × 0.213|立式轮廓、乐手前景|
+|Bank8|双列四排、八只独立反光杯|0.492 × 0.859 × 0.310|侧塔、灯墙和低位逆光|
+|Marquee8|八球泡、直线灯槽|1.058 × 0.227 × 0.185|剧院檐口和化妆镜框|
+|Halo12|中空灯环、十二段弧窗|0.708 × 0.699 × 0.280|吊装光环、台框|
+|FresnelDoor|单镜头和四片固定遮扉|0.434 × 0.632 × 0.551|剧场侧光和人物轮廓|
+|Dome|乳白半球和护圈|0.364 × 0.332 × 0.235|台口、延伸台和台阶|
+|Lantern|八道护条包覆单只灯胆|0.360 × 0.628 × 0.281|街景、门廊和檐下|
+|Petal7|花心与六片弧面花瓣|0.451 × 0.826 × 0.319|花坛和景观边缘|
 
-每种具有落地与双灯夹倒挂版本。包内有 28 个完整预制件。通过 `HoFixtureLibrary.Create(..., compact: true)` 选择相应的 28 组紧凑网格。灯具按创建参数选择网格，静态道具由 LODGroup 自动切换。转轴、灯头、镜片和光源分离。`pan` 绕局部 Y，正 `tilt` 朝底座的局部上方，灯头光轴为局部 +Z。`AimAt` 接收世界位置。`roll` 仅旋转投影。`address` 指定演出内的稳定地址。
+单灯、灯架与示例的静置灯珠均为中性白。新建单灯的灯面增益为 1.12，实景演出仍读取自己的初始值和编排。库存镜面材质启用 Stage Marquee 的反光杯细节。看[安装与分区编号](Documentation~/Equipment.md#白光与逐格编排)了解各型号的灯格和遮扉限制。
+
+每种具有落地与双灯夹倒挂版本。包内有 42 个完整预制件。通过 `HoFixtureLibrary.Create(..., compact: true)` 选择相应的 42 组紧凑网格。灯具按创建参数选择网格，静态道具由 LODGroup 自动切换。转轴、灯头、镜片和光源分离。`pan` 绕局部 Y，正 `tilt` 朝底座的局部上方，灯头光轴为局部 +Z。`AimAt` 接收世界位置。`roll` 仅旋转投影。`address` 指定演出内的稳定地址。
 
 ```csharp
 var t = new HoLive.HoLiveTime(seconds, 120, 0, 30);
@@ -153,4 +162,4 @@ rig.SetFrame(112);
 - [Unity 回归方法](https://github.com/HollowAmeChan/HoShader/blob/main/HoLive/Tests~/README.md)
 - [改动记录](CHANGELOG.md)
 
-`Runtime/Stock` 是可直接使用的烘焙资源。仅在修改源几何或材质时，从可写的本地包运行 `HoLive.Editor.HoStockBuilder.Bake`。该步骤更新整个器材库，普通接入无需执行。只重做新增灯型可调用 `HoStockBuilder.BakeAdditionalFixtures()`，只重做道具及组合可调用 `HoPropBuilder.Bake()`。
+`Runtime/Stock` 是可直接使用的烘焙资源。仅在修改源几何或材质时，从可写的本地包运行 `HoLive.Editor.HoStockBuilder.Bake`。该步骤更新整个器材库，普通接入无需执行。重建本次七种灯、光学材质及三组灯架的中性白光可用 `HoStockBuilder.BakeScenicFixtures()`。从 Beam 起重建网格与预制件可用 `HoStockBuilder.BakeAdditionalFixtures()`，只重做道具及组合可调用 `HoPropBuilder.Bake()`。

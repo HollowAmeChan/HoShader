@@ -741,6 +741,370 @@ MonoBehaviour:
     PanPivot: {x: 0, y: 0.026, z: 0}
     TiltPivot: {x: 0, y: 0.593, z: 0}
     Emitter: {x: 0, y: 0, z: 0.051}
+  - Base:
+      Mesh: {fileID: 4300000, guid: 19cff908442d08e40827d080dd3f31be, type: 2}
+      Slots: 000000000100000002000000
+    Pan:
+      Mesh: {fileID: 4300000, guid: 638d69ff8bc4f004da90f64c16a04fa5, type: 2}
+      Slots: 00000000010000000200000003000000
+    Tilt:
+      Mesh: {fileID: 4300000, guid: b25e76e3f55a8684ab61cfc906e89a7f, type: 2}
+      Slots: 000000000100000002000000030000000400000005000000
+    Lens: {fileID: 4300000, guid: 90db425b2e70aae48823473ca44e3113, type: 2}
+    PanPivot: {x: 0, y: 0.026, z: 0}
+    TiltPivot: {x: 0, y: 0.445, z: 0}
+    Emitter: {x: 0, y: 0, z: 0.137}
+  - Base:
+      Mesh: {fileID: 4300000, guid: 9cabcfa6efc9cf445b5e70f5bbbfacc3, type: 2}
+      Slots: 00000000010000000200000003000000
+    Pan:
+      Mesh: {fileID: 4300000, guid: 638d69ff8bc4f004da90f64c16a04fa5, type: 2}
+      Slots: 00000000010000000200000003000000
+    Tilt:
+      Mesh: {fileID: 4300000, guid: b25e76e3f55a8684ab61cfc906e89a7f, type: 2}
+      Slots: 000000000100000002000000030000000400000005000000
+    Lens: {fileID: 4300000, guid: 90db425b2e70aae48823473ca44e3113, type: 2}
+    PanPivot: {x: 0, y: 0.026, z: 0}
+    TiltPivot: {x: 0, y: 0.445, z: 0}
+    Emitter: {x: 0, y: 0, z: 0.137}
+  - Base:
+      Mesh: {fileID: 4300000, guid: b29946c8df53c06439573509b723c2f1, type: 2}
+      Slots: 0000000001000000
+    Pan:
+      Mesh: {fileID: 4300000, guid: 71bd9d5b9e96ca04894f01f83e143d9b, type: 2}
+      Slots: 0000000001000000
+    Tilt:
+      Mesh: {fileID: 4300000, guid: f46d613b023bb5948942b0a8a213c5c1, type: 2}
+      Slots: 0000000001000000
+    Lens: {fileID: 4300000, guid: 009caf1d43322d94695556bd75c4fe55, type: 2}
+    PanPivot: {x: 0, y: 0.026, z: 0}
+    TiltPivot: {x: 0, y: 0.445, z: 0}
+    Emitter: {x: 0, y: 0, z: 0.137}
+  - Base:
+      Mesh: {fileID: 4300000, guid: dce3f2acedd73364da665083583da13c, type: 2}
+      Slots: 0000000001000000
+    Pan:
+      Mesh: {fileID: 4300000, guid: 71bd9d5b9e96ca04894f01f83e143d9b, type: 2}
+      Slots: 0000000001000000
+    Tilt:
+      Mesh: {fileID: 4300000, guid: f46d613b023bb5948942b0a8a213c5c1, type: 2}
+      Slots: 0000000001000000
+    Lens: {fileID: 4300000, guid: 009caf1d43322d94695556bd75c4fe55, type: 2}
+    PanPivot: {x: 0, y: 0.026, z: 0}
+    TiltPivot: {x: 0, y: 0.445, z: 0}
+    Emitter: {x: 0, y: 0, z: 0.137}
+  - Base:
+      Mesh: {fileID: 4300000, guid: 6967df91a2420b149b9d7585babf646a, type: 2}
+      Slots: 000000000100000002000000
+    Pan:
+      Mesh: {fileID: 4300000, guid: 8145cf69d3b62294b9638c4afedf6e67, type: 2}
+      Slots: 00000000010000000200000003000000
+    Tilt:
+      Mesh: {fileID: 4300000, guid: 0dfc68328acf4984e9a7737a66ec4b8f, type: 2}
+      Slots: 0000000001000000020000000300000004000000
+    Lens: {fileID: 4300000, guid: efcf8fdd8a054fd4f8889811a182fc04, type: 2}
+    PanPivot: {x: 0, y: 0.026, z: 0}
+    TiltPivot: {x: 0, y: 0.12499999, z: 0}
+    Emitter: {x: 0, y: 0, z: 0.099}
+  - Base:
+      Mesh: {fileID: 4300000, guid: b99453fc825830c44b09c11e58bb7306, type: 2}
+      Slots: 00000000010000000200000003000000
+    Pan:
+      Mesh: {fileID: 4300000, guid: 8145cf69d3b62294b9638c4afedf6e67, type: 2}
+      Slots: 00000000010000000200000003000000
+    Tilt:
+      Mesh: {fileID: 4300000, guid: 0dfc68328acf4984e9a7737a66ec4b8f, type: 2}
+      Slots: 0000000001000000020000000300000004000000
+    Lens: {fileID: 4300000, guid: efcf8fdd8a054fd4f8889811a182fc04, type: 2}
+    PanPivot: {x: 0, y: 0.026, z: 0}
+    TiltPivot: {x: 0, y: 0.12499999, z: 0}
+    Emitter: {x: 0, y: 0, z: 0.099}
+  - Base:
+      Mesh: {fileID: 4300000, guid: 790c315e04bb8a24a88e4146d54b975b, type: 2}
+      Slots: 0000000001000000
+    Pan:
+      Mesh: {fileID: 4300000, guid: 01faba5a5cbb35f419e3660a626566d1, type: 2}
+      Slots: 0000000001000000
+    Tilt:
+      Mesh: {fileID: 4300000, guid: 4d77eef103a8bae47a39a6475f9147e0, type: 2}
+      Slots: 0000000001000000
+    Lens: {fileID: 4300000, guid: 45ec7b121cde0c14982973731bb36e25, type: 2}
+    PanPivot: {x: 0, y: 0.026, z: 0}
+    TiltPivot: {x: 0, y: 0.12499999, z: 0}
+    Emitter: {x: 0, y: 0, z: 0.099}
+  - Base:
+      Mesh: {fileID: 4300000, guid: 41f4d5ec1248a7649b3854bcc397a987, type: 2}
+      Slots: 0000000001000000
+    Pan:
+      Mesh: {fileID: 4300000, guid: 01faba5a5cbb35f419e3660a626566d1, type: 2}
+      Slots: 0000000001000000
+    Tilt:
+      Mesh: {fileID: 4300000, guid: 4d77eef103a8bae47a39a6475f9147e0, type: 2}
+      Slots: 0000000001000000
+    Lens: {fileID: 4300000, guid: 45ec7b121cde0c14982973731bb36e25, type: 2}
+    PanPivot: {x: 0, y: 0.026, z: 0}
+    TiltPivot: {x: 0, y: 0.12499999, z: 0}
+    Emitter: {x: 0, y: 0, z: 0.099}
+  - Base:
+      Mesh: {fileID: 4300000, guid: 92bef2beae5e92f479eb2686eb8bf306, type: 2}
+      Slots: 000000000100000002000000
+    Pan:
+      Mesh: {fileID: 4300000, guid: 06b8e1464ac7d024a81c7a99731f2b88, type: 2}
+      Slots: 00000000010000000200000003000000
+    Tilt:
+      Mesh: {fileID: 4300000, guid: 68155cb8183440f45ba716eb7ddded6c, type: 2}
+      Slots: 0000000001000000020000000300000004000000
+    Lens: {fileID: 4300000, guid: d315852527a20914c8d5e3ee49ea1068, type: 2}
+    PanPivot: {x: 0, y: 0.026, z: 0}
+    TiltPivot: {x: 0, y: 0.36200002, z: 0}
+    Emitter: {x: 0, y: 0, z: 0.068}
+  - Base:
+      Mesh: {fileID: 4300000, guid: beffebd14e370a143a508d319eb80fd2, type: 2}
+      Slots: 00000000010000000200000003000000
+    Pan:
+      Mesh: {fileID: 4300000, guid: 06b8e1464ac7d024a81c7a99731f2b88, type: 2}
+      Slots: 00000000010000000200000003000000
+    Tilt:
+      Mesh: {fileID: 4300000, guid: 68155cb8183440f45ba716eb7ddded6c, type: 2}
+      Slots: 0000000001000000020000000300000004000000
+    Lens: {fileID: 4300000, guid: d315852527a20914c8d5e3ee49ea1068, type: 2}
+    PanPivot: {x: 0, y: 0.026, z: 0}
+    TiltPivot: {x: 0, y: 0.36200002, z: 0}
+    Emitter: {x: 0, y: 0, z: 0.068}
+  - Base:
+      Mesh: {fileID: 4300000, guid: 1635aa981fdcdc14d84c67862b465b9d, type: 2}
+      Slots: 0000000001000000
+    Pan:
+      Mesh: {fileID: 4300000, guid: 9a2a6cf713829bb45b06348768122858, type: 2}
+      Slots: 0000000001000000
+    Tilt:
+      Mesh: {fileID: 4300000, guid: e92e446c178c75745a5539b608c422e5, type: 2}
+      Slots: 0000000001000000
+    Lens: {fileID: 4300000, guid: 6ffdcd29478a7fe41a3d3c366ae0b7e1, type: 2}
+    PanPivot: {x: 0, y: 0.026, z: 0}
+    TiltPivot: {x: 0, y: 0.36200002, z: 0}
+    Emitter: {x: 0, y: 0, z: 0.068}
+  - Base:
+      Mesh: {fileID: 4300000, guid: 9b0b8c65a60b6f94e848aa75ff3fd8ac, type: 2}
+      Slots: 0000000001000000
+    Pan:
+      Mesh: {fileID: 4300000, guid: 9a2a6cf713829bb45b06348768122858, type: 2}
+      Slots: 0000000001000000
+    Tilt:
+      Mesh: {fileID: 4300000, guid: e92e446c178c75745a5539b608c422e5, type: 2}
+      Slots: 0000000001000000
+    Lens: {fileID: 4300000, guid: 6ffdcd29478a7fe41a3d3c366ae0b7e1, type: 2}
+    PanPivot: {x: 0, y: 0.026, z: 0}
+    TiltPivot: {x: 0, y: 0.36200002, z: 0}
+    Emitter: {x: 0, y: 0, z: 0.068}
+  - Base:
+      Mesh: {fileID: 4300000, guid: 52b24341f038dee4fbf071baa5e4e34f, type: 2}
+      Slots: 000000000100000002000000
+    Pan:
+      Mesh: {fileID: 4300000, guid: 0c50e8d293dc97c40a8cefa15aac8796, type: 2}
+      Slots: 00000000010000000200000003000000
+    Tilt:
+      Mesh: {fileID: 4300000, guid: 3ee3bc3a9d957344398fc411a93ba29b, type: 2}
+      Slots: 00000000010000000200000004000000
+    Lens: {fileID: 4300000, guid: f0aec52893f31494fb8cf68b12bc0ce3, type: 2}
+    PanPivot: {x: 0, y: 0.026, z: 0}
+    TiltPivot: {x: 0, y: 0.39200002, z: 0}
+    Emitter: {x: 0, y: 0, z: 0.301}
+  - Base:
+      Mesh: {fileID: 4300000, guid: fb20545e756b437448d5eb8471f95aaa, type: 2}
+      Slots: 00000000010000000200000003000000
+    Pan:
+      Mesh: {fileID: 4300000, guid: 0c50e8d293dc97c40a8cefa15aac8796, type: 2}
+      Slots: 00000000010000000200000003000000
+    Tilt:
+      Mesh: {fileID: 4300000, guid: 3ee3bc3a9d957344398fc411a93ba29b, type: 2}
+      Slots: 00000000010000000200000004000000
+    Lens: {fileID: 4300000, guid: f0aec52893f31494fb8cf68b12bc0ce3, type: 2}
+    PanPivot: {x: 0, y: 0.026, z: 0}
+    TiltPivot: {x: 0, y: 0.39200002, z: 0}
+    Emitter: {x: 0, y: 0, z: 0.301}
+  - Base:
+      Mesh: {fileID: 4300000, guid: 311a29006e9e7d74b9b1578a0cfd6b0e, type: 2}
+      Slots: 0000000001000000
+    Pan:
+      Mesh: {fileID: 4300000, guid: a5bbe9dbc19cf2c45b6aa039269158c8, type: 2}
+      Slots: 0000000001000000
+    Tilt:
+      Mesh: {fileID: 4300000, guid: 0fc70a62eb29bc741827086157788464, type: 2}
+      Slots: 0000000001000000
+    Lens: {fileID: 4300000, guid: b3ebd49fbdd21c3488c82f6d9140db5d, type: 2}
+    PanPivot: {x: 0, y: 0.026, z: 0}
+    TiltPivot: {x: 0, y: 0.39200002, z: 0}
+    Emitter: {x: 0, y: 0, z: 0.301}
+  - Base:
+      Mesh: {fileID: 4300000, guid: 2a1a43b4284b17640ab022738a9b96fd, type: 2}
+      Slots: 0000000001000000
+    Pan:
+      Mesh: {fileID: 4300000, guid: a5bbe9dbc19cf2c45b6aa039269158c8, type: 2}
+      Slots: 0000000001000000
+    Tilt:
+      Mesh: {fileID: 4300000, guid: 0fc70a62eb29bc741827086157788464, type: 2}
+      Slots: 0000000001000000
+    Lens: {fileID: 4300000, guid: b3ebd49fbdd21c3488c82f6d9140db5d, type: 2}
+    PanPivot: {x: 0, y: 0.026, z: 0}
+    TiltPivot: {x: 0, y: 0.39200002, z: 0}
+    Emitter: {x: 0, y: 0, z: 0.301}
+  - Base:
+      Mesh: {fileID: 4300000, guid: f0229472f397b6a4fbaf74245c2b42b8, type: 2}
+      Slots: 000000000100000002000000
+    Pan:
+      Mesh: {fileID: 4300000, guid: 8672f79d7655499439e5097ce9744769, type: 2}
+      Slots: 00000000010000000200000003000000
+    Tilt:
+      Mesh: {fileID: 4300000, guid: da3875b26e3e6f54d85a46434f007280, type: 2}
+      Slots: 0000000001000000020000000300000004000000
+    Lens: {fileID: 4300000, guid: 3a5cc82f0bec4a2449a1b3390f64cedf, type: 2}
+    PanPivot: {x: 0, y: 0.026, z: 0}
+    TiltPivot: {x: 0, y: 0.17199999, z: 0}
+    Emitter: {x: 0, y: 0, z: 0.13}
+  - Base:
+      Mesh: {fileID: 4300000, guid: 8bc64f627825e4f4fa153fed65fb34c0, type: 2}
+      Slots: 00000000010000000200000003000000
+    Pan:
+      Mesh: {fileID: 4300000, guid: 8672f79d7655499439e5097ce9744769, type: 2}
+      Slots: 00000000010000000200000003000000
+    Tilt:
+      Mesh: {fileID: 4300000, guid: da3875b26e3e6f54d85a46434f007280, type: 2}
+      Slots: 0000000001000000020000000300000004000000
+    Lens: {fileID: 4300000, guid: 3a5cc82f0bec4a2449a1b3390f64cedf, type: 2}
+    PanPivot: {x: 0, y: 0.026, z: 0}
+    TiltPivot: {x: 0, y: 0.17199999, z: 0}
+    Emitter: {x: 0, y: 0, z: 0.13}
+  - Base:
+      Mesh: {fileID: 4300000, guid: 780cac7b0704f13429e534d384fc34d6, type: 2}
+      Slots: 0000000001000000
+    Pan:
+      Mesh: {fileID: 4300000, guid: 03d53f382367a1c42a5e54b32d5b526d, type: 2}
+      Slots: 0000000001000000
+    Tilt:
+      Mesh: {fileID: 4300000, guid: 39cea876b72762f4da11141de7ee29a7, type: 2}
+      Slots: 0000000001000000
+    Lens: {fileID: 4300000, guid: 2f102b3421df94c4db3bff5ea3faedee, type: 2}
+    PanPivot: {x: 0, y: 0.026, z: 0}
+    TiltPivot: {x: 0, y: 0.17199999, z: 0}
+    Emitter: {x: 0, y: 0, z: 0.13}
+  - Base:
+      Mesh: {fileID: 4300000, guid: 9af27f591596cd049be7f1a5a76fcdf7, type: 2}
+      Slots: 0000000001000000
+    Pan:
+      Mesh: {fileID: 4300000, guid: 03d53f382367a1c42a5e54b32d5b526d, type: 2}
+      Slots: 0000000001000000
+    Tilt:
+      Mesh: {fileID: 4300000, guid: 39cea876b72762f4da11141de7ee29a7, type: 2}
+      Slots: 0000000001000000
+    Lens: {fileID: 4300000, guid: 2f102b3421df94c4db3bff5ea3faedee, type: 2}
+    PanPivot: {x: 0, y: 0.026, z: 0}
+    TiltPivot: {x: 0, y: 0.17199999, z: 0}
+    Emitter: {x: 0, y: 0, z: 0.13}
+  - Base:
+      Mesh: {fileID: 4300000, guid: 68b281aba436fa14f9ae74b7e57c94a9, type: 2}
+      Slots: 000000000100000002000000
+    Pan:
+      Mesh: {fileID: 4300000, guid: 5d11407d2a5aa3244a22e834d69a25cd, type: 2}
+      Slots: 00000000010000000200000003000000
+    Tilt:
+      Mesh: {fileID: 4300000, guid: b276a8f84baa837428e9f3e2dd740a81, type: 2}
+      Slots: 00000000010000000200000003000000
+    Lens: {fileID: 4300000, guid: 7ee064a13fcb9d64ebc0654653da11d5, type: 2}
+    PanPivot: {x: 0, y: 0.026, z: 0}
+    TiltPivot: {x: 0, y: 0.31800002, z: 0}
+    Emitter: {x: 0, y: 0, z: 0.153}
+  - Base:
+      Mesh: {fileID: 4300000, guid: d67e74064130aa845b6a6e13d0bb132e, type: 2}
+      Slots: 00000000010000000200000003000000
+    Pan:
+      Mesh: {fileID: 4300000, guid: 5d11407d2a5aa3244a22e834d69a25cd, type: 2}
+      Slots: 00000000010000000200000003000000
+    Tilt:
+      Mesh: {fileID: 4300000, guid: b276a8f84baa837428e9f3e2dd740a81, type: 2}
+      Slots: 00000000010000000200000003000000
+    Lens: {fileID: 4300000, guid: 7ee064a13fcb9d64ebc0654653da11d5, type: 2}
+    PanPivot: {x: 0, y: 0.026, z: 0}
+    TiltPivot: {x: 0, y: 0.31800002, z: 0}
+    Emitter: {x: 0, y: 0, z: 0.153}
+  - Base:
+      Mesh: {fileID: 4300000, guid: 8be166e439e3e864592854276ba4530e, type: 2}
+      Slots: 0000000001000000
+    Pan:
+      Mesh: {fileID: 4300000, guid: 160bc828ac4d4764692467e9aedb5683, type: 2}
+      Slots: 0000000001000000
+    Tilt:
+      Mesh: {fileID: 4300000, guid: 623d212d6dad37c4f9239f2ffa75f01f, type: 2}
+      Slots: 0000000001000000
+    Lens: {fileID: 4300000, guid: 5819106d68dff3d4d8f5c2ea50abebb5, type: 2}
+    PanPivot: {x: 0, y: 0.026, z: 0}
+    TiltPivot: {x: 0, y: 0.31800002, z: 0}
+    Emitter: {x: 0, y: 0, z: 0.153}
+  - Base:
+      Mesh: {fileID: 4300000, guid: 443ab0cc20e163d4fb1f26927803c82b, type: 2}
+      Slots: 0000000001000000
+    Pan:
+      Mesh: {fileID: 4300000, guid: 160bc828ac4d4764692467e9aedb5683, type: 2}
+      Slots: 0000000001000000
+    Tilt:
+      Mesh: {fileID: 4300000, guid: 623d212d6dad37c4f9239f2ffa75f01f, type: 2}
+      Slots: 0000000001000000
+    Lens: {fileID: 4300000, guid: 5819106d68dff3d4d8f5c2ea50abebb5, type: 2}
+    PanPivot: {x: 0, y: 0.026, z: 0}
+    TiltPivot: {x: 0, y: 0.31800002, z: 0}
+    Emitter: {x: 0, y: 0, z: 0.153}
+  - Base:
+      Mesh: {fileID: 4300000, guid: 97cb2118284a33c4b90b53aeb4e6fb29, type: 2}
+      Slots: 000000000100000002000000
+    Pan:
+      Mesh: {fileID: 4300000, guid: ad049003e97811c4f8db3f690d3079cf, type: 2}
+      Slots: 00000000010000000200000003000000
+    Tilt:
+      Mesh: {fileID: 4300000, guid: bb43d7ef89097d046befeb1054d10f1e, type: 2}
+      Slots: 000000000100000002000000
+    Lens: {fileID: 4300000, guid: a8e7c4a292957fd4085d2570df76190b, type: 2}
+    PanPivot: {x: 0, y: 0.026, z: 0}
+    TiltPivot: {x: 0, y: 0.548, z: 0}
+    Emitter: {x: 0, y: 0, z: 0.112}
+  - Base:
+      Mesh: {fileID: 4300000, guid: e73aca606a59aef43be57595df8cd2dd, type: 2}
+      Slots: 00000000010000000200000003000000
+    Pan:
+      Mesh: {fileID: 4300000, guid: ad049003e97811c4f8db3f690d3079cf, type: 2}
+      Slots: 00000000010000000200000003000000
+    Tilt:
+      Mesh: {fileID: 4300000, guid: bb43d7ef89097d046befeb1054d10f1e, type: 2}
+      Slots: 000000000100000002000000
+    Lens: {fileID: 4300000, guid: a8e7c4a292957fd4085d2570df76190b, type: 2}
+    PanPivot: {x: 0, y: 0.026, z: 0}
+    TiltPivot: {x: 0, y: 0.548, z: 0}
+    Emitter: {x: 0, y: 0, z: 0.112}
+  - Base:
+      Mesh: {fileID: 4300000, guid: a9238450f4773cf4b8ddb92e86fdbeb7, type: 2}
+      Slots: 0000000001000000
+    Pan:
+      Mesh: {fileID: 4300000, guid: 9444bdd35123977479defd1cf806b7d8, type: 2}
+      Slots: 0000000001000000
+    Tilt:
+      Mesh: {fileID: 4300000, guid: 93b1f79cef8560f44823715e961dd2ba, type: 2}
+      Slots: 0000000001000000
+    Lens: {fileID: 4300000, guid: d0157382e8042eb42b79ecfb7a86ae0b, type: 2}
+    PanPivot: {x: 0, y: 0.026, z: 0}
+    TiltPivot: {x: 0, y: 0.548, z: 0}
+    Emitter: {x: 0, y: 0, z: 0.112}
+  - Base:
+      Mesh: {fileID: 4300000, guid: 67fcc4302e39a954eb800fcd856b0aa6, type: 2}
+      Slots: 0000000001000000
+    Pan:
+      Mesh: {fileID: 4300000, guid: 9444bdd35123977479defd1cf806b7d8, type: 2}
+      Slots: 0000000001000000
+    Tilt:
+      Mesh: {fileID: 4300000, guid: 93b1f79cef8560f44823715e961dd2ba, type: 2}
+      Slots: 0000000001000000
+    Lens: {fileID: 4300000, guid: d0157382e8042eb42b79ecfb7a86ae0b, type: 2}
+    PanPivot: {x: 0, y: 0.026, z: 0}
+    TiltPivot: {x: 0, y: 0.548, z: 0}
+    Emitter: {x: 0, y: 0, z: 0.112}
   finishes:
   - {fileID: 2100000, guid: bc78aad226cc35c43bb07b6bac8f65c8, type: 2}
   - {fileID: 2100000, guid: 4a4144131e199824fa172963660cbb8a, type: 2}

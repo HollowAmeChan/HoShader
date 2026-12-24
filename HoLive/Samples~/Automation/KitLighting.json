@@ -19,8 +19,8 @@
           "spread": 0.18,
           "period": 8,
           "phase": 0.125,
-          "primary": "#40CBFF",
-          "secondary": "#FF9043",
+          "primary": "#9674FF",
+          "secondary": "#FFC3E0",
           "surface": 38.75,
           "angle": 8,
           "air": 326,
@@ -36,8 +36,8 @@
           "radius": {"x": 2.6, "y": 0.48},
           "spread": 1,
           "period": 8,
-          "primary": "#FF9753",
-          "secondary": "#41D7FF",
+          "primary": "#F082AD",
+          "secondary": "#D5CFFF",
           "surface": 46.25,
           "angle": 7,
           "air": 395,
@@ -61,14 +61,14 @@
           "radius": {"x": 0.51},
           "period": 8,
           "spread": 1.45,
-          "primary": "#FFB062",
-          "secondary": "#4C85FF",
+          "primary": "#EF88BD",
+          "secondary": "#927CF9",
           "surface": 10,
           "angle": 21,
           "air": 95,
           "lens": 2.7,
           "cellAlt": 1,
-          "cellColor": "#FFF5D0"
+          "cellColor": "#FFF9F3"
         },
         {
           "frame": 95,
@@ -78,8 +78,8 @@
           "radius": {"x": 0.82},
           "period": 8,
           "spread": 1.7,
-          "primary": "#507CFF",
-          "secondary": "#FFAF40",
+          "primary": "#AE74FA",
+          "secondary": "#FFF3F7",
           "surface": 9,
           "angle": 24,
           "air": 95,
@@ -96,8 +96,8 @@
         {
           "frame": 0,
           "center": {"y": 1.08, "z": 1.5},
-          "primary": "#FFD886",
-          "secondary": "#FFD886",
+          "primary": "#FFC8DF",
+          "secondary": "#FFC8DF",
           "surface": 4.5,
           "air": 0,
           "angle": 57,
@@ -105,7 +105,7 @@
           "pulse": 0.22,
           "cellAlt": 24,
           "cellStep": 1,
-          "cellColor": "#ABF6FF"
+          "cellColor": "#FFFFFF"
         }
       ]
     },
@@ -125,8 +125,8 @@
           "radius": {"x": 0.4},
           "spread": 1.6,
           "period": 8,
-          "primary": "#FF7C38",
-          "secondary": "#4691FF",
+          "primary": "#F0699D",
+          "secondary": "#B89BFF",
           "surface": 8,
           "angle": 16,
           "air": 95,
@@ -147,14 +147,14 @@
           "aim": "Parallel",
           "center": {"y": 1.3, "z": 6},
           "spread": 1.24,
-          "primary": "#5EC6FF",
-          "secondary": "#5EC6FF",
+          "primary": "#B996FF",
+          "secondary": "#B996FF",
           "surface": 0,
           "air": 0,
           "lens": 2.3,
           "cellAlt": 3,
           "cellStep": 2,
-          "cellColor": "#FFE8BA"
+          "cellColor": "#FFF7FE"
         }
       ]
     },
@@ -170,8 +170,8 @@
           "aim": "Parallel",
           "center": {"y": 2.2, "z": 3.55},
           "spread": 1.62,
-          "primary": "#FF9E50",
-          "secondary": "#FFC280",
+          "primary": "#EF7DAD",
+          "secondary": "#FFE1EC",
           "surface": 6.5,
           "air": 120,
           "angle": 14,
@@ -189,13 +189,13 @@
         {
           "frame": 0,
           "center": {"y": 0.72, "z": 5.5},
-          "primary": "#28C5FF",
-          "secondary": "#28C5FF",
+          "primary": "#A187FF",
+          "secondary": "#A187FF",
           "surface": 0,
           "air": 0,
           "lens": 2.6,
           "cellAlt": 798915,
-          "cellColor": "#FFA050",
+          "cellColor": "#FFC5DB",
           "cellStep": -3
         }
       ]

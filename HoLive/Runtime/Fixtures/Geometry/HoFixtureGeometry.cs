@@ -18,7 +18,14 @@ namespace HoLive.Fixtures
         TwinBar = 10,
         Strobe = 11,
         Foot5 = 12,
-        PixelTube = 13
+        PixelTube = 13,
+        Bank8 = 14,
+        Marquee8 = 15,
+        Halo12 = 16,
+        FresnelDoor = 17,
+        Dome = 18,
+        Lantern = 19,
+        Petal7 = 20
     }
 
     /// <summary>Body materials in submesh order. The independent lens uses one emissive material.</summary>
@@ -77,6 +84,13 @@ namespace HoLive.Fixtures
                 case HoFixtureModel.Strobe: axleHeight = .177f; nose = .083f; fork = .321f; depth = .163f; break;
                 case HoFixtureModel.Foot5: axleHeight = .124f; nose = .061f; fork = .173f; depth = .134f; break;
                 case HoFixtureModel.PixelTube: axleHeight = .619f; nose = .051f; fork = .103f; depth = .213f; break;
+                case HoFixtureModel.Bank8: axleHeight = .471f; nose = .137f; fork = .222f; depth = .310f; break;
+                case HoFixtureModel.Marquee8: axleHeight = .151f; nose = .099f; fork = .505f; depth = .185f; break;
+                case HoFixtureModel.Halo12: axleHeight = .388f; nose = .068f; fork = .330f; depth = .280f; break;
+                case HoFixtureModel.FresnelDoor: axleHeight = .418f; nose = .301f; fork = .166f; depth = .291f; break;
+                case HoFixtureModel.Dome: axleHeight = .198f; nose = .130f; fork = .158f; depth = .234f; break;
+                case HoFixtureModel.Lantern: axleHeight = .344f; nose = .153f; fork = .180f; depth = .245f; break;
+                case HoFixtureModel.Petal7: axleHeight = .574f; nose = .112f; fork = .291f; depth = .280f; break;
                 default: throw new ArgumentOutOfRangeException(nameof(model));
             }
             return (panHeight, axleHeight, nose, fork, depth);
@@ -111,6 +125,8 @@ namespace HoLive.Fixtures
                 if (model == HoFixtureModel.Beam) BeamHead(head, lens);
                 else MovingHead(head, lens, model == HoFixtureModel.Wash);
             }
+            else if (model is HoFixtureModel.Lantern or HoFixtureModel.Petal7)
+                StemStand(stand, pan, head, lens, lift, ClampHalfSpan(model), hanging, model);
             else if (model == HoFixtureModel.PixelTube)
                 TubeStand(stand, pan, head, lens, lift, ClampHalfSpan(model), hanging);
             else
@@ -128,6 +144,11 @@ namespace HoLive.Fixtures
                     case HoFixtureModel.TwinBar: SplitBar(head, lens); break;
                     case HoFixtureModel.Strobe: FlashPanel(head, lens); break;
                     case HoFixtureModel.Foot5: Footlights(head, lens); break;
+                    case HoFixtureModel.Bank8: Bank8(head, lens); break;
+                    case HoFixtureModel.Marquee8: Marquee8(head, lens); break;
+                    case HoFixtureModel.Halo12: Halo12(head, lens); break;
+                    case HoFixtureModel.FresnelDoor: FresnelDoor(head, lens); break;
+                    case HoFixtureModel.Dome: Dome(head, lens); break;
                 }
             }
 

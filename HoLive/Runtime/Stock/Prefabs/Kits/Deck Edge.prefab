@@ -49,14 +49,6 @@ PrefabInstance:
       value: edge/01
       objectReference: {fileID: 0}
     - target: {fileID: 3562791591552443140, guid: 3b7278447413c404bbfc0436a35ee010, type: 3}
-      propertyPath: initial.color.g
-      value: 0.67
-      objectReference: {fileID: 0}
-    - target: {fileID: 3562791591552443140, guid: 3b7278447413c404bbfc0436a35ee010, type: 3}
-      propertyPath: initial.color.r
-      value: 0.13
-      objectReference: {fileID: 0}
-    - target: {fileID: 3562791591552443140, guid: 3b7278447413c404bbfc0436a35ee010, type: 3}
       propertyPath: initialPanTilt.y
       value: 9
       objectReference: {fileID: 0}
@@ -104,14 +96,6 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 6949892674443648853, guid: 3b7278447413c404bbfc0436a35ee010, type: 3}
-      propertyPath: m_Color.g
-      value: 0.67
-      objectReference: {fileID: 0}
-    - target: {fileID: 6949892674443648853, guid: 3b7278447413c404bbfc0436a35ee010, type: 3}
-      propertyPath: m_Color.r
-      value: 0.13
-      objectReference: {fileID: 0}
     - target: {fileID: 7453566712028807631, guid: 3b7278447413c404bbfc0436a35ee010, type: 3}
       propertyPath: m_LocalRotation.w
       value: 0.99691737
@@ -150,14 +134,6 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 228476907151863928}
     m_Modifications:
-    - target: {fileID: 1376713713102393309, guid: 862352d41113202469dcf4464efb178e, type: 3}
-      propertyPath: m_Color.b
-      value: 0.093
-      objectReference: {fileID: 0}
-    - target: {fileID: 1376713713102393309, guid: 862352d41113202469dcf4464efb178e, type: 3}
-      propertyPath: m_Color.g
-      value: 0.43
-      objectReference: {fileID: 0}
     - target: {fileID: 3295611317159937501, guid: 862352d41113202469dcf4464efb178e, type: 3}
       propertyPath: m_LocalPosition.x
       value: -0.68
@@ -219,14 +195,6 @@ PrefabInstance:
       value: edge/02
       objectReference: {fileID: 0}
     - target: {fileID: 7803471789043716167, guid: 862352d41113202469dcf4464efb178e, type: 3}
-      propertyPath: initial.color.b
-      value: 0.093
-      objectReference: {fileID: 0}
-    - target: {fileID: 7803471789043716167, guid: 862352d41113202469dcf4464efb178e, type: 3}
-      propertyPath: initial.color.g
-      value: 0.43
-      objectReference: {fileID: 0}
-    - target: {fileID: 7803471789043716167, guid: 862352d41113202469dcf4464efb178e, type: 3}
       propertyPath: initialPanTilt.y
       value: 52
       objectReference: {fileID: 0}
@@ -256,14 +224,6 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 228476907151863928}
     m_Modifications:
-    - target: {fileID: 1376713713102393309, guid: 862352d41113202469dcf4464efb178e, type: 3}
-      propertyPath: m_Color.b
-      value: 0.093
-      objectReference: {fileID: 0}
-    - target: {fileID: 1376713713102393309, guid: 862352d41113202469dcf4464efb178e, type: 3}
-      propertyPath: m_Color.g
-      value: 0.43
-      objectReference: {fileID: 0}
     - target: {fileID: 3295611317159937501, guid: 862352d41113202469dcf4464efb178e, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0.68
@@ -325,14 +285,6 @@ PrefabInstance:
       value: edge/04
       objectReference: {fileID: 0}
     - target: {fileID: 7803471789043716167, guid: 862352d41113202469dcf4464efb178e, type: 3}
-      propertyPath: initial.color.b
-      value: 0.093
-      objectReference: {fileID: 0}
-    - target: {fileID: 7803471789043716167, guid: 862352d41113202469dcf4464efb178e, type: 3}
-      propertyPath: initial.color.g
-      value: 0.43
-      objectReference: {fileID: 0}
-    - target: {fileID: 7803471789043716167, guid: 862352d41113202469dcf4464efb178e, type: 3}
       propertyPath: initialPanTilt.y
       value: 52
       objectReference: {fileID: 0}
@@ -365,14 +317,6 @@ PrefabInstance:
     - target: {fileID: 3562791591552443140, guid: 3b7278447413c404bbfc0436a35ee010, type: 3}
       propertyPath: address
       value: edge/05
-      objectReference: {fileID: 0}
-    - target: {fileID: 3562791591552443140, guid: 3b7278447413c404bbfc0436a35ee010, type: 3}
-      propertyPath: initial.color.g
-      value: 0.67
-      objectReference: {fileID: 0}
-    - target: {fileID: 3562791591552443140, guid: 3b7278447413c404bbfc0436a35ee010, type: 3}
-      propertyPath: initial.color.r
-      value: 0.13
       objectReference: {fileID: 0}
     - target: {fileID: 3562791591552443140, guid: 3b7278447413c404bbfc0436a35ee010, type: 3}
       propertyPath: initialPanTilt.y
@@ -422,14 +366,6 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 6949892674443648853, guid: 3b7278447413c404bbfc0436a35ee010, type: 3}
-      propertyPath: m_Color.g
-      value: 0.67
-      objectReference: {fileID: 0}
-    - target: {fileID: 6949892674443648853, guid: 3b7278447413c404bbfc0436a35ee010, type: 3}
-      propertyPath: m_Color.r
-      value: 0.13
-      objectReference: {fileID: 0}
     - target: {fileID: 7453566712028807631, guid: 3b7278447413c404bbfc0436a35ee010, type: 3}
       propertyPath: m_LocalRotation.w
       value: 0.99691737
@@ -473,28 +409,12 @@ PrefabInstance:
       value: edge/03
       objectReference: {fileID: 0}
     - target: {fileID: 517001163146747653, guid: 891e6527ed048484da173afa00e24799, type: 3}
-      propertyPath: initial.color.g
-      value: 0.67
-      objectReference: {fileID: 0}
-    - target: {fileID: 517001163146747653, guid: 891e6527ed048484da173afa00e24799, type: 3}
-      propertyPath: initial.color.r
-      value: 0.13
-      objectReference: {fileID: 0}
-    - target: {fileID: 517001163146747653, guid: 891e6527ed048484da173afa00e24799, type: 3}
       propertyPath: initialPanTilt.y
       value: 13
       objectReference: {fileID: 0}
     - target: {fileID: 517001163146747653, guid: 891e6527ed048484da173afa00e24799, type: 3}
       propertyPath: initial.lensPower
       value: 1.4
-      objectReference: {fileID: 0}
-    - target: {fileID: 6440949893922174913, guid: 891e6527ed048484da173afa00e24799, type: 3}
-      propertyPath: m_Color.g
-      value: 0.67
-      objectReference: {fileID: 0}
-    - target: {fileID: 6440949893922174913, guid: 891e6527ed048484da173afa00e24799, type: 3}
-      propertyPath: m_Color.r
-      value: 0.13
       objectReference: {fileID: 0}
     - target: {fileID: 6748885378497156810, guid: 891e6527ed048484da173afa00e24799, type: 3}
       propertyPath: m_LocalRotation.w

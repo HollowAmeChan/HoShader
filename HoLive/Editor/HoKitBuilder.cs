@@ -14,8 +14,6 @@ namespace HoLive.Editor
     {
         const string Prefabs = HoStockBuilder.Root + "/Prefabs";
         public const string Folder = Prefabs + "/Kits";
-        static readonly Color Cyan = new Color(.13f, .67f, 1);
-        static readonly Color Amber = new Color(1, .43f, .093f);
 
         public static void Bake()
         {
@@ -27,9 +25,39 @@ namespace HoLive.Editor
                 Prop(root, "Road Case", new V(0, .2f, .042f), 90);
             });
             Kit("Array Pair", ArrayPair);
+            BakeLightKits();
+        }
+
+        static void BakeLightKits()
+        {
             Kit("Beam Bridge", Bridge);
             Kit("Four PAR Stand", LightStand);
             Kit("Deck Edge", Edge);
+        }
+
+        // Editing nested lamps in place keeps the IDs of the prefab instances.
+        // Rebuilding these kits can break local overrides on an existing stage.
+        internal static void ResetStockLightColours()
+        {
+            foreach (var name in new[] { "Beam Bridge", "Four PAR Stand", "Deck Edge" })
+            {
+                var path = Folder + "/" + name + ".prefab";
+                var root = PrefabUtility.LoadPrefabContents(path);
+                try
+                {
+                    bool changed = false;
+                    foreach (var f in root.GetComponentsInChildren<HoFixture>(true))
+                    {
+                        if (f.initial.color == Color.white && (!f.lamp || f.lamp.color == Color.white)) continue;
+                        f.initial.color = Color.white;
+                        f.Apply(f.initial, new HoLiveTime(0));
+                        Record(f, f.lamp);
+                        changed = true;
+                    }
+                    if (changed && !PrefabUtility.SaveAsPrefabAsset(root, path)) throw new IOException(path);
+                }
+                finally { PrefabUtility.UnloadPrefabContents(root); }
+            }
         }
 
         static void Kit(string name, Action<Transform> build)
@@ -68,7 +96,7 @@ namespace HoLive.Editor
         }
 
         static void Lamp(Transform root, string address, HoFixtureModel model, V position, bool hanging,
-                         float pan, float tilt, Color colour)
+                         float pan, float tilt)
         {
             var src = Prefabs + "/" + model + (hanging ? " Hanging" : " Floor");
             var obj = Place(root, src, model + " " + address.Substring(address.LastIndexOf('/') + 1),
@@ -76,7 +104,7 @@ namespace HoLive.Editor
             var f = obj.GetComponent<HoFixture>();
             f.address = address;
             f.initialPanTilt = new Vector2(pan, tilt);
-            f.initial.color = colour;
+            f.initial.color = Color.white;
             f.initial.lensPower = 1.4f;
             f.Aim(pan, tilt);
             f.Apply(f.initial, new HoLiveTime(0));
@@ -117,31 +145,31 @@ namespace HoLive.Editor
         {
             Prop(root, "Truss 4m");
             const float y = -.18f + HoFixtureGeometry.ClampCentreY;
-            Lamp(root, "bridge/01", HoFixtureModel.Beam, new V(-1.54f, y, .18f), true, -17, 41, Cyan);
-            Lamp(root, "bridge/02", HoFixtureModel.Par7, new V(-.90f, y, .18f), true, 8, 28, Amber);
-            Lamp(root, "bridge/03", HoFixtureModel.Strobe, new V(0, y, .18f), true, 0, 15, Color.white);
-            Lamp(root, "bridge/04", HoFixtureModel.Par7, new V(.90f, y, .18f), true, -8, 28, Amber);
-            Lamp(root, "bridge/05", HoFixtureModel.Beam, new V(1.54f, y, .18f), true, 17, 41, Cyan);
+            Lamp(root, "bridge/01", HoFixtureModel.Beam, new V(-1.54f, y, .18f), true, -17, 41);
+            Lamp(root, "bridge/02", HoFixtureModel.Par7, new V(-.90f, y, .18f), true, 8, 28);
+            Lamp(root, "bridge/03", HoFixtureModel.Strobe, new V(0, y, .18f), true, 0, 15);
+            Lamp(root, "bridge/04", HoFixtureModel.Par7, new V(.90f, y, .18f), true, -8, 28);
+            Lamp(root, "bridge/05", HoFixtureModel.Beam, new V(1.54f, y, .18f), true, 17, 41);
         }
 
         static void LightStand(Transform root)
         {
             Prop(root, "Light Stand");
             const float y = HoStructureBuilder.LightStandHeight + HoFixtureGeometry.ClampCentreY;
-            Lamp(root, "stand/01", HoFixtureModel.Par7, new V(-.73f, y, 0), true, 19, 12, Amber);
-            Lamp(root, "stand/02", HoFixtureModel.Par, new V(-.235f, y, 0), true, 6, 20, Cyan);
-            Lamp(root, "stand/03", HoFixtureModel.Par, new V(.235f, y, 0), true, -6, 20, Amber);
-            Lamp(root, "stand/04", HoFixtureModel.Par7, new V(.73f, y, 0), true, -19, 12, Cyan);
+            Lamp(root, "stand/01", HoFixtureModel.Par7, new V(-.73f, y, 0), true, 19, 12);
+            Lamp(root, "stand/02", HoFixtureModel.Par, new V(-.235f, y, 0), true, 6, 20);
+            Lamp(root, "stand/03", HoFixtureModel.Par, new V(.235f, y, 0), true, -6, 20);
+            Lamp(root, "stand/04", HoFixtureModel.Par7, new V(.73f, y, 0), true, -19, 12);
         }
 
         static void Edge(Transform root)
         {
             // Repeat at 2.6 m pitch. Both central banks remain independently addressable.
-            Lamp(root, "edge/01", HoFixtureModel.Foot5, new V(-1.05f, 0, 0), false, 0, 9, Cyan);
-            Lamp(root, "edge/02", HoFixtureModel.Par, new V(-.68f, 0, 0), false, 0, 52, Amber);
-            Lamp(root, "edge/03", HoFixtureModel.TwinBar, V.zero, false, 0, 13, Cyan);
-            Lamp(root, "edge/04", HoFixtureModel.Par, new V(.68f, 0, 0), false, 0, 52, Amber);
-            Lamp(root, "edge/05", HoFixtureModel.Foot5, new V(1.05f, 0, 0), false, 0, 9, Cyan);
+            Lamp(root, "edge/01", HoFixtureModel.Foot5, new V(-1.05f, 0, 0), false, 0, 9);
+            Lamp(root, "edge/02", HoFixtureModel.Par, new V(-.68f, 0, 0), false, 0, 52);
+            Lamp(root, "edge/03", HoFixtureModel.TwinBar, V.zero, false, 0, 13);
+            Lamp(root, "edge/04", HoFixtureModel.Par, new V(.68f, 0, 0), false, 0, 52);
+            Lamp(root, "edge/05", HoFixtureModel.Foot5, new V(1.05f, 0, 0), false, 0, 9);
         }
     }
 }

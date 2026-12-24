@@ -99,6 +99,10 @@ public static class HoFixtureChecks
             Check(stock.sets.Length==HoFixtureLibrary.Variants && stock.finishes.All(m=>m && m.shader.isSupported) &&
                 stock.emission && stock.emission.HasProperty("_CellMapHigh"),
                 "Complete library with supported finishes");
+            Color rim=stock.emission.GetColor("_EdgeColor");
+            Check(stock.emission.GetColor("_BaseColor")==Color.white &&
+                Mathf.Approximately(rim.r,rim.g) && Mathf.Approximately(rim.b,rim.g),
+                "Neutral stock emission and rim");
             Check(stock.gobos.Length==4 && stock.gobos.All(x=>x && x.width==192), "All procedural cookies baked");
             var slots = new HashSet<int>();
             foreach(HoFixtureModel model in Enum.GetValues(typeof(HoFixtureModel)))
@@ -116,6 +120,17 @@ public static class HoFixtureChecks
                         part.Mesh.normals.All(p=>p.sqrMagnitude>.92f), label+" / "+part.Mesh.name+" slots, positions and normals");
                 }
                 Check(g.Lens.uv2.Length==g.Lens.vertexCount && g.Lens.uv.Length==g.Lens.vertexCount, label+" lens UV0 and cell phase");
+                if((int)model >= (int)HoFixtureModel.Bank8)
+                {
+                    Check(g.Lens.bounds.max.z < g.Emitter.z && g.Emitter.x==0 && g.Emitter.y==0,
+                        label+" emitter clears front cover");
+                    var points=g.Lens.vertices.Concat(g.Tilt.Mesh.vertices);
+                    float foot=g.PanPivot.y+g.TiltPivot.y;
+                    Check(points.All(p=>float.IsFinite(p.sqrMagnitude) && p.y*p.y+p.z*p.z < foot*foot),
+                        label+" clears floor through tilt");
+                    Check(g.Lens.normals.All(x=>Mathf.Abs(x.sqrMagnitude-1)<.002f),
+                        label+" normalised diffuser normals");
+                }
                 var r=stock.Create(space,label,model,new Vector3(.6f,1.2f,-.83f),hanging,HoFixtureOutput.Volume,compact,0,17,.81f);
                 Check(g.Lens.uv2.Select(t=>Mathf.RoundToInt(t.x*r.CellCount)).Distinct().OrderBy(k=>k)
                     .SequenceEqual(Enumerable.Range(0,r.CellCount)),label+" cell address continuity");
@@ -135,6 +150,10 @@ public static class HoFixtureChecks
                 var prefab=AssetDatabase.LoadAssetAtPath<GameObject>(HoStockBuilder.Root+"/Prefabs/"+model+(hanging?" Hanging":" Floor")+".prefab");
                 Check(prefab && prefab.GetComponent<HoFixture>() && prefab.GetComponentsInChildren<MeshFilter>().Length==4 &&
                     prefab.GetComponentsInChildren<MeshRenderer>().All(m=>m.sharedMaterials.All(v=>v)),label+" prefab bindings");
+                var loaded=prefab.GetComponent<HoFixture>();
+                Check(loaded.initial.color==Color.white && loaded.initial.cells.mix==0 &&
+                    loaded.lamp.color==Color.white && Mathf.Approximately(loaded.initial.lensPower,1.12f),
+                    label+" neutral lens and spot");
             }
             space.rotation=Quaternion.identity;
             var camera=new GameObject("Camera").AddComponent<Camera>();
@@ -205,6 +224,12 @@ public static class HoFixtureChecks
             {
                 var model=(HoFixtureModel)i;
                 var r=stock.Create(space,model.ToString(),model,Vector3.zero,false,HoFixtureOutput.Lens);
+                try { ProbeCells(r,camera); }
+                finally { Object.DestroyImmediate(r.gameObject); }
+            }
+            foreach (HoFixtureModel model in Enum.GetValues(typeof(HoFixtureModel)))
+            {
+                var r=stock.Create(space,model+" Compact",model,Vector3.zero,false,HoFixtureOutput.Lens,true);
                 try { ProbeCells(r,camera); }
                 finally { Object.DestroyImmediate(r.gameObject); }
             }

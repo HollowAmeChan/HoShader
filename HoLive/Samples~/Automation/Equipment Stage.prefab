@@ -83,6 +83,8 @@ MonoBehaviour:
   - {fileID: 1961606196136642653}
   - {fileID: 8973369708189777907}
   autoPlay: 1
+  accentA: {r: 0.81, g: 0.66, b: 1, a: 1}
+  accentB: {r: 1, g: 0.78, b: 0.86, a: 1}
 --- !u!1001 &795518116543952952
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -356,48 +358,8 @@ PrefabInstance:
       value: tube/02
       objectReference: {fileID: 0}
     - target: {fileID: 3496607210762462199, guid: 10dbb2973f5df0c4a83bc71546e27c40, type: 3}
-      propertyPath: initial.color.b
-      value: 0.065
-      objectReference: {fileID: 0}
-    - target: {fileID: 3496607210762462199, guid: 10dbb2973f5df0c4a83bc71546e27c40, type: 3}
-      propertyPath: initial.color.g
-      value: 0.36
-      objectReference: {fileID: 0}
-    - target: {fileID: 3496607210762462199, guid: 10dbb2973f5df0c4a83bc71546e27c40, type: 3}
-      propertyPath: initial.cells.mix
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 3496607210762462199, guid: 10dbb2973f5df0c4a83bc71546e27c40, type: 3}
-      propertyPath: initial.lensPower
-      value: 1.72
-      objectReference: {fileID: 0}
-    - target: {fileID: 3496607210762462199, guid: 10dbb2973f5df0c4a83bc71546e27c40, type: 3}
       propertyPath: initial.lightPower
       value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 3496607210762462199, guid: 10dbb2973f5df0c4a83bc71546e27c40, type: 3}
-      propertyPath: initial.cells.onMask
-      value: -1
-      objectReference: {fileID: 0}
-    - target: {fileID: 3496607210762462199, guid: 10dbb2973f5df0c4a83bc71546e27c40, type: 3}
-      propertyPath: initial.cells.alternate.a
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 3496607210762462199, guid: 10dbb2973f5df0c4a83bc71546e27c40, type: 3}
-      propertyPath: initial.cells.alternate.b
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 3496607210762462199, guid: 10dbb2973f5df0c4a83bc71546e27c40, type: 3}
-      propertyPath: initial.cells.alternate.g
-      value: 0.72
-      objectReference: {fileID: 0}
-    - target: {fileID: 3496607210762462199, guid: 10dbb2973f5df0c4a83bc71546e27c40, type: 3}
-      propertyPath: initial.cells.alternate.r
-      value: 0.065
-      objectReference: {fileID: 0}
-    - target: {fileID: 3496607210762462199, guid: 10dbb2973f5df0c4a83bc71546e27c40, type: 3}
-      propertyPath: initial.cells.alternateMask
-      value: 771
       objectReference: {fileID: 0}
     - target: {fileID: 3787648845444959746, guid: 10dbb2973f5df0c4a83bc71546e27c40, type: 3}
       propertyPath: m_Name
@@ -444,14 +406,6 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 8687901109663726620, guid: 10dbb2973f5df0c4a83bc71546e27c40, type: 3}
-      propertyPath: m_Color.b
-      value: 0.065
-      objectReference: {fileID: 0}
-    - target: {fileID: 8687901109663726620, guid: 10dbb2973f5df0c4a83bc71546e27c40, type: 3}
-      propertyPath: m_Color.g
-      value: 0.36
-      objectReference: {fileID: 0}
-    - target: {fileID: 8687901109663726620, guid: 10dbb2973f5df0c4a83bc71546e27c40, type: 3}
       propertyPath: m_Enabled
       value: 0
       objectReference: {fileID: 0}
@@ -488,14 +442,6 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 3859839327385411854}
     m_Modifications:
-    - target: {fileID: 1863074811311675370, guid: d0b46b0fda5b41c409f7fdc9e5a9818d, type: 3}
-      propertyPath: m_Color.g
-      value: 0.72
-      objectReference: {fileID: 0}
-    - target: {fileID: 1863074811311675370, guid: d0b46b0fda5b41c409f7fdc9e5a9818d, type: 3}
-      propertyPath: m_Color.r
-      value: 0.065
-      objectReference: {fileID: 0}
     - target: {fileID: 1863074811311675370, guid: d0b46b0fda5b41c409f7fdc9e5a9818d, type: 3}
       propertyPath: m_Enabled
       value: 0
@@ -573,14 +519,6 @@ PrefabInstance:
       value: wall/01
       objectReference: {fileID: 0}
     - target: {fileID: 3757941236427574423, guid: d0b46b0fda5b41c409f7fdc9e5a9818d, type: 3}
-      propertyPath: initial.color.g
-      value: 0.72
-      objectReference: {fileID: 0}
-    - target: {fileID: 3757941236427574423, guid: d0b46b0fda5b41c409f7fdc9e5a9818d, type: 3}
-      propertyPath: initial.color.r
-      value: 0.065
-      objectReference: {fileID: 0}
-    - target: {fileID: 3757941236427574423, guid: d0b46b0fda5b41c409f7fdc9e5a9818d, type: 3}
       propertyPath: initialPanTilt.y
       value: 4
       objectReference: {fileID: 0}
@@ -589,40 +527,8 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 3757941236427574423, guid: d0b46b0fda5b41c409f7fdc9e5a9818d, type: 3}
-      propertyPath: initial.cells.mix
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 3757941236427574423, guid: d0b46b0fda5b41c409f7fdc9e5a9818d, type: 3}
-      propertyPath: initial.lensPower
-      value: 1.15
-      objectReference: {fileID: 0}
-    - target: {fileID: 3757941236427574423, guid: d0b46b0fda5b41c409f7fdc9e5a9818d, type: 3}
       propertyPath: initial.lightPower
       value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 3757941236427574423, guid: d0b46b0fda5b41c409f7fdc9e5a9818d, type: 3}
-      propertyPath: initial.cells.onMask
-      value: -1
-      objectReference: {fileID: 0}
-    - target: {fileID: 3757941236427574423, guid: d0b46b0fda5b41c409f7fdc9e5a9818d, type: 3}
-      propertyPath: initial.cells.alternate.a
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 3757941236427574423, guid: d0b46b0fda5b41c409f7fdc9e5a9818d, type: 3}
-      propertyPath: initial.cells.alternate.b
-      value: 0.065
-      objectReference: {fileID: 0}
-    - target: {fileID: 3757941236427574423, guid: d0b46b0fda5b41c409f7fdc9e5a9818d, type: 3}
-      propertyPath: initial.cells.alternate.g
-      value: 0.36
-      objectReference: {fileID: 0}
-    - target: {fileID: 3757941236427574423, guid: d0b46b0fda5b41c409f7fdc9e5a9818d, type: 3}
-      propertyPath: initial.cells.alternate.r
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 3757941236427574423, guid: d0b46b0fda5b41c409f7fdc9e5a9818d, type: 3}
-      propertyPath: initial.cells.alternateMask
-      value: 18157905
       objectReference: {fileID: 0}
     - target: {fileID: 5660955970519687526, guid: d0b46b0fda5b41c409f7fdc9e5a9818d, type: 3}
       propertyPath: m_Name
@@ -860,48 +766,8 @@ PrefabInstance:
       value: tube/01
       objectReference: {fileID: 0}
     - target: {fileID: 3496607210762462199, guid: 10dbb2973f5df0c4a83bc71546e27c40, type: 3}
-      propertyPath: initial.color.b
-      value: 0.065
-      objectReference: {fileID: 0}
-    - target: {fileID: 3496607210762462199, guid: 10dbb2973f5df0c4a83bc71546e27c40, type: 3}
-      propertyPath: initial.color.g
-      value: 0.36
-      objectReference: {fileID: 0}
-    - target: {fileID: 3496607210762462199, guid: 10dbb2973f5df0c4a83bc71546e27c40, type: 3}
-      propertyPath: initial.cells.mix
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 3496607210762462199, guid: 10dbb2973f5df0c4a83bc71546e27c40, type: 3}
-      propertyPath: initial.lensPower
-      value: 1.72
-      objectReference: {fileID: 0}
-    - target: {fileID: 3496607210762462199, guid: 10dbb2973f5df0c4a83bc71546e27c40, type: 3}
       propertyPath: initial.lightPower
       value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 3496607210762462199, guid: 10dbb2973f5df0c4a83bc71546e27c40, type: 3}
-      propertyPath: initial.cells.onMask
-      value: -1
-      objectReference: {fileID: 0}
-    - target: {fileID: 3496607210762462199, guid: 10dbb2973f5df0c4a83bc71546e27c40, type: 3}
-      propertyPath: initial.cells.alternate.a
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 3496607210762462199, guid: 10dbb2973f5df0c4a83bc71546e27c40, type: 3}
-      propertyPath: initial.cells.alternate.b
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 3496607210762462199, guid: 10dbb2973f5df0c4a83bc71546e27c40, type: 3}
-      propertyPath: initial.cells.alternate.g
-      value: 0.72
-      objectReference: {fileID: 0}
-    - target: {fileID: 3496607210762462199, guid: 10dbb2973f5df0c4a83bc71546e27c40, type: 3}
-      propertyPath: initial.cells.alternate.r
-      value: 0.065
-      objectReference: {fileID: 0}
-    - target: {fileID: 3496607210762462199, guid: 10dbb2973f5df0c4a83bc71546e27c40, type: 3}
-      propertyPath: initial.cells.alternateMask
-      value: 771
       objectReference: {fileID: 0}
     - target: {fileID: 3787648845444959746, guid: 10dbb2973f5df0c4a83bc71546e27c40, type: 3}
       propertyPath: m_Name
@@ -946,14 +812,6 @@ PrefabInstance:
     - target: {fileID: 8612114353003793361, guid: 10dbb2973f5df0c4a83bc71546e27c40, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8687901109663726620, guid: 10dbb2973f5df0c4a83bc71546e27c40, type: 3}
-      propertyPath: m_Color.b
-      value: 0.065
-      objectReference: {fileID: 0}
-    - target: {fileID: 8687901109663726620, guid: 10dbb2973f5df0c4a83bc71546e27c40, type: 3}
-      propertyPath: m_Color.g
-      value: 0.36
       objectReference: {fileID: 0}
     - target: {fileID: 8687901109663726620, guid: 10dbb2973f5df0c4a83bc71546e27c40, type: 3}
       propertyPath: m_Enabled
@@ -1055,14 +913,6 @@ PrefabInstance:
     m_TransformParent: {fileID: 3859839327385411854}
     m_Modifications:
     - target: {fileID: 1863074811311675370, guid: d0b46b0fda5b41c409f7fdc9e5a9818d, type: 3}
-      propertyPath: m_Color.g
-      value: 0.72
-      objectReference: {fileID: 0}
-    - target: {fileID: 1863074811311675370, guid: d0b46b0fda5b41c409f7fdc9e5a9818d, type: 3}
-      propertyPath: m_Color.r
-      value: 0.065
-      objectReference: {fileID: 0}
-    - target: {fileID: 1863074811311675370, guid: d0b46b0fda5b41c409f7fdc9e5a9818d, type: 3}
       propertyPath: m_Enabled
       value: 0
       objectReference: {fileID: 0}
@@ -1139,14 +989,6 @@ PrefabInstance:
       value: wall/02
       objectReference: {fileID: 0}
     - target: {fileID: 3757941236427574423, guid: d0b46b0fda5b41c409f7fdc9e5a9818d, type: 3}
-      propertyPath: initial.color.g
-      value: 0.72
-      objectReference: {fileID: 0}
-    - target: {fileID: 3757941236427574423, guid: d0b46b0fda5b41c409f7fdc9e5a9818d, type: 3}
-      propertyPath: initial.color.r
-      value: 0.065
-      objectReference: {fileID: 0}
-    - target: {fileID: 3757941236427574423, guid: d0b46b0fda5b41c409f7fdc9e5a9818d, type: 3}
       propertyPath: initialPanTilt.y
       value: 4
       objectReference: {fileID: 0}
@@ -1155,40 +997,8 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 3757941236427574423, guid: d0b46b0fda5b41c409f7fdc9e5a9818d, type: 3}
-      propertyPath: initial.cells.mix
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 3757941236427574423, guid: d0b46b0fda5b41c409f7fdc9e5a9818d, type: 3}
-      propertyPath: initial.lensPower
-      value: 1.15
-      objectReference: {fileID: 0}
-    - target: {fileID: 3757941236427574423, guid: d0b46b0fda5b41c409f7fdc9e5a9818d, type: 3}
       propertyPath: initial.lightPower
       value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 3757941236427574423, guid: d0b46b0fda5b41c409f7fdc9e5a9818d, type: 3}
-      propertyPath: initial.cells.onMask
-      value: -1
-      objectReference: {fileID: 0}
-    - target: {fileID: 3757941236427574423, guid: d0b46b0fda5b41c409f7fdc9e5a9818d, type: 3}
-      propertyPath: initial.cells.alternate.a
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 3757941236427574423, guid: d0b46b0fda5b41c409f7fdc9e5a9818d, type: 3}
-      propertyPath: initial.cells.alternate.b
-      value: 0.065
-      objectReference: {fileID: 0}
-    - target: {fileID: 3757941236427574423, guid: d0b46b0fda5b41c409f7fdc9e5a9818d, type: 3}
-      propertyPath: initial.cells.alternate.g
-      value: 0.36
-      objectReference: {fileID: 0}
-    - target: {fileID: 3757941236427574423, guid: d0b46b0fda5b41c409f7fdc9e5a9818d, type: 3}
-      propertyPath: initial.cells.alternate.r
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 3757941236427574423, guid: d0b46b0fda5b41c409f7fdc9e5a9818d, type: 3}
-      propertyPath: initial.cells.alternateMask
-      value: 18157905
       objectReference: {fileID: 0}
     - target: {fileID: 5660955970519687526, guid: d0b46b0fda5b41c409f7fdc9e5a9818d, type: 3}
       propertyPath: m_Name

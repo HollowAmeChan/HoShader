@@ -10,7 +10,7 @@ namespace HoLive.Fixtures
     /// <summary>Serialized meshes shared by every fixture. These are generation inputs, not live dependencies of an instance.</summary>
     public sealed class HoFixtureLibrary : ScriptableObject
     {
-        public const int ModelCount = (int)HoFixtureModel.PixelTube + 1;
+        public const int ModelCount = (int)HoFixtureModel.Petal7 + 1;
         public const int Variants = ModelCount * 4;
         public HoFixtureSet[] sets = new HoFixtureSet[Variants];
         public Material[] finishes;
@@ -77,6 +77,9 @@ namespace HoLive.Fixtures
             rig.lens = Part(Child(rig.tilt, "Optics", Vector3.zero), set.Lens, new[] { emission });
             rig.emitter = Child(rig.tilt, "Emitter", set.Emitter);
             var s = HoFixtureState.Default;
+            // Keep a neutral, legible reflector when a standalone lamp is dropped
+            // onto a stage. Explicit cue power and authored colours take priority.
+            s.lensPower = 1.12f;
             switch (model)
             {
                 case HoFixtureModel.Wash: s.angle = 30; s.core = .45f; s.beamPower = 120; break;
@@ -92,6 +95,13 @@ namespace HoLive.Fixtures
                 case HoFixtureModel.Strobe: s.angle = 78; s.core = .38f; s.lightPower = 20; s.beamPower = 0; break;
                 case HoFixtureModel.Foot5: s.angle = 55; s.core = .4f; s.lightPower = 3; s.beamPower = 0; break;
                 case HoFixtureModel.PixelTube: s.angle = 120; s.core = .21f; s.lightPower = 2; s.beamPower = 0; break;
+                case HoFixtureModel.Bank8: s.angle = 44; s.core = .65f; s.lightPower = 23; s.beamPower = 28; break;
+                case HoFixtureModel.Marquee8: s.angle = 85; s.core = .4f; s.lightPower = 4; s.beamPower = 0; break;
+                case HoFixtureModel.Halo12: s.angle = 50; s.core = .55f; s.lightPower = 6; s.beamPower = 0; break;
+                case HoFixtureModel.FresnelDoor: s.angle = 33; s.core = .58f; s.lightPower = 21; s.beamPower = 56; break;
+                case HoFixtureModel.Dome: s.angle = 112; s.core = .31f; s.lightPower = 3; s.beamPower = 0; break;
+                case HoFixtureModel.Lantern: s.angle = 118; s.core = .26f; s.lightPower = 4; s.beamPower = 0; break;
+                case HoFixtureModel.Petal7: s.angle = 65; s.core = .39f; s.lightPower = 4; s.beamPower = 0; break;
             }
             if (output != HoFixtureOutput.Lens)
             {

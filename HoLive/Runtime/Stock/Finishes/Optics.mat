@@ -30,6 +30,7 @@ Material:
     - _ExternalTime: 1
     - _Falloff: 0.9
     - _Intensity: 1
+    - _OpticDetail: 0.87
     - _Pulse: 0
     - _RimPower: 5
     - _Seconds: 0
@@ -40,6 +41,9 @@ Material:
     - _TopLight: 0
     m_Colors:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
-    - _EdgeColor: {r: 0.014, g: 0.041, b: 0.07, a: 1}
+    - _CellColor: {r: 1, g: 1, b: 1, a: 1}
+    - _CellMap: {r: 0, g: 0, b: 0, a: 0}
+    - _CellMapHigh: {r: 0, g: 0, b: 0, a: 0}
+    - _EdgeColor: {r: 0.029, g: 0.029, b: 0.029, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

@@ -4,6 +4,8 @@
 
 在 Package Manager 的 HoLive 包中导入 **Programmed performance**，把 [Equipment Stage.prefab](Equipment%20Stage.prefab) 拖到舞台地面。麦架底座为原点，观众在 +Z 方向。以原点为中心预留约 10 m × 6 m 的台面，吊梁中心高 3.72 m。台板、顶部吊点、幕布、相机和大气效果由宿主提供。
 
+摆入场景时 18 只灯均为中性白。播放样例后切换到淡紫、玫瑰粉和白光。后排四只装饰灯在 **Ho Kit Example** 上调 Accent A 和 Accent B。其余 14 只灯在 `KitLighting.json` 内分别编排。已经导入到 Assets 的样例是项目副本，包更新后仍保留原来的设置。
+
 这个样例引用了六套组合、两个乐器音箱、一只航空箱、两块灯板和两根光管。展开即可移动或替换单件。进入 Play 后，`HoKitExample` 按地址绑定 [KitLighting.json](KitLighting.json) 的 14 台灯，单独驱动后排 `wall/01`、`wall/02`、`tube/01`、`tube/02` 的分色。将后排灯写进编排后，样例会把这些地址交给编排控制。演示的前 8 秒是 240 帧，之后维持各通道最后一键的节拍运动。
 
 - 外部驱动时，关闭 **Ho Kit Example** 上的 Auto Play，调用 `example.Sample(frame / 30.0)`。保留 HoLiveRig 上的 Cues 为空，Auto Play 关闭。

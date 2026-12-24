@@ -106,20 +106,40 @@ namespace HoLive.Editor
                 Body("Rubber", "14171C", .075f, .33f),
                 Body("Alloy", "8E99A9", .78f, .69f),
                 Body("Brass", "D0974E", .69f, .69f),
-                Body("Optical", "25455C", .59f, .9f, .055f),
+                OpticalGlass(),
                 Body("Display", "28ADCE", .05f, .67f, .54f)
             };
-            var emission = new Material(Shader.Find("Ho/Effect/URP/Stage Marquee"));
-            HoStagePresets.ApplyMarquee(emission, Color.white, 1, 120, 0, 0);
-            emission.SetFloat("_Cull", 2);
-            emission.SetFloat("_Falloff", .9f);
-            emission.SetColor("_EdgeColor", new Color(.014f, .041f, .07f));
-            catalog.emission = Save(emission, "Finishes/Optics.mat");
+            catalog.emission = Optics();
             var audience = Shader.Find("Hidden/HoLive/Audience");
             if (audience) catalog.audience = Save(new Material(audience), "Finishes/Audience.mat");
             catalog.gobos = new[]{Mask(0, "Slats"), Mask(1, "Fan"), Mask(2, "Dots"), Mask(3, "Annulus")};
             BakeFixtures(catalog, 0);
             HoPropBuilder.Bake();
+        }
+
+        static Material OpticalGlass() => Body("Optical", "414248", .59f, .9f, .032f);
+
+        static Material Optics()
+        {
+            var emission = new Material(Shader.Find("Ho/Effect/URP/Stage Marquee"));
+            HoStagePresets.ApplyMarquee(emission, Color.white, 1, 120, 0, 0);
+            emission.SetFloat("_Cull", 2);
+            emission.SetFloat("_Falloff", .9f);
+            if (emission.HasProperty("_OpticDetail")) emission.SetFloat("_OpticDetail", .87f);
+            emission.SetColor("_EdgeColor", new Color(.029f, .029f, .029f));
+            return Save(emission, "Finishes/Optics.mat");
+        }
+
+        /// <summary>Append the seven scenic heads and refresh only the optical finishes and three light kits.</summary>
+        public static void BakeScenicFixtures()
+        {
+            var catalog = Object.Instantiate(Load());
+            Array.Resize(ref catalog.sets, HoFixtureLibrary.Variants);
+            catalog.finishes[(int)HoFixtureFinish.Glass] = OpticalGlass();
+            catalog.emission = Optics();
+            BakeFixtures(catalog, (int)HoFixtureModel.Bank8);
+            HoKitBuilder.ResetStockLightColours();
+            AssetDatabase.SaveAssets();
         }
 
         static void BakeFixtures(HoFixtureLibrary catalog, int first)

@@ -150,7 +150,7 @@ MonoBehaviour:
     color: {r: 1, g: 1, b: 1, a: 1}
     lightPower: 38
     beamPower: 120
-    lensPower: 4
+    lensPower: 1.12
     angle: 30
     core: 0.45
     airAngle: 0

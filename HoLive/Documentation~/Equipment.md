@@ -6,6 +6,24 @@
 
 ![独立棚灯下的灯具、音响与推车器材](equipment.png)
 
+## 白光与逐格编排
+
+灯具默认朝局部 +Z。独立灯具的 `initial.color`、Light 和库存发光材质使用中性白，`initial.lensPower` 为 1.12。三个带灯组合的灯面增益为 1.4。显式设置的颜色、灯格和编排仍由各自的场景控制。若想把旧实例改为同一外观，只需还原该灯的颜色、灯面增益和灯格覆盖，保留它的地址与朝向。
+
+| 灯具 | 灯格编号，从 0 开始 | 使用提示 |
+| --- | --- | --- |
+| Bank8 | 自上而下，每排依次为局部 −X、+X | 窄塔竖排。0x55 和 0xAA 交替点亮两列 |
+| Marquee8 | 从局部 −X 到 +X | 球泡排可按格追逐 |
+| Halo12 | 从顶端起沿圆周顺时针 | 中心留空，分段弧窗支持移位 |
+| FresnelDoor | 单格 | 四片遮扉是固定几何。切光需用角度和 Cookie 另做 |
+| Dome | 单格 | 台沿朝前或向上，留出半球凸起空间 |
+| Lantern | 单格 | 格栅内是单只发光灯胆，默认关闭空气光束 |
+| Petal7 | 0 为花心，1–6 从顶端沿圆周顺时针 | 单独点亮花心用 1，只亮外圈用 0x7E |
+
+以下是同一组设备施加双色分区后的实拍。灯格颜色影响发光面，Light 和体积光仍按整台灯计算。
+
+![HoLive 分区示例](equipment-cue.png)
+
 ## 先摆组合
 
 需要整套摆位时，导入 [Programmed performance](../Samples~/Automation/README.md#直接摆放器材)，把 `Equipment Stage` 拖入场景即可试演。它引用下表全部六套组合。组合由嵌套预制件构成，单件仍可替换。另存为场馆自己的预制件后再调整灯位，可以在包更新时保留自己的编排与尺寸。
@@ -48,7 +66,7 @@ var json = JsonUtility.ToJson(inventory, true);
 
 ## 网格与控制
 
-- 灯具的 Floor 和 Hanging 各有 14 个预制件。按生成参数选择紧凑版本，转轴、镜头和发光面位置保持一致。前 16 个库槽位维持原有排列。新增型号通过 `HoFixtureLibrary.Index` 取对应网格。
+- 灯具的 Floor 和 Hanging 各有 21 个预制件。按生成参数选择紧凑版本，转轴、镜头和发光面位置保持一致。前 16 个库槽位维持原有排列。新增型号通过 `HoFixtureLibrary.Index` 取对应网格。
 - 静态道具的 LODGroup 在屏幕相对高度 0.18 附近切换，受相机和 LOD Bias 影响。远景保留航空箱银边和音箱面板的材质区分。程序化合批可用 `new HoStructureBuilder(compact: true)` 将简模压到至多两种材质，或传入 `preserveFinishes: true` 保持分色。
 - Mini9 和 Matrix25 从局部 −X、+Y 角开始，沿 +X 排满一行后向下。TwinBar 先处理 −X 一侧的十二格，每组先上排，再下排。PixelTube 从插座向顶端编号。发光面上的位图可独立控制亮灭和副色，场景光与体积光各自按整台灯计算。
 - `new HoLensCells(16777217, 16777216, Color.cyan)` 点亮方阵首尾两格并给末格副色。同步更新 HoShader Effect URP 的 Stage Marquee，低 24 位和第 25 位分别传入 `_CellMap` 与 `_CellMapHigh`，保留低位精度。
