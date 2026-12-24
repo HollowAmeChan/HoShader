@@ -346,7 +346,9 @@ namespace HoShader.EffectURP
 
             _copy.CopyFrom(sourceCamera);
             _copy.transform.SetPositionAndRotation(sourceCamera.transform.position, sourceCamera.transform.rotation);
-            _copy.stereoTargetEye = StereoTargetEyeMask.None;
+            // URP uses allowXRRendering above. Setting stereoTargetEye under SRP logs on every refresh.
+            if (GraphicsSettings.currentRenderPipeline == null)
+                _copy.stereoTargetEye = StereoTargetEyeMask.None;
             _copy.allowDynamicResolution = false;
             _copy.allowMSAA = false;
             _copy.rect = new Rect(0, 0, 1, 1);
