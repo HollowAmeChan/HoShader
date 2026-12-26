@@ -18,7 +18,7 @@ import tarfile
 
 EXCLUDED_DIRECTORIES = {
     ".git", ".github", ".agents", ".vscode", ".idea", "__pycache__",
-    "node_modules", "Test", "Tests", "Tests~", "Tools", "Tools~", "Validation",
+    "node_modules", "docs", "Test", "Tests", "Tests~", "Tools", "Tools~", "Validation",
     "ReferencePackages~", "ResearchDocs~", "Research~", "research~", "Temp~", "_Release", "_dist",
 }
 EXCLUDED_SUFFIXES = {".pyc", ".pyo", ".tmp", ".log", ".unitypackage", ".tgz", ".exp", ".lib"}

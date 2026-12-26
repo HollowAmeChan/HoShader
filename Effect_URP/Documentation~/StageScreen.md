@@ -1,16 +1,20 @@
-# Ho Stage Screen · 舞台大屏
+# Stage Screen · 舞台屏幕、机位和视频
+
+[Effect URP](index.md) · [灯带与程序画面](StageLighting.md) · [组件实现](../Runtime/HoStageScreen.cs) · [预设](../Runtime/HoStagePresets.cs)
 
 适用 Unity 6000.3、HoURP / URP 17.3。Shader 可单独使用。组件依赖项目启用内置 Video 模块 `com.unity.modules.video`。自定义程序集调用组件时，引用 `HoShader.EffectURP.Runtime` 并导入 `HoShader.EffectURP`。
 
-## 先让屏幕亮起来
+## 网格、画幅与材质槽
 
-1. 给显示面准备一套 UV0，正面左下为 (0, 0)，右上为 (1, 1)。弧形主屏按展开后的弧长均匀分配 U。整幅画面跨多块网格时，各块取全屏 UV 中相应的区段。
-2. 创建材质并选择 `Ho/Effect/URP/Stage Screen`，把贴图或 RenderTexture 拖到「画面」。初始无输入时屏幕为黑色。材质为不透明自发光，背面默认剔除。正面看不到时先检查绕序和法线。
-3. 将「实体宽高比」填为宽 ÷ 高。例如 12 m × 4 m 填 3，弧形屏使用展开弧长 ÷ 高。`Contain` 保留完整画面并补黑边，`Cover` 居中裁切铺满，`Stretch` 拉伸铺满。片源宽高比为 0 时读取纹理尺寸，非方形像素或纹理图集请手填实际内容比例。画面倒置时打开「上下翻转」。
-4. 若需单屏换源、机位返送或视频播放，在屏幕物体添加 `HoShader → Effect URP → Stage Screen`。`targetRenderer` 留空取本物体 Renderer，材质槽从 0 开始。指定其他物体时须位于同一场景。自动宽高比仅适合显示面占满本地 XY 包围盒的平屏。
-5. 单选组件时，Inspector 显示输入状态及原始图像。屏幕最终的裁切、点阵、亮度和色彩在场景或成片机位查看。默认使用材质输入，关闭自动比例和外部时间，不写入属性块。
+`Ho/Effect/URP/Stage Screen` 使用不透明自发光表面，默认剔除背面。`_MainTex` 接纹理或 RenderTexture，无输入时为黑色。UV0 以正面左下为 (0, 0)、右上为 (1, 1)，弧形按展开弧长分配 U，跨网格显示时按全屏 UV 划分各段。
 
-## 单独控制每一块屏幕的亮度
+**实体宽高比** 使用展开宽度除以高度。12 m × 4 m 填 3。Contain 保留完整画面并补黑边，Cover 居中裁切铺满，Stretch 拉伸铺满。片源宽高比为 0 时读取纹理尺寸，非方形像素或图集需填写内容比例。画面倒置时核对上下翻转。
+
+**HoShader → Effect URP → Stage Screen** 组件可针对单个材质槽换源。`targetRenderer` 留空时取本物体 Renderer，指定其他物体时须在同一场景。索引从 0 开始。自动宽高比仅适合占满本地 XY 包围盒的平屏。默认使用材质画面，关闭自动比例和外部时间时不会写入属性块。
+
+单选组件可查看输入状态与原图。裁切、点阵、亮度和调色需查看实际输出机位。
+
+## 逐屏亮度与 CueGain
 
 多块屏幕可以共用同一台相机或播放器。逐屏设置 `HoStageScreen.CueGain`，再调用 `Refresh()` 或 `SetTime(seconds)`。倍率乘在材质槽原有的 `_Brightness` 上，有属性块时沿用属性块的基础亮度。连续采样不会重复相乘。这个值只在本次运行有效，演出控制器在跳帧时应按绝对时间重新计算。
 
@@ -62,7 +66,7 @@ wing.SetTime(frame / 30.0);
 
 默认由每个组件独立通过 `CameraCaptureBridge` 订阅。若多块屏幕播放同一信号，可由一块屏幕订阅，其余组件用 `Texture` 引用它的 `OutputTexture`。重建或切源后要更新其他屏幕的引用。
 
-宿主也可以给 `HoStageScreen.ProgramFeedFactory` 注册一个工厂，以源机位、宽、高为键共享捕获。每次申请返回独立的 `IHoStageProgramFeed`，即使底层画面相同也要支持逐个释放。工厂自行管理捕获回调与纹理。最后一个订阅释放后再清理对应资源。
+[HoLive 共享节目源](https://github.com/HollowAmeChan/HoShader/blob/main/HoLive/Runtime/Output/HoLiveProgramFeed.cs)提供了相关实现。宿主也可以给 `HoStageScreen.ProgramFeedFactory` 注册一个工厂，以源机位、宽、高为键共享捕获。每次申请返回独立的 `IHoStageProgramFeed`，即使底层画面相同也要支持逐个释放。工厂自行管理捕获回调与纹理。最后一个订阅释放后再清理对应资源。
 
 - `Source` 必须匹配传入的机位，`Image` 应为已创建、宽高相符的单视图 2D RT，不能直接返回机位的目标纹理。`Count` 为已提交的复制次数，`Unavailable` 表示信号暂不可用。
 - 注册后，工厂返回空值或无效信号时组件显示黑屏并在 `Status` 报错。只有未注册工厂时才走内置捕获。

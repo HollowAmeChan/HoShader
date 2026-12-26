@@ -2,7 +2,7 @@
 
 ## 组分开关回归
 
-将 `HairComponentToggleChecks.cs` 复制到安装了本地 Hair、Ho URP 和 LWGUI 的私有 `D:/Temp/` 验证项目的 `Assets/Editor`。设置 `HO_HAIR_COMPONENT_TOGGLE_REPORT` 为 Assets 外尚不存在的绝对 JSON 路径，调用 `HairComponentToggleChecks.Run`，保留 D3D12 图形设备。
+将 `HairComponentToggleChecks.cs` 复制到安装了本地 Hair、Ho URP 和 LWGUI 的满足夹具路径检查的私有验证项目的 `Assets/Editor`。设置 `HO_HAIR_COMPONENT_TOGGLE_REPORT` 为 Assets 外尚不存在的绝对 JSON 路径，调用 `HairComponentToggleChecks.Run`，保留 D3D12 图形设备。
 
 夹具验证七个开关的默认值兼容、五个实际 LWGUI MainDrawer 的可见 checkbox／默认折叠／无 keyword 配置，以及环境照明、双瓣高光、MatCap Add/Multiply、Rim、AO 压暗、Ho Rim 的真实像素。关闭结果与原有零强度路径对照，开启必须有正向贡献，关闭不改已创作强度。AO 压暗关闭时，烘焙 AO 仍可独立推动三段阴影。
 
@@ -10,7 +10,7 @@
 
 此入口仅允许私有项目，创建的材质、灯光、网格与 GPU 资源均为临时对象，不保存资产或场景；不在生产工程运行。源码和独立 C# 编译通过不代表 GPU 已通过，以实际 Unity JSON 为准。
 
-2026-11-26 实测：Unity 6000.3.15f1／D3D12，605 项断言通过；七条功能路径关闭后均与零强度参考一致，普通相机与不透明／透明 Ho 描边的运行时、MPB 开关均通过。
+本次实测记录见[验证档案](../../docs/work/Hair_URP/Validation.md)。
 
 使用 Unity 6000.3 和 URP 17.3 的独立验证项目，将 `Hair_URP` 作为本地 UPM 包导入。把 `Editor/HoHairShaderBenchmark.cs` 复制到该项目的 `Assets/Editor/`，关闭验证项目的 Editor，再从 PowerShell 运行。保留图形设备以便 Unity 编译当前 API 的 Shader 变体。
 
@@ -39,7 +39,7 @@ unity run '<验证项目路径>' --editor-version 6000.3.15f1 --log-file '<日�
 
 验证 Windows Player 时，将 `Player/` 内的文件按目录复制到验证项目的 `Assets/`。执行 `HairPlayerBuild.Run`，再用 `-batchmode -force-d3d11` 或 `-batchmode -force-d3d12` 启动验证项目 `Temp/HairPlayer` 下的 Player。成功时日志包含 `HAIR_PLAYER_PIXELS_OK`。
 
-[当前验证边界](../Documentation~/Validation.md)
+[当前验证边界](../../docs/work/Hair_URP/Validation.md)
 
 ## 不透明与裁切阴影
 
@@ -76,4 +76,4 @@ unity run $project --editor-version 6000.3.15f1 --timeout 280 --no-tail --no-acc
 
 ## 物体描边与 Stencil
 
-复制 `Editor/HairOutlineCompatibilityChecks.cs` 到私有标准 URP 工程，以 `-executeMethod HairOutlineCompatibilityChecks.Run` 在 D3D11 或 D3D12 运行。夹具自行建立相机与目标，验证物体宽度、近距因子、顶点／GD 修正和安全回退、可见／Ho 壳覆盖一致，以及真实 DepthOnly 写入、Forward／Geometry 比较与独立 Outline Stencil。结果与未决项见 [兼容记录](../Documentation~/OutlineCompatibility.md)。
+复制 `Editor/HairOutlineCompatibilityChecks.cs` 到私有标准 URP 工程，以 `-executeMethod HairOutlineCompatibilityChecks.Run` 在 D3D11 或 D3D12 运行。夹具自行建立相机与目标，验证物体宽度、近距因子、顶点／GD 修正和安全回退、可见／Ho 壳覆盖一致，以及真实 DepthOnly 写入、Forward／Geometry 比较与独立 Outline Stencil。结果与未决项见 [兼容记录](../../docs/work/Hair_URP/OutlineCompatibility.md)。

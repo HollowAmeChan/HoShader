@@ -1,8 +1,8 @@
 # Renderer 和 Volume
 
-[安装与第一个效果](../README.md) · [后处理](Post.md) · [切镜和输出](Output.md)
+[扩展手册](index.md) · [帧数据与材质接口](FrameData.md) · [后处理](Post.md) · [切镜和输出](Output.md)
 
-## 先看相机用的是哪套设置
+## 相机、Renderer 与 Volume 的绑定
 
 在相机的 Rendering 区域确认 Renderer。使用 Default 时，检查当前质量档的管线资源及其中的默认 Renderer。下表中的名字同时用于 **Add Renderer Feature** 和 **Add Override**。
 
@@ -18,14 +18,14 @@
 | --- | --- | --- |
 | 1 | Ho GeometryData | 几何数据、张力和描边修正。按需挂 Ho Geometry Data Tension 或 Ho Geometry Data Outline Correction |
 | 2 | Ho RT | 建立光追场景，供直接光、间接光和光追阴影共享 |
-| 3 | Ho Atmosphere | 大气、介质与环境输入。局部范围用 Ho Atmosphere Region |
+| 3 | Ho Atmosphere | 大气、介质与环境输入。所有已载入场景共用一个有效的 Ho Atmosphere Region |
 | 4 | Ho Geometry Buffer | 深度、法线和描边。需要材质属性时再开启「材质表面」，用到天空纹理时开启「天空」 |
 | 5 | Ho Region Mask | 表面身份、覆盖率、具名选区和材质限定。在场景中登记可选物体 |
 | 6 | Ho GTAO | 使用 Ho Geometry Buffer 的深度和法线生成环境遮蔽，供材质读取 |
 | 7 | Ho RTDI | 计算直接光。打开 Ho RT 和材质表面，在 Ho 后处理中加「RTDI 直接光」 |
 | 8 | Ho RTGI | 计算间接光。打开 Ho RT 和材质表面，在 Ho 后处理中加「RTGI 间接光」 |
 | 9 | Ho SSS | 使用材质表面、区域身份和材质的散射配置处理次表面散射 |
-| 10 | Ho VolumeLight | 体积光。在场景中配置 Ho Volume Light Source |
+| 10 | Ho VolumeLight | 体积光。局部点光与聚光使用 Ho Volume Light Source，主方向光沿用管线阴影图 |
 | 11 | Ho RTShadow | 独立计算逐灯光追阴影。按需配置 Ho RT Shadow Receiver 和 Ho RT Shadow Light |
 | 12 | Ho Shadows | 组合常规阴影与角色局部阴影，也能接收光追阴影 |
 | 13 | Ho Weighted OIT | 加权混合透明物。需要材质支持对应透明通道 |
@@ -70,7 +70,9 @@
 
 ## 单独控制光束里的阴影
 
-先在 Volume 里开启 Ho Atmosphere 和 Ho VolumeLight，放置 Ho Atmosphere Region。点光源和聚光灯需要在同一个物体上添加 **Ho Volume Light Source**。直接在这个组件上选「质量」，每盏灯可以单独设置。
+当前机位的 Renderer 和 Volume 需启用 **Ho Atmosphere** 与 **Ho VolumeLight**。[大气区域登记表](../Runtime/World/Atmosphere/Regions/HoAtmosphereRegionRegistry.cs)要求所有已加载场景合计只启用一个 **Rendering → Ho Atmosphere Region**。叠加加载时若两个区域同时启用，介质会失效。检查区域覆盖光路，且「介质密度」和「体积光参与」均大于 0。
+
+局部点光源和聚光灯与 **Rendering → Ho Volume Light Source** 挂在同一个物体。每盏灯独立设置「质量」。[手动添加的组件](../Runtime/World/VolumeLight/HoVolumeLightSource.cs)默认 HD、实时、64 步、每面 512、阴影强度 1。[HoLive 创建的体积灯](https://github.com/HollowAmeChan/HoShader/blob/main/HoLive/Documentation~/Rendering.md#单灯输出)默认 SD、48 步，Light 阴影关闭。
 
 - **HD** 保留遮挡物切出光束的效果。灯光要开启阴影，且灯光和组件的阴影强度都大于 0。只想淡出空气里的阴影，可以把组件的「阴影强度」调到 0，此时会跳过这盏灯的体积阴影捕获。
 - **SD** 跳过灯光方向的遮挡，保留原本的采样步数、光束范围和相机深度。适合没有明显遮挡的补光。选用前请检查角色经过光束、墙面遮光和镜头移动时是否漏光。
@@ -81,14 +83,22 @@
 
 **需要角色挡光的灯请保持 HD、空气遮挡「实时」。** 引导视线的主光束、会动的演出灯也适合保留实时。选「烘焙背景」后，角色仍能用相机深度挡住身后的雾，但不会在这盏灯的光束里投下新的阴影。格距越大，薄墙和窄缝附近越容易漏光。
 
-1. 在已保存的场景里，给固定的 HD 点光源或聚光灯选 **空气遮挡 → 烘焙背景**。每个区域最多四盏。带 Cookie、使用独立光柱角度、聚光角小于 2.6° 或带动画的灯请保持实时。
-2. 选中 **Ho Atmosphere Region → 固定布景遮挡**。将静止的布景根节点放入「固定布景」，包括只投影的网格和区域外能挡住这些灯的物体。检查「排除项」。请自行排除脚本控制、随时间改顶点或改裁切的材质。无需修改 Unity Static 或 Light 的烘焙模式。
-3. 「遮挡格距」先试 0.25 米。需要更细的阴影可试 0.125 米。确认列表后点 **烘焙固定遮挡**，保存场景。把场景同目录下 `HoSpatial` 中引用的资产和对应 `.meta` 一同提交。可以撤销或「解除引用」。旧版资产保留在磁盘上。
-4. 在 **Ho Atmosphere** 的 Volume 中覆盖并开启 **使用烘焙遮挡**。仍需要启用 Ho Atmosphere 和 Ho VolumeLight。新选项默认关闭，关掉就能对比实时结果。空气密度、风、散射、灯色、亮度和阴影强度都能继续调。
+烘焙器只扫描区域所在场景的灯。场景需保存到项目的 `Assets` 目录，在编辑模式单选区域。设备须支持计算着色器和 R8 三维纹理线性过滤。备选光源与投影物的[排除条件](../Editor/World/Spatial/HoVisibilityPlan.cs)如下。
 
-调位置、光锥、灯层、投影偏移或阴影分辨率后，对应的灯改用实时。区域、格距或固定布景变化时需重烘整组。运行时要新增遮挡物、原地修改网格或材质，请先调用 `region.InvalidateBakedVisibility()` 让整组回到实时。进入场景后解压期间也先走实时。一个场景只使用一个有效的大气区域。
+| 检查对象 | 有效输入与排除条件 |
+| --- | --- |
+| 灯与投影网格的层级 | 自身或任一父级带 Animator、Animation、Rigidbody、LODGroup，或命名空间以 `HoLive` 开头的脚本时排除。停用脚本或冻结灯位仍会被排除。把固定背景灯放在独立层级 |
+| 光源 | 启用的 HD 点光或聚光，开启 Light 阴影且两侧阴影强度大于 0。排除 Cookie、独立光柱外角大于 0、聚光角小于 2.6° 的灯。仅收录前四盏选择「烘焙背景」、符合条件且与雾盒相交的灯 |
+| 固定布景 | 同场景、已启用、可投影的 MeshRenderer，带 MeshFilter、已保存的网格与完整材质。可包含仅投影网格和区域外挡光物。排除带 MaterialPropertyBlock 的对象。另行排除脚本控制、随时间改顶点或裁切的材质 |
 
-逐灯查看 **固定布景遮挡 → 逐灯遮挡切片**，白色透光，黑色遮挡。Ho VolumeLight 的「烘焙背景贡献」显示实际使用烘焙的光束，「实时回退贡献」只显示选择了烘焙但正在实时计算的光束。检查角色经过和侧面机位后再决定保留哪些背景灯。
+1. **Ho Volume Light Source → 质量 → HD** 时显示「空气遮挡」。设为「烘焙背景」后检查[光源面板](../Editor/World/VolumeLight/HoVolumeLightEditors.cs)中的排除原因。无需修改 Unity Static 或 Light 烘焙模式。
+2. **Ho Atmosphere Region → 固定布景遮挡** 中填写「固定布景」根节点，核对「排除项」。默认格距 0.25 米。可减至 0.125 米提高细节。[逐灯裁剪后的网格](../Runtime/World/Spatial/HoSpatialGrid.cs)任一轴超过 2048 格会跳过该灯。
+3. 点击 **烘焙固定遮挡** 或 **重新烘焙**，保存场景。场景同目录 `HoSpatial` 下的引用资产和对应 `.meta` 需一并提交。可撤销或「解除引用」，旧版资产保留在磁盘上。
+4. **Volume → Ho Atmosphere → 运行 → 使用烘焙遮挡** 需单独覆盖并开启，默认关闭。关掉即可与实时结果对比。密度、风、散射、灯色、亮度和阴影强度仍能调整。
+
+调位置、光锥、灯层、投影偏移或阴影分辨率后，对应的灯改用实时。区域、格距或固定布景变化时需重烘整组。运行时要新增遮挡物、原地修改网格或材质，请先调用 `region.InvalidateBakedVisibility()` 让整组回到实时。进入场景后解压期间也先走实时。
+
+**固定布景遮挡 → 逐灯遮挡切片** 中白色透光，黑色遮挡。**Ho VolumeLight → 调试 → 调试模式** 的「烘焙背景贡献」显示实际使用烘焙的光束，「实时回退贡献」只显示选择了烘焙但正在实时计算的光束。若两项皆黑，检查「场景视图」「游戏视图」和光源组件的[运行状态](../Runtime/World/VolumeLight/HoVolumeLightLocalPass.cs)。
 
 每盏灯只存雾盒内可能被照亮的部分，每格一字节。合计超过 32 MiB 时尝试按原格距分块，整块全暗或全亮时只存标记。分块也超出预算时保留原资产，可增大格距、缩小区域或减少灯数。分块主要节省存储空间，帧耗时请在目标机位实测。
 
@@ -100,17 +110,33 @@ Ho RTDI 和 Ho RTGI 可以分别挂载、调整顺序和开关。两项同时启
 
 要把结果叠到画面上，在 Ho 后处理中分别添加「RTDI 直接光」和「RTGI 间接光」。单独启用 Ho RTShadow 不会打开这两项。
 
-若只有 Ho 后处理和调试视图需要读取光照，可在 Renderer 的 **Ho RTDI** 和 **Ho RTGI** 中分别勾选 **仅在混合或调试时计算**。默认关闭。开启后，仍需在 Volume 里启用对应效果。当前相机没有启用对应混合层、也没有查看调试图时，停止计算并释放该相机的光照历史。重新显示时需要重新积累。若录制、其他着色器或脚本直接读取纹理，或演出中需要提前预热，请保持关闭。
+### 按相机和混合层决定是否计算
+
+**Renderer → [Ho RTDI](../Editor/RayTracing/Direct/HoRTDIRendererFeatureEditor.cs) 或 [Ho RTGI](../Editor/RayTracing/Indirect/HoRTGIRendererFeatureEditor.cs) → 追踪范围 → 仅在混合或调试时计算**。两项独立，默认关闭。RTGI 的「追踪范围」默认折叠。录制、自定义通道或脚本直接读取光照纹理，或需要提前预热时，保持对应选项关闭。
+
+| 生效条件 | 当前相机的行为 |
+| --- | --- |
+| 两种设置都要求 | 对应 Volume 启用，Ho RT 和材质表面可用。只在 Base 的 Game 或 Scene View 生产，后者还要打开「追踪范围 → 场景视图生产」，默认开启 |
+| 按需开启，有[对应混合层](../Runtime/Post/Lighting/HoLightingMix.cs) | Ho 后处理「启用图层」已开、同类图层已启用且强度大于 0，未单独预览遮罩。Scene View 另需 Ho 后处理「场景视图」启用 |
+| 按需开启，查看 RT 自身调试 | 对应 RTDI 或 RTGI 的调试模式非关闭，且调试覆盖当前视图。即使没有混合层也会计算 |
+| 按需开启，既无有效混合层也没有调试 | 跳过计算，释放该相机对应的光照历史。再次显示时重新积累 |
+
+查看两个 Renderer Feature 的「运行状态」。显示「按需跳过 RTDI」或「按需跳过 RTGI」时核对当前相机收到的 Profile。显示「当前相机未生产」时检查相机类型与场景视图生产开关。详见 [RTDI 的剔除前声明与绘制](../Runtime/RayTracing/Direct/HoRTDIRendererFeature.cs) 与 [RTGI 的相机判定](../Runtime/RayTracing/Indirect/HoRTGIRendererFeature.cs)。
 
 ## 平面反射的镜中阴影
 
-在 **Ho Planar Reflection Probe → 捕获设置 → 镜中阴影** 里逐个设置。需要配套的 HoURP 17.3（含 `SingleCameraShadowMode`）。同一个镜头里的地板和水面可以用不同档位。
+**Rendering → Ho Planar Reflection Probe → 捕获设置 → 镜中阴影** 按探针控制。需要配套 HoURP 17.3 的 [SingleCameraShadowMode](https://github.com/HollowAmeChan/HoUrp17.3.0/blob/main/Runtime/UniversalRenderPipeline.cs)。同一机位里的地板和水面可用不同[捕获设置](../Runtime/World/PlanarReflection/HoPlanarReflectionCapture.cs)。
 
 - **全部阴影** 是默认值，沿用管线、灯光和 Volume 的设置。
 - **仅主灯阴影** 保留主方向光的实时阴影，跳过附加灯阴影和角色局部阴影。没有可投影的主灯时，镜中不绘制实时阴影。
 - **无阴影** 跳过镜中实时阴影。灯光照明、烘焙阴影和主相机画面中的直接投影仍然保留。
 
-先在实际镜头中查看镜里的脚底、裙摆和地面接触处，再决定是否降低档位。
+**镜面消失或切换到另一块探针时**，先查捕获资格和调度。降低阴影档位不会增加探针数量。
+
+- **接收面。** 探针的「接收面」指定 MeshRenderer、源材质槽、对应子网格。按 [Environment URP 的平面探针与镜面地台](https://github.com/HollowAmeChan/HoShader/blob/main/Environment_URP/Documentation~/index.md#平面探针与镜面地台)核对材质类型、环境照明、反射开关和强度。[接收检查](../Runtime/World/PlanarReflection/HoPlanarReflectionReceiver.cs)还要求探针反射强度和色调 Alpha 大于 0。
+- **相机与范围。** Game 和 Scene View 参与调度，Overlay 跳过。接收面须在相机视锥和可见图层内，包围盒与探针影响盒相交。[探针](../Runtime/World/PlanarReflection/HoPlanarReflectionProbe.cs)默认开启「反射场景视图」，最大接收距离 100，设为 0 取消距离限制。
+- **同屏竞争。** [调度器](../Runtime/World/PlanarReflection/HoPlanarReflectionProbeScheduler.cs)每相机最多选择 **3 个探针**。优先级高的在前，同级按屏幕覆盖估算值排序，之前已入选的探针有 5% 加权。同一 Renderer 的同一材质槽只绑定一次。
+- **更新与预览。** 默认每帧更新。调大「更新帧间隔」时，机位、投影、探针平面或捕获设置发生变化仍会触发刷新。单选探针时，[检查器](../Editor/World/PlanarReflection/HoPlanarReflectionProbeEditor.cs)显示可用的捕获预览。
 
 ## 排查没有画面的情况
 

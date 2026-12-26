@@ -1,0 +1,4 @@
+interface:
+  display_name: "Ho 渲染扩展"
+  short_description: "分析 HoUrpExtension 的相机、表面通道、光照与后处理依赖。"
+  default_prompt: "使用 $ho-urp-extension 诊断相机开了后处理但没有看到效果的原因，检查对应 Renderer 与 Volume。"

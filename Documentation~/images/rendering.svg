@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 390" width="1080" height="390" role="img" aria-labelledby="title desc">
+  <title id="title">HoShader · 角色、舞台与节目画面</title>
+  <desc id="desc">角色材质向渲染器提供表面数据，场景和演出设备由环境、特效与 HoLive 协作，HoUrpExtension 处理镜头光照并向节目屏幕提供相机画面。</desc>
+  <defs>
+    <pattern id="dots" x="0" y="0" width="18" height="18" patternUnits="userSpaceOnUse">
+      <circle cx="9" cy="9" r="1.1" fill="#353e4a"/>
+    </pattern>
+    <style>
+      text { font: 21px "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; fill: #e5ebf4 }
+      .head { font-weight: 650; font-size: 22px; fill: #fbfcff }
+      .stroke { fill: none; stroke: #e4eef9; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round }
+      .node { fill: #20252d; stroke: #414a57; stroke-width: 1.5 }
+      .rows { fill: none; stroke: #37404d }
+    </style>
+    <g id="panel">
+      <rect class="node" width="300" height="306" rx="10"/>
+      <path d="M1 56V10Q1 1 10 1H290Q299 1 299 10V56Z" fill="currentColor"/>
+      <path class="rows" d="M1 56H299M1 106H299M1 156H299M1 206H299M1 256H299"/>
+    </g>
+    <g id="wire">
+      <path d="M0 0C31 0 33 28 64 28M364 28C395 28 397 0 428 0" stroke="currentColor" stroke-width="3" fill="none"/>
+      <g fill="currentColor" stroke="#11151b" stroke-width="2.5">
+        <circle r="8" cx="0" cy="0"/><circle r="8" cx="64" cy="28"/>
+        <circle r="8" cx="364" cy="28"/><circle r="8" cx="428" cy="0"/>
+      </g>
+    </g>
+  </defs>
+
+  <rect width="1080" height="390" rx="14" fill="#10141a"/>
+  <rect width="1080" height="390" rx="14" fill="url(#dots)"/>
+  <g transform="translate(26 28)">
+    <use href="#panel" color="#2f435a"/>
+    <path class="stroke" d="M25 16H38L45 23V40H25ZM38 16V23H45M30 29H40M30 34H37"/>
+    <text x="59" y="36" class="head">场景输入</text>
+    <text x="22" y="89">角色网格 / 蒙皮 / 贴图</text>
+    <text x="22" y="139">场景 / 镜面 / 视频</text>
+    <text x="22" y="189">设备清单 / 时间 / JSON</text>
+    <text x="22" y="239">表面 / 区域 / 相机</text>
+    <text x="22" y="289">节目机位 / 输出尺寸</text>
+  </g>
+  <g transform="translate(390 56)">
+    <use href="#panel" color="#493d32"/>
+    <g transform="translate(21 15) scale(.68)">
+      <path fill="#5062ed" d="M20 1 37 10.4v18.9L20 39 3 29.3V10.4Z"/>
+      <path fill="#8597ff" d="m20 1 17 9.4-17 9.8L3 10.4Z"/>
+      <path fill="#3445c5" d="M20 20.2 37 10.4v18.9L20 39Z"/>
+      <path d="M10 12v15M30 12v15M10 19l10 5.7L30 19" stroke="white" stroke-width="4" fill="none"/>
+      <circle cx="30" cy="11" r="4.2" fill="#ff923f" stroke="white" stroke-width="1.4"/>
+    </g>
+    <text x="59" y="36" class="head">HoShader · Unity</text>
+    <text x="22" y="89">Skin · Hair · Cloth · Fur</text>
+    <text x="22" y="139">Environment · Effect</text>
+    <text x="22" y="189">HoLive · Rig</text>
+    <text x="22" y="239">HoUrpExtension</text>
+    <text x="22" y="289">HoCameraOutput</text>
+  </g>
+  <g transform="translate(754 28)">
+    <use href="#panel" color="#284741"/>
+    <path class="stroke" d="m22 22 12-6 12 6-12 6zM22 28l12 6 12-6M22 34l12 6 12-6"/>
+    <text x="59" y="36" class="head">渲染与输出</text>
+    <text x="22" y="89">表面语义 / 张力 / 轮廓</text>
+    <text x="22" y="139">舞台地台 / 屏幕 / 灯格</text>
+    <text x="22" y="189">灯组 / 光束 / 应援区</text>
+    <text x="22" y="239">阴影 / 光照 / 分层合成</text>
+    <text x="22" y="289">共享画面 / 大屏回授</text>
+  </g>
+  <use href="#wire" x="326" y="109" color="#72baff"/>
+  <use href="#wire" x="326" y="159" color="#ffb963"/>
+  <use href="#wire" x="326" y="209" color="#5ad3b3"/>
+  <use href="#wire" x="326" y="259" color="#c79dff"/>
+  <use href="#wire" x="326" y="309" color="#ff8d92"/>
+</svg>

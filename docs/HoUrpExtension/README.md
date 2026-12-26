@@ -1,6 +1,6 @@
 # HoUrpExtension 开发说明
 
-[安装和使用](../../HoUrpExtension/README.md) · [15 项配置表](../../HoUrpExtension/Documentation~/Renderer.md) · [验证与发布](Validation.md)
+[扩展手册](../../HoUrpExtension/Documentation~/index.md) · [帧数据与类型表](../../HoUrpExtension/Documentation~/FrameData.md) · [图层目录](../../HoUrpExtension/Documentation~/Effects.md) · [验证与发布](Validation.md)
 
 HoUrpExtension 在 HoShader 内独立打包，面向 Windows、Unity 6.3、HoURP 17.3、DX12。每个效果拥有自己的 Renderer Feature、Volume 和绘制代码。项目能按镜头选装，纯调色无需接入几何缓冲和光追。
 
@@ -38,19 +38,10 @@ HoUrpExtension 在 HoShader 内独立打包，面向 Windows、Unity 6.3、HoURP
 4. 需要光照结果时通过 [HoLightingProducts](../../HoUrpExtension/Runtime/Core/Frame/HoLightingProducts.cs) 读取本帧资源。滤镜负责混合，开启一个图层不会替用户打开光追。可以多次使用相同计算结果，不能通过列表将普通后期挪到透明物前。
 5. 补充独立运行、缺输入、两层交换顺序、关闭恢复和安装包测试。新增运行时 Shader 时还要在 Windows Player 检查是否被构建裁剪。
 
-## 将来让材质直接写区域
+## 材质自定义区域接口
 
 [HoMaterialRegionFrame](../../HoUrpExtension/Runtime/Surfaces/Queries/HoMaterialRegionFrame.cs) 预留两种数据。`Tag` 表示某类表面，例如衣服金属边。`Weight` 表示连续强度，例如发梢从根到尖渐变。请求由稳定名称、种类和角色范围组成，0 表示全场景，1–255 限定角色。
 
 生产者使用当前相机本次请求快照调用 `TryPublish`，发布带权覆盖、已写覆盖、所属对象和眼空间深度。零权重与没有写入必须能区分。使用者调用 `TryRead` 后声明图读取，再按[采样约定](../../HoUrpExtension/Runtime/Surfaces/Queries/Shaders/HoMaterialRegion.hlsl) 校验归属、深度和数值。重复发布和跨相机读取会被拒绝。当前只提供接口与测试，现有材质没有新增写入或默认开销。
 
-## 清理依据
-
-- 原先的 19 个挂载项合并为 15 个。移除屏幕空间间接光和自制计时系统，角色阴影归入 Ho Shadows，两组图像处理入口共用 Ho 后处理。深度、法线、选区、图集和光追对照等画面预览继续保留。
-- 移除「光照」`Lighting`（35）与「摄像机闪光」`CameraFlash`（43）。两者有浏览器按钮和通用转发，但没有默认 Shader，在已检查的项目配置中均无保存图层。保留已实现的「后期打光」和镜头光晕。
-- 删除原占位编号 13、30、31、32、46、47 的记录、跳过分支和编辑器清扫代码。新类型编号独立，未提供旧数据转换。
-- 当前目录收录 62 种类型，49 个浏览器入口。未在浏览器公开的类型中，11 个仍可由自定义材质或 Shader 提供实现。仅凭某个项目没有使用，不能推断功能无用。
-
-## 后续顺序
-
-优先独立验证 GTAO 的采样、分辨率与历史，再研究光追场景更新、直接光和间接光的共享工作。若考虑把光追遮蔽并入直接光和间接光，先比较可见性、采样与降噪能共享的部分，同时保留高质量参考输出和分项开关。后续滤镜扩展从实际操作与参考画面对照开始。性能目标另做测量，本轮没有给出帧率结论。
+[历史记录与研究方向](../work/HoUrpExtension/RendererNotes.md)保留入口合并和已移除图层的编号，供迁移旧 Profile 时核对。

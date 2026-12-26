@@ -1,14 +1,22 @@
-# 前发与刘海描边
+# 前发、刘海与发片内部线
 
-## 终末地证据
+[Hair 材质](index.md) · [描边与模板](OutlineCompatibility.md) · [发片着色](../Runtime/Shaders/HairEffects.hlsl)
 
-- **秋栗透明前发。** 原抓帧 `031607` 的 HairT99 与 Outline100 连续使用同一组 41,901 索引、同一深度模板附件与相同的透明混合状态。Outline100 用 `Cull Front`、`ZTest Less`，在眼眉模板 bit 16 已置位的位置跳过描边。Eye PreGB 的 Draw Over Hair 将模板从 36 改为 52，眉眼 Overlay 另读掩码 20。HairT99 保持模板，透明描边根据底图与材质透明度参与混合。当前 Viewer 将早期卡片、HairT 与描边、后续卡片及深度回写有序接入。[调度审计](../../../HoShaderResearch/ZMD_URP/Documentation~/TechnicalAudit/03-RenderFeatures.md#原生描边接线与边界) · [源模板状态审计](../../../HoShaderResearch/ZMD_viewer/Tests~/outline_stencil_state_audit.py)
-- **艾尔黛拉不透明前发。** 原抓帧 `025956` 的 Hair01 Outline94 同样绘制扩张后的背面并读取眼眉模板。片元另按 `HairBrowMask.R < threshold` 裁剪，并从未扩边位置读取当前相机的材质法线和已解析角色阴影。描边的可见性由该次绘制的入场深度与模板决定。当前实例的眉眼遮罩活跃资源指向默认白图候选，抓帧未导出其像素。此例的局部宽度来源是几何与 `OutlineMask`。[表面审计](../../../HoShaderResearch/ZMD_URP/Documentation~/TechnicalAudit/01-SurfaceMaterials.md#原生描边秋栗透明变体与艾尔黛拉-hair01) · [片元实现](../../../HoShaderResearch/ZMD_URP/Runtime/Shaders/EndfieldOutlineOpaqueNative.hlsl)
-- **作者控制。** 两条原抓帧路径复用平滑法线扩边的 VS。共用主色 UV，在顶点阶段对 `OutlineMask` 取 LOD0，R 控制宽度，G 控制深度偏移。所查秋栗与艾尔黛拉 Hair01 样本的深度偏移为零。两件本地 512×512 导出 mask 的 R 值分别有 7.0%／9.6% 为零、33.7%／52.9% 为满值。这个统计包含整张 UV 纹理，不能换算为刘海的屏幕覆盖。[纹理契约](../../../HoShaderResearch/ZMD_URP/Documentation~/TextureRegistry.md) · [扩边取样](../../../HoShaderResearch/ZMD_URP/Runtime/Shaders/EndfieldOutlineNativeVertex.hlsl)
-- **近景验证。** 本地 Viewer 中，秋栗 `view2-native` 与 `view2-outline-off`、艾尔黛拉 `saved-closeup-source-entry` 与 `saved-closeup-native94-off` 在同机位对照。开关改变了额前发束侧边、尖端和层叠交界，部分变化落在整个头部剪影内部。关闭秋栗的宽度遮罩后，更多发束边缘和尖端出现变化。许多细暗线在关闭描边后仍可见，A/B 只能把实际变化处归因于该次描边。图像来自使用原抓帧证据接线的 Unity Viewer。[秋栗验证入口](../../../HoShaderResearch/ZMD_viewer/Tests~/Editor/EndfieldAkekuriNativeOutlineChecks.cs) · [艾尔黛拉验证入口](../../../HoShaderResearch/ZMD_viewer/Tests~/Editor/EndfieldArdeliaOutlineEntrySceneChecks.cs)
+| 线条位置 | 入口 | 数据 |
+| --- | --- | --- |
+| 有厚度发束的外轮廓 | Hair Outline | 倒壳沿顶点方向扩张。Pixels 用 `_OutlineMask` 的 RG 分别控制宽度与深度偏移，需提高 `_OutlineMaskStrength` |
+| 裁切尖端、卡片内部分缝 | Hair Card Line | `_CardLineMap` 的 R 指定暗线，UV0 和独立平铺偏移。强度默认 0 |
+| 壳的局部隐藏 | Coverage Map | `_OutlineCoverageMap` 的 R 替换壳覆盖，可独立于主色 Alpha |
+| 眼眉上方遮挡关系 | Outline Stencil | 与较早绘制的写模板对象约定 Ref、Read Mask、Comp，表面模板另设 |
 
-## Hair URP 方案
+## 发片线的颜色
 
-- **立体发束**使用可选的背面扩张轮廓。前发有实体厚度、独立网格边或彼此遮挡的几何时，轮廓可以出现在脸前或整头剪影之内。对额头、眼眉和尖端相邻区域，由连续的平滑扩边法线、可绘制的逐资产宽度遮罩和实际深度控制。深度偏移默认零。
-- **单面发卡**默认关闭扩张轮廓。若发丝尖端或孔隙完全由 Alpha 在三角形内部切出，扩张顶点只改变卡片位置，找不到那条纹理边界。正面卡片没有可用的背面轮廓时还会被 `Cull Front` 剔掉。双面绘制仍可能把卡片边框、重叠带或眉眼上方涂黑。需要描线时，单材质优先评估作者轮廓遮罩或距离场。需要跨发卡的遮挡线时，再单独验证发束 ID 与深度组合。这里是 Hair URP 的设计候选。
-- **验收**用同一镜头布置实体前发、Alpha 裁切卡片与眼眉遮挡三个样本。保存正面、侧面和近景，再分别切换描边、宽度遮罩与卡片覆盖。实体发束要保留眼眉前的局部发束边且没有整圈越界，宽度遮罩为零处没有额外扩张。卡片默认应保留尖端、孔隙和透明叠层，眉眼区无整片黑边。新增纹理边缘方案要另外检查斜视角、不同渲染尺寸和多卡重叠。
+仅 Cutout、Transparent 参与。结果为 `lerp(原色, 原色 × _CardLineColor.rgb, saturate(R × _CardLineStrength))`。白色线图在强度为 1 时对整块已覆盖发片乘色。希望只在 Alpha 内沿出现暗线时，在线性 R 图中画出内沿，其余区域置黑。
+
+Card Line 不扩张几何、不填补透明孔洞，也不向 Ho 写一条新的轮廓。单面平片只靠剔除正面的几何壳，无法沿每条内部 Alpha 边界生成实体背面。
+
+## 覆盖检查
+
+- **主发片已透明，边仍很实**　核对壳覆盖图是否绑定。绑定后底图 A 和 Opacity 不再限制这条边，`_OutlineColor.a` 仍参与计算。
+- **颜色可见，Ho 轮廓附件为空**　透明材质要启用 Write Ho Front Coverage 并同步状态。另查前层与描边各自的裁切阈值。
+- **只在特定角度压住眼眉**　对照同一帧眼眉、前发和倒壳的真实绘制次序，检查深度、模板位与附件是否沿用。面板不会自动建立眼眉模板协议。

@@ -1,18 +1,33 @@
-# BREAK_URP 环境材质迁移
+# 环境材质迁移与回退
 
-## 顺序
+[Environment URP](index.md) · [清单工具](https://github.com/HollowAmeChan/HoShader/blob/main/Environment_URP/Tools~/Migration/README.md) · [编辑器入口](../Editor/Migration/EnvironmentMaterialMigration.cs) · [映射规则](../Editor/Migration/EnvironmentMaterialMapping.cs)
 
-1. 按 Renderer 和导入器引用核对环境用途。将独立材质、模型内嵌子材质和场景天空引用分别记录。
-2. 在隔离项目保存实际场景的固定机位基线。优先花吐电気共享舞台的地板、墙、裁切材质和投影遮片，随后对照朱木古堂、血月古堡、羽啾镜面地板。
-3. 在隔离项目预览并应用明确选定的材质批次。对比场景、材质数据及前后帧，再应用到生产项目。
-4. 迁完透明、水面、天空及 Ho 专用路径后，核对舞台重建、环境 PMX 导入和全项目残余旧 Shader 引用。验证期间把工程实际使用的灯、反射和烘焙配置纳入对照。
+迁移按独立 `.mat` 文件原位改写并保留 GUID。工具只处理映射表内的 Shader 与可确认用途的环境材质。项目使用其他目录体系、源 Shader 或程序化材质时，先对照本页的映射和检查项。
 
-## 运行迁移工具
+> **写入范围**　Apply 会修改清单里已批准的材质。场景内的探针绑定、模型内嵌子材质、脚本和动画属性不随之自动迁移。生产批次前留存固定灯光、曝光、相机和烘焙状态的画面对照，备份目录位于项目外。
 
-仓库中的 `Tools~/Migration/inventory.py` 读取项目的文本资产及元文件，输出 JSON 和 CSV。JSON 为 Unity 迁移入口的输入。先在 **Tools > HoShader > Environment URP > Migration > Preview inventory** 检查清单。迁移使用 **Apply approved inventory**，按清单逐项匹配路径、GUID 和文件校验值。备份后的材质只有在与迁移写入的校验值相符时才允许恢复。
+## 清单与编辑器
 
-旧 lilToon 倒壳宽度受对象空间参数与距离修正影响，环境描边使用像素宽度。含旧描边的材质需要用实景镜头确认表面覆盖与轮廓厚度。
+仓库的 `Tools~/Migration/inventory.py` 读取文本资产与元文件，输出 `environment-materials.json` 和 `environment-materials.csv`。CSV 供审阅，Unity 读取 JSON。清单脚本随源码提供，需保留相对 Runtime 目录结构。默认批准数为零。场景、天空、水面、变体的筛选条件见[工具参数](https://github.com/HollowAmeChan/HoShader/blob/main/Environment_URP/Tools~/Migration/README.md)。
 
-在迁移材质前，记录旧接收端的反射强度、光滑度门限、色调、边缘与距离淡出和翻转设置。按 Renderer 和实际材质槽把这些参数录入平面反射探针的接收项，也要核对旧组件自动开启反射的槽。材质迁移工具为显式启用反射的透明源材质选择 **Planar Probe Transparent**，不透明和裁切使用 **Environment Lit**。组件与材质槽绑定需要在场景内保存。
+| Tools → HoShader → Environment URP → Migration | 行为 |
+| --- | --- |
+| Preview inventory | 只预检。有批准行时检查批准集合，否则检查符合范围且无阻断项的行 |
+| Apply approved inventory | 要求明确批准的清单和空的项目外备份目录。逐项核对路径、GUID、文件与元数据摘要、Shader 身份和未保存改动。先备份，再原位写入 |
+| Restore material backup | 从原备份目录读取 `environment-backup.json`。文件需仍匹配原始或迁移时保存的内容。后续人工修改会阻止直接恢复 |
 
-迁移保留主光和附加灯各自的阴影接收强度、漫反射亮度上限，以及 Ho GTAO 漫反射压暗的主要参数。受管不透明材质在 **Cast Scope** 选择 Main 时接收主光阴影。需要逐灯投影时选 Full，并在 URP 中开启逐像素附加灯与附加灯阴影。逐灯漫反射使用表面法线和灯光方向。使用旧版多段明暗 Ramp 的舞台可用固定机位检查灯笼、花叶等表面的亮度与色调。
+应用后刻意编辑过资产时，重新生成清单。直接变体与其父材质需同批处理。独立覆盖无法映射时会阻断，不能通过修改 approved 字段消除兼容问题。
+
+## 视觉与数据差异
+
+| 数据 | 需要核对的结果 |
+| --- | --- |
+| 表面 | 保留纹理引用、UV 变换、色调、队列、剔除与深度状态。检查透明、裁切、阴影和物体运动矢量 |
+| 透明与投影 | 子通道采用静态阈值。检查近远景边缘、发光和遮片 |
+| 描边 | 映射以旧宽度 0.08 对应 1 px 为起点。着色使用目标像素宽度，远近镜头都需复核 |
+| 平面反射 | 显式开启反射的透明源走 Planar Probe Transparent，其余普通场景表面走 Lit。另在场景内恢复探针的 Renderer、子网格、槽、强度、光滑度门限、色调、翻转、边缘与距离淡出 |
+| 光照 | 核对主灯和附加灯接收强度、各阶 Cast、漫反射上限、实时 AO、直接高光和环境反射。投影分界可对照单灯与多灯 |
+| 天空 | Cubemap、6 Sided、Gradient 和 Sphere 分别映射到对应 Shader，保留可匹配参数。隐式默认天空是引擎资源，需单独处理 |
+| 外部引用 | 复核模型导入器材质重映射、场景和 Prefab 的实际 Renderer、脚本生成或修改的材质以及动画绑定 |
+
+[平面反射、天空与材质参数](index.md)

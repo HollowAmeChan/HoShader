@@ -1,5 +1,7 @@
 # 用 JSON 编排演出
 
+[演出手册](../../Documentation~/index.md) · [编排字段与校验](../../Documentation~/Cues.md) · [照明和节目画面](../../Documentation~/Rendering.md)
+
 ## 直接摆放器材
 
 在 Package Manager 的 HoLive 包中导入 **Programmed performance**，把 [Equipment Stage.prefab](Equipment%20Stage.prefab) 拖到舞台地面。麦架底座为原点，观众在 +Z 方向。以原点为中心预留约 10 m × 6 m 的台面，吊梁中心高 3.72 m。台板、顶部吊点、幕布、相机和大气效果由宿主提供。
@@ -52,7 +54,7 @@ rig.autoPlay = true;
 ## 数据约定
 
 - 版本 1，帧号从 0 开始。`fps` 和 `bpm` 为正数。`beatZero` 是第一个拍点的秒数，支持负值。
-- 每个 `channel.group` 与一组地址名完全一致。一个组可以同时绑定多盏灯和多个应援区。灯序决定从主色到副色及追逐的方向。同一对象只允许由一个通道控制。
+- 手动绑定时 `channel.group` 对应 `HoGroup.id`。按地址绑定时它是唯一的通道名称，设备由 `fixtures` 和 `audience` 数组决定。一个组可以同时绑定多盏灯和多个应援区。灯序决定从主色到副色及追逐的方向。同一对象只允许由一个通道控制。
 - 每个通道必须有第 0 帧关键帧。`frame` 严格递增。`fade` 从当前关键帧开始向新状态平滑过渡指定帧数，不能覆盖下一键。首键无过渡。每键完整采样，省略字段回到 [HoKey 声明的默认值](../../Runtime/Control/HoCueSheet.cs)。
 - `primary`、`secondary` 为 HTML 色值，解析后转线性。`intensity` 为总强度。`period` 单位是拍，`phase` 和 `stagger` 是周期份额。`pulse`、`chase` 取 0 到 1。
 - `aim` 支持 Fixed、Crossing、Fan、Parallel、Orbit、Audience、Follow。前六种目标由舞台局部米制 `center`、`radius`、`spread` 控制。Follow 需绑定 `follow`，偏移量按舞台朝向叠加。方向目标在过渡期间插值。

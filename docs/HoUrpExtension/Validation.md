@@ -1,6 +1,6 @@
 # 隔离验证与发布
 
-[架构](README.md) · [用户指南](../../HoUrpExtension/README.md) · [仓库发布流程](../../.github/RELEASING.md)
+[架构](README.md) · [用户指南](../../HoUrpExtension/Documentation~/index.md) · [仓库发布流程](../../.github/RELEASING.md)
 
 ## 只检查发布内容
 

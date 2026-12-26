@@ -1,5 +1,7 @@
 # 毛发类型、三种模式与共享 UI
 
+> 研发档案，保留当时的条件、结论与参考路径。当前功能见 [Fur_URP 使用手册](../../../Fur_URP/Documentation~/index.md)。
+
 日期：2026-10-04。状态：绒毛基础 Shader/UI 已实现，见 [使用与验证](Fuzz_URP.md)；下列通用毛发和资产驱动范围仍为规划。参考实现见 [实现研究](Reference_Implementations.md)，重资产技术见 [DCC 研究](DCC_and_Offline_Fur.md)。
 
 ## 1. 产品分类

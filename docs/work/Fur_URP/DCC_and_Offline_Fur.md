@@ -1,5 +1,7 @@
 # DCC 毛发系统与离线渲染研究
 
+> 研发档案，保留当时的条件、结论与参考路径。当前功能见 [Fur_URP 使用手册](../../../Fur_URP/Documentation~/index.md)。
+
 日期：2026-10-04。范围：Maya 2026 XGen Interactive Groom、Blender 4.5 Hair Curves/Cycles、Yeti、Ornatrix Maya 5，以及代表性的离线纤维光传输论文。仅阅读官方文档与论文，没有运行 DCC、插件或渲染基准。下文明确区分参考功能与本包设计建议。
 
 **当前分类边界：**曲线、逐束造型与 groom/导向毛资产对接属于独立的“资产驱动毛发”（暂名）。本文的系统设计建议面向该类型；它们不是通用毛发的开发或使用前置条件。通用毛发输入简单贴图，先实现 Shell / Fin / 内部 Shell + 边缘 Fin 混合，并提供默认 Fin 插片图片，见 [当前产品设计](Shader_and_UI_Architecture.md)。

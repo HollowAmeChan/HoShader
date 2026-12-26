@@ -1,6 +1,6 @@
 # HoLive 舞台器材
 
-[返回包说明](../README.md)　·　[灯具](../Runtime/Stock/Prefabs)　·　[单件道具](../Runtime/Stock/Prefabs/Props)　·　[组合](../Runtime/Stock/Prefabs/Kits)
+[演出手册](index.md)　·　[规格与生成 API](Fixtures.md)　·　[灯具](../Runtime/Stock/Prefabs)　·　[单件道具](../Runtime/Stock/Prefabs/Props)　·　[组合](../Runtime/Stock/Prefabs/Kits)
 
 以一单位一米建模。下文中的方向都是物体局部坐标。灯具和音响默认朝 +Z，返听的 +Z 指向演员。几何尺寸为虚拟舞台设计值。音响用于画面布置，未附加音频处理或空间声场。
 
@@ -70,4 +70,4 @@ var json = JsonUtility.ToJson(inventory, true);
 - 静态道具的 LODGroup 在屏幕相对高度 0.18 附近切换，受相机和 LOD Bias 影响。远景保留航空箱银边和音箱面板的材质区分。程序化合批可用 `new HoStructureBuilder(compact: true)` 将简模压到至多两种材质，或传入 `preserveFinishes: true` 保持分色。
 - Mini9 和 Matrix25 从局部 −X、+Y 角开始，沿 +X 排满一行后向下。TwinBar 先处理 −X 一侧的十二格，每组先上排，再下排。PixelTube 从插座向顶端编号。发光面上的位图可独立控制亮灭和副色，场景光与体积光各自按整台灯计算。
 - `new HoLensCells(16777217, 16777216, Color.cyan)` 点亮方阵首尾两格并给末格副色。同步更新 HoShader Effect URP 的 Stage Marquee，低 24 位和第 25 位分别传入 `_CellMap` 与 `_CellMapHigh`，保留低位精度。
-- 只换组合可执行 `HoLive.Editor.HoKitBuilder.Bake()`。通过 `HoPropBuilder.Bake()` 更新道具时会同时重建组合。所有构建步骤仅供可写的开发仓库使用。
+- 只换组合可执行 `HoLive.Editor.HoKitBuilder.Bake()`。通过 `HoPropBuilder.Bake()` 更新道具时会同时重建组合。所有构建步骤仅供可写的开发仓库使用，详见[库存重建范围](Fixtures.md#库存重建)。

@@ -1,6 +1,8 @@
-# 舞台灯带与程序屏幕
+# Stage Marquee 与 Stage Signal · 灯带和程序画面
 
-适用 Unity 6000.3 与 HoURP 17.3。两个着色器都在 `Ho/Effect/URP` 下。它们只处理发光几何体和画面信号。需要照亮演员时，另布真实 Light。需要看见光柱时，在对应的灯上添加 HoVolumeLightSource 并在相机能看到的范围内设置大气介质。
+[Effect URP](index.md) · [舞台屏幕](StageScreen.md) · [材质预设](../Runtime/HoStagePresets.cs) · [HoLive 灯具控制](https://github.com/HollowAmeChan/HoShader/blob/main/HoLive/Runtime/Fixtures/HoFixture.cs)
+
+适用 Unity 6000.3，URP / HoURP 17.3。两个着色器都在 `Ho/Effect/URP` 下。它们只处理发光几何体和画面信号。需要照亮演员时，另布真实 Light。需要看见光柱时，在对应的灯上添加 HoVolumeLightSource 并在相机能看到的范围内设置大气介质。
 
 ## Stage Marquee
 

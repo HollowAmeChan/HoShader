@@ -1,0 +1,4 @@
+interface:
+  display_name: "HoLive 舞台"
+  short_description: "校验 HoLive 器材、舞台编排 JSON、灯格与镜头输出的配套关系。"
+  default_prompt: "使用 $ho-live 核对这份舞台 JSON 的灯具、灯格和节目画面引用，列出无法在当前库存里解析的项目。"

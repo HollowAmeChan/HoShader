@@ -1,5 +1,7 @@
 # Hair URP 执行与验收
 
+> 研发档案，保留当时的条件、结论与参考路径。当前功能见 [Hair_URP 使用手册](../../../Hair_URP/Documentation~/index.md)。
+
 2026-11-25 · 审阅稿
 
 交付一个能替换 Ho 项目现有头发材质的独立 UPM 包。角色近景能看清随光移动的两层发丝高光、可切换的阴影风格和连续的发束描边。前发参与 Ho 的识别和遮挡，常用材质项可直接在 Inspector 中调节。编译性能由 Hair 自身的 benchmark 跟踪。
@@ -20,7 +22,7 @@
 | 头发描边 | 有厚度的发束使用受遮罩控制的 Cull Front 倒壳。纯 Alpha 发片单独设计基于覆盖的边缘处理，前发可以按资产关闭倒壳。 [前发与刘海描边](FringeOutline.md) |
 | 高级渲染 | 剔除、队列、深度、Stencil、实例化及当前表面模式需要的状态，集中到一个折叠区。 |
 
-Inspector 沿用 Effect_URP 的色条分组和紧凑贴图行。常规调材质能直接找到主色、阴影预设和双瓣参数。折叠状态仅影响界面，预设仅修改本组明确列出的属性。纹理、绘制状态及组分启停均支持多选和 Undo。 [Effect URP 面板](../../Effect_URP/Editor/EffectShaderGUI.cs)
+Inspector 沿用 Effect_URP 的色条分组和紧凑贴图行。常规调材质能直接找到主色、阴影预设和双瓣参数。折叠状态仅影响界面，预设仅修改本组明确列出的属性。纹理、绘制状态及组分启停均支持多选和 Undo。 [Effect URP 面板](../../../Effect_URP/Editor/LWGUI/EffectShaderGUI.cs)
 
 着色使用一套手写 ShaderLab 和稳定的 `UnityPerMaterial` 布局，按 Pass 拆分入口。Ho 写入端与 Ho 数据读取集中在适配层，共享 Alpha、蒙皮后几何和法线输入。核心着色代码独立维护，只消费 URP 和经过验证的 Ho 接口。Alpha Clip 等必要分支使用局部关键字。材质强度和预设用统一参数或贴图表达，各组分只有在有明确编译或 GPU 收益时增加变体。
 
@@ -55,7 +57,7 @@ Inspector 沿用 Effect_URP 的色条分组和紧凑贴图行。常规调材质�
 
 ## 编译性能验收
 
-以不透明 Hair 作为起始版本。后续增加功能时，用同一 Unity 版本、机器、图形 API、URP 设置和 Hair 变体组合复跑 benchmark。记录源码版本、材质开关与缓存状态。 [Hair Benchmark](../Tests~/README.md)
+以不透明 Hair 作为起始版本。后续增加功能时，用同一 Unity 版本、机器、图形 API、URP 设置和 Hair 变体组合复跑 benchmark。记录源码版本、材质开关与缓存状态。 [Hair Benchmark](../../../Hair_URP/Tests~/README.md)
 
 - **导入与编译**分别记录 Hair Shader 同步重新导入、指定变体首次同步编译和同变体缓存命中的耗时。缓存状态随结果保存，用来解释波动。
 - **回归**按 Pass 对比 Hair 自己的记录。增加变体时说明用途，记录阴影 Ramp、颜色等普通属性切换是否触发额外编译。固定环境后，每个里程碑用同口径复跑。

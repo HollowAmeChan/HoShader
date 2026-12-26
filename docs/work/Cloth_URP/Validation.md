@@ -1,8 +1,10 @@
 # 首版验证记录
 
+> 研发档案，保留当时的条件、结论与参考路径。当前功能见 [Cloth_URP 使用手册](../../../Cloth_URP/Documentation~/index.md)。
+
 日期：2026-11-26。Unity **6000.3.15f1**、HoURP **17.3.0**、Direct3D12、Linear。
 
-物理隔离工程：`D:/Temp/HoClothUrpValidation-20261126/Project`。只安装 Cloth、URP 及其依赖，没有 lilToon 材质包或其它 HoShader 材质包，也没有改写 BREAK_URP。
+物理隔离工程：`HoClothUrpValidation-20261126/Project`。只安装 Cloth、URP 及其依赖，没有 lilToon 材质包或其它 HoShader 材质包，也没有改写 BREAK_URP。
 
 ## 已通过
 

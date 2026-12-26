@@ -1,0 +1,4 @@
+interface:
+  display_name: "HoShader 材质"
+  short_description: "按材质槽、贴图语义和表面数据定位 HoShader 的着色与面板问题。"
+  default_prompt: "使用 $ho-materials 核对一份头发材质的裁切、描边与表面数据，定位它在当前相机中的遮挡问题。"

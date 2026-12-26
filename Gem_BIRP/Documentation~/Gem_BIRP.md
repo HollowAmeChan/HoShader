@@ -2,7 +2,7 @@
 
 作者：`Hollow`
 
-`HoShader/Gem/BIRP/Crystal Gem Transparent` 是面向 Unity Built-in Render Pipeline 的透明宝石 Shader。它提供折射、固定双面绘制、程序化法线、内部结构、火彩、补光和可选描边。本材质倾向于使用程序化算法模拟宝石切面，尽可能少的使用贴图达到效果，因此参数可能比较难以调整，尽可能使用预设或者在预设的基础上修改。最有价值的贴图输入是使用不同的"光隙"噪声贴图，如果想要更加闪烁的切面可以开启"切面闪烁"
+`Ho/Gem/BIRP/Crystal Gem Transparent` 是面向 Unity Built-in Render Pipeline 的透明宝石 Shader。它提供折射、固定双面绘制、程序化法线、内部结构、火彩、补光和可选描边。本材质倾向于使用程序化算法模拟宝石切面，尽可能少的使用贴图达到效果，因此参数可能比较难以调整，尽可能使用预设或者在预设的基础上修改。最有价值的贴图输入是使用不同的"光隙"噪声贴图，如果想要更加闪烁的切面可以开启"切面闪烁"
 
 ## 1. 开始使用
 
@@ -15,13 +15,13 @@
 ### 创建材质
 
 1. 创建一个 Material。
-2. 将 Shader 设置为 `HoShader > Gem > BIRP > Crystal Gem Transparent`。
+2. 将 Shader 设置为 `Ho > Gem > BIRP > Crystal Gem Transparent`。
 3. 在 Inspector 顶部切换 `中 / EN`。
 4. 使用右侧的“预设”菜单选择基础材质，再根据模型和场景微调。
 
 ### 导入预设展示场景
 
-在 Package Manager 中选择 `HoShader Gem BIRP`，展开 Samples，然后导入 `Gem Preset Showcase`。Unity 会将展示资源复制到项目的 `Assets/Samples/HoShader Gem BIRP/<版本>/Gem Preset Showcase/`；打开 `Scenes/GemPresetShowcase.unity` 即可查看全部预设的实际效果。展示场景包含 BIRP Post Processing 3.4.0 的 Bloom 配置，开启bloom以预览最佳效果。
+在 Package Manager 中选择 `HoShader Gem BIRP`，展开 Samples，然后导入 `Gem Preset Showcase`。Unity 会将展示资源复制到项目的 `Assets/Samples/HoShader Gem BIRP/<版本>/Gem Preset Showcase/`；打开 `Scenes/GemPresetShowcase.unity` 即可查看全部预设的实际效果。展示场景包含 BIRP Post Processing 3.4.0 的 Bloom 配置，可开启 Bloom 预览高亮溢出。
 
 ## 2. Inspector 结构
 
@@ -35,6 +35,7 @@
 | 可见性遮罩 (R) | 控制透明覆盖率，也参与背面混合和描边覆盖率。|
 | 法线贴图 / 法线强度 | 使用切线空间法线改变折射、反射、高光和光照。|
 | 球形法线混合 | 在贴图法线与对象空间球形法线之间插值，适合圆润宝石或缺少法线贴图的模型。|
+
 次级法线是独立的可选组分。它在对象空间生成程序化切面，不改变几何形状、透明度或视差。强度遮罩使用 R 通道；晶胞密度、细节深度、边界柔和度、方向随机度和随机种子共同决定切面法线。
 
 ### 透明
@@ -42,6 +43,7 @@
 #### 屏幕折射
 
 折射从 BIRP 的屏幕背景采样，并根据法线和菲涅尔范围产生屏幕偏移：
+
 | 参数 | 作用 |
 | --- | --- |
 | 折射率 | 控制折射偏移随材质折射率的变化。|
@@ -51,16 +53,19 @@
 | 折射画面对比 | 围绕中灰拉伸折射画面的明暗。1 为中性，较大值增强明暗分离。|
 | 色散强度 | 在红、绿、蓝三个屏幕偏移上产生色散。需要先打开“色散”编译开关。|
 | 模糊强度 / 模糊半径 | 对折射结果进行固定五点采样模糊。需要先打开“模糊”编译开关。|
+
 折射菲涅尔范围是保留的隐藏材质参数，用于保持既有预设的边缘响应；普通用户不需要调节它。
 
 #### 双面
 
 Shader 始终先绘制正面，再用 `Cull Front` 绘制真实背面。背面复用正面的材质组分，但不重复采样屏幕折射，最后通过 Soft Light 与已绘制的正面合成。
+
 | 参数 | 作用 |
 | --- | --- |
 | 背面强度 | 控制背面 Soft Light 参与最终画面的比例。|
 | 背面明暗分离 | 围绕中灰拉开背面 RGB 的暗部和亮部，决定背面对正面的压暗与提亮力度。|
 | 预览背面输入 | 直接查看对比处理后的背面输入，不经过 Soft Light 合成。|
+
 背面强度为零只会让背面视觉不参与，Pass 和屏幕抓取仍然存在。双面结果不会修改正面 Alpha，也不会把颜色强行限制为背面的最小值。
 
 ### 宝石光学
@@ -144,7 +149,8 @@ MatCap 使用视角相关的 MatCap 贴图补充稳定亮层。强度遮罩读�
 | 主色影响 | 将主贴图颜色混入描边。|
 | 灯光颜色影响 | 将主光颜色混入描边。|
 | 灯光明暗影响 / 阴影影响 | 让描边响应灯光明暗和实时阴影。|
-描边使用的顶点色修正需求与liltoon的修正模式一致。可以使用另一个仓库中的顶点色烘焙功能制作：https://github.com/HollowAmeChan/HoTools
+
+描边修正数据可由 [HoTools 烘焙顶点色](https://hollowamechan.github.io/HotoolsDoc-Quartz/13-工作流/5-描边与贴图)。先确认该通道没有被其他材质数据占用。
 
 ## 3. 纹理通道约定
 | 输入 | 使用通道 | 说明 |
@@ -184,7 +190,7 @@ MatCap 使用视角相关的 MatCap 贴图补充稳定亮层。强度遮罩读�
 
 Author: `Hollow`
 
-`HoShader/Gem/BIRP/Crystal Gem Transparent` is a transparent gemstone Shader for Unity's Built-in Render Pipeline. It provides refraction, fixed double-sided rendering, procedural normals, internal structure, fire, fill lights, and optional outline rendering. The material favors procedural algorithms over texture inputs, so start from a bundled preset whenever possible. The most useful texture input is a custom internal-field noise texture; enable `Facet Flake` when a stronger faceted sparkle is needed.
+`Ho/Gem/BIRP/Crystal Gem Transparent` is a transparent gemstone Shader for Unity's Built-in Render Pipeline. It provides refraction, fixed double-sided rendering, procedural normals, internal structure, fire, fill lights, and optional outline rendering. The material favors procedural algorithms over texture inputs, so start from a bundled preset whenever possible. The most useful texture input is a custom internal-field noise texture; enable `Facet Flake` when a stronger faceted sparkle is needed.
 
 ## 1. Getting Started
 
@@ -197,7 +203,7 @@ Author: `Hollow`
 ### Create a Material
 
 1. Create a Material.
-2. Set its Shader to `HoShader > Gem > BIRP > Crystal Gem Transparent`.
+2. Set its Shader to `Ho > Gem > BIRP > Crystal Gem Transparent`.
 3. Switch the Inspector language with `中 / EN`.
 4. Use the `Presets` menu at the top to apply a base material, then tune it for the model and scene.
 
@@ -218,6 +224,7 @@ The Surface panel contains the base color, visibility, and normal inputs:
 | Normal map / Normal strength | Changes refraction, reflection, highlights, and lighting through a tangent-space normal. |
 | Spherical normal blend | Interpolates between the texture normal and an object-space spherical normal. |
 
+
 Secondary Normal is an independent optional component. It generates procedural faceted normals in object space without changing geometry, transparency, or parallax. Its strength mask uses the R channel; cell density, detail depth, boundary softness, direction randomness, and seed determine the result.
 
 ### Transparency
@@ -236,6 +243,7 @@ Refraction samples the BIRP screen background and offsets it using the normal an
 | Dispersion strength | Uses separate red, green, and blue offsets. Enable the `Dispersion` compile switch first. |
 | Blur strength / radius | Applies a fixed five-sample blur. Enable the `Blur` compile switch first. |
 
+
 The refraction Fresnel range is a hidden compatibility parameter retained for existing presets. It is not intended for normal user adjustment.
 
 #### Double-Sided
@@ -247,6 +255,7 @@ The Shader draws the front face first, then draws the real back face with `Cull 
 | Backface strength | Controls the contribution of the backface Soft Light result. |
 | Backface tonal separation | Expands the dark and bright portions of the backface RGB before compositing. |
 | Preview backface input | Shows the processed backface before Soft Light compositing. |
+
 
 Zero backface strength only removes the backface's visual contribution. The pass and screen capture still exist. The result does not modify front-face alpha or clamp the color to the backface minimum.
 
@@ -330,6 +339,7 @@ Reflection samples the BIRP environment probe; roughness selects the mip level. 
 | Main Color Influence | Mixes the main texture color into the outline. |
 | Light Color Influence | Mixes the main-light color into the outline. |
 | Light Contrast / Shadow Influence | Makes the outline respond to light contrast and real-time shadows. |
+
 
 The outline vertex-color correction follows the contract used by lilToon. The required baked vertex colors can be produced with the vertex-color baking tools in [HoTools](https://github.com/HollowAmeChan/HoTools).
 

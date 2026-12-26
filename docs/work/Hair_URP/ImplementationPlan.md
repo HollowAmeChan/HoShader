@@ -1,16 +1,18 @@
 # Hair URP 实施方案
 
+> 研发档案，保留当时的条件、结论与参考路径。当前功能见 [Hair_URP 使用手册](../../../Hair_URP/Documentation~/index.md)。
+
 开发基线是 `com.hoshader.hair-urp` 0.1.0、Unity 6.3、URP 17.3.0。最终提供不透明、透明裁切、半透明三种模式。当前实施优先验收不透明和对应的 Ho 数据通路。
 
 首版交付范围与通过条件见 [Hair URP 执行与验收](ExecutionPlan.md)。
 
 ## 工作边界
 
-Hair_URP 将头发高光、方向法线、Rim 和透明收在独立包。包内独立编写 ShaderLab 和 HLSL，当前包依赖为 URP。终末地的程序与贴图用于研究输入和表现，包内 Ramp、响应图和预览发束使用原创数据。 [头发研究交接](../../docs/hair-urp/01-研究边界与终末地Rim线索.md) · [搭建终末地角色 Shader 预览环境](codex://threads/01a1d744-2c24-7513-a783-4b37b9a0720c)
+Hair_URP 将头发高光、方向法线、Rim 和透明收在独立包。包内独立编写 ShaderLab 和 HLSL，当前包依赖为 URP。终末地的程序与贴图用于研究输入和表现，包内 Ramp、响应图和预览发束使用原创数据。 [头发研究交接](../../hair-urp/01-研究边界与终末地Rim线索.md)
 
 ## 材质面板
 
-沿用 Effect_URP 的色条分组、紧凑贴图行和按需折叠。随着功能接入，按创作顺序扩充如下。预设修改记录 Undo，多个材质可以一起修改，同一组分的置灰状态和混合选值使用统一表现。 [Effect Inspector](../../Effect_URP/Editor/EffectShaderGUI.cs)
+沿用 Effect_URP 的色条分组、紧凑贴图行和按需折叠。随着功能接入，按创作顺序扩充如下。预设修改记录 Undo，多个材质可以一起修改，同一组分的置灰状态和混合选值使用统一表现。 [Effect Inspector](../../../Effect_URP/Editor/LWGUI/EffectShaderGUI.cs)
 
 | 分组 | 控制项 |
 | --- | --- |
@@ -26,7 +28,7 @@ Hair_URP 将头发高光、方向法线、Rim 和透明收在独立包。包内�
 
 ### 双瓣高光
 
-终末地的已审计 Hair 使用分离的漫反射及镜面法线。源 HN.RG 是漫反射法线，BA 是镜面法线。源 P 图的 R 控制方向混合，G 是反射率，B 是 AO，A 控制次瓣。主、次瓣分别将发丝方向沿法线偏移，以偏移方向和半向量夹角的截面响应形成高光带，主瓣可接二维 RS，次瓣受主瓣遮罩压低。Line 纹理主要调漫反射，Stroke 是独立的方向偏移输入。 [发丝高光实现](../../../HoShaderResearch/ZMD_URP/Runtime/Shaders/EndfieldHair.hlsl) · [原生输入和分支审计](../../../HoShaderResearch/ZMD_URP/Documentation~/Archive/2026-11/HairCoreNativeAudit.md)
+终末地的已审计 Hair 使用分离的漫反射及镜面法线。源 HN.RG 是漫反射法线，BA 是镜面法线。源 P 图的 R 控制方向混合，G 是反射率，B 是 AO，A 控制次瓣。主、次瓣分别将发丝方向沿法线偏移，以偏移方向和半向量夹角的截面响应形成高光带，主瓣可接二维 RS，次瓣受主瓣遮罩压低。Line 纹理主要调漫反射，Stroke 是独立的方向偏移输入。 发丝高光实现（`HoShaderResearch/ZMD_URP/Runtime/Shaders/EndfieldHair.hlsl`） · 原生输入和分支审计（`HoShaderResearch/ZMD_URP/Documentation~/Archive/2026-11/HairCoreNativeAudit.md`）
 
 Hair_URP 先用网格 TBN 和可选方向图建立发丝方向。一张标准法线图提供基础细节，漫反射与高光分别控制细节参与度。双瓣各自调色、宽度、强度和偏移，由主瓣压低重合区次瓣。宽度在 Inspector 中映射到指数。二维 RS 和 HN 兼容输入作为后续风格扩展。
 
@@ -46,7 +48,7 @@ PBR 组内提供「独立贴图」和「打包贴图」，默认独立贴图。�
 
 ### 阴影 Ramp 和 AO
 
-已审计的原生 Hair／HairT Forward 按光照和视角采样 `_DiffRampMap`，源 Hair RD 为 256×1、Linear、单 mip。其 A 控明暗响应并参与遮挡门控，RGB 调色。原生 Forward 的 hair 分支排除 32³ 颜色 LUT，部分独立描边与通用预览路径另有颜色 LUT 消费。 [Forward 阴影分派](../../../HoShaderResearch/ZMD_URP/Runtime/Shaders/EndfieldIlluminationBinding.hlsl) · [RD 明暗门控](../../../HoShaderResearch/ZMD_URP/Runtime/Shaders/EndfieldIllumination.hlsl) · [HairT 独立描边光照](../../../HoShaderResearch/ZMD_URP/Runtime/Shaders/EndfieldOutlineNative.hlsl)
+已审计的原生 Hair／HairT Forward 按光照和视角采样 `_DiffRampMap`，源 Hair RD 为 256×1、Linear、单 mip。其 A 控明暗响应并参与遮挡门控，RGB 调色。原生 Forward 的 hair 分支排除 32³ 颜色 LUT，部分独立描边与通用预览路径另有颜色 LUT 消费。 Forward 阴影分派（`HoShaderResearch/ZMD_URP/Runtime/Shaders/EndfieldIlluminationBinding.hlsl`） · RD 明暗门控（`HoShaderResearch/ZMD_URP/Runtime/Shaders/EndfieldIllumination.hlsl`） · HairT 独立描边光照（`HoShaderResearch/ZMD_URP/Runtime/Shaders/EndfieldOutlineNative.hlsl`）
 
 Hair_URP 用一条 256×1 的 Linear RGBA Ramp 表达风格化暗亮响应。Clamp、Bilinear、无 mip。U 来自映射到 0–1 的 N·L，RGB 用于底色阴影染色，A 决定直射亮区权重。主光阴影按可见度抑制直射亮区，环境照明单独加入；常规 URP 和 Ho 的接收策略使用同一个着色入口。首组预设为中性柔和、硬边、冷阴影，内置 Ramp 都以原创曲线生成。Inspector 选择预设仅替换当前 Ramp，保留其他材质参数。
 
@@ -54,11 +56,11 @@ AO 来源为关闭、烘焙、实时、混合。混合默认相乘。Ho 侧实�
 
 ### 几何描边与 Rim
 
-终末地头发描边以 Cull Front 倒壳扩边，角色可用后蒙皮平滑法线，遮罩 R 控宽、G 控深度偏移。扩边法线服务于几何，着色及深度查询可使用未扩边位置和材质法线。具体 stencil 与透明合成因资产而异。 [Outline 几何审计](../../../HoShaderResearch/ZMD_URP/Documentation~/TechnicalAudit/01-SurfaceMaterials.md) · [Outline 几何实现](../../../HoShaderResearch/ZMD_URP/Runtime/Shaders/EndfieldOutlineGeometry.hlsl)
+终末地头发描边以 Cull Front 倒壳扩边，角色可用后蒙皮平滑法线，遮罩 R 控宽、G 控深度偏移。扩边法线服务于几何，着色及深度查询可使用未扩边位置和材质法线。具体 stencil 与透明合成因资产而异。 Outline 几何审计（`HoShaderResearch/ZMD_URP/Documentation~/TechnicalAudit/01-SurfaceMaterials.md`） · Outline 几何实现（`HoShaderResearch/ZMD_URP/Runtime/Shaders/EndfieldOutlineGeometry.hlsl`）
 
 先给有厚度的不透明发束实现按像素宽度的倒壳。把投影后的法线方向转到像素度量后归一化，再用 render target 尺寸与 clip W 换回齐次空间。可见描边和 Ho 描边法线／深度 Pass 共用位置、遮罩、偏移和覆盖计算。只有 Alpha 定义的边缘在裁切阶段单独处理，重点查看刘海尖端、额头内重叠和眉眼穿发。 [前发与刘海描边](FringeOutline.md)
 
-普通 Rim 先用视角边缘，专用 LightRim 从现有角色特化 Feature 获取灯光和接收范围。终末地不透明 Hair 的深度门用漫反射法线 XY 在屏幕偏移后读当前相机深度。已审计 HairT 则走视角边缘。深度门在合适相机、有效深度和执行时序下作为后续可选项。 [Hair Rim 研究交接](../../docs/hair-urp/01-研究边界与终末地Rim线索.md)
+普通 Rim 先用视角边缘，专用 LightRim 从现有角色特化 Feature 获取灯光和接收范围。终末地不透明 Hair 的深度门用漫反射法线 XY 在屏幕偏移后读当前相机深度。已审计 HairT 则走视角边缘。深度门在合适相机、有效深度和执行时序下作为后续可选项。 [Hair Rim 研究交接](../../hair-urp/01-研究边界与终末地Rim线索.md)
 
 ## Ho Pass 契约
 
@@ -87,7 +89,7 @@ AO 来源为关闭、烘焙、实时、混合。混合默认相乘。Ho 侧实�
 
 ### 已完成的基线检查
 
-初始 URP 原型已在 Unity 6000.3.15f1 的标准 URP 与本机 HoURP 下用 D3D11／D3D12 完成安装与四个基础 Pass 的编译检查。阶段性 benchmark 入口见 [Hair Benchmark](../Tests~/README.md)。
+初始 URP 原型已在 Unity 6000.3.15f1 的标准 URP 与本机 HoURP 下用 D3D11／D3D12 完成安装与四个基础 Pass 的编译检查。阶段性 benchmark 入口见 [Hair Benchmark](../../../Hair_URP/Tests~/README.md)。
 
 不透明开发基线增加了双瓣高光、三套 Ramp 和三个 Ho 缓冲写入。标准 URP 的 D3D11／D3D12 相机读回均区分了硬边／柔和 Ramp、冷阴影色相、高光偏移和主瓣对次瓣的压制。D3D12 标准 URP 与 D3D11 HoURP 的独立 benchmark 均通过七个 Pass 的 16 组不透明编译请求。
 

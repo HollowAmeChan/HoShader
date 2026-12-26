@@ -76,3 +76,10 @@ GitHub Actions 从触发提交的干净 checkout 构建。包目录清单在 `.g
 共享脚本和合约测试在相关仓库内各保存一份，以便独立发布，不依赖另一个仓库的未锁定分支。
 
 每个包还记录内容 `content_sha256`，可区分同一基准提交上的本地修改。
+
+## 文档交付检查
+
+[现行手册](../Documentation~/index.md)与[研发资料](../docs/README.md)分开维护。
+[技能入口](../AGENTS.md)和 `.agents/skills/` 随 Git 仓库维护。每个安装模块的 `Documentation~/index.md` 和其本地引用随安装包交付。
+`.github/tests/test_documentation.py` 随发布测试执行，核对可发现的技能、手册和安装包过滤后的链接。
+试打包后应再对照 `SHA256SUMS.txt`、`release-manifest.json` 和包内的 `version_info.json` 检查文件与来源。

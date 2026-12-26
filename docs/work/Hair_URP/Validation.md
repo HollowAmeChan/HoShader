@@ -1,5 +1,7 @@
 # Hair URP 验证记录
 
+> 研发档案，保留当时的条件、结论与参考路径。当前功能见 [Hair_URP 使用手册](../../../Hair_URP/Documentation~/index.md)。
+
 2026-11-25 · Unity 6000.3.15f1／URP 17.3.0
 
 | 路径 | 验证范围 |
@@ -15,7 +17,7 @@
 
 ## 复测入口
 
-Hair 自有 benchmark 和可复制的编辑器夹具见 [Tests](../Tests~/README.md)。Ho 数据测试使用实际 Renderer Features 和已登记的 Front Hair 网格。要复测轮廓归属，可以在裁切之前由 Ho 物体注册件登记一件闭合发束，在轮廓外扩位置同时观察物理 Geometry Buffer 与 Outline Normal Depth。纯 Alpha 发卡则分别观察可见孔、Object 覆盖、Surface 写入标记和语义。
+Hair 自有 benchmark 和可复制的编辑器夹具见 [Tests](../../../Hair_URP/Tests~/README.md)。Ho 数据测试使用实际 Renderer Features 和已登记的 Front Hair 网格。要复测轮廓归属，可以在裁切之前由 Ho 物体注册件登记一件闭合发束，在轮廓外扩位置同时观察物理 Geometry Buffer 与 Outline Normal Depth。纯 Alpha 发卡则分别观察可见孔、Object 覆盖、Surface 写入标记和语义。
 
 项目接入需确认实际 1× 的 Object Buffer 策略。当前 Ho 的 1× 由上游不透明回退提供覆盖。半透明的 Ho OIT 需要可用的不透明深度和正确的阶段顺序。DXR 命中适配为独立的 HoRTGI 接入项。
 
@@ -24,3 +26,7 @@ Ho 渲染包需使用包含当前 `HoOIT`、专用 Rim 相机绑定和语义 MRT
 ## 2026-11-26 描边迁移补齐
 
 标准 URP、无 lilToon 的 D3D11 / D3D12 几何与 Stencil GPU 读回均通过，详细输入、证据和未决资产见 [描边兼容记录](OutlineCompatibility.md)。本轮没有修改 BREAK_URP 材质。
+
+## 组分开关运行记录
+
+2026-11-26 实测：Unity 6000.3.15f1／D3D12，605 项断言通过；七条功能路径关闭后均与零强度参考一致，普通相机与不透明／透明 Ho 描边的运行时、MPB 开关均通过。

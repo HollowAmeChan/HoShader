@@ -115,3 +115,7 @@ __pycache__/
 !/HoLive/Documentation~/
 !/HoLive/Samples~/
 !/HoLive/Tests~/
+
+# Versioned user manuals at the repository root and in each UPM package.
+!/Documentation~/
+!/*/Documentation~/

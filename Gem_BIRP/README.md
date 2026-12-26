@@ -1,39 +1,11 @@
 # HoShader Gem BIRP
 
-HoShader Gem BIRP is a transparent gemstone Shader package for Unity Built-in Render Pipeline.
+[功能索引](Documentation~/index.md) · [完整参数手册 / English reference](Documentation~/Gem_BIRP.md) · [发行包](https://github.com/HollowAmeChan/HoShader/releases)
 
-Author: `Hollow`
+**`Ho/Gem/BIRP/Crystal Gem Transparent`**　屏幕折射、双面合成、程序化法线、切面闪烁、火彩、内部光隙与可选描边。适用于 Unity 2021.3.18f1 起的 Built-in 项目。包 ID 为 `com.hoshader.gem-birp`。
 
-![Gem preset overview](Documentation~/GemPresetShowcase.png)
+[![Gem Preset Showcase](Documentation~/GemPresetShowcase.png)](Documentation~/GemPresetShowcase.png)
 
-- Package: `com.hoshader.gem-birp`
-- Version: `0.10.0`
-- Minimum Unity: `2021.3.18f1`
-- Shader: `Ho/Gem/BIRP/Crystal Gem Transparent`
+从 Package Manager 安装发行页的 `.tgz` 或选择 [package.json](package.json)。**Samples → Gem Preset Showcase** 提供全部内置预设的对照场景。
 
-Install it from Unity Package Manager with **Add package from disk...**, then select this folder's `package.json`.
-
-The complete user guide is in [`Documentation~/Gem_BIRP.md`](Documentation~/Gem_BIRP.md). 
-
-The Package Manager also provides a **Gem Preset Showcase** sample scene containing every bundled preset.
-
----
-
-# HoShader Gem BIRP（中文）
-
-HoShader Gem BIRP 是面向 Unity Built-in Render Pipeline 的透明宝石 Shader 包。
-
-作者：`Hollow`
-
-- 包名：`com.hoshader.gem-birp`
-- 版本：`0.10.0`
-- 最低 Unity：`2021.3.18f1`
-- Shader：`Ho/Gem/BIRP/Crystal Gem Transparent`
-
-在 Unity Package Manager 中选择 **Add package from disk...**，然后选择本目录的 `package.json` 即可安装。
-
-完整用户手册位于 [`Documentation~/Gem_BIRP.md`](Documentation~/Gem_BIRP.md)
-
-Package Manager 同时提供 **Gem Preset Showcase** 示例场景，其中包含包内的全部宝石预设。
-
-MatCap 强度遮罩的 R 通道控制混合贡献，Add／Multiply／Screen 均以黑色为无贡献、白色为完整原效果，支持独立 ST。隔离 GPU 回归见 `Tests~/GemMatCapMaskChecks.cs`（6000.3.15f1／D3D12，30 项断言）。
+Hollow · Transparent gemstone shader for the Built-in Render Pipeline. [Showcase and Inspector controls](Documentation~/Gem_BIRP.md#hoshader-gem-birp-user-guide-english)
