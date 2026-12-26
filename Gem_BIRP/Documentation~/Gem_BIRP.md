@@ -150,7 +150,7 @@ MatCap 使用视角相关的 MatCap 贴图补充稳定亮层。强度遮罩读�
 | 灯光颜色影响 | 将主光颜色混入描边。|
 | 灯光明暗影响 / 阴影影响 | 让描边响应灯光明暗和实时阴影。|
 
-描边修正数据可由 [HoTools 烘焙顶点色](https://hollowamechan.github.io/HotoolsDoc-Quartz/13-工作流/5-描边与贴图)。先确认该通道没有被其他材质数据占用。
+描边修正数据可由 [HoTools 烘焙顶点色](https://github.com/HollowAmeChan/HoTools/blob/main/Documentation~/13-工作流/5-描边与贴图.md)。先确认该通道没有被其他材质数据占用。
 
 ## 3. 纹理通道约定
 | 输入 | 使用通道 | 说明 |

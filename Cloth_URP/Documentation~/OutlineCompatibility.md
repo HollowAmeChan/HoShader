@@ -1,6 +1,6 @@
 # Cloth 描边、覆盖与模板
 
-[Cloth 材质](index.md) · [描边实现](../Runtime/Shaders/ClothOutline.hlsl) · [HoTools 顶点色烘焙](https://hollowamechan.github.io/HotoolsDoc-Quartz/02-顶点色/法线与属性)
+[Cloth 材质](index.md) · [描边实现](../Runtime/Shaders/ClothOutline.hlsl) · [HoTools 顶点色烘焙](https://github.com/HollowAmeChan/HoTools/blob/main/Documentation~/02-顶点色/法线与属性.md)
 
 可见轮廓由 `SRPDefaultUnlit` 倒壳绘制。Ho 的 `HoGeometryBufferOutlineNormalDepth` 复用顶点扩张与覆盖判定，单独发布轮廓法线、深度和身份。`_OutlineEnabled`、`_OutlineWidth` 可通过材质或 MaterialPropertyBlock 驱动。新材质默认关闭，宽度为 1。
 

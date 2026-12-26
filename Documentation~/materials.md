@@ -37,7 +37,7 @@
 
 ### FBX 描边与 GeometryData
 
-[HoTools 顶点色导出](https://hollowamechan.github.io/HotoolsDoc-Quartz/13-工作流/5-描边与贴图)可把切线空间方向编码到 RGB、宽度修正写到 A。[HoUnityTools 的 FBX 描边烘焙](https://github.com/HollowAmeChan/HoUnityTools/blob/master/Documentation~/materials.md)启用后重写整组顶点色。选择一处作数据来源，保留三角划分、UV、网格法线与切线。A 通常直接乘宽度，0.5 即半宽。
+[HoTools 顶点色导出](https://github.com/HollowAmeChan/HoTools/blob/main/Documentation~/13-工作流/5-描边与贴图.md)可把切线空间方向编码到 RGB、宽度修正写到 A。[HoUnityTools 的 FBX 描边烘焙](https://github.com/HollowAmeChan/HoUnityTools/blob/master/Documentation~/materials.md)启用后重写整组顶点色。选择一处作数据来源，保留三角划分、UV、网格法线与切线。A 通常直接乘宽度，0.5 即半宽。
 
 | 材质 | 宽度空间 | 方向与厚度来源 |
 | --- | --- | --- |

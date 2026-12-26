@@ -22,7 +22,7 @@
 
 ### 角色变形与表面
 
-[HoTools 的 HoFBX](https://hollowamechan.github.io/HotoolsDoc-Quartz/13-工作流/1-HoFBX角色装配) 输出网格、骨架和伴随数据。[HoUnityTools](https://github.com/HollowAmeChan/HoUnityTools/blob/master/Documentation~/hofbx.md) 完成 Avatar、约束、集合与修型装配。之后按材质槽分配 Skin、Eye、Hair、Cloth 或 Fuzz。导入后的网格和骨架是两边的交接点。
+[HoTools 的 HoFBX](https://github.com/HollowAmeChan/HoTools/blob/main/Documentation~/13-工作流/1-HoFBX角色装配.md) 输出网格、骨架和伴随数据。[HoUnityTools](https://github.com/HollowAmeChan/HoUnityTools/blob/master/Documentation~/hofbx.md) 完成 Avatar、约束、集合与修型装配。之后按材质槽分配 Skin、Eye、Hair、Cloth 或 Fuzz。导入后的网格和骨架是两边的交接点。
 
 - **形变正确，布料没有响应**　检查参考网格是否来自当前的 Skinned Mesh Renderer。先看 GeometryData 的拉伸、挤压热图，再检查材质的响应贴图和强度。换网格后重新生成[参考状态](../HoUrpExtension/Documentation~/Renderer.md#几何张力和皮肤散射)。
 - **描边断裂或错向**　区分上游已经烘焙的顶点色与几何扩展生成的修正数据。核对材质选的是哪种来源，以及导入器是否覆盖了同一通道。
