@@ -17,6 +17,8 @@ namespace HoUrpExtension.PostProcessing
         CameraDepth = 64,
         CameraNormals = 128,
         OutlineDepth = 256,
-        Preview = 512
+        Preview = 512,
+        Motion = 1024,
+        FaceProtection = 2048
     }
 }

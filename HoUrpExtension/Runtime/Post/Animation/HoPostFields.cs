@@ -186,6 +186,16 @@ namespace HoUrpExtension.PostProcessing
                 new("softness", 0.001f, 1, l => ref l.parameters0.w),
                 new("dispersion", 0, 1, l => ref l.parameters1.y)
             },
+            [HoPostEffect.MotionBlur] = new HoPostField[]
+            {
+                // Exposure duration, not an orientation. A 0 -> 360 ramp must not wrap.
+                new("shutterAngle", 0, 360, l => ref l.parameters0.x),
+                new("sampleCount", 2, 32, l => ref l.parameters0.y, HoPostField.Kind.Step),
+                new("maxLengthPx", 0, 64, l => ref l.parameters0.z),
+                new("faceProtection", 0, 1, l => ref l.parameters0.w),
+                new("minMotionPx", 0, 4, l => ref l.parameters1.x),
+                new("depthTolerance", .001f, .2f, l => ref l.parameters1.y)
+            },
             [HoPostEffect.DepthOfField] = new HoPostField[]
             {
                 Tint,

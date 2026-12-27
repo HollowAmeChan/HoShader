@@ -58,7 +58,7 @@ namespace HoUrpExtension.Editor.PostProcessing
                 rect,
                 ref y,
                 element,
-                includeColorBlend: !rtLighting && effect != HoPostEffect.DepthOfField,
+                includeColorBlend: !rtLighting && effect is not (HoPostEffect.DepthOfField or HoPostEffect.MotionBlur),
                 includeTexture: effect == HoPostEffect.SurfaceMaterial,
                 includePassIndex: effect == HoPostEffect.SurfaceMaterial,
                 includeMaterialOverride: effect == HoPostEffect.SurfaceMaterial);
@@ -76,6 +76,9 @@ namespace HoUrpExtension.Editor.PostProcessing
                     break;
                 case HoPostEffect.DropShadow:
                     DrawDropShadowProperties(rect, ref y, element);
+                    break;
+                case HoPostEffect.MotionBlur:
+                    DrawMotionBlurProperties(rect, ref y, element);
                     break;
                 case HoPostEffect.DepthOfField:
                     DrawDepthOfFieldProperties(rect, ref y, element);
@@ -114,6 +117,8 @@ namespace HoUrpExtension.Editor.PostProcessing
                     return 16;
                 case HoPostEffect.Outline:
                     return 11;
+                case HoPostEffect.MotionBlur:
+                    return 10; // Header, eight controls and the unused mask row removed by GetSceneLineCount.
                 case HoPostEffect.DepthOfField:
                     return GetDepthOfFieldLineCount(element);
                 case HoPostEffect.BokehZoomBlur:

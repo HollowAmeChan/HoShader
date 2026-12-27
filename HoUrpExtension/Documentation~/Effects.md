@@ -2,9 +2,9 @@
 
 [扩展手册](index.md) · [图层、预设与遮罩](Post.md) · [材质和场景输入](FrameData.md)
 
-**Ho 后处理** 浏览器公开 53 项。左列为面板原名，第二列为 `HoPostEffect` 的成员和序列化整数。编号用于辨识保存的 Profile 和脚本数据，和列表位置无关。可在浏览器输入中文名或英文枚举名查找。
+**Ho 后处理** 浏览器公开 54 项。左列为面板原名，第二列为 `HoPostEffect` 的成员和序列化整数。编号用于辨识保存的 Profile 和脚本数据，和列表位置无关。可在浏览器输入中文名或英文枚举名查找。
 
-**透明物前**只有 RTDI 与 RTGI。其余 51 项在普通滤镜阶段按用户列表顺序执行。以下分组只方便查找。**区域** 列表示图层提供的区域遮罩能力，具体场景输入仍需在相机所在 Renderer 与 Volume 启用。
+**透明物前**只有 RTDI 与 RTGI。其余 52 项在普通滤镜阶段按用户列表顺序执行。以下分组只方便查找。**区域** 列表示图层提供的区域遮罩能力，具体场景输入仍需在相机所在 Renderer 与 Volume 启用。
 
 ## 场景输入与光照
 
@@ -18,6 +18,7 @@
 | 后期打光 | `PostLighting` 205 | 专用 | 直线、中心或 MatCap 渐变，可调法线影响和暗面补色 |
 | 天光丁达尔 | `SkyTyndall` 206 | 专用 | 用天空输入筛选散射源，检查天空阈值、方向和采样半径 |
 | 投影 | `DropShadow` 203 | 专用 | 按主体、覆盖率和深度投影，可调角度、距离与扩散 |
+| 速度模糊 | `MotionBlur` 213 | — | 按相机和物体运动、快门角与深度计算。可单独降低脸部模糊，预览运动矢量或脸部范围。见[速度模糊](Post.md#速度模糊) |
 | 景深 | `DepthOfField` 204 | 专用 | 高斯或光圈虚化，可跟焦、指定清晰带并扩展近处虚化轮廓 |
 | 光斑变焦 | `BokehZoomBlur` 208 | 专用 | 固定距离或目标跟焦，控制焦距、光圈和变焦模糊 |
 | 深度雾 | `DepthFog` 207 | 专用 | 选择距离算法、世界或相机相对高度及天空策略 |
@@ -86,7 +87,7 @@
 
 ## 图层数据与预设
 
-[HoPostCatalog](../Runtime/Post/HoPostCatalog.cs) 的 66 个类型中，只有 `InBrowser` 为真的 53 项进入浏览器。其余 13 项没有浏览器按钮，已有脚本和 Profile 需分别核实材质与 Shader 来源。程序化修改已有 Profile 时，用 [HoPostLayer.Create](../Runtime/Post/HoPostLayer.cs) 按类型初始化默认参数，用 `Duplicate()` 复制并生成新标识，避免两层共用时域状态。
+[HoPostCatalog](../Runtime/Post/HoPostCatalog.cs) 的 67 个类型中，只有 `InBrowser` 为真的 54 项进入浏览器。其余 13 项没有浏览器按钮，已有脚本和 Profile 需分别核实材质与 Shader 来源。程序化修改已有 Profile 时，用 [HoPostLayer.Create](../Runtime/Post/HoPostLayer.cs) 按类型初始化默认参数，用 `Duplicate()` 复制并生成新标识，避免两层共用时域状态。
 
 - [序列化枚举](../Runtime/Post/HoPostEffect.cs) 将效果 ID 与混合模式分开。相同效果可多次加入，实际顺序以图层列表为准。光照和普通滤镜的阶段由 [HoPostEvents](../Runtime/Post/HoPostEvents.cs) 指定。
 - 调整“渐变”改变屏幕空间的颜色过渡。“渐变映射”使用画面取值查 256 个采样点的色标，两种图层不可互换。

@@ -79,7 +79,7 @@ namespace HoUrpExtension.PostProcessing
                 }
             }
 
-            pass.PruneHistory(camera, runtimeLayers);
+            pass.PruneHistory(camera, runtimeLayers, inputs);
             if (runtimeLayers.Count == 0) return;
             Material subject = (inputs & HoPostInputs.Subject) != 0 ? EnsureSubjectMaskMaterial() : null;
             pass.Setup(runtimeLayers, inputs, settings, subject);
@@ -124,6 +124,7 @@ namespace HoUrpExtension.PostProcessing
             semanticNames.Clear();
             inputs = HoPostInputs.None;
             var samples = playback?.IndexLayers();
+            var clock = playback?.Clock ?? default;
             int materialSlots = 0;
             foreach (var layer in volume.layers.value)
             {
@@ -142,11 +143,22 @@ namespace HoUrpExtension.PostProcessing
                 }
                 else
                 {
+                    HoPostInputs? motion = null;
+                    if (layer.effect == HoPostEffect.MotionBlur)
+                    {
+                        if (camera.cameraType != CameraType.Game) continue;
+                        motion = HoPostMotion.Inputs(layer, sample);
+                        if (motion == HoPostInputs.None)
+                        {
+                            if (sample.Bound) materialSlots++;
+                            continue;
+                        }
+                    }
                     Material material = materials.Resolve(layer, definition, settings, materialSlots);
                     if (material == null) continue;
                     materialSlots++;
                     var item = new HoPostRuntimeLayer(layer, material,
-                        layer.effect == HoPostEffect.GradientMap ? ramps.GetRamp(layer) : null, sample, playback?.Clock ?? default);
+                        layer.effect == HoPostEffect.GradientMap ? ramps.GetRamp(layer) : null, sample, clock, motion);
                     runtimeLayers.Add(item);
                     inputs |= item.inputs;
                 }
@@ -164,6 +176,7 @@ namespace HoUrpExtension.PostProcessing
             HoACDemandResources resources = HoACDemandResources.None;
             if ((inputs & HoPostInputs.Outline) != 0) resources |= HoACDemandResources.Outline;
             if ((inputs & HoPostInputs.Geometry) != 0) resources |= HoACDemandResources.Geometry;
+            if ((inputs & HoPostInputs.FaceProtection) != 0) resources |= HoACDemandResources.Identity;
             materials.Trim(materialSlots);
             if (resources != HoACDemandResources.None || queries.Count > 0)
                 HoAttributeCompositeConsumerRegistry.DeclareForCamera(camera, this, "Ho Post", queries, semanticNames, resources);

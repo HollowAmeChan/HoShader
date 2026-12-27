@@ -55,6 +55,8 @@ namespace HoUrpExtension.PostProcessing
                 HoPostInputs.Scene | HoPostInputs.Geometry | HoPostInputs.Sky, HoPostMask.Dedicated),
             new(HoPostEffect.DropShadow, "投影", "icon_DropShadow_v1", SceneShader + "DropShadow",
                 HoPostInputs.Scene | HoPostInputs.Geometry | HoPostInputs.Coverage | HoPostInputs.CameraDepth | HoPostInputs.Subject, HoPostMask.Dedicated),
+            new(HoPostEffect.MotionBlur, "速度模糊", "icon_Effects_v1", SceneShader + "MotionBlur",
+                HoPostInputs.Scene | HoPostInputs.Motion | HoPostInputs.CameraDepth),
             new(HoPostEffect.DepthOfField, "景深", "icon_Effects_v1", SceneShader + "DepthOfField",
                 FocusInputs, HoPostMask.Dedicated),
             new(HoPostEffect.BokehZoomBlur, "光斑变焦", "icon_Flare_Ray_v1", SceneShader + "BokehZoomBlur",

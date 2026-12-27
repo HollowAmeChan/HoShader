@@ -63,8 +63,17 @@ namespace HoUrpExtension.PostProcessing
         }
 
         private readonly ColorEffects colors = new();
-        internal void PruneHistory(Camera camera, List<HoPostRuntimeLayer> activeLayers) => colors.Prune(camera, activeLayers);
-        internal void ReleaseCamera(Camera camera) => colors.Prune(camera, null);
+        internal void PruneHistory(Camera camera, List<HoPostRuntimeLayer> activeLayers, HoPostInputs requested)
+        {
+            colors.Prune(camera, activeLayers);
+            if ((requested & HoPostInputs.Motion) == 0 && camera) motionHistory.Remove(camera);
+        }
+
+        internal void ReleaseCamera(Camera camera)
+        {
+            colors.Prune(camera, null);
+            if (camera) motionHistory.Remove(camera);
+        }
 
         public void Setup(List<HoPostRuntimeLayer> layers, HoPostInputs inputs,
             HoPostSettings settings, Material subjectMaskMaterial)
@@ -80,6 +89,7 @@ namespace HoUrpExtension.PostProcessing
             var requested = ScriptableRenderPassInput.None;
             if ((inputs & HoPostInputs.CameraDepth) != 0) requested |= ScriptableRenderPassInput.Depth;
             if ((inputs & HoPostInputs.CameraNormals) != 0) requested |= ScriptableRenderPassInput.Normal;
+            if ((inputs & HoPostInputs.Motion) != 0) requested |= ScriptableRenderPassInput.Motion;
             ConfigureInput(requested);
         }
 
@@ -92,7 +102,7 @@ namespace HoUrpExtension.PostProcessing
 
             var source = resourceData.activeColorTexture;
             var cameraData = frameData.Get<UniversalCameraData>();
-            var acResources = (inputs & HoPostInputs.Coverage) == 0
+            var acResources = (inputs & (HoPostInputs.Coverage | HoPostInputs.FaceProtection)) == 0
                 ? null : frameData.GetOrCreate<HoAttributeCompositeRenderGraphResources>();
             var geometry = (inputs & HoPostInputs.Geometry) == 0
                 ? null : frameData.GetOrCreate<HoGeometryBufferRenderGraphResources>();
@@ -161,6 +171,13 @@ namespace HoUrpExtension.PostProcessing
                 bool preview = runtimeLayer.Uses(HoPostInputs.Preview);
                 if (preview && capturedDebugMask) continue;
                 capturedDebugMask |= preview;
+
+                if (runtimeLayer.settings.effect == HoPostEffect.MotionBlur)
+                {
+                    source = RecordMotionBlur(renderGraph, frameData, runtimeLayer, resourceData, acResources, source);
+                    if (!preview) writtenLayerCount++;
+                    continue;
+                }
 
                 bool outline = !preview && runtimeLayer.settings.effect == HoPostEffect.RegionOutline;
                 if (outline && !CanDrawOutline(runtimeLayer, acResources)) continue;

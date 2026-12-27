@@ -72,6 +72,7 @@ namespace HoUrpExtension.PostProcessing
         RTGI = 210,
         SphereFog = 211,
         RegionOutline = 212,
+        MotionBlur = 213,
     }
 
     public enum HoLightingBlendMode

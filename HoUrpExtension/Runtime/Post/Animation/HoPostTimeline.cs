@@ -96,8 +96,8 @@ namespace HoUrpExtension.PostProcessing
                 {
                     layerId = layer.Id, name = layer.name, effect = layer.effect.ToString(), enabled = layer.enabled,
                     passIndex = layer.passIndex, mask = layer.NeedsMask, maskPreview = layer.PreviewMask,
-                    history = layer.effect == HoPostEffect.ChangeFrameRate,
-                    clock = writable && HoPostClock.UsesShaderTime(layer.effect),
+                    history = layer.effect is HoPostEffect.ChangeFrameRate or HoPostEffect.MotionBlur,
+                    clock = writable && (layer.effect == HoPostEffect.MotionBlur || HoPostClock.UsesShaderTime(layer.effect)),
                     access = writable ? "fields" : HoPostCatalog.IsRTLightingEffect(layer.effect) ? "lighting" : "readOnly"
                 };
                 foreach (var parameter in HoPostFields.For(layer))

@@ -46,7 +46,7 @@ namespace HoUrpExtension.Tests.Post
             var definitions = HoPostCatalog.All;
             CollectionAssert.AreEquivalent(Enum.GetValues(typeof(HoPostEffect)), definitions.Select(d => d.Effect));
             var visible = definitions.Where(d => d.InBrowser).ToArray();
-            Assert.AreEqual(53, visible.Length);
+            Assert.AreEqual(54, visible.Length);
             Add(visible.Select(d => d.Effect).ToArray());
             var expected = visible.OrderByDescending(d => d.Stage == HoPostStage.BeforeTransparents).ToArray();
             var ids = new HashSet<string>();

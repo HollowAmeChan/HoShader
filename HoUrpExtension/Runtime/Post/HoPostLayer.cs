@@ -224,7 +224,8 @@ namespace HoUrpExtension.PostProcessing
         public bool debugMask;
 
         internal bool CanRender => enabled && (effect != HoPostEffect.RegionOutline || NeedsMask);
-        public bool IsActive => CanRender && intensity > 0f && HoPostCatalog.TryGet(effect, out _);
+        public bool IsActive => CanRender && intensity > 0f && HoPostCatalog.TryGet(effect, out _) &&
+            (effect != HoPostEffect.MotionBlur || HoPostMotion.Inputs(this, default) != HoPostInputs.None);
 
         public bool SupportsMask => SupportsRegion(effect, materialOverride, shaderOverride, passIndex);
 

@@ -18,15 +18,24 @@ namespace HoUrpExtension.PostProcessing
         internal readonly HoPostClock clock;
 
         internal HoPostRuntimeLayer ForGraph(ContextContainer frame) => !sample.Bound ? this :
-            new HoPostRuntimeLayer(frame.GetOrCreate<HoPostSampleFrame>().Capture(settings, sample), material, rampTexture, clock: clock);
+            new HoPostRuntimeLayer(frame.GetOrCreate<HoPostSampleFrame>().Capture(settings, sample), material, rampTexture,
+                clock: clock, motion: inputs);
 
         public HoPostRuntimeLayer(HoPostLayer settings, Material material, Texture2D ramp = null, HoPostSample sample = default,
-            HoPostClock clock = default)
+            HoPostClock clock = default, HoPostInputs? motion = null)
         {
             this.sample = sample;
             this.clock = clock;
             this.settings = settings;
             this.material = material;
+            if (settings.effect == HoPostEffect.MotionBlur)
+            {
+                // Reuse the exact resource decision made before enqueuing the graph.
+                inputs = motion ?? HoPostMotion.Inputs(settings, sample);
+                maskQuery = default;
+                rampTexture = null;
+                return;
+            }
             inputs = HoPostCatalog.Get(settings.effect).Inputs;
             if (settings.PreviewMask)
                 inputs = HoPostInputs.Scene | HoPostInputs.Coverage | HoPostInputs.Preview;

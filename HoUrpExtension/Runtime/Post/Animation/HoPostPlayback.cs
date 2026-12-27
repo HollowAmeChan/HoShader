@@ -13,7 +13,7 @@ namespace HoUrpExtension.PostProcessing
         readonly LayerIndex layers = new();
         HoPostPlan plan;
         object epoch = new();
-        internal HoPostClock Clock => new(epoch, Seconds);
+        internal HoPostClock Clock => new(epoch, Seconds, (double)plan.denominator / plan.numerator);
         public double Seconds { get; private set; }
         public double Frame { get; private set; }
         public bool IsBound => camera && bindings.TryGetValue(camera, out var current) && ReferenceEquals(current, this);
@@ -143,6 +143,15 @@ namespace HoUrpExtension.PostProcessing
 
         internal float Intensity(HoPostLayer layer) => target?.intensity == null
             ? layer.intensity : target.intensity.Evaluate(frame, layer).x;
+
+        // Some sampled fields change the resources required before the graph is recorded.
+        internal float Scalar(HoPostLayer layer, string name, float fallback)
+        {
+            if (target != null)
+                foreach (var channel in target.channels)
+                    if (channel.field.name == name) return channel.Evaluate(frame, layer).x;
+            return fallback;
+        }
 
         internal void Apply(HoPostLayer copy)
         {

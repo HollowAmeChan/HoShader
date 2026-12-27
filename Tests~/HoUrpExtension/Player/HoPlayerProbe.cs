@@ -195,6 +195,23 @@ public sealed class HoPlayerProbe : MonoBehaviour
         yield return null;
         var disabled = Draw("disabled");
         Check("Turning effects off restores the frame", !Different(initial, disabled));
+        // Explicitly request camera and object vectors without GTAO/TAA, then
+        // prove the shipping variant draws and a cut restores the unfiltered view.
+        post.active = true;
+        var motion = HoPostLayer.Create(HoPostEffect.MotionBlur);
+        motion.parameters0.x = 180;
+        post.layers.Override(new List<HoPostLayer> { motion });
+        yield return null;
+        Check("Motion starts without a prior image", !Different(disabled, Draw(null)));
+        yield return null;
+        view.transform.position += Vector3.right * .33f;
+        var moved = Draw(null);
+        HoUrpExtension.CameraOutput.HoCameraHistory.Cut(view);
+        var cut = Draw(null);
+        motion.parameters0.x = 0;
+        var sharp = Draw(null);
+        Check("Camera pan blurs without GTAO", Different(moved, sharp));
+        Check("A cut matches zero shutter", !Different(cut, sharp));
         view.targetTexture.Release();
     }
 
@@ -219,8 +236,9 @@ public sealed class HoPlayerProbe : MonoBehaviour
         RenderTexture.active = old;
         var pixels = tmp.GetPixels();
         Destroy(tmp);
-        Check(name + " finite", pixels.All(c => float.IsFinite(c.r) && float.IsFinite(c.g) && float.IsFinite(c.b) && float.IsFinite(c.a)));
-        Check(name + " no pink error material", !pixels.Any(c => c.r > .95f && c.g < .01f && c.b > .95f));
+        Check((name ?? "Motion") + " finite", pixels.All(c => float.IsFinite(c.r) && float.IsFinite(c.g) && float.IsFinite(c.b) && float.IsFinite(c.a)));
+        Check((name ?? "Motion") + " no pink error material", !pixels.Any(c => c.r > .95f && c.g < .01f && c.b > .95f));
+        if (name == null) return pixels;
         var png = new Texture2D(target.width, target.height, TextureFormat.RGBA32, false, true);
         png.SetPixels(pixels.Select(c => c.gamma).ToArray());
         png.Apply();

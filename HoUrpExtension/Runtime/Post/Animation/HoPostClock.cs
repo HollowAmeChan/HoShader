@@ -7,13 +7,14 @@ namespace HoUrpExtension.PostProcessing
     internal readonly struct HoPostClock
     {
         internal readonly object epoch;
-        internal readonly double seconds;
+        internal readonly double seconds, frameDuration;
         internal bool Bound => epoch != null;
 
-        internal HoPostClock(object epoch, double seconds)
+        internal HoPostClock(object epoch, double seconds, double frameDuration = 0)
         {
             this.epoch = epoch;
             this.seconds = seconds;
+            this.frameDuration = frameDuration;
         }
 
         internal static double Snap(double value)

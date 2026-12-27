@@ -1017,7 +1017,7 @@ namespace HoUrpExtension.Tests
                     inspector.AddLayer(info.Effect);
             inspector.ApplyLayerListChanges();
             var all = stack.layers.value.ToArray();
-            Assert.AreEqual(51, all.Length);
+            Assert.AreEqual(52, all.Length);
             var baseline = Render();
             stack.Enable.Override(true);
             var bad = new List<string>();
@@ -1061,8 +1061,8 @@ namespace HoUrpExtension.Tests
                     Assert.IsFalse(ShaderUtil.ShaderHasError(s), path);
                 }
             }
-            Assert.AreEqual(55, present, string.Join(", ", absent));
-            Assert.AreEqual(66, HoPostCatalog.All.Count);
+            Assert.AreEqual(56, present, string.Join(", ", absent));
+            Assert.AreEqual(67, HoPostCatalog.All.Count);
             CollectionAssert.AreEquivalent(Enum.GetValues(typeof(HoPostEffect)).Cast<HoPostEffect>(),
                 HoPostCatalog.All.Select(entry => entry.Effect));
             Assert.That(HoPostCatalog.All.Where(entry => entry.InBrowser && entry.Effect != HoPostEffect.CustomMaterial)

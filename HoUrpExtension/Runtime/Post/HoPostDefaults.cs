@@ -273,6 +273,10 @@ namespace HoUrpExtension.PostProcessing
                     layer.parameters4 = new Vector4(6, 1, 0, 0);
                     layer.parameters5 = new Vector4(1, 0, 0.25f, 0);
                     break;
+                case HoPostEffect.MotionBlur:
+                    layer.parameters0 = new Vector4(40, 8, 32, 0); // exposure degrees, taps, full length in pixels, face protection
+                    layer.parameters1 = new Vector4(.5f, .02f, 0, 0); // minimum displacement, relative depth tolerance, output Hz, preview
+                    break;
                 case HoPostEffect.DepthOfField:
                     layer.parameters0 = new Vector4(1, 10, 50, 5.6f);
                     layer.parameters1 = new Vector4(10, 30, 18, 1);
