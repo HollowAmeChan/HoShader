@@ -4,6 +4,14 @@
 
 一份脚本时间表驱动已有的 Ho 后处理图层。相机、录制程序、音频播放头或 PlayableDirector 都能提供时间。无需安装 Timeline 包或搭建轨道编辑器。先在 Renderer 挂载 Ho 后处理，再在生效的 Volume 里打开「启用图层」，启用所需图层。脚本不能打开这些开关。
 
+## 用 HoUnityTools 自动跟随
+
+使用 [HoUnityTools 演出组件](https://github.com/HollowAmeChan/HoUnityTools/blob/master/Documentation~/playback.md) 时，`com.hoshader.urp-extension` 的 Unity 包版本需要为 `0.1.1` 或以上。对应组件由工具包提供。只使用下方脚本 API 时无需安装工具包。
+
+1. 在输出相机上添加 `Ho Camera Playback`。VMD 演出指定主序列。独立相机可直接跟随本机的 VMD Camera Player 或 HoCamera。
+2. 只想同步切镜时保留空表。需要逐参数动画时，选择提供实际列表的 Volume 和时间表 JSON。角色补光另选每个 Ho Character Lighting 及其灯光 JSON。每个相机、角色组合单独绑定。
+3. 最终镜头由导演脚本接管时，每帧用 `OverrideShot` 告知连续或硬切。完全外部驱动时改用 `Submit`。同一台相机已有绑定时先释放，避免另一段脚本重复绑定。
+
 ## 接入已有相机
 
 在 Unity 主线程调用。`source` 要取自实际提供列表的 Profile。若宿主已经实例化 `volume.profile`，请取实例上的组件。读取前无需复制 Profile，绑定过程不会改写资产。以下方法可放在现有的相机控制脚本里。

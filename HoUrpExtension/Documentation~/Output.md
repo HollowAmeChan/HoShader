@@ -4,6 +4,8 @@
 
 [HoCameraOutput](../Runtime/CameraOutput/HoCameraOutput.cs) 将一台 Base 相机及其叠加栈在指定阶段的颜色复制到共享 RenderTexture。调用方通过 `Lease` 订阅，负责消费、编码与释放订阅。单独申请输出不会触发渲染，也不会写入文件。
 
+VMD 序列、独立相机和离线脚本可通过 [HoUnityTools 相机组件](PostTimeline.md#用-hounitytools-自动跟随)在最终机位确定后自动通知切镜。普通切镜保留上一张屏幕输出。临时导演覆盖原始运镜时，按屏幕最终呈现的机位判断。
+
 ## 预览与出片分开配置
 
 用不同的 Volume Profile 保存预览和出片配置。固定相机、姿态、分辨率、光照、采样种子和预热次数，保证对照时只改变想检查的选项。

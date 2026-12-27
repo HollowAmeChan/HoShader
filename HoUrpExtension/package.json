@@ -1,6 +1,6 @@
 {
   "name": "com.hoshader.urp-extension",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "displayName": "HoUrpExtension",
   "description": "HoURP renderer features for Windows and Direct3D 12.",
   "unity": "6000.3",
